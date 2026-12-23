@@ -58,7 +58,7 @@ ev_mat_t *mat_new(int rows, int cols)
 
 value_t mat_value(ev_mat_t *m, int kind)
 {
-    value_t v;
+    value_t v; v.dec = 0;
     memset(&v, 0, sizeof v);
     if(!m) return ev_real(0);
     v.kind = kind;

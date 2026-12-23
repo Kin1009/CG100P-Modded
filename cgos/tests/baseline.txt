@@ -4,14 +4,14 @@ gttest2 543 552
 eqtest 239 239
 stattest 486 488
 evaltest 20068 20077
-calctest 1934 2015
+calctest 1936 2015
 fndisttest 1815 1815
 vartest 153 153
 catalogtest 657 657
 settingstest 293 293
 mattest 3366 3366
 fntest 1870 1870
-stattest2 125 150
+stattest2 138 150
 numineqtest 193 193
 recurtest 2668 2669
 cleartest 28 28
@@ -84,7 +84,7 @@ boot2test 72 72
 keys1test 62 62
 theme2test 430 430
 basen1test 205 205
-apps1test 108 108
+apps1test 111 111
 gint1test 123 123
 opt1test 401 401
 batlogtest 105 105
@@ -138,7 +138,7 @@ v110merge2test 56 56
 v101geomtest 735 789
 v110geomtest 72 72
 v101geom3test 25 25
-v101conictest 1058 1182
+v101conictest 1059 1182
 v110conictest 109 109
 v110linktest 31 31
 v110idletest 54 54
@@ -160,4 +160,5 @@ v200langtest 9797 9797
 v200timetest 90 90
 v200boottest 137 137
 v200countrytest 1522 1522
+v110keystest 1484 1484
 v200snaptest 52 52

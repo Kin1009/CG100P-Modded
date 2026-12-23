@@ -429,7 +429,7 @@ Working	wraps	398	cas_trig.c:815	\x060 = \x061: no solution (cos is between -1 a
 Working	wraps	288	cas_trig.c:823	\x060 = \x061: principal value \x062 = \x063\x9c
 Working	wraps	278	cas_trig.c:824	\x060 = \x061: principal value \x062 = \x063
 Working	wraps	148	cas_trig.c:883	None in the range
-Working	wraps	47	cas_trig.c:895 cas_trig.c:1173 gt_setup.c:322	Solve
+Working	wraps	47	cas_trig.c:895 cas_trig.c:1173 gt_setup.c:178	Solve
 Working	wraps	141	cas_trig.c:896 cas_trig.c:1174	Principal value:
 Working	wraps	172	cas_trig.c:1011	The constant stays:
 Working	wraps	79	cas_trig.c:1012	The rest:
@@ -488,18 +488,18 @@ Working	wraps	126	cudb_parse.c:499	page cut short
 Working	wraps	69	gt_exact.c:210	Equal y:
 Working	wraps	197	gt_exact.c:245	d\xe5\xc2y/dx\xe5\xc2<0: maximum
 Working	wraps	195	gt_exact.c:245	d\xe5\xc2y/dx\xe5\xc2>0: minimum
-Working	wraps	229	gt_sketch.c:514	Centre (\x060, \x061), radius \x062
-Working	wraps	123	gt_sketch.c:515	Point (\x060, \x061)
-Working	wraps	367	gt_sketch.c:518	The radius is upright: the tangent is level
-Working	wraps	203	gt_sketch.c:524	Gradient of radius = \x060
-Working	wraps	300	gt_sketch.c:525	Gradient of radius = \x01\x060\x02\x061\x03 = \x062
-Working	wraps	367	gt_sketch.c:526	The radius is level: the tangent is upright
-Working	wraps	272	gt_sketch.c:529	Tangent gradient = -1 \xb9 \x060 = \x061
-Working	wraps	260	gt_sketch.c:530	The normal is along the radius
-Working	wraps	300	gt_sketch.c:537	At (\x060, \x061): the tangent is upright
-Working	wraps	261	gt_sketch.c:557	Normal gradient = -1 \xb9 \x060 = \x061
-Working	wraps	84	stat.c:1648 stattests.c:546 x_solve.c:1245 +2	Reject H0
-Working	wraps	140	stat.c:1648 stattests.c:546 x_solve.c:1245 +2	Do not reject H0
+Working	wraps	229	gt_sketch.c:518	Centre (\x060, \x061), radius \x062
+Working	wraps	123	gt_sketch.c:519	Point (\x060, \x061)
+Working	wraps	367	gt_sketch.c:522	The radius is upright: the tangent is level
+Working	wraps	203	gt_sketch.c:528	Gradient of radius = \x060
+Working	wraps	300	gt_sketch.c:529	Gradient of radius = \x01\x060\x02\x061\x03 = \x062
+Working	wraps	367	gt_sketch.c:530	The radius is level: the tangent is upright
+Working	wraps	272	gt_sketch.c:533	Tangent gradient = -1 \xb9 \x060 = \x061
+Working	wraps	260	gt_sketch.c:534	The normal is along the radius
+Working	wraps	300	gt_sketch.c:541	At (\x060, \x061): the tangent is upright
+Working	wraps	261	gt_sketch.c:561	Normal gradient = -1 \xb9 \x060 = \x061
+Working	wraps	84	stat.c:1730 stattests.c:547 x_solve.c:1245 +2	Reject H0
+Working	wraps	140	stat.c:1730 stattests.c:547 x_solve.c:1245 +2	Do not reject H0
 Working	wraps	258	x_basen.c:514	Range of %d-bit %s: %s to %s
 Working	wraps	382	x_basen.c:549	Sign bit 1: negative. Magnitude = %s, so %s
 Working	wraps	257	x_basen.c:550	Sign bit 0: positive. %s = %s
@@ -745,44 +745,44 @@ help	wraps	539	cas_tools.c:3632	Tried t from x or y, powers of t and sin\xe5\xc2
 help	wraps	567	cas_tools.c:5943	deprop(Q, expression, 1 or 2 (- falls)[, Q=value, rate[, printed]])
 help	wraps	594	cas_tools.c:5945	deforce(mass, forces, 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx[, printed])
 help	wraps	546	cas_tools.c:5946	derates(V=g(H), V or H (rate known), rate[, H=value or printed])
-help	wraps	680	catalog.c:1230	must learn memorise memorize remember|know heart formula formulae formulas
-help	wraps	1317	catalog.c:1241	tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution
-help	wraps	720	catalog.c:1335	trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve
-help	wraps	1474	catalog.c:1410	closest nearest perpendicular bisector distance line lines intersect intersects intersection meet meets parallel point points midpoint mid axis intercept coordinates
-help	wraps	767	catalog.c:1680	possible satisfies satisfy determine deduce obtain suitable stay stays remain remains
-help	wraps	1147	catalog.c:2329	stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing
-help	wraps	782	catalog.c:2331	area areas shaded region enclosed bounded between curve curves line axis under integral
-help	wraps	924	catalog.c:2332	trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity
-help	wraps	789	catalog.c:2334	binomial expansion expand ascending powers terms valid validity estimate approximation
-help	wraps	574	catalog.c:2336	integrate integration substitution substitute use integral exact
-help	wraps	921	catalog.c:2337	root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies
-help	wraps	669	catalog.c:2338	vector vectors points magnitude distance angle triangle area position right
-help	wraps	756	catalog.c:2339	hypothesis test binomial significance level evidence claim proportion critical region
-help	wraps	611	catalog.c:2340	hypothesis test normal mean significance level evidence claim sample
-help	wraps	588	catalog.c:2341	conditional probability given independent events venn both either
-help	wraps	692	catalog.c:2342	normal normally distributed distribution mean standard deviation probability
-help	wraps	707	catalog.c:2343	constant acceleration suvat velocity speed displacement distance time particle
-help	wraps	609	catalog.c:2344	slope inclined plane rough smooth friction coefficient forces incline
-help	wraps	743	catalog.c:2345	moments moment rod beam plank pivot support supports reaction equilibrium uniform
-help	wraps	646	catalog.c:2346	projectile projected ball launched angle horizontal range maximum height
-help	wraps	660	catalog.c:2348	implicit implicitly curve dy dx gradient tangent normal stationary point xy
-help	wraps	797	catalog.c:2349	parametric parametrically parameter curve dy dx gradient tangent normal stationary point
-help	wraps	735	catalog.c:2350	form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha
-help	wraps	531	catalog.c:2351	triangle sine cosine rule angle side length area obtuse acute
-help	wraps	658	catalog.c:2352	sector arc circle radians radius segment chord perimeter length area angle
-help	wraps	934	catalog.c:2353	differential equation equations solve separable separating separation variables separate given initially
-help	wraps	666	catalog.c:2354	connected rate rates change increasing decreasing chain rule volume radius
-help	wraps	752	catalog.c:2355	exponential model ln log plot straight line gradient intercept growth decay constants
-help	wraps	1587	catalog.c:2357	largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions
-help	wraps	1056	catalog.c:2358	circle centre center radius diameter points inside outside lies tangent equation circumference chord segment cuts axis
-help	wraps	709	catalog.c:2359	first principles gradient chord line ab limit tends curve h derivative stationary
-help	wraps	643	catalog.c:2361	sequence sequences defined recurrence relation limit limiting constants
-help	wraps	726	catalog.c:2363	correlation coefficient pmcc hypothesis test critical value significance evidence
-help	wraps	728	catalog.c:2364	variable acceleration velocity displacement time differentiate integrate particle
-help	wraps	861	catalog.c:2365	force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass
-help	wraps	751	catalog.c:2366	connected particles pulley string tow bar trailer tension car towing inextensible peg
-help	wraps	581	catalog.c:2368	normal approximation approximate binomial continuity correction
-help	wraps	904	catalog.c:2369	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
+help	wraps	680	catalog.c:1231	must learn memorise memorize remember|know heart formula formulae formulas
+help	wraps	1317	catalog.c:1242	tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution
+help	wraps	720	catalog.c:1336	trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve
+help	wraps	1474	catalog.c:1411	closest nearest perpendicular bisector distance line lines intersect intersects intersection meet meets parallel point points midpoint mid axis intercept coordinates
+help	wraps	767	catalog.c:1681	possible satisfies satisfy determine deduce obtain suitable stay stays remain remains
+help	wraps	1147	catalog.c:2330	stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing
+help	wraps	782	catalog.c:2332	area areas shaded region enclosed bounded between curve curves line axis under integral
+help	wraps	924	catalog.c:2333	trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity
+help	wraps	789	catalog.c:2335	binomial expansion expand ascending powers terms valid validity estimate approximation
+help	wraps	574	catalog.c:2337	integrate integration substitution substitute use integral exact
+help	wraps	921	catalog.c:2338	root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies
+help	wraps	669	catalog.c:2339	vector vectors points magnitude distance angle triangle area position right
+help	wraps	756	catalog.c:2340	hypothesis test binomial significance level evidence claim proportion critical region
+help	wraps	611	catalog.c:2341	hypothesis test normal mean significance level evidence claim sample
+help	wraps	588	catalog.c:2342	conditional probability given independent events venn both either
+help	wraps	692	catalog.c:2343	normal normally distributed distribution mean standard deviation probability
+help	wraps	707	catalog.c:2344	constant acceleration suvat velocity speed displacement distance time particle
+help	wraps	609	catalog.c:2345	slope inclined plane rough smooth friction coefficient forces incline
+help	wraps	743	catalog.c:2346	moments moment rod beam plank pivot support supports reaction equilibrium uniform
+help	wraps	646	catalog.c:2347	projectile projected ball launched angle horizontal range maximum height
+help	wraps	660	catalog.c:2349	implicit implicitly curve dy dx gradient tangent normal stationary point xy
+help	wraps	797	catalog.c:2350	parametric parametrically parameter curve dy dx gradient tangent normal stationary point
+help	wraps	735	catalog.c:2351	form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha
+help	wraps	531	catalog.c:2352	triangle sine cosine rule angle side length area obtuse acute
+help	wraps	658	catalog.c:2353	sector arc circle radians radius segment chord perimeter length area angle
+help	wraps	934	catalog.c:2354	differential equation equations solve separable separating separation variables separate given initially
+help	wraps	666	catalog.c:2355	connected rate rates change increasing decreasing chain rule volume radius
+help	wraps	752	catalog.c:2356	exponential model ln log plot straight line gradient intercept growth decay constants
+help	wraps	1587	catalog.c:2358	largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions
+help	wraps	1056	catalog.c:2359	circle centre center radius diameter points inside outside lies tangent equation circumference chord segment cuts axis
+help	wraps	709	catalog.c:2360	first principles gradient chord line ab limit tends curve h derivative stationary
+help	wraps	643	catalog.c:2362	sequence sequences defined recurrence relation limit limiting constants
+help	wraps	726	catalog.c:2364	correlation coefficient pmcc hypothesis test critical value significance evidence
+help	wraps	728	catalog.c:2365	variable acceleration velocity displacement time differentiate integrate particle
+help	wraps	861	catalog.c:2366	force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass
+help	wraps	751	catalog.c:2367	connected particles pulley string tow bar trailer tension car towing inextensible peg
+help	wraps	581	catalog.c:2369	normal approximation approximate binomial continuity correction
+help	wraps	904	catalog.c:2370	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
 help	wraps	2294	cudb.c:1440	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
 help	wraps	837	cudb.c:1443	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
 help	wraps	629	cudb_parse.c:52	AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
@@ -1071,12 +1071,13 @@ help	wraps	763	x_statnotes.c:222	: <0 if it says negative (1-tailed), >0 positiv
 help	wraps	961	x_statnotes.c:225	Reject : Sufficient evidence at the __%svel to suggest a negative (positive) correlation between ___ and ___
 help	wraps	1035	x_statnotes.c:226	Do not reject : Insufficient evidence at the __%svel to suggest a negative (positive) correlation between ___ and ___
 line, maths font	19 characters	123	dyna.c:125	Variable    :%s
-line, maths font	19 characters	71	gt_func.c:970	%d:Line
-line, maths font	19 characters	95	probsim.c:1426	%s:List%d
-line, maths font	19 characters	118	stat.c:1072 stat.c:1614 stat.c:2926 +4	Binomial Test
-line, maths font	19 characters	76	stat.c:1178	Graph%d
-line, maths font	19 characters	193	stattests.c:1038 stattests.c:1179	Expected Frequencies
-line, maths font	19 characters	204	stattests.c:1038	Contribution (O-E)\xe5\xc2/E
+line, maths font	19 characters	71	gt_func.c:973	%d:Line
+line, maths font	19 characters	95	probsim.c:1428	%s:List%d
+line, maths font	19 characters	118	stat.c:1154 stat.c:1696 stat.c:2754 +4	Binomial Test
+line, maths font	19 characters	76	stat.c:1260	Graph%d
+line, maths font	19 characters	193	stattests.c:1039 stattests.c:1180	Expected Frequencies
+line, maths font	19 characters	204	stattests.c:1039	Contribution (O-E)\xe5\xc2/E
+line, maths font	19 characters	101	sysapp.c:548	Battery Log
 line, maths font	19 characters	110	x_formula.c:2287 x_formula.c:2410	First terms=
 line, maths font	19 characters	147	x_formula.c:2542	Solution %d / %d
 message	wraps	209	cudb.c:1038	Can't open this picture:
@@ -1090,16 +1091,16 @@ message	wraps	221	cudb.c:1124	(40 characters at most).
 message	wraps	208	cudb.c:1125	Can't open: its name has
 message	wraps	256	cudb.c:1125	letters the calculator lacks.
 message	wraps	218	cudb.c:1125	Rename it on a computer.
-message	wraps	74	gt_func.c:781 x_eqx.c:4250	No Graph
-message	wraps	208	gt_func.c:781 x_eqx.c:4250	Type a y= function first
-message	wraps	151	gt_func.c:1504	Cannot solve this
-message	wraps	160	gt_func.c:1504	equation exactly.
-message	wraps	228	gt_graph.c:3995	No maximum in this window
-message	wraps	226	gt_graph.c:3995	No minimum in this window
-message	wraps	146	gt_graph.c:4035	No exact working
-message	wraps	133	gt_graph.c:4035	for this point.
-message	wraps	241	matrix_ui.c:740	A square matrix, 2x2 to 4x4
-message	wraps	173	matrix_ui.c:791	Inverse: 2x2 or 3x3
+message	wraps	74	gt_func.c:784 x_eqx.c:4250	No Graph
+message	wraps	208	gt_func.c:784 x_eqx.c:4250	Type a y= function first
+message	wraps	151	gt_func.c:1514	Cannot solve this
+message	wraps	160	gt_func.c:1514	equation exactly.
+message	wraps	228	gt_graph.c:4038	No maximum in this window
+message	wraps	226	gt_graph.c:4038	No minimum in this window
+message	wraps	146	gt_graph.c:4078	No exact working
+message	wraps	133	gt_graph.c:4078	for this point.
+message	wraps	241	matrix_ui.c:757	A square matrix, 2x2 to 4x4
+message	wraps	173	matrix_ui.c:808	Inverse: 2x2 or 3x3
 message	wraps	140	memory.c:345	Use the OS's own
 message	wraps	172	memory.c:345	Memory app for this
 message	wraps	95	mytheme.c:180	 is too big:
@@ -1112,20 +1113,20 @@ message	wraps	217	mytheme.c:546	6 custom themes at most:
 message	wraps	140	mytheme.c:546	delete one first
 message	wraps	184	mytheme.c:600	Can't save the theme:
 message	wraps	140	python.c:900	Needs OS 02.20
-message	wraps	118	sheet.c:695	Invalid Range
-message	wraps	240	sysapp.c:405	This OS can't start CG100+:
-message	wraps	244	sysapp.c:405	flash it with Casio Unlocked
-message	wraps	276	sysapp.c:406	This loader can't start CG100+:
-message	wraps	255	sysapp.c:406	Add apps with Casio Unlocked
-message	wraps	230	sysapp.c:488	the same as Auto Power Off
-message	wraps	214	sysapp.c:726	OS Update: leave CG100+
-message	wraps	240	sysapp.c:726	and use the OS's System app
-message	wraps	221	sysapp.c:766	English only: the texts of
-message	wraps	255	sysapp.c:766	this OS version are not known
-message	wraps	167	sysapp.c:1001	Storage is reset by
-message	wraps	207	sysapp.c:1001	the OS's own System app
-message	wraps	208	sysapp.c:1165	Menu Animations are off
-message	wraps	295	sysapp.c:1165	while Power Mode is Battery Saver
+message	wraps	118	sheet.c:697	Invalid Range
+message	wraps	240	sysapp.c:421	This OS can't start CG100+:
+message	wraps	244	sysapp.c:421	flash it with Casio Unlocked
+message	wraps	276	sysapp.c:422	This loader can't start CG100+:
+message	wraps	255	sysapp.c:422	Add apps with Casio Unlocked
+message	wraps	230	sysapp.c:506	the same as Auto Power Off
+message	wraps	214	sysapp.c:744	OS Update: leave CG100+
+message	wraps	240	sysapp.c:744	and use the OS's System app
+message	wraps	221	sysapp.c:784	English only: the texts of
+message	wraps	255	sysapp.c:784	this OS version are not known
+message	wraps	167	sysapp.c:1024	Storage is reset by
+message	wraps	207	sysapp.c:1024	the OS's own System app
+message	wraps	208	sysapp.c:1188	Menu Animations are off
+message	wraps	295	sysapp.c:1188	while Power Mode is Battery Saver
 message	wraps	145	x_eqx.c:1126	No Vector Stored
 message	wraps	233	x_eqx.c:1126	Store one in the Vector tab
 message	wraps	93	x_eqx.c:3557 x_formula.c:3333	No Working
@@ -1158,13 +1159,12 @@ message	wraps	122	x_statnotes.c:642	Not in the list
 message	wraps	126	x_statnotes.c:644	Too few values
 message	wraps	198	x_statnotes.c:866	Type the stratum sizes
 message	wraps	146	x_statnotes.c:866	in this list first
-page title	19 characters	101	batlog.c:323 sysapp.c:530	Battery Log
-page title	19 characters	68	sysapp.c:696 sysapp.c:723	Licence
+page title	19 characters	68	sysapp.c:714 sysapp.c:741	Licence
 popup title	300	105	cudb.c:699 cudb.c:810	Send to List
 popup title	300	202	g3d_graph.c:744	\xe6\x9e > Draw Cross Section
-popup title	300	259	gt_graph.c:2250	\xe6\x9e > Pre-set Windows > Square
-popup title	300	105	onboard.c:303 sysapp.c:412	Power Mode:
-popup title	300	157	sysapp.c:1170	Power-off Effect:
+popup title	300	259	gt_graph.c:2284	\xe6\x9e > Pre-set Windows > Square
+popup title	300	105	onboard.c:303 sysapp.c:428	Power Mode:
+popup title	300	157	sysapp.c:1193	Power-off Effect:
 popup title	300	153	x_basen.c:1684	Computer Science
 popup title	300	71	x_eqx.c:3730	x values
 popup title	300	121	x_eqx.c:3732	Probabilities
@@ -1245,11 +1245,11 @@ reason	wraps	270	matrix.c:828	A matrix is stored in Mat or Vct
 reason	wraps	235	matrix.c:835	A stored entry must be real
 reason	wraps	434	matrix.c:840	Only a matrix or vector can be stored in Mat or Vct
 reason	wraps	245	matrix.c:844	A stored matrix must be real
-reason	wraps	448	sheet_calc.c:400	A Cell function takes a range of cells, such as A1:A5
-reason	wraps	235	sheet_calc.c:421 sheet_calc.c:427 sheet_calc.c:442	The range holds no numbers
-reason	wraps	532	stattests.c:392	A value is out of range: check n, x, the s.d., p0, df or C-Level
-reason	wraps	458	stattests.c:394	The lists (or the matrix) are not the sizes this needs
-reason	wraps	459	stattests.c:396	The data give no answer: too few values, or no spread
+reason	wraps	448	sheet_calc.c:526	A Cell function takes a range of cells, such as A1:A5
+reason	wraps	235	sheet_calc.c:547 sheet_calc.c:553 sheet_calc.c:568	The range holds no numbers
+reason	wraps	532	stattests.c:393	A value is out of range: check n, x, the s.d., p0, df or C-Level
+reason	wraps	458	stattests.c:395	The lists (or the matrix) are not the sizes this needs
+reason	wraps	459	stattests.c:397	The data give no answer: too few values, or no spread
 reason	wraps	271	x_solve.c:379	The curve has no point at this x
 reason	wraps	244	x_solve.c:380	dy/dx is undefined at this x
 reason	wraps	301	x_solve.c:447 x_solve.c:975	Fill in both From and To, or neither
@@ -1361,28 +1361,6 @@ row	250	139	advanced.c:50	Advanced adds:
 row	250	320	apps.c:40	Not built yet. HOME or BACK returns.
 row	250	234	apps.c:45	Coming in a future update.
 row	250	193	apps.c:45	HOME or BACK returns.
-row	250	29	batlog.c:270	Jan
-row	250	31	batlog.c:270	Feb
-row	250	31	batlog.c:270	Mar
-row	250	30	batlog.c:270	Apr
-row	250	32	batlog.c:270	May
-row	250	29	batlog.c:270	Jun
-row	250	26	batlog.c:270	Jul
-row	250	30	batlog.c:270	Aug
-row	250	31	batlog.c:270	Sep
-row	250	30	batlog.c:270	Nov
-row	250	293	batlog.c:305	Each hour %s: not enough data yet
-row	250	270	batlog.c:309	Each hour %s: reading the same
-row	250	249	batlog.c:310	Each hour %s: reading %s %s
-row	250	32	batlog.c:336	Low
-row	250	191	batlog.c:344	No readings: this OS's
-row	250	251	batlog.c:345	battery reading is not known
-row	250	251	batlog.c:349	No readings yet: one is taken
-row	250	213	batlog.c:350	every 5 minutes while on
-row	250	238	batlog.c:379	CPU awake %s of the time on
-row	250	194	batlog.c:380	CPU awake: no data yet
-row	250	315	batlog.c:385	Backlight %s, dimmed %s of the time
-row	250	192	batlog.c:387	Backlight: no data yet
 row	250	320	binomtest.c:71	%s evidence at the %svel to suggest 
 row	250	93	binomtest.c:71 x_solve.c:2758	Sufficient
 row	250	111	binomtest.c:71 x_solve.c:2758	Insufficient
@@ -1397,26 +1375,21 @@ row	250	157	board.c:11	Formulae: Edexcel
 row	250	145	board.c:11	Edexcel: Booklet
 row	250	166	board.c:11	Edexcel: Must Know
 row	250	119	board.c:11	Edexcel: GCSE
-row	250	79	boot.c:1266 boot.c:1283	off-still
-row	250	86	boot.c:1268 boot.c:1283 keywait.c:211	off-black
-row	250	66	boot.c:1283	off-crt
-row	250	83	boot.c:1314 theme.c:1789	ocbi @%0
-row	250	86	boot.c:1319 theme.c:1917	ocbp @%0
-row	250	132	calc.c:92 solver.c:424 solver.c:426 +2	TOOLS: Working
-row	250	105	calc.c:618 fin_work.c:202 gt_exact.c:262 +2	Working: %s
-row	250	127	calc.c:619	Working: solve
-row	250	69	calc.c:620 x_basen.c:250	Working
-row	250	105	calc.c:2086 calc.c:2093	Tangent: %s
-row	250	190	calc.c:2139 cas_cmd.c:869	\xe6O inside %s: radians
-row	250	310	calc.c:2256	A \xa910 exponent has at most 2 digits
-row	250	115	calc.c:2773 calc.c:2918 fin.c:474 +6	Show Working
-row	250	179	calc.c:2777 x_eqx.c:4182	Integration Methods
-row	250	99	calc.c:2777 x_eqx.c:4182	Expansions
-row	250	143	calc.c:2777 catalog.c:1211 onboard.c:187	Solve a Question
-row	250	55	calc.c:2778 x_eqx.c:345 x_eqx.c:345	R Form
-row	250	85	calc.c:2778 catalog.c:1752 x_eqx.c:350 +3	Show That
-row	250	131	calc.c:2778 x_eqx.c:356 x_eqx.c:4205	Complex Series
-row	250	108	calc.c:2778	CG100+ Help
+row	250	132	calc.c:94 solver.c:424 solver.c:426 +2	TOOLS: Working
+row	250	105	calc.c:623 fin_work.c:202 gt_exact.c:262 +2	Working: %s
+row	250	127	calc.c:624	Working: solve
+row	250	69	calc.c:625 x_basen.c:250	Working
+row	250	105	calc.c:2138 calc.c:2145	Tangent: %s
+row	250	190	calc.c:2191 cas_cmd.c:869	\xe6O inside %s: radians
+row	250	310	calc.c:2313	A \xa910 exponent has at most 2 digits
+row	250	115	calc.c:2880 calc.c:3025 fin.c:474 +6	Show Working
+row	250	179	calc.c:2884 x_eqx.c:4182	Integration Methods
+row	250	99	calc.c:2884 x_eqx.c:4182	Expansions
+row	250	143	calc.c:2884 catalog.c:1212 onboard.c:187	Solve a Question
+row	250	55	calc.c:2885 x_eqx.c:345 x_eqx.c:345	R Form
+row	250	85	calc.c:2885 catalog.c:1753 x_eqx.c:350 +3	Show That
+row	250	131	calc.c:2885 x_eqx.c:356 x_eqx.c:4205	Complex Series
+row	250	108	calc.c:2885	CG100+ Help
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
 row	250	73	capture.c:115	Not Capt
@@ -1915,202 +1888,203 @@ row	250	128	catalog.c:280	%s (in %s now)
 row	250	134	catalog.c:395	 (can leave out)
 row	250	248	catalog.c:401	Too many values: it takes %d
 row	250	352	catalog.c:404	> <: CATALOG All>Symbol  |x|: Numeric Calc
-row	250	230	catalog.c:998	Lines and Points  Equation
-row	250	292	catalog.c:1004	Arithmetic Series  Formula Solver
-row	250	285	catalog.c:1006	Geometric Series  Formula Solver
-row	250	182	catalog.c:1008	Binomial  Expansions
-row	250	214	catalog.c:1009	Small Angles  Expansions
-row	250	174	catalog.c:1011	Trig Solve  Equation
-row	250	188	catalog.c:1013	Sign Change  Equation
-row	250	279	catalog.c:1014	Fixed-Point Iteration  Equation
-row	250	228	catalog.c:1015	Newton-Raphson  Equation
-row	250	216	catalog.c:1016	Trapezium Rule  Equation
-row	250	183	catalog.c:1017	By Parts  Integration
-row	250	249	catalog.c:1018	By Substitution  Integration
-row	250	224	catalog.c:1019	Show That  (Start, Target)
-row	250	151	catalog.c:1021	Tangent to y=f(x)
-row	250	280	catalog.c:1022 catalog.c:1028 catalog.c:1031 +1	Graph&Table, Graph tab: TOOLS >
-row	250	231	catalog.c:1023	Tangent: parametric curve
-row	250	296	catalog.c:1024	Graph&Table, a Param row: TOOLS >
-row	250	252	catalog.c:1024	dy/dx, At T=: Tangent, Normal
-row	250	258	catalog.c:1025	Composite gf(x)  Function tab
-row	250	307	catalog.c:1026	Graph&Table, Function tab: TOOLS >
-row	250	241	catalog.c:1026	Composite (here: compose()
-row	250	200	catalog.c:1030	Key Points  Graph Solve
-row	250	209	catalog.c:1031	Graph Solve > Key Points
-row	250	92	catalog.c:1033	Undo, Redo
-row	250	267	catalog.c:1033	In any editor: SHIFT BACK Undo,
-row	250	118	catalog.c:1033	SHIFT OK Redo
-row	250	105	catalog.c:1034	Recent Apps
-row	250	180	catalog.c:1034	On HOME: HOME again,
-row	250	130	catalog.c:1035	Copy an Answer
-row	250	253	catalog.c:1035	On an answer or line: SHIFT 0,
-row	250	243	catalog.c:1035	Copy, then SHIFT . pastes it
-row	250	267	catalog.c:1036	Sequence Behaviour  Recursion
-row	250	118	catalog.c:1038	cot()  1\xb9tan x
-row	250	120	catalog.c:1039	sec()  1\xb9cos x
-row	250	138	catalog.c:1040	cosec()  1\xb9sin x
-row	250	276	catalog.c:1046	Statistics, Setup tab: top row >
-row	250	309	catalog.c:1046	Hypothesis Test; level: Which Test?
-row	250	271	catalog.c:1051 homesearch.c:103	Mean, SD, quartiles  1-Variable
-row	250	306	catalog.c:1052	Statistics: data in List 1, Results:
-row	250	268	catalog.c:1052	TOOLS > Comment;  IQR = Q3 - Q1
-row	250	340	catalog.c:1057	N(\xe6K, \xe6Q\xe5\xc2): \xe6K = mean, \xe6Q\xe5\xc2 = variance,
-row	250	286	catalog.c:1057	\xe6Q = standard deviation = \x86(2nd)
-row	250	156	catalog.c:1067	=, \x11: Normal TOOLS
-row	250	285	catalog.c:1068	Find \xe6K and \xe6Q; Find x, P, \xe6K or \xe6Q
-row	250	162	catalog.c:1072	Mean, SD from sums
-row	250	224	catalog.c:1073	\xc2 = \xe5Qx \xb9 n,  \xe6Q = \x86(Sxx \xb9 n)
-row	250	326	catalog.c:1073	Sxx = \xe5Q(x-\xc2)\xe5\xc2 or \xe5Qx\xe5\xc2 - (\xe5Qx)\xe5\xc2 \xb9 n
-row	250	299	catalog.c:1090	x out of n. Its TOOLS > Conditions:
-row	250	249	catalog.c:1090	mean, variance, assumptions
-row	250	196	catalog.c:1098 homesearch.c:101	Discrete  Distribution
-row	250	258	catalog.c:1099	Its 9th row, Discrete (Table):
-row	250	302	catalog.c:1099	x and P(X=x) (letters: k, or c and k)
-row	250	154	catalog.c:1100	Sampling methods
-row	250	277	catalog.c:1101	Statistics, List Editor: TOOLS >
-row	250	202	catalog.c:1101	Sampling (the last row)
-row	250	178	catalog.c:1108	Correlation r (pmcc)
-row	250	310	catalog.c:1109	r is -1 to 1 only; r>0: rise, r<0: fall
-row	250	333	catalog.c:1109	Near 1, -1: strong (line); 0: scattered
-row	250	164	catalog.c:1112	Mutually exclusive
-row	250	232	catalog.c:1113	P(A and B) = 0: none in both
-row	250	216	catalog.c:1118	Conditional: P(A given B)
-row	250	251	catalog.c:1119	P(A given B) = P(A and B)\xb9P(B)
-row	250	287	catalog.c:1119	= A that are also B \xb9 everyone in B
-row	250	173	catalog.c:1127	Independent events
-row	250	282	catalog.c:1128	P(A and B) = P(A) \xa9 P(B), and so on
-row	250	256	catalog.c:1128	If not equal: not independent
-row	250	171	catalog.c:1135	Compare two groups
-row	250	310	catalog.c:1136	Bigger mean/Med: higher on average
-row	250	312	catalog.c:1136	Bigger SD/IQR (Q3-Q1): more spread
-row	250	263	catalog.c:1139	Box plot: min, Q1, Med, Q3, max
-row	250	282	catalog.c:1140	Q3-Med > Med-Q1: positive skew
-row	250	281	catalog.c:1140	<: negative skew, =: symmetrical
-row	250	254	catalog.c:1143	Population (census: all of it)
-row	250	273	catalog.c:1144	Whole group the sample is from:
-row	250	308	catalog.c:1144	all ___ on the list (sampling frame)
-row	250	277	catalog.c:1152	Probability from counts (table)
-row	250	277	catalog.c:1153	P(A) = all of A \xb9 total (everyone)
-row	250	294	catalog.c:1153	P(A and B) = number in both \xb9 total
-row	250	296	catalog.c:1161	At least 1 = 1 - P(none); same type
-row	250	275	catalog.c:1162	Same type: P(both A) + P(both B)
-row	250	273	catalog.c:1162	Put back: P(both A) = P(A) \xa9 P(A)
-row	250	259	catalog.c:1170	2+ picks without replacement
-row	250	307	catalog.c:1171	Different ones, a of n are A: P(all A)
-row	250	186	catalog.c:1177	\xe6\xc4 \xe6\xc3 ' |  Venn symbols
-row	250	283	catalog.c:1178	A\xe6\xc4B: A and B (both);  A\xe6\xc3B: A or B
-row	250	250	catalog.c:1178	A': not A;  P(A|B): P(A given B)
-row	250	180	catalog.c:1184	\xe6\xc3: P(A or B), neither
-row	250	284	catalog.c:1185	P(A or B) = P(A) + P(B) - P(A and B)
-row	250	295	catalog.c:1185	P(A or B) = 1 - P(A' and B'): neither
-row	250	294	catalog.c:1190 homesearch.c:104	1-Variable: frequencies in List 2
-row	250	269	catalog.c:1191	Setup tab: 1Var Freq > List > 2,
-row	250	296	catalog.c:1191	then Results tab: TOOLS > Comment
-row	250	319	catalog.c:1198	Probabilities (table, Venn) add to 1,
-row	250	237	catalog.c:1198	so P(A') = P(not A) = 1 - P(A)
-row	250	260	catalog.c:1205	Histogram: frequency density
-row	250	273	catalog.c:1206	Used as the class widths differ
-row	250	308	catalog.c:1206	Long tail on the left: negative skew
-row	250	257	catalog.c:1207	Histogram: number from a to b
-row	250	275	catalog.c:1208	= total \xa9 bar squares a to b \xb9 all
-row	250	299	catalog.c:1208	An estimate: exact values unknown
-row	250	114	catalog.c:1216	Welcome Tour
-row	250	133	catalog.c:1220	Sliders  Modify
-row	250	177	catalog.c:1221	Modify (a, b, c in y=)
-row	250	276	catalog.c:1224	Circle, Inequality  Function tab
-row	250	282	catalog.c:1225	Graph&Table, Function tab: type
-row	250	166	catalog.c:1229	Formulae  Database
-row	250	355	catalog.c:1229	formula formulae formulas booklet|sheet
-row	250	173	catalog.c:1230	Must Know  Formulae
-row	250	210	catalog.c:1231	GCSE Formulae  Database
-row	250	328	catalog.c:1231	gcse|formula formulae formulas sheet
-row	250	183	catalog.c:1232	Unit Circle  Database
-row	250	392	catalog.c:1232	unit cast|circle diagram quadrant quadrants
-row	250	198	catalog.c:1233	Exact Values  Database
-row	250	396	catalog.c:1233	values value|exact table special angle angles
-row	250	176	catalog.c:1236	Save as CSV  My files
-row	250	278	catalog.c:1237	Lists, matrices, sheets, tables:
-row	250	267	catalog.c:1237	TOOLS > CSV > Save As > My files
-row	250	168	catalog.c:1238	Open a CSV  My files
-row	250	250	catalog.c:1239	Database > My files opens it;
-row	250	254	catalog.c:1239	TOOLS > CSV > Load reads it in
-row	250	248	catalog.c:1241	Statistical Tables  Formulae
-row	250	94	catalog.c:1338	term terms
-row	250	280	catalog.c:1359	setting settings option options
-row	250	130	catalog.c:1404	gradient curve
-row	250	245	catalog.c:1411	vdist( vmeet( vpar( vpgram(
-row	250	186	catalog.c:1413	intercept intercepts
-row	250	378	catalog.c:1415	area areas shaded region enclosed bounded
-row	250	187	catalog.c:1415	integrate( parea( \xe6\xbb(
-row	250	456	catalog.c:1417	shaded enclosed bounded area areas axis axes curve
-row	250	78	catalog.c:1418	sum sums
-row	250	118	catalog.c:1418	Sum( CellSum(
-row	250	343	catalog.c:1420	solve solves solving solution solutions
-row	250	220	catalog.c:1421	minimum maximum min max
-row	250	82	catalog.c:1421	Min( Max(
-row	250	139	catalog.c:1424	tide tides tidal
-row	250	245	catalog.c:1424	simplify( Lower tLow Normal
-row	250	176	catalog.c:1425	sumseries( seriesx(
-row	250	81	catalog.c:1751	cuts axis
-row	250	135	catalog.c:1753	prove sequence
-row	250	154	catalog.c:1754 catalog.c:1755	sequence defined
-row	250	172	catalog.c:1755	Sequence Behaviour
-row	250	129	catalog.c:1756	limit sequence
-row	250	123	catalog.c:1757	limiting value
-row	250	130	catalog.c:1758 x_eqx.c:177 x_eqx.c:177 +1	Trapezium Rule
-row	250	41	catalog.c:1759	r sin
-row	250	43	catalog.c:1760	r cos
-row	250	145	catalog.c:1761	area normal axes
-row	250	155	catalog.c:1762	area tangent axes
-row	250	140	catalog.c:1763	enclosed normal
-row	250	120	catalog.c:1765	centre radius
-row	250	133	catalog.c:1766	first principle
-row	250	116	catalog.c:1767	gradient line
-row	250	144	catalog.c:1767 x_eqx.c:127 x_eqx.c:127 +1	Lines and Points
-row	250	81	catalog.c:1769	sum first
-row	250	156	catalog.c:1769 x_formula.c:499 x_formula.c:499	Arithmetic Series
-row	250	120	catalog.c:1770	decimal place
-row	250	114	catalog.c:1771	real solution
-row	250	78	catalog.c:1772	real root
-row	250	90	catalog.c:1773	equal root
-row	250	122	catalog.c:1774	repeated root
-row	250	74	catalog.c:1777	half life
-row	250	145	catalog.c:1778	ascending power
-row	250	93	catalog.c:1784	area under
-row	250	152	catalog.c:1785	modulus equation
-row	250	129	catalog.c:1786	solve equation
-row	250	73	catalog.c:1787	be equal
-row	250	91	catalog.c:1875	least most
-row	250	133	catalog.c:1939	3d dimensional
-row	250	88	catalog.c:1990	Constants
-row	250	242	catalog.c:1992	%s (%s, %d)  Periodic Table
-row	250	70	catalog.c:1995 cudb.c:212 database.c:121	My files
-row	250	60	catalog.c:1996	Add-in
-row	250	89	catalog.c:2021	Question: 
-row	250	127	catalog.c:2030	type its words
-row	250	183	catalog.c:2030	type a name or a word
-row	250	75	catalog.c:2038	No Match
-row	250	176	catalog.c:2051	%s  Solve a Question
-row	250	111	catalog.c:2053	%s  Question
-row	250	61	catalog.c:2165	\xe5Q  sum
-row	250	100	catalog.c:2165	|\x90|  modulus
-row	250	127	catalog.c:2165	>  greater than
-row	250	97	catalog.c:2165	<  less than
-row	250	204	catalog.c:2166	\x12  greater than or equal
-row	250	174	catalog.c:2166	\x10  less than or equal
-row	250	210	catalog.c:2167	f\xe5\xca(\x90)  inverse function
-row	250	101	catalog.c:2167	\xe6\xbb  integral
-row	250	492	catalog.c:2330	tangent normal gradient line equation curve point meets
-row	250	493	catalog.c:2333	partial fractions fraction express form hence integrate
-row	250	375	catalog.c:2335	integrate integration parts integral exact
-row	250	530	catalog.c:2360	percentage percent error approximation estimate true value
-row	250	527	catalog.c:2362	binomial distribution probability find mean variance trials
+row	250	230	catalog.c:999	Lines and Points  Equation
+row	250	292	catalog.c:1005	Arithmetic Series  Formula Solver
+row	250	285	catalog.c:1007	Geometric Series  Formula Solver
+row	250	182	catalog.c:1009	Binomial  Expansions
+row	250	214	catalog.c:1010	Small Angles  Expansions
+row	250	174	catalog.c:1012	Trig Solve  Equation
+row	250	188	catalog.c:1014	Sign Change  Equation
+row	250	279	catalog.c:1015	Fixed-Point Iteration  Equation
+row	250	228	catalog.c:1016	Newton-Raphson  Equation
+row	250	216	catalog.c:1017	Trapezium Rule  Equation
+row	250	183	catalog.c:1018	By Parts  Integration
+row	250	249	catalog.c:1019	By Substitution  Integration
+row	250	224	catalog.c:1020	Show That  (Start, Target)
+row	250	151	catalog.c:1022	Tangent to y=f(x)
+row	250	280	catalog.c:1023 catalog.c:1029 catalog.c:1032 +1	Graph&Table, Graph tab: TOOLS >
+row	250	231	catalog.c:1024	Tangent: parametric curve
+row	250	296	catalog.c:1025	Graph&Table, a Param row: TOOLS >
+row	250	252	catalog.c:1025	dy/dx, At T=: Tangent, Normal
+row	250	258	catalog.c:1026	Composite gf(x)  Function tab
+row	250	307	catalog.c:1027	Graph&Table, Function tab: TOOLS >
+row	250	241	catalog.c:1027	Composite (here: compose()
+row	250	200	catalog.c:1031	Key Points  Graph Solve
+row	250	209	catalog.c:1032	Graph Solve > Key Points
+row	250	92	catalog.c:1034	Undo, Redo
+row	250	267	catalog.c:1034	In any editor: SHIFT BACK Undo,
+row	250	118	catalog.c:1034	SHIFT OK Redo
+row	250	105	catalog.c:1035	Recent Apps
+row	250	180	catalog.c:1035	On HOME: HOME again,
+row	250	130	catalog.c:1036	Copy an Answer
+row	250	253	catalog.c:1036	On an answer or line: SHIFT 0,
+row	250	243	catalog.c:1036	Copy, then SHIFT . pastes it
+row	250	267	catalog.c:1037	Sequence Behaviour  Recursion
+row	250	118	catalog.c:1039	cot()  1\xb9tan x
+row	250	120	catalog.c:1040	sec()  1\xb9cos x
+row	250	138	catalog.c:1041	cosec()  1\xb9sin x
+row	250	276	catalog.c:1047	Statistics, Setup tab: top row >
+row	250	309	catalog.c:1047	Hypothesis Test; level: Which Test?
+row	250	271	catalog.c:1052 homesearch.c:103	Mean, SD, quartiles  1-Variable
+row	250	306	catalog.c:1053	Statistics: data in List 1, Results:
+row	250	268	catalog.c:1053	TOOLS > Comment;  IQR = Q3 - Q1
+row	250	340	catalog.c:1058	N(\xe6K, \xe6Q\xe5\xc2): \xe6K = mean, \xe6Q\xe5\xc2 = variance,
+row	250	286	catalog.c:1058	\xe6Q = standard deviation = \x86(2nd)
+row	250	156	catalog.c:1068	=, \x11: Normal TOOLS
+row	250	285	catalog.c:1069	Find \xe6K and \xe6Q; Find x, P, \xe6K or \xe6Q
+row	250	162	catalog.c:1073	Mean, SD from sums
+row	250	224	catalog.c:1074	\xc2 = \xe5Qx \xb9 n,  \xe6Q = \x86(Sxx \xb9 n)
+row	250	326	catalog.c:1074	Sxx = \xe5Q(x-\xc2)\xe5\xc2 or \xe5Qx\xe5\xc2 - (\xe5Qx)\xe5\xc2 \xb9 n
+row	250	299	catalog.c:1091	x out of n. Its TOOLS > Conditions:
+row	250	249	catalog.c:1091	mean, variance, assumptions
+row	250	196	catalog.c:1099 homesearch.c:101	Discrete  Distribution
+row	250	258	catalog.c:1100	Its 9th row, Discrete (Table):
+row	250	302	catalog.c:1100	x and P(X=x) (letters: k, or c and k)
+row	250	154	catalog.c:1101	Sampling methods
+row	250	277	catalog.c:1102	Statistics, List Editor: TOOLS >
+row	250	202	catalog.c:1102	Sampling (the last row)
+row	250	178	catalog.c:1109	Correlation r (pmcc)
+row	250	310	catalog.c:1110	r is -1 to 1 only; r>0: rise, r<0: fall
+row	250	333	catalog.c:1110	Near 1, -1: strong (line); 0: scattered
+row	250	164	catalog.c:1113	Mutually exclusive
+row	250	232	catalog.c:1114	P(A and B) = 0: none in both
+row	250	216	catalog.c:1119	Conditional: P(A given B)
+row	250	251	catalog.c:1120	P(A given B) = P(A and B)\xb9P(B)
+row	250	287	catalog.c:1120	= A that are also B \xb9 everyone in B
+row	250	173	catalog.c:1128	Independent events
+row	250	282	catalog.c:1129	P(A and B) = P(A) \xa9 P(B), and so on
+row	250	256	catalog.c:1129	If not equal: not independent
+row	250	171	catalog.c:1136	Compare two groups
+row	250	310	catalog.c:1137	Bigger mean/Med: higher on average
+row	250	312	catalog.c:1137	Bigger SD/IQR (Q3-Q1): more spread
+row	250	263	catalog.c:1140	Box plot: min, Q1, Med, Q3, max
+row	250	282	catalog.c:1141	Q3-Med > Med-Q1: positive skew
+row	250	281	catalog.c:1141	<: negative skew, =: symmetrical
+row	250	254	catalog.c:1144	Population (census: all of it)
+row	250	273	catalog.c:1145	Whole group the sample is from:
+row	250	308	catalog.c:1145	all ___ on the list (sampling frame)
+row	250	277	catalog.c:1153	Probability from counts (table)
+row	250	277	catalog.c:1154	P(A) = all of A \xb9 total (everyone)
+row	250	294	catalog.c:1154	P(A and B) = number in both \xb9 total
+row	250	296	catalog.c:1162	At least 1 = 1 - P(none); same type
+row	250	275	catalog.c:1163	Same type: P(both A) + P(both B)
+row	250	273	catalog.c:1163	Put back: P(both A) = P(A) \xa9 P(A)
+row	250	259	catalog.c:1171	2+ picks without replacement
+row	250	307	catalog.c:1172	Different ones, a of n are A: P(all A)
+row	250	186	catalog.c:1178	\xe6\xc4 \xe6\xc3 ' |  Venn symbols
+row	250	283	catalog.c:1179	A\xe6\xc4B: A and B (both);  A\xe6\xc3B: A or B
+row	250	250	catalog.c:1179	A': not A;  P(A|B): P(A given B)
+row	250	180	catalog.c:1185	\xe6\xc3: P(A or B), neither
+row	250	284	catalog.c:1186	P(A or B) = P(A) + P(B) - P(A and B)
+row	250	295	catalog.c:1186	P(A or B) = 1 - P(A' and B'): neither
+row	250	294	catalog.c:1191 homesearch.c:104	1-Variable: frequencies in List 2
+row	250	269	catalog.c:1192	Setup tab: 1Var Freq > List > 2,
+row	250	296	catalog.c:1192	then Results tab: TOOLS > Comment
+row	250	319	catalog.c:1199	Probabilities (table, Venn) add to 1,
+row	250	237	catalog.c:1199	so P(A') = P(not A) = 1 - P(A)
+row	250	260	catalog.c:1206	Histogram: frequency density
+row	250	273	catalog.c:1207	Used as the class widths differ
+row	250	308	catalog.c:1207	Long tail on the left: negative skew
+row	250	257	catalog.c:1208	Histogram: number from a to b
+row	250	275	catalog.c:1209	= total \xa9 bar squares a to b \xb9 all
+row	250	299	catalog.c:1209	An estimate: exact values unknown
+row	250	114	catalog.c:1217	Welcome Tour
+row	250	133	catalog.c:1221	Sliders  Modify
+row	250	177	catalog.c:1222	Modify (a, b, c in y=)
+row	250	276	catalog.c:1225	Circle, Inequality  Function tab
+row	250	282	catalog.c:1226	Graph&Table, Function tab: type
+row	250	166	catalog.c:1230	Formulae  Database
+row	250	355	catalog.c:1230	formula formulae formulas booklet|sheet
+row	250	173	catalog.c:1231	Must Know  Formulae
+row	250	210	catalog.c:1232	GCSE Formulae  Database
+row	250	328	catalog.c:1232	gcse|formula formulae formulas sheet
+row	250	183	catalog.c:1233	Unit Circle  Database
+row	250	392	catalog.c:1233	unit cast|circle diagram quadrant quadrants
+row	250	198	catalog.c:1234	Exact Values  Database
+row	250	396	catalog.c:1234	values value|exact table special angle angles
+row	250	176	catalog.c:1237	Save as CSV  My files
+row	250	278	catalog.c:1238	Lists, matrices, sheets, tables:
+row	250	267	catalog.c:1238	TOOLS > CSV > Save As > My files
+row	250	168	catalog.c:1239	Open a CSV  My files
+row	250	250	catalog.c:1240	Database > My files opens it;
+row	250	254	catalog.c:1240	TOOLS > CSV > Load reads it in
+row	250	248	catalog.c:1242	Statistical Tables  Formulae
+row	250	94	catalog.c:1339	term terms
+row	250	280	catalog.c:1360	setting settings option options
+row	250	130	catalog.c:1405	gradient curve
+row	250	245	catalog.c:1412	vdist( vmeet( vpar( vpgram(
+row	250	186	catalog.c:1414	intercept intercepts
+row	250	378	catalog.c:1416	area areas shaded region enclosed bounded
+row	250	187	catalog.c:1416	integrate( parea( \xe6\xbb(
+row	250	456	catalog.c:1418	shaded enclosed bounded area areas axis axes curve
+row	250	78	catalog.c:1419	sum sums
+row	250	118	catalog.c:1419	Sum( CellSum(
+row	250	343	catalog.c:1421	solve solves solving solution solutions
+row	250	220	catalog.c:1422	minimum maximum min max
+row	250	82	catalog.c:1422	Min( Max(
+row	250	139	catalog.c:1425	tide tides tidal
+row	250	245	catalog.c:1425	simplify( Lower tLow Normal
+row	250	176	catalog.c:1426	sumseries( seriesx(
+row	250	81	catalog.c:1752	cuts axis
+row	250	135	catalog.c:1754	prove sequence
+row	250	154	catalog.c:1755 catalog.c:1756	sequence defined
+row	250	172	catalog.c:1756	Sequence Behaviour
+row	250	129	catalog.c:1757	limit sequence
+row	250	123	catalog.c:1758	limiting value
+row	250	130	catalog.c:1759 x_eqx.c:177 x_eqx.c:177 +1	Trapezium Rule
+row	250	41	catalog.c:1760	r sin
+row	250	43	catalog.c:1761	r cos
+row	250	145	catalog.c:1762	area normal axes
+row	250	155	catalog.c:1763	area tangent axes
+row	250	140	catalog.c:1764	enclosed normal
+row	250	120	catalog.c:1766	centre radius
+row	250	133	catalog.c:1767	first principle
+row	250	116	catalog.c:1768	gradient line
+row	250	144	catalog.c:1768 x_eqx.c:127 x_eqx.c:127 +1	Lines and Points
+row	250	81	catalog.c:1770	sum first
+row	250	156	catalog.c:1770 x_formula.c:499 x_formula.c:499	Arithmetic Series
+row	250	120	catalog.c:1771	decimal place
+row	250	114	catalog.c:1772	real solution
+row	250	78	catalog.c:1773	real root
+row	250	90	catalog.c:1774	equal root
+row	250	122	catalog.c:1775	repeated root
+row	250	74	catalog.c:1778	half life
+row	250	145	catalog.c:1779	ascending power
+row	250	93	catalog.c:1785	area under
+row	250	152	catalog.c:1786	modulus equation
+row	250	129	catalog.c:1787	solve equation
+row	250	73	catalog.c:1788	be equal
+row	250	91	catalog.c:1876	least most
+row	250	133	catalog.c:1940	3d dimensional
+row	250	88	catalog.c:1991	Constants
+row	250	242	catalog.c:1993	%s (%s, %d)  Periodic Table
+row	250	70	catalog.c:1996 cudb.c:212 database.c:121	My files
+row	250	60	catalog.c:1997	Add-in
+row	250	89	catalog.c:2022	Question: 
+row	250	127	catalog.c:2031	type its words
+row	250	183	catalog.c:2031	type a name or a word
+row	250	75	catalog.c:2039	No Match
+row	250	176	catalog.c:2052	%s  Solve a Question
+row	250	111	catalog.c:2054	%s  Question
+row	250	61	catalog.c:2166	\xe5Q  sum
+row	250	100	catalog.c:2166	|\x90|  modulus
+row	250	127	catalog.c:2166	>  greater than
+row	250	97	catalog.c:2166	<  less than
+row	250	204	catalog.c:2167	\x12  greater than or equal
+row	250	174	catalog.c:2167	\x10  less than or equal
+row	250	210	catalog.c:2168	f\xe5\xca(\x90)  inverse function
+row	250	101	catalog.c:2168	\xe6\xbb  integral
+row	250	492	catalog.c:2331	tangent normal gradient line equation curve point meets
+row	250	493	catalog.c:2334	partial fractions fraction express form hence integrate
+row	250	375	catalog.c:2336	integrate integration parts integral exact
+row	250	530	catalog.c:2361	percentage percent error approximation estimate true value
+row	250	527	catalog.c:2363	binomial distribution probability find mean variance trials
+row	250	71	conic.c:277	%s\xbb%sd
 row	250	90	conic_graph.c:735	Rcos (-)=P
 row	250	64	conic_graph.c:735	Rcos =P
 row	250	140	conic_graph.c:736	Rcos (-(3)\xbb2)=P
 row	250	112	conic_graph.c:736	Rcos (-\xbb2)=P
-row	250	75	conic_graph.c:917 gt_sketch.c:1245	Step=%s
+row	250	75	conic_graph.c:917 gt_sketch.c:1249	Step=%s
 row	250	106	cudb.c:211	My files: %s
 row	250	294	cudb.c:215	These files need a newer CG100+.
 row	250	113	cudb.c:221	No files yet.
@@ -2168,30 +2142,21 @@ row	250	162	dblearn.c:659	A-level: Must Know
 row	250	129	dblearn.c:659	GCSE: Formulae
 row	250	162	dblearn.c:660	Statistical Tables
 row	250	136	dbtable.c:321	[OK]:Jump to %s
-row	250	132	dist.c:373	(X<) fewer than
-row	250	123	dist.c:373	(X>) more than
-row	250	67	dist.c:1244 x_eqx.c:3725	List %d
-row	250	96	dist.c:1683 dist.c:1684 dist.c:1754	Conditions
-row	250	151	dist.c:1753 x_formula.c:497	Find x, P, \xe6K or \xe6Q
-row	250	123	dist.c:1753 x_formula.c:498	Find \xe6K and \xe6Q
-row	250	63	dist.c:1762 x_eqx.c:295 x_eqx.c:295	Least n
-row	250	112	dist.c:1763 x_eqx.c:298 x_eqx.c:298	r-th Success
-row	250	142	equation.c:918	(repeated, \xa9%d)
-row	250	87	equation.c:1120 settings.c:561	Sci2: 1.2
-row	250	99	equation.c:1120 settings.c:561	Sci3: 1.23
-row	250	111	equation.c:1121 settings.c:562	Sci4: 1.234
-row	250	123	equation.c:1121 settings.c:562	Sci5: 1.2345
-row	250	135	equation.c:1121 settings.c:562	Sci6: 1.23456
-row	250	147	equation.c:1121 settings.c:562	Sci7: 1.234567
-row	250	159	equation.c:1122 settings.c:563	Sci8: 1.2345678
-row	250	171	equation.c:1122 settings.c:563	Sci9: 1.23456789
-row	250	195	equation.c:1122 settings.c:563	Sci10: 1.234567890
-row	250	57	equation.c:1230 x_eqx.c:4027	Divide
-row	250	133	equation.c:1230 x_eqx.c:232 x_eqx.c:232	Factor Theorem
-row	250	120	equation.c:1230	Root Patterns
+row	250	132	dist.c:376	(X<) fewer than
+row	250	123	dist.c:376	(X>) more than
+row	250	67	dist.c:1268 x_eqx.c:3725	List %d
+row	250	96	dist.c:1601 dist.c:1602 dist.c:1672	Conditions
+row	250	151	dist.c:1671 x_formula.c:497	Find x, P, \xe6K or \xe6Q
+row	250	123	dist.c:1671 x_formula.c:498	Find \xe6K and \xe6Q
+row	250	63	dist.c:1680 x_eqx.c:295 x_eqx.c:295	Least n
+row	250	112	dist.c:1681 x_eqx.c:298 x_eqx.c:298	r-th Success
+row	250	142	equation.c:926	(repeated, \xa9%d)
+row	250	57	equation.c:1113 x_eqx.c:4027	Divide
+row	250	133	equation.c:1113 x_eqx.c:232 x_eqx.c:232	Factor Theorem
+row	250	120	equation.c:1113	Root Patterns
 row	250	170	eval.c:256 fn_num.c:18 matrix.c:137	You divided by zero
 row	250	286	eval.c:304	Square root of a negative number
-row	250	259	eval.c:340 eval.c:1316 fn_cplx.c:119 +1	The answer is 10^100 or more
+row	250	259	eval.c:340 eval.c:1324 fn_cplx.c:119 +1	The answer is 10^100 or more
 row	250	213	eval.c:341 fn_cplx.c:114	Zero to a negative power
 row	250	266	eval.c:365	Even root of a negative number
 row	250	315	eval.c:429 eval.c:434	tan is undefined here (90\x9c + 180\x9cn)
@@ -2213,10 +2178,10 @@ row	250	303	eval.c:812	RndFix needs 0 to 9 decimal places
 row	250	473	eval.c:845	\xe5Q needs whole-number limits (at most 100000 terms)
 row	250	354	eval.c:935 eval.c:951 fn_dist.c:58	Wrong number of values for this function
 row	250	315	eval.c:970 eval.c:989	n! needs a whole number from 0 to 69
-row	250	432	eval.c:1053	A number can't follow a value:\nput \xa9 between them
-row	250	337	eval.c:1273	Input value must be a matrix\nor vector
-row	250	273	eval.c:1309 eval.c:1928	Something is in the wrong place
-row	250	124	eval.c:1464	%sd\x9c%sd'%sd
+row	250	432	eval.c:1055	A number can't follow a value:\nput \xa9 between them
+row	250	337	eval.c:1281	Input value must be a matrix\nor vector
+row	250	273	eval.c:1317 eval.c:1959	Something is in the wrong place
+row	250	124	eval.c:1489	%sd\x9c%sd'%sd
 row	250	97	fin.c:77	Dirty Price
 row	250	134	fin.c:405	Iteration Limit
 row	250	75	fin_work.c:153	Interest
@@ -2227,7 +2192,7 @@ row	250	83	fin_work.c:181	Each year
 row	250	55	fin_work.c:182	Year 1
 row	250	407	fn_cplx.c:29	r and the angle of r<theta must be real numbers
 row	250	75	fn_cplx.c:243	?r?theta
-row	250	36	fn_cplx.c:245 math2d.c:1728	`ang
+row	250	36	fn_cplx.c:245 math2d.c:1732	`ang
 row	250	382	fn_dist.c:33	A value is outside this distribution's range
 row	250	292	fn_dist.c:34 fn_prob.c:14	This value must be a whole number
 row	250	334	fn_dist.c:35	Lower is above Upper, or n or M above N
@@ -2255,29 +2220,29 @@ row	250	99	geom.c:2894	 Steps   :%d
 row	250	101	geom.c:2895	 Animations
 row	250	63	geom.c:2896	 Traces
 row	250	93	geom.c:3023	Supp Angle
-row	250	91	gt_func.c:799	Key Points
-row	250	116	gt_graph.c:3179	Crosses at x=
-row	250	49	gt_graph.c:3192 x_eqx.c:563 x_eqx.c:2787 +5	Area=
-row	250	187	gt_graph.c:3993	(asymptote at x = %s)
-row	250	136	gt_setup.c:332 x_eqx.c:376 x_eqx.c:376	Transformation
-row	250	90	gt_setup.c:334 x_eqx.c:393	Composite
-row	250	94	gt_sketch.c:279	Line: x=%s
-row	250	94	gt_sketch.c:282	Line: y=%s
-row	250	129	gt_sketch.c:287	Line: y=%s\x90%s
-row	250	74	gt_sketch.c:580	Line: %s
-row	250	147	gt_sketch.c:648	Working: %s Line
-row	250	73	gt_sketch.c:1186	%s-axis
-row	250	99	gt_sketch.c:1187	line %s=%s
-row	250	177	gt_sketch.c:1189	Reflection in the %s
-row	250	297	gt_sketch.c:1191	Reflection in the %s and a stretch
-row	250	351	gt_sketch.c:1192	parallel to the %s-axis, scale factor %s
-row	250	281	gt_sketch.c:1195	Stretch parallel to the %s-axis,
-row	250	137	gt_sketch.c:1196	scale factor %s
-row	250	267	gt_sketch.c:1197	scale factor %s, with %s fixed
-row	250	109	gt_sketch.c:1304 gt_sketch.c:1306 gt_sketch.c:1406	Slider Range
+row	250	91	gt_func.c:802	Key Points
+row	250	116	gt_graph.c:3217	Crosses at x=
+row	250	49	gt_graph.c:3230 x_eqx.c:563 x_eqx.c:2787 +5	Area=
+row	250	187	gt_graph.c:4036	(asymptote at x = %s)
+row	250	136	gt_setup.c:188 x_eqx.c:376 x_eqx.c:376	Transformation
+row	250	90	gt_setup.c:190 x_eqx.c:393	Composite
+row	250	94	gt_sketch.c:283	Line: x=%s
+row	250	94	gt_sketch.c:286	Line: y=%s
+row	250	129	gt_sketch.c:291	Line: y=%s\x90%s
+row	250	74	gt_sketch.c:584	Line: %s
+row	250	147	gt_sketch.c:652	Working: %s Line
+row	250	73	gt_sketch.c:1190	%s-axis
+row	250	99	gt_sketch.c:1191	line %s=%s
+row	250	177	gt_sketch.c:1193	Reflection in the %s
+row	250	297	gt_sketch.c:1195	Reflection in the %s and a stretch
+row	250	351	gt_sketch.c:1196	parallel to the %s-axis, scale factor %s
+row	250	281	gt_sketch.c:1199	Stretch parallel to the %s-axis,
+row	250	137	gt_sketch.c:1200	scale factor %s
+row	250	267	gt_sketch.c:1201	scale factor %s, with %s fixed
+row	250	109	gt_sketch.c:1308 gt_sketch.c:1310 gt_sketch.c:1410	Slider Range
 row	250	63	gt_table.c:300 gt_table.c:353	List%d
-row	250	68	gt_table.c:493	dY%ddX
-row	250	194	gt_table.c:713	Table: turn row %d off
+row	250	68	gt_table.c:494	dY%ddX
+row	250	194	gt_table.c:714	Table: turn row %d off
 row	250	119	help.c:79	#CG100+ Help
 row	250	238	help.c:81	OK opens the welcome tour.
 row	250	163	help.c:83	#Calculate: typing
@@ -2306,7 +2271,7 @@ row	250	96	help.c:132	#Every app
 row	250	397	help.c:135	On HOME, HOME again lists the apps used last.
 row	250	130	help.c:136	#The commands
 row	250	59	home.c:151	Recent
-row	250	116	home.c:348	Exit CG100+?
+row	250	116	home.c:351	Exit CG100+?
 row	250	158	homesearch.c:58	My files  Database
 row	250	281	homesearch.c:65	Simultaneous (Curves)  Equation
 row	250	277	homesearch.c:66	Differential Equation  Equation
@@ -2323,8 +2288,8 @@ row	250	157	homesearch.c:108	3D Plane  3D Graph
 row	250	170	homesearch.c:109	3D Sphere  3D Graph
 row	250	185	homesearch.c:110	3D Cylinder  3D Graph
 row	250	150	homesearch.c:111	3D Cone  3D Graph
-row	250	77	keywait.c:161	cg-start
-row	250	72	keywait.c:170	cg-wake
+row	250	77	keywait.c:276	cg-start
+row	250	72	keywait.c:289	cg-wake
 row	250	282	matrix.c:99	+ and - need two of the same size
 row	250	385	matrix.c:312	Powers and the inverse need a square matrix
 row	250	233	matrix.c:343	This needs a square matrix
@@ -2333,13 +2298,13 @@ row	250	346	matrix.c:461	CrossP needs vectors of 2 or 3 elements
 row	250	178	matrix.c:498	UnitV needs a vector
 row	250	377	matrix.c:763	Every row needs the same number of entries
 row	250	295	matrix.c:842	A vector has one row or one column
-row	250	110	matrix_ui.c:165 matrix_ui.c:678	With Letters
-row	250	114	matrix_ui.c:521	Dimension mn
-row	250	126	matrix_ui.c:607	kRow m\xe6\x91Row m
-row	250	180	matrix_ui.c:608	kRow m+Row n\xe6\x91Row n
-row	250	67	matrix_ui.c:890	Mat_%s
-row	250	72	matrix_ui.c:891	Mat_Ans
-row	250	125	matrix_ui.c:906 x_eqx.c:3996	Lines & Planes
+row	250	110	matrix_ui.c:167 matrix_ui.c:695	With Letters
+row	250	114	matrix_ui.c:536	Dimension mn
+row	250	126	matrix_ui.c:621	kRow m\xe6\x91Row m
+row	250	180	matrix_ui.c:622	kRow m+Row n\xe6\x91Row n
+row	250	67	matrix_ui.c:907	Mat_%s
+row	250	72	matrix_ui.c:908	Mat_Ans
+row	250	125	matrix_ui.c:932 x_eqx.c:3996	Lines & Planes
 row	250	122	memory.c:268 memory.c:526	%d Bytes Free
 row	250	132	memory.c:525	%d KBytes Free
 row	250	401	mytheme.c:21	# CG100+ themes. Colours: #rrggbb or r,g,b\n\n
@@ -2367,7 +2332,7 @@ row	250	162	mytheme.c:308	primary=#103050
 row	250	181	mytheme.c:308	secondary=#0a2038
 row	250	177	mytheme.c:308	accent=64,192,240
 row	250	313	mytheme.c:309	Colours: #rrggbb or r,g,b. 6 at most
-row	250	101	mytheme.c:311 sysapp.c:334 sysapp.c:335	Theme Files
+row	250	101	mytheme.c:311 sysapp.c:350 sysapp.c:351	Theme Files
 row	250	94	mytheme.c:323	Edit Theme
 row	250	372	mytheme.c:438	Arrows and + -, or type its number: 0-9 A-F
 row	250	69	mytheme.c:518 mytheme.c:575	Preview
@@ -2376,15 +2341,19 @@ row	250	37	mytheme.c:518	Exit
 row	250	98	mytheme.c:571	Theme Name
 row	250	89	mytheme.c:592	Don't Save
 row	250	105	mytheme.c:593	Save Theme?
-row	250	39	numineq.c:233 numineq.c:238 x_formula.c:4223	 and 
-row	250	227	numineq.c:548	A coefficient must be real
-row	250	224	numineq.c:683 x_eqx.c:4006	The first coefficient is 0
-row	250	222	numineq.c:683	The numbers are too large
-row	250	52	onboard.c:119 settings.c:98 settings.c:751 +2	Theme
-row	250	97	onboard.c:119 settings.c:752 sysapp.c:1026	Full Screen
-row	250	98	onboard.c:119 settings.c:100 settings.c:754	Power Mode
-row	250	139	onboard.c:119 settings.c:99 settings.c:755	Start in CG100+
-row	250	149	onboard.c:119 settings.c:112 settings.c:764 +1	Question on HOME
+row	250	39	numineq.c:234 numineq.c:239 x_formula.c:4223	 and 
+row	250	227	numineq.c:552	A coefficient must be real
+row	250	224	numineq.c:694 x_eqx.c:4006	The first coefficient is 0
+row	250	222	numineq.c:694	The numbers are too large
+row	250	86	offfx.c:72 offfx.c:254 theme.c:1918	ocbp @%0
+row	250	86	offfx.c:171 offfx.c:174 offfx.c:189	off-black
+row	250	79	offfx.c:173 offfx.c:189	off-still
+row	250	66	offfx.c:189	off-crt
+row	250	52	onboard.c:119 settings.c:100 settings.c:798 +2	Theme
+row	250	97	onboard.c:119 settings.c:799 sysapp.c:1049	Full Screen
+row	250	98	onboard.c:119 settings.c:102 settings.c:801	Power Mode
+row	250	139	onboard.c:119 settings.c:101 settings.c:802	Start in CG100+
+row	250	149	onboard.c:119 settings.c:114 settings.c:811 +1	Question on HOME
 row	250	353	onboard.c:121	Colours of every screen: Light is Casio's
 row	250	345	onboard.c:122	On: the whole panel; Off: Casio's border
 row	250	350	onboard.c:123	Fast: quicker answers, more battery use
@@ -2418,19 +2387,19 @@ row	250	65	powertime.c:15	2 Hours
 row	250	65	powertime.c:15	3 Hours
 row	250	70	powertime.c:16	10 Sec.
 row	250	70	powertime.c:16	20 Sec.
-row	250	123	probsim.c:924	[OK]: %s Again
-row	250	231	probsim.c:1289	Simulation data is cleared
-row	250	328	probsim.c:1303	Simulation data is cleared\nContinue?
-row	250	68	probsim.c:1348	Coin %d
-row	250	58	probsim.c:1353	Die %d
-row	250	88	probsim.c:1359 probsim.c:1523	Marble %s
-row	250	61	probsim.c:1360	Mrb %s
-row	250	86	probsim.c:1367	Result %d
-row	250	66	probsim.c:1368	Rslt %d
-row	250	81	probsim.c:1797	%d Heads
-row	250	62	probsim.c:1799	Sum %d
-row	250	88	probsim.c:1800	Sector %d
-row	250	70	probsim.c:1801	Type %s
+row	250	123	probsim.c:926	[OK]: %s Again
+row	250	231	probsim.c:1291	Simulation data is cleared
+row	250	328	probsim.c:1305	Simulation data is cleared\nContinue?
+row	250	68	probsim.c:1350	Coin %d
+row	250	58	probsim.c:1355	Die %d
+row	250	88	probsim.c:1361 probsim.c:1525	Marble %s
+row	250	61	probsim.c:1362	Mrb %s
+row	250	86	probsim.c:1369	Result %d
+row	250	66	probsim.c:1370	Rslt %d
+row	250	81	probsim.c:1799	%d Heads
+row	250	62	probsim.c:1801	Sum %d
+row	250	88	probsim.c:1802	Sector %d
+row	250	70	probsim.c:1803	Type %s
 row	250	272	python.c:50	abcdefghijklmnopqrstuvwxyz "
 row	250	271	python.c:135	LMNOPQRSTUVWXYZabcdefghijkl
 row	250	149	python.c:936	Catalog > All > %s
@@ -2440,81 +2409,90 @@ row	250	180	python.c:1308	* SHELL Initialized *
 row	250	69	python.c:1318	from %s
 row	250	77	python.c:1321	 import *
 row	250	133	python.c:1331	File "%s", line 
-row	250	243	recur.c:179	Table Start %d is before %s
-row	250	217	recur.c:183	Table End must be > Start
-row	250	290	recur.c:194	A formula uses an empty sequence
-row	250	232	recur.c:195	A formula uses a later term
-row	250	260	recur.c:212	Two terms each need the other
-row	250	212	recur.c:257	A first term has no value
-row	250	57	recur.c:637	uStart
-row	250	57	recur.c:637	vStart
-row	250	59	recur.c:637	wStart
-row	250	93	recur.c:673 x_eqx.c:363 x_eqx.c:363	Series Sum
-row	250	86	recur.c:674 x_eqx.c:367	Induction
-row	250	129	recur.c:790	x is not n here:
-row	250	233	recur.c:791	n is in CATALOG > Recursion
-row	250	164	recur.c:794	x is not %s\xe5\xde here:
-row	250	268	recur.c:795	%s\xe5\xde is in CATALOG > Recursion
-row	250	196	recur.c:917	u: CATALOG > Recursion
-row	250	176	recur.c:921	Period %d (radians)
-row	250	88	recur.c:921	Period %d
-row	250	193	recur.c:922	\xe6O inside sin: radians
-row	250	71	recur.c:1054	%sd/%d
-row	250	179	recur.c:1063	Too few terms to tell
-row	250	78	recur.c:1071	Constant
-row	250	185	recur.c:1072	Periodic (period %d)
-row	250	166	recur.c:1100	Convergent (to %s)
-row	250	86	recur.c:1101	Divergent
-row	250	234	recur.c:1102	Not settled after %d terms
-row	250	95	recur.c:1103 x_eqx.c:266	Increasing
-row	250	97	recur.c:1103 x_eqx.c:266	Decreasing
-row	250	256	recur.c:1103	Oscillating (sign alternates)
-row	250	300	recur.c:1103	Neither increasing nor decreasing
-row	250	263	recur.c:1104	Oscillating (either side of it)
-row	250	146	recur.c:1122	Behaviour of %s:
-row	250	96	recur.c:1123	Cannot tell
-row	250	87	recur.c:1144	Behaviour
-row	250	165	settings.c:55 settings.c:759	Unlimited Integers
-row	250	121	settings.c:56 settings.c:760	Error Reasons
-row	250	119	settings.c:57 settings.c:758	Exact ln and e
-row	250	144	settings.c:80	Beginning=Begin
-row	250	141	settings.c:82	Annually=Annual
-row	250	174	settings.c:82	Semi-annually=Semi
-row	250	120	settings.c:100 sysapp.c:416	Battery Saver
-row	250	162	settings.c:101 settings.c:757	Lowercase Letters
-row	250	150	settings.c:102 settings.c:753 sysapp.c:1028	Power-off Effect
-row	250	48	settings.c:102 sysapp.c:1042	Casio
-row	250	69	settings.c:107 sysapp.c:1040	Student
-row	250	82	settings.c:107 sysapp.c:1040	Advanced
-row	250	97	settings.c:108 settings.c:776	giac Digits
-row	250	140	settings.c:109 settings.c:756 sysapp.c:530	Battery Warning
-row	250	71	settings.c:110	Welcome
-row	250	106	settings.c:111 settings.c:762	Answer Form
-row	250	49	settings.c:111	Index
-row	250	156	settings.c:113 settings.c:768 sysapp.c:1031	Colour-blind Safe
-row	250	92	settings.c:114 settings.c:766 sysapp.c:1030	Large Text
-row	250	143	settings.c:115 settings.c:770 sysapp.c:1033	Menu Animations
-row	250	96	settings.c:116 settings.c:771	Exam Board
-row	250	134	settings.c:119	Saved by the OS
-row	250	117	settings.c:122	Casio's times
-row	250	93	settings.c:537	Settings > 
-row	250	163	settings.c:701 settings.c:757 settings.c:758 +5	Calculate Settings
-row	250	158	settings.c:701	Equation Settings
-row	250	192	settings.c:701	Distribution Settings
-row	250	173	settings.c:702	Statistics Settings
-row	250	190	settings.c:702	Graph&Table Settings
-row	250	155	settings.c:702	Num Ineq Settings
-row	250	167	settings.c:702	Recursion Settings
-row	250	192	settings.c:702	Conic Graphs Settings
-row	250	156	settings.c:703	3D Graph Settings
-row	250	174	settings.c:703	Dyna Graph Settings
-row	250	190	settings.c:703	Spreadsheet Settings
-row	250	163	settings.c:703	Financial Settings
-row	250	160	settings.c:703	Geometry Settings
-row	250	154	settings.c:704	Prob Sim Settings
-row	250	144	settings.c:774	System > CG100+
-row	250	295	settings.c:930	0123456789NormFixSc/Ea+bI<Tt
-row	250	82	sheet_calc.c:586	%sd\xbb%sd
+row	250	243	recur.c:178	Table Start %d is before %s
+row	250	217	recur.c:182 recur.c:593	Table End must be > Start
+row	250	290	recur.c:193	A formula uses an empty sequence
+row	250	232	recur.c:194	A formula uses a later term
+row	250	260	recur.c:211	Two terms each need the other
+row	250	212	recur.c:256	A first term has no value
+row	250	57	recur.c:644	uStart
+row	250	57	recur.c:644	vStart
+row	250	59	recur.c:644	wStart
+row	250	93	recur.c:732 x_eqx.c:363 x_eqx.c:363	Series Sum
+row	250	86	recur.c:733 x_eqx.c:367	Induction
+row	250	129	recur.c:876	x is not n here:
+row	250	233	recur.c:877	n is in CATALOG > Recursion
+row	250	164	recur.c:880	x is not %s\xe5\xde here:
+row	250	268	recur.c:881	%s\xe5\xde is in CATALOG > Recursion
+row	250	196	recur.c:999	u: CATALOG > Recursion
+row	250	176	recur.c:1003	Period %d (radians)
+row	250	88	recur.c:1003	Period %d
+row	250	193	recur.c:1004	\xe6O inside sin: radians
+row	250	71	recur.c:1164	%sd/%d
+row	250	179	recur.c:1173	Too few terms to tell
+row	250	78	recur.c:1181	Constant
+row	250	185	recur.c:1182	Periodic (period %d)
+row	250	166	recur.c:1210	Convergent (to %s)
+row	250	86	recur.c:1211	Divergent
+row	250	234	recur.c:1212	Not settled after %d terms
+row	250	95	recur.c:1213 x_eqx.c:266	Increasing
+row	250	97	recur.c:1213 x_eqx.c:266	Decreasing
+row	250	256	recur.c:1213	Oscillating (sign alternates)
+row	250	300	recur.c:1213	Neither increasing nor decreasing
+row	250	263	recur.c:1214	Oscillating (either side of it)
+row	250	146	recur.c:1232	Behaviour of %s:
+row	250	96	recur.c:1233	Cannot tell
+row	250	87	recur.c:1279	Behaviour
+row	250	165	settings.c:57 settings.c:806	Unlimited Integers
+row	250	121	settings.c:58 settings.c:807	Error Reasons
+row	250	119	settings.c:59 settings.c:805	Exact ln and e
+row	250	144	settings.c:82	Beginning=Begin
+row	250	141	settings.c:84	Annually=Annual
+row	250	174	settings.c:84	Semi-annually=Semi
+row	250	120	settings.c:102 sysapp.c:432	Battery Saver
+row	250	162	settings.c:103 settings.c:804	Lowercase Letters
+row	250	150	settings.c:104 settings.c:800 sysapp.c:1051	Power-off Effect
+row	250	48	settings.c:104 sysapp.c:1065	Casio
+row	250	69	settings.c:109 sysapp.c:1063	Student
+row	250	82	settings.c:109 sysapp.c:1063	Advanced
+row	250	97	settings.c:110 settings.c:823	giac Digits
+row	250	140	settings.c:111 settings.c:803 sysapp.c:548	Battery Warning
+row	250	71	settings.c:112	Welcome
+row	250	106	settings.c:113 settings.c:809	Answer Form
+row	250	49	settings.c:113	Index
+row	250	156	settings.c:115 settings.c:815 sysapp.c:1054	Colour-blind Safe
+row	250	92	settings.c:116 settings.c:813 sysapp.c:1053	Large Text
+row	250	143	settings.c:117 settings.c:817 sysapp.c:1056	Menu Animations
+row	250	96	settings.c:118 settings.c:818	Exam Board
+row	250	134	settings.c:121	Saved by the OS
+row	250	117	settings.c:124	Casio's times
+row	250	93	settings.c:577	Settings > 
+row	250	87	settings.c:601	Sci2: 1.2
+row	250	99	settings.c:601	Sci3: 1.23
+row	250	111	settings.c:602	Sci4: 1.234
+row	250	123	settings.c:602	Sci5: 1.2345
+row	250	135	settings.c:602	Sci6: 1.23456
+row	250	147	settings.c:602	Sci7: 1.234567
+row	250	159	settings.c:603	Sci8: 1.2345678
+row	250	171	settings.c:603	Sci9: 1.23456789
+row	250	195	settings.c:603	Sci10: 1.234567890
+row	250	163	settings.c:748 settings.c:751 settings.c:804 +6	Calculate Settings
+row	250	158	settings.c:748	Equation Settings
+row	250	192	settings.c:748	Distribution Settings
+row	250	173	settings.c:749	Statistics Settings
+row	250	190	settings.c:749	Graph&Table Settings
+row	250	155	settings.c:749	Num Ineq Settings
+row	250	167	settings.c:749	Recursion Settings
+row	250	192	settings.c:749	Conic Graphs Settings
+row	250	156	settings.c:750	3D Graph Settings
+row	250	174	settings.c:750	Dyna Graph Settings
+row	250	190	settings.c:750	Spreadsheet Settings
+row	250	163	settings.c:750	Financial Settings
+row	250	160	settings.c:750	Geometry Settings
+row	250	154	settings.c:751	Prob Sim Settings
+row	250	144	settings.c:821	System > CG100+
+row	250	295	settings.c:977	0123456789NormFixSc/Ea+bI<Tt
+row	250	82	sheet_calc.c:712	%sd\xbb%sd
 row	250	100	solver.c:325	Lft-Rgt=0: 
 row	250	164	solver.c:344	Root found: %s=%s
 row	250	198	solver.c:349	Check: Lft=%s, Rgt=%s
@@ -2523,113 +2501,113 @@ row	250	300	solver.c:363	%s=%s: Lft=%s, Rgt=%s, Lft%sRgt
 row	250	330	solver.c:366	So Lft=Rgt between %s=%s and %s=%s
 row	250	112	solver.c:375	Other roots: 
 row	250	136	solver.c:814	Working: Solver
-row	250	78	stat.c:847 stat.c:856	Sampling
-row	250	199	stat.c:957	Exp Regression(ae^b\x90)
-row	250	189	stat.c:957	Exp Regression(ab^\x90)
-row	250	253	stat.c:967	Exp Regression Graph(ae^b\x90)
-row	250	243	stat.c:967	Exp Regression Graph(ab^\x90)
-row	250	107	stat.c:1103	MedianColor
-row	250	48	stat.c:1519	a+bln
-row	250	71	stat.c:1626	CR: none
-row	250	121	stat.c:2462	Save %dn List
-row	250	73	stat.c:2502	Comment
-row	250	102	stat.c:2926 x_statnotes.c:981	Which Test?
-row	250	153	stat.c:2929 x_eqx.c:370 x_eqx.c:370	Linearise a Model
-row	250	49	stat.c:3004	Cross
-row	250	37	stat.c:3004	Plus
-row	250	114	stat.c:3448	StatGraph%d
-row	250	69	stattests.c:62	DAusLfC
-row	250	72	stattests.c:62	DAusmnC
-row	250	92	stattests.c:63	DA12ldFGC
-row	250	96	stattests.c:63	DA12MNqrC
-row	250	52	stattests.c:64	ApabC
-row	250	59	stattests.c:65	AcNerC
-row	250	72	stattests.c:66	DAumxnC
-row	250	78	stattests.c:67	DAldFGPC
-row	250	102	stattests.c:67	DAMXNqyrPC
-row	250	36	stattests.c:68	Aijf
-row	250	74	stattests.c:69	GOF Test
-row	250	121	stattests.c:70 stattests.c:328	 Two-Way Test
-row	250	68	stattests.c:71	DAldFGC
-row	250	69	stattests.c:71	DAXNyrC
-row	250	128	stattests.c:73	GOF Model Test
-row	250	49	stattests.c:75	DhsLf
-row	250	52	stattests.c:75	Dhsmn
-row	250	82	stattests.c:76	Dh12ldFG
-row	250	86	stattests.c:76	Dh12MNqr
-row	250	49	stattests.c:78	hcNer
-row	250	52	stattests.c:79	Dhmxn
-row	250	68	stattests.c:80	DhldFGP
-row	250	92	stattests.c:80	DhMXNqyrP
-row	250	47	stattests.c:104	Ratio
-row	250	74	stattests.c:121	oz%sKTC
-row	250	68	stattests.c:150	Uniform
-row	250	57	stattests.c:150	Ratios
-row	250	60	stattests.c:181 stattests.c:266	Mat %s
-row	250	50	stattests.c:184	Model
-row	250	55	stattests.c:186	p from
-row	250	44	stattests.c:186	 from
-row	250	60	stattests.c:189	First x
-row	250	62	stattests.c:190	Pool <5
-row	250	102	stattests.c:264	Edit Mat %s
-row	250	57	stattests.c:284 x_eqx.c:371 x_eqx.c:585	Model:
-row	250	137	stattests.c:288	Data (estimate)
-row	250	62	stattests.c:289	p from:
-row	250	51	stattests.c:289	 from:
-row	250	69	stattests.c:296	Pool <5:
-row	250	43	stattests.c:314	 Test
-row	250	194	stattests.c:327	 Goodness-of-Fit Test
-row	250	181	stattests.c:328	 GOF: Expected Model
-row	250	137	stattests.c:550	Evidence for H1
-row	250	161	stattests.c:550	No evidence for H1
-row	250	193	stattests.c:608	df=%s (%s estimated)
-row	250	94	stattests.c:622	Pooled: %s
-row	250	157	stattests.c:625	Warning: some E<5
-row	250	153	stattests.c:626	TOOLS: show cells
-row	250	160	stattests.c:723	H\xe5\xd0:the model fits
-row	250	162	stattests.c:724	H\xe5\xd1:it does not fit
-row	250	166	stattests.c:727	H\xe5\xd0:no association
-row	250	166	stattests.c:728	H\xe5\xd1:an association
-row	250	58	stattests.c:776 x_statnotes.c:710	Strong
-row	250	81	stattests.c:776 x_statnotes.c:710	Moderate
-row	250	42	stattests.c:776 x_statnotes.c:710	Weak
-row	250	85	stattests.c:776	Very weak
-row	250	160	stattests.c:779	linear correlation
-row	250	169	stattests.c:780	Predict only inside
-row	250	126	stattests.c:781	the data range
-row	250	152	stattests.c:814	 Expected:Mat %s
-row	250	147	stattests.c:920	%d%sf intervals
-row	250	120	stattests.c:922	made this way
-row	250	96	stattests.c:923	contain %s
-row	250	104	stattests.c:927	0 inside: no
-row	250	134	stattests.c:927	0 outside: they
-row	250	146	stattests.c:928	clear difference
-row	250	113	stattests.c:928	really differ
-row	250	62	stattests.c:1005	Row %d
-row	250	129	stattests.c:1039	Expected Cells
-row	250	57	stattests.c:1046	Col %d
-row	250	112	stattests.c:1177 stattests.c:1181	Show Results
-row	250	191	stattests.c:1177	Show Expected & Cells
-row	250	124	stattests.c:1180	Contributions
-row	250	110	stattests.c:1183 x_formula.c:2725 x_formula.c:3116 +1	Assumptions
-row	250	88	sysapp.c:288	New Theme
-row	250	118	sysapp.c:334 sysapp.c:335	Copy and Edit
-row	250	121	sysapp.c:343	Delete Theme?
-row	250	146	sysapp.c:412	Start in CG100+:
-row	250	146	sysapp.c:486	Backlight is now 
-row	250	378	sysapp.c:685	CG100+ is free software: GPL-3.0 or later,
-row	250	185	sysapp.c:686	no warranty. Source:
-row	250	369	sysapp.c:687	github.com/PointOfPressure/cg100-plus
-row	250	220	sysapp.c:688	(lib/: LGPL-3.0 or later)
-row	250	376	sysapp.c:689	giac (C) Bernard Parisse, GPL-3.0 or later,
-row	250	311	sysapp.c:690	and gint-cu, both on branch v1giac:
-row	250	389	sysapp.c:691	github.com/PointOfPressure/khicas-cg100
-row	250	332	sysapp.c:692	github.com/PointOfPressure/gint-cu
-row	250	89	sysapp.c:734	Fran\xe6\x08ais
-row	250	72	sysapp.c:735	Italiano
-row	250	99	sysapp.c:735	Portugu\xe6\x0bs
-row	250	98	sysapp.c:735	Nederlands
-row	250	229	sysapp.c:812	are allowed for sub name .
+row	250	78	stat.c:928 stat.c:937	Sampling
+row	250	199	stat.c:1039	Exp Regression(ae^b\x90)
+row	250	189	stat.c:1039	Exp Regression(ab^\x90)
+row	250	253	stat.c:1049	Exp Regression Graph(ae^b\x90)
+row	250	243	stat.c:1049	Exp Regression Graph(ab^\x90)
+row	250	107	stat.c:1185	MedianColor
+row	250	48	stat.c:1601	a+bln
+row	250	71	stat.c:1708	CR: none
+row	250	121	stat.c:2516	Save %dn List
+row	250	73	stat.c:2542	Comment
+row	250	102	stat.c:2754 x_statnotes.c:981	Which Test?
+row	250	153	stat.c:2757 x_eqx.c:370 x_eqx.c:370	Linearise a Model
+row	250	49	stat.c:2832	Cross
+row	250	37	stat.c:2832	Plus
+row	250	114	stat.c:3163	StatGraph%d
+row	250	69	stattests.c:63	DAusLfC
+row	250	72	stattests.c:63	DAusmnC
+row	250	92	stattests.c:64	DA12ldFGC
+row	250	96	stattests.c:64	DA12MNqrC
+row	250	52	stattests.c:65	ApabC
+row	250	59	stattests.c:66	AcNerC
+row	250	72	stattests.c:67	DAumxnC
+row	250	78	stattests.c:68	DAldFGPC
+row	250	102	stattests.c:68	DAMXNqyrPC
+row	250	36	stattests.c:69	Aijf
+row	250	74	stattests.c:70	GOF Test
+row	250	121	stattests.c:71 stattests.c:329	 Two-Way Test
+row	250	68	stattests.c:72	DAldFGC
+row	250	69	stattests.c:72	DAXNyrC
+row	250	128	stattests.c:74	GOF Model Test
+row	250	49	stattests.c:76	DhsLf
+row	250	52	stattests.c:76	Dhsmn
+row	250	82	stattests.c:77	Dh12ldFG
+row	250	86	stattests.c:77	Dh12MNqr
+row	250	49	stattests.c:79	hcNer
+row	250	52	stattests.c:80	Dhmxn
+row	250	68	stattests.c:81	DhldFGP
+row	250	92	stattests.c:81	DhMXNqyrP
+row	250	47	stattests.c:105	Ratio
+row	250	74	stattests.c:122	oz%sKTC
+row	250	68	stattests.c:151	Uniform
+row	250	57	stattests.c:151	Ratios
+row	250	60	stattests.c:182 stattests.c:267	Mat %s
+row	250	50	stattests.c:185	Model
+row	250	55	stattests.c:187	p from
+row	250	44	stattests.c:187	 from
+row	250	60	stattests.c:190	First x
+row	250	62	stattests.c:191	Pool <5
+row	250	102	stattests.c:265	Edit Mat %s
+row	250	57	stattests.c:285 x_eqx.c:371 x_eqx.c:585	Model:
+row	250	137	stattests.c:289	Data (estimate)
+row	250	62	stattests.c:290	p from:
+row	250	51	stattests.c:290	 from:
+row	250	69	stattests.c:297	Pool <5:
+row	250	43	stattests.c:315	 Test
+row	250	194	stattests.c:328	 Goodness-of-Fit Test
+row	250	181	stattests.c:329	 GOF: Expected Model
+row	250	137	stattests.c:551	Evidence for H1
+row	250	161	stattests.c:551	No evidence for H1
+row	250	193	stattests.c:609	df=%s (%s estimated)
+row	250	94	stattests.c:623	Pooled: %s
+row	250	157	stattests.c:626	Warning: some E<5
+row	250	153	stattests.c:627	TOOLS: show cells
+row	250	160	stattests.c:724	H\xe5\xd0:the model fits
+row	250	162	stattests.c:725	H\xe5\xd1:it does not fit
+row	250	166	stattests.c:728	H\xe5\xd0:no association
+row	250	166	stattests.c:729	H\xe5\xd1:an association
+row	250	58	stattests.c:777 x_statnotes.c:710	Strong
+row	250	81	stattests.c:777 x_statnotes.c:710	Moderate
+row	250	42	stattests.c:777 x_statnotes.c:710	Weak
+row	250	85	stattests.c:777	Very weak
+row	250	160	stattests.c:780	linear correlation
+row	250	169	stattests.c:781	Predict only inside
+row	250	126	stattests.c:782	the data range
+row	250	152	stattests.c:815	 Expected:Mat %s
+row	250	147	stattests.c:921	%d%sf intervals
+row	250	120	stattests.c:923	made this way
+row	250	96	stattests.c:924	contain %s
+row	250	104	stattests.c:928	0 inside: no
+row	250	134	stattests.c:928	0 outside: they
+row	250	146	stattests.c:929	clear difference
+row	250	113	stattests.c:929	really differ
+row	250	62	stattests.c:1006	Row %d
+row	250	129	stattests.c:1040	Expected Cells
+row	250	57	stattests.c:1047	Col %d
+row	250	112	stattests.c:1178 stattests.c:1182	Show Results
+row	250	191	stattests.c:1178	Show Expected & Cells
+row	250	124	stattests.c:1181	Contributions
+row	250	110	stattests.c:1184 x_formula.c:2725 x_formula.c:3116 +1	Assumptions
+row	250	88	sysapp.c:304	New Theme
+row	250	118	sysapp.c:350 sysapp.c:351	Copy and Edit
+row	250	121	sysapp.c:359	Delete Theme?
+row	250	146	sysapp.c:428	Start in CG100+:
+row	250	146	sysapp.c:504	Backlight is now 
+row	250	378	sysapp.c:703	CG100+ is free software: GPL-3.0 or later,
+row	250	185	sysapp.c:704	no warranty. Source:
+row	250	369	sysapp.c:705	github.com/PointOfPressure/cg100-plus
+row	250	220	sysapp.c:706	(lib/: LGPL-3.0 or later)
+row	250	376	sysapp.c:707	giac (C) Bernard Parisse, GPL-3.0 or later,
+row	250	311	sysapp.c:708	and gint-cu, both on branch v1giac:
+row	250	389	sysapp.c:709	github.com/PointOfPressure/khicas-cg100
+row	250	332	sysapp.c:710	github.com/PointOfPressure/gint-cu
+row	250	89	sysapp.c:752	Fran\xe6\x08ais
+row	250	72	sysapp.c:753	Italiano
+row	250	99	sysapp.c:753	Portugu\xe6\x0bs
+row	250	98	sysapp.c:753	Nederlands
+row	250	229	sysapp.c:830	are allowed for sub name .
 row	250	47	theme.c:41	Light
 row	250	39	theme.c:42	Dark
 row	250	130	theme.c:43	Casio Unlocked
@@ -2658,6 +2636,7 @@ row	250	52	theme.c:85	Lemon
 row	250	48	theme.c:86	Retro
 row	250	162	theme.c:87	High Contrast Dark
 row	250	187	theme.c:1231	you've got this, cutie
+row	250	83	theme.c:1789	ocbi @%0
 row	250	78	varmenu.c:144	List %d: 
 row	250	70	varmenu.c:153	%s Ans: 
 row	250	59	varmenu.c:216	%s Ans
@@ -4183,76 +4162,76 @@ row	250	58	x_statnotes.c:948	Design
 row	250	227	x_statnotes.c:966	Proportion or probability
 row	250	120	x_statnotes.c:966	Mean (Normal)
 row	250	165	x_statnotes.c:967 x_statnotes.c:969	Correlation (pmcc)
-search words	-	1806	catalog.c:998	midpoint mid point points coordinates closest nearest y x axis axes intercept intercepts intersect intersects intersection meet meets perpendicular bisector distance line lines parallel gradient straight
-search words	-	432	catalog.c:1002	area areas shaded region enclosed bounded under
-search words	-	1276	catalog.c:1004	arith arithmetic series sequence progression ap nth term terms sum common difference second third fourth fifth sixth seventh eighth ninth tenth
-search words	-	1246	catalog.c:1006	geom geometric series sequence progression gp ratio sum to infinity nth term terms second third fourth fifth sixth seventh eighth ninth tenth
-search words	-	732	catalog.c:1008	binomial expansion expand coefficient term binterm ascending powers independent
-search words	-	566	catalog.c:1009	small angle angles approx approximation approximate smallangle
-search words	-	650	catalog.c:1011	solve trig trigonometric trigonometry interval sin cos tan theta trigsolve
-search words	-	498	catalog.c:1013	sign change root interval lies between locate signchange
-search words	-	629	catalog.c:1014	fixed point iteration iterative cobweb staircase converge root fixedpt
-search words	-	351	catalog.c:1015	newton raphson iteration iterative root
-search words	-	513	catalog.c:1016	trapezium trapezoidal rule estimate ordinates strips trap
-search words	-	270	catalog.c:1017	parts integration by integrate
-search words	-	310	catalog.c:1018	substitution integration integrate
-search words	-	276	catalog.c:1019	show that prove hence showthat
-search words	-	385	catalog.c:1021	tangent normal gradient line equation curve
-search words	-	313	catalog.c:1023	tangent normal parametric gradient
-search words	-	351	catalog.c:1025	composite composition gf fg function of
-search words	-	166	catalog.c:1027	range set of values
-search words	-	474	catalog.c:1030	key points sketch label turning asymptote asymptotes
-search words	-	85	catalog.c:1033	undo redo
-search words	-	98	catalog.c:1034	recent last
-search words	-	160	catalog.c:1034	the apps used last
-search words	-	186	catalog.c:1035	copy clipboard paste
-search words	-	1061	catalog.c:1036	convergent divergent periodic increasing decreasing oscillating behaviour sequence recurrence consecutive term terms
-search words	-	121	catalog.c:1038	cot cotangent
-search words	-	93	catalog.c:1039	sec secant
-search words	-	167	catalog.c:1040	cosec csc cosecant
-search words	-	352	catalog.c:1045	significance level evidence investigate
-search words	-	559	catalog.c:1051	standard deviation variances median interquartile iqr outliers
-search words	-	476	catalog.c:1056	normally distributed distribution standard deviation
-search words	-	525	catalog.c:1072	estimates summarised summary sums sxx standard deviation
-search words	-	1084	catalog.c:1088	assumption binomialnomorethanatmost binomialbatches binomialexactlyfewerthanatleast binomialboxes distribution mean
-search words	-	493	catalog.c:1100	sample quota stratified systematic opportunity cluster
-search words	-	709	catalog.c:1135	comparison comparecentraltendency varied variation spread consistent average
-search words	-	460	catalog.c:1139	skewed skewness symmetrical whisker shape boxplot
-search words	-	175	catalog.c:1152	chosen random total
-search words	-	409	catalog.c:1161	atleast sametype replace replacement putback
-search words	-	240	catalog.c:1170	chosen withoutreplacement
-search words	-	320	catalog.c:1177	union complement probabilityevents
-search words	-	293	catalog.c:1184	neither union addition twoevents
-search words	-	273	catalog.c:1190	frequency iqrinterquartile iqr
-search words	-	213	catalog.c:1205	widths skewed skewness
-search words	-	216	catalog.c:1211	question questions exam
-search words	-	583	catalog.c:1216	welcome tour getting introduction intro onboarding tutorial guide
-search words	-	261	catalog.c:1220	slider sliders modify animate
-search words	-	555	catalog.c:1224	circle circles ellipse implicit relation inequality inequalities
-search words	-	606	catalog.c:1236	csv save export file files computer laptop pc excel copy transfer usb
-search words	-	351	catalog.c:1238	csv open load import file files computer
-search words	-	662	catalog.c:1379	dy dx chain product quotient rule derivative differentiate differentiation
-search words	-	890	catalog.c:1381	exceeds exceed exceeding exceeded inequality inequalities more greater less fewer below above than
-search words	-	486	catalog.c:1412	vector vectors plane planes 3d skew direction position
-search words	-	139	catalog.c:1413	log model linear
-search words	-	478	catalog.c:1415	integrate integral integration integrating parametric
-search words	-	412	catalog.c:1417	critical hypothesis test binomial significance
-search words	-	282	catalog.c:1418	list lists cell cells spreadsheet
-search words	-	162	catalog.c:1420	complex conjugate
-search words	-	82	catalog.c:1421	list lists
-search words	-	428	catalog.c:1425	expansion expansions expand binomial maclaurin
-search words	-	365	catalog.c:1749	unit sector arc segment theorem quadrant
-search words	-	172	catalog.c:1750	sector arc gradient
-search words	-	78	catalog.c:1759	sine rule
-search words	-	98	catalog.c:1760	cosine rule
-search words	-	127	catalog.c:1764	greatest least
-search words	-	91	catalog.c:1765	sector arc
-search words	-	130	catalog.c:1767	tangent normal
-search words	-	167	catalog.c:1782 catalog.c:1783	sequence term rate
-search words	-	204	catalog.c:1785	vector vectors complex
-search words	-	917	catalog.c:1786	trig trigonometric interval simultaneous differential quadratic cubic sin cos tan theta degrees radians
-search words	-	300	catalog.c:1790	gradient derivative dy stationary
-search words	-	154	catalog.c:2167	dy/dx  derivative
+search words	-	1806	catalog.c:999	midpoint mid point points coordinates closest nearest y x axis axes intercept intercepts intersect intersects intersection meet meets perpendicular bisector distance line lines parallel gradient straight
+search words	-	432	catalog.c:1003	area areas shaded region enclosed bounded under
+search words	-	1276	catalog.c:1005	arith arithmetic series sequence progression ap nth term terms sum common difference second third fourth fifth sixth seventh eighth ninth tenth
+search words	-	1246	catalog.c:1007	geom geometric series sequence progression gp ratio sum to infinity nth term terms second third fourth fifth sixth seventh eighth ninth tenth
+search words	-	732	catalog.c:1009	binomial expansion expand coefficient term binterm ascending powers independent
+search words	-	566	catalog.c:1010	small angle angles approx approximation approximate smallangle
+search words	-	650	catalog.c:1012	solve trig trigonometric trigonometry interval sin cos tan theta trigsolve
+search words	-	498	catalog.c:1014	sign change root interval lies between locate signchange
+search words	-	629	catalog.c:1015	fixed point iteration iterative cobweb staircase converge root fixedpt
+search words	-	351	catalog.c:1016	newton raphson iteration iterative root
+search words	-	513	catalog.c:1017	trapezium trapezoidal rule estimate ordinates strips trap
+search words	-	270	catalog.c:1018	parts integration by integrate
+search words	-	310	catalog.c:1019	substitution integration integrate
+search words	-	276	catalog.c:1020	show that prove hence showthat
+search words	-	385	catalog.c:1022	tangent normal gradient line equation curve
+search words	-	313	catalog.c:1024	tangent normal parametric gradient
+search words	-	351	catalog.c:1026	composite composition gf fg function of
+search words	-	166	catalog.c:1028	range set of values
+search words	-	474	catalog.c:1031	key points sketch label turning asymptote asymptotes
+search words	-	85	catalog.c:1034	undo redo
+search words	-	98	catalog.c:1035	recent last
+search words	-	160	catalog.c:1035	the apps used last
+search words	-	186	catalog.c:1036	copy clipboard paste
+search words	-	1061	catalog.c:1037	convergent divergent periodic increasing decreasing oscillating behaviour sequence recurrence consecutive term terms
+search words	-	121	catalog.c:1039	cot cotangent
+search words	-	93	catalog.c:1040	sec secant
+search words	-	167	catalog.c:1041	cosec csc cosecant
+search words	-	352	catalog.c:1046	significance level evidence investigate
+search words	-	559	catalog.c:1052	standard deviation variances median interquartile iqr outliers
+search words	-	476	catalog.c:1057	normally distributed distribution standard deviation
+search words	-	525	catalog.c:1073	estimates summarised summary sums sxx standard deviation
+search words	-	1084	catalog.c:1089	assumption binomialnomorethanatmost binomialbatches binomialexactlyfewerthanatleast binomialboxes distribution mean
+search words	-	493	catalog.c:1101	sample quota stratified systematic opportunity cluster
+search words	-	709	catalog.c:1136	comparison comparecentraltendency varied variation spread consistent average
+search words	-	460	catalog.c:1140	skewed skewness symmetrical whisker shape boxplot
+search words	-	175	catalog.c:1153	chosen random total
+search words	-	409	catalog.c:1162	atleast sametype replace replacement putback
+search words	-	240	catalog.c:1171	chosen withoutreplacement
+search words	-	320	catalog.c:1178	union complement probabilityevents
+search words	-	293	catalog.c:1185	neither union addition twoevents
+search words	-	273	catalog.c:1191	frequency iqrinterquartile iqr
+search words	-	213	catalog.c:1206	widths skewed skewness
+search words	-	216	catalog.c:1212	question questions exam
+search words	-	583	catalog.c:1217	welcome tour getting introduction intro onboarding tutorial guide
+search words	-	261	catalog.c:1221	slider sliders modify animate
+search words	-	555	catalog.c:1225	circle circles ellipse implicit relation inequality inequalities
+search words	-	606	catalog.c:1237	csv save export file files computer laptop pc excel copy transfer usb
+search words	-	351	catalog.c:1239	csv open load import file files computer
+search words	-	662	catalog.c:1380	dy dx chain product quotient rule derivative differentiate differentiation
+search words	-	890	catalog.c:1382	exceeds exceed exceeding exceeded inequality inequalities more greater less fewer below above than
+search words	-	486	catalog.c:1413	vector vectors plane planes 3d skew direction position
+search words	-	139	catalog.c:1414	log model linear
+search words	-	478	catalog.c:1416	integrate integral integration integrating parametric
+search words	-	412	catalog.c:1418	critical hypothesis test binomial significance
+search words	-	282	catalog.c:1419	list lists cell cells spreadsheet
+search words	-	162	catalog.c:1421	complex conjugate
+search words	-	82	catalog.c:1422	list lists
+search words	-	428	catalog.c:1426	expansion expansions expand binomial maclaurin
+search words	-	365	catalog.c:1750	unit sector arc segment theorem quadrant
+search words	-	172	catalog.c:1751	sector arc gradient
+search words	-	78	catalog.c:1760	sine rule
+search words	-	98	catalog.c:1761	cosine rule
+search words	-	127	catalog.c:1765	greatest least
+search words	-	91	catalog.c:1766	sector arc
+search words	-	130	catalog.c:1768	tangent normal
+search words	-	167	catalog.c:1783 catalog.c:1784	sequence term rate
+search words	-	204	catalog.c:1786	vector vectors complex
+search words	-	917	catalog.c:1787	trig trigonometric interval simultaneous differential quadratic cubic sin cos tan theta degrees radians
+search words	-	300	catalog.c:1791	gradient derivative dy stationary
+search words	-	154	catalog.c:2168	dy/dx  derivative
 search words	-	32	dblearn.c:521 x_eqx.c:696	sin 
 search words	-	34	dblearn.c:521 x_eqx.c:696	cos 
 search words	-	33	dblearn.c:521 x_eqx.c:696	tan 
@@ -4301,83 +4280,83 @@ search words	-	396	homesearch.c:95	npv irr net present value payback investment
 search words	-	167	homesearch.c:96	bonds yield coupon
 search words	-	170	homesearch.c:190 homesearch.c:190 homesearch.c:190	standard deviation
 search words	-	118	homesearch.c:191	turning point
-search words	-	583	settings.c:707	degree degrees radian radians gradian gradians deg rad unit units
-search words	-	533	settings.c:709	geometry angle angles degree degrees radian radians deg rad
-search words	-	351	settings.c:710	geometry angle unit units degree symbol
-search words	-	508	settings.c:711	geometry length unit units cm mm metre metres inch inches
-search words	-	328	settings.c:712	geometry grid gridlines dots squared
-search words	-	230	settings.c:713	geometry grid spacing gap
-search words	-	217	settings.c:714	geometry axes axis scale
-search words	-	212	settings.c:715	complex imaginary polar
-search words	-	659	settings.c:716	fix sci norm decimal places significant figures sf dp digits rounding round
-search words	-	303	settings.c:717	mixed improper fraction fractions
-search words	-	225	settings.c:718	cancel fraction fractions
-search words	-	211	settings.c:719	pi root roots surd surds
-search words	-	294	settings.c:720	ten times exponent standard form
-search words	-	200	settings.c:721	option numbers badges
-search words	-	123	settings.c:724	gradient dydx
-search words	-	236	settings.c:726	colour color colours colors
-search words	-	218	settings.c:727	line thickness thick thin
-search words	-	107	settings.c:728	view window
-search words	-	154	settings.c:729	connect plot dots
-search words	-	86	settings.c:730	sigma sum
-search words	-	107	settings.c:731	units length
-search words	-	402	settings.c:738	brightness bright brighter dim dimmer screen
-search words	-	330	settings.c:739	sleep turn switch off minutes timeout
-search words	-	298	settings.c:740	dims dim dimming timeout seconds
-search words	-	442	settings.c:741	battery batteries alkaline nimh rechargeable type
-search words	-	179	settings.c:742	csv comma semicolon
-search words	-	203	settings.c:743	csv comma period point
-search words	-	337	settings.c:745	screenshot screen capture bitmap bmp
-search words	-	219	settings.c:747	uk us usa portugal region
-search words	-	214	settings.c:748	name owner organization
-search words	-	338	settings.c:749	factory default defaults clear restore
-search words	-	922	settings.c:751	themes colour colours color colors dark light look appearance oled black night amoled custom personalise
-search words	-	272	settings.c:752	fullscreen border bigger frame
-search words	-	484	settings.c:753	power off poweroff animation crt screen shutdown boot
-search words	-	550	settings.c:754	speed fast faster slow slower battery saver clock performance
-search words	-	263	settings.c:755	startup autostart launch boot
-search words	-	406	settings.c:756	low battery batteries flat replace alert power
-search words	-	385	settings.c:757	small capital capitals uppercase case alpha
-search words	-	256	settings.c:758	log logs logarithm logarithms
-search words	-	379	settings.c:759	big large integer digits long whole numbers
-search words	-	252	settings.c:760	error errors reason why math
-search words	-	487	settings.c:762	index indices negative fraction fractions tower towers
-search words	-	122	settings.c:764	home icon cell
-search words	-	877	settings.c:766	big bigger larger font size text letters read reading see eyesight vision zoom magnify accessibility
-search words	-	1374	settings.c:768	colour color colours colors blind colourblind colorblind blindness graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility
-search words	-	548	settings.c:770	animation animate slide transition transitions motion effects
-search words	-	405	settings.c:771	exam board aqa edexcel pearson specification
-search words	-	62	settings.c:773	cg plus
-search words	-	379	settings.c:774	student advanced university research tube
-search words	-	405	settings.c:776	giac digits decimal places precision accuracy
-search words	-	403	settings.c:786	conic graphs show v-win view window settings
-search words	-	277	settings.c:786	conic graphs coord coordinates
-search words	-	154	settings.c:787	conic graphs grid
-search words	-	198	settings.c:787	conic graphs axes axis
-search words	-	220	settings.c:787	conic graphs label labels
-search words	-	240	settings.c:788	conic graphs show equation
-search words	-	302	settings.c:788	conic graphs plot line color colour
-search words	-	214	settings.c:789	conic graphs sketch line
-search words	-	202	settings.c:789	conic graphs draw type
-search words	-	270	settings.c:791	dyna graph looping loop repeat
-search words	-	193	settings.c:791	dyna graph locus trail
-search words	-	253	settings.c:791	dyna graph processing speed
-search words	-	386	settings.c:792	dyna graph show v-win view window settings
-search words	-	137	settings.c:792	dyna graph grid
-search words	-	181	settings.c:792	dyna graph axes axis
-search words	-	203	settings.c:793	dyna graph label labels
-search words	-	223	settings.c:793	dyna graph show equation
-search words	-	285	settings.c:793	dyna graph plot line color colour
-search words	-	185	settings.c:794	dyna graph draw type
-search words	-	674	settings.c:796	financial payment point beginning begin end compound interest amortization
-search words	-	339	settings.c:797	financial number of days year 365 360
-search words	-	434	settings.c:797	financial interest paid annual annually semi bond
-search words	-	478	settings.c:799	3d dimensional graph show v-win view window settings
-search words	-	273	settings.c:799	3d dimensional graph axes axis
-search words	-	321	settings.c:799	3d dimensional graph box cube frame
-search words	-	295	settings.c:800	3d dimensional graph label labels
-search words	-	377	settings.c:800	3d dimensional graph plot line color colour
+search words	-	583	settings.c:754	degree degrees radian radians gradian gradians deg rad unit units
+search words	-	533	settings.c:756	geometry angle angles degree degrees radian radians deg rad
+search words	-	351	settings.c:757	geometry angle unit units degree symbol
+search words	-	508	settings.c:758	geometry length unit units cm mm metre metres inch inches
+search words	-	328	settings.c:759	geometry grid gridlines dots squared
+search words	-	230	settings.c:760	geometry grid spacing gap
+search words	-	217	settings.c:761	geometry axes axis scale
+search words	-	212	settings.c:762	complex imaginary polar
+search words	-	659	settings.c:763	fix sci norm decimal places significant figures sf dp digits rounding round
+search words	-	303	settings.c:764	mixed improper fraction fractions
+search words	-	225	settings.c:765	cancel fraction fractions
+search words	-	211	settings.c:766	pi root roots surd surds
+search words	-	294	settings.c:767	ten times exponent standard form
+search words	-	200	settings.c:768	option numbers badges
+search words	-	123	settings.c:771	gradient dydx
+search words	-	236	settings.c:773	colour color colours colors
+search words	-	218	settings.c:774	line thickness thick thin
+search words	-	107	settings.c:775	view window
+search words	-	154	settings.c:776	connect plot dots
+search words	-	86	settings.c:777	sigma sum
+search words	-	107	settings.c:778	units length
+search words	-	402	settings.c:785	brightness bright brighter dim dimmer screen
+search words	-	330	settings.c:786	sleep turn switch off minutes timeout
+search words	-	298	settings.c:787	dims dim dimming timeout seconds
+search words	-	442	settings.c:788	battery batteries alkaline nimh rechargeable type
+search words	-	179	settings.c:789	csv comma semicolon
+search words	-	203	settings.c:790	csv comma period point
+search words	-	337	settings.c:792	screenshot screen capture bitmap bmp
+search words	-	219	settings.c:794	uk us usa portugal region
+search words	-	214	settings.c:795	name owner organization
+search words	-	338	settings.c:796	factory default defaults clear restore
+search words	-	922	settings.c:798	themes colour colours color colors dark light look appearance oled black night amoled custom personalise
+search words	-	272	settings.c:799	fullscreen border bigger frame
+search words	-	484	settings.c:800	power off poweroff animation crt screen shutdown boot
+search words	-	550	settings.c:801	speed fast faster slow slower battery saver clock performance
+search words	-	263	settings.c:802	startup autostart launch boot
+search words	-	406	settings.c:803	low battery batteries flat replace alert power
+search words	-	385	settings.c:804	small capital capitals uppercase case alpha
+search words	-	256	settings.c:805	log logs logarithm logarithms
+search words	-	379	settings.c:806	big large integer digits long whole numbers
+search words	-	252	settings.c:807	error errors reason why math
+search words	-	487	settings.c:809	index indices negative fraction fractions tower towers
+search words	-	122	settings.c:811	home icon cell
+search words	-	877	settings.c:813	big bigger larger font size text letters read reading see eyesight vision zoom magnify accessibility
+search words	-	1374	settings.c:815	colour color colours colors blind colourblind colorblind blindness graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility
+search words	-	548	settings.c:817	animation animate slide transition transitions motion effects
+search words	-	405	settings.c:818	exam board aqa edexcel pearson specification
+search words	-	62	settings.c:820	cg plus
+search words	-	379	settings.c:821	student advanced university research tube
+search words	-	405	settings.c:823	giac digits decimal places precision accuracy
+search words	-	403	settings.c:833	conic graphs show v-win view window settings
+search words	-	277	settings.c:833	conic graphs coord coordinates
+search words	-	154	settings.c:834	conic graphs grid
+search words	-	198	settings.c:834	conic graphs axes axis
+search words	-	220	settings.c:834	conic graphs label labels
+search words	-	240	settings.c:835	conic graphs show equation
+search words	-	302	settings.c:835	conic graphs plot line color colour
+search words	-	214	settings.c:836	conic graphs sketch line
+search words	-	202	settings.c:836	conic graphs draw type
+search words	-	270	settings.c:838	dyna graph looping loop repeat
+search words	-	193	settings.c:838	dyna graph locus trail
+search words	-	253	settings.c:838	dyna graph processing speed
+search words	-	386	settings.c:839	dyna graph show v-win view window settings
+search words	-	137	settings.c:839	dyna graph grid
+search words	-	181	settings.c:839	dyna graph axes axis
+search words	-	203	settings.c:840	dyna graph label labels
+search words	-	223	settings.c:840	dyna graph show equation
+search words	-	285	settings.c:840	dyna graph plot line color colour
+search words	-	185	settings.c:841	dyna graph draw type
+search words	-	674	settings.c:843	financial payment point beginning begin end compound interest amortization
+search words	-	339	settings.c:844	financial number of days year 365 360
+search words	-	434	settings.c:844	financial interest paid annual annually semi bond
+search words	-	478	settings.c:846	3d dimensional graph show v-win view window settings
+search words	-	273	settings.c:846	3d dimensional graph axes axis
+search words	-	321	settings.c:846	3d dimensional graph box cube frame
+search words	-	295	settings.c:847	3d dimensional graph label labels
+search words	-	377	settings.c:847	3d dimensional graph plot line color colour
 search words	-	167	x_basen.c:504	sign and magnitude
 search words	-	184	x_eqx.c:266	decreasing with time
 search words	-	130	x_eqx.c:427	question gives

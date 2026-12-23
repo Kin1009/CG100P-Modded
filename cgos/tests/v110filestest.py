@@ -78,7 +78,7 @@ check('+ off: the Table\'s Tools has no CSV row', 'CSV' not in texts(log), texts
 shutil.rmtree(d)
 
 d = store()
-STAT = '1 EXE 2 EXE TOOLS 7 2'
+STAT = '1 EXE 2 EXE TOOLS 6 2'
 _, log = run(STAT, app='stat', env={'SIM_STORE': d})
 lit = [t for t in texts(log) if t in ('ROOT', 'My files')]
 check('Statistics: Save As lists ROOT and My files', lit == ['ROOT', 'My files'], texts(log))

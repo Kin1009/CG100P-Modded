@@ -465,8 +465,7 @@ list:;
     bool checks = false;
     for(int i = 0; i < n; i++) if(items[i].flags & POP_CHECK_ANY) checks = true;
     int dx = checks ? 18 : 0;
-    int num = set_v[SI_OPTNUM] ? 0 : -24;       /* no badges: the text moves left */
-    dx += num;
+    dx += popup_num_dx();       /* no badges: the text moves left */
     bool big = large_rows(items, n, dx);         /* V110FILES: Large Text */
     osfont_t LF = big ? OSF_LARGE : OSF_MENU, ly = big ? -3 : 0;
 
@@ -517,7 +516,7 @@ list:;
             for(int x = 32; x <= 344; x += 2)
                 px(x, y - 4, OS_BLACK);
         /* (measured: a toggle's row is not indented for the check column) */
-        int bx = popup_whole_frame && (it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF)) ? num : dx;
+        int bx = popup_whole_frame && (it->flags & (POP_TOGGLE_ON | POP_TOGGLE_OFF)) ? popup_num_dx() : dx;
         if(items[sel].flags & POP_VALUE) badge_grey(BADGE_X + bx, y - 2, i, s);
         else if(!popup_key) badge(BADGE_X + bx, y - 2, i, s);
         if(it->flags & POP_CHECK)
@@ -687,7 +686,8 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
     if(top < 0) top = 0;
     popup_typed = -1;
     key_wait_release();
-    bool after_mod = false, mod_was = false;    /* V110AUDITGRAPH (measured): a digit after SHIFT or ALPHA picks no row */
+    int after_mod = 0, mod_was = 0;     /* V110AUDITGRAPH (measured): a digit after SHIFT or ALPHA picks no row.
+                                           V110KEYS (measured): a letter badge's key does after ALPHA (2), whose letter it is */
     while(1) {
         if(sel < top) top = sel;
         if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
@@ -706,7 +706,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
         was = sel; was_top = top;
         int k = key_wait();
         after_mod = mod_was;
-        mod_was = (k == K_SHIFT || k == K_ALPHA) && !mod_was;
+        mod_was = k == K_ALPHA && mod_was != 2 ? 2 : k == K_SHIFT && mod_was != 1 ? 1 : 0;
         if(k == K_UP)   sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
         /* V110FIN (measured in Calculate and Financial): the page keys go to the page's end, then a page on; RIGHT
@@ -733,7 +733,7 @@ int popup_list_top(char const *title, popitem_t const *items, int n, int sel, in
             }
         }
         else for(int i = 0; i < n && i < BADGES; i++)
-            if(k == pick_key(i) && !after_mod) { sel = i; goto done; }
+            if(k == pick_key(i) && (!after_mod || (after_mod == 2 && i >= 10))) { keypad_mod_clear(); sel = i; goto done; }
         if(popup_exit_also && k == popup_exit_also) { sel = -1; popup_exit_key = k; break; }
         /* V110AUDITGRAPH: AC in a list with another title closes the ones it came from too */
         if((menu && k == menu) || k == K_AC) { popup_closing = k; sel = -1; popup_exit_key = k; break; }
@@ -813,11 +813,12 @@ void popup_ask_draw(char const *title, char const *const *items, int n, int sel)
         if(s)
             for(int r = y - 4; r <= y + 21; r++) {
                 bool edge = (r == y - 4 || r == y + 21);
-                for(int x = edge ? 32 : 31; x <= (edge ? POP_BAR_END - 1 : POP_BAR_END); x++) px(x, r, OS_BLACK);
+                int end = POP_BAR_END - (popup_num_dx() && !os_extras ? 5 : 0);       /* V110KEYS (measured) */
+                for(int x = edge ? 32 : 31; x <= (edge ? end - 1 : end); x++) px(x, r, OS_BLACK);
             }
         else if(n > 2 && k + 1 < n && k + 1 != sel) for(int x = 32; x <= 344; x += 2) px(x, y + 21, OS_BLACK);
         badge(BADGE_X, y - 2, k, s);
-        os_text(OS_X + TEXT_X, OS_Y + y - (big ? 3 : 0), big ? OSF_LARGE : OSF_MENU, s ? OS_WHITE : OS_BLACK, items[k]);
+        os_text(OS_X + TEXT_X + popup_num_dx(), OS_Y + y - (big ? 3 : 0), big ? OSF_LARGE : OSF_MENU, s ? OS_WHITE : OS_BLACK, items[k]);
     }
 }
 
@@ -830,7 +831,9 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
         popup_under(behind, &first);
         popup_ask_draw(title, items, n, sel);
         dupdate();
+        os_hotkeys = true;          /* V110KEYS (measured): not a digit after SHIFT or ALPHA */
         int k = key_wait();
+        os_hotkeys = false;
         if(k == K_UP) sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
         if(k == K_OK || k == K_EXE) break;
@@ -888,12 +891,17 @@ static int choose(char const *title, char const *const *items, int n, int checke
         if(sel != 0) popup_row(cy + CH_ITEM0 - PITCH, false, true, false);
         for(int k = 0; k < n; k++) {
             int y = cy + CH_ITEM0 + PITCH * k;
+            bool scrolls = popup_scrolls;
+            if(popup_num_dx() && !os_extras) popup_scrolls = true;      /* V110KEYS (measured): the lit row shorter with no numbers */
             popup_row(y, k == sel, k < n - 1, k == checked);
+            popup_scrolls = scrolls;
             badge(BADGE_X + dx, y - 2, k, k == sel);
-            os_text(OS_X + TEXT_X + dx, OS_Y + y - (big ? 3 : 0), big ? OSF_LARGE : OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
+            os_text(OS_X + TEXT_X + dx + popup_num_dx(), OS_Y + y - (big ? 3 : 0), big ? OSF_LARGE : OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
         }
         dupdate();
+        os_hotkeys = true;          /* V110KEYS (measured): not a digit after SHIFT or ALPHA */
         int k = key_wait();
+        os_hotkeys = false;
         if(k == K_UP) sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
         if(k == K_PGUP || k == K_PGDOWN) sel = k == K_PGUP ? 0 : n - 1;       /* V110AUDITMATHS (measured) */
@@ -1091,7 +1099,7 @@ static void message_wait(void)
 {
     dupdate();
     key_wait_release();
-    for(int k = K_SHIFT; k == K_SHIFT || k == K_ALPHA; ) k = key_wait();        /* V110AUDITMATHS: these two leave it up (measured) */
+    os_message_wait();          /* V110AUDITMATHS: SHIFT and ALPHA leave it up (measured) */
     key_wait_release();
 }
 
@@ -1176,6 +1184,8 @@ void popup_badge(int x, int y, int k, bool sel)
     badge(x, y, k, sel);
 }
 
+int popup_num_dx(void) { return set_v[SI_OPTNUM] ? 0 : -24; }
+
 /* "Enter Value" (measured, Distribution): popup_input's expression and
    underline in a taller panel with the title at the top over a dotted rule */
 bool popup_value(char const *title, expr_t *e, void (*behind)(void), int first)
@@ -1242,7 +1252,7 @@ static void wait_any_key(void)
 {
     dupdate();
     key_wait_release();
-    key_wait();
+    os_message_wait();
     key_wait_release();
 }
 

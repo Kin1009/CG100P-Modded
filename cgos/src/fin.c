@@ -909,6 +909,7 @@ static void graph_tab(void)
             else if(k == K_RIGHT) trace = (trace + 1) % n;
             else if(k == K_BACK) { trace = -1; full = true; }
         }
+        else if(k == K_SHIFT && os_shift_unused) { keypad_mod_clear(); full = true; }
         /* (measured: every key with nothing to do here takes the tab bar away; PAGE UP brings it back) */
         else if(k == K_SHIFT || k == K_ALPHA) keypad_type(&(cursor_t){ NULL, 0 }, k);
         else if(keypad_mod() == 1) { keypad_mod_clear(); full = true; }          /* (SHIFT and a key) */

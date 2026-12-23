@@ -206,7 +206,9 @@ case('sys version: TOOLS > OS Update says to use the OS', ok, t)
 ok, t = shows('OK', 'Settings', 'Main Memory', 'Storage Memory', 'Main&Storage', 'Initialize All')
 case('sys reset: the five kinds, as the OS lists them', ok, t)
 for k, name in ((2, 'Storage Memory'), (3, 'Main&Storage'), (4, 'Initialize All')):
-    ok, t = shows('OK ' + 'DOWN ' * k + 'OK', 'Storage is reset by')
+    ok, t = shows('OK ' + 'DOWN ' * k + 'OK', 'Reset OK?')         # V110KEYS: asked first, as the OS
+    case('sys reset: %s asks first' % name, ok and 'Storage is reset by' not in str(t), t)
+    ok, t = shows('OK ' + 'DOWN ' * k + 'OK 1', 'Storage is reset by')
     case('sys reset: %s is left to the OS (said, nothing done)' % name, ok, t)
 ok, t = shows('OK OK', 'Reset OK?')
 case('sys reset: Settings asks "Reset OK?"', ok, t)

@@ -138,9 +138,9 @@ for name, page, t, where, same, t2, out, o2 in ThreadPoolExecutor(8).map(row, RO
         check('settings: %s: search opens its list with it' % name, name in t2 and 'Settings' in t2, t2)
     else:
         check('settings: %s: search opens its page with it lit, as the keys do' % name, same)
-for n, page, want in ((4, 'Display Settings', ['Backlight Level']), (5, 'Power Properties', ['Auto Power Off:', 'Backlight:']),
+for n, page, want in ((4, 'Display Settings', []), (5, 'Power Properties', ['Auto Power Off:', 'Backlight:']),
                       (6, 'Battery Settings', ['Alkaline batteries'])):
-    t = texts(sim(SYS(n), SIM_VANILLA='1')[1])
+    t = texts(sim(SYS(n), SIM_VANILLA='1')[1])       # (Display Settings: V110KEYS, the slider at once, its words in the picture: v110keystest)
     names = [x for x in t if x not in (page, '10 Min.', '30 Sec.', '60 Min.', '1 Min.', '3 Min.')]
     check('settings: + off: %s has Casio\'s rows only' % page, names == want, t)
 t = texts(sim('1 SETTINGS UP', SIM_VANILLA='1')[1])

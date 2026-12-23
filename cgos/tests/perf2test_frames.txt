@@ -3,11 +3,11 @@ isect two graphs: RIGHT, exact Y in Degree ee350c24e6f8cafd
 isect two graphs: OK coordinates 89044d9e00237a36
 isect three graphs asks 5ec3b876ac711ed8
 isect three graphs second 6b152854678fe5f0
-integral intersection two graphs 294aadd5ebe54b19
+integral intersection two graphs b674a2a8486536d4
 root trig Degree 7f6025377ee1ecf3
 root trig Degree RIGHT 0a0be2a03e6b29f8
 isect two graphs + off 15fb956b17410449
-trig solve long typed 9c61c96ed7d9b64d
+trig solve long typed 9813cc2b259b73af
 trig solve long LEFT x12 dd6519e4f64f0215
 trig solve long to the start 002149903b603dae
 trig solve long DEL x5 ae7db84bcd01b15c
@@ -20,8 +20,8 @@ trig solve CATALOG BACK ea01091210a25a67
 trig solve VARIABLE BACK ea01091210a25a67
 trig solve power typed 651b68ba17979965
 formula solver fraction typed 30985d88005c19f8
-polynomial cell long eeee2caf945a194d
-solver line long d7fd65e774ad31c4
+polynomial cell long 6bc741994935ab7f
+solver line long cf65de1dc3ad557a
 solver x2=2 exact 63e79ebee0c47963
 solver x2=2 + off 4bc8d548d0c79790
 solver x2+x-1=0 exact fa2b33bc2c6af956

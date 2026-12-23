@@ -146,10 +146,10 @@ check('1+2 EXP10 733, error, 9: exponent 7393', any('^(7393)' in s for s in line
 rc, sh = run('FRAC 1 DOWN 2 EXP10 1 2 3 RIGHT EXE FORMAT 9')
 check('1/(2x10^123): Syntax ERROR, cursor in the exponent', any('^(1293)' in s for s in lines(sh)), str(lines(sh)))
 rc, sh = run('2 EXP10 MINUS 3 EXE')
-check('2 EXP10 MINUS 3: the sign in the exponent', any('^(\\x873)' in s for s in lines(sh)), str(lines(sh)))
+check('2 EXP10 MINUS 3: the sign in the exponent', any('^(-3)' in s for s in lines(sh)), str(lines(sh)))
 check('2 EXP10 MINUS 3: not 2000', bool(answers(sh)) and answers(sh)[-1] != '2000' and '\\xe5\\xc0' in answers(sh)[-1], str(answers(sh)))
 rc, sh = run('1 DOT 5 EXP10 MINUS 1 2 EXE')
-check('1.5 EXP10 MINUS 12: the sign in the exponent', any('^(\\x8712)' in s for s in lines(sh)), str(lines(sh)))
+check('1.5 EXP10 MINUS 12: the sign in the exponent', any('^(-12)' in s for s in lines(sh)), str(lines(sh)))
 rc, sh = run('2 EXP10 3 MINUS 1 EXE')
 check('MINUS later in the exponent: ignored (as the OS)', any('^(31)' in s for s in lines(sh)), str(lines(sh)))
 
