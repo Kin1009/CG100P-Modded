@@ -33,8 +33,8 @@ calculation did not change. P1 01.1 is not counted as won: the form now sends th
 Also said or asked now: 0.04 typed as a % ("A proportion?"); a sine wave (AC); background counts without their time; a wire over 4 mm thick. A digit
 typed on a row of choices picks only an option that is that number (order 2, "Two"); on any other choice it is refused, for all three subjects.
 
-**Search.** The forms were found all along, but listed under every maths row that had any one of the words: WORK FUNCTION had about 40 function commands
-above Photoelectric Effect. Now a form with every word goes above the maths rows that miss one (`home_sci` in `catalog.c`); maths rows that have every
+**Search.** The forms were found all along, but listed under every maths row that had any one of the words: DE BROGLIE had 46
+rows above its form, INVERSE SQUARE 24, CRITICAL ANGLE 13, WORK FUNCTION 7. Now a form with every word goes above the maths rows that miss one (`home_sci` in `catalog.c`); maths rows that have every
 word stay above it, and the maths rows' order is the same as before for all 641 terms tried. Among forms, words side by side come first, then the form
 that has them earlier in its key words; before, it was the order of the menus. The other misses were words no form had (ramp, violin, rocket).
 641 of the specification's terms that have a form: 531 were in the first three science rows, all 641 are now. They were also used to choose the key words,

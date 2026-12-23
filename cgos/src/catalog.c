@@ -1837,8 +1837,7 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
 }
 /* Database's sciences (sci.h): their forms by name and key words, from the words as typed (raw: AQA's science words are
    not the maths ones a misspelling is matched to), listed under everything else HOME finds. But a form with every word
-   (WORK FUNCTION) goes above the maths rows that miss one (fill_part: the first of those; they were 40 rows of functions
-   above it). The maths rows keep their own order.
+   (WORK FUNCTION) goes above the maths rows that miss one (fill_part: the first of those; 46 rows were above DE BROGLIE). The maths rows keep their own order.
    At least half of the words that name something must; a word of 5 letters or more nowhere there may be one letter out */
 static char const *sci_name(int i, char const **keys)
 {
