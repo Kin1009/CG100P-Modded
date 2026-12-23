@@ -3421,7 +3421,7 @@ static void mv_say(cx a, cx b)              /* a to the right, b up, in words an
 }
 static sci_field_t const mov_f[] = {
     F_ALG('F', "New graph", "(y=f(-x)+2)"), F_ALG('P', "Point on the old graph", "((2,5), empty: none)"), F_ALG('M', "It moves to", "(only if the question says)"),
-    F_ALG('G', "Equation before", "(y=x\4""2\2)"), F_ALG('N', "Equation after", "(y=(x+3)\4""2\2)"),
+    F_ALG('G', "Equation before", "(y=x\xe5\xc2)"), F_ALG('N', "Equation after", "(y=(x+3)\xe5\xc2)"),
 };
 /* new(x) = s f(t x + a) + b, done in order */
 static void mv_do(int s, int t, cx a, cx b, bool both)
@@ -3454,19 +3454,22 @@ static bool move_calc(void)
         if(*cd || nw) return sci_fail("Too much typed", "Two points say how it moves");
         cx a = x_sub(m[0][0], p[0][0]), b = x_sub(m[0][1], p[0][1]), in = c_sub(x, a);
         if(is0(a) && is0(b)) return sci_fail("It moves to", "The same point");
+        bool sx = is0(a), sy = is0(b), ox = al_zero(c_add(p[0][0], m[0][0])), oy = al_zero(c_add(p[0][1], m[0][1]));
+        static char const *const how[] = { "Reflection in the x-axis, y", "Reflection in the y-axis, y", "Half turn about O, y" }, *const eq[] = { "-f(x)", "f(-x)", "-f(-x)" };
+        for(int k = 0; k < 3; k++) {            /* a point can't tell these from a translation: all are named */
+            if(!(k == 0 ? sx && oy : k == 1 ? sy && ox : ox && oy)) continue;
+            sci_ans_text(how[k], eq[k]);
+            sci_line("%s to %s fits %s: y=%s", al_pt(p[0][0], p[0][1]), al_pt(m[0][0], m[0][1]), k == 0 ? "a reflection in the x-axis" : k == 1 ? "a reflection in the y-axis" : "a half turn about O", eq[k]);
+            if(g) { cx r = cas_subst(g, AL_X, k ? c_neg(x) : x); al_text("Then y", tx(cas_expand(k == 1 ? r : c_neg(r)))); }
+        }
+        if((sx && oy) || (sy && ox) || (ox && oy)) sci_check("!One point fits more than one: turned over is a reflection, the same way up a translation");
         sci_line("From %s to %s: a translation", al_pt(p[0][0], p[0][1]), al_pt(m[0][0], m[0][1]));
         al_ln("x: %t-%b=%t, y: %t-%b=%t", m[0][0], p[0][0], a, m[0][1], p[0][1], b);
         mv_say(a, b);
         char t[80];
         snprintf(t, sizeof t, "f(%s)%s%s", sci_flat(txd(in)), is0(b) || al_neg(b) ? "" : "+", is0(b) ? "" : sci_flat(tx(b)));
-        al_ln("%t to the %s: %D in place of x", al_neg(a) ? c_neg(a) : a, al_neg(a) ? "left" : "right", in);
+        if(!is0(a)) al_ln("%t to the %s: %D in place of x", al_neg(a) ? c_neg(a) : a, al_neg(a) ? "left" : "right", in);
         sci_ans_text("New graph, y", t);
-        /* (0.6, 3) to (0.6, -3) is a reflection as well: one point can't say which */
-        bool fx = is0(a) && al_zero(c_add(p[0][1], m[0][1])), fy = is0(b) && al_zero(c_add(p[0][0], m[0][0]));
-        if(fx || fy) {
-            sci_ans_text("Or a reflection, y", fx ? "-f(x)" : "f(-x)");
-            sci_check("A reflection in the %s fits this point too. Look at the whole graph: is it turned over, or only moved?", fx ? "x-axis" : "y-axis");
-        }
         if(g) { cx r = c_add(cas_subst(g, AL_X, in), b); sci_line("y=%s", al_put(al_rhs(sci_alg('G')), 'x', al_br(txd(in)))); al_text("New equation, y", tx(cas_expand(r))); }
         else sci_check("f is the graph before: for tan x write tan, for sin x sin");
         return true;

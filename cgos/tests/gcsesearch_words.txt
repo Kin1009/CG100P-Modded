@@ -83,7 +83,7 @@ e23-2 12 | circumference; circle rectangle | ^Circle
 e23-2 20 | terms of a and b | Vectors in a and b
 e24-2 7 | trapezium; quadrilateral; angles | Angles with x
 e24-2 17 | similar; cylinders; mass | Similar Shapes
-e24-2 22 | tangents; prove; circle | Congruent, Similar|Circle Theorems
+e24-2 22 | tangents; prove; circle | Congruen|Circle Theorems
 e24-3 7 | cylinder; fill; minutes | ^Cylinder|Rate: Flow
 e24-3 21 | hexagon; regular hexagon; perimeter | Regular Polygon
 a22-2 13 | similar; cone; volume | Similar Shapes|Two Solids Joined|^Cone
@@ -92,7 +92,7 @@ a23-3 21 | elevation; cubes; front elevation | Plans, Elevations
 a23-3 22 | describe; transformation; single transformation | Describe the Move
 a24-3 21 | cylinder; sphere; volume | ^Cylinder|Sphere, Hemisphere
 e22-3 13 | column vector; vector | Column Vectors
-e22-3 15 | similar triangles; similar; prove | Congruent, Similar
+e22-3 15 | similar triangles; similar; prove | Congruen
 e23-2 23 | similar triangles; similar | Similar Shapes
 e24-2 8 | scale drawing; scale; real | Scale Drawing|Map Scale
 e24-3 9 | pyramid; cube; volume | ^Pyramid
@@ -108,7 +108,7 @@ e22-2 2 | transformation; describe; single transformation | Describe the Move
 e24-3 3 | plan; elevation; side elevation | Plans, Elevations
 a22-3 11 | quadrilateral; trapezium; angles | Angles with x|Angle Reasons
 a23-2 20 | circle theorem; alternate segment; angle centre | Circle Theorem
-a24-2 12 | congruent; congruent triangles; reason | Congruent, Similar
+a24-2 12 | congruent; congruent triangles; reason | Congruen
 a24-3 23 | invariant; reflected; vertices | Describe the Move
 e24-3 8 | vector; grid | Column Vectors
 e23-3 22 | parallel; vectors; parallel vectors | Column Vectors|Vectors in a and b

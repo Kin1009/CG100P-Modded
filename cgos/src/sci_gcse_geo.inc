@@ -13,7 +13,7 @@
 #define G_DEG "\x9c"
 #define S_D "\xb9"
 #define G_RAD (M_PI / 180)
-#define G_NEAR(a, b, r) (fabs((a) - (b)) <= (r) * fmax(1, fmax(fabs(a), fabs(b))))
+static SMALL bool G_NEAR(double a, double b, double r) { return fabs(a - b) <= r * fmax(1, fmax(fabs(a), fabs(b))); }
 
 static sci_unit_t const G_ANG[] = { { G_DEG, 1, 0 }, { 0 } };
 static sci_unit_t const G_TIME[] = { { "s", 1, 0 }, { "min", 60, 0 }, { "h", 3600, 0 }, { 0 } };
@@ -275,7 +275,7 @@ static char const *ge_on(char const *r)
     while(r[2] == ':') {
         if(r[1] == '!') { if(!gt[(int)r[0]]) return NULL; }
         else if(r[1] == '?') { if(gt[(int)r[0]]) return NULL; }
-        else if(sci_opt(r[0]) != r[1] - '0') return NULL;
+        else if(r[1] >= 'a' ? sci_opt(r[0]) == r[1] - 'a' : sci_opt(r[0]) != r[1] - '0') return NULL;     /* (Qe: not on option 4) */
         r += 3;
     }
     return r;
@@ -650,17 +650,21 @@ static bool sr_calc(void)
 
 static sci_field_t const at_f[] = {
     { 'a', "Side a", "a", 0, SF_POS }, { 'b', "Side b", "b", 0, SF_POS }, { 'C', "Angle between them", "C", G_ANG, SF_POS }, { 'R', "Area", "Area", 0, SF_POS },
+    { 'Q', "Sides a and b are", .opts = "Not said|Equal (isosceles)" }, { 'c', "Third side, facing C", "c", 0, SF_POS | SF_IN },
 };
 static char const *const at_r[] = {
+    "Q1:a=b|Equal sides", "Q1:b=a|Equal sides", "Q1:a=q(2*R/s(C))|Equal sides: Area=\1""1\2""2\2a\4""2\2sin C, turned round",
     "R=1/2*a*b*s(C)|Area=\1""1\2""2\2ab sin C, C is between a and b", "a=2*R/(b*s(C))|Area=\1""1\2""2\2ab sin C, turned round", "b=2*R/(a*s(C))|Area=\1""1\2""2\2ab sin C, turned round",
-    "C?:C=S(2*R/(a*b))|Area=\1""1\2""2\2ab sin C, turned round", 0 };      /* (a typed C can be obtuse: this one would not agree) */
+    "C?:C=S(2*R/(a*b))|Area=\1""1\2""2\2ab sin C, turned round",
+    "C!:c=q(a^2+b^2-2*a*b*k(C))|Cosine rule", 0 };      /* (a typed C can be obtuse: this one would not agree) */
 static bool at_post(void)
 {
     if(gt['C'] && gv['C'] >= 180) return sci_fail("Check the angle", "It is less than 180" G_DEG " in a triangle");
     if(!gt['C'] && !isnan(gv['C']) && gv['C'] < 90 - 1e-6) ge_obtuse("If the angle is obtuse", gv['C']);
+    if(gt['C'] && gv['C'] > 90) sci_check("Bounds: over 90" G_DEG ", a larger angle makes the area smaller");
     return true;
 }
-static ge_set_t const at_set = { at_f, 4, at_r, "Fill in three of the four", "No triangle has them", true, at_post };
+static ge_set_t const at_set = { at_f, 6, at_r, "Fill in three of the four", "No triangle has them", true, at_post };
 
 /* a box, or a pyramid with its top above the middle: the diagonal, and its angle with the base */
 static sci_field_t const bx_f[] = {
@@ -668,23 +672,71 @@ static sci_field_t const bx_f[] = {
     { 'L', "Length of base", "l", 0, SF_POS }, { 'W', "Width of base", "w", 0, SF_POS }, { 'H', "Height", "h", 0, SF_POS },
     { 'D', "Diagonal of base", "d", 0, SF_POS }, { 'E', "Corner to corner", "s", 0, SF_POS, .when = 'Q', .on = 1 }, { 'e', "Sloping edge", "s", 0, SF_POS, .when = 'Q', .on = 2 },
     { 'm', "Half the diagonal", "m", 0, SF_POS | SF_HIDE },
-    { 'T', "Angle with the base", "x", G_ANG, SF_POS },
+    { 'T', "Angle with the base", "x", G_ANG, SF_POS }, { 'u', "Angle with upright edge", "y", G_ANG, SF_POS | SF_IN, .when = 'Q', .on = 1 },
+    { 'f', "Diagonal of side face", "f", 0, SF_POS | SF_SOFT, .when = 'Q', .on = 1, .ph = "over l and h" }, { 'a', "Angle in the base", "z", G_ANG, SF_POS | SF_SOFT, .when = 'Q', .on = 1, .ph = "from l to the diagonal" },
 };
 #define PY "Pythagoras in the base"
 #define PZ "Pythagoras in the upright triangle"
 static char const *const bx_r[] = {
+    "Q0:H=q(f^2-L^2)|Pythagoras in the side face", "Q0:D=L/k(a)|cos z=\1l\2""d\2 in the base",
     "D=q(L^2+W^2)|" PY, "Q1:m=D/2|Half the diagonal: the top is above the middle", "Q0:D=q(E^2-H^2)|" PZ, "Q1:m=q(e^2-H^2)|" PZ, "Q1:D=2*m",
     "Q0:H=q(E^2-D^2)|" PZ, "Q1:H=q(e^2-m^2)|" PZ, "Q0:H=D*t(T)|The angle is between the diagonal of the base and the line", "Q1:H=m*t(T)|The angle is between the base and the edge",
     "Q0:D=H/t(T)", "Q1:m=H/t(T)", "Q0:H=E*s(T)", "Q1:H=e*s(T)",
-    "Q0:E=q(D^2+H^2)|" PZ, "Q1:e=q(m^2+H^2)|" PZ, "L=q(D^2-W^2)|" PY, "W=q(D^2-L^2)|" PY, "Q0:T=T(H/D)|The angle between the line and the base", "Q1:T=T(H/m)|The angle between the edge and the base", 0 };
-static ge_set_t const bx_set = { bx_f, 9, bx_r, "Length, width and one more, as height", "The longest is the line through the solid", false, NULL };
+    "Q0:E=q(D^2+H^2)|" PZ, "Q1:e=q(m^2+H^2)|" PZ, "L=q(D^2-W^2)|" PY, "W=q(D^2-L^2)|" PY, "Q0:T=T(H/D)|The angle between the line and the base", "Q1:T=T(H/m)|The angle between the edge and the base", "Q0:u=90-T|The upright edge is at right angles to the base", 0 };
+static ge_set_t const bx_set = { bx_f, 12, bx_r, "Length, width and one more, as height", "The longest is the line through the solid", false, NULL };
 
 static char const *const cong_p[] = {
     "#Congruent triangles: the reasons", "SSS\t3 sides equal", "SAS\t2 sides and the angle between them", "ASA (AAS)\t2 angles and a matching side", "RHS\tright angle, hypotenuse, a side",
     "#Not a reason", "Angle not between the sides\t2 can fit", "3 angles\tonly similar",
-    "#Similar triangles", "Say why each pair of angles is equal", "3 pairs of equal angles\tsimilar",
-    "#Tangents AP, BP from P: AP=BP", "Angle OAP = angle OBP = 90" G_DEG, "\tangle between radius and tangent is 90" G_DEG, "OA = OB\tboth radii", "OP\tcommon to both triangles", "Triangles OAP, OBP congruent\tRHS", "So AP = BP",
-    "#Two chords crossing at X in a circle", "Angle PQX = angle SRX\tsame segment", "Angle QPX = angle RSX\tsame segment", "Angle PXQ = angle SXR\tvertically opposite", "All angles equal\tsimilar", 0 };
+    "#Similar triangles", "Say why each pair of angles is equal", "3 pairs of equal angles\tsimilar", 0 };
+
+/* the facts, side by side and angle by angle, and the condition they make */
+#define CP_S "(not known)|Given|Common to both|Both radii|Equal lengths added|Equal tangents|Parallelogram's sides|Midpoint|Regular shape"
+#define CP_A "(not known)|Given|Right angle|Common to both|Vertically opposite|Alternate|Corresponding|Isosceles triangle|Same segment|Opposite, parallelogram|Tangent and radius"
+static sci_field_t const cp_f[] = {
+    { 'T', "Triangles", NULL, NULL, SF_ALG | SF_EXACT | SF_CAPS, .ph = "(ABC, DEF: in order)" },
+    { 'a', "Side: letters 1, 2", .opts = CP_S }, { 'b', "Side: letters 2, 3", .opts = CP_S }, { 'c', "Side: letters 1, 3", .opts = CP_S },
+    { 'A', "Angle at letter 1", .opts = CP_A }, { 'B', "Angle at letter 2", .opts = CP_A }, { 'C', "Angle at letter 3", .opts = CP_A },
+};
+/* a diagram's letters, as typed; their number */
+static int ge_names(char sym, char *o, int max)
+{
+    int n = 0;
+    for(char const *p = sci_alg(sym); *p; p = cd_next(p)) if(cd_let(p) && n++ < max) *o++ = al_ch(al_sym(*p)) & ~32;
+    *o = 0;
+    return n;
+}
+#define T_TAN "The angle between a tangent and a radius is 90" G_DEG
+static bool cp_calc(void)
+{
+    static char const *const sr[] = { "given", "common to both triangles", "both are radii", "equal lengths added to, or taken from, equal lengths", "tangents from a point to a circle are equal",
+        "opposite sides of a parallelogram are equal", "the midpoint cuts the line in half", "sides of a regular shape are equal" };
+    static char const *const ar[] = { "given", "both are 90" G_DEG, "common to both triangles", "vertically opposite angles are equal", "alternate angles are equal", "corresponding angles are equal",
+        "base angles of an isosceles triangle are equal", "angles in the same segment are equal", "opposite angles of a parallelogram are equal", T_TAN };
+    char L[7], t[60];
+    int s[3], a[3], ns = 0, na = 0, n = 1;
+    if(ge_names('T', L, 6) != 6) return sci_fail("Triangles", "Their letters in matching order: ABC, DEF");
+    for(int i = 0; i < 3; i++) {
+        int j = i == 2 ? 0 : i, k = i == 2 ? 2 : i + 1;
+        if((s[i] = sci_opt("abc"[i]))) { ns++; sci_line("%d  %c%c=%c%c: %s", n++, L[j], L[k], L[j + 3], L[k + 3], sr[s[i] - 1]); }
+    }
+    for(int i = 0; i < 3; i++) {
+        int j = (i + 2) % 3, k = (i + 1) % 3;
+        if((a[i] = sci_opt("ABC"[i]))) { na++; sci_line("%d  Angle %c%c%c=angle %c%c%c: %s", n++, L[j], L[i], L[k], L[j + 3], L[i + 3], L[k + 3], ar[a[i] - 1]); }
+    }
+    char const *c = ns == 3 ? "SSS" : NULL;
+    for(int i = 0; i < 3 && !c; i++) if(a[i] && s[i] && s[(i + 2) % 3]) c = "SAS";
+    for(int i = 0; i < 3 && !c; i++) if((a[i] == 2 || a[i] == 10) && s[(i + 1) % 3] && ns == 2) c = "RHS";
+    for(int i = 0; i < 3 && !c; i++) if(na > 1 && s[i]) c = a[i] && a[(i + 1) % 3] ? "ASA" : "AAS";
+    snprintf(t, sizeof t, "Triangles %.3s, %.3s", L, L + 3);
+    if(!c && na < 2) return ns == 2 && na ? sci_fail("Not a proof yet", "The angle must be between the two sides") : sci_fail("Not enough facts", "3 sides, 2 and their angle, or 2 angles and 1");
+    if(!c) { sci_line("Two pairs of equal angles, so the third pair is equal: similar"); sci_ans_text(t, "similar (no side: not congruent)"); return true; }
+    sci_line("So triangles %.3s and %.3s are congruent (%s)", L, L + 3, c);
+    sci_line("Their other sides and angles are then equal too");
+    sci_ans_text(t, "congruent");
+    sci_ans_text("Condition", c);
+    return true;
+}
 
 //--- Angles -----------------------------------------------------------------------------------------------
 
@@ -792,9 +844,25 @@ static char const *const ar_p[] = {
     "#Shapes by their angles", "Kite\t1 pair of opposite angles equal", "Parallelogram\topposite angles equal", "Trapezium\t2 pairs side by side: 180" G_DEG, 0 };
 
 static sci_field_t const ct_f[] = {
-    { 'Q', "You are given", .opts = "Angle at centre|Angle at the edge|Angle in semicircle|Cyclic quadrilateral|Tangent, radius|Two tangents|Tangent, chord" },
+    { 'Q', "You are given", .opts = "Angle at centre|Angle at the edge|Angle in semicircle|Cyclic quadrilateral|Tangent, radius|Two tangents|Tangent, chord|Cyclic, sides meet" },
     { 'A', "Angle", "x", G_ANG, SF_POS },
+    { 'M', "Ratio: 1st angle", NULL, 0, SF_POS | SF_EXACT, .when = 'Q', .on = 0x88, .ph = "if given" }, { 'N', "to 2nd angle", NULL, 0, SF_POS | SF_EXACT, .when = 'Q', .on = 0x88 },
+    { 'B', "Angle where they meet", NULL, G_ANG, SF_POS, .when = 'Q', .on = 0x80, .ph = "if given" },
+    { 'L', "Letters", NULL, NULL, SF_ALG | SF_EXACT | SF_CAPS, .ph = "(if you like: see Notes)" },
 };
+static char ct_l[6];
+/* an answer under its own angle's name: at = "ACB" as places in the letters typed */
+static void ct_ans(char const *name, char const *at, double v)
+{
+    char t[60];
+    snprintf(t, sizeof t, "%s", name);
+    if(*ct_l) {
+        snprintf(t, sizeof t, "Angle %c%c%c", at[0] == 'o' ? 'O' : ct_l[at[0] - '0'], at[1] == 'o' ? 'O' : ct_l[at[1] - '0'], ct_l[at[2] - '0']);
+        sci_line("%s=%s" G_DEG, t, gn(v));
+    }
+    else if(sci_opt('Q') == 7) sci_line("%s: %s" G_DEG, name, gn(v));
+    g_ans(t, v, G_DEG);
+}
 static bool ct_calc(void)
 {
     int q = sci_opt('Q');
@@ -802,8 +870,19 @@ static bool ct_calc(void)
     #define T_CEN "The angle at the centre of a circle is twice the angle at the circumference"
     #define T_CYC "Opposite angles of a cyclic quadrilateral add up to 180" G_DEG
     #define T_SEG "Angles in the same segment are equal"
-    #define T_ISO "OA and OB are radii, so the triangle is isosceles: base angles are equal"
-    #define T_TAN "The angle between a tangent and a radius is 90" G_DEG
+    static uint8_t const need[] = { 3, 3, 3, 4, 0, 3, 0, 5 };
+    int nl = ge_names('L', ct_l, 5);
+    if(nl && nl != need[q]) { char t[40]; snprintf(t, sizeof t, need[q] ? "%d letters here: see Notes" : "Leave them empty here", need[q]); return sci_fail("Letters", t); }
+    double m = sci_v('M'), n = sci_v('N'), c = sci_v('B');
+    bool rat = !isnan(m) && !isnan(n);
+    if(q == 3 && rat && isnan(a)) {
+        sci_line(T_CYC);
+        a = 180 * m / (m + n);
+        sci_line("%s+%s=%s parts, 1 part=180" S_D "%s=%s" G_DEG, gn(m), gn(n), gn(m + n), gn(m + n), gn(180 / (m + n)));
+        sci_line("%s" S_X "%s=%s" G_DEG, gn(m), gn(180 / (m + n)), gn(a));
+        ct_ans("1st angle", "301", a);
+    }
+    else if(q == 3 && rat) return sci_fail("Too much typed", "The angle or the ratio");
     if(isnan(a)) return sci_fail("Not enough values", "Fill in the angle you know");
     if(a >= (q == 0 ? 360 : q == 2 || q == 4 || q == 6 ? 90 : 180) && !(q == 6 && a < 180))
         return sci_fail("Check the angle", q == 2 || q == 4 ? "It must be less than 90" G_DEG : q == 0 ? "It must be less than 360" G_DEG : "It must be less than 180" G_DEG);
@@ -812,20 +891,20 @@ static bool ct_calc(void)
     case 0:
         sci_line(T_CEN);
         sci_line("%s" S_D "2=%s" G_DEG, A, gn(a / 2));
-        g_ans("At the circumference", a / 2, G_DEG);
+        ct_ans("At the circumference", "021", a / 2);
         sci_line(T_CYC);
         sci_line("180-%s=%s" G_DEG, gn(a / 2), gn(180 - a / 2));
         g_ans("Opposite that, on the circle", 180 - a / 2, G_DEG);
         if(a < 180) {
-            sci_line(T_ISO);
+            sci_line("O%c and O%c are radii, so the triangle is isosceles: base angles are equal", *ct_l ? ct_l[0] : 'A', *ct_l ? ct_l[1] : 'B');
             sci_line("(180-%s)" S_D "2=%s" G_DEG, A, gn((180 - a) / 2));
-            g_ans("Between radius and chord", (180 - a) / 2, G_DEG);
+            ct_ans("Between radius and chord", "o01", (180 - a) / 2);
         }
         break;
     case 1:
         sci_line(T_CEN);
         sci_line("2" S_X "%s=%s" G_DEG, A, gn(2 * a));
-        g_ans("At the centre", 2 * a, G_DEG);
+        ct_ans("At the centre", "0o1", 2 * a);
         sci_line(T_SEG);
         g_ans("In the same segment", a, G_DEG);
         sci_line(T_CYC);
@@ -834,15 +913,15 @@ static bool ct_calc(void)
         break;
     case 2:
         sci_line("The angle in a semicircle is 90" G_DEG);
-        g_ans("Angle facing the diameter", 90, G_DEG);
+        ct_ans("Angle facing the diameter", "021", 90);
         sci_line("Angles in a triangle add up to 180" G_DEG);
         sci_line("180-90-%s=%s" G_DEG, A, gn(90 - a));
-        g_ans("Third angle", 90 - a, G_DEG);
+        ct_ans("Third angle", "012", 90 - a);
         break;
     case 3:
         sci_line(T_CYC);
         sci_line("180-%s=%s" G_DEG, A, gn(180 - a));
-        g_ans("Opposite angle", 180 - a, G_DEG);
+        ct_ans("Opposite angle", "123", 180 - a);
         sci_line("Angles on a straight line add up to 180" G_DEG);
         sci_line("Outside the opposite corner: 180-%s=%s" G_DEG, gn(180 - a), A);
         g_ans("Outside the opposite corner", a, G_DEG);
@@ -858,10 +937,25 @@ static bool ct_calc(void)
         sci_line(T_TAN);
         sci_line("Angles in a quadrilateral add up to 360" G_DEG);
         sci_line("360-90-90-%s=%s" G_DEG, A, gn(180 - a));
-        g_ans("Between the radii, at the centre", 180 - a, G_DEG);
+        ct_ans("Between the radii, at the centre", "0o1", 180 - a);
         sci_line("Tangents from a point to a circle are equal, so that triangle is isosceles");
         sci_line("(180-%s)" S_D "2=%s" G_DEG, A, gn((180 - a) / 2));
-        g_ans("Between tangent and chord", (180 - a) / 2, G_DEG);
+        ct_ans("Between tangent and chord", "201", (180 - a) / 2);
+        break;
+    case 7:                                         /* ABDE with AB and ED made longer to C */
+        if(rat == !isnan(c)) return sci_fail(rat ? "Too much typed" : "Not enough values", "The ratio, or the angle where they meet");
+        if(!rat && c >= 180 - a) return sci_fail("Check the angles", "They add up to 180" G_DEG " in a triangle");
+        sci_line("Angles on a straight line add up to 180" G_DEG);
+        ct_ans("Inside, next to it", "012", 180 - a);
+        sci_line(T_CYC);
+        ct_ans("Opposite that, far corner", "032", a);
+        sci_line("Angles in a triangle add up to 180" G_DEG " (the large one)");
+        sci_line("The other two: 180-%s=%s" G_DEG, A, gn(180 - a));
+        if(rat) { c = (180 - a) * n / (m + n); sci_line("%s+%s=%s parts, 1 part=%s" G_DEG, gn(m), gn(n), gn(m + n), gn((180 - a) / (m + n))); }
+        ct_ans("Other far corner", "301", 180 - a - c);
+        if(rat) ct_ans("Where the sides meet", "142", c);
+        sci_line(T_CYC);
+        ct_ans("Opposite the other far corner", "123", a + c);
         break;
     default:
         sci_line("Alternate segment theorem: the angle between a tangent and a chord is equal to the angle in the alternate segment");
@@ -991,7 +1085,9 @@ static bool se_post(void) { return gv['T'] > 360 + 1e-9 ? sci_fail("Check the va
 static ge_set_t const se_set = { se_f, 6, se_r, "Fill in two: radius, angle, arc, area", NULL, false, se_post };
 
 /* below each solid: what the volume is for */
-#define SO_F { 'Z', "Then", .opts = "Nothing more|Time to fill it|Mass, density|Litres" }, \
+#define SO_Q
+#define SO_N { 'w', "Volume of them all", "total", 0, SF_POS | SF_SOFT, .when = 'Z', .on = 16, .ph = "the volume needed" }
+#define SO_F { 'Z', "Then", .opts = "Nothing more|Time to fill it|Mass, density|Litres" SO_Q }, \
     { 'F', "Rate", "rate", G_RATE, SF_POS, .when = 'Z', .on = 2 }, { 'G', "Time", "time", G_TIME, SF_POS, .when = 'Z', .on = 2 }, \
     { 'K', "Density", "density", 0, SF_POS, .when = 'Z', .on = 4 }, { 'M', "Mass", "mass", 0, SF_POS, .when = 'Z', .on = 4 }, \
     { 'J', "Litres (lengths in cm)", "litres", 0, SF_POS, .when = 'Z', .on = 8 }, \
@@ -1002,6 +1098,13 @@ static ge_set_t const se_set = { se_f, 6, se_r, "Fill in two: radius, angle, arc
 static bool so_post(void)
 {
     if(gt['F'] && gt['G'] && gv['V'] == gv['F'] * gv['G']) gv['X'] = gv['Y'] = NAN;       /* the volume came from them */
+    if(gt['w'] && !isnan(gv['V'])) {
+        double k = gv['w'] / gv['V'], up = ceil(k - 1e-9);
+        sci_line("How many=volume needed" S_D "volume=%s" S_D "%s=%s", ge_text('w'), ge_text('V'), gn(k));
+        sci_line("To hold it all: round up to %s", gn(up));
+        g_ans("Needed to hold it all", up, "");
+        g_ans("Filled right up", floor(k + 1e-9), "");
+    }
     if(!isnan(gv['G']) && !gt['G'] && gv['G'] >= 60) sci_line("  =%s minutes", gn(gv['G'] / 60));
     if(gt['n'] && !isnan(gv['V'])) {        /* 4 tanks */
         double n = sci_v('n'), j = gv['J'], v = n * gv['V'];
@@ -1012,12 +1115,16 @@ static bool so_post(void)
     return true;
 }
 
+#undef SO_Q
+#define SO_Q "|How many needed"
 static sci_field_t const cy_f[] = {
     { 'R', "Radius", "r", 0, SF_POS }, { 'D', "Diameter", "d", 0, SF_POS }, { 'H', "Height or length", "h", 0, SF_POS }, { 'V', "Volume", "V", 0, SF_POS },
-    { 'C', "Curved surface area", "C", 0, SF_POS }, { 'T', "Total surface area", "S", 0, SF_POS }, SO_F };
+    { 'C', "Curved surface area", "C", 0, SF_POS }, { 'T', "Total surface area", "S", 0, SF_POS }, SO_F, SO_N };
 static char const *const cy_r[] = { "D=2*R", "R=D/2", "V=p*R^2*H", "H=V/(p*R^2)", "R=q(V/(p*H))", "H=C/(2*p*R)", "R=C/(2*p*H)", "R=2*V/C", "C=2*p*R*H", "C=T-2*p*R^2", "R=q((T-C)/(2*p))", "R=(q(p*p*H^2+2*p*T)-p*H)/(2*p)|Quadratic: 2" G_PI "r\4""2\2+2" G_PI "hr=S",
     "T=C+2*p*R^2|Curved surface and two circles", SO_R, 0 };
-static ge_set_t const cy_set = { cy_f, 15, cy_r, "Radius and height, or one and the volume", NULL, false, so_post };
+static ge_set_t const cy_set = { cy_f, 16, cy_r, "Radius and height, or one and the volume", NULL, false, so_post };
+#undef SO_Q
+#define SO_Q
 
 static sci_field_t const co_f[] = {
     { 'R', "Radius", "r", 0, SF_POS }, { 'D', "Diameter", "d", 0, SF_POS }, { 'H', "Vertical height", "h", 0, SF_POS }, { 'L', "Slant height", "l", 0, SF_POS }, { 'V', "Volume", "V", 0, SF_POS },
@@ -1033,13 +1140,20 @@ static char const *const sp_r[] = { "D=2*R", "R=D/2", "Q0:R=c(3*V/(4*p))", "Q1:R
     "Q1:T=C+p*R^2|Curved surface and the flat circle", SO_R, 0 };
 static ge_set_t const sp_set = { sp_f, 15, sp_r, "Fill in one: radius, volume or area", NULL, false, so_post };
 
+#undef SO_Q
+#define SO_Q "|How many needed"
 static sci_field_t const pr_f[] = {
-    { 'Q', "End (cross section)", .opts = "Rectangle: cuboid|Triangle|Trapezium|Area known" },
-    { 'A', "Width or base", "a", 0, SF_POS, .when = 'Q', .on = 7 }, { 'B', "Its parallel side", "b", 0, SF_POS, .when = 'Q', .on = 4 }, { 'H', "Height of the end", "h", 0, SF_POS, .when = 'Q', .on = 7 },
-    { 'E', "Area of the end", "E", 0, SF_POS }, { 'L', "Length of the prism", "l", 0, SF_POS }, { 'V', "Volume", "V", 0, SF_POS }, { 'T', "Total surface area", "S", 0, SF_POS, .when = 'Q', .on = 1 }, SO_F };
-static char const *const pr_r[] = { "Q0:E=A*H", "Q1:E=1/2*A*H", "Q2:E=1/2*(A+B)*H", "V=E*L|Volume of a prism=area of the end" S_X "length", "Q0:L=(T/2-E)/(A+H)", "L=V/E", "E=V/L", "Q0:A=E/H", "Q0:H=E/A", "Q1:A=2*E/H", "Q1:H=2*E/A", "Q2:H=2*E/(A+B)",
-    "Q2:A=2*E/H-B", "Q2:B=2*E/H-A", "Q0:H=(T/2-A*L)/(A+L)", "Q0:A=(T/2-H*L)/(H+L)", "Q0:T=2*(A*H+A*L+H*L)|6 faces, 3 pairs", SO_R, 0 };
-static ge_set_t const pr_set = { pr_f, 17, pr_r, "The end's sides (or its area) and the length", NULL, false, so_post };
+    { 'Q', "End (cross section)", .opts = "Rectangle: cuboid|Triangle|Trapezium|Area known|Square: cube" },
+    { 'A', "Width or base", "a", 0, SF_POS, .when = 'Q', .on = 23 }, { 'B', "Its parallel side", "b", 0, SF_POS, .when = 'Q', .on = 4 }, { 'H', "Height of the end", "h", 0, SF_POS, .when = 'Q', .on = 7 },
+    { 'E', "Area of the end", "E", 0, SF_POS }, { 'L', "Length of the prism", "l", 0, SF_POS, .when = 'Q', .on = 15 }, { 'V', "Volume", "V", 0, SF_POS }, { 'T', "Total surface area", "S", 0, SF_POS, .when = 'Q', .on = 17 }, SO_F, SO_N,
+    { 'U', "All edges together", "edges", 0, SF_POS | SF_IN, .when = 'Q', .on = 17 } };
+static char const *const pr_r[] = { "Q0:E=A*H", "Q1:E=1/2*A*H", "Q2:E=1/2*(A+B)*H", "Q4:A=q(E)|Each face is a square", "Q4:A=c(V)", "Q4:A=q(T/6)|6 equal faces", "Q4:A=U/12|12 equal edges", "Q4:E=A^2", "Q4:V=A^3", "Q4:T=6*A^2|6 equal faces", "Q4:U=12*A|12 equal edges",
+    "Qe:V=E*L|Volume of a prism=area of the end" S_X "length", "Q0:L=(T/2-E)/(A+H)", "Qe:L=V/E", "Qe:E=V/L", "Q0:A=E/H", "Q0:H=E/A", "Q1:A=2*E/H", "Q1:H=2*E/A", "Q2:H=2*E/(A+B)",
+    "Q2:A=2*E/H-B", "Q2:B=2*E/H-A", "Q0:H=(T/2-A*L)/(A+L)", "Q0:A=(T/2-H*L)/(H+L)", "Q0:T=2*(A*H+A*L+H*L)|6 faces, 3 pairs",
+    "Q0:L=U/4-A-H|4 edges of each length", "Q0:H=U/4-A-L|4 edges of each length", "Q0:A=U/4-H-L|4 edges of each length", "Q0:U=4*(A+H+L)|4 edges of each length", SO_R, 0 };
+static ge_set_t const pr_set = { pr_f, 19, pr_r, "The end's sides (or its area) and the length", NULL, false, so_post };
+#undef SO_Q
+#define SO_Q
 
 static sci_field_t const py_f[] = {
     { 'Q', "Base", .opts = "Square|Rectangle|Area known" }, { 'A', "Side of base", "a", 0, SF_POS, .when = 'Q', .on = 3 }, { 'B', "Other side", "b", 0, SF_POS, .when = 'Q', .on = 2 },
@@ -1053,12 +1167,13 @@ static ge_set_t const py_set = { py_f, 17, py_r, "The base and the height, or th
 static sci_field_t const fr_f[] = {
     { 'R', "Large radius (base)", "R", 0, SF_POS }, { 'r', "Small radius (top)", "r", 0, SF_POS }, { 'H', "Height, large cone", "H", 0, SF_POS }, { 'h', "Height, small cone", "h", 0, SF_POS },
     { 'g', "Height of frustum", "g", 0, SF_POS }, { 'L', "Slant, large cone", "L", 0, SF_POS }, { 'l', "Slant, small cone", "l", 0, SF_POS },
-    { 'V', "Volume of frustum", "V", 0, SF_POS | SF_IN }, { 'C', "Curved surface area", "C", 0, SF_POS | SF_IN }, { 'T', "Total surface area", "S", 0, SF_POS | SF_IN } };
+    { 'V', "Volume of frustum", "V", 0, SF_POS | SF_IN }, { 'C', "Curved surface area", "C", 0, SF_POS | SF_IN }, { 'T', "Total surface area", "S", 0, SF_POS | SF_IN },
+    { 'x', "Hemisphere cut out: r", "x", 0, SF_POS | SF_SOFT, .ph = "radius (empty: none)" }, { 'W', "Volume left", "left", 0, SF_POS | SF_IN } };
 #define SIM_C "Similar cones: the lengths are in the same ratio"
 static char const *const fr_r[] = { "h=H-g", "H=h+g", "r=l/L*R|" SIM_C, "r=h/H*R|" SIM_C, "R=r*L/l|" SIM_C, "R=r*H/h|" SIM_C, "h=r*g/(R-r)|" SIM_C, "l=r/R*L|" SIM_C, "L=l*R/r|" SIM_C, "h=r/R*H|" SIM_C, "H=h*R/r|" SIM_C,
-    "g=H-h", "L=q(R^2+H^2)|Pythagoras", "H=q(L^2-R^2)|Pythagoras", "V=1/3*p*R^2*H-1/3*p*r^2*h|Large cone-small cone", "C=p*R*L-p*r*l|Large cone-small cone", "T=C+p*R^2+p*r^2|Curved surface and two circles", 0 };
+    "g=H-h", "L=q(R^2+H^2)|Pythagoras", "H=q(L^2-R^2)|Pythagoras", "V=1/3*p*R^2*H-1/3*p*r^2*h|Large cone-small cone", "C=p*R*L-p*r*l|Large cone-small cone", "T=C+p*R^2+p*r^2|Curved surface and two circles", "W=V-2/3*p*x^3|Frustum-hemisphere", 0 };
 static bool fr_post(void) { return gv['r'] >= gv['R'] || gv['h'] >= gv['H'] || gv['l'] >= gv['L'] ? sci_fail("Check the values", "The small cone must be smaller") : true; }
-static ge_set_t const fr_set = { fr_f, 10, fr_r, "A radius, and heights or slants of both cones", "The slant height is the longest", false, fr_post };
+static ge_set_t const fr_set = { fr_f, 12, fr_r, "A radius, and heights or slants of both cones", "The slant height is the longest", false, fr_post };
 
 /* two solids on the same circle */
 static sci_field_t const jo_f[] = {
@@ -1077,13 +1192,57 @@ static ge_set_t const jo_set = { jo_f, 12, jo_r, "The radius, and heights or the
 
 /* the edges are 3 : 4 : 5 : 12 and the volume is known */
 static sci_field_t const er_f[] = {
-    { 'Q', "Solid", .opts = "Cuboid|Triangular prism" }, { 'A', "Ratio: edge a", NULL, 0, SF_POS | SF_EXACT }, { 'B', "Edge b", NULL, 0, SF_POS | SF_EXACT },
-    { 'C', "Edge c, longest side", NULL, 0, SF_POS | SF_EXACT, .when = 'Q', .on = 2 }, { 'L', "Length", NULL, 0, SF_POS | SF_EXACT },
-    { 'V', "Volume", NULL, 0, SF_POS }, { 'S', "Surface area", NULL, 0, SF_POS }, { 'T', "All edges together", NULL, 0, SF_POS } };
+    { 'Q', "Solid", .opts = "Cuboid|Triangular prism|Small boxes in a box" }, { 'A', "Ratio: edge a", NULL, 0, SF_POS | SF_EXACT, .when = 'Q', .on = 3 }, { 'B', "Edge b", NULL, 0, SF_POS | SF_EXACT, .when = 'Q', .on = 3 },
+    { 'C', "Edge c, longest side", NULL, 0, SF_POS | SF_EXACT, .when = 'Q', .on = 2 }, { 'L', "Length", NULL, 0, SF_POS | SF_EXACT, .when = 'Q', .on = 3 },
+    { 'V', "Volume", NULL, 0, SF_POS, .when = 'Q', .on = 3 }, { 'S', "Surface area", NULL, 0, SF_POS, .when = 'Q', .on = 3 }, { 'T', "All edges together", NULL, 0, SF_POS, .when = 'Q', .on = 3 },
+    { 'X', "Large box: its edges", NULL, NULL, SF_ALG | SF_EXACT, .ph = "(60, 40, 30)", .when = 'Q', .on = 4 }, { 'Y', "Small box: its edges", NULL, NULL, SF_ALG | SF_EXACT, .ph = "(10, 8, 5)", .when = 'Q', .on = 4 } };
+/* how many small boxes go in, each the same way round: by the edges, not the volumes */
+static bool er_fit(void)
+{
+    double e[2][3], most = 0;
+    int w = 0;
+    #define ER_WAY(k, i) (((k) < 3 ? (k) + (i) : (k) - (i)) % 3)
+    if(!al_start()) return false;
+    for(int b = 0; b < 2; b++) {
+        cx v[4];
+        int n = al_list("XY"[b], "The edges", v, NULL, 4);
+        if(al_bad) return false;
+        if(n != 3 && n != 1) return sci_fail("Not enough values", "Length, width and height, with commas");
+        for(int i = 0; i < 3; i++) if(!((e[b][i] = al_val(v[n == 1 ? 0 : i])) > 0)) return sci_fail("Check the edges", "Numbers more than 0");
+    }
+    for(int k = 0; k < 6; k++) {
+        double t = 1;
+        for(int i = 0; i < 3; i++) t *= floor(e[0][i] / e[1][ER_WAY(k, i)] + 1e-9);
+        if(t > most) { most = t; w = k; }
+    }
+    if(!most) return sci_fail("It does not go in", "An edge of the small box is too long");
+    for(int i = 0; i < 3; i++) { double d = e[1][ER_WAY(w, i)], q = e[0][i] / d; sci_line("%s" S_D "%s=%s, so %s whole boxes", gn(e[0][i]), gn(d), gn(q), gn(floor(q + 1e-9))); }
+    sci_line("Multiply the three: %s", gn(most));
+    sci_check("All turned the same way, so that the most fit");
+    g_ans("Boxes that fit", most, "");
+    return true;
+}
 static bool er_calc(void)
 {
     double a = sci_v('A'), b = sci_v('B'), c = sci_v('C'), l = sci_v('L'), k;
-    bool tri = sci_opt('Q');
+    bool tri = sci_opt('Q') == 1;
+    if(sci_opt('Q') == 2) return er_fit();
+    if(!tri && isnan(a) && isnan(b) && isnan(l) && sci_has('T')) {      /* only the total: any three lengths with that sum */
+        double s = sci_v('T') / 4;
+        int x = 0, y = 0, z = 0, m = 0, S = s < 1000 && s == floor(s) ? (int)s : 0;
+        sci_line("4 edges of each length: a+b+length=%s" S_D "4=%s", gn(sci_v('T')), gn(s));
+        g_ans("a+b+length", s, "");
+        for(int i = 1; i < S / 3; i++) { int j = (S - i - 1) / 2, k = S - i - j; if(j > i && i * j * k > m) { m = i * j * k; x = i; y = j; z = k; } }
+        if(m) {
+            char t[40];
+            snprintf(t, sizeof t, "%d, %d, %d", x, y, z);
+            sci_line("Any three with that total will do. Different whole numbers, volume as great as can be: %d" S_X "%d" S_X "%d=%d", x, y, z, m);
+            sci_ans_text("Edges could be", t);
+            g_ans("Their volume", m, "");
+            if(sci_has('V')) sci_check(m > sci_v('V') ? "Volume: more than %s" : "Volume: not more than %s", gn(sci_v('V')));
+        }
+        return true;
+    }
     if(isnan(a) || isnan(b) || isnan(l) || (tri && isnan(c))) return sci_fail("Not enough values", "Fill in every number of the ratio");
     if(tri && !G_NEAR(a * a + b * b, c * c, 1e-6)) return sci_fail("The end is not right-angled", "a\xe5\xc2+b\xe5\xc2 is not c\xe5\xc2: c is the longest");
     double v = tri ? a * b * l / 2 : a * b * l, s = tri ? a * b + (a + b + c) * l : 2 * (a * b + a * l + b * l), t = tri ? 2 * (a + b + c) + 3 * l : 4 * (a + b + l);
@@ -1110,7 +1269,7 @@ static bool er_calc(void)
     return true;
 }
 static char const *const pe_p[] = {
-    "Plan\twhat you see from above", "Front elevation\tfrom the front", "Side elevation\tfrom the side", "Every edge you can see is a line", "A slope seen from the side: a rectangle", "    as high as the solid, not as the slope",
+    "Plan\twhat you see from above", "Front elevation\tfrom the front", "Side elevation\tfrom the side", "Every edge you can see is a line", "An edge hidden behind\tdashed line", "A slope seen from the side: a rectangle", "    as high as the solid, not as the slope",
     "#Solid\tplan; elevation", "Cuboid\trectangle; rectangle", "Cylinder\tcircle; rectangle", "Cone\tcircle with a dot; triangle", "Sphere\tcircle; circle", "Hemisphere\tcircle; half circle", "Pyramid\tsquare, diagonals; triangle", "Triangular prism\trectangle(s); triangle",
     "#Widths", "Front elevation\twidth " S_X " height", "Side elevation\tdepth " S_X " height", "Plan\twidth " S_X " depth", "Depth of a cuboid\tvolume \xb9 front area",
     "#Cubes from two elevations", "Most\tfill each place both views allow", "Fewest\tif cubes must share a face, an L:", "    front area + side area - shared tower", "    fewer if cubes may touch at an edge only", 0 };
@@ -1123,6 +1282,95 @@ static sci_field_t const sa_f[] = {
 static char const *const sa_r[] = { "Q0:R=A*H", "Q1:R=1/2*A*H", "Q2:R=A*H", "Q3:R=1/2*(A+B)*H", "Q0:A=R/H", "Q0:H=R/A", "Q2:A=R/H", "Q2:H=R/A", "Q1:A=2*R/H", "Q1:H=2*R/A", "Q3:H=2*R/(A+B)", "Q3:A=2*R/H-B", "Q3:B=2*R/H-A",
     "Q0:H=P/2-A", "Q0:A=P/2-H", "Q0:P=2*(A+H)", 0 };
 static ge_set_t const sa_set = { sa_f, 6, sa_r, "All but one of the lengths and the area", "A side would be 0 or less", false, NULL };
+
+/* shapes joined: their areas added, or what of their edges is outside */
+#define JS_S "Rectangle|Triangle|Trapezium|Circle|Semicircle|Quarter circle|Sector|Straight sides"
+#define JS_F(k, n, s, l, z) { k, n " shape", .opts = z JS_S }, F_ALG(l, "Its lengths" s, "(with commas)")
+static sci_field_t const js_f[] = {
+    { 'Q', "Find", .opts = "Area|Perimeter" }, JS_F('A', "1st", "", 'P', ""), JS_F('B', "2nd", " ", 'R', "(none)|"), JS_F('C', "3rd", "  ", 'S', "(none)|"), JS_F('D', "4th", "   ", 'T', "(none)|"),
+    { 'K', "The last one is", .opts = "Added|Cut out", .when = 'Q', .on = 1 },
+    { 'J', "Joined along", NULL, NULL, SF_ALG | SF_EXACT, .ph = "(rectangles: shared side)", .when = 'Q', .on = 2 },
+    F_ALG('V', "Total, if given", "(then x is found)"),
+    { 'G', "One bag, tin covers", NULL, 0, SF_POS | SF_SOFT, .ph = "(empty: none)" }, { 'E', "Price of one", NULL, 0, SF_POS | SF_SOFT, .ph = "(empty: none)" },
+};
+static bool js_calc(void)
+{
+    static char const *const nm[] = { "rectangle", "triangle", "trapezium", "circle", "semicircle", "quarter circle", "sector", "straight sides" };
+    static uint8_t const part[] = { 1, 2, 4 };
+    if(!al_start()) return false;
+    int per = sci_opt('Q'), nl = 0, rect = 0, n = 0, s = -1, l1[6];
+    char const *w1 = per ? "Perimeter" : "Area";
+    cx len[12], v[9], tot = ci(0), one = 0, val = al_in('V', "Total, if given");
+    char const *t[9];
+    char sum[210] = "", say[40];
+    if(al_bad) return false;
+    #define JS_PUT(...) snprintf(sum + strlen(sum), sizeof sum - strlen(sum), __VA_ARGS__)
+    for(int i = 0; i < 4; i++) {
+        int k = sci_opt("ABCD"[i]) - (i > 0);
+        if(k < 0) continue;
+        cx r = 0;
+        bool arc = k > 2 && k < 7;
+        if(per ? k == 1 || k == 2 : k == 7) return sci_fail("Not for this shape", per ? "Only outside sides count: Straight sides" : "Straight sides are for a perimeter");
+        snprintf(say, sizeof say, "%s, %s", per && arc ? "Arc" : w1, nm[k]);
+        if(k < 3) { if(!(r = al_shape(per ? 3 : k, "PRST"[i], len, &nl, say))) return false; }
+        else {
+            int m = al_list("PRST"[i], "Its lengths", v, t, 9);
+            if(al_bad) return false;
+            if(arc ? m != 1 + (k == 6) : !m) return sci_fail("Lengths missing", k == 6 ? "The radius, then the angle" : arc ? "Only the radius: half the diameter" : "Every outside side, with commas");
+            if(!arc) { r = cas_expand(c_sum(v, m)); al_ln("%s: %t", say, r); }
+            else {
+                cx a = k == 6 ? v[1] : ci(1), b = ci(k == 6 ? 360 : part[k - 3]);
+                if(k == 6 && !(al_val(a) <= 360)) return sci_fail("Check the angle", "The radius first, then an angle up to 360" G_DEG);
+                if(nl < 12) len[nl++] = v[0];
+                r = c_mul(c_div(a, b), c_mul(c_sym(S_PI), per ? c_mul(ci(2), v[0]) : c_powi(v[0], 2)));
+                al_ln(per ? "%s: %s2" S_X G_PI S_X "%b=%t" : "%s: %s" G_PI S_X "%b\4""2\2=%t", say, k == 3 ? "" : al_say("%s" S_X, al_fr(a, b)), v[0], r);
+            }
+        }
+        bool num = !al_lets(r, l1), less = sci_opt('K') && i && (i == 3 || !sci_opt("ABCD"[i + 1]));
+        if(num && arc) sci_line("  =%s", gn(al_val(r)));
+        JS_PUT("%s%s", less ? "-" : n ? "+" : "", num ? gn(al_val(r)) : less ? al_br(tx(r)) : tx(r));
+        if(!n++) one = r;
+        rect += !k;
+        tot = less ? c_sub(tot, r) : c_add(tot, r);
+    }
+    int nj = per ? al_list('J', "Joined along", v, t, 9) : 0;
+    if(al_bad) return false;
+    if(per && rect && rect < n) return sci_fail("Only outside sides count", "For the rectangle too: Straight sides");
+    if(nj != (per && rect ? rect - 1 : 0)) return sci_fail("Joined along", "One shared side for each shape after the 1st");
+    for(int i = 0; i < nj; i++) { JS_PUT("-2" S_X "%s", al_br(tx(v[i]))); tot = c_sub(tot, c_mul(ci(2), v[i])); }
+    if(nj) sci_line("A shared side is inside: take it from both shapes");
+    tot = cas_expand(tot);
+    bool letter = al_lets(tot, l1);
+    if(n > 1) sci_line("Total: %s=%s", sum, letter ? tx(tot) : gn(al_val(tot)));
+    if(val) {
+        if((s = al_one(c_rel(R_EQ, tot, val))) < 0) return false;
+        al_ln("%t=%t", tot, val);
+        if(!al_finish(tot, val, s, len, nl, false)) return false;
+        if(al_nr != 1) return !nj;
+        snprintf(say, sizeof say, "%s, 1st shape", w1);
+        if(n > 1) al_ans(say, cas_simplify(cas_subst(one, s, al_r[0])));
+    }
+    else if(letter) al_text(w1, tx(tot));
+    /* a shared side is no longer than the shapes that share it */
+    double x = val ? al_val(al_r[0]) : 0;
+    for(int i = 0; i < nj && (val || !letter); i++) {
+        double j = al_at(v[i], s, x);
+        int fit = 0;
+        for(int r = 0; r < nl; r += 2) fit += al_at(len[r], s, x) >= j - 1e-9 || al_at(len[r + 1], s, x) >= j - 1e-9;
+        if(!(j > 0) || fit < 2) return sci_fail("Joined along", "It is longer than a side of the rectangles");
+    }
+    if(letter) return true;
+    double T = al_val(tot), g = sci_v('G'), e = sci_v('E');
+    if(!(T > 0)) return sci_fail("Check the lengths", "Nothing would be left");
+    g_ans(w1, T, "");
+    if(!c_free_of(tot, S_PI)) al_text(al_say("%s exactly", w1), txj(tot));
+    if(isnan(g)) return true;
+    double k = ceil(T / g - 1e-9);
+    sci_line("%s" S_D "%s=%s, round up: %s", gn(T), gn(g), gn(T / g), gn(k));
+    g_ans("How many to buy", k, "");
+    if(!isnan(e)) { sci_line("Cost=%s" S_X "%s=%s", gn(k), gn(e), gn(k * e)); sci_ans("Total cost", k * e, "", -2); }
+    return true;
+}
 
 static char const *const si_n[] = { "A length", "Another length", "Area", "Volume", "Mass" };
 static sci_grid_t const si_g = { 5, 3, { "Shape A", "Shape B", "Shape C" }, "nnn", si_n, NULL };
@@ -1300,10 +1548,38 @@ static bool en_calc(void)
 
 static sci_grid_t const tr_g = { 5, 4, { "x", "y", "Image x", "Image y" }, "nnnn", NULL, NULL };
 static sci_field_t const ge_no_f[] = { { 0 } };
+static sci_field_t const tr_f[] = { F_ALG('A', "1st mirror line", "(x=2: only if two)"), F_ALG('B', "2nd mirror line", "(x=6)") };
+/* the corners reflected in the line of field sym */
+static bool tr_mirror(char sym, double (*p)[4], int n)
+{
+    char const *nm = sym == 'A' ? "1st mirror line" : "2nd mirror line";
+    cx e = al_in(sym, nm);
+    if(al_bad) return false;
+    if(!e || c_type(e) != C_REL || c_kind(e) != R_EQ) return sci_fail(nm, "Type it as x=2, y=-1 or y=x");
+    e = c_sub(c_arg(e, 0), c_arg(e, 1));
+    cx z[2] = { ci(0), ci(0) }, y1[2] = { ci(0), ci(0) };
+    int d = cas_poly(e, AL_X, z, 1), h = d < 0 ? d : cas_poly(z[0], 'Y' - 'A', y1, 1);
+    double c = h < 0 ? NAN : al_val(y1[0]), a = d > 0 ? al_val(z[1]) : 0, b = h > 0 ? al_val(y1[1]) : 0;
+    if(isnan(a + b + c) || (!a && !b)) return sci_fail(nm, "Type it as x=2, y=-1 or y=x");
+    for(int i = 0; i < n; i++) {
+        double k = 2 * (a * p[i][2] + b * p[i][3] + c) / (a * a + b * b), x = p[i][2] - k * a, y = p[i][3] - k * b;
+        sci_line("In %s: %s goes to %s", al_sh(sci_alg(sym)), g_pt(p[i][2], p[i][3]), g_pt(x, y));
+        p[i][2] = x; p[i][3] = y;
+    }
+    return true;
+}
 static bool tr_calc(void)
 {
     double p[5][4];
     int n = 0;
+    if(*sci_alg('A') || *sci_alg('B')) {            /* two reflections, as one move */
+        for(n = 0; n < 3; n++) { p[n][0] = p[n][2] = n == 1; p[n][1] = p[n][3] = n == 2; }
+        for(int r = 0; r < 20; r++) if(*sci_cell(r / 4, r % 4)) return sci_fail("Too much typed", "The corners, or the two mirror lines");
+        sci_line("Follow three points through both mirrors:");
+        if(!al_start() || !tr_mirror('A', p, n) || !tr_mirror('B', p, n)) return false;
+        goto go;
+    }
+    n = 0;
     char t[80];
     for(int r = 0; r < 5; r++) {
         int c = 0;
@@ -1313,7 +1589,9 @@ static bool tr_calc(void)
         n++;
     }
     if(!n) return sci_fail("Not enough values", "A corner and where it went, 3 of them");
-    double dx = p[0][2] - p[0][0], dy = p[0][3] - p[0][1];
+    double dx, dy;
+go:
+    dx = p[0][2] - p[0][0]; dy = p[0][3] - p[0][1];
     bool tl = true;
     for(int i = 1; i < n; i++) tl &= G_NEAR(p[i][2] - p[i][0], dx, 1e-7) && G_NEAR(p[i][3] - p[i][1], dy, 1e-7);
     if(tl) {
@@ -1610,11 +1888,21 @@ static bool v_path(char p, char q, double *v, bool say)
     else if(say) sci_line("%c%c=%s", p, q, vt(v));
     return true;
 }
+#define VP_PAR "A parallelogram? Type its 4 letters as a row"
+/* v is u times *f */
+static bool v_times(double const *v, double const *u, double *f)
+{
+    int big = fabs(u[0]) > 1e-9 ? 0 : fabs(u[1]) > 1e-9 ? 1 : 2;
+    *f = fabs(u[big]) > 1e-9 ? v[big] / u[big] : NAN;
+    bool par = fabs(*f) > 1e-9;
+    for(int i = 0; i < 3; i++) par = par && fabs(v[i] - *f * u[i]) < 1e-9;
+    return par;
+}
 static bool vp_calc(void)
 {
-    char L[9][4];
-    double c[9][3];
-    int n = 0, kind[9];                             /* 0 given, 1 wanted, 2 a ratio, 3 in a line? */
+    char L[9][5];
+    double c[9][3], found[9][3];
+    int n = 0, kind[9];                             /* 0 given, 1 wanted, 2 a ratio, 3 in a line? 4 a parallelogram */
     char t[80];
     nvs = 0;
     for(int r = 0; r < 9; r++) {
@@ -1622,23 +1910,32 @@ static bool vp_calc(void)
         int any = 0, l = (int)strlen(s);
         for(int i = 0; i < 3; i++) { c[n][i] = sci_num(r, i + 1); any += !isnan(c[n][i]); }
         if(!l && !any) continue;
-        bool ok = l == 2 || l == 3;
+        bool ok = l == 2 || l == 3 || (l == 4 && !any);
         for(int i = 0; i < l && ok; i++) { L[n][i] = (char)toupper((unsigned char)s[i]); ok = isalpha((unsigned char)s[i]); for(int j = 0; j < i; j++) ok &= L[n][j] != L[n][i]; }
-        if(!ok) { snprintf(t, sizeof t, "Row %d: 2 letters (OA), or 3 in a line (OMR)", r + 1); return sci_fail("Check the letters", t); }
+        if(!ok) { snprintf(t, sizeof t, "Row %d: 2 letters, 3 in a line, 4 a parallelogram", r + 1); return sci_fail("Check the letters", t); }
         L[n][l] = 0;
         if(l == 3 && any && (isnan(c[n][0]) || isnan(c[n][1]) || !isnan(c[n][2]) || c[n][0] <= 0 || c[n][1] <= 0)) { snprintf(t, sizeof t, "%s: its ratio is two numbers", L[n]); return sci_fail("Check the ratio", t); }
-        kind[n] = l == 2 ? !any : any ? 2 : 3;
+        kind[n] = l == 4 ? 4 : l == 2 ? !any : any ? 2 : 3;
         for(int i = 0; i < 3; i++) if(isnan(c[n][i])) c[n][i] = 0;
         if(kind[n] == 0) v_add(L[n][0], L[n][1], c[n], 1);
         n++;
     }
-    int want = 0, given = nvs;
-    for(int r = 0; r < n; r++) want += kind[r] & 1;
+    int want = 0, seek = 0, given = nvs;
+    for(int r = 0; r < n; r++) want += kind[r] & 1, seek += kind[r] == 1;
     if(!given) return sci_fail("Not enough values", "A row for each vector given: OA, 1 in a");
     if(!want) return sci_fail("Nothing to find", "A row with the letters you want, no numbers");
     bool did = true, done[9] = { false };
     while(did) {
         did = false;
+        for(int r = 0; r < n; r++) if(kind[r] == 4) for(int k = 0; k < 4; k++) {      /* PQRS: PQ=SR, QR=PS */
+            static char const o[4][4] = { { 0, 1, 3, 2 }, { 3, 2, 0, 1 }, { 1, 2, 0, 3 }, { 0, 3, 1, 2 } };
+            char const *l = L[r], *z = o[k];
+            double v[3], u[3];
+            if(!v_path(l[(int)z[0]], l[(int)z[1]], v, false) || v_path(l[(int)z[2]], l[(int)z[3]], u, false)) continue;
+            v_add(l[(int)z[2]], l[(int)z[3]], v, 1);
+            sci_line("%c%c=%c%c=%s: opposite sides of a parallelogram", l[(int)z[2]], l[(int)z[3]], l[(int)z[0]], l[(int)z[1]], vt(v));
+            did = true;
+        }
         for(int r = 0; r < n; r++) if(kind[r] == 2 && !done[r]) {
             char P = L[r][0], M = L[r][1], R = L[r][2];
             double m = c[r][0], k = c[r][1], v[3];
@@ -1657,30 +1954,38 @@ static bool vp_calc(void)
     for(int r = 0; r < n; r++) {
         double v[3], w[3];
         if(kind[r] == 1) {
-            if(!v_path(L[r][0], L[r][1], v, true)) { snprintf(t, sizeof t, "No way from %c to %c with these vectors", L[r][0], L[r][1]); return sci_fail("Not enough values", t); }
+            if(!v_path(L[r][0], L[r][1], v, true)) { snprintf(t, sizeof t, "No way from %c to %c with these vectors", L[r][0], L[r][1]); return sci_fail(t, VP_PAR); }
             snprintf(t, sizeof t, "%s", vplain(v));
             sci_ans_text(L[r], t);
+            memcpy(found[r], v, sizeof v);
+            double f;
+            for(int k = 0; k < r; k++) if(kind[k] == 1) {       /* beside the others that are wanted */
+                bool par = v_times(v, found[k], &f);
+                if(!par) { sci_line("%s is not a multiple of %s: not parallel", L[r], L[k]); continue; }
+                char const *m = f == 1 ? "" : f == -1 ? "-" : gf(f, true);
+                sci_line("%s=%s(%s)=%s%s, a multiple: %s and %s are parallel", L[r], m, vt(found[k]), m, L[k], L[k], L[r]);
+                sci_line(G_NEAR(fabs(f), 1, 1e-9) ? "They have the same length" : "%s is %s times as long as %s", L[r], gf(fabs(f), true), L[k]);
+                char nm[12];
+                snprintf(nm, sizeof nm, "%s and %s", L[k], L[r]);
+                snprintf(t, sizeof t, "parallel, %s=%s%s", L[r], f == 1 ? "" : f == -1 ? "-" : gf(f, false), L[k]);
+                sci_ans_text(nm, t);
+            }
             for(int g = 0; g < given; g++) {        /* is it parallel to one that is given? */
                 double *u = vs[g].v;
-                int big = fabs(u[0]) > 1e-9 ? 0 : fabs(u[1]) > 1e-9 ? 1 : 2;
-                if(fabs(u[big]) < 1e-9 || (vs[g].p == L[r][0] && vs[g].q == L[r][1])) continue;
-                double f = v[big] / u[big];
-                bool par = fabs(f) > 1e-9;
-                for(int i = 0; i < 3; i++) par &= G_NEAR(v[i], f * u[i], 1e-9);
+                if((vs[g].p == L[r][0] && vs[g].q == L[r][1]) || !v_times(u, u, &f)) continue;
+                bool par = v_times(v, u, &f);
                 char a[100];
                 snprintf(a, sizeof a, "%s", vt(u));
                 if(par) sci_line("%s=%s" S_X "%s, a multiple of %c%c: parallel to it", L[r], gf(f, true), a, vs[g].p, vs[g].q);
-                else sci_line("%s is not a multiple of %s: not parallel to %c%c", L[r], a, vs[g].p, vs[g].q);
+                else if(seek < 2) sci_line("%s is not a multiple of %s: not parallel to %c%c", L[r], a, vs[g].p, vs[g].q);
             }
         }
         if(kind[r] == 3) {
-            if(!v_path(L[r][0], L[r][1], v, false) || !v_path(L[r][1], L[r][2], w, false)) { snprintf(t, sizeof t, "No way along %s with these vectors", L[r]); return sci_fail("Not enough values", t); }
+            if(!v_path(L[r][0], L[r][1], v, false) || !v_path(L[r][1], L[r][2], w, false)) { snprintf(t, sizeof t, "No way along %s with these vectors", L[r]); return sci_fail(t, VP_PAR); }
             v_path(L[r][0], L[r][1], v, true);
             v_path(L[r][1], L[r][2], w, true);
-            int big = fabs(w[0]) > 1e-9 ? 0 : fabs(w[1]) > 1e-9 ? 1 : 2;
-            double f = fabs(w[big]) > 1e-9 ? v[big] / w[big] : NAN;
-            bool par = isfinite(f) && fabs(f) > 1e-9;
-            for(int i = 0; i < 3; i++) par = par && G_NEAR(v[i], f * w[i], 1e-9);
+            double f;
+            bool par = v_times(v, w, &f);
             char a = L[r][0], b = L[r][1], d = L[r][2];
             if(par) {
                 sci_line("%c%c=%s" S_X "%c%c, a multiple, so %c%c and %c%c are parallel", a, b, gf(f, true), b, d, a, b, b, d);
@@ -1830,35 +2135,39 @@ static sci_form_t const ge_tri[] = {
         .note = "For two right-angled triangles with one side in common.|First say what that side is in each: the hypotenuse, facing the angle, or next to it.|Then the two values of one triangle and the one of the other."),
     GE_CALC("Sine Rule", "sine rule triangle side angle obtuse acute not right angled", sr_f, sr_calc,
         .note = "Side a faces angle A, side b faces angle B.|Two sides with the angle between them, or three sides: the cosine rule, in Solve a Question > Triangle.|Two sides and an angle that is not between them can fit two triangles: an acute and an obtuse angle."),
-    GE_FORM("Area: 1/2 ab sin C", "area triangle half ab sin c two sides angle between included", at_f, GS_AT, .note = "The angle is between the two sides.|Any one of the four can be found."),
+    GE_FORM("Area: 1/2 ab sin C", "area of triangle half ab sin c two sides angle between included equal regular", at_f, GS_AT, .note = "The angle is between the two sides.|Any one of the four can be found.|In a regular polygon two sides and a diagonal make an isosceles triangle."),
     GE_FORM("3-D: Line and Base", "3d three dimensional cuboid prism pyramid diagonal angle between line and plane base size of the angle pythagoras trigonometry", bx_f, GS_BX,
         .note = "The angle between a line and the base is in the upright triangle: height, line, and its shadow on the base.|For a line inside a prism, length and width are how far it goes along and across, height how far up."),
+    GE_CALC("Congruence Proof", "prove triangle congruent congruence proof sss sas asa aas rhs triangles equal common reasons", cp_f, cp_calc, .exact = true,
+        .note = "Matching order: in ACE and DBE, A goes with D, C with B.|For each side or angle you know is equal, pick why."),
     { .name = "Congruent, Similar", .keys = "congruent congruence reason reasons sss sas asa aas rhs similar triangles prove proof tangents equal", .page = cong_p },
 };
 static sci_form_t const ge_ang[] = {
-    GE_CALC("Angles with x", "angles angle x triangle straight line quadrilateral point isosceles equilateral trapezium parallelogram kite rhombus parallel lines co interior vertically opposite alternate corresponding missing", an_f, an_calc, .grid = &an_g,
-        .note = "A row for each angle: 2x+15 is 2 and 15; a plain 70 is only a Number; an angle you want is 1 in Number of x.|Equal: alternate, corresponding, vertically opposite, or the base angles of an isosceles triangle.|A quadrilateral's angles in order round the shape."),
+    GE_CALC("Angles with x", "angles angle x triangle straight line quadrilateral point isosceles equilateral trapezium parallelogram kite rhombus parallel lines co interior vertically opposite alternate corresponding missing ratio", an_f, an_calc, .grid = &an_g,
+        .note = "A row for each angle: 2x+15 is 2 and 15; a plain 70 is only a Number; an angle you want is 1 in Number of x.|Equal: alternate, corresponding, vertically opposite, or the base angles of an isosceles triangle.|A quadrilateral's angles in order round the shape.|Angles in the ratio 2 : 1 are 2x and x: 2 and 1 in Number of x."),
     { .name = "Angle Reasons", .keys = "angles angle reasons reason parallel lines alternate corresponding co interior vertically opposite isosceles kite rhombus quadrilateral give a reason for each stage", .page = ar_p },
-    GE_FORM("Regular Polygon", "regular polygon interior exterior angle angles sides pentagon hexagon octagon decagon sum number of sides", pg_f, GS_PG),
-    GE_CALC("Circle Theorem Angle", "circle theorem theorems angle centre circumference semicircle cyclic quadrilateral tangent radius chord alternate segment", ct_f, ct_calc,
-        .note = "Pick what the diagram shows, type the angle.|At the edge: its corner is on the circle.|Write the theorem's words as the working shows them: they are a mark."),
+    GE_FORM("Regular Polygon", "regular polygon interior exterior angle angles sides pentagon hexagon heptagon octagon nonagon decagon dodecagon sum number of sides", pg_f, GS_PG),
+    GE_CALC("Circle Theorem Angle", "circle theorem theorems angle centre circumference semicircle cyclic quadrilateral tangent radius chord alternate segment ratio straight lines", ct_f, ct_calc,
+        .note = "Pick what the diagram shows, type the angle.|At the edge: its corner is on the circle.|Write the theorem's words as the working shows them: they are a mark.|Letters name the angles. Centre O: ABC, C at the edge. Semicircle: ABC, the angle at A. Cyclic: ABCD, the angle at A. Two tangents: ABP from P.|Cyclic, sides meet: AB and ED of ABDE meet at C: ABDEC. The angle is DBC, the ratio EAB : BCD."),
     { .name = "Circle Theorems", .keys = "circle theorems theorem reasons centre circumference cyclic tangent chord segment sector arc radius diameter parts names region", .page = th_p },
     GE_CALC("Bearings", "bearing bearings back north south east west due", bg_f, bg_calc, .note = "A bearing is measured clockwise from north, with three figures.|\"B is south of A and west of C\": pick B from both A and C."),
     GE_CALC("Journey, Two Bearings", "bearing bearings journey ship boat sails north distance cosine rule back to start", jy_f, jy_calc, .note = "Ship 1 and ship 2 leave the same port: both lines start at A.|A to B, then B to C, each with its distance and bearing; due north is 0.|It gives the angle of the triangle, the way back and its bearing."),
 };
 static sci_form_t const ge_sol[] = {
-    GE_FORM("Prism, Cuboid", "prism cuboid cube box volume surface area cross section triangular trapezium length density mass litres fill tank rate", pr_f, GS_PR, .note = SOLID_N),
-    GE_FORM("Cylinder", "cylinder volume surface area curved radius height tank pool fill rate minutes litres mass density", cy_f, GS_CY, .note = SOLID_N),
+    GE_FORM("Prism, Cuboid", "prism cuboid cube box edges face side how many needed volume surface area cross section triangular trapezium length density mass litres fill tank rate", pr_f, GS_PR, .note = SOLID_N),
+    GE_FORM("Cylinder", "cylinder how many tanks needed volume surface area curved radius height tank pool fill rate minutes litres mass density", cy_f, GS_CY, .note = SOLID_N),
     GE_FORM("Cone", "cone volume surface area curved slant height radius vertical", co_f, GS_CO, .note = SOLID_N),
     GE_FORM("Sphere, Hemisphere", "sphere hemisphere volume surface area radius ball bowl fill rate percentage full", sp_f, GS_SP, .note = SOLID_N "|Rate and time and radius: how full it is."),
     GE_FORM("Pyramid", "pyramid volume height base square surface area", py_f, GS_PY, .note = SOLID_N),
-    GE_FORM("Frustum", "frustum cone cut off removed slant height surface area volume", fr_f, GS_FR, .note = ONE_UNIT "|A frustum is a large cone with a small cone taken off its top."),
+    GE_FORM("Frustum", "frustum cone cut off removed hemisphere bowl slant height surface area volume", fr_f, GS_FR, .note = ONE_UNIT "|A frustum is a large cone with a small cone taken off its top."),
     GE_FORM("Two Solids Joined", "joined cone hemisphere cylinder on top volume total height solid compound", jo_f, GS_JO, .note = ONE_UNIT "|Both have the same radius.|A volume in terms of " G_PI ": type 120" G_PI "."),
-    GE_CALC("Edges in a Ratio", "edges ratio cuboid prism volume total length of the edges surface area", er_f, er_calc, .note = "For the edges a : b : c : d of a solid, with its volume, surface area or the total of its edges.|Triangular prism: a and b meet at the right angle, c is the longest side of the end."),
+    GE_CALC("Edges in a Ratio", "edges ratio cuboid prism volume total length of the edges surface area boxes fit pack box how many different whole numbers", er_f, er_calc, .note = "For the edges a : b : c : d of a solid, with its volume, surface area or the total of its edges.|Triangular prism: a and b meet at the right angle, c is the longest side of the end."),
     { .name = "Plans, Elevations", .keys = "plan plans elevation elevations front side solid cubes view maximum minimum", .page = pe_p },
 };
 static sci_form_t const ge_shp[] = {
-    GE_FORM("Area of a Shape", "area shape rectangle triangle parallelogram trapezium perimeter height base compound", sa_f, GS_SA, .note = ONE_UNIT "|Two shapes joined: find each area, then add them."),
+    GE_FORM("Area of a Shape", "area shape rectangle triangle parallelogram trapezium perimeter height base", sa_f, GS_SA, .note = ONE_UNIT "|Two shapes joined: Joined Shapes adds them."),
+    GE_CALC("Joined Shapes", "joined shapes two compound area perimeter l-shape pentagon semicircle quarter circle rectangle triangle trapezium cut out shaded floor garden track bag tin cost how many", js_f, js_calc,
+        .note = "Rectangle: length, width. Triangle: base, height. Trapezium: both parallel sides, height. Circle, its parts: radius. Sector: radius, angle.|Perimeter: Straight sides are the outside ones; a part of a circle counts its curve only.|An L-shape is two rectangles: say where they are joined."),
     GE_FORM("Circle", "circle circumference area radius diameter perimeter semicircle", ci_f, GS_CI, .note = "A rectangle in a circle: its diagonal is the diameter (Right-Angled Triangle).|Part of a circle: Arc and Sector."),
     GE_FORM("Arc, Sector (Degrees)", "arc sector segment area length perimeter degrees angle at the centre radius semicircle quarter circle", se_f, GS_SE, .note = "Semicircle: 180" G_DEG ". Quarter circle: 90" G_DEG ".|Any two of radius, angle, arc, area."),
     GE_CALC("Similar Shapes", "similar shapes triangles solids scale factor length area volume mass ratio rectangles enlarged", ge_no_f, si_calc, .grid = &si_g,
@@ -1868,12 +2177,12 @@ static sci_form_t const ge_shp[] = {
 static sci_form_t const ge_vec[] = {
     GE_CALC("Enlargement", "enlargement enlarge scale factor centre negative fractional image shape transformation", en_f, en_calc, .grid = &en_g,
         .note = "The corners of the shape, the scale factor and the centre (the origin O is 0, 0).|To find the scale factor or the centre: Describe the Move."),
-    GE_CALC("Describe the Move", "describe fully the single transformation translation vector rotation reflection enlargement maps invariant mirror line centre", ge_no_f, tr_calc, .grid = &tr_g,
-        .note = "Three corners of the shape, each with the corner it went to.|A corner that does not move is invariant: in a reflection, one on the mirror line."),
+    GE_CALC("Describe the Move", "describe fully the single transformation translation vector rotation reflection enlargement maps invariant mirror line centre two reflections reflected then one after the other shape a b c", tr_f, tr_calc, .grid = &tr_g,
+        .note = "Three corners of the shape, each with the corner it went to.|A corner that does not move is invariant: in a reflection, one on the mirror line.|Reflected twice? Type only the two mirror lines, in order."),
     GE_CALC("Column Vectors", "column vector vectors add subtract multiply top bottom draw parallel", cv_f, cv_calc, .grid = &cv_g,
         .note = "3a-2b: 3 and -2 in How many; just a is 1.|Leave empty the vector you want.|Only parallel: gives b in terms of a."),
-    GE_CALC("Vectors in a and b", "vector vectors path a b in terms of midpoint point ratio side straight line prove parallel triangle quadrilateral express", vp_f, vp_calc, .grid = &vp_g,
-        .note = "A row for each vector given: OA is 1 in a.|A point on a line: three letters and the ratio. OM : MR=2 : 3 is OMR, 2, 3; a midpoint is 1, 1.|A row with letters and no numbers is what you want: MT. Three letters: are they in a straight line?"),
+    GE_CALC("Vectors in a and b", "vector vectors path a b in terms of midpoint point ratio side straight line prove parallel triangle quadrilateral parallelogram hexagon express", vp_f, vp_calc, .grid = &vp_g,
+        .note = "A row for each vector given: OA is 1 in a.|A point on a line: three letters and the ratio. OM : MR=2 : 3 is OMR, 2, 3; a midpoint is 1, 1.|A row with letters and no numbers is what you want: MT. Three letters: are they in a straight line?|A parallelogram: its four letters in order. Opposite sides are the same vector, PQ=SR. Congruent shapes: give the matching side the same vector."),
     GE_CALC("Ratio on a Line", "point points line ratio beyond extend extended between divides coordinates midpoint equally spaced straight", pl_f, pl_calc, .grid = &pl_g,
         .note = "A, B and C in order along the line. Leave empty the point you want: C is beyond B.|Equal steps: each step is one part."),
     GE_CALC("Line at Right Angles", "line perpendicular right angles parallel equation gradient through point passes", pp_f, pp_calc, .grid = &pp_g,

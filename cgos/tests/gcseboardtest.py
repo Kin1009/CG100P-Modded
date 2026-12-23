@@ -183,11 +183,22 @@ lines = [(w.split(';')[0], [x.strip() for x in to.split(',')]) for w, to in re.f
 check('the word table has its lines', len(lines) > 45, len(lines))
 for w, to in lines:
     w = w.split('|')[0].lstrip('=')
-    l, want = listed(w), [named.get(x, 'Show That') for x in to if x != 'NONE']
+    l, want = listed(w), [named.get(x, 'Speed-Time Graph' if x == 'G_STAGES' else 'Show That') for x in to if x != 'NONE']
     check('table: %s: its rows first' % w, all(any(t.startswith(x) for t in l[:len(want) + 1]) for x in want), (want, l))
 for w, first in (('exam board', 'Exam Board'), ('statistics', 'Statistics'), ('equation', 'Equation'), ('iron', 'Iron (Fe'), ('speed of light', 'Speed of light'), ('power mode', 'Power Mode'),
                  ('graph table', 'Graph&Table'), ('standard deviation', 'Mean, SD'), ('sine cosine rule', 'Triangle: Sine'), ('osmosis', 'Osmosis'), ('histogram', 'Histogram'), ('percantage', 'Percentage of Amount')):
     check('GCSE: %s first for %s' % (first, w), any(t.startswith(first) for t in listed(w)[:1]), listed(w)[:4])
+for w in ('polygon', 'circle', 'bowl', 'line and plane', 'edges', 'vectors'):       # Further rows under all the others
+    l = [t.startswith('Further') for t in listed(w)]
+    check('GCSE: %s: no Further row above another' % w, l == sorted(l), listed(w))
+for w, first in (('heptagon', 'Regular Polygon'), ('nonagon', 'Regular Polygon'), ('two reflections', 'Describe the Move'), ('compound area', 'Joined Shapes'), ('prove congruent', 'Congruence Proof'), ('how many boxes', 'Prism, Cuboid'), ('shaded area', 'Joined Shapes'), ('trapezium and triangle', 'Joined Shapes'), ('perimeter of l shape', 'Joined Shapes'), ('lshape', 'Joined Shapes'),
+                 ('area of each face', 'Prism, Cuboid'), ('tanks', 'Cylinder'), ('how many tanks', 'Cylinder'), ('litres', 'Cylinder'), ('diagonal of a face', '3-D: Line and Base'), ('shape a to shape c', 'Describe the Move'), ('area of plan', 'Plans, Elevations'), ('speed time', 'Speed-Time Graph')):
+    check('GCSE: %s first for %s' % (first, w), any(t.startswith(first) for t in listed(w)[:1]), listed(w)[:4])
+from sciplay import play
+for f, v, want, no in (('Congruence Proof', [('Triangles', 'ACE,DBE')], 'ACE,DBE', 'acE'), ('Circle Theorem Angle', [('You', 'Cyclic, s'), ('Letters', 'ABDEC')], 'ABDEC', 'abdEc'), ('Move a Graph', [], 'y=x\xe5\xc2', '\x04')):
+    k = list(play(f, v, None, subject='GCSE Maths', run=False))
+    r = run((k if k[0] == 'HOME' else ['HOME'] + k) + ['UP'], GCSE, SIM_LOWER='1')
+    check('%s: as printed, with Lowercase Letters on' % f, want in j(r).replace(' ', '') and no not in j(r), j(r))
 p = subprocess.run([sys.executable, HERE + '/gcsesearch.py'], capture_output=True, text=True).stdout
 three = [int(x) for x in re.findall(r'in three (\d+)', p)]
 check('the words of gcsesearch_words.txt: no fewer in the first three than when the table was made', len(three) == 3 and all(a >= b for a, b in zip(three, (516, 89, 74))), p)
