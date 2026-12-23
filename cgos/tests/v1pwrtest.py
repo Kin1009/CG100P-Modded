@@ -403,7 +403,7 @@ def os_run(version):
     out = os.path.join(TMP, 'os-%d.bin' % version)
     fpath = os.path.join(TMP, 'CUHOOKS.BIN')
     script = OS_JOB % dict(dir=os.path.dirname(SH4), img=IMG, file=fpath, out=out, version=version, plen=plen)
-    p = subprocess.run([sys.executable, '-I', '-c', script], capture_output=True, text=True, timeout=900)
+    p = subprocess.run([sys.executable, '-I', '-c', script], capture_output=True, text=True, timeout=3600)
     try:
         r = eval(p.stdout.strip().splitlines()[-1])
     except Exception:

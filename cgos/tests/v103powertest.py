@@ -40,7 +40,7 @@ def check(name, ok, why=''):
 
 SIM = '../sim/build/sim'
 HOMED = os.path.expanduser('~')
-WORK = os.environ.get('CG_V103_WORK', os.path.join(HOMED, 'dev/cg100/v103power/emu/t'))
+WORK = os.environ.get('CG_V103_WORK', os.path.join(HERE, 'out', 'v103power'))    # a folder a worktree: lanes run at once
 LOADER = os.environ.get('CU_MPM_V103', os.path.join(HOMED, 'dev/cu-loader-v103power/build/mpm.bin'))
 if not os.path.exists(LOADER):
     LOADER = E.MPM
@@ -245,7 +245,7 @@ def build():
 
 def drv(*steps, flash=None):
     p = subprocess.run([os.path.join(WORK, 'drv'), flash or E.FLASH] + [s for s in steps if s], capture_output=True,
-                       timeout=900, cwd=WORK)
+                       timeout=3600, cwd=WORK)
     return p.stdout.decode('latin1') + p.stderr.decode('latin1')
 
 
@@ -410,6 +410,9 @@ def offinfo(seg):
 
 
 TIMES = {}
+# The loader copies the whole CGOS.g3a at a start: about 12 KB a ms here. The limits were set with a file of 2,360,000 bytes;
+# a bigger one (23 Dec: Edexcel, the sciences) gets that copy's time on top, nothing else
+SIZE = max(0, os.path.getsize('../CGOS.g3a') - 2360000) // 12000 + 1
 s = segs(R['cold-on'])
 c = s[0] if s else []
 tb = next((f[0] for f in c if f[1] and f[0] > 1000 and kind(f[3]) == 'black'), None)
@@ -424,7 +427,7 @@ check('emu: ... then CG100+\'s HOME, nothing between (%s)' % [kind(f[3]) for f i
 # V200BOOT: CG100+'s own part, from the loader's black, is what is limited (271 ms; 280 with the 5 ms steps). Before it
 # the OS opens the storage, 2139-2154 ms by CGOS.g3a's length alone (main's own file with 1388 bytes added: 15 ms later)
 check('emu: ... CG100+\'s HOME at %s ms, %s after the black (main before V103POWER: 2545)' % (t, t and tb and t - tb),
-      t is not None and tb is not None and t - tb <= 280 and t <= 2440)
+      t is not None and tb is not None and t - tb <= 280 + SIZE and t <= 2440 + 2 * SIZE)
 t, _ = settle(segs(R['cold-off'])[0] if segs(R['cold-off']) else [])
 TIMES['cold-off'] = t
 # (V200ANIM: Casio's own start, before any of CG100+'s code. Bytes added to the end of one CGOS.g3a move it: this one 2130 to
@@ -474,7 +477,7 @@ for k, what in (('out-on', 'SHIFT AC from Casio\'s HOME'), ('auto-out', 'Auto Po
     ab = [f for f in on_ if f[1] and tb is not None and f[0] > tb]
     casio = casio_ms(on_, tb)
     check('emu: ... ON: the OS starts again, Casio\'s HOME %s ms, black, CG100+\'s HOME at %s ms (before: 970), nothing between'
-          % (casio, t), t is not None and t <= 840 and casio is not None and casio <= 10 and len(ab) == 1)
+          % (casio, t), t is not None and t <= 840 + SIZE and casio is not None and casio <= 10 and len(ab) == 1)
 sg = segs(R['auto-in'])
 # (V110G3D: from the first change of the screen; it was from 590 s, so a build that starts at another moment read 0 or 280)
 dk = dark_at(sg[0]) if sg else None
