@@ -99,7 +99,7 @@ static bool norm(int64_t pp, int64_t qq, int64_t *p_, int64_t *q_)
 
 static value_t inexact(double d)
 {
-    value_t v;
+    value_t v; v.dec = 0;
     memset(&v, 0, sizeof v);
     v.d = d;
     return v;
@@ -442,7 +442,7 @@ static value_t atrig(int fn, value_t x)
     if(fn < 2 && (x.d < -1 || x.d > 1)) { err = EV_NONREAL, ev_reason = "sin\xe5\xca/cos\xe5\xca need a value from -1 to 1"; return inexact(0); }
     double r = fn == 0 ? asin(x.d) : fn == 1 ? acos(x.d) : atan(x.d);
     double k = r / M_PI * 12;
-    value_t out;
+    value_t out; out.dec = 0;
     if(x.exact && fabs(k - round(k)) < 1e-9) {
         int64_t kk = llround(k);
         if(ev_angle == ANGLE_RAD) { out = v_mul(rational(kk, 12), pi_value()); }
@@ -1022,8 +1022,10 @@ static value_t power(void)
     value_t b = postfix();
     if(*p == '^') {
         p++;
+        bool neg = false;                       /* V110KEYS (measured): 2^-3 on a one-line field, 2^--3 and 2^+3 too */
+        for(; *p == '-' || *p == '~' || *p == '+'; p++) neg ^= *p != '+';
         value_t e = power();
-        return v_pow(b, e);
+        return v_pow(b, neg ? v_neg(e) : e);
     }
     return b;
 }
@@ -1418,16 +1420,33 @@ static void show(value_t v, int mode, expr_t *out)
     }
 }
 
-/* ENG: mantissa and an exponent that is a multiple of 3 (rev: one step up,
-   mantissa cut to 10 digits); written with the superscript exponent */
-static void eng(double v, bool rev, cursor_t *c)
+/* ENG: mantissa and an exponent that is a multiple of 3 (rev: the one above,
+   mantissa cut to 10 digits); written with the superscript exponent.
+   V110KEYS (measured): on a value already shown this way (was: its exponent)
+   each moves it three places on, as far as the ten digits go */
+#define ENG_NONE 1000
+static int eng_shown(expr_t const *e)
+{
+    for(int i = 0; i + 3 < e->n; i++)
+        if(e->it[i].kind == IT_CHAR && e->it[i].code == 0xE6FC) {
+            int x = (e->it[i + 2].code - 0xE5C0) * 10 + e->it[i + 3].code - 0xE5C0;
+            return e->it[i + 1].code == 0xE6FE ? -x : x;
+        }
+    return ENG_NONE;
+}
+static void eng(double v, bool rev, int was, cursor_t *c)
 {
     char buf[64];
     int n = 0;
     if(v < 0) { buf[n++] = (char)0x87; v = -v; }
     int e = v == 0 ? 0 : (int)floor(log10(v));
     int e3 = (e >= 0 ? e / 3 : -((-e + 2) / 3)) * 3;
-    if(rev) e3 += 3;
+    if(rev && e3 != e) e3 += 3;
+    if(was != ENG_NONE && v != 0) {
+        e3 = was + (rev ? 3 : -3);
+        double t = v / pow(10, e3) * (1 + 1e-12);
+        if(e3 > 99 || e3 < -99 || t >= 1e10 || t < 1e-9) e3 = was;
+    }
     double m = v / pow(10, e3);
     /* 10 significant digits (ENG rounds, reverse ENG cuts) */
     int ip = (int)floor(m), id = ip ? (int)floor(log10(ip)) + 1 : 1;
@@ -1485,6 +1504,7 @@ void ev_show(value_t v, int mode, expr_t *out)
         frac_flip = false;
         return;
     }
+    int was = eng_shown(out);
     m2_clear(out);
     cursor_t c = { out, 0 };
     if(mode == 4) {
@@ -1493,7 +1513,7 @@ void ev_show(value_t v, int mode, expr_t *out)
         sexa(v.d, &c);
         return;
     }
-    eng(v.d, mode == 6, &c);
+    eng(v.d, mode == 6, was, &c);
 }
 
 /* As ev_show's exact form, but a fraction whose two terms are both negative keeps the signs on top, (-1-√22)/3,
@@ -1611,7 +1631,12 @@ static bool ec_postfix(void)
 static bool ec_power(void)
 {
     if(!ec_postfix()) return false;
-    if(*p == '^') { p++; return ec_power() && ec_step(EC_POW, 0, 0, 2, 1); }
+    if(*p == '^') {
+        p++;
+        bool neg = false;                       /* (as power()) */
+        for(; *p == '-' || *p == '~' || *p == '+'; p++) neg ^= *p != '+';
+        return ec_power() && (!neg || ec_step(EC_NEG, 0, 0, 1, 1)) && ec_step(EC_POW, 0, 0, 2, 1);
+    }
     return true;
 }
 static bool ec_unary(void)
@@ -1872,7 +1897,7 @@ bool ev_value(char const *ascii, double *out)
     ec_line_t const *l = ec_find(ascii);      /* OPT1: read once (above) */
     if(!ev_busy) mat_begin();
     ev_busy++;
-    value_t v;
+    value_t v; v.dec = 0;
     char const *sr = ev_reason;
     if(!l || !ec_run(l, &v)) {
         if(l) { ovf = false; err = EV_OK; saw_decimal = saw_exact = false; ev_reason = sr; }   /* an error: the reading's own */

@@ -24,6 +24,7 @@
 #include "osfont.h"
 #include "math2d.h"
 #include "catalog.h"
+#include "conic.h"
 #include "eval.h"
 #include "statmath.h"
 #include "vars.h"
@@ -40,7 +41,10 @@
 #include <stdlib.h>
 #include "csvio.h"
 #include "sheet.h"
+#include "settings.h"
+#include "numfmt.h"
 #include "homesearch.h"   /* V110SEARCH */
+#include "gt.h"           /* V110KEYS: the graphs are drawn on Graph&Table's plane */
 
 extern bopti_image_t img_stat_status, img_stat_tabs, img_dist_execute;
 extern bopti_image_t img_calc_status_deg, img_calc_status_gra;
@@ -63,7 +67,11 @@ enum { SC_LIST, SC_SETUP, SC_SUB, SC_OUT };
 enum { ST_CALC, ST_GRAPH, ST_TEST, ST_INTERVAL };
 
 /* the lists themselves are the shared variables (vars.h) */
-static int list_colour[NLIST];          /* Tools > Color; 0 black */
+/* Tools > Color. V110KEYS (measured): the colour is the lit cell's own; it goes with its value when one is deleted, put in
+   or sorted. The cells that are not black (list: the file's 26 x file + the list) */
+#define NCELLCOL 255
+static struct { uint8_t list, colour; uint16_t row; } cellcol[NCELLCOL];
+static int ncellcol;
 
 static int screen;
 static int lcol, lrow, ltop, lleft;     /* lrow: -1 the name, 0 SUB, 1.. data */
@@ -83,10 +91,9 @@ enum { G_NONE, G_SCATTER, G_XYLINE, G_BOX, G_HIST, G_BROKEN, G_PIE, G_BAR, G_NPP
        G_NORMAL, G_LINEAR, G_MEDMED, G_QUAD, G_CUBIC, G_QUART, G_LOG, G_EXPE,
        G_EXPAB, G_POWER, G_SIN, G_LOGISTIC, G_COUNT };
 typedef struct { int type, x, y, f, mark, colour; } graph_t;
-static graph_t graphs[3] = { { G_SCATTER, 0, 1, -1, 0, 1 }, { G_NONE, 0, 1, -1, 0, 2 },
-                             { G_NONE, 0, 1, -1, 0, 4 } };
+static graph_t graphs[3] = { { G_SCATTER, 0, 1, -1, 0, 1 }, { G_NONE, 0, 1, -1, 0, 1 },
+                             { G_NONE, 0, 1, -1, 0, 1 } };      /* V110KEYS (measured): all three are blue */
 static int drawn = 0;                   /* the graph being shown */
-static bool grid_off;                   /* the OS's grid goes after a histogram */
 static double hist_start = 1, hist_width = 1;
 
 /* Tests and intervals: stattests.c; here CG100+'s binomial test */
@@ -282,7 +289,7 @@ static uint32_t const auto_art[17] = { 0x7fffffe0, 0xeaaaaab0, 0xc0555550, 0xaea
 static void badge_at(int x, int y, int k, bool sel)
 {
     if(k < 15) { popup_badge(x, y, k, sel); return; }
-    if(k >= 15 + 6) return;             /* no badge past the art cut (A to K) */
+    if(k >= 15 + 6 || popup_num_dx()) return;             /* no badge past the art cut (A to K) */
     for(int r = 0; r < 22; r++)
         for(int i = 0; i < 24; i++) {
             bool on = (badge_fk[k - 15][r] >> (23 - i)) & 1;
@@ -307,6 +314,7 @@ static int pick(char const *title, char const *const *items, int n, int cur,
        short panel from row 61 (dy: how far its rows are moved down) */
     int style = pick_style, dy = 0;
     pick_style = 0;
+    if(!style && n == 2) style = 2;     /* V110KEYS (measured): two choices, a short panel */
     if(style == 1) ph = 168;
     if(style == 3) ph = 143;
     if(style == 2) { ph = 43 + 25 * n; dy = 26; }
@@ -329,7 +337,7 @@ static int pick(char const *title, char const *const *items, int n, int cur,
             if(i == cur) popup_row(y, false, false, true);
             if(i == cur && s) popup_row(y, true, false, true);
             badge_at(40 + dx, y - 2, i, s);
-            pop_text(67 + dx, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, items[i]);
+            pop_text(67 + dx + popup_num_dx(), y, OSF_MENU, s ? OS_WHITE : OS_BLACK, items[i]);
             if(sub & (1u << i))
                 pop_bits(333, y + 4, chevron, 10, 6, s ? OS_WHITE : OS_BLACK);
         }
@@ -364,6 +372,37 @@ static int menu(char const *title, popitem_t const *items, int n, int sel, void 
     int r = popup_list(title, items, n, sel, behind);
     popup_whole_frame = false;
     return r;
+}
+
+static int cell_key(int l) { return NLIST * vars_list_file + l; }
+static int cell_colour(int l, int row)
+{
+    for(int i = 0; i < ncellcol; i++) if(cellcol[i].list == cell_key(l) && cellcol[i].row == row) return cellcol[i].colour;
+    return 0;
+}
+static void cell_colour_set(int l, int row, int c)
+{
+    int i = 0;
+    while(i < ncellcol && !(cellcol[i].list == cell_key(l) && cellcol[i].row == row)) i++;
+    if(i == ncellcol) {
+        if(!c || i == NCELLCOL) return;
+        ncellcol++;
+    }
+    if(!c) { cellcol[i] = cellcol[--ncellcol]; return; }
+    cellcol[i].list = cell_key(l); cellcol[i].row = row; cellcol[i].colour = c;
+}
+/* the value of row a goes to row b, those between move by one; b = 0: row a goes; a = 0: a new row b */
+static void cell_colour_move(int l, int a, int b)
+{
+    int c = a ? cell_colour(l, a) : 0;
+    if(a) cell_colour_set(l, a, 0);
+    for(int i = 0; i < ncellcol; i++) if(cellcol[i].list == cell_key(l)) {
+        int r = cellcol[i].row, to = r;
+        if(a && r > a) to--;
+        if(b && to >= b) to++;
+        cellcol[i].row = to;
+    }
+    if(a && b) cell_colour_set(l, b, c);
 }
 
 static int menu_at;     /* the row a Tools menu opens on */
@@ -425,11 +464,12 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
         for(int r = 0; r < 4; r++) {
             int i = ltop + r, y = 71 + rh * r;
             bool s = on && lrow == i;
-            if(s) bar(x, y, x + cw - 2, y + rh, OS_BLACK);
+            uint16_t ink = i <= vars_list_len(l) ? popup_colours[cell_colour(l, i)] : OS_BLACK;
+            if(s) bar(x, y, x + cw - 2, y + rh, ink);
             if(i <= vars_list_len(l)) {
                 cell_text(vars_list_get(l, i - 1), t, sizeof t);
                 put_text(x + cw - 4 - os_text_width(OSF_MENU, t), y + 4 + down, OSF_MENU,
-                         s ? OS_WHITE : popup_colours[list_colour[l]], t);
+                         s ? OS_WHITE : ink, t);
             }
         }
     }
@@ -438,13 +478,40 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
         snprintf(t, sizeof t, "%d", ltop + r);
         put_text(38 - os_text_width(OSF_MENU, t), 75 + down + rh * r, OSF_MENU, OS_BLACK, t);
     }
-    if(e && c) field_line(e, c, 0, at_right(377), at_bottom(168), -1000, 1000);     /* PERF2: scrolls sideways */
+    bool nb = m2_no_box;
+    m2_no_box = true;               /* V110KEYS (measured): an empty entry is the cursor alone */
+    if(e && c) field_flat(e, c, 0, at_right(377), at_bottom(168));
     else if(e) m2_draw(e, 0, at_bottom(168), c);
+    m2_no_box = nb;
+    if(e) ;
     else if(lrow >= 1 && lrow <= vars_list_len(lcol)) {
-        char t[32];
-        fit_text(vars_list_get(lcol, lrow - 1), 20, t, sizeof t);
-        put_text(at_right(OS_W - 6) - os_text_width(OSF_MATH, t), at_bottom(168), OSF_MATH, OS_BLACK,
-                 t);
+        char t[48];
+        double v = vars_list_get(lcol, lrow - 1);
+        if(!os_extras && set_display == SD_NORM1 && !set_v[SI_ENG] && conic_value_sci(v)) {      /* V110KEYS (measured) */
+            expr_t *x = m2_new(NULL, 0, false);
+            int w, up, down;
+            value_t s = { 0 };
+            s.d = v;
+            ev_show(s, 2, x);
+            m2_measure(x, &w, &up, &down);
+            m2_draw(x, at_right(OS_W - 6) - w, at_bottom(168), NULL);
+            m2_free(x);
+        }
+        else if(set_display != SD_NORM1 || set_v[SI_ENG]) {      /* V110KEYS (measured): as Settings > Display writes it */
+            expr_t *x = m2_new(NULL, 0, false);
+            cursor_t xc = { x, 0 };
+            int w, up, down;
+            nf_text(v, t, sizeof t);
+            m2_insert_string(&xc, t);
+            m2_measure(x, &w, &up, &down);
+            m2_draw(x, at_right(OS_W - 6) - w, at_bottom(168), NULL);
+            m2_free(x);
+        }
+        else {
+            fit_text(v, 20, t, sizeof t);
+            put_text(at_right(OS_W - 6) - os_text_width(OSF_MATH, t), at_bottom(168), OSF_MATH, OS_BLACK,
+                     t);
+        }
     }
     else if(lrow == 0) {
         char const *t = vars_list_sub(lcol);
@@ -466,18 +533,8 @@ static void error_box(char const *title, void (*behind)(void))
     popup_message(title, NULL, behind);         /* V110AUDITMATHS: the OS's box (measured) */
 }
 
-static bool types_something(int k)
-{
-    switch(k) {
-    case K_UP: case K_DOWN: case K_LEFT: case K_RIGHT: case K_OK: case K_EXE: case K_BACK:
-    case K_HOME: case K_ON: case K_TOOLS: case K_SETTINGS: case K_CATALOG: case K_VARIABLE:
-    case K_FORMAT: case K_PGUP: case K_PGDOWN: case K_PREVTAB: case K_NEXTTAB: case K_AC:
-    case K_DEL: case K_UNDO: case K_REDO: case K_SHIFT: case K_ALPHA:
-        return false;
-    default:
-        return !keypad_types_none(k);
-    }
-}
+bool eq_types_something(int k);         /* equation.c: a key that types */
+static bool types_something(int k) { return eq_types_something(k); }
 
 #define FIRST_VARIABLE (-3)     /* enter_cell: the VARIABLE key on a cell */
 #define FIRST_CATALOG (-4)      /* ... and CATALOG */
@@ -487,7 +544,7 @@ bool gt_view_window(void (*under)(void), bool with_draw);      /* (gt.h) */
 #include "undo.h"               /* V110DAILY: the List Editor's Undo / Redo (lists_snap, below) */
 static void *lists_snap(int *size);
 static void lists_put(void const *d, int size);
-static undo_grid_t const lists_undo = { lists_snap, lists_put, 3 * sizeof(int) };
+static undo_grid_t const lists_undo = { lists_snap, lists_put, 4 * sizeof(int) };
 
 /* V110AUDITMATHS: a line typed with a list's name lit gives the whole list (measured): List1×2, {1,2,3}, Seq(..).
    NULL, or the error */
@@ -514,6 +571,19 @@ static char const *enter_list(char const *ascii)
     return ok ? NULL : "Memory ERROR";
 }
 
+/* V110KEYS (measured): a list or a matrix typed into one cell is "Invalid Type" */
+static bool gives_list(char const *ascii)
+{
+    value_t keep = ev_ans, v = { 0 };
+    expr_t *out = m2_new(NULL, 0, false);
+    int rc = ev_line(ascii, out);
+    m2_free(out);
+    ev_ans = keep;
+    bool got = mat_take_result(&v);
+    if(got) mat_drop(&v);
+    return rc == EV_OK && got;
+}
+
 /* Types into the cell under the cursor. first: a key, -1 the cell's value,
    -2 nothing, FIRST_VARIABLE the Variable menu's pick (measured: the popup is
    over the list, and picking starts the entry with the name) */
@@ -530,7 +600,9 @@ static void enter_cell(int first)
     else if(first == -1) {
         char t[32];
         fit_text(vars_list_get(lcol, lrow - 1), 20, t, sizeof t);
-        m2_insert_string(&c, t);
+        if(os_extras) m2_insert_string(&c, t);
+        else conic_value_edit(e, vars_list_get(lcol, lrow - 1));
+        c.pos = 0;                              /* V110KEYS (measured): the cursor before it */
     }
     edit_e = e;
     edit_c = &c;
@@ -539,11 +611,14 @@ static void enter_cell(int first)
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) {
-            if(m2_empty(e)) break;
+            if(m2_empty(e)) {
+                if(!os_extras && lrow > 0 && lrow <= vars_list_len(lcol)) lrow++;      /* V110KEYS (measured): past a value left as it is */
+                break;
+            }
             char ascii[160];
             double v;
             sh_ascii(e, ascii, sizeof ascii);
-            char const *why = lrow < 0 ? enter_list(ascii) : ev_value(ascii, &v) ? NULL : "Syntax ERROR";
+            char const *why = lrow < 0 ? enter_list(ascii) : ev_value(ascii, &v) ? NULL : gives_list(ascii) ? "Invalid Type" : "Syntax ERROR";
             if(why) {                           /* the line stays (measured) */
                 m2_cursor_off = true;
                 error_box(why, draw_list_edit);
@@ -558,8 +633,8 @@ static void enter_cell(int first)
             break;
         }
         if(k == K_HOME) go_home = true;
-        if(k == K_BACK || k == K_HOME) break;
-        if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
+        if(k == K_AC && !os_extras) { m2_clear(e); c = (cursor_t){ e, 0 }; continue; }       /* V110KEYS (measured): the line emptied, typed on */
+        if(k == K_BACK || k == K_HOME || k == K_AC) break;
         flat_type(&c, k, draw_list_edit);       /* V110AUDITMATHS: one line; CATALOG and VARIABLE too, as on the OS */
     }
     m2_free(e);
@@ -617,12 +692,13 @@ static void enter_sub(int first)
    cursor (undo.c). A block: lcol, lrow, ltop, then per list its length (u16), SUB name and values */
 static void *lists_snap(int *size)
 {
-    int sz = 3 * sizeof(int);
+    int sz = 4 * sizeof(int) + ncellcol * (int)sizeof *cellcol;
     for(int l = 0; l < NLIST; l++) sz += 2 + VARS_SUB_MAX * 2 + 1 + vars_list_len(l) * (int)sizeof(double);
     uint8_t *d = malloc(sz), *p = d;
     if(!d) return NULL;
-    int cur[3] = { lcol, lrow, ltop };
+    int cur[4] = { lcol, lrow, ltop, ncellcol };
     memcpy(p, cur, sizeof cur); p += sizeof cur;
+    memcpy(p, cellcol, ncellcol * sizeof *cellcol); p += ncellcol * sizeof *cellcol;
     for(int l = 0; l < NLIST; l++) {
         uint16_t n = (uint16_t)vars_list_len(l);
         memcpy(p, &n, 2); p += 2;
@@ -636,8 +712,10 @@ static void *lists_snap(int *size)
 static void lists_put(void const *d, int size)
 {
     uint8_t const *p = d;
-    int cur[3];
+    int cur[4];
     memcpy(cur, p, sizeof cur); p += sizeof cur;
+    ncellcol = cur[3];
+    memcpy(cellcol, p, ncellcol * sizeof *cellcol); p += ncellcol * sizeof *cellcol;
     for(int l = 0; l < NLIST; l++) {
         uint16_t n;
         memcpy(&n, p, 2); p += 2;
@@ -658,6 +736,7 @@ static void list_delete_value(void)
     undo_grid_save(&lists_undo);
     double *v = vars_list_data(lcol);
     memmove(v + lrow - 1, v + lrow, (n - lrow) * sizeof *v);
+    cell_colour_move(lcol, lrow, 0);
     vars_list_resize(lcol, n - 1);
     if(lrow == n && lrow > 1) lrow--;       /* INP2 (measured): the last value gone, the new last one is lit */
 }
@@ -720,6 +799,7 @@ static void sort_list(bool down)
             t[k] = w[i];
             memmove(w + j + 1, w + j, (i - j) * sizeof *w);
             w[j] = t[k];
+            if(ncellcol) cell_colour_move(sort_of[k], i + 1, j + 1);
         }
     }
     vars_touch();
@@ -730,12 +810,13 @@ static void delete_list(int l)
 {
     vars_set_list_sub(l, "");
     vars_list_resize(l, 0);
+    for(int i = ncellcol - 1; i >= 0; i--) if(cellcol[i].list == cell_key(l)) cellcol[i] = cellcol[--ncellcol];
 }
 
 
 static void colour_value(int i, int y, bool sel)
 {
-    if(i == 5) pop_swatch(296, y, popup_colours[list_colour[lcol]], sel ? OS_WHITE : OS_BLACK);
+    if(i == 5) pop_swatch(296, y, popup_colours[cell_colour(lcol, lrow)], sel ? OS_WHITE : OS_BLACK);
 }
 
 /* "Delete All Lists?": popup_ask's dialog with the whole frame, and the
@@ -753,7 +834,7 @@ static int ask(char const *title, char const *const *items, int n, void (*behind
             int y = 111 + 25 * k;
             popup_row(y, k == sel, false, false);
             popup_badge(40, y - 2, k, k == sel);
-            pop_text(67, y, OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
+            pop_text(67 + popup_num_dx(), y, OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
         }
         dupdate();
         int k = key_wait();
@@ -851,7 +932,7 @@ static int list_tools_once(int at, bool *again)
     popup_art = colour_value;
     int r;
     menu_at = at;
-    if(lrow >= 1)
+    if(lrow >= 1 && lrow <= vars_list_len(lcol))        /* V110KEYS (measured): no Color where there is no value */
         r = labels_menu("Tools", top, 7 + os_extras, 1u | (1u << 2) | (1u << 5) | (1u << 6), draw_list);
     else {      /* measured: one row fewer with the cursor off the data */
         static char const *const t6[7] = { "Sort/Jump", "Edit", "Delete", "Insert",
@@ -871,7 +952,7 @@ static int list_tools_once(int at, bool *again)
         if(q == 0) sort_list(false);
         if(q == 1) sort_list(true);
         if(q == 2) lrow = 1;
-        if(q == 3) lrow = vars_list_len(lcol) ? vars_list_len(lcol) : 1;
+        if(q == 3) lrow = vars_list_len(lcol) < LROWS ? vars_list_len(lcol) + 1 : LROWS;       /* V110KEYS (measured): the empty row after */
     }
     if(r == 1 && (lrow < 1 || lrow <= vars_list_len(lcol))) enter_cell(-1);      /* V110AUDITMATHS: no value there: nothing (measured) */
     if(r == 2) {
@@ -893,6 +974,7 @@ static int list_tools_once(int at, bool *again)
         double *v = vars_list_data(lcol);
         memmove(v + lrow, v + lrow - 1, (n + 1 - lrow) * sizeof *v);
         v[lrow - 1] = 0;
+        cell_colour_move(lcol, 0, lrow);
         vars_touch();
     }
     if(r == 4) {                    /* V110AUDITMATHS: the shared View Window, as the Spreadsheet's */
@@ -909,11 +991,11 @@ static int list_tools_once(int at, bool *again)
                 "\x03" "6Yellow" };
             o[i].label = labels[i];
             o[i].value = NULL;
-            o[i].flags = POP_CHECK_ANY | (i == list_colour[lcol] ? POP_CHECK : 0);
+            o[i].flags = POP_CHECK_ANY | (i == cell_colour(lcol, lrow) ? POP_CHECK : 0);
         }
         int q = menu("Tools > Color", o, 7, 0, draw_list);
         if(q < 0) *again = true;
-        else list_colour[lcol] = q;
+        else cell_colour_set(lcol, lrow, q);
     }
     if(r == 6) {
         /* V1APPS: CSV files (csvio.c). Load > List: from the list the cursor is in;
@@ -1695,59 +1777,73 @@ static void draw_text_results(void)
 
 //--- Graphs ------------------------------------------------------------------------------
 
-typedef struct {
-    double xmin, xs;        /* column = 3 + (x - xmin) * xs */
-    double y0, ys, row0;    /* row = row0 - (y - y0) * ys, cut off */
-} gwin_t;
-static gwin_t win;
+/* V110KEYS (measured in cgemu): a statistics graph is drawn on Graph&Table's own plane: one View Window for both
+   apps (a graph sets it from its data and leaves it so), the same grid, axes, numbers, Zoom, Sketch, View Window
+   form and pan. Between sg_in and sg_out gt_graph.c's drawing and tools are this app's: no functions, the graphs
+   as gt_data_draw, this tab bar and status bar. A pie has no plane and is drawn here. */
+static bool st3_full;                   /* after a tool the tab bar stays away */
+static int sg_depth, sg_fn = -1;        /* Draw Function's row, over the graphs; -1 none */
+static int st3_rg_extra = -1;           /* Draw Regression Graph's choice (a REG_ type), or -1 */
+static bool st3_stale;                  /* the graphs were drawn again: gx, gy, gf are not Trace's */
+static uint32_t sg_count;               /* another picture's number whenever what is drawn changed */
+static void sg_draw(void), sg_tabs(void);
+static bool sg_auto(void);
+static void out_leave(void), st3_point(int cx, int cy);
+static void st3_reset(void), st3_trace(void), st3_ycal(void), st3_graph_key(int k), st3_rgraph_tools(void),
+    st3_rgraph_key(int k), st3_open_rgraph(void), st3_pick_calc(void), st3_save_function(void);
+static void status_bar(void);
 
-/* ST3: after Trace, y-Cal, a pan or a zoom the tab bar goes and the plot runs
-   to the bottom (measured: the grid to row 215); st3_vcustom: the window is
-   st3_view (panned, zoomed or set in the View Window), not the data's */
-static bool st3_full, st3_bare, st3_vcustom;
-static gwin_t st3_view;
-static double st3_xscl, st3_yscl;       /* the View Window's scales; 0: the OS's own */
-static void st3_view_apply(void);
-static void st3_reset(void), st3_trace(void), st3_ycal(void), st3_view_window(void), st3_zoom_item(int q),
-    st3_graph_key(int k), st3_rgraph_tools(void), st3_rgraph_key(int k), st3_open_rgraph(void), st3_pick_calc(void),
-    st3_save_function(void);
-/* Graph&Table's helpers (gt.h's PX1 / PY1 are not this file's, so only these) */
-void gt_pointer(int cx, int cy, uint16_t c);
-void gt_readout(int x, int y, uint16_t c, char const *t);
-void gt_full_marks(void);
-void gt_full_peek(void);
-bool gt_ask_number(char const *label, double *v, int first, void (*under)(void));
-bool gt_view_window(void (*under)(void), bool with_draw);
-extern double gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl;
-
-static bool col_cut;     /* a histogram's columns are cut off, not rounded */
-
-/* The plot: columns 3 to PX1, rows 27 to PY1. win maps as on the OS's 384 x
-   216; with Full Screen the picture keeps its scale, stays centred sideways
-   and keeps its height above the bottom edge (GDX, GDY), and the larger plot
-   shows more of it on each side and above */
-#define PX1 at_right(381)
-#define PY1 at_bottom(st3_full ? 213 : 191)
-#define GDX (FR_DR / 2)
-#define GDY FR_DB
-
-static int gcol(double x)
+static struct { bool full, points, split; int nfn, nmark; } sg_was;
+static bool sg_plane(void) { return graphs[drawn].type != G_PIE; }
+static void sg_in(void)
 {
-    double v = 3 + (x - win.xmin) * win.xs;
-    return GDX + (v < -999 ? -999 : v > 999 ? 999 : (int)floor(v + (col_cut ? 0 : 0.5 + 1e-7)));
+    if(sg_depth++) return;
+    sg_was.full = gt_graph_full; sg_was.points = gt_points_mode; sg_was.split = gt_split_graph_on;
+    sg_was.nfn = gt_nfn; sg_was.nmark = gt_nmark;
+    gt_setup_load();
+    gt_graph_full = st3_full;
+    gt_points_mode = 0;
+    gt_split_graph_on = false;
+    gt_nfn = gt_nmark = 0;
+    gt_data_draw = sg_draw;
+    gt_data_key = sg_count;
+    gt_no_y = !graph_two(graphs[drawn].type);
+    gt_plain_axes = graphs[drawn].type == G_BAR;
+    gt_tabs_draw = sg_tabs;
+    gt_status_draw = status_bar;
+    gt_graph_keep(true);
+}
+static void sg_out(void)
+{
+    if(--sg_depth) return;
+    gt_graph_keep(false);
+    st3_full = gt_graph_full;
+    gt_graph_full = sg_was.full; gt_points_mode = sg_was.points; gt_split_graph_on = sg_was.split;
+    gt_nfn = sg_was.nfn; gt_nmark = sg_was.nmark;
+    gt_data_draw = NULL;
+    gt_no_y = gt_plain_axes = false;
+    gt_tabs_draw = NULL;
+    gt_status_draw = NULL;
 }
 
-static int grow(double y)
-{
-    double v = win.row0 - (y - win.y0) * win.ys;
-    return GDY + (v < -999 ? -999 : v > 999 ? 999 : (int)floor(v));
-}
+/* (kept near the plot: a line's far end is not walked to for ever) */
+static int near_px(int v) { return v < -1900 ? -1900 : v > 1900 ? 1900 : v; }
+static int gcol(double x) { return near_px(gt_sx(x)); }
+static int grow(double y) { return near_px(gt_sy(y)); }
+/* a box plot's rows do not follow the window (measured) */
+#define BOX_ROW(r) (GY0 - 27 + (r))
 
 static void gpx(int x, int y, uint16_t c)
 {
-    if(x >= 3 && x <= PX1 && y >= 27 && y <= PY1) px(x, y, c);
+    if(x >= PX0 && x <= PX1 && y >= PY0 && y <= PY1) px(x, y, c);
 }
 
+static bool line_thick;         /* a test graph's curve: a 3 x 3 brush */
+static void dot(int x, int y, uint16_t c)
+{
+    int r = line_thick;
+    for(int j = -r; j <= r; j++) for(int i = -r; i <= r; i++) gpx(x + i, y + j, c);
+}
 static void line(int x0, int y0, int x1, int y1, uint16_t c)
 {
     int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
@@ -1757,166 +1853,30 @@ static void line(int x0, int y0, int x1, int y1, uint16_t c)
             if(den < 0) { num = -num; den = -den; }
             int t = num - den / 2, q = t / den;     /* ceil((num - den / 2) / den) */
             if(t % den > 0) q++;
-            gpx(x0 + q, y, c);
+            dot(x0 + q, y, c);
             if(y == y1) break;
         }
         return;
     }
     int err = dx + dy;
     for(int n = 0; n < 4000; n++) {
-        gpx(x0, y0, c);
+        dot(x0, y0, c);
         if(x0 == x1 && y0 == y1) break;
         int e2 = 2 * err;
         if(e2 >= dy) { err += dy; x0 += sx; }
         if(e2 <= dx) { err += dx; y0 += sy; }
     }
 }
-
-static uint32_t const y_glyph[12] = {
-    0x71800000, 0x79800000, 0x19800000, 0x3b800000, 0x33000000, 0x3f800000, 0x1f000000, 0x06000000, 0x06000000, 0xce000000, 0xfc000000, 0x78000000 };
-static uint32_t const x_glyph[9] = { 0x63800000, 0xf7800000, 0xb6000000, 0x1e000000,
-    0x1c000000, 0x3c000000, 0x36800000, 0xf7800000, 0xe3000000 };
-/* the origin's O, its right edge 5 left of the y axis; cut off at column 3 */
-static uint32_t const o_glyph[13] = { 0x7c000000, 0x7e000000, 0x47000000, 0x03000000,
-    0x03000000, 0x03000000, 0x03000000, 0x03000000, 0x03000000, 0x03000000, 0x47000000,
-    0x7e000000, 0x7c000000 };
-
-/* An axis label with the OS's white shadow, one down and right of each of its
-   pixels (the grid stays elsewhere) */
-static void halo_art(int x, int y, uint32_t const *r, int h, int w)
+void stat_thick_line(int x0, int y0, int x1, int y1, uint16_t c)
 {
-    for(int pass = 0; pass < 2; pass++)
-        for(int j = 0; j < h; j++)
-            for(int i = 0; i < w; i++) {
-                if(!((r[j] >> (31 - i)) & 1)) continue;
-                if(pass) gpx(x + i, y + j, OS_BLACK);
-                else gpx(x + i + 1, y + j + 1, OS_WHITE);
-            }
-}
-
-/* the OS's axis digits, 6 x 9, cut from its normal curve screen (0 drawn
-   to match) */
-static void digit_art(int x, int y, int d)
-{
-    static uint8_t const art[10][9] = {
-        { 120, 132, 132, 132, 132, 132, 132, 132, 120 },
-        { 32, 96, 160, 32, 32, 32, 32, 32, 248 },
-        { 120, 132, 4, 4, 8, 16, 32, 64, 252 },
-        { 120, 132, 4, 4, 56, 4, 4, 132, 120 },
-        { 24, 40, 40, 72, 72, 136, 252, 8, 8 },
-        { 252, 128, 128, 184, 196, 4, 4, 132, 120 },
-        { 120, 132, 128, 184, 196, 132, 132, 132, 120 },
-        { 252, 4, 8, 8, 16, 16, 32, 32, 32 },
-        { 120, 132, 132, 132, 120, 132, 132, 132, 120 },
-        { 120, 132, 132, 132, 140, 116, 4, 132, 120 } };
-    uint32_t r[9];
-    for(int j = 0; j < 9; j++) r[j] = (uint32_t)art[d][j] << 24;
-    halo_art(x, y, r, 9, 8);
-}
-
-/* a number centred at x + 3: 6 columns apart, a 1 sits one column in */
-static void digits(int x, int y, int v)
-{
-    char t[12];
-    snprintf(t, sizeof t, "%d", v);
-    int n = (int)strlen(t);
-    x -= 3 * (n - 1);
-    for(int k = 0; k < n; k++) digit_art(x + 7 * k + (t[k] == '1'), y, t[k] - '0');
-}
-
-/* The axis names: x at column xx above the x axis, O below the origin */
-static void axis_marks(int ax, int ay, int xx)
-{
-    halo_art(xx, ay - 13, x_glyph, 9, 9);
-    for(int j = 0; j < 13; j++)
-        for(int i = 0; i < 8; i++)
-            if(((o_glyph[j] >> (31 - i)) & 1) && ax - 12 + i >= 3)
-                gpx(ax - 12 + i, ay + 5 + j, OS_BLACK);
-}
-
-/* Grid, axes and their names. labels: numbers under the x axis */
-/* The distance between gridlines, for scale pixels a unit: 1 as on every
-   captured graph (x = 1..8), else the first of 1, 2, 5 x 10^k that keeps them
-   15 pixels apart (the OS's rule for other data is not captured) */
-static double tick_step(double scale)
-{
-    if(scale >= 12 && scale <= 200) return 1;
-    double p = pow(10, floor(log10(15 / scale)));
-    return p * scale >= 15 ? p : 2 * p * scale >= 15 ? 2 * p : 5 * p * scale >= 15 ? 5 * p
-        : 10 * p;
-}
-
-/* The first and how many multiples of step lie in [lo, hi] */
-static int tick_range(double lo, double hi, double step, double *first)
-{
-    *first = ceil(lo / step - 1e-9);
-    double n = floor(hi / step + 1e-9) - *first + 1;
-    return n > 0 && n < 400 ? (int)n : 0;
-}
-
-static void frame(bool grid, double ystep, bool labels, bool yname)
-{
-    st3_view_apply();       /* every graph's window is settled when its axes are drawn */
-    int ax = gcol(0), ay = grow(0);
-    double xstep = st3_xscl > 0 ? st3_xscl : tick_step(win.xs), x0, y0 = 0;
-    if(ystep > 0) ystep = st3_yscl > 0 ? st3_yscl : tick_step(win.ys);
-    int nx = tick_range(win.xmin - (1 + GDX) / win.xs,
-                        win.xmin + (380 + FR_DR - GDX) / win.xs, xstep, &x0);
-    int ny = ystep > 0 ? tick_range(win.y0 + (win.row0 - (st3_full ? 215 : 193)) / win.ys,
-                                    win.y0 + (win.row0 - 25 + GDY) / win.ys, ystep, &y0) : 0;
-    for(int i = 0; grid && i < nx; i++) {
-        int c = gcol((x0 + i) * xstep);
-        if(c >= 3 && c <= PX1)
-            for(int y = 27; y <= PY1; y++) px(c, y, theme_grid_colour());
-    }
-    for(int i = 0; grid && i < ny; i++) {
-        int r = grow((y0 + i) * ystep);
-        if(r >= 27 && r <= PY1)
-            for(int x = 3; x <= PX1; x++) px(x, r, theme_grid_colour());
-    }
-    int yax = ax < 3 ? 2 : ax;      /* ST3 (measured after a pan): off the left edge, its ticks and name stay at the edge */
-    for(int y = 27; y <= PY1; y++) gpx(ax, y, OS_BLACK);
-    for(int i = 0; grid && i < ny; i++) {
-        int r = grow((y0 + i) * ystep);
-        for(int x = 1; x <= 3; x++) gpx(yax + x, r, OS_BLACK);
-    }
-    if(ay >= 27 && ay <= PY1) {
-        for(int x = 3; x <= PX1; x++) px(x, ay, OS_BLACK);
-        if(labels || (grid && st3_full)) {     /* ST3: the ticks show once the axis is in view */
-            int next = 0;       /* the first column free for a label */
-            for(int i = 0; i < nx; i++) {
-                double v = (x0 + i) * xstep;
-                int c = gcol(v);
-                if(v <= 0 || c < 3 || c > PX1) continue;
-                for(int y = 1; y <= 3; y++) gpx(c, ay - y, OS_BLACK);
-                if(!labels || xstep < 1 || v > 1e8) continue;      /* whole numbers only */
-                int w = v < 10 ? 7 : 7 * (1 + (int)floor(log10(v + 0.5)));
-                if(c - w / 2 < next) continue;
-                /* Full Screen: a number at the right edge is moved in whole */
-                int dc = c - 3;
-                if(os_full_screen && dc + w / 2 + 6 > PX1) dc = PX1 - w / 2 - 6;
-                digits(dc, ay + 3, (int)floor(v + 0.5));
-                next = c + w / 2 + 4;
-            }
-        }
-        axis_marks(ax, ay, at_right(373));
-    }
-    else if(st3_full && ay > PY1 && yname) {   /* ST3 (measured after +): below the plot, its ticks and name stay at the edge */
-        int ayc = PY1 + 1;
-        for(int i = 0; grid && i < nx; i++)
-            for(int y = 1; y <= 3; y++) gpx(gcol((x0 + i) * xstep), ayc - y, OS_BLACK);
-        halo_art(at_right(373), ayc - 13, x_glyph, 9, 9);
-    }
-    if(yname) {
-        bits(yax + 5, 27, y_glyph, 12, 12, OS_BLACK);
-        px(yax + 13, 32, OS_WHITE);      /* measured: the grid line breaks here */
-        if(yax != ax) for(int r = 34; r <= 37; r++) gpx(yax + 12, r, OS_WHITE);     /* ST3 (measured) */
-    }
+    line_thick = true;
+    line(x0, y0, x1, y1, c);
+    line_thick = false;
 }
 
 static void mark(int x, int y, int kind, uint16_t c)
 {
-    if(st3_full && (x < 3 || x > PX1 || y < 27 || y > PY1)) return;    /* ST3 (measured after +): a point off the plot is not drawn */
+    if(x < PX0 || x > PX1 || y < PY0 || y > PY1) return;        /* ST3 (measured after +): a point off the plot is not drawn */
     for(int i = -4; i <= 4; i++)
         for(int j = -4; j <= 4; j++) {
             bool on;
@@ -1931,8 +1891,8 @@ static void mark(int x, int y, int kind, uint16_t c)
 /* A filled box: every other pixel in the colour, a black outline */
 static void box(int x0, int y0, int x1, int y1, uint16_t c)
 {
-    for(int y = y0; y <= y1; y++)
-        for(int x = x0; x <= x1; x++) {
+    for(int y = y0 < PY0 ? PY0 : y0; y <= y1 && y <= PY1; y++)
+        for(int x = x0 < PX0 ? PX0 : x0; x <= x1 && x <= PX1; x++) {
             if(x == x0 || x == x1 || y == y0 || y == y1) gpx(x, y, OS_BLACK);
             else if(!((x + y) & 1)) {   /* the grid stays on top */
                 if(!(x >= 0 && x < FR_W && y >= 0 && y < FR_H
@@ -1940,22 +1900,6 @@ static void box(int x0, int y0, int x1, int y1, uint16_t c)
                     gpx(x, y, c);
             }
         }
-}
-
-static void x_window(double lo, double hi)
-{
-    double d = hi > lo ? hi - lo : 1;
-    win.xmin = lo - d / 6;
-    win.xs = 378 / (d * 4 / 3);
-}
-
-static void y_window(double lo, double hi)
-{
-    double d = hi > lo ? hi - lo : 1;
-    win.y0 = lo;
-    /* measured: the data's y range over 111.6 rows from 176.3 */
-    win.row0 = 176.3;
-    win.ys = 111.6 / d;
 }
 
 /* V101SHEET2: a Spreadsheet pie's slices are named by its Category cells (measured) */
@@ -2039,26 +1983,95 @@ static void pie(int n)
     }
 }
 
-static void plot_graph(graph_t const *g, bool first)
+/* a normal probability plot's points: the data in order in gx, their z in gy */
+static void npp_points(int n)
+{
+    for(int i = 1; i < n; i++) {
+        double v = gx[i];
+        int j = i;
+        while(j > 0 && gx[j - 1] > v) { gx[j] = gx[j - 1]; j--; }
+        gx[j] = v;
+    }
+    for(int i = 0; i < n; i++) gy[i] = sm_invnorm((i + 0.5) / n);
+}
+
+/* a histogram's classes: hist_width each from hist_start; how many, cnt[] their counts, *top the largest */
+static int classes(int n, double *cnt, double *top)
+{
+    int nc = 0;
+    memset(cnt, 0, 64 * sizeof *cnt);
+    for(int i = 0; i < n; i++) {
+        int k = (int)floor((gx[i] - hist_start) / hist_width + 1e-9);
+        if(k < 0 || k >= 63) continue;
+        cnt[k] += gf[i];
+        if(k + 1 > nc) nc = k + 1;
+    }
+    *top = 0;
+    for(int i = 0; i < nc; i++) if(cnt[i] > *top) *top = cnt[i];
+    return nc;
+}
+
+/* V110KEYS (measured): the View Window a drawn graph sets (Settings > View Window: Auto): over all the graphs' data,
+   a sixth of the range more at each side and a third below and above (a histogram's from its first class to one
+   after its last, and 0 to the largest count; a normal curve's 0 to its peak); a box plot leaves y as it is; the
+   scales stay as they are too. The window is Graph&Table's. false: every x or every y the same */
+static bool sg_auto(void)
+{
+    double lo[2] = { 1e300, 1e300 }, hi[2] = { -1e300, -1e300 };
+    bool first = true;
+    if(set_v[SI_VIEWWIN] == 1) return true;
+    for(int i = 0; i < 3; i++) {
+        char const *why = NULL;
+        int t = graphs[i].type, n = t == G_NONE ? 0 : gather_g(&graphs[i], &why);
+        double *of[2] = { gx, graph_two(t) ? gy : NULL };
+        if(!n) continue;
+        if(t == G_PIE) return true;
+        if(t == G_BAR && first) {       /* (measured: 1..5's -0.1..12.5, a largest value of 7 -3.26666..9.56666) */
+            double top = 0;
+            for(int j = 0; j < n; j++) if(gx[j] > top) top = gx[j];
+            if(!(top > 0)) return true;
+            gt_xmin = -0.1; gt_xmax = 12.5;
+            gt_ymin = -top * 7 / 15; gt_ymax = top * 41 / 30;
+            return true;
+        }
+        if((t == G_HIST || t == G_BROKEN) && first) {
+            double cnt[64], top;
+            int nc = classes(n, cnt, &top);
+            if(!nc) return true;
+            lo[0] = hist_start; hi[0] = hist_start + (nc + 1) * hist_width;
+            lo[1] = 0; hi[1] = top;
+            break;
+        }
+        for(int a = 0; a < 2; a++)
+            for(int j = 0; of[a] && j < n; j++) {
+                if(of[a][j] < lo[a]) lo[a] = of[a][j];
+                if(of[a][j] > hi[a]) hi[a] = of[a][j];
+            }
+        if(first && t == G_NPP) { hi[1] = sm_invnorm((n - 0.5) / n); lo[1] = -hi[1]; }
+        if(first && t == G_NORMAL && sm_one(gx, gf, n, &one) && one.sd > 0) {
+            lo[1] = 0; hi[1] = 1 / (one.sd * sqrt(2 * DM_PI));
+        }
+        first = false;
+    }
+    double *to[2][2] = { { &gt_xmin, &gt_xmax }, { &gt_ymin, &gt_ymax } };
+    if(lo[0] == hi[0] || lo[1] == hi[1]) return false;
+    for(int a = 0; a < 2; a++) {
+        if(lo[a] > hi[a]) continue;
+        double d = hi[a] - lo[a];
+        *to[a][0] = lo[a] - d / (a ? 3 : 6);
+        *to[a][1] = hi[a] + d / (a ? 3 : 6);
+    }
+    return true;
+}
+
+static void plot_graph(graph_t const *g)
 {
     int t = g->type;
     uint16_t c = popup_colours[g->colour];
     char const *why = NULL;
     int n = gather_g(g, &why);
     if(!n) return;
-    double xlo = gx[0], xhi = gx[0], ylo = gy[0], yhi = gy[0];
-    for(int i = 1; i < n; i++) {
-        if(gx[i] < xlo) xlo = gx[i];
-        if(gx[i] > xhi) xhi = gx[i];
-        if(gy[i] < ylo) ylo = gy[i];
-        if(gy[i] > yhi) yhi = gy[i];
-    }
-    if(first) x_window(xlo, xhi);
     if(graph_two(t)) {
-        if(first) {
-            y_window(ylo, yhi);
-            frame(!grid_off, 1, false, true);
-        }
         if(t == G_SCATTER || t == G_XYLINE) {
             if(t == G_XYLINE)
                 for(int i = 1; i < n; i++)
@@ -2073,14 +2086,10 @@ static void plot_graph(graph_t const *g, bool first)
         if(!sm_regress(ty, n, gx, gy, gf, &r)) return;
         int last = 0;
         bool have = false;
-        for(int col = 3; col <= PX1 + 1; col++) {   /* 382: its half of the last step */
-            /* measured (a fit over the 11 curves, 2 pixels off in 4000): one
-               sample a column, rows cut off, the data's y range over 111.6 rows
-               from 176.3 */
-            double v = sm_eval(ty, &r, win.xmin + (col - GDX - 3) / win.xs);
+        for(int col = PX0; col <= PX1 + 1; col++) {     /* (measured, a fit over the 11 curves: one sample a column) */
+            double v = sm_eval(ty, &r, gt_col_x(col));
             if(!isfinite(v)) { have = false; continue; }
-            double fy = win.row0 - (v - win.y0) * win.ys;
-            int y = GDY + (fy < -999 ? -999 : fy > 999 ? 999 : (int)floor(fy));
+            int y = grow(v);
             if(have) line(col - 1, last, col, y, c);
             else gpx(col, y, c);
             last = y;
@@ -2091,115 +2100,49 @@ static void plot_graph(graph_t const *g, bool first)
     if(t == G_PIE) { pie_cat = sheet_mode ? g->x : -1; pie(n); return; }
     if(!sm_one(gx, gf, n, &one)) return;
     if(t == G_BOX) {
-        if(first && sheet_mode) {
-            /* V101SHEET2 (measured): the Spreadsheet's box sits over the x axis on row 120, its
-               numbers under it, a grid line every 30 rows */
-            win.y0 = 0;
-            win.row0 = 120;
-            win.ys = 30;
-            frame(!grid_off, 1, true, false);
-        }
-        else if(first) {
-            y_window(1, 8);
-            win.ys = 16;
-            win.row0 = 192.49;      /* ST3: y = 0 on row 208 (seen in Trace); the grid is the same */
-            frame(!grid_off, 1, false, false);
-        }
         int a = gcol(one.min), q1 = gcol(one.q1), md = gcol(one.med), q3 = gcol(one.q3),
             b = gcol(one.max);
-        line(a, 60 + GDY, a, 78 + GDY, OS_BLACK);
-        line(b, 60 + GDY, b, 78 + GDY, OS_BLACK);
-        line(a, 69 + GDY, q1, 69 + GDY, OS_BLACK);
-        line(q3, 69 + GDY, b, 69 + GDY, OS_BLACK);
-        box(q1, 51 + GDY, q3, 87 + GDY, c);
-        line(md, 51 + GDY, md, 87 + GDY, OS_BLACK);
+        line(a, BOX_ROW(60), a, BOX_ROW(78), OS_BLACK);
+        line(b, BOX_ROW(60), b, BOX_ROW(78), OS_BLACK);
+        line(a, BOX_ROW(69), q1, BOX_ROW(69), OS_BLACK);
+        line(q3, BOX_ROW(69), b, BOX_ROW(69), OS_BLACK);
+        box(q1, BOX_ROW(51), q3, BOX_ROW(87), c);
+        line(md, BOX_ROW(51), md, BOX_ROW(87), OS_BLACK);
         return;
     }
-    if(t == G_BAR) {
-        if(n > 18) n = 18;
-        double hi = 0;
-        for(int i = 0; i < n; i++) if(gx[i] > hi) hi = gx[i];
-        if(!(hi > 0)) return;
-        double s = 101.6 / hi;
-        for(int y = 27; y <= PY1; y++) px(6, y, OS_BLACK);
-        static uint8_t const tick[13] = { 39, 52, 64, 77, 90, 102, 115, 128, 140, 153, 166,
-            178, 191 };     /* measured */
-        for(int i = 0; i < 13; i++) {
-            int y = tick[i] + GDY;
-            for(int x = 7; x <= 9; x++) gpx(x, y, OS_BLACK);
-        }
+    if(t == G_BAR) {        /* V110KEYS (measured): a bar a unit, 0.7 wide from 0.4 on; its number on row 174 whatever the window */
         for(int i = 0; i < n; i++) {
-            int x = 18 + 30 * i;
-            box(x, GDY + (int)floor(166 - gx[i] * s + 0.35), x + 21, at_bottom(166), c);
+            box(gcol(i + 0.4), grow(gx[i]), gcol(i + 1.1), grow(0), c);
             char num[8];
             snprintf(num, sizeof num, "%d", i + 1);
-            put_text(x + 11 - os_text_width(OSF_MENU, num) / 2, at_bottom(174), OSF_MENU, OS_BLACK, num);
+            int w = os_text_width(OSF_MENU, num), x = (gcol(i + 0.4) + gcol(i + 1.1) + 1) / 2 - w / 2;
+            if(x >= PX0 && x + w <= PX1 + 1) put_text(x, at_bottom(174), OSF_MENU, OS_BLACK, num);
         }
-        line(6, at_bottom(166), PX1, at_bottom(166), OS_BLACK);
         return;
     }
     if(t == G_NPP) {
-        double *s = malloc(2 * n * sizeof *s), *z = s + n;
-        if(!s) return;
-        for(int i = 0; i < n; i++) {
-            int j = i;
-            while(j > 0 && s[j - 1] > gx[i]) { s[j] = s[j - 1]; j--; }
-            s[j] = gx[i];
-        }
-        for(int i = 0; i < n; i++) z[i] = sm_invnorm((i + 0.5) / n);
-        if(first) {
-            y_window(z[0], z[n - 1] > z[0] ? z[n - 1] : z[0] + 1);
-            frame(!grid_off, 1, true, false);
-        }
-        for(int i = 0; i < n; i++) mark(gcol(s[i]), grow(z[i]), g->mark, c);
-        free(s);
+        npp_points(n);
+        for(int i = 0; i < n; i++) mark(gcol(gx[i]), grow(gy[i]), g->mark, c);
         return;
     }
     if(t == G_NORMAL) {
-        /* measured: the curve of the population's deviation, its peak 111.6
-           rows above row 176.3 (all 379 columns) */
+        /* measured: the curve of the population's deviation, every column */
         if(!(one.sd > 0)) return;
         double peak = 1 / (one.sd * sqrt(2 * DM_PI));
-        if(first) {
-            win.y0 = 0;
-            win.row0 = 176.3;
-            win.ys = 111.6 / peak;
-            frame(!grid_off, 0, true, false);
-        }
         int last = 0;
-        for(int col = 3; col <= PX1; col++) {
-            double u = (win.xmin + (col - GDX - 3) / win.xs - one.mean) / one.sd;
+        for(int col = PX0; col <= PX1; col++) {
+            double u = (gt_col_x(col) - one.mean) / one.sd;
             int y = grow(peak * exp(-u * u / 2));
-            if(col > 3) line(col - 1, last, col, y, c);
+            if(col > PX0) line(col - 1, last, col, y, c);
             last = y;
         }
         return;
     }
     /* Histogram and broken line: classes of hist_width from hist_start */
-    col_cut = true;
     static double cnt[64];
-    int nc = 0;
-    memset(cnt, 0, sizeof cnt);
-    for(int i = 0; i < n; i++) {
-        int k = (int)floor((gx[i] - hist_start) / hist_width + 1e-9);
-        if(k < 0 || k >= 63) continue;
-        cnt[k] += gf[i];
-        if(k + 1 > nc) nc = k + 1;
-    }
-    double hi = 0;
-    for(int i = 0; i < nc; i++) if(cnt[i] > hi) hi = cnt[i];
-    if(!(hi > 0)) return;
-    if(first) {
-        /* fitted to the histogram's 10 edges and the broken line's 10 marks:
-           the first edge at column 50.829, 28.3342 columns a class of 9 */
-        win.xs = 255.008 / (nc * hist_width);
-        win.xmin = hist_start - 47.829 / win.xs;
-        win.y0 = 0;
-        win.row0 = 176.49;
-        win.ys = 112 / hi;
-        /* V101SHEET2 (measured): the Spreadsheet's keeps its grid, the y ticks and the numbers */
-        frame(sheet_mode, sheet_mode ? 1 : 0, sheet_mode, false);
-    }
+    double top;
+    int nc = classes(n, cnt, &top);
+    if(!(top > 0)) return;
     if(t == G_HIST) {
         for(int i = 0; i < nc; i++)
             if(cnt[i] > 0)
@@ -2221,7 +2164,6 @@ static void plot_graph(graph_t const *g, bool first)
                 for(int v = -5; v <= 4; v++) gpx(x + u, y + v, c);
         }
     }
-    col_cut = false;
 }
 
 static int graph_tabs(void)
@@ -2231,26 +2173,101 @@ static int graph_tabs(void)
     return (t == G_SCATTER || t == G_XYLINE || t >= G_LINEAR) ? TB_GRAPH_MORE : TB_GRAPH;
 }
 
-static void draw_graph(void)
+static void st3_overlay(int ty);
+static void sg_draw(void)
 {
-    blank();
-    status_bar();
-    bool first = true;
-    for(int i = 0; i < 3; i++)
-        if(graphs[i].type != G_NONE) {
-            if(first) drawn = i;
-            plot_graph(&graphs[i], first);
-            first = false;
-        }
-    if(!st3_full) tabs(graph_tabs());
-    else if(!st3_bare) gt_full_peek();
+    for(int i = 0; i < 3; i++) if(graphs[i].type != G_NONE) plot_graph(&graphs[i]);
+    if(out_kind == O_RGRAPH) {
+        if(ctype >= C_REG0) st3_overlay(ctype - C_REG0);
+        if(st3_rg_extra >= 0) st3_overlay(st3_rg_extra);
+    }
+    if(sg_fn >= 0) {
+        bool on = gt_fn[sg_fn].on;
+        gt_fn[sg_fn].on = true;
+        gt_curve_now(sg_fn, -1, gt_fn[sg_fn].style);
+        gt_fn[sg_fn].on = on;
+    }
+    st3_stale = true;
+}
+/* V110KEYS: a test's graph (stattests.c), on the same plane in a window of its own: draw(false) under the grid,
+   draw(true) over it; over: what a tool shows on it, without the tab bar; behind: under a popup */
+static void (*tg_draw)(bool);
+static void tg_under(void) { tg_draw(false); }
+static void tg_curve(void) { tg_draw(true); }
+static void tg_tabs(void) { stat_tabs_test(1); }
+static bool tg_was_full;
+static void tg_in(double const w[6], void (*draw)(bool), bool full)
+{
+    double *const to[6] = { &gt_xmin, &gt_xmax, &gt_xscl, &gt_ymin, &gt_ymax, &gt_yscl };
+    tg_was_full = st3_full;
+    st3_full = full;
+    sg_in();
+    tg_draw = draw;
+    gt_data_draw = tg_curve;
+    gt_data_under = tg_under;
+    gt_no_y = true;
+    gt_plain_axes = false;
+    gt_tabs_draw = tg_tabs;
+    for(int i = 0; i < 6; i++) *to[i] = w[i];      /* (measured: Graph&Table's own window, that stays) */
+}
+static void tg_out(void)
+{
+    gt_data_under = NULL;
+    sg_out();
+    st3_full = tg_was_full;
+}
+void stat_plane(double const w[6], void (*draw)(bool), void (*over)(void), bool full, bool behind)
+{
+    tg_in(w, draw, full || over);
+    if(over) { gt_draw_bare(); over(); }
+    else if(behind) gt_behind_graph();
+    else gt_graph_screen();
+    tg_out();
+}
+/* View Window over it: true once a value was entered */
+bool stat_window(double const w[6], void (*draw)(bool))
+{
+    tg_in(w, draw, true);
+    gt_vw_preset = false;
+    popup_whole_frame = true;
+    gt_hold_graph();
+    gt_view_window(gt_behind_tool, false);
+    popup_whole_frame = false;
+    bool changed = gt_vw_preset;
+    gt_vw_preset = false;
+    tg_out();
+    return changed;
+}
+int stat_col(double x) { return gcol(x); }
+int stat_row(double y) { return grow(y); }
+void stat_out_leave(void) { out_leave(); }
+
+static void sg_tabs(void)
+{
+    if(out_kind != O_RGRAPH) { tabs(graph_tabs()); return; }
+    /* "Results | Regression Graph", the second one chosen */
+    stat_tabs_test(1);
+    bar(212, at_bottom(195), 336, at_bottom(214), OS_WHITE);
+    put_text(274 - os_text_width(OSF_MENU, "Regression Graph") / 2, at_bottom(195), OSF_MENU,
+             OS_BLACK, "Regression Graph");
 }
 
-static void st3_draw_rgraph(void);
+/* the graph (behind: under a popup; bare: under a tool, no tab bar and no marks) */
+static void sg_screen(void (*how)(void))
+{
+    drawn = 0;
+    while(drawn < 2 && graphs[drawn].type == G_NONE) drawn++;
+    if(sg_plane()) { sg_in(); how(); sg_out(); return; }
+    blank();
+    status_bar();
+    plot_graph(&graphs[drawn]);
+    if(!st3_full) tabs(graph_tabs());
+}
+static void draw_graph(void) { sg_screen(gt_behind_graph); }
+
 static void draw_out(void)
 {
-    if(out_kind == O_GRAPH) { draw_graph(); if(st3_full) gt_full_marks(); }
-    else if(out_kind == O_RGRAPH) { st3_draw_rgraph(); if(st3_full) gt_full_marks(); }
+    if(out_kind == O_GRAPH || out_kind == O_RGRAPH) sg_screen(gt_graph_screen);
     else if(out_kind == O_TGRAPH) st_graph_draw();
     else if((out_kind == O_TEST || out_kind == O_INTERVAL) && st_view == SV_TABLE) st_table_draw();
     else draw_text_results();
@@ -2258,6 +2275,8 @@ static void draw_out(void)
 
 /* A greyed number badge: the rim stays, the disc inside it is every other
    pixel; on the selected row the same in reverse */
+static int hist_sel;
+static bool hist_again;         /* V110KEYS (measured): Histogram Setting drawn again: the lit row shorter, the greys' other phase */
 static void grey_badge(int x, int y, int k, bool sel)
 {
     static bool on[22][24];
@@ -2279,7 +2298,7 @@ static void grey_badge(int x, int y, int k, bool sel)
             if(v) {
                 bool rim = i == lo[r] || i == hi[r] || r == 0 || r == 21
                     || i < lo[r - 1] || i > hi[r - 1] || i < lo[r + 1] || i > hi[r + 1];
-                bool half = !((x + i + y + r + (k == 2)) & 1);      /* measured */
+                bool half = !((x + i + y + r + (k == 2 && !(hist_again && hist_sel == 1)) + hist_again) & 1);      /* measured */
                 v = sel ? !rim && half : rim || half;
             }
             else v = sel;
@@ -2288,6 +2307,43 @@ static void grey_badge(int x, int y, int k, bool sel)
 }
 
 /* "Histogram Setting": Start, Width and Execute. True on Execute. */
+static void hist_draw(void)
+{
+    int sel = hist_sel;
+    draw_form();
+    popup_dim();
+    popup_frame(35, 135);
+    pop_text(43, 49, OSF_MENU, OS_BLACK, "Histogram Setting");
+    if(sel != 0) popup_row(64, false, true, false);
+    popup_scrolls = hist_again;
+    for(int i = 0; i < 3; i++) {
+        int y = 89 + 25 * i;
+        bool s = (i == sel && i < 2);
+        popup_row(y, s, i < 2 && (i + 1 != sel || sel == 2), false);
+        /* while a value is selected the number keys type, and the badges are greyed */
+        if(sel < 2) grey_badge(40, y - 2, i, s);
+        else popup_badge(40, y - 2, i, false);
+        if(i < 2) {
+            pop_text(67 + popup_num_dx(), y, OSF_MENU, s ? OS_WHITE : OS_BLACK, i ? "Width" : "Start");
+            char t[24];
+            fit_text(i ? hist_width : hist_start, 8, t, sizeof t);
+            int w = os_text_width(OSF_MENU, t);
+            pop_text(336 - w, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, t);
+            pop_bar(337 - w, y + 18, 334, y + 18, s ? OS_WHITE : OS_BLACK);
+        }
+        else
+            dsubimage(OS_X + 257, OS_Y + 136, &img_dist_execute, 0, sel == 2 ? 24 : 0, 92,
+                      23, DIMAGE_NONE);
+    }
+    popup_scrolls = false;
+    if(hist_again && sel < 2) {     /* (measured: a pixel less of the lit row, and of the form's behind the box) */
+        pop_px(346, 85 + 25 * sel, OS_WHITE);
+        if(sel) pop_bar(347, 111, 347, 134, OS_WHITE), pop_px(346, 135, OS_WHITE);
+        for(int y = 25; y < 48; y += 2) pop_px(378, y, OS_WHITE);
+    }
+}
+
+static void sf_num(cursor_t *c, double v);
 static bool hist_setting(void)
 {
     int n = 0;
@@ -2301,60 +2357,40 @@ static bool hist_setting(void)
     for(int i = 1; i < n; i++) { if(gx[i] < lo) lo = gx[i]; if(gx[i] > hi) hi = gx[i]; }
     hist_start = lo;
     hist_width = hi > lo ? floor((hi - lo) / 9 * 1000 + 0.5) / 1000 : 1;
-    int sel = 0;
+    hist_sel = 0;
+    hist_again = false;
     while(1) {
-        draw_form();
-        popup_dim();
-        popup_frame(35, 135);
-        pop_text(43, 49, OSF_MENU, OS_BLACK, "Histogram Setting");
-        if(sel != 0) popup_row(64, false, true, false);
-        for(int i = 0; i < 3; i++) {
-            int y = 89 + 25 * i;
-            bool s = (i == sel && i < 2);
-            popup_row(y, s, i < 2 && (i + 1 != sel || sel == 2), false);
-            /* while a value is selected the number keys type, and the badges
-               are greyed */
-            if(sel < 2) grey_badge(40, y - 2, i, s);
-            else popup_badge(40, y - 2, i, false);
-            if(i < 2) {
-                pop_text(67, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, i ? "Width" : "Start");
-                char t[24];
-                fit_text(i ? hist_width : hist_start, 8, t, sizeof t);
-                int w = os_text_width(OSF_MENU, t);
-                pop_text(336 - w, y, OSF_MENU, s ? OS_WHITE : OS_BLACK, t);
-                pop_bar(337 - w, y + 18, 334, y + 18, s ? OS_WHITE : OS_BLACK);
-            }
-            else
-                dsubimage(OS_X + 257, OS_Y + 136, &img_dist_execute, 0, sel == 2 ? 24 : 0, 92,
-                          23, DIMAGE_NONE);
-        }
+        hist_draw();
         dupdate();
-        int k = key_wait();
-        if(k == K_UP) sel = (sel + 2) % 3;
-        if(k == K_DOWN) sel = (sel + 1) % 3;
-        if(k == K_BACK) return false;
+        int k = key_wait(), sel = hist_sel;
+        if(k == K_BACK || k == K_AC) return false;
         if(k == K_HOME) { go_home = true; return false; }
-        if((k == K_NEXTTAB && !sheet_mode) || ((k == K_OK || k == K_EXE) && sel == 2)) break;   /* V101SHEET2: not NEXTTAB there (measured) */
-        if(k == K_1) sel = 0;
-        if(k == K_2) sel = 1;
-        if(k == K_3) break;
+        if((k == K_NEXTTAB && !sheet_mode) || ((k == K_OK || k == K_EXE || k == K_3) && sel == 2)) break;   /* V101SHEET2: not NEXTTAB there (measured) */
+        if(k != K_NEXTTAB) hist_again = true;       /* (nothing drawn again for a key that does nothing) */
+        if(k == K_UP) hist_sel = (sel + 2) % 3;
+        if(k == K_DOWN) hist_sel = (sel + 1) % 3;
+        if(sel == 2 && (k == K_1 || k == K_2)) hist_sel = k == K_2;
+        if(sel == 2 || !(k == K_OK || k == K_EXE || types_something(k))) continue;
+        /* V110KEYS (measured): OK opens on the value, the cursor before it; EXE goes on to the next row */
         double *v = sel == 0 ? &hist_start : &hist_width;
-        if(sel < 2 && (k == K_OK || k == K_EXE || types_something(k))) {
-            expr_t *e = m2_new(NULL, 0, false);
-            if(popup_input(sel ? "Width:" : "Start:", e, draw_form,
-                           types_something(k) ? k : -1) && !m2_empty(e)) {
-                char ascii[160];
-                double r;
-                m2_to_ascii(e, ascii, sizeof ascii);
-                if(ev_value(ascii, &r) && (sel == 0 || r > 0)) { *v = r; sel++; }
-            }
-            m2_free(e);
+        expr_t *e = m2_new(NULL, 0, false);
+        cursor_t c = { e, 0 };
+        bool typed = types_something(k);
+        if(!typed) sf_num(&c, *v);
+        if(popup_input(sel ? "Width:" : "Start:", e, hist_draw, typed ? k : -2) && !m2_empty(e)) {
+            char ascii[160];
+            double r;
+            m2_to_ascii(e, ascii, sizeof ascii);
+            if(ev_value(ascii, &r) && (sel == 0 || r > 0)) { *v = r; hist_sel++; }
         }
+        m2_free(e);
     }
     if(!(hist_width > 0) || (hi - hist_start) / hist_width > 62) return false;
     return true;
 }
 
+static int out_from = SC_SETUP;         /* V110KEYS (measured): the form a graph was drawn from, where BACK goes */
+static void out_leave(void) { screen = out_from; if(screen == SC_SETUP && gsel >= 0) rtop = 0; }
 static void execute(void)
 {
     char const *why = NULL;
@@ -2367,6 +2403,15 @@ static void execute(void)
             if(graphs[i].type == G_HIST || graphs[i].type == G_BROKEN) hist = true;
         }
         if(!any) { popup_message("No item is selected", NULL, draw_form); return; }
+        /* V110KEYS (measured): a pie and a bar graph only by themselves, a graph of two lists never with one of a single list */
+        int one_list = 0, two_lists = 0, alone = 0;
+        for(int i = 0; i < 3; i++) {
+            int t = graphs[i].type;
+            if(t == G_NONE) continue;
+            if(graph_two(t)) two_lists++; else one_list++;
+            alone += t == G_PIE || t == G_BAR;
+        }
+        if((one_list && two_lists) || (alone && one_list > 1)) { popup_message("Condition ERROR", NULL, draw_form); return; }
         for(int i = 0; i < 3; i++) {
             graph_t const *g = &graphs[i];
             if(g->type == G_NONE) continue;
@@ -2375,10 +2420,8 @@ static void execute(void)
                 return;
             }
         }
-        if(hist) {
-            if(!hist_setting()) return;
-            grid_off = !sheet_mode;
-        }
+        if(hist && !hist_setting()) return;
+        if(!sg_auto()) { popup_message("Range ERROR", NULL, draw_form); return; }
         out_kind = O_GRAPH;
     }
     else {
@@ -2392,6 +2435,7 @@ static void execute(void)
         if(why) { popup_message(why, NULL, draw_form); return; }
     }
     memory_mark(MEM_STAT | MEM_YSTAT);      /* V1APPS2: Main Memory's STAT and Y=DATA */
+    out_from = screen == SC_SUB ? SC_SUB : SC_SETUP;
     screen = SC_OUT;
 }
 
@@ -2430,6 +2474,19 @@ static void summary_title(int i, int y, bool sel)
     pop_text(101, 45, OSF_MENU, OS_BLACK, "Calculate Summary Stats");
 }
 
+/* V110KEYS (measured): Save Residuals in List: the list asked, then each y less the fitted curve's */
+static void save_residuals(void)
+{
+    int l = 0;
+    char const *why = NULL;
+    if(!gt_store_ask("Save Residuals in List", &l, draw_text_results)) return;
+    bool nofreq = ctype == C_REG0 + REG_SIN || ctype == C_REG0 + REG_LOGISTIC;
+    int n = gather(c2x, c2y, nofreq ? -1 : c2f, gx, gy, gf, &why);
+    if(!n) return;
+    for(int i = 0; i < n; i++) gy[i] -= sm_eval(ctype - C_REG0, &reg, gx[i]);
+    if(!vars_list_store(l - 1, gy, n)) popup_message("Memory ERROR", NULL, draw_text_results);
+}
+
 static void result_tools(void)
 {
     static char const *const t[3] = { "Calculate Summary Stats", "Save Function",
@@ -2437,6 +2494,7 @@ static void result_tools(void)
     while(1) {
         int r = labels_menu("Tools", t, ctype >= C_REG0 ? 3 : 1, 1u, draw_text_results);
         if(r == 1) { st3_save_function(); return; }     /* ST3 */
+        if(r == 2) { save_residuals(); return; }
         if(r != 0) return;
         popitem_t it[13];
         for(int i = 0; i < 13; i++) {
@@ -2451,14 +2509,10 @@ static void result_tools(void)
     }
 }
 
+static bool sg_tool(int item);
 static void graph_tools(void)
 {
     int ty = graphs[drawn].type;
-    static char const *const zooms[9] = { "Zoom Box", "Zoom In", "Zoom Out", "Zoom Square",
-        "Zoom Integer", "Zoom Round", "Zoom Original", "Zoom In/Out Factors", "Zoom Previous" };
-    static char const *const sketches[8] = { "Clear Screen", "Plot", "Line", "Circle",
-        "Vertical Line", "Horizontal Line", "Pen", "Text" };
-    static char const *const solves[1] = { "y-Cal" };
     static char const *const a[6] = { "Draw Function", "Trace", "Zoom", "View Window", "Sketch",
         "Graph Solve" };
     static char const *const p[4] = { "%/Data", "Save % in List", "Trace", "Sketch" };
@@ -2473,24 +2527,10 @@ static void graph_tools(void)
         else r = labels_menu("Tools", a + first, fn ? 6 : 4,
                              fn ? (1u << 2) | (1u << 4) | (1u << 5) : (1u << 1) | (1u << 3),
                              draw_graph);
-        if(r < 0) return;
+        if(r < 0) { st3_full = !pie_graph; return; }      /* (measured: BACK takes the tab bar off as a tool does) */
         at = r;
-        int item = pie_graph ? (r == 3 ? 4 : -1) : r + first;
-        if(item == 2) {
-            int q = labels_menu("Tools > Zoom", zooms, 9, 0, draw_graph);
-            if(q < 0) continue;
-            st3_zoom_item(q);
-        }
-        else if(item == 1) st3_trace();
-        else if(item == 3) st3_view_window();
-        else if(item == 4) {
-            if(labels_menu("Tools > Sketch", sketches, 8, 0, draw_graph) < 0) continue;
-        }
-        else if(item == 5) {
-            if(labels_menu("Tools > Graph Solve", solves, 1, 0, draw_graph) < 0) continue;
-            st3_ycal();
-        }
-        return;
+        if(pie_graph || !sg_plane()) return;
+        if(sg_tool(r + first)) return;
     }
 }
 
@@ -2504,11 +2544,14 @@ static void out_tools(void)
             static char const *const tc[3] = { "Save Function", "Save Residuals in List", "Comment" };
             int f = ctype >= C_REG0 ? 0 : 2, r = labels_menu("Tools", tc + f, 3 - f, 0, draw_text_results);
             if(r >= 0 && r + f == 0) st3_save_function();
+            if(r + f == 1) save_residuals();
             if(r >= 0 && r + f == 2)
                 sn_comment(ctype, ctype == C_1VAR ? c1x : c2x, c2y, ctype == C_1VAR ? c1f : c2f, draw_text_results);
             return;
         }
-        if(ctype >= C_REG0 && labels_menu("Tools", t, 2, 0, draw_text_results) == 0) st3_save_function();   /* ST3 */
+        int q = ctype >= C_REG0 ? labels_menu("Tools", t, 2, 0, draw_text_results) : -1;
+        if(q == 0) st3_save_function();   /* ST3 */
+        if(q == 1) save_residuals();
         return;
     }
     if(out_kind == O_TEST || out_kind == O_INTERVAL) { st_result_tools(); return; }
@@ -2517,205 +2560,20 @@ static void out_tools(void)
 
 //--- Settings -------------------------------------------------------------------------
 
-/* The Fraction Result and FORMAT Key pictures */
-/* Sketch Line: the stroke inside its box, at (4, 3) of the 28 x 17 box */
-
-static void stroke_box(int x, int y, int k, bool sel)
+/* V110KEYS (measured): the values every app shares (settings.c); Statistics had its own, that no other app saw and
+   that Display, Coord, Label ... of another app did not reach */
+static void stat_settings(void (*behind)(void))
 {
-    uint16_t fg = sel ? OS_WHITE : OS_BLACK;
-    pop_swatch(x, y, sel ? OS_BLACK : OS_WHITE, fg);
-    for(int j = 0; j < 11; j++)
-        for(int i = 0; i < 20; i++)
-            if((stroke_art[k][j] >> (19 - i)) & 1) pop_px(x + 4 + i, y + 3 + j, fg);
-}
-
-static int set_view, set_q1q3, set_grid = 2, set_axes = 2, set_plot = 4,
-           set_sketch, set_complex, set_back;
-static bool set_subname = true, set_coord = true, set_label = true, set_showeq = true,
-            set_eng, set_numbers = true;
-
-/* Rows of the main list: badges past E, and the two pictured values */
-static void settings_rows(int i, int y, bool sel)
-{
-    if(i >= 15) badge_at(40, y - 2, i, sel);
-    if(i == 10) pop_swatch(296, y, popup_colours[set_plot], sel ? OS_WHITE : OS_BLACK);
-    if(i == 11) stroke_box(296, y, set_sketch, sel);
-}
-
-static char const *const *sketch_names;
-static void sketch_rows(int i, int y, bool sel)
-{
-    stroke_box(85, y, i, sel);
-    pop_text(119, y, OSF_MENU, sel ? OS_WHITE : OS_BLACK, sketch_names[i]);
-}
-
-static void fraction_rows(int i, int y, bool sel)
-{
-    pop_bits(86, y + 1, i ? mixed_art : frac_art, 16, i ? 27 : 17, sel ? OS_WHITE : OS_BLACK);
-}
-
-static void format_rows(int i, int y, bool sel)
-{
-    if(i) return;
-    uint16_t fg = sel ? OS_WHITE : OS_BLACK;
-    pop_bits(86, y + 1, frac_art, 16, 17, fg);
-    pop_text(104, y, OSF_MENU, fg, "\xe6\x4f");     /* pi, root, <-> */
-    pop_text(115, y, OSF_MENU, fg, "\x86");
-    pop_text(130, y, OSF_MENU, fg, "\xe6\x94");
-    pop_text(150, y, OSF_MENU, fg, lang_decimal());
-}
-
-/* A Settings submenu: n choices, a check on cur. Returns the one picked. */
-static int choose(char const *title, char const *const *labels, int n, int cur,
-                  void (*behind)(void))
-{
-    popitem_t o[8];
-    for(int i = 0; i < n && i < 8; i++) {
-        o[i].label = labels[i];
-        o[i].value = NULL;
-        o[i].flags = POP_CHECK_ANY | (i == cur ? POP_CHECK : 0);
-    }
-    int r = menu(title, o, n, 0, behind);
-    return r;
-}
-
-static char const *const colour_labels[7] = { "\x03" "0Black", "\x03" "1Blue", "\x03" "2Red",
-    "\x03" "3Magenta", "\x03" "4Green", "\x03" "5Cyan", "\x03" "6Yellow" };
-
-static void settings_menu(void (*behind)(void))
-{
-    static char const *const angles[3] = { "Degree", "Radian", "Gradian" };
-    static char const *const views[2] = { "Auto", "Manual" };
-    static char const *const q13[2] = { "Standard", "OnData" };
-    static char const *const files[6] = { "File1", "File2", "File3", "File4", "File5", "File6" };
-    static char const *const grids[3] = { "On", "Off", "Line" };
-    static char const *const axes[3] = { "On", "Off", "Scale" };
-    static char const *const cplx[3] = { "Real", "a+b\x7f\x50", "r\x7f\x54\xe6\x47" };
-    static char const *const backs[2] = { "None", "Open" };
-    int sel = 0;
-    while(1) {
-        int ai = ev_angle == ANGLE_DEG ? 0 : ev_angle == ANGLE_GRA ? 2 : 1;
-#define TOG(on) NULL, (on) ? POP_TOGGLE_ON : POP_TOGGLE_OFF
-        popitem_t const items[19] = {
-            { "Angle", angles[ai], POP_CHEVRON },
-            { "View Window", views[set_view], POP_CHEVRON },
-            { "Q1Q3 Type", q13[set_q1q3], POP_CHEVRON },
-            { "Sub Name", TOG(set_subname) },
-            { "List File", files[vars_list_file], POP_CHEVRON },
-            { "Coord", TOG(set_coord) },
-            { "Grid", grids[set_grid], POP_CHEVRON },
-            { "Axes", axes[set_axes], POP_CHEVRON },
-            { "Label", TOG(set_label) },
-            { "Show Equation", TOG(set_showeq) },
-            { "Plot/Line Color", NULL, POP_CHEVRON },
-            { "Sketch Line", NULL, POP_CHEVRON },
-            { "Complex Mode", cplx[set_complex], POP_CHEVRON },
-            { "Display", "Norm1", POP_CHEVRON },
-            { "Fraction Result", "\x01", POP_CHEVRON },
-            { "Background", backs[set_back], POP_CHEVRON },
-            { "\xa9" "10\xe6\xe9 Key", "\xe6\xf4\xe6\xf5\xe6\xe8", POP_CHEVRON },
-            { "Show Option Numbers", TOG(set_numbers) },
-            { "FORMAT Key", "Toggle", POP_CHEVRON },
-        };
-#undef TOG
-        popup_art = settings_rows;
-        sel = menu("Settings", items, 19, sel, behind);
-        popup_art = NULL;
-        if(sel < 0) return;
-        int c = -1;
-        switch(sel) {
-        case 0: {
-            static int const code[3] = { ANGLE_DEG, ANGLE_RAD, ANGLE_GRA };
-            c = choose("Settings > Angle", angles, 3, ai, behind);
-            if(c >= 0) ev_angle = code[c];
-            break;
-        }
-        case 1:
-            c = choose("Settings > View Window", views, 2, set_view, behind);
-            if(c >= 0) set_view = c;
-            break;
-        case 2:
-            c = choose("Settings > Q1Q3 Type", q13, 2, set_q1q3, behind);
-            if(c >= 0) sm_ondata = (set_q1q3 = c) == 1;
-            break;
-        case 3: set_subname = !set_subname; break;
-        case 4:
-            c = choose("Settings > List File", files, 6, vars_list_file, behind);
-            if(c >= 0 && c != vars_list_file) { vars_list_file = c; lrow = ltop = 1; }
-            break;
-        case 5: set_coord = !set_coord; break;
-        case 6:
-            c = choose("Settings > Grid", grids, 3, set_grid, behind);
-            if(c >= 0) grid_off = (set_grid = c) == 1;
-            break;
-        case 7:
-            c = choose("Settings > Axes", axes, 3, set_axes, behind);
-            if(c >= 0) set_axes = c;
-            break;
-        case 8: set_label = !set_label; break;
-        case 9: set_showeq = !set_showeq; break;
-        case 10:
-            c = choose("Settings > Plot/Line Color", colour_labels, 7, set_plot, behind);
-            if(c >= 0) set_plot = c;
-            break;
-        case 11: {
-            static char const *const names[5] = { "Normal", "Thick", "Broken", "Dot", "Thin" };
-            popitem_t it[5];
-            for(int i = 0; i < 5; i++) {
-                it[i].label = "";
-                it[i].value = NULL;
-                it[i].flags = POP_CHECK_ANY | (i == set_sketch ? POP_CHECK : 0);
-            }
-            sketch_names = names;
-            popup_art = sketch_rows;
-            c = menu("Settings > Sketch Line", it, 5, 0, behind);
-            popup_art = NULL;
-            if(c >= 0) set_sketch = c;
-            break;
-        }
-        case 12:
-            c = choose("Settings > Complex Mode", cplx, 3, set_complex, behind);
-            if(c >= 0) set_complex = c;
-            break;
-        case 13: {
-            popitem_t const o[4] = {
-                { "Fix", NULL, POP_CHEVRON | POP_CHECK_ANY },
-                { "Sci", NULL, POP_CHEVRON | POP_CHECK_ANY },
-                { "Norm", "Norm1", POP_CHEVRON | POP_CHECK_ANY | POP_CHECK },
-                { "Engineer Symbol", NULL, set_eng ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
-            };
-            menu("Settings > Display", o, 4, 0, behind);
-            break;
-        }
-        case 14: {
-            popitem_t const o[2] = { { "", NULL, POP_CHECK_ANY | POP_CHECK },
-                                     { "", NULL, POP_CHECK_ANY } };
-            popup_art = fraction_rows;
-            menu("Settings > Fraction Result", o, 2, 0, behind);
-            popup_art = NULL;
-            break;
-        }
-        case 15:
-            c = choose("Settings > Background", backs, 2, set_back, behind);
-            if(c >= 0) set_back = c;
-            break;
-        case 16: {
-            static char const *const o[3] = { "\xa9" "10\xe6\xe8 (Power)",
-                "\xe6\xfb\xb5 (Sci Notation)", "\xe6\xf4\xe6\xf5\xe6\xe8 (Sci Notation)" };
-            choose("Settings > \xa9" "10\xe6\xe9 Key", o, 3, 2, behind);
-            break;
-        }
-        case 17: set_numbers = !set_numbers; break;
-        case 18: {
-            static char const *const o[2] = { "", "Format Menu" };
-            popup_art = format_rows;
-            choose("Settings > FORMAT Key", o, 2, 0, behind);
-            popup_art = NULL;
-            break;
-        }
-        }
-        if(go_home) return;
-    }
+    set_v[SI_LISTFILE] = vars_list_file;
+    uint8_t was[sizeof set_v];
+    int angle = ev_angle;
+    memcpy(was, set_v, sizeof was);
+    settings_app(SA_STAT, behind);
+    /* V110KEYS (measured): over a result, Setup again once a setting is changed; the graph loses its tab bar */
+    if(screen == SC_OUT && !os_extras && (angle != ev_angle || memcmp(was, set_v, sizeof was))) out_leave();
+    st3_full = true;
+    sm_ondata = set_v[SI_Q1Q3] == 1;
+    if(set_v[SI_LISTFILE] != vars_list_file) { vars_list_file = set_v[SI_LISTFILE]; lrow = ltop = 1; }
 }
 
 //--- What stattests.c uses --------------------------------------------------------
@@ -2812,36 +2670,6 @@ void stat_arrow(int x, int y, bool left)
             if((art[j] >> (10 - i)) & 1) px(x + (left ? 10 - i : i), y + j, BLUE);
 }
 
-void stat_graph_text(int x, int y, char const *s, int align_right, int bottom)
-{
-    /* the axis digits (digits()), with a point and a minus sign */
-    int w = 0;
-    for(char const *p = s; *p; p++) w += *p == '.' ? 5 : *p == '-' ? 6 : 7;
-    x = align_right ? x - w + 1 : x - (w + 1) / 2 + 1;
-    for(char const *p = s; *p; p++) {
-        if(y + 9 > bottom + 1) return;
-        /* a 1 sits one column in, but not when it leads a longer number (measured) */
-        if(*p >= '0' && *p <= '9') digit_art(x + (*p == '1' && (p > s || !p[1])), y, *p - '0');
-        else {
-            uint32_t r[9] = { 0 };
-            if(*p == '.') r[7] = r[8] = 0x60000000u;
-            else r[4] = 0xf8000000u;
-            halo_art(x, y, r, 9, 8);
-        }
-        x += *p == '.' ? 5 : *p == '-' ? 6 : 7;
-    }
-}
-
-void stat_axis_marks(int ax, int ay, int xx) { axis_marks(ax, ay, xx); }
-
-/* black over a white halo (measured) */
-void stat_value_text(int x, int y, char const *s)
-{
-    for(int i = -1; i <= 1; i++)
-        for(int j = -1; j <= 1; j++) put_text(x + i, y + j, OSF_MENU, OS_WHITE, s);
-    put_text(x, y, OSF_MENU, OS_BLACK, s);
-}
-
 //--- Keys ------------------------------------------------------------------------------
 
 static void to_setup(void)
@@ -2922,7 +2750,7 @@ static void key_form(int k)
     if(k == K_PGUP) row = row > 5 ? row - 5 : 0;
     if(k == K_PGDOWN) row = row + 5 < n ? row + 5 : n - 1;
     if(k == K_TOOLS) {
-        if(sheet_mode || screen == SC_SUB || stype == ST_GRAPH || stype == ST_INTERVAL) return;
+        if(!os_extras || sheet_mode || screen == SC_SUB || stype == ST_GRAPH || stype == ST_INTERVAL) return;    /* V110KEYS (measured): the OS has none here */
         /* CG100+ (STW1): Which Test?; (UX6) Binomial Test: CG100+'s own test, here so it is not
            only row 6 of Casio's list, under ANOVA (Casio's rows keep their numbers) */
         static char const *const t[3] = { "Input Descriptions", "Which Test?", "Binomial Test" };
@@ -3036,14 +2864,17 @@ static void key_out(int k)
     if(out_kind == O_GRESULT && k == K_NEXTTAB) { st3_open_rgraph(); return; }
     if(out_kind == O_GRESULT && (k == K_PREVTAB || k == K_NEXTTAB)) {
         out_kind = O_GRAPH;
+        st3_reset();
         return;
     }
     if(out_kind == O_GRESULT && k == K_BACK) return;
     /* V101SHEET2 (measured): the Spreadsheet's box plot, histogram and broken line have a
        Results tab, their data's 1-Variable */
-    if(out_kind == O_G1RESULT && (k == K_PREVTAB || k == K_BACK)) { out_kind = O_GRAPH; return; }
+    if(out_kind == O_G1RESULT && (k == K_PREVTAB || k == K_BACK)) { out_kind = O_GRAPH; st3_reset(); return; }
     if(out_kind == O_G1RESULT && (k == K_TOOLS || k == K_NEXTTAB)) return;
-    if(sheet_mode && out_kind == O_GRAPH && (k == K_NEXTTAB || k == K_EXE) && graph_tabs() == TB_GRAPH) {
+    /* (V110KEYS, measured: Statistics' too, and OK, as NEXTTAB) */
+    bool on = k == K_NEXTTAB || k == K_EXE || (k == K_OK && !sheet_mode);
+    if(out_kind == O_GRAPH && on && graph_tabs() == TB_GRAPH && sg_plane()) {
         int x = c1x, f = c1f, old = ctype;
         c1x = graphs[drawn].x;
         c1f = graphs[drawn].f;
@@ -3055,12 +2886,12 @@ static void key_out(int k)
         out_kind = O_G1RESULT;
         return;
     }
-    if(out_kind == O_GRAPH && k == K_NEXTTAB && graph_tabs() == TB_GRAPH_MORE) {
+    if(out_kind == O_GRAPH && on && graph_tabs() == TB_GRAPH_MORE) {
         graph_results(graph_calc_type());
         st3_pick_calc();        /* ST3: "Select Type of Statistics" over it (measured) */
         return;
     }
-    if(k == K_BACK || k == K_PREVTAB) { screen = SC_SETUP; if(gsel >= 0) rtop = 0; return; }
+    if(k == K_BACK || k == K_PREVTAB) { out_leave(); return; }
     if(k == K_TOOLS) { out_tools(); return; }
     if(out_kind == O_GRAPH) { st3_graph_key(k); return; }
     if(k == K_UP && otop > 0) otop--;
@@ -3097,6 +2928,8 @@ static void stat_offer(void)
 os_next_t stat_run(void)
 {
     if(!stat_inited) { stat_inited = true; lrow = 1; ltop = 1; stat_unpack(); }
+    /* V110KEYS (measured): another app was open: the List Editor's first cell again, the forms as they were */
+    if(!os_extras && os_last_app != os_cur_app) { screen = SC_LIST; lcol = lleft = 0; lrow = ltop = 1; row = rtop = 0; }
     if(preset_st >= 0) {
         stype = preset_st;
         row = rtop = 0;
@@ -3110,6 +2943,7 @@ os_next_t stat_run(void)
     }
     vars_app_hook(stat_pack);
     work_arrays();      /* before any gather(gx, ...) */
+    sm_ondata = set_v[SI_Q1Q3] == 1;
     /* another app may have shortened the list under the cursor */
     if(lrow > vars_list_len(lcol) + 1) {
         lrow = vars_list_len(lcol) + 1;
@@ -3127,7 +2961,7 @@ os_next_t stat_run(void)
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK && os_from_search && (screen == SC_LIST || screen == SC_SETUP)) return GO_HOME;     /* V110SEARCH */
         if(k == K_SETTINGS)
-            settings_menu(screen == SC_LIST ? draw_list : screen == SC_OUT ? draw_out : draw_form);
+            stat_settings(screen == SC_LIST ? draw_list : screen == SC_OUT ? draw_out : draw_form);
         else if(screen == SC_LIST) key_list(k);
         else if(screen == SC_OUT) key_out(k);
         else key_form(k);
@@ -3160,7 +2994,7 @@ bool stat_binom_from(double x, double n, double p, int tail)
         dupdate();
         int k = key_wait();
         if(k == K_HOME) { home = true; break; }
-        if(k == K_SETTINGS) settings_menu(screen == SC_OUT ? draw_out : draw_form);
+        if(k == K_SETTINGS) stat_settings(screen == SC_OUT ? draw_out : draw_form);
         else if(screen == SC_OUT) key_out(k);
         else key_form(k);
         if(go_home) { go_home = false; home = true; break; }
@@ -3178,13 +3012,14 @@ bool stat_binom_from(double x, double n, double p, int tail)
    as its setup form. */
 void stattests_pack(void);
 void stattests_unpack(void);
-#define STAT_STATE 1
+#define STAT_STATE 2        /* (1: a colour a list; V110KEYS: the coloured cells) */
 
 static void stat_pack(void)
 {
     vpack_t w;
     vp_begin(&w, STAT_STATE);
-    for(int i = 0; i < NLIST; i++) vp_u8(&w, list_colour[i]);
+    vp_u8(&w, ncellcol);
+    for(int i = 0; i < ncellcol; i++) { vp_u8(&w, cellcol[i].list); vp_u8(&w, cellcol[i].colour); vp_i32(&w, cellcol[i].row); }
     vp_u8(&w, screen == SC_OUT ? SC_SETUP : screen);
     vp_i32(&w, lcol); vp_i32(&w, lrow); vp_i32(&w, ltop); vp_i32(&w, lleft);
     vp_u8(&w, stype); vp_i32(&w, row); vp_i32(&w, rtop); vp_u8(&w, gsel);
@@ -3206,10 +3041,16 @@ static void stat_unpack(void)
 {
     stattests_unpack();
     vread_t r;
-    if(!vr_begin(&r, VA_APP_STAT, STAT_STATE)) return;
-    int lc[NLIST];
-    bool ok = true;
-    for(int i = 0; i < NLIST; i++) { lc[i] = vr_u8(&r); ok = ok && lc[i] < 16; }
+    bool old = false, ok = true;
+    if(!vr_begin(&r, VA_APP_STAT, STAT_STATE) && !(old = vr_begin(&r, VA_APP_STAT, 1))) return;
+    ncellcol = 0;
+    int nc = old ? NLIST : vr_u8(&r);
+    for(int i = 0; i < nc; i++) {
+        int l = vr_u8(&r);
+        if(old) continue;
+        cellcol[i].list = l; cellcol[i].colour = vr_u8(&r); cellcol[i].row = vr_i32(&r);
+        ok = ok && l < NLIST * VARS_FILES && cellcol[i].colour < POPUP_COLOURS;
+    }
     int sc = vr_u8(&r), a = vr_i32(&r), b = vr_i32(&r), c = vr_i32(&r), d = vr_i32(&r);
     int sty = vr_u8(&r), rw = vr_i32(&r), rt = vr_i32(&r), gs = vr_u8(&r);
     int ct = vr_i32(&r), x1 = vr_i32(&r), f1 = vr_i32(&r), x2 = vr_i32(&r), y2 = vr_i32(&r), f2 = vr_i32(&r);
@@ -3228,7 +3069,7 @@ static void stat_unpack(void)
          && in_range(x1, 0, NLIST - 1) && in_range(f1, -1, NLIST - 1) && in_range(x2, 0, NLIST - 1)
          && in_range(y2, 0, NLIST - 1) && in_range(f2, -1, NLIST - 1) && hw > 0 && tl > 0 && tl < 1 && tt <= 2;
     if(!ok) return;
-    memcpy(list_colour, lc, sizeof list_colour);
+    ncellcol = old ? 0 : nc;
     screen = sc; lcol = a; lrow = b; ltop = c; lleft = d;
     stype = sty; row = rw; rtop = rt; gsel = gs;
     ctype = ct; c1x = x1; c1f = f1; c2x = x2; c2y = y2; c2f = f2;
@@ -3252,174 +3093,52 @@ static void stat_unpack(void)
    status bar's chevron and the corner mark, Graph&Table's). Cursor keys on
    the graph pan by 36 pixels; + and - zoom by 2 about the middle (column
    192, row 120). */
-static uint16_t *st3_kept;      /* the graph's picture while Trace or y-Cal runs */
-static gwin_t st3_prev;
-static bool st3_prev_custom;
-static double st3_vman[6] = { -6.3, 6.3, 1, -3.1, 3.1, 1 };    /* Settings > View Window: Manual */
-
 static void st3_reset(void)
 {
-    st3_full = st3_vcustom = false;
-    st3_xscl = st3_yscl = 0;
+    st3_full = false;
+    sg_fn = -1;
+    sg_count++;
 }
 
-static void st3_view_apply(void)
-{
-    if(st3_vcustom) { win = st3_view; return; }
-    if(set_view != 1) return;
-    /* Manual: the View Window's own values (as Graph&Table maps them: x from
-       column 3 over 378 columns, y over the plot's rows) */
-    int bottom = st3_full ? 213 : 191;
-    if(!(st3_vman[1] > st3_vman[0]) || !(st3_vman[4] > st3_vman[3])) return;
-    win.xmin = st3_vman[0];
-    win.xs = 378 / (st3_vman[1] - st3_vman[0]);
-    win.y0 = st3_vman[3];
-    win.row0 = bottom;
-    win.ys = (bottom - 27) / (st3_vman[4] - st3_vman[3]);
-    st3_xscl = st3_vman[2];
-    st3_yscl = st3_vman[5];
-}
-
-/* the window as it is now drawn, to change */
-static void st3_take(void)
-{
-    if(!st3_vcustom) { st3_view = win; st3_vcustom = true; }
-}
-
-static void st3_zoom_by(double f)
-{
-    st3_prev = st3_vcustom ? st3_view : win;
-    st3_prev_custom = st3_vcustom;
-    st3_take();
-    gwin_t *w = &st3_view;
-    double rc = st3_full ? 120.5 : 109;    /* measured: + about row 120.5 */
-    double xc = w->xmin + 189 / w->xs, yc = w->y0 + (w->row0 - rc) / w->ys;
-    w->xs *= f;
-    w->ys *= f;
-    w->xmin = xc - 189 / w->xs;
-    w->y0 = yc - (w->row0 - rc) / w->ys;
-    st3_full = true;
-}
-
-/* Tools > Zoom: Box, In, Out, Square, Integer, Round, Original, In/Out Factors, Previous */
-static void st3_zoom_box(void), st3_zoom_center(bool in), st3_behind(void);
-void gt_zoom_factors(void (*under)(void));
-void gt_status_prompt(char const *text);
-extern double gt_zfx, gt_zfy;
-static void st3_zoom_item(int q)
-{
-    if(q == 1 || q == 2) st3_zoom_center(q == 1);      /* APPS1: a centre picked first (measured) */
-    else if(q == 7) { popup_whole_frame = true; gt_zoom_factors(st3_behind); popup_whole_frame = false; }
-    else if(q == 3 || q == 4 || q == 5) {
-        st3_zoom_by(1);
-        gwin_t *w = &st3_view;
-        double xc = w->xmin + 189 / w->xs, rc = st3_full ? 120.5 : 109, yc = w->y0 + (w->row0 - rc) / w->ys;
-        if(q == 3) w->ys = w->xs;                                   /* Square: a unit as tall as wide */
-        if(q == 4) w->xs = w->ys = 1;                               /* Integer: a unit a dot */
-        if(q == 5) {                                                /* Round: the dot value rounded */
-            double d = 1 / w->xs, p = pow(10, floor(log10(d)));
-            w->xs = 1 / (round(d / p) * p);
-        }
-        w->xmin = xc - 189 / w->xs;
-        w->y0 = yc - (w->row0 - rc) / w->ys;
-    }
-    else if(q == 0) st3_zoom_box();
-    else if(q == 6) { st3_prev = win; st3_prev_custom = st3_vcustom; st3_vcustom = false; }
-    else if(q == 8) {
-        gwin_t w = st3_vcustom ? st3_view : win;
-        bool c = st3_vcustom;
-        st3_view = st3_prev;
-        st3_vcustom = st3_prev_custom;
-        st3_prev = w;
-        st3_prev_custom = c;
-    }
-}
-
-/* the cursor keys and + / - on the drawn graph */
+/* the keys on the drawn graph: Graph&Table's (the arrows, + and -, PAGE DOWN and PAGE UP) */
 static void st3_graph_key(int k)
 {
-    if(graphs[drawn].type == G_PIE || graphs[drawn].type == G_BAR) return;
-    if(k == K_PLUS) { st3_zoom_by(2); return; }
-    if(k == K_MINUS) { st3_zoom_by(0.5); return; }
-    if(k != K_LEFT && k != K_RIGHT && k != K_UP && k != K_DOWN) return;
-    st3_take();
-    if(k == K_RIGHT) st3_view.xmin += 36 / st3_view.xs;
-    if(k == K_LEFT) st3_view.xmin -= 36 / st3_view.xs;
-    if(k == K_UP) st3_view.y0 += 36 / st3_view.ys;
-    if(k == K_DOWN) st3_view.y0 -= 36 / st3_view.ys;
-    st3_full = true;
+    if(k == K_SHIFT && os_shift_unused) st3_full = true;
+    if(!sg_plane() || k == K_SHIFT || k == K_ALPHA) return;
+    sg_in();
+    gt_graph_key(k);
+    sg_out();
 }
 
-/* Tools > View Window: Graph&Table's form on this graph's window (Graph&Table's
-   own window is put back after) */
-static void st3_behind(void) { st3_bare = false; draw_graph(); }
-static void st3_view_window(void)
-{
-    double keep[6] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl };
-    gwin_t w = win;
-    int bottom = st3_full ? 213 : 191;
-    gt_xmin = w.xmin;
-    gt_xmax = w.xmin + 378 / w.xs;
-    gt_xscl = st3_xscl > 0 ? st3_xscl : tick_step(w.xs);
-    gt_ymax = w.y0 + (w.row0 - 27) / w.ys;
-    gt_ymin = w.y0 + (w.row0 - bottom) / w.ys;
-    gt_yscl = st3_yscl > 0 ? st3_yscl : tick_step(w.ys);
-    double was[6] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl };
-    gt_view_window(st3_behind, false);
-    double now[6] = { gt_xmin, gt_xmax, gt_xscl, gt_ymin, gt_ymax, gt_yscl };
-    if(memcmp(was, now, sizeof was) && gt_xmax > gt_xmin && gt_ymax > gt_ymin) {
-        st3_prev = w;
-        st3_prev_custom = st3_vcustom;
-        st3_view.xmin = gt_xmin;
-        st3_view.xs = 378 / (gt_xmax - gt_xmin);
-        st3_view.y0 = gt_ymin;
-        st3_view.row0 = bottom;
-        st3_view.ys = (bottom - 27) / (gt_ymax - gt_ymin);
-        st3_vcustom = true;
-        st3_xscl = gt_xscl;
-        st3_yscl = gt_yscl;
-        memcpy(st3_vman, now, sizeof now);
-    }
-    gt_xmin = keep[0]; gt_xmax = keep[1]; gt_xscl = keep[2];
-    gt_ymin = keep[3]; gt_ymax = keep[4]; gt_yscl = keep[5];
-}
-
-/* What Trace stands on: graph g's data (gx, gy, gf), its fit and its classes */
-static struct { int g, n, i, col, nc; sm_reg_t r; int ty; double cnt[64]; } st3t;
+/* What Trace stands on: graph g's data (gx, gy, gf), its fit and its classes. g ST3_FN: Draw Function's, ST3_REG: the
+   Regression Graph tab's regression (measured: the one drawn last; Trace and y-Cal begin with it) */
+enum { ST3_FN = 3, ST3_REG, ST3_N };
+static int const st3_order[ST3_N] = { ST3_REG, 0, 1, 2, ST3_FN };
+static int st3_reg_graph(int ty);
+static int st3_reg_ty(void) { return st3_rg_extra >= 0 ? st3_rg_extra : ctype - C_REG0; }
+static struct { int g, n, i, col, nc; sm_reg_t r; int ty; double cnt[64], x; } st3t;
 static bool st3_load(int g);
 
-/* The picture under the pointer: drawn once, then copied back on each key */
+/* The picture under the pointer (gt_graph.c keeps it between the keys) */
 static void st3_picture(void)
 {
-    if(st3_kept && !OS_SLOW) {
-        memcpy(gint_vram, st3_kept, sizeof(uint16_t) * DWIDTH * DHEIGHT);
-        COST_ADD(COST_COPY, DWIDTH * DHEIGHT);
-        return;
-    }
-    st3_full = st3_bare = true;
-    draw_graph();
-    st3_bare = false;
-    st3_load(st3t.g);       /* the plot used gx, gy, gf for every graph */
-    if(OS_SLOW) return;
-    if(!st3_kept) st3_kept = malloc(sizeof(uint16_t) * DWIDTH * DHEIGHT);
-    if(!st3_kept) return;
-    memcpy(st3_kept, gint_vram, sizeof(uint16_t) * DWIDTH * DHEIGHT);
-    COST_ADD(COST_COPY, DWIDTH * DHEIGHT);
+    st3_stale = false;
+    gt_draw_bare();
+    if(st3_stale && st3t.g != ST3_FN) st3_load(st3t.g);
 }
-static void st3_drop_picture(void) { free(st3_kept); st3_kept = NULL; }
 
 static bool st3_traceable(int t)
 {
-    return t == G_SCATTER || t == G_XYLINE || t == G_BOX || t == G_HIST || t == G_BROKEN || t >= G_LINEAR;
+    return t != G_NONE && t != G_PIE;
 }
 
 static bool st3_load(int g)
 {
-    graph_t const *p = &graphs[g];
+    graph_t const *p = &graphs[g == ST3_REG ? drawn : g];
     char const *why = NULL;
-    int t = p->type;
+    int t = g == ST3_REG ? st3_reg_graph(st3_reg_ty()) : p->type;
     st3t.g = g;
-    st3t.n = gather_g(p, &why);
+    st3t.n = g == ST3_REG ? gather(p->x, p->y, p->f, gx, gy, gf, &why) : gather_g(p, &why);
     if(!st3t.n) return false;
     if(t >= G_LINEAR) {
         static int const kind[] = { REG_AXB, REG_MEDMED, REG_QUAD, REG_CUBIC, REG_QUART, REG_LOG,
@@ -3427,27 +3146,23 @@ static bool st3_load(int g)
         st3t.ty = kind[t - G_LINEAR];
         if(!sm_regress(st3t.ty, st3t.n, gx, gy, gf, &st3t.r)) return false;
     }
-    if(t == G_BOX && !sm_one(gx, gf, st3t.n, &one)) return false;
+    if((t == G_BOX || t == G_NORMAL) && !sm_one(gx, gf, st3t.n, &one)) return false;
+    if(t == G_NPP) npp_points(st3t.n);
     if(t == G_HIST || t == G_BROKEN) {
-        st3t.nc = 0;
-        memset(st3t.cnt, 0, sizeof st3t.cnt);
-        for(int i = 0; i < st3t.n; i++) {
-            int k = (int)floor((gx[i] - hist_start) / hist_width + 1e-9);
-            if(k < 0 || k >= 63) continue;
-            st3t.cnt[k] += gf[i];
-            if(k + 1 > st3t.nc) st3t.nc = k + 1;
-        }
+        double top;
+        st3t.nc = classes(st3t.n, st3t.cnt, &top);
         if(!st3t.nc) return false;
     }
     return true;
 }
 
-static double st3_curve_x(int col) { return win.xmin + (col - GDX - 3) / win.xs; }
-
 static void st3_label(int g, uint16_t c)
 {
+    if(g == ST3_FN) { gt_fn_label(sg_fn); return; }
     char t[16];
-    snprintf(t, sizeof t, "StatGraph%d", g + 1);
+    if(g == ST3_REG) snprintf(t, sizeof t, "Regression");
+    else if(graphs[g].type == G_BAR) snprintf(t, sizeof t, "Data1");
+    else snprintf(t, sizeof t, "StatGraph%d", g + 1);
     gt_readout(0, 24, c, t);
 }
 
@@ -3463,9 +3178,10 @@ static void st3_xy(double x, double y, uint16_t c, char const *yname)
 }
 
 /* Graph&Table's pointer; inside it the OS paints 0xffdf, not white (measured) */
+void stat_point(int cx, int cy) { st3_point(cx, cy); }
 static void st3_point(int cx, int cy)
 {
-    if(!(cx >= 3 && cx <= PX1 && cy >= 27 && cy <= PY1)) return;
+    if(!(cx >= PX0 && cx <= PX1 && cy >= PY0 && cy <= PY1)) return;
     uint16_t keep[19][19];
     for(int r = 0; r < 19; r++)
         for(int c = 0; c < 19; c++) {
@@ -3486,22 +3202,41 @@ static void st3_point(int cx, int cy)
         }
 }
 
+/* the traced curve's y */
+static double st3_y(double x)
+{
+    if(st3t.g != ST3_REG && graphs[st3t.g].type == G_NORMAL) {
+        double u = (x - one.mean) / one.sd;
+        return exp(-u * u / 2) / (one.sd * sqrt(2 * DM_PI));
+    }
+    return sm_eval(st3t.ty, &st3t.r, x);
+}
 static void st3_trace_screen(void)
 {
     st3_picture();
-    graph_t const *p = &graphs[st3t.g];
-    int t = p->type;
-    bool black = t == G_BOX || t == G_HIST || t == G_BROKEN;
+    if(st3t.g == ST3_FN) {      /* V110KEYS (measured): Draw Function's, X= and Y= in black */
+        bool ok;
+        double y = gt_fval(sg_fn, st3t.x, &ok);
+        st3_label(ST3_FN, 0);
+        if(ok) {
+            st3_point(gcol(st3t.x), grow(y));
+            st3_xy(st3t.x, y, OS_BLACK, "Y");
+        }
+        return;
+    }
+    graph_t const *p = &graphs[st3t.g == ST3_REG ? drawn : st3t.g];
+    int t = st3t.g == ST3_REG ? G_LINEAR : p->type;
+    bool black = t == G_BOX || t == G_HIST || t == G_BAR;
     uint16_t c = black ? OS_BLACK : popup_colours[p->colour];
     st3_label(st3t.g, c);
-    if(t == G_SCATTER || t == G_XYLINE) {
+    if(st3t.g == ST3_REG) c = OS_BLACK;
+    if(t == G_SCATTER || t == G_XYLINE || t == G_NPP) {
         int i = st3t.i;
         st3_point(gcol(gx[i]), grow(gy[i]));
         st3_xy(gx[i], gy[i], c, "Y");
     }
-    else if(t >= G_LINEAR) {
-        double x = st3_curve_x(st3t.col), y = sm_eval(st3t.ty, &st3t.r, x);
-        if(fabs(x) < 1e-12 / win.xs) x = 0;
+    else if(t >= G_LINEAR || t == G_NORMAL) {
+        double x = gt_col_x(st3t.col), y = st3_y(x);
         if(isfinite(y)) {
             st3_point(st3t.col, grow(y));
             st3_xy(x, y, c, "Y");
@@ -3511,13 +3246,22 @@ static void st3_trace_screen(void)
         static char const *const names[5] = { "minX", "Q1", "Med", "Q3", "maxX" };
         double v[5] = { one.min, one.q1, one.med, one.q3, one.max };
         int i = st3t.i;
-        st3_point(gcol(v[i]), 69 + GDY);
+        st3_point(gcol(v[i]), BOX_ROW(69));
         char s[24], tx[32];
         ev_num_text(v[i], 10, NEG, s, sizeof s);
         gt_readout(0, at_bottom(198), c, names[i]);
         gt_readout(60, at_bottom(198), c, "=");     /* measured: "=" at 60, the value from 62 + its width */
         gt_readout(62 + os_text_width(OSF_MENU, "="), at_bottom(198), c, s);
         (void)tx;
+    }
+    else if(t == G_BAR) {           /* (measured: the bar's number, f= its value) */
+        char n[8], v[24], f[32];
+        st3_point(gcol(st3t.i + 0.75), grow(gx[st3t.i]));
+        snprintf(n, sizeof n, "%d", st3t.i + 1);
+        gt_readout(0, at_bottom(198), c, n);
+        ev_num_text(gx[st3t.i], 10, NEG, v, sizeof v);
+        snprintf(f, sizeof f, "f=%s", v);
+        gt_readout(at_mid_x(192), at_bottom(198), c, f);
     }
     else {
         int i = st3t.i;
@@ -3529,8 +3273,9 @@ static void st3_trace_screen(void)
 
 static int st3_last(void)
 {
+    if(st3t.g >= ST3_FN) return 0;
     int t = graphs[st3t.g].type;
-    if(t == G_SCATTER || t == G_XYLINE) return st3t.n - 1;
+    if(t == G_SCATTER || t == G_XYLINE || t == G_NPP || t == G_BAR) return st3t.n - 1;
     if(t == G_BOX) return 4;
     if(t == G_HIST || t == G_BROKEN) return st3t.nc - 1;
     return 0;
@@ -3538,31 +3283,44 @@ static int st3_last(void)
 
 static bool st3_start(int g)
 {
-    if(!st3_traceable(graphs[g].type) || !st3_load(g)) return false;
+    if(g == ST3_FN) {
+        if(sg_fn < 0 || !gt_yfn(sg_fn)) return false;
+        st3t.g = g;
+        return true;
+    }
+    if(g == ST3_REG) {
+        if(out_kind != O_RGRAPH || st3_reg_ty() < 0 || !st3_load(g)) return false;
+    }
+    else if(!st3_traceable(graphs[g].type) || !st3_load(g)) return false;
     st3t.i = 0;
-    st3t.col = 192 + GDX;
+    st3t.col = (GX0 + GX1) / 2;
     return true;
 }
 
 static void st3_trace(void)
 {
-    st3_drop_picture();
-    int g = drawn;
-    while(g < 3 && !st3_start(g)) g++;
-    if(g >= 3) return;
+    int at = 0;
+    while(at < ST3_N && !st3_start(st3_order[at])) at++;
+    if(at == ST3_N) return;
+    if(st3t.g == ST3_FN) st3t.x = gt_col_x((GX0 + GX1) / 2);
     key_wait_release();
     while(1) {
         st3_trace_screen();
         dupdate();
         int k = key_wait();
         if(k == K_HOME) go_home = true;
-        if(k == K_BACK || k == K_AC || k == K_EXE || k == K_HOME) break;
-        int t = graphs[st3t.g].type;
-        if(k == K_LEFT || k == K_RIGHT) {
-            if(t >= G_LINEAR) {
+        if(k == K_BACK || k == K_AC || k == K_HOME) break;          /* (V110KEYS, measured: OK and EXE do nothing) */
+        int t = st3t.g == ST3_FN ? G_NONE : st3t.g == ST3_REG ? G_LINEAR : graphs[st3t.g].type;
+        if((k == K_LEFT || k == K_RIGHT) && st3t.g == ST3_FN) {     /* (measured: the point's column, if past it, then 3 a key) */
+            int dir = k == K_RIGHT ? 1 : -1, col = gcol(st3t.x);
+            if((gt_col_x(col) - st3t.x) * dir <= 1e-9 * (gt_xmax - gt_xmin)) col += 3 * dir;
+            if(col >= TX0 && col <= TX1) st3t.x = gt_col_x(col);
+        }
+        else if(k == K_LEFT || k == K_RIGHT) {
+            if(t >= G_LINEAR || t == G_NORMAL) {
                 st3t.col += k == K_RIGHT ? 3 : -3;
-                if(st3t.col < 3) st3t.col += 3;
-                if(st3t.col > PX1) st3t.col -= 3;
+                if(st3t.col < TX0) st3t.col += 3;
+                if(st3t.col > TX1) st3t.col -= 3;
             }
             else {
                 st3t.i += k == K_RIGHT ? 1 : -1;
@@ -3571,147 +3329,151 @@ static void st3_trace(void)
             }
         }
         if(k == K_UP || k == K_DOWN) {
-            int from = st3t.g;
+            int from = st3t.g, i = st3t.i, col = st3t.col;
+            /* the function is met at the x the pointer was on, and the graph again where it was left (measured) */
+            if(t == G_SCATTER || t == G_XYLINE) st3t.x = gx[i];
+            else if(t >= G_LINEAR) st3t.x = gt_col_x(col);
+            else if(t != G_NONE) st3t.x = gt_col_x((GX0 + GX1) / 2);
             bool moved = false;
-            for(int s = 1; s < 3 && !moved; s++) {
-                int h = (from + (k == K_DOWN ? s : 3 - s)) % 3;
-                moved = graphs[h].type != G_NONE && st3_start(h);
+            for(int s = 1; s < ST3_N && !moved; s++) {
+                int to = (at + (k == K_DOWN ? s : ST3_N - s)) % ST3_N;
+                if((moved = st3_start(st3_order[to]))) at = to;
             }
-            if(!moved) { int i = st3t.i, col = st3t.col; st3_start(from); st3t.i = i; st3t.col = col; }
+            if(!moved) st3_start(from);
+            st3t.col = col;         /* (V110KEYS, measured: one column for every curve) */
+            if(!moved || from == ST3_FN) st3t.i = i;
+            if(st3t.g != ST3_FN && st3t.i > st3_last()) st3t.i = st3_last();
         }
     }
-    st3_drop_picture();
-    st3_full = true;
 }
 
-/* APPS1: Tools > Zoom on a statistics graph (emulator, 9 Dec 2026), as Graph&Table's, over the
-   whole plot: a prompt on the status line, the pointer from the middle (column 192, row 120;
-   a value is read at the row's middle), 3 dots a key, X= and Y= in black, the zoom's word
-   (BOX, IN, OUT) above them on the right. Box: "Select range start point", OK, "Select range
-   end point" with the box drawn from the first corner (magenta, 3 dots thick), OK zooms to it,
-   the grid keeping its spacing. In / Out: "Select center position", OK: the window centred
-   there, scaled by the Zoom In/Out Factors (Graph&Table's, 2 and 2 at first). */
-static bool st3_pick(char const *status, char const *what, bool box, int c0, int r0, int *pcol, int *prow,
-                     double *px, double *py)
-{
-    int col = *pcol, row = *prow;
-    key_wait_release();
-    while(1) {
-        st3_picture();
-        double x = st3_curve_x(col), y = win.y0 + (win.row0 + GDY - row - 0.5) / win.ys;
-        if(fabs(x) < 1e-12 / win.xs) x = 0;
-        if(fabs(y) < 1e-12 / win.ys) y = 0;
-        gt_status_prompt(status);
-        if(box) {
-            int xa = c0 < col ? c0 : col, xb = c0 < col ? col : c0, ya = r0 < row ? r0 : row, yb = r0 < row ? row : r0;
-            for(int i = xa - 1; i <= xb + 1; i++) for(int d = -1; d <= 1; d++) { gpx(i, ya + d, 0xf81f); gpx(i, yb + d, 0xf81f); }
-            for(int i = ya - 1; i <= yb + 1; i++) for(int d = -1; d <= 1; d++) { gpx(xa + d, i, 0xf81f); gpx(xb + d, i, 0xf81f); }
-        }
-        st3_point(col, row);
-        st3_xy(x, y, OS_BLACK, "Y");
-        gt_readout(at_right(379) - os_text_width(OSF_MENU, what), at_bottom(174), OS_BLACK, what);
-        dupdate();
-        int k = key_wait();
-        if(k == K_HOME) go_home = true;
-        if(k == K_BACK || k == K_AC || k == K_HOME) return false;
-        if(k == K_OK || k == K_EXE) { *pcol = col; *prow = row; *px = x; *py = y; return true; }
-        if(k == K_RIGHT) col += 3;
-        if(k == K_LEFT) col -= 3;
-        if(k == K_UP) row -= 3;
-        if(k == K_DOWN) row += 3;
-        if(col < 3) col = 3;
-        if(col > PX1) col = PX1;
-        if(row < 27) row = 27;
-        if(row > PY1) row = PY1;
-    }
-}
-
-static void st3_zoom_box(void)
-{
-    st3_drop_picture();
-    int col = 192 + GDX, row = 120 + GDY;
-    double x0, y0, x, y;
-    if(st3_pick("Select range start point", "BOX", false, 0, 0, &col, &row, &x0, &y0)) {
-        int c0 = col, r0 = row;
-        while(st3_pick("Select range end point", "BOX", true, c0, r0, &col, &row, &x, &y)) {
-            if(x == x0 || y == y0) continue;
-            st3_prev = st3_vcustom ? st3_view : win;
-            st3_prev_custom = st3_vcustom;
-            if(!(st3_xscl > 0)) st3_xscl = tick_step(win.xs);
-            if(!(st3_yscl > 0)) st3_yscl = tick_step(win.ys);
-            st3_view.xmin = x < x0 ? x : x0;
-            st3_view.xs = 378 / fabs(x - x0);
-            st3_view.y0 = y < y0 ? y : y0;
-            st3_view.row0 = 213.5;      /* (so a row's middle reads as the OS's window does: measured) */
-            st3_view.ys = (213 - 27) / fabs(y - y0);
-            st3_vcustom = true;
-            break;
-        }
-    }
-    st3_drop_picture();
-    st3_full = true;
-}
-
-static void st3_zoom_center(bool in)
-{
-    st3_drop_picture();
-    int col = 192 + GDX, row = 120 + GDY;
-    double x, y;
-    if(st3_pick("Select center position", in ? "IN" : "OUT", false, 0, 0, &col, &row, &x, &y)) {
-        st3_prev = st3_vcustom ? st3_view : win;
-        st3_prev_custom = st3_vcustom;
-        if(!(st3_xscl > 0)) st3_xscl = tick_step(win.xs);
-        if(!(st3_yscl > 0)) st3_yscl = tick_step(win.ys);
-        st3_view = win;
-        st3_view.xs = in ? win.xs * gt_zfx : win.xs / gt_zfx;
-        st3_view.ys = in ? win.ys * gt_zfy : win.ys / gt_zfy;
-        st3_view.xmin = x - 189 / st3_view.xs;
-        st3_view.y0 = y - (st3_view.row0 - 120 - 0.5) / st3_view.ys;
-        st3_vcustom = true;
-    }
-    st3_drop_picture();
-    st3_full = true;
-}
-
-/* Graph Solve > y-Cal on a regression graph (measured): "X:" over the graph
-   (StatGraph1 at the top), then the pointer on the curve, X= and Y= in black;
-   EXE asks again, BACK leaves */
+/* Graph Solve > y-Cal on a regression graph or Draw Function's (measured): "X:" over the graph
+   (its name at the top), then the pointer on the curve, X= and Y= in black; any key asks
+   again, BACK leaves */
 static double st3_yx;
-static bool st3_yshow;
+static bool st3_yshow, st3_ymany;
+static bool st3_yval(double x, double *y)
+{
+    bool ok = true;
+    *y = st3t.g == ST3_FN ? gt_fval(sg_fn, x, &ok) : sm_eval(st3t.ty, &st3t.r, x);
+    return ok && isfinite(*y);
+}
 static void st3_ycal_screen(void)
 {
     st3_picture();
-    st3_label(st3t.g, popup_colours[graphs[st3t.g].colour]);
-    if(!st3_yshow) return;
-    double y = sm_eval(st3t.ty, &st3t.r, st3_yx);
-    if(!isfinite(y)) return;
+    if(st3_ymany) os_status(&img_gt_status_select);
+    st3_label(st3t.g, st3t.g == ST3_FN ? 0 : popup_colours[graphs[st3t.g == ST3_REG ? drawn : st3t.g].colour]);
+    double y;
+    if(!st3_yshow || !st3_yval(st3_yx, &y)) return;
     st3_point(gcol(st3_yx), grow(y));
     st3_xy(st3_yx, y, OS_BLACK, "Y");
 }
 
-static void st3_ycal(void)
+/* the graphs y-Cal has: the regressions and Draw Function's */
+static bool st3_ystart(int g)
 {
-    st3_drop_picture();
-    int g = -1;
-    for(int i = 0; i < 3 && g < 0; i++)
-        if(graphs[i].type >= G_LINEAR && st3_load(i)) g = i;
-    if(g < 0) return;
-    st3_yshow = false;
-    while(1) {
-        double v;
-        if(!gt_ask_number("X:", &v, 0, st3_ycal_screen)) break;
-        st3_yx = v;
-        st3_yshow = true;
-        st3_ycal_screen();
-        dupdate();
-        int k = key_wait();
-        if(k == K_HOME) go_home = true;
-        if(k != K_EXE && k != K_OK) break;
-    }
-    st3_drop_picture();
-    st3_full = true;
+    if(g < ST3_FN && graphs[g].type < G_LINEAR) return false;
+    return st3_start(g);
 }
 
+static int st3_ynext(int at, int k)
+{
+    do at = (at + (k == K_DOWN ? 1 : ST3_N - 1)) % ST3_N; while(!st3_ystart(st3_order[at]));
+    return at;
+}
+
+/* With more than one (measured): "Select graph", UP / DOWN go through them, the pointer in the middle of the one
+   picked; OK, EXE or a digit asks for x. EXE asks again over the result, UP / DOWN go on to another graph */
+static void st3_ycal(void)
+{
+    int at = -1, n = 0;
+    for(int i = ST3_N - 1; i >= 0; i--) if(st3_ystart(st3_order[i])) { at = i; n++; }
+    if(at < 0) return;
+    st3_ymany = n > 1;
+    st3_yshow = false;
+    bool result = false;
+    int first = -1;
+    while(1) {
+        int k;
+        if(st3_ymany && !result) {
+            st3_ycal_screen();
+            double x = gt_col_x((GX0 + GX1) / 2), y;
+            if(st3_yval(x, &y)) st3_point(gcol(x), grow(y));
+            dupdate();
+            k = key_wait();
+            if(k == K_HOME) go_home = true;
+            if(k == K_BACK || k == K_AC || k == K_HOME) break;
+            if(k == K_UP || k == K_DOWN) { at = st3_ynext(at, k); continue; }
+            if(k != K_OK && k != K_EXE && !types_something(k)) continue;
+            first = types_something(k) ? k : -1;
+        }
+        m2_no_box = true;               /* (measured: the cursor alone while it is empty) */
+        bool ok = gt_ask_number("X:", &st3_yx, first, st3_ycal_screen);
+        m2_no_box = false;
+        first = -1;
+        if(!ok) break;
+        st3_yshow = result = true;
+        st3_ycal_screen();
+        dupdate();
+        k = key_wait();
+        if(k == K_HOME) go_home = true;
+        if(k == K_BACK || k == K_AC || k == K_HOME) break;
+        st3_yshow = k == K_EXE || k == K_OK;
+        if(st3_ymany && (k == K_UP || k == K_DOWN)) { at = st3_ynext(at, k); result = false; }
+    }
+    st3_ymany = false;
+}
+
+/* Tools > Draw Function (measured): the function memories, the one picked drawn over the graphs in its colour and
+   line until another tab is opened (an empty one: the one before stays) */
+static int fn_pick(char const *title, void (*behind)(void));
+static void sg_under(void) { sg_in(); gt_hold_graph(); gt_behind_tool(); sg_out(); }
+static bool st3_draw_function(void)
+{
+    int q = fn_pick("Draw Function", sg_under);
+    if(q < 0) return false;
+    if(!vars_fn_empty(q)) {
+        gt_fn_reload();
+        sg_fn = q;
+        sg_count++;
+    }
+    return true;
+}
+
+/* One of Tools' rows on a graph; false: BACK from its list */
+enum { GTL_FUNCTION, GTL_TRACE, GTL_ZOOM, GTL_VWINDOW, GTL_SKETCH, GTL_SOLVE };
+static bool sg_tool(int item)
+{
+    static char const *const zooms[9] = { "Zoom Box", "Zoom In", "Zoom Out", "Zoom Square",
+        "Zoom Integer", "Zoom Round", "Zoom Original", "Zoom In/Out Factors", "Zoom Previous" };
+    static char const *const sketches[8] = { "Clear Screen", "Plot", "Line", "Circle",
+        "Vertical Line", "Horizontal Line", "Pen", "Text" };
+    static uint8_t const sketch_of[8] = { 0, 4, 5, 6, 7, 8, 9, 10 };        /* Graph&Table's numbers for them */
+    static char const *const solves[1] = { "y-Cal" };
+    int q = 0;
+    if(item == GTL_FUNCTION) { if(!st3_draw_function()) return false; }
+    if(item == GTL_ZOOM && (q = labels_menu("Tools > Zoom", zooms, 9, 0, draw_graph)) < 0) return false;
+    if(item == GTL_SKETCH && (q = labels_menu("Tools > Sketch", sketches, 8, 0, draw_graph)) < 0) return false;
+    if(item == GTL_SOLVE && labels_menu("Tools > Graph Solve", solves, 1, 0, draw_graph) < 0) return false;
+    sg_in();
+    gt_hold_graph();
+    popup_whole_frame = true;
+    if(item == GTL_TRACE) st3_trace();
+    if(item == GTL_ZOOM) gt_zoom(q + 1);
+    if(item == GTL_VWINDOW) {
+        gt_vw_preset = false;
+        gt_view_window(gt_behind_tool, false);
+        /* (measured: Setup once a value is entered, the same one too; CG100+ shows the new window) */
+        if(gt_vw_preset && !os_extras) out_leave();
+        gt_vw_preset = false;
+    }
+    if(item == GTL_SKETCH) gt_sketch(sketch_of[q]);
+    if(item == GTL_SOLVE) st3_ycal();
+    popup_whole_frame = false;
+    gt_graph_full = true;
+    sg_out();
+    return true;
+}
 
 //--- ST3: from a graph to its numbers ------------------------------------------------------
 /* Measured on OS 02.20 (emulator, 2 Dec 2026), Graph1 Scatter: > on the Graph tab
@@ -3722,8 +3484,6 @@ static void st3_ycal(void)
    drawn over it, the tab bar goes), Draw Function, Trace, Zoom, View Window,
    Sketch, Graph Solve. Results > Tools > Save Function: "Save Function" with
    y1: .. y20:. */
-static int st3_rg_extra = -1;           /* Draw Regression Graph's choice (a REG_ type), or -1 */
-
 static void st3_pick_calc(void)
 {
     popitem_t it[13];
@@ -3732,7 +3492,7 @@ static void st3_pick_calc(void)
         it[i].value = NULL;
         it[i].flags = POP_CHECK_ANY | (i + 1 == ctype ? POP_CHECK : 0);
     }
-    int q = menu("Select Type of Statistics", it, 13, ctype - 1, draw_text_results);
+    int q = menu("Select Type of Statistics", it, 13, 0, draw_text_results);       /* (measured: the first row, whichever is ticked) */
     if(q >= 0) graph_results(q + 1);
 }
 
@@ -3750,41 +3510,25 @@ static void st3_overlay(int ty)
 {
     graph_t g = graphs[drawn];
     g.type = st3_reg_graph(ty);
-    if(g.type != G_NONE) plot_graph(&g, false);
-}
-
-static void st3_draw_rgraph(void)
-{
-    blank();
-    status_bar();
-    bool first = true;
-    for(int i = 0; i < 3; i++)
-        if(graphs[i].type != G_NONE) {
-            if(first) drawn = i;
-            plot_graph(&graphs[i], first);
-            first = false;
-        }
-    if(ctype >= C_REG0) st3_overlay(ctype - C_REG0);
-    if(st3_rg_extra >= 0) st3_overlay(st3_rg_extra);
-    if(st3_full) { if(!st3_bare) gt_full_peek(); return; }
-    /* "Results | Regression Graph", the second one chosen */
-    stat_tabs_test(1);
-    bar(212, at_bottom(195), 336, at_bottom(214), OS_WHITE);
-    put_text(274 - os_text_width(OSF_MENU, "Regression Graph") / 2, at_bottom(195), OSF_MENU,
-             OS_BLACK, "Regression Graph");
+    if(g.type != G_NONE) plot_graph(&g);
 }
 
 static void st3_open_rgraph(void)
 {
     st3_rg_extra = -1;
-    st3_full = false;
-    st3_vcustom = false;
+    st3_reset();
     out_kind = O_RGRAPH;
 }
 
 static void st3_rgraph_key(int k)
 {
-    if(k == K_PREVTAB) { out_kind = O_GRESULT; st3_full = false; st3_vcustom = false; return; }
+    if(k == K_PREVTAB) {
+        int extra = st3_rg_extra;
+        out_kind = O_GRESULT;
+        st3_reset();
+        if(extra >= 0) graph_results(C_REG0 + extra);       /* (measured: the one drawn last) */
+        return;
+    }
     if(k == K_TOOLS) { st3_rgraph_tools(); return; }
     st3_graph_key(k);
 }
@@ -3793,24 +3537,24 @@ static void st3_rgraph_tools(void)
 {
     static char const *const a[7] = { "Draw Regression Graph", "Draw Function", "Trace", "Zoom",
         "View Window", "Sketch", "Graph Solve" };
-    static char const *const zooms[9] = { "Zoom Box", "Zoom In", "Zoom Out", "Zoom Square",
-        "Zoom Integer", "Zoom Round", "Zoom Original", "Zoom In/Out Factors", "Zoom Previous" };
     static int const kind[11] = { REG_AXB, REG_MEDMED, REG_QUAD, REG_CUBIC, REG_QUART, REG_LOG,
         REG_EXPE, REG_EXPAB, REG_POWER, REG_SIN, REG_LOGISTIC };
     char const *regs[11];
     for(int i = 0; i < 11; i++) regs[i] = calc_list[C_REG0 + kind[i]];
-    int r = labels_menu("Tools", a, 7, (1u << 0) | (1u << 3) | (1u << 5) | (1u << 6), st3_draw_rgraph);
-    if(r == 0) {
-        int q = labels_menu("Tools > Draw Regression Graph", regs, 11, 0, st3_draw_rgraph);
-        if(q >= 0) { st3_rg_extra = kind[q]; st3_full = true; }
+    int at = 0;
+    while(!go_home) {
+        menu_at = at;
+        int r = labels_menu("Tools", a, 7, (1u << 0) | (1u << 3) | (1u << 5) | (1u << 6), draw_graph);
+        if(r < 0) { st3_full = true; return; }
+        at = r;
+        if(r) { if(sg_tool(r - 1)) return; continue; }
+        int q = labels_menu("Tools > Draw Regression Graph", regs, 11, 0, draw_graph);
+        if(q < 0) continue;
+        st3_rg_extra = kind[q];
+        st3_full = true;
+        sg_count++;
+        return;
     }
-    else if(r == 2) st3_trace();
-    else if(r == 3) {
-        int q = labels_menu("Tools > Zoom", zooms, 9, 0, st3_draw_rgraph);
-        if(q >= 0) st3_zoom_item(q);
-    }
-    else if(r == 4) st3_view_window();
-    else if(r == 6) st3_ycal();
 }
 
 /* Results > Tools > Save Function, as OS 02.20 writes it (emulator, 9 Dec 2026, every
@@ -3877,11 +3621,11 @@ static void sf_build(cursor_t *c, int t, double const *k)
     }
 }
 
-static void sf_save(int t, double const *k, void (*behind)(void))
+static int fn_pick(char const *title, void (*behind)(void))
 {
     /* each row "y1:" and the function on it, cut to the row with "..." (as VARIABLE > Function) */
     char (*rows)[100] = malloc(20 * sizeof *rows);      /* (V110FIN: the heap: the giac build's static RAM is full) */
-    if(!rows) return;
+    if(!rows) return -1;
     popitem_t it[20];
     for(int i = 0; i < 20; i++) {
         int n = snprintf(rows[i], sizeof rows[i], "\xe6\xf1%d: ", i + 1);
@@ -3902,8 +3646,14 @@ static void sf_save(int t, double const *k, void (*behind)(void))
         }
         it[i] = (popitem_t){ rows[i], NULL, 0 };
     }
-    int q = menu("Save Function", it, 20, 0, behind);
+    int q = menu(title, it, 20, 0, behind);
     free(rows);
+    return q;
+}
+
+static void sf_save(int t, double const *k, void (*behind)(void))
+{
+    int q = fn_pick("Save Function", behind);
     if(q < 0) return;
     expr_t *e = m2_new(NULL, 0, false);
     if(!e) return;
@@ -3939,14 +3689,13 @@ void stat_save_line(double a, double b, void (*behind)(void))
 typedef struct {
     int screen, stype, row, rtop, gsel, ctype, c1x, c1f, c2x, c2y, c2f, drawn, out_kind, otop;
     graph_t graphs[3];
-    bool grid_off;
     double hist_start, hist_width;
 } sview_t;
 #define A1A5 (SR_BASE + 4)                      /* sr_id(0, 0, 0, 4) */
 #define B1B5 (SR_BASE + 1000 * 26000 + 1004)    /* sr_id(1, 0, 1, 4) */
 static sview_t const sv_new = { SC_SETUP, -1, 0, 0, 0, C_1VAR, A1A5, -1, A1A5, B1B5, -1, 0, O_CALC, 0,
-    { { G_SCATTER, A1A5, B1B5, -1, 0, 1 }, { G_NONE, A1A5, B1B5, -1, 0, 2 }, { G_NONE, A1A5, B1B5, -1, 0, 4 } },
-    false, 1, 1 };
+    { { G_SCATTER, A1A5, B1B5, -1, 0, 1 }, { G_NONE, A1A5, B1B5, -1, 0, 1 }, { G_NONE, A1A5, B1B5, -1, 0, 1 } },
+    1, 1 };
 static sview_t sv = sv_new, sv_read;
 
 #define SV_SWAP(a, b) do { __typeof__(a) t_ = (a); (a) = (b); (b) = t_; } while(0)
@@ -3955,7 +3704,7 @@ static void sv_swap(void)
     SV_SWAP(screen, sv.screen); SV_SWAP(stype, sv.stype); SV_SWAP(row, sv.row); SV_SWAP(rtop, sv.rtop);
     SV_SWAP(gsel, sv.gsel); SV_SWAP(ctype, sv.ctype); SV_SWAP(c1x, sv.c1x); SV_SWAP(c1f, sv.c1f);
     SV_SWAP(c2x, sv.c2x); SV_SWAP(c2y, sv.c2y); SV_SWAP(c2f, sv.c2f); SV_SWAP(drawn, sv.drawn);
-    SV_SWAP(out_kind, sv.out_kind); SV_SWAP(otop, sv.otop); SV_SWAP(grid_off, sv.grid_off);
+    SV_SWAP(out_kind, sv.out_kind); SV_SWAP(otop, sv.otop);
     SV_SWAP(hist_start, sv.hist_start); SV_SWAP(hist_width, sv.hist_width);
     for(int i = 0; i < 3; i++) SV_SWAP(graphs[i], sv.graphs[i]);
 }

@@ -689,13 +689,46 @@ void os_home_clear(void) { home_due = 0; }
 /* a screen HOME opens over itself (Solve a Question, the search): HOME there comes back to HOME too */
 void os_home_nest(bool on) { home_nest = on; home_due = 0; }
 
+/* V110KEYS (measured in every app, popups and HOME): SHIFT and a key without a SHIFT legend does nothing (an arrow is
+   the arrow); ALPHA and a key without a letter is the plain key. No digit picks a row of a popup, or an app of HOME,
+   after either. SHIFT EXE is Calculate's alone, SHIFT DEL (INS) a typed line's */
+bool os_shift_exe;              /* Calculate's line waits for the key */
+bool os_shift_unused;
+static bool os_message;         /* a message is up */
+void os_message_wait(void)
+{
+    os_message = true;
+    for(int k = K_SHIFT; k == K_SHIFT || k == K_ALPHA; ) k = key_wait();
+    os_message = false;
+}
+bool os_hotkeys;                /* a question or a choice waits: digits pick */
+static bool line_live;
+bool eq_types_something(int k);
+static bool shift_dead(int k)
+{
+    switch(k) {
+    case K_BACK: case K_HOME: case K_CATALOG: case K_VARIABLE: case K_PGUP: case K_PGDOWN:
+    case K_SETTINGS: case K_TOOLS: case K_NEXTTAB: case K_PREVTAB: case K_OK: return true;
+    case K_EXE: return !os_shift_exe;
+    case K_DEL: return !line_live;
+    }
+    return false;
+}
+static bool plain_key(int k)
+{
+    return k != K_SHIFT && k != K_ALPHA && k != K_FORMAT && !eq_types_something(k);
+}
+
 int os_key_filter(int k)
 {
     key_del_repeats = key_accel = os_extras;        /* KEYS1: held DEL repeats with CG100+'s extras (lib/keys.c) */
     if(k < 0) return k;
     popup_closing = 0;
+    os_shift_unused = false;
     activity();
     keypad_mod_used(false);
+    line_live = m2_line_live || (line_live && shift_on);
+    if(!os_extras && shift_on && k == K_HOME) { shift_on = false; os_shift_unused = true; return K_SHIFT; }
     if(k == K_HOME && (os_cur_app >= 0 || home_nest)) home_due = 1;      /* V110DAILY */
     /* V110DAILY: SHIFT 0 on an answer an app offers (calc.c clip_offer): SHIFT is held back from the app
        (its indicator shown) until the next key; 0 then opens Clipboard > Copy, anything else (SHIFT again too)
@@ -734,10 +767,20 @@ int os_key_filter(int k)
     }
     /* V110AUDITGRAPH: SHIFT and a key it has no use for does nothing on the OS (measured in every app of the graph
        group, and HOME): the app gets a second SHIFT, as after OFF. CG100+ has them open what they open */
-    if(shift_on && !os_extras && (k == K_SETTINGS || k == K_TOOLS || k == K_NEXTTAB || k == K_PREVTAB || k == K_OK)) {
+    if(os_message && k != K_SHIFT && k != K_ALPHA && shift_dead(k)) shift_on = false;      /* it closes the message */
+    if(shift_on && !os_extras && shift_dead(k)) {
         shift_on = false;
+        os_shift_unused = true;
         return K_SHIFT;
     }
+    if((shift_on || (alpha_on && !alpha_lock_key)) && (os_hotkeys || (!os_extras && os_cur_app < 0 && !home_nest))
+       && eq_types_something(k)) {
+        k = shift_on ? K_SHIFT : K_ALPHA;
+        shift_on = alpha_on = false;
+        return k;
+    }
+    if(alpha_on && plain_key(k)) keypad_mod_clear();
+    if(shift_on && (k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT)) keypad_mod_clear();
     if(k == K_EXP10 && shift_on) {
         /* KEYS1: SHIFT x10 (the camera printed over the key): the screen capture, from
            any screen, as on the OS (capture.c). The app gets a second SHIFT, as after OFF,

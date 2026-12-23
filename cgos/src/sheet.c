@@ -245,6 +245,7 @@ static void status(int k)
 {
     assets_unpack_img(&img_sheet_status);
     os_strip_rows(0, &img_sheet_status, 23 * (k == 0 ? 1 : k), 23, OS_W);
+    if(k != 2) settings_status_art(&img_status_list);       /* V110KEYS (measured): Fix3, a+bi ... */
     if(k == 0) status_name(file_name);
     if(k < 2 && ev_angle != ANGLE_RAD)
         dsubimage(FR_X + 77, FR_Y, ev_angle == ANGLE_DEG ? &img_calc_status_deg : &img_calc_status_gra,
@@ -401,7 +402,8 @@ static void draw_grid_at(expr_t const *e, cursor_t const *c)
         }
     }
     /* the edit box */
-    if(e) field_line(e, c, 0, at_right(377), at_bottom(168), at_bottom(167), at_bottom(192));
+    /* (V110KEYS, measured: empty, the cursor alone) */
+    if(e) field_flat(e, c, 0, at_right(377), at_bottom(168));
     else if(single() && !ranging) {
         sh_cell_t const *x = sh_find(cc, cr);
         expr_t *v = sh_edit_expr(x, set_get(SI_EDITBOX) == 1);
@@ -544,7 +546,7 @@ static void edit_cell(int first)
         if(k == K_HOME) { go_home = true; break; }
         if(k == K_BACK) break;
         if(k == K_EXE || k == K_OK) {
-            if(m2_empty(e)) break;
+            if(m2_empty(e)) { if(!os_extras) after_entry(); break; }     /* V110KEYS (measured) */
             int rc = sh_enter(cc, cr, e);
             if(rc == EV_OK) { after_entry(); break; }
             error(rc, draw_typing_still);
@@ -555,7 +557,7 @@ static void edit_cell(int first)
             continue;
         }
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        if(k == K_NEXTTAB || k == K_PREVTAB || k == K_TOOLS || k == K_SETTINGS || k == K_FORMAT) continue;
+        if(k == K_NEXTTAB || k == K_PREVTAB || k == K_TOOLS || k == K_SETTINGS || (k == K_FORMAT && keypad_mod() != 2 /* ALPHA: Ans */)) continue;
         if(open_popup(k, &c, draw_typing)) continue;
         field_type(&c, k, draw_typing);
     }
@@ -1630,7 +1632,7 @@ static int select_type(void)
             bool s = i == sel;
             popup_row(y, s, i + 1 != sel, false);
             popup_badge(58, y - 2, i, s);
-            put(at_mid_x(85), at_mid_y(y), OSF_MENU, s ? OS_WHITE : OS_BLACK, t[i]);
+            put(at_mid_x(85 + popup_num_dx()), at_mid_y(y), OSF_MENU, s ? OS_WHITE : OS_BLACK, t[i]);
         }
         dupdate();
         int k = key_wait();
@@ -1717,7 +1719,10 @@ static void key_grid(int k)
         }
         return;
     case K_TOOLS: keypad_mod_clear(); tools(); return;
-    case K_FORMAT: case K_PREVTAB: keypad_mod_clear(); return;
+    case K_FORMAT:
+        if(!os_extras && m == 2) break;         /* V110KEYS (measured): ALPHA FORMAT types Ans */
+        /* fall through */
+    case K_PREVTAB: keypad_mod_clear(); return;
     }
     if(k == K_0 && m == 1) {                    /* SHIFT 0: a range */
         keypad_mod_clear();

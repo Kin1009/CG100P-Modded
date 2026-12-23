@@ -22,10 +22,13 @@ FILL = (' EXE '.join('12345678') + ' EXE RIGHT ' + ' EXE '.join('24545789') + ' 
         + ' CATALOG DOWN RIGHT OK AC BACK RESTART').split()
 # the second survey began with the same lists, but with Draw Statistic Graph
 # on Graph1 = LogisticReg, as the last wf5 flows left it: a histogram drawn
-# before (which turns the grid off), then LogisticReg
+# before, then LogisticReg. The View Window's scales were 0 from wf6 on (no
+# ticks, numbers or grid on any later frame): NOSCALE types them, over a graph
+# whose Tools has View Window on row %s; its form is back after it
+NOSCALE = 'TOOLS %s 4 AC 0 EXE DOWN DOWN DOWN OK AC 0 EXE BACK '
 FILL2 = (' EXE '.join('12345678') + ' EXE RIGHT ' + ' EXE '.join('24545789') + ' EXE LEFT'
-         + ' UP' * 8 + ' NEXTTAB PGUP PGUP OK 2 DOWN OK OK ' + 'DOWN ' * 4 + 'OK NEXTTAB NEXTTAB'
-         + ' PREVTAB PGUP PGUP DOWN OK OK ' + 'DOWN ' * 20 + 'OK BACK BACK RESTART').split()
+         + ' UP' * 8 + ' NEXTTAB PGUP PGUP OK 2 DOWN OK OK ' + 'DOWN ' * 4 + 'OK NEXTTAB NEXTTAB '
+         + NOSCALE % 3 + 'PGUP PGUP OK ' + 'DOWN ' * 20 + 'OK BACK BACK RESTART').split()
 env = dict(os.environ, SIM_APP='stat')
 words = sys.argv[1:]
 sheet = '-v' in words
@@ -53,7 +56,7 @@ REACH.update({
     'wf6/t-test/form': 'PGUP PGUP DOWN OK DOWN OK 1',
     'wf6/chi2-test/submenu/0': 'BACK PGUP PGUP DOWN OK DOWN DOWN OK',
     'wf6/t-interval/submenu/0': 'PGUP PGUP OK 4 DOWN OK DOWN OK',
-    'wf5/graph/type4/graph1-form': 'BACK PGUP PGUP OK 2 DOWN OK OK DOWN DOWN DOWN DOWN OK',
+    'wf5/graph/type4/graph1-form': 'BACK PGUP PGUP OK 2 NEXTTAB ' + NOSCALE % 4 + 'PGUP PGUP DOWN OK OK DOWN DOWN DOWN DOWN OK',
 })
 for n in (2, 3, 6, 7, 8, 9, 10, 5, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20):
     REACH['wf5/graph/type%d/graph1-form' % n] = 'BACK PGUP PGUP DOWN OK OK ' + 'DOWN ' * n + 'OK'

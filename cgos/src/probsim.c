@@ -335,6 +335,8 @@ static bool number_panel(char const *title, int lo, int hi, int maxlen, int32_t 
             if((k == K_EXE || k == K_OK) && m2_empty(e)) continue;          /* (V110AUDITMATHS, measured) */
             if(k == K_EXE || k == K_OK) break;
             if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
+            if(!os_extras && (k == K_SHIFT || k == K_ALPHA)) { keypad_type(&c, k); continue; }      /* V110KEYS (measured): a digit after it is dead */
+            if(!os_extras && keypad_mod() && k != K_LEFT && k != K_RIGHT && k != K_DEL) { keypad_mod_clear(); continue; }
             if(k >= 0 && (k == K_0 || k == K_1 || k == K_2 || k == K_3 || k == K_4 || k == K_5 || k == K_6
                           || k == K_7 || k == K_8 || k == K_9) && e->n >= maxlen) continue;
             if(k == K_LEFT || k == K_RIGHT || k == K_DEL || k == K_0 || k == K_1 || k == K_2 || k == K_3

@@ -265,6 +265,41 @@ void conic_value_draw(double v, int x, int y, uint16_t fg)
     m2_free(e);
 }
 
+/* V110KEYS (measured): a value opened to be edited is written out; a first term of Recursion is kept so: 1/2 is 0.5, 1/300 is edited as 3.33333333333333x10-03 */
+/* V110KEYS (measured): a cell's value below the table (edit: opened to be edited), + off: 1⌟3 on one line, else a decimal */
+void conic_cell_show(value_t v, bool edit, expr_t *e)
+{
+    if(v.d == floor(v.d) && fabs(v.d) < 1e10) { ev_show(v, 2, e); return; }
+    if(cell_decimal(v) || v.t[0].q == 1) { if(edit) conic_value_edit(e, v.d); else ev_show(v, 2, e); return; }
+    char t[48], a[24];
+    int64_t p = v.t[0].p;
+    snprintf(a, sizeof a, "%lld", (long long)(p < 0 ? -p : p));
+    snprintf(t, sizeof t, "%s%s\xbb%lld", p < 0 ? "\x87" : "", a, (long long)v.t[0].q);
+    m2_clear(e);
+    m2_insert_string(&(cursor_t){ e, 0 }, t);
+}
+
+expr_t const *conic_value_of;       /* the line written out last (calc.c: its ×10 is the thin one, a typed one is not) */
+void conic_value_edit(expr_t *e, double v)
+{
+    conic_value_of = e;
+    char t[40], *p;
+    double a = fabs(v);
+    m2_clear(e);
+    if(a > 0 && (a < 0.01 || a >= 1e10)) {
+        snprintf(t, sizeof t, "%.14e", v);
+        int ex = 0;
+        if((p = strchr(t, 'e'))) { ex = atoi(p + 1); *p = 0; }
+        for(p = t + strlen(t); p[-1] == '0'; ) *--p = 0;
+        if(p[-1] == '.') *--p = 0;
+        snprintf(p, 8, "\x0f%c%02d", ex < 0 ? 0x87 : '+', abs(ex));
+    }
+    else snprintf(t, sizeof t, "%.15g", v);
+    if(t[0] == '-') t[0] = (char)0x87;
+    m2_insert_string(&(cursor_t){ e, 0 }, t);
+}
+
+
 static int head_colour = -1;           /* the colour before a pick: behind the popups until they close (measured) */
 static void header(int f)
 {
@@ -329,7 +364,7 @@ bool eq_types_something(int k);     /* equation.c: a key that types */
 void conic_edit_draw(int x, int y)
 {
     if(m2_empty(conic_edit_e)) bar(x, y + 1, x + 2, y + 22, OS_BLACK);
-    else m2_draw(conic_edit_e, x, y, conic_edit_c);
+    else field_flat(conic_edit_e, conic_edit_c, x, at_right(377), y);
 }
 /* A coefficient typed in its row (Dyna Graph's too): first the key that started it, or -1 to edit the value
    there; draw draws the tab; true: EXE stored *val */
@@ -348,18 +383,24 @@ void conic_value_expr(expr_t *e, double val)       /* val as it is written to be
 }
 static void edit_value(cursor_t *c, double val)       /* a value to edit, the cursor before it (measured) */
 {
-    conic_value_expr(conic_edit_e, val);
+    if(!os_extras) conic_value_edit(conic_edit_e, val);
+    else conic_value_expr(conic_edit_e, val);
     *c = (cursor_t){ conic_edit_e, 0 };
 }
 bool conic_dead;
-extern bool keypad_flat, keypad_line;       /* calc.c */
+extern bool keypad_flat, keypad_line, keypad_num;       /* calc.c */
+bool keypad_num_out(int k);
 char const *(*conic_check)(double v);
 static bool value_line(double *val, int first, void (*behind_typing)(void));
 bool conic_edit(double *val, int first, void (*behind_typing)(void))
 {
     bool flat = keypad_flat, one = keypad_line;
     keypad_flat = keypad_line = true;       /* V110AUDITGRAPH (measured): √( and 1⌟2, all one line (a fraction lay over the next row) */
-    bool ok = value_line(val, first, behind_typing);
+    keypad_num = true;
+    bool ok = false;
+    if(first >= 0 && keypad_num_out(first)) keypad_mod_clear();
+    else ok = value_line(val, first, behind_typing);
+    keypad_num = false;
     keypad_flat = flat;
     keypad_line = one;
     return ok;
@@ -371,7 +412,10 @@ static bool value_line(double *val, int first, void (*behind_typing)(void))
     cursor_t c = { e, 0 };
     conic_edit_e = e; conic_edit_c = &c;
     if(field_popup_key(first)) flat_type(&c, first, behind_typing);          /* V110AUDITMATHS: one line */
-    else if(first >= 0) flat_type(&c, first, NULL);
+    else if(first >= 0) {
+        flat_type(&c, first, NULL);
+        if(!os_extras && m2_empty(e)) { m2_free(e); return false; }      /* V110KEYS (measured) */
+    }
     else edit_value(&c, *val);
     while(1) {
         behind_typing();
@@ -398,7 +442,7 @@ static bool value_line(double *val, int first, void (*behind_typing)(void))
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
         if(k == K_UP || k == K_DOWN) continue;
         if(!os_extras && field_popup_key(k)) { keypad_mod_clear(); continue; }      /* V110AUDITGRAPH (measured) */
-        if(conic_dead && (field_popup_key(k) || k == K_FORMAT || k == K_SETTINGS || k == K_TOOLS)) { keypad_mod_clear(); continue; }
+        if(conic_dead && (field_popup_key(k) || (k == K_FORMAT && keypad_mod() != 2 /* ALPHA: Ans */) || k == K_SETTINGS || k == K_TOOLS)) { keypad_mod_clear(); continue; }
         flat_type(&c, k, behind_typing);
     }
     m2_free(e);

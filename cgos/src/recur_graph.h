@@ -5,6 +5,8 @@
 #include "gt.h"
 
 #define RC_NSEQ 3
+#define SUB_N    "\xE5\xDE"
+#define SUB_PLUS "\xE5\xDB"
 /* the formula types, in the OS's order */
 enum { RT_N, RT_N1, RT_N2, RT_AB, RT_AB1, RT_A1B, RT_A1B1, RT_COUNT };
 
@@ -29,6 +31,7 @@ void rc_linear(int seq, char *out, int size);               /* "un+1=2\xA9un+1" 
 //--- recur_graph.c ----------------------------------------------------------------
 enum { RG_NONE, RG_POINTS, RG_JOINED, RG_WEB, RG_PHASE };
 extern int rg_mode;                  /* the graph on the Table tab */
+extern bool rg_go_home;              /* HOME in one of its tools */
 extern double rg_webstart[RC_NSEQ];
 void rg_draw(bool tabs);             /* the graph screen, without dupdate */
 bool rg_view_window(void (*under)(void), bool with_draw);
@@ -38,8 +41,15 @@ bool rg_view_window(void (*under)(void), bool with_draw);
 bool rg_open(int mode, int a, int b, bool sums, void (*under)(void));
 /* a key while the graph is shown; false: the graph is to be left (BACK) */
 bool rg_key(int k);
-void rg_split(void);                 /* Table with Graph: the graph's half */
+bool rg_busy(void);                  /* a web is being drawn: its keys are OK, BACK and AC only */
+void rg_split(void);                 /* Table with Graph: the graph's half, the table active */
+void rg_bare(void);                  /* ... behind a message: the axes alone */
+void rg_full(void);                  /* a popup over the graph was closed: the tab bar goes (measured) */
+void rg_switch(void);                /* ... the graph active */
 void rg_reset(void);                 /* the table changed: no graph */
 
+extern bool rc_split_on;             /* Table with Graph: the graph's window is the active one */
+void rc_split_right(void);           /* ... the table at its right */
+void rc_web_start(void (*under)(void));
 /* recur.c's tab bar: which 0 Sequence, 1 Table */
 void rc_tabs(int which);
