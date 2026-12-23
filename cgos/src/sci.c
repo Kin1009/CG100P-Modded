@@ -794,6 +794,12 @@ static bool typed(int i)                                /* a value the student g
 static void checks(void)
 {
     char un[60] = "";
+    int ones = 0;
+    for(int i = 0; i < F->nf; i++) {                    /* the numbers of an equation, each 1: perhaps nobody balanced it */
+        sci_field_t const *f = &F->f[i];
+        if((f->flags & SF_ASK) && f->ph && !strncmp(f->ph, "(1, 2", 5) && shown(i) && given(i) && (seen >> i & 1)) ones = val[i] == 1 && ones >= 0 ? ones + 1 : -1;
+    }
+    if(ones > 1) sci_check("Taken as 1 : 1. Look at the balanced equation or the formula");
     for(int i = 0; i < F->nf; i++) {
         sci_field_t const *f = &F->f[i];
         double lo = (double)f->lo, hi = (double)f->hi;
