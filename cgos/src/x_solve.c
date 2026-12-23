@@ -549,6 +549,49 @@ static bool t_trig(A)
 }
 
 /* Partial fractions, then (b) integrate them or expand them */
+/* V110MATHS3: "in the form p + ln q" (7357/3 Jun19 Q7b): 4ln(3/2)+7/6 as 7/6+ln(81/16); nothing when it is not whole
+   numbers of ln(a number) and a fraction, or is one ln already */
+static void one_ln(char const *ans)
+{
+    bool ok = true;
+    cx e = cas_ready() ? parse(ans, -1, &ok) : 0, p = c_int(0);
+    int64_t num = 1, den = 1;
+    int nl = 0;
+    bool pow = false;
+    if(!ok || !e || cas_error) { cas_error = 0; return; }
+    e = cas_expand(e);
+    for(int i = 0, n = c_type(e) == C_ADD ? c_n(e) : 1; i < n; i++) {
+        cx t = c_type(e) == C_ADD ? c_arg(e, i) : e, k = c_int(1);
+        if(c_type(t) == C_NUM) { p = c_add(p, t); continue; }
+        if(c_type(t) == C_MUL && c_n(t) == 2) { k = c_arg(t, 0); t = c_arg(t, 1); }
+        int64_t c, a, b;
+        if(c_type(t) != C_FN || c_kind(t) != F_LN || !c_integer(k, &c) || c < -12 || c > 12) return;
+        if(!c_integer(cas_top(c_arg(t, 0)), &a) || !c_integer(cas_simplify(c_div(cas_top(c_arg(t, 0)), c_arg(t, 0))), &b) || a < 1 || b < 1) return;
+        pow |= c != 1;
+        if(c < 0) { int64_t h = a; a = b; b = h; c = -c; }
+        while(c-- > 0) { num *= a; den *= b; if(num > 1000000 || den > 1000000) return; }
+        nl++;
+    }
+    if(!nl || cas_error || (nl == 1 && !pow)) { cas_error = 0; return; }
+    if(c_type(p) != C_NUM) return;
+    /* as text: the CAS would take the power out again */
+    char w[120], pt[40] = "", lt[48], sn[24], sd[24];
+    double pv = cas_eval(p, NULL);
+    int64_t pn = 0, pd = 1;
+    for(; pd < 10000 && fabs(pv * (double)pd - round(pv * (double)pd)) > 1e-9; pd++);
+    if(pd == 10000) return;
+    pn = (int64_t)llround(pv * (double)pd);
+    snprintf(sn, sizeof sn, "%d", (int)num); snprintf(sd, sizeof sd, "%d", (int)den);
+    if(den > 1) snprintf(lt, sizeof lt, "ln(\x01%s\x02%s\x03)", sn, sd); else snprintf(lt, sizeof lt, "ln(%s)", sn);
+    cx pc = p;
+    snprintf(w, sizeof w, "%s%s", pn ? "\x06" "0 + " : "", lt);
+    cas_work_text("One ln (n ln a = ln a^n):", w, &pc, 1);
+    take();
+    if(pn && pd > 1) snprintf(pt, sizeof pt, "%s%d/%d+", pn < 0 ? "-" : "", (int)(pn < 0 ? -pn : pn), (int)pd);
+    else if(pn) snprintf(pt, sizeof pt, "%d+", (int)pn);
+    if(den > 1) snprintf(w, sizeof w, "=%sln(%s/%s)", pt, sn, sd); else snprintf(w, sizeof w, "=%sln(%s)", pt, sn);
+    answer_text(w);
+}
 static bool t_pfrac(A, uint8_t const *ch)
 {
     char c[700], p[400];
@@ -566,7 +609,9 @@ static bool t_pfrac(A, uint8_t const *ch)
         if(!a[2][0] != !a[3][0]) return fail("Missing Value", "Fill in both limits, or neither", a[2][0] ? 3 : 2);
         if(a[2][0]) snprintf(c, sizeof c, "integrate(%s,%s,%s)", p, a[2], a[3]);
         else snprintf(c, sizeof c, "integrate(%s)", p);
-        return part_cmd("Integrate", c, a[2][0] ? "Integral=" : "", NULL, 0, -1);
+        if(!part_cmd("Integrate", c, a[2][0] ? "Integral=" : "", p, sizeof p, -1)) return false;
+        if(a[2][0]) one_ln(p);
+        return true;
     }
     if(ch[1] == 2) {
         double n = 3;
@@ -1127,6 +1172,16 @@ static void ctx_hint(char const *eg)
     line("the mark needs them", false);
 }
 
+/* what the level means, where H0 is rejected ("why is it not necessarily true?", 7357/3 Jun19 Q16c) */
+static void sig_line(double lv, bool reject)
+{
+    char t[120], s[24];
+    if(!reject) return;
+    num(lv * 100, 6, s, sizeof s);
+    snprintf(t, sizeof t, "(It may still be wrong: there is a %s%% chance of rejecting H0 when it is true)", s);
+    line(t, false);
+}
+
 /* V110EDEXCEL: p typed as a fraction (1/7) stays one in the rows, as the question and the mark scheme write it
    (Pearson 9MA0/31 Jun22 Q4b), not 0.142857: H0's decimal, wherever a row has it */
 static void keep_fraction(char const *p)
@@ -1241,6 +1296,7 @@ static bool t_btest(A, uint8_t const *ch)
     }
     put_rows(concl, cmd_n);
     ctx_hint("faulty chargers");
+    sig_line(lv, reject);
     char ct[40];
     snprintf(ct, sizeof ct, "(%c) %s", part, reject ? "Reject H0" : "Do not reject H0");
     answer_text(ct);
@@ -1319,6 +1375,7 @@ static bool t_ntest(A, uint8_t const *ch)
     int nl = test_lines(cc, 40, L, 4);
     for(int i = 0; i < nl; i++) line(L[i], false);
     ctx_hint("working hours");
+    sig_line(lv, reject);
     (void)lvs;
     snprintf(t, sizeof t, "(%c) %s", part, reject ? "Reject H0" : "Do not reject H0");
     answer_text(t);
@@ -2097,14 +2154,36 @@ static bool t_implicit(A, uint8_t const *ch)
     if(!ok) return false;
     if(c_type(E) != C_REL) return fail("Syntax ERROR", "Curve: an equation, with =", 0);
     cx F = c_sub(c_arg(E, 0), c_arg(E, 1));       /* the curve: F(x, y) = 0 */
-    if(!a[1][0] != !a[2][0]) return fail("Missing Value", "Fill in both x and y, or neither", a[1][0] ? 2 : 1);
-    if(a[1][0]) {
-        cx X0 = parse(a[1], 1, &ok), Y0 = parse(a[2], 2, &ok);
+    /* V110MATHS3: only x or only y given (7357/3 Jun19 Q9b(iii), "when y = 1"): the curve gives the other */
+    cx P[6][2];
+    int npt = 0;
+    if(a[1][0] && a[2][0]) { P[0][0] = parse(a[1], 1, &ok); P[0][1] = parse(a[2], 2, &ok); npt = 1; if(!ok) return false; }
+    else if(a[1][0] || a[2][0]) {
+        int g = a[1][0] ? 1 : 2, sv = g == 1 ? S_X : 24, so = g == 1 ? 24 : S_X;
+        cx gv = parse(a[g], g, &ok);
         if(!ok) return false;
+        cx L = cas_simplify(cas_subst(F, sv, gv)), r = cas_error ? 0 : cas_solve(c_rel(R_EQ, L, c_int(0)), so);
+        if(!r || cas_error) return fail("Math ERROR", g == 1 ? "Can't find y: fill it in" : "Can't find x: fill it in", 3 - g);
+        head(g == 1 ? "y at that x" : "x at that y");
+        cas_work_text("", g == 1 ? "x = \x06" "0 in the curve: \x06" "1 = 0" : "y = \x06" "0 in the curve: \x06" "1 = 0", (cx[]){ gv, cas_expand(L) }, 2);
+        for(int i = 0, n = c_type(r) == C_LIST ? c_n(r) : 1; i < n && npt < 6; i++) {
+            cx q = c_type(r) == C_LIST ? c_arg(r, i) : r;
+            if(c_type(q) == C_REL) q = c_arg(q, 1);
+            if(!isfinite(cas_eval(q, NULL)) || !c_free_of(q, S_I)) continue;
+            cas_work_text("", g == 1 ? "y = \x06" "0" : "x = \x06" "0", &q, 1);
+            P[npt][0] = g == 1 ? gv : q; P[npt++][1] = g == 1 ? q : gv;
+        }
+        if(!npt) return fail("No Solution", "The curve has no point there", g);
+        take();
+        for(int i = 0; i < npt; i++) S->value(i ? "" : lab("Point "), c_list(P[i], 2));
+        next_part();
+    }
+    for(int k = 0; k < npt; k++) {
+        cx X0 = P[k][0], Y0 = P[k][1];
         double fx = ev_at(F, S_X, cas_eval(X0, NULL), 24, cas_eval(Y0, NULL));
-        if(!isfinite(fx) || fabs(fx) > 1e-9) return fail("Math ERROR", "That point is not on the curve", 1);
+        if(!isfinite(fx) || fabs(fx) > 1e-9 * fmax(1, fabs(cas_eval(X0, NULL)))) return fail("Math ERROR", "That point is not on the curve", 1);
         cx m = cas_simplify(cas_subst(cas_subst(D, S_X, X0), 24, Y0));
-        if(cas_error || !isfinite(cas_eval(m, NULL))) return fail("Math ERROR", "dy/dx is undefined there", 1);
+        if(cas_error || !isfinite(cas_eval(m, NULL))) { if(npt > 1) { cas_error = 0; continue; } return fail("Math ERROR", "dy/dx is undefined there", 1); }
         head("Gradient, tangent and normal");
         cas_work_text("At", "(\x06" "0, \x06" "1): dy/dx = \x06" "2", (cx[]){ X0, Y0, m }, 3);
         cx ln[4];
@@ -2119,6 +2198,21 @@ static bool t_implicit(A, uint8_t const *ch)
         if(n > 2) value0("Normal: ", n > 3 ? ln[3] : ln[2]);
         next_part();
     }
+    /* V110MATHS3: "prove that the curve does not intersect the axes" (7357/3 Jun19 Q9a): x = 0 or y = 0 gives a false line */
+    bool axes = false;
+    for(int g = 0; g < 2; g++) {
+        cx l = cas_simplify(cas_subst(c_arg(E, 0), g ? 24 : S_X, c_int(0))), r = cas_simplify(cas_subst(c_arg(E, 1), g ? 24 : S_X, c_int(0)));
+        double lv = cas_error ? NAN : cas_eval(l, NULL), rv = cas_error ? NAN : cas_eval(r, NULL);
+        cas_error = 0;
+        if(cas_has_letter(l) || cas_has_letter(r) || !isfinite(lv) || !isfinite(rv) || fabs(lv - rv) < 1e-9) continue;
+        if(!axes) head("Where it meets the axes");
+        axes = true;
+        cas_work_text("", g ? "Put y = 0: \x06" "0 = \x06" "1, which is false" : "Put x = 0: \x06" "0 = \x06" "1, which is false", (cx[]){ l, r }, 2);
+        take();
+        line(g ? "so it does not meet the x-axis" : "so it does not meet the y-axis", false);
+        answer_text(plab(g ? "Never meets x-axis" : "Never meets y-axis"));
+    }
+    if(axes) next_part();
     if(ch[3] == 1) return true;                    /* Stationary points: Not asked */
     /* dy/dx = 0 where its top is 0 (and its bottom is not) */
     cx top = cas_top(D);
@@ -2736,6 +2830,20 @@ static void value_ij(char const *l, cx ci, cx cj)
 
 /* Binomial distribution X~B(n, p): mean and variance, then each probability asked, written as P(X≤k)
    from the cumulative tables as the mark scheme does (AQA 7357/3 Jun24 Q15: B(48, 0.175)) */
+/* the same on each of a[14] days: P to that power (7357/3 Jun19 Q13c(i)) */
+static bool bd_days(A, double r)
+{
+    double d;
+    char t[120], v1[40], v2[40], ds[24];
+    if(!a[14][0]) return true;
+    if(!value_of(a[14], &d, 14, "A whole number")) return false;
+    if(!(d >= 1 && d == floor(d) && d <= 1000)) return fail("Range ERROR", "A whole number, 1 or more", 14);
+    num(d, 10, ds, sizeof ds); num(r, 6, v1, sizeof v1); num(pow(r, d), 10, v2, sizeof v2);
+    snprintf(t, sizeof t, "All of %s days: (%s)^%s=%s", ds, v1, ds, v2); line(t, false);
+    snprintf(t, sizeof t, "On all %s=", ds);
+    ans_num(t, pow(r, d), "");
+    return true;
+}
 static bool t_bdist(A)
 {
     double n = NAN, p = NAN;
@@ -2832,6 +2940,7 @@ static bool t_bdist(A)
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
+        if(!bd_days(a, r)) return false;
         next_part();
         any = true;
     }
@@ -2853,6 +2962,7 @@ static bool t_bdist(A)
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
+        if(!bd_days(a, r)) return false;
         next_part();
         any = true;
     }
@@ -2927,6 +3037,7 @@ static bool t_corr(A, uint8_t const *ch)
     snprintf(t, sizeof t, "%s correlation between", h == 0 ? "a negative" : h == 1 ? "a positive" : "a"); line(t, false);
     line("___ and ___", false);
     ctx_hint("height and mass");
+    sig_line(lv, reject);
     snprintf(t, sizeof t, "(%c) %s", part, reject ? "Reject H0" : "Do not reject H0");
     answer_text(t);
     return true;

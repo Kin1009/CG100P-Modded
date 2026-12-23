@@ -117,6 +117,19 @@ static bool t_p3table(A)
         c[j] = c[j] ? c_add(c[j], m[i][j]) : m[i][j];
         T = c_add(T, m[i][j]);
     }
+    /* the table's own totals: one person can be in two rows (7357/3 Jun19 Q14, health issues) */
+    cx G[8];
+    bool own = a[8][0] != 0;
+    if(own) {
+        int n = p3_list(a[8], 8, G, 8);
+        if(n < 0) return false;
+        if(n != nc) return fail("Dimension ERROR", "A total for each column", 8);
+        T = c_int(0);
+        for(int j = 0; j < nc; j++) {
+            for(int i = 0; i < nr; i++) if(p3_v(m[i][j]) > p3_v(G[j]) + 1e-9) return fail("Range ERROR", "A total is less than a number\nin its column", 8);
+            c[j] = G[j]; T = c_add(T, G[j]);
+        }
+    }
     double tot = p3_v(T);
     if(cas_error || !(tot > 0)) return fail("Range ERROR", "The table adds up to 0", 0);
     bool prob = p3_eq(tot, 1);
@@ -135,6 +148,12 @@ static bool t_p3table(A)
     for(int i = 0; i < nr; i++) if(ra[i]) X = c_add(X, r[i]);
     for(int j = 0; j < nc; j++) if(cb[j]) Y = c_add(Y, c[j]);
     for(int i = 0; i < nr; i++) for(int j = 0; j < nc; j++) Z[!ra[i]][!cb[j]] = c_add(Z[!ra[i]][!cb[j]], m[i][j]);
+    if(own) {
+        int na = 0;
+        for(int i = 0; i < nr; i++) na += ra[i];
+        if(na != 1) return fail("Range ERROR", "One row, when one person can be\nin two rows", 5);
+        for(int j = 0; j < 2; j++) { cx t2 = c_int(0); for(int q = 0; q < nc; q++) if(cb[q] == !j) t2 = c_add(t2, c[q]); Z[1][j] = cas_simplify(c_sub(t2, Z[0][j])); }
+    }
     snprintf(N[0], sizeof N[0], "%s", nm[0]); snprintf(N[1], sizeof N[1], "%s", nm[1]);
     cx PX = cas_simplify(c_div(X, T)), PY = cas_simplify(c_div(Y, T)), PZ = cas_simplify(c_div(Z[0][0], T)), ONE = c_int(1);
     for(int k = 0; k < 2; k++) {
@@ -162,6 +181,17 @@ static bool t_p3table(A)
     snprintf(t, sizeof t, "P(%s" P3OR "%s)=", N[0], N[1]); p3_ans(t, un, prob);
     p3_ans("Neither=", cas_simplify(c_sub(ONE, un)), prob);
     next_part();
+    /* two rows that hold more than their column: some are in both */
+    for(int j = 0, said = 0; own && j < nc && !said; j++) for(int i = 0; i < nr && !said; i++) for(int q = i + 1; q < nr && !said; q++) {
+        double u = p3_v(m[i][j]), w = p3_v(m[q][j]);
+        if(u + w <= p3_v(G[j]) + 1e-9) continue;
+        said = 1;
+        head("Mutually exclusive?");
+        sy("Rows %d and %d, column %d: %s+%s = %s, more than its total %s.", i + 1, q + 1, j + 1, gg(u), gg(w), gg(u + w), gg(p3_v(G[j])));
+        sy("So some are in both: not mutually exclusive.");
+        an("Rows %d, %d overlap", i + 1, q + 1);
+        next_part();
+    }
     /* the conditionals: given each of A, A', B, B' */
     for(int g = 0; g < 4; g++) {
         int by = g / 2, no = g & 1;                 /* given A (B), or not */
@@ -665,7 +695,7 @@ static void p3_put(char const *y, cx v)
     if(!xs_acc || !isfinite(cas_eval(v, NULL))) { S->value(plab(l), v); return; }
     ans_num(l, cas_eval(v, NULL), "");
 }
-/* 0 model, 1 fact: t, 2 fact: value, 3 at t, 4 t when, 5 within, 6 rate at t, 7 accuracy */
+/* 0 model, 1 fact: t, 2 fact: value, 3, 4 the second fact, 5 at t, 6 t when, 7 within, 8 rate at t, 9 accuracy */
 static bool t_p3model(A)
 {
     bool ok = true;
@@ -687,8 +717,57 @@ static bool t_p3model(A)
     snprintf(Yb, sizeof Yb, "%s", Y >= 0 ? p3_letter(Y) : "Value");
     if(k >= 0) snprintf(Kb, sizeof Kb, "%s", p3_letter(k));
     double fv, tv, wv;
+    char const *fact[2] = { a[1], a[2] };
+    int late = -1;                                  /* a second letter, found once k is */
+    bool two = false;
+    cx latev = 0, f0 = f;
+    /* two letters (7357/3 Jun19 Q8: 75 at the start, 68 after 2 minutes, lambda and k): the fact that leaves one letter first */
+    if(nk == 2) {
+        int s[2] = { -1, -1 }, c = 0;
+        for(int q = 0; q <= S_N; q++) if((q <= S_R || q == S_N) && q != v && q != Y && !c_free_of(f, q) && c < 2) s[c++] = q;
+        for(int i = 1; i < 5; i++) if(!a[i][0]) return fail("Missing Value", "Two letters to find: fill in\nboth facts (the start: time 0)", i);
+        cx T[2] = { parse(a[1], 1, &ok), parse(a[3], 3, &ok) }, V0[2] = { parse(a[2], 2, &ok), parse(a[4], 4, &ok) }, r[6];
+        if(!ok) return false;
+        int fi = -1, li = 0;
+        cx g[2];
+        for(int i = 0; i < 2; i++) {
+            g[i] = cas_simplify(cas_subst(f, v, T[i]));
+            for(int q = 0; q < 2 && fi < 0; q++) if(!cas_error && !c_free_of(g[i], s[q]) && c_free_of(g[i], s[1 - q])) { fi = i; li = q; }
+        }
+        cx val = 0, q2[2];
+        if(fi >= 0) {
+            snprintf(Kb, sizeof Kb, "%s", p3_letter(s[li]));
+            snprintf(t, sizeof t, "Find %s: %s=%s, %s=%s", Kb, Vb, gg(cas_eval(T[fi], NULL)), Yb, gg(cas_eval(V0[fi], NULL))); head(t);
+            if(c_is(T[fi], 0) && p3_exp(f, v)) sy("A power 0 is 1: e\xe5\xc0=1");
+            int n = p3_solve(g[fi], s[li], V0[fi], Yb, r, 6);
+            if(n < 1) return fail(n ? "Math ERROR" : "No Solution", "No constant gives that value", 2 * fi + 2);
+            val = r[0];
+            p3_put(Kb, val);
+            next_part();
+        }
+        else for(int q = 0; q < 2 && !val; q++) {       /* one of them out of the first fact, by the other */
+            if(cas_poly(cas_expand(g[0]), s[q], q2, 1) != 1 || cas_error) { cas_error = 0; continue; }
+            li = q; fi = 0;
+            val = cas_simplify(c_div(c_sub(V0[0], q2[0]), q2[1]));
+            snprintf(Kb, sizeof Kb, "%s", p3_letter(s[li]));
+            snprintf(t, sizeof t, "%s from the first fact: %s=%s, %s=%s", Kb, Vb, gg(cas_eval(T[0], NULL)), Yb, gg(cas_eval(V0[0], NULL))); head(t);
+            snprintf(t, sizeof t, "%s = \x06" "0", Kb);
+            cas_work_text("", "\x06" "0 = \x06" "1", (cx[]){ V0[0], g[0] }, 2);
+            cas_work_text("", t, &val, 1);
+            take();
+            late = s[li]; latev = val;
+        }
+        if(!val || cas_error) return fail("Math ERROR", "No working found for those\nconstants", 1);
+        f0 = f;
+        f = cas_subst(f, s[li], val);               /* (not simplified: 5(4+11e^(-kt)) as the question has it) */
+        k = s[1 - li]; nk = 1; two = true;
+        snprintf(Kb, sizeof Kb, "%s", p3_letter(k));
+        fact[0] = a[3 - 2 * fi]; fact[1] = a[4 - 2 * fi];
+        if(c_free_of(f, k)) return fail("Math ERROR", "No working found for those\nconstants", 1);
+    }
+    else if(a[3][0] || a[4][0]) return fail("Math ERROR", "One letter only: leave the 2nd\nfact empty", 3);
     /* the start */
-    cx z = cas_simplify(cas_subst(f, v, c_int(0)));
+    cx z = two ? 0 : cas_simplify(cas_subst(f, v, c_int(0)));
     if(!cas_error && z && (isfinite(cas_eval(z, NULL)) || cas_has_letter(z))) {
         snprintf(t, sizeof t, "At the start: %s=0", Vb); head(t);
         if(p3_exp(f, v)) sy("A power 0 is 1: e\xe5\xc0=1");
@@ -703,7 +782,7 @@ static bool t_p3model(A)
     if((a[1][0] != 0) != (a[2][0] != 0)) return fail("Missing Value", "The fact: both numbers", a[1][0] ? 2 : 1);
     if(a[1][0]) {
         if(nk != 1) return fail("Math ERROR", nk ? "One letter to find: put the\nothers in as numbers" : "No other letter to find", 0);
-        cx t0 = parse(a[1], 1, &ok), y0 = parse(a[2], 2, &ok), r[6];
+        cx t0 = parse(fact[0], 1, &ok), y0 = parse(fact[1], 2, &ok), r[6];
         if(!ok) return false;
         snprintf(t, sizeof t, "Find %s: %s=%s, %s=%s", Kb, Vb, gg(cas_eval(t0, NULL)), Yb, gg(cas_eval(y0, NULL))); head(t);
         int n = p3_solve(cas_subst(f, v, t0), k, y0, Yb, r, 6);
@@ -716,6 +795,17 @@ static bool t_p3model(A)
         p3_ks = k;
         p3_kv = r[pick];
         nk = 0;
+        if(late >= 0) {
+            cx l = p3_k(latev);
+            snprintf(t, sizeof t, "%s = %s", p3_letter(late), gg(cas_eval(l, NULL))); cas_work(t, 0); take();
+            snprintf(t, sizeof t, "%s=", p3_letter(late)); ans_num(t, cas_eval(l, NULL), "");
+            cx l1 = cas_simplify(l);
+            if(l1 && !cas_error) l = l1;
+            cas_error = 0;
+            f = cas_subst(cas_subst(f0, late, l), k, p3_kv);
+            p3_ks = -1;
+            snprintf(t, sizeof t, "So %s = \x06" "0", Yb); cas_work_text("", t, &f, 1); take();
+        }
         next_part();
     }
     /* the long run */
@@ -744,20 +834,21 @@ static bool t_p3model(A)
                 snprintf(t, sizeof t, "So %s gets close to \x06" "0, never past it", Yb);
                 cas_work_text("", t, &lim, 1);
                 take();
+                if(Y == S_THETA) sy("(That is the room's temperature: in another place it may be different, so the model would change.)");
                 snprintf(t, sizeof t, "Limit: %s", Yb); p3_put(t, lim);
             }
             else { sy("%s gets larger for ever, which is not realistic: the model can't be right in the long run.", Yb); an("No limit: %s keeps growing", Yb); }
             next_part();
         }
     }
-    bool more = a[3][0] || a[4][0] || a[5][0] || a[6][0];
+    bool more = a[5][0] || a[6][0] || a[7][0] || a[8][0];
     if(more && nk) return fail("Missing Value", "First its constant: the fact the\nquestion gives", 1);
-    if(a[3][0]) {
-        if(!value_of(a[3], &tv, 3, "A number")) return false;
+    if(a[5][0]) {
+        if(!value_of(a[5], &tv, 5, "A number")) return false;
         snprintf(t, sizeof t, "%s when %s=%s", Yb, Vb, gg(tv)); head(t);
-        cx at = cas_subst(f, v, parse(a[3], 3, &ok));
+        cx at = cas_subst(f, v, parse(a[5], 5, &ok));
         fv = cas_eval(p3_k(at), NULL);
-        if(!isfinite(fv)) return fail("Math ERROR", NULL, 3);
+        if(!isfinite(fv)) return fail("Math ERROR", NULL, 5);
         cas_error = 0;
         snprintf(t, sizeof t, "%s = \x06" "0", Yb);
         cas_work_text("", t, &at, 1);
@@ -766,13 +857,13 @@ static bool t_p3model(A)
         snprintf(t, sizeof t, "%s=", Yb); acc_line(t, fv, ""); ans_num(t, fv, "");
         next_part();
     }
-    for(int j = 4; j <= 5; j++) {
+    for(int j = 6; j <= 7; j++) {
         if(!a[j][0]) continue;
         cx to = parse(a[j], j, &ok), r[6];
         if(!ok || !value_of(a[j], &wv, j, "A number")) return false;
-        if(j == 5) {
-            if(!lim) return fail("Math ERROR", "It has no limit to be close to", 5);
-            if(!(wv > 0)) return fail("Range ERROR", "Within: above 0", 5);
+        if(j == 7) {
+            if(!lim) return fail("Math ERROR", "It has no limit to be close to", 7);
+            if(!(wv > 0)) return fail("Range ERROR", "Within: above 0", 7);
             bool up = ev_at(p3_k(f), v, 0, -1, 0) < cas_eval(lim, NULL);
             cx l0 = lim;
             to = up ? c_sub(lim, to) : c_add(lim, to);
@@ -794,11 +885,11 @@ static bool t_p3model(A)
         if(!shown) { sy("%s never gets there.", Yb); an("Never %s=%s", Yb, gg(cas_eval(to, NULL))); }
         next_part();
     }
-    if(a[6][0]) {
-        if(!value_of(a[6], &tv, 6, "A number")) return false;
+    if(a[8][0]) {
+        if(!value_of(a[8], &tv, 8, "A number")) return false;
         cx df = cas_simplify(cas_diff(f, v));
         double q = ev_at(p3_k(df), v, tv, -1, 0);
-        if(cas_error || !isfinite(q)) return fail("Math ERROR", NULL, 6);
+        if(cas_error || !isfinite(q)) return fail("Math ERROR", NULL, 8);
         snprintf(t, sizeof t, "Rate of change when %s=%s", Vb, gg(tv)); head(t);
         snprintf(t, sizeof t, "d%s/d%s = \x06" "0", Yb, Vb);
         cas_work_text("", t, &df, 1);

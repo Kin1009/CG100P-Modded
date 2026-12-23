@@ -1811,12 +1811,14 @@ static __attribute__((noinline)) int home_tail(char const *home_q, uint16_t *fou
 static struct { char const *words, *not, *label; int16_t type; } const means[] = {
     /* V110MATHS3: AQA 7357/3's own words */
     { "large data", "", 0, XS_P3LDS },
+    { "normal distribution", "test hypothesis evidence sum total", 0, XS_NORMAL },
     { "region inequalities", "argand complex locus loci", "Inequalities Drawn", 0 },
     { "shade label", "argand complex locus loci area", "Inequalities Drawn", 0 },
     { "two way", "", 0, XS_P3TABLE },
     { "table probabilities", "discrete distribution variable binomial", 0, XS_P3TABLE },
     { "probability table", "discrete distribution variable binomial", 0, XS_P3TABLE },
     { "venn", "", 0, XS_P3VENN },
+    { "venn", "", "\xe6\xc4 \xe6\xc3 ' |", 0 },
     { "same type", "", 0, XS_P3PICK },
     { "same colour", "", 0, XS_P3PICK },
     { "without replacement", "", 0, XS_P3PICK },

@@ -546,7 +546,7 @@ static form_t const sforms[XS_N] = {
     /* V1SOLVE2: the new types */
     [XS_IMPLICIT] = { "Implicit Curve", "Implicit Curve", 4, (field_t const[]){
         { "Curve:", F_EQ, D_NONE, 0, "Curve: its equation in x and y,\ne.g. x" SQ "+xy+y" SQ "=7 (y: ALPHA Y)", NULL },
-        { "At x=", F_NUM, D_NONE, 1, "At x, y: a point, for its\ntangent and normal (empty: none)", "(empty: none)" },
+        { "At x=", F_NUM, D_NONE, 1, "At x, y: a point, for its\ntangent and normal (one of them\nis enough)", "(empty: none)" },
         { "At y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Stationary:", F_CHOICE, D_NONE, 0, "Stationary: the points where\ndy/dx=0", "Find them|Not asked" } } },
     [XS_PARAM] = { "Parametric Curve", "Parametric Curve", 4, (field_t const[]){
@@ -632,7 +632,7 @@ static form_t const sforms[XS_N] = {
         { "u\xe7" "3=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
         { "u\xe7" "4=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
         { "S\xe5\xde=", F_EXPR, D_NONE, 1, "S\xe5\xde: the sum's formula in n,\ne.g. n\xe5\xc2+2n (n: ALPHA 8)", "(Sum of n terms)" } } },
-    [XS_BDIST] = { "Binomial Distribution", "Binomial Distribution", 14, (field_t const[]){
+    [XS_BDIST] = { "Binomial Distribution", "Binomial Distribution", 15, (field_t const[]){
         { "n=", F_WHOLE, D_NONE, 1, "X~B(n, p): n trials, p the\nprobability of each (empty: found\nfrom the mean, variance below)", "(empty: found)" },
         { "p=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "Find P(X...) for (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL },
@@ -646,7 +646,8 @@ static form_t const sforms[XS_N] = {
         { "b=", F_WHOLE, D_NONE, 1, NULL, "(empty: none)" },
         { "Mean given=", F_NUM, D_NONE, 1, "Mean, variance given: to find n\nor p (SD 1.5: type 1.5" SQ ")", "(empty: none)" },
         { "Variance given=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        ACCROW } },
+        ACCROW,
+        { "Same on each of=", F_WHOLE, D_NONE, 1, "Same on each of: 5 for \"at least\n3 on each of the 5 days\"", "(days)" } } },
     [XS_CORR] = { "Correlation Hypothesis Test", "Correlation Test", 5, (field_t const[]){
         { "r=", F_NUM, D_NONE, 0, "r: the sample's correlation\ncoefficient (PMCC)", NULL },
         { "n=", F_WHOLE, D_NONE, 1, "n: the sample size (empty: the\ncritical value is given)", "(empty: none)" },
@@ -694,7 +695,7 @@ static form_t const sforms[XS_N] = {
         ACCROW } },
     /* V110MATHS3: AQA 7357/3 (x_paper3.h) */
 #define P3NONE "(empty: none)"
-    [XS_P3TABLE] = { "Two-Way Table: Probability", "Two-Way Table", 8, (field_t const[]){
+    [XS_P3TABLE] = { "Two-Way Table: Probability", "Two-Way Table", 9, (field_t const[]){
         { "Row 1:", F_EXPR, D_NONE, 0, "The table's rows, commas\nbetween: 9,24,23 or 0.21,0.18\n(without the totals)", NULL },
         { "Row 2:", F_EXPR, D_NONE, 0, NULL, NULL },
         { "Row 3:", F_EXPR, D_NONE, 1, NULL, P3NONE },
@@ -702,7 +703,8 @@ static form_t const sforms[XS_N] = {
         { "Rows' event:", F_EXPR, D_NONE, 1, "Rows' event: a letter for the row\nasked about, e.g. G, and which\nrow it is", "(empty: A)" },
         { "is row", F_EXPR, D_NONE, 1, NULL, "(empty: 1)" },
         { "Columns' event:", F_EXPR, D_NONE, 1, "Columns' event: the same for a\ncolumn; more than one: 2,3", "(empty: B)" },
-        { "is column", F_EXPR, D_NONE, 1, NULL, "(empty: 1)" } } },
+        { "is column", F_EXPR, D_NONE, 1, NULL, "(empty: 1)" },
+        { "Column totals:", F_EXPR, D_NONE, 1, "Column totals: only if one person\ncan be in two rows: the totals the\nquestion gives", "(added up)" } } },
     [XS_P3PICK] = { "Picked at Random: Two or More", "Picked at Random", 4, (field_t const[]){
         { "How many:", F_EXPR, D_NONE, 0, "How many of each kind, commas\nbetween: 6,4 (or probabilities\nor percentages: 20,80)", NULL },
         { "Picked:", F_WHOLE, D_NONE, 1, "Picked: how many are taken", "(empty: 2)" },
@@ -735,9 +737,11 @@ static form_t const sforms[XS_N] = {
         { "Upper quartile=", F_NUM, D_NONE, 1, NULL, "(from data)" },
         { "Other mean=", F_NUM, D_NONE, 1, "Other: a second group, to\ncompare the two, in sentences", P3NONE },
         { "Other SD=", F_NUM, D_NONE, 1, NULL, P3NONE } } },
-    [XS_P3MODEL] = { "Model: a Formula Given", "Model: Formula Given", 8, (field_t const[]){
+    [XS_P3MODEL] = { "Model: a Formula Given", "Model: Formula Given", 10, (field_t const[]){
         { "Formula:", F_EQ, D_NONE, 0, "Formula: as printed, with its\nconstant's letter, e.g.\n" THETA "=20(11-10e^(-kt))", NULL },
         { "Fact: time=", F_NUM, D_NONE, 1, "Fact: a time and the value then,\nto find the constant (k)", P3NONE },
+        { "value then=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "2nd fact: time=", F_NUM, D_NONE, 1, "2nd fact: only with two letters\nto find (the start is time 0)", P3NONE },
         { "value then=", F_NUM, D_NONE, 1, NULL, P3NONE },
         { "Value at time=", F_NUM, D_NONE, 1, NULL, P3NONE },
         { "Time for value=", F_NUM, D_NONE, 1, NULL, P3NONE },
