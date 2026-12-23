@@ -1473,7 +1473,18 @@ static int enter_number(char *txt, double *v, uint8_t *sf, int first)
         if(k == K_HOME) { rc = E_HOME; break; }
         if(k == K_BACK) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        if(k != K_EXE && k != K_OK) { field_type(&c, k, draw_form); continue; }
+        if(k != K_EXE && k != K_OK) {
+            /* the box of the x10 key takes digits only and drops the rest (as the OS does): 5x10^3 x 2 became 5x10^32.
+               In a form the next sign leaves the box, and what can't follow is said */
+            bool plain = !keypad_mod(), other = !plain || !(is_digit_key(k) || (k == K_MINUS && !c.pos));
+            if(m2_in_exp10(&c) && other && (eq_types_something(k) || field_starts(k))) {
+                if(!c.e->n) { eq_error("The power is empty", "Type it first: a whole number", draw_form); continue; }
+                if(plain && (k == K_DOT || k == K_EXP10)) { eq_error("The power is a whole number", "RIGHT leaves it", draw_form); continue; }
+                while(m2_in_exp10(&c)) m2_right(&c);
+            }
+            field_type(&c, k, draw_form);
+            continue;
+        }
         if(m2_empty(e)) { *v = NAN; txt[0] = 0; *sf = 0; rc = E_DONE; break; }
         char a[160], lit[SCI_TXT];
         pn_close(e);

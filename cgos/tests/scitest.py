@@ -88,6 +88,14 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
         for n, down, k, ok in (('Rate Equation', 3, '5', True), ('Rate Equation', 3, 'DOT', True), ('Rate Equation', 3, '2', False), ('Titration', 3, '3', True), ('Titration', 3, '2', False), ('Rate Equation', 8, '9', True)):
             log = plain(sim(path(form(n)) + ['DOWN'] * down + [k])[1])
             check('%s: %s typed on row %d %s' % (n, k, down + 1, 'is refused' if ok else 'picks'), ('not a choice' in log[log.rfind('\nKEY '):]) == ok)
+        # after the box of the x10 key: a point or another x10 is refused, any other sign leaves the box; no key is lost
+        at = path(form('Moles'))
+        for k, ok in (('5 EXP10 3 DOT 5', True), ('5 EXP10 3 EXP10 2', True), ('5 EXP10 MUL 2', True), ('5 EXP10 3 MUL 2', False), ('5 EXP10 MINUS 3 PLUS 2', False)):
+            check('%s: %s' % (k, 'refused' if ok else 'typed'), ('The power is' in plain(sim(at + k.split()[:-1])[1])) == ok)
+        for k, w in (('5 EXP10 3 MUL 2', '1 0 0 0 0'), ('5 EXP10 3 FRAC 2', '2 5 0 0'), ('5 EXP10 1 2 LEFT DEL MUL 2', '1 0 0 0'), ('5 EXP10 3 LEFT MUL 2', '1 0 0 0 0'), ('5 EXP10 3 MINUS 2', '4 9 9 8'), ('LPAR 5 EXP10 3 RPAR MUL 2', '1 0 0 0 0')):
+            p, q = (plain(sim(at + x.split() + ['EXE', '1', 'EXE', 'NEXTTAB'])[1]) for x in (k, w))
+            f = lambda s: re.findall(r'TEXT 900 \d+ (Moles.*)', s[s.rfind('\nKEY '):])
+            check('%s is %s' % (k, w), f(p) and f(p) == f(q), '-> %s %s' % (f(p), f(q)))
         side = path(form('Hess: Formation Data')) + ['LEFT']
         check('Hess: 2 typed on Side is Product', sim(side + ['2'])[0].stdout == sim(side + ['OK'])[0].stdout)
         check('+ off: Database has its two rows only', a == b and len(a) > 1000)

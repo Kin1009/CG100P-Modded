@@ -163,6 +163,6 @@ v200countrytest 1522 1522
 v200snaptest 52 52
 edxstatstest 74 74
 edxmechtest 132 132
-scitest 582 582
+scitest 593 593
 lettertest 2108 2108
 edxalgebratest 85 85
