@@ -890,7 +890,7 @@ static form_t const sforms[XS_N] = {
         { "Probability=", F_NUM, D_NONE, 1, "Probability: given, to find the\nvalue with it below", FNONE },
         { "Mean of n=", F_WHOLE, D_NONE, 1, "Mean of n: the mean of this\nmany values of the total", FNONE },
         { "Exactly=", F_NUM, D_NONE, 1, "Exactly: P(total=5), when they\nare all counts: B(6,0.4) Po(3)", FNONE } } },
-    [XS_FUNIF] = { "Further: Uniform Distribution", "Uniform Distribution", 14, (field_t const[]){
+    [XS_FUNIF] = { "Further: Uniform Distribution", "Uniform Distribution", 15, (field_t const[]){
         { "X is:", F_CHOICE, D_NONE, 0, "X is: any number from a to b,\nor whole numbers only (a die)", "continuous|whole numbers" },
         { "a=", F_EXPR, D_NONE, 0, "a, b: the smallest and largest\nvalue: [a, b]", NULL },
         { "b=", F_EXPR, D_NONE, 0, NULL, NULL },
@@ -904,7 +904,8 @@ static form_t const sforms[XS_N] = {
         { "P: X<", F_EXPR, D_NONE, 1, "P(X<...), P(X>...): with letters\ntoo, e.g. (N+25)/2", FNONE },
         { "P: X>", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Split: values=", F_WHOLE, D_NONE, 1, "Split at, with more values: 3\nrolls, 1 of them below it and\n2 above", "(empty: 2)" },
-        { "how many below=", F_WHOLE, D_NONE, 1, NULL, "(empty: 1)" } } },
+        { "how many below=", F_WHOLE, D_NONE, 1, NULL, "(empty: 1)" },
+        { "SDs from mean=", F_NUM, D_NONE, 1, "SDs from mean: P(X is further\nthan this many SDs from it);\n1/2 for 2(X-" MU ")" DIV "\xe6\x51>1", FNONE } } },
     [XS_FPDF] = { "Further: pdf f(x), cdf F(x)", "pdf f(x), cdf F(x)", 16, (field_t const[]){
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the probability density\nfunction f(x), or the\ncumulative one F(x)", "f(x), the pdf|F(x), the cdf" },
         { "Function=", F_EXPR, D_NONE, 0, "Its part that is not 0 or 1, in\nx, letters too: K(4-x)", NULL },
@@ -968,7 +969,7 @@ static form_t const sforms[XS_N] = {
         { "Number " LE "t:", F_WHOLE, D_NONE, 0, "Number: from the spreadsheet's\ncolumn, beside the value asked", NULL },
         { "Rows in all:", F_WHOLE, D_NONE, 0, "Rows in all: how many times it\nwas simulated, e.g. 100", NULL } } },
     [XS_FSAY] = { "Further: Explain, Comment", "Explain, Comment", 1, (field_t const[]){
-        { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks\nyou to explain or comment on", "why binomial or Poisson|conditions for Poisson|why take a sample|a random sample|bias|why a test on r|why not a test on r|not a random variable|correlation, not cause|effect size|why a t test or Wilcoxon|why pairs|why the interval is valid|what the interval says|the significance level|simulation|is the model suitable" } } },
+        { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks\nyou to explain or comment on", "why binomial or Poisson|conditions for Poisson|why take a sample|a random sample|bias|why a test on r|why not a test on r|not a random variable|correlation, not cause|effect size|why a t test or Wilcoxon|why pairs|why the interval is valid|what the interval says|the significance level|simulation|is the model suitable|an outlier on a scatter diagram" } } },
     /* V110EDEXCEL: Edexcel's own (xs_shown) */
     [XS_NAPPROX] = { "Normal Approximation", "Normal Approximation", 5, (field_t const[]){
         { "n=", F_WHOLE, D_NONE, 0, "X~B(n, p), taken as Normal", NULL },

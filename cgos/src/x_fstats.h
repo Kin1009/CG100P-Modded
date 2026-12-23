@@ -1222,8 +1222,27 @@ static bool t_fdrv(A)
             head("Find the letters");
             if(one) fw("Probabilities add up to 1: " R0 " = 1", T);
             if(e2) fw("E(X) = " SGMA "xP(X=x): " R0 " = " R1, M, EX);
+            if(l2 >= 0 && !one) {                /* E(X) = a+0.4: one letter from it, the other stays in */
+                cx v = 0;
+                int s = -1;
+                for(int k = 0; k < 4 && s < 0; k++) {      /* first a letter that comes out as a number */
+                    int t = k & 1 ? l1 : l2;
+                    cx c = sm(cas_diff(e2, t));
+                    if(!c || c_is(c, 0) || !c_free_of(c, l1) || !c_free_of(c, l2)) continue;
+                    v = sm(cas_expand(c_neg(c_div(cas_subst(e2, t, c_int(0)), c))));
+                    if(v && (k >= 2 || (c_free_of(v, l1) && c_free_of(v, l2)))) s = t;
+                }
+                if(s < 0) return fail("Math ERROR", NULL, 2);
+                fw("so " R0 " = " R1, c_sym(s), v);
+                fa(plab(""), R0 "=" R1, c_sym(s), v);
+                next_part();
+                for(int i = 0; i < n; i++) { p[i] = sm(cas_expand(cas_subst(p[i], s, v))); x[i] = sm(cas_subst(x[i], s, v)); }
+                if(s == l1) l1 = l2;
+                l2 = -1;
+                goto found;
+            }
             if(l2 >= 0) {
-                if(!one || !e2) return fail("Math ERROR", "Two letters need E(X) too", 2);
+                if(!e2) return fail("Math ERROR", "Two letters need E(X) too", 2);
                 if(!lin_solve(e1, e2, l1, l2, &v1, &v2) && !fs_two(e1, e2, l1, l2, p, n, &v1, &v2)) return fail("Math ERROR", "No values make probabilities", 1);
             }
             else {
@@ -1250,6 +1269,7 @@ static bool t_fdrv(A)
                 if(v2) { p[i] = sm(cas_subst(p[i], l2, v2)); x[i] = sm(cas_subst(x[i], l2, v2)); }
             }
             l1 = l2 = -1;
+        found:;
         }
     }
     else if(fabs(fval(T) - 1) > 1e-6) return fail("Range ERROR", "The probabilities must add\nup to 1", 1);
@@ -1344,6 +1364,45 @@ static bool t_fdrv(A)
         fw("P = " R0, bad);
         S->value(plab("P="), bad);
         next_part();
+    }
+    if(l1 >= 0 && l2 < 0) {                     /* Var(X) with a letter: its greatest value, by completing the square */
+        cx d1 = sm(cas_diff(V, l1)), d2 = d1 ? sm(cas_diff(d1, l1)) : 0;
+        if(d2 && c_free_of(d2, l1) && !c_is(d2, 0)) {
+            cx at = sm(c_neg(c_div(cas_subst(d1, l1, c_int(0)), d2))), top = at ? sm(cas_subst(V, l1, at)) : 0;
+            bool good = top != 0;
+            for(int i = 0; i < n && good; i++) { double u = fval(sm(cas_subst(p[i], l1, at))); good = u >= -1e-9 && u <= 1 + 1e-9; }
+            if(good) {
+                bool up = fval(d2) < 0;
+                head(up ? "Greatest Var(X)" : "Least Var(X)");
+                sy("Complete the square:");
+                cx h2 = sm(c_div(d2, c_int(2))), w = sm(c_sub(c_sym(l1), at));
+                if(c_is(h2, -1)) fw("Var(X) = " R0 "-(" R1 ")" SQ, top, w);
+                else fw("Var(X) = " R0 "+(" R1 ")(" R2 ")" SQ, top, h2, w);
+                sy(up ? "The square is 0 or more and is taken away, so Var(X) is greatest when it is 0" : "The square is 0 or more, so Var(X) is least when it is 0");
+                fw(R0 " = " R1 ", Var(X) = " R2, c_sym(l1), at, top);
+                sy("= %s", g5(fval(top)));
+                fa(plab(up ? "Greatest Var=" : "Least Var="), R0, top);
+                fa("", "at " R0 "=" R1, c_sym(l1), at);
+                next_part();
+            }
+        }
+        cas_error = 0;
+    }
+    else if(l1 >= 0 && !a[2][0]) {               /* two letters: Var(X)=0 when X is certain to be one value */
+        bool any = false;
+        for(int k = 0; k < 4; k++) {
+            cx u1 = c_int(k & 1), u2 = c_int(k >> 1);
+            int ones = 0, at = 0;
+            bool good = true;
+            for(int i = 0; i < n && good; i++) { double u = fval(sm(cas_subst(cas_subst(p[i], l1, u1), l2, u2))); if(fabs(u - 1) < 1e-9) { ones++; at = i; } else good = fabs(u) < 1e-9; }
+            if(!good || ones != 1) continue;
+            if(!any) { head("Least Var(X)"); sy("Var(X) is never below 0. It is 0 when X is certain to be one value: one probability is 1, the others 0"); an("Least Var(X)=0"); }
+            any = true;
+            fw("X=" R0 ": " R1 "=" R2 ", " R3 "=" R4, x[at], c_sym(l1), u1, c_sym(l2), u2);
+            fa("", R0 "=" R1 ", " R2 "=" R3, c_sym(l1), u1, c_sym(l2), u2);
+        }
+        if(any) next_part();
+        cas_error = 0;
     }
     if(l1 < 0 && n >= 3 && n <= 12 && !a[4][0]) {
         cx s2 = c_int(0);
@@ -1487,6 +1546,33 @@ static bool t_funif(A, uint8_t const *ch)
         if(disc) { v = floor(hi + 1e-9) - ceil(lo - 1e-9) + 1; if(v < 0) v = 0; sy("%s values out of %s", gg(v), gg(N)); v /= N; }
         else { v = hi > lo ? (hi - lo) / (bv - av) : 0; sy("length" DIV "total length = (%s-%s)" DIV "(%s-%s) = %s", gg(hi), gb(lo), gg(bv), gb(av), g5(v)); }
         an("P=%s", g5(v));
+        next_part();
+    }
+    if(a[14][0]) {                               /* 2(X-mean)/SD > 1: more than half an SD away */
+        double z, sd = sqrt(var), far;
+        if(!value_of(a[14], &z, 14, "How many SDs")) return false;
+        if(!(z > 0)) return fail("Range ERROR", "More than 0", 14);
+        double lo = mu - z * sd, hi = mu + z * sd;
+        head("How far from the mean");
+        sy("SD = " ROOT "Var(X) = %s", g5(sd));
+        sy("mean" PM "%s" TM "SD: %s" PM "%s" TM "%s = %s and %s", gg(z), g5(mu), gg(z), g5(sd), g5(lo), g5(hi));
+        if(disc) {
+            double b = 0, t = 0;
+            for(double x = av; x <= bv + 1e-9 && b < 1e5 && x < lo - 1e-9; x++) b++;
+            for(double x = bv; x >= av - 1e-9 && t < 1e5 && x > hi + 1e-9; x--) t++;
+            sy("X<%s: %s values; X>%s: %s values", g5(lo), gg(b), g5(hi), gg(t));
+            far = (b + t) / N;
+            cx q = c_rat((int64_t)(b + t), (int64_t)N);
+            fw("P(far) = " R0, sm(q));
+            fw("P(near) = " R0, sm(c_sub(c_int(1), q)));
+        }
+        else {
+            far = 1 - ((hi < bv ? hi : bv) - (lo > av ? lo : av)) / (bv - av);
+            sy("P(near) = length" DIV "total length = %s", g5(1 - far));
+            sy("P(far) = %s", g5(far));
+        }
+        an("P(far)=%s", g5(far));
+        an("P(near)=%s", g5(1 - far));
         next_part();
     }
     if(hc) {
@@ -2184,9 +2270,10 @@ static bool t_fsay(uint8_t const *ch)
         { "Why pairs?", "The two values come from the same ___, so the differences take away what changes from one ___ to another.", "The test is on the differences: they are assumed to be Normal (t test).", "The original values need not be Normal.", "One person, two goes: they may be tired the second time, or better with practice. So leave a gap, or let half do each one first.", "Two different days: conditions, such as the weather, may differ.", NULL },
         { "Why is the interval valid?", "The sample is large, so by the Central Limit Theorem the sample mean is nearly Normal, whatever the population is.", "The sample is random.", "With a small sample the population must be Normal; then use the t distribution. If it is not Normal it could not be found.", NULL },
         { "What the interval says", "The value ___ is inside it: this supports ___, but does not prove it.", "The value ___ is outside it: this suggests ___ is not right.", "95% of the intervals found this way contain the population mean.", "Narrower: a larger sample, a lower level or a smaller SD.", NULL },
-        { "What the level means", "5% level: a 5% chance of rejecting H0 when it is true.", "A lower level (1%) makes this mistake less likely, but it is harder to find a real effect.", "Not significant does not prove H0: there is just not enough evidence.", NULL },
+        { "What the level means", "5% level: a 5% chance of rejecting H0 when it is true.", "A lower level (1%) makes this mistake less likely, but it is harder to find a real effect.", "Significant at a lower level (1%, not 10%) is the stronger evidence: such a result is less likely to happen by chance when H0 is true.", "Not significant does not prove H0: there is just not enough evidence.", NULL },
         { "Simulation", "It gives an estimate: another run gives other values.", "More rows (repeats) make the estimate more reliable.", "The mean of many values is nearly Normal, by the Central Limit Theorem.", NULL },
-        { "Is the model suitable?", "Compare: the sample's mean and variance against the model's; the bar chart's shape against the model's.", "The probability may not stay the same, e.g. ___.", "___ may not be independent, e.g. ___.", NULL },
+        { "Is the model suitable?", "Compare: the sample's mean and variance (from n, " SGMA "x, " SGMA "x" SQ ": Confidence Interval) against the model's; the bar chart's shape against the model's.", "The probability may not stay the same, e.g. ___.", "___ may not be independent, e.g. ___.", NULL },
+        { "A point on its own (outlier)", "Compared with the other points, its ___ is lower (higher) than expected for its ___.", "It is far from the pattern (the ellipse or the line) of the rest.", "It changes r and the line a lot. Leave it out only for a reason, e.g. a mistake in recording it.", NULL },
     };
     int k = ch[0] < (int)(sizeof T / sizeof *T) ? ch[0] : 0;
     head(T[k][0]);
