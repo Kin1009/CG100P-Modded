@@ -129,13 +129,17 @@ static int split(char const *s, char part[][100], int max)
     }
     return k;
 }
-static bool point(char const *s, int f, cx *x, cx *y)
+static bool point_any(char const *s, int f, cx *x, cx *y)      /* letters too: (3k/2,k) */
 {
     char p[3][100];
     if(split(s, p, 3) != 2) return no("Type the point as (x,y)", f);
     *x = rd(p[0], f);
     *y = *x ? rd(p[1], f) : 0;
-    if(!*x || !*y) return false;
+    return *x && *y;
+}
+static bool point(char const *s, int f, cx *x, cx *y)
+{
+    if(!point_any(s, f, x, y)) return false;
     return number(*x) && number(*y) ? true : no("Type the point as (x,y)", f);
 }
 static int only_letter(cx e, int const *not, int n)     /* the one letter of e besides not[]; -1 none, -2 more */
@@ -206,7 +210,8 @@ static void set_answer(cx r, int K, char const *lab)
 static bool t_image(char const (*a)[200])
 {
     cx p, q, im = 0;
-    if(!point(a[0], 0, &p, &q)) return false;
+    if(!point_any(a[0], 0, &p, &q)) return false;
+    if(!c_free_of(p, S_X) || !c_free_of(q, S_X)) return no("Type the point as (x,y)", 0);
     char g[260];
     int k = 0;
     for(char const *s = a[1]; *s && k < 240; s++) {
@@ -216,6 +221,7 @@ static bool t_image(char const (*a)[200])
     g[k] = 0;
     cx e = rd(g, 1);
     if(!e) return false;
+    if(cas_has_letter(p) && strstr(g, "acosh(abs(")) return no("f(|x|): the point's x as a number", 0);
     xa_head("Where the point goes");
     if(!cas_transf_name(e, S_X, p, q, &im) || !im)
         return no(val(p) < 0 && strstr(g, "acosh(abs(") ? "f(|x|) has no image of this point" : "Type it like 3F(x-2)+1:\nF: ALPHA, then the bracket", 1);
@@ -287,10 +293,13 @@ static bool ends_of(cx r, cx *lo, cx *hi, int *open)
     return false;
 }
 /* 9MA0/02 Jun22 Q10, 9MA0/01 Jun23 Q7, Jun24 Q8. find: the question's own symbols */
-enum { FN_VAL, FN_FGVAL, FN_FG, FN_RANGE, FN_INV, FN_INVVAL, FN_INVRANGE, FN_FGRANGE, FN_FGINV };
+enum { FN_VAL, FN_FGVAL, FN_FG, FN_RANGE, FN_INV, FN_INVVAL, FN_INVRANGE, FN_FGRANGE, FN_FGINV, FN_GFVAL, FN_GF };
 static bool t_func(char const (*a)[200], uint8_t const *ch)
 {
-    int find = ch[0], open[2];
+    static uint8_t const asked[] = { FN_VAL, FN_FGVAL, FN_GFVAL, FN_FG, FN_GF, FN_RANGE, FN_INV, FN_INVVAL, FN_INVRANGE, FN_FGRANGE, FN_FGINV };
+    int find = asked[ch[0] < sizeof asked ? ch[0] : 0], open[2];
+    bool gf = find == FN_GFVAL || find == FN_GF;            /* f first, then g: the two change places */
+    if(gf) find = find == FN_GFVAL ? FN_FGVAL : FN_FG;
     cx f = rd(a[1], 1), g = 0, lo[2], hi[2], x = 0;
     if(!f) return false;
     int v = cas_main_symbol(f) >= 0 ? cas_main_symbol(f) : S_X;
@@ -302,6 +311,7 @@ static bool t_func(char const (*a)[200], uint8_t const *ch)
         if(!(g = rd(a[3], 3))) return false;
         if(only_letter(g, &v, 1) != -1) return no("g(x): x and numbers only", 3);
         if(!domain(a[4], 4, v, &lo[1], &hi[1], &open[1])) return false;
+        if(gf) { cx t = f; f = g; g = t; }
     }
     if(find == FN_VAL || find == FN_FGVAL || find == FN_INVVAL) {
         if(!a[5][0]) return no("Fill in the value of x", 5);
@@ -310,25 +320,25 @@ static bool t_func(char const (*a)[200], uint8_t const *ch)
     }
     if(find == FN_VAL || find == FN_FGVAL) {
         cx in = x;
-        xa_head(two ? "Work out g first, then f" : "Put the value in");
+        xa_head(gf ? "Work out f first, then g" : two ? "Work out g first, then f" : "Put the value in");
         if(two) {
             in = cas_simplify(cas_subst(g, v, x));
-            if(cas_error || !number(in)) return no("g has no value there", 5);
-            W("", "g(" R0 ") = " R1 " = " R2, x, cas_subst_raw(g, v, x), in);
+            if(cas_error || !number(in)) return no(gf ? "f has no value there" : "g has no value there", 5);
+            W("", gf ? "f(" R0 ") = " R1 " = " R2 : "g(" R0 ") = " R1 " = " R2, x, cas_subst_raw(g, v, x), in);
         }
         cx r = cas_simplify(cas_subst(f, v, in));
-        if(cas_error || !number(r)) return no("f has no value there", 5);
-        W("", "f(" R0 ") = " R1 " = " R2, in, cas_subst_raw(f, v, in), r);
-        xa_ans(two ? "fg= " : "f= ", r);
+        if(cas_error || !number(r)) return no(gf ? "g has no value there" : "f has no value there", 5);
+        W("", gf ? "g(" R0 ") = " R1 " = " R2 : "f(" R0 ") = " R1 " = " R2, in, cas_subst_raw(f, v, in), r);
+        xa_ans(gf ? "gf= " : two ? "fg= " : "f= ", r);
         return true;
     }
     if(find == FN_FG) {
         cx r = cas_simplify(cas_subst(f, v, g));
-        if(cas_error || !r) return no("Can't put g into f", 3);
-        xa_head("fg(x): g goes in place of x in f");
-        W("", "fg(x) = " R0, cas_subst_raw(f, v, g));
+        if(cas_error || !r) return no(gf ? "Can't put f into g" : "Can't put g into f", 3);
+        xa_head(gf ? "gf(x): f goes in place of x in g" : "fg(x): g goes in place of x in f");
+        W("", gf ? "gf(x) = " R0 : "fg(x) = " R0, cas_subst_raw(f, v, g));
         W("", "= " R0, r);
-        xa_ans("fg(x)= ", r);
+        xa_ans(gf ? "gf(x)= " : "fg(x)= ", r);
         return true;
     }
     if(find == FN_RANGE) {

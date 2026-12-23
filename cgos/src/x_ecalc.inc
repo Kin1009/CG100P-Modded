@@ -392,6 +392,23 @@ static bool e_stat(A, uint8_t const *ch)
     if(a[5][0]) {
         cx T = parse(a[5], 5, &ok);
         if(!ok) return false;
+        if(!cas_has_letter(T) && isfinite(cas_eval(T, NULL))) {      /* "verify that C has a stationary point at x=1" */
+            cx w = cas_simplify(cas_subst(D, v, T));
+            double d = cas_eval(w, NULL);
+            if(cas_error || (!isfinite(d) && k < 0)) return fail("Math ERROR", "Undefined at this value", 5);
+            snprintf(t, sizeof t, "Put in %s", vn);
+            head(t);
+            snprintf(t, sizeof t, "%s = \x06" "0: %s = \x06" "1", vn, d1);
+            cas_work_text("", t, (cx[]){ T, cas_subst_raw(D, v, T) }, 2);
+            cas_work_mark_asis();
+            bool zero = c_is(w, 0) || fabs(d) < 1e-9;
+            WK("= \x06" "0", zero ? c_int(0) : w);
+            if(isfinite(d)) cas_work(zero ? "0, so it is a stationary point" : "Not 0, so it is not a stationary point", 0);
+            take();
+            if(zero || isfinite(d)) S->shown(lab(zero ? "Shown: stationary there" : "Not stationary there"), NULL);
+            part++;
+            goto shown;
+        }
         head(hd);
         if(!rearrange_to(N, v, T)) return fail("Math ERROR", "It does not rearrange to this", 5);
         take();
@@ -399,6 +416,7 @@ static bool e_stat(A, uint8_t const *ch)
         if(e) { cursor_t c = { e, e->n }; m2_insert_string(&c, "Shown: "); m2_insert_string(&c, vn); m2_insert_string(&c, " as asked"); S->shown(NULL, e); }
         part++;
     }
+shown:
     /* another letter stays: when there are stationary points at all (at least one: b²-4ac >= 0) */
     if(k >= 0) {
         cx co[3];
@@ -1462,12 +1480,103 @@ static bool e_root(A, uint8_t const *ch)
 
 //--- Rates -----------------------------------------------------------------------------------
 
+/* a's fractions that end as decimals written so (27/5 as 5.4), powers left; *any when one was */
+static cx dec_tree(cx a, bool *any)
+{
+    int64_t p, q;
+    if(c_type(a) == C_NUM && c_rational(a, &p, &q) && q > 1) {
+        double d = (double)p / q * 1e4;
+        if(fabs(d - round(d)) > 1e-9) return a;
+        *any = true;
+        return c_flt((double)p / q);
+    }
+    if(c_type(a) != C_ADD && c_type(a) != C_MUL && c_type(a) != C_REL) return a;
+    if(c_type(a) == C_REL) return c_rel(c_kind(a), c_arg(a, 0), dec_tree(c_arg(a, 1), any));
+    cx r = c_type(a) == C_ADD ? c_int(0) : c_int(1);
+    for(int i = 0; i < c_n(a); i++) { cx t = dec_tree(c_arg(a, i), any); r = c_type(a) == C_ADD ? c_add(r, t) : c_mul(r, t); }
+    return r;
+}
+/* the least n (to 10^6) that makes f's coefficients in v whole: (0.48-0.1h)/24 is (24-5h)/1200; 0: none, or 1 */
+static int whole_times(cx f, int v, cx *nf)
+{
+    cx c[4];
+    int d = cas_poly(cas_expand(f), v, c, 3);
+    int64_t n = 1, p, q;
+    if(cas_error || d < 1) { cas_error = 0; return 0; }
+    for(int i = 0; i <= d; i++) {
+        if(!c_rational(c[i], &p, &q)) return 0;
+        int64_t g = n, h = q;
+        while(h) { int64_t r = g % h; g = h; h = r; }
+        n = n / g * q;
+        if(n > 1000000) return 0;
+    }
+    *nf = cas_expand(c_mul(f, c_int(n)));
+    return cas_error || n < 2 ? 0 : (int)n;
+}
+/* the same in the question's letters: V=24h and dV/dt=0.48-0.1h give 1200dh/dt=24-5h (9MA0/02 Oct21 Q14a) */
+static bool e_linked(cx Y, cx R, cx X0, int dep, int v, bool given_y)
+{
+    char dn[4], vn[4], t[80], l[16];
+    cx nf;
+    snprintf(dn, sizeof dn, "%s", dep < 0 ? "y" : dep < 26 && dep != 24 ? (char const[]){ (char)('A' + dep), 0 } : vname(dep));
+    if(dep >= 0 && strchr("SHM", dn[0])) dn[0] += 32;
+    snprintf(vn, sizeof vn, "%s", vname(v));
+    cx D = cas_simplify(cas_diff(Y, v));
+    if(cas_error || c_is(D, 0)) return fail("Math ERROR", "y does not change with x", 0);
+    snprintf(l, sizeof l, "d%s/d%s=", dn, vn);
+    head(l);
+    snprintf(t, sizeof t, "%s = \x06" "0", dn); WK(t, Y);
+    snprintf(t, sizeof t, "%s\x06" "0", l); WK(t, D);
+    take();
+    S->value(lab(l), D);
+    next_part();
+    snprintf(t, sizeof t, given_y ? "Chain rule: d%s/dt=(d%s/dt)" DIV "(d%s/d%s)" : "Chain rule: d%s/dt=(d%s/d%s)" "\xa9" "(d%s/dt)", given_y ? vn : dn, dn, given_y ? dn : vn, vn);
+    head(t);
+    bool any = false;
+    cx Rd = dec_tree(R, &any);
+    snprintf(t, sizeof t, "d%s/dt = \x06" "0", given_y ? dn : vn); WK(t, Rd);
+    cx r = cas_simplify(given_y ? c_div(R, D) : c_mul(D, R));
+    if(cas_error) return fail("Math ERROR", NULL, -1);
+    snprintf(l, sizeof l, "d%s/dt=", given_y ? vn : dn);
+    snprintf(t, sizeof t, given_y ? "%s\x01\x06" "0\x02\x06" "1\x03" : "%s\x06" "1\xa9\x06" "0", l); WK(t, Rd, D);
+    if(X0) {
+        cx w = cas_simplify(cas_subst(r, v, X0));
+        double d = cas_eval(w, NULL);
+        if(cas_error || (!isfinite(d) && !cas_has_letter(w))) return fail("Math ERROR", "Undefined at this value", 3);
+        snprintf(t, sizeof t, "%s = \x06" "0: \x06" "1", vn); WK(t, X0, w);
+        take();
+        S->value(lab(l), w);
+        if(isfinite(d)) acc_line(l, d, "");
+        return true;
+    }
+    int n = whole_times(r, v, &nf);
+    if(n) { snprintf(t, sizeof t, "\xa9 %d: %d%s\x06" "0", n, n, l); WK(t, nf); }
+    take();
+    S->value(lab(l), r);
+    if(n) { snprintf(t, sizeof t, "%d%s", n, l); S->value(t, nf); }
+    return true;
+}
 /* a: y, -, Rate, At x; ch[1]: the rate given (dy/dt, dx/dt) or none: the rate of change itself, dy/dx at x */
 static bool e_rates(A, uint8_t const *ch)
 {
     if(ch[1] != 2) {
         if(!a[2][0]) return fail("Missing Value", "Rate: its value", 2);
-        return t_rates(a, ch);
+        bool ok = true;
+        cx Y = parse(a[0], 0, &ok), R = parse(a[2], 2, &ok), X0 = a[3][0] ? parse(a[3], 3, &ok) : 0;
+        if(!ok) return false;
+        int dep = -1;
+        if(c_type(Y) == C_REL) {
+            if(c_kind(Y) != R_EQ || c_type(c_arg(Y, 0)) != C_SYM) return fail("Syntax ERROR", "As V=24h: one letter, =, then the rest", 0);
+            dep = c_kind(c_arg(Y, 0));
+            Y = c_arg(Y, 1);
+        }
+        int v = e_var(Y);
+        if(dep < 0 && v == S_X && !whole_times(R, v, &(cx){ 0 })) return t_rates(a, ch);
+        if(dep >= 0 && !c_free_of(R, dep)) return fail("Math ERROR", "Write the rate with the other letter", 2);
+        cas_show_posfirst = cas_rows_posfirst = true;       /* (24-5h, as printed) */
+        ok = e_linked(Y, R, X0, dep, v, ch[1] == 0);
+        cas_show_posfirst = cas_rows_posfirst = false;
+        return ok;
     }
     if(!a[3][0]) return fail("Missing Value", "At: the moment asked", 3);
     int v = S_X;
@@ -1825,11 +1934,63 @@ static bool e_trig(A)
 
 //--- R Form, Sine or Cosine Model, Exponential Model ------------------------------------------
 
-/* a: Expression, (Form), Max min of, Its greatest is, x stands for, Value at t; ch[1] the form. "R = A + 140cos(30t) -
-   480sin(30t), its maximum is 1500": A, the least value, and the times */
+/* s with its angle (0.5t, the same in every sin and cos) as x: "3+4cos(0.5t)-2sin(0.5t)" into out as 3+4cos(x)-2sin(x),
+   and the angle in w; false: it is in x already, or not of that kind (out, w untouched) */
+static bool angle_out(char const *s, char *out, char *w, int size)
+{
+    if(!cas_ready()) return false;
+    cx f = cas_parse(s), ang[4];
+    int n = 0, v = f && !cas_error ? e_var(f) : -1;
+    /* (a constant's letter comes after the angle's in e_var's order, or is outside) */
+    for(int i = 0; v >= 0 && i < S_PI && !(angles_in(f, v, ang, &n) && n); i++) { n = 0; v = !c_free_of(f, i) ? i : v; }
+    bool ok = !cas_error && v >= 0 && n == 1 && !(c_type(ang[0]) == C_SYM && v == S_X);
+    if(ok) {
+        cx g = cas_subst(f, v, c_div(c_sub(c_sym(S_K1), cas_subst(ang[0], v, c_int(0))), cas_simplify(cas_diff(ang[0], v))));
+        g = cas_subst(cas_simplify(g), S_K1, c_sym(S_X));
+        ok = !cas_error && c_free_of(g, v == S_X ? S_K1 : v) && ascii_of(g, out, size) && ascii_of(ang[0], w, size);
+    }
+    cas_error = 0;
+    return ok;
+}
+static bool r_below(cx E, cx F, cx W, double lev, int form);
+static void r_middle(cx F, cx W);
+/* its constants when the angle was typed too: the fields rewritten in x, then e_rform1 */
+static bool e_rform1(A, uint8_t const *ch);
 static bool e_rform(A, uint8_t const *ch)
 {
-    if(!a[3][0] && !a[4][0] && !a[5][0]) {
+    static char b[8][200];
+    memcpy(b, a, sizeof b);
+    char w[2][200] = { "", "" };
+    bool e = angle_out(a[0], b[0], w[0], 200), m = a[2][0] && angle_out(a[2], b[2], w[1], 200);
+    if(e || m) {
+        if(e && m && strcmp(w[0], w[1])) return fail("Math ERROR", "The two angles are not the same", 2);
+        if(!a[4][0]) snprintf(b[4], 200, "%s", w[m]);
+    }
+    return e_rform1((char const (*)[200])b, ch);
+}
+/* AQA's three rows, the angle typed as printed too */
+static bool a_rform(A, uint8_t const *ch)
+{
+    static char b[3][200];
+    memcpy(b, a, sizeof b);
+    char w[2][200] = { "", "" };
+    bool e = angle_out(a[0], b[0], w[0], 200), m = a[2][0] && angle_out(a[2], b[2], w[1], 200);
+    if(e && m && strcmp(w[0], w[1])) return fail("Math ERROR", "The two angles are not the same", 2);
+    if(!t_rform((char const (*)[200])b, ch)) return false;
+    bool ok = cas_ready();
+    if(!e && !m) return ok;
+    cx W = parse(w[m], 2, &ok);
+    if(!ok) return false;
+    WK("x stands for \x06" "0 here", W);
+    take();
+    S->value("where x=", W);
+    return true;
+}
+/* a: Expression, (Form), Max min of, Its greatest is, x stands for, Value at t, Below; ch[1] the form. "R = A + 140cos(30t) -
+   480sin(30t), its maximum is 1500": A, the least value, and the times */
+static bool e_rform1(A, uint8_t const *ch)
+{
+    if(!a[3][0] && !a[4][0] && !a[5][0] && !a[6][0]) {
         /* a letter in Max, min of: the greatest value given finds it */
         if(!a[2][0] || !cas_ready()) return t_rform(a, ch);
         bool ok = true;
@@ -1889,7 +2050,8 @@ static bool e_rform(A, uint8_t const *ch)
         S->value("Model: ", sh);
     }
     else if(a[3][0]) return fail("Math ERROR", "Its greatest is: for a letter in Max, min of", 3);
-    if(!W && !a[5][0]) return true;
+    if(!W && !a[5][0] && !a[6][0]) return true;
+    bool model = W != 0;
     if(!W) W = c_sym(S_X);
     int v = e_var(W);
     cx k = cas_simplify(cas_diff(W, v)), p0 = cas_simplify(cas_subst(W, v, c_int(0)));
@@ -1926,7 +2088,82 @@ static bool e_rform(A, uint8_t const *ch)
         take();
         ans_num("Value=", yv, "");
     }
+    if(a[6][0]) {
+        double lev;
+        if(!value_of(a[6], &lev, 6, "A number")) return false;
+        if(!r_below(Er, Fr, W, lev, ch[1] < 4 ? ch[1] : 0)) return false;
+    }
+    if(model) r_middle(Fr, W);
     return true;
+}
+/* "P is below the water level for T seconds in a turn" (9MA0/02 Oct21 Q15c): F = p + r E below lev, E = R cos(x-phi) in
+   the form asked; x = W(t). E, F in radians of the setting's x */
+static bool r_below(cx E, cx F, cx W, double lev, int form)
+{
+    bool deg = ev_angle == ANGLE_DEG;
+    double q = deg ? 90 : DM_PI / 2, rad = deg ? DM_PI / 180 : 1, c0 = at(E, S_X, 0), s0 = at(E, S_X, q), R = hypot(s0, c0), phi = atan2(s0, c0) / rad;
+    double top = at(F, S_X, phi), bot = at(F, S_X, phi + 2 * q), p = (top + bot) / 2, r = (top - bot) / 2;
+    for(int i = 0; i < 9; i++) { double x = phi + 4 * q * i / 7.3; if(!(fabs(at(F, S_X, x) - p - r * cos((x - phi) * rad)) < 1e-8 * (1 + fabs(p) + fabs(r)))) return fail("Math ERROR", "Below: only for a number+the expression", 6); }
+    int v = e_var(W);
+    double kv = cas_eval(cas_diff(W, v), NULL), pv = cas_eval(cas_subst(W, v, c_int(0)), NULL), per = 4 * q / fabs(kv), c = (lev - p) / r;
+    char t[200], n[8][40];
+    char const *u = deg ? DEG : "", *vn = vname(v), *fn = form < 2 ? "sin" : "cos";
+    next_part();
+    num(lev, 10, n[0], 40);
+    snprintf(t, sizeof t, "Below %s, in each turn", n[0]);
+    head(t);
+    if(fabs(c) >= 1) {
+        bool all = fmax(top, bot) < lev;
+        snprintf(t, sizeof t, all ? "It is always below %s" : "It is never below %s", n[0]);
+        line(t, false); answer_text(lab(t));
+        return true;
+    }
+    /* the form's own angle x+sh: E = R sin(x+sh) or R cos(x+sh) */
+    double turn = 4 * q, sh = fmod(form < 2 ? q - phi : -phi, turn);
+    if(sh > turn / 2) sh -= turn;
+    if(sh < -turn / 2) sh += turn;
+    double a0 = (form < 2 ? asin(c) : acos(c)) / rad, u1, u2;       /* below from u1 to u2 */
+    if(form < 2) { u1 = r > 0 ? 2 * q - a0 : a0; u2 = r > 0 ? turn + a0 : 2 * q - a0; }
+    else { u1 = r > 0 ? a0 : -a0; u2 = r > 0 ? turn - a0 : a0; }
+    double t1 = (u1 - sh - pv) / kv, t2 = (u2 - sh - pv) / kv;
+    if(t1 > t2) { double z = t1; t1 = t2; t2 = z; z = u1; u1 = u2; u2 = z; }
+    double by = -floor(t1 / per + 1e-12);
+    t1 += by * per; t2 += by * per; u1 += by * per * kv; u2 += by * per * kv;
+    double x1 = kv * t1 + pv, xm = kv * (t1 + t2) / 2 + pv;         /* (checked on the model itself) */
+    if(fabs(at(F, S_X, x1) - lev) > 1e-7 * (1 + fabs(lev) + fabs(r)) || at(F, S_X, xm) > lev) return fail("Math ERROR", NULL, 6);
+    num(fabs(p), 6, n[1], 40); num(fabs(r) * 1, 6, n[2], 40); num(fabs(sh), 4, n[3], 40); num(c, 4, n[4], 40);
+    char an[80];
+    cx sg = fabs(sh) < 1e-12 ? W : 0;
+    snprintf(an, sizeof an, sg ? "%s(\x06" "0)" : "%s(\x06" "0%s%s)", fn, sh < 0 ? "-" : "+", n[3]);
+    if(fabs(p) < 1e-12) snprintf(t, sizeof t, "%s%s %s = %s", r < 0 ? "-" : "", n[2], an, n[0]);
+    else snprintf(t, sizeof t, "%s%s%s%s %s = %s", p < 0 ? "-" : "", n[1], r < 0 ? "-" : "+", n[2], an, n[0]);
+    WK(t, W);
+    snprintf(t, sizeof t, "%s = (%s-%s%s%s)" DIV "%s%s%s = %s", an, n[0], p < 0 ? "(-" : "", n[1], p < 0 ? ")" : "", r < 0 ? "(-" : "", n[2], r < 0 ? ")" : "", n[4]);
+    WK(t, W);
+    num(u1, 5, n[5], 40); num(u2, 5, n[6], 40);
+    snprintf(t, sizeof t, sg ? "\x06" "0 = %s%s and %s%s" : "\x06" "0%s%s = %s%s and %s%s", sg ? n[5] : sh < 0 ? "-" : "+", sg ? u : n[3], sg ? n[6] : n[5], u, sg ? u : n[6], u);
+    WK(t, W);
+    num(t1, 6, n[5], 40); num(t2, 6, n[6], 40); fmt_acc(t2 - t1, n[7], 40);
+    snprintf(t, sizeof t, "%s = %s and %s = %s", vn, n[5], vn, n[6]);
+    cas_work(t, 0);
+    snprintf(t, sizeof t, "Below %s between them: %s-%s = %s", n[0], n[6], n[5], n[7]);
+    cas_work(t, 0);
+    take();
+    snprintf(t, sizeof t, "Below %s for ", n[0]);
+    ans_num(t, t2 - t1, "");
+    return true;
+}
+/* what the number added on stands for, and how a refined model changes it (Q15d) */
+static void r_middle(cx F, cx W)
+{
+    double q = ev_angle == ANGLE_DEG ? 90 : DM_PI / 2, p = 0;
+    for(int i = 0; i < 4; i++) p += at(F, S_X, q * i) / 4;
+    if(!isfinite(p) || fabs(p) < 1e-9 || !cas_has_letter(W)) return;
+    char t[200], n[40];
+    num(p, 7, n, sizeof n);
+    line("Refine the model", true);
+    snprintf(t, sizeof t, "%s is the middle value (of a wheel: the height of its centre). If that is not constant, put a function of %s in place of %s", n, vname(e_var(W)), n);
+    line(t, false);
 }
 
 /* a: (Model), a, b, k, alpha, Greatest, Least, y at t=0, Period, y at t; ch[0] the model, ch[8] which way at the start.
@@ -2122,22 +2359,6 @@ static bool e_model(A, uint8_t const *ch)
 
 //--- Differential Equation -------------------------------------------------------------------
 
-/* a's fractions that end as decimals written so (27/5 as 5.4), powers left; *any when one was */
-static cx dec_tree(cx a, bool *any)
-{
-    int64_t p, q;
-    if(c_type(a) == C_NUM && c_rational(a, &p, &q) && q > 1) {
-        double d = (double)p / q * 1e4;
-        if(fabs(d - round(d)) > 1e-9) return a;
-        *any = true;
-        return c_flt((double)p / q);
-    }
-    if(c_type(a) != C_ADD && c_type(a) != C_MUL && c_type(a) != C_REL) return a;
-    if(c_type(a) == C_REL) return c_rel(c_kind(a), c_arg(a, 0), dec_tree(c_arg(a, 1), any));
-    cx r = c_type(a) == C_ADD ? c_int(0) : c_int(1);
-    for(int i = 0; i < c_n(a); i++) { cx t = dec_tree(c_arg(a, i), any); r = c_type(a) == C_ADD ? c_add(r, t) : c_mul(r, t); }
-    return r;
-}
 static bool de_out(bool ok) { map_dep = NULL; return ok; }
 /* k ln y = a sum with ln in it: y = y0 times each bracket over its start value, to its power: 3(2x-1)/(x+1); or 0 */
 static cx ln_product(cx H, cx G, int ys, cx x0, cx y0)
@@ -2176,7 +2397,7 @@ static bool e_de(A, uint8_t const *ch)
     if(!a[2][0] && (a[4][0] || a[5][0] || a[7][0] || a[8][0])) return fail("Missing Value", "Fill in the start values first", 2);
     if(!cas_ready()) return false;
     bool ok = true;
-    cx f = parse(a[1], 1, &ok), v[9];
+    cx f = de_rate(a, dl, il, &ok), v[9];
     for(int i = 2; i < 9; i++) v[i] = a[i][0] ? parse_num(a[i], i, &ok) : 0;
     if(!ok) return false;
     int ds = de_sym(dl), is = de_sym(il);
@@ -2361,6 +2582,17 @@ static bool e_de(A, uint8_t const *ch)
             if(sol && isfinite(d) && (fabs(ev_at(sol, S_X, d, -1, 0) - cas_eval(v[7], NULL)) > 1e-6 * (1 + fabs(cas_eval(v[7], NULL))) || de_stops(sol, f, gx, x0, d, &xe, &ye))) continue;     /* (past an end, or the other root's) */
             if(isfinite(d) && d >= x0 - 1e-9 && (!best || d < cas_eval(best, NULL))) best = r;
         }
+        cx up = lim ? lim : de_limit(sol, x0, y0);
+        double xe, ye;
+        if(!best && up && de_never(y0, cas_eval(up, NULL), cas_eval(v[7], NULL)) && !de_stops(sol, f, gx, x0, x0 + 900, &xe, &ye)) {
+            snprintf(t, sizeof t, "When %s reaches it", dl);
+            head(t);
+            num(cas_eval(v[7], NULL), 7, d1, sizeof d1);
+            snprintf(t, sizeof t, "%s never reaches %s", dl, d1);
+            line(t, false);
+            answer_text(plab(t));
+            goto then;
+        }
         double yb = best && sol ? ev_at(sol, S_X, cas_eval(best, NULL), -1, 0) : NAN, yw = cas_eval(v[7], NULL);
         if(!best || (sol && !(fabs(yb - yw) < 1e-6 * (1 + fabs(yw))))) return de_out(fail("Math ERROR", "y never gets there after the start", 7));
         snprintf(t, sizeof t, "When %s reaches it", dl);
@@ -2381,6 +2613,7 @@ static bool e_de(A, uint8_t const *ch)
         S->value(plab(t), b2);
         if(!c_rational(b2, &p, &q) || q > 1) { snprintf(t, sizeof t, "=%s", d1); answer_text(t); }
     }
+then:
     if(v[8]) {
         NEED_L(8)
         next_part();
@@ -2399,14 +2632,7 @@ static bool e_de(A, uint8_t const *ch)
     }
     if(L >= 0) return de_out(true);
     /* after a long time */
-    if(!lim && sol) {
-        double a1 = ev_at(sol, S_X, x0 + 400, -1, 0), a2 = ev_at(sol, S_X, x0 + 900, -1, 0);
-        if(isfinite(a1) && isfinite(a2) && fabs(a1 - a2) < 1e-9 * (1 + fabs(a1)) && fabs(a1 - y0) > 1e-9) {
-            int den = 1;
-            while(den < 60 && fabs(a1 * den - round(a1 * den)) > 1e-7) den++;
-            lim = den < 60 ? c_rat((int64_t)round(a1 * den), den) : 0;
-        }
-    }
+    if(!lim) lim = de_limit(sol, x0, y0);
     bool power = lim != 0;
     if(!lim && sol) {                           /* 3(2t-1)/(t+1): the numbers in front of the top powers */
         double a1 = ev_at(sol, S_X, 1e7, -1, 0), a2 = ev_at(sol, S_X, 1e9, -1, 0), w = NAN;
@@ -2435,6 +2661,11 @@ static bool e_de(A, uint8_t const *ch)
         head("After a long time");
         WK(power ? "As x gets large the power of e tends to 0, so y \xe6\x9e \x06" "0" : "As x gets large, y \xe6\x9e \x06" "0", lim);
         WK(cas_eval(lim, NULL) >= y0 ? "y gets closer to \x06" "0 and never passes it: its upper limit" : "y gets closer to \x06" "0 and never passes it: its lower limit", lim);
+        if(k == 3 && cas_eval(lim, NULL) > y0) {    /* (h: a depth) */
+            num(cas_eval(lim, NULL), 5, d1, sizeof d1);
+            snprintf(t, sizeof t, "A tank deeper than %s never becomes full", d1);
+            cas_work(t, 0);
+        }
         take_mapped();
         snprintf(t, sizeof t, "Limit of %s=", dl);
         S->value(lab(t), lim);
@@ -2488,7 +2719,7 @@ static bool e_solve(int t, char const (*a)[200], uint8_t const *ch, bool *ok)
     case XS_SECTOR: *ok = e_sector(a); break;
     case XS_RFORM: *ok = e_rform(a, ch); break;
     case XS_MODEL: *ok = e_model(a, ch); break;
-    case XS_DE: cas_show_tidy = true; *ok = e_de(a, ch); cas_show_tidy = false; break;     /* e^(-kt) stays so */
+    case XS_DE: cas_show_tidy = true; *ok = e_de(a + 1, ch); cas_show_tidy = false; break;     /* e^(-kt) stays so */
     case XS_WAVE: *ok = t_wave(a, ch); break;
     default: return false;
     }

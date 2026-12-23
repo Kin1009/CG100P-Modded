@@ -1618,7 +1618,7 @@ static bool t_mvf(A, uint8_t const *ch)
 static bool t_msay(uint8_t const *ch)
 {
     static struct { char const *h, *l[3]; } const say[] = {
-        { "Improve the model", { "Give the rope (string) a mass, or let it stretch", "Give the blocks or the ball their real size, not a particle", "Include friction at the pulley, or use a more accurate g" } },
+        { "Improve the model (pulleys)", { "Give the rope (string) a mass, or let it stretch", "Give the blocks or the ball their real size, not a particle", "Include friction at the pulley, or use a more accurate g" } },
         { "Smooth spheres: why along the line of centres", { "The spheres are smooth, so there is no friction between them: the impulse is at right angles to the surfaces that touch, along the line of centres. So neither sphere's speed at right angles to that line changes", NULL, NULL } },
         { "Particle", { "Its size is ignored, so all its weight acts at one point", "It does not turn or spin, and there is no air resistance", NULL } },
         { "Light string or rod", { "It has no mass, so the tension is the same all along it", NULL, NULL } },

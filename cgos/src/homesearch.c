@@ -447,7 +447,7 @@ enum { L_SOLVE = HS_EDX_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRA
     E("=limit", L_LIMIT, XS_SEQ, XS_DE) \
     E("long term;upper limit|confidence integral integrate;limit volume", XS_DE, L_LIMIT, NONE) \
     E("leak", XS_DE, XS_RATES, NONE) \
-    E("tank", XS_DE, XS_RATES, XS_OPT) \
+    E("tank;flow;flows", XS_DE, XS_RATES, XS_OPT) \
     E("delay", XS_DE, NONE, NONE) \
     E("sphere;cone", XS_RATES, XS_OPT, NONE) \
     E("melt;inflate", XS_RATES, XS_DE, NONE) \
@@ -475,7 +475,10 @@ enum { L_SOLVE = HS_EDX_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRA
     E("reliable;reliability", XS_MODEL, XS_FIT, L_WORDS) \
     E("new model", XS_PROJ, XS_LADDER, XS_FIT) \
     E("air resistance;=resistance", XS_PROJ, XS_FMA, XS_ASSUME) \
+    E("below water;under water;below level;water level", XS_RFORM, XS_WAVE, XS_RATES) \
+    E("constant model;value constant;meaning constant", XS_MODEL, XS_ASSUME, L_WORDS) \
     E("refinement;refined;realistic", XS_PROJ, XS_ASSUME, NONE) \
+    E("refine model|refined refinement;improve|improved improvement", XS_ASSUME, XS_PROJ, L_WORDS) \
     E("assumption", XS_BOTH, XS_ASSUME, XS_BDIST) \
     E("=assume", XS_PROOF, XS_ASSUME, XS_BOTH) \
     E("limitation", XS_PROJ, XS_ASSUME, XS_HCURVE) \

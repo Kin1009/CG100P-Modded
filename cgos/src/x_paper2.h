@@ -1969,6 +1969,8 @@ static bool t_intgiven(A)
 static bool t_assume(uint8_t const *ch)
 {
     static char const *const T[][7] = {
+        { "Refine, improve a model", "Find what the question says really changes. Its number in the model must not be constant: put a function of t in its place.", "y=a+b sin(kt): a is the middle level. The water level changes: a must vary.", "y=a+b sin(kt): the swings get smaller: b must get smaller with time.", "Growth for ever: use one with a limit, y=L-Ae^(-kt).", "Motion: put in air resistance that increases with the speed.", NULL },
+        { "What a constant means", "y=a+bx: a is y when x=0; b is how much y changes when x goes up by 1.", "y=ax^b: a is y when x=1.", "y=ab^x: a is y when x=0; b is what y is multiplied by when x goes up by 1.", "y=Ae^(kx): A is y when x=0.", "Say it in the question's words, with its units.", NULL },
         { "String, rope, cable, wire", "It is inextensible (does not stretch), so both objects have the same acceleration.", "It is light: its own weight is ignored, so the tension is the same all along it.", "It stays taut and in line with the motion.", NULL },
         { "Rod, tow bar", "The rod is rigid: it does not bend or stretch, so both parts have the same acceleration.", "The rod is light: its own weight is ignored.", "The rod is horizontal, in line with the motion.", NULL },
         { "Beam, plank, uniform rod", "It is uniform: its weight acts at its middle (centre).", "It is rigid: it does not bend.", "The objects on it are particles: each weight acts at one point.", NULL },
@@ -1989,7 +1991,8 @@ static bool t_assume(uint8_t const *ch)
         { "A proof from a few cases", "Checking some cases proves it for those cases only, not for every number.", "A pattern is not a proof: use a letter, e.g. 2n and 2n+1, so that it is every number.", NULL },
         { "Velocity graph: straight lines", "The graph has sharp corners: the acceleration can't change suddenly like that. A real graph is a smooth curve.", "The acceleration would not be exactly constant (a straight line): resistance changes with speed.", NULL },
     };
-    int k = ch[0] < (int)(sizeof T / sizeof *T) ? ch[0] : 0;
+    int k = ch[0] + 2 * !board()->edx;                  /* (the first two: Edexcel's) */
+    if(k >= (int)(sizeof T / sizeof *T)) k = 2;
     head(T[k][0]);
     an("Sentences below");
     for(int i = 1; i < 7 && T[k][i]; i++) line(T[k][i], false);

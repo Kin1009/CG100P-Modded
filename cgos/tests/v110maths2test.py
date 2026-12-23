@@ -147,7 +147,7 @@ Q = [
      ["1+32÷100=1.32", "100.1866061"]),
     ("Jun22 Q10a(ii) why not realistic", "0\"why not realistic\";;{UP}{UP}{UP}{UP}{UP}{UP}{UP}{UP}{UP}{UP};$",
      ["grows for ever", "there is a limit"]),
-    ("Jun22 Q10b partial fractions, t in terms of x", "0\"differential equation\";;3/x(900-x)_2700>;0;25;;450;$",
+    ("Jun22 Q10b partial fractions, t in terms of x", "0\"differential equation\";;3{DOWN}/x(900-x)_2700>;0;25;;450;$",
      ["(3)÷(900-x)", "(3)÷(x)", "t=3ln(x)-3ln(-x+900)+3ln(35)", "3ln(35)"]),
     ("Jun22 Q14a a rod on two supports", "0\"uniform rod support\";_160;_80;;12;14;;160;$",
      ["12×9.8×66=W₂×80", "mass=97.02÷9.8=9.9 kg"]),
