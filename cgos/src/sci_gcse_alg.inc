@@ -2440,7 +2440,7 @@ static sci_field_t const it_f[] = {
     F_ALG('S', "First value", NULL), F_ALG('R', "Next value=", "(x for the value before)"),
     { 'K', "The first is", .opts = "x\xe5\xd1 (or u\xe5\xd1)|x\xe5\xd0 (or P\xe5\xd0)" },
     F_ALG('A', "2nd value", "(to find a letter)"), F_ALG('B', "3rd value", "(to find two)"),
-    { 'N', "How many after it", .flags = SF_POS | SF_WHOLE | SF_EXACT, .ph = "(empty: until they settle)" },
+    { 'N', "Values after it", .flags = SF_POS | SF_WHOLE | SF_EXACT, .ph = "(until they settle)" },
     { 'D', "Until the same to", .opts = "3 d.p.|1 d.p.|2 d.p.|4 d.p.|5 d.p." },
 };
 static char const *sub_n(int n)             /* a small number under a letter */
@@ -2492,7 +2492,7 @@ static bool it_calc(void)
     }
     static int8_t const dps[] = { 3, 1, 2, 4, 5 };
     int dp = dps[sci_opt('D')], want = sci_has('N') ? (int)sci_v('N') + 1 : 0, same = 0;      /* (the first value too) */
-    if(want > 41) return g_fail("How many after it\0" "at most 40");
+    if(want > 41) return g_fail("Values after it\0" "at most 40");
     static double xs[402];
     int m = 1, top = want ? want : 400;
     double e = pow(10, dp);

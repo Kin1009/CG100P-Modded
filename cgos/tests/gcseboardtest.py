@@ -188,6 +188,7 @@ for w, to in lines:
 for w, first in (('exam board', 'Exam Board'), ('statistics', 'Statistics'), ('equation', 'Equation'), ('iron', 'Iron (Fe'), ('speed of light', 'Speed of light'), ('power mode', 'Power Mode'),
                  ('graph table', 'Graph&Table'), ('standard deviation', 'Mean, SD'), ('sine cosine rule', 'Triangle: Sine'), ('osmosis', 'Osmosis'), ('histogram', 'Histogram'), ('percantage', 'Percentage of Amount')):
     check('GCSE: %s first for %s' % (first, w), any(t.startswith(first) for t in listed(w)[:1]), listed(w)[:4])
+for w in ('packs', 'boxes', 'exactly', 'same number of each'): check('%s lists HCF and LCM' % w, any('HCF and LCM' in t for t in listed(w)), listed(w))
 for w in ('polygon', 'circle', 'bowl', 'line and plane', 'edges', 'vectors'):       # Further rows under all the others
     l = [t.startswith('Further') for t in listed(w)]
     check('GCSE: %s: no Further row above another' % w, l == sorted(l), listed(w))
@@ -205,6 +206,12 @@ check('the words of gcsesearch_words.txt: no fewer in the first three than when 
 #--- 3c. words and rows only GCSE wants in tools for everybody (gcse_on.h) ------------------------------------------------
 LESS = ['SHIFT', 'CATALOG'] + word('less') + ['DOWN', 'EXE']
 def search(w, *k): return ['HOME', 'CATALOG'] + word(w) + [x for y in k for x in (y.split() if isinstance(y, str) else y)]
+# UP or DOWN out of a number, then EXE in an expression field: the cursor goes on by one, not where the last key went
+at_n = search('iteration', 'EXE DOWN DOWN DOWN DOWN DOWN 2')
+check('UP out of a number, an expression and EXE: on by one', '| 5 | Values after it | (until' in j(run(at_n + 'UP 5 EXE DEL'.split(), GCSE)))       # (on the number again: DEL empties it)
+check('the same with DOWN and round to the top', run(at_n + 'DOWN DOWN 5 EXE'.split(), GCSE)['img'] == run(at_n + 'EXE DOWN 5 EXE'.split(), GCSE)['img'])
+r = run(search('compare two groups', 'EXE'), GCSE)
+check('Compare two groups: no SD with GCSE', 'IQR or range' in j(r) and 'SD' not in j(r), j(r))
 TWO = lambda b: search(*(('solve exact', 'DOWN DOWN DOWN DOWN') if b == GCSE else ('inequality', '')), 'EXE XTT SQUARE', LESS, '4 9 COMMA XTT', LESS, '2 EXE')
 VEC = lambda b: search('transf', 'DOWN DOWN DOWN' if b == GCSE else '', 'EXE XTT SQUARE COMMA XTT SQUARE PLUS 3 EXE TOOLS EXE')
 COMP = search('graph', 'EXE XTT SQUARE PLUS 5 EXE SQRT XTT RIGHT EXE UP UP TOOLS UP EXE NEXTTAB')
