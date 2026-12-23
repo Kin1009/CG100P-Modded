@@ -20,8 +20,19 @@ mkdir -p out
 SUITES=${*:-$(cut -d' ' -f1 baseline.txt)}
 # V110MERGE: 1800 s, not 900: with both lanes' suites running at once (load 77 on 24 cores) the cgemu
 # suites took up to 868 s (v1giactest) and v101tlbtest went past 900 before it ran its runs side by side
+# 23 Dec: first every suite that is not a long run of Casio's OS in the emulator, at once; then those, CG_HEAVY_JOBS at a time.
+# All together they starved each other: with lanes at work on a slowed PC they ran out of time (limits of 600 to 900 s), staged they need 25 min
+HEAVY=" v1giactest v1pwrtest onbtest v101tlbtest v103powertest v200boottest v200snaptest v1hwtest v101boottest v101settest v101darktest v110idletest "
+one() { timeout ${SUITE_TIMEOUT:-5400} python3 $1.py > out/$1.txt 2>&1 || echo "exit $?" >> out/$1.txt; }
+later=
 for n in $SUITES; do
-    ( timeout ${SUITE_TIMEOUT:-5400} python3 $n.py > out/$n.txt 2>&1 || echo "exit $?" >> out/$n.txt ) &
+    case "$HEAVY" in *" $n "*) later="$later $n";; *) one $n & ;; esac
+done
+wait
+k=0
+for n in $later; do
+    one $n &
+    k=$((k + 1)); [ $((k % ${CG_HEAVY_JOBS:-4})) = 0 ] && wait
 done
 wait
 python3 score.py $SUITES
