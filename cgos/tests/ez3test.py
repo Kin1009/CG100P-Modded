@@ -160,7 +160,7 @@ check('long-wide-scroll', r1 and r1[0] == -6 - 144, 'UP then RIGHT x6: scrolled 
 rc, out, err = sim(WIDE + ' UP' + ' RIGHT' * 40, **HOME)
 r2 = [x for x, y, t in lines(err, 'FIELD') if t.startswith('(7\\x90')]
 check('long-wide-end', r2 and r2[0] < -6 - 144, 'RIGHT on to its end (x %s)' % r2[:1])
-FORM = 'TOOLS 7 1 LPAR 1 PLUS 2 XTT RPAR POW 1 2 EXE 1 2 EXE DOWN EXE'
+FORM = 'TOOLS 7 1 LPAR 1 PLUS 2 XTT RPAR POW 1 2 EXE 1 2 EXE DOWN DOWN DOWN EXE'
 seen = set()
 for n in range(0, 8):
     rc, out, err = sim('1 ' + FORM + ' DOWN' * n, **HOME)

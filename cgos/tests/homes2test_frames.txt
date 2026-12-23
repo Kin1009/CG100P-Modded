@@ -66,6 +66,6 @@ roots alpha+1 703494c0ef67f2d6
 roots alpha-3 4fc82bca49fe8d23
 roots 1 over alpha 899df1848a06cd6c
 roots 1 over alpha working 0c6c58f0ce7a99ff
-roots alpha squared 29b034e693e09e03
-roots alpha squared working fea3b5f3dd08e525
+roots alpha squared 354eb6b60598be0c
+roots alpha squared working 0937253e6e92af2d
 simultaneous tools unchanged a52d2aee582506e6

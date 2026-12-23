@@ -4,11 +4,19 @@
 #define MPY129_H
 #include "../mpy/mpy.h"
 
+#ifdef CG_NO_PY129                      /* (the test build of tools/build-codemap-test.sh: 1.9.4 for both) */
+#define mpy129_start mpy_start
+#define mpy129_stop mpy_stop
+#define mpy129_running mpy_running
+#define mpy129_line mpy_line
+#define mpy129_syntax_ok mpy_syntax_ok
+#else
 bool mpy129_start(void);
 void mpy129_stop(void);
 bool mpy129_running(void);
 bool mpy129_line(char const *line);
 bool mpy129_syntax_ok(char const *s, int n);
+#endif
 
 //--- from the app, for this one only ------------------------------------------------------------
 uint32_t mpy_app_clock(void);           /* the calculator's clock: seconds since 1 Jan 2000 */

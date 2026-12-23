@@ -31,6 +31,10 @@ static int g_pages;
 static uint8_t *g_blob;                     /* P2 address of the 1 KiB-aligned copy, or NULL */
 static bool g_os_side;
 static uint32_t g_phys;                     /* physical address of the code (RAM) */
+/* LATE text (cg100.cmake): its place in the address space is past the largest image (0x00680000), its memory is the heap's. In an
+   add-in without any, coldlink.py makes neither symbol */
+extern char late_ram[] __attribute__((weak));
+extern uint32_t const late_len __attribute__((weak));
 
 static uint32_t volatile *data(void)
 {
@@ -72,18 +76,41 @@ static void writeback(void const *p, size_t n)
     __asm__ volatile("synco" ::: "memory");
 }
 
+/* ... and out of the cache */
+static void purge(void const *p, size_t n)
+{
+    uintptr_t a = (uintptr_t)p & ~31u, e = (uintptr_t)p + n;
+    for(; a < e; a += 32) __asm__ volatile("ocbp @%0" :: "r"(a) : "memory");
+    __asm__ volatile("synco" ::: "memory");
+}
+
 bool cg_codemap_init(bool safe, uint32_t image_size)
 {
     if(gint_cu_flash_pages) return true;    /* the loader's flash mode: it maps the pages */
     uint32_t phys = code_phys(image_size);
     if(!phys || phys < 0x0C000000u) return false;
-    int pages = (int)((image_size + 0xFFF) >> 12);
+    int pages = (int)((image_size + 0xFFF) >> 12), image = pages, late = 0;
+    uint8_t *text = NULL;
+    if(&late_len && late_len) {
+        /* the pages of the LATE text, and first a page that every address between the image and them shows (nothing reads there) */
+        int n = (int)((late_len + 0xFFF) >> 12) + 1;
+        uint8_t *raw = kmalloc(((uint32_t)n << 12) + 0xFFF, "_ld1");
+        if(!raw) return false;
+        text = (uint8_t *)(((uintptr_t)raw + 0xFFF) & ~(uintptr_t)0xFFF);
+        memset(text, 0, (size_t)n << 12);
+        purge(text, (size_t)n << 12);       /* it is written and read at its other address from here on */
+        late = (int)(((uintptr_t)late_ram - BASE) >> 12);
+        pages = late + n - 1;
+    }
 
     /* the table, in P1 RAM (read by the miss handlers with SR.BL = 1: never through the TLB) */
     uint32_t *t = kmalloc(pages * 4, "_ld1");
     if(!t) return false;
-    for(int i = 0; i < pages; i++)
-        t[i] = ((phys + ((uint32_t)i << 12)) & PPN_MASK) | PTEL_4K;
+    for(int i = 0; i < pages; i++) {
+        uint32_t p = i < image ? phys + ((uint32_t)i << 12)
+            : ((uint32_t)(uintptr_t)text & 0x1FFFFFFFu) + (i < late ? 0 : (uint32_t)(i - late + 1) << 12);
+        t[i] = (p & PPN_MASK) | PTEL_4K;
+    }
     writeback(t, pages * 4);
     g_table = t;
     g_pages = pages;
@@ -105,7 +132,7 @@ bool cg_codemap_init(bool safe, uint32_t image_size)
     d[D_MISSES] = 0;
     /* at exit: the image's 64 KiB pages as the loader maps them (only if it put them on 64 KiB) */
     uint32_t n64 = (image_size + 0xFFFF) >> 16;
-    if(n64 > 54) n64 = 54;
+    if(n64 > 55) n64 = 55;      /* (the loader's entries 0..54; 55 to 62 are the user RAM's) */
     d[D_PTEL64] = (phys & PPN_MASK) | PTEL_64K;
     d[D_N64] = (phys & 0xFFFF) ? 0 : n64;
     g_blob = (uint8_t *)(((uintptr_t)p1 & 0x1FFFFFFFu) | 0xA0000000u);
@@ -153,6 +180,8 @@ void cg_codemap_test(void)
 }
 #endif
 
+uint32_t cg_codemap_phys(void) { return g_phys; }
+
 cg_codemap_stats_t cg_codemap_stats(void)
 {
     return (cg_codemap_stats_t){
@@ -166,6 +195,7 @@ cg_codemap_stats_t cg_codemap_stats(void)
 
 bool cg_codemap_init(bool safe, uint32_t image_size) { (void)safe; (void)image_size; return false; }
 void cg_codemap_quit(void) {}
+uint32_t cg_codemap_phys(void) { return 0; }
 cg_codemap_stats_t cg_codemap_stats(void) { return (cg_codemap_stats_t){ 0 }; }
 
 #endif

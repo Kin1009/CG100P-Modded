@@ -15,6 +15,7 @@
 #include "db_assets.h"
 #include "database.h"
 #include "cudb.h"
+#include "sci.h"
 #include "homesearch.h"   /* V110SEARCH */
 #include <string.h>
 
@@ -95,7 +96,8 @@ static int menu_sel;
 
 /* My files' row: as the OS's rows (icon at x 4, the label at x 36, the chevron). V110LEARN: Formulae's
    too (formulae), its icon a pi; sb: the menu has its scrollbar */
-static void my_files_row(int y, bool lit, bool formulae, bool sb)
+/* (sc: a science's row, its picture and name; the 5th on) */
+static void my_files_row(int y, bool lit, bool formulae, bool sb, sci_subject_t const *sc)
 {
     uint16_t fg = lit ? OS_WHITE : OS_BLACK;
     if(lit) {
@@ -116,9 +118,10 @@ static void my_files_row(int y, bool lit, bool formulae, bool sb)
           0x600, 0x600, 0x600, 0x600, 0x600, 0x600, 0x600, 0x0 } };
     for(int r = 0; r < 16; r++) for(int c = 0; c < 22; c++) {
         uint32_t b = 1u << (21 - c);
-        if((ink[formulae][r] | blue[formulae][r]) & b) dpixel(FR_X + 8 + c, FR_Y + y + 16 + r, ink[formulae][r] & b ? fg : ICON_BLUE(lit));
+        uint32_t in = sc ? sc->ink[r] : ink[formulae][r], bl = sc ? sc->blue[r] : blue[formulae][r];
+        if((in | bl) & b) dpixel(FR_X + 8 + c, FR_Y + y + 16 + r, in & b ? fg : ICON_BLUE(lit));
     }
-    os_text(FR_X + 36, FR_Y + y + 14, OSF_MENU, fg, formulae ? "Formulae" : "My files");
+    os_text(FR_X + 36, FR_Y + y + 14, OSF_MENU, fg, sc ? sc->name : formulae ? "Formulae" : "My files");
     /* the chevron: the OS's, from row 1 of the picture (the same place in every row) */
     int w, h;
     uint16_t const *p = db_img(DBI_ROWS, &w, &h);
@@ -145,7 +148,7 @@ static void row_words(int i, int y, bool lit)
 
 static void draw_menu(void)
 {
-    int n = os_extras ? 4 : 2, vis = (FR_H - 48) / 48;
+    int n = os_extras ? 4 + sci_subjects() : 2, vis = (FR_H - 48) / 48;
     bool sb = n > vis;
     if(menu_sel < menu_top) menu_top = menu_sel;
     if(menu_sel >= menu_top + vis) menu_top = menu_sel - vis + 1;
@@ -155,7 +158,7 @@ static void draw_menu(void)
     else db_blit(DBI_TITLE, 0, 23, 0, -1);
     for(int i = menu_top; i < n && i < menu_top + vis; i++) {
         int y = 48 + 48 * (i - menu_top);
-        if(i >= 2) { my_files_row(y, menu_sel == i, i == 3, sb); continue; }
+        if(i >= 2) { my_files_row(y, menu_sel == i, i == 3, sb, i > 3 ? sci_subject(i - 4) : NULL); continue; }
         /* V103THEME: in Full Screen the row's picture parts at its chevron, which keeps to the right
            edge, and the gap is the row's own colour (a white strip ran through the lit row) */
         int sy = 96 * i + 48 * (menu_sel == i);
@@ -190,7 +193,8 @@ static bool left_in, left_at;           /* HOME was pressed inside the lit row's
 static bool part_run(void)
 {
     bool home = menu_sel == 0 ? db_table_run() : menu_sel == 1 ? db_const_run() : menu_sel == 2 ? cudb_run()
-              : learn_run();            /* V110LEARN */
+              : menu_sel == 3 ? learn_run()             /* V110LEARN */
+              : sci_run(menu_sel - 4);
     db_resume = false;
     left_in = home;
     key_wait_release();
@@ -213,13 +217,13 @@ os_next_t db_run(void)
         os_key_last = home ? K_HOME : K_BACK;
         return GO_HOME;
     }
-    db_resume = left_in && !os_from_search && menu_sel < (os_extras ? 4 : 2);
+    db_resume = left_in && !os_from_search && menu_sel < (os_extras ? 4 + sci_subjects() : 2);
     if(!os_extras && os_last_app != os_cur_app) db_resume = left_at = false;
-    if(!db_resume && (!left_at || os_from_search || menu_sel >= (os_extras ? 4 : 2))) menu_sel = menu_top = 0;
+    if(!db_resume && (!left_at || os_from_search || menu_sel >= (os_extras ? 4 + sci_subjects() : 2))) menu_sel = menu_top = 0;
     left_in = left_at = false;
     bool home = db_resume && part_run();
     while(!home) {
-        int n = os_extras ? 4 : 2;
+        int n = os_extras ? 4 + sci_subjects() : 2;
         draw_menu();
         dupdate();
         int k = key_wait();
