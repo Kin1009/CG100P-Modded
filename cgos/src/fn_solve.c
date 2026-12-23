@@ -736,7 +736,7 @@ static value_t sum_step(value_t const *a, int n)
     if(lo > hi) return ev_fail(EV_MATH, fn_why_relation);
     if(step < 1 || (hi - lo) / step > 100000) return ev_fail(EV_MATH, fn_why_range);
     double sum = 0;
-    int was = ev_calc_rad_begin(f.s, NULL, f.var);     /* UX7 */
+    int was = ev_sum_rad_begin(f.s, NULL, f.var);
     for(int64_t k = lo; k <= hi; k += step) {
         double y = at(&f, (double)k);
         if(isnan(y)) { ev_angle = was; return ev_fail(EV_MATH, "A term has no value"); }
