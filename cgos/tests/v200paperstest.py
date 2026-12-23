@@ -48,7 +48,7 @@ Q = [
     ('rate of increase of the volume of a balloon', 'Connected Rates'),
     ('minor sector angle in radians', 'Arc and Sector'),
     ('obtuse angle of the triangle', 'Triangle'),
-    ('position vectors of a parallelogram', 'Vectors'),
+    ('position vectors of a parallelogram', 'Points: Parallel, Which Shape?'),
     ('calculus maximum area of a pen', 'Largest or Smallest'),
     ('shaded region bounded by the curves', 'Area'),
     ('estimate area four strips ordinates', 'Trapezium Rule'),
