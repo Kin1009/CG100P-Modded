@@ -55,8 +55,8 @@ drawn again with fewer things in each so that they are clear at this size. The F
 [All of them](../shots/v200kinbig/pictures.png), on a row and on the lit row. The tool also has the types that are not on main yet (from the public
 version and from branches here); their pictures come in when `tools/mkqpics.py` is run after a merge, and until then they have the plain one.
 
-A name that no longer fits is not cut: a Further type's goes on without "Further: ", nine others show the title of their form ("Largest or
-Smallest"). No two are the same, in any of the six languages. The search still finds them by all their words.
+A name that no longer fits is not cut: a Further type's goes on without "Further: ", four others show the title of their form ("Largest or
+Smallest"; a few more in the other languages). No two are the same, in any of the six languages. The search still finds them by all their words.
 
 Speed: a row's picture is drawn only when the row is, and a list that scrolls moves the others. In themes the colours first cost too much
 for v200holdtest's limit. The limit stayed: the pictures' colours are now chosen so that a theme can keep them all at hand, and the theme's
@@ -72,7 +72,7 @@ search for lit rows skips rows that can't be one, which helps every themed scree
 *Checked:* `tests/v200qpicstest.py`: each type has its own picture, every row lit and not, pixel for pixel, the names in six languages with both
 exam boards, the search. [All 29 themes](../shots/v200kinbig/question-themes.png) were looked at.
 
-Nine search tests now look for these rows' words 29 pixels further right; four of them read a shortened name back to its whole one, so they are as strict as before.
+Eight search tests now look for these rows' words 29 pixels further right; four of them read a shortened name back to its whole one, so they are as strict as before.
 
 ## What it costs
 
