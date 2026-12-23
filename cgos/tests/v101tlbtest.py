@@ -6,7 +6,7 @@ maps from in gint's world, and an exception table of our own that the OS world r
 pages mapped from the same table, everything else on to the OS); at exit the loader's map and the OS's own table back.
 1. source    lib/tlb gone and nothing names it; cg100.cmake refuses a gint without GINT_CU_FLASH; build.sh defaults to
              toolchain-v1hw; sys.c sets codemap up before the clock and the link and undoes it in its destructor
-2. builds    the normal CGOS.g3a links codemap and none of lib/tlb, in its 4 MiB, its static RAM in the loader's 512 KiB;
+2. builds    the normal CGOS.g3a links codemap and none of lib/tlb, in what the loader copies to RAM, its static RAM in the loader's 512 KiB;
              the blob's vectors at +0x100/+0x400/+0x600; the giac build has none of lib/tlb either
 3. emulator  cgemu (casio-cg100 v1giac) on Sayer's OS 02.20: the normal build started by the 1.0.0 loader (cu-loader
              v1release), in RAM or from flash as its size says, on the 15 MB storage OS and on the 4.7 MB dump; with older loaders; the test build
@@ -33,7 +33,7 @@ MPM = {'v1release (1.0.0)': os.path.join(HOME, 'dev', 'cu-loader-v1release', 'bu
 REL = MPM['v1release (1.0.0)']
 NORMAL, GIAC, CMT = (os.path.join(ROOT, 'cgos', n) for n in ('CGOS.g3a', 'CGOS-giac.g3a', 'CGOS-cmtest.g3a'))
 RAM_MAX = 0x7000 + 0x370000           # the loader copies 0x370000 bytes of code to RAM; the file has 0x7000 of header and icons before it
-IN_RAM = os.path.exists(NORMAL) and os.path.getsize(NORMAL) <= RAM_MAX     # 23 Dec: with both Pythons and the sciences it is larger: from flash
+IN_RAM = os.path.exists(NORMAL) and os.path.getsize(NORMAL) <= RAM_MAX     # (what follows also knows a larger one, from flash)
 ELF = os.path.join(ROOT, 'cgos', 'build-cg', 'cgos')
 GELF = os.path.join(ROOT, 'build-giac', 'cgos', 'build-cg', 'cgos')
 CELF = os.path.join(ROOT, 'build-cmtest', 'cgos', 'build-cg', 'cgos')
@@ -108,7 +108,7 @@ for f, what in (('files.c', 'file calls'), ('power.c', 'power-off'), ('battery.c
 # --- 2. builds ---------------------------------------------------------------------------------------
 s = syms(ELF)
 n = open(NORMAL, 'rb').read() if os.path.exists(NORMAL) else b''
-check('build: the normal CGOS.g3a is in its 4 MiB (%d B; over %d the loader runs it from flash)' % (len(n), RAM_MAX), 0 < len(n) <= 0x400000, 'not built' if not n else '')
+check('build: the normal CGOS.g3a is in what the loader copies to RAM (%d B of %d)' % (len(n), RAM_MAX), 0 < len(n) <= RAM_MAX, 'not built' if not n else '')
 check('build: the test build is one the loader copies to RAM', os.path.exists(CMT) and 0 < os.path.getsize(CMT) <= RAM_MAX, 'tools/build-codemap-test.sh')
 check('build: it links codemap', all(sym(s, x) for x in ('cg_codemap_init', 'cg_codemap_quit', 'cg_codemap_blob')),
       'no ELF' if not s else '')
@@ -246,7 +246,7 @@ else:
     # the normal build, the 1.0.0 loader. In RAM the OS world runs under codemap.S; from flash the loader maps the pages and codemap stays out
     def mode_ok(d):
         if not IN_RAM: return d == {'g_os_side': 0, 'g_blob': 0, 'g_pages': 0}
-        return d.get('g_os_side') == 1 and d.get('g_blob', 0) & 0xE0000000 == 0xA0000000 and 400 < d.get('g_pages', 0) <= 880    # 4 KiB pages: 0x370000 bytes
+        return d.get('g_os_side') == 1 and d.get('g_blob', 0) & 0xE0000000 == 0xA0000000 and 896 < d.get('g_pages', 0) <= 1152    # 4 KiB pages: the image's place (0x380000 bytes) and the LATE text's after it (1 MiB at most)
     how = 'the OS world runs under codemap.S' if IN_RAM else 'it runs from flash, codemap stays out of it'
     for name, what in (('rel-15', '15 MB storage OS'), ('rel-47', '4.7 MB storage (Sayer\'s 9 Dec dump)')):
         shot, peeks, out = res[name]

@@ -177,7 +177,7 @@ edxcalctest 59 59
 v110maths2test 119 119
 imp2test 280 280
 sertest 16 16
-latetest 19 19
+latetest 31 31
 v200holdtest 189 189
 py129test 130 130
 pycmptest 797 797

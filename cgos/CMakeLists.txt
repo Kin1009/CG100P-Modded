@@ -10,7 +10,7 @@ file(GLOB CGOS_MPY CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy/*.c" "${CM
 # PY129: ... and the one of the + (mpy129/: MicroPython 1.29, MIT); mpy129/rename.h keeps their names apart
 file(GLOB CGOS_MPY129 CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/py/*.c"
   "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/extmod/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/shared/*/*.c")
-# (tests/v101tlbtest.py's build has the first one only: it is about the add-in in RAM, and with both the loader runs it from flash)
+# (tests/v101tlbtest.py's build has the first one only: it is about the add-in in RAM, and its own code on top leaves no room for both)
 if(DEFINED ENV{CG_CODEMAP_TEST})
   set(CGOS_MPY129 "")
   add_compile_definitions(CG_NO_PY129=1)
@@ -22,8 +22,9 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 4
   # kept deflated and unpacked before main() (src/coldstr.c, a constructor): nothing of theirs may run before that
   # (tests/v1fintest.py 7. checks it)
   COLD x_statnotes.c x_basen.c cas_cmd.c help.c settings.c homesearch.c DEFLATE tools/deflate.py
-  # imp2: the subjects' tables and words, 79 KB, 28 KB packed: unpacked when HOME's search or Database first asks for them (src/coldstr.h)
-  LATE sci_chem.c sci_bio.c sci_phys.c
+  # imp2: ... and the text of these after the first screen (src/coldstr.h says what they have to do for it), 386 KB kept as 148 KB. It is
+  # on the heap, not static RAM. Without it both Pythons and the sciences are too much for RAM, and from flash every save takes longer
+  LATE catalog.c x_solve.c x_eqx.c x_formula.c x_mech.c x_alg.c sci.c sci_mr.c sci_chem.c sci_bio.c sci_phys.c
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)
@@ -36,7 +37,7 @@ if(CGOS_MPY129)
     set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/py/${f}.c" APPEND PROPERTY COMPILE_OPTIONS -O2)
   endforeach()
 endif()
-# A small build loads faster and leaves the heap more (up to 0x370000 bytes of code the loader copies it to RAM, a larger one runs from flash: this one, since 23 Dec). Measured (V101GEOM3, V110G3D) on all of CG100+ at -Os: the passes switched off here
+# A small build loads faster and leaves the heap more (up to 0x370000 bytes of code the loader copies it to RAM, a larger one runs from flash). Measured (V101GEOM3, V110G3D) on all of CG100+ at -Os: the passes switched off here
 # cost code on the SH-4, renaming registers saves some, and link-time optimisation saves 30 KB more (-flto=auto: 9 s a
 # build) and has all the text deflated (105 KB more). The flags must be the same in every file, or nothing is inlined
 # from one to another. Left as they were: what draws or inflates against the clock (3D Graph's picture, My files'

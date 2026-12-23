@@ -9,7 +9,7 @@
   4. The crash screen (tests/v101crash_ref/; --update).
   5. The real OS in the emulator (cgemu, both calculator builds): an illegal instruction in Calculate, then RESTART
      or AC; a storage call that really fails; a full and a damaged log.
-  6. The two builds: the crash handler and abort() go to CG100+'s own, the normal one stays in its 4 MiB.
+  6. The two builds: the crash handler and abort() go to CG100+'s own, the normal one stays in what the loader copies to RAM.
     python3 tests/v101crashtest.py [-v] [--update] [name-prefix]"""
 import os
 import re
@@ -330,7 +330,7 @@ def build_cases(d):
     cm = open(os.path.join(HERE, '..', 'CMakeLists.txt')).read()
     case('build: the crash handler and abort() go to CG100+', '--wrap=cu_panic_show' in cm and '--wrap=abort' in cm, '')
     n = os.path.getsize(V.NORMAL) if os.path.exists(V.NORMAL) else 0
-    case('build: the normal one is in its 4 MiB', 0 < n <= 0x400000, n)
+    case('build: the normal one is in what the loader copies to RAM', 0 < n <= 0x377000, n)
     for k, g in (('normal', V.NORMAL), ('giac', V.GIAC)):
         b = open(g, 'rb').read() if os.path.exists(g) else b''
         case('build: %s has the log' % k, b'CG100P.LOG 1\n' in b and b'Saved to CG100P.LOG.' in b, '')

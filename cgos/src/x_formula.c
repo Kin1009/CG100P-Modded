@@ -7,6 +7,7 @@
    each root is carried on as a solution set of its own. Every equation with
    nothing unknown left must then hold, which throws out the pairs that do not
    belong together. */
+#include "coldstr.h"
 #include "x_formula.h"
 #include "printed.h"
 #include "catalog.h"
@@ -4983,6 +4984,7 @@ static bool run_form(int which)
 
 bool x_formula_form(int which)
 {
+    late_text();
     xform_load();                   /* SAVE1 */
     bool home = run_form(which);
     xform_save();
@@ -4991,6 +4993,7 @@ bool x_formula_form(int which)
 
 bool x_formula_menu(void (*behind)(void))
 {
+    late_text();
     /* two lists: Mechanics, Normal Distribution; BACK in one returns to them */
     /* (PG09's forms are a list of their own: the earlier lists and their keys stay as they were) */
     static popitem_t const cats[4] = { { "Mechanics", NULL, POP_CHEVRON },

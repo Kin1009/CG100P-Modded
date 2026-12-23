@@ -1870,6 +1870,7 @@ static void dump(void)
 #endif
 bool sci_run(int i)
 {
+    late_text();
 #ifdef M2_HOST
     if(getenv("SIM_SCIDUMP")) dump();
 #endif

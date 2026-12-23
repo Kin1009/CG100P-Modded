@@ -4,7 +4,11 @@
    optimised so too. Nothing before that reads a literal of theirs; this file and inflate.c are not among them. (In the simulator and the giac build the text is as is.) */
 #include "inflate.h"
 #include "coldstr.h"
-#include <string.h>
+#ifdef CG_COLD
+#include "../../lib/codemap.h"
+#endif
+#include <stdbool.h>
+#include <stddef.h>
 
 #ifdef CG_COLD
 __attribute__((constructor))
@@ -24,15 +28,39 @@ int cold_unpack(void)
 }
 
 uint8_t late_done;
-void late_unpack(void)
-{
 #ifdef CG_COLD
+/* late_z: every late_piece bytes of the text are a zlib stream of their own, its length before it (coldlink.py). true: that was
+   the last one. (No memory for the decoder: that piece stays empty, 1.3 KB are never missing in practice) */
+static bool late_step1(void)
+{
     extern uint8_t late_ram[];
     extern uint8_t const late_z[];
-    extern uint32_t const late_len, late_zlen;
-    late_done = zinflate_packed(late_ram, (int)late_len, late_z, (int)late_zlen) == (int)late_len;
-    if(!late_done) memset(late_ram, 0, late_len);       /* (no memory for the decoder: empty names, and again at the next use) */
-#else
-    late_done = 1;
-#endif
+    extern uint32_t const late_len, late_piece;
+    static uint32_t at, from;
+    if(at < late_len) {
+        uint8_t const *z = late_z + from;
+        int n = (int)((uint32_t)z[0] << 24 | z[1] << 16 | z[2] << 8 | z[3]);
+        zinflate_packed(late_ram + at, (int)(late_len - at < late_piece ? late_len - at : late_piece), z + 4, n);
+        at += late_piece;
+        from += 4 + n;
+    }
+    return at >= late_len;
 }
+void late_step(void) { if(!late_done) late_done = late_step1(); }
+void late_unpack(void) { while(!late_done) late_step(); }
+void *packed_ram(uint32_t size)
+{
+    extern uint8_t const cold_z[], late_z[];
+    extern uint32_t const late_zlen;
+    /* (coldlink.py puts them side by side; the lengths between them are read no more either) */
+    uint32_t a = ((uint32_t)cold_z + 31) & ~31u, e = ((uint32_t)late_z + late_zlen) & ~31u, phys = cg_codemap_phys();
+    if(!phys || !late_done || (uint32_t)late_z < a || (uint32_t)late_z - a > 0x10000 || e - a < size) return NULL;
+    uint32_t p = a - 0x00300000 + phys;
+    for(uint32_t l = p | 0x80000000u; l < (p | 0x80000000u) + size; l += 32) __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");
+    return (void *)(p | 0xa0000000u);
+}
+#else
+void late_step(void) { late_done = 1; }
+void late_unpack(void) { late_done = 1; }
+void *packed_ram(uint32_t size) { (void)size; return 0; }
+#endif

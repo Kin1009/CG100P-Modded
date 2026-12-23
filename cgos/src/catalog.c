@@ -103,6 +103,7 @@ static int tok_item(uint16_t code)
 
 void cat_token_text(uint16_t code, char *out, int size)
 {
+    late_text();
     int i = tok_item(code), open, n = 0;
     out[0] = 0;
     if(i < 0 || i >= CAT_ITEMS) return;
@@ -118,6 +119,7 @@ void cat_token_text(uint16_t code, char *out, int size)
 
 void cat_token_ascii(uint16_t code, char *out, int size)
 {
+    late_text();
     char name[32];
     cat_token_text(code, name, sizeof name);
     char const *own = dist_token_ascii(name);   /* P( Q( R( p xInv ...: fn_dist.c */
@@ -188,6 +190,7 @@ static char const *help_keys(int h) { char const *s = help_spec(h); return s + s
 
 int cat_help_by_name(char const *name)
 {
+    late_text();
     size_t n = strlen(name);
     for(int h = 0; h < CAT_HELP_N; h++)
         if(cat_help_item[h] >= CAT_ALG_FIRST && !strncmp(item_label(cat_help_item[h]), name, n)) return h;
@@ -196,6 +199,7 @@ int cat_help_by_name(char const *name)
 
 int cat_help_args(int h, cat_arg_t *a, int max, bool *more)
 {
+    late_text();
     char const *s = help_spec(h);
     int n = 0;
     if(more) *more = false;
@@ -226,6 +230,7 @@ int cat_help_args(int h, cat_arg_t *a, int max, bool *more)
 
 char const *cat_type_text(char type)
 {
+    late_text();
     switch(type) {
     case 'p': return "a point, typed (x,y)";
     case 'c': return "a vector, typed (a,b,c)";
@@ -268,6 +273,7 @@ static void signature(int h, char *out, int size, int arg, int *a0, int *a1, int
 
 void cat_help_signature(int h, char *out, int size, int arg, int *a0, int *a1)
 {
+    late_text();
     signature(h, out, size, arg, a0, a1, 0);
 }
 
@@ -364,6 +370,7 @@ static void label(int x, int y, uint16_t color, char const *s, int limit);
 
 void cat_hint_draw(int h, int arg, int x0, int y0, int w)
 {
+    late_text();
     cat_arg_t a[CAT_ARGS_MAX];
     bool more;
     int na = cat_help_args(h, a, CAT_ARGS_MAX, &more), a0, a1;
@@ -488,6 +495,7 @@ static void insert_item(cursor_t *c, int i)
 }
 void catalog_insert_name(cursor_t *c, char const *label)
 {
+    late_text();
     for(int i = 0; i < CAT_ITEMS; i++) if(!strncmp(item_label(i), label, strlen(label))) { insert_item(c, i); return; }
 }
 
@@ -715,7 +723,7 @@ static void badge(int y, int k, bool sel)
             else if(sel) px(40 + i, y + r, OS_WHITE);
         }
 }
-void catalog_badge(int y, int k, bool sel) { badge(y, k, sel); }   /* V110PYTHON: Python's Catalog > All */
+void catalog_badge(int y, int k, bool sel) { late_text(); badge(y, k, sel); }   /* V110PYTHON: Python's Catalog > All */
 
 static int put_text(int x, int y, uint16_t color, char const *s)
 {
@@ -2927,6 +2935,7 @@ static char pre_q[72];                      /* one of them picked there: HOME's 
 static int pre_item = -1;
 bool catalog_search(cursor_t *c)
 {
+    late_text();
     char q[72] = "", qs[160];
     int nq = 0, n = 0, sel = 0, top = 0, picked = -1;
     bool fresh = true, capped = false;      /* NOV4FIX1: 64 letters; a word cut by the cap is not searched */
@@ -3339,6 +3348,7 @@ int catalog_solve_pick(void (*behind)(void), int last)
 
 bool catalog_run(cursor_t *c, int app)
 {
+    late_text();
     /* apps whose CATALOG key does nothing (Equation, Distribution, Num Ineq,
        Conic Graphs, 3D Graph, Database, Financial, Geometry, Prob Sim,
        Memory, System, Exam Mode, E-CON5), and Python, whose own is not here */
@@ -3455,6 +3465,7 @@ bool catalog_run(cursor_t *c, int app)
    ("circle3(P,Q,R)") and the name its Catalog row has. False past the last. */
 bool cat_help_command(int k, char *sig, int size, char const **name)
 {
+    late_text();
     for(int h = 0; h < CAT_HELP_N; h++) {
         if(cat_help_item[h] < CAT_ALG_FIRST || adv_hidden(cat_help_item[h])) continue;     /* GIAC1 */
         if(k-- == 0) {
