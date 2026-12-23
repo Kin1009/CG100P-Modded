@@ -332,6 +332,7 @@ void cas_work(char const *label, cx a);
 int cas_work_n(void);
 void cas_work_trim(int n);              /* forget the lines after the first n */
 void cas_work_drop(int at, int n);
+int cas_ratio_tan(cx a, cx *u, double *bad, int max);      /* EDXFIX2: (1-cos 2u+sin 2u)/(1+cos 2u+sin 2u) is tan u */
 cx cas_root_cancel(cx r, int s);               /* EDXFIX2: a bracket in root x cancelled top and bottom */
 char const *cas_work_label(int i);
 cx cas_work_expr(int i);

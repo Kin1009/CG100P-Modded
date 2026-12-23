@@ -1778,6 +1778,26 @@ static bool e_trig(A)
     snprintf(b[2], sizeof b[2], "%s", a[2]);
     b[3][0] = b[4][0] = 0;
     int nw = cas_work_n();
+    /* EDXFIX2: "hence solve" (9MA0/01 Oct21 Q10b): a side that is tan 2x by the identity of part (a), first */
+    for(int i = 0; i < 2 && !T; i++) {
+        double bad[6], turn = ev_angle == ANGLE_DEG ? 360 : ev_angle == ANGLE_GRA ? 400 : 2 * DM_PI;
+        cx w, o = c_arg(E, 1 - i);
+        int nb = cas_ratio_tan(c_arg(E, i), &w, bad, 6);
+        if(nb < 0) continue;
+        double p0 = at(w, v, 0), p1 = at(w, v, 1) - p0;
+        cx Or = cas_trig_radians(o);
+        for(int j = 0; j < nb; j++) for(int k = 0; k < 8; k++) {        /* (a root the cancelled bracket would let in) */
+            double x = (atan(bad[j]) * turn / (2 * DM_PI) + k * turn / 2 - p0) / p1;
+            if(!(fabs(at(Or, v, x) - bad[j]) > 1e-7)) nb = -1;
+        }
+        if(cas_error || nb < 0) { cas_error = 0; cas_work_trim(nw); break; }
+        cx eq = c_rel(R_EQ, c_fn(F_TAN, w), o);
+        line("The identity first", true);
+        WK("So \x06" "0", eq);
+        take();
+        ascii_of(eq, b[0], sizeof b[0]);
+        return trig_roots_named((char const (*)[200])b);
+    }
     cx t = to_tan(E, h, v, ang, na, &u);
     if(t) {
         if(T) {
