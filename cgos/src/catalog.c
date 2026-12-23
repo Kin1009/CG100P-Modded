@@ -2389,6 +2389,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_RECUR] = "recurrence relation sequence next term periodic k u defined",
     [XS_LOGS] = "logs log logarithm logarithms laws terms base simplify",
     [XS_PROOF] = "prove proof contradiction even odd irrational primes infinitely integers",
+    [XS_WAVE] = "sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight",
 };
 static int solve_score1(int t, char const *q)
 {
