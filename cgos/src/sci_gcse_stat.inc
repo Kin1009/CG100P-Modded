@@ -530,9 +530,21 @@ static sci_field_t const rel_f[] = {
     { 'T', "Out of (trials)", NULL, NULL, SF_POS },
     { 'R', "Or its probability", NULL, NULL, SF_GE0, .ph = "(rel. frequency)" },
     { 'N', "Next time: trials", NULL, NULL, SF_POS, .ph = "(not asked)" },
+    { 'P', "Of these, before: times", NULL, NULL, SF_GE0 | SF_WHOLE, .ph = "(not asked)" },
+    { 'Q', "Before: trials", NULL, NULL, SF_POS | SF_WHOLE, .ph = "(not asked)" },
     { 'C', "Times in a row", NULL, NULL, SF_POS | SF_WHOLE, .ph = "(not asked)" },
     { 'S', "If fair: 1 out of", NULL, NULL, SF_POS, .ph = "(a dice: 6)" },
 };
+/* a : b in its simplest form, with its line */
+static void rel_ratio(char const *name, char const *line, double a, double b)
+{
+    long g = n_gcd(lround(a), lround(b));
+    char t[40];
+    if(!g) return;
+    snprintf(t, sizeof t, "%s : %s", st_n(a / g), st_n(b / g));
+    if(g > 1) sci_line("%s: %s : %s, divide by %ld: %s", line, st_n(a), st_n(b), g, t); else sci_line("%s: %s", line, t);
+    sci_ans_text(name, t);
+}
 static bool rel_freq(void)
 {
     double F_ = sci_v('F'), T = sci_v('T'), R = sci_v('R'), N = sci_v('N');
@@ -560,6 +572,17 @@ static bool rel_freq(void)
         if(!st_whole(F_)) sci_check("%s is not a whole number: as a count from %s trials it is impossible", st_n(F_), st_n(T));
     }
     else if(!r) return sci_fail("Not enough values", "Fill in two of the first three");
+    if(t && st_whole(F_) && st_whole(T)) rel_ratio("Happened : did not", "Ratio, it happened : it did not", F_, T - F_);
+    if(sci_has('P') || sci_has('Q')) {      /* 300 spins in all, the first 250 are known: the others */
+        double p = sci_v('P'), q = sci_v('Q'), a = F_ - p, b = T - q - a;
+        if(isnan(p) || isnan(q)) return sci_fail("Not enough values", "Before: the times and the trials");
+        if(!t) return sci_fail("Not enough values", "Fill in the number of trials in all");
+        if(a < -1e-9 || b < -1e-9 || p > q) return sci_fail("Check the values:", "Before is more than the whole");
+        sci_line("After that: %s-%s=%s times in %s-%s=%s trials", st_n(F_), st_n(p), st_n(a), st_n(T), st_n(q), st_n(T - q));
+        sci_line("It did not: %s-%s=%s times", st_n(T - q), st_n(a), st_n(b));
+        st_ans("Times after that", a, "");
+        if(st_whole(a) && st_whole(b)) rel_ratio("After that, ratio", "Ratio after that", a, b);
+    }
     if(!isnan(N)) {
         sci_line("Expected=probability" S_X "trials=%s" S_X "%s=%s", st_p(R), st_n(N), st_n(R * N));
         st_ans("Expected next time", R * N, "");
@@ -816,7 +839,7 @@ static void venn_graph(void)
 //--- Two-way table ---------------------------------------------------------------------------------------------
 
 static char const *const two_n[] = { "Row 1", "Row 2", "Row 3", "Total" };
-static sci_grid_t const two_g = { 4, 4, { "Column 1", "Column 2", "Column 3", "Total" }, "xxxx", .names = two_n };
+static sci_grid_t const two_g = { 4, 4, { "Col. 1", "Col. 2", "Col. 3", "Total" }, "xxxx", .names = two_n };
 static sci_field_t const two_f[] = {
     { 'R', "Rows", NULL, NULL, 0, .opts = "2 and a total|3 and a total" },
     { 'C', "Columns", NULL, NULL, 0, .opts = "2 and a total|3 and a total" },
@@ -950,16 +973,16 @@ static bool pairs(void)
 
 //--- Averages and the range ----------------------------------------------------------------------------------------
 
-static sci_grid_t const avg_g = { 9, 2, { "Value", "Frequency" }, "nx" };
+static sci_grid_t const avg_g = { SCI_ROWS, 2, { "Value", "Frequency" }, "nx" };
 static sci_field_t const avg_f[] = {
     { 'M', "Mean, if given", NULL, NULL, 0, .ph = "(find it)" },
     { 'N', "Values missing", NULL, NULL, SF_POS | SF_WHOLE, .ph = "(1)", .say = "Values missing: %s, all the same" },
 };
 static bool averages(void)
 {
-    double v[9], f[9], S = 0, n = 0;
+    double v[SCI_ROWS], f[SCI_ROWS], S = 0, n = 0;
     int k = 0, freq = 0, nov = -1, nof = -1;
-    for(int r = 0; r < 9; r++) {
+    for(int r = 0; r < SCI_ROWS; r++) {
         double a = sci_num(r, 0), b = sci_num(r, 1);
         if(isnan(a) && isnan(b)) continue;
         if(!isnan(b) && (b < 0 || !st_whole(b))) return sci_fail("Frequency", "must be a whole number");
@@ -974,9 +997,12 @@ static bool averages(void)
     st_s("");
     for(int i = 0; i < k; i++) {
         if(i == nov || i == nof) continue;
-        if(S || n) st_add("+");
-        st_add(S || n ? st_b(v[i]) : st_n(v[i]));
-        if(freq) { st_add(S_X); st_add(st_n(f[i])); }
+        if(k > 12 && i > 5 && i < k - 2) { if(i == 6) st_add("+..."); }      /* (a long list: its ends) */
+        else {
+            if(S || n) st_add("+");
+            st_add(S || n ? st_b(v[i]) : st_n(v[i]));
+            if(freq) { st_add(S_X); st_add(st_n(f[i])); }
+        }
         S += v[i] * f[i]; n += f[i];
     }
     if(sci_has('M')) {
@@ -1040,6 +1066,16 @@ static bool averages(void)
     sci_ans_text("Mode", modes == kinds && kinds > 1 ? "none" : mode);
     st_ans("Range", hi - lo, "");
     st_ans("How many values", n, "");
+    if(n >= 7 && fmod(n + 1, 4) == 0) {     /* the quartiles, where there is no doubt which values they are */
+        double q[2] = { 0, 0 }, c = 0, at4 = (n + 1) / 4;
+        for(int i = 0; i < k; c += f[i++]) for(int h = 0; h < 2; h++) { double p = h ? 3 * at4 : at4; if(c < p && c + f[i] >= p) q[h] = v[i]; }
+        sci_line("Lower quartile: number " SFRAC("%s+1", "4") "=%s in order: %s", st_n(n), st_n(at4), st_n(q[0]));
+        sci_line("Upper quartile: number 3" S_X "%s=%s: %s", st_n(at4), st_n(3 * at4), st_n(q[1]));
+        sci_line("Interquartile range=%s-%s=%s", st_n(q[1]), st_b(q[0]), st_n(q[1] - q[0]));
+        st_ans("Lower quartile", q[0], "");
+        st_ans("Upper quartile", q[1], "");
+        st_ans("Interquartile range", q[1] - q[0], "");
+    }
     if(!freq) sci_check("Each value counted once");
     return true;
 }
@@ -1474,7 +1510,7 @@ static void hist_graph(void)
 //--- Box plots from the five values -----------------------------------------------------------------------------------
 
 static char const *const box_n[] = { "Lowest", "Lower quartile", "Median", "Upper quartile", "Highest", "Interquartile range", "Range" };
-static sci_grid_t const box_g = { 7, 2, { "First", "Second" }, "nn", .names = box_n };
+static sci_grid_t const box_g = { 7, 2, { "First", "Second" }, "nn", .names = box_n, .down = 1 };
 static sci_field_t const box_f[] = {
     { 'W', "They are", NULL, NULL, 0, .opts = "values|times|speeds|lengths|heights|distances|masses|scores|amounts|ages|prices|temperatures" },
 };
@@ -1808,6 +1844,11 @@ static char const *const chart_p[] = {
     "A quarter of the data is below the lower",
     "   quartile, a quarter above the upper one.",
     "   Half (50 %) is between them.",
+    "#Percentages (stacked bars, pie charts)",
+    "A share is the top minus the bottom of",
+    "   its part of the bar.",
+    "Totals not known: you cannot tell which",
+    "   number is bigger, only which share.",
     "#Mistakes in a graph or chart",
     "The scale goes up in unequal steps, or",
     "   does not start at 0.",
@@ -1835,14 +1876,14 @@ static sci_form_t const prob_forms[] = {
     SCI_FORM("Relative Frequency", "relative frequency probability estimate expected expect how many times trials spins spin rolls roll rolled dice coin flips spinner biased fair theoretical results table out of best estimate reliable experiment wins games land lands both times",
         rel_f, NULL, .calc = rel_freq, .note = "Relative frequency = times it happened / trials.|Expected number = probability x trials.|More trials give a better estimate of the probability.|Fair: every outcome has the same chance, 1/6 for a dice, 1/2 for a coin."),
     SCI_FORM("Venn Diagram", "venn diagram probability circles two three sets both neither only none all three use uses like likes study studies people students customers given that intersection union complement a or b a and b not independent complete the at random",
-        venn_f, NULL, .calc = venn, .graph = venn_graph, .note = "\xd1 is and: in both. \xd2 is or: in one of them or in both. A' is not A.|8 use A and B but not C: the row A and B, not C.|All 20 who use C also use A or B: Only C is 0.|Given that A: only those in A count, divide by A."),
+        venn_f, NULL, .calc = venn, .graph = venn_graph, .note = "The upside-down U sign is and: in both. The U sign is or: in one of them or in both. A' is not A.|8 use A and B but not C: the row A and B, not C.|All 20 who use C also use A or B: Only C is 0.|Given that A: only those in A count, divide by A."),
     SCI_FORM("Two-Way Table", "two way table two-way complete missing total rows columns probability given that at random boys girls students frequency tree",
         two_f, NULL, .calc = two_way, .grid = &two_g, .note = "Every row and every column adds up to its total.|Given that: only that row or column counts, divide by its total."),
     SCI_FORM("Pairs of Numbers", "probability cards card two dice spinner spinners total score sum product add adds multiply exactly difference possible outcomes sample space list pairs wins win game option chance picks at random equally likely double",
         pair_f, NULL, .calc = pairs, .grid = &pair_g, .note = "All the pairs, one by one: the ones that count over all of them.|Two dice: 1 to 6 in both sets.|Two cards from one set without putting back: Two from set 1.|To compare two games work out each probability and compare them as decimals."),
 };
 static sci_form_t const avg_forms[] = {
-    SCI_FORM("Averages and Range", "average averages mean median mode range list missing value unknown number frequency table fifth all five attendance work out total find x",
+    SCI_FORM("Averages and Range", "average averages mean median mode range quartile quartiles interquartile list missing value unknown number frequency table fifth all five attendance work out total find x",
         avg_f, NULL, .calc = averages, .grid = &avg_g, .note = "A value is missing and the mean is given: type the others and the mean.|A frequency is missing: leave it empty and type the mean.|Mean x how many = total."),
     SCI_FORM("Combined Mean", "mean combined two groups boys girls class new value joins leaves average of all together total number overall missing mean",
         st_none, NULL, .calc = combined, .grid = &sta_comb_g, .note = "How many x mean = total. The totals add up, the means don't.|A new person joins: group 1 the old ones, group 2 how many 1.|Someone leaves: Together is everyone, group 1 the ones who stay, group 2 how many 1."),
@@ -1866,6 +1907,6 @@ static sci_form_t const samp_forms[] = {
         idx_f, NULL, .calc = index_no, .note = "The base year is 100. 108 is 8 % more than then, 95 is 5 % less."),
     { .name = "Samples and Estimates", .keys = "sample random biased bias unbiased representative reason why not useful survey fair estimate best estimate reliable better trials criticise criticism assumption larger improve claim whole number wrong must be unreliable", .page = samp_p },
     { .name = "Scatter Graphs", .keys = "scatter graph graphs diagram correlation positive negative none outlier line of best fit best fit extrapolate extrapolation reliable relationship describe reason gradient represent", .page = scat_p },
-    { .name = "Charts and Averages", .keys = "compare average best average why mean median not extreme criticism method per day mistake mistakes wrong graph chart misleading frequency polygon scale quartile half share of the data between quartiles grouped data estimate reason", .page = chart_p },
+    { .name = "Charts and Averages", .keys = "cannot tell stacked bar compare average best average why mean median not extreme criticism method per day mistake mistakes wrong graph chart misleading frequency polygon scale quartile half share of the data between quartiles grouped data estimate reason", .page = chart_p },
 };
 #define GCSE_STAT SCI_GROUP("Probability", prob_forms), SCI_GROUP("Averages and Charts", avg_forms), SCI_GROUP("Samples, Estimates", samp_forms),

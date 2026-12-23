@@ -185,9 +185,11 @@ static bool percent_change(void)
 }
 
 static sci_field_t const pof_f[] = {
-    { 'W', "Whole amount (100 %)", NULL, NULL, SF_POS },
+    { 'W', "Whole amount (100 %)", NULL, NULL, SF_POS, .ph = "(after \"of\")" },
     { 'P', "Percentage", NULL, SU_PC, SF_GE0 },
-    { 'M', "Part", NULL, NULL, SF_GE0 },
+    { 'M', "Part", NULL, NULL, SF_GE0, .ph = "(\"is .. % of\")" },
+    { 'Z', "Range: its other end", NULL, NULL, SF_POS, .ph = "(no)" },
+    { 'D', "Another % of the whole", NULL, SU_PC, SF_GE0, .ph = "(none)" },
     { 'Q', "Then % of that part", NULL, SU_PC, SF_POS, .ph = "(none)" },
     { 'K', "Then multiply by", NULL, NULL, SF_POS, .ph = "(nothing)" },
 };
@@ -217,6 +219,22 @@ static bool percent_of(void)
         sci_line("100 %% is %s" S_X "100=%s", nn(M / P), nn(W));
         n_ans("Whole amount (100 %)", W, "");
     }
+    if(sci_has('Z')) {                      /* 30 < x < 300, x is 200 % of y: y's two ends */
+        double z = sci_v('Z');
+        if(!p) return sci_fail("Percentage", "A range needs the percentage");
+        double o = m ? z / P * 100 : z * P / 100;
+        if(m) sci_line("Other end: " SFRAC("%s", "%s") S_X "100=%s", nn(z), nn(P), nn(o));
+        else sci_line("Other end: " SFRAC("%s", "100") S_X "%s=%s", nn(P), nn(z), nn(o));
+        n_ans(m ? "Whole, other end" : "Part, other end", o, "");
+    }
+    if(sci_has('D')) {
+        double d = sci_v('D'), o = W * d / 100;
+        n_low("Another %", d);
+        sci_line("%s %% of %s=" SFRAC("%s", "100") S_X "%s=%s", nn(d), nn(W), nn(d), nn(W), nn(o));
+        sci_line("Difference: %s-%s=%s", nn(fmax(M, o)), nn(fmin(M, o)), nn(fabs(M - o)));
+        n_ans("The other part", o, "");
+        n_ans("Difference", fabs(M - o), "");
+    }
     double r = M;
     if(sci_has('Q')) {
         double q = sci_v('Q');
@@ -242,6 +260,7 @@ static sci_field_t const grow_f[] = {
     { 'S', "Start value", NULL, NULL, SF_POS, .when = 'F', .on = 13 },
     { 'E', "End value", NULL, NULL, SF_POS, .when = 'F', .on = 14 },
     { 'G', "And after (years)", NULL, NULL, SF_POS | SF_WHOLE, .ph = "(no)", .when = 'F', .on = 4 },
+    { 'U', "A rate like 1.13 is", .opts = "(choose)|a percentage: 1.13 %|the multiplier: x1.13" },
 };
 typedef struct { double m, r, n, add; bool down; } nrow_t;
 static double grow_end(nrow_t const *w, int n, double v, int open, double rate)
@@ -280,13 +299,21 @@ static bool growth(void)
         if(q->n < 1 || q->n != floor(q->n) || q->n > 1000) return sci_fail("Years", "must be 1, 2, 3 ...");
         if(q->down && q->r >= 100) return sci_fail("by %", "A decrease must be less than 100 %");
         q->m = q->down ? 1 - q->r / 100 : 1 + q->r / 100;
+        if(q->r > .5 && q->r < 2 && q->r != 1) {        /* 1.13: 1.13 %, or 13 % more? */
+            int u = sci_opt('U');
+            if(!u) return sci_fail("Is it a % or a multiplier?", "Choose at: A rate like 1.13 is");
+            if(u == 2) { q->m = q->r; q->down = q->m < 1; q->r = fabs(q->m - 1) * 100; }
+        }
         n++;
     }
     if(!n && find == 2) { w[0] = (nrow_t){ .m = NAN, .r = NAN, .n = 1 }; n = 1; open = 0; ones = true; }
     if(!n) return sci_fail("Not enough values", "Fill in the percentage and the years");
-    if(find != 1 && !sci_has('S')) return sci_fail("Not enough values", "Fill in the start value");
+    bool times = find == 3 && !sci_has('S');        /* "how long to double": from 1 to 2 */
+    for(int i = 0; i < n; i++) times &= !w[i].add;
+    if(find != 1 && !times && !sci_has('S')) return sci_fail("Not enough values", "Fill in the start value");
     if(find != 0 && !sci_has('E')) return sci_fail("Not enough values", "Fill in the end value");
-    double S = sci_v('S'), E = sci_v('E');
+    double S = times ? 1 : sci_v('S'), E = sci_v('E');
+    if(times) sci_check("No start value: it starts as 1, so the end value is how many times as much (2: doubled)");
     if(ones) sci_check("Years left empty count as 1");
     for(int i = 0; i < n; i++) if(w[i].add && w[i].n > 1) { sci_check("%s%s after each year, not only at the end", w[i].add > 0 ? "+" : "", nn(w[i].add)); break; }
     if(find != 2 || open < 0) for(int i = 0; i < n; i++) {
@@ -388,6 +415,7 @@ static bool growth(void)
             for(int j = kept > 8 ? kept - 8 : 0; j < kept; j++) sci_line("%s", text[j % 8]);
             sci_line("After %d years it is %s %s, after %d it is not.", year, up ? "at least" : "at most", nn(E), year - 1);
             n_ans("Years", year, "");
+            if(up && !q->add) sci_line("A bigger multiplier would get there in the same time or sooner, a smaller one in the same time or later.");
             n_money("Value then", v);
             n_money("A year before", was);
             return true;
@@ -509,10 +537,10 @@ static bool tax(void)
 static sci_form_t const percent_forms[] = {
     SCI_FORM("Percentage Change", "percentage percent change increase increased increases decrease decreased decreases reduce reduced reduction reverse original price cost before after sale discount off profit loss vat value new amount rise fall more less",
         pch_f, NULL, .calc = percent_change, .note = "The same money for less in the box: fill in the old and the new price; To go back is how much less.|Original price: leave it empty, fill in the percentage and the new amount.|Profit: original is the cost price, new is the selling price.|A quantity can be typed as a sum: 5+9.|More than one change: Repeated % Change."),
-    SCI_FORM("Percentage of Amount", "percentage percent of an amount whole part total out of people as a percentage score mark assumes assumption needed what percentage",
-        pof_f, NULL, .calc = percent_of, .note = "68 % of 800 people, 2 cups each, 10.6 g a cup: whole 800, percentage 68, then multiply by 2" S_X "10.6.|80 % of the 70 % who said yes: whole 100, percentage 70, then 80 %.|To write 12 out of 50 as a percentage: part 12, whole 50."),
-    SCI_FORM("Repeated % Change", "loses value compound interest percentage increase increases decrease decreases reduce reduced each every per year years annual rate growth grow decay depreciation depreciates value worth population expected number predicted after end invest invested investment investing account savings saves house car bank bonus withdraw withdrew took withdrawal start",
-        grow_f, NULL, .calc = growth, .grid = &grow_g, .note = "One row for each rate, in the order they happen: 12.5 % for 1 year, then 10 % for 2 years.|A fall: OK on Increase makes it Decrease.|Then + or -: money put in (+) or taken out (-) after each year's change.|How many years: the last row goes on until the end value is reached."),
+    SCI_FORM("Percentage of Amount", "percentage percent of an amount whole part difference between two percentages total out of people as a percentage score mark assumes assumption needed what percentage",
+        pof_f, NULL, .calc = percent_of, .note = "68 % of 800 people, 2 cups each, 10.6 g a cup: whole 800, percentage 68, then multiply by 2" S_X "10.6.|80 % of the 70 % who said yes: whole 100, percentage 70, then 80 %.|To write 12 out of 50 as a percentage: part 12, whole 50.|x is 200 % of y: y is the whole, x the part."),
+    SCI_FORM("Repeated % Change", "loses value compound interest percentage increase increases decrease decreases reduce reduced each every per year years annual rate growth grow decay depreciation depreciates value worth population expected number predicted after end invest invested investment investing account savings saves house car bank bonus withdraw withdrew took withdrawal start double doubled multiplier",
+        grow_f, NULL, .calc = growth, .grid = &grow_g, .note = "One row for each rate, in the order they happen: 12.5 % for 1 year, then 10 % for 2 years.|A fall: OK on Increase makes it Decrease.|Then + or -: money put in (+) or taken out (-) after each year's change.|How many years: the last row goes on until the end value is reached. To double: no start value, end value 2.|A multiplier may be typed as it is: 1.13 is 13 % more."),
     SCI_FORM("Simple Interest", "simple interest invest invested investment savings account rate per year years total amount",
         simp_f, NULL, .calc = simple_interest),
     SCI_FORM("Income Tax", "tax income salary national insurance annual wage pay paid earn earns earnings allowance rest of first take home",
@@ -640,6 +668,7 @@ static bool simplify_ratio(void)
 }
 
 /* a : b and b : c, any two or three rows of up to four letters */
+static sci_field_t const comb_f[] = { { 'T', "1st total=2nd total " S_X, NULL, NULL, SF_POS, .ph = "(no)" } };
 static sci_grid_t const comb_g = { 4, 4, { "a", "b", "c", "d" }, "xxxx" };
 static bool combine(void)
 {
@@ -683,7 +712,22 @@ static bool combine(void)
             used[r] = did = true;
         }
     }
-    for(int r = 0; r < 4; r++) if(!used[r]) return sci_fail("The ratios have no letter in common", "One letter must be in both rows");
+    int lone = -1;
+    for(int r = 0; r < 4; r++) if(!used[r]) { if(rows > 2 || !sci_has('T')) return sci_fail("The ratios have no letter in common", "Fill in how the two totals compare"); lone = r; }
+    if(lone >= 0) {                         /* a : b, c : d and a+b=2(c+d) */
+        double s1 = 0, s2 = 0, T = sci_v('T'), k;
+        char l1[16] = "", l2[16] = "";
+        for(int c = 0; c < 4; c++) {
+            if(v[c]) { s1 += v[c]; snprintf(l1 + strlen(l1), sizeof l1 - strlen(l1), "%s%c", l1[0] ? "+" : "", 'a' + c); }
+            if(!isnan(sci_num(lone, c))) { s2 += sci_num(lone, c); snprintf(l2 + strlen(l2), sizeof l2 - strlen(l2), "%s%c", l2[0] ? "+" : "", 'a' + c); }
+        }
+        k = s1 / T / s2;
+        sci_line("%s=%s parts, %s=%s parts", l1, nn(s1), l2, nn(s2));
+        sci_line("%s=%s" S_X "(%s), so %s must be " SFRAC("%s", "%s") "=%s of the first parts", l1, nn(T), l2, l2, nn(s1), nn(T), nn(s1 / T));
+        sci_line("Multiply the second ratio by " SFRAC("%s", "%s") "=%s", nn(s1 / T), nn(s2), nn(k));
+        for(int c = 0; c < 4; c++) if(!isnan(sci_num(lone, c))) v[c] = sci_num(lone, c) * k;
+    }
+    else if(sci_has('T')) return sci_fail("1st total=2nd total " S_X, "Only for ratios with no letter in common");
     char name[24] = "";
     double w[4];
     for(int c = 0; c < 4; c++) if(in[c]) { snprintf(name + strlen(name), sizeof name - strlen(name), "%s%c", n ? " : " : "", 'a' + c); w[n++] = v[c]; }
@@ -993,7 +1037,7 @@ static sci_form_t const ratio_forms[] = {
     SCI_FORM("Simplify a Ratio", "ratio simplify simplest form 1:n n:1 1 n unitary fraction percentage of write as proportion equivalent statement correct",
         simr_f, NULL, .calc = simplify_ratio, .note = "Both in the same unit first: 2 m : 40 cm is 200 : 40.|4y=5x: y : x is 5 : 4, so y is 125 % of x."),
     SCI_FORM("Combine Two Ratios", "combine combined two ratios ratio a:b b:c a b c find given that show letters",
-        no_field, NULL, .calc = combine, .grid = &comb_g, .note = "One ratio in each row, each number under its letter: a : b=2 : 3 is 2 under a and 3 under b.|2a : 5c=6 : 25 means a : c=6/2 : 25/5: type 6\xb9" "2 under a and 25\xb9" "5 under c."),
+        comb_f, NULL, .calc = combine, .grid = &comb_g, .note = "One ratio in each row, each number under its letter: a : b=2 : 3 is 2 under a and 3 under b.|2a : 5c=6 : 25 means a : c=6/2 : 25/5: type 6\xb9" "2 under a and 25\xb9" "5 under c.|No letter in both: a+b is twice c+d: 1st total=2nd total " S_X "2."),
     SCI_FORM("Ratio after a Change", "ratio after before change changes changed increase added removed leaves join spends hourly pay both get now new ratio age years ago time",
         after_f, NULL, .calc = ratio_after, .note = "Each gets 1.50 more: 1.50 in both rows.|6 are taken from the 2nd: -6.|Ages in 5 years: 5 in both rows."),
     SCI_FORM("Fractions, then Ratio", "fraction fractions of the total rest remaining remainder ratio probability people stand counters discs bag number how many percentage quarter third angles quadrilateral triangle",
@@ -1150,6 +1194,22 @@ static bool best_buy(void)
     double each[5], unit0 = 0;
     char at[5];
     int n = 0;
+    int rows = 0;
+    for(int r = 0; r < 5; r++) rows += !isnan(sci_num(r, 0)) || !isnan(sci_num(r, 1));
+    if(rows == 1 && sci_has('N')) {         /* no shops to compare: how many packs, and their cost */
+        int r = 0;
+        while(isnan(sci_num(r, 0)) && isnan(sci_num(r, 1))) r++;
+        double p = sci_num(r, 0), q = sci_num(r, 1), N = sci_v('N'), c;
+        if(isnan(q) || !isnan(sci_num(r, 2)) || !isnan(sci_num(r, 3))) return sci_fail("Not enough values", "One row: how many in a pack, and its price");
+        if(q <= 0 || p <= 0) return sci_fail("The table", "must be more than 0");
+        c = ceil(N / q - 1e-9);
+        sci_line("%s\xb9%s=%s", nn(N), nn(q), nn(N / q));
+        if(c - N / q > 1e-9) sci_line("%s is not enough, so round up: %s", nn(c - 1), nn(c));
+        n_ans("Packs needed", c, "");
+        if(!isnan(p)) { sci_line("%s" S_X "%s=%s", nn(c), nn(p), nn(c * p)); n_money("Total cost", c * p); }
+        if(c * q > N + 1e-9) n_ans("Left over", c * q - N, "");
+        return true;
+    }
     for(int r = 0; r < 5; r++) {
         double p = sci_num(r, 0), q = sci_num(r, 1), off = sci_num(r, 2), k = sci_num(r, 3);
         if(isnan(p) && isnan(q) && isnan(off) && isnan(k)) continue;
@@ -1210,8 +1270,8 @@ static sci_form_t const prop_forms[] = {
         prop_f, NULL, .calc = proportion, .note = "y is the first letter of the question, x the second: f is inversely proportional to d" S2 ": y is f, x is d.|Is y=36/x right for a point: constant k 36, and the point's x and y.|Two rules in a chain: find x with the first, then use it in the second.|G : H=3 : 2 when H=16: G is 16" S_X "3/2."),
     SCI_FORM("Workers and Time", "workers people men machines pumps taps builders painters job task days hours take takes long how many inverse proportion fill tank finish complete same rate enough identical",
         work_f, NULL, .calc = workers, .note = "More people, less time: people" S_X "time stays the same."),
-    SCI_FORM("Best Buy", "best buy value for money cheaper cheapest cheaply price prices compare shop shops pack packs offer deal rolls litres gallon petrol euros exchange per kg each area per person greater cost cost per unit",
-        buy_f, NULL, .calc = best_buy, .grid = &buy_g, .note = "The rows are A, B, C in their order: price, and for how many, how much or how many grams.|Euros: 1 of it=0.85 turns the price into pounds.|Same unit in both: 8 gallons of 4.5 litres is 8" S_X "4.5.|Area per person: area in the first column, people in the second.|A row with one empty: what makes it the same value as A."),
+    SCI_FORM("Best Buy", "best buy how many needed tins bags packs tanks cover value for money cheaper cheapest cheaply price prices compare shop shops pack packs offer deal rolls litres gallon petrol euros exchange per kg each area per person greater cost cost per unit",
+        buy_f, NULL, .calc = best_buy, .grid = &buy_g, .note = "The rows are A, B, C in their order: price, and for how many, how much or how many grams.|Euros: 1 of it=0.85 turns the price into pounds.|Same unit in both: 8 gallons of 4.5 litres is 8" S_X "4.5.|How many tins or bags are needed: one row, and how many are needed (it rounds up).|Area per person: area in the first column, people in the second.|A row with one empty: what makes it the same value as A."),
 };
 
 //--- Speed, density, pressure, rates -------------------------------------------------------------------
@@ -1592,7 +1652,7 @@ static sci_form_t const rate_forms[] = {
     SCI_FORM("Speed, Distance, Time", "speed distance time average speed mph km/h metres per second kilometres per hour miles hours minutes journey travels travel drive drives driving run runs race swim swims cycle train car constant wins faster slower arrive home leaves total whole",
         speed_f, NULL, .calc = triple, .arg = NK_SPEED, .note = "Two of the three give the third; each row has its own unit (LEFT, RIGHT).|45 minutes is 45 min, or 45/60 h; 2 hours 30 minutes is 2.5 h.|Two-part trip: And then=2nd part of the trip. Its average speed is total distance\xb9total time.|A slower speed over the same distance takes more time."),
     SCI_FORM("Density, Mass, Volume", "density mass volume g/cm3 kg/m3 metal solid cuboid liquid mixture mixed alloy tin salt block weigh grams kilograms",
-        dens_f, NULL, .calc = triple, .arg = NK_DENS, .note = "Two of the three give the third; each row has its own unit (LEFT, RIGHT).|A volume can be typed as a sum: 1000-700, 4" S_X "3" S_X "6.|Two things mixed: And then=mixed with a 2nd. The mix's density is total mass\xb9total volume."),
+        dens_f, NULL, .calc = triple, .arg = NK_DENS, .note = "Two of the three give the third; each row has its own unit (LEFT, RIGHT).|A volume can be typed as a sum: 1000-700, 4" S_X "3" S_X "6.|Two things mixed: And then=mixed with a 2nd. The mix's density is total mass\xb9total volume.|Less mass or more volume: the density is less."),
     SCI_FORM("Pressure, Force, Area", "pressure force area newtons n/m2 box floor exerts exert face width length ground",
         press_f, NULL, .calc = triple, .arg = NK_PRES, .note = "A rectangular face: its length and width instead of the area; leave the one you want empty."),
     SCI_FORM("Population Density", "population density people per square km kilometre mile miles town city area greater",
@@ -1610,7 +1670,7 @@ static sci_form_t const rate_forms[] = {
 //--- Numbers and bounds ---------------------------------------------------------------------------------
 
 /* how a value was rounded: the number typed and its unit */
-static sci_unit_t const nu_round[] = { { "s.f.", 1, 0 }, { "d.p.", 1, 0 }, { "(nearest)", 1, 0 }, { "d.p. cut off", 1, 0 }, { 0 } };
+static sci_unit_t const nu_round[] = { { "(which?)", 1, 0 }, { "s.f.", 1, 0 }, { "d.p.", 1, 0 }, { "(nearest)", 1, 0 }, { "d.p. cut off", 1, 0 }, { "first digits", 1, 0 }, { 0 } };
 static char const *n_up(long v)             /* raised digits, for an answer */
 {
     static char t[4][32];
@@ -1629,12 +1689,13 @@ static bool n_bounds(char const *who, double v, char acc, double *lo, double *hi
     if(!sci_has(acc)) { *lo = *hi = v; return true; }
     double n = sci_v(acc), step;
     char const *u = sci_unit(acc);
-    bool cut = !strcmp(u, "d.p. cut off");
+    bool cut = !strcmp(u, "d.p. cut off") || *u == 'f', sf = *u == 's' || *u == 'f';
+    if(!strcmp(u, "(which?)")) return sci_fail("Rounded to: which way?", "s.f., d.p., nearest, cut off: RIGHT");
     if(!strcmp(u, "(nearest)")) { step = n; if(!(n > 0)) return sci_fail("Rounded to", "the nearest must be more than 0"); }
     else {
-        if(n != floor(n) || n < 0 || n > 9 || (!n && *u == 's')) return sci_fail("Rounded to", "must be 1, 2, 3 ...");
-        step = pow(10, *u == 's' ? floor(log10(fabs(v)) + 1e-12) + 1 - n : -n);
-        if(!v && *u == 's') return sci_fail(who, "0 has no significant figures");
+        if(n != floor(n) || n < 0 || n > 9 || (!n && sf)) return sci_fail("Rounded to", "must be 1, 2, 3 ...");
+        step = pow(10, sf ? floor(log10(fabs(v)) + 1e-12) + 1 - n : -n);
+        if(!v && sf) return sci_fail(who, "0 has no significant figures");
     }
     double q = v / step;
     if(fabs(q - round(q)) > 1e-6) {
@@ -1653,6 +1714,7 @@ static bool n_bounds(char const *who, double v, char acc, double *lo, double *hi
 static sci_field_t const errint_f[] = {
     { 'X', "Rounded value", NULL, NULL, 0 },
     { 'R', "Rounded to", NULL, nu_round, SF_ASK },
+    { 'K', "The value is", .opts = "the number itself|its square root|its cube root" },
 };
 static bool error_interval(void)
 {
@@ -1667,12 +1729,35 @@ static bool error_interval(void)
     double s = pow(10, floor(log10(hi - lo)) - 2);
     sci_line("%s is in it, %s is not: x can be as near to it as you like, %s ...", nn(lo), nn(hi), nn(hi - s));
     sci_line("So x can be more than %s.", nn(hi - s));
+    int k = sci_opt('K');
+    if(k) {                                 /* the root rounds to 3: from 2.5 cubed to 3.5 cubed */
+        if(k == 1 && lo < 0) return sci_fail("Rounded value", "A square root is not negative");
+        double a = pow(lo, k + 1), z = pow(hi, k + 1), i = ceil(a - 1e-9), j = ceil(z - 1e-9) - 1;
+        char const *up = k == 1 ? "2" : "3";
+        sci_line(k == 1 ? "x is the square root, so square both ends" : "x is the cube root, so cube both ends");
+        sci_line(SPOW("%s", "%s") "=%s, " SPOW("%s", "%s") "=%s", nn(lo), up, nn(a), nn(hi), up, nn(z));
+        snprintf(b, sizeof b, "%s \x10 n < %s", nn(a), nn(z));
+        sci_ans_text("Number n", b);
+        if(i <= j) { snprintf(b, sizeof b, "%s to %s", nn(i), nn(j)); sci_ans_text("Whole numbers", b); }
+    }
     return true;
 }
-#define LETTER(n, v, r) { v, "%c", NULL, NULL, SF_LETTER, .on = n }, { r, "%c rounded to", NULL, nu_round, SF_LETTER, .on = n, .ph = "(exact)" }
+/* what a value was measured in, and the answer: km, hours, kg, newtons to the powers d; k of them are 1 m, s, kg, N */
+static struct { char const *u; double k; int8_t d[4]; } const nb_u[] = {
+    { "km", 1000, { 1 } }, { "m", 1, { 1 } }, { "cm", 0.01, { 1 } }, { "mm", 0.001, { 1 } }, { "miles", 1609.344, { 1 } },
+    { "hours", 3600, { 0, 1 } }, { "min", 60, { 0, 1 } }, { "s", 1, { 0, 1 } }, { "kg", 1, { 0, 0, 1 } }, { "g", 0.001, { 0, 0, 1 } }, { "N", 1, { 0, 0, 0, 1 } },
+    { "m" S2, 1, { 2 } }, { "cm" S2, 1e-4, { 2 } }, { "m" S3, 1, { 3 } }, { "cm" S3, 1e-6, { 3 } },
+    { "km/h", 1 / 3.6, { 1, -1 } }, { "m/s", 1, { 1, -1 } }, { "mph", 0.44704, { 1, -1 } }, { "g/cm" S3, 1000, { -3, 0, 1 } }, { "kg/m" S3, 1, { -3, 0, 1 } },
+    { "N/m" S2, 1, { -2, 0, 0, 1 } }, { "N/cm" S2, 1e4, { -2, 0, 0, 1 } },
+};
+static sci_unit_t const nu_dim[] = { { "(unit)", 1 }, { "km", 1 }, { "m", 1 }, { "cm", 1 }, { "mm", 1 }, { "miles", 1 }, { "hours", 1 }, { "min", 1 }, { "s", 1 },
+    { "kg", 1 }, { "g", 1 }, { "N", 1 }, { "m" S2, 1 }, { "cm" S2, 1 }, { "m" S3, 1 }, { "cm" S3, 1 }, { 0 } };
+static int nb_unit(char const *u) { for(int i = 0; i < (int)(sizeof nb_u / sizeof *nb_u); i++) if(u && !strcmp(nb_u[i].u, u)) return i; return -1; }
+#define LETTER(n, v, r) { v, "%c", NULL, nu_dim, SF_LETTER, .on = n }, { r, "%c rounded to", NULL, nu_round, SF_LETTER, .on = n, .ph = "(exact)" }
 static sci_field_t const bounds_f[] = {
     { 'X', "Formula", NULL, NULL, SF_EXPR | SF_EXACT, .ph = "(ALPHA for letters)" },
     LETTER(0, 'a', 'A'), LETTER(1, 'b', 'B'), LETTER(2, 'c', 'C'), LETTER(3, 'd', 'D'), LETTER(4, 'e', 'E'),
+    { 'U', "Answer in", NULL, NULL, 0, .opts = "(as typed)|km|m|cm|m" S2 "|cm" S2 "|m" S3 "|cm" S3 "|km/h|m/s|mph|g/cm" S3 "|kg/m" S3 "|N/m" S2 "|N/cm" S2 },
 };
 /* the formula with numbers in place of its letters, as a line */
 static char const *n_put(char const *cd, char const *l, double const *v)
@@ -1696,6 +1781,7 @@ static char const *n_put(char const *cd, char const *l, double const *v)
             was = p++;
             continue;
         }
+        if(c >= 0x81 && c <= 0x83) { t[k][o++] = *p++; t[k][o] = 0; was = NULL; continue; }       /* (the line draws sin( ) */
         if(c == 1 || c == 3 || c == 4) { if(d < 23) st[d++] = (char)c; }
         if(c == 2 && d) {
             if(st[d - 1] == 1) { st[d - 1] = 0; t[k][o++] = *p++; t[k][o] = 0; was = NULL; continue; }
@@ -1714,6 +1800,8 @@ static bool bounds(void)
     char l[8];
     int n = sci_letters(l), all = 1;
     static char const vs[] = "abcde", rs[] = "ABCDE";
+    int un[5] = { 0 };
+    bool units = false;
     double lo[5], hi[5], v[8], at[2][8], best[2] = { 0, 0 };
     sci_v('X');
     if(!sci_has('X') || !n) return sci_fail("Not enough values", "Type the formula, with its letters");
@@ -1723,10 +1811,44 @@ static bool bounds(void)
         if(!sci_has(vs[i])) { char b[48]; snprintf(b, sizeof b, "Fill in %c and how it was rounded", l[i]); return sci_fail("Not enough values", b); }
         if(!n_bounds(who, sci_v(vs[i]), rs[i], &lo[i], &hi[i])) return false;
         any |= sci_has(rs[i]);
+        un[i] = nb_unit(sci_unit(vs[i]));
+        units |= un[i] >= 0;
         if(!sci_has(rs[i])) sci_check("%c=%s taken as exact", l[i], nn(lo[i]));
         all *= 5;
     }
     if(!any) return sci_fail("Not enough values", "Fill in how each value was rounded");
+    static uint8_t const an_u[] = { 0, 0, 1, 2, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 };
+    int au = sci_opt('U') ? an_u[sci_opt('U')] : -1;
+    if(units && au < 0) return sci_fail("Answer in", "Choose the unit of the answer");
+    if(au >= 0 && !units) return sci_fail("Choose each value's unit", "On its row: LEFT and RIGHT");
+    if(!units) sci_check("!In the units you typed: km and s give km/s, not km/h");
+    char const *aunit = au < 0 ? "" : nb_u[au].u;
+    if(au >= 0) {                           /* the letters in the answer's own units; the powers of each must fit */
+        double y0, y1;
+        static char const *const base[][2] = { { "km", "hours" }, { "m", "s" }, { "miles", "hours" }, { "cm", "" }, { "m", "" } };
+        int b = au == 15 || !au ? 0 : au == 17 ? 2 : au == 2 || au == 12 || au == 14 || au == 18 || au == 21 ? 3 : 1;
+        double ks[4] = { nb_u[nb_unit(base[b][0])].k, b == 0 || b == 2 ? 3600 : 1, au == 18 ? 0.001 : 1, 1 };
+        for(int q = 0; q < 4; q++) {
+            for(int i = 0; i < n; i++) v[i] = (lo[i] + hi[i]) / 2;
+            if(!sci_ex_value(sci_ex(), v, &y0)) return sci_fail("Can't be worked out", "between these bounds (dividing by 0?)");
+            for(int i = 0; i < n; i++) if(un[i] >= 0) v[i] *= pow(2, nb_u[un[i]].d[q]);
+            if(!sci_ex_value(sci_ex(), v, &y1) || fabs(y1 - y0 * pow(2, nb_u[au].d[q])) > 1e-9 * fabs(y1)) {
+                char t[48];
+                snprintf(t, sizeof t, "These units do not give %s", aunit);
+                return sci_fail(t, "Check each value's unit");
+            }
+        }
+        for(int i = 0; i < n; i++) {
+            if(un[i] < 0) continue;
+            double f = nb_u[un[i]].k;
+            for(int q = 0; q < 4; q++) f /= pow(ks[q], nb_u[un[i]].d[q]);
+            if(fabs(f - 1) < 1e-12) continue;
+            char const *to = nb_u[un[i]].d[1] ? base[b][1] : nb_u[un[i]].d[2] ? (au == 18 ? "g" : "kg") : base[b][0];
+            int p = nb_u[un[i]].d[0];
+            sci_line("%c in %s%s: %s" S_X "%s=%s, %s" S_X "%s=%s", l[i], to, p == 2 ? S2 : p == 3 ? S3 : "", nn(lo[i]), nn(f), nn(lo[i] * f), nn(hi[i]), nn(f), nn(hi[i] * f));
+            lo[i] *= f; hi[i] *= f;
+        }
+    }
     /* every mix of ends, quarters and middles: the most and the least must be at ends */
     bool ends[2] = { false, false };
     for(int c = 0; c < all; c++) {
@@ -1749,15 +1871,15 @@ static bool bounds(void)
         sci_line("%s bound of the answer: %s", k ? "Upper" : "Lower", b);
         sci_line("  %s=%s", n_put(sci_ex(), l, at[k]), nn(best[k]));
     }
-    n_ans("Upper bound", best[1], "");
-    n_ans("Lower bound", best[0], "");
+    n_ans("Upper bound", best[1], aunit);
+    n_ans("Lower bound", best[0], aunit);
     sci_line("Error interval: %s \x10 answer < %s", nn(best[0]), nn(best[1]));
     for(int s = 6; s >= 0; s--) {
         if(!s) { sci_line("The bounds do not agree even to 1 s.f."); break; }
         double x = n_sf(best[0], s);
         if(x != n_sf(best[1], s)) continue;
         char b[40];
-        snprintf(b, sizeof b, "%s (%d s.f.)", sci_n(x, s), s);
+        snprintf(b, sizeof b, "%s %s%s(%d s.f.)", sci_n(x, s), aunit, *aunit ? " " : "", s);
         sci_ans_text("Suitable accuracy", b);
         sci_line("Both bounds are %s to %d s.f., so that is a suitable degree of accuracy.", sci_n(x, s), s);
         break;
@@ -2127,6 +2249,7 @@ static bool product_rule(void)
     sci_line("Multiply: %s=%s", t, nn(v));
     if(k == 3) { sci_line("Each pair is counted twice: " SFRAC("%s", "2") "=%s", nn(v), nn(v / 2)); v /= 2; }
     n_ans("Number of ways", v, "");
+    sci_line("More than one case (this OR that)? Work out each case, then add them.");
     if(k < 2) sci_line("Chance that two picked at random are the same: " SFRAC("1", "%s"), nn(v));
     if(k) sci_check(k == 1 ? "Repeats allowed" : k == 2 ? "No repeats; the order matters" : "The order does not matter");
     return true;
@@ -2218,8 +2341,8 @@ static bool convert(void)
 }
 
 static sci_form_t const num_forms[] = {
-    SCI_FORM("Error Interval", "error interval bounds upper lower bound least greatest possible value rounded correct to nearest significant figures decimal places truncated truncation number mass length whole metre 1 dp",
-        errint_f, NULL, .calc = error_interval, .exact = true, .note = "To the nearest 10: type 10 and choose (nearest). To the nearest metre, in metres: 1 (nearest).|Truncated to 1 d.p.: d.p. cut off.|A calculation with rounded values: Bounds of a Formula."),
+    SCI_FORM("Error Interval", "error interval bounds upper lower bound least greatest possible value rounded correct to nearest significant figures decimal places truncated truncation number mass length whole metre 1 dp first two digits cut off cube root rounds to",
+        errint_f, NULL, .calc = error_interval, .exact = true, .note = "To the nearest 10: type 10 and choose (nearest). To the nearest metre, in metres: 1 (nearest).|Truncated to 1 d.p.: d.p. cut off.|Wrote down only the first two digits: 2 first digits.|A cube root that rounds to 3: value 3, 1 (nearest), its cube root.|A calculation with rounded values: Bounds of a Formula."),
     SCI_FORM("Bounds of a Formula", "upper lower bound bounds calculate work out formula rounded correct to nearest significant figures decimal places suitable degree of accuracy greatest least possible value area at least give reason",
         bounds_f, NULL, .calc = bounds, .note = "Type the formula with the question's letters: ALPHA, then the key with the letter. Each letter gets two rows.|A story with no letters: use your own, a" S_X "b for a rectangle's area.|A bound that decides (must be at least 6.51): compare the lower bound with it."),
     SCI_FORM("Estimate by Rounding", "estimate estimating estimation approximate round rounds rounding each number to 1 significant figure one more less than exact value reason",

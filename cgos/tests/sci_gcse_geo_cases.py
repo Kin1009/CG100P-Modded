@@ -48,9 +48,9 @@ CASES = [
  ('Bearings', 'Given=B from; B from A=South; Distance A=6; B from C=West; Distance C=6', {'Bearing of A from C': '315' + deg}, dict(paper='aqa-jun22-3H 12')),
  ('Bearings', 'Bearing=68', {'Bearing of A from B (back)': '248' + deg}, dict(bad='Bearing=400')),
  ('Bearings', 'Given=How; North=North; Distance=7; East=West; Its=4', {'Bearing': '330.3' + deg, 'Distance': '8.06'}, {}),                # 360-atan(4/7)
- ('Journey, Two Bearings', 'A to B: d=35; A to B: b=0; B to C: d=65; B to C: b=80', {'Distance C to A': '79.0', 'Bearing of A from C': '234.1' + deg}, dict(paper='aqa-jun23-3H 23', work=['180-80=100', '78.99'], zero='A to B: d', miss='A to B: d=35; A to B: b=0; B to C: d=65', bad='A to B: d=35; A to B: b=0; B to C: d=65; B to C: b=400')),
- ('Journey, Two Bearings', 'A to B: d=12; A to B: b=70; B to C: d=9; B to C: b=155', {'Distance C to A': '15.6', 'Bearing of A from C': '285.0' + deg, 'Bearing of C from A': '105.0' + deg}, {}),
- ('Journey, Two Bearings', 'A to B: d=12; A to B: b=70; B to C: d=9; B to C: b=300', {'Distance C to A': '9.28', 'Bearing of C from A': '022.0' + deg}, {}),
+ ('Journey, Two Bearings', 'The 2nd=at B; A to B: d=35; A to B: b=0; Then to C: d=65; Then to C: b=80', {'Distance C to A': '79.0', 'Bearing of A from C': '234.1' + deg}, dict(paper='aqa-jun23-3H 23', work=['180-80=100', '78.99'], zero='A to B: d', miss='The 2nd=at B; A to B: d=35; A to B: b=0; Then to C: d=65', bad='The 2nd=at B; A to B: d=35; A to B: b=0; Then to C: d=65; Then to C: b=400')),
+ ('Journey, Two Bearings', 'The 2nd=at B; A to B: d=12; A to B: b=70; Then to C: d=9; Then to C: b=155', {'Distance C to A': '15.6', 'Bearing of A from C': '285.0' + deg, 'Bearing of C from A': '105.0' + deg}, {}),
+ ('Journey, Two Bearings', 'The 2nd=at B; A to B: d=12; A to B: b=70; Then to C: d=9; Then to C: b=300', {'Distance C to A': '9.28', 'Bearing of C from A': '022.0' + deg}, {}),
  # --- Solids
  ('Prism, Cuboid', 'Width=2; Height of=3; Total=52', {'Length of the prism': '4', 'Volume': '24'}, dict(zero='Width', miss='Width=2', bad='Width=2; Height of=3; Total=10')),    # 12+10l=52
  ('Prism, Cuboid', 'End=Trap; Width=5; Its parallel=9; Height of=4; Length=20; Then=Mass; Density=2.5', {'Area of the end': '28', 'Volume': '560', 'Mass': '1400'}, {}),
@@ -124,4 +124,13 @@ CASES = [
  ('Sine Rule', 'Side a=9.4; Angle A=47; Side b=11.8', {'Angle B': '66.6 ' + deg}, dict(work=['180-66.65=113.35' + deg], bad='Side a=9.4; Angle A=110; Side b=9.4')),  # isosceles with 110 twice over: none
  ('Column Vectors', '', {'How many of a': '3', 'How many of b': '2'}, dict(table=[['', '2', '1'], ['', '1', '3'], ['', '8', '9']], work=['6m+3n=24', '5m=15, m=3'])),
  ('Scale Drawing, Map', 'Scale=1 :; 1 :=25000; Real a=2', {'Area on drawing': '3.2x10-5 cm2'}, dict(work=['2 is counted in m2'])),   # 20000/25000^2
+ # --- November 2022
+ ('Journey, Two Bearings', 'The 2nd=at A too; A to B: d=34.5; A to B: b=60; Then to C: d=60; Then to C: b=137', {'Angle BAC': '77 ' + deg, 'Distance B to C': '62.1'}, dict(work=['137-60=77'], miss='A to B: d=34.5; A to B: b=60; Then to C: d=60; Then to C: b=137')),
+ ('Journey, Two Bearings', 'The 2nd=at A too; A to B: d=10; A to B: b=20; Then to C: d=12; Then to C: b=310', {'Angle BAC': '70 ' + deg, 'Distance B to C': '12.7', 'Bearing of C from B': '262.4' + deg}, dict(work=['360-290=70'])),       # x=-12.61, y=-1.68
+ ('Similar Shapes', '', {'Lengths A:B': '1 : 3', 'Volumes A:B': '1 : 27'}, dict(table=[['', '8.1', ''], ['', '43.74', ''], ['', '', ''], ['58.806', '1587.762', '']])),
+ ('Similar Shapes', '', {'Lengths A:C': '2 : 5', 'Areas A:C': '4 : 25'}, dict(table=[['', '', '10'], ['6', '', '15']])),
+ ('Prism, Cuboid', 'Width=3a; Height of the end=3a; Length=3a', {'Volume': '27a3', 'Total surface area': '54a2'}, dict(work=['=54a^{2}'], bad='Width=3a; Height of the end=3a; Length=3')),
+ ('Prism, Cuboid', 'Width=x; Height of the end=2x; Length=5x', {'Volume': '10x3', 'Total surface area': '34x2'}, {}),
+ ('Cone', 'Radius=3x; Vertical=4x', {'Slant height': '5x', 'Volume': '12pix3', 'Total surface area': '24pix2'}, dict(work=['(3x)^{2}+(4x)^{2}'])),
+ ('Cylinder', 'Radius=80; Height=160; Then=Litres; How many=4', {'Litres in all': '12900', 'Litres (lengths in cm)': '3220'}, dict(work=['4x3216.99=12868'])),
 ]

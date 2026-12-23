@@ -66,7 +66,7 @@
 
 #define SCI_MAX 512         /* forms of all the subjects together: what was typed is kept for each, HOME's search has a score for each */
 #define SCI_NF 26           /* fields of a form */
-#define SCI_ROWS 15         /* rows and columns of a form's table */
+#define SCI_ROWS 26         /* rows and columns of a form's table (over 15: it says so when it is full) */
 #define SCI_COLS 4
 #define SCI_NALG 8          /* SF_ALG fields of a form */
 #define SCI_TXT 28          /* a typed value, with its 0 */
@@ -126,6 +126,7 @@ typedef struct {
     char kind[SCI_COLS + 1];
     char const *const *names;       /* fixed rows: their names; NULL: the rows filled and one more */
     char const *sides;
+    char down;                      /* EXE goes to the row below, not to the next column */
     char more;                      /* the last column is there only while this choice is not on its first option */
 } sci_grid_t;
 
@@ -143,6 +144,7 @@ typedef struct sci_form {
     int8_t arg;                     /* the calc's own */
     void (*sync)(void);             /* before the form is drawn or worked out: names its units after a choice (sci_bio.c) */
     bool exact;                     /* its answers are not rounded: no row Accuracy */
+    bool lets;                      /* a number with one letter, 3a, may be typed: sci_typed has the letter, the calc reads it */
 } sci_form_t;
 /* (fld no_f, an array of one empty field: a form with a table only) */
 #define SCI_FORM(n, k, fld, e, ...) { .name = n, .keys = k, .f = fld, .nf = sizeof fld / sizeof *fld, .eq = e, __VA_ARGS__ }

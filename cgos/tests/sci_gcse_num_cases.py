@@ -60,7 +60,7 @@ CASES = [
  ('Direct and Inverse', 'to=x2; or x changes=20', {'y increases by': '44 %'}, {}),
  ('Workers and Time', 'People=6; Time=14; New number=13', {'New time': '6.46 days'}, dict(work=['same rate'], zero='People', miss='People=6')),
  ('Workers and Time', 'People=5; Time=14 hours; New number=4', {'New time': '17.5 hours', 'Longer by': '3.5 hours'}, {}),
- ('Best Buy', 'How many=15', {'Cheapest': 'A', 'B costs': '184.80'}, dict(table=[['36', '3', '', ''], ['70', '5', '12', '']], miss=[['36', '3', '', '']])),
+ ('Best Buy', 'How many=15', {'Cheapest': 'A', 'B costs': '184.80'}, dict(table=[['36', '3', '', ''], ['70', '5', '12', '']], miss=[['36', '', '', '']])),
  ('Best Buy', '', {'Best buy (least for 1)': 'B'}, dict(table=[['27', '18', '', '0.85'], ['40.80', '8*4.5', '', '']], work=['22.95'])),
  ('Best Buy', '', {'Best buy (least for 1)': 'A'}, dict(table=[['2.40', '300', '', ''], ['4.50', '500', '', '']])),                       # .008, .009
  # --- Speed, density, rates
@@ -134,4 +134,27 @@ CASES = [
  ('Income Tax', 'Salary=30000; Tax: 0=12570; Tax: %=0.2', {'Tax paid': '34.86'}, dict(work=['Type 20 for 20 %'])),
  ('Share in a Ratio', 'Ratio: 1st=1; 2nd part=3; Only %=0.2; That amount=1000', {'1st share': '0.50'}, dict(work=['Type 20 for 20 %'])),
  ('Best Buy', '', {'Best buy (least for 1)': 'B'}, dict(table=[['4.80', '6', '0.25', ''], ['3.90', '6', '', '']], work=['Type 25 for 25 %', '4.8x0.9975=4.788'])),
+ # --- November 2022
+ ('Bounds of a Formula', 'Formula={d}/{t}; d=10.6 km; d rounded=0.1 (nearest); t=1908 s; t rounded=1 (nearest); Answer in=km/h', {'Upper bound': '20.1 km/h', 'Lower bound': '19.9 km/h', 'Suitable accuracy': '20 km/h (2 s.f.)'},
+  dict(work=['{10.65}/{0.5298611}'], miss='Formula={d}/{t}; d=10.6 km; d rounded=0.1 (nearest); t=1908 s; t rounded=1 (nearest)',
+       bad='Formula={d}/{t}; d=10.6 km; d rounded=0.1 (nearest); t=1908 s; t rounded=1 (nearest); Answer in=g/cm3')),
+ ('Bounds of a Formula', 'Formula={d}/{t}; d=10.6; d rounded=0.1 (nearest); t=1908; t rounded=1 (nearest)', {'Lower bound': '0.00553'}, dict(work=['In the units you typed'])),
+ ('Bounds of a Formula', 'Formula={m}/{v}; m=2.4 kg; m rounded=1 d.p.; v=310 cm3; v rounded=2 s.f.; Answer in=g/cm3', {'Upper bound': '8.03 g/cm3', 'Lower bound': '7.46 g/cm3'}, {}),       # 2450/305, 2350/315
+ ('Bounds of a Formula', 'Formula={1}/{2}absin(c); a=7.3; a rounded=0.1 (nearest); b=13.7; b rounded=0.1 (nearest); c=110; c rounded=1 (nearest)', {'Upper bound': '47.6', 'Lower bound': '46.3'},
+  dict(work=['c upper', 'sin(110.5)'], bad='Formula={1}/{2}absin(c); a=7.3; a rounded=0.1 (nearest); b=13.7; b rounded=0.1 (nearest); c=90; c rounded=1 (nearest)')),
+ ('Error Interval', 'Rounded value=1.2; Rounded to=2 first digits', {'Lower bound (least)': '1.2', 'Upper bound': '1.3'}, dict(miss='Rounded value=1.2; Rounded to=2')),
+ ('Error Interval', 'Rounded value=347; Rounded to=3 first digits', {'Lower bound (least)': '347', 'Upper bound': '348'}, {}),
+ ('Error Interval', 'Rounded value=3; Rounded to=1 (nearest); The value=its cube root', {'Number n': '15.625 ≤ n < 42.875', 'Whole numbers': '16 to 42'}, dict(work=['cube both ends'])),
+ ('Error Interval', 'Rounded value=5; Rounded to=1 (nearest); The value=its square root', {'Whole numbers': '21 to 30'}, {}),       # 20.25, 30.25
+ (REP, 'Find=How many; End=2; A rate=the multiplier', {'Years': '6'}, dict(table=[['R', '1.13', '', '']], work=['Increase of 13 %'])),
+ (REP, 'Start=800; A rate=the multiplier', {'End value': '526.80'}, dict(table=[['R', '0.87', '3', '']], work=['Decrease of 13 %'])),
+ (REP, 'Start=2000; A rate=a percentage', {'End value': '2060.45'}, dict(table=[['R', '1.5', '2', '']])),
+ ('Percentage of Amount', 'Percentage=200; Part=30; Range=300', {'Whole amount (100 %)': '15', 'Whole, other end': '150'}, dict(bad='Whole=60; Part=30; Range=300')),
+ ('Percentage of Amount', 'Whole=24000; Percentage=42; Another=48', {'Part': '10080', 'The other part': '11520', 'Difference': '1440'}, {}),
+ ('Percentage of Amount', 'Whole=60; Percentage=25; Range=80', {'Part': '15', 'Part, other end': '20'}, {}),
+ ('Combine Two Ratios', '1st total=2', {'a : b : c : d': '8 : 12 : 3 : 7'}, dict(table=[['2', '3', '', ''], ['', '', '3', '7']], work=['a+b=5 parts, c+d=10 parts'])),       # 20=2x10
+ ('Combine Two Ratios', '1st total=3', {'a : b : c : d': '12 : 6 : 1 : 5'}, dict(table=[['2', '1', '', ''], ['', '', '1', '5']])),       # 18=3x6
+ ('Best Buy', 'How many=53', {'Packs needed': '4', 'Total cost': '34'}, dict(table=[['8.5', '14', '', '']], work=['3 is not enough, so round up: 4'])),
+ ('Best Buy', 'How many=42', {'Packs needed': '3'}, dict(table=[['', '14', '', '']])),
+ ('Product Rule Counting', '1st: how=7; 2nd: how=5', {'Number of ways': '35'}, dict(work=['Work out each case, then add them'])),
 ]

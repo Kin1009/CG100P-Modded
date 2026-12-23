@@ -122,6 +122,7 @@ typedef struct {
     bool (*post)(void);             /* after the rules, before the answers */
 } ge_set_t;
 static ge_set_t const *G;
+static char ge_let;                 /* every length is a number of these: 3a (0: plain numbers) */
 static double gv[128];              /* the values by letter, NAN unknown */
 static bool gt[128];                /* typed */
 static char gb[240];
@@ -133,8 +134,32 @@ static sci_field_t const *ge_field(char c) { for(int i = 0; i < G->nf; i++) if(G
 static char const *ge_sh(char c) { sci_field_t const *f = ge_field(c); return !f ? "?" : f->sh ? f->sh : f->name; }
 static void gw(char const *s) { if(gm) { while(*s && gl < (int)sizeof gb - 2) gb[gl++] = *s++; gb[gl] = 0; } }
 static double ge_sum(void);
+/* the letter with the power that c's value has: lengths a, areas a2, volumes a3; "" without a letter. up: raised digits, for an answer */
+static char const *ge_pow_of(char c, int times, bool up)
+{
+    static char t[4][10];
+    static int k;
+    sci_field_t const *f = ge_field(c);
+    char *o = t[k = (k + 1) & 3];
+    if(!ge_let || !f || f->units == G_ANG) return "";
+    int d = times * ((f->sh && f->sh[0] == 'V') || strstr(f->name, "olume") ? 3 : strstr(f->name, "rea") ? 2 : 1);
+    snprintf(o, 10, d == 1 ? "%c" : up ? d == 2 ? "%c" S2 : "%c" S3 : "%c\4%d\2", ge_let, d);
+    return o;
+}
+static char const *ge_val(char c, bool up)      /* 27a3, 36 pi a3, a */
+{
+    static char t[4][48];
+    static int k;
+    char *o = t[k = (k + 1) & 3];
+    double v = gv[(int)c];
+    char const *pi = ge_pi(v, !up), *n = pi ? pi : up && !ge_exact(v) ? sci_n(v, 3) : gn(v), *l = ge_pow_of(c, 1, up);
+    if(up && *l && strchr(n, '/')) snprintf(o, 48, "(%s)%s", n, l);
+    else snprintf(o, 48, "%s%s", *l && !strcmp(n, "1") ? "" : n, l);
+    return o;
+}
 static char const *ge_text(char c)  /* a value as it goes into a line: as typed when it is a plain number */
 {
+    if(ge_let) return ge_val(c, false);
     char const *t = gt[(int)c] ? sci_typed(c) : "";
     sci_field_t const *f = ge_field(c);
     if(t[0] && strspn(t, "0123456789.") == strlen(t) && (!f->units || !strcmp(sci_unit(c), f->units[0].name))) return t;
@@ -175,7 +200,10 @@ static double ge_atom(void)
     }
     gp++;
     if(c == 'p') { gw(G_PI); return M_PI; }
+    bool br = gm == 2 && ge_let && strlen(ge_text(c)) > 1 && (*gp == '^' || (gl && gb[gl - 1] == '2' && gp[-2] == '-'));      /* (3a) squared */
+    if(br) gw("(");
     gw(gm == 1 ? ge_sh(c) : ge_text(c));
+    if(br) gw(")");
     ge_word = strlen(ge_sh(c)) > 2 && ge_sh(c)[0] != 'V';
     return gv[(int)c];
 }
@@ -289,11 +317,13 @@ static void ge_lines(char L, char const *body, double v)
     char const *u = f && f->units == G_ANG ? G_DEG : "";
     if((b[0] == 'q' || b[0] == 'c') && b[1] == '(' && b[strlen(b) - 1] == ')') {
         double x = b[0] == 'q' ? v * v : v * v * v;
-        snprintf(mid, sizeof mid, b[0] == 'q' ? "\3%s\2=" : "cube root of %s=", gn(x));
+        snprintf(mid, sizeof mid, b[0] == 'q' ? "\3%s%s\2=" : "cube root of %s%s=", gn(x), ge_pow_of(L, b[0] == 'q' ? 2 : 3, false));
         char const *s = b[0] == 'q' ? ge_surd(x) : NULL;
-        if(s && s[0] != 3) snprintf(mid + strlen(mid), sizeof mid - strlen(mid), "%s=", s);
+        if(s && s[0] != 3) snprintf(mid + strlen(mid), sizeof mid - strlen(mid), "%s%s=", s, ge_pow_of(L, 1, false));
     }
-    else if(ge_pi(v, true) && strchr(b, 'p') && !strchr(num, '=') && strcmp(ge_pi(v, true), num)) snprintf(mid, sizeof mid, "%s=", ge_pi(v, true));
+    else if(ge_pi(v, true) && strchr(b, 'p') && !strchr(num, '=') && strcmp(ge_pi(v, true), num)) snprintf(mid, sizeof mid, "%s%s=", ge_pi(v, true), ge_pow_of(L, 1, false));
+    char const *tail = ge_pow_of(L, 1, false);
+    if(*tail) u = tail;
     if(!strcmp(num, gn(v))) sci_line("%s=%s=%s%s", ge_sh(L), let, num, u);
     else {
         char const *nm = f ? f->name : "", *sh = ge_sh(L);
@@ -317,6 +347,17 @@ static void ge_load(void)
         gv[(int)f->sym] = sci_peek(f->sym);
         gt[(int)f->sym] = true;
     }
+    ge_let = 0;
+    bool plain = false;
+    for(int i = 0; i < G->nf; i++) {
+        sci_field_t const *f = &G->f[i];
+        char const *t = gt[(int)f->sym] && f->units != G_ANG ? sci_typed(f->sym) : "";
+        char c = *t ? t[strlen(t) - 1] : 0;
+        if(!c) continue;
+        if(!isalpha((unsigned char)c) || (strlen(t) > 1 && (uint8_t)t[strlen(t) - 2] == 0xe6)) plain = true; else if(ge_let && ge_let != c) plain = true; else ge_let = c;
+        if(ge_let && f->units) plain = true;
+    }
+    if(ge_let && (plain || gt['N'])) sci_fail("One letter, in every length", "Type them all as 3a, 2a, or all as numbers");
 }
 static double ge_k(sci_field_t const *f)            /* the unit picked on its row */
 {
@@ -374,8 +415,9 @@ static bool ge_answers(void)
         sci_field_t const *f = &G->f[i];
         char c = f->sym;
         if(f->opts || gt[(int)c] || isnan(gv[(int)c]) || (f->flags & SF_HIDE)) continue;
-        g_ans(f->name, gv[(int)c] / ge_k(f), f->units ? sci_unit(c) : "");
         any = true;
+        if(ge_let && f->units != G_ANG) { sci_ans_text(f->name, ge_val(c, true)); continue; }
+        g_ans(f->name, gv[(int)c] / ge_k(f), f->units ? sci_unit(c) : "");
     }
     if(!any) {
         bool full = true;
@@ -388,7 +430,7 @@ static bool ge_answers(void)
     for(int i = 0; i < G->nf; i++) {
         sci_field_t const *f = &G->f[i];
         double v = gv[(int)f->sym];
-        char const *t = f->opts || f->units || gt[(int)f->sym] || isnan(v) || (f->flags & SF_HIDE) ? NULL : ge_pi(v, false);
+        char const *t = ge_let || f->opts || f->units || gt[(int)f->sym] || isnan(v) || (f->flags & SF_HIDE) ? NULL : ge_pi(v, false);
         char nm[60];
         if(!t) continue;
         snprintf(nm, sizeof nm, "%s in terms of " G_PI, f->name);
@@ -409,7 +451,7 @@ static bool ge_calc(void)
     G = ge_sets[sci_arg];
     ge_load();
     ge_conv(NULL);
-    return ge_go() && (!G->post || G->post()) && ge_answers();
+    return !sci_failed() && ge_go() && (!G->post || G->post()) && ge_answers();
 }
 
 //--- Triangles ------------------------------------------------------------------------------------------
@@ -890,13 +932,28 @@ static bool bg_calc(void)
 }
 
 static sci_field_t const jy_f[] = {
-    { 'a', "A to B: distance", NULL, 0, SF_POS }, { 'P', "A to B: bearing", NULL, G_ANG, SF_GE0 }, { 'b', "B to C: distance", NULL, 0, SF_POS }, { 'R', "B to C: bearing", NULL, G_ANG, SF_GE0 },
+    { 'Q', "The 2nd line starts", NULL, 0, SF_ASK, .opts = "(choose)|at B: A to B to C|at A too: A to C" },
+    { 'a', "A to B: distance", NULL, 0, SF_POS }, { 'P', "A to B: bearing", NULL, G_ANG, SF_GE0 }, { 'b', "Then to C: distance", NULL, 0, SF_POS }, { 'R', "Then to C: bearing", NULL, G_ANG, SF_GE0 },
 };
 static bool jy_calc(void)
 {
     double a = sci_v('a'), p = sci_v('P'), b = sci_v('b'), r = sci_v('R');
     if(isnan(a) || isnan(p) || isnan(b) || isnan(r)) return sci_fail("Not enough values", "Both distances and bearings (north is 0)");
     if(p > 360 || r > 360) return sci_fail("Check the bearing", "It is from 000" G_DEG " to 360" G_DEG);
+    if(sci_opt('Q') == 2) {                 /* two lines from A */
+        double A = fabs(p - r), x = b * sin(r * G_RAD) - a * sin(p * G_RAD), y = b * cos(r * G_RAD) - a * cos(p * G_RAD);
+        sci_line("Angle BAC=%s-%s=%s" G_DEG, gn(fmax(p, r)), gn(fmin(p, r)), gn(A));
+        if(A > 180) { sci_line("The smaller angle: 360-%s=%s" G_DEG, gn(A), gn(360 - A)); A = 360 - A; }
+        if(A < 1e-9 || A > 180 - 1e-9) return sci_fail("A, B and C are in a line", "Add or take away the distances");
+        double c2 = a * a + b * b - 2 * a * b * cos(A * G_RAD), to = atan2(x, y) / G_RAD;
+        sci_line("Cosine rule: BC\4""2\2=%s\4""2\2+%s\4""2\2-2" S_X "%s" S_X "%s" S_X "cos %s" G_DEG "=%s", gn(a), gn(b), gn(a), gn(b), gn(A), gn(c2));
+        sci_line("BC=\3%s\2=%s", gn(c2), gn(sqrt(c2)));
+        g_ans("Angle BAC", A, G_DEG);
+        g_ans("Distance B to C", sqrt(c2), "");
+        g_bearing("Bearing of C from B", to);
+        g_bearing("Bearing of B from C", to + 180);
+        return true;
+    }
     double bk = fmod(p + 180, 360), B = fabs(bk - r);
     sci_line("Bearing of A from B: %s%s180=%s" G_DEG, gn(p), p < 180 ? "+" : "-", gn(bk));
     if(B > 180) { sci_line("Angle ABC=360-(%s-%s)=%s" G_DEG, gn(fmax(bk, r)), gn(fmin(bk, r)), gn(360 - B)); B = 360 - B; }
@@ -943,13 +1000,21 @@ static ge_set_t const se_set = { se_f, 6, se_r, "Fill in two: radius, angle, arc
     { 'F', "Rate", "rate", G_RATE, SF_POS, .when = 'Z', .on = 2 }, { 'G', "Time", "time", G_TIME, SF_POS, .when = 'Z', .on = 2 }, \
     { 'K', "Density", "density", 0, SF_POS, .when = 'Z', .on = 4 }, { 'M', "Mass", "mass", 0, SF_POS, .when = 'Z', .on = 4 }, \
     { 'J', "Litres (lengths in cm)", "litres", 0, SF_POS, .when = 'Z', .on = 8 }, \
-    { 'Y', "Volume poured in", "poured", 0, SF_POS | SF_IN, .when = 'Z', .on = 1 << 7 }, { 'X', "Percentage full", "%", 0, SF_POS | SF_IN, .when = 'Z', .on = 1 << 7 }
+    { 'Y', "Volume poured in", "poured", 0, SF_POS | SF_IN, .when = 'Z', .on = 1 << 7 }, { 'X', "Percentage full", "%", 0, SF_POS | SF_IN, .when = 'Z', .on = 1 << 7 }, \
+    { 'n', "How many of them", "n", 0, SF_POS | SF_SOFT, .ph = "(1)" }
 #define SO_R "Z1:G!:F!:Y=F*G", "Z1:G!:F!:X=100*Y/V", "Z1:G?:G=V/F|Time=volume" "\xb9" "rate", "Z1:F?:F=V/G|Rate=volume" "\xb9" "time", "Z1:V=F*G|Volume=rate" S_X "time", \
     "Z2:M=K*V|Mass=density" S_X "volume", "Z2:K=M/V|Density=mass" "\xb9" "volume", "Z2:V=M/K|Volume=mass" "\xb9" "density", "Z3:J=V/1000|1 litre is 1000 cm" S3, "Z3:V=J*1000|1 litre is 1000 cm" S3
 static bool so_post(void)
 {
     if(gt['F'] && gt['G'] && gv['V'] == gv['F'] * gv['G']) gv['X'] = gv['Y'] = NAN;       /* the volume came from them */
     if(!isnan(gv['G']) && !gt['G'] && gv['G'] >= 60) sci_line("  =%s minutes", gn(gv['G'] / 60));
+    if(gt['n'] && !isnan(gv['V'])) {        /* 4 tanks */
+        double n = sci_v('n'), j = gv['J'];
+        gv['n'] = 1;
+        sci_line("%s of them: %s" S_X "%s=%s%s", gn(n), gn(n), ge_text('V'), gn(n * gv['V']), ge_pow_of('V', 1, false));
+        if(!ge_let) g_ans("Volume of all", n * gv['V'], "");
+        if(!isnan(j)) { sci_line("Litres: %s" S_X "%s=%s", gn(n), gn(j), gn(n * j)); g_ans("Litres in all", n * j, ""); }
+    }
     return true;
 }
 
@@ -958,21 +1023,21 @@ static sci_field_t const cy_f[] = {
     { 'C', "Curved surface area", "C", 0, SF_POS }, { 'T', "Total surface area", "S", 0, SF_POS }, SO_F };
 static char const *const cy_r[] = { "D=2*R", "R=D/2", "V=p*R^2*H", "H=V/(p*R^2)", "R=q(V/(p*H))", "H=C/(2*p*R)", "R=C/(2*p*H)", "R=2*V/C", "C=2*p*R*H", "C=T-2*p*R^2", "R=q((T-C)/(2*p))", "R=(q(p*p*H^2+2*p*T)-p*H)/(2*p)|Quadratic: 2" G_PI "r\4""2\2+2" G_PI "hr=S",
     "T=C+2*p*R^2|Curved surface and two circles", SO_R, 0 };
-static ge_set_t const cy_set = { cy_f, 14, cy_r, "Radius and height, or one and the volume", NULL, false, so_post };
+static ge_set_t const cy_set = { cy_f, 15, cy_r, "Radius and height, or one and the volume", NULL, false, so_post };
 
 static sci_field_t const co_f[] = {
     { 'R', "Radius", "r", 0, SF_POS }, { 'D', "Diameter", "d", 0, SF_POS }, { 'H', "Vertical height", "h", 0, SF_POS }, { 'L', "Slant height", "l", 0, SF_POS }, { 'V', "Volume", "V", 0, SF_POS },
     { 'C', "Curved surface area", "C", 0, SF_POS }, { 'T', "Total surface area", "S", 0, SF_POS }, SO_F };
 static char const *const co_r[] = { "D=2*R", "R=D/2", "L=q(R^2+H^2)|Pythagoras", "H=q(L^2-R^2)|Pythagoras", "R=q(L^2-H^2)|Pythagoras", "V=1/3*p*R^2*H", "H=3*V/(p*R^2)", "R=q(3*V/(p*H))", "L=C/(p*R)", "R=C/(p*L)", "C=p*R*L",
     "C=T-p*R^2", "R=q((T-C)/p)", "T=C+p*R^2|Curved surface and one circle", SO_R, 0 };
-static ge_set_t const co_set = { co_f, 15, co_r, "Two of: radius, height, slant height, volume", "The slant height is the longest", false, so_post };
+static ge_set_t const co_set = { co_f, 16, co_r, "Two of: radius, height, slant height, volume", "The slant height is the longest", false, so_post };
 
 static sci_field_t const sp_f[] = {
     { 'Q', "Solid", .opts = "Sphere|Hemisphere" }, { 'R', "Radius", "r", 0, SF_POS }, { 'D', "Diameter", "d", 0, SF_POS }, { 'V', "Volume", "V", 0, SF_POS },
     { 'C', "Curved surface area", "C", 0, SF_POS, .when = 'Q', .on = 2 }, { 'T', "Total surface area", "S", 0, SF_POS }, SO_F };
 static char const *const sp_r[] = { "D=2*R", "R=D/2", "Q0:R=c(3*V/(4*p))", "Q1:R=c(3*V/(2*p))", "Q0:R=q(T/(4*p))", "Q1:R=q(C/(2*p))", "Q1:R=q(T/(3*p))", "Q0:V=4/3*p*R^3", "Q1:V=2/3*p*R^3|Half of a sphere", "Q0:T=4*p*R^2", "Q1:C=2*p*R^2|Half of 4" G_PI "r\4""2\2",
     "Q1:T=C+p*R^2|Curved surface and the flat circle", SO_R, 0 };
-static ge_set_t const sp_set = { sp_f, 14, sp_r, "Fill in one: radius, volume or area", NULL, false, so_post };
+static ge_set_t const sp_set = { sp_f, 15, sp_r, "Fill in one: radius, volume or area", NULL, false, so_post };
 
 static sci_field_t const pr_f[] = {
     { 'Q', "End (cross section)", .opts = "Rectangle: cuboid|Triangle|Trapezium|Area known" },
@@ -980,7 +1045,7 @@ static sci_field_t const pr_f[] = {
     { 'E', "Area of the end", "E", 0, SF_POS }, { 'L', "Length of the prism", "l", 0, SF_POS }, { 'V', "Volume", "V", 0, SF_POS }, { 'T', "Total surface area", "S", 0, SF_POS, .when = 'Q', .on = 1 }, SO_F };
 static char const *const pr_r[] = { "Q0:E=A*H", "Q1:E=1/2*A*H", "Q2:E=1/2*(A+B)*H", "V=E*L|Volume of a prism=area of the end" S_X "length", "Q0:L=(T/2-E)/(A+H)", "L=V/E", "E=V/L", "Q0:A=E/H", "Q0:H=E/A", "Q1:A=2*E/H", "Q1:H=2*E/A", "Q2:H=2*E/(A+B)",
     "Q2:A=2*E/H-B", "Q2:B=2*E/H-A", "Q0:H=(T/2-A*L)/(A+L)", "Q0:A=(T/2-H*L)/(H+L)", "Q0:T=2*(A*H+A*L+H*L)|6 faces, 3 pairs", SO_R, 0 };
-static ge_set_t const pr_set = { pr_f, 16, pr_r, "The end's sides (or its area) and the length", NULL, false, so_post };
+static ge_set_t const pr_set = { pr_f, 17, pr_r, "The end's sides (or its area) and the length", NULL, false, so_post };
 
 static sci_field_t const py_f[] = {
     { 'Q', "Base", .opts = "Square|Rectangle|Area known" }, { 'A', "Side of base", "a", 0, SF_POS, .when = 'Q', .on = 3 }, { 'B', "Other side", "b", 0, SF_POS, .when = 'Q', .on = 2 },
@@ -988,7 +1053,7 @@ static sci_field_t const py_f[] = {
     { 'L', "Height of a side face", "l", 0, SF_POS, .when = 'Q', .on = 1 }, { 'T', "Total surface area", "S", 0, SF_POS, .when = 'Q', .on = 1 }, SO_F };
 static char const *const py_r[] = { "Q0:E=A^2", "Q1:E=A*B", "V=1/3*E*H|Volume of a pyramid=\1""1\2""3\2" S_X "area of base" S_X "height", "H=3*V/E", "E=3*V/H", "Q0:A=q(E)", "Q1:A=E/B", "Q1:B=E/A",
     "Q0:H=q(L^2-(A/2)^2)|Pythagoras, half the base", "Q0:L=(T-E)/(2*A)", "Q0:L=q(H^2+(A/2)^2)|Pythagoras, half the base", "Q0:T=E+2*A*L|The base and 4 triangles, each \1""1\2""2\2al", SO_R, 0 };
-static ge_set_t const py_set = { py_f, 16, py_r, "The base and the height, or the volume", NULL, false, so_post };
+static ge_set_t const py_set = { py_f, 17, py_r, "The base and the height, or the volume", NULL, false, so_post };
 
 /* a cone with its top cut off: the small cone is similar to the large one */
 static sci_field_t const fr_f[] = {
@@ -1095,12 +1160,13 @@ static bool si_calc(void)
     static char const N[] = "ABC";
     static double const pw[] = { 1, 1, 2, 3, 3 };
     double k[3] = { 1, NAN, NAN };                  /* lengths, as many times as A's */
-    int cols = 0, from = -1;
+    int cols = 0, from = -1, used = 0;
     char t[80];
     for(int c = 0; c < 3; c++) for(int r = 0; r < 5; r++) if(!isnan(sci_num(r, c))) {
         if(sci_num(r, c) <= 0) return sci_fail("Check the values", "Each must be more than 0");
         cols = c + 1;
     }
+    for(int c = 0; c < 3; c++) { bool any = false; for(int r = 0; r < 5; r++) any |= !isnan(sci_num(r, c)); used += any; }
     for(int r = 0; r < 5; r++) for(int c = 0; c < 3; c++) if(from < 0 && !isnan(sci_num(r, c))) from = c;
     if(from > 0) { k[0] = NAN; k[from] = 1; }
     bool same = true, said = false, two = false;
@@ -1136,9 +1202,11 @@ static bool si_calc(void)
     double L[3];
     int n = 0;
     for(int c = 0; c < cols; c++) if(!isnan(k[c])) L[n++] = k[c];
-    if(n < cols) return sci_fail("Not enough values", "A shape has no row in common with another");
+    if(n < used) return sci_fail("Not enough values", "A shape has no row in common with another");
     char h[24], u[60];
-    snprintf(h, sizeof h, "%s", n == 3 ? "A:B:C" : from > 0 ? "B:C" : "A:B");
+    int hn = 0;
+    for(int c = 0; c < cols; c++) if(!isnan(k[c])) { if(hn) h[hn++] = ':'; h[hn++] = N[c]; }
+    h[hn] = 0;
     ge_ints(L, n, 1, t, sizeof t); snprintf(u, sizeof u, "Lengths %s", h); sci_ans_text(u, t); sci_line("Lengths %s=%s", h, t);
     ge_ints(L, n, 2, t, sizeof t); snprintf(u, sizeof u, "Areas %s", h); sci_ans_text(u, t); sci_line("Areas (square them) %s=%s", h, t);
     ge_ints(L, n, 3, t, sizeof t); snprintf(u, sizeof u, "Volumes %s", h); sci_ans_text(u, t); sci_line("Volumes (cube them) %s=%s", h, t);
@@ -1148,7 +1216,7 @@ static bool si_calc(void)
         sci_line("If A is inside B and B inside C, the areas A : between A and B : between B and C are %s", t);
     }
     for(int r = 0; r < 5; r++) for(int c = 0; c < cols; c++) {
-        if(!isnan(sci_num(r, c))) continue;
+        if(!isnan(sci_num(r, c)) || isnan(k[c])) continue;
         for(int a = 0; a < 3; a++) if(!isnan(sci_num(r, a)) && !isnan(k[a])) {
             double f = pow(k[c] / k[a], pw[r]), v = sci_num(r, a) * f;
             char nm[40];
@@ -1756,10 +1824,10 @@ static bool pp_calc(void)
 
 static ge_set_t const *const ge_sets[13] = { &at_set, &bx_set, &pg_set, &ci_set, &se_set, &cy_set, &co_set, &sp_set, &pr_set, &py_set, &fr_set, &jo_set, &sa_set };
 enum { GS_AT, GS_BX, GS_PG, GS_CI, GS_SE, GS_CY, GS_CO, GS_SP, GS_PR, GS_PY, GS_FR, GS_JO, GS_SA };
-#define GE_FORM(n, k, fld, set, ...) SCI_FORM(n, k, fld, NULL, .calc = ge_calc, .arg = set, __VA_ARGS__)
+#define GE_FORM(n, k, fld, set, ...) SCI_FORM(n, k, fld, NULL, .lets = true, .calc = ge_calc, .arg = set, __VA_ARGS__)
 #define GE_CALC(n, k, fld, fn, ...) SCI_FORM(n, k, fld, NULL, .calc = fn, __VA_ARGS__)
 #define ONE_UNIT "All lengths in the same unit: change them first."
-#define SOLID_N ONE_UNIT "|A volume may be typed as it is worked out: 6" S3 ", or 120" G_PI ".|Then: the time to fill it, its mass, or litres.|Only letters, no numbers? Put in r=1 and compare."
+#define SOLID_N ONE_UNIT "|A volume may be typed as it is worked out: 6" S3 ", or 120" G_PI ".|Then: the time to fill it, its mass, or litres.|Letters: 3a goes in as it is, every length with the same letter."
 
 static sci_form_t const ge_tri[] = {
     GE_CALC("Right-Angled Triangle", "right angled triangle pythagoras theorem hypotenuse trigonometry sohcahtoa sin cos tan opposite adjacent side length angle ladder diagonal rectangle lower upper bound", ra_f, ra_calc,
@@ -1782,7 +1850,7 @@ static sci_form_t const ge_ang[] = {
         .note = "Pick what the diagram shows, type the angle.|At the edge: its corner is on the circle.|Write the theorem's words as the working shows them: they are a mark."),
     { .name = "Circle Theorems", .keys = "circle theorems theorem reasons centre circumference cyclic tangent chord segment sector arc radius diameter parts names region", .page = th_p },
     GE_CALC("Bearings", "bearing bearings back north south east west due", bg_f, bg_calc, .note = "A bearing is measured clockwise from north, with three figures.|\"B is south of A and west of C\": pick B from both A and C."),
-    GE_CALC("Journey, Two Bearings", "bearing bearings journey ship boat sails north distance cosine rule back to start", jy_f, jy_calc, .note = "A to B, then B to C, each with its distance and bearing; due north is 0.|It gives the angle of the triangle, the way back and its bearing."),
+    GE_CALC("Journey, Two Bearings", "bearing bearings journey ship boat sails north distance cosine rule back to start", jy_f, jy_calc, .note = "Ship 1 and ship 2 leave the same port: both lines start at A.|A to B, then B to C, each with its distance and bearing; due north is 0.|It gives the angle of the triangle, the way back and its bearing."),
 };
 static sci_form_t const ge_sol[] = {
     GE_FORM("Prism, Cuboid", "prism cuboid cube box volume surface area cross section triangular trapezium length density mass litres fill tank rate", pr_f, GS_PR, .note = SOLID_N),

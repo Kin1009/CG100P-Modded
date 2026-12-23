@@ -93,4 +93,10 @@ CASES = [
  c('Averages and Range', '', {'Range': '5', 'Mean': '-1.5'}, '-4,;1,;-2,;-1,', work=['Range=1-(-4)=5', '-4+1+(-2)+(-1)=-6']),
  c('Capture, Recapture', 'Marked the=43; Caught=37; Marked among=6', {'Total number there': '265'}, work=['To the nearest whole one']),
  c('Box Plot', '', {'Interquartile range': '7'}, '-9;-3;1;4;8', work=['4-(-3)=7']),
+ # --- November 2022
+ c('Averages and Range', '', {'Median': '99', 'Lower quartile': '96', 'Upper quartile': '109', 'Interquartile range': '13', 'How many values': '19'}, '85,;89,;93,;95,;96,;96,;98,;98,;98,;99,;100,;103,;105,;107,;109,;110,;114,;119,;126,', work=['=1940']),
+ c('Averages and Range', '', {'Mean': '13.5', 'Median': '13.5', 'How many values': '26'}, ';'.join('%d,' % i for i in range(1, 27)), work=['=351']),
+ c('Relative Frequency', 'Out=300; Or its=0.49; Of these=128; Before=250', {'Times it happens': '147', 'After that, ratio': '19 : 31'}, work=['300-250=50 trials']),
+ c('Relative Frequency', 'Times it=36; Out=60', {'Happened : did not': '3 : 2'}),
+ c('Box Plot', '', {'Interquartile range': '22', 'Range': '72'}, '24,;42,;54,;64,;96,'),
 ]

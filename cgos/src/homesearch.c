@@ -562,6 +562,7 @@ enum { G_PCHANGE, G_PAMOUNT, G_REPEAT, G_SHARE, G_SIMPRATIO, G_COMBINE, G_FRACRA
     E("=probability", G_PROBTAB, G_RELFREQ, G_TREE) \
     E("=section", G_PROBTAB, G_RELFREQ, NONE) \
     E("=mean", G_AVERAGES, G_GROUPED, G_COMBMEAN) \
+    E("quartile;interquartile", G_BOX, G_CUMFREQ, G_AVERAGES) \
     E("=median", G_AVERAGES, G_BOX, G_CUMFREQ) \
     E("=frequency", G_HIST, G_CUMFREQ, G_AVERAGES) \
     E("=compare", G_BOX, G_ORDER, G_BESTBUY) \

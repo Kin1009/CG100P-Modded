@@ -302,6 +302,9 @@ static char const *al_put(char const *cd, char let, char const *with)
                 bool num = isdigit((unsigned char)*with) || (*with == 1 && isdigit((unsigned char)with[1]));
                 if(num && was && (isalnum((unsigned char)*was) || *was == ')' || *was == 2 || (uint8_t)*was == 0x90)) o[n++] = '\xa9';
                 bool pw = *with == 1 && (*e == 4 || ((uint8_t)*e == 0xe5 && (uint8_t)e[1] >= 0xc2 && (uint8_t)e[1] <= 0xc9));     /* x=5/4 in x^2 */
+                int d = 0, l = 0;           /* already inside brackets: (2x+3), not ((2x+3)) */
+                if(*with == '(' && n && o[n - 1] == '(' && *e == ')') do { d += with[l] == '(' ? 1 : with[l] == ')' ? -1 : 0; l++; } while(d && with[l]);
+                if(l && !with[l] && !d) n--, e = cd_next(e);
                 n += snprintf(o + n, 216 - n, pw ? "(%s)" : "%s", with);
                 if(n > 215) { n = 215; sci_over = true; }
                 was = num ? "0" : p;
@@ -803,7 +806,7 @@ static cx al_expand(char const *cd)
         }
         else if(!k) {
             v = sg[i] < 0 ? c_neg(m) : m;
-            if(strchr(t[i], '(')) { v = cas_expand(v); al_ln("%s%s=%j", sg[i] < 0 ? "-" : "", t[i], v); busy++; }
+            if(strchr(t[i], '(')) { v = cas_expand(v); al_ln("%s%h=%j", sg[i] < 0 ? "-" : "", t[i], v); busy++; }
         }
         else {
             v = b[0];
@@ -1906,7 +1909,8 @@ static bool id_calc(void)
 
 //--- Functions -----------------------------------------------------------------------------------------------------------------
 
-static char const *fn_cd[3], *fn_inv[3];    /* f, g, h as typed; their inverses once found */
+static char const *fn_cd[4], *fn_inv[4];    /* f, g, h as typed, and what (fg) in (fg)-1 is; their inverses once found */
+static char fn_nm[4][4] = { "f", "g", "h" };
 static bool fn_nested;
 static bool cd_inv(char const **p)          /* the -1 of an inverse */
 {
@@ -1917,12 +1921,12 @@ static bool cd_inv(char const **p)          /* the -1 of an inverse */
 }
 static bool fn_invert(int i)                /* its lines, and fn_inv */
 {
-    static char keep[3][120], in[3][140];
+    static char keep[4][120], in[4][140];
     if(fn_inv[i]) return true;
     cx f = al_parse(fn_cd[i]), y = c_sym('Y' - 'A'), r;
     if(!f) return al_cant("The function");
     if(al_has_sym(f, 'Y' - 'A')) return sci_fail("Use another letter", "y is needed for the inverse");
-    al_ln("Inverse of %c: put y=%h and make x the subject", "fgh"[i], fn_cd[i]);
+    al_ln("Inverse of %s: put y=%h and make x the subject", fn_nm[i], fn_cd[i]);
     if(!al_subject(y, f, AL_X, &r)) return false;
     if(al_has_sym(r, AL_PM)) { sci_check("The inverse takes the + root"); r = cas_subst(r, AL_PM, ci(1)); }
     if(cas_has_letter(r)) r = cas_subst(r, 'Y' - 'A', c_sym(AL_X));
@@ -1939,7 +1943,29 @@ static bool fn_invert(int i)                /* its lines, and fn_inv */
     in[i][n] = 0;
     fn_inv[i] = in[i];
     al_main = AL_X;
-    sci_line("x for y: %c" S_1 "(x)=%s", "fgh"[i], keep[i]);
+    sci_line(strlen(fn_nm[i]) > 1 ? "x for y: (%s)" S_1 "(x)=%s" : "x for y: %s" S_1 "(x)=%s", fn_nm[i], keep[i]);
+    return true;
+}
+static bool fn_open(char const *p, char *out, int size, int deep);
+static bool fn_is(char const *p) { int c = toupper((unsigned char)*p) - 'F'; return (uint8_t)*p != 0x90 && c >= 0 && c < 3; }
+/* true: a letter is left that has a formula of its own: fg would be f times g */
+static bool fn_left(char const *p) { for(; *p; p = cd_next(p)) if(fn_is(p) && *fn_cd[toupper((unsigned char)*p) - 'F']) return true; return false; }
+/* h(x)=fg(x), or fg alone: f, g and h of one another are put in, never multiplied */
+static bool fn_ready(void)
+{
+    static char t[3][160];
+    for(int k = 0; k < 2; k++) for(int i = 2; i >= 0; i--) {
+        if(!fn_left(fn_cd[i])) continue;
+        char const *p = fn_cd[i];
+        char in[110], out[160];
+        while(fn_is(p)) { p++; cd_inv(&p); }
+        snprintf(in, sizeof in, *p ? "%s" : "%s(x)", fn_cd[i]);
+        if(!fn_open(in, out, sizeof out, 0)) return false;
+        snprintf(t[i], sizeof t[0], "%s", out);
+        fn_cd[i] = t[i];
+        al_ln("%s(x)=%h", fn_nm[i], t[i]);
+    }
+    for(int i = 0; i < 3; i++) if(fn_left(fn_cd[i])) return sci_fail("f, g and h are functions", "Type them as fg(x) or f(x)g(x)");
     return true;
 }
 /* the functions in a typed text put in: fg(6), 3f(x)-12f-1(x); false: sci_fail said why */
@@ -1956,6 +1982,24 @@ static bool fn_open(char const *p, char *out, int size, int deep)
             if((uint8_t)*q == 0x90 || c < 0 || c > 2) break;
             q++;
             ch[nc] = c; inv[nc++] = cd_inv(&q);
+        }
+        if(!nc && *p == '(' && fn_is(p + 1) && fn_is(p + 2)) {      /* (fg)-1(x): of the two together */
+            char const *r = p + 1;
+            char two[8], both[160];
+            int m = 0;
+            while(m < 3 && fn_is(r)) two[m++] = (char)tolower((unsigned char)*r++);
+            two[m] = 0;
+            if(*r++ == ')' && cd_inv(&r) && *r == '(') {
+                strcpy(fn_nm[3], two);
+                strcat(two, "(x)");
+                if(!fn_open(two, both, sizeof both, deep + 1)) return false;
+                static char cd3[160];
+                strcpy(cd3, both);
+                fn_cd[3] = cd3; fn_inv[3] = NULL;
+                al_ln("%s=%h", two, cd3);
+                ch[0] = 3; inv[0] = true; nc = 1;
+                q = r;
+            }
         }
         if(!nc || *q != '(') {
             char const *e = cd_next(p);
@@ -1980,7 +2024,7 @@ static bool fn_open(char const *p, char *out, int size, int deep)
             if(inv[i] && !fn_invert(c)) return false;
             char const *f = inv[i] ? fn_inv[c] : fn_cd[c], *z = al_put(f, 'x', al_br(al_sh(arg)));
             char nm[24];
-            snprintf(nm, sizeof nm, "%c%s(%s)", "fgh"[c], inv[i] ? S_1 : "", strlen(arg) < 12 ? al_sh(arg) : "...");
+            snprintf(nm, sizeof nm, c > 2 ? "(%s)%s(%s)" : "%s%s(%s)", fn_nm[c], inv[i] ? S_1 : "", strlen(arg) < 12 ? al_sh(arg) : "...");
             if(num) {
                 cx v = al_parse(z);
                 if(!v) return sci_fail("No value there", "It would divide by 0, or root a negative");
@@ -2020,7 +2064,8 @@ static bool fn_calc(void)
     while(isalpha((unsigned char)*lone) && strchr("FGHfgh", *lone)) { lone++; c++; cd_inv(&lone); }
     char whole[110];
     if(c && !*lone) { snprintf(whole, sizeof whole, "%s(x)", cd); cd = whole; }
-    if(!fn_open(cd, out, sizeof out, 0)) return false;
+    if(!fn_ready() || !fn_open(cd, out, sizeof out, 0)) return false;
+    if(fn_left(out)) return sci_fail("f, g and h are functions", "Type them as fg(x) or f(x)g(x)");
     char *nm = (char *)al_sh(cd);
     for(char *p; (p = strstr(nm, "\4-1\2")); ) memcpy(p, S_1, 4);
     cx r = al_parse(out);
@@ -2062,6 +2107,7 @@ static bool all_same(cx const *v, int n) { for(int i = 1; i < n; i++) if(c_cmp(v
 static sci_field_t const nth_f[] = {
     F_ALG('T', "First terms", "(3, 20, 47, 84)"), F_ALG('R', "Or its nth term", "(if it is given)"),
     F_ALG('N', "Find term number", "(empty: no)"), F_ALG('V', "Is this a term?", "(empty: no)"),
+    F_ALG('M', "Added from: nth term", "(empty: no)"),
 };
 static bool nth_calc(void)
 {
@@ -2140,6 +2186,18 @@ static bool nth_calc(void)
         if(rule && !al_zero(c_sub(rule, c_div(c_mul(n, c_add(n, ci(1))), ci(2)))) == false) sci_check("These are the triangular numbers: \1n(n+1)\2""2\2");
         if(rule && !c_cmp(rule, c_powi(n, 2))) sci_check("These are the square numbers");
         if(rule && !c_cmp(rule, c_powi(n, 3))) sci_check("These are the cube numbers");
+    }
+    cx one = al_in('M', "Added from: nth term");
+    if(al_bad) return false;
+    if(one) {                               /* two sequences added gave this one: the other */
+        int l[6];
+        if(!rule) return sci_fail("Added from: nth term", "This one needs an nth term too");
+        if(al_lets(one, l) > 1) return sci_fail("Added from: nth term", "Only the letter n");
+        cx o = cas_expand(c_sub(rule, al_lets(one, l) ? cas_subst(one, l[0], n) : one)), f5[5];
+        al_ln("Other sequence: take away: %D-(%D)=%D", rule, one, o);
+        for(int i = 0; i < 5; i++) f5[i] = cas_simplify(cas_subst(o, AL_N, c_int(i + 1)));
+        al_text("Other sequence: nth term", txd(o));
+        al_text("Its first terms", al_commas(f5, 5));
     }
     cx q = al_in('N', "Find term number"), v = al_in('V', "Is this a term?");
     int64_t i;
@@ -2974,6 +3032,7 @@ static bool ln_through(ln_t *l, cx m, cx const *p, char const *what)
 }
 static sci_field_t const line_f[] = {
     F_ALG('E', "Its equation", "(or two points)"), F_ALG('A', "Points on it", "((1,3),(4,9))"), F_ALG('G', "Or its gradient", "(and one point)"),
+    F_ALG('D', "Or x changes, y changes", "(4, -5)"),
     { 'K', "2nd line", .opts = "(none)|Parallel to it|At right angles to it|Another, compare them" },
     F_ALG('P', "It goes through", "((2,5))"), { 'F', "Its equation ", NULL, NULL, SF_ALG | SF_EXACT, .ph = "(as printed)", .when = 'K', .on = 8 },
     F_ALG('W', "On the line, when", "(x=4, or y=0)"),
@@ -2986,14 +3045,23 @@ static bool line_calc(void)
     int n = al_points('A', "Points on it", p, 2), k = sci_opt('K');
     if(n < 0) return false;
     cx g = al_in('G', "Or its gradient");
+    cx st[2];
+    int ns = al_list('D', "Or x changes, y changes", st, NULL, 2);
     if(al_bad) return false;
+    if(ns) {                                /* x 4 more, y 5 less */
+        if(ns != 2 || cas_has_letter(st[0]) || cas_has_letter(st[1])) return sci_fail("Or x changes, y changes", "Two numbers: 4 more, 5 less is 4, -5");
+        if(g) return sci_fail("Too much typed", "The gradient, or the changes");
+        if(is0(st[0])) return sci_fail("Or x changes, y changes", "x must change");
+        g = c_div(st[1], st[0]);
+        al_ln("Gradient=\1change in y\2change in x\2=\1%t\2%t\2=%t", st[1], st[0], g);
+    }
     if(g && cas_has_letter(g)) return sci_fail("Or its gradient", "must be a number");
     bool eq = *sci_alg('E');
     if(eq && g) return sci_fail("Too much typed", "The equation, or the gradient and a point");
     if(eq && n == 2) return sci_fail("Too much typed", "The equation, or two points");
     if(eq) { if(!ln_eq('E', "Its equation", n ? p[0] : NULL, &l)) return false; }
     else if(g) {
-        if(n != 1 || !al_num2(p[0])) { if(n || !k || k == 3) return sci_fail("Points on it", "One point, with numbers"); l.m = g; }
+        if(n != 1 || !al_num2(p[0])) { if(n || (!k && !ns) || k == 3) return sci_fail("Points on it", "One point, with numbers"); l.m = g; }
         else ln_through(&l, g, p[0], NULL);
     }
     else {
@@ -3393,6 +3461,12 @@ static bool move_calc(void)
         snprintf(t, sizeof t, "f(%s)%s%s", sci_flat(txd(in)), is0(b) || al_neg(b) ? "" : "+", is0(b) ? "" : sci_flat(tx(b)));
         al_ln("%t to the %s: %D in place of x", al_neg(a) ? c_neg(a) : a, al_neg(a) ? "left" : "right", in);
         sci_ans_text("New graph, y", t);
+        /* (0.6, 3) to (0.6, -3) is a reflection as well: one point can't say which */
+        bool fx = is0(a) && al_zero(c_add(p[0][1], m[0][1])), fy = is0(b) && al_zero(c_add(p[0][0], m[0][0]));
+        if(fx || fy) {
+            sci_ans_text("Or a reflection, y", fx ? "-f(x)" : "f(-x)");
+            sci_check("A reflection in the %s fits this point too. Look at the whole graph: is it turned over, or only moved?", fx ? "x-axis" : "y-axis");
+        }
         if(g) { cx r = c_add(cas_subst(g, AL_X, in), b); sci_line("y=%s", al_put(al_rhs(sci_alg('G')), 'x', al_br(txd(in)))); al_text("New equation, y", tx(cas_expand(r))); }
         else sci_check("f is the graph before: for tan x write tan, for sin x sin");
         return true;
@@ -3691,7 +3765,7 @@ static char const *const mea_p[] = {
     "#Where it meets the y-axis", "Cost\tfixed charge: cost at 0", "Volume, distance\tamount at the start",
     "#Area under the graph", "Speed and time\tdistance",
     "#A letter in a formula", "D=\1k\2""b\2\tk=D" S_X "b, the total", "\tshared out", "y=kx\tk is y for each 1 of x", "In y=mx+c\tm gradient, c start",
-    "#Reading a graph", "Roots of f(x)=0\tx where it crosses", "\tthe x-axis", "Turning point\tlowest or highest point", "Solve f(x)=3\tx where the height is 3", "Two graphs cross\tboth equations true", "Another curve or line\tother values between", 0 };
+    "#Reading a graph", "Roots of f(x)=0\tx where it crosses", "\tthe x-axis", "Turning point\tlowest or highest point", "Solve f(x)=3\tx where the height is 3", "Two graphs cross\tboth equations true", "Another curve\tother values between", 0 };
 static char const *const nl_p[] = {
     "#On a number line", "Open circle\tnot included: < or >", "Filled circle\tincluded: \x10 or \x12", "Arrow to the left\tless than", "Arrow to the right\tmore than", "Between two circles\t-4\x10x<1",
     "#In words", "x>3\tmore than 3, not 3", "x\x12""3\t3 or more, at least 3", "x\x10""3\t3 or less, at most 3", "x<3\tless than 3, not 3",
@@ -3735,8 +3809,8 @@ static sci_form_t const word_forms[] = {
 static sci_form_t const seq_forms[] = {
     SCI_FORM("Functions f, g, fg", "function functions f(x) g(x) fg gf fg(x) gf(x) composite inverse f-1 f\xe5\xcc\xe5\xc1 solve show that", fn_f, NULL, .calc = fn_calc,
         .note = "fg(x) is g first, then f.|Type what the question prints: fg(6), gf(x), f\xe5\xcc\xe5\xc1(4), or an equation."),
-    SCI_FORM("nth Term of a Sequence", "nth term sequence quadratic linear arithmetic geometric fibonacci next term rule expression term of pattern triangular", nth_f, NULL, .calc = nth_calc,
-        .note = "Quadratic: half of the second difference is the number in front of n\xe5\xc2."),
+    SCI_FORM("nth Term of a Sequence", "nth term sequence two sequences added together quadratic linear arithmetic geometric fibonacci next term rule expression term of pattern triangular", nth_f, NULL, .calc = nth_calc,
+        .note = "Quadratic: half of the second difference is the number in front of n\xe5\xc2.|Two sequences were added, term by term: type the total's terms, and the nth term of the one you know. It gives the other."),
     SCI_FORM("Sequence with Letters", "sequence terms consecutive arithmetic geometric fibonacci type letters x y a b progression common ratio difference find", let_f, NULL, .calc = let_calc,
         .note = "Geometric: next\xb9this is always the same. Arithmetic: next-this is always the same."),
     SCI_FORM("Iteration, Next Term", "iteration iterative formula starting with x1 x0 x2 x3 u1 u2 next value term-to-term rule recurrence estimate solution decimal places bounce each year", it_f, NULL, .calc = it_calc,
@@ -3746,15 +3820,15 @@ static sci_form_t const seq_forms[] = {
     { .name = "Special Sequences", .keys = "triangular square cube prime fibonacci numbers sequence special pattern term-to-term position-to-term list", .page = spec_p },
 };
 static sci_form_t const gra_forms[] = {
-    SCI_FORM("Straight Line", "straight line equation gradient y=mx+c intercept parallel perpendicular right angles passes through points greater gradient midpoint length coordinates", line_f, NULL, .calc = line_calc, .exact = true,
-        .note = "Two points: both in one row, (1,3),(4,9).|Parallel: equal gradients. At right angles: they multiply to -1."),
+    SCI_FORM("Straight Line", "straight line equation gradient more less y=mx+c intercept parallel perpendicular right angles passes through points greater gradient midpoint length coordinates", line_f, NULL, .calc = line_calc, .exact = true,
+        .note = "Two points: both in one row, (1,3),(4,9).|x 4 more and y 5 less: 4, -5 in x changes, y changes.|Parallel: equal gradients. At right angles: they multiply to -1."),
     SCI_FORM("Circle, Tangent", "circle tangent equation radius centre origin x\xe5\xc2+y\xe5\xc2 point on crosses axis gradient at", circ_f, NULL, .calc = circ_calc,
         .note = "The tangent is at right angles to the radius."),
     SCI_FORM("Quadratic Graph", "quadratic graph curve turning point completing the square minimum maximum roots crosses axis intercept line of symmetry sketch parabola estimate solutions draw suitable line", quad_f, NULL, .calc = quad_calc, .graph = quad_graph,
         .note = "From a sketch: where it crosses the axes is enough.|Solve with the graph: an equation, and the line to draw."),
     SCI_FORM("Move a Graph", "transformation transform graph reflect reflected reflection translate translated translation vector y=f(x) f(-x) -f(x) f(x)+a f(x+a) sketch describe new equation x-axis y-axis point moves", mov_f, NULL, .calc = move_calc, .exact = true,
         .note = "f(x+3) goes 3 to the LEFT.|Write the vector as a column, 3 over 4, with no fraction line."),
-    SCI_FORM("Curve: Gradient, Area", "estimate gradient of the graph at time tangent curve area under strips trapezium trapeziums speed acceleration distance velocity average rate of change underestimate overestimate", cur_f, NULL, .calc = curve_calc,
+    SCI_FORM("Curve: Gradient, Area", "estimate gradient of the graph at time tangent curve area under strips trapezium trapeziums speed acceleration distance velocity average rate of change underestimate overestimate deceleration decelerates", cur_f, NULL, .calc = curve_calc,
         .note = "Speed is the gradient of distance and time. Acceleration is the gradient, and distance the area, of speed and time."),
     SCI_FORM("Letters from Points", "passes through point points find value of k a b c p r w exponential graph sketch y=ab\4x\2 k\4x\2 x\xe5\xc2+c equation form constants lies on check substitute", pts_f, NULL, .calc = points_calc,
         .note = "A point can have a letter: (2,p).|Letters found are used for the points after."),

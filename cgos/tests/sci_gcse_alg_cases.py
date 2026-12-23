@@ -188,4 +188,17 @@ CASES = [
  (REG, '1st=x<3; 2nd=x>1', {'Region R': 'no corners'}, {}),
  (QUA, 'Turning point=(2,-3); It crosses the x=5', {'Turning point': '(2, -3)', 'Completed square': '1/3(x-2)2-3', 'Crosses the y-axis at': '-1.67'}, {}),      # 9a=3
  (ITE, 'First=0; Next={3}/{x}', {'They settle': 'no'}, dict(work=['x2 has no value'])),
+ # --- November 2022: composites, powers in an answer, a point that fits two moves, changes in x and y, added sequences
+ (FUN, 'f(x)=#3{x}; g(x)=2x+3; h(x)=fg(x); Work out=h^{-1}(x)', {'h-1(x)': '(x3-3)/2'}, dict(bad='f(x)=x+1; g(x)=2x+3; Work out=fg=7')),       # y^3=2x+3
+ (FUN, 'f(x)=x^2+1; g(x)=3x; h(x)=fg(x); Work out=h(2)', {'h(2)': '37'}, {}),            # g(2)=6
+ (FUN, 'f(x)=#3{x}; g(x)=2x+3; Work out=(gf)^{-1}(4)', {'(gf)-1(4)': '0.125'}, {}),       # 2 cube root x=1
+ (FUN, 'f(x)=x+1; g(x)=2x+3; h(x)=f(x)g(x); Work out=h(2)', {'h(2)': '21'}, {}),          # 3x7, written as a product
+ (EXP, 'Expression=(3x^5y^6)^4', {'Expanded': '81x^20y^24'}, dict(work=['(3x^{5}y^{6})^{4}=81x^{20}y^{24}'])),
+ (EXP, 'Expression=(2a^3b)^5', {'Expanded': '32a^15b^5'}, dict(work=['32a^{15}b^{5}'])),
+ (MOV, 'Point on=(0.6,3); It moves=(0.6,-3)', {'New graph, y': 'f(x)-6', 'Or a reflection, y': '-f(x)'}, dict(work=['turned over'])),
+ (MOV, 'Point on=(2,3); It moves=(-2,3)', {'New graph, y': 'f(x+4)', 'Or a reflection, y': 'f(-x)'}, {}),
+ (LIN, 'Or x=4,-5', {'Gradient': '-1.25', 'Gradient exactly': '-5/4'}, dict(bad='Or x=0,3')),
+ (LIN, 'Points on=(1,3); Or x=2,6', {'Equation': 'y=3x', 'Gradient': '3'}, {}),
+ (NTH, 'First terms=8,13,18,23; Added=n+1', {'nth term': '5n+3', 'Other sequence: nth term': '4n+2'}, dict(work=['5n+3-(n+1)=4n+2'])),
+ (NTH, 'First terms=5,11,19,29; Added=2n+3', {'Other sequence: nth term': 'n2+n-2', 'Its first terms': '0, 4, 10, 18, 28'}, {}),
 ]

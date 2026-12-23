@@ -1753,6 +1753,12 @@ static field_t const more_cond[] = {
 static field_t const more_aim[] = {
     { "Aim %=", F_NUM, D_NONE, 1, "Aim: a percentage to compare\nwith, e.g. 95% to be accepted", "(empty: none)" } };
 static field_t const btest_x = { "x=", F_WHOLE, D_NONE, 1, "x: how many in the sample have\nit (empty: the critical region)", "(empty: critical region)" };
+/* GCSE: speed only, no displacement (t_vtgraph) */
+static form_t const gcse_vt = { "Speed-Time Graph", "Speed-Time Graph", 4, (field_t const[]){
+    { "Times=", F_EXPR, D_NONE, 0, "Each corner of the graph, commas\nbetween: its times, 0,5,12; its\nspeeds, 0,8,8", NULL },
+    { "Speeds=", F_EXPR, D_NONE, 0, NULL, NULL },
+    { "Distance=", F_NUM, D_NONE, 1, "The distance, if given: finds a\nletter in the lists above", ENONE },
+    ACCROW } };
 static int more_at = -1;            /* where they start: EXE goes past them to Execute, as in the form without them (UP reaches them) */
 static int more_rows(int t, field_t const **m)      /* how many rows type t gets with Edexcel; -1: it keeps its form */
 {
@@ -1767,6 +1773,7 @@ static form_t const *sform(int t)      /* type t's form, with the exam board (th
     field_t const *m;
     int n = more_rows(t, &m), i = t == XS_COND ? 0 : t == XS_BDIST ? 1 : t == XS_NORMAL ? 2 : 3;
     if(board()->edx && t < (int)(sizeof eforms / sizeof *eforms) && eforms[t].f) return &eforms[t];
+    if(t == XS_VTGRAPH && board_gcse()) return &gcse_vt;
     if(n < 0) return &sforms[t];
     eform[i] = sforms[t];
     memcpy(ef[i], sforms[t].f, sforms[t].nf * sizeof *ef[i]);
