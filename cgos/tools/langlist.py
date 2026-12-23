@@ -51,6 +51,7 @@ def c_text(lit):
 def literals(path):
     """(line, text, calls it is in from the innermost out, the tokens just before) of each string; neighbours joined"""
     src = open(path, encoding='latin-1').read()
+    src = re.sub(r'#define EDX\(E\)(.*\\\n)+.*', lambda m: '\n' * m[0].count('\n'), src)       # words to search by, never drawn
     line, stack, prev, found, last, pre = 1, [], '', [], None, False
     for m in TOKEN.finditer(src):
         t = m[0]
@@ -110,7 +111,7 @@ def kind(text, calls, before, after):
     inner = calls[0] if calls else ''
     if inner.startswith('popup_message') or inner in ('message', 'said', 'eq_error'):
         return 'message', 'wraps'
-    if re.fullmatch(r'[a-z0-9 +/-]+', text) and text.count(' ') >= 1 and inner in ('', 'T', 'Q') and before == ',':
+    if re.fullmatch(r'[a-z0-9 +/|-]+', text) and text.count(' ') >= 1 and inner in ('', 'T', 'Q') and before == ',':
         return 'search words', '-'
     if inner in ('popup_choose', 'popup_list', 'popup_menu', 'sys_list', 'popup_draw', 'popup_draw_top'):
         return 'popup title', '300'

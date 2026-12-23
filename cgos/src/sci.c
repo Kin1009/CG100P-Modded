@@ -6,6 +6,7 @@
    round for the one unknown in it and writes what a student writes: the formula, the numbers, the value. */
 #include "sci.h"
 #include "board.h"
+#include "coldstr.h"
 #include "os.h"
 #include "osfont.h"
 #include "theme.h"
@@ -2033,10 +2034,11 @@ static bool run_form(sci_form_t const *f)
    same with every board (what was kept of a form, a row of HOME's search); Database puts it first (database.c, part_at) */
 static sci_subject_t const *const subj[NSUBJ] = { &sci_chem, &sci_bio, &sci_phys, &sci_gcse };
 static int nsubj(void) { return board_gcse() ? NSUBJ : NSUBJ - 1; }
-int sci_subjects(void) { int n = 0; for(int i = 0; i < nsubj(); i++) n += subj[i]->ngroups > 0; return n; }
-sci_subject_t const *sci_subject(int k) { for(int i = 0; i < nsubj(); i++) if(subj[i]->ngroups && !k--) return subj[i]; return NULL; }
+int sci_subjects(void) { int n = 0; LATE(sci); for(int i = 0; i < nsubj(); i++) n += subj[i]->ngroups > 0; return n; }
+sci_subject_t const *sci_subject(int k) { LATE(sci); for(int i = 0; i < nsubj(); i++) if(subj[i]->ngroups && !k--) return subj[i]; return NULL; }
 int sci_count(void)
 {
+    LATE(sci);      /* (every way in from other files asks: coldstr.h) */
     static int all[2] = { -1, -1 };         /* (without GCSE Maths, with it) */
     int *n = &all[board_gcse()];
     if(*n < 0) { *n = 0; for(int i = 0; i < nsubj(); i++) for(int g = 0; g < subj[i]->ngroups; g++) *n += subj[i]->groups[g].n; }
@@ -2044,12 +2046,14 @@ int sci_count(void)
 }
 int sci_first(sci_subject_t const *s)
 {
+    LATE(sci);
     int n = 0;
     for(int i = 0; i < NSUBJ && subj[i] != s; i++) for(int g = 0; g < subj[i]->ngroups; g++) n += subj[i]->groups[g].n;
     return n;
 }
 sci_form_t const *sci_form(int k, sci_subject_t const **s)
 {
+    LATE(sci);
     for(int i = 0; i < nsubj(); i++) for(int g = 0; g < subj[i]->ngroups; g++) {
         sci_group_t const *G = &subj[i]->groups[g];
         if(k < G->n) { if(s) *s = subj[i]; return &G->forms[k]; }
@@ -2123,6 +2127,7 @@ static void dump(void)
 #endif
 bool sci_run(int i)
 {
+    LATE(sci);
 #ifdef M2_HOST
     if(getenv("SIM_SCIDUMP")) dump();
 #endif
@@ -2159,6 +2164,7 @@ bool sci_run(int i)
 }
 bool sci_open(int i)
 {
+    LATE(sci);
     sci_form_t const *f = sci_form(i, NULL);
     return f && run_form(f);
 }

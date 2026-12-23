@@ -108,7 +108,11 @@ static void draw_one(sketch_t const *s)
         break;
     case SK_CIRCLE: circle(s->x, s->y, s->a, c, s->style); break;
     case SK_INVERSE: if(s->fn < gt_nfn && gt_yfn(s->fn)) inverse(s->fn, c, s->style); break;
-    case SK_TEXT: os_text(FR_X + x, FR_Y + y - 2, OSF_MENU, c, s->text); break;
+    case SK_TEXT:      /* (V110KEYS, measured: on white, 18 rows from the point down) */
+        if(!s->text[0]) break;
+        drect(FR_X + x, FR_Y + y, FR_X + x + os_text_width(OSF_MENU, s->text) - 1, FR_Y + y + 17, OS_WHITE);
+        os_text(FR_X + x, FR_Y + y, OSF_MENU, c, s->text);
+        break;
     }
 }
 

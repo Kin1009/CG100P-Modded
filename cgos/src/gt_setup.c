@@ -1,5 +1,5 @@
-/* CG100+: Graph&Table's menus: SETTINGS (the 21-row Setup list and its
-   lists) and the Function tab's Tools (Select, Change Symbol, Line Style,
+/* CG100+: Graph&Table's menus: SETTINGS (settings.c's shared list) and the
+   Function tab's Tools (Select, Change Symbol, Line Style,
    Line Color, Built-In Function, Linear Equation (templates), Delete).
 
    Measured on OS 02.20 (scrape: Graph&Table/survey, survey2: tab0 settings and tools):
@@ -7,11 +7,12 @@
    with a check on the current choice; BACK goes back to the list it came
    from. */
 #include "gt.h"
+#include "settings.h"
 #include "x_eqx.h"
 #include "art.h"          /* OPT1: the shared pictures (art.c) */
 
 gt_setup_t gt_set = { .grid = 2, .axes = 2, .coord = true, .label = true, .showeq = true,
-                      .plot = 4, .numbers = true };
+                      .plot = 4 };
 
 //--- drawing on a popup (x, y in the popup's coordinates) -----------------------------
 
@@ -19,13 +20,6 @@ static void pop_px(int x, int y, uint16_t c)
 {
     x = at_mid_x(x); y = at_mid_y(y);
     if(x >= 0 && x < FR_W && y >= 0 && y < FR_H) gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c;
-}
-
-static void pop_bits(int x, int y, uint32_t const *r, int h, int w, uint16_t c)
-{
-    for(int j = 0; j < h; j++)
-        for(int i = 0; i < w; i++)
-            if((r[j] >> (31 - i)) & 1) pop_px(x + i, y + j, c);
 }
 
 static void pop_swatch(int x, int y, uint16_t fill, uint16_t edge)
@@ -36,20 +30,6 @@ static void pop_swatch(int x, int y, uint16_t fill, uint16_t edge)
 static void pop_text(int x, int y, uint16_t c, char const *s)
 {
     os_text(FR_X + at_mid_x(x), FR_Y + at_mid_y(y), OSF_MENU, c, s);
-}
-
-/* Badges F-K (rows 16-21), cut from the OS */
-
-static void badge_at(int x, int y, int k, bool sel)
-{
-    if(k < 15 || k >= 21) return;
-    for(int r = 0; r < 22; r++)
-        for(int i = 0; i < 24; i++) {
-            bool on = (badge_fk[k - 15][r] >> (23 - i)) & 1;
-            if(sel) on = !on;
-            if(on) pop_px(x + i, y + r, OS_BLACK);
-            else if(sel) pop_px(x + i, y + r, OS_WHITE);
-        }
 }
 
 /* The line pictures (Line Style, Sketch Line): the stroke inside a 28 x 17
@@ -71,7 +51,7 @@ static void stroke_box(int x, int y, int k, bool sel)
 static char const *const *art_syms;     /* Change Symbol's signs */
 static uint8_t const *art_strokes;      /* a stroke picture per row (Line Style, Sketch Line) */
 static char const *const *art_names;
-static int art_kind;                    /* 0 none, 1 Settings, 2 strokes, 3 fractions, 4 FORMAT, 5 Tools */
+static int art_kind;                    /* 0 none, 2 strokes, 5 Tools, 6 signs */
 static int tools_fn;
 static uint8_t tools_map[10];           /* the Tools list's rows as numbers of the whole list (V1APPS3: Change Symbol only on a y= or X= row; V110DYNA: Dyna Graph's fewer) */
 
@@ -79,28 +59,12 @@ static void rows_art(int i, int y, bool sel)
 {
     uint16_t fg = sel ? OS_WHITE : OS_BLACK;
     switch(art_kind) {
-    case 1:
-        badge_at(40, y - 2, i, sel);
-        if(i == 11) pop_swatch(296, y, popup_colours[gt_set.plot], fg);
-        if(i == 12) stroke_box(296, y, gt_set.sketch, sel);
-        break;
     case 2:
-        stroke_box(85, y, art_strokes[i], sel);
-        pop_text(119, y, fg, art_names[i]);
-        break;
-    case 3:
-        pop_bits(86, y + 1, i ? mixed_art : frac_art, 16, i ? 27 : 17, fg);
-        break;
-    case 4:
-        if(i) break;
-        pop_bits(86, y + 1, frac_art, 16, 17, fg);
-        pop_text(104, y, fg, "\xe6\x4f");     /* pi, root, <-> */
-        pop_text(115, y, fg, "\x86");
-        pop_text(130, y, fg, "\xe6\x94");
-        pop_text(150, y, fg, lang_decimal());
+        stroke_box(85 + popup_num_dx(), y, art_strokes[i], sel);
+        pop_text(119 + popup_num_dx(), y, fg, art_names[i]);
         break;
     case 6:             /* (measured: the signs 4 px right of a label's place) */
-        pop_text(89, y, fg, art_syms[i]);
+        pop_text(89 + popup_num_dx(), y, fg, art_syms[i]);
         break;
     case 5:
         i = tools_map[i];
@@ -150,130 +114,22 @@ int gt_stroke_list(char const *t, uint8_t const *st, char const *const *names, i
 static char const *const colour_labels[7] = { "\x03" "0Black", "\x03" "1Blue", "\x03" "2Red",
     "\x03" "3Magenta", "\x03" "4Green", "\x03" "5Cyan", "\x03" "6Yellow" };
 
-/* SETTINGS: the Setup list (Angle .. FORMAT Key). Angle, Show V-Win
-   Settings, Ineq Region Type, Derivative and the list choices are kept; the
-   number-format rows show their lists. */
+/* SETTINGS. V110KEYS (measured): the values every app shares (settings.c); gt_set is Graph&Table's copy of them,
+   which Recursion, Conic Graphs and Dyna Graph fill in their own way while they draw */
+void gt_setup_load(void)
+{
+    gt_set.with_table = set_v[SI_TABLEGRAPH]; gt_set.intersect = !set_v[SI_INEQ];
+    gt_set.coord = set_v[SI_COORD]; gt_set.label = set_v[SI_LABEL]; gt_set.showeq = set_v[SI_SHOWEQ];
+    gt_set.simul = set_v[SI_SIMUL];
+    gt_set.grid = set_v[SI_GRID]; gt_set.axes = set_v[SI_AXES]; gt_set.plot = set_v[SI_PLOTCOL];
+    gt_set.sketch = set_v[SI_SKETCH]; gt_set.plot_type = set_v[SI_DRAWTYPE];
+    gt_show_vwin = set_v[SI_VWIN]; gt_derivative = set_v[SI_DERIV];
+}
+
 void gt_setup_menu(void (*under)(void))
 {
-    static char const *const angles[3] = { "Degree", "Radian", "Gradian" };
-    static char const *const regions[2] = { "Intersection", "Union" };
-    static char const *const grids[3] = { "On", "Off", "Line" };
-    static char const *const axes[3] = { "On", "Off", "Scale" };
-    static char const *const draws[2] = { "Connect", "Plot" };
-    static char const *const cplx[3] = { "Real", "a+b\x7f\x50", "r\x7f\x54\xe6\x47" };
-    static char const *const backs[2] = { "None", "Open" };
-    static int const angle_code[3] = { ANGLE_DEG, ANGLE_RAD, ANGLE_GRA };
-    gt_setup_t *s = &gt_set;
-    int sel = 0;
-    while(1) {
-        int ai = ev_angle == ANGLE_DEG ? 0 : ev_angle == ANGLE_GRA ? 2 : 1;
-#define TOG(on) NULL, (on) ? POP_TOGGLE_ON : POP_TOGGLE_OFF
-        popitem_t const items[21] = {
-            { "Angle", angles[ai], POP_CHEVRON },
-            { "Table with Graph", TOG(s->with_table) },
-            { "Show V-Win Settings", TOG(gt_show_vwin) },
-            { "Ineq Region Type", regions[!s->intersect], POP_CHEVRON },
-            { "Derivative", TOG(gt_derivative) },
-            { "Coord", TOG(s->coord) },
-            { "Grid", grids[s->grid], POP_CHEVRON },
-            { "Axes", axes[s->axes], POP_CHEVRON },
-            { "Label", TOG(s->label) },
-            { "Show Equation", TOG(s->showeq) },
-            { "Graph Simultaneously", TOG(s->simul) },
-            { "Plot/Line Color", NULL, POP_CHEVRON },
-            { "Sketch Line", NULL, POP_CHEVRON },
-            { "Draw Type", draws[s->plot_type], POP_CHEVRON },
-            { "Complex Mode", cplx[s->complex], POP_CHEVRON },
-            { "Display", "Norm1", POP_CHEVRON },
-            { "Fraction Result", "\x01", POP_CHEVRON },
-            { "Background", backs[s->back], POP_CHEVRON },
-            { "\xa9" "10\xe6\xe9 Key", "\xe6\xf4\xe6\xf5\xe6\xe8", POP_CHEVRON },
-            { "Show Option Numbers", TOG(s->numbers) },
-            { "FORMAT Key", "Toggle", POP_CHEVRON },
-        };
-#undef TOG
-        sel = menu(1, "Settings", items, 21, sel, under);
-        if(sel < 0) return;
-        int c;
-        switch(sel) {
-        case 0:
-            c = choose("Settings > Angle", angles, 3, ai, under);
-            if(c >= 0) ev_angle = angle_code[c];
-            break;
-        case 1: s->with_table = !s->with_table; break;
-        case 2: gt_show_vwin = !gt_show_vwin; break;
-        case 3:
-            c = choose("Settings > Ineq Region Type", regions, 2, !s->intersect, under);
-            if(c >= 0) s->intersect = c == 0;
-            break;
-        case 4: gt_derivative = !gt_derivative; break;
-        case 5: s->coord = !s->coord; break;
-        case 6:
-            c = choose("Settings > Grid", grids, 3, s->grid, under);
-            if(c >= 0) s->grid = c;
-            break;
-        case 7:
-            c = choose("Settings > Axes", axes, 3, s->axes, under);
-            if(c >= 0) s->axes = c;
-            break;
-        case 8: s->label = !s->label; break;
-        case 9: s->showeq = !s->showeq; break;
-        case 10: s->simul = !s->simul; break;
-        case 11:
-            c = choose("Settings > Plot/Line Color", colour_labels, 7, s->plot, under);
-            if(c >= 0) s->plot = c;
-            break;
-        case 12: {
-            static uint8_t const st[5] = { 0, 1, 2, 3, 4 };
-            static char const *const names[5] = { "Normal", "Thick", "Broken", "Dot", "Thin" };
-            c = choose_stroke("Settings > Sketch Line", st, names, s->sketch, under);
-            if(c >= 0) s->sketch = c;
-            break;
-        }
-        case 13:
-            c = choose("Settings > Draw Type", draws, 2, s->plot_type, under);
-            if(c >= 0) s->plot_type = c;
-            break;
-        case 14:
-            c = choose("Settings > Complex Mode", cplx, 3, s->complex, under);
-            if(c >= 0) s->complex = c;
-            break;
-        case 15: {
-            popitem_t const o[4] = {
-                { "Fix", NULL, POP_CHEVRON | POP_CHECK_ANY },
-                { "Sci", NULL, POP_CHEVRON | POP_CHECK_ANY },
-                { "Norm", "Norm1", POP_CHEVRON | POP_CHECK_ANY | POP_CHECK },
-                { "Engineer Symbol", NULL, s->eng ? POP_TOGGLE_ON : POP_TOGGLE_OFF },
-            };
-            c = menu(0, "Settings > Display", o, 4, 0, under);
-            if(c == 3) s->eng = !s->eng;
-            break;
-        }
-        case 16: {
-            popitem_t o[2] = { { "", NULL, POP_CHECK_ANY | POP_CHECK }, { "", NULL, POP_CHECK_ANY } };
-            menu(3, "Settings > Fraction Result", o, 2, 0, under);
-            break;
-        }
-        case 17:
-            c = choose("Settings > Background", backs, 2, s->back, under);
-            if(c >= 0) s->back = c;
-            break;
-        case 18: {
-            static char const *const o[3] = { "\xa9" "10\xe6\xe8 (Power)",
-                "\xe6\xfb\xb5 (Sci Notation)", "\xe6\xf4\xe6\xf5\xe6\xe8 (Sci Notation)" };
-            choose("Settings > \xa9" "10\xe6\xe9 Key", o, 3, 2, under);
-            break;
-        }
-        case 19: s->numbers = !s->numbers; break;
-        case 20: {
-            static char const *const o[2] = { "", "Format Menu" };
-            art_kind = 4;
-            popitem_t it[2] = { { o[0], NULL, POP_CHECK_ANY | POP_CHECK }, { o[1], NULL, POP_CHECK_ANY } };
-            menu(4, "Settings > FORMAT Key", it, 2, 0, under);
-            break;
-        }
-        }
-    }
+    settings_app(SA_GT, under);
+    gt_setup_load();
 }
 
 //--- the Function tab's Tools ---------------------------------------------------------

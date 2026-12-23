@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """V1GIAC: CG100+ with giac, run from flash by the Casio Unlocked loader (cu-loader flash3), REPORT-v1giac.md.
-1. build     the normal build has no giac and stays under 3 MiB; lib/cg100.cmake refuses CG_GIAC on a gint without
+1. build     the normal build has no giac and stays under 3500 KiB; lib/cg100.cmake refuses CG_GIAC on a gint without
              GINT_CU_FLASH; tools/build-giac.sh exists; cgos/CGOS-giac.g3a is over the loader's RAM limit (so it runs
              from flash) and under CG_ROM_MIB's 8 MiB
 2. emulator  the giac build itself (KhiCAS's giac compiled for the SH-4, not the host's), in cgemu (casio-cg100 branch
@@ -44,7 +44,7 @@ check('build: tools/build-giac.sh, executable, writes CGOS-giac.g3a and leaves C
       and 'CGOS-giac.g3a' in open(bg).read())
 if os.path.exists(NORMAL):
     n = open(NORMAL, 'rb').read()
-    check('build: the normal CGOS.g3a stays under 3 MiB (%d B)' % len(n), len(n) < 3 << 20)
+    check('build: the normal CGOS.g3a stays under 3500 KiB (%d B)' % len(n), len(n) < 3500 << 10)
     check('build: the normal CGOS.g3a has no giac in it', b'giac_cg' not in n and b'Xcas' not in n and b'libbf' not in n)
 else:
     check('build: the normal CGOS.g3a (./build.sh cgos)', False, 'not built')

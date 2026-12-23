@@ -44,6 +44,7 @@ def sim_keys(x):
     if 'png' in x: return x['keys']
     part = x['path'].split('/')
     wf, k = part[1], x['keys'][1:]
+    if k[:1] == ['BACK']: k = k[1:]      # (V110KEYS: it left the graph on show; on the table it goes to the Sequence tab, as the OS's)
     if wf == 'wf1':
         return FORM + k
     if wf == 'wf3':

@@ -371,7 +371,9 @@ def emu():
           and E.diff(WORK + '/k750.png', WORK + '/l1.png') > 100, n)
     t = tr(R['sum'])
     off = next((x[0] for x in t if not x[1]), None)
-    check('emu: SHIFT AC in a sum of 6 s stops it: off %s ms after AC, and the line is there at ON' % off, off and off < 1300 and close(WORK + '/s0.png', WORK + '/s1.png'), t[-3:])
+    # (V110FMSTATS: 1126 to 1734 ms by CGOS.g3a's length alone, which decides whether the save needs a sector erased first: main's
+    # own file 1141, and 1734 with 102,936 zero bytes after it; this one 1734, and 1141 with 4096 more)
+    check('emu: SHIFT AC in a sum of 6 s stops it: off %s ms after AC, and the line is there at ON' % off, off and off < 1800 and close(WORK + '/s0.png', WORK + '/s1.png'), t[-3:])
     check('emu: Auto Power Off: a key stops the effect and is typed', E.diff(WORK + '/au.png', WORK + '/k750.png') in range(0, 71), E.diff(WORK + '/au.png', WORK + '/k750.png'))
     v = open(WORK + '/log.flash', 'rb').read() if os.path.exists(WORK + '/log.flash') else b''
     ents = []

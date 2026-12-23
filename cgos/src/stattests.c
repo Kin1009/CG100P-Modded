@@ -8,6 +8,7 @@
 #include "os.h"
 #include "theme.h"
 #include "osfont.h"
+#include "gt.h"
 #include "math2d.h"
 #include "eval.h"
 #include "vars.h"
@@ -41,8 +42,8 @@ int st_test = SK_Z1, st_interval = SK_IZ1;
 int st_view = SV_TEXT;
 
 /* the forms' values, shared by name */
-static double mu0, sigma[2] = { 1, 1 }, mean[2], sx[2], num[2], ex[2], p0, clevel = 0.95,
-              dfree = 1;
+static double mu0, sigma[2] = { 1, 1 }, mean[2], sx[2] = { 1, 1 }, num[2], ex[2], p0, clevel = 0.95,
+              dfree = 0;
 static bool by_values, pooled;          /* Data: Variable */
 static int list1 = 0, list2 = 1, freq1 = -1, freq2 = -1, colour = 1;
 static int xlist = 0, ylist = 1, lfreq = -1;
@@ -1211,10 +1212,7 @@ void st_result_tools(void)
 
 //--- Test graphs ------------------------------------------------------------------------
 
-/* Measured: Z and t are drawn over x -3.2..3.2 and y -0.13..0.45, F over x
-   -0.5..5.8 and y -0.249..0.773 (for any df), chi-squared with 0 on column 45,
-   x up to 1.5 df + 8.5 and its peak on row 40. The plot runs from column 3 to
-   381 and rows 27 to 191, to 215 while a value is shown (the tabs go). */
+/* (the interaction plot's own plane: the test graphs are drawn on Graph&Table's, stat_plane) */
 static struct { double xmin, xs, ys, row0, xstep, ystep; } gw;
 static int gmode;                       /* 0 graph, 1 the statistic, 2 P */
 static int gside;                       /* two-tailed: which of the two */
@@ -1223,63 +1221,41 @@ static int gside;                       /* two-tailed: which of the two */
    stays centred sideways and keeps its height above the bottom edge */
 #define GDX (FR_DR / 2)
 #define GDY FR_DB
-static double gx_of(int col) { return gw.xmin + (col - GDX - 3) / gw.xs; }
 static int gcol(double x)
 {
     double v = 3 + (x - gw.xmin) * gw.xs;
     return GDX + (v < -999 ? -999 : v > 999 ? 999 : (int)floor(v + 0.5));
 }
-static int grow(double y)
-{
-    double v = gw.row0 - y * gw.ys;
-    return GDY + (v < -999 ? -999 : v > 999 ? 999 : (int)floor(v + 0.5));
-}
-
-/* a gridline's row. Z and t (measured, rows 43 76 109 141 174 206): cut off
-   from 174.3 at the window's own scale, 189 rows over 0.58 */
-static int grid_row(double y)
-{
-    if(graph.dist == SD_Z || graph.dist == SD_T)
-        return GDY + (int)floor(174.3 - y * (189 / 0.58) + 1e-9);
-    return grow(y);
-}
-
-static void graph_window(void)
+static double dens(double x);
+/* V110KEYS (measured, OS 02.20): the View Window of a test's graph. Z and t: always the same; F by its peak, chi-squared
+   by its df (18 of them): x to 1.5 df + 8.5; y a third of the peak below 0 and a tenth above the peak */
+static void test_window(double w[6])
 {
     if(graph.dist == SD_Z || graph.dist == SD_T) {
-        gw.xmin = -3.2;
-        gw.xs = 378 / 6.4;
-        gw.ys = 327.5;
-        gw.row0 = 174;
-        gw.xstep = 1;
-        gw.ystep = 0.1;
+        double const z[6] = { -3.2, 3.2, 1, -0.12, 0.45, 0.1 };
+        memcpy(w, z, sizeof z);
+        return;
     }
-    else if(graph.dist == SD_F) {
-        gw.xmin = -0.5;
-        gw.xs = 378 / 6.3;
-        gw.ys = 185;
-        gw.row0 = 170;
-        gw.xstep = 1;
-        gw.ystep = 0.2;
+    if(graph.dist == SD_CHI2 && graph.df1 <= 2) {       /* (df 1 and 2 share theirs) */
+        double const c[6] = { -1, 11.5, 2, -0.15, 0.5, 0.1 };
+        memcpy(w, c, sizeof c);
+        return;
+    }
+    double peak;
+    if(graph.dist == SD_F) {
+        double d1 = graph.df1 + 1, d2 = graph.df2 + 1;
+        w[0] = -0.5; w[1] = 5.8; w[2] = 1;
+        peak = dens(d1 > 2 ? (d1 - 2) / d1 * d2 / (d2 + 2) : 1e-9);
     }
     else {
-        bool low = graph.df1 <= 2;      /* (df 1 and 2 share a window, measured) */
-        double xmax = 1.5 * (low ? 2 : graph.df1) + 8.5;
-        gw.xmin = low ? -1 : -xmax / 8;
-        gw.xs = 378 / (xmax - gw.xmin);
-        double peak = low ? 0.5 : st_density(SD_CHI2, graph.df1, 0, graph.df1 - 2);
-        gw.ys = (low ? 143 : 130) / (peak > 0 ? peak : 1);
-        gw.row0 = 170;
-        /* the labels: 1, 2 or 5 x 10^k, at least 38 columns and 40 rows apart
-           (fits df 6, 10 and 114) */
-        double *steps[2] = { &gw.xstep, &gw.ystep };
-        double need[2] = { 38 / gw.xs, 40 / gw.ys };
-        for(int i = 0; i < 2; i++) {
-            if(i && low) { gw.ystep = 0.1; break; }
-            double p = pow(10, floor(log10(need[i])));
-            *steps[i] = p >= need[i] ? p : 2 * p >= need[i] ? 2 * p : 5 * p >= need[i] ? 5 * p : 10 * p;
-        }
+        double x = 1.5 * graph.df1 + 8.5;
+        w[0] = -x / 8; w[1] = x;
+        w[2] = x < 20 ? 2 : x < 30 ? 5 : x < 70 ? 10 : x < 100 ? 20 : x < 200 ? 50 : 100;
+        peak = dens(graph.df1 - 2);
     }
+    if(!(peak > 0) || !isfinite(peak)) peak = 1;
+    w[3] = -peak / 3; w[4] = peak * 1.1;
+    w[5] = w[4] < 0.02 ? 0.005 : w[4] < 0.1 ? 0.01 : w[4] < 0.2 ? 0.05 : w[4] < 0.7 ? 0.1 : 0.2;
 }
 
 /* where the shaded tails start: lo (below it) and hi (above it); NAN: none */
@@ -1307,65 +1283,6 @@ static int plot_bottom(void) { return gmode ? at_bottom(213) : at_bottom(191); }
 static void gpx(int x, int y, uint16_t c)
 {
     if(x >= 3 && x <= at_right(381) && y >= 27 && y <= plot_bottom()) tpx(x, y, c);
-}
-
-static void label(double v, double step, char *out, int size)
-{
-    ev_num_text(fabs(v) < step / 2 ? 0 : v, 6, '-', out, size);
-}
-
-static void draw_axes(void)
-{
-    int bottom = plot_bottom(), ax = gcol(0), ay = grow(0);
-    char t[24];
-    double x0 = ceil(gx_of(3) / gw.xstep), x1 = floor(gx_of(at_right(381)) / gw.xstep + 1e-9);
-    double y0 = ceil((gw.row0 - (bottom - GDY)) / gw.ys / gw.ystep),
-           y1 = floor((gw.row0 + GDY - 27) / gw.ys / gw.ystep);
-    if(x1 - x0 > 60 || y1 - y0 > 60) return;
-    for(double i = x0; i <= x1; i++)
-        for(int y = 27; y <= bottom; y++) gpx(gcol(i * gw.xstep), y, theme_grid_colour());
-    for(double i = y0; i <= y1; i++)
-        for(int x = 3; x <= at_right(381); x++) gpx(x, grid_row(i * gw.ystep), theme_grid_colour());
-    for(int y = 27; y <= bottom; y++) gpx(ax, y, OS_BLACK);
-    for(int x = 3; x <= at_right(381); x++) gpx(x, ay, OS_BLACK);
-    for(double i = x0; i <= x1; i++) {
-        if(i == 0 || (i < 0 && graph.dist >= SD_CHI2)) continue;
-        int c = gcol(i * gw.xstep);
-        for(int y = 1; y <= 3; y++) gpx(c, ay - y, OS_BLACK);
-        label(i * gw.xstep, gw.xstep, t, sizeof t);
-        stat_graph_text(c, ay + 3, t, 0, bottom);
-    }
-    for(double i = y0; i <= y1; i++) {
-        if(i == 0) continue;
-        int r = grid_row(i * gw.ystep);
-        for(int x = 1; x <= 3; x++) gpx(ax + x, r, OS_BLACK);
-        label(i * gw.ystep, gw.ystep, t, sizeof t);
-        stat_graph_text(ax - 2, r - 4, t, 1, bottom);
-    }
-    stat_axis_marks(ax, ay, at_right(373));
-    /* the origin's whole O (the statistics graphs cut theirs) */
-    static uint16_t const o[13] = { 0x07c, 0x0fe, 0x1c7, 0x183, 0x183, 0x183, 0x183, 0x183,
-        0x183, 0x183, 0x1c7, 0x0fe, 0x07c };
-    for(int j = 0; j < 13; j++)
-        for(int i = 0; i < 9; i++)
-            if((o[j] >> (8 - i)) & 1) gpx(ax - 13 + i, ay + 5 + j, OS_BLACK);
-}
-
-/* the pointer of Calculate Z / T / CHI / F Value: 19 x 19 (measured), its
-   outline in magenta over a white middle */
-static void pointer(int x, int y)
-{
-    static uint32_t const edge[10] = { 0x01fc0, 0x01fc0, 0x01830, 0x01830, 0x01830, 0x01830,
-        0x7f8ff, 0x7faff, 0x60e03, 0x61f03 };
-    static uint32_t const fill[10] = { 0, 0, 0x00700, 0x00700, 0x00700, 0x00700,
-        0x00700, 0x00500, 0x1f1fc, 0x1e0fc };
-    for(int j = 0; j < 19; j++) {
-        int r = j < 10 ? j : 18 - j;
-        for(int i = 0; i < 19; i++) {
-            if((edge[r] >> (18 - i)) & 1) gpx(x - 9 + i, y - 9 + j, 0xf81f);
-            else if((fill[r] >> (18 - i)) & 1) gpx(x - 9 + i, y - 9 + j, OS_WHITE);
-        }
-    }
 }
 
 /* a 3 x 3 brush along the line (the OS's thick curve) */
@@ -1444,58 +1361,77 @@ static double value_at(int side)
     return side ? hi : lo;
 }
 
-void st_graph_draw(void)
+/* V110KEYS: the shaded tails (under the grid and the numbers, measured) and the thick curve */
+static void test_plot(bool curve)
 {
     uint16_t col = popup_colours[colour];
-    if(graph.dist == SD_PLOT) {
-        stat_draw_blank();
-        draw_plot(col);
-        stat_tabs_test(1);
+    if(!curve) {
+        double lo, hi;
+        tail_ends(&lo, &hi);
+        int ay = stat_row(0);
+        for(int c = PX0; c <= PX1; c++) {
+            if((isnan(lo) || c > stat_col(lo)) && (isnan(hi) || c < stat_col(hi))) continue;
+            if(graph.dist >= SD_CHI2 && c < stat_col(0)) continue;
+            double y = dens(gt_col_x(c));
+            int r = y > 1e6 ? PY0 : stat_row(y);
+            for(int v = r > PY0 ? r : PY0; v < ay && v <= PY1; v++) if((c + v) & 1) tpx(c, v, col);
+        }
         return;
     }
-    graph_window();
-    stat_draw_blank();
-    int right = at_right(381), ay = grow(0);
-    double lo, hi;
-    tail_ends(&lo, &hi);
-    /* (measured) the shading first, the grid and axes over it, then the curve */
-    int from = graph.dist >= SD_CHI2 ? gcol(0) : 3;
-    for(int c = from; c <= right; c++) {
-        double y = dens(gx_of(c));
-        int r = y > 1e6 ? -999 : grow(y);
-        bool in = (!isnan(lo) && c <= gcol(lo)) || (!isnan(hi) && c >= gcol(hi));
-        if(in)
-            for(int v = r > 27 ? r : 27; v < ay; v++)
-                if((c + v) & 1) gpx(c, v, col);
-    }
-    draw_axes();
     int prev = 0;
-    for(int c = 2; c <= right + 1; c++) {
-        double y = dens(gx_of(c));
-        int r = y > 1e6 ? -999 : grid_row(y);       /* the gridlines' own rows */
-        if(c > 2) thick_line(c - 1, prev, c, r, col);
+    for(int c = PX0; c <= PX1; c++) {
+        double y = dens(gt_col_x(c));
+        int r = y > 1e6 ? -999 : stat_row(y);
+        if(c > PX0) stat_thick_line(c - 1, prev, c, r, col);
         prev = r;
     }
-    if(!gmode) { stat_tabs_test(1); return; }
+}
+
+static bool gfull;              /* (measured: after a value, a popup or an arrow key the tab bar stays away) */
+/* the statistic or P over the graph: its pointer and "Z=", nine digits and a power under 0.01 (measured, cut) */
+static void test_value(void)
+{
     char t[48], line[56];
     double v = gmode == 2 ? graph.p : value_at(gside);
     static char const letters[4] = { 'Z', 'T', 'C', 'F' };
-    if(v != 0 && fabs(v) < 0.01) {      /* measured: 4.13892598E-3 */
+    if(v != 0 && fabs(v) < 0.01) {
         int e = (int)floor(log10(fabs(v)));
-        ev_num_text(v / pow(10, e), 9, '\x87', t, sizeof t);
+        double m = v / pow(10, e);
+        ev_num_text(trunc(m * 1e8) / 1e8, 9, '\x87', t, sizeof t);
         int n = (int)strlen(t);
         snprintf(t + n, sizeof t - n, "\x0f%s%d", e < 0 ? "\x87" : "", e < 0 ? -e : e);
     }
-    else ev_num_text(v, 10, '\x87', t, sizeof t);
-    snprintf(line, sizeof line, "%c=%s", gmode == 2 ? 'P' : letters[graph.dist], t);
-    if(gmode == 1) {
-        int c = gcol(v);
-        if(c >= 3 && c <= right) pointer(c, grid_row(dens(gx_of(c))));
+    else {
+        ev_num_text(v, 10, '\x87', t, sizeof t);
+        int lead = v < 0;
+        if(strpbrk(t, ".,") && !strchr(t, '\x0f') && strlen(t) > (size_t)(12 + lead)) t[12 + lead] = 0;     /* (measured: ten decimals, cut) */
     }
-    stat_value_text(0, at_bottom(198), line);
+    snprintf(line, sizeof line, "%c=%s", gmode == 2 ? 'P' : letters[graph.dist], t);
+    if(gmode == 1) stat_point(stat_col(v), stat_row(dens(v)));
+    gt_readout(0, at_bottom(198), OS_BLACK, line);
 }
 
-void st_graph_open(void) { gmode = gside = 0; }
+void st_graph_draw(void)
+{
+    if(graph.dist == SD_PLOT) {
+        stat_draw_blank();
+        draw_plot(popup_colours[colour]);
+        stat_tabs_test(1);
+        return;
+    }
+    double w[6];
+    test_window(w);
+    stat_plane(w, test_plot, gmode ? test_value : NULL, gfull, false);
+}
+static void test_behind(void)
+{
+    double w[6];
+    if(graph.dist == SD_PLOT) { st_graph_draw(); return; }
+    test_window(w);
+    stat_plane(w, test_plot, NULL, gfull, true);
+}
+
+void st_graph_open(void) { gmode = gside = 0; gfull = false; }
 
 static void graph_tools(void)
 {
@@ -1511,20 +1447,27 @@ static void graph_tools(void)
     popitem_t const it[3] = { { names[graph.dist], NULL, 0 }, { "Calculate P Value", NULL, 0 },
                               { "View Window", NULL, 0 } };
     popup_whole_frame = true;
-    int r = popup_list("Tools", it, 3, 0, st_graph_draw);
+    int r = popup_list("Tools", it, 3, 0, test_behind);
     popup_whole_frame = false;
+    gfull = true;
     if(r == 0) { gmode = 1; gside = 0; }
     if(r == 1) gmode = 2;
+    if(r == 2) {        /* V110KEYS (measured): a value entered goes back to the form, the graph always has its own window */
+        double w[6];
+        test_window(w);
+        if(stat_window(w, test_plot)) stat_out_leave();
+    }
 }
 
 bool st_graph_key(int k)
 {
-    if(k == K_TOOLS) graph_tools();
-    else if(gmode) {
+    if(gmode) {         /* V110KEYS (measured): BACK and AC alone leave a value */
         if((k == K_LEFT || k == K_RIGHT) && gmode == 1 && value_count() == 2) gside ^= 1;
-        if(k == K_BACK || k == K_AC || k == K_EXE || k == K_OK) gmode = 0;
+        if(k == K_BACK || k == K_AC) gmode = 0;
     }
+    else if(k == K_TOOLS) graph_tools();
     else if(k == K_BACK || k == K_PREVTAB) return false;
+    else if(k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT || k == K_PLUS || k == K_MINUS) gfull = true;
     return true;
 }
 

@@ -55,6 +55,7 @@ class Scr:
 LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
 Y = 'ALPHA MINUS '
 def Q(n): return '0 ' + ('DOWN ' * n if n >= 0 else 'UP ' * -n) + 'OK '        # the n-th Question
+FUR = 82         # (the types after Connected Particles: V110MATHS2's 12, V110MATHS3's 6, then the Further types: V110FMPURE, V110FMSTATS, V110FMMECH)
 CIRCLE = 'SQRT DOWN DOWN DOWN OK DOWN DOWN DOWN OK '
 MAT = '1 NEXTTAB NEXTTAB OK OK '
 
@@ -82,9 +83,9 @@ check('parametric: ... seen while typing', s.has('2T') or s.has('2t'), s.m)
 s = Scr(Q(10) + 'XTT')
 check('implicit: x,THETA,T is still x', s.has('\\x90') and not s.has('T'), s.m)
 # s=t^3-2t at t=2: 4, 10, 12
-s = Scr(Q(-3) + 'EXE EXE XTT POW 3 RIGHT MINUS 2 XTT EXE EXE EXE EXE EXE EXE EXE 2 EXE NEXTTAB')
+s = Scr(Q(-3 - FUR) + 'EXE EXE XTT POW 3 RIGHT MINUS 2 XTT EXE EXE EXE EXE EXE EXE EXE 2 EXE NEXTTAB')
 check('variable acceleration: s in t with the key: v=3t^2-2, a=12 at t=2', s.has('3t', '6t', '10', '12'), s.all)
-s = Scr(Q(-6) + 'DOWN ' * 8)
+s = Scr(Q(-6 - FUR) + 'DOWN ' * 10)
 check('slope: From rest is one of the ways it moves, and the first', s.has('From rest'), s.t)
 
 #--- 2. the unit circle -------------------------------------------------------------------------

@@ -23,7 +23,7 @@
     [XS_TABLE] = { "Two-Way Table, Venn", "Two-Way Table, Venn", 13, (field_t const[]){
         TROW("1", 0, "The table's numbers: A and B\nare its two columns"), TROW("2", 0, NULL), TROW("3", 1, NULL), TROW("4", 1, NULL),
         { "Circle:", F_CHOICE, D_NONE, 0, "Circle: the row that is an\nevent (the others: column A\nand H, the %)", "Row 1|Row 2|Row 3|Row 4" } } },
-    [XS_BOTH] = { "Two Normals, Both", "Two Normals, Both", 9, (field_t const[]){
+    [XS_BOTH] = { "Two Normals Both, Assumption", "Two Normals, Both", 9, (field_t const[]){
         { "X: mean=", F_NUM, D_NONE, 0, "X, Y: the two things measured,\neach Normal", NULL },
         { "X: SD=", F_NUM, D_NONE, 0, NULL, NULL },
         { "X: from=", F_NUM, D_NONE, 1, "From, To: what the question\nasks (more than: From only)", "(empty: no end)" },
@@ -49,7 +49,7 @@
         { "Cost of each=", F_NUM, D_NONE, 1, "Cost of each: to make one", "(empty: 0)" },
         { "How many=", F_NUM, D_NONE, 1, "How many: 'per 500'", "(empty: 1)" },
         ACCROW } },
-    [XS_JOINT] = { "Same P(S and X=x)", "Same P(S and X=x)", 9, (field_t const[]){
+    [XS_JOINT] = { "P(X=x) as Letters a, b, c", "Same P(S and X=x)", 9, (field_t const[]){
         { "1st x=", F_NUM, D_NONE, 0, "P(S and X=x) is the same for\nevery x. The x values of the\ntable, in order", NULL },
         { "2nd x=", F_NUM, D_NONE, 0, NULL, NULL },
         { "3rd x=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },

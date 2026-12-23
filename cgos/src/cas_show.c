@@ -274,7 +274,13 @@ static void put_factor(cx f)
     case C_POW: put_pow(c_arg(f, 0), c_arg(f, 1)); break;
     case C_FN: put_fn(f); break;
     case C_FLT: put_float(c_float(f)); break;
-    case C_NUM: { int64_t p, q; c_rational(f, &p, &q); put_int(p); break; }
+    case C_NUM: {                           /* (a line not tidied yet, 3 × 1/50: the bottom was left out) */
+        int64_t p, q;
+        c_rational(f, &p, &q);
+        if(p < 0) str("(-");
+        if(q != 1) { m2_insert_frac(C); put_int(p < 0 ? -p : p); m2_right(C); put_int(q); m2_right(C); } else put_int(p < 0 ? -p : p);
+        if(p < 0) str(")");
+        break; }
     default:
         if(c_type(f) == C_ADD && !ln_busy) {            /* CQ1: logs that join into one need no brackets */
             cx j = ln_joined(f);
@@ -390,10 +396,12 @@ static void put_product_rt(int64_t k, cx *f, int n, recip_t const *rt, int nrt)
     }
     /* NOV0FIX3: 2×9^(5/2), not 29^(5/2); V1SOLVE2: always (3×2^(2t) read as 32^(2t), Parametric Curve's
        dy/dx), but not before a root of a number (3√2) */
-    if(k != 1 && (n || nrt))
+    if(k != 1 && (n || nrt)) {
         for(int i = 0; i < n; i++)
-            if(c_type(f[i]) == C_POW && c_type(c_arg(f[i], 0)) == C_NUM
+            if(c_type(f[i]) == C_NUM) { str("\xa9"); break; }
+            else if(c_type(f[i]) == C_POW && c_type(c_arg(f[i], 0)) == C_NUM
                && !(c_rational(c_arg(f[i], 1), &p, &q) && p == 1 && q == 2 && !cas_show_asis)) { str("\xa9"); break; }
+    }
     /* square roots of numbers: one root of their product */
     int64_t rad = 1;
     for(int i = 0; i < n; i++)

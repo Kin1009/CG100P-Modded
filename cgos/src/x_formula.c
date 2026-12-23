@@ -8,6 +8,7 @@
    nothing unknown left must then hold, which throws out the pairs that do not
    belong together. */
 #include "x_formula.h"
+#include "coldstr.h"
 #include "printed.h"
 #include "catalog.h"
 #include "x_freebody.h"
@@ -263,6 +264,9 @@ static char const *const gp_l[] = { "\xe5\x51 term", "n from", "First term a", "
 #define GP_TERM 0
 #define GP_FROM 1
 #define GP_A 2
+#define GP_R 3
+#define GP_INF 7
+static int gp_conv;                     /* V110MATHS3: 1 the series converges, -1 it does not (0: not known) */
 /* Geometric: a, r, n, nth term, sum, sum to infinity (|r| < 1) */
 static xf_field_t const gp_f[] = {
     { 'E', XF_IN, XF_EMPTY, "\xe5\x51 term", "" },
@@ -987,6 +991,7 @@ bool xf_partial;
 
 int xf_solve(int form, double const *known_, double sol[XF_SOLS][XF_MAXF], int *n)
 {
+    LATE(formula);
     xf_form_t const *F = &xf_forms[form];
     double known[XF_MAXF];              /* NOV2FIX1: an input row (XF_IN) is a known 0 here */
     for(int i = 0; i < F->nf; i++) known[i] = F->f[i].range == XF_IN ? 0 : known_[i];
@@ -1888,6 +1893,7 @@ static int sym_run(int form, double const *known, char const *const *text, uint1
    numbers; then, with xf_partial, whatever could be found */
 int xf_solve_any(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n)
 {
+    LATE(formula);
     xf_form_t const *F = &xf_forms[form];
     bool part = xf_partial;
     xf_partial = false;
@@ -1915,6 +1921,7 @@ int xf_solve_any(int form, double const *known, double sol[XF_SOLS][XF_MAXF], in
    letter (e first): v1 and v2 in terms of e, then the energy equation in e */
 int xf_solve_sym(int form, double const *known_, char const *const *text_, uint16_t out[XF_SOLS][XF_MAXF], int *n)
 {
+    LATE(formula);
     double known[XF_MAXF];              /* NOV2FIX1: an input row (XF_IN) is a known 0 here */
     char const *txt_[XF_MAXF];
     for(int i = 0; i < xf_forms[form].nf; i++) {
@@ -2198,6 +2205,11 @@ static char const *terms_work(double *a, double *d)
         }
     if(sym < 0) cas_work_text("", "d=\x06" "0-\x06" "1=\x06" "2", (cx[]){ v[1], v[0], D }, 3);
     cas_work_text("", "a=\x06" "0, d=\x06" "1", (cx[]){ A, D }, 2);
+    if(!xf_has_letters(D)) {            /* V110MATHS2: the nth term as an expression (7357/2 Jun23 Q5a: 4n+6) */
+        cx nth = cas_expand(c_add(A, c_mul(D, c_sub(c_sym('n' - 'a'), c_int(1)))));
+        if(nth && !cas_error) cas_work_text("", "nth term=\x06" "0+\x06" "1(n-1)=\x06" "2", (cx[]){ A, D, nth }, 3);
+        else cas_error = 0;
+    }
     *a = cas_eval(A, NULL);
     *d = cas_eval(D, NULL);
     if(!isfinite(*a) || !isfinite(*d)) { *a = *d = NAN; return "Check the terms"; }
@@ -2263,6 +2275,15 @@ static int sub_num(char *out, int size, int n)
 }
 static bool ap_n_line(char *t, int size)
 {
+    if(form->f == ap_f && nsols && !isnan(asked[AP_U]) && isnan(asked[AP_N]) && isnan(asked[AP_S])) {      /* V110MATHS2: a term to reach: the first n past it */
+        double a = nw_val(AP_A), d = nw_val(AP_D), n = sols[sol_at][AP_N];
+        if(!isfinite(a) || !isfinite(d) || !isfinite(n) || n < 1 || n > 1e9 || fabs(n - round(n)) < 1e-9) return false;
+        char v0[32], v1[32];
+        ev_num_text(a + (floor(n) - 1) * d, 10, '\x87', v0, sizeof v0);
+        ev_num_text(a + floor(n) * d, 10, '\x87', v1, sizeof v1);
+        snprintf(t, size, "Term %.0f=%s, term %.0f=%s: n=%.0f", floor(n), v0, floor(n) + 1, v1, floor(n) + 1);
+        return true;
+    }
     if(form->f != ap_f || !nsols || isnan(asked[AP_S]) || !isnan(asked[AP_N])) return false;
     double a = nw_val(AP_A), d = nw_val(AP_D), S = asked[AP_S], n = sols[sol_at][AP_N];
     if(!isfinite(a) || !isfinite(d) || !isfinite(n) || n < 1 || n > 1e9 || fabs(n - round(n)) < 1e-9) return false;
@@ -2577,7 +2598,12 @@ static void draw_result(void)
             top += up + (down > 24 ? down : 24);
             continue;
         }
-        if(isnan(sols[sol_at][i])) eq_put(put_name(36, top, OS_BLACK, i), top, OSF_MATH, OS_BLACK, "?");
+        if(isnan(sols[sol_at][i]) && form->f == gp_f && gp_conv < 0 && i == GP_INF) {     /* V110MATHS3 */
+            eq_put(36, top, OSF_MATH, OS_BLACK, "No sum to infinity:");
+            top += 24;
+            eq_put(36, top, OSF_MATH, OS_BLACK, "it diverges");
+        }
+        else if(isnan(sols[sol_at][i])) eq_put(put_name(36, top, OS_BLACK, i), top, OSF_MATH, OS_BLACK, "?");
         else {
             int x = put_name(36, top, OS_BLACK, i);
             int vw = number_w(sols[sol_at][i]);
@@ -2825,7 +2851,7 @@ static void input_descriptions(void)
         }
         popup_row(160, true, false, false);
         popup_badge(40, 158, 0, true);
-        eq_put(at_mid_x(67), at_mid_y(160), OSF_MENU, OS_WHITE, "OK");
+        eq_put(at_mid_x(67 + popup_num_dx()), at_mid_y(160), OSF_MENU, OS_WHITE, "OK");
         dupdate();
         int k = key_wait();
         if(k == K_UP && top > 0) top--;
@@ -3287,8 +3313,35 @@ static void normal_work(int f)
 }
 
 /* NOV2FIX2: the terms' lines before the solve's, the whole-N line after */
+/* V110MATHS3: with r not between -1 and 1 there is no sum to infinity: the solver's lines for it out, the reason in
+   (7357/3 Jun24 Q1: which of four series is convergent) */
+static void gp_rows(void)
+{
+    if(work_joined || !gp_conv) return;
+    work_joined = true;
+    char t[120];
+    int k = work_n;
+    for(int i = 0; i < work_n && k == work_n; i++) { m2_to_linear(work_rows[i], t, sizeof t); if(strstr(t, "Sum to infinity")) k = i; }
+    expr_t **rows = malloc((work_n + 3) * sizeof *rows);
+    if(!rows) return;
+    memcpy(rows, work_rows, work_n * sizeof *rows);
+    int n = work_n;
+    if(gp_conv < 0) { for(int i = k; i < n; i++) m2_free(rows[i]); n = k; }
+    char const *why = gp_conv < 0 ? "r is not between -1 and 1," : "-1<r<1, so the series converges";
+    for(int j = 0; j < (gp_conv < 0 ? 2 : 1); j++) {
+        expr_t *r = m2_new(NULL, 0, false);
+        if(!r) break;
+        cursor_t c = { r, 0 };
+        m2_insert_string(&c, j ? "so it diverges: no sum to infinity" : why);
+        rows[n++] = r;
+    }
+    free(work_rows);
+    work_rows = rows;
+    work_n = n;
+}
 static void join_extra(void)
 {
+    if(form->f == gp_f) { if(work_n) gp_rows(); return; }
     if(work_joined || form->f != ap_f) return;
     work_joined = true;
     char nl[96];
@@ -4665,6 +4718,19 @@ solved:
         for(int k = 0; k < n && !sym_result; k++)
             for(int i = 0; i < form->nf; i++) if(is_gt(i) && !isnan(sols[k][i])) sols[k][i] = 1 - sols[k][i];
         memcpy(asked, kv, sizeof asked[0] * form->nf);
+        gp_conv = 0;
+        if(form->f == gp_f && !cs[GP_INF] && isnan(kv[GP_INF])) {       /* V110MATHS3: S(infinity) only when it converges */
+            for(int k = 0; k < n; k++) {
+                double r = isnan(kv[GP_R]) && !cs[GP_R] ? sols[k][GP_R] : kv[GP_R], v;
+                if(cs[GP_R]) { char b[96]; m2_to_ascii(cs[GP_R], b, sizeof b); r = ev_value(b, &v) ? v : NAN; }
+                if(!isfinite(r)) { gp_conv = 0; break; }
+                if(fabs(r) < 1) { if(!gp_conv) gp_conv = 1; continue; }
+                gp_conv = -1;
+                sols[k][GP_INF] = NAN;
+                m2_free(res_e[k][GP_INF]); m2_free(res_d[k][GP_INF]);
+                res_e[k][GP_INF] = res_d[k][GP_INF] = NULL;
+            }
+        }
         for(int i = 0; i < form->nf; i++) if(cs[i]) asked[i] = 0;     /* given, in letters */
         if(m_only) asked[AP_U] = 0;        /* NOV3FIX1: no nth term shown without its n */
         res_first = 0;
@@ -4917,6 +4983,7 @@ static bool run_form(int which)
 
 bool x_formula_form(int which)
 {
+    LATE(formula);
     xform_load();                   /* SAVE1 */
     bool home = run_form(which);
     xform_save();
@@ -4925,6 +4992,7 @@ bool x_formula_form(int which)
 
 bool x_formula_menu(void (*behind)(void))
 {
+    LATE(formula);
     /* two lists: Mechanics, Normal Distribution; BACK in one returns to them */
     /* (PG09's forms are a list of their own: the earlier lists and their keys stay as they were) */
     static popitem_t const cats[4] = { { "Mechanics", NULL, POP_CHEVRON },

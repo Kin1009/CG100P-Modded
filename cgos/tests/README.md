@@ -42,6 +42,11 @@
   `SIM_LANG=en|fr|es|it|pt|nl`: CG100+ in that language; `SIM_OSLANG=..`: the language the OS is in;
   `SIM_LANGMISS=file`: every text drawn with no translation is added to the file.
 
+- v200paperstest.py (V200PAPERS): a sentence typed as a question prints it finds its tool in the first three rows, from HOME and in
+  Solve a Question; sentences in the suite's own words.
+- v110keystest.py (V110KEYS): keys and screens against the OS, as one table. Each line of `v110keys_ref/keys.txt` is a frame's
+  number, keys from HOME (+ off, Radian) and the rule (a line of the user's guide list) or group it checks; the last screen
+  must be that frame, pixel for pixel, the blinking cursor aside. A new case is one line and the OS's frame.
 - v200snaptest.py (V200SNAP): switching off and on. The power cut in every storage call of a save (simulator, SIM_CUT); the
   timing record and the kept screen on the PC; SHIFT AC and ON at many moments in cgemu, whose flash takes time (the branch
   its docstring names; CG_EMU_GO)
@@ -52,6 +57,10 @@
   restart in the emulator. `SIM_COUNTRY=int|pt|uk|us`: CG100+ and the OS in that country; `SIM_OSCOUNTRY=..`: the OS only
   (`none`: an OS that is not known). Without them the simulator is on United Kingdom, as every other suite was recorded.
   The emulator suites set Casio's own Country to United Kingdom first (`v101emu.CASIO_UK`): their flash is International.
+- v110fmstatstest.py (V110FMSTATS): Further Maths statistics as a student types it, from HOME: the parts of OCR MEI Y422 June
+  2023, 2024 and 2025 and Y432 June 2024 with the mark scheme's answers and method lines, the words that find each type (and
+  A-level words that must list A-level rows first), wrong input, + off. `v110fmstats_check.py` works the same answers out
+  with SymPy and mpmath.
 
 ## Speed (P1)
 
@@ -216,3 +225,11 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
 - A case with a 'pre' part runs Statistics first in the same SIM_STORE folder, then `IDLE` (the pause that saves), so
   Distribution's Conditions sees Statistics' last data (fn_stat.c's variables).
 - RanInt# in the simulator starts from the same seed every run, so the random lists are repeatable.
+
+## Further mechanics: Solve a Question's "Further: ..." mechanics types
+
+    python3 cgos/tests/v110fmmechtest.py [word]    the keys of parts of real MEI mechanics papers (Y421, Y431), typed from
+                                             HOME, against the mark scheme's answers and lines; the search words that find
+                                             each type; A-level first where both match; messages for values that can't be;
+                                             nothing of it with SIM_VANILLA=1
+    <venv with sympy>/python cgos/tests/v110fmmech_check.py   the same answers worked out again with SymPy

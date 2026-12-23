@@ -405,7 +405,7 @@ void dist_warning_show(void (*behind)(void))
     }
     popup_row(160, true, false, false);
     popup_badge(40, 158, 0, true);
-    os_text(OS_X + 67, OS_Y + 160, OSF_MENU, OS_WHITE, "OK");
+    os_text(OS_X + 67 + popup_num_dx(), OS_Y + 160, OSF_MENU, OS_WHITE, "OK");
     dupdate();
     int k;
     do k = key_wait();

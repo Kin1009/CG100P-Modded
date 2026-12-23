@@ -2109,7 +2109,7 @@ static bool e_model(A, uint8_t const *ch)
         ans_num("x=", xv, "");
     }
     if(plus) { snprintf(t, sizeof t, "After a long time y gets close to %s", cs); line(t, false); }
-    model_limits();
+    model_limits(plus ? 0 : k > 0 ? 1 : -1);
     return true;
 }
 

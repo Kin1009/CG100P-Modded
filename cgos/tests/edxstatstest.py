@@ -75,11 +75,15 @@ def par(f, xs):
 def joined(r): return ' | '.join(r['texts'])
 
 
+N = None
 PICK = ['HOME', 'CATALOG'] + word('question') + ['EXE']
 def form(t, *f):
     """a type by its words, its fields: None empty, a number: that many DOWN in a choice, else typed"""
     ks = PICK + word(t) + ['EXE']
-    own = {'conditional': 7, 'binomial distribution': 10, 'normally distributed': 10}.get(t, 99)      # Edexcel's extra rows: UP from Execute
+    # (V110MATHS3's rows, both boards': Two Events' neither (last here) and ratio, a second known x, the mean and variance given)
+    if t == 'conditional': f = f[:7] + (f[11], N) + f[7:11]
+    elif t in ('binomial distribution', 'normally distributed'): f = f[:9] + (N, N if t[0] == 'b' else 0, N) + f[9:]
+    own = {'conditional': 9, 'binomial distribution': 13, 'normally distributed': 13}.get(t, 99)      # Edexcel's extra rows: UP from Execute
     if len(f) > own: f, more = f[:own], f[own:]
     else: more = ()
     for v in f: ks += ['EXE'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
@@ -93,7 +97,6 @@ def every(ks, board=1):
     a = ' | '.join(t for f in r['frames'][len(ks):] for x, y, t in f)
     return a, '\n'.join(run(ks + ['TOOLS', 'EXE'], board)['work'])
 
-N = None
 # (name, keys, the answers wanted, method lines wanted in the Working)
 CASES = [
     #--- Venn Diagram
@@ -211,9 +214,24 @@ for s in ('Negative: as ___ increases,', 'follow a curve', 'highest or lowest', 
 t = pages('DOWN DOWN DOWN EXE', 0)
 check('AQA: no Statistics Help', 'Statistics Help' not in t and 'Exact Values' in t)
 t = ' '.join(x for f in run(PICK + ['PGDOWN'] * 10, 0)['frames'] for _, _, x in f)
-check('AQA: none of the new types', not any(s in t for s in ('Venn Diagram', 'Two-Way Table', 'Two Normals', 'Expected Profit', 'Same P(S', 'Curve on a Histogram')), t[-300:])
+check('AQA: none of the new types', not any(s in t for s in ('Two-Way Table, Venn', 'Two Normals', 'Expected Profit', 'Same P(S', 'Curve on a Histogram')), t[-300:])
 t = ' '.join(x for f in run(PICK + word('conditional') + ['EXE'] + ['DOWN'] * 8, 0)['frames'] for _, _, x in f)
 check('AQA: Two Events as it was', 'Independent:' in t and 'given not' not in t and 'Neither' not in t)
+#--- the searches (V110MATHS3's types have the same words): Edexcel's own first, AQA's cars never with this board
+def first(q, b, home=False):
+    r = run((['HOME', 'CATALOG'] if home else PICK) + word(q), b)
+    return [t for y, t in sorted((y, t) for x, y, t in r['last'] if x in (44, 67) and y >= 72)]
+for q, w in (('venn', 'Venn Diagram'), ('venn diagram', 'Venn Diagram'), ('two way table', 'Two-Way Table, Venn'), ('diagram', 'Venn Diagram'), ('sine model', 'Sine or Cosine Model'), ('rod peg', 'Ladder')):
+    for h in (False, True):
+        t = first(q, 1, h)
+        check('Edexcel finds its own: %s%s' % (q, ', HOME' if h else ''), t and t[0].startswith(w) and not t[0].startswith('Venn Diagram:'), t)
+check('AQA finds its own: venn', first('venn', 0)[0] == 'Venn Diagram: Three Sets')
+check('Large data set: the cars with AQA only', 'Cars' in first('large data set', 0)[0] and not any('Cars' in t for q in ('large data set', 'emissions', 'cars') for h in (False, True) for t in first(q, 1, h)))
+t = ' '.join(x for f in run(PICK + ['PGDOWN'] * 25, 1)['frames'] for _, _, x in f)
+check('... and in its list', 'Two-Way Table, Venn' in t and 'Cars' not in t)
+#--- the estimate uses every one of the terms shown when the series has no constant: by hand 0.2/3-0.04/9+0.002/9
+a, w = every(PICK + word('binomial expansion') + ['EXE', 'FRAC'] + tok('6x') + ['DOWN'] + tok('(3+x)²') + ['EXE', '3', 'EXE'] + tok('0.1') + ['EXE'] * 5)
+check('6x/(3+x)^2, 3 terms at 0.1 = 0.0624444', '0.06244444' in a, a[:300])
 t = ' '.join(x for f in run(PICK + word('binomial distribution') + ['EXE'] + ['UP'] * 4, 0)['frames'] for _, _, x in f)
 check('AQA: Binomial Distribution as it was', 'Aim' not in t)
 print('passed %d of %d' % (passed, total))
