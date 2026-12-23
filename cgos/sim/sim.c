@@ -635,6 +635,15 @@ static int file_fail(int op, char const *call, char const *n, int size)
     ELOG(elog_file, op, rc, size, n);
     return rc;
 }
+/* V200KINFIX (Kin1009's): SIM_CUTAT=N: the power goes at the Nth part written (half of it is), delete or rename (not done)
+   of a file whose name starts with SIM_CUTIN ("" any): memfilestest.py */
+static bool cut_here(char const *n)
+{
+    static int left = -1;
+    if(left < 0) left = getenv("SIM_CUTAT") ? atoi(getenv("SIM_CUTAT")) : 0;
+    char const *in = getenv("SIM_CUTIN") ? getenv("SIM_CUTIN") : "";
+    return left && !strncmp(n, in, strlen(in)) && !--left;
+}
 static FILE *store_open(char const *n, char const *mode)
 {
     char path[512];
@@ -785,6 +794,7 @@ int file_delete(char const *n)
     FILE_BUSY(1); FILE_BUSY(-1);
     if(clocklog_on()) fprintf(stderr, "FILE DELETE %s at %u\n", n, sim_now);
     if(!getenv("SIM_STORE")) return -1;
+    if(cut_here(n)) _exit(9);
     sim_path(path, sizeof path, n);     /* V1APPS2: folders in folders */
     return remove(path) ? -1 : 0;
 }
@@ -795,6 +805,7 @@ int file_rename(char const *from, char const *to)
     char a[512], b[512];
     if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE RENAME %s %s\n", from, to);
     if(!getenv("SIM_STORE")) return -1;
+    if(cut_here(from)) _exit(9);
     snprintf(a, sizeof a, "%s/%s", getenv("SIM_STORE"), from);
     snprintf(b, sizeof b, "%s/%s", getenv("SIM_STORE"), to);
     for(char *p = a; *p; p++) if(*p == '\\') *p = '/';
@@ -873,9 +884,11 @@ int file_write_part(char const *n, int offset, void const *d, int size, int tota
     cost_write += size;
     FILE *f = store_open(n, offset ? "r+b" : "wb");
     if(!f) return size;
+    bool cut = cut_here(n);
     fseek(f, offset, SEEK_SET);
-    fwrite(d, 1, size, f);
+    fwrite(d, 1, cut ? size / 2 : size, f);
     fclose(f);
+    if(cut) _exit(9);
     return size;
 }
 
