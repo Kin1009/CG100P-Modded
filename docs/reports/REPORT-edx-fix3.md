@@ -72,3 +72,7 @@ takes letters, so the checks that it refuses them are gone.
 edx-fix2 (97eacc0f, with main 815472da) is merged in. Exponential Model has both sides' new lines (two models equal; what the constants
 mean): four of lettertest's frames were recorded again for that. The words REPORT-edx-fix2.md asks for are in homesearch.c, Edexcel's
 table only, with cases in edxsearch_words.txt; "n up to" alone is too general and was left out.
+
+Joined: CGOS.g3a 3,382,152 bytes (815472da built here: 3,336,880; limit 3,584,000), fixed memory +2,352 bytes over it. 53 suites near
+the changes: none worse than main. The lost parts of 9MA0/01 give the same answers and lines as on edx-fix2 (99 of 100, 10(b) lists
+0 and 180 too), and those of 9MA0/02 all give the lines the scheme asks for. Not blind.
