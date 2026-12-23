@@ -108,3 +108,26 @@ Could go next (not done):
   branches change too: after they are in.
 - "Below a level for how long in each turn" (r_below) and "Refine the model" (r_middle), 9MA0/02 Oct21 Q15c, d: 3,352 bytes.
 - The normal's equation given, find p and q (e_given_line), Q8b: 2,204. Sectors in letters (sector_letters), Q6: 2,096.
+
+## Joined with edx-fix4
+
+edx-fix4's ad291fc8 merged: 3,402,440 bytes, 20,272 over it (3,382,168); fixed memory 581,624. 54 compiler warnings, as main.
+
+- Edexcel's extra rows: one list, MORES (x_eqx.c). The build stops if ef[] can't hold them, or if one of its types has a form of its own
+  in eforms[] (its rows would never show). Both were tried. ef[] is 135, what they take (it was 141). This branch's rows stay in eforms[]:
+  those forms are Edexcel's own from the first row (Assumptions differs in its only row), so there was nothing to move.
+- One set of helpers: edx-fix4's nb (a number into text) and sy (a line of Working). shortcall.h's twin of num is gone; 39 pairs of
+  snprintf and line are now sy. Both branches changed only t_model and t_btest in x_solve.c, in different lines, and no function of
+  x_solve_in.h or x_paper2.h.
+- lettertest reads MORES; 3,220 checks (main 3,198, this branch 2 fewer, edx-fix4 24 more).
+- Seen in the replay: "number was the same" and "interpret" list one more row; the tool used is where it was. "Improve the model" in Explain,
+  Mechanics is "Improve the model (pulleys)", as on this branch before.
+
+The compiler flags change how the same code is laid out and what is inlined, not what it does: -fno-guess-branch-probability on the
+packed files, -fno-ipa-sra and -fno-inline-functions-called-once on x_solve.c. They were worth 17 KB of x_solve.c on this branch alone;
+edx-fix4's noinline helpers do most of that now, and they save 1.4 KB there. The suites test the simulator, which is not built with them,
+so they don't check the flags. The calculator's speed was not measured. On this PC, with the packed files built -Os with and without the
+first two: opening Solve a Question takes 0.9 % fewer instructions, 9MA0/31 Oct21 Q6(a) 0.6 % more.
+
+Tests on the join: 117 suites, none worse than main; edxhunttest 166. All 104 key sequences of the four October 2021 papers give the same
+solutions as on the branch that mended them. The full run was not done.
