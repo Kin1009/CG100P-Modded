@@ -3054,20 +3054,50 @@ static void rg_sing(cx e, int s, cx *pts, int *n, int depth)
     for(int i = 0; i < c_n(e); i++) rg_sing(c_arg(e, i), s, pts, n, depth + 1);
 }
 
-/* f as x -> p from one side (side -1 from the left, 1 from the right; p infinite: x -> p) */
-static int rg_side(cx f, int s, double p, int side, double *L)
+/* f as x -> p from one side (side -1 from the left, 1 from the right; p infinite: x -> p): 0 to a number L, 1 or -1 to
+   infinity, 2 not told. A logarithm is slow (3-1/(ln x-2) goes to 3 as x -> 0, and is 3.04 at 1E-9): then from 1E-37 to
+   1E-300 away, each twice as many powers of 10 as the one before */
+static bool rg_slow;
+/* four values nearer and nearer, what they tell: as rg_side, or 3: not there yet, L where their steps lead */
+static __attribute__((noinline)) int rg_tell(cx f, int s, double p, int side, int far, double tol, double *v, double *L)
 {
-    double v[4];
+    static int16_t const e[3][4] = { { -3, -5, -7, -9 }, { 2, 4, 6, 8 }, { 38, 75, 150, 300 } };
+    bool fin = isfinite(p);
+    double k = fin ? side * fmax(1, fabs(p)) : p > 0 ? 1 : -1;
     for(int i = 0; i < 4; i++) {
-        double x = isfinite(p) ? p + side * fmax(1, fabs(p)) * pow(10, -3 - 2 * i) : p > 0 ? pow(10, 2 + 2 * i) : -pow(10, 2 + 2 * i);
-        v[i] = f_at(f, s, x);
+        int g = far ? fin ? -e[2][i] : e[2][i] : e[!fin][i];
+        v[i] = f_at(f, s, (fin ? p : 0) + k * pow(10, g));
     }
     if(isinf(v[3]) && !isnan(v[2])) return v[3] > 0 ? 1 : -1;
     if(!isfinite(v[1]) || !isfinite(v[2]) || !isfinite(v[3])) return 2;
-    double d1 = v[2] - v[1], d2 = v[3] - v[2];
-    if(fabs(d2) <= 1e-6 * (1 + fabs(v[3]))) { *L = v[3]; return 0; }
-    if((d1 > 0) == (d2 > 0) && fabs(d2) >= 0.5 * fabs(d1)) return d2 > 0 ? 1 : -1;
-    if(!rg_was && fabs(d2) <= 0.2 * fabs(d1)) { double r = d2 / d1; *L = v[3] + d2 * r / (1 - r); return 0; }     /* EDXALG: 5/(2x-9), still 2.5E-8 away */
+    double d1 = v[2] - v[1], d2 = v[3] - v[2], r = d2 / d1;
+    *L = v[3];
+    if(fabs(d2) <= tol * (1 + fabs(v[3]))) return 0;
+    if(r >= (far ? 1.2 : 4)) return d2 > 0 ? 1 : -1;
+    *L += d2 * r / (1 - r);
+    return fabs(r) <= 0.2 ? 3 : far && !(r > 0 && r < 0.75) ? 2 : 4;
+}
+static int rg_side(cx f, int s, cx at, double p, int side, double *L)
+{
+    double v[4];
+    bool fin = isfinite(p);
+    rg_slow = false;
+    int k = rg_tell(f, s, p, side, 0, 1e-6, v, L), e0 = cas_error;
+    if(k == 3) {
+        if(rg_was) return 2;
+        double w = !fin || p == 0 ? f_at(f, s, fin ? side * 1e-60 : p > 0 ? 1e60 : -1e60) : NAN;     /* EDXALG: 5/(2x-9), still 2.5E-8 away */
+        if(fabs(w - *L) < 1e-3) *L = w;             /* (rt x+2)/(2rt x-3): 0.5000026 without it */
+        return 0;
+    }
+    if(k != 4) return k;
+    if(fin && p != 0) f = cas_simplify(cas_subst(f, s, c_add(at, c_sym(s))));
+    if(cas_error) { cas_error = e0; return 2; }
+    k = rg_tell(f, s, fin ? 0 : p, side, 1, 1e-9, v, L);
+    if(k < 3) return k;
+    for(int q = 1; q < 7; q++) {                    /* a simple number that the values go to at that rate */
+        double c = round(*L * q) / q;
+        if(fabs(c - *L) < 1e-3 && fabs((v[3] - c) / (v[2] - c) - (v[2] - c) / (v[1] - c)) < 0.02) { *L = c; rg_slow = true; return 0; }
+    }
     return 2;
 }
 /* the limit's exact value where it can (else the decimal) */
@@ -3075,17 +3105,18 @@ static cx rg_limval(cx f, int s, cx at, double p, double L, int side)
 {
     int e0 = cas_error, w0 = cas_work_n();
     cx r = 0;
-    if(at) r = cas_limit(f, s, at);
+    if(rg_slow) ;
+    else if(at) r = cas_limit(f, s, at);
     else { int st = 2; r = cas_limit_inf(f, s, side, &st); if(st) r = 0; }
     if(cas_error || (r && !(fabs(cas_eval(r, NULL) - L) <= 1e-6 * (1 + fabs(L))))) { cas_error = e0; r = 0; }
-    if(!r && at) { r = cas_limit_num(f, s, at); if(cas_error || (r && !(fabs(cas_eval(r, NULL) - L) <= 1e-6 * (1 + fabs(L))))) { cas_error = e0; r = 0; } }
+    if(!r && at && !rg_slow) { r = cas_limit_num(f, s, at); if(cas_error || (r && !(fabs(cas_eval(r, NULL) - L) <= 1e-6 * (1 + fabs(L))))) { cas_error = e0; r = 0; } }
     cas_work_trim(w0);
     (void)p;
     if(!r) {
         if(fabs(L) < 1e-6) L = 0;
         if(fabs(L - round(L)) < 1e-6 * (1 + fabs(L))) L = round(L);
-        if(L == floor(L) && fabs(L) < 1e9) r = c_int((int64_t)L);
-        else r = c_flt(L);
+        for(int q = 1; q < 7 && !r && fabs(L) < 1e9; q++) if(fabs(L * q - round(L * q)) < 1e-12 * (1 + fabs(L))) r = c_rat((int64_t)round(L * q), q);
+        if(!r) r = c_flt(L);
     }
     return r;
 }
@@ -3199,8 +3230,8 @@ static bool rg_run2(cx f, int s, cx a, cx b)
             }
         }
         double L = 0;
-        if(i > 0) { RG.lk[i] = rg_side(f, s, p, isfinite(p) ? -1 : 1, &L); if(!RG.lk[i]) RG.lv[i] = rg_limval(f, s, RG.x[i], p, L, 1); }
-        if(i < n - 1) { RG.rk[i] = rg_side(f, s, p, isfinite(p) ? 1 : -1, &L); if(!RG.rk[i]) RG.rv[i] = rg_limval(f, s, RG.x[i], p, L, -1); }
+        if(i > 0) { RG.lk[i] = rg_side(f, s, RG.x[i], p, isfinite(p) ? -1 : 1, &L); if(!RG.lk[i]) RG.lv[i] = rg_limval(f, s, RG.x[i], p, L, 1); }
+        if(i < n - 1) { RG.rk[i] = rg_side(f, s, RG.x[i], p, isfinite(p) ? 1 : -1, &L); if(!RG.rk[i]) RG.rv[i] = rg_limval(f, s, RG.x[i], p, L, -1); }
     }
     /* each piece: defined at its middle?, its values, checked by values inside */
     int no = 0, nd = 0;
@@ -3220,7 +3251,7 @@ static bool rg_run2(cx f, int s, cx a, cx b)
         if(fin < 25) return rg_fail("f is undefined in places");
         RG.piece[i] = true;
         cx v1, v2; double d1v, d2v; bool c1, c2;
-        if(!rg_end(i, 1, &v1, &d1v, &c1) || !rg_end(i + 1, -1, &v2, &d2v, &c2)) return rg_fail("f has no limit at an end: give From, To");
+        if(!rg_end(i, 1, &v1, &d1v, &c1) || !rg_end(i + 1, -1, &v2, &d2v, &c2)) return rg_fail("Can't tell where f goes at an\nend: give From, To");
         ivl_t *o = &RG.out[no++];
         if(d1v <= d2v) *o = (ivl_t){ v1, v2, d1v, d2v, c1, c2 };
         else *o = (ivl_t){ v2, v1, d2v, d1v, c2, c1 };
@@ -3350,20 +3381,27 @@ static void rg_summary(char const *fname, char const *sname, bool ends_given)
     tb_put("Interval:", &b);
     rg_extreme_line(0, sname, sname);
     rg_extreme_line(1, sname, sname);
-    /* the given ends where f is undefined: left out */
-    int nu = 0, ui[2];
-    if(ends_given) {
-        if(RG.x[0] && !RG.def[0]) ui[nu++] = 0;
-        if(RG.x[RG.n - 1] && !RG.def[RG.n - 1]) ui[nu++] = RG.n - 1;
-    }
-    if(nu) {
+    /* the given ends, and the x between them, where f is undefined: left out; an end left open is the question's own */
+    bool out = false;
+    for(int k = 0; k < 2 && ends_given; k++) {
+        int nu = 0, ui[RG_N];
+        for(int i = 0; i < RG.n; i++) {
+            bool end = !i || i == RG.n - 1;
+            if(RG.def[i] || !RG.x[i] || (!end && !(RG.piece[i - 1] && RG.piece[i]))) continue;
+            if((end && rg_open & (i ? 2 : 1)) != !k) continue;
+            ui[nu++] = i;
+        }
+        if(!nu || nu > 4) continue;
+        out = true;
         memset(&b, 0, sizeof b);
-        tb(&b, (!(ui[0] == 0) || rg_open & 1) && (ui[nu - 1] == 0 || rg_open & 2) ? "Not in the domain: x = " : "f is undefined at x = "); tbv(&b, RG.x[ui[0]]);
-        if(nu > 1) { tb(&b, " and x = "); tbv(&b, RG.x[ui[1]]); }
+        tb(&b, k ? "f is undefined at x = " : "Not in the domain: x = ");
+        for(int i = 0; i < nu; i++) { if(i) tb(&b, i == nu - 1 ? " and x = " : ", "); tbv(&b, RG.x[ui[i]]); }
         tb_put("", &b);
+    }
+    if(out) {
         memset(&b, 0, sizeof b);
         tb(&b, "The range is for ");
-        tb_ineq(&b, &RG.dom[0], "x");
+        tb_list(&b, RG.dom, RG.ndom, "x");
         tb_put("", &b);
     }
     for(int i = 0; i < RG.n; i++) {
