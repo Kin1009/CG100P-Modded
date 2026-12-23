@@ -113,6 +113,9 @@ CASES = [
  (MOV, 'Equation before=x^2; Equation after=(x+3)^2', {'Translation': '3 left', 'Vector, top (x)': '-3', 'Vector, bottom (y)': '0'}, q('aqa-jun23-2H 26c')),
  (MOV, 'New graph=-f(x); Equation before=y=x^2', {'Reflection in the': 'x-axis', 'New equation, y': '-x2'}, q('aqa-jun23-2H 26b')),
  (MOV, 'Point on=(180,0); It moves to=(90,-5)', {'Translation': '90 left, 5 down', 'New graph, y': 'f(x+90)-5'}, {}),
+ (MOV, 'Point on=(0.6,3); It moves to=(0.6,-3)', {'Reflection in the x-axis, y': '-f(x)', 'Translation': '6 down', 'New graph, y': 'f(x)-6'}, q('edx-nov22-3H 23b')),      # one point: a reflection fits as well
+ (MOV, 'Point on=(-4,1); It moves to=(4,1)', {'Reflection in the y-axis, y': 'f(-x)', 'Translation': '8 right'}, {}),
+ (MOV, 'Point on=(2,5); It moves to=(-2,-5)', {'Half turn about O, y': '-f(-x)', 'Translation': '4 left, 10 down'}, {}),
  (MOV, 'New graph=f(x-1)+4; Point on=(3,-2); Equation before=x^2-2x', {'(3, -2) goes to': '(4, 2)', 'New equation, y': 'x2-4x+7'}, {}),     # (x-1)^2-2(x-1)+4
  (CUR, '1st point=(1,4); 2nd point=(5,12)', {'Gradient, estimate': '2.00', 'It represents': 'speed at that time'}, dict(miss='1st point=(1,4)', bad='1st point=(1,4); 2nd point=(1,9)')),
  (CUR, 'The graph is=Speed; 1st point=(1,10); 2nd point=(4,4)', {'Gradient, estimate': '-2.00', 'It represents': 'acceleration at that time'}, {}),

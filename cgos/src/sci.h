@@ -102,7 +102,8 @@ enum {  SF_POS = 1,         /* more than 0 */
         SF_LOG = 32768,     /* a logarithm (dB): answered with 3 figures or more, 106 not 110 */
         SF_EXPR = 65536,    /* a calculation or formula as the question prints it (one a form): sci_ex, sci_ex_value */
         SF_LETTER = 131072,     /* a row for letter number .on of that formula, shown once it has one; "%c" in its name is the letter */
-        SF_ALG = 262144 };      /* algebra as printed, with letters, = < > and commas (SCI_NALG a form): sci_alg */
+        SF_ALG = 262144,        /* algebra as printed, with letters, = < > and commas (SCI_NALG a form): sci_alg */
+        SF_CAPS = 524288 };     /* with SF_ALG: a diagram's letters, drawn as capitals */
 
 typedef struct {
     char sym;

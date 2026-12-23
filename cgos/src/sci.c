@@ -1328,7 +1328,7 @@ static void draw_form(void)
         eq_put(ux, ly + 3, OSF_MENU, fg, u);
         if(lit) pencil(y);
         if(isnan(S->v[i])) { if(f->ph && x + os_text_width(OSF_MENU, f->ph) < ux - 6) eq_put(x, y + 3, OSF_MENU, lit ? fg : GREY, f->ph); continue; }
-        if(f->flags & (SF_EXPR | SF_ALG)) ex_flat(ex_of(i), t, sizeof t);
+        if(f->flags & (SF_EXPR | SF_ALG)) { bool lw = m2_lower; m2_lower &= !(f->flags & SF_CAPS); ex_flat(ex_of(i), t, sizeof t); m2_lower = lw; }
         else if(mr[0]) sci_pretty(S->txt[i], t, sizeof t); else { typed_text(S->txt[i], t, sizeof t); neg(t); }
         int room = lit && many ? ux - 21 : ux - 6, w = os_text_width(OSF_MENU, t), le = 18 + os_text_width(OSF_MENU, fname(i)) + 8;
         if(x + w > room) x = room - w > le ? room - w : le;         /* a long one starts further left */
@@ -1821,7 +1821,8 @@ static int enter_expr(int i, int first)
     field_printed = true;
     int rc = E_BACK;
     char *ex = ex_of(i);
-    bool alg = F->f[i].flags & SF_ALG;
+    bool alg = F->f[i].flags & SF_ALG, lw = m2_lower;
+    m2_lower &= !(F->f[i].flags & SF_CAPS);
     if(first >= 0) {
         field_type(&c, first, draw_form);
         if(field_popup_key(first) && m2_empty(e)) goto out;
@@ -1867,6 +1868,7 @@ static int enter_expr(int i, int first)
         break;
     }
 out:
+    m2_lower = lw;
     field_printed = false;
     te = NULL;
     m2_free(e);
