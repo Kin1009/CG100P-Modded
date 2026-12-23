@@ -1858,6 +1858,21 @@ static bool t_trans(A)
         fw("y = " R0, g);
         if(cas_error) return fail("Math ERROR", NULL, F);
         S->value(plab("y="), h);
+        /* a power of x: a stretch in y is one in x too (7357/2 Jun22 Q8b: are both correct?) */
+        double f1 = ev_at(f, S_X, 1, -1, 0), f2 = ev_at(f, S_X, 2, -1, 0), f3 = ev_at(f, S_X, 3, -1, 0), e = f2 / f1 > 0 ? log2(f2 / f1) : 0;
+        if(n == 1 && k > 0 && k != 1 && isfinite(f1) && isfinite(f3) && fabs(e) > 0.1 && fabs(f3 - f1 * pow(3, e)) < 1e-9 * fabs(f3)) {
+            next_part();
+            head("In the x-direction instead");
+            cx kx = sm(c_pow(v[0], c_neg(c_div(c_int(1), nice(e)))));
+            if(kx && !cas_error) {
+                line("The curve is a power of x, so one stretch does it either way:", false);
+                fw("scale factor " R0 " parallel to the y-axis, or " R1 " parallel to the x-axis", v[0], kx);
+                fw("x" DIV R0 " for x: y = " R1, kx, h);
+                line("Both are correct", false);
+                fa(plab("Or in x: "), "scale factor " R0, kx);
+            }
+            cas_error = 0;
+        }
     }
     return !cas_error || fail("Math ERROR", NULL, -1);
 }
