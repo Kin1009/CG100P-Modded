@@ -1819,7 +1819,7 @@ static bool t_fpdf(A, uint8_t const *ch)
             cas_error = 0;
             for(int j = 0; j < ns; j++) { cx v = c_type(so) == C_LIST ? c_arg(so, j) : so; if(c_free_of(v, S_I) && fabs(fval(v) - m) < 1e-7) ex = v; }
         }
-        if(ex) { fw("m = " R0, ex); S->value(plab("Median="), ex); }
+        if(ex) { fw("m = " R0, ex); if(c_type(ex) != C_NUM) sy("(= %s)", gn(m, 5)); S->value(plab("Median="), ex); }
         else { sy("m = %s", gn(m, 5)); an("Median=%s", gn(m, 5)); }
         if(a[9][0]) {
             double g, h = .5;
