@@ -329,6 +329,8 @@ static bool t_connect(A, uint8_t const *ch)
         double w = cas_eval(Wp, NULL), h = cas_eval(c_mul(m2, G), NULL), fr = cas_eval(c_mul(mu, N1), NULL);
         if(set == 1 || (isfinite(w) && w - h <= fr)) {
             line("a<0: friction can hold it, so it stays at rest", false);
+            line("Then a=0 and friction is less than its most, so not the lines above: the hanging one is at rest", false);
+            sy("T = %s" MTM "g = %s N", mt(m2), mt(sm(c_mul(m2, G))));
             answer_text("At rest: a=0");
             carry_num("a=", 0);
             mans("T=", sm(c_mul(m2, G)), "N");
@@ -714,7 +716,12 @@ static bool t_moments(A, uint8_t const *ch)
     for(int k = 1; k < n; k++) if(F[k].up) *(at[k] == RA ? &r1 : &r2) = cas_eval(F[k].f, sv);
     if(!one && isfinite(r1) && isfinite(r2) && f[P1] && f[Q2] && n == 3 && !c_cmp(f[P1], f[Q2]))
         line("The supports are the same distance from the middle, so by symmetry R" S1 "=R" S2, false);
-    if((isfinite(r1) && r1 < -1e-9) || (isfinite(r2) && r2 < -1e-9)) line("A minus: that support pulls down (a chain, a hinge)", false);
+    if((isfinite(r1) && r1 < -1e-9) || (isfinite(r2) && r2 < -1e-9)) {
+        /* (a reaction can't pull: on a support that only holds up, it is no longer at rest) */
+        sy("R%s is negative: a support can only push up, so the beam tips about support %s", r1 < -1e-9 ? S1 : S2, r1 < -1e-9 ? "2" : "1");
+        line("(right only if that end is held down, by a chain or a hinge)", false);
+        an("It tips about support %s", r1 < -1e-9 ? "2" : "1");
+    }
     if(isfinite(L) && isfinite(w) && isfinite(r2)) {
         if(fabs(L - was_l) < 1e-9 && fabs(w - was_w) < 1e-6 * w && fabs(r2 - was_r) > 1e-6) {
             char x[40], y[40];

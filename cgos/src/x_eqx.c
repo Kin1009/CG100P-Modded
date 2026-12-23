@@ -4250,8 +4250,15 @@ static bool run_cmd(char const *cmd)
         cx h = work_find("h=");
         add_fit("Estimate=", v);
         if((c_type(v) == C_NUM || c_type(v) == C_FLT) && c_float(v) < 0) {
-            add_text("Below the x-axis: Area=|Estimate|", true);
-            add_fit("Area=", c_flt(-c_float(v)));
+            /* (all of it below, or the curve crosses the axis and |estimate| is no area) */
+            cx o = work_find("Ordinates:");
+            bool up = false;
+            for(int i = 0; o && i < c_n(o); i++) if(cas_eval(c_arg(o, i), NULL) > 1e-9) up = true;
+            if(up) add_text("The curve crosses the x-axis: this is not the area", true);
+            else {
+                add_text("Below the x-axis: Area=|Estimate|", true);
+                add_fit("Area=", c_flt(-c_float(v)));
+            }
         }
         res_head = nrows;
         if(trap_strips > 0) {
@@ -4426,7 +4433,7 @@ static bool run_cmd(char const *cmd)
     }
     for(int i = 0; i < cas_work_n() && (which == X_TRAP || which == X_FIXED || which == X_NEWTON); i++) {
         char const *l = cas_work_label(i);
-        if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram"))) add_text(l, true);
+        if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram") || strstr(l, "in radians"))) add_text(l, true);
     }
     /* NOV0FIX3: no "OK: put it in the Calculate line" (nov0: nobody needs it); Small Angles without
        "Calculus: x in radians" (its approximations are radian ones by nature) */
