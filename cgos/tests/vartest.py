@@ -399,7 +399,7 @@ with Store(rows) as s:
           str((wrong, sorted(after))))
 # Store List puts the table's column in the shared list; Statistics shows it
 with Store([lst(0, [9], b'OLD')]) as s:
-    sim(F3 + 'DOWN DOWN OK RIGHT TOOLS DOWN DOWN DOWN DOWN DOWN DOWN OK OK HOME', s.dir, 'gt')
+    sim(F3 + 'DOWN DOWN OK RIGHT TOOLS DOWN DOWN DOWN DOWN DOWN DOWN OK 1 EXE HOME', s.dir, 'gt')
     got = list_in(saved(s), 0)
     check('gt: Store List (y1 column)', got == ([-4, -3, 0, 5, 12], b'OLD'), repr(got))
     with Store([lst(0, [-4, -3, 0, 5, 12], b'OLD')]) as t:

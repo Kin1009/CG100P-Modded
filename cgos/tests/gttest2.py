@@ -43,8 +43,8 @@ for p, x in list(idx.items()) + list(mine.items()):
             # them, scales 0) is what puts those slivers where they are
             setup = setup + ('NEXTTAB 3 AC MINUS 0 DOT 1 7 6 EXE OK AC 9 DOT 1 5 8 EXE OK AC 0 EXE DOWN OK AC MINUS 0 DOT 3 4 9 EXE OK AC 1 1 DOT 3 0 6 EXE OK AC 0 EXE BACK BACK').split()
         if '/catalog/' in p:
-            # the OS's Catalog History had entries in it (pick one from the header row)
-            setup = setup + 'UP CATALOG 2 1 1 DOWN'.split()
+            # the OS's Catalog History had entries in it (pick one, and drop the entry)
+            setup = setup + 'CATALOG 2 1 1 BACK'.split()
         if p.startswith(('Graph&Table/survey/tab1', 'Graph&Table/survey/tab0-nexttab')):
             # the OS had been left with the View Window 0..11 by -50..1100 (scale 100)
             setup = setup + ('NEXTTAB 3 AC 0 EXE OK AC 1 1 EXE OK AC 1 EXE DOWN OK AC MINUS 5 0 EXE OK AC '

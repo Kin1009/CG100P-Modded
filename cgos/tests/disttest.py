@@ -45,6 +45,10 @@ def sim_keys(x):
     if 'png' in x: return x['keys']
     wf = x['path'].split('/')[1]
     k = x['keys'][1:]
+    if '/tab3' in x['path']:
+        # (tab3 is NEXTTAB on the last tab, which does nothing; the bar was away since the Settings frames, as below)
+        i = len(k) - 1 - k[::-1].index('NEXTTAB')
+        k = k[:i] + ['SETTINGS', 'BACK'] + k[i:]
     if wf == 'survey2':
         return k if '/tab0/' in x['path'] else SURVEY + k
     if wf == 'survey':

@@ -26,6 +26,7 @@
 #include "osfont.h"
 #include "math2d.h"
 #include "catalog.h"
+#include "conic.h"
 #include "homesearch.h"     /* V110SEARCH: home_open_app */
 #include "err_assets.h"
 #include "eval.h"
@@ -74,6 +75,7 @@ typedef struct {
     value_t val;            /* the value (for FORMAT) */
     bool decimal;           /* shown as a decimal now */
     bool mixed;             /* shown as a mixed fraction now */
+    bool eng;               /* V110KEYS: shown by ENG or Reverse ENG now */
     bool symbolic;      /* a symbolic result (cas_line): FORMAT leaves it alone */
     expr_t **work;      /* + mode: the method lines (FORMAT / Tools > Show Working) */
     expr_t *exact;      /* Exact ln and e: the exact form FORMAT returns to */
@@ -103,6 +105,7 @@ static int edit = -1;       /* the history entry whose calculation line the curs
 #define ACTIVE (edit >= 0 ? hist[edit].expr : line)     /* the line being typed in */
 static int scroll;          /* rows of the history above the view */
 static int hscroll;         /* px of the input line scrolled off to the left */
+static bool line_del;       /* V110KEYS: the last key was DEL in it */
 static bool no_cursor;      /* behind a popup, or the blink's off phase: the cursor is hidden */
 static bool ins_was;        /* ARR1: INS was armed when the key being handled came */
 static int tab;             /* 0 Calculation, 1 Vector, 2 Matrix (NEXTTAB goes right, wraps) */
@@ -330,7 +333,7 @@ static int line_h_(expr_t const *e, bool result)
         }
         return h;
     }
-    return stack_up(e, result) + d + (result ? m2_ink_extra(e) : 0) + GAP;
+    return stack_up(e, result) + d + GAP;
 }
 #define line_h(e, r) line_h_((e), (r))
 
@@ -374,8 +377,10 @@ static void keep_visible(void)
     hint_update();
     int H = total_height();
     int k = sel >= 0 ? sel : edit >= 0 ? 2 * edit : -1;
-    /* HIST1 (measured): an empty input line at the bottom is scrolled 2 rows further */
-    if(k < 0 || k >= 2 * nhist) { scroll = H > VIEW ? H - VIEW + (m2_empty(line) && edit < 0 ? 2 : 0) : 0; return; }
+    /* HIST1 (measured): the input line at the bottom is scrolled 2 rows further. V110KEYS: typed in as well as empty,
+       and the lines above lit from there stay where they are */
+    int most = H > VIEW ? H - VIEW + 2 : 0;
+    if(k < 0 || k >= 2 * nhist) { scroll = most; return; }
     int t, h;
     line_span(k, &t, &h);
     if(os_extras && h > VIEW) {
@@ -388,7 +393,7 @@ static void keep_visible(void)
         if(t < scroll) scroll = t;
         if(t + h > scroll + VIEW) scroll = t + h - VIEW;
     }
-    if(scroll > (H > VIEW ? H - VIEW : 0)) scroll = H > VIEW ? H - VIEW : 0;
+    if(scroll > most) scroll = most;
     if(scroll < 0) scroll = 0;
 }
 
@@ -834,18 +839,25 @@ static void draw_typing(expr_t *e, int L, int w, bool active)
 {
     if(active) {
         /* Keep the cursor in view: measure where it lands, scroll, redraw */
-        m2_clip(-1000, -1000);
-        m2_draw(e, -hscroll, L, &cur);
-        int cx = m2_cursor_x;
+        int cx = w - hscroll;           /* V110KEYS: at the line's end it is the line's width: no pass for it */
+        if(cur.e != e || !e->n || cur.pos != e->n) {
+            m2_clip(-1000, -1000);
+            m2_draw(e, -hscroll, L, &cur);
+            cx = m2_cursor_x;
+        }
         /* ARR1: moving right, the line scrolls left 24 px at a time while the cursor would be
-           right of x 360, the blue ▶'s left (measured: 25 digits typed scroll 96 px and leave the
+           at x 360 or right of it, the blue ▶'s left (measured: 20 digits scroll 24 px, 25 digits typed scroll 96 px and leave the
            cursor at x 354; the scrape's long-scroll frames fit x 360-365) */
-        while(cx > at_right(360)) { hscroll += 24; cx -= 24; }
+        /* V110KEYS (measured): the character after the cursor stays in sight too; DEL starts over from the line's start */
+        int nx = cur.pos < cur.e->n && cur.e == e ? part_w(e, cur.pos, cur.pos + 1) : cur.e != e && !cur.e->n ? (cur.e->small ? 8 : 18) :
+                 cur.e->parent == e && (e->it[cur.e->parent_item].kind == IT_SQRT || e->it[cur.e->parent_item].kind == IT_NROOT) ? 6 : 0;
+        if(nx > 18 && cur.e == e && e->it[cur.pos].kind != IT_CHAR) nx = 18;
+        if(line_del) { cx += hscroll; hscroll = 0; }
+        while(cx + nx >= at_right(360)) { hscroll += 24; cx -= 24; }
         /* moving left, the line scrolls right 24 px at a time whenever the
            cursor would be left of x 318 (measured: it stays at x 318-336) */
-        while(cx < at_right(318) && hscroll > 0) { hscroll -= 24; cx += 24; }
+        while(cx < at_right(318) && cx + nx + 24 < at_right(360) && hscroll > 0) { hscroll -= 24; cx += 24; }
         if(hscroll < 0) hscroll = 0;
-        if(hscroll > w - CUR_MAX) hscroll = w > CUR_MAX ? w - CUR_MAX : 0;
         m2_clip(23, BOTTOM);
     }
     else if(sel >= 0) hscroll = 0;
@@ -854,9 +866,10 @@ static void draw_typing(expr_t *e, int L, int w, bool active)
     m2_whole_chars = true;
     /* ARR1: with the blue ▶ shown, a character that starts right of x 359 is left out (OS 02.20:
        "...890▶" without the next digit); one that starts before is drawn and the ▶ goes over it */
-    bool rmark = w - hs > at_right(378);
+    bool rmark = w - hs >= at_right(378);
     if(rmark) m2_last_start = at_right(359);
-    m2_draw(e, -hs, L, (active && !no_cursor) ? &cur : NULL);
+    cursor_t const none = { NULL, 0 };      /* V110KEYS (measured): no cursor behind a popup, the brackets still in colour */
+    m2_draw(e, -hs, L, active ? (no_cursor ? &none : &cur) : NULL);
     m2_last_start = 9999;
     m2_whole_chars = false;
     m2_clip_x(0, FR_W - 1);
@@ -877,7 +890,7 @@ void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y
     m2_clip_get(&oy0, &oy1, &ox0, &ox1);
     if(e != last) { last = e; hs = 0; }
     int room = x1 - x0;
-    bool over = w + 3 > room;                   /* (3: the cursor after the last character) */
+    bool over = w + (field_keep_x > 0 ? 17 : 3) > room;                 /* (3: the cursor after the last character; 17 V110KEYS, measured) */
     if(!over) hs = 0;
     else {
         if(c) {                                 /* where the cursor lands: nothing drawn */
@@ -906,6 +919,41 @@ void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y
     if(lmark) marker(x0 + field_lmark_dx, L, mark_left_fill, false);
     if(rmark) marker(x1 - 16, L, mark_right_fill, false);
     mk_lo = 23; mk_hi = -1;
+}
+
+/* V110KEYS (measured): a line that is no maths line (Distribution's fields, a list's, a sheet's or a
+   matrix's entry): whole items from the first one shown, no ◀ ▶; the cursor stays left of the last
+   column, and moving or deleting left keeps one item in view before it */
+void field_flat(expr_t const *e, cursor_t const *c, int x0, int x1, int L)
+{
+    static expr_t const *last;
+    static int first;
+    if(c && c->e != e) { field_line(e, c, x0, x1, L, -1000, 1000); return; }     /* inside a template */
+    if(e != last) { last = e; first = 0; }
+    int hs, w, up, down, ox0, ox1, oy0, oy1;
+    if(first > e->n) first = 0;
+    int pos = c ? c->pos : first;               /* no cursor (behind an error): as it was last shown */
+    if(c && first >= pos) first = pos > 0 ? pos - 1 : 0;
+    expr_t part = *e;
+    part.n = pos;
+    m2_measure(&part, &w, &up, &down);
+    for(;; first++) {
+        part.n = first;
+        if(first) m2_measure(&part, &hs, &up, &down);
+        else hs = 0;                            /* (an empty line measures as its box) */
+        if(first >= pos || w - hs <= x1 - x0 - 17) break;
+    }
+    m2_clip_get(&oy0, &oy1, &ox0, &ox1);
+    m2_clip_x(x0, x1);
+    m2_whole_chars = true;
+    m2_no_box = true;
+    cursor_t const none = { NULL, 0 };          /* (the brackets keep their colours) */
+    m2_value_line = e == conic_value_of;
+    m2_draw(e, x0 - hs, L, c ? c : &none);
+    m2_value_line = false;
+    m2_no_box = false;
+    m2_whole_chars = false;
+    m2_clip_x(ox0, ox1);
 }
 
 static void draw_screen(void)
@@ -969,7 +1017,7 @@ static void draw_screen(void)
             if(j && hist[i].val.kind == EVK_LIST && hist[i].val.n) x += 4;      /* LST1 (measured): "No Solution" ends at the screen's edge */
             if(j && w > RIGHT && (list_line(e) || wide_row(e))) {    /* LST1; EZ3: any answer too wide to break */
                 list_row(&hist[i], y, up, down, w, sel == 2 * i + j);
-                y += up + down + m2_ink_extra(e) + GAP;
+                y += up + down + GAP;
                 continue;
             }
             if(!j && i == edit) {                   /* edited in place: drawn as the input line is */
@@ -994,7 +1042,7 @@ static void draw_screen(void)
                 m2_clip_x(0, FR_W - 1);
                 if(!j && w > TEXT_END + 1) marker(at_right(361), y + up, mark_right_line, false);
             }
-            y += up + down + (j ? m2_ink_extra(e) : 0) + GAP;
+            y += up + down + GAP;
         }
         if(hist[i].area[0]) {                   /* PFIX3: the area's row, above the note */
             char const *nt = hist[i].area_alt && hist[i].area_dec[0] ? hist[i].area_dec : hist[i].area;
@@ -1090,7 +1138,7 @@ static void error_popup(char const *msg)
     else if(r1[0]) os_text_raw(OS_X + 46, OS_Y + 128, OSF_MENU, OS_BLACK, r1);
     dupdate();
     key_wait_release();
-    key_wait();
+    os_message_wait();
 }
 
 
@@ -1447,10 +1495,12 @@ static bool calc_ask(char const *title)
             popup_row(y, s, false, false);
             if(!k && !s) rule_above(0, y, false);
             popup_badge(40, y - 2, k, s);
-            os_text(OS_X + 67, OS_Y + y, OSF_MENU, s ? OS_WHITE : OS_BLACK, k ? "Cancel" : "OK");
+            os_text(OS_X + 67 + popup_num_dx(), OS_Y + y, OSF_MENU, s ? OS_WHITE : OS_BLACK, k ? "Cancel" : "OK");
         }
         dupdate();
+        os_hotkeys = true;
         int k = key_wait();
+        os_hotkeys = false;
         if(k == K_UP || k == K_DOWN) sel ^= 1;
         if(k == K_1 || k == K_2) { sel = k != K_1; break; }
         if(k == K_OK || k == K_EXE) break;
@@ -1524,7 +1574,7 @@ static void auto_ans(action_t const *a)
 {
     if(no_auto_ans || nhist == 0 || edit >= 0 || !m2_empty(line) || cur.e != line || !ans_fresh) return;
     bool op = (a->kind == A_TEXT && (!strcmp(a->text, "+") || !strcmp(a->text, "-")
-            || !strcmp(a->text, CH_MUL) || !strcmp(a->text, CH_DIV) || !strcmp(a->text, "\x7F\x54")))     /* WA1: the polar mark (cx1) */
+            || !strcmp(a->text, CH_MUL) || !strcmp(a->text, CH_DIV) || !strcmp(a->text, "\xE6\x91") || !strcmp(a->text, "\x7F\x54")))     /* WA1: the polar mark (cx1) */
             || a->kind == A_POW2 || a->kind == IT_POW
             || (a->kind == A_EXP10 && set_x10() == 0);      /* EZ1: ×10^ (Power) types ×: Ans×10^ (measured) */
     if(!op) return;
@@ -1564,23 +1614,25 @@ static void do_action(action_t const *a)
     if(a->kind == A_PASTE) { clip_paste(&cur); return; }
     /* NB1 (measured, OS 02.20): MINUS first in a ×10 exponent is its sign (2 EXP10 MINUS 3 is 2×10⁻³;
        CG100+ dropped it and answered 2000) */
-    static action_t const exp_sign = { K_MINUS, A_TEXT, "\x87" };
-    if(in_exp10() && cur.pos == 0 && a->kind == A_TEXT && !strcmp(a->text, "-")) a = &exp_sign;
-    if(in_exp10() && !(a->kind == A_TEXT && ((a->text[0] >= '0' && a->text[0] <= '9' && !a->text[1])
+    bool exp_sign = in_exp10() && cur.pos == 0 && a->kind == A_TEXT && !strcmp(a->text, "-");       /* (V110KEYS, measured: drawn as the minus of 2^-3) */
+    if(in_exp10() && !exp_sign && !(a->kind == A_TEXT && ((a->text[0] >= '0' && a->text[0] <= '9' && !a->text[1])
                                              || (unsigned char)a->text[0] == 0x87)))
         return;
-    auto_ans(a);
+    if(!exp_sign) auto_ans(a);
     if((a->kind == A_POW2 || a->kind == IT_POW) && cur.pos > 0 && cur.e->it[cur.pos - 1].kind == IT_POW) {
         /* A power straight after a power. Casio's OS ignores the key (3 x² x²
            stays 3²). CG100+ raises the whole power, written with the brackets
            Casio itself needs for it: (3²)², then the new exponent. (V110AUDITGRAPH: an extra: + off, ignored) */
-        if(!os_extras) return;
+        bool e10 = cur.pos > 1 && cur.e->it[cur.pos - 2].kind == IT_CHAR && cur.e->it[cur.pos - 2].code == 0xE6F5;
+        if(!os_extras && !e10) return;          /* (V110KEYS, measured: 2×10^3 can be raised; EXE brackets it) */
         int s0 = m2_operand_start(cur.e, cur.pos);
         cursor_t c = { cur.e, cur.pos };
-        m2_insert_char(&c, ')');
-        c.pos = s0;
-        m2_insert_char(&c, '(');
-        cur.pos += 2;
+        if(os_extras) {
+            m2_insert_char(&c, ')');
+            c.pos = s0;
+            m2_insert_char(&c, '(');
+            cur.pos += 2;
+        }
     }
     if((a->kind == A_POW2 || a->kind == IT_POW) && !has_base()) {
         m2_insert_template(&cur, IT_POWB);               /* cursor in the base box */
@@ -1713,7 +1765,7 @@ static bool exp10_too_long(expr_t const *e)
         if(i >= 1 && it->kind == IT_POW && e->it[i - 1].kind == IT_CHAR && e->it[i - 1].code == 0xE6F5) {
             int digits = 0;
             for(int k = 0; k < it->a->n; k++)
-                if(it->a->it[k].code != 0x87) digits++;
+                if(it->a->it[k].code != 0x87 && it->a->it[k].code != '-') digits++;
             if(digits > 2) return true;
         }
         /* NB1: inside fractions, roots and the other templates too */
@@ -1738,7 +1790,7 @@ static bool exp10_fault(expr_t *e, cursor_t *c)
             if(!mant) { c->e = e; c->pos = i - 2; return true; }
             int digits = 0;
             for(int k = 0; k < it->a->n; k++)
-                if(it->a->it[k].code != 0x87 && ++digits == 2 && k + 1 < it->a->n) { c->e = it->a; c->pos = k + 1; return true; }
+                if(it->a->it[k].code != 0x87 && it->a->it[k].code != '-' && ++digits == 2 && k + 1 < it->a->n) { c->e = it->a; c->pos = k + 1; return true; }
         }
         if((it->a && exp10_fault(it->a, c)) || (it->b && exp10_fault(it->b, c))
            || (it->c && exp10_fault(it->c, c)) || (it->d && exp10_fault(it->d, c))) return true;
@@ -2303,7 +2355,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
             dec = false;
         }
         h->decimal = dec;
-        h->mixed = false;
+        h->mixed = h->eng = false;
         h->symbolic = symbolic;
         h->note[0] = 0;
         if(symbolic && os_extras) strcpy(h->note, cas_note);   /* UX3 (cas_note fits: 48 bytes both) */
@@ -2495,12 +2547,12 @@ static void hist_prime_factor(void)
     key_wait_release();
 }
 
-/* x! picked from the Catalog first on a new line gets Ans in front, as an operator does
-   (measured: nPr, nCr, the inverse, the degree and radian marks and the engineering symbols do not) */
+/* x!, nPr and nCr picked from the Catalog first on a new line get Ans in front, as an operator does
+   (measured; the inverse, the degree and radian marks and the engineering symbols do not) */
 static void hist_postfix_ans(bool was_fresh)
 {
     if(!was_fresh || nhist == 0 || edit >= 0 || cur.e != line || line->n != 1) return;
-    if(line->it[0].kind != IT_CHAR || line->it[0].code != '!') return;
+    if(line->it[0].kind != IT_CHAR || (line->it[0].code != '!' && line->it[0].code != 0xE5B1 && line->it[0].code != 0x1C)) return;
     cursor_t c = { line, 0 };
     value_t const *last = &hist[nhist - 1].val;
     if(last->kind == EVK_MAT || last->kind == EVK_VCT) mat_insert_ans(&c);
@@ -2705,6 +2757,23 @@ bool calc_search(void (*behind)(void))
     return lit;
 }
 
+bool keypad_type(cursor_t *c, int k);
+static int list_letter(int k)       /* the row of the letter typed: 0-25, 26 Ans, or -1 */
+{
+    if(k == K_FORMAT) return LIST_ITEMS - 1;
+    int m = mod, i = -1;
+    expr_t *e = m2_new(NULL, 0, false);
+    cursor_t c = { e, 0 };
+    keypad_type(&c, k);
+    if(e->n == 1 && e->it[0].kind == IT_CHAR) {
+        int ch = e->it[0].code | 32;
+        if(ch >= 'a' && ch <= 'z') i = ch - 'a';
+    }
+    m2_free(e);
+    mod = m;
+    return i;
+}
+
 os_next_t calc_run(void)
 {
     if(!line) {
@@ -2719,11 +2788,14 @@ os_next_t calc_run(void)
         if(!m2_empty(line) || sel >= 0 || edit >= 0) ans_fresh = false;     /* HIST1 */
         keep_visible();
         draw();
+        os_shift_exe = !tab && sel < 0 && edit < 0;
         int k = wait_key();
+        os_shift_exe = false;
         if(k >= 0 && (k & K_CLIPKEY)) {         /* KEYS1: a key while CLIP is on */
             clip_key(&cur, k & ~K_CLIPKEY, draw_behind);
             continue;
         }
+        line_del = false;
         ins_was = m2_ins;                       /* ARR1: INS lasts one key (SHIFT and ALPHA keep it) */
         if(k != K_SHIFT && k != K_ALPHA) m2_ins = false;
 
@@ -2739,6 +2811,11 @@ os_next_t calc_run(void)
             continue;
         }
         if(tab) {
+            /* V110KEYS (measured): SETTINGS, with a list of its own; ALPHA and a letter goes to that vector or matrix, at the top */
+            if(k == K_SHIFT || k == K_ALPHA) { keypad_type(NULL, k); continue; }
+            if(k == K_SETTINGS) { settings_app(SA_MATRIX, draw_behind); continue; }
+            int to = mod == MOD_ALPHA || mod == MOD_ALOCK ? list_letter(k) : -1;
+            if(to >= 0) { list_sel[tab] = to; if(to < list_top[tab] || to > list_top[tab] + 5) list_top[tab] = to < LIST_ITEMS - 6 ? to : LIST_ITEMS - 6; continue; }
             /* matrix_ui.c: the editor and the list's Tools menu */
             if(mat_ui_list_key(tab == 1, list_sel[tab], k, draw_behind)) { hist_save(); return GO_HOME; }
             int *s = &list_sel[tab], *t = &list_top[tab];
@@ -2780,8 +2857,9 @@ os_next_t calc_run(void)
         }
         if((k == K_SETTINGS || k == K_VARIABLE || k == K_CATALOG) && mod != MOD_SHIFT) {
             mod = (mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
+            if(!os_extras && sel >= 0 && k != K_SETTINGS) continue;       /* V110KEYS (measured): nowhere to type it */
+            if(k == K_SETTINGS) { settings_menu(draw_behind); continue; }
             sel = -1;
-            if(k == K_SETTINGS) settings_menu(draw_behind);
             if(k == K_VARIABLE) varmenu_run(&cur, draw_behind);
             if(k == K_CATALOG) {
                 bool was_fresh = ans_fresh && m2_empty(line);
@@ -2977,10 +3055,13 @@ os_next_t calc_run(void)
                 int f = calc_popup("Format", fm, 5);
                 if(f == 0) { h->decimal = !h->decimal; ev_show(h->val, h->decimal ? 2 : 1, h->res); h->area_alt = !h->area_alt; }
                 if(f == 1) { h->mixed = !h->mixed; ev_show(h->val, h->mixed ? 3 : 1, h->res); }
+                if(f >= 2 && !h->eng) m2_clear(h->res);         /* V110KEYS: ENG and Reverse ENG go on from the last one */
+                if(f >= 0) h->eng = f >= 3;
                 if(f >= 2) ev_show(h->val, f + 2, h->res);
                 continue;
             }
             h->decimal = !h->decimal;
+            h->eng = false;
             h->area_alt = !h->area_alt;             /* PFIX3: the area's row follows */
             ev_show(h->val, h->decimal ? 2 : 1, h->res);
             continue;
@@ -3042,8 +3123,8 @@ os_next_t calc_run(void)
                     entry_t *h = &hist[sel / 2];
                     if(lst_big(&h->val)) lst_window(&h->val);       /* LST1 */
                     else
-                    if((h->val.kind == EVK_MAT || h->val.kind == EVK_VCT) && h->res->n && h->res->it[0].kind != IT_GRID)
-                        mat_ui_window(&h->val);
+                    if((h->val.kind == EVK_MAT || h->val.kind == EVK_VCT) && h->val.obj)
+                        mat_ui_window(&h->val);     /* V110KEYS (measured): a small one too */
                     else {
                         sel = -1;
                         m2_insert_expr(&cur, h->res);
@@ -3073,7 +3154,7 @@ os_next_t calc_run(void)
             }
             continue;
         }
-        if(k == K_DEL) { undo_note(&cur, 2); m2_delete(&cur); }
+        if(k == K_DEL) { undo_note(&cur, 2); m2_delete(&cur); line_del = true; }
         /* NB1 (measured, OS 02.20): at the outer ends of the line the cursor wraps round: LEFT at the
            start goes to the end, RIGHT at the end to the start (12 RIGHT 3 is 312) */
         bool outer = !cur.e->parent && cur.e->n > 0;
@@ -3119,6 +3200,14 @@ os_next_t calc_run(void)
    status-bar indicator state is shared (keypad_mod). */
 bool keypad_flat;
 bool keypad_line;               /* V110AUDITGRAPH (measured): a number's box on the OS is all one line: 1⌟2, √(2, e^(1, 2×10 3 too (+ off) */
+bool keypad_num;                /* V110KEYS (measured): the number boxes of Distribution, Conic and Financial leave out what no number has (+ off) */
+bool keypad_num_out(int k)
+{
+    if(!keypad_num || os_extras) return false;
+    if(mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT) return k == K_XTT || k == K_POW || k == K_COMMA || k == K_LPAR || k == K_4 || k == K_5 || k == K_PLUS;
+    if(mod == MOD_ALPHA || mod == MOD_ALOCK) return k == K_DOT || k == K_EXP10;
+    return k == K_COMMA;
+}
 bool keypad_type(cursor_t *c, int k)
 {
     if(k >= 0 && (k & K_CLIPKEY)) { clip_key(c, k & ~K_CLIPKEY, NULL); return true; }     /* KEYS1 */
@@ -3141,6 +3230,10 @@ bool keypad_type(cursor_t *c, int k)
         settings_angle_toggle();
         return true;
     }
+    if(keypad_num_out(k) || (!os_extras && k == K_XTT && (m == MOD_SHIFT || m == MOD_ALOCK_SHIFT))) {     /* V110KEYS (measured): → is Calculate's alone */
+        mod = m == MOD_ALOCK || m == MOD_ALOCK_SHIFT ? MOD_ALOCK : MOD_NONE;
+        return true;
+    }
     if(keypad_flat && m == MOD_NONE && (k == K_SQUARE || k == K_POW || k == K_FRAC || k == K_SQRT || k == K_EXP)) {
         /* V101SHEET2: a linear line (the Spreadsheet's Sequence form): x² is the ² character, ^ the caret (measured);
            V110AUDITMATHS: its cells too, and the fraction mark, √( and e^( */
@@ -3158,9 +3251,10 @@ bool keypad_type(cursor_t *c, int k)
         else m2_insert_string(c, "\xb8");
         return true;
     }
-    if(keypad_line && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_FRAC || k == K_SQRT || k == K_EXP || k == K_EXP10)) {
+    if((keypad_line && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_FRAC || k == K_SQRT || k == K_EXP || k == K_EXP10))
+        || (keypad_flat && m == MOD_NONE && k == K_EXP10)) {      /* (V110KEYS, measured: x10 is a character on every flat line) */
         mod = m == MOD_ALOCK ? MOD_ALOCK : MOD_NONE;
-        m2_insert_string(c, k == K_FRAC ? "\xbb" : k == K_SQRT ? "\x86(" : k == K_EXP ? "e^(" : "\x0f");
+        m2_insert_string(c, k == K_FRAC ? "\xbb" : k == K_SQRT ? "\x86(" : k == K_EXP ? "e^(" : set_x10() == 0 ? CH_MUL "10^" : "\x0f");      /* (V110KEYS, measured: ×10 Key on Power) */
         return true;
     }
     if(m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) a = lookup(shifted, sizeof shifted / sizeof *shifted, k);
@@ -3190,6 +3284,7 @@ bool keypad_type(cursor_t *c, int k)
 bool flat_type(cursor_t *c, int k, void (*behind)(void))
 {
     bool was = keypad_flat;
+    if(m2_empty(c->e)) conic_value_of = NULL;
     keypad_flat = true;
     bool used = behind ? field_type(c, k, behind) : keypad_type(c, k);
     keypad_flat = was;

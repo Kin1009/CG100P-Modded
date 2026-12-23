@@ -95,7 +95,7 @@ void vars_element_text(double v, char *out, int size) { number_text(v, 6, out, s
 enum { KIND_ALPHA, KIND_FN, KIND_VCT, KIND_MAT, KIND_LIST };
 static uint8_t const kind_rows[5] = { 29, VARS_FUNCS, 27, 27, 27 };
 
-#define TEXT_X   67
+#define TEXT_X   (67 + popup_num_dx())
 #define VALUE_R  336                /* a value's right edge */
 #define LINE_W   (VALUE_R - TEXT_X) /* a row's room: longer ends in "..." */
 #define DOTS     "\xE5\x94"
@@ -243,6 +243,7 @@ static uint32_t const more_badges[14][18] = {
 static void row_badge(int y, int i, bool sel)
 {
     if(i < 15) { popup_badge(40, y - 2, i, sel); return; }
+    if(popup_num_dx()) return;
     for(int r = 0; r < 18; r++)
         for(int x = 0; x < 24; x++)
             if(more_badges[i - 15][r] >> (23 - x) & 1)

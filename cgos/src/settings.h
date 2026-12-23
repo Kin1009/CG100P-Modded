@@ -159,6 +159,7 @@ static inline int set_get(int item) { return set_v[item]; }
 #define set_fracmixed() set_v[SI_FRAC]        /* Fraction Result: a b/c */
 #define set_pirt()      set_v[SI_PIRT]
 #define set_x10()       set_v[SI_X10]
+bool set_x10_sci(void);         /* it is on (2) Sci Notation, for math2d.c */
 #define set_simplify()  set_v[SI_SIMPLIFY]    /* 1 Manual */
 
 /* The names Calculate uses (lvalues) */
@@ -176,8 +177,9 @@ void settings_run(uint8_t const *items, int n, void (*draw_behind)(void));
 void settings_menu(void (*draw_behind)(void));
 /* Each app's list, Casio's order (n in *n) */
 enum { SA_CALC, SA_EQUATION, SA_DIST, SA_STAT, SA_GT, SA_NUMINEQ, SA_RECUR, SA_CONIC,
-       SA_3D, SA_DYNA, SA_SHEET, SA_FIN, SA_GEOM, SA_PROBSIM, SA_APPS };
+       SA_3D, SA_DYNA, SA_SHEET, SA_FIN, SA_GEOM, SA_PROBSIM, SA_MATRIX, SA_APPS };       /* SA_MATRIX: Calculate's Vector and Matrix tabs (V110KEYS) */
 uint8_t const *settings_items(int app, int *n);
+void settings_app(int app, void (*draw_behind)(void));     /* ... shown: its SETTINGS key */
 
 /* The mode words (Fix3, a+bi ...) over Calculate's status bar pictures;
    os_status calls it */

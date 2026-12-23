@@ -67,7 +67,7 @@
  "golden-2": "OK OK 1 EXE MINUS 1 EXE MINUS 1 EXE OK FORMAT DOWN",
  "surd22": "OK OK 3 EXE 2 EXE MINUS 7 EXE OK",
  "surd12": "OK OK 1 EXE 0 EXE MINUS 1 2 EXE OK",
- "tiny-root": "OK OK 1 EXE MINUS 2 0 0 0 EXE FRAC 1 DOWN 3 EXE OK",
+ "tiny-root": "OK OK 1 EXE MINUS 2 0 0 0 EXE 1 FRAC 3 EXE OK",
  "ed3-up-short": "DOWN OK OK RIGHT RIGHT UP",
  "typing-ignores-prevtab-typing": "DOWN OK OK RIGHT RIGHT UP 1 PREVTAB",
  "pi-off": "DOWN DOWN OK OK 1 EXE 0 EXE MINUS 2 EXE SETTINGS 4 BACK OK"
