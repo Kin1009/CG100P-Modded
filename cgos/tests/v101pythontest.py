@@ -144,7 +144,7 @@ if os.path.exists('../CGOS.g3a'):
     def packed(z):                      # (its text is in one of the late packs, src/coldstr.h)
         try: return zlib.decompressobj().decompress(z)
         except zlib.error: return b''
-    check('builds: CGOS.g3a under 3 MiB, with the interpreter', len(b) < 3 << 20
+    check('builds: CGOS.g3a under 3500 KiB, with the interpreter', len(b) < 3500 << 10
           and any(b'pystack exhausted' in packed(b[m.start():]) for m in re.finditer(b'\x78\xda', b)), len(b))
 if os.path.exists('../CGOS-giac.g3a'):
     check('builds: CGOS-giac.g3a has it', b'pystack exhausted' in open('../CGOS-giac.g3a', 'rb').read())

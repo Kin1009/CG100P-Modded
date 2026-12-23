@@ -50,7 +50,7 @@ cg_font(font_l    25x23 23)
 cg_font(font_mono 13x14 14)
 
 function(cg100_addin)
-  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE;ROM" "SOURCES;ASSETS;COLD;LATE" ${ARGN})
+  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE;ROM;ROM_K" "SOURCES;ASSETS;COLD;LATE" ${ARGN})
   # V101TLB: lib/tlb (CGDoom's, GPL-2.0 only) is gone; lib/codemap.c and codemap.S do its job
   file(GLOB CG_LIB_SOURCES CONFIGURE_DEPENDS "${CG_LIB_DIR}/*.c" "${CG_LIB_DIR}/*.S")
   if(A_ASSETS)
@@ -69,8 +69,9 @@ function(cg100_addin)
   # Such a build is GPL-3.0-or-later as a whole, since giac is (REPORT-khicas1.md 1.1); without
   # CG_GIAC nothing changes (CG_GIAC is 0, giac_cg_*() are not called). giac makes the image larger
   # than the loader's RAM limit: CG_ROM_MIB defaults to 8 then, and the add-in runs from flash.
-  # ROM n: the add-in may be n MiB (CG100+: 3, 22 Dec). The Casio Unlocked loader copies up to 0x370000 bytes
-  # (3.4 MiB) to RAM; keep under 3 so there is room to spare. What the image takes, the heap loses.
+  # ROM n: the add-in may be n MiB. ROM_K k: k KiB instead, when n MiB is too little and n + 1 too much (CG100+: 3472,
+  # 23 Dec: with the file's 28 KiB header 3500 KiB). The Casio Unlocked loader copies up to 0x370000 bytes (3520 KiB)
+  # to RAM: stay under that. What the image takes, the heap loses.
   set(giac "$ENV{CG_GIAC}")
   set(rom "$ENV{CG_ROM_MIB}")
   if(A_GIAC AND giac)
@@ -105,7 +106,11 @@ function(cg100_addin)
   if(rom AND rom GREATER 2)
     execute_process(COMMAND fxsdk path sysroot OUTPUT_VARIABLE sysroot OUTPUT_STRIP_TRAILING_WHITESPACE)
     file(READ "${sysroot}/sh3eb-elf/lib/fxcg50.ld" ld)
-    string(REPLACE "o = 0x00300000, l = 2M" "o = 0x00300000, l = ${rom}M" ld3 "${ld}")
+    set(rom_l "${rom}M")
+    if(A_ROM_K AND "${rom}" STREQUAL "${A_ROM}")
+      set(rom_l "${A_ROM_K}K")
+    endif()
+    string(REPLACE "o = 0x00300000, l = 2M" "o = 0x00300000, l = ${rom_l}" ld3 "${ld}")
     if(ld3 STREQUAL ld)
       message(FATAL_ERROR "ROM: fxcg50.ld has changed")
     endif()

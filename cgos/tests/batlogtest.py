@@ -23,7 +23,7 @@ after a day; "one tick on one day is still too fast". This job measures only.
          BACK and HOME, Full Screen; Casio only (extras off): the OS's page, the log
          still recorded
   pc     bin/batlog reads the sim's "batlog" bytes and CG100P.VAR, writes the CSV
-  size   the calculator build under 3 MiB
+  size   the calculator build under 3500 KiB
     python3 tests/batlogtest.py [-v] [--record]"""
 import ctypes
 from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
@@ -577,8 +577,8 @@ if pc:
 
 # --- size ---------------------------------------------------------------------------------------------
 g3a = os.path.join(ROOT, 'cgos', 'CGOS.g3a')
-case('size: CGOS.g3a under 3 MiB (%s B)' % (os.path.getsize(g3a) if os.path.exists(g3a) else '?'),
-     os.path.exists(g3a) and os.path.getsize(g3a) < 3 << 20)
+case('size: CGOS.g3a under 3500 KiB (%s B)' % (os.path.getsize(g3a) if os.path.exists(g3a) else '?'),
+     os.path.exists(g3a) and os.path.getsize(g3a) < 3500 << 10)
 case('size: the ring in RAM is 16 KiB (1024 x 16), the most the file grows by 16,398 B',
      'ring = malloc(BATLOG_N * sizeof *ring)' in src('cgos', 'src', 'batlog.c') and '#define BATLOG_N 1024' in src('cgos', 'src', 'batlog.h'))
 
