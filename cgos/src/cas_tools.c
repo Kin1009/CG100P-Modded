@@ -6843,6 +6843,21 @@ static cx k2_dec(cx e)
     return c_raw(C_MUL, (cx[]){ c_int(p < 0 ? -1 : 1), c_sym(S_F0 + 9 + k2_nf++ % 3), rest }, 3);
 }
 
+/* EDXFIX5: the sign of v with every letter a positive constant: 1, -1, or 0 when it depends on them (A-B): each
+   letter is tried far larger and far smaller than each other one */
+static int k2_sign(cx v)
+{
+    int up = 0, down = 0;
+    for(int i = 0; i < 10; i++) {
+        cx w = v;
+        for(int s = 0; s < 26; s++) if(!c_free_of(w, s)) w = cas_subst(w, s, (s >> i / 2 & 1) == (i & 1) ? c_int(1000) : c_div(ONE, c_int(1000)));
+        double d = cas_eval(w, NULL);
+        if(d > 0) up++;
+        if(d < 0) down++;
+    }
+    return up == 10 ? 1 : down == 10 ? -1 : 0;
+}
+
 /* the printed equation (D for the derivative, or just its right side): is it the one formed? */
 static int k2_vars[2] = { -1, -1 };             /* its letters that change (derates) */
 static void k2_check(cx target, cx D, cx rhs)
@@ -6858,10 +6873,13 @@ static void k2_check(cx target, cx D, cx rhs)
         for(int s = 0; s < 26 && !cas_error; s++) {
             if(s == 19 || s == k2_vars[0] || s == k2_vars[1] || c_free_of(p, s) || !c_free_of(cas_simplify(c_div(p, c_sym(s))), s)) continue;
             if(!c_free_of(q, 19) || !c_free_of(q, k2_vars[0]) || !c_free_of(q, k2_vars[1]) || c_type(c_arg(t, 0)) != C_SYM) break;
-            char l[48];
-            cas_work("The printed form:", t);
-            snprintf(l, sizeof l, "As required, with a new constant %s for", k2_name(s));
-            cas_work(l, cas_simplify(c_mul(q, c_sym(s))));
+            char l[80];
+            cx v = cas_simplify(c_mul(q, c_sym(s)));
+            int sg = k2_sign(v);        /* ("where k is a positive constant": +k/R^2 is not it) */
+            cas_work(sg < 0 ? "NOT the printed form, the sign differs:" : "The printed form:", t);
+            snprintf(l, sizeof l, sg < 0 ? "With %s>0 it is wrong: %s would be" : !sg ? "As required only if this is positive: %s="
+                     : c_free_of(rhs, s) ? "As required, with a new constant %s for" : "As required if %s is a new constant, not the %s above, for", k2_name(s), k2_name(s));
+            cas_work(l, v);
             cas_error = e0;
             return;
         }
