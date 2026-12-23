@@ -1,11 +1,11 @@
 # v110fmpure: Further Maths Core Pure (CG100+ 2.0.0)
 
-Branch `v110fmpure`, from main (up to v200snap), main merged back in. OCR B (MEI) H645, paper Y420, sat with the calculator
+Branch `v110fmpure`, from main, main merged back in (up to v110keys). OCR B (MEI) H645, paper Y420, sat with the calculator
 only: start at HOME, search the question's own words, type what it prints, press only what the screen says. A step that needs
 maths knowledge scores nothing. Marked from the mark scheme alone.
 
 **Nothing here has run on a real calculator.** Everything is from the PC simulator and, for the start-up times, Casio's OS in an
-emulator. Nothing was flashed, copied to a calculator, pushed or published. There was no inbox note. No other repo was changed.
+emulator. Nothing was flashed, copied to a calculator, pushed or published. No other repo was changed.
 
 ## Scores
 
@@ -61,7 +61,7 @@ Results: [June 2023](../shots/v110fmpure/june-2023.png), [June 2024](../shots/v1
 - **Solve a Question's search is faster:** each key scored every type 48 times, now once. The slowest key measured went from 22.4 to
   10.2 million instructions, with 23 more types and the same rows.
 - **The start:** the new text first made ON after a long off 25 ms slower (845 ms; the test allows 840). Solve's text is no longer kept
-  packed, and the start is back under the limit. CGOS.g3a is 2,530,108 B (main 2,359,780 B, limit 3 MiB).
+  packed, and the start is back under the limit. CGOS.g3a is 2,531,760 B (main 2,359,780 B, limit 3 MiB).
 
 ## How it was checked
 
@@ -71,8 +71,8 @@ Results: [June 2023](../shots/v110fmpure/june-2023.png), [June 2024](../shots/v1
 - Speed: all 579 keys of `costtest.py` compared with main's simulator: 172 are over its old baseline on both.
 - Re-recorded, each compared with main first: three frames (homes3test, ux7test) and 15 lines of cqtest, all because of the
   integral's new lines. Three tests that count types from the end of the list, or page through it, now allow for the 23 new ones.
-- Full run, with the giac and test builds: all suites at baseline. v1giactest and v1pwrtest ran out of time while everything ran at once and passed on
-  their own (52 of 52, 46 of 46).
+- Full run, with the giac and test builds: all suites at baseline. Three emulator suites (v1giactest, v1pwrtest, v101tlbtest) ran out of
+  time while everything ran at once, and v200boottest lost a file in a shared work folder; all four passed on their own.
 
 ## What still loses marks, most first
 
@@ -89,6 +89,32 @@ Results: [June 2023](../shots/v110fmpure/june-2023.png), [June 2024](../shots/v1
 6. **Two marks in June 2023**, for wording.
 
 Some answers are wider than the screen (▷ scrolls them), mostly long general solutions.
+
+## The pull requests that are not in main yet (inbox note, 23 Dec)
+
+Letters in number fields (#141), Edexcel statistics (#142) and Edexcel mechanics (#143) were still being tested when this finished, so
+they are not merged here. I tried the merge in a throwaway copy: it builds, and v110fmpuretest passed there. What it needs:
+
+- `CMakeLists.txt`, COLD: keep `x_mech.c`, leave `x_solve.c` out (see the start, above).
+- `x_solve.c`: their new cases, then `default: ok = t_further(t, a, ch);`. The forward declarations of `next_part` and `plab` near the top go.
+- `baseline.txt`: both sides. `langlist.txt`: written again with its tool.
+- `lettertest.py`: ten Further forms have number fields. These cases pass, apart from their own first recording (`--update`), with
+  `'theta': 'SHIFT 2'` added to `tok`'s names:
+
+```python
+ 'XS_FPGON': ('S', [['5', '2', '']]),
+ 'XS_FPOLAR': ('S', [['2-sin(theta)', '1', '2']]),
+ 'XS_FINDDIV': ('S', [['8^{n}-3^{n}', '5']]),
+ 'XS_FINDSEQ': ('S', [['1', '2u+1', '2^{n}-1']]),
+ 'XS_FSUM': ('S', [['r^{2}+2r', '1', 'n']]),
+ 'XS_FCIS': ('S', [['0.5^{r}cos(r*theta)', '1', '']]),
+ 'XS_FMAC': ('S', [['ln(1+x)', '4', '0.5', ''], ['(1+2x)^{0.5}', '3', '', '1.5']]),
+ 'XS_FDE': ('S', [['', '1', '3', '2', '4', '0', '1', '3', '', '5']]),
+ 'XS_FSYS': ('S', [['y', 'x', '1', '2', '3']]),
+ 'XS_FINT': ('S', [['', 'x^{2}', '1', '2', ''], ['', 'a*x^{2}', '1', '2', '7']]),
+```
+
+That trial found two faults of mine, fixed here: a letter in C+iS's "From r=" never came back, and one in "Values at t=" showed "?".
 
 ## For Criftal
 
