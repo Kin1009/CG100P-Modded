@@ -26,7 +26,9 @@
    An unknown that is in an equation twice is not solved for: write a second equation, or a calc.
    Choices: .opts = "First|Second" (their number is the value). .when/.on: the row shows while choice .when is on one of the
    options in the bit mask .on; a hidden row counts as its .def.
-   A number that the question must give (a ratio) starts empty with SF_ASK. A start the student may not notice has a .say.
+   A number that the question must give (a ratio) starts empty with SF_ASK; a choice with SF_ASK has "(choose)" first and is asked for.
+   A % that may be given as a proportion has the units { "%", 1 }, { "(0 to 1)", 100 }: 1/4 is refused as a %, 0.74 % is questioned.
+   A start the student may not notice has a .say.
    A value typed that no answer used is listed ("Not used"); a calc uses one by reading it with sci_v.
    Starting values: SF_DEF with .def (a constant or a usual ratio: SF_EXACT, not counted in the significant figures);
    SF_SOFT with .def and .ph: left empty it counts as .def ("(empty: none)"), used last, never an answer.
@@ -108,6 +110,7 @@ typedef struct {
     char kind[SCI_COLS + 1];
     char const *const *names;       /* fixed rows: their names; NULL: the rows filled and one more */
     char const *sides;
+    char more;                      /* the last column is there only while this choice is not on its first option */
 } sci_grid_t;
 
 typedef struct sci_form {
@@ -147,6 +150,7 @@ bool sci_has(char sym);                     /* given (typed, or a starting value
 double sci_v(char sym);                     /* its value in the equations' unit; NAN: not given (nor worked out) */
 void sci_set(char sym, double v);           /* worked out: sci_solve_eqs goes on from it */
 int sci_opt(char sym);                      /* a choice */
+int sci_sf(char sym);                       /* the significant figures it was typed with (0: empty) */
 char const *sci_typed(char sym);            /* the field's text as typed (a formula) */
 char const *sci_unit(char sym);             /* the unit picked on its row */
 char const *sci_cell(int r, int c);         /* the table's cell as typed ("" empty); a side: "0" or "1" */
