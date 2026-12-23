@@ -102,3 +102,76 @@ bytes, 41,936 over the limit of 3,584,000: that is still to be found. The index 
   simulator; at each change all writable memory but the stack is searched for pointers into the pack that goes. A planted stray pointer in static memory
   and one on the heap were found, and a read of a replaced pack.
 - Not run on a calculator or in the emulator.
+
+## The science subjects' code in their packs (size3)
+
+Bytes of CGOS.g3a:
+
+| step | CGOS.g3a |
+|---|---|
+| main bffa0b66 (PR 164) | 3,405,732 |
+| the packs as Deflate64 (`pack64` in tools/deflate.py; matches from 64 KB back) | about 5,500 less |
+| the code of Chemistry, Biology and Physics in their packs (`LATE_CODE`) | about 40,600 less |
+| that code compiled for what deflates best (four options in CMakeLists.txt) | 12,272 less |
+| all three | **3,347,332** (-58,400) |
+
+285,820 under the limit of 3,633,152 (tests/loadertest.py). On Solve a Question the first two options cost 2,800 bytes: its
+code isn't in a pack, so only its length counts.
+
+- **How.** A pack may hold machine code behind its constants, linked to run where it is unpacked. src/coldstr.h has the rules. After each
+  unpack the data cache is written back and the instruction cache dropped for those lines (coldstr.c).
+- **Who can call a function that isn't there?** Nobody by name: lib/coldlink.py ends the build if a file outside the pack names one, or
+  if anything but the file's own code and constants holds an address of one. The forms' table is the only way in.
+- **RAM.** As before: fixed RAM 892,080, 151,376 under what the linker allows. The area is as large as its largest pack, Solve a
+  Question's (309,800; Chemistry and Biology 240,528, Physics 191,428). It may have 319,488 (`SHARE_ROOM`): a pack that outgrows that ends
+  the build with its name and size, and the old CGOS.g3a stays.
+- **Time**, unpacking in the emulator's CPU at 45 million instructions a second, measured on a build of 23 December before PR 158: Solve a
+  Question 145 ms (152 before), Biology and Chemistry 133 (67), Physics 91 (62). Once at each change between them. The start unpacks none
+  of them.
+
+How it was checked:
+
+- tests/latecodetest.py, the real add-in in the emulated calculator with a strict model of the two caches. A round: a form, a menu on top,
+  the Catalog over it, Solve a Question with a menu, the form again. Mixed: each subject and Solve opened after each other one, menus on
+  top, each switched off and on. Every picture is compared with a build that has the code in the ROM:
+
+  | session | build | pictures, all the same | instructions run from the packs |
+  |---|---|---|---|
+  | Chemistry, 6 rounds | this one | 36 | 7,938 |
+  | Biology, 6 rounds | this one | 36 | 5,781 |
+  | Physics, 6 rounds | this one | 36 | 8,370 |
+  | mixed, 13 openings | this one | 30 | 4,951 |
+  | Chemistry, 20 rounds | 3,587,628 (main 4cf36737 with GCSE Maths) | 121 | 78,001 |
+  | Biology, 20 rounds | 3,587,628 | 121 | 20,717 |
+  | Physics, 20 rounds | 3,587,628 | 121 | 17,419 |
+  | mixed, 22 openings | 3,587,628 | 50 | 29,942 |
+
+  The reference for this build is main's own. No instruction was stale in the model or run before it was written back. With the cache
+  instructions switched off the model complains, as it should.
+- Switched off and on in a form and in its result (Physics, the build with GCSE Maths): both as they were.
+- tests/latetest.py: the packs' functions can't run in the simulator until their pack is asked for.
+- Every pack of this CGOS.g3a, read by src/inflate.c, is byte for byte what was linked.
+- tests/latecalltest.py: all 88,208 calls in the built add-in go to the start of a function.
+- Tried and dropped: the linker's `-relax` (up to 18,208 bytes) makes some calls land behind the start of a function, and that build crashed
+  at its start. LZMA packs smaller but takes 300 to 650 ms for the large packs. About 60 more compiler options for the packed code: under 400.
+
+**This has not run on a calculator.** The emulator has no caches of its own, and the model of them is ours: how the real ones behave is
+what it can't show. For whoever wants to try it:
+
+### Five minutes on a calculator
+
+Copy CGOS.g3a to the calculator, start CG100+. "Search" is the CATALOG key on HOME; its letters need no ALPHA. "Result" is the next-tab key.
+
+1. **Biology.** Search MAGNIFICATION, OK on Magnification (Biology). 4.5 EXE, DOWN, 500 EXE, 1 EXE, Result: Actual size **9.0 µm**,
+   uncertainty ± **2.00 µm**. TOOLS, BACK.
+2. **Solve a Question.** HOME, search PROJECTILE, OK on Projectiles (Solve a Question). 20 EXE, 30 EXE, Result: the working comes to t = **2.0408** s. TOOLS, BACK.
+3. **Physics.** HOME, search REFRACTION, DOWN four times to Refraction, Critical (Physics), OK. DOWN, 1.00 EXE, 1.52 EXE, 40.0 EXE, Result: **25.0°** (25.017).
+4. **Off and on.** On that result SHIFT AC, wait 10 seconds, ON: the same screen. Previous-tab, off and on again: the values are
+   still there. Result: 25.0° again.
+5. **Chemistry.** HOME, search MOLES, DOWN to Moles (Chemistry), OK. 5.30 EXE, then Na2CO3 with its capitals (ALPHA for the letters) EXE, DOWN twice, 250 EXE,
+   Result: **0.0500 mol**, **0.200** mol dm⁻³. CATALOG over the result, BACK: the result is still there.
+6. Steps 2 and 5 again, quickly, three times.
+
+Look for: a crash screen or a restart, a frozen screen, wrong or strange text, another number than here, a wait you notice when a
+form opens (it should be under a quarter of a second). Report: the step, what was on the screen (a photo), and CG100P.LOG from the
+calculator's storage. If all of it is right, say so with the calculator's OS version.
