@@ -591,8 +591,9 @@ static form_t const sforms[XS_N] = {
         { "Chord=", F_NUM, D_NONE, 1, NULL, "" },
         { "Perimeter=", F_NUM, D_NONE, 1, "Perimeter: the sector's", "" },
         ACCROW } },
-    [XS_DE] = { "Differential Equation", "Differential Equation", 6, (field_t const[]){
+    [XS_DE] = { "Differential Equation", "Differential Equation", 7, (field_t const[]){
         { "Rate:", F_CHOICE, D_NONE, 0, "Rate: the question's d?/d?", XS_DE_RATES },
+        { "Times=", F_EXPR, D_NONE, 1, "Times: the number in front of it,\n1200 in 1200dh/dt=24-5h", "(empty: 1)" },
         { "dy/dx=", F_EXPR, D_NONE, 0, "Its other side, in the same\nletters (ALPHA for each)", NULL },
         { "When x=", F_NUM, D_NONE, 1, "The start values given\n(empty: the answer has +c)", "(empty: +c)" },
         { "y=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
@@ -1453,7 +1454,7 @@ static form_t const sforms[XS_N] = {
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
         ACCROW } },
     [XS_MSAY] = { "Further: Explain, Mechanics", "Explain, Mechanics", 1, (field_t const[]){
-        { "About:", F_CHOICE, D_NONE, 0, "What the question asks you to\nexplain, state or improve", "Improve the model|Smooth: line of centres|Particle|Light string or rod|Inextensible string|Smooth pulley, peg, ring|Constant resistance|Perfectly elastic, e=1|Elastic: a bigger load|Uniform|Rigid, lamina|Triangle of forces|Friction not needed|Energy conserved" } } },
+        { "About:", F_CHOICE, D_NONE, 0, "What the question asks you to\nexplain, state or improve", "Improve the model (pulleys)|Smooth: line of centres|Particle|Light string or rod|Inextensible string|Smooth pulley, peg, ring|Constant resistance|Perfectly elastic, e=1|Elastic: a bigger load|Uniform|Rigid, lamina|Triangle of forces|Friction not needed|Energy conserved" } } },
     /* V110EDEXCEL: Edexcel's own (xs_shown) */
     [XS_NAPPROX] = { "Normal Approximation", "Normal Approximation", 5, (field_t const[]){
         { "n=", F_WHOLE, D_NONE, 0, "X~B(n, p), taken as Normal", NULL },
@@ -1472,6 +1473,16 @@ static form_t const sforms[XS_N] = {
     { "End speed=", F_NUM, D_NONE, 1, NULL, "(empty: found)" }, { "a=", F_NUM, D_NONE, 1, NULL, "(0: constant speed)" }
 #define YGIVEN { "Typed is:", F_CHOICE, D_NONE, 0, "Typed is: the curve's y, or its\ndy/dx when only that is given", "y|dy/dx" }
 static form_t const eforms[] = {
+    [XS_SECTOR] = { "Arc and Sector", "Arc and Sector", 9, (field_t const[]){       /* (r, theta in letters) */
+        { "r=", F_EXPR, D_NONE, 1, "Fill in what is given (letters\ntoo); the rest are found", "" },
+        { THETA "=", F_EXPR, D_NONE, 1, THETA ": in radians", "rad" },
+        { "Arc=", F_EXPR, D_NONE, 1, NULL, "" },
+        { "Sector=", F_EXPR, D_NONE, 1, "Sector: its area", "" },
+        { "Segment=", F_EXPR, D_NONE, 1, "Segment: its area", "" },
+        { "Chord=", F_EXPR, D_NONE, 1, NULL, "" },
+        { "Perimeter=", F_EXPR, D_NONE, 1, "Perimeter: the sector's", "" },
+        { "Pair beside=", F_EXPR, D_NONE, 1, "Pair beside: two equal sectors\nthat fill the straight line with\nit: their r", "(empty: none)" },
+        ACCROW } },
     [XS_VECT] = { "Vectors: Points A, B, C, D", "Vectors A, B, C, D", 17, (field_t const[]){
         /* EDXFIX2: AB and BC typed as the points B and C gave a false AC (9MA0/01 Oct21 Q6a) */
         { "Given:", F_CHOICE, D_NONE, 0, "Given: points (their position\nvectors), or two sides of the\ntriangle", "Points A, B, C, D|Vectors AB and BC|Vectors AB and AC" },
@@ -1568,15 +1579,15 @@ static form_t const eforms[] = {
         PT("CD is parallel to", "v", "The vector CD is parallel to", "(empty: 0)") } },
     /* EDXALG: x_alg.c */
     [XS_IMAGE] = { "Image of a Point", "Image of a Point", 2, (field_t const[]){
-        { "Point=", F_EXPR, D_NONE, 0, "Point: on y=f(x), as (x,y)", NULL },
+        { "Point=", F_EXPR, D_NONE, 0, "Point: on y=f(x), as (x,y);\nletters too, e.g. (3k/2,k)", NULL },
         { "New curve y=", F_EXPR, D_NONE, 0, "New curve: with F for f, e.g.\n3F(x-2)+2 or Abs(F(x))", NULL } } },
     [XS_EFUNC] = { "Functions f and g", "Functions f and g", 6, (field_t const[]){
-        { "Find:", F_CHOICE, D_NONE, 0, "Find: what this part asks", "f(value)|fg(value)|fg(x)|Range of f|f" INVS "(x)|f" INVS "(value)|Range of f" INVS "|Range of fg|Range of fg" INVS },
+        { "Find:", F_CHOICE, D_NONE, 0, "Find: what this part asks", "f(value)|fg(value)|gf(value)|fg(x)|gf(x)|Range of f|f" INVS "(x)|f" INVS "(value)|Range of f" INVS "|Range of fg|Range of fg" INVS },
         { "f(x)=", F_EXPR, D_NONE, 0, NULL, NULL },
         { "f's domain:", F_EXPR, D_NONE, 1, "Domain: as printed, e.g. x>2\nor 0<x<4", "(empty: all x)" },
-        { "g(x)=", F_EXPR, D_NONE, 1, "g: the function done first in fg", "(only with g)" },
+        { "g(x)=", F_EXPR, D_NONE, 1, "g: done first in fg, second in gf", "(only with g)" },
         { "g's domain:", F_EXPR, D_NONE, 1, NULL, "(empty: all x)" },
-        { "Value=", F_NUM, D_NONE, 1, "Value: put into f, fg or f" INVS, "(only for a value)" } } },
+        { "Value=", F_NUM, D_NONE, 1, "Value: put into f, fg, gf or f" INVS, "(only for a value)" } } },
     [XS_FIT] = { "Model: Find Its Constants", "Find the Constants", 10, (field_t const[]){
         { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question gives it,\nor y=ax" SQ "+bx+c, y=ax" CUBE "+bx" SQ "+cx+d", "Its equation|Quadratic|Cubic" },
         { "Equation:", F_EXPR, D_NONE, 1, "Equation: as printed, its letters\nin capitals, e.g. H" SQ "=AT+B", "(for Its equation)" },
@@ -1628,7 +1639,7 @@ static form_t const eforms[] = {
         { "From=", F_NUM, D_NONE, 1, "From, To: where to look (empty:\neverywhere; a sin or cos: one turn)", "(empty: everywhere)" },
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: everywhere)" },
         { "Stationary at=", F_NUM, D_NONE, 1, "Stationary at: the turning point's\nx, to find a letter such as k", "(to find a letter)" },
-        { "Show it is at=", F_EXPR, D_NONE, 1, "Show it is at: the formula dy/dx=0\nis to be written as (after x=)", "(empty: none)" },
+        { "Show it is at=", F_EXPR, D_NONE, 1, "Show it is at: the x to verify, 1,\nor the formula dy/dx=0 is to be\nwritten as (after x=)", "(empty: none)" },
         { "Small angles:", F_CHOICE, D_NONE, 0, "Small angles: Yes when the question\nsays to use the approximation", "No|Yes" },
         ACCROW } },
     [XS_TANGENT] = { "Tangent and Normal", "Tangent and Normal", 4, (field_t const[]){
@@ -1703,8 +1714,9 @@ static form_t const eforms[] = {
         { "2nd model A=", F_NUM, D_NONE, 1, "2nd model: when the two are equal,\ne.g. y=500e^(1.4kx): A is 500 and\nk is 1.4K (K: the first one's k)", "(empty: only one)" },
         { "2nd model k=", F_EXPR, D_NONE, 1, NULL, "(1.4K, or a number)" },
         ACCROW } },
-    [XS_DE] = { "Differential Equation", "Differential Equation", 10, (field_t const[]){
+    [XS_DE] = { "Differential Equation", "Differential Equation", 11, (field_t const[]){
         { "Rate:", F_CHOICE, D_NONE, 0, "Rate: the question's d?/d?", XS_DE_RATES },
+        { "Times=", F_EXPR, D_NONE, 1, "Times: the number in front of it,\n1200 in 1200dh/dt=24-5h", "(empty: 1)" },
         { "dy/dx=", F_EXPR, D_NONE, 0, "Its other side, in the same letters\n(ALPHA for each); k: to be found", NULL },
         { "When x=", F_NUM, D_NONE, 1, "The start values given\n(empty: the answer has +c)", "(empty: +c)" },
         { "y=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
@@ -1714,26 +1726,31 @@ static form_t const eforms[] = {
         { "Find x when y=", F_NUM, D_NONE, 1, "Then: the time it is reached, or\nthe value at a time", "(empty: none)" },
         { "Find y when x=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         ACCROW } },
-    [XS_IMPLICIT] = { "Implicit Curve", "Implicit Curve", 5, (field_t const[]){
+    [XS_IMPLICIT] = { "Implicit Curve", "Implicit Curve", 7, (field_t const[]){
         { "Curve:", F_EQ, D_NONE, 0, "Curve: its equation in x and y,\ne.g. x" SQ "+xy+y" SQ "=7 (y: ALPHA Y)", NULL },
         { "At x=", F_NUM, D_NONE, 1, "At x, y: a point, for its\ntangent and normal (empty: none)", "(empty: none)" },
         { "At y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Stationary:", F_CHOICE, D_NONE, 0, "Stationary: the points where\ndy/dx=0", "Find them|Not asked" },
-        { "Meets again:", F_CHOICE, D_NONE, 0, "Meets again: whether the line at the\npoint meets the curve again", "Not asked|The normal|The tangent" } } },
-    [XS_RFORM] = { "R sin(x+" AL "), Max and Min", "R Form, Max, Min", 7, (field_t const[]){
+        { "Meets again:", F_CHOICE, D_NONE, 0, "Meets again: whether the line at the\npoint meets the curve again", "Not asked|The normal|The tangent" },
+        { "Its normal:", F_EQ, D_NONE, 1, "Its normal: when its equation is\ngiven, to find the letters p, q\nin the curve", "(empty: none)" },
+        { "Its tangent:", F_EQ, D_NONE, 1, "Its tangent: when its equation\nis given, to find the letters", "(empty: none)" } } },
+    [XS_RFORM] = { "R sin(x+" AL "), Max and Min", "R Form, Max, Min", 8, (field_t const[]){
         { "Expression=", F_EXPR, D_NONE, 0, "Expression: a sin x+b cos x,\ne.g. 2sin x+5cos x", NULL },
         { "Form:", F_CHOICE, D_NONE, 0, "Form: the one the question asks", "R sin(x+" AL ")|R sin(x-" AL ")|R cos(x+" AL ")|R cos(x-" AL ")" },
-        { "Max, min of=", F_EXPR, D_NONE, 1, "Max, min of: made from it,\ne.g. A+2sin x+5cos x\n(empty: the expression)", "(empty: same)" },
+        { "Max, min of=", F_EXPR, D_NONE, 1, "Max, min of: made from it,\nthe model as printed, such as\n3+4cos(0.5t)-2sin(0.5t)", "(empty: same)" },
         { "Its greatest is=", F_NUM, D_NONE, 1, "Its greatest is: when it is given,\nto find a letter such as A", "(empty: not given)" },
         { "x stands for=", F_EXPR, D_NONE, 1, "x stands for: the angle in the\nmodel, e.g. 30t (to find when)", "(empty: x)" },
         { "Value at t=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        { "Time below=", F_NUM, D_NONE, 1, "Time below: a level, 0 for the\nwater: how long it is under it in\neach turn", "(empty: none)" },
         ACCROW } },
     [XS_RATES] = { "Connected Rates of Change", "Rates of Change", 5, (field_t const[]){
-        { "y=", F_EXPR, D_NONE, 0, "y in terms of x: V=4" DIV "3" PI "r" CUBE "\nis y=4" DIV "3" PI "x" CUBE " (y is V, x is r)", NULL },
+        { "y=", F_EXPR, D_NONE, 0, "y: with its letter, 4" DIV "3" PI "r" CUBE "\nor V=4" DIV "3" PI "r" CUBE ". A tank with a flat\nbase: V=base area\xa9" "h", NULL },
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the rate the question gives\n(none: how fast y changes at x)", "dy/dt|dx/dt|No rate: find dy/dx" },
-        { "Rate=", F_EXPR, D_NONE, 1, "Rate: its value, e.g. 5", "(for a rate given)" },
+        { "Rate=", F_EXPR, D_NONE, 1, "Rate: its value, e.g. 5, or in the\nletter: in-out, 0.48-0.1h", "(for a rate given)" },
         { "At x=", F_NUM, D_NONE, 1, "At x: the moment asked\n(empty: in terms of x)", "(empty: in terms of x)" },
         ACCROW } },
+    [XS_ASSUME] = { "Assumptions, Comment on a Model", "Assumptions, Comments", 1, (field_t const[]){
+        { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks\nabout. ___: its own thing", "Refine, improve a model|What a constant means|String, rope, cable, wire|Rod, tow bar|Beam, plank, uniform rod|Ball thrown or falling|Pulley, smooth surface|Friction at rest, " MU "|Constant acceleration, speed|A better mechanics model|Predicting outside the data|Growth for a long time|Decay or cooling|Model gives a negative|Savings, interest, prices|Mistake: an expansion|Mistake: small angles|Trapezium rule: over, under|Crate, box, car|Proof from a few cases|Velocity graph: straight lines" } } },
     [XS_VTGRAPH] = { "Velocity-Time Graph", "Velocity-Time Graph", 6, (field_t const[]){
         { "Times=", F_EXPR, D_NONE, 1, "Each corner of the graph, commas\nbetween: its times, 0,5,12; its\nvelocities, 0,8,8", "(empty: how to sketch)" },
         { "Velocity=", F_EXPR, D_NONE, 1, NULL, "(empty: how to sketch)" },
@@ -1799,12 +1816,20 @@ static field_t const proof_do = { "Do:", F_CHOICE, D_NONE, 0, "Given it: for \"g
 static field_t const btest_x = { "x=", F_WHOLE, D_NONE, 1, "x: how many in the sample have\nit (empty: the critical region)", "(empty: critical region)" };
 static field_t const more_btest[] = {
     { "Each tail:", F_CHOICE, D_NONE, 0, "Critical region: the rule, or \"as\nclose as possible to\" the level\n(\x11: to half of it in each tail)", "Not over the level|Closest to the level" } };
-#define MORE4(t, m, both, r) { t, sizeof m / sizeof *m, both, m, r }          /* r: in place of the form's row 4 */
-#define MORE(t, m, both) MORE4(t, m, both, NULL)
-static struct { uint8_t t, n, both; field_t const *f, *r4; } const more[] = {        /* both: AQA has them too */
-    MORE(XS_COND, more_cond, 0), MORE(XS_NORMAL, more_normal, 0), MORE(XS_BDIST, more_binom, 0), MORE(XS_VENN, more_venn, 0),
-    MORE(XS_P3VENN, more_p3venn, 1), MORE(XS_P3DATA, more_data, 0), MORE(XS_FDRV, more_fdrv, 0), MORE(XS_CONNECT, more_conn, 0), MORE4(XS_BTEST, more_btest, 0, &btest_x), MORE4(XS_PROOF, more_proof, 0, &proof_do) };
+/* X(type, its rows, 1: AQA has them too, a row in place of the form's row 4) */
+#define MORES(X) X(XS_COND, more_cond, 0, NULL) X(XS_NORMAL, more_normal, 0, NULL) X(XS_BDIST, more_binom, 0, NULL) X(XS_VENN, more_venn, 0, NULL) \
+    X(XS_P3VENN, more_p3venn, 1, NULL) X(XS_P3DATA, more_data, 0, NULL) X(XS_FDRV, more_fdrv, 0, NULL) X(XS_CONNECT, more_conn, 0, NULL) \
+    X(XS_BTEST, more_btest, 0, &btest_x) X(XS_PROOF, more_proof, 0, &proof_do)
+#define MORE(t, m, both, r) { t, sizeof m / sizeof *m, both, m, r },
+static struct { uint8_t t, n, both; field_t const *f, *r4; } const more[] = { MORES(MORE) };
 #define NMORE (int)(sizeof more / sizeof *more)
+#define NEFORMS (int)(sizeof eforms / sizeof *eforms)
+/* how many rows ef[] has to hold, and whether a type has a form of its own in eforms[] too (its rows here would never show):
+   both are known when it is built, and a wrong one stops the build */
+#define MORE_ROWS(t, m, both, r) + sforms[t].nf + (int)(sizeof m / sizeof *m)
+#define MORE_TWICE(t, m, both, r) || ((t) < NEFORMS && eforms[(t) < NEFORMS ? (t) : 0].f)
+extern void more_rows_dont_fit_ef(void) __attribute__((error("ef[] in sform() is too small for the rows of MORES")));
+extern void more_type_in_eforms(void) __attribute__((error("a type of MORES has a form in eforms[]: put its rows there")));
 static int more_at = -1;            /* where they start: EXE goes past them to Execute, as in the form without them (UP reaches them) */
 static int more_of(int t)           /* type t's place in more[]; -1: it keeps its form */
 {
@@ -1814,14 +1839,15 @@ static int more_of(int t)           /* type t's place in more[]; -1: it keeps it
 static form_t const *sform(int t)      /* type t's form, with the exam board (the ladder and the types after it: Edexcel's only) */
 {
     static form_t eform[NMORE];         /* (one for each type: a form in use stays while another is asked about) */
-    static field_t ef[141];             /* their rows, one type after the other (here, not on the heap: they point into the pack) */
+    static field_t ef[135];             /* their rows, one type after the other (here, not on the heap: they point into the pack) */
     static int used;
+    if((0 MORES(MORE_ROWS)) > (int)(sizeof ef / sizeof *ef)) more_rows_dont_fit_ef();
+    if(0 MORES(MORE_TWICE)) more_type_in_eforms();
     if(board()->edx && t < (int)(sizeof eforms / sizeof *eforms) && eforms[t].f) return &eforms[t];
     int i = more_of(t), n = sforms[t].nf;
     if(i < 0) return &sforms[t];
     if(!eform[i].f) {
         field_t *f = ef + used;
-        if(used + n + more[i].n > (int)(sizeof ef / sizeof *ef)) return &sforms[t];
         used += n + more[i].n;
         memcpy(f, sforms[t].f, n * sizeof *f);
         memcpy(f + n, more[i].f, more[i].n * sizeof *f);
@@ -1898,6 +1924,14 @@ static char const *fname(field_t const *f)
 {
     if(which == X_SOLVE) {      /* V1SOLVE2: a differential equation's letters */
         char const *n = xs_field_name(solve_t, (int)(f - form->f), ch[X_SOLVE]);
+        if(solve_t == XS_DE && f == &form->f[2] && fx[X_SOLVE][1] && fx[X_SOLVE][1]->n) {     /* "1200dh/dt=" (its number, if it fits) */
+            static char b[24];
+            expr_t const *e = fx[X_SOLVE][1];
+            int k = 0;
+            for(int i = 0; i < e->n && k >= 0; i++) k = e->n < 7 && e->it[i].kind == IT_CHAR && (e->it[i].code == '.' || (e->it[i].code >= '0' && e->it[i].code <= '9')) ? (b[k] = (char)e->it[i].code, k + 1) : -1;
+            snprintf(b + (k > 0 ? k : 0), sizeof b - (k > 0 ? k : 0), "%s%s", k > 0 ? "" : "\xe5\x94", n);
+            return b;
+        }
         if(n) return n;
     }
     if((which == X_NEWTON || which == X_FIXED) && form == &forms[which] && f == &form->f[2]) return ch[which][1] ? "x" S1 "=" : "x" S0 "=";
@@ -2483,7 +2517,7 @@ static expr_t *show(cx a)
     extern bool cas_show_paren;
     bool was_paren = cas_show_paren;
     if(which >= X_ISUB) cas_show_paren = true;     /* HOMES4: (2, 3), not braces */
-    cas_show_posfirst = which == X_SHOW || which == X_AREA || (which == X_SOLVE && solve_t >= XS_MDIM && solve_t <= XS_MSAY);     /* NOV3FIX3: Area=π-2 */
+    cas_show_posfirst = which == X_SHOW || which == X_AREA || (which == X_SOLVE && solve_t >= XS_MDIM && solve_t <= XS_MSAY) || (which == X_SOLVE && solve_t == XS_RATES && board()->edx);     /* NOV3FIX3: Area=π-2 */
     bool was_asis = cas_show_asis;
     if(which == X_AREA) cas_show_asis = true;      /* NOV3FIX3: 32ln 2-33/2, as the Working ends (not over one denominator) */           /* PFIX1: Show That's lines lead with a positive term: 21-θ, 60/(r-r²) */
     cas_show_work = which == X_SHOW || which == X_VERIFY || which == X_INDUCT || which == X_TRANSF;

@@ -222,6 +222,8 @@ enum { L_SOLVE = HS_EDX_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRA
     E("angle radians", XS_SECTOR, XS_TRIG, NONE) \
     E("=radians", XS_SECTOR, XS_TRIG, L_ANGLE) \
     E("size angle", XS_TRIANGLE, XS_SECTOR, XS_VECT) \
+    E("angle abc;cos abc", XS_TRIANGLE, XS_VECT, L_ANGLE) \
+    E("ab bc", XS_VECT, XS_TRIANGLE, NONE) \
     E("obtuse", XS_TRIG, XS_TRIANGLE, NONE) \
     E("small angle", L_SMALL, XS_STAT, NONE) \
     E("overestimate;underestimate", XS_BINOM, L_TRAP, NONE) \
@@ -277,7 +279,7 @@ enum { L_SOLVE = HS_EDX_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRA
     E("transformed", XS_IMAGE, XS_TRANS, NONE) \
     E("exhaustion", L_NPROOF, XS_PROOF, NONE) \
     E("prime number", XS_PROOF, L_NPROOF, NONE) \
-    E("=even;contradiction", XS_PROOF, XS_EPROOF, L_NPROOF) \
+    E("=even;contradiction;prove odd;given odd", XS_PROOF, XS_EPROOF, L_NPROOF) \
     E("prize;salary", L_ARITH, L_GEOM, NONE) \
     E("saving", L_ARITH, L_COMPOUND, NONE) \
     E("divisible", L_NPROOF, XS_PROOF, NONE) \
@@ -359,6 +361,8 @@ enum { L_SOLVE = HS_EDX_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRA
     E("vertical height;height ground", XS_FIT, XS_WAVE, XS_PROJ) \
     E("maximum height;=height", XS_PROJ, XS_FIT, XS_WAVE) \
     E("greatest height", XS_PROJ, XS_FIT, XS_PARAM) \
+    E("curve circle;show circle", XS_CIRCLE, L_PCART, L_CIRCLE) \
+    E("first year;after year", XS_MODEL, L_GEOM, NONE) \
     E("projected", XS_PROJ, NONE, NONE) \
     E("gravity|specific standard", XS_PROJ, XS_SUVAT, NONE) \
     E("path", XS_PROJ, XS_FIT, NONE) \
@@ -391,7 +395,7 @@ enum { L_SOLVE = HS_EDX_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRA
     E("=perpendicular", L_LINES, XS_VARACC, NONE) \
     E("=parallel", L_LINES, XS_VECT, XS_VARACC) \
     E("moving parallel;perpendicular acceleration;perpendicular velocity", XS_VARACC, NONE, NONE) \
-    E("land", XS_PROJ, XS_SUVAT, NONE) \
+    E("land", XS_PROJ, XS_SUVAT, XS_FIT) \
     E("time flight", XS_PROJ, NONE, NONE) \
     E("cliff", XS_PROJ, XS_SUVAT, NONE) \
     E("newton second", XS_FMA, XS_SLOPE, XS_CONNECT) \
@@ -408,7 +412,7 @@ enum { L_SOLVE = HS_EDX_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRA
     E("initially rest;=accelerating", XS_SUVAT, XS_STAGES, XS_VARACC) \
     E("velocity function", XS_VARACC, NONE, NONE) \
     E("caravan", XS_CONNECT, NONE, NONE) \
-    E("hit ground", XS_PROJ, XS_SUVAT, NONE) \
+    E("hit ground", XS_PROJ, XS_SUVAT, XS_FIT) \
     E("arrow;kicked;javelin", XS_PROJ, NONE, NONE) \
     E("two support;scaffold", XS_MOMENTS, NONE, NONE) \
     E("up plane", XS_SLOPE, NONE, NONE) \
@@ -447,7 +451,7 @@ enum { L_SOLVE = HS_EDX_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRA
     E("=limit", L_LIMIT, XS_SEQ, XS_DE) \
     E("long term;upper limit|confidence integral integrate;limit volume", XS_DE, L_LIMIT, NONE) \
     E("leak", XS_DE, XS_RATES, NONE) \
-    E("tank", XS_DE, XS_RATES, XS_OPT) \
+    E("tank;flow;flows", XS_DE, XS_RATES, XS_OPT) \
     E("delay", XS_DE, NONE, NONE) \
     E("sphere;cone", XS_RATES, XS_OPT, NONE) \
     E("melt;inflate", XS_RATES, XS_DE, NONE) \
@@ -465,17 +469,21 @@ enum { L_SOLVE = HS_EDX_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRA
     E("according model", XS_MODEL, XS_FIT, XS_DE) \
     E("model curve", XS_FIT, XS_HCURVE, XS_MODEL) \
     E("model predict", XS_MODEL, XS_DE, XS_FIT) \
-    E("model equal;equal number", L_SIMULT, L_SOLVE, NONE) \
+    E("model equal;equal number", L_SIMULT, L_SOLVE, XS_MODEL) \
     E("reasonable model", L_WORDS, XS_BDIST, NONE) \
     E("suitable model", L_WORDS, XS_FIT, XS_HCURVE) \
     E("appropriate", L_WORDS, XS_WAVE, NONE) \
     E("cooling", XS_MODEL, XS_DE, XS_P3MODEL) \
     E("temperature", XS_MODEL, L_LDS, XS_P3MODEL) \
     E("population", XS_MODEL, L_POPN, NONE) \
+    E("number same;two population;population equal;population same;value t", XS_MODEL, L_SIMULT, L_SOLVE) \
     E("reliable;reliability", XS_MODEL, XS_FIT, L_WORDS) \
     E("new model", XS_PROJ, XS_LADDER, XS_FIT) \
     E("air resistance;=resistance", XS_PROJ, XS_FMA, XS_ASSUME) \
+    E("below water;under water;below level;water level", XS_RFORM, XS_WAVE, XS_RATES) \
+    E("constant model;value constant;meaning constant", XS_MODEL, XS_ASSUME, L_WORDS) \
     E("refinement;refined;realistic", XS_PROJ, XS_ASSUME, NONE) \
+    E("refine model|refined refinement;improve|improved improvement", XS_ASSUME, XS_PROJ, L_WORDS) \
     E("assumption", XS_BOTH, XS_ASSUME, XS_BDIST) \
     E("=assume", XS_PROOF, XS_ASSUME, XS_BOTH) \
     E("limitation", XS_PROJ, XS_ASSUME, XS_HCURVE) \

@@ -117,6 +117,7 @@ v101worktest 543 543
 v101phototest 190 190
 v101indextest 549 549
 v101tlbtest 42 42
+loadertest 7 7
 v101mergetest 453 453
 v101sheettest 407 410
 v101probsimtest 360 365
@@ -163,12 +164,13 @@ v200countrytest 1522 1522
 v110keystest 1484 1484
 v200snaptest 52 52
 edxstatstest 90 90
-lettertest 3222 3222
+lettertest 3220 3220
 edxmechtest 132 132
 scitest 8870 8870
 scitabletest 1130 1130
 edxalgebratest 98 98
 edxcalctest 60 60
+edxfix3test 74 74
 latetest 879 879
 v110fmpuretest 154 154
 v110fmstatstest 164 164
@@ -177,9 +179,10 @@ v110fmmechtest 195 195
 v110maths3test 80 80
 v110maths2test 119 119
 wronganstest 137 137
-edxsearchtest 1334 1334
+edxsearchtest 1376 1376
 oct21stattest 109 109
 oct21mechtest 38 38
 edxhunttest 166 166
 edxfix2test 165 165
 solveidtest 88 88
+seriestest 372 372

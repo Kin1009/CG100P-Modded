@@ -11,7 +11,7 @@ scheme and the lost marks were open while the tools were mended. Marked strictly
 | 5(b) | 2/3 | 3/3 | as sat | first whole x=16, Year 17 when the start is Year 1; no hours. Geometric Series: n=17 with its logs |
 | 6(a) | 0/2 | 2/2 | Vectors A, B, C, D, Given: Vectors AB and BC | AC=-2i-3j-k |
 | 6(b) | 2/3 | 3/3 | same screen | cos ABC=9/10 by the cosine rule |
-| 8(c) | 0/3 | 3/3 | the form of 8(a), rows 2nd model A= and k= (1.4K) | x=12.5. The words of (c) alone still find nothing: see below |
+| 8(c) | 0/3 | 3/3 | the form of 8(a), rows 2nd model A= and k= (1.4K) | x=12.5. The words of (c) find the form since the join with edx-fix3 |
 | 9(a) | 1/4 | 4/4 | as sat | A=0, B=1, C=2 for the factors as typed |
 | 10(a) | 2/4 | 4/4 | as sat | both brackets factorised, sin x+cos x cancelled |
 | 10(b) | 0/4 | 3/4 | as sat | tan 2x=3sin 2x from part (a) first. The last A1 is not counted: the question's range is open and the form's is closed, so 0° and 180° are listed too; a student who leaves them out has it |
@@ -76,7 +76,7 @@ Tests changed because the screens did: edxmechtest, wronganstest (one key more: 
 typed-vct-variable, v101indextest's Jun24 Q9c, and lettertest's vangle, partial fractions with a binomial, Vectors, Recurrence and
 model from a % change.
 
-## Search words wanted (homesearch.c is another's)
+## Search words (added at the join with edx-fix3)
 
 | Words | Row |
 |---|---|

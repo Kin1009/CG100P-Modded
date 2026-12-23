@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "shortcall.h"
 
 #define MU "\xe6\x4b"
 #define SIG "\xe6\x51"
@@ -37,7 +38,10 @@
 #define S1 "\xe5\xd1"
 #define S2 "\xe5\xd2"
 
-xs_sink_t const *S;
+static xs_sink_t const *sink;
+void xsi_value(char const *lab, cx v) { sink->value(lab, v); }
+void xsi_shown(char const *lab, expr_t *e) { sink->shown(lab, e); }
+void xsi_row(expr_t *e, bool blue) { sink->xsi_line(e, blue); }
 static char const *e_title, *e_why;
 static int e_field;
 char part;
@@ -72,10 +76,10 @@ expr_t *text_row(char const *t)
     m2_insert_string(&c, t);
     return e;
 }
-void line(char const *t, bool blue)
+void xsi_line(char const *t, bool blue)
 {
     expr_t *e = text_row(t);
-    if(e) S->line(e, blue);
+    if(e) xsi_row(e, blue);
 }
 /* a part's heading in the Working: "(b) Gradient at x=2"; the next part's letter after it */
 void head(char const *t)
@@ -133,7 +137,7 @@ void take(void)
     cas_show_lower = true;                          /* y, not the letter Y (as the Formula Solver's) */
     cas_render_work();
     cas_show_lower = low;
-    for(int i = 0; i < cas_work_nrows; i++) { if(map_big) cas_big_x(cas_work_rows[i]); S->line(cas_work_rows[i], false); }
+    for(int i = 0; i < cas_work_nrows; i++) { if(map_big) cas_big_x(cas_work_rows[i]); xsi_row(cas_work_rows[i], false); }
     free(cas_work_rows);
     cas_work_rows = NULL;
     cas_work_nrows = 0;
@@ -143,13 +147,14 @@ void take(void)
 static void row_text(expr_t const *e, char *out, int size) { m2_to_linear(e, out, size); }
 
 /* a number as the Working writes it: sig significant figures, Casio's minus */
-void num(double v, int sig, char *out, int size)
+void xsi_num(double v, int sig, char *out, int size)
 {
     if(fabs(v) < 1e-12) v = 0;
     ev_num_text(v, sig, '\x87', out, size);
 }
-
-void nb(double v, int sig, char *out) { num(v, sig, out, 24); }         /* (no number is longer: "-" "1.234567891x10^-308") */
+/* (shortcall.h) */
+void xsi_line0(char const *t) { xsi_line(t, false); }
+void nb(double v, int sig, char *out) { xsi_num(v, sig, out, 24); }         /* (no number is longer: "-" "1.234567891x10^-308") */
 
 //--- Commands ------------------------------------------------------------------------------
 
@@ -217,7 +222,7 @@ static void put_rows(int from, int to)
     for(int i = from; i < to && i < cmd_n; i++) {
         if(!cmd_rows[i]) continue;
         if(vmag_names) rename_points(cmd_rows[i]);
-        S->line(cmd_rows[i], false);
+        xsi_row(cmd_rows[i], false);
         cmd_rows[i] = NULL;
     }
 }
@@ -261,7 +266,7 @@ static void work_answer(char const *l)
     if(!e) return;
     cursor_t c = { e, e->n };
     m2_insert_expr(&c, cmd_out);
-    S->line(e, false);
+    xsi_row(e, false);
 }
 /* the first Working row whose text has s in it (cmd_n: none) */
 static int row_with(char const *s, int from)
@@ -830,7 +835,7 @@ static void pfrac_identity(char const *given, cx ans)
     cas_show_lower = false;
     cas_render_work();
     cas_show_lower = low;
-    for(int i = 0; i < cas_work_nrows; i++) S->line(cas_work_rows[i], false);
+    for(int i = 0; i < cas_work_nrows; i++) xsi_row(cas_work_rows[i], false);
     free(cas_work_rows);
     cas_work_rows = NULL;
     cas_work_nrows = 0;
@@ -985,7 +990,7 @@ static bool pfrac_typed(char const *given, cx ans, char *out, int size)
     cas_show_lower = false;
     cas_show_posfirst = cas_rows_posfirst = true;       /* (1-2x, not -2x+1) */
     cas_render_work();
-    for(int i = 0; i < cas_work_nrows; i++) S->line(cas_work_rows[i], false);
+    for(int i = 0; i < cas_work_nrows; i++) xsi_row(cas_work_rows[i], false);
     free(cas_work_rows);
     cas_work_rows = NULL;
     cas_work_nrows = 0;
@@ -1029,7 +1034,7 @@ static bool put_expansion(char const *l)
     expr_t *t = m2_copy_range(o, 1, comma), *v = m2_copy_range(o, v0, o->n - 1);
     if(!t || !v) { m2_free(t); m2_free(v); return false; }
     expr_t *w = text_row("= ");
-    if(w) { cursor_t c = { w, w->n }; m2_insert_expr(&c, t); S->line(w, false); }
+    if(w) { cursor_t c = { w, w->n }; m2_insert_expr(&c, t); xsi_row(w, false); }
     expr_t *r = text_row(l);
     if(r) { cursor_t c = { r, r->n }; m2_insert_expr(&c, t); S->shown(NULL, r); }
     r = text_row("Valid for ");
@@ -1657,7 +1662,7 @@ static bool t_btest(A, uint8_t const *ch)
             if(r && cp) { cursor_t cu = { r, r->n }; m2_insert_expr(&cu, cp); S->shown(NULL, r); r = NULL; }
             m2_free(r);
             m2_free(cp);
-            S->line(cmd_rows[i], false);
+            xsi_row(cmd_rows[i], false);
             cmd_rows[i] = NULL;
         }
     }
@@ -2414,10 +2419,10 @@ static bool t_slope(A, uint8_t const *ch)
     fmt_acc(w[R], r, sizeof r); fmt_acc(w[Q] * w[R], q, sizeof q); fmt_acc(fabs(net), f, sizeof f);
     bool pull = w[P] != 0, tilt = pull && w[B] != 0;
     head("Does it move?");
-    snprintf(l, sizeof l, "R = mg cos " THETA "%s = %s N", tilt ? " - P sin " AL : "", r); line(l, false);
-    snprintf(l, sizeof l, "Friction can be up to " MU "R = %s N", q); line(l, false);
-    snprintf(l, sizeof l, "At rest: F = %s = %s N", !pull ? "mg sin " THETA : net > 0 ? (tilt ? "P cos " AL " - mg sin " THETA : "P - mg sin " THETA)
-             : tilt ? "mg sin " THETA " - P cos " AL : "mg sin " THETA " - P", f); line(l, false);
+    sy("R = mg cos " THETA "%s = %s N", tilt ? " - P sin " AL : "", r);
+    sy("Friction can be up to " MU "R = %s N", q);
+    sy("At rest: F = %s = %s N", !pull ? "mg sin " THETA : net > 0 ? (tilt ? "P cos " AL " - mg sin " THETA : "P - mg sin " THETA)
+             : tilt ? "mg sin " THETA " - P cos " AL : "mg sin " THETA " - P", f);
     line("Friction can hold it: it stays at rest", false);
     answer_text("(a) At rest: a=0");
     snprintf(l, sizeof l, "R=%s N", r); answer_text(l);
@@ -2633,6 +2638,12 @@ static int model_from(uint8_t const *ch)
 char const *xs_field_name(int t, int i, uint8_t const *ch)
 {
     static char b[24];
+    if(t == XS_DE && i == 1) {
+        int k = ch[0] < 12 ? ch[0] : 0;
+        snprintf(b, sizeof b, "Times d%s/d%s=", de_dep[k], de_ind[k]);
+        return b;
+    }
+    if(t == XS_DE && i) i--;                /* (the rows after it, as they were) */
     if(t == XS_DE && i >= 5 - !board()->edx && i <= 8) {
         int k = ch[0] < 12 ? ch[0] : 0;
         if(!board()->edx) snprintf(b, sizeof b, "%s when %s=", i == 4 ? de_dep[k] : de_ind[k], i == 4 ? de_ind[k] : de_dep[k]);     /* V110MATHS2 */
@@ -2712,7 +2723,7 @@ static void take_mapped(void)
     cas_show_lower = true;
     cas_render_work();
     cas_show_lower = low;
-    for(int i = 0; i < cas_work_nrows; i++) { if(map_dep) map_xy(cas_work_rows[i], map_dep, map_ind); S->line(cas_work_rows[i], false); }
+    for(int i = 0; i < cas_work_nrows; i++) { if(map_dep) map_xy(cas_work_rows[i], map_dep, map_ind); xsi_row(cas_work_rows[i], false); }
     free(cas_work_rows);
     cas_work_rows = NULL;
     cas_work_nrows = 0;
@@ -2800,6 +2811,7 @@ static bool stat_cant(bool point, char const *why)
 /* Implicit curve: dy/dx by differentiating each term; the tangent and normal at a point; stationary points
    (dy/dx = 0: its top = 0, put into the curve) (AQA 7357/2 Jun18 Q6: (x+y-2)²=e^y-1, the point (2, 0)) */
 static bool e_point(cx F, cx m, cx x0, cx y0, int again);       /* EDXCALC: x_ecalc.inc */
+static bool e_given_line(A, cx F, cx D);
 static bool t_implicit(A, uint8_t const *ch)
 {
     char c[400], d[400];
@@ -2825,6 +2837,7 @@ static bool t_implicit(A, uint8_t const *ch)
     D = low ? cas_simplify(c_neg(c_div(Fx, Fy))) : parse(d, 0, &ok);
     if(!ok) return false;
     if(!D || cas_error) return fail("Math ERROR", NULL, 0);
+    if(board()->edx && (a[5][0] || a[6][0])) return e_given_line(a, F, D);
     /* V110MATHS2: a letter in the curve (7357/1 Jun24 Q19: "a stationary point on the y-axis. Determine the value of k") */
     int K = -1;
     for(int s = 0; s < 26 && K < 0; s++) if(s != 24 && !c_free_of(F, s)) K = s;
@@ -2935,9 +2948,7 @@ static bool t_implicit(A, uint8_t const *ch)
     cas_work_text("dy/dx = 0 where the top is 0:", "\x06" "0 = 0", (cx[]){ top }, 1);
     if(K >= 0) {                                   /* (a letter's points are no numbers: never "No stationary points") */
         take();
-        char l[96];
-        snprintf(l, sizeof l, "The curve has the letter %c: type the x or y the question gives for the point", 'a' + K);
-        line(l, false);
+        sy("The curve has the letter %c: type the x or y the question gives for the point", 'a' + K);
         return true;
     }
     int vs[2] = { 24, S_X };
@@ -3411,6 +3422,40 @@ when:
         if(!any) fail("No Solution", "It is never that value", 5);
     }
 }
+/* the right-hand side, over what is in front of the rate: 1200dh/dt = 24-5h (9MA0/02 Oct21 Q14b) */
+static cx de_rate(A, char const *dl, char const *il, bool *ok)
+{
+    cx f = parse(a[1], 1, ok);
+    if(!*ok || !a[0][0]) return f;
+    cx m = parse(a[0], 0, ok);
+    if(!*ok) return 0;
+    if(c_is(cas_simplify(m), 0)) { *ok = fail("Math ERROR", "Times the rate: not 0", 0); return 0; }
+    char t[80];
+    head("The rate on its own");
+    cx r = c_div(f, m);
+    snprintf(t, sizeof t, "\x06" "0 d%s/d%s = \x06" "1", dl, il);
+    cas_work_text("", t, (cx[]){ m, f }, 2);
+    snprintf(t, sizeof t, "d%s/d%s = \x01\x06" "0\x02\x06" "1\x03", dl, il);
+    cas_work_text("", t, (cx[]){ f, m }, 2);
+    take();
+    next_part();
+    return r;
+}
+/* y never gets to y1: it goes from y0 towards lim, which y1 is at or past */
+static bool de_never(double y0, double lim, double y1) { return isfinite(lim) && lim != y0 && (lim > y0 ? y1 >= lim - 1e-9 * (1 + fabs(lim)) : y1 <= lim + 1e-9 * (1 + fabs(lim))); }
+/* where y goes for large x, as p/q (0: nowhere, or no such number) */
+static cx de_limit(cx sol, double x0, double y0)
+{
+    for(double st = 400; sol && st < 1e8; st *= 10) {
+        double a1 = ev_at(sol, S_X, x0 + st, -1, 0), a2 = ev_at(sol, S_X, x0 + st * 2.25, -1, 0);
+        if(!isfinite(a1) || !isfinite(a2)) return 0;
+        if(fabs(a1 - a2) >= 1e-9 * (1 + fabs(a1)) || fabs(a1 - y0) <= 1e-9) continue;
+        int den = 1;
+        while(den < 1000 && fabs(a1 * den - round(a1 * den)) > 1e-7) den++;
+        return den < 1000 ? c_rat((int64_t)round(a1 * den), den) : 0;
+    }
+    return 0;
+}
 static bool t_de(A, uint8_t const *ch)
 {
     int k = ch[0] < 12 ? ch[0] : 0;
@@ -3418,7 +3463,7 @@ static bool t_de(A, uint8_t const *ch)
     if(!a[2][0] != !a[3][0]) return fail("Missing Value", "Fill in both start values, or neither", a[2][0] ? 3 : 2);
     if(!cas_ready()) return false;
     bool ok = true;
-    cx f = parse(a[1], 1, &ok);
+    cx f = de_rate(a, dl, il, &ok);
     if(!ok) return false;
     int ds = de_sym(dl), is = de_sym(il);
     /* the CAS's letters: y (Y) for the one changing, x for the other */
@@ -3829,6 +3874,11 @@ have_line:
             if(T < 0) line("It is before the start (x is negative)", false);
             ans_num("Equal at x=", T, "");
         }
+    }
+    if(board()->edx) {              /* 9MA0/02 Oct21 Q10c: "interpret the constant a" */
+        line("What the constants mean", true);
+        sy("%s is the value of y when x=%d: %s", m ? "a" : "A", m == 2, A1);
+        if(m == 1) { sy("b: y is multiplied by %s each time x goes up by 1", B1); }
     }
     if(board()->edx && m < 2) {     /* EDXALG: how far to trust it (9MA0/02 Jun24 Q13d) */
         line("Is an estimate reliable?", true);
@@ -4506,7 +4556,7 @@ static void tree_row(char const *l, cx v, bool asc, bool head_row)
         m2_free(m);
     }
     if(head_row) S->shown(NULL, e);
-    else S->line(e, false);
+    else xsi_row(e, false);
 }
 /* a point typed (x,y) (or x,y): its two parts */
 static bool pt_of(char const *s, cx *o, int f)
@@ -4819,14 +4869,12 @@ static bool t_perr(A)
     nb(pv, 10, n[0]);
     nb(tv, 10, n[1]);
     nb(pv - tv, 6, n[2]);
-    snprintf(b, sizeof b, "Error=%s-%s%s%s=%s", n[0], tv < 0 ? "(" : "", n[1], tv < 0 ? ")" : "", n[2]);
-    line(b, false);
+    sy("Error=%s-%s%s%s=%s", n[0], tv < 0 ? "(" : "", n[1], tv < 0 ? ")" : "", n[2]);
     double e = fabs((pv - tv) / tv) * 100;
     fmt_acc(e, n[3], sizeof n[3]);
     nb(fabs(pv - tv), 6, n[2]);
     nb(fabs(tv), 10, n[1]);
-    snprintf(b, sizeof b, "%s" DIV "%s" "\xa9" "100=%s%%", n[2], n[1], n[3]);
-    line(b, false);
+    sy("%s" DIV "%s" "\xa9" "100=%s%%", n[2], n[1], n[3]);
     line(pv > tv ? "The approximation is too big" : pv < tv ? "The approximation is too small" : "They are the same", false);
     snprintf(b, sizeof b, "%s%%", n[3]);       /* its name is the title: with it, the number ran off the row */
     answer_text(plab(b));
@@ -5327,7 +5375,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
               char const **title, char const **why, int *field)
 {
     LATE(solve);
-    S = s;
+    sink = s;
     part = 'a';
     np_used = false;
     xs_carry_clear();
@@ -5360,10 +5408,10 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     /* V1SOLVE2 */
     case XS_IMPLICIT: ok = t_implicit(a, ch); break;
     case XS_PARAM: ok = t_param(a, ch); break;
-    case XS_RFORM: ok = t_rform(a, ch); break;
+    case XS_RFORM: ok = a_rform(a, ch); break;
     case XS_TRIANGLE: ok = tri_area_given(a) ? t_triarea(a) : t_mech(a, 15, map_tri, 7); break;
     case XS_SECTOR: ok = p3_sector(a) || t_mech(a, 16, map_arc, 7); break;
-    case XS_DE: ok = t_de(a, ch); break;
+    case XS_DE: ok = t_de(a + 1, ch); break;           /* (a[0] there: what is in front of the rate) */
     case XS_RATES: ok = t_rates(a, ch); break;
     case XS_MODEL: ok = t_model(a, ch); break;
     case XS_OPT: ok = t_opt(a, ch); break;              /* V110MATHS1 */
@@ -5404,6 +5452,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
         ok = xa_solve(a, ch, t - XS_IMAGE); break;       /* x_alg.c */
     default: ok = t >= XS_FCI && t <= XS_FSAY ? t_fstats_ready(t, a, ch) : t >= XS_MDIM && t <= XS_MSAY ? t_fmech(t, a, ch) : t_further(t, a, ch);     /* V110FMPURE, V110FMSTATS, V110FMMECH */
     }
+    if(t == XS_DE && !ok && e_field >= 0) e_field++;    /* (its rows are counted from the second) */
     map_dep = NULL;
     if(!ok) xs_carry_clear();
     cmd_free();

@@ -6347,6 +6347,45 @@ static cx k2_pw1(cx a)
     return c_pow(k2_pw, c_int(m / k2_pn));
 }
 
+/* U = a B^r + b, B a straight line in x (u=1+\x86x, 9MA0/02 Oct21 Q12): B^r is w=(U-b)/a, so every power of B is a whole
+   power of w and no root of a square is left: f in w, x = h, dx/dU = dh */
+char const *cas_k2_why;
+static cx k2_rb, k2_rr, k2_root0;   /* B, r; the U where B is 0 */
+static cx k2_find_root(cx a)
+{
+    int64_t m;
+    if(c_type(a) == C_POW && !c_free_of(c_arg(a, 0), k2_us) && c_free_of(c_arg(a, 1), k2_us) && !c_integer(c_arg(a, 1), &m)) return a;
+    for(int i = 0; i < c_n(a); i++) { cx r = k2_find_root(c_arg(a, i)); if(r) return r; }
+    return 0;
+}
+static cx k2_rt2(cx a)
+{
+    int64_t m;
+    if(c_type(a) != C_POW || c_cmp(c_arg(a, 0), k2_rb) || !c_integer(cas_simplify(c_div(c_arg(a, 1), k2_rr)), &m)) return a;
+    return c_pow(k2_pw, c_int(m));
+}
+static cx k2_root_sub(cx f, cx g, int xs, int us, cx *h, cx *dh)
+{
+    int64_t q;
+    int e0 = cas_error;
+    k2_us = xs;
+    cx p = k2_find_root(g), t = c_sym(us), b, a;
+    if(!p) return 0;
+    k2_rb = c_arg(p, 0); k2_rr = c_arg(p, 1);
+    cx lm = cas_simplify(cas_diff(k2_rb, xs)), in_t = subst_expr(g, p, t);
+    a = cas_simplify(cas_diff(in_t, us)); b = cas_simplify(cas_subst(in_t, us, ZERO));
+    if(cas_error || !c_free_of(in_t, xs) || !c_free_of(a, us) || c_is(a, 0) || !c_free_of(lm, xs) || c_is(lm, 0)
+        || !c_integer(cas_simplify(c_div(ONE, k2_rr)), &q) || q < 2 || q > 6) { cas_error = e0; return 0; }
+    k2_pw = c_div(c_sub(t, b), a);
+    k2_root0 = b;
+    cx c0 = cas_simplify(cas_subst(k2_rb, xs, ZERO));
+    *h = c_div(c_sub(c_pow(k2_pw, c_int(q)), c0), lm);
+    *dh = c_div(c_mul(c_int(q), c_pow(k2_pw, c_int(q - 1))), c_mul(lm, a));
+    cx r = cas_subst(k2_map(f, k2_rt2), xs, *h);
+    if(cas_error) { cas_error = e0; return 0; }
+    return r;
+}
+
 /* substitution with a given U = g(x) or x = g(U): every line of the change of
    variable. target: the printed integrand in U with an unknown constant */
 static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
@@ -6359,9 +6398,13 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
     bool rev = !c_free_of(f, ls) && c_free_of(g, ls);
     if(rev) { xs = ls; us = c_free_of(g, 20) ? cas_main_symbol(g) : 20; }
     else { us = ls; xs = cas_main_symbol(f); }
-    if(xs < 0 || us < 0 || xs == us || c_free_of(g, rev ? us : xs) || !c_free_of(f, us)) return 0;
-    if(lo && (!k2_defined(f, xs, lo, hi) || !c_free_of(lo, us) || !c_free_of(hi, us))) return 0;
-    cx U = c_sym(us), h = 0, dh = 0, raw, fu, fs0 = 0;
+    if(xs < 0) { cas_k2_why = "f has no x in it"; return 0; }
+    if(!c_free_of(f, us)) { cas_k2_why = "f: in x, not in u"; return 0; }
+    if(us < 0 || xs == us || c_free_of(g, rev ? us : xs)) { cas_k2_why = "The substitution needs x in it"; return 0; }
+    if(lo && !k2_defined(f, xs, lo, hi)) { cas_k2_why = "f has no value somewhere between the limits"; return 0; }
+    if(lo && (!c_free_of(lo, us) || !c_free_of(hi, us))) { cas_k2_why = "The limits: values of x"; return 0; }
+    cas_k2_why = "This substitution doesn't turn f into an integral in u alone";
+    cx U = c_sym(us), h = 0, dh = 0, raw, fu, fs0 = 0, in_u = 0;
     char lab[72];
     char const *un = k2_name(us), *xn = k2_name(xs);
     double sv[S_COUNT], xm = lo ? (cas_eval(lo, NULL) + cas_eval(hi, NULL)) / 2 : 1.3;
@@ -6395,21 +6438,27 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
             }
         }
         nw = cas_work_n();
-        if(cas_error || !c_free_of(fs, xs)) { cas_error = e0; sol = cas_solve(c_sub(U, g), xs); cas_work_trim(nw); }
+        if(cas_error || !c_free_of(fs, xs)) { cas_error = e0; in_u = k2_root_sub(f, g, xs, us, &h, &dh); }
+        if(in_u) {
+            snprintf(lab, sizeof lab, "%s=", xn); cas_work(lab, h);
+            snprintf(lab, sizeof lab, "d%s/d%s=", xn, un); cas_work(lab, dh);
+        }
+        else if(cas_error || !c_free_of(fs, xs)) { cas_error = e0; sol = cas_solve(c_sub(U, g), xs); cas_work_trim(nw); }
         else fs0 = fs;
         sv[xs] = xm;
         sv[us] = cas_eval(g, sv);
         for(int i = 0; sol && !cas_error && c_type(sol) == C_LIST && i < c_n(sol) && !h; i++)
             if(c_free_of(c_arg(sol, i), S_I) && fabs(cas_eval(c_arg(sol, i), sv) - xm) < 1e-9 * (1 + fabs(xm))) h = k2_map(c_arg(sol, i), k2_sq1);
         cas_error = e0;
-        if(h) {
+        if(h && !in_u) {
             dh = k2_map(cas_simplify(cas_diff(h, us)), k2_sq1);
             snprintf(lab, sizeof lab, "%s=", xn); cas_work(lab, h);
             snprintf(lab, sizeof lab, "d%s/d%s=", xn, un); cas_work(lab, dh);
         }
     }
     if(cas_error) return 0;
-    if(h) {
+    if(in_u) raw = fu = c_mul(in_u, dh);
+    else if(h) {
         raw = c_mul(cas_subst(f, xs, h), dh);
         if(rev) { snprintf(lab, sizeof lab, "Put in %s and d%s:", xn, xn); cas_work(lab, raw); }
         k2_us = us;
@@ -6437,12 +6486,18 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
     if(lo) {
         ul = rev ? k2_inv(g, us, lo) : cas_simplify(cas_subst(g, xs, lo));
         uh = rev ? k2_inv(g, us, hi) : cas_simplify(cas_subst(g, xs, hi));
-        if(!ul || !uh || cas_error) { cas_error = e0; return 0; }
+        if(!ul || !uh || cas_error) { cas_error = e0; cas_k2_why = "u has no value at a limit"; return 0; }
     }
     /* the same function? (a root taken with the wrong sign is put right) */
     if(h) {
         static const double at[4] = { 0.7, 0.35, 1.9, 2.6 };
         double um = lo ? (cas_eval(ul, sv) + cas_eval(uh, sv)) / 2 : NAN, a = NAN, b = NAN;
+        if(in_u) {          /* (against the integral as typed, at the x between the limits) */
+            sv[xs] = xm;
+            sv[us] = cas_eval(g, sv);
+            a = cas_eval(fu, sv); b = cas_eval(c_mul(f, dh), sv);
+            if(!(fabs(a - b) <= 1e-7 * (1 + fabs(b)))) return 0;
+        }
         for(int i = -1; i < 4 && !(isfinite(a) && isfinite(b)); i++) {
             sv[us] = i < 0 ? um : at[i];
             if(!isfinite(sv[us])) continue;
@@ -6455,6 +6510,19 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
         }
     }
     snprintf(lab, sizeof lab, "Integral in %s, of:", un); cas_work(lab, fu);
+    if(in_u && !c_is(k2_pw, 0) && c_type(k2_pw) == C_ADD) {     /* 2(u-1)^3/u as the question prints it */
+        cx rest = 0;
+        int m = 0;
+        for(int i = 2; i < 9; i++) {
+            cx q = cas_simplify(c_div(fu, c_pow(k2_pw, c_int(i))));
+            if(cas_error || !q) { cas_error = e0; break; }
+            for(int d = 0; d < S_COUNT; d++) sv[d] = 0.7;
+            double z = cas_eval(k2_root0, NULL), v = (sv[us] = z + 1e-7, cas_eval(q, sv));
+            if(!isfinite(v) || fabs(v) > 1e4) break;
+            rest = q; m = i;
+        }
+        if(m) cas_work_text("", c_is(rest, 1) ? "= \x06" "0" : "= \x06" "0 \xa9 \x06" "1", (cx[]){ c_pow(k2_pw, c_int(m)), rest }, 2);
+    }
     if(lo) {
         snprintf(lab, sizeof lab, "Lower limit: %s=", un); cas_work(lab, ul);
         snprintf(lab, sizeof lab, "Upper limit: %s=", un); cas_work(lab, uh);
@@ -6476,9 +6544,11 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
         else cas_work(c_is(cas_simplify(c_sub(target, fu)), 0) ? "This is the printed form:" : "Not the printed form:", target);
         cas_error = e0;
     }
+    cas_k2_why = "In u it can't be integrated exactly";
     nw = cas_work_n();
-    cx F = cas_integrate(fu, us);
+    cx open = in_u ? cas_expand(fu) : fu, F = cas_integrate(open, us);
     cas_work_trim(nw);
+    if(in_u && F && !cas_error && c_cmp(open, fu)) cas_work("Multiplied out:", open);
     if(!F || cas_error) {
         cas_error = e0;
         cx w2 = cas_expand(k2_map(fu, k2_dbl1));
@@ -6491,7 +6561,7 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
     else cas_work_text("Integrate:", "\x06" "0+c", &F, 1);        /* PFIX1: the constant comes in as they integrate */
     if(lo) {
         cx r = k2_limits(F, us, ul, uh);
-        if(!k2_agrees(f, xs, lo, hi, r)) return 0;
+        if(!k2_agrees(f, xs, lo, hi, r)) { cas_k2_why = "The result failed its check: not shown"; return 0; }
         cas_area_check(f, xs, rev ? 0 : cas_subst(F, us, g), lo, hi);      /* PFIX3: the area when f crosses the x-axis */
         return r;
     }
