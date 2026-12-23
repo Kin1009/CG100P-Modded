@@ -120,8 +120,8 @@ void cas_keep(cas_mark_t m, cx *v, int n)
 
 static int64_t gcd64(int64_t a, int64_t b)
 {
-    if(a < 0) a = -a;
-    if(b < 0) b = -b;
+    if(a < 0) a = (int64_t)-(uint64_t)a;       /* (the lowest number has no opposite: it stays) */
+    if(b < 0) b = (int64_t)-(uint64_t)b;
     while(b) { int64_t t = a % b; a = b; b = t; }
     return a;
 }
@@ -129,8 +129,8 @@ static int64_t gcd64(int64_t a, int64_t b)
 /* r = a op b in lowest terms; false on overflow */
 static bool q_norm(cnum *r, int64_t p, int64_t q)
 {
-    if(q == 0) return false;
-    if(q < 0) { if(p == INT64_MIN || q == INT64_MIN) return false; p = -p; q = -q; }
+    if(q == 0 || p == INT64_MIN || q == INT64_MIN) return false;        /* (V200CRASH: it has no opposite, and -1 into it traps) */
+    if(q < 0) { p = -p; q = -q; }
     int64_t g = gcd64(p, q);
     if(g > 1) { p /= g; q /= g; }
     r->p = p; r->q = q;
