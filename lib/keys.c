@@ -33,8 +33,13 @@ static bool g_scanned;
    as before EZ2; with them off, DEL is the OS's single press) */
 bool key_del_repeats;
 bool key_accel;                 /* V110DAILY (cg.h: key_repeat_gap) */
+/* V200HOLD (cg.h: key_hold_on): the key last handed out, and when its next repeat is due if it is asked for again */
+static int g_given = -1;
+static uint32_t g_hold_at;
+static bool g_held_on;          /* the repeating key is one of these */
 static int rep_gap(uint32_t now)
 {
+    if(g_held_on) return KEY_HOLD_NEXT_MS;
     return key_repeat_gap((int)(now - g_rep_down), key_accel && g_rep_code != K_DEL);
 }
 
@@ -83,6 +88,9 @@ void keys_update(void)
         g_rep_at = now + KEY_REPEAT_FIRST_MS;
         g_rep_started = false;
         g_rep_down = now;
+        g_given = -1;
+        g_held_on = false;
+        g_hold_at = now + KEY_HOLD_FIRST_MS;
     }
     else if(g_rep_code >= 0) {
         if(!in(g_now, g_rep_code))
@@ -182,6 +190,27 @@ bool key_fresh_down(void)
     return fresh;
 }
 
+/* V200HOLD: the key is handed out: one that key_hold_on() asked for repeats again only if it is asked for again */
+static int give(int code, bool repeat)
+{
+    g_last_rep = repeat;
+    g_given = code;
+    if(g_held_on) {
+        g_held_on = false;
+        g_hold_at = g_rep_at;
+        g_rep_code = -1;
+    }
+    return code;
+}
+void key_hold_on(void)
+{
+    if(!key_accel || g_given < 0 || g_rep_code >= 0 || key_repeats(g_given) || !in(g_now, g_given)) return;
+    g_rep_code = g_given;
+    g_rep_at = g_hold_at;
+    g_rep_started = g_last_rep;
+    g_held_on = true;
+}
+
 uint32_t key_last_at;
 int key_held_ms(void)
 {
@@ -215,11 +244,9 @@ int key_wait_timeout(int ms)
         int code = key_any_pressed();
         g_last_rep = false;
         if(code >= 0)
-            return code;
-        if(g_rep_fire) {
-            g_last_rep = true;
-            return g_rep_code;
-        }
+            return give(code, false);
+        if(g_rep_fire)
+            return give(g_rep_code, true);
         int gone = (int)(cg_ms() - t0);
         if(gone >= ms)
             return -1;
@@ -234,11 +261,9 @@ int key_wait(void)
         int code = key_any_pressed();
         g_last_rep = false;
         if(code >= 0)
-            return code;
-        if(g_rep_fire) {
-            g_last_rep = true;
-            return g_rep_code;
-        }
+            return give(code, false);
+        if(g_rep_fire)
+            return give(g_rep_code, true);
         KEY_IDLE(-1);
     }
 }

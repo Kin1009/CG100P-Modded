@@ -741,12 +741,13 @@ void working_view(expr_t const *q, expr_t *const *work, int nwork)
         int k = key_wait();             /* BAT1: was a 500 ms timer that only waited again */
         if(k == K_UP) top--;
         else if(k == K_DOWN) top++;
-        else if(k == K_PGDOWN) top += shown > 1 ? shown - 1 : 1;
+        else if(k == K_PGDOWN) { top += shown > 1 ? shown - 1 : 1; page_on(k, top, last + 1); }      /* V200HOLD */
         else if(k == K_PGUP) {                     /* back a page: the top row becomes the last one shown */
             if(top > last) top = last;
             int t = top, h = wv_h(&L[top]);
             while(t > 0 && h + wv_h(&L[t - 1]) <= view) h += wv_h(&L[--t]);
             top = t < top ? t : top - 1;
+            page_on(k, top, last + 1);
         }
         else if(k == K_LEFT) { hx -= 24; if(hx < 0) hx = 0; }
         else if(k == K_RIGHT) { hx += 24; if(hx > maxx) hx = maxx; }
@@ -2823,8 +2824,8 @@ os_next_t calc_run(void)
             /* matrix_ui.c: the editor and the list's Tools menu */
             if(mat_ui_list_key(tab == 1, list_sel[tab], k, draw_behind)) { hist_save(); return GO_HOME; }
             int *s = &list_sel[tab], *t = &list_top[tab];
-            if(k == K_UP) *s = (*s + LIST_ITEMS - 1) % LIST_ITEMS;     /* it wraps */
-            if(k == K_DOWN) *s = (*s + 1) % LIST_ITEMS;
+            if(k == K_UP) *s = list_step(k, *s, LIST_ITEMS);     /* it wraps */
+            if(k == K_DOWN) *s = list_step(k, *s, LIST_ITEMS);
             if(*s < *t) *t = *s;
             if(*s >= *t + 6) *t = *s - 5;
             continue;
@@ -3087,6 +3088,7 @@ os_next_t calc_run(void)
             sel = i > 0 ? i - 1 : 0;
             line_span(sel, &t, &h);
             scroll = t + h > VIEW ? t + h - VIEW : 0;
+            page_on(k, sel, 2 * nhist);         /* V200HOLD */
             continue;
         }
         if(k == K_PGDOWN && sel >= 0) {
@@ -3097,6 +3099,7 @@ os_next_t calc_run(void)
                 sel = i;
                 if(i < 2 * nhist) { line_span(i, &t, &h); scroll = t; }
             }
+            if(sel >= 0) page_on(k, sel, last + 2);      /* (past the last: the input line) */
             continue;
         }
         if(k == K_DOWN) {
