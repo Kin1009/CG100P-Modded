@@ -664,8 +664,8 @@ static void px(int x, int y, uint16_t color)
 static void bits16(int x, int y, uint16_t const *rows, int h, uint16_t color)
 {
     for(int r = 0; r < h; r++)
-        for(int i = 0; i < 16; i++)
-            if((rows[r] >> (15 - i)) & 1) px(x + i, y + r, color);
+        for(unsigned i = 0, b = rows[r]; b; i++, b = b << 1 & 0xffff)
+            if(b & 0x8000) px(x + i, y + r, color);
 }
 
 static uint16_t const chevron[10] = { 0xc000, 0xe000, 0x7000, 0x3800, 0x1c00,
@@ -722,12 +722,12 @@ static int put_text(int x, int y, uint16_t color, char const *s)
     return os_text(OS_X + x, OS_Y + y, OSF_MENU, color, s) - OS_X;
 }
 
-/* A label, cut with "\u00b7\u00b7\u00b7" if it would pass x = limit */
-static void label(int x, int y, uint16_t color, char const *s, int limit)
+/* A label, cut with "\u00b7\u00b7\u00b7" (into t) if it is wider than room */
+static char const *fitted(char const *s, char t[64], int room)
 {
-    if(x + os_text_width(OSF_MENU, s) <= limit) { put_text(x, y, color, s); return; }
-    char t[64];
-    int n = (int)strlen(s), room = limit - x - os_text_width(OSF_MENU, DOTS);
+    if(os_text_width(OSF_MENU, s) <= room) return s;
+    int n = (int)strlen(s);
+    room -= os_text_width(OSF_MENU, DOTS);
     if(n > 60) n = 60;
     while(n > 0) {
         memcpy(t, s, n);
@@ -737,7 +737,13 @@ static void label(int x, int y, uint16_t color, char const *s, int limit)
         if(n > 0 && char_len(s + n - 1) == 2) n--;
     }
     strcpy(t + n, DOTS);
-    put_text(x, y, color, t);
+    return t;
+}
+/* ... if it would pass x = limit */
+static void label(int x, int y, uint16_t color, char const *s, int limit)
+{
+    char t[64];
+    put_text(x, y, color, fitted(s, t, limit - x));
 }
 
 /* "Catalog > A > B", centred, the front replaced by dots if it is too wide */
@@ -769,18 +775,84 @@ static void row_text(list_t const *l, level_t const *v, int i, char *out, char c
 
 static bool cat_under = true;
 bool catalog_solid_edge;
+/* V200HOLD: a step in a list of the Catalog's window (the Catalog, HOME's and Calculate's search, Solve a Question) took
+   600,000 to 900,000 instructions, whatever it changed: the panel was unpacked again and every row named, translated,
+   measured and drawn. Now only what changed is drawn: the row that was lit and the row that is; when the list scrolls,
+   the rows that stay are moved and the new ones drawn. win_new: another list (a letter typed, a level of the Catalog):
+   the inside of the panel again; cat_under: all of it. The tests compare every frame with a whole redraw (SIM_SLOW=1:
+   OS_SLOW; tests/v200holdtest.py) */
+static bool win_new;
+static int win_sel, win_top;                /* as drawn */
+static bool win_whole, win_all;             /* win_begin: this frame draws the panel, or its inside, again */
+static int win_was, win_by;
+static void box(int x0, int y0, int x1, int y1, uint16_t c) { os_fill(OS_X + x0, OS_Y + y0, OS_X + x1, OS_Y + y1, c); }
+
+/* false: nothing to draw */
+static bool win_begin(int sel, int top)
+{
+    win_whole = cat_under || OS_SLOW;
+    win_all = win_whole || win_new;
+    win_was = win_sel - win_top;
+    win_by = top - win_top;
+    if(!win_all && win_sel == sel && !win_by) return false;
+    win_new = cat_under = false;
+    win_sel = sel;
+    win_top = top;
+    if(win_all && !win_whole) box(31, 42, 351, 195, OS_WHITE);
+    return true;
+}
+/* The window ready for its rows (popup_scrolls is set): a bit for each that is to be drawn, its place white */
+static int win_rows(int n)
+{
+    int now = win_sel - win_top, end = POP_BAR_END, todo = 0;
+    if(win_all) todo = (1 << POP_ROWS) - 1;
+    else if(!win_by) todo = 1 << win_was | 1 << now;
+    else for(int j = 0; j < POP_ROWS; j++) {
+        /* (in the order in which no row is written before it has been moved) */
+        int k = win_by > 0 ? j : POP_ROWS - 1 - j, from = k + win_by;
+        if(from < 0 || from >= POP_ROWS || from == win_was || k == now) { todo |= 1 << k; continue; }
+        uint16_t *p = gint_vram + DWIDTH * (OS_Y + ITEM0 - 3 + PITCH * k) + OS_X + 31;
+        for(int r = 0; r < PITCH - 1; r++, p += DWIDTH) memcpy(p, p + DWIDTH * PITCH * win_by, (size_t)(end - 30) * sizeof *p);
+    }
+    if(!win_all) for(int k = 0; k < POP_ROWS; k++)
+        if((todo >> k & 1) && k != now) box(31, ITEM0 - 3 + PITCH * k, end, ITEM0 + 20 + PITCH * k, OS_WHITE);
+    /* the dotted lines between the rows, and one above the first; a lit row's bar covers the two next to it */
+    for(int k = 0; k <= POP_ROWS; k++) {
+        int y = ITEM0 - 4 + PITCH * k;
+        if(!win_whole) box(31, y, end, y, OS_WHITE);
+        if(k == now || k == now + 1 || (k ? k == POP_ROWS || win_top + k > n : !n)) continue;
+        uint16_t *p = gint_vram + DWIDTH * (OS_Y + y) + OS_X;
+        for(int x = 32; x <= 344; x += 2) p[x] = OS_BLACK;
+    }
+    return todo;
+}
+/* The thumb from y0 to y1, and the frame to the panel: the rows that changed */
+static void win_end(bool thumb, int y0, int y1)
+{
+    if(thumb && (win_all || win_by)) {
+        if(!win_all) box(349, 68, 351, 195, OS_WHITE);
+        box(350, y0, 350, y1, OS_BLACK);
+        box(349, y0 + 1, 349, y1 - 1, OS_BLACK);
+        box(351, y0 + 1, 351, y1 - 1, OS_BLACK);
+    }
+    int now = win_sel - win_top, a = win_was < now ? win_was : now, b = win_was < now ? now : win_was;
+    if(win_whole) dupdate();
+    else if(win_all) os_update_rows(OS_Y + 42, OS_Y + 195, OS_X + 30, OS_X + 353);
+    else if(win_by) os_update_rows(OS_Y + 68, OS_Y + 195, OS_X + 30, OS_X + 353);
+    else os_update_rows(OS_Y + ITEM0 - 4 + PITCH * a, OS_Y + ITEM0 + 21 + PITCH * b, OS_X + 30, OS_X + 353);
+}
+
 static void draw_list(list_t const *l, level_t const *v, char const **part, int nparts)
 {
     static uint32_t const dots_icon[17] = {         /* TOOLS, on History's lit row: 17 x 17 */
         0x007c0, 0x01ff0, 0x07ffc, 0x07ffc, 0x0fffe, 0x0fffe, 0x1ffff, 0x18c63, 0x18c63,
         0x18c63, 0x1ffff, 0x0fffe, 0x0fffe, 0x07ffc, 0x07ffc, 0x01ff0, 0x007c0 };
     /* (speed: the screen behind is drawn when the Catalog opens, not on each key) */
-    if(cat_under || OS_SLOW) {
+    if(!win_begin(v->sel, v->top)) return;
+    if(win_whole) {
     if(catalog_behind) catalog_behind();
     else os_clear();
     popup_dim();
-    }
-    cat_under = false;
     PANEL_BOX(POP_X, POP_Y, POP_W, POP_H);     /* V103THEME */
     for(int r = 0; r < POP_H; r++)
         for(int c = 0; c < POP_W; c++) {
@@ -799,17 +871,17 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
             for(int x = edge[r][1]; x <= edge[r][2]; x++)
                 gint_vram[DWIDTH * (OS_Y + edge[r][0]) + OS_X + x] = OS_BLACK;
     }
+    }
     lang_page = nparts > 1 && !strcmp(part[1], "Variable Data") ? LANG_CATALOG_DATA : LANG_CATALOG;      /* V200LANG */
-    title(part, nparts);
+    if(win_all) title(part, nparts);
     popup_scrolls = l->n > POP_ROWS;    /* V101FIX: the bar stops by the scrollbar */
+    int todo = win_rows(l->n);
     for(int k = 0; k < POP_ROWS && v->top + k < l->n; k++) {
         int i = v->top + k, y = ITEM0 + PITCH * k;
         bool lit = i == v->sel;
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
+        if(!(todo >> k & 1)) continue;
         if(lit) popup_row(y, true, false, false);
-        else if(i + 1 != v->sel && k < POP_ROWS - 1) popup_row(y, false, true, false);
-        if(k == 0 && !lit)                          /* and one above the first row */
-            popup_row(y - PITCH, false, true, false);
         /* badges: 1-9, 0, A-Z; All's rows carry their own letters */
         int b = v->kind == L_ALL ? (i < 26 ? 10 + i : -1) : (i < 36 ? i : -1);
         if(b >= 0) badge(y - 2, b, lit);
@@ -836,13 +908,9 @@ static void draw_list(list_t const *l, level_t const *v, char const **part, int 
     }
     lang_page = LANG_APP;
     popup_scrolls = false;
-    if(l->n > POP_ROWS) {
-        /* both ends cut from 126 rows (fits 6 to 47 rows) */
-        int y0 = 68 + 126 * v->top / l->n, y1 = 68 + 126 * (v->top + POP_ROWS) / l->n - 1;
-        for(int y = y0; y <= y1; y++) px(350, y, OS_BLACK);
-        for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
-    }
-    dupdate();
+    /* both ends cut from 126 rows (fits 6 to 47 rows) */
+    int n = l->n ? l->n : 1;
+    win_end(l->n > POP_ROWS, 68 + 126 * v->top / n, 68 + 126 * (v->top + POP_ROWS) / n - 1);
 }
 
 //--- Keys --------------------------------------------------------------------
@@ -2346,7 +2414,22 @@ static char const *sci_name(int i, char const **keys)
 static int sci_score1(int i, char const *q)
 {
     static kept_t m;
-    if(strlen(q) < 2) return 255;
+    static uint32_t starts[256];            /* the letters its words start with (bit 31: read): most forms have none with q's */
+    if(!q[0] || !q[1]) return 255;
+    unsigned c = (unsigned)(q[0] | 32) - 'a';
+    if(c < 26 && i < 256) {
+        if(!starts[i]) {
+            char const *t[2];
+            t[0] = sci_name(i, &t[1]);
+            starts[i] = 1u << 31;
+            for(int j = 0; j < 2; j++)
+                for(char const *p = t[j]; *p; p++) {
+                    unsigned d = (unsigned)(*p | 32) - 'a';
+                    if(d < 26 && (p == t[j] || !word_char(p[-1]))) starts[i] |= 1u << d;
+                }
+        }
+        if(!(starts[i] >> c & 1)) return 255;
+    }
     uint8_t *s = kept_score(&m, i, q);
     if(!*s) { char const *k, *l = sci_name(i, &k); *s = keep(name_score(l, (int)strlen(l), k, q, false)); }
     return kept(*s);
@@ -2381,10 +2464,17 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
     int all = sci_count() + sci_subjects(), at = 0, low = 255;
     if(!os_extras || !sci_subjects()) return n;
     if(all > 256) all = 256;
-    for(char const *p = raw; next_word(&p, w); ) {
-        bool known = strlen(w) < 5 || stop_word(w);
-        for(int i = 0; i < all && !known; i++) known = sci_score1(i, w) != 255;
-        if(!known) sci_near(w);
+    static struct { char typed[24], read[32]; } was[8];         /* the words before the one being typed: read once, not at each letter */
+    int j = 0;
+    for(char const *p = raw; next_word(&p, w); j++) {
+        bool known = strlen(w) < 5 || stop_word(w), keep_it = !known && j < 8 && strlen(w) < sizeof was->typed;
+        if(keep_it && !strcmp(was[j].typed, w)) strcpy(w, was[j].read);
+        else {
+            if(keep_it) strcpy(was[j].typed, w);
+            for(int i = 0; i < all && !known; i++) known = sci_score1(i, w) != 255;
+            if(!known) sci_near(w);         /* (at most 31 characters) */
+            if(keep_it) strcpy(was[j].read, w);
+        }
         add_word(q, sizeof q, w);
     }
     for(int i = 0; i < all; i++) {
@@ -2627,19 +2717,9 @@ static int home_mod;                        /* V110SEARCH: the indicator in HOME
 static bool draw_home;                      /* V110SEARCH: the list drawn is HOME's */
 static int symbol_list;
 static char const *symbol_text[];
-static void draw_search(char const *q, uint16_t const *found, int n, int sel, int top)
+/* the list's top line: what is typed */
+static void search_title(char const *q)
 {
-    if(cat_under || OS_SLOW) {
-        if(catalog_behind) catalog_behind();
-        else os_clear();
-        popup_dim();
-    }
-    cat_under = false;
-    if(home_mod) {                          /* V110SEARCH: SHIFT or ALPHA pressed in HOME's search (the OS's pictures) */
-        extern bopti_image_t img_mod_shift, img_mod_alpha;
-        dsubimage(FR_X + 16, FR_Y, home_mod == 1 ? &img_mod_shift : &img_mod_alpha, 0, 0, 23, 23, DIMAGE_NONE);
-    }
-    panel();
     char t[96];
     char const *pre = solve_pick ? "Question: " : "Search: ";    /* V1SOLVE */
     char lp[40];
@@ -2658,14 +2738,14 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
     if(*q && !maths) for(char *p = t + strlen(pre); *p; p++) if(*p >= 'a' && *p <= 'z') *p -= 32;      /* as the keys print the letters */
     int x = os_text_raw(OS_X + 191 - os_text_raw_width(OSF_MENU, t) / 2, OS_Y + 45, OSF_MENU, OS_BLACK, t) - OS_X;
     if(*q) for(int r = 0; r < 18; r++) { px(x + 1, 45 + r, OS_BLACK); px(x + 2, 45 + r, OS_BLACK); }
-    if(!n) put_text(TEXT_X, ITEM0, OS_BLACK, "No Match");
-    popup_scrolls = n > POP_ROWS;       /* V101FIX */
-    for(int k = 0; k < POP_ROWS && top + k < n; k++) {
-        int i = top + k, y = ITEM0 + PITCH * k, item = found[i], open;
-        bool lit = i == sel;
-        if(lit) popup_row(y, true, false, false);
-        else if(i + 1 != sel && k < POP_ROWS - 1) popup_row(y, false, true, false);
-        if(k == 0 && !lit) popup_row(y - PITCH, false, true, false);
+}
+/* V200HOLD: the rows on show keep their text (named, translated and cut once) */
+static struct { int i; char t[112]; } srow[POP_ROWS];
+static char const *search_text(int i, int item, int n)
+{
+    if(srow[i % POP_ROWS].i == i) return srow[i % POP_ROWS].t;
+    char t[96], cut[64];
+    int open;
         if(i < symbol_list && !solve_pick) snprintf(t, sizeof t, "%s", symbol_text[i]);
         else if(item >= SCREEN0) snprintf(t, sizeof t, "%s", screens[item - SCREEN0].label);     /* PFIX4 */
         else if(solve_pick && item >= SOLVE0 && item < SOLVE0 + XS_N) snprintf(t, sizeof t, "%s", xq_solve_name(item - SOLVE0));    /* V1SOLVE */
@@ -2691,16 +2771,47 @@ static void draw_search(char const *q, uint16_t const *found, int n, int sel, in
         /* NOV0FIX2: a row too wide to show in full shows its name alone (Casio's own row name) */
         if(name && 44 + row_width(item, t) > (n > POP_ROWS ? 340 : 344)) snprintf(t, sizeof t, "%s", name);
         }
-        label(44, y, lit ? OS_WHITE : OS_BLACK, lang_row(item, t), n > POP_ROWS ? 340 : 344);
+    char const *s = TR(fitted(lang_row(item, t), cut, (n > POP_ROWS ? 340 : 344) - 44));
+    char *o = srow[i % POP_ROWS].t;
+    size_t len = strlen(s);
+    if(len > sizeof srow->t - 1) len = sizeof srow->t - 1;
+    memcpy(o, s, len);
+    o[len] = 0;
+    srow[i % POP_ROWS].i = i;
+    return o;
+}
+/* row i of the list, k-th on show; its place is white */
+static void search_row(int i, int k, int item, int n, bool lit)
+{
+    int y = ITEM0 + PITCH * k;
+    if(lit) popup_row(y, true, false, false);
+    os_text_raw(OS_X + 44, OS_Y + y, OSF_MENU, lit ? OS_WHITE : OS_BLACK, search_text(i, item, n));
+}
+static void draw_search(char const *q, uint16_t const *found, int n, int sel, int top)
+{
+    if(!win_begin(sel, top)) return;
+    if(win_whole) {
+        if(catalog_behind) catalog_behind();
+        else os_clear();
+        popup_dim();
+        if(home_mod) {                      /* V110SEARCH: SHIFT or ALPHA pressed in HOME's search (the OS's pictures) */
+            extern bopti_image_t img_mod_shift, img_mod_alpha;
+            dsubimage(FR_X + 16, FR_Y, home_mod == 1 ? &img_mod_shift : &img_mod_alpha, 0, 0, 23, 23, DIMAGE_NONE);
+        }
+        panel();
     }
+    if(win_all) {
+        for(int k = 0; k < POP_ROWS; k++) srow[k].i = -1;
+        search_title(q);
+        if(!n) put_text(TEXT_X, ITEM0, OS_BLACK, "No Match");
+    }
+    popup_scrolls = n > POP_ROWS;           /* V101FIX */
+    int todo = win_rows(n);
+    for(int k = 0; k < POP_ROWS && top + k < n; k++)
+        if(todo >> k & 1) search_row(top + k, k, found[top + k], n, top + k == sel);
     popup_scrolls = false;
-    if(n > POP_ROWS) {
-        int y0 = 68 + 126 * top / n, y1 = 68 + 126 * (top + POP_ROWS) / n - 1;
-        if(y1 < y0 + 2) y1 = y0 + 2;
-        for(int y = y0; y <= y1; y++) px(350, y, OS_BLACK);
-        for(int y = y0 + 1; y < y1; y++) { px(349, y, OS_BLACK); px(351, y, OS_BLACK); }
-    }
-    dupdate();
+    int y0 = n ? 68 + 126 * top / n : 0, y1 = n ? 68 + 126 * (top + POP_ROWS) / n - 1 : 0;
+    win_end(n > POP_ROWS, y0, y1 < y0 + 2 ? y0 + 2 : y1);
 }
 
 static int solve_exact1(int t, char const *q);
@@ -2868,6 +2979,7 @@ again:
                     for(int t = 0; t < xs_shown(); t++) if(sc[t] == s) found[n++] = (uint16_t)(SOLVE0 + t);
             }
             if(home && *q) n = home_sci(q, found, n);
+            win_new = true;
             if(keep >= 0) { sel = keep < n ? keep : n ? n - 1 : 0; top = keep_top; keep = -1; }    /* V110SEARCH: BACK to HOME's list */
         }
         if(sel < top) top = sel;
@@ -2892,10 +3004,9 @@ again:
         }
         if(k == K_AC || k == K_BACK || k == K_CATALOG || k == K_HOME) break;     /* V110MERGE: HOME too (V110DAILY: HOME from any screen) */
         if(k == K_DEL) { if(nq) { nq -= nq >= 2 && lead_byte((unsigned char)q[nq - 2]) ? 2 : 1; q[nq] = 0; fresh = true; capped = false; } }
-        else if(k == K_UP) { if(n) sel = (sel + n - 1) % n; }
-        else if(k == K_DOWN) { if(n) sel = (sel + 1) % n; }
-        else if(k == K_PGDOWN) { sel += POP_ROWS; if(sel >= n) sel = n ? n - 1 : 0; }
-        else if(k == K_PGUP) { sel -= POP_ROWS; if(sel < 0) sel = 0; }
+        else if(k == K_UP || k == K_DOWN) sel = list_step(k, sel, n);     /* V200HOLD */
+        else if(k == K_PGDOWN) { sel += POP_ROWS; if(sel >= n) sel = n ? n - 1 : 0; page_on(k, sel, n); }
+        else if(k == K_PGUP) { sel -= POP_ROWS; if(sel < 0) sel = 0; page_on(k, sel, n); }
         else if(k == K_OK || k == K_EXE) { if(n) picked = found[sel]; }
         else if(l >= 0 && nq < 64) { q[nq++] = (char)('a' + l); q[nq] = 0; fresh = true; }
         else if(l >= 0 && !capped) { capped = true; fresh = true; }
@@ -3202,6 +3313,7 @@ int catalog_solve_pick(void (*behind)(void), int last)
             n = solve_fill(q);
             if(!*q) sel = last >= 0 && last < xs_shown() ? last : 0;
             fresh = false;
+            win_new = true;
         }
         if(sel < top) top = sel;
         if(sel >= top + POP_ROWS) top = sel - POP_ROWS + 1;
@@ -3209,10 +3321,9 @@ int catalog_solve_pick(void (*behind)(void), int last)
         int k = key_wait(), l = letter_of(k);
         if(k == K_AC || k == K_BACK || k == K_CATALOG || k == K_HOME) break;     /* V110MERGE: HOME too (V110DAILY: HOME from any screen) */
         if(k == K_DEL) { if(nq) { q[--nq] = 0; fresh = true; } }
-        else if(k == K_UP) { if(n) sel = (sel + n - 1) % n; }
-        else if(k == K_DOWN) { if(n) sel = (sel + 1) % n; }
-        else if(k == K_PGDOWN) { sel += POP_ROWS; if(sel >= n) sel = n ? n - 1 : 0; }
-        else if(k == K_PGUP) { sel -= POP_ROWS; if(sel < 0) sel = 0; }
+        else if(k == K_UP || k == K_DOWN) sel = list_step(k, sel, n);     /* V200HOLD */
+        else if(k == K_PGDOWN) { sel += POP_ROWS; if(sel >= n) sel = n ? n - 1 : 0; page_on(k, sel, n); }
+        else if(k == K_PGUP) { sel -= POP_ROWS; if(sel < 0) sel = 0; page_on(k, sel, n); }
         else if(k == K_OK || k == K_EXE) { if(n) {
             int it = found[sel];
             if(it >= SOLVE0 && it < SOLVE0 + XS_N) picked = it - SOLVE0;
@@ -3264,8 +3375,9 @@ bool catalog_run(cursor_t *c, int app)
     int picked = -1;
     while(picked < 0) {
         level_t *v = &stack[depth];
-        char const *part[DEPTH + 1];
-        char heads[DEPTH][2];
+        static char const *part[DEPTH + 1];
+        static char heads[DEPTH][2];
+        if(win_new || cat_under || OS_SLOW) {      /* V200HOLD: a step in the same list: its rows are as they were */
         part[0] = os_str(0x801a204au);             /* "Catalog" */
         for(int d = 1; d <= depth; d++) {          /* each level is named by its parent's row */
             level_t const *up = &stack[d - 1];
@@ -3274,6 +3386,7 @@ bool catalog_run(cursor_t *c, int app)
             else row_text(&l, up, up->sel, heads[d - 1], &part[d]);
         }
         build(&l, v);
+        }
         if(v->sel >= l.n) v->sel = 0;
         if(v->sel < v->top) v->top = v->sel;
         if(v->sel >= v->top + POP_ROWS) v->top = (uint8_t)(v->sel - POP_ROWS + 1);
@@ -3282,21 +3395,23 @@ bool catalog_run(cursor_t *c, int app)
         int k = key_wait(), n = l.n, sel = v->sel;
         bool enter = false;
         if(k == K_ALPHA) { alpha = !alpha; continue; }
+        if(k != K_UP && k != K_DOWN && k != K_PGUP && k != K_PGDOWN) win_new = true;      /* V200HOLD: another level, a row pinned */
         if(k == K_AC || k == K_CATALOG) break;
         if(k == K_BACK || k == K_LEFT) {
             if(!depth) break;
             depth--;
         }
-        else if(k == K_UP) sel = (sel + n - 1) % n;
-        else if(k == K_DOWN) sel = (sel + 1) % n;
+        else if(k == K_UP || k == K_DOWN) sel = list_step(k, sel, n);     /* V200HOLD */
         else if(k == K_PGDOWN) {
             if(sel != v->top + POP_ROWS - 1) sel = v->top + POP_ROWS - 1;
             else sel += POP_ROWS;
             if(sel >= n) sel = n - 1;
+            page_on(k, sel, n);
         }
         else if(k == K_PGUP) {
             sel = sel != v->top ? v->top : sel - POP_ROWS;
             if(sel < 0) sel = 0;
+            page_on(k, sel, n);
         }
         else if(k == K_TOOLS && v->kind == L_HIST) hist_toggle(l.ref[sel]);
         else if(k == K_OK || k == K_EXE) enter = true;

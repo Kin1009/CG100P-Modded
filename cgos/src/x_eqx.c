@@ -4883,8 +4883,8 @@ static bool table_enter(int first)
 static int table_key(int k)
 {
     int nl = t_lines() + DT_NF + 1, fi = t_field(line);
-    if(k == K_UP) line = (line + nl - 1) % nl;
-    else if(k == K_DOWN) line = (line + 1) % nl;
+    if(k == K_UP) line = list_step(k, line, nl);
+    else if(k == K_DOWN) line = list_step(k, line, nl);
     else if(k == K_LEFT && fi < 0) tcol = 0;
     else if(k == K_RIGHT && fi < 0) { if(line < nl - 1) tcol = 1; }
     else if(line == nl - 1) return k == K_EXE || k == K_OK;

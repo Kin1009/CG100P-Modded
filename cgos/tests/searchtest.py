@@ -238,7 +238,7 @@ SEARCH = lambda w: 'HOME OK SHIFT CATALOG ' + ' '.join(LETTER[c] for c in w[:10]
 def run(keys, vanilla=False, maths=False):
     e = dict(os.environ)
     for k in ('SIM_VANILLA', 'SIM_APP', 'SIM_MATHLOG'): e.pop(k, None)
-    e.update(SIM_APP='os', SIM_TEXTLOG='1')
+    e.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_SLOW='1')      # (V200HOLD: every row drawn, so every row's words are logged)
     if vanilla: e['SIM_VANILLA'] = '1'
     if maths: e['SIM_MATHLOG'] = '1'      # Calculate's answers are maths, not text
     p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=60, env=e)

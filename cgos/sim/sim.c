@@ -323,6 +323,7 @@ extern bool batt_frame(void) __attribute__((weak));
    theme adds to a frame; Light adds none). SIM_PANELCHECK=<file>: each frame is also
    mapped whole, afresh; a line in the file for each frame where the two differ. */
 static uint16_t sim_panel[DWIDTH * DHEIGHT];
+static int part_y0, part_y1, part_x0, part_x1;
 static void panel_frame(void)
 {
     static int fd = -2;
@@ -340,7 +341,9 @@ static void panel_frame(void)
     if(fd >= 0 && read(fd, &i0, sizeof i0) != sizeof i0) i0 = 0;
     /* (not in a key's cost: SIM_COST counts the app's work, the same in every theme) */
     if(cost_fd >= 0) ioctl(cost_fd, PERF_EVENT_IOC_DISABLE, 0);
-    int n = theme_present(sim_panel);
+    int n = 0;
+    if(part_x1) theme_present_in(sim_panel, part_y0, part_y1, part_x0, part_x1);     /* V200HOLD: as theme.c's os_update_rows */
+    else n = theme_present(sim_panel);
     if(cost_fd >= 0 && !getenv("SIM_PANELCHECK") && !getenv("SIM_LITLOG")) ioctl(cost_fd, PERF_EVENT_IOC_ENABLE, 0);
     if(fd >= 0) {
         if(read(fd, &i1, sizeof i1) != sizeof i1) i1 = 0;
@@ -473,7 +476,26 @@ static void sim_anim(void)
     memcpy(anim_pan, f, sizeof anim_pan);
     if(getenv("SIM_ANIMDIR")) anim_shot();
 }
-void dupdate(void) { if(getenv("SIM_LANGLOG")) fprintf(stderr, "LANGFRAME\n"); if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ if(anim_frame) sim_anim(); }
+static uint16_t row_sent[DWIDTH * DHEIGHT];     /* V200HOLD: Light's panel (SIM_ROWCHECK) */
+static bool row_check(void) { static int on = -1; if(on < 0) on = getenv("SIM_ROWCHECK") != NULL; return on; }
+void dupdate(void) { static int ll = -1; if(ll < 0) ll = getenv("SIM_LANGLOG") != NULL; if(row_check()) memcpy(row_sent, gint_vram, sizeof row_sent); if(ll) fprintf(stderr, "LANGFRAME\n"); if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ if(anim_frame) sim_anim(); }
+/* V200HOLD (os.h): the rows sent. SIM_ROWCHECK=1: a line on stderr for each ("ROWS y0 y1"), and "ROWS MISSED y" when a row
+   outside them (or in them, a column outside x0-x1) is not what the panel had */
+void os_update_rows(int y0, int y1, int x0, int x1)
+{
+    static uint16_t was[DWIDTH * DHEIGHT];
+    bool check = row_check();
+    uint16_t const *now = theme_cur ? sim_panel : row_sent;
+    if(check) memcpy(was, now, sizeof was);
+    part_y0 = y0; part_y1 = y1; part_x0 = x0; part_x1 = x1;
+    dupdate();
+    part_x1 = 0;
+    if(!check) return;
+    fprintf(stderr, "ROWS %d %d\n", y0, y1);
+    for(int y = 0; y < DHEIGHT; y++)
+        if(y < y0 || y > y1 ? memcmp(was + DWIDTH * y, now + DWIDTH * y, DWIDTH * 2) : memcmp(was + DWIDTH * y, now + DWIDTH * y, x0 * 2)
+           || memcmp(was + DWIDTH * y + x1 + 1, now + DWIDTH * y + x1 + 1, (DWIDTH - 1 - x1) * 2)) { fprintf(stderr, "ROWS MISSED %d\n", y); break; }
+}
 /* V110POLISH: SIM_BUSYSHOT=<folder>: storage calls are told to busy.c as lib/files.c does, and each piece of the
    panel sent for its icon is a picture there (0.ppm on: the panel as it is then; odd ones with the icon) */
 static void busy_shot(int x0, int y0, int x1, int y1)
@@ -1119,12 +1141,22 @@ int key_held_ms(void) { return held_ms; }
 bool key_del_repeats;            /* KEYS1: as lib/keys.c (set by keywait.c: CG100+'s extras on) */
 bool key_accel;                  /* V110DAILY: as lib/keys.c */
 static bool sim_repeats(int k) { return k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT || (k == K_DEL && key_del_repeats); }
+/* V200HOLD: as lib/keys.c: hold_ask: this key's next repeat was asked for (at hold_due) */
+static bool hold_ask;
+static uint32_t hold_due;
+void key_hold_on(void)
+{
+    if(!key_accel || hold_code < 0 || hold_ask || sim_repeats(hold_code)) return;
+    hold_next = hold_due;
+    hold_ask = true;
+}
+static bool hold_repeats(void) { return (sim_repeats(hold_code) || hold_ask) && hold_next <= hold_end; }
 /* ARR1: the key "BLINK" is the cursor's blink timer firing (its off phase) instead of a key */
 int key_wait_timeout(int ms)
 {
     if(hold_code >= 0) {
         /* held: the next repeat if it comes within ms, else nothing; let go: one time-out */
-        bool more = sim_repeats(hold_code) && hold_next <= hold_end;
+        bool more = hold_repeats();
         uint32_t due = more ? hold_next : hold_end;
         if(due > sim_now + (uint32_t)(ms > 0 ? ms : 0)) { sim_now += ms > 0 ? ms : 0; return -1; }
         if(!more && hold_on && ki >= nkeys) dump();
@@ -1500,10 +1532,12 @@ static int sim_key(void)
 {
     cost_report();
     if(hold_code >= 0) {
-        if(sim_repeats(hold_code) && hold_next <= hold_end) {
+        if(hold_repeats()) {
             sim_now = hold_next;
             held_ms = (int)(hold_next - hold_t0);
-            hold_next += key_repeat_gap(held_ms, key_accel && hold_code != K_DEL);     /* V110DAILY */
+            hold_next += hold_ask ? KEY_HOLD_NEXT_MS : key_repeat_gap(held_ms, key_accel && hold_code != K_DEL);     /* V110DAILY */
+            hold_due = hold_next;
+            hold_ask = false;
             if(textlog) fprintf(stderr, "KEY (repeat %d ms)\n", held_ms);
             m2_blink_key();
             return hold_code;
@@ -1547,6 +1581,8 @@ static int sim_key(void)
                     hold_t0 = sim_now;
                     hold_end = sim_now + (uint32_t)atol(colon + 1);
                     hold_next = sim_now + KEY_REPEAT_FIRST_MS;
+                    hold_due = sim_now + KEY_HOLD_FIRST_MS;
+                    hold_ask = false;
                     hold_on = colon[strlen(colon) - 1] == '+';
                 }
                 return names[i].code;

@@ -561,8 +561,8 @@ static bool list_run(bool resume)
         if(k == K_HOME) return true;
         if(k == K_BACK) { in_list = false; return false; }
         if(!nrows) continue;
-        if(k == K_UP) sel = (sel + nrows - 1) % nrows;
-        if(k == K_DOWN) sel = (sel + 1) % nrows;
+        if(k == K_UP) sel = list_step(k, sel, nrows);
+        if(k == K_DOWN) sel = list_step(k, sel, nrows);
         sel = list_page(k, sel, top, 7, nrows);
         if(k == K_OK || k == K_EXE) describe(rows_of[sel]);
         if(k == K_TOOLS) tools();
@@ -602,8 +602,8 @@ bool db_const_run(void)
         int k = key_wait();
         if(k == K_HOME) return true;
         if(k == K_BACK) return false;
-        if(k == K_UP) cat = (cat + 5) % 6;
-        if(k == K_DOWN) cat = (cat + 1) % 6;
+        if(k == K_UP) cat = list_step(k, cat, 6);
+        if(k == K_DOWN) cat = list_step(k, cat, 6);
         cat = list_page(k, cat, 0, 6, 6);
         if(k == K_OK || k == K_RIGHT || k == K_EXE) {
             if(list_run(false)) return true;

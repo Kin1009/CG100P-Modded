@@ -1715,10 +1715,9 @@ static bool run_form(sci_form_t const *f)
         if(k == K_BACK || k == K_PREVTAB) break;
         int t = it[line].t, i = it[line].i, first = F->grid ? 1 : 0;
         bool opt = t == I_FIELD && F->f[i].opts;
-        if(k == K_UP) line = line <= first ? nit - 1 : line - 1;
-        else if(k == K_DOWN) line = line == nit - 1 ? first : line + 1;
-        else if(k == K_PGDOWN) line = line + 5 < nit ? line + 5 : nit - 1;
-        else if(k == K_PGUP) line = line - 5 > first ? line - 5 : first;
+        if(k == K_UP || k == K_DOWN) line = first + list_step(k, line - first, nit - first);      /* (held: it stops at the end) */
+        else if(k == K_PGDOWN) { line = line + 5 < nit ? line + 5 : nit - 1; page_on(k, line - first, nit - first); }
+        else if(k == K_PGUP) { line = line - 5 > first ? line - 5 : first; page_on(k, line - first, nit - first); }
         else if(k == K_NEXTTAB) result = execute();
         else if(t == I_EXEC) { if(k == K_EXE || k == K_OK) result = execute(); }
         else if(t == I_ACC || opt) {
@@ -1838,8 +1837,7 @@ static int list(char const *title, char const *(*name)(int), int n, int *lit_at,
         *lit_at = at;
         if(k == K_HOME) return -2;
         if(k == K_BACK) return -1;
-        if(k == K_UP) at = (at + n - 1) % n;
-        if(k == K_DOWN) at = (at + 1) % n;
+        if(k == K_UP || k == K_DOWN) at = list_step(k, at, n);
         at = list_page(k, at, *top, vis, n);
         if(k == K_OK || k == K_RIGHT || k == K_EXE) return *lit_at = at;
     }

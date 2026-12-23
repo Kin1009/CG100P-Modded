@@ -108,7 +108,11 @@ Now 368 of 368: what the finished words gave is kept while the next word is type
 | the other question over the limit | 1.35 | 1.69 | 1.31 |
 | DEL and a letter in a long question, million instructions | 28.7 | | 16.4 |
 
-The lists it finds are the same (opt1test).
+The held-keys job then made drawing a list cheaper and the limit a difference: 2 M instructions over Calculate's search. The sciences were
+0.3 M over it. A word already typed is now read once, and a form with no word that starts with the letter is passed over: 7.4 M for the
+dearest letter, 7.5 M allowed.
+
+The lists it finds are the same (opt1test; for the sciences, 25 questions typed letter by letter before and after).
 
 ## 7. Tests
 
@@ -122,6 +126,8 @@ The lists it finds are the same (opt1test).
   Ladder form and longer list; one line of opt1_screens.txt.
 - The emulator driver (`v101boot_emu`) went on with half a file when the OS's own write failed, which it does for some file lengths right after
   System saves a setting. It tries again now. Seen as v200countrytest's five wrong frames.
+- v200holdtest, 189 (169 on main): the sciences' lists and forms stop at their ends while an arrow or a page key is held, like every other
+  list since the held-keys job, and their rows in HOME's search are drawn as the others are.
 - run.sh does the emulator's long suites after the others, four at a time: together they ran out of time.
 
 ## 8. For Criftal
