@@ -2982,8 +2982,7 @@ static void edit_anims(void)
             continue;
         }
         if(key == K_BACK) break;
-        if(key == K_UP) ed_sel = ed_sel ? ed_sel - 1 : ed_n - 1;
-        else if(key == K_DOWN) ed_sel = ed_sel < ed_n - 1 ? ed_sel + 1 : 0;
+        if(key == K_UP || key == K_DOWN) ed_sel = list_step(key, ed_sel, ed_n);
         else if(k == ER_TIMES && (key == K_OK || key == K_EXE || (c >= '0' && c <= '9')))
             ed_value("Times(0=\x01)", "[0~20]:", 0, 20, key == K_OK || key == K_EXE ? -1 : key, &G->A.times, 1);
         else if(k == ER_STEPS && (key == K_OK || key == K_EXE || (c >= '0' && c <= '9')))
