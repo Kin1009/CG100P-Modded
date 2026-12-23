@@ -35,6 +35,9 @@ installed: a rebuild after an edit then takes seconds.
 **Size.** CGOS.g3a may be up to 3 MiB (`ROM 3` in `cgos/CMakeLists.txt`). The Casio Unlocked loader copies an add-in of
 up to 0x370000 bytes (3.4 MiB) to RAM and runs a larger one from flash, as it does the giac build. Other add-ins get
 2 MiB unless they say `ROM`.
+Tables and text of the big apps are in the add-in deflated (`LATE` in `cgos/CMakeLists.txt`) and unpacked on first use: a
+function in those files that another file calls says `LATE(name);` first (`cgos/src/coldstr.h`; `tests/latetest.py` finds
+one that forgets). Unpacked they are static RAM, 1019 KiB in all with everything else.
 
 ## The simulator's OS image
 
