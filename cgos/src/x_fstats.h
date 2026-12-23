@@ -1190,8 +1190,165 @@ static bool fs_two(cx e1, cx e2, int l1, int l2, cx const *p, int n, cx *v1, cx 
     }
     return false;
 }
+static void fm_sym_name(int s, char *o);
+/* p = (its share of) log to the base B of w: the number B, w and the share's 1; false: p is no logarithm */
+static bool fs_log(cx p, cx *w, double *B)
+{
+    cx ln = 0;
+    if(c_type(p) == C_FN && c_kind(p) == F_LN) ln = p;
+    if(c_type(p) == C_MUL) for(int i = 0; i < c_n(p); i++) if(c_type(c_arg(p, i)) == C_FN && c_kind(c_arg(p, i)) == F_LN) ln = c_arg(p, i);
+    if(!ln) return false;
+    double k = fval(sm(c_div(p, ln)));
+    if(!(k > 0)) return false;
+    *w = c_arg(ln, 0);
+    *B = exp(1 / k);
+    if(fabs(*B - round(*B)) < 1e-7 * *B) *B = round(*B);
+    return true;
+}
+/* Several letters and no second equation (Edexcel, 9MA0/31 Oct21 Q6): the probabilities add to 1, and each is above 0. kind 0:
+   that equation is as far as it goes; 1 whole numbers, 2 all different: every way that fits is looked for. The values
+   go into p and x. *done: found, one way only */
+#define FL_MAX 4
+#define FL_RNG 200
+static bool fs_letters(cx *p, cx *x, int n, cx T, int const *ls, int nl, int kind, cx EX, bool *done)
+{
+    char const *nm[FL_MAX];
+    char t[240], b[FL_MAX][8];
+    *done = false;
+    for(int i = 0; i < nl; i++) { fm_sym_name(ls[i], b[i]); nm[i] = b[i]; }
+    head("The probabilities add up to 1");
+    cx W[DRV], pr = c_int(1);
+    double B = 0, b1;
+    bool log = true, bare = true;
+    for(int i = 0; i < n && log; i++) {
+        log = fs_log(p[i], &W[i], &b1) && (!i || fabs(b1 - B) < 1e-9 * B);
+        if(!log) break;
+        B = b1; pr = c_mul(pr, W[i]);
+        if(c_type(W[i]) != C_SYM) bare = false;
+    }
+    double tot = 0;                             /* what the letters multiply to */
+    if(log) {
+        pr = sm(pr);
+        sy("log a+log b=log ab, all to the base %s:", gg(B));
+        fw("log(" R0 ") = 1, base " R1, pr, B == floor(B) ? c_int((int64_t)B) : c_flt(B));
+        fw("so " R0 " = " R1, pr, B == floor(B) ? c_int((int64_t)B) : c_flt(B));
+        tot = B;
+        fa(plab(""), R0 "=" R1, pr, B == floor(B) ? c_int((int64_t)B) : c_flt(B));
+        if(bare) {
+            sy("Each probability is more than 0, and a log is more than 0 only for a number above 1:");
+            int m = 0;
+            t[0] = 0;
+            for(int i = 0; i < nl; i++) m += snprintf(t + m, sizeof t - m, "%s%s>1", i ? ", " : "", nm[i]);
+            sy_put(t);
+            answer_text(t);
+        }
+    }
+    else { fw(R0 " = 1", T); fa(plab(""), R0 "=1", T); sy("and each probability is more than 0"); }
+    if(!kind) {
+        sy("That is one equation for %s letters. If the question says they are whole numbers (integers), set Letters are:", gg(nl));
+        if(nl == 2) sy("If it gives E(X), fill in E(X) given");
+        sy("E(X), Var(X) and the rest need their values");
+        answer_text(nl == 2 ? "Next: E(X) given, or Letters are" : "Whole numbers? Set Letters are");
+        return true;
+    }
+    next_part();
+    head(kind == 2 ? "Different whole numbers" : "Whole numbers");
+    /* each letter's share of the total at 1, 2 ... : every probability must have one letter only */
+    double *g = malloc(FL_MAX * (FL_RNG + 1) * sizeof *g);
+    if(!g) return fail("Memory ERROR", NULL, -1);
+    double c0 = 0;
+    int one[DRV];
+    bool ok = true, same = true;
+    for(int i = 0; i < n && ok; i++) {
+        one[i] = -1;
+        for(int k = 0; k < nl; k++) if(!c_free_of(p[i], ls[k])) { if(one[i] >= 0) ok = false; one[i] = k; }
+        if(one[i] < 0) c0 += fval(p[i]);
+    }
+    for(int k = 0; k < nl && ok; k++) {
+        double sv[S_COUNT];
+        for(int s = 0; s < S_COUNT; s++) sv[s] = NAN;
+        bool any = false;
+        for(int v = 1; v <= FL_RNG; v++) {
+            double u = 0;
+            sv[ls[k]] = v;
+            for(int i = 0; i < n; i++) if(one[i] == k) { double q = cas_eval(p[i], sv); any = true; u = q > 1e-12 && q <= 1 + 1e-9 ? u + q : NAN; }
+            g[k * (FL_RNG + 1) + v] = u;
+        }
+        if(!any || !isnan(g[k * (FL_RNG + 1) + FL_RNG])) ok = false;    /* (no end to the search, or a letter only in x) */
+        for(int v = 1; v <= FL_RNG && k; v++) { double u = g[k * (FL_RNG + 1) + v], w = g[v]; if(isnan(u) != isnan(w) || (!isnan(u) && fabs(u - w) > 1e-12)) same = false; }
+    }
+    if(!ok) { free(g); return fail("Can't Solve", "Whole numbers: only when each\nprobability has one letter in it", 8); }
+    int v[FL_MAX] = { 0 }, sol[6][FL_MAX], ns = 0, k = 0;
+    double part_[FL_MAX + 1] = { c0 };
+    v[0] = 0;
+    while(k >= 0) {                             /* depth first, stopping as soon as the total passes 1 */
+        if(++v[k] > FL_RNG) { k--; continue; }
+        double u = g[k * (FL_RNG + 1) + v[k]];
+        if(isnan(u) || part_[k] + u > 1 + 1e-9) continue;
+        bool dup = false;
+        for(int i = 0; i < k && kind == 2; i++) if(v[i] == v[k]) dup = true;
+        if(dup) continue;
+        part_[k + 1] = part_[k] + u;
+        if(k < nl - 1) { v[k + 1] = same ? v[k] - 1 : 0; k++; continue; }
+        if(fabs(part_[nl] - 1) > 1e-9) continue;
+        if(EX) {                                /* E(X) given too */
+            double sv[S_COUNT], E = 0;
+            for(int s = 0; s < S_COUNT; s++) sv[s] = NAN;
+            for(int i = 0; i < nl; i++) sv[ls[i]] = v[i];
+            for(int i = 0; i < n; i++) E += cas_eval(x[i], sv) * cas_eval(p[i], sv);
+            if(!(fabs(E - fval(EX)) < 1e-6 * (1 + fabs(E)))) continue;
+        }
+        if(ns < 6) memcpy(sol[ns], v, sizeof v);
+        ns++;
+    }
+    free(g);
+    if(!ns) return fail("No Solution", "No whole numbers make the\nprobabilities add to 1", 1);
+    if(log && bare && B == floor(B)) {          /* 36=2x2x3x3 */
+        int r = (int)B, m = snprintf(t, sizeof t, "%d = ", r), c = 0;
+        for(int q = 2; q <= r && m < 200; q++) while(r % q == 0) { m += snprintf(t + m, sizeof t - m, "%s%d", c++ ? TM : "", q); r /= q; }
+        sy("Prime factors: %s", t);
+        sy("%s %swhole numbers above 1 that multiply to %s:", gg(nl), kind == 2 ? "different " : "", gg(tot));
+    }
+    else sy("The %swhole numbers that make every probability more than 0, and the total 1:", kind == 2 ? "different " : "");
+    for(int i = 0; i < ns && i < 6; i++) {
+        int m = 0;
+        for(int j = 0; j < nl; j++) m += snprintf(t + m, sizeof t - m, "%s%s=%d", j ? ", " : "", nm[j], sol[i][j]);
+        sy_put(t);
+        if(i) { char o[250]; snprintf(o, sizeof o, "or %s", t); answer_text(o); } else answer_text(plab(t));
+    }
+    if(same) sy("(or the same numbers in another order: the smallest is first here)");
+    if(ns > 6) { sy("and more"); answer_text("... and more"); }
+    if(ns > 1) { sy("More than one way: the question's other facts choose"); answer_text("The question's other facts choose"); return true; }
+    sy("No other way");
+    next_part();
+    for(int i = 0; i < n; i++) for(int j = 0; j < nl; j++) { p[i] = sm(cas_subst(p[i], ls[j], c_int(sol[0][j]))); x[i] = sm(cas_subst(x[i], ls[j], c_int(sol[0][j]))); }
+    /* logs: decimals from here, the exact form fills the screen */
+    if(log) for(int i = 0; i < n; i++) p[i] = c_flt(fval(p[i]));
+    *done = true;
+    return true;
+}
+/* P(X1+X2=k), X taken twice, independently (Edexcel) */
+static bool fs_twice(cx const *x, cx const *p, int n, A)
+{
+    double X[DRV], P[DRV], r = 0, k;
+    char t[400];
+    int m = 0, c = 0;
+    if(!value_of(a[9], &k, 9, "Total: a number")) return false;
+    for(int i = 0; i < n; i++) { X[i] = fval(x[i]); P[i] = fval(p[i]); if(!isfinite(P[i]) || !isfinite(X[i])) return fail("Can't Solve", "Total of two: a letter is still\nnot known", 9); }
+    head("Total of two values of X");
+    sy("Every pair with the total %s, in both orders:", gg(k));
+    for(int i = 0; i < n; i++) for(int j = 0; j < n; j++) if(fabs(X[i] + X[j] - k) < 1e-9 * (1 + fabs(k))) {
+        r += P[i] * P[j]; c++;
+        if(m < 340) m += snprintf(t + m, sizeof t - m, "%s%s" TM "%s", m ? "+" : "", gn(P[i], 4), gn(P[j], 4));
+    }
+    if(!c) sy("No pair has that total"); else sy("%s%s = %s", t, m < 340 ? "" : "+...", g5(r));
+    an("P(total %s)=%s", gg(k), gn(r, 5));
+    next_part();
+    return true;
+}
+
 /* 0 x values, 1 P, 2 E(X) given, 3 New variable, 4 How many added, 5 the letter's value, 6 from, 7 to */
-static bool t_fdrv(A)
+static bool t_fdrv(A, uint8_t const *ch)
 {
     cx x[DRV], p[DRV], X = c_sym(S_X), EX = 0, bad;
     bool ok = true;
@@ -1215,6 +1372,21 @@ static bool t_fdrv(A)
     if(!T || !M) return fail("Math ERROR", NULL, 1);
     int l1 = -1, l2 = -1;
     for(int i = 0; i < n; i++) for(int s = 0; s < 26; s++) if(s != 23 && (!c_free_of(p[i], s) || !c_free_of(x[i], s)) && s != l1 && s != l2) { if(l1 < 0) l1 = s; else if(l2 < 0) l2 = s; }
+    int ls[FL_MAX], nl = 0;
+    if(board()->edx) for(int s = 0; s < 26; s++) for(int i = 0; i < n; i++) if(s != 23 && (!c_free_of(p[i], s) || !c_free_of(x[i], s))) {
+        if(nl == FL_MAX) return fail("Can't Solve", "At most 4 letters", 1);
+        ls[nl++] = s;
+        break;
+    }
+    if(nl && (ch[8] || nl > 2 || (nl == 2 && !EX))) {
+        bool done;
+        if(nl > 2 && EX && !ch[8]) return fail("Can't Solve", "3 letters: two equations are not\nenough for their values", 1);
+        if(!c_is(sm(cas_expand(c_sub(T, c_int(1)))), 0)) {
+            if(!fs_letters(p, x, n, T, ls, nl, ch[8], EX, &done)) return false;
+            if(!done) return !cas_error || fail("Math ERROR", NULL, 1);
+            l1 = l2 = -1;
+        }
+    }
     if(l1 >= 0) {
         cx e1 = sm(cas_expand(c_sub(T, c_int(1)))), e2 = EX ? sm(cas_expand(c_sub(M, EX))) : 0, v1 = 0, v2 = 0;
         bool one = !c_is(e1, 0);
@@ -1365,6 +1537,7 @@ static bool t_fdrv(A)
         S->value(plab("P="), bad);
         next_part();
     }
+    if(board()->edx && a[9][0] && !fs_twice(x, p, n, a)) return false;
     if(l1 >= 0 && l2 < 0) {                     /* Var(X) with a letter: its greatest value, by completing the square */
         cx d1 = sm(cas_diff(V, l1)), d2 = d1 ? sm(cas_diff(d1, l1)) : 0;
         if(d2 && c_free_of(d2, l1) && !c_is(d2, 0)) {
@@ -2319,7 +2492,7 @@ static bool t_fstats(int t, A, uint8_t const *ch)
     case XS_FLIN: ok = t_flin(a, ch); break;
     case XS_FUNIF: ok = t_funif(a, ch); break;
     case XS_FPDF: ok = t_fpdf(a, ch); break;
-    case XS_FDRV: ok = t_fdrv(a); break;
+    case XS_FDRV: ok = t_fdrv(a, ch); break;
     case XS_FPOIS: ok = t_fpois(a); break;
     case XS_FGEO: ok = t_fgeo(a, ch); break;
     case XS_FGROUP: ok = t_fgroup(a, ch); break;

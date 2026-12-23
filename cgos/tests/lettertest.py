@@ -235,11 +235,13 @@ FORMS = {
  'XS_RATES/edx': ('S', [['x^{3}', '', '5', '2', '']]),
  'XS_WAVE/edx': ('S', [['', '8', '3', '30', '20', '', '', '', '', '', '4', ''], ['', '', '', '', '', '12', '4', '8', '', '12', '4', '']]),
 }
-# Edexcel's own rows under a form both boards have (x_eqx.c's more_cond, more_aim): asked with Edexcel only
+# Edexcel's own rows under a form both boards have (x_eqx.c's more[]): asked with Edexcel only
 EDX = {
  'XS_COND': [['0.6', '', '', '', '', '', '', '', '', '0.5', '0.25'], ['', '', '0.2', '', '', '', '', '', '', '', '', '0.3', '0.1'], ['', '', '0.2', '', '', '', '', '0.4', '', '', '', '0.3']],
- 'XS_NORMAL': [['50', '4', '45', '52', '', '0.9', '', '', '', '', '', '', '', '95']],
- 'XS_BDIST': [['20', '0.3', '', '6', '', '', '', '', '', '', '', '', '', '95']],
+ 'XS_NORMAL': [['50', '4', '45', '52', '', '0.9', '', '', '', '', '', '', '', '46', '54', '95']],
+ 'XS_BDIST': [['20', '0.3', '', '6'] + [''] * 11 + ['95'], ['20', '0.3', '', '6'] + [''] * 9 + ['3', '9', '95']],
+ 'XS_P3DATA': [['', '4,10,16,5'] + [''] * 12 + ['0,10,20,30,50', '90']],
+ 'XS_FDRV': [['1,2,3', '0.2,0.5,0.3'] + [''] * 7 + ['4']],
 }
 # number fields that no question here fills, and why
 NOT = {
@@ -269,7 +271,8 @@ def forms(src):
                 elif m[2]: f += re.findall(one, macro[m[2]])
                 else: f.append((m[3], m[4]))
             out[n + '/edx' * (tab == 'eforms')] = [(l.replace('" "', '').strip('" '), k) for l, k in f if k not in ('F_HEAD', 'F_GIVEN')]
-    for n, t in (('XS_COND', 'more_cond'), ('XS_NORMAL', 'more_aim'), ('XS_BDIST', 'more_aim')):
+    s = s.replace(', AIM }', ', { "Aim %=", F_NUM, D_NONE }')
+    for n, t in re.findall(r'MORE\((XS_\w+), (more_\w+)', s):
         i = s.index('static field_t const %s[]' % t)
         out[n] += [(l.replace('" "', '').strip('" '), k) for l, k in re.findall(one, s[i:s.index('};', i)])]
     return out

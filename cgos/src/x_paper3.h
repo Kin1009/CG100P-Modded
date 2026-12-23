@@ -421,6 +421,17 @@ static bool t_p3venn(A, uint8_t const *ch)
         an("Outside=%s", gg(p3_v(R[0])));
     }
     if(cas_error) return fail("Math ERROR", NULL, -1);
+    char n1[24], n2[24];
+    int e1 = ev_of(ch[11], N[0], N[1], N[2], n1, sizeof n1), e2 = ev_of(ch[12], N[0], N[1], N[2], n2, sizeof n2);
+    if(!e1 != !e2) return fail("Missing Value", "Name both events to test", e1 ? 12 : 11);
+    if(e1 && two && (ev_has_c(ch[11]) || ev_has_c(ch[12]))) return fail("Missing Value", "The 3rd set has no numbers", 4);
+    if(e1) {                    /* the two events the question names: those only */
+        double r[8];
+        for(int i = 0; i < 8; i++) r[i] = R[i] ? p3_v(R[i]) / p3_v(T) : 0;
+        next_part();
+        ev_test(r, e1, n1, e2, n2);
+        return true;
+    }
     next_part();
     /* a sum of regions over the total, or over another sum */
     bool prob = p3_eq(p3_v(T), 1);
@@ -465,6 +476,8 @@ static bool t_p3venn(A, uint8_t const *ch)
         sy("P(%s" P3AND "%s) = %s: %s, so %s and %s are %sindependent.", N[i], N[j], gn(b, 4), ind ? "equal" : "not equal", N[i], N[j], ind ? "" : "not ");
         an("%s,%s %s", N[i], N[j], ind ? "independent" : "not independent");
     }
+    sy(EV_PART);
+    an("A part? Test event 1");
     #undef SUM
     #undef CNT
     #undef PUT
@@ -484,6 +497,93 @@ static double p3_med(double (*x)[2], double from, double n)
 {
     return (p3_at(x, from + floor((n - 1) / 2)) + p3_at(x, from + floor(n / 2))) / 2;
 }
+static char const *p3_letter(int s);
+/* Edexcel's coding, y=(x-1000)/10 as printed: its two letters and y=k x+c. false: refused */
+typedef struct { bool on, ofx; double k, c; char y[8], x[8]; } code_t;
+static bool p3_coding(A, uint8_t const *ch, code_t *o)
+{
+    memset(o, 0, sizeof *o);
+    if(!board()->edx || !a[16][0]) return true;
+    char l[60] = "y", r[200];
+    char const *e = strchr(a[16], '=');
+    if(e && (size_t)(e - a[16]) < sizeof l) { memcpy(l, a[16], e - a[16]); l[e - a[16]] = 0; }
+    snprintf(r, sizeof r, "%s", e ? e + 1 : a[16]);
+    bool ok = true;
+    cx f = parse(r, 16, &ok);
+    if(!ok) return false;
+    cx L = parse(l, 16, &ok);
+    if(!ok) return false;
+    int s = -1, n = 0;
+    for(int i = 0; i < S_F0; i++) if(i != S_PI && i != S_E && !c_free_of(f, i)) { s = i; n++; }
+    if(c_type(L) != C_SYM || n != 1 || !c_free_of(L, s)) return fail("Can't Solve", "Coding: one letter in terms of the\nother, y=(x-1000)/10, with numbers\nfor the rest", 16);
+    double v[S_COUNT], f0, f1, f2;
+    for(int i = 0; i < S_COUNT; i++) v[i] = NAN;
+    v[s] = 0; f0 = cas_eval(f, v); v[s] = 1; f1 = cas_eval(f, v); v[s] = 7; f2 = cas_eval(f, v);
+    if(!isfinite(f0) || !isfinite(f1) || !p3_eq(f2, f0 + 7 * (f1 - f0)) || f1 == f0) return fail("Can't Solve", "Coding: a straight-line one only,\ny=ax+b or y=(x-a)" DIV "b", 16);
+    o->on = true; o->ofx = ch[17] == 1; o->k = f1 - f0; o->c = f0;
+    if(fabs(o->k * 1e9 - round(o->k * 1e9)) < 1e-3) o->k = round(o->k * 1e9) / 1e9;
+    snprintf(o->y, sizeof o->y, "%s", p3_letter(c_kind(L))); snprintf(o->x, sizeof o->x, "%s", p3_letter(s));
+    return true;
+}
+/* a value of the letter typed as the other one's; dev: a spread (the added part does not count) */
+static double p3_other(code_t const *o, double v, bool dev)
+{
+    double c = dev ? 0 : o->c, r = o->ofx ? o->k * v + c : (v - c) / o->k;
+    return dev ? fabs(r) : r;
+}
+/* k v+c with its numbers: "10\xa97.13+1000" */
+static void p3_undo(code_t const *o, char const *v, bool dev, char *t, int size)
+{
+    double inv = 1 / o->k;
+    bool dv = fabs(inv - round(inv)) < 1e-9 && fabs(inv) > 1;           /* y=(x-a)/10: back by x10, not by /0.1 */
+    char m[60], k[32];
+    snprintf(k, sizeof k, "%s", gb(dev ? fabs(o->k) : o->k));
+    char q[32];
+    snprintf(q, sizeof q, "%s", gb(dev ? fabs(inv) : inv));
+    double cc = o->ofx ? o->c : dv ? -o->c * inv : -o->c;
+    if(o->k == 1 || (dev && fabs(o->k) == 1)) snprintf(m, sizeof m, "%s", v);
+    else if(o->ofx ? dv : !dv) snprintf(m, sizeof m, "%s" DIV "%s", v, o->ofx ? q : k);
+    else if(isalpha((unsigned char)v[0]) || v[0] == THETA[0]) snprintf(m, sizeof m, "%s%s", o->ofx ? k : q, v);     /* 10y */
+    else snprintf(m, sizeof m, "%s" TM "%s", o->ofx ? k : q, v);
+    if(dev || cc == 0) { snprintf(t, size, "%s", m); return; }
+    if(!o->ofx && !dv && o->k != 1) snprintf(t, size, "(%s%s%s)" DIV "%s", v, cc < 0 ? "-" : "+", gg(fabs(cc)), k);
+    else snprintf(t, size, "%s%s%s", m, cc < 0 ? "-" : "+", gg(fabs(cc)));
+}
+/* the other letter's mean and SD (NAN: not known) */
+static void p3_uncode(code_t const *o, double m, double s)
+{
+    char const *f = o->ofx ? o->x : o->y, *g = o->ofx ? o->y : o->x;
+    char t[160], v[60], n[60];
+    if(isnan(m) && isnan(s)) return;
+    snprintf(t, sizeof t, "Mean and SD of %s, from %s", g, f);
+    head(t);
+    if(!isnan(m)) {
+        p3_undo(o, gb(m), false, n, sizeof n); p3_undo(o, f, false, v, sizeof v);
+        sy("%s = %s, so mean of %s = %s = %s", g, v, g, n, gg(p3_other(o, m, false)));
+        an("Mean(%s)=%s", g, gn(p3_other(o, m, false), 7));
+    }
+    if(!isnan(s)) {
+        double u = p3_other(o, s, true);
+        if(fabs(o->k) == 1) sy("Adding or subtracting a number doesn't change the spread: SD of %s = SD of %s = %s", g, f, g5(s));
+        else { p3_undo(o, g5(s), true, n, sizeof n); sy("Only the multiplying changes the spread: SD of %s = %s = %s", g, n, g5(u)); }
+        an("SD(%s)=%s", g, gn(u, 6));
+        an("Var(%s)=%s", g, gn(u * u, 6));
+    }
+    next_part();
+}
+/* grouped data (Edexcel): the value with r of the n below it, by linear interpolation in its class */
+static double p3_interp(double const *e, double const *f, int k, double r, char const *name, char const *what)
+{
+    double c = 0;
+    int i = 0;
+    while(i < k - 1 && c + f[i] < r - 1e-9) c += f[i++];
+    double q = e[i] + (r - c) / f[i] * (e[i + 1] - e[i]);
+    sy("%s: %s = %s, in the class %s to %s (%s are below it)", name, what, gg(r), gg(e[i]), gg(e[i + 1]), gg(c));
+    sy("= %s+(%s-%s)" DIV "%s" TM "%s = %s", gb(e[i]), gg(r), gg(c), gg(f[i]), gg(e[i + 1] - e[i]), g5(q));
+    an("%s=%s", name, gn(q, 5));
+    return q;
+}
+
 /* 0 data, 1 frequencies, 2 n, 3 sum x, 4 sum x2, 5 sum (x-xbar)2, 6 mean, 7 SD, 8 outlier rule, 9 Q1, 10 median, 11 Q3,
    12 other group's mean, 13 its SD */
 static bool t_p3data(A, uint8_t const *ch)
@@ -491,12 +591,31 @@ static bool t_p3data(A, uint8_t const *ch)
     fl_t d = { 0 }, w = { 0 };
     double n = NAN, sx = NAN, sxx = NAN, dev = NAN, m = NAN, s = NAN, v;
     bool h;
-    bool data = a[0][0] != 0;
+    bool edx = board()->edx, grp = edx && a[14][0], data = a[0][0] != 0 || grp;
+    code_t co;
+    fl_t e = { 0 };
+    char of[16] = "";
+    char const *lt = "x";
+    if(!p3_coding(a, ch, &co)) return false;
+    if(co.on) {
+        snprintf(of, sizeof of, "(%s)", co.ofx ? co.x : co.y);
+        lt = co.ofx ? co.x : co.y;
+        if(a[12][0] || a[13][0]) return fail("Too Many Values", "Compare: leave the coding out and\ntype both groups' means and SDs", 12);
+    }
+    if(edx && a[15][0] && !grp) return fail("Missing Value", "Percentile: fill in Class ends and\nFrequency", 14);
+    if(grp) {
+        if(!fs_list(a[14], 14, &e, ML(M_D))) return false;
+        if(!a[1][0]) return fail("Missing Value", "Frequency: one for each class", 1);
+        for(int i = 1; i < e.n; i++) if(!(e.x[i] > e.x[i - 1])) return fail("Range ERROR", "Class ends: going up, 0,5,10", 14);
+        if(e.n < 2) return fail("Missing Value", "Class ends: both ends of each\nclass, 0,5,10", 14);
+    }
     if(data) {
-        if(!fs_list(a[0], 0, &d, ML(M_A))) return false;
+        if(a[0][0]) { if(!fs_list(a[0], 0, &d, ML(M_A))) return false; }
+        else { d.x = ML(M_A); d.n = e.n - 1; for(int i = 0; i < d.n; i++) d.x[i] = (e.x[i] + e.x[i + 1]) / 2; }
+        if(grp && d.n != e.n - 1) return fail("Dimension ERROR", "One midpoint for each class", 0);
         if(a[1][0]) {
             if(!fs_list(a[1], 1, &w, ML(M_B))) return false;
-            if(w.n != d.n) return fail("Dimension ERROR", "A frequency for each value", 1);
+            if(w.n != d.n) return fail("Dimension ERROR", grp ? "One frequency for each class:\none fewer than the class ends" : "A frequency for each value", 1);
         }
         n = sx = sxx = 0;
         for(int i = 0; i < d.n; i++) { double k = w.n ? w.x[i] : 1; if(k < 0) return fail("Range ERROR", "Frequency: 0 or more", 1); n += k; sx += k * d.x[i]; sxx += k * d.x[i] * d.x[i]; }
@@ -511,9 +630,16 @@ static bool t_p3data(A, uint8_t const *ch)
     if(!isnan(sx)) {
         m = sx / n;
         head("Mean");
-        if(data) sy("n=%s, " SGMA "x=%s, " SGMA "x" SQ "=%s", gg(n), gg(sx), gg(sxx));
-        sy(XBAR " = " SGMA "x" DIV "n = %s" DIV "%s = %s", gg(sx), gg(n), gg(m));
-        an("Mean=%s", gn(m, 6));
+        if(grp) {
+            char t[240] = "Midpoints: ";
+            for(int i = 0, k = (int)strlen(t); i < d.n && k < 200; i++) k += snprintf(t + k, sizeof t - k, "%s%s", i ? ", " : "", gg(d.x[i]));
+            sy("%s", t);
+            sy("n = " SGMA "f = %s, " SGMA "fx = %s, " SGMA "fx" SQ " = %s", gg(n), gg(sx), gg(sxx));
+        }
+        else if(data) sy("n=%s, " SGMA "x=%s, " SGMA "x" SQ "=%s", gg(n), gg(sx), gg(sxx));
+        if(co.on) sy("Mean of %s = " SGMA "%s" DIV "n = %s" DIV "%s = %s", lt, lt, gg(sx), gg(n), g5(m));
+        else sy(XBAR " = " SGMA "x" DIV "n = %s" DIV "%s = %s", gg(sx), gg(n), gg(m));
+        an("Mean%s=%s", of, gn(m, 6));
         next_part();
     }
     if(!isnan(dev) || !isnan(sxx)) {
@@ -527,19 +653,43 @@ static bool t_p3data(A, uint8_t const *ch)
             v = sxx / n - m * m;
             if(v < -1e-9 * fabs(sxx)) return fail("Range ERROR", "Check " SGMA "x and " SGMA "x" SQ, 4);
             if(v < 0) v = 0;
-            sy("Variance = " SGMA "x" SQ DIV "n-" XBAR SQ);
+            if(co.on) sy("Variance = " SGMA "%s" SQ DIV "n-(mean of %s)" SQ, lt, lt);
+            else sy("Variance = " SGMA "x" SQ DIV "n-" XBAR SQ);
             sy("= %s" DIV "%s-%s" SQ " = %s", gg(sxx), gg(n), gb(m), gg(v));
         }
         s = sqrt(v);
         sy("SD = " ROOT "%s = %s", gg(v), g5(s));
-        an("SD=%s", gn(s, 6));
-        an("Variance=%s", gn(v, 6));
+        an("SD%s=%s", of, gn(s, 6));
+        an(co.on ? "Var%s=%s" : "Variance%s=%s", of, gn(v, 6));
+        if(grp) sy("(an estimate: the values themselves are not known)");
         if(n > 1 && !isnan(v)) { double e = v * n / (n - 1); sy("(an estimate for the whole population from a sample, " DIV "(n-1): s = %s)", g5(sqrt(e))); }
         next_part();
     }
+    if(co.on) p3_uncode(&co, m, s);
     /* the data's quartiles, as Statistics' 1-Variable: each half's median */
     double Q[3] = { NAN, NAN, NAN };
-    if(data && n >= 2 && n == floor(n)) {
+    if(grp) {
+        char nm[40];
+        double pc;
+        for(int i = 0; i < w.n; i++) if(w.x[i] == 0 && (i == 0 || i == w.n - 1)) return fail("Range ERROR", "Leave out an empty first or last\nclass", 1);
+        if(a[15][0]) {
+            if(!fs_num(a, 15, &pc, &h)) return false;
+            if(!(pc > 0 && pc < 100)) return fail("Range ERROR", "Percentile: between 0 and 100", 15);
+        }
+        head("Linear interpolation");
+        snprintf(nm, sizeof nm, "Median%s", of); Q[1] = p3_interp(e.x, w.x, w.n, n / 2, nm, "n" DIV "2");
+        snprintf(nm, sizeof nm, "Q\xe5\xd1%s", of); Q[0] = p3_interp(e.x, w.x, w.n, n / 4, nm, "n" DIV "4");
+        snprintf(nm, sizeof nm, "Q\xe5\xd3%s", of); Q[2] = p3_interp(e.x, w.x, w.n, 3 * n / 4, nm, "3n" DIV "4");
+        sy("IQR = %s-%s = %s", g5(Q[2]), gb(Q[0]), g5(Q[2] - Q[0]));
+        an("IQR%s=%s", of, gn(Q[2] - Q[0], 5));
+        if(a[15][0]) {
+            char k[40];
+            snprintf(nm, sizeof nm, "Percentile %s%s", gg(pc), of); snprintf(k, sizeof k, "%s" DIV "100" TM "n", gg(pc));
+            p3_interp(e.x, w.x, w.n, pc * n / 100, nm, k);
+        }
+        next_part();
+    }
+    else if(data && n >= 2 && n == floor(n)) {
         double (*x)[2] = (void *)ML(M_C);
         for(int i = 0; i < d.n; i++) { x[i][0] = d.x[i]; x[i][1] = w.n ? w.x[i] : 1; }
         qsort(x, d.n, sizeof *x, p3_cmp);
@@ -548,8 +698,15 @@ static bool t_p3data(A, uint8_t const *ch)
         head("Median and quartiles");
         sy("In order: median=%s, lower quartile=%s, upper quartile=%s", gg(Q[1]), gg(Q[0]), gg(Q[2]));
         sy("IQR = %s-%s = %s", gg(Q[2]), gb(Q[0]), gg(Q[2] - Q[0]));
-        an("Median=%s", gg(Q[1]));
-        an("IQR=%s", gg(Q[2] - Q[0]));
+        an("Median%s=%s", of, gg(Q[1]));
+        an("IQR%s=%s", of, gg(Q[2] - Q[0]));
+        next_part();
+    }
+    if(co.on && !isnan(Q[1])) {
+        char const *g = co.ofx ? co.y : co.x;
+        sy("Undo the coding on each: median of %s = %s, IQR of %s = %s", g, g5(p3_other(&co, Q[1], false)), g, g5(p3_other(&co, Q[2] - Q[0], true)));
+        an("Median(%s)=%s", g, gn(p3_other(&co, Q[1], false), 7));
+        an("IQR(%s)=%s", g, gn(p3_other(&co, Q[2] - Q[0], true), 5));
         next_part();
     }
     if(ch[8]) {
@@ -578,9 +735,15 @@ static bool t_p3data(A, uint8_t const *ch)
             sy("%s-1.5" TM "%s = %s", gg(rule == 4 ? md : q1), gg(iq), gg(lo));
             sy("%s+1.5" TM "%s = %s", gg(rule == 4 ? md : q3), gg(iq), gg(hi));
         }
-        an("Lower limit=%s", gn(lo, 5));
-        an("Upper limit=%s", gn(hi, 5));
-        if(data) {
+        an(co.on ? "Lower%s=%s" : "Lower limit%s=%s", of, gn(lo, 5));
+        an(co.on ? "Upper%s=%s" : "Upper limit%s=%s", of, gn(hi, 5));
+        if(co.on) {
+            double u = p3_other(&co, co.k > 0 ? lo : hi, false), v2 = p3_other(&co, co.k > 0 ? hi : lo, false);
+            char const *g = co.ofx ? co.y : co.x;
+            sy("As %s: %s to %s", g, gn(u, 7), gn(v2, 7));
+            an("(%s) %s to %s", g, gn(u, 7), gn(v2, 7));
+        }
+        if(data && !grp) {
             char t[240];
             int k = 0, c = 0;
             t[0] = 0;
@@ -619,7 +782,7 @@ static bool t_p3data(A, uint8_t const *ch)
         sy("Say what ___ and the groups are, in the question's words.");
         next_part();
     }
-    if(!isnan(m) && s > 0 && !w.n) {
+    if(!isnan(m) && s > 0 && !w.n && !co.on) {
         head("Is a Normal distribution suitable?");
         double a2 = m - 2 * s, b2 = m + 2 * s, a3 = m - 3 * s, b3 = m + 3 * s;
         sy("Mean" PM "2SD: %s to %s, which holds about 95%% of a Normal distribution", gn(a2, 4), gn(b2, 4));

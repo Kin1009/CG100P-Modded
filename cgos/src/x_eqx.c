@@ -1749,30 +1749,63 @@ static field_t const more_cond[] = {
     { "P(B given not A)=", F_NUM, D_NONE, 1, NULL, "" },
     { "Only A=", F_NUM, D_NONE, 1, "Only A: in A and not in B", "(empty: found)" },
     { "Only B=", F_NUM, D_NONE, 1, NULL, "(empty: found)" } };           /* (neither: a row of both boards) */
-static field_t const more_aim[] = {
-    { "Aim %=", F_NUM, D_NONE, 1, "Aim: a percentage to compare\nwith, e.g. 95% to be accepted", "(empty: none)" } };
+#define AIM { "Aim %=", F_NUM, D_NONE, 1, "Aim: a percentage to compare\nwith, e.g. 95% to be accepted", "(empty: none)" }
+static field_t const more_normal[] = {
+    { "Given X from=", F_NUM, D_NONE, 1, "\"Given that\" X is between these:\nof those only, how likely is\nFrom<X<To (or x) above", "(empty: none)" },
+    { "Given X to=", F_NUM, D_NONE, 1, NULL, "(empty: none)" }, AIM };
+static field_t const more_binom[] = {
+    { "Given X from=", F_WHOLE, D_NONE, 1, "\"Given that\" X is one of these,\nboth ends included: given more\nthan 2 is from 3", "(empty: none)" },
+    { "Given X to=", F_WHOLE, D_NONE, 1, NULL, "(empty: none)" }, AIM };
+/* the two events an independence question names (x_solve_stats.h's ev_of, the same order) */
+#define EVENTS(A, B, C) "Whole circles|" A "|" B "|" C "|not " A "|not " B "|not " C "|" A " and " B "|" A " and " C "|" B " and " C \
+    "|" A " and not " B "|" A " and not " C "|" B " and not " A "|" B " and not " C "|" C " and not " A "|" C " and not " B \
+    "|" A " or " B "|" A " or " C "|" B " or " C "|neither " A " nor " B "|neither " A " nor " C "|neither " B " nor " C
+#define EVENT1 "Independent? The two events the\nquestion names: \"B and not A\"\nwith C (or test whole circles)"
+static field_t const more_venn[] = {
+    { "Test event 1:", F_CHOICE, D_NONE, 0, EVENT1, EVENTS("A", "B", "C") },
+    { "Test event 2:", F_CHOICE, D_NONE, 0, NULL, EVENTS("A", "B", "C") } };
+static field_t const more_p3venn[] = {
+    { "Test event 1:", F_CHOICE, D_NONE, 0, "Independent? The two events the\nquestion names: \"2nd and not 1st\"\nwith 3rd (or test whole circles)", EVENTS("1st", "2nd", "3rd") },
+    { "Test event 2:", F_CHOICE, D_NONE, 0, NULL, EVENTS("1st", "2nd", "3rd") } };
+static field_t const more_data[] = {
+    { "Class ends:", F_EXPR, D_NONE, 1, "Grouped data: 0,5,10 for 0-5 and\n5-10 (0-4, 5-9 rounded: type\n-0.5,4.5,9.5), and Frequency", "(not grouped)" },
+    { "Percentile=", F_NUM, D_NONE, 1, "Percentile: 90 for the 90th\n(grouped data)", "(empty: none)" },
+    { "Coding:", F_EQ, D_NONE, 1, "Coding: as printed, e.g.\ny=(x-1000)/10. The mean and SD of\nboth are found", "(empty: none)" },
+    { "Typed are:", F_CHOICE, D_NONE, 0, "Typed are: the numbers above are\nof y (the coded one) or of x", "The coded (y)|The original (x)" } };
+static field_t const more_fdrv[] = {
+    { "Letters are:", F_CHOICE, D_NONE, 0, "Letters are: if the question says\nthey are integers, or distinct", "Any numbers|Whole numbers|Whole, different" },
+    { "Total of two X=", F_NUM, D_NONE, 1, "Total: X is taken twice,\nindependently: P(their total)", "(empty: none)" } };
 static field_t const btest_x = { "x=", F_WHOLE, D_NONE, 1, "x: how many in the sample have\nit (empty: the critical region)", "(empty: critical region)" };
+#define MORE(t, m, both) { t, sizeof m / sizeof *m, both, m }
+static struct { uint8_t t, n, both; field_t const *f; } const more[] = {        /* both: AQA has them too */
+    MORE(XS_COND, more_cond, 0), MORE(XS_NORMAL, more_normal, 0), MORE(XS_BDIST, more_binom, 0), MORE(XS_VENN, more_venn, 0),
+    MORE(XS_P3VENN, more_p3venn, 1), MORE(XS_P3DATA, more_data, 0), MORE(XS_FDRV, more_fdrv, 0), { XS_BTEST, 0, 0, NULL } };
+#define NMORE (int)(sizeof more / sizeof *more)
 static int more_at = -1;            /* where they start: EXE goes past them to Execute, as in the form without them (UP reaches them) */
-static int more_rows(int t, field_t const **m)      /* how many rows type t gets with Edexcel; -1: it keeps its form */
+static int more_of(int t)           /* type t's place in more[]; -1: it keeps its form */
 {
-    *m = t == XS_COND ? more_cond : more_aim;
-    if(!board()->edx || (t != XS_COND && t != XS_BDIST && t != XS_NORMAL && t != XS_BTEST)) return -1;
-    return t == XS_COND ? (int)(sizeof more_cond / sizeof *more_cond) : t == XS_BTEST ? 0 : 1;
+    for(int i = 0; i < NMORE; i++) if(more[i].t == t) return more[i].both || board()->edx ? i : -1;
+    return -1;
 }
 static form_t const *sform(int t)      /* type t's form, with the exam board (the ladder and the types after it: Edexcel's only) */
 {
-    static field_t ef[4][MAXF];         /* (one for each type: a form in use stays while another is asked about) */
-    static form_t eform[4];
-    field_t const *m;
-    int n = more_rows(t, &m), i = t == XS_COND ? 0 : t == XS_BDIST ? 1 : t == XS_NORMAL ? 2 : 3;
+    static form_t eform[NMORE];         /* (one for each type: a form in use stays while another is asked about) */
+    static field_t ef[116];             /* their rows, one type after the other (here, not on the heap: they point into the pack) */
+    static int used;
     if(board()->edx && t < (int)(sizeof eforms / sizeof *eforms) && eforms[t].f) return &eforms[t];
-    if(n < 0) return &sforms[t];
-    eform[i] = sforms[t];
-    memcpy(ef[i], sforms[t].f, sforms[t].nf * sizeof *ef[i]);
-    memcpy(ef[i] + sforms[t].nf, m, n * sizeof *ef[i]);
-    eform[i].nf += n;
-    if(t == XS_BTEST) ef[i][4] = btest_x;
-    eform[i].f = ef[i];
+    int i = more_of(t), n = sforms[t].nf;
+    if(i < 0) return &sforms[t];
+    if(!eform[i].f) {
+        field_t *f = ef + used;
+        if(used + n + more[i].n > (int)(sizeof ef / sizeof *ef)) return &sforms[t];
+        used += n + more[i].n;
+        memcpy(f, sforms[t].f, n * sizeof *f);
+        if(more[i].n) memcpy(f + n, more[i].f, more[i].n * sizeof *f);
+        else f[4] = btest_x;
+        eform[i] = sforms[t];
+        eform[i].f = f;
+        eform[i].nf = (uint8_t)(n + more[i].n);
+    }
     return &eform[i];
 }
 static int solve_t;                     /* V1SOLVE: the question type on X_SOLVE */
@@ -5005,8 +5038,7 @@ static void enter_form(int w)
     which = w;
     if(w == X_AREA) area_rows();
     form = w == X_SOLVE ? sform(solve_t) : w == X_AREA ? &aform : w == X_DE1F ? &fform : w == X_TRANSF || w == X_RANGE || w == X_INVERSE || w == X_COMPOSE ? &tform : &forms[w];
-    field_t const *more;
-    more_at = w == X_SOLVE && more_rows(solve_t, &more) > 0 ? sforms[solve_t].nf : -1;
+    more_at = w == X_SOLVE && more_of(solve_t) >= 0 && form->nf > sforms[solve_t].nf ? sforms[solve_t].nf : -1;
     fv = fx[w];
     shared_load();                          /* UX8 */
     int fam = family(w);
@@ -5021,10 +5053,10 @@ static void enter_form(int w)
 static bool pick_choice(int fi)
 {
     field_t const *f = &form->f[fi];
-    popitem_t it[20];
-    char t[20][40], title[40];
+    popitem_t it[24];
+    char t[24][40], title[40];
     int n = choice_count(f);
-    if(n > 20) n = 20;
+    if(n > 24) n = 24;
     for(int i = 0; i < n; i++) { choice_text(f, i, t[i], sizeof t[i]); it[i] = (popitem_t){ t[i], NULL, 0 }; }
     snprintf(title, sizeof title, "%s", f->name);
     size_t l = strlen(title);

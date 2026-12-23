@@ -285,12 +285,56 @@ static bool venn_clash(int f)
     return fail("Math ERROR", "These values don't fit together", f);
 }
 
+/* x_eqx.c's EVENTS list: event k as a set of regions, and its name with the circles' own letters. 0: none named */
+static int ev_of(int k, char const *a, char const *b, char const *c, char *name, int size)
+{
+    static uint8_t const set[3] = { EV_A, EV_B, EV_C }, pr[9][2] = { { 0, 1 }, { 0, 2 }, { 1, 2 }, { 0, 1 }, { 0, 2 }, { 1, 0 }, { 1, 2 }, { 2, 0 }, { 2, 1 } };
+    char const *n[3] = { a, b, c };
+    if(k < 1 || k > 21) return 0;
+    if(k <= 6) { k--; snprintf(name, size, "%s%s", n[k % 3], k > 2 ? "'" : ""); return k > 2 ? 0xff & ~set[k - 3] : set[k]; }
+    int g = k < 10 ? 0 : k < 16 ? 1 : k < 19 ? 2 : 3;       /* and, and not, or, neither */
+    uint8_t const *p = pr[g < 2 ? k - 7 : g == 2 ? k - 16 : k - 19];
+    int x = set[p[0]], y = set[p[1]];
+    snprintf(name, size, g == 3 ? "%s'" CAP "%s'" : g == 2 ? "%s" CUP "%s" : g ? "%s" CAP "%s'" : "%s" CAP "%s", n[p[0]], n[p[1]]);
+    return g == 0 ? x & y : g == 1 ? x & ~y : g == 2 ? x | y : 0xff & ~(x | y);
+}
+static bool ev_has_c(int k) { return k == 3 || k == 6 || k == 8 || k == 9 || k == 11 || (k > 12 && k < 16) || k == 17 || k == 18 || k > 19; }
+/* are the two named events independent? r: the eight regions as probabilities. The names are in every line: which two were tested */
+static void ev_test(double const *r, int sx, char const *nx, int sy, char const *ny)
+{
+    double px = 0, py = 0, pb = 0;
+    char t[200], b1[40], b2[40], b3[40], b[48];
+    bool bx = strstr(nx, CAP) || strstr(nx, CUP), by = strstr(ny, CAP) || strstr(ny, CUP);
+    for(int i = 0; i < 8; i++) { if(sx >> i & 1) px += r[i]; if(sy >> i & 1) py += r[i]; if((sx & sy) >> i & 1) pb += r[i]; }
+    snprintf(t, sizeof t, "Independent? %s, %s", nx, ny); head(t);
+    for(int k = 0; k < 2; k++) {                    /* each from its regions: P(B and not A)=0.12+0.36=0.48 */
+        int s = k ? sy : sx, n = snprintf(t, sizeof t, "P(%s)=", k ? ny : nx), m = 0;
+        double p = k ? py : px;
+        for(int i = 0; i < 8; i++) if((s >> i & 1) && r[i] > 1e-12) { prob_txt(r[i], b1, sizeof b1); n += snprintf(t + n, sizeof t - n, "%s%s", m++ ? "+" : "", b1); if(n > 150) break; }
+        prob_txt(p, b1, sizeof b1);
+        if(m > 1) snprintf(t + n, sizeof t - n, "=%s", b1); else if(!m) snprintf(t + n, sizeof t - n, "0");
+        line(t, false);
+        snprintf(t, sizeof t, "P(%s)=%s", k ? ny : nx, b1); answer_text(plab(t));
+    }
+    prob_txt(px, b1, sizeof b1); prob_txt(py, b2, sizeof b2); prob_txt(px * py, b3, sizeof b3);
+    snprintf(t, sizeof t, "P(%s)" TIMES "P(%s)=%s" TIMES "%s=%s", nx, ny, b1, b2, b3); line(t, false);
+    snprintf(b, sizeof b, "P(%s%s%s" CAP "%s%s%s)", bx ? "(" : "", nx, bx ? ")" : "", by ? "(" : "", ny, by ? ")" : "");
+    prob_txt(pb, b1, sizeof b1);
+    bool is = fabs(px * py - pb) < 1e-9;
+    snprintf(t, sizeof t, "%s=%s: %s", b, b1, is ? "equal, so independent" : "not equal, so not independent"); line(t, false);
+    snprintf(t, sizeof t, "%s=%s", b, b1); answer_text(t);
+    if(pb < 1e-12) line("No overlap: they are mutually exclusive", false);
+    snprintf(t, sizeof t, "%s and %s:", nx, ny); answer_text(t);          /* (two rows: the verdict stays on the screen) */
+    answer_text(is ? "independent" : "not independent");
+}
+#define EV_PART "For a part of a circle: name it in Test event 1, 2"
+
 static bool t_venn(A, uint8_t const *ch)
 {
     static uint8_t const at[8] = { 1, 2, 4, 3, 5, 6, 7, 0 };        /* the fields' regions */
     static struct { uint8_t x, y; char const *t, *x1, *y1, *b; } const ind[4] = { { 0, 0, "", "", "", "" },
-        { EV_A, EV_B, "A and B", "P(A)", "P(B)", "P(A" CAP "B)" }, { EV_A, EV_C, "A and C", "P(A)", "P(C)", "P(A" CAP "C)" },
-        { EV_B, EV_C, "B and C", "P(B)", "P(C)", "P(B" CAP "C)" } };
+        { EV_A, EV_B, "A,B", "P(A)", "P(B)", "P(A" CAP "B)" }, { EV_A, EV_C, "A,C", "P(A)", "P(C)", "P(A" CAP "C)" },
+        { EV_B, EV_C, "B,C", "P(B)", "P(C)", "P(B" CAP "C)" } };
     char t[200], x1[90], x2[90], x3[90], Ts[24];
     bool was[VMAX] = { 0 }, C = false;
     vnu = vne = 0;
@@ -307,6 +351,10 @@ static bool t_venn(A, uint8_t const *ch)
     }
     if(!C && ((in > 1) || q == 3 || q == 5 || q > 9 || g[0] == 3 || g[0] == 5 || g[0] > 9 || g[1] == 3 || g[1] == 5 || g[1] > 9))
         return fail("Missing Value", "C has no regions: fill them in", 2);
+    char n1_[24], n2_[24];
+    int e1 = ev_of(ch[15], "A", "B", "C", n1_, sizeof n1_), e2 = ev_of(ch[16], "A", "B", "C", n2_, sizeof n2_);
+    if(!e1 != !e2) return fail("Missing Value", "Name both events to test", e1 ? 16 : 15);
+    if(e1 && !C && (ev_has_c(ch[15]) || ev_has_c(ch[16]))) return fail("Missing Value", "C has no regions: fill them in", 2);
     prob_txt(vT, Ts, sizeof Ts);
     lin_t all = ev_sum(0xff);
     if(!vnu && fabs(all.c[VMAX] - vT) > 1e-7 * vT) {
@@ -426,7 +474,10 @@ static bool t_venn(A, uint8_t const *ch)
         }
         else { add_eq(one, root[0]); say_found(was); }
     }
-    if(quad) return true;           /* (two answers: the question's other facts choose) */
+    if(quad) {                      /* (two answers: the question's other facts choose) */
+        if(e1) { line("Two answers: put the right one in the regions, then test", false); answer_text("Then test the events"); }
+        return true;
+    }
     if(!corners(NULL, NULL)) return venn_clash(-1);
     if(vnu) {
         lin_t s = put_in(all, false);
@@ -483,6 +534,13 @@ static bool t_venn(A, uint8_t const *ch)
         }
         next_part();
     }
+    if(e1) {                        /* the two events the question names (9MA0/31 Oct21 Q4d: S and not E, with G) */
+        double r[8];
+        if(vne != vnu) return fail("Can't Solve", "Test events: a letter is still not\nknown. Give one more fact", 15);
+        for(int i = 0; i < 8; i++) { lin_t z = put_in(reg[i], true); r[i] = z.c[VMAX] / vT; }
+        ev_test(r, e1, n1_, e2, n2_);
+        return true;
+    }
     /* nothing said about independence: tested, where the regions are known */
     if(!in && vne == vnu) {
         head("Independent?");
@@ -495,8 +553,10 @@ static bool t_venn(A, uint8_t const *ch)
             snprintf(t, sizeof t, "%s" TIMES "%s=%s" TIMES "%s=%s", ind[k].x1, ind[k].y1, x1, x2, x3); line(t, false);
             prob_txt(j, x1, sizeof x1);
             snprintf(t, sizeof t, "%s=%s: %s", ind[k].b, x1, is ? "equal, independent" : "not equal, not independent"); line(t, false);
-            snprintf(t, sizeof t, "%s: %sindependent", ind[k].t, is ? "" : "not "); answer_text(plab(t));
+            snprintf(t, sizeof t, "%s %sindependent", ind[k].t, is ? "" : "not "); answer_text(plab(t));
         }
+        line(EV_PART, false);
+        answer_text("A part? Test event 1");
     }
     return true;
 }
