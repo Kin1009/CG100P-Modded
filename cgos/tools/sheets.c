@@ -319,8 +319,8 @@ char const table_rand[] =       /* Random Numbers (no heads) */
     "11\t22\t83\t98\t15\t21\t18\t57\t53\t42\t91\t91\t26\t52\t89\t13\t86\t00\t47\t61\0"
     "01\t70\t10\t83\t94\t71\t13\t67\t11\t12\t36\t54\t53\t32\t90\t43\t79\t01\t95\t15\0";
 
-char const sheet_lds[] =        /* Edexcel's large data set: Pearson's Year 1 Statistics and Mechanics textbook, pages 11-16, and its A-level
-                                   assessment guide, page 9 */
+char const sheet_lds[] =        /* Edexcel's large data set: Pearson's Year 1 Statistics and Mechanics textbook, pages 11-16, its A-level
+                                   assessment guide, page 9; Wind: the mark scheme of 9MA0/31 October 2021, Q3 */
     "#When\0"
     "=Met Office samples: May to October 1987 and May to October 2015\0"
     "=184 days in a row each year. Nothing for November to April\0"
@@ -341,6 +341,15 @@ char const sheet_lds[] =        /* Edexcel's large data set: Pearson's Year 1 St
     "=Mean cloud cover\toktas: eighths, 0 to 8\0"
     "=Mean visibility\tdecametres (Dm)\0"
     "=Mean pressure\thectopascals (hPa)\0"
+    "#Wind direction\0"
+    "=Named by where it blows from: a W wind comes from the west\0"
+    "=Round high pressure it goes clockwise (northern hemisphere): N of the centre W, E of it N, S of it E, W of it S\0"
+    "#Where in the UK\0"
+    "=Leuchars\tScotland, east coast\0"
+    "=Leeming\tnorth of England, inland\0"
+    "=Heathrow\tLondon, inland\0"
+    "=Hurn\tDorset, south coast\0"
+    "=Camborne\tCornwall, far south-west\0"
     "#Rainfall: tr\0"
     "=tr (trace): less than 0.05 mm\0"
     "=Before any sum, replace tr with a number from 0 to 0.05, e.g. 0 or 0.025\0"

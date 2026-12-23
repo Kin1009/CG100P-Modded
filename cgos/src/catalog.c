@@ -3058,7 +3058,8 @@ static char const *edx_keys(int t)
     if(!board()->edx) return "";
     return t == XS_P3DATA ? "coding coded code codes grouped class classes interpolation interpolate linear percentile midpoint midpoints" :
         t == XS_NORMAL || t == XS_BDIST ? "conditional given" :
-        t == XS_FDRV ? "log logs letters integers integer distinct whole numbers equal twice" : "";
+        t == XS_FDRV ? "log logs letters integers integer distinct whole numbers equal twice" :
+        t == XS_HIST ? "width height cm draw drawn table" : "";
 }
 /* V1SOLVE: Solve a Question's types, by the words of the question (stems, as the search's). Its own list:
    the main search has one row for it ("Solve a Question"), so no other row of the main search moves */

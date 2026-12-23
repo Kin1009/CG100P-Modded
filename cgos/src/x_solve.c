@@ -1685,11 +1685,13 @@ static bool t_ntest(A, uint8_t const *ch)
     if(!value_of(a[0], &mu, 0, "Mean: a number") || !value_of(a[1], &sg, 1, "SD: a number") || !level_of(a[3], &lv, 3)
        || !value_of(a[4], &n, 4, "n: a whole number")) return false;
     double tot = NAN;               /* V110MATHS3: "a total length of 2060 cm" (7357/3 Jun24 Q17f) */
-    if(!a[5][0] && !a[6][0]) return fail("Missing Value", "The sample's mean, or its total", 5);
-    if(a[5][0] ? !value_of(a[5], &xb, 5, "Sample mean: a number") : !value_of(a[6], &tot, 6, "Total: a number")) return false;
+    bool cr = board()->edx && !a[5][0] && !a[6][0];     /* no sample yet: the critical region is the answer (as the binomial's) */
+    if(!cr && !a[5][0] && !a[6][0]) return fail("Missing Value", "The sample's mean, or its total", 5);
+    if(cr) xb = NAN;
+    else if(a[5][0] ? !value_of(a[5], &xb, 5, "Sample mean: a number") : !value_of(a[6], &tot, 6, "Total: a number")) return false;
     if(!(sg > 0)) return fail("Range ERROR", "SD: more than 0", 1);
     if(!(n >= 1 && n == floor(n))) return fail("Range ERROR", "n: a whole number", 4);
-    if(!a[5][0]) xb = tot / n;
+    if(!cr && !a[5][0]) xb = tot / n;
     int h = ch[2] < 3 ? ch[2] : 0;                 /* 0 <, 1 >, 2 not equal */
     char m[32], s[32], ns[32], x[32], t[160], pv[32], cv[32], z[32], lvs[32];
     num(mu, 10, m, sizeof m); num(sg, 10, s, sizeof s); num(n, 10, ns, sizeof ns); num(xb, 10, x, sizeof x);
@@ -1701,30 +1703,35 @@ static bool t_ntest(A, uint8_t const *ch)
     snprintf(t, sizeof t, "H1: " MU "%s%s", h == 0 ? "<" : h == 1 ? ">" : NE, m); line(t, false);
     answer_text(t);
     part++;
-    head("The test");
-    double se = sg / sqrt(n), zz = (xb - mu) / se, lo, hi;
+    head(cr ? "Critical region" : "The test");
+    double se = sg / sqrt(n), zz = cr ? 0 : (xb - mu) / se, lo, hi;
     dm_norm_pq(zz, &lo, &hi);
     bool upper = h == 1 || (h == 2 && xb > mu);     /* the tail the sample mean is in */
     double p = upper ? hi : lo, cmp = h == 2 ? lv / 2 : lv;
-    if(!a[5][0]) { num(tot, 10, z, sizeof z); snprintf(t, sizeof t, "Sample mean " XBAR "=%s" DIV "%s=%s", z, ns, x); line(t, false); }
+    if(!cr && !a[5][0]) { num(tot, 10, z, sizeof z); snprintf(t, sizeof t, "Sample mean " XBAR "=%s" DIV "%s=%s", z, ns, x); line(t, false); }
     snprintf(t, sizeof t, "Under H0: " XBAR "~N(%s, %s" SQ DIV "%s)", m, s, ns); line(t, false);
     num(p, 4, pv, sizeof pv);
+    num(cmp, 10, cv, sizeof cv);
+    bool reject = p < cmp;
+    if(cr) {
+        snprintf(t, sizeof t, h == 2 ? "Two-tailed: %s in each tail" : "The tail has the level, %s", cv); line(t, false);
+        goto region;
+    }
     snprintf(t, sizeof t, "P(" XBAR "%s%s)=%s", upper ? GE : LE, x, pv); line(t, false);
     num(zz, 4, z, sizeof z);
     snprintf(t, sizeof t, "(z=(%s-%s)" DIV "(%s" DIV ROOT "%s)=%s)", x, m, s, ns, z); line(t, false);
-    num(cmp, 10, cv, sizeof cv);
-    bool reject = p < cmp;
     if(h == 2) snprintf(t, sizeof t, "Two-tailed: compare with half the level, %s", cv);
     else snprintf(t, sizeof t, "Compare with the level, %s", cv);
     line(t, false);
     snprintf(t, sizeof t, "%s %s %s", pv, reject ? "<" : GE, cv); line(t, false);
     snprintf(t, sizeof t, "(%c) P(" XBAR "%s%s)=%s", part, upper ? GE : LE, x, pv);
     answer_text(t);
+region:
     if(board()->edx) {                              /* V110EDEXCEL: the p-value and the critical region, which Pearson asks for
                                                        (9MA0/31 Jun23 Q4c; the scheme's other method for Q4b) */
         double zc;
         dist_t Z = { D_NORMAL, 0, 1, 0 };
-        if(h == 2) {
+        if(h == 2 && !cr) {
             num(2 * strtod(pv, NULL), 4, z, sizeof z); num(lv, 10, lvs, sizeof lvs);
             snprintf(t, sizeof t, "p-value=2" "\xa9" "%s=%s", pv, z); line(t, false);
             snprintf(t, sizeof t, "p-value=%s", z); answer_text(t);
@@ -1737,8 +1744,14 @@ static bool t_ntest(A, uint8_t const *ch)
             if(h == 2) snprintf(t, sizeof t, "CR: " XBAR LE "%s or " XBAR GE "%s", lo_, hi_);
             else snprintf(t, sizeof t, "CR: " XBAR "%s%s", h ? GE : LE, h ? hi_ : lo_);
             line(t, false);
+            if(cr) {
+                answer_text(plab(t));
+                line("A sample mean in it: reject H0", false);
+                return true;
+            }
             answer_text(t);
         }
+        if(cr) return false;
     }
     part++;
     head("Conclusion");

@@ -952,6 +952,7 @@ static bool t_hist(A, uint8_t const *ch)
         if(!snum(a, 1 + 2 * n, &h[n]) || !snum(a, 2 + 2 * n, &e[n + 1])) return false;
         if(!(e[n + 1] > e[n])) return fail("Range ERROR", "The edges go up from left to right", 2 + 2 * n);
         if(h[n] < 0) return fail("Range ERROR", "Height: 0 or more", 1 + 2 * n);
+        if(ch[14] == 2) h[n] /= e[n + 1] - e[n];        /* a table's frequencies: the heights are the densities */
         area += h[n] * (e[n + 1] - e[n]);
         n++;
     }
@@ -974,12 +975,33 @@ static bool t_hist(A, uint8_t const *ch)
         char a1[30], b1[30];
         num(e[i], 10, a1, sizeof a1); num(e[i + 1], 10, b1, sizeof b1);
         if(sq) snprintf(t, sizeof t, "%s to %s: %s" TIMES "%s" TIMES "%s=%s", a1, b1, u, v, x, w);
+        else if(ch[14] == 2) snprintf(t, sizeof t, "%s to %s: frequency density %s" DIV "%s=%s", a1, b1, w, u, v);
         else snprintf(t, sizeof t, "%s to %s: %s" TIMES "%s=%s", a1, b1, u, v, w);
         line(t, false);
-        snprintf(t, sizeof t, "%s to %s: %s", a1, b1, w); answer_text(plab(t));
+        snprintf(t, sizeof t, ch[14] == 2 ? "%s to %s: fd=%s" : "%s to %s: %s", a1, b1, ch[14] == 2 ? v : w); answer_text(plab(t));
     }
     if(!tot) { tot = area; num(tot, 10, u, sizeof u); snprintf(t, sizeof t, "Total: %s", u); line(t, false); answer_text(t); }
     next_part();
+    if(a[17][0] || a[18][0]) {                  /* the bars on paper: widths as the classes', heights as the densities */
+        double cw, chh;
+        if(!snum(a, 17, &cw) || !snum(a, 18, &chh)) return false;
+        if(!(cw > 0 && chh > 0)) return fail("Range ERROR", "Bar 1: more than 0 cm", 17);
+        if(!(h[0] > 0)) return fail("Math ERROR", "Bar 1 is empty: it has no height", 1);
+        if(n < 2) return fail("Missing Value", "Fill in the other bars too", 3);
+        head("The bars in cm");
+        cw /= e[1] - e[0]; chh /= h[0];
+        num(cw, 6, u, sizeof u); num(chh, 6, v, sizeof v);
+        snprintf(t, sizeof t, "Bar 1: 1 of class width is %s cm, 1 of frequency density is %s cm", u, v); line(t, false);
+        for(int i = 1; i < n; i++) {
+            char f[30], g[30];
+            num(e[i + 1] - e[i], 10, f, sizeof f); num(h[i], 6, g, sizeof g);
+            num(cw * (e[i + 1] - e[i]), 6, w, sizeof w); num(chh * h[i], 6, x, sizeof x);
+            snprintf(t, sizeof t, "Bar %d: width %s" TIMES "%s=%s cm, height %s" TIMES "%s=%s cm", i + 1, f, u, w, g, v, x); line(t, false);
+            snprintf(t, sizeof t, "Bar %d width=%s cm", i + 1, w); answer_text(i == 1 ? plab(t) : t);
+            snprintf(t, sizeof t, "Bar %d height=%s cm", i + 1, x); answer_text(t);
+        }
+        next_part();
+    }
     if(!a[15][0] && !a[16][0]) return true;
     if(!snum(a, 15, &lo) || !snum(a, 16, &hi)) return false;
     if(!(lo < hi)) return fail("Range ERROR", "From must be below To", 15);

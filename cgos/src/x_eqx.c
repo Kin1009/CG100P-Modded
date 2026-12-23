@@ -1353,7 +1353,7 @@ static form_t const sforms[XS_N] = {
         { "Push or pull=", F_EXPR, D_NONE, 1, "Another force: P to find it", FNONE },
         { "Push acts:", F_CHOICE, D_NONE, 0, NULL, ROAT },
         { "Push is:", F_CHOICE, D_NONE, 0, NULL, "Towards the wall|Away from the wall|Up|Down|At right angles to it" },
-        { "About to:", F_CHOICE, D_NONE, 0, "Which way it would move next", "Slip down|Move up the wall" },
+        { "About to:", F_CHOICE, D_NONE, 0, "Which way it would move next: with\na push, choose it", "Not said|Slip down|Move up the wall" },
         ACCROW } },
     [XS_MIPL] = { "Further: Projectile on a Slope", "Projectile, Slope", 8, (field_t const[]){
         { "Speed U=", F_EXPR, D_NONE, 1, "Letters too: U", "(empty: U)" },
@@ -1729,6 +1729,13 @@ static form_t const eforms[] = {
         { "Rate=", F_EXPR, D_NONE, 1, "Rate: its value, e.g. 5", "(for a rate given)" },
         { "At x=", F_NUM, D_NONE, 1, "At x: the moment asked\n(empty: in terms of x)", "(empty: in terms of x)" },
         ACCROW } },
+    [XS_VTGRAPH] = { "Velocity-Time Graph", "Velocity-Time Graph", 6, (field_t const[]){
+        { "Times=", F_EXPR, D_NONE, 1, "Each corner of the graph, commas\nbetween: its times, 0,5,12; its\nvelocities, 0,8,8", "(empty: how to sketch)" },
+        { "Velocity=", F_EXPR, D_NONE, 1, NULL, "(empty: how to sketch)" },
+        { "Distance=", F_NUM, D_NONE, 1, "The area, if given: finds a\nletter in the lists above", "(empty: none)" },
+        { "Displacement=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        { "At t=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        ACCROW } },
     [XS_WAVE] = { "Sine or Cosine Model", "Sine, Cosine Model", 12, (field_t const[]){
         { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes it;\nits letters are y, a, b, k, " AL " here", "y=a+b sin(kt+" AL ")|y=a+b cos(kt+" AL ")|y=|b sin(kt+" AL ")|" },
         { "a=", F_NUM, D_NONE, 1, "Fill in what is printed or given;\nthe rest is found", "(empty: found)" },
@@ -1775,11 +1782,14 @@ static field_t const more_data[] = {
 static field_t const more_fdrv[] = {
     { "Letters are:", F_CHOICE, D_NONE, 0, "Letters are: if the question says\nthey are integers, or distinct", "Any numbers|Whole numbers|Whole, different" },
     { "Total of two X=", F_NUM, D_NONE, 1, "Total: X is taken twice,\nindependently: P(their total)", "(empty: none)" } };
+static field_t const more_conn[] = {
+    { "m" S1 " moves:", F_CHOICE, D_NONE, 0, "One on a slope: which way m" S1 "\ngoes, when the question says", "Found from the masses|Up the slope|Down the slope" },
+    { "Slope given as:", F_CHOICE, D_NONE, 0, "Slope: for tan " THETA "=3/4, set tan " THETA "\nand type 3/4 at Slope angle", "Degrees|sin " THETA "|cos " THETA "|tan " THETA } };
 static field_t const btest_x = { "x=", F_WHOLE, D_NONE, 1, "x: how many in the sample have\nit (empty: the critical region)", "(empty: critical region)" };
 #define MORE(t, m, both) { t, sizeof m / sizeof *m, both, m }
 static struct { uint8_t t, n, both; field_t const *f; } const more[] = {        /* both: AQA has them too */
     MORE(XS_COND, more_cond, 0), MORE(XS_NORMAL, more_normal, 0), MORE(XS_BDIST, more_binom, 0), MORE(XS_VENN, more_venn, 0),
-    MORE(XS_P3VENN, more_p3venn, 1), MORE(XS_P3DATA, more_data, 0), MORE(XS_FDRV, more_fdrv, 0), { XS_BTEST, 0, 0, NULL } };
+    MORE(XS_P3VENN, more_p3venn, 1), MORE(XS_P3DATA, more_data, 0), MORE(XS_FDRV, more_fdrv, 0), MORE(XS_CONNECT, more_conn, 0), { XS_BTEST, 0, 0, NULL } };
 #define NMORE (int)(sizeof more / sizeof *more)
 static int more_at = -1;            /* where they start: EXE goes past them to Execute, as in the form without them (UP reaches them) */
 static int more_of(int t)           /* type t's place in more[]; -1: it keeps its form */
@@ -1790,7 +1800,7 @@ static int more_of(int t)           /* type t's place in more[]; -1: it keeps it
 static form_t const *sform(int t)      /* type t's form, with the exam board (the ladder and the types after it: Edexcel's only) */
 {
     static form_t eform[NMORE];         /* (one for each type: a form in use stays while another is asked about) */
-    static field_t ef[116];             /* their rows, one type after the other (here, not on the heap: they point into the pack) */
+    static field_t ef[132];             /* their rows, one type after the other (here, not on the heap: they point into the pack) */
     static int used;
     if(board()->edx && t < (int)(sizeof eforms / sizeof *eforms) && eforms[t].f) return &eforms[t];
     int i = more_of(t), n = sforms[t].nf;

@@ -6,6 +6,7 @@
 #include "x_solve_in.h"
 #include "x_formula.h"
 #include "distmath.h"
+#include "board.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -1465,11 +1466,19 @@ bool em_ladder(A, uint8_t const *ch)
     }
     next_part();
     if(th.known) {
-        head("Limiting equilibrium: F=" MU "R");
-        lb0(&b, ""); ld_force(&b, F); ls(&b, "=" MU TIMES); b.last = 0; ld_force(&b, R); le(&b);
         cx m = simp(c_div(F, R));
+        if(board()->edx) {                              /* at rest first: a "show that mu >= ..." gets no mark from F=mu R */
+            head("At rest: F" LE MU "R");
+            lb0(&b, ""); ld_force(&b, F); ls(&b, LE MU TIMES); b.last = 0; ld_force(&b, R); le(&b);
+            out_(MU GE, m, "", true);
+            line("About to slip (limiting): F=" MU "R, so", false);
+        }
+        else {
+            head("Limiting equilibrium: F=" MU "R");
+            lb0(&b, ""); ld_force(&b, F); ls(&b, "=" MU TIMES); b.last = 0; ld_force(&b, R); le(&b);
+        }
         out_(MU "=", m, "", true);
-        line("(only at rest, not limiting: " MU GE " this)", false);
+        if(!board()->edx) line("(only at rest, not limiting: " MU GE " this)", false);
         if(mu && isnum(mu) && isnum(m)) {
             char const *s = val(mu) >= val(m) - 1e-9 ? "The " MU " given is enough: it rests" : "The " MU " given is too small: it slips";
             line(s, false);
@@ -1483,9 +1492,17 @@ bool em_ladder(A, uint8_t const *ch)
         next_part();
     }
     else if(wall) {
-        head("Limiting equilibrium: F=" MU "R");
-        lb0(&b, ""); ld_force(&b, cf); ls(&b, " cot " THETA "=" MU TIMES); b.last = 0; ld_force(&b, tot); le(&b);
         cx k = simp(c_div(cf, tot));
+        if(board()->edx) {
+            head("At rest: F" LE MU "R");
+            lb0(&b, ""); ld_force(&b, cf); ls(&b, " cot " THETA LE MU TIMES); b.last = 0; ld_force(&b, tot); le(&b);
+            if(!mu) { lb0(&b, MU GE); lcx(&b, shown(k)); ls(&b, " cot " THETA); le(&b); lanswer(&b, ""); }
+            line(mu ? "The least angle, about to slip: F=" MU "R" : "About to slip (limiting): F=" MU "R, so", false);
+        }
+        else {
+            head("Limiting equilibrium: F=" MU "R");
+            lb0(&b, ""); ld_force(&b, cf); ls(&b, " cot " THETA "=" MU TIMES); b.last = 0; ld_force(&b, tot); le(&b);
+        }
         if(mu) {
             W("tan " THETA "=\x06" "0", th.t);
             if(isnum(th.t)) out(THETA "=", c_flt(atan(val(th.t)) * 180 / DM_PI), DEG);
