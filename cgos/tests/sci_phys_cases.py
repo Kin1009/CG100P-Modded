@@ -343,3 +343,4 @@ c('Heating, Melting', 'Mass=0.500; Specific=4200; Temperature at start=20.0; Ene
 c('Induced EMF', 'Number=100; Area=2.00e-3; Flux density at end=0; Time=0.0500; Induced emf=2.00', {'Flux density at start': '0.500 T'}, bad='Number=100; Area=2e-3; Flux density at end=0.1; Time=0.05; Induced emf=2')
 p('J22-3BA 2.3', "Binary Star's Orbit", 'Longest=486.498; Shortest=485.672', {'Speed in the orbit': '255 km s-1'})
 c('% Uncertainty', 'Value=24.0; Uncertainty=0.5', {'Percentage uncertainty': '2.1 %'}, bad='Value=24; Percentage difference=4')
+c('SHM', 'Amplitude=0.100; Angular=5.00; Speed there=0.400', {'Displacement': '0.0600 m'}, work=['({v}/{omega})^{2}', 'x can be + or -'])
