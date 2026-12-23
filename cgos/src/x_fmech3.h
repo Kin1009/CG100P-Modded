@@ -45,8 +45,7 @@ static bool t_mpeg(A, uint8_t const *ch)
     snprintf(t, sizeof t, "%s = " R0 " N", N);
     fw(t, gd(n));
     av(by ? "Tension=" : "Force at the peg=", n, "N");
-    next_part();
-    head(hinge ? "Force at the hinge: resolve" : "Forces at A: resolve");
+    part_head(hinge ? "Force at the hinge: resolve" : "Forces at A: resolve");
     cx F = sm(c_mul(n, bk)), T_ = Q ? sm(c_add(W, Q)) : W, R = sm(c_sub(T_, c_mul(n, up)));
     char const *fh = hinge ? "X" : "F", *fv = hinge ? "Y" : "R";
     if(by == 2) snprintf(t, sizeof t, "Across: %s = T = " R0, fh);
@@ -73,8 +72,7 @@ static bool t_mpeg(A, uint8_t const *ch)
         }
         return !cas_error;
     }
-    next_part();
-    head("It does not slip: F " LE " " MU "R");
+    part_head("It does not slip: F " LE " " MU "R");
     cx q = sm(c_div(gf(F), gf(R)));
     fw(MU " " GE " F\xb9R = " R0, dn(q));
     fa(plab(""), MU " " GE " " R0, dn(q));
@@ -105,22 +103,19 @@ static bool t_mair(A)
     fw("Together they cover " R0 " m: " R1 "t = " R0 ", t = " R2, dn(h), dn(sm(c_sub(u, w))), dn(T));
     fw("Height above the ground = " R0, dn(y));
     av("They meet at t=", T, "s"); av("Height then=", y, "m");
-    next_part();
-    head("Speeds just before: v = u+at");
+    part_head("Speeds just before: v = u+at");
     fw("P: " R0 "-g" TMS R1 " = " R2, dn(u), dn(T), dn(v1));
     fw("Q: " R0 "-g" TMS R1 " = " R2, dn(w), dn(T), dn(v2));
     av("P before=", v1, "m/s"); av("Q before=", v2, "m/s");
     if(!m || !M || !e) return !cas_error;
-    next_part();
-    head("The collision (A: P, B: Q)");
+    part_head("The collision (A: P, B: Q)");
     col_t c = { { m, M }, { v1, v2 }, { 0, 0 }, e };
     if(!col_solve(&c)) return false;
     av("P after=", c.v[0], "m/s"); av("Q after=", c.v[1], "m/s");
     for(int k = 0; k < 2; k++) {
         double v = fval(c.v[k]), yd = fval(y), t = (v + sqrt(v * v + 2 * g * yd)) / g;
         if(!isfinite(t)) return false;
-        next_part();
-        head(k ? "Q down to the ground" : "P down to the ground");
+        part_head(k ? "Q down to the ground" : "P down to the ground");
         fw("s = ut+" HALF "at" SQ ": -" R0 " = " R1 "t-" HALF "gt" SQ, dn(y), dn(c.v[k]));
         fw("t = " R0 " after they collide", dn(c_flt(t)));
         ans_num(k ? "Q: time to the ground=" : "P: time to the ground=", t, "s");
@@ -141,8 +136,7 @@ static bool mhc_cone(cx m, ang_t const *g, cx w, cx r, cx l, cx h, cx T, char co
     snprintf(t, sizeof t, "Towards the axis: T sin %s-R cos %s = mr" OMEGA SQ, al, al); fl(t);
     if(l) snprintf(t, sizeof t, "r = l sin %s = " R0, al); else snprintf(t, sizeof t, "r = depth" TMS "tan %s = " R0, al);
     fw(t, r);
-    next_part();
-    head("Take R out");
+    part_head("Take R out");
     snprintf(t, sizeof t, "First" TMS "cos %s+second" TMS "sin %s:", al, al); fl(t);
     snprintf(t, sizeof t, "T = " R0 " cos %s+" R1 TMS R2 TMS "sin %s", al, al);
     fw(t, gd(mg), dn(mw), dn(r));
@@ -150,8 +144,7 @@ static bool mhc_cone(cx m, ang_t const *g, cx w, cx r, cx l, cx h, cx T, char co
     if(!T) {
         fw("T = " R0, gd(TT)); av("Tension=", TT, "N");
         fw("R = " R0, gd(RR)); av("Contact force=", RR, "N");
-        next_part();
-        head("It stays on the cone while R " GE " 0");
+        part_head("It stays on the cone while R " GE " 0");
         cx lim = sm(c_div(c_mul(G_(), g->t), r));
         fw(OMEGA SQ " " LE " g tan " AL "\xb9r = " R0, gd(lim));
         av("Leaves at " OMEGA "=", rt(lim), "rad/s");
@@ -182,8 +175,7 @@ static bool mhc_cone(cx m, ang_t const *g, cx w, cx r, cx l, cx h, cx T, char co
         if(z) { fw(R0 " = " R1, c_sym(s), dn(z)); snprintf(t, sizeof t, s == 22 ? OMEGA "=" : s == 7 ? "Depth=" : "="); av(t, z, s == 22 ? "rad/s" : "m"); }
         cas_error = 0;
     }
-    next_part();
-    head("Just in contact: R = 0");
+    part_head("Just in contact: R = 0");
     cx ca = sm(c_div(mg, T)), hm = sm(c_div(c_mul(T, ca), mw));
     snprintf(t, sizeof t, "T cos %s = mg: cos %s = " R0, al, al); fw(t, gd(ca));
     snprintf(t, sizeof t, "T sin %s = m" TMS "depth" TMS "tan %s" TMS OMEGA SQ, al, al); fl(t);
@@ -223,14 +215,12 @@ static bool mvc_fall(cx r, cx H, double cth, double v2, bool down)
 {
     double R = fval(r), h = fval(H), g = fval(m_g), sth = sqrt(1 - cth * cth), v = sqrt(v2), dr = h - R * cth, V = sqrt(v2 + 2 * g * dr), vy = down ? v * sth : -v * sth, vx = fabs(v * cth);
     if(!isfinite(V) || !isfinite(R)) return fail("Missing Value", "Numbers are needed after it\nbreaks", 11);
-    next_part();
-    head("Then down to the floor: energy");
+    part_head("Then down to the floor: energy");
     fw("Height to fall = " R0 "-" R1 TMS R2 " = " R3, dn(H), dn(r), dn(c_flt(cth)), dn(c_flt(dr)));
     fw(HALF "V" SQ " = " HALF TMS R0 "+g" TMS R1, dn(c_flt(v2)), dn(c_flt(dr)));
     fw("V = " R0, dn(c_flt(V)));
     ans_num("Speed at the floor=", V, "m/s");
-    next_part();
-    head("Where it lands");
+    part_head("Where it lands");
     double t = (-vy + sqrt(vy * vy + 2 * g * dr)) / g, X = vx * t, off = R * sth;
     fw("It leaves at " R0 ": down " R1 ", across " R2, dn(c_flt(v)), dn(c_flt(vy)), dn(c_flt(vx)));
     fw("Down: " R0 " = " R1 "t+" HALF "gt" SQ ", t = " R2, dn(c_flt(dr)), dn(c_flt(vy)), dn(c_flt(t)));
@@ -293,14 +283,12 @@ static bool mhc_ring(cx m, ang_t *g, ang_t *b, cx w, cx r, cx h, cx T)
         cx w2 = sm(c_div(c_mul(G, c_add(one, u)), c_mul(h, u)));
         fw(OMEGA SQ " = " R0, w2);
         fa(plab(OMEGA "\xe5\xc2="), R0, w2);
-        next_part();
-        head("What " OMEGA " can be");
+        part_head("What " OMEGA " can be");
         fw(OMEGA SQ " = " R0 "(" FRA("1", "sin " THETA) "+1)", k);
         fw("sin " THETA " < 1, so " OMEGA SQ " > " R0, sm(c_mul(c_int(2), k)));
         fa(plab(""), OMEGA SQ " > " R0, sm(c_mul(c_int(2), k)));
         if(!w || (c_type(w) == C_SYM && c_kind(w) != SG)) return !cas_error;
-        next_part();
-        head("With that " OMEGA);
+        part_head("With that " OMEGA);
         cx s_ = sm(c_div(G, c_sub(c_mul(h, c_mul(w, w)), G)));
         double d = fval(gf(s_));
         fw("sin " THETA " = " R0, dn(s_));
@@ -324,8 +312,7 @@ static bool mhc_ring(cx m, ang_t *g, ang_t *b, cx w, cx r, cx h, cx T)
 static bool mshm_box(cx m, cx A_, cx w, cx P)
 {
     cx G = G_(), w2 = sm(c_mul(w, w)), k = sm(c_mul(A_, w2)), lo = sm(c_mul(m, c_sub(G, k))), hi = sm(c_mul(m, c_add(G, k)));
-    next_part();
-    head("The box on it: contact force R");
+    part_head("The box on it: contact force R");
     fl("Upwards: R-mg = ma = -m" OMEGA SQ "x, so R = m(g-" OMEGA SQ "x)");
     fw("R = " R0 "(g-" R1 "x)", dn(m), dn(w2));
     fl("Least at the top (x = a), greatest at the bottom (x = -a)");
@@ -340,8 +327,7 @@ static bool mshm_box(cx m, cx A_, cx w, cx P)
         fl("Greatest : least ="); fl(t);
         answer_text(plab("Greatest:least = ")); answer_text(plab(t));
     }
-    next_part();
-    head("It stays on when R " GE " 0 at the top");
+    part_head("It stays on when R " GE " 0 at the top");
     fl("g " GE " a" OMEGA SQ ", and " OMEGA " = 2" PIC "\xb9T");
     cx T2 = sm(c_div(c_mul(c_int(4), c_mul(c_mul(Pi(), Pi()), A_)), G));
     fw("T" SQ " " GE " " R0, T2);
@@ -398,8 +384,7 @@ static bool t_mtrj(A)
         fw("y = " R0, yy);
         fa(plab("y="), R0, yy);
         cx tp = sm(c_mul(c_mul(k, al.s), al.c));
-        next_part();
-        head("Range and greatest height");
+        part_head("Range and greatest height");
         fw("y = 0: x = " R0, dn(tp));
         av("Range=", tp, "m");
         cx H = sm(c_div(c_mul(k, c_mul(al.s, al.s)), c_int(4)));
@@ -407,8 +392,7 @@ static bool t_mtrj(A)
         av("Greatest height=", H, "m");
         if(X) {
             cx yx = sm(cas_subst(yy, S_X, X));
-            next_part();
-            head("At that x");
+            part_head("At that x");
             fw("x = " R0 ": y = " R1, dn(X), dn(yx));
             av("Height there=", yx, "m");
             double d = fval(yx) - fval(Y);
@@ -424,8 +408,7 @@ static bool t_mtrj(A)
     char const *q0 = "tan" SQ AL "-" FRA(R0, "x") "tan " AL "+" FRA(R0 "y", "x" SQ) "+1 = 0";
     fw(q0, k);
     fa(plab(""), q0, k);
-    next_part();
-    head("Which points it can reach");
+    part_head("Which points it can reach");
     fl("A quadratic in tan " AL ". Real roots when b" SQ "-4ac " GE " 0:");
     fw("(" FRA(R0, "x") ")" SQ "-4(" FRA(R0 "y", "x" SQ) "+1) " GE " 0", k);
     cx h = sm(c_div(k, c_int(4))), edge = sm(c_sub(h, c_div(c_mul(x, x), k)));
@@ -437,8 +420,7 @@ static bool t_mtrj(A)
     answer_text(plab("Under the curve: two angles"));
     answer_text(plab("On the curve: one angle"));
     answer_text(plab("Above the curve: out of reach"));
-    next_part();
-    head("Greatest range on level ground");
+    part_head("Greatest range on level ground");
     cx mr = sm(c_div(k, two));
     fw("y = 0 on the edge: x" SQ " = " R0 TMS R1 ", x = " R2, k, h, mr);
     fl("At " AL " = 45" DEG);
@@ -450,8 +432,7 @@ static bool t_mtrj(A)
     }
     if(Y && !(X && isnumv(X) && isnumv(Y) && isnumv(k))) {     /* landing at a height: y = -h, x = X, or just y */
         cx x_ = X ? X : x, top = sm(c_sub(c_mul(k, h), c_mul(k, Y)));
-        next_part();
-        head("As far as it can go at that height");
+        part_head("As far as it can go at that height");
         fw(X ? "x = " R0 ", y = " R1 ", all " TMS R2 ":" : "y = " R1 ", all " TMS R2 ":", x_, Y, sm(c_mul(x_, x_)));
         cx b_ = sm(c_mul(k, x_)), c_ = sm(c_add(c_mul(x_, x_), c_mul(k, Y))), xx = sm(c_mul(x_, x_));
         fw(R0 "tan" SQ AL "-" R1 "tan " AL "+" R2 " = 0", xx, b_, c_);
@@ -466,8 +447,7 @@ static bool t_mtrj(A)
         return !cas_error;
     }
     if(X) {
-        next_part();
-        head("The angles that reach that point");
+        part_head("The angles that reach that point");
         fw("x = " R0 ", y = " R1 ":", dn(X), dn(Y));
         cx b = sm(c_div(k, X)), c = sm(c_add(c_div(c_mul(k, Y), c_mul(X, X)), one));
         fw("tan" SQ AL "-" R0 " tan " AL "+" R1 " = 0", dn(b), dn(c));

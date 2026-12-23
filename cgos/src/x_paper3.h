@@ -36,7 +36,7 @@ static void p3_ans(char const *l, cx v, bool dec)
 {
     double d = cas_eval(v, NULL);
     if(dec && fabs(d * 1e4 - round(d * 1e4)) < 1e-7) an("%s%J", l, d);
-    else S->value(plab(l), v);
+    else pval(l, v);
 }
 static bool p3_eq(double a, double b) { return fabs(a - b) <= 1e-9 * (1 + fabs(a) + fabs(b)); }
 /* "l = top/bot = v" as a fraction with the numbers as the question has them (0.07, not 7/100) */
@@ -268,15 +268,15 @@ static bool t_p3pick(A, uint8_t const *ch)
         snprintf(t + k, sizeof t - k, " = %s", gn(p3_v(all[i]), 4));
         if(n > 4) sy_put(t); else { cas_work_text("", t, NULL, 0); take(); }
         snprintf(b1, sizeof b1, "All kind %d=", i + 1);
-        S->value(plab(b1), all[i]);
+        pval(b1, all[i]);
     }
     same = cas_simplify(same);
     int k = snprintf(t, sizeof t, "Same kind: ");
     for(int i = 0; i < nk; i++) k += snprintf(t + k, sizeof t - k, "%s%s", i ? "+" : "", gn(p3_v(all[i]), 4));
     snprintf(t + k, sizeof t - k, " = %s", gn(p3_v(same), 4)); sy_put(t);
     sy("Not all the same: 1-%D = %D", p3_v(same), 1 - p3_v(same));
-    S->value(plab("All the same="), same);
-    S->value(plab("Not all the same="), cas_simplify(c_sub(c_int(1), same)));
+    pval("All the same=", same);
+    pval("Not all the same=", cas_simplify(c_sub(c_int(1), same)));
     next_part();
     /* how many of the kind asked about */
     double c0 = p3_v(v[w]);
@@ -300,13 +300,13 @@ static bool t_p3pick(A, uint8_t const *ch)
         else sy("%d of them: %D", r, p3_v(p));
         snprintf(b1, sizeof b1, "%s%d=", r ? "" : "None: P(0)", r);
         if(r) snprintf(b1, sizeof b1, "Exactly %d=", r); else snprintf(b1, sizeof b1, "None=");
-        S->value(plab(b1), p);
+        pval(b1, p);
     }
     next_part();
     cx least = cas_simplify(c_sub(c_int(1), none));
     snprintf(t, sizeof t, "At least one of kind %d", w + 1); head(t);
     sy("= 1-P(none) = 1-%D = %D", p3_v(none), p3_v(least));
-    S->value(plab("At least one="), least);
+    pval("At least one=", least);
     if(p3_v(least) > 0) {
         next_part();
         snprintf(t, sizeof t, "All kind %d, given at least one", w + 1); head(t);
@@ -315,7 +315,7 @@ static bool t_p3pick(A, uint8_t const *ch)
         snprintf(b1, sizeof b1, "%s", gn(p3_v(all[w]), 4));
         p3_frac("", b1, gn(p3_v(least), 4), g);
         take();
-        S->value(plab("P(all|at least 1)="), g);
+        pval("P(all|at least 1)=", g);
     }
     if(cas_error) return fail("Math ERROR", NULL, -1);
     return true;
@@ -384,7 +384,7 @@ static bool t_p3venn(A, uint8_t const *ch)
             R[bits[miss]] = x;
             sy("All the regions add up to %J", p3_v(T));
             sy("Missing one: %J-%J = %J", p3_v(T), p3_v(s), p3_v(x));
-            S->value(plab("Missing region="), x);
+            pval("Missing region=", x);
         }
         else if(!p3_eq(p3_v(T), p3_v(s))) return fail("Math ERROR", "They don't add up to the total", 10);
         else an("Total=%J", p3_v(T));
@@ -439,7 +439,7 @@ static bool t_p3venn(A, uint8_t const *ch)
     #define CNT(m) (((m) & 1) + ((m) >> 1 & 1) + ((m) >> 2 & 1))
     #define PUT(name, top, bot) do { cx b_ = (bot), v_; if(!(p3_v(b_) > 0)) break; v_ = cas_simplify(c_div((top), b_)); snprintf(u, sizeof u, "%s", gg(p3_v(top))); \
         if(prob && p3_eq(p3_v(b_), 1)) sy("%s = %s", name, u); else { p3_frac(name, u, gg(p3_v(b_)), v_); take(); } \
-        snprintf(t, sizeof t, "%s=", name); S->value(plab(t), v_); } while(0)
+        snprintf(t, sizeof t, "%s=", name); pval(t, v_); } while(0)
     int ns = two ? 2 : 3;
     head("One picked at random");
     for(int i = 0; i < ns; i++) { char w[24]; snprintf(w, sizeof w, "P(%s)", N[i]); PUT(w, SUM(m & 1 << i), T); }
@@ -448,8 +448,7 @@ static bool t_p3venn(A, uint8_t const *ch)
     if(!two) { PUT("P(exactly two)", SUM(CNT(m) == 2), T); PUT("P(at least two)", SUM(CNT(m) >= 2), T); }
     PUT("P(at least one)", SUM(m), T);
     PUT("P(none)", R[0], T);
-    next_part();
-    head("Given: divide by that one's total");
+    part_head("Given: divide by that one's total");
     for(int i = 0; i < ns; i++) for(int j = 0; j < ns; j++) if(i != j) {
         char w[24];
         snprintf(w, sizeof w, "P(%s|%s)", N[i], N[j]);
@@ -466,8 +465,7 @@ static bool t_p3venn(A, uint8_t const *ch)
         snprintf(w, sizeof w, "P(%s" P3OR "%s|%s')", N[i], N[k], N[j]);
         PUT(w, SUM((m & (1 << i | 1 << k)) && !(m & 1 << j)), SUM(!(m & 1 << j)));
     }
-    next_part();
-    head("Independent?");
+    part_head("Independent?");
     sy("Independent means P(first)" TM "P(second) = P(both)");
     for(int i = 0; i < ns; i++) for(int j = i + 1; j < ns; j++) {
         double p = p3_v(SUM(m & 1 << i)) / p3_v(T), q = p3_v(SUM(m & 1 << j)) / p3_v(T), b = p3_v(SUM((m & 1 << i) && (m & 1 << j))) / p3_v(T);
@@ -887,7 +885,7 @@ static void p3_put(char const *y, cx v)
 {
     char l[24];
     snprintf(l, sizeof l, "%s=", y);
-    if(!xs_acc || !isfinite(cas_eval(v, NULL))) { S->value(plab(l), v); return; }
+    if(!xs_acc || !isfinite(cas_eval(v, NULL))) { pval(l, v); return; }
     ans_num(l, cas_eval(v, NULL), "");
 }
 /* 0 model, 1 fact: t, 2 fact: value, 3, 4 the second fact, 5 at t, 6 t when, 7 within, 8 rate at t, 9 accuracy */
@@ -1128,28 +1126,25 @@ static bool p3_sector(A)
     head("Arc length");
     cas_work_text("", "Arc = r" THETA " = \x06" "0" TM "\x06" "1 = \x06" "2", (cx[]){ r, th, arc }, 3);
     take(); sy("= %J", cas_eval(arc, NULL));
-    S->value(plab("Arc="), arc);
-    next_part();
-    head("Sector's area");
+    pval("Arc=", arc);
+    part_head("Sector's area");
     cas_work_text("", "Sector = \x01" "1\x02" "2\x03r" SQ THETA " = \x01" "1\x02" "2\x03" TM "\x06" "0" SQ TM "\x06" "1 = \x06" "2", (cx[]){ r, th, sec }, 3);
     take(); sy("= %J", cas_eval(sec, NULL));
-    S->value(plab("Sector="), sec);
-    next_part();
-    head("Segment = sector - triangle");
+    pval("Sector=", sec);
+    part_head("Segment = sector - triangle");
     cas_work_text("", "Triangle = \x01" "1\x02" "2\x03r" SQ "sin " THETA " = \x01" "1\x02" "2\x03" TM "\x06" "0" SQ TM "\x06" "1 = \x06" "2", (cx[]){ r, sn, tri }, 3);
     if(!sg[0]) cas_work_text("", "Segment = \x06" "0 - \x06" "1 = \x06" "2", (cx[]){ sec, tri, seg }, 3);
     else cas_work_text("", "Segment = \x06" "0 - \x06" "1", (cx[]){ sec, tri }, 2);
     take();
     if(sg[0]) { sy("= %s", sg); an("Segment=%s", sg); }
-    else S->value(plab("Segment="), seg);
+    else pval("Segment=", seg);
     sy("= %J", cas_eval(seg, NULL));
-    next_part();
-    head("Chord, and the sector's perimeter");
+    part_head("Chord, and the sector's perimeter");
     cas_work_text("", "Chord = 2r sin \x01" THETA "\x02" "2\x03 = \x06" "0", &ch, 1);
     cas_work_text("", "Perimeter = 2r + arc = \x06" "0", &per, 1);
     take(); sy("Chord %J, perimeter %J", cas_eval(ch, NULL), cas_eval(per, NULL));
-    S->value(plab("Chord="), ch);
-    S->value(plab("Perimeter="), per);
+    pval("Chord=", ch);
+    pval("Perimeter=", per);
     carry_num("Sector=", cas_eval(sec, NULL));
     return true;
 }

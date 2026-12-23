@@ -89,7 +89,7 @@ static cx pol_area(cx r2, cx G, cx lo, cx hi, char const *hd, char const *ans)
     fw("At " R0 ": " R1, hi, f1);
     fw("At " R0 ": " R1, lo, f0);
     fw("Area = " FRA("1", "2") "(" R0 "-(" R1 ")) = " R2, f1, f0, v);
-    S->value(plab(ans), v);
+    pval(ans, v);
     next_part();
     return cas_error ? 0 : G ? v : F;
 }
@@ -186,7 +186,7 @@ static bool pol_square(cx f, double L, double H)
         for(int i = 0; i < nd; i++) if(fabs(pol_at(f, zd[i]) - best) < 1e-9) {
             cx t = fangle(zd[i]), v = sm(cas_subst(f, S_THETA, t));
             fw(THETA " = " R0 ": r" SQ " = " R1 ", r = " R2, t, v, pos_roots(sm(c_sqrt(v))));
-            if(!said) S->value(plab("Greatest r="), pos_roots(sm(c_sqrt(v))));
+            if(!said) pval("Greatest r=", pos_roots(sm(c_sqrt(v))));
             said = true;
         }
         next_part();
@@ -200,7 +200,7 @@ static bool pol_square(cx f, double L, double H)
         head("All the loops");
         snprintf(b, sizeof b, "%d loops: %d\xa9" R0 " = " R1, ns, ns);
         fw(b, v, sm(c_mul(c_int(ns), v)));
-        S->value(plab("All the loops="), sm(c_mul(c_int(ns), v)));
+        pval("All the loops=", sm(c_mul(c_int(ns), v)));
         next_part();
     }
     cas_error = 0;
@@ -299,7 +299,7 @@ static bool t_fpolar(A)
             head("The area inside the curve");
             fl("From 0 to 2" PIC " it is drawn twice, so half:");
             fw("Area = " R0, all);
-            S->value(plab("Area inside="), all);
+            pval("Area inside=", all);
             next_part();
         }
         int n = pol_zeros(f, L, H, z, 12);
@@ -325,7 +325,7 @@ static bool t_fpolar(A)
             fl("so take the inner loop away twice:");
             cx v = sm(cas_expand(c_sub(all, c_mul(c_int(2), in))));
             fw(R0 "-2\xa9(" R1 ") = " R2, all, in, v);
-            S->value(plab("Between the loops="), v);
+            pval("Between the loops=", v);
             next_part();
             break;
         }
@@ -381,12 +381,10 @@ static bool t_finddiv(A)
     c_integer(v1, &p);
     head("n=1");
     fw("f(1) = " R0 " = " R1 "\xa9" R2 ": true for n=1", v1, dv, c_int(p / d));
-    next_part();
-    head("Assume it is true for n=k");
+    part_head("Assume it is true for n=k");
     cx fk = cas_subst(f, s, IK), M = c_sym(12);
     fw(R0 " = " R1 "m, m a whole number", fk, dv);
-    next_part();
-    head("Then for n=k+1");
+    part_head("Then for n=k+1");
     /* the terms: c b^k with multiplier m, and the rest a polynomial */
     int nt = c_type(f) == C_ADD ? c_n(f) : 1, ne = 0;
     cx tm[8], poly = c_int(0);
@@ -453,8 +451,7 @@ static bool t_finddiv(A)
         if(!intc) { cx fa1 = cas_factor(pr); if(fa1 && !cas_error) fw("(" R0 " is a multiple of " R1 ": numbers in a row)", fa1, dv); cas_error = 0; }
     }
     fw("which is divisible by " R0, dv);
-    next_part();
-    head("Conclusion");
+    part_head("Conclusion");
     induct_end();
     return true;
 }
@@ -485,12 +482,10 @@ static bool t_findsum(A)
     fw("Right side = " R0, f1);
     if(cas_error || !c_is(sm(c_sub(t1, f1)), 0)) return fail("Math ERROR", "Not true for n=1:\ncheck both fields", 1);
     fl("Equal: true for n=1");
-    next_part();
-    head("Assume it is true for n=k");
+    part_head("Assume it is true for n=k");
     cx fk = cas_subst(f, 13, IK), tk = cas_subst(t, s, k1), fk1 = cas_subst(f, 13, k1);
     fw("Sum of the first k terms = " R0, fk);
-    next_part();
-    head("Then for n=k+1");
+    part_head("Then for n=k+1");
     fl("Add the next term, r=k+1:");
     fw("Sum = " R0 "+" R1, fk, tk);
     fm_t P = { { c_add(fk, tk) }, 1, 1 }, Q = { { fk1 }, 1, 1 };
@@ -508,8 +503,7 @@ static bool t_findsum(A)
     if(fs && (!h || strlen(t2s) < strlen(t1s))) fw("= " R0, fs);
     cas_error = 0;
     fw("The formula with n=k+1: " R0, cas_subst_raw(f, 13, k1));
-    next_part();
-    head("Conclusion");
+    part_head("Conclusion");
     induct_end();
     return true;
 }
@@ -532,11 +526,9 @@ static bool t_findmat(A)
     if(raw) mw("# = #", &Fr, &F1); else mw("#", &F1);
     if(cas_error || !mat_same(&F1, &M)) return fail("Math ERROR", "Not true for n=1", 5);
     fl("which is M: true for n=1");
-    next_part();
-    head("Assume it is true for n=k");
+    part_head("Assume it is true for n=k");
     mw("M^k = #", &Fk);
-    next_part();
-    head("Then for n=k+1");
+    part_head("Then for n=k+1");
     P = fm_mul(&Fk, &M);
     for(int i = 0; i < F.r * F.c; i++) F1.m[i] = cas_subst(F.m[i], s, c_add(IK, c_int(1)));
     mw("M^(k+1) = M^k M = ##", &Fk, &M);
@@ -544,8 +536,7 @@ static bool t_findmat(A)
     mw("= #", &F1);
     fl("the formula with n=k+1");
     if(cas_error || !mat_true(&P, &F1)) return fail("Math ERROR", "Not true for n=k+1", 5);
-    next_part();
-    head("Conclusion");
+    part_head("Conclusion");
     induct_end();
     bool lt = c_is(M.m[0], 1);
     for(int i = 0; i < F.r * F.c; i++) lt |= c_type(M.m[i]) != C_NUM;
@@ -566,20 +557,17 @@ static bool t_findseq(A)
     fw("The formula gives " R0, v);
     if(cas_error || !c_is(sm(cas_expand(c_sub(v, u1))), 0)) return fail("Math ERROR", "Not true for n=1", 2);
     fl("which is u" S1 ": true for n=1");
-    next_part();
-    head("Assume it is true for n=k");
+    part_head("Assume it is true for n=k");
     cx fk = cas_subst(f, 13, IK), fk1 = cas_subst(f, 13, c_add(IK, c_int(1))), r = cas_subst(cas_subst(g, 13, IK), U, fk);
     fw("The kth term = " R0, fk);
-    next_part();
-    head("Then for n=k+1");
+    part_head("Then for n=k+1");
     fw("The next term = " R0, cas_subst_raw(cas_subst(g, 13, IK), U, fk));
     cx e = cas_expand(r);
     fw("= " R0, e);
     fw("= " R0 ", the formula with n=k+1", fk1);
     fm_t P = { { r }, 1, 1 }, Q = { { fk1 }, 1, 1 };
     if(cas_error || !mat_true(&P, &Q)) return fail("Math ERROR", "Not true for n=k+1", 2);
-    next_part();
-    head("Conclusion");
+    part_head("Conclusion");
     induct_end();
     return true;
 }
@@ -608,8 +596,7 @@ static bool t_findder(A)
     cas_work_reset();
     head("Assume it is true for n=k");
     fw("The kth derivative = " R0, gk);
-    next_part();
-    head("Then for n=k+1: differentiate it");
+    part_head("Then for n=k+1: differentiate it");
     if(cas_error) return fail("Math ERROR", "Its derivative can't be found", 1);
     fw("The next one = " R0, d);
     for(int k = 1; k <= 4; k++) {
@@ -625,8 +612,7 @@ static bool t_findder(A)
     if(strstr(t, "(-1)**")) fw("(-1)(-1)" SUP("k") " = (-1)" SUP("k+1") ":");
     fw("= " R0, gk1);
     fl("the formula with n=k+1");
-    next_part();
-    head("Conclusion");
+    part_head("Conclusion");
     induct_end();
     /* at x=0, over n!: the series */
     cx f0 = sm(cas_subst(f, S_X, c_int(0))), gn = sm(cas_subst(g, S_X, c_int(0)));
@@ -642,8 +628,7 @@ static bool t_findder(A)
     int64_t nf = 1;
     for(int n = 1; n <= 4; n++) { nf *= n; se = c_add(se, c_mul(sm(c_div(cas_subst(gn, 13, c_int(n)), c_int(nf))), c_pow(X, c_int(n)))); }
     if(cas_error) { cas_error = 0; return true; }
-    next_part();
-    head("The Maclaurin series from it");
+    part_head("The Maclaurin series from it");
     fw("f(0) = " R0, f0);
     fw("nth derivative at x=0: " R0, gn);
     for(int n = 1; n <= 3; n++) { static char const *const nm[] = { "f'(0) = " R0, "f''(0) = " R0, "f'''(0) = " R0 }; cx r = cas_subst_raw(gn, 13, c_int(n)); t[0] = 0; cas_text(r, t, sizeof t); fw(nm[n - 1], strstr(t, "factorial") ? r : sm(cas_subst(gn, 13, c_int(n)))); }
@@ -715,14 +700,13 @@ static bool t_fsum(A)
             cas_work_reset(); cas_work_text("", t, ref, nr); take();
         }
         fw("= " R0, tot);
-        S->value(plab("Sum to n="), tot);
+        pval("Sum to n=", tot);
         if(l0 != 1 || c_type(hi) != C_SYM || c_kind(hi) != 13) {
-            next_part();
-            head("To the last term asked");
+            part_head("To the last term asked");
             cx b = cas_subst(tot, 13, hi), e = sm(cas_subst(tot, 13, c_int(l0 - 1))), v = cas_factor(sm(cas_expand(c_sub(b, e))));
             if(l0 == 1) { fw("Put " R0 " in place of n:", hi); fw("= " R0 " = " R1, cas_subst_raw(tot, 13, hi), v); }
             else { fw("(Sum to " R0 ")-(sum to " R1 ")", hi, c_int(l0 - 1)); fw("= " R0 "-(" R1 ") = " R2, sm(b), e, v); }
-            S->value(plab("Sum="), v);
+            pval("Sum=", v);
         }
         return !cas_error || fail("Math ERROR", NULL, 0);
     }
@@ -787,8 +771,7 @@ static bool t_fsum(A)
         cas_work_reset(); cas_work_text("", t, ref, nr); take();
         fa(plab(""), t, ref[0], ref[1], ref[2], ref[3], ref[4]);
     }
-    next_part();
-    head("Write out the terms");
+    part_head("Write out the terms");
     for(int k = 0; k < 5; k++) {
         if(k == 3) fl("...");
         cx j = k < 3 ? c_int(l0 + k) : k == 3 ? c_sub(N, c_int(1)) : N, ref[8] = { j };
@@ -823,19 +806,17 @@ static bool t_fsum(A)
     if(fval(cas_subst(tn, 13, c_int(5))) < 0) { fw("= " R0 "+" FRA(R1, R2), front, sm(c_neg(tn)), bn); fa(plab("Sum to n="), R0 "+" FRA(R1, R2), front, sm(c_neg(tn)), bn); }
     else { fw("= " R0 "-" FRA(R1, R2), front, tn, bn); fa(plab("Sum to n="), R0 "-" FRA(R1, R2), front, tn, bn); }
     cx single = cas_factor(cas_together(c_add(front, one)));
-    if(single && !cas_error) { fw("As one fraction: " R0, single); S->value(plab("One fraction="), single); }
+    if(single && !cas_error) { fw("As one fraction: " R0, single); pval("One fraction=", single); }
     cas_error = 0;
-    next_part();
-    head("Sum to infinity");
+    part_head("Sum to infinity");
     fl("As n gets large the fractions with n go to 0");
     fw("Sum to infinity = " R0, front);
-    S->value(plab("Sum to infinity="), front);
+    pval("Sum to infinity=", front);
     if(c_type(hi) != C_SYM || c_kind(hi) != 13) {
-        next_part();
-        head("To the value given");
+        part_head("To the value given");
         cx v = sm(cas_subst(c_add(front, one), 13, hi));
         fw("n = " R0 ": sum = " R1, hi, v);
-        S->value(plab("Sum="), v);
+        pval("Sum=", v);
     }
     return true;
 }
@@ -904,8 +885,7 @@ static bool t_fcis(A)
         char const *sg = rp < 0 ? "+" : "-";
         cx Pa = c_int(rp < 0 ? -rp : rp);
         snprintf(tb, sizeof tb, "= \x01%s\x02\x06" "4%s%s\x03", cis_txt(kq, a0, 0, '+'), sg, cis_txt(Pa, aT, 2, '+')); fw(tb, kq, a0, Pa, aT, Q);
-        next_part();
-        head("Top and bottom times the conjugate");
+        part_head("Top and bottom times the conjugate");
         snprintf(tb, sizeof tb, "Times \x06" "2%s%s", sg, cis_txt(Pa, aT, 0, '-')); fw(tb, Pa, aT, Q);
         fw("Bottom: " R0 "-(" R1 ")(e" SUP(IU R2) "+e" SUP("-" IU R2) ")", c_int(rp * rp + rq * rq), c_int(rp * rq), aT);
         fl("e^(" IU "x)+e^(-" IU "x) = 2 cos x:");
@@ -940,23 +920,21 @@ static bool t_fcis(A)
         fw(tb, k0, a0, rat, aT, rn, mt);
         if(c_is(rat, 1)) {                  /* 1-e^(2ip) = -2i sin p e^(ip), top and bottom */
             cx p = sm(c_div(aT, c_int(2))), q = sm(cas_expand(c_div(mt, c_int(2)))), t = sm(cas_expand(c_add(a0, c_sub(q, p))));
-            next_part();
-            head("Halve the angles");
+            part_head("Halve the angles");
             fw("1-e" SUP(IU "x") " = -2" IU " sin " FRA("x", "2") " e" SUP(IU "x/2") ", top and bottom:");
             snprintf(tb, sizeof tb, "C+" IU "S = %s\x01sin(\x06" "2)\x02sin(\x06" "3)\x03", cis_txt(k0, t, 0, '+'));
             fw(tb, k0, t, q, p);
             cx v = c_div(c_mul(k0, c_mul(c_fn(sine ? F_SIN : F_COS, t), c_fn(F_SIN, q))), c_fn(F_SIN, p));
             fl(sine ? "S is its imaginary part:" : "C is its real part:");
             fw(sine ? "S = " R0 : "C = " R0, v);
-            S->value(plab(sine ? "S=" : "C="), v);
+            pval(sine ? "S=" : "C=", v);
             if(!cis_check(f, s, th, lo, hi, v)) return fail("Math ERROR", "No sum found", 0);
             return !cas_error || fail("Math ERROR", NULL, 0);
         }
         top = c_sub(c_sub(c_mul(k0, TR(a0)), c_mul(c_mul(k0, rat), TR(sm(cas_expand(c_sub(a0, aT)))))), c_mul(c_mul(k0, rn), TR(last)));
         top = c_add(top, c_mul(c_mul(c_mul(k0, rn), rat), TR(sm(cas_expand(c_sub(last, aT))))));
     }
-    next_part();
-    head("Top and bottom times the conjugate");
+    part_head("Top and bottom times the conjugate");
     snprintf(tb, sizeof tb, "Times 1-%s", cis_txt(rat, aT, 0, '-')); fw(tb, rat, aT);
     fw("Bottom: 1-" R0 "(e" SUP(IU R1) "+e" SUP("-" IU R1) ")+" R2, rat, aT, sm(c_mul(rat, rat)));
     fl("e^(" IU "x)+e^(-" IU "x) = 2 cos x:");
@@ -1083,15 +1061,14 @@ static bool t_fmac(A)
             if(!d || cas_error) return fail("Math ERROR", "Can't differentiate it that often", 0);
             if(k <= 3) { snprintf(b, sizeof b, "%s " R0, pn[k]); fw(b, d); }
             else { snprintf(b, sizeof b, "Derivative %d = " R0, k); fw(b, d); }
-            if(k <= 2 && m == 1) S->value(plab(pn[k]), d);
+            if(k <= 2 && m == 1) pval(pn[k], d);
         }
         v[k] = sm(cas_subst(d, s, c_int(0)));
         if(!v[k] || cas_error || !isfinite(ev_at(v[k], 0, 1, -1, 0))) return fail("Math ERROR", "It has no value at x=0:\nno Maclaurin series", 0);
         if(!c_is(v[k], 0) && ++terms == want && k) { N = k; break; }
         if(c_is(d, 0)) { N = k; break; }
     }
-    next_part();
-    head(m > 1 ? "Put in u=0" : "Put in x=0");
+    part_head(m > 1 ? "Put in u=0" : "Put in x=0");
     int64_t fac = 1;
     for(int k = 0; k <= N; k++) {
         if(k) fac *= k;
@@ -1099,8 +1076,7 @@ static bool t_fmac(A)
         fw(b, v[k]);
         ser = c_add(ser, c_mul(c_mul(v[k], c_rat(1, fac)), c_powi(X, k)));
     }
-    next_part();
-    head("The series");
+    part_head("The series");
     fw(m > 1 ? "f(u) = f(0)+f'(0)u+" FRA("f''(0)", "2!") "u" SQ "+..." : "f(x) = f(0)+f'(0)x+" FRA("f''(0)", "2!") "x" SQ "+...");
     cas_show_ascending = true;
     {
@@ -1136,12 +1112,12 @@ static bool t_fmac(A)
         head("At that x");
         fw("Series at x = " R0 ": " R1, x0, y);
         if(OUTSIDE(x0)) { fw("But " R0 " is outside where the series works,", x0); fl("so this is not near the true value"); answer_text(plab("Outside: not valid")); }
-        S->value(plab("Series="), y);
+        pval("Series=", y);
         if(isfinite(t)) {
             snprintf(b, sizeof b, "Calculator: f = %s", dtx(t)); fl(b);
             snprintf(b, sizeof b, "Error: (%s-%s)\xb9%s\xa9" "100", dtx(ap), dtx(t), dtx(t)); fl(b);
             snprintf(b, sizeof b, "= %s%%", dtx(fabs((ap - t) / t) * 100)); fl(b);
-            S->value(plab("Percentage error="), c_flt(fabs((ap - t) / t) * 100));
+            pval("Percentage error=", c_flt(fabs((ap - t) / t) * 100));
         }
         else if(!cas_has_letter(x0)) { fl("f has no value there"); answer_text(plab("f has no value there")); }
         next_part();
@@ -1216,7 +1192,7 @@ static void root_rows(char *p)
         if(!end || parts++) root_rows(s);
         else {
             cx v = *p ? cas_parse(p) : 0;
-            if(v && !cas_error) { if(c_type(v) == C_REL) fa(plab(""), R0 " = " R1, c_arg(v, 0), c_arg(v, 1)); else S->value(plab("Root "), v); }
+            if(v && !cas_error) { if(c_type(v) == C_REL) fa(plab(""), R0 " = " R1, c_arg(v, 0), c_arg(v, 1)); else pval("Root ", v); }
             cas_error = 0;
         }
         if(end) break;
@@ -1247,8 +1223,7 @@ static bool t_froots(A)
         head("Sums and products of the roots");
         int so = row_with("So ", 0);
         put_rows(0, so);
-        next_part();
-        head("Solve for the roots");
+        part_head("Solve for the roots");
         put_rows(so, cmd_n);
         /* each root on its own row, then the letters found */
         static char an[400];
@@ -1431,13 +1406,12 @@ static void de_value(cx best)
     double d = v ? fval(v) : NAN;
     if(cas_error || !isfinite(d)) { cas_error = 0; return; }
     char l[24];
-    next_part();
-    head("Its value then");
+    part_head("Its value then");
     fwm("x = " R0 ": y = " R1, de_when, cas_subst(best, S_X, de_when));
     snprintf(l, sizeof l, "= %s", dtx(d));
     fl(l);
     snprintf(l, sizeof l, "%s=", map_dep ? map_dep : "y");
-    S->value(plab(l), v);
+    pval(l, v);
 }
 static bool de_first(cx P, cx Q, cx F, cx x0, cx y0, bool cond, bool time)
 {
@@ -1450,8 +1424,7 @@ static bool de_first(cx P, cx Q, cx F, cx x0, cx y0, bool cond, bool time)
         snprintf(lt, sizeof lt, "%s = \x06" "2", lin_txt((cx const[]){ c_int(1), p }, (char const *const[]){ "dy/dx", "y" }, 2, lr));
         fwm(lt, lr[0], lr[1], q);
     }
-    next_part();
-    head("Integrating factor");
+    part_head("Integrating factor");
     cx G = integ(p, S_X);
     if(!G) { cas_error = 0; cx e = cas_expand(p); G = integ(e, S_X); }
     if(!G || cas_error) return fail("Math ERROR", "No exact integral found", 2);
@@ -1476,8 +1449,7 @@ static bool de_first(cx P, cx Q, cx F, cx x0, cx y0, bool cond, bool time)
     cas_work_text("", "= \x06" "0", (cx[]){ mu }, 1);
     take_mapped();
     value_mapped(plab("Factor="), mu);
-    next_part();
-    head("Multiply by it and integrate");
+    part_head("Multiply by it and integrate");
     cx rq = sm(c_mul(mu, q));
     cas_work_reset();
     bool sum = c_type(mu) == C_ADD;
@@ -1572,8 +1544,7 @@ static bool de_first(cx P, cx Q, cx F, cx x0, cx y0, bool cond, bool time)
             cx d2 = cas_diff(dy, S_X), yv = sm(cas_subst(best, S_X, one));
             double s2 = fval(cas_subst(d2, S_X, one));
             if(!cas_error && s2 != 0 && isfinite(fval(yv))) {
-                next_part();
-                head(s2 < 0 ? "Where it is greatest" : "Where it is least");
+                part_head(s2 < 0 ? "Where it is greatest" : "Where it is least");
                 fwm("y' = " R0 " = 0", dy);
                 if(in) fwm("x(" R0 ") = 0", in);
                 fwm("x = " R0, one);
@@ -1586,8 +1557,7 @@ static bool de_first(cx P, cx Q, cx F, cx x0, cx y0, bool cond, bool time)
         double kp = c_free_of(p, S_X) && c_free_of(q, S_X) ? fval(p) : 0;
         if(time && kp > 0 && !c_is(q, 0)) {     /* y' = q-py: towards q/p */
             cx lim = sm(c_div(q, p));
-            next_part();
-            head("In the long run");
+            part_head("In the long run");
             fwm("As x gets large the e^ term goes to 0, so y goes to " R0, lim);
             if(fval(y0) < fval(lim)) fwm("(y' = 0 when y = " R0 ": it gets no greater)", lim);
             value_mapped(plab(fval(y0) < fval(lim) ? "Greatest: " : "Long term "), c_rel(R_EQ, Y, lim));
@@ -1648,7 +1618,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
             fl("No first derivative term: simple harmonic motion");
             fw("Period = " FRA("2" PIC, R0) " = " R1, h, per);
             answer_text(plab("Simple harmonic motion"));
-            S->value(plab("Period="), per);
+            pval("Period=", per);
         }
         else if(!c_is(P1, 0)) {
             char const *w = c_is(D, 0) ? "Critically damped" : dv < 0 ? "Under-damped" : "Over-damped";
@@ -1729,8 +1699,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
         }
         fwm("gives y = " R0, pi);
         if(!near_eq(c_add(c_add(c_mul(P2, cas_diff(cas_diff(pi, S_X), S_X)), c_mul(P1, cas_diff(pi, S_X))), c_mul(P0, pi)), F, S_X)) return fail("Math ERROR", "No particular integral found", 3);
-        next_part();
-        head("General solution: CF+PI");
+        part_head("General solution: CF+PI");
         fwm("y = " R0, c_add(cf, pi));
         answer_text(plab("General solution"));
         value_mapped("     ", c_rel(R_EQ, c_sym(SY), c_add(cf, pi)));
@@ -1764,8 +1733,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
         }
         fw(R2 " = " R0 ", " R3 " = " R1, av, bv, A0, B0);
         cx y = c_add(c_add(c_mul(av, u1), c_mul(bv, u2)), pi);
-        next_part();
-        head("The solution");
+        part_head("The solution");
         cx yf = shortest(y);
         sol = yf;
         fwm("y = " R0, yf);
@@ -1788,8 +1756,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
             if(!cas_error && c_free_of(m, S_X) && !c_is(m, 0) && fval(r) > 0) {
                 if(fval(m) < 0) { m = sm(c_neg(m)); r = sm(c_div(c_int(1), r)); df = sm(c_neg(df)); }
                 cx z = sm(c_div(sm(c_fn(F_LN, r)), m));
-                next_part();
-                head("Where y is 0");
+                part_head("Where y is 0");
                 fwm(R0 " = 0", yf);
                 fwm("e" SUP(R0) " = " R1, df, r);
                 fwm("x = " R0, z);
@@ -1800,7 +1767,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
         if(dv < 0 && c_is(P1, 0) && c_is(F, 0) && !letters) {
             cx am = sm(c_sqrt(sm(cas_expand(c_add(c_mul(av, av), c_mul(bv, bv))))));
             fw("Amplitude = " RT("A" SQ "+B" SQ) " = " R0, am);
-            S->value(plab("Amplitude="), am);
+            pval("Amplitude=", am);
         }
     }
     if(!c_is(F, 0) && time && fval(p) < 0) {
@@ -1813,7 +1780,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
             cx w = cas_diff(c_arg(fe, 0), S_X), per = sm(c_div(c_mul(c_int(2), Pi()), w));
             fl("which is simple harmonic motion");
             fw("Period = " FRA("2" PIC, R0) " = " R1, w, per);
-            S->value(plab("Its period="), per);
+            pval("Its period=", per);
         }
     }
     if(sol) de_value(sol);
@@ -1882,8 +1849,7 @@ static bool t_fsys(A)
         snprintf(lt, sizeof lt, "so %s = 0", lin_txt(lc, (char const *const[]){ "x''", "x'", "x" }, 3, lr));
         fw(lt, lr[0], lr[1], lr[2]);
     }
-    next_part();
-    head("Auxiliary equation");
+    part_head("Auxiliary equation");
     cx M = c_sym(12), D = sm(cas_expand(c_sub(c_mul(tr, tr), c_mul(c_int(4), dt))));
     fw(R0 " = 0", c_add(c_sub(c_mul(M, M), c_mul(tr, M)), dt));
     double lv[S_COUNT];
@@ -1905,17 +1871,16 @@ static bool t_fsys(A)
     else { fw(root_txt(m0, h), m0, h); cx e = c_pow(E, c_mul(m0, T)); u1 = c_mul(e, c_fn(F_COS, c_mul(h, T))); u2 = c_mul(e, c_fn(F_SIN, c_mul(h, T))); }
     cx gx = c_add(c_mul(A0, u1), c_mul(B0, u2));
     fw("x = " R0, gx);
-    S->value(plab("x="), gx);
+    pval("x=", gx);
     if(nq) fa(plab("where n="), R0, nq);
     if(c_kind(A0) == 15) fl("(P and Q are the arbitrary constants, your A and B)");
-    next_part();
-    head("Then y");
+    part_head("Then y");
     cx dx = cas_diff(gx, 19), y1 = sm(c_div(cas_expand(c_sub(cas_diff(u1, 19), c_mul(p, u1))), q)), y2 = sm(c_div(cas_expand(c_sub(cas_diff(u2, 19), c_mul(p, u2))), q));
     cx gy = c_add(c_mul(A0, y1), c_mul(B0, y2));
     fw("x' = " R0, dx);
     fw("y = " FRA("x'-" R0 "x", R1), p, q);
     fw("= " R0, gy);
-    S->value(plab("y="), gy);
+    pval("y=", gy);
     next_part();
     if(!a[2][0]) return !cas_error || fail("Math ERROR", NULL, 0);
     cx x0 = fparse(a[2], 2, &ok, false), y0 = fparse(a[3], 3, &ok, false), av, bv;
@@ -1929,8 +1894,8 @@ static bool t_fsys(A)
     cx sx = c_add(c_mul(av, u1), c_mul(bv, u2)), sy = c_add(cas_expand(c_mul(av, y1)), cas_expand(c_mul(bv, y2)));
     fw("x = " R0, sx);
     fw("y = " R0, sy);
-    S->value(plab("x="), sx);
-    S->value(plab("y="), sy);
+    pval("x=", sx);
+    pval("y=", sy);
     next_part();
     double dva = ev_at(av, -1, 0, -1, 0), dvb = ev_at(bv, -1, 0, -1, 0);
     if(!isfinite(dva) || !isfinite(dvb) || cas_error) {
@@ -1954,7 +1919,7 @@ static bool t_fsys(A)
         char b[64];
         snprintf(b, sizeof b, "t = " R0 ": x = %s", dtx(x1)); fw(b, t0);
         snprintf(b, sizeof b, "y = %s", dtx(y3)); fl(b);
-        S->value(plab("x="), c_flt(x1)); S->value(plab("y="), c_flt(y3));
+        pval("x=", c_flt(x1)); pval("y=", c_flt(y3));
         next_part();
     }
     if(dv > 0) {
@@ -1989,7 +1954,7 @@ static bool t_fsys(A)
             snprintf(b, sizeof b, "t = " R0 " = %s", dtx(tn));
             fw(b, tv);
             if(tn < -1e-9) { fl("Before t=0: not after the start"); answer_text(plab(no[i])); }
-            else S->value(plab(an[i]), c_flt(tn));
+            else pval(an[i], c_flt(tn));
             next_part();
         }
     }
@@ -2116,8 +2081,7 @@ static bool given_value(char const *t, int f, cx R)
     if(!ok) return false;
     int l = fletter(R, -1);
     if(l < 0) return fail("Math ERROR", "No letter to find: leave\nIts value empty", f);
-    next_part();
-    head("Equal to the value given");
+    part_head("Equal to the value given");
     fw(R0 " = " R1, R, g);
     cx so = cas_solve(c_rel(R_EQ, R, g), l);
     cas_work_reset();
@@ -2248,7 +2212,7 @@ static bool t_fint(A, uint8_t const *ch)
         if(isfinite(nm) && fabs(nm - got) > ((im_lo || im_hi) ? 0.05 : 1e-3) * (1 + fabs(nm))) return fail("Math ERROR", "The function breaks between the limits", 2);
     }
     if(!want) {
-        S->value(plab("Integral="), v);
+        pval("Integral=", v);
         if(c_type(v) == C_ADD && c_n(v) == 2) for(int i = 0; i < 2; i++) {  /* 2+3 ln 3 = 2+ln 27, the form p+ln q */
             cx t = c_arg(v, i);
             int64_t k, m;
@@ -2264,7 +2228,7 @@ static bool t_fint(A, uint8_t const *ch)
         }
         return given_value(a[4], 4, v) && (!cas_error || fail("Math ERROR", NULL, 1));
     }
-    S->value(plab("Integral="), v);
+    pval("Integral=", v);
     next_part();
     cx w = sm(c_sub(hi, lo));
     if(want <= 2) {
@@ -2272,14 +2236,14 @@ static bool t_fint(A, uint8_t const *ch)
         cx m = sm(c_div(v, w));
         fw("b-a = " R0 "-" R1 " = " R2, hi, lo, w);
         fw("Mean = " R0 "\xb9" R1 " = " R2, v, w, m);
-        if(want == 1) { S->value(plab("Mean value="), m); if(!given_value(a[4], 4, m)) return false; }
-        else { cx r = pos_roots(sm(c_sqrt(m))); fw("RMS = " RT(R0) " = " R1, m, r); S->value(plab("RMS="), r); }
+        if(want == 1) { pval("Mean value=", m); if(!given_value(a[4], 4, m)) return false; }
+        else { cx r = pos_roots(sm(c_sqrt(m))); fw("RMS = " RT(R0) " = " R1, m, r); pval("RMS=", r); }
     }
     else {
         head("Times " PIC);
         cx m = sm(cas_expand(c_mul(Pi(), v)));
         fw("V = " R0, c_mul(Pi(), v));
-        S->value(plab("Volume="), c_mul(Pi(), v));
+        pval("Volume=", c_mul(Pi(), v));
         if(!given_value(a[4], 4, m)) return false;
     }
     return !cas_error || fail("Math ERROR", NULL, 1);
@@ -2315,8 +2279,7 @@ static bool t_fdm(A)
         head("Let z=cos " THETA "+" IU " sin " THETA);
         fw("z-" FRA("1", "z") " = 2" IU " sin " THETA ", z+" FRA("1", "z") " = 2cos " THETA);
         fw("z" SUP("n") "-" FRA("1", "z" SUP("n")) " = 2" IU " sin n" THETA ", z" SUP("n") "+" FRA("1", "z" SUP("n")) " = 2cos n" THETA);
-        next_part();
-        head("Expand");
+        part_head("Expand");
         if(m) { fw("(z-" FRA("1", "z") ")" SUP(R0) " = (2" IU ")" SUP(R0) " sin" SUP(R0) THETA, c_int(m)); }
         if(n) { fw("(z+" FRA("1", "z") ")" SUP(R0) " = " R1 " cos" SUP(R0) THETA, c_int(n), c_int((int64_t)1 << n)); }
         /* the coefficients of z^k in (z-1/z)^m (z+1/z)^n */
@@ -2345,8 +2308,7 @@ static bool t_fdm(A)
             w += at;
             if(!cut) break;
         }
-        next_part();
-        head("Pair the terms");
+        part_head("Pair the terms");
         bool sine = m & 1;
         static char t3[300];
         q = snprintf(t3, sizeof t3, "= "); first = 1;
@@ -2378,8 +2340,7 @@ static bool t_fdm(A)
         fw(t3);
         cx lead = c_mul(c_int(den * (neg ? -1 : 1)), sine ? Ii() : c_int(1));
         fw("The left side is " R0 "\xa9" R1, lead, f);
-        next_part();
-        head("Divide");
+        part_head("Divide");
         /* the largest angle first, as the question's form */
         q = snprintf(t3, sizeof t3, "\x06" "0 = "); first = 1;
         for(int k = N; k >= 0; k--) {
@@ -2495,12 +2456,10 @@ static bool t_fhyp(A)
         cx pl = to_exp(l), pr = to_exp(r), xl = cas_expand(pl), xr = cas_expand(pr);
         head("Use the exponential definitions");
         fw("cosh u = " FRA("1", "2") "(e" SUP("u") "+e" SUP("-u") "), sinh u = " FRA("1", "2") "(e" SUP("u") "-e" SUP("-u") ")");
-        next_part();
-        head("The left side");
+        part_head("The left side");
         fw(R0 " = " R1, l, pl);
         fw("= " R0, xl);
-        next_part();
-        head("The right side");
+        part_head("The right side");
         fw(R0 " = " R1, r, pr);
         fw("= " R0, xr);
         fl("The same as the left side: shown");
@@ -2555,8 +2514,7 @@ static bool t_fhyp(A)
             int ns = c_type(sol) == C_LIST ? c_n(sol) : 1;
             for(int i = 0; i < ns; i++) v[i] = c_type(sol) == C_LIST ? c_arg(sol, i) : sol;
             for(int i = 0; i < ns; i++) fw(t ? "sinh x = " R0 : "cosh x = " R0, v[i]);
-            next_part();
-            head("As logarithms");
+            part_head("As logarithms");
             fl(t ? "arsinh k = ln(k+\x86(k" SQ "+1))" : "arcosh k = ln(k+\x86(k" SQ "-1))");
             for(int i = 0; i < ns; i++) {
                 double k1 = fval(v[i]);
@@ -2588,8 +2546,7 @@ static bool t_fhyp(A)
         cx sol = cas_solve(w, 20);
         cas_work_reset();
         if(!sol || cas_error) return fail("Math ERROR", "Can't solve it exactly", 0);
-        next_part();
-        head("As logarithms");
+        part_head("As logarithms");
         for(int i = 0; i < (c_type(sol) == C_LIST ? c_n(sol) : 1) && nx < 8; i++) {
             cx u = c_type(sol) == C_LIST ? c_arg(sol, i) : sol;
             double uv = fval(u);
@@ -2603,7 +2560,7 @@ static bool t_fhyp(A)
     for(int i = 0; i < nx; i++) {
         double lv = ev_at(l, s, fval(xs[i]), -1, 0), rv = ev_at(r, s, fval(xs[i]), -1, 0);
         if(!(fabs(lv - rv) < 1e-6 * (1 + fabs(lv)))) return fail("Math ERROR", NULL, 0);
-        S->value(plab("x="), xs[i]);
+        pval("x=", xs[i]);
     }
     if(!nx) answer_text(plab("No real solution"));
     return !cas_error || fail("Math ERROR", NULL, 0);
