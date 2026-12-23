@@ -35,7 +35,12 @@
 
 #define A char const (*a)[200]
 
-extern xs_sink_t const *S;
+/* where the solution goes: xs_solve()'s sink, by way of functions of x_solve.c's (S->value(...) is then a plain call) */
+void xsi_value(char const *lab, cx v);
+void xsi_shown(char const *lab, expr_t *e);
+void xsi_row(expr_t *e, bool blue);
+static xs_sink_t const xsi_fwd = { xsi_value, xsi_shown, xsi_row };
+static xs_sink_t const *const S __attribute__((unused)) = &xsi_fwd;
 extern char part;                       /* the part's letter */
 extern bool np_used;
 bool fail(char const *title, char const *why, int field);

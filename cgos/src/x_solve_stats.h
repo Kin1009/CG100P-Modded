@@ -34,7 +34,7 @@ static expr_t *frac_row(char const *pre, char const *n, char const *d, char cons
 static void frac_line(char const *pre, char const *n, char const *d, char const *post)
 {
     expr_t *e = frac_row(pre, n, d, post);
-    if(e) S->line(e, false);
+    if(e) xsi_row(e, false);
 }
 static void frac_answer(char const *pre, char const *n, char const *d, char const *post)
 {

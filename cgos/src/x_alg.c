@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "shortcall.h"
 
 #define ZERO c_int(0)
 #define ONE c_int(1)
