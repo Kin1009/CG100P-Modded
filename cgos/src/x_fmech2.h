@@ -1270,7 +1270,7 @@ static void t_roots(cx eq, int f, cx const *test, cx const *v, char const *l)   
         if(test) {
             cx a0 = sm(cas_subst(v[0], 19, t)), a1 = sm(cas_subst(v[1], 19, t));
             double dt = fval(a0) * fval(test[0]) + fval(a1) * fval(test[1]);
-            cx w[2] = { a0, a1 };
+            cx w[3] = { a0, a1, vdim > 2 ? sm(cas_subst(v[2], 19, t)) : 0 };       /* (V200CRASH: the k part too) */
             vrow(NULL, "t = " R0 ": v = " V0, VS(w), dn(t));
             if(dt < 0) fl("(the opposite direction, still parallel)");
             fw("Speed = " RT("(" R0 ")" SQ "+(" R1 ")" SQ) " = " R2, dn(a0), dn(a1), dn(vmagn(w)));
