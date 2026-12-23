@@ -103,7 +103,7 @@ F('show that: ... to ln 2', 'Show That', 'show that', ['3xe^{2x}=frac{12}{x}', '
 F('show that: not ln 3', 'Show That', 'show that', ['3xe^{2x}=frac{12}{x}', 'x+ln(x)=ln(3)'], [], ['As required'])
 #--- Trapezium Rule, first principles ------------------------------------------------------------
 F('trapezium: letters in the table', 'Trapezium Rule', 'trapezium', ['-', 'a,16.8,b,20.2,18.7,13.5', '3', '4'], ['h=0.2', 'A+2B', '124.9'])
-F('first principles: sin x', 'Gradient from First', 'gradient from first', ['sin(x)'], ['(sin(h))/(h)', '(cos(h)-1)/(h)', 'cos(x)'])
+F('first principles: sin x', 'Gradient from First', 'gradient from first', ['sin(x)'], ['(cos h-1)/h', 'sin h/h', 'cos(x)'])
 F('first principles: 3cos 2x', 'Gradient from First', 'gradient from first', ['3cos(2x)'], ['-6sin(2x)'])
 K('firstp: As h->0 names dy/dx', 'firstp(2x^(2))', ['dy/dx='])
 F('first principles: the line is dy/dx', 'Gradient from First', 'gradient from first', ['2x^2'], ['dy/dx=', '4x+2h'])
