@@ -10,6 +10,7 @@
    The element and constant data are read from the OS itself, as its fonts are
    (db_os.c): nothing of Casio's is in CG100+. */
 #include "os.h"
+#include "board.h"
 #include "osfont.h"
 #include "theme.h"
 #include "db_assets.h"
@@ -146,6 +147,10 @@ static void row_words(int i, int y, bool lit)
     os_text_raw(FR_X + 36, FR_Y + y + 26, OSF_MENU, fg, b);
 }
 
+/* the part row i opens: 0 the Periodic Table, 1 Constants, 2 My files, 3 Formulae, 4 on the sciences (sci_subject). With GCSE
+   chosen GCSE Maths, the first of those, is the first row */
+static int part_at(int i) { return !board_gcse() || i > 4 ? i : i ? i - 1 : 4; }
+
 static void draw_menu(void)
 {
     int n = os_extras ? 4 + sci_subjects() : 2, vis = (FR_H - 48) / 48;
@@ -158,17 +163,18 @@ static void draw_menu(void)
     else db_blit(DBI_TITLE, 0, 23, 0, -1);
     for(int i = menu_top; i < n && i < menu_top + vis; i++) {
         int y = 48 + 48 * (i - menu_top);
-        if(i >= 2) { my_files_row(y, menu_sel == i, i == 3, sb, i > 3 ? sci_subject(i - 4) : NULL); continue; }
+        int p = part_at(i);
+        if(p >= 2) { my_files_row(y, menu_sel == i, p == 3, sb, p > 3 ? sci_subject(p - 4) : NULL); continue; }
         /* V103THEME: in Full Screen the row's picture parts at its chevron, which keeps to the right
            edge, and the gap is the row's own colour (a white strip ran through the lit row) */
-        int sy = 96 * i + 48 * (menu_sel == i);
+        int sy = 96 * p + 48 * (menu_sel == i);
         if(FR_DR) {
             db_blit_rect(DBI_ROWS, 0, y, 0, sy, 352, 48);
             drect(FR_X + 352, FR_Y + y, FR_X + at_right(352) - 1, FR_Y + y + 47, menu_sel == i ? OS_BLACK : OS_WHITE);
             db_blit_rect(DBI_ROWS, at_right(352), y, 352, sy, OS_W - 352, 48);
         }
         else db_blit(DBI_ROWS, 0, y, sy, 48);
-        if(lang_cur) row_words(i, y, menu_sel == i);
+        if(lang_cur) row_words(p, y, menu_sel == i);
         if(menu_sel == i) {             /* V101FIX: the lit bar to the right edge (Casio's picture stops at x 377) */
             drect(FR_X + at_right(378), FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47);
@@ -189,12 +195,14 @@ void db_preset(int what, int arg) { preset_what = what; preset_arg = arg; db_pre
 
 /* V110AUDITMATHS (measured): after HOME, Database opens where it was left: the constant to copy, the element */
 bool db_resume;
+static bool left_gcse;                  /* ... with this order of rows */
 static bool left_in, left_at;           /* HOME was pressed inside the lit row's part; on the menu */
 static bool part_run(void)
 {
-    bool home = menu_sel == 0 ? db_table_run() : menu_sel == 1 ? db_const_run() : menu_sel == 2 ? cudb_run()
-              : menu_sel == 3 ? learn_run()             /* V110LEARN */
-              : sci_run(menu_sel - 4);
+    int p = part_at(menu_sel);
+    bool home = p == 0 ? db_table_run() : p == 1 ? db_const_run() : p == 2 ? cudb_run()
+              : p == 3 ? learn_run()             /* V110LEARN */
+              : sci_run(p - 4);
     db_resume = false;
     left_in = home;
     key_wait_release();
@@ -217,6 +225,7 @@ os_next_t db_run(void)
         os_key_last = home ? K_HOME : K_BACK;
         return GO_HOME;
     }
+    if(board_gcse() != left_gcse) { left_in = left_at = false; left_gcse = !left_gcse; }       /* another board chosen since: from the top */
     db_resume = left_in && !os_from_search && menu_sel < (os_extras ? 4 + sci_subjects() : 2);
     if(!os_extras && os_last_app != os_cur_app) db_resume = left_at = false;
     if(!db_resume && (!left_at || os_from_search || menu_sel >= (os_extras ? 4 + sci_subjects() : 2))) menu_sel = menu_top = 0;

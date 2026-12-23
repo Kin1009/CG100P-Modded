@@ -1634,7 +1634,7 @@ static void do_action(action_t const *a)
     switch(a->kind) {
     case A_TEXT:
         /* EDXSTATS: a template's own comma: with nothing typed after it, the key steps over it (a second one was a Syntax ERROR) */
-        if(board()->edx && !strcmp(a->text, ",") && cur.pos + 1 < cur.e->n && cur.e->it[cur.pos].kind == IT_CHAR && cur.e->it[cur.pos].code == ','
+        if(board_fixes() && !strcmp(a->text, ",") && cur.pos + 1 < cur.e->n && cur.e->it[cur.pos].kind == IT_CHAR && cur.e->it[cur.pos].code == ','
            && cur.e->it[cur.pos + 1].kind == IT_CHAR && (cur.e->it[cur.pos + 1].code == ',' || cur.e->it[cur.pos + 1].code == ')')
            && cur.pos > 0 && !(cur.e->it[cur.pos - 1].kind == IT_CHAR && (cur.e->it[cur.pos - 1].code == ',' || cur.e->it[cur.pos - 1].code == '('))) { cur.pos++; break; }
         m2_insert_string(&cur, a->text);
@@ -3022,8 +3022,8 @@ os_next_t calc_run(void)
             if(fmt_menu) {
                 static popitem_t const fm[7] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
                     { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 },
-                    { "Standard Form", NULL, 0 }, { "Ordinary Number", NULL, 0 } };      /* CG100+'s two, under Casio's (+ on) */
-                int f = calc_popup("Format", fm, os_extras && !h->val.kind && !h->val.im ? 7 : 5);
+                    { "Standard Form", NULL, 0 }, { "Ordinary Number", NULL, 0 } };      /* GCSE's two, under Casio's (board.h) */
+                int f = calc_popup("Format", fm, board_gcse() && !h->val.kind && !h->val.im ? 7 : 5);
                 if(f >= 5) { gcse_form(h->val.d, f == 6, h->res); continue; }
                 if(f == 0) { h->decimal = !h->decimal; ev_show(h->val, h->decimal ? 2 : 1, h->res); h->area_alt = !h->area_alt; }
                 if(f == 1) { h->mixed = !h->mixed; ev_show(h->val, h->mixed ? 3 : 1, h->res); }

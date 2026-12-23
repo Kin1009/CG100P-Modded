@@ -1514,7 +1514,7 @@ static bool t_cond(A, uint8_t const *ch)
     }
     if(!P[0] || !P[1] || !P[2]) {
         cas_work_reset();
-        return fail("Missing Value", "Give P(A), P(B) and one more", !P[0] ? 0 : !P[1] ? 1 : 2);
+        return fail("Missing Value", board_gcse() && given_ind ? "Independent: give one more probability" : "Give P(A), P(B) and one more", !P[0] ? 0 : !P[1] ? 1 : 2);
     }
     double pa = cas_eval(P[0], NULL), pb = cas_eval(P[1], NULL), pab = cas_eval(P[2], NULL);
     double eps = 1e-9;

@@ -5,6 +5,7 @@
 #include "math2d.h"
 #include "eval.h"
 #include "os.h"
+#include "board.h"
 #include "osfont.h"
 
 #include <math.h>
@@ -95,7 +96,7 @@ static bool compound(int item)
     if(!pmt) {
         if(!(pv * fv < 0)) return false;
         if(per != 1) row("k=%s times a year", num(per, d), "", "", "");
-        if(per == 12 && V(PY) == 12) row("Interest once a year? Set P/Y and C/Y to 1.", "", "", "", "");     /* 12 is Casio's start value, off the screen */
+        if(board_gcse() && per == 12 && V(PY) == 12) row("Interest once a year? Set P/Y and C/Y to 1.", "", "", "", "");     /* 12 is Casio's start value, off the screen */
         if(V(CY) != V(PY)) {
             num_t e, f, g;
             row("n=%s" CH_MUL "[%s|%s]=%s", num(V(n), e), num(V(CY), f), num(V(PY), g), c);

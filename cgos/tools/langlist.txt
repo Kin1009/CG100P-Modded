@@ -70,7 +70,7 @@ Working	wraps	149	cas_eqw.c:1050	Power on its own:
 Working	wraps	111	cas_eqw.c:1112	Write in e^x:
 Working	wraps	204	cas_eqw.c:1115	Multiply by the bottom:
 Working	wraps	123	cas_ineq.c:196	Repeats every
-Working	wraps	56	cas_ineq.c:197 cas_tools.c:4867	Roots:
+Working	wraps	56	cas_ineq.c:197 cas_tools.c:4869	Roots:
 Working	wraps	55	cas_ineq.c:205 cas_ineq.c:298	Holds:
 Working	wraps	52	cas_ineq.c:205 cas_ineq.c:298	Fails:
 Working	wraps	158	cas_ineq.c:213	Lasts \x060 - \x061 = \x062
@@ -80,7 +80,7 @@ Working	wraps	145	cas_int.c:252 cas_int.c:287 cas_int.c:954	Substitution: U=
 Working	wraps	116	cas_int.c:254 cas_int.c:288 cas_int.c:956	Integral in U:
 Working	wraps	103	cas_int.c:255 cas_int.c:289 cas_int.c:957	Integrated:
 Working	wraps	212	cas_int.c:488	Then match coefficients
-Working	wraps	159	cas_int.c:512 cas_tools.c:5105	Partial fractions:
+Working	wraps	159	cas_int.c:512 cas_tools.c:5107	Partial fractions:
 Working	wraps	104	cas_int.c:579 cas_int.c:599 cas_int.c:932	By parts: u=
 Working	wraps	296	cas_int.c:600 cas_int.c:933	uv - \xe6\xbbv(du/dx)dx, with v(du/dx)=
 Working	wraps	157	cas_int.c:630	Standard integral
@@ -108,16 +108,16 @@ Working	wraps	141	cas_int.c:2039	Line: y = \x060 = \x061
 Working	wraps	199	cas_int.c:2112 cas_int.c:2151	[\x060] from \x061 to \x062 = \x063
 Working	wraps	343	cas_int.c:2171	No exact integral: the area as a decimal
 Working	wraps	178	cas_ode.c:63	Using the condition:
-Working	wraps	92	cas_ode.c:96 cas_tools.c:6047 cas_tools.c:6048 +3	Integrate:
+Working	wraps	92	cas_ode.c:96 cas_tools.c:6049 cas_tools.c:6050 +3	Integrate:
 Working	wraps	86	cas_ode.c:100	Separate:
 Working	wraps	189	cas_ode.c:103	Integrate both sides:
 Working	wraps	269	cas_ode.c:111	Take e of both sides (A = \xb1e^C):
 Working	wraps	237	cas_ode.c:124	Linear: dY/dx+PY=Q with P=
 Working	wraps	249	cas_ode.c:128	Integrating factor e^\xe6\xbbPdx=
-Working	wraps	121	cas_ode.c:277 cas_tools.c:28 cas_tools.c:5369	Discriminant:
-Working	wraps	149	cas_ode.c:280 cas_tools.c:5373	Repeated root m=
-Working	wraps	75	cas_ode.c:285 cas_tools.c:5383	Roots m=
-Working	wraps	146	cas_ode.c:290 cas_tools.c:5386	Roots m=p\xb1qi, p=
+Working	wraps	121	cas_ode.c:277 cas_tools.c:28 cas_tools.c:5371	Discriminant:
+Working	wraps	149	cas_ode.c:280 cas_tools.c:5375	Repeated root m=
+Working	wraps	75	cas_ode.c:285 cas_tools.c:5385	Roots m=
+Working	wraps	146	cas_ode.c:290 cas_tools.c:5388	Roots m=p\xb1qi, p=
 Working	wraps	180	cas_ode.c:311	Using Y(0) and Y'(0):
 Working	wraps	252	cas_series.c:72	Multiply the factors' series:
 Working	wraps	62	cas_series.c:126 x_solve.c:840 x_solve.c:884	Expand
@@ -130,7 +130,7 @@ Working	wraps	103	cas_series.c:405 cas_series.c:406 cas_sim.c:274 +3	Substitute:
 Working	wraps	117	cas_series.c:415 cas_tools.c:1789	One fraction:
 Working	wraps	129	cas_series.c:436	To first order:
 Working	wraps	145	cas_series.c:437	To second order:
-Working	wraps	54	cas_sim.c:86 cas_tools.c:4820	Solve:
+Working	wraps	54	cas_sim.c:86 cas_tools.c:4822	Solve:
 Working	wraps	227	cas_sim.c:149	Equation 2 has one letter:
 Working	wraps	227	cas_sim.c:149	Equation 1 has one letter:
 Working	wraps	79	cas_sim.c:159	Put it in:
@@ -162,8 +162,8 @@ Working	wraps	231	cas_tools.c:401	Substituting gives a value
 Working	wraps	393	cas_tools.c:409	Top is not 0 but the bottom is: no finite limit
 Working	wraps	263	cas_tools.c:410	Still 0/0: differentiate again
 Working	wraps	300	cas_tools.c:410	0/0: differentiate top and bottom
-Working	wraps	38	cas_tools.c:413 cas_tools.c:4712	Top:
-Working	wraps	67	cas_tools.c:414 cas_tools.c:4711	Bottom:
+Working	wraps	38	cas_tools.c:413 cas_tools.c:4714	Top:
+Working	wraps	67	cas_tools.c:414 cas_tools.c:4713	Bottom:
 Working	wraps	308	cas_tools.c:590	k ln a = ln a^k, then ln a + ln b = ln ab
 Working	wraps	413	cas_tools.c:590	Same base: k log a = log a^k, log a + log b = log ab
 Working	wraps	381	cas_tools.c:809	Differentiate each term (y terms get dy/dx)
@@ -214,7 +214,7 @@ Working	wraps	308	cas_tools.c:1781	= sin \x060 cos(-\x061) + cos \x060 sin(-\x06
 Working	wraps	308	cas_tools.c:1782	= cos \x060 cos(-\x061) - sin \x060 sin(-\x061)
 Working	wraps	324	cas_tools.c:1783	cos(-\x060) = cos \x060, sin(-\x060) = -sin \x060
 Working	wraps	281	cas_tools.c:1804	Double angle form of the answer:
-Working	wraps	70	cas_tools.c:1814 cas_tools.c:4128	Log law:
+Working	wraps	70	cas_tools.c:1814 cas_tools.c:4129	Log law:
 Working	wraps	436	cas_tools.c:1823	Not reached by algebra: equal at every value tried
 Working	wraps	266	cas_tools.c:1847	Multiply top and bottom by -1:
 Working	wraps	375	cas_tools.c:1947	Calculus in radians, x in degrees at the end
@@ -234,7 +234,7 @@ Working	wraps	314	cas_tools.c:2278	Differentiate again, with dy/dx = 0:
 Working	wraps	152	cas_tools.c:2330	Combine the logs:
 Working	wraps	69	cas_tools.c:2331	Undo ln:
 Working	wraps	137	cas_tools.c:2347	Root on its own:
-Working	wraps	164	cas_tools.c:2349 cas_tools.c:4909	Square both sides:
+Working	wraps	164	cas_tools.c:2349 cas_tools.c:4911	Square both sides:
 Working	wraps	507	cas_tools.c:2371	Rejected (outside the domain: a log or root of a negative):
 Working	wraps	401	cas_tools.c:2372	Rejected (does not fit the original equation):
 Working	wraps	151	cas_tools.c:2402	Angles in radians
@@ -292,182 +292,182 @@ Working	wraps	167	cas_tools.c:3823	Put z=x+iy, z*=x-iy
 Working	wraps	97	cas_tools.c:3827	Real parts:
 Working	wraps	147	cas_tools.c:3828	Imaginary parts:
 Working	wraps	275	cas_tools.c:3832	The parts cannot both be 0: no z
-Working	wraps	608	cas_tools.c:3966	\x060 = \x061 (the positive root; the range of T decides: give For T from, to)
-Working	wraps	506	cas_tools.c:3972	Two values of t: the first is taken (the range of T decides)
-Working	wraps	212	cas_tools.c:3987	The root that gives T for
-Working	wraps	358	cas_tools.c:3989	Two values of t: the range of T needs both
-Working	wraps	52	cas_tools.c:4014	tan t=
-Working	wraps	183	cas_tools.c:4015	Use sec\xe5\xc2t=1+tan\xe5\xc2t
-Working	wraps	51	cas_tools.c:4042 cas_tools.c:4043	sin t=
-Working	wraps	53	cas_tools.c:4042 cas_tools.c:4043	cos t=
-Working	wraps	138	cas_tools.c:4052	Square and add:
-Working	wraps	206	cas_tools.c:4052	\x060(sin\xe5\xc2t+cos\xe5\xc2t) = \x060
-Working	wraps	308	cas_tools.c:4053	A circle: centre (\x060, \x061), radius \x062
-Working	wraps	182	cas_tools.c:4056	Use sin\xe5\xc2t+cos\xe5\xc2t=1
-Working	wraps	81	cas_tools.c:4071	Multiply:
-Working	wraps	104	cas_tools.c:4088	Powers of t:
-Working	wraps	168	cas_tools.c:4098 cas_tools.c:4115	Make t the subject:
-Working	wraps	112	cas_tools.c:4100	Put it into x:
-Working	wraps	112	cas_tools.c:4117	Put it into y:
-Working	wraps	183	cas_tools.c:4125 cas_tools.c:4457 cas_tools.c:6549	Complete the square:
-Working	wraps	257	cas_tools.c:4143	Area=\xe6\xbby (dx/dt) dt, y dx/dt=
-Working	wraps	80	cas_tools.c:4148 cas_tools.c:6110 cas_tools.c:6111	Integral:
-Working	wraps	169	cas_tools.c:4150	Between the limits:
-Working	wraps	72	cas_tools.c:4169	Iterate:
-Working	wraps	343	cas_tools.c:4176	g has no value here: the iteration stops
-Working	wraps	173	cas_tools.c:4190	g' at the last value=
-Working	wraps	222	cas_tools.c:4191	|g'|<1 there: it converges
-Working	wraps	463	cas_tools.c:4191	|g'|>1 there: it diverges (try another rearrangement)
-Working	wraps	222	cas_tools.c:4192	g'>0: a staircase diagram
-Working	wraps	200	cas_tools.c:4192	g'<0: a cobweb diagram
-Working	wraps	434	cas_tools.c:4196	The values have settled: the root to this accuracy
-Working	wraps	157	cas_tools.c:4276	a f(x+c)+d with c=
-Working	wraps	378	cas_tools.c:4277 cas_tools.c:4368 cas_tools.c:4432	Stretch parallel to the y-axis, scale factor
-Working	wraps	223	cas_tools.c:4278 cas_tools.c:4361 cas_tools.c:4409 +1	Translation by the vector
-Working	wraps	265	cas_tools.c:4278 cas_tools.c:4433	then translation by the vector
-Working	wraps	503	cas_tools.c:4312	f(|x|): the part for x\x120, and its mirror image in the y-axis
-Working	wraps	170	cas_tools.c:4315 cas_tools.c:4320	Inside the bracket:
-Working	wraps	329	cas_tools.c:4315	translation of \x060 to the right (x + \x060)
-Working	wraps	318	cas_tools.c:4315	translation of \x060 to the left (x - \x060)
-Working	wraps	425	cas_tools.c:4320	stretch parallel to the x-axis, factor \x060 (x \xa9 \x060)
-Working	wraps	335	cas_tools.c:4323	f(-x): reflection in the y-axis (x \xa9 -1)
-Working	wraps	434	cas_tools.c:4324	|f(x)|: any part below the x-axis is reflected in it
-Working	wraps	76	cas_tools.c:4326 cas_tools.c:4332	Outside:
-Working	wraps	425	cas_tools.c:4326	stretch parallel to the y-axis, factor \x060 (y \xa9 \x060)
-Working	wraps	335	cas_tools.c:4329	-f(x): reflection in the x-axis (y \xa9 -1)
-Working	wraps	270	cas_tools.c:4332	translation of \x060 down (y - \x060)
-Working	wraps	248	cas_tools.c:4332	translation of \x060 up (y + \x060)
-Working	wraps	220	cas_tools.c:4359	g(x)=f(x): the same curve
-Working	wraps	210	cas_tools.c:4367	Reflection in the x-axis
-Working	wraps	311	cas_tools.c:4372	g(x)=f(-x): reflection in the y-axis
-Working	wraps	189	cas_tools.c:4407	g(x)=f(x+c)+d with c=
-Working	wraps	378	cas_tools.c:4414	Stretch parallel to the x-axis, scale factor
-Working	wraps	435	cas_tools.c:4438	No single translation, stretch or reflection found
-Working	wraps	65	cas_tools.c:4458 x_solve.c:3444	Centre:
-Working	wraps	276	cas_tools.c:4459	r\xe5\xc2 is not positive: not a circle
-Working	wraps	347	cas_tools.c:4479	x\xe5\xc2+y\xe5\xc2+Dx+Ey+F=0 through each point:
-Working	wraps	291	cas_tools.c:4482 x_solve.c:3452	The points are on a line: no circle
-Working	wraps	487	cas_tools.c:4511	The first n-1 trials hold r-1 successes, then a success:
-Working	wraps	219	cas_tools.c:4545	AB.AC=0: right angle at A
-Working	wraps	219	cas_tools.c:4546	BA.BC=0: right angle at B
-Working	wraps	219	cas_tools.c:4547	CA.CB=0: right angle at C
-Working	wraps	241	cas_tools.c:4549	All sides equal: equilateral
-Working	wraps	233	cas_tools.c:4549	Two sides equal: isosceles
-Working	wraps	112	cas_tools.c:4562 cas_wk1.c:546	Power model:
-Working	wraps	229	cas_tools.c:4563	A straight line, gradient n
-Working	wraps	303	cas_tools.c:4565	n=(log y2-log y1)/(log x2-log x1)=
-Working	wraps	166	cas_tools.c:4569 cas_wk1.c:553	Exponential model:
-Working	wraps	261	cas_tools.c:4570	A straight line, gradient log b
-Working	wraps	294	cas_tools.c:4572	log b=(log y2-log y1)/(x2-x1), b=
-Working	wraps	256	cas_tools.c:4584	P(at least one)=1-(1-p)^n > t
-Working	wraps	455	cas_tools.c:4585	(1-p)^n < 1-t, take logs (log(1-p)<0 flips the sign):
-Working	wraps	196	cas_tools.c:4587	n > log(1-t)/log(1-p)=
-Working	wraps	93	cas_tools.c:4589	Check n-1:
-Working	wraps	71	cas_tools.c:4590	Check n:
-Working	wraps	134	cas_tools.c:4655	Binomial: C+iS=
-Working	wraps	30	cas_tools.c:4656 cas_tools.c:4678 cas_trig.c:383	Use
-Working	wraps	154	cas_tools.c:4664	C+iS, first terms:
-Working	wraps	119	cas_tools.c:4665	Geometric: a=
-Working	wraps	160	cas_tools.c:4673	r^n=1, so the sum=
-Working	wraps	179	cas_tools.c:4677	Sum a(r^n-1)/(r-1)=
-Working	wraps	138	cas_tools.c:4689	Needs |r|<1, |r|=
-Working	wraps	157	cas_tools.c:4691	|r|<1 fails: no sum
-Working	wraps	179	cas_tools.c:4695	Sum a(1-r^n)/(1-r)=
-Working	wraps	155	cas_tools.c:4698	Top, bottom times
-Working	wraps	56	cas_tools.c:4699	and by
-Working	wraps	176	cas_tools.c:4791	Rejected, sums fail:
-Working	wraps	175	cas_tools.c:4823	Fails the condition:
-Working	wraps	40	cas_tools.c:4836	Case
-Working	wraps	172	cas_tools.c:4838	The same roots from
-Working	wraps	29	cas_tools.c:4885 cas_tools.c:4893 cas_tools.c:4906 +3	Let
-Working	wraps	140	cas_tools.c:4888	Put it in f(x)=0:
-Working	wraps	192	cas_tools.c:4895	Put it in f(x)=0, times
-Working	wraps	214	cas_tools.c:4908	Even powers on one side:
-Working	wraps	193	cas_tools.c:4932	So the new equation is
-Working	wraps	153	cas_tools.c:4995	Valid for -1<u\x101:
-Working	wraps	132	cas_tools.c:4995	Valid for |u|<1:
-Working	wraps	160	cas_tools.c:5027	Series of e\x04u\x03=\x060
-Working	wraps	63	cas_tools.c:5029	with u=
-Working	wraps	55	cas_tools.c:5030	Gives:
-Working	wraps	116	cas_tools.c:5052 x_ecalc.inc:1033	Double angle:
-Working	wraps	174	cas_tools.c:5061	Take out the factor:
-Working	wraps	171	cas_tools.c:5087	By differentiating:
-Working	wraps	102	cas_tools.c:5109	So valid for
-Working	wraps	140	cas_tools.c:5124	Choose x so that
-Working	wraps	160	cas_tools.c:5132	NOT valid: outside
-Working	wraps	157	cas_tools.c:5134	Valid: it is inside
-Working	wraps	143	cas_tools.c:5136	The series gives
-Working	wraps	379	cas_tools.c:5150	Next terms are positive: an under-estimate
-Working	wraps	369	cas_tools.c:5151	Next terms are negative: an over-estimate
-Working	wraps	140	cas_tools.c:5152	= the surd times
-Working	wraps	85	cas_tools.c:5152	Estimate:
-Working	wraps	147	cas_tools.c:5180	Term r: nCr times
-Working	wraps	95	cas_tools.c:5181	Power of x:
-Working	wraps	170	cas_tools.c:5183	No term: r not whole
-Working	wraps	48	cas_tools.c:5185	Term:
-Working	wraps	155	cas_tools.c:5257	Times the bottom:
-Working	wraps	171	cas_tools.c:5367 x_eqx.c:3055	Auxiliary equation:
-Working	wraps	145	cas_tools.c:5372	Sign is not fixed
-Working	wraps	161	cas_tools.c:5440	PI (a constant): Y=
-Working	wraps	175	cas_tools.c:5442	General solution: Y=
-Working	wraps	115	cas_tools.c:5456	Grows with x:
-Working	wraps	151	cas_tools.c:5457	Y stays finite, so
-Working	wraps	131	cas_tools.c:5466	Then Y tends to
-Working	wraps	105	cas_tools.c:5467	which is not
-Working	wraps	102	cas_tools.c:5488	Y=0 when x=
-Working	wraps	175	cas_tools.c:5516	General solution: x=
-Working	wraps	219	cas_tools.c:5712	arsinh x=ln(x+\x86(x\xe5\xc2+1)):
-Working	wraps	221	cas_tools.c:5712	arcosh x=ln(x+\x86(x\xe5\xc2-1)):
-Working	wraps	276	cas_tools.c:5712	artanh x=(1/2)ln((1+x)/(1-x)):
-Working	wraps	222	cas_tools.c:5716	sinh, cosh as powers of e:
-Working	wraps	204	cas_tools.c:5743	One logarithm, ln(a): a=
-Working	wraps	218	cas_tools.c:5743	One logarithm, k ln(a): a=
-Working	wraps	127	cas_tools.c:5744	One logarithm:
-Working	wraps	109	cas_tools.c:5747	Rationalise:
-Working	wraps	113	cas_tools.c:5766	As a decimal:
-Working	wraps	162	cas_tools.c:5779	At the upper limit:
-Working	wraps	159	cas_tools.c:5780	At the lower limit:
-Working	wraps	124	cas_tools.c:5782 cas_tools.c:6228	Upper - lower:
-Working	wraps	271	cas_tools.c:6027	Compare with the printed form:
-Working	wraps	185	cas_tools.c:6031 cas_tools.c:6033	Not the printed form:
-Working	wraps	216	cas_tools.c:6033	This is the printed form:
-Working	wraps	299	cas_tools.c:6045	cosh 2u=1+2sinh\xe5\xc2u=2cosh\xe5\xc2u-1:
-Working	wraps	185	cas_tools.c:6070	= \x060+k, where k=c-\x061
-Working	wraps	185	cas_tools.c:6070	= \x060+k, where k=c+\x061
-Working	wraps	107	cas_tools.c:6130	Exact value:
-Working	wraps	118	cas_tools.c:6131	Printed form:
-Working	wraps	307	cas_tools.c:6169	The value has a part the form lacks:
-Working	wraps	118	cas_tools.c:6180	No values fit:
-Working	wraps	132	cas_tools.c:6181	Compare parts:
-Working	wraps	227	cas_tools.c:6210	Equal to the printed form:
-Working	wraps	187	cas_tools.c:6210 cas_tools.c:6311	NOT the printed form:
-Working	wraps	370	cas_tools.c:6220	RMS=\x86(mean of f\xe5\xc2), mean=(\xe6\xbbf\xe5\xc2dx)/(b-a)
-Working	wraps	178	cas_tools.c:6220	Mean=(\xe6\xbbf dx)/(b-a)
-Working	wraps	108	cas_tools.c:6233	Mean of f\xe5\xc2=
-Working	wraps	267	cas_tools.c:6311	Rearrange to the printed form:
-Working	wraps	258	cas_tools.c:6312	The printed form, as required
-Working	wraps	207	cas_tools.c:6321	To solve it: dsolve(Ans)
-Working	wraps	152	cas_tools.c:6373	Put in the values:
-Working	wraps	107	cas_tools.c:6384 cas_tools.c:6496	In decimals:
-Working	wraps	146	cas_tools.c:6399	Volume at time T:
-Working	wraps	228	cas_tools.c:6400	Concentration = x/volume:
-Working	wraps	307	cas_tools.c:6402	Rate out = outflow \xa9 concentration:
-Working	wraps	68	cas_tools.c:6403	Rate in:
-Working	wraps	293	cas_tools.c:6405	Rate of change = rate in - rate out
-Working	wraps	144	cas_tools.c:6434	Resultant force:
-Working	wraps	168	cas_tools.c:6437	Divide by the mass:
-Working	wraps	55	cas_tools.c:6471 x_eqx.c:584 x_eqx.c:624 +8	Given:
-Working	wraps	95	cas_tools.c:6489	In general:
-Working	wraps	93	cas_tools.c:6665	Write it as
-Working	wraps	195	cas_tools.c:6666	w=0: the only root is 0
-Working	wraps	108	cas_tools.c:6668	Modulus |w|=
-Working	wraps	139	cas_tools.c:6672	Argument arg w=
-Working	wraps	190	cas_tools.c:6677	Each root has modulus
-Working	wraps	245	cas_tools.c:6700	Arguments (arg w + 360k)/n:
-Working	wraps	242	cas_tools.c:6700	Arguments (arg w + 2\xe6Ok)/n:
-Working	wraps	226	cas_tools.c:6702	Root (modulus, argument):
-Working	wraps	446	cas_tools.c:6740	Every root found numerically, then checked exactly
-Working	wraps	308	cas_tools.c:6740	Roots found numerically (decimals)
+Working	wraps	608	cas_tools.c:3967	\x060 = \x061 (the positive root; the range of T decides: give For T from, to)
+Working	wraps	506	cas_tools.c:3973	Two values of t: the first is taken (the range of T decides)
+Working	wraps	212	cas_tools.c:3988	The root that gives T for
+Working	wraps	358	cas_tools.c:3990	Two values of t: the range of T needs both
+Working	wraps	52	cas_tools.c:4015	tan t=
+Working	wraps	183	cas_tools.c:4016	Use sec\xe5\xc2t=1+tan\xe5\xc2t
+Working	wraps	51	cas_tools.c:4043 cas_tools.c:4044	sin t=
+Working	wraps	53	cas_tools.c:4043 cas_tools.c:4044	cos t=
+Working	wraps	138	cas_tools.c:4053	Square and add:
+Working	wraps	206	cas_tools.c:4053	\x060(sin\xe5\xc2t+cos\xe5\xc2t) = \x060
+Working	wraps	308	cas_tools.c:4054	A circle: centre (\x060, \x061), radius \x062
+Working	wraps	182	cas_tools.c:4057	Use sin\xe5\xc2t+cos\xe5\xc2t=1
+Working	wraps	81	cas_tools.c:4072	Multiply:
+Working	wraps	104	cas_tools.c:4089	Powers of t:
+Working	wraps	168	cas_tools.c:4099 cas_tools.c:4116	Make t the subject:
+Working	wraps	112	cas_tools.c:4101	Put it into x:
+Working	wraps	112	cas_tools.c:4118	Put it into y:
+Working	wraps	183	cas_tools.c:4126 cas_tools.c:4459 cas_tools.c:6551	Complete the square:
+Working	wraps	257	cas_tools.c:4144	Area=\xe6\xbby (dx/dt) dt, y dx/dt=
+Working	wraps	80	cas_tools.c:4149 cas_tools.c:6112 cas_tools.c:6113	Integral:
+Working	wraps	169	cas_tools.c:4151	Between the limits:
+Working	wraps	72	cas_tools.c:4170	Iterate:
+Working	wraps	343	cas_tools.c:4177	g has no value here: the iteration stops
+Working	wraps	173	cas_tools.c:4192	g' at the last value=
+Working	wraps	222	cas_tools.c:4193	|g'|<1 there: it converges
+Working	wraps	463	cas_tools.c:4193	|g'|>1 there: it diverges (try another rearrangement)
+Working	wraps	222	cas_tools.c:4194	g'>0: a staircase diagram
+Working	wraps	200	cas_tools.c:4194	g'<0: a cobweb diagram
+Working	wraps	434	cas_tools.c:4198	The values have settled: the root to this accuracy
+Working	wraps	157	cas_tools.c:4278	a f(x+c)+d with c=
+Working	wraps	378	cas_tools.c:4279 cas_tools.c:4370 cas_tools.c:4434	Stretch parallel to the y-axis, scale factor
+Working	wraps	223	cas_tools.c:4280 cas_tools.c:4363 cas_tools.c:4411 +1	Translation by the vector
+Working	wraps	265	cas_tools.c:4280 cas_tools.c:4435	then translation by the vector
+Working	wraps	503	cas_tools.c:4314	f(|x|): the part for x\x120, and its mirror image in the y-axis
+Working	wraps	170	cas_tools.c:4317 cas_tools.c:4322	Inside the bracket:
+Working	wraps	329	cas_tools.c:4317	translation of \x060 to the right (x + \x060)
+Working	wraps	318	cas_tools.c:4317	translation of \x060 to the left (x - \x060)
+Working	wraps	425	cas_tools.c:4322	stretch parallel to the x-axis, factor \x060 (x \xa9 \x060)
+Working	wraps	335	cas_tools.c:4325	f(-x): reflection in the y-axis (x \xa9 -1)
+Working	wraps	434	cas_tools.c:4326	|f(x)|: any part below the x-axis is reflected in it
+Working	wraps	76	cas_tools.c:4328 cas_tools.c:4334	Outside:
+Working	wraps	425	cas_tools.c:4328	stretch parallel to the y-axis, factor \x060 (y \xa9 \x060)
+Working	wraps	335	cas_tools.c:4331	-f(x): reflection in the x-axis (y \xa9 -1)
+Working	wraps	270	cas_tools.c:4334	translation of \x060 down (y - \x060)
+Working	wraps	248	cas_tools.c:4334	translation of \x060 up (y + \x060)
+Working	wraps	220	cas_tools.c:4361	g(x)=f(x): the same curve
+Working	wraps	210	cas_tools.c:4369	Reflection in the x-axis
+Working	wraps	311	cas_tools.c:4374	g(x)=f(-x): reflection in the y-axis
+Working	wraps	189	cas_tools.c:4409	g(x)=f(x+c)+d with c=
+Working	wraps	378	cas_tools.c:4416	Stretch parallel to the x-axis, scale factor
+Working	wraps	435	cas_tools.c:4440	No single translation, stretch or reflection found
+Working	wraps	65	cas_tools.c:4460 x_solve.c:3444	Centre:
+Working	wraps	276	cas_tools.c:4461	r\xe5\xc2 is not positive: not a circle
+Working	wraps	347	cas_tools.c:4481	x\xe5\xc2+y\xe5\xc2+Dx+Ey+F=0 through each point:
+Working	wraps	291	cas_tools.c:4484 x_solve.c:3452	The points are on a line: no circle
+Working	wraps	487	cas_tools.c:4513	The first n-1 trials hold r-1 successes, then a success:
+Working	wraps	219	cas_tools.c:4547	AB.AC=0: right angle at A
+Working	wraps	219	cas_tools.c:4548	BA.BC=0: right angle at B
+Working	wraps	219	cas_tools.c:4549	CA.CB=0: right angle at C
+Working	wraps	241	cas_tools.c:4551	All sides equal: equilateral
+Working	wraps	233	cas_tools.c:4551	Two sides equal: isosceles
+Working	wraps	112	cas_tools.c:4564 cas_wk1.c:546	Power model:
+Working	wraps	229	cas_tools.c:4565	A straight line, gradient n
+Working	wraps	303	cas_tools.c:4567	n=(log y2-log y1)/(log x2-log x1)=
+Working	wraps	166	cas_tools.c:4571 cas_wk1.c:553	Exponential model:
+Working	wraps	261	cas_tools.c:4572	A straight line, gradient log b
+Working	wraps	294	cas_tools.c:4574	log b=(log y2-log y1)/(x2-x1), b=
+Working	wraps	256	cas_tools.c:4586	P(at least one)=1-(1-p)^n > t
+Working	wraps	455	cas_tools.c:4587	(1-p)^n < 1-t, take logs (log(1-p)<0 flips the sign):
+Working	wraps	196	cas_tools.c:4589	n > log(1-t)/log(1-p)=
+Working	wraps	93	cas_tools.c:4591	Check n-1:
+Working	wraps	71	cas_tools.c:4592	Check n:
+Working	wraps	134	cas_tools.c:4657	Binomial: C+iS=
+Working	wraps	30	cas_tools.c:4658 cas_tools.c:4680 cas_trig.c:383	Use
+Working	wraps	154	cas_tools.c:4666	C+iS, first terms:
+Working	wraps	119	cas_tools.c:4667	Geometric: a=
+Working	wraps	160	cas_tools.c:4675	r^n=1, so the sum=
+Working	wraps	179	cas_tools.c:4679	Sum a(r^n-1)/(r-1)=
+Working	wraps	138	cas_tools.c:4691	Needs |r|<1, |r|=
+Working	wraps	157	cas_tools.c:4693	|r|<1 fails: no sum
+Working	wraps	179	cas_tools.c:4697	Sum a(1-r^n)/(1-r)=
+Working	wraps	155	cas_tools.c:4700	Top, bottom times
+Working	wraps	56	cas_tools.c:4701	and by
+Working	wraps	176	cas_tools.c:4793	Rejected, sums fail:
+Working	wraps	175	cas_tools.c:4825	Fails the condition:
+Working	wraps	40	cas_tools.c:4838	Case
+Working	wraps	172	cas_tools.c:4840	The same roots from
+Working	wraps	29	cas_tools.c:4887 cas_tools.c:4895 cas_tools.c:4908 +3	Let
+Working	wraps	140	cas_tools.c:4890	Put it in f(x)=0:
+Working	wraps	192	cas_tools.c:4897	Put it in f(x)=0, times
+Working	wraps	214	cas_tools.c:4910	Even powers on one side:
+Working	wraps	193	cas_tools.c:4934	So the new equation is
+Working	wraps	153	cas_tools.c:4997	Valid for -1<u\x101:
+Working	wraps	132	cas_tools.c:4997	Valid for |u|<1:
+Working	wraps	160	cas_tools.c:5029	Series of e\x04u\x03=\x060
+Working	wraps	63	cas_tools.c:5031	with u=
+Working	wraps	55	cas_tools.c:5032	Gives:
+Working	wraps	116	cas_tools.c:5054 x_ecalc.inc:1033	Double angle:
+Working	wraps	174	cas_tools.c:5063	Take out the factor:
+Working	wraps	171	cas_tools.c:5089	By differentiating:
+Working	wraps	102	cas_tools.c:5111	So valid for
+Working	wraps	140	cas_tools.c:5126	Choose x so that
+Working	wraps	160	cas_tools.c:5134	NOT valid: outside
+Working	wraps	157	cas_tools.c:5136	Valid: it is inside
+Working	wraps	143	cas_tools.c:5138	The series gives
+Working	wraps	379	cas_tools.c:5152	Next terms are positive: an under-estimate
+Working	wraps	369	cas_tools.c:5153	Next terms are negative: an over-estimate
+Working	wraps	140	cas_tools.c:5154	= the surd times
+Working	wraps	85	cas_tools.c:5154	Estimate:
+Working	wraps	147	cas_tools.c:5182	Term r: nCr times
+Working	wraps	95	cas_tools.c:5183	Power of x:
+Working	wraps	170	cas_tools.c:5185	No term: r not whole
+Working	wraps	48	cas_tools.c:5187	Term:
+Working	wraps	155	cas_tools.c:5259	Times the bottom:
+Working	wraps	171	cas_tools.c:5369 x_eqx.c:3055	Auxiliary equation:
+Working	wraps	145	cas_tools.c:5374	Sign is not fixed
+Working	wraps	161	cas_tools.c:5442	PI (a constant): Y=
+Working	wraps	175	cas_tools.c:5444	General solution: Y=
+Working	wraps	115	cas_tools.c:5458	Grows with x:
+Working	wraps	151	cas_tools.c:5459	Y stays finite, so
+Working	wraps	131	cas_tools.c:5468	Then Y tends to
+Working	wraps	105	cas_tools.c:5469	which is not
+Working	wraps	102	cas_tools.c:5490	Y=0 when x=
+Working	wraps	175	cas_tools.c:5518	General solution: x=
+Working	wraps	219	cas_tools.c:5714	arsinh x=ln(x+\x86(x\xe5\xc2+1)):
+Working	wraps	221	cas_tools.c:5714	arcosh x=ln(x+\x86(x\xe5\xc2-1)):
+Working	wraps	276	cas_tools.c:5714	artanh x=(1/2)ln((1+x)/(1-x)):
+Working	wraps	222	cas_tools.c:5718	sinh, cosh as powers of e:
+Working	wraps	204	cas_tools.c:5745	One logarithm, ln(a): a=
+Working	wraps	218	cas_tools.c:5745	One logarithm, k ln(a): a=
+Working	wraps	127	cas_tools.c:5746	One logarithm:
+Working	wraps	109	cas_tools.c:5749	Rationalise:
+Working	wraps	113	cas_tools.c:5768	As a decimal:
+Working	wraps	162	cas_tools.c:5781	At the upper limit:
+Working	wraps	159	cas_tools.c:5782	At the lower limit:
+Working	wraps	124	cas_tools.c:5784 cas_tools.c:6230	Upper - lower:
+Working	wraps	271	cas_tools.c:6029	Compare with the printed form:
+Working	wraps	185	cas_tools.c:6033 cas_tools.c:6035	Not the printed form:
+Working	wraps	216	cas_tools.c:6035	This is the printed form:
+Working	wraps	299	cas_tools.c:6047	cosh 2u=1+2sinh\xe5\xc2u=2cosh\xe5\xc2u-1:
+Working	wraps	185	cas_tools.c:6072	= \x060+k, where k=c-\x061
+Working	wraps	185	cas_tools.c:6072	= \x060+k, where k=c+\x061
+Working	wraps	107	cas_tools.c:6132	Exact value:
+Working	wraps	118	cas_tools.c:6133	Printed form:
+Working	wraps	307	cas_tools.c:6171	The value has a part the form lacks:
+Working	wraps	118	cas_tools.c:6182	No values fit:
+Working	wraps	132	cas_tools.c:6183	Compare parts:
+Working	wraps	227	cas_tools.c:6212	Equal to the printed form:
+Working	wraps	187	cas_tools.c:6212 cas_tools.c:6313	NOT the printed form:
+Working	wraps	370	cas_tools.c:6222	RMS=\x86(mean of f\xe5\xc2), mean=(\xe6\xbbf\xe5\xc2dx)/(b-a)
+Working	wraps	178	cas_tools.c:6222	Mean=(\xe6\xbbf dx)/(b-a)
+Working	wraps	108	cas_tools.c:6235	Mean of f\xe5\xc2=
+Working	wraps	267	cas_tools.c:6313	Rearrange to the printed form:
+Working	wraps	258	cas_tools.c:6314	The printed form, as required
+Working	wraps	207	cas_tools.c:6323	To solve it: dsolve(Ans)
+Working	wraps	152	cas_tools.c:6375	Put in the values:
+Working	wraps	107	cas_tools.c:6386 cas_tools.c:6498	In decimals:
+Working	wraps	146	cas_tools.c:6401	Volume at time T:
+Working	wraps	228	cas_tools.c:6402	Concentration = x/volume:
+Working	wraps	307	cas_tools.c:6404	Rate out = outflow \xa9 concentration:
+Working	wraps	68	cas_tools.c:6405	Rate in:
+Working	wraps	293	cas_tools.c:6407	Rate of change = rate in - rate out
+Working	wraps	144	cas_tools.c:6436	Resultant force:
+Working	wraps	168	cas_tools.c:6439	Divide by the mass:
+Working	wraps	55	cas_tools.c:6473 x_eqx.c:584 x_eqx.c:624 +8	Given:
+Working	wraps	95	cas_tools.c:6491	In general:
+Working	wraps	93	cas_tools.c:6667	Write it as
+Working	wraps	195	cas_tools.c:6668	w=0: the only root is 0
+Working	wraps	108	cas_tools.c:6670	Modulus |w|=
+Working	wraps	139	cas_tools.c:6674	Argument arg w=
+Working	wraps	190	cas_tools.c:6679	Each root has modulus
+Working	wraps	245	cas_tools.c:6702	Arguments (arg w + 360k)/n:
+Working	wraps	242	cas_tools.c:6702	Arguments (arg w + 2\xe6Ok)/n:
+Working	wraps	226	cas_tools.c:6704	Root (modulus, argument):
+Working	wraps	446	cas_tools.c:6742	Every root found numerically, then checked exactly
+Working	wraps	308	cas_tools.c:6742	Roots found numerically (decimals)
 Working	wraps	195	cas_trig.c:240	Rejected (undefined):
 Working	wraps	92	cas_trig.c:567	New range:
 Working	wraps	266	cas_trig.c:609	sec\xe5\xc2(\x060) = 1 + tan\xe5\xc2(\x060) = \x061
@@ -550,8 +550,8 @@ Working	wraps	300	gt_sketch.c:537	At (\x060, \x061): the tangent is upright
 Working	wraps	261	gt_sketch.c:557	Normal gradient = -1 \xb9 \x060 = \x061
 Working	wraps	79	letters.c:50 letters.c:56	 (stored)
 Working	wraps	150	letters.c:56	 (nothing stored)
-Working	wraps	84	stat.c:1649 stattests.c:546 x_solve.c:1337 +2	Reject H0
-Working	wraps	140	stat.c:1649 stattests.c:546 x_solve.c:1337 +2	Do not reject H0
+Working	wraps	84	stat.c:1650 stattests.c:546 x_solve.c:1337 +2	Reject H0
+Working	wraps	140	stat.c:1650 stattests.c:546 x_solve.c:1337 +2	Do not reject H0
 Working	wraps	180	x_alg.c:573	Solve them together:
 Working	wraps	119	x_alg.c:583	The equation:
 Working	wraps	104	x_alg.c:589	Factorised:
@@ -927,14 +927,15 @@ Working	wraps	294	x_solve_stats.h:1040	Write ___ in the question's words
 help	wraps	1327	board.c:6	, a unit circle and the exact values. OK on a row with an arrow opens the screen that works it out. Exam Board in Calculate's SETTINGS changes the board.
 help	wraps	681	board.c:9	Formulae: AQA's formulae booklet, what you must learn by heart, the GCSE sheet
 help	wraps	949	board.c:13	Formulae: Edexcel's formulae booklet and its statistical tables, what you must learn by heart, the GCSE sheet
+help	wraps	2454	board.c:18	Formulae: the sheet you get in the GCSE exam, what is not on it, and the exact values of sin, cos and tan. OK on a row with an arrow opens the screen that works it out. GCSE Maths, first in Database, has the exam's question types. Exam Board in Calculate's SETTINGS changes the board.
 help	wraps	547	cas_cmd.c:685 cas_cmd.c:2026	No exact integral. A decimal:\nCATALOG > Function Analysis > \xe6\xbb
 help	wraps	542	cas_cmd.c:1479	zsolve does z and z* equations.\nFor z to a power = w: EXE, a+bi
 help	wraps	544	cas_cmd.c:1544	At most 2 letters. For x times p constant, use Solve a Question
 help	wraps	535	cas_tools.c:2085	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx keeps its sign: inflection
-help	wraps	539	cas_tools.c:4109	Tried t from x or y, powers of t and sin\xe5\xc2+cos\xe5\xc2=1; none works
-help	wraps	567	cas_tools.c:6517	deprop(Q, expression, 1 or 2 (- falls)[, Q=value, rate[, printed]])
-help	wraps	594	cas_tools.c:6519	deforce(mass, forces, 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx[, printed])
-help	wraps	546	cas_tools.c:6520	derates(V=g(H), V or H (rate known), rate[, H=value or printed])
+help	wraps	539	cas_tools.c:4110	Tried t from x or y, powers of t and sin\xe5\xc2+cos\xe5\xc2=1; none works
+help	wraps	567	cas_tools.c:6519	deprop(Q, expression, 1 or 2 (- falls)[, Q=value, rate[, printed]])
+help	wraps	594	cas_tools.c:6521	deforce(mass, forces, 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx[, printed])
+help	wraps	546	cas_tools.c:6522	derates(V=g(H), V or H (rate known), rate[, H=value or printed])
 help	wraps	680	catalog.c:1234	must learn memorise memorize remember|know heart formula formulae formulas
 help	wraps	1317	catalog.c:1245	tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution
 help	wraps	720	catalog.c:1342	trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve
@@ -988,16 +989,16 @@ help	wraps	1080	catalog.c:2471	sine cosine model wave period periodic amplitude 
 help	wraps	2294	cudb.c:1440	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
 help	wraps	837	cudb.c:1443	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
 help	wraps	629	cudb_parse.c:52	AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
-help	wraps	155	fin_work.c:97	k=%s times a year
-help	wraps	370	fin_work.c:98	Interest once a year? Set P/Y and C/Y to 1.
-help	wraps	216	fin_work.c:123	%s[%s|%s] payments=%s
-help	wraps	244	fin_work.c:140	Money paid out is negative.
-help	wraps	246	fin_work.c:152	Interest=P[r|100][days|%s]
-help	wraps	116	fin_work.c:155	Total=%s+%s
-help	wraps	240	fin_work.c:175	Sell=[Cost|1-[Margin|100]]
-help	wraps	242	fin_work.c:176	Margin=[Sell-Cost|Sell]100
-help	wraps	208	fin_work.c:181	Each year=[PV-FV|n]=%s
-help	wraps	159	fin_work.c:183	Year 1=%s[%s|12]
+help	wraps	155	fin_work.c:98	k=%s times a year
+help	wraps	370	fin_work.c:99	Interest once a year? Set P/Y and C/Y to 1.
+help	wraps	216	fin_work.c:124	%s[%s|%s] payments=%s
+help	wraps	244	fin_work.c:141	Money paid out is negative.
+help	wraps	246	fin_work.c:153	Interest=P[r|100][days|%s]
+help	wraps	116	fin_work.c:156	Total=%s+%s
+help	wraps	240	fin_work.c:176	Sell=[Cost|1-[Margin|100]]
+help	wraps	242	fin_work.c:177	Margin=[Sell-Cost|Sell]100
+help	wraps	208	fin_work.c:182	Each year=[PV-FV|n]=%s
+help	wraps	159	fin_work.c:184	Year 1=%s[%s|12]
 help	wraps	619	help.c:80	UP and DOWN scroll. LEFT and RIGHT jump to the next part. BACK closes.
 help	wraps	671	help.c:82	Everything here is extra: Casio's own keys and menus work as they always do.
 help	wraps	545	help.c:84	6 then the fraction key gives 6 over an empty box, as on Casio.
@@ -1829,8 +1830,8 @@ help	wraps	1035	x_statnotes.c:227	Do not reject : Insufficient evidence at the _
 line, maths font	19 characters	123	dyna.c:125	Variable    :%s
 line, maths font	19 characters	71	gt_func.c:970	%d:Line
 line, maths font	19 characters	95	probsim.c:1426	%s:List%d
-line, maths font	19 characters	118	stat.c:1073 stat.c:1615 stat.c:2938 +4	Binomial Test
-line, maths font	19 characters	76	stat.c:1179	Graph%d
+line, maths font	19 characters	118	stat.c:1074 stat.c:1616 stat.c:2939 +4	Binomial Test
+line, maths font	19 characters	76	stat.c:1180	Graph%d
 line, maths font	19 characters	193	stattests.c:1038 stattests.c:1179	Expected Frequencies
 line, maths font	19 characters	204	stattests.c:1038	Contribution (O-E)\xe5\xc2/E
 line, maths font	19 characters	101	sysapp.c:530	Battery Log
@@ -1885,8 +1886,8 @@ message	wraps	170	sci.c:1933 sci.c:1954	That is not a choice
 message	wraps	180	sci.c:1933	Use LEFT, RIGHT or OK
 message	wraps	171	sci.c:1954	OK changes the side
 message	wraps	118	sheet.c:695	Invalid Range
-message	wraps	192	stat.c:2363	Unequal class widths?
-message	wraps	278	stat.c:2363	Then use GCSE Maths > Histogram
+message	wraps	192	stat.c:2364	Unequal class widths?
+message	wraps	278	stat.c:2364	Then use GCSE Maths > Histogram
 message	wraps	240	sysapp.c:405	This OS can't start CG100+:
 message	wraps	244	sysapp.c:405	flash it with Casio Unlocked
 message	wraps	276	sysapp.c:406	This loader can't start CG100+:
@@ -2197,7 +2198,7 @@ reason	wraps	161	x_solve.c:1201 x_solve.c:4123	p: between 0 and 1
 reason	wraps	131	x_solve.c:1350 x_solve.c:1582 x_solve_stats.h:775 +1	SD: more than 0
 reason	wraps	180	x_solve.c:1435 x_solve.c:1446 x_solve.c:1588 +2	A probability: 0 to 1
 reason	wraps	337	x_solve.c:1486 x_solve.c:1513 x_solve.c:1523	These probabilities don't fit together
-reason	wraps	346	x_solve.c:1491	Independent: give one more probability
+reason	wraps	346	x_solve.c:1491 x_solve.c:1517	Independent: give one more probability
 reason	wraps	301	x_solve.c:1491	Give one more, or Independent: Yes
 reason	wraps	238	x_solve.c:1517	Give P(A), P(B) and one more
 reason	wraps	213	x_solve.c:1585	Fill in the mean or the SD
@@ -2330,14 +2331,17 @@ row	250	81	binomtest.c:74 cas_tools.c:974	negative
 row	250	80	binomtest.c:74 cas_tools.c:974	positive 
 row	250	200	binomtest.c:75	that the %s ___ has %s
 row	250	120	binomtest.c:75	proportion of
-row	250	78	board.c:8 database.c:124	Formulae
+row	250	78	board.c:8 database.c:125	Formulae
 row	250	68	board.c:11	Edexcel
 row	250	157	board.c:11	Formulae: Edexcel
 row	250	145	board.c:11	Edexcel: Booklet
 row	250	166	board.c:11	Edexcel: Must Know
 row	250	119	board.c:11	Edexcel: GCSE
+row	250	129	board.c:16	Formulae: GCSE
+row	250	131	board.c:16 board.c:16	Formulae Sheet
+row	250	87	board.c:16	Must Know
 row	250	132	calc.c:94 solver.c:424 solver.c:426 +2	TOOLS: Working
-row	250	105	calc.c:620 fin_work.c:203 gt_exact.c:262 +2	Working: %s
+row	250	105	calc.c:620 fin_work.c:204 gt_exact.c:262 +2	Working: %s
 row	250	127	calc.c:621	Working: solve
 row	250	69	calc.c:622 sci.c:1328 sci.c:1328 +1	Working
 row	250	105	calc.c:2127 calc.c:2134	Tangent: %s
@@ -2732,51 +2736,51 @@ row	250	125	cas_tools.c:3170	all real values
 row	250	174	cas_tools.c:3262 x_alg.c:369	f is not one-to-one:
 row	250	226	cas_tools.c:3320	Domain of f\xe5\xca = range of f:
 row	250	228	cas_tools.c:3323	Range of f\xe5\xca = domain of f:
-row	250	401	cas_tools.c:3960	\x060 = \x061 (positive root: \x060 \x12 0 for %s \x10 T \x10 %s)
-row	250	402	cas_tools.c:3961	\x060 = \x061 (negative root: \x060 \x10 0 for %s \x10 T \x10 %s)
-row	250	460	cas_tools.c:3962	\x060 = \x061: both roots (\x060 changes sign for %s \x10 T \x10 %s)
-row	250	519	cas_tools.c:4045	Tried sin\xe5\xc2+cos\xe5\xc2=1; x and y must be a+b cos t and c+d sin t
-row	250	290	cas_tools.c:4091	Powers %d and %d: both are T^%d
-row	250	437	cas_tools.c:4203	Not settled yet: more steps go to \x060 = %s (3 d.p.)
-row	250	157	cas_tools.c:4226	: root in %s\x10x\x10%s
-row	250	179	cas_tools.c:4647	Take the imag. part:
-row	250	163	cas_tools.c:4647	Take the real part:
-row	250	114	cas_tools.c:4941	Sum of roots:
-row	250	114	cas_tools.c:4941	Sum of pairs:
-row	250	130	cas_tools.c:4941	Sum of triples:
-row	250	151	cas_tools.c:4941	Product of roots:
-row	250	157	cas_tools.c:5003	Binomial (1+u)^n=
-row	250	124	cas_tools.c:5003	Series of e^u=
-row	250	136	cas_tools.c:5003	Series of sin u=
-row	250	138	cas_tools.c:5003	Series of cos u=
-row	250	157	cas_tools.c:5003	Series of tan\xe5\xc1 u=
-row	250	146	cas_tools.c:5004	Series of sinh u=
-row	250	148	cas_tools.c:5004	Series of cosh u=
-row	250	159	cas_tools.c:5004	Series of ln(1+u)=
-row	250	177	cas_tools.c:5634	1+sinh\xe5\xc2u=cosh\xe5\xc2u:
-row	250	177	cas_tools.c:5634	cosh\xe5\xc2u-1=sinh\xe5\xc2u:
-row	250	157	cas_tools.c:5634	1-sin\xe5\xc2u=cos\xe5\xc2u:
-row	250	157	cas_tools.c:5634	1-cos\xe5\xc2u=sin\xe5\xc2u:
-row	250	158	cas_tools.c:5651	1+tan\xe5\xc2u=sec\xe5\xc2u:
-row	250	68	cas_tools.c:5930 cas_tools.c:5935	Let %s=
-row	250	162	cas_tools.c:5971	Put in %s and d%s:
-row	250	160	cas_tools.c:6014	Integral in %s, of:
-row	250	145	cas_tools.c:6016	Lower limit: %s=
-row	250	145	cas_tools.c:6017	Upper limit: %s=
-row	250	175	cas_tools.c:6057	(%s is not put back)
-row	250	98	cas_tools.c:6061	Back in %s:
-row	250	246	cas_tools.c:6334 x_eqx.c:3082	Solve with Y for %s, x for %s
-row	250	113	cas_tools.c:6358 x_eqx.c:263 x_eqx.c:265 +1	Proportional
-row	250	202	cas_tools.c:6358 x_eqx.c:265	Inversely proportional
-row	250	87	cas_tools.c:6475	Put in %s:
-row	250	340	cas_tools.c:6480	Chain rule: d%s/dT=d%s/d%s \xa9 d%s/dT
-row	250	90	cas_tools.c:6490	Put in %s=
-row	250	417	cas_tools.c:6512	intsub(f, U=g(x) or x=g(U)[, from, to][, k sin(U)])
-row	250	228	cas_tools.c:6513	intparts(f[, u][, from, to])
-row	250	487	cas_tools.c:6514	intform(f, from, to[, K ln(A)]) or intform(value, A+B\x86(2))
-row	250	265	cas_tools.c:6515	meanval(f, from, to[, printed])
-row	250	254	cas_tools.c:6516	rmsval(f, from, to[, printed])
-row	250	466	cas_tools.c:6518	detank(volume, flow in, flow out, solute in[, printed])
+row	250	401	cas_tools.c:3961	\x060 = \x061 (positive root: \x060 \x12 0 for %s \x10 T \x10 %s)
+row	250	402	cas_tools.c:3962	\x060 = \x061 (negative root: \x060 \x10 0 for %s \x10 T \x10 %s)
+row	250	460	cas_tools.c:3963	\x060 = \x061: both roots (\x060 changes sign for %s \x10 T \x10 %s)
+row	250	519	cas_tools.c:4046	Tried sin\xe5\xc2+cos\xe5\xc2=1; x and y must be a+b cos t and c+d sin t
+row	250	290	cas_tools.c:4092	Powers %d and %d: both are T^%d
+row	250	437	cas_tools.c:4205	Not settled yet: more steps go to \x060 = %s (3 d.p.)
+row	250	157	cas_tools.c:4228	: root in %s\x10x\x10%s
+row	250	179	cas_tools.c:4649	Take the imag. part:
+row	250	163	cas_tools.c:4649	Take the real part:
+row	250	114	cas_tools.c:4943	Sum of roots:
+row	250	114	cas_tools.c:4943	Sum of pairs:
+row	250	130	cas_tools.c:4943	Sum of triples:
+row	250	151	cas_tools.c:4943	Product of roots:
+row	250	157	cas_tools.c:5005	Binomial (1+u)^n=
+row	250	124	cas_tools.c:5005	Series of e^u=
+row	250	136	cas_tools.c:5005	Series of sin u=
+row	250	138	cas_tools.c:5005	Series of cos u=
+row	250	157	cas_tools.c:5005	Series of tan\xe5\xc1 u=
+row	250	146	cas_tools.c:5006	Series of sinh u=
+row	250	148	cas_tools.c:5006	Series of cosh u=
+row	250	159	cas_tools.c:5006	Series of ln(1+u)=
+row	250	177	cas_tools.c:5636	1+sinh\xe5\xc2u=cosh\xe5\xc2u:
+row	250	177	cas_tools.c:5636	cosh\xe5\xc2u-1=sinh\xe5\xc2u:
+row	250	157	cas_tools.c:5636	1-sin\xe5\xc2u=cos\xe5\xc2u:
+row	250	157	cas_tools.c:5636	1-cos\xe5\xc2u=sin\xe5\xc2u:
+row	250	158	cas_tools.c:5653	1+tan\xe5\xc2u=sec\xe5\xc2u:
+row	250	68	cas_tools.c:5932 cas_tools.c:5937	Let %s=
+row	250	162	cas_tools.c:5973	Put in %s and d%s:
+row	250	160	cas_tools.c:6016	Integral in %s, of:
+row	250	145	cas_tools.c:6018	Lower limit: %s=
+row	250	145	cas_tools.c:6019	Upper limit: %s=
+row	250	175	cas_tools.c:6059	(%s is not put back)
+row	250	98	cas_tools.c:6063	Back in %s:
+row	250	246	cas_tools.c:6336 x_eqx.c:3082	Solve with Y for %s, x for %s
+row	250	113	cas_tools.c:6360 x_eqx.c:263 x_eqx.c:265 +1	Proportional
+row	250	202	cas_tools.c:6360 x_eqx.c:265	Inversely proportional
+row	250	87	cas_tools.c:6477	Put in %s:
+row	250	340	cas_tools.c:6482	Chain rule: d%s/dT=d%s/d%s \xa9 d%s/dT
+row	250	90	cas_tools.c:6492	Put in %s=
+row	250	417	cas_tools.c:6514	intsub(f, U=g(x) or x=g(U)[, from, to][, k sin(U)])
+row	250	228	cas_tools.c:6515	intparts(f[, u][, from, to])
+row	250	487	cas_tools.c:6516	intform(f, from, to[, K ln(A)]) or intform(value, A+B\x86(2))
+row	250	265	cas_tools.c:6517	meanval(f, from, to[, printed])
+row	250	254	cas_tools.c:6518	rmsval(f, from, to[, printed])
+row	250	466	cas_tools.c:6520	detank(volume, flow in, flow out, solute in[, printed])
 row	250	220	cas_trig.c:233	A denominator is 0 there:
 row	250	203	cas_trig.c:233	tan is undefined there:
 row	250	293	cas_trig.c:234	A square root of a negative there:
@@ -3049,7 +3053,7 @@ row	250	91	catalog.c:1954	least most
 row	250	133	catalog.c:2018	3d dimensional
 row	250	88	catalog.c:2069	Constants
 row	250	242	catalog.c:2072	%s (%s, %d)  Periodic Table
-row	250	70	catalog.c:2075 cudb.c:212 database.c:124	My files
+row	250	70	catalog.c:2075 cudb.c:212 database.c:125	My files
 row	250	60	catalog.c:2076	Add-in
 row	250	89	catalog.c:2101	Question: 
 row	250	127	catalog.c:2110	type its words
@@ -3150,15 +3154,15 @@ row	250	123	dist.c:1753 x_formula.c:498	Find \xe6K and \xe6Q
 row	250	63	dist.c:1762 x_eqx.c:296 x_eqx.c:296	Least n
 row	250	112	dist.c:1763 x_eqx.c:299 x_eqx.c:299	r-th Success
 row	250	142	equation.c:918	(repeated, \xa9%d)
-row	250	87	equation.c:1120 settings.c:599	Sci2: 1.2
-row	250	99	equation.c:1120 settings.c:599	Sci3: 1.23
-row	250	111	equation.c:1121 settings.c:600	Sci4: 1.234
-row	250	123	equation.c:1121 settings.c:600	Sci5: 1.2345
-row	250	135	equation.c:1121 settings.c:600	Sci6: 1.23456
-row	250	147	equation.c:1121 settings.c:600	Sci7: 1.234567
-row	250	159	equation.c:1122 settings.c:601	Sci8: 1.2345678
-row	250	171	equation.c:1122 settings.c:601	Sci9: 1.23456789
-row	250	195	equation.c:1122 settings.c:601	Sci10: 1.234567890
+row	250	87	equation.c:1120 settings.c:601	Sci2: 1.2
+row	250	99	equation.c:1120 settings.c:601	Sci3: 1.23
+row	250	111	equation.c:1121 settings.c:602	Sci4: 1.234
+row	250	123	equation.c:1121 settings.c:602	Sci5: 1.2345
+row	250	135	equation.c:1121 settings.c:602	Sci6: 1.23456
+row	250	147	equation.c:1121 settings.c:602	Sci7: 1.234567
+row	250	159	equation.c:1122 settings.c:603	Sci8: 1.2345678
+row	250	171	equation.c:1122 settings.c:603	Sci9: 1.23456789
+row	250	195	equation.c:1122 settings.c:603	Sci10: 1.234567890
 row	250	57	equation.c:1230 x_eqx.c:4423	Divide
 row	250	133	equation.c:1230 x_eqx.c:233 x_eqx.c:233	Factor Theorem
 row	250	120	equation.c:1230	Root Patterns
@@ -3192,12 +3196,12 @@ row	250	273	eval.c:1325 eval.c:1959	Something is in the wrong place
 row	250	124	eval.c:1480	%sd\x9c%sd'%sd
 row	250	97	fin.c:77	Dirty Price
 row	250	134	fin.c:405	Iteration Limit
-row	250	75	fin_work.c:154 sci_gcse_num.inc:383 sci_gcse_num.inc:416	Interest
-row	250	39	fin_work.c:174	Cost
-row	250	34	fin_work.c:175	Sell
-row	250	59	fin_work.c:176	Margin
-row	250	83	fin_work.c:182 sci_gcse_num.inc:219	Each year
-row	250	55	fin_work.c:183	Year 1
+row	250	75	fin_work.c:155 sci_gcse_num.inc:383 sci_gcse_num.inc:416	Interest
+row	250	39	fin_work.c:175	Cost
+row	250	34	fin_work.c:176	Sell
+row	250	59	fin_work.c:177	Margin
+row	250	83	fin_work.c:183 sci_gcse_num.inc:219	Each year
+row	250	55	fin_work.c:184	Year 1
 row	250	407	fn_cplx.c:29	r and the angle of r<theta must be real numbers
 row	250	75	fn_cplx.c:243	?r?theta
 row	250	36	fn_cplx.c:245 math2d.c:1728	`ang
@@ -3358,21 +3362,22 @@ row	250	86	offfx.c:72 offfx.c:254 theme.c:1918	ocbp @%0
 row	250	86	offfx.c:171 offfx.c:174 offfx.c:189	off-black
 row	250	79	offfx.c:173 offfx.c:189	off-still
 row	250	66	offfx.c:189	off-crt
-row	250	52	onboard.c:119 settings.c:100 settings.c:789 +2	Theme
-row	250	97	onboard.c:119 settings.c:790 sysapp.c:1027	Full Screen
-row	250	98	onboard.c:119 settings.c:102 settings.c:792	Power Mode
-row	250	139	onboard.c:119 settings.c:101 settings.c:793	Start in CG100+
-row	250	149	onboard.c:119 settings.c:114 settings.c:802 +1	Question on HOME
+row	250	52	onboard.c:119 settings.c:100 settings.c:791 +2	Theme
+row	250	97	onboard.c:119 settings.c:792 sysapp.c:1027	Full Screen
+row	250	98	onboard.c:119 settings.c:102 settings.c:794	Power Mode
+row	250	139	onboard.c:119 settings.c:101 settings.c:795	Start in CG100+
+row	250	149	onboard.c:119 settings.c:114 settings.c:804 +1	Question on HOME
 row	250	353	onboard.c:121	Colours of every screen: Light is Casio's
 row	250	345	onboard.c:122	On: the whole panel; Off: Casio's border
 row	250	350	onboard.c:123	Fast: quicker answers, more battery use
 row	250	356	onboard.c:124	On: the calculator switches on in CG100+
 row	250	316	onboard.c:125	On: Solve a Question on HOME, key [0]
 row	250	277	onboard.c:126	Change these any time in System
-row	250	381	onboard.c:180	For its formulae booklet, in {Database}, and
-row	250	337	onboard.c:181	answers the way its mark schemes want
-row	250	223	onboard.c:182	Not sure? Leave it as it is
-row	250	302	onboard.c:183	Change it in Calculate's {Settings}
+row	250	367	onboard.c:181	Higher, with any board: its formulae sheet
+row	250	381	onboard.c:181	For its formulae booklet, in {Database}, and
+row	250	323	onboard.c:182	and {GCSE Maths}, first in {Database}
+row	250	337	onboard.c:182	answers the way its mark schemes want
+row	250	351	onboard.c:183	Change it later in Calculate's {Settings}
 row	250	164	onboard.c:187	Welcome to CG100+
 row	250	145	onboard.c:187	Keys that matter
 row	250	159	onboard.c:187	Also new in 2.0.0
@@ -4234,7 +4239,7 @@ row	250	81	sci_bio.c:1831	Log Scale
 row	250	363	sci_bio.c:1831	A reading of 9 on a log\xe5\xd1\xe5\xd0 scale is 10\xe5\xc9.
 row	250	157	sci_bio.c:1834	PCR: Copies of DNA
 row	250	197	sci_bio.c:1836	Restriction Fragments
-row	250	102	sci_bio.c:1840 stat.c:2938 x_statnotes.c:991	Which Test?
+row	250	102	sci_bio.c:1840 stat.c:2939 x_statnotes.c:991	Which Test?
 row	250	313	sci_bio.c:1844	Type the counts without the totals.
 row	250	422	sci_bio.c:1848	Each row: the two values of the same individual.
 row	250	512	sci_bio.c:1852	5 to 15 pairs.|Equal values share the mean of their ranks.
@@ -6910,46 +6915,46 @@ row	250	176	sci_gcse_stat.inc:1854	Charts and Averages
 row	250	176	sci_gcse_stat.inc:1856	Averages and Charts
 row	250	168	sci_gcse_stat.inc:1856	Samples, Estimates
 row	250	68	sci_phys.c:4	Physics
-row	250	165	settings.c:57 settings.c:797	Unlimited Integers
-row	250	121	settings.c:58 settings.c:798	Error Reasons
-row	250	119	settings.c:59 settings.c:796	Exact ln and e
+row	250	165	settings.c:57 settings.c:799	Unlimited Integers
+row	250	121	settings.c:58 settings.c:800	Error Reasons
+row	250	119	settings.c:59 settings.c:798	Exact ln and e
 row	250	144	settings.c:82	Beginning=Begin
 row	250	141	settings.c:84	Annually=Annual
 row	250	174	settings.c:84	Semi-annually=Semi
 row	250	120	settings.c:102 sysapp.c:416	Battery Saver
-row	250	162	settings.c:103 settings.c:795	Lowercase Letters
-row	250	150	settings.c:104 settings.c:791 sysapp.c:1029	Power-off Effect
+row	250	162	settings.c:103 settings.c:797	Lowercase Letters
+row	250	150	settings.c:104 settings.c:793 sysapp.c:1029	Power-off Effect
 row	250	48	settings.c:104 sysapp.c:1043	Casio
 row	250	69	settings.c:109 sysapp.c:1041	Student
 row	250	82	settings.c:109 sysapp.c:1041	Advanced
-row	250	97	settings.c:110 settings.c:814	giac Digits
-row	250	140	settings.c:111 settings.c:794 sysapp.c:530	Battery Warning
+row	250	97	settings.c:110 settings.c:816	giac Digits
+row	250	140	settings.c:111 settings.c:796 sysapp.c:530	Battery Warning
 row	250	71	settings.c:112	Welcome
-row	250	106	settings.c:113 settings.c:800	Answer Form
+row	250	106	settings.c:113 settings.c:802	Answer Form
 row	250	49	settings.c:113	Index
-row	250	156	settings.c:115 settings.c:806 sysapp.c:1032	Colour-blind Safe
-row	250	92	settings.c:116 settings.c:804 sysapp.c:1031	Large Text
-row	250	143	settings.c:117 settings.c:808 sysapp.c:1034	Menu Animations
-row	250	96	settings.c:118 settings.c:809	Exam Board
+row	250	156	settings.c:115 settings.c:808 sysapp.c:1032	Colour-blind Safe
+row	250	92	settings.c:116 settings.c:806 sysapp.c:1031	Large Text
+row	250	143	settings.c:117 settings.c:810 sysapp.c:1034	Menu Animations
+row	250	96	settings.c:118 settings.c:811	Exam Board
 row	250	134	settings.c:121	Saved by the OS
 row	250	117	settings.c:124	Casio's times
-row	250	93	settings.c:575	Settings > 
-row	250	163	settings.c:739 settings.c:795 settings.c:796 +5	Calculate Settings
-row	250	158	settings.c:739	Equation Settings
-row	250	192	settings.c:739	Distribution Settings
-row	250	173	settings.c:740	Statistics Settings
-row	250	190	settings.c:740	Graph&Table Settings
-row	250	155	settings.c:740	Num Ineq Settings
-row	250	167	settings.c:740	Recursion Settings
-row	250	192	settings.c:740	Conic Graphs Settings
-row	250	156	settings.c:741	3D Graph Settings
-row	250	174	settings.c:741	Dyna Graph Settings
-row	250	190	settings.c:741	Spreadsheet Settings
-row	250	163	settings.c:741	Financial Settings
-row	250	160	settings.c:741	Geometry Settings
-row	250	154	settings.c:742	Prob Sim Settings
-row	250	144	settings.c:812	System > CG100+
-row	250	295	settings.c:968	0123456789NormFixSc/Ea+bI<Tt
+row	250	93	settings.c:577	Settings > 
+row	250	163	settings.c:741 settings.c:797 settings.c:798 +5	Calculate Settings
+row	250	158	settings.c:741	Equation Settings
+row	250	192	settings.c:741	Distribution Settings
+row	250	173	settings.c:742	Statistics Settings
+row	250	190	settings.c:742	Graph&Table Settings
+row	250	155	settings.c:742	Num Ineq Settings
+row	250	167	settings.c:742	Recursion Settings
+row	250	192	settings.c:742	Conic Graphs Settings
+row	250	156	settings.c:743	3D Graph Settings
+row	250	174	settings.c:743	Dyna Graph Settings
+row	250	190	settings.c:743	Spreadsheet Settings
+row	250	163	settings.c:743	Financial Settings
+row	250	160	settings.c:743	Geometry Settings
+row	250	154	settings.c:744	Prob Sim Settings
+row	250	144	settings.c:814	System > CG100+
+row	250	295	settings.c:970	0123456789NormFixSc/Ea+bI<Tt
 row	250	82	sheet_calc.c:586	%sd\xbb%sd
 row	250	100	solver.c:325	Lft-Rgt=0: 
 row	250	164	solver.c:344	Root found: %s=%s
@@ -6959,20 +6964,20 @@ row	250	300	solver.c:363	%s=%s: Lft=%s, Rgt=%s, Lft%sRgt
 row	250	330	solver.c:366	So Lft=Rgt between %s=%s and %s=%s
 row	250	112	solver.c:375	Other roots: 
 row	250	136	solver.c:814	Working: Solver
-row	250	78	stat.c:848 stat.c:857	Sampling
-row	250	199	stat.c:958	Exp Regression(ae^b\x90)
-row	250	189	stat.c:958	Exp Regression(ab^\x90)
-row	250	253	stat.c:968	Exp Regression Graph(ae^b\x90)
-row	250	243	stat.c:968	Exp Regression Graph(ab^\x90)
-row	250	107	stat.c:1104	MedianColor
-row	250	48	stat.c:1520	a+bln
-row	250	71	stat.c:1627	CR: none
-row	250	121	stat.c:2474	Save %dn List
-row	250	73	stat.c:2514	Comment
-row	250	153	stat.c:2941 x_eqx.c:371 x_eqx.c:371	Linearise a Model
-row	250	49	stat.c:3016	Cross
-row	250	37	stat.c:3016	Plus
-row	250	114	stat.c:3460	StatGraph%d
+row	250	78	stat.c:849 stat.c:858	Sampling
+row	250	199	stat.c:959	Exp Regression(ae^b\x90)
+row	250	189	stat.c:959	Exp Regression(ab^\x90)
+row	250	253	stat.c:969	Exp Regression Graph(ae^b\x90)
+row	250	243	stat.c:969	Exp Regression Graph(ab^\x90)
+row	250	107	stat.c:1105	MedianColor
+row	250	48	stat.c:1521	a+bln
+row	250	71	stat.c:1628	CR: none
+row	250	121	stat.c:2475	Save %dn List
+row	250	73	stat.c:2515	Comment
+row	250	153	stat.c:2942 x_eqx.c:371 x_eqx.c:371	Linearise a Model
+row	250	49	stat.c:3017	Cross
+row	250	37	stat.c:3017	Plus
+row	250	114	stat.c:3461	StatGraph%d
 row	250	69	stattests.c:62	DAusLfC
 row	250	72	stattests.c:62	DAusmnC
 row	250	92	stattests.c:63	DA12ldFGC
@@ -9782,83 +9787,83 @@ search words	-	47	sci_gcse_stat.inc:860	row 1
 search words	-	47	sci_gcse_stat.inc:860	row 2
 search words	-	47	sci_gcse_stat.inc:860	row 3
 search words	-	75	sci_gcse_stat.inc:895 sci_gcse_stat.inc:1532 sci_gcse_stat.inc:1533	the same
-search words	-	583	settings.c:745	degree degrees radian radians gradian gradians deg rad unit units
-search words	-	533	settings.c:747	geometry angle angles degree degrees radian radians deg rad
-search words	-	351	settings.c:748	geometry angle unit units degree symbol
-search words	-	508	settings.c:749	geometry length unit units cm mm metre metres inch inches
-search words	-	328	settings.c:750	geometry grid gridlines dots squared
-search words	-	230	settings.c:751	geometry grid spacing gap
-search words	-	217	settings.c:752	geometry axes axis scale
-search words	-	212	settings.c:753	complex imaginary polar
-search words	-	659	settings.c:754	fix sci norm decimal places significant figures sf dp digits rounding round
-search words	-	303	settings.c:755	mixed improper fraction fractions
-search words	-	225	settings.c:756	cancel fraction fractions
-search words	-	211	settings.c:757	pi root roots surd surds
-search words	-	294	settings.c:758	ten times exponent standard form
-search words	-	200	settings.c:759	option numbers badges
-search words	-	123	settings.c:762	gradient dydx
-search words	-	236	settings.c:764	colour color colours colors
-search words	-	218	settings.c:765	line thickness thick thin
-search words	-	107	settings.c:766	view window
-search words	-	154	settings.c:767	connect plot dots
-search words	-	86	settings.c:768	sigma sum
-search words	-	107	settings.c:769	units length
-search words	-	402	settings.c:776	brightness bright brighter dim dimmer screen
-search words	-	330	settings.c:777	sleep turn switch off minutes timeout
-search words	-	298	settings.c:778	dims dim dimming timeout seconds
-search words	-	442	settings.c:779	battery batteries alkaline nimh rechargeable type
-search words	-	179	settings.c:780	csv comma semicolon
-search words	-	203	settings.c:781	csv comma period point
-search words	-	337	settings.c:783	screenshot screen capture bitmap bmp
-search words	-	219	settings.c:785	uk us usa portugal region
-search words	-	214	settings.c:786	name owner organization
-search words	-	338	settings.c:787	factory default defaults clear restore
-search words	-	922	settings.c:789	themes colour colours color colors dark light look appearance oled black night amoled custom personalise
-search words	-	272	settings.c:790	fullscreen border bigger frame
-search words	-	484	settings.c:791	power off poweroff animation crt screen shutdown boot
-search words	-	550	settings.c:792	speed fast faster slow slower battery saver clock performance
-search words	-	263	settings.c:793	startup autostart launch boot
-search words	-	406	settings.c:794	low battery batteries flat replace alert power
-search words	-	385	settings.c:795	small capital capitals uppercase case alpha
-search words	-	256	settings.c:796	log logs logarithm logarithms
-search words	-	379	settings.c:797	big large integer digits long whole numbers
-search words	-	252	settings.c:798	error errors reason why math
-search words	-	487	settings.c:800	index indices negative fraction fractions tower towers
-search words	-	122	settings.c:802	home icon cell
-search words	-	877	settings.c:804	big bigger larger font size text letters read reading see eyesight vision zoom magnify accessibility
-search words	-	1374	settings.c:806	colour color colours colors blind colourblind colorblind blindness graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility
-search words	-	548	settings.c:808	animation animate slide transition transitions motion effects
-search words	-	405	settings.c:809	exam board aqa edexcel pearson specification
-search words	-	62	settings.c:811	cg plus
-search words	-	379	settings.c:812	student advanced university research tube
-search words	-	405	settings.c:814	giac digits decimal places precision accuracy
-search words	-	403	settings.c:824	conic graphs show v-win view window settings
-search words	-	277	settings.c:824	conic graphs coord coordinates
-search words	-	154	settings.c:825	conic graphs grid
-search words	-	198	settings.c:825	conic graphs axes axis
-search words	-	220	settings.c:825	conic graphs label labels
-search words	-	240	settings.c:826	conic graphs show equation
-search words	-	302	settings.c:826	conic graphs plot line color colour
-search words	-	214	settings.c:827	conic graphs sketch line
-search words	-	202	settings.c:827	conic graphs draw type
-search words	-	270	settings.c:829	dyna graph looping loop repeat
-search words	-	193	settings.c:829	dyna graph locus trail
-search words	-	253	settings.c:829	dyna graph processing speed
-search words	-	386	settings.c:830	dyna graph show v-win view window settings
-search words	-	137	settings.c:830	dyna graph grid
-search words	-	181	settings.c:830	dyna graph axes axis
-search words	-	203	settings.c:831	dyna graph label labels
-search words	-	223	settings.c:831	dyna graph show equation
-search words	-	285	settings.c:831	dyna graph plot line color colour
-search words	-	185	settings.c:832	dyna graph draw type
-search words	-	674	settings.c:834	financial payment point beginning begin end compound interest amortization
-search words	-	339	settings.c:835	financial number of days year 365 360
-search words	-	434	settings.c:835	financial interest paid annual annually semi bond
-search words	-	478	settings.c:837	3d dimensional graph show v-win view window settings
-search words	-	273	settings.c:837	3d dimensional graph axes axis
-search words	-	321	settings.c:837	3d dimensional graph box cube frame
-search words	-	295	settings.c:838	3d dimensional graph label labels
-search words	-	377	settings.c:838	3d dimensional graph plot line color colour
+search words	-	583	settings.c:747	degree degrees radian radians gradian gradians deg rad unit units
+search words	-	533	settings.c:749	geometry angle angles degree degrees radian radians deg rad
+search words	-	351	settings.c:750	geometry angle unit units degree symbol
+search words	-	508	settings.c:751	geometry length unit units cm mm metre metres inch inches
+search words	-	328	settings.c:752	geometry grid gridlines dots squared
+search words	-	230	settings.c:753	geometry grid spacing gap
+search words	-	217	settings.c:754	geometry axes axis scale
+search words	-	212	settings.c:755	complex imaginary polar
+search words	-	659	settings.c:756	fix sci norm decimal places significant figures sf dp digits rounding round
+search words	-	303	settings.c:757	mixed improper fraction fractions
+search words	-	225	settings.c:758	cancel fraction fractions
+search words	-	211	settings.c:759	pi root roots surd surds
+search words	-	294	settings.c:760	ten times exponent standard form
+search words	-	200	settings.c:761	option numbers badges
+search words	-	123	settings.c:764	gradient dydx
+search words	-	236	settings.c:766	colour color colours colors
+search words	-	218	settings.c:767	line thickness thick thin
+search words	-	107	settings.c:768	view window
+search words	-	154	settings.c:769	connect plot dots
+search words	-	86	settings.c:770	sigma sum
+search words	-	107	settings.c:771	units length
+search words	-	402	settings.c:778	brightness bright brighter dim dimmer screen
+search words	-	330	settings.c:779	sleep turn switch off minutes timeout
+search words	-	298	settings.c:780	dims dim dimming timeout seconds
+search words	-	442	settings.c:781	battery batteries alkaline nimh rechargeable type
+search words	-	179	settings.c:782	csv comma semicolon
+search words	-	203	settings.c:783	csv comma period point
+search words	-	337	settings.c:785	screenshot screen capture bitmap bmp
+search words	-	219	settings.c:787	uk us usa portugal region
+search words	-	214	settings.c:788	name owner organization
+search words	-	338	settings.c:789	factory default defaults clear restore
+search words	-	922	settings.c:791	themes colour colours color colors dark light look appearance oled black night amoled custom personalise
+search words	-	272	settings.c:792	fullscreen border bigger frame
+search words	-	484	settings.c:793	power off poweroff animation crt screen shutdown boot
+search words	-	550	settings.c:794	speed fast faster slow slower battery saver clock performance
+search words	-	263	settings.c:795	startup autostart launch boot
+search words	-	406	settings.c:796	low battery batteries flat replace alert power
+search words	-	385	settings.c:797	small capital capitals uppercase case alpha
+search words	-	256	settings.c:798	log logs logarithm logarithms
+search words	-	379	settings.c:799	big large integer digits long whole numbers
+search words	-	252	settings.c:800	error errors reason why math
+search words	-	487	settings.c:802	index indices negative fraction fractions tower towers
+search words	-	122	settings.c:804	home icon cell
+search words	-	877	settings.c:806	big bigger larger font size text letters read reading see eyesight vision zoom magnify accessibility
+search words	-	1374	settings.c:808	colour color colours colors blind colourblind colorblind blindness graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility
+search words	-	548	settings.c:810	animation animate slide transition transitions motion effects
+search words	-	612	settings.c:811	exam board aqa edexcel pearson specification gcse higher 8300 1ma1
+search words	-	62	settings.c:813	cg plus
+search words	-	379	settings.c:814	student advanced university research tube
+search words	-	405	settings.c:816	giac digits decimal places precision accuracy
+search words	-	403	settings.c:826	conic graphs show v-win view window settings
+search words	-	277	settings.c:826	conic graphs coord coordinates
+search words	-	154	settings.c:827	conic graphs grid
+search words	-	198	settings.c:827	conic graphs axes axis
+search words	-	220	settings.c:827	conic graphs label labels
+search words	-	240	settings.c:828	conic graphs show equation
+search words	-	302	settings.c:828	conic graphs plot line color colour
+search words	-	214	settings.c:829	conic graphs sketch line
+search words	-	202	settings.c:829	conic graphs draw type
+search words	-	270	settings.c:831	dyna graph looping loop repeat
+search words	-	193	settings.c:831	dyna graph locus trail
+search words	-	253	settings.c:831	dyna graph processing speed
+search words	-	386	settings.c:832	dyna graph show v-win view window settings
+search words	-	137	settings.c:832	dyna graph grid
+search words	-	181	settings.c:832	dyna graph axes axis
+search words	-	203	settings.c:833	dyna graph label labels
+search words	-	223	settings.c:833	dyna graph show equation
+search words	-	285	settings.c:833	dyna graph plot line color colour
+search words	-	185	settings.c:834	dyna graph draw type
+search words	-	674	settings.c:836	financial payment point beginning begin end compound interest amortization
+search words	-	339	settings.c:837	financial number of days year 365 360
+search words	-	434	settings.c:837	financial interest paid annual annually semi bond
+search words	-	478	settings.c:839	3d dimensional graph show v-win view window settings
+search words	-	273	settings.c:839	3d dimensional graph axes axis
+search words	-	321	settings.c:839	3d dimensional graph box cube frame
+search words	-	295	settings.c:840	3d dimensional graph label labels
+search words	-	377	settings.c:840	3d dimensional graph plot line color colour
 search words	-	76	x_alg.c:1241	n is even
 search words	-	167	x_basen.c:504	sign and magnitude
 search words	-	184	x_eqx.c:267	decreasing with time

@@ -3914,6 +3914,7 @@ char const *cas_pcart_why;               /* UX7: the eliminations tried, when no
 /* PFIX4: a number as Casio text: -1/4 as a minus and a fraction; false when it is not a fraction or whole */
 cx cas_subst_expr(cx a, cx from, cx to) { return subst_expr(a, from, to); }
 bool (*cas_edx)(void);
+bool (*cas_gcse)(void);
 static bool num_text(cx v, char *t, int size)
 {
     int64_t p, q;
@@ -4182,11 +4183,12 @@ cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
             cas_work_text("", t, (cx[]){ c_flt(was), c_flt(x) }, 2);
         }
     }
+    bool gcse = cas_gcse && cas_gcse();         /* (GCSE's iteration has no g': only whether it has settled) */
     cx d = cas_simplify(cas_diff(g, s));
-    cas_work("g'(x)=", d);
+    if(!gcse) cas_work("g'(x)=", d);
     sv[s] = x;
     double gd = cas_eval(d, sv);
-    if(isfinite(gd)) {
+    if(isfinite(gd) && !gcse) {
         cas_work("g' at the last value=", c_flt(gd));
         cas_work(fabs(gd) < 1 ? "|g'|<1 there: it converges" : "|g'|>1 there: it diverges (try another rearrangement)", 0);
         cas_work(gd > 0 ? "g'>0: a staircase diagram" : "g'<0: a cobweb diagram", 0);
@@ -4194,7 +4196,7 @@ cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
     if(k >= 2) {
         double a = c_float(vals[k - 2]), b = c_float(vals[k - 1]);
         if(fabs(a - b) < 1e-9 * (1 + fabs(b))) cas_work("The values have settled: the root to this accuracy", 0);
-        else if(cas_edx && cas_edx() && isfinite(gd) && fabs(gd) < 1) {      /* EDXCALC: "it converges" beside a value that has not */
+        else if((gcse || (cas_edx && cas_edx())) && isfinite(gd) && fabs(gd) < 1) {      /* EDXCALC: "it converges" beside a value that has not */
             double y = b;
             int m = 0;
             for(; m < 2000 && isfinite(y); m++) { sv[s] = y; double z = cas_eval(g, sv); if(fabs(z - y) < 1e-11 * (1 + fabs(z))) { y = z; break; } y = z; }

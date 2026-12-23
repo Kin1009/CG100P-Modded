@@ -19,6 +19,7 @@
    helpers draw on top of popups, in the popup's own centred coordinates. */
 #include "memory.h"
 #include "os.h"
+#include "board.h"
 #include "theme.h"
 #include "osfont.h"
 #include "math2d.h"
@@ -2353,7 +2354,7 @@ static bool hist_setting(void)
     if(!(hist_width > 0) || (hi - hist_start) / hist_width > 62) return false;
     /* CG100+: a grouped table with unequal classes (its frequencies, its middles or ends not evenly apart) would get bars of
        one width, as high as the frequencies: said, with where the frequency densities are. Values one by one are not such a table */
-    if(os_extras && !sheet_mode && sci_subjects() && g->f >= 0 && g->type == G_HIST && n > 2) {
+    if(board_gcse() && !sheet_mode && sci_subjects() && g->f >= 0 && g->type == G_HIST && n > 2) {
         bool up = true, even = true, grouped = false;
         for(int i = 1; i < n; i++) {
             up &= gx[i] > gx[i - 1];
