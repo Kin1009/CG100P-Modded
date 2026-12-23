@@ -4,39 +4,11 @@
 
 //--- Numbers and fractions as these forms write them --------------------------------------------
 
-static char const *st_n(double v)           /* whole numbers in full, others to 5 figures */
-{
-    static char t[24][32];                  /* (the text stays for 24 calls) */
-    static int k;
-    k = (k + 1) % 24;
-    if(fabs(v) < 1e13 && fabs(v - round(v)) <= 1e-10 * (fabs(v) > 1 ? fabs(v) : 1)) snprintf(t[k], sizeof t[0], "%.0f", round(v) + 0.0);
-    else if(fabs(v) >= 1e3) snprintf(t[k], sizeof t[0], "%.2f", v);
-    else snprintf(t[k], sizeof t[0], "%s", sci_n(v, 0));
-    return t[k];
-}
-static char const *st_b(double v)           /* after a sign: a negative in brackets */
-{
-    static char t[8][36];
-    static int k;
-    k = (k + 1) & 7;
-    snprintf(t[k], sizeof t[0], v < 0 ? "(%s)" : "%s", st_n(v));
-    return t[k];
-}
+static char const *st_n(double v) { return g_num(v, true); }
+static char const *st_b(double v) { return g_brk(v, st_n(v)); }
 static bool st_whole(double v) { return fabs(v - round(v)) < 1e-9 * (fabs(v) + 1); }
 static int64_t st_gcd(int64_t a, int64_t b) { while(b) { int64_t t = a % b; a = b; b = t; } return a < 0 ? -a : a; }
-/* v as p/q, q up to a million; false: none */
-static bool st_ratio(double v, double *p, double *q)
-{
-    double a = fabs(v), x = a, h0 = 0, h1 = 1, k0 = 1, k1 = 0;
-    for(int i = 0; i < 24 && a < 1e9; i++) {
-        double f = floor(x + 1e-9), h = f * h1 + h0, k = f * k1 + k0;
-        if(k > 1e6) return false;
-        h0 = h1; h1 = h; k0 = k1; k1 = k;
-        if(fabs(h1 / k1 - a) <= 1e-12 * (a + 1e-3)) { *p = v < 0 ? -h1 : h1; *q = k1; return true; }
-        x = 1 / (x - f);
-    }
-    return false;
-}
+static bool st_ratio(double v, double *p, double *q) { return g_frac(v, 1e-12, 1e-3, 1e6, p, q); }
 /* a probability in a line: a short decimal as it is, else its fraction */
 static char const *st_p(double v)
 {
@@ -61,6 +33,7 @@ static void st_ans(char const *name, double v, char const *unit)
     else sci_ans(name, v, unit, e >= 3 ? e + 1 : 3);
 }
 static void st_ans0(char const *name, double v) { st_ans(name, v, ""); }
+static void st_a(char const *name, char const *e) { st_ans0(name, g_e(e)); }
 static void st_prob(char const *name, double v)     /* the decimal and the exact fraction */
 {
     char u[28] = "";
@@ -544,46 +517,50 @@ static sci_field_t const rel_f[] = {
 };
 static bool rel_freq(void)
 {
-    double F_ = sci_v('F'), T = sci_v('T'), R = sci_v('R'), N = sci_v('N');
-    bool f = !isnan(F_), t = !isnan(T), r = !isnan(R);
-    if(r && st_bad_p(R)) return st_p_fail("Probability");
+    g_get("FTRN");
+    bool f = !isnan(gv['F']), t = !isnan(gv['T']), r = !isnan(gv['R']);
+    if(r && st_bad_p(gv['R'])) return st_p_fail("Probability");
     if(f && t && r) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
     if(f && t) {
-        if(F_ > T) return g_fail("Times it happened\0" "is more than the number of trials");
-        R = F_ / T;
-        g_ln("Relative frequency=" SFRAC("times it happened", "trials") "=" SFRAC("%S", "%S") "=%S", F_, T, R);
-        st_prob("Relative frequency", R);
+        if(gv['F'] > gv['T']) return g_fail("Times it happened\0" "is more than the number of trials");
+        g_let("R=F/T");
+        g_ln("Relative frequency=" SFRAC("times it happened", "trials") "=" SFRAC("%[F]", "%[T]") "=%[R]");
+        st_prob("Relative frequency", gv['R']);
     }
     else if(f && r) {
-        if(!R) return g_fail("Probability\0" "must be more than 0");
-        T = F_ / R;
-        g_ln("Trials=" SFRAC("%S", "%s") "=%S", F_, st_p(R), T);
-        st_ans0("Number of trials", T);
+        if(!gv['R']) return g_fail("Probability\0" "must be more than 0");
+        g_let("T=F/R");
+        g_ln("Trials=" SFRAC("%[F]", "%<R>") "=%[T]");
+        st_a("Number of trials", "T");
     }
     else if(t && r) {
-        F_ = R * T;
-        g_ln("Times it happened=%s" S_X "%S=%S", st_p(R), T, F_);
-        g_ln("Times it did not=%S-%S=%S   or   (1-%s)" S_X "%S", T, F_, T - F_, st_p(R), T);
-        st_ans0("Times it happens", F_);
-        st_ans0("Times it does not", T - F_);
-        if(!st_whole(F_)) sci_check("%s is not a whole number: as a count from %s trials it is impossible", st_n(F_), st_n(T));
+        g_let("F=R*T");
+        g_ln("Times it happened=%<R>" S_X "%[T]=%[F]");
+        g_ln("Times it did not=%[T]-%[F]=%[T-F]   or   (1-%<R>)" S_X "%[T]");
+        st_a("Times it happens", "F");
+        st_a("Times it does not", "T-F");
+        if(!st_whole(gv['F'])) sci_check("%s is not a whole number: as a count from %s trials it is impossible", st_n(gv['F']), st_n(gv['T']));
     }
     else if(!r) return g_fail("Not enough values\0" "Fill in two of the first three");
+    double F_ = gv['F'], T = gv['T'], R = gv['R'];
     if(t && st_whole(F_) && st_whole(T)) n_ratio_ans("Happened : did not", (double[]){ F_, T - F_ }, 2);
     if(sci_has('P') || sci_has('Q')) {      /* 300 spins in all, the first 250 are known: the others */
-        double p = sci_v('P'), q = sci_v('Q'), a = F_ - p, b = T - q - a;
-        if(isnan(p) || isnan(q)) return g_fail("Not enough values\0" "Before: the times and the trials");
+        gv['o'] = sci_v('P');
+        gv['q'] = sci_v('Q');
+        g_let("a=F-o;b=T-q-a");
+        double a = gv['a'], b = gv['b'];
+        if(g_un("oq")) return g_fail("Not enough values\0" "Before: the times and the trials");
         if(!t) return g_fail("Not enough values\0" "Fill in the number of trials in all");
-        if(a < -1e-9 || b < -1e-9 || p > q) return g_fail("Check the values:\0" "Before is more than the whole");
-        g_ln("After that: %S-%S=%S times in %S-%S=%S trials", F_, p, a, T, q, T - q);
-        g_ln("It did not: %S-%S=%S times", T - q, a, b);
-        st_ans0("Times after that", a);
+        if(a < -1e-9 || b < -1e-9 || gv['o'] > gv['q']) return g_fail("Check the values:\0" "Before is more than the whole");
+        g_ln("After that: %[F]-%[o]=%[a] times in %[T]-%[q]=%[T-q] trials");
+        g_ln("It did not: %[T-q]-%[a]=%[b] times");
+        st_a("Times after that", "a");
         if(st_whole(a) && st_whole(b)) n_ratio_ans("After that, ratio", (double[]){ a, b }, 2);
     }
-    if(!isnan(N)) {
-        g_ln("Expected=probability" S_X "trials=%s" S_X "%S=%S", st_p(R), N, R * N);
-        st_ans0("Expected next time", R * N);
-        st_ans0("Expected not to", N - R * N);
+    if(!isnan(gv['N'])) {
+        g_ln("Expected=probability" S_X "trials=%<R>" S_X "%[N]=%[R*N]");
+        st_a("Expected next time", "R*N");
+        st_a("Expected not to", "N-R*N");
     }
     else if(!t && !sci_has('C') && !sci_has('S')) return g_fail("Not enough values\0" "Fill in the number of trials");
     if(sci_has('C')) {
@@ -593,12 +570,14 @@ static bool rel_freq(void)
         st_prob("P(every time)", pow(R, c));
     }
     if(sci_has('S')) {
-        double s = sci_v('S'), q = 1 / s;
-        if(s < 1) return g_fail("If fair: 1 out of\0" "must be 1 or more");
-        g_ln("If it is fair the probability is " SFRAC("1", "%S") "=%S", s, q);
+        gv['S'] = sci_v('S');
+        g_let("q=1/S");
+        double q = gv['q'];
+        if(gv['S'] < 1) return g_fail("If fair: 1 out of\0" "must be 1 or more");
+        g_ln("If it is fair the probability is " SFRAC("1", "%[S]") "=%[q]");
         char const *w = fabs(R - q) < 1e-12 ? "is the same as" : R > q ? "is greater than" : "is less than";
-        g_ln("%S %s %S", R, w, q);
-        if(t) g_ln("Expected if fair: %S" S_X SFRAC("1", "%S") "=%S, it was %S", T, s, T / s, F_);
+        g_ln("%[R] %s %[q]", w);
+        if(t) g_ln("Expected if fair: %[T]" S_X SFRAC("1", "%[S]") "=%[T/S], it was %[F]");
         st_prob("Theoretical, if fair", q);
         sci_check("The relative frequency %s the theoretical probability", w);
     }
@@ -1020,31 +999,35 @@ static bool averages(void)
         }
         S += v[i] * f[i]; n += f[i];
     }
+    gv['S'] = S;
+    gv['n'] = n;
     if(sci_has('M')) {
-        double M = sci_v('M');
+        double M = gv['M'] = sci_v('M');
         if(nov >= 0 && nof >= 0) return g_fail("Two things are missing\0" "Fill in one of them");
         if(nof >= 0) {
             if(fabs(M - v[nof]) < 1e-12) return g_fail("The mean\0" "is that value: any frequency fits");
-            double q = (S - M * n) / (M - v[nof]);
+            gv['v'] = v[nof];
+            g_let("q=(S-M*n)/(M-v)");
+            double q = gv['q'];
             if(q < -1e-9 || !st_whole(q)) return g_fail("No whole frequency fits\0" "Check the mean and the table");
             sci_line("Call the missing frequency x");
-            g_ln("Sum=%s=%S, and %Sx", st_l, S, v[nof]);
+            g_ln("Sum=%s=%[S], and %[v]x", st_l);
             char const *p1 = v[nof] < 0 ? "" : "+", *p2 = M < 0 ? "" : "+";
-            g_ln(SFRAC("%S%s%Sx", "%S+x") "=%S", S, p1, v[nof], n, M);
-            g_ln("%S%s%Sx=%S%s%Sx", S, p1, v[nof], M * n, p2, M);
-            g_ln("%Sx=%S, x=%S", M - v[nof], S - M * n, q);
+            g_ln(SFRAC("%[S]%s%[v]x", "%[n]+x") "=%[M]", p1);
+            g_ln("%[S]%s%[v]x=%[M*n]%s%[M]x", p1, p2);
+            g_ln("%[M-v]x=%[S-M*n], x=%[q]");
             st_ans0("Missing frequency", fabs(q));
             return true;
         }
-        double m = nov >= 0 ? f[nov] : sci_has('N') ? sci_v('N') : 1, all = n + m;
+        double m = gv['m'] = nov >= 0 ? f[nov] : sci_has('N') ? sci_v('N') : 1;
+        g_let("a=n+m;l=M*a-S");
         if(!m) return g_fail("Frequency\0" "of the missing value is 0");
-        g_ln("%S values, so the total must be %s" S_X "%S=%S", all, st_b(M), all, M * all);
-        g_ln("The ones given: %s=%S", st_l, S);
-        double left = M * all - S;
-        g_ln("Missing: %S-%s=%S", M * all, st_b(S), left);
-        if(m > 1) { g_ln(SFRAC("%S", "%S") "=%S each", left, m, left / m); st_ans0("Missing, together", left); st_ans0("Each, if equal", left / m); }
-        else st_ans0("Missing value", left);
-        if(nov < 0 && !sci_has('N')) sci_check("One value is missing, so the mean is of %s values", st_n(all));
+        g_ln("%[a] values, so the total must be %s" S_X "%[a]=%[M*a]", st_b(M));
+        g_ln("The ones given: %s=%[S]", st_l);
+        g_ln("Missing: %[M*a]-%s=%[l]", st_b(S));
+        if(m > 1) { g_ln(SFRAC("%[l]", "%[m]") "=%[l/m] each"); st_a("Missing, together", "l"); st_a("Each, if equal", "l/m"); }
+        else st_a("Missing value", "l");
+        if(nov < 0 && !sci_has('N')) sci_check("One value is missing, so the mean is of %s values", st_n(gv['a']));
         return true;
     }
     if(nov >= 0 || nof >= 0) return g_fail("Something is missing\0" "Fill in the mean, and it is found");
@@ -1061,13 +1044,17 @@ static bool averages(void)
         if(same > best) best = same;
         if(f[i]) { if(isnan(lo)) lo = v[i]; hi = v[i]; }
     }
-    g_ln("Mean=" SFRAC("total", "how many") ": total=%s=%S", st_l, S);
-    g_ln("Mean=" SFRAC("%S", "%S") "=%S", S, n, S / n);
-    g_ln("Median: the middle one in order, number " SFRAC("%S+1", "2") "=%S", n, (n + 1) / 2);
-    if(md[0] != md[1]) g_ln("between %S and %S: %S", md[0], md[1], (md[0] + md[1]) / 2);
-    g_ln("Range=%S-%s=%S", hi, st_b(lo), hi - lo);
-    st_ans0("Mean", S / n);
-    st_ans0("Median", (md[0] + md[1]) / 2);
+    gv['l'] = lo;
+    gv['h'] = hi;
+    gv['d'] = md[0];
+    gv['e'] = md[1];
+    g_ln("Mean=" SFRAC("total", "how many") ": total=%s=%[S]", st_l);
+    g_ln("Mean=" SFRAC("%[S]", "%[n]") "=%[S/n]");
+    g_ln("Median: the middle one in order, number " SFRAC("%[n]+1", "2") "=%[(n+1)/2]");
+    if(md[0] != md[1]) g_ln("between %[d] and %[e]: %[(d+e)/2]");
+    g_ln("Range=%[h]-%s=%[h-l]", st_b(lo));
+    st_a("Mean", "S/n");
+    st_a("Median", "(d+e)/2");
     char mode[34] = "";
     int modes = 0, kinds = 0;
     for(int i = 0; i < k; i++) {
@@ -1079,17 +1066,20 @@ static bool averages(void)
         if(same == best) { modes++; if(strlen(mode) < 24) { if(mode[0]) strcat(mode, ", "); strcat(mode, st_n(v[i])); } }
     }
     sci_ans_text("Mode", modes == kinds && kinds > 1 ? "none" : mode);
-    st_ans0("Range", hi - lo);
-    st_ans0("How many values", n);
+    st_a("Range", "h-l");
+    st_a("How many values", "n");
     if(n >= 7 && fmod(n + 1, 4) == 0) {     /* the quartiles, where there is no doubt which values they are */
         double q[2] = { 0, 0 }, c = 0, at4 = (n + 1) / 4;
         for(int i = 0; i < k; c += f[i++]) for(int h = 0; h < 2; h++) { double p = h ? 3 * at4 : at4; if(c < p && c + f[i] >= p) q[h] = v[i]; }
-        g_ln("Lower quartile: number " SFRAC("%S+1", "4") "=%S in order: %S", n, at4, q[0]);
-        g_ln("Upper quartile: number 3" S_X "%S=%S: %S", at4, 3 * at4, q[1]);
-        g_ln("Interquartile range=%S-%s=%S", q[1], st_b(q[0]), q[1] - q[0]);
-        st_ans0("Lower quartile", q[0]);
-        st_ans0("Upper quartile", q[1]);
-        st_ans0("Interquartile range", q[1] - q[0]);
+        gv['w'] = at4;
+        gv['x'] = q[0];
+        gv['y'] = q[1];
+        g_ln("Lower quartile: number " SFRAC("%[n]+1", "4") "=%[w] in order: %[x]");
+        g_ln("Upper quartile: number 3" S_X "%[w]=%[3*w]: %[y]");
+        g_ln("Interquartile range=%[y]-%s=%[y-x]", st_b(q[0]));
+        st_a("Lower quartile", "x");
+        st_a("Upper quartile", "y");
+        st_a("Interquartile range", "y-x");
     }
     if(!freq) sci_check("Each value counted once");
     return true;
@@ -1717,18 +1707,20 @@ static void cap_ans(char const *name, double v)     /* animals are whole */
 }
 static bool capture(void)
 {
-    double M = sci_v('M'), C = sci_v('C'), R = sci_v('R'), N = sci_v('N');
-    int open = isnan(M) + isnan(C) + isnan(R) + isnan(N);
+    g_get("MCRN");
+    int open = g_un("MCRN");
     if(open > 1) return g_fail("Not enough values\0" "Fill in three of the four");
     if(!open) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
+    double M = gv['M'], C = gv['C'], R = gv['R'], N = gv['N'];
     if(R > C || R > M) return g_fail("Marked among those\0" "can't be more than were marked or caught");
     if(C > N || M > N) return g_fail("Total number there\0" "is less than were caught");
     sci_line("The marked fraction is the same in the sample and in all of them:");
-    sci_line(SFRAC("%s", "%s") "=" SFRAC("%s", "%s"), isnan(M) ? "M" : st_n(M), isnan(N) ? "N" : st_n(N), isnan(R) ? "m" : st_n(R), isnan(C) ? "n" : st_n(C));
-    if(isnan(N)) { g_ln("N=" SFRAC("%S" S_X "%S", "%S") "=%S", M, C, R, M * C / R); cap_ans("Total number there", M * C / R); }
-    else if(isnan(M)) { g_ln("M=" SFRAC("%S", "%S") S_X "%S=%S", R, C, N, R * N / C); cap_ans("Marked the first time", R * N / C); }
-    else if(isnan(C)) { g_ln("n=" SFRAC("%S" S_X "%S", "%S") "=%S", R, N, M, R * N / M); cap_ans("Caught 2nd time", R * N / M); }
-    else { g_ln("m=" SFRAC("%S", "%S") S_X "%S=%S", M, N, C, M * C / N); cap_ans("Marked among those", M * C / N); }
+    g_ln(isnan(M) ? SFRAC("M", "%[N]") "=" SFRAC("%[R]", "%[C]") : isnan(N) ? SFRAC("%[M]", "N") "=" SFRAC("%[R]", "%[C]")
+         : isnan(R) ? SFRAC("%[M]", "%[N]") "=" SFRAC("m", "%[C]") : SFRAC("%[M]", "%[N]") "=" SFRAC("%[R]", "n"));
+    if(isnan(N)) { g_ln("N=" SFRAC("%[M]" S_X "%[C]", "%[R]") "=%[M*C/R]"); cap_ans("Total number there", g_e("M*C/R")); }
+    else if(isnan(M)) { g_ln("M=" SFRAC("%[R]", "%[C]") S_X "%[N]=%[R*N/C]"); cap_ans("Marked the first time", g_e("R*N/C")); }
+    else if(isnan(C)) { g_ln("n=" SFRAC("%[R]" S_X "%[N]", "%[M]") "=%[R*N/M]"); cap_ans("Caught 2nd time", g_e("R*N/M")); }
+    else { g_ln("m=" SFRAC("%[M]", "%[N]") S_X "%[C]=%[M*C/N]"); cap_ans("Marked among those", g_e("M*C/N")); }
     sci_check("An estimate. Assumed: none born, died, came or left in between");
     sci_check("Assumed: the marks stay on, and the marked ones have mixed in with the rest");
     return true;
@@ -1785,14 +1777,15 @@ static sci_field_t const idx_f[] = {
 };
 static bool index_no(void)
 {
-    double B = sci_v('B'), V = sci_v('V'), I = sci_v('I');
-    int open = isnan(B) + isnan(V) + isnan(I);
+    g_get("BVI");
+    int open = g_un("BVI");
     if(open > 1) return g_fail("Not enough values\0" "Fill in two of the three");
     if(!open) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
     sci_line("Index number=" SFRAC("value now", "value in the base year") S_X "100");
-    if(isnan(I)) { I = V / B * 100; g_ln("  =" SFRAC("%S", "%S") S_X "100=%S", V, B, I); st_ans0("Index number now", I); }
-    else if(isnan(V)) { V = B * I / 100; g_ln("Value now=" SFRAC("%S", "100") S_X "%S=%S", I, B, V); st_ans0("Value now", V); }
-    else { B = V / I * 100; g_ln("Value in base year=" SFRAC("%S", "%S") S_X "100=%S", V, I, B); st_ans0("Value in base year", B); }
+    if(isnan(gv['I'])) { g_let("I=V/B*100"); g_ln("  =" SFRAC("%[V]", "%[B]") S_X "100=%[I]"); st_a("Index number now", "I"); }
+    else if(isnan(gv['V'])) { g_let("V=B*I/100"); g_ln("Value now=" SFRAC("%[I]", "100") S_X "%[B]=%[V]"); st_a("Value now", "V"); }
+    else { g_let("B=V/I*100"); g_ln("Value in base year=" SFRAC("%[V]", "%[I]") S_X "100=%[B]"); st_a("Value in base year", "B"); }
+    double I = gv['I'];
     if(I == 100) sci_check("100: no change since the base year");
     else sci_check("%s since the base year: %s %s %%", I > 100 ? "Up" : "Down", I > 100 ? "an increase of" : "a decrease of", st_n(fabs(I - 100)));
     return true;

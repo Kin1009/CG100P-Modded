@@ -4,24 +4,39 @@
 
 //--- Numbers as a GCSE answer writes them -----------------------------------------------------
 
-static char const *nn(double v)             /* whole numbers in full, others up to 7 figures */
+/* whole numbers in full; others up to 7 figures or, st, as the statistics write them: 5 figures, 2 decimals from 1000 up */
+static char const *g_num(double v, bool st)
 {
-    static char t[16][32];                  /* (the text stays for 16 calls: one held longer is copied) */
+    static char t[40][32];                  /* (the text stays for 40 calls: one held longer is copied) */
     static int k;
-    k = (k + 1) & 15;
-    if(fabs(v) < 1e13 && fabs(v - round(v)) <= 1e-11 * fabs(v)) snprintf(t[k], sizeof t[0], "%.0f", round(v) + 0.0);
-    else snprintf(t[k], sizeof t[0], "%s", sci_n(v, -7));
+    double a = fabs(v);
+    char *o = t[k = (k + 1) % 40];
+    if(a < 1e13 && fabs(v - round(v)) <= (st ? 1e-10 * (a > 1 ? a : 1) : 1e-11 * a)) snprintf(o, sizeof t[0], "%.0f", round(v) + 0.0);
+    else if(st && a >= 1e3) snprintf(o, sizeof t[0], "%.2f", v);
+    else snprintf(o, sizeof t[0], "%s", sci_n(v, st ? 0 : -7));
+    return o;
+}
+static char const *nn(double v) { return g_num(v, false); }
+static char const *g_brk(double v, char const *s)       /* after a sign: a negative in brackets */
+{
+    static char t[8][36];
+    static int k;
+    if(!(v < 0)) return s;
+    k = (k + 1) & 7;
+    snprintf(t[k], sizeof t[0], "(%s)", s);
     return t[k];
 }
 /* sci_fail with both lines in one text: one address less a call */
 static bool g_fail(char const *two) { return sci_fail(two, two + strlen(two) + 1); }
 static char const *st_n(double v);
 /* sci_line with numbers in it: %N a double as nn writes it, %S as st_n does; %s %c %d %ld as they are */
-/* %N a number, %S one as the statistics write it, %{a*s(B)} a sum worked out from the values by letter (g_e, sci_gcse_geo.inc) */
+/* %N a number, %S one as the statistics write it; %{a*s(B)} a sum worked out from the values by letter (g_e, sci_gcse_geo.inc),
+   %[a*b] one as the statistics write it, %<a> a probability */
 static double gv[128], g_e(char const *);
 static char const *gp;
 static void g_get(char const *), g_let(char const *);
 static int g_un(char const *);
+static char const *st_p(double);
 static void g_ln(char const *f, ...)
 {
     char t[240], b[24];
@@ -33,6 +48,8 @@ static void g_ln(char const *f, ...)
         b[0] = *f; b[1] = 0;
         if(*f == '%') switch(*++f) {
             case '{': s = nn(g_e(f + 1)); f = gp; break;
+            case '[': s = st_n(g_e(f + 1)); f = gp; break;
+            case '<': s = st_p(g_e(f + 1)); f = gp; break;
             case 'N': s = nn(va_arg(a, double)); break;
             case 'S': s = st_n(va_arg(a, double)); break;
             case 's': s = va_arg(a, char const *); break;
@@ -48,14 +65,7 @@ static void g_ln(char const *f, ...)
     t[n] = 0;
     sci_line("%s", t);
 }
-static char const *nb(double v)             /* after a sign: a negative in brackets */
-{
-    static char t[8][36];
-    static int k;
-    k = (k + 1) & 7;
-    snprintf(t[k], sizeof t[0], v < 0 ? "(%s)" : "%s", nn(v));
-    return t[k];
-}
+static char const *nb(double v) { return g_brk(v, nn(v)); }
 static char const *n_std(double v)          /* standard form, as a line draws it */
 {
     static char t[4][48];
@@ -107,20 +117,25 @@ static void n_low(char const *name, double p)
 
 static long n_gcd(long a, long b) { while(b) { long t = a % b; a = b; b = t; } return a < 0 ? -a : a; }
 /* v as p/q, q up to 100000; false: none */
-static bool n_frac(double v, long *p, long *q)
+/* v as p/q, q up to most and p up to 20,000 times that; false: none */
+static bool g_frac(double v, double tol, double off, double most, double *p, double *q)
 {
-    double a = fabs(v), x = a;
-    long h0 = 0, h1 = 1, k0 = 1, k1 = 0;
-    if(a > 1e9) return false;
-    for(int i = 0; i < 20; i++) {
-        double f = floor(x + 1e-9);
-        double h = f * h1 + h0, k = f * k1 + k0;
-        if(k > 100000 || h > 2e9) return false;
-        h0 = h1; h1 = (long)h; k0 = k1; k1 = (long)k;
-        if(fabs((double)h1 / k1 - a) <= 1e-11 * (a + 1e-6)) { *p = v < 0 ? -h1 : h1; *q = k1; return true; }
+    double a = fabs(v), x = a, h0 = 0, h1 = 1, k0 = 1, k1 = 0;
+    for(int i = 0; i < 24 && a <= 1e9; i++) {
+        double f = floor(x + 1e-9), h = f * h1 + h0, k = f * k1 + k0;
+        if(k > most || h > most * 2e4) return false;
+        h0 = h1; h1 = h; k0 = k1; k1 = k;
+        if(fabs(h1 / k1 - a) <= tol * (a + off)) { *p = v < 0 ? -h1 : h1; *q = k1; return true; }
         x = 1 / (x - f);
     }
     return false;
+}
+static bool n_frac(double v, long *p, long *q)
+{
+    double a, b;
+    if(!g_frac(v, 1e-11, 1e-6, 1e5, &a, &b)) return false;
+    *p = (long)a; *q = (long)b;
+    return true;
 }
 static char const *n_fr(double v)           /* a fraction, or the decimal when it is none */
 {
@@ -683,29 +698,32 @@ static sci_field_t const simr_f[] = {
 };
 static bool simplify_ratio(void)
 {
-    double r[4], sum = 0;
+    double r[4];
     int n = n_parts(r, "ABCD");
     if(!n) return false;
-    for(int i = 0; i < n; i++) { char b[8]; snprintf(b, sizeof b, "%s", n_th[i]); n_sum("ABCD"[i], b); sum += r[i]; }
+    char b[48];
+    gv['s'] = 0;
+    for(int i = 0; i < n; i++) { snprintf(b, sizeof b, "%s", n_th[i]); n_sum("ABCD"[i], b); gv['s'] += r[i]; }
     n_ratio_ans("Simplest form", r, n);
     if(n == 2) {
-        char b[48];
-        g_ln("1 : n: " SFRAC("%N", "%N") "=%N", r[1], r[0], r[1] / r[0]);
-        snprintf(b, sizeof b, "1 : %s", nn(r[1] / r[0]));
+        gv['a'] = r[0];
+        gv['b'] = r[1];
+        g_ln("1 : n: " SFRAC("%{b}", "%{a}") "=%{b/a}");
+        snprintf(b, sizeof b, "1 : %s", nn(g_e("b/a")));
         sci_ans_text("As 1 : n", b);
-        g_ln("n : 1: " SFRAC("%N", "%N") "=%N", r[0], r[1], r[0] / r[1]);
-        snprintf(b, sizeof b, "%s : 1", nn(r[0] / r[1]));
+        g_ln("n : 1: " SFRAC("%{a}", "%{b}") "=%{a/b}");
+        snprintf(b, sizeof b, "%s : 1", nn(g_e("a/b")));
         sci_ans_text("As n : 1", b);
-        g_ln("1st as a %% of the 2nd=" SFRAC("%N", "%N") S_X "100=%N %%", r[0], r[1], r[0] / r[1] * 100);
-        g_ln("2nd as a %% of the 1st=" SFRAC("%N", "%N") S_X "100=%N %%", r[1], r[0], r[1] / r[0] * 100);
-        n_ans("1st as a % of the 2nd", r[0] / r[1] * 100, "%");
-        n_ans("2nd as a % of the 1st", r[1] / r[0] * 100, "%");
+        g_ln("1st as a %% of the 2nd=" SFRAC("%{a}", "%{b}") S_X "100=%{a/b*100} %%");
+        g_ln("2nd as a %% of the 1st=" SFRAC("%{b}", "%{a}") S_X "100=%{b/a*100} %%");
+        n_pc("1st as a % of the 2nd", "a/b*100");
+        n_pc("2nd as a % of the 1st", "b/a*100");
     }
     for(int i = 0; i < n; i++) {
-        g_ln("%s out of the total=" SFRAC("%N", "%N") "=%s=%N %%", n_th[i], r[i], sum, n_fr(r[i] / sum), r[i] / sum * 100);
-        char b[32];
+        gv['r'] = r[i];
+        g_ln("%s out of the total=" SFRAC("%{r}", "%{s}") "=%s=%{r/s*100} %%", n_th[i], n_fr(g_e("r/s")));
         snprintf(b, sizeof b, "%s as a %% of the total", n_th[i]);
-        n_ans(b, r[i] / sum * 100, "%");
+        n_pc(b, "r/s*100");
     }
     return true;
 }
