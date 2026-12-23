@@ -90,8 +90,32 @@ def form(t, *f):
     return ks + ['NEXTTAB']
 def cmd(w, *args): return ['HOME', 'CATALOG'] + word(w) + ['EXE'] + sum((tok(v) + ['EXE'] for v in args), []) + (['EXE'] if len(args) > 1 else [])
 R, DISC, TRIG, TAN, CIR, SEQ = 'r sin', 'discriminant', 'trig eq', 'tangent and', 'circle c', 'sequence p'
+SP = 'stationary points'
+REG = '0.1 0.2 0.15 0.05 0.1 0.08 0.12 0.2'.split()      # Venn Diagram's rows: A B C AB AC BC ABC outside
+DISCX = ['HOME', 'CATALOG'] + word('discrete random') + 'DOWN DOWN EXE 1 0 COMMA 2 0 COMMA 3 0 COMMA 4 0 COMMA 5 0 EXE'.split() + ' COMMA '.join('ALPHA LPAR DIV %d 0' % k for k in range(1, 6)).split() + ['EXE', 'NEXTTAB']
+SHOWN = PICK + word(SP) + ['EXE'] + 'FRAC 1 2 XTT SQUARE PLUS XTT MINUS 1 6 SQRT XTT RIGHT DOWN 4 XTT SQRT XTT RIGHT RIGHT EXE EXE DOWN EXE DOWN DOWN DOWN'.split()     # typed is dy/dx; Show it is at=
 Qs = [  # (question, board 0 AQA, 1 Edexcel, 2 both; keys, answers, lines of the Working, what must not be there[, Radian])
     ('3sin 2x+4cos 2x', 2, form(R, '3sin(2x)+4cos(2x)', 0, *[None] * 7), ['5sin(2x+53.13', 'Max=5 at x=18.43', 'Min=-5 at x=108.43'], ['2x=36.86989765°, so x=18.43494882°'], ['at x=36.8', 'at x=216.8', 'where x=2x']),
+    # 9MA0/02 October 2020, sat blind: 13(a), 7(b), 11, 16
+    ('range with ln in the bottom', 2, cmd('fnrange', 'frac{3ln(x)-7}{ln(x)-2},0,100'), [], ['undefined at x = 0 and x = e²', '3, ∞)'], ['-∞<f(x)<∞'], 1),
+    ('range, rt x: 1/2 and not 0.5000026', 2, cmd('fnrange', 'frac{sqrt{x}+2}{2sqrt{x}-3},0'), [], ['(-∞, -(2)÷(3)] ∪ ((1)÷(2), ∞)'], ['0.50000'], 1),
+    ('range, e^x in the bottom', 2, cmd('fnrange', 'frac{1}{e^{x}-2},0,3'), [], ['undefined at x = ln(2)', '(-∞, -1]'], [], 1),
+    ('7(b): x = (4/3-rt x/12)^(2/3)', 1, SHOWN + tok('(frac{4}{3}-frac{sqrt{x}}{12})^{frac{2}{3}}') + ['EXE', 'NEXTTAB'], ['Not shown: it fits the turning'], [], ['does not rearrange', 'check what is typed']),
+    ('7(b) typed wrong', 1, SHOWN + tok('(frac{5}{3}-frac{sqrt{x}}{12})^{frac{2}{3}}') + ['EXE', 'NEXTTAB'], ['Not shown: check what is typed'], [], ['x as asked', 'does not rearrange']),
+    ('a form that fits by numbers only', 1, SHOWN + tok('(frac{16sqrt{x}-x}{12})^{frac{1}{2}}') + ['EXE', 'NEXTTAB'], ['hown'], [], ['does not rearrange', 'it does not fit']),
+    ('a corner is no inflection', 1, form(SP, '2abs{x+4}-5', *[None] * 7), ['Min', '(-4, -5)'], ['Increasing (dy/dx>0): x>-4', 'none (a corner)'], ['Inflection']),
+    ('a corner that is no turning point', 1, form(SP, 'abs{x-1}+2x', *[None] * 7), ['No stationary points'], [], ['x = 1: y = 2']),
+    ('two corners', 1, form(SP, 'abs{x²-4}', *[None] * 7), ['(-2, 0)', '(0, 4)', '(2, 0)'], [], ['Inflection']),
+    ('a real inflection stays', 1, form(SP, 'x^{4}-6x²', *[None] * 7), ['Inflection x='], ['x = -1. It is >0 before and <0 after'], []),
+    ('proof: n² and 3, every case', 2, form('proof', 'N²', 2, '3', *[None] * 5), ['Not true: n=3p+1', 'Always 3k or 3k+1'], ['Case 3: n=3p+2', 'So it is always 3k or 3k+1, k an integer'], []),
+    # 9MA0/31 October 2020, sat blind: Q1(d), Q4(a), Q5(d). Regions: P(C)=.45, B in C .2, A or B .65, A .37, A and B .17
+    ('Venn: find P(not B given C)', 1, form('venn', *REG, None, 0, 0, None, 0, None, 31, None, None), ["P(B'|C)=(5)÷(9)=0.5556"], ["P(B'|C)=(P(B'æÄC))÷(P(C))", "P(B'|C)=(0.25)÷(0.45)=5/9"], []),
+    ('Venn: P(not B given not A)', 1, form('venn', *REG, None, 0, 0, None, 0, None, 26, None, None), ["P(B'|A')=(5)÷(9)=0.5556"], ["P(B'|A')=(0.35)÷(0.63)=5/9"], []),
+    ('Venn: P(not (A or B))', 1, form('venn', *REG, None, 0, 0, None, 0, None, 21, None, None), ["P((A∪B)')=0.35"], [], []),
+    ('Venn: P(not B given C) given as 0.4', 1, form('venn', 'Q', '0.2', 'P', *REG[3:], None, 0, 31, '0.4', 0, None, 0, None, None), ['p=(1)÷(30)=0.03333'], ["P(B'|C)=(p+0.1)÷(p+0.3)=0.4"], []),
+    ('Discrete X: the terms of the sum', 1, DISCX, ['k=(600)÷(137)'], ['(k)÷(10)+(k)÷(20)+(k)÷(30)+(k)÷(40)+(k)÷(50) = 1\nProbabilities add up to 1: (137k)÷(600) = 1'], []),
+    ('Discrete X on AQA as it was', 0, DISCX, ['k=(600)÷(137)'], ['Probabilities add up to 1: (137k)÷(600) = 1'], ['(k)÷(10)+']),
+    ('the median above 2', 1, form('normal distribution', '5', '3.5', None, None, 0, '0.5', *[None] * 7, '2', None, None), ['x=5.87'], [], []),
     ('plain x', 2, form(R, '3sin(x)-4cos(x)', 0, *[None] * 7), ['Max=5 at x=143.1301024', 'Min=-5 at x=323.1301024'], ['sin(x+α) is greatest (1) when\nx=143.1301024°; least (-1) when x=323.1301024°'], []),
     ('plain x, the minus in front', 2, form(R, '-3sin(x)-4cos(x)', 0, *[None] * 7), ['Max=5 at x=216.8698976', 'Min=-5 at x=36.86989765'], ['sin(x+α) is least (-1) when'], []),
     ('plain t', 2, form(R, '3cos(T)+4sin(T)', 3, *[None] * 7), ['Max=5 at t=53.13010235'], ['cos(t-α) is greatest (1) when'], []),
@@ -156,6 +180,15 @@ for q in qs:
     for t in ans: check('%s: %s' % (n, t), norm(t) in a, a)
     for t in lines: check('%s: Working %s' % (n, t), norm(t) in w, w)
     for t in never: check('%s: no %s' % (n, t), norm(t) not in a and norm(t) not in w, 'found')
+#--- words that lead there, on Edexcel (9MA0/31 October 2020 Q5(d), Q3(a))
+def frame(ks, b=1): return ' | '.join(run(ks, b)['frames'][-1])
+for w in ('median', 'quartile', 'percentile'):
+    if ONLY in w: t = frame(['HOME', 'CATALOG'] + word(w)); check('search %s: Normal Distribution' % w, 'Normal Distribution' in t, t)
+if ONLY in 'range notes':
+    ks = ['HOME', 'CATALOG'] + word('extrapolation') + ['EXE']
+    t = ' '.join(' '.join(x for f in run(ks + ['DOWN'] * 60)['frames'] for x in f).split())
+    check('notes: what a range is', 'the largest value minus the smallest' in t, t[-600:])
+    check('notes: values added near the mean', 'Values added close to the mean' in t, t[-600:])
 #--- R Form's Working, every line and nothing else: plain x, 2x, x/2, a phase; the four forms; all signs; both boards
 def g10(v):
     s = '%.10g' % v
