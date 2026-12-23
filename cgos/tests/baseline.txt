@@ -117,6 +117,7 @@ v101worktest 543 543
 v101phototest 190 190
 v101indextest 549 549
 v101tlbtest 42 42
+loadertest 7 7
 v101mergetest 453 453
 v101sheettest 407 410
 v101probsimtest 360 365
