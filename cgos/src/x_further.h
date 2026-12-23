@@ -31,6 +31,14 @@ typedef struct { cx r, i; } cz_t;           /* a complex number's parts */
 typedef struct { cx m[12]; int r, c; } fm_t; /* a matrix, row by row */
 
 static cx sm(cx e) { return e && !cas_error ? cas_simplify(e) : 0; }
+/* worked out at once: sm(c_div(a, b)) and so on */
+static __attribute__((noinline)) cx sdiv(cx a, cx b) { return sm(c_div(a, b)); }
+static __attribute__((noinline)) cx smul(cx a, cx b) { return sm(c_mul(a, b)); }
+static __attribute__((noinline)) cx ssub(cx a, cx b) { return sm(c_sub(a, b)); }
+static __attribute__((noinline)) cx sadd(cx a, cx b) { return sm(c_add(a, b)); }
+static __attribute__((noinline)) cx sneg(cx a) { return sm(c_neg(a)); }
+static __attribute__((noinline)) cx sexpand(cx a) { return sm(cas_expand(a)); }
+static __attribute__((noinline)) cx ssubst(cx a, int s, cx v) { return sm(cas_subst(a, s, v)); }
 static cx Ii(void) { return c_sym(S_I); }
 static cx Pi(void) { return c_sym(S_PI); }
 

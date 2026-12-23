@@ -65,6 +65,10 @@ bool fail(char const *title, char const *why, int field)
     e_field = field;
     return false;
 }
+bool solved(void) { return !cas_error || fail("Math ERROR", NULL, -1); }
+void next_head(char const *t) { next_part(); head(t); }
+void answer_part(char const *t) { answer_text(plab(t)); }
+cx dbl(cx a) { return c_mul(c_int(2), a); }
 
 //--- Rows ----------------------------------------------------------------------------------
 
@@ -297,15 +301,18 @@ bool cas_ready(void)
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
     return true;
 }
+uint32_t xs_read;
 cx parse(char const *s, int f, bool *ok)
 {
     if(!*ok) return 0;
+    if(f >= 0 && f < 32) xs_read |= 1u << f;
     cx e = cas_parse(s);
     if(!e || cas_error) { *ok = fail("Syntax ERROR", "Check each field", f); return 0; }
     return e;
 }
 bool value_of(char const *s, double *v, int f, char const *what)
 {
+    if(f >= 0 && f < 32) xs_read |= 1u << f;
     int r = lt_value(s, v);             /* (a letter: refused, or its stored value, which the form shows: letters.h) */
     if(r == LT_LETTER) return fail(LT_TITLE, LT_WHY, f);
     if(r != LT_OK || !isfinite(*v)) return fail("Syntax ERROR", what, f);
@@ -2393,6 +2400,7 @@ static bool t_slope(A, uint8_t const *ch)
         for(int i = 0; i < fm->nf; i++) v[k][i] = isnan(kn[i]) && rc[k] == XF_OK ? sol[0][i] : kn[i];
     }
     free(sol);
+    if(kn[P] == 0) NOT_USED(B);
     bool up = rc[0] == XF_OK, down = rc[1] == XF_OK, rest = false;
     if(ch[9] == 0) {
         if(!isnan(kn[AC])) form = kn[AC] > 0 ? 2 : kn[AC] < 0 ? 3 : up ? 2 : 3;
@@ -2408,6 +2416,7 @@ static bool t_slope(A, uint8_t const *ch)
                       ? (kn[T] == 0 ? "About to move: friction acts against it" : form == 2 ? "About to move up the slope: friction acts down it" : "About to move down the slope: friction acts up it")
                       : kn[T] == 0 ? "It moves: friction acts against it" : form == 2 ? "It moves up the slope: friction acts down it" : "It moves down the slope: friction acts up it";
         bool ok = t_mech(a, form, map_slope, 9);
+        if(kn[P] == 0) NOT_USED(B);
         if(ok && isnan(kn[AC]) && fabs(v[form - 2][AC]) < 1e-9) answer_text("a=0: constant speed");
         mech_none = -1;
         mech_note = NULL;
@@ -4565,6 +4574,7 @@ static bool pt_of(char const *s, cx *o, int f)
     char t[200];
     int n = (int)strlen(s), d = 0;
     if(n >= (int)sizeof t) return fail("Syntax ERROR", "Type the point as (x,y)", f);
+    if(f >= 0 && f < 32) xs_read |= 1u << f;
     strcpy(t, s);
     char *p = t;
     if(t[0] == '(' && t[n - 1] == ')') { t[n - 1] = 0; p++; }
@@ -5377,6 +5387,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
 {
     LATE(solve);
     sink = s;
+    xs_read = 0;
     part = 'a';
     np_used = false;
     xs_carry_clear();
@@ -5453,6 +5464,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
         ok = xa_solve(a, ch, t - XS_IMAGE); break;       /* x_alg.c */
     default: ok = t >= XS_FCI && t <= XS_FSAY ? t_fstats_ready(t, a, ch) : t >= XS_MDIM && t <= XS_MSAY ? t_fmech(t, a, ch) : t_further(t, a, ch);     /* V110FMPURE, V110FMSTATS, V110FMMECH */
     }
+    if(t == XS_VARACC && !(xs_read & 0xF0)) NOT_USED(3);     /* (a start time with no value at it) */
     if(t == XS_DE && !ok && e_field >= 0) e_field++;    /* (its rows are counted from the second) */
     map_dep = NULL;
     if(!ok) xs_carry_clear();
