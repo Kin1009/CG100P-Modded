@@ -1049,6 +1049,11 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 return true;
             }
             r = cas_factor(a);
+            if(r && !cas_error && unknowns(a) > 1) {        /* GCSE: 3x^2(5x+y), (a-b)(a+b): it came back unchanged */
+                cx t = cas_factor_letters(a);
+                if(t) r = t;
+                if(t && c_type(t) == C_ADD) strcpy(cas_note, "It does not factorise");
+            }
             break; }
         case OP_SOLVE: {
             int v = arg_symbol(&s, cas_main_symbol(a));
@@ -1864,6 +1869,11 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     if(ok == 1) snprintf(t, sizeof t, "Identity");
                     else if(ok == 2) { snprintf(t, sizeof t, "Identity"); cas_work("Equal at every value tried (not proved by algebra)", 0); }
                     else snprintf(t, sizeof t, "Not an identity");
+                    if(!ok) {               /* GCSE: letters to find in one side ((a-3)x^2+2b = 5x^2+12) */
+                        cx t = cas_target_letters(a, e[0], v);
+                        if(!t) t = cas_target_letters(e[0], a, v);
+                        if(t) { cas_work("An identity when:", t); r = t; break; }
+                    }
                     if(!ok) { char u[64]; snprintf(u, sizeof u, "They differ at %s", num); cas_work(u, 0); }
                     cursor_t c = { out, 0 };
                     m2_insert_string(&c, t);
