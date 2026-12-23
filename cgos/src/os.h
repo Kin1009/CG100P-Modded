@@ -239,6 +239,26 @@ void theme_popup_rect(int x0, int y0, int x1, int y1);
 
 /* V110POLISH: the status bar's busy icon (busy.c): turn phase of it, drawn in VRAM; a storage call says when it
    writes; busy_quiet: a save nobody asked for shows none */
+/* V200STOP (busy.c): work that may take over WORK_SHOW_MS. work_begin() .. work_end() around it (they nest: the outer one
+   counts); work_stop() in its loops: true once AC or SHIFT AC was pressed: stop and give back what was taken. The
+   evaluators (ev_*, cas_*) ask by themselves and fail then. After work_end() != 0 nothing of the work may be kept or
+   shown as an answer: put back what it changed, then work_break(how, behind): Casio's "Break". The AC that stopped it
+   is used up. The turning icon comes by itself; no work draws its own */
+enum { WORK_BREAK = 1, WORK_OFF };
+extern uint8_t volatile work_halt;
+extern uint8_t work_on;
+extern bool volatile work_in_giac;     /* giac works: the tick turns the icon, nothing else asks (keywait.c) */
+void work_tick(void);
+void work_begin(void);
+bool work_look(void);
+int work_end(void);
+void work_break(int how, void (*behind)(void));
+void work_key_used(void);       /* keywait.c */
+static inline bool work_stop(void) { return work_on && work_look(); }
+#ifdef M2_HOST
+void sim_work_begin(void);      /* sim.c: SIM_STOPAT, SIM_LOOKMS */
+void sim_work_look(void);
+#endif
 void busy_draw(int phase);
 bool busy_file(int what);
 void busy_start(void);

@@ -839,6 +839,7 @@ static bool giac_command(char const *s, expr_t *out, int *code)
     }
     int r = giac_line(s, text, sizeof text);
     if(r == GIAC_LINE_SYNTAX) { *code = EV_SYNTAX; return true; }
+    if(r == GIAC_LINE_BREAK && cas_stopped()) { *code = EV_STOP; return true; }       /* V200STOP: calc.c says Break */
     if(r == GIAC_LINE_BREAK) { *code = EV_MATH; ev_reason = "Stopped (AC)"; return true; }
     if(r != GIAC_LINE_OK) {
         static char why[72];

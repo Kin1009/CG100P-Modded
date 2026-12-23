@@ -1563,6 +1563,27 @@ long long sim_instructions(void)
     if(fd < 0 || read(fd, &v, sizeof v) != sizeof v) v = 0;
     return v;
 }
+/* V200STOP: SIM_STOPAT=N[:W[:off]]: AC at the N-th look of the W-th work (0 or none given: every one; "off": SHIFT AC);
+   SIM_LOOKUS=US: a look takes that long (the clock stands still otherwise); SIM_WORKLOG=1: each work's looks */
+static long work_n, work_looks;
+void sim_work_begin(void)
+{
+    if(work_n && getenv("SIM_WORKLOG")) fprintf(stderr, "WORK %ld %ld\n", work_n, work_looks);
+    work_n++;
+    work_looks = 0;
+}
+void sim_work_look(void)
+{
+    static long us;
+    char const *s = getenv("SIM_STOPAT"), *t = getenv("SIM_LOOKUS");
+    work_looks++;
+    if(t && (us += atol(t)) >= 1000) { sim_now += us / 1000; us %= 1000; }
+    if(!s) return;
+    long at = atol(s), w = 0;
+    char const *c = strchr(s, ':');
+    if(c) w = atol(c + 1);
+    if(work_looks == at && (!w || w == work_n)) work_halt = strstr(s, "off") ? WORK_OFF : WORK_BREAK;
+}
 /* V110PYTHON: the next key while a Python script runs (src/py_run.c): as the keyboard gives it, no filter; none
    left: the picture */
 int sim_key_running(void)

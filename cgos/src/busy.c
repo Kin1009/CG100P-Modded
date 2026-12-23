@@ -53,3 +53,83 @@ bool busy_file(int what)
 }
 
 void busy_start(void) { cg_file_busy = busy_file; }
+
+/* V200STOP: work that may take long, in one place (os.h: work_begin, work_stop, work_end).
+   Measured on OS 02.20: the ring is there as soon as the work starts and turns once a second; AC ends the work at once
+   with "Break", and what was typed stays. Here it comes after WORK_SHOW_MS, so that work nobody waits for does not
+   flash it. AC is seen by the tick's interrupt (keywait.c watch(), every 16 ms), a short tap too; the work asks for it
+   with work_stop() wherever it goes round. Once stopped every evaluator fails at once until work_end(), so the loops
+   above them run out by themselves and give back what they took; whoever began the work drops the half answer. */
+#define WORK_SHOW_MS 100
+#define WORK_TURN_MS 1000
+uint8_t volatile work_halt;
+uint8_t work_on;
+static uint8_t looks, work_phase;
+static bool work_bar, work_shown;
+static uint32_t work_next;
+
+static void work_icon(void)
+{
+    int x = busy_x(), y = FR_Y + 1;
+    uint16_t keep[22][30];              /* VRAM stays the program's, half a screen perhaps: only the panel has the ring */
+    for(int j = 0; j < 22; j++) memcpy(keep[j], gint_vram + DWIDTH * (y + j) + x, sizeof keep[j]);
+    busy_draw(work_phase++);
+    work_shown = theme_busy = true;
+    cg_update_rect(x, y, x + 29, y + 21);
+    for(int j = 0; j < 22; j++) memcpy(gint_vram + DWIDTH * (y + j) + x, keep[j], sizeof keep[j]);
+}
+
+void work_begin(void)
+{
+    if(work_on++) return;
+    work_halt = 0;
+    looks = work_phase = 0;
+    work_shown = false;
+    work_bar = theme_status_bar();
+    work_next = cg_ms() + WORK_SHOW_MS;
+#ifdef M2_HOST
+    sim_work_begin();
+#endif
+}
+
+static void work_turn(void)
+{
+    uint32_t now = cg_ms();
+    if((int32_t)(now - work_next) < 0) return;
+    work_next = now + WORK_TURN_MS;
+    if(work_bar) work_icon();
+}
+/* from the tick's interrupt while giac works: the program itself draws nothing then */
+bool volatile work_in_giac;
+void work_tick(void) { if(work_on && work_in_giac && !work_halt) work_turn(); }
+
+bool work_look(void)
+{
+    if(!work_on) return false;
+    if(work_halt) return true;
+#ifdef M2_HOST
+    sim_work_look();
+    if(work_halt) return true;
+#endif
+    if(++looks & 3) return false;       /* (the clock and the icon: one look in four) */
+    work_turn();
+    return false;
+}
+
+/* 0: the work is done; WORK_BREAK: AC; WORK_OFF: SHIFT AC (no message: the calculator goes off at the next key wait) */
+int work_end(void)
+{
+    if(!work_on || --work_on) return work_halt;
+    int how = work_halt;
+    work_halt = 0;
+    if(work_shown) {                    /* the bar as the screen has it, if nothing is drawn after this */
+        int x = busy_x(), y = FR_Y + 1;
+        work_shown = theme_busy = false;
+        if(theme_status_bar()) cg_update_rect(x, y, x + 29, y + 21);
+    }
+    if(how == WORK_BREAK) work_key_used();
+    return how;
+}
+
+/* the message, over what behind() draws */
+void work_break(int how, void (*behind)(void)) { if(how == WORK_BREAK && !work_on) popup_message("Break", NULL, behind); }

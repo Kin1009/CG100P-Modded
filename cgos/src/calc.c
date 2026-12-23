@@ -2245,6 +2245,35 @@ static void fmin_working(entry_t *h, char const *ascii)
     cas_work_nrows = 0;
 }
 
+static void entry_drop(entry_t *h)       /* an answer and what goes with it (not the line) */
+{
+    if(h->res) m2_free(h->res);
+    mat_drop(&h->val);
+    for(int i = 0; i < h->nwork; i++) m2_free(h->work[i]);
+    free(h->work);
+    if(h->exact) m2_free(h->exact);
+}
+/* V200STOP: AC (or SHIFT AC: no message) while the line was worked out: the line stays, the cursor before what was going
+   round (measured: the sum's or integral's own expression), and Ans, the letters and the history are as they were */
+static int stopped_line(int how, expr_t *e_line, char const *ascii, bool active, value_t const *ans)
+{
+    bool inner = false;
+    int off = ev_error_at(ascii, &inner);
+    ev_ans = *ans;
+    cas_ans_back();
+    if(ev_stored >= 0) { ev_vars[ev_stored] = ev_stored_was; ev_stored = -1; }
+    for(int i = 0; i < cas_work_nrows; i++) m2_free(cas_work_rows[i]);
+    free(cas_work_rows);
+    cas_work_rows = NULL;
+    cas_work_nrows = 0;
+    hist_err_cur.e = NULL;
+    if(hist_quiet) return EV_STOP;
+    if(off >= 0 && !m2_ascii_cursor(e_line, ascii, off, false, &hist_err_cur)) hist_err_cur.e = NULL;
+    work_break(how, draw_screen);
+    if(active && hist_err_cur.e) cur = hist_err_cur;
+    return EV_STOP;
+}
+
 static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *matwin)
 {
     char ascii[256];
@@ -2266,9 +2295,13 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         if(strcmp(was, ascii) && active) { cur.e = e_line; cur.pos = e_line->n; }
     }
     expr_t *res = m2_new(NULL, 0, false);
-    int e = EV_SYNTAX;
+    int e = EV_SYNTAX, how;
     ev_reason = NULL;
     dist_warn.pending = false;
+    value_t ans_was = ev_ans;
+    cas_ans_keep();
+    ev_stored = -1;
+    work_begin();
     bool symbolic = !long_exp && cas_line(ascii, res, &e);     /* expand(, factor(, solve(, diff( ...: cas_cmd.c */
     if(!long_exp && !symbolic && os_extras && solvable_line(ascii)) {
         /* CG100+: an equation with EXE alone is solved, as solve( would */
@@ -2278,10 +2311,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         symbolic = cas_line(eq, res, &e);
     }
     if(!long_exp && !symbolic) {
-        ev_can_stop = true;
         e = ev_line(ascii, res);
-        ev_can_stop = false;
-        if(e == EV_STOP) { m2_free(res); return e; }        /* V200SNAP: the line is there at ON, to run again */
     }
     {   /* NOV4FIX2: FMin(f,0,350,,) says why (+ on) */
         extern char const fn_commas_why[];
@@ -2304,7 +2334,13 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
             free(big);
         }
     }
-    if(e) {
+    if(e || work_stop()) {
+        how = work_end();
+        if(how) {                           /* V200STOP */
+            if(matres) mat_drop(&matval);
+            m2_free(res);
+            return stopped_line(how, e_line, ascii, active, &ans_was);
+        }
         m2_free(res);
         if(hist_quiet) return e;
         {   /* HIST1: after the popup the cursor is where the evaluator stopped */
@@ -2323,15 +2359,12 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         if(active && hist_err_cur.e) cur = hist_err_cur;
         return e;
     }
-    if(dist_warn.pending && !hist_quiet) dist_warning_show(draw_screen);
-    if(!fresh) {                            /* run again: the old answer goes */
-        m2_free(h->res);
-        mat_drop(&h->val);
-        for(int i = 0; i < h->nwork; i++) m2_free(h->work[i]);
-        free(h->work);
-        if(h->exact) m2_free(h->exact);
-        if(h->orig) m2_free(h->orig);
+    if(dist_warn.pending && !hist_quiet) {
+        work_end();                         /* (a message waits for its key: no work goes on) */
+        dist_warning_show(draw_screen);
+        work_begin();
     }
+    entry_t was = *h;                       /* run again: the old answer goes, unless AC comes now */
     h->orig = NULL;
     h->expr = e_line;
     h->res = res;
@@ -2376,6 +2409,16 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         if(!symbolic && matres && e == EV_OK && os_extras) fmin_working(h, ascii);     /* NOV4FIX2 */
         cas_work_rows = NULL;
         cas_work_nrows = 0;
+    }
+    how = work_end();
+    if(how && !matres) {                    /* V200STOP: (a matrix or list is whole by now: only its Working is not) */
+        entry_drop(h);
+        *h = was;
+        return stopped_line(how, e_line, ascii, active, &ans_was);
+    }
+    if(!fresh) {
+        entry_drop(&was);
+        if(was.orig) m2_free(was.orig);
     }
     if(matwin) *matwin = matres && (matval.kind == EVK_MAT || matval.kind == EVK_VCT) && res->it[0].kind != IT_GRID;
     if(matwin && matres && lst_big(&matval)) *matwin = true;     /* LST1: "List Result" */

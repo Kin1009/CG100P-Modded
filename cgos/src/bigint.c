@@ -19,6 +19,14 @@ typedef struct { int neg, n; uint32_t d[MAXLIMBS]; } big_t;
 
 static char const *p;
 static int fail;
+/* V200STOP: AC (os.h work_stop): every product asks. A stopped line gives no number */
+extern uint8_t work_on __attribute__((weak));
+_Bool work_look(void) __attribute__((weak));
+#ifdef M2_HOST
+#define STOPPED() (work_look && work_on && work_look())
+#else
+#define STOPPED() (work_on && work_look())
+#endif
 
 static void trim(big_t *a)
 {
@@ -79,7 +87,7 @@ static void add(big_t *r, big_t const *a, big_t const *b, int bneg)
 static void mul(big_t *r, big_t const *a, big_t const *b)
 {
     static big_t t;
-    if(a->n + b->n > MAXLIMBS) { fail = 1; return; }
+    if(a->n + b->n > MAXLIMBS || STOPPED()) { fail = 1; return; }
     memset(t.d, 0, sizeof(uint32_t) * (a->n + b->n + 1));
     for(int i = 0; i < a->n; i++) {
         uint64_t c = 0;

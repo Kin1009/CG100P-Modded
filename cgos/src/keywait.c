@@ -497,6 +497,12 @@ static void watch_from(uint8_t const rows[12])
     tap_key = -1;
 }
 
+#if defined(CG_GIAC) && CG_GIAC
+void giac_halt(void);
+#define WORK_HALT_GIAC() do { if(work_in_giac) giac_halt(); } while(0)
+#else
+#define WORK_HALT_GIAC() ((void)0)
+#endif
 static void watch(void)
 {
     uint8_t now[12];
@@ -519,15 +525,17 @@ static void watch(void)
         else if(!off_dark && (int)(cg_ms() - off_shown_at()) > BUSY_OFF_MS) { off_dark = true; off_black(); os_hw_dark(); }
         return;
     }
-    if(fresh < 0) return;
+    if(fresh < 0) { work_tick(); return; }
     if(fresh == K_SHIFT) { busy_shift = !busy_shift; tap_shift = !tap_shift; tap_at = cg_ms(); return; }
     if(fresh == K_AC && busy_shift) {
         off_due = true;
+        if(work_on) { work_halt = WORK_OFF; WORK_HALT_GIAC(); }
         ac_at = cg_ms();
         ac_by = by_now;
         if(!os_off_casio()) off_show_first();
         return;
     }
+    if(fresh == K_AC && work_on && !work_halt) { work_halt = WORK_BREAK; WORK_HALT_GIAC(); }      /* V200STOP */
     busy_shift = tap_shift = false;
     if((on_wait & 1) && fresh != K_ON) { tap_key = fresh; tap_at = cg_ms(); }    /* the first key after ON */
 }
@@ -579,6 +587,18 @@ static bool watch_take(void)
     return false;
 }
 #endif
+
+/* V200STOP: the AC that stopped the work: still down, it is not a new press for the key wait after it */
+void work_key_used(void)
+{
+#ifndef M2_HOST
+    uint8_t now[12];
+    keys_raw(now);
+    keys_known(now);
+    key_wait_release();
+    tap_key = -1;
+#endif
+}
 
 void os_power_off(void) { power_off(false); }
 
