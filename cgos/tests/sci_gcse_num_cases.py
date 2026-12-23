@@ -44,7 +44,7 @@ CASES = [
  ('Ratio, Price, Total', 'Price of=17.70', {'Ratio of total prices': '24 : 20 : 15'}, q('aqa-jun23-2H 5', table=[['', '360', '0.02', ''], ['', '', '0.05', ''], ['', '45', '0.1', '']], work=['1st : 2nd=6 : 5'])),
  ('Ratio, then One Gives', 'Ratio: 1st=1; 2nd part=6; 3rd part=14; Who=3rd; What part=3/7; To=1st; Then part=0.125', {'1st has (parts)': '7', 'Ratio at the end': '1 : 1 : 1'}, q('edx-jun24-2H 6', miss='Ratio: 1st=1')),
  ('Map Scale', 'Scale=20000; On the=15; Real length=? km', {'Real length': '3 km'}, dict(unit='Scale=20000; On the=150 mm; Real length=? km', zero='Scale', miss='Scale=20000')),
- ('Map Scale', 'Scale=5000; On the=4.5', {'Real length': '225 m'}, {}),
+ ('Map Scale', 'Scale=5000; On the=4.5', {'Real length': '225 m'}, dict(work=['An area: Scale Drawing, Map'])),
  ('Map Scale', 'Scale=25000; Real length=6 km', {'On the map': '24 cm'}, {}),                                                             # 600000/25000
  # --- Proportion
  ('Direct and Inverse', 'y is=inversely; to=x2; x=3; y for=10; New x=0.125', {'k': '90', 'New y': '5760'}, q('aqa-jun24-3H 20', work=['y={90}/{x^{2}}'], zero='x', miss='to=x2; x=3')),

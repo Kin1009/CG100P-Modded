@@ -3915,7 +3915,7 @@ static sci_form_t const seq_forms[] = {
         .note = "Geometric: next\xb9this is always the same. Arithmetic: next-this is always the same."),
     SCI_FORM("Iteration, Next Term", "iteration iterative formula starting with x1 x0 x2 x3 u1 u2 next value term-to-term rule recurrence estimate solution decimal places bounce each year", it_f, NULL, .calc = it_calc,
         .note = "Type the rule with x for the value before.|The first value is x\xe5\xd1; if the paper starts from x\xe5\xd0, choose that.|Iterate twice: 2 after it."),
-    SCI_FORM("Root Between, Rearrange", "show solution between root change of sign rearranged rearrange arranged give form iteration equation has a", rt_eq_f, NULL, .calc = root_calc,
+    SCI_FORM("Root and Rearrange", "show solution between root change of sign rearranged rearrange arranged give form iteration equation has a", rt_eq_f, NULL, .calc = root_calc,
         .note = "Two numbers with values of different signs: say change of sign."),
     { .name = "Special Sequences", .keys = "triangular square cube prime fibonacci numbers sequence special pattern term-to-term position-to-term list", .page = spec_p },
 };

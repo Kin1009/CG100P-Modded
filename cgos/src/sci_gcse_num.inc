@@ -1112,6 +1112,7 @@ static bool map_scale(void)
         snprintf(b, sizeof b, "1 : %s", nn(gv['N']));
         sci_ans_text("Scale", b);
     }
+    sci_check("!Lengths only. An area: Scale Drawing, Map");
     return true;
 }
 

@@ -176,7 +176,7 @@ v200triangletest 76 76
 gcsestattest 65 65
 gcseboardtest 273 273
 gcsealgtest 54 54
-gcsecardtest 118 118
+gcsecardtest 121 121
 v110fmpuretest 154 154
 v110fmstatstest 164 164
 v200paperstest 97 97
