@@ -93,6 +93,8 @@ int sim_snprintf(char *out, size_t size, char const *fmt, ...)
 {
     va_list a;
     if(fx_star(fmt)) return fx_rubbish(out, size, fmt);
+    /* V200CRASH: a size below 0 ("sizeof t - k" with k past the end) is no limit at all: it writes over what comes after */
+    if(size > 1u << 30) { fprintf(stderr, "SIM: a text already longer than its place is added to: \"%s\"\n", fmt); abort(); }
     va_start(a, fmt);
     int n = vsnprintf(out, size, fmt, a);
     va_end(a);

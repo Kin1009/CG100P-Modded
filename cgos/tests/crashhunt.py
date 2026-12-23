@@ -23,7 +23,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIMDIR = os.path.join(HERE, '..', 'sim')
-SIM = os.path.join(SIMDIR, 'build-hunt', 'sim')
+HUNT = os.environ.get('CRASH_BUILD', 'build-hunt')
+SIM = os.path.join(SIMDIR, HUNT, 'sim')
 ROUTES = os.path.join(HERE, 'crashhunt_routes.txt')
 OS_IMAGE = os.environ.get('CG100_OS', os.path.expanduser('~/dev/cg100/os-images/os-2.20.bin'))
 FLAGS = ['-fsanitize=address,undefined', '-fno-omit-frame-pointer', '-fsanitize-coverage=trace-pc']
@@ -41,10 +42,10 @@ STORES = os.path.join('/dev/shm' if os.path.isdir('/dev/shm') else '/tmp', 'cras
 
 def build():
     os.makedirs(os.path.dirname(SIM), exist_ok=True)
-    cov = os.path.join(SIMDIR, 'build-hunt', 'crashcov.o')
+    cov = os.path.join(SIMDIR, HUNT, 'crashcov.o')
     subprocess.run(['gcc', '-O2', '-c', os.path.join(SIMDIR, 'crashcov.c'), '-o', cov], check=True)
     subprocess.run([os.path.join(SIMDIR, 'build.sh')] + FLAGS, check=True,
-                   env=dict(os.environ, SIM_OUT='build-hunt', SIM_LINK='build-hunt/crashcov.o', SIM_GIAC=''))
+                   env=dict(os.environ, SIM_OUT=HUNT, SIM_LINK=HUNT + '/crashcov.o ' + ' '.join('-Wl,--wrap=' + f for f in ('malloc', 'calloc', 'realloc', 'free')), SIM_GIAC=''))
 
 
 def run(env, keys, limit=40, cov=False, keep=None):
@@ -87,6 +88,8 @@ def findings(rc, err):
             if mm.group(2) != 'sim.c' and not mm.group(2).startswith(('asan', 'sanitizer')): where = mm.group(2) + ':' + mm.group(3); break
         out[('memory: ' + m.group(1), where)] = err[m.start():m.start() + 4000]
     elif rc not in (0, 2) and rc is not None: out[('exit %s' % rc, '')] = err[-1500:]
+    m = re.search(r'SIM: a text already longer.*', err)
+    if m: out = {('a text past its end', m.group(0)[50:]): err[-800:]}
     if "SIM: '*' in a printf" in err: out[('printf with *', '')] = err[-800:]
     return out
 

@@ -87,6 +87,20 @@ KEYS2 = KEYS + ' UP'
 rc, err, _ = sim(dict(SIM_APP='gt', SIM_TEXTLOG='1'), KEYS2)
 check('... and it opens', rc == 0 and 'Graph Points (Joined)' in err, (rc, err[-300:]))
 
+#--- one solution's surds in another form, then solved again: one of them was freed twice --------------------------------------------
+clean('Equation: a solution in surds, HOME, solved again', dict(SIM_APP='equation'), 'DOWN DOWN DOWN DOWN EXE XTT SQUARE ALPHA MINUS PLUS 4 ALPHA '
+      'MINUS POW 3 RIGHT SHIFT LPAR 8 XTT EXE ALPHA MINUS SHIFT LPAR 4 DIV XTT EXE NEXTTAB HOME EXE NEXTTAB')
+
+#--- Matrix Answer > TOOLS > With Letters: a 27th of 26; and sixteen long cells ----------------------------------------------------------
+clean('With Letters on the Answer', dict(SIM_APP='calc'), 'NEXTTAB NEXTTAB UP OK 2 EXE 2 EXE EXE TOOLS UP EXE')
+
+#--- the trapezium rule's line with the values put in: 72 letters, and it went on ---------------------------------------------------------
+for s in ('trap(e^(-x^2)/10,0,2,8)', 'trap(-e^(-x^2)/10,0,2,8)', 'trap(sin(x)/100,0,1,8)',
+          'trap({1.234567,2.345678,3.456789,4.567891,5.678912,6.789123,7.891234,8.912345,9.123456,9.234567,9.345678},0,1,10)'):
+    clean(s, {}, ['--cas', s])
+    rc, err, _ = sim({}, ['--cas', s])
+    check(s + ': answered', rc == 0 and 'ERROR' not in err and len(err) > 2, (rc, err[-200:]))
+
 #--- Geometry: a damaged file, its points far outside the screen ----------------------------------------------------------------
 T = tempfile.mkdtemp(prefix='v200crash_')
 V = dict(SIM_APP='os', SIM_VANILLA='1', SIM_RAD='1')
