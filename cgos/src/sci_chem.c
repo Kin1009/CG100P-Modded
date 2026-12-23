@@ -27,6 +27,8 @@ static sci_unit_t const U_EA[] = { { "J mol" S_1, 1, 0 }, { "kJ mol" S_1, 1e3, 0
 static sci_unit_t const U_RATE[] = { { "mol dm" S_3 " s" S_1, 1, 0 }, { 0 } };
 static sci_unit_t const U_K[] = { { "s" S_1, 1, 0 }, { "mol" S_1 " dm" S3 " s" S_1, 1, 0 }, { "mol" S_2 " dm\xe5\xc6 s" S_1, 1, 0 },
     { "mol dm" S_3 " s" S_1, 1, 0 }, { 0 } };
+static sci_unit_t const U_PCT[] = { { "%", 1, 0 }, { "(0 to 1)", 100, 0 }, { 0 } };
+static sci_unit_t const U_POWER[] = { { "W", 1, 0 }, { "kW", 1e3, 0 }, { "kJ s" S_1, 1e3, 0 }, { 0 } };
 static sci_unit_t const U_PERS[] = { { "s" S_1, 1, 0 }, { "min" S_1, 1 / 60.0, 0 }, { 0 } };
 
 //--- Amount of substance (3.1.2) ----------------------------------------------------------------
@@ -127,7 +129,8 @@ static bool one_reactant(char m, char V, char D, char M, char n, char const *w, 
 }
 static bool limiting(void)
 {
-    if(!sci_has('a') || !sci_has('b') || !sci_has('c')) return sci_fail("Not enough values", "Fill in A, B and Product in equation");
+    if(!sci_has('a') || !sci_has('b')) return sci_fail("Not enough values", "Fill in A and B in equation");
+    if(!sci_has('c') && (sci_has('S') || sci_has('Y'))) return sci_fail("Not enough values", "Fill in Product in equation");
     double A, B, a = sci_v('a'), b = sci_v('b'), c = sci_v('c');
     if(!one_reactant('m', 'V', 'D', 'M', 'n', "A", &A) || !one_reactant('r', 'W', 'E', 'N', 'k', "B", &B)) return false;
     double need = A * b / a;
@@ -136,6 +139,7 @@ static bool limiting(void)
     sci_line(same ? "There is just enough of both" : exA ? "There is %s mol of B: B runs out, A is in excess"
                   : "There is %s mol of B: B is in excess, A runs out", sci_n(B, 0));
     sci_ans_text("In excess", same ? "neither" : exA ? "A" : "B");
+    if(isnan(c)) return true;                   /* only which runs out was asked */
     double p = same || !exA ? A * c / a : B * c / b;
     sci_line("Moles of product=%s" S_X SFRAC("%s", "%s") "=%s mol", sci_n(same || !exA ? A : B, 0), sci_n(c, 0), sci_n(same || !exA ? a : b, 0), sci_n(p, 0));
     if(!sci_has('S')) { sci_ans("Moles of product", p, "mol", 0); return true; }
@@ -227,6 +231,59 @@ static sci_field_t const dil_f[] = {
 };
 static char const *const dil_e[] = { "W=V+A", "C=c*V/W", 0 };
 
+/* back titration: too much of something is added to the sample and what is left of it is titrated. Two places a part may
+   be taken from: the mixture (titrated) and the sample's own solution (added) */
+static sci_field_t const back_f[] = {
+    { 'm', "Mass added in excess", "m(added)", SU_MASS, SF_POS },
+    { 'M', "Mr of what was added", "Mr(added)", NULL, SF_POS | SF_MR },
+    { 'c', "or its concentration", "c(added)", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
+    { 'V', "and its volume", "V(added)", SU_VOL, SF_POS },
+    { 'n', "Moles added", "n(added)", SU_MOL, SF_POS | SF_STEP },
+    { 'k', "Conc. in burette", "c", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
+    { 'T', "Titre", "V", SU_VOL, SF_POS, .lo = 5e-4, .hi = 0.2 },
+    { 'b', "Moles from burette", "n(burette)", SU_MOL, SF_POS | SF_STEP },
+    { 'p', "Burette in equation", "burette", NULL, RATIO, .ph = "(1, 2, 3...)" },
+    { 'q', "Added one in it", "added", NULL, RATIO, .ph = "(1, 2, 3...)" },
+    { 't', "Volume titrated", "V(titrated)", SU_VOL, SF_POS, .ph = "(empty: all of it)" },
+    { 'F', "out of a flask of", "V(flask)", SU_VOL, SF_POS, .ph = "(if only a part)" },
+    { 'L', "Moles left over", "n(left)", SU_MOL, SF_POS | SF_STEP },
+    { 'u', "Moles that reacted", "n(reacted)", SU_MOL, SF_POS | SF_STEP },
+    { 'r', "Added, with the sample", "added", NULL, RATIO, .ph = "(1, 2, 3...)" },
+    { 's', "Sample in that equation", "sample", NULL, RATIO, .ph = "(1, 2, 3...)" },
+    { 'z', "Such ions in 1 formula", "ions", NULL, IONS, .def = 1, .say = "Reacting ions in 1 formula: %s (Al\xe5\xd2(SO\xe5\xd4)\xe5\xd3 has 2 Al\xe5\xc3\xe5\xcb)" },
+    { 'x', "Moles of the sample", "n(sample)", SU_MOL, SF_POS | SF_STEP },
+    { 'v', "Volume of sample used", "V(used)", SU_VOL, SF_POS, .ph = "(empty: all of it)" },
+    { 'G', "from a flask of", "V(made up)", SU_VOL, SF_POS, .ph = "(if only a part)" },
+    { 'N', "Moles in all of it", "n(all)", SU_MOL, SF_POS | SF_STEP },
+    { 'R', "Mr of the substance", "Mr", NULL, SF_POS | SF_MR },
+    { 'w', "Mass of it, if pure", "m(pure)", SU_MASS, SF_POS | SF_STEP },
+    { 'W', "Mass of the sample", "m(sample)", SU_MASS, SF_POS },
+    { 'P', "Percentage by mass", "%", SU_PC, SF_PCT | SF_SOFT, .def = 100, .ph = "(find, or 100)" },
+    { 'H', "Mr without its water", "Mr(dry)", NULL, SF_POS | SF_MR, .ph = "(for x in .xH\xe5\xd2O)" },
+};
+static char const *const back_e[] = {
+    "n=m/M", "n=c*V", "b=k*T", "L=b*q*F/(p*t)", "?F:L=b*q/p", "u=n-L", "x=u*s/(r*z)", "N=x*G/v", "?G:N=x", "w=N*R", "P=100*w/W", 0 };
+static bool back_titration(void)
+{
+    if(sci_has('t') != sci_has('F')) return sci_fail("Not enough values", sci_has('t') ? "Fill in the flask it was taken out of" : "Fill in Volume titrated");
+    if(sci_has('v') != sci_has('G')) return sci_fail("Not enough values", sci_has('v') ? "Fill in the flask the sample is from" : "Fill in Volume of sample used");
+    if(!sci_has('p') || !sci_has('q')) return sci_fail("Not enough values", "Fill in: Burette in equation, Added one in it");
+    if(!sci_has('r') || !sci_has('s')) return sci_fail("Not enough values", "Fill in: Added and Sample, in their equation");
+    if((sci_has('F') && sci_v('t') > sci_v('F')) || (sci_has('G') && sci_v('v') > sci_v('G'))) return sci_fail("Check the volumes:", "A part can't be more than its flask");
+    if(!sci_solve_eqs()) return false;
+    if(sci_has('P') && !sci_sf('P') && sci_v('P') == 100 && sci_has('W')) sci_check("No percentage given: the sample is taken as pure");
+    if(sci_has('H') && sci_has('R')) {
+        double x = (sci_v('R') - sci_v('H')) / 18.0;
+        sci_line("x=" SFRAC("%s-%s", "18.0") "=%s", sci_n(sci_v('R'), 0), sci_n(sci_v('H'), 0), sci_n(x, 3));
+        if(x < 0.5) return sci_fail("Check the values:", "There is no room for any water");
+        char t[12];
+        snprintf(t, sizeof t, "%.0f", x);
+        if(fabs(x - round(x)) > 0.1) sci_check("x is %s: the nearest whole number is given", sci_n(x, 3));
+        sci_ans_text("x in .xH\xe5\xd2O", t);
+    }
+    return true;
+}
+
 /* titres: the concordant ones (within 0.10 cm3 of each other) and their mean */
 static sci_grid_t const titre_g = { 6, 3, { "Final / cm" S3, "Initial / cm" S3, "or titre / cm" S3 }, "nnn" };
 static bool mean_titre(void)
@@ -270,6 +327,27 @@ sci_field_t const sci_unc_f[] = {
 };
 char const *const sci_unc_e[] = { "P=100*n*u/x", 0 };
 
+/* chemistry's: a second reading, and what the % is of a result worked out from them */
+static sci_field_t const unc2_f[] = {
+    { 'u', "Uncertainty each time", "uncertainty", NULL, SF_POS, .ph = "(or the total)" },
+    { 'n', "Number of readings", "readings", NULL, SF_DEF | SF_EXACT | SF_POS | SF_WHOLE, .def = 1, .say = "Readings counted: %s (a titre has 2)" },
+    { 'x', "Value measured", "value", NULL, SF_POS },
+    { 'P', "Percentage uncertainty", "%", SU_PC, SF_POS, .lo = 0, .hi = 100 },
+    { 'v', "2nd one's uncertainty", "uncertainty", NULL, SF_POS, .ph = "(if there is one)" },
+    { 'm', "2nd one's readings", "readings", NULL, SF_DEF | SF_EXACT | SF_POS | SF_WHOLE, .def = 1, .say = "Readings of the 2nd: %s" },
+    { 'y', "2nd value measured", "value", NULL, SF_POS },
+    { 'Q', "2nd % uncertainty", "%", SU_PC, SF_POS, .lo = 0, .hi = 100 },
+    { 'T', "Total % uncertainty", "total %", SU_PC, SF_POS, .lo = 0, .hi = 100 },
+    { 'r', "Result found from it", "result", NULL, SF_POS, .ph = "(optional)" },
+    { 'R', "Uncertainty in result", "uncertainty", NULL, SF_POS },
+};
+static char const *const unc2_e[] = { "P=100*n*u/x", "Q=100*m*v/y", "T=P+Q", "R=(P+Q)*r/100", "?Q:R=P*r/100", 0 };
+static bool uncertain(void)
+{
+    if(sci_has('v') != sci_has('y') && !sci_has('Q')) return sci_fail("Not enough values", sci_has('v') ? "Fill in the 2nd value measured" : "Fill in the 2nd one's uncertainty");
+    return sci_solve_eqs();
+}
+
 /* how far n percentages typed as in column c may be from 100 by rounding: half a last place each */
 static double pc_slack(int c)
 {
@@ -287,6 +365,19 @@ static void put_formula(char *t, int size, char const *el, int n, bool brackets)
 {
     int o = (int)strlen(t);
     snprintf(t + o, size - o, n == 1 ? "%s" : brackets ? "(%s)%d" : "%s%d", el, n);
+}
+/* what the n[k] over the smallest must be times to be whole, 2 % of it, as the data allow; 0: nothing up to 6 */
+static int whole_ratio(double const *n, int k, double low)
+{
+    for(int t = 1; t <= 6; t++) {
+        bool ok = true;
+        for(int i = 0; i < k; i++) {
+            double x = n[i] / low * t, tol = x > 12 ? 0.25 : fmin(0.15, fmax(0.05, 0.02 * x));
+            if(fabs(x - round(x)) > tol) ok = false;
+        }
+        if(ok) return t;
+    }
+    return 0;
 }
 static bool empirical(void)
 {
@@ -321,15 +412,7 @@ static bool empirical(void)
         sci_line("%s: " SFRAC("%s", "%.1f") "=%s", p, sci_n(q[i], -7), sci_mr(&m), sci_n(n[i], 0));
     }
     char a[120] = "", b[120] = "";
-    int mult = 0;
-    for(int t = 1; t <= 6 && !mult; t++) {
-        bool ok = true;
-        for(int i = 0; i < k; i++) {       /* 2 % of it, as the data allow */
-            double x = n[i] / low * t, tol = x > 12 ? 0.25 : fmin(0.15, fmax(0.05, 0.02 * x));
-            if(fabs(x - round(x)) > tol) ok = false;
-        }
-        if(ok) mult = t;
-    }
+    int mult = whole_ratio(n, k, low);
     for(int i = 0; i < k; i++) {
         snprintf(a + strlen(a), sizeof a - strlen(a), "%s%s", i ? " : " : "", sci_n(n[i] / low, 3));
         snprintf(b + strlen(b), sizeof b - strlen(b), "%s%.0f", i ? " : " : "", n[i] / low * (mult ? mult : 1));
@@ -398,6 +481,357 @@ static bool molecular(void)
     sci_ans_text("Molecular formula", p);
     return true;
 }
+
+/* combustion analysis: C from the CO2, H from the H2O, O by difference */
+static sci_field_t const comb_f[] = {
+    { 'X', "It contains", NULL, NULL, SF_ASK, .opts = "(choose)|C, H and O|C and H only" },
+    { 'm', "Mass burned", "m", SU_MASS, SF_POS },
+    { 'n', "or moles burned", "n", SU_MOL, SF_POS },
+    { 'c', "Mass of CO\xe5\xd2", "m(CO\xe5\xd2)", SU_MASS, SF_POS },
+    { 'C', "or moles of CO\xe5\xd2", "n(CO\xe5\xd2)", SU_MOL, SF_POS },
+    { 'w', "Mass of H\xe5\xd2O", "m(H\xe5\xd2O)", SU_MASS, SF_POS },
+    { 'W', "or moles of H\xe5\xd2O", "n(H\xe5\xd2O)", SU_MOL, SF_POS },
+    { 'M', "Mr of the compound", "Mr", NULL, SF_POS, .ph = "(for molecular)" },
+};
+static bool burnt(char m, char n, double mr, char const *f, double *out)
+{
+    if(!sci_has(m) && !sci_has(n)) { char t[60]; snprintf(t, sizeof t, "Fill in the mass or moles of %s", f); return sci_fail("Not enough values", t); }
+    if(sci_has(m)) {
+        *out = sci_v(m) / mr;
+        sci_line("Moles of %s=" SFRAC("%s", "%.1f") "=%s mol", f, sci_n(sci_v(m), 0), mr, sci_n(*out, 0));
+        if(sci_has(n) && fabs(sci_v(n) - *out) > 0.02 * *out) return sci_fail("The values don't agree", f);
+    }
+    else *out = sci_v(n);
+    return true;
+}
+static bool combustion(void)
+{
+    bool ox = sci_opt('X') == 1;
+    double q[3], h, M = sci_v('M'), m = sci_v('m'), n = sci_v('n');
+    if(!burnt('c', 'C', 44, "CO\xe5\xd2", &q[0]) || !burnt('w', 'W', 18, "H\xe5\xd2O", &h)) return false;
+    q[1] = 2 * h;
+    if(sci_has('m') && sci_has('n')) {
+        if(!sci_has('M')) { M = m / n; sci_line("Mr=" SFRAC("%s", "%s") "=%s", sci_n(m, 0), sci_n(n, 0), sci_n(M, 0)); }
+        else if(fabs(m / n - M) > 0.02 * M) return sci_fail("The values don't agree", "Mass, moles and Mr");
+    }
+    if(ox && isnan(m) && isnan(n)) return sci_fail("Not enough values", "Oxygen is by difference: fill in the mass burned");
+    if(ox && isnan(m) && isnan(M)) return sci_fail("Not enough values", "Oxygen is by difference: fill in Mr, or the mass");
+    char f[48] = "", p[64];
+    static char const el[3][2] = { "C", "H", "O" };
+    if(!isnan(n) && (!ox || !isnan(M))) {                 /* the moles burned: atoms in 1 mol straight away */
+        double c[3] = { q[0] / n, q[1] / n, 0 }, left = isnan(M) ? 0 : M - 12 * round(c[0]) - round(c[1]);
+        sci_line("C atoms in 1 molecule=" SFRAC("%s", "%s") "=%s", sci_n(q[0], 0), sci_n(n, 0), sci_n(c[0], 3));
+        sci_line("H atoms=" SFRAC("2" S_X "%s", "%s") "=%s", sci_n(h, 0), sci_n(n, 0), sci_n(c[1], 3));
+        if(!isnan(M)) sci_line("Mr left for O=%s-12.0" S_X "%.0f-1.0" S_X "%.0f=%s", sci_n(M, -7), round(c[0]), round(c[1]), sci_n(left, -5));
+        if(ox) { c[2] = left / 16; sci_line("O atoms=" SFRAC("%s", "16.0") "=%s", sci_n(left, -5), sci_n(c[2], 3)); }
+        else if(fabs(left) > 1.5) return sci_fail("C and H don't make up the Mr", left > 0 ? "It has something else in it, eg oxygen" : "Check the values");
+        for(int i = 0; i < 2 + ox; i++) {
+            if(c[i] < 0.5 || fabs(c[i] - round(c[i])) > (i == 2 ? 0.1 : fmax(0.1, 0.02 * c[i]))) { char t[60]; snprintf(t, sizeof t, "%s atoms would be %s", el[i], sci_n(c[i], 3)); return sci_fail("Check the values:", t); }
+            put_formula(f, sizeof f, el[i], (int)round(c[i]), false);
+        }
+        sci_pretty(f, p, sizeof p);
+        sci_ans_text("Molecular formula", p);
+        return true;
+    }
+    double g = 12 * q[0] + q[1];
+    sci_line("Mass of C=%s" S_X "12.0=%s g", sci_n(q[0], 0), sci_n(12 * q[0], 0));
+    sci_line("Moles of H=2" S_X "%s=%s mol, mass of H=%s g", sci_n(h, 0), sci_n(q[1], 0), sci_n(q[1], 0));
+    if(ox) {
+        double o = m - g;
+        sci_line("Mass of O=%s-%s-%s=%s g", sci_n(m, 0), sci_n(12 * q[0], 0), sci_n(q[1], 0), sci_n(o, 0));
+        if(o < -0.01 * m) return sci_fail("Check the values:", "C and H weigh more than the sample");
+        if(o < 0.02 * m) return sci_fail("There is no oxygen in it", "C and H are all of the mass: choose C and H only");
+        q[2] = o / 16;
+        sci_line("Moles of O=" SFRAC("%s", "16.0") "=%s mol", sci_n(o, 0), sci_n(q[2], 0));
+    }
+    else if(!isnan(m) && fabs(m - g) > 0.02 * m) return sci_fail(m > g ? "C and H are not all of the mass" : "C and H weigh more than the sample", m > g ? "It has something else in it, eg oxygen" : "Check the values");
+    int k = 2 + ox;
+    double low = 1e99;
+    for(int i = 0; i < k; i++) low = fmin(low, q[i]);
+    char a[80] = "", b[60] = "";
+    int mult = whole_ratio(q, k, low);
+    for(int i = 0; i < k; i++) {
+        snprintf(a + strlen(a), sizeof a - strlen(a), "%s%s", i ? " : " : "", sci_n(q[i] / low, 3));
+        snprintf(b + strlen(b), sizeof b - strlen(b), "%s%.0f", i ? " : " : "", q[i] / low * mult);
+    }
+    sci_line("C : H%s, divide by the smallest, %s: %s", ox ? " : O" : "", sci_n(low, 0), a);
+    if(!mult) return sci_fail("No whole-number ratio", "Check the values");
+    sci_line(mult > 1 ? S_X "%d: %s" : "%.0dRatio %s", mult > 1 ? mult : 0, b);
+    double fm = 0;
+    for(int i = 0; i < k; i++) { int c = (int)round(q[i] / low * mult); put_formula(f, sizeof f, el[i], c, false); fm += c * (i ? i == 1 ? 1 : 16 : 12); }
+    sci_pretty(f, p, sizeof p);
+    sci_ans_text("Empirical formula", p);
+    if(!isnan(M)) {
+        double t = M / fm;
+        int w = (int)round(t);
+        sci_line("Mr of %s=%s; " SFRAC("%s", "%s") "=%s", p, sci_n(fm, -7), sci_n(M, -7), sci_n(fm, -7), sci_n(t, 3));
+        if(w < 1 || fabs(t - w) > 0.06 * w) return sci_fail("Mr doesn't fit", "It is not a whole number of empirical formulae");
+        f[0] = 0;
+        for(int i = 0; i < k; i++) put_formula(f, sizeof f, el[i], (int)round(q[i] / low * mult) * w, false);
+        sci_pretty(f, p, sizeof p);
+        sci_ans_text("Molecular formula", p);
+    }
+    return true;
+}
+
+/* n in a formula, or its metal M, from the Mr */
+static sci_field_t const nin_f[] = {
+    { 'X', "The formula is", NULL, NULL, SF_ASK, .opts = "(choose)|a salt with .nH\xe5\xd2O|CnH2n+2 (alkane)|CnH2n (alkene)|CnH2n+1OH (alcohol)|CnH2n+1COOH (acid)|another, with (CH\xe5\xd2)n|with a metal M" },
+    { 'M', "Mr of all of it", "Mr", NULL, SF_POS },
+    { 'm', "or its mass", "m", SU_MASS, SF_POS },
+    { 'n', "and its moles", "n", SU_MOL, SF_POS },
+    { 'S', "The rest of it", "Mr(rest)", NULL, SF_POS | SF_MR, .ph = "eg Na\xe5\xd2" "CO\xe5\xd3, or Mr", .when = 'X', .on = 0xc2 },
+    { 'k', "Number of (CH\xe5\xd2)n in it", "chains", NULL, SF_DEF | SF_EXACT | SF_POS | SF_WHOLE, .def = 1, .when = 'X', .on = 64, .say = "Chains with (CH\xe5\xd2)n counted: %s (a triester has 3)" },
+    { 'a', "Atoms of M in it", "atoms", NULL, RATIO, .ph = "(1, 2...)", .when = 'X', .on = 128 },
+};
+static bool metal(int z)
+{
+    return z == 3 || z == 4 || (z >= 11 && z <= 13) || (z >= 19 && z <= 31) || (z >= 37 && z <= 50) || (z >= 55 && z <= 83) || (z >= 87 && z <= 95);
+}
+static bool number_in(void)
+{
+    static struct { double mr; char const *f; } const fix[] = { { 2, "H\xe5\xd2" }, { 0, "" }, { 18, "H\xe5\xd2O" }, { 46, "HCOOH" } };
+    int o = sci_opt('X');
+    double M = sci_v('M'), rest;
+    char t[24], p[64];
+    if(!sci_has('M')) {
+        if(!sci_has('m') || !sci_has('n')) return sci_fail("Not enough values", "Fill in the Mr, or the mass and the moles");
+        M = sci_v('m') / sci_v('n');
+        sci_line("Mr=" SFRAC("m", "n") "=" SFRAC("%s", "%s") "=%s", sci_n(sci_v('m'), 0), sci_n(sci_v('n'), 0), sci_n(M, 0));
+        sci_ans("Mr", M, "", 0);
+    }
+    else if(sci_has('m') && sci_has('n') && fabs(sci_v('m') / sci_v('n') - M) > 0.02 * M) return sci_fail("The values don't agree", "The Mr, and the mass and moles");
+    if(o >= 2 && o <= 5) rest = fix[o - 2].mr;
+    else {
+        if(!sci_has('S')) return sci_fail("Not enough values", o == 1 ? "Fill in the salt without its water" : o == 7 ? "Fill in the rest: M is left out" : "Fill in the rest: (CH\xe5\xd2)n is left out");
+        rest = sci_v('S');
+        sci_mol_t m;
+        if(sci_formula(sci_typed('S'), &m) && m.nel) { char q[160]; sci_mr_sum(&m, q, sizeof q); sci_pretty(sci_typed('S'), p, sizeof p); sci_line("Mr of %s=%s=%.1f", p, q, rest); }
+    }
+    double left = M - rest;
+    if(rest > 0) sci_line("%s-%s=%s", sci_n(M, 0), sci_n(rest, -7), sci_n(left, -5));
+    if(left <= 0) return sci_fail("Check the values:", "The rest is already more than the Mr");
+    if(o == 7) {
+        if(!sci_has('a')) return sci_fail("Not enough values", "Fill in: Atoms of M in it");
+        double A = left / sci_v('a');
+        sci_line("Ar of M=" SFRAC("%s", "%s") "=%s", sci_n(left, -5), sci_n(sci_v('a'), 0), sci_n(A, 0));
+        int b1 = 0, b2 = 0;
+        for(int z = 3; z <= 95; z++) if(metal(z)) {
+            double d = fabs(sci_ar(z) - A);
+            if(!b1 || d < fabs(sci_ar(b1) - A)) { b2 = b1; b1 = z; }
+            else if(!b2 || d < fabs(sci_ar(b2) - A)) b2 = z;
+        }
+        if(fabs(sci_ar(b1) - A) > fmax(1.5, 0.03 * A)) return sci_fail("No metal has this Ar", "Check the values and the rest of the formula");
+        sci_ans("Ar of M", A, "", 0);
+        snprintf(t, sizeof t, "%s (%.1f)", sci_el(b1), sci_ar(b1));
+        sci_ans_text("Nearest metal", t);
+        if(fabs(sci_ar(b2) - A) < fmax(1.5, 0.03 * A)) sci_check("Also near: %s (%.1f). Its group or charge decides", sci_el(b2), sci_ar(b2));
+        return true;
+    }
+    double u = o == 1 ? 18 : 14, k = o == 6 ? sci_v('k') : 1, x = left / (u * k);
+    if(k != 1) sci_line("In each chain: " SFRAC("%s", "%s") "=%s", sci_n(left, -5), sci_n(k, 0), sci_n(left / k, -5));
+    sci_line("n=" SFRAC("%s", "%.1f") "=%s", sci_n(left / k, -5), u, sci_n(x, 3));
+    double off = fabs(x - round(x));
+    if(x < 0.5 || (o != 1 && off > fmax(0.1, 0.01 * x))) { snprintf(p, sizeof p, "n would be %s, not a whole number", sci_n(x, 3)); return sci_fail("Check the values:", p); }
+    if(off > 0.1) sci_check("n is %s: the nearest whole number is given", sci_n(x, 3));
+    int N = (int)round(x);
+    snprintf(t, sizeof t, "%d", N);
+    sci_ans_text("n", t);
+    if(o >= 2 && o <= 5) {
+        char f[40] = "";
+        put_formula(f, sizeof f, "C", N, false);
+        put_formula(f, sizeof f, "H", 2 * N + (o == 2 ? 2 : o != 3), false);
+        strcat(f, o == 4 ? "OH" : o == 5 ? "COOH" : "");
+        sci_pretty(f, p, sizeof p);
+        sci_ans_text("Formula", p);
+    }
+    return true;
+}
+
+/* gases at one temperature and pressure: volumes react in the ratio of the equation */
+static char const *const gv_names[] = { "A (reactant)", "B (reactant)", "C (product)", "D (product)", "E (product)" };
+static sci_grid_t const gv_g = { 5, 2, { "Number", "Volume" }, "xn", gv_names };
+static sci_field_t const gv_f[] = {
+    { 'U', "Volumes are in", NULL, NULL, 0, .opts = "cm" S3 "|dm" S3 "|m" S3 },
+    { 'Q', "Not a gas (water?)", NULL, NULL, SF_ASK, .opts = "(choose)|none: all are gases|C is liquid or solid|D is liquid or solid|E is liquid or solid" },
+    { 'a', "% of B in its gas", "%", U_PCT, SF_POS | SF_PCT, .ph = "(air: 21 % oxygen)" },
+};
+static bool gas_volumes(void)
+{
+    static char const *const un[] = { "cm" S3, "dm" S3, "m" S3 };
+    static char const L[] = "ABCDE";
+    char const *u = un[sci_opt('U')];
+    int liq = sci_opt('Q');                     /* 2..4: C..E */
+    double nu[5], v[5], pc = sci_has('a') ? sci_v('a') / 100 : 1, x = 1e300, other = 0;
+    int kr = 0, kp = 0, from = -1, side = 0;
+    char nm[40];
+    for(int i = 0; i < 5; i++) {
+        double c = sci_num(i, 0);
+        v[i] = sci_num(i, 1);
+        bool on = !isnan(c) || !isnan(v[i]);
+        if(on && isnan(c)) { sci_check("An empty Number counts as 1"); c = 1; }
+        if(on && c <= 0) return sci_fail("Check the table:", "The equation's numbers must be more than 0");
+        if(v[i] < 0 || (v[i] == 0 && i >= 2)) return sci_fail("Check the table:", "A volume must be more than 0");
+        if(v[i] == 0) return sci_fail("Check the table:", "Nothing reacts without A and B");
+        nu[i] = on ? c : 0;
+        if(on) side |= i < 2 ? 1 : 2;
+        if(!isnan(v[i])) { if(i < 2) kr++; else { kp++; from = i; } }
+    }
+    if(side != 3) return sci_fail("Not enough values", "Fill in the numbers: a reactant and a product");
+    if(liq >= 2 && !nu[liq]) return sci_fail("Check Not a gas:", "That row is empty");
+    if(liq >= 2 && !isnan(v[liq])) return sci_fail("Check the table:", "Only a gas has a volume here");
+    if(sci_has('a') && !nu[1]) return sci_fail("Check % of B:", "Row B is empty");
+    if(kr && kp) return sci_fail("Fill in only", "the reactants' volumes, or one product's");
+    if(kp > 1) return sci_fail("Fill in only", "one product's volume");
+    if(!kr && !kp) return sci_fail("Not enough values", "Fill in a volume");
+    double have[2] = { v[0], v[1] * pc };
+    if(pc < 1 && !isnan(v[1])) {
+        sci_line("B in its gas=" SFRAC("%s", "100") S_X "%s=%s %s", sci_n(100 * pc, 0), sci_n(v[1], -7), sci_n(have[1], -7), u);
+        other = v[1] - have[1];
+    }
+    else if(!isnan(v[1])) sci_check("B is taken as pure (from air? fill in its %%)");
+    if(kp) x = v[from] / nu[from];
+    else for(int i = 0; i < 2; i++) if(!isnan(have[i]) && have[i] / nu[i] < x) { x = have[i] / nu[i]; from = i; }
+    if(kr == 2) {
+        double need = have[0] * nu[1] / nu[0];
+        sci_line("%s %s of A needs %s" S_X SFRAC("%s", "%s") "=%s %s of B", sci_n(have[0], -7), u, sci_n(have[0], -7), sci_n(nu[1], 0), sci_n(nu[0], 0), sci_n(need, -7), u);
+        sci_line(fabs(need - have[1]) < 1e-6 * need ? "There is just enough B" : need > have[1] ? "There is not enough B: some A is left" : "B is in excess");
+    }
+    double tot = 0;
+    char sum[120] = "";
+    for(int i = 0; i < 5; i++) if(nu[i]) {
+        double c = x * nu[i];
+        if(i < 2) {
+            if(isnan(v[i])) {                   /* what it takes */
+                sci_line("%c needed=%s" S_X SFRAC("%s", "%s") "=%s %s", L[i], sci_n(v[from] * (from == 1 ? pc : 1), -7), sci_n(nu[i], 0), sci_n(nu[from], 0), sci_n(c, -7), u);
+                snprintf(nm, sizeof nm, "Volume of %c needed", L[i]);
+                sci_ans(nm, c, u, 3);
+                if(i == 1 && pc < 1) {
+                    sci_line("Gas with that much B=" SFRAC("100", "%s") S_X "%s=%s %s", sci_n(100 * pc, 0), sci_n(c, -7), sci_n(c / pc, -7), u);
+                    sci_ans("Gas needed for B", c / pc, u, 3);
+                    other = c / pc - c;
+                }
+                sci_check("Taken: just enough of what has no volume");
+                continue;
+            }
+            double l = have[i] - c;
+            if(l < 1e-9 * have[i]) l = 0;
+            if(kr == 2) {
+                if(l) sci_line("%c left=%s-%s=%s %s", L[i], sci_n(have[i], -7), sci_n(c, -7), sci_n(l, -7), u);
+                snprintf(nm, sizeof nm, "Volume of %c left", L[i]);
+                sci_ans(nm, l, u, 3);
+            }
+            if(l) { tot += l; snprintf(sum + strlen(sum), sizeof sum - strlen(sum), "%s%s", sum[0] ? "+" : "", sci_n(l, -7)); }
+        }
+        else if(i == liq) sci_line("%c is not a gas: it is not counted", L[i]);
+        else {
+            if(isnan(v[i])) {
+                sci_line("%c formed=%s" S_X SFRAC("%s", "%s") "=%s %s", L[i], sci_n(x * nu[from], -7), sci_n(nu[i], 0), sci_n(nu[from], 0), sci_n(c, -7), u);
+                snprintf(nm, sizeof nm, "Volume of %c formed", L[i]);
+                sci_ans(nm, c, u, 3);
+            }
+            tot += c;
+            snprintf(sum + strlen(sum), sizeof sum - strlen(sum), "%s%s", sum[0] ? "+" : "", sci_n(c, -7));
+        }
+    }
+    if(other > 0) {
+        tot += other;
+        snprintf(sum + strlen(sum), sizeof sum - strlen(sum), "%s%s", sum[0] ? "+" : "", sci_n(other, -7));
+        sci_line("The rest of B's gas (nitrogen in air) stays: %s %s", sci_n(other, -7), u);
+    }
+    if(!sum[0]) { sci_line("No gas is left"); sci_ans_text("Total gas after", "0"); return true; }
+    sci_line("Total gas after=%s=%s %s", sum, sci_n(tot, -7), u);
+    sci_ans("Total gas after", tot, u, 3);
+    return true;
+}
+
+/* CxHy + (x+y/4)O2 -> xCO2 + y/2 H2O, the water a liquid */
+static sci_field_t const chv_f[] = {
+    { 'h', "Volume of CxHy", "CxHy", SU_VOL, SF_POS },
+    { 'o', "Oxygen at the start", "O\xe5\xd2 at start", SU_VOL, SF_POS },
+    { 'K', "Fall in total volume", "fall", SU_VOL, SF_POS | SF_IN, .ph = "(once cooled)" },
+    { 's', "Gas after, cooled", "gas after", SU_VOL, SF_POS | SF_STEP, .ph = "(CO\xe5\xd2 and O\xe5\xd2)" },
+    { 'l', "Oxygen left (alkali)", "O\xe5\xd2 left", SU_VOL, SF_GE0 | SF_STEP },
+    { 'u', "Oxygen used", "O\xe5\xd2 used", SU_VOL, SF_POS | SF_STEP },
+    { 'c', "CO\xe5\xd2 formed", "CO\xe5\xd2", SU_VOL, SF_POS | SF_STEP },
+    { 'x', "x (C atoms)", "x", NULL, SF_POS | SF_CNT | SF_EXACT },
+    { 'y', "y (H atoms)", "y", NULL, SF_POS | SF_CNT | SF_EXACT },
+};
+static char const *const chv_e[] = { "s=h+o-K", "c=s-l", "u=o-l", "x=c/h", "y=4*(u/h-x)", 0 };
+static bool cxhy(void)
+{
+    sci_line("CxHy+(x+" SFRAC("y", "4") ")O\xe5\xd2 \xe6\x91 xCO\xe5\xd2+" SFRAC("y", "2") "H\xe5\xd2O (liquid)");
+    if(!sci_solve_eqs()) return false;
+    if(!sci_has('x') || !sci_has('y')) return true;
+    double x = sci_v('x'), y = sci_v('y');
+    char f[40] = "", p[64];
+    if(fabs(x - round(x)) > 0.1 || fabs(y - round(y)) > 0.2 || x < 0.9 || y < 0.8) { snprintf(p, sizeof p, "x would be %s and y %s", sci_n(x, 3), sci_n(y, 3)); return sci_fail("Check the volumes:", p); }
+    if(round(y) > 2 * round(x) + 2) return sci_fail("Check the volumes:", "Too many H atoms for the C atoms");
+    put_formula(f, sizeof f, "C", (int)round(x), false);
+    put_formula(f, sizeof f, "H", (int)round(y), false);
+    sci_pretty(f, p, sizeof p);
+    sci_ans_text("Formula", p);
+    return true;
+}
+
+/* mole fractions of any mixture, from moles or masses */
+static char const *const mf_names[] = { "A", "B", "C", "D" };
+static sci_grid_t const mf_g = { 4, 3, { "Moles", "or mass / g", "Mr or formula" }, "nnt", mf_names };
+static sci_field_t const mf_f[] = { { 'P', "Total pressure", "P", SU_PRES, SF_POS, 1, .ph = "(for partial ones)" } };
+static bool mole_fraction(void)
+{
+    double n[4], tot = 0;
+    char t[120] = "", nm[40];
+    int k = 0;
+    for(int r = 0; r < 4; r++) {
+        double g = sci_num(r, 1), M = NAN;
+        char const *c = sci_cell(r, 2);
+        sci_mol_t m;
+        n[r] = sci_num(r, 0);
+        if(c[0]) {
+            if(isdigit((unsigned char)c[0]) || c[0] == '.') { char *e; M = strtod(c, &e); if(*e || !(M > 0)) return sci_fail("Not an Mr or a formula:", c); }
+            else { if(!sci_formula(c, &m) || !m.nel) return sci_fail("Not an Mr or a formula:", c); M = sci_mr(&m); }
+        }
+        if(isnan(n[r]) && isnan(g) && !c[0]) continue;
+        if(n[r] <= 0 || g <= 0) return sci_fail("Check the table:", "The values must be more than 0");
+        if(isnan(n[r])) {
+            snprintf(nm, sizeof nm, "Fill in %s of %s", isnan(g) ? "the moles, or the mass," : "the Mr", mf_names[r]);
+            if(isnan(g) || isnan(M)) return sci_fail("Not enough values", nm);
+            n[r] = g / M;
+            sci_line("Moles of %s=" SFRAC("m", "Mr") "=" SFRAC("%s", "%s") "=%s mol", mf_names[r], sci_n(g, 0), sci_n(M, 0), sci_n(n[r], 0));
+        }
+        else if(!isnan(g) && !isnan(M) && fabs(g / M - n[r]) > 0.02 * n[r]) return sci_fail("The values don't agree", "The moles, and the mass and Mr");
+        tot += n[r];
+        snprintf(t + strlen(t), sizeof t - strlen(t), "%s%s", t[0] ? "+" : "", sci_n(n[r], 0));
+        k++;
+    }
+    if(k < 2) return sci_fail("Not enough values", "Fill in two substances or more");
+    sci_line("Total moles=%s=%s mol", t, sci_n(tot, 0));
+    for(int r = 0; r < 4; r++) if(!isnan(n[r])) {
+        sci_line("Mole fraction of %s=" SFRAC("%s", "%s") "=%s", mf_names[r], sci_n(n[r], 0), sci_n(tot, 0), sci_n(n[r] / tot, 0));
+        snprintf(nm, sizeof nm, "Mole fraction of %s", mf_names[r]);
+        sci_ans(nm, n[r] / tot, "", 3);
+    }
+    if(sci_has('P')) {
+        double P = sci_v('P');
+        for(sci_unit_t const *u = SU_PRES; u->name; u++) if(!strcmp(u->name, sci_unit('P'))) P /= u->k;
+        for(int r = 0; r < 4; r++) if(!isnan(n[r])) {
+            sci_line("p(%s)=%s" S_X "%s=%s %s", mf_names[r], sci_n(n[r] / tot, 0), sci_n(P, 0), sci_n(n[r] / tot * P, 0), sci_unit('P'));
+            snprintf(nm, sizeof nm, "Partial pressure of %s", mf_names[r]);
+            sci_ans(nm, n[r] / tot * P, sci_unit('P'), 3);
+        }
+    }
+    return true;
+}
+
+static sci_field_t const steps_f[] = {
+    { 'A', "Yield of step 1", "step 1", U_PCT, SF_POS | SF_PCT },
+    { 'B', "Yield of step 2", "step 2", U_PCT, SF_POS | SF_PCT },
+    { 'C', "Yield of step 3", "step 3", U_PCT, SF_POS | SF_PCT | SF_SOFT, .def = 100, .ph = "(if there is one)" },
+    { 'D', "Yield of step 4", "step 4", U_PCT, SF_POS | SF_PCT | SF_SOFT, .def = 100, .ph = "(if there is one)" },
+    { 'T', "Overall yield", "overall", U_PCT, SF_POS | SF_PCT },
+};
+static char const *const steps_e[] = { "T=100*(A/100)*(B/100)*(C/100)*(D/100)", 0 };
 
 static sci_field_t const mr_f[] = { { 'M', "Formula", "Mr", NULL, SF_POS | SF_MR, .ph = "eg CuSO\xe5\xd4.5H\xe5\xd2O" } };
 static bool mr_only(void)
@@ -500,35 +934,55 @@ static bool balance(void)
 
 //--- Atomic structure (3.1.1) ---------------------------------------------------------------------
 
-static sci_grid_t const iso_g = { 6, 2, { "Mass (m/z)", "Abundance" }, "nn" };
+static sci_grid_t const iso_g = { 6, 3, { "Mass (m/z)", "Abundance", "or ratio" }, "nnn", .more = 'P' };
 static sci_field_t const iso_f[] = {
+    { 'P', "Abundances are", NULL, NULL, 0, .opts = "Any (heights, ratio)|Percentages (of 100)" },
     { 'A', "Relative atomic mass", "Ar", NULL, SF_POS },
-    { 'P', "Abundances are", NULL, NULL, 0, .opts = "Any (heights, ratio)|Percentages (total 100)" },
 };
 static bool isotopes(void)
 {
-    double m[6], a[6], sa = 0, sm = 0, A = sci_v('A');
+    double m[6], a[6], q[6], sq = 0, sa = 0, sm = 0, A = sci_v('A');
+    int nq = 0;
     int n = 0, bm = -1, ba[6], nb = 0;
     bool pc = sci_opt('P');
     for(int r = 0; r < 6; r++) {
-        double x = sci_num(r, 0), y = sci_num(r, 1);
-        if(isnan(x) && isnan(y)) continue;
+        double x = sci_num(r, 0), y = sci_num(r, 1), z = pc ? sci_num(r, 2) : NAN;
+        if(isnan(x) && isnan(y) && isnan(z)) continue;
+        if(!isnan(z) && !isnan(y)) return sci_fail("Check the table:", "A row has a % or a ratio, not both");
+        if(z <= 0) return sci_fail("Check the table:", "A ratio must be more than 0");
+        q[n] = z;
+        if(!isnan(z)) { nq++; sq += z; }
         if((!isnan(x) && x <= 0) || (!isnan(y) && y < 0)) return sci_fail("Check the table:", "The values must be more than 0");
         if(isnan(x)) { if(bm >= 0) return sci_fail("Not enough values", "Only one mass can be unknown"); bm = n; }
-        if(isnan(y)) ba[nb++] = n;
+        if(isnan(y) && isnan(z)) ba[nb++] = n;
         m[n] = x; a[n++] = y;
     }
     if(n < 1 || (n < 2 && bm < 0)) return sci_fail("Not enough values", "Fill in the isotopes, one in each row");
     if(bm >= 0 && nb) return sci_fail("Not enough values", "Only a mass or abundances can be unknown");
+    if(nq) {                                    /* the % that is left, shared in the ratio */
+        double k = 0;
+        if(nq < 2 || nb) return sci_fail("Not enough values", nb ? "Every row needs a % or a ratio" : "A ratio needs two rows or more");
+        for(int i = 0; i < n; i++) if(isnan(q[i])) { k += a[i]; if(a[i] < 1) sci_check("Check: %s %% is under 1. A proportion? Type it in %%", sci_n(a[i], -7)); }
+        if(k >= 100) return sci_fail("Check the table:", "The percentages leave nothing for the others");
+        sci_line("Left for the others: 100-%s=%s %%", sci_n(k, -7), sci_n(100 - k, -7));
+        for(int i = 0; i < n; i++) if(!isnan(q[i])) {
+            char w[40];
+            a[i] = (100 - k) * q[i] / sq;
+            snprintf(w, sizeof w, isnan(m[i]) ? "Abundance of the unknown" : "Abundance of %s", sci_n(m[i], -7));
+            sci_line("%s=" SFRAC("%s", "%s") S_X "%s=%s %%", w, sci_n(q[i], 0), sci_n(sq, 0), sci_n(100 - k, -7), sci_n(a[i], -7));
+            sci_ans(w, a[i], "%", -1);
+        }
+    }
     for(int i = 0; i < n; i++) { if(!isnan(a[i])) sa += a[i]; if(!isnan(a[i]) && !isnan(m[i])) sm += a[i] * m[i]; }
     if(pc && sa > 100 + pc_slack(1)) return sci_fail("Check the table:", "The percentages are over 100");
     if(pc && !nb) {
         char w[60];
         snprintf(w, sizeof w, "The percentages add up to %s, not 100", sci_n(sa, -7));
-        if(sa < 100 - pc_slack(1)) return sci_fail("Check the table:", w);
+        if(!nq && sa < 100 - pc_slack(1)) return sci_fail("Check the table:", w);
         if(fabs(sa - 100) > 1e-6) sci_check("%s", w);
     }
-    if(bm < 0 && pc && nb == 1 ) { a[ba[0]] = 100 - sa; sci_line("Abundance of %s=100-%s=%s %%", sci_n(m[ba[0]], -7), sci_n(sa, -7), sci_n(a[ba[0]], -7)); sci_ans("Abundance", a[ba[0]], "%", -1); sm += a[ba[0]] * m[ba[0]]; sa = 100; nb = 0; if(!isnan(A)) return true; }
+    if(bm < 0 && pc && nb == 1 ) { a[ba[0]] = 100 - sa; sci_line("Abundance of %s=100-%s=%s %%", sci_n(m[ba[0]], -7), sci_n(sa, -7), sci_n(a[ba[0]], -7)); sci_ans("Abundance", a[ba[0]], "%", -1); sm += a[ba[0]] * m[ba[0]]; sa = 100; nb = 0;
+        if(!isnan(A)) return fabs(sm / 100 - A) < 0.06 ? true : sci_fail("The values don't agree", "The abundances give another Ar"); }
     char t[200] = "";
     for(int i = 0; i < n; i++) if(!isnan(a[i]) && !isnan(m[i])) snprintf(t + strlen(t), sizeof t - strlen(t), "%s%s" S_X "%s", t[0] ? "+" : "", sci_n(m[i], -7), sci_n(a[i], -7));
     if(bm >= 0) {
@@ -552,18 +1006,34 @@ static bool isotopes(void)
         sci_ans("Relative atomic mass", sm / sa, "", -1);
         return true;
     }
-    if(nb > 2 || isnan(A) || !pc) return sci_fail("Not enough values", pc ? "Two abundances can be unknown, with Ar given" : "Fill in the abundances, or use percentages");
-    int p = ba[0], q = ba[1];
-    double rest = 100 - sa, x = (100 * A - sm - rest * m[q]) / (m[p] - m[q]);
-    if(m[p] == m[q]) return sci_fail("Check the table:", "Two rows have the same mass");
-    sci_line("Let the abundance of %s be x %%: %s is 100-%s-x=%s-x", sci_n(m[p], -7), sci_n(m[q], -7), sci_n(sa, -7), sci_n(rest, -7));
-    sci_line("%s=" SFRAC("%s%s%sx+%s(%s-x)", "100"), sci_n(A, -7), t, t[0] ? "+" : "", sci_n(m[p], -7), sci_n(m[q], -7), sci_n(rest, -7));
+    if(!pc && nb == 1 && !isnan(A)) {           /* one share of a ratio, from Ar; then each as a % */
+        double M = m[ba[0]], y = (A * sa - sm) / (M - A), all = sa + y;
+        if(sa <= 0) return sci_fail("Not enough values", "Fill in the other abundances");
+        if(!isfinite(y) || y <= 0) return sci_fail("Check the values:", "This Ar can't come from these isotopes");
+        sci_line("Let the share of %s be y: the total is %s+y", sci_n(M, -7), sci_n(sa, -7));
+        sci_line("%s=" SFRAC("%s+%sy", "%s+y"), sci_n(A, -7), t, sci_n(M, -7), sci_n(sa, -7));
+        sci_line("y=" SFRAC("%s" S_X "%s-%s", "%s-%s") "=%s", sci_n(A, -7), sci_n(sa, -7), sci_n(sm, -8), sci_n(M, -7), sci_n(A, -7), sci_n(y, -5));
+        a[ba[0]] = y;
+        for(int i = 0; i < n; i++) {
+            char w[40];
+            snprintf(w, sizeof w, "Abundance of %s", sci_n(m[i], -7));
+            sci_line("%s=" SFRAC("%s", "%s") S_X "100=%s %%", w, sci_n(a[i], -5), sci_n(all, -5), sci_n(100 * a[i] / all, -5));
+            sci_ans(w, 100 * a[i] / all, "%", -1);
+        }
+        return true;
+    }
+    if(nb > 2 || isnan(A) || !pc) return sci_fail("Not enough values", pc ? "Two abundances can be unknown, with Ar given" : isnan(A) ? "Fill in the abundances, or Ar" : "Only one abundance of a ratio can be unknown");
+    int p = ba[0], b = ba[1];
+    double rest = 100 - sa, x = (100 * A - sm - rest * m[b]) / (m[p] - m[b]);
+    if(m[p] == m[b]) return sci_fail("Check the table:", "Two rows have the same mass");
+    sci_line("Let the abundance of %s be x %%: %s is 100-%s-x=%s-x", sci_n(m[p], -7), sci_n(m[b], -7), sci_n(sa, -7), sci_n(rest, -7));
+    sci_line("%s=" SFRAC("%s%s%sx+%s(%s-x)", "100"), sci_n(A, -7), t, t[0] ? "+" : "", sci_n(m[p], -7), sci_n(m[b], -7), sci_n(rest, -7));
     sci_line("x=%s %%, %s-x=%s %%", sci_n(x, -7), sci_n(rest, -7), sci_n(rest - x, -7));
     if(x < -1e-9 || rest - x < -1e-9) return sci_fail("Check the values:", "An abundance would be negative");
     char w[40];
     snprintf(w, sizeof w, "Abundance of %s", sci_n(m[p], -7));
     sci_ans(w, x, "%", -1);
-    snprintf(w, sizeof w, "Abundance of %s", sci_n(m[q], -7));
+    snprintf(w, sizeof w, "Abundance of %s", sci_n(m[b], -7));
     sci_ans(w, rest - x, "%", -1);
     return true;
 }
@@ -617,6 +1087,8 @@ static sci_field_t const cal_f[] = {
     { 'S', "Temperature at start", "start", U_DEG, SF_IN, .when = 'X', .on = 3, .lo = -100, .hi = 200 },
     { 'E', "Temperature at end", "end", U_DEG, SF_IN, .when = 'X', .on = 3, .lo = -100, .hi = 200 },
     { 'T', "Change (a fall is -)", S_DELTA "T", U_DT, 0, .when = 'X', .on = 3, .lo = -1500, .hi = 1500 },
+    { 'p', "Power of a heater", "power", U_POWER, SF_POS, .ph = "(if there is one)", .lo = 0.1, .hi = 1e5 },
+    { 't', "Time it is on", "t", SU_TIME, SF_POS },
     { 'q', "Heat gained", "q", SU_KJ, 0 },
     { 'g', "Mass that reacted", "m", SU_MASS, SF_POS },
     { 'M', "Mr of it", "Mr", NULL, SF_POS | SF_MR },
@@ -625,11 +1097,13 @@ static sci_field_t const cal_f[] = {
     { 'n', "Moles that reacted", "n", SU_MOL, SF_POS | SF_STEP },
     { 'H', "Enthalpy change", S_DELTA "H", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
 };
-static char const *const cal_e[] = { "X0:m=V*D", "T=E-S", "n=g/M", "n=k*v", "X0:H=-q/n", "X1:H=-q/n", "X2:H=q/n", "X0:q=m*c*T/1000", "X1:q=C*T", 0 };
+static char const *const cal_e[] = { "X0:m=V*D", "T=E-S", "q=p*t/1000", "n=g/M", "n=k*v", "X0:H=-q/n", "X1:H=-q/n", "X2:H=q/n", "X0:q=m*c*T/1000", "X1:q=C*T", 0 };
 static bool calorimetry(void)
 {
-    if(!sci_solve_eqs()) return false;
     int x = sci_opt('X');
+    if(x < 2 && (sci_has('p') || sci_has('t')) && (sci_has('g') || sci_has('n') || sci_has('v') || sci_has('H')))
+        return sci_fail("What does the heater heat?", "To boil or melt it, choose The substance");
+    if(!sci_solve_eqs()) return false;
     if(x == 2) sci_check("Heat is taken in: endothermic, " S_DELTA "H is +");
     else if(sci_has('H') && sci_v('H')) sci_check(sci_v('H') < 0 ? "The %s warms: exothermic, " S_DELTA "H is -" : "The %s cools: endothermic, " S_DELTA "H is +", x ? "calorimeter" : "water");
     return true;
@@ -639,6 +1113,8 @@ static bool calorimetry(void)
 static sci_grid_t const hess_g = { 9, 3, { "Side", "Number", "Value" }, "sxn", .sides = "Reactant|Product" };
 static sci_grid_t const bond_g = { 9, 3, { "Bonds", "Number", "Value" }, "sxn", .sides = "Broken|Made" };
 static sci_field_t const hess_f[] = { { 'H', S_DELTA "H of the reaction", S_DELTA "H", SU_KJMOL, 0 } };
+static sci_field_t const bond_f[] = { { 'H', S_DELTA "H of the reaction", S_DELTA "H", SU_KJMOL, 0 },
+    { 'F', "Another step's " S_DELTA "H", "other step", SU_KJMOL, 0, .ph = "(optional, + or -)" } };
 static sci_field_t const entr_f[] = { { 'H', S_DELTA "S of the reaction", S_DELTA "S", U_R, 0 } };
 static bool table_sum(int c, double *sum, char (*txt)[200], int *blank, char const *what)
 {
@@ -701,9 +1177,12 @@ static bool cycle(void)
         }
         sci_line("%s: %s%s", side[k == 2][q], t[q], tail);
     }
-    double d = s[plus] - s[!plus];
+    double d = s[plus] - s[!plus], F = k == 2 && sci_has('F') ? sci_v('F') : 0;
+    char fx[40] = "";
+    if(F) snprintf(fx, sizeof fx, "+(%s)", sci_n(F, -7));
+    d += F;
     if(b < 0) {
-        sci_line("%s=%s-(%s)=%s %s", D, sci_n(s[plus], -7), sci_n(s[!plus], -7), sci_n(d, -7), u);
+        sci_line("%s=%s-(%s)%s=%s %s", D, sci_n(s[plus], -7), sci_n(s[!plus], -7), fx, sci_n(d, -7), u);
         /* additions: to the units place the data have (AQA gives whole numbers) */
         sci_ans(k == 3 ? S_DELTA "S of the reaction" : S_DELTA "H of the reaction", d, u, sum_sf(d, 2));
         return true;
@@ -712,10 +1191,27 @@ static bool cycle(void)
     if(isnan(n)) n = 1;
     int sg = (sci_cell(b, 0)[0] == '1') == plus ? 1 : -1;
     double x = (H - d) * sg / n;
-    sci_line("%s=%s-(%s)%s%sx", sci_n(H, -7), sci_n(s[plus], -7), sci_n(s[!plus], -7), sg > 0 ? "+" : "-", n == 1 ? "" : sci_n(n, 0));
+    sci_line("%s=%s-(%s)%s%s%sx", sci_n(H, -7), sci_n(s[plus], -7), sci_n(s[!plus], -7), fx, sg > 0 ? "+" : "-", n == 1 ? "" : sci_n(n, 0));
     sci_line("x=%s %s", sci_n(x, -7), u);
     if(k >= 2 && x <= 0) return sci_fail("Check the values:", "It would be negative");
     sci_ans(k == 2 ? "Bond enthalpy" : k == 3 ? "Entropy S" : k ? S_DELTA "cH" : S_DELTA "fH", x, u, sum_sf(x, 2));
+    return true;
+}
+
+/* benzene: the hydrogenation of three separate double bonds against the real one (3.3.10.1) */
+static sci_field_t const benz_f[] = {
+    { 'a', S_DELTA "H of cyclohexene", S_DELTA "H(cyclohexene)", SU_KJMOL, 0, .ph = "(-)", .lo = -20000, .hi = 0 },
+    { 'n', "Double bonds drawn", "bonds", NULL, RATIO, .ph = "(1, 2, 3...)" },
+    { 'e', "Expected " S_DELTA "H", "expected " S_DELTA "H", SU_KJMOL, 0, .lo = -20000, .hi = 0 },
+    { 'r', S_DELTA "H of benzene", S_DELTA "H(benzene)", SU_KJMOL, 0, .ph = "(-)", .lo = -20000, .hi = 0 },
+    { 'd', "More stable by", "difference", SU_KJMOL, 0 },
+};
+static char const *const benz_e[] = { "e=n*a", "d=r-e", 0 };
+static bool benzene(void)
+{
+    if(sci_v('a') >= 0 || sci_v('e') >= 0 || sci_v('r') >= 0) return sci_fail("Check the sign:", "Hydrogenation enthalpies are negative (-)");
+    if(!sci_solve_eqs()) return false;
+    if(sci_has('d')) sci_check(sci_v('d') > 0 ? "Less heat is given out than expected: the real one is more stable" : "Not more stable than expected: check the values");
     return true;
 }
 
@@ -1115,18 +1611,67 @@ static sci_field_t const kc_f[] = {
     { 'X', "The table is in", NULL, NULL, 0, .opts = "mol|mol dm" S_3 },
     { 'V', "Volume", "V", SU_VOL, SF_POS, 1, .when = 'X', .on = 1 },
     { 'K', "Kc", "Kc", NULL, SF_POS },
+    { 'Z', "Table in terms of x", NULL, NULL, 0, .opts = "No|x is the change|x mol of A at equil.|x mol of B at equil.|x mol of C at equil.|x mol of D at equil.|x mol of E at equil." },
 };
 static sci_field_t const kp_f[] = {
     { 'X', "The table is in", NULL, NULL, 0, .opts = "mol|partial pressures" },
     { 'U', "Pressures are in", NULL, NULL, 0, .opts = "kPa|Pa|MPa|atm" },
     { 'P', "Total pressure", "P", NULL, SF_POS, .when = 'X', .on = 1 },
     { 'K', "Kp", "Kp", NULL, SF_POS },
+    { 'Z', "Table in terms of x", NULL, NULL, 0, .opts = "No|x is the change|x mol of A at equil.|x mol of B at equil.|x mol of C at equil.|x mol of D at equil.|x mol of E at equil." },
 };
 static double eq_quot(double const *q, int const *nu, double scale, int dn)
 {
     double k = 1;
     for(int i = 0; i < 5; i++) if(nu[i]) k *= pow(q[i], nu[i]);
     return k * pow(scale, dn);
+}
+/* k + (num/den) x: "1-x/2" */
+static void in_x(char *t, int size, double k, int num, int den)
+{
+    int g = igcd(num, den), n = abs(num) / (g ? g : 1), d = abs(den) / (g ? g : 1);
+    bool neg = (num < 0) != (den < 0);
+    char c[24] = "";
+    if(n) snprintf(c, sizeof c, n == 1 ? "%.0dx" : "%dx", n == 1 ? 0 : n);
+    if(n && d > 1) snprintf(c + strlen(c), sizeof c - strlen(c), "/%d", d);
+    if(n && k < -1e-9 && !neg) snprintf(t, size, "%s-%s", c, sci_n(-k, -7));
+    else if(!n || fabs(k) > 1e-9) snprintf(t, size, "%s%s%s", sci_n(fabs(k) > 1e-9 ? k : 0, -7), n ? neg ? "-" : "+" : "", c);
+    else snprintf(t, size, "%s%s", neg ? "-" : "", c);
+}
+/* the table with x in it: x the change, or what is there of one of them at equilibrium */
+static bool table_in_x(double const *s, double const *e, int const *nu, int z, char const *u, char const *top, char const *bot, bool kp)
+{
+    static char const L[] = "ABCDE";
+    int r = z - 2, num = 0;
+    double k = 0;
+    char t[48], nm[32];
+    for(int i = 0; i < 5; i++) if(nu[i]) {
+        if(!isnan(e[i])) return sci_fail("Clear At equil.", "x stands for it: only Number and At start");
+        if(isnan(s[i])) return sci_fail("Not enough values", "Fill in every reactant at the start");
+    }
+    if(r >= 0 && !nu[r]) return sci_fail("Check x:", "That row is empty");
+    char ch[40] = "x";                          /* the change of the one that x is of */
+    if(r >= 0 && s[r]) snprintf(ch, sizeof ch, nu[r] < 0 ? "(%s-x)" : "(x-%s)", sci_n(s[r], -7));
+    if(r < 0) sci_line("Each one changes by its number" S_X "x"); else sci_line("%c: from %s to x, a change of %s", L[r], sci_n(s[r], -7), ch);
+    for(int i = 0; i < 5; i++) if(nu[i]) {
+        double c = r < 0 ? s[i] : s[i] - s[r] * nu[i] / nu[r];
+        in_x(t, sizeof t, c, nu[i], r < 0 ? 1 : nu[r]);
+        num += nu[i];
+        k += c;
+        int g = abs(nu[i]), h = r < 0 ? 1 : abs(nu[r]);
+        char const *sg = nu[i] < 0 ? "-" : "+";
+        if(i != r && g == h) sci_line("%c: %s%s%s=%s", L[i], sci_n(s[i], -7), sg, ch, t);
+        else if(i != r && h == 1) sci_line("%c: %s%s%d%s=%s", L[i], sci_n(s[i], -7), sg, g, ch, t);
+        else if(i != r) sci_line("%c: %s%s" SFRAC("%d", "%d") "%s=%s", L[i], sci_n(s[i], -7), sg, g, h, ch, t);
+        snprintf(nm, sizeof nm, "%c at equilibrium", L[i]);
+        strcat(t, " ");
+        strcat(t, u);
+        sci_ans_text(nm, t);
+    }
+    in_x(t, sizeof t, k, num, r < 0 ? 1 : nu[r]);
+    if(kp) sci_line("Total=%s, mole fraction=" SFRAC("amount", "total"), t);
+    sci_line("%s=" SFRAC("%s", "%s"), kp ? "Kp" : "Kc", top, bot);
+    return true;
 }
 static bool equilibrium(void)
 {
@@ -1156,6 +1701,15 @@ static bool equilibrium(void)
     /* the change, from a substance with both */
     if(startgiven) for(int i = 0; i < 5; i++) if(nu[i] && isnan(s[i]) && i >= 2) s[i] = 0;      /* none at the start */
     int from = -1;
+    char top[80] = "", bot[80] = "";
+    for(int i = 0; i < 5; i++) if(nu[i]) {
+        char *t = i < 2 ? bot : top;
+        int g = abs(nu[i]);
+        char pw[8] = "";
+        if(g > 1) snprintf(pw, sizeof pw, "\xe5%c", 0xc0 + g);
+        snprintf(t + strlen(t), 80 - strlen(t), kp ? "%s(p%c)%s" : "%s[%c]%s", kp && t[0] ? S_X : "", L[i], pw);
+    }
+    if(sci_opt('Z')) return table_in_x(s, e, nu, sci_opt('Z'), u, top, bot, kp);
     for(int i = 0; i < 5; i++) if(nu[i] && !isnan(s[i]) && !isnan(e[i]) && startgiven) {
         double y = (e[i] - s[i]) / nu[i];
         if(isnan(x)) { x = y; from = i; }
@@ -1174,16 +1728,22 @@ static bool equilibrium(void)
             if(e[i] < -1e-9) return sci_fail("Check the table:", "An amount at equilibrium would be negative");
             if(e[i] < 0) e[i] = 0;
         }
+        for(int i = 0; i < 2; i++) if(nu[i] && isnan(s[i]) && !isnan(e[i])) {      /* what must have been there */
+            int g = abs(nu[i]), h = abs(nu[from]);
+            double d = fabs(nu[i] * x);
+            s[i] = e[i] - nu[i] * x;
+            if(!filled) sci_line("%c changes by %s-%s=%s %s", L[from], sci_n(e[from], -7), sci_n(s[from], -7), sci_n(e[from] - s[from], -7), u);
+            filled = true;
+            if(from >= 2 && isnan(sci_num(from, 1))) sci_check("%c is taken as 0 at the start", L[from]);
+            if(g == h) sci_line("%c at the start=%s%s%s=%s %s", L[i], sci_n(e[i], -7), x < 0 ? "-" : "+", sci_n(d, -7), sci_n(s[i], -7), u);
+            else sci_line("%c at the start=%s%s" SFRAC("%d", "%d") S_X "%s=%s %s", L[i], sci_n(e[i], -7), x < 0 ? "-" : "+", g, h, sci_n(fabs(e[from] - s[from]), -7), sci_n(s[i], -7), u);
+            if(s[i] < -1e-9) return sci_fail("Check the table:", "An amount at the start would be negative");
+            char nm[32];
+            snprintf(nm, sizeof nm, "%c at the start", L[i]);
+            sci_ans(nm, s[i], u, 3);
+        }
     }
     for(int i = 0; i < 5; i++) if(nu[i] && isnan(e[i])) { ne++; last = i; }
-    char top[80] = "", bot[80] = "";
-    for(int i = 0; i < 5; i++) if(nu[i]) {
-        char *t = i < 2 ? bot : top;
-        int g = abs(nu[i]);
-        char pw[8] = "";
-        if(g > 1) snprintf(pw, sizeof pw, "\xe5%c", 0xc0 + g);
-        snprintf(t + strlen(t), 80 - strlen(t), kp ? "%s(p%c)%s" : "%s[%c]%s", kp && t[0] ? S_X : "", L[i], pw);
-    }
     char const *Kn = kp ? "Kp" : "Kc";
     /* scale: what turns an amount into a concentration or a partial pressure */
     double scale = 1, tot = 0;
@@ -1377,6 +1937,163 @@ static bool emf(void)
     return true;
 }
 
+/* a cell from two half-cells: which way it goes, its representation and equations */
+static char const *const hc_names[] = { "Half-cell 1", "Half-cell 2" };
+static sci_grid_t const hc_g = { 2, 3, { "Oxidised", "Reduced", "E / V" }, "ffn", hc_names };
+typedef struct { char const *ox, *rd; int a, b, w, h, e, oh; } half_t;  /* a ox+h H+ +e e- -> b rd+w H2O+oh OH- */
+static double atoms(sci_mol_t const *m, int z) { for(int i = 0; i < m->nel; i++) if(m->z[i] == z) return m->n[i]; return 0; }
+static bool half_eq(half_t *q)
+{
+    sci_mol_t o, r;
+    sci_formula(q->ox, &o);
+    sci_formula(q->rd, &r);
+    bool oh = !strcmp(q->rd, "OH^-"), more = false;
+    for(int i = 0; i < o.nel; i++) more |= o.z[i] != 1 && o.z[i] != 8;
+    for(int i = 0; i < r.nel; i++) more |= r.z[i] != 1 && r.z[i] != 8;
+    bool oxy = atoms(&o, 8) && atoms(&r, 8);
+    for(int s = 2; s <= 12; s++) for(int a = 1; a < s; a++) {
+        int b = s - a;
+        bool ok = true;
+        for(int i = 0; i < o.nel; i++) if((o.z[i] != 1 && o.z[i] != 8) || (!more && !oh && o.z[i] == (oxy ? 8 : 1))) ok &= a * o.n[i] == b * atoms(&r, o.z[i]);
+        for(int i = 0; i < r.nel; i++) if((r.z[i] != 1 && r.z[i] != 8) || (!more && !oh && r.z[i] == (oxy ? 8 : 1))) ok &= b * r.n[i] == a * atoms(&o, r.z[i]);
+        q->a = a; q->b = b;
+        q->w = (int)(a * atoms(&o, 8) - b * atoms(&r, 8));
+        q->h = (int)(b * atoms(&r, 1) + 2 * q->w - a * atoms(&o, 1));
+        q->e = a * o.charge + q->h - b * r.charge;
+        q->oh = 0;
+        if(oh) ok &= q->h == 0;
+        if(!ok) continue;
+        /* a hydroxide, or water made into hydrogen: OH- on both sides takes the H+ away */
+        if(q->h > 0 && ((!strcmp(q->ox, "H2O") && !strcmp(q->rd, "H2")) || ((strstr(q->ox, "OH") || strstr(q->rd, "OH")) && !atoms(&o, 6) && !atoms(&r, 6)))) { q->oh = q->h; q->w -= q->h; q->h = 0; }
+        return true;
+    }
+    return false;
+}
+/* a sum of substances, the same ones together; what is below 0 is on the other side */
+typedef struct { char const *s; int n; } term_t;
+static void put_term(term_t *t, char const *s, int n)
+{
+    int i = 0;
+    while(t[i].s && strcmp(t[i].s, s)) i++;
+    t[i].s = s;
+    t[i].n += n;
+}
+static void put_half(term_t *t, half_t const *q, int k, bool electrons)       /* k times, as a reduction */
+{
+    put_term(t, q->ox, k * q->a);
+    put_term(t, "H^+", k * q->h);
+    if(electrons) put_term(t, "e^-", k * q->e);
+    put_term(t, q->rd, -k * q->b);
+    put_term(t, "H2O", -k * q->w);
+    if(q->oh) put_term(t, "OH^-", -k * q->oh);
+}
+static void equation_line(char const *w, term_t const *t)
+{
+    char o[200] = "", p[64];
+    for(int sd = 1; sd >= -1; sd -= 2) {
+        bool first = true;
+        for(int i = 0; t[i].s; i++) if(t[i].n * sd > 0) {
+            sci_pretty(t[i].s, p, sizeof p);
+            int n = abs(t[i].n);
+            snprintf(o + strlen(o), sizeof o - strlen(o), n == 1 ? "%s%.0d%s" : "%s%d%s", first ? "" : " + ", n == 1 ? 0 : n, p);
+            first = false;
+        }
+        if(sd == 1) strcat(o, " \xe6\x91 ");
+    }
+    sci_line("%s: %s", w, o);
+}
+static char phase(char const *f)
+{
+    static char const gas[] = " H2 O2 N2 Cl2 F2 CO2 CO NO NO2 SO2 NH3 ", liquid[] = " Hg Br2 ";
+    char w[32];
+    sci_mol_t m;
+    snprintf(w, sizeof w, " %s ", f);
+    if(!sci_formula(f, &m) || m.charge) return 'a';
+    if(strstr(gas, w)) return 'g';
+    if(strstr(liquid, w)) return 'l';
+    if(m.nel == 1) return 's';
+    for(int i = 0; i < m.nel; i++) if(metal(m.z[i])) return 's';
+    return !strcmp(f, "H2O") ? 'w' : 'a';
+}
+static void put_cell(char *t, int size, char const *const *sp, int n)       /* a comma in one phase, a line between two */
+{
+    for(int i = 0; i < n; i++) {
+        char p[64], c = phase(sp[i]), b = i ? phase(sp[i - 1]) : 0;
+        sci_pretty(sp[i], p, sizeof p);
+        bool same = i && (c == 'w' ? 'a' : c) == (b == 'w' ? 'a' : b) && c != 's';
+        snprintf(t + strlen(t), size - strlen(t), "%s%s(%s)", !i ? "" : same ? "," : "|", p, c == 'a' ? "aq" : c == 's' ? "s" : c == 'g' ? "g" : "l");
+    }
+}
+static bool cell_from(void)
+{
+    half_t q[2];
+    double E[2];
+    bool eq = true;
+    for(int r = 0; r < 2; r++) {
+        q[r].ox = sci_cell(r, 0);
+        q[r].rd = sci_cell(r, 1);
+        E[r] = sci_num(r, 2);
+        if(!q[r].ox[0] || !q[r].rd[0] || isnan(E[r])) return sci_fail("Not enough values", "Both forms and E of each half-cell");
+        if(fabs(E[r]) > 7) return sci_fail("Check E:", "It is in volts, eg -0.76");
+        sci_mol_t m;
+        if(!sci_formula(q[r].ox, &m) || !m.nel || !sci_formula(q[r].rd, &m) || !m.nel) return sci_fail("Leave out the electrons", "Only the two forms, eg Fe^3+ and Fe^2+");
+        bool ok = half_eq(&q[r]);
+        if(ok && q[r].e <= 0) return sci_fail(hc_names[r], q[r].e ? "Oxidised and Reduced are the wrong way round" : "Nothing is reduced: check the charges");
+        eq &= ok;
+    }
+    if(E[0] == E[1]) return sci_fail("Check E:", "The two are the same: no EMF");
+    int R = E[1] > E[0];                        /* the right, + electrode */
+    half_t const *l = &q[!R], *r = &q[R];
+    double emf = E[R] - E[!R];
+    char t[200] = "", p[64];
+    char const *sp[5];
+    int n = 0;
+    sci_mol_t m;
+#define PT(f) (phase(f) != 's' || !sci_formula(f, &m) || m.nel > 1 || !metal(m.z[0]))
+    if(PT(l->rd) && PT(l->ox)) strcpy(t, "Pt(s)|");
+    /* H+, OH- and water that react are in it, next to what is dissolved */
+    bool hl = eq && l->h > 0 && strcmp(l->rd, "H^+") && strcmp(l->ox, "H^+"), hr = eq && r->h > 0 && strcmp(r->rd, "H^+") && strcmp(r->ox, "H^+");
+    char const *add = hl ? "H^+" : eq && l->oh ? "OH^-" : NULL;
+    int pr = strchr("aw", phase(l->rd)) ? 0 : strchr("aw", phase(l->ox)) ? 1 : 2;       /* where: with the reduced form, the oxidised, at the end */
+    sp[n++] = l->rd;
+    if(add && pr == 0) sp[n++] = add;
+    if(add && pr == 1 && l->oh) { sp[n++] = add; add = NULL; }
+    sp[n++] = l->ox;
+    if(add && pr) sp[n++] = add;
+    put_cell(t, sizeof t, sp, n);
+    strcat(t, "||");
+    n = 0;
+    sp[n++] = r->ox;
+    if(hr) sp[n++] = "H^+";
+    if(eq && r->w < 0 && strcmp(r->ox, "H2O")) sp[n++] = "H2O";
+    sp[n++] = r->rd;
+    if(eq && r->oh) sp[n++] = "OH^-";
+    put_cell(t, sizeof t, sp, n);
+    if(PT(r->rd) && PT(r->ox)) strcat(t, "|Pt(s)");
+#undef PT
+    sci_check("Cell: %s", t);
+    sci_ans("EMF of the cell", emf, "V", -2);
+    sci_pretty(l->rd, p, sizeof p);
+    sci_ans_text("Oxidised, at the -", p);
+    sci_pretty(r->ox, p, sizeof p);
+    sci_ans_text("Reduced, at the +", p);
+    sci_line("The more positive E is reduced: it is on the right, the + electrode");
+    sci_line("EMF=E(right)-E(left)=%s-(%s)=%s V", sci_n(E[R], -7), sci_n(E[!R], -7), sci_n(emf, -7));
+    if(!eq) { sci_check("Something else takes part too: add it, the equations are not written"); return true; }
+    term_t a[8] = { { 0 } }, b[8] = { { 0 } }, c[8] = { { 0 } };
+    put_half(a, l, -1, true);
+    equation_line("At the - electrode", a);
+    put_half(b, r, 1, true);
+    equation_line("At the + electrode", b);
+    int g = igcd(l->e, r->e);
+    put_half(c, r, l->e / g, false);
+    put_half(c, l, -r->e / g, false);
+    int hp = 0, oh = 0;
+    for(int i = 0; c[i].s; i++) { if(!strcmp(c[i].s, "H^+")) hp = c[i].n; if(!strcmp(c[i].s, "OH^-")) oh = c[i].n; }
+    if(!hp || !oh) equation_line("Overall", c);
+    return true;
+}
+
 static sci_field_t const ox_f[] = { { 'F', "Formula", "Mr", NULL, SF_MR, .ph = "eg MnO\xe5\xd4^-" } };
 /* oxidation states by the rules: F -1, group 1 +1, group 2 +2, Al +3, H +1 (-1 with metals only), O -2 (peroxides -1), Cl, Br, I -1
    unless with O or F; the one left over makes the total the charge */
@@ -1387,6 +2104,68 @@ static int ox_rule(int z)
     return z == 13 ? 3 : z == 9 ? -1 : 0;
 }
 static bool ox_metal(int z) { return ox_rule(z) > 0; }
+/* a complex or a salt: ligands and ions of a known charge taken out, one metal is left */
+static struct { double sum, nm; int z, bad; char const *s; } oxg;
+static void ox_part(char const *s, char const *end, double k)
+{
+    static struct { char const *f; int8_t q; } const lig[] = { { "NH2CH2CH2NH2", 0 }, { "H2NCH2CH2NH2", 0 }, { "C2H4(NH2)2", 0 }, { "C2O4", -2 }, { "NH4", 1 }, { "NH3", 0 }, { "PF3", 0 }, { "PH3", 0 },
+        { "H2O", 0 }, { "OH2", 0 }, { "SO4", -2 }, { "NO3", -1 }, { "CO3", -2 }, { "SCN", -1 }, { "NCS", -1 }, { "CN", -1 }, { "OH", -1 }, { "CO", 0 }, { "Cl", -1 }, { "Br", -1 }, { "F", -1 }, { "I", -1 } };
+    while(s < end && !oxg.bad) {
+        if(*s == '.') { s++; int c = 0; while(s < end && isdigit((unsigned char)*s)) c = 10 * c + *s++ - '0'; char const *e = s; while(e < end && *e != '.') e++; ox_part(s, e, k * (c ? c : 1)); s = e; continue; }
+        bool br = *s == '(';
+        char const *in = s + br, *close = NULL;
+        if(br) { int d = 1; close = in; while(close < end && d) { d += (*close == '(') - (*close == ')'); close++; } close--; }
+        int f = -1, l = 0;
+        for(int i = 0; i < N_(lig) && f < 0; i++) {
+            l = (int)strlen(lig[i].f);
+            if(strncmp(in, lig[i].f, l) || in + l > end || islower((unsigned char)in[l])) continue;
+            if(br ? in + l != close : (!strcmp(lig[i].f, "CO") || (isdigit((unsigned char)in[l]) && isdigit((unsigned char)lig[i].f[l - 1])))) continue;
+            f = i;
+        }
+        char const *p = br ? close + 1 : f >= 0 ? in + l : s + 1 + !!islower((unsigned char)s[1]);
+        int c = 0;
+        char const *num = p;
+        while(p < end && isdigit((unsigned char)*p)) c = 10 * c + *p++ - '0';
+        if(num == p) c = 1;
+        /* ClO3, OCl: not a chloride and oxygens */
+        if(f >= 0 && lig[f].q == -1 && strchr("ClBrFI", lig[f].f[0]) && lig[f].f[1] != 'N' && ((!br && *p == 'O') || (s > oxg.s && s[-1] == 'O'))) { oxg.bad = 1; return; }
+        if(f >= 0) {
+            char t[40];
+            sci_pretty(lig[f].f, t, sizeof t);
+            if(lig[f].q) sci_line("%s is %+d: %s" S_X "(%+d)=%+.0f", t, lig[f].q, sci_n(k * c, 0), lig[f].q, k * c * lig[f].q); else sci_line("%s is neutral: 0", t);
+            oxg.sum += k * c * lig[f].q;
+        }
+        else if(br) ox_part(in, close, k * c);
+        else {
+            sci_mol_t m;
+            char t[4] = { s[0], num - s > 1 ? s[1] : 0, 0, 0 };
+            if(!sci_formula(t, &m) || (!metal(m.z[0]) && m.z[0] != 8)) { oxg.bad = 1; return; }
+            int r = m.z[0] == 8 ? -2 : ox_rule(m.z[0]);
+            if(r) { sci_line("%s is %+d: %s" S_X "(%+d)=%+.0f", t, r, sci_n(k * c, 0), r, k * c * r); oxg.sum += k * c * r; }
+            else if(oxg.z && oxg.z != m.z[0]) oxg.bad = 1;
+            else { oxg.z = m.z[0]; oxg.nm += k * c; }
+        }
+        s = p;
+    }
+}
+static bool ox_complex(char const *s, int charge)
+{
+    memset(&oxg, 0, sizeof oxg);
+    char const *e = strchr(s, '^');
+    oxg.s = s;
+    ox_part(s, e ? e : s + strlen(s), 1);
+    if(oxg.bad || !oxg.z) return sci_fail("More than one is unknown", "The rules don't fix this formula");
+    double x = (charge - oxg.sum) / oxg.nm;
+    sci_line("The total is the charge, %+d", charge);
+    if(oxg.nm == 1) sci_line("%s=%+d-(%+.0f)=%+.0f", sci_el(oxg.z), charge, oxg.sum, x);
+    else sci_line("%s=" SFRAC("%+d-(%+.0f)", "%s") "=%s", sci_el(oxg.z), charge, oxg.sum, sci_n(oxg.nm, 0), sci_n(x, 3));
+    if(x < 0 || x > 8 || fabs(x - round(x)) > 1e-6) return sci_fail("Check the formula:", "The metal would not have a usual state");
+    char p[40], t[12];
+    snprintf(p, sizeof p, "Oxidation state of %s", sci_el(oxg.z));
+    snprintf(t, sizeof t, x ? "%+.0f" : "%.0f", x);
+    sci_ans_text(p, t);
+    return true;
+}
 static bool oxidation(void)
 {
     sci_mol_t m;
@@ -1416,7 +2195,7 @@ static bool oxidation(void)
         if(fabs(sum - m.charge) > 1e-9)
             for(int i = 0; i < m.nel; i++) if(m.z[i] == 8) { sum -= st[i] * m.n[i]; known[i] = 0; left = 1; u = i; }
     }
-    if(left > 1) return sci_fail("More than one is unknown", "The rules don't fix this formula");
+    if(left > 1) return ox_complex(s, m.charge);
     double x = 0;
     if(left) {
         x = (m.charge - sum) / m.n[u];
@@ -1456,6 +2235,13 @@ static sci_field_t const water_f[] = {
     { 'W', "Kw", "Kw", U_KW, SF_POS, .lo = 1e-17, .hi = 1e-11 },
 };
 static char const *const water_e[] = { "H=10^(-P)", "W=H^2", 0 };
+static bool pure_water(void)
+{
+    sci_line("Kw=" H_ OH_ "; in pure water " H_ "=" OH_ ", so Kw=" H_ S2);
+    if(!sci_solve_eqs()) return false;
+    sci_line("It is neutral at any pH: " H_ "=" OH_);
+    return true;
+}
 
 /* under 10^-6 mol dm-3 the water's own ions count: these forms would say an acid of pH 8 */
 static bool strong_ph(void)
@@ -1739,6 +2525,27 @@ static sci_field_t const colour_f[] = {
 };
 static char const *const colour_e[] = { "f=c/w", "E=h*f", "M=E*L/1000", 0 };
 
+/* a colorimeter's calibration line: two points read from it, then the sample */
+static sci_field_t const absb_f[] = {
+    { 'a', "Conc. at point 1", "c\xe5\xd1", SU_CONC, SF_GE0 },
+    { 'y', "Absorbance at point 1", "A\xe5\xd1", NULL, SF_GE0 },
+    { 'b', "Conc. at point 2", "c\xe5\xd2", SU_CONC, SF_GE0 },
+    { 'z', "Absorbance at point 2", "A\xe5\xd2", NULL, SF_GE0 },
+    { 'G', "Gradient of the line", "gradient", NULL, SF_STEP },
+    { 'A', "Absorbance, sample", "A", NULL, SF_GE0 },
+    { 'c', "Conc. of the sample", "c", SU_CONC, SF_GE0 },
+};
+static char const *const absb_e[] = { "G=(z-y)/(b-a)", "c=a+(A-y)/G", 0 };
+static bool absorbance(void)
+{
+    if(sci_has('a') && sci_has('b') && sci_v('a') == sci_v('b')) return sci_fail("Check the values:", "The two concentrations are the same");
+    if(sci_has('y') && sci_has('z') && sci_v('y') == sci_v('z')) return sci_fail("Check the values:", "The two absorbances are the same");
+    if(!sci_solve_eqs()) return false;
+    double A = sci_v('A'), y = sci_v('y'), z = sci_v('z');
+    if(A > fmax(y, z) || A < fmin(y, z)) sci_check("The sample is outside the two points: the line may bend there");
+    return true;
+}
+
 sci_field_t const sci_rf_f[] = {
     { 's', "Distance of the spot", "spot", SU_LEN, SF_POS, 1 },
     { 'f', "Distance of solvent", "solvent", SU_LEN, SF_POS, 1 },
@@ -1800,41 +2607,56 @@ static sci_field_t const no_f[1];
 //--- The lists -----------------------------------------------------------------------------------------------------------------
 
 static sci_form_t const amount[] = {
-    SCI_FORM("Moles", "mole mol amount mass mr concentration mol dm solution volume avogadro particles atoms molecules number relative formula molecular g dm", moles_f, moles_e,
+    SCI_FORM("Moles", "mole mol amount mass mr concentration mol dm solution volume avogadro particles atoms molecules number relative formula molecular g dm solubility dissolved", moles_f, moles_e,
         .note = "Fill in what the question gives, leave the rest empty.|Change a unit with LEFT and RIGHT on its row.|Mr takes a formula: CuSO\xe5\xd4.5H\xe5\xd2O (ALPHA types letters)."),
-    SCI_FORM("Reacting Mass, Yield", "reacting mass masses percentage yield theoretical product reactant density equation ratio stoichiometry calculate produced formed needed", react_f, react_e,
+    SCI_FORM("Reacting Mass, Yield", "reacting mass masses percentage yield theoretical product reactant density equation ratio stoichiometry calculate produced formed needed hydrolysed burned", react_f, react_e,
         .note = "In equation: the numbers in front in the balanced equation.|A liquid: its volume and density.|Percentage yield empty: found from the product's mass, or 100."),
     SCI_FORM("Limiting Reactant", "limiting excess reagent reactant which runs out yield product", limit_f, NULL, .calc = limiting),
     SCI_FORM("Titration", "titration titre burette pipette flask concentration dilute diluted volumetric acid alkali thiosulfate iodine manganate redox percentage purity neutralisation neutralise mass copper iron sample alloy bleach", titr_f, titr_e, .calc = titration,
         .note = "Burette: the solution of known concentration. Sample: what is in the conical flask.|Made up to: when the sample was taken out of a bigger flask (25.0 from 250 cm" S3 ").|Volume diluted: a solution put in that flask, eg 10.0 cm" S3 " of bleach.|Two equations: iodine made by the sample, then titrated."),
+    SCI_FORM("Back Titration", "back titration excess acid alkali left over unreacted added titrated percentage purity mr solid hydrolysed ester oil tablet aspirin carbonate edta hydrated aliquot", back_f, back_e, .calc = back_titration,
+        .note = "1. Too much of one thing is added to the sample. 2. What is left of it is titrated.|Burette and Added one: the numbers in the titration's equation. Added, with the sample: in the other equation.|A part only: Volume titrated out of its flask, or Volume of sample used from its flask.|Percentage empty: found, or 100 to find the Mr."),
     SCI_FORM("Mean Titre", "mean titre concordant titration results average burette readings", no_f, NULL, .calc = mean_titre, .grid = &titre_g),
     SCI_FORM("Dilution", "dilution dilute diluted diluting water added concentration volume", dil_f, dil_e),
     SCI_FORM("Ideal Gas pV=nRT", "ideal gas equation pv nrt pressure volume temperature vapour kpa kelvin moles mr volatile liquid", gas_f, gas_e,
         .note = "SI units are used: Pa, m" S3 ", K.|Another substance: moles of a gas made from, or needed by, something else in the equation."),
     SCI_FORM("Gas Volume (24 dm" S3 ")", "gas volume molar 24 room temperature rtp", gas24_f, gas24_e, .note = "1 mol of any gas is 24 dm" S3 " at 20 \x9c" "C and 1 atmosphere (GCSE)."),
-    SCI_FORM("Empirical Formula", "empirical formula molecular percentage composition mass water crystallisation hydrated salt hydrate x simplest ratio", emp_f, NULL, .calc = empirical, .grid = &emp_g,
+    SCI_FORM("Reacting Gas Volumes", "gas gases volume volumes reacting same temperature pressure excess left remaining total mixture burned combustion oxygen air cooled avogadro", gv_f, NULL, .calc = gas_volumes, .grid = &gv_g,
+        .note = "All at the same temperature and pressure: volumes are in the ratio of the equation.|Number: the one in front in the equation, 6.5 too. Leave out solids.|Water is a liquid when the mixture has cooled below 100 \x9c" "C.|Burned in air: the volume of air in row B, and 21 in % of B."),
+    SCI_FORM("CxHy from Gas Volumes", "hydrocarbon formula cxhy gas volumes combustion oxygen used carbon dioxide alkali contraction eudiometry", chv_f, chv_e, .calc = cxhy,
+        .note = "Only for a hydrocarbon burned completely.|Alkali takes out the CO\xe5\xd2: what is left is oxygen.|All volumes at the same temperature and pressure, the water a liquid."),
+    SCI_FORM("Combustion Analysis", "combustion analysis burned completely compound carbon hydrogen oxygen carbon dioxide water mass moles empirical molecular formula deduce", comb_f, NULL, .calc = combustion,
+        .note = "All the C goes into CO\xe5\xd2, all the H into H\xe5\xd2O (2 in each).|The oxygen in the compound is what is left of its mass.|Only C, H and O. Anything else: Empirical Formula with the masses."),
+    SCI_FORM("Empirical Formula", "empirical formula molecular percentage composition mass water crystallisation hydrated anhydrous salt hydrate heated constant x simplest ratio", emp_f, NULL, .calc = empirical, .grid = &emp_g,
         .note = "One element in a row, with its % or its mass.|One % may be empty: the rest up to 100.|Water of crystallisation: two rows, the salt and H\xe5\xd2O, with their masses."),
     SCI_FORM("Molecular Formula", "molecular formula empirical mr mass spectrum peak m z molecular ion electrospray", molec_f, NULL, .calc = molecular),
+    SCI_FORM("n or M in a Formula", "number n x in formula from mr hydrated anhydrous water crystallisation salt alkane alkene alcohol cnh2n homologous series identify metal unknown group value deduce ester chain", nin_f, NULL, .calc = number_in,
+        .note = "Rest of it: the formula without the unknown part: Na\xe5\xd2" "CO\xe5\xd3 for Na\xe5\xd2" "CO\xe5\xd3.nH\xe5\xd2O, (NO\xe5\xd3)\xe5\xd2 for M(NO\xe5\xd3)\xe5\xd2.|CH\xe5\xd3(CH\xe5\xd2)n in a triester: the rest has the three CH\xe5\xd3, and Number of (CH\xe5\xd2)n is 3."),
     SCI_FORM("Mr from a Formula", "mr relative molecular formula mass percentage by mass element", mr_f, NULL, .calc = mr_only,
         .note = "ALPHA types letters; small letters come by themselves (NaOH).|UP or DOWN changes the letter before the cursor: Co or CO.|Water of crystallisation: CuSO\xe5\xd4.5H\xe5\xd2O with the point."),
+    SCI_FORM("Overall Yield", "overall yield several steps stages two stage synthesis percentage multi step route", steps_f, steps_e, .note = "Each step's yield is a part of the one before: multiply them."),
+    SCI_FORM("Mole Fraction", "mole fraction mixture partial pressure dissolved solvent minimum amount total moles", mf_f, NULL, .calc = mole_fraction, .grid = &mf_g,
+        .note = "One substance in a row: its moles, or its mass and Mr (or formula).|A mixture in the ratio of an equation: its numbers as the moles.|Mole fraction=moles" "/total moles."),
     SCI_FORM("Atom Economy", "atom economy percentage desired product waste sustainable", atom_f, NULL, .calc = atom_economy),
     SCI_FORM("Balance an Equation", "balance balanced balancing equation ionic half redox chemical symbol", no_f, NULL, .calc = balance, .grid = &bal_g,
         .note = "One formula in a row. OK on Side changes it to Product.|A charge: ^ then 2- (SO\xe5\xd4\xe5\xc2\xe5\xcc is SO4^2-).|An electron: E by itself."),
-    SCI_FORM("% Uncertainty", "percentage uncertainty error apparatus balance thermometer burette reading", sci_unc_f, sci_unc_e, .note = "Readings: 2 for a difference (a titre, a temperature change, a mass by difference), 1 for one reading or a total uncertainty.|Both values in the same unit."),
+    SCI_FORM("% Uncertainty", "percentage uncertainty error apparatus balance thermometer burette pipette reading total", unc2_f, unc2_e, .calc = uncertain, .note = "Readings: 2 for a difference (a titre, a temperature change, a mass by difference), 1 for one reading or a total uncertainty.|An uncertainty and its value in the same unit.|Two pieces of apparatus: fill in the 2nd, the percentages are added.|Result: the uncertainty in what was worked out from it."),
 };
 static sci_form_t const atomic[] = {
     SCI_FORM("Relative Atomic Mass", "relative atomic mass isotope isotopes isotopic abundance ar mass spectrum percentage", iso_f, NULL, .calc = isotopes, .grid = &iso_g,
-        .note = "A mass can be the unknown, or with Percentages one or two abundances, when Ar is given."),
+        .note = "A mass or an abundance can be the unknown when Ar is given.|Percentages: two abundances can be unknown with Ar.|One in %, the others in a ratio: Percentages, and the ratio in its own column."),
     SCI_FORM("Time of Flight", "time flight tof mass spectrometer kinetic energy ion tube detector speed velocity ke", tof_f, tof_e, .note = "KE=mv" S2 "/2 with m in kg, v=d/t.|Mass of one ion=Mr/1000/L."),
     SCI_FORM("Protons and Electrons", "protons neutrons electrons number particles ion atomic mass fundamental", ions_f, NULL, .calc = particles),
     SCI_FORM("Precise Mr", "precise mr high resolution mass spectrometry molecular formula", pre_f, NULL, .calc = precise, .note = "Finds every formula of C, H, N and O with this Mr.|Use the precise Ar the question gives."),
 };
 static sci_form_t const energ[] = {
-    SCI_FORM("Calorimetry q=mc" S_DELTA "T", "calorimetry enthalpy change combustion neutralisation solution heat temperature rise q mc specific capacity calorimeter bomb energy released vaporisation boiling boil melting melt heater supplied", cal_f, cal_e, .calc = calorimetry,
-        .note = "Heat gained by the water or solution: + when it warms up.|" S_DELTA "H=-q/n: warming is exothermic, " S_DELTA "H negative.|Boiling or melting, by a heater: What is heated, The substance. " S_DELTA "H=+q/n.|Moles that reacted: of the one not in excess."),
+    SCI_FORM("Calorimetry q=mc" S_DELTA "T", "calorimetry enthalpy change combustion neutralisation solution heat temperature rise q mc specific capacity calorimeter bomb energy released vaporisation boiling boil melting melt heater electrical power kw time supplied", cal_f, cal_e, .calc = calorimetry,
+        .note = "Heat gained by the water or solution: + when it warms up.|" S_DELTA "H=-q/n: warming is exothermic, " S_DELTA "H negative.|Boiling or melting, by a heater: What is heated, The substance. " S_DELTA "H=+q/n, heat=power" S_X "time.|Moles that reacted: of the one not in excess."),
     SCI_FORM("Hess: Formation Data", "hess law enthalpy change formation cycle reaction", hess_f, NULL, .calc = cycle, .grid = &hess_g, .arg = 0, .note = "One substance in a row, OK on Side changes it.|An element's enthalpy of formation is 0.|Leave one value empty to find it, with " S_DELTA "H filled in."),
     SCI_FORM("Hess: Combustion Data", "hess law enthalpy change combustion cycle reaction", hess_f, NULL, .calc = cycle, .grid = &hess_g, .arg = 1, .note = "One substance in a row, OK on Side changes it.|CO\xe5\xd2, H\xe5\xd2O and O\xe5\xd2 are 0.|Leave one value empty to find it, with " S_DELTA "H filled in."),
-    SCI_FORM("Bond Enthalpies", "bond enthalpy enthalpies mean energy energies broken made breaking reaction", hess_f, NULL, .calc = cycle, .grid = &bond_g, .arg = 2, .note = "One kind of bond in a row: how many, and its enthalpy.|Broken: in the reactants. Made: in the products.|Leave one value empty to find it, with " S_DELTA "H filled in."),
+    SCI_FORM("Bond Enthalpies", "bond enthalpy enthalpies mean energy energies broken made breaking reaction atomisation vaporisation atoms cycle", bond_f, NULL, .calc = cycle, .grid = &bond_g, .arg = 2, .note = "One kind of bond in a row: how many, and its enthalpy.|Broken: in the reactants. Made: in the products.|Atomisation (6 C atoms: 6 and its value) or vaporisation of a reactant takes heat in: put it with Broken. A product that condenses: with Made.|Another step of the cycle: its " S_DELTA "H the way the arrow goes, + or -.|Leave one value empty to find it, with " S_DELTA "H filled in."),
+    SCI_FORM("Stability of Benzene", "benzene stability hydrogenation cyclohexene delocalisation enthalpy kekule stable", benz_f, benz_e, .calc = benzene,
+        .note = "Expected: as if it had separate double bonds, 3" S_X " cyclohexene.|The difference is what delocalisation makes it more stable by."),
     SCI_FORM("Born-Haber Cycle", "born haber lattice enthalpy electron affinity ionisation energy atomisation formation dissociation cycle", bh_f, bh_e, .calc = ionic, .arg = 0,
         .note = "MgCl\xe5\xd2: 1 metal ion, 2 non-metal ions.|Atomisation is for 1 mol of atoms made.|1st electron affinities are negative."),
     SCI_FORM("Enthalpy of Solution", "enthalpy solution hydration lattice dissociation dissolves ions cycle", soln_f, soln_e, .calc = ionic, .arg = 1, .note = "The - ion's hydration is for one ion: CaBr\xe5\xd2 has 2."),
@@ -1853,9 +2675,9 @@ static sci_form_t const kinet[] = {
     SCI_FORM("ln k Graph: Data", "arrhenius ln k table plot graph activation energy", lnt_f, NULL, .calc = ln_table, .grid = &lnt_g, .graph = ln_graph),
 };
 static sci_form_t const equil[] = {
-    SCI_FORM("Kc", "kc equilibrium constant concentration equilibrium amount moles mixture units", kc_f, NULL, .calc = equilibrium, .grid = &eq_g, .arg = 0,
-        .note = "Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|A product with no start counts as 0.|Leave out water or a solid that is not in Kc."),
-    SCI_FORM("Kp", "kp equilibrium constant partial pressure mole fraction total pressure gas units", kp_f, NULL, .calc = equilibrium, .grid = &eq_g, .arg = 1,
+    SCI_FORM("Kc", "kc equilibrium constant concentration equilibrium amount moles mixture units start initial terms x change", kc_f, NULL, .calc = equilibrium, .grid = &eq_g, .arg = 0,
+        .note = "Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|A product with no start counts as 0.|A reactant's start empty: found from what was made of a product (its start 0).|Leave out water or a solid that is not in Kc."),
+    SCI_FORM("Kp", "kp equilibrium constant partial pressure mole fraction total pressure gas units start initial terms x", kp_f, NULL, .calc = equilibrium, .grid = &eq_g, .arg = 1,
         .note = "Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|p=mole fraction" S_X "total pressure."),
     SCI_FORM("K of Another Equation", "kc kp equilibrium constant reverse reversed halved equation new", krel_f, NULL, .calc = k_related, .note = "Halved equation: 0.5.|Its unit: kPa\xe5\xcc\xe5\xc2 is kPa to the power -2."),
 };
@@ -1863,7 +2685,7 @@ static sci_form_t const acids[] = {
     SCI_FORM("pH and " H_, "ph hydrogen ion concentration convert oh hydroxide", ph_f, ph_e),
     SCI_FORM("pH of a Strong Acid", "ph strong acid hydrochloric sulfuric nitric diprotic concentration dilute", strong_f, strong_e, .calc = strong_ph, .arg = 0),
     SCI_FORM("pH of a Strong Base", "ph strong base alkali sodium hydroxide kw oh barium strontium", base_f, base_e, .calc = strong_ph, .arg = 1, .note = "Kw is 1.00" S_X "10\xe5\xcc\xe5\xc1\xe5\xc4 at 25 \x9c" "C: type the question's own if it gives one."),
-    SCI_FORM("Kw of Pure Water", "kw ionic product water neutral ph temperature", water_f, water_e, .note = "In pure water " H_ "=" OH_ "."),
+    SCI_FORM("Kw of Pure Water", "kw ionic product water neutral ph temperature", water_f, water_e, .calc = pure_water, .note = "In pure water " H_ "=" OH_ "."),
     SCI_FORM("Weak Acid: Ka, pH", "weak acid ka pka ph dissociation constant ethanoic propanoic concentration dilute", weak_f, weak_e, .calc = weak, .note = "Half-equivalence of a titration: pH=pKa."),
     SCI_FORM("Buffer", "buffer solution ph weak acid salt sodium ethanoate added potassium hydroxide acidic", buf_f, buf_e, .calc = buffer,
         .note = "OH\xe5\xcc added turns HA into A\xe5\xcc; H\xe5\xcb added turns A\xe5\xcc into HA.|A buffer made from the acid and NaOH: leave the salt empty.|To find a mass of salt: fill in the pH and Mr of salt."),
@@ -1872,10 +2694,13 @@ static sci_form_t const acids[] = {
 };
 static sci_form_t const redox[] = {
     SCI_FORM("Cell EMF", "emf cell electrode potential standard ecell electrochemical voltage half", emf_f, emf_e, .calc = emf, .note = "EMF=E(right)-E(left). The more positive electrode is reduced."),
-    SCI_FORM("Oxidation State", "oxidation state number oxidation states redox", ox_f, NULL, .calc = oxidation, .note = "A charge: ^ then 2- (Cr\xe5\xd2O\xe5\xd7\xe5\xc2\xe5\xcc is Cr2O7^2-)."),
+    SCI_FORM("Cell from Half-Cells", "cell representation notation conventional half cells emf electrode potentials reacts reduced oxidised oxidising reducing agent feasible equation overall species", no_f, NULL, .calc = cell_from, .grid = &hc_g,
+        .note = "One half-equation in a row, without the electrons, H\xe5\xcb and H\xe5\xd2O (they are added, as in acid): Fe^3+ and Fe^2+, or Cr2O7^2- and Cr^3+.|The more positive E goes on the right and is reduced.|A phase boundary is |, the salt bridge ||. Pt where there is no metal."),
+    SCI_FORM("Oxidation State", "oxidation state number oxidation states redox complex ligand ammonia cyanide transition metal", ox_f, NULL, .calc = oxidation, .note = "Complexes: Cr(NH3)6^3+. NH\xe5\xd3, H\xe5\xd2O and CO count 0, Cl and CN -1.|A charge: ^ then 2- (Cr\xe5\xd2O\xe5\xd7\xe5\xc2\xe5\xcc is Cr2O7^2-)."),
 };
 static sci_form_t const analys[] = {
     SCI_FORM("Colour: " S_DELTA "E=hf", "colour light absorbed wavelength frequency energy planck transition d electron excited visible", colour_f, colour_e),
+    SCI_FORM("Conc. from Absorbance", "colorimeter colorimetry absorbance calibration curve line graph concentration coloured colour", absb_f, absb_e, .calc = absorbance, .note = "Two points far apart on the calibration line, 0 and 0 if it goes through the origin."),
     SCI_FORM("Rf Value", "rf chromatography tlc retention solvent front spot", sci_rf_f, sci_rf_e, .calc = sci_rf),
     { .name = "Infrared Table", .keys = "infrared ir spectrum spectroscopy wavenumber absorption bond data", .page = ir_p },
     { .name = "Proton NMR Table", .keys = "nmr proton hydrogen chemical shift spectrum data ppm", .page = h1_p },
