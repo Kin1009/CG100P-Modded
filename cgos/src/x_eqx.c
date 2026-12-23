@@ -708,13 +708,13 @@ static form_t const sforms[XS_N] = {
         { "m" S2 "=", F_EXPR, D_NONE, 1, NULL, "(0: only m" S1 " hangs)" },
         { "a=", F_NUM, D_NONE, 1, "a, T: empty to find them", "(empty: found)" },
         { "T=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
-        { MU "=", F_NUM, D_NONE, 1, MU ": friction on the table, slope", "(empty: smooth)" },
+        { MU "=", F_NUM, D_NONE, 1, MU ": friction on the table, slope\n(tow bar: under both)", "(empty: smooth)" },
         { "Driving force=", F_NUM, D_NONE, 1, "Tow bar: the driving force or\npull, the resistance on each", "(tow bar only)" },
         { "Resistance m" S1 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Resistance m" S2 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g|10" },
         { "Pull's angle=", F_NUM, D_NONE, 1, "Pull's angle: above the\nhorizontal (empty: 0)", DEG },
-        { "Slope angle=", F_NUM, D_NONE, 1, NULL, "(slope only)" },
+        { "Slope angle=", F_NUM, D_NONE, 1, "Slope angle: the slope, or the\nhill a tow bar set-up goes up", "(slope, or a hill)" },
         { "Breaks at v=", F_NUM, D_NONE, 1, "Breaks: the speed when a\nstring breaks or is let go", "(empty: none)" },
         ACCROW } },
     /* V110MATHS2: AQA 7357/2 (x_paper2.h) */
@@ -1562,7 +1562,7 @@ static form_t const eforms[] = {
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the angle with the\nground, as the question has it", ANGLE_IS },
         { "Its value=", F_NUM, D_NONE, 1, NULL, "(empty: the letter " THETA ")" },
         { "Rod length=", F_NUM, D_NONE, 0, "Rod length: as printed, e.g. 2a\n(ALPHA A), and so every length", NULL },
-        { "Peg from A=", F_NUM, D_NONE, 1, "Peg from A: where the string or\npeg is", "(empty: at the top)" },
+        { "Peg from A=", F_NUM, D_NONE, 1, "Peg from A: along the rod. Given\nits height? Use Further: Rod,\nPeg or Hinge", "(along the rod)" },
         { "Rod's weight=", F_NUM, D_NONE, 1, "Rod's weight: in N", "(empty: Mg)" },
         { "Its place=", F_NUM, D_NONE, 1, "Its place: the centre of mass,\nmeasured from A", "(empty: middle)" },
         { "Load=", F_NUM, D_NONE, 1, "Load on the rod: 2 for 2M (in N\nif the rod's weight is)", "(empty: none)" },
@@ -3291,6 +3291,29 @@ static void sv_line(expr_t *e, bool blue)
     work_rows[work_n++] = e;
 }
 static bool work_is_blue(int i) { return which == X_SOLVE && i < 128 && (work_blue[i >> 3] >> (i & 7) & 1); }
+/* what was typed and the answers don't use is named above them (mechanics), never left out in silence */
+static void not_used(void)
+{
+    if(!((solve_t >= XS_SUVAT && solve_t <= XS_VTGRAPH) || solve_t == XS_VMOVE || solve_t == XS_STRINGS || solve_t == XS_LADDER || solve_t == XS_STAGES)) return;
+    for(int i = 0, k = 0, was = -1; i < form->nf && i < 32 && nrows < MAXR; i++) {
+        field_t const *q = &form->f[i];
+        if(!a[i][0] || q->kind == F_CHOICE || q->kind == F_HEAD || (xs_read >> i & 1) || !strcmp(a[i], "0") || (q->def == D_G98 && !strcmp(a[i], "9.8"))) continue;
+        char const *n = fname(q);
+        int h = i;
+        if(!strcmp(n, "i=") || !strcmp(n, "j=")) { while(h > 0 && form->f[h].kind != F_HEAD) h--; n = form->f[h].name; }
+        if(h == was) continue;
+        was = h;
+        char t[60];
+        snprintf(t, sizeof t, "Not used: %s", n);
+        t[10 + strcspn(t + 10, "=(")] = 0;
+        add_text(t, false);
+        row_t r = rows[nrows - 1];
+        r.wrap = true;
+        memmove(rows + k + 1, rows + k, (nrows - 1 - k) * sizeof *rows);
+        rows[k++] = r;
+        solve_shown <<= 1;                  /* (these rows are text: their bits are 0) */
+    }
+}
 static bool solve_execute(void)
 {
     static xs_sink_t const sink = { sv_value, sv_shown, sv_line };
@@ -3308,6 +3331,7 @@ static bool solve_execute(void)
     if(ok) {                                /* V1SOLVE2: the givens go with the answers to the next part's type */
         for(int i = 0; i < form->nf; i++) if(fv[i] && form->f[i].kind != F_CHOICE && form->f[i].kind != F_HEAD) xs_carry_given(xs_carry_key(solve_t, form->f[i].name), fv[i]);
         carry_live = true;
+        not_used();
     }
     if(!ok) {
         ev_angle = ang;
