@@ -50,7 +50,7 @@ cg_font(font_l    25x23 23)
 cg_font(font_mono 13x14 14)
 
 function(cg100_addin)
-  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE;ROM" "SOURCES;ASSETS;COLD" ${ARGN})
+  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE;ROM" "SOURCES;ASSETS;COLD;LATE" ${ARGN})
   # V101TLB: lib/tlb (CGDoom's, GPL-2.0 only) is gone; lib/codemap.c and codemap.S do its job
   file(GLOB CG_LIB_SOURCES CONFIGURE_DEPENDS "${CG_LIB_DIR}/*.c" "${CG_LIB_DIR}/*.S")
   if(A_ASSETS)
@@ -69,9 +69,9 @@ function(cg100_addin)
   # Such a build is GPL-3.0-or-later as a whole, since giac is (REPORT-khicas1.md 1.1); without
   # CG_GIAC nothing changes (CG_GIAC is 0, giac_cg_*() are not called). giac makes the image larger
   # than the loader's RAM limit: CG_ROM_MIB defaults to 8 then, and the add-in runs from flash.
-  # ROM n: the add-in may be n MiB, or with a K after it n KiB (CG100+: 3480K, PY129). The Casio Unlocked loader copies
-  # up to 0x370000 bytes (3520 KiB, the file's 28 KiB of header and icons too) to RAM; a larger add-in runs from flash.
-  # What the image takes, the heap loses.
+  # ROM n: the linker gives the add-in n MiB, or with a K after it n KiB (CG100+: 4). The Casio Unlocked loader copies
+  # up to 0x370000 bytes of code to RAM (a file of 3,633,152: 0x7000 of header and icons come before it), and what the image
+  # takes, the heap loses. A larger add-in runs from flash (every save is slower there).
   set(giac "$ENV{CG_GIAC}")
   set(rom "$ENV{CG_ROM_MIB}")
   if(A_GIAC AND giac)
@@ -120,9 +120,9 @@ function(cg100_addin)
     set_target_properties(Gint::Gint PROPERTIES INTERFACE_LINK_OPTIONS "-T;${CMAKE_CURRENT_BINARY_DIR}/rom.ld")
   endif()
   # V110FIN: COLD file ...: source files whose string literals the add-in holds deflated (coldlink.py), to save size; the
-  # add-in says when they are unpacked (cgos/src/coldstr.c). DEFLATE: cgos/tools/deflate.py. Not in an add-in that runs
-  # from flash (giac): there is room there, and its static RAM is short.
-  if(A_COLD AND NOT (rom AND rom GREATER 3))
+  # add-in says when they are unpacked (cgos/src/coldstr.c). DEFLATE: cgos/tools/deflate.py. Not in a build with
+  # giac, which runs from flash: there is room there, and its static RAM is short.
+  if(A_COLD AND NOT (A_GIAC AND giac))
     if(NOT (rom AND rom GREATER 2))     # (else: ld is the larger one, from above)
       execute_process(COMMAND fxsdk path sysroot OUTPUT_VARIABLE sysroot OUTPUT_STRIP_TRAILING_WHITESPACE)
       file(READ "${sysroot}/sh3eb-elf/lib/fxcg50.ld" ld)
@@ -139,6 +139,19 @@ function(cg100_addin)
     string(REPLACE "\t. = ORIGIN(ram);\n" "" ld2 "${ld2}")
     if(ld2 STREQUAL ld)
       message(FATAL_ERROR "COLD: fxcg50.ld has changed")
+    endif()
+    # LATE file ...: files whose literals are packed the same way in pieces of their own, for what the first screen does not
+    # use: the add-in unpacks them after it, and at the latest before the first use (cgos/src/coldstr.h). They are no static RAM:
+    # their addresses are past the largest image the loader copies to RAM (0x370000 bytes), and lib/codemap.c gives them memory
+    # of the heap there. So only for an add-in that runs from RAM: coldlink.py stops a build that is too large for it. A section
+    # of their own, or the linker would merge the two parts' literals; coldlink.py takes it out of the file
+    if(A_LATE)
+      set(late "")
+      foreach(f ${A_LATE})
+        string(APPEND late "\t\t*/${f}.obj(.rodata.str1.4 .rodata.*.str1.4)\n")
+      endforeach()
+      string(REPLACE "\t.rodata : SUBALIGN(4) {" "\t.gint_late ORIGIN(late) : ALIGN(16) {\n\t\t_late_ram = . ;\n${late}\t\t. = ALIGN(16);\n\t} > late :NONE\n\n\t.rodata : SUBALIGN(4) {" ld2 "${ld2}")
+      string(REPLACE "MEMORY\n{\n" "MEMORY\n{\n\tlate  (r):    o = 0x00680000, l = 1M\n" ld2 "${ld2}")
     endif()
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/cold.ld" "${ld2}")
     set_target_properties(Gint::Gint PROPERTIES INTERFACE_LINK_OPTIONS "-T;${CMAKE_CURRENT_BINARY_DIR}/cold.ld")

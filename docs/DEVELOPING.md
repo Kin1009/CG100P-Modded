@@ -32,9 +32,12 @@ installed: a rebuild after an edit then takes seconds.
 `./toolchain` (a symlink is fine), `make VARIANT=light core`. Then `tools/build-giac.sh` here gives `cgos/CGOS-giac.g3a`.
 `CG_GIAC` points at another `giaccore`.
 
-**Size.** CGOS.g3a may be up to 3480 KiB (`ROM 3480K` in `cgos/CMakeLists.txt`). The Casio Unlocked loader copies an add-in of
-up to 0x370000 bytes (3.4 MiB) to RAM and runs a larger one from flash, as it does the giac build. Other add-ins get
-2 MiB unless they say `ROM`.
+**Size.** The Casio Unlocked loader copies up to 0x370000 bytes of code to RAM (a file of 3,633,152 bytes) and runs a larger add-in
+from flash, as it does the giac build. From flash every save, and switching off, takes about 0.4 s longer (the loader looks up where the
+file lies again after each write), so CGOS.g3a stays under it and its build stops above it. To make room, add a source file with much text to `LATE` in
+`cgos/CMakeLists.txt` (and take it out of `-flto` there): its strings are kept deflated and unpacked on the heap after the first screen. Every function in
+it that another file calls then starts with `late_text();` (`cgos/src/coldstr.h`; `cgos/tests/latetest.py` finds the ones that
+don't). Other add-ins get 2 MiB unless they say `ROM`.
 
 ## The simulator's OS image
 

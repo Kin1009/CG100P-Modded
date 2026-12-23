@@ -220,7 +220,15 @@ func main() {
 			if err != nil {
 				panic(err)
 			}
-			if err := e.InstallFile(name, b); err != nil {
+			// (the OS's own write can fail while it is still busy with its flash, right after System saved a setting: 3,590,024
+			// bytes of anything did, 4 KB more did not. Half a file would be started as if it were whole: again, a little later)
+			err = e.InstallFile(name, b)
+			for i := 0; i < 4 && err != nil; i++ {
+				fmt.Println("put again", name, err)
+				run(e, 2*time.Second)
+				err = e.InstallFile(name, b)
+			}
+			if err != nil {
 				fmt.Println("put", name, err)
 			} else {
 				fmt.Println("put", name, len(b))
