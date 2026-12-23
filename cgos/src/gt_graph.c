@@ -606,7 +606,7 @@ static char const *et_txt2;
 static double et_e(int e, double x, double y)
 {
     double g = 0, a, h = 1e-7 * (gt_xmax - gt_xmin);
-    if(e == 2 && (!eq_pt(x + h, y, &g) || !eq_pt(x - h, y, &a) || !((g -= a) == g))) g = 0;    /* (a fine step: 0.25 dot's is off by h^2 f''') */
+    if(e == 2 && (!eq_pt(x + h, y, &g) || !eq_pt(x - h, y, &a) || (g -= a, g != g))) g = 0;    /* (a fine step: 0.25 dot's is off by h^2 f''') */
     if(e == 3 && !eq_ptx(et_txt2, x, y, &g)) g = NAN;
     return e < 2 ? (e ? x : y) : g;
 }
