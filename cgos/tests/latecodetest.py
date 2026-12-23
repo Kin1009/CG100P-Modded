@@ -87,11 +87,14 @@ def last(keys, board):
     log = sciplay.sim(keys, **board)[1]
     return [l for l in log[log.rfind('\nKEY '):].split('\n') if l.startswith('TEXT')]
 
+def steady(k, board):
+    """the same result at the first, second and third opening? (the keys of a unit or a choice cell step on from where the last opening left it)"""
+    return all(last((k + ['HOME']) * n + k, board) == last(k, board) for n in (1, 2))
+
 def forms(sub, want, gcse=False):
-    """[(form, its keys from HOME to the result)]: forms whose own code works out something, one case each, that has an answer and gives the same at
-    the third time (a unit's keys step on from the one before)"""
+    """[(form, its keys from HOME to the result)]: forms whose own code works out something, one case each, that has an answer and is steady"""
     board = dict(SIM_BOARD='2') if gcse or sub == 'gcse' else {}
-    if sub == 'notes': return [(f, k) for f, k in ((f, k.split()) for f, k in NOTES) if last(k, {}) == last((k + ['HOME']) * 2 + k, {})][:want]
+    if sub == 'notes': return [(f, k) for f, k in ((f, k.split()) for f, k in NOTES) if steady(k, {})][:want]
     ms = [importlib.import_module(f) for f in FILES[sub]]
     src = ''.join(open(f, encoding='latin1').read() for f in glob.glob('../src/sci_%s*' % sub))
     own = {sciplay.plain(re.sub(r'\\x([0-9a-f]{2})', lambda g: chr(int(g[1], 16)), x)) for x in re.findall(r'SCI_FORM\("([^"]*)"[^;]*?\.(?:calc|sync|graph) *=', src)}
@@ -107,7 +110,7 @@ def forms(sub, want, gcse=False):
         except (Exception, SystemExit): continue
         k = k + ['NEXTTAB']
         shown = last(k, board)
-        if len(k) > 90 or not any(l.startswith('TEXT 900 ') and ' = ' in l for l in shown) or shown != last((k + ['HOME']) * 2 + k, board): continue
+        if len(k) > 90 or not any(l.startswith('TEXT 900 ') and ' = ' in l for l in shown) or not steady(k, board): continue
         seen.add(c[0])
         out.append((c[0], k))
     return out
