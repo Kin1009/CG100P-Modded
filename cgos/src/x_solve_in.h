@@ -48,6 +48,7 @@ static xs_sink_t const *const S __attribute__((unused)) = &xsi_fwd;
 extern char part;                       /* the part's letter */
 extern bool np_used;
 bool fail(char const *title, char const *why, int field);
+bool solved(void);                      /* the CAS has no error, or fail("Math ERROR") */
 
 expr_t *text_row(char const *t);
 void line(char const *t, bool blue);                    /* a Working row */

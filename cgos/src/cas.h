@@ -162,6 +162,7 @@ extern char const *cas_solve_note;     /* WA1: set by a solve that needs a line 
 extern cx cas_turn_hi;                 /* WA1: one turn of x for cas_solve_trig when set (statpts in Degree) */
 cx cas_solve_trig(cx eq, int sym);
 cx cas_solve_turn(cx eq, int sym);      /* cas_solve; a trig equation: every root in one turn */
+cx cas_solve_between(cx eq, int sym, double lo, double hi);      /* the same, for lo to hi only */
 cx cas_solve_numeric(cx eq, int sym);   /* every real root by sign changes, exact where p/q or a root fits; 0: another letter */
 cx cas_tidy(cx a);                      /* |number|, ln of roots and fractions, sqrt(u^2) = |u| */
 cx cas_simplify_more(cx a);             /* simplify( as typed: + rational bottoms, trig identities when shorter */

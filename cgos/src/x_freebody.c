@@ -1556,6 +1556,17 @@ int fb_solve(void)
         fb_sym_name(unk[u], name);
         if(!sol[u]) { if(strlen(missing) < 30) { if(missing[0]) strcat(missing, ", "); strcat(missing, name); } continue; }
         cx v = sol[u];
+        bool back = false;
+        for(int i = 0; i < fb.ne && !has_letters(v) && ev(v) < 0; i++) {
+            cx R, F;
+            if(fb.e[i].kind != FB_E_FRIC || fb.e[i].ref >= fb.nf || c_type(F = mu_of(fb.e[i].ref)) != C_SYM || c_kind(F) != unk[u]) continue;
+            parts(fb.e[i].ref, &R, &F);
+            R = with_solutions(R);
+            if(!has_letters(R) && ev(R) < 0) { v = 0; break; }
+            back = true;
+        }
+        if(!v) { row("No contact: a normal force is below 0", 0, ""); continue; }
+        if(back) v = c_neg(v);              /* (F and mu both change sign) */
         if((angmask >> unk[u] & 1) && !has_letters(v)) {
             numtxt(ev(v) * 180 / M_PI, tail, sizeof tail);
             snprintf(t, sizeof t, "%s=%s" DEG, name, tail);
@@ -1565,6 +1576,7 @@ int fb_solve(void)
         snprintf(lab, sizeof lab, "%s=", name);
         approx(v, tail, sizeof tail);
         row(lab, tanify(v), tail);
+        if(back) row("(friction acts the other way)", 0, "");
     }
     if(missing[0]) { snprintf(t, sizeof t, "Not found: %s (add an equation)", missing); row(t, 0, ""); }
     answers();

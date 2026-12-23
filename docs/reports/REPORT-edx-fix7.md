@@ -30,20 +30,31 @@ Particles, both graphs, Motion with i and j, Two Strings, Ladder.
 | Rod, Peg or Hinge: weight or load past the end | Refused | both |
 | Velocity-Time Graph, i and j, F=ma: values that contradict | Refused, or "Another force" | both; F=ma AQA |
 | Ladder: "Peg from A" is along the rod | The box says so; its description names Further: Rod, Peg or Hinge for a height | Edexcel |
+| Variable Acceleration: zeros of v missed, 5sin 2t to t=3 was 0.0996 m | Every zero in the time, touches too: 9.90 m; no distance where v breaks off | AQA |
+| Variable Acceleration: \|v\|=2√5(t-2), below 0 before t=2 | 2√5\|t-2\| | AQA |
+| Variable Acceleration: s at a time | "(displacement)" under it | Edexcel |
+| Formula Solver, Forces & Friction: a block that friction holds got a=6.02 | "If at rest, it stays at rest: a=0, F=3.404 N. If already sliding:" above the values | both |
+| Free Body: μ=-0.577 when the friction is drawn the wrong way | μ=0.577 "(friction acts the other way)"; no contact when R is below 0 | both |
+| Rod, Peg or Hinge: a rod that tips gave μ ≥ -4.2 | "It tips up: R at A is below 0" | both |
+| Motion with Vectors: imaginary times | Left out | both |
+| Ladder: a weight typed as 20g was refused | Taken, g=9.8 | Edexcel |
 
 ## Checked
 
-- `fix7mechtest`, 61 cases, most of them the hunt's own keys; main passes 6 of them, all controls.
+- `fix7mechtest`, 78 cases, most of them the hunts' own keys; main before edx-fix5 passes 6 of them, all controls.
 - Random questions against separate Python working (seed 11): Connected 300, F=ma 200, Slope 200, Moments 200, all agree. Main agreed on 67 of 300, 141, 51 and 111 of 300 (seed 1).
+- Variable Acceleration's distance against a sum of |v| over 40,000 steps: 470 random v(t) in t, sin, cos, e^t and roots.
 - 13 mechanics suites replayed beside main's simulator, all screens and Working compared: only the changes in the table differ.
 - `v110edexceltest`'s picture of the Ladder form was recorded again: its box now reads "(along the rod)".
 
-To make room, common pairs of calls in the mechanics files became one (`sdiv`, `next_head`, `solved` ...): the same steps in less code.
+To make room, common pairs of calls became one (`sm_mul`, `simp_less`, `mul_add`, `linef`, `fwd`, `solved`, `zeros_of`), and `shortcall.h` has more twins (`c_0`, `c_is0`, `is_fin`): the same steps in less code. `cas_solve_between()` in cas_alg.c is `cas_solve_numeric()` over a range, in radians.
 
 ## Left
 
 - An angle of projection below the horizontal is still refused; Across and Up work.
 - A Velocity-Time Graph with two letters; AQA Slope with a P that lifts the block; "+-" in AQA Slope's Working.
+- Variable Acceleration lists six times at rest, the rest are in the Working; over 24 zeros it gives no distance.
+- Formula Solver's Working for a held block is still the sliding one.
 - Not run on a calculator.
 
 ![Results in Light](../shots/edx-fix7/results-light.png)

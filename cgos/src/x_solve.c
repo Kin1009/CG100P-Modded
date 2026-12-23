@@ -65,6 +65,7 @@ bool xsi_fail(char const *title, char const *why, int field)
     e_field = field;
     return false;
 }
+bool solved(void) { return !cas_error || fail("Math ERROR", NULL, -1); }
 /* (shortcall.h's: the four titles nearly every call has, and a line of Working with no label) */
 bool fail_m(char const *why, int field) { return xsi_fail("Math ERROR", why, field); }
 bool fail_v(char const *why, int field) { return xsi_fail("Missing Value", why, field); }
@@ -2905,7 +2906,7 @@ static bool t_implicit(A, uint8_t const *ch)
             if(!g || cas_error || ch[3] == 1) return fail("Missing Value", "Fill in both x and y", X0 ? 2 : 1);
             head(X0 ? "Stationary at that x: dy/dx=0" : "Stationary at that y: dy/dx=0");
             cas_work_text("dy/dx = 0 where the top is 0:", "\x06" "0 = 0", (cx[]){ g }, 1);
-            cx r = c_free_of(g, o) ? 0 : cas_solve(c_rel(R_EQ, g, c_int(0)), o), v = 0;
+            cx r = c_free_of(g, o) ? 0 : zeros_of(g, o), v = 0;
             for(int i = 0; r && !cas_error && i < n_roots(r); i++) {
                 cx e = root_at(r, i);
                 if(isfinite(cas_eval(e, NULL)) && c_free_of(e, S_I)) { v = e; break; }
@@ -2918,7 +2919,7 @@ static bool t_implicit(A, uint8_t const *ch)
             next_part();
         }
         head("The point is on the curve");
-        cx G = simp_sub(cas_subst(F, S_X, X0), 24, Y0), r = cas_error ? 0 : cas_solve(c_rel(R_EQ, G, c_int(0)), K);
+        cx G = simp_sub(cas_subst(F, S_X, X0), 24, Y0), r = cas_error ? 0 : zeros_of(G, K);
         cas_work_reset();
         cas_work_text("", "At (\x06" "0, \x06" "1): \x06" "2 = 0", (cx[]){ X0, Y0, G }, 3);
         if(r && c_type(r) == C_LIST) r = c_n(r) ? c_arg(r, 0) : 0;
@@ -2940,7 +2941,7 @@ static bool t_implicit(A, uint8_t const *ch)
         int g = a[1][0] ? 1 : 2, sv = g == 1 ? S_X : 24, so = g == 1 ? 24 : S_X;
         cx gv = parse(a[g], g, &ok);
         if(!ok) return false;
-        cx L = simp_sub(F, sv, gv), r = cas_error ? 0 : cas_solve(c_rel(R_EQ, L, c_int(0)), so);
+        cx L = simp_sub(F, sv, gv), r = cas_error ? 0 : zeros_of(L, so);
         if(!r || cas_error) return fail("Math ERROR", g == 1 ? "Can't find y: fill it in" : "Can't find x: fill it in", 3 - g);
         head(g == 1 ? "y at that x" : "x at that y");
         cas_work_text("", g == 1 ? "x = \x06" "0 in the curve: \x06" "1 = 0" : "y = \x06" "0 in the curve: \x06" "1 = 0", (cx[]){ gv, cas_expand(L) }, 2);
@@ -3011,7 +3012,7 @@ static bool t_implicit(A, uint8_t const *ch)
     int np = 0;
     for(int pass = 0; pass < 2 && !np; pass++) {
         int v = vs[pass], o = vs[1 - pass];
-        cx sol = cas_solve(c_rel(R_EQ, top, c_int(0)), v);
+        cx sol = zeros_of(top, v);
         if(!sol || cas_error) { cas_error = 0; continue; }
         int ns = n_roots(sol);
         for(int i = 0; i < ns && np < 8; i++) {
@@ -3021,7 +3022,7 @@ static bool t_implicit(A, uint8_t const *ch)
             cx G = simp_sub(F, v, s);
             if(cas_error) { cas_error = 0; continue; }
             cas_work_text("Into the curve:", "\x06" "0 = 0", (cx[]){ G }, 1);
-            cx r = cas_solve(c_rel(R_EQ, G, c_int(0)), o);
+            cx r = zeros_of(G, o);
             if(!r || cas_error) { cas_error = 0; continue; }
             int nr = n_roots(r);
             for(int j = 0; j < nr && np < 8; j++) {
@@ -3134,7 +3135,7 @@ static bool t_param(A, uint8_t const *ch)
     if(ch[3] == 1) return param_cart(X, Y, v);
     head("Stationary points: dy/dt=0");
     cas_work_text("", "dy/dt = \x06" "0 = 0", (cx[]){ dY }, 1);
-    cx r = cas_solve(c_rel(R_EQ, dY, c_int(0)), v);
+    cx r = zeros_of(dY, v);
     if(cas_error) { cas_error = 0; r = 0; }
     int nr = !r ? 0 : c_type(r) == C_LIST ? c_n(r) : 1, np = 0;
     cx pts[8];
@@ -4338,7 +4339,7 @@ static bool va_fact(A, cx f, char const *q, int T, cx (*all)[2], bool two)
 /* the times (0 or more) when e is 0, in order */
 static int va_zeros(cx e, int T, cx *o, int max)
 {
-    cx r = cas_solve(c_rel(R_EQ, e, c_int(0)), T);
+    cx r = zeros_of(e, T);
     cas_work_reset();
     if(!r || cas_error) { cas_error = 0; return 0; }
     int n = c_type(r) == C_LIST ? c_n(r) : 1, m = 0;
@@ -4370,17 +4371,39 @@ static void va_put(char const *l, cx v, char const *unit)
     ans_num(l, d, unit);
 }
 /* V110MATHS2: along a line: when it is at rest, its greatest velocity, the distance when it turns back */
+/* EDXFIX7: every zero of e in o and p, in order: the exact ones, then those a scan of lo..hi adds (cas_solve finds one root of sin 2t = 0) */
+enum { VA_MAX = 40 };
+static int va_times(cx e, int T, double lo, double hi, cx *o, double *p)
+{
+    if(!e || c_free_of(e, T)) return 0;
+    int n = va_zeros(e, T, o, 6), e0 = cas_error;
+    for(int i = 0; i < n; i++) p[i] = cas_eval(o[i], NULL);
+    cx r = cas_solve_between(e, T, lo, hi + (hi - lo) * 1e-3);
+    cas_error = e0;
+    for(int k = r ? c_n(r) - 1 : -1; k >= 0 && n < VA_MAX; k--) {
+        cx w = c_arg(r, k);
+        double v = cas_eval(w, NULL);
+        int i = v > hi + 1e-9 ? -1 : n;
+        for(int j = 0; j < n; j++) if(fabs(p[j] - v) < 1e-6) i = -1;
+        if(i < 0) continue;
+        for(; i && p[i - 1] > v; i--) { p[i] = p[i - 1]; o[i] = o[i - 1]; }
+        p[i] = v; o[i] = w; n++;
+    }
+    return n;
+}
 static void va_motion(cx s, cx v, cx ac, int T, double t0, double t1)
 {
-    cx z[6], y[6];
-    double lo = isfinite(t0) ? t0 : 0;
-    int n = c_free_of(v, T) ? 0 : va_zeros(v, T, z, 6), m = ac && !c_free_of(ac, T) ? va_zeros(ac, T, y, 6) : 0;
+    cx z[VA_MAX], y[VA_MAX];
+    double p[VA_MAX], lo = isfinite(t0) ? t0 : 0, hi = t1 > lo ? t1 : lo + 30;
+    int m = va_times(ac, T, lo, hi, y, p), n = va_times(v, T, lo, hi, z, p);
+    if(m > 6) m = 6;
     if(n) {
         head("At rest: v=0");
         cas_work_text("", "\x06" "0 = 0", (cx[]){ v }, 1);
         for(int i = 0; i < n; i++) cas_work_text("", "t = \x06" "0", (cx[]){ z[i] }, 1);
         take();
-        for(int i = 0; i < n; i++) va_put("At rest: t=", z[i], "s");
+        for(int i = 0; i < n && i < 6; i++) va_put("At rest: t=", z[i], "s");
+        if(n > 6) answer_text("(more times: see Working)");
         next_part();
     }
     for(int i = 0; i < m; i++) {
@@ -4424,13 +4447,16 @@ static void va_motion(cx s, cx v, cx ac, int T, double t0, double t1)
     double at = lo, s0 = ev_at(s, T, lo, -1, 0), tot = 0;
     head("Distance travelled");
     for(int i = 0; i <= n; i++) {
-        double d = i < n ? cas_eval(z[i], NULL) : t1;
+        double d = i < n ? p[i] : t1;
         if(d <= at + 1e-9 || d > t1 + 1e-9) continue;
         double s1 = ev_at(s, T, d, -1, 0);
         sy("From t=%F to %F: %F m%s", at, d, s1 - s0, s1 < s0 ? " (backwards: count it as a plus)" : "");
         tot += fabs(s1 - s0);
         s0 = s1; at = d;
     }
+    double sum = 0, h = (t1 - lo) / 600;                /* the same, summed: a break in v, or a zero missed */
+    for(int i = 0; i < 600; i++) sum += h * fabs(ev_at(v, T, lo + h * (i + 0.5), -1, 0));
+    if(!(fabs(sum - tot) <= 0.03 * sum + 1e-9)) { line("Not so: v has a break, or too many zeros", false); answer_text("(no distance found)"); next_part(); return; }
     acc_line("Distance=", tot, "m");
     ans_num("Distance=", tot, "m");
     next_part();
@@ -4572,7 +4598,7 @@ static bool t_varacc(A, uint8_t const *ch)
         if(np_used) next_part();
     }
     if(fact >= 0) return fail("Missing Value", "Start v, Start s: to find c first", 4);
-    if(!two && q[1][0] && c_free_of(q[1][0], S_C) && !cas_has_letter(cas_subst(q[1][0], T, c_int(1)))) {
+    if(!two && q[1][0] && c_free_of(q[1][0], S_C) && !cas_has_letter(cas_subst(q[1][0], T, c_rat(97, 89)))) {
         double t1 = NAN;
         if(a[8][0]) t1 = cas_eval(parse(a[8], 8, &ok), NULL);
         cx sv = q[0][0];
@@ -5039,9 +5065,9 @@ static bool t_seq(A, uint8_t const *ch)
         int dg = cas_poly(Z, PS, pc, 12);
         if(dg > 0 && cas_eval(pc[dg], NULL) < 0) Z = cas_expand(c_neg(Z));
         cas_work_text("Put it in the other:", "\x06" "0 = 0", &Z, 1);
-        sol = cas_solve(c_rel(R_EQ, Z, c_int(0)), PS);
+        sol = zeros_of(Z, PS);
     }
-    else if(nu == 1) sol = cas_solve(c_rel(R_EQ, eq[0], c_int(0)), s);
+    else if(nu == 1) sol = zeros_of(eq[0], s);
     if(nu && (cas_error || !sol)) return fail("Math ERROR", "No p and q fit these terms", -1);
     int ns = nu ? c_type(sol) == C_LIST ? c_n(sol) : 1 : 1, shown = 0;
     cx pv[4], qv[4], uu[4][6];
@@ -5280,7 +5306,7 @@ static bool t_opt(A, uint8_t const *ch)
     if(cas_error || c_free_of(d1, v)) return fail("Math ERROR", "It has no largest or smallest value", own ? 2 : 1);
     cx d0 = opt_size(d1, ks, 0, 1), dp = cas_simplify(cas_expand(c_div(d0, c_sym(S_PI))));
     if(c_free_of(dp, S_PI)) d0 = dp;                /* 36pi-3pi h\xe5\xc2=0: over pi first, so no root has pi in it */
-    cx z = cas_solve(c_rel(R_EQ, d0, c_int(0)), v);
+    cx z = zeros_of(d0, v);
     cas_work_reset();
     cx best = 0;
     double bv = 0;

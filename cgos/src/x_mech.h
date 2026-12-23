@@ -132,7 +132,7 @@ static cx mroot(cx e, int s)
     cx r = lin1(sm(e), s);
     if(r) return r;
     cas_error = 0;
-    r = cas_solve(c_rel(R_EQ, e, c_int(0)), s);
+    r = zeros_of(e, s);
     cas_work_reset();
     if(!r || cas_error) { cas_error = 0; return 0; }
     if(c_type(r) != C_LIST) return c_type(r) == C_REL ? c_arg(r, 1) : r;
@@ -158,7 +158,7 @@ static bool mpair(cx e1, cx e2, int const *x, cx *out)
         cx v = mroot(cas_subst(q, x[i], u), x[j]);
         if(!v) continue;
         out[j] = sm(v);
-        out[i] = sm(cas_subst(u, x[j], v));
+        out[i] = sm_at(u, x[j], v);
         if(out[0] && out[1] && !cas_error) return true;
         cas_error = 0;
     }
@@ -253,13 +253,13 @@ static bool t_connect(A, uint8_t const *ch)
             mans("a=", v, "m/s" SQ);
         }
         else {
-            cx v = sm(c_mul(f[M1], c_add(G1, f[AC] ? f[AC] : c_int(0))));
+            cx v = sm_mul(f[M1], c_add(G1, f[AC] ? f[AC] : c_int(0)));
             if(f[AC]) sy("T" MMN "%s" MTM "%s=%s" MTM "%s", mt(f[M1]), mt(G1), mt(f[M1]), mb(f[AC])); else sy("At rest, a=0: T=mg=%s" MTM "%s", mt(f[M1]), mt(G1));
             sy("T=%s N", mt(v));
             mans("T=", v, "N");
             if(!g1 && !f[AC]) an("T=%sg N", mt(f[M1]));
         }
-        return !cas_error || fail("Math ERROR", NULL, -1);
+        return solved();
     }
     int as = board()->edx && set >= 2 ? ch[15] : 0;                    /* the slope as sin, cos or tan of theta */
     cx snA = trd(F_SIN, f[SA]), csA = trd(F_COS, f[SA]);
@@ -306,12 +306,12 @@ static bool t_connect(A, uint8_t const *ch)
     if(sw) { cx q = f[M1]; f[M1] = f[M2]; f[M2] = q; }
     cx acc = f[AC] ? f[AC] : c_sym(S_K1), T = f[TN] ? f[TN] : c_sym(S_K2), D = nodrive ? c_int(0) : f[DR] ? f[DR] : c_sym(S_K3);
     cx m1 = f[M1], m2 = f[M2], mu = f[MF] ? f[MF] : c_int(0), z = c_int(0);
-    cx N0 = c_mul(c_mul(m1, G), csA), N1 = N0, Wp = c_mul(c_mul(m1, G), snA);
+    cx N0 = mul_mul(m1, G, csA), N1 = N0, Wp = mul_mul(m1, G, snA);
     if(set == 2 && f[PA]) N1 = c_sub(N0, c_mul(D, trd(F_SIN, f[PA])));     /* (a pull that lifts takes from R) */
-    cx N2 = set == 2 ? c_mul(c_mul(m2, G), csA) : z, F2_ = c_mul(mu, N2), Wq = set == 2 ? c_mul(c_mul(m2, G), snA) : z;
+    cx N2 = set == 2 ? mul_mul(m2, G, csA) : z, F2_ = c_mul(mu, N2), Wq = set == 2 ? mul_mul(m2, G, snA) : z;
     bool down = false;                      /* the one on the slope goes down it */
     int q1_ = sw ? F2 : F1, q2_ = sw ? F1 : F2;
-    cx Dc = c_mul(D, trd(F_COS, f[PA])), r1 = f[q1_] ? f[q1_] : z, r2 = f[q2_] ? f[q2_] : z, fr1 = c_add(c_mul(mu, N1), r1);     /* what is against it */
+    cx Dc = c_mul(D, trd(F_COS, f[PA])), r1 = f[q1_] ? f[q1_] : z, r2 = f[q2_] ? f[q2_] : z, fr1 = mul_add(mu, N1, r1);     /* what is against it */
     bool other = false;
     if(set == 3) {
         cx pull = c_sub(Wp, c_mul(m2, G));              /* what moves it, before friction */
@@ -328,7 +328,7 @@ static bool t_connect(A, uint8_t const *ch)
     cx L1, L2;
     if(down || set == 0) { L1 = c_sub(c_sub(down ? Wp : c_mul(m1, G), fr1), T); L2 = c_sub(c_sub(T, c_mul(m2, G)), r2); }
     else if(set == 2) { L1 = c_sub(c_sub(c_sub(Dc, fr1), Wp), T); L2 = c_sub(c_sub(c_sub(T, r2), F2_), Wq); }
-    else { L1 = c_sub(c_sub(T, fr1), Wp); L2 = c_sub(c_sub(c_mul(m2, G), r2), T); }
+    else { L1 = c_sub(c_sub(T, fr1), Wp); L2 = c_sub(mul_sub(m2, G, r2), T); }
     if(cas_error) return fail("Syntax ERROR", "Check each field", -1);
 
     head("Equations of motion: F=ma");
@@ -388,7 +388,7 @@ static bool t_connect(A, uint8_t const *ch)
     sy("%s %s", who[sw ? 4 : set][0], e1);
     sy("%s %s", down ? "Rising, m" S2 ":" : who[sw ? 4 : set][1], e2);
     if(set == 2 && !f[TN] && !find2) {
-        cx mm = sm(c_add(m1, m2));
+        cx mm = sm_add(m1, m2);
         sy("Both together: %s%s%s%s%s%s%s=%s%s%s", ds, rs[0], rs[1], fr[0], fr[1], wp[0], wp[1], mb(mm), f[AC] ? MTM : "", as_);
     }
     part_head("Solve them together");
@@ -434,8 +434,8 @@ static bool t_connect(A, uint8_t const *ch)
             answer_text("At rest: a=0");
             carry_num("a=", 0);
             if(!set || f[F2]) return true;      /* (the resistance holds some of it: T is not settled) */
-            sy("T = %s" MTM "g = %s N", mt(m2), mt(sm(c_mul(m2, G))));
-            mans("T=", sm(c_mul(m2, G)), "N");
+            sy("T = %s" MTM "g = %s N", mt(m2), mt(sm_mul(m2, G)));
+            mans("T=", sm_mul(m2, G), "N");
             return true;
         }
         line("a<0: it slides down instead: friction then acts up the slope. Put the hanging one as falling only if a>0", false);
@@ -447,7 +447,7 @@ static bool t_connect(A, uint8_t const *ch)
     if(isfinite(ad)) carry_num("a=", ad);
     if(isfinite(ad) && ad < 0) line(nodrive ? "a<0: it slows down (decelerates)" : "a<0: it slows down, or moves the other way", false);
     if(board()->edx && set != 2 && !cas_error) line("Velocity-time graph from rest: a straight line from the origin, because a is constant (until one stops)", false);
-    if(!f[BV]) return !cas_error || fail("Math ERROR", NULL, -1);
+    if(!f[BV]) return solved();
 
     /* the string breaks (or is let go) at that speed: T=0 */
     double v = cas_eval(f[BV], NULL), gv = g_num(ch[GG]);
@@ -478,7 +478,7 @@ static bool t_connect(A, uint8_t const *ch)
     sv[GS] = gv;
     for(int i = 0; i < 2; i++) sv[un[i]] = cas_eval(val[i], sv);
     int k = set == 2 || set == 0 ? 2 : 1;   /* the one that slows down: behind, rising, on the table or slope */
-    double M = cas_eval(k == 2 ? m2 : m1, sv), F = cas_eval(set == 2 ? c_add(c_add(r2, F2_), Wq) : set == 0 ? c_add(c_mul(m2, G), r2) : c_add(fr1, Wp), sv);
+    double M = cas_eval(k == 2 ? m2 : m1, sv), F = cas_eval(set == 2 ? c_add(c_add(r2, F2_), Wq) : set == 0 ? mul_add(m2, G, r2) : c_add(fr1, Wp), sv);
     double dec = F / M;
     if(!isfinite(dec) || !(dec > 0)) return fail("Math ERROR", "Nothing slows it down: give its resistance or " MU, k == 2 && set == 2 ? F2 : MF);
     char st[40];
@@ -580,13 +580,13 @@ static bool t_fma(A, uint8_t const *ch)
             if(still) sy("%s: %s=0", c ? "j" : "i", mt(R[c]));
             else { char aw[80]; snprintf(aw, sizeof aw, "%s", mb(w)); if(f[M]) sy("%s: %s=%s" MTM "%s", c ? "j" : "i", mt(R[c]), mw, aw); else sy("%s: %s=%sm", c ? "j" : "i", mt(R[c]), aw); }
         }
-        cx E[2] = { sm(c_sub(R[0], c_mul(m, ai))), sm(c_sub(R[1], c_mul(m, aj))) };
+        cx E[2] = { sm_less(R[0], c_mul(m, ai)), sm_less(R[1], c_mul(m, aj)) };
         int un[4], nu = 0;
         for(int c = 0; c < 2; c++) for(int l; nu < 3 && (l = mletter(E[c], un, nu)) >= 0; ) un[nu++] = l;
         cx val[2] = { 0, 0 };
         if(nu == 1) {
             val[0] = mroot(E[c_free_of(E[0], un[0])], un[0]);
-            cx o = val[0] ? sm(cas_subst(E[!c_free_of(E[0], un[0])], un[0], val[0])) : 0;
+            cx o = val[0] ? sm_at(E[!c_free_of(E[0], un[0])], un[0], val[0]) : 0;
             if(!val[0]) return fail("Math ERROR", "No value makes both parts agree", -1);
             double d = o ? cas_eval(o, NULL) : 0;
             if(isfinite(d) && fabs(d) > 1e-6) return fail("Math ERROR", "The i parts and the j parts\ngive different values", -1);
@@ -606,14 +606,14 @@ static bool t_fma(A, uint8_t const *ch)
     }
     if(ag) {                                /* m and a too: what is missing from ma is one more force */
         cx o[2];
-        for(int c = 0; c < 2; c++) o[c] = sm(c_sub(c_mul(f[M], f[AI + c] ? f[AI + c] : z), R[c]));
+        for(int c = 0; c < 2; c++) o[c] = sm_less(c_mul(f[M], f[AI + c] ? f[AI + c] : z), R[c]);
         if(!c_is(o[0], 0) || !c_is(o[1], 0)) {
             next_part();
             head("F=ma: ma-R is one more force");
             for(int i = UI; i <= TT; i++) NOT_USED(i);
             mij(o[0], o[1], x, sizeof x);
             sa("Another force=%s N", x);
-            return !cas_error || fail("Math ERROR", NULL, -1);
+            return solved();
         }
     }
     if(!f[M] || !f[TT]) { NOT_USED(UI); NOT_USED(UJ); if(!f[M]) NOT_USED(TT); }
@@ -685,14 +685,14 @@ static bool mom_side(cx x0, mfor_t const *F, int n, char *lt, char *rt, int size
     bool any = false;
     lt[0] = rt[0] = 0;
     for(int k = 0; k < n; k++) {
-        cx arm = sm(c_sub(F[k].d, x0));
+        cx arm = sm_less(F[k].d, x0);
         if(!arm || cas_error) return false;
         if(c_is(arm, 0) || c_is(F[k].f, 0)) continue;
         double v = cas_eval(arm, NULL);
         bool neg = isfinite(v) && v < 0, right = neg == F[k].up;    /* a load to the right turns it as a reaction to the left */
         char *o = right ? rt : lt;
         int l = (int)strlen(o);
-        snprintf(o + l, size - l, "%s%s" MTM "%s", l ? "+" : "", F[k].tx, mb(neg ? sm(c_neg(arm)) : arm));
+        snprintf(o + l, size - l, "%s%s" MTM "%s", l ? "+" : "", F[k].tx, mb(neg ? sm_neg(arm) : arm));
         any = true;
     }
     if(!lt[0]) strcpy(lt, "0");
@@ -738,7 +738,7 @@ static bool t_moments(A, uint8_t const *ch)
     if(f[W1] || f[D1]) ADD("W" S1, f[W1], f[D1], S_F0 + 1, false, W1);
     if(f[W2] || f[D2]) ADD("W" S2, f[W2], f[D2], S_F0 + 2, false, W2);
     if(f[P1] || f[RA]) ADD("R" S1, f[RA], f[P1], S_F0 + 3, true, RA);
-    if(f[Q2] || f[RB]) ADD("R" S2, f[RB], f[Q2] ? sm(c_sub(f[LEN], f[Q2])) : 0, S_F0 + 4, true, RB);
+    if(f[Q2] || f[RB]) ADD("R" S2, f[RB], f[Q2] ? sm_less(f[LEN], f[Q2]) : 0, S_F0 + 4, true, RB);
     #undef ADD
     for(int k = 0; k < n; k++) {
         if(F[k].fs >= 0) { snprintf(F[k].tx, sizeof F[k].tx, "%s", F[k].nm); continue; }
@@ -797,7 +797,7 @@ static bool t_moments(A, uint8_t const *ch)
             bool far_ = !(f[BM] && !c_free_of(f[BM], lx)) && !(f[W1] && !c_free_of(f[W1], lx)) && !(f[W2] && !c_free_of(f[W2], lx));
             sy("%s%s", nm, mt(v));
             mans(nm, v, far_ ? "m" : "");
-            f[LEN] = sm(cas_subst(f[LEN], lx, v));
+            f[LEN] = sm_at(f[LEN], lx, v);
             lx = -2;
         }
         for(int k = 0; k < n; k++) {
@@ -821,15 +821,15 @@ static bool t_moments(A, uint8_t const *ch)
             }
             if(F[k].ds == un) {
                 bool rb = at[k] == RB;
-                cx w = rb ? sm(c_sub(f[LEN], v)) : v;
+                cx w = rb ? sm_less(f[LEN], v) : v;
                 char nm[40];
                 snprintf(nm, sizeof nm, at[k] == W1 ? "Load 1 at=" : at[k] == W2 ? "Load 2 at=" : rb ? "Support 2 from right=" : "Support 1 from left=");
                 sy("%s%s m", nm, mt(w));
                 mans(nm, w, "m");
                 F[k].d = v;
             }
-            if(F[k].fs != un) F[k].f = sm(cas_subst(F[k].f, un, v));
-            if(F[k].ds != un) F[k].d = sm(cas_subst(F[k].d, un, v));
+            if(F[k].fs != un) F[k].f = sm_at(F[k].f, un, v);
+            if(F[k].ds != un) F[k].d = sm_at(F[k].d, un, v);
         }
         found++;
     }
@@ -888,7 +888,7 @@ static bool t_moments(A, uint8_t const *ch)
     }
     line("Uniform: the weight acts at the middle", false);
     free(F);
-    return !cas_error || fail("Math ERROR", NULL, -1);
+    return solved();
 }
 
 //--- Constant acceleration, in letters ----------------------------------------------------------
@@ -928,8 +928,8 @@ static bool t_suvat(A)
         char e1[260];
         #define T2 (tx[4])
         if(miss == 0) { fm = "v=u+at"; l = q[2]; r = c_add(q[1], c_mul(q[3], q[4])); snprintf(e1, sizeof e1, "%s=%s+%s%s%s", tx[2], tx[1], tx[3], mul, T2); }
-        else if(miss == 1) { fm = "s=vt-" DIV; l = q[0]; r = c_sub(c_mul(q[2], q[4]), c_mul(half, c_mul(q[3], c_powi(q[4], 2)))); fm = "s=vt-at" SQ DIV "2"; snprintf(e1, sizeof e1, "%s=%s" MTM "%s-%s" MTM "%s" SQ DIV "2", tx[0], tx[2], T2, tx[3], T2); }
-        else if(miss == 2) { fm = "s=ut+at" SQ DIV "2"; l = q[0]; r = c_add(c_mul(q[1], q[4]), c_mul(half, c_mul(q[3], c_powi(q[4], 2)))); snprintf(e1, sizeof e1, "%s=%s%s%s+%s%s%s" SQ DIV "2", tx[0], tx[1], mu4, T2, tx[3], mul, T2); }
+        else if(miss == 1) { fm = "s=vt-" DIV; l = q[0]; r = mul_sub(q[2], q[4], c_mul(half, c_mul(q[3], c_powi(q[4], 2)))); fm = "s=vt-at" SQ DIV "2"; snprintf(e1, sizeof e1, "%s=%s" MTM "%s-%s" MTM "%s" SQ DIV "2", tx[0], tx[2], T2, tx[3], T2); }
+        else if(miss == 2) { fm = "s=ut+at" SQ DIV "2"; l = q[0]; r = mul_add(q[1], q[4], c_mul(half, c_mul(q[3], c_powi(q[4], 2)))); snprintf(e1, sizeof e1, "%s=%s%s%s+%s%s%s" SQ DIV "2", tx[0], tx[1], mu4, T2, tx[3], mul, T2); }
         else if(miss == 3) { fm = "s=(u+v)t" DIV "2"; l = q[0]; r = c_mul(half, c_mul(c_add(q[1], q[2]), q[4])); snprintf(e1, sizeof e1, "%s=(%s+%s)" MTM "%s" DIV "2", tx[0], tx[1], tx[2], T2); }
         else { fm = "v" SQ "=u" SQ "+2as"; l = c_powi(q[2], 2); r = c_add(c_powi(q[1], 2), c_times(2, c_mul(q[3], q[0])));
                snprintf(e1, sizeof e1, "%s%s%s" SQ "=%s%s%s" SQ "+2" MTM "%s" MTM "%s", strlen(mt(q[2])) > 1 && tx[2][0] != '(' ? "(" : "", tx[2], strlen(mt(q[2])) > 1 && tx[2][0] != '(' ? ")" : "",
@@ -937,8 +937,7 @@ static bool t_suvat(A)
         #undef T2
         char h[64];
         char xs[4] = { k < 0 ? (x == S_X ? 'x' : (char)('a' + x)) : nm[todo[k]], 0 };
-        snprintf(h, sizeof h, "%s: %s", xs, fm);
-        head(h);
+        headf("%s: %s", xs, fm);
         char gv[120] = "Given:";
         for(int i = 0; i < 5; i++) if(a[i][0]) { int n = (int)strlen(gv); snprintf(gv + n, sizeof gv - n, " %c=%s", nm[i], mt(f[i])); }
         if(k <= 0) line(gv, false);
@@ -948,10 +947,10 @@ static bool t_suvat(A)
         if(!v || cas_error) return fail("Math ERROR", "It can't be found from these", -1);
         cx co = cas_diff(e, x);             /* c x = d: the line between */
         if(co && !cas_error && c_free_of(co, x) && !c_is(co, 1)) {
-            cx d = sm(c_neg(cas_subst(e, x, c_int(0)))), sg = co;
+            cx d = sm_neg(cas_subst(e, x, c_int(0))), sg = co;
             double sv[S_COUNT];
             for(int i = 0; i < S_COUNT; i++) sv[i] = 1;
-            if(cas_eval(co, sv) < 0) { sg = sm(c_neg(co)); d = sm(c_neg(d)); }
+            if(cas_eval(co, sv) < 0) { sg = sm_neg(co); d = sm_neg(d); }
             if(x < 26 && sg && d && !c_is(sg, 1)) { char m1[80]; snprintf(m1, sizeof m1, "%s", mb(sg)); sy("%s%s%s=%s", m1, strlen(m1) > 0 && m1[strlen(m1) - 1] >= '0' && m1[strlen(m1) - 1] <= '9' ? "" : MTM, xs, mt(d)); }
         }
         cas_error = 0;
@@ -963,12 +962,12 @@ static bool t_suvat(A)
         snprintf(h, sizeof h, "%s=", xs);
         mans(h, v, k < 0 ? "" : un[todo[k]]);
         carry(h, v);
-        if(k < 0) { for(int i = 0; i < 5; i++) if(f[i]) f[i] = sm(cas_subst(f[i], x, v)); }
+        if(k < 0) { for(int i = 0; i < 5; i++) if(f[i]) f[i] = sm_at(f[i], x, v); }
         else f[todo[k]] = v;
         next_part();
     }
     if(!a[0][0] && a[3][0] && f[3] && has_g(f[3])) line("Still above the ground there? Then its height at the start is more than s", false);
-    return !cas_error || fail("Math ERROR", NULL, -1);
+    return solved();
 }
 
 //--- Projectiles -----------------------------------------------------------------------------------
@@ -1000,24 +999,24 @@ static bool proj_letters(A)
     part_head("Range: across, no force: R=U cos " THETA MTM "t");
     fw("R = " R0 MTM R1, c_mul(U, c), t);
     line("2 sin " THETA " cos " THETA " = sin 2" THETA, false);
-    cx R = c_div(c_mul(c_powi(U, 2), s2), g);
+    cx R = mul_div(c_powi(U, 2), s2, g);
     fw("R = " R0, R);
     val_p("R=", R);
     if(d) {
         part_head("Lands at least that far: R" GE "d");
         fw(R0 " " GE " " R1, R, d);
-        fw(R0 " " GE " " R1, c_powi(U, 2), c_div(c_mul(d, g), s2));
+        fw(R0 " " GE " " R1, c_powi(U, 2), mul_div(d, g, s2));
         line("Square root: both sides are positive", false);
-        fw(R0 " " GE " " RT(R1), U, c_div(c_mul(d, g), s2));
-        fa(plab(""), R0 " " GE " " RT(R1), U, c_div(c_mul(d, g), s2));
+        fw(R0 " " GE " " RT(R1), U, mul_div(d, g, s2));
+        fa(plab(""), R0 " " GE " " RT(R1), U, mul_div(d, g, s2));
     }
     part_head("Greatest height: v=0 going up");
     fw("0 = " SUP("") "(" R0 ")" SQ " - 2gH", c_mul(U, s));
-    cx H = c_div(c_mul(c_powi(U, 2), c_powi(s, 2)), c_times(2, g));
+    cx H = mul_div(c_powi(U, 2), c_powi(s, 2), c_times(2, g));
     fw("H = " R0, H);
     val_p("H=", H);
     line("Assume: a particle, no air resistance", false);
-    return !cas_error || fail("Math ERROR", NULL, -1);
+    return solved();
 }
 /* 7357/2 Jun23 Q20: thrown from 1.8 m, caught at 0.3 m by a dog that set off 0.2 s later */
 static bool t_projectile(A)
@@ -1113,9 +1112,7 @@ static bool t_projectile(A)
         double D2 = uy * uy + 2 * g * (h - z);
         if(!(D2 >= 0)) return fail("Math ERROR", "It never gets to that height", ATH);
         next_part();
-        char h1[60];
-        snprintf(h1, sizeof h1, "At height %s m: v" SQ "=u" SQ "+2as", gg(z));
-        head(h1);
+        headf("At height %s m: v" SQ "=u" SQ "+2as", gg(z));
         sy("Up: v" SQ "=%E" SQ "+2(" MMN "%J)(%J)=%E", uy, g, z - h, D2);
         sy("v=\xb1" "%E m/s up; still %E m/s across", sqrt(D2), ux);
         sy("Speed=" ROOT "(%E" SQ "+%E" SQ ")=%E m/s", ux, sqrt(D2), hypot(ux, sqrt(D2)));
@@ -1171,7 +1168,7 @@ static bool slope_letters(A, uint8_t const *ch)
     if(!mu) { if(x < 0) { x = S_K3; mu = c_sym(S_K3); } else mu = z; }
     if(x < 0) return fail("Missing Value", "Leave empty what to find", -1);
     bool dn = ch[10] == 2, rest = false, open = false;
-    cx mg = c_mul(m, g), Rn = sm(c_sub(c_mul(mg, c), c_mul(p, sb))), al = c_sub(c_mul(p, cb), c_mul(mg, s)), mR = c_mul(mu, Rn);
+    cx mg = c_mul(m, g), Rn = sm_less(c_mul(mg, c), c_mul(p, sb)), al = mul_sub(p, cb, c_mul(mg, s)), mR = c_mul(mu, Rn);
     if(!ch[10]) {                                       /* from rest: friction acts against the way it goes */
         if(x == S_K2) {
             double q = in_unit(al, mg), fq = in_unit(mR, mg);
@@ -1192,7 +1189,7 @@ static bool slope_letters(A, uint8_t const *ch)
         mans("R=", Rn, "N");
         mans("F=", F_, "N");
         carry_num("a=", 0);
-        return !cas_error || fail("Math ERROR", NULL, -1);
+        return solved();
     }
     if(free_) line("No P given: P=0", false);
     line("Friction F=" MU "R", false);
@@ -1212,7 +1209,7 @@ static bool slope_letters(A, uint8_t const *ch)
     fw(l, v);
     snprintf(l, sizeof l, "%s=", n);
     mans(l, v, x == S_K1 ? "N" : x == S_K2 ? "m/s" SQ : x == S_K3 ? "" : "kg");
-    cx R1v = sm(cas_subst(Rn, x, v));
+    cx R1v = sm_at(Rn, x, v);
     if(R1v && !cas_error) mans("R=", R1v, "N");
     cas_error = 0;
     return true;

@@ -3286,8 +3286,7 @@ static bool work_is_blue(int i) { return which == X_SOLVE && i < 128 && (work_bl
 /* what was typed and the answers don't use is named above them (mechanics), never left out in silence */
 static void not_used(void)
 {
-    switch(solve_t) { case XS_SUVAT: case XS_SLOPE: case XS_MOMENTS: case XS_PROJ: case XS_VARACC: case XS_FMA: case XS_CONNECT:
-        case XS_VTGRAPH: case XS_VMOVE: case XS_STRINGS: case XS_LADDER: case XS_STAGES: break; default: return; }
+    if(!((solve_t >= XS_SUVAT && solve_t <= XS_VTGRAPH) || solve_t == XS_VMOVE || solve_t == XS_STRINGS || solve_t == XS_LADDER || solve_t == XS_STAGES)) return;
     for(int i = 0, k = 0, was = -1; i < form->nf && i < 32 && nrows < MAXR; i++) {
         field_t const *q = &form->f[i];
         if(!a[i][0] || q->kind == F_CHOICE || q->kind == F_HEAD || (xs_read >> i & 1) || !strcmp(a[i], "0") || (q->def == D_G98 && !strcmp(a[i], "9.8"))) continue;

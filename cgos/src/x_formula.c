@@ -2579,6 +2579,18 @@ static int letter_ans;
 static int letter_mid;                  /* NOV4FIX3: where the answer's own method starts (lines before it: an earlier part's) */
 static void draw_letter_rows(void);
 static bool ap_m_only;
+/* EDXFIX7: Forces & Friction, a asked: |the pull along| < muR, so a body at rest stays at rest; its friction, else -1 */
+static double rest_f(void)
+{
+    double v[9];
+    if(form->f != force_f || !isnan(asked[5])) return -1;
+    for(int i = 0; i < 9; i++) {
+        v[i] = isnan(cv[i]) ? sols[sol_at][i] : cv[i];
+        if((isnan(cv[i]) && cs[i]) || !isfinite(v[i])) return -1;
+    }
+    double d = fabs(v[4] * cos(v[8] * M_PI / 180) - v[1] * v[2] * sin(v[0] * M_PI / 180));
+    return d > 1e-9 && d < v[3] * v[6] * (1 - 1e-9) ? d : -1;
+}
 static void draw_result(void)
 {
     eq_blank();
@@ -2596,6 +2608,16 @@ static void draw_result(void)
     }
     int shown = 0, count = 0;
     res_more = false;
+    double still = rest_f();
+    if(still >= 0 && !res_first) {
+        char s[80];
+        snprintf(s, sizeof s, "If at rest, it stays at rest: a=0, F=%.4g N. If already sliding:", still);
+        expr_t *r = m2_new(NULL, 0, false);
+        cursor_t c = { r, 0 };
+        m2_insert_string(&c, s);
+        top = small_row(r, top);
+        m2_free(r);
+    }
     if(terms_only) {                    /* NOV2FIX2: the terms' lines are the result */
         for(int k = 0; k < terms_n; k++) top = small_row(terms_rows[k], top);
         work_hint(top);
