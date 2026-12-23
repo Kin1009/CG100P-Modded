@@ -1832,6 +1832,11 @@ static bool index_one(int i, uint8_t const *at)
             ix[i].n = n;                    /* (known without the rows too: a form's number never changes) */
             if(!n) return true;
             ix[i].row = malloc((size_t)n * sizeof(sci_row_t) + len);
+#ifdef M2_HOST
+            static int refuse = -1;         /* SIM_NOINDEX=n: as if the first n of these found no memory (tests/scitest.py) */
+            if(refuse < 0) refuse = getenv("SIM_NOINDEX") ? atoi(getenv("SIM_NOINDEX")) : 0;
+            if(refuse && refuse--) { free(ix[i].row); ix[i].row = NULL; }
+#endif
             if(!ix[i].row) return false;
             t = (char *)(ix[i].row + n);
         }
@@ -1840,9 +1845,10 @@ static bool index_one(int i, uint8_t const *at)
     return true;
 }
 /* again: with no memory for it before, try once more (as Database opens or a word is searched, not for each row: it unpacks) */
+static bool made;                       /* the index has every name */
 static void index_make(bool again)
 {
-    static bool made, tried;
+    static bool tried;
     if(made || (tried && !again)) return;
     made = tried = true;
     uint8_t *m = NULL;
@@ -1859,6 +1865,7 @@ static int subject_at(int k) { index_make(false); for(int i = 0; i < NSUBJ; i++)
 static int first_id(int s) { int n = 0; while(s--) n += ix[s].n; return n; }
 int sci_subjects(void) { LATE(sci); index_make(true); int n = 0; while(subject_at(n) >= 0) n++; return n; }
 sci_subject_t const *sci_subject(int k) { LATE(sci); int i = subject_at(k); return i < 0 ? NULL : &ix[i].head; }
+bool sci_named(void) { LATE(sci); index_make(false); return made; }
 int sci_count(void)
 {
     LATE(sci);      /* (every way in from other files asks: coldstr.h) */

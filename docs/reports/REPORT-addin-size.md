@@ -93,8 +93,8 @@ bytes, 41,936 over the limit of 3,584,000: that is still to be found. The index 
   until its function returns, and then puts back the pack that was at work outside. Equation names that go to other files are copies.
 - Database and HOME's search read an index on the heap: 16 KB for 136 forms (counted from the texts), kept once made. Making it takes
   a copy of each pack on the heap for a moment (135,588 bytes for `lab`); without the memory the pack is read in the area instead.
-  If the index's own memory is refused, the search does not find those forms (no message says so); Database still opens them, and the
-  next search or visit to Database tries again. Played with the first 1, 2 and all of these requests refused.
+  If the index's own memory is refused, HOME's search ends with the row "Science: not enough memory", which opens Database: every form
+  still opens there. The next search or visit to Database tries again. tests/scitest.py plays it (SIM_NOINDEX: how many are refused).
 - ESTIMATES (6.5 MB/s, as above): `solve` 45 ms, `lab` 21 ms, each time one replaces the other; the index 21 ms, once. The start
   unpacks none of them.
 - latetest.py (852): a pack that was replaced can't be read (any read stops the simulator); 475 trips between Solve a Question's and the

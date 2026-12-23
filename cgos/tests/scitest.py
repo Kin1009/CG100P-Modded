@@ -114,6 +114,18 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
             p, q = (plain(sim(at + x.split() + ['EXE', '1', 'EXE', 'NEXTTAB'])[1]) for x in (k, w))
             f = lambda s: re.findall(r'TEXT 900 \d+ (Times.*)', s[s.rfind('\nKEY '):])
             check('%s is %s' % (k, w), f(p) and f(p) == f(q), '-> %s %s' % (f(p), f(q)))
+        # no memory for the forms' names (SIM_NOINDEX: that many times): the search says so, Database still opens every form
+        none = 'Science: not enough memory'
+        look = lambda k, **e: [plain(m) for m in (lambda s: re.findall(r'TEXT 44 \d+ (.*)', s[s.rfind('\nKEY '):]))(sim(k, **e)[1])]
+        word = lambda w: ['CATALOG'] + [LET[c] for c in w]
+        check('no memory for the names: said', look(word('TITRATION'), SIM_NOINDEX='9999') == [none], '-> %s' % look(word('TITRATION'), SIM_NOINDEX='9999'))
+        check('no memory for the names: the maths is found as before', look(word('NORMAL'), SIM_NOINDEX='9999') == look(word('NORMAL')))
+        check('no memory for the names, once: found', look(word('TITRATION'), SIM_NOINDEX='1') == look(word('TITRATION')) and none not in look(word('TITRATION')))
+        check('no memory for the names: the row opens Database', sim(word('TITRATION') + ['OK'], SIM_NOINDEX='9999')[0].stdout == sim(word('DATABASE') + ['OK'])[0].stdout)
+        for w in ('Titration', 'Kc'):
+            k = path(form(w)) + ['1', 'EXE', '2', 'EXE', 'HOME', 'SQRT']
+            p, q = sim(k, SIM_NOINDEX='9999')[0], sim(k)[0]
+            check('no memory for the names: %s opens, and what was typed stays' % w, p.returncode == 0 and p.stdout == q.stdout)
         side = path(form('Hess: Formation Data')) + ['LEFT']
         check('Hess: 2 typed on Side is Product', sim(side + ['2'])[0].stdout == sim(side + ['OK'])[0].stdout)
         check('+ off: Database has its two rows only', a == b and len(a) > 1000)

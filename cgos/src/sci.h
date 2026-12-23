@@ -195,5 +195,6 @@ sci_subject_t const *sci_subject(int i);    /* the i'th of them: its name and it
 bool sci_run(int i);                        /* its lists; true: HOME was pressed */
 int sci_count(void);                        /* every form, for HOME's search */
 sci_row_t const *sci_form(int i, sci_subject_t const **s);
+bool sci_named(void);                       /* false: no memory for the forms' names, so the search can't find them all */
 bool sci_open(int i);                       /* form i of that list; true: HOME */
 #endif
