@@ -133,6 +133,12 @@ static char const *const help_page[] = {
     "SHIFT BACK undoes the last change in an editor. SHIFT OK redoes it.",
     "On a result, SHIFT 0 then Copy. Then (SHIFT .) pastes it into any app.",
     "On HOME, HOME again lists the apps used last.",
+    "#Python",                                                      /* PY129 */
+    "It is MicroPython 1.29, newer than Casio's. Scripts written for Casio's Python run as they did.",
+    "open() reads and writes your own files. The os module lists, renames and deletes them. CG100+'s and Casio's files are protected.",
+    "More to import: statistics, fractions, datetime, time, itertools, json, re, cmath and others. CATALOG lists what each one has.",
+    "print(f\"{x:.2f}\") shows x to two decimals.",
+    "AC stops a script. After an error, Editor opens at the line it is in.",
     "#The commands",
     "Each is typed as shown. What comes after \"if you like\" can be left out.",
     "@CMD",

@@ -1108,8 +1108,12 @@ help	wraps	1215	help.c:130	Lists, Matrix, Spreadsheet and the Table: TOOLS > CSV
 help	wraps	648	help.c:131	Database > My files opens a CSV; TOOLS > CSV > Load reads one into the app.
 help	wraps	587	help.c:133	SHIFT BACK undoes the last change in an editor. SHIFT OK redoes it.
 help	wraps	604	help.c:134	On a result, SHIFT 0 then Copy. Then (SHIFT .) pastes it into any app.
-help	wraps	618	help.c:137	Each is typed as shown. What comes after "if you like" can be left out.
-help	wraps	1446	help.c:165	Function tab, header, Setup > Type > Equation: type any equation in x and Y, like x^2+Y^2=9 or cos(x)=sin(x), and it is drawn. TOOLS > Solve gives its exact solutions.
+help	wraps	838	help.c:137	It is MicroPython 1.29, newer than Casio's. Scripts written for Casio's Python run as they did.
+help	wraps	1136	help.c:138	open() reads and writes your own files. The os module lists, renames and deletes them. CG100+'s and Casio's files are protected.
+help	wraps	1096	help.c:139	More to import: statistics, fractions, datetime, time, itertools, json, re, cmath and others. CATALOG lists what each one has.
+help	wraps	581	help.c:141	AC stops a script. After an error, Editor opens at the line it is in.
+help	wraps	618	help.c:143	Each is typed as shown. What comes after "if you like" can be left out.
+help	wraps	1446	help.c:171	Function tab, header, Setup > Type > Equation: type any equation in x and Y, like x^2+Y^2=9 or cos(x)=sin(x), and it is drawn. TOOLS > Solve gives its exact solutions.
 help	wraps	9292	homesearch.c:126	Speed of light\x00c light velocity vacuum\x00Magnetic constant\x00mu0 permeability vacuum\x00Electric constant\x00epsilon0 permittivity vacuum\x00Impedance of vacuum\x00z0\x00Gravitational constant\x00g newton\x00Planck constant\x00h\x00Reduced Planck constant\x00hbar\x00Planck mass\x00\x00Planck length\x00\x00Planck time\x00\x00Elementary charge\x00e charge electron proton\x00Magnetic flux quantum\x00flux\x00Conductance quantum\x00\x00Josephson constant\x00\x00Von Klitzing constant\x00\x00Bohr magneton\x00\x00Nuclear magneton\x00\x00Fine-structure constant\x00alpha\x00Rydberg constant\x00\x00Bohr radius\x00\x00Electron mass\x00\x00Electron magnetic moment\x00\x00Muon mass\x00\x00Muon magnetic moment\x00\x00Tau mass\x00\x00Proton mass\x00\x00Proton magnetic moment\x00\x00Neutron mass\x00\x00Neutron magnetic moment\x00\x00Avogadro constant\x00na mole\x00Atomic mass constant\x00u amu unified\x00Faraday constant\x00\x00Molar gas constant\x00r gas ideal\x00Boltzmann constant\x00k\x00Molar volume of ideal gas\x00volume molar\x00Stefan-Boltzmann constant\x00sigma radiation\x00Josephson constant (1990)\x00\x00Von Klitzing constant (1990)\x00\x00Standard gravity\x00g gravity acceleration free fall\x00
 help	wraps	524	matrix.c:125	\xa9: the columns of the first must equal the rows of the second
 help	wraps	153	onboard.c:205	[HOME]\x09Every app
@@ -1815,7 +1819,7 @@ message	wraps	213	mytheme.c:224 mytheme.c:600	storage can't be written
 message	wraps	217	mytheme.c:547	6 custom themes at most:
 message	wraps	140	mytheme.c:547	delete one first
 message	wraps	184	mytheme.c:600	Can't save the theme:
-message	wraps	140	python.c:900	Needs OS 02.20
+message	wraps	140	python.c:928	Needs OS 02.20
 message	wraps	164	sci.c:1535	The power is empty
 message	wraps	251	sci.c:1535	Type it first: a whole number
 message	wraps	241	sci.c:1536	The power is a whole number
@@ -3389,7 +3393,9 @@ row	250	255	help.c:126	#Statistics and Distribution
 row	250	460	help.c:128	Distribution > Normal > TOOLS: find x, P, mu or sigma.
 row	250	96	help.c:132	#Every app
 row	250	397	help.c:135	On HOME, HOME again lists the apps used last.
-row	250	130	help.c:136	#The commands
+row	250	70	help.c:136	#Python
+row	250	380	help.c:140	print(f"{x:.2f}") shows x to two decimals.
+row	250	130	help.c:142	#The commands
 row	250	59	home.c:153	Recent
 row	250	116	home.c:357	Exit CG100+?
 row	250	158	homesearch.c:58	My files  Database
@@ -3529,13 +3535,14 @@ row	250	88	probsim.c:1798	Sector %d
 row	250	70	probsim.c:1799	Type %s
 row	250	272	python.c:50	abcdefghijklmnopqrstuvwxyz "
 row	250	271	python.c:135	LMNOPQRSTUVWXYZabcdefghijkl
-row	250	149	python.c:936	Catalog > All > %s
-row	250	108	python.c:938	Catalog > %s
-row	250	182	python.c:1306	MicroPython v1.9.4
-row	250	180	python.c:1309	* SHELL Initialized *
-row	250	69	python.c:1319	from %s
-row	250	77	python.c:1322	 import *
-row	250	133	python.c:1332	File "%s", line 
+row	250	149	python.c:964	Catalog > All > %s
+row	250	108	python.c:966	Catalog > %s
+row	250	194	python.c:1338	MicroPython v1.29.0
+row	250	182	python.c:1338	MicroPython v1.9.4
+row	250	180	python.c:1341	* SHELL Initialized *
+row	250	69	python.c:1351	from %s
+row	250	77	python.c:1354	 import *
+row	250	133	python.c:1364	File "%s", line 
 row	250	243	recur.c:178	Table Start %d is before %s
 row	250	217	recur.c:182 recur.c:593	Table End must be > Start
 row	250	290	recur.c:193	A formula uses an empty sequence

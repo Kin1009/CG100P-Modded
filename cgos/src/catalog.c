@@ -2414,10 +2414,10 @@ static char const *sci_name(int i, char const **keys)
 static int sci_score1(int i, char const *q)
 {
     static kept_t m;
-    static uint32_t starts[256];            /* the letters its words start with (bit 31: read): most forms have none with q's */
+    static uint32_t starts[160];            /* the letters its words start with (bit 31: read): most forms have none with q's */
     if(!q[0] || !q[1]) return 255;
     unsigned c = (unsigned)(q[0] | 32) - 'a';
-    if(c < 26 && i < 256) {
+    if(c < 26 && i < 160) {
         if(!starts[i]) {
             char const *t[2];
             t[0] = sci_name(i, &t[1]);

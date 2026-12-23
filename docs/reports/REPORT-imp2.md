@@ -9,7 +9,7 @@ to a calculator, pushed or published: **none of this was run on a real calculato
 
 | | |
 |---|---|
-| Suites | @@SUITES@@ |
+| Suites | ALL AT BASELINE, 181 suites, one full run on this source (before the Python merge, section 2) |
 | CGOS.g3a | 3,590,032 bytes, 14,448 under the limit of 3,604,480 (main: 3,114,104) |
 | Static RAM | 20 KB free (`_euram` 0x0817b0b0, limit 0x08180000; the brief wants 15) |
 | Calculator build | 0 errors, no new warnings |

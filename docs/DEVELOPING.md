@@ -32,9 +32,9 @@ installed: a rebuild after an edit then takes seconds.
 `./toolchain` (a symlink is fine), `make VARIANT=light core`. Then `tools/build-giac.sh` here gives `cgos/CGOS-giac.g3a`.
 `CG_GIAC` points at another `giaccore`.
 
-**Size.** CGOS.g3a may be up to 3,604,480 bytes (0x370000; `ROM 4` in `cgos/CMakeLists.txt` is only the linker's room). That is
-the most the Casio Unlocked loader copies to RAM; it runs a larger add-in from flash, as it does the giac build. Other add-ins get
-2 MiB unless they say `ROM`.
+**Size.** CGOS.g3a may be up to 4 MiB (`ROM 4` in `cgos/CMakeLists.txt`). The Casio Unlocked loader copies up to 0x370000 bytes of
+code to RAM (a file of 3,633,152 bytes) and runs a larger add-in from flash, as it does CG100+ (since 23 December 2026) and the giac
+build. Other add-ins get 2 MiB unless they say `ROM`.
 
 ## The simulator's OS image
 

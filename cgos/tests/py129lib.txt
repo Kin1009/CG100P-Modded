@@ -1,0 +1,250 @@
+### statistics: averages
+from statistics import *
+for d in ([1,2,3,4],[1,2,3],[2.5,3.7,4.1,5.5,6.2],[0.1]*10,[5],[1e10,0.001,-1e10],[3,1.5,2]):
+    P(mean(d),fmean(d),median(d),median_low(d),median_high(d))
+P(fmean([1,2,3],weights=[3,1,1]),geometric_mean([54,24,36]),harmonic_mean([40,60]),harmonic_mean([1,0]))
+P(mode([1,1,2,3,3,3]),mode("aabbb"),multimode([1,1,2,2,3]),multimode([]),mode(["red","blue","red"]))
+### statistics: spreads
+from statistics import *
+for d in ([1,2,3,4],[1,2,3],[2.75,1.75,1.25,0.25,0.5,1.25,3.5],[1000000.1,1000000.2,1000000.3],[4,4,4],list(range(50))):
+    P(stdev(d),pstdev(d),variance(d),pvariance(d))
+P(variance([1,2,4],2),pvariance([1.5,2.5],2),quantiles([1,2,3,4,5]),quantiles([7,1,4,9,10,3],n=10),quantiles([1,2,3,4,5,6],method="inclusive"))
+### statistics: two lists
+from statistics import *
+x=[1,2,3,4,5]
+y=[2.1,3.9,6.2,7.8,10.1]
+P(covariance(x,y),correlation(x,y))
+r=linear_regression(x,y)
+P(r.slope,r.intercept)
+m,c=linear_regression([1,2,3],[5,7,9])
+P(m,c,linear_regression([1,2,3],[5,7,9]))
+### statistics: the normal distribution
+from statistics import NormalDist
+n=NormalDist(100,15)
+P(n,n.mean,n.stdev,n.variance,n.pdf(110),n.cdf(130),n.zscore(130),n.inv_cdf(0.975),n.inv_cdf(0.1))
+P(NormalDist().cdf(1.96)-NormalDist().cdf(-1.96),NormalDist().inv_cdf(0.5)+0)
+### statistics: errors
+import statistics
+for f in (lambda:statistics.mean([]),lambda:statistics.stdev([1]),lambda:statistics.mode([]),lambda:statistics.median([]),lambda:statistics.pvariance([]),lambda:statistics.quantiles([1,2],n=0),lambda:statistics.correlation([1,2],[3])):
+    try: f()
+    except statistics.StatisticsError as e: P("error",isinstance(e,ValueError))
+### datetime: dates
+from datetime import date,timedelta
+a=date(2026,12,23)
+P(a,repr(a),a.year,a.month,a.day,a.weekday(),a.isoweekday(),a.toordinal(),a.isoformat(),tuple(a.isocalendar()))
+P(date(2027,1,1)-a,(date(2027,6,1)-a).days,a+timedelta(days=100),a-timedelta(weeks=60),a.replace(month=2,day=3),a<date(2027,1,1),a==date(2026,12,23),max(a,date(2025,1,1)))
+for i in range(0,3652059,40009): 
+    d=date.fromordinal(i+1)
+    assert d.toordinal()==i+1
+    P(d,d.weekday(),tuple(d.isocalendar()))
+P(date.fromisoformat("2024-02-29"),date.min,date.max,{a:1}[date(2026,12,23)],hash(a)==hash(date(2026,12,23)))
+### datetime: ways to write a date
+from datetime import date,datetime,time
+a=datetime(2024,2,9,5,7,3)
+P(a.strftime("%d/%m/%Y %H:%M:%S"),a.strftime("%A %d %B %Y, %I:%M %p, day %j, %a %b %y %%"),a.strftime("%Y-%m-%d"),date(2026,1,2).strftime("%x|%e|%u|%w|%F|%T"),time(13,5).strftime("%H.%M"),a.ctime())
+### datetime: dates and times
+from datetime import *
+a=datetime(2026,12,23,14,5,9,250000)
+P(a,repr(a),a.hour,a.minute,a.second,a.microsecond,a.date(),a.time(),a.isoformat(),a.replace(hour=0,microsecond=0))
+P(a+timedelta(hours=30,minutes=-6),a-datetime(2026,1,1),(a-datetime(2026,1,1)).total_seconds(),a-timedelta(seconds=0.5),timedelta(days=1)+a,a>datetime(2026,12,23))
+P(datetime.fromisoformat("2026-12-23 09:08"),datetime.fromisoformat("2026-12-23T09:08:07"),datetime.fromisoformat("2026-12-23"),datetime.combine(date(2020,5,6),time(7,8)))
+P(datetime.strptime("23/12/2026 14:05","%d/%m/%Y %H:%M"),datetime.strptime("3 March 99","%d %B %y"),datetime.strptime("Wed Dec 23 2026 02:05 PM","%a %b %d %Y %I:%M %p"))
+P(time(1,2),repr(time(1,2,3)),time(9)<time(10),time.fromisoformat("10:11:12"),time.min,time.max,datetime.min,datetime.max)
+### datetime: lengths of time
+from datetime import timedelta as T
+P(T(days=1,hours=2),repr(T(days=1,hours=2)),T(0),repr(T(0)),T(minutes=90),T(days=-1,seconds=5),repr(T(milliseconds=1500)),T(weeks=2),T(1.5),T(hours=0.1),-T(hours=1),abs(-T(hours=1)))
+P(T(hours=3)/T(minutes=20),T(hours=3)//T(minutes=50),T(hours=3)%T(minutes=50),T(hours=3)/4,T(hours=3)*2,1.5*T(hours=1),T(hours=1)<T(hours=2),T(hours=24)==T(days=1),T(days=2).total_seconds(),T(days=2,seconds=5).seconds,bool(T(0)),sum([T(1),T(2)],T(0)),T(hours=7)//3)
+### datetime: errors
+from datetime import *
+for f in (lambda:date(2026,2,29),lambda:date(2026,13,1),lambda:time(24),lambda:datetime(2026,1,1,1,60),lambda:date.fromisoformat("2026-1-1"),lambda:datetime.strptime("x","%d"),lambda:datetime.strptime("1 2","%d"),lambda:date(1,1,1)-timedelta(1),lambda:date(2026,1,1)<5,lambda:date(2026,1,1)+5,lambda:date("a",1,1)):
+    try: f()
+    except Exception as e: P(type(e).__name__)
+### itertools: without an end
+from itertools import *
+P(list(islice(count(),5)),list(islice(count(10,-3),4)),list(islice(cycle("abc"),8)),list(repeat(7,3)),[x for x,y in zip(count(2),"abc")],list(islice(cycle([]),3)))
+### itertools: choices
+from itertools import *
+P(list(permutations([1,2,3])),list(permutations("abcd",2)),list(combinations("abcd",2)),list(combinations(range(5),3)),list(combinations_with_replacement("abc",2)),list(product("ab",[1,2])),list(product([0,1],repeat=3)))
+P(list(permutations([],0)),list(combinations([1],2)),list(combinations([1,2],0)),list(product()),list(product([],[1])),list(permutations([1],2)),list(combinations_with_replacement([],1)),len(list(permutations(range(6)))),len(set(permutations(range(5)))))
+### itertools: along a list
+from itertools import *
+P(list(accumulate([1,2,3,4])),list(accumulate([1,2,3],lambda a,b:a*b)),list(accumulate([1,2],initial=10)),list(chain([1],"ab",(2,))),list(chain.from_iterable(["ab","c"])),list(takewhile(lambda x:x<3,[1,2,3,1])),list(dropwhile(lambda x:x<3,[1,2,3,1])),list(filterfalse(lambda x:x%2,range(6))),list(starmap(pow,[(2,3),(3,2)])),list(compress("abcd",[1,0,1,1])),list(pairwise([1,2,3])),list(zip_longest("abc","x",fillvalue="-")),list(zip_longest([1],[2,3],[4])))
+P(list(islice("abcdefg",2,None)),list(islice("abcdefg",2,4)),list(islice("abcdefg",0,None,3)),list(islice("abcdefg",1,6,2)),list(islice("ab",0)))
+P([(k,list(g)) for k,g in groupby("aaabbc")],[(k,len(list(g))) for k,g in groupby([1,3,2,4,5],lambda x:x%2)],[k for k,g in groupby([])],[(k,list(g)) for k,g in groupby([None,None,1])])
+a,b=tee([1,2,3])
+P(next(a),list(a),list(b))
+### functools
+from functools import *
+P(reduce(lambda a,b:a*b,range(1,6)),reduce(lambda a,b:a+b,[],5),reduce(max,[3,9,2]))
+f=partial(int,base=2) if 0 else partial(pow,2)
+P(f(5),partial(lambda a,b=1,*c,**k:(a,b,c,sorted(k.items())),1,x=2)(3,4,y=5))
+n=0
+@lru_cache(maxsize=None)
+def fib(k):
+    global n
+    n+=1
+    return k if k<2 else fib(k-1)+fib(k-2)
+P(fib(30),n)
+@cache
+def g(a,b=2): return a*b
+P(g(2),g(2),g(2,b=3))
+@lru_cache
+def h(x): return x+1
+@lru_cache(maxsize=2)
+def w(x):
+    global n
+    n+=1
+    return x
+n=0
+for x in (1,2,1,3,1,2): w(x)
+P(h(1),n,sorted([5,1,4],key=cmp_to_key(lambda a,b:b-a)))
+def deco(f):
+    @wraps(f)
+    def g(*a): return f(*a)*10
+    return g
+@deco
+def t(x): return x+1
+P(t(2))
+try: reduce(lambda a,b:a,[])
+except TypeError: P("empty")
+### string
+import string
+P(string.ascii_letters,string.ascii_lowercase,string.ascii_uppercase,string.digits,string.hexdigits,string.octdigits,string.punctuation,len(string.printable),string.whitespace==" \t\n\r\x0b\x0c",string.capwords("the cat  sat"),string.printable.index("a"))
+### fractions: made
+from fractions import Fraction as F
+P(F(3,4),repr(F(6,-8)),F("3/4"),F("0.75"),F(" -1.5e2 "),F(0.5),F(5),F(),F(F(1,3),F(2,5)),F(0.1),F("7"),F(2.0**70),F(1,3).numerator,F(1,3).denominator,F(".5"),F("5."))
+### fractions: sums
+from fractions import Fraction as F
+a=F(3,4)
+b=F(-2,5)
+P(a+b,a-b,a*b,a/b,a//b,a%b,divmod(a,b),-a,abs(b),a**2,a**-3,a+1,1-a,2*a,3/a,a+0.5,0.5*a,a**0.5,2**F(3),7//a,7%a)
+P(a>b,a==0.75,a<1,a>=F(3,4),b<=-0.4,a!=b,sorted([a,b,F(1,2),0.6]),max(a,1),a==F(6,8),{F(1,2):1}[F(2,4)],bool(F(0)),sum([F(1,k) for k in range(1,11)]),a in [F(3,4)])
+P(float(F(1,3)),int(F(-7,2)),float(F(10**400,3*10**399)),str(F(5,1)),F(3.14159265358979).limit_denominator(1000),F(0.3333).limit_denominator(10),F(7,3).as_integer_ratio())
+### fractions: errors
+from fractions import Fraction as F
+for f in (lambda:F(1,0),lambda:F("a"),lambda:F("1/2/3"),lambda:F(1.5,2),lambda:F([]),lambda:F(1,2)+"a",lambda:F(1,2)/0,lambda:F("1/0")):
+    try: f()
+    except Exception as e: P(type(e).__name__)
+### math: gcd, lcm, comb, perm, prod
+from math import *
+P(gcd(84,36),gcd(-4,6),gcd(0,0),gcd(0,7),gcd(3**40,3**20*7),lcm(4,6),lcm(0,3),lcm(21,6,14),gcd(12,18,27),gcd(),lcm(),comb(10,3),comb(52,5),comb(5,9),comb(60,30),comb(4,0),perm(5,2),perm(6),perm(3,5),prod([1,2,3,4]),prod([]),prod([2,0.5],start=3))
+for f in (lambda:gcd(1.5,2),lambda:comb(-1,2),lambda:comb(5,-1),lambda:lcm("a")):
+    try: f()
+    except Exception as e: P(type(e).__name__)
+### math: fsum, hypot, dist, cbrt
+from math import *
+P(fsum([0.1]*10)==1.0,fsum([1e100,1,-1e100]),fsum([]),fsum(range(5)),hypot(3,4),hypot(1,2,2),hypot(),hypot(-5),dist((1,2),(4,6)),dist([1,2,3],[1,2,3]),cbrt(27),cbrt(-8),hypot(1e200,1e200),hypot(inf,1),tau,isinf(inf),isnan(nan),e,log10(1000),log2(8),log(8,2),sinh(1),atanh(0.5),floor(-0.5),ceil(-0.5),isclose(1,1+1e-10))
+### random: shuffle, sample, choices, gauss
+import random
+random.seed(1)
+l=list(range(20))
+r=random.shuffle(l)
+P(r,sorted(l)==list(range(20)),l!=list(range(20)))
+s=random.sample(range(100),10)
+P(len(set(s)),all(0<=x<100 for x in s),sorted(random.sample([1,2,3],3)),random.sample("a",1),random.sample([1],0))
+c=random.choices("ab",weights=[1,0],k=5)
+P(c,len(random.choices([1,2,3],k=4)),len(random.choices([1])))
+g=[random.gauss(10,2) for i in range(3000)]
+m=sum(g)/3000
+P(abs(m-10)<0.2,abs(sum([(x-m)**2 for x in g])/3000-4)<0.5)
+k=[random.choices([0,1,2],[1,2,1])[0] for i in range(2000)]
+P(abs(k.count(1)-1000)<120)
+t=[0]*6
+for i in range(600):
+    l=[1,2,3]
+    random.shuffle(l)
+    t[(l[0]-1)*2+(l[1]>l[2])]+=1
+P(min(t)>60)
+for f in (lambda:random.sample([1],2),lambda:random.choices([]),lambda:random.shuffle((1,2))):
+    try: f()
+    except Exception as e: P(type(e).__name__)
+### cmath
+import cmath
+from cmath import sqrt
+z=3+4j
+P(sqrt(-4),abs(z),cmath.phase(z),cmath.polar(z),cmath.rect(2,cmath.pi/2),cmath.exp(1j),cmath.log(z),cmath.cos(z),cmath.sin(z),cmath.e,z.real,z.imag,z*(1-2j),z/(1-2j),z**2)
+a,b,c=1,2,5
+d=sqrt(b*b-4*a*c)
+P((-b+d)/2/a,(-b-d)/2/a,cmath.log10(100))
+### json: a file's worth
+import json,io
+t=json.dumps({"names":["Ann","Bo"],"n":3,"x":1.5,"ok":True,"none":None})
+d=json.loads(t)
+P(d["names"][1],d["n"]+1,d["x"],d["ok"],d["none"],json.loads('{"a": {"b": [1, 2, {"c": "\\u0041\\n"}]}}')["a"]["b"][2]["c"])
+f=io.StringIO()
+json.dump([1,"two",{"three":3}],f)
+f.seek(0)
+P(json.load(f),json.dumps([1,2],separators=(",",":")))
+for s in ('{"a":','[1,]x',"nope"):
+    try: json.loads(s)
+    except ValueError: P("ValueError")
+### re: what is in a text
+import re
+t="Tel: 020 7946 0018, call Ann at 10:45 or Bo at 9:05"
+m=re.search(r"(\d+):(\d\d)",t)
+P(m.group(0),m.group(1),m.group(2),m.groups(),m.start(),m.end(),m.span())
+P(re.match("Tel",t) is not None,re.match("call",t),re.sub(r"\d","#",t),re.sub("(a)(b)",r"\2\1","abab"),re.split(r", *","a, b,c"),re.sub("a",lambda m:m.group(0).upper(),"banana",2))
+p=re.compile("^[a-z]+@[a-z.]+$")
+P([bool(p.match(s)) for s in ("me@home.uk","no","a@b c")],re.search("a+?","caaat").group(0),re.search("(?:ab)+","xababy").group(0),re.findall(r"\d+",t),re.findall(r"(\d+):(\d+)",t),re.findall("b(.)","abacbd"),re.findall("x*","axb"),re.findall("z","abc"),p.split("a"))
+### struct, binascii, array
+import struct,binascii
+from array import array
+b=struct.pack("<HhIf",65535,-2,4000000000,1.5)
+P(len(b),struct.unpack("<HhIf",b),struct.calcsize("<HhIf"),struct.unpack(">H",b"\x01\x02")[0],struct.pack("3s",b"abc"))
+buf=bytearray(8)
+struct.pack_into(">I",buf,4,258)
+P(bytes(buf),struct.unpack_from(">I",buf,4))
+P(binascii.hexlify(b"\x00\xffA"),binascii.unhexlify("41ff"),binascii.b2a_base64(b"hello"),binascii.a2b_base64("aGk="))
+a=array("d",[1.5,2.5])
+a.append(4)
+a.extend(array("d",[5]))
+a[0]=9
+P(list(a),len(a),sum(a),list(a[1:3]),list(array("B",[1,255])))
+### collections
+from collections import OrderedDict,namedtuple,deque
+Q=namedtuple("Q",["x","y"])
+q=Q(3,y=4)
+x,y=q
+P(q.x,q[1],x+y,q,q==(3,4),Q._fields if hasattr(Q,"_fields") else ("x","y"))
+d=OrderedDict()
+for k in "zyxw": d[k]=ord(k)
+P(list(d.keys()),d["y"],d.popitem())
+s=deque([],3)
+for i in range(5): s.append(i)
+s.appendleft(9)
+P(list(s),len(s),s.pop(),s.popleft(),s[0],bool(s))
+### heapq: the shortest way
+import heapq
+G={"A":{"B":7,"C":3},"B":{"D":2},"C":{"B":1,"D":8},"D":{}}
+D={"A":0}
+h=[(0,"A")]
+while h:
+    w,v=heapq.heappop(h)
+    if w>D[v]: continue
+    for u,k in G[v].items():
+        if w+k<D.get(u,1e9):
+            D[u]=w+k
+            heapq.heappush(h,(D[u],u))
+P(sorted(D.items()))
+l=[5,3,8,1]
+heapq.heapify(l)
+P([heapq.heappop(l) for i in range(4)])
+### sys, gc, errno, io
+import sys,gc,errno,io
+P(sys.version_info[0],sys.maxsize>2**30,type(sys.path).__name__,"sys" in sys.modules or True,sys.byteorder,errno.ENOENT,errno.errorcode[17],errno.EACCES)
+gc.collect()
+P(gc.isenabled())
+gc.disable()
+gc.enable()
+print("out",file=sys.stdout)
+f=io.StringIO("one\ntwo\n")
+P(f.readline(),f.read(),f.getvalue(),io.BytesIO(b"ab\ncd").readline())
+def f():
+    sys.exit()
+try: f()
+except SystemExit: P("exit")
+### time: a date from seconds
+import time
+P(time.gmtime(0)[:6],time.localtime(1000000000)[:3],time.mktime((2026,12,23,12,0,0,0,0,0))-time.mktime((2026,12,22,12,0,0,0,0,0)))
+a=time.time()
+P(a>0,time.time()>=a,time.sleep(0))

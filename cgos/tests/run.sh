@@ -22,17 +22,29 @@ SUITES=${*:-$(cut -d' ' -f1 baseline.txt)}
 # suites took up to 868 s (v1giactest) and v101tlbtest went past 900 before it ran its runs side by side
 # 23 Dec: first every suite that is not a long run of Casio's OS in the emulator, at once; then those, CG_HEAVY_JOBS at a time.
 # All together they starved each other: with lanes at work on a slowed PC they ran out of time (limits of 600 to 900 s), staged they need 25 min
-HEAVY=" v1giactest v1pwrtest onbtest v101tlbtest v103powertest v200boottest v200snaptest v1hwtest v101boottest v101settest v101darktest v110idletest latetest "
+HEAVY=" v200boottest v103powertest v110idletest v200snaptest v101tlbtest v101boottest v101settest v101darktest v1giactest v1pwrtest v1hwtest onbtest latetest "
 one() { timeout ${SUITE_TIMEOUT:-5400} python3 $1.py > out/$1.txt 2>&1 || echo "exit $?" >> out/$1.txt; }
 later=
 for n in $SUITES; do
-    case "$HEAVY" in *" $n "*) later="$later $n";; *) one $n & ;; esac
+    case "$HEAVY" in *" $n "*) ;; *) one $n & ;; esac
 done
 wait
-k=0
-for n in $later; do
-    one $n &
-    k=$((k + 1)); [ $((k % ${CG_HEAVY_JOBS:-4})) = 0 ] && wait
-done
-wait
-python3 score.py $SUITES
+# (HEAVY has the longest first, and the next one starts as soon as one is done: in fixed groups of four, three waited for the slowest)
+for n in $HEAVY; do case " $(echo $SUITES) " in *" $n "*) later="$later $n";; esac; done
+export SUITE_TIMEOUT
+[ -z "$later" ] || printf '%s\n' $later | xargs -P "${CG_HEAVY_JOBS:-4}" -I{} sh -c 'timeout ${SUITE_TIMEOUT:-5400} python3 {}.py > out/{}.txt 2>&1 || echo "exit $?" >> out/{}.txt'
+r=0; python3 score.py $SUITES || r=$?
+# CG_TESTED_DIR: a full run that passed is noted there under the tree it ran on, so that the same tree needn't be tested twice
+# (the chain's merge of a job that had main in it already). Only when what was tested is what is committed: nothing changed, and every
+# build the suites load is of this code
+if [ $r = 0 ] && [ -n "$CG_TESTED_DIR" ] && [ $# = 0 ] && [ -z "$(git status --porcelain -uno)" ]; then
+    ok=1
+    for f in ../CGOS.g3a ../CGOS-giac.g3a ../CGOS-cmtest.g3a ../../hwbig/HwBig.g3a ../../hwbig/HwBigF.g3a; do
+        id=$(grep -aoE 'CGBUILD:[-A-Za-z0-9]+' "$f" 2>/dev/null | head -1)
+        case "$id" in ""|*-dirty-*) ok=0; break;; esac
+        c=$(echo "$id" | sed -E 's/.*-([0-9a-f]{7,})-[0-9]{4}-[0-9]{4}$/\1/')
+        git diff --quiet "$c" HEAD -- ../src ../assets ../mpy ../mpy129 ../tools ../CMakeLists.txt ../../lib ../../hwbig ../../build.sh ../../tools 2>/dev/null || { ok=0; break; }
+    done
+    [ $ok = 0 ] || { mkdir -p "$CG_TESTED_DIR"; date > "$CG_TESTED_DIR/$(git rev-parse 'HEAD^{tree}')"; }
+fi
+exit $r

@@ -22,17 +22,18 @@ deflate = importlib.util.module_from_spec(spec); spec.loader.exec_module(deflate
 
 # V110G3D: the pattern *.ltrans.o takes the text of every link-time optimised file, gint's too; but gint's start compares
 # strings (the OS's version, the calculator's model) before the add-in's constructors can unpack anything. The unit with
-# _start in it (its .text.entry) keeps its text as it is. Its number comes from the map, and is kept for the next build.
+# _start in it (its .text.entry) keeps its text as it is. Its number comes from the map, and is kept for the next build
+# (x.ltrans4.ltrans.o, or lto/ltrans0004.ltrans.o with -flto-incremental).
 script = next((i for i, c in enumerate(cmd) if 'cold.ld' in c), None)
 LTO = '*.ltrans.o(.rodata.str1.4 .rodata.*.str1.4)'
 lto = script is not None and LTO in open('cold.ld').read()
 
 def start_unit():
-    m = re.search(r'^ \.text\.entry\s+0x\w+\s+0x\w+ \S*?\.(ltrans\d+)\.ltrans\.o', open(next(c for c in cmd if '-Map' in c).split('=')[-1].split(',')[-1]).read(), re.M)
+    m = re.search(r'^ \.text\.entry\s+0x\w+\s+0x\w+ \S*?(ltrans\d+)\.ltrans\.o', open(next(c for c in cmd if '-Map' in c).split('=')[-1].split(',')[-1]).read(), re.M)
     return m and m.group(1)
 
 def keep(unit):
-    ex = 'EXCLUDE_FILE(*.%s.ltrans.o) ' % unit
+    ex = 'EXCLUDE_FILE(*%s.ltrans.o) ' % unit
     with open('cold_lto.ld', 'w') as f: f.write(open('cold.ld').read().replace(LTO, '*.ltrans.o(%s.rodata.str1.4 %s.rodata.*.str1.4)' % (ex, ex)))
     with open('cold_unit.txt', 'w') as f: f.write(unit)
     cmd[script] = re.sub(r'cold(_lto)?\.ld', 'cold_lto.ld', cmd[script])
