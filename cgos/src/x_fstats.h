@@ -261,6 +261,7 @@ static bool t_fci(A, uint8_t const *ch)
         else if(t) sy(SIG " is not known, n is small: t distribution, n-1 = %s degrees of freedom", gg(n - 1));
         else sy("n is large: " XBAR " is nearly Normal (Central Limit Theorem), s used for " SIG);
         sy("Standard error = %s" DIV ROOT "n = %s" DIV ROOT "%s = %s", sigma ? SIG : "s", g5(D.s), gg(n), g5(se));
+        sy("(it is the standard deviation of the sample mean " XBAR ")");
         sy(XBAR " " PM " k" TM "%s" DIV ROOT "n, k = %s", sigma ? SIG : "s", gn(k, 4));
         sy("= %s " PM " %s" TM "%s" DIV ROOT "%s", gn(D.m, 6), gn(k, 4), g5(D.s), gg(n));
         sy("= %s " PM " %s", gn(D.m, 6), g5(k * se));
@@ -309,6 +310,8 @@ static bool t_fci(A, uint8_t const *ch)
     head("In words");
     sy("%s%% of the intervals found this way, from many samples, contain the population mean.", L);
     sy("A larger sample (or a lower level) makes the interval narrower.");
+    if(lo <= 0 && hi >= 0) sy("If ___ is a difference (after-before): 0 is in the interval, so it suggests there may be no difference.");
+    else sy("If ___ is a difference (after-before): 0 is not in the interval, so it suggests there is a difference in the means.");
     return true;
 }
 
@@ -388,6 +391,7 @@ static bool t_fmean(A, uint8_t const *ch)
     if(ch[10] == 0 || plot || hp) {
         head("Which test?");
         if(plot) sy(plot == 1 ? "The Normal probability plot is roughly straight, which fits a Normal distribution." : "The Normal probability plot is not close to a straight line, which does not fit a Normal distribution.");
+        if(hp) sy("(H0 of the test for Normality: the Normal distribution fits the data)");
         if(hp) sy("The p-value %s is %s: %s", gg(pn), pn < 0.05 ? "low (below 0.05)" : "not low (above 0.05)", pn < 0.05 ? "evidence that the data do not come from a Normal distribution." : "consistent with the data coming from a Normal distribution.");
         if(test == 1) {
             sy("Use a t test: it needs the population of %s to be Normal, and " SIG " is not known%s.", pop, pairs ? " (a paired t test, on the differences)" : "");
@@ -885,7 +889,7 @@ static bool t_fspear(A, uint8_t const *ch)
     cv = spear_cv[(int)n - 4][c] / 10000.0;
     fs_rtest(rs, n, cv, h, lv, true, " (Spearman's table)");
     head("Why Spearman's?");
-    sy("The scatter diagram is not roughly an ellipse, so the population may not be bivariate Normal, which a test on r (pmcc) needs. Spearman's uses only the ranks.");
+    sy("The scatter diagram is not roughly an ellipse, so the population may not be bivariate Normal, which a test on r (pmcc) needs. Spearman's uses only the ranks. The sample must be random.");
     return true;
 }
 
@@ -1001,12 +1005,19 @@ static double fs_dprob(dist_t const *D, int rel, double k, char const *nm)
 static bool t_fpois(A)
 {
     static char const *const rl[5] = { "=", LE, "<", GE, ">" };
-    double lam, n, p, k, m2_;
-    bool h, hn, hp, hk, h2;
-    if(!fs_num(a, 0, &lam, &h) || !fs_num(a, 1, &n, &hn) || !fs_num(a, 2, &p, &hp) || !fs_num(a, 3, &k, &hk) || !fs_num(a, 4, &m2_, &h2)) return false;
-    if(!h) {
-        if(!hn || !hp) return fail("Missing Value", "The mean, or n and p", hn ? 2 : 0);
-        if(!(p >= 0 && p <= 1)) return fail("Range ERROR", "p: 0 to 1", 2);
+    double lam, sd, n, p, k, m2_;
+    bool h, hs, hn, hp, hk, h2;
+    if(!fs_num(a, 0, &lam, &h) || !fs_num(a, 1, &sd, &hs) || !fs_num(a, 2, &n, &hn) || !fs_num(a, 3, &p, &hp) || !fs_num(a, 4, &k, &hk) || !fs_num(a, 5, &m2_, &h2)) return false;
+    if(!h && hs) {
+        head("The mean");
+        sy("Poisson: mean = variance = SD" SQ " = %s" SQ " = %s", gg(sd), gg(sd * sd));
+        an("Mean=%s", gg(sd * sd));
+        next_part();
+        lam = sd * sd;
+    }
+    else if(!h) {
+        if(!hn || !hp) return fail("Missing Value", "The mean, or n and p", hn ? 3 : 0);
+        if(!(p >= 0 && p <= 1)) return fail("Range ERROR", "p: 0 to 1", 3);
         head("Why Poisson?");
         sy("X~B(%s, %s): a fixed number of tries, each one is a success or not, independent, with the same probability.", gg(n), g5(p));
         sy("n = %s is large and p = %s is small, so a Poisson distribution is also a good model.", gg(n), g5(p));
@@ -1015,7 +1026,7 @@ static bool t_fpois(A)
         an("Mean=%s", g5(lam));
         next_part();
     }
-    else if(hk || h2) {
+    if((h || hs) && (hk || h2)) {
         head("The mean needed");
         if(hk) { sy("%s" TM "%s = %s", gg(lam), gg(k), gg(lam * k)); lam *= k; }
         if(h2) { sy("Independent Poisson variables add: %s+%s = %s", gg(lam), gg(m2_), gg(lam + m2_)); lam += m2_; }
@@ -1028,18 +1039,18 @@ static bool t_fpois(A)
     sy("X~Po(%s)", gn(lam, 6));
     for(int i = 0; i < 5; i++) {
         double x;
-        if(!a[6 + i][0]) continue;
-        if(!value_of(a[6 + i], &x, 6 + i, "A whole number")) return false;
-        if(x != floor(x) || x < 0) return fail("Range ERROR", "A whole number", 6 + i);
+        if(!a[7 + i][0]) continue;
+        if(!value_of(a[7 + i], &x, 7 + i, "A whole number")) return false;
+        if(x != floor(x) || x < 0) return fail("Range ERROR", "A whole number", 7 + i);
         if(i == 0) sy("= e^(-%s)" TM "%s^%s" DIV "%s!", gn(lam, 5), gn(lam, 5), gg(x), gg(x));
         double v = fs_dprob(&D, i, x, "X");
         an("P(X%s%s)=%s", rl[i], gg(x), g5(v));
         next_part();
     }
-    if(a[11][0] || a[12][0]) {
+    if(a[12][0] || a[13][0]) {
         double x, y;
-        if(!value_of(a[11], &x, 11, "A whole number") || !value_of(a[12], &y, 12, "A whole number")) return false;
-        if(x > y || x != floor(x) || y != floor(y) || x < 0) return fail("Range ERROR", "Whole numbers, a up to b", 11);
+        if(!value_of(a[12], &x, 12, "A whole number") || !value_of(a[13], &y, 13, "A whole number")) return false;
+        if(x > y || x != floor(x) || y != floor(y) || x < 0) return fail("Range ERROR", "Whole numbers, a up to b", 12);
         double v = dm_prob(&D, TAIL_RANGE, x, y);
         if(x > 0) sy("P(%s" LE "X" LE "%s) = P(X" LE "%s)-P(X" LE "%s) = %s", gg(x), gg(y), gg(y), gg(x - 1), g5(v));
         an("%s" LE "X" LE "%s: %s", gg(x), gg(y), g5(v));
@@ -1242,6 +1253,7 @@ static bool t_fdrv(A)
     else fw("E(X" SQ ") = " SGMA "x" SQ "P(X=x) = " R0, Q);
     fw("Var(X) = E(X" SQ ")-E(X)" SQ " = " R0 "-(" R1 ")" SQ " = " R2, Q, M, V);
     S->value(plab("Var(X)="), V);
+    if(isfinite(fval(V))) sy("SD = " ROOT "Var(X) = %s", g5(sqrt(fval(V))));
     next_part();
     if(l1 >= 0 && a[5][0]) {
         cx w = parse(a[5], 5, &ok);
@@ -1281,6 +1293,7 @@ static bool t_fdrv(A)
         if(!EY || !VY || cas_error) return fail("Math ERROR", NULL, 3);
         S->value(plab("E(Y)="), EY);
         S->value(plab("Var(Y)="), VY);
+        if(isfinite(fval(VY))) { sy("SD of Y = " ROOT "Var(Y) = %s", g5(sqrt(fval(VY)))); an("SD of Y=%s", g5(sqrt(fval(VY)))); }
         next_part();
     }
     if(a[4][0]) {
@@ -1346,7 +1359,7 @@ static bool t_funif(A, uint8_t const *ch)
     cx ca = parse(a[1], 1, &ok), cb = parse(a[2], 2, &ok);
     if(!ok || !fs_num(a, 3, &f, &hf) || !fs_num(a, 4, &t, &ht) || !fs_num(a, 5, &c, &hc) || !fs_num(a, 8, &l8, &h8) || !fs_num(a, 9, &l9, &h9)) return false;
     if((a[6][0] && !fs_n(a, 6, &k)) || (a[7][0] && !fs_n(a, 7, &n))) return false;
-    cx M = sm(c_div(c_add(ca, cb), c_int(2))), w = sm(c_sub(cb, ca)), m = disc ? sm(c_add(w, c_int(1))) : 0, V;
+    cx M = sm(c_div(c_add(ca, cb), c_int(2))), w0 = sm(c_sub(cb, ca)), m = disc ? sm(c_add(w0, c_int(1))) : 0, V, half = c_rat(1, 2);
     double av = fval(ca), bv = fval(cb);
     bool num = isfinite(av) && isfinite(bv);
     if(num && !(av < bv)) return fail("Range ERROR", "a below b", 2);
@@ -1358,8 +1371,8 @@ static bool t_funif(A, uint8_t const *ch)
         fw("Var(X) = " FRA("1", "12") "((" R0 ")" SQ "-1) = " R1, m, V);
     }
     else {
-        fw("f(x) = " R0 ", " R1 LE "x" LE R2, sm(c_div(c_int(1), w)), ca, cb);
-        V = sm(c_div(c_mul(w, w), c_int(12)));
+        fw("f(x) = " R0 ", " R1 LE "x" LE R2, sm(c_div(c_int(1), w0)), ca, cb);
+        V = sm(c_div(c_mul(w0, w0), c_int(12)));
         fw("E(X) = " FRA("a+b", "2") " = " FRA(R0 "+" R1, "2") " = " R2, ca, cb, M);
         fw("Var(X) = " FRA("1", "12") "(b-a)" SQ " = " FRA("1", "12") "(" R1 "-(" R0 "))" SQ " = " R2, ca, cb, V);
     }
@@ -1367,14 +1380,60 @@ static bool t_funif(A, uint8_t const *ch)
     S->value(plab("E(X)="), M);
     S->value(plab("Var(X)="), V);
     next_part();
+    for(int w = 10; w < 12; w++) {                /* X less than, X more than: letters too, n even and odd apart */
+        if(!a[w][0]) continue;
+        cx t = parse(a[w], w, &ok);
+        if(!ok) return false;
+        char const *sg = w == 10 ? "<" : ">";
+        head("Probability for X");
+        cx q = sm(cas_expand(w == 10 ? c_sub(t, ca) : c_sub(cb, t)));
+        if(!q) return fail("Math ERROR", NULL, w);
+        if(!disc) {
+            fw("length" DIV "total length = " FRA(R0, R1), q, w0);
+            S->value(plab(w == 10 ? "P(X<..)=" : "P(X>..)="), sm(c_div(q, w0)));
+            next_part();
+            continue;
+        }
+        int s = -1;
+        for(int k = 0; k < 26; k++) if(k != 23 && (!c_free_of(t, k) || !c_free_of(m, k))) s = k;
+        /* whole when the letter is even, odd? (a half: the values stop half a step before) */
+        bool wh[2];
+        for(int o = 0; o < 2; o++) { double v = fval(s < 0 ? sm(t) : sm(cas_subst(t, s, c_int(40 + o)))); wh[o] = fabs(v - floor(v + .5)) < 1e-9; if(!wh[o] && s >= 0 && fabs(v * 2 - floor(v * 2 + .5)) > 1e-9) return fail("Range ERROR", "Half steps only, e.g. (N+25)/2", w); }
+        if(s < 0) {
+            double x = fval(sm(t)), c0 = w == 10 ? ceil(x - 1e-9) - fval(ca) : fval(cb) - floor(x + 1e-9);
+            sy("X%s%s: %s of the values", sg, gg(x), gg(c0));
+            q = sm(c_div(c_int((int64_t)c0), m));
+            fw("P = " R0, q);
+            S->value(plab(w == 10 ? "P(X<..)=" : "P(X>..)="), q);
+            next_part();
+            continue;
+        }
+        for(int o = 0; o < (wh[0] == wh[1] ? 1 : 2); o++) {
+            cx c0 = wh[o] ? q : sm(cas_expand(c_add(q, half))), p = sm(c_div(c0, m)), two = c_int(2);
+            if(p && !c_free_of(p, s)) p = sm(c_div(sm(cas_expand(c_mul(two, c0))), c_mul(two, m)));     /* no fraction in a fraction */
+            if(wh[0] != wh[1]) fw(o ? R0 " odd:" : R0 " even:", c_sym(s));
+            if(wh[o]) fw(R0 " is a whole number: " R1 " values", t, c0); else fw(R0 " is not whole: " R1 " values", t, c0);
+            fw("P = " FRA(R0, R1) " = " R2, c0, m, p);
+            if(wh[0] != wh[1]) fa(plab(o ? "Odd: P=" : "Even: P="), R0, p); else S->value(plab("P="), p);
+        }
+        next_part();
+    }
     if(!num) {                                   /* a letter in a or b: P(X<=10) = 10/k */
+        if(a[7][0]) {
+            cx VM = sm(cas_expand(c_div(V, c_int((int64_t)n))));
+            head("The mean of a sample");
+            fw("Var(mean) = Var(X)" DIV R0 " = " R1, c_int((int64_t)n), VM);
+            S->value(plab("E(mean)="), M);
+            S->value(plab("Var(mean)="), VM);
+            next_part();
+        }
         if(!hf && !ht) return true;
         cx lo = hf ? parse(a[3], 3, &ok) : ca, hi = ht ? parse(a[4], 4, &ok) : cb, q = sm(c_sub(hi, lo));
         if(!ok || !q) return false;
         if(disc) q = sm(c_add(q, c_int(1)));
         head("Probability for X");
-        fw(disc ? R0 " of the " R1 " values: " FRA(R0, R1) : "length" DIV "total length = " FRA(R0, R1), q, disc ? m : w);
-        S->value(plab("P="), sm(c_div(q, disc ? m : w)));
+        fw(disc ? R0 " of the " R1 " values: " FRA(R0, R1) : "length" DIV "total length = " FRA(R0, R1), q, disc ? m : w0);
+        S->value(plab("P="), sm(c_div(q, disc ? m : w0)));
         next_part();
         return true;
     }
@@ -1418,6 +1477,16 @@ static bool t_funif(A, uint8_t const *ch)
         else return fail("Missing Value", "How many added, or n", 6);
         an("N(%s, %s)", g5(mu), g5(var));
         if(h8 || h9) fs_between(nm, mu, var, h8, l8, h9, l9);
+        if(disc && n > 1 && h8 != h9) {      /* the mean goes up in steps of 1/n */
+            double x = h8 ? l8 : l9, h = .5 / n, u = x - h, v = x + h, sd = sqrt(var), p1 = h8 ? fs_norm((v - mu) / sd, INFINITY) : fs_norm(-INFINITY, (u - mu) / sd), p2 = h8 ? fs_norm((u - mu) / sd, INFINITY) : fs_norm(-INFINITY, (v - mu) / sd);
+            char const *sg = h8 ? ">" : "<", *ge = h8 ? GE : LE;
+            sy("X is whole numbers, so the mean goes up in steps of 1" DIV "%s: use a continuity correction of half a step, %s", gg(n), gg(h));
+            sy("P(" XBAR "%s%s): use %s: %s", sg, gg(x), gg(h8 ? v : u), gn(p1, 4));
+            sy("P(" XBAR "%s%s): use %s: %s", ge, gg(x), gg(h8 ? u : v), gn(p2, 4));
+            char t[60];
+            snprintf(t, sizeof t, "corrected %s: %s", sg, gn(p1, 4)); an("%s", t);
+            snprintf(t, sizeof t, "corrected %s: %s", ge, gn(p2, 4)); an("%s", t);
+        }
         next_part();
     }
     return true;
@@ -1460,7 +1529,7 @@ static int fs_dist(char const *s, int f, double *mu, double *sd, bool *clt)
 /* 0 Each is, 1 Find, 2 A, 3 how many, 4 B, 5, 6 C, 7, 8 D, 9, 10 They are, 11 From, 12 To, 13 Probability, 14 Mean of n */
 static bool t_flin(A, uint8_t const *ch)
 {
-    head(ch[1] == 2 ? "The sample mean" : ch[1] == 1 ? "D = A total-B total" : "W = the total");
+    head(ch[1] == 2 ? "The sample mean" : ch[1] == 1 ? "D = A total-(the others)" : "W = the total");
     double mu[4], sd[4], k[4] = { 1, 1, 1, 1 }, lo, hi, P, M = 0, V = 0, of = 1;
     bool hl, hh, hp, diff = ch[1] == 1, mean = ch[1] == 2, one = ch[10] == 1, vr[4] = { false }, clt = ch[0] == 1;
     int n = 0;
@@ -1488,7 +1557,7 @@ static bool t_flin(A, uint8_t const *ch)
     char t[260], u[260];
     int j = snprintf(t, sizeof t, "E(%s) = ", nm), w = snprintf(u, sizeof u, "Var(%s) = ", nm);
     for(int i = 0; i < n; i++) {
-        double sg = diff && i == 1 ? -1 : 1, kk = mean ? 1 : k[i];
+        double sg = diff && i ? -1 : 1, kk = mean ? 1 : k[i];
         char const *op = !i ? "" : sg < 0 ? "-" : "+";
         M += sg * kk * mu[i];
         V += (mean ? 1 / k[0] : one ? k[i] * k[i] : k[i]) * sd[i] * sd[i];
@@ -1515,9 +1584,9 @@ static bool t_flin(A, uint8_t const *ch)
     if(!(V > 0)) return fail("Range ERROR", "SD: more than 0", 2);
     if(diff && !hl && !hh && !hp) {
         hh = true; hi = 0;
-        head("A less than B: D<0");
+        head("A less than the others: D<0");
         fs_between(nm, M, V, false, 0, true, 0);
-        sy("(A more than B, D>0: %s)", gn(fs_norm(-M / sqrt(V), INFINITY), 4));
+        sy("(A more than them, D>0: %s)", gn(fs_norm(-M / sqrt(V), INFINITY), 4));
         next_part();
     }
     else if(hl || hh) { head("The probability"); fs_between(nm, M, V, hl, lo, hh, hi); next_part(); }
@@ -1633,11 +1702,38 @@ static bool pc_letter(pc_t const *q, int s)
     cas_error = 0;
     return true;
 }
+/* Equations = 0 in up to 3 letters L (a times another too: a(x^2+bx+c)): one letter at a time from an equation it is linear in */
+static bool fs_elim(cx const *eq, int ne, int const *L, int nl, cx *v)
+{
+    for(int pass = 0; pass < 2; pass++) for(int i = 0; i < ne; i++) for(int j = 0; j < nl; j++) {
+        if(!eq[i] || c_free_of(eq[i], L[j])) continue;
+        cas_error = 0;
+        cx d = sm(cas_expand(cas_diff(eq[i], L[j])));
+        if(!d || cas_error || c_is(d, 0) || !c_free_of(d, L[j])) continue;
+        bool pure = true;
+        for(int k = 0; k < nl; k++) if(!c_free_of(d, L[k])) pure = false;
+        if(!pass && !pure) continue;
+        cx sub = sm(cas_expand(c_neg(c_div(sm(cas_subst(eq[i], L[j], c_int(0))), d))));
+        if(!sub || cas_error) continue;
+        if(nl == 1) { v[0] = sub; return true; }
+        cx e2[8], v2[3];
+        int L2[3], m = 0, n2 = 0;
+        for(int k = 0; k < nl; k++) if(k != j) L2[m++] = L[k];
+        for(int k = 0; k < ne; k++) if(k != i && eq[k]) { cx u = sm(cas_expand(cas_subst(eq[k], L[j], sub))); if(u && !c_is(u, 0)) e2[n2++] = u; }
+        if(cas_error || !fs_elim(e2, n2, L2, m, v2)) continue;
+        m = 0;
+        for(int k = 0; k < nl; k++) if(k != j) { sub = cas_subst(sub, L[k], v2[m]); v[k] = v2[m++]; }
+        v[j] = sm(cas_expand(sub));
+        return v[j] && !cas_error;
+    }
+    cas_error = 0;
+    return false;
+}
 static bool t_fpdf(A, uint8_t const *ch)
 {
     static uint8_t const ff[3] = { 1, 4, 6 }, fh[3] = { 3, 5, 7 };
     pc_t q[3];
-    int n = 0, l1 = -1, l2 = -1;
+    int n = 0, l1 = -1, l2 = -1, l3 = -1;
     bool ok = true, cdf = ch[0] == 1;
     cx X = c_sym(S_X), EX = 0, half = c_rat(1, 2);
     for(int i = 0; i < 3 && a[ff[i]][0]; i++) {
@@ -1653,13 +1749,14 @@ static bool t_fpdf(A, uint8_t const *ch)
     for(int i = 0; i + 1 < n; i++) if(is_inf(q[i].hi)) return fail("Missing Value", "Where this piece ends", fh[i]);
     if(a[8][0]) { EX = parse(a[8], 8, &ok); if(!ok) return false; }
     for(int i = 0; i < n; i++) for(int s = 0; s < 26; s++) {
-        if(s == 23 || s == l1 || s == l2) continue;
+        if(s == 23 || s == l1 || s == l2 || s == l3) continue;
         if(c_free_of(q[i].f, s) && c_free_of(q[i].lo, s) && c_free_of(q[i].hi, s)) continue;
-        if(l1 < 0) l1 = s; else if(l2 < 0) l2 = s; else return fail("Range ERROR", "At most two letters", ff[i]);
+        if(l1 < 0) l1 = s; else if(l2 < 0) l2 = s; else if(l3 < 0) l3 = s; else return fail("Range ERROR", "At most three letters", ff[i]);
     }
     int par = -1;                           /* a letter that stays: the question's "in terms of a" */
     #define IN_ENDS(s) (!c_free_of(q[0].lo, s) || !c_free_of(q[n - 1].hi, s))
-    if(l1 >= 0) {
+    if(a[14][0] != a[15][0] && (!a[14][0] || !a[15][0])) return fail("Missing Value", "P(X<k)=p: both", a[14][0] ? 15 : 14);
+    if(l1 >= 0 && l3 < 0) {
         int s = l2 >= 0 && IN_ENDS(l2) && !IN_ENDS(l1) ? l2 : l1;
         if(a[13][0]) {
             cx v = parse(a[13], 13, &ok);
@@ -1671,7 +1768,7 @@ static bool t_fpdf(A, uint8_t const *ch)
         }
         else if(!EX && n == 1 && IN_ENDS(s)) par = s;
     }
-    cx eq[6]; int ne = 0;                   /* what the letters must satisfy, each = 0 */
+    cx eq[8]; int ne = 0;                   /* what the letters must satisfy, each = 0 */
     if(cdf) {
         for(int i = 0; i < n; i++) q[i].F = q[i].f;
         head("The letters, or a check");
@@ -1707,13 +1804,23 @@ static bool t_fpdf(A, uint8_t const *ch)
         eq[ne++] = sm(cas_expand(c_sub(acc, c_int(1))));
         if(l1 < 0 && !(fabs(fval(acc) - 1) < 1e-6)) return fail("Math ERROR", "Its total probability is not 1", 1);
     }
+    if(a[14][0]) {                          /* a probability given: P(X<k) = p */
+        cx k = parse(a[14], 14, &ok), v = ok ? parse(a[15], 15, &ok) : 0, r = 0;
+        if(!ok) return false;
+        double kv = fval(k);
+        for(int i = 0; i < n && !r; i++) { double h = is_inf(q[i].hi) ? INFINITY : fval(sm(q[i].hi)); if(!isfinite(h) || kv <= h + 1e-12) r = at_x(q[i].F, k); }
+        if(!r) return fail("Math ERROR", NULL, 14);
+        fw("P(X<" R0 ") = F(" R0 "): " R1 " = " R2, k, r, v);
+        eq[ne++] = sm(cas_expand(c_sub(r, v)));
+        par = -1;
+    }
     if(par >= 0 && l2 < 0) {                /* one letter, in the ends: found from the total, or it stays */
         bool any = false;
         for(int i = 0; i < ne; i++) if(eq[i] && !c_free_of(eq[i], par)) any = true;
         if(any) par = -1; else l1 = -1;
     }
     if(l1 >= 0) {
-        cx v1 = 0, v2 = 0;
+        cx v1 = 0, v2 = 0, v3 = 0;
         if(!cdf) {
             head("Total probability is 1");
             if(is_inf(q[n - 1].hi)) fw("F tends to 1: " R0 " = 1", sm(cas_expand(c_add(eq[0], c_int(1))))); else fw("F(" R0 ") = 1: " R1 " = 1", q[n - 1].hi, sm(cas_expand(c_add(eq[0], c_int(1)))));
@@ -1724,7 +1831,14 @@ static bool t_fpdf(A, uint8_t const *ch)
                 eq[ne++] = sm(cas_expand(c_sub(m, EX)));
             }
         }
-        if(par >= 0) {                      /* the other letter in terms of it */
+        if(l2 >= 0 && par < 0) {            /* two or three letters, together */
+            int L[3] = { l1, l2, l3 };
+            cx v[3] = { 0 };
+            if(!fs_elim(eq, ne, L, l3 >= 0 ? 3 : 2, v)) return fail("Missing Value", "More letters than facts:\nfill in E(X), or P(X<k)", 8);
+            v1 = v[0]; v2 = v[1]; v3 = v[2];
+            sy("Solve these together:");
+        }
+        else if(par >= 0) {                 /* the other letter in terms of it */
             int u = par == l1 ? l2 : l1;
             for(int i = 0; i < ne && !v1; i++) {
                 if(!eq[i] || c_free_of(eq[i], u)) continue;
@@ -1737,11 +1851,6 @@ static bool t_fpdf(A, uint8_t const *ch)
                 cas_error = 0;
             }
             l1 = u; l2 = -1;
-        }
-        else if(l2 >= 0) {
-            for(int i = 0; i < ne && !v2; i++) for(int j = i + 1; j < ne && !v2; j++) { cx r1, r2; cas_error = 0; if(eq[i] && eq[j] && lin_solve(eq[i], eq[j], l1, l2, &r1, &r2) && !cas_error) { v1 = r1; v2 = r2; } }
-            cas_error = 0;
-            if(!v2) return fail("Missing Value", "Two letters: fill in E(X) too", 8);
         }
         else for(int i = 0; i < ne && !v1; i++) {
             if(!eq[i] || c_free_of(eq[i], l1)) continue;
@@ -1766,9 +1875,10 @@ static bool t_fpdf(A, uint8_t const *ch)
         fw(R0 " = " R1, c_sym(l1), v1);
         fa(plab(""), R0 "=" R1, c_sym(l1), v1);
         if(v2) { fw(R0 " = " R1, c_sym(l2), v2); fa(plab(""), R0 "=" R1, c_sym(l2), v2); }
+        if(v3) { fw(R0 " = " R1, c_sym(l3), v3); fa(plab(""), R0 "=" R1, c_sym(l3), v3); }
         for(int i = 0; i < n; i++) {
             cx *e[4] = { &q[i].f, &q[i].lo, &q[i].hi, &q[i].F };
-            for(int k = 0; k < 4; k++) if(!is_inf(*e[k])) { *e[k] = cas_subst(*e[k], l1, v1); if(v2) *e[k] = cas_subst(*e[k], l2, v2); *e[k] = cas_expand(k == 0 || k == 3 ? *e[k] : sm(*e[k])); }
+            for(int k = 0; k < 4; k++) if(!is_inf(*e[k])) { *e[k] = cas_subst(*e[k], l1, v1); if(v2) *e[k] = cas_subst(*e[k], l2, v2); if(v3) *e[k] = cas_subst(*e[k], l3, v3); *e[k] = cas_expand(k == 0 || k == 3 ? *e[k] : sm(*e[k])); }
         }
         if(!cdf) F_rows(q, n, false);
         next_part();
@@ -1837,6 +1947,7 @@ static bool t_fpdf(A, uint8_t const *ch)
         int a1, a3;
         double q1 = pc_inv(q, n, .25, &a1), q3 = pc_inv(q, n, .75, &a3);
         sy("Quartiles: F = 0.25 at %s, F = 0.75 at %s; interquartile range %s", gn(q1, 5), gn(q3, 5), gn(q3 - q1, 5));
+        sy("Percentiles: F = 0.1 at %s, F = 0.9 at %s, F = 0.95 at %s", gn(pc_inv(q, n, .1, &a1), 5), gn(pc_inv(q, n, .9, &a1), 5), gn(pc_inv(q, n, .95, &a1), 5));
         next_part();
     }
     /* mean and variance */
