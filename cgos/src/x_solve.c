@@ -5,7 +5,7 @@
    Solver's engine (xf_solve_sym, its taught lines), the statistics are distmath's and the binomial
    test's. A part that can't be done stops the solution with the tool's own reason: a wrong answer is
    worse than none. */
-#include "x_solve.h"
+#include "x_solve_in.h"
 #include "x_formula.h"
 #include "board.h"
 #include "eval.h"
@@ -34,23 +34,15 @@
 #define S1 "\xe5\xd1"
 #define S2 "\xe5\xd2"
 
-static xs_sink_t const *S;
+xs_sink_t const *S;
 static char const *e_title, *e_why;
 static int e_field;
-static char part;
+char part;
 /* V1SOLVE2 (below) */
 static void pfrac_identity(char const *given, cx ans);
-static void fmt_acc(double v, char *out, int size);
-static void acc_line(char const *name, double v, char const *unit);
-static void ans_num(char const *name, double v, char const *unit);
-static void carry(char const *key, cx v);
-static void carry_num(char const *key, double v);
-static bool np_used;
 static void sq_txt(double v, char *out, int size);
-static void next_part(void);
-static char const *plab(char const *t);
 
-static bool fail(char const *title, char const *why, int field)
+bool fail(char const *title, char const *why, int field)
 {
     e_title = title;
     e_why = why;
@@ -60,7 +52,7 @@ static bool fail(char const *title, char const *why, int field)
 
 //--- Rows ----------------------------------------------------------------------------------
 
-static expr_t *text_row(char const *t)
+expr_t *text_row(char const *t)
 {
     expr_t *e = m2_new(NULL, 0, false);
     if(!e) return NULL;
@@ -68,29 +60,29 @@ static expr_t *text_row(char const *t)
     m2_insert_string(&c, t);
     return e;
 }
-static void line(char const *t, bool blue)
+void line(char const *t, bool blue)
 {
     expr_t *e = text_row(t);
     if(e) S->line(e, blue);
 }
 /* a part's heading in the Working: "(b) Gradient at x=2"; the next part's letter after it */
-static void head(char const *t)
+void head(char const *t)
 {
     char b[80];
     snprintf(b, sizeof b, "(%c) %s", part, t);
     line(b, true);
 }
-static char const *lab(char const *t)               /* an answer's label: "(b) Area=" */
+char const *lab(char const *t)               /* an answer's label: "(b) Area=" */
 {
     static char b[64];
     snprintf(b, sizeof b, "(%c) %s", part, t);
     return b;
 }
-static void answer_text(char const *t) { S->shown(t, NULL); }
+void answer_text(char const *t) { S->shown(t, NULL); }
 
 /* the CAS's logged lines (cas_work, cas_work_text) as Working rows */
 static bool map_big;            /* V110MATHS1: cas_pcart's X as the question's x */
-static void take(void)
+void take(void)
 {
     bool low = cas_show_lower;
     cas_show_lower = true;                          /* y, not the letter Y (as the Formula Solver's) */
@@ -106,7 +98,7 @@ static void take(void)
 static void row_text(expr_t const *e, char *out, int size) { m2_to_linear(e, out, size); }
 
 /* a number as the Working writes it: sig significant figures, Casio's minus */
-static void num(double v, int sig, char *out, int size)
+void num(double v, int sig, char *out, int size)
 {
     if(fabs(v) < 1e-12) v = 0;
     ev_num_text(v, sig, '\x87', out, size);
@@ -232,7 +224,7 @@ static int row_with(char const *s, int from)
     return cmd_n;
 }
 /* one part: heading h, then command c's Working and answer (label l) */
-static bool part_cmd(char const *h, char const *c, char const *l, char *ascii, int size, int f)
+bool part_cmd(char const *h, char const *c, char const *l, char *ascii, int size, int f)
 {
     if(!cmd(c, f)) return false;
     head(h);
@@ -245,7 +237,7 @@ static bool part_cmd(char const *h, char const *c, char const *l, char *ascii, i
 }
 
 /* the CAS ready for a part worked here */
-static bool cas_ready(void)
+bool cas_ready(void)
 {
     if(!cas_init(0, 0, 0)) return fail("Memory ERROR", NULL, -1);
     cas_reset();
@@ -253,14 +245,14 @@ static bool cas_ready(void)
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
     return true;
 }
-static cx parse(char const *s, int f, bool *ok)
+cx parse(char const *s, int f, bool *ok)
 {
     if(!*ok) return 0;
     cx e = cas_parse(s);
     if(!e || cas_error) { *ok = fail("Syntax ERROR", "Check each field", f); return 0; }
     return e;
 }
-static bool value_of(char const *s, double *v, int f, char const *what)
+bool value_of(char const *s, double *v, int f, char const *what)
 {
     int r = lt_value(s, v);             /* (a letter: refused, or its stored value, which the form shows: letters.h) */
     if(r == LT_LETTER) return fail(LT_TITLE, LT_WHY, f);
@@ -283,12 +275,10 @@ static cx parse_num(char const *s, int f, bool *ok)
 
 //--- Pure ----------------------------------------------------------------------------------
 
-#define A char const (*a)[200]
 
 static bool put_expansion(char const *l);
 static double ev_at(cx f, int s1, double v1, int s2, double v2);
 static void tree_row(char const *l, cx v, bool asc, bool head_row);
-static char const *plab(char const *t);
 
 /* Stationary points and their nature: dy/dx; dy/dx = 0; d2y/dx2 (statpts) */
 static bool t_stat(A)
@@ -1662,7 +1652,7 @@ static bool t_normal(A, uint8_t const *ch)
 /* map[i]: the Formula Solver field that this form's field i is (-1: none) */
 static int mech_none = -1;              /* V110AUDITMATHS: a field left empty that is taken as 0 (t_slope's P) */
 static char const *mech_note;           /* ... and a line under the first heading */
-static bool t_mech(A, int form, signed char const *map, int nmap)
+bool t_mech(A, int form, signed char const *map, int nmap)
 {
     xf_form_t const *F = &xf_forms[form];
     double kn[XF_MAXF];
@@ -1887,7 +1877,7 @@ static bool acc_exact(double v)
     double k = v * (fabs(v) < 1 ? 1000 : fabs(v) < 10 ? 100 : fabs(v) < 100 ? 10 : 1);
     return fabs(k - round(k)) < 1e-9 * (1 + fabs(k));
 }
-static void fmt_acc(double v, char *out, int size)
+void fmt_acc(double v, char *out, int size)
 {
     if(xs_acc <= 0 || xs_acc > 8 || !isfinite(v) || acc_exact(v)) { num(v, 10, out, size); return; }
     int d;
@@ -1913,8 +1903,8 @@ static void fmt_acc(double v, char *out, int size)
     for(char *p = out; *p; p++) if(*p == '-') *p = '\x87';
 }
 /* "(c) " before a part's first answer only */
-static bool np_used;
-static char const *plab(char const *t)
+bool np_used;
+char const *plab(char const *t)
 {
     static char b[2][100];
     static int k;
@@ -1924,16 +1914,16 @@ static char const *plab(char const *t)
     np_used = true;
     return b[k];
 }
-static void next_part(void) { part++; np_used = false; }
+void next_part(void) { part++; np_used = false; }
 /* an answer row "(b) a=1.2 m/s²" to the accuracy asked; and the Working's "= 1.91322 (5 d.p.)" */
-static void ans_num(char const *name, double v, char const *unit)
+void ans_num(char const *name, double v, char const *unit)
 {
     char t[120], n[40];
     fmt_acc(v, n, sizeof n);
     snprintf(t, sizeof t, "%s%s%s%s", name, n, unit && *unit ? " " : "", unit ? unit : "");
     answer_text(plab(t));
 }
-static void acc_line(char const *name, double v, char const *unit)
+void acc_line(char const *name, double v, char const *unit)
 {
     if(xs_acc <= 0 || xs_acc > 8 || acc_exact(v)) return;
     char t[120], n[40];
@@ -1956,7 +1946,7 @@ static void carry_e(char const *key, expr_t *e, bool given)      /* (takes e) */
     snprintf(cy[i].key, sizeof cy[i].key, "%s", key);
     cy[i].e = e;
 }
-static void carry(char const *key, cx v)
+void carry(char const *key, cx v)
 {
     expr_t *e = v ? m2_new(NULL, 0, false) : NULL;
     if(!e) return;
@@ -1966,7 +1956,7 @@ static void carry(char const *key, cx v)
     cas_show_lower = low;
     carry_e(key, e, false);
 }
-static void carry_num(char const *key, double v)
+void carry_num(char const *key, double v)
 {
     char t[40];
     num(v, 10, t, sizeof t);
@@ -3982,99 +3972,6 @@ static bool t_napprox(A, uint8_t const *ch)
     return true;
 }
 
-/* A rod or ladder at rest on rough ground: against a smooth wall, or held by a string or peg at right angles to it
-   (9MA0 specification, Mechanics 9.1 "ladder problems"; 9MA0/32 Jun22 Q4, Jun23 Q6, Jun24 Q6). Exact, in terms of
-   the rod's weight Mg unless the weight is given in newtons */
-static bool lad_mg, lad_dec;            /* (lad_dec: the angle in degrees: decimals, to the accuracy asked) */
-static void lad_put(char const *l, cx v, bool force)
-{
-    if(lad_dec || (force && !lad_mg)) {
-        char t[120], n[40];
-        char const *u = !force ? "" : lad_mg ? "Mg" : "N";
-        double d = cas_eval(v, NULL);
-        num(d, 6, n, sizeof n);
-        snprintf(t, sizeof t, "%s%s %s", l, n, u); line(t, false);
-        ans_num(l, d, u);
-    }
-    else {
-        expr_t *e = m2_new(NULL, 0, false), *w = text_row(l);
-        if(e && w) {
-            if(!force || !c_is(v, 1)) cas_show(v, e);        /* (Mg, not 1Mg) */
-            cursor_t c = { w, w->n };
-            m2_insert_expr(&c, e);
-            if(force) m2_insert_string(&c, "Mg");
-            S->line(w, false);
-            w = NULL;
-            if(!force) S->value(plab(l), v);
-            else {
-                cursor_t d = { e, e->n };
-                m2_insert_string(&d, "Mg");
-                S->shown(plab(l), e);
-                e = NULL;
-            }
-        }
-        m2_free(e);
-        m2_free(w);
-    }
-}
-static bool t_ladder(A, uint8_t const *ch)
-{
-    bool ok = true, wall = !ch[0];
-    cx one = c_int(1), half = c_div(one, c_int(2));
-    cx g = parse(a[2], 2, &ok), L = parse(a[3], 3, &ok), c = a[4][0] && !wall ? parse(a[4], 4, &ok) : L;
-    cx w = a[5][0] ? parse(a[5], 5, &ok) : c_int(0), d = a[6][0] ? parse(a[6], 6, &ok) : L;
-    cx W = a[7][0] ? parse(a[7], 7, &ok) : one;
-    if(!ok) return false;
-    if(a[5][0] && !a[6][0]) return fail("Missing Value", "Load from A: where the load is", 6);
-    lad_mg = !a[7][0];
-    lad_dec = !ch[1];
-    double gv = cas_eval(g, NULL), Lv = cas_eval(L, NULL), cv = cas_eval(c, NULL), dv = cas_eval(d, NULL);
-    double th = ch[1] == 0 ? gv * DM_PI / 180 : ch[1] == 1 ? asin(gv) : ch[1] == 2 ? acos(gv) : atan(gv);
-    if(!(th > 1e-9 && th < DM_PI / 2 - 1e-9)) return fail("Range ERROR", THETA ": between 0" DEG " and 90" DEG, 2);
-    if(!(Lv > 0)) return fail("Range ERROR", "Length: more than 0", 3);
-    if(!(cv > 0 && cv <= Lv)) return fail("Range ERROR", "From A: on the rod", 4);
-    if(!(dv >= 0 && dv <= Lv)) return fail("Range ERROR", "From A: on the rod", 6);
-    /* sin and cos exactly from the one given */
-    #define SQ1(e) cas_simplify(c_pow(e, half))
-    cx s, k, g2 = c_mul(g, g);
-    if(ch[1] == 0) { s = c_flt(sin(th)); k = c_flt(cos(th)); }
-    else if(ch[1] == 1) { s = g; k = SQ1(c_sub(one, g2)); }
-    else if(ch[1] == 2) { k = g; s = SQ1(c_sub(one, g2)); }
-    else { k = cas_simplify(c_div(one, SQ1(c_add(one, g2)))); s = cas_simplify(c_mul(g, k)); }
-    /* moments about A: the weight at the middle, the load */
-    cx m = cas_simplify(c_mul(c_add(c_mul(W, c_mul(L, half)), c_mul(w, d)), k));
-    cx T = cas_simplify(c_div(m, wall ? c_mul(L, s) : c));
-    cx R = cas_simplify(c_sub(c_add(W, w), wall ? c_int(0) : c_mul(T, k))), F = wall ? T : cas_simplify(c_mul(T, s));
-    double Rv = cas_eval(R, NULL);
-    if(cas_error || !isfinite(Rv)) return fail("Math ERROR", NULL, -1);
-    char const *t1 = wall ? "S=" : "T=";
-    char t[160];
-    head("Moments about A (the foot)");
-    if(ch[1]) { cas_work_text("", "sin " THETA " = \x06" "0, cos " THETA " = \x06" "1", (cx[]){ s, k }, 2); take(); }
-    line(wall ? "S: the wall's push" : "T: the string's or peg's force", false);
-    snprintf(t, sizeof t, "%s" "\xa9" "%s%s=%s" "\xa9" "%s" DIV "2" "\xa9" "cos " THETA, wall ? "S" : "T",
-             wall || !a[4][0] ? a[3] : a[4], wall ? " sin " THETA : "", lad_mg ? "Mg" : a[7], a[3]);
-    line(t, false);
-    if(a[5][0]) { snprintf(t, sizeof t, "+%s%s" "\xa9" "%s" "\xa9" "cos " THETA, a[5], lad_mg ? "Mg" : "", a[6]); line(t, false); }
-    lad_put(t1, T, true);
-    next_part();
-    head("Resolve: vertical R, friction F");
-    line(wall ? "Up: R=the weights" : "Up: R+T cos " THETA "=the weights", false);
-    lad_put("R=", R, true);
-    line(wall ? "Across: F=S, towards the wall" : "Across: F=T sin " THETA, false);
-    lad_put("F=", F, true);
-    next_part();
-    if(Rv <= 1e-12) { answer_text(plab("R" LE "0: it lifts off the ground")); return true; }
-    head("Limiting equilibrium: F=" MU "R");
-    lad_put(MU "=", cas_simplify(c_div(F, R)), false);
-    line("(not limiting: " MU " is at least this)", false);
-    next_part();
-    head("Resultant force at A: " ROOT "(R" SQ "+F" SQ ")");
-    lad_put("Resultant=", SQ1(c_add(c_mul(R, R), c_mul(F, F))), true);
-    if(cas_error) return fail("Math ERROR", NULL, -1);
-    return true;
-}
-
 #include "x_solve_stats.h"
 
 bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s,
@@ -4099,15 +3996,15 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_PARTS: ok = t_int(a, false); break;
     case XS_SUBST: ok = t_int(a, true); break;
     case XS_ROOT: ok = t_root(a, ch); break;
-    case XS_VECT: ok = t_vect(a); break;
+    case XS_VECT: ok = board()->edx ? em_vect(a) : t_vect(a); break;
     case XS_BTEST: ok = t_btest(a, ch); break;
     case XS_NTEST: ok = t_ntest(a, ch); break;
     case XS_COND: ok = t_cond(a, ch); break;
     case XS_NORMAL: ok = t_normal(a, ch); break;
     case XS_SUVAT: ok = t_mech(a, 0, map_suvat, 5); break;
-    case XS_SLOPE: ok = t_slope(a, ch); break;
+    case XS_SLOPE: ok = board()->edx ? em_slope(a, ch) : t_slope(a, ch); break;
     case XS_MOMENTS: ok = t_mech(a, 4, map_moments, 10); break;
-    case XS_PROJ: ok = t_proj(a); break;
+    case XS_PROJ: ok = board()->edx ? em_proj(a, ch) : t_proj(a); break;
     /* V1SOLVE2 */
     case XS_IMPLICIT: ok = t_implicit(a, ch); break;
     case XS_PARAM: ok = t_param(a, ch); break;
@@ -4124,11 +4021,13 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_SEQ: ok = t_seq(a, ch); break;
     case XS_BDIST: ok = t_bdist(a); break;
     case XS_CORR: ok = t_corr(a, ch); break;
-    case XS_VARACC: ok = t_varacc(a, ch); break;
-    case XS_FMA: ok = t_fma(a); break;
+    case XS_VARACC: ok = board()->edx ? em_varacc(a, ch) : t_varacc(a, ch); break;
+    case XS_FMA: ok = board()->edx ? em_fma(a, ch) : t_fma(a); break;
     case XS_CONNECT: ok = t_connect(a, ch); break;
     case XS_NAPPROX: ok = t_napprox(a, ch); break;      /* V110EDEXCEL */
-    case XS_LADDER: ok = t_ladder(a, ch); break;
+    case XS_LADDER: ok = em_ladder(a, ch); break;           /* x_mech.c */
+    case XS_STAGES: ok = em_stages(a); break;
+    case XS_VLINE: ok = em_vline(a); break;
     case XS_VENN: ok = t_venn(a, ch); break;
     case XS_TABLE: ok = t_table(a, ch); break;
     case XS_BOTH: ok = t_both(a); break;

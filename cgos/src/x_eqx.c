@@ -58,7 +58,7 @@ extern char working_title[48];
 #define S1 "\xe5\xd1"
 #define S2 "\xe5\xd2"
 #define S3 "\xe5\xd3"
-#define MAXF 18
+#define MAXF 20      /* (18: Edexcel's Forces as Vectors) */
 #define MAXR 64                       /* NOV2FIX3: 64 (Lines and Points: answers and their lines) */
 #define AL "\xe6\x40"                  /* alpha, beta, gamma, delta */
 #define BE "\xe6\x41"
@@ -692,17 +692,108 @@ static form_t const sforms[XS_N] = {
         { "Find:", F_CHOICE, D_NONE, 0, "Find: \x10 at most, < fewer than,\n\x12 at least, > more than", "P(X\x10x)|P(X<x)|P(X\x12x)|P(X>x)" },
         { "x=", F_WHOLE, D_NONE, 0, "x: the whole number asked (the\ncorrection of 0.5 is done here)", NULL },
         ACCROW } },
-    [XS_LADDER] = { "Ladder: Rod on Rough Ground", "Ladder", 9, (field_t const[]){
+#include "x_eqx_stats.h"
+};
+/* Edexcel's mechanics and vectors (x_mech.c): its papers leave letters in, ask for reasons and use other set-ups than
+   AQA's, so these types have their own rows with that board; AQA's forms above stay as they are */
+#define ANGLE_IS THETA " in degrees|sin " THETA "|cos " THETA "|tan " THETA
+#define PT(head, tag, d1, e) { head, F_HEAD, D_NONE, 0, d1, tag }, { "x (i)=", F_NUM, D_NONE, 1, NULL, e }, \
+    { "y (j)=", F_NUM, D_NONE, 1, NULL, e }, { "z (k)=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" }
+#define STAGE(n) { "Stage " n, F_HEAD, D_NONE, 0, NULL, NULL }, { "Time=", F_NUM, D_NONE, 1, NULL, "(empty: found)" }, \
+    { "End speed=", F_NUM, D_NONE, 1, NULL, "(empty: found)" }, { "a=", F_NUM, D_NONE, 1, NULL, "(0: constant speed)" }
+static form_t const eforms[] = {
+    [XS_VECT] = { "Vectors: Points A, B, C", "Vectors A, B, C, D", 16, (field_t const[]){
+        PT("A (empty: O)", "A", "A, B, C, D: position vectors (a\nletter if not given)", "(empty: 0)"),
+        PT("B", "B", "Two side vectors AB, AC: leave\nA empty, type them as B and C", "(empty: 0)"),
+        PT("C (empty: none)", "C", "Straight line, triangle, areas", "(empty: 0)"),
+        PT("D (empty: none)", "D", "D: for a four-sided shape ABCD", "(empty: 0)") } },
+    [XS_SLOPE] = { "Forces on a Slope", "Forces on a Slope", 13, (field_t const[]){
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: the slope's angle, as\nthe question has it", ANGLE_IS },
+        { "Its value=", F_NUM, D_NONE, 1, "0: level ground (empty: the\nletter " THETA ")", "(0: level)" },
+        { "m=", F_NUM, D_NONE, 1, "m: the mass, in kg", "(empty: the letter m)" },
+        { "Motion:", F_CHOICE, D_NONE, 0, "Motion: what it does (it says\nwhich way friction acts)", "Choose|At rest (equilibrium)|Let go: does it slide?|Moving down|Moving up|About to slip down|About to slip up" },
+        { "Force P:", F_CHOICE, D_NONE, 0, "Force P: another force on it", "None|Up the slope|Down the slope|Horizontal, into the slope|Up, at an angle to the slope" },
+        { "P=", F_NUM, D_NONE, 1, "P: its size in N", "(empty: found)" },
+        { "P's angle=", F_NUM, D_NONE, 1, "P's angle: above the slope, in\ndegrees", "(only at an angle)" },
+        { MU "=", F_NUM, D_NONE, 1, MU ": the coefficient of friction\n(0: smooth)", "(empty: found, or " MU ")" },
+        { "a=", F_NUM, D_NONE, 1, "a: the way it moves (negative:\nslowing down)", "(empty: found)" },
+        { "R=", F_NUM, D_NONE, 1, "R: the normal reaction\nF: the friction", "(empty: found)" },
+        { "F=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
+        { "g:", F_CHOICE, D_NONE, 0, "g: a letter too when m is one", "9.8 (g if m is a letter)|9.81|The letter g" },
+        ACCROW } },
+    [XS_PROJ] = { "Projectiles", "Projectile", 15, (field_t const[]){
+        { "U=", F_NUM, D_NONE, 1, "Fill in what is given; a letter\nstays one. U: the first speed", "(empty: the letter U)" },
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: the angle above the\nhorizontal, as the question has it", ANGLE_IS },
+        { "Its value=", F_NUM, D_NONE, 1, NULL, "(empty: the letter " THETA ")" },
+        { "Across=", F_NUM, D_NONE, 1, "Or the velocity as a column:\nAcross (i) and Up (j)", "(i, if given)" },
+        { "Up=", F_NUM, D_NONE, 1, NULL, "(j, if given)" },
+        { "Start height=", F_NUM, D_NONE, 1, "Start height: above where it\nlands", "(empty: 0)" },
+        { "g=", F_NUM, D_G98, 1, NULL, MS2 },
+        { "Through x=", F_NUM, D_NONE, 1, "Through: a point on its\npath, across and up from the start", "(if given)" },
+        { "and y=", F_NUM, D_NONE, 1, NULL, "(if given)" },
+        { "Air time=", F_NUM, D_NONE, 1, "Air time: until it lands", "(if given)" },
+        { "Where at t=", F_NUM, D_NONE, 1, "Where at t: a time asked about", "(empty: none)" },
+        { "Range=", F_NUM, D_NONE, 1, "Range: across, to where it lands", "(if given)" },
+        { "Max height=", F_NUM, D_NONE, 1, NULL, "(if given)" },
+        { "Landing speed=", F_NUM, D_NONE, 1, NULL, "(if given)" },
+        ACCROW } },
+    [XS_VARACC] = { "Variable Acceleration", "Variable Acceleration", 14, (field_t const[]){
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: what the question gives\n(in terms of t, or constant)", "s (displacement)|v (velocity)|a (acceleration)" },
+        { "s=", F_TEXPR, D_NONE, 0, "In terms of t (x," THETA ",T key); with\ni, j vectors, the i part", NULL },
+        { "j part=", F_TEXPR, D_NONE, 1, NULL, "(empty: in a line)" },
+        { "Start t=", F_NUM, D_NONE, 1, "Start: the values given at a\ntime (a letter if not given)", "(empty: 0)" },
+        { "Start v=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
+        { "Start v, j=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
+        { "Start s=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
+        { "Start s, j=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
+        { "At t=", F_NUM, D_NONE, 1, "At t: the time asked, or the time\nof what is known below", "(empty: none)" },
+        { "Known:", F_CHOICE, D_NONE, 0, "Known: finds t (or a letter, at\nthe time above) from this", "Nothing else|The position s|The velocity v|The acceleration a" },
+        { "It is:", F_CHOICE, D_NONE, 0, "It is: i is (1, 0), at rest is\ni part=0", "i part=p|j part=q|parallel to pi+qj|in the direction pi+qj|perpendicular to pi+qj|on a bearing of p" DEG },
+        { "p=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "q=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        ACCROW } },
+    [XS_FMA] = { "Forces as Vectors: F=ma", "Forces: F=ma", 18, (field_t const[]){
+        { "F" S1 " (N)", F_HEAD, D_NONE, 0, "F1, F2, F3: each force's i and\nj parts (a letter if not given)", "F" },
+        { "i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "F" S2 " (N, empty: none)", F_HEAD, D_NONE, 0, NULL, "F" },
+        { "i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "F" S3 " (N, empty: none)", F_HEAD, D_NONE, 0, NULL, "F" },
+        { "i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "It moves:", F_CHOICE, D_NONE, 0, "It moves: the resultant's (or the\nacceleration's) direction, if given", "Not given|in the direction pi+qj|parallel to pi+qj|perpendicular to pi+qj|on a bearing of p" DEG "|In equilibrium (R=0)" },
+        { "p=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "q=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "m=", F_NUM, D_NONE, 1, "m: the mass, for a=F" DIV "m", "(kg, empty: none)" },
+        { "Start velocity u (empty: 0)", F_HEAD, D_NONE, 0, NULL, "u" },
+        { "i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "t=", F_NUM, D_NONE, 1, "t: for the velocity and the\ndistance then", "(empty: none)" },
+        ACCROW } },
+    [XS_LADDER] = { "Ladder: Rod on Rough Ground", "Ladder", 11, (field_t const[]){
         { "Held by:", F_CHOICE, D_NONE, 0, "Held by: what stops it falling;\nA is its foot, on the ground", "Smooth wall|String or peg at 90" DEG },
-        { "Given:", F_CHOICE, D_NONE, 0, "Given: the angle with the\nground, as the question has it", THETA " in degrees|sin " THETA "|cos " THETA "|tan " THETA },
-        { "Its value=", F_NUM, D_NONE, 0, NULL, NULL },
-        { "Rod length=", F_NUM, D_NONE, 0, "Rod length: 2 for 2a (every\nlength in the same unit)", NULL },
-        { "Peg from A=", F_NUM, D_NONE, 1, "Peg from A: where the string or\npeg is (empty: at the top)", "(empty: at the top)" },
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: the angle with the\nground, as the question has it", ANGLE_IS },
+        { "Its value=", F_NUM, D_NONE, 1, NULL, "(empty: the letter " THETA ")" },
+        { "Rod length=", F_NUM, D_NONE, 0, "Rod length: as printed, e.g. 2a\n(ALPHA A), and so every length", NULL },
+        { "Peg from A=", F_NUM, D_NONE, 1, "Peg from A: where the string or\npeg is", "(empty: at the top)" },
+        { "Rod's weight=", F_NUM, D_NONE, 1, "Rod's weight: in N", "(empty: Mg)" },
+        { "Its place=", F_NUM, D_NONE, 1, "Its place: the centre of mass,\nmeasured from A", "(empty: middle)" },
         { "Load=", F_NUM, D_NONE, 1, "Load on the rod: 2 for 2M (in N\nif the rod's weight is)", "(empty: none)" },
         { "Load from A=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        { "Rod's weight=", F_NUM, D_NONE, 1, "Rod's weight, in N (empty:\nanswers in Mg)", "(empty: Mg)" },
+        { MU "=", F_NUM, D_NONE, 1, MU ": if given (finds how far up a\nload can go, or the angle)", "(empty: found)" },
         ACCROW } },
-#include "x_eqx_stats.h"
+    [XS_STAGES] = { "Speed-Time Graph: Stages", "Speed-Time Graph", 16, (field_t const[]){
+        { "Start speed=", F_NUM, D_NONE, 1, "The motion in straight stages, as\nthe graph has them", "(empty: 0)" },
+        STAGE("1"), STAGE("2 (empty: none)"), STAGE("3 (empty: none)"),
+        { "Total time=", F_NUM, D_NONE, 1, "Total time, distance: if given\n(a letter, e.g. V, may be used)", "(if given)" },
+        { "Total distance=", F_NUM, D_NONE, 1, NULL, "(if given)" },
+        ACCROW } },
+    [XS_VLINE] = { "Vectors: Point on a Line", "Point on a Line", 16, (field_t const[]){
+        PT("D's line goes through (empty: O)", "P", "D is on this line (for OB: O and\nB, extended or not)", "(empty: 0)"),
+        PT("and through", "Q", NULL, "(empty: 0)"),
+        PT("C", "C", "C: the other end of CD", "(empty: 0)"),
+        PT("CD is parallel to", "v", "The vector CD is parallel to", "(empty: 0)") } },
 };
 /* Edexcel: more rows under a type's own (their numbers stay: x_solve.c reads them by place), or a row that may be empty */
 static field_t const more_cond[] = {
@@ -715,22 +806,27 @@ static field_t const more_aim[] = {
     { "Aim %=", F_NUM, D_NONE, 1, "Aim: a percentage to compare\nwith, e.g. 95% to be accepted", "(empty: none)" } };
 static field_t const btest_x = { "x=", F_WHOLE, D_NONE, 1, "x: how many in the sample have\nit (empty: the critical region)", "(empty: critical region)" };
 static int more_at = -1;            /* where they start: EXE goes past them to Execute, as in the form without them (UP reaches them) */
-static form_t const *sform(int t)
+static int more_rows(int t, field_t const **m)      /* how many rows type t gets with Edexcel; -1: it keeps its form */
 {
-    more_at = -1;
-    static field_t ef[MAXF];
-    static form_t eform;
-    if(!board()->edx || (t != XS_COND && t != XS_BDIST && t != XS_NORMAL && t != XS_BTEST)) return &sforms[t];
-    eform = sforms[t];
-    memcpy(ef, sforms[t].f, eform.nf * sizeof *ef);
-    field_t const *m = t == XS_COND ? more_cond : more_aim;
-    int n = t == XS_COND ? (int)(sizeof more_cond / sizeof *m) : t == XS_BTEST ? 0 : 1;
-    memcpy(ef + eform.nf, m, n * sizeof *ef);
-    if(n) more_at = eform.nf;
-    eform.nf += n;
-    if(t == XS_BTEST) ef[4] = btest_x;
-    eform.f = ef;
-    return &eform;
+    *m = t == XS_COND ? more_cond : more_aim;
+    if(!board()->edx || (t != XS_COND && t != XS_BDIST && t != XS_NORMAL && t != XS_BTEST)) return -1;
+    return t == XS_COND ? (int)(sizeof more_cond / sizeof *more_cond) : t == XS_BTEST ? 0 : 1;
+}
+static form_t const *sform(int t)      /* type t's form, with the exam board (the ladder and the types after it: Edexcel's only) */
+{
+    static field_t ef[4][MAXF];         /* (one for each type: a form in use stays while another is asked about) */
+    static form_t eform[4];
+    field_t const *m;
+    int n = more_rows(t, &m), i = t == XS_COND ? 0 : t == XS_BDIST ? 1 : t == XS_NORMAL ? 2 : 3;
+    if(board()->edx && t < (int)(sizeof eforms / sizeof *eforms) && eforms[t].f) return &eforms[t];
+    if(n < 0) return &sforms[t];
+    eform[i] = sforms[t];
+    memcpy(ef[i], sforms[t].f, sforms[t].nf * sizeof *ef[i]);
+    memcpy(ef[i] + sforms[t].nf, m, n * sizeof *ef[i]);
+    eform[i].nf += n;
+    if(t == XS_BTEST) ef[i][4] = btest_x;
+    eform[i].f = ef[i];
+    return &eform[i];
 }
 static int solve_t;                     /* V1SOLVE: the question type on X_SOLVE */
 static bool carry_live;                 /* V1SOLVE2: a solution was found: a new type takes what it carries */
@@ -1701,6 +1797,9 @@ static void stored_note(void)
 /* the forms that work with a letter in a number field: their own reason stands when they can't */
 static bool carries_letters(void)
 {
+    /* (Edexcel's mechanics, x_mech.c: m, mu, U, 2a stay letters) */
+    if(which == X_SOLVE && board()->edx && (solve_t == XS_SLOPE || solve_t == XS_PROJ || solve_t == XS_FMA || solve_t == XS_LADDER
+        || solve_t == XS_STAGES || solve_t == XS_VLINE)) return true;
     if(which == X_SOLVE) return solve_t == XS_PARTS || solve_t == XS_SUBST || solve_t == XS_VECT
         || solve_t == XS_VARACC || solve_t == XS_CONNECT || solve_t == XS_VENN || solve_t == XS_JOINT || solve_t == XS_HCURVE;
     return which == X_VPAR || (which >= X_DIVA && which <= X_RPSQ) || which == X_DE1 || which == X_DESYS || which == X_FPROP
@@ -3914,6 +4013,8 @@ static void enter_form(int w)
     which = w;
     if(w == X_AREA) area_rows();
     form = w == X_SOLVE ? sform(solve_t) : w == X_AREA ? &aform : w == X_DE1F ? &fform : w == X_TRANSF || w == X_RANGE || w == X_INVERSE || w == X_COMPOSE ? &tform : &forms[w];
+    field_t const *more;
+    more_at = w == X_SOLVE && more_rows(solve_t, &more) > 0 ? sforms[solve_t].nf : -1;
     fv = fx[w];
     shared_load();                          /* UX8 */
     int fam = family(w);
@@ -4210,7 +4311,7 @@ bool xq_trig_form(void)                 /* NOV3FIX1: from search (solve, trig, i
 
 /* V1SOLVE: Solve a Question. Its type picked by the question's words (catalog_solve_pick), then its setup;
    BACK from the setup goes back to the types. A new type starts with its fields empty. True: HOME */
-char const *xq_solve_name(int t) { return t >= 0 && t < XS_N ? sforms[t].menu : ""; }
+char const *xq_solve_name(int t) { return t >= 0 && t < XS_N && sform(t)->menu ? sform(t)->menu : ""; }
 bool xq_solve_form(int t)
 {
     if(t < 0 || t >= XS_N) return false;
@@ -4220,12 +4321,12 @@ bool xq_solve_form(int t)
         memset(carried, 0, sizeof carried);
         solve_t = t;
         /* V110EDEXCEL: that board's papers want inexact Statistics and Mechanics answers to 3 s.f. */
-        for(int k = 0; board()->edx && t >= XS_BTEST && k < sforms[t].nf; k++)
-            if(!strcmp(sforms[t].f[k].name, "Accuracy:")) ch[X_SOLVE][k] = 1;
+        for(int k = 0; board()->edx && t >= XS_BTEST && k < sform(t)->nf; k++)
+            if(!strcmp(sform(t)->f[k].name, "Accuracy:")) ch[X_SOLVE][k] = 1;
         /* V1SOLVE2: a part that is another type: what the last solution gave, in the fields that are the same
            thing (shown in blue until changed) */
-        for(int k = 0; carry_live && k < sforms[t].nf; k++) {
-            field_t const *f = &sforms[t].f[k];
+        for(int k = 0; carry_live && k < sform(t)->nf; k++) {
+            field_t const *f = &sform(t)->f[k];
             if(f->kind == F_CHOICE || f->kind == F_HEAD) continue;
             char const *key = xs_carry_key(t, f->name);
             expr_t const *v = xs_carry_find(key);
