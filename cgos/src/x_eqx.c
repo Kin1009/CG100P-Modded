@@ -1727,8 +1727,8 @@ static form_t const eforms[] = {
         { "At y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Stationary:", F_CHOICE, D_NONE, 0, "Stationary: the points where\ndy/dx=0", "Find them|Not asked" },
         { "Meets again:", F_CHOICE, D_NONE, 0, "Meets again: whether the line at the\npoint meets the curve again", "Not asked|The normal|The tangent" },
-        { "Its normal:", F_EQ, D_NONE, 1, "Its normal: when its equation is\ngiven, to find the letters p, q\nin the curve", "(empty: not given)" },
-        { "Its tangent:", F_EQ, D_NONE, 1, "Its tangent: when its equation\nis given, to find the letters", "(empty: not given)" } } },
+        { "Its normal:", F_EQ, D_NONE, 1, "Its normal: when its equation is\ngiven, to find the letters p, q\nin the curve", "(empty: none)" },
+        { "Its tangent:", F_EQ, D_NONE, 1, "Its tangent: when its equation\nis given, to find the letters", "(empty: none)" } } },
     [XS_RFORM] = { "R sin(x+" AL "), Max and Min", "R Form, Max, Min", 8, (field_t const[]){
         { "Expression=", F_EXPR, D_NONE, 0, "Expression: a sin x+b cos x,\ne.g. 2sin x+5cos x", NULL },
         { "Form:", F_CHOICE, D_NONE, 0, "Form: the one the question asks", "R sin(x+" AL ")|R sin(x-" AL ")|R cos(x+" AL ")|R cos(x-" AL ")" },
