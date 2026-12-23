@@ -1747,7 +1747,7 @@ static __attribute__((noinline)) int home_tail(char const *home_q, uint16_t *fou
    words (every word of words in the search, none of not): that row first. at: a type of Solve a Question, or
    a row by its label (a screen here, HOME's, a setting) */
 static struct { char const *words, *not, *label; int8_t type; } const means[] = {
-    { "circle", "unit sector arc segment theorem quadrant", 0, XS_CIRCLE },
+    { "circle", "unit sector arc segment theorem quadrant horizontal vertical", 0, XS_CIRCLE },
     { "chord", "sector arc gradient", 0, XS_CIRCLE },
     { "cuts axis", "area", 0, XS_CIRCLE },
     { "contradiction", "", "Show That", 0 },
@@ -1812,6 +1812,66 @@ static struct { char const *words, *not, *label; int8_t type; } const means[] = 
     { "equidistant", "argand complex", 0, XS_FVEC },
     { "vector product", "", 0, XS_FCROSS },
     { "cross product", "", 0, XS_FCROSS },
+    /* V110FMMECH: Further mechanics */
+    { "dimension", "3 three", 0, XS_MDIM },
+    { "collision", "line centres oblique", 0, XS_MCOL },
+    { "collide", "line centres oblique", 0, XS_MCOL },
+    { "restitution", "line centres oblique wall floor plane rebound bounce", 0, XS_MCOL },
+    { "line centres", "", 0, XS_MOBL },
+    { "oblique", "", 0, XS_MOBL },
+    { "rebound", "", 0, XS_MWALL },
+    { "bounce", "slope plane inclined", 0, XS_MWALL },
+    { "impulse", "sphere spheres collision wall floor", 0, XS_MIMP },
+    { "driving force", "tow trailer", 0, XS_MPOW },
+    { "engine", "tow trailer", 0, XS_MPOW },
+    { "work energy", "pulley", 0, XS_MWE },
+    { "work done", "string rope pulley", 0, XS_MWE },
+    { "kinetic energy", "collision sphere spheres vector", 0, XS_MWE },
+    { "energy pulley", "", 0, XS_MBLK },
+    { "work ramp", "", 0, XS_MBLK },
+    { "work rope", "", 0, XS_MBLK },
+    { "position vector parallel", "", 0, XS_MVEC },
+    { "velocity parallel vector", "", 0, XS_MVEC },
+    { "vector motion", "", 0, XS_MVEC },
+    { "vector kinetic", "", 0, XS_MVEC },
+    { "vector impulse", "", 0, XS_MIMP },
+    { "variable force", "", 0, XS_MVF },
+    { "resistance proportional", "", 0, XS_MVF },
+    { "energy blocks", "", 0, XS_MBLK },
+    { "conical", "", 0, XS_MHC },
+    { "angular speed", "", 0, XS_MHC },
+    { "horizontal circle", "", 0, XS_MHC },
+    { "circular motion", "vertical", 0, XS_MHC },
+    { "bowl", "vertical height leaves", 0, XS_MHC },
+    { "vertical circle", "", 0, XS_MVC },
+    { "complete circle", "", 0, XS_MVC },
+    { "complete revolution", "", 0, XS_MVC },
+    { "contact surface", "", 0, XS_MVC },
+    { "slack", "elastic extension", 0, XS_MVC },
+    { "centre mass", "curve revolution region bounded", 0, XS_MCOMP },
+    { "centre mass curve", "", 0, XS_MCOMC },
+    { "centre mass region", "", 0, XS_MCOMC },
+    { "centre mass bounded", "", 0, XS_MCOMC },
+    { "centre mass revolution", "", 0, XS_MCOMC },
+    { "topple", "", 0, XS_MTOP },
+    { "toppling", "", 0, XS_MTOP },
+    { "triangle force", "", 0, XS_MPT },
+    { "couple", "", 0, XS_MCPL },
+    { "prism", "volume planes", 0, XS_MROD },
+    { "projected inclined", "", 0, XS_MIPL },
+    { "projected plane", "", 0, XS_MIPL },
+    { "projectile plane", "", 0, XS_MIPL },
+    { "projectile slope", "", 0, XS_MIPL },
+    { "elastic", "perfectly", 0, XS_MSPR },
+    { "spring", "", 0, XS_MSPR },
+    { "modulus elasticity", "", 0, XS_MSPR },
+    { "hooke", "", 0, XS_MSPR },
+    { "amplitude", "sin cos", 0, XS_MSHM },
+    { "simple harmonic", "", 0, XS_MSHM },
+    { "explain model", "", 0, XS_MSAY },
+    { "improve", "", 0, XS_MSAY },
+    { "assumption", "normal binomial sample", 0, XS_MSAY },
+    { "inextensible", "pulley", 0, XS_MSAY },
 };
 /* V110FMPURE: the words that make a search a Further Maths one (each word of words in it, none of not) */
 static struct { char const *words, *not; } const further_words[] = {
@@ -1823,6 +1883,11 @@ static struct { char const *words, *not; } const further_words[] = {
     { "harmonic motion", "" }, { "oscillat", "" }, { "coupled", "" }, { "species", "" }, { "equidistant", "" }, { "hyperbolic", "" }, { "cosh", "" }, { "sinh", "" }, { "tanh", "" },
     { "arsinh", "" }, { "arcosh", "" }, { "artanh", "" }, { "arcsin integ", "" }, { "arctan integ", "" }, { "improper", "" }, { "revolution", "" }, { "rms", "" },
     { "root mean", "" }, { "moivre", "" }, { "multiple angle", "" },
+    /* V110FMMECH */
+    { "dimension", "3 three" }, { "collision", "" }, { "collide", "" }, { "restitution", "" }, { "oblique", "" }, { "rebound", "" }, { "bounce", "" }, { "impulse", "" },
+    { "power", "series expansion ascending index indices" }, { "engine", "tow trailer" }, { "work", "" }, { "energy", "" }, { "conical", "" }, { "angular", "" }, { "horizontal circle", "" }, { "vertical circle", "" }, { "circular", "" }, { "bowl", "" }, { "loses contact", "" },
+    { "centre mass", "" }, { "centre gravity", "" }, { "topple", "" }, { "toppling", "" }, { "couple", "" }, { "lamina", "" }, { "prism", "volume" }, { "projected plane", "" },
+    { "elastic", "" }, { "elasticity", "" }, { "spring", "" }, { "hooke", "" }, { "triangle forces", "" }, { "amplitude", "sin cos" }, { "simple harmonic", "" }, { "improve", "" }, { "assumption", "normal binomial sample" },
 };
 /* a word of q starts with w (solutions: solution; not by stems: "limit" is not "limitation") */
 static bool q_word(char const *q, char const *w)
@@ -1847,7 +1912,7 @@ static bool has_words(char const *q, char const *words, char const *not)
     for(char const *p = not; next_word(&p, w); ) if(q_word(q, w)) return false;
     return true;
 }
-#define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_FHYP)
+#define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_MSAY)
 /* V110FMPURE: without such a word the Further types come after the first three A-level rows */
 static void further_after(char const *q, uint16_t *found, int n)
 {
@@ -2452,6 +2517,29 @@ static char const *const solve_keys[XS_N] = {
     [XS_FINT] = "integral integrate exact value mean root square rms volume revolution rotated inverse arcsin arctan arsinh arcosh hyperbolic improper completing square",
     [XS_FDM] = "de moivre theorem powers multiple angles express sin cos tan",
     [XS_FHYP] = "hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove",
+    /* V110FMMECH */
+    [XS_MDIM] = "dimension dimensions dimensional analysis consistent dimensionally formula power powers constant units quantity",
+    [XS_MCOL] = "collision collisions collide collides direct impact coefficient restitution momentum spheres particles balls pucks trucks coalesce impulse speed after kinetic energy loss lost perfectly elastic",
+    [XS_MOBL] = "oblique collision collisions impact spheres line centres coefficient restitution collide velocities deflected angle perpendicular impulse kinetic energy loss lost smooth uniform",
+    [XS_MWALL] = "bounce bounces rebound rebounds wall floor cushion oblique impact coefficient restitution ball strikes hits dropped height impulse plane barrier angle",
+    [XS_MIMP] = "impulse momentum change variable force newton seconds kick struck velocity average constant acts time",
+    [XS_MPOW] = "power engine driving force resistance car train lorry cyclist greatest maximum speed rate working work kw watts hill acceleration develops",
+    [XS_MWE] = "work energy principle kinetic potential done against friction resistance gravitational block slope ramp rope pull rough conservation lost speed distance coefficient",
+    [XS_MBLK] = "blocks block string rope pulley ramp hanging energy work done friction coefficient connected rough speed travelled potential total",
+    [XS_MHC] = "horizontal circle circular motion conical pendulum angular speed bowl cone banked track road string tension radius angle vertical car bend",
+    [XS_MVC] = "vertical circle circular motion complete circles revolutions leaves loses contact surface sphere hemisphere bowl string rod wire bead ring slack tension reaction ball speed subsequent highest point lowest",
+    [XS_MCOMP] = "centre mass lamina composite uniform solid cone cylinder hemisphere rod rods particles framework suspended hung hangs semicircle triangle rectangle hole density densities gravity joined",
+    [XS_MCOMC] = "centre mass lamina region bounded curve solid revolution coordinates uniform area calculus integration rotated suspended hangs triangular",
+    [XS_MTOP] = "topple topples toppling slide slides sliding tilt tilted inclined plane slope cube cuboid cylinder cone solid friction edge equilibrium",
+    [XS_MPT] = "triangle forces three equilibrium point direction resultant particle lami strings tensions magnitude horizontal pan object rest",
+    [XS_MCPL] = "couple lamina forces rhombus square rectangle equilibrium moment magnitude sense force coplanar act sides vertices",
+    [XS_MROD] = "rod ladder prism wall floor rough rests equilibrium cross section triangular limiting friction coefficient slipping vertical horizontal leaning moments angle uniform force weight",
+    [XS_MIPL] = "projectile projected inclined plane slope range greatest maximum particle angle up down strikes point bounce coefficient restitution line greatest",
+    [XS_MSPR] = "spring springs elastic string strings modulus elasticity extension natural length hooke law elastic energy hangs hanging equilibrium oscillate oscillates stretched ceiling damped stiffness",
+    [XS_MSHM] = "simple harmonic motion amplitude period angular frequency oscillates oscillation greatest maximum speed centre",
+    [XS_MVEC] = "vector vectors motion position velocity acceleration force time parallel direction particle kinetic energy cartesian path speed magnitude function acts mass kg",
+    [XS_MVF] = "variable force resistance proportional speed velocity differential equation terminal motion particle v dv dx",
+    [XS_MSAY] = "explain why state assumption assumptions improvement improve model modelling smooth light inextensible particle realistic suggest how reason refine refinement limitation",
     /* V110EDEXCEL */
     [XS_NAPPROX] = "normal approximation approximate binomial continuity correction",
     [XS_LADDER] = "ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning",
