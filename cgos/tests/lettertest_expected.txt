@@ -98,8 +98,8 @@ c4cf67d387b0f213 | edx X_PCART q0
 6230d4a34d0edeb3 | edx X_PAREA q0
 6da633b97053c390 | aqa X_PDIFF q0
 6da633b97053c390 | edx X_PDIFF q0
-6058ce89780524e0 | aqa XS_TANGENT q0
-47f2168542805bcc | edx XS_TANGENT q0
+80855b201b1d2284 | aqa XS_TANGENT q0
+81d66cb9ba4dc9e5 | edx XS_TANGENT q0
 e0d9eac29b6b6fe1 | aqa XS_AREA q0
 e0d9eac29b6b6fe1 | edx XS_AREA q0
 fbeebbb1096cfeb6 | aqa XS_TRIG q0
@@ -108,8 +108,8 @@ db6961a4446a8812 | aqa XS_PFRAC q0
 db6961a4446a8812 | edx XS_PFRAC q0
 bf89ab4e9dfd1ae4 | aqa XS_PFRAC q1
 bf89ab4e9dfd1ae4 | edx XS_PFRAC q1
-460a40941dbf91c2 | aqa XS_BINOM q0
-460a40941dbf91c2 | edx XS_BINOM q0
+ade964ada5a189f0 | aqa XS_BINOM q0
+ade964ada5a189f0 | edx XS_BINOM q0
 4e0f15f5902b325f | aqa XS_PARTS q0
 4e0f15f5902b325f | edx XS_PARTS q0
 2ca453ef7e34dc7f | aqa XS_SUBST q0
@@ -146,11 +146,12 @@ a9acb48054923c0a | edx XS_SECTOR q4
 2871c671e643cd0a | aqa XS_RATES q0
 2871c671e643cd0a | edx XS_RATES q0
 6719b84a0aab578e | aqa XS_MODEL q0
-6719b84a0aab578e | edx XS_MODEL q0
+9b8a773e73063937 | edx XS_MODEL q0
 863b999c6fae97ff | aqa XS_MODEL q1
-863b999c6fae97ff | edx XS_MODEL q1
+3bb046f1651e8dca | edx XS_MODEL q1
 47ff49ead3525fbf | aqa XS_MODEL q2
 47ff49ead3525fbf | edx XS_MODEL q2
+5d63ea9dcfdb1f55 | edx XS_MODEL q3
 ece496cf5529ec05 | aqa XS_OPT q0
 ece496cf5529ec05 | edx XS_OPT q0
 6c0033295d5dfef6 | aqa XS_CIRCLE q0
@@ -255,6 +256,15 @@ e8f4a59e874e8a83 | edx XS_LADDER/edx q1
 40311015e12bda37 | edx XS_STAGES/edx q1
 8a6d69326fa2e85c | edx XS_STAGES/edx q2
 1f602322e5e1bed2 | edx XS_VLINE/edx q0
+1226a8c24f41023a | edx XS_FUNC/edx q0
+d3645870b5bb9224 | edx XS_FUNC/edx q1
+7810a451c400ff93 | edx XS_FIT/edx q0
+04e75806d6392087 | edx XS_CROSS/edx q0
+fc38ce6fd3b63b0f | edx XS_TERMS/edx q0
+4fe3831a8d651708 | edx XS_RECUR/edx q0
+ba01ebec177d91de | edx XS_LOGS/edx q0
+be393fff07a061d0 | edx XS_PROOF/edx q0
+91dfdb09a87cc2fb | edx XS_PROOF/edx q1
 1b6005fc37f718aa | aqa Calculate K+1
 26237fcfb4febc81 | aqa Calculate K+1 stored
 46090ce69d5d82ce | aqa Calculate AX stored

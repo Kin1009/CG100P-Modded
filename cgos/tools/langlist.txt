@@ -20,7 +20,7 @@ Working	wraps	102	cas_cmd.c:744 cas_tools.c:1205 cas_tools.c:1240 +9	As required
 Working	wraps	244	cas_cmd.c:746	The derivative is \x060, not \x061
 Working	wraps	222	cas_cmd.c:746	The integral is \x060, not \x061
 Working	wraps	357	cas_cmd.c:766	True only for some x: solve Start = Target
-Working	wraps	138	cas_cmd.c:840 x_alg.c:150	In set notation:
+Working	wraps	138	cas_cmd.c:840 x_alg.c:199	In set notation:
 Working	wraps	246	cas_cmd.c:860	for every value of the letter
 Working	wraps	249	cas_cmd.c:869	(where the x\xe5\xc2 term is not 0)
 Working	wraps	515	cas_cmd.c:1101 cas_cmd.c:1134	No exact method: found numerically by a sign change search
@@ -74,7 +74,7 @@ Working	wraps	55	cas_ineq.c:205 cas_ineq.c:298	Holds:
 Working	wraps	52	cas_ineq.c:205 cas_ineq.c:298	Fails:
 Working	wraps	158	cas_ineq.c:213	Lasts \x060 - \x061 = \x062
 Working	wraps	80	cas_ineq.c:290	One turn:
-Working	wraps	139	cas_ineq.c:291 x_alg.c:743	Critical values:
+Working	wraps	139	cas_ineq.c:291 x_alg.c:792	Critical values:
 Working	wraps	145	cas_int.c:243 cas_int.c:278 cas_int.c:933	Substitution: U=
 Working	wraps	116	cas_int.c:245 cas_int.c:279 cas_int.c:935	Integral in U:
 Working	wraps	103	cas_int.c:246 cas_int.c:280 cas_int.c:936	Integrated:
@@ -543,19 +543,12 @@ Working	wraps	79	letters.c:50 letters.c:56	 (stored)
 Working	wraps	150	letters.c:56	 (nothing stored)
 Working	wraps	84	stat.c:1648 stattests.c:546 x_solve.c:1331 +2	Reject H0
 Working	wraps	140	stat.c:1648 stattests.c:546 x_solve.c:1331 +2	Do not reject H0
-Working	wraps	157	x_alg.c:145 x_alg.c:145	No value does this
-Working	wraps	180	x_alg.c:524	Solve them together:
-Working	wraps	119	x_alg.c:534	The equation:
-Working	wraps	104	x_alg.c:540	Factorised:
-Working	wraps	174	x_alg.c:551	Going down, f'(x)<0:
-Working	wraps	152	x_alg.c:552	Going up, f'(x)>0:
-Working	wraps	176	x_alg.c:768	Make it the subject:
-Working	wraps	156	x_alg.c:837	Does not converge
-Working	wraps	188	x_alg.c:1197	Copy the proof below:
-Working	wraps	195	x_alg.c:1228	They do not meet there
-Working	wraps	209	x_alg.c:1272	There are such numbers:
-Working	wraps	194	x_alg.c:1272	the statement is false
-Working	wraps	212	x_alg.c:1275	No pair works, so proved
+Working	wraps	180	x_alg.c:573	Solve them together:
+Working	wraps	119	x_alg.c:583	The equation:
+Working	wraps	104	x_alg.c:589	Factorised:
+Working	wraps	174	x_alg.c:600	Going down, f'(x)<0:
+Working	wraps	152	x_alg.c:601	Going up, f'(x)>0:
+Working	wraps	176	x_alg.c:817	Make it the subject:
 Working	wraps	258	x_basen.c:514	Range of %d-bit %s: %s to %s
 Working	wraps	382	x_basen.c:549	Sign bit 1: negative. Magnitude = %s, so %s
 Working	wraps	257	x_basen.c:550	Sign bit 0: positive. %s = %s
@@ -1025,38 +1018,6 @@ help	wraps	384	onboard.c:232	Plain Casio: [HOME] [TOOLS] [OK], then [HOME]
 help	wraps	353	onboard.c:233	Back: [TOOLS] on Casio's HOME, then [EXE]
 help	wraps	337	onboard.c:234	Leave CG100+, start it on Casio's HOME
 help	wraps	250	onboard.c:235	Practise on Casio's own apps
-help	wraps	180	x_alg.c:170	Where the point goes
-help	wraps	199	x_alg.c:264	Work out g first, then f
-help	wraps	135	x_alg.c:264	Put the value in
-help	wraps	256	x_alg.c:279	fg(x): g goes in place of x in f
-help	wraps	119	x_alg.c:286	The range of f
-help	wraps	366	x_alg.c:302	The inverse undoes f: solve f(x)=the value
-help	wraps	313	x_alg.c:313	Let y=f(x), make x the subject, swap
-help	wraps	218	x_alg.c:347	The range of g goes into f
-help	wraps	277	x_alg.c:354	The range of g is the domain of g
-help	wraps	312	x_alg.c:482	Put the given values in the equation
-help	wraps	294	x_alg.c:549	From the sketch: gradient and y=k
-help	wraps	145	x_alg.c:560	Use the equation
-help	wraps	159	x_alg.c:576	Is the model good?
-help	wraps	343	x_alg.c:649	Distance between the centres and radii
-help	wraps	271	x_alg.c:699	Put one equation into the other
-help	wraps	197	x_alg.c:709	Everything on one side
-help	wraps	148	x_alg.c:873	The common ratio
-help	wraps	198	x_alg.c:873	The common difference
-help	wraps	239	x_alg.c:878	The sum of the first n terms
-help	wraps	273	x_alg.c:891	Its greatest value: R cos(x-\xe6@)
-help	wraps	311	x_alg.c:903	Geometric: the same ratio each time
-help	wraps	281	x_alg.c:903	Arithmetic: the same difference
-help	wraps	276	x_alg.c:964	The terms with that angle put in
-help	wraps	258	x_alg.c:1011 x_solve.c:3686	Each term from the one before
-help	wraps	215	x_alg.c:1047	The terms and their sums
-help	wraps	137	x_alg.c:1125	The laws of logs
-help	wraps	339	x_alg.c:1161	Integrate each part from the known one
-help	wraps	201	x_alg.c:1195	Proof by contradiction
-help	wraps	229	x_alg.c:1195	Proof: write the sum twice
-help	wraps	297	x_alg.c:1206	From what is given to what to show
-help	wraps	181	x_alg.c:1225	Put x into each curve
-help	wraps	315	x_alg.c:1256	Assume there are, and try every pair
 help	wraps	36	x_basen.c:608 x_basen.c:754 x_basen.c:1099	Flip
 help	wraps	48	x_basen.c:609 x_basen.c:755 x_basen.c:1100	Add 1
 help	wraps	48	x_basen.c:762	Carry
@@ -1538,6 +1499,8 @@ reason	wraps	235	sheet_calc.c:421 sheet_calc.c:427 sheet_calc.c:442	The range ho
 reason	wraps	532	stattests.c:392	A value is out of range: check n, x, the s.d., p0, df or C-Level
 reason	wraps	458	stattests.c:394	The lists (or the matrix) are not the sizes this needs
 reason	wraps	459	stattests.c:396	The data give no answer: too few values, or no spread
+reason	wraps	119	x_alg.c:1358 x_eqx.c:1936 x_eqx.c:1975 +101	Missing Value
+reason	wraps	172	x_alg.c:1358	Too large to work on
 reason	wraps	233	x_mech.c:290	A number, or empty to keep 
 reason	wraps	196	x_mech.c:292	Its angle: from 0 to 90
 reason	wraps	108	x_mech.c:292	From 0 to 90
@@ -1923,8 +1886,8 @@ row	250	309	cas_cmd.c:1538	dtable((x values), (probabilities))
 row	250	401	cas_cmd.c:1544	Two lists of the same length; at most 2 letters
 row	250	145	cas_cmd.c:1552	cpdf(f, from, to)
 row	250	413	cas_cmd.c:1555	No exact integral, or no k that makes the total 1
-row	250	255	cas_cmd.c:1578 cas_cmd.c:1766 x_alg.c:189 +2	The domain: like x>2 or 0<x<4
-row	250	127	cas_cmd.c:1584 x_alg.c:214	No range found
+row	250	255	cas_cmd.c:1578 cas_cmd.c:1766 x_alg.c:238 +2	The domain: like x>2 or 0<x<4
+row	250	127	cas_cmd.c:1584 x_alg.c:263	No range found
 row	250	221	cas_cmd.c:1588	compose(outer g, inner f)
 row	250	161	cas_cmd.c:1594	Cannot put f into g
 row	250	173	cas_cmd.c:1600 cas_tools.c:2729	No derivative found
@@ -1946,7 +1909,7 @@ row	250	126	cas_cmd.c:1719 cas_cmd.c:1732	No finite limit
 row	250	122	cas_cmd.c:1721 cas_cmd.c:1733	No limit found
 row	250	299	cas_cmd.c:1733	limit(f, value) or limit(f, x, value)
 row	250	247	cas_cmd.c:1747	A value, or f's domain: 0<x<4
-row	250	208	cas_cmd.c:1755 x_alg.c:301	f never takes that value
+row	250	208	cas_cmd.c:1755 x_alg.c:350	f never takes that value
 row	250	225	cas_cmd.c:1770	Cannot make x the subject
 row	250	296	cas_cmd.c:1779	No two logs of one base to combine
 row	250	193	cas_cmd.c:1779	No ln terms to combine
@@ -2028,7 +1991,7 @@ row	250	225	cas_int.c:1809	They never meet before To
 row	250	96	cas_int.c:1883	Meet at x = 
 row	250	210	cas_int.c:1910	Curve and Line: in x only
 row	250	166	cas_int.c:1913	Fill in From= or To=
-row	250	154	cas_int.c:1915 cas_int.c:1921 x_alg.c:677	From, To: numbers
+row	250	154	cas_int.c:1915 cas_int.c:1921 x_alg.c:726	From, To: numbers
 row	250	223	cas_int.c:1922	To must be more than From
 row	250	293	cas_int.c:1925	Curve undefined between From, To
 row	250	251	cas_int.c:1934	Not one height at From and To
@@ -2177,7 +2140,7 @@ row	250	63	cas_tools.c:3011	End x =
 row	250	104	cas_tools.c:3011	Turns at x = 
 row	250	78	cas_tools.c:3042	all real x
 row	250	125	cas_tools.c:3049	all real values
-row	250	174	cas_tools.c:3141 x_alg.c:320	f is not one-to-one:
+row	250	174	cas_tools.c:3141 x_alg.c:369	f is not one-to-one:
 row	250	226	cas_tools.c:3199	Domain of f\xe5\xca = range of f:
 row	250	228	cas_tools.c:3202	Range of f\xe5\xca = domain of f:
 row	250	401	cas_tools.c:3839	\x060 = \x061 (positive root: \x060 \x12 0 for %s \x10 T \x10 %s)
@@ -2797,7 +2760,7 @@ row	250	37	mytheme.c:518	Exit
 row	250	98	mytheme.c:571	Theme Name
 row	250	89	mytheme.c:592	Don't Save
 row	250	105	mytheme.c:593	Save Theme?
-row	250	39	numineq.c:233 numineq.c:238 x_alg.c:651 +3	 and 
+row	250	39	numineq.c:233 numineq.c:238 x_alg.c:700 +3	 and 
 row	250	227	numineq.c:548	A coefficient must be real
 row	250	224	numineq.c:683 x_eqx.c:4274	The first coefficient is 0
 row	250	222	numineq.c:683	The numbers are too large
@@ -3088,214 +3051,252 @@ row	250	78	varmenu.c:144	List %d:
 row	250	70	varmenu.c:153	%s Ans: 
 row	250	59	varmenu.c:216	%s Ans
 row	250	324	website.c:126	https://wes.casio.com/calc/cg/?q=
-row	250	143	x_alg.c:43 x_alg.c:511 x_alg.c:816 +21	Check each field
-row	250	196	x_alg.c:86 x_alg.c:90 x_eqx.c:2543 +2	Type the point as (x,y)
-row	250	275	x_alg.c:172	f(|x|) has no image of this point
-row	250	441	x_alg.c:172	Type it like 3F(x-2)+1:\nF: ALPHA, then the bracket
-row	250	61	x_alg.c:173	Image: 
-row	250	239	x_alg.c:204	The domain's ends: numbers
-row	250	208	x_alg.c:248	f(x): x and numbers only
-row	250	94	x_alg.c:252 x_solve.c:1003	Fill in g(x)
-row	250	209	x_alg.c:254	g(x): x and numbers only
-row	250	175	x_alg.c:258	Fill in the value of x
-row	250	97	x_alg.c:260 x_alg.c:1221 x_solve.c:1582	x: a number
-row	250	171	x_alg.c:267	g has no value there
-row	250	170	x_alg.c:271	f has no value there
-row	250	147	x_alg.c:278	Can't put g into f
-row	250	253	x_alg.c:295	Can't solve f(x)=that exactly
-row	250	166	x_alg.c:303	f() = x means f(x) = 
-row	250	251	x_alg.c:308	Two values: fill in f's domain
-row	250	61	x_alg.c:309	Value= 
-row	250	203	x_alg.c:316	No inverse found: is f's
-row	250	148	x_alg.c:316	domain filled in?
-row	250	149	x_alg.c:320	fill in its domain
-row	250	71	x_alg.c:325 x_alg.c:333	Domain: 
-row	250	192	x_alg.c:333	The bottom can't be 0:
-row	250	148	x_alg.c:337	Fill in f's domain
-row	250	149	x_alg.c:353	Fill in g's domain
-row	250	122	x_alg.c:360	so  goes into f
-row	250	289	x_alg.c:363	g's range has a gap: too hard here
-row	250	184	x_alg.c:379	One point in each row
-row	250	274	x_alg.c:387	A letter that is not in the model
-row	250	175	x_alg.c:391	Type it like (2,2.6)
-row	250	169	x_alg.c:460	Fill in the equation
-row	250	222	x_alg.c:462	The equation: like H=AT+B
-row	250	282	x_alg.c:468	Its subject first: H=..., H=...
-row	250	248	x_alg.c:473	Name the letters: T=2,H=2.6
-row	250	144	x_alg.c:477 x_alg.c:1077 x_formula.c:4149 +1	Too many letters
-row	250	186	x_alg.c:480	No letter to find in it
-row	250	227	x_alg.c:492	Type both values: (2,2.6)
-row	250	247	x_alg.c:502	A turning point needs y=...
-row	250	235	x_alg.c:503	Turning point: gradient 0.
-row	250	160	x_alg.c:506	It can't turn there
-row	250	201	x_alg.c:512	Fill in the points given
-row	250	210	x_alg.c:513	Not enough given to find
-row	250	107	x_alg.c:513	every letter
-row	250	212	x_alg.c:514	No single answer fits all
-row	250	142	x_alg.c:514	the values given
-row	250	489	x_alg.c:553	y=k is a horizontal line. Above the maximum or below the
-row	250	326	x_alg.c:554	minimum it meets the curve only once:
-row	250	52	x_alg.c:555	Once: 
-row	250	182	x_alg.c:566	No single value there
-row	250	175	x_alg.c:572	Real value: a number
-row	250	260	x_alg.c:577	Model %s, real value %s: %sut
-row	250	282	x_alg.c:579	Close, so a good (reliable) model
-row	250	256	x_alg.c:579	Not close, so not a good model
-row	250	267	x_alg.c:579	Some way out: a fair model only
-row	250	94	x_alg.c:637 x_eqx.c:589	Two points
-row	250	83	x_alg.c:637	One point
-row	250	82	x_alg.c:637	No points
-row	250	155	x_alg.c:637	At least one point
-row	250	514	x_alg.c:644	One circle must be all numbers,\nthe other radius the letter
-row	250	281	x_alg.c:645	The radius: the letter on its own
-row	250	75	x_alg.c:650	Centres:
-row	250	91	x_alg.c:650	(, ) and (, )
-row	250	54	x_alg.c:651	Radii:
-row	250	157	x_alg.c:655	Touching outside:
-row	250	146	x_alg.c:656	Touching inside:
-row	250	329	x_alg.c:657	(d is less than : inside when -r = , r = )
-row	250	294	x_alg.c:658	The same centre: they never cross
-row	250	280	x_alg.c:659	The letter is the radius squared
-row	250	347	x_alg.c:665	Two points: the radius is between these
-row	250	168	x_alg.c:682	Type two equations
-row	250	104	x_alg.c:686	x is missing
-row	250	204	x_alg.c:688	Type the letter to find:
-row	250	133	x_alg.c:688	k is ALPHA and (
-row	250	238	x_alg.c:689 x_alg.c:1008	One letter to find, not more
-row	250	246	x_alg.c:706	One of them must give y=...
-row	250	216	x_alg.c:712	Fill in Equation 2 as well
-row	250	189	x_alg.c:713	Meets the x-axis: y=0
-row	250	179	x_alg.c:733	Two points: b-4ac>0
-row	250	169	x_alg.c:733	One point: b-4ac=0
-row	250	167	x_alg.c:733	No points: b-4ac<0
-row	250	179	x_alg.c:733	At least one: b-4ac0
-row	250	261	x_alg.c:745 x_alg.c:748	Can't solve that for the letter
-row	250	234	x_alg.c:754	Can't be sure of the answer
-row	250	204	x_alg.c:758	  : then there is no  term
-row	250	34	x_alg.c:759	but 
-row	250	456	x_alg.c:765	Can't work this one out:\nthe letter comes in squared
-row	250	288	x_alg.c:767	Can't make the letter the subject
-row	250	463	x_alg.c:769	Count where the horizontal line y=k meets this graph:
-row	250	198	x_alg.c:771	Can't work this one out
-row	250	64	x_alg.c:773	%s for:
-row	250	205	x_alg.c:823	-1<r<1, so it converges
-row	250	145	x_alg.c:826	Sum to infinity= 
-row	250	406	x_alg.c:837	r is not between -1 and 1: it does not converge
-row	250	137	x_alg.c:845	Sum of n terms= 
-row	250	246	x_alg.c:855	Number of terms: 1, 2, 3 ...
-row	250	242	x_alg.c:858	The letter's value: a number
-row	250	217	x_alg.c:862	The terms have no letter:
-row	250	195	x_alg.c:862	use the Formula Solver
-row	250	282	x_alg.c:863	One letter in the terms, not more
-row	250	265	x_alg.c:876	Sum: for arithmetic terms only
-row	250	46	x_alg.c:881	Sum= 
-row	250	92	x_alg.c:893	tan \xe6@ =  \xb9 
-row	250	346	x_alg.c:894	Greatest when x=\xe6@, where cos(x-\xe6@)=1
-row	250	127	x_alg.c:896	Greatest sum= 
-row	250	125	x_alg.c:897	in degrees, at 
-row	250	123	x_alg.c:897	in radians, at 
-row	250	216	x_alg.c:912	As powers of one number:
-row	250	326	x_alg.c:913	u\xe5\xd2u\xe5\xd1 = u\xe5\xd3u\xe5\xd2: subtract the powers
-row	250	369	x_alg.c:939	Can't make one equation in\nsin or cos of it
-row	250	219	x_alg.c:941	tan=sin\xb9cos: cos cancels
-row	250	187	x_alg.c:945	Can't solve it exactly
-row	250	251	x_alg.c:948	 = : no, it is between -1 and 1
-row	250	157	x_alg.c:951	No angle does this
-row	250	326	x_alg.c:954	Give the angle in Letter= for the sums
-row	250	426	x_alg.c:961	That angle does not solve it\n(degrees: SETTINGS)
-row	250	424	x_alg.c:961	That angle does not solve it\n(radians: SETTINGS)
-row	250	225	x_alg.c:973 x_alg.c:1041	No real value of the letter
-row	250	240	x_alg.c:978	That value does not solve it
-row	250	191	x_alg.c:984	Value %d of the letter
-row	250	84	x_alg.c:984	The terms
-row	250	128	x_alg.c:990	Not a sequence
-row	250	329	x_alg.c:993	Converges: only the value with -1<r<1
-row	250	375	x_alg.c:1005	Next term: in U, e.g. KU-5\n(U: ALPHA and 1)
-row	250	266	x_alg.c:1033 x_solve.c:3854	Fill in what the question gives
-row	250	90	x_alg.c:1036	Their sum:
-row	250	198	x_alg.c:1044	No value with that sign
-row	250	126	x_alg.c:1045	It is positive:
-row	250	127	x_alg.c:1045	It is negative:
-row	250	165	x_alg.c:1054	u\xe5%s = , sum so far 
-row	250	223	x_alg.c:1071	Base: a whole number, or e
-row	250	206	x_alg.c:1078	a= and b= need x in them
-row	250	217	x_alg.c:1091 x_solve.c:2665	Logs need values above 0
-row	250	203	x_alg.c:1095	a and b are the same log
-row	250	132	x_alg.c:1098	a= needs x in it
-row	250	236	x_alg.c:1106 x_alg.c:1110	It is not made of those logs
-row	250	401	x_alg.c:1135	log of a product: add. Of a quotient: subtract
-row	250	202	x_alg.c:1149 x_alg.c:1150	A power comes in front:
-row	250	383	x_alg.c:1156	Only for one known integral:\nleave b= empty
-row	250	158	x_alg.c:1157	Fill in From and To
-row	250	68	x_alg.c:1160	Inside: 
-row	250	83	x_alg.c:1162	A number:
-row	250	100	x_alg.c:1163 x_alg.c:1163	Total =  +  = 
-row	250	87	x_alg.c:1164	Integral= 
-row	250	507	x_alg.c:1179	Assume the opposite: pq is even, but p and q are both odd.
-row	250	397	x_alg.c:1179	Let p=2m+1 and q=2n+1 (m, n whole numbers).
-row	250	270	x_alg.c:1180	= 2(2mn+m+n)+1, which is odd.
-row	250	282	x_alg.c:1180	But pq is even: a contradiction.
-row	250	293	x_alg.c:1180	So at least one of p and q is even.
-row	250	389	x_alg.c:1181	Assume the opposite: n is even, but n is odd.
-row	250	272	x_alg.c:1181	Let n=2k+1 (k a whole number).
-row	250	248	x_alg.c:1182	= 2(2k+2k)+1, which is odd.
-row	250	270	x_alg.c:1182	But n is even: a contradiction.
-row	250	112	x_alg.c:1182	So n is even.
-row	250	312	x_alg.c:1183	Assume the opposite: 2 is rational.
-row	250	448	x_alg.c:1183	Then 2 = a\xb9b, whole numbers with no common factor.
-row	250	217	x_alg.c:1183	Square: 2 = a\xb9b, so a = 2b
-row	250	305	x_alg.c:1184	So a is even, so a is even: let a=2c.
-row	250	281	x_alg.c:1184	4c = 2b, so b = 2c: b is even too.
-row	250	432	x_alg.c:1184	Both even: a common factor of 2, a contradiction.
-row	250	164	x_alg.c:1184	So 2 is irrational.
-row	250	461	x_alg.c:1185	Assume the opposite: there are finitely many primes,
-row	250	298	x_alg.c:1185	p\xe5\xd1, p\xe5\xd2, ..., p\xe5\xde, and no others.
-row	250	256	x_alg.c:1185	Let N = p\xe5\xd1  p\xe5\xd2  ...  p\xe5\xde + 1.
-row	250	392	x_alg.c:1186	Dividing N by any of them leaves remainder 1,
-row	250	278	x_alg.c:1186	so none of them is a factor of N.
-row	250	435	x_alg.c:1186	So N is prime, or has a prime factor not in the list:
-row	250	474	x_alg.c:1186	a contradiction. So there are infinitely many primes.
-row	250	421	x_alg.c:1187	Backwards: S = (a+(n-1)d) + (a+(n-2)d) + ... + a
-row	250	463	x_alg.c:1187	Add the two, term by term: each pair makes 2a+(n-1)d
-row	250	316	x_alg.c:1188	There are n pairs: 2S = n(2a+(n-1)d)
-row	250	235	x_alg.c:1189	S = a + ar + ar + ... + arn-1
-row	250	268	x_alg.c:1189	Times r: rS = ar + ar + ... + arn
-row	250	363	x_alg.c:1189	Subtract: S - rS = a - arn (the rest cancel)
-row	250	169	x_alg.c:1192	At least one is even
-row	250	128	x_alg.c:1192 x_eqx.c:849	2 is irrational
-row	250	221	x_alg.c:1192	There are infinitely many
-row	250	213	x_alg.c:1202	Fill in both inequalities
-row	250	177	x_alg.c:1205	Type both with < or >
-row	250	264	x_alg.c:1209	Can't get from one to the other
-row	250	210	x_alg.c:1215	Fill in both curves and x
-row	250	167	x_alg.c:1222	Curves: y= in x only
-row	250	224	x_alg.c:1224	A curve has no value there
-row	250	72	x_alg.c:1226	Curve 1:
-row	250	72	x_alg.c:1227	Curve 2:
-row	250	364	x_alg.c:1228	Different y values: they do not meet there
-row	250	369	x_alg.c:1229	The same y at x = , so the curves meet at (, )
-row	250	112	x_alg.c:1230	They meet at 
-row	250	216	x_alg.c:1234	Fill in both brackets and
-row	250	95	x_alg.c:1234	the number
-row	250	182	x_alg.c:1238	The number: 1 to 200
-row	250	238	x_alg.c:1241 x_alg.c:1242	Two letters in the brackets
-row	250	217	x_alg.c:1247 x_alg.c:1251	Each bracket: like 3x+2Y
-row	250	221	x_alg.c:1254	The brackets are parallel
-row	250	417	x_alg.c:1257	Assume positive whole numbers do make it true.
-row	250	224	x_alg.c:1258	One bracket must be a sum
-row	250	195	x_alg.c:1258	(positive), like 3x+2Y
-row	250	315	x_alg.c:1259 x_alg.c:1259	() is positive, so () is positive too.
-row	250	166	x_alg.c:1260	Both are factors of
-row	250	166	x_alg.c:1270	 = ,  = : they do work
-row	250	210	x_alg.c:1270	 = ,  = : not both positive
-row	250	215	x_alg.c:1270	 = ,  = : not whole numbers
-row	250	278	x_alg.c:1273	No pair works: a contradiction.
-row	250	394	x_alg.c:1274	So there are no such positive whole numbers.
-row	250	59	x_alg.c:1283	Given: 
-row	250	53	x_alg.c:1283	Show: 
-row	250	89	x_alg.c:1284	Curve 1 y=
-row	250	89	x_alg.c:1284	Curve 2 y=
-row	250	172	x_alg.c:1307	Too large to work on
+row	250	143	x_alg.c:80 x_alg.c:560 x_alg.c:865 +21	Check each field
+row	250	196	x_alg.c:135 x_alg.c:139 x_eqx.c:2543 +2	Type the point as (x,y)
+row	250	157	x_alg.c:194 x_alg.c:194	No value does this
+row	250	180	x_alg.c:219	Where the point goes
+row	250	275	x_alg.c:221	f(|x|) has no image of this point
+row	250	441	x_alg.c:221	Type it like 3F(x-2)+1:\nF: ALPHA, then the bracket
+row	250	61	x_alg.c:222	Image: 
+row	250	239	x_alg.c:253	The domain's ends: numbers
+row	250	208	x_alg.c:297	f(x): x and numbers only
+row	250	94	x_alg.c:301 x_solve.c:1003	Fill in g(x)
+row	250	209	x_alg.c:303	g(x): x and numbers only
+row	250	175	x_alg.c:307	Fill in the value of x
+row	250	97	x_alg.c:309 x_alg.c:1270 x_solve.c:1582	x: a number
+row	250	199	x_alg.c:313	Work out g first, then f
+row	250	135	x_alg.c:313	Put the value in
+row	250	171	x_alg.c:316	g has no value there
+row	250	170	x_alg.c:320	f has no value there
+row	250	147	x_alg.c:327	Can't put g into f
+row	250	256	x_alg.c:328	fg(x): g goes in place of x in f
+row	250	119	x_alg.c:335	The range of f
+row	250	253	x_alg.c:344	Can't solve f(x)=that exactly
+row	250	366	x_alg.c:351	The inverse undoes f: solve f(x)=the value
+row	250	166	x_alg.c:352	f() = x means f(x) = 
+row	250	251	x_alg.c:357	Two values: fill in f's domain
+row	250	61	x_alg.c:358	Value= 
+row	250	313	x_alg.c:362	Let y=f(x), make x the subject, swap
+row	250	203	x_alg.c:365	No inverse found: is f's
+row	250	148	x_alg.c:365	domain filled in?
+row	250	149	x_alg.c:369	fill in its domain
+row	250	71	x_alg.c:374 x_alg.c:382	Domain: 
+row	250	192	x_alg.c:382	The bottom can't be 0:
+row	250	148	x_alg.c:386	Fill in f's domain
+row	250	218	x_alg.c:396	The range of g goes into f
+row	250	149	x_alg.c:402	Fill in g's domain
+row	250	277	x_alg.c:403	The range of g is the domain of g
+row	250	122	x_alg.c:409	so  goes into f
+row	250	289	x_alg.c:412	g's range has a gap: too hard here
+row	250	184	x_alg.c:428	One point in each row
+row	250	274	x_alg.c:436	A letter that is not in the model
+row	250	175	x_alg.c:440	Type it like (2,2.6)
+row	250	169	x_alg.c:509	Fill in the equation
+row	250	222	x_alg.c:511	The equation: like H=AT+B
+row	250	282	x_alg.c:517	Its subject first: H=..., H=...
+row	250	248	x_alg.c:522	Name the letters: T=2,H=2.6
+row	250	144	x_alg.c:526 x_alg.c:1126 x_formula.c:4149 +1	Too many letters
+row	250	186	x_alg.c:529	No letter to find in it
+row	250	312	x_alg.c:531	Put the given values in the equation
+row	250	227	x_alg.c:541	Type both values: (2,2.6)
+row	250	247	x_alg.c:551	A turning point needs y=...
+row	250	235	x_alg.c:552	Turning point: gradient 0.
+row	250	160	x_alg.c:555	It can't turn there
+row	250	201	x_alg.c:561	Fill in the points given
+row	250	210	x_alg.c:562	Not enough given to find
+row	250	107	x_alg.c:562	every letter
+row	250	212	x_alg.c:563	No single answer fits all
+row	250	142	x_alg.c:563	the values given
+row	250	294	x_alg.c:598	From the sketch: gradient and y=k
+row	250	489	x_alg.c:602	y=k is a horizontal line. Above the maximum or below the
+row	250	326	x_alg.c:603	minimum it meets the curve only once:
+row	250	52	x_alg.c:604	Once: 
+row	250	145	x_alg.c:609	Use the equation
+row	250	182	x_alg.c:615	No single value there
+row	250	175	x_alg.c:621	Real value: a number
+row	250	159	x_alg.c:625	Is the model good?
+row	250	260	x_alg.c:626	Model %s, real value %s: %sut
+row	250	282	x_alg.c:628	Close, so a good (reliable) model
+row	250	256	x_alg.c:628	Not close, so not a good model
+row	250	267	x_alg.c:628	Some way out: a fair model only
+row	250	94	x_alg.c:686 x_eqx.c:589	Two points
+row	250	83	x_alg.c:686	One point
+row	250	82	x_alg.c:686	No points
+row	250	155	x_alg.c:686	At least one point
+row	250	514	x_alg.c:693	One circle must be all numbers,\nthe other radius the letter
+row	250	281	x_alg.c:694	The radius: the letter on its own
+row	250	343	x_alg.c:698	Distance between the centres and radii
+row	250	75	x_alg.c:699	Centres:
+row	250	91	x_alg.c:699	(, ) and (, )
+row	250	54	x_alg.c:700	Radii:
+row	250	157	x_alg.c:704	Touching outside:
+row	250	146	x_alg.c:705	Touching inside:
+row	250	329	x_alg.c:706	(d is less than : inside when -r = , r = )
+row	250	294	x_alg.c:707	The same centre: they never cross
+row	250	280	x_alg.c:708	The letter is the radius squared
+row	250	347	x_alg.c:714	Two points: the radius is between these
+row	250	168	x_alg.c:731	Type two equations
+row	250	104	x_alg.c:735	x is missing
+row	250	204	x_alg.c:737	Type the letter to find:
+row	250	133	x_alg.c:737	k is ALPHA and (
+row	250	238	x_alg.c:738 x_alg.c:1057	One letter to find, not more
+row	250	271	x_alg.c:748	Put one equation into the other
+row	250	246	x_alg.c:755	One of them must give y=...
+row	250	197	x_alg.c:758	Everything on one side
+row	250	216	x_alg.c:761	Fill in Equation 2 as well
+row	250	189	x_alg.c:762	Meets the x-axis: y=0
+row	250	179	x_alg.c:782	Two points: b-4ac>0
+row	250	169	x_alg.c:782	One point: b-4ac=0
+row	250	167	x_alg.c:782	No points: b-4ac<0
+row	250	179	x_alg.c:782	At least one: b-4ac0
+row	250	261	x_alg.c:794 x_alg.c:797	Can't solve that for the letter
+row	250	234	x_alg.c:803	Can't be sure of the answer
+row	250	204	x_alg.c:807	  : then there is no  term
+row	250	34	x_alg.c:808	but 
+row	250	456	x_alg.c:814	Can't work this one out:\nthe letter comes in squared
+row	250	288	x_alg.c:816	Can't make the letter the subject
+row	250	463	x_alg.c:818	Count where the horizontal line y=k meets this graph:
+row	250	198	x_alg.c:820	Can't work this one out
+row	250	64	x_alg.c:822	%s for:
+row	250	205	x_alg.c:872	-1<r<1, so it converges
+row	250	145	x_alg.c:875	Sum to infinity= 
+row	250	406	x_alg.c:886	r is not between -1 and 1: it does not converge
+row	250	156	x_alg.c:886	Does not converge
+row	250	137	x_alg.c:894	Sum of n terms= 
+row	250	246	x_alg.c:904	Number of terms: 1, 2, 3 ...
+row	250	242	x_alg.c:907	The letter's value: a number
+row	250	217	x_alg.c:911	The terms have no letter:
+row	250	195	x_alg.c:911	use the Formula Solver
+row	250	282	x_alg.c:912	One letter in the terms, not more
+row	250	148	x_alg.c:922	The common ratio
+row	250	198	x_alg.c:922	The common difference
+row	250	265	x_alg.c:925	Sum: for arithmetic terms only
+row	250	239	x_alg.c:927	The sum of the first n terms
+row	250	46	x_alg.c:930	Sum= 
+row	250	273	x_alg.c:940	Its greatest value: R cos(x-\xe6@)
+row	250	92	x_alg.c:942	tan \xe6@ =  \xb9 
+row	250	346	x_alg.c:943	Greatest when x=\xe6@, where cos(x-\xe6@)=1
+row	250	127	x_alg.c:945	Greatest sum= 
+row	250	125	x_alg.c:946	in degrees, at 
+row	250	123	x_alg.c:946	in radians, at 
+row	250	311	x_alg.c:952	Geometric: the same ratio each time
+row	250	281	x_alg.c:952	Arithmetic: the same difference
+row	250	216	x_alg.c:961	As powers of one number:
+row	250	326	x_alg.c:962	u\xe5\xd2u\xe5\xd1 = u\xe5\xd3u\xe5\xd2: subtract the powers
+row	250	369	x_alg.c:988	Can't make one equation in\nsin or cos of it
+row	250	219	x_alg.c:990	tan=sin\xb9cos: cos cancels
+row	250	187	x_alg.c:994	Can't solve it exactly
+row	250	251	x_alg.c:997	 = : no, it is between -1 and 1
+row	250	157	x_alg.c:1000	No angle does this
+row	250	326	x_alg.c:1003	Give the angle in Letter= for the sums
+row	250	426	x_alg.c:1010	That angle does not solve it\n(degrees: SETTINGS)
+row	250	424	x_alg.c:1010	That angle does not solve it\n(radians: SETTINGS)
+row	250	276	x_alg.c:1013	The terms with that angle put in
+row	250	225	x_alg.c:1022 x_alg.c:1090	No real value of the letter
+row	250	240	x_alg.c:1027	That value does not solve it
+row	250	191	x_alg.c:1033	Value %d of the letter
+row	250	84	x_alg.c:1033	The terms
+row	250	128	x_alg.c:1039	Not a sequence
+row	250	329	x_alg.c:1042	Converges: only the value with -1<r<1
+row	250	375	x_alg.c:1054	Next term: in U, e.g. KU-5\n(U: ALPHA and 1)
+row	250	258	x_alg.c:1060 x_solve.c:3686	Each term from the one before
+row	250	266	x_alg.c:1082 x_solve.c:3854	Fill in what the question gives
+row	250	90	x_alg.c:1085	Their sum:
+row	250	198	x_alg.c:1093	No value with that sign
+row	250	126	x_alg.c:1094	It is positive:
+row	250	127	x_alg.c:1094	It is negative:
+row	250	215	x_alg.c:1096	The terms and their sums
+row	250	165	x_alg.c:1103	u\xe5%s = , sum so far 
+row	250	223	x_alg.c:1120	Base: a whole number, or e
+row	250	206	x_alg.c:1127	a= and b= need x in them
+row	250	217	x_alg.c:1140 x_solve.c:2665	Logs need values above 0
+row	250	203	x_alg.c:1144	a and b are the same log
+row	250	132	x_alg.c:1147	a= needs x in it
+row	250	236	x_alg.c:1155 x_alg.c:1159	It is not made of those logs
+row	250	137	x_alg.c:1174	The laws of logs
+row	250	401	x_alg.c:1184	log of a product: add. Of a quotient: subtract
+row	250	202	x_alg.c:1198 x_alg.c:1199	A power comes in front:
+row	250	383	x_alg.c:1205	Only for one known integral:\nleave b= empty
+row	250	158	x_alg.c:1206	Fill in From and To
+row	250	68	x_alg.c:1209	Inside: 
+row	250	339	x_alg.c:1210	Integrate each part from the known one
+row	250	83	x_alg.c:1211	A number:
+row	250	100	x_alg.c:1212 x_alg.c:1212	Total =  +  = 
+row	250	87	x_alg.c:1213	Integral= 
+row	250	507	x_alg.c:1228	Assume the opposite: pq is even, but p and q are both odd.
+row	250	397	x_alg.c:1228	Let p=2m+1 and q=2n+1 (m, n whole numbers).
+row	250	270	x_alg.c:1229	= 2(2mn+m+n)+1, which is odd.
+row	250	282	x_alg.c:1229	But pq is even: a contradiction.
+row	250	293	x_alg.c:1229	So at least one of p and q is even.
+row	250	389	x_alg.c:1230	Assume the opposite: n is even, but n is odd.
+row	250	272	x_alg.c:1230	Let n=2k+1 (k a whole number).
+row	250	248	x_alg.c:1231	= 2(2k+2k)+1, which is odd.
+row	250	270	x_alg.c:1231	But n is even: a contradiction.
+row	250	112	x_alg.c:1231	So n is even.
+row	250	312	x_alg.c:1232	Assume the opposite: 2 is rational.
+row	250	448	x_alg.c:1232	Then 2 = a\xb9b, whole numbers with no common factor.
+row	250	217	x_alg.c:1232	Square: 2 = a\xb9b, so a = 2b
+row	250	305	x_alg.c:1233	So a is even, so a is even: let a=2c.
+row	250	281	x_alg.c:1233	4c = 2b, so b = 2c: b is even too.
+row	250	432	x_alg.c:1233	Both even: a common factor of 2, a contradiction.
+row	250	164	x_alg.c:1233	So 2 is irrational.
+row	250	461	x_alg.c:1234	Assume the opposite: there are finitely many primes,
+row	250	298	x_alg.c:1234	p\xe5\xd1, p\xe5\xd2, ..., p\xe5\xde, and no others.
+row	250	256	x_alg.c:1234	Let N = p\xe5\xd1  p\xe5\xd2  ...  p\xe5\xde + 1.
+row	250	392	x_alg.c:1235	Dividing N by any of them leaves remainder 1,
+row	250	278	x_alg.c:1235	so none of them is a factor of N.
+row	250	435	x_alg.c:1235	So N is prime, or has a prime factor not in the list:
+row	250	474	x_alg.c:1235	a contradiction. So there are infinitely many primes.
+row	250	421	x_alg.c:1236	Backwards: S = (a+(n-1)d) + (a+(n-2)d) + ... + a
+row	250	463	x_alg.c:1236	Add the two, term by term: each pair makes 2a+(n-1)d
+row	250	316	x_alg.c:1237	There are n pairs: 2S = n(2a+(n-1)d)
+row	250	235	x_alg.c:1238	S = a + ar + ar + ... + arn-1
+row	250	268	x_alg.c:1238	Times r: rS = ar + ar + ... + arn
+row	250	363	x_alg.c:1238	Subtract: S - rS = a - arn (the rest cancel)
+row	250	169	x_alg.c:1241	At least one is even
+row	250	128	x_alg.c:1241 x_eqx.c:849	2 is irrational
+row	250	221	x_alg.c:1241	There are infinitely many
+row	250	201	x_alg.c:1244	Proof by contradiction
+row	250	229	x_alg.c:1244	Proof: write the sum twice
+row	250	188	x_alg.c:1246	Copy the proof below:
+row	250	213	x_alg.c:1251	Fill in both inequalities
+row	250	177	x_alg.c:1254	Type both with < or >
+row	250	297	x_alg.c:1255	From what is given to what to show
+row	250	264	x_alg.c:1258	Can't get from one to the other
+row	250	210	x_alg.c:1264	Fill in both curves and x
+row	250	167	x_alg.c:1271	Curves: y= in x only
+row	250	224	x_alg.c:1273	A curve has no value there
+row	250	181	x_alg.c:1274	Put x into each curve
+row	250	72	x_alg.c:1275	Curve 1:
+row	250	72	x_alg.c:1276	Curve 2:
+row	250	364	x_alg.c:1277	Different y values: they do not meet there
+row	250	195	x_alg.c:1277	They do not meet there
+row	250	369	x_alg.c:1278	The same y at x = , so the curves meet at (, )
+row	250	112	x_alg.c:1279	They meet at 
+row	250	216	x_alg.c:1283	Fill in both brackets and
+row	250	95	x_alg.c:1283	the number
+row	250	182	x_alg.c:1287	The number: 1 to 200
+row	250	238	x_alg.c:1290 x_alg.c:1291	Two letters in the brackets
+row	250	217	x_alg.c:1296 x_alg.c:1300	Each bracket: like 3x+2Y
+row	250	221	x_alg.c:1303	The brackets are parallel
+row	250	315	x_alg.c:1305	Assume there are, and try every pair
+row	250	417	x_alg.c:1306	Assume positive whole numbers do make it true.
+row	250	224	x_alg.c:1307	One bracket must be a sum
+row	250	195	x_alg.c:1307	(positive), like 3x+2Y
+row	250	315	x_alg.c:1308 x_alg.c:1308	() is positive, so () is positive too.
+row	250	166	x_alg.c:1309	Both are factors of
+row	250	166	x_alg.c:1319	 = ,  = : they do work
+row	250	210	x_alg.c:1319	 = ,  = : not both positive
+row	250	215	x_alg.c:1319	 = ,  = : not whole numbers
+row	250	209	x_alg.c:1321	There are such numbers:
+row	250	194	x_alg.c:1321	the statement is false
+row	250	278	x_alg.c:1322	No pair works: a contradiction.
+row	250	394	x_alg.c:1323	So there are no such positive whole numbers.
+row	250	212	x_alg.c:1324	No pair works, so proved
+row	250	59	x_alg.c:1332	Given: 
+row	250	53	x_alg.c:1332	Show: 
+row	250	89	x_alg.c:1333	Curve 1 y=
+row	250	89	x_alg.c:1333	Curve 2 y=
 row	250	166	x_basen.c:39	Binary, Denary, Hex
 row	250	148	x_basen.c:39	Convert a Number
 row	250	72	x_basen.c:40 x_basen.c:54 x_basen.c:59 +2	Number=
@@ -4263,7 +4264,6 @@ row	250	133	x_eqx.c:1706	: any constants
 row	250	123	x_eqx.c:1706	: any constant
 row	250	128	x_eqx.c:1933	Fill in %s (%s)
 row	250	83	x_eqx.c:1934	Fill in %s
-row	250	119	x_eqx.c:1936 x_eqx.c:1975 x_eqx.c:1996 +101	Missing Value
 row	250	258	x_eqx.c:1975	Fill in both values, or neither
 row	250	260	x_eqx.c:1975 x_eqx.c:2004 x_solve.c:2158	Fill in both x and y, or neither
 row	250	266	x_eqx.c:1996	Fill in both y and y', or neither
@@ -5512,7 +5512,7 @@ search words	-	273	settings.c:837	3d dimensional graph axes axis
 search words	-	321	settings.c:837	3d dimensional graph box cube frame
 search words	-	295	settings.c:838	3d dimensional graph label labels
 search words	-	377	settings.c:838	3d dimensional graph plot line color colour
-search words	-	76	x_alg.c:1192	n is even
+search words	-	76	x_alg.c:1241	n is even
 search words	-	167	x_basen.c:504	sign and magnitude
 search words	-	184	x_eqx.c:267	decreasing with time
 search words	-	130	x_eqx.c:430	question gives
