@@ -34,6 +34,7 @@
 #include "py/emit.h"
 #include "py/compile.h"
 #include "py/runtime.h"
+#include "py/cstack.h"
 #include "py/asmbase.h"
 #include "py/nativeglue.h"
 #include "py/persistentcode.h"
@@ -2811,6 +2812,7 @@ static const compile_function_t compile_function[] = {
 };
 
 static void compile_node(compiler_t *comp, mp_parse_node_t pn) {
+    mp_cstack_check();      // (CG100+: 3000 brackets in brackets are an error, not a freeze)
     if (MP_PARSE_NODE_IS_NULL(pn)) {
         // pass
     } else if (MP_PARSE_NODE_IS_SMALL_INT(pn)) {

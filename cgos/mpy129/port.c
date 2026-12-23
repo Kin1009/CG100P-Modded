@@ -46,6 +46,7 @@ bool mpy129_start(void)
     mp_pystack_init(pystack, pystack + PYSTACK);
     gc_init(heap, heap + heap_n);
     mp_init();
+    MP_STATE_VM(mpy129_files) = NULL;   /* (what the last run left open was written; its memory is gone) */
     return true;
 }
 
@@ -135,12 +136,23 @@ bool mpy129_line(char const *line)
     return mpy_ok = ok;
 }
 
-void mpy129_out(char const *s, unsigned n) { mpy_app_out(s, n, err_out); }
+void mpy129_poll(void);
+void mpy129_out(char const *s, unsigned n)
+{
+    mpy_app_out(s, n, err_out);
+    mpy129_work(1 + n / 8);
+}
 
 void mpy129_poll(void)
 {
     mpy129_ticks = MICROPY_VM_HOOK_COUNT;
     if(mpy_app_ac()) mp_sched_keyboard_interrupt();
+}
+void mpy129_work(int n)
+{
+    if((mpy129_ticks -= n) > 0 || err_out) return;      /* (an error's words are told to the end) */
+    mpy129_poll();
+    mp_handle_pending(true);
 }
 
 int mpy129_readline(vstr_t *line, char const *prompt)

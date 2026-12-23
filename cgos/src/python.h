@@ -31,6 +31,7 @@ enum { PW_BUILTIN = 1, PW_MATH = 2, PW_SYMBOL = 4, PW_RANDOM = 8, PW_CASIOPLOT =
        PW_STATISTICS = 0x4000000, PW_STRING = 0x8000000, PW_STRUCT = 0x10000000, PW_SYS = 0x20000000, PW_OWN = 0x3ffffc00 };
 int py_words(void);
 bool py_word(int i, py_word_t *w);
+void py_words_free(void);               /* (what the + adds is on the heap from the first look on) */
 /* turtle.py, matplotlib\pyplot.py: Casio's own text of them, in the OS (NULL: not there) */
 char const *py_rom_file(char const *name, int *n);
 /* the names a file's text sets, for VARIABLE: the i-th into out ("f(,)"); false: no more */

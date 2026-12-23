@@ -107,6 +107,9 @@ void mpy129_out(char const *s, unsigned n);     /* port.c: a print */
 /* a running script looks at the keys now and then: AC stops it */
 extern int mpy129_ticks;
 void mpy129_poll(void);
+/* ... and in what runs for long with no line of the script: whole numbers of many figures, sum(range(10**9)), a long print,
+   a pattern that tries for ever; n: about a line of a script each */
+void mpy129_work(int n);
 #define MICROPY_VM_HOOK_COUNT 512
 #define MICROPY_VM_HOOK_LOOP if(--mpy129_ticks <= 0) mpy129_poll();
 

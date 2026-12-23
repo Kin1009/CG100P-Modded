@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <malloc.h>
 #include "../mpy129/mpy129.h"
 static char const *dir;
 static bool bol = true;
@@ -42,8 +43,18 @@ bool mpy_fs_closed(char const *p) { return false; }
 int main(int c, char **v)
 {
     dir = v[1];
-    if(!mpy129_start()) return 2;
-    for(int i = 2; i < c; i++) mpy129_line(v[i]);
-    mpy129_stop();
+    /* PY_LOOP=n: the app opened, the lines run and left again n times: the memory in use must not grow */
+    size_t was = 0;
+    for(int k = getenv("PY_LOOP") ? atoi(getenv("PY_LOOP")) : 1; k > 0; k--) {
+        if(!mpy129_start()) return 2;
+        for(int i = 2; i < c; i++) mpy129_line(v[i]);
+        mpy129_stop();
+        if(getenv("PY_LOOP")) {
+            size_t now = mallinfo2().uordblks;
+            fflush(stdout);
+            fprintf(stderr, "%d ", was ? (int)(now - was) : 0);
+            was = now;
+        }
+    }
     return 0;
 }

@@ -185,8 +185,8 @@ t(lambda:open("a.txt").write("x"))
 t(lambda:open("a.txt","a").read())
 f=open("a.txt"); f.close(); t(f.read); t(f.close)
 ''', KEEP, dict(KEEP, **{'D/': None}), out='ENOENT\nENOENT\nEISDIR\nEEXIST\n'
-          "ValueError('mode: r, w, a or x, with b or + after it',)\n20\n"
-          'ENOENT\nEISDIR\n39\n20\nEINVAL\nEEXIST\nEINVAL\nEINVAL\nENOENT\nEEXIST\nENOENT\nEINVAL\nEINVAL\nEINVAL\nEINVAL\nEISDIR\nENOENT\n20\n'
+          "ValueError('mode: r, w, a or x, with b or + after it',)\nENOTDIR\n"
+          'ENOENT\nEISDIR\n39\nENOTDIR\nEINVAL\nEEXIST\nEINVAL\nEINVAL\nENOENT\nEEXIST\nENOENT\nEINVAL\nEINVAL\nEINVAL\nEINVAL\nEISDIR\nENOENT\nENOTDIR\n'
           'not writable: open it with "w" or "a"\nnot readable: open it with "r"\n'
           "ValueError('I/O operation on closed file',)\nNone\n")
     files('capitals: one file', TRY + 't(os.path.exists,"A.TXT")\nt(open,"A.TXT","x")', {'a.txt': '1'}, {'a.txt': '1'}, out='True\nEEXIST\n')
@@ -194,6 +194,8 @@ f=open("a.txt"); f.close(); t(f.read); t(f.close)
     files('an import from a folder', 'from lib.m import v\nimport lib.m\nopen("out.txt","w").write(str(v))', {'lib/m.py': 'v=41+1\n'}, out='42')
     r = Run('open("a.txt","w").write("new")\n', {'a.txt': 'old'}, SIM_FILEFAIL='write:-11')
     check('files: a full storage: an error, the old file whole', r.rc == 0 and r.tree['a.txt'] == b'old' and 'a.txt.cgt' not in r.tree, r.tree)
+    r = Run('f=open("a.txt","w")\nf.write("one")\n', keys='NEXTTAB NEXTTAB NEXTTAB NEXTTAB')
+    check('files: left open, and the script run again', r.rc == 0 and r.tree['a.txt'] == b'one' and set(r.tree) == {'a.txt', 'module.py'}, (r.rc, r.tree))
     files('many open at once', 'l=[open("f%d.txt"%i,"w") for i in range(20)]\nfor i,f in enumerate(l): f.write(str(i))', want={'f%d.txt' % i: str(i) for i in range(20)})
 
 #--- 3. protected ----------------------------------------------------------------------------------------

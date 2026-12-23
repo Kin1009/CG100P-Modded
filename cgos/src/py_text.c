@@ -249,6 +249,14 @@ static void make_mine(void)
         place[i] = (short)(rom ? r++ : -1 - k++);
     }
 }
+void py_words_free(void)
+{
+    while(n_mine) free((char *)mine[--n_mine].all);
+    free(mine);
+    free(place);
+    mine = NULL;
+    place = NULL;
+}
 int py_words(void)
 {
     int n = words_n();

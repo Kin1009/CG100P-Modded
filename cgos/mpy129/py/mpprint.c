@@ -125,6 +125,7 @@ int mp_print_strn(const mp_print_t *print, const char *str, size_t len, unsigned
                 p = pad_size;
             }
             print->print_strn(print->data, pad_chars, p);
+            mpy129_work(1);     // (CG100+: AC)
             left_pad -= p;
         }
     }
@@ -140,6 +141,7 @@ int mp_print_strn(const mp_print_t *print, const char *str, size_t len, unsigned
                 p = pad_size;
             }
             print->print_strn(print->data, pad_chars, p);
+            mpy129_work(1);
             right_pad -= p;
         }
     }

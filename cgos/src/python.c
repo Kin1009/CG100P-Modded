@@ -1564,6 +1564,7 @@ static void close_app(void)
     py_stop();
     shell_forget();
     free(ed); free(start); free(open_str); free(undo_buf); free(clip_text);
+    py_words_free();
     ed = NULL; start = NULL; open_str = NULL; undo_buf = NULL; clip_text = NULL;
     undo_forget();
     is_open = dirty = running = false;

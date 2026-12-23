@@ -39,7 +39,7 @@
 
 #if MICROPY_PY_RE
 
-#define re1_5_stack_chk() mp_cstack_check()
+#define re1_5_stack_chk() (mp_cstack_check(), mpy129_work(1))     // (CG100+: AC)
 
 #include "lib/re1.5/re1.5.h"
 
