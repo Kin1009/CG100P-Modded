@@ -3,6 +3,7 @@
    (lib/coldlink.py): before main(), as a constructor, for main() starts with gint's and lib/'s own files and those are
    optimised so too. Nothing before that reads a literal of theirs; this file and inflate.c are not among them. (In the simulator and the giac build the text is as is.) */
 #include "inflate.h"
+#include "coldstr.h"
 
 #ifdef CG_COLD
 __attribute__((constructor))
@@ -20,3 +21,11 @@ int cold_unpack(void)
     return 1;
 #endif
 }
+
+#ifdef CG_COLD
+bool late_unpack(late_t const *p)
+{
+    if(!*p->done) *p->done = zinflate_packed(p->ram, p->len, p->z, p->zlen) == p->len;
+    return *p->done;
+}
+#endif
