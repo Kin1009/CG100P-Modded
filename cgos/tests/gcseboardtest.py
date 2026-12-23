@@ -157,6 +157,19 @@ IT = '2 DOWN DOWN DOWN DOWN DOWN DOWN EXE 3 3 MINUS 3 FRAC 2 RIGHT SHIFT EXP XTT
 a, e, g = (run(IT, b)['all'] for b in (AQA, EDX, GCSE))
 check('iteration: GCSE is told it has not settled, as Edexcel', 'Not settled yet' in e and 'Not settled yet' in g and 'Not settled yet' not in a)
 check('iteration: no g\'(x) with GCSE', "g'" in a and "g'" in e and "g'" not in g)
+CD = ['HOME', '1', 'SHIFT', 'CATALOG'] + word('binomialcd') + ['EXE'] + '3 COMMA 8 COMMA 2 0 COMMA 0 DOT 4'.split()
+OPT = ['HOME', 'CATALOG'] + word('question') + ['EXE'] + word('optimisation') + 'EXE DOWN 5 EXE DOWN DOWN EXE TOOLS EXE'.split()
+IND = ['HOME', 'CATALOG'] + word('question') + ['EXE'] + word('conditional') + 'EXE EXE 0 DOT 5 EXE DOWN DOWN DOWN DOWN OK DOWN EXE'.split()
+for n, b in (('AQA', AQA), ('Edexcel', EDX), ('GCSE', GCSE)):
+    f = b != AQA
+    r = run(CD, b)
+    check('%s: BinomialCD(3,8,20,0.4: %s' % (n, 'one more is right, the comma stepped over' if f else 'as it was'), ('One more is right' in j(r), any(x.endswith('0.4)') for x in r['t'])) == (f, f), j(r))
+    r = run(OPT, b)
+    check('%s: the Working starts with %s' % (n, 'Radius=' if f else 'Given='), ('Radius=5' in j(r), 'Given=5' in j(r)) == (f, not f), j(r))
+    r = run(IND + ['DOWN'] * (6 if b == EDX else 1) + ['EXE'], b)      # (Edexcel's form has five rows more)
+    check('%s: Independent and one probability: the message' % n, 'Missing Value' in r['t'] and ('Independent: give one more' in j(r)) == f, j(r))
+    p = subprocess.run([SIM, '--cas', 'factor(sin(X/2)^2)'], capture_output=True, env=dict(os.environ, SIM_CASTEXT='1', SIM_BOARD=str(b)))
+    check('%s: the square of sin(x/2) %s' % (n, 'in brackets' if f else 'as it was'), (p.stderr.split(b'\n')[0][:1] == b'(') == f, ascii(p.stderr[:60]))
 #--- 6. the frames -------------------------------------------------------------------------------------------------------
 FR = 'gcseboard_frames'
 SHOTS = [('list', ROW + 'EXE', {}), ('tour', Q, dict(SIM_ONBOARD='1')), ('database', 'HOME SQRT', {}), ('formulae', F, {}), ('must_know', F + ' DOWN EXE', {}), ('format', FMT + ' UP', {})]
