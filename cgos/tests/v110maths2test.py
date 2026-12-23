@@ -130,7 +130,7 @@ Q = [
     ("Jun23 Q20 thrown, then caught by a dog", "0\"projectiles\";14;60;__1.8;_____.3;_.2;$",
      ["t=2.592441003 s", "R=18.14708702 m", "Catcher's a=6.340951678"]),
     ("Jun22 Q2 the gradient of sin x at pi", "0\"limit\";sx);π;$",
-     ["Limit (gradient)=", "sin(a+h)=sin a cos h+cos a sin h"]),
+     ["Limit (gradient)=", "sin(x+h) = ", "f(x+h)-f(x)"]),
     ("Jun22 Q4 the largest angle", "0\"largest angle\";8.7;6.1;__38;$",
      ["A=118.5890357°", "A = 118.59°"]),
     ("Jun22 Q5b two expansions, one taken from the other", "0\"binomial expansion\";(2+5x)^4>-(2-5x)^4>;$",

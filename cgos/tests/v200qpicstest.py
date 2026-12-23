@@ -78,17 +78,21 @@ def shown(im, row):
     return [(r >> 3) << 11 | (g >> 2) << 5 | b >> 3 for r, g, b in im.crop((34, 70 + 25 * row, 34 + W, 70 + 25 * row + H)).getdata()]
 def rows(im, want, sel):
     return [t for i, t in enumerate(want) if shown(im, i) != pic(OF[t], i == sel)]
-n = len(TYPES)
+AQA = TYPES[:TYPES.index('NAPPROX')]
+EDX = [x for x in TYPES if x != 'P3LDS']     # (AQA's large data set: x_solve.c xs_here)
+n = len(EDX)
 def at(k): return run('DOWN ' * k, SIM_BOARD='1')
 with ThreadPoolExecutor(min(16, os.cpu_count() or 4)) as ex: R = list(ex.map(at, range(n)))
 for k, (rc, im, log) in enumerate(R):
     top = max(0, k - 4)
-    bad = rows(im, TYPES[top:top + 5], k - top)
-    check('row %d, %s, and the four with it' % (k, TYPES[k]), rc == 0 and not bad, bad)
+    bad = rows(im, EDX[top:top + 5], k - top)
+    check('row %d, %s, and the four with it' % (k, EDX[k]), rc == 0 and not bad, bad)
+rc, im, log = run('DOWN ' * AQA.index('P3LDS'), SIM_BOARD='0')
+check('AQA: its large data set', not rows(im, AQA[AQA.index('P3LDS') - 4:AQA.index('P3LDS') + 1], 4))
 for name, keys, top, sel in (('PGDOWN', 'PGDOWN PGDOWN', 10, None), ('UP from the first: the last', 'UP', n - 5, 4), ('and up through the list', 'UP ' * 30, n - 30, 0), ('down, then up', 'DOWN ' * 9 + 'UP ' * 3, 5, 1)):
     rc, im, log = run(keys, SIM_BOARD='1')
-    if sel is None: sel = 0; ok = any(not rows(im, TYPES[t_:t_ + 5], s) for t_ in range(5, 12) for s in range(5))
-    else: ok = not rows(im, TYPES[top:top + 5], sel)
+    if sel is None: sel = 0; ok = any(not rows(im, EDX[t_:t_ + 5], s) for t_ in range(5, 12) for s in range(5))
+    else: ok = not rows(im, EDX[top:top + 5], sel)
     check(name, rc == 0 and ok)
 
 #--- 3. the names
@@ -103,7 +107,7 @@ def names(a):
 jobs = [(l, b) for l in ('', 'fr', 'es', 'pt', 'it', 'nl') for b in ('0', '1')]
 with ThreadPoolExecutor(8) as ex:
     for (l, b), (rc, o) in zip(jobs, ex.map(names, jobs)):
-        check('names, %s, %s: every type, none twice' % (l or 'en', ('AQA', 'Edexcel')[int(b)]), rc == 0 and len(o) == n - 2 * (b == '0'), len(o))
+        check('names, %s, %s: every type, none twice' % (l or 'en', ('AQA', 'Edexcel')[int(b)]), rc == 0 and len(o) == len((AQA, EDX)[int(b)]), len(o))
         check('names, %s, %s: none cut short' % (l or 'en', ('AQA', 'Edexcel')[int(b)]), not [x for x in o if x.endswith('\\xe5\\x94')], [x for x in o if x.endswith('\\xe5\\x94')])
 
 #--- 4. the search

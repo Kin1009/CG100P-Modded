@@ -82,7 +82,7 @@ def value(s):
 L = dict(A='XTT', B='FRAC', C='SQRT', D='POW', E='SQUARE', F='EXP', G='COMMA', H='SIN', I='COS', J='TAN', K='LPAR', L='RPAR',
          M='7', N='8', O='9', P='4', Q='5', R='6', S='MUL', T='DIV', U='1', V='2', W='3', X='PLUS', Y='MINUS', Z='0')
 def word(w): return ' '.join('DOT' if c == ' ' else L[c] for c in w.upper())
-FORM = 'UP EXE'                            # Database (its menu: SIM_APP=db) > Formulae, the last row
+FORM = 'DOWN DOWN DOWN EXE'                # Database (its menu: SIM_APP=db) > Formulae, the fourth row (the sciences are below it)
 OPEN = {'book': FORM + ' EXE', 'know': FORM + ' DOWN EXE', 'gcse': FORM + ' DOWN DOWN EXE',
         'circle': FORM + ' DOWN DOWN DOWN EXE', 'exact': FORM + ' UP EXE'}
 TITLE = {'book': 'A-level: Booklet', 'know': 'A-level: Must Know', 'gcse': 'GCSE: Formulae'}

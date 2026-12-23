@@ -20,7 +20,9 @@
    right edge, and the history reaches down to the tab bar.
 
    Evaluation and the exact display rules: eval.c. */
+#include "board.h"
 #include "os.h"
+#include "letters.h"
 #include "theme.h"
 #include "menuanim.h"
 #include "printed.h"
@@ -1675,7 +1677,13 @@ static void do_action(action_t const *a)
        next √ take what follows as its argument; a character typed after it is inserted. */
     if(a->kind == A_INS) { m2_ins = !ins_was; return; }
     switch(a->kind) {
-    case A_TEXT:  m2_insert_string(&cur, a->text); break;
+    case A_TEXT:
+        /* EDXSTATS: a template's own comma: with nothing typed after it, the key steps over it (a second one was a Syntax ERROR) */
+        if(board()->edx && !strcmp(a->text, ",") && cur.pos + 1 < cur.e->n && cur.e->it[cur.pos].kind == IT_CHAR && cur.e->it[cur.pos].code == ','
+           && cur.e->it[cur.pos + 1].kind == IT_CHAR && (cur.e->it[cur.pos + 1].code == ',' || cur.e->it[cur.pos + 1].code == ')')
+           && cur.pos > 0 && !(cur.e->it[cur.pos - 1].kind == IT_CHAR && (cur.e->it[cur.pos - 1].code == ',' || cur.e->it[cur.pos - 1].code == '('))) { cur.pos++; break; }
+        m2_insert_string(&cur, a->text);
+        break;
     case A_TOKEN: m2_insert_char(&cur, (uint16_t)(uintptr_t)a->text); break;
     case A_POW2:  m2_insert_pow(&cur, "2"); break;
     case A_EPOW:  m2_insert_char(&cur, 'e'); m2_insert_template(&cur, IT_POW); break;
@@ -2042,11 +2050,10 @@ static bool solvable_line(char const *s)
 static void solved_with(entry_t *h, char const *ascii)
 {
     extern int fn_var_used;
-    extern uint32_t ev_letters(char const *s);
     char const *p = strstr(ascii, "(`sn("), *q = strstr(ascii, "(`so(");
     if(!p || (q && q < p)) p = q;
     char const *f = p ? fn_slot_text(atoi(p + 5)) : NULL;
-    uint32_t got = f ? ev_letters(f) & ~(1u << fn_var_used) : 0;
+    uint32_t got = f ? ev_letters_in(f) & ~(1u << fn_var_used) : 0;
     uint8_t v[6];
     int n = 0;
     for(int i = 0; i < 29; i++) if(got >> i & 1) { if(n < 6) v[n] = (uint8_t)i; n++; }
@@ -2255,6 +2262,13 @@ static void fmin_working(entry_t *h, char const *ascii)
     cas_work_reset();
     cx f = cas_parse(ft);
     if(!f || cas_error) return;
+    /* letters.h: Casio's answer stays, but a letter it read from the memory is said: "A=0 (nothing stored)" */
+    char const *lt = lt_note_of(ft, 1u << fn_var_used);
+    if(lt[0]) {
+        snprintf(h->note, sizeof h->note, "%s", lt);
+        h->note_blue = true;
+        cas_work(lt, 0);
+    }
     int s = fn_var_used == 26 ? S_X : cas_main_symbol(f);
     if(s < 0) return;
     int unit = cas_angle_unit;

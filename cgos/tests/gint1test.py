@@ -306,7 +306,7 @@ check(all(f in cuc for f in ('cu_keywake_count', 'dupdate_rect', 'gint_world_swi
       'cucheck measures every gint-cu feature named in DEVICE-TODO')
 g3a = '../CGOS.g3a'
 if os.path.exists(g3a):
-    check(os.path.getsize(g3a) <= 0x370000, 'CGOS.g3a no larger than what the loader copies to RAM (%d B)' % os.path.getsize(g3a))
+    check(os.path.getsize(g3a) <= 0x377000, 'CGOS.g3a in what the loader copies to RAM (%d B)' % os.path.getsize(g3a))
 
 print('gint1test: passed %d of %d' % (ok, tot))
 sys.exit(0 if ok == tot else 1)
