@@ -36,6 +36,7 @@ extern int cas_error;
 extern char const *cas_why;           /* UX3: the cause of the first CAS_MATH when it is known, else NULL */                 /* set by any failure since cas_reset() */
 
 bool cas_init(int nodes, int kids, int nums);   /* allocate the arena (0s: defaults) */
+void cas_free(void);                            /* ... and give it back (HOME) */
 void cas_reset(void);
 typedef struct { int n, k, q; } cas_mark_t;             /* V110FMMECH: forget what was built since the mark, but v[0..n-1] */
 cas_mark_t cas_mark(void);
