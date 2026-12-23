@@ -94,7 +94,7 @@ HOME_Q = ['HOME', 'CATALOG'] + word('question')
 PICK = HOME_Q + ['EXE']
 def solve(type_words, *givens):
     return PICK + word(type_words) + ['EXE'] + keys(*givens)
-rows = lambda r: [t for k, x, y, t in sorted(r['shown'], key=lambda s: s[2]) if k == 'TEXT' and x == 44 and y >= 72]
+rows = lambda r: [t for k, x, y, t in sorted(r['shown'], key=lambda s: s[2]) if k == 'TEXT' and x in (44, 73) and y >= 72]
 head = lambda r: [t for k, x, y, t in sorted(r['shown'], key=lambda s: (s[2], s[1])) if y < 120 or k == 'MATH']
 
 jobs = {}

@@ -49,6 +49,8 @@ endif()
 # pressed at once after a long off was heard 20 ms later (v200snaptest)
 # 23 Dec: and the sciences (sci*.c), x_mech and x_alg: unpacked text is static RAM, and with theirs it went 84 KB past the 512 KiB the loader
 # maps (tests/v101tlbtest.py); a file whose text is large belongs here, not in the unpacked part
+# V200KINBIG: and x_statnotes: the optimiser put it in the part gint's start is in, whose text has to stay unpacked (lib/coldlink.py),
+# 9 KB of sentences with it. On its own its text is packed like the other COLD files' (4.5 KB smaller)
 # V110PYTHON: not the interpreter (mpy/): it keeps its own flags, and its stack switch is no code to move about
 set(CGOS_OWN ${CGOS_SOURCES})
 list(REMOVE_ITEM CGOS_OWN ${CGOS_MPY} ${CGOS_MPY129} "${CMAKE_CURRENT_SOURCE_DIR}/mpy/switch.S")
@@ -56,7 +58,7 @@ foreach(f ${CGOS_OWN})
   get_filename_component(n "${f}" NAME_WE)
   if(NOT n MATCHES "^(g3d_draw|cudb_img|fxdraw|theme|inflate|keywait|boot)$")
     set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-move-loop-invariants -fno-tree-loop-im -fno-tree-dominator-opts -fno-caller-saves -fmerge-all-constants -fno-tree-sra -fno-reorder-blocks -fno-tree-pre -frename-registers -fno-tree-forwprop -fno-optimize-sibling-calls)
-    if(NOT n MATCHES "^(boot|main|coldstr|inflate|theme|elog|keywait|rigcfg|x_formula|x_solve|x_eqx|catalog|x_mech|x_alg|sci|sci_chem|sci_bio|sci_phys|sci_mr)$")
+    if(NOT n MATCHES "^(boot|main|coldstr|inflate|theme|elog|keywait|rigcfg|x_formula|x_solve|x_eqx|catalog|x_mech|x_alg|sci|sci_chem|sci_bio|sci_phys|sci_mr|x_statnotes)$")
       set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -flto)
     endif()
   endif()

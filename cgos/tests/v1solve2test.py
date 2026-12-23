@@ -92,7 +92,7 @@ def check(name, ok, info=''):
 
 HOME_Q = ['HOME', 'CATALOG'] + word('question')
 PICK = HOME_Q + ['EXE']
-rows = lambda r: [t for k, x, y, t in sorted(r['shown'], key=lambda s: s[2]) if k == 'TEXT' and x == 44 and y >= 72]
+rows = lambda r: [t for k, x, y, t in sorted(r['shown'], key=lambda s: s[2]) if k == 'TEXT' and x in (44, 73) and y >= 72]
 jobs = {}
 def job(name, ks, vanilla=False): jobs[name] = (ks, vanilla)
 

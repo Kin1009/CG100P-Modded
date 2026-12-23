@@ -8,6 +8,7 @@ with the question and the calculator types it.    tests/v110fmstatstest.py [-v] 
 3. what is typed wrong is said at once; 4. + off (SIM_VANILLA=1): none of it.
 Prints 'passed N of M'."""
 import os, re, subprocess, sys
+from qnames import full
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
@@ -236,7 +237,7 @@ WORDS = [
     ("effect size", "Further: Explain"),
 ]
 ALEVEL = ["binomial distribution", "normal distribution", "hypothesis test", "critical region", "correlation", "probability", "mean", "standard deviation", "variance", "sample", "median", "test", "independent", "significance level", "histogram"]
-rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67) and y >= 72]
+rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67, 73) and y >= 72]
 jobs = {}
 for n, k, w in Q: jobs[n] = ('HOME CATALOG ' + k + ' DOWN' * 110, False)
 for q in [q for q, r in WORDS] + ALEVEL:
@@ -260,11 +261,11 @@ for n, k, want in Q:
     check(n, rc == 0 and not miss, 'not shown: %r' % miss)
 for q, r in WORDS:
     for at in ('HOME ', 'Question '):
-        got = rows(R[at + q][1][-1])
+        got = [full(t) for t in rows(R[at + q][1][-1])]
         check(at + 'search: ' + q, any(g.startswith(r) for g in got[:6]), got[:6])
 for q in ALEVEL:                            # (Further rows come after the A-level ones)
     for at in ('HOME ', 'Question '):
-        got = rows(R[at + q][1][-1])
+        got = [full(t) for t in rows(R[at + q][1][-1])]
         check(at + 'search, A-level first: ' + q, got and not got[0].startswith('Further'), got[:3])
 for n, k, want in BAD: check(n, R[n][0] == 0 and any(want in t for x, y, t in R[n][1][-1]), [t for x, y, t in R[n][1][-1]][-4:])
 check('+ off: none of it', not any('Further' in t for w in OFF for s in R['off ' + w][1] for x, y, t in s))

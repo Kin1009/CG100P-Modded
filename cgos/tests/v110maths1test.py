@@ -9,6 +9,7 @@
 4. + off (SIM_VANILLA=1): none of it.
 Prints 'passed N of M'."""
 import os, re, subprocess, sys
+from qnames import full
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
@@ -247,7 +248,7 @@ WORDS = [
     ("geometric", "Geometric Series"),
     ("arithmetic", "Arithmetic Series"),
 ]
-rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67) and y >= 72]
+rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67, 73) and y >= 72]
 jobs = {}
 for n, k, w in Q: jobs[n] = (k + ' DOWN' * 60, False)
 for q, r in WORDS:
@@ -265,7 +266,7 @@ for n, k, want in Q:
     check(n, rc == 0 and not miss, 'not shown: %r' % miss)
 for q, r in WORDS:
     for at in ('HOME ', 'Question '):
-        got = rows(R[at + q][1][-1])
+        got = [full(t) for t in rows(R[at + q][1][-1])]
         check(at + 'search: ' + q, got and got[0].startswith(r), got[:2])
 sym = ' '.join(rows(R['symbols'][1][-1]) + rows(R['symbols DOWN'][1][-1]))
 for s in ('sum', 'modulus', '>', '<', '≥', '≤', 'inverse function', 'integral', 'derivative'): check('an empty search lists ' + s, s in sym, sym)
