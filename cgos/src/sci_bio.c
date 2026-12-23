@@ -812,8 +812,8 @@ static char const *const last_e[] = { "t=a/r", 0 };
 //=== Genetics and populations (3.7) ========================================================================
 
 static sci_field_t const hw_f[] = {
-    { 'Q', "Recessive feature, aa", "q" S2, U_GEN, SF_PCT, .say = "%s taken as those who show the recessive feature, aa" },
-    { 'D', "Dominant feature", "dominant", U_GEN, SF_PCT, .say = "%s taken as those who show the dominant feature, AA and Aa" },
+    { 'Q', "aa, recessive: q" S2, "q" S2, U_GEN, SF_PCT, .say = "%s taken as those who show the recessive feature, aa" },
+    { 'D', "Dominant phenotype", "dominant", U_GEN, SF_PCT, .say = "%s taken as those who show the dominant feature, AA and Aa" },
     { 'H', "Aa, carriers: 2pq", "2pq", U_GEN, SF_PCT },
     { 'P', "AA, homozygous: p" S2, "p" S2, U_GEN, SF_PCT },
     { 'q', "Allele a (recessive), q", "q", U_ALL, SF_GE0 },

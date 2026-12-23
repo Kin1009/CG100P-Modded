@@ -111,7 +111,7 @@ CASES = [
  ('Dose for Body Mass', 'Dose=35; Body mass in=g; Body mass=230.45', {'Mass of drug': '8.07x10-3 g'}, dict(paper='Jun22 P2 08.1', marks=2, acc=8, unit='Dose=35; Body mass in=kg; Body mass=0.23045', zero='Body mass', miss='Dose=35', bad='Dose=-35; Body mass in=g; Body mass=2')),
  # --- Genetics, Populations
  ('Hardy-Weinberg', 'Dominant=64', {'Aa, carriers: 2pq': '48 %', 'Allele a (recessive), q': '0.60'}, dict(paper='Jun19 P2 06.5', marks=2, unit='Dominant=0.64 (0 to 1)', miss='', bad='Dominant=164', zero='Number in population=0')),
- ('Hardy-Weinberg', 'Recessive feature=9.0', {'Aa, carriers: 2pq': '42 %'}, dict(paper='Jun20 P2 06.4', marks=2)),
+ ('Hardy-Weinberg', 'aa, recessive=9.0', {'Aa, carriers: 2pq': '42 %'}, dict(paper='Jun20 P2 06.4', marks=2)),
  ('Hardy-Weinberg', 'Number in population=400; Number with aa=36', {'Allele a (recessive), q': '0.300', 'Number with Aa': '168', 'Number with AA': '196'}, {}),    # q2 = .09; .42*400, .49*400
  ('Hardy-Weinberg', 'Aa, carriers=32', {'One allele': '0.8', 'The other allele': '0.2'}, dict(bad='Aa, carriers=60')),      # 2*.8*.2
  ('Allele Frequencies', 'Number with AA=20; Number with Aa=50; Number with aa=30', {'Allele A, p': '0.45', 'Allele a, q': '0.55', 'Expected AA': '20.25', 'Expected Aa': '49.5', 'Expected aa': '30.25'}, dict(zero='Number with AA=0; Number with Aa=0; Number with aa=0', miss='Number with AA=20', bad='Number with AA=2.5; Number with Aa=5; Number with aa=3')),
@@ -207,8 +207,8 @@ CASES = [
  ('Rate', 'Amount in=mm; or the change=(2e3+1e3)*2; Time=6 s; Rate per=s', {'Rate': '1000 mm s-1'}, {}),
  ('Compare % of Totals', 'Total of A=180; % of it=0.74 (0 to 1); Total of B=180; % of that=0.58 (0 to 1)', {'Difference': '28.8'}, dict(paper='Jun21 P2 06.4', marks=2)),
  ('Compare % of Totals', 'Total of A=180; % of it=0.74; Total of B=180; % of that=0.58', {'Difference': '0.288'}, dict(work=['% of it: 0.74 %. A proportion?', '% of that: 0.58 %. A proportion?'])),
- ('Hardy-Weinberg', 'Recessive feature=2/34 (0 to 1)', {'Aa, carriers: 2pq': '36.7 %'}, dict(bad='Recessive feature=2/34')),       # q=.2425, 2pq=.3674
- ('Hardy-Weinberg', 'Recessive feature=0.05', {'Allele a (recessive), q': '0.022'}, dict(work=['A proportion? Choose (0 to 1)'])),        # sqrt(.0005)
+ ('Hardy-Weinberg', 'aa, recessive=2/34 (0 to 1)', {'Aa, carriers: 2pq': '36.7 %'}, dict(bad='aa, recessive=2/34')),       # q=.2425, 2pq=.3674
+ ('Hardy-Weinberg', 'aa, recessive=0.05', {'Allele a (recessive), q': '0.022'}, dict(work=['A proportion? Choose (0 to 1)'])),        # sqrt(.0005)
  ('% of a % of a %', 'Starting=229e6; First %=94; Of the start=the rest; then this % of it=61', {'Answer': '8.38x106'}, dict(paper='Jun23 P1 03.4', marks=1, work=['The rest: 100-94=6 %'])),
  ('% of a % of a %', 'Starting=229e6; First %=94; then this % of it=61', {'Answer': '1.31x108'}, dict(work=['of the first part, not of the rest'])),
  ('% of a % of a %', 'Starting=800; First %=97+0.5; Of the start=the rest', {'Answer': '20'}, dict(paper='Jun24 P1 09.1', marks=1, bad='Starting=800; First %=120; Of the start=the rest', miss='Starting=800; First %=20; Of that=the rest')),
@@ -266,7 +266,7 @@ CASES = [
  ('Genetic Cross', 'Second gene=yes; One gene=A and B', {'Phenotype ratio': '9 : 7'}, dict(bad='Second gene=yes; One gene=A and B; Alleles=codominant')),
  ('Genetic Cross', 'Second gene=yes', {'Phenotype ratio': '9 : 3 : 3 : 1'}, dict(work=['neither gene hides the other'])),
  ('Hardy-Weinberg', 'Dominant=36', {'Aa, carriers: 2pq': '32 %'}, dict(paper='Jun17 P2 07.5', marks=2, work=['show the dominant feature'])),        # q=.8
- ('Hardy-Weinberg', 'Recessive feature=36', {'Aa, carriers: 2pq': '48 %'}, dict(work=['36 taken as those who show the recessive feature'])),
+ ('Hardy-Weinberg', 'aa, recessive=36', {'Aa, carriers: 2pq': '48 %'}, dict(work=['36 taken as those who show the recessive feature'])),
  ('Hardy-Weinberg', 'Dominant=75', {'Aa, carriers: 2pq': '50 %'}, {}),
  ('Potometer, Bubble', 'or its radius=0.50; Distance=50; Time=5', {'Volume': '39 mm3'}, {}),       # pi*.25*50
 ]
