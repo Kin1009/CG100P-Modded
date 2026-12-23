@@ -1988,9 +1988,20 @@ static bool e_rform(A, uint8_t const *ch)
     bool e = angle_out(a[0], b[0], w[0], 200), m = a[2][0] && angle_out(a[2], b[2], w[1], 200);
     if(e || m) {
         if(e && m && strcmp(w[0], w[1])) { free(b); return fail("Math ERROR", "The two angles are not the same", 2); }
-        if(!a[4][0]) snprintf(b[4], 200, "%s", w[m]);
+        rf_w = w[!e]; rf_e = e ? a[0] : NULL;
+        if(!a[4][0]) snprintf(b[4], 200, "%s", rf_w);
+        else {                                      /* both 2x and "x stands for 30t": 60t */
+            bool ok = cas_ready();
+            cx W = parse(rf_w, 0, &ok), V = parse(a[4], 4, &ok);
+            if(ok && !zero(c_sub(W, V))) {
+                if(c_free_of(W, S_X)) ok = fail("Math ERROR", "The angle is typed already:\nleave x stands for empty", 4);
+                else ok = ascii_of(cas_simplify(cas_subst(W, S_X, V)), b[4], 200);
+            }
+            if(!ok) { rf_w = NULL; free(b); return false; }
+        }
     }
     bool ok = e_rform1((char const (*)[200])b, ch);
+    rf_w = NULL;
     free(b);
     return ok;
 }
@@ -2001,18 +2012,12 @@ static bool a_rform(A, uint8_t const *ch)
     if(!b) return fail("Memory ERROR", NULL, -1);
     memcpy(b, a, 3 * sizeof *b);
     bool e = angle_out(a[0], b[0], w[0], 200), m = a[2][0] && angle_out(a[2], b[2], w[1], 200);
-    bool same = !(e && m && strcmp(w[0], w[1])), done = same && t_rform((char const (*)[200])b, ch);
+    bool same = !(e && m && strcmp(w[0], w[1]));
+    rf_w = e || m ? w[!e] : NULL; rf_e = e ? a[0] : NULL;
+    bool done = same && t_rform((char const (*)[200])b, ch);
+    rf_w = NULL;
     free(b);
-    if(!same) return fail("Math ERROR", "The two angles are not the same", 2);
-    if(!done) return false;
-    bool ok = cas_ready();
-    if(!e && !m) return ok;
-    cx W = parse(w[m], 2, &ok);
-    if(!ok) return false;
-    WK("x stands for \x06" "0 here", W);
-    take();
-    S->value("where x=", W);
-    return true;
+    return same ? done : fail("Math ERROR", "The two angles are not the same", 2);
 }
 /* a: Expression, (Form), Max min of, Its greatest is, x stands for, Value at t, Below; ch[1] the form. "R = A + 140cos(30t) -
    480sin(30t), its maximum is 1500": A, the least value, and the times */
@@ -2086,12 +2091,11 @@ static bool e_rform1(A, uint8_t const *ch)
     if(cas_error || !c_free_of(k, v) || c_is(k, 0)) { cas_error = 0; return fail("Math ERROR", "x stands for: like 30t or 2t+10", 4); }
     double kv = cas_eval(k, NULL), pv = cas_eval(p0, NULL), turn = 4 * q, per = turn / fabs(kv);
     double xm[2] = { phi, phi + 2 * q };
-    bool up = at(Fr, S_X, xm[0]) >= at(Fr, S_X, xm[1]);
+    bool up = L < 0 || at(Fr, S_X, xm[0]) >= at(Fr, S_X, xm[1]);
     next_part();
     line("When it is greatest and least", true);
     for(int i = 0; i < 2; i++) {
-        double tv = fmod((xm[i] - pv) / kv, per);
-        if(tv < -1e-9) tv += per;
+        double tv = L >= 0 ? turn_first((xm[i] - pv) / kv, per) : rf_first(i, kv, pv, turn);
         double ang = kv * tv + pv;
         fmt_acc(tv, n1, sizeof n1); num(ang, 7, n2, sizeof n2);
         snprintf(t, sizeof t, "%s: \x06" "0 = %s%s, %s = %s", (i == 0) == up ? "Greatest" : "Least", n2, deg ? DEG : "", vname(v), n1);

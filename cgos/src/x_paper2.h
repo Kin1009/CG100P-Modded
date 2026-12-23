@@ -513,6 +513,55 @@ static bool t_func(A, uint8_t const *ch)
 
 //--- The discriminant --------------------------------------------------------------------------------------
 
+/* two different positive roots: b2-4ac > 0, and their sum -b/a and product c/a both more than 0. d: b2-4ac, u the letter */
+static bool disc_pos(cx const *c, cx d, int u)
+{
+    static char const *const say[3] = { "b" SQ "-4ac = ", "They add to -b" DIV "a = ", "They multiply to c" DIV "a = " };
+    cx f[4] = { d, c[1], c[0], c[2] }, g[3] = { d, sm(c_div(c_neg(c[1]), c[2])), sm(c_div(c[0], c[2])) }, zv[12], v[6], o[13];
+    double z[12], x[6];
+    int nz = 0, n = 0;
+    char t[80];
+    line("Both positive: their sum and product are more than 0 too", false);
+    for(int i = 0; i < 3; i++) {
+        bool all = false;
+        cx r = c_free_of(g[i], u) ? 0 : cas_solve_ineq(c_rel(R_GT, g[i], c_int(0)), u, &all);
+        cas_work_reset();
+        cas_error = 0;
+        bool none = r ? !all && c_type(r) == C_LIST && !c_n(r) : c_free_of(g[i], u) && !(cas_eval(g[i], NULL) > 0);
+        snprintf(t, sizeof t, "%s" R0 "%s", say[i], none ? ", never more than 0" : r && !all ? " > 0: " R1 : " > 0");
+        fw(t, g[i], r ? r : g[i]);
+    }
+    /* the letter's values where any of them can change */
+    for(int i = 0; i < 4; i++) {
+        cx r = c_free_of(f[i], u) ? 0 : cas_solve(c_rel(R_EQ, f[i], c_int(0)), u);
+        cas_work_reset();
+        cas_error = 0;
+        for(int j = 0, m = real_roots(r, x, v, 6); j < m && nz < 12; j++) {
+            int p = nz;
+            while(p && z[p - 1] > x[j]) p--;
+            if((p && x[j] - z[p - 1] < 1e-9) || (p < nz && z[p] - x[j] < 1e-9)) continue;
+            for(int q = nz++; q > p; q--) { z[q] = z[q - 1]; zv[q] = zv[q - 1]; }
+            z[p] = x[j]; zv[p] = v[j];
+        }
+    }
+    /* the gaps between them that fit */
+    #define FITS(k) (ev_at(d, u, k, -1, 0) > 0 && ev_at(g[1], u, k, -1, 0) > 0 && ev_at(g[2], u, k, -1, 0) > 0)
+    for(int i = 0; i <= nz; i++) {
+        double l = i ? z[i - 1] : nz ? z[0] - 40 : -40, h = i < nz ? z[i] : nz ? z[nz - 1] + 40 : 40;
+        int yes = 0;
+        for(int j = 0; j < 24; j++) yes += FITS(l + (h - l) * (j + 0.37) / 24);
+        if(yes % 24) return fail("Math ERROR", "No range found for the letter", 0);
+        if(!yes) continue;
+        o[n++] = !i ? c_rel(R_LT, c_sym(u), zv[0]) : i == nz ? c_rel(R_GT, c_sym(u), zv[i - 1]) : c_rel(R_LT, c_rel(R_LT, zv[i - 1], c_sym(u)), zv[i]);
+        if(!nz) { answer_text(plab("Always")); line("True for every value", false); return true; }
+    }
+    #undef FITS
+    if(!n) { answer_text(plab("Never")); line("No value makes all three so", false); return true; }
+    cx r = n == 1 ? o[0] : c_list(o, n);
+    fw(R0, r);
+    S->value(plab(""), r);
+    return !cas_error || fail("Math ERROR", NULL, -1);
+}
 static bool t_disc(A, uint8_t const *ch)
 {
     bool ok = true;
@@ -581,16 +630,17 @@ static bool t_disc(A, uint8_t const *ch)
         cx r = cas_solve(c_rel(R_EQ, d, c_int(0)), u);
         if(!r || cas_error) return fail("Math ERROR", "No value found", 0);
         take();
-        cx L = c_type(r) == C_LIST ? r : 0;
+        cx rl[6];                                   /* (the real ones: no k is (-1+i)/2) */
+        double rx[6];
         char nm[8];
         snprintf(nm, sizeof nm, "%c=", 'a' + u);
-        if(L && !c_n(L)) { answer_text(plab("Never")); line("No value makes it 0", false); return true; }
-        for(int i = 0; i < (L ? c_n(L) : 1); i++) {
-            cx v = L ? c_arg(L, i) : r;
-            if(c_type(v) == C_REL) v = c_arg(v, 1);
+        int nr = real_roots(r, rx, rl, 6);
+        if(!nr) { answer_text(plab("Never")); line("No real value makes it 0", false); return true; }
+        for(int i = 0; i < nr; i++) {
+            cx v = rl[i];
             if(c_is(sm(cas_subst(c[2], u, v)), 0)) {         /* (not a quadratic there: 5=0, or 0=0) */
                 snprintf(t, sizeof t, "%c " NE " " R0 ": then there is no x" SQ " term", 'a' + u); fw(t, v);
-                if(!(L && c_n(L) > 1)) answer_text(plab("Never"));
+                if(nr < 2) answer_text(plab("Never"));
                 continue;
             }
             char l2[24]; snprintf(l2, sizeof l2, "%c = " R0, 'a' + u); fw(l2, v);
@@ -600,6 +650,7 @@ static bool t_disc(A, uint8_t const *ch)
     }
     cx fa_ = cas_factor(d);
     if(fa_ && !cas_error && c_cmp(fa_, d)) { snprintf(t, sizeof t, R0 " %s 0", rs[k]); fw(t, fa_); } else cas_error = 0;
+    if(k == 4) return disc_pos(c, d, u);
     bool all = false;
     cas_work_reset();
     cx r = cas_solve_ineq(c_rel(rk[k], d, c_int(0)), u, &all);
@@ -609,34 +660,15 @@ static bool t_disc(A, uint8_t const *ch)
     cx ne[2];
     int nn = 0;
     if(all) r = c_list(0, 0);
-    if(k < 4) {
-        cx r1 = r;
-        nn = xa_lead(c, S_X, u, k, &r1, ne);
-        take();
-        if(nn < 0 || cas_error) return fail("Math ERROR", "No range found for the letter", 0);
-        if(!all) r = r1;
-        if(k == 2 && c_type(r) == C_LIST && c_n(r) == 1 && !c_free_of(r, S_INF)) all = true;
-    }
+    cx r1 = r;
+    nn = xa_lead(c, S_X, u, k, &r1, ne);
+    take();
+    if(nn < 0 || cas_error) return fail("Math ERROR", "No range found for the letter", 0);
+    if(!all) r = r1;
+    if(k == 2 && c_type(r) == C_LIST && c_n(r) == 1 && !c_free_of(r, S_INF)) all = true;
     if(all) { answer_text(plab("Always")); line(nn ? "True for every other value" : "True for every value", false); }
     else if(c_type(r) == C_LIST && !c_n(r)) { answer_text(plab("Never")); line("No value makes it so", false); }
     else {
-        if(k == 4 && c_free_of(c[1], u) && c_free_of(c[2], u)) {    /* and the product c/a more than 0 */
-            line("Positive roots: they multiply to c" DIV "a, so c" DIV "a > 0 (the curve cuts the y-axis above 0)", false);
-            cx q = cas_solve_ineq(c_rel(R_GT, sm(c_div(c[0], c[2])), c_int(0)), u, &all);
-            cas_work_reset();
-            if(q && !cas_error) fw(R0 " and " R1, r, q); else cas_error = 0;
-            double b1 = cas_eval(c_div(c[1], c[2]), NULL);
-            if(b1 >= 0) { answer_text(plab("Never")); line("They add to " MMN "b" DIV "a, which is not positive", false); return true; }
-            if(q && c_type(c_type(r) == C_LIST ? c_arg(r, 0) : r) == C_REL) {
-                /* k between 0 and a number, the usual case */
-                cx hi = c_type(r) == C_LIST ? c_arg(r, 0) : r, lo = c_type(q) == C_LIST ? c_arg(q, 0) : q;
-                cx x1 = c_type(hi) == C_REL ? c_arg(hi, 1) : 0, x0 = c_type(lo) == C_REL ? c_arg(lo, 1) : 0;
-                if(x1 && x0 && c_kind(hi) == R_LT && c_kind(lo) == R_GT) {
-                    snprintf(t, sizeof t, R0 " < %c < " R1, 'a' + u); fw(t, x0, x1); fa(plab(""), t, x0, x1);
-                    return true;
-                }
-            }
-        }
         S->value(plab(""), r);
         fw(R0, r);
     }
