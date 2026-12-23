@@ -143,6 +143,7 @@ WORK Sum n = (15(1+√(2)))/(32)
 WORK Sum to infinity: S∞ = (a)/(1-r)
 WORK S∞ = ((√(2))/(4))/(1-(√(2))/(2))
 WORK S∞ = (1+√(2))/(2)
+WORK -1<r<1, so the series converges
 
 ## arithmetic series
 WORKQ a=3, d=2, n=10

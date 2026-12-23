@@ -399,7 +399,9 @@ static bool t_p3venn(A, uint8_t const *ch)
         R[4] = c_sub(c_sub(c_sub(f[2], R[5]), R[6]), g);
         cx un = c_int(0);
         for(int i = 1; i < 8; i++) { R[i] = cas_simplify(R[i]); un = c_add(un, R[i]); if(p3_v(R[i]) < -1e-9) return fail("Math ERROR", "These numbers don't fit: a\nregion would be below 0", -1); }
-        if(!T) T = f[7] ? c_add(un, f[7]) : p3_v(un) <= 1 ? c_int(1) : 0;
+        bool dec = false;               /* a part of one: probabilities, so they can't pass 1 */
+        for(int i = 0; i < 3; i++) if(p3_v(f[i]) < 1 && p3_v(f[i]) > 0) dec = true;
+        if(!T) T = f[7] ? c_add(un, f[7]) : dec || p3_v(un) <= 1 ? c_int(1) : 0;
         if(!T) return fail("Missing Value", "Fill in the total", 10);
         R[0] = cas_simplify(c_sub(T, un));
         if(p3_v(R[0]) < -1e-9) return fail("Math ERROR", "They add up to more than the\ntotal", 10);
@@ -988,6 +990,7 @@ static bool p3_sector(A)
 /* AQA's own file for 7357 (cars): what is in it, counted from it */
 static bool t_p3lds(uint8_t const *ch)
 {
+    if(board()->edx) return fail("No Data", "Your exam board's large data set\nis another one: this is the cars", 0);
     static char const *const T[][9] = {
         { "What is in it", "Cars, first registered in 2002 or in 2016 only: no other year.",
           "5 makes only: BMW, Ford, Toyota, Vauxhall, Volkswagen.",

@@ -646,8 +646,8 @@ static form_t const sforms[XS_N] = {
         { "b=", F_WHOLE, D_NONE, 1, NULL, "(empty: none)" },
         { "Mean given=", F_NUM, D_NONE, 1, "Mean, variance given: to find n\nor p (SD 1.5: type 1.5" SQ ")", "(empty: none)" },
         { "Variance given=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        ACCROW,
-        { "Same on each of=", F_WHOLE, D_NONE, 1, "Same on each of: 5 for \"at least\n3 on each of the 5 days\"", "(days)" } } },
+        { "Same on each of=", F_WHOLE, D_NONE, 1, "Same on each of: 5 for \"at least\n3 on each of the 5 days\"", "(days)" },
+        ACCROW } },
     [XS_CORR] = { "Correlation Hypothesis Test", "Correlation Test", 5, (field_t const[]){
         { "r=", F_NUM, D_NONE, 0, "r: the sample's correlation\ncoefficient (PMCC)", NULL },
         { "n=", F_WHOLE, D_NONE, 1, "n: the sample size (empty: the\ncritical value is given)", "(empty: none)" },
@@ -748,7 +748,7 @@ static form_t const sforms[XS_N] = {
         { "Within=", F_NUM, D_NONE, 1, "Within: the time until it is this\nclose to its limit (maximum or\nminimum)", P3NONE },
         { "Rate at time=", F_NUM, D_NONE, 1, NULL, P3NONE },
         ACCROW } },
-    [XS_P3LDS] = { "Large Data Set: AQA's Cars", "Large Data Set", 1, (field_t const[]){
+    [XS_P3LDS] = { "Large Data Set: Cars", "Large Data Set", 1, (field_t const[]){
         { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks", "What is in it|Why a claim may be wrong|Errors, blanks and zeros|Typical values|Sampling its cars" } } },
     /* V110FMPURE: Further Maths (x_further.h, x_further2.h) */
 #define LAM "\xe6\x4a"

@@ -1224,6 +1224,9 @@ static cat_screen_t const screens[] = {
        last, so no row before it moves. Not "region" or "shaded" (Area's: "area of the shaded region") */
     { "Circle, Inequality  Function tab", "circle circles ellipse implicit relation inequality inequalities", SC_SAY, 0, 0,
       "Graph&Table, Function tab: type", "x\xe5\xc2+y\xe5\xc2=9, = SHIFT (, < CATALOG" },
+    /* V110MATHS3: "shade the region that satisfies" (7357/3 Jun24 Q7a): the overlap alone is a setting of the OS */
+    { "Inequalities Drawn  Graph", "satisfies satisfied inequalities inequality", SC_SAY, 0, 0,
+      "Graph&Table: type y<2x+1", "(< CATALOG), SETTINGS 4 Intersection" },
     /* V110LEARN: Database > Formulae: AQA's formulae, what must be known, the unit circle, the exact values;
        last, so no row before it moves. Keys only, every word of the query one of them and one a lead word (before
        the |): "values", "circle", "iterative formula" keep the rows they had first (opt1test's novice keys) */
@@ -1238,9 +1241,6 @@ static cat_screen_t const screens[] = {
       "Lists, matrices, sheets, tables:", "TOOLS > CSV > Save As > My files" },
     { "Open a CSV  My files", "csv open load import file files computer", SC_SAY, 0, 0,
       "Database > My files opens it;", "TOOLS > CSV > Load reads it in" },
-    /* V110MATHS3: "shade the region that satisfies" (7357/3 Jun24 Q7a): the overlap alone is a setting of the OS */
-    { "Inequalities Drawn  Graph", "satisfies satisfied inequalities inequality", SC_SAY, 0, 0,
-      "Graph&Table: type y<2x+1", "(< CATALOG), SETTINGS 4 Intersection" },
     /* V110EDEXCEL: the booklet's tables: last, only with a board that prints them (NSCREENS) */
     { "Statistical Tables  Formulae", "tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution",
       SC_LEARN, 6, 0, 0, 0 },
@@ -1822,6 +1822,9 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "same type", "", 0, XS_P3PICK },
     { "same colour", "", 0, XS_P3PICK },
     { "without replacement", "", 0, XS_P3PICK },
+    { "put back", "", 0, XS_P3PICK },
+    { "put back", "", "At least 1 =", 0 },
+    { "diagram", "tree box scatter histogram force forces argand cumulative", 0, XS_P3VENN },
     { "outlier", "scatter correlation regression", 0, XS_P3DATA },
     { "summarised data", "", 0, XS_P3DATA },
     { "compare mean", "", 0, XS_P3DATA },
@@ -1847,6 +1850,7 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "radioactive", "", 0, XS_MODEL },
     { "temperature", "correlation normal standard hypothesis", 0, XS_P3MODEL },
     { "modelled equation", "distribution differential", 0, XS_P3MODEL },
+    { "model", "modelled formula equation temperature normal binomial distribution probability", 0, XS_MODEL },
     { "circle", "unit sector arc segment theorem quadrant", 0, XS_CIRCLE },
     { "chord", "sector arc gradient", 0, XS_CIRCLE },
     { "cuts axis", "area", 0, XS_CIRCLE },
@@ -2637,7 +2641,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_P3TABLE] = "two way table probability probabilities events event selected chosen random given not both either neither independent independence row column totals conditional",
     [XS_P3PICK] = "picked pick selected chosen taken random two three coins counters balls sweets bag box replacement replaced puts back without same type colour different tree diagram at least one given probability",
     [XS_P3VENN] = "venn diagram sets events regions only at least two none given not probability independent independence circles survey own",
-    [XS_P3DATA] = "mean standard deviation variance outlier outliers sum sigma x summarised data compare comparison spread average interquartile range quartile quartiles median suitable normal frequency sample",
+    [XS_P3DATA] = "mean standard deviation variance outlier outliers sigma x summarised data compare comparison spread average interquartile range quartile quartiles median suitable normal frequency sample",
     [XS_P3MODEL] = "model modelled equation formula given initial initially time temperature maximum limit long run constant k value within rate exponential population height mass predicted",
     [XS_P3LDS] = "large data set cars car make region emissions co2 knowledge claim error extract missing",
     /* V110FMPURE */

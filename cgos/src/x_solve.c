@@ -2847,14 +2847,14 @@ static void value_ij(char const *l, cx ci, cx cj)
 
 /* Binomial distribution X~B(n, p): mean and variance, then each probability asked, written as P(X≤k)
    from the cumulative tables as the mark scheme does (AQA 7357/3 Jun24 Q15: B(48, 0.175)) */
-/* the same on each of a[14] days: P to that power (7357/3 Jun19 Q13c(i)) */
+/* the same on each of a[13] days: P to that power (7357/3 Jun19 Q13c(i)) */
 static bool bd_days(A, double r)
 {
     double d;
     char t[120], v1[40], v2[40], ds[24];
-    if(!a[14][0]) return true;
-    if(!value_of(a[14], &d, 14, "A whole number")) return false;
-    if(!(d >= 1 && d == floor(d) && d <= 1000)) return fail("Range ERROR", "A whole number, 1 or more", 14);
+    if(!a[13][0]) return true;
+    if(!value_of(a[13], &d, 13, "A whole number")) return false;
+    if(!(d >= 1 && d == floor(d) && d <= 1000)) return fail("Range ERROR", "A whole number, 1 or more", 13);
     num(d, 10, ds, sizeof ds); num(r, 6, v1, sizeof v1); num(pow(r, d), 10, v2, sizeof v2);
     snprintf(t, sizeof t, "All of %s days: (%s)^%s=%s", ds, v1, ds, v2); line(t, false);
     snprintf(t, sizeof t, "On all %s=", ds);

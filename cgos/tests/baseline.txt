@@ -165,3 +165,4 @@ v200snaptest 52 52
 v110fmpuretest 154 154
 v110fmstatstest 164 164
 v200paperstest 97 97
+v110maths3test 80 80
