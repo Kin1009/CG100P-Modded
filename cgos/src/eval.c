@@ -43,6 +43,12 @@ int ev_angle = ANGLE_RAD;
 int ev_complex;
 char const *ev_reason;          /* why the last line failed (+ mode shows it) */
 value_t ev_vars[29];
+/* letters.h: while ev_letters() reads a line, the variables it read from the memory (bits as ev_vars); a function's
+   own variable (\xe5\x51, Seq(, \xe6\xbb, d/dx, FMin() is bound and is not one of them */
+static bool lt_on;
+static uint32_t lt_read, lt_bound;
+uint32_t ev_bind(int var) { uint32_t was = lt_bound; if(var >= 0) lt_bound |= 1u << var; return was; }
+void ev_unbind(uint32_t was) { lt_bound = was; }
 value_t ev_ans;
 
 static char const *p;
@@ -599,11 +605,13 @@ static double eval_at(char const *f, double t)
 {
     char const *save = p;
     value_t old = ev_vars[26];
+    uint32_t bound = ev_bind(26);
     ev_vars[26] = inexact(t);
     p = f;
     value_t v = expr();
     p = save;
     ev_vars[26] = old;
+    ev_unbind(bound);
     return v.d;
 }
 
@@ -844,6 +852,7 @@ static value_t primary(void)
         if(err) return inexact(0);
         if(lo.d != floor(lo.d) || hi.d != floor(hi.d) || hi.d - lo.d > 100000) { err = EV_MATH, ev_reason = "\xe5Q needs whole-number limits (at most 100000 terms)"; return inexact(0); }
         value_t old = ev_vars[vi], sum = rational(0, 1);
+        uint32_t bound = ev_bind(vi);
         char const *save = p;
         int was = ev_calc_rad_begin(f, f_end, vi);  /* UX7 */
         for(int64_t k = (int64_t)lo.d; k <= (int64_t)hi.d && !err; k++) {
@@ -864,6 +873,7 @@ static value_t primary(void)
         }
         p = save;
         ev_vars[vi] = old;
+        ev_unbind(bound);
         return sum;
     }
     if(!strncmp(p, "deriv(", 6)) {
@@ -958,7 +968,7 @@ static value_t primary(void)
     if(!strncmp(p, "Ans", 3)) { p += 3; return ev_ans; }
     if(*p == 'e') { p++; return inexact(M_E); }
     int len, vi = var_index(p, &len);
-    if(vi >= 0) { p += len; return ev_vars[vi]; }
+    if(vi >= 0) { p += len; if(lt_on && !(lt_bound >> vi & 1)) lt_read |= 1u << vi; return ev_vars[vi]; }
     return number();
 }
 
@@ -1894,7 +1904,7 @@ bool ev_value(char const *ascii, double *out)
     ovf = false;
     err = EV_OK;
     saw_decimal = saw_exact = false;
-    ec_line_t const *l = ec_find(ascii);      /* OPT1: read once (above) */
+    ec_line_t const *l = lt_on ? NULL : ec_find(ascii);      /* OPT1: read once (above) */
     if(!ev_busy) mat_begin();
     ev_busy++;
     value_t v; v.dec = 0;
@@ -1911,6 +1921,21 @@ bool ev_value(char const *ascii, double *out)
     p = sp;
     err = se;
     return ok;
+}
+
+uint32_t ev_letters(char const *ascii)
+{
+    double v;
+    bool was = lt_on;
+    uint32_t r0 = lt_read, b0 = lt_bound;
+    lt_on = true;
+    lt_read = lt_bound = 0;
+    ev_value(ascii, &v);
+    uint32_t got = lt_read;
+    lt_on = was;
+    lt_read = r0;
+    lt_bound = b0;
+    return got;
 }
 
 /* A number as plain text with sig significant digits, trailing zeros cut

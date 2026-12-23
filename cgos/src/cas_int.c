@@ -71,6 +71,7 @@ static cx ln_abs(cx u) { return c_fn(F_LN, c_fn(F_ABS, u)); }
 
 //--- The table -----------------------------------------------------------------------------
 
+static bool quad_pf;            /* EDXCALC: 1/(2x\xe5\xc2+x-1) by partial fractions, not the ln formula (cas_integrate's second try) */
 /* V110FMPURE: Working for the inverse trig and hyperbolic results: b with its square completed (b = p X^2 + K),
    the standard result, its a and u */
 /* sqrt(k^2) as k: a letter here is a positive length */
@@ -119,6 +120,14 @@ static cx quad_table(cx b, cx e, int s)
         if(pv * kv > 0)                         /* 1/sqrt(pK) atan(X sqrt(p/K)) */
             return c_mul(c_pow(c_sqrt(c_mul(p, K)), c_int(-1)), c_fn(F_ATAN, c_mul(X, c_sqrt(c_div(p, K)))));
         if(pv < 0) { p = c_neg(p); K = c_neg(K); }
+        if(quad_pf) return 0;
+        /* EDXCALC: 1/(2x\xe5\xc2+x-1): the roots are fractions but \x862 is not: its surds never came together. Partial
+           fractions do it (\x86-K a plain surd, 2x\xe5\xc2-2: the formula, as before) */
+        int64_t rp, rq, pp, pq;
+        cx rt = c_sqrt(cas_simplify(c_neg(c_div(K, p))));
+        cx k1 = c_sqrt(c_neg(K));
+        bool plain = c_type(k1) == C_POW && c_type(c_arg(k1, 0)) == C_NUM;
+        if(c_rational(rt, &rp, &rq) && !plain && !c_rational(c_sqrt(p), &pp, &pq)) return 0;
         cx sp = c_sqrt(p), sk = c_sqrt(c_neg(K));
         cx r = c_mul(c_pow(c_mul(c_int(2), c_mul(sp, sk)), c_int(-1)),
                      ln_abs(c_div(c_sub(c_mul(sp, X), sk), c_add(c_mul(sp, X), sk))));
@@ -780,9 +789,21 @@ cx cas_integrate(cx f, int s)
     parts_top = false;
     wlog = true;
     int e0 = cas_error;
+    int nw = cas_work_n();
     cx F = integ(f, s);
     if(cas_error) { cas_error = e0; F = 0; }
-    if(!F || !checks(F, f, s)) { cas_error = e0; return 0; }
+    if(!F || !checks(F, f, s)) {
+        /* 1/(2x\xe5\xc2+x-1): the formula's surds do not come together; its brackets do */
+        cas_error = e0;
+        if(quad_pf) return 0;
+        depth = 0; method = NULL; parts_top = false; wlog = true;
+        cas_work_trim(nw);
+        quad_pf = true;
+        F = integ(f, s);
+        quad_pf = false;
+        if(cas_error) { cas_error = e0; F = 0; }
+        if(!F || !checks(F, f, s)) { cas_error = e0; return 0; }
+    }
     return F;
 }
 
@@ -1308,6 +1329,78 @@ static void parts_limits(cx F, int s, cx lo, cx hi)
     cas_work_mark_asis();
 }
 
+/* EDXCALC: the integrand's other letters (∫(Ax)dx from 0 to 2). They have no value here, so f is looked at with
+   sample ones, set k of LT_SETS: positive (a constant in a question nearly always is), then negative.
+   f's value at x with set k; the number of its letters is returned by letters_in */
+enum { LT_POS = 4, LT_SETS = 6 };
+static int letters_in(cx f, int s)
+{
+    int n = 0;
+    for(int q = 0; q < S_COUNT; q++) if(q != s && q != S_PI && q != S_E && q != S_I && q != S_INF && !c_free_of(f, q)) n++;
+    return n;
+}
+static double lval(cx f, int s, double x, int k)
+{
+    static double const base[LT_SETS] = { 0.37, 1.61, 5.23, 17.9, -0.83, -6.7 };
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = base[k] * (1 + 0.13 * (i % 9));
+    sv[s] = x;
+    return cas_eval(f, sv);
+}
+/* 0: f has a value all the way for every positive set (*neg: for the negative ones too); 3: for none; 4: for some */
+static int letters_defined(cx f, int s, double a, double b, bool *neg)
+{
+    int ok = 0;
+    *neg = true;
+    for(int k = 0; k < LT_SETS; k++) {
+        bool good = true;
+        double p = 0;
+        for(int i = 0; i <= 400 && good; i++) {
+            double v = lval(f, s, a + (b - a) * (i + 0.5 * (i == 0) - 0.5 * (i == 400)) / 400, k);
+            if(!isfinite(v)) good = false;
+            /* 1/(x-A): it jumps from one side of 0 to the other, far out on both */
+            else if(i && (v < 0) != (p < 0)) {
+                double l = a + (b - a) * (i - 1 + 0.5 * (i == 1)) / 400, r = a + (b - a) * (i - 0.5 * (i == 400)) / 400, lv = p;
+                for(int j = 0; j < 50; j++) {
+                    double m = (l + r) / 2, mv = lval(f, s, m, k);
+                    if((mv < 0) == (lv < 0)) { l = m; lv = mv; } else r = m;
+                }
+                if(fabs(lv) > 1e6) good = false;
+            }
+            p = v;
+        }
+        if(k < LT_POS) ok += good;
+        else if(!good) *neg = false;
+    }
+    return ok == LT_POS ? 0 : ok || *neg ? 4 : 3;
+}
+/* 0^(N+1), from x^N at 0: its value hangs on the letter */
+static bool zero_pow(cx f)
+{
+    int t = c_type(f);
+    if(t == C_POW && c_is(c_arg(f, 0), 0)) return true;
+    if(t == C_NUM || t == C_SYM || t == C_FLT) return false;
+    for(int i = 0; i < c_n(f); i++) if(zero_pow(c_arg(f, i))) return true;
+    return false;
+}
+/* the answer against Simpson's rule with the sample letters in both */
+static bool letters_check(cx f, int s, cx total, double a, double b)
+{
+    for(int k = 0; k < LT_POS; k++) {
+        double sum[2], tv = lval(total, s, 0, k);
+        for(int c = 0; c < 2; c++) {
+            int n = c ? 1000 : 500;
+            double h = (b - a) / n;
+            sum[c] = lval(f, s, a + h * 1e-9, k) + lval(f, s, b - h * 1e-9, k);
+            for(int i = 1; i < n; i++) sum[c] += (i % 2 ? 4 : 2) * lval(f, s, a + i * h, k);
+            sum[c] *= h / 3;
+        }
+        if(!isfinite(tv)) return false;
+        if(isfinite(sum[1]) && fabs(sum[1] - sum[0]) < 1e-5 * (1 + fabs(sum[1])) && fabs(sum[1] - tv) > 1e-3 * (1 + fabs(sum[1]))) return false;
+    }
+    return true;
+}
+
 cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
 {
     *status = 2;
@@ -1318,7 +1411,13 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
     if(ib && b < 0) return 0;
     /* defined all the way (the finite part, a wide window of an infinite one) */
     double wa = ia ? fmin(-60, b - 60) : a, wb = ib ? fmax(60, a + 60) : b;
-    for(int i = 0; i <= 400; i++) {
+    int nl = letters_in(f, s);
+    bool negok = true;
+    if(nl) {
+        int st = letters_defined(f, s, wa, wb, &negok);
+        if(st) { *status = st; return 0; }
+    }
+    for(int i = 0; i <= 400 && !nl; i++) {
         double x = wa + (wb - wa) * (i + 0.5 * (i == 0) - 0.5 * (i == 400)) / 400;
         if(!isfinite(ival(f, s, x))) { *status = 3; return 0; }
     }
@@ -1329,6 +1428,7 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
     cx inside[4], bp[MAXB + 2];
     double bx[MAXB + 2];
     int na = abs_args(f, s, inside, 0, 4), nb = 0;
+    for(int i = 0; i < na; i++) if(letters_in(inside[i], s)) return 0;      /* EDXCALC: |x-A|: where it turns is not known */
     bp[nb] = lo; bx[nb++] = a;
     for(int i = 0; i < na; i++) {
         int e0 = cas_error, nw0 = cas_work_n();
@@ -1409,7 +1509,10 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
     }
     total = cas_simplify(total);
     if(cas_error || !total) return 0;
-    if(!ia && !ib && b - a <= 200 && cas_main_symbol(total) < 0) {
+    if(nl && zero_pow(total)) { *status = 4; return 0; }
+    if(nl && !ia && !ib && !letters_check(f, s, total, a, b)) return 0;
+    if(nl && !negok) cas_work("For letters that are positive", 0);
+    if(!ia && !ib && b - a <= 200 && !nl && cas_main_symbol(total) < 0) {
         /* the answer against Simpson's rule: one that disagrees is refused */
         double h = (b - a) / 2000, ends = ival(f, s, a + h * 1e-9) + ival(f, s, b - h * 1e-9), tv = cas_eval(total, NULL), odd = 0, even = 0, quarter = 0;
         for(int k = 1; k < 2000; k++) {

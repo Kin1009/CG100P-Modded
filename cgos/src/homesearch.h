@@ -51,10 +51,11 @@ void hs_files_forget(void);             /* the search is closed: the list is rea
 char const *hs_synonym(char const *w);
 
 /* Edexcel only: a question's words and the rows that come first for them (homesearch.c: how each is read).
-   row: 0 none, above 0 Solve a Question's type row - 1, below 0 the row hs_edx_label[-row] names */
-typedef struct { char const *words, *not; int8_t row[3]; } hs_edx_t;
-extern hs_edx_t const hs_edx[];
-extern int const hs_nedx;
+   words: each entry's, each ending in a new line (a \0 inside would keep the text out of the packed strings); its rows:
+   a type of Solve a Question, from HS_EDX_LABEL the row hs_edx_label[] names, or HS_EDX_NONE */
+enum { HS_EDX_LABEL = 160, HS_EDX_NONE = 255 };
+extern char const *const hs_edx_words;
+extern uint8_t const hs_edx_rows[][3];
 extern char const *const hs_edx_label[];
 
 /* open: 0 back to the list, 1 HOME was pressed, 2 CG100+ is to close (System's exit) */

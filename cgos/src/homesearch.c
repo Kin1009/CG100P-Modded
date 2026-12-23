@@ -201,429 +201,332 @@ char const *hs_synonym(char const *w)
 //--- Edexcel's questions (9MA0) ---------------------------------------------------------------------------
 
 /* With the board on Edexcel: words its questions use, and the rows that answer them, put first in this order
-   (catalog.c edx_first, after everything else is found, so nothing here is seen with AQA). words: each starts a
-   word of the search (one letter: that letter alone); a leading '=': and the search has no other word but fillers.
-   not: none of these is there. An entry above another wins. Rows: X(a type of Solve a Question), or a row by its
-   label. All words here count as known to the misspelling check (typo_text), so write
-   them whole. Statistics, pure and mechanics
-   use the same words for different things (normal, range, parallel): the rows then hold one of each */
-#define X(t) ((int8_t)((t) + 1))
-enum { L_SOLVE = 1, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRANGE, L_INVERSE, L_COMPSQ, L_CIRCLE, L_LIMIT, L_DEPROP, L_PCART,
-    L_PDIFF, L_IMPL, L_NPROOF, L_LINES, L_ARITH, L_GEOM, L_TRAP, L_POLY, L_CURVES, L_SMALL, L_GRAPH, L_KEYPTS, L_LDS, L_WORDS, L_PMCC,
-    L_REGR, L_DISCRETE, L_VENN, L_SUMS, L_POPN, L_COMPOUND, L_AMORT, L_PROBSIM, L_VRATIO, L_COSEC, L_SIMPLIFY, L_QUADTP, L_ANGLE,
-    L_NEWTON, L_EXPAN, L_STDATA, L_SAMPLING, NLABEL };
-char const *const hs_edx_label[NLABEL] = { [L_SOLVE] = "solve()", [L_DIFF] = "diff()", [L_INT] = "integrate()", [L_SIMULT] = "simult()",
-    [L_FACTOR] = "factorthm()", [L_SHOW] = "Show That", [L_FNRANGE] = "fnrange()", [L_INVERSE] = "inverse()", [L_COMPSQ] = "compsq()",
-    [L_CIRCLE] = "circle()", [L_LIMIT] = "limit()", [L_DEPROP] = "deprop()", [L_PCART] = "pcart()", [L_PDIFF] = "paramdiff()",
-    [L_IMPL] = "implicit()", [L_NPROOF] = "nproof()", [L_LINES] = "Lines and Points", [L_ARITH] = "Arithmetic Series",
-    [L_GEOM] = "Geometric Series", [L_TRAP] = "Trapezium Rule", [L_POLY] = "Polynomial", [L_CURVES] = "Simultaneous (Curves)",
-    [L_SMALL] = "Small Angles", [L_GRAPH] = "Graph&Table", [L_KEYPTS] = "Key Points", [L_LDS] = "Large Data Set",
-    [L_WORDS] = "Statistics in Words", [L_PMCC] = "Correlation r (pmcc)", [L_REGR] = "Regression",
-    [L_DISCRETE] = "Discrete  Distribution", [L_VENN] = "\xe6\xc4 \xe6\xc3 ' |  Venn symbols", [L_SUMS] = "Mean, SD from sums",
-    [L_POPN] = "Population (census", [L_COMPOUND] = "Compound Interest", [L_AMORT] = "Amortization", [L_VRATIO] = "vratio()", [L_PROBSIM] = "Prob Sim",
-    [L_COSEC] = "cosec()", [L_SIMPLIFY] = "simplify()", [L_QUADTP] = "quadtp()",
-    [L_ANGLE] = "Angle", [L_NEWTON] = "Newton-Raphson", [L_EXPAN] = "Binomial  Expansions", [L_STDATA] = "Mean, SD, quartiles",
-    [L_SAMPLING] = "Sampling methods" };
-hs_edx_t const hs_edx[] = {
-    /* statistics in words, and the data set */
-    { "large data", "", { -L_LDS } },
-    { "data set", "", { -L_LDS, -L_STDATA } },
-    { "clean data", "", { -L_LDS } },
-    { "=cleaned", "", { -L_LDS } },
-    { "rainfall", "", { -L_LDS } },
-    { "rain", "", { -L_LDS, -L_WORDS } },
-    { "recorded", "", { -L_LDS } },
-    { "incorrect variable", "", { -L_LDS } },
-    { "annual mean", "", { -L_LDS } },
-    { "=meaning", "", { -L_WORDS } },
-    { "interpret", "", { -L_WORDS, X(XS_MODEL), X(XS_WAVE) } },
-    { "comment", "belief", { -L_WORDS, X(XS_MODEL) } },
-    { "improved", "", { -L_WORDS } },
-    { "choose value", "", { -L_WORDS } },
-    { "linear relationship", "", { X(XS_MODEL), -L_REGR, -L_WORDS } },
-    { "relationship", "", { -L_WORDS, X(XS_CORR), X(XS_MODEL) } },
-    { "strong", "acid base alkali", { -L_PMCC, X(XS_CORR), -L_WORDS } },
-    { "weak", "acid base alkali", { -L_PMCC, X(XS_CORR), -L_WORDS } },
-    { "scatter", "", { -L_PMCC, -L_WORDS, X(XS_CORR) } },
-    { "correlation", "", { X(XS_CORR), -L_PMCC, -L_WORDS } },
-    { "product moment", "", { X(XS_CORR), -L_PMCC } },
-    { "regression", "", { -L_REGR, -L_WORDS, X(XS_CORR) } },
-    { "extrapolation", "", { -L_WORDS, X(XS_MODEL) } },
-    { "interpolation", "", { -L_WORDS } },
-    { "explanatory", "", { -L_WORDS, -L_REGR } },
-    { "response", "", { -L_WORDS, -L_REGR } },
-    { "best fit", "", { -L_REGR, -L_WORDS, X(XS_MODEL) } },
-    { "gradient line", "tangent normal", { -L_LINES, -L_WORDS } },
-    { "code data", "", { -L_SUMS, X(XS_MODEL) } },
-    /* models: what is wrong with them, and which one */
-    { "limitation", "", { X(XS_PROJ), X(XS_MODEL), X(XS_HCURVE) } },
-    { "=assume", "", { X(XS_PROOF), X(XS_BOTH), -L_WORDS } },
-    { "assumption", "", { X(XS_BOTH), -L_WORDS, X(XS_BDIST) } },
-    { "refinement", "", { X(XS_PROJ) } },
-    { "refined", "", { X(XS_PROJ) } },
-    { "realistic", "", { X(XS_PROJ) } },
-    { "air resistance", "", { X(XS_PROJ), X(XS_FMA) } },
-    { "=resistance", "", { X(XS_PROJ), X(XS_FMA) } },
-    { "new model", "", { X(XS_PROJ), X(XS_LADDER), X(XS_FIT) } },
-    { "reliable", "", { X(XS_MODEL), X(XS_FIT), -L_WORDS } },
-    { "reliability", "", { X(XS_MODEL), X(XS_FIT), -L_WORDS } },
-    { "population", "", { X(XS_MODEL), -L_POPN } },
-    { "temperature", "", { X(XS_MODEL), -L_LDS } },
-    { "cooling", "", { X(XS_MODEL), X(XS_DE) } },
-    { "periodic model", "", { X(XS_WAVE), X(XS_FIT) } },
-    { "alternative model", "", { X(XS_WAVE), X(XS_FIT) } },
-    { "appropriate", "", { -L_WORDS, X(XS_WAVE) } },
-    { "suitable model", "", { -L_WORDS, X(XS_FIT), X(XS_HCURVE) } },
-    { "reasonable model", "", { -L_WORDS, X(XS_BDIST) } },
-    { "model cos", "", { X(XS_WAVE), X(XS_FIT) } },
-    { "model sin", "", { X(XS_WAVE), X(XS_FIT) } },
-    { "model equal", "", { -L_SIMULT, -L_SOLVE } },
-    { "model predict", "", { X(XS_MODEL), X(XS_DE), X(XS_FIT) } },
-    { "model curve", "", { X(XS_FIT), X(XS_HCURVE), X(XS_MODEL) } },
-    { "according model", "", { X(XS_MODEL), X(XS_FIT), X(XS_DE) } },
-    { "model", "linear exponential regression normal binomial discrete slider", { X(XS_FIT), X(XS_MODEL), X(XS_WAVE) } },
-    { "complete equation", "", { X(XS_FIT), X(XS_WAVE), X(XS_MODEL) } },
-    { "straight line angle", "", { X(XS_SECTOR) } },
-    { "straight line graph", "", { X(XS_MODEL), -L_LINES } },
-    { "straight line log", "", { X(XS_MODEL), X(XS_LOGS) } },
-    { "gradient log", "", { X(XS_MODEL) } },
-    { "intercept log", "", { X(XS_MODEL) } },
-    /* differential equations */
-    { "initially origin", "", { X(XS_VARACC), X(XS_SUVAT) } },
-    { "general solution", "", { X(XS_DE) } },
-    { "particular solution", "", { X(XS_DE) } },
-    { "boundary condition", "", { X(XS_DE) } },
-    { "dating", "", { X(XS_MODEL) } },
-    { "growth", "", { X(XS_MODEL), -L_COMPOUND } },
-    { "value car", "", { X(XS_MODEL), -L_GEOM } },
-    { "bacteria", "", { X(XS_MODEL), X(XS_DE) } },
-    { "radioactive", "", { X(XS_MODEL), X(XS_DE) } },
-    { "infected", "", { X(XS_MODEL), X(XS_DE) } },
-    { "rate volume", "", { X(XS_RATES), X(XS_DE) } },
-    { "rate area", "", { X(XS_RATES), X(XS_DE) } },
-    { "melt", "", { X(XS_RATES), X(XS_DE) } },
-    { "inflate", "", { X(XS_RATES), X(XS_DE) } },
-    { "sphere", "", { X(XS_RATES), X(XS_OPT) } },
-    { "cone", "", { X(XS_RATES), X(XS_OPT) } },
-    { "delay", "", { X(XS_DE) } },
-    { "tank", "", { X(XS_DE), X(XS_RATES), X(XS_OPT) } },
-    { "leak", "", { X(XS_DE), X(XS_RATES) } },
-    { "long term", "", { X(XS_DE), -L_LIMIT } },
-    { "upper limit", "confidence integral integrate", { X(XS_DE), -L_LIMIT } },
-    { "limit volume", "", { X(XS_DE), -L_LIMIT } },
-    { "=limit", "", { -L_LIMIT, X(XS_SEQ), X(XS_DE) } },
-    { "limit sum", "sequence infinity", { X(XS_SEQ), -L_INT } },
-    { "time taken", "", { X(XS_DE), X(XS_SUVAT), X(XS_MODEL) } },
-    { "hour minute", "", { X(XS_DE) } },
-    { "=decrease", "", { X(XS_STAT), X(XS_RATES), X(XS_DE) } },
-    { "rate per", "", { X(XS_RATES), X(XS_DE) } },
-    { "rate increase", "", { X(XS_RATES), X(XS_DE) } },
-    { "balloon", "", { X(XS_RATES), X(XS_DE) } },
-    { "proportional", "", { -L_DEPROP, X(XS_DE), X(XS_RATES) } },
-    { "initial speed", "", { X(XS_PROJ), X(XS_SUVAT) } },
-    { "initial velocity", "", { X(XS_PROJ), X(XS_SUVAT) } },
-    { "initial", "rest rate", { X(XS_MODEL), X(XS_DE) } },
-    { "start", "rest value", { X(XS_MODEL), X(XS_DE), X(XS_WAVE) } },
-    /* vectors; shapes made by points */
-    { "rhombus", "", { X(XS_VECT) } },
-    { "parallelogram", "", { X(XS_VECT) } },
-    { "quadrilateral", "", { X(XS_VECT) } },
-    { "collinear", "", { X(XS_VECT), -L_LINES } },
-    { "lap", "", { X(XS_VECT), X(XS_STAGES) } },
-    { "average speed", "", { X(XS_STAGES), X(XS_VECT), X(XS_SUVAT) } },
-    { "position time", "", { X(XS_VARACC), X(XS_VECT) } },
-    { "possible position", "", { -L_VRATIO, X(XS_VLINE), X(XS_VECT) } },
-    { "position vector", "", { X(XS_VECT), X(XS_VARACC), X(XS_VLINE) } },
-    { "velocity vector", "", { X(XS_VARACC), X(XS_VECT) } },
-    { "unit vector", "", { X(XS_FMA), X(XS_VARACC), X(XS_VECT) } },
-    { "parallel vector", "", { X(XS_VECT), X(XS_VLINE), X(XS_VARACC) } },
-    { "=vector", "", { X(XS_VECT), X(XS_VARACC), X(XS_FMA) } },
-    { "origin", "furthest nearest closest circle", { X(XS_VECT), X(XS_VARACC) } },
-    { "furthest", "", { -L_CIRCLE } },
-    { "nearest origin", "", { -L_CIRCLE } },
-    { "point line", "distinct", { -L_LINES, X(XS_VLINE), X(XS_VECT) } },
-    { "straight line", "gradient equation", { -L_LINES, X(XS_VECT), X(XS_MODEL) } },
-    /* mechanics */
-    { "free fall", "", { X(XS_SUVAT), X(XS_PROJ) } },
-    { "cyclist", "", { X(XS_SUVAT), X(XS_STAGES) } },
-    { "motorway", "", { X(XS_SUVAT), X(XS_STAGES) } },
-    { "total distance", "", { X(XS_STAGES), X(XS_SUVAT), -L_ARITH } },
-    { "speed time", "graph taken", { X(XS_VARACC), X(XS_SUVAT), X(XS_STAGES) } },
-    { "particle plane", "rough smooth inclined", { X(XS_VARACC), X(XS_SLOPE) } },
-    { "crate", "", { X(XS_SLOPE) } },
-    { "sledge", "", { X(XS_SLOPE) } },
-    { "pulled", "", { X(XS_SLOPE), X(XS_FMA) } },
-    { "up plane", "", { X(XS_SLOPE) } },
-    { "slope", "gradient", { X(XS_SLOPE) } },
-    { "two support", "", { X(XS_MOMENTS) } },
-    { "scaffold", "", { X(XS_MOMENTS) } },
-    { "arrow", "", { X(XS_PROJ) } },
-    { "kicked", "", { X(XS_PROJ) } },
-    { "javelin", "", { X(XS_PROJ) } },
-    { "hit ground", "", { X(XS_PROJ), X(XS_SUVAT) } },
-    { "caravan", "", { X(XS_CONNECT) } },
-    { "velocity function", "", { X(XS_VARACC) } },
-    { "at rest instantaneous", "", { X(XS_VARACC), X(XS_SUVAT) } },
-    { "initially rest", "", { X(XS_SUVAT), X(XS_STAGES), X(XS_VARACC) } },
-    { "model particle", "", { X(XS_SLOPE), X(XS_PROJ), X(XS_CONNECT) } },
-    { "drop", "", { X(XS_SUVAT), X(XS_PROJ) } },
-    { "vertical motion", "", { X(XS_SUVAT), X(XS_PROJ) } },
-    { "throw vertical", "", { X(XS_SUVAT), X(XS_PROJ) } },
-    { "thrown vertical", "", { X(XS_SUVAT), X(XS_PROJ) } },
-    { "stopping", "", { X(XS_SUVAT), X(XS_STAGES) } },
-    { "brake", "", { X(XS_SUVAT), X(XS_STAGES) } },
-    { "braking", "", { X(XS_SUVAT), X(XS_STAGES) } },
-    { "overtake", "", { X(XS_SUVAT), X(XS_STAGES) } },
-    { "train", "", { X(XS_STAGES), X(XS_SUVAT) } },
-    { "two particle", "", { X(XS_CONNECT), X(XS_SUVAT) } },
-    { "lift", "", { X(XS_CONNECT), X(XS_FMA) } },
-    { "thrust", "", { X(XS_CONNECT), X(XS_SLOPE) } },
-    { "block", "", { X(XS_SLOPE), X(XS_CONNECT) } },
-    { "slip", "", { X(XS_SLOPE), X(XS_LADDER) } },
-    { "tilt", "", { X(XS_MOMENTS) } },
-    { "seesaw", "", { X(XS_MOMENTS) } },
-    { "hinge", "", { X(XS_LADDER), X(XS_MOMENTS) } },
-    { "newton second", "", { X(XS_FMA), X(XS_SLOPE), X(XS_CONNECT) } },
-    { "cliff", "", { X(XS_PROJ), X(XS_SUVAT) } },
-    { "time flight", "", { X(XS_PROJ) } },
-    { "land", "", { X(XS_PROJ), X(XS_SUVAT) } },
-    { "magnitude direction", "", { X(XS_FMA), X(XS_VECT), X(XS_VARACC) } },
-    { "moving parallel", "", { X(XS_VARACC) } },
-    { "=parallel", "", { -L_LINES, X(XS_VECT), X(XS_VARACC) } },
-    { "=perpendicular", "", { -L_LINES, X(XS_VARACC) } },
-    { "perpendicular acceleration", "", { X(XS_VARACC) } },
-    { "perpendicular velocity", "", { X(XS_VARACC) } },
-    { "bearing", "", { X(XS_VARACC), X(XS_FMA), X(XS_TRIANGLE) } },
-    { "north", "", { X(XS_VARACC), X(XS_FMA), -L_LDS } },
-    { "east", "", { X(XS_VARACC), X(XS_FMA) } },
-    { "direction acceleration", "", { X(XS_VARACC), X(XS_FMA) } },
-    { "direction accelerating", "", { X(XS_VARACC), X(XS_FMA) } },
-    { "direction friction", "", { X(XS_SLOPE), X(XS_LADDER) } },
-    { "=direction", "", { X(XS_FMA), X(XS_VARACC) } },
-    { "=accelerating", "", { X(XS_SUVAT), X(XS_STAGES), X(XS_VARACC) } },
-    { "=speed", "", { X(XS_SUVAT), X(XS_VARACC), X(XS_STAGES) } },
-    { "maximum speed", "", { X(XS_STAT), X(XS_STAGES) } },
-    { "distance point", "", { -L_LINES, X(XS_VECT) } },
-    { "distance travel", "", { X(XS_SUVAT), X(XS_STAGES), X(XS_VARACC) } },
-    { "car rest", "", { X(XS_SUVAT), X(XS_STAGES) } },
-    { "=athlete", "", { X(XS_STAGES) } },
-    { "race", "", { X(XS_STAGES), X(XS_SUVAT) } },
-    { "acceleration down", "", { X(XS_SLOPE) } },
-    { "acceleration plane", "", { X(XS_SLOPE), X(XS_FMA) } },
-    { "slide", "slider sliders", { X(XS_SLOPE) } },
-    { "release rest", "", { X(XS_SLOPE), X(XS_SUVAT), X(XS_CONNECT) } },
-    { "at rest", "", { X(XS_SLOPE), X(XS_FMA), X(XS_LADDER) } },
-    { "normal reaction", "", { X(XS_SLOPE), X(XS_LADDER) } },
-    { "limiting equilibrium", "", { X(XS_SLOPE), X(XS_LADDER) } },
-    { "=equilibrium", "", { X(XS_SLOPE), X(XS_LADDER), X(XS_FMA) } },
-    { "smooth horizontal", "", { X(XS_FMA), X(XS_CONNECT), X(XS_SLOPE) } },
-    { "two force", "", { X(XS_FMA), X(XS_SLOPE) } },
-    { "vertical force", "", { X(XS_LADDER), X(XS_FMA), X(XS_SLOPE) } },
-    { "resultant rod", "", { X(XS_LADDER), X(XS_MOMENTS) } },
-    { "resultant", "", { X(XS_FMA), X(XS_LADDER) } },
-    { "rod", "metal", { X(XS_LADDER), X(XS_MOMENTS) } },
-    { "uniform", "distribution", { X(XS_MOMENTS), X(XS_LADDER) } },
-    { "centre mass", "", { X(XS_LADDER), X(XS_MOMENTS) } },
-    { "moment", "momentum magnetic", { X(XS_MOMENTS), X(XS_LADDER) } },
-    { "angle ground", "", { X(XS_PROJ), X(XS_LADDER) } },
-    { "trajectory", "", { X(XS_PROJ) } },
-    { "path", "", { X(XS_PROJ), X(XS_FIT) } },
-    { "gravity", "specific standard", { X(XS_PROJ), X(XS_SUVAT) } },
-    { "projected", "", { X(XS_PROJ) } },
-    { "greatest height", "", { X(XS_PROJ), X(XS_FIT), X(XS_PARAM) } },
-    { "maximum height", "", { X(XS_PROJ), X(XS_FIT), X(XS_WAVE) } },
-    { "vertical height", "", { X(XS_FIT), X(XS_WAVE), X(XS_PROJ) } },
-    { "height ground", "", { X(XS_FIT), X(XS_WAVE), X(XS_PROJ) } },
-    { "=height", "", { X(XS_PROJ), X(XS_FIT), X(XS_WAVE) } },
-    { "tide", "", { X(XS_WAVE), -L_SOLVE } },
-    { "tidal", "", { X(XS_WAVE), -L_SOLVE } },
-    /* probability and tests */
-    { "wind direction", "", { -L_LDS } },
-    { "survey", "", { -L_SAMPLING } },
-    { "bias", "", { -L_SAMPLING } },
-    { "mean mass", "", { X(XS_NTEST), X(XS_NORMAL) } },
-    { "probability success", "", { X(XS_BDIST) } },
-    { "improvement", "", { X(XS_BTEST), X(XS_NTEST) } },
-    { "suspect", "", { X(XS_BTEST), X(XS_NTEST), X(XS_CORR) } },
-    { "reduced", "", { X(XS_BTEST), X(XS_NTEST) } },
-    { "overlap", "", { X(XS_VENN), X(XS_COND) } },
-    { "advantage", "", { -L_SAMPLING } },
-    { "random sample", "", { -L_SAMPLING, X(XS_BTEST), X(XS_NTEST) } },
-    { "reject", "", { X(XS_BTEST), X(XS_NTEST), X(XS_CORR) } },
-    { "mean change", "", { X(XS_NTEST) } },
-    { "mean increase", "", { X(XS_NTEST) } },
-    { "mean decrease", "", { X(XS_NTEST) } },
-    { "proportion change", "", { X(XS_BTEST), X(XS_NTEST) } },
-    { "proportion increase", "", { X(XS_BTEST), X(XS_NTEST) } },
-    { "proportion decrease", "", { X(XS_BTEST), X(XS_NTEST) } },
-    { "proportion different", "", { X(XS_BTEST), X(XS_NTEST) } },
-    { "faulty", "", { X(XS_BDIST), X(XS_BTEST) } },
-    { "defective", "", { X(XS_BDIST), X(XS_BTEST) } },
-    { "germinate", "", { X(XS_BDIST), X(XS_BTEST) } },
-    { "coin", "", { X(XS_BDIST), -L_PROBSIM } },
-    { "biased", "", { X(XS_BDIST), X(XS_BTEST) } },
-    { "tree", "", { X(XS_COND), X(XS_TABLE) } },
-    { "percentile", "", { X(XS_NORMAL), -L_STDATA } },
-    { "random variable normal", "", { X(XS_NORMAL), X(XS_BOTH) } },
-    { "random variable", "discrete", { X(XS_BDIST), -L_DISCRETE, X(XS_NORMAL) } },
-    { "probability distribution", "", { -L_DISCRETE, X(XS_JOINT), X(XS_BDIST) } },
-    { "expected number", "", { X(XS_BDIST) } },
-    { "number day", "", { X(XS_BDIST) } },
-    { "least day", "", { X(XS_BDIST) } },
-    { "throw", "", { X(XS_BDIST), X(XS_PROJ) } },
-    { "roll", "", { X(XS_BDIST), -L_PROBSIM } },
-    { "=die", "", { X(XS_BDIST), -L_PROBSIM, -L_DISCRETE } },
-    { "=dice", "", { X(XS_BDIST), -L_PROBSIM, -L_DISCRETE } },
-    { "aim", "", { X(XS_BDIST), X(XS_NORMAL) } },
-    { "accepted", "", { X(XS_BDIST), X(XS_BTEST) } },
-    { "condition needed", "", { X(XS_BDIST), -L_WORDS } },
-    { "state condition", "conditional", { X(XS_BDIST), -L_WORDS } },
-    { "=condition", "conditional", { X(XS_BDIST), X(XS_COND), X(XS_VENN) } },
-    { "belief", "", { X(XS_BTEST), X(XS_NTEST), X(XS_CORR) } },
-    { "believes", "", { X(XS_BTEST), X(XS_NTEST), X(XS_CORR) } },
-    { "tailed", "", { X(XS_BTEST), X(XS_NTEST), X(XS_CORR) } },
-    { "p value", "", { X(XS_NTEST), X(XS_BTEST) } },
-    { "=test", "", { X(XS_BTEST), X(XS_NTEST), X(XS_CORR) } },
-    { "mean height", "", { X(XS_NTEST), X(XS_NORMAL) } },
-    { "proportion both", "", { X(XS_BOTH), X(XS_NORMAL) } },
-    { "proportion", "proportional proportionality", { X(XS_NORMAL), X(XS_BTEST), X(XS_BOTH) } },
-    { "first approximation", "", { X(XS_ROOT), -L_NEWTON } },
-    { "second approximation", "", { X(XS_ROOT), -L_NEWTON } },
-    { "approximation estimate", "", { X(XS_BINOM), X(XS_NAPPROX) } },
-    { "=approximation", "", { X(XS_BINOM), X(XS_NAPPROX), X(XS_ROOT) } },
-    { "use normal approximation", "", { X(XS_NAPPROX) } },
-    { "associated", "", { X(XS_VENN), X(XS_COND) } },
-    { "=event", "", { X(XS_VENN), X(XS_COND), X(XS_TABLE) } },
-    { "given event", "", { X(XS_COND), X(XS_VENN), X(XS_TABLE) } },
-    { "given not", "", { X(XS_VENN), X(XS_COND) } },
-    { "=independent", "", { X(XS_VENN), X(XS_COND), -L_EXPAN } },
-    { "greatest probability", "", { X(XS_VENN), X(XS_COND) } },
-    { "greatest value", "", { -L_FNRANGE, X(XS_RFORM), X(XS_VENN) } },
-    { "curve histogram", "", { X(XS_HCURVE), X(XS_HIST) } },
-    { "=histogram", "", { X(XS_HIST), X(XS_HCURVE) } },
-    /* functions, equations, inequalities */
-    { "twice distance", "", { -L_VRATIO, X(XS_VLINE) } },
-    { "twice length", "", { -L_VRATIO, X(XS_VLINE) } },
-    { "twice", "terms angle", { X(XS_CROSS) } },
-    { "not cross", "", { X(XS_CROSS) } },
-    { "circle pass", "", { X(XS_CIRCLE) } },
-    { "real root", "", { X(XS_CROSS), -L_POLY } },
-    { "not intersect", "", { X(XS_CROSS), -L_LINES } },
-    { "touch", "", { X(XS_CROSS), X(XS_CIRCLE), X(XS_TANGENT) } },
-    { "log graph", "", { X(XS_MODEL), X(XS_LOGS) } },
-    { "take log", "", { X(XS_LOGS), X(XS_MODEL), -L_SOLVE } },
-    { "set notation", "", { X(XS_CROSS), -L_SOLVE, -L_VENN } },
-    { "distinct", "", { X(XS_CROSS) } },
-    { "one point", "", { X(XS_CROSS), X(XS_FIT), -L_LINES } },
-    { "real solution", "", { X(XS_CROSS), -L_POLY } },
-    { "range fg", "", { X(XS_FUNC) } },
-    { "range value", "", { X(XS_CROSS), -L_SOLVE, X(XS_STAT) } },
-    { "=range", "", { X(XS_FUNC), -L_FNRANGE, X(XS_CROSS) } },
-    { "=function", "", { X(XS_FUNC), -L_INVERSE, X(XS_CROSS) } },
-    { "function defined", "", { X(XS_FUNC), -L_INVERSE, -L_FNRANGE } },
-    { "quadratic function", "", { X(XS_FIT), -L_COMPSQ } },
-    { "pass through", "", { X(XS_FIT), X(XS_STAT), X(XS_VARACC) } },
-    { "curve pass", "", { X(XS_FIT), X(XS_STAT) } },
-    { "vertex", "parabola hyperbola ellipse conic", { -L_COMPSQ, -L_FNRANGE, -L_QUADTP } },
-    { "modulus", "vector complex young", { -L_SOLVE, X(XS_CROSS) } },
-    { "coordinate axes", "", { -L_GRAPH, -L_KEYPTS } },
-    { "always positive", "", { -L_COMPSQ, -L_FNRANGE } },
-    { "positive real", "", { -L_COMPSQ, -L_FNRANGE } },
-    { "real value", "", { X(XS_CROSS), -L_COMPSQ } },
-    { "all real", "", { -L_COMPSQ, -L_FNRANGE, X(XS_FUNC) } },
-    { "=positive", "", { -L_COMPSQ, -L_FNRANGE } },
-    { "=solution", "", { -L_SOLVE, -L_POLY, X(XS_TRIG) } },
-    { "not solution", "", { -L_SOLVE, -L_POLY } },
-    { "solution equation", "", { -L_SOLVE, -L_POLY, X(XS_TRIG) } },
-    { "=solve", "solver", { -L_SOLVE, X(XS_TRIG), X(XS_DE) } },
-    { "term of a", "sequence series first three", { X(XS_LOGS), X(XS_IMPLICIT) } },
-    { "term x y", "", { X(XS_IMPLICIT), -L_IMPL } },
-    { "express term", "", { X(XS_LOGS), X(XS_IMPLICIT) } },
-    { "=log", "", { X(XS_LOGS), -L_SOLVE } },
-    { "estimate log", "", { X(XS_LOGS) } },
-    { "simplest form", "", { -L_INT, -L_DIFF, -L_SIMPLIFY } },
-    { "value k", "", { X(XS_CROSS), X(XS_TERMS), -L_FACTOR } },
-    /* sequences and proof */
-    { "saving", "", { -L_ARITH, -L_COMPOUND } },
-    { "prize", "", { -L_ARITH, -L_GEOM } },
-    { "salary", "", { -L_ARITH, -L_GEOM } },
-    { "prime number", "", { X(XS_PROOF), -L_NPROOF } },
-    { "exhaustion", "", { -L_NPROOF, X(XS_PROOF) } },
-    { "three term", "", { X(XS_TERMS), X(XS_BINOM), -L_ARITH } },
-    { "common difference", "", { -L_ARITH, X(XS_TERMS), X(XS_PROOF) } },
-    { "=arithmetic series", "", { -L_ARITH, X(XS_TERMS), X(XS_PROOF) } },
-    { "show sum", "", { -L_ARITH, X(XS_PROOF), -L_GEOM } },
-    { "prove sum", "", { X(XS_PROOF), -L_ARITH, -L_GEOM } },
-    { "maximum sum", "", { X(XS_TERMS), -L_ARITH } },
-    { "=sequence", "", { -L_ARITH, -L_GEOM, X(XS_RECUR) } },
-    { "recurrence relation", "", { X(XS_RECUR), X(XS_SEQ) } },
-    { "sequence defined", "", { X(XS_RECUR), X(XS_SEQ) } },
-    { "sequence constant", "", { X(XS_RECUR), X(XS_TERMS) } },
-    { "save money", "", { -L_ARITH, -L_COMPOUND } },
-    { "weekly", "", { -L_ARITH } },
-    { "loan", "", { -L_ARITH, -L_COMPOUND, -L_AMORT } },
-    { "repay", "", { -L_ARITH, -L_AMORT } },
-    { "month", "", { -L_LDS, -L_ARITH } },
-    { "=even", "", { X(XS_PROOF), -L_NPROOF } },
-    { "integer", "random", { X(XS_PROOF), -L_SHOW } },
-    { "complete proof", "", { X(XS_PROOF), -L_SHOW } },
-    { "prove k", "", { X(XS_PROOF), X(XS_TERMS), -L_SHOW } },
-    { "prove algebra", "", { X(XS_PROOF), -L_NPROOF, -L_SHOW } },
-    { "verify", "identity", { X(XS_PROOF), -L_CURVES } },
-    /* calculus and trigonometry */
-    { "start value", "", { X(XS_ROOT), -L_NEWTON, X(XS_MODEL) } },
-    { "gradient zero", "", { X(XS_STAT) } },
-    { "least cost", "", { X(XS_OPT) } },
-    { "open box", "", { X(XS_OPT) } },
-    { "spreading", "", { X(XS_RATES) } },
-    { "second derivative", "", { X(XS_STAT), -L_DIFF } },
-    { "=period", "periodic", { X(XS_WAVE), X(XS_RECUR) } },
-    { "oscillate", "", { X(XS_WAVE) } },
-    { "fence", "", { X(XS_OPT), X(XS_STAT) } },
-    { "cuboid", "", { X(XS_OPT), X(XS_RATES) } },
-    { "ambiguous", "", { X(XS_TRIANGLE) } },
-    { "trig identity", "", { -L_SHOW, X(XS_TRIG) } },
-    { "turning point", "", { X(XS_STAT), X(XS_FIT) } },
-    { "=calculus", "", { X(XS_STAT), -L_DIFF, -L_INT } },
-    { "algebraic differentiation", "", { -L_DIFF, X(XS_STAT) } },
-    { "further differentiation", "", { X(XS_STAT), -L_DIFF } },
-    { "local", "", { X(XS_STAT) } },
-    { "maximum number", "", { X(XS_RFORM), X(XS_WAVE), X(XS_STAT) } },
-    { "minimum number", "", { X(XS_RFORM), X(XS_WAVE), X(XS_STAT) } },
-    { "maximum", "area volume height sum surface perimeter", { X(XS_STAT), X(XS_RFORM), X(XS_OPT) } },
-    { "minimum", "area volume height sum surface perimeter", { X(XS_STAT), X(XS_RFORM), X(XS_OPT) } },
-    { "meet again", "", { X(XS_IMPLICIT), -L_CURVES, X(XS_CROSS) } },
-    { "normal meet", "", { X(XS_IMPLICIT), X(XS_TANGENT) } },
-    { "not meet", "", { X(XS_IMPLICIT), X(XS_CROSS) } },
-    { "normal equation", "", { X(XS_TANGENT), X(XS_IMPLICIT), X(XS_PARAM) } },
-    { "normal curve", "", { X(XS_TANGENT), X(XS_IMPLICIT), X(XS_PARAM) } },
-    { "=normal", "", { X(XS_NORMAL), X(XS_TANGENT), X(XS_IMPLICIT) } },
-    { "=tangent", "", { X(XS_TANGENT), X(XS_PARAM), X(XS_IMPLICIT) } },
-    { "parametric", "", { X(XS_PARAM), -L_PDIFF, -L_PCART } },
-    { "all point", "", { X(XS_PARAM), -L_PCART } },
-    { "cut axis", "circle", { -L_LINES, X(XS_CIRCLE), X(XS_PARAM) } },
-    { "area under", "", { X(XS_AREA), -L_TRAP, X(XS_HCURVE) } },
-    { "approximate area", "", { -L_TRAP, X(XS_AREA) } },
-    { "estimate integral", "", { X(XS_BINOM), -L_TRAP } },
-    { "estimate integration", "", { X(XS_BINOM), -L_TRAP } },
-    { "estimate value", "", { X(XS_BINOM), X(XS_MODEL), -L_TRAP } },
-    { "overestimate", "", { X(XS_BINOM), -L_TRAP } },
-    { "underestimate", "", { X(XS_BINOM), -L_TRAP } },
-    { "small angle", "", { -L_SMALL, X(XS_STAT) } },
-    { "obtuse", "", { X(XS_TRIG), X(XS_TRIANGLE) } },
-    { "size angle", "", { X(XS_TRIANGLE), X(XS_SECTOR), X(XS_VECT) } },
-    { "=radians", "", { X(XS_SECTOR), X(XS_TRIG), -L_ANGLE } },
-    { "angle radians", "", { X(XS_SECTOR), X(XS_TRIG) } },
-    { "=degree", "", { X(XS_TRIG), -L_ANGLE } },
-    { "=radius", "", { X(XS_CIRCLE), X(XS_SECTOR), X(XS_RATES) } },
-    { "show tan", "", { X(XS_TRIG), -L_SHOW } },
-    { "=sin cos", "", { X(XS_TRIG), X(XS_RFORM), -L_SHOW } },
-    { "=sin tan", "", { X(XS_TRIG), -L_SHOW } },
-    { "=cosec", "", { -L_COSEC, X(XS_TRIG), -L_SHOW } },
-    { "constant found", "", { -L_SHOW, X(XS_PFRAC), -L_DIFF } },
-    { "show equation", "", { -L_SHOW, X(XS_TRIG), X(XS_TERMS) } },
-};
-int const hs_nedx = (int)(sizeof hs_edx / sizeof *hs_edx);
+   (catalog.c edx_first: after means[] and clues[], so only what those two leave out is here). "words|not", and more after
+   a ';': each of words starts a word of the search (one letter: that letter alone), none of not does; a leading '=': and
+   the search has no other word but fillers. An entry below another wins. Rows: a type of Solve a Question, or a row by its label (L_).
+   The misspelling check knows all words here (typo_scan): write them whole. Statistics, pure and mechanics use the same
+   words for different things (normal, range, parallel): the rows then hold one of each */
+#define NONE HS_EDX_NONE
+enum { L_SOLVE = HS_EDX_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRANGE, L_INVERSE, L_COMPSQ, L_CIRCLE, L_LIMIT,
+    L_DEPROP, L_PCART, L_PDIFF, L_IMPL, L_NPROOF, L_LINES, L_ARITH, L_GEOM, L_TRAP, L_POLY, L_CURVES, L_SMALL, L_GRAPH,
+    L_KEYPTS, L_LDS, L_WORDS, L_PMCC, L_REGR, L_DISCRETE, L_VENN, L_SUMS, L_POPN, L_COMPOUND, L_AMORT, L_VRATIO,
+    L_PROBSIM, L_COSEC, L_SIMPLIFY, L_QUADTP, L_ANGLE, L_NEWTON, L_EXPAN, L_STDATA, L_SAMPLING, EDX_END };
+#define EDX(E) \
+    E("show equation", L_SHOW, XS_TRIG, XS_TERMS) \
+    E("constant found", L_SHOW, XS_PFRAC, L_DIFF) \
+    E("=cosec", L_COSEC, XS_TRIG, L_SHOW) \
+    E("=sin cos", XS_TRIG, XS_RFORM, L_SHOW) \
+    E("show tan;=sin tan", XS_TRIG, L_SHOW, NONE) \
+    E("=radius", XS_CIRCLE, XS_SECTOR, XS_RATES) \
+    E("=degree", XS_TRIG, L_ANGLE, NONE) \
+    E("angle radians", XS_SECTOR, XS_TRIG, NONE) \
+    E("=radians", XS_SECTOR, XS_TRIG, L_ANGLE) \
+    E("size angle", XS_TRIANGLE, XS_SECTOR, XS_VECT) \
+    E("obtuse", XS_TRIG, XS_TRIANGLE, NONE) \
+    E("small angle", L_SMALL, XS_STAT, NONE) \
+    E("overestimate;underestimate", XS_BINOM, L_TRAP, NONE) \
+    E("estimate value", XS_BINOM, XS_MODEL, L_TRAP) \
+    E("estimate integral;estimate integration", XS_BINOM, L_TRAP, NONE) \
+    E("area under", XS_AREA, L_TRAP, XS_HCURVE) \
+    E("cut axis|circle", L_LINES, XS_CIRCLE, XS_PARAM) \
+    E("all point", XS_PARAM, L_PCART, NONE) \
+    E("parametric", XS_PARAM, L_PDIFF, L_PCART) \
+    E("=tangent", XS_TANGENT, XS_PARAM, XS_IMPLICIT) \
+    E("=normal", XS_NORMAL, XS_TANGENT, XS_IMPLICIT) \
+    E("normal equation;normal curve", XS_TANGENT, XS_IMPLICIT, XS_PARAM) \
+    E("not meet", XS_IMPLICIT, XS_CROSS, NONE) \
+    E("normal meet", XS_IMPLICIT, XS_TANGENT, NONE) \
+    E("meet again", XS_IMPLICIT, L_CURVES, XS_CROSS) \
+    E("maximum|area volume height sum surface perimeter;minimum|area volume height sum surface perimeter", XS_STAT, XS_RFORM, XS_OPT) \
+    E("local", XS_STAT, NONE, NONE) \
+    E("further differentiation", XS_STAT, L_DIFF, NONE) \
+    E("algebraic differentiation", L_DIFF, XS_STAT, NONE) \
+    E("=calculus", XS_STAT, L_DIFF, L_INT) \
+    E("turning point", XS_STAT, XS_FIT, NONE) \
+    E("trig identity", L_SHOW, XS_TRIG, NONE) \
+    E("ambiguous", XS_TRIANGLE, NONE, NONE) \
+    E("cuboid", XS_OPT, XS_RATES, NONE) \
+    E("fence", XS_OPT, XS_STAT, NONE) \
+    E("oscillate", XS_WAVE, NONE, NONE) \
+    E("=period|periodic", XS_WAVE, XS_RECUR, NONE) \
+    E("second derivative", XS_STAT, L_DIFF, NONE) \
+    E("spreading", XS_RATES, NONE, NONE) \
+    E("start value", XS_ROOT, L_NEWTON, XS_MODEL) \
+    E("cartesian equation|line plane vector", L_PCART, XS_PARAM, NONE) \
+    E("dimension|formula constant quantity;least cost;open box", XS_OPT, NONE, NONE) \
+    E("revolution|solid volume axis area;amplitude|harmonic spring", XS_WAVE, NONE, NONE) \
+    E("verify|identity", XS_EPROOF, L_CURVES, NONE) \
+    E("prove algebra", XS_PROOF, L_NPROOF, L_SHOW) \
+    E("prove k", XS_TERMS, XS_PROOF, L_SHOW) \
+    E("integer|random;complete proof", XS_EPROOF, XS_PROOF, L_SHOW) \
+    E("month", L_LDS, L_ARITH, NONE) \
+    E("repay", L_ARITH, L_AMORT, NONE) \
+    E("loan", L_ARITH, L_COMPOUND, L_AMORT) \
+    E("weekly", L_ARITH, NONE, NONE) \
+    E("save money", L_ARITH, L_COMPOUND, NONE) \
+    E("sequence constant", XS_RECUR, XS_TERMS, NONE) \
+    E("recurrence relation", XS_RECUR, XS_SEQ, NONE) \
+    E("=sequence", L_ARITH, L_GEOM, XS_RECUR) \
+    E("maximum sum", XS_TERMS, L_ARITH, NONE) \
+    E("prove sum", XS_EPROOF, L_ARITH, L_GEOM) \
+    E("show sum", L_ARITH, XS_EPROOF, L_GEOM) \
+    E("common difference;=arithmetic series", L_ARITH, XS_TERMS, XS_EPROOF) \
+    E("sum term|infinity prove show", L_ARITH, XS_TERMS, L_GEOM) \
+    E("three term", XS_TERMS, XS_BINOM, L_ARITH) \
+    E("four term", XS_BINOM, XS_TERMS, L_ARITH) \
+    E("transformed", XS_IMAGE, XS_TRANS, NONE) \
+    E("exhaustion", L_NPROOF, XS_PROOF, NONE) \
+    E("prime number", XS_PROOF, L_NPROOF, NONE) \
+    E("=even;contradiction", XS_PROOF, XS_EPROOF, L_NPROOF) \
+    E("prize;salary", L_ARITH, L_GEOM, NONE) \
+    E("saving", L_ARITH, L_COMPOUND, NONE) \
+    E("divisible", L_NPROOF, XS_PROOF, NONE) \
+    E("value k", XS_CROSS, XS_TERMS, L_FACTOR) \
+    E("simplest form", L_INT, L_DIFF, L_SIMPLIFY) \
+    E("estimate log", XS_ELOGS, NONE, NONE) \
+    E("=log", XS_ELOGS, XS_LOGS, L_SOLVE) \
+    E("term x y", XS_IMPLICIT, L_IMPL, NONE) \
+    E("term of a|sequence series first three;express term", XS_ELOGS, XS_IMPLICIT, NONE) \
+    E("=solve|solver", L_SOLVE, XS_TRIG, XS_DE) \
+    E("not solution", L_SOLVE, L_POLY, NONE) \
+    E("=solution;solution equation", L_SOLVE, L_POLY, XS_TRIG) \
+    E("=positive", L_COMPSQ, L_FNRANGE, NONE) \
+    E("all real", L_COMPSQ, L_FNRANGE, XS_EFUNC) \
+    E("coordinate axes", L_GRAPH, L_KEYPTS, NONE) \
+    E("modulus|vector complex young", L_SOLVE, XS_CROSS, NONE) \
+    E("vertex|parabola hyperbola ellipse conic", L_COMPSQ, L_FNRANGE, L_QUADTP) \
+    E("curve pass", XS_FIT, XS_STAT, NONE) \
+    E("pass through", XS_FIT, XS_STAT, XS_VARACC) \
+    E("quadratic function", XS_FIT, L_COMPSQ, NONE) \
+    E("function defined", XS_EFUNC, L_INVERSE, L_FNRANGE) \
+    E("=function", XS_EFUNC, L_INVERSE, XS_CROSS) \
+    E("=range", XS_EFUNC, L_FNRANGE, XS_CROSS) \
+    E("range value", XS_CROSS, L_SOLVE, XS_STAT) \
+    E("range fg", XS_EFUNC, NONE, NONE) \
+    E("real solution", XS_CROSS, L_POLY, NONE) \
+    E("one point", XS_CROSS, XS_FIT, L_LINES) \
+    E("distinct", XS_CROSS, NONE, NONE) \
+    E("set notation", XS_CROSS, L_SOLVE, L_VENN) \
+    E("take log", XS_ELOGS, XS_MODEL, L_SOLVE) \
+    E("log graph", XS_MODEL, XS_ELOGS, NONE) \
+    E("touch", XS_CROSS, XS_CIRCLE, XS_TANGENT) \
+    E("circle pass", XS_CIRCLE, NONE, NONE) \
+    E("twice|terms angle;not cross", XS_CROSS, NONE, NONE) \
+    E("twice distance;twice length", L_VRATIO, XS_VLINE, NONE) \
+    E("oblique asymptote", L_GRAPH, L_KEYPTS, NONE) \
+    E("=histogram", XS_HIST, XS_HCURVE, NONE) \
+    E("greatest value", L_FNRANGE, XS_RFORM, XS_VENN) \
+    E("=independent", XS_VENN, XS_COND, L_EXPAN) \
+    E("=event", XS_VENN, XS_COND, XS_TABLE) \
+    E("associated;given not", XS_VENN, XS_COND, NONE) \
+    E("use normal approximation", XS_NAPPROX, NONE, NONE) \
+    E("=approximation", XS_BINOM, XS_NAPPROX, XS_ROOT) \
+    E("approximation estimate", XS_BINOM, XS_NAPPROX, NONE) \
+    E("second approximation", XS_ROOT, L_NEWTON, NONE) \
+    E("proportion|proportional proportionality", XS_NORMAL, XS_BTEST, XS_BOTH) \
+    E("mean height", XS_NTEST, XS_NORMAL, NONE) \
+    E("p value", XS_NTEST, XS_BTEST, NONE) \
+    E("belief;believes;tailed;=test", XS_BTEST, XS_NTEST, XS_CORR) \
+    E("=condition|conditional", XS_BDIST, XS_COND, XS_VENN) \
+    E("condition needed;state condition|conditional", XS_BDIST, L_WORDS, NONE) \
+    E("accepted", XS_BDIST, XS_BTEST, NONE) \
+    E("aim", XS_BDIST, XS_NORMAL, NONE) \
+    E("=die;=dice", XS_BDIST, L_PROBSIM, L_DISCRETE) \
+    E("roll", XS_BDIST, L_PROBSIM, NONE) \
+    E("throw", XS_BDIST, XS_PROJ, NONE) \
+    E("expected number;number day;least day", XS_BDIST, NONE, NONE) \
+    E("probability distribution", L_DISCRETE, XS_JOINT, XS_BDIST) \
+    E("random variable|discrete", XS_BDIST, L_DISCRETE, XS_NORMAL) \
+    E("percentile", XS_NORMAL, L_STDATA, NONE) \
+    E("tree", XS_COND, XS_TABLE, NONE) \
+    E("coin", XS_BDIST, L_PROBSIM, NONE) \
+    E("faulty;defective;germinate", XS_BDIST, XS_BTEST, NONE) \
+    E("mean change;mean increase;mean decrease", XS_NTEST, NONE, NONE) \
+    E("reject", XS_BTEST, XS_NTEST, XS_CORR) \
+    E("random sample", L_SAMPLING, XS_BTEST, XS_NTEST) \
+    E("advantage", L_SAMPLING, NONE, NONE) \
+    E("overlap", XS_VENN, XS_COND, NONE) \
+    E("reduced", XS_BTEST, XS_NTEST, NONE) \
+    E("suspect", XS_BTEST, XS_NTEST, XS_CORR) \
+    E("improvement", XS_BTEST, XS_NTEST, NONE) \
+    E("mean mass", XS_NTEST, XS_NORMAL, NONE) \
+    E("survey;bias", L_SAMPLING, NONE, NONE) \
+    E("wind direction", L_LDS, NONE, NONE) \
+    E("independent event", XS_COND, XS_VENN, NONE) \
+    E("actual significance", XS_BTEST, XS_NTEST, NONE) \
+    E("venn", XS_VENN, XS_TABLE, NONE) \
+    E("chosen random|both two", XS_TABLE, XS_P3PICK, NONE) \
+    E("vertical height;height ground", XS_FIT, XS_WAVE, XS_PROJ) \
+    E("maximum height;=height", XS_PROJ, XS_FIT, XS_WAVE) \
+    E("greatest height", XS_PROJ, XS_FIT, XS_PARAM) \
+    E("projected", XS_PROJ, NONE, NONE) \
+    E("gravity|specific standard", XS_PROJ, XS_SUVAT, NONE) \
+    E("path", XS_PROJ, XS_FIT, NONE) \
+    E("trajectory", XS_PROJ, NONE, NONE) \
+    E("moment|momentum magnetic", XS_MOMENTS, XS_LADDER, NONE) \
+    E("centre mass", XS_LADDER, XS_MOMENTS, NONE) \
+    E("uniform|distribution", XS_MOMENTS, XS_LADDER, NONE) \
+    E("rod|metal", XS_LADDER, XS_MOMENTS, NONE) \
+    E("resultant", XS_FMA, XS_LADDER, NONE) \
+    E("direction friction", XS_LADDER, XS_SLOPE, NONE) \
+    E("velocity graph", XS_VTGRAPH, XS_STAGES, NONE) \
+    E("vertical force", XS_LADDER, XS_FMA, XS_SLOPE) \
+    E("two force", XS_FMA, XS_SLOPE, NONE) \
+    E("smooth horizontal", XS_FMA, XS_CONNECT, XS_SLOPE) \
+    E("=equilibrium", XS_SLOPE, XS_LADDER, XS_FMA) \
+    E("normal reaction;limiting equilibrium", XS_SLOPE, XS_LADDER, NONE) \
+    E("at rest", XS_SLOPE, XS_FMA, XS_LADDER) \
+    E("release rest", XS_SLOPE, XS_SUVAT, XS_CONNECT) \
+    E("slide|slider sliders", XS_SLOPE, NONE, NONE) \
+    E("acceleration plane", XS_SLOPE, XS_FMA, NONE) \
+    E("acceleration down", XS_SLOPE, NONE, NONE) \
+    E("=athlete", XS_STAGES, NONE, NONE) \
+    E("car rest", XS_SUVAT, XS_STAGES, NONE) \
+    E("distance point", L_LINES, XS_VECT, NONE) \
+    E("=speed", XS_SUVAT, XS_VARACC, XS_STAGES) \
+    E("=direction", XS_FMA, XS_VARACC, XS_VMOVE) \
+    E("east;direction acceleration;direction accelerating", XS_VARACC, XS_FMA, XS_VMOVE) \
+    E("north", XS_VARACC, XS_FMA, L_LDS) \
+    E("bearing", XS_VARACC, XS_FMA, XS_TRIANGLE) \
+    E("=perpendicular", L_LINES, XS_VARACC, NONE) \
+    E("=parallel", L_LINES, XS_VECT, XS_VARACC) \
+    E("moving parallel;perpendicular acceleration;perpendicular velocity", XS_VARACC, NONE, NONE) \
+    E("land", XS_PROJ, XS_SUVAT, NONE) \
+    E("time flight", XS_PROJ, NONE, NONE) \
+    E("cliff", XS_PROJ, XS_SUVAT, NONE) \
+    E("newton second", XS_FMA, XS_SLOPE, XS_CONNECT) \
+    E("hinge", XS_LADDER, XS_MOMENTS, NONE) \
+    E("tilt;seesaw", XS_MOMENTS, NONE, NONE) \
+    E("slip", XS_SLOPE, XS_LADDER, NONE) \
+    E("block", XS_SLOPE, XS_CONNECT, NONE) \
+    E("thrust", XS_CONNECT, XS_SLOPE, NONE) \
+    E("lift", XS_CONNECT, XS_FMA, NONE) \
+    E("two particle", XS_CONNECT, XS_SUVAT, NONE) \
+    E("train", XS_STAGES, XS_SUVAT, NONE) \
+    E("stopping;brake;braking;overtake", XS_SUVAT, XS_STAGES, NONE) \
+    E("drop;vertical motion;throw vertical", XS_SUVAT, XS_PROJ, NONE) \
+    E("initially rest;=accelerating", XS_SUVAT, XS_STAGES, XS_VARACC) \
+    E("velocity function", XS_VARACC, NONE, NONE) \
+    E("caravan", XS_CONNECT, NONE, NONE) \
+    E("hit ground", XS_PROJ, XS_SUVAT, NONE) \
+    E("arrow;kicked;javelin", XS_PROJ, NONE, NONE) \
+    E("two support;scaffold", XS_MOMENTS, NONE, NONE) \
+    E("up plane", XS_SLOPE, NONE, NONE) \
+    E("pulled", XS_SLOPE, XS_FMA, NONE) \
+    E("crate;sledge", XS_SLOPE, NONE, NONE) \
+    E("particle plane|rough smooth inclined", XS_VARACC, XS_SLOPE, NONE) \
+    E("speed time|graph taken", XS_VARACC, XS_SUVAT, XS_STAGES) \
+    E("total distance", XS_STAGES, XS_SUVAT, L_ARITH) \
+    E("cyclist;motorway", XS_SUVAT, XS_STAGES, NONE) \
+    E("free fall", XS_SUVAT, XS_PROJ, NONE) \
+    E("inextensible", XS_CONNECT, XS_SUVAT, NONE) \
+    E("down plane;rough horizontal|rod", XS_SLOPE, NONE, NONE) \
+    E("=particle position", XS_VARACC, NONE, NONE) \
+    E("straight line|gradient equation", L_LINES, XS_VECT, XS_MODEL) \
+    E("point line|distinct", L_LINES, XS_VLINE, XS_VECT) \
+    E("furthest;nearest origin", L_CIRCLE, NONE, NONE) \
+    E("origin|furthest nearest closest circle", XS_VECT, XS_VARACC, NONE) \
+    E("=vector", XS_VECT, XS_VARACC, XS_FMA) \
+    E("parallel vector", XS_VECT, XS_VLINE, XS_VARACC) \
+    E("unit vector", XS_FMA, XS_VARACC, XS_VECT) \
+    E("position vector", XS_VECT, XS_VARACC, XS_VLINE) \
+    E("position time;velocity vector", XS_VARACC, XS_VMOVE, XS_VECT) \
+    E("average speed", XS_STAGES, XS_VECT, XS_SUVAT) \
+    E("lap", XS_VECT, XS_STAGES, NONE) \
+    E("collinear", XS_VECT, L_LINES, NONE) \
+    E("rhombus;parallelogram;quadrilateral", XS_VECT, NONE, NONE) \
+    E("start|rest value", XS_MODEL, XS_DE, XS_WAVE) \
+    E("initial|rest rate", XS_MODEL, XS_DE, NONE) \
+    E("initial speed;initial velocity", XS_PROJ, XS_SUVAT, NONE) \
+    E("proportional", L_DEPROP, XS_DE, XS_RATES) \
+    E("rate per;rate increase;balloon", XS_RATES, XS_DE, NONE) \
+    E("=decrease", XS_STAT, XS_RATES, XS_DE) \
+    E("hour minute", XS_DE, NONE, NONE) \
+    E("time taken", XS_DE, XS_SUVAT, XS_MODEL) \
+    E("limit sum|sequence infinity", XS_SEQ, L_INT, NONE) \
+    E("=limit", L_LIMIT, XS_SEQ, XS_DE) \
+    E("long term;upper limit|confidence integral integrate;limit volume", XS_DE, L_LIMIT, NONE) \
+    E("leak", XS_DE, XS_RATES, NONE) \
+    E("tank", XS_DE, XS_RATES, XS_OPT) \
+    E("delay", XS_DE, NONE, NONE) \
+    E("sphere;cone", XS_RATES, XS_OPT, NONE) \
+    E("melt;inflate", XS_RATES, XS_DE, NONE) \
+    E("bacteria;infected", XS_MODEL, XS_DE, NONE) \
+    E("value car", XS_MODEL, L_GEOM, NONE) \
+    E("growth", XS_MODEL, L_COMPOUND, NONE) \
+    E("dating", XS_MODEL, NONE, NONE) \
+    E("general solution;particular solution;boundary condition", XS_DE, NONE, NONE) \
+    E("initially origin;at rest instantaneous", XS_VARACC, XS_SUVAT, NONE) \
+    E("equation linking", XS_DE, XS_MODEL, NONE) \
+    E("gradient log", XS_MODEL, NONE, NONE) \
+    E("straight line angle", XS_SECTOR, NONE, NONE) \
+    E("complete equation", XS_FIT, XS_WAVE, XS_MODEL) \
+    E("model|linear exponential regression normal binomial discrete slider sine cosine", XS_FIT, XS_MODEL, XS_WAVE) \
+    E("according model", XS_MODEL, XS_FIT, XS_DE) \
+    E("model curve", XS_FIT, XS_HCURVE, XS_MODEL) \
+    E("model predict", XS_MODEL, XS_DE, XS_FIT) \
+    E("model equal;equal number", L_SIMULT, L_SOLVE, NONE) \
+    E("reasonable model", L_WORDS, XS_BDIST, NONE) \
+    E("suitable model", L_WORDS, XS_FIT, XS_HCURVE) \
+    E("appropriate", L_WORDS, XS_WAVE, NONE) \
+    E("cooling", XS_MODEL, XS_DE, XS_P3MODEL) \
+    E("temperature", XS_MODEL, L_LDS, XS_P3MODEL) \
+    E("population", XS_MODEL, L_POPN, NONE) \
+    E("reliable;reliability", XS_MODEL, XS_FIT, L_WORDS) \
+    E("new model", XS_PROJ, XS_LADDER, XS_FIT) \
+    E("air resistance;=resistance", XS_PROJ, XS_FMA, XS_ASSUME) \
+    E("refinement;refined;realistic", XS_PROJ, XS_ASSUME, NONE) \
+    E("assumption", XS_BOTH, XS_ASSUME, XS_BDIST) \
+    E("=assume", XS_PROOF, XS_ASSUME, XS_BOTH) \
+    E("limitation", XS_PROJ, XS_ASSUME, XS_HCURVE) \
+    E("explain|impulse collision smooth sphere interval", L_WORDS, NONE, NONE) \
+    E("code data", L_SUMS, XS_MODEL, NONE) \
+    E("gradient line|tangent normal", L_LINES, L_WORDS, NONE) \
+    E("best fit", L_REGR, L_WORDS, XS_MODEL) \
+    E("explanatory;response", L_WORDS, L_REGR, NONE) \
+    E("interpolation", L_WORDS, NONE, NONE) \
+    E("regression", L_REGR, L_WORDS, XS_CORR) \
+    E("product moment", XS_CORR, L_PMCC, NONE) \
+    E("scatter", L_PMCC, L_WORDS, XS_CORR) \
+    E("strong|acid base alkali;weak|acid base alkali", L_PMCC, XS_CORR, L_WORDS) \
+    E("relationship", L_WORDS, XS_CORR, XS_MODEL) \
+    E("improved;choose value", L_WORDS, NONE, NONE) \
+    E("comment|belief", L_WORDS, XS_MODEL, NONE) \
+    E("interpret", L_WORDS, XS_MODEL, XS_WAVE) \
+    E("=meaning", L_WORDS, NONE, NONE) \
+    E("recorded;incorrect variable;annual mean", L_LDS, NONE, NONE) \
+    E("rain", L_LDS, L_WORDS, NONE) \
+    E("clean data;=cleaned", L_LDS, NONE, NONE) \
+    E("data set", L_LDS, L_STDATA, NONE) \
+    E("explain interval", XS_ROOT, NONE, NONE)
+#define E(words, a, b, c) words "\n"
+char const *const hs_edx_words = EDX(E);
+#undef E
+#define E(words, a, b, c) { a, b, c },
+uint8_t const hs_edx_rows[][3] = { EDX(E) };
+#undef E
+char const *const hs_edx_label[] = {
+    [L_SOLVE - HS_EDX_LABEL] = "solve()", [L_DIFF - HS_EDX_LABEL] = "diff()", [L_INT - HS_EDX_LABEL] = "integrate()",
+    [L_SIMULT - HS_EDX_LABEL] = "simult()", [L_FACTOR - HS_EDX_LABEL] = "factorthm()",
+    [L_SHOW - HS_EDX_LABEL] = "Show That", [L_FNRANGE - HS_EDX_LABEL] = "fnrange()",
+    [L_INVERSE - HS_EDX_LABEL] = "inverse()", [L_COMPSQ - HS_EDX_LABEL] = "compsq()",
+    [L_CIRCLE - HS_EDX_LABEL] = "circle()", [L_LIMIT - HS_EDX_LABEL] = "limit()", [L_DEPROP - HS_EDX_LABEL] = "deprop()",
+    [L_PCART - HS_EDX_LABEL] = "pcart()", [L_PDIFF - HS_EDX_LABEL] = "paramdiff()", [L_IMPL - HS_EDX_LABEL] = "implicit()",
+    [L_NPROOF - HS_EDX_LABEL] = "nproof()", [L_LINES - HS_EDX_LABEL] = "Lines and Points",
+    [L_ARITH - HS_EDX_LABEL] = "Arithmetic Series", [L_GEOM - HS_EDX_LABEL] = "Geometric Series",
+    [L_TRAP - HS_EDX_LABEL] = "Trapezium Rule", [L_POLY - HS_EDX_LABEL] = "Polynomial",
+    [L_CURVES - HS_EDX_LABEL] = "Simultaneous (Curves)", [L_SMALL - HS_EDX_LABEL] = "Small Angles",
+    [L_GRAPH - HS_EDX_LABEL] = "Graph&Table", [L_KEYPTS - HS_EDX_LABEL] = "Key Points",
+    [L_LDS - HS_EDX_LABEL] = "Large Data Set", [L_WORDS - HS_EDX_LABEL] = "Statistics in Words",
+    [L_PMCC - HS_EDX_LABEL] = "Correlation r (pmcc)", [L_REGR - HS_EDX_LABEL] = "Regression",
+    [L_DISCRETE - HS_EDX_LABEL] = "Discrete  Distribution", [L_VENN - HS_EDX_LABEL] = "\xe6\xc4 \xe6\xc3 ' |  Venn symbols",
+    [L_SUMS - HS_EDX_LABEL] = "Mean, SD from sums", [L_POPN - HS_EDX_LABEL] = "Population (census",
+    [L_COMPOUND - HS_EDX_LABEL] = "Compound Interest", [L_AMORT - HS_EDX_LABEL] = "Amortization",
+    [L_VRATIO - HS_EDX_LABEL] = "vratio()", [L_PROBSIM - HS_EDX_LABEL] = "Prob Sim", [L_COSEC - HS_EDX_LABEL] = "cosec()",
+    [L_SIMPLIFY - HS_EDX_LABEL] = "simplify()", [L_QUADTP - HS_EDX_LABEL] = "quadtp()", [L_ANGLE - HS_EDX_LABEL] = "Angle",
+    [L_NEWTON - HS_EDX_LABEL] = "Newton-Raphson", [L_EXPAN - HS_EDX_LABEL] = "Binomial  Expansions",
+    [L_STDATA - HS_EDX_LABEL] = "Mean, SD, quartiles", [L_SAMPLING - HS_EDX_LABEL] = "Sampling methods" };
+_Static_assert((int)XS_N <= HS_EDX_LABEL && (int)EDX_END <= HS_EDX_NONE, "hs_edx_rows: codes");
 #undef X
 
 //--- Doors ----------------------------------------------------------------------------------------------

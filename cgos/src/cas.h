@@ -208,6 +208,7 @@ cx cas_implicit_at(cx F, cx d, cx at, int xs, int ys, char const **why);   /* NO
 cx cas_paramdiff_at(cx x, cx y, cx at, int ts, char const **why);           /* NOV3FIX2: at T=.., y=0, a point */
 int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal where tried, 0 not */
 cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
+cx cas_inverse_on(cx f, int sym, cx a, cx b, int open);     /* EDXALG: on f's domain a..b */
 cx cas_inverse(cx f, int sym);                        /* the inverse function, in sym (PFIX2: with its domain; many-to-one: restricted) */
 cx cas_compose(cx g, cx f, int sym);                  /* PFIX2: g(f(x)), its domain and range in the Working */
 extern char const *cas_range_why;                     /* PFIX2: why fnrange found no range */
@@ -226,6 +227,14 @@ cx cas_leastn(cx p, cx t);                              /* least n: P(at least o
 cx cas_rth(cx r, cx n, cx p);                           /* P(r-th success on trial n) */
 cx cas_circle(cx eq);                                   /* circle in X, Y: {centre, radius} */
 cx cas_circle3(cx p, cx q, cx r);                      /* circle through 3 points: equation in X, Y */
+/* EDXALG: g = A f(bx+c) + D with f named (F(x) typed: acosh( here, a function nothing simplifies): its moves, and
+   (p, q)'s image; which k give g(x) = k two (0), one (1), no (2), some (3) roots; the next range's open ends */
+int cas_transf_name(cx g, int sym, cx p, cx q, cx *image);
+cx cas_crossings(cx g, int sym, cx a, cx b, int how, int K);
+cx cas_subst_expr(cx a, cx from, cx to);
+extern bool cas_chain;                                  /* the parser takes 0<=x<4 (a domain field) */
+extern int cas_range_open;
+extern bool (*cas_edx)(void);                           /* settings.c: the board is Edexcel (NULL: AQA) */
 int cas_transf(cx f, cx g, int sym);                    /* names the transformation f -> g (Working has the details) */
 cx cas_fixedpt(cx g, int sym, cx x0, int n, int first);           /* x(n+1)=g(x(n)): values; convergence in the Working */
 cx cas_zsolve(cx eq);                                   /* equation in Z (z) and W (z*): z = x + iy */
@@ -253,7 +262,7 @@ cx cas_firstp(cx f, int sym);
 typedef struct { char lab[48]; cx v; int work; } cas_ans_t;
 int cas_lines(cx const *p, cx const *l, cas_ans_t *out, int max, int *bad);
 extern char const *cas_lines_why;                           /* first principles, h as H */
-int cas_factorthm(cx p, int sym, cx a, cx *rem);         /* 1 factor, 0 not (*rem = p(a)) */
+int cas_factorthm(cx p, int sym, cx a, cx *rem);         /* 1 factor, 0 not (*rem = p(a)); EDXALG: 2 f(a)=0 solved for a letter (*rem) */
 int cas_induct(cx term, int r, cx formula, int n);      /* sum to n by induction: 1, 0 step fails, -1 base fails */
 cx cas_solve_more(cx eq, int sym);                      /* cas_solve + logs/roots routes, roots checked (Working) */
 /* V101WORK (cas_eqw.c): logs, exponentials, hidden quadratics, modulus, fractions, nCr as the mark scheme works
@@ -274,6 +283,8 @@ cx cas_poly_line(cx P, int sym);                        /* PFIX4: P = 0 as writt
 int64_t cas_surd_whole(cx v);                           /* PFIX4: v = k sqrt(m), |k| > 1: k^2 m (2 sqrt 2: 8), else 0 */
 cx cas_top(cx a);
 int cas_tangent_lines(cx m, cx px, cx py, cx *out);     /* PFIX4: tangent, normal at (px, py), gradient m (0: upright): out[0..3], the count */                                       /* PFIX4: the top of a as one fraction, expanded */
+extern char cas_shown_if[24];                          /* ... 3: shown when a letter has a sign: "Shown if x<0" */
+cx cas_target_letters(cx f, cx target, int sym);         /* EDXALG: the target's own constants found: {A=4, B=-7}, or 0 */
 int cas_showthat(cx l, cx r, int sym, double *where);   /* lines from l to r: 1 shown, 2 only numerically, 0 not equal, -1 cannot */                              /* compound and multiple angles written out */
 int cas_prove_ineq(cx l, cx cond, char const **why);     /* V110MATHS1: by contradiction; 1: shown */
 cx cas_rationalise(cx f);

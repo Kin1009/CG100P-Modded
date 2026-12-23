@@ -1,6 +1,6 @@
 # HOME search, Edexcel: part | words | the right row (edxsearchtest.py). j..: a part of 9MA0; s, h: other words of the specification
 jun22-p1 1(a)-(c) | mapped; point mapped; transformed | Image of a Point
-jun22-p1 2 | factor; is a factor; constant factor | factorthm\(\)
+jun22-p1 2 | factor; is a factor; constant factor | factorthm\(\)|^Factor Theorem  
 jun22-p1 3(a) | circle; centre radius; centre of circle | ^Circle: Centre
 jun22-p1 3(b) | furthest; furthest origin | circle\(\)
 ?jun22-p1 3(b) | exact length | circle\(\)
@@ -11,8 +11,8 @@ jun22-p1 5(a) | complete equation; equation model; model | Model: Find
 jun22-p1 5(b) | evaluate model; evaluate the model | Model: Find
 jun22-p1 6(b) | set notation; only one point; intersects one point | Range of k|Model: Find
 jun22-p1 6(c) | turning point; cubic; maximum turning point | Model: Find
-jun22-p1 7(i) | contradiction; prove contradiction; even | ^Proof
-jun22-p1 7(ii) | show that; integers | ^Proof|Show That
+jun22-p1 7(i) | contradiction; prove contradiction; even | ^Proof: Sums
+jun22-p1 7(ii) | show that; integers | ^Proof: Sums|Show That
 jun22-p1 8(b) | maximum speed; maximum; maximum occurs | Stationary Points
 jun22-p1 8(c) | iteration; iteration formula; repeated iteration | ^Root|Fixed-Point
 jun22-p1 9(a) | rhombus; parallelogram; show parallelogram | Vectors: Points
@@ -20,12 +20,12 @@ jun22-p1 9(b) | area rhombus; area parallelogram; area of rhombus | Vectors: Poi
 jun22-p1 10(a) | start; start of study; number at start | Exponential Model
 jun22-p1 10(b) | increasing rate; rate; rate per year | Connected Rates
 jun22-p1 10(c) | equal number; equal; models equal | solve\(\)|simult\(\)
-jun22-p1 11(a) | curves intersect; verify; verify intersect | ^Proof|Simultaneous \(Curves
+jun22-p1 11(a) | curves intersect; verify; verify intersect | ^Proof: Sums|Simultaneous \(Curves
 jun22-p1 11(b) | intersect again; curves intersect | solve\(\)|Simultaneous \(Curves
 ?jun22-p1 11(b) | exact coordinate | solve\(\)|Simultaneous \(Curves
 jun22-p1 12 | integral | integrate\(\)|By Parts|Integration by Parts
 ?jun22-p1 12 | rational constants; x ln x | integrate\(\)|By Parts|Integration by Parts
-jun22-p1 13(i) | arithmetic series; show sum; first term common difference | ^Proof
+jun22-p1 13(i) | arithmetic series; show sum; first term common difference | ^Proof: Sums
 jun22-p1 13(ii) | arithmetic sequence; weekly amounts; saves money | Arithmetic Series
 jun22-p1 14(a) | show that; show tan; sin cos | Trig Equation|Show That
 jun22-p1 14(b) | solve; solve sin; degrees | Trig Equation|Trig Solve
@@ -55,7 +55,7 @@ jun22-p2 10(a) | inverse; function defined; function | Functions f and g|inverse
 jun22-p2 10(b) | constants found; show that | Show That|Partial Fractions
 jun22-p2 10(c) | range; state range; range of g | Functions f and g|fnrange\(\)
 jun22-p2 10(d) | range; range of fg; find range | Functions f and g
-jun22-p2 11 | prove; prove even; prove algebra | ^Proof|nproof\(\)
+jun22-p2 11 | prove; prove even; prove algebra | ^Proof, Counter|nproof\(\)
 jun22-p2 12(a) | derivative; differentiate; quotient | diff\(\)
 jun22-p2 12(b) | stationary point; at least one stationary | Stationary Points
 ?jun22-p2 12(b) | possible values k | Stationary Points
@@ -73,7 +73,7 @@ jun22-p2 16(b) | all points | Parametric Curve|pcart\(\)
 ?jun22-p2 16(b) | satisfy equation; points satisfy | Parametric Curve|pcart\(\)
 jun22-p2 16(c) | distinct points; two distinct points; possible values k | Range of k
 jun23-p1 1 | simplest form; integrate; integral | integrate\(\)
-jun23-p1 2(a) | factor; positive constant factor | factorthm\(\)
+jun23-p1 2(a) | factor; positive constant factor | factorthm\(\)|^Factor Theorem  
 jun23-p1 2(b) | exact solutions; solutions; solutions of equation | solve\(\)|Polynomial
 jun23-p1 3 | position vector; fixed origin; relative to origin | Vectors: Points
 jun23-p1 4(a) | small angle; stationary point; small angle approximation | Stationary Points
@@ -98,7 +98,7 @@ jun23-p1 13(a) | complete equation; maximum vertical height; equation model | Mo
 jun23-p1 13(b) | use model; height above ground; determine height | Model: Find
 jun23-p1 13(c) | alternative model; complete equation; model cos | Sine or Cosine
 jun23-p1 13(d) | alternative model; more appropriate; appropriate | Sine or Cosine
-jun23-p1 14 | prove; odd; prove odd | ^Proof|nproof\(\)
+jun23-p1 14 | prove; odd; prove odd | ^Proof, Counter|nproof\(\)
 jun23-p1 15(a) | constants found; derivative; differentiate | diff\(\)
 jun23-p1 15(b) | turning points; turning point curve | Stationary Points
 jun23-p1 15(c) | staircase; staircase diagram; diagram iteration | ^Root|Fixed-Point
@@ -134,7 +134,7 @@ jun23-p2 13(c) | algebraic integration; integration | integrate\(\)|Integration 
 jun23-p2 14(a) | show equation; sin tan | Trig Equation|Show That
 ?jun23-p2 14(a) | may be written | Trig Equation|Show That
 jun23-p2 14(b) | solve; solve tan; solve sin cos | Trig Equation|Trig Solve
-jun24-p1 1 | factor; factor constant | factorthm\(\)
+jun24-p1 1 | factor; factor constant | factorthm\(\)|^Factor Theorem  
 jun24-p1 2(a) | binomial expansion; ascending powers; first four terms | Binomial Expansion|Binomial  Exp
 jun24-p1 2(b) | expansion valid; approximation | Binomial Expansion
 ?jun24-p1 2(b) | should not be used | Binomial Expansion
@@ -154,7 +154,7 @@ jun24-p1 8(c) | deduce range; gf; range | Functions f and g
 jun24-p1 8(d) | no real solutions; range of values k; real solutions | Range of k
 jun24-p1 9(a) | geometric sequence; terms geometric; prove k | Terms in k
 jun24-p1 9(b) | sum to infinity; infinity geometric | Terms in k
-jun24-p1 10(a) | verify; crosses axis; verify coordinate | ^Proof|solve\(\)|Lines and Points
+jun24-p1 10(a) | verify; crosses axis; verify coordinate | ^Proof: Sums|solve\(\)|Lines and Points
 jun24-p1 10(b) | tangent; tangent to curve; equation of line | Tangent and Normal
 jun24-p1 10(c) | exact area; region bounded; bounded by curve line | Area Between
 jun24-p1 12(a) | express form; cos sin; form cos | R sin
@@ -166,7 +166,7 @@ jun24-p1 13(b) | algebraic integration; integration | integrate\(\)|Integration 
 jun24-p1 14(a) | inversely proportional; proportional; rate of increase radius | deprop\(\)|Differential Equation
 jun24-p1 14(b) | solve differential; differential equation | Differential Equation
 jun24-p1 15(i) | positive; positive real values; all real values | compsq\(\)|fnrange\(\)
-jun24-p1 15(ii) | contradiction; positive integers; complete proof | ^Proof
+jun24-p1 15(ii) | contradiction; positive integers; complete proof | ^Proof: Sums
 jun24-p2 1(a) | dy dx; simplest form derivative | diff\(\)
 jun24-p2 2 | arithmetic sequence; loan; month repay | Arithmetic Series
 jun24-p2 3 | mapped; coordinates mapped; transformed | Image of a Point
@@ -313,8 +313,8 @@ s | pulley; light inextensible string; tow bar; two particles; connected particl
 s | sampling; stratified; quota sample; systematic sampling; census | Sampling|Population
 s | outlier; interquartile range; quartiles; median | Mean, SD
 s | box plot; skewness | Box plot|Mean, SD
-s | factor theorem; polynomial division | factorthm\(\)|polydiv
-?s | remainder | factorthm\(\)|polydiv
+s | factor theorem; polynomial division | factorthm\(\)|^Factor Theorem  |polydiv
+?s | remainder | factorthm\(\)|^Factor Theorem  |polydiv
 s | completing the square; complete the square | compsq\(\)
 s | discriminant; two real roots; equal roots; no real roots | Range of k|Polynomial
 s | product rule; quotient rule; chain rule; gradient of curve | diff\(\)|Tangent and Normal|implicit
@@ -330,7 +330,7 @@ s | r sin; harmonic form; form r cos | R sin
 s | recurrence relation; recurrence; increasing sequence | Sequence
 s | geometric progression; common ratio; geometric series; first term ratio | Geometric Series|Terms in k
 s | nth term; sum of first; arithmetic progression; salary increases | Arithmetic Series
-s | irrational; infinite primes; counter example; exhaustion; prime numbers | ^Proof|cexample|nproof
+s | irrational; infinite primes; counter example; exhaustion; prime numbers | ^Proof, Counter|cexample|nproof
 s | magnitude of vector; unit vector direction; distance between points; angle between vectors | Vectors: Points|vmag|vangle|UnitV
 s | suvat; stopping distance; acceleration constant; vertical motion; thrown vertically; dropped; brakes | Constant Acc
 s | stationary train; velocity time graph; total distance travelled graph; decelerates to rest | Speed-Time
@@ -349,7 +349,7 @@ s | continuity correction | Normal Approx
 s | frequency density; bar width; class width; grouped frequency | Histogram
 s | windspeed; beaufort; heathrow; leuchars; beijing; daily mean temperature; oktas; trace; perth | Large Data Set
 s | extrapolation; interpolation; explanatory variable; response variable; line of best fit | Statistics in Words|Regression|Correlation
-s | log graph; logs straight line; take logs; laws of logs; solve log | Exponential Model|Logs in|solve\(\)|ln\(\)
+s | log graph; logs straight line; take logs; laws of logs; solve log | Exponential Model|Logs in|Equation with Logs|solve\(\)|ln\(\)
 ?s | natural log | Exponential Model|Logs in|solve\(\)|ln\(\)
 s | cartesian equation of curve; parameter t; dy dx parametric | Parametric Curve|pcart|paramdiff
 s | separate variables; general solution; particular solution; boundary conditions | Differential Equation
@@ -357,8 +357,8 @@ s | validity; expand bracket; coefficient of x; binomial series; term independen
 s | domain; domain of inverse; self inverse; one to one; fg | Functions f and g|inverse|fnrange
 s | inequality; solve inequality; quadratic inequality; region inequality | solve\(\)|Inequality|Num Ineq
 s | small angles; first principles | Small Angles|First Princ
-h | free fall; cyclist; motorway | Constant Acc|Speed-Time
-?h | parachutist; skydiver; speed after seconds | Constant Acc|Speed-Time
+h | free fall; cyclist; motorway; speed after seconds | Constant Acc|Speed-Time
+?h | parachutist; skydiver | Constant Acc|Speed-Time
 h | crate; sledge; rough slope; parcel slides; up the plane; pulled along; box on slope | Forces on a Slope
 h | uniform beam; scaffold; tension in rope; two supports; ladder against wall; foot of ladder | Moments|Ladder|Connected Part
 h | velocity vector time; when is moving north east; speed at time; particle moves in plane | Variable Acc
@@ -396,11 +396,9 @@ h | proof by deduction; counter example; divisible by; multiple of | Proof|cexam
 ?h | square numbers | Proof|cexample|Show That
 h | integrate by substitution; area shaded region; volume of revolution; limits of integral | Substitution|Area|integrate|Integ
 h | unit circle; exact values; sector area; radian measure | Unit|Exact|Arc
-h | midpoint vector; triangle vectors; show right angled; isosceles | Vectors|vangle|vmag|vratio|Lines and Points|Triangle
-?h | ratio of lengths | Vectors|vangle|vmag|vratio|Lines and Points|Triangle
-s | real values; real value | Meets, Roots
-s | assume | ^Proof
+h | midpoint vector; triangle vectors; show right angled; isosceles; ratio of lengths | Vectors|vangle|vmag|vratio|Lines and Points|Triangle
+s | real values; real value; crossings | Meets, Roots
+s | assume | ^Proof, Counter
 s | meaning | Statistics in Words
 s | twice the distance; twice the length | ^vratio
-s | crossings | Meets, Roots
 s | recurrence relation; recurrence | ^Sequence

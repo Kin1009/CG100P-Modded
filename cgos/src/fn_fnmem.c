@@ -100,11 +100,13 @@ static value_t f_yfn(value_t const *a, int n)
     snprintf(copy, sizeof copy, "%s", t);   /* a memory inside it may replace the kept text */
     int var = var_of[type];
     value_t old = ev_vars[var], v;
+    uint32_t bound = ev_bind(n > 2 ? var : -1);
     if(n > 2) ev_vars[var] = a[2];
     chain++;
     ev_inner(copy, &v);
     chain--;
     ev_vars[var] = old;
+    ev_unbind(bound);
     return v;
 }
 

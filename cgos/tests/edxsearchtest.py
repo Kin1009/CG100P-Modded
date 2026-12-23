@@ -5,9 +5,9 @@ edxsearch_words.txt: "part | words; words | the right row" (a pattern): single w
 type for each part of 9MA0/01, 02, 31 and 32 (June 2022, 2023, 2024: parts named w), and the specification's other words
 (s, h). Each is typed from HOME; the right row has to be one of the first three. A line that starts with ? holds words
 that do not get there yet: printed with -v, not counted.
-1. those words;  2. every row the word table (homesearch.c hs_edx[]) names is listed for one of its words, so no label
-is misspelt;  3. what rows open;  4. AQA: the first page for edxsearch_aqa.txt's words is main's (recorded from main's
-build before the table; rows of a science are left out), and none of the new rows is there.
+1. those words;  2. every row the word table (homesearch.c EDX) names is listed for one of its words, so no label
+is misspelt;  3. what rows open;  4. AQA: the first page for edxsearch_aqa.txt's words is main's (recorded from
+6a464452, the main without the table; rows of a science are left out), and none of the new rows is there.
 Prints 'passed N of M'."""
 import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -28,7 +28,7 @@ def drawn(words, board='1', more='', sim=None):         # (y, x, text) drawn aft
     keys = ['HOME', 'CATALOG'] + ['DOT' if c == ' ' else LETTER[c] for c in words.upper()] + more.split()
     log = subprocess.run([sim or SIM] + keys, capture_output=True, timeout=120, env=e).stderr.decode('latin-1')
     return [(int(y), int(x), t) for x, y, t in re.findall(r'^TEXT (-?\d+) (-?\d+) (.*)$', log[log.rfind('KEY '):], re.M)]
-rows = lambda d: [t for y, x, t in sorted(d) if x in (44, 67) and y >= 72]
+rows = lambda d: [t.replace('Solve a Question', 'Question') for y, x, t in sorted(d) if x in (44, 67) and y >= 72]
 SCIENCE = re.compile(r'  (Chemistry|Physics|Biology|Database)$|^No Match$')
 place = lambda r, right: next((i + 1 for i, t in enumerate(r) if re.search(right, t)), 0)
 
@@ -54,13 +54,16 @@ if VERB:
 
 #--- 2. every label of the table
 src = open('../src/homesearch.c', encoding='latin-1').read()
-label = dict(re.findall(r'\[(L_\w+)\] = "((?:[^"\\]|\\.)*)"', src))
-body = src[src.index('hs_edx_t const hs_edx[] = {'):src.index('int const hs_nedx')]
-E = re.findall(r'\{ "([^"]*)", "[^"]*", \{ ([^}]*) \} \}', body)
+names = re.findall(r'L_\w+', src[src.index('enum { L_'):src.index('#define EDX(E)')])
+label = dict(re.findall(r'\[(L_\w+) - HS_EDX_LABEL\] = "((?:[^"\\]|\\.)*)"', src))
+check('every label has its text', set(label) == set(names) - {'L_'}, set(names) ^ set(label))
+E = []
+for words, to in re.findall(r'\bE\(((?:"[^"]*"\s*\\?\s*)+), ([^)]*)\)', src):
+    for one in ''.join(re.findall(r'"([^"]*)"', words)).split(';'): E.append((one.split('|')[0], to))
 got = list(ex.map(lambda e: rows(drawn(e[0].lstrip('='))), E))
 for name, text in sorted(label.items()):
     text = re.sub(r'\\x[0-9a-f]{2}', '', text).split('  ')[-1].strip()      # (Casio's own characters out)
-    check('row ' + text, any('-' + name in e[1] and any(text in t for t in r[:3]) for e, r in zip(E, got)))
+    check('row ' + text, any(name in e[1].split(', ') and any(text in t for t in r[:3]) for e, r in zip(E, got)))
 check('every entry lists something', all(got), [e[0] for e, r in zip(E, got) if not r])
 check('every entry has letters only', all(re.fullmatch(r'=?[a-z ]+', e[0]) for e in E))
 
@@ -79,6 +82,6 @@ check('explain is no misspelling of explanatory', 'Statistics in Words' not in '
 G = [l.rstrip('\n').split('\t') for l in open('edxsearch_aqa.txt', encoding='utf-8')]
 A = [[t for t in r if not SCIENCE.search(t)] for r in ex.map(lambda g: rows(drawn(g[0], '0')), G)]
 for g, r in zip(G, A): check('AQA: ' + g[0], r == g[1:], '%s, was %s' % (r, g[1:]))
-new = re.compile('Large Data Set|Statistics in Words|Meets, Roots|as Letters')
+new = re.compile('Large Data Set  |Statistics in Words|Meets, Roots|as Letters')
 check('AQA: none of the new rows', not any(new.search(t) for r in A for t in r))
 print('passed %d of %d' % (passed, total))
