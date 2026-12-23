@@ -405,6 +405,7 @@ static bool tangent_at_gradient(A, cx F, cx D)
     cas_work_text("", "\x06" "0 = \x06" "1", (cx[]){ D, g }, 2);
     int n = cas_error ? 0 : real_roots(z, x, v, 6);
     cas_error = 0;
+    if(!n && cas_always(D, g, S_X)) return fail("Math ERROR", "It has this gradient everywhere", 2);
     if(!n) return fail("No Solution", "The curve never has this gradient", 2);
     for(int i = 0; i < n; i++) {
         cx y = cas_simplify(cas_subst(F, S_X, v[i])), ln[4];
