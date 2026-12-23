@@ -695,6 +695,10 @@ static form_t const sforms[XS_N] = {
     [XS_FZEQ] = { "Further: Complex Equation", "Complex Equation", 2, (field_t const[]){
         { "Equation:", F_EQ, D_NONE, 0, "Equation: in Z (z* as W), e.g.\nZ^6=-64 or 2Z+W=9+\x7f\x50", NULL },
         { "Known root=", F_EXPR, D_NONE, 1, "Known root: one the question\ngives, e.g. 1+2\x7f\x50", FNONE } } },
+    [XS_FPGON] = { "Further: Regular Polygon", "Regular Polygon", 3, (field_t const[]){
+        { "Sides:", F_WHOLE, D_NONE, 0, "Sides: pentagon 5, hexagon 6,\noctagon 8", NULL },
+        { "One corner=", F_EXPR, D_NONE, 0, "One corner: its complex number,\ne.g. 1 or 2+\x7f\x50 (SHIFT 9)", NULL },
+        { "Centre=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" } } },
     [XS_FLOCI] = { "Further: Argand Diagram, Loci", "Argand Diagram, Loci", 2, (field_t const[]){
         { "Locus 1:", F_EQ, D_NONE, 0, "Locus: as printed, in Z, e.g.\nAbs(Z-2)=3 or Arg(Z+\x7f\x50)=\xe6\x4f/4\n(Abs(, Arg(: CATALOG)", NULL },
         { "Locus 2:", F_EQ, D_NONE, 1, "Locus 2: where they meet, or\nthe region that has both", FNONE } } },
@@ -704,7 +708,7 @@ static form_t const sforms[XS_N] = {
         { "Row 2:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Row 3:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Matrix N (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL },
-        { "Row 1:", F_EXPR, D_NONE, 1, "Matrix N: for MN and NM", FNONE },
+        { "Row 1:", F_EXPR, D_NONE, 1, "Matrix N: for MN and NM, or\na shape: (0,0),(1,0),(1,1)", FNONE },
         { "Row 2:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Row 3:", F_EXPR, D_NONE, 1, NULL, FNONE } } },
     [XS_FPLANES] = { "Further: Three Planes", "Three Planes", 3, (field_t const[]){
@@ -724,7 +728,7 @@ static form_t const sforms[XS_N] = {
         { "v=", F_EXPR, D_NONE, 0, NULL, NULL },
         { "u\xa9v=", F_EXPR, D_NONE, 1, "u\xa9v: when the question gives\nit, to find the letters", FNONE } } },
     [XS_FPOLAR] = { "Further: Polar Curve", "Polar Curve", 3, (field_t const[]){
-        { "r=", F_EXPR, D_NONE, 0, "r: in " THETA " (SHIFT 2), e.g.\n1+cos " THETA "; or r" SQ "=... whole", NULL },
+        { "r=", F_EXPR, D_NONE, 0, "r: in " THETA " (SHIFT 2), e.g.\n1+cos " THETA "; or the equation in\nx and Y as printed", NULL },
         { "From " THETA "=", F_NUM, D_NONE, 1, "From, To: the angles, in\nradians (empty: once round)", "(empty: 0)" },
         { "To " THETA "=", F_NUM, D_NONE, 1, NULL, "(empty: 2\xe6\x4f)" } } },
     [XS_FINDDIV] = { "Further: Induction, Divisible", "Proof: Divisible By", 2, (field_t const[]){
@@ -746,6 +750,9 @@ static form_t const sforms[XS_N] = {
         { "First term u" S1 "=", F_NUM, D_NONE, 0, NULL, NULL },
         { "Next term=", F_EXPR, D_NONE, 0, "Next term: from U, the one\nbefore, e.g. 3U+2", NULL },
         { "nth term=", F_EXPR, D_NONE, 0, "nth term: the formula to\nprove, in N (ALPHA 8)", NULL } } },
+    [XS_FINDDER] = { "Further: Induction, Derivative", "Proof: nth Derivative", 2, (field_t const[]){
+        { "f(x)=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "nth derivative=", F_EXPR, D_NONE, 0, "nth derivative: the formula to\nprove, in N (ALPHA 8) and x", NULL } } },
     [XS_FSUM] = { "Further: Sum of a Series", "Sum of a Series", 3, (field_t const[]){
         { "Term:", F_EXPR, D_NONE, 0, "Term: after the \xce\xa3, in R\n(ALPHA 6), e.g. 1/(R(R+2))", NULL },
         { "From r=", F_NUM, D_NONE, 1, "From, To: below and above\nthe \xce\xa3", "(empty: 1)" },
@@ -765,7 +772,7 @@ static form_t const sforms[XS_N] = {
         { "New root:", F_EXPR, D_NONE, 1, "New root: one of the new\nequation's, e.g. 2A-1", FNONE },
         { "Find:", F_EXPR, D_NONE, 1, "Find: a sum over the roots A,\nB, C, e.g. 1/A+1/B+1/C", FNONE },
         { "Another fact:", F_EQ, D_NONE, 1, "Another fact: about the roots,\ne.g. A+B=4", FNONE } } },
-    [XS_FDE] = { "Further: Differential Equation", "Differential Equation", 9, (field_t const[]){
+    [XS_FDE] = { "Further: Differential Equation", "Differential Equation", 10, (field_t const[]){
         { "Letters:", F_CHOICE, D_NONE, 0, "Letters: the question's d?/d?", XS_DE_RATES },
         { "d" SQ "y/dx" SQ " \xa9", F_EXPR, D_NONE, 1, "What stands in front of each\nterm (1 for the term alone)", "(empty: not there)" },
         { "dy/dx \xa9", F_EXPR, D_NONE, 1, NULL, "(empty: not there)" },
@@ -774,7 +781,8 @@ static form_t const sforms[XS_N] = {
         { "When x=", F_NUM, D_NONE, 1, "The start values given\n(empty: general solution)", FNONE },
         { "y=", F_NUM, D_NONE, 1, NULL, FNONE },
         { "dy/dx=", F_NUM, D_NONE, 1, NULL, FNONE },
-        { "For large x:", F_CHOICE, D_NONE, 0, "For large x: if it says what y\ndoes as x tends to infinity", "Not said|y goes to 0|y stays finite" } } },
+        { "For large x:", F_CHOICE, D_NONE, 0, "For large x: if it says what y\ndoes as x tends to infinity", "Not said|y goes to 0|y stays finite" },
+        { "Value at x=", F_NUM, D_NONE, 1, "Value at: y there, with the\nstart values filled in", FNONE } } },
     [XS_FSYS] = { "Further: dx/dt and dy/dt", "dx/dt and dy/dt", 5, (field_t const[]){
         { "dx/dt=", F_EXPR, D_NONE, 0, "In x and Y, e.g. 3x-2Y\n(letters too: Kx-AY)", NULL },
         { "dy/dt=", F_EXPR, D_NONE, 0, NULL, NULL },

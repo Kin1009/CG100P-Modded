@@ -1866,6 +1866,7 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
         else if(i == 6) snprintf(b, sizeof b, "%s=", d);
         else if(i == 7) snprintf(b, sizeof b, "d%s/d%s=", d, v);
         else if(i == 8) snprintf(b, sizeof b, "For large %s:", v);
+        else if(i == 9) snprintf(b, sizeof b, "Value at %s=", v);
         return i == 4 ? NULL : b;
     }
     if(t == XS_OPT && i == 1) {

@@ -93,6 +93,119 @@ static cx pol_area(cx r2, cx G, cx lo, cx hi, char const *hd, char const *ans)
     next_part();
     return cas_error ? 0 : G ? v : F;
 }
+/* cos = sym 9, sin = sym 10 in k: as sines and cosines of theta; dbl: of 2 theta where it is one */
+static cx cs_trig(cx k, bool dbl)
+{
+    cx C = c_sym(9), P = c_int(0), Q = c_int(0), T = c_sym(S_THETA), s2t = c_fn(F_SIN, c_mul(c_int(2), T)), ps[9], pc[9];
+    int n = cas_poly(k, 10, ps, 8);
+    if(n < 0 || cas_error) return 0;
+    for(int i = 0; i <= n; i++) { cx t = c_mul(ps[i], c_pow(c_sub(c_int(1), c_mul(C, C)), c_int(i / 2))); if(i & 1) Q = c_add(Q, t); else P = c_add(P, t); }
+    P = sm(cas_expand(P)); Q = sm(cas_expand(Q));
+    if(!P || !Q) return 0;
+    bool p0 = c_is(P, 0), q0 = c_is(Q, 0);
+    if(q0 && c_free_of(P, 9)) return P;
+    if(dbl && p0 && cas_poly(Q, 9, pc, 8) == 1 && c_is(pc[0], 0)) return sm(c_mul(c_div(pc[1], c_int(2)), s2t));
+    if(q0) {
+        int d = cas_poly(P, 9, pc, 8);
+        if(d == 2 && c_is(pc[1], 0) && dbl && c_is(sm(cas_expand(c_add(pc[2], c_mul(c_int(2), pc[0])))), 0)) return sm(c_mul(c_neg(pc[0]), c_fn(F_COS, c_mul(c_int(2), T))));
+        if(d == 2 && c_is(pc[1], 0) && c_is(sm(cas_expand(c_add(pc[2], pc[0]))), 0)) return sm(c_mul(pc[0], c_pow(c_fn(F_SIN, T), c_int(2))));
+        if(d == 4 && dbl && c_is(pc[0], 0) && c_is(pc[1], 0) && c_is(pc[3], 0) && c_is(sm(cas_expand(c_add(pc[4], pc[2]))), 0)) return sm(c_mul(c_div(pc[2], c_int(4)), c_pow(s2t, c_int(2))));
+    }
+    cas_error = 0;
+    cx co = c_fn(F_COS, T);
+    return sm(c_add(cas_subst(P, 9, co), c_mul(c_fn(F_SIN, T), cas_subst(Q, 9, co))));
+}
+/* a Cartesian equation (x and y): its polar form's lines. Gives r^m (m: 1 or 2), 0: not one this finds */
+static cx cart_polar(cx rel, int *m)
+{
+    cx R = c_sym(17), side[2], k[9], g[2] = { 0, 0 };
+    head("x=r cos " THETA ", y=r sin " THETA);
+    fl("so x" SQ "+y" SQ " = r" SQ);
+    for(int w = 0; w < 2; w++) {
+        cx e = cas_expand(cas_subst(cas_subst(c_arg(rel, w), S_X, c_mul(R, c_sym(9))), SY, c_mul(R, c_sym(10))));
+        int n = cas_poly(e, 17, k, 8);
+        if(n < 0 || cas_error) { cas_error = 0; return 0; }
+        side[w] = c_int(0);
+        for(int i = 0; i <= n; i++) { cx t = cs_trig(k[i], false); if(!t) return 0; side[w] = c_add(side[w], c_mul(t, c_pow(R, c_int(i)))); }
+    }
+    fw(R0 " = " R1, sm(side[0]), sm(side[1]));
+    int n = cas_poly(cas_expand(cas_subst(cas_subst(c_sub(c_arg(rel, 0), c_arg(rel, 1)), S_X, c_mul(R, c_sym(9))), SY, c_mul(R, c_sym(10)))), 17, k, 8), lo = -1, hi = -1;
+    if(n < 0 || cas_error) { cas_error = 0; return 0; }
+    for(int i = 0; i <= n; i++) {
+        cx t = cs_trig(k[i], false);
+        if(!t) return 0;
+        if(c_is(t, 0)) continue;
+        if(lo < 0) lo = i; else if(hi < 0) hi = i; else return 0;
+    }
+    if(hi < 0 || hi - lo > 2) return 0;
+    *m = hi - lo;
+    for(int d = 0; d < 2; d++) g[d] = sm(c_div(c_neg(cs_trig(k[lo], d)), cs_trig(k[hi], d)));
+    if(!g[0] || !g[1] || cas_error) { cas_error = 0; return 0; }
+    if(lo) fw("Divide by " R0 ":", c_pow(R, c_int(lo)));
+    cx L = c_pow(R, c_int(*m));
+    fw(R0 " = " R1, L, g[0]);
+    if(c_cmp(g[0], g[1])) {
+        char t[120] = "";
+        cas_text(g[1], t, sizeof t);
+        fl(strstr(t, "sin") ? "sin 2" THETA " = 2 sin " THETA " cos " THETA ":" : "cos 2" THETA " = cos" SQ THETA "-sin" SQ THETA ":");
+        fw(R0 " = " R1, L, g[1]);
+    }
+    fa(plab(""), R0 " = " R1, L, g[1]);
+    next_part();
+    return g[1];
+}
+static cx pos_roots(cx e);
+/* r squared = f: where there is a curve, how far it goes, one loop's area and all of them. false: f is never negative */
+static bool pol_square(cx f, double L, double H)
+{
+    double z[12], lo = 0;
+    int n = pol_zeros(f, L, H, z, 12), ns = 0, one = -1;
+    for(int k = 0; k <= 720; k++) lo = fmin(lo, pol_at(f, L + (H - L) * k / 720));
+    if(lo > -1e-9 || !n) return false;
+    head("Where there is a curve: r" SQ GE "0");
+    for(int i = 0; i <= n; i++) {
+        double p = i ? z[i - 1] : L, q = i < n ? z[i] : H;
+        if(q - p < 1e-6 || pol_at(f, (p + q) / 2) <= 0) continue;
+        fw(R0 "\x10" THETA "\x10" R1, fangle(p), fangle(q));
+        ns++;
+        if(one < 0 && i && i < n) one = i;
+        if(one < 0 && !i && fabs(pol_at(f, L)) < 1e-9) one = 0;
+        if(i == n && n > 1 && fabs(H - L - 2 * M_PI) < 1e-9 && fabs(pol_at(f, L)) > 1e-9) ns--;    /* round to the first one */
+    }
+    next_part();
+    cx d = sm(cas_diff(f, S_THETA));
+    double zd[12], best = 0;
+    int nd = d && !cas_error ? pol_zeros(d, L, H - 1e-9, zd, 12) : 0;
+    cas_error = 0;
+    for(int i = 0; i < nd; i++) best = fmax(best, pol_at(f, zd[i]));
+    if(best > 0) {
+        head("Furthest from the pole: r greatest");
+        fw("r" SQ " is greatest when its derivative is 0:");
+        fw(R0 " = 0", d);
+        bool said = false;
+        for(int i = 0; i < nd; i++) if(fabs(pol_at(f, zd[i]) - best) < 1e-9) {
+            cx t = fangle(zd[i]), v = sm(cas_subst(f, S_THETA, t));
+            fw(THETA " = " R0 ": r" SQ " = " R1 ", r = " R2, t, v, pos_roots(sm(c_sqrt(v))));
+            if(!said) S->value(plab("Greatest r="), pos_roots(sm(c_sqrt(v))));
+            said = true;
+        }
+        next_part();
+    }
+    if(one < 0) return true;
+    cx p = fangle(one ? z[one - 1] : L), q = fangle(z[one]);
+    cx F = pol_area(f, 0, p, q, "Area of one loop: from r=0 to r=0", "One loop=");
+    if(F && ns > 1 && !cas_error) {
+        cx v = sm(cas_expand(c_mul(c_rat(1, 2), c_sub(sm(cas_subst(F, S_THETA, q)), sm(cas_subst(F, S_THETA, p))))));
+        char b[40];
+        head("All the loops");
+        snprintf(b, sizeof b, "%d loops: %d\xa9" R0 " = " R1, ns, ns);
+        fw(b, v, sm(c_mul(c_int(ns), v)));
+        S->value(plab("All the loops="), sm(c_mul(c_int(ns), v)));
+        next_part();
+    }
+    cas_error = 0;
+    return true;
+}
 /* r = f(theta): a table to sketch from, the inner loop, furthest, highest and lowest points, the area, Cartesian form */
 static bool t_fpolar(A)
 {
@@ -100,7 +213,14 @@ static bool t_fpolar(A)
     cx f = fparse(a[0], 0, &ok, false), lo = a[1][0] ? fparse(a[1], 1, &ok, false) : c_int(0), hi = a[2][0] ? fparse(a[2], 2, &ok, false) : c_mul(c_int(2), Pi());
     if(!ok) return false;
     bool sq = false;
-    if(c_type(f) == C_REL) {                /* r=.. or r²=.. typed whole */
+    if(c_type(f) == C_REL && !c_free_of(f, S_X) && !c_free_of(f, SY)) {     /* the Cartesian equation: its polar form first */
+        int m = 0;
+        f = cart_polar(f, &m);
+        if(!f) return fail("Math ERROR", "No r=... form found for this one", 0);
+        sq = m == 2;
+        if(c_free_of(f, S_THETA)) { cx r = sm(sq ? c_sqrt(f) : f); fw("r = " R0 ": a circle, centre O", r); fa(plab("r="), R0, r); return true; }
+    }
+    else if(c_type(f) == C_REL) {           /* r=.. or r²=.. typed whole */
         cx l = c_arg(f, 0);
         if(c_cmp(l, c_sym(S_R)) && c_cmp(l, c_sym(17)) && c_cmp(l, c_pow(c_sym(S_R), c_int(2))) && c_cmp(l, c_pow(c_sym(17), c_int(2)))) return fail("Syntax ERROR", "r=: what r equals, in " THETA, 0);
         sq = c_type(l) == C_POW;
@@ -171,6 +291,7 @@ static bool t_fpolar(A)
             next_part();
         }
     }
+    if(sq && pol_square(f, L, H)) return !cas_error || fail("Math ERROR", NULL, 0);
     cx G = pol_area(r2, 0, lo, hi, "Area", "Area=");
     if(!sq && G && rose) {                  /* one loop: from r=0 to the next r=0 */
         if(H - L > 6.28 && fabs(pol_at(f, 0.3 + M_PI) + pol_at(f, 0.3)) < 1e-9 && fabs(pol_at(f, 0.7 + M_PI) + pol_at(f, 0.7)) < 1e-9) {
@@ -461,6 +582,79 @@ static bool t_findseq(A)
     head("Conclusion");
     induct_end();
     return true;
+}
+
+static cx shortest(cx e);
+static bool near_eq(cx p, cx q, int s);
+/* f(x) and the formula for its nth derivative; then the Maclaurin series it gives */
+static bool t_findder(A)
+{
+    bool ok = true;
+    cx f = fparse(a[0], 0, &ok, false), g = fparse(a[1], 1, &ok, false), N = c_sym(13), X = c_sym(S_X);
+    if(!ok) return false;
+    if(c_free_of(f, S_X) || c_free_of(g, 13)) return fail("Syntax ERROR", "The formula: in n and x", 1);
+    cx d1 = shortest(sm(cas_diff(f, S_X))), g1 = sm(cas_subst(g, 13, c_int(1)));
+    head("n=1");
+    fw("Differentiate: " R0, d1);
+    char t[200] = "";
+    cx rw = cas_subst_raw(g, 13, c_int(1));
+    cas_text(rw, t, sizeof t);
+    if(strstr(t, "factorial")) { fw("The formula gives " R0, rw); fw("= " R0, g1); }
+    else fw("The formula gives " R0, g1);
+    if(cas_error || !near_eq(c_add(d1, c_int(1)), c_add(g1, c_int(1)), S_X)) return fail("Math ERROR", "Not true for n=1", 1);
+    fl("the same: true for n=1");
+    next_part();
+    cx gk = cas_subst(g, 13, IK), gk1 = cas_subst(g, 13, c_add(IK, c_int(1))), d = sm(cas_diff(gk, S_X));
+    cas_work_reset();
+    head("Assume it is true for n=k");
+    fw("The kth derivative = " R0, gk);
+    next_part();
+    head("Then for n=k+1: differentiate it");
+    if(cas_error) return fail("Math ERROR", "Its derivative can't be found", 1);
+    fw("The next one = " R0, d);
+    for(int k = 1; k <= 4; k++) {
+        cx p = c_add(cas_subst(d, 10, c_int(k)), c_int(1)), q = c_add(cas_subst(gk1, 10, c_int(k)), c_int(1));
+        if(cas_error || !near_eq(p, q, S_X)) return fail("Math ERROR", "Not true for n=k+1", 1);
+    }
+    t[0] = 0;
+    cas_text(d, t, sizeof t);
+    char ft[60] = "";
+    cas_text(c_fn(F_FACT, c_sub(IK, c_int(1))), ft, sizeof ft);
+    if(ft[0] && strstr(t, ft)) fl("k(k-1)! = k!:");
+    else if(strstr(t, "factorial")) fl("(k+1)k! = (k+1)!:");
+    if(strstr(t, "(-1)**")) fw("(-1)(-1)" SUP("k") " = (-1)" SUP("k+1") ":");
+    fw("= " R0, gk1);
+    fl("the formula with n=k+1");
+    next_part();
+    head("Conclusion");
+    induct_end();
+    /* at x=0, over n!: the series */
+    cx f0 = sm(cas_subst(f, S_X, c_int(0))), gn = sm(cas_subst(g, S_X, c_int(0)));
+    if(cas_error || !isfinite(fval(f0)) || !gn) { cas_error = 0; return true; }
+    cx tm = c_int(1), se = f0;
+    bool fact = false;
+    for(int i = 0; i < (c_type(gn) == C_MUL ? c_n(gn) : 1); i++) {      /* (n-1)!/n! = 1/n */
+        cx q = c_type(gn) == C_MUL ? c_arg(gn, i) : gn;
+        if(!fact && c_type(q) == C_FN && c_kind(q) == F_FACT && c_is(sm(cas_expand(c_sub(c_arg(q, 0), c_sub(N, c_int(1))))), 0)) { fact = true; q = c_div(c_int(1), N); }
+        tm = c_mul(tm, q);
+    }
+    if(!fact) tm = c_mul(gn, c_div(c_int(1), c_fn(F_FACT, N)));
+    int64_t nf = 1;
+    for(int n = 1; n <= 4; n++) { nf *= n; se = c_add(se, c_mul(sm(c_div(cas_subst(gn, 13, c_int(n)), c_int(nf))), c_pow(X, c_int(n)))); }
+    if(cas_error) { cas_error = 0; return true; }
+    next_part();
+    head("The Maclaurin series from it");
+    fw("f(0) = " R0, f0);
+    fw("nth derivative at x=0: " R0, gn);
+    for(int n = 1; n <= 3; n++) { static char const *const nm[] = { "f'(0) = " R0, "f''(0) = " R0, "f'''(0) = " R0 }; cx r = cas_subst_raw(gn, 13, c_int(n)); t[0] = 0; cas_text(r, t, sizeof t); fw(nm[n - 1], strstr(t, "factorial") ? r : sm(cas_subst(gn, 13, c_int(n)))); }
+    fw(fact ? "Over n! ((n-1)!\xb9n! = 1\xb9n): " R0 : "Over n!: " R0, tm);
+    fw("so the term in x" SUP("n") " is " R0 "x" SUP("n"), tm);
+    fa(plab("nth term: "), R0 "x" SUP("n"), tm);
+    cas_show_ascending = true;
+    fw("f(x) = " R0 "+...", se);
+    fa(plab("f(x)="), R0 "+...", se);
+    cas_show_ascending = false;
+    return !cas_error || fail("Math ERROR", NULL, 0);
 }
 
 //--- Sums of series ------------------------------------------------------------------------
@@ -1228,7 +1422,23 @@ static cx bars_off(cx e, cx x0)
     if(c_type(e) == C_FN) return c_fn(c_kind(e), bars_off(c_arg(e, 0), x0));
     return e;
 }
-static bool de_first(cx P, cx Q, cx F, cx x0, cx y0, bool cond)
+static cx de_when;                          /* "Value at": 0 when not asked */
+static void de_value(cx best)
+{
+    if(!de_when || cas_error) return;
+    cx v = sm(cas_subst(best, S_X, de_when));
+    double d = v ? fval(v) : NAN;
+    if(cas_error || !isfinite(d)) { cas_error = 0; return; }
+    char l[24];
+    next_part();
+    head("Its value then");
+    fwm("x = " R0 ": y = " R1, de_when, cas_subst(best, S_X, de_when));
+    snprintf(l, sizeof l, "= %s", dtx(d));
+    fl(l);
+    snprintf(l, sizeof l, "%s=", map_dep ? map_dep : "y");
+    S->value(plab(l), v);
+}
+static bool de_first(cx P, cx Q, cx F, cx x0, cx y0, bool cond, bool time)
 {
     cx Y = c_sym(SY), p = sm(c_div(Q, P)), q = sm(c_div(F, P));
     if(cas_error) return fail("Math ERROR", NULL, 2);
@@ -1345,14 +1555,26 @@ static bool de_first(cx P, cx Q, cx F, cx x0, cx y0, bool cond)
         cx dy = cas_log_tidy(sm(cas_diff(best, S_X)), S_X), so = cas_error ? 0 : cas_solve(dy, S_X);
         cas_work_reset();
         if(!so || cas_error) { cas_error = 0; so = 0; }
-        cx one = so && c_type(so) == C_LIST ? c_n(so) == 1 ? c_arg(so, 0) : 0 : so;
-        if(one && isfinite(fval(one)) && fval(one) > fval(x0)) {
+        cx in = 0;                          /* x(2 ln x+3) = 0: without the x it solves exactly */
+        if(!so || c_type(c_type(so) == C_LIST && c_n(so) ? c_arg(so, 0) : so) == C_FLT) {
+            in = sm(cas_expand(c_div(dy, c_sym(S_X))));
+            cx s = in && !cas_error ? cas_solve(in, S_X) : 0;
+            cas_work_reset();
+            if(s && !cas_error && c_type(c_type(s) == C_LIST && c_n(s) ? c_arg(s, 0) : s) != C_FLT) so = s; else in = 0;
+            cas_error = 0;
+        }
+        cx one = 0;
+        int no = 0;                         /* (x = 0 is no answer where ln x is) */
+        for(int i = 0; so && i < (c_type(so) == C_LIST ? c_n(so) : 1); i++) { cx r = c_type(so) == C_LIST ? c_arg(so, i) : so; if(isfinite(lev(best, S_X, fval(r))) && isfinite(lev(dy, S_X, fval(r)))) { one = r; no++; } }
+        if(no != 1) one = 0;
+        if(one && isfinite(fval(one)) && (!time || fval(one) > fval(x0))) {
             cx d2 = cas_diff(dy, S_X), yv = sm(cas_subst(best, S_X, one));
             double s2 = fval(cas_subst(d2, S_X, one));
             if(!cas_error && s2 != 0 && isfinite(fval(yv))) {
                 next_part();
                 head(s2 < 0 ? "Where it is greatest" : "Where it is least");
                 fwm("y' = " R0 " = 0", dy);
+                if(in) fwm("x(" R0 ") = 0", in);
                 fwm("x = " R0, one);
                 fwm("then y = " R0, yv);
                 value_mapped(plab(s2 < 0 ? "Greatest: " : "Least: "), c_rel(R_EQ, c_sym(S_X), one));
@@ -1360,6 +1582,16 @@ static bool de_first(cx P, cx Q, cx F, cx x0, cx y0, bool cond)
             }
         }
         cas_error = 0;
+        double kp = c_free_of(p, S_X) && c_free_of(q, S_X) ? fval(p) : 0;
+        if(time && kp > 0 && !c_is(q, 0)) {     /* y' = q-py: towards q/p */
+            cx lim = sm(c_div(q, p));
+            next_part();
+            head("In the long run");
+            fwm("As x gets large the e^ term goes to 0, so y goes to " R0, lim);
+            if(fval(y0) < fval(lim)) fwm("(y' = 0 when y = " R0 ": it gets no greater)", lim);
+            value_mapped(plab(fval(y0) < fval(lim) ? "Greatest: " : "Long term "), c_rel(R_EQ, Y, lim));
+        }
+        de_value(best);
     }
     return !cas_error || fail("Math ERROR", NULL, -1);
 }
@@ -1368,6 +1600,7 @@ static bool de_first(cx P, cx Q, cx F, cx x0, cx y0, bool cond)
 static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, bool time)
 {
     bool cond = y0 || d0 || far;
+    cx sol = 0;
     double g1 = 0, g2 = 0;                  /* how fast each half of the CF grows */
     char c[700], s[5][160];
     cx v[5] = { P2, P1, P0, F, 0 };
@@ -1533,6 +1766,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
         next_part();
         head("The solution");
         cx yf = shortest(y);
+        sol = yf;
         fwm("y = " R0, yf);
         value_mapped(plab(""), c_rel(R_EQ, c_sym(SY), yf));
         /* two e^ terms: where it is 0 */
@@ -1581,6 +1815,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
             S->value(plab("Its period="), per);
         }
     }
+    if(sol) de_value(sol);
     return !cas_error || fail("Math ERROR", NULL, -1);
 }
 static bool t_fde(A, uint8_t const *ch)
@@ -1600,13 +1835,16 @@ static bool t_fde(A, uint8_t const *ch)
     if(!v[1] && !v[2] && !v[3]) return fail("Missing Value", "The numbers or functions in\nfront of each term", 2);
     for(int i = 1; i <= 4; i++) if(v[i] && !c_free_of(v[i], SY)) return fail("Syntax ERROR", "Leave the changing letter out:\nonly what is in front of it", i);
     int far = ch[8] < 3 ? ch[8] : 0;
+    de_when = a[9][0] ? parse(a[9], 9, &ok) : 0;
+    if(!ok) return false;
+    if(de_when && !v[5]) return fail("Missing Value", "The start values come first", 5);
     bool res;
     if(c_is(P2, 0) && !v[5] != !v[6]) return fail("Missing Value", "Fill in both start values, or neither", v[5] ? 6 : 5);
     if(!c_is(P2, 0)) {
         if((v[6] || v[7]) && !v[5]) return fail("Missing Value", "The start values: where they are", 5);
         res = de_second(P2, P1, P0, F, v[5] ? v[5] : c_int(0), v[6], v[7], far, il[0] == 't');
     }
-    else res = de_first(P1, P0, F, v[5], v[6], v[5] != 0);
+    else res = de_first(P1, P0, F, v[5], v[6], v[5] != 0, il[0] == 't');
     map_dep = NULL;
     return res;
 }
@@ -2006,7 +2244,23 @@ static bool t_fint(A, uint8_t const *ch)
         double nm = simpson(g, s, lev(lo, -1, 0), lev(hi, -1, 0));
         if(isfinite(nm) && fabs(nm - got) > ((im_lo || im_hi) ? 0.05 : 1e-3) * (1 + fabs(nm))) return fail("Math ERROR", "The function breaks between the limits", 2);
     }
-    if(!want) { S->value(plab("Integral="), v); return given_value(a[4], 4, v) && (!cas_error || fail("Math ERROR", NULL, 1)); }
+    if(!want) {
+        S->value(plab("Integral="), v);
+        if(c_type(v) == C_ADD && c_n(v) == 2) for(int i = 0; i < 2; i++) {  /* 2+3 ln 3 = 2+ln 27, the form p+ln q */
+            cx t = c_arg(v, i);
+            int64_t k, m;
+            if(c_type(t) != C_MUL || c_n(t) != 2 || c_type(c_arg(t, 1)) != C_FN || c_kind(c_arg(t, 1)) != F_LN) continue;
+            if(!c_integer(c_arg(t, 0), &k) || k < 2 || !c_integer(c_arg(c_arg(t, 1), 0), &m) || k * log((double)m) > log(1e6)) continue;
+            char b[48];                     /* (as text: the CAS would write ln 27 as 3 ln 3) */
+            long long w = llround(pow((double)m, (double)k));
+            snprintf(b, sizeof b, "In one: " R0 " = ln(%lld)", w);
+            fw(b, t);
+            snprintf(b, sizeof b, R0 "+ln(%lld)", w);
+            fw(b, c_arg(v, 1 - i));
+            fa("or ", b, c_arg(v, 1 - i));
+        }
+        return given_value(a[4], 4, v) && (!cas_error || fail("Math ERROR", NULL, 1));
+    }
     S->value(plab("Integral="), v);
     next_part();
     cx w = sm(c_sub(hi, lo));
@@ -2250,6 +2504,14 @@ static bool t_fhyp(A)
         answer_text(plab("Shown (below)"));
         return !cas_error || fail("Math ERROR", NULL, 0);
     }
+    if(c_type(r) == C_POW && c_free_of(l, s)) { cx q = l; l = r; r = q; }
+    if(c_type(l) == C_POW && c_is(c_mul(c_int(2), c_arg(l, 1)), 1) && c_free_of(r, s) && fval(r) >= 0) {
+        cx q = c_arg(l, 0), p = sm(c_mul(r, r));
+        head("Square both sides");
+        fw(R0 " = " R1, q, p);
+        next_part();
+        l = q; r = p;
+    }
     cx d = c_sub(l, r), C = c_sym(2), Sn = c_sym(18), h = cas_expand(hyp_swap(d, s, C, Sn)), c[9], xs[8];
     int nx = 0;
     cx one = c_int(1), v[4];
@@ -2351,8 +2613,8 @@ static bool t_further(int t, A, uint8_t const *ch)
     ev_angle = ANGLE_RAD;
     bool ok = cas_ready();
     /* a function from the Catalog brings its own ")" (as on the OS): the one typed too leaves one over */
-    static char even[9][200];
-    for(int i = 0; i < 9; i++) {
+    static char even[10][200];
+    for(int i = 0; i < 10; i++) {
         int open = 0;
         snprintf(even[i], sizeof even[i], "%s", a[i]);
         for(char const *p = even[i]; *p; p++) open += *p == '(' ? 1 : *p == ')' ? -1 : 0;
@@ -2362,6 +2624,7 @@ static bool t_further(int t, A, uint8_t const *ch)
     if(ok) switch(t) {
     case XS_FZ: ok = t_fz(a); break;
     case XS_FZEQ: ok = t_fzeq(a); break;
+    case XS_FPGON: ok = t_fpgon(a); break;
     case XS_FLOCI: ok = t_floci(a); break;
     case XS_FMAT: ok = t_fmat(a); break;
     case XS_FPLANES: ok = t_fplanes(a); break;
@@ -2370,6 +2633,7 @@ static bool t_further(int t, A, uint8_t const *ch)
     case XS_FINDDIV: ok = t_finddiv(a); break;
     case XS_FINDSUM: ok = t_findsum(a); break;
     case XS_FINDMAT: ok = t_findmat(a); break;
+    case XS_FINDDER: ok = t_findder(a); break;
     case XS_FINDSEQ: ok = t_findseq(a); break;
     case XS_FSUM: ok = t_fsum(a); break;
     case XS_FCIS: ok = t_fcis(a); break;
