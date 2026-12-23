@@ -948,127 +948,127 @@ help	wraps	546	cas_tools.c:6645	derates(V=g(H), V or H (rate known), rate[, H=va
 help	wraps	720	catalog.c:1372	trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve
 help	wraps	1474	catalog.c:1447	closest nearest perpendicular bisector distance line lines intersect intersects intersection meet meets parallel point points midpoint mid axis intercept coordinates
 help	wraps	767	catalog.c:1794	possible satisfies satisfy determine deduce obtain suitable stay stays remain remains
-help	wraps	1147	catalog.c:3052	stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing
-help	wraps	782	catalog.c:3054	area areas shaded region enclosed bounded between curve curves line axis under integral
-help	wraps	924	catalog.c:3055	trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity
-help	wraps	789	catalog.c:3057	binomial expansion expand ascending powers terms valid validity estimate approximation
-help	wraps	574	catalog.c:3059	integrate integration substitution substitute use integral exact
-help	wraps	921	catalog.c:3060	root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies
-help	wraps	669	catalog.c:3061	vector vectors points magnitude distance angle triangle area position right
-help	wraps	756	catalog.c:3062	hypothesis test binomial significance level evidence claim proportion critical region
-help	wraps	611	catalog.c:3063	hypothesis test normal mean significance level evidence claim sample
-help	wraps	588	catalog.c:3064	conditional probability given independent events venn both either
-help	wraps	692	catalog.c:3065	normal normally distributed distribution mean standard deviation probability
-help	wraps	1537	catalog.c:3066	constant acceleration suvat velocity speed displacement distance time particle falls freely falling dropped thrown vertically upwards gravity brakes decelerates rest height
-help	wraps	1488	catalog.c:3067	slope inclined plane rough smooth friction coefficient forces incline horizontal flat ground surface crate sledge box block weight normal reaction limiting pushed pulled
-help	wraps	1322	catalog.c:3068	moments moment rod beam plank pivot support supports reaction equilibrium uniform tilt tilts tilting trestle trestles shelf cable cables hangs seesaw
-help	wraps	1119	catalog.c:3069	projectile projected ball launched angle horizontal range maximum height thrown kicked hit lands landing trajectory air caught
-help	wraps	660	catalog.c:3071	implicit implicitly curve dy dx gradient tangent normal stationary point xy
-help	wraps	797	catalog.c:3072	parametric parametrically parameter curve dy dx gradient tangent normal stationary point
-help	wraps	735	catalog.c:3073	form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha
-help	wraps	531	catalog.c:3074	triangle sine cosine rule angle side length area obtuse acute
-help	wraps	658	catalog.c:3075	sector arc circle radians radius segment chord perimeter length area angle
-help	wraps	934	catalog.c:3076	differential equation equations solve separable separating separation variables separate given initially
-help	wraps	666	catalog.c:3077	connected rate rates change increasing decreasing chain rule volume radius
-help	wraps	1569	catalog.c:3078	exponential model ln log plot straight line gradient intercept growth decay constants temperature cooling cools population years year radioactive decays investment depreciates
-help	wraps	1587	catalog.c:3080	largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions
-help	wraps	1189	catalog.c:3081	circle centre center radius diameter points inside outside lies tangent touches length equation circumference chord segment cuts axis
-help	wraps	709	catalog.c:3082	first principles gradient chord line ab limit tends curve h derivative stationary
-help	wraps	643	catalog.c:3084	sequence sequences defined recurrence relation limit limiting constants
-help	wraps	785	catalog.c:3085	binomial distribution probability find mean variance trials successful successes chance
-help	wraps	726	catalog.c:3086	correlation coefficient pmcc hypothesis test critical value significance evidence
-help	wraps	1051	catalog.c:3087	variable acceleration velocity displacement time differentiate integrate particle moves moving straight rest distance
-help	wraps	1184	catalog.c:3088	force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass bearing act acting parallel constant
-help	wraps	1767	catalog.c:3089	connected particles pulley string tow bar trailer tension car towing inextensible peg rope wire tractor caravan truck van lorry towed tows engine driving resistance breaks bucket buckets hung hanging
-help	wraps	914	catalog.c:3091	velocity time graph speed displacement distance area trapezium gradient acceleration returns starting
-help	wraps	602	catalog.c:3092	function functions domain range inverse composite one many f g gf fg
-help	wraps	756	catalog.c:3093	discriminant quadratic roots real equal distinct repeated touches meets values range
-help	wraps	1726	catalog.c:3094	prove proof contradiction counter example counterexample disprove integer integers odd even multiple prime primes rational irrational statement true false exhaustion largest smallest infinitely
-help	wraps	1070	catalog.c:3096	strings string two hangs hanging hung ceiling tension tensions longer shorter equilibrium inextensible light mass resolve
-help	wraps	864	catalog.c:3097	log logs logarithm logarithms laws base equation solve show integer rational number express terms
-help	wraps	1214	catalog.c:3098	points shape parallel collinear path paths line quadrilateral parallelogram rhombus rectangle trapezium vertices position vectors square
-help	wraps	1147	catalog.c:3099	transformation transformations transform transformed stretch translation reflection scale factor graph maps curve point image f
-help	wraps	1653	catalog.c:3100	motion move moves moving vector vectors i j velocity position speed constant acceleration displacement distance direction bearing time particle boat ship travels directly east north unit
-help	wraps	994	catalog.c:3101	factor theorem polynomial cubic factorise fully show factors root roots one real unknown constants remainder p x
-help	wraps	2404	catalog.c:3102	assumption assumptions assume assumed modelling model limitation limitations explain comment unreliable reliable reason refine refinement improve criticise state why appropriate validity valid mistake extrapolation string rod particle light inextensible smooth uniform
-help	wraps	1441	catalog.c:3104	two way table probability probabilities events event selected chosen random given not both either neither independent independence row column totals conditional
-help	wraps	1749	catalog.c:3105	picked pick selected chosen taken random two three coins counters balls sweets bag box replacement replaced puts back without same type colour different tree diagram at least one given probability
-help	wraps	1083	catalog.c:3106	venn diagram sets events regions only at least two none given not probability independent independence circles survey own
-help	wraps	1683	catalog.c:3107	mean standard deviation variance outlier outliers sigma x summarised data compare comparison spread average interquartile range quartile quartiles median suitable normal frequency sample
-help	wraps	1390	catalog.c:3108	model modelled equation formula given initial initially time temperature maximum limit long run constant k value within rate exponential population predicted
-help	wraps	773	catalog.c:3109	large data set cars car make region emissions co2 knowledge claim error extract missing
-help	wraps	978	catalog.c:3111	complex number numbers modulus argument conjugate real imaginary part form polar exponential express argand
-help	wraps	1145	catalog.c:3112	complex equation root roots solve conjugate sixth fifth fourth cube unity modulus argument exponential form quartic cubic argand
-help	wraps	1352	catalog.c:3113	argand diagram loci locus region shade shaded inequality inequalities circle half line perpendicular bisector equidistant complex represented satisfied
-help	wraps	2566	catalog.c:3114	unit square rhombus parallelogram images vertices matrix matrices rule product transformation transformations determinant inverse singular invariant line lines points commute commutative rotation reflection stretch shear enlargement represent represented associated image scale factor
-help	wraps	1080	catalog.c:3115	three planes plane intersect intersection meet point unique inverse matrix sheaf prism consistent simultaneous equations
-help	wraps	1005	catalog.c:3116	vector cross product u v perpendicular angle acute sin area triangle parallelogram parallel find a and b 3d vectors
-help	wraps	1599	catalog.c:3117	equidistant plane planes line lines two parallel right angles acute angle between distance shortest perpendicular normal skew intersect point vector vectors scalar cross product 3d
-help	wraps	859	catalog.c:3118	polar curve equation area enclosed loop inner pole initial line sketch cartesian cardioid furthest
-help	wraps	761	catalog.c:3122	induction prove proof mathematical nth derivative derivatives differentiate integers
-help	wraps	576	catalog.c:3123	induction prove proof sequence defined recurrence term integers
-help	wraps	999	catalog.c:3124	sum series method differences partial fractions telescoping infinity standard summation formulae sigma express
-help	wraps	818	catalog.c:3126	maclaurin series expansion first terms derivatives estimate percentage error suitable value
-help	wraps	932	catalog.c:3127	roots polynomial cubic quartic quadratic equation sum product new alpha beta gamma coefficients related
-help	wraps	879	catalog.c:3128	regular polygon vertices vertex corners equilateral triangle pentagon hexagon octagon argand unity
-help	wraps	1261	catalog.c:3129	differential equation integrating factor general particular solution second order auxiliary damped damping oscillation harmonic motion linear
-help	wraps	959	catalog.c:3130	simultaneous coupled linked differential equations rate rates population populations species predator prey
-help	wraps	1352	catalog.c:3131	integral integrate exact value mean root square rms volume revolution rotated inverse arcsin arctan arsinh arcosh hyperbolic improper completing square
-help	wraps	859	catalog.c:3133	hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove
-help	wraps	1015	catalog.c:3135	dimension dimensions dimensional analysis consistent dimensionally formula power powers constant units quantity
-help	wraps	1946	catalog.c:3136	collision collisions collide collides direct impact coefficient restitution momentum spheres particles balls pucks trucks coalesce impulse speed after kinetic energy loss lost perfectly elastic tow rope tightens taut jerk
-help	wraps	1779	catalog.c:3137	oblique collision collisions impact spheres line centres coefficient restitution collide velocities deflected angle perpendicular impulse kinetic energy loss lost smooth uniform snooker pool table balls
-help	wraps	1497	catalog.c:3138	bounce bounces rebound rebounds wall floor cushion oblique impact coefficient restitution ball strikes hits dropped height impulse plane barrier angle bouncing stopped
-help	wraps	915	catalog.c:3139	impulse momentum change variable force newton seconds kick struck velocity average constant acts time
-help	wraps	1761	catalog.c:3140	power engine driving force resistance car tractor train lorry cyclist greatest maximum speed rate working work kw watts hill acceleration develops ascends ascend top bottom steady work done against
-help	wraps	1457	catalog.c:3141	work energy principle kinetic potential done against friction resistance gravitational block slope ramp rope pull rough conservation lost speed distance coefficient
-help	wraps	1155	catalog.c:3142	blocks block string rope pulley ramp hanging energy work done friction coefficient connected rough speed travelled potential total
-help	wraps	1889	catalog.c:3143	horizontal circle circular motion conical pendulum angular speed bowl cone banked track road string tension radius angle vertical car bend conical shell outside table hole hangs greatest depth ring threaded passing
-help	wraps	2447	catalog.c:3144	vertical circle circular motion complete circles revolutions leaves loses contact surface sphere hemisphere bowl string rod wire bead ring slack tension reaction ball speed subsequent highest point lowest tangential acceleration breaks angular projected horizontal string taut
-help	wraps	1985	catalog.c:3145	centre mass lamina composite uniform solid cone cylinder hemisphere rod rods particles framework suspended hung hangs semicircle triangle rectangle hole density densities gravity joined disc circular cut removed remainder
-help	wraps	1233	catalog.c:3146	centre mass lamina region bounded curve solid revolution coordinates uniform area calculus integration rotated suspended hangs triangular
-help	wraps	1177	catalog.c:3147	topple topples toppling slide slides sliding tilt tilted inclined plane slope cube cuboid cylinder cone solid friction edge equilibrium
-help	wraps	1124	catalog.c:3148	triangle forces three equilibrium point direction resultant particle lami strings tensions magnitude horizontal pan object rest
-help	wraps	1032	catalog.c:3149	couple lamina forces rhombus square rectangle equilibrium moment magnitude sense force coplanar act sides vertices
-help	wraps	1564	catalog.c:3150	rod ladder prism wall floor rough rests equilibrium cross section triangular limiting friction coefficient slipping vertical horizontal leaning moments angle uniform force weight
-help	wraps	1301	catalog.c:3151	projectile projected inclined plane slope range greatest maximum particle angle up down strikes point bounce coefficient restitution line greatest
-help	wraps	1956	catalog.c:3152	trajectory equation projectile projected cartesian bounding region reach reached points two distinct real roots tan angle range maximum speed fired hit target machine launch launched ball balls bounds pass freely gravity
-help	wraps	2135	catalog.c:3153	spring springs elastic string strings modulus elasticity extension natural length hooke law elastic energy hangs hanging equilibrium oscillate oscillates stretched ceiling damped stiffness oscillations harmonic pulled released slack shortest
-help	wraps	1185	catalog.c:3154	simple harmonic motion amplitude period angular frequency oscillates oscillation greatest maximum speed centre platform box contact
-help	wraps	1800	catalog.c:3155	vector vectors motion position velocity acceleration force time parallel direction particle kinetic energy cartesian path speed magnitude function acts mass kg given displacement perpendicular equation
-help	wraps	1434	catalog.c:3156	variable force resistance proportional speed velocity differential equation terminal motion particle v dv dx falls falling vertically upwards work done against air
-help	wraps	1791	catalog.c:3157	rod peg hinge hinged smoothly rests equilibrium rough ground string tension uniform beam bar moments friction coefficient contact force normal horizontal inclined attached load resultant range possible
-help	wraps	1368	catalog.c:3158	two particles vertically upwards projected released rest instant collide collision time ground subsequently coefficient restitution above drop throw meet
-help	wraps	1525	catalog.c:3159	explain why state assumption assumptions improvement improve model modelling smooth light inextensible particle realistic suggest how reason refine refinement limitation
-help	wraps	973	catalog.c:3161	confidence interval sample mean estimate population t distribution width software support unbiased variance
-help	wraps	1661	catalog.c:3162	hypothesis test t z wilcoxon signed rank which mean median average exceeds paired pairs differences normality normal probability plot kolmogorov smirnov p value significance level sample
-help	wraps	1441	catalog.c:3163	chi squared association independence independent contingency table hypothesis test expected frequency frequencies contribution contributions degrees freedom
-help	wraps	1212	catalog.c:3164	chi squared goodness fit hypothesis test model suitable expected frequency frequencies poisson binomial geometric uniform proportions
-help	wraps	1412	catalog.c:3165	product moment correlation coefficient pmcc regression line equation summary statistics sums residual hypothesis test least squares scatter diagram estimate
-help	wraps	1055	catalog.c:3166	regression line estimate estimates predict prediction reliability reliable interpolation extrapolation scatter diagram
-help	wraps	644	catalog.c:3167	spearman rank ranks correlation coefficient association hypothesis test
-help	wraps	1934	catalog.c:3168	total sum difference combined normal normally distributed variables linear combination independent random sample mean central limit theorem thickness thicknesses mass masses length lengths weight weights time times
-help	wraps	1748	catalog.c:3169	uniform distribution continuous discrete independent values sum mean variance central limit theorem spreadsheet simulation set integers inclusive dice die sided fair score rolled spinner numbered
-help	wraps	1432	catalog.c:3170	probability density function pdf cumulative distribution cdf continuous random variable median mode mean variance quartile constant value verify show satisfies
-help	wraps	1121	catalog.c:3171	discrete random variable table probability distribution expected value mean variance find independent values sum prove takes
-help	wraps	1525	catalog.c:3172	poisson distribution mean rate per randomly independently model suitable probability events occur constant average random independent arrivals arrive standard deviation
-help	wraps	1026	catalog.c:3173	geometric distribution first fifth second third fourth time success successful until attempts tries on probability p
-help	wraps	1047	catalog.c:3174	people succeed attempts attempt tries at least once more than exactly days boxes sample probability independent each
-help	wraps	597	catalog.c:3175	simulation simulated spreadsheet estimate probability rows output
-help	wraps	2197	catalog.c:3176	explain comment comments why discuss reason bias random sample model suitable valid assumption assumptions necessary effect size cause type variable horizontal axis dependent assumptions outlier point labelled scatter diagram relative evidence
-help	wraps	581	catalog.c:3178	normal approximation approximate binomial continuity correction
-help	wraps	904	catalog.c:3179	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
-help	wraps	905	catalog.c:3181	venn diagram circles region regions letters events independent conditional probability greatest least
-help	wraps	691	catalog.c:3182	two way table venn diagram complete percentage percent events classification
-help	wraps	606	catalog.c:3183	two normals both normal independent assumption proportion multiply
-help	wraps	580	catalog.c:3187	histogram curve model area limitation frequency polygon constant
-help	wraps	884	catalog.c:3188	speed time graph stages accelerates decelerates constant speed deceleration distance race journey
-help	wraps	581	catalog.c:3189	vector vectors point line parallel extended produced segment lies
-help	wraps	999	catalog.c:3193	model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable
-help	wraps	1244	catalog.c:3194	range values k discriminant intersect intersects intersection meets crosses crossings twice real roots distinct tangent circles set notation
-help	wraps	824	catalog.c:3195	geometric arithmetic sequence series terms k common ratio difference sum infinity converges
-help	wraps	857	catalog.c:3198	prove proof sum arithmetic geometric formula whole number solutions inequality curves meet even
-help	wraps	1080	catalog.c:3199	sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight
+help	wraps	1147	catalog.c:3057	stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing
+help	wraps	782	catalog.c:3059	area areas shaded region enclosed bounded between curve curves line axis under integral
+help	wraps	924	catalog.c:3060	trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity
+help	wraps	789	catalog.c:3062	binomial expansion expand ascending powers terms valid validity estimate approximation
+help	wraps	574	catalog.c:3064	integrate integration substitution substitute use integral exact
+help	wraps	921	catalog.c:3065	root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies
+help	wraps	669	catalog.c:3066	vector vectors points magnitude distance angle triangle area position right
+help	wraps	756	catalog.c:3067	hypothesis test binomial significance level evidence claim proportion critical region
+help	wraps	611	catalog.c:3068	hypothesis test normal mean significance level evidence claim sample
+help	wraps	588	catalog.c:3069	conditional probability given independent events venn both either
+help	wraps	692	catalog.c:3070	normal normally distributed distribution mean standard deviation probability
+help	wraps	1537	catalog.c:3071	constant acceleration suvat velocity speed displacement distance time particle falls freely falling dropped thrown vertically upwards gravity brakes decelerates rest height
+help	wraps	1488	catalog.c:3072	slope inclined plane rough smooth friction coefficient forces incline horizontal flat ground surface crate sledge box block weight normal reaction limiting pushed pulled
+help	wraps	1322	catalog.c:3073	moments moment rod beam plank pivot support supports reaction equilibrium uniform tilt tilts tilting trestle trestles shelf cable cables hangs seesaw
+help	wraps	1119	catalog.c:3074	projectile projected ball launched angle horizontal range maximum height thrown kicked hit lands landing trajectory air caught
+help	wraps	660	catalog.c:3076	implicit implicitly curve dy dx gradient tangent normal stationary point xy
+help	wraps	797	catalog.c:3077	parametric parametrically parameter curve dy dx gradient tangent normal stationary point
+help	wraps	735	catalog.c:3078	form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha
+help	wraps	531	catalog.c:3079	triangle sine cosine rule angle side length area obtuse acute
+help	wraps	658	catalog.c:3080	sector arc circle radians radius segment chord perimeter length area angle
+help	wraps	934	catalog.c:3081	differential equation equations solve separable separating separation variables separate given initially
+help	wraps	666	catalog.c:3082	connected rate rates change increasing decreasing chain rule volume radius
+help	wraps	1569	catalog.c:3083	exponential model ln log plot straight line gradient intercept growth decay constants temperature cooling cools population years year radioactive decays investment depreciates
+help	wraps	1587	catalog.c:3085	largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions
+help	wraps	1189	catalog.c:3086	circle centre center radius diameter points inside outside lies tangent touches length equation circumference chord segment cuts axis
+help	wraps	709	catalog.c:3087	first principles gradient chord line ab limit tends curve h derivative stationary
+help	wraps	643	catalog.c:3089	sequence sequences defined recurrence relation limit limiting constants
+help	wraps	785	catalog.c:3090	binomial distribution probability find mean variance trials successful successes chance
+help	wraps	726	catalog.c:3091	correlation coefficient pmcc hypothesis test critical value significance evidence
+help	wraps	1051	catalog.c:3092	variable acceleration velocity displacement time differentiate integrate particle moves moving straight rest distance
+help	wraps	1184	catalog.c:3093	force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass bearing act acting parallel constant
+help	wraps	1767	catalog.c:3094	connected particles pulley string tow bar trailer tension car towing inextensible peg rope wire tractor caravan truck van lorry towed tows engine driving resistance breaks bucket buckets hung hanging
+help	wraps	914	catalog.c:3096	velocity time graph speed displacement distance area trapezium gradient acceleration returns starting
+help	wraps	602	catalog.c:3097	function functions domain range inverse composite one many f g gf fg
+help	wraps	756	catalog.c:3098	discriminant quadratic roots real equal distinct repeated touches meets values range
+help	wraps	1726	catalog.c:3099	prove proof contradiction counter example counterexample disprove integer integers odd even multiple prime primes rational irrational statement true false exhaustion largest smallest infinitely
+help	wraps	1070	catalog.c:3101	strings string two hangs hanging hung ceiling tension tensions longer shorter equilibrium inextensible light mass resolve
+help	wraps	864	catalog.c:3102	log logs logarithm logarithms laws base equation solve show integer rational number express terms
+help	wraps	1214	catalog.c:3103	points shape parallel collinear path paths line quadrilateral parallelogram rhombus rectangle trapezium vertices position vectors square
+help	wraps	1147	catalog.c:3104	transformation transformations transform transformed stretch translation reflection scale factor graph maps curve point image f
+help	wraps	1653	catalog.c:3105	motion move moves moving vector vectors i j velocity position speed constant acceleration displacement distance direction bearing time particle boat ship travels directly east north unit
+help	wraps	994	catalog.c:3106	factor theorem polynomial cubic factorise fully show factors root roots one real unknown constants remainder p x
+help	wraps	2404	catalog.c:3107	assumption assumptions assume assumed modelling model limitation limitations explain comment unreliable reliable reason refine refinement improve criticise state why appropriate validity valid mistake extrapolation string rod particle light inextensible smooth uniform
+help	wraps	1441	catalog.c:3109	two way table probability probabilities events event selected chosen random given not both either neither independent independence row column totals conditional
+help	wraps	1749	catalog.c:3110	picked pick selected chosen taken random two three coins counters balls sweets bag box replacement replaced puts back without same type colour different tree diagram at least one given probability
+help	wraps	1083	catalog.c:3111	venn diagram sets events regions only at least two none given not probability independent independence circles survey own
+help	wraps	1683	catalog.c:3112	mean standard deviation variance outlier outliers sigma x summarised data compare comparison spread average interquartile range quartile quartiles median suitable normal frequency sample
+help	wraps	1390	catalog.c:3113	model modelled equation formula given initial initially time temperature maximum limit long run constant k value within rate exponential population predicted
+help	wraps	773	catalog.c:3114	large data set cars car make region emissions co2 knowledge claim error extract missing
+help	wraps	978	catalog.c:3116	complex number numbers modulus argument conjugate real imaginary part form polar exponential express argand
+help	wraps	1145	catalog.c:3117	complex equation root roots solve conjugate sixth fifth fourth cube unity modulus argument exponential form quartic cubic argand
+help	wraps	1352	catalog.c:3118	argand diagram loci locus region shade shaded inequality inequalities circle half line perpendicular bisector equidistant complex represented satisfied
+help	wraps	2566	catalog.c:3119	unit square rhombus parallelogram images vertices matrix matrices rule product transformation transformations determinant inverse singular invariant line lines points commute commutative rotation reflection stretch shear enlargement represent represented associated image scale factor
+help	wraps	1080	catalog.c:3120	three planes plane intersect intersection meet point unique inverse matrix sheaf prism consistent simultaneous equations
+help	wraps	1005	catalog.c:3121	vector cross product u v perpendicular angle acute sin area triangle parallelogram parallel find a and b 3d vectors
+help	wraps	1599	catalog.c:3122	equidistant plane planes line lines two parallel right angles acute angle between distance shortest perpendicular normal skew intersect point vector vectors scalar cross product 3d
+help	wraps	859	catalog.c:3123	polar curve equation area enclosed loop inner pole initial line sketch cartesian cardioid furthest
+help	wraps	761	catalog.c:3127	induction prove proof mathematical nth derivative derivatives differentiate integers
+help	wraps	576	catalog.c:3128	induction prove proof sequence defined recurrence term integers
+help	wraps	999	catalog.c:3129	sum series method differences partial fractions telescoping infinity standard summation formulae sigma express
+help	wraps	818	catalog.c:3131	maclaurin series expansion first terms derivatives estimate percentage error suitable value
+help	wraps	932	catalog.c:3132	roots polynomial cubic quartic quadratic equation sum product new alpha beta gamma coefficients related
+help	wraps	879	catalog.c:3133	regular polygon vertices vertex corners equilateral triangle pentagon hexagon octagon argand unity
+help	wraps	1261	catalog.c:3134	differential equation integrating factor general particular solution second order auxiliary damped damping oscillation harmonic motion linear
+help	wraps	959	catalog.c:3135	simultaneous coupled linked differential equations rate rates population populations species predator prey
+help	wraps	1352	catalog.c:3136	integral integrate exact value mean root square rms volume revolution rotated inverse arcsin arctan arsinh arcosh hyperbolic improper completing square
+help	wraps	859	catalog.c:3138	hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove
+help	wraps	1015	catalog.c:3140	dimension dimensions dimensional analysis consistent dimensionally formula power powers constant units quantity
+help	wraps	1946	catalog.c:3141	collision collisions collide collides direct impact coefficient restitution momentum spheres particles balls pucks trucks coalesce impulse speed after kinetic energy loss lost perfectly elastic tow rope tightens taut jerk
+help	wraps	1779	catalog.c:3142	oblique collision collisions impact spheres line centres coefficient restitution collide velocities deflected angle perpendicular impulse kinetic energy loss lost smooth uniform snooker pool table balls
+help	wraps	1497	catalog.c:3143	bounce bounces rebound rebounds wall floor cushion oblique impact coefficient restitution ball strikes hits dropped height impulse plane barrier angle bouncing stopped
+help	wraps	915	catalog.c:3144	impulse momentum change variable force newton seconds kick struck velocity average constant acts time
+help	wraps	1761	catalog.c:3145	power engine driving force resistance car tractor train lorry cyclist greatest maximum speed rate working work kw watts hill acceleration develops ascends ascend top bottom steady work done against
+help	wraps	1457	catalog.c:3146	work energy principle kinetic potential done against friction resistance gravitational block slope ramp rope pull rough conservation lost speed distance coefficient
+help	wraps	1155	catalog.c:3147	blocks block string rope pulley ramp hanging energy work done friction coefficient connected rough speed travelled potential total
+help	wraps	1889	catalog.c:3148	horizontal circle circular motion conical pendulum angular speed bowl cone banked track road string tension radius angle vertical car bend conical shell outside table hole hangs greatest depth ring threaded passing
+help	wraps	2447	catalog.c:3149	vertical circle circular motion complete circles revolutions leaves loses contact surface sphere hemisphere bowl string rod wire bead ring slack tension reaction ball speed subsequent highest point lowest tangential acceleration breaks angular projected horizontal string taut
+help	wraps	1985	catalog.c:3150	centre mass lamina composite uniform solid cone cylinder hemisphere rod rods particles framework suspended hung hangs semicircle triangle rectangle hole density densities gravity joined disc circular cut removed remainder
+help	wraps	1233	catalog.c:3151	centre mass lamina region bounded curve solid revolution coordinates uniform area calculus integration rotated suspended hangs triangular
+help	wraps	1177	catalog.c:3152	topple topples toppling slide slides sliding tilt tilted inclined plane slope cube cuboid cylinder cone solid friction edge equilibrium
+help	wraps	1124	catalog.c:3153	triangle forces three equilibrium point direction resultant particle lami strings tensions magnitude horizontal pan object rest
+help	wraps	1032	catalog.c:3154	couple lamina forces rhombus square rectangle equilibrium moment magnitude sense force coplanar act sides vertices
+help	wraps	1564	catalog.c:3155	rod ladder prism wall floor rough rests equilibrium cross section triangular limiting friction coefficient slipping vertical horizontal leaning moments angle uniform force weight
+help	wraps	1301	catalog.c:3156	projectile projected inclined plane slope range greatest maximum particle angle up down strikes point bounce coefficient restitution line greatest
+help	wraps	1956	catalog.c:3157	trajectory equation projectile projected cartesian bounding region reach reached points two distinct real roots tan angle range maximum speed fired hit target machine launch launched ball balls bounds pass freely gravity
+help	wraps	2135	catalog.c:3158	spring springs elastic string strings modulus elasticity extension natural length hooke law elastic energy hangs hanging equilibrium oscillate oscillates stretched ceiling damped stiffness oscillations harmonic pulled released slack shortest
+help	wraps	1185	catalog.c:3159	simple harmonic motion amplitude period angular frequency oscillates oscillation greatest maximum speed centre platform box contact
+help	wraps	1800	catalog.c:3160	vector vectors motion position velocity acceleration force time parallel direction particle kinetic energy cartesian path speed magnitude function acts mass kg given displacement perpendicular equation
+help	wraps	1434	catalog.c:3161	variable force resistance proportional speed velocity differential equation terminal motion particle v dv dx falls falling vertically upwards work done against air
+help	wraps	1791	catalog.c:3162	rod peg hinge hinged smoothly rests equilibrium rough ground string tension uniform beam bar moments friction coefficient contact force normal horizontal inclined attached load resultant range possible
+help	wraps	1368	catalog.c:3163	two particles vertically upwards projected released rest instant collide collision time ground subsequently coefficient restitution above drop throw meet
+help	wraps	1525	catalog.c:3164	explain why state assumption assumptions improvement improve model modelling smooth light inextensible particle realistic suggest how reason refine refinement limitation
+help	wraps	973	catalog.c:3166	confidence interval sample mean estimate population t distribution width software support unbiased variance
+help	wraps	1661	catalog.c:3167	hypothesis test t z wilcoxon signed rank which mean median average exceeds paired pairs differences normality normal probability plot kolmogorov smirnov p value significance level sample
+help	wraps	1441	catalog.c:3168	chi squared association independence independent contingency table hypothesis test expected frequency frequencies contribution contributions degrees freedom
+help	wraps	1212	catalog.c:3169	chi squared goodness fit hypothesis test model suitable expected frequency frequencies poisson binomial geometric uniform proportions
+help	wraps	1412	catalog.c:3170	product moment correlation coefficient pmcc regression line equation summary statistics sums residual hypothesis test least squares scatter diagram estimate
+help	wraps	1055	catalog.c:3171	regression line estimate estimates predict prediction reliability reliable interpolation extrapolation scatter diagram
+help	wraps	644	catalog.c:3172	spearman rank ranks correlation coefficient association hypothesis test
+help	wraps	1934	catalog.c:3173	total sum difference combined normal normally distributed variables linear combination independent random sample mean central limit theorem thickness thicknesses mass masses length lengths weight weights time times
+help	wraps	1748	catalog.c:3174	uniform distribution continuous discrete independent values sum mean variance central limit theorem spreadsheet simulation set integers inclusive dice die sided fair score rolled spinner numbered
+help	wraps	1432	catalog.c:3175	probability density function pdf cumulative distribution cdf continuous random variable median mode mean variance quartile constant value verify show satisfies
+help	wraps	1121	catalog.c:3176	discrete random variable table probability distribution expected value mean variance find independent values sum prove takes
+help	wraps	1525	catalog.c:3177	poisson distribution mean rate per randomly independently model suitable probability events occur constant average random independent arrivals arrive standard deviation
+help	wraps	1026	catalog.c:3178	geometric distribution first fifth second third fourth time success successful until attempts tries on probability p
+help	wraps	1047	catalog.c:3179	people succeed attempts attempt tries at least once more than exactly days boxes sample probability independent each
+help	wraps	597	catalog.c:3180	simulation simulated spreadsheet estimate probability rows output
+help	wraps	2197	catalog.c:3181	explain comment comments why discuss reason bias random sample model suitable valid assumption assumptions necessary effect size cause type variable horizontal axis dependent assumptions outlier point labelled scatter diagram relative evidence
+help	wraps	581	catalog.c:3183	normal approximation approximate binomial continuity correction
+help	wraps	904	catalog.c:3184	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
+help	wraps	905	catalog.c:3186	venn diagram circles region regions letters events independent conditional probability greatest least
+help	wraps	691	catalog.c:3187	two way table venn diagram complete percentage percent events classification
+help	wraps	606	catalog.c:3188	two normals both normal independent assumption proportion multiply
+help	wraps	580	catalog.c:3192	histogram curve model area limitation frequency polygon constant
+help	wraps	884	catalog.c:3193	speed time graph stages accelerates decelerates constant speed deceleration distance race journey
+help	wraps	581	catalog.c:3194	vector vectors point line parallel extended produced segment lies
+help	wraps	999	catalog.c:3198	model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable
+help	wraps	1244	catalog.c:3199	range values k discriminant intersect intersects intersection meets crosses crossings twice real roots distinct tangent circles set notation
+help	wraps	824	catalog.c:3200	geometric arithmetic sequence series terms k common ratio difference sum infinity converges
+help	wraps	857	catalog.c:3203	prove proof sum arithmetic geometric formula whole number solutions inequality curves meet even
+help	wraps	1080	catalog.c:3204	sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight
 help	wraps	2294	cudb.c:1440	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
 help	wraps	837	cudb.c:1443	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
 help	wraps	629	cudb_parse.c:52	AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
@@ -1160,35 +1160,35 @@ help	wraps	531	sci_bio.c:1335	Column 2 was taken as a ratio and scaled: %s becam
 help	wraps	575	sci_bio.c:1351 sci_bio.c:1385	Careful: an expected number is under 5, so the test is not reliable
 help	wraps	612	sci_bio.c:1426 sci_bio.c:1455	Null hypothesis: there is no significant difference between the means
 help	wraps	1410	sci_bio.c:1771	Readings: 2 for a difference (start and end), 1 for one reading.|Both values in the same unit.|A ruler with mm marks: 1 mm for a length, or what the question says.
-help	wraps	1288	sci_bio.c:1774	dilution dilute diluted stock solution distilled water concentration volume make up ppm parts per million percent dilutions undiluted tablespoons
+help	wraps	1437	sci_bio.c:1774	dilution dilute diluted stock solution distilled water concentration volume make up ppm parts per million percent dilutions undiluted tablespoons make up solution
 help	wraps	815	sci_bio.c:1775	c(stock)V(stock)=c(wanted)V(total).|1 g dm is 1000 ppm (parts per million); 1 %ds 10 g dm.
 help	wraps	741	sci_bio.c:1776	serial dilution dilutions series dilute tenfold tubes calibration concentration step
 help	wraps	969	sci_bio.c:1777	A 1 in 10 (tenfold) dilution is 10, a half (doubling) dilution is 2.|Volume moved on: from each tube to the next.
 help	wraps	807	sci_bio.c:1778	mass solution concentration volume dissolved added antibody increase mg micrograms g dm3
 help	wraps	860	sci_bio.c:1779	mass=concentrationvolume.|A change of concentration: type the greater one, then the one before.
-help	wraps	1761	sci_bio.c:1780	rate kg body mass rate reaction initial enzyme uptake growth transpiration photosynthesis respiration per minute hour gram decrease increase mean change day year loss oxygen product week month per
+help	wraps	2044	sci_bio.c:1780	rate kg body mass rate reaction initial enzyme uptake growth transpiration photosynthesis respiration per minute hour gram decrease increase mean change day year loss oxygen product week month per metabolic rate per kg body mass
 help	wraps	1499	sci_bio.c:1781	Fill in the start and the end, or only the change.|The time is changed into the unit of the rate.|A tangent: its rise is the change, its run the time.|A minus: the amount falls.
 help	wraps	761	sci_bio.c:1782	rate time taken reciprocal enzyme starch disappear colour end point 1000 decolourise
 help	wraps	656	sci_bio.c:1783	How many times faster for a rise of 10 .|The two rates are in the same unit.
 help	wraps	575	sci_bio.c:1784	pH=-log[H\xe5\xcb], [H\xe5\xcb] in mol dm.|Another: to compare two solutions.
 help	wraps	696	sci_bio.c:1785	rf chromatography pigment amino acid spot origin solvent front distance moved
-help	wraps	899	sci_bio.c:1786	dna base bases percentage adenine thymine cytosine guanine complementary strand pairing nucleotide
+help	wraps	1057	sci_bio.c:1786	dna base bases percentage adenine thymine cytosine guanine complementary strand pairing nucleotide percentage bases
 help	wraps	811	sci_bio.c:1787	A pairs with T, C with G.|In double-stranded DNA A=T and C=G. In one strand they need not be.
-help	wraps	1224	sci_bio.c:1788	dna number bases gene base pairs mrna codon codons triplet amino acids polypeptide length kilobases intron introns turn helix nucleotides
+help	wraps	1328	sci_bio.c:1788	dna number bases gene base pairs mrna codon codons triplet amino acids polypeptide length kilobases intron introns turn helix nucleotides gene length
 help	wraps	1019	sci_bio.c:1789	3 bases code for 1 amino acid.|Introns are cut out of the pre-mRNA.|10 base pairs are one turn of the helix, 3.4 nm.
-help	wraps	1322	sci_bio.c:1792	magnification image actual size real microscope length diameter organelle cell photograph drawing ruler uncertainty micrometres electron micrograph
+help	wraps	1498	sci_bio.c:1792	magnification image actual size real microscope length diameter organelle cell photograph drawing ruler uncertainty micrometres electron micrograph image size real size
 help	wraps	1134	sci_bio.c:1793	Measure the image in mm.|Magnification=size of image/actual size.|Uncertainty: that of the ruler, divided by the magnification.
 help	wraps	754	sci_bio.c:1794	scale bar magnification actual size image microscope photograph electron micrograph
 help	wraps	689	sci_bio.c:1795	eyepiece graticule stage micrometer divisions calibrate microscope epu units
-help	wraps	908	sci_bio.c:1796	mitotic index mitosis cells dividing root tip squash cell cycle time stage prophase metaphase anaphase
+help	wraps	1057	sci_bio.c:1796	mitotic index mitosis cells dividing root tip squash cell cycle time stage prophase metaphase anaphase length cell cycle
 help	wraps	1036	sci_bio.c:1797	The mitotic index is a decimal: mark schemes reject a percentage.|Time in a stage: the same fraction of the cell cycle.
 help	wraps	1216	sci_bio.c:1798	haemocytometer number bacteria cells per cm3 colonies colony agar plate yeast count dilution factor culture original depth well undiluted
-help	wraps	687	sci_bio.c:1800	water potential solute pressure osmosis turgid plasmolysis kpa mpa which way
+help	wraps	998	sci_bio.c:1800	water potential solute pressure osmosis turgid plasmolysis kpa mpa which way osmosis direction solute potential
 help	wraps	957	sci_bio.c:1801	osmosis percentage change mass potato tissue sucrose solution water potential no change intercept isotonic
 help	wraps	1539	sci_bio.c:1802	A row for each solution, the lowest concentration first.|No change: a straight line between the two points either side of 0. A graph drawn by hand may read a little differently.
-help	wraps	784	sci_bio.c:1805	surface area to volume ratio cube sphere cylinder cuboid cell organism size sav spherical
+help	wraps	1012	sci_bio.c:1805	surface area to volume ratio cube sphere cylinder cuboid cell organism size sav spherical surface area volume ratio
 help	wraps	1779	sci_bio.c:1806	A diameter or a radius, not both.|Areas are given: fill in two of surface area, volume and ratio.|The ratio depends on the unit of the lengths: compare in the same unit.|: type 3.14 if the question says so.
-help	wraps	1251	sci_bio.c:1807	circle area cross-sectional circular diameter radius circumference field of view clear zone inhibition colony artery vessel channel depth well
+help	wraps	1536	sci_bio.c:1807	circle area cross-sectional circular diameter radius circumference field of view clear zone inhibition colony artery vessel channel depth well area circle cross sectional area
 help	wraps	782	sci_bio.c:1808	: type 3.14 if the question says so.|An inside width: type the subtraction, eg 4.0-2.2.
 help	wraps	718	sci_bio.c:1809	cardiac output heart rate stroke volume beats per minute blood leaving beat cycle
 help	wraps	922	sci_bio.c:1810	ejection fraction ef stroke volume ventricle full heart blood pumped percentage change diseased healthy
@@ -1198,7 +1198,7 @@ help	wraps	995	sci_bio.c:1813	potometer respirometer bubble capillary tube water
 help	wraps	722	sci_bio.c:1814	Volume in the tube=radiusdistance.|A respirometer with KOH: the oxygen taken in.
 help	wraps	826	sci_bio.c:1817	index diversity simpson species richness biodiversity habitat number organisms biomass sum
 help	wraps	977	sci_bio.c:1818	One row for each species: how many there were.|Use the formula that the question gives. AQA's own is the first.
-help	wraps	1130	sci_bio.c:1819	meiosis chromosome chromosomes combinations independent segregation gametes homologous pairs diploid haploid fertilisation
+help	wraps	1317	sci_bio.c:1819	meiosis chromosome chromosomes combinations independent segregation gametes homologous pairs diploid haploid fertilisation random fertilisation
 help	wraps	916	sci_bio.c:1820	Without crossing over: 2\xe5\xde different gametes, n the number of pairs.|After random fertilisation: (2\xe5\xde).
 help	wraps	1019	sci_bio.c:1821	mean standard deviation sd average median mode range sample variation spread error frequency normal distribution
 help	wraps	1124	sci_bio.c:1822	Type each value, then EXE.|A value that comes more than once: type it again, or choose Frequencies.|SD is that of a sample (n-1).
@@ -1207,7 +1207,7 @@ help	wraps	863	sci_bio.c:1824	Look at what the table or the graph says: 1 SD or 
 help	wraps	852	sci_bio.c:1827	net gross primary production productivity npp gpp respiration respiratory losses plant biomass
 help	wraps	996	sci_bio.c:1828	net production consumer consumers ingested food faeces urine respiration secondary productivity energy animal
 help	wraps	780	sci_bio.c:1829	efficiency energy transfer trophic level percentage biomass food chain transferred lost
-help	wraps	1513	sci_bio.c:1830	percentage of percentage energy sunlight transferred faeces tissue chain population deaths times fewer flow rest left over remaining outside cases malaria surviving light
+help	wraps	1664	sci_bio.c:1830	percentage of percentage energy sunlight transferred faeces tissue chain population deaths times fewer flow rest left over remaining outside cases malaria surviving light percentage light
 help	wraps	1017	sci_bio.c:1831	Follow the arrows of the diagram: each %dn turn.|Times fewer: divide by it. A month's share of a year: divide by 12.
 help	wraps	610	sci_bio.c:1832	respiratory quotient rq carbon dioxide oxygen respiration substrate
 help	wraps	1095	sci_bio.c:1833	calorimeter calorimetry energy heat released biomass burned combusted water temperature kj per g joules chemical dry mass
@@ -1216,7 +1216,7 @@ help	wraps	567	sci_bio.c:1835	light intensity distance lamp inverse square law p
 help	wraps	930	sci_bio.c:1838	speed distance time nerve impulse transmission conduction velocity reaction move conductance saltatory
 help	wraps	659	sci_bio.c:1839	refractory period maximum frequency impulses action potential per second
 help	wraps	1135	sci_bio.c:1840	dose drug injected body mass mg kg per kilogram rat patient tablet volume inject injected antibody mouse solution concentration
-help	wraps	1083	sci_bio.c:1841	atp last lasts how long time used up exercise resynthesised resynthesized concentration rate muscle mmol phosphocreatine
+help	wraps	1162	sci_bio.c:1841	atp last lasts how long time used up exercise resynthesised resynthesized concentration rate muscle mmol phosphocreatine atp used
 help	wraps	590	sci_bio.c:1842	time=amount/rate. Per g and per kg are changed into the same unit.
 help	wraps	1337	sci_bio.c:1845	hardy weinberg recessive phenotype allele frequency heterozygous homozygous dominant carriers population percentage genotype p2 2pq q2 proportion
 help	wraps	1411	sci_bio.c:1846	p+2pq+q=1 and p+q=1.|Start from the recessive phenotype: it is q.|Only the dominant phenotype is given: q is the rest.|Codominant: A and a are the two alleles.
@@ -1229,11 +1229,11 @@ help	wraps	1812	sci_bio.c:1852	X(A) is an X chromosome with the dominant allele,
 help	wraps	700	sci_bio.c:1853	blood group abo rhesus cross probability child son daughter ia ib io codominant
 help	wraps	690	sci_bio.c:1854	probability chance independent and son daughter genetic multiply both events
 help	wraps	750	sci_bio.c:1855	mark release recapture population size estimate marked sample second caught lincoln
-help	wraps	1298	sci_bio.c:1856	quadrat quadrats density population estimate area field view stomata stomatal per mm2 m2 mean number random sampling transect percentage cover
+help	wraps	1470	sci_bio.c:1856	quadrat quadrats density population estimate area field view stomata stomatal per mm2 m2 mean number random sampling transect percentage cover population density
 help	wraps	1032	sci_bio.c:1857	Total counted in all the quadrats, or the mean in each.|Choose the unit of the density first: areas are changed into it.
-help	wraps	1538	sci_bio.c:1858	population growth cell divides how many times bacteria divide division doubling generation time cells culture number exponential binary fission amplified cycles least copies
+help	wraps	2062	sci_bio.c:1858	population growth cell divides how many times bacteria divide division doubling generation time cells culture number exponential binary fission amplified cycles least copies doubling time how many times cell divides number divisions
 help	wraps	726	sci_bio.c:1859	Each division doubles the number: N=N(start)2\xe5\xde.|Standard form: Accuracy has it.
-help	wraps	1102	sci_bio.c:1860	generation generations each offspring produces female females multiply multiplied factor population flies fifth immigration
+help	wraps	1246	sci_bio.c:1860	generation generations each offspring produces female females multiply multiplied factor population flies fifth immigration each generation
 help	wraps	934	sci_bio.c:1861	The first generation is the number at the start.|Half the offspring are female: 1/2 in Fraction that breed.
 help	wraps	706	sci_bio.c:1862	exponential growth rate constant k ln log bacteria yeast microorganism day week
 help	wraps	670	sci_bio.c:1862	The constant and the time count in the same unit: 0.097 per day needs days.
@@ -1255,18 +1255,18 @@ help	wraps	858	sci_bio.c:1885	critical value table compare significant degrees f
 help	wraps	678	sci_bio.c:1886	When the question gives the value of the test.|t and correlation: two-tailed.
 help	wraps	715	sci_bio.c:1887	p value probability due to chance significant null hypothesis reject accept 0.05
 help	wraps	587	sci_bio.c:1890	percentage percent part whole proportion of total frequency cover
-help	wraps	1154	sci_bio.c:1891	percentage change difference increase each year per mean decrease original new mass volume growth before after greater surviving
+help	wraps	1899	sci_bio.c:1891	percentage change difference increase each year per mean decrease original new mass volume growth before after greater surviving mean increase year percentage decrease percentage increase mean increase per year
 help	wraps	1952	sci_bio.c:1892	The change divided by the original value.|A decrease is a minus: 25 %sss is -25.|One new case every 30 s: One more every, for a year of 365 days (31536000 s).|Mean %sach year: the whole change shared between the years.
 help	wraps	955	sci_bio.c:1893	compare percentage totals difference number increase between groups herd population proportion surviving
-help	wraps	803	sci_bio.c:1894	how many times greater faster bigger larger ratio compare to 1 proportion scale expression
+help	wraps	1029	sci_bio.c:1894	how many times greater faster bigger larger ratio compare to 1 proportion scale expression times faster times larger
 help	wraps	1265	sci_bio.c:1895	Each row takes a whole expression: 6323^(-0.27).|Percentages of amounts that are not the same (a control of 9:1): fill in the amounts, 9 and 1.
 help	wraps	1207	sci_bio.c:1896	total number each mass seeds plants viable surviving sarcomere sarcomeres myofibril length contraction shortened offspring percentage
 help	wraps	1163	sci_bio.c:1897	550 plants, 20000 seeds from each, 0.77 mg a seed, 79 %siable.|34 sarcomeres that each get 20 %shorter: -20 in Each changes by.
-help	wraps	820	sci_bio.c:1898	proportional directly proportion control subtract take away scale reading percentage direct
+help	wraps	1016	sci_bio.c:1898	proportional directly proportion control subtract take away scale reading percentage direct directly proportional
 help	wraps	721	sci_bio.c:1899	The control's reading is taken away from both, then the amounts are in proportion.
 help	wraps	880	sci_bio.c:1901	gradient straight line linear equation intercept calibration curve slope tangent rate read off graph
 help	wraps	1244	sci_bio.c:1902	Two points give the gradient and the intercept; then an x gives its y, or a y its x.|Is it linear? Work out the gradient of each part and compare.
-help	wraps	957	sci_bio.c:1903	convert unit units length area volume mass micrometre nanometre hectare milligram conversion standard form
+help	wraps	1099	sci_bio.c:1903	convert unit units length area volume mass micrometre nanometre hectare milligram conversion standard form unit conversion
 help	wraps	556	sci_bio.c:1903	Choose the unit you want on the second row with LEFT and RIGHT.
 help	wraps	662	sci_bio.c:1904	percentage uncertainty error measurement ruler balance reading apparatus
 help	wraps	572	sci_chem.c:55	Particles: whole molecules or formula units, not the atoms in them
@@ -1281,16 +1281,16 @@ help	wraps	566	sci_chem.c:2135	The more positive E is reduced: it is on the righ
 help	wraps	591	sci_chem.c:2137	Something else takes part too: add it, the equations are not written
 help	wraps	543	sci_chem.c:2435	No volumes: both concentrations are those in the buffer itself
 help	wraps	531	sci_chem.c:2620	The sample is outside the two points: the line may bend there
-help	wraps	1527	sci_chem.c:2685	mole mol concentration molar mass amount avogadro constant mr dm solution volume particles atoms molecules number relative formula molecular g dm solubility dissolved ions
+help	wraps	1648	sci_chem.c:2685	mole mol concentration molar mass amount avogadro constant mr dm solution volume particles atoms molecules number relative formula molecular g dm solubility dissolved ions number atoms
 help	wraps	1369	sci_chem.c:2686	Fill in what the question gives, leave the rest empty.|Change a unit with LEFT and RIGHT on its row.|Mr takes a formula: CuSO\xe5\xd4.5H\xe5\xd2O (ALPHA types letters).
-help	wraps	1406	sci_chem.c:2687	reacting mass masses percentage yield theoretical product reactant density equation ratio stoichiometry calculate produced formed needed hydrolysed burned
+help	wraps	1526	sci_chem.c:2687	reacting mass masses percentage yield theoretical product reactant density equation ratio stoichiometry calculate produced formed needed hydrolysed burned mass product
 help	wraps	1381	sci_chem.c:2688	In equation: the numbers in front in the balanced equation.|A liquid: its volume and density.|Percentage yield empty: found from the product's mass, or 100.
-help	wraps	543	sci_chem.c:2689	limiting excess reagent reactant which runs out yield product
-help	wraps	1980	sci_chem.c:2690	standard solution titration titre burette pipette flask concentration dilute diluted volumetric acid alkali thiosulfate iodine manganate redox percentage purity neutralisation neutralise mass copper iron sample alloy bleach
+help	wraps	691	sci_chem.c:2689	limiting excess reagent reactant which runs out yield product limiting reagent
+help	wraps	2242	sci_chem.c:2690	standard solution titration titre burette pipette flask concentration dilute diluted volumetric acid alkali thiosulfate iodine manganate redox percentage purity neutralisation neutralise mass copper iron sample alloy bleach iron tablets second titration
 help	wraps	3660	sci_chem.c:2691	Burette: the solution of known concentration. Sample: what is in the conical flask.|Made up to: when the sample was taken out of a bigger flask (25.0 from 250 cm).|Volume diluted: a solution put in that flask, eg 10.0 cm of bleach.|Two equations: iodine made by the sample, then titrated.|Two titrations: find the moles of one substance with the first. Then the second, with One, less another: both in the same volume.
 help	wraps	1580	sci_chem.c:2692	back titration excess acid alkali left over unreacted added titrated percentage purity mr solid hydrolysed ester oil tablet aspirin carbonate edta hydrated aliquot saponification
 help	wraps	2863	sci_chem.c:2693	1. Too much of one thing is added to the sample. 2. What is left of it is titrated.|Burette and Added one: the numbers in the titration's equation. Added, with the sample: in the other equation.|A part only: Volume titrated out of its flask, or Volume of sample used from its flask.|Percentage empty: found, or 100 to find the Mr.
-help	wraps	576	sci_chem.c:2694	mean titre concordant titration results average burette readings
+help	wraps	715	sci_chem.c:2694	mean titre concordant titration results average burette readings rough titration
 help	wraps	582	sci_chem.c:2695	dilution dilute diluted diluting water added concentration volume
 help	wraps	1099	sci_chem.c:2696	ideal gas equation constant molar mass syringe pv nrt pressure volume temperature vapour kpa kelvin moles mr volatile liquid
 help	wraps	1031	sci_chem.c:2697	SI units are used: Pa, m, K.|Another substance: moles of a gas made from, or needed by, something else in the equation.
@@ -1300,51 +1300,51 @@ help	wraps	949	sci_chem.c:2701	hydrocarbon formula cxhy gas volumes combustion o
 help	wraps	1422	sci_chem.c:2702	Only for a hydrocarbon burned completely.|Alkali takes out the CO\xe5\xd2: what is left is oxygen.|All volumes at the same temperature and pressure, the water a liquid.
 help	wraps	1248	sci_chem.c:2703	combustion analysis burned completely compound carbon hydrogen oxygen carbon dioxide water mass moles empirical molecular formula deduce
 help	wraps	1545	sci_chem.c:2704	All the C goes into CO\xe5\xd2, all the H into H\xe5\xd2O (2 in each).|The oxygen in the compound is what is left of its mass.|Only C, H and O. Anything else: Empirical Formula with the masses.
-help	wraps	1283	sci_chem.c:2705	empirical formula molecular percentage composition mass water crystallisation hydrated anhydrous salt hydrate heated constant x simplest ratio
+help	wraps	1544	sci_chem.c:2705	empirical formula molecular percentage composition mass water crystallisation hydrated anhydrous salt hydrate heated constant x simplest ratio percentage mass composition
 help	wraps	1373	sci_chem.c:2706	One element in a row, with its %sr its mass.|One %say be empty: the rest up to 100.|Water of crystallisation: two rows, the salt and H\xe5\xd2O, with their masses.
 help	wraps	715	sci_chem.c:2707	molecular formula empirical mr mass spectrum peak m z molecular ion electrospray
 help	wraps	1557	sci_chem.c:2708	value x number n in formula from mr hydrated anhydrous water crystallisation salt alkane alkene alcohol cnh2n homologous series identify metal unknown group deduce ester chain
 help	wraps	1635	sci_chem.c:2709	Rest of it: the formula without the unknown part: Na\xe5\xd2CO\xe5\xd3 for Na\xe5\xd2CO\xe5\xd3.nH\xe5\xd2O, (NO\xe5\xd3)\xe5\xd2 for M(NO\xe5\xd3)\xe5\xd2.|CH\xe5\xd3(CH\xe5\xd2)n in a triester: the rest has the three CH\xe5\xd3, and Number of (CH\xe5\xd2)n is 3.
-help	wraps	550	sci_chem.c:2710	mr relative molecular formula mass percentage by mass element
+help	wraps	893	sci_chem.c:2710	mr relative molecular formula mass percentage by mass element percentage mass relative formula mass
 help	wraps	1550	sci_chem.c:2711	ALPHA types letters; small letters come by themselves (NaOH).|UP or DOWN changes the letter before the cursor: Co or CO.|Water of crystallisation: CuSO\xe5\xd4.5H\xe5\xd2O with the point.
 help	wraps	728	sci_chem.c:2712	overall yield several steps stages two stage synthesis percentage multi step route
 help	wraps	524	sci_chem.c:2712	Each step's yield is a part of the one before: multiply them.
 help	wraps	833	sci_chem.c:2713	mole fraction mixture gases partial pressure gas dissolved solvent minimum amount total moles
 help	wraps	2311	sci_chem.c:2714	One substance in a row: its moles, or its mass and Mr (or formula).|A mixture in the ratio of an equation: its numbers as the moles.|One mole fraction is known: A, with its row empty. The others' ratio goes in B, C and D (N\xe5\xd2 1, H\xe5\xd2 3).|Mole fraction=moles/total moles.
-help	wraps	612	sci_chem.c:2716	balance balanced balancing equation ionic half redox chemical symbol
+help	wraps	870	sci_chem.c:2716	balance balanced balancing equation ionic half redox chemical symbol half equation redox equation
 help	wraps	1073	sci_chem.c:2717	One formula in a row. OK on Side changes it to Product.|A charge: ^ then 2- (SO\xe5\xd4\xe5\xc2\xe5\xcc is SO4^2-).|An electron: E by itself.
 help	wraps	804	sci_chem.c:2718	percentage uncertainty error apparatus balance thermometer burette pipette reading total
 help	wraps	2584	sci_chem.c:2718	Readings: 2 for a difference (a titre, a temperature change, a mass by difference), 1 for one reading or a total uncertainty.|An uncertainty and its value in the same unit.|Two pieces of apparatus: fill in the 2nd, the percentages are added.|Result: the uncertainty in what was worked out from it.
 help	wraps	769	sci_chem.c:2721	relative atomic mass isotope isotopes isotopic abundance ar mass spectrum percentage
 help	wraps	1669	sci_chem.c:2722	A mass or an abundance can be the unknown when Ar is given.|Percentages: two abundances can be unknown with Ar.|One in %, the others in a ratio: Percentages, and the ratio in its own column.
 help	wraps	745	sci_chem.c:2723	time flight tof mass spectrometer kinetic energy ion tube detector speed velocity ke
-help	wraps	647	sci_chem.c:2724	protons neutrons electrons number particles ion atomic mass fundamental
+help	wraps	776	sci_chem.c:2724	protons neutrons electrons number particles ion atomic mass fundamental atomic number
 help	wraps	561	sci_chem.c:2725	precise mr high resolution mass spectrometry molecular formula
 help	wraps	764	sci_chem.c:2725	Finds every formula of C, H, N and O with this Mr.|Use the precise Ar the question gives.
-help	wraps	2141	sci_chem.c:2728	calorimetry enthalpy change combustion neutralisation solution heat temperature rise q mc specific capacity calorimeter bomb energy released vaporisation boiling boil melting melt heater electrical power kw time supplied spirit burner molar
+help	wraps	2425	sci_chem.c:2728	calorimetry enthalpy change combustion neutralisation solution heat temperature rise q mc specific capacity calorimeter bomb energy released vaporisation boiling boil melting melt heater electrical power kw time supplied spirit burner molar heat change temperature change
 help	wraps	2606	sci_chem.c:2729	Heat gained by the water or solution: + when it warms up.|H=-q/n: warming is exothermic, H negative.|Boiling or melting, by a heater: What is heated, The substance. H=+q/n, heat=powertime.|Moles that reacted: of the one not in excess.|Neutralisation is for 1 mol of water formed: H\xe5\xd2SO\xe5\xd4 makes 2.
-help	wraps	567	sci_chem.c:2730	hess law enthalpy change formation cycle reaction standard heat
+help	wraps	880	sci_chem.c:2730	hess law enthalpy change formation cycle reaction standard heat enthalpies formation heat reaction
 help	wraps	1196	sci_chem.c:2730	One substance in a row, OK on Side changes it.|An element's enthalpy of formation is 0.|Leave one value empty to find it, with H filled in.
 help	wraps	1066	sci_chem.c:2731	One substance in a row, OK on Side changes it.|CO\xe5\xd2, H\xe5\xd2O and O\xe5\xd2 are 0.|Leave one value empty to find it, with H filled in.
 help	wraps	1120	sci_chem.c:2732	hess law enthalpy change solution dissolving dissolve cycle anhydrous hydrated salt hydration water indirectly acid carbonate
 help	wraps	2049	sci_chem.c:2733	When both sides turn into the same thing: two salts that dissolve, two solids that react with acid.|MgCl2 to MgCl2.4H2O: Reactant 1 and its enthalpy of solution, Product 1 and its own.|Leave one value empty to find it, with H filled in.
-help	wraps	1020	sci_chem.c:2734	bond enthalpy enthalpies mean energy energies broken made breaking reaction atomisation vaporisation atoms cycle
+help	wraps	1129	sci_chem.c:2734	bond enthalpy enthalpies mean energy energies broken made breaking reaction atomisation vaporisation atoms cycle bond energy
 help	wraps	3130	sci_chem.c:2734	One kind of bond in a row: how many, and its enthalpy.|Broken: in the reactants. Made: in the products.|Atomisation (6 C atoms: 6 and its value) or vaporisation of a reactant takes heat in: put it with Broken. A product that condenses: with Made.|Another step of the cycle: its H the way the arrow goes, + or -.|Leave one value empty to find it, with H filled in.
 help	wraps	735	sci_chem.c:2735	benzene hydrogenation stability cyclohexene delocalisation enthalpy kekule stable
 help	wraps	1093	sci_chem.c:2736	Expected: as if it had separate double bonds, 3 cyclohexene.|The difference is what delocalisation makes it more stable by.
-help	wraps	974	sci_chem.c:2737	born haber lattice enthalpy bond dissociation electron affinity ionisation energy atomisation formation cycle
+help	wraps	1195	sci_chem.c:2737	born haber lattice enthalpy bond dissociation electron affinity ionisation energy atomisation formation cycle second electron affinity
 help	wraps	1718	sci_chem.c:2738	MgCl\xe5\xd2: 1 metal ion, 2 non-metal ions.|Atomisation is for 1 mol of atoms made. The bond dissociation (bond enthalpy) of Cl2 or O2 makes 2: it has its own row.|1st electron affinities are negative.
 help	wraps	712	sci_chem.c:2739	enthalpy solution dissolving hydration lattice dissociation dissolves ions cycle
-help	wraps	797	sci_chem.c:2741	gibbs free energy change g feasible feasibility temperature entropy enthalpy spontaneous
+help	wraps	1255	sci_chem.c:2741	gibbs free energy change g feasible feasibility temperature entropy enthalpy spontaneous minimum temperature temperature at which feasible
 help	wraps	638	sci_chem.c:2742	gibbs free energy change enthalpy formation entropy data table feasible
 help	wraps	555	sci_chem.c:2742	One substance in a row with its fH and S.|OK on Side changes it.
 help	wraps	647	sci_chem.c:2743	gibbs free energy graph gradient intercept temperature entropy enthalpy
 help	wraps	551	sci_chem.c:2743	G=H-TS is y=c+mx: the gradient is -S, the intercept at T=0 is H.
-help	wraps	629	sci_chem.c:2746	rate constant equation new concentration k order units reaction initial
+help	wraps	694	sci_chem.c:2746	rate constant equation new concentration k order units reaction initial units k
 help	wraps	1333	sci_chem.c:2746	rate=k[A]\xe5\xc1[B]\xe5\xc2: set each order first.|The rate changes and one concentration does: call it A, with the one before.|The unit of k comes with the answer.
-help	wraps	666	sci_chem.c:2747	order orders reaction initial rate rates experiment table deduce constant k
+help	wraps	964	sci_chem.c:2747	order orders reaction initial rate rates experiment table deduce constant k initial rate method order respect
 help	wraps	957	sci_chem.c:2747	One experiment in a row. Leave a column empty if it is not there.|One value may be empty in a row: it is found.
-help	wraps	709	sci_chem.c:2748	initial rate reaction gradient tangent graph concentration time zero order curve
+help	wraps	849	sci_chem.c:2748	initial rate reaction gradient tangent graph concentration time zero order curve rate from graph
 help	wraps	829	sci_chem.c:2749	arrhenius equation activation energy ea constant k rate temperature pre exponential factor ln
 help	wraps	563	sci_chem.c:2750	arrhenius activation energy ea two temperatures rate constants
 help	wraps	571	sci_chem.c:2751	ln k=-Ea/R1/T+ln A: gradient -Ea/R, intercept ln A.|1/T in K\xe5\xcc\xe5\xc1.
@@ -1352,7 +1352,7 @@ help	wraps	943	sci_chem.c:2755	kc equilibrium homogeneous constant concentration
 help	wraps	2353	sci_chem.c:2756	Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|A product with no start counts as 0.|A reactant's start empty: found from what was made of a product (its start 0).|Leave out water or a solid that is not in Kc.
 help	wraps	884	sci_chem.c:2757	kp equilibrium constant partial pressure mole fraction total pressure gas units start initial terms x
 help	wraps	1240	sci_chem.c:2758	Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|p=mole fractiontotal pressure.
-help	wraps	570	sci_chem.c:2759	kc kp equilibrium constant reverse reversed halved equation new
+help	wraps	887	sci_chem.c:2759	kc kp equilibrium constant reverse reversed halved equation new reverse equation reversed reaction
 help	wraps	560	sci_chem.c:2759	Halved equation: 0.5.|Its unit: kPa\xe5\xcc\xe5\xc2 is kPa to the power -2.
 help	wraps	647	sci_chem.c:2763	ph strong acid hydrochloric sulfuric nitric diprotic concentration dilute
 help	wraps	547	sci_chem.c:2764	ph strong base alkali sodium hydroxide kw oh barium strontium
@@ -1362,7 +1362,7 @@ help	wraps	752	sci_chem.c:2767	buffer solution ph weak acid salt sodium ethanoat
 help	wraps	1482	sci_chem.c:2768	OH\xe5\xcc added turns HA into A\xe5\xcc; H\xe5\xcb added turns A\xe5\xcc into HA.|A buffer made from the acid and NaOH: leave the salt empty.|To find a mass of salt: fill in the pH and Mr of salt.
 help	wraps	616	sci_chem.c:2769	ph mixture mixing strong acid base alkali excess neutralisation added
 help	wraps	648	sci_chem.c:2770	titration ph curve end point equivalence indicator half graph weak strong
-help	wraps	635	sci_chem.c:2773	emf cell electrode potential standard ecell electrochemical voltage half
+help	wraps	761	sci_chem.c:2773	emf cell electrode potential standard ecell electrochemical voltage half cell potential
 help	wraps	555	sci_chem.c:2773	EMF=E(right)-E(left). The more positive electrode is reduced.
 help	wraps	1466	sci_chem.c:2774	cell representation notation conventional half cells emf electrode potentials reacts reduced oxidised oxidising reducing agent feasible equation overall species fuel
 help	wraps	2237	sci_chem.c:2775	One half-equation in a row, without the electrons, H\xe5\xcb and H\xe5\xd2O (they are added, as in acid): Fe^3+ and Fe^2+, or Cr2O7^2- and Cr^3+.|The more positive E goes on the right and is reduced.|A phase boundary is |, the salt bridge ||. Pt where there is no metal.
@@ -1404,71 +1404,71 @@ help	wraps	809	sci_phys.c:2167	The booklet's c is 3.0010\xe5\xc8 m s: they agree
 help	wraps	800	sci_phys.c:2175	inverting|non-inverting|summing|difference|open loop, comparator|a current (photodiode)
 help	wraps	524	sci_phys.c:2196	-: for a current that flows in, towards V\xe5\xcc. If it flows out, +
 help	wraps	793	sci_phys.c:2213	Bandwidth: the width at 0.71 of the peak voltage (half of the power), not at half its height
-help	wraps	1370	sci_phys.c:2271	resolution instrument percentage difference protractor resolution ruler percentage uncertainty absolute error measurement difference accepted accurate
+help	wraps	1692	sci_phys.c:2271	resolution instrument percentage difference protractor resolution ruler percentage uncertainty absolute error measurement difference accepted accurate fractional uncertainty random error
 help	wraps	1195	sci_phys.c:2271	One reading: the uncertainty is half the smallest division, or the resolution of a digital one.|A length has two readings, one at each end.
-help	wraps	1144	sci_phys.c:2272	anomalous result rms root square speeds runs mean uncertainty readings repeat repeated half range anomalous percentage average
+help	wraps	1417	sci_phys.c:2272	anomalous result rms root square speeds runs mean uncertainty readings repeat repeated half range anomalous percentage average mean readings repeat readings
 help	wraps	640	sci_phys.c:2272	Uncertainty: half the range of the readings.|Leave out an anomalous one.
 help	wraps	891	sci_phys.c:2273	combine combining combined uncertainties uncertainty percentage absolute volume area power result
 help	wraps	941	sci_phys.c:2273	One quantity in a row, with \xe5\xbe or %.|Power: 2 for d\xe5\xc2, -1 when it is divided by; empty is 1.|Number in front: 
 help	wraps	1172	sci_phys.c:2274	intercept tangent curve rate increase tangent axis extrapolate gradient graph line best fit worst intercept uncertainty slope points
-help	wraps	1209	sci_phys.c:2275	area under graph curve squares counting trapezium loop force time impulse distance work done displacement extension three part average
+help	wraps	1359	sci_phys.c:2275	area under graph curve squares counting trapezium loop force time impulse distance work done displacement extension three part average area under curve
 help	wraps	2043	sci_phys.c:2275	Force, time: impulse. Speed, time: distance. Force, extension or p, V: energy. Current, time: charge.|Angular speed, time: angle.|A force-time area is the momentum: Kinetic Energy goes on from it.|A loop: end at the first point again.
 help	wraps	1119	sci_phys.c:2276	percentage change difference subtract increase decrease ratio times bigger compare comparison how many fraction gained lost
 help	wraps	548	sci_phys.c:2276	Percentage difference from a true value: the true one is first.
 help	wraps	904	sci_phys.c:2277	proportional proportion ratio scale factor power doubled halved times bigger square cost root inverse
 help	wraps	1086	sci_phys.c:2277	Kinetic energy goes as speed\xe5\xc2: 2. Resistance of a wire goes as diameter to -2.|Speed for one energy goes as mass to -0.5.
 help	wraps	1115	sci_phys.c:2278	test relationship law prediction supports readings data constant inverse square exponential proportional student suggestion
-help	wraps	901	sci_phys.c:2279	log graph logarithmic graph exponential log ln logarithm intercept power law line collisions lux number
+help	wraps	1017	sci_phys.c:2279	log graph logarithmic graph exponential log ln logarithm intercept power law line collisions lux number log log graph
 help	wraps	1083	sci_phys.c:2282	An ion held still: QE=mg, so E=g/(specific charge). + charge: the field is up; - charge: down.|Specific charge=charge/mass.
-help	wraps	1104	sci_phys.c:2283	electron capture decay alpha beta emission emitted nuclide nucleus equation proton nucleon number neutrons capture isotope
-help	wraps	1532	sci_phys.c:2284	photon energy planck constant light emitting diode planck led mev light photon photons energy frequency wavelength planck momentum power number laser light emitted second
-help	wraps	1136	sci_phys.c:2285	photoelectric effect work function threshold frequency stopping potential photoelectrons kinetic energy maximum metal surface
-help	wraps	1418	sci_phys.c:2286	gamma excited states mev energy level levels transition excitation ionisation photon spectrum spectral line emitted electron atom ground state fluorescent tube
+help	wraps	1310	sci_phys.c:2283	electron capture decay alpha beta emission emitted nuclide nucleus equation proton nucleon number neutrons capture isotope alpha decay beta decay
+help	wraps	1858	sci_phys.c:2284	photon energy planck constant light emitting diode planck led mev light photon photons energy frequency wavelength planck momentum power number laser light emitted second photon momentum photons per second
+help	wraps	1346	sci_phys.c:2285	photoelectric effect work function threshold frequency stopping potential photoelectrons kinetic energy maximum metal surface maximum kinetic energy
+help	wraps	1620	sci_phys.c:2286	gamma excited states mev energy level levels transition excitation ionisation photon spectrum spectral line emitted electron atom ground state fluorescent tube discrete energy levels
 help	wraps	546	sci_phys.c:2286	Levels are negative: -3.4 eV. Ionisation: the higher one is 0.
-help	wraps	868	sci_phys.c:2287	de broglie wavelength electron diffraction momentum particle matter wave accelerated microscope
+help	wraps	1061	sci_phys.c:2287	de broglie wavelength electron diffraction momentum particle matter wave accelerated microscope wave particle duality
 help	wraps	1119	sci_phys.c:2287	Diffraction needs a wavelength near the size of the gap. An atom is about 0.1 nm wide, 110\xe5\xcc\xe5\xc1\xe5\xc0 m.|To find h: clear it ([DEL]).
 help	wraps	792	sci_phys.c:2288	mev annihilation pair production positron electron photon gamma rest energy antiparticle
 help	wraps	651	sci_phys.c:2288	Rest energies: electron 0.510999, proton 938.257, muon 105.659 MeV.
 help	wraps	1727	sci_phys.c:2291	period frequency wavelength transverse longitudinal progressive waves ship moving pulse complete waves ultrasound wave speed frequency wavelength period phase difference sound water travels
-help	wraps	1330	sci_phys.c:2292	waves antinode reflector stationary standing wave harmonic string wire tension mass per unit length first frequency nodes violin guitar superposition
+help	wraps	1462	sci_phys.c:2292	waves antinode reflector stationary standing wave harmonic string wire tension mass per unit length first frequency nodes violin guitar superposition first harmonic
 help	wraps	698	sci_phys.c:2292	The first harmonic is half a wavelength long.|Node to node is half a wavelength.
-help	wraps	766	sci_phys.c:2293	young double slit slits fringe spacing separation interference screen laser wavelength
+help	wraps	905	sci_phys.c:2293	young double slit slits fringe spacing separation interference screen laser wavelength slit separation
 help	wraps	627	sci_phys.c:2293	D/s.|10 fringes measured from the first to the eleventh are 10 spaces.
 help	wraps	956	sci_phys.c:2294	path difference two sources loudspeakers speakers interference coherent sound maximum minimum coherence
 help	wraps	593	sci_phys.c:2294	A maximum: a whole number of wavelengths; a minimum: 0.5, 1.5 ...
-help	wraps	1181	sci_phys.c:2295	order grating spacing per metre mm same colours diffraction grating lines millimetre order maximum maxima angle wavelength spectrum
+help	wraps	1292	sci_phys.c:2295	order grating spacing per metre mm same colours diffraction grating lines millimetre order maximum maxima angle wavelength spectrum lines per mm
 help	wraps	1600	sci_phys.c:2296	critical angle snell law core cladding fiber prism entry angle acceptance refraction refractive index critical angle total internal reflection snell optical fibre glass water incidence
 help	wraps	1369	sci_phys.c:2296	A fibre: n where it starts is the core, the other side is the cladding.|Angles are from the normal.|For an answer where the light goes in, start with that side.
 help	wraps	923	sci_phys.c:2297	core cladding refractive index speed light glass medium material wavelength time fibre modal dispersion
 help	wraps	1226	sci_phys.c:2300	ramp inclined plane scalar component components resolve resolving force velocity vector horizontal vertical perpendicular angle resultant
 help	wraps	1305	sci_phys.c:2301	equilibrium tension tension tensions cable ropes two unknown triangle resultant forces vectors equilibrium add angle direction coplanar suspended
 help	wraps	1012	sci_phys.c:2301	Leave out two sizes (two ropes that hold a weight) and it finds them.|Direction: right 0, up 90, left 180, down 270.
-help	wraps	921	sci_phys.c:2302	moment moments pivot equilibrium clockwise anticlockwise couple torque beam lever centre mass uniform
+help	wraps	1086	sci_phys.c:2302	moment moments pivot equilibrium clockwise anticlockwise couple torque beam lever centre mass uniform principle moments
 help	wraps	1755	sci_phys.c:2302	One force in a row; leave out what you want to find.|A uniform beam's weight is at its middle.|Angle: between the force and the beam; empty is 90.|A couple: one force, and the distance between the two.
 help	wraps	936	sci_phys.c:2303	beam plank bridge supports pillars reaction tips tip uniform weight moment moments person walks trestles
 help	wraps	649	sci_phys.c:2303	Distances are from the left end.|About to tip: leave out where the load is.
-help	wraps	2417	sci_phys.c:2304	velocity acceleration displacement equations motion free fall due to gravity deceleration decelerates braking average speed runs car suvat constant acceleration velocity displacement time falls dropped thrown stopping distance braking force uniform motion instantaneous
+help	wraps	2606	sci_phys.c:2304	velocity acceleration displacement equations motion free fall due to gravity deceleration decelerates braking average speed runs car suvat constant acceleration velocity displacement time falls dropped thrown stopping distance braking force uniform motion instantaneous uniform acceleration
 help	wraps	737	sci_phys.c:2304	Any three of the five. Choose one direction as +.|Falling: a is 9.81, with down as +.
 help	wraps	1045	sci_phys.c:2305	projectile projectiles launched thrown horizontally range height angle trajectory lands horizontal horizontal velocity
 help	wraps	1672	sci_phys.c:2305	Time to the top is half the flight only when it lands level.|At a height: fill in Its height; it is there twice.|Horizontal and vertical are separate: only the vertical one has g.|No air resistance.
 help	wraps	1272	sci_phys.c:2306	newton second law force mass acceleration resultant tension lift thrust friction drag rope towing slope weight truck lorry rocket terminal speed
 help	wraps	873	sci_phys.c:2306	The pull is up, or up the slope, except on the level. None: 0.|A tow rope: use the towed car by itself.
-help	wraps	1361	sci_phys.c:2307	linear momentum share glider neutron fraction percentage momentum collision collide conservation explosion elastic inelastic recoil trolleys before after
-help	wraps	789	sci_phys.c:2308	area golf impulse force change momentum time contact ball bounce rebound bounces impact
+help	wraps	1570	sci_phys.c:2307	linear momentum share glider neutron fraction percentage momentum collision collide conservation explosion elastic inelastic recoil trolleys before after conservation momentum
+help	wraps	1099	sci_phys.c:2308	area golf impulse force change momentum time contact ball bounce rebound bounces impact contact time rate change momentum
 help	wraps	724	sci_phys.c:2308	Force=change of momentum/time: the area under a force-time graph is the impulse.
 help	wraps	786	sci_phys.c:2309	mev ev nucleus proton alpha electron emitted kinetic energy momentum speed mass vehicle
 help	wraps	1084	sci_phys.c:2310	gymnast swing conservation energy potential kinetic height falls slides roller speed bottom gravitational friction acrobat
 help	wraps	889	sci_phys.c:2311	power efficient crane car engine work done power efficiency force distance motor lifts useful energy
 help	wraps	613	sci_phys.c:2314	volume density mass volume cylinder wire sphere cuboid weight length
-help	wraps	1110	sci_phys.c:2316	elastic limit proportionality hooke law spring stiffness constant extension elastic strain energy stored force series parallel
-help	wraps	1079	sci_phys.c:2317	young modulus stress strain tensile extension wire breaking elastic energy cross section sectional area brittle tuning peg
+help	wraps	1254	sci_phys.c:2316	elastic limit proportionality hooke law spring stiffness constant extension elastic strain energy stored force series parallel spring constant
+help	wraps	1255	sci_phys.c:2317	young modulus stress strain tensile extension wire breaking elastic energy cross section sectional area brittle tuning peg stress strain graph
 help	wraps	963	sci_phys.c:2318	two wires different metal steel aluminium brass bar beam level horizontal young modulus same extension share
 help	wraps	560	sci_phys.c:2318	The two wires are equally long at first.|A load in kg is its mass.
 help	wraps	2549	sci_phys.c:2321	charge resistance voltage current ohm law electrical power kw h kilowatt hour dissipates dissipated mosfet battery amp ampere current charge voltage pd potential difference resistance power energy ohm electrons per second kwh lamp heater number electrons electrical energy ion carriers
-help	wraps	1245	sci_phys.c:2322	metre per resistivity resistance wire length diameter cross section area gradient superconductor critical temperature coil wire turns wound
-help	wraps	636	sci_phys.c:2323	resistors series parallel total combined resistance circuit combination
+help	wraps	1569	sci_phys.c:2322	metre per resistivity resistance wire length diameter cross section area gradient superconductor critical temperature coil wire turns wound diameter wire length wire turns wire
+help	wraps	785	sci_phys.c:2323	resistors series parallel total combined resistance circuit combination total resistance
 help	wraps	535	sci_phys.c:2323	Do a parallel part first, then use its total in the series part.
-help	wraps	960	sci_phys.c:2324	internal change light potential divider output voltage thermistor ldr sensor variable resistor potentiometer
+help	wraps	1183	sci_phys.c:2324	internal change light potential divider output voltage thermistor ldr sensor variable resistor potentiometer light dependent resistor
 help	wraps	597	sci_phys.c:2325	thermistor constant resistance temperature exponential ntc initial
 help	wraps	864	sci_phys.c:2326	emf internal resistance terminal pd lost volts battery cell cells electromotive force cells parallel
 help	wraps	554	sci_phys.c:2327	emf internal resistance two readings voltmeter ammeter switch
@@ -1477,50 +1477,51 @@ help	wraps	1181	sci_phys.c:2331	drum wheel rotates rotating satellite circular m
 help	wraps	961	sci_phys.c:2332	gymnast swing banked road bend vertical circle loop conical pendulum bridge hill reaction tension top bottom
 help	wraps	1189	sci_phys.c:2333	angular frequency amplitude shm simple harmonic motion oscillation amplitude maximum speed acceleration displacement period energy
 help	wraps	557	sci_phys.c:2333	\xe5\xc2x.|Speed is greatest in the middle, acceleration at the ends.
-help	wraps	1223	sci_phys.c:2334	floating bobs maximum acceleration pendulum mass spring period time oscillations frequency length stiffness natural frequency resonance
+help	wraps	1396	sci_phys.c:2334	floating bobs maximum acceleration pendulum mass spring period time oscillations frequency length stiffness natural frequency resonance mass spring system
 help	wraps	1609	sci_phys.c:2337	temperature rise internal energy oven dehumidifier condenses specific heat capacity latent heat fusion vaporisation temperature energy melting boiling heater power steam ice water
 help	wraps	856	sci_phys.c:2338	mixing mixture final temperature specific heat capacity block water hot cold thermal equilibrium
 help	wraps	1468	sci_phys.c:2339	boltzmann constant avogadro molar mass molecular mass number molecules ideal gas law pressure volume temperature moles molecules density pv nrt nkt boltzmann molar
 help	wraps	970	sci_phys.c:2339	Gas let in or out, same volume and temperature: fill in both pressures; the change of mass gives the molar mass.
-help	wraps	928	sci_phys.c:2340	absolute zero gas law boyle charles pressure volume temperature before after compressed expands heated
+help	wraps	1147	sci_phys.c:2340	absolute zero gas law boyle charles pressure volume temperature before after compressed expands heated charles law pressure law
 help	wraps	1348	sci_phys.c:2341	oven hot kinetic theory rms root mean square speed molecules atoms mean kinetic energy internal temperature gas crms brownian motion average molecular
-help	wraps	1210	sci_phys.c:2344	gravitational constant sun earth moon gravitational field strength force newton law potential escape velocity planet mass radius surface
-help	wraps	1657	sci_phys.c:2345	equipotential surface spacecraft probe space speed isolated uniform equipotentials work done moving potential difference change energy equipotential gravitational electric charge mass
-help	wraps	970	sci_phys.c:2346	low orbit orbits satellite period geostationary radius speed planet moon kepler energy height geosynchronous
-help	wraps	844	sci_phys.c:2348	resultant electric field strength zero neutral null point between masses charges field potential
+help	wraps	1591	sci_phys.c:2344	gravitational constant sun earth moon gravitational field strength force newton law potential escape velocity planet mass radius surface gravitational force newton law gravitation
+help	wraps	2169	sci_phys.c:2345	equipotential surface spacecraft probe space speed isolated uniform equipotentials work done moving potential difference change energy equipotential gravitational electric charge mass gravitational potential difference work done moving mass
+help	wraps	1166	sci_phys.c:2346	low orbit orbits satellite period geostationary radius speed planet moon kepler energy height geosynchronous total energy satellite
+help	wraps	675	sci_phys.c:2347	kepler orbit orbits period radius moons planets compare law kepler third law
+help	wraps	965	sci_phys.c:2348	resultant electric field strength zero neutral null point between masses charges field potential neutral point
 help	wraps	1485	sci_phys.c:2349	radial field permittivity free space electrostatic protons gravitational ratio coulomb law force charges electric field strength potential point sphere energy repulsion
 help	wraps	549	sci_phys.c:2349	A charged sphere: from outside, all its charge is at its centre.
-help	wraps	633	sci_phys.c:2350	closest approach alpha particle nucleus rutherford scattering distance
-help	wraps	981	sci_phys.c:2351	gradient potential uniform electric field parallel plates voltage force electron accelerated speed electronvolt
+help	wraps	1021	sci_phys.c:2350	closest approach alpha particle nucleus rutherford scattering distance alpha scattering distance closest approach
+help	wraps	1167	sci_phys.c:2351	gradient potential uniform electric field parallel plates voltage force electron accelerated speed electronvolt field between plates
 help	wraps	784	sci_phys.c:2352	deflection deflected electron beam parallel plates path parabola electric field sideways
 help	wraps	1134	sci_phys.c:2355	mica dielectric inserted isolated disconnected difference capacitor capacitance charge voltage energy stored constant current
 help	wraps	1126	sci_phys.c:2356	dielectric constant mica plates variable semicircular parallel plate capacitor dielectric relative permittivity area separation
 help	wraps	742	sci_phys.c:2357	capacitor discharge charging time constant resistor exponential rc decay half halve
-help	wraps	988	sci_phys.c:2360	tesla force wire current magnetic field flux density bil length conductor supports left hand rule top pan balance
-help	wraps	1256	sci_phys.c:2361	proton speed cyclotron dees gap times crosses charge moving magnetic field circular path radius cyclotron mass spectrometer ion bqv particle
+help	wraps	1234	sci_phys.c:2360	tesla force wire current magnetic field flux density bil length conductor supports left hand rule top pan balance force current carrying wire
+help	wraps	1435	sci_phys.c:2361	proton speed cyclotron dees gap times crosses charge moving magnetic field circular path radius cyclotron mass spectrometer ion bqv particle force moving charge
 help	wraps	678	sci_phys.c:2362	velocity selector crossed electric magnetic fields undeflected straight ions
 help	wraps	531	sci_phys.c:2363	search coil magnetic flux linkage coil turns area angle weber
 help	wraps	581	sci_phys.c:2363	The angle is from the normal to the coil. Given to its plane: 90-it.
-help	wraps	1086	sci_phys.c:2364	rod falls earth search coil gradient induced emf induction faraday lenz law rate change flux coil moving wire conductor wing
+help	wraps	1324	sci_phys.c:2364	rod falls earth search coil gradient induced emf induction faraday lenz law rate change flux coil moving wire conductor wing electromagnetic induction
 help	wraps	651	sci_phys.c:2365	rotating coil generator alternator emf peak frequency flux linkage dynamo
 help	wraps	1246	sci_phys.c:2366	mains phase difference two signals ac alternating rms root mean square peak voltage current oscilloscope time base gain division trace power
-help	wraps	811	sci_phys.c:2367	turns ratio eddy mains transformer turns primary secondary voltage current efficiency step
-help	wraps	636	sci_phys.c:2368	transmission power line grid cable loss efficiency transformers current
-help	wraps	1298	sci_phys.c:2371	carbon dating tritium count particles gradient percent radioactive decay half life constant exponential nuclei remaining activity mass time dating
+help	wraps	991	sci_phys.c:2367	turns ratio eddy mains transformer turns primary secondary voltage current efficiency step step up transformer
+help	wraps	1003	sci_phys.c:2368	transmission power line grid cable loss efficiency transformers current power loss transmission electrical power
+help	wraps	1469	sci_phys.c:2371	carbon dating tritium count particles gradient percent radioactive decay half life constant exponential nuclei remaining activity mass time dating radioactive dating
 help	wraps	884	sci_phys.c:2372	tritium pellet particles activity becquerel nuclei decay constant half life mass source power sample
-help	wraps	1094	sci_phys.c:2373	background radiation count rate counts counter background corrected geiger detector dead time radioactive source minutes
+help	wraps	1439	sci_phys.c:2373	background radiation count rate counts counter background corrected geiger detector dead time radioactive source minutes background count corrected count rate
 help	wraps	1054	sci_phys.c:2373	Several runs: add the counts (90+117+102) and the times.|Dead time: after each count the detector misses what comes.
 help	wraps	1185	sci_phys.c:2374	intensity gamma radiation light lamp photons area lux inverse square law gamma intensity distance source count rate sound background
 help	wraps	702	sci_phys.c:2376	atomic mass unit mev binding energy mass defect difference nucleon nucleus per
 help	wraps	943	sci_phys.c:2377	mev tritium deuterium helium energy released fission fusion reaction mass difference defect decay nuclear
 help	wraps	1427	sci_phys.c:2377	OK on Side changes it. One kind of particle in a row.|Don't mix masses of nuclei and of atoms.|Binding energies: of the whole nucleus; a free neutron or proton is 0.
-help	wraps	1314	sci_phys.c:2378	kw h kwh kilowatt wood pellets pellet burnt burning lost mev mass energy equivalence einstein power reactor fuel sun converted fission events second
+help	wraps	1400	sci_phys.c:2378	kw h kwh kilowatt wood pellets pellet burnt burning lost mev mass energy equivalence einstein power reactor fuel sun converted fission events second mass lost
 help	wraps	1182	sci_phys.c:2381	planet image unaided telescope refracting astronomical magnification angular focal length objective eyepiece normal adjustment lens
-help	wraps	982	sci_phys.c:2382	rayleigh criterion resolution resolve angular minimum collecting power aperture diameter telescope cassegrain
+help	wraps	1369	sci_phys.c:2382	rayleigh criterion resolution resolve angular minimum collecting power aperture diameter telescope cassegrain minimum angular resolution resolving power
 help	wraps	1228	sci_phys.c:2383	supernova type 1a naked eye galaxy brightest apparent absolute magnitude distance parsec star light year standard candle hipparcos scale
 help	wraps	687	sci_phys.c:2384	parallax parsec angle distance star months orbit arc second astronomical unit
 help	wraps	1182	sci_phys.c:2384	The Earth's distance from the Sun is the base: 1 pc has 1 second of arc.|In 6 months the star's direction changes by twice the parallax.
-help	wraps	814	sci_phys.c:2386	wien stefan law star black body temperature power output luminosity radius peak wavelength
+help	wraps	1174	sci_phys.c:2386	wien stefan law star black body temperature power output luminosity radius peak wavelength power output star wien displacement law
 help	wraps	747	sci_phys.c:2387	planet orbit intensity same stefan compare stars ratio power radius temperature sun
 help	wraps	685	sci_phys.c:2388	doppler effect red blue shift wavelength spectral line speed galaxy recession
 help	wraps	899	sci_phys.c:2389	supernova hubble law constant galaxy distance recession speed age universe quasar red shift big bang
@@ -1529,30 +1530,30 @@ help	wraps	635	sci_phys.c:2391	light escape black hole schwarzschild event horiz
 help	wraps	1097	sci_phys.c:2394	magnification real image lens equation focal length power dioptre object image distance magnification converging diverging
 help	wraps	949	sci_phys.c:2395	spectacles diopters myopia hypermetropia far near point correcting lens defect eye sight power spectacles
 help	wraps	695	sci_phys.c:2396	dba scale intensity level decibel decibels sound threshold hearing loudness db
-help	wraps	738	sci_phys.c:2397	ultrasound acoustic impedance reflected transmitted intensity boundary tissue gel
+help	wraps	1029	sci_phys.c:2397	ultrasound acoustic impedance reflected transmitted intensity boundary tissue gel intensity reflection coefficient
 help	wraps	676	sci_phys.c:2399	xray ray absorption attenuation coefficient linear mass half value thickness
 help	wraps	624	sci_phys.c:2400	xray ray tube maximum photon energy minimum wavelength anode voltage
-help	wraps	1427	sci_phys.c:2404	angular velocity displacement deceleration speed friction yo-yo stops angular acceleration rotational motion flywheel revolutions torque moment inertia uniform
-help	wraps	1323	sci_phys.c:2405	angular momentum speed gymnast rotational kinetic energy flywheel moment inertia angular momentum torque work power changes skater retracted arms
+help	wraps	1619	sci_phys.c:2404	angular velocity displacement deceleration speed friction yo-yo stops angular acceleration rotational motion flywheel revolutions torque moment inertia uniform angular displacement
+help	wraps	1528	sci_phys.c:2405	angular momentum speed gymnast rotational kinetic energy flywheel moment inertia angular momentum torque work power changes skater retracted arms energy stored flywheel
 help	wraps	1080	sci_phys.c:2406	yo-yo yoyo falling rolling rolls slope spinning rotational linear kinetic energy cylinder string unwinds axle moment inertia
 help	wraps	803	sci_phys.c:2409	speed gymnast conservation angular momentum clutch shafts flywheels skater common speed
 help	wraps	872	sci_phys.c:2410	law pv thermodynamics internal energy work done gas heating constant pressure expansion isobaric
 help	wraps	836	sci_phys.c:2411	adiabatic change adiabatic isothermal compression ratio expansion gamma gas pressure volume
 help	wraps	620	sci_phys.c:2411	: 1.4 for air, 1.67 for helium and argon.|T is in kelvin in the working.
-help	wraps	1528	sci_phys.c:2412	biogas crankshaft indicator diagram stirling engine indicated brake friction input power calorific value fuel flow thermal mechanical overall efficiency cylinder four stroke
+help	wraps	1771	sci_phys.c:2412	biogas crankshaft indicator diagram stirling engine indicated brake friction input power calorific value fuel flow thermal mechanical overall efficiency cylinder four stroke brake power friction power
 help	wraps	1147	sci_phys.c:2412	A four-stroke engine has one cycle in two turns; a two-stroke or a Stirling engine one in each.|Area of the loop: Area Under a Graph.
-help	wraps	1023	sci_phys.c:2413	reverse ideal heat engine efficiency maximum theoretical cop coefficient performance refrigerator pump second law
+help	wraps	1266	sci_phys.c:2413	reverse ideal heat engine efficiency maximum theoretical cop coefficient performance refrigerator pump second law second law thermodynamics
 help	wraps	680	sci_phys.c:2416	specific charge electron thomson cathode rays fine beam thermionic emission
 help	wraps	897	sci_phys.c:2417	millikan oil drop droplet charge stokes law viscosity terminal speed radius viscous drag quantisation
 help	wraps	1284	sci_phys.c:2418	muon decay bertozzi detectors beam halflife special relativity time dilation length contraction muon proper rest energy kinetic relativistic mass
 help	wraps	639	sci_phys.c:2418	Proper time: on the moving clock. Proper length: at rest with the object.
 help	wraps	1018	sci_phys.c:2419	fizeau maxwell permeability permittivity electromagnetic waves theory speed light toothed wheel mirror free space
 help	wraps	1583	sci_phys.c:2422	gain bandwidth voltage gain feedback resistor photodiode operational amplifier op amp opamp inverting non summing difference gain feedback comparator output open loop product
-help	wraps	994	sci_phys.c:2423	pulse pulses duty cycle mark space heart rate beats minute ecg astable clock square wave frequency period on off
+help	wraps	1288	sci_phys.c:2423	pulse pulses duty cycle mark space heart rate beats minute ecg astable clock square wave frequency period on off clock frequency mark space ratio
 help	wraps	825	sci_phys.c:2423	Duty cycle: the time on, in %sf the period.|Read the times from the trace: divisionstime base.
 help	wraps	961	sci_phys.c:2424	inductance resonant resonance frequency lc filter tuned circuit inductor capacitor bandwidth q factor radio
 help	wraps	646	sci_phys.c:2424	fB is the width at half the greatest energy: 0.71 of the greatest voltage.
-help	wraps	1371	sci_phys.c:2425	kilobytes bytes text message characters transmit sampling rate bits quantisation levels pcm bit rate digital audio file size channels pulse code modulation
+help	wraps	1511	sci_phys.c:2425	kilobytes bytes text message characters transmit sampling rate bits quantisation levels pcm bit rate digital audio file size channels pulse code modulation bits per sample
 help	wraps	783	sci_phys.c:2426	carrier wave bandwidth am fm amplitude frequency modulation carrier stations deviation
 help	wraps	36	x_basen.c:608 x_basen.c:754 x_basen.c:1099	Flip
 help	wraps	48	x_basen.c:609 x_basen.c:755 x_basen.c:1100	Add 1
@@ -3351,44 +3352,44 @@ row	250	128	catalog.c:2222	centre gravity
 row	250	135	catalog.c:2223	triangle forces
 row	250	88	catalog.c:2226	fifth time
 row	250	145	catalog.c:2226	probability plot
-row	250	91	catalog.c:2580	least most
-row	250	133	catalog.c:2648	3d dimensional
-row	250	88	catalog.c:2707	Constants
-row	250	239	catalog.c:2709	Science: not enough memory
-row	250	242	catalog.c:2711	%s (%s, %d)  Periodic Table
-row	250	70	catalog.c:2714 cudb.c:212 database.c:124	My files
-row	250	60	catalog.c:2715	Add-in
-row	250	89	catalog.c:2740	Question: 
-row	250	127	catalog.c:2749	type its words
-row	250	183	catalog.c:2749	type a name or a word
-row	250	75	catalog.c:2757	No Match
-row	250	176	catalog.c:2770	%s  Solve a Question
-row	250	111	catalog.c:2772	%s  Question
-row	250	61	catalog.c:2886	\xe5Q  sum
-row	250	100	catalog.c:2886	|\x90|  modulus
-row	250	127	catalog.c:2886	>  greater than
-row	250	97	catalog.c:2886	<  less than
-row	250	204	catalog.c:2887	\x12  greater than or equal
-row	250	174	catalog.c:2887	\x10  less than or equal
-row	250	210	catalog.c:2888	f\xe5\xca(\x90)  inverse function
-row	250	101	catalog.c:2888	\xe6\xbb  integral
-row	250	492	catalog.c:3053	tangent normal gradient line equation curve point meets
-row	250	493	catalog.c:3056	partial fractions fraction express form hence integrate
-row	250	375	catalog.c:3058	integrate integration parts integral exact
-row	250	530	catalog.c:3083	percentage percent error approximation estimate true value
-row	250	357	catalog.c:3095	integral integrals given value find f x dx
-row	250	438	catalog.c:3119	induction prove proof divisible multiple integers
-row	250	424	catalog.c:3120	induction prove proof sum series sigma integers
-row	250	391	catalog.c:3121	induction prove proof matrix power integers
-row	250	489	catalog.c:3125	series infinite sum cos sin complex geometric de moivre
-row	250	536	catalog.c:3132	de moivre theorem powers multiple angles express sin cos tan
-row	250	342	catalog.c:3184	expected profit income cost sold price
-row	250	494	catalog.c:3185	discrete distribution spinner same constant model show
-row	250	456	catalog.c:3186	histogram frequency density bar bars area estimate
-row	250	484	catalog.c:3191	image point coordinates lies curve maps mapped sketch
-row	250	495	catalog.c:3192	function functions composite inverse domain range fg gf
-row	250	528	catalog.c:3196	recurrence relation sequence next term periodic k u defined
-row	250	477	catalog.c:3197	logs log logarithm logarithms laws terms base simplify
+row	250	91	catalog.c:2585	least most
+row	250	133	catalog.c:2653	3d dimensional
+row	250	88	catalog.c:2712	Constants
+row	250	239	catalog.c:2714	Science: not enough memory
+row	250	242	catalog.c:2716	%s (%s, %d)  Periodic Table
+row	250	70	catalog.c:2719 cudb.c:212 database.c:124	My files
+row	250	60	catalog.c:2720	Add-in
+row	250	89	catalog.c:2745	Question: 
+row	250	127	catalog.c:2754	type its words
+row	250	183	catalog.c:2754	type a name or a word
+row	250	75	catalog.c:2762	No Match
+row	250	176	catalog.c:2775	%s  Solve a Question
+row	250	111	catalog.c:2777	%s  Question
+row	250	61	catalog.c:2891	\xe5Q  sum
+row	250	100	catalog.c:2891	|\x90|  modulus
+row	250	127	catalog.c:2891	>  greater than
+row	250	97	catalog.c:2891	<  less than
+row	250	204	catalog.c:2892	\x12  greater than or equal
+row	250	174	catalog.c:2892	\x10  less than or equal
+row	250	210	catalog.c:2893	f\xe5\xca(\x90)  inverse function
+row	250	101	catalog.c:2893	\xe6\xbb  integral
+row	250	492	catalog.c:3058	tangent normal gradient line equation curve point meets
+row	250	493	catalog.c:3061	partial fractions fraction express form hence integrate
+row	250	375	catalog.c:3063	integrate integration parts integral exact
+row	250	530	catalog.c:3088	percentage percent error approximation estimate true value
+row	250	357	catalog.c:3100	integral integrals given value find f x dx
+row	250	438	catalog.c:3124	induction prove proof divisible multiple integers
+row	250	424	catalog.c:3125	induction prove proof sum series sigma integers
+row	250	391	catalog.c:3126	induction prove proof matrix power integers
+row	250	489	catalog.c:3130	series infinite sum cos sin complex geometric de moivre
+row	250	536	catalog.c:3137	de moivre theorem powers multiple angles express sin cos tan
+row	250	342	catalog.c:3189	expected profit income cost sold price
+row	250	494	catalog.c:3190	discrete distribution spinner same constant model show
+row	250	456	catalog.c:3191	histogram frequency density bar bars area estimate
+row	250	484	catalog.c:3196	image point coordinates lies curve maps mapped sketch
+row	250	495	catalog.c:3197	function functions composite inverse domain range fg gf
+row	250	528	catalog.c:3201	recurrence relation sequence next term periodic k u defined
+row	250	477	catalog.c:3202	logs log logarithm logarithms laws terms base simplify
 row	250	71	conic.c:277	%s\xbb%sd
 row	250	90	conic_graph.c:735	Rcos (-)=P
 row	250	64	conic_graph.c:735	Rcos =P
@@ -5483,7 +5484,7 @@ row	250	150	sci_chem.c:2737	Born-Haber Cycle
 row	250	178	sci_chem.c:2739	Enthalpy of Solution
 row	250	435	sci_chem.c:2739	The - ion's hydration is for one ion: CaBr\xe5\xd2 has 2.
 row	250	133	sci_chem.c:2740	Entropy Change
-row	250	228	sci_chem.c:2740	entropy change absolute s
+row	250	385	sci_chem.c:2740	entropy change absolute s standard entropy
 row	250	401	sci_chem.c:2740	One substance in a row, OK on Side changes it.
 row	250	156	sci_chem.c:2741	Gibbs Free Energy
 row	250	328	sci_chem.c:2741	G=H-TS.|Feasible when G is 0 or less.
@@ -6924,7 +6925,6 @@ row	250	286	sci_phys.c:2345	V in J kg or in volts.|W=mV or qV.
 row	250	158	sci_phys.c:2346	Orbits, Satellites
 row	250	353	sci_phys.c:2346	Geostationary: 24 h, above the equator.
 row	250	181	sci_phys.c:2347	Two Orbits Compared
-row	250	530	sci_phys.c:2347	kepler orbit orbits period radius moons planets compare law
 row	250	315	sci_phys.c:2347	T\xe5\xc2/r\xe5\xc3 is the same round one mass.
 row	250	140	sci_phys.c:2348	Zero Field Point
 row	250	120	sci_phys.c:2349	Point Charges
@@ -10787,7 +10787,7 @@ search words	-	184	catalog.c:2207	graph vector vectors
 search words	-	495	catalog.c:2213	slope rough smooth inclined particle friction horizontal
 search words	-	367	catalog.c:2221	series expansion ascending index indices
 search words	-	252	catalog.c:2225	rod beam plank ladder lamina
-search words	-	154	catalog.c:2888	dy/dx  derivative
+search words	-	154	catalog.c:2893	dy/dx  derivative
 search words	-	32	dblearn.c:525 sci_phys.c:632 sci_phys.c:641 +6	sin 
 search words	-	34	dblearn.c:525 x_eqx.c:1468 x_mech.c:1392 +4	cos 
 search words	-	33	dblearn.c:525 sci_phys.c:978 x_eqx.c:1468 +1	tan 

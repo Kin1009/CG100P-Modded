@@ -2346,7 +2346,11 @@ static __attribute__((noinline)) int edx_first(char const *q, uint16_t *found, i
         }
         for(int r = 2; ok && r >= 0; r--) {
             int it = row[r] == HS_EDX_NONE ? -1 : row[r] < HS_EDX_LABEL ? SOLVE0 + xs_kept(row[r]) : row_by_label(hs_edx_label[row[r] - HS_EDX_LABEL]);
-            if(it >= 0) { n = put_first(it, found, n); edx_rows++; }
+            if(it < 0) continue;
+            bool had = false;                   /* (two of its lines may name one row) */
+            for(int j = 0; j < edx_rows; j++) had |= found[j] == it;
+            n = put_first(it, found, n);
+            edx_rows += !had;
         }
     }
     return n;
@@ -2475,6 +2479,7 @@ static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *f
 #ifdef M2_HOST
     extern char *getenv(char const *);
     if(getenv("SIM_SEARCHLOG")) {
+        fprintf(stderr, "SCIWHOLE %d %d\n", fill_part < 0 ? n - at : fill_whole, edx_rows);       /* the maths rows with every word, Edexcel's table's */
         fprintf(stderr, "SCIENCE@%d", to);
         for(int i = to; i < to + at; i++) { int f = found[i] - SCI0; fprintf(stderr, "|%s", sci_name(f >= SCISUB ? f - SCISUB + sci_count() : f, NULL)); }
         fputc('\n', stderr);
