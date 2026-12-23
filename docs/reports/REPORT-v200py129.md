@@ -7,7 +7,7 @@ pull request #149, taken over by hand onto today's main; the commits carry their
 it is Casio's 1.9.4, as before. Scripts written for Casio's Python print and draw the same. New: files, statistics,
 fractions, datetime, json, re and more, all in CATALOG.
 
-**Size, please read.** CGOS.g3a is **@SIZE@ B** (main: 3,116,164), under the 3,604,480 B the loader copies to RAM, so it runs
+**Size, please read.** CGOS.g3a is **3,307,052 B** (main: 3,119,680), under the 3,604,480 B the loader copies to RAM, so it runs
 from RAM as before. The contributors' branch imp2 is not in main yet and is 3,590,032 B by itself. **With both merged the
 file will be about 3.78 MB: too big for RAM, so it would run from flash**, and `ROM` in `cgos/CMakeLists.txt` has to go up.
 A build padded to 3,840,028 B was tried in the emulator: it starts, HOME answers a key as fast (first frame after 1 ms), Python
@@ -116,19 +116,23 @@ Time from Run to the end in the emulator (`tests/py129emu.py speed`; a real calc
 | calls | 225 ms | 213 ms | 0.95 | casioplot | 4234 ms | 4118 ms | 0.97 |
 | strings | 1914 ms | 1826 ms | 0.95 | | | | |
 
+The giac build runs scripts from flash: loop 1660 ms, turtle 2745 ms, and a list of 200,000 numbers fits there too.
+
 Two are slower: printing by 0.17 ms a line, and turtle by 1 %. Eight files of the interpreter are built for speed (7 KB) to get there.
 
 ## 6. Size and memory
 
 | | main | now | limit |
 |---|---|---|---|
-| CGOS.g3a | 3,116,164 B | @SIZE@ B | 3,604,480 B (RAM) |
-| static RAM ends at, normal build | | 0x08164E90 | 0x0817C000 |
-| static RAM ends at, giac build | | 0x08177CD0 | 0x08180000 |
-| giac build | | 6,445,736 B | runs from flash |
+| CGOS.g3a | 3,119,680 B | 3,307,052 B | 3,604,480 B (RAM) |
+| static RAM ends at, normal build | | 0x081650E0 | 0x0817C000 |
+| static RAM ends at, giac build | | 0x08177FA0 | 0x08180000 |
+| giac build | 6,261,644 B | 6,449,176 B | runs from flash |
 
 - `ROM` was 3 MiB; it is 3480 KiB now, just under what the loader copies to RAM.
-- Start and keys: @START@
+- Start, in the emulator: HOME 0.81 s after ON when the calculator starts CG100+ again (main: 0.80), 0.24 s after the loader's
+  black at a cold start (0.23). The 10 ms are the copy of the longer file.
+- Keys: 579 keys in every app cost the same as on main (`tests/costtest.py`, 1.000 times).
 - **Room on a 4.7 MB storage:** 4,739,072 B less CG100+ leaves **1.43 MB** for the user's files (1.62 MB before). The installer
   writes over the old CG100+ in USB Flash mode and counts its space as free, so an update needs only the difference. From
   1.0.x (1,947,324 B) that is 1.36 MB free. This is from the installer's code and the sizes; no update was run.
@@ -142,7 +146,7 @@ CG100+ Help (SHIFT TOOLS in Calculate). The new English lines are in `cgos/tools
 
 ## Suites
 
-@SUITES@
+The full `tests/run.sh` (176 suites) on this branch with main merged in (v200hold): **ALL AT BASELINE**.
 
 New in `tests/run.sh`: py129test 130, pycmptest 797, py129libtest 88, py129safetest 64. `tests/py129emu.py` needs the private
 emulator and is not in it. One frame of ux2test is reached with one RIGHT more (the help has a part more). recurtest, v1fintest and v1smalltest
