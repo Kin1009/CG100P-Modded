@@ -219,7 +219,7 @@ check('a table opened from the booklet, BACK: the booklet', 'Edexcel: Booklet' i
 #--- 5. the words ----------------------------------------------------------------------------------------------------
 def all_text(keys, board, **env): return ' '.join(t for f in run(keys, board, **env)['frames'] for x, y, t in f)
 SWEEP = [('Formulae', FORM + ' EXE' + ' RIGHT' * 18 + ' BACK DOWN EXE BACK DOWN EXE BACK DOWN EXE BACK DOWN EXE BACK DOWN EXE', DB),
-         ('Help', 'EXE SHIFT TOOLS' + ' PGDOWN' * 40, {}), ('the types', ' '.join(['HOME', 'CATALOG'] + word('question') + ['EXE'] + ['PGDOWN'] * 22), {}),
+         ('Help', 'EXE SHIFT TOOLS' + ' PGDOWN' * 40, {}), ('the types', ' '.join(['HOME', 'CATALOG'] + word('question') + ['EXE'] + ['PGDOWN'] * 32), {}),
          ('search', ' '.join(['HOME', 'CATALOG'] + word('formulae')), {})]
 for n, k, env in SWEEP:
     e, q = all_text(k, 1, **env), all_text(k, 0, **env)
@@ -236,7 +236,7 @@ def form(t, *f):
     """a type by its words, its fields: None empty, a number: that many DOWN in a choice, else typed"""
     ks = PICK + word(t) + ['EXE']
     for v in f: ks += ['EXE'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
-    return ks + ['EXE']
+    return ks + ['NEXTTAB']
 def every(ks, board):
     """the answers (all of them: the Result tab scrolled) and the Working"""
     r = run(ks + ['DOWN'] * 14, board)
@@ -285,7 +285,7 @@ a, w = every(form('binomial hypothesis', '110', 'frac{1}{7}', 0, '5', '9'), 0)
 check('AQA: p in decimals, as before', 'p=0.142857' in a and '(1)÷(7)' not in a + w, a[:200])
 a, w = every(form('normal hypothesis', '175.4', '6.8', 2, '5', '52', '177.2', None), 0)
 check('AQA: no p-value, no critical region', 'p-value' not in a + w and 'CR:' not in a, a[:200])
-a, w = every(form('projectile', '35', 'atan(frac{3}{4})', None, None, None, None, None, None, None, None, 0), 0)
+a, w = every(form('projectile', '35', 'atan(frac{3}{4})', None, None, None, None, None, None, None, None, None, None, None, None, 0), 0)
 check('AQA: all digits until Accuracy is set', 't=4.285714286' in a, a[:200])
 a, w = every(form('tangent', '8x-x^{frac{5}{2}}', '4'), 0)
 check('AQA: ax+by=c', '12x+y=48' in w and '=0' not in a, a[:200])
