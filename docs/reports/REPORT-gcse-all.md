@@ -1,0 +1,107 @@
+# gcse-all: gcse-board and gcse-algebra together
+
+Branch `gcse-all`, from gcse-board 9eb136ed with gcse-algebra 462f3d6b merged in. "Main" is 9522766b.
+
+## The merge
+
+- Conflicts only in tests and lists: `sciplay.py` (gcse-board's way to GCSE Maths, algebra's keys), `baseline.txt`, `langlist.txt` (written again).
+- `gcse_on()` (gcse_on.h) is `cas_gcse && cas_gcse()`, the pointer settings.c sets to `board_gcse`. So the CAS files still build without the board.
+- The size limit's commit c57705a2 does **not** apply cleanly here (cgos/CMakeLists.txt, lib/cg100.cmake, v101pythontest.py): not taken. The add-in is still under
+  the old 3 MiB.
+
+## What only GCSE sees in tools for everybody
+
+Each was played from HOME with boards 0, 1 and 2 (now in gcseboardtest); with 0 and 1 none of it shows.
+
+| File | Where | With GCSE |
+|---|---|---|
+| cas_cmd.c | `solve(` with two inequalities | "One inequality at a time here. Both: GCSE Maths > Inequality" (0, 1: "keep where both are true") |
+| cas_tools.c | `transf(` Working, a translation's vector | "Write it as a column, the 1st number on top" |
+| x_eqx.c | Function tab, Composite Function, result | "fg(x) is g first, then f: swap the two rows" |
+| recur.c | Recursion opened | first term u1 |
+
+**Recursion was wrong when the board changed**: u1 was set the first time it opened, stayed after a change to AQA, and was saved for the next start. Now u1 is there only while
+the board is GCSE and nothing is typed. A sequence typed, or a first term the student chose, stays as it is. Not saved as u1 either.
+
+## Differences by board, against main
+
+The plays of 52 suites were logged on main and played on both builds, every key's text and the last picture; then 265 typed `factor(`, `solve(`, `verify(` and other
+CAS commands. HOME search and Database are held by gcseboardtest (279 searches against main's rows, every row of Database).
+
+| | plays | different |
+|---|---|---|
+| boards 0 and 1 | 23,666 | 22 |
+| typed commands, board 0 and board 1 | 265 each | 33 each, the same 33 with the same answers |
+| the + off | 6,878 | **0** |
+
+Not compared: 2,642 plays that use saved files or a test's own dump.
+
+AQA and Edexcel alike differ from main in:
+
+1. what gcse-board's report lists: the third board (settings, tour), "gcse" and "8300" finding it, both triangles from two sides and the area, letters refused in number boxes;
+2. `factor(` with several letters: x²-A² is (x-A)(x+A), 15x³+3x²Y is 3x²(5x+Y); where nothing can be done, "It does not factorise" (2A+3B);
+3. `verify(` and Identity Check find the letters: {A=8,B=6}, for "Not an identity";
+4. `solve(` with 1<5-2x<9 answers; two inequalities, or x² in the middle, are refused in words. All were Syntax ERROR.
+
+Unchanged with both boards: the other 232 commands, among them `factor(` and `solve(` with one letter, `solve(` for a letter that is named, sin with a range; and Edexcel's
+own suites (edxalgebratest 85, edxcalctest 59, edxstatstest, edxmechtest).
+
+With the + off these commands can't be chosen. A line that holds one, typed while the + was on and run again after it, gives the new answer; main runs such a line too.
+
+GCSE differs from those two in what gcse-board's report lists and in the table above.
+
+## Search for GCSE: where it stands
+
+`tests/gcsesearch_words.txt`: part, words, right row. `tests/gcsesearch.py` counts how many are in the first three rows. I chose the words and the rows before measuring, from
+GCSE-CAUSES-before.txt, the four reports and the June papers; a script checked that each word marked as a paper's is printed in that paper. No November paper was opened.
+As for Edexcel, one who knows the forms chose the words: words by somebody else would do worse.
+
+| Words | How many | First | In three | On the first page | If GCSE Maths' forms came first: first | in three |
+|---|---|---|---|---|---|---|
+| The papers' (216 parts) | 545 | 92 | **233** | 323 | 346 | **464** |
+| Others for the same questions | 92 | 3 | 21 | 37 | 56 | 72 |
+| The reports' wanted words | 74 | 3 | 25 | 39 | 62 | 72 |
+
+152 of the 216 parts have at least one word in three. With AQA it is 22 of the 545.
+The last two columns are the right form's place among the GCSE forms alone, from the search's log; not built.
+
+**So the order does most of it, not a word table**: the forms' own words already rank them well, but home_sci() lists them under the A-level tools.
+
+## How Edexcel's word table works (branch edx-search2)
+
+- `homesearch.c`, `EDX(E)`: one line for each group of words, `E("words|not;words", row, row, row)`, expanded twice: into one string of words (`hs_edx_words`) and
+  into rows of three bytes (`hs_edx_rows`). A row is a type of Solve a Question or, from HS_EDX_LABEL up, a label (`hs_edx_label`) that `row_by_label()` finds.
+- `catalog.c`, `edx_first()`: each word must start a word of the search, none after `|` may; `=` means no other word. A match puts its rows at the top with `put_first()`; a
+  later line wins over an earlier one. It runs at the end of search_fill(), after means[] and clues[], and before home_sci().
+- `typo_scan()` learns the table's words, so a question's word is not "corrected". 281 lines, 2,400 bytes. Asked only `if(board()->edx)`.
+
+## The same table for GCSE
+
+One mechanism, the board as a mark:
+
+1. Rename EDX to a list with a mark: `E(B_EDX, ...)`, `E(B_GCSE, ...)`. The mark is one character at the start of the line in the string; `edx_first()` (then `board_first_rows()`)
+   and `typo_scan()` skip the lines that are not of the chosen board. With AQA nothing is read, as now. One pass, no second function.
+2. The rows need one more kind: a form of GCSE Maths. `row_by_label()` does not know them. Give it the names of the forms after its own rows (`sci_form()`'s name, only while
+   that board lists them) and let it return `SCI0 + number`; the numbers are the same with every board. The labels stay text, so a form that moves does not break a line.
+3. home_sci() must then skip a form that the table has put in the list already, or it stands there twice.
+4. Before any line is written: with GCSE, put the matching GCSE forms above the other rows. This is in catalog.c's home_sci(), not in homesearch.c. The table is then only for what
+   is left: about 81 of the 545 words, and tools outside GCSE Maths that should stay above a form.
+   One check first: names that must stay on top (Exam Board, Statistics, an element, a file).
+
+Size, by Edexcel's 8.5 bytes a line: 80 lines are under 1 KB. An estimate; nothing was built.
+Not to be shared: Edexcel's words themselves. "Normal", "range", "parallel" and "sequence" lead to other tools at GCSE.
+
+## Tests
+
+- gcseboardtest 167 (16 new: the four places with three boards, Recursion with the board changed and after a restart), scitest 3084 (all four areas), gcsealgtest 44
+  (its search words with SIM_BOARD=2).
+- 42 suites run: no suite worse than main. Short of baseline as main is on this PC: nov3fix1test, v1giactest, v110searchtest, v200langtest, onbtest, v1hookstest.
+- One new compiler warning, for `gcse-fix`: sci_gcse_alg.inc:813 sets `z` and uses it in the same call (`al_ln(..., *(z = tx(t2)) == '-' ..., z)`). Which comes first is
+  up to the compiler, so the calculator may show other text than the simulator. Not touched here.
+
+## Size of CGOS.g3a
+
+| | bytes |
+|---|---|
+| gcse-board 9eb136ed | 3,024,732 |
+| gcse-all | 3,127,224 (18,504 under 3 MiB, 456,776 under 3,584,000) |
