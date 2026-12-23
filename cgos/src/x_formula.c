@@ -3385,6 +3385,7 @@ static void join_extra(void)
     work_n = o;
 }
 
+static expr_t *sig_row;                 /* "cos(180n)=(-1)^n", for the Working */
 static void show_work(void)
 {
     int fi = form - xf_forms;
@@ -3403,6 +3404,13 @@ static void show_work(void)
     if(work_n) {
         make_question();
         snprintf(working_title, sizeof working_title, "Working: %s", form->title);
+        expr_t **nr = sig_row && form->f == gp_f ? realloc(work_rows, (work_n + 1) * sizeof *nr) : NULL;
+        if(nr) {                            /* cos(180n)=(-1)^n first */
+            work_rows = nr;
+            memmove(nr + 1, nr, work_n++ * sizeof *nr);
+            nr[0] = sig_row;
+            sig_row = NULL;
+        }
         working_view(work_q, work_rows, work_n);
     }
     else eq_error("No Working", NULL, draw_result);
@@ -3597,11 +3605,33 @@ static void sigma_row(void)
     work_rows[0] = row;
 }
 
+/* a sin, cos or tan of whole half turns of n as the sign it is: cos(180n)=(-1)^n, sin(90(2n+1))=(-1)^n, cos(360n)=1.
+   half: 180 degrees in the unit; *was, *now: the first one replaced and what it is */
+static cx half_turns(cx a, int ns, cx half, cx *was, cx *now)
+{
+    int t = c_type(a);
+    if(c_n(a) < 1 || c_n(a) > 8 || c_free_of(a, ns)) return a;
+    if(t == C_FN && (c_kind(a) == F_SIN || c_kind(a) == F_COS || c_kind(a) == F_TAN)) {
+        cx s = cas_simplify(c_div(cas_diff(c_arg(a, 0), ns), half));
+        int64_t q;
+        if(cas_error || !c_integer(s, &q)) return a;
+        cx v = cas_trig_exact_values(cas_simplify(cas_subst(a, ns, c_int(0))));
+        if(q % 2 && c_kind(a) != F_TAN) v = c_mul(v, c_pow(c_int(-1), c_sym(ns)));
+        if(!*was) { *was = a; *now = v; }
+        return v;
+    }
+    cx p[8];
+    for(int i = 0; i < c_n(a); i++) p[i] = half_turns(c_arg(a, i), ns, half, was, now);
+    return t == C_ADD ? c_sum(p, c_n(a)) : t == C_MUL ? c_prod(p, c_n(a)) : t == C_POW ? c_pow(p[0], p[1]) : t == C_FN ? c_fn(c_kind(a), p[0]) : a;
+}
+
 /* 1: the Σ term filled a and r (lines logged); 0: no Σ term; -1: an error was shown */
 static int gp_sigma(void)
 {
     sig_n0 = -1;
     sig_a = 0;
+    if(sig_row) m2_free(sig_row);
+    sig_row = NULL;
     if(!cs[GP_TERM]) return 0;
     cx t = field_cx(GP_TERM);
     if(!t) { eq_error("Syntax ERROR", "Check the \xe5\x51 term", draw_form); return -1; }
@@ -3610,15 +3640,44 @@ static int gp_sigma(void)
     double f = isnan(cv[GP_FROM]) ? 1 : cv[GP_FROM];
     if(f != floor(f) || fabs(f) > 1000) { eq_error("Range ERROR", "n from: a whole number", draw_form); return -1; }
     cx n0 = c_int((int64_t)f);
+    /* cos(180n) (degrees; with \xe6\x4f in it, radians) is a sign: its series is geometric */
+    int unit = cas_angle_unit;
+    cas_angle_unit = cas_pi_in_trig(t) >= 0 || ev_angle == ANGLE_RAD ? 0 : ev_angle == ANGLE_DEG ? 1 : 2;
+    
+    if(cas_angle_unit) t = cas_trig_exact_values(t);            /* (cos(60))^n: 1/2 */
+    cx was = 0, now = 0, t0 = t;
+    t = half_turns(t, ns, cas_angle_unit == 0 ? c_sym(S_PI) : c_int(cas_angle_unit == 1 ? 180 : 200), &was, &now);
     cx a = cas_simplify(cas_subst(t, ns, n0));
-    cx r = cas_simplify(c_div(cas_subst(t, ns, c_add(c_sym(ns), c_int(1))), t));
+    cx r = c_is(t, 0) ? c_int(0) : cas_simplify(c_div(cas_subst(t, ns, c_add(c_sym(ns), c_int(1))), t));
+    if(!cas_error && !c_free_of(r, ns) && cas_angle_unit == 0 && cas_pi_in_trig(t) < 0) {     /* (180n typed in Radian) */
+        cx w2 = 0;
+        cas_angle_unit = 1;
+        half_turns(t0, ns, c_int(180), &w2, &now);
+        cas_angle_unit = unit;
+        cas_error = 0;
+        if(w2) { eq_error("Angle is Radian", "For degrees: SETTINGS, Angle, Degree", draw_form); return -1; }
+    }
+    cas_angle_unit = unit;
+    if(!cas_error && c_is(r, 0)) { eq_error("Every term is 0", "The sum is 0", draw_form); return -1; }
     if(!a || !r || cas_error) { cas_error = 0; eq_error("Math ERROR", "Check the \xe5\x51 term", draw_form); return -1; }
     if(!c_free_of(r, ns)) { eq_error("Not geometric", "term(n+1)/term(n) has n in it", draw_form); return -1; }
+    if(was && (sig_row = m2_new(NULL, 0, false))) {
+        cursor_t c = { sig_row, 0 };
+        expr_t *v[2] = { m2_new(NULL, 0, false), m2_new(NULL, 0, false) };
+        cas_show_lower = true;
+        for(int i = 0; i < 2 && v[i]; i++) {
+            cas_show(i ? now : was, v[i]);
+            m2_insert_expr(&c, v[i]);
+            m2_insert_string(&c, i ? c_free_of(now, ns) ? " for every n" : " (+ and - in turn)" : "=");
+            m2_free(v[i]);
+        }
+        cas_show_lower = false;
+    }
     cas_work_text("", "n=\x06" "0: a=\x06" "1=\x06" "2", (cx[]){ n0, shown_subst(t, ns, n0), a }, 3);
     cas_work_text("", "r=\x01" "term(n+1)\x02" "term(n)\x03" "=\x06" "0", (cx[]){ r }, 1);
     field_put(GP_A, a);
     field_put(GP_A + 1, r);
-    if(f >= 0 && f <= 9 && !c_free_of(t, 'N' - 'A')) { sig_n0 = (int)f; sig_a = a; }
+    if(f >= 0 && f <= 9 && !was && !c_free_of(t, 'N' - 'A')) { sig_n0 = (int)f; sig_a = a; }
     return 1;
 }
 

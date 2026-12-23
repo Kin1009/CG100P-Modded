@@ -42,6 +42,7 @@ extern char const *ev_reason;   /* plain-English cause of the last error, or NUL
 extern bool ev_calc_note;
 bool ev_trig_of_var(char const *f, char const *end, int var);
 int ev_calc_rad_begin(char const *f, char const *end, int var);
+int ev_sum_rad_begin(char const *f, char const *end, int var);      /* the same for Σ: only with π inside sin, cos, tan */
 void ev_calc_rad_note(double rad, double set, bool set_ok);
 #define EV_CALC_NOTE "Calculus: x in radians"
 

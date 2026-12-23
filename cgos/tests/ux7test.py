@@ -52,8 +52,10 @@ EV = [  # (angle, line, value with + on, note with + on, value with + off)
     ('deg', 'deriv(sin(x),0)', 1, True, 0.017453292519943299),
     ('rad', 'deriv(sin(x),0)', 1, False, 1),
     ('deg', 'deriv2(sin(x),%s)' % PI2, -1, True, None),
-    ('deg', 'sigma(sin(x),x,1,3)', 1.8918884196934453, True, 0.10468785938272832),
-    ('deg', 'sigma(sin(x),x,1,9,2)', None, True, None),
+    ('deg', 'sigma(sin(x),x,1,3)', 0.10468785938272832, False, 0.10468785938272832),       # (EDXFIX3: a sum is in the setting)
+    ('deg', 'sigma(sin(x),x,1,9,2)', None, False, None),
+    ('deg', 'sigma((3/4)^(x)*cos(180x),x,2,100)', 9 / 28, False, 9 / 28),                   # 9MA0/02 Oct21 Q9
+    ('deg', 'sigma((3/4)^(x)*cos(pi*x),x,2,100)', 9 / 28, True, None),                      # pi inside: radians
     ('deg', 'integ(cos(x),0,pi)', 0, True, None),
     ('deg', 'integ(x^2,0,1)', 1 / 3, False, 1 / 3),              # no trig: nothing changes, no note
     ('deg', 'integ(sin(30),0,1)', 0.5, False, 0.5),              # trig of a number, not of x: the setting
