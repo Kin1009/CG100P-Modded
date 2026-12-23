@@ -908,9 +908,11 @@ static bool form_key(int k)
 }
 
 /* the form's keys; true: Execute */
+static bool f_again;        /* V200STOP: the form was stopped with AC: Execute lit again, as Casio's other forms */
 static bool form_run(char const *title, fline_t *l, int n)
 {
-    f_title = title; f_line = l; f_n = n; f_sel = 0; f_top = 0; f_moved = false;
+    f_title = title; f_line = l; f_n = n; f_sel = f_again ? n : 0; f_top = 0; f_moved = false;
+    f_again = false;
     key_wait_release();
     while(1) {
         if(f_sel < f_top) f_top = f_sel;
@@ -1075,7 +1077,7 @@ static void sequence(void)
             if(bad) { rc = bad; break; }
         }
         free(y);
-        if(rc == EV_STOP) { error(rc, draw_form); continue; }
+        if(rc == EV_STOP) { error(rc, draw_form); f_again = true; continue; }
         if(sh_auto) sh_recalc();
         if(rc) { error(rc, draw_form); continue; }
         cc = c0; cr = r0; ranging = false;

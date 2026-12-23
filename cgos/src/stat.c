@@ -2288,7 +2288,7 @@ static void sg_screen(void (*how)(void))
     blank();
     status_bar();
     plot_graph(&graphs[drawn]);
-    if(!st3_full) tabs(graph_tabs());
+    if(!st3_full && !work_halted()) tabs(graph_tabs());
 }
 static void draw_graph(void) { sg_screen(gt_behind_graph); }
 

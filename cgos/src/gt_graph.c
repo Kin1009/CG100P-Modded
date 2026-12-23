@@ -2924,12 +2924,18 @@ static int find_zeros_now(int a, int b, int deriv, double *out, int max)
     }
     return n;
 }
+/* V200STOP: AC in a search that began from a menu: "Break" over the graph alone (measured), its values kept, so at once */
+static void solve_leave(int how)
+{
+    if(how && !work_on) gt_draw_bare();
+    work_leave(how);
+}
 static int find_zeros(int a, int b, int deriv, double *out, int max)
 {
     if(work_leaving) return 0;
     work_begin();
     int r = find_zeros_now(a, b, deriv, out, max);
-    work_leave(work_end());
+    solve_leave(work_end());
     return r;
 }
 
@@ -2976,7 +2982,7 @@ static int find_turns(int a, double *out, int max)
     if(work_leaving) return 0;
     work_begin();
     int r = find_turns_now(a, out, max);
-    work_leave(work_end());
+    solve_leave(work_end());
     return r;
 }
 
@@ -3113,7 +3119,7 @@ static double calc_area(int fi, double lo, double hi, bool *ok, bool *rad)
     if(work_leaving) return 0;
     work_begin();
     double r = calc_area_now(fi, lo, hi, ok, rad);
-    work_leave(work_end());
+    solve_leave(work_end());
     return r;
 }
 static void calc_rad_text(int x, int y) { gt_readout(x, y, 0x001f, EV_CALC_NOTE + 10); }   /* "x in radians" */
@@ -3223,7 +3229,7 @@ static int area_parts(int fi, double lo, double hi, double *x, double *part)
     if(work_leaving) return 0;
     work_begin();
     int r = area_parts_now(fi, lo, hi, x, part);
-    work_leave(work_end());
+    solve_leave(work_end());
     return r;
 }
 
@@ -3536,7 +3542,7 @@ static void gsolve_r(int kind, int fi)
             }
             tp = t; rp = r; okp = ok;
         }
-        work_leave(work_end());
+        solve_leave(work_end());
     }
     else {
         if(!gt_ask_number("\xE6\x47:", &v, -1, gt_draw_bare)) return;
@@ -3591,7 +3597,7 @@ static bool window_asymptote(int fi, double *ax)
     if(work_leaving) return false;
     work_begin();
     bool r = window_asymptote_now(fi, ax);
-    work_leave(work_end());
+    solve_leave(work_end());
     return r;
 }
 
@@ -3613,7 +3619,7 @@ static bool near_asymptote(int fi, double c, double h, double *ax)
     if(work_leaving) return false;
     work_begin();
     bool r = near_asymptote_now(fi, c, h, ax);
-    work_leave(work_end());
+    solve_leave(work_end());
     return r;
 }
 /* V110TRACE: near_asymptote's x as found (not rounded) */
@@ -4029,7 +4035,7 @@ static int eq_gsolve(int kind, int fi, int fb, double *xs, double *ys)
     eq_out = gs_piece;
     work_begin();               /* V200STOP */
     eq_walk(fi);
-    work_leave(work_end());
+    solve_leave(work_end());
     return gs_n;
 }
 

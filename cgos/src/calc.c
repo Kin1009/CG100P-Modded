@@ -2269,7 +2269,9 @@ static int stopped_line(int how, expr_t *e_line, char const *ascii, bool active,
     hist_err_cur.e = NULL;
     if(hist_quiet) return EV_STOP;
     if(off >= 0 && !m2_ascii_cursor(e_line, ascii, off, false, &hist_err_cur)) hist_err_cur.e = NULL;
+    no_cursor = true;                       /* (measured: no cursor behind "Break") */
     work_break(how, draw_screen);
+    no_cursor = false;
     if(active && hist_err_cur.e) cur = hist_err_cur;
     return EV_STOP;
 }
