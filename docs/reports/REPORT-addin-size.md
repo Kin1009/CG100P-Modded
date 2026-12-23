@@ -161,7 +161,8 @@ How it was checked:
 |---|---|---|
 | main 7c69c13c (PR 165) | 3,347,332 | 892,080 |
 | size3-gcse 8a5cceac: with gcse-final a0904086 | 3,620,016 | 937,952 |
-| ... and the statistics notes' code in a pack that shares the area (size3-notes 2927f1eb) | **3,614,988** | **928,432** |
+| ... and the statistics notes' code in a pack that shares the area (size3-notes 2927f1eb) | 3,614,988 | 928,432 |
+| all of it joined: gcse-join3 5767d406 | **3,623,192** | **929,488** |
 
 - **GCSE Maths' code** is in its pack as far as the area has room: the largest functions first, 40 of 355 (`/fit` in CMakeLists.txt).
 - **The statistics notes** had a pack of their own, for the text only. Now text and code share the area with the others: 5,028 bytes
@@ -184,6 +185,18 @@ gcse-join3 24a446e3: 3,622,908 bytes, fixed RAM 929,488. Six rounds each, as abo
 None was stale in the model of the caches or run before it was written back; with the cache instructions switched off the model complains.
 The reference is the same commit with no code in any pack. That is too long for the limit, so the Python interpreter's body was left out of it,
 in a throwaway tree only; the sessions don't open Python.
+
+gcse-join3 5767d406, the tip: 3,623,192 bytes, 9,960 under the limit, fixed RAM 929,488. The packs' functions, their lengths and addresses and
+the area's address are those of 24a446e3, and lib/'s functions have the same lengths (207 of 375 sections of lib/ and the loader moved in the
+ROM), so the five sessions above weren't repeated. The mixed session was, against a reference of the same commit:
+
+| session | pictures, all as the reference's | instructions run from the packs | stale, before write-back |
+|---|---|---|---|
+| mixed, 32 openings | 71 | 105,819 | 0, 0 |
+
+41 of its 42 checks pass. The other is the test's own: it wants the same result each time a form is opened, but in Hess: Same Products the
+keys step the R/P cell on from where it was left, so -229 and -611 take turns, in the reference and in the ordinary simulator too.
+latecodetest.py compares the first and third time only when it picks its forms; it should ask for the second as well.
 
 ### What a Python script gets
 
