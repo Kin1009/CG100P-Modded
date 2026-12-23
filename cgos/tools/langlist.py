@@ -181,6 +181,8 @@ def collect():
                 pieces = text.split('\n')           # a setting's choices
             elif text.count('|') and f in ('x_eqx.c', 'x_eqx_stats.h', 'x_basen.c', 'x_solve.c'):
                 pieces = text.split('|')            # a form's choices
+            if '\0' in text and f.startswith('sci_gcse'):
+                pieces = text.split('\0')          # g_fail: a refusal's two lines
             for p in pieces:
                 if not wanted(p, calls):
                     continue
