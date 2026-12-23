@@ -1832,7 +1832,7 @@ int cas_showthat(cx l, cx r, int s, double *where)
         bool same = !c_cmp(cas_expand(c_neg(n1)), cas_expand(n2)) && !c_cmp(cas_expand(c_neg(d1)), cas_expand(d2));
         cas_error = e0;
         /* EDXCALC: a bottom of 1-sin\xe5\xc2 is cos\xe5\xc2, said and written (the scheme's M1), and the other way round */
-        for(int f = F_SIN; cas_edx && f <= F_COS && c_type(d1) == C_ADD && c_n(d1) == 2; f++) {
+        for(int f = F_SIN; cas_edx && cas_edx() && f <= F_COS && c_type(d1) == C_ADD && c_n(d1) == 2; f++) {
             cx u = 0, k = 0;
             for(int i = 0; i < 2; i++) {
                 cx t = c_neg(c_arg(d1, i));
@@ -2042,7 +2042,7 @@ static cx statpts_(cx f, int s)
         if(!c_free_of(a, S_I) || cas_undefined_at(f, s, a)) continue;     /* UX3: x=0 from e^x/x's top (x^2-x): not in the domain */
         xs[nx++] = a;
     }
-    if(nx && cas_edx) {             /* EDXCALC: how it was solved: -2(x+1)(x-4) = 0 (Edexcel 9MA0/01 Jun24 Q5b: "calculator only" is not enough) */
+    if(nx && cas_edx && cas_edx()) {             /* EDXCALC: how it was solved: -2(x+1)(x-4) = 0 (Edexcel 9MA0/01 Jun24 Q5b: "calculator only" is not enough) */
         int e0 = cas_error;
         cx nu, de, c[4];
         frac_split(d1, &nu, &de);
@@ -2433,7 +2433,7 @@ cx cas_firstp(cx f, int s)
     cas_work("Divide by h:", shown(q));
     cx r = cas_simplify(cas_subst(q, H, ZERO));
     if(cas_error) return 0;
-    cas_work(!cas_edx ? "As h\xe6\x9e" "0:" : s == S_X ? "As h\xe6\x9e" "0: dy/dx=" : "As h\xe6\x9e" "0: gradient=", r);
+    cas_work(!(cas_edx && cas_edx()) ? "As h\xe6\x9e" "0:" : s == S_X ? "As h\xe6\x9e" "0: dy/dx=" : "As h\xe6\x9e" "0: gradient=", r);
     return r;
 }
 
@@ -4194,7 +4194,7 @@ cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
     if(k >= 2) {
         double a = c_float(vals[k - 2]), b = c_float(vals[k - 1]);
         if(fabs(a - b) < 1e-9 * (1 + fabs(b))) cas_work("The values have settled: the root to this accuracy", 0);
-        else if(cas_edx && isfinite(gd) && fabs(gd) < 1) {      /* EDXCALC: "it converges" beside a value that has not */
+        else if(cas_edx && cas_edx() && isfinite(gd) && fabs(gd) < 1) {      /* EDXCALC: "it converges" beside a value that has not */
             double y = b;
             int m = 0;
             for(; m < 2000 && isfinite(y); m++) { sv[s] = y; double z = cas_eval(g, sv); if(fabs(z - y) < 1e-11 * (1 + fabs(z))) { y = z; break; } y = z; }

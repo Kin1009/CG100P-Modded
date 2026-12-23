@@ -1051,7 +1051,6 @@ cx cas_rform(cx f, int s, int form, cx half)
 
 //--- CQ1: plain solve( on a trig equation; the angle unit for the engines -------------------
 
-bool cas_edx;
 int cas_angle_unit;                 /* 0 radians, 1 degrees, 2 gradians (cas_cmd.c sets it from Settings) */
 
 cx cas_trig_half(void)

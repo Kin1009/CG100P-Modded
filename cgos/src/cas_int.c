@@ -1304,6 +1304,15 @@ static int letters_defined(cx f, int s, double a, double b, bool *neg)
     }
     return ok == LT_POS ? 0 : ok || *neg ? 4 : 3;
 }
+/* 0^(N+1), from x^N at 0: its value hangs on the letter */
+static bool zero_pow(cx f)
+{
+    int t = c_type(f);
+    if(t == C_POW && c_is(c_arg(f, 0), 0)) return true;
+    if(t == C_NUM || t == C_SYM || t == C_FLT) return false;
+    for(int i = 0; i < c_n(f); i++) if(zero_pow(c_arg(f, i))) return true;
+    return false;
+}
 /* the answer against Simpson's rule with the sample letters in both */
 static bool letters_check(cx f, int s, cx total, double a, double b)
 {
@@ -1428,6 +1437,7 @@ cx cas_defint(cx f, int s, cx lo, cx hi, int *status)
     }
     total = cas_simplify(total);
     if(cas_error || !total) return 0;
+    if(nl && zero_pow(total)) { *status = 4; return 0; }
     if(nl && !ia && !ib && !letters_check(f, s, total, a, b)) return 0;
     if(nl && !negok) cas_work("For letters that are positive", 0);
     if(!ia && !ib && b - a <= 200 && !nl && cas_main_symbol(total) < 0) {
