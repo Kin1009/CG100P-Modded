@@ -168,7 +168,7 @@ for n, b in (('AQA', AQA), ('Edexcel', EDX), ('GCSE', GCSE)):
     check('%s: the Working starts with %s' % (n, 'Radius=' if f else 'Given='), ('Radius=5' in j(r), 'Given=5' in j(r)) == (f, not f), j(r))
     r = run(IND + ['DOWN'] * (6 if b == EDX else 1) + ['EXE'], b)      # (Edexcel's form has five rows more)
     check('%s: Independent and one probability: the message' % n, 'Missing Value' in r['t'] and ('Independent: give one more' in j(r)) == f, j(r))
-    p = subprocess.run([SIM, '--cas', 'factor(sin(X/2)^2)'], capture_output=True, env=dict(os.environ, SIM_CASTEXT='1', SIM_BOARD=str(b)))
+    p = subprocess.run([SIM, '--cas', 'factor(sin(X/2)^2)'], capture_output=True, env=dict({k: v for k, v in os.environ.items() if not k.startswith('SIM_')}, SIM_CASTEXT='1', SIM_BOARD=str(b)))
     check('%s: the square of sin(x/2) %s' % (n, 'in brackets' if f else 'as it was'), (p.stderr.split(b'\n')[0][:1] == b'(') == f, ascii(p.stderr[:60]))
 #--- 6. the frames -------------------------------------------------------------------------------------------------------
 FR = 'gcseboard_frames'
