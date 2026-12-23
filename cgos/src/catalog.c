@@ -1233,6 +1233,9 @@ static cat_screen_t const screens[] = {
        last, so no row before it moves. Not "region" or "shaded" (Area's: "area of the shaded region") */
     { "Circle, Inequality  Function tab", "circle circles ellipse implicit relation inequality inequalities", SC_SAY, 0, 0,
       "Graph&Table, Function tab: type", "x\xe5\xc2+y\xe5\xc2=9, = SHIFT (, < CATALOG" },
+    /* V110MATHS3: "shade the region that satisfies" (7357/3 Jun24 Q7a): the overlap alone is a setting of the OS */
+    { "Inequalities Drawn  Graph", "satisfies satisfied inequalities inequality", SC_SAY, 0, 0,
+      "Graph&Table: type y<2x+1", "(< CATALOG), SETTINGS 4 Intersection" },
     /* V110LEARN: Database > Formulae: AQA's formulae, what must be known, the unit circle, the exact values;
        last, so no row before it moves. Keys only, every word of the query one of them and one a lead word (before
        the |): "values", "circle", "iterative formula" keep the rows they had first (opt1test's novice keys) */
@@ -1646,6 +1649,11 @@ static struct { int8_t type; char const *label, *words; } const clues[] = {
     { XS_SUVAT, 0, "speed|velocity acceleration constant displacement distance time travel ball rest seconds straight particle graph" },
     { XS_VARACC, 0, "displacement|velocity acceleration expression time terms particle moves moving distance speed position seconds" },
     { XS_MODEL, 0, "model modelled population predict january|year years temperature estimate growth log against plot straight fit constants value minutes likely long context days" },
+    { XS_P3MODEL, 0, "initially temperature|model modelled equation maximum predicted value minutes hours constant find formula" },     /* V110MATHS3 */
+    { XS_P3VENN, 0, "venn|diagram region regions probability event" },
+    { XS_P3TABLE, 0, "|table probability probabilities events selected random event independent" },
+    { XS_P3PICK, 0, "coins counters replacement|random probability both type same bag box colour places" },
+    { XS_P3DATA, 0, "outlier outliers summarised|mean standard deviation data calculate sample compare" },
     { XS_DE, 0, "differential dt|rate proportional solve equation time terms model" },
     { XS_RATES, 0, "rate dv dh dr|increasing decreasing change volume radius depth height" },
     { XS_SECTOR, 0, "sector arc segment|radians minor subtended perimeter angle area centre" },
@@ -1829,11 +1837,56 @@ static __attribute__((noinline)) int home_tail(char const *home_q, uint16_t *fou
    a row by its label (a screen here, HOME's, a setting) */
 #define AT_HOME 0x100                       /* only HOME's search and Solve a Question's, not Calculate's */
 static struct { char const *words, *not, *label; int16_t type; } const means[] = {
+    /* V110MATHS3: AQA 7357/3's own words */
+    { "large data", "", 0, XS_P3LDS },
+    { "normal distribution", "test hypothesis evidence sum total", 0, XS_NORMAL },
+    { "region inequalities", "argand complex locus loci", "Inequalities Drawn", 0 },
+    { "shade label", "argand complex locus loci area", "Inequalities Drawn", 0 },
+    { "two way", "", 0, XS_P3TABLE },
+    { "table probabilities", "discrete distribution variable binomial", 0, XS_P3TABLE },
+    { "probability table", "discrete distribution variable binomial", 0, XS_P3TABLE },
+    { "venn", "", 0, XS_P3VENN },
+    { "venn", "", "\xe6\xc4 \xe6\xc3 ' |", 0 },
+    { "same type", "", 0, XS_P3PICK },
+    { "same colour", "", 0, XS_P3PICK },
+    { "without replacement", "", 0, XS_P3PICK },
+    { "put back", "", 0, XS_P3PICK },
+    { "put back", "", "At least 1 =", 0 },
+    { "diagram", "tree box scatter histogram force forces argand cumulative", 0, XS_P3VENN },
+    { "outlier", "scatter correlation regression", 0, XS_P3DATA },
+    { "summarised data", "", 0, XS_P3DATA },
+    { "compare mean", "", 0, XS_P3DATA },
+    { "sum x", "series term geometric arithmetic", 0, XS_P3DATA },
+    { "convergent", "sequence", "Geometric Series", 0 },
+    { "subsequent", "", "Geometric Series", 0 },
+    { "previous", "correlation test hypothesis mean", "Geometric Series", 0 },
+    { "suitable normal", "test", 0, XS_P3DATA },
+    { "normal distribution model", "test hypothesis", 0, XS_NORMAL },
+    { "probability weight", "", 0, XS_NORMAL },
+    { "probability height", "", 0, XS_NORMAL },
+    { "probability mass", "function", 0, XS_NORMAL },
+    { "probability length", "", 0, XS_NORMAL },
+    { "probability diameter", "", 0, XS_NORMAL },
+    { "probability time", "first times", 0, XS_NORMAL },
+    { "lifetime", "", 0, XS_NORMAL },
+    { "proportion", "hypothesis test evidence sample directly inversely rate", 0, XS_NORMAL },
+    { "standard deviation number", "", 0, XS_BDIST },
+    { "random variable mean variance", "discrete table density continuous", 0, XS_BDIST },
+    { "product moment", "regression residual hypothesis test", "Correlation r", 0 },
+    { "removed", "", 0, XS_P3DATA },
+    { "equation curve", "tangent normal parametric circle area stationary line sketch translated stretch cartesian", 0, XS_DE },
+    { "radioactive", "", 0, XS_MODEL },
+    { "temperature", "correlation normal standard hypothesis", 0, XS_P3MODEL },
+    { "modelled equation", "distribution differential", 0, XS_P3MODEL },
+    { "model", "modelled formula equation temperature normal binomial distribution probability modelling assumption explain comment accurate realistic", 0, XS_MODEL },
     { "circle", "unit sector arc segment theorem quadrant horizontal vertical", 0, XS_CIRCLE },
     { "chord", "sector arc gradient", 0, XS_CIRCLE },
     { "cuts axis", "area", 0, XS_CIRCLE },
     /* V110MATHS2: AQA 7357/2's own words */
     { "stationary point", "implicit parametric tangent normal", 0, XS_STAT },
+    { "set values k", "", 0, XS_DISC },
+    { "set values p", "probability", 0, XS_DISC },
+    { "set values x", "", "solve()", 0 },
     { "differentiate", "equation rate implicit parametric principles integrate velocity vector acceleration induction", 0, XS_STAT },
     { "raphson", "", 0, XS_ROOT },
     { "cartesian equation", "polar complex vector plane line circle locus", 0, XS_PARAM },
@@ -2230,7 +2283,7 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
     /* V200PAPERS: a note that says where a screen is opens nothing: after the first row that does ("trig equation") */
     int at = 0;
 #define NOTE(it) ((it) >= SCREEN0 && (it) < SCREEN0 + NSCREENS && screens[(it) - SCREEN0].kind == SC_SAY)
-    while(at < n && NOTE(found[at])) at++;
+    while(at < n && (NOTE(found[at]) || (at && FURTHER(found[at])))) at++;
     /* and a type of Solve a Question whose whole name was typed comes before a command to type ("stationary points": not statpts()) */
     for(int t = 0; n && found[0] < CAT_ITEMS && t < xs_shown(); t++) {
         char const *l = xq_solve_name(t);
@@ -2794,7 +2847,7 @@ static char const *const solve_keys[XS_N] = {
     /* V110MATHS2 */
     [XS_VTGRAPH] = "velocity time graph speed displacement distance area trapezium gradient acceleration returns starting",
     [XS_FUNC] = "function functions domain range inverse composite one many f g gf fg",
-    [XS_DISC] = "discriminant quadratic roots real equal distinct repeated touches intersect meets values range",
+    [XS_DISC] = "discriminant quadratic roots real equal distinct repeated touches meets values range",
     [XS_PROOF] = "prove proof contradiction counter example counterexample disprove integer integers odd even multiple prime primes rational irrational statement true false exhaustion largest smallest infinitely",
     [XS_INTGIVEN] = "integral integrals given value find f x dx",
     [XS_STRINGS] = "strings string two hangs hanging hung ceiling tension tensions longer shorter equilibrium inextensible light mass resolve",
@@ -2804,6 +2857,13 @@ static char const *const solve_keys[XS_N] = {
     [XS_VMOVE] = "motion move moves moving vector vectors i j velocity position speed constant acceleration displacement distance direction bearing time particle boat ship travels directly east north unit",
     [XS_FACTOR] = "factor theorem polynomial cubic factorise fully show factors root roots one real unknown constants remainder p x",
     [XS_ASSUME] = "assumption assumptions assume assumed modelling model limitation limitations explain comment unreliable reliable reason refine refinement improve criticise state why appropriate validity valid mistake extrapolation string rod particle light inextensible smooth uniform",
+    /* V110MATHS3 */
+    [XS_P3TABLE] = "two way table probability probabilities events event selected chosen random given not both either neither independent independence row column totals conditional",
+    [XS_P3PICK] = "picked pick selected chosen taken random two three coins counters balls sweets bag box replacement replaced puts back without same type colour different tree diagram at least one given probability",
+    [XS_P3VENN] = "venn diagram sets events regions only at least two none given not probability independent independence circles survey own",
+    [XS_P3DATA] = "mean standard deviation variance outlier outliers sigma x summarised data compare comparison spread average interquartile range quartile quartiles median suitable normal frequency sample",
+    [XS_P3MODEL] = "model modelled equation formula given initial initially time temperature maximum limit long run constant k value within rate exponential population predicted",
+    [XS_P3LDS] = "large data set cars car make region emissions co2 knowledge claim error extract missing",
     /* V110FMPURE */
     [XS_FZ] = "complex number numbers modulus argument conjugate real imaginary part form polar exponential express argand",
     [XS_FZEQ] = "complex equation root roots solve conjugate sixth fifth fourth cube unity modulus argument exponential form quartic cubic argand",
