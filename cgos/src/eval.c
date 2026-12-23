@@ -1022,8 +1022,10 @@ static value_t power(void)
     value_t b = postfix();
     if(*p == '^') {
         p++;
+        bool neg = false;                       /* V110KEYS (measured): 2^-3 on a one-line field, 2^--3 and 2^+3 too */
+        for(; *p == '-' || *p == '~' || *p == '+'; p++) neg ^= *p != '+';
         value_t e = power();
-        return v_pow(b, e);
+        return v_pow(b, neg ? v_neg(e) : e);
     }
     return b;
 }
@@ -1629,7 +1631,12 @@ static bool ec_postfix(void)
 static bool ec_power(void)
 {
     if(!ec_postfix()) return false;
-    if(*p == '^') { p++; return ec_power() && ec_step(EC_POW, 0, 0, 2, 1); }
+    if(*p == '^') {
+        p++;
+        bool neg = false;                       /* (as power()) */
+        for(; *p == '-' || *p == '~' || *p == '+'; p++) neg ^= *p != '+';
+        return ec_power() && (!neg || ec_step(EC_NEG, 0, 0, 1, 1)) && ec_step(EC_POW, 0, 0, 2, 1);
+    }
     return true;
 }
 static bool ec_unary(void)

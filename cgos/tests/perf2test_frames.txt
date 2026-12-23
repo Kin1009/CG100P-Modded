@@ -20,7 +20,7 @@ trig solve CATALOG BACK ea01091210a25a67
 trig solve VARIABLE BACK ea01091210a25a67
 trig solve power typed 651b68ba17979965
 formula solver fraction typed 30985d88005c19f8
-polynomial cell long eeee2caf945a194d
+polynomial cell long 6bc741994935ab7f
 solver line long cf65de1dc3ad557a
 solver x2=2 exact 63e79ebee0c47963
 solver x2=2 + off 4bc8d548d0c79790

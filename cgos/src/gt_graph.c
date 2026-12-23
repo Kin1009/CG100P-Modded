@@ -884,8 +884,8 @@ static void mark_place(int i, bool *left, int8_t *dy)
         if(least < 0 || n < least) { least = n; *left = l; *dy = ord[k].dy; }
     }
 }
-/* the point (x, y) of graph fi kept, its coordinates to be placed */
-static void mark_add(int fi, double x, double y)
+/* the point (x, y) kept, its coordinates to be placed */
+static void mark_add(double x, double y)
 {
     if(gt_nmark >= NMARK) return;
     double h = (gt_xmax - gt_xmin) / (GX1 - GX0), hy = (gt_ymax - gt_ymin) / (GY1 - GY0);
@@ -1998,7 +1998,7 @@ void gt_trace(void)
         if(k == K_OK && gt_nmark < NMARK) {
             bool ok;
             double y = gt_fval_any(tr.fi, tr.x, &ok);
-            if(ok) mark_add(tr.fi, tr.x, y);
+            if(ok) mark_add(tr.x, y);
         }
         int typed = popup_value_key(k);     /* V110AUDITGRAPH (measured): every key that types: SHIFT 7 is π, not 7 */
         if(typed < 0) continue;
@@ -2187,6 +2187,7 @@ char const *(*gt_form_check)(double *v);    /* V110G3D: a value that can't be: i
 bool gt_form_edit(char const *label, double *v)
 {
     int first = popup_typed;
+    bool thin = false;                  /* V110KEYS (measured): the old value's ×10 is the thin one */
     expr_t *e = m2_new(NULL, 0, false);
     if(first < 0) {
         cursor_t c = { e, 0 };
@@ -2200,10 +2201,11 @@ bool gt_form_edit(char const *label, double *v)
         }
         else ev_num_text(*v, *v < 0 ? 13 : 14, (char)0x87, old, sizeof old);     /* (V110G3D, measured: 3.1415926535898: 15 places) */
         m2_insert_string(&c, old);
+        thin = strchr(old, 0x0F) != NULL;
         first = -2;
     }
     bool ok;
-    while((ok = popup_input(label, e, gt_behind_form, first))) {
+    while(m2_value_line = thin, ok = popup_input(label, e, gt_behind_form, first), m2_value_line = false, ok) {
         if(m2_empty(e)) { first = -1; continue; }       /* V110DYNA (measured): EXE on nothing does nothing */
         char ascii[128];
         double val;
@@ -4062,7 +4064,7 @@ found:
         show_result(fi, xs[cur], ys[cur], names[kind]);
         int k = key_wait();
         if(k == K_BACK || k == K_AC || k == K_HOME) break;
-        if(k == K_OK || k == K_EXE) mark_add(fi, xs[cur], ys[cur]);       /* (V110AUDITGRAPH, measured: EXE too; the point stays on the graph) */
+        if(k == K_OK || k == K_EXE) mark_add(xs[cur], ys[cur]);       /* (V110AUDITGRAPH, measured: EXE too; the point stays on the graph) */
         if(k == K_RIGHT && cur < n - 1) cur++;
         if(k == K_LEFT && cur > 0) cur--;
         /* EZ2 (+ on): TOOLS > Show Working on a Root, Maximum, Minimum, Intersection or

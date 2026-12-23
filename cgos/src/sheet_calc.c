@@ -224,6 +224,25 @@ static int value_after(char const *t, int i)
     return i;
 }
 static void roots_ascii(char *out, int size);
+/* V110KEYS (measured in Spreadsheet and Distribution): powers on one line go left to right, 2^3^2 is 64 (the evaluator's
+   own a^(b)^(c), of nested templates, is a^(b^c)): each but the last gets brackets */
+static void powers_ascii(char *out, int size)
+{
+    for(int i = 0; out[i]; i++) {
+        if(out[i] != '^') continue;
+        int j = i + 1;
+        while(out[j] == '~' || out[j] == '-' || out[j] == '+') j++;
+        int a = value_before(out, i), b = value_after(out, j), len = strlen(out);
+        while(!strncmp(out + b, "^(+", 3)) b = value_after(out, b + 1);      /* (² and ⁻¹ go first: 2^3² is 512) */
+        if(a == i || b == j || out[b] != '^' || len + 3 > size) continue;
+        memmove(out + b + 2, out + b, len - b + 1);
+        memmove(out + a + 1, out + a, b - a);
+        out[a] = '(';
+        out[b + 1] = ')';
+        i = b + 1;                              /* (the next ^ is at b + 2) */
+    }
+    for(char *m; (m = strstr(out, "^(+")); ) memmove(m + 2, m + 3, strlen(m + 2));
+}
 
 /* V110AUDITMATHS (measured in Spreadsheet, Statistics, Equation and Financial): after an error the cursor is where the
    reading stopped, as in Calculate; a line that is a value, only not the kind asked for, has it at its end */
@@ -269,7 +288,7 @@ bool sh_decimal(expr_t const *e)
 void sh_ascii(expr_t const *e, char *out, int size)
 {
     /* V110KEYS (measured): ×10 with no number before it is a Syntax ERROR */
-    for(int i = 0; i < e->n && !os_extras; i++) {
+    for(int i = 0; i < e->n && !os_extras && !set_x10_sci(); i++) {      /* (×10 Key on Sci Notation: ×10 3 alone is 1000) */
         if(e->it[i].kind != IT_CHAR || e->it[i].code != 0x0F) continue;
         int p = i ? e->it[i - 1].code : 0;
         if(!i || e->it[i - 1].kind != IT_CHAR || !((p >= '0' && p <= '9') || p == '.')) { snprintf(out, size, ")"); return; }
@@ -301,6 +320,7 @@ void sh_ascii(expr_t const *e, char *out, int size)
         out[n++] = ')'; out[n++] = ')';
         strcpy(out + n, t + (c - at - 2));
     }
+    powers_ascii(out, size);
 }
 
 /* V110AUDITMATHS: 3 x-th root 8: the value on its left as for a fraction, one value on its right (2^3 root 8 is 8^(1/8), 3 root 2^3 is

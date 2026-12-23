@@ -358,6 +358,7 @@ void settings_angle_toggle(void)
 }
 
 extern uint8_t settings_default_angle, settings_default_lower;
+bool set_x10_sci(void) { return set_x10() == 1; }
 void settings_reset_setup(void)
 {
     for(int a = 0; a < SA_APPS; a++)

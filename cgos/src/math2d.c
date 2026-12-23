@@ -220,12 +220,14 @@ static void bracket_skip(uint16_t code)
 }
 
 bool m2_value_line;                     /* V110KEYS: math2d.h */
+bool set_x10_sci(void) __attribute__((weak));   /* (harnesses build without settings.c) */
 /* A character or token; brackets turn blue in the input line */
 static int glyph(int x, int y, uint16_t code, int small)
 {
     int adv = small ? SMALL_ADV : BIG_ADV, dx = 0;
     if(code == 0x0F) {                  /* EZ1: the ᴇ mark is drawn as the small ×10 (×10 Key: Sci Notation) */
-        bool typed = !small && blue_brackets && !m2_value_line;       /* V110KEYS (measured): in a typed line it is the ×10 of 2×10□ */
+        bool typed = !small && blue_brackets && !m2_value_line && !(set_x10_sci && set_x10_sci());
+        /* V110KEYS (measured): in a typed line it is the ×10 of 2×10□; with ×10 Key on (2) Sci Notation the thin one */
         glyph1(x, y, typed ? 0xE6F4 : 0xE6FB, small);
         glyph1(x + adv, y, typed ? 0xE6F5 : 0xB5, small);
         return 2 * adv;
@@ -1792,6 +1794,8 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
             if(it->code == 0xB8 && m2_frac_mark) s = "`v";     /* V110AUDITMATHS: the x-th root sign of a one-line field */
             /* V110AUDITMATHS: 3² with 5 after it is no 3^25 (a Syntax ERROR, as on the OS) */
             if(it->code == 0xE5C2 && i + 1 < e->n && e->it[i + 1].kind == IT_CHAR && ((e->it[i + 1].code >= '0' && e->it[i + 1].code <= '9') || e->it[i + 1].code == '.')) s = "^(2)";
+            if(m2_frac_mark && it->code == 0xE5C2) s = "^(+2)";     /* V110KEYS: a one-line field: before the ^ to its left (sheet_calc.c) */
+            if(m2_frac_mark && it->code == 0xE5CA) s = "^(+-1)";
             if(s) n = put(out, n, size, s);
             else if(it->code < 0x80) { char t[2] = { (char)it->code, 0 }; n = put(out, n, size, t); }
             else n = put(out, n, size, "?");

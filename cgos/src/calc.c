@@ -1623,13 +1623,16 @@ static void do_action(action_t const *a)
         /* A power straight after a power. Casio's OS ignores the key (3 x² x²
            stays 3²). CG100+ raises the whole power, written with the brackets
            Casio itself needs for it: (3²)², then the new exponent. (V110AUDITGRAPH: an extra: + off, ignored) */
-        if(!os_extras) return;
+        bool e10 = cur.pos > 1 && cur.e->it[cur.pos - 2].kind == IT_CHAR && cur.e->it[cur.pos - 2].code == 0xE6F5;
+        if(!os_extras && !e10) return;          /* (V110KEYS, measured: 2×10^3 can be raised; EXE brackets it) */
         int s0 = m2_operand_start(cur.e, cur.pos);
         cursor_t c = { cur.e, cur.pos };
-        m2_insert_char(&c, ')');
-        c.pos = s0;
-        m2_insert_char(&c, '(');
-        cur.pos += 2;
+        if(os_extras) {
+            m2_insert_char(&c, ')');
+            c.pos = s0;
+            m2_insert_char(&c, '(');
+            cur.pos += 2;
+        }
     }
     if((a->kind == A_POW2 || a->kind == IT_POW) && !has_base()) {
         m2_insert_template(&cur, IT_POWB);               /* cursor in the base box */
@@ -3251,7 +3254,7 @@ bool keypad_type(cursor_t *c, int k)
     if((keypad_line && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_FRAC || k == K_SQRT || k == K_EXP || k == K_EXP10))
         || (keypad_flat && m == MOD_NONE && k == K_EXP10)) {      /* (V110KEYS, measured: x10 is a character on every flat line) */
         mod = m == MOD_ALOCK ? MOD_ALOCK : MOD_NONE;
-        m2_insert_string(c, k == K_FRAC ? "\xbb" : k == K_SQRT ? "\x86(" : k == K_EXP ? "e^(" : "\x0f");
+        m2_insert_string(c, k == K_FRAC ? "\xbb" : k == K_SQRT ? "\x86(" : k == K_EXP ? "e^(" : set_x10() == 0 ? CH_MUL "10^" : "\x0f");      /* (V110KEYS, measured: ×10 Key on Power) */
         return true;
     }
     if(m == MOD_SHIFT || m == MOD_ALOCK_SHIFT) a = lookup(shifted, sizeof shifted / sizeof *shifted, k);

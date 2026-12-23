@@ -159,6 +159,7 @@ static inline int set_get(int item) { return set_v[item]; }
 #define set_fracmixed() set_v[SI_FRAC]        /* Fraction Result: a b/c */
 #define set_pirt()      set_v[SI_PIRT]
 #define set_x10()       set_v[SI_X10]
+bool set_x10_sci(void);         /* it is on (2) Sci Notation, for math2d.c */
 #define set_simplify()  set_v[SI_SIMPLIFY]    /* 1 Manual */
 
 /* The names Calculate uses (lvalues) */
