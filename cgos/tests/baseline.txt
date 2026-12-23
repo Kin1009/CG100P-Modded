@@ -162,10 +162,6 @@ v200boottest 137 137
 v200countrytest 1522 1522
 v200snaptest 52 52
 scitest 512 512
-lettertest 1988 1988
 edxstatstest 74 74
-lettertest 1812 1812
-edxmechtest 127 127
-edxmechtest 128 128
 lettertest 1894 1894
 edxmechtest 132 132
