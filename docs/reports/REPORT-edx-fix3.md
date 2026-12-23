@@ -92,8 +92,9 @@ Series had no wrong answer. Geometric Series did (AQA and Edexcel alike: these a
 
 ## Slimmer
 
-b169f447 was 3,397,132 bytes, 35,812 over main b72221cc (3,361,320). Now 3,379,760: 17,372 less, 18,440 over main; fixed memory +4,720 bytes over 815472da. All of the difference was code: the LATE files' code is
-stored as it is (their texts are deflated).
+b169f447 was 3,397,132 bytes, 35,812 over main b72221cc (3,361,320). Then 3,379,760: 17,372 less, 18,440 over that main. With PR 158
+merged: 3,383,832, 18,432 over main 4cf36737 (3,365,400); fixed memory 580,664, 3,352 over it. Nearly all of the saving is code: the
+LATE files' code is stored as it is (their texts are deflated).
 
 - Solve a Question, Mechanics, the algebra types: 10,208. shortcall.h sends calls with a usual constant (a buffer's size, a small
   whole number, false) to twins with fewer arguments, no call rewritten; x_solve.c's inliner left to itself chose 9 KB worse
