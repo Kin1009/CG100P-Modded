@@ -6,6 +6,7 @@
 #include "math2d.h"
 enum { AL_X = S_X };         /* (x among the letters; sci.h has S_X for the times sign) */
 #include "sci.h"
+#include "osfont.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdio.h>

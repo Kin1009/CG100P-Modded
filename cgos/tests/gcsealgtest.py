@@ -2,8 +2,9 @@
 """GCSE Maths, algebra: what scitest.py does not see. The questions' words lead to the forms; factor( with several letters, Identity
 Check that finds a and b, and solve( with a double inequality (June 2022 to 2024 papers: edx 2H Q1c, 3H Q15a, 2H Q4; aqa 2H Q8);
 the number line's open and filled ends. Prints 'passed N of M'."""
-import io, os, re, sys
+import io, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sciplay
 from sciplay import LET, expression, plain, play, sim
 from PIL import Image
 passed = total = 0
@@ -59,10 +60,17 @@ check('-4<=x<1: filled, open', ends('-4\u2264x<1') == [True, False], ends('-4\u2
 # a refusal says the true reason, and a working never shows a value it does not reject (December 2026's hunt)
 def said(form, typed, grid=None): a, work, err, k = play(form, [tuple(x.strip().split('=', 1)) for x in typed.split(';') if x.strip()], grid, subject='GCSE Maths'); return plain(err), [plain(w) for w in work]
 for form, typed_, want in (('Functions f, g, fg', 'f(x)=#{x-5}; Work out=f(1)', 'No value there'), ('Straight Line', 'Points on it=(1,2),(3,8),(5,14)', 'Too many points'),
-    ('Two Equations', 'Equation 1=y={6}/{x}; Equation 2=y=x+1', 'A letter in a denominator'), ('Cone', 'Slant=10; Volume=168', 'Type the radius too'), ('Recurring Decimal', 'Digits before=2; Digits that=7', 'Type it with its point'),
+    ('Cone', 'Slant=10; Volume=168', 'Type the radius too'), ('Recurring Decimal', 'Digits before=2; Digits that=7', 'Type it with its point'),
     ('Sine Rule', 'Side a=9.4; Angle A=110; Side b=9.4', 'No triangle has these values')):
     e = said(form, typed_)[0]
     check('%s: %s is refused with %r' % (form, typed_, want), want in e, e)
+e = said('Factorise', 'Expression=πR^2-πr^2')[0]
+check('R and r are one letter: said so', 'the same letter' in e, e)
+e = said('Expand Brackets', 'Expression=(a+b+c)^4')[0]
+check('a line too long for its buffer is refused in words', 'Too long to show here' in e, e)
+if 'return false' not in open(os.path.dirname(os.path.abspath(__file__)) + '/../src/gcse_on.h').read():     # once the GCSE board is connected
+    r = subprocess.run([sciplay.SIM, '--cas', 'fixedpt({3}/{x+2},1,8)'.replace('{', '(').replace('}', ')')], env=dict(os.environ, SIM_BOARD='2', SIM_WORK='1'), capture_output=True).stderr.decode('latin1')
+    check('Fixed-Point Iteration with GCSE: no gradient, no diagram', 'settle' in r and "g'" not in r and 'diagram' not in r, r)
 w = said('Algebraic Fractions', 'Expression={x+1}/{3}')[1]
 check('one fraction with a number below: nothing over 1', w and not any('/{1}' in x for x in w), w)
 # a value set and used in one call: C leaves the order open, the simulator's compiler goes right to left and the calculator's left to right

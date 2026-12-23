@@ -1,7 +1,7 @@
 # GCSE Maths: faults found by two hunts, December 2026 (branch gcse-fix)
 
 An independent checker played 879 cases on the number, geometry and statistics forms and the Triangle tool. Our own hunt played 489 on the
-22 algebra forms: about a third checked by SymPy in the script, the rest read by eye against worked values. Nobody independent has checked the algebra forms.
+22 algebra forms: about a third checked by SymPy in the script, the rest read by eye against worked values. The algebra forms were checked independently later: see the last section.
 Cases: `sci_gcse_*_cases.py` (last block of each), `gcsealgtest.py`, `v200triangletest.py`. They fail on 462f3d6b, except three that guard what was right.
 
 ## The checker's faults
@@ -35,7 +35,7 @@ Not faults: Fraction 5/0 does show Math ERROR (the replay closes the box); "How 
 - Wrong reasons on refusals: f(1) of a negative root, three points on a line, a letter in a denominator, an iteration that divides by 0.
 - Brackets round negatives in averages, IQR, box plot, powers and differences.
 
-Still refused, with a plain message: y=6/x in Two Equations (type xy=6), two curves together, cubes as a sequence from four terms.
+Still refused, with a plain message: two curves together, cubes as a sequence from four terms.
 
 ## Seen on every board
 
@@ -49,3 +49,22 @@ the new value (seen in the SH code), so no screen was wrong. It was the only one
 That warning can't see order inside called functions, so the simulator was also built with clang, which takes arguments left to right as the
 calculator does: 6449 questions on the GCSE forms, no difference in answers, working or messages.
 Outside the GCSE files: `gt_graph.c` `et_e()`, `(g -= a) == g`. Not changed. In the SH code it does what it means to (is g a number).
+
+## The independent algebra hunt (1,782 cases on 4918bc2b)
+
+Cases: `sci_gcse_alg_cases.py` (block "of that hunt"), `gcsealgtest.py`, `solveidtest.py`.
+
+- solve( on an identity said "No Solution" or listed false roots. Mended on its own branch (solve-fix) and copied here.
+- Expand (x+y)^5: `draw_rows()` in sci.c copied an answer of up to 64 characters into 34. Bounded. A text that is cut anywhere now refuses:
+  "Too long to show here". An answer wider than the screen is given as the last line of the working.
+- Sequence with Letters: roots that make a term 0, and terms after the third, are checked. (2/3)^(n-1) has its brackets; 2a=7 goes on to 7/2; no "-0".
+- Working: the common factor and sign stay on every line of Factorise; (2x+1)/(x-3)=x/2 shows the quadratic and exact roots; (5/4)^2 has brackets;
+  Fixed-Point Iteration with GCSE says whether the values settle, without |g'| or cobweb.
+- No longer refused: 4/x=x+1 as x=4/(x+1), denominators that share a number, (x+a)(x+b)=x^2+7x+12, both roots with the turning point, x^6-9,
+  2 pi r^2+2 pi r h, y=6/x with a line, x, x+4, x+8, 20.
+
+Sanitizers (address, undefined) over the three hunts and six suites: on 4918bc2b only the Expand overflow; on the mended code nothing.
+
+Still refused, with a plain message: sin and cos in Move a Graph and Letters from Points (the box comes on leaving the field; the replay closes it), and 2^x
+as both equations. Not done: surd pairs in Two Equations are decimals only;
+cubes and fractions as sequences; Identity with three letters; Prove a^2-b^2 for odd numbers is a multiple of 8.

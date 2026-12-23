@@ -188,6 +188,7 @@ void sci_ans(char const *name, double v, char const *unit, int sf);
 void sci_ans_in(char sym, char const *name, double v);  /* v (in the equations' unit) in the unit picked on sym's row; name NULL: the row's */
 void sci_conv(char const *syms);            /* the lines that convert these rows' values ("uvs") */
 void sci_ans_text(char const *name, char const *text);
+extern bool sci_over;                      /* a text did not fit its buffer: the result is refused, never shown cut off */
 bool sci_fail(char const *l1, char const *l2);      /* returns false */
 bool sci_failed(void);                      /* sci_fail was called */
 bool sci_solve_eqs(void);                   /* the form's equations, their lines and answers */

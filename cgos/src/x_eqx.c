@@ -4435,7 +4435,7 @@ static bool run_cmd(char const *cmd)
     }
     for(int i = 0; i < cas_work_n() && (which == X_TRAP || which == X_FIXED || which == X_NEWTON); i++) {
         char const *l = cas_work_label(i);
-        if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram") || strstr(l, "in radians"))) add_text(l, true);
+        if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram") || strstr(l, "in radians") || (gcse_on() && (strstr(l, " settle ") || strstr(l, " settle:"))))) add_text(l, true);
     }
     /* NOV0FIX3: no "OK: put it in the Calculate line" (nov0: nobody needs it); Small Angles without
        "Calculus: x in radians" (its approximations are radian ones by nature) */

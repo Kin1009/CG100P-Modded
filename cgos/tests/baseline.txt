@@ -173,7 +173,7 @@ stdformtest 16 16
 v200triangletest 76 76
 gcsestattest 44 44
 gcseboardtest 233 233
-gcsealgtest 52 52
+gcsealgtest 54 54
 v110fmpuretest 154 154
 v110fmstatstest 164 164
 v200paperstest 97 97
@@ -182,4 +182,4 @@ v110maths3test 80 80
 v110maths2test 119 119
 wronganstest 137 137
 edxsearchtest 1334 1334
-solveidtest 88 88
+solveidtest 129 129

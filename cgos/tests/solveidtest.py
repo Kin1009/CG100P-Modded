@@ -17,7 +17,7 @@ def tidy(s): return s.replace('| ^2 ', '^2')
 
 def calc(line, board, deg=True, word='solve', env={}):
     """word( found by HOME's search, its argument typed, EXE; then its Working"""
-    ks = (['HOME', 'CATALOG'] + [LET[c] for c in word.upper()] + ['EXE'] if word else ['HOME', '1']) + keys(line)
+    ks = (['HOME'] + ['1'] * (board == 2) + ['CATALOG'] + [LET[c] for c in word.upper()] + ['EXE'] if word else ['HOME', '1']) + keys(line)       # (with GCSE HOME's search has its own form first: Calculate's then)
     return shown(play(ks + ['EXE'], board, deg, env)) + ' || ' + shown(play(ks + ['EXE', 'TOOLS', 'EXE'], board, deg, env))
 
 NOT = ['No Solution', 'Math ERROR', '{', 'EXIT']
