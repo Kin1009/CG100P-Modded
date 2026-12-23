@@ -162,7 +162,8 @@ How it was checked:
 | main 7c69c13c (PR 165) | 3,347,332 | 892,080 |
 | size3-gcse 8a5cceac: with gcse-final a0904086 | 3,620,016 | 937,952 |
 | ... and the statistics notes' code in a pack that shares the area (size3-notes 2927f1eb) | 3,614,988 | 928,432 |
-| all of it joined: gcse-join3 5767d406 | **3,623,192** | **929,488** |
+| all of it joined: gcse-join3 5767d406 | 3,623,192 | 929,488 |
+| with the last Solve fixes: edx-fix9 d0bd8d2d | **3,630,124** | **929,776** |
 
 - **GCSE Maths' code** is in its pack as far as the area has room: the largest functions first, 40 of 355 (`/fit` in CMakeLists.txt).
 - **The statistics notes** had a pack of their own, for the text only. Now text and code share the area with the others: 5,028 bytes
@@ -198,6 +199,19 @@ ROM), so the five sessions above weren't repeated. The mixed session was, agains
 the keys step the R/P cell on from where it was left, so -229 and -611 take turns, in the reference and in the ordinary simulator too.
 latecodetest.py now picks only forms with the same result at the first, second and third opening. With that, on the same build: mixed, 32
 openings, 42 of 42 (71 pictures, 103,274 instructions); Chemistry, 6 rounds, 13 of 13 (36 pictures, 4,023 instructions).
+
+**The last build, edx-fix9 d0bd8d2d**: 3,630,124 bytes, 3,028 under the limit, fixed RAM 929,776 (113,680 free). The packs have the same
+functions of the same lengths as in 5767d406, but the shared area lies 192 bytes higher, so all of them have new addresses and every session was
+run again, against a reference of the same commit. All checks pass:
+
+| session | pictures, all as the reference's | instructions run from the packs | stale, before write-back |
+|---|---|---|---|
+| mixed, 32 openings | 71 | 103,274 | 0, 0 |
+| Chemistry, 3 rounds | 18 | 753 | 0, 0 |
+| Biology, 3 rounds | 18 | 3,597 | 0, 0 |
+| Physics, 3 rounds | 18 | 6,594 | 0, 0 |
+| GCSE Maths, 3 rounds | 19 | 37,725 | 0, 0 |
+| the statistics notes, 3 rounds | 18 | 130,612 | 0, 0 |
 
 ### What a Python script gets
 

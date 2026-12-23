@@ -1,7 +1,7 @@
 # Edexcel A-level Maths (9MA0): scores, what was mended, what still loses marks
 
-A summary of the sittings and of the reports named below, at main 22fe3326 (PR 169) with the two branches
-that go in next, edx-last (3b8b4abd, which has edx-fix8) and edx-fix9 (3e94fa07). Nothing was changed for it.
+A summary of the sittings and of the reports named below, for main at the end of 23 December 2026 (9c6ac1f6, PR 171).
+Nothing was changed for it. The replays named below ran on the code of PR 170.
 
 ## The scores
 
@@ -41,7 +41,7 @@ What the marks were lost for, by the sitters' own labels:
 
 ## What was mended
 
-All of this is in main, or in the next PR where the table says so.
+All of this is in main.
 
 | Area | What | PR |
 |---|---|---|
@@ -60,7 +60,7 @@ All of this is in main, or in the next PR where the table says so.
 | Shared with GCSE | A third Exam Board, GCSE, in Settings. For A-level too: solve( of a double inequality, Triangle from more sets of facts, letters found by Identity Check | 168 |
 | Mechanics (edx-fix7) | A typed value is used, refused or named as not used. Directions, friction at rest, "constant speed" | 169 |
 | October 2020, papers 2 and 31 (edx-fix8) | Ranges and the values left out, every case in Proof, Venn with "not", the sum line in Discrete X, a hint for the median, R Form's Working | 170 |
-| Smaller tools, rounding of halves (edx-fix9) | Connected Rates in any letter, "No inverse" where there is none, solve( with a modulus, Sine Model in radians. Halves round up | the one after 170, with this report |
+| Smaller tools, rounding of halves (edx-fix9) | Connected Rates in any letter, "No inverse" where there is none, solve( with a modulus, Sine Model in radians. Halves round up | 171 |
 
 PRs 160, 162 and 164 are about the sciences, 161 and 165 about room. PR 150 put 141 to 148 back into main after a merge had lost them.
 
@@ -128,8 +128,8 @@ What is in main, and what is left:
 |---|---|---|
 | edx-fix6 | main, PR 167 | none |
 | edx-fix7 | main, PR 169 | 1 won |
-| edx-fix8 | next PR | 11 won |
-| edx-fix9 | next PR | none; it mends wrong answers from a hunt |
+| edx-fix8 | main, PR 170 | 11 won |
+| edx-fix9 | main, PR 171 | none; it mends wrong answers from a hunt |
 | Steps for P2 7(b) | branch edx-fix8-steps. **Stays out**: right on 9 of 13 test curves, for 1,068 bytes | 3 left |
 | All the rest | no branch | 49 left |
 
@@ -143,15 +143,15 @@ Hunts played the tools apart from any paper. They found wrong answers that the e
 | Statistics and mechanics | PR 159 |
 | Pure | PR 166 and 167, the main faults |
 | Mechanics | PR 169: typed values ignored without a word, friction the wrong way |
-| Smaller tools | The next PR (edx-fix9): Connected Rates in a letter (AQA). PR 169: distance when v has several zeros (AQA) |
+| Smaller tools | PR 171: Connected Rates in a letter (AQA). PR 169: distance when v has several zeros (AQA) |
 
 So a wrong answer is still possible in a question that no paper here has asked.
 
 ## What was never checked
 
 - **Nothing has run on a real calculator.** Every score comes from the simulator. Speed on the calculator was not measured either.
-- **In main from PR 169 until the next one, the test latetest fails two checks** (linef and headf). It is mended with edx-fix8.
-- The next PR's code was played on edx-last. edx-fix9 was not in that build, and main with both was not played for this report.
+- Between PR 169 and PR 170 the test latetest failed two checks in main (linef and headf). PR 170 mended it.
+- The replays ran on the code of PR 170. PR 171 (edx-fix9) was not in that build, and today's main was not played for this report.
 - No blind paper has been sat on today's main. October 2020 and 2021 are used up: a fair test needs a paper that nobody here has opened.
 - No 9MA0 paper of 2018 or 2019 was sat, and no AS paper. An earlier report (REPORT-v110edexcel) left the 2018 and 2019 statistics and mechanics out
   because their files gave no text.
