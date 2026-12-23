@@ -25,6 +25,6 @@ de first order deg (OCR Y420 Jun22 Q12) 8fccb934a39563cd
 de first order rad 56369f4559ec9669
 trace dy/dx deg b6d0104224a3f201
 trace dy/dx deg vanilla cedd0c5577935bc9
-graph solve integral deg d9372af4bc3c4f85
+graph solve integral deg ce4110d514623813
 graph solve integral deg vanilla 7fea4fef7f48341e
-graph solve integral rad f1fab27f353879c3
+graph solve integral rad f4cd272f055d9461

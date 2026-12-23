@@ -838,9 +838,12 @@ static void draw_typing(expr_t *e, int L, int w, bool active)
 {
     if(active) {
         /* Keep the cursor in view: measure where it lands, scroll, redraw */
-        m2_clip(-1000, -1000);
-        m2_draw(e, -hscroll, L, &cur);
-        int cx = m2_cursor_x;
+        int cx = w - hscroll;           /* V110KEYS: at the line's end it is the line's width: no pass for it */
+        if(cur.e != e || !e->n || cur.pos != e->n) {
+            m2_clip(-1000, -1000);
+            m2_draw(e, -hscroll, L, &cur);
+            cx = m2_cursor_x;
+        }
         /* ARR1: moving right, the line scrolls left 24 px at a time while the cursor would be
            at x 360 or right of it, the blue ▶'s left (measured: 20 digits scroll 24 px, 25 digits typed scroll 96 px and leave the
            cursor at x 354; the scrape's long-scroll frames fit x 360-365) */
