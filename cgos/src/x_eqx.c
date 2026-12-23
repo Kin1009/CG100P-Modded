@@ -1613,8 +1613,8 @@ static form_t const eforms[] = {
         { "Integral of a=", F_EXPR, D_NONE, 1, "Integral of a: its given value,\nand its limits", "(empty: not asked)" },
         { "From=", F_NUM, D_NONE, 1, NULL, "(empty: not asked)" },
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: not asked)" } } },
-    [XS_EPROOF] = { "Proof", "Proof", 4, (field_t const[]){
-        { "Prove:", F_CHOICE, D_NONE, 0, "Prove: the statement", "pq even: p or q even|n" SQ " even: n even|" ROOTS "2 is irrational|Infinitely many primes|Sum of arithmetic terms|Sum of geometric terms|No whole-number solutions|One inequality from another|Two curves meet at x=" },
+    [XS_EPROOF] = { "Proof: Sums, No Solutions", "Proof: Sums", 4, (field_t const[]){
+        { "Prove:", F_CHOICE, D_NONE, 0, "Prove: the statement", "pq even: p or q even|n" SQ " even: n even|Sum of arithmetic terms|Sum of geometric terms|No whole-number solutions|One inequality from another|Two curves meet at x=" },
         { "Bracket 1=", F_EXPR, D_NONE, 1, "(3x+2Y)(2x-5Y)=28: its brackets\nand its number", "(not for this one)" },
         { "Bracket 2=", F_EXPR, D_NONE, 1, NULL, "(not for this one)" },
         { "Number=", F_NUM, D_NONE, 1, NULL, "(not for this one)" } } },

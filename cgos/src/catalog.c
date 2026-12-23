@@ -1923,6 +1923,10 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "strings ceiling", "", 0, XS_STRINGS },
     { "hanging strings", "", 0, XS_STRINGS },
     { "strings lengths", "", 0, XS_STRINGS },
+    { "image point", "", 0, XS_IMAGE },         /* (Edexcel's, and the next three) */
+    { "log terms", "", 0, XS_ELOGS },
+    { "speed time graph", "velocity", 0, XS_STAGES },
+    { "decelerates", "", 0, XS_STAGES },
     { "log equation", "", 0, XS_LOGS },
     { "log rational", "", 0, XS_LOGS },
     { "log solve", "", 0, XS_LOGS },
@@ -2282,7 +2286,7 @@ static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found,
     }
     for(int b = 1; b >= 0; b--) {
         if(at[b] < 0 || (!clues[at[b]].label && !may_lead(clues[at[b]].type))) continue;
-        int it = clues[at[b]].label ? row_by_label(clues[at[b]].label) : SOLVE0 + clues[at[b]].type, j = 0;
+        int it = clues[at[b]].label ? row_by_label(clues[at[b]].label) : SOLVE0 + xs_kept(clues[at[b]].type), j = 0;
         if(it < 0) continue;
         while(j < n && found[j] != it) j++;
         if(j == n) n++;
@@ -2385,7 +2389,7 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
         if(!means[m].label && !may_lead(means[m].type & ~AT_HOME)) continue;
         bool dx = !strcmp(means[m].words, "dx") && !strchr(q, ' ');      /* (dx alone: dy/dx first, the integral second) */
-        int it = ((means[m].type & AT_HOME) && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + (means[m].type & ~AT_HOME);
+        int it = ((means[m].type & AT_HOME) && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + xs_kept(means[m].type & ~AT_HOME);
         if(it < 0 || (!home && it >= HROW0 && it < SETROW0)) continue;       /* (Calculate's search has no rows of HOME's) */
         int j = 0;
         while(j < n && found[j] != it) j++;
@@ -3061,17 +3065,17 @@ static char const *const solve_keys[XS_N] = {
     [XS_JOINT] = "discrete distribution spinner same constant model show",
     [XS_HIST] = "histogram frequency density bar bars area estimate",
     [XS_HCURVE] = "histogram curve model area limitation frequency polygon constant",
-    [XS_STAGES] = "speed velocity time graph stages accelerates decelerates constant speed deceleration distance race journey",
+    [XS_STAGES] = "speed time graph stages accelerates decelerates constant speed deceleration distance race journey",
     [XS_VLINE] = "vector vectors point line parallel extended produced segment lies",
     /* EDXALG */
-    [XS_IMAGE] = "transformation transformations image point coordinates lies curve maps mapped sketch",
+    [XS_IMAGE] = "image point coordinates lies curve maps mapped sketch",
     [XS_EFUNC] = "function functions composite inverse domain range fg gf",
     [XS_FIT] = "model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable",
     [XS_CROSS] = "range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation",
     [XS_TERMS] = "geometric arithmetic sequence series terms k common ratio difference sum infinity converges",
     [XS_RECUR] = "recurrence relation sequence next term periodic k u defined",
     [XS_ELOGS] = "logs log logarithm logarithms laws terms base simplify",
-    [XS_EPROOF] = "prove proof contradiction even odd irrational primes infinitely integers",
+    [XS_EPROOF] = "prove proof sum arithmetic geometric formula whole number solutions inequality curves meet even",
     [XS_WAVE] = "sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight",
 };
 static int solve_score1(int t, char const *q)

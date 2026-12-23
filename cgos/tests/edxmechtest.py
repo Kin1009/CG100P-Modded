@@ -188,6 +188,8 @@ HAND = [
     ('in a straight line', form(VP, '1', '1', '1', '2', '2', '2', '3', '3', '3'), ['A, B, C are in a straight line'], []),
     # 1+2k=7-m, 2+6k=1+2m: k=1.1
     ('a point on a line, two dimensions', form(VL, '1', '2', N, '3', '8', N, '7', '1', N, '-1', '2'), ['OD=3.2i+8.6j'], ['μ=3.8']),
+    # s=5p+3x25/2 (V110MATHS2: letters in it now)
+    ('constant acceleration in p', form('constant acceleration', N, 'p', N, '3', '5'), ['5p+(75)÷(2)', 'p+15'], []),
     ('no such point', form(VL, N, N, N, '1', '0', '0', '0', '1', '0', '0', '0', '1'), ['No such point D'], []),
 ]
 for (n, k, ans, wk), (a, w) in zip(PAPERS + HAND, par(lambda q: every(q[1]), PAPERS + HAND)):
@@ -204,7 +206,7 @@ NO = [('no way of moving chosen', form(SL, 0, '30', '2'), 'choose how it moves')
       ('only a height', form(PJ, N, 0, N, N, N, N, N, N, N, N, N, N, '10'), 'Give U or θ'), ('lengths in two letters', form(LD, 0, 0, '60', '2a', N, N, 'b'), 'the same letter'),
       ('a load, not where', form(LD, 0, 0, '60', '2a', N, N, N, '2'), 'Load from A'), ('two unknown letters', form(VA, 1, 'ct+d', N, N, N, N, N, N, N, 2, 0, '0'), 'Another letter'),
       ('stages out of order', form(ST, '0', N, N, N, '5'), 'in order'), ('stages that fight', form(ST, '0', '4', '10', '3'), "don't fit together"),
-      ('two points the same', form(VP, '1', '1', '1', '1', '1', '1', '3', '3', '3'), 'the same'), ('a letter where only a number goes', form('constant acceleration', N, 'p', N, '3', '5'), 'Type a number here')]
+      ('two points the same', form(VP, '1', '1', '1', '1', '1', '1', '3', '3', '3'), 'the same')]
 for (n, k, s), r in zip(NO, par(lambda q: run(q[1], 1), NO)): check(n + ': says why', s in joined(r), joined(r))
 
 #--- 4. words, 5. AQA --------------------------------------------------------------------------------------------------------
