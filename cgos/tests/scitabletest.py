@@ -51,7 +51,7 @@ def variants(subj, name, vals, rows):
         for c in range(len(kind)):
             if not any(len(row) > c and row[c] for row in rows): continue
             for r in range(n):
-                if len(rows[r]) > c and rows[r][c]: k += at(r, c) + num(rows[r][c]) + ['DOWN']
+                if len(rows[r]) > c and rows[r][c]: k += at(r, c) + cell(kind[c], rows[r][c]) + ['DOWN']
         if not vals and not G['more']: out.append(('down the columns', k, whole))
     return out
 forms = sciplay.load()

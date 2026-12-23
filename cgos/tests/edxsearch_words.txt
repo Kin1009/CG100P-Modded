@@ -234,7 +234,7 @@ jun23-p31 3(c) | annual mean; rainfall; knowledge data set | Large Data Set
 jun23-p31 4(a) | normally distributed; proportion taller; proportion | Normal Distribution|Normal  Dist
 jun23-p31 4(b) | claim mean; mean height; suitable test; sample mean | Normal Hyp
 jun23-p31 4(c) | p value; p value test | Normal Hyp|Binomial Hyp
-jun23-p31 5 | spinner; probability distribution; spinner distribution | as Letters
+jun23-p31 5 | spinner; probability distribution; spinner distribution | Same P
 jun23-p31 6(a) | histogram; use histogram; frequency density | ^Histogram  
 jun23-p31 6(b) | suitable model; histogram suitable | Statistics in Words|Curve on
 ?jun23-p31 6(b) | could be suitable | Statistics in Words|Curve on

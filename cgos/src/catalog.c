@@ -1576,6 +1576,7 @@ static int addin_score1(int i, char const *q)
 }
 static int solve_score1(int t, char const *q);
 static char const *const solve_keys[XS_N];
+static char const *edx_keys(int t);
 
 /* V200LANG: a name s ("Name  Where": the name) in the language on show, its letters plain and small, so it is found
    typed without its accents, beside the English name and words. "": it has no other */
@@ -1721,7 +1722,7 @@ static void typo_scan(void)
     screens_tables = board()->tables;
     for(int s = 0; s < NSCREENS; s++) { typo_text(screens[s].label); typo_text(screens[s].keys); }
     for(int r = 0; r < hs_nrows; r++) { typo_text(hs_rows[r].label); typo_text(hs_rows[r].keys); }
-    for(int t = 0; t < xs_shown(); t++) { typo_text(solve_keys[t]); typo_text(xq_solve_name(t)); }
+    for(int t = 0; t < xs_shown(); t++) { typo_text(solve_keys[t]); typo_text(edx_keys(t)); typo_text(xq_solve_name(t)); }
     for(int c = 0; c < NCLUES; c++) typo_text(clues[c].words);      /* V200PAPERS: "calculus" is no slip for calculate */
     int ns = settings_search_count();
     if(ns > settings_search_geo0()) ns = settings_search_geo0();     /* V110GEOM: (not Geometry's: found by GEOMETRY only) */
@@ -3104,6 +3105,15 @@ again:
     return true;
 }
 
+/* Edexcel's words for a type, beside solve_keys' (AQA's search stays as it was) */
+static char const *edx_keys(int t)
+{
+    if(!board()->edx) return "";
+    return t == XS_P3DATA ? "coding coded code codes grouped class classes interpolation interpolate linear percentile midpoint midpoints" :
+        t == XS_NORMAL || t == XS_BDIST ? "conditional given" :
+        t == XS_FDRV ? "log logs letters integers integer distinct whole numbers equal twice" :
+        t == XS_HIST ? "width height cm draw drawn table" : "";
+}
 /* V1SOLVE: Solve a Question's types, by the words of the question (stems, as the search's). Its own list:
    the main search has one row for it ("Solve a Question"), so no other row of the main search moves */
 static char const *const solve_keys[XS_N] = {
@@ -3264,6 +3274,7 @@ static int solve_score1(int t, char const *q)
     if(!first[t][1]) { first[t][0] = firsts(k); first[t][1] = firsts(l); }
     uint32_t b = 1u << (*q & 31);
     int v = first[t][0] & b ? find_in(k, (int)strlen(k), q, true) : 0;
+    if(v < 2) { char const *x = edx_keys(t); int u = find_in(x, (int)strlen(x), q, true); if(u > v) v = u; }
     int w = (first[t][1] & b) || !q[1] || !q[2] || !q[3] ? find_in(l, (int)strlen(l), q, false) : 0;
     return w == 3 ? 0 : v >= 2 || w >= 2 ? 1 : v || w ? 5 : 255;
 }
@@ -3271,14 +3282,14 @@ static int solve_score1(int t, char const *q)
    by a stem or a word's front (INTEGER is not INTEGRATE) */
 static int solve_exact1(int t, char const *q)
 {
-    char const *k[2] = { solve_keys[t], xq_solve_name(t) };
+    char const *k[3] = { solve_keys[t], xq_solve_name(t), edx_keys(t) };
     int ql = (int)strlen(q);
-    for(int m = 0; m < 2 && !xs_hidden(t); m++)
+    for(int m = 0; m < 3 && !xs_hidden(t); m++)
         for(char const *s = k[m]; *s; ) {
             if(!word_char(*s)) { s++; continue; }
             char const *e = s;
             while(*e && word_char(*e)) e++;
-            if(e - s == ql && same(s, q, ql)) return m ? 0 : 1;
+            if(e - s == ql && same(s, q, ql)) return m == 1 ? 0 : 1;
             s = e;
         }
     return 255;
