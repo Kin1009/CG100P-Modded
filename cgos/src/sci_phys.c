@@ -1032,7 +1032,7 @@ static bool newton(void)
 {
     int x = sci_opt('X');
     bool down = x == 3 || x == 5;
-    if(down && !sci_opt('D') && sci_v('T') != 0) return sci_fail("Choose first:", "The pull acts the way it moves, or against it");
+    if(down && !sci_opt('D') && sci_v('T') != 0) return sci_fail("Fill in:", "The pull acts");
     if(!down) sci_check("The pull acts the way it moves");
     return sci_solve_eqs();
 }
@@ -1169,14 +1169,6 @@ static sci_field_t const young_f[] = {
     { 'e', "Strain", "strain", NULL, SF_POS, .hi = 10 }, { 'E', "Young modulus", "E", U_GP, SF_POS, .lo = 1e4f, .hi = 2e12f }, { 'W', "Energy stored", "energy", U_J, SF_POS, .ph = "(in each)" },
     { 'u', "Energy per m" S3, "energy per m" S3, NULL, SF_POS }, C_g,
 };
-static bool young(void)
-{
-    if(!sci_solve_eqs()) return false;
-    double n = sci_v('n');
-    char t[60];
-    snprintf(t, sizeof t, "Together they would need %s wires", sci_n(n, 3));
-    return fabs(n - round(n)) > fmin(0.05 * n, 0.3) ? sci_fail("The values don't agree", t) : true;
-}
 static char const *const young_e[] = { "x=q*p/2", "A=pi*d^2/4", "F=M*g", "T=F/n", "s=B/f", "s=T/A", "e=x/L", "E=s/e", "E=k*L/A", "k=T/x", "W=T*x/2", "u=s*e/2", 0 };
 
 /* two wires of different metal hold a level bar: the same extension, so the stiffer one has more of the load */
@@ -1249,9 +1241,9 @@ static bool resistors(void)
         T = par ? 1 / inv : sum;
         if(par) sci_line(SFRAC("1", "R") "=%s=%s, R=%s " OM_, t, sci_n(inv, 0), sci_n(T, 0));
         else sci_line("R=%s=%s " OM_, t, sci_n(T, 0));
-        sci_table_sf = true;                /* (not the voltage's) */
+        sci_table_sf = 2 - par;             /* (not the voltage's) */
         sci_ans_in('T', NULL, T);
-        sci_table_sf = false;
+        sci_table_sf = 0;
     }
     if(sci_has('V')) {
         double V = sci_v('V');
@@ -1473,10 +1465,10 @@ static bool with_body(void)
         /* g as well as the mass and radius: the g at the surface, or a height is to be found from it */
         double s = 6.67e-11 * sci_v('M') / pow(sci_v('R'), 2), q = sci_v('g') / s;
         char t[80];
-        snprintf(t, sizeof t, "The mass and radius give g=%s at the surface", sci_n(s, 3));
+        snprintf(t, sizeof t, "M and R give g=%s at the surface", sci_n(s, 3));
         if(q > 1.02) return sci_fail("The values don't agree", t);
         if(q >= 0.98) { sci_line("%s: it agrees", t); sci_set('r', sci_v('R')); }
-        else sci_check("!%s: this g is higher up", t);
+        else sci_check("!%s: this is higher up", t);
     }
     if(!sci_solve_eqs()) return false;
     if(!sci_arg && sci_v('h') > 0) sci_doubt('h', 5e4, 1e13);
@@ -1512,7 +1504,7 @@ static bool move(void)
     if(!sci_solve_eqs()) return false;
     if(!x) { sci_doubt('r', 5e4, 1e28); sci_doubt('s', 5e4, 1e28); }
     if(x == 1 || x == 3) sci_check("Only its two ends count. If the energy is higher between them, use that point as the end");
-    if(x > 3) sci_check(x == 4 ? "!Along the field (down) the potential falls. Moved up: type -" : "!Along the field (+ to -) the potential falls. Moved against it: type -");
+    if(x > 3) sci_check("!Along the field the potential falls. Moved against it (up): type -");
     return true;
 }
 
@@ -1749,23 +1741,25 @@ static sci_field_t const line_f[] = {
     { 'L', "Power lost in line", "P(lost)", U_W, SF_POS }, { 'q', "Percentage lost", "% lost", U_PC, SF_PCT }, { 'd', "Voltage lost in line", "IR", U_VT, SF_POS },
     { 'k', "Loss", "loss", NULL, SF_HIDE },
 };
-static char const *const line_e[] = { "P=V*I", "L=I^2*R", "q=100*L/P", "d=I*R", "O=(P-L)*(a/100)*(b/100)*(c/100)", "O=P*(1-q/100)*(a/100)*(b/100)*(c/100)", "?L:O=(P-k)*(a/100)*(b/100)*(c/100)", 0 };
+static char const *const line_e[] = { "P=V*I", "L=I^2*R", "q=100*L/P", "d=I*R", "O=(P-L)*(a/100)*(b/100)*(c/100)", "?L:O=(P-k)*(a/100)*(b/100)*(c/100)", 0 };
 static bool power_line(void)
 {
     double e = 1, O = sci_v('O'), V = sci_v('V'), R = sci_v('R');
+    bool q = sci_has('q'), none = !sci_has('L') && !sci_has('d');
     for(char const *p = "abc"; *p; p++) if(sci_has(*p)) e *= sci_v(*p) / 100;
-    if(!isnan(O * V * R * e) && !sci_has('P') && !sci_has('I') && !sci_has('L') && !sci_has('q') && !sci_has('d')) {
-        /* what is sent, less its own loss, is what arrives: P-RP2/V2=O */
-        double d = sci_z(1 - 4 * O / e * R / V / V, 1), P = 2 * O / e / (1 + sqrt(d));
-        if(d < 0) return sci_fail("Check the values:", "This line can't deliver so much at that voltage");
-        sci_conv("OVR");
-        sci_line("P-(" SFRAC("P", "V") ")\4" "2\2R=%s, P=%s W", sci_n(O / e, 0), sci_n(P, 0));
+    O /= e;
+    if(sci_has('O') && !sci_has('P') && !sci_has('I') && none && (q || !isnan(V * R))) {
+        double P = q ? O / (1 - sci_v('q') / 100) : O;
+        for(int i = 0; i < 99 && !q; i++) P = O + P * P * R / V / V;        /* what arrives and what the line then takes */
+        if(!q && P > 2.01 * O) return sci_fail("Check the values:", "Too much for this line");
+        sci_conv(q ? "O" : "OVR");
+        sci_line(q ? "P=%s+%% lost" S_X "P=%s W" : "P=%s+(" SFRAC("P", "V") ")\4" "2\2R, P=%s W", sci_n(O, 0), sci_n(P, 0));
         sci_ans_in('P', NULL, P);
         sci_set('P', P);
     }
-    else if(e != 1 && !sci_has('R') && !sci_has('L') && !sci_has('q') && !sci_has('d') && !(sci_has('P') && sci_has('O'))) {
+    else if(e != 1 && none && !q && !sci_has('R') && !(sci_has('P') && sci_has('O'))) {
         sci_set('k', 0);
-        sci_check("No loss in the line but what the efficiencies say");
+        sci_check("No other loss in the line taken");
     }
     return sci_solve_eqs();
 }
@@ -2413,7 +2407,7 @@ static sci_form_t const mechan[] = {
     SCI_FORM("Beam on Two Supports", "beam plank bridge supports pillars reaction tips tip uniform weight moment moments person walks trestles", beam_f, beam_e, .calc = beam, .note = "Distances are from the left end.|About to tip: leave out where the load is."),
     SCI_FORM("Constant Acceleration", "velocity acceleration displacement equations motion free fall due to gravity deceleration decelerates braking average speed runs car suvat constant acceleration velocity displacement time falls dropped thrown stopping distance braking force uniform motion instantaneous uniform acceleration", suvat_f, suvat_e, .calc = suvat, .arg = 0, .note = "Any three of the five. Choose one direction as +.|Falling: a is 9.81, with down as +."),
     SCI_FORM("Projectile Motion", "projectile projectiles launched thrown horizontally range height angle trajectory lands horizontal horizontal velocity", proj_f, proj_e, .calc = projectile, .note = "Time to the top is half the flight only when it lands level.|At a height: fill in Its height; it is there twice.|Horizontal and vertical are separate: only the vertical one has g.|No air resistance."),
-    SCI_FORM("Newton's Second Law", "newton second law force mass acceleration resultant tension lift thrust friction drag rope towing slope weight truck lorry rocket terminal speed", newt_f, newt_e, .calc = newton, .note = "No pull: 0. Friction and drag act against the motion.|A tow rope: use the towed car by itself."),
+    SCI_FORM("Newton's Second Law", "newton second law force mass acceleration resultant tension lift thrust friction drag rope towing slope weight truck lorry rocket terminal speed", newt_f, newt_e, .calc = newton, .note = "No pull: 0. Friction is against the motion.|A tow rope: use the towed car by itself."),
     SCI_FORM("Momentum, Collisions", "linear momentum share glider neutron fraction percentage momentum collision collide conservation explosion elastic inelastic recoil trolleys before after conservation momentum", coll_f, coll_e, .calc = collision, .note = "The other way is negative."),
     SCI_FORM("Impulse and Force", "area golf impulse force change momentum time contact ball bounce rebound bounces impact contact time rate change momentum", imp_f, imp_e, .calc = impulse, .note = "Force=change of momentum/time: the area under a force-time graph is the impulse."),
     SCI_FORM("Kinetic Energy", "mev ev nucleus proton alpha electron emitted kinetic energy momentum speed mass vehicle", ke_f, ke_e, .calc = moving),
@@ -2424,7 +2418,7 @@ static sci_form_t const mater[] = {
     SCI_FORM("Density", "volume density mass volume cylinder wire sphere cuboid weight length", dens_f, dens_e),
     SCI_FORM("Pressure", "pressure force area depth liquid column", pres_f, pres_e),
     SCI_FORM("Springs: Hooke's Law", "elastic limit proportionality hooke law spring stiffness constant extension elastic strain energy stored force series parallel spring constant", hook_f, hook_e, .calc = springs, .note = "Up to the limit of proportionality."),
-    SCI_FORM("Young Modulus", "young modulus stress strain tensile extension wire breaking elastic energy cross section sectional area brittle tuning peg stress strain graph", young_f, young_e, .calc = young, .note = "E=stress/strain; the gradient of stress against strain."),
+    SCI_FORM("Young Modulus", "young modulus stress strain tensile extension wire breaking elastic energy cross section sectional area brittle tuning peg stress strain graph", young_f, young_e, .note = "E=stress/strain; the gradient of stress against strain."),
     SCI_FORM("Two Wires, One Bar", "two wires different metal steel aluminium brass bar beam level horizontal young modulus same extension share", bar_f, bar_e, .calc = bar, .note = "The two wires are equally long at first.|A load in kg is its mass."),
 };
 static sci_form_t const elect[] = {
@@ -2475,7 +2469,7 @@ static sci_form_t const magnet[] = {
     SCI_FORM("Rotating Coil", "rotating coil generator alternator emf peak frequency flux linkage dynamo", coil_f, coil_e, .calc = coil, .note = ep_ "=BAN" om_ " sin " om_ "t. The emf is 0 when the linkage is greatest."),
     SCI_FORM("AC: rms, Oscilloscope", "mains phase difference two signals ac alternating rms root mean square peak voltage current oscilloscope time base gain division trace power", ac_f, ac_e, .calc = ac),
     SCI_FORM("Transformer", "turns ratio eddy mains transformer turns primary secondary voltage current efficiency step step up transformer", tran_f, tran_e),
-    SCI_FORM("Power Lines", "transmission power line grid cable loss efficiency transformers current power loss transmission electrical power", line_f, line_e, .calc = power_line, .note = "What arrives is what is sent, less the loss in the line, times each efficiency."),
+    SCI_FORM("Power Lines", "transmission power line grid cable loss efficiency transformers current power loss transmission electrical power", line_f, line_e, .calc = power_line, .note = "Delivered=(sent-lost)" S_X "each efficiency."),
 };
 static sci_form_t const nuclear[] = {
     SCI_FORM("Half-Life and Decay", "carbon dating tritium count particles gradient percent radioactive decay half life constant exponential nuclei remaining activity mass time dating radioactive dating", half_f, half_e, .calc = half_life, .note = "Take the background off a count rate first."),

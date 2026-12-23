@@ -296,13 +296,22 @@ static int typed_sf(int n, double v, char const *txt)
     return !n || n >= 3 || v != floor(v) || strpbrk(txt, ".E") || !whole3() ? n : 3;
 }
 static int min_i(int a, int b) { return a < b ? a : b; }
-bool sci_table_sf;
+static int lead(double v) { return v ? (int)floor(log10(fabs(v)) + 1e-9) + 1 : 0; }
+int sci_table_sf;
 static int least_sf(void)
 {
-    int n = 99;
+    int n = 99, e = -99;
+    double sum = 0;
     for(int i = 0; i < F->nf && !sci_table_sf; i++) if(shown(i) && !(F->f[i].flags & SF_EXACT) && !isnan(S->v[i]) && S->sf[i]) n = min_i(n, typed_sf(S->sf[i], S->v[i], S->txt[i]));
     for(int r = 0; F->grid && r < SCI_ROWS; r++) for(int c = 0; c < F->grid->cols; c++)
-        if(F->grid->kind[c] == 'n' && !isnan(S->cv[r][c]) && S->csf[r][c]) n = min_i(n, typed_sf(S->csf[r][c], S->cv[r][c], S->cell[r][c]));
+        if(F->grid->kind[c] == 'n' && !isnan(S->cv[r][c]) && S->csf[r][c]) {
+            int k = typed_sf(S->csf[r][c], S->cv[r][c], S->cell[r][c]), p = lead(S->cv[r][c]) - k;
+            n = min_i(n, k);
+            sum += S->cv[r][c];
+            if(p > 0 && !strchr(S->cell[r][c], 'E')) p = 0;
+            if(p > e) e = p;
+        }
+    if(sci_table_sf == 2) n = lead(sum) - e;            /* 46+46+33.3=125, not 130 */
     return n == 99 ? 3 : n < 2 ? 2 : n > 5 ? 5 : n;
 }
 /* The figures of an answer, for all three subjects (AQA's rule: those of the value with the fewest; one figure isn't enough).
@@ -310,15 +319,16 @@ static int least_sf(void)
    (6, for 26-20); 99.96 % never becomes 100 %. */
 static int fair_sf(double v, int sf, char const *unit)
 {
-    if(sf == 1 && fabs(strtod(sci_n(v, 1), NULL) - v) > 1e-9 * fabs(v)) sf = 2;
-    while(!strcmp(unit, "%") && sf > 0 && sf < 6 && v < 100 && v > 99 && strtod(sci_n(v, sf), NULL) == 100 && v < 100 - 1e-9) sf++;
+    char const *x = sci_n(v, -8);
+    if(sf == 1 && strcmp(sci_n(v, -1), x)) sf = 2;
+    while(sf > 0 && sf < 6 && *unit == '%' && strcmp(x, "100") && !strcmp(sci_n(v, -sf), "100")) sf++;
     return sf;
 }
 void sci_ans(char const *name, double v, char const *unit, int sf)
 {
     if(nans == NANS) return;
     char t[34];
-    ans_text(v, fair_sf(v, sf ? sf : least_sf(), unit ? unit : ""), t, sizeof t);
+    ans_text(v, sf ? sf : fair_sf(v, least_sf(), unit ? unit : ""), t, sizeof t);
     int i = nans;
     sci_ans_text(name, t);
     snprintf(ans[i].unit, sizeof ans[0].unit, "%s", unit ? unit : "");
@@ -439,7 +449,6 @@ typedef struct { bool ex, sum; int sf, e;
                                                            last figure's place (1450 g: units, though it may have 3 figures) */
 static fig_t fig[SCI_NF];
 static uint8_t fsf[SCI_NF];             /* a typed value's figures in the equations' unit */
-static int lead(double v) { return v ? (int)floor(log10(fabs(v)) + 1e-9) + 1 : 0; }
 static fig_t figures(int n)
 {
     nd_t const *p = &nd[n];
@@ -766,7 +775,7 @@ static double in_unit(int i)                            /* field i's value in th
     sci_unit_t const *u = F->f[i].units ? &F->f[i].units[S->unit[i]] : NULL;
     return u ? (val[i] - u->a) / u->k : val[i];
 }
-static int ans_sf0(int u)
+static int ans_sf(int u)                                /* the figures field u is answered to */
 {
     double v = fabs(in_unit(u));
     if(F->f[u].flags & SF_DP2) return -2;
@@ -775,11 +784,7 @@ static int ans_sf0(int u)
     bool any = false;                                   /* counts only, and it comes out whole: 16, not 16.0 */
     for(int i = 0; i < F->nf; i++) any |= (gdep[u] >> i & 1) && fsf[i];
     if(!any && v >= 1 && v < 1e5 && v == floor(v)) return lead(v);
-    return out_sf(u);
-}
-static int ans_sf(int u)                                /* the figures field u is answered to */
-{
-    return fair_sf(in_unit(u), ans_sf0(u), F->f[u].units ? F->f[u].units[S->unit[u]].name : "");
+    return fair_sf(in_unit(u), out_sf(u), F->f[u].units ? F->f[u].units[S->unit[u]].name : "");
 }
 static void step_lines(int k, bool final)
 {
@@ -1011,7 +1016,12 @@ bool sci_solve_eqs(void)
     for(int k = 0; k < nstep; k++) if(need >> k & 1) step_lines(k, want >> step[k].f & 1);
     for(int i = 0; i < F->nf; i++) if(want >> i & 1) {
         double w = fabs(val[i] - round(val[i]));
-        if((F->f[i].flags & SF_WHOLE) && w > 0.05 && w > 0.05 * fabs(val[i])) sci_check("!%s comes to %s: it must be whole, so check the values", F->f[i].name, sci_n(val[i], 3));
+        if((F->f[i].flags & SF_WHOLE) && w > 0.05 && w > 0.05 * fabs(val[i])) {
+            char t[60];
+            snprintf(t, sizeof t, "%s would be %s", F->f[i].name, sci_n(val[i], 3));
+            if(F->f[i].flags & SF_SOFT) return sci_fail("The values don't agree", t);
+            sci_check("!Check the values: %s", t);
+        }
         sci_ans(F->f[i].name, in_unit(i), F->f[i].units ? F->f[i].units[S->unit[i]].name : "", ans_sf(i));
     }
     return true;
