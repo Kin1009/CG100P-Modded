@@ -520,18 +520,8 @@ static void error_box(char const *title, void (*behind)(void))
     popup_message(title, NULL, behind);         /* V110AUDITMATHS: the OS's box (measured) */
 }
 
-static bool types_something(int k)
-{
-    switch(k) {
-    case K_UP: case K_DOWN: case K_LEFT: case K_RIGHT: case K_OK: case K_EXE: case K_BACK:
-    case K_HOME: case K_ON: case K_TOOLS: case K_SETTINGS: case K_CATALOG: case K_VARIABLE:
-    case K_FORMAT: case K_PGUP: case K_PGDOWN: case K_PREVTAB: case K_NEXTTAB: case K_AC:
-    case K_DEL: case K_UNDO: case K_REDO: case K_SHIFT: case K_ALPHA:
-        return false;
-    default:
-        return !keypad_types_none(k);
-    }
-}
+bool eq_types_something(int k);         /* equation.c: a key that types */
+static bool types_something(int k) { return eq_types_something(k); }
 
 #define FIRST_VARIABLE (-3)     /* enter_cell: the VARIABLE key on a cell */
 #define FIRST_CATALOG (-4)      /* ... and CATALOG */
@@ -2742,7 +2732,7 @@ static void key_form(int k)
     if(k == K_PGUP) row = row > 5 ? row - 5 : 0;
     if(k == K_PGDOWN) row = row + 5 < n ? row + 5 : n - 1;
     if(k == K_TOOLS) {
-        if(sheet_mode || screen == SC_SUB || stype == ST_GRAPH || stype == ST_INTERVAL) return;
+        if(!os_extras || sheet_mode || screen == SC_SUB || stype == ST_GRAPH || stype == ST_INTERVAL) return;    /* V110KEYS (measured): the OS has none here */
         /* CG100+ (STW1): Which Test?; (UX6) Binomial Test: CG100+'s own test, here so it is not
            only row 6 of Casio's list, under ANOVA (Casio's rows keep their numbers) */
         static char const *const t[3] = { "Input Descriptions", "Which Test?", "Binomial Test" };
@@ -3095,6 +3085,7 @@ static void st3_reset(void)
 /* the keys on the drawn graph: Graph&Table's (the arrows, + and -, PAGE DOWN and PAGE UP) */
 static void st3_graph_key(int k)
 {
+    if(k == K_SHIFT && os_shift_unused) st3_full = true;
     if(!sg_plane() || k == K_SHIFT || k == K_ALPHA) return;
     sg_in();
     gt_graph_key(k);

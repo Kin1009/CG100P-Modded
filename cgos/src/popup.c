@@ -831,7 +831,9 @@ int popup_ask(char const *title, char const *const *items, int n, void (*behind)
         popup_under(behind, &first);
         popup_ask_draw(title, items, n, sel);
         dupdate();
+        os_hotkeys = true;          /* V110KEYS (measured): not a digit after SHIFT or ALPHA */
         int k = key_wait();
+        os_hotkeys = false;
         if(k == K_UP) sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
         if(k == K_OK || k == K_EXE) break;
@@ -897,7 +899,9 @@ static int choose(char const *title, char const *const *items, int n, int checke
             os_text(OS_X + TEXT_X + dx + popup_num_dx(), OS_Y + y - (big ? 3 : 0), big ? OSF_LARGE : OSF_MENU, k == sel ? OS_WHITE : OS_BLACK, items[k]);
         }
         dupdate();
+        os_hotkeys = true;          /* V110KEYS (measured): not a digit after SHIFT or ALPHA */
         int k = key_wait();
+        os_hotkeys = false;
         if(k == K_UP) sel = (sel + n - 1) % n;
         if(k == K_DOWN) sel = (sel + 1) % n;
         if(k == K_PGUP || k == K_PGDOWN) sel = k == K_PGUP ? 0 : n - 1;       /* V110AUDITMATHS (measured) */
@@ -1095,7 +1099,7 @@ static void message_wait(void)
 {
     dupdate();
     key_wait_release();
-    for(int k = K_SHIFT; k == K_SHIFT || k == K_ALPHA; ) k = key_wait();        /* V110AUDITMATHS: these two leave it up (measured) */
+    os_message_wait();          /* V110AUDITMATHS: SHIFT and ALPHA leave it up (measured) */
     key_wait_release();
 }
 
@@ -1248,7 +1252,7 @@ static void wait_any_key(void)
 {
     dupdate();
     key_wait_release();
-    key_wait();
+    os_message_wait();
     key_wait_release();
 }
 

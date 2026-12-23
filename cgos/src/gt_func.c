@@ -1357,7 +1357,7 @@ os_next_t gt_run(void)
         if(gt_tab == 0 && k != K_SHIFT && k != K_ALPHA
            && (k == K_UP || k == K_DOWN || k == K_OK || k == K_EXE || k == K_LEFT || k == K_RIGHT
                || k == K_TOOLS || k == K_BACK || k == K_SETTINGS || k == K_VARIABLE || k == K_CATALOG
-               || k == K_FORMAT || k == K_PGUP || k == K_PGDOWN || k == K_DEL || k == K_AC
+               || (k == K_FORMAT && keypad_mod() != 2) || k == K_PGUP || k == K_PGDOWN || k == K_DEL || k == K_AC
                || fsel < 0 || fsel >= frows()))
             keypad_mod_clear();             /* KEYS1: a key that types nothing takes SHIFT/ALPHA off */
         if(gt_tab == 0 && k == K_DEL) {
@@ -1365,6 +1365,7 @@ os_next_t gt_run(void)
             continue;
         }
         if(gt_tab == 0 && k == K_AC) { delete_all(); continue; }
+        if(gt_tab == 0 && !os_extras && (k == K_VARIABLE || k == K_CATALOG) && (fsel < 0 || fsel >= frows())) continue;   /* V110KEYS (measured) */
         if(gt_tab == 0 && k == K_VARIABLE) {
             if(fsel >= 0 && fsel < frows()) edit_row(fsel, K_VARIABLE);
             else {          /* the header and the buttons: nowhere to put it */
@@ -1421,7 +1422,7 @@ os_next_t gt_run(void)
             if((k == K_OK || k == K_EXE) && gt_lin_kind(fsel, NULL)) { linear_equation(fsel); continue; }    /* GT4 (measured: OK opens the values) */
             if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, k == K_LEFT ? -1 : -2);   /* manual: l, r or E; INP2 (measured): LEFT at the end, RIGHT and OK at the start */
             else if(k != K_UP && k != K_DOWN && k != K_TOOLS && k != K_BACK
-                    && k != K_SETTINGS && k != K_VARIABLE && k != K_CATALOG && k != K_FORMAT
+                    && k != K_SETTINGS && k != K_VARIABLE && k != K_CATALOG && (k != K_FORMAT || keypad_mod() == 2 /* MOD_ALPHA: Ans */)
                     && k != K_PGUP && k != K_PGDOWN)
                 edit_row(fsel, k);
         }
@@ -1445,6 +1446,7 @@ os_next_t gt_run(void)
             gt_paste_graph(clip_get());
             gt_graph_full = true;
         }
+        else if(k == K_SHIFT && os_shift_unused) gt_graph_full = true;
         else if(k != K_SHIFT && k != K_ALPHA) gt_graph_key(k);
     }
 }

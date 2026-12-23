@@ -886,7 +886,7 @@ void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y
     m2_clip_get(&oy0, &oy1, &ox0, &ox1);
     if(e != last) { last = e; hs = 0; }
     int room = x1 - x0;
-    bool over = w + 3 > room;                   /* (3: the cursor after the last character) */
+    bool over = w + (field_keep_x > 0 ? 17 : 3) > room;                 /* (3: the cursor after the last character; 17 V110KEYS, measured) */
     if(!over) hs = 0;
     else {
         if(c) {                                 /* where the cursor lands: nothing drawn */
@@ -1099,7 +1099,7 @@ static void error_popup(char const *msg)
     else if(r1[0]) os_text_raw(OS_X + 46, OS_Y + 128, OSF_MENU, OS_BLACK, r1);
     dupdate();
     key_wait_release();
-    key_wait();
+    os_message_wait();
 }
 
 
@@ -1459,7 +1459,9 @@ static bool calc_ask(char const *title)
             os_text(OS_X + 67 + popup_num_dx(), OS_Y + y, OSF_MENU, s ? OS_WHITE : OS_BLACK, k ? "Cancel" : "OK");
         }
         dupdate();
+        os_hotkeys = true;
         int k = key_wait();
+        os_hotkeys = false;
         if(k == K_UP || k == K_DOWN) sel ^= 1;
         if(k == K_1 || k == K_2) { sel = k != K_1; break; }
         if(k == K_OK || k == K_EXE) break;
@@ -2686,6 +2688,23 @@ bool calc_search(void (*behind)(void))
     return lit;
 }
 
+bool keypad_type(cursor_t *c, int k);
+static int list_letter(int k)       /* the row of the letter typed: 0-25, 26 Ans, or -1 */
+{
+    if(k == K_FORMAT) return LIST_ITEMS - 1;
+    int m = mod, i = -1;
+    expr_t *e = m2_new(NULL, 0, false);
+    cursor_t c = { e, 0 };
+    keypad_type(&c, k);
+    if(e->n == 1 && e->it[0].kind == IT_CHAR) {
+        int ch = e->it[0].code | 32;
+        if(ch >= 'a' && ch <= 'z') i = ch - 'a';
+    }
+    m2_free(e);
+    mod = m;
+    return i;
+}
+
 os_next_t calc_run(void)
 {
     if(!line) {
@@ -2699,7 +2718,9 @@ os_next_t calc_run(void)
         if(!m2_empty(line) || sel >= 0 || edit >= 0) ans_fresh = false;     /* HIST1 */
         keep_visible();
         draw();
+        os_shift_exe = !tab && sel < 0 && edit < 0;
         int k = wait_key();
+        os_shift_exe = false;
         if(k >= 0 && (k & K_CLIPKEY)) {         /* KEYS1: a key while CLIP is on */
             clip_key(&cur, k & ~K_CLIPKEY, draw_behind);
             continue;
@@ -2720,6 +2741,11 @@ os_next_t calc_run(void)
             continue;
         }
         if(tab) {
+            /* V110KEYS (measured): SETTINGS, with a list of its own; ALPHA and a letter goes to that vector or matrix, at the top */
+            if(k == K_SHIFT || k == K_ALPHA) { keypad_type(NULL, k); continue; }
+            if(k == K_SETTINGS) { settings_app(SA_MATRIX, draw_behind); continue; }
+            int to = mod == MOD_ALPHA || mod == MOD_ALOCK ? list_letter(k) : -1;
+            if(to >= 0) { list_sel[tab] = to; if(to < list_top[tab] || to > list_top[tab] + 5) list_top[tab] = to < LIST_ITEMS - 6 ? to : LIST_ITEMS - 6; continue; }
             /* matrix_ui.c: the editor and the list's Tools menu */
             if(mat_ui_list_key(tab == 1, list_sel[tab], k, draw_behind)) { hist_save(); return GO_HOME; }
             int *s = &list_sel[tab], *t = &list_top[tab];
@@ -2761,8 +2787,9 @@ os_next_t calc_run(void)
         }
         if((k == K_SETTINGS || k == K_VARIABLE || k == K_CATALOG) && mod != MOD_SHIFT) {
             mod = (mod == MOD_ALOCK || mod == MOD_ALOCK_SHIFT) ? MOD_ALOCK : MOD_NONE;
+            if(!os_extras && sel >= 0 && k != K_SETTINGS) continue;       /* V110KEYS (measured): nowhere to type it */
+            if(k == K_SETTINGS) { settings_menu(draw_behind); continue; }
             sel = -1;
-            if(k == K_SETTINGS) settings_menu(draw_behind);
             if(k == K_VARIABLE) varmenu_run(&cur, draw_behind);
             if(k == K_CATALOG) {
                 bool was_fresh = ans_fresh && m2_empty(line);

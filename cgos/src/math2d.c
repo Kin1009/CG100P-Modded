@@ -1221,8 +1221,10 @@ void m2_blink_set(bool off)
 }
 
 void theme_key(void) __attribute__((weak));     /* (harnesses build without theme.c) */
+bool m2_line_live;              /* V110KEYS: the key found a cursor on the screen: a line is being typed */
 void m2_blink_key(void)
 {
+    m2_line_live = m2_blink_live();
     if(m2_blink_live() && m2_blink.off) m2_blink_set(false);
     key_gen++;
     if(theme_key) theme_key();          /* FEMBOY: a key: the splash line goes (theme.c) */

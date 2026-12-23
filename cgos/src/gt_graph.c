@@ -857,28 +857,31 @@ static void graph_label(int x, int y, char const *t)
     os_text(FR_X + x, FR_Y + y, OSF_SMALL, OS_BLACK, t);
 }
 
-/* V110AUDITGRAPH: where a point kept with OK (Trace, Graph Solve) has its coordinates: the place that covers the
-   fewest pixels of the graph, as Conic Graphs' label_place; on a graph going up the one right beside the point comes
-   first, elsewhere right and above (measured: 52 of 54 points of seven graphs as the emulator's) */
-enum { MARK_AUTO = 100 };               /* gt_mark_dy: to be placed (+ 1: the graph goes up there) */
+/* V110AUDITGRAPH, V110KEYS: where a point kept with OK (Trace, Graph Solve) has its coordinates: right beside it, or
+   the first place that covers fewer pixels of the graph (measured: 78 of 88 points of twelve graphs as
+   the emulator's) */
+enum { MARK_AUTO = 100 };               /* gt_mark_dy: to be placed */
 static void mark_place(int i, bool *left, int8_t *dy)
 {
-    static struct { int8_t left, dy; } const ord[7] = { {0,-5}, {0,-11}, {1,-11}, {0,2}, {1,2}, {0,-5}, {1,-5} };
-    int cx = gt_sx(gt_mark_x[i]), cy = gt_sy(gt_mark_y[i]), least = 1 << 30;
+    static struct { int8_t left, dy; } const ord[6] = { {0,-5}, {0,-11}, {0,2}, {1,-11}, {1,2}, {1,-5} };
+    int cx = gt_sx(gt_mark_x[i]), cy = gt_sy(gt_mark_y[i]), least = -1;
     char t[40];
     coord_text(gt_mark_x[i], gt_mark_y[i], t, sizeof t);
     int w = os_text_width(OSF_SMALL, t);
     *left = false;
     *dy = -11;
-    for(int k = gt_mark_dy[i] > MARK_AUTO ? 0 : 1; k < 7; k++) {
+    for(int k = 0; k < 6; k++) {
         bool l = ord[k].left;
         int x = l ? cx - 8 - w : cx + 8, y = cy + ord[k].dy - 1, n = 0;
         if(x < 0 || x + w > PX1 + 1 || y + 10 > at_bottom(213)) continue;
         for(int r = y; r < y + 10; r++)
-            for(int c = l ? x : x + 2; c < x + w + (l ? -3 : 1); c++)
+            for(int c = x + 1; c < x + w; c++)
                 if(c >= PX0 && c <= PX1 && r >= PY0 && r <= at_bottom(190)) n += gint_vram[DWIDTH * (FR_Y + r) + FR_X + c] != OS_WHITE;
-        if(ord[k].dy == -5 && l == (cx > gt_sx(0))) n += w;      /* its own dotted line to the axis */
-        if(n < least) { least = n; *left = l; *dy = ord[k].dy; }
+        if(ord[k].dy == -5 && l == (cx > gt_sx(0))) {              /* its own dotted line to the y axis */
+            int d = abs(cx - gt_sx(0)) - 8;
+            n += (d < w ? d : w) / 3;
+        }
+        if(least < 0 || n < least) { least = n; *left = l; *dy = ord[k].dy; }
     }
 }
 /* the point (x, y) of graph fi kept, its coordinates to be placed */
@@ -888,15 +891,10 @@ static void mark_add(int fi, double x, double y)
     double h = (gt_xmax - gt_xmin) / (GX1 - GX0), hy = (gt_ymax - gt_ymin) / (GY1 - GY0);
     for(int i = 0; i < gt_nmark; i++)       /* (V110KEYS: kept once, whatever the last digits say) */
         if(fabs(gt_mark_x[i] - x) < h * 1e-6 && fabs(gt_mark_y[i] - y) < hy * 1e-6) return;
-    bool o1 = false, o2 = false, up = false;
-    if(gt_yfn(fi)) {
-        double d = gt_fval_any(fi, x + h, &o1) - gt_fval_any(fi, x - h, &o2);
-        up = o1 && o2 && d / (2 * h) > 1e-6;
-    }
     gt_mark_x[gt_nmark] = x;
     gt_mark_y[gt_nmark] = y;
     gt_mark_left[gt_nmark] = false;
-    gt_mark_dy[gt_nmark++] = (int8_t)(MARK_AUTO + up);
+    gt_mark_dy[gt_nmark++] = MARK_AUTO;
 }
 
 /* V110CONIC: Conic Graphs' labels and lines as Graph&Table draws its own */

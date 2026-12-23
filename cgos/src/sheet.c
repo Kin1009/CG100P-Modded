@@ -401,7 +401,8 @@ static void draw_grid_at(expr_t const *e, cursor_t const *c)
         }
     }
     /* the edit box */
-    if(e) field_line(e, c, 0, at_right(377), at_bottom(168), at_bottom(167), at_bottom(192));
+    /* (V110KEYS, measured: empty, the cursor alone) */
+    if(e) { m2_no_box = true; field_line(e, c, 0, at_right(377), at_bottom(168), at_bottom(167), at_bottom(192)); m2_no_box = false; }
     else if(single() && !ranging) {
         sh_cell_t const *x = sh_find(cc, cr);
         expr_t *v = sh_edit_expr(x, set_get(SI_EDITBOX) == 1);

@@ -788,6 +788,7 @@ void g3_graph_tab(void)
         screen();
         dupdate();
         int k = key_wait();
+        if(k == K_SHIFT && os_shift_unused) tabs = false;
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         keypad_mod_clear();
         if(k == K_HOME) g3_go_home = true;

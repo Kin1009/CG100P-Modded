@@ -133,9 +133,11 @@ bool eq_types_something(int k)
     switch(k) {
     case K_UP: case K_DOWN: case K_LEFT: case K_RIGHT: case K_OK: case K_EXE: case K_BACK:
     case K_HOME: case K_ON: case K_TOOLS: case K_SETTINGS: case K_CATALOG: case K_VARIABLE:
-    case K_FORMAT: case K_PGUP: case K_PGDOWN: case K_PREVTAB: case K_NEXTTAB: case K_AC:
+    case K_PGUP: case K_PGDOWN: case K_PREVTAB: case K_NEXTTAB: case K_AC:
     case K_DEL: case K_UNDO: case K_REDO: case K_SHIFT: case K_ALPHA:
         return false;
+    case K_FORMAT:
+        return keypad_mod() == 2 /* MOD_ALPHA */;      /* V110KEYS (measured): Ans */
     default:
         return !keypad_types_none(k);
     }
@@ -516,7 +518,9 @@ static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
         m2_measure(typed, &w, &up, &down);
         eq_bar(0, at_bottom(189) - down - up - 1, FR_W - 1, at_bottom(192), OS_WHITE);
         /* (V110AUDITMATHS: with its cursor, as on the OS: it blinks, and the first look caught it off) */
+        m2_no_box = true;               /* V110KEYS (measured): empty, the cursor alone */
         field_line(typed, cur, 0, at_right(377), at_bottom(189) - down, at_bottom(189) - down - up - 1, at_bottom(192));   /* PERF2: scrolls sideways */
+        m2_no_box = false;
     }
     else {
         value_t v = t->c[type == TYPE_SIMUL ? t->row : 0][t->col];

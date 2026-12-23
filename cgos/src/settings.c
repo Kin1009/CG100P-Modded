@@ -155,10 +155,12 @@ static uint8_t const l_geom[] = { SI_GEO_ANGLE, SI_ANGLEUNIT, SI_LENUNIT, SI_GEO
     SI_GEO_AXES, SI_X10, SI_OPTNUM };
 static uint8_t const l_probsim[] = { SI_MAXSCALE, SI_ANIM, SI_OPTNUM, SI_FMTKEY };
 
+static uint8_t const l_matrix[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_X10, SI_OPTNUM, SI_FMTKEY };     /* V110KEYS (measured) */
+
 static struct { uint8_t const *items; uint8_t n; } const lists[SA_APPS] = {
 #define L(a) { a, sizeof a }
     { l_calc, CALC_CASIO }, L(l_eq), L(l_dist), L(l_stat), L(l_gt), L(l_numineq), L(l_recur), L(l_conic),
-    L(l_3d), L(l_dyna), L(l_sheet), L(l_fin), L(l_geom), L(l_probsim),
+    L(l_3d), L(l_dyna), L(l_sheet), L(l_fin), L(l_geom), L(l_probsim), L(l_matrix),
 #undef L
 };
 
@@ -709,7 +711,7 @@ static uint8_t const app_order[] = { SA_CALC, SA_GT, SA_STAT, SA_RECUR, SA_DIST,
 static char const *const app_where[SA_APPS] = { "Calculate Settings", "Equation Settings", "Distribution Settings",
     "Statistics Settings", "Graph&Table Settings", "Num Ineq Settings", "Recursion Settings", "Conic Graphs Settings",
     "3D Graph Settings", "Dyna Graph Settings", "Spreadsheet Settings", "Financial Settings", "Geometry Settings",
-    "Prob Sim Settings" };
+    "Prob Sim Settings", "Calculate Settings" };
 /* the words a student may type for a setting besides its name */
 static struct { uint8_t item; char const *keys; } const app_keys[] = {
     { SI_ANGLE, "degree degrees radian radians gradian gradians deg rad unit units" },

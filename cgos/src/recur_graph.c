@@ -451,6 +451,7 @@ bool rg_key(int k)
     }
     if(k == K_BACK) return false;
     if(k == K_TOOLS) { tools(); return true; }
+    if(k == K_SHIFT && os_shift_unused) full = true;
     if(k == K_SHIFT || k == K_ALPHA) return true;
     web_clear();
     if(rg_mode == RG_WEB && (k == K_OK || k == K_EXE)) { web_at = 0; web_seq = rc_cols[0]; full = true; return true; }

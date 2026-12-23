@@ -15,6 +15,7 @@
    the cell's value in full at the bottom right, as a fraction where a
    fraction went into it. */
 #include "recur_graph.h"
+#include "conic.h"
 #include "theme.h"
 #include "apps.h"
 #include "vars.h"
@@ -505,11 +506,21 @@ static void draw_sequences(void)
         char name[16];
         if(part) first_name(name, seq, part - 1);
         else seq_name(name, seq, rc_kind(seq));
+        char ascii[160];
+        double v0;
         uint16_t fg = s ? OS_WHITE : OS_BLACK, lc = ed ? popup_colours[rc_seq[seq].colour] : fg;
         int w = os_text_width(OSF_MATH, name);
         os_text(FR_X + eq - w, FR_Y + L, OSF_MATH, lc, name);
         os_text(FR_X + eq, FR_Y + L, OSF_MATH, lc, !part && (filled || ed) ? "=" : ":");
-        if(ed) m2_draw(e, eq + 18, L, edit_cursor);
+        if(ed) {                        /* (V110KEYS, measured: a long line scrolls sideways, as Graph&Table's) */
+            field_keep_x = at_right(318);
+            field_lmark_dx = 2;
+            field_line(e, edit_cursor, eq + 18, at_right(377), L, 48, bot);
+            field_keep_x = 0;
+            field_lmark_dx = 1;
+        }
+        else if(part && filled && !os_extras && (sh_ascii(e, ascii, sizeof ascii), true) && ev_value(ascii, &v0))
+            conic_value_draw(v0, eq + 18, L, fg);       /* V110KEYS (measured) */
         else if(filled) {
             if(s) m2_draw_color(e, eq + 18, L, OS_WHITE);
             else m2_draw(e, eq + 18, L, NULL);
@@ -786,6 +797,25 @@ static void letter_n(expr_t *e)
     }
 }
 
+/* V110KEYS (measured): a first term is kept as its value: 1/2 is 0.5, 1/300 is edited as 3.33333333333333x10-03 */
+static void first_expr(expr_t *e, double v)
+{
+    char t[40], *p;
+    double a = fabs(v);
+    m2_clear(e);
+    if(a > 0 && (a < 0.01 || a >= 1e10)) {
+        snprintf(t, sizeof t, "%.14e", v);
+        int ex = 0;
+        if((p = strchr(t, 'e'))) { ex = atoi(p + 1); *p = 0; }
+        for(p = t + strlen(t); p[-1] == '0'; ) *--p = 0;
+        if(p[-1] == '.') *--p = 0;
+        snprintf(p, 8, "\x0f%c%02d", ex < 0 ? 0x87 : '+', abs(ex));
+    }
+    else snprintf(t, sizeof t, "%.15g", v);
+    if(t[0] == '-') t[0] = (char)0x87;
+    m2_insert_string(&(cursor_t){ e, 0 }, t);
+}
+
 static void edit_row(int i, int first, expr_t const *with)
 {
     row_t r[9];
@@ -796,7 +826,7 @@ static void edit_row(int i, int first, expr_t const *with)
     if(first >= 0) m2_clear(*pe);
     if(with) { m2_free(*pe); *pe = m2_copy(with, NULL, 0); }
     expr_t *e = *pe;
-    cursor_t c = { e, first < 0 ? e->n : 0 };
+    cursor_t c = { e, first == -1 ? e->n : 0 };
     if(r[i].part && first < 0 && m2_empty(e)) {         /* (V110KEYS, measured: the 0 it shows, the cursor before it) */
         m2_insert_string(&c, "0");
         c = (cursor_t){ e, 0 };
@@ -805,6 +835,7 @@ static void edit_row(int i, int first, expr_t const *with)
     edit_cursor = &c;
     int k = first;
     bool cancel = false, fresh = first >= 0;
+    double first_v = 0;
     while(1) {
         if(!fresh) {
             draw_sequences();
@@ -812,14 +843,25 @@ static void edit_row(int i, int first, expr_t const *with)
             k = key_wait();
         }
         fresh = false;
+        if((k == K_EXE || k == K_OK) && r[i].part && !m2_empty(e)) {           /* V110KEYS (measured): a first term that is no number says so */
+            char s[160];
+            sh_ascii(e, s, sizeof s);
+            if(ev_value(s, &first_v)) break;
+            m2_cursor_off = true;
+            popup_message(ev_message(ev_value_err), NULL, behind_edit);
+            m2_cursor_off = false;
+            sh_err_cursor(&c, e);
+            continue;
+        }
         if(k == K_EXE) break;
         if(k == K_BACK || k == K_AC || k == K_HOME) { cancel = true; break; }
         if(k == K_OK) break;
-        if(k == K_LEFT) m2_left(&c);
-        else if(k == K_RIGHT) m2_right(&c);
+        bool outer = !c.e->parent && c.e->n > 0;            /* V110KEYS (measured): it wraps round, as Calculate's line */
+        if(k == K_LEFT)  { if(outer && c.pos == 0) c.pos = c.e->n; else m2_left(&c); }
+        else if(k == K_RIGHT) { if(outer && c.pos == c.e->n) c.pos = 0; else m2_right(&c); }
         else if(k == K_UP) m2_up(&c);
         else if(k == K_DOWN) m2_down(&c);
-        else if(k == K_DEL) m2_delete(&c);
+        else if(k == K_DEL && !keypad_mod()) m2_delete(&c);
         else if(k == K_CATALOG) { catalog_behind = behind_edit; catalog_run(&c, 6); }
         else if(k == K_VARIABLE) { varmenu_whole_frame = true; varmenu_run(&c, behind_edit); varmenu_whole_frame = false; }
         else keypad_type(&c, k);
@@ -834,6 +876,7 @@ static void edit_row(int i, int first, expr_t const *with)
     m2_free(keep);
     gt_close_brackets(*pe);             /* (V110KEYS, measured: kept as Graph&Table keeps a row, ÷ as a fraction) */
     m2_as_stored(*pe);
+    if(!os_extras && r[i].part && !m2_empty(*pe)) first_expr(*pe, first_v);
     if(os_extras && !r[i].part) letter_n(*pe);
     have_table = false;
     rg_reset();
@@ -1446,6 +1489,7 @@ os_next_t recur_run(void)
             if(a == 0) { clear_all(); fsel = 0; }
             continue;
         }
+        if(k == K_SHIFT || k == K_ALPHA) { keypad_type(NULL, k); continue; }              /* V110KEYS (measured): a letter, or Ans, starts the row */
         if(k == K_PGUP || k == K_PGDOWN) { fsel = k == K_PGUP ? -1 : nr; continue; }      /* (V110KEYS, measured) */
         if(k == K_DOWN) { fsel = fsel >= nr ? -1 : fsel + 1; continue; }
         if(k == K_UP) { fsel = fsel <= -1 ? nr : fsel - 1; continue; }
@@ -1456,7 +1500,7 @@ os_next_t recur_run(void)
         }
         if(fsel == -1) { if(k == K_OK || k == K_EXE || k == K_RIGHT) setup_menu(); continue; }
         if(fsel == nr) { if(k == K_OK || k == K_EXE) open_table(); continue; }
-        if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, -1, NULL);
+        if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, k == K_LEFT ? -1 : -2, NULL);      /* V110KEYS (measured): LEFT at the end, the others at the start */
         else if(k == K_DEL) {
             delete_formula(r[fsel].seq);
         }
@@ -1469,7 +1513,7 @@ os_next_t recur_run(void)
             if(!m2_empty(e)) edit_row(fsel, -1, e);
             m2_free(e);
         }
-        else if(k != K_BACK && k != K_FORMAT && k != K_PGUP && k != K_PGDOWN && k != K_SHIFT && k != K_ALPHA)
+        else if(k != K_BACK && (k != K_FORMAT || keypad_mod() == 2 /* MOD_ALPHA: Ans */) && k != K_PGUP && k != K_PGDOWN && k != K_SHIFT && k != K_ALPHA)
             edit_row(fsel, k, NULL);
     }
 }

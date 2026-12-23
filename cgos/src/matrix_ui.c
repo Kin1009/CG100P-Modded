@@ -160,7 +160,7 @@ static void window_draw(win_t *w)
         }
     }
     /* the line under the entries: what is being typed, or the lit entry in full */
-    if(w->entry) m2_draw(w->entry, 0, ENTRY_Y, &w->cur);
+    if(w->entry) { m2_no_box = true; m2_draw(w->entry, 0, ENTRY_Y, &w->cur); m2_no_box = false; }
     else if(rows && w->sym) {
         os_text(FR_X, FR_Y + ENTRY_Y + 3, OSF_MENU, 0x001f, "With Letters");
         expr_t const *ce = w->sym[w->r * cols + w->c];
@@ -832,7 +832,6 @@ static bool window_run(int slot, value_t const *ans)
     key_wait_release();
     while(1) {
         window_draw(&w);
-        m2_no_box = false;
         dupdate();
         int k = key_wait();
         if(k == K_HOME) { home = true; break; }
@@ -840,8 +839,7 @@ static bool window_run(int slot, value_t const *ans)
         if(w.entry) {
             if(k == K_EXE || k == K_OK) { commit(&w); continue; }
             if(k == K_BACK) { end_entry(&w); continue; }
-            if(k == K_AC) { m2_clear(w.entry); w.cur = (cursor_t){ w.entry, 0 }; m2_no_box = true; continue; }
-            m2_no_box = false;
+            if(k == K_AC) { m2_clear(w.entry); w.cur = (cursor_t){ w.entry, 0 }; continue; }
             type(&w, k);
             continue;
         }

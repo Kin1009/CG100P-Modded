@@ -19,6 +19,7 @@
 #include "website.h"
 #include "mytheme.h"
 #include "country.h"
+#include <stdlib.h>
 #include <string.h>
 
 #define BATT_ASK_H 159          /* measured (bat2_ref/bat_confirm.png) */

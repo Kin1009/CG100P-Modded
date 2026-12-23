@@ -414,7 +414,9 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
             popup_swatch(180, y + 3, popup_colours[st[dsel].colour], fg);
         else if(editing) {
             m2_clip_x(180, at_right(377));
+            m2_no_box = true;           /* V110KEYS (measured): empty, the cursor alone */
             m2_draw(e, 180, y, edit);
+            m2_no_box = false;
             m2_clip_x(0, FR_W - 1);
         }
         else {
@@ -480,6 +482,7 @@ static int edit_line(int kind, int first)
         draw_setup(&c, e);
         dupdate();
         int k = key_wait();
+        if(!os_extras && (k == K_UP || k == K_DOWN)) { flat_type(&c, k, NULL); continue; }      /* V110KEYS (measured): they stay in the line */
         if(k == K_EXE || k == K_OK || k == K_DOWN || k == K_UP) {
             if(k != K_EXE && k != K_OK && flat_type(&c, k, NULL)) continue;
             char ascii[160];
@@ -1151,9 +1154,11 @@ static bool types_something(int k)
     switch(k) {
     case K_UP: case K_DOWN: case K_LEFT: case K_RIGHT: case K_OK: case K_EXE: case K_BACK:
     case K_HOME: case K_ON: case K_TOOLS: case K_SETTINGS: case K_CATALOG: case K_VARIABLE:
-    case K_FORMAT: case K_PGUP: case K_PGDOWN: case K_PREVTAB: case K_NEXTTAB: case K_AC:
+    case K_PGUP: case K_PGDOWN: case K_PREVTAB: case K_NEXTTAB: case K_AC:
     case K_DEL: case K_UNDO: case K_REDO:
         return false;
+    case K_FORMAT:
+        return keypad_mod() == 2 /* MOD_ALPHA */;      /* V110KEYS (measured): Ans */
     default:
         return !keypad_types_none(k);
     }
@@ -1263,7 +1268,7 @@ static void draw_editor(void)
         put_text(38 - os_text_width(OSF_MENU, t), 75 + down + rh * r, OSF_MENU, OS_BLACK, t);
     }
     double const *v;
-    if(ed_e) m2_draw(ed_e, 0, at_bottom(168), ed_c);
+    if(ed_e) { m2_no_box = true; m2_draw(ed_e, 0, at_bottom(168), ed_c); m2_no_box = false; }
     else if(erow < list_read(ecol, &v)) big_value(v[erow]);
     os_tabs(&img_dist_tabs_setup);
 }

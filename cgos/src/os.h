@@ -75,6 +75,9 @@ int os_key_wait_timeout(int ms);
 /* INP1 (keywait.c): SHIFT then AC = OFF from any screen. os_key_filter() takes
    every key (the simulator's too); os_cur_app is set by main.c's loop */
 extern int os_cur_app;
+extern bool os_shift_unused;            /* V110KEYS (measured): this K_SHIFT is SHIFT and a key without a use for it: a graph loses its tab bar */
+extern bool os_shift_exe, os_hotkeys;   /* V110KEYS: keywait.c, os_key_filter */
+void os_message_wait(void);             /* any key closes a message; SHIFT and ALPHA leave it up */
 extern int os_key_last;         /* V110SEARCH (keywait.c): the last key an app was given (HOME: it was left with HOME) */
 extern bool os_from_search;     /* V110SEARCH (keywait.c; home.c sets it): an app opened by HOME's search: BACK where it opened leaves it */
 extern int os_last_app;

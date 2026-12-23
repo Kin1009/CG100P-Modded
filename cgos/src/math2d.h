@@ -106,6 +106,7 @@ extern bool m2_cursor_off;              /* the cursor's place is worked out (m2_
 bool m2_blink_live(void);               /* a cursor drawn since the last key, still on the screen */
 void m2_blink_set(bool off);            /* hide (off) or show it, and send the box to the display */
 void m2_blink_key(void);                /* a key goes to the app: the cursor is shown again */
+extern bool m2_line_live;
 void m2_blink_drop(void);
 void m2_blink_mark(int x0, int y0, int x1, int y1);   /* V1APPS: a cursor drawn by hand */
 void m2_blink_drawn(void);
