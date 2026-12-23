@@ -1036,7 +1036,7 @@ static bool averages(void)
 
 /* the mean of groups put together: number x mean = total, across and down */
 static char const *const comb_n[] = { "Group 1", "Group 2", "Group 3", "Together" };
-static sci_grid_t const comb_g = { 4, 3, { "How many", "Mean", "Total" }, "xnn", .names = comb_n };
+static sci_grid_t const sta_comb_g = { 4, 3, { "How many", "Mean", "Total" }, "xnn", .names = comb_n };
 static bool combined(void)
 {
     double g[4][3];
@@ -1830,7 +1830,7 @@ static sci_form_t const avg_forms[] = {
     SCI_FORM("Averages and Range", "average averages mean median mode range list missing value unknown number frequency table fifth all five attendance work out total find x",
         avg_f, NULL, .calc = averages, .grid = &avg_g, .note = "A value is missing and the mean is given: type the others and the mean.|A frequency is missing: leave it empty and type the mean.|Mean x how many = total."),
     SCI_FORM("Combined Mean", "mean combined two groups boys girls class new value joins leaves average of all together total number overall missing mean",
-        st_none, NULL, .calc = combined, .grid = &comb_g, .note = "How many x mean = total. The totals add up, the means don't.|A new person joins: group 1 the old ones, group 2 how many 1.|Someone leaves: Together is everyone, group 1 the ones who stay, group 2 how many 1."),
+        st_none, NULL, .calc = combined, .grid = &sta_comb_g, .note = "How many x mean = total. The totals add up, the means don't.|A new person joins: group 1 the old ones, group 2 how many 1.|Someone leaves: Together is everyone, group 1 the ones who stay, group 2 how many 1."),
     SCI_FORM("Mean of Grouped Data", "mean estimate grouped table estimate of the mean midpoint midpoints midpoint fx modal class class interval median in which class frequency polygon average hourly more than percentage employees frequency",
         gm_f, NULL, .calc = grouped_mean, .grid = &gm_g, .graph = polygon_graph, .note = "The middle of each class x its frequency, added up, then divided by the total frequency.|From can stay empty after the first row: it is the last To.|TOOLS, Graph on the result: the frequency polygon."),
     SCI_FORM("Cumulative Frequency", "cumulative frequency graph curve table complete draw median quartile quartiles interquartile range estimate how many more than greater less than weight grouped",
