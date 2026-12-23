@@ -145,6 +145,8 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
         else:
             m = re.match(r'TEXT 72 \d+ (.*)', l)
             if m: err.append(m.group(1))
+            m = re.match(r'TEXT \d+ \d+ (\(-?\d[^ ]*\))$', l)
+            if m: work.append(m.group(1))       # (the value before rounding, in grey, as drawn)
     play.png = p.stdout
     return ans, work, ' '.join(err), keys
 
