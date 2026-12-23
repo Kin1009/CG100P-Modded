@@ -985,7 +985,7 @@ static bool shm(void)
     if(!sci_solve_eqs()) return false;
     if(!ft && sci_has('t')) sci_line("t is the first time it is there; it is there again each swing");
     if(!ft && !fx && sci_has('x') && sci_v('x') != 0) sci_line("x can be + or -: it has that speed on both sides");
-    if(ft && sci_has('w')) sci_line(om_ "t is in radians: x=A at t=0");
+    if(sci_has('t') && sci_has('w')) sci_line(om_ "t is in radians: x=A at t=0");
     return true;
 }
 

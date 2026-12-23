@@ -1682,6 +1682,8 @@ message	wraps	114	sci.c:1464 sci.c:1481 sci_chem.c:282 +2	Not a formula
 message	wraps	231	sci.c:1464 sci.c:1481	Check capitals, eg Co or CO
 message	wraps	114	sci.c:1478 sci.c:1495 sci_chem.c:282 +2	Not a formula
 message	wraps	231	sci.c:1478 sci.c:1495	Check capitals, eg Co or CO
+message	wraps	114	sci.c:1483 sci.c:1500 sci_chem.c:282 +2	Not a formula
+message	wraps	231	sci.c:1483 sci.c:1500	Check capitals, eg Co or CO
 message	wraps	118	sheet.c:695	Invalid Range
 message	wraps	240	sysapp.c:405	This OS can't start CG100+:
 message	wraps	244	sysapp.c:405	flash it with Casio Unlocked
@@ -2089,6 +2091,7 @@ row	250	105	calc.c:619 fin_work.c:202 gt_exact.c:262 +2	Working: %s
 row	250	127	calc.c:620	Working: solve
 row	250	69	calc.c:621 sci.c:1112 sci.c:1112 +1	Working
 row	250	69	calc.c:621 sci.c:1126 sci.c:1126 +1	Working
+row	250	69	calc.c:621 sci.c:1131 sci.c:1131 +1	Working
 row	250	105	calc.c:2087 calc.c:2094	Tangent: %s
 row	250	190	calc.c:2147 cas_cmd.c:884	\xe6O inside %s: radians
 row	250	310	calc.c:2269	A \xa910 exponent has at most 2 digits
@@ -4496,26 +4499,26 @@ row	250	134	sci_chem.c:1886	Redox and Cells
 row	250	88	sci_chem.c:1889	Chemistry
 row	250	68	sci_phys.c:4	Physics
 row	250	428	sci.c:72	As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.
-row	250	42	sci.c:479	 rad)
-row	250	189	sci.c:585	must be from 0 to 100
-row	250	170	sci.c:585 sci_chem.c:285 sci_phys.c:865 +2	must be more than 0
-row	250	151	sci.c:585	can't be negative
-row	250	285	sci.c:594	is below absolute zero (-273 \x9cC)
-row	250	199	sci.c:597	must be a whole number
-row	250	133	sci.c:623	%s would be %s
-row	250	198	sci.c:624	%s can't be worked out
-row	250	151	sci.c:625 sci_chem.c:175 sci_chem.c:332 +33	Check the values:
-row	250	249	sci.c:665	Check the unit: %s K is %s \x9cC
-row	250	184	sci.c:744 sci.c:1514	Fill in one more value
-row	250	105	sci.c:754	Also fill in: 
-row	250	154	sci.c:759 sci.c:1514 sci_chem.c:114 +85	Not enough values
-row	250	194	sci.c:809 sci_chem.c:1102	The values don't agree
-row	250	132	sci.c:821 sci_chem.c:165 sci_chem.c:524 +7	Nothing to find
-row	250	256	sci.c:821 sci_chem.c:657 sci_chem.c:831 +3	Clear the one you want ([DEL])
-row	250	79	sci.c:1009 sci.c:1622	Accuracy
-row	250	137	sci.c:1046	[OK]: changes it
-row	250	173	sci.c:1047 x_formula.c:2485	[DEL]: make unknown
-row	250	49	sci.c:1539	Notes
+row	250	42	sci.c:484	 rad)
+row	250	189	sci.c:590	must be from 0 to 100
+row	250	170	sci.c:590 sci_chem.c:285 sci_phys.c:865 +2	must be more than 0
+row	250	151	sci.c:590	can't be negative
+row	250	285	sci.c:599	is below absolute zero (-273 \x9cC)
+row	250	199	sci.c:602	must be a whole number
+row	250	133	sci.c:628	%s would be %s
+row	250	198	sci.c:629	%s can't be worked out
+row	250	151	sci.c:630 sci_chem.c:175 sci_chem.c:332 +33	Check the values:
+row	250	249	sci.c:670	Check the unit: %s K is %s \x9cC
+row	250	184	sci.c:749 sci.c:1519	Fill in one more value
+row	250	105	sci.c:759	Also fill in: 
+row	250	154	sci.c:764 sci.c:1519 sci_chem.c:114 +85	Not enough values
+row	250	194	sci.c:814 sci_chem.c:1102	The values don't agree
+row	250	132	sci.c:826 sci_chem.c:165 sci_chem.c:524 +7	Nothing to find
+row	250	256	sci.c:826 sci_chem.c:657 sci_chem.c:831 +3	Clear the one you want ([DEL])
+row	250	79	sci.c:1014 sci.c:1627	Accuracy
+row	250	137	sci.c:1051	[OK]: changes it
+row	250	173	sci.c:1052 x_formula.c:2485	[DEL]: make unknown
+row	250	49	sci.c:1544	Notes
 row	250	65	sci_bio.c:4	Biology
 row	250	56	sci_chem.c:16 sci_chem.c:22 sci_chem.c:654 +1	J K mol
 row	250	66	sci_chem.c:22	kJ K mol
