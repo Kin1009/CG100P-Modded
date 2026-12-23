@@ -3200,7 +3200,8 @@ static double turn_first(double x, double per)
 /* the angle as it was typed (2x, 0.5t+30; NULL: x) and the expression with it: x_ecalc.inc's angle_out has put x for it */
 static char const *rf_w, *rf_e;
 /* the angles in a turn with the greatest value [0] and the least [1]: a square has two or four */
-static double rf_at[2][4];
+static double rf_at[2][4], rf_ku;
+static double rf_ev(cx f, double x) { return ev_at(f, S_X, x * rf_ku, -1, 0); }       /* (x in the setting's unit, times rf_ku: in the CAS's) */
 static double rf_first(int i, double k, double p, double turn)      /* the first x of them, the angle kx+p */
 {
     double best = INFINITY;
@@ -3240,20 +3241,18 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
     bool deg = ev_angle == ANGLE_DEG;
     double turn = deg ? 360 : 2 * DM_PI, rad = deg ? DM_PI / 180 : 1;
     /* (the CAS's sin x may read x in radians whatever the setting: its unit, found) */
-    double ku = 1;
-    { cx sx = cas_parse("sin(x)"); double v = sx ? ev_at(sx, S_X, 90, -1, 0) : NAN; ku = isfinite(v) && fabs(v - 1) < 1e-9 ? 1 / rad : 1; }
-    ku *= rad;                                      /* x in the setting's unit, times ku: in the CAS's */
-    #define EVX(f, x) ev_at(f, S_X, (x) * ku, -1, 0)
+    cx sx = cas_parse("sin(x)");
+    rf_ku = sx && fabs(ev_at(sx, S_X, 90, -1, 0) - 1) < 1e-9 ? 1 : rad;
     /* E = R cos(x - phi): from its values at 0 and a quarter turn */
-    double b = EVX(E, 0), s = EVX(E, turn / 4);
+    double b = rf_ev(E, 0), s = rf_ev(E, turn / 4);
     if(!isfinite(b) || !isfinite(s)) return fail("Math ERROR", NULL, 0);
     double R = hypot(s, b), phi = atan2(s, b) / rad;
     for(int i = 1; i <= 7; i++) {               /* it is a sin x + b cos x (checked) */
         double x = turn * i / 7.3;
-        if(fabs(EVX(E, x) - R * cos((x - phi) * rad)) > 1e-9 * (1 + R)) return fail("Math ERROR", "Give a sin x + b cos x", 0);
+        if(fabs(rf_ev(E, x) - R * cos((x - phi) * rad)) > 1e-9 * (1 + R)) return fail("Math ERROR", "Give a sin x + b cos x", 0);
     }
     double xmax = fmod(phi + turn, turn), xmin = fmod(phi + turn * 1.5, turn);
-    double fmx = EVX(F, xmax), fmn = EVX(F, xmin);
+    double fmx = rf_ev(F, xmax), fmn = rf_ev(F, xmin);
     if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2);
     /* F must be a function of the R form only: checked over a turn. Not rising or falling with it, as 4+(3cos x+3sin x)^2
        (the specimen 7357/2 Q5b): its greatest and least are looked for between -R and R */
@@ -3263,8 +3262,8 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
         double prevE = 0, prevF = 0;
         int dir = 0;
         for(int i = 0; i <= 90; i++) {
-            double x = xmax + turn / 2 * i / 90, Ev = EVX(E, x), Fv = EVX(F, x);
-            double x2 = xmax - turn / 2 * i / 90, F2 = EVX(F, x2);
+            double x = xmax + turn / 2 * i / 90, Ev = rf_ev(E, x), Fv = rf_ev(F, x);
+            double x2 = xmax - turn / 2 * i / 90, F2 = rf_ev(F, x2);
             if(!isfinite(Fv) || !isfinite(F2) || fabs(Fv - F2) > 1e-7 * (1 + fabs(Fv))) return fail("Math ERROR", "Max, min of: not made from the expression", 2);
             if(i) {
                 int d = Fv > prevF + 1e-12 * (1 + fabs(Fv)) ? 1 : Fv < prevF - 1e-12 * (1 + fabs(Fv)) ? -1 : 0;
@@ -3274,35 +3273,35 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
         }
         for(int w = 0; w < 2 && bends; w++) {       /* w 0 the greatest, 1 the least: the best of the sample, then closer */
             double bx = xmax, st = turn / 180, sg = w ? -1 : 1;
-            for(int i = 0; i <= 90; i++) { double x = xmax + turn / 2 * i / 90; if(sg * EVX(F, x) > sg * EVX(F, bx) + 1e-12) bx = x; }
+            for(int i = 0; i <= 90; i++) { double x = xmax + turn / 2 * i / 90; if(sg * rf_ev(F, x) > sg * rf_ev(F, bx) + 1e-12) bx = x; }
             for(int i = 0; i < 60; i++) {
                 double l = bx - st, r = bx + st;
-                if(sg * EVX(F, l) > sg * EVX(F, bx)) bx = l; else if(sg * EVX(F, r) > sg * EVX(F, bx)) bx = r; else st /= 2;
+                if(sg * rf_ev(F, l) > sg * rf_ev(F, bx)) bx = l; else if(sg * rf_ev(F, r) > sg * rf_ev(F, bx)) bx = r; else st /= 2;
             }
-            double ev = EVX(E, bx);                 /* (at an end, or where the expression is 0: that exactly) */
+            double ev = rf_ev(E, bx);                 /* (at an end, or where the expression is 0: that exactly) */
             if(fabs(ev) < 1e-5 * R) bx = xmax + turn / 4; else if(fabs(ev - R) < 1e-6 * R) bx = xmax; else if(fabs(ev + R) < 1e-6 * R) bx = xmin;
             *(w ? &xl : &xg) = bx;
         }
-        if(bends) { fmx = EVX(F, xg); fmn = EVX(F, xl); if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2); }
+        if(bends) { fmx = rf_ev(F, xg); fmn = rf_ev(F, xl); if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2); }
         /* 1/(2+3sin x+4cos x), a bottom that gets to 0: the nearer to that x, the bigger, without end */
         for(int w = 0; w < 4; w++) {
             double x = w & 2 ? xl : xg, h = (w & 1 ? -1e-4 : 1e-4) * turn;
-            if(fabs(EVX(F, x + h / 10)) > 2 * fabs(EVX(F, x + h)) + 1e-9) return fail("Math ERROR", "It has no greatest or least: it is undefined at some x", 2);
+            if(fabs(rf_ev(F, x + h / 10)) > 2 * fabs(rf_ev(F, x + h)) + 1e-9) return fail("Math ERROR", "It has no greatest or least: it is undefined at some x", 2);
         }
     }
     bool up = fmx >= fmn;
     for(int i = 0; i < 8; i++) {                    /* its mirror image, and both half a turn on, when the value is the same */
-        double x = i < 4 == up ? xg : xl, c = (i & 1 ? 2 * xmax - x : x) + (i & 2 ? turn / 2 : 0);
-        rf_at[i / 4][i & 3] = fabs(EVX(F, c) - EVX(F, x)) < 1e-9 * (1 + fabs(EVX(F, x))) ? c : x;
+        double x = i < 4 == up ? xg : xl, c = i & 1 ? 2 * xmax - x : x, y = rf_ev(F, x);
+        if(i & 2) c += turn / 2;
+        rf_at[i / 4][i & 3] = fabs(rf_ev(F, c) - y) < 1e-9 * (1 + fabs(y)) ? c : x;
     }
-    double eg = EVX(E, xg), el = EVX(E, xl);
-    #undef EVX
+    double eg = rf_ev(E, xg), el = rf_ev(E, xl);
     static char const *const fn[4] = { "sin(x+" AL ")", "sin(x-" AL ")", "cos(x+" AL ")", "cos(x-" AL ")" };
     char t[160], r1[40], x1[40], x2[40];
     char const *u = deg ? DEG : "", *vn = vname(v);
     nb(R, 10, r1);
     head("Greatest and least values");
-    #define FIRST(x, o) fmt_acc(turn_first(((x) - wp) / wk, turn / fabs(wk)), o, sizeof o)
+    double const per = turn / fabs(wk), xf[2] = { turn_first((xmax - wp) / wk, per), turn_first((xmin - wp) / wk, per) };      /* the first x of each */
     /* (-5cos(2x+36.87): the cosine is least where the expression is greatest) */
     char const *w1 = cas_rform_neg ? "least (-1)" : "greatest (1)", *w2 = cas_rform_neg ? "greatest (1)" : "least (-1)";
     if(wk != 1 || wp != 0) {                        /* 2x=36.87, so x=18.43 */
@@ -3310,15 +3309,15 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
         snprintf(t, sizeof t, "%.4s\x06" "0%s is %s when", fn[k], fn[k] + 5, w1);
         cas_work_text("", t, (cx[]){ W }, 1);
         for(int i = 0; i < 2; i++) {
-            fmt_acc(i ? xmin : xmax, x1, sizeof x1); FIRST(i ? xmin : xmax, x2);
+            fmt_acc(i ? xmin : xmax, x1, sizeof x1); fmt_acc(xf[i], x2, sizeof x2);
             snprintf(t, sizeof t, "%s%s\x06" "0=%s%s, so %s=%s%s", i ? w2 : "", i ? " when " : "", x1, u, vn, x2, u);
             cas_work_text("", t, (cx[]){ W }, 1);
         }
         take();
-        if(!board()->edx) sy("and again every %J%s", turn / fabs(wk), u);
+        if(!board()->edx) sy("and again every %J%s", per, u);
     }
     else sy("%.4s%s%s is %s when", fn[k], vn, fn[k] + 5, w1);
-    FIRST(xmax, x1); FIRST(xmin, x2);
+    fmt_acc(xf[0], x1, sizeof x1); fmt_acc(xf[1], x2, sizeof x2);
     if(wk == 1 && wp == 0) sy("%s=%s%s; %s when %s=%s%s", vn, x1, u, w2, vn, x2, u);
     snprintf(t, sizeof t, "Expression: from %s" "\x87" "%s to %s", "", r1, r1); line(t, false);
     char v1[40], v2[40];
@@ -3345,7 +3344,6 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
     }
     an("Max=%s at %s=%s%s", v1, vn, up ? x1 : x2, u);
     an("Min=%s at %s=%s%s", v2, vn, up ? x2 : x1, u);
-    #undef FIRST
     return true;
 }
 

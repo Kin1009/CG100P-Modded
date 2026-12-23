@@ -533,46 +533,46 @@ static bool t_func(A, uint8_t const *ch)
 static bool disc_pos(cx const *c, cx d, int u)
 {
     static char const *const say[3] = { "b" SQ "-4ac = ", "They add to -b" DIV "a = ", "They multiply to c" DIV "a = " };
-    cx f[4] = { d, c[1], c[0], c[2] }, g[3] = { d, sm(c_div(c_neg(c[1]), c[2])), sm(c_div(c[0], c[2])) }, zv[12], v[6], o[13];
-    double z[12], x[6];
+    cx g[4] = { d, sm(c_div(c_neg(c[1]), c[2])), sm(c_div(c[0], c[2])), c[2] }, zv[13], v[6], o[13];
+    double z[14], x[6];
     int nz = 0, n = 0;
     char t[80];
     line("Both positive: their sum and product are more than 0 too", false);
-    for(int i = 0; i < 3; i++) {
-        bool all = false;
-        cx r = c_free_of(g[i], u) ? 0 : cas_solve_ineq(c_rel(R_GT, g[i], c_int(0)), u, &all);
-        cas_work_reset();
-        cas_error = 0;
-        bool none = r ? !all && c_type(r) == C_LIST && !c_n(r) : c_free_of(g[i], u) && !(cas_eval(g[i], NULL) > 0);
-        snprintf(t, sizeof t, "%s" R0 "%s", say[i], none ? ", never more than 0" : r && !all ? " > 0: " R1 : " > 0");
-        fw(t, g[i], r ? r : g[i]);
-    }
-    /* the letter's values where any of them can change */
     for(int i = 0; i < 4; i++) {
-        cx r = c_free_of(f[i], u) ? 0 : cas_solve(c_rel(R_EQ, f[i], c_int(0)), u);
+        bool all = false, in = !c_free_of(g[i], u);
+        cx e = 0;
+        if(i < 3) {
+            cx r = in ? cas_solve_ineq(c_rel(R_GT, g[i], c_int(0)), u, &all) : 0;
+            cas_work_reset();
+            bool none = r ? !all && c_type(r) == C_LIST && !c_n(r) : !in && !(cas_eval(g[i], NULL) > 0);
+            snprintf(t, sizeof t, "%s" R0 "%s", say[i], none ? ", never more than 0" : r && !all ? " > 0: " R1 : " > 0");
+            fw(t, g[i], r ? r : g[i]);
+        }
+        /* the letter's values where any of them can change, in order */
+        if(in) e = cas_solve(c_rel(R_EQ, g[i], c_int(0)), u);
         cas_work_reset();
         cas_error = 0;
-        for(int j = 0, m = real_roots(r, x, v, 6); j < m && nz < 12; j++) {
-            int p = nz;
-            while(p && z[p - 1] > x[j]) p--;
-            if((p && x[j] - z[p - 1] < 1e-9) || (p < nz && z[p] - x[j] < 1e-9)) continue;
-            for(int q = nz++; q > p; q--) { z[q] = z[q - 1]; zv[q] = zv[q - 1]; }
-            z[p] = x[j]; zv[p] = v[j];
+        for(int j = 0, m = real_roots(e, x, v, 6); j < m && nz < 12; j++) {
+            int q = nz++;
+            for(; q && z[q - 1] > x[j]; q--) { z[q] = z[q - 1]; zv[q] = zv[q - 1]; }
+            z[q] = x[j]; zv[q] = v[j];
         }
     }
-    /* the gaps between them that fit */
-    #define FITS(k) (ev_at(d, u, k, -1, 0) > 0 && ev_at(g[1], u, k, -1, 0) > 0 && ev_at(g[2], u, k, -1, 0) > 0)
-    for(int i = 0; i <= nz; i++) {
-        double l = i ? z[i - 1] : nz ? z[0] - 40 : -40, h = i < nz ? z[i] : nz ? z[nz - 1] + 40 : 40;
+    z[nz] = (nz ? z[nz - 1] : 0) + 40;
+    for(int i = 0; i <= nz; i++) {                  /* the gaps between them that fit */
+        double l = i ? z[i - 1] : z[0] - 80, w = (z[i] - l) / 24;
         int yes = 0;
-        for(int j = 0; j < 24; j++) yes += FITS(l + (h - l) * (j + 0.37) / 24);
+        if(w < 1e-9) continue;
+        for(int j = 0; j < 24; j++) {
+            double k = l + w * (j + 0.37);
+            bool in = true;
+            for(int q = 0; q < 3; q++) in = in && ev_at(g[q], u, k, -1, 0) > 0;
+            yes += in;
+        }
         if(yes % 24) return fail("Math ERROR", "No range found for the letter", 0);
-        if(!yes) continue;
-        o[n++] = !i ? c_rel(R_LT, c_sym(u), zv[0]) : i == nz ? c_rel(R_GT, c_sym(u), zv[i - 1]) : c_rel(R_LT, c_rel(R_LT, zv[i - 1], c_sym(u)), zv[i]);
-        if(!nz) { answer_text(plab("Always")); line("True for every value", false); return true; }
+        if(yes) o[n++] = !nz ? 0 : !i ? c_rel(R_LT, c_sym(u), zv[0]) : c_rel(i == nz ? R_GT : R_LT, i == nz ? c_sym(u) : c_rel(R_LT, zv[i - 1], c_sym(u)), zv[i - (i == nz)]);
     }
-    #undef FITS
-    if(!n) { answer_text(plab("Never")); line("No value makes all three so", false); return true; }
+    if(!n || !nz) { answer_text(plab(n ? "Always" : "Never")); line(n ? "True for every value" : "No value makes all three so", false); return true; }
     cx r = n == 1 ? o[0] : c_list(o, n);
     fw(R0, r);
     S->value(plab(""), r);
