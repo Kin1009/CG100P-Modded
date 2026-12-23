@@ -927,7 +927,7 @@ static void mw(char const *t, ...)
     va_start(ap, t);
     expr_t *e = mat_expr(t, ap);
     va_end(ap);
-    if(e) S->line(e, false);
+    if(e) xsi_row(e, false);
 }
 static void ma(char const *l, char const *t, ...)
 {
@@ -1064,7 +1064,7 @@ static void inverse_lines(char const *name, fm_t const *m, cx d, fm_t *adj)
         cas_show_lower = true;
         for(int i = 0; i < adj->r * adj->c; i++) cas_show(adj->m[i], m2_grid_cell(&e->it[at], i));
         cas_show_lower = low;
-        if(w) S->shown(NULL, e); else S->line(e, false);
+        if(w) S->shown(NULL, e); else xsi_row(e, false);
     }
 }
 /* the plane's transformation of a 2 x 2 matrix of numbers in words; false: no single one */

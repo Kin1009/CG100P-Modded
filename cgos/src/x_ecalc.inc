@@ -184,7 +184,7 @@ static bool ineq_row(char const *l, cx rel, int v)
     }
     cas_show_lower = low;
     expr_t *w = m2_copy(e, NULL, 0);
-    if(w) S->line(w, false);
+    if(w) xsi_row(w, false);
     S->shown(NULL, e);
     return true;
 }
@@ -740,7 +740,7 @@ static void powers_line(cx f, int v)
     expr_t *r = text_row("y = "), *q = m2_new(NULL, 0, false);
     bool ix = cas_show_index, low = cas_show_lower;
     cas_show_index = true; cas_show_lower = true;
-    if(r && q) { cas_show(e, q); cursor_t c = { r, r->n }; m2_insert_expr(&c, q); S->line(r, false); r = NULL; }
+    if(r && q) { cas_show(e, q); cursor_t c = { r, r->n }; m2_insert_expr(&c, q); xsi_row(r, false); r = NULL; }
     cas_show_index = ix; cas_show_lower = low;
     m2_free(r); m2_free(q);
 }

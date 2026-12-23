@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "shortcall.h"
 
 #define MU "\xe6\x4b"
 #define SIG "\xe6\x51"
@@ -36,7 +37,10 @@
 #define S1 "\xe5\xd1"
 #define S2 "\xe5\xd2"
 
-xs_sink_t const *S;
+static xs_sink_t const *sink;
+void xsi_value(char const *lab, cx v) { sink->value(lab, v); }
+void xsi_shown(char const *lab, expr_t *e) { sink->shown(lab, e); }
+void xsi_row(expr_t *e, bool blue) { sink->xsi_line(e, blue); }
 static char const *e_title, *e_why;
 static int e_field;
 char part;
@@ -71,10 +75,10 @@ expr_t *text_row(char const *t)
     m2_insert_string(&c, t);
     return e;
 }
-void line(char const *t, bool blue)
+void xsi_line(char const *t, bool blue)
 {
     expr_t *e = text_row(t);
-    if(e) S->line(e, blue);
+    if(e) xsi_row(e, blue);
 }
 /* a part's heading in the Working: "(b) Gradient at x=2"; the next part's letter after it */
 void head(char const *t)
@@ -99,7 +103,7 @@ void take(void)
     cas_show_lower = true;                          /* y, not the letter Y (as the Formula Solver's) */
     cas_render_work();
     cas_show_lower = low;
-    for(int i = 0; i < cas_work_nrows; i++) { if(map_big) cas_big_x(cas_work_rows[i]); S->line(cas_work_rows[i], false); }
+    for(int i = 0; i < cas_work_nrows; i++) { if(map_big) cas_big_x(cas_work_rows[i]); xsi_row(cas_work_rows[i], false); }
     free(cas_work_rows);
     cas_work_rows = NULL;
     cas_work_nrows = 0;
@@ -109,7 +113,7 @@ void take(void)
 static void row_text(expr_t const *e, char *out, int size) { m2_to_linear(e, out, size); }
 
 /* a number as the Working writes it: sig significant figures, Casio's minus */
-void num(double v, int sig, char *out, int size)
+void xsi_num(double v, int sig, char *out, int size)
 {
     if(fabs(v) < 1e-12) v = 0;
     ev_num_text(v, sig, '\x87', out, size);
@@ -181,7 +185,7 @@ static void put_rows(int from, int to)
     for(int i = from; i < to && i < cmd_n; i++) {
         if(!cmd_rows[i]) continue;
         if(vmag_names) rename_points(cmd_rows[i]);
-        S->line(cmd_rows[i], false);
+        xsi_row(cmd_rows[i], false);
         cmd_rows[i] = NULL;
     }
 }
@@ -225,7 +229,7 @@ static void work_answer(char const *l)
     if(!e) return;
     cursor_t c = { e, e->n };
     m2_insert_expr(&c, cmd_out);
-    S->line(e, false);
+    xsi_row(e, false);
 }
 /* the first Working row whose text has s in it (cmd_n: none) */
 static int row_with(char const *s, int from)
@@ -794,7 +798,7 @@ static void pfrac_identity(char const *given, cx ans)
     cas_show_lower = false;
     cas_render_work();
     cas_show_lower = low;
-    for(int i = 0; i < cas_work_nrows; i++) S->line(cas_work_rows[i], false);
+    for(int i = 0; i < cas_work_nrows; i++) xsi_row(cas_work_rows[i], false);
     free(cas_work_rows);
     cas_work_rows = NULL;
     cas_work_nrows = 0;
@@ -949,7 +953,7 @@ static bool pfrac_typed(char const *given, cx ans, char *out, int size)
     cas_show_lower = false;
     cas_show_posfirst = cas_rows_posfirst = true;       /* (1-2x, not -2x+1) */
     cas_render_work();
-    for(int i = 0; i < cas_work_nrows; i++) S->line(cas_work_rows[i], false);
+    for(int i = 0; i < cas_work_nrows; i++) xsi_row(cas_work_rows[i], false);
     free(cas_work_rows);
     cas_work_rows = NULL;
     cas_work_nrows = 0;
@@ -993,7 +997,7 @@ static bool put_expansion(char const *l)
     expr_t *t = m2_copy_range(o, 1, comma), *v = m2_copy_range(o, v0, o->n - 1);
     if(!t || !v) { m2_free(t); m2_free(v); return false; }
     expr_t *w = text_row("= ");
-    if(w) { cursor_t c = { w, w->n }; m2_insert_expr(&c, t); S->line(w, false); }
+    if(w) { cursor_t c = { w, w->n }; m2_insert_expr(&c, t); xsi_row(w, false); }
     expr_t *r = text_row(l);
     if(r) { cursor_t c = { r, r->n }; m2_insert_expr(&c, t); S->shown(NULL, r); }
     r = text_row("Valid for ");
@@ -1621,7 +1625,7 @@ static bool t_btest(A, uint8_t const *ch)
             if(r && cp) { cursor_t cu = { r, r->n }; m2_insert_expr(&cu, cp); S->shown(NULL, r); r = NULL; }
             m2_free(r);
             m2_free(cp);
-            S->line(cmd_rows[i], false);
+            xsi_row(cmd_rows[i], false);
             cmd_rows[i] = NULL;
         }
     }
@@ -2551,7 +2555,7 @@ static void take_mapped(void)
     cas_show_lower = true;
     cas_render_work();
     cas_show_lower = low;
-    for(int i = 0; i < cas_work_nrows; i++) { if(map_dep) map_xy(cas_work_rows[i], map_dep, map_ind); S->line(cas_work_rows[i], false); }
+    for(int i = 0; i < cas_work_nrows; i++) { if(map_dep) map_xy(cas_work_rows[i], map_dep, map_ind); xsi_row(cas_work_rows[i], false); }
     free(cas_work_rows);
     cas_work_rows = NULL;
     cas_work_nrows = 0;
@@ -4380,7 +4384,7 @@ static void tree_row(char const *l, cx v, bool asc, bool head_row)
         m2_free(m);
     }
     if(head_row) S->shown(NULL, e);
-    else S->line(e, false);
+    else xsi_row(e, false);
 }
 /* a point typed (x,y) (or x,y): its two parts */
 static bool pt_of(char const *s, cx *o, int f)
@@ -5203,7 +5207,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
               char const **title, char const **why, int *field)
 {
     LATE(solve);
-    S = s;
+    sink = s;
     part = 'a';
     np_used = false;
     xs_carry_clear();
