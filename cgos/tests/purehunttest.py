@@ -107,6 +107,8 @@ Qs = [  # (question, board 0 AQA, 1 Edexcel, 2 both; keys, answers, lines of the
     ('a corner that is no turning point', 1, form(SP, 'abs{x-1}+2x', *[None] * 7), ['No stationary points'], [], ['x = 1: y = 2']),
     ('two corners', 1, form(SP, 'abs{x²-4}', *[None] * 7), ['(-2, 0)', '(0, 4)', '(2, 0)'], [], ['Inflection']),
     ('a real inflection stays', 1, form(SP, 'x^{4}-6x²', *[None] * 7), ['Inflection x='], ['x = -1. It is >0 before and <0 after'], []),
+    ('proof: n² and 11', 2, form('proof', 'N²', 2, '11', *[None] * 5), ['Not true: n=11p+1', 'Always 11k or 11k+1 or 11k+3 or 11k+4 or 11k+5 or 11k+9'], ['Case 11: n=11p+10'], []),
+    ('proof: nine remainders by 12, too long to list', 2, form('proof', '9N^{3}+9N²+7N+9', 2, '12', *[None] * 5), ['Not true: n=12p'], ['Case 12: n=12p+11', 'The statement is false when n=12p'], ['Always', 'So it is always']),
     ('proof: n² and 3, every case', 2, form('proof', 'N²', 2, '3', *[None] * 5), ['Not true: n=3p+1', 'Always 3k or 3k+1'], ['Case 3: n=3p+2', 'So it is always 3k or 3k+1, k an integer'], []),
     # 9MA0/31 October 2020, sat blind: Q1(d), Q4(a), Q5(d). Regions: P(C)=.45, B in C .2, A or B .65, A .37, A and B .17
     ('Venn: find P(not B given C)', 1, form('venn', *REG, None, 0, 0, None, 0, None, 31, None, None), ["P(B'|C)=(5)÷(9)=0.5556"], ["P(B'|C)=(P(B'æÄC))÷(P(C))", "P(B'|C)=(0.25)÷(0.45)=5/9"], []),
