@@ -21,8 +21,9 @@
 
    Units: a sci_unit_t list; the equations work in the one with k = 1, a = 0 (value = typed * k + a). Lists below;
    a subject's own go in its file. Units are chosen on the row with LEFT and RIGHT, each conversion is a line.
-   Equations: + - * / ^ ( ) sqrt( log( ln( exp( abs( pi, sin( cos( tan( of degrees, sinr( cosr( of radians, numbers, the letters. "C1:N=M/R" holds only while choice C is on its
-   option 1 (0 the first). "?F:G=E" is used only if nothing else can go on and F is empty.
+   Equations: + - * / ^ ( ) sqrt( log( ln( exp( abs( pi, sin( cos( tan( of degrees, sinr( cosr( of radians (each with
+   its inverse, whatever the angle setting is), numbers, the letters. Nothing is found from inside an abs(): its sign isn't
+   known, so a "?F:" equation has to say it. "C1:N=M/R" holds only while choice C is on its option 1 (0 the first). "?F:G=E" is used only if nothing else can go on and F is empty.
    An unknown that is in an equation twice is not solved for: write a second equation, or a calc.
    Choices: .opts = "First|Second" (their number is the value). .when/.on: the row shows while choice .when is on one of the
    options in the bit mask .on; a hidden row counts as its .def.
