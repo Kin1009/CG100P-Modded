@@ -156,8 +156,10 @@ extern int sci_arg;                         /* the form's .arg */
 /* v to sf significant figures (0: up to 5, no 0s at the end), as working writes it; the text stays for 8 calls */
 char const *sci_n(double v, int sf);
 char const *sci_unit_pow(char const *u, int p);     /* "mol dm-3" to the power p; "" for 0 */
-/* a graph (.graph): the axes with their greatest values and names, then lines and dots in data units */
+/* a graph (.graph): the axes with their greatest values and names, then lines and dots in data units (yn NULL: a scale
+   only, xn NULL: no axes); sci_tick: a mark with its number on the x-axis, the y-axis (NAN: none) */
 void sci_axes(double x0, double x1, double y0, double y1, char const *xn, char const *yn);
+void sci_tick(double x, double y);
 void sci_plot(double x0, double y0, double x1, double y1, uint16_t c);
 void sci_dot(double x, double y, uint16_t c);
 void sci_note_at(double x, double y, char const *s);

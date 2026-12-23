@@ -40,6 +40,7 @@
 #include "csvio.h"
 #include "sheet.h"
 #include "homesearch.h"   /* V110SEARCH */
+#include "sci.h"             /* its histogram, for unequal classes */
 
 extern bopti_image_t img_stat_status, img_stat_tabs, img_dist_execute;
 extern bopti_image_t img_calc_status_deg, img_calc_status_gra;
@@ -2350,6 +2351,17 @@ static bool hist_setting(void)
         }
     }
     if(!(hist_width > 0) || (hi - hist_start) / hist_width > 62) return false;
+    /* CG100+: a grouped table with unequal classes (its frequencies, its middles or ends not evenly apart) would get bars of
+       one width, as high as the frequencies: said, with where the frequency densities are. Values one by one are not such a table */
+    if(os_extras && !sheet_mode && sci_subjects() && g->f >= 0 && g->type == G_HIST && n > 2) {
+        bool up = true, even = true, grouped = false;
+        for(int i = 1; i < n; i++) {
+            up &= gx[i] > gx[i - 1];
+            even &= fabs(gx[i] - gx[i - 1] - (gx[1] - gx[0])) < 1e-9 * (fabs(hi) + 1);
+        }
+        for(int i = 0; i < n; i++) grouped |= gf[i] > 1;
+        if(up && !even && grouped) popup_message("Unequal class widths?", "Then use GCSE Maths > Histogram", draw_form);
+    }
     return true;
 }
 
