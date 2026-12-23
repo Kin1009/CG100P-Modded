@@ -684,6 +684,121 @@ static form_t const sforms[XS_N] = {
         { "Resistance m" S2 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g" },
         ACCROW } },
+    /* V110FMPURE: Further Maths (x_further.h, x_further2.h) */
+#define LAM "\xe6\x4a"
+#define FNONE "(empty: none)"
+#define MROWS "Each row, commas between:\n1,2 (empty: no more rows)"
+    [XS_FZ] = { "Further: Complex Numbers", "Complex Numbers", 3, (field_t const[]){
+        { "z=", F_EXPR, D_NONE, 0, "z: e.g. 2+\x7f\x50 (SHIFT 9), a+b\x7f\x50\nor 3e^(\x7f\x50\xe6\x4f/4)", NULL },
+        { "w=", F_EXPR, D_NONE, 1, "w: the question's other number\n(empty: none)", FNONE },
+        { "Find:", F_EXPR, D_NONE, 1, "Find: in Z and W (z* is\nConjg(Z)), e.g. Z/W", "(empty: modulus, argument)" } } },
+    [XS_FZEQ] = { "Further: Complex Equation", "Complex Equation", 2, (field_t const[]){
+        { "Equation:", F_EQ, D_NONE, 0, "Equation: in Z (z* as W), e.g.\nZ^6=-64 or 2Z+W=9+\x7f\x50", NULL },
+        { "Known root=", F_EXPR, D_NONE, 1, "Known root: one the question\ngives, e.g. 1+2\x7f\x50", FNONE } } },
+    [XS_FPGON] = { "Further: Regular Polygon", "Regular Polygon", 3, (field_t const[]){
+        { "Sides:", F_WHOLE, D_NONE, 0, "Sides: pentagon 5, hexagon 6,\noctagon 8", NULL },
+        { "One corner=", F_EXPR, D_NONE, 0, "One corner: its complex number,\ne.g. 1 or 2+\x7f\x50 (SHIFT 9)", NULL },
+        { "Centre=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" } } },
+    [XS_FLOCI] = { "Further: Argand Diagram, Loci", "Argand Diagram, Loci", 2, (field_t const[]){
+        { "Locus 1:", F_EQ, D_NONE, 0, "Locus: as printed, in Z, e.g.\nAbs(Z-2)=3 or Arg(Z+\x7f\x50)=\xe6\x4f/4\n(Abs(, Arg(: CATALOG)", NULL },
+        { "Locus 2:", F_EQ, D_NONE, 1, "Locus 2: where they meet, or\nthe region that has both", FNONE } } },
+    [XS_FMAT] = { "Further: Matrices", "Matrices", 8, (field_t const[]){
+        { "Matrix M", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "Row 1:", F_EXPR, D_NONE, 0, "Matrix M: " MROWS, NULL },
+        { "Row 2:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Row 3:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Matrix N (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "Row 1:", F_EXPR, D_NONE, 1, "Matrix N: for MN and NM, or\na shape: (0,0),(1,0),(1,1)", FNONE },
+        { "Row 2:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Row 3:", F_EXPR, D_NONE, 1, NULL, FNONE } } },
+    [XS_FPLANES] = { "Further: Three Planes", "Three Planes", 3, (field_t const[]){
+        { "Plane 1:", F_EQ, D_NONE, 0, "Planes: as printed, in x, Y, Z,\nletters too: Kx+Y+2Z=3", NULL },
+        { "Plane 2:", F_EQ, D_NONE, 0, NULL, NULL },
+        { "Plane 3:", F_EQ, D_NONE, 0, NULL, NULL } } },
+    [XS_FVEC] = { "Further: 3D Lines and Planes", "3D Lines and Planes", 7, (field_t const[]){
+        { "Point A:", F_EXPR, D_NONE, 1, "Points: with commas,\ne.g. (1,0,-2)", FNONE },
+        { "Point B:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Vector:", F_EXPR, D_NONE, 1, "Vector: e.g. (2,-1,3)\nor 2\x7f\x50-J+3K", FNONE },
+        { "Line 1:", F_EXPR, D_NONE, 1, "Line: (3,1,2)+T(1,0,4) for " LAM ",\nor (x-1)/2=Y/3=Z as printed", FNONE },
+        { "Line 2:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Plane 1:", F_EQ, D_NONE, 1, "Plane: in x, Y, Z, e.g.\n2x-Y+3Z=4", FNONE },
+        { "Plane 2:", F_EQ, D_NONE, 1, NULL, FNONE } } },
+    [XS_FCROSS] = { "Further: Vector Product u\xa9v", "Vector Product", 3, (field_t const[]){
+        { "u=", F_EXPR, D_NONE, 0, "u, v: with commas, letters\ntoo: (-2,1,2) or (A,0,1)", NULL },
+        { "v=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "u\xa9v=", F_EXPR, D_NONE, 1, "u\xa9v: when the question gives\nit, to find the letters", FNONE } } },
+    [XS_FPOLAR] = { "Further: Polar Curve", "Polar Curve", 3, (field_t const[]){
+        { "r=", F_EXPR, D_NONE, 0, "r: in " THETA " (SHIFT 2), e.g.\n1+cos " THETA "; or the equation in\nx and Y as printed", NULL },
+        { "From " THETA "=", F_NUM, D_NONE, 1, "From, To: the angles, in\nradians (empty: once round)", "(empty: 0)" },
+        { "To " THETA "=", F_NUM, D_NONE, 1, NULL, "(empty: 2\xe6\x4f)" } } },
+    [XS_FINDDIV] = { "Further: Induction, Divisible", "Proof: Divisible By", 2, (field_t const[]){
+        { "Expression:", F_EXPR, D_NONE, 0, "Expression: in N (ALPHA 8),\ne.g. 8^N-3^N", NULL },
+        { "Divisible by:", F_WHOLE, D_NONE, 0, NULL, NULL } } },
+    [XS_FINDSUM] = { "Further: Induction, Sum", "Proof: Sum to n", 2, (field_t const[]){
+        { "Term:", F_EXPR, D_NONE, 0, "Term: what is added up, in R\n(ALPHA 6), e.g. R(R+1)", NULL },
+        { "Sum to n=", F_EXPR, D_NONE, 0, "Sum to n: the formula to\nprove, in N (ALPHA 8)", NULL } } },
+    [XS_FINDMAT] = { "Further: Induction, Matrix", "Proof: Matrix Power", 8, (field_t const[]){
+        { "Matrix M", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "Row 1:", F_EXPR, D_NONE, 0, "Matrix M: " MROWS, NULL },
+        { "Row 2:", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Row 3:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Its nth power, to prove", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "Row 1:", F_EXPR, D_NONE, 0, "The nth power: its rows, in N\n(ALPHA 8), e.g. 2^N,0", NULL },
+        { "Row 2:", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Row 3:", F_EXPR, D_NONE, 1, NULL, FNONE } } },
+    [XS_FINDSEQ] = { "Further: Induction, Sequence", "Proof: Sequence", 3, (field_t const[]){
+        { "First term u" S1 "=", F_NUM, D_NONE, 0, NULL, NULL },
+        { "Next term=", F_EXPR, D_NONE, 0, "Next term: from U, the one\nbefore, e.g. 3U+2", NULL },
+        { "nth term=", F_EXPR, D_NONE, 0, "nth term: the formula to\nprove, in N (ALPHA 8)", NULL } } },
+    [XS_FINDDER] = { "Further: Induction, Derivative", "Proof: nth Derivative", 2, (field_t const[]){
+        { "f(x)=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "nth derivative=", F_EXPR, D_NONE, 0, "nth derivative: the formula to\nprove, in N (ALPHA 8) and x", NULL } } },
+    [XS_FSUM] = { "Further: Sum of a Series", "Sum of a Series", 3, (field_t const[]){
+        { "Term:", F_EXPR, D_NONE, 0, "Term: after the \xce\xa3, in R\n(ALPHA 6), e.g. 1/(R(R+2))", NULL },
+        { "From r=", F_NUM, D_NONE, 1, "From, To: below and above\nthe \xce\xa3", "(empty: 1)" },
+        { "To r=", F_EXPR, D_NONE, 1, NULL, "(empty: n)" } } },
+    [XS_FCIS] = { "Further: Series C+\x7f\x50S", "Series C+\x7f\x50S", 3, (field_t const[]){
+        { "Term:", F_EXPR, D_NONE, 0, "Term: of C or S, in R (from 0)\nand " THETA ", e.g. (1/2)^R cos(R" THETA ")", NULL },
+        { "From r=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "To r=", F_EXPR, D_NONE, 1, "To r: the last term, e.g. N\n(empty: goes on for ever)", "(empty: infinity)" } } },
+    [XS_FMAC] = { "Further: Maclaurin Series", "Maclaurin Series", 4, (field_t const[]){
+        { "f(x)=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Up to power=", F_WHOLE, D_NONE, 1, "Up to power: 2 for x" SQ "\n(empty: the first 3 terms)", "(empty: 3 terms)" },
+        { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: its value there\nand the percentage error", FNONE },
+        { "To estimate:", F_NUM, D_NONE, 1, "To estimate: \xe6\x7f" "5 or ln(1.1):\nfinds the x to use", FNONE } } },
+    [XS_FROOTS] = { "Further: Roots of Polynomials", "Roots of Polynomials", 5, (field_t const[]){
+        { "Equation:", F_EQ, D_NONE, 0, "Equation: in x or Z, letters\ntoo: x" CUBE "-4x" SQ "+7x+C=0", NULL },
+        { "Its roots:", F_EXPR, D_NONE, 1, "Its roots: as the question\nwrites them: A,B,A+B", FNONE },
+        { "New root:", F_EXPR, D_NONE, 1, "New root: one of the new\nequation's, e.g. 2A-1", FNONE },
+        { "Find:", F_EXPR, D_NONE, 1, "Find: a sum over the roots A,\nB, C, e.g. 1/A+1/B+1/C", FNONE },
+        { "Another fact:", F_EQ, D_NONE, 1, "Another fact: about the roots,\ne.g. A+B=4", FNONE } } },
+    [XS_FDE] = { "Further: Differential Equation", "Differential Equation", 10, (field_t const[]){
+        { "Letters:", F_CHOICE, D_NONE, 0, "Letters: the question's d?/d?", XS_DE_RATES },
+        { "d" SQ "y/dx" SQ " \xa9", F_EXPR, D_NONE, 1, "What stands in front of each\nterm (1 for the term alone)", "(empty: not there)" },
+        { "dy/dx \xa9", F_EXPR, D_NONE, 1, NULL, "(empty: not there)" },
+        { "y \xa9", F_EXPR, D_NONE, 1, NULL, "(empty: not there)" },
+        { "Right side=", F_EXPR, D_NONE, 1, "Right side: the terms without\nthem", "(empty: 0)" },
+        { "When x=", F_NUM, D_NONE, 1, "The start values given\n(empty: general solution)", FNONE },
+        { "y=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "dy/dx=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "For large x:", F_CHOICE, D_NONE, 0, "For large x: if it says what y\ndoes as x tends to infinity", "Not said|y goes to 0|y stays finite" },
+        { "Value at x=", F_NUM, D_NONE, 1, "Value at: y there, with the\nstart values filled in", FNONE } } },
+    [XS_FSYS] = { "Further: dx/dt and dy/dt", "dx/dt and dy/dt", 5, (field_t const[]){
+        { "dx/dt=", F_EXPR, D_NONE, 0, "In x and Y, e.g. 3x-2Y\n(letters too: Kx-AY)", NULL },
+        { "dy/dt=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "At t=0, x=", F_NUM, D_NONE, 1, "The start values given\n(empty: general solution)", FNONE },
+        { "At t=0, y=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "Values at t=", F_NUM, D_NONE, 1, "Values at t: x and y then", FNONE } } },
+    [XS_FINT] = { "Further: Integral, Mean, Volume", "Integrals", 5, (field_t const[]){
+        { "Find:", F_CHOICE, D_NONE, 0, "Find: what the question asks", "Integral|Mean value|Root mean square|Volume about x-axis|Volume about y-axis" },
+        { "Function:", F_EXPR, D_NONE, 0, "Function: in x (about the\ny-axis: x" "= in Y)", NULL },
+        { "From=", F_NUM, D_NONE, 1, "From, To: the limits (To\nempty: infinity)", "(empty: +c)" },
+        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: infinity)" },
+        { "Its value:", F_NUM, D_NONE, 1, "Its value: when the question\ngives it, to find a letter", FNONE } } },
+    [XS_FDM] = { "Further: de Moivre, sin 5" THETA, "de Moivre", 1, (field_t const[]){
+        { "Express:", F_EXPR, D_NONE, 0, "Express: sin" CUBE THETA " (in multiple\nangles) or sin 5" THETA " (in powers)", NULL } } },
+    [XS_FHYP] = { "Further: Hyperbolic Equation", "Hyperbolic Equation", 1, (field_t const[]){
+        { "Equation:", F_EQ, D_NONE, 0, "Equation: as printed (cosh:\nCATALOG); an identity is proved", NULL } } },
     /* V110EDEXCEL: Edexcel's own (xs_shown) */
     [XS_NAPPROX] = { "Normal Approximation", "Normal Approximation", 5, (field_t const[]){
         { "n=", F_WHOLE, D_NONE, 0, "X~B(n, p), taken as Normal", NULL },

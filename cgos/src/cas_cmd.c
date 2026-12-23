@@ -1040,6 +1040,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 if(r && !cas_error) { r = cas_simplify(r); cas_work(i == 1 ? "Differentiate again: d\xe5\xc2y/dx\xe5\xc2=" : "Differentiate again:", r); }
             }
             if(r && !cas_error && c_type(a) != C_ADD) r = cas_exp_collect(cas_top_common(cas_one_fraction(r), v));     /* CQ1: a quotient's answer as one fraction; WA1: its top factorised */
+            if(r && !cas_error && v >= 0) r = cas_log_tidy(r, v);     /* V110FMPURE: 10-10 ln(200/(200-x)), not over (200-x)^2 */
             break; }
         case OP_SMALLANGLE: {
             /* PFIX1: smallangle(f[, x]): sin, cos, tan of kx replaced, the mark scheme's lines in the Working */
@@ -1907,7 +1908,7 @@ static void put_taught_(cursor_t *c, int i)
         slot = false;
         if(ch == 3) { m2_right(c); depth--; }
         else if(ch == 4) { m2_insert_template(c, IT_POW); depth++; }
-        else if(ch == 5) { m2_insert_template(c, IT_SQRT); depth++; }
+        else if(ch == 5) { m2_insert_template(c, IT_SQRT); depth++; slot = true; }     /* V110FMPURE: nor alone under a root */
         else if(ch == 6 && *t) {
             cx v = cas_work_ref(i, (unsigned char)*t++ - '0');
             if(!v) continue;

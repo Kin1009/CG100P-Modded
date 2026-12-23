@@ -13,7 +13,7 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3
   # V110FIN, V110G3D: the text of these files, and of every file that is link-time optimised (all but a few, below), is
   # kept deflated and unpacked before main() (src/coldstr.c, a constructor): nothing of theirs may run before that
   # (tests/v1fintest.py 7. checks it)
-  COLD x_eqx.c x_statnotes.c x_basen.c cas_cmd.c catalog.c x_solve.c help.c DEFLATE tools/deflate.py
+  COLD x_eqx.c x_statnotes.c x_basen.c cas_cmd.c catalog.c help.c DEFLATE tools/deflate.py
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)
@@ -27,6 +27,7 @@ set_source_files_properties(${CGOS_MPY} PROPERTIES COMPILE_OPTIONS "-I${CMAKE_CU
 # pictures, the theme's rows), and from link-time optimisation the --wrap'd calls above (theme, elog, boot, keywait),
 # what runs before the text is unpacked (main, coldstr, inflate) and rigcfg (its id is patched in the file).
 # V110AUDITGRAPH: and x_formula (24 KB of text), left as it is: unpacking it made the start 5 to 10 ms longer
+# V110FMPURE: and x_solve, for the same reason (the Further types' text: 25 ms)
 # V110PYTHON: not the interpreter (mpy/): it keeps its own flags, and its stack switch is no code to move about
 set(CGOS_OWN ${CGOS_SOURCES})
 list(REMOVE_ITEM CGOS_OWN ${CGOS_MPY} "${CMAKE_CURRENT_SOURCE_DIR}/mpy/switch.S")
@@ -34,7 +35,7 @@ foreach(f ${CGOS_OWN})
   get_filename_component(n "${f}" NAME_WE)
   if(NOT n MATCHES "^(g3d_draw|cudb_img|theme|inflate|keywait|boot)$")
     set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-move-loop-invariants -fno-tree-loop-im -fno-tree-dominator-opts -fno-caller-saves -fmerge-all-constants -fno-tree-sra -fno-reorder-blocks -fno-tree-pre -frename-registers -fno-tree-forwprop -fno-optimize-sibling-calls)
-    if(NOT n MATCHES "^(boot|main|coldstr|inflate|theme|elog|keywait|rigcfg|x_formula)$")
+    if(NOT n MATCHES "^(boot|main|coldstr|inflate|theme|elog|keywait|rigcfg|x_formula|x_solve)$")
       set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -flto)
     endif()
   endif()

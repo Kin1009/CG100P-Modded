@@ -1512,6 +1512,38 @@ static int sim_key(void)
     return 0;
 }
 
+/* V110FMPURE: --solve's rows as text */
+#include "x_solve.h"
+static void solve_line(expr_t *e, bool blue)
+{
+    char t[900] = "";
+    if(e) m2_to_linear(e, t, sizeof t);
+    m2_free(e);
+    fprintf(stderr, "%s%s\n", blue ? "# " : "    ", t);
+}
+static void solve_value(char const *lab, cx v)
+{
+    char t[900] = "", l[200];
+    expr_t *e = m2_new(NULL, 0, false);
+    cas_show(v, e);
+    m2_to_linear(e, t, sizeof t);
+    m2_free(e);
+    snprintf(l, sizeof l, "%s", lab ? lab : "");
+    static double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    sv[S_PI] = M_PI; sv[S_E] = M_E;
+    double d = cas_eval(v, sv);
+    fprintf(stderr, "= %s%s", l, t);
+    if(isfinite(d)) fprintf(stderr, "   [%.10g]", d);
+    fprintf(stderr, "\n");
+}
+static void solve_shown(char const *lab, expr_t *e)
+{
+    char t[900] = "";
+    if(e) m2_to_linear(e, t, sizeof t);
+    if(e) m2_free(e);
+    fprintf(stderr, "= %s%s\n", lab ? lab : "", t);
+}
 int main(int argc, char **argv)
 {
     static uint8_t os[12 << 20];
@@ -1837,6 +1869,26 @@ int main(int argc, char **argv)
             m2_free(out);
         }
         dump();
+    }
+    if(argc > 3 && !strcmp(argv[1], "--solve")) {
+        /* V110FMPURE: Solve a Question's solver without the screens: sim --solve TYPE CHOICES FIELD...
+           (TYPE: x_solve.h's number; CHOICES: a digit a field; more after "--"). Rows as text on stderr */
+        for(int i = 2; i + 1 < argc; ) {
+            static char f[17][200];
+            uint8_t c[17] = { 0 };
+            memset(f, 0, sizeof f);
+            int t = atoi(argv[i++]);
+            for(int k = 0; argv[i][k] && k < 17; k++) c[k] = (uint8_t)(argv[i][k] - '0');
+            i++;
+            for(int k = 0; i < argc && strcmp(argv[i], "--"); i++, k++) if(k < 16) snprintf(f[k], sizeof f[k], "%s", argv[i]);
+            i++;
+            xs_sink_t const s = { solve_value, solve_shown, solve_line };
+            char const *title = "", *why = NULL;
+            int field = -1;
+            if(!xs_solve(t, (char const (*)[200])f, c, &s, &title, &why, &field)) fprintf(stderr, "FAIL %s: %s (field %d)\n", title, why ? why : "", field);
+            fprintf(stderr, "====\n");
+        }
+        return 0;
     }
     keys = argv + 1; nkeys = argc - 1;
     sim_argc = argc; sim_argv = argv;
