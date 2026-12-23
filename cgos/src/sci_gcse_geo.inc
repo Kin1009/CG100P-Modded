@@ -269,8 +269,8 @@ static double ge_run(char const *body, int mode)    /* body's value; its text in
 
 /* The calcs below keep their values in gv too, by letter. In a text %{E} is E worked out (what a rule has on its right side), as gn
    writes it. A letter before the brace: %f a fraction, %r one on the line (7/2), %b in brackets when it is negative, %k in front of a
-   letter (nothing for 1, - for -1), %F and %R so too as a fraction, %p{X}{Y} a point. %+ (first): with its sign. %s %c %d: the
-   arguments. A call with the numbers worked out in C was three times as long */
+   letter (nothing for 1, - for -1), %F and %R so too as a fraction, %p{X}{Y} a point. %+ (first): with its sign. %s %c %d and %v
+   (two letters of a string): the arguments. A call with the numbers worked out in C was three times as long */
 static double g_e(char const *e) { return ge_run(e, 0); }
 static void g_let(char const *s)            /* "c=a+b;d=2*c" */
 {
@@ -306,6 +306,7 @@ static char const *g_fmt(char const *f, va_list a)
             char c = *f;
             if(c == 's') s = va_arg(a, char const *);
             else if(c == 'c') one[0] = (char)va_arg(a, int);
+            else if(c == 'v') { char const *l = va_arg(a, char const *); one[0] = l[0]; one[1] = l[1]; one[2] = 0; }
             else if(c == 'd') snprintf(one, sizeof one, "%d", va_arg(a, int));
             else {
                 f += c != '{';
@@ -466,7 +467,7 @@ static bool ge_go(void)
             double w = ge_run(e + 2, 0);
             ge_p = M_PI;
             for(int i = 0; i < 128; i++) if(gpi[i]) gv[i] /= 2;
-            gpi[(int)e[0]] = G_NEAR(w, 2 * v, 1e-9);
+            gpi[(int)e[0]] = near9(w, 2 * v);
             gv[(int)e[0]] = v;
             ge_use(e + 2);
             ge_conv(e + 2);
@@ -576,7 +577,7 @@ static bool ra_calc(void)
     int given = 0;
     for(char const *l = ra_L; *l; l++) if(gt[(int)*l]) { given++; sci_v(*l); }
     if(gt['H'] && gt['O'] && gt['A']) {             /* is it right-angled? */
-        bool yes = G_NEAR(g_e("O^2+A^2"), g_e("H^2"), 1e-9);
+        bool yes = near9(g_e("O^2+A^2"), g_e("H^2"));
         gln("%s\4""2\2+%s\4""2\2=%{O^2+A^2}", ge_text('O'), ge_text('A'));
         gln("%s\4""2\2=%{H^2}", ge_text('H'));
         gln(yes ? "They are equal, so by Pythagoras there is a right angle" : "They are not equal, so by Pythagoras there is no right angle");
@@ -880,13 +881,13 @@ static bool an_calc(void)
     if(q == 7) {
         gv['K'] = k[0] - k[1]; gv['C'] = c[1] - c[0];
         gln("%s", t);
-        if(gv['K'] == 0) return sci_fail(G_NEAR(gv['C'], 0, 1e-9) ? "Nothing to find" : "They are not equal", "Give an angle with x in it");
+        if(gv['K'] == 0) return sci_fail(near9(gv['C'], 0) ? "Nothing to find" : "They are not equal", "Give an angle with x in it");
         if(gv['K'] != 1) gln("%{K}x=%{C}");
     }
     else {
         gln("%s=%{S}", t);
         if(gv['K'] == 0) {
-            if(!G_NEAR(gv['C'], sum[q], 1e-9)) return sci_fail("Not possible", gsay("They add up to %{C}, not %d", sum[q]));
+            if(!near9(gv['C'], sum[q])) return sci_fail("Not possible", gsay("They add up to %{C}, not %d", sum[q]));
         }
         else {
             gln(gv['K'] == 1 ? "x%+{C}=%{S}" : "%{K}x%+{C}=%{S}");
@@ -1446,15 +1447,17 @@ static bool js_calc(void)
         if(!(j > 0) || !a || !b) return sci_fail("Joined along", "It is longer than a side of the shapes");
     }
     if(letter) return true;
-    double T = al_val(tot), g = sci_v('G'), e = isnan(g) ? NAN : sci_v('E');
-    if(!(T > 0)) return sci_fail("Check the lengths", "Nothing would be left");
-    g_ans(w1, T, "");
+    g_get("G");
+    gv['T'] = al_val(tot);
+    if(!(gv['T'] > 0)) return sci_fail("Check the lengths", "Nothing would be left");
+    g_a(w1, "T");
     if(!c_free_of(tot, S_PI)) al_text(al_say("%s exactly", w1), txj(tot));
-    if(isnan(g)) return true;
-    double k = ceil(T / g - 1e-9);
-    sci_line("%s" S_D "%s=%s, round up: %s", gn(T), gn(g), gn(T / g), gn(k));
-    g_ans("How many to buy", k, "");
-    if(!isnan(e)) { sci_line("Cost=%s" S_X "%s=%s", gn(k), gn(e), gn(k * e)); sci_ans("Total cost", k * e, "", -2); }
+    if(g_un("G")) return true;
+    gv['k'] = ceil(g_e("T/G") - 1e-9);
+    gln("%{T}" S_D "%{G}=%{T/G}, round up: %{k}");
+    g_a("How many to buy", "k");
+    gv['E'] = sci_v('E');
+    if(!g_un("E")) { gln("Cost=%{k}" S_X "%{E}=%{k*E}"); sci_ans("Total cost", g_e("k*E"), "", -2); }
     return true;
 }
 
@@ -1883,7 +1886,7 @@ static char const *vt(double const *v)              /* 1/2 a - 3b */
         if(fabs(v[i]) < 1e-9) continue;
         char const *b = i == 0 ? "a" : i == 1 ? "b" : b3[sci_opt('Q')];
         double m = fabs(v[i]);
-        snprintf(o + strlen(o), 100 - strlen(o), "%s%s%s", v[i] < 0 ? "-" : o[0] ? "+" : "", G_NEAR(m, 1, 1e-9) ? "" : gf(m, true), b);
+        snprintf(o + strlen(o), 100 - strlen(o), "%s%s%s", v[i] < 0 ? "-" : o[0] ? "+" : "", near9(m, 1) ? "" : gf(m, true), b);
     }
     if(!o[0]) strcpy(o, "0");
     return o;
@@ -1909,7 +1912,7 @@ static char const *vplain(double const *v)          /* 1/18(-a+10b+8kb), for an 
         double m = v[i] * l / g;
         if(fabs(m) < 1e-9) continue;
         n++;
-        snprintf(in + strlen(in), sizeof in - strlen(in), "%s%s%s", m < 0 ? "-" : in[0] ? "+" : "", G_NEAR(fabs(m), 1, 1e-9) ? "" : gn(fabs(m)), i == 0 ? "a" : i == 1 ? "b" : b3[sci_opt('Q')]);
+        snprintf(in + strlen(in), sizeof in - strlen(in), "%s%s%s", m < 0 ? "-" : in[0] ? "+" : "", near9(fabs(m), 1) ? "" : gn(fabs(m)), i == 0 ? "a" : i == 1 ? "b" : b3[sci_opt('Q')]);
     }
     if(!n) return "0";
     if(l == 1) return strcpy(t, in);
@@ -1917,24 +1920,22 @@ static char const *vplain(double const *v)          /* 1/18(-a+10b+8kb), for an 
     snprintf(t, sizeof t, n > 1 ? "%s%ld/%ld(%s)" : "%s%ld/%ld%s", neg ? "-" : "", g, l, in + neg);
     return t;
 }
-static char const *v_fac(double f, bool frac) { return f == 1 ? "" : f == -1 ? "-" : gf(f, frac); }
-static void v_add(char p, char q, double const *v, double k)
+static void v_add(char const *l, double const *v, double k)
 {
     if(nvs == VSEG) return;
-    vs[nvs].p = p; vs[nvs].q = q;
+    vs[nvs].p = l[0]; vs[nvs].q = l[1];
     for(int i = 0; i < 3; i++) vs[nvs].v[i] = v[i] * k;
     nvs++;
 }
-/* the shortest way from p to q; its lines when say */
-static bool v_path(char p, char q, double *v, bool say)
+/* the shortest way from l[0] to l[1]; its lines when say */
+static bool v_path(char const *l, double *v, bool say)
 {
     int8_t by[26], fr[26];
     uint8_t que[26];
-    int h = 0, n = 0;
-    memset(by, -1, sizeof by);
+    int h = 0, n = 0, p = l[0] - 'A', e = l[1] - 'A';
     memset(fr, -1, sizeof fr);
-    que[n++] = (uint8_t)(p - 'A');
-    fr[p - 'A'] = (int8_t)(p - 'A');
+    que[n++] = (uint8_t)p;
+    fr[p] = (int8_t)p;
     while(h < n) {
         int x = que[h++];
         for(int i = 0; i < nvs; i++) {
@@ -1944,25 +1945,29 @@ static bool v_path(char p, char q, double *v, bool say)
             que[n++] = (uint8_t)y;
         }
     }
-    int e = q - 'A';
     if(fr[e] < 0) return false;
-    char way[27];
     int w = 0;
-    for(int x = e; ; x = fr[x]) { way[w++] = (char)('A' + x); if(x == p - 'A') break; }
+    for(int x = e; ; x = fr[x]) { que[w++] = (uint8_t)x; if(x == p) break; }        /* (the way back) */
     v[0] = v[1] = v[2] = 0;
     char a[90] = "", b[230] = "";
     for(int i = w - 1; i > 0; i--) {
-        int s = by[way[i - 1] - 'A'];
-        double g = vs[s].p == way[i] ? 1 : -1, u[3];
-        for(int c = 0; c < 3; c++) { u[c] = vs[s].v[c] * g; v[c] += u[c]; }
+        int s = by[que[i - 1]], terms = 0;
+        double u[3];
+        for(int c = 0; c < 3; c++) {
+            u[c] = vs[s].v[c];
+            if(vs[s].p != que[i] + 'A') u[c] = -u[c];
+            v[c] += u[c];
+            terms += fabs(u[c]) > 1e-9;
+        }
+        if(!say) continue;
         char const *t = vt(u);
-        snprintf(a + strlen(a), sizeof a - strlen(a), "%s%c%c", a[0] ? "+" : "", way[i], way[i - 1]);
-        int terms = 0;
-        for(int c = 0; c < 3; c++) terms += fabs(u[c]) > 1e-9;
+        snprintf(a + strlen(a), sizeof a - strlen(a), "%s%c%c", a[0] ? "+" : "", que[i] + 'A', que[i - 1] + 'A');
         if(strlen(b) + strlen(t) < sizeof b - 4) snprintf(b + strlen(b), sizeof b - strlen(b), terms > 1 && b[0] ? "%s(%s)" : "%s%s", b[0] && (terms > 1 || t[0] != '-') ? "+" : "", t);
     }
-    if(say && w > 2) { sci_line("%c%c=%s", p, q, a); char const *t = vt(v); if(strcmp(t, b)) sci_line("  =%s=%s", b, t); else sci_line("  =%s", b); }
-    else if(say) sci_line("%c%c=%s", p, q, vt(v));
+    if(!say) return true;
+    char const *t = vt(v);
+    if(w > 2) { gln("%v=%s", l, a); gln(strcmp(t, b) ? "  =%s=%s" : "  =%s", b, t); }
+    else gln("%v=%s", l, t);
     return true;
 }
 #define VP_PAR "A parallelogram? Type its 4 letters as a row"
@@ -1975,116 +1980,112 @@ static bool v_times(double const *v, double const *u, double *f)
     for(int i = 0; i < 3; i++) par = par && fabs(v[i] - *f * u[i]) < 1e-9;
     return par;
 }
-static bool v_same(double const *v, double const *u) { return G_NEAR(v[0], u[0], 1e-9) && G_NEAR(v[1], u[1], 1e-9) && G_NEAR(v[2], u[2], 1e-9); }
-static bool v_two(char const *l) { char t[40]; snprintf(t, sizeof t, "%s: two different values", l); return sci_fail(t, "The rows don't agree"); }
+static bool v_same(double const *v, double const *u) { return near9(v[0], u[0]) && near9(v[1], u[1]) && near9(v[2], u[2]); }
+static bool v_two(char const *l) { return sci_fail(gsay("%s: two different values", l), "The rows don't agree"); }
 static bool vp_calc(void)
 {
     char L[9][5];
-    double c[9][3], found[9][3];
-    int n = 0, kind[9];                             /* 0 given, 1 wanted, 2 a ratio, 3 in a line? 4 a parallelogram */
-    char t[80];
+    double c[9][3], v[3], u[3], f;                  /* c: what was typed; of a row that is wanted, what was found */
+    int n = 0, want = 0, seek = 0, kind[9];         /* 0 given, 1 wanted, 2 a ratio, 3 in a line? 4 a parallelogram */
     nvs = 0;
     for(int r = 0; r < 9; r++) {
         char const *s = sci_cell(r, 0);
+        char *o = L[n];
+        double *w = c[n];
         int any = 0, l = (int)strlen(s);
-        for(int i = 0; i < 3; i++) { c[n][i] = sci_num(r, i + 1); any += !isnan(c[n][i]); }
+        for(int i = 0; i < 3; i++) any += !isnan(w[i] = sci_num(r, i + 1));
         if(!l && !any) continue;
         bool ok = l == 2 || l == 3 || (l == 4 && !any);
-        for(int i = 0; i < l && ok; i++) { L[n][i] = (char)toupper((unsigned char)s[i]); ok = isalpha((unsigned char)s[i]); for(int j = 0; j < i; j++) ok &= L[n][j] != L[n][i]; }
-        if(!ok) { snprintf(t, sizeof t, "Row %d: 2 letters, 3 in a line, 4 a parallelogram", r + 1); return sci_fail("Check the letters", t); }
-        L[n][l] = 0;
-        if(l == 3 && any && (isnan(c[n][0]) || isnan(c[n][1]) || !isnan(c[n][2]) || c[n][0] <= 0 || c[n][1] <= 0)) { snprintf(t, sizeof t, "%s: its ratio is two numbers", L[n]); return sci_fail("Check the ratio", t); }
-        kind[n] = l == 4 ? 4 : l == 2 ? !any : any ? 2 : 3;
-        for(int i = 0; i < 3; i++) if(isnan(c[n][i])) c[n][i] = 0;
-        if(kind[n] == 0) {
-            double v[3];
-            if(v_path(L[n][0], L[n][1], v, false) && !v_same(v, c[n])) return v_two(L[n]);
-            v_add(L[n][0], L[n][1], c[n], 1);
-        }
-        n++;
+        for(int i = 0; i < l && ok; i++) { o[i] = (char)toupper((unsigned char)s[i]); ok = isalpha((unsigned char)s[i]) && !memchr(o, o[i], i); }
+        if(!ok) return sci_fail("Check the letters", gsay("Row %d: 2 letters, 3 in a line, 4 a parallelogram", r + 1));
+        o[l] = 0;
+        if(l == 3 && any && !(w[0] > 0 && w[1] > 0 && isnan(w[2]))) return sci_fail("Check the ratio", gsay("%s: its ratio is two numbers", o));
+        int k = kind[n++] = l == 4 ? 4 : l == 2 ? !any : any ? 2 : 3;
+        want += k & 1; seek += k == 1;
+        for(int i = 0; i < 3; i++) if(isnan(w[i])) w[i] = 0;
+        if(k) continue;
+        if(v_path(o, v, false) && !v_same(v, w)) return v_two(o);
+        v_add(o, w, 1);
     }
-    int want = 0, seek = 0, given = nvs;
-    for(int r = 0; r < n; r++) want += kind[r] & 1, seek += kind[r] == 1;
+    int given = nvs;
     if(!given) return g_need("A row for each vector given: OA, 1 in a");
     if(!want) return sci_fail("Nothing to find", "A row with the letters you want, no numbers");
-    bool did = true, done[9] = { false };
-    while(did) {
+    for(bool did = true; did; ) {
         did = false;
         for(int r = 0; r < n; r++) if(kind[r] == 4) for(int k = 0; k < 4; k++) {      /* PQRS: PQ=SR, QR=PS */
             static char const o[4][4] = { { 0, 1, 3, 2 }, { 3, 2, 0, 1 }, { 1, 2, 0, 3 }, { 0, 3, 1, 2 } };
-            char const *l = L[r], *z = o[k];
-            double v[3], u[3];
-            if(!v_path(l[(int)z[0]], l[(int)z[1]], v, false)) continue;
-            if(v_path(l[(int)z[2]], l[(int)z[3]], u, false)) { if(!v_same(v, u)) return v_two(l); continue; }
-            v_add(l[(int)z[2]], l[(int)z[3]], v, 1);
-            sci_line("%c%c=%c%c=%s: opposite sides of a parallelogram", l[(int)z[2]], l[(int)z[3]], l[(int)z[0]], l[(int)z[1]], vt(v));
+            char z[4];
+            for(int i = 0; i < 4; i++) z[i] = L[r][(int)o[k][i]];
+            if(!v_path(z, v, false)) continue;
+            if(v_path(z + 2, u, false)) { if(!v_same(v, u)) return v_two(L[r]); continue; }
+            v_add(z + 2, v, 1);
+            gln("%v=%v=%s: opposite sides of a parallelogram", z + 2, z, vt(v));
             did = true;
         }
-        for(int r = 0; r < n; r++) if(kind[r] == 2 && !done[r]) {
-            char P = L[r][0], M = L[r][1], R = L[r][2];
-            double m = c[r][0], k = c[r][1], v[3], u[3];
-            if(v_path(P, R, v, false)) {
-                if(v_path(P, M, u, false)) { for(int i = 0; i < 3; i++) v[i] *= m / (m + k); if(!v_same(u, v)) return v_two(L[r]); done[r] = true; continue; }
-                v_path(P, R, v, true);
-                v_add(P, M, v, m / (m + k));
-                v_add(M, R, v, k / (m + k));
-                sci_line("%c%c=\1%s\2%s\2%c%c=%s", P, M, gn(m), gn(m + k), P, R, vt(vs[nvs - 2].v));
+        for(int r = 0; r < n; r++) if(kind[r] == 2) {
+            char const *l = L[r];
+            char e[2] = { l[0], l[2] };
+            gv['m'] = c[r][0]; gv['n'] = c[r][1];
+            if(v_path(e, v, false)) {
+                g_let("a=m/(m+n);b=n/(m+n)");
+                if(v_path(l, u, false)) { for(int i = 0; i < 3; i++) v[i] *= gv['a']; if(!v_same(u, v)) return v_two(l); kind[r] = 5; continue; }
+                v_path(e, v, true);
+                v_add(l, v, gv['a']);
+                v_add(l + 1, v, gv['b']);
+                gln("%v=\1%{m}\2%{m+n}\2%v=%s", l, e, vt(vs[nvs - 2].v));
             }
-            else if(v_path(P, M, v, false)) { v_path(P, M, v, true); v_add(M, R, v, k / m); sci_line("%c%c=%s%c%c=%s", M, R, k == m ? "" : gf(k / m, true), P, M, vt(vs[nvs - 1].v)); }
-            else if(v_path(M, R, v, false)) { v_path(M, R, v, true); v_add(P, M, v, m / k); sci_line("%c%c=%s%c%c=%s", P, M, k == m ? "" : gf(m / k, true), M, R, vt(vs[nvs - 1].v)); }
-            else continue;
-            done[r] = did = true;
+            else {
+                int b = v_path(l, v, false) ? 0 : v_path(l + 1, v, false) ? 1 : -1;        /* the part that is known */
+                if(b < 0) continue;
+                v_path(l + b, v, true);
+                g_let(b ? "q=m/n" : "q=n/m");
+                v_add(l + !b, v, gv['q']);
+                gln("%v=%F{q}%v=%s", l + !b, l + b, vt(vs[nvs - 1].v));
+            }
+            kind[r] = 5;
+            did = true;
         }
     }
-    for(int r = 0; r < n; r++) if(kind[r] == 2 && !done[r]) sci_check("Not used: %s", L[r]);
+    for(int r = 0; r < n; r++) if(kind[r] == 2) sci_check("Not used: %s", L[r]);
     for(int r = 0; r < n; r++) {
-        double v[3], w[3];
+        char const *l = L[r];
         if(kind[r] == 1) {
-            if(!v_path(L[r][0], L[r][1], v, true)) { snprintf(t, sizeof t, "No way from %c to %c with these vectors", L[r][0], L[r][1]); return sci_fail(t, VP_PAR); }
-            snprintf(t, sizeof t, "%s", vplain(v));
-            sci_ans_text(L[r], t);
-            memcpy(found[r], v, sizeof v);
-            double f;
+            if(!v_path(l, v, true)) return sci_fail(gsay("No way from %c to %c with these vectors", l[0], l[1]), VP_PAR);
+            sci_ans_text(l, vplain(v));
+            memcpy(c[r], v, sizeof v);
             for(int k = 0; k < r; k++) if(kind[k] == 1) {       /* beside the others that are wanted */
-                bool par = v_times(v, found[k], &f);
-                if(!par) { sci_line("%s is not a multiple of %s: not parallel", L[r], L[k]); continue; }
-                char const *m = v_fac(f, true);
-                sci_line("%s=%s(%s)=%s%s, a multiple: %s and %s are parallel", L[r], m, vt(found[k]), m, L[k], L[k], L[r]);
-                sci_line(G_NEAR(fabs(f), 1, 1e-9) ? "They have the same length" : "%s is %s times as long as %s", L[r], gf(fabs(f), true), L[k]);
-                char nm[12];
-                snprintf(nm, sizeof nm, "%s and %s", L[k], L[r]);
-                snprintf(t, sizeof t, "parallel, %s=%s%s", L[r], v_fac(f, false), L[k]);
-                sci_ans_text(nm, t);
+                char const *m = L[k];
+                if(!v_times(v, c[k], &f)) { gln("%s is not a multiple of %s: not parallel", l, m); continue; }
+                gv['f'] = f;
+                gln("%s=%F{f}(%s)=%F{f}%s, a multiple: %s and %s are parallel", l, vt(c[k]), m, m, l);
+                gln(near9(fabs(f), 1) ? "They have the same length" : "%s is %f{a(f)} times as long as %s", l, m);
+                sci_ans_text(gsay("%s and %s", m, l), gsay("parallel, %s=%R{f}%s", l, m));
             }
             for(int g = 0; g < given; g++) {        /* is it parallel to one that is given? */
-                double *u = vs[g].v;
-                if((vs[g].p == L[r][0] && vs[g].q == L[r][1]) || !v_times(u, u, &f)) continue;
-                bool par = v_times(v, u, &f);
-                char a[100];
-                snprintf(a, sizeof a, "%s", vt(u));
-                if(par) sci_line("%s=%s(%s), a multiple of %c%c: parallel to it", L[r], v_fac(f, true), a, vs[g].p, vs[g].q);
-                else if(seek < 2) sci_line("%s is not a multiple of %s: not parallel to %c%c", L[r], a, vs[g].p, vs[g].q);
+                double *w = vs[g].v;
+                if((vs[g].p == l[0] && vs[g].q == l[1]) || !v_times(w, w, &f)) continue;
+                bool par = v_times(v, w, &f);
+                gv['f'] = f;
+                if(par) gln("%s=%F{f}(%s), a multiple of %v: parallel to it", l, vt(w), &vs[g].p);
+                else if(seek < 2) gln("%s is not a multiple of %s: not parallel to %v", l, vt(w), &vs[g].p);
             }
         }
         if(kind[r] == 3) {
-            if(!v_path(L[r][0], L[r][1], v, false) || !v_path(L[r][1], L[r][2], w, false)) { snprintf(t, sizeof t, "No way along %s with these vectors", L[r]); return sci_fail(t, VP_PAR); }
-            v_path(L[r][0], L[r][1], v, true);
-            v_path(L[r][1], L[r][2], w, true);
-            double f;
-            bool par = v_times(v, w, &f);
-            char a = L[r][0], b = L[r][1], d = L[r][2];
+            char const *m = l + 1;
+            if(!v_path(l, v, false) || !v_path(m, u, false)) return sci_fail(gsay("No way along %s with these vectors", l), VP_PAR);
+            v_path(l, v, true);
+            v_path(m, u, true);
+            bool par = v_times(v, u, &f);
+            gv['f'] = f;
             if(par) {
-                sci_line("%c%c=%s" S_X "%c%c, a multiple, so %c%c and %c%c are parallel", a, b, gf(f, true), b, d, a, b, b, d);
-                sci_line("Both go through %c, so %c, %c and %c are on a straight line", b, a, b, d);
-                snprintf(t, sizeof t, "yes, %c%c=%s%c%c", a, b, f == 1 ? "" : gf(f, false), b, d);
-                sci_ans_text("In a straight line", t);
-                double q[2] = { fabs(f), 1 };
-                if(f > 0) { char s[40], z[24]; ge_ints(q, 2, 1, s, sizeof s); snprintf(z, sizeof z, "%c%c : %c%c", a, b, b, d); sci_ans_text(z, s); }
+                gln("%v=%f{f}" S_X "%v, a multiple, so %v and %v are parallel", l, m, l, m);
+                gln("Both go through %c, so %c, %c and %c are on a straight line", *m, *l, *m, m[1]);
             }
-            else {
-                sci_line("%c%c is not a multiple of %c%c: not parallel", a, b, b, d);
-                sci_ans_text("In a straight line", "no");
-            }
+            else gln("%v is not a multiple of %v: not parallel", l, m);
+            sci_ans_text("In a straight line", !par ? "no" : gsay(f == 1 ? "yes, %v=%v" : "yes, %v=%r{f}%v", l, m));
+            double q[2] = { fabs(f), 1 };
+            char s[40];
+            if(par && f > 0) { ge_ints(q, 2, 1, s, sizeof s); sci_ans_text(gsay("%v : %v", l, m), s); }
         }
     }
     return true;

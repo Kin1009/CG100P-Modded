@@ -1478,85 +1478,85 @@ help	wraps	675	sci_gcse_alg.inc:3837	A point can have a letter: (2,p).|Letters f
 help	wraps	1094	sci_gcse_alg.inc:3838	graph shapes recognise which match sketch cubic reciprocal exponential quadratic linear parabola sin cos tan circle type of
 help	wraps	1545	sci_gcse_alg.inc:3839	represent represents meaning interpret what does mean gradient intercept distance-time velocity-time speed-time graph constant k roots straight line cost fixed charge read
 help	wraps	1238	sci_gcse_alg.inc:3840	inequality signs number line open closed filled circle diagram represented at least at most integer greatest less than more than dashed solid
-help	wraps	590	sci_gcse_geo.inc:730	Q1:a=q(2*R/s(C))|Equal sides: Area=\x011\x022\x02a\x042\x02sin C, turned round
-help	wraps	722	sci_gcse_geo.inc:731	Q1:R!:c!:a=q((c/2)^2+(2*R/c)^2)|Half of side c, and the height 2areac: Pythagoras
-help	wraps	571	sci_gcse_geo.inc:739	If you want bounds: over 90, a larger angle makes the area smaller
-help	wraps	611	sci_gcse_geo.inc:758	Q0:H=D*t(T)|The angle is between the diagonal of the base and the line
-help	wraps	1112	sci_gcse_geo.inc:769	(not known)|Given|Common to both|Both radii|Equal lengths added|Equal tangents|Parallelogram's sides|Midpoint|Regular shape
-help	wraps	1480	sci_gcse_geo.inc:770	(not known)|Given|Right angle|Common to both|Vertically opposite|Alternate|Corresponding|Isosceles triangle|Same segment|Opposite, parallelogram|Tangent and radius
-help	wraps	525	sci_gcse_geo.inc:818	Two pairs of equal angles, so the third pair is equal: similar
-help	wraps	593	sci_gcse_geo.inc:841	More sides: the exterior angle is smaller, the interior angle greater
-help	wraps	960	sci_gcse_geo.inc:848	In a triangle|On a straight line|In a quadrilateral|Around a point|In a pentagon|In a hexagon|Co-interior|Equal
-help	wraps	777	sci_gcse_geo.inc:917	Angle 2+angle 3=%s+%s=180: co-interior angles add up to 180, so two sides are parallel
-help	wraps	777	sci_gcse_geo.inc:917	Angle 1+angle 2=%s+%s=180: co-interior angles add up to 180, so two sides are parallel
-help	wraps	1208	sci_gcse_geo.inc:936	Angle at centre|Angle at the edge|Angle in semicircle|Cyclic quadrilateral|Tangent, radius|Two tangents|Tangent, chord|Cyclic, sides meet
-help	wraps	640	sci_gcse_geo.inc:958	The angle at the centre of a circle is twice the angle at the circumference
-help	wraps	643	sci_gcse_geo.inc:964	O%s and O%s are radii, so the triangle is isosceles: base angles are equal
-help	wraps	629	sci_gcse_geo.inc:970	Tangents from a point to a circle are equal, so that triangle is isosceles
-help	wraps	988	sci_gcse_geo.inc:971	Alternate segment theorem: the angle between a tangent and a chord is equal to the angle in the alternate segment
-help	wraps	576	sci_gcse_geo.inc:1052	The angle of the triangle at B is between this and the way on from B
-help	wraps	575	sci_gcse_geo.inc:1207	The other two edges: their sum and product are known, a quadratic
-help	wraps	861	sci_gcse_geo.inc:1308	Any three with that total will do. Different whole numbers, volume as great as can be: %d%d%d=%d
-help	wraps	1084	sci_gcse_geo.inc:1356	Rectangle|Triangle|Trapezium|Circle: radius|Semicircle: radius|Quarter circle: radius|Sector: radius, angle|Straight sides
-help	wraps	551	sci_gcse_geo.inc:1425	!%s is taken as the radius. If it is the diameter, type half of it
-help	wraps	720	sci_gcse_geo.inc:1539	If A is inside B and B inside C, the areas A : between A and B : between B and C are %s
-help	wraps	586	sci_gcse_geo.inc:1616	%s: from the centre %s in x, %s in y; times %s: %s and %s; image %s
-help	wraps	676	sci_gcse_geo.inc:1690	!From %d corner%s: right if the shape has not turned, flipped or changed size
-help	wraps	567	sci_gcse_geo.inc:1704	Each corner goes through the centre to the other side: a half turn
-help	wraps	576	sci_gcse_geo.inc:1746	The mirror line goes half way between matching corners, as %s: %s
-help	wraps	1404	sci_gcse_geo.inc:2209	|A volume may be typed as it is worked out: 6, or 120.|Then: the time to fill it, its mass, or litres.|Letters: 3a goes in as it is, every length with the same letter.
-help	wraps	1492	sci_gcse_geo.inc:2212	right angled triangle pythagoras theorem hypotenuse trigonometry sohcahtoa sin cos tan opposite adjacent side length angle ladder diagonal rectangle lower upper bound
-help	wraps	3089	sci_gcse_geo.inc:2213	The hypotenuse faces the right angle (the little square) and is the longest side.|Opposite faces the angle you know or want; adjacent is next to it.|Only two short sides? Type them as opposite and adjacent.|The diagonal of a rectangle is the hypotenuse of a right-angled triangle.|Sides rounded to the nearest 0.1: type 0.1 for the bounds of the angle.
-help	wraps	789	sci_gcse_geo.inc:2214	two right angled triangles joined shared common side pythagoras trigonometry sin cos tan
-help	wraps	1749	sci_gcse_geo.inc:2215	For two right-angled triangles with one side in common.|First say what that side is in each: the hypotenuse, facing the angle, or next to it.|Then the two values of one triangle and the one of the other.
-help	wraps	2133	sci_gcse_geo.inc:2217	Side a faces angle A, side b faces angle B.|Two sides with the angle between them, or three sides: the cosine rule, in Solve a Question > Triangle.|Two sides and an angle that is not between them can fit two triangles: an acute and an obtuse angle.
-help	wraps	667	sci_gcse_geo.inc:2218	area of triangle half ab sin c two sides angle between included equal regular
-help	wraps	1249	sci_gcse_geo.inc:2218	The angle is between the two sides.|Any one of the four can be found.|In a regular polygon two sides and a diagonal make an isosceles triangle.
-help	wraps	1127	sci_gcse_geo.inc:2219	3d three dimensional cuboid prism pyramid diagonal angle between line and plane base size of the angle pythagoras trigonometry
-help	wraps	1773	sci_gcse_geo.inc:2220	The angle between a line and the base is in the upright triangle: height, line, and its shadow on the base.|For a line inside a prism, length and width are how far it goes along and across, height how far up.
-help	wraps	824	sci_gcse_geo.inc:2221	prove triangle congruent congruence proof sss sas asa aas rhs triangles equal common reasons
-help	wraps	921	sci_gcse_geo.inc:2222	Matching order: in ACE and DBE, A goes with D, C with B.|For each side or angle you know is equal, pick why.
-help	wraps	892	sci_gcse_geo.inc:2223	congruent congruence reason reasons sss sas asa aas rhs similar triangles prove proof tangents equal
-help	wraps	1767	sci_gcse_geo.inc:2226	angles angle x triangle straight line quadrilateral point isosceles equilateral trapezium parallelogram kite rhombus parallel lines co interior vertically opposite alternate corresponding missing ratio
-help	wraps	2758	sci_gcse_geo.inc:2227	A row for each angle: 2x+15 is 2 and 15; a plain 70 is only a Number; an angle you want is 1 in Number of x.|Equal: alternate, corresponding, vertically opposite, or the base angles of an isosceles triangle.|A quadrilateral's angles in order round the shape.|Angles in the ratio 2 : 1 are 2x and x: 2 and 1 in Number of x.
-help	wraps	1445	sci_gcse_geo.inc:2228	angles angle reasons reason parallel lines alternate corresponding co interior vertically opposite isosceles kite rhombus quadrilateral give a reason for each stage
-help	wraps	1196	sci_gcse_geo.inc:2229	regular polygon interior exterior angle angles sides pentagon hexagon heptagon octagon nonagon decagon dodecagon sum number of sides
-help	wraps	1267	sci_gcse_geo.inc:2230	circle theorem theorems angle centre circumference semicircle cyclic quadrilateral tangent radius chord alternate segment ratio straight lines
-help	wraps	3392	sci_gcse_geo.inc:2231	Pick what the diagram shows, type the angle.|At the edge: its corner is on the circle.|Write the theorem's words as the working shows them: they are a mark.|Letters name the angles. Centre O: ABC, C at the edge. Semicircle: ABC, the angle at A. Cyclic: ABCD, the angle at A. Two tangents: ABP from P.|Cyclic, sides meet: AB and ED of ABDE meet at C: ABDEC. The angle is DBC, the ratio EAB : BCD.
-help	wraps	1148	sci_gcse_geo.inc:2232	circle theorems theorem reasons centre circumference cyclic tangent chord segment sector arc radius diameter parts names region
-help	wraps	1052	sci_gcse_geo.inc:2233	A bearing is measured clockwise from north, with three figures.|"B is south of A and west of C": pick B from both A and C.
-help	wraps	713	sci_gcse_geo.inc:2234	bearing bearings journey ship boat sails north distance cosine rule back to start
-help	wraps	1694	sci_gcse_geo.inc:2234	Ship 1 and ship 2 leave the same port: both lines start at A.|A to B, then B to C, each with its distance and bearing; due north is 0.|It gives the angle of the triangle, the way back and its bearing.
-help	wraps	1328	sci_gcse_geo.inc:2237	prism cuboid cube box edges face side how many needed volume surface area cross section triangular trapezium length density mass litres fill tank rate
-help	wraps	1051	sci_gcse_geo.inc:2238	cylinder how many tanks needed volume surface area curved radius height tank pool fill rate minutes litres mass density
-help	wraps	704	sci_gcse_geo.inc:2240	sphere hemisphere volume surface area radius ball bowl fill rate percentage full
-help	wraps	691	sci_gcse_geo.inc:2242	frustum cone cut off removed hemisphere bowl slant height surface area volume
-help	wraps	532	sci_gcse_geo.inc:2242	|A frustum is a large cone with a small cone taken off its top.
-help	wraps	654	sci_gcse_geo.inc:2243	joined cone hemisphere cylinder on top volume total height solid compound
-help	wraps	1082	sci_gcse_geo.inc:2244	edges ratio cuboid prism volume total length of the edges surface area boxes fit pack box how many different whole numbers
-help	wraps	1502	sci_gcse_geo.inc:2244	For the edges a : b : c : d of a solid, with its volume, surface area or the total of its edges.|Triangular prism: a and b meet at the right angle, c is the longest side of the end.
-help	wraps	673	sci_gcse_geo.inc:2245	plan plans elevation elevations front side solid cubes view maximum minimum
-help	wraps	676	sci_gcse_geo.inc:2248	area shape rectangle triangle parallelogram trapezium perimeter height base
-help	wraps	1511	sci_gcse_geo.inc:2249	joined shapes two compound area perimeter l-shape pentagon semicircle quarter circle rectangle triangle trapezium cut out shaded floor garden track bag tin cost how many
-help	wraps	2978	sci_gcse_geo.inc:2250	Rectangle: length, width. Triangle: base, height. Trapezium: both parallel sides, height. Circle, its parts: radius. Sector: radius, angle.|Perimeter: every side of a triangle or trapezium. A semicircle counts all round, or pick Arc only.|Joined along: a semicircle on a side of 8 shares 8. Or Arc only, and the outside edges as Straight sides.
-help	wraps	563	sci_gcse_geo.inc:2251	circle circumference area radius diameter perimeter semicircle
-help	wraps	962	sci_gcse_geo.inc:2251	A rectangle in a circle: its diagonal is the diameter (Right-Angled Triangle).|Part of a circle: Arc and Sector.
-help	wraps	894	sci_gcse_geo.inc:2252	arc sector segment area length perimeter degrees angle at the centre radius semicircle quarter circle
-help	wraps	643	sci_gcse_geo.inc:2252	Semicircle: 180. Quarter circle: 90.|Any two of radius, angle, arc, area.
-help	wraps	830	sci_gcse_geo.inc:2253	similar shapes triangles solids scale factor length area volume mass ratio rectangles enlarged
-help	wraps	1933	sci_gcse_geo.inc:2254	Fill in one row for two shapes: the scale factor follows.|Then what you know of a shape gives the same of the other.|Two rows of lengths: it says if the shapes are similar.|A ratio of lengths 1 : 3 : 6 may be typed as lengths.
-help	wraps	776	sci_gcse_geo.inc:2258	enlargement enlarge scale factor centre negative fractional image shape transformation
-help	wraps	1200	sci_gcse_geo.inc:2259	The corners of the shape, the scale factor and the centre (the origin O is 0, 0).|To find the scale factor or the centre: Describe the Move.
-help	wraps	1649	sci_gcse_geo.inc:2260	describe fully the single transformation translation vector rotation reflection enlargement maps invariant mirror line centre two reflections reflected then one after the other shape a b c
-help	wraps	1734	sci_gcse_geo.inc:2261	Three corners of the shape, each with the corner it went to.|A corner that does not move is invariant: in a reflection, one on the mirror line.|Reflected twice? Type only the two mirror lines, in order.
-help	wraps	609	sci_gcse_geo.inc:2262	column vector vectors add subtract multiply top bottom draw parallel
-help	wraps	972	sci_gcse_geo.inc:2263	3a-2b: 3 and -2 in How many; just a is 1.|Leave empty the vector you want.|Only parallel: gives b in terms of a.
-help	wraps	1253	sci_gcse_geo.inc:2264	vector vectors path a b in terms of midpoint point ratio side straight line prove parallel triangle quadrilateral parallelogram hexagon express
-help	wraps	3281	sci_gcse_geo.inc:2265	A row for each vector given: OA is 1 in a.|A point on a line: three letters and the ratio. OM : MR=2 : 3 is OMR, 2, 3; a midpoint is 1, 1.|A row with letters and no numbers is what you want: MT. Three letters: are they in a straight line?|A parallelogram: its four letters in order. Opposite sides are the same vector, PQ=SR. Congruent shapes: give the matching side the same vector.
-help	wraps	970	sci_gcse_geo.inc:2266	point points line ratio beyond extend extended between divides coordinates midpoint equally spaced straight
-help	wraps	1012	sci_gcse_geo.inc:2267	A, B and C in order along the line. Leave empty the point you want: C is beyond B.|Equal steps: each step is one part.
-help	wraps	703	sci_gcse_geo.inc:2268	line perpendicular right angles parallel equation gradient through point passes
-help	wraps	1335	sci_gcse_geo.inc:2269	Two points of the first line (or its gradient), then the point the new line goes through.|In the last row type an x or a y of the new line: the other is found.
+help	wraps	590	sci_gcse_geo.inc:731	Q1:a=q(2*R/s(C))|Equal sides: Area=\x011\x022\x02a\x042\x02sin C, turned round
+help	wraps	722	sci_gcse_geo.inc:732	Q1:R!:c!:a=q((c/2)^2+(2*R/c)^2)|Half of side c, and the height 2areac: Pythagoras
+help	wraps	571	sci_gcse_geo.inc:740	If you want bounds: over 90, a larger angle makes the area smaller
+help	wraps	611	sci_gcse_geo.inc:759	Q0:H=D*t(T)|The angle is between the diagonal of the base and the line
+help	wraps	1112	sci_gcse_geo.inc:770	(not known)|Given|Common to both|Both radii|Equal lengths added|Equal tangents|Parallelogram's sides|Midpoint|Regular shape
+help	wraps	1480	sci_gcse_geo.inc:771	(not known)|Given|Right angle|Common to both|Vertically opposite|Alternate|Corresponding|Isosceles triangle|Same segment|Opposite, parallelogram|Tangent and radius
+help	wraps	525	sci_gcse_geo.inc:819	Two pairs of equal angles, so the third pair is equal: similar
+help	wraps	593	sci_gcse_geo.inc:842	More sides: the exterior angle is smaller, the interior angle greater
+help	wraps	960	sci_gcse_geo.inc:849	In a triangle|On a straight line|In a quadrilateral|Around a point|In a pentagon|In a hexagon|Co-interior|Equal
+help	wraps	777	sci_gcse_geo.inc:918	Angle 2+angle 3=%s+%s=180: co-interior angles add up to 180, so two sides are parallel
+help	wraps	777	sci_gcse_geo.inc:918	Angle 1+angle 2=%s+%s=180: co-interior angles add up to 180, so two sides are parallel
+help	wraps	1208	sci_gcse_geo.inc:937	Angle at centre|Angle at the edge|Angle in semicircle|Cyclic quadrilateral|Tangent, radius|Two tangents|Tangent, chord|Cyclic, sides meet
+help	wraps	640	sci_gcse_geo.inc:959	The angle at the centre of a circle is twice the angle at the circumference
+help	wraps	643	sci_gcse_geo.inc:965	O%s and O%s are radii, so the triangle is isosceles: base angles are equal
+help	wraps	629	sci_gcse_geo.inc:971	Tangents from a point to a circle are equal, so that triangle is isosceles
+help	wraps	988	sci_gcse_geo.inc:972	Alternate segment theorem: the angle between a tangent and a chord is equal to the angle in the alternate segment
+help	wraps	576	sci_gcse_geo.inc:1053	The angle of the triangle at B is between this and the way on from B
+help	wraps	575	sci_gcse_geo.inc:1208	The other two edges: their sum and product are known, a quadratic
+help	wraps	861	sci_gcse_geo.inc:1309	Any three with that total will do. Different whole numbers, volume as great as can be: %d%d%d=%d
+help	wraps	1084	sci_gcse_geo.inc:1357	Rectangle|Triangle|Trapezium|Circle: radius|Semicircle: radius|Quarter circle: radius|Sector: radius, angle|Straight sides
+help	wraps	551	sci_gcse_geo.inc:1426	!%s is taken as the radius. If it is the diameter, type half of it
+help	wraps	720	sci_gcse_geo.inc:1542	If A is inside B and B inside C, the areas A : between A and B : between B and C are %s
+help	wraps	586	sci_gcse_geo.inc:1619	%s: from the centre %s in x, %s in y; times %s: %s and %s; image %s
+help	wraps	676	sci_gcse_geo.inc:1693	!From %d corner%s: right if the shape has not turned, flipped or changed size
+help	wraps	567	sci_gcse_geo.inc:1707	Each corner goes through the centre to the other side: a half turn
+help	wraps	576	sci_gcse_geo.inc:1749	The mirror line goes half way between matching corners, as %s: %s
+help	wraps	1404	sci_gcse_geo.inc:2210	|A volume may be typed as it is worked out: 6, or 120.|Then: the time to fill it, its mass, or litres.|Letters: 3a goes in as it is, every length with the same letter.
+help	wraps	1492	sci_gcse_geo.inc:2213	right angled triangle pythagoras theorem hypotenuse trigonometry sohcahtoa sin cos tan opposite adjacent side length angle ladder diagonal rectangle lower upper bound
+help	wraps	3089	sci_gcse_geo.inc:2214	The hypotenuse faces the right angle (the little square) and is the longest side.|Opposite faces the angle you know or want; adjacent is next to it.|Only two short sides? Type them as opposite and adjacent.|The diagonal of a rectangle is the hypotenuse of a right-angled triangle.|Sides rounded to the nearest 0.1: type 0.1 for the bounds of the angle.
+help	wraps	789	sci_gcse_geo.inc:2215	two right angled triangles joined shared common side pythagoras trigonometry sin cos tan
+help	wraps	1749	sci_gcse_geo.inc:2216	For two right-angled triangles with one side in common.|First say what that side is in each: the hypotenuse, facing the angle, or next to it.|Then the two values of one triangle and the one of the other.
+help	wraps	2133	sci_gcse_geo.inc:2218	Side a faces angle A, side b faces angle B.|Two sides with the angle between them, or three sides: the cosine rule, in Solve a Question > Triangle.|Two sides and an angle that is not between them can fit two triangles: an acute and an obtuse angle.
+help	wraps	667	sci_gcse_geo.inc:2219	area of triangle half ab sin c two sides angle between included equal regular
+help	wraps	1249	sci_gcse_geo.inc:2219	The angle is between the two sides.|Any one of the four can be found.|In a regular polygon two sides and a diagonal make an isosceles triangle.
+help	wraps	1127	sci_gcse_geo.inc:2220	3d three dimensional cuboid prism pyramid diagonal angle between line and plane base size of the angle pythagoras trigonometry
+help	wraps	1773	sci_gcse_geo.inc:2221	The angle between a line and the base is in the upright triangle: height, line, and its shadow on the base.|For a line inside a prism, length and width are how far it goes along and across, height how far up.
+help	wraps	824	sci_gcse_geo.inc:2222	prove triangle congruent congruence proof sss sas asa aas rhs triangles equal common reasons
+help	wraps	921	sci_gcse_geo.inc:2223	Matching order: in ACE and DBE, A goes with D, C with B.|For each side or angle you know is equal, pick why.
+help	wraps	892	sci_gcse_geo.inc:2224	congruent congruence reason reasons sss sas asa aas rhs similar triangles prove proof tangents equal
+help	wraps	1767	sci_gcse_geo.inc:2227	angles angle x triangle straight line quadrilateral point isosceles equilateral trapezium parallelogram kite rhombus parallel lines co interior vertically opposite alternate corresponding missing ratio
+help	wraps	2758	sci_gcse_geo.inc:2228	A row for each angle: 2x+15 is 2 and 15; a plain 70 is only a Number; an angle you want is 1 in Number of x.|Equal: alternate, corresponding, vertically opposite, or the base angles of an isosceles triangle.|A quadrilateral's angles in order round the shape.|Angles in the ratio 2 : 1 are 2x and x: 2 and 1 in Number of x.
+help	wraps	1445	sci_gcse_geo.inc:2229	angles angle reasons reason parallel lines alternate corresponding co interior vertically opposite isosceles kite rhombus quadrilateral give a reason for each stage
+help	wraps	1196	sci_gcse_geo.inc:2230	regular polygon interior exterior angle angles sides pentagon hexagon heptagon octagon nonagon decagon dodecagon sum number of sides
+help	wraps	1267	sci_gcse_geo.inc:2231	circle theorem theorems angle centre circumference semicircle cyclic quadrilateral tangent radius chord alternate segment ratio straight lines
+help	wraps	3392	sci_gcse_geo.inc:2232	Pick what the diagram shows, type the angle.|At the edge: its corner is on the circle.|Write the theorem's words as the working shows them: they are a mark.|Letters name the angles. Centre O: ABC, C at the edge. Semicircle: ABC, the angle at A. Cyclic: ABCD, the angle at A. Two tangents: ABP from P.|Cyclic, sides meet: AB and ED of ABDE meet at C: ABDEC. The angle is DBC, the ratio EAB : BCD.
+help	wraps	1148	sci_gcse_geo.inc:2233	circle theorems theorem reasons centre circumference cyclic tangent chord segment sector arc radius diameter parts names region
+help	wraps	1052	sci_gcse_geo.inc:2234	A bearing is measured clockwise from north, with three figures.|"B is south of A and west of C": pick B from both A and C.
+help	wraps	713	sci_gcse_geo.inc:2235	bearing bearings journey ship boat sails north distance cosine rule back to start
+help	wraps	1694	sci_gcse_geo.inc:2235	Ship 1 and ship 2 leave the same port: both lines start at A.|A to B, then B to C, each with its distance and bearing; due north is 0.|It gives the angle of the triangle, the way back and its bearing.
+help	wraps	1328	sci_gcse_geo.inc:2238	prism cuboid cube box edges face side how many needed volume surface area cross section triangular trapezium length density mass litres fill tank rate
+help	wraps	1051	sci_gcse_geo.inc:2239	cylinder how many tanks needed volume surface area curved radius height tank pool fill rate minutes litres mass density
+help	wraps	704	sci_gcse_geo.inc:2241	sphere hemisphere volume surface area radius ball bowl fill rate percentage full
+help	wraps	691	sci_gcse_geo.inc:2243	frustum cone cut off removed hemisphere bowl slant height surface area volume
+help	wraps	532	sci_gcse_geo.inc:2243	|A frustum is a large cone with a small cone taken off its top.
+help	wraps	654	sci_gcse_geo.inc:2244	joined cone hemisphere cylinder on top volume total height solid compound
+help	wraps	1082	sci_gcse_geo.inc:2245	edges ratio cuboid prism volume total length of the edges surface area boxes fit pack box how many different whole numbers
+help	wraps	1502	sci_gcse_geo.inc:2245	For the edges a : b : c : d of a solid, with its volume, surface area or the total of its edges.|Triangular prism: a and b meet at the right angle, c is the longest side of the end.
+help	wraps	673	sci_gcse_geo.inc:2246	plan plans elevation elevations front side solid cubes view maximum minimum
+help	wraps	676	sci_gcse_geo.inc:2249	area shape rectangle triangle parallelogram trapezium perimeter height base
+help	wraps	1511	sci_gcse_geo.inc:2250	joined shapes two compound area perimeter l-shape pentagon semicircle quarter circle rectangle triangle trapezium cut out shaded floor garden track bag tin cost how many
+help	wraps	2978	sci_gcse_geo.inc:2251	Rectangle: length, width. Triangle: base, height. Trapezium: both parallel sides, height. Circle, its parts: radius. Sector: radius, angle.|Perimeter: every side of a triangle or trapezium. A semicircle counts all round, or pick Arc only.|Joined along: a semicircle on a side of 8 shares 8. Or Arc only, and the outside edges as Straight sides.
+help	wraps	563	sci_gcse_geo.inc:2252	circle circumference area radius diameter perimeter semicircle
+help	wraps	962	sci_gcse_geo.inc:2252	A rectangle in a circle: its diagonal is the diameter (Right-Angled Triangle).|Part of a circle: Arc and Sector.
+help	wraps	894	sci_gcse_geo.inc:2253	arc sector segment area length perimeter degrees angle at the centre radius semicircle quarter circle
+help	wraps	643	sci_gcse_geo.inc:2253	Semicircle: 180. Quarter circle: 90.|Any two of radius, angle, arc, area.
+help	wraps	830	sci_gcse_geo.inc:2254	similar shapes triangles solids scale factor length area volume mass ratio rectangles enlarged
+help	wraps	1933	sci_gcse_geo.inc:2255	Fill in one row for two shapes: the scale factor follows.|Then what you know of a shape gives the same of the other.|Two rows of lengths: it says if the shapes are similar.|A ratio of lengths 1 : 3 : 6 may be typed as lengths.
+help	wraps	776	sci_gcse_geo.inc:2259	enlargement enlarge scale factor centre negative fractional image shape transformation
+help	wraps	1200	sci_gcse_geo.inc:2260	The corners of the shape, the scale factor and the centre (the origin O is 0, 0).|To find the scale factor or the centre: Describe the Move.
+help	wraps	1649	sci_gcse_geo.inc:2261	describe fully the single transformation translation vector rotation reflection enlargement maps invariant mirror line centre two reflections reflected then one after the other shape a b c
+help	wraps	1734	sci_gcse_geo.inc:2262	Three corners of the shape, each with the corner it went to.|A corner that does not move is invariant: in a reflection, one on the mirror line.|Reflected twice? Type only the two mirror lines, in order.
+help	wraps	609	sci_gcse_geo.inc:2263	column vector vectors add subtract multiply top bottom draw parallel
+help	wraps	972	sci_gcse_geo.inc:2264	3a-2b: 3 and -2 in How many; just a is 1.|Leave empty the vector you want.|Only parallel: gives b in terms of a.
+help	wraps	1253	sci_gcse_geo.inc:2265	vector vectors path a b in terms of midpoint point ratio side straight line prove parallel triangle quadrilateral parallelogram hexagon express
+help	wraps	3281	sci_gcse_geo.inc:2266	A row for each vector given: OA is 1 in a.|A point on a line: three letters and the ratio. OM : MR=2 : 3 is OMR, 2, 3; a midpoint is 1, 1.|A row with letters and no numbers is what you want: MT. Three letters: are they in a straight line?|A parallelogram: its four letters in order. Opposite sides are the same vector, PQ=SR. Congruent shapes: give the matching side the same vector.
+help	wraps	970	sci_gcse_geo.inc:2267	point points line ratio beyond extend extended between divides coordinates midpoint equally spaced straight
+help	wraps	1012	sci_gcse_geo.inc:2268	A, B and C in order along the line. Leave empty the point you want: C is beyond B.|Equal steps: each step is one part.
+help	wraps	703	sci_gcse_geo.inc:2269	line perpendicular right angles parallel equation gradient through point passes
+help	wraps	1335	sci_gcse_geo.inc:2270	Two points of the first line (or its gradient), then the point the new line goes through.|In the last row type an x or a y of the new line: the other is found.
 help	wraps	740	sci_gcse_num.inc:307	No start value: it starts as 1, so the end value is how many times as much (2: doubled)
 help	wraps	887	sci_gcse_num.inc:409	A bigger multiplier would get there in the same time or sooner, a smaller one in the same time or later.
 help	wraps	1965	sci_gcse_num.inc:529	percentage percent change increase increased increases decrease decreased decreases reduce reduced reduction reverse original price cost before after sale discount off profit loss vat value new amount rise fall more less
@@ -3975,7 +3975,7 @@ row	250	91	gt_func.c:802 homesearch.c:600	Key Points
 row	250	116	gt_graph.c:3219	Crosses at x=
 row	250	49	gt_graph.c:3232 x_ecalc.inc:833 x_ecalc.inc:1133 +8	Area=
 row	250	187	gt_graph.c:4038	(asymptote at x = %s)
-row	250	136	gt_setup.c:188 sci_gcse_geo.inc:1660 x_eqx.c:379 +1	Transformation
+row	250	136	gt_setup.c:188 sci_gcse_geo.inc:1663 x_eqx.c:379 +1	Transformation
 row	250	90	gt_setup.c:190 x_eqx.c:396	Composite
 row	250	94	gt_sketch.c:283	Line: x=%s
 row	250	94	gt_sketch.c:286	Line: y=%s
@@ -4083,25 +4083,25 @@ row	250	110	homesearch.c:626 sci_gcse_alg.inc:3832	Move a Graph
 row	250	186	homesearch.c:626 sci_gcse_alg.inc:3834	Curve: Gradient, Area
 row	250	115	homesearch.c:626 sci_gcse_alg.inc:3838	Graph Shapes
 row	250	151	homesearch.c:627 sci_gcse_alg.inc:3839	What Graphs Mean
-row	250	193	homesearch.c:627 sci_gcse_geo.inc:2212	Right-Angled Triangle
-row	250	79	homesearch.c:627 sci_gcse_geo.inc:2216	Sine Rule
-row	250	154	homesearch.c:628 sci_gcse_geo.inc:2218	Area: 1/2 ab sin C
-row	250	162	homesearch.c:628 sci_gcse_geo.inc:2223	Congruent, Similar
-row	250	114	homesearch.c:628 sci_gcse_geo.inc:2226	Angles with x
-row	250	121	homesearch.c:629 sci_gcse_geo.inc:2228	Angle Reasons
-row	250	180	homesearch.c:629 sci_gcse_geo.inc:2230	Circle Theorem Angle
-row	250	139	homesearch.c:630 sci_gcse_geo.inc:2232	Circle Theorems
-row	250	119	homesearch.c:630 sci_gcse_geo.inc:2237	Prism, Cuboid
-row	250	138	homesearch.c:631 sci_gcse_geo.inc:2244	Edges in a Ratio
-row	250	151	homesearch.c:631 sci_gcse_geo.inc:2245	Plans, Elevations
-row	250	131	homesearch.c:632 sci_gcse_geo.inc:2248	Area of a Shape
-row	250	186	homesearch.c:632 sci_gcse_geo.inc:2252	Arc, Sector (Degrees)
-row	250	129	homesearch.c:633 sci_gcse_geo.inc:2253	Similar Shapes
-row	250	107	homesearch.c:633 sci_gcse_geo.inc:1714 sci_gcse_geo.inc:2258	Enlargement
-row	250	157	homesearch.c:633 sci_gcse_geo.inc:2260	Describe the Move
-row	250	131	homesearch.c:634 sci_gcse_geo.inc:2262	Column Vectors
-row	250	154	homesearch.c:634 sci_gcse_geo.inc:2264	Vectors in a and b
-row	250	127	homesearch.c:634 sci_gcse_geo.inc:2266	Ratio on a Line
+row	250	193	homesearch.c:627 sci_gcse_geo.inc:2213	Right-Angled Triangle
+row	250	79	homesearch.c:627 sci_gcse_geo.inc:2217	Sine Rule
+row	250	154	homesearch.c:628 sci_gcse_geo.inc:2219	Area: 1/2 ab sin C
+row	250	162	homesearch.c:628 sci_gcse_geo.inc:2224	Congruent, Similar
+row	250	114	homesearch.c:628 sci_gcse_geo.inc:2227	Angles with x
+row	250	121	homesearch.c:629 sci_gcse_geo.inc:2229	Angle Reasons
+row	250	180	homesearch.c:629 sci_gcse_geo.inc:2231	Circle Theorem Angle
+row	250	139	homesearch.c:630 sci_gcse_geo.inc:2233	Circle Theorems
+row	250	119	homesearch.c:630 sci_gcse_geo.inc:2238	Prism, Cuboid
+row	250	138	homesearch.c:631 sci_gcse_geo.inc:2245	Edges in a Ratio
+row	250	151	homesearch.c:631 sci_gcse_geo.inc:2246	Plans, Elevations
+row	250	131	homesearch.c:632 sci_gcse_geo.inc:2249	Area of a Shape
+row	250	186	homesearch.c:632 sci_gcse_geo.inc:2253	Arc, Sector (Degrees)
+row	250	129	homesearch.c:633 sci_gcse_geo.inc:2254	Similar Shapes
+row	250	107	homesearch.c:633 sci_gcse_geo.inc:1717 sci_gcse_geo.inc:2259	Enlargement
+row	250	157	homesearch.c:633 sci_gcse_geo.inc:2261	Describe the Move
+row	250	131	homesearch.c:634 sci_gcse_geo.inc:2263	Column Vectors
+row	250	154	homesearch.c:634 sci_gcse_geo.inc:2265	Vectors in a and b
+row	250	127	homesearch.c:634 sci_gcse_geo.inc:2267	Ratio on a Line
 row	250	148	homesearch.c:635 sci_gcse_stat.inc:1860	Picking Counters
 row	250	112	homesearch.c:635 sci_gcse_stat.inc:1862	Tree Diagram
 row	250	155	homesearch.c:635 sci_gcse_stat.inc:1864	Probability Table
@@ -4111,8 +4111,8 @@ row	250	183	homesearch.c:637 sci_gcse_stat.inc:1880	Mean of Grouped Data
 row	250	128	homesearch.c:637 sci_gcse_stat.inc:1878	Combined Mean
 row	250	197	homesearch.c:639 sci_gcse_stat.inc:1898	Samples and Estimates
 row	250	146	homesearch.c:639 sci_gcse_stat.inc:1872	Pairs of Numbers
-row	250	123	homesearch.c:640 sci_gcse_geo.inc:2249	Joined Shapes
-row	250	160	homesearch.c:640 sci_gcse_geo.inc:2219	3-D: Line and Base
+row	250	123	homesearch.c:640 sci_gcse_geo.inc:2250	Joined Shapes
+row	250	160	homesearch.c:640 sci_gcse_geo.inc:2220	3-D: Line and Base
 row	250	196	homesearch.c:641	hs_board_rows: codes
 row	250	77	keywait.c:276	cg-start
 row	250	72	keywait.c:289	cg-wake
@@ -4296,7 +4296,7 @@ row	250	154	sci.c:892 sci.c:1017 sci.c:1992 +228	Not enough values
 row	250	364	sci.c:912	!Taken as 1 : 1. Is the equation balanced?
 row	250	218	sci.c:923	!Check the %s: %s=%s %s
 row	250	351	sci.c:924	%s: %s %. A proportion? Choose (0 to 1)
-row	250	110	sci.c:927 sci_gcse_geo.inc:2039	Not used: %s
+row	250	110	sci.c:927 sci_gcse_geo.inc:2049	Not used: %s
 row	250	194	sci.c:980 sci_chem.c:127 sci_chem.c:511 +20	The values don't agree
 row	250	132	sci.c:992 sci_chem.c:187 sci_chem.c:1026 +27	Nothing to find
 row	250	256	sci.c:992 sci_chem.c:1195 sci_chem.c:1436 +16	Clear the one you want ([DEL])
@@ -4362,7 +4362,7 @@ row	250	157	sci_bio.c:175 sci_bio.c:195 sci_bio.c:360	Concentrations in
 row	250	168	sci_bio.c:175	mol dm|g dm, ppm, %
 row	250	128	sci_bio.c:176 sci_bio.c:178	Conc. of stock
 row	250	118	sci_bio.c:177 sci_bio.c:179	Conc. wanted
-row	250	109	sci_bio.c:180 sci_gcse_geo.inc:1245	Total volume
+row	250	109	sci_bio.c:180 sci_gcse_geo.inc:1246	Total volume
 row	250	135	sci_bio.c:181	Volume of stock
 row	250	136	sci_bio.c:182 sci_bio.c:732	Volume of water
 row	250	133	sci_bio.c:183 sci_bio.c:328	Dilution factor
@@ -4463,17 +4463,17 @@ row	250	379	sci_bio.c:387	The change is never 0: no point of no change
 row	250	386	sci_bio.c:388	Straight line from %s to %s: no change at %s
 row	250	107	sci_bio.c:390	No change at
 row	250	136	sci_bio.c:402	Energy per area
-row	250	51	sci_bio.c:417 sci_gcse_geo.inc:921 sci_gcse_geo.inc:1349 +1	Shape
+row	250	51	sci_bio.c:417 sci_gcse_geo.inc:922 sci_gcse_geo.inc:1350 +1	Shape
 row	250	394	sci_bio.c:417	Cube|Cuboid|Sphere|Cylinder|Areas are given
 row	250	91	sci_bio.c:418	Lengths in
 row	250	139	sci_bio.c:419	Length of a side
 row	250	78	sci_bio.c:421 sci_bio.c:435 sci_bio.c:1153 +7	Diameter
-row	250	140	sci_bio.c:423 sci_gcse_geo.inc:1178	Height or length
+row	250	140	sci_bio.c:423 sci_gcse_geo.inc:1179	Height or length
 row	250	115	sci_bio.c:424	Ends counted
 row	250	122	sci_bio.c:424	both|one|none
-row	250	111	sci_bio.c:426 sci_gcse_geo.inc:1260 sci_gcse_geo.inc:1337 +1	Surface area
+row	250	111	sci_bio.c:426 sci_gcse_geo.inc:1261 sci_gcse_geo.inc:1338 +1	Surface area
 row	250	177	sci_bio.c:428	Surface area:volume
-row	250	127	sci_bio.c:439 sci_gcse_geo.inc:1124	Circumference
+row	250	127	sci_bio.c:439 sci_gcse_geo.inc:1125	Circumference
 row	250	148	sci_bio.c:440	Area of the whole
 row	250	77	sci_bio.c:440	(for a %)
 row	250	120	sci_bio.c:441	%sf the whole
@@ -4765,7 +4765,7 @@ row	250	96	sci_bio.c:1151	Each one is
 row	250	272	sci_bio.c:1151	a square|a circle|of known area
 row	250	159	sci_bio.c:1152	Side of the square
 row	250	106	sci_bio.c:1155	Area of each
-row	250	67	sci_bio.c:1156 sci_gcse_geo.inc:1145 sci_gcse_num.inc:1304 +6	Density
+row	250	67	sci_bio.c:1156 sci_gcse_geo.inc:1146 sci_gcse_num.inc:1304 +6	Density
 row	250	166	sci_bio.c:1157	Area of the habitat
 row	250	107	sci_bio.c:1157	(for a total)
 row	250	156	sci_bio.c:1158	Number in all of it
@@ -4774,7 +4774,7 @@ row	250	167	sci_bio.c:1164	Time for 1 division
 row	250	145	sci_bio.c:1165 sci_bio.c:1667 sci_bio.c:1668	(if not the same)
 row	250	174	sci_bio.c:1167	Number of divisions
 row	250	153	sci_bio.c:1168 sci_bio.c:1223	Number at the end
-row	250	155	sci_bio.c:1169 sci_gcse_geo.inc:1142	Volume of them all
+row	250	155	sci_bio.c:1169 sci_gcse_geo.inc:1143	Volume of them all
 row	250	162	sci_bio.c:1170	Mean volume of one
 row	250	172	sci_bio.c:1176	The number of times
 row	250	143	sci_bio.c:1177 sci_phys.c:2144	Check the times:
@@ -5609,7 +5609,7 @@ row	250	288	sci_chem.c:1293	Lattice enthalpy of dissociation
 row	250	496	sci_chem.c:1293	Lattice enthalpy of formation. Dissociation: the same, +
 row	250	373	sci_chem.c:1296	Check the sign: a 1st electron affinity is -
 row	250	375	sci_chem.c:1297	Check the sign: a 2nd electron affinity is +
-row	250	39	sci_chem.c:1302 sci_gcse_geo.inc:1359 sci_gcse_num.inc:250 +8	Find
+row	250	39	sci_chem.c:1302 sci_gcse_geo.inc:1360 sci_gcse_num.inc:250 +8	Find
 row	250	380	sci_chem.c:1302	\xe5CG, or any other|T where it is just feasible
 row	250	155	sci_chem.c:1303	Enthalpy change H
 row	250	147	sci_chem.c:1304	Entropy change S
@@ -6040,11 +6040,11 @@ row	250	92	sci_chem.c:2788	Equilibria
 row	250	138	sci_chem.c:2788	Acids and Bases
 row	250	134	sci_chem.c:2788	Redox and Cells
 row	250	88	sci_chem.c:2791	Chemistry
-row	250	95	sci_gcse.c:33	GCSE Maths
+row	250	95	sci_gcse.c:37	GCSE Maths
 row	250	332	sci_gcse_alg.inc:344	Check how it is typed: brackets, signs
 row	250	327	sci_gcse_alg.inc:356	needs an = sign (SHIFT, then the ( key)
 row	250	162	sci_gcse_alg.inc:399	the last line below
-row	250	95	sci_gcse_alg.inc:413 sci_gcse_geo.inc:1452 x_formula.c:3702	%s exactly
+row	250	95	sci_gcse_alg.inc:413 sci_gcse_geo.inc:1454 x_formula.c:3702	%s exactly
 row	250	349	sci_gcse_alg.inc:542 sci_gcse_alg.inc:567	A square is never negative: no solutions
 row	250	518	sci_gcse_alg.inc:548	It does not factorise: b\x042\x02-4ac=%s is not a square number
 row	250	169	sci_gcse_alg.inc:564 sci_gcse_alg.inc:646	Divide by %s: %s=0
@@ -6391,7 +6391,7 @@ row	250	279	sci_gcse_alg.inc:2572	Both make a length 0 or negative
 row	250	267	sci_gcse_alg.inc:2572	It makes a length 0 or negative
 row	250	97	sci_gcse_alg.inc:2578 sci_gcse_alg.inc:2588 sci_gcse_alg.inc:2625 +2	Its lengths
 row	250	101	sci_gcse_alg.inc:2579	Its lengths 
-row	250	123	sci_gcse_alg.inc:2579 sci_gcse_geo.inc:1357	(with commas)
+row	250	123	sci_gcse_alg.inc:2579 sci_gcse_geo.inc:1358	(with commas)
 row	250	40	sci_gcse_alg.inc:2580 sci_gcse_alg.inc:2673	They
 row	250	485	sci_gcse_alg.inc:2580	Are equal|Add up to|1st is more by|1st is ... times 2nd
 row	250	163	sci_gcse_alg.inc:2581 sci_gcse_alg.inc:2674	(the number given)
@@ -6402,7 +6402,7 @@ row	250	317	sci_gcse_alg.inc:2591	The 2 parallel sides, then the height
 row	250	209	sci_gcse_alg.inc:2592	Every side, with commas
 row	250	215	sci_gcse_alg.inc:2592	Length, width and height
 row	250	337	sci_gcse_alg.inc:2592 sci_gcse_alg.inc:2627	The 2 short sides, then the hypotenuse
-row	250	141	sci_gcse_alg.inc:2594 sci_gcse_alg.inc:2627 sci_gcse_geo.inc:1391 +1	Lengths missing
+row	250	141	sci_gcse_alg.inc:2594 sci_gcse_alg.inc:2627 sci_gcse_geo.inc:1392 +1	Lengths missing
 row	250	250	sci_gcse_alg.inc:2615	Type the 1st shape's lengths
 row	250	223	sci_gcse_alg.inc:2620 sci_gcse_alg.inc:2686	Only the number, no = sign
 row	250	98	sci_gcse_alg.inc:2624 sci_gcse_alg.inc:2634	Right angle
@@ -6421,7 +6421,7 @@ row	250	312	sci_gcse_alg.inc:2687	Type each one, with commas between
 row	250	126	sci_gcse_alg.inc:2688	Two parts only
 row	250	198	sci_gcse_alg.inc:2688	for this choice of They
 row	250	164	sci_gcse_alg.inc:2710	Multiplied: %s=%s
-row	250	117	sci_gcse_alg.inc:2710 sci_gcse_geo.inc:1430	Total: %s=%s
+row	250	117	sci_gcse_alg.inc:2710 sci_gcse_geo.inc:1431	Total: %s=%s
 row	250	93	sci_gcse_alg.inc:2713	Multiplied
 row	250	74	sci_gcse_alg.inc:2733	Each one
 row	250	88	sci_gcse_alg.inc:2737	Ratio 1 : n
@@ -6495,7 +6495,7 @@ row	250	208	sci_gcse_alg.inc:3064	One point, with numbers
 row	250	357	sci_gcse_alg.inc:3068	A 2nd point, the gradient or the equation
 row	250	283	sci_gcse_alg.inc:3068	The equation, or two points on it
 row	250	297	sci_gcse_alg.inc:3070	Numbers only, without an equation
-row	250	204	sci_gcse_alg.inc:3071 sci_gcse_geo.inc:2150	They are the same point
+row	250	204	sci_gcse_alg.inc:3071 sci_gcse_geo.inc:2151	They are the same point
 row	250	372	sci_gcse_alg.inc:3072	The x is the same: the line is upright, x=%s
 row	250	160	sci_gcse_alg.inc:3082 sci_gcse_alg.inc:3121	none, it is upright
 row	250	187	sci_gcse_alg.inc:3086 sci_gcse_alg.inc:3377	Crosses the y-axis at
@@ -6506,7 +6506,7 @@ row	250	292	sci_gcse_alg.inc:3100	Choose parallel or at right angles
 row	250	195	sci_gcse_alg.inc:3102	A point on the 2nd line
 row	250	113	sci_gcse_alg.inc:3103 sci_gcse_alg.inc:3237 sci_gcse_alg.inc:3281 +5	Numbers only
 row	250	166	sci_gcse_alg.inc:3105	It is upright: x=%s
-row	250	272	sci_gcse_alg.inc:3106 sci_gcse_geo.inc:2164	Parallel: the same gradient, %s
+row	250	272	sci_gcse_alg.inc:3106 sci_gcse_geo.inc:2165	Parallel: the same gradient, %s
 row	250	385	sci_gcse_alg.inc:3107	At right angles to an upright line: it is level
 row	250	320	sci_gcse_alg.inc:3110	At right angles: gradient=-1\xb9%s=%s
 row	250	191	sci_gcse_alg.inc:3114	2nd line, no fractions
@@ -6611,8 +6611,8 @@ row	250	227	sci_gcse_alg.inc:3381	none: it misses the x-axis
 row	250	75	sci_gcse_alg.inc:3382	2nd root
 row	250	73	sci_gcse_alg.inc:3382	1st root
 row	250	147	sci_gcse_alg.inc:3384	Line of symmetry
-row	250	128	sci_gcse_alg.inc:3419 sci_gcse_geo.inc:1688	Vector, top (x)
-row	250	159	sci_gcse_alg.inc:3420 sci_gcse_geo.inc:1689	Vector, bottom (y)
+row	250	128	sci_gcse_alg.inc:3419 sci_gcse_geo.inc:1691	Vector, top (x)
+row	250	159	sci_gcse_alg.inc:3420 sci_gcse_geo.inc:1692	Vector, bottom (y)
 row	250	86	sci_gcse_alg.inc:3423 sci_gcse_alg.inc:3516 sci_gcse_alg.inc:3520 +3	New graph
 row	250	190	sci_gcse_alg.inc:3423 sci_gcse_alg.inc:3448 sci_gcse_alg.inc:3453 +1	Point on the old graph
 row	250	175	sci_gcse_alg.inc:3423	((2,5), empty: none)
@@ -6658,7 +6658,7 @@ row	250	340	sci_gcse_alg.inc:3521	Not in GCSE: only moves and reflections
 row	250	362	sci_gcse_alg.inc:3524	f(x+3), -f(x), f(-x)+2: no number before f
 row	250	341	sci_gcse_alg.inc:3528	The new graph with f, or both equations
 row	250	121	sci_gcse_alg.inc:3536	%s goes to %s
-row	250	92	sci_gcse_alg.inc:3537 sci_gcse_geo.inc:1617	%s goes to
+row	250	92	sci_gcse_alg.inc:3537 sci_gcse_geo.inc:1620	%s goes to
 row	250	419	sci_gcse_alg.inc:3553	Distance and time|Speed and time|Another graph
 row	250	490	sci_gcse_alg.inc:3554	Gradient at a point|Average rate of change|Area under it
 row	250	168	sci_gcse_alg.inc:3556 sci_gcse_alg.inc:3564 sci_gcse_alg.inc:3567	Width of each strip
@@ -6836,759 +6836,759 @@ row	250	44	sci_gcse_geo.inc:20 sci_gcse_num.inc:1283 sci_gcse_num.inc:1284	per s
 row	250	64	sci_gcse_geo.inc:20 sci_gcse_num.inc:1283 sci_gcse_num.inc:1284	per min
 row	250	44	sci_gcse_geo.inc:20 sci_gcse_num.inc:1283 sci_gcse_num.inc:1284	per h
 row	250	118	sci_gcse_geo.inc:179	cube root of (
-row	250	155	sci_gcse_geo.inc:339	Check the bearing
-row	250	186	sci_gcse_geo.inc:339	It is from 000 to 360
-row	250	294	sci_gcse_geo.inc:340 sci_gcse_geo.inc:929	Angles in a triangle add up to 180
-row	250	337	sci_gcse_geo.inc:341 sci_gcse_geo.inc:928	Angles on a straight line add up to 180
-row	250	382	sci_gcse_geo.inc:342	A side with the angle facing it, and one more
-row	250	336	sci_gcse_geo.inc:343	How many of a, how many of b (1: just a)
-row	250	235	sci_gcse_geo.inc:363	These values can't be right
-row	250	95	sci_gcse_geo.inc:363	Check them
-row	250	145	sci_gcse_geo.inc:393	cube root of %s=
-row	250	230	sci_gcse_geo.inc:434	One letter, in every length
-row	250	353	sci_gcse_geo.inc:434	Type them all as 3a, 2a, or all as numbers
-row	250	252	sci_gcse_geo.inc:508	These two don't give the rest
-row	250	169	sci_gcse_geo.inc:508	Type the radius too
-row	250	128	sci_gcse_geo.inc:517	%s in terms of 
-row	250	104	sci_gcse_geo.inc:524	For the rest
-row	250	170	sci_gcse_geo.inc:524	type one more value
-row	250	458	sci_gcse_geo.inc:540	Fill in two of: hypotenuse, opposite, adjacent, angle
-row	250	100	sci_gcse_geo.inc:545 sci_gcse_geo.inc:549 sci_gcse_geo.inc:624	Hypotenuse
-row	250	109	sci_gcse_geo.inc:545 sci_gcse_geo.inc:549	longest side
-row	250	80	sci_gcse_geo.inc:546 sci_gcse_geo.inc:549 sci_gcse_geo.inc:624	Opposite
-row	250	141	sci_gcse_geo.inc:546	facing the angle
-row	250	79	sci_gcse_geo.inc:547 sci_gcse_geo.inc:550 sci_gcse_geo.inc:624	Adjacent
-row	250	146	sci_gcse_geo.inc:547	next to the angle
-row	250	184	sci_gcse_geo.inc:549	side facing the angle
-row	250	189	sci_gcse_geo.inc:550	side next to the angle
-row	250	177	sci_gcse_geo.inc:551	Sides to the nearest
-row	250	128	sci_gcse_geo.inc:551	(empty: exact)
-row	250	263	sci_gcse_geo.inc:561	The angle must be less than 90
-row	250	206	sci_gcse_geo.inc:561	It is not the right angle
-row	250	187	sci_gcse_geo.inc:562	Check the hypotenuse
-row	250	386	sci_gcse_geo.inc:562	It is the longest side, facing the right angle
-row	250	471	sci_gcse_geo.inc:582	They are equal, so by Pythagoras there is a right angle
-row	250	514	sci_gcse_geo.inc:582	They are not equal, so by Pythagoras there is no right angle
-row	250	115	sci_gcse_geo.inc:583	Right-angled
-row	250	265	sci_gcse_geo.inc:595	Bounds: %s to %s and %s to %s
-row	250	146	sci_gcse_geo.inc:598	Not that rounded
-row	250	342	sci_gcse_geo.inc:598	The hypotenuse may be the shorter side
-row	250	181	sci_gcse_geo.inc:601	Upper bound of angle
-row	250	181	sci_gcse_geo.inc:601	Lower bound of angle
-row	250	397	sci_gcse_geo.inc:605	The rounding was not used: it needs two sides
-row	250	100	sci_gcse_geo.inc:606	Other angle
-row	250	302	sci_gcse_geo.inc:611	The hypotenuse is the longest side
-row	250	271	sci_gcse_geo.inc:614	Hypotenuse|Opposite|Adjacent
-row	250	160	sci_gcse_geo.inc:616	Shared side in 1st
-row	250	162	sci_gcse_geo.inc:618	Shared side in 2nd
-row	250	341	sci_gcse_geo.inc:633	Two in one triangle and one in the other
-row	250	117	sci_gcse_geo.inc:641	2nd triangle:
-row	250	115	sci_gcse_geo.inc:641	1st triangle:
-row	250	455	sci_gcse_geo.inc:647	The shared side is %s: it is in the other triangle too
-row	250	103	sci_gcse_geo.inc:649	Shared side
-row	250	53	sci_gcse_geo.inc:662 sci_gcse_geo.inc:699 sci_gcse_geo.inc:726	Side a
-row	250	142	sci_gcse_geo.inc:662	Angle A, facing a
-row	250	54	sci_gcse_geo.inc:662 sci_gcse_geo.inc:699 sci_gcse_geo.inc:726	Side b
-row	250	143	sci_gcse_geo.inc:663	Angle B, facing b
-row	250	113	sci_gcse_geo.inc:663	Third angle C
-row	250	134	sci_gcse_geo.inc:664	Angle to find is
-row	250	301	sci_gcse_geo.inc:664	Acute (under 90)|Obtuse (over 90)
-row	250	144	sci_gcse_geo.inc:678 sci_gcse_geo.inc:902 sci_gcse_geo.inc:1002	Check the angles
-row	250	277	sci_gcse_geo.inc:678 sci_gcse_geo.inc:1002	They add up to 180 in a triangle
-row	250	265	sci_gcse_geo.inc:687	The angle is between the sides
-row	250	343	sci_gcse_geo.inc:687	Cosine rule: Solve a Question > Triangle
-row	250	331	sci_gcse_geo.inc:696	Sine rule: \x01%s\x02sin %s\x02=\x01%s\x02sin %s\x02
-row	250	76	sci_gcse_geo.inc:700 sci_gcse_geo.inc:719 sci_gcse_geo.inc:950	Angle %s
-row	250	331	sci_gcse_geo.inc:704	Sine rule: \x01sin %s\x02%s\x02=\x01sin %s\x02%s\x02
-row	250	245	sci_gcse_geo.inc:707 sci_gcse_geo.inc:711	No triangle has these values
-row	250	362	sci_gcse_geo.inc:707	The sine of the angle would be more than 1
-row	250	372	sci_gcse_geo.inc:711	The two angles would add up to 180 or more
-row	250	198	sci_gcse_geo.inc:714	It can't be obtuse here
-row	250	357	sci_gcse_geo.inc:714	The angles would add up to more than 180
-row	250	178	sci_gcse_geo.inc:715	Obtuse: 180-%s=%s
-row	250	283	sci_gcse_geo.inc:718	If the question says it is obtuse
-row	250	61	sci_gcse_geo.inc:721	Angle C
-row	250	168	sci_gcse_geo.inc:726	Angle between them
-row	250	146	sci_gcse_geo.inc:727	Sides a and b are
-row	250	231	sci_gcse_geo.inc:727	Not said|Equal (isosceles)
-row	250	172	sci_gcse_geo.inc:727	Third side, facing C
-row	250	168	sci_gcse_geo.inc:730	Q1:a=b|Equal sides
-row	250	168	sci_gcse_geo.inc:730	Q1:b=a|Equal sides
-row	250	384	sci_gcse_geo.inc:731	c!:C=K((a^2+b^2-c^2)/(2*a*b))|Cosine rule
-row	250	502	sci_gcse_geo.inc:732	R=1/2*a*b*s(C)|Area=\x011\x022\x02ab sin C, C is between a and b
-row	250	437	sci_gcse_geo.inc:732	a=2*R/(b*s(C))|Area=\x011\x022\x02ab sin C, turned round
-row	250	437	sci_gcse_geo.inc:732	b=2*R/(a*s(C))|Area=\x011\x022\x02ab sin C, turned round
-row	250	463	sci_gcse_geo.inc:733	C?:C=S(2*R/(a*b))|Area=\x011\x022\x02ab sin C, turned round
-row	250	358	sci_gcse_geo.inc:734	C!:c=q(a^2+b^2-2*a*b*k(C))|Cosine rule
-row	250	134	sci_gcse_geo.inc:737 sci_gcse_geo.inc:999 sci_gcse_geo.inc:1400	Check the angle
-row	250	276	sci_gcse_geo.inc:737	It is less than 180 in a triangle
-row	250	187	sci_gcse_geo.inc:738	If the angle is obtuse
-row	250	360	sci_gcse_geo.inc:742	Two sides and the angle, or the third side
-row	250	176	sci_gcse_geo.inc:742 sci_gcse_geo.inc:1393	No triangle has them
-row	250	46	sci_gcse_geo.inc:746 sci_gcse_geo.inc:1194 sci_gcse_geo.inc:1258	Solid
-row	250	196	sci_gcse_geo.inc:746	Cuboid, prism|Pyramid
-row	250	127	sci_gcse_geo.inc:747	Length of base
-row	250	118	sci_gcse_geo.inc:747	Width of base
-row	250	57	sci_gcse_geo.inc:747	Height
-row	250	143	sci_gcse_geo.inc:748	Diagonal of base
-row	250	143	sci_gcse_geo.inc:748	Corner to corner
-row	250	111	sci_gcse_geo.inc:748	Sloping edge
-row	250	149	sci_gcse_geo.inc:749	Half the diagonal
-row	250	168	sci_gcse_geo.inc:750	Angle with the base
-row	250	206	sci_gcse_geo.inc:750	Angle with upright edge
-row	250	184	sci_gcse_geo.inc:751	Diagonal of side face
-row	250	99	sci_gcse_geo.inc:751	over l and h
-row	250	147	sci_gcse_geo.inc:751	Angle in the base
-row	250	187	sci_gcse_geo.inc:751	from l to the diagonal
-row	250	198	sci_gcse_geo.inc:753	Pythagoras in the base
-row	250	301	sci_gcse_geo.inc:754	Pythagoras in the upright triangle
-row	250	395	sci_gcse_geo.inc:756	Q0:H=q(f^2-L^2)|Pythagoras in the side face
-row	250	485	sci_gcse_geo.inc:757	Q1:m=D/2|Half the diagonal: the top is above the middle
-row	250	483	sci_gcse_geo.inc:758	Q1:H=m*t(T)|The angle is between the base and the edge
-row	250	453	sci_gcse_geo.inc:760	Q0:T=T(H/D)|The angle between the line and the base
-row	250	461	sci_gcse_geo.inc:760	Q1:T=T(H/m)|The angle between the edge and the base
-row	250	503	sci_gcse_geo.inc:760	Q0:u=90-T|The upright edge is at right angles to the base
-row	250	324	sci_gcse_geo.inc:761	Length, width and one more, as height
-row	250	349	sci_gcse_geo.inc:761	The longest is the line through the solid
-row	250	299	sci_gcse_geo.inc:764	#Congruent triangles: the reasons
-row	250	158	sci_gcse_geo.inc:764	SSS\x093 sides equal
-row	250	346	sci_gcse_geo.inc:764	SAS\x092 sides and the angle between them
-row	250	339	sci_gcse_geo.inc:764	ASA (AAS)\x092 angles and a matching side
-row	250	311	sci_gcse_geo.inc:764	RHS\x09right angle, hypotenuse, a side
-row	250	117	sci_gcse_geo.inc:765	#Not a reason
-row	250	329	sci_gcse_geo.inc:765	Angle not between the sides\x092 can fit
-row	250	189	sci_gcse_geo.inc:765	3 angles\x09only similar
-row	250	162	sci_gcse_geo.inc:766	#Similar triangles
-row	250	310	sci_gcse_geo.inc:766	Say why each pair of angles is equal
-row	250	275	sci_gcse_geo.inc:766	3 pairs of equal angles\x09similar
-row	250	84	sci_gcse_geo.inc:772 sci_gcse_geo.inc:794 sci_gcse_geo.inc:796 +2	Triangles
-row	250	168	sci_gcse_geo.inc:772	(ABC, DEF: in order)
-row	250	152	sci_gcse_geo.inc:773	Side: letters 1, 2
-row	250	152	sci_gcse_geo.inc:773	Side: letters 2, 3
-row	250	152	sci_gcse_geo.inc:773	Side: letters 1, 3
-row	250	144	sci_gcse_geo.inc:774	Angle at letter 1
-row	250	144	sci_gcse_geo.inc:774	Angle at letter 2
-row	250	144	sci_gcse_geo.inc:774	Angle at letter 3
-row	250	433	sci_gcse_geo.inc:784	Letters in matching order: which corner is which?
-row	250	404	sci_gcse_geo.inc:785	The angle between a tangent and a radius is 90
-row	250	452	sci_gcse_geo.inc:788	equal lengths added to, or taken from, equal lengths
-row	250	354	sci_gcse_geo.inc:794	Their letters in matching order: ABC, DEF
-row	250	195	sci_gcse_geo.inc:796 sci_gcse_geo.inc:983	A letter is there twice
-row	250	245	sci_gcse_geo.inc:797	This is one triangle, not two
-row	250	232	sci_gcse_geo.inc:802	%s and %s are not one side
-row	250	235	sci_gcse_geo.inc:802	%s and %s: from one point?
-row	250	240	sci_gcse_geo.inc:808	%s and %s are not one angle
-row	250	212	sci_gcse_geo.inc:808	%s and %s: not opposite
-row	250	143	sci_gcse_geo.inc:809	Two right angles
-row	250	240	sci_gcse_geo.inc:809	A triangle can have only one
-row	250	232	sci_gcse_geo.inc:810	%d  Angle %s=angle %s: %s
-row	250	148	sci_gcse_geo.inc:816	Triangles %s, %s
-row	250	129	sci_gcse_geo.inc:817	Not a proof yet
-row	250	348	sci_gcse_geo.inc:817	The angle must be between the two sides
-row	250	145	sci_gcse_geo.inc:817	Not enough facts
-row	250	380	sci_gcse_geo.inc:817	3 sides, 2 and their angle, or 2 angles and 1
-row	250	279	sci_gcse_geo.inc:818	similar (no side: not congruent)
-row	250	370	sci_gcse_geo.inc:819	So triangles %s and %s are congruent (%s)
-row	250	409	sci_gcse_geo.inc:820	Their other sides and angles are then equal too
-row	250	86	sci_gcse_geo.inc:822	Condition
-row	250	138	sci_gcse_geo.inc:829	Number of sides
-row	250	126	sci_gcse_geo.inc:829	Exterior angle
-row	250	124	sci_gcse_geo.inc:829	Interior angle
-row	250	193	sci_gcse_geo.inc:830	Sum of interior angles
-row	250	341	sci_gcse_geo.inc:833	E=360/N|Exterior angles add up to 360
-row	250	491	sci_gcse_geo.inc:833	E=180-I|Interior and exterior: angles on a straight line
-row	250	341	sci_gcse_geo.inc:833	N=360/E|Exterior angles add up to 360
-row	250	390	sci_gcse_geo.inc:833	N=S/180+2|Sum of interior angles=180(n-2)
-row	250	491	sci_gcse_geo.inc:834	I=180-E|Interior and exterior: angles on a straight line
-row	250	239	sci_gcse_geo.inc:834	S=180*(N-2)|n-2 triangles
-row	250	236	sci_gcse_geo.inc:839	No regular polygon has this
-row	250	385	sci_gcse_geo.inc:839	The number of sides must be whole, 3 or more
-row	250	156	sci_gcse_geo.inc:844 sci_gcse_geo.inc:1128 sci_gcse_stat.inc:1000	Fill in one of them
-row	250	260	sci_gcse_geo.inc:844	An angle here is less than 180
-row	250	99	sci_gcse_geo.inc:846	Number of x
-row	250	73	sci_gcse_geo.inc:848 sci_gcse_stat.inc:1505	They are
-row	250	342	sci_gcse_geo.inc:854 sci_gcse_geo.inc:929 sci_gcse_geo.inc:969	Angles in a quadrilateral add up to 360
-row	250	311	sci_gcse_geo.inc:855 sci_gcse_geo.inc:928	Angles around a point add up to 360
-row	250	359	sci_gcse_geo.inc:855	Angles in a pentagon add up to 3180=540
-row	250	349	sci_gcse_geo.inc:855	Angles in a hexagon add up to 4180=720
-row	250	288	sci_gcse_geo.inc:856	Co-interior angles add up to 180
-row	250	176	sci_gcse_geo.inc:856	The angles are equal
-row	250	340	sci_gcse_geo.inc:871	A row for each angle: 2x+15 is 2 and 15
-row	250	137	sci_gcse_geo.inc:872	Too many angles
-row	250	296	sci_gcse_geo.inc:872	Fill in %d rows, one for each angle
-row	250	158	sci_gcse_geo.inc:883	They are not equal
-row	250	213	sci_gcse_geo.inc:883	Give an angle with x in it
-row	250	110	sci_gcse_geo.inc:889	Not possible
-row	250	222	sci_gcse_geo.inc:889	They add up to %s, not %d
-row	250	185	sci_gcse_geo.inc:902	Angle %d would be %s
-row	250	77	sci_gcse_geo.inc:903	Angle %d
-row	250	429	sci_gcse_geo.inc:909	Two angles are equal, so the triangle is isosceles
-row	250	416	sci_gcse_geo.inc:909	(base angles of an isosceles triangle are equal)
-row	250	258	sci_gcse_geo.inc:910	equilateral: all angles are 60
-row	250	114	sci_gcse_geo.inc:910	right-angled
-row	250	211	sci_gcse_geo.inc:910	scalene: no equal angles
-row	250	141	sci_gcse_geo.inc:920	Opposite angles
-row	250	186	sci_gcse_geo.inc:920	add up to 180: cyclic
-row	250	172	sci_gcse_geo.inc:921	rectangle or square
-row	250	221	sci_gcse_geo.inc:921	parallelogram or rhombus
-row	250	112	sci_gcse_geo.inc:921	may be a kite
-row	250	148	sci_gcse_geo.inc:921	no parallel sides
-row	250	274	sci_gcse_geo.inc:922	Angles in order round the shape
-row	250	325	sci_gcse_geo.inc:928	#Reasons (write them in these words)
-row	250	319	sci_gcse_geo.inc:928	Vertically opposite angles are equal
-row	250	314	sci_gcse_geo.inc:929	Base angles of an isosceles triangle
-row	250	338	sci_gcse_geo.inc:929	Exterior angle of a triangle=sum of the
-row	250	130	sci_gcse_geo.inc:930	#Parallel lines
-row	250	251	sci_gcse_geo.inc:930	Z\x09alternate angles are equal
-row	250	295	sci_gcse_geo.inc:930	F\x09corresponding angles are equal
-row	250	309	sci_gcse_geo.inc:930	C\x09co-interior angles add up to 180
-row	250	279	sci_gcse_geo.inc:931	#To show a triangle is isosceles
-row	250	304	sci_gcse_geo.inc:931	1 Move each angle into the triangle
-row	250	237	sci_gcse_geo.inc:931	    (Z, F, C or a straight line)
-row	250	248	sci_gcse_geo.inc:931	2 Two of its angles are equal
-row	250	168	sci_gcse_geo.inc:931	3 So it is isosceles
-row	250	78	sci_gcse_geo.inc:932	#Polygon
-row	250	267	sci_gcse_geo.inc:932	Exterior angles\x09add up to 360
-row	250	313	sci_gcse_geo.inc:932	Interior angles\x09add up to 180(n-2)
-row	250	208	sci_gcse_geo.inc:933	#Shapes by their angles
-row	250	321	sci_gcse_geo.inc:933	Kite\x091 pair of opposite angles equal
-row	250	324	sci_gcse_geo.inc:933	Parallelogram\x09opposite angles equal
-row	250	322	sci_gcse_geo.inc:933	Trapezium\x092 pairs side by side: 180
-row	250	115	sci_gcse_geo.inc:936	You are given
-row	250	140	sci_gcse_geo.inc:938	Ratio: 1st angle
-row	250	69	sci_gcse_geo.inc:938 sci_gcse_geo.inc:939 sci_gcse_geo.inc:2141	if given
-row	250	190	sci_gcse_geo.inc:939	Angle where they meet
-row	250	67	sci_gcse_geo.inc:940 sci_gcse_geo.inc:982 sci_gcse_geo.inc:983 +1	Letters
-row	250	200	sci_gcse_geo.inc:940	(if you like: see Notes)
-row	250	486	sci_gcse_geo.inc:959	Opposite angles of a cyclic quadrilateral add up to 180
-row	250	318	sci_gcse_geo.inc:960 sci_gcse_geo.inc:1018	Angles in the same segment are equal
-row	250	183	sci_gcse_geo.inc:963	At the circumference
-row	250	243	sci_gcse_geo.inc:963	Opposite that, on the circle
-row	250	222	sci_gcse_geo.inc:964 sci_gcse_geo.inc:972	Between radius and chord
-row	250	114	sci_gcse_geo.inc:965	At the centre
-row	250	172	sci_gcse_geo.inc:965	In the same segment
-row	250	201	sci_gcse_geo.inc:965	Opposite, on the circle
-row	250	265	sci_gcse_geo.inc:966 sci_gcse_geo.inc:1018	The angle in a semicircle is 90
-row	250	224	sci_gcse_geo.inc:966	Angle facing the diameter
-row	250	99	sci_gcse_geo.inc:966	Third angle
-row	250	131	sci_gcse_geo.inc:967	Opposite angle
-row	250	364	sci_gcse_geo.inc:967	Outside the opposite corner: 180-%s=%s
-row	250	247	sci_gcse_geo.inc:967	Outside the opposite corner
-row	250	166	sci_gcse_geo.inc:968	Tangent and radius
-row	250	232	sci_gcse_geo.inc:968	Third angle of the triangle
-row	250	278	sci_gcse_geo.inc:969	Between the radii, at the centre
-row	250	232	sci_gcse_geo.inc:970	Between tangent and chord
-row	250	214	sci_gcse_geo.inc:971	In the alternate segment
-row	250	150	sci_gcse_geo.inc:974	Inside, next to it
-row	250	222	sci_gcse_geo.inc:974	Opposite that, far corner
-row	250	427	sci_gcse_geo.inc:974	Angles in a triangle add up to 180 (the large one)
-row	250	234	sci_gcse_geo.inc:974	The other two: 180-%s=%s
-row	250	248	sci_gcse_geo.inc:975	%s+%s=%s parts, 1 part=%s
-row	250	143	sci_gcse_geo.inc:975	Other far corner
-row	250	182	sci_gcse_geo.inc:975	Where the sides meet
-row	250	259	sci_gcse_geo.inc:975	Opposite the other far corner
-row	250	231	sci_gcse_geo.inc:982	%d letters here: see Notes
-row	250	194	sci_gcse_geo.inc:982	Leave them empty here
-row	250	287	sci_gcse_geo.inc:983	Leave out the centre O: see Notes
-row	250	221	sci_gcse_geo.inc:987	Both numbers of the ratio
-row	250	187	sci_gcse_geo.inc:989	The angle or the ratio
-row	250	319	sci_gcse_geo.inc:992	%s+%s=%s parts, 1 part=180%s=%s
-row	250	82	sci_gcse_geo.inc:994	1st angle
-row	250	218	sci_gcse_geo.inc:996	Fill in the angle you know
-row	250	199	sci_gcse_geo.inc:999 sci_phys.c:1291	It must be less than 90
-row	250	211	sci_gcse_geo.inc:999	It must be less than 360
-row	250	211	sci_gcse_geo.inc:999	It must be less than 180
-row	250	336	sci_gcse_geo.inc:1001	The ratio, or the angle where they meet
-row	250	305	sci_gcse_geo.inc:1005	It is the angle that faces the chord
-row	250	336	sci_gcse_geo.inc:1018	#Theorems (write them in these words)
-row	250	274	sci_gcse_geo.inc:1018	The angle at the centre is twice
-row	250	362	sci_gcse_geo.inc:1019	Opposite angles of a cyclic quadrilateral
-row	250	278	sci_gcse_geo.inc:1019	The angle between a tangent and
-row	250	369	sci_gcse_geo.inc:1019	Tangents from a point to a circle are equal
-row	250	324	sci_gcse_geo.inc:1019	Alternate segment theorem: the angle
-row	250	299	sci_gcse_geo.inc:1020	The perpendicular from the centre
-row	250	154	sci_gcse_geo.inc:1021	#Parts of a circle
-row	250	196	sci_gcse_geo.inc:1021	Radius\x09centre to edge
-row	250	365	sci_gcse_geo.inc:1021	Diameter\x09edge to edge through the centre
-row	250	253	sci_gcse_geo.inc:1021	Chord\x09line from edge to edge
-row	250	180	sci_gcse_geo.inc:1021	Arc\x09part of the edge
-row	250	284	sci_gcse_geo.inc:1021	Tangent\x09touches the circle once
-row	250	275	sci_gcse_geo.inc:1022	Sector\x09slice between two radii
-row	250	236	sci_gcse_geo.inc:1022	Segment\x09cut off by a chord
-row	250	48	sci_gcse_geo.inc:1025	Given
-row	250	454	sci_gcse_geo.inc:1025	Bearing of A to B|How far N, S, E, W|B from both A and C
-row	250	67	sci_gcse_geo.inc:1026 sci_gcse_geo.inc:1068	Bearing
-row	250	124	sci_gcse_geo.inc:1027	North or south
-row	250	103	sci_gcse_geo.inc:1027 sci_gcse_geo.inc:1029	North|South
-row	250	107	sci_gcse_geo.inc:1028	East or west
-row	250	86	sci_gcse_geo.inc:1028 sci_gcse_geo.inc:1030	East|West
-row	250	109	sci_gcse_geo.inc:1028	Its distance
-row	250	90	sci_gcse_geo.inc:1029	B from A is
-row	250	128	sci_gcse_geo.inc:1029	Distance A to B
-row	250	90	sci_gcse_geo.inc:1030	B from C is
-row	250	128	sci_gcse_geo.inc:1030	Distance C to B
-row	250	159	sci_gcse_geo.inc:1046	Fill in the bearing
-row	250	308	sci_gcse_geo.inc:1049	The other way is a half turn: %s180
-row	250	36	sci_gcse_geo.inc:1049	add 
-row	250	89	sci_gcse_geo.inc:1049	take away 
-row	250	223	sci_gcse_geo.inc:1051	Bearing of A from B (back)
-row	250	214	sci_gcse_geo.inc:1058	Fill in the two distances
-row	250	357	sci_gcse_geo.inc:1061	B is %s of A, so A is %s of B and of C's line
-row	250	228	sci_gcse_geo.inc:1064	From %s: %s %s and %s %s
-row	250	80	sci_gcse_geo.inc:1064	the start
-row	250	339	sci_gcse_geo.inc:1065	Angle with the %s line: tan x=\x01%s\x02%s\x02
-row	250	219	sci_gcse_geo.inc:1067	Clockwise from north: %s
-row	250	254	sci_gcse_geo.inc:1067	Clockwise from north: %s=%s
-row	250	162	sci_gcse_geo.inc:1068 sci_gcse_geo.inc:1116	Bearing of A from C
-row	250	162	sci_gcse_geo.inc:1069 sci_gcse_geo.inc:1117	Bearing of C from A
-row	250	112	sci_gcse_geo.inc:1069	Bearing back
-row	250	128	sci_gcse_geo.inc:1072	Distance A to C
-row	250	167	sci_gcse_geo.inc:1077	The 2nd line starts
-row	250	340	sci_gcse_geo.inc:1077	(choose)|at B: A to B to C|at A too: A to C
-row	250	136	sci_gcse_geo.inc:1078	A to B: distance
-row	250	126	sci_gcse_geo.inc:1078	A to B: bearing
-row	250	166	sci_gcse_geo.inc:1078	Then to C: distance
-row	250	156	sci_gcse_geo.inc:1078	Then to C: bearing
-row	250	354	sci_gcse_geo.inc:1083	Both distances and bearings (north is 0)
-row	250	81	sci_gcse_geo.inc:1088	Angle BAC
-row	250	81	sci_gcse_geo.inc:1088	Angle ABC
-row	250	269	sci_gcse_geo.inc:1089	Bearing of A from B: %s180=%s
-row	250	187	sci_gcse_geo.inc:1093	A, B and C are in a line
-row	250	269	sci_gcse_geo.inc:1093	Add or take away the distances
-row	250	453	sci_gcse_geo.inc:1095	Cosine rule: %s\x042\x02=%s\x042\x02+%s\x042\x02-2%scos %s=%s
-row	250	128	sci_gcse_geo.inc:1098	Distance B to C
-row	250	128	sci_gcse_geo.inc:1098	Distance C to A
-row	250	162	sci_gcse_geo.inc:1102	Bearing of C from B
-row	250	162	sci_gcse_geo.inc:1103	Bearing of B from C
-row	250	439	sci_gcse_geo.inc:1108	Angle BCA: cos C=\x01%s\x042\x02+%s-%s\x042\x02\x022%s\x02, C=%s
-row	250	269	sci_gcse_geo.inc:1109	Bearing of B from C: %s180=%s
-row	250	233	sci_gcse_geo.inc:1113	Bearing of A from C: %s=%s
-row	250	196	sci_gcse_geo.inc:1114	Past 360: %s-360=%s
-row	250	182	sci_gcse_geo.inc:1114	Below 0: %s+360=%s
-row	250	81	sci_gcse_geo.inc:1115	Angle BCA
-row	250	341	sci_gcse_geo.inc:1127	Fill in one: radius, diameter or another
-row	250	165	sci_gcse_geo.inc:1131	Angle at the centre
-row	250	89	sci_gcse_geo.inc:1131	Arc length
-row	250	124	sci_gcse_geo.inc:1131	Area of sector
-row	250	172	sci_gcse_geo.inc:1132	Perimeter of sector
-row	250	137	sci_gcse_geo.inc:1132	Area of segment
-row	250	261	sci_gcse_geo.inc:1136	P=2*R+L|Two radii and the arc
-row	250	520	sci_gcse_geo.inc:1136	S=A-1/2*R^2*s(T)|Segment: the sector without its triangle
-row	250	288	sci_gcse_geo.inc:1137	The angle would be more than 360
-row	250	303	sci_gcse_geo.inc:1138	Fill in two: radius, angle, arc, area
-row	250	158	sci_gcse_geo.inc:1142	the volume needed
-row	250	425	sci_gcse_geo.inc:1143	Nothing more|Time to fill it|Mass, density|Litres
-row	250	190	sci_gcse_geo.inc:1146	Litres (lengths in cm)
-row	250	146	sci_gcse_geo.inc:1147	Volume poured in
-row	250	135	sci_gcse_geo.inc:1147	Percentage full
-row	250	146	sci_gcse_geo.inc:1148	How many of them
-row	250	267	sci_gcse_geo.inc:1149	Z1:G?:G=V/F|Time=volume\xb9rate
-row	250	267	sci_gcse_geo.inc:1149	Z1:F?:F=V/G|Rate=volume\xb9time
-row	250	231	sci_gcse_geo.inc:1149	Z1:V=F*G|Volume=ratetime
-row	250	266	sci_gcse_geo.inc:1150	Z2:M=K*V|Mass=densityvolume
-row	250	274	sci_gcse_geo.inc:1150	Z2:K=M/V|Density=mass\xb9volume
-row	250	275	sci_gcse_geo.inc:1150	Z2:V=M/K|Volume=mass\xb9density
-row	250	280	sci_gcse_geo.inc:1150	Z3:J=V/1000|1 litre is 1000 cm
-row	250	281	sci_gcse_geo.inc:1150	Z3:V=J*1000|1 litre is 1000 cm
-row	250	342	sci_gcse_geo.inc:1158	How many=volume neededvolume=%s=%s
-row	250	249	sci_gcse_geo.inc:1159	To hold it all: round up to %s
-row	250	176	sci_gcse_geo.inc:1160	Needed to hold it all
-row	250	128	sci_gcse_geo.inc:1161	Filled right up
-row	250	460	sci_gcse_geo.inc:1163	!Over 100%: it is full before that, the rest runs over
-row	250	116	sci_gcse_geo.inc:1164	  =%s minutes
-row	250	164	sci_gcse_geo.inc:1167	%s of them: %s=%s
-row	250	110	sci_gcse_geo.inc:1169	Volume of all
-row	250	106	sci_gcse_geo.inc:1169	Litres in all
-row	250	150	sci_gcse_geo.inc:1176 sci_gcse_geo.inc:1201	|How many needed
-row	250	175	sci_gcse_geo.inc:1179 sci_gcse_geo.inc:1188 sci_gcse_geo.inc:1195 +1	Curved surface area
-row	250	161	sci_gcse_geo.inc:1179 sci_gcse_geo.inc:1188 sci_gcse_geo.inc:1195 +4	Total surface area
-row	250	391	sci_gcse_geo.inc:1181	T=C+2*p*R^2|Curved surface and two circles
-row	250	349	sci_gcse_geo.inc:1182	Radius and height, or one and the volume
-row	250	134	sci_gcse_geo.inc:1187 sci_gcse_geo.inc:1218	Vertical height
-row	250	107	sci_gcse_geo.inc:1187 sci_gcse_geo.inc:1246	Slant height
-row	250	358	sci_gcse_geo.inc:1190	T=C+p*R^2|Curved surface and one circle
-row	250	377	sci_gcse_geo.inc:1191	Two of: radius, height, slant height, volume
-row	250	266	sci_gcse_geo.inc:1191 sci_gcse_geo.inc:1239	The slant height is the longest
-row	250	166	sci_gcse_geo.inc:1194	Sphere|Hemisphere
-row	250	289	sci_gcse_geo.inc:1196	Q1:V=2/3*p*R^3|Half of a sphere
-row	250	251	sci_gcse_geo.inc:1196	Q1:C=2*p*R^2|Half of 4r\x042\x02
-row	250	426	sci_gcse_geo.inc:1197	Q1:T=C+p*R^2|Curved surface and the flat circle
-row	250	292	sci_gcse_geo.inc:1198	Fill in one: radius, volume or area
-row	250	171	sci_gcse_geo.inc:1203	End (cross section)
-row	250	551	sci_gcse_geo.inc:1203	Rectangle: cuboid|Triangle|Trapezium|Area known|Square: cube
-row	250	118	sci_gcse_geo.inc:1204	Width or base
-row	250	145	sci_gcse_geo.inc:1204 sci_gcse_geo.inc:1349	Its parallel side
-row	250	148	sci_gcse_geo.inc:1204	Height of the end
-row	250	130	sci_gcse_geo.inc:1205	Area of the end
-row	250	169	sci_gcse_geo.inc:1205	Length of the prism
-row	250	160	sci_gcse_geo.inc:1206 sci_gcse_geo.inc:1260 sci_gcse_geo.inc:1335	All edges together
-row	250	276	sci_gcse_geo.inc:1208	Q4:A=q(E)|Each face is a square
-row	250	231	sci_gcse_geo.inc:1208	Q4:A=q(T/6)|6 equal faces
-row	250	230	sci_gcse_geo.inc:1208	Q4:A=U/12|12 equal edges
-row	250	227	sci_gcse_geo.inc:1208	Q4:T=6*A^2|6 equal faces
-row	250	231	sci_gcse_geo.inc:1208	Q4:U=12*A|12 equal edges
-row	250	430	sci_gcse_geo.inc:1209	Qe:V=E*L|Volume of a prism=area of the endlength
-row	250	343	sci_gcse_geo.inc:1210	Q0:T=2*(A*H+A*L+H*L)|6 faces, 3 pairs
-row	250	321	sci_gcse_geo.inc:1211	Q0:L=U/4-A-H|4 edges of each length
-row	250	321	sci_gcse_geo.inc:1211	Q0:H=U/4-A-L|4 edges of each length
-row	250	321	sci_gcse_geo.inc:1211	Q0:A=U/4-H-L|4 edges of each length
-row	250	338	sci_gcse_geo.inc:1211	Q0:U=4*(A+H+L)|4 edges of each length
-row	250	375	sci_gcse_geo.inc:1212	The end's sides (or its area) and the length
-row	250	40	sci_gcse_geo.inc:1217 sci_gcse_num.inc:2242	Base
-row	250	253	sci_gcse_geo.inc:1217	Square|Rectangle|Area known
-row	250	107	sci_gcse_geo.inc:1217	Side of base
-row	250	92	sci_gcse_geo.inc:1217 sci_phys.c:1619	Other side
-row	250	107	sci_gcse_geo.inc:1218	Area of base
-row	250	180	sci_gcse_geo.inc:1219	Height of a side face
-row	250	502	sci_gcse_geo.inc:1220	V=1/3*E*H|Volume of a pyramid=\x011\x023\x02area of baseheight
-row	250	416	sci_gcse_geo.inc:1221	Q0:H=q(L^2-(A/2)^2)|Pythagoras, half the base
-row	250	416	sci_gcse_geo.inc:1221	Q0:L=q(H^2+(A/2)^2)|Pythagoras, half the base
-row	250	470	sci_gcse_geo.inc:1221	Q0:T=E+2*A*L|The base and 4 triangles, each \x011\x022\x02al
-row	250	329	sci_gcse_geo.inc:1222	The base and the height, or the volume
-row	250	172	sci_gcse_geo.inc:1226	Large radius (base)
-row	250	158	sci_gcse_geo.inc:1226	Small radius (top)
-row	250	157	sci_gcse_geo.inc:1226	Height, large cone
-row	250	157	sci_gcse_geo.inc:1226	Height, small cone
-row	250	153	sci_gcse_geo.inc:1227	Height of frustum
-row	250	146	sci_gcse_geo.inc:1227	Slant, large cone
-row	250	146	sci_gcse_geo.inc:1227	Slant, small cone
-row	250	155	sci_gcse_geo.inc:1228	Volume of frustum
-row	250	186	sci_gcse_geo.inc:1229	Hemisphere cut out: r
-row	250	181	sci_gcse_geo.inc:1229	radius (empty: none)
-row	250	98	sci_gcse_geo.inc:1229	Volume left
-row	250	412	sci_gcse_geo.inc:1230	Similar cones: the lengths are in the same ratio
-row	250	460	sci_gcse_geo.inc:1232	V=1/3*p*R^2*H-1/3*p*r^2*h|Large cone-small cone
-row	250	327	sci_gcse_geo.inc:1232	C=p*R*L-p*r*l|Large cone-small cone
-row	250	431	sci_gcse_geo.inc:1232	T=C+p*R^2+p*r^2|Curved surface and two circles
-row	250	324	sci_gcse_geo.inc:1232	W=V-2/3*p*x^3|Frustum-hemisphere
-row	250	419	sci_gcse_geo.inc:1232	x=c(3*(V-W)/(2*p))|Volume cut out=\x012\x023\x02x\x043\x02
-row	250	187	sci_gcse_geo.inc:1236	Check the hemisphere
-row	250	330	sci_gcse_geo.inc:1236	It is deeper or wider than the frustum
-row	250	263	sci_gcse_geo.inc:1237	The small cone must be smaller
-row	250	388	sci_gcse_geo.inc:1239	A radius, and heights or slants of both cones
-row	250	56	sci_gcse_geo.inc:1243	Solids
-row	250	472	sci_gcse_geo.inc:1243	Cone, hemisphere|Cylinder, hemisphere|Cylinder, cone
-row	250	157	sci_gcse_geo.inc:1244	Height of the cone
-row	250	192	sci_gcse_geo.inc:1244	Height of the cylinder
-row	250	107	sci_gcse_geo.inc:1244	Total height
-row	250	100	sci_gcse_geo.inc:1245	Hemisphere
-row	250	311	sci_gcse_geo.inc:1248	Q0:H=Y-R|Total height=cone+radius
-row	250	346	sci_gcse_geo.inc:1248	Q1:K=Y-R|Total height=cylinder+radius
-row	250	429	sci_gcse_geo.inc:1249	Q0:a=2/3*p*R^3|Hemisphere: half of \x014\x023\x02r\x043\x02
-row	250	429	sci_gcse_geo.inc:1249	Q1:a=2/3*p*R^3|Hemisphere: half of \x014\x023\x02r\x043\x02
-row	250	292	sci_gcse_geo.inc:1251	Q0:b=V-a|Cone=total-hemisphere
-row	250	326	sci_gcse_geo.inc:1251	Q1:c=V-a|Cylinder=total-hemisphere
-row	250	267	sci_gcse_geo.inc:1251	Q2:c=V-b|Cylinder=total-cone
-row	250	267	sci_gcse_geo.inc:1251	Q2:b=V-c|Cone=total-cylinder
-row	250	311	sci_gcse_geo.inc:1252	Q0:Y=H+R|Total height=cone+radius
-row	250	346	sci_gcse_geo.inc:1252	Q1:Y=K+R|Total height=cylinder+radius
-row	250	373	sci_gcse_geo.inc:1253	Q0:L=q(R^2+H^2)|Slant height: Pythagoras
-row	250	373	sci_gcse_geo.inc:1253	Q2:L=q(R^2+H^2)|Slant height: Pythagoras
-row	250	375	sci_gcse_geo.inc:1253	Q0:T=2*p*R^2+p*R*L|Curved surfaces only
-row	250	546	sci_gcse_geo.inc:1253	Q1:T=2*p*R^2+2*p*R*K+p*R^2|Curved surfaces and one circle
-row	250	522	sci_gcse_geo.inc:1253	Q2:T=p*R*L+2*p*R*K+p*R^2|Curved surfaces and one circle
-row	250	372	sci_gcse_geo.inc:1254	The radius, and heights or the total volume
-row	250	228	sci_gcse_geo.inc:1254	The parts would be too big
-row	250	391	sci_gcse_geo.inc:1258	Cuboid|Triangular prism|Small boxes in a box
-row	250	113	sci_gcse_geo.inc:1258	Ratio: edge a
-row	250	56	sci_gcse_geo.inc:1258 sci_gcse_geo.inc:1331	Edge b
-row	250	174	sci_gcse_geo.inc:1259	Edge c, longest side
-row	250	177	sci_gcse_geo.inc:1261	Large box: its edges
-row	250	174	sci_gcse_geo.inc:1261	Small box: its edges
-row	250	85	sci_gcse_geo.inc:1271	The edges
-row	250	332	sci_gcse_geo.inc:1273	Length, width and height, with commas
-row	250	138	sci_gcse_geo.inc:1274	Check the edges
-row	250	176	sci_gcse_geo.inc:1274	Numbers more than 0
-row	250	141	sci_gcse_geo.inc:1281	It does not go in
-row	250	302	sci_gcse_geo.inc:1281	An edge of the small box is too long
-row	250	227	sci_gcse_geo.inc:1285	%s=%s, so %s whole boxes
-row	250	195	sci_gcse_geo.inc:1288	Multiply the three: %s
-row	250	382	sci_gcse_geo.inc:1289	All turned the same way, so that the most fit
-row	250	122	sci_gcse_geo.inc:1290	Boxes that fit
-row	250	384	sci_gcse_geo.inc:1304	4 edges of each length: a+b+length=%s4=%s
-row	250	97	sci_gcse_geo.inc:1305	a+b+length
-row	250	128	sci_gcse_geo.inc:1309	Edges could be
-row	250	110	sci_gcse_geo.inc:1310	Their volume
-row	250	183	sci_gcse_geo.inc:1311	Volume: more than %s
-row	250	216	sci_gcse_geo.inc:1311	Volume: not more than %s
-row	250	279	sci_gcse_geo.inc:1315	Fill in every number of the ratio
-row	250	238	sci_gcse_geo.inc:1316	The end is not right-angled
-row	250	306	sci_gcse_geo.inc:1316	a\xe5\xc2+b\xe5\xc2 is not c\xe5\xc2: c is the longest
-row	250	397	sci_gcse_geo.inc:1319	The volume, surface area or total of the edges
-row	250	180	sci_gcse_geo.inc:1321	Edges %sk, %sk, %sk
-row	250	373	sci_gcse_geo.inc:1327	Surface area=%sk\x042\x02=%s, k\x042\x02=%s, k=%s
-row	250	214	sci_gcse_geo.inc:1328	All edges=%sk=%s, k=%s
-row	250	103	sci_gcse_geo.inc:1329	k (one part)
-row	250	55	sci_gcse_geo.inc:1330	Edge a
-row	250	55	sci_gcse_geo.inc:1332	Edge c
-row	250	294	sci_gcse_geo.inc:1334	All edges=2(%s+%s+%s)+3%s=%s
-row	250	247	sci_gcse_geo.inc:1334	All edges=4(%s+%s+%s)=%s
-row	250	256	sci_gcse_geo.inc:1341	Plan\x09what you see from above
-row	250	271	sci_gcse_geo.inc:1341	Front elevation\x09from the front
-row	250	254	sci_gcse_geo.inc:1341	Side elevation\x09from the side
-row	250	271	sci_gcse_geo.inc:1341	Every edge you can see is a line
-row	250	305	sci_gcse_geo.inc:1341	An edge hidden behind\x09dashed line
-row	250	336	sci_gcse_geo.inc:1341	A slope seen from the side: a rectangle
-row	250	333	sci_gcse_geo.inc:1341	    as high as the solid, not as the slope
-row	250	201	sci_gcse_geo.inc:1342	#Solid\x09plan; elevation
-row	250	252	sci_gcse_geo.inc:1342	Cuboid\x09rectangle; rectangle
-row	250	236	sci_gcse_geo.inc:1342	Cylinder\x09circle; rectangle
-row	250	280	sci_gcse_geo.inc:1342	Cone\x09circle with a dot; triangle
-row	250	190	sci_gcse_geo.inc:1342	Sphere\x09circle; circle
-row	250	270	sci_gcse_geo.inc:1342	Hemisphere\x09circle; half circle
-row	250	321	sci_gcse_geo.inc:1342	Pyramid\x09square, diagonals; triangle
-row	250	353	sci_gcse_geo.inc:1342	Triangular prism\x09rectangle(s); triangle
-row	250	71	sci_gcse_geo.inc:1343	#Widths
-row	250	262	sci_gcse_geo.inc:1343	Front elevation\x09width  height
-row	250	254	sci_gcse_geo.inc:1343	Side elevation\x09depth  height
-row	250	157	sci_gcse_geo.inc:1343	Plan\x09width  depth
-row	250	329	sci_gcse_geo.inc:1343	Depth of a cuboid\x09volume \xb9 front area
-row	250	239	sci_gcse_geo.inc:1344	#Cubes from two elevations
-row	250	327	sci_gcse_geo.inc:1344	Most\x09fill each place both views allow
-row	250	350	sci_gcse_geo.inc:1344	Fewest\x09if cubes must share a face, an L:
-row	250	388	sci_gcse_geo.inc:1349	Rectangle|Triangle|Parallelogram|Trapezium
-row	250	123	sci_gcse_geo.inc:1349	Base or length
-row	250	134	sci_gcse_geo.inc:1350	Height or width
-row	250	329	sci_gcse_geo.inc:1353	All but one of the lengths and the area
-row	250	212	sci_gcse_geo.inc:1353	A side would be 0 or less
-row	250	55	sci_gcse_geo.inc:1357	 shape
-row	250	132	sci_gcse_geo.inc:1359	Area|Perimeter
-row	250	126	sci_gcse_geo.inc:1360	The last one is
-row	250	121	sci_gcse_geo.inc:1360	Added|Cut out
-row	250	109	sci_gcse_geo.inc:1361 sci_gcse_geo.inc:1418 sci_gcse_geo.inc:1424 +1	Joined along
-row	250	152	sci_gcse_geo.inc:1361	(the shared side)
-row	250	143	sci_gcse_geo.inc:1362	Parts of a circle
-row	250	199	sci_gcse_geo.inc:1362	All round them|Arc only
-row	250	125	sci_gcse_geo.inc:1363 sci_gcse_geo.inc:1375	Total, if given
-row	250	145	sci_gcse_geo.inc:1363	(then x is found)
-row	250	166	sci_gcse_geo.inc:1364	One bag, tin covers
-row	250	104	sci_gcse_geo.inc:1364	Price of one
-row	250	157	sci_gcse_geo.inc:1385 sci_gcse_geo.inc:1423	Not for this shape
-row	250	299	sci_gcse_geo.inc:1385	Straight sides are for a perimeter
-row	250	206	sci_gcse_geo.inc:1391	A perimeter: all 3 sides
-row	250	206	sci_gcse_geo.inc:1391	A perimeter: all 4 sides
-row	250	136	sci_gcse_geo.inc:1393	Check the sides
-row	250	225	sci_gcse_geo.inc:1396	The radius, then the angle
-row	250	296	sci_gcse_geo.inc:1396	Only the radius: half the diameter
-row	250	281	sci_gcse_geo.inc:1396	Every outside side, with commas
-row	250	359	sci_gcse_geo.inc:1400	The radius first, then an angle under 360
-row	250	269	sci_gcse_geo.inc:1407	All round: and 2 radii, 2%s: %s
-row	250	216	sci_gcse_geo.inc:1420	Only outside sides count
-row	250	351	sci_gcse_geo.inc:1420	For the other shapes too: Straight sides
-row	250	236	sci_gcse_geo.inc:1421	Straight sides, and a curve
-row	250	422	sci_gcse_geo.inc:1421	Pick Arc only: its straight edges are not outside
-row	250	324	sci_gcse_geo.inc:1423	A circle has no straight side to share
-row	250	388	sci_gcse_geo.inc:1424	One shared side for each shape after the 1st
-row	250	424	sci_gcse_geo.inc:1427	A shared side is inside: take it from both shapes
-row	250	121	sci_gcse_geo.inc:1436	%s, 1st shape
-row	250	320	sci_gcse_geo.inc:1446	It is longer than a side of the shapes
-row	250	153	sci_gcse_geo.inc:1450	Check the lengths
-row	250	185	sci_gcse_geo.inc:1450	Nothing would be left
-row	250	181	sci_gcse_geo.inc:1455	%s=%s, round up: %s
-row	250	136	sci_gcse_geo.inc:1456	How many to buy
-row	250	109	sci_gcse_geo.inc:1457	Cost=%s=%s
-row	250	89	sci_gcse_geo.inc:1457 sci_gcse_num.inc:1232	Total cost
-row	250	70	sci_gcse_geo.inc:1461	A length
-row	250	128	sci_gcse_geo.inc:1461	Another length
-row	250	65	sci_gcse_geo.inc:1462	Shape A
-row	250	65	sci_gcse_geo.inc:1462	Shape B
-row	250	65	sci_gcse_geo.inc:1462	Shape C
-row	250	214	sci_gcse_geo.inc:1493	Each must be more than 0
-row	250	209	sci_gcse_geo.inc:1519	%s factor, %s to %s: %s
-row	250	156	sci_gcse_geo.inc:1519	Volume (and mass)
-row	250	213	sci_gcse_geo.inc:1520	Length factor=\x03%s\x02=%s
-row	250	300	sci_gcse_geo.inc:1520	Length factor=cube root of %s=%s
-row	250	276	sci_gcse_geo.inc:1523	One row filled in for two shapes
-row	250	249	sci_gcse_geo.inc:1524	These shapes are not similar
-row	250	64	sci_gcse_geo.inc:1525 sci_gcse_geo.inc:1526	Similar
-row	250	249	sci_gcse_geo.inc:1525	no: the factors are not equal
-row	250	496	sci_gcse_geo.inc:1526	The sides are in the same ratio, so the shapes are similar
-row	250	226	sci_gcse_geo.inc:1526	yes: the factors are equal
-row	250	363	sci_gcse_geo.inc:1532	A shape has no row in common with another
-row	250	98	sci_gcse_geo.inc:1533	Lengths %s
-row	250	78	sci_gcse_geo.inc:1533	Areas %s
-row	250	98	sci_gcse_geo.inc:1533	Volumes %s
-row	250	133	sci_gcse_geo.inc:1533	Lengths %s=%s
-row	250	238	sci_gcse_geo.inc:1533	Areas (square them) %s=%s
-row	250	239	sci_gcse_geo.inc:1533	Volumes (cube them) %s=%s
-row	250	252	sci_gcse_geo.inc:1547	%s, shape %s: %s(%s)%s=%s
-row	250	115	sci_gcse_geo.inc:1548	%s, shape %s
-row	250	199	sci_gcse_geo.inc:1558	Length on drawing (cm)
-row	250	97	sci_gcse_geo.inc:1558 sci_gcse_geo.inc:1585 sci_gcse_num.inc:983 +1	Real length
-row	250	179	sci_gcse_geo.inc:1558	Area on drawing (cm)
-row	250	80	sci_gcse_geo.inc:1558 sci_gcse_geo.inc:1591	Real area
-row	250	268	sci_gcse_geo.inc:1570	1 cm represents %s\xb9%s=%s %s
-row	250	205	sci_gcse_geo.inc:1571	Area factor=%s\xb9%s=%s
-row	250	286	sci_gcse_geo.inc:1572	The scale, and a length or an area
-row	250	74	sci_gcse_geo.inc:1574	Scale 1 :
-row	250	246	sci_gcse_geo.inc:1578	1 cm represents %s cm=%s m
-row	250	315	sci_gcse_geo.inc:1580	Real length: %s is counted in metres
-row	250	250	sci_gcse_geo.inc:1581	Real area: %s is counted in m
-row	250	196	sci_gcse_geo.inc:1585	Real length=%s=%s %s
-row	250	288	sci_gcse_geo.inc:1586	Length on drawing=%s\xb9%s=%s cm
-row	250	157	sci_gcse_geo.inc:1586	Length on drawing
-row	250	179	sci_gcse_geo.inc:1591	Real area=%s=%s %s
-row	250	268	sci_gcse_geo.inc:1592	Area on drawing=%s\xb9%s=%s cm
-row	250	137	sci_gcse_geo.inc:1592	Area on drawing
-row	250	360	sci_gcse_geo.inc:1594	A length or an area, on the drawing or real
-row	250	79	sci_gcse_geo.inc:1599	Corner: x
-row	250	108	sci_gcse_geo.inc:1601 sci_gcse_geo.inc:1715	Scale factor
-row	250	79	sci_gcse_geo.inc:1601	Centre: x
-row	250	79	sci_gcse_geo.inc:1601	Centre: y
-row	250	363	sci_gcse_geo.inc:1606	The scale factor and the centre (O is 0, 0)
-row	250	195	sci_gcse_geo.inc:1608	Check the scale factor
-row	250	107	sci_gcse_geo.inc:1608	It can't be 0
-row	250	353	sci_gcse_geo.inc:1609	From the centre to each corner, times %s
-row	250	282	sci_gcse_geo.inc:1614	Each corner needs its x and its y
-row	250	471	sci_gcse_geo.inc:1620	Negative: on the other side of the centre, upside down
-row	250	377	sci_gcse_geo.inc:1620	Between 0 and 1: smaller, nearer the centre
-row	250	270	sci_gcse_geo.inc:1621	Fill in the corners of the shape
-row	250	64	sci_gcse_geo.inc:1624	Image x
-row	250	64	sci_gcse_geo.inc:1624	Image y
-row	250	131	sci_gcse_geo.inc:1626 sci_gcse_geo.inc:1630	1st mirror line
-row	250	152	sci_gcse_geo.inc:1626	(x=2: only if two)
-row	250	133	sci_gcse_geo.inc:1626 sci_gcse_geo.inc:1630	2nd mirror line
-row	250	179	sci_gcse_geo.inc:1643	In %s: %s goes to %s
-row	250	231	sci_gcse_geo.inc:1649	Type it as x=2, y=-1 or y=x
-row	250	309	sci_gcse_geo.inc:1668	The corners, or the two mirror lines
-row	250	364	sci_gcse_geo.inc:1669	Follow three points through both mirrors:
-row	250	258	sci_gcse_geo.inc:1676	Each corner and where it went
-row	250	318	sci_gcse_geo.inc:1679	A corner and where it went, 3 of them
-row	250	158	sci_gcse_geo.inc:1684	Nothing has moved
-row	250	243	sci_gcse_geo.inc:1684	These corners are invariant
-row	250	471	sci_gcse_geo.inc:1686	Translation by the vector with %s on top and %s below
-row	250	155	sci_gcse_geo.inc:1698	Check the corners
-row	250	292	sci_gcse_geo.inc:1698	Two different corners are needed
-row	250	176	sci_gcse_geo.inc:1705	Centre: half way, %s
-row	250	415	sci_gcse_geo.inc:1711	Side of the image\xb9side of the shape: %s\xb9%s=%s
-row	250	472	sci_gcse_geo.inc:1712	The image is upside down: the scale factor is negative
-row	250	403	sci_gcse_geo.inc:1713	The lines through matching corners meet at %s
-row	250	58	sci_gcse_geo.inc:1717 sci_gcse_geo.inc:1729	Centre
-row	250	491	sci_gcse_geo.inc:1730	The same size and not flipped: a rotation of %s about %s
-row	250	340	sci_gcse_geo.inc:1738	The same size and flipped: a reflection
-row	250	492	sci_gcse_geo.inc:1747	Corners on the mirror line don't move: they are invariant
-row	250	96	sci_gcse_geo.inc:1749	Mirror line
-row	250	202	sci_gcse_geo.inc:1753	Not one transformation
-row	250	394	sci_gcse_geo.inc:1753	The corners don't match: check them, in order
-row	250	165	sci_gcse_geo.inc:1755	Give a third corner
-row	250	328	sci_gcse_geo.inc:1755	Two can't tell a turn from a reflection
-row	250	72	sci_gcse_geo.inc:1758 x_eqx.c:188 x_eqx.c:209	Vector a
-row	250	73	sci_gcse_geo.inc:1758 x_eqx.c:189	Vector b
-row	250	78	sci_gcse_geo.inc:1759 sci_gcse_num.inc:837 sci_gcse_num.inc:1181 +8	How many
-row	250	31	sci_gcse_geo.inc:1759 sci_gcse_geo.inc:1772 sci_gcse_geo.inc:1836	Top
-row	250	60	sci_gcse_geo.inc:1759 sci_gcse_geo.inc:1772 sci_gcse_geo.inc:1836 +1	Bottom
-row	250	111	sci_gcse_geo.inc:1760	The result is
-row	250	211	sci_gcse_geo.inc:1760	Equal to it|Only parallel
-row	250	259	sci_gcse_geo.inc:1781	Put it into the other: %sm=%s
-row	250	316	sci_gcse_geo.inc:1781	Put it into the other: %sm=%s, m=%s
-row	250	96	sci_gcse_geo.inc:1789	Top %s: %s
-row	250	125	sci_gcse_geo.inc:1790	Bottom %s: %s
-row	250	78	sci_gcse_geo.inc:1793	Subtract
-row	250	268	sci_gcse_geo.inc:1799	Put it into the %s one: %sn=%s
-row	250	323	sci_gcse_geo.inc:1799	Put it into the %s one: %sn=%s, n=%s
-row	250	229	sci_gcse_geo.inc:1805	The result is counted once
-row	250	239	sci_gcse_geo.inc:1805	Leave its "How many" empty
-row	250	200	sci_gcse_geo.inc:1814	No rule between a and b
-row	250	371	sci_gcse_geo.inc:1814	One of the vectors is parallel to it already
-row	250	124	sci_gcse_geo.inc:1818	b in terms of a
-row	250	124	sci_gcse_geo.inc:1819	a in terms of b
-row	250	304	sci_gcse_geo.inc:1820	a and b are how many of each vector
-row	250	168	sci_gcse_geo.inc:1823	a and b are parallel
-row	250	219	sci_gcse_geo.inc:1823	There is no single answer
-row	250	115	sci_gcse_geo.inc:1826	How many of a
-row	250	116	sci_gcse_geo.inc:1827	How many of b
-row	250	354	sci_gcse_geo.inc:1837	Leave one vector empty, the one you want
-row	250	284	sci_gcse_geo.inc:1839	Clear the vector you want ([DEL])
-row	250	212	sci_gcse_geo.inc:1851	How many of it can't be 0
-row	250	343	sci_gcse_geo.inc:1860	To draw it: %s %s, %s %s, with an arrow
-row	250	87	sci_gcse_geo.inc:1863	Its length
-row	250	378	sci_gcse_geo.inc:1968	A parallelogram? Type its 4 letters as a row
-row	250	217	sci_gcse_geo.inc:1979	%s: two different values
-row	250	178	sci_gcse_geo.inc:1979	The rows don't agree
-row	250	412	sci_gcse_geo.inc:1994	Row %d: 2 letters, 3 in a line, 4 a parallelogram
-row	250	151	sci_gcse_geo.inc:1994	Check the letters
-row	250	246	sci_gcse_geo.inc:1996	%s: its ratio is two numbers
-row	250	133	sci_gcse_geo.inc:1996	Check the ratio
-row	250	325	sci_gcse_geo.inc:2008	A row for each vector given: OA, 1 in a
-row	250	374	sci_gcse_geo.inc:2009	A row with the letters you want, no numbers
-row	250	401	sci_gcse_geo.inc:2020	%s=%s=%s: opposite sides of a parallelogram
-row	250	349	sci_gcse_geo.inc:2043	No way from %s to %s with these vectors
-row	250	339	sci_gcse_geo.inc:2050 sci_gcse_geo.inc:2085	%s is not a multiple of %s: not parallel
-row	250	442	sci_gcse_geo.inc:2052	%s=%s(%s)=%s, a multiple: %s and %s are parallel
-row	250	223	sci_gcse_geo.inc:2053	They have the same length
-row	250	247	sci_gcse_geo.inc:2053	%s is %s times as long as %s
-row	250	89	sci_gcse_geo.inc:2055	%s and %s
-row	250	141	sci_gcse_geo.inc:2056	parallel, %s=%s
-row	250	377	sci_gcse_geo.inc:2065	%s=%s(%s), a multiple of %s: parallel to it
-row	250	391	sci_gcse_geo.inc:2066	%s is not a multiple of %s: not parallel to %s
-row	250	304	sci_gcse_geo.inc:2070	No way along %s with these vectors
-row	250	389	sci_gcse_geo.inc:2077	%s=%s, a multiple, so %s and %s are parallel
-row	250	511	sci_gcse_geo.inc:2078	Both go through %s, so %s, %s and %s are on a straight line
-row	250	100	sci_gcse_geo.inc:2079	yes, %s=%s
-row	250	150	sci_gcse_geo.inc:2080 sci_gcse_geo.inc:2086	In a straight line
-row	250	65	sci_gcse_geo.inc:2093	A, first
-row	250	79	sci_gcse_geo.inc:2093	B, middle
-row	250	56	sci_gcse_geo.inc:2093	C, last
-row	250	162	sci_gcse_geo.inc:2095	AB : BC, 1st number
-row	250	272	sci_gcse_geo.inc:2104	Each point needs its x and its y
-row	250	277	sci_gcse_geo.inc:2107	Two points, and the ratio AB : BC
-row	250	183	sci_gcse_geo.inc:2110	Not in a straight line
-row	250	362	sci_gcse_geo.inc:2110	The steps A to B and B to C are not parallel
-row	250	204	sci_gcse_geo.inc:2113	B is not between A and C
-row	250	284	sci_gcse_geo.inc:2113	Type them in order along the line
-row	250	320	sci_gcse_geo.inc:2122	The ratio AB : BC (middle point: 1 : 1)
-row	250	337	sci_gcse_geo.inc:2129	%s: %s to %s is %s-%s=%s, %s part%s
-row	250	310	sci_gcse_geo.inc:2130	  %s to %s is %s part%s: %s\xb9%s=%s
-row	250	102	sci_gcse_geo.inc:2134	B (between)
-row	250	106	sci_gcse_geo.inc:2134	C (beyond B)
-row	250	100	sci_gcse_geo.inc:2138	1st line: at
-row	250	101	sci_gcse_geo.inc:2138	New line: at
-row	250	127	sci_gcse_geo.inc:2141	The new line is
-row	250	206	sci_gcse_geo.inc:2141	At right angles|Parallel
-row	250	174	sci_gcse_geo.inc:2141	Gradient of 1st line
-row	250	145	sci_gcse_geo.inc:2150 x_freebody.c:2156	Check the points
-row	250	361	sci_gcse_geo.inc:2152	The gradient is not that of the two points
-row	250	203	sci_gcse_geo.inc:2154	The 1st line is vertical
-row	250	373	sci_gcse_geo.inc:2154	Gradient of 1st line=\x01%s-%s\x02%s-%s\x02=%s
-row	250	365	sci_gcse_geo.inc:2156	Two points of the 1st line, or its gradient
-row	250	348	sci_gcse_geo.inc:2157	The point that the new line goes through
-row	250	386	sci_gcse_geo.inc:2162	At right angles to a horizontal line: vertical
-row	250	489	sci_gcse_geo.inc:2162	At right angles to a vertical line: horizontal, gradient 0
-row	250	329	sci_gcse_geo.inc:2162	Gradient at right angles=-1\xb9(%s)=%s
-row	250	175	sci_gcse_geo.inc:2171	Gradient of new line
-row	250	305	sci_gcse_geo.inc:2172	y=mx+c through (%s, %s): %s=%s+c
-row	250	71	sci_gcse_geo.inc:2178	New line
-row	250	204	sci_gcse_geo.inc:2182	The new line is vertical
-row	250	203	sci_gcse_geo.inc:2182	Every y is on it, or none
-row	250	82	sci_gcse_geo.inc:2185	Missing y
-row	250	223	sci_gcse_geo.inc:2188	The new line is horizontal
-row	250	203	sci_gcse_geo.inc:2188	Every x is on it, or none
-row	250	82	sci_gcse_geo.inc:2191	Missing x
-row	250	201	sci_gcse_geo.inc:2197	The other point is on it
-row	250	413	sci_gcse_geo.inc:2208	All lengths in the same unit: change them first.
-row	250	171	sci_gcse_geo.inc:2214	Two Right Triangles
-row	250	511	sci_gcse_geo.inc:2216	sine rule triangle side angle obtuse acute not right angled
-row	250	151	sci_gcse_geo.inc:2221	Congruence Proof
-row	250	137	sci_gcse_geo.inc:2229 x_eqx.c:864	Regular Polygon
-row	250	77	sci_gcse_geo.inc:2233	Bearings
-row	250	423	sci_gcse_geo.inc:2233	bearing bearings back north south east west due
-row	250	191	sci_gcse_geo.inc:2234	Journey, Two Bearings
-row	250	532	sci_gcse_geo.inc:2239	cone volume surface area curved slant height radius vertical
-row	250	170	sci_gcse_geo.inc:2240	Sphere, Hemisphere
-row	250	355	sci_gcse_geo.inc:2240	|Rate and time and radius: how full it is.
-row	250	70	sci_gcse_geo.inc:2241	Pyramid
-row	250	419	sci_gcse_geo.inc:2241	pyramid volume height base square surface area
-row	250	70	sci_gcse_geo.inc:2242	Frustum
-row	250	154	sci_gcse_geo.inc:2243	Two Solids Joined
-row	250	527	sci_gcse_geo.inc:2243	|Both have the same radius.|A volume in terms of : type 120.
-row	250	402	sci_gcse_geo.inc:2248	|Two shapes joined: Joined Shapes adds them.
-row	250	163	sci_gcse_geo.inc:2255	Scale Drawing, Map
-row	250	527	sci_gcse_geo.inc:2255	scale drawing map represents real length distance area plan
-row	250	173	sci_gcse_geo.inc:2268	Line at Right Angles
-row	250	206	sci_gcse_geo.inc:2271	Angles, Circle Theorems
-row	250	175	sci_gcse_geo.inc:2271	Solids: Volume, Area
-row	250	147	sci_gcse_geo.inc:2272	Shapes and Scale
-row	250	159	sci_gcse_geo.inc:2272	Moves and Vectors
+row	250	155	sci_gcse_geo.inc:340	Check the bearing
+row	250	186	sci_gcse_geo.inc:340	It is from 000 to 360
+row	250	294	sci_gcse_geo.inc:341 sci_gcse_geo.inc:930	Angles in a triangle add up to 180
+row	250	337	sci_gcse_geo.inc:342 sci_gcse_geo.inc:929	Angles on a straight line add up to 180
+row	250	382	sci_gcse_geo.inc:343	A side with the angle facing it, and one more
+row	250	336	sci_gcse_geo.inc:344	How many of a, how many of b (1: just a)
+row	250	235	sci_gcse_geo.inc:364	These values can't be right
+row	250	95	sci_gcse_geo.inc:364	Check them
+row	250	145	sci_gcse_geo.inc:394	cube root of %s=
+row	250	230	sci_gcse_geo.inc:435	One letter, in every length
+row	250	353	sci_gcse_geo.inc:435	Type them all as 3a, 2a, or all as numbers
+row	250	252	sci_gcse_geo.inc:509	These two don't give the rest
+row	250	169	sci_gcse_geo.inc:509	Type the radius too
+row	250	128	sci_gcse_geo.inc:518	%s in terms of 
+row	250	104	sci_gcse_geo.inc:525	For the rest
+row	250	170	sci_gcse_geo.inc:525	type one more value
+row	250	458	sci_gcse_geo.inc:541	Fill in two of: hypotenuse, opposite, adjacent, angle
+row	250	100	sci_gcse_geo.inc:546 sci_gcse_geo.inc:550 sci_gcse_geo.inc:625	Hypotenuse
+row	250	109	sci_gcse_geo.inc:546 sci_gcse_geo.inc:550	longest side
+row	250	80	sci_gcse_geo.inc:547 sci_gcse_geo.inc:550 sci_gcse_geo.inc:625	Opposite
+row	250	141	sci_gcse_geo.inc:547	facing the angle
+row	250	79	sci_gcse_geo.inc:548 sci_gcse_geo.inc:551 sci_gcse_geo.inc:625	Adjacent
+row	250	146	sci_gcse_geo.inc:548	next to the angle
+row	250	184	sci_gcse_geo.inc:550	side facing the angle
+row	250	189	sci_gcse_geo.inc:551	side next to the angle
+row	250	177	sci_gcse_geo.inc:552	Sides to the nearest
+row	250	128	sci_gcse_geo.inc:552	(empty: exact)
+row	250	263	sci_gcse_geo.inc:562	The angle must be less than 90
+row	250	206	sci_gcse_geo.inc:562	It is not the right angle
+row	250	187	sci_gcse_geo.inc:563	Check the hypotenuse
+row	250	386	sci_gcse_geo.inc:563	It is the longest side, facing the right angle
+row	250	471	sci_gcse_geo.inc:583	They are equal, so by Pythagoras there is a right angle
+row	250	514	sci_gcse_geo.inc:583	They are not equal, so by Pythagoras there is no right angle
+row	250	115	sci_gcse_geo.inc:584	Right-angled
+row	250	265	sci_gcse_geo.inc:596	Bounds: %s to %s and %s to %s
+row	250	146	sci_gcse_geo.inc:599	Not that rounded
+row	250	342	sci_gcse_geo.inc:599	The hypotenuse may be the shorter side
+row	250	181	sci_gcse_geo.inc:602	Upper bound of angle
+row	250	181	sci_gcse_geo.inc:602	Lower bound of angle
+row	250	397	sci_gcse_geo.inc:606	The rounding was not used: it needs two sides
+row	250	100	sci_gcse_geo.inc:607	Other angle
+row	250	302	sci_gcse_geo.inc:612	The hypotenuse is the longest side
+row	250	271	sci_gcse_geo.inc:615	Hypotenuse|Opposite|Adjacent
+row	250	160	sci_gcse_geo.inc:617	Shared side in 1st
+row	250	162	sci_gcse_geo.inc:619	Shared side in 2nd
+row	250	341	sci_gcse_geo.inc:634	Two in one triangle and one in the other
+row	250	117	sci_gcse_geo.inc:642	2nd triangle:
+row	250	115	sci_gcse_geo.inc:642	1st triangle:
+row	250	455	sci_gcse_geo.inc:648	The shared side is %s: it is in the other triangle too
+row	250	103	sci_gcse_geo.inc:650	Shared side
+row	250	53	sci_gcse_geo.inc:663 sci_gcse_geo.inc:700 sci_gcse_geo.inc:727	Side a
+row	250	142	sci_gcse_geo.inc:663	Angle A, facing a
+row	250	54	sci_gcse_geo.inc:663 sci_gcse_geo.inc:700 sci_gcse_geo.inc:727	Side b
+row	250	143	sci_gcse_geo.inc:664	Angle B, facing b
+row	250	113	sci_gcse_geo.inc:664	Third angle C
+row	250	134	sci_gcse_geo.inc:665	Angle to find is
+row	250	301	sci_gcse_geo.inc:665	Acute (under 90)|Obtuse (over 90)
+row	250	144	sci_gcse_geo.inc:679 sci_gcse_geo.inc:903 sci_gcse_geo.inc:1003	Check the angles
+row	250	277	sci_gcse_geo.inc:679 sci_gcse_geo.inc:1003	They add up to 180 in a triangle
+row	250	265	sci_gcse_geo.inc:688	The angle is between the sides
+row	250	343	sci_gcse_geo.inc:688	Cosine rule: Solve a Question > Triangle
+row	250	331	sci_gcse_geo.inc:697	Sine rule: \x01%s\x02sin %s\x02=\x01%s\x02sin %s\x02
+row	250	76	sci_gcse_geo.inc:701 sci_gcse_geo.inc:720 sci_gcse_geo.inc:951	Angle %s
+row	250	331	sci_gcse_geo.inc:705	Sine rule: \x01sin %s\x02%s\x02=\x01sin %s\x02%s\x02
+row	250	245	sci_gcse_geo.inc:708 sci_gcse_geo.inc:712	No triangle has these values
+row	250	362	sci_gcse_geo.inc:708	The sine of the angle would be more than 1
+row	250	372	sci_gcse_geo.inc:712	The two angles would add up to 180 or more
+row	250	198	sci_gcse_geo.inc:715	It can't be obtuse here
+row	250	357	sci_gcse_geo.inc:715	The angles would add up to more than 180
+row	250	178	sci_gcse_geo.inc:716	Obtuse: 180-%s=%s
+row	250	283	sci_gcse_geo.inc:719	If the question says it is obtuse
+row	250	61	sci_gcse_geo.inc:722	Angle C
+row	250	168	sci_gcse_geo.inc:727	Angle between them
+row	250	146	sci_gcse_geo.inc:728	Sides a and b are
+row	250	231	sci_gcse_geo.inc:728	Not said|Equal (isosceles)
+row	250	172	sci_gcse_geo.inc:728	Third side, facing C
+row	250	168	sci_gcse_geo.inc:731	Q1:a=b|Equal sides
+row	250	168	sci_gcse_geo.inc:731	Q1:b=a|Equal sides
+row	250	384	sci_gcse_geo.inc:732	c!:C=K((a^2+b^2-c^2)/(2*a*b))|Cosine rule
+row	250	502	sci_gcse_geo.inc:733	R=1/2*a*b*s(C)|Area=\x011\x022\x02ab sin C, C is between a and b
+row	250	437	sci_gcse_geo.inc:733	a=2*R/(b*s(C))|Area=\x011\x022\x02ab sin C, turned round
+row	250	437	sci_gcse_geo.inc:733	b=2*R/(a*s(C))|Area=\x011\x022\x02ab sin C, turned round
+row	250	463	sci_gcse_geo.inc:734	C?:C=S(2*R/(a*b))|Area=\x011\x022\x02ab sin C, turned round
+row	250	358	sci_gcse_geo.inc:735	C!:c=q(a^2+b^2-2*a*b*k(C))|Cosine rule
+row	250	134	sci_gcse_geo.inc:738 sci_gcse_geo.inc:1000 sci_gcse_geo.inc:1401	Check the angle
+row	250	276	sci_gcse_geo.inc:738	It is less than 180 in a triangle
+row	250	187	sci_gcse_geo.inc:739	If the angle is obtuse
+row	250	360	sci_gcse_geo.inc:743	Two sides and the angle, or the third side
+row	250	176	sci_gcse_geo.inc:743 sci_gcse_geo.inc:1394	No triangle has them
+row	250	46	sci_gcse_geo.inc:747 sci_gcse_geo.inc:1195 sci_gcse_geo.inc:1259	Solid
+row	250	196	sci_gcse_geo.inc:747	Cuboid, prism|Pyramid
+row	250	127	sci_gcse_geo.inc:748	Length of base
+row	250	118	sci_gcse_geo.inc:748	Width of base
+row	250	57	sci_gcse_geo.inc:748	Height
+row	250	143	sci_gcse_geo.inc:749	Diagonal of base
+row	250	143	sci_gcse_geo.inc:749	Corner to corner
+row	250	111	sci_gcse_geo.inc:749	Sloping edge
+row	250	149	sci_gcse_geo.inc:750	Half the diagonal
+row	250	168	sci_gcse_geo.inc:751	Angle with the base
+row	250	206	sci_gcse_geo.inc:751	Angle with upright edge
+row	250	184	sci_gcse_geo.inc:752	Diagonal of side face
+row	250	99	sci_gcse_geo.inc:752	over l and h
+row	250	147	sci_gcse_geo.inc:752	Angle in the base
+row	250	187	sci_gcse_geo.inc:752	from l to the diagonal
+row	250	198	sci_gcse_geo.inc:754	Pythagoras in the base
+row	250	301	sci_gcse_geo.inc:755	Pythagoras in the upright triangle
+row	250	395	sci_gcse_geo.inc:757	Q0:H=q(f^2-L^2)|Pythagoras in the side face
+row	250	485	sci_gcse_geo.inc:758	Q1:m=D/2|Half the diagonal: the top is above the middle
+row	250	483	sci_gcse_geo.inc:759	Q1:H=m*t(T)|The angle is between the base and the edge
+row	250	453	sci_gcse_geo.inc:761	Q0:T=T(H/D)|The angle between the line and the base
+row	250	461	sci_gcse_geo.inc:761	Q1:T=T(H/m)|The angle between the edge and the base
+row	250	503	sci_gcse_geo.inc:761	Q0:u=90-T|The upright edge is at right angles to the base
+row	250	324	sci_gcse_geo.inc:762	Length, width and one more, as height
+row	250	349	sci_gcse_geo.inc:762	The longest is the line through the solid
+row	250	299	sci_gcse_geo.inc:765	#Congruent triangles: the reasons
+row	250	158	sci_gcse_geo.inc:765	SSS\x093 sides equal
+row	250	346	sci_gcse_geo.inc:765	SAS\x092 sides and the angle between them
+row	250	339	sci_gcse_geo.inc:765	ASA (AAS)\x092 angles and a matching side
+row	250	311	sci_gcse_geo.inc:765	RHS\x09right angle, hypotenuse, a side
+row	250	117	sci_gcse_geo.inc:766	#Not a reason
+row	250	329	sci_gcse_geo.inc:766	Angle not between the sides\x092 can fit
+row	250	189	sci_gcse_geo.inc:766	3 angles\x09only similar
+row	250	162	sci_gcse_geo.inc:767	#Similar triangles
+row	250	310	sci_gcse_geo.inc:767	Say why each pair of angles is equal
+row	250	275	sci_gcse_geo.inc:767	3 pairs of equal angles\x09similar
+row	250	84	sci_gcse_geo.inc:773 sci_gcse_geo.inc:795 sci_gcse_geo.inc:797 +2	Triangles
+row	250	168	sci_gcse_geo.inc:773	(ABC, DEF: in order)
+row	250	152	sci_gcse_geo.inc:774	Side: letters 1, 2
+row	250	152	sci_gcse_geo.inc:774	Side: letters 2, 3
+row	250	152	sci_gcse_geo.inc:774	Side: letters 1, 3
+row	250	144	sci_gcse_geo.inc:775	Angle at letter 1
+row	250	144	sci_gcse_geo.inc:775	Angle at letter 2
+row	250	144	sci_gcse_geo.inc:775	Angle at letter 3
+row	250	433	sci_gcse_geo.inc:785	Letters in matching order: which corner is which?
+row	250	404	sci_gcse_geo.inc:786	The angle between a tangent and a radius is 90
+row	250	452	sci_gcse_geo.inc:789	equal lengths added to, or taken from, equal lengths
+row	250	354	sci_gcse_geo.inc:795	Their letters in matching order: ABC, DEF
+row	250	195	sci_gcse_geo.inc:797 sci_gcse_geo.inc:984	A letter is there twice
+row	250	245	sci_gcse_geo.inc:798	This is one triangle, not two
+row	250	232	sci_gcse_geo.inc:803	%s and %s are not one side
+row	250	235	sci_gcse_geo.inc:803	%s and %s: from one point?
+row	250	240	sci_gcse_geo.inc:809	%s and %s are not one angle
+row	250	212	sci_gcse_geo.inc:809	%s and %s: not opposite
+row	250	143	sci_gcse_geo.inc:810	Two right angles
+row	250	240	sci_gcse_geo.inc:810	A triangle can have only one
+row	250	232	sci_gcse_geo.inc:811	%d  Angle %s=angle %s: %s
+row	250	148	sci_gcse_geo.inc:817	Triangles %s, %s
+row	250	129	sci_gcse_geo.inc:818	Not a proof yet
+row	250	348	sci_gcse_geo.inc:818	The angle must be between the two sides
+row	250	145	sci_gcse_geo.inc:818	Not enough facts
+row	250	380	sci_gcse_geo.inc:818	3 sides, 2 and their angle, or 2 angles and 1
+row	250	279	sci_gcse_geo.inc:819	similar (no side: not congruent)
+row	250	370	sci_gcse_geo.inc:820	So triangles %s and %s are congruent (%s)
+row	250	409	sci_gcse_geo.inc:821	Their other sides and angles are then equal too
+row	250	86	sci_gcse_geo.inc:823	Condition
+row	250	138	sci_gcse_geo.inc:830	Number of sides
+row	250	126	sci_gcse_geo.inc:830	Exterior angle
+row	250	124	sci_gcse_geo.inc:830	Interior angle
+row	250	193	sci_gcse_geo.inc:831	Sum of interior angles
+row	250	341	sci_gcse_geo.inc:834	E=360/N|Exterior angles add up to 360
+row	250	491	sci_gcse_geo.inc:834	E=180-I|Interior and exterior: angles on a straight line
+row	250	341	sci_gcse_geo.inc:834	N=360/E|Exterior angles add up to 360
+row	250	390	sci_gcse_geo.inc:834	N=S/180+2|Sum of interior angles=180(n-2)
+row	250	491	sci_gcse_geo.inc:835	I=180-E|Interior and exterior: angles on a straight line
+row	250	239	sci_gcse_geo.inc:835	S=180*(N-2)|n-2 triangles
+row	250	236	sci_gcse_geo.inc:840	No regular polygon has this
+row	250	385	sci_gcse_geo.inc:840	The number of sides must be whole, 3 or more
+row	250	156	sci_gcse_geo.inc:845 sci_gcse_geo.inc:1129 sci_gcse_stat.inc:1000	Fill in one of them
+row	250	260	sci_gcse_geo.inc:845	An angle here is less than 180
+row	250	99	sci_gcse_geo.inc:847	Number of x
+row	250	73	sci_gcse_geo.inc:849 sci_gcse_stat.inc:1505	They are
+row	250	342	sci_gcse_geo.inc:855 sci_gcse_geo.inc:930 sci_gcse_geo.inc:970	Angles in a quadrilateral add up to 360
+row	250	311	sci_gcse_geo.inc:856 sci_gcse_geo.inc:929	Angles around a point add up to 360
+row	250	359	sci_gcse_geo.inc:856	Angles in a pentagon add up to 3180=540
+row	250	349	sci_gcse_geo.inc:856	Angles in a hexagon add up to 4180=720
+row	250	288	sci_gcse_geo.inc:857	Co-interior angles add up to 180
+row	250	176	sci_gcse_geo.inc:857	The angles are equal
+row	250	340	sci_gcse_geo.inc:872	A row for each angle: 2x+15 is 2 and 15
+row	250	137	sci_gcse_geo.inc:873	Too many angles
+row	250	296	sci_gcse_geo.inc:873	Fill in %d rows, one for each angle
+row	250	158	sci_gcse_geo.inc:884	They are not equal
+row	250	213	sci_gcse_geo.inc:884	Give an angle with x in it
+row	250	110	sci_gcse_geo.inc:890	Not possible
+row	250	222	sci_gcse_geo.inc:890	They add up to %s, not %d
+row	250	185	sci_gcse_geo.inc:903	Angle %d would be %s
+row	250	77	sci_gcse_geo.inc:904	Angle %d
+row	250	429	sci_gcse_geo.inc:910	Two angles are equal, so the triangle is isosceles
+row	250	416	sci_gcse_geo.inc:910	(base angles of an isosceles triangle are equal)
+row	250	258	sci_gcse_geo.inc:911	equilateral: all angles are 60
+row	250	114	sci_gcse_geo.inc:911	right-angled
+row	250	211	sci_gcse_geo.inc:911	scalene: no equal angles
+row	250	141	sci_gcse_geo.inc:921	Opposite angles
+row	250	186	sci_gcse_geo.inc:921	add up to 180: cyclic
+row	250	172	sci_gcse_geo.inc:922	rectangle or square
+row	250	221	sci_gcse_geo.inc:922	parallelogram or rhombus
+row	250	112	sci_gcse_geo.inc:922	may be a kite
+row	250	148	sci_gcse_geo.inc:922	no parallel sides
+row	250	274	sci_gcse_geo.inc:923	Angles in order round the shape
+row	250	325	sci_gcse_geo.inc:929	#Reasons (write them in these words)
+row	250	319	sci_gcse_geo.inc:929	Vertically opposite angles are equal
+row	250	314	sci_gcse_geo.inc:930	Base angles of an isosceles triangle
+row	250	338	sci_gcse_geo.inc:930	Exterior angle of a triangle=sum of the
+row	250	130	sci_gcse_geo.inc:931	#Parallel lines
+row	250	251	sci_gcse_geo.inc:931	Z\x09alternate angles are equal
+row	250	295	sci_gcse_geo.inc:931	F\x09corresponding angles are equal
+row	250	309	sci_gcse_geo.inc:931	C\x09co-interior angles add up to 180
+row	250	279	sci_gcse_geo.inc:932	#To show a triangle is isosceles
+row	250	304	sci_gcse_geo.inc:932	1 Move each angle into the triangle
+row	250	237	sci_gcse_geo.inc:932	    (Z, F, C or a straight line)
+row	250	248	sci_gcse_geo.inc:932	2 Two of its angles are equal
+row	250	168	sci_gcse_geo.inc:932	3 So it is isosceles
+row	250	78	sci_gcse_geo.inc:933	#Polygon
+row	250	267	sci_gcse_geo.inc:933	Exterior angles\x09add up to 360
+row	250	313	sci_gcse_geo.inc:933	Interior angles\x09add up to 180(n-2)
+row	250	208	sci_gcse_geo.inc:934	#Shapes by their angles
+row	250	321	sci_gcse_geo.inc:934	Kite\x091 pair of opposite angles equal
+row	250	324	sci_gcse_geo.inc:934	Parallelogram\x09opposite angles equal
+row	250	322	sci_gcse_geo.inc:934	Trapezium\x092 pairs side by side: 180
+row	250	115	sci_gcse_geo.inc:937	You are given
+row	250	140	sci_gcse_geo.inc:939	Ratio: 1st angle
+row	250	69	sci_gcse_geo.inc:939 sci_gcse_geo.inc:940 sci_gcse_geo.inc:2142	if given
+row	250	190	sci_gcse_geo.inc:940	Angle where they meet
+row	250	67	sci_gcse_geo.inc:941 sci_gcse_geo.inc:983 sci_gcse_geo.inc:984 +1	Letters
+row	250	200	sci_gcse_geo.inc:941	(if you like: see Notes)
+row	250	486	sci_gcse_geo.inc:960	Opposite angles of a cyclic quadrilateral add up to 180
+row	250	318	sci_gcse_geo.inc:961 sci_gcse_geo.inc:1019	Angles in the same segment are equal
+row	250	183	sci_gcse_geo.inc:964	At the circumference
+row	250	243	sci_gcse_geo.inc:964	Opposite that, on the circle
+row	250	222	sci_gcse_geo.inc:965 sci_gcse_geo.inc:973	Between radius and chord
+row	250	114	sci_gcse_geo.inc:966	At the centre
+row	250	172	sci_gcse_geo.inc:966	In the same segment
+row	250	201	sci_gcse_geo.inc:966	Opposite, on the circle
+row	250	265	sci_gcse_geo.inc:967 sci_gcse_geo.inc:1019	The angle in a semicircle is 90
+row	250	224	sci_gcse_geo.inc:967	Angle facing the diameter
+row	250	99	sci_gcse_geo.inc:967	Third angle
+row	250	131	sci_gcse_geo.inc:968	Opposite angle
+row	250	364	sci_gcse_geo.inc:968	Outside the opposite corner: 180-%s=%s
+row	250	247	sci_gcse_geo.inc:968	Outside the opposite corner
+row	250	166	sci_gcse_geo.inc:969	Tangent and radius
+row	250	232	sci_gcse_geo.inc:969	Third angle of the triangle
+row	250	278	sci_gcse_geo.inc:970	Between the radii, at the centre
+row	250	232	sci_gcse_geo.inc:971	Between tangent and chord
+row	250	214	sci_gcse_geo.inc:972	In the alternate segment
+row	250	150	sci_gcse_geo.inc:975	Inside, next to it
+row	250	222	sci_gcse_geo.inc:975	Opposite that, far corner
+row	250	427	sci_gcse_geo.inc:975	Angles in a triangle add up to 180 (the large one)
+row	250	234	sci_gcse_geo.inc:975	The other two: 180-%s=%s
+row	250	248	sci_gcse_geo.inc:976	%s+%s=%s parts, 1 part=%s
+row	250	143	sci_gcse_geo.inc:976	Other far corner
+row	250	182	sci_gcse_geo.inc:976	Where the sides meet
+row	250	259	sci_gcse_geo.inc:976	Opposite the other far corner
+row	250	231	sci_gcse_geo.inc:983	%d letters here: see Notes
+row	250	194	sci_gcse_geo.inc:983	Leave them empty here
+row	250	287	sci_gcse_geo.inc:984	Leave out the centre O: see Notes
+row	250	221	sci_gcse_geo.inc:988	Both numbers of the ratio
+row	250	187	sci_gcse_geo.inc:990	The angle or the ratio
+row	250	319	sci_gcse_geo.inc:993	%s+%s=%s parts, 1 part=180%s=%s
+row	250	82	sci_gcse_geo.inc:995	1st angle
+row	250	218	sci_gcse_geo.inc:997	Fill in the angle you know
+row	250	199	sci_gcse_geo.inc:1000 sci_phys.c:1291	It must be less than 90
+row	250	211	sci_gcse_geo.inc:1000	It must be less than 360
+row	250	211	sci_gcse_geo.inc:1000	It must be less than 180
+row	250	336	sci_gcse_geo.inc:1002	The ratio, or the angle where they meet
+row	250	305	sci_gcse_geo.inc:1006	It is the angle that faces the chord
+row	250	336	sci_gcse_geo.inc:1019	#Theorems (write them in these words)
+row	250	274	sci_gcse_geo.inc:1019	The angle at the centre is twice
+row	250	362	sci_gcse_geo.inc:1020	Opposite angles of a cyclic quadrilateral
+row	250	278	sci_gcse_geo.inc:1020	The angle between a tangent and
+row	250	369	sci_gcse_geo.inc:1020	Tangents from a point to a circle are equal
+row	250	324	sci_gcse_geo.inc:1020	Alternate segment theorem: the angle
+row	250	299	sci_gcse_geo.inc:1021	The perpendicular from the centre
+row	250	154	sci_gcse_geo.inc:1022	#Parts of a circle
+row	250	196	sci_gcse_geo.inc:1022	Radius\x09centre to edge
+row	250	365	sci_gcse_geo.inc:1022	Diameter\x09edge to edge through the centre
+row	250	253	sci_gcse_geo.inc:1022	Chord\x09line from edge to edge
+row	250	180	sci_gcse_geo.inc:1022	Arc\x09part of the edge
+row	250	284	sci_gcse_geo.inc:1022	Tangent\x09touches the circle once
+row	250	275	sci_gcse_geo.inc:1023	Sector\x09slice between two radii
+row	250	236	sci_gcse_geo.inc:1023	Segment\x09cut off by a chord
+row	250	48	sci_gcse_geo.inc:1026	Given
+row	250	454	sci_gcse_geo.inc:1026	Bearing of A to B|How far N, S, E, W|B from both A and C
+row	250	67	sci_gcse_geo.inc:1027 sci_gcse_geo.inc:1069	Bearing
+row	250	124	sci_gcse_geo.inc:1028	North or south
+row	250	103	sci_gcse_geo.inc:1028 sci_gcse_geo.inc:1030	North|South
+row	250	107	sci_gcse_geo.inc:1029	East or west
+row	250	86	sci_gcse_geo.inc:1029 sci_gcse_geo.inc:1031	East|West
+row	250	109	sci_gcse_geo.inc:1029	Its distance
+row	250	90	sci_gcse_geo.inc:1030	B from A is
+row	250	128	sci_gcse_geo.inc:1030	Distance A to B
+row	250	90	sci_gcse_geo.inc:1031	B from C is
+row	250	128	sci_gcse_geo.inc:1031	Distance C to B
+row	250	159	sci_gcse_geo.inc:1047	Fill in the bearing
+row	250	308	sci_gcse_geo.inc:1050	The other way is a half turn: %s180
+row	250	36	sci_gcse_geo.inc:1050	add 
+row	250	89	sci_gcse_geo.inc:1050	take away 
+row	250	223	sci_gcse_geo.inc:1052	Bearing of A from B (back)
+row	250	214	sci_gcse_geo.inc:1059	Fill in the two distances
+row	250	357	sci_gcse_geo.inc:1062	B is %s of A, so A is %s of B and of C's line
+row	250	228	sci_gcse_geo.inc:1065	From %s: %s %s and %s %s
+row	250	80	sci_gcse_geo.inc:1065	the start
+row	250	339	sci_gcse_geo.inc:1066	Angle with the %s line: tan x=\x01%s\x02%s\x02
+row	250	219	sci_gcse_geo.inc:1068	Clockwise from north: %s
+row	250	254	sci_gcse_geo.inc:1068	Clockwise from north: %s=%s
+row	250	162	sci_gcse_geo.inc:1069 sci_gcse_geo.inc:1117	Bearing of A from C
+row	250	162	sci_gcse_geo.inc:1070 sci_gcse_geo.inc:1118	Bearing of C from A
+row	250	112	sci_gcse_geo.inc:1070	Bearing back
+row	250	128	sci_gcse_geo.inc:1073	Distance A to C
+row	250	167	sci_gcse_geo.inc:1078	The 2nd line starts
+row	250	340	sci_gcse_geo.inc:1078	(choose)|at B: A to B to C|at A too: A to C
+row	250	136	sci_gcse_geo.inc:1079	A to B: distance
+row	250	126	sci_gcse_geo.inc:1079	A to B: bearing
+row	250	166	sci_gcse_geo.inc:1079	Then to C: distance
+row	250	156	sci_gcse_geo.inc:1079	Then to C: bearing
+row	250	354	sci_gcse_geo.inc:1084	Both distances and bearings (north is 0)
+row	250	81	sci_gcse_geo.inc:1089	Angle BAC
+row	250	81	sci_gcse_geo.inc:1089	Angle ABC
+row	250	269	sci_gcse_geo.inc:1090	Bearing of A from B: %s180=%s
+row	250	187	sci_gcse_geo.inc:1094	A, B and C are in a line
+row	250	269	sci_gcse_geo.inc:1094	Add or take away the distances
+row	250	453	sci_gcse_geo.inc:1096	Cosine rule: %s\x042\x02=%s\x042\x02+%s\x042\x02-2%scos %s=%s
+row	250	128	sci_gcse_geo.inc:1099	Distance B to C
+row	250	128	sci_gcse_geo.inc:1099	Distance C to A
+row	250	162	sci_gcse_geo.inc:1103	Bearing of C from B
+row	250	162	sci_gcse_geo.inc:1104	Bearing of B from C
+row	250	439	sci_gcse_geo.inc:1109	Angle BCA: cos C=\x01%s\x042\x02+%s-%s\x042\x02\x022%s\x02, C=%s
+row	250	269	sci_gcse_geo.inc:1110	Bearing of B from C: %s180=%s
+row	250	233	sci_gcse_geo.inc:1114	Bearing of A from C: %s=%s
+row	250	196	sci_gcse_geo.inc:1115	Past 360: %s-360=%s
+row	250	182	sci_gcse_geo.inc:1115	Below 0: %s+360=%s
+row	250	81	sci_gcse_geo.inc:1116	Angle BCA
+row	250	341	sci_gcse_geo.inc:1128	Fill in one: radius, diameter or another
+row	250	165	sci_gcse_geo.inc:1132	Angle at the centre
+row	250	89	sci_gcse_geo.inc:1132	Arc length
+row	250	124	sci_gcse_geo.inc:1132	Area of sector
+row	250	172	sci_gcse_geo.inc:1133	Perimeter of sector
+row	250	137	sci_gcse_geo.inc:1133	Area of segment
+row	250	261	sci_gcse_geo.inc:1137	P=2*R+L|Two radii and the arc
+row	250	520	sci_gcse_geo.inc:1137	S=A-1/2*R^2*s(T)|Segment: the sector without its triangle
+row	250	288	sci_gcse_geo.inc:1138	The angle would be more than 360
+row	250	303	sci_gcse_geo.inc:1139	Fill in two: radius, angle, arc, area
+row	250	158	sci_gcse_geo.inc:1143	the volume needed
+row	250	425	sci_gcse_geo.inc:1144	Nothing more|Time to fill it|Mass, density|Litres
+row	250	190	sci_gcse_geo.inc:1147	Litres (lengths in cm)
+row	250	146	sci_gcse_geo.inc:1148	Volume poured in
+row	250	135	sci_gcse_geo.inc:1148	Percentage full
+row	250	146	sci_gcse_geo.inc:1149	How many of them
+row	250	267	sci_gcse_geo.inc:1150	Z1:G?:G=V/F|Time=volume\xb9rate
+row	250	267	sci_gcse_geo.inc:1150	Z1:F?:F=V/G|Rate=volume\xb9time
+row	250	231	sci_gcse_geo.inc:1150	Z1:V=F*G|Volume=ratetime
+row	250	266	sci_gcse_geo.inc:1151	Z2:M=K*V|Mass=densityvolume
+row	250	274	sci_gcse_geo.inc:1151	Z2:K=M/V|Density=mass\xb9volume
+row	250	275	sci_gcse_geo.inc:1151	Z2:V=M/K|Volume=mass\xb9density
+row	250	280	sci_gcse_geo.inc:1151	Z3:J=V/1000|1 litre is 1000 cm
+row	250	281	sci_gcse_geo.inc:1151	Z3:V=J*1000|1 litre is 1000 cm
+row	250	342	sci_gcse_geo.inc:1159	How many=volume neededvolume=%s=%s
+row	250	249	sci_gcse_geo.inc:1160	To hold it all: round up to %s
+row	250	176	sci_gcse_geo.inc:1161	Needed to hold it all
+row	250	128	sci_gcse_geo.inc:1162	Filled right up
+row	250	460	sci_gcse_geo.inc:1164	!Over 100%: it is full before that, the rest runs over
+row	250	116	sci_gcse_geo.inc:1165	  =%s minutes
+row	250	164	sci_gcse_geo.inc:1168	%s of them: %s=%s
+row	250	110	sci_gcse_geo.inc:1170	Volume of all
+row	250	106	sci_gcse_geo.inc:1170	Litres in all
+row	250	150	sci_gcse_geo.inc:1177 sci_gcse_geo.inc:1202	|How many needed
+row	250	175	sci_gcse_geo.inc:1180 sci_gcse_geo.inc:1189 sci_gcse_geo.inc:1196 +1	Curved surface area
+row	250	161	sci_gcse_geo.inc:1180 sci_gcse_geo.inc:1189 sci_gcse_geo.inc:1196 +4	Total surface area
+row	250	391	sci_gcse_geo.inc:1182	T=C+2*p*R^2|Curved surface and two circles
+row	250	349	sci_gcse_geo.inc:1183	Radius and height, or one and the volume
+row	250	134	sci_gcse_geo.inc:1188 sci_gcse_geo.inc:1219	Vertical height
+row	250	107	sci_gcse_geo.inc:1188 sci_gcse_geo.inc:1247	Slant height
+row	250	358	sci_gcse_geo.inc:1191	T=C+p*R^2|Curved surface and one circle
+row	250	377	sci_gcse_geo.inc:1192	Two of: radius, height, slant height, volume
+row	250	266	sci_gcse_geo.inc:1192 sci_gcse_geo.inc:1240	The slant height is the longest
+row	250	166	sci_gcse_geo.inc:1195	Sphere|Hemisphere
+row	250	289	sci_gcse_geo.inc:1197	Q1:V=2/3*p*R^3|Half of a sphere
+row	250	251	sci_gcse_geo.inc:1197	Q1:C=2*p*R^2|Half of 4r\x042\x02
+row	250	426	sci_gcse_geo.inc:1198	Q1:T=C+p*R^2|Curved surface and the flat circle
+row	250	292	sci_gcse_geo.inc:1199	Fill in one: radius, volume or area
+row	250	171	sci_gcse_geo.inc:1204	End (cross section)
+row	250	551	sci_gcse_geo.inc:1204	Rectangle: cuboid|Triangle|Trapezium|Area known|Square: cube
+row	250	118	sci_gcse_geo.inc:1205	Width or base
+row	250	145	sci_gcse_geo.inc:1205 sci_gcse_geo.inc:1350	Its parallel side
+row	250	148	sci_gcse_geo.inc:1205	Height of the end
+row	250	130	sci_gcse_geo.inc:1206	Area of the end
+row	250	169	sci_gcse_geo.inc:1206	Length of the prism
+row	250	160	sci_gcse_geo.inc:1207 sci_gcse_geo.inc:1261 sci_gcse_geo.inc:1336	All edges together
+row	250	276	sci_gcse_geo.inc:1209	Q4:A=q(E)|Each face is a square
+row	250	231	sci_gcse_geo.inc:1209	Q4:A=q(T/6)|6 equal faces
+row	250	230	sci_gcse_geo.inc:1209	Q4:A=U/12|12 equal edges
+row	250	227	sci_gcse_geo.inc:1209	Q4:T=6*A^2|6 equal faces
+row	250	231	sci_gcse_geo.inc:1209	Q4:U=12*A|12 equal edges
+row	250	430	sci_gcse_geo.inc:1210	Qe:V=E*L|Volume of a prism=area of the endlength
+row	250	343	sci_gcse_geo.inc:1211	Q0:T=2*(A*H+A*L+H*L)|6 faces, 3 pairs
+row	250	321	sci_gcse_geo.inc:1212	Q0:L=U/4-A-H|4 edges of each length
+row	250	321	sci_gcse_geo.inc:1212	Q0:H=U/4-A-L|4 edges of each length
+row	250	321	sci_gcse_geo.inc:1212	Q0:A=U/4-H-L|4 edges of each length
+row	250	338	sci_gcse_geo.inc:1212	Q0:U=4*(A+H+L)|4 edges of each length
+row	250	375	sci_gcse_geo.inc:1213	The end's sides (or its area) and the length
+row	250	40	sci_gcse_geo.inc:1218 sci_gcse_num.inc:2242	Base
+row	250	253	sci_gcse_geo.inc:1218	Square|Rectangle|Area known
+row	250	107	sci_gcse_geo.inc:1218	Side of base
+row	250	92	sci_gcse_geo.inc:1218 sci_phys.c:1619	Other side
+row	250	107	sci_gcse_geo.inc:1219	Area of base
+row	250	180	sci_gcse_geo.inc:1220	Height of a side face
+row	250	502	sci_gcse_geo.inc:1221	V=1/3*E*H|Volume of a pyramid=\x011\x023\x02area of baseheight
+row	250	416	sci_gcse_geo.inc:1222	Q0:H=q(L^2-(A/2)^2)|Pythagoras, half the base
+row	250	416	sci_gcse_geo.inc:1222	Q0:L=q(H^2+(A/2)^2)|Pythagoras, half the base
+row	250	470	sci_gcse_geo.inc:1222	Q0:T=E+2*A*L|The base and 4 triangles, each \x011\x022\x02al
+row	250	329	sci_gcse_geo.inc:1223	The base and the height, or the volume
+row	250	172	sci_gcse_geo.inc:1227	Large radius (base)
+row	250	158	sci_gcse_geo.inc:1227	Small radius (top)
+row	250	157	sci_gcse_geo.inc:1227	Height, large cone
+row	250	157	sci_gcse_geo.inc:1227	Height, small cone
+row	250	153	sci_gcse_geo.inc:1228	Height of frustum
+row	250	146	sci_gcse_geo.inc:1228	Slant, large cone
+row	250	146	sci_gcse_geo.inc:1228	Slant, small cone
+row	250	155	sci_gcse_geo.inc:1229	Volume of frustum
+row	250	186	sci_gcse_geo.inc:1230	Hemisphere cut out: r
+row	250	181	sci_gcse_geo.inc:1230	radius (empty: none)
+row	250	98	sci_gcse_geo.inc:1230	Volume left
+row	250	412	sci_gcse_geo.inc:1231	Similar cones: the lengths are in the same ratio
+row	250	460	sci_gcse_geo.inc:1233	V=1/3*p*R^2*H-1/3*p*r^2*h|Large cone-small cone
+row	250	327	sci_gcse_geo.inc:1233	C=p*R*L-p*r*l|Large cone-small cone
+row	250	431	sci_gcse_geo.inc:1233	T=C+p*R^2+p*r^2|Curved surface and two circles
+row	250	324	sci_gcse_geo.inc:1233	W=V-2/3*p*x^3|Frustum-hemisphere
+row	250	419	sci_gcse_geo.inc:1233	x=c(3*(V-W)/(2*p))|Volume cut out=\x012\x023\x02x\x043\x02
+row	250	187	sci_gcse_geo.inc:1237	Check the hemisphere
+row	250	330	sci_gcse_geo.inc:1237	It is deeper or wider than the frustum
+row	250	263	sci_gcse_geo.inc:1238	The small cone must be smaller
+row	250	388	sci_gcse_geo.inc:1240	A radius, and heights or slants of both cones
+row	250	56	sci_gcse_geo.inc:1244	Solids
+row	250	472	sci_gcse_geo.inc:1244	Cone, hemisphere|Cylinder, hemisphere|Cylinder, cone
+row	250	157	sci_gcse_geo.inc:1245	Height of the cone
+row	250	192	sci_gcse_geo.inc:1245	Height of the cylinder
+row	250	107	sci_gcse_geo.inc:1245	Total height
+row	250	100	sci_gcse_geo.inc:1246	Hemisphere
+row	250	311	sci_gcse_geo.inc:1249	Q0:H=Y-R|Total height=cone+radius
+row	250	346	sci_gcse_geo.inc:1249	Q1:K=Y-R|Total height=cylinder+radius
+row	250	429	sci_gcse_geo.inc:1250	Q0:a=2/3*p*R^3|Hemisphere: half of \x014\x023\x02r\x043\x02
+row	250	429	sci_gcse_geo.inc:1250	Q1:a=2/3*p*R^3|Hemisphere: half of \x014\x023\x02r\x043\x02
+row	250	292	sci_gcse_geo.inc:1252	Q0:b=V-a|Cone=total-hemisphere
+row	250	326	sci_gcse_geo.inc:1252	Q1:c=V-a|Cylinder=total-hemisphere
+row	250	267	sci_gcse_geo.inc:1252	Q2:c=V-b|Cylinder=total-cone
+row	250	267	sci_gcse_geo.inc:1252	Q2:b=V-c|Cone=total-cylinder
+row	250	311	sci_gcse_geo.inc:1253	Q0:Y=H+R|Total height=cone+radius
+row	250	346	sci_gcse_geo.inc:1253	Q1:Y=K+R|Total height=cylinder+radius
+row	250	373	sci_gcse_geo.inc:1254	Q0:L=q(R^2+H^2)|Slant height: Pythagoras
+row	250	373	sci_gcse_geo.inc:1254	Q2:L=q(R^2+H^2)|Slant height: Pythagoras
+row	250	375	sci_gcse_geo.inc:1254	Q0:T=2*p*R^2+p*R*L|Curved surfaces only
+row	250	546	sci_gcse_geo.inc:1254	Q1:T=2*p*R^2+2*p*R*K+p*R^2|Curved surfaces and one circle
+row	250	522	sci_gcse_geo.inc:1254	Q2:T=p*R*L+2*p*R*K+p*R^2|Curved surfaces and one circle
+row	250	372	sci_gcse_geo.inc:1255	The radius, and heights or the total volume
+row	250	228	sci_gcse_geo.inc:1255	The parts would be too big
+row	250	391	sci_gcse_geo.inc:1259	Cuboid|Triangular prism|Small boxes in a box
+row	250	113	sci_gcse_geo.inc:1259	Ratio: edge a
+row	250	56	sci_gcse_geo.inc:1259 sci_gcse_geo.inc:1332	Edge b
+row	250	174	sci_gcse_geo.inc:1260	Edge c, longest side
+row	250	177	sci_gcse_geo.inc:1262	Large box: its edges
+row	250	174	sci_gcse_geo.inc:1262	Small box: its edges
+row	250	85	sci_gcse_geo.inc:1272	The edges
+row	250	332	sci_gcse_geo.inc:1274	Length, width and height, with commas
+row	250	138	sci_gcse_geo.inc:1275	Check the edges
+row	250	176	sci_gcse_geo.inc:1275	Numbers more than 0
+row	250	141	sci_gcse_geo.inc:1282	It does not go in
+row	250	302	sci_gcse_geo.inc:1282	An edge of the small box is too long
+row	250	227	sci_gcse_geo.inc:1286	%s=%s, so %s whole boxes
+row	250	195	sci_gcse_geo.inc:1289	Multiply the three: %s
+row	250	382	sci_gcse_geo.inc:1290	All turned the same way, so that the most fit
+row	250	122	sci_gcse_geo.inc:1291	Boxes that fit
+row	250	384	sci_gcse_geo.inc:1305	4 edges of each length: a+b+length=%s4=%s
+row	250	97	sci_gcse_geo.inc:1306	a+b+length
+row	250	128	sci_gcse_geo.inc:1310	Edges could be
+row	250	110	sci_gcse_geo.inc:1311	Their volume
+row	250	183	sci_gcse_geo.inc:1312	Volume: more than %s
+row	250	216	sci_gcse_geo.inc:1312	Volume: not more than %s
+row	250	279	sci_gcse_geo.inc:1316	Fill in every number of the ratio
+row	250	238	sci_gcse_geo.inc:1317	The end is not right-angled
+row	250	306	sci_gcse_geo.inc:1317	a\xe5\xc2+b\xe5\xc2 is not c\xe5\xc2: c is the longest
+row	250	397	sci_gcse_geo.inc:1320	The volume, surface area or total of the edges
+row	250	180	sci_gcse_geo.inc:1322	Edges %sk, %sk, %sk
+row	250	373	sci_gcse_geo.inc:1328	Surface area=%sk\x042\x02=%s, k\x042\x02=%s, k=%s
+row	250	214	sci_gcse_geo.inc:1329	All edges=%sk=%s, k=%s
+row	250	103	sci_gcse_geo.inc:1330	k (one part)
+row	250	55	sci_gcse_geo.inc:1331	Edge a
+row	250	55	sci_gcse_geo.inc:1333	Edge c
+row	250	294	sci_gcse_geo.inc:1335	All edges=2(%s+%s+%s)+3%s=%s
+row	250	247	sci_gcse_geo.inc:1335	All edges=4(%s+%s+%s)=%s
+row	250	256	sci_gcse_geo.inc:1342	Plan\x09what you see from above
+row	250	271	sci_gcse_geo.inc:1342	Front elevation\x09from the front
+row	250	254	sci_gcse_geo.inc:1342	Side elevation\x09from the side
+row	250	271	sci_gcse_geo.inc:1342	Every edge you can see is a line
+row	250	305	sci_gcse_geo.inc:1342	An edge hidden behind\x09dashed line
+row	250	336	sci_gcse_geo.inc:1342	A slope seen from the side: a rectangle
+row	250	333	sci_gcse_geo.inc:1342	    as high as the solid, not as the slope
+row	250	201	sci_gcse_geo.inc:1343	#Solid\x09plan; elevation
+row	250	252	sci_gcse_geo.inc:1343	Cuboid\x09rectangle; rectangle
+row	250	236	sci_gcse_geo.inc:1343	Cylinder\x09circle; rectangle
+row	250	280	sci_gcse_geo.inc:1343	Cone\x09circle with a dot; triangle
+row	250	190	sci_gcse_geo.inc:1343	Sphere\x09circle; circle
+row	250	270	sci_gcse_geo.inc:1343	Hemisphere\x09circle; half circle
+row	250	321	sci_gcse_geo.inc:1343	Pyramid\x09square, diagonals; triangle
+row	250	353	sci_gcse_geo.inc:1343	Triangular prism\x09rectangle(s); triangle
+row	250	71	sci_gcse_geo.inc:1344	#Widths
+row	250	262	sci_gcse_geo.inc:1344	Front elevation\x09width  height
+row	250	254	sci_gcse_geo.inc:1344	Side elevation\x09depth  height
+row	250	157	sci_gcse_geo.inc:1344	Plan\x09width  depth
+row	250	329	sci_gcse_geo.inc:1344	Depth of a cuboid\x09volume \xb9 front area
+row	250	239	sci_gcse_geo.inc:1345	#Cubes from two elevations
+row	250	327	sci_gcse_geo.inc:1345	Most\x09fill each place both views allow
+row	250	350	sci_gcse_geo.inc:1345	Fewest\x09if cubes must share a face, an L:
+row	250	388	sci_gcse_geo.inc:1350	Rectangle|Triangle|Parallelogram|Trapezium
+row	250	123	sci_gcse_geo.inc:1350	Base or length
+row	250	134	sci_gcse_geo.inc:1351	Height or width
+row	250	329	sci_gcse_geo.inc:1354	All but one of the lengths and the area
+row	250	212	sci_gcse_geo.inc:1354	A side would be 0 or less
+row	250	55	sci_gcse_geo.inc:1358	 shape
+row	250	132	sci_gcse_geo.inc:1360	Area|Perimeter
+row	250	126	sci_gcse_geo.inc:1361	The last one is
+row	250	121	sci_gcse_geo.inc:1361	Added|Cut out
+row	250	109	sci_gcse_geo.inc:1362 sci_gcse_geo.inc:1419 sci_gcse_geo.inc:1425 +1	Joined along
+row	250	152	sci_gcse_geo.inc:1362	(the shared side)
+row	250	143	sci_gcse_geo.inc:1363	Parts of a circle
+row	250	199	sci_gcse_geo.inc:1363	All round them|Arc only
+row	250	125	sci_gcse_geo.inc:1364 sci_gcse_geo.inc:1376	Total, if given
+row	250	145	sci_gcse_geo.inc:1364	(then x is found)
+row	250	166	sci_gcse_geo.inc:1365	One bag, tin covers
+row	250	104	sci_gcse_geo.inc:1365	Price of one
+row	250	157	sci_gcse_geo.inc:1386 sci_gcse_geo.inc:1424	Not for this shape
+row	250	299	sci_gcse_geo.inc:1386	Straight sides are for a perimeter
+row	250	206	sci_gcse_geo.inc:1392	A perimeter: all 3 sides
+row	250	206	sci_gcse_geo.inc:1392	A perimeter: all 4 sides
+row	250	136	sci_gcse_geo.inc:1394	Check the sides
+row	250	225	sci_gcse_geo.inc:1397	The radius, then the angle
+row	250	296	sci_gcse_geo.inc:1397	Only the radius: half the diameter
+row	250	281	sci_gcse_geo.inc:1397	Every outside side, with commas
+row	250	359	sci_gcse_geo.inc:1401	The radius first, then an angle under 360
+row	250	269	sci_gcse_geo.inc:1408	All round: and 2 radii, 2%s: %s
+row	250	216	sci_gcse_geo.inc:1421	Only outside sides count
+row	250	351	sci_gcse_geo.inc:1421	For the other shapes too: Straight sides
+row	250	236	sci_gcse_geo.inc:1422	Straight sides, and a curve
+row	250	422	sci_gcse_geo.inc:1422	Pick Arc only: its straight edges are not outside
+row	250	324	sci_gcse_geo.inc:1424	A circle has no straight side to share
+row	250	388	sci_gcse_geo.inc:1425	One shared side for each shape after the 1st
+row	250	424	sci_gcse_geo.inc:1428	A shared side is inside: take it from both shapes
+row	250	121	sci_gcse_geo.inc:1437	%s, 1st shape
+row	250	320	sci_gcse_geo.inc:1447	It is longer than a side of the shapes
+row	250	153	sci_gcse_geo.inc:1452	Check the lengths
+row	250	185	sci_gcse_geo.inc:1452	Nothing would be left
+row	250	181	sci_gcse_geo.inc:1457	%s=%s, round up: %s
+row	250	136	sci_gcse_geo.inc:1458	How many to buy
+row	250	109	sci_gcse_geo.inc:1460	Cost=%s=%s
+row	250	89	sci_gcse_geo.inc:1460 sci_gcse_num.inc:1232	Total cost
+row	250	70	sci_gcse_geo.inc:1464	A length
+row	250	128	sci_gcse_geo.inc:1464	Another length
+row	250	65	sci_gcse_geo.inc:1465	Shape A
+row	250	65	sci_gcse_geo.inc:1465	Shape B
+row	250	65	sci_gcse_geo.inc:1465	Shape C
+row	250	214	sci_gcse_geo.inc:1496	Each must be more than 0
+row	250	209	sci_gcse_geo.inc:1522	%s factor, %s to %s: %s
+row	250	156	sci_gcse_geo.inc:1522	Volume (and mass)
+row	250	213	sci_gcse_geo.inc:1523	Length factor=\x03%s\x02=%s
+row	250	300	sci_gcse_geo.inc:1523	Length factor=cube root of %s=%s
+row	250	276	sci_gcse_geo.inc:1526	One row filled in for two shapes
+row	250	249	sci_gcse_geo.inc:1527	These shapes are not similar
+row	250	64	sci_gcse_geo.inc:1528 sci_gcse_geo.inc:1529	Similar
+row	250	249	sci_gcse_geo.inc:1528	no: the factors are not equal
+row	250	496	sci_gcse_geo.inc:1529	The sides are in the same ratio, so the shapes are similar
+row	250	226	sci_gcse_geo.inc:1529	yes: the factors are equal
+row	250	363	sci_gcse_geo.inc:1535	A shape has no row in common with another
+row	250	98	sci_gcse_geo.inc:1536	Lengths %s
+row	250	78	sci_gcse_geo.inc:1536	Areas %s
+row	250	98	sci_gcse_geo.inc:1536	Volumes %s
+row	250	133	sci_gcse_geo.inc:1536	Lengths %s=%s
+row	250	238	sci_gcse_geo.inc:1536	Areas (square them) %s=%s
+row	250	239	sci_gcse_geo.inc:1536	Volumes (cube them) %s=%s
+row	250	252	sci_gcse_geo.inc:1550	%s, shape %s: %s(%s)%s=%s
+row	250	115	sci_gcse_geo.inc:1551	%s, shape %s
+row	250	199	sci_gcse_geo.inc:1561	Length on drawing (cm)
+row	250	97	sci_gcse_geo.inc:1561 sci_gcse_geo.inc:1588 sci_gcse_num.inc:983 +1	Real length
+row	250	179	sci_gcse_geo.inc:1561	Area on drawing (cm)
+row	250	80	sci_gcse_geo.inc:1561 sci_gcse_geo.inc:1594	Real area
+row	250	268	sci_gcse_geo.inc:1573	1 cm represents %s\xb9%s=%s %s
+row	250	205	sci_gcse_geo.inc:1574	Area factor=%s\xb9%s=%s
+row	250	286	sci_gcse_geo.inc:1575	The scale, and a length or an area
+row	250	74	sci_gcse_geo.inc:1577	Scale 1 :
+row	250	246	sci_gcse_geo.inc:1581	1 cm represents %s cm=%s m
+row	250	315	sci_gcse_geo.inc:1583	Real length: %s is counted in metres
+row	250	250	sci_gcse_geo.inc:1584	Real area: %s is counted in m
+row	250	196	sci_gcse_geo.inc:1588	Real length=%s=%s %s
+row	250	288	sci_gcse_geo.inc:1589	Length on drawing=%s\xb9%s=%s cm
+row	250	157	sci_gcse_geo.inc:1589	Length on drawing
+row	250	179	sci_gcse_geo.inc:1594	Real area=%s=%s %s
+row	250	268	sci_gcse_geo.inc:1595	Area on drawing=%s\xb9%s=%s cm
+row	250	137	sci_gcse_geo.inc:1595	Area on drawing
+row	250	360	sci_gcse_geo.inc:1597	A length or an area, on the drawing or real
+row	250	79	sci_gcse_geo.inc:1602	Corner: x
+row	250	108	sci_gcse_geo.inc:1604 sci_gcse_geo.inc:1718	Scale factor
+row	250	79	sci_gcse_geo.inc:1604	Centre: x
+row	250	79	sci_gcse_geo.inc:1604	Centre: y
+row	250	363	sci_gcse_geo.inc:1609	The scale factor and the centre (O is 0, 0)
+row	250	195	sci_gcse_geo.inc:1611	Check the scale factor
+row	250	107	sci_gcse_geo.inc:1611	It can't be 0
+row	250	353	sci_gcse_geo.inc:1612	From the centre to each corner, times %s
+row	250	282	sci_gcse_geo.inc:1617	Each corner needs its x and its y
+row	250	471	sci_gcse_geo.inc:1623	Negative: on the other side of the centre, upside down
+row	250	377	sci_gcse_geo.inc:1623	Between 0 and 1: smaller, nearer the centre
+row	250	270	sci_gcse_geo.inc:1624	Fill in the corners of the shape
+row	250	64	sci_gcse_geo.inc:1627	Image x
+row	250	64	sci_gcse_geo.inc:1627	Image y
+row	250	131	sci_gcse_geo.inc:1629 sci_gcse_geo.inc:1633	1st mirror line
+row	250	152	sci_gcse_geo.inc:1629	(x=2: only if two)
+row	250	133	sci_gcse_geo.inc:1629 sci_gcse_geo.inc:1633	2nd mirror line
+row	250	179	sci_gcse_geo.inc:1646	In %s: %s goes to %s
+row	250	231	sci_gcse_geo.inc:1652	Type it as x=2, y=-1 or y=x
+row	250	309	sci_gcse_geo.inc:1671	The corners, or the two mirror lines
+row	250	364	sci_gcse_geo.inc:1672	Follow three points through both mirrors:
+row	250	258	sci_gcse_geo.inc:1679	Each corner and where it went
+row	250	318	sci_gcse_geo.inc:1682	A corner and where it went, 3 of them
+row	250	158	sci_gcse_geo.inc:1687	Nothing has moved
+row	250	243	sci_gcse_geo.inc:1687	These corners are invariant
+row	250	471	sci_gcse_geo.inc:1689	Translation by the vector with %s on top and %s below
+row	250	155	sci_gcse_geo.inc:1701	Check the corners
+row	250	292	sci_gcse_geo.inc:1701	Two different corners are needed
+row	250	176	sci_gcse_geo.inc:1708	Centre: half way, %s
+row	250	415	sci_gcse_geo.inc:1714	Side of the image\xb9side of the shape: %s\xb9%s=%s
+row	250	472	sci_gcse_geo.inc:1715	The image is upside down: the scale factor is negative
+row	250	403	sci_gcse_geo.inc:1716	The lines through matching corners meet at %s
+row	250	58	sci_gcse_geo.inc:1720 sci_gcse_geo.inc:1732	Centre
+row	250	491	sci_gcse_geo.inc:1733	The same size and not flipped: a rotation of %s about %s
+row	250	340	sci_gcse_geo.inc:1741	The same size and flipped: a reflection
+row	250	492	sci_gcse_geo.inc:1750	Corners on the mirror line don't move: they are invariant
+row	250	96	sci_gcse_geo.inc:1752	Mirror line
+row	250	202	sci_gcse_geo.inc:1756	Not one transformation
+row	250	394	sci_gcse_geo.inc:1756	The corners don't match: check them, in order
+row	250	165	sci_gcse_geo.inc:1758	Give a third corner
+row	250	328	sci_gcse_geo.inc:1758	Two can't tell a turn from a reflection
+row	250	72	sci_gcse_geo.inc:1761 x_eqx.c:188 x_eqx.c:209	Vector a
+row	250	73	sci_gcse_geo.inc:1761 x_eqx.c:189	Vector b
+row	250	78	sci_gcse_geo.inc:1762 sci_gcse_num.inc:837 sci_gcse_num.inc:1181 +8	How many
+row	250	31	sci_gcse_geo.inc:1762 sci_gcse_geo.inc:1775 sci_gcse_geo.inc:1839	Top
+row	250	60	sci_gcse_geo.inc:1762 sci_gcse_geo.inc:1775 sci_gcse_geo.inc:1839 +1	Bottom
+row	250	111	sci_gcse_geo.inc:1763	The result is
+row	250	211	sci_gcse_geo.inc:1763	Equal to it|Only parallel
+row	250	259	sci_gcse_geo.inc:1784	Put it into the other: %sm=%s
+row	250	316	sci_gcse_geo.inc:1784	Put it into the other: %sm=%s, m=%s
+row	250	96	sci_gcse_geo.inc:1792	Top %s: %s
+row	250	125	sci_gcse_geo.inc:1793	Bottom %s: %s
+row	250	78	sci_gcse_geo.inc:1796	Subtract
+row	250	268	sci_gcse_geo.inc:1802	Put it into the %s one: %sn=%s
+row	250	323	sci_gcse_geo.inc:1802	Put it into the %s one: %sn=%s, n=%s
+row	250	229	sci_gcse_geo.inc:1808	The result is counted once
+row	250	239	sci_gcse_geo.inc:1808	Leave its "How many" empty
+row	250	200	sci_gcse_geo.inc:1817	No rule between a and b
+row	250	371	sci_gcse_geo.inc:1817	One of the vectors is parallel to it already
+row	250	124	sci_gcse_geo.inc:1821	b in terms of a
+row	250	124	sci_gcse_geo.inc:1822	a in terms of b
+row	250	304	sci_gcse_geo.inc:1823	a and b are how many of each vector
+row	250	168	sci_gcse_geo.inc:1826	a and b are parallel
+row	250	219	sci_gcse_geo.inc:1826	There is no single answer
+row	250	115	sci_gcse_geo.inc:1829	How many of a
+row	250	116	sci_gcse_geo.inc:1830	How many of b
+row	250	354	sci_gcse_geo.inc:1840	Leave one vector empty, the one you want
+row	250	284	sci_gcse_geo.inc:1842	Clear the vector you want ([DEL])
+row	250	212	sci_gcse_geo.inc:1854	How many of it can't be 0
+row	250	343	sci_gcse_geo.inc:1863	To draw it: %s %s, %s %s, with an arrow
+row	250	87	sci_gcse_geo.inc:1866	Its length
+row	250	378	sci_gcse_geo.inc:1973	A parallelogram? Type its 4 letters as a row
+row	250	217	sci_gcse_geo.inc:1984	%s: two different values
+row	250	178	sci_gcse_geo.inc:1984	The rows don't agree
+row	250	151	sci_gcse_geo.inc:2000	Check the letters
+row	250	412	sci_gcse_geo.inc:2000	Row %d: 2 letters, 3 in a line, 4 a parallelogram
+row	250	133	sci_gcse_geo.inc:2002	Check the ratio
+row	250	246	sci_gcse_geo.inc:2002	%s: its ratio is two numbers
+row	250	325	sci_gcse_geo.inc:2011	A row for each vector given: OA, 1 in a
+row	250	374	sci_gcse_geo.inc:2012	A row with the letters you want, no numbers
+row	250	401	sci_gcse_geo.inc:2022	%s=%s=%s: opposite sides of a parallelogram
+row	250	349	sci_gcse_geo.inc:2053	No way from %s to %s with these vectors
+row	250	339	sci_gcse_geo.inc:2058 sci_gcse_geo.inc:2084	%s is not a multiple of %s: not parallel
+row	250	442	sci_gcse_geo.inc:2060	%s=%s(%s)=%s, a multiple: %s and %s are parallel
+row	250	223	sci_gcse_geo.inc:2061	They have the same length
+row	250	247	sci_gcse_geo.inc:2061	%s is %s times as long as %s
+row	250	89	sci_gcse_geo.inc:2062	%s and %s
+row	250	141	sci_gcse_geo.inc:2062	parallel, %s=%s
+row	250	377	sci_gcse_geo.inc:2069	%s=%s(%s), a multiple of %s: parallel to it
+row	250	391	sci_gcse_geo.inc:2070	%s is not a multiple of %s: not parallel to %s
+row	250	304	sci_gcse_geo.inc:2075	No way along %s with these vectors
+row	250	389	sci_gcse_geo.inc:2081	%s=%s, a multiple, so %s and %s are parallel
+row	250	511	sci_gcse_geo.inc:2082	Both go through %s, so %s, %s and %s are on a straight line
+row	250	150	sci_gcse_geo.inc:2085	In a straight line
+row	250	100	sci_gcse_geo.inc:2085 sci_gcse_geo.inc:2085	yes, %s=%s
+row	250	65	sci_gcse_geo.inc:2094	A, first
+row	250	79	sci_gcse_geo.inc:2094	B, middle
+row	250	56	sci_gcse_geo.inc:2094	C, last
+row	250	162	sci_gcse_geo.inc:2096	AB : BC, 1st number
+row	250	272	sci_gcse_geo.inc:2105	Each point needs its x and its y
+row	250	277	sci_gcse_geo.inc:2108	Two points, and the ratio AB : BC
+row	250	183	sci_gcse_geo.inc:2111	Not in a straight line
+row	250	362	sci_gcse_geo.inc:2111	The steps A to B and B to C are not parallel
+row	250	204	sci_gcse_geo.inc:2114	B is not between A and C
+row	250	284	sci_gcse_geo.inc:2114	Type them in order along the line
+row	250	320	sci_gcse_geo.inc:2123	The ratio AB : BC (middle point: 1 : 1)
+row	250	337	sci_gcse_geo.inc:2130	%s: %s to %s is %s-%s=%s, %s part%s
+row	250	310	sci_gcse_geo.inc:2131	  %s to %s is %s part%s: %s\xb9%s=%s
+row	250	102	sci_gcse_geo.inc:2135	B (between)
+row	250	106	sci_gcse_geo.inc:2135	C (beyond B)
+row	250	100	sci_gcse_geo.inc:2139	1st line: at
+row	250	101	sci_gcse_geo.inc:2139	New line: at
+row	250	127	sci_gcse_geo.inc:2142	The new line is
+row	250	206	sci_gcse_geo.inc:2142	At right angles|Parallel
+row	250	174	sci_gcse_geo.inc:2142	Gradient of 1st line
+row	250	145	sci_gcse_geo.inc:2151 x_freebody.c:2156	Check the points
+row	250	361	sci_gcse_geo.inc:2153	The gradient is not that of the two points
+row	250	203	sci_gcse_geo.inc:2155	The 1st line is vertical
+row	250	373	sci_gcse_geo.inc:2155	Gradient of 1st line=\x01%s-%s\x02%s-%s\x02=%s
+row	250	365	sci_gcse_geo.inc:2157	Two points of the 1st line, or its gradient
+row	250	348	sci_gcse_geo.inc:2158	The point that the new line goes through
+row	250	386	sci_gcse_geo.inc:2163	At right angles to a horizontal line: vertical
+row	250	489	sci_gcse_geo.inc:2163	At right angles to a vertical line: horizontal, gradient 0
+row	250	329	sci_gcse_geo.inc:2163	Gradient at right angles=-1\xb9(%s)=%s
+row	250	175	sci_gcse_geo.inc:2172	Gradient of new line
+row	250	305	sci_gcse_geo.inc:2173	y=mx+c through (%s, %s): %s=%s+c
+row	250	71	sci_gcse_geo.inc:2179	New line
+row	250	204	sci_gcse_geo.inc:2183	The new line is vertical
+row	250	203	sci_gcse_geo.inc:2183	Every y is on it, or none
+row	250	82	sci_gcse_geo.inc:2186	Missing y
+row	250	223	sci_gcse_geo.inc:2189	The new line is horizontal
+row	250	203	sci_gcse_geo.inc:2189	Every x is on it, or none
+row	250	82	sci_gcse_geo.inc:2192	Missing x
+row	250	201	sci_gcse_geo.inc:2198	The other point is on it
+row	250	413	sci_gcse_geo.inc:2209	All lengths in the same unit: change them first.
+row	250	171	sci_gcse_geo.inc:2215	Two Right Triangles
+row	250	511	sci_gcse_geo.inc:2217	sine rule triangle side angle obtuse acute not right angled
+row	250	151	sci_gcse_geo.inc:2222	Congruence Proof
+row	250	137	sci_gcse_geo.inc:2230 x_eqx.c:864	Regular Polygon
+row	250	77	sci_gcse_geo.inc:2234	Bearings
+row	250	423	sci_gcse_geo.inc:2234	bearing bearings back north south east west due
+row	250	191	sci_gcse_geo.inc:2235	Journey, Two Bearings
+row	250	532	sci_gcse_geo.inc:2240	cone volume surface area curved slant height radius vertical
+row	250	170	sci_gcse_geo.inc:2241	Sphere, Hemisphere
+row	250	355	sci_gcse_geo.inc:2241	|Rate and time and radius: how full it is.
+row	250	70	sci_gcse_geo.inc:2242	Pyramid
+row	250	419	sci_gcse_geo.inc:2242	pyramid volume height base square surface area
+row	250	70	sci_gcse_geo.inc:2243	Frustum
+row	250	154	sci_gcse_geo.inc:2244	Two Solids Joined
+row	250	527	sci_gcse_geo.inc:2244	|Both have the same radius.|A volume in terms of : type 120.
+row	250	402	sci_gcse_geo.inc:2249	|Two shapes joined: Joined Shapes adds them.
+row	250	163	sci_gcse_geo.inc:2256	Scale Drawing, Map
+row	250	527	sci_gcse_geo.inc:2256	scale drawing map represents real length distance area plan
+row	250	173	sci_gcse_geo.inc:2269	Line at Right Angles
+row	250	206	sci_gcse_geo.inc:2272	Angles, Circle Theorems
+row	250	175	sci_gcse_geo.inc:2272	Solids: Volume, Area
+row	250	147	sci_gcse_geo.inc:2273	Shapes and Scale
+row	250	159	sci_gcse_geo.inc:2273	Moves and Vectors
 row	250	386	sci_gcse_num.inc:66	%s: %s %ds less than 1 %. Type %s for %s %
 row	250	201	sci_gcse_num.inc:131	An increase|A decrease
 row	250	138	sci_gcse_num.inc:132 sci_gcse_num.inc:144 sci_gcse_num.inc:175	Original amount
@@ -14277,38 +14277,38 @@ search words	-	140	sci_gcse_alg.inc:2837	a square number
 search words	-	72	sci_gcse_alg.inc:3036 sci_gcse_alg.inc:3100 sci_gcse_alg.inc:3106 +3	2nd line
 search words	-	83	sci_gcse_alg.inc:3555 sci_gcse_alg.inc:3587	1st point
 search words	-	85	sci_gcse_alg.inc:3555 sci_gcse_alg.inc:3587	2nd point
-search words	-	218	sci_gcse_geo.inc:788 sci_gcse_geo.inc:790	common to both triangles
-search words	-	123	sci_gcse_geo.inc:788	both are radii
-search words	-	368	sci_gcse_geo.inc:788	tangents from a point to a circle are equal
-search words	-	380	sci_gcse_geo.inc:789	opposite sides of a parallelogram are equal
-search words	-	289	sci_gcse_geo.inc:789	the midpoint cuts the line in half
-search words	-	295	sci_gcse_geo.inc:789	sides of a regular shape are equal
-search words	-	101	sci_gcse_geo.inc:790	both are 90
-search words	-	319	sci_gcse_geo.inc:790	vertically opposite angles are equal
-search words	-	230	sci_gcse_geo.inc:790	alternate angles are equal
-search words	-	274	sci_gcse_geo.inc:790	corresponding angles are equal
-search words	-	400	sci_gcse_geo.inc:791	base angles of an isosceles triangle are equal
-search words	-	318	sci_gcse_geo.inc:791	angles in the same segment are equal
-search words	-	388	sci_gcse_geo.inc:791	opposite angles of a parallelogram are equal
-search words	-	97	sci_gcse_geo.inc:929	    are equal
-search words	-	268	sci_gcse_geo.inc:929	    two opposite interior angles
-search words	-	107	sci_gcse_geo.inc:938	to 2nd angle
-search words	-	283	sci_gcse_geo.inc:1018	    the angle at the circumference
-search words	-	136	sci_gcse_geo.inc:1019	    add up to 180
-search words	-	138	sci_gcse_geo.inc:1019	    a radius is 90
-search words	-	351	sci_gcse_geo.inc:1020	    between a tangent and a chord is equal
-search words	-	337	sci_gcse_geo.inc:1020	    to the angle in the alternate segment
-search words	-	262	sci_gcse_geo.inc:1020	    to a chord bisects the chord
-search words	-	338	sci_gcse_geo.inc:1344	    front area + side area - shared tower
-search words	-	364	sci_gcse_geo.inc:1344	    fewer if cubes may touch at an edge only
-search words	-	126	sci_gcse_geo.inc:1368	quarter circle
-search words	-	128	sci_gcse_geo.inc:1368	straight sides
-search words	-	140	sci_gcse_geo.inc:1556 sci_gcse_geo.inc:1573	1 cm represents
-search words	-	73	sci_gcse_geo.inc:1870	a / ratio
-search words	-	74	sci_gcse_geo.inc:1870	b / ratio
-search words	-	117	sci_gcse_geo.inc:1871	3rd column is
-search words	-	99	sci_gcse_geo.inc:2095 sci_gcse_num.inc:628 sci_gcse_num.inc:2078	2nd number
-search words	-	66	sci_gcse_geo.inc:2138 sci_gcse_geo.inc:2138	   and at
+search words	-	218	sci_gcse_geo.inc:789 sci_gcse_geo.inc:791	common to both triangles
+search words	-	123	sci_gcse_geo.inc:789	both are radii
+search words	-	368	sci_gcse_geo.inc:789	tangents from a point to a circle are equal
+search words	-	380	sci_gcse_geo.inc:790	opposite sides of a parallelogram are equal
+search words	-	289	sci_gcse_geo.inc:790	the midpoint cuts the line in half
+search words	-	295	sci_gcse_geo.inc:790	sides of a regular shape are equal
+search words	-	101	sci_gcse_geo.inc:791	both are 90
+search words	-	319	sci_gcse_geo.inc:791	vertically opposite angles are equal
+search words	-	230	sci_gcse_geo.inc:791	alternate angles are equal
+search words	-	274	sci_gcse_geo.inc:791	corresponding angles are equal
+search words	-	400	sci_gcse_geo.inc:792	base angles of an isosceles triangle are equal
+search words	-	318	sci_gcse_geo.inc:792	angles in the same segment are equal
+search words	-	388	sci_gcse_geo.inc:792	opposite angles of a parallelogram are equal
+search words	-	97	sci_gcse_geo.inc:930	    are equal
+search words	-	268	sci_gcse_geo.inc:930	    two opposite interior angles
+search words	-	107	sci_gcse_geo.inc:939	to 2nd angle
+search words	-	283	sci_gcse_geo.inc:1019	    the angle at the circumference
+search words	-	136	sci_gcse_geo.inc:1020	    add up to 180
+search words	-	138	sci_gcse_geo.inc:1020	    a radius is 90
+search words	-	351	sci_gcse_geo.inc:1021	    between a tangent and a chord is equal
+search words	-	337	sci_gcse_geo.inc:1021	    to the angle in the alternate segment
+search words	-	262	sci_gcse_geo.inc:1021	    to a chord bisects the chord
+search words	-	338	sci_gcse_geo.inc:1345	    front area + side area - shared tower
+search words	-	364	sci_gcse_geo.inc:1345	    fewer if cubes may touch at an edge only
+search words	-	126	sci_gcse_geo.inc:1369	quarter circle
+search words	-	128	sci_gcse_geo.inc:1369	straight sides
+search words	-	140	sci_gcse_geo.inc:1559 sci_gcse_geo.inc:1576	1 cm represents
+search words	-	73	sci_gcse_geo.inc:1873	a / ratio
+search words	-	74	sci_gcse_geo.inc:1873	b / ratio
+search words	-	117	sci_gcse_geo.inc:1874	3rd column is
+search words	-	99	sci_gcse_geo.inc:2096 sci_gcse_num.inc:628 sci_gcse_num.inc:2078	2nd number
+search words	-	66	sci_gcse_geo.inc:2139 sci_gcse_geo.inc:2139	   and at
 search words	-	120	sci_gcse_num.inc:467	tax-free part
 search words	-	130	sci_gcse_num.inc:743	1st changes by
 search words	-	132	sci_gcse_num.inc:744	2nd changes by

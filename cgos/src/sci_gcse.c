@@ -13,6 +13,10 @@ enum { AL_X = S_X };         /* (x among the letters; sci.h has S_X for the time
 #include <stdlib.h>
 #include <string.h>
 
+/* Code that deflates better, for a pack that holds code too: instructions left in their order and registers used again make the
+   same bytes return (the code 0.3 % longer, deflated 13 % shorter). no-tree-fre: 0.2 % shorter */
+#pragma GCC optimize ("no-schedule-insns2", "no-rename-registers", "no-tree-fre")
+
 /* isnan and fabs stand in hundreds of places here, and each was a call: these look at the sign and the exponent (3.4 KB less) */
 typedef union { double d; uint32_t w[2]; } dbl_t;
 enum { HIGH = __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__ };
