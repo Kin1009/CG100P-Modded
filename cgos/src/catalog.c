@@ -1946,6 +1946,7 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
         if(to < fill_whole) to = fill_whole + 1;            /* (that row was put first for what it means) */
         if(to > n) to = n;
     }
+    if(to > 1 && !strcasecmp(q, "ph")) to = 1;              /* pH: not under the names that only have a "ph" in them */
     memmove(found + to + at, found + to, (size_t)(n - to) * sizeof *found);
     memcpy(found + to, pick, (size_t)at * sizeof *found);
     n += at;

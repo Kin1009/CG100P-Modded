@@ -108,7 +108,7 @@ typedef struct {
     char const *ph;                 /* grey, while it is empty */
     char when; uint8_t on;
     char const *say;                /* said by the answer when the value was used: "Readings counted: %s" */
-    float lo, hi;                   /* what is usual, in the equations' unit: outside it "Check the unit" (both 0: anything) */
+    float lo, hi;                   /* what is usual, in the equations' unit: outside it "Check the unit" (both 0: sci.c's usual[] of its units) */
 } sci_field_t;
 
 /* a table's column: 'n' a measured number, 'x' an exact number (a count), 'f' a formula, 's' one of two sides (names
@@ -150,9 +150,9 @@ typedef struct {
 } sci_subject_t;
 extern sci_subject_t const sci_chem, sci_bio, sci_phys;
 /* forms that more than one subject lists (they are in sci_chem.c) */
-extern sci_field_t const sci_rf_f[3], sci_unc_f[4];
+extern sci_field_t const sci_rf_f[3], sci_unc_f[11];
 extern char const *const sci_rf_e[], *const sci_unc_e[];
-bool sci_rf(void);
+bool sci_rf(void), sci_uncertain(void);
 
 /* --- for a calc --------------------------------------------------------------------- */
 bool sci_has(char sym);                     /* given (typed, or a starting value) */
@@ -165,7 +165,7 @@ char const *sci_unit(char sym);             /* the unit picked on its row */
 char const *sci_cell(int r, int c);         /* the table's cell as typed ("" empty); a side: "0" or "1" */
 double sci_num(int r, int c);               /* its number, NAN empty */
 void sci_line(char const *fmt, ...);        /* a line of working */
-void sci_check(char const *fmt, ...);       /* a line between the answers and the working: what was counted or left out */
+void sci_check(char const *fmt, ...);       /* a line between the answers and the working: what was counted or left out; "!..." (in .say too): above the answers */
 /* an answer: sf 0: the least significant figures given (2 or more), else that many; -2: 2 decimal places */
 void sci_ans(char const *name, double v, char const *unit, int sf);
 void sci_ans_in(char sym, char const *name, double v);  /* v (in the equations' unit) in the unit picked on sym's row; name NULL: the row's */

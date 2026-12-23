@@ -209,6 +209,7 @@ char const *sci_unit_pow(char const *u, int p)
 static struct { char name[44], val[34], unit[28], raw[28]; } ans[NANS];
 static int nans;
 static char *ln_t[NLINE];
+static int nup;                              /* and of those the first nup go above the answers */
 static int nln, nck;                         /* the first nck lines are sci_check's */
 static char fail1[64], fail2[80];
 static bool failed;
@@ -216,7 +217,7 @@ static bool failed;
 static void out_clear(void)
 {
     for(int i = 0; i < nln; i++) free(ln_t[i]);
-    nln = nck = nans = 0;
+    nln = nck = nup = nans = 0;
     failed = false;
 }
 void sci_line(char const *fmt, ...)
@@ -237,13 +238,16 @@ void sci_check(char const *fmt, ...)
     va_start(a, fmt);
     vsnprintf(t, sizeof t, fmt, a);
     va_end(a);
-    for(int i = 0; i < nck; i++) if(!strcmp(ln_t[i], t)) return;
-    int n = nln;
-    sci_line("%s", t);
+    bool up = t[0] == '!';
+    for(int i = 0; i < nck; i++) if(!strcmp(ln_t[i], t + up)) return;
+    int n = nln, to = up && nup < 2 ? nup : nck;          /* (two at most: the first answer stays on the screen) */
+    sci_line("%s", t + up);
     if(nln == n) return;
     char *p = ln_t[n];
-    memmove(ln_t + nck + 1, ln_t + nck, (size_t)(n - nck) * sizeof *ln_t);
-    ln_t[nck++] = p;
+    memmove(ln_t + to + 1, ln_t + to, (size_t)(n - to) * sizeof *ln_t);
+    ln_t[to] = p;
+    if(up && nup < 2) nup++;
+    nck++;
 }
 bool sci_fail(char const *l1, char const *l2)
 {
@@ -839,6 +843,10 @@ static bool typed(int i)                                /* a value the student g
 {
     return shown(i) && !F->f[i].opts && !((F->f[i].flags & SF_EXACT) && (!whole3() || (F->f[i].flags & SF_DEF))) && !isnan(S->v[i]);
 }
+/* what a quantity of these units can be in a question, for a row with no .lo and .hi of its own */
+static struct { sci_unit_t const *u; float lo, hi; } const usual[] = {
+    { SU_CONC, 0, 60 }, { SU_DENS, 1e-5, 25 }, { SU_GDM, 0, 5000 }, { SU_KJMOL, -20000, 20000 }, { SU_VOL, 1e-7, 1e5 }, { SU_MOL, 0, 1e7 } };
+
 /* by the answers: values far from what is usual, values not used, what was counted */
 static void checks(void)
 {
@@ -848,17 +856,18 @@ static void checks(void)
         sci_field_t const *f = &F->f[i];
         if((f->flags & SF_ASK) && f->ph && !strncmp(f->ph, "(1, 2", 5) && shown(i) && given(i) && (seen >> i & 1)) ones = val[i] == 1 && ones >= 0 ? ones + 1 : -1;
     }
-    if(ones > 1) sci_check("Taken as 1 : 1. Look at the balanced equation or the formula");
+    if(ones > 1) sci_check("!Taken as 1 : 1. Is the equation balanced?");
     for(int i = 0; i < F->nf; i++) {
         sci_field_t const *f = &F->f[i];
         double lo = (double)f->lo, hi = (double)f->hi;
         if((f->flags & SF_MR) && lo == hi) { lo = 0.99; hi = 1e5; }
+        for(unsigned k = 0; lo == hi && f->units && k < sizeof usual / sizeof *usual; k++) if(usual[k].u == f->units) { lo = (double)usual[k].lo; hi = (double)usual[k].hi; }
         if(!shown(i) || f->opts || isnan(val[i])) continue;
         if(!given(i) && !(seen >> i & 1)) continue;
         char t[40];
         typed_text(S->txt[i], t, sizeof t);
         if(!given(i) || strspn(S->txt[i], "0123456789.E-") != strlen(S->txt[i])) snprintf(t, sizeof t, "%s", sci_n(in_unit(i), 3));
-        if(lo != hi && (val[i] < lo || val[i] > hi)) sci_check("Check the %s: %s=%s %s", f->units ? "unit" : "value", f->name, t, f->units ? f->units[S->unit[i]].name : "");
+        if(lo != hi && (val[i] < lo || val[i] > hi)) sci_check("!Check the %s: %s=%s %s", f->units ? "unit" : "value", f->name, t, f->units ? f->units[S->unit[i]].name : "");
         if(given(i) && low_percent(i)) sci_check("%s: %s %%. A proportion? Choose (0 to 1)", f->name, t);
         if(typed(i) && !(seen >> i & 1)) snprintf(un + strlen(un), sizeof un - strlen(un), "%s%s", un[0] ? ", " : "", f->name);
     }
@@ -1225,8 +1234,9 @@ static void rows_build(void)
     rtop = 0;
     rr = malloc(256 * sizeof *rr);
     if(!rr) return;
+    lines_to_rows(0, nup);
     for(int i = 0; i < nans; i++) { rr[nrr].a = (int8_t)i; rr[nrr++].h = two_rows(i) ? 44 : 26; }
-    lines_to_rows(0, nck);
+    lines_to_rows(nup, nck);
     if(nln > nck) { rr[nrr].a = -2; rr[nrr++].h = 21; }
     lines_to_rows(nck, nln);
 #ifdef M2_HOST
