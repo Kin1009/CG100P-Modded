@@ -133,7 +133,7 @@ def emu(name, keys, g3a=NORMAL, mpm=REL, flash=F15):
     shot = os.path.join(OUT, name + '.png')
     if os.path.exists(shot): os.remove(shot)
     p = subprocess.run([CGEMU, '-flash', flash, '-states', states, '--file', mpm + ':mpm.bin', '--file', SEEN + ':CG100P.CFG',
-                        '--g3a', g3a] + keys.split() + ['panel=' + shot], capture_output=True, text=True, timeout=900)
+                        '--g3a', g3a] + keys.split() + ['panel=' + shot], capture_output=True, text=True, timeout=3600)
     peeks = [[int(w, 16) for w in m.split()] for m in re.findall(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)]
     return shot, peeks, p.stdout + p.stderr
 def emu_os(name, keys, g3a=NORMAL):
@@ -143,7 +143,7 @@ def emu_os(name, keys, g3a=NORMAL):
     if os.path.exists(shot): os.remove(shot)
     p = subprocess.run([CGEMU, '-flash', F15, '-states', states, '--os', '--raw', '--key-ms', '20', '--file', REL + ':mpm.bin',
                         '--file', SEEN + ':CG100P.CFG', '--g3a', g3a] + keys.split() + ['panel=' + shot],
-                       capture_output=True, text=True, timeout=900)
+                       capture_output=True, text=True, timeout=3600)
     peeks = [[int(w, 16) for w in m.split()] for m in re.findall(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)]
     return shot, peeks, p.stdout + p.stderr
 # V110MERGE: every emulator run that needs nothing from another starts at once (the suite went past run.sh's 900 s

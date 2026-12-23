@@ -65,6 +65,7 @@ New in 2.0.0 so far:
 - The unit circle, formula booklet and exact values in Database.
 - Undo and redo, use any answer in another app, and carry on where you left off.
 - Your own themes, made on the calculator or [as a file](docs/THEMES.md).
+- Menu, power-off and start-up animations in several styles, or [your own](docs/ANIMATIONS.md).
 
 ## Build
 

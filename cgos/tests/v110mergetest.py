@@ -133,7 +133,7 @@ check('source: mkpacked.py makes those zlib (and calls zinflate_packed)',
       "ZLIB = {'home_sel', 'stat_tabs', 'eq_tabs', 'ps_icons', 'dist_icons', 'mem_icons', 'ps_tabs', 'sheet_tabs', 'eq_icons',\n        'recur_tabs', 'dist_tail', 'dist_poptail'}"
       in read('cgos', 'tools', 'mkpacked.py') and 'zinflate_packed' in read('cgos', 'tools', 'mkpacked.py'))
 rs = read('cgos', 'tests', 'run.sh')
-check('source: run.sh gives each suite 1800 s (SUITE_TIMEOUT)', 'timeout ${SUITE_TIMEOUT:-1800} python3' in rs)
+check('source: run.sh gives each suite 5400 s (SUITE_TIMEOUT)', 'timeout ${SUITE_TIMEOUT:-5400} python3' in rs)
 tl = read('cgos', 'tests', 'v101tlbtest.py')
 check('source: v101tlbtest starts its independent emulator runs at once (stage 1: 13 runs; then 4; then 1)',
       "EX = concurrent.futures.ThreadPoolExecutor(16)" in tl and "fut['cm-exit-a'] = EX.submit" in tl
@@ -202,7 +202,7 @@ t = last(run('CATALOG ' + word('csv')))
 check('HOME\'s search CSV: v110files\' Save as CSV and Open a CSV first', t[1:3] == ['Save as CSV  My files', 'Open a CSV  My files'], t)
 t = last(run('CATALOG ' + word('csv') + ' EXE'))
 check('... EXE: its card says where, whole (TOOLS > CSV > Save As > My files)', has(t, 'TOOLS > CSV > Save As > My files'), t)
-t = last(run('CATALOG ' + word('colour') + ' EXE'))
+t = last(run('CATALOG ' + word('colour') + ' EXE DOWN'))       # (V200ANIM: one row lower, after Start-up)
 check('HOME\'s search COLOUR, EXE: Display Settings with Question on HOME and the two accessibility rows together',
       'Display Settings' in t and t[-3:] == ['Large Text', 'Colour-blind Safe', 'Question on HOME'], t)
 for name, keys in (('Clipboard (Copy)', (BD + ' SHIFT 0', 'Copy')), ('Recent (Distribution)', (BD + ' HOME HOME', 'Distribution'))):

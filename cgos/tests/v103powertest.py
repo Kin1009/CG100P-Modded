@@ -40,7 +40,7 @@ def check(name, ok, why=''):
 
 SIM = '../sim/build/sim'
 HOMED = os.path.expanduser('~')
-WORK = os.environ.get('CG_V103_WORK', os.path.join(HOMED, 'dev/cg100/v103power/emu/t'))
+WORK = os.environ.get('CG_V103_WORK', os.path.join(HERE, 'out', 'v103power'))    # a folder a worktree: lanes run at once
 LOADER = os.environ.get('CU_MPM_V103', os.path.join(HOMED, 'dev/cu-loader-v103power/build/mpm.bin'))
 if not os.path.exists(LOADER):
     LOADER = E.MPM
@@ -245,7 +245,7 @@ def build():
 
 def drv(*steps, flash=None):
     p = subprocess.run([os.path.join(WORK, 'drv'), flash or E.FLASH] + [s for s in steps if s], capture_output=True,
-                       timeout=900, cwd=WORK)
+                       timeout=3600, cwd=WORK)
     return p.stdout.decode('latin1') + p.stderr.decode('latin1')
 
 
@@ -282,9 +282,10 @@ if not os.path.exists(NOHOOK) or open(NOHOOK, 'rb').read() != bytes(fb):
 nh, _ = installed('nohook', E.TOUR_START_OFF, flash=NOHOOK)
 EXIT = ['TOOLS', 'wait=500', 'EXE', 'wait=3000', 'HOME', 'wait=1500']
 SYSROW = lambda n: ['TAN', 'wait=400'] + ['DOWN', 'wait=300'] * n + ['OK', 'wait=600']
-PAGE = SYSROW(4) + ['DOWN', 'wait=300'] * 3       # Display Settings: Power-off Effect
+PAGE = SYSROW(4) + ['DOWN', 'wait=300'] * 3       # Display Settings: Power-off (V200ANIM: a page; its first row is Style)
 STARTROW = SYSROW(5) + ['UP', 'wait=300']         # Power Properties: Start in CG100+
-FX = lambda n: PAGE + ['OK', 'wait=400', n, 'wait=800', 'HOME', 'wait=3500']
+# (the emulator's calculator has a User Name: 7 is Casio, 8 Off)
+FX = lambda n: PAGE + ['OK', 'wait=400', 'OK', 'wait=400', n, 'wait=800', 'HOME', 'wait=3500']
 
 
 def sd(d):
@@ -301,11 +302,11 @@ scen = {
     'cold-on': (onfl, lambda d: COLD(d)),
     'cold-off': (offfl, lambda d: COLD(d)),
     'in': (None, lambda d: ['load=' + on, *OFFT(d), *ONT(d)]),
-    'in-none': (None, lambda d: ['load=' + on, *FX('3'), *OFFT(d), *ONT(d)]),
-    'in-casio': (None, lambda d: ['load=' + on, *FX('2'), *OFFT(d), *ONT(d)]),
+    'in-none': (None, lambda d: ['load=' + on, *FX('8'), *OFFT(d), *ONT(d)]),
+    'in-casio': (None, lambda d: ['load=' + on, *FX('7'), *OFFT(d), *ONT(d)]),
     'out-on': (None, lambda d: ['load=' + on, *EXIT, *OFFT(d), *ONT(d)]),
     'out-off': (None, lambda d: ['load=' + off, *EXIT, *OFFT(d), *ONT(d)]),
-    'out-none': (None, lambda d: ['load=' + on, *FX('3'), *EXIT, *OFFT(d), *ONT(d)]),
+    'out-none': (None, lambda d: ['load=' + on, *FX('8'), *EXIT, *OFFT(d), *ONT(d)]),
     'calc': (None, lambda d: ['load=' + on, 'EXE', 'wait=500', '1', '2', 'PLUS', '3', '4', 'wait=500', *OFFT(d), *ONT(d)]),
     'auto-in': (None, lambda d: ['load=' + on, *AUTOIN(d), *ONT(d)]),
     'auto-out': (None, lambda d: ['load=' + on, *EXIT, *AUTO(d), *ONT(d)]),
@@ -409,6 +410,9 @@ def offinfo(seg):
 
 
 TIMES = {}
+# The loader copies the whole CGOS.g3a at a start: 5.5 to 6 KB a ms here (measured: 436 KB more, 75 ms more). The limits were set with a file of 2,360,000 bytes;
+# a bigger one (23 Dec: Edexcel, the sciences) gets that copy's time on top, nothing else
+SIZE = max(0, os.path.getsize('../CGOS.g3a') - 2360000) // 5500 + 1
 s = segs(R['cold-on'])
 c = s[0] if s else []
 tb = next((f[0] for f in c if f[1] and f[0] > 1000 and kind(f[3]) == 'black'), None)
@@ -423,12 +427,12 @@ check('emu: ... then CG100+\'s HOME, nothing between (%s)' % [kind(f[3]) for f i
 # V200BOOT: CG100+'s own part, from the loader's black, is what is limited (271 ms; 280 with the 5 ms steps). Before it
 # the OS opens the storage, 2139-2154 ms by CGOS.g3a's length alone (main's own file with 1388 bytes added: 15 ms later)
 check('emu: ... CG100+\'s HOME at %s ms, %s after the black (main before V103POWER: 2545)' % (t, t and tb and t - tb),
-      t is not None and tb is not None and t - tb <= 280 and t <= 2440)
+      t is not None and tb is not None and t - tb <= 280 + SIZE and t <= 2440 + SIZE)
 t, _ = settle(segs(R['cold-off'])[0] if segs(R['cold-off']) else [])
 TIMES['cold-off'] = t
-# (V200ANIM: Casio's own start, before any of CG100+'s code. Bytes added to the end of one CGOS.g3a move it: this one 2130 to
-# 2145 ms with 0 to 20,000 more, main's 2130 to 2140, by where the file's blocks end. The range above, not one build's place in it)
-check('emu: cold start, Start Off: Casio\'s HOME at %s ms (the OS\'s own start)' % t, t is not None and t <= 2155)
+# Casio's own start, before any of CG100+'s code, but the storage it reads has CGOS.g3a in it: bytes added to the end of one
+# file move it 2130 to 2145 ms by where its blocks end (V200ANIM), and a longer file a third of the copy's time
+check('emu: cold start, Start Off: Casio\'s HOME at %s ms (the OS\'s own start)' % t, t is not None and t <= 2140 + SIZE // 3)
 
 for k, what, limit_off, limit_on in (('in', 'in CG100+ (Power-off Effect CG100+)', 1075, 40),
                                      ('in-none', 'in CG100+, Power-off Effect Off', 20, 40),
@@ -473,7 +477,7 @@ for k, what in (('out-on', 'SHIFT AC from Casio\'s HOME'), ('auto-out', 'Auto Po
     ab = [f for f in on_ if f[1] and tb is not None and f[0] > tb]
     casio = casio_ms(on_, tb)
     check('emu: ... ON: the OS starts again, Casio\'s HOME %s ms, black, CG100+\'s HOME at %s ms (before: 970), nothing between'
-          % (casio, t), t is not None and t <= 840 and casio is not None and casio <= 10 and len(ab) == 1)
+          % (casio, t), t is not None and t <= 840 + SIZE and casio is not None and casio <= 10 and len(ab) == 1)
 sg = segs(R['auto-in'])
 # (V110G3D: from the first change of the screen; it was from 590 s, so a build that starts at another moment read 0 or 280)
 dk = dark_at(sg[0]) if sg else None

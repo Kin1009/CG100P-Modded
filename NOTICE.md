@@ -10,6 +10,8 @@ source as built: [khicas-cg100](https://github.com/PointOfPressure/khicas-cg100)
 
 Exceptions:
 - `cgos/mpy/` is MicroPython 1.9.4 (MIT, `cgos/mpy/LICENSE`) with changes (`cgos/mpy/CHANGES`), the interpreter of the Python app.
+- `cgos/src/namefont.c` holds letters of Inter by Rasmus Andersson (SIL Open Font License 1.1, `docs/licences/Inter-OFL.txt`),
+  used by the power-off picture with the User Name.
 - `cgos/assets/` holds reproductions of CASIO's OS artwork (HOME icons, tabs, status bar pieces), and many files under
   `cgos/tests/` and `docs/shots/` are screenshots of CASIO's OS taken for pixel comparison. They are © CASIO COMPUTER CO., LTD. and are
   **not** covered by the licences above. They're here so CG100+ can match the real calculator.
