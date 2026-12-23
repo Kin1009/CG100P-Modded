@@ -127,6 +127,9 @@ enum {
        before, 3 Your Screen, 4 Theme, 5 Minimal, 6 Name, 7 Your Own), SI_OFFFX its Effect (FX_*: 0 CRT, as before).
        Start-up Animation: 0 None, the default, 1 CG100+, 2 Fade, 3 CRT, 4 Your Own. Appended */
     SI_OFFFX, SI_STARTANIM,
+    /* V200STOP: Calculate's SETTINGS > EXE on Old Line: EXE on a lit calculation of the history: 0 Copy, the default:
+       into the input line, as OK does; 1 Work Out Again: Casio's way. + on only. Appended: older files load as Copy */
+    SI_OLDEXE,
     SI_COUNT
 };
 
