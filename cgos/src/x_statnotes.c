@@ -1,7 +1,8 @@
 /* CG100+ (STW1): statistics sentences (see x_statnotes.h). One table of
    sentence templates (%1 ... %6 are slots, %% a percent sign; a leading # is a
-   heading, a leading + a row without a number); each screen's function fills the
-   slots with its own numbers and shows the list in the Working viewer. Wording
+   heading, + a row without a number, set in, ~ one that is not set in); each
+   screen's function fills the slots with its own numbers and shows the list in
+   the Working viewer. Wording
    follows the AQA 7357 and OCR H645 mark schemes, including what they refuse:
    never "the data are Normal" (always the population), never "reduces bias" alone. */
 #include "os.h"
@@ -42,68 +43,93 @@ bool gt_ask_number(char const *label, double *v, int first, void (*under)(void))
 //--- The sentences ------------------------------------------------------------------
 
 #define NOTES(X) \
-    X(HD_GIVEN,  "#In the question:") \
     X(HD_ASSUME, "#Assume (say it in context):") \
-    X(HD_FAIL,   "#Why it may not hold:") \
-    X(HD_NUM,    "#Numbers:") \
     X(HD_DATA,   "#Statistics' last data:") \
-    X(HD_CHECK,  "#Check:") \
     X(HD_LEVEL,  "#Significance level:") \
     X(HD_CLEVEL, "#Confidence level:") \
-    /* PG08 Binomial */ \
-    X(B_FIXED,   "A fixed number of trials, n=%1") \
-    X(B_TWO,     "Each trial: ___ or not ___") \
-    X(B_INDEP,   "One ___ is independent of another") \
-    X(B_CONST,   "P(___) stays %1 from trial to trial") \
-    X(B_FAIL1,   "One ___ may affect the next") \
-    X(B_FAIL2,   "P(___) may change, e.g. over time") \
-    X(B_MEAN,    "Mean np=%1" TM "%2=%3") \
-    X(B_VAR,     "Variance np(1-p)=%1" TM "%2" TM "%3=%4") \
-    X(B_BACK,    "+So 1-p=variance" DV "mean, p=1-variance" DV "mean") \
-    X(B_SD,      "Standard deviation " RT "(np(1-p))=" RT "%1=%2") \
-    X(B_POIS,    "n large, p small, so Po(%1) approximates it") \
-    X(B_NORM,    "np>5 and n(1-p)>5, so N(%1, %2) approximates it (continuity correction)") \
-    X(B_DM,      "np=%1, " XB "=%2: %3") \
-    X(B_DV,      "np(1-p)=%1, s" SQ "=%2: %3") \
-    X(B_DFITY,   "Both close, so B(%1, %2) may be suitable") \
-    X(B_DFITN,   "Not both close, so B(%1, %2) may not be suitable") \
-    /* PG08 Poisson */ \
-    X(P_RIA,     "___ occur randomly, independently and at a uniform average rate") \
-    X(P_RATE,    "Rate %1 per ___; in t ___: Po(%1t)") \
-    X(P_FAIL1,   "___ may come in clusters (not independent)") \
-    X(P_FAIL2,   "The rate may vary, e.g. with the time of day") \
-    X(P_MV,      "Mean = variance = %1") \
-    X(P_DMV,     XB "=%1, s" SQ "=%2: %3") \
-    X(P_FITY,    "Mean close to variance, so Poisson may be suitable") \
-    X(P_FITN,    "Mean not close to variance, so Poisson may not be suitable") \
-    /* PG08 Normal */ \
-    X(N_CONT,    "___ is continuous") \
-    X(N_SYM,     "Symmetrical about " MU "=%1: mean = median") \
-    X(N_INFL,    "Points of inflection: %1 and %2, at " MU "-" SG " and " MU "+" SG " (the steepest points)") \
-    X(N_2S,      "About 95% within 2" SG " of " MU ": %1 to %2") \
-    X(N_3S,      "Nearly all within 3" SG " of " MU ": %1 to %2") \
-    X(N_NEG,     MU "-3" SG "<0: P(X<0)=%1; not suitable if ___ cannot be negative") \
-    X(N_EQ,      "P(X=a)=0 and P(X" NE "a)=1, so P(X<a)=P(X" LE "a)") \
-    X(N_LO,      "Lower %1 is %2" SG " below " MU) \
-    X(N_HI,      "Upper %1 is %2" SG " above " MU) \
-    X(N_RANGE,   "P(%1<X<%2)=%3") \
-    X(N_R95,     "About 2" SG " each side, about 95% inside, so Normal may be suitable") \
-    X(N_R3,      "Beyond 3" SG ", so Normal may not be suitable") \
-    X(N_DS,      "+" XB "=%1, s=%2, min=%3, max=%4") \
-    X(N_DZ,      "min is %1s below " XB ", max is %2s above") \
-    X(N_D2,      XB "-2s to " XB "+2s: %1 to %2") \
-    X(N_D3,      XB "-3s to " XB "+3s: %1 to %2") \
-    X(N_DNEG,    XB "-%1s<0 but no value is negative: a Normal model gives impossible negative values") \
-    X(N_DFITY,   "min and max within " XB "-3s to " XB "+3s, so Normal may be suitable") \
-    X(N_DFITN,   "%1 is outside " XB "-3s to " XB "+3s, so Normal may not be suitable") \
-    X(N_DMED,    "Mean %1, median %2: %3") \
-    /* PG08 Geometric */ \
-    X(G_UNTIL,   "Trials repeated until the first ___") \
-    X(G_INDEP,   "One trial is independent of another") \
-    X(G_CONST,   "P(___) stays %1 every trial") \
-    X(G_FAIL,    "___ may learn from a failure, so p changes") \
-    X(G_MEAN,    "Mean 1/p=%1") \
-    X(G_MODE,    "P(X=1)=p is the largest: the mode is 1") \
+    /* V200BINOM: Distribution > TOOLS > Mean and Variance (~ a plain row), When to Use It, Approximations */ \
+    X(B_MEAN,    "~Mean = np = %1" TM "%2 = %3") \
+    X(B_VAR,     "~Variance = np(1-p) = %1" TM "%2" TM "%3 = %4") \
+    X(M_SD,      "~Standard deviation = " RT "variance = " RT "%1 = %2") \
+    X(HD_BACK,   "#Mean and variance given, find n and p:") \
+    X(B_BACK,    "~1-p = variance" DV "mean, so p = 1-variance" DV "mean") \
+    X(B_BACKN,   "~n = mean" DV "p") \
+    X(P_MEAN,    "~Mean = \xe6\x4a = %1") \
+    X(P_VAR,     "~Variance = \xe6\x4a = %1, the same as the mean") \
+    X(N_MEAN,    "~Mean = " MU " = %1") \
+    X(N_VAR,     "~Variance = " SG SQ " = %1" SQ " = %2") \
+    X(N_SD,      "~Standard deviation = " SG " = %1") \
+    X(HD_CURVE,  "#On the curve:") \
+    X(N_SYM,     "~Symmetrical about " MU " = %1: mean = median") \
+    X(N_INFL,    "~Points of inflection: %1 and %2, at " MU "-" SG " and " MU "+" SG " (the steepest points)") \
+    X(N_2S,      "~About 95% within 2" SG " of " MU ": %1 to %2") \
+    X(N_3S,      "~Nearly all within 3" SG " of " MU ": %1 to %2") \
+    X(N_EQ,      "~P(X=a) = 0 and P(X" NE "a) = 1, so P(X<a) = P(X" LE "a)") \
+    X(G_MEAN,    "~Mean = 1" DV "p = 1" DV "%1 = %2") \
+    X(G_VAR,     "~Variance = (1-p)" DV "p" SQ " = %1" DV "%2" SQ " = %3") \
+    X(G_MODE,    "~Most likely value: X = 1, since P(X=1) = p is the largest") \
+    X(HD_USE,    "#Use it when all of these are true:") \
+    X(HD_SAY,    "#Say it about the question. Example:") \
+    X(HD_FAILS,  "#Why it might not be true:") \
+    X(B_FIXED,   "The number of trials is fixed at %1") \
+    X(B_TWO,     "Each trial has two outcomes: success or failure") \
+    X(B_INDEP,   "The trials are independent: one does not affect another") \
+    X(B_CONST,   "The probability of success is the same every time: p = %1") \
+    X(B_EX,      "~Seeds are planted, and X is how many grow") \
+    X(B_EX1,     "+The number of seeds planted is fixed") \
+    X(B_EX2,     "+Each seed grows or does not grow") \
+    X(B_EX3,     "+Whether one seed grows does not affect the others") \
+    X(B_EX4,     "+The probability of growing is the same for every seed") \
+    X(B_FAIL1,   "~Seeds close together may affect each other") \
+    X(B_FAIL2,   "~Old seeds may be less likely to grow, so p is not the same") \
+    X(B_POIS,    "~n is large and p is small, so use Po(np) = Po(%1)") \
+    X(B_NORM,    "~np = %1 and n(1-p) = %2, both more than 5") \
+    X(B_NORMU,   "~So use N(np, np(1-p)) = N(%1, %3)") \
+    X(B_CC,      "~Continuity correction: P(X" LE "a) becomes P(Y<a+0.5), and P(X" GE "a) becomes P(Y>a-0.5)") \
+    X(B_DM,      "~np = %1, " XB " = %2: %3") \
+    X(B_DV,      "~np(1-p) = %1, s" SQ " = %2: %3") \
+    X(B_DFITY,   "~Both close, so B(%1, %2) may be suitable") \
+    X(B_DFITN,   "~Not both close, so B(%1, %2) may not be suitable") \
+    X(P_COUNT,   "X counts how many times something happens in a fixed time or space") \
+    X(P_ONE,     "It happens one at a time, at random") \
+    X(P_INDEP,   "They are independent: one does not affect another") \
+    X(P_RATE,    "The average rate stays the same at %1 (for t times as long, use %1t)") \
+    X(P_EX,      "~X is the number of calls to an office in an hour") \
+    X(P_EX1,     "+Calls come one at a time, at random") \
+    X(P_EX2,     "+One call does not make another more or less likely") \
+    X(P_EX3,     "+The average number of calls an hour stays the same") \
+    X(P_FAIL,    "~Some hours are busier, so the average rate changes") \
+    X(P_DMV,     "~" XB " = %1, s" SQ " = %2: %3") \
+    X(P_FITY,    "~Mean close to variance, so Poisson may be suitable") \
+    X(P_FITN,    "~Mean not close to variance, so Poisson may not be suitable") \
+    X(N_CONT,    "X is measured, so it can take any value (continuous)") \
+    X(N_BELL,    "It is symmetrical, with most values near the mean") \
+    X(N_IN3,     "Nearly all values are within 3" SG " of the mean: %1 to %2") \
+    X(N_EX,      "~X is the height of a plant") \
+    X(N_EX1,     "+Height is continuous") \
+    X(N_EX2,     "+A histogram of the heights is roughly a symmetrical bell shape") \
+    X(N_FAIL,    "~A few very tall plants would make it skewed, not symmetrical") \
+    X(N_NEG,     "~Here " MU "-3" SG "<0 and P(X<0) = %1: not suitable if X cannot be negative") \
+    X(HD_RANGE,  "#The values typed, %1 to %2:") \
+    X(N_LO,      "~Lower %1 is %2" SG " below " MU) \
+    X(N_HI,      "~Upper %1 is %2" SG " above " MU) \
+    X(N_RANGE,   "~P(%1<X<%2) = %3") \
+    X(N_R95,     "~About 2" SG " each side, about 95% inside, so Normal may be suitable") \
+    X(N_R3,      "~Beyond 3" SG ", so Normal may not be suitable") \
+    X(N_DS,      "~" XB " = %1, s = %2, min = %3, max = %4") \
+    X(N_DZ,      "~min is %1s below " XB ", max is %2s above") \
+    X(N_D2,      "~" XB "-2s to " XB "+2s: %1 to %2") \
+    X(N_D3,      "~" XB "-3s to " XB "+3s: %1 to %2") \
+    X(N_DNEG,    "~" XB "-%1s<0 but no value is negative: a Normal model gives impossible negative values") \
+    X(N_DFITY,   "~min and max within " XB "-3s to " XB "+3s, so Normal may be suitable") \
+    X(N_DFITN,   "~%1 is outside " XB "-3s to " XB "+3s, so Normal may not be suitable") \
+    X(N_DMED,    "~Mean %1, median %2: %3") \
+    X(G_UNTIL,   "Trials are repeated until the first success, and X is how many it takes") \
+    X(G_EX,      "~X is the number of rolls of a dice until the first 6") \
+    X(G_EX1,     "+Each roll is a 6 or not a 6") \
+    X(G_EX2,     "+One roll does not affect the next") \
+    X(G_EX3,     "+The probability of a 6 is the same every roll") \
+    X(G_FAIL,    "~Someone throwing at a target gets better with practice, so p changes") \
     /* PG08 tests and intervals */ \
     X(T_RAND,    "A random sample of ___") \
     X(T_RAND2,   "Two independent random samples of ___") \
@@ -263,13 +289,13 @@ static void add_raw(char const *s)
     lines[nl++] = c;
 }
 
-/* template id with the slots put in: "1. ..." numbered, # a heading, + a plain row */
+/* template id with the slots put in: "1. ..." numbered, # a heading, + and ~ plain rows */
 static void say(int id)
 {
     char out[200];
     int o = 0;
     char const *t = tpl[id];
-    if(*t == '#') t++;
+    if(*t == '#' || *t == '~') t++;
     else if(*t == '+') { t++; o = snprintf(out, sizeof out, "   "); }
     else o = snprintf(out, sizeof out, "%d. ", ++numbered);
     for(; *t && o < (int)sizeof out - 1; t++) {
@@ -324,84 +350,92 @@ static bool have_data(void)
     return stat_vars[SV_N] > 0;
 }
 
-//--- PG08: Distribution > Tools > Conditions -------------------------------------------
+//--- V200BINOM: Distribution > TOOLS > Mean and Variance, When to Use It, Approximations ----
 
-void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range)
+static void say_sd(double v) { setn(1, v, 6); setn(2, sqrt(v), 6); say(M_SD); }
+
+static void mean_variance(int d, double const *p)
 {
-    char top[64], title[40];
-    reset();
     if(d == D_BINOMIAL) {
-        double n = p[0], pr = p[1], m = n * pr, v = n * pr * (1 - pr);
-        setn(1, n, 10); setn(2, pr, 10);
-        snprintf(top, sizeof top, "X~B(%s, %s)", slot[0], slot[1]);
-        say(HD_GIVEN);
-        say(B_FIXED);
-        say(B_TWO);
-        say(HD_ASSUME);
-        say(B_INDEP);
-        setn(1, pr, 10);
-        say(B_CONST);
-        say(HD_FAIL);
-        say(B_FAIL1);
-        say(B_FAIL2);
-        say(HD_NUM);
-        /* "show that" questions give the value: the numbers put in are the mark (n, p as lines 1 and 4) */
-        setn(1, n, 10); setn(2, pr, 10); setn(3, m, 6); say(B_MEAN);
+        double n = p[0], pr = p[1], v = n * pr * (1 - pr);
+        /* "show that" questions give the value: the numbers put in are the mark */
+        setn(1, n, 10); setn(2, pr, 10); setn(3, n * pr, 6); say(B_MEAN);
         setn(3, 1 - pr, 10); setn(4, v, 6); say(B_VAR);
-        /* questions give the mean and variance and ask for p: variance / mean is 1-p, not p (Nov21 Q11 prints 0.64,
-           144/225, as a wrong choice). In letters: there n and p are the unknowns, so the form has no numbers for it */
+        if(v >= 0) say_sd(v);
+        /* questions give the mean and variance and ask for p: variance / mean is 1-p, not p */
+        say(HD_BACK);
         say(B_BACK);
-        /* questions ask for the standard deviation: the variance line's number, square-rooted */
-        if(v >= 0) { setn(1, v, 6); setn(2, sqrt(v), 6); say(B_SD); }
-        if(n >= 50 && pr <= 0.1) { setn(1, m, 6); say(B_POIS); }
-        if(m > 5 && n * (1 - pr) > 5) { setn(1, m, 6); setn(2, v, 6); say(B_NORM); }
-        if(have_data()) {
-            double xm = stat_vars[SV_XM], s2 = stat_vars[SV_SX] * stat_vars[SV_SX];
-            say(HD_DATA);
-            bool a = close_to(m, xm), b = close_tol(v, s2, 0.25);
-            setn(1, m, 6); setn(2, xm, 6); sets(3, a ? "close" : "not close"); say(B_DM);
-            setn(1, v, 6); setn(2, s2, 6); sets(3, b ? "close" : "not close"); say(B_DV);
-            setn(1, n, 10); setn(2, pr, 10);
-            say(a && b ? B_DFITY : B_DFITN);
-        }
-        snprintf(title, sizeof title, "Conditions: Binomial");
+        say(B_BACKN);
     }
     else if(d == D_POISSON) {
-        double l = p[0];
-        setn(1, l, 10);
-        snprintf(top, sizeof top, "X~Po(%s)", slot[0]);
-        say(HD_ASSUME);
-        say(P_RIA);
-        say(P_RATE);
-        say(HD_FAIL);
-        say(P_FAIL1);
-        say(P_FAIL2);
-        say(HD_NUM);
-        say(P_MV);
-        if(have_data()) {
-            double xm = stat_vars[SV_XM], s2 = stat_vars[SV_SX] * stat_vars[SV_SX];
-            bool a = close_tol(xm, s2, 0.25);
-            say(HD_DATA);
-            setn(1, xm, 6); setn(2, s2, 6); sets(3, a ? "close" : "not close"); say(P_DMV);
-            say(a ? P_FITY : P_FITN);
-        }
-        snprintf(title, sizeof title, "Conditions: Poisson");
+        setn(1, p[0], 10); say(P_MEAN); say(P_VAR);
+        if(p[0] >= 0) say_sd(p[0]);
     }
     else if(d == D_NORMAL) {
         double m = p[0], s = p[1];
-        setn(1, m, 10); setn(2, s, 10);
-        snprintf(top, sizeof top, "X~N(%s, %s" SQ ")", slot[0], slot[1]);
-        say(HD_CHECK);
-        say(N_CONT);
+        setn(1, m, 10); say(N_MEAN);
+        setn(1, s, 10); setn(2, s * s, 10); say(N_VAR);
+        say(N_SD);
+        say(HD_CURVE);
         setn(1, m, 10); say(N_SYM);
         /* questions ask to label mu+sigma on a drawn curve: the mark schemes place it at the point of inflection */
         setn(1, m - s, 6); setn(2, m + s, 6); say(N_INFL);
         setn(1, m - 2 * s, 6); setn(2, m + 2 * s, 6); say(N_2S);
         setn(1, m - 3 * s, 6); setn(2, m + 3 * s, 6); say(N_3S);
-        if(s > 0 && m - 3 * s < 0) { setn(1, phi(-m / s), 4); say(N_NEG); }
         say(N_EQ);
+    }
+    else if(d == D_GEOMETRIC && p[0] > 0) {
+        double pr = p[0], v = (1 - pr) / (pr * pr);
+        setn(1, pr, 10); setn(2, 1 / pr, 6); say(G_MEAN);
+        setn(1, 1 - pr, 10); setn(2, pr, 10); setn(3, v, 6); say(G_VAR);
+        say_sd(v);
+        say(G_MODE);
+    }
+}
+
+static void when_to_use(int d, double const *p, double lo, double hi, bool range)
+{
+    double xm = 0, sx = 0;
+    bool data = have_data();
+    if(data) { xm = stat_vars[SV_XM]; sx = stat_vars[SV_SX]; }
+    say(HD_USE);
+    if(d == D_BINOMIAL) {
+        double n = p[0], pr = p[1], m = n * pr, v = n * pr * (1 - pr);
+        setn(1, n, 10); say(B_FIXED); say(B_TWO); say(B_INDEP);
+        setn(1, pr, 10); say(B_CONST);
+        say(HD_SAY); say(B_EX); say(B_EX1); say(B_EX2); say(B_EX3); say(B_EX4);
+        say(HD_FAILS); say(B_FAIL1); say(B_FAIL2);
+        if(data) {
+            say(HD_DATA);
+            bool a = close_to(m, xm), b = close_tol(v, sx * sx, 0.25);
+            setn(1, m, 6); setn(2, xm, 6); sets(3, a ? "close" : "not close"); say(B_DM);
+            setn(1, v, 6); setn(2, sx * sx, 6); sets(3, b ? "close" : "not close"); say(B_DV);
+            setn(1, n, 10); setn(2, pr, 10);
+            say(a && b ? B_DFITY : B_DFITN);
+        }
+    }
+    else if(d == D_POISSON) {
+        say(P_COUNT); say(P_ONE); say(P_INDEP);
+        setn(1, p[0], 10); say(P_RATE);
+        say(HD_SAY); say(P_EX); say(P_EX1); say(P_EX2); say(P_EX3);
+        say(HD_FAILS); say(P_FAIL);
+        if(data) {
+            bool a = close_tol(xm, sx * sx, 0.25);
+            say(HD_DATA);
+            setn(1, xm, 6); setn(2, sx * sx, 6); sets(3, a ? "close" : "not close"); say(P_DMV);
+            say(a ? P_FITY : P_FITN);
+        }
+    }
+    else if(d == D_NORMAL) {
+        double m = p[0], s = p[1];
+        say(N_CONT); say(N_BELL);
+        setn(1, m - 3 * s, 6); setn(2, m + 3 * s, 6); say(N_IN3);
+        say(HD_SAY); say(N_EX); say(N_EX1); say(N_EX2);
+        say(HD_FAILS); say(N_FAIL);
+        if(s > 0 && m - 3 * s < 0) { setn(1, phi(-m / s), 4); say(N_NEG); }
         if(range && s > 0) {
             double zl = (m - lo) / s, zh = (hi - m) / s;
+            setn(1, lo, 10); setn(2, hi, 10); say(HD_RANGE);
             setn(1, lo, 10); setn(2, zl, 3); say(N_LO);
             setn(1, hi, 10); setn(2, zh, 3); say(N_HI);
             setn(1, lo, 10); setn(2, hi, 10); setn(3, phi((hi - m) / s) - phi((lo - m) / s), 4);
@@ -409,8 +443,7 @@ void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range
             if(zl > 1.6 && zl < 2.4 && zh > 1.6 && zh < 2.4) say(N_R95);
             else if(zl > 3.5 || zh > 3.5) say(N_R3);
         }
-        if(have_data()) {
-            double xm = stat_vars[SV_XM], sx = stat_vars[SV_SX];
+        if(data) {
             double mn = stat_vars[SV_MINX], mx = stat_vars[SV_MAXX], md = stat_vars[SV_MED];
             say(HD_DATA);
             setn(1, xm, 6); setn(2, sx, 6); setn(3, mn, 6); setn(4, mx, 6); say(N_DS);
@@ -435,24 +468,49 @@ void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range
                     ? "roughly symmetrical" : "may be skewed");
             say(N_DMED);
         }
-        snprintf(title, sizeof title, "Conditions: Normal");
     }
-    else if(d == D_GEOMETRIC) {
-        double pr = p[0];
-        setn(1, pr, 10);
-        snprintf(top, sizeof top, "X~Geo(%s)", slot[0]);
-        say(HD_ASSUME);
-        say(G_UNTIL);
-        say(G_INDEP);
-        say(G_CONST);
-        say(HD_FAIL);
-        say(G_FAIL);
-        say(HD_NUM);
-        if(pr > 0) { setn(1, 1 / pr, 6); say(G_MEAN); }
-        say(G_MODE);
-        snprintf(title, sizeof title, "Conditions: Geometric");
+    else {
+        say(G_UNTIL); say(B_TWO); say(B_INDEP);
+        setn(1, p[0], 10); say(B_CONST);
+        say(HD_SAY); say(G_EX); say(G_EX1); say(G_EX2); say(G_EX3);
+        say(HD_FAILS); say(G_FAIL);
     }
-    else return;
+}
+
+/* the binomial by a Poisson (n large, p small) or a Normal (np, n(1-p) > 5) */
+static bool by_poisson(double n, double p) { return n >= 50 && p <= 0.1 && p > 0; }
+static bool by_normal(double n, double p) { return n * p > 5 && n * (1 - p) > 5; }
+static bool has_approx(int d, double const *p) { return d == D_BINOMIAL && (by_poisson(p[0], p[1]) || by_normal(p[0], p[1])); }
+
+int sn_dist_rows(int d, double const *p, popitem_t *it)
+{
+    if(!os_extras || d > D_GEOMETRIC) return 0;
+    it[0] = (popitem_t){ "Mean and Variance", NULL, 0 };
+    it[1] = (popitem_t){ "When to Use It", NULL, 0 };
+    if(!has_approx(d, p)) return 2;
+    it[2] = (popitem_t){ "Approximations", NULL, 0 };
+    return 3;
+}
+
+void sn_dist_page(int page, int d, double const *p, double lo, double hi, bool range)
+{
+    static char const *const name[4] = { [D_BINOMIAL] = "Binomial", [D_NORMAL] = "Normal", [D_POISSON] = "Poisson", [D_GEOMETRIC] = "Geometric" };
+    static char const *const what[3] = { "Mean and Variance", "When to Use", "Approximations" };
+    char top[64], title[48];
+    if(d > D_GEOMETRIC) return;
+    reset();
+    setn(1, p[0], 10); setn(2, p[1], 10);
+    if(d == D_BINOMIAL) snprintf(top, sizeof top, "X~B(%s, %s)", slot[0], slot[1]);
+    else if(d == D_NORMAL) snprintf(top, sizeof top, "X~N(%s, %s" SQ ")", slot[0], slot[1]);
+    else snprintf(top, sizeof top, d == D_POISSON ? "X~Po(%s)" : "X~Geo(%s)", slot[0]);
+    if(page == 0) mean_variance(d, p);
+    else if(page == 1) when_to_use(d, p, lo, hi, range);
+    else {
+        double m = p[0] * p[1];
+        if(by_poisson(p[0], p[1])) { setn(1, m, 6); say(B_POIS); }
+        if(by_normal(p[0], p[1])) { setn(1, m, 6); setn(2, p[0] - m, 6); setn(3, m * (1 - p[1]), 6); say(B_NORM); say(B_NORMU); say(B_CC); }
+    }
+    snprintf(title, sizeof title, "%s: %s", what[page], name[d]);
     show(title, top);
 }
 

@@ -13,7 +13,7 @@
 
 /* the question types, in the order of the list (catalog.c's SC_SOLVE rows and x_eqx.c's sforms[]) */
 /* V1SOLVE2: the new types after each group's first ones (pure, statistics, mechanics) */
-enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_PARTS, XS_SUBST, XS_ROOT, XS_VECT,
+enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_COEF, XS_PARTS, XS_SUBST, XS_ROOT, XS_VECT,
        XS_IMPLICIT, XS_PARAM, XS_RFORM, XS_TRIANGLE, XS_SECTOR, XS_DE, XS_RATES, XS_MODEL,
        XS_OPT, XS_CIRCLE, XS_CHORD, XS_PERR, XS_SEQ,         /* V110MATHS1 */
        XS_BTEST, XS_NTEST, XS_COND, XS_NORMAL, XS_BDIST, XS_CORR,

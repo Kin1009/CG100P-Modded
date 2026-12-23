@@ -47,6 +47,7 @@ value_t ev_vars[29];
    own variable (\xe5\x51, Seq(, \xe6\xbb, d/dx, FMin() is bound and is not one of them */
 static bool lt_on;
 static uint32_t lt_read, lt_bound;
+__attribute__((noinline, cold)) static void lt_saw(int v) { if(!(lt_bound >> v & 1)) lt_read |= 1u << v; }
 uint32_t ev_bind(int var) { uint32_t was = lt_bound; if(var >= 0) lt_bound |= 1u << var; return was; }
 void ev_unbind(uint32_t was) { lt_bound = was; }
 value_t ev_ans;
@@ -968,8 +969,29 @@ static value_t primary(void)
     if(!strncmp(p, "Ans", 3)) { p += 3; return ev_ans; }
     if(*p == 'e') { p++; return inexact(M_E); }
     int len, vi = var_index(p, &len);
-    if(vi >= 0) { p += len; if(lt_on && !(lt_bound >> vi & 1)) lt_read |= 1u << vi; return ev_vars[vi]; }
+    if(vi >= 0) { p += len; if(__builtin_expect(lt_on, 0)) lt_saw(vi); return ev_vars[vi]; }
     return number();
+}
+
+/* V200BINOM: the letters the line s reads from memory (bit 0-25 A-Z, 26 x, 27 theta, 28 r), its names read as primary() reads them */
+uint32_t ev_letters_in(char const *s)
+{
+    char const *save = p;
+    uint32_t seen = 0;
+    for(p = s; *p; ) {
+        int len = 0, vi;
+        for(unsigned i = 0; i < sizeof fns / sizeof *fns && !len; i++)
+            if(!strncmp(p, fns[i].name, strlen(fns[i].name))) len = (int)strlen(fns[i].name);
+        for(int i = 0; i < next_ext; i++)
+            if(ext[i].len > len && !strncmp(p, ext[i].name, ext[i].len)) len = ext[i].len;
+        static char const *const own[] = { "sigma(", "deriv(", "integ(", "pi", "Ans", "deg" };
+        for(unsigned i = 0; i < sizeof own / sizeof *own && !len; i++)
+            if(!strncmp(p, own[i], strlen(own[i]))) len = (int)strlen(own[i]);
+        if(!len && (vi = var_index(p, &len)) >= 0) seen |= 1u << vi;
+        p += len > 0 ? len : 1;
+    }
+    p = save;
+    return seen;
 }
 
 /* Postfix: the sexagesimal mark, a°b°c° = a + b/60 + c/3600; n! */

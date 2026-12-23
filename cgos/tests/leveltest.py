@@ -35,7 +35,7 @@ def casio(v): return ('%.9g' % v)[:10]
 ZS, PS = casio(Z), casio(P2)                    # 2.10090851, 0.03564899
 
 # Q17 by the Distribution route: B(25, 0.7), Tools > Hypothesis Test, H1 p>, x 21, Level 0.025, Execute
-Q17 = ('HOME 3 OK DOWN DOWN DOWN 2 5 EXE 0 DOT 7 EXE TOOLS DOWN DOWN OK OK 3 DOWN DOWN 2 1 EXE'
+Q17 = ('HOME 3 OK DOWN DOWN DOWN 2 5 EXE 0 DOT 7 EXE TOOLS DOWN DOWN DOWN OK OK 3 DOWN DOWN 2 1 EXE'
        ' DOWN 0 DOT 0 2 5 EXE NEXTTAB IDLE')
 # Q14(b): HOME (its cursor still on Distribution) > Statistics > Setup > Hypothesis Test, Data: Variable,
 # mu: not= ("has changed"), mu0 24500, sigma 5200, x-bar 641520/24, n 24

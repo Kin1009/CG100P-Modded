@@ -497,12 +497,20 @@ static int wv_break_before(expr_t const *e, int i)
 {
     if(i <= 0 || i >= e->n) return 0;
     item_t const *p = &e->it[i - 1], *it = &e->it[i];
+    #define IS(k, c) (e->it[k].kind == IT_CHAR && e->it[k].code == (c))
+    if(IS(i - 1, '(')) return 0;                            /* V200BINOM: never (|-3x), nor a line of "+..." alone; */
+    if(i + 1 < e->n && IS(i, '+') && IS(i + 1, '.')) return 0;
     bool op = it->kind == IT_CHAR && (it->code == '+' || it->code == 0x99 || it->code == 0x87 || it->code == '-' || it->code == '='
                                       || it->code == 0x10 || it->code == 0x12 || it->code == '<' || it->code == '>');
     if(p->kind == IT_CHAR && p->code == ',') return 3;
     if(p->kind == IT_CHAR && p->code == ' ' && i >= 2 && e->it[i - 2].kind == IT_CHAR && e->it[i - 2].code == ',') return 3;
     if(op && p->kind == IT_CHAR && p->code == ' ') return 2;
-    if(op && i > 1) return 2;
+    if(op && i > 1) {                                       /* between terms; inside a bracket (-1) only if there is nowhere else */
+        int depth = 0;
+        for(int k = 0; k < i; k++) depth += IS(k, '(') - IS(k, ')');
+        return depth > 0 && p->kind == IT_CHAR ? -1 : 2;
+    }
+    #undef IS
     if(p->kind == IT_CHAR && p->code == ' ') return 1;
     return 0;
 }
@@ -513,16 +521,17 @@ static int wv_lines(expr_t *e, wvline_t *L, int n, int max, bool rule)
     int i0 = 0, first = 1;
     if(!e->n && n < max) { L[n++] = (wvline_t){ e, 0, 0, WV_LEFT, 0, 17, rule }; return n; }
     while(i0 < e->n && n < max) {
-        int avail = (wv_avail ? wv_avail : WV_WIDTH - WV_LEFT) - (first ? 0 : WV_INDENT), w = 0, i = i0, brk = -1, bq = 0, U = 0, D = 17;
+        int avail = (wv_avail ? wv_avail : WV_WIDTH - WV_LEFT) - (first ? 0 : WV_INDENT), w = 0, i = i0, brk = -1, bq = 0, in = -1, U = 0, D = 17;
         while(i < e->n) {
             int u, d, iw = wv_item(e, i, &u, &d), q = i > i0 ? wv_break_before(e, i) : 0;
             /* the best place, the later one of two as good; a better one wins only in the second half */
-            if(q && (q >= bq || w < avail / 2)) { brk = i; bq = q; }
+            if(q < 0) in = i;
+            else if(q && (q >= bq || w < avail / 2)) { brk = i; bq = q; }
             if(w + iw > avail && i > i0) break;
             w += iw;
             i++;
         }
-        if(i < e->n && brk > i0) i = brk;
+        if(i < e->n && (brk > i0 || in > i0)) i = brk > i0 ? brk : in;
         for(int k = i0; k < i; k++) {
             int u, d;
             wv_item(e, k, &u, &d);
@@ -2023,6 +2032,52 @@ static bool solvable_line(char const *s)
 /* Work out the calculation line e into the history entry h. fresh: h is a new
    entry (else its old result is replaced). active: the cursor is in e. Returns
    0, or the error after showing its popup (h is then left as it was). */
+/* V200BINOM (+ on): SolveN((3+kx)(35x)=1477x\xe5\xc2,k) takes the number stored in x without a word: "with x = 6.59" under
+   the answer (Solve, SolveN: every letter but the one solved for) */
+static void solved_with(entry_t *h, char const *ascii)
+{
+    extern int fn_var_used;
+    char const *p = strstr(ascii, "(`sn("), *q = strstr(ascii, "(`so(");
+    if(!p || (q && q < p)) p = q;
+    char const *f = p ? fn_slot_text(atoi(p + 5)) : NULL;
+    uint32_t got = f ? ev_letters_in(f) & ~(1u << fn_var_used) : 0;
+    uint8_t v[6];
+    int n = 0;
+    for(int i = 0; i < 29; i++) if(got >> i & 1) { if(n < 6) v[n] = (uint8_t)i; n++; }
+    if(n > 6) got = 0;
+    char *to = h->note[0] ? h->area : h->note;
+    if(!got || to[0]) return;
+    for(int sig = 10; sig >= 3; sig -= sig > 6 ? 4 : 1) {
+        char t[140], num[32];
+        int o = snprintf(t, sizeof t, "with ");
+        for(int i = 0; i < n; i++) {
+            char nm[3] = { 0 };
+            if(v[i] < 26) nm[0] = (char)((m2_lower ? 'a' : 'A') + v[i]);
+            else if(v[i] == 26) nm[0] = 'x';
+            else if(v[i] == 28) nm[0] = 'r';
+            else strcpy(nm, "\xe6\x47");
+            value_t const *w = &ev_vars[v[i]];
+            if(w->kind || w->im != 0) snprintf(num, sizeof num, "its value"); else ev_num_text(w->d, sig, '-', num, sizeof num);
+            o += snprintf(t + o, sizeof t - o, "%s%s = %s", i ? ", " : "", nm, num);
+        }
+        bool fits = o < (int)sizeof h->note && os_text_width(OSF_MENU, t) <= RIGHT;
+        if(fits || sig == 3) {
+            if(!fits) {                                     /* no room for the numbers: the letters */
+                o = snprintf(t, sizeof t, "with ");
+                for(int i = 0; i < n; i++) {
+                    char const *nm = v[i] == 26 ? "x" : v[i] == 28 ? "r" : "\xe6\x47";
+                    o += snprintf(t + o, sizeof t - o, "%s", i == 0 ? "" : i == n - 1 ? " and " : ", ");
+                    o += v[i] < 26 ? snprintf(t + o, sizeof t - o, "%c", (m2_lower ? 'a' : 'A') + v[i]) : snprintf(t + o, sizeof t - o, "%s", nm);
+                }
+                snprintf(t + o, sizeof t - o, " from memory");
+            }
+            strcpy(to, t);
+            if(to == h->area) strcpy(h->area_dec, t);
+            return;
+        }
+    }
+}
+
 static bool hist_quiet;             /* HIST1: evaluate() for hist_load: no popups */
 static cursor_t hist_err_cur;       /* HIST1: where the evaluator stopped at the last error (e NULL: not known) */
 /* PFIX3: Casio's ∫ template alone on the line, with + on: the CAS's integrate( between the same limits
@@ -2389,6 +2444,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         if(!symbolic && !matres && e == EV_OK && os_extras) integ_area(h, ascii);  /* PFIX3: the ∫ template's area note */
         if(!symbolic && !matres && e == EV_OK && os_extras && !h->area[0]) deriv_tangent(h, ascii);  /* PFIX4: the d/dx template's tangent; WK1: d2/dx2's Working */
         if(!symbolic && matres && e == EV_OK && os_extras) fmin_working(h, ascii);     /* NOV4FIX2 */
+        if(!symbolic && e == EV_OK && os_extras) solved_with(h, ascii);
         cas_work_rows = NULL;
         cas_work_nrows = 0;
     }

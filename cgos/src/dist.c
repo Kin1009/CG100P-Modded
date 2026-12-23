@@ -1597,14 +1597,14 @@ static void results_tools(void)
     static popitem_t const ltools[2] = { { "Tail", NULL, POP_CHEVRON },
         { "Save Probabilities in List", NULL, 0 } };
     bool list = st[dsel].list;
-    /* CG100+ (STW1): Conditions after Casio's rows (Binomial, Normal, Poisson, Geometric) */
-    popitem_t lt[3] = { ltools[0], ltools[1], { "Conditions", NULL, 0 } };
-    popitem_t vt[4] = { tools[0], tools[1], tools[2], { "Conditions", NULL, 0 } };
-    bool ce = os_extras && dsel <= D_GEOMETRIC;
-    int r = list ? menu("Tools", lt, 2 + ce, 0, draw_results)
-                 : menu("Tools", vt, 3 + ce, 0, behind_value);
-    if(ce && r == (list ? 2 : 3)) {
-        sn_dist_conditions(dsel, st[dsel].p, st[dsel].lo, st[dsel].hi, st[dsel].tail == TAIL_RANGE && !list);
+    /* CG100+ (V200BINOM): Mean and Variance, When to Use It after Casio's rows (Binomial, Normal, Poisson, Geometric) */
+    popitem_t lt[5] = { ltools[0], ltools[1] };
+    popitem_t vt[6] = { tools[0], tools[1], tools[2] };
+    int own = list ? 2 : 3, ns = sn_dist_rows(dsel, st[dsel].p, (list ? lt : vt) + own);
+    int r = list ? menu("Tools", lt, own + ns, 0, draw_results)
+                 : menu("Tools", vt, own + ns, 0, behind_value);
+    if(r >= own) {
+        sn_dist_page(r - own, dsel, st[dsel].p, st[dsel].lo, st[dsel].hi, st[dsel].tail == TAIL_RANGE && !list);
         return;
     }
     if(list && r >= 0) r++;
@@ -1671,9 +1671,12 @@ static void key_setup(int k)
         /* CG100+ (Normal): the Formula Solver's two Normal forms, after Casio's item */
         static popitem_t const tools[3] = { { "Input Descriptions", NULL, 0 },
             { "Find x, P, \xe6\x4b or \xe6\x51", NULL, 0 }, { "Find \xe6\x4b and \xe6\x51", NULL, 0 } };
-        popitem_t tl[8] = { tools[0], tools[1], tools[2], { "Conditions", NULL, 0 } };     /* CG100+ (STW1) */
-        int nt = os_extras && dsel == D_NORMAL ? 3 : 1, ic = -1, ih = -1;
-        if(os_extras && dsel <= D_GEOMETRIC) { tl[nt] = tl[3]; ic = nt++; }
+        popitem_t tl[8] = { tools[0], tools[1], tools[2] };
+        int nt = os_extras && dsel == D_NORMAL ? 3 : 1, ic = nt, ih = -1;
+        /* CG100+ (V200BINOM): Mean and Variance, When to Use It; Approximations last, so that no row's number moves */
+        popitem_t own[3];
+        int ns = sn_dist_rows(dsel, st[dsel].p, own), ia = -1;
+        for(int i = 0; i < ns && i < 2; i++) tl[nt++] = own[i];
         /* CG100+ (UX6): the binomial test from these numbers (Statistics' form, filled in) */
         if(os_extras && dsel == D_BINOMIAL && !st[dsel].list) { tl[nt] = (popitem_t){ "Hypothesis Test", NULL, 0 }; ih = nt++; }
         /* CG100+ (HOMES3): least n for P(at least one), the r-th success on trial n (x_eqx.c), after ux6's */
@@ -1682,6 +1685,7 @@ static void key_setup(int k)
             tl[nt] = (popitem_t){ "Least n", NULL, 0 }; il = nt++;
             tl[nt++] = (popitem_t){ "r-th Success", NULL, 0 };
         }
+        if(ns > 2) { tl[nt] = own[2]; ia = nt++; }
         int r = menu("Tools", tl, nt, 0, behind_setup);
         if(il >= 0 && (r == il || r == il + 1)) {
             if(xq_dist_tool(r - il, st[dsel].p[dsel == D_BINOMIAL ? 1 : 0], behind_setup)) go_home = true;
@@ -1693,8 +1697,8 @@ static void key_setup(int k)
             if(stat_binom_from(s->tail == TAIL_RANGE ? s->lo : s->x, s->p[0], s->p[1], 0)) go_home = true;
             return;
         }
-        if(r >= 0 && r == ic) {
-            sn_dist_conditions(dsel, st[dsel].p, st[dsel].lo, st[dsel].hi, st[dsel].tail == TAIL_RANGE && !st[dsel].list);
+        if(r >= 0 && ns && ((r >= ic && r < ic + 2) || r == ia)) {
+            sn_dist_page(r == ia ? 2 : r - ic, dsel, st[dsel].p, st[dsel].lo, st[dsel].hi, st[dsel].tail == TAIL_RANGE && !st[dsel].list);
             return;
         }
         if(r == 0) descriptions();

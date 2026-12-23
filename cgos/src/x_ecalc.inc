@@ -899,7 +899,7 @@ static bool e_pfrac(A, uint8_t const *ch)
         if(!cmd(c, -1)) return false;
         head("Binomial expansion");
         put_rows(0, cmd_n);
-        if(!put_expansion(lab(""))) put_answer(lab(""), NULL, 0);
+        if(!put_expansion(lab(""), false)) put_answer(lab(""), NULL, 0);
         cmd_free();
     }
     return true;

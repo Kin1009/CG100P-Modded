@@ -1383,9 +1383,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(cas_error) break;
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             int64_t k = 3;
-            if(op == OP_BINTERM) { if(ne == 1) r = cas_binterm(a, v, e[0]); }
+            if(op == OP_BINTERM) {              /* V200BINOM: with a bracket in front, any power; the coefficient given: its letter */
+                if(ne == 1) r = cas_binterm(a, v, e[0]);
+                if(!r && ne && !cas_error) { cas_work_reset(); r = cas_bincoef(a, v, e[0], ne > 1 ? e[1] : 0); }
+                if(!r && !cas_error && cas_coef_why) { *code = EV_MATH; ev_reason = cas_coef_why; return true; }
+            }
             else if(!ne || c_integer(e[0], &k)) r = cas_seriesx(a, v, (int)k, ne > 1 ? e[1] : 0);
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_BINTERM ? "binterm((ax^m+bx^k)^n, power of x)" : "seriesx(f[, highest power 1-8[, x or a surd]])"; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = op == OP_BINTERM ? "binterm((ax^m+bx^k)^n, power of x[, coefficient])" : "seriesx(f[, highest power 1-8[, x or a surd]])"; return true; }
             ascending = true;
             break; }
         case OP_ROOTMAP: {
@@ -2282,6 +2286,12 @@ static void render_work_(void)
     for(int i = 0; i < n; i++) {
         expr_t *row = m2_new(NULL, 0, false);
         cas_show_recip = row_recip(i);              /* V1TRIG */
+        if(o && cas_work_txt(i)[0] && cas_work_label(i)[0] == CAS_CONT[0]) {        /* V200BINOM: a long line's next piece */
+            cursor_t c = { rows[o - 1], rows[o - 1]->n };
+            put_taught(&c, i);
+            m2_free(row);
+            continue;
+        }
         if(cas_work_txt(i)[0]) {                    /* UX4: "label: the taught line" */
             cursor_t c = { row, 0 };
             m2_insert_string(&c, cas_work_label(i));

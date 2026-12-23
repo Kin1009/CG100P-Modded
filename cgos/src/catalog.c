@@ -1168,7 +1168,7 @@ static cat_screen_t const screens[] = {
     { "Normal  Distribution", "normally distributed distribution standard deviation", SC_TOPIC, 0, 0,
       "N(\xe6\x4b, \xe6\x51\xe5\xc2): \xe6\x4b = mean, \xe6\x51\xe5\xc2 = variance,", "\xe6\x51 = standard deviation = \x86(2nd)" },
     /* Nov21 Q18(a)(i) "equal to 372", Jun23 Q14(a) "not equal to", Jun19 Q17(b)(i) "P(X not= 35)": 0 and 1 were only
-       on Normal's TOOLS > Conditions, and Jun19 Q17(a), Nov21 Q18(b) need its Find items: all found by browsing. The
+       on Normal's TOOLS > Mean and Variance, and Jun19 Q17(a), Nov21 Q18(b) need its Find items: all found by browsing. The
        row above has no room, so a second row, which NORMAL lists second. The label has no letter first (N keeps
        integrate() on page 1), no single letter (X: cexample()), mu, sigma (E6 4B, E6 51 read as K, Q) or "and", so
        the facts go on the lines. NOTEQUAL (No Match before) finds it alone; EQUAL only inside the key word, so it
@@ -1177,29 +1177,28 @@ static cat_screen_t const screens[] = {
        Glued to "notequal", so it is found inside the key word and listed last (second under NORMALLY); as a word of its
        own, NORM, NORMA, NORMAL (its first letters) would move this row up above Casio's Norm() rows */
     { "=, \x11: Normal TOOLS", "notequalnormally", SC_TOPIC, 0, 0,
-      "Conditions: P(X=a) = 0, P(X\x11" "a) = 1", "Find \xe6\x4b and \xe6\x51; Find x, P, \xe6\x4b or \xe6\x51" },
+      "P(X=a) = 0 and P(X\x11" "a) = 1", "Find \xe6\x4b and \xe6\x51; Find x, P, \xe6\x4b or \xe6\x51" },
     /* Jun22 Q18(c): sums given, no data for 1-Variable. Two lines only (popup_message3), so both Sxx forms share one.
        Jun24 Q14(b): sigma, divide by n, as both mark schemes do (400 only; Jun22's 0.265 is root(2.81/40), /39 allowed).
        No "unbiased" key: that is Sxx/(n-1), and no room is left to say so */
     { "Mean, SD from sums", "estimates summarised summary sums sxx standard deviation", SC_TOPIC, 0, 0,
       "\xc2 = \xe5\x51x \xb9 n,  \xe6\x51 = \x86(Sxx \xb9 n)", "Sxx = \xe5\x51(x-\xc2)\xe5\xc2 or \xe5\x51x\xe5\xc2 - (\xe5\x51x)\xe5\xc2 \xb9 n" },
     /* Jun19 Q17(c): "no more than 3 in a batch of 13" never names the binomial. Its count words find the row, and
-       line 1 says when it applies (x and n as the form and Conditions name them). The words are only inside a key
+       line 1 says when it applies (x and n as the form names them). The words are only inside a key
        word, glued to "binomial" (its prefixes already find the label): as words of their own they would push Paper
        1/2 commands off N, NO, AT, BA. No atleast (#46's row), independent, number, probability, sample. No room for
-       "no more than a: X<=a" or a "How many of n" line beside the location and the Conditions route.
+       "no more than a: X<=a" or a "How many of n" line beside the location and the TOOLS route.
        Nov21 Q11, Jun24 Q15(a)(b), Jun19 Q13(a): "X ~ B(n, p)" and its mean and variance, no other word. MEAN lists the
        row after 1-Variable and the sums row (equal scores keep this order; rmsval() leaves MEAN's page), B fourth.
        No "variance": a key word is found by its first 4 letters, so VARI, VARIA listed this row too, and on the real
-       OS (Casio's Variance(), Population Variance) VARIA's frequencies row left the page. Conditions has both, and
-       the way back to p. "Mean, variance, assumptions: TOOLS > Conditions" is too wide for one line, so the label
-       names the app, as the Normal row's does.
+       OS (Casio's Variance(), Population Variance) VARIA's frequencies row left the page. Mean and Variance has
+       both, and the way back to p. The label names the app, as the Normal row's does.
        Nov20 Q18(a): "boxes of 30", "exactly 5", "fewer than 15", "at least 20", the binomial not named: glued to "binomial"
        too, so EXACTLY, FEWERTHAN, BOXES (No Match before) list it, and last: ATLEAST keeps #46's row first, FEWER solve(),
        BOX the Box plot row */
     { "Binomial  Distribution", "assumption binomialnomorethanatmost binomialbatches binomialexactlyfewerthanatleast binomialboxes "
       "distribution mean", SC_TOPIC, 0, 0,
-      "x out of n. Its TOOLS > Conditions:", "mean, variance, assumptions" },
+      "x out of n. Its TOOLS menu has:", "Mean and Variance, When to Use It" },
     /* Nov21 Q16 "The discrete random variable X has the probability function", Jun23 Q15(b) "the probability
        distribution": the screen for both is Distribution's 9th row, found only by browsing; DISCRETE listed only the
        typed dtable(). DISCRETE now lists this row first, DISTRIBUTI third (after Normal, Binomial). No "Table" in the
@@ -1778,6 +1777,7 @@ static struct { int8_t type; char const *label, *words; } const clues[] = {
     { XS_TANGENT, 0, "tangent normal|curve equation point parallel gradient axis" },
     { -1, "Lines and Points", "perpendicular bisector midpoint|line parallel equation points coordinates gradient straight" },
     { XS_BINOM, 0, "expansion ascending|binomial powers coefficient terms valid approxim" },
+    { XS_COEF, 0, "coefficient|binomial expansion power bracket constant given find term" },      /* V200BINOM */
     { XS_ROOT, 0, "raphson iterative cobweb staircase|root formula xn newton considering solution fails converge" },
     { XS_SEQ, 0, "sequence recurrence|un periodic limit defined" },
     { -1, "transf()", "transformation transformations transformed stretch translation translated maps mapped onto|graph curve scale factor sequence parallel" },
@@ -2136,6 +2136,10 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "limitation", "", 0, XS_MODEL },
     { "half life", "", 0, XS_MODEL },
     { "ascending power", "", 0, XS_BINOM },
+    { "coefficient x", "restitution friction correlation spearman pmcc moment", 0, XS_COEF },      /* V200BINOM */
+    { "coefficient expansion", "", 0, XS_COEF },
+    { "coefficient binomial", "", 0, XS_COEF },
+    { "term independent", "", 0, XS_COEF },
     { "inflection", "", 0, XS_STAT },
     { "convex", "", 0, XS_STAT },
     { "concave", "", 0, XS_STAT },
@@ -3081,6 +3085,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_TRIG] = "trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity",
     [XS_PFRAC] = "partial fractions fraction express form hence integrate",
     [XS_BINOM] = "binomial expansion expand ascending powers terms valid validity estimate approximation",
+    [XS_COEF] = "binomial coefficient term x expansion given find value unknown constant k n bracket",
     [XS_PARTS] = "integrate integration parts integral exact",
     [XS_SUBST] = "integrate integration substitution substitute use integral exact",
     [XS_ROOT] = "root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies",
