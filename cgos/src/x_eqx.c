@@ -4892,6 +4892,7 @@ bool xq_trig_form(void)                 /* NOV3FIX1: from search (solve, trig, i
 /* V1SOLVE: Solve a Question. Its type picked by the question's words (catalog_solve_pick), then its setup;
    BACK from the setup goes back to the types. A new type starts with its fields empty. True: HOME */
 char const *xq_solve_name(int t) { return t >= 0 && t < XS_N ? sforms[t].menu : ""; }
+char const *xq_solve_title(int t) { return t >= 0 && t < XS_N ? sforms[t].title : ""; }
 bool xq_solve_form(int t)
 {
     if(t < 0 || t >= XS_N) return false;

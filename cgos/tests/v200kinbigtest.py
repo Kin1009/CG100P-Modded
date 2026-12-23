@@ -174,6 +174,9 @@ seen = {s for p in pages for s in digits(p[1])}
 head = len(D) % 20 or 20
 rows = [D[:head]] + [D[i:i + 20] for i in range(head, len(D), 20)]
 check('page keys: every row of 1000! is shown', all(x in seen for x in rows if len(x) > 3), (len(rows), len(seen)))
+bar = lambda p: p[0][15:15 + 384 * 3 * 23]
+bad = [n for n, k in enumerate((' UP', ' UP UP', ' UP UP UP')) if bar(run(ON + K + k)) != bar(R['digits'])] + [n for n, p in enumerate(pages) if bar(p) != bar(R['digits'])]
+check('the highlight stops at the status bar, on every page', not bad, bad)
 back = run(ON + K + ' UP' + ' PGUP' * 24 + ' PGDOWN' * 24)
 check('PGDOWN: back at its end', rows[-2] in digits(back[1]), digits(back[1]))
 with tempfile.TemporaryDirectory() as d:

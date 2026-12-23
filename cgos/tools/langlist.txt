@@ -914,6 +914,7 @@ help	wraps	633	help.c:100	SHIFT CATALOG searches them all: type part of a name o
 help	wraps	640	help.c:101	Inside a command's brackets a bar above the tabs says what to type next.
 help	wraps	852	help.c:102	Under an answer with a method, a grey row says TOOLS: Working. FORMAT turns it exact or decimal.
 help	wraps	561	help.c:103	A wrong argument gives Argument ERROR with what was expected.
+help	wraps	959	help.c:106	Unlimited Integers: whole numbers up to 2700 digits (1000!), with GCD, LCM, nCr and Ans. AC stops a long one.
 help	wraps	735	help.c:109	Lowercase Letters: ALPHA letters show as a, b, c. They are the same memories A, B, C.
 help	wraps	1134	help.c:111	Large Text: bigger letters in menus, lists and questions. Colour-blind Safe: graph colours that stay apart for colour-blind eyes.
 help	wraps	947	help.c:112	Theme > New Theme: your own colours. TOOLS there edits or copies a theme, or says how to share one as a file.
@@ -1374,6 +1375,7 @@ popup title	300	80	x_freebody.c:2131 x_freebody.c:2396	Solve For
 popup title	300	137	x_statnotes.c:736 x_statnotes.c:742	Tools > Comment
 popup title	300	142	x_statnotes.c:950	Tools > Sampling
 popup title	300	166	x_statnotes.c:970	Tools > Which Test?
+reason	wraps	315	eval.c:982	n! needs a whole number from 0 to 69
 reason	wraps	82	fn_cplx.c:126	ln of zero
 reason	wraps	284	fn_dist.c:187 fn_prob.c:20	Lists are not supported here yet
 reason	wraps	677	fn_fnmem.c:91	Function memories are used inside one another too deeply (or one uses itself)
@@ -1611,6 +1613,10 @@ row	250	127	calc.c:625	Working: solve
 row	250	69	calc.c:626 x_basen.c:250	Working
 row	250	105	calc.c:2141 calc.c:2148	Tangent: %s
 row	250	190	calc.c:2194 cas_cmd.c:918	\xe6O inside %s: radians
+row	250	86	calc.c:2297	%d digits
+row	250	308	calc.c:2399	A number here has over 2700 digits
+row	250	194	calc.c:2400	Ans is 10^100 or more
+row	250	165	calc.c:2412	The line is too long
 row	250	310	calc.c:2316	A \xa910 exponent has at most 2 digits
 row	250	115	calc.c:2884 calc.c:3029 fin.c:474 +6	Show Working
 row	250	179	calc.c:2888 x_eqx.c:4976	Integration Methods
@@ -2607,13 +2613,11 @@ row	250	266	eval.c:772	ln of zero or a negative number
 row	250	276	eval.c:774	log of zero or a negative number
 row	250	306	eval.c:779	log base must be positive and not 1
 row	250	172	eval.c:783	There is no 0th root
-row	250	245	eval.c:795	GCD/LCM need whole numbers
 row	250	287	eval.c:807	cosh\xe5\xca needs a value of 1 or more
 row	250	332	eval.c:808	tanh\xe5\xca needs a value between -1 and 1
 row	250	303	eval.c:812	RndFix needs 0 to 9 decimal places
 row	250	473	eval.c:845	\xe5Q needs whole-number limits (at most 100000 terms)
 row	250	354	eval.c:935 eval.c:951 fn_dist.c:58	Wrong number of values for this function
-row	250	315	eval.c:970 eval.c:989	n! needs a whole number from 0 to 69
 row	250	432	eval.c:1055	A number can't follow a value:\nput \xa9 between them
 row	250	337	eval.c:1281	Input value must be a matrix\nor vector
 row	250	273	eval.c:1317 eval.c:1959	Something is in the wrong place
@@ -2640,6 +2644,7 @@ row	250	41	fn_dist.c:312	zLow
 row	250	41	fn_dist.c:312	tLow
 row	250	433	fn_prob.c:15	r must not be bigger than n (and neither negative)
 row	250	415	fn_prob.c:16	A value is outside the range this function takes
+row	250	305	fn_prob.c:17	The answer has more than 10 digits
 row	250	411	fn_prob.c:17	Ran#'s sequence number must be a whole number
 row	250	339	fn_prob.c:18	No solution found from this start value
 row	250	291	fn_prob.c:19	The equation has no solution here
@@ -2694,7 +2699,6 @@ row	250	466	help.c:97	AC on an empty line asks before it clears the history.
 row	250	190	help.c:98	#Calculate: commands
 row	250	313	help.c:104	#Settings: Calculate's and System's
 row	250	200	help.c:105	In Calculate, SETTINGS:
-row	250	508	help.c:106	Unlimited Integers: whole numbers of any length (2^200).
 row	250	468	help.c:107	Exact ln and e: answers like ln(2) and e^2 stay exact.
 row	250	469	help.c:108	Error Reasons: a line under Math ERROR that says why.
 row	250	253	help.c:110	In System > Display Settings:
