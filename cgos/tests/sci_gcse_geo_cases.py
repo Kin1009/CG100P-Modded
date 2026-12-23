@@ -1,7 +1,7 @@
 """GCSE Maths, geometry: the cases for scitest.py (sci_chem_cases.py says how they are written). Expected values are from the
 mark schemes (paper=; where the corners are only drawn on a grid, others that move the same way) or worked by hand beside them, never from the forms."""
 SUBJECT = 'GCSE Maths'
-PI = '\xe6O'
+PI = 'pi'          # (sciplay.plain's spelling)
 deg = '\xb0'
 CASES = [
  # --- Triangles

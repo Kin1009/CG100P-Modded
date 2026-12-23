@@ -57,8 +57,8 @@ Working	wraps	91	cas_eqw.c:421	Power law:
 Working	wraps	165	cas_eqw.c:447	Clear the fraction:
 Working	wraps	64	cas_eqw.c:543	Divide:
 Working	wraps	171	cas_eqw.c:605	Collect the x terms:
-Working	wraps	40	cas_eqw.c:667 x_mech.c:1670	Then
-Working	wraps	99	cas_eqw.c:668 cas_tools.c:1286 cas_tools.c:1286 +3	Multiply by
+Working	wraps	40	cas_eqw.c:667 sci_gcse_geo.inc:923 x_mech.c:1670	Then
+Working	wraps	99	cas_eqw.c:668 cas_tools.c:1286 cas_tools.c:1286 +4	Multiply by
 Working	wraps	106	cas_eqw.c:678 cas_eqw.c:787	A cubic in U:
 Working	wraps	124	cas_eqw.c:678 cas_eqw.c:787	A quartic in U:
 Working	wraps	158	cas_eqw.c:793	No real values of U
@@ -108,7 +108,7 @@ Working	wraps	141	cas_int.c:2039	Line: y = \x060 = \x061
 Working	wraps	199	cas_int.c:2112 cas_int.c:2151	[\x060] from \x061 to \x062 = \x063
 Working	wraps	343	cas_int.c:2171	No exact integral: the area as a decimal
 Working	wraps	178	cas_ode.c:63	Using the condition:
-Working	wraps	92	cas_ode.c:96 cas_tools.c:6047 cas_tools.c:6048 +2	Integrate:
+Working	wraps	92	cas_ode.c:96 cas_tools.c:6047 cas_tools.c:6048 +3	Integrate:
 Working	wraps	86	cas_ode.c:100	Separate:
 Working	wraps	189	cas_ode.c:103	Integrate both sides:
 Working	wraps	269	cas_ode.c:111	Take e of both sides (A = \xb1e^C):
@@ -389,7 +389,7 @@ Working	wraps	132	cas_tools.c:4995	Valid for |u|<1:
 Working	wraps	160	cas_tools.c:5027	Series of e\x04u\x03=\x060
 Working	wraps	63	cas_tools.c:5029	with u=
 Working	wraps	55	cas_tools.c:5030	Gives:
-Working	wraps	116	cas_tools.c:5052	Double angle:
+Working	wraps	116	cas_tools.c:5052 x_ecalc.inc:1033	Double angle:
 Working	wraps	174	cas_tools.c:5061	Take out the factor:
 Working	wraps	171	cas_tools.c:5087	By differentiating:
 Working	wraps	102	cas_tools.c:5109	So valid for
@@ -659,6 +659,36 @@ Working	wraps	255	x_basen.c:1423	Lower case: add 32 (%s = %d)
 Working	wraps	262	x_basen.c:1424	Upper case: take 32 (%s = %d)
 Working	wraps	370	x_basen.c:1425	The digit's code is not its value: '%s' = %d
 Working	wraps	363	x_basen.c:1455	0-31 and 127: control codes, not printed
+Working	wraps	236	x_ecalc.inc:15	Calculus: angles in radians
+Working	wraps	190	x_ecalc.inc:411	At least one: b-4ac\x120
+Working	wraps	424	x_ecalc.inc:435	No roots in the range: no stationary points there
+Working	wraps	304	x_ecalc.inc:435	No real roots: no stationary points
+Working	wraps	270	x_ecalc.inc:445	(decimals: solved numerically)
+Working	wraps	266	x_ecalc.inc:574 x_solve.c:400	Gradient 0: the tangent is flat
+Working	wraps	288	x_ecalc.inc:579 x_solve.c:410	Gradient 0: the normal is upright
+Working	wraps	447	x_ecalc.inc:599	Meeting again: put the line into the curve and solve
+Working	wraps	291	x_ecalc.inc:1062	(x typed on the right is read as t)
+Working	wraps	94	x_ecalc.inc:1159	None found
+Working	wraps	335	x_ecalc.inc:1446	Not settled yet above: more steps give
+Working	wraps	238	x_ecalc.inc:1455	Up from the start to y=g(x),
+Working	wraps	306	x_ecalc.inc:1456	across to y=x, up or down to y=g(x),
+Working	wraps	335	x_ecalc.inc:1457	and so on: it closes on where they meet
+Working	wraps	181	x_ecalc.inc:1496	Positive: increasing
+Working	wraps	186	x_ecalc.inc:1496	Negative: decreasing
+Working	wraps	118	x_ecalc.inc:1496	0: stationary
+Working	wraps	145	x_ecalc.inc:1789	Write it with tan
+Working	wraps	251	x_ecalc.inc:1894	When it is greatest and least
+Working	wraps	339	x_ecalc.inc:1978	 not given: 0 (fill in y at t=0 to find it)
+Working	wraps	218	x_ecalc.inc:1997	(going down at the start)
+Working	wraps	196	x_ecalc.inc:1997	(going up at the start)
+Working	wraps	127	x_ecalc.inc:2041	Why this model
+Working	wraps	835	x_ecalc.inc:2045	But it comes down to y=0 each time (the ground): with +d, d>0, the least is d, so it stays above it
+Working	wraps	354	x_ecalc.inc:2047	(a quadratic goes up and down once only)
+Working	wraps	748	x_ecalc.inc:2048	Limits: every turn is the same height and takes the same time, which a real one may not
+Working	wraps	262	x_ecalc.inc:2084	(falling: the rate is negative)
+Working	wraps	174	x_ecalc.inc:2324	Take e of both sides
+Working	wraps	107	x_ecalc.inc:2450	From the arc
+Working	wraps	237	x_ecalc.inc:2457	Left over on a straight line
 Working	wraps	241	x_eqx.c:2907	f is not continuous between
 Working	wraps	171	x_eqx.c:2907	them: no conclusion
 Working	wraps	257	x_eqx.c:2911	Sign change and f continuous,
@@ -667,10 +697,8 @@ Working	wraps	259	x_eqx.c:2919	(there may be an even number)
 Working	wraps	42	x_eqx.c:2925	Skew
 Working	wraps	182	x_eqx.c:2926	The lines do not meet
 Working	wraps	270	x_eqx.c:2994	The two sides agree for every x
-Working	wraps	201	x_eqx.c:3073 x_solve.c:2483	Separate the variables
 Working	wraps	287	x_eqx.c:3076	Linear: the integrating factor is
 Working	wraps	290	x_eqx.c:3076	Linear: use an integrating factor
-Working	wraps	182	x_eqx.c:3079 x_solve.c:2487	Integrate both sides
 Working	wraps	233	x_eqx.c:3115	To solve it: TOOLS, Solve It
 Working	wraps	274	x_eqx.c:3116	Second order: use Second Order
 Working	wraps	236	x_eqx.c:3194	dx/dt=0 there: no gradient
@@ -678,7 +706,6 @@ Working	wraps	210	x_eqx.c:3214	For these x, the range is
 Working	wraps	225	x_eqx.c:3214	For all real x, the range is
 Working	wraps	100	x_eqx.c:3384	Other form:
 Working	wraps	204	x_eqx.c:3450	Below the x-axis: Area=
-Working	wraps	78	x_eqx.c:3450	Estimate
 Working	wraps	231	x_eqx.c:3547	No inverse (singular) when
 Working	wraps	184	x_formula.c:2173	Equal for every value
 Working	wraps	224	x_formula.c:2176	No value makes them equal
@@ -809,8 +836,6 @@ Working	wraps	298	x_mech.c:2232	The line has that direction itself:
 Working	wraps	93	x_mech.c:2232	no single D
 Working	wraps	275	x_mech.c:2234	The parts don't agree: no such D
 Working	wraps	70	x_solve.c:390	When x =
-Working	wraps	266	x_solve.c:400	Gradient 0: the tangent is flat
-Working	wraps	288	x_solve.c:410	Gradient 0: the normal is upright
 Working	wraps	74	x_solve.c:855	Put back
 Working	wraps	78	x_solve.c:863	Valid for
 Working	wraps	56	x_solve.c:929	Exact:
@@ -1225,9 +1250,185 @@ help	wraps	635	sci_chem.c:1874	emf cell electrode potential standard ecell elect
 help	wraps	555	sci_chem.c:1874	EMF=E(right)-E(left). The more positive electrode is reduced.
 help	wraps	841	sci_chem.c:1878	colour light absorbed wavelength frequency energy planck transition d electron excited visible
 help	wraps	606	sci_chem.c:1880	infrared ir spectrum spectroscopy wavenumber absorption bond data
+help	wraps	611	sci_gcse_geo.inc:616	Q0:H=D*t(T)|The angle is between the diagonal of the base and the line
+help	wraps	593	sci_gcse_geo.inc:643	More sides: the exterior angle is smaller, the interior angle greater
+help	wraps	960	sci_gcse_geo.inc:650	In a triangle|On a straight line|In a quadrilateral|Around a point|In a pentagon|In a hexagon|Co-interior|Equal
+help	wraps	777	sci_gcse_geo.inc:713	Angle 1+angle 2=%s+%s=180: co-interior angles add up to 180, so two sides are parallel
+help	wraps	777	sci_gcse_geo.inc:714	Angle 2+angle 3=%s+%s=180: co-interior angles add up to 180, so two sides are parallel
+help	wraps	1043	sci_gcse_geo.inc:734	Angle at centre|Angle at the edge|Angle in semicircle|Cyclic quadrilateral|Tangent, radius|Two tangents|Tangent, chord
+help	wraps	640	sci_gcse_geo.inc:741	The angle at the centre of a circle is twice the angle at the circumference
+help	wraps	613	sci_gcse_geo.inc:744	OA and OB are radii, so the triangle is isosceles: base angles are equal
+help	wraps	629	sci_gcse_geo.inc:801	Tangents from a point to a circle are equal, so that triangle is isosceles
+help	wraps	988	sci_gcse_geo.inc:806	Alternate segment theorem: the angle between a tangent and a chord is equal to the angle in the alternate segment
+help	wraps	576	sci_gcse_geo.inc:851	The angle of the triangle at B is between this and the way on from B
+help	wraps	720	sci_gcse_geo.inc:1129	If A is inside B and B inside C, the areas A : between A and B : between B and C are %s
+help	wraps	586	sci_gcse_geo.inc:1208	%s: from the centre %s in x, %s in y; times %s: %s and %s; image %s
+help	wraps	670	sci_gcse_geo.inc:1243	From %d corner%s: right if the shape has not turned, flipped or changed size
+help	wraps	567	sci_gcse_geo.inc:1256	Each corner goes through the centre to the other side: a half turn
+help	wraps	576	sci_gcse_geo.inc:1301	The mirror line goes half way between matching corners, as %s: %s
+help	wraps	1294	sci_gcse_geo.inc:1702	|A volume may be typed as it is worked out: 6, or 120.|Then: the time to fill it, its mass, or litres.|Only letters, no numbers? Put in r=1 and compare.
+help	wraps	1492	sci_gcse_geo.inc:1705	right angled triangle pythagoras theorem hypotenuse trigonometry sohcahtoa sin cos tan opposite adjacent side length angle ladder diagonal rectangle lower upper bound
+help	wraps	3089	sci_gcse_geo.inc:1706	The hypotenuse faces the right angle (the little square) and is the longest side.|Opposite faces the angle you know or want; adjacent is next to it.|Only two short sides? Type them as opposite and adjacent.|The diagonal of a rectangle is the hypotenuse of a right-angled triangle.|Sides rounded to the nearest 0.1: type 0.1 for the bounds of the angle.
+help	wraps	789	sci_gcse_geo.inc:1707	two right angled triangles joined shared common side pythagoras trigonometry sin cos tan
+help	wraps	1749	sci_gcse_geo.inc:1708	For two right-angled triangles with one side in common.|First say what that side is in each: the hypotenuse, facing the angle, or next to it.|Then the two values of one triangle and the one of the other.
+help	wraps	2133	sci_gcse_geo.inc:1710	Side a faces angle A, side b faces angle B.|Two sides with the angle between them, or three sides: the cosine rule, in Solve a Question > Triangle.|Two sides and an angle that is not between them can fit two triangles: an acute and an obtuse angle.
+help	wraps	605	sci_gcse_geo.inc:1711	The angle is between the two sides.|Any one of the four can be found.
+help	wraps	1127	sci_gcse_geo.inc:1712	3d three dimensional cuboid prism pyramid diagonal angle between line and plane base size of the angle pythagoras trigonometry
+help	wraps	1773	sci_gcse_geo.inc:1713	The angle between a line and the base is in the upright triangle: height, line, and its shadow on the base.|For a line inside a prism, length and width are how far it goes along and across, height how far up.
+help	wraps	892	sci_gcse_geo.inc:1714	congruent congruence reason reasons sss sas asa aas rhs similar triangles prove proof tangents equal
+help	wraps	1717	sci_gcse_geo.inc:1717	angles angle x triangle straight line quadrilateral point isosceles equilateral trapezium parallelogram kite rhombus parallel lines co interior vertically opposite alternate corresponding missing
+help	wraps	2228	sci_gcse_geo.inc:1718	A row for each angle: 2x+15 is 2 and 15; a plain 70 is only a Number; an angle you want is 1 in Number of x.|Equal: alternate, corresponding, vertically opposite, or the base angles of an isosceles triangle.|A quadrilateral's angles in order round the shape.
+help	wraps	1445	sci_gcse_geo.inc:1719	angles angle reasons reason parallel lines alternate corresponding co interior vertically opposite isosceles kite rhombus quadrilateral give a reason for each stage
+help	wraps	942	sci_gcse_geo.inc:1720	regular polygon interior exterior angle angles sides pentagon hexagon octagon decagon sum number of sides
+help	wraps	1089	sci_gcse_geo.inc:1721	circle theorem theorems angle centre circumference semicircle cyclic quadrilateral tangent radius chord alternate segment
+help	wraps	1362	sci_gcse_geo.inc:1722	Pick what the diagram shows, type the angle.|At the edge: its corner is on the circle.|Write the theorem's words as the working shows them: they are a mark.
+help	wraps	1148	sci_gcse_geo.inc:1723	circle theorems theorem reasons centre circumference cyclic tangent chord segment sector arc radius diameter parts names region
+help	wraps	1052	sci_gcse_geo.inc:1724	A bearing is measured clockwise from north, with three figures.|"B is south of A and west of C": pick B from both A and C.
+help	wraps	713	sci_gcse_geo.inc:1725	bearing bearings journey ship boat sails north distance cosine rule back to start
+help	wraps	1166	sci_gcse_geo.inc:1725	A to B, then B to C, each with its distance and bearing; due north is 0.|It gives the angle of the triangle, the way back and its bearing.
+help	wraps	1039	sci_gcse_geo.inc:1728	prism cuboid cube box volume surface area cross section triangular trapezium length density mass litres fill tank rate
+help	wraps	850	sci_gcse_geo.inc:1729	cylinder volume surface area curved radius height tank pool fill rate minutes litres mass density
+help	wraps	704	sci_gcse_geo.inc:1731	sphere hemisphere volume surface area radius ball bowl fill rate percentage full
+help	wraps	543	sci_gcse_geo.inc:1733	frustum cone cut off removed slant height surface area volume
+help	wraps	532	sci_gcse_geo.inc:1733	|A frustum is a large cone with a small cone taken off its top.
+help	wraps	654	sci_gcse_geo.inc:1734	joined cone hemisphere cylinder on top volume total height solid compound
+help	wraps	617	sci_gcse_geo.inc:1735	edges ratio cuboid prism volume total length of the edges surface area
+help	wraps	1502	sci_gcse_geo.inc:1735	For the edges a : b : c : d of a solid, with its volume, surface area or the total of its edges.|Triangular prism: a and b meet at the right angle, c is the longest side of the end.
+help	wraps	673	sci_gcse_geo.inc:1736	plan plans elevation elevations front side solid cubes view maximum minimum
+help	wraps	764	sci_gcse_geo.inc:1739	area shape rectangle triangle parallelogram trapezium perimeter height base compound
+help	wraps	563	sci_gcse_geo.inc:1740	circle circumference area radius diameter perimeter semicircle
+help	wraps	962	sci_gcse_geo.inc:1740	A rectangle in a circle: its diagonal is the diameter (Right-Angled Triangle).|Part of a circle: Arc and Sector.
+help	wraps	894	sci_gcse_geo.inc:1741	arc sector segment area length perimeter degrees angle at the centre radius semicircle quarter circle
+help	wraps	643	sci_gcse_geo.inc:1741	Semicircle: 180. Quarter circle: 90.|Any two of radius, angle, arc, area.
+help	wraps	830	sci_gcse_geo.inc:1742	similar shapes triangles solids scale factor length area volume mass ratio rectangles enlarged
+help	wraps	1933	sci_gcse_geo.inc:1743	Fill in one row for two shapes: the scale factor follows.|Then what you know of a shape gives the same of the other.|Two rows of lengths: it says if the shapes are similar.|A ratio of lengths 1 : 3 : 6 may be typed as lengths.
+help	wraps	776	sci_gcse_geo.inc:1747	enlargement enlarge scale factor centre negative fractional image shape transformation
+help	wraps	1200	sci_gcse_geo.inc:1748	The corners of the shape, the scale factor and the centre (the origin O is 0, 0).|To find the scale factor or the centre: Describe the Move.
+help	wraps	1108	sci_gcse_geo.inc:1749	describe fully the single transformation translation vector rotation reflection enlargement maps invariant mirror line centre
+help	wraps	1223	sci_gcse_geo.inc:1750	Three corners of the shape, each with the corner it went to.|A corner that does not move is invariant: in a reflection, one on the mirror line.
+help	wraps	609	sci_gcse_geo.inc:1751	column vector vectors add subtract multiply top bottom draw parallel
+help	wraps	972	sci_gcse_geo.inc:1752	3a-2b: 3 and -2 in How many; just a is 1.|Leave empty the vector you want.|Only parallel: gives b in terms of a.
+help	wraps	1053	sci_gcse_geo.inc:1753	vector vectors path a b in terms of midpoint point ratio side straight line prove parallel triangle quadrilateral express
+help	wraps	2002	sci_gcse_geo.inc:1754	A row for each vector given: OA is 1 in a.|A point on a line: three letters and the ratio. OM : MR=2 : 3 is OMR, 2, 3; a midpoint is 1, 1.|A row with letters and no numbers is what you want: MT. Three letters: are they in a straight line?
+help	wraps	970	sci_gcse_geo.inc:1755	point points line ratio beyond extend extended between divides coordinates midpoint equally spaced straight
+help	wraps	1012	sci_gcse_geo.inc:1756	A, B and C in order along the line. Leave empty the point you want: C is beyond B.|Equal steps: each step is one part.
+help	wraps	703	sci_gcse_geo.inc:1757	line perpendicular right angles parallel equation gradient through point passes
+help	wraps	1335	sci_gcse_geo.inc:1758	Two points of the first line (or its gradient), then the point the new line goes through.|In the last row type an x or a y of the new line: the other is found.
+help	wraps	577	sci_gcse_num.inc:214	A higher percentage makes the answer bigger, a lower one smaller.
+help	wraps	1965	sci_gcse_num.inc:488	percentage percent change increase increased increases decrease decreased decreases reduce reduced reduction reverse original price cost before after sale discount off profit loss vat value new amount rise fall more less
+help	wraps	2717	sci_gcse_num.inc:489	The same money for less in the box: fill in the old and the new price; To go back is how much less.|Original price: leave it empty, fill in the percentage and the new amount.|Profit: original is the cost price, new is the selling price.|A quantity can be typed as a sum: 5+9.|More than one change: Repeated %shange.
+help	wraps	1181	sci_gcse_num.inc:490	percentage percent of an amount whole part total out of people as a percentage score mark assumes assumption needed what percentage
+help	wraps	1970	sci_gcse_num.inc:491	68 %sf 800 people, 2 cups each, 10.6 g a cup: whole 800, percentage 68, then multiply by 210.6.|80 %sf the 70 %sho said yes: whole 100, percentage 70, then 80 %.|To write 12 out of 50 as a percentage: part 12, whole 50.
+help	wraps	3204	sci_gcse_num.inc:492	loses value compound interest percentage increase increases decrease decreases reduce reduced each every per year years annual rate growth grow decay depreciation depreciates value worth population expected number predicted after end invest invested investment investing account savings saves house car bank bonus withdraw withdrew took withdrawal start
+help	wraps	2351	sci_gcse_num.inc:493	One row for each rate, in the order they happen: 12.5 %sor 1 year, then 10 %sor 2 years.|A fall: OK on Increase makes it Decrease.|Then + or -: money put in (+) or taken out (-) after each year's change.|How many years: the last row goes on until the end value is reached.
+help	wraps	813	sci_gcse_num.inc:494	simple interest invest invested investment savings account rate per year years total amount
+help	wraps	978	sci_gcse_num.inc:496	tax income salary national insurance annual wage pay paid earn earns earnings allowance rest of first take home
+help	wraps	924	sci_gcse_num.inc:497	0 %sf the first 12570, 20 %sf the rest: tax-free 12570, 20 %.|National Insurance goes in the 2nd rows.
+help	wraps	1220	sci_gcse_num.inc:525	The total|The 1st share|The 2nd share|The 3rd share|The 4th share|Difference, 1st and 2nd|Difference, 1st and 3rd|Difference, 2nd and 3rd
+help	wraps	2147	sci_gcse_num.inc:958	ratio share shares shared sharing divide divided split money sweets in the ratio total parts difference more than how much each get gets receives given gives rest saved capacity counters beads bag paint mix mixture ingredients recycled weight
+help	wraps	1856	sci_gcse_num.inc:959	The question gives: the total, one person's share, or how much more one gets than another.|57 %sf 800 kg shared: total 800, only 57 %sf it shared.|Four brothers share the 2nd part equally: each share split by 4.
+help	wraps	1061	sci_gcse_num.inc:960	ratio simplify simplest form 1:n n:1 1 n unitary fraction percentage of write as proportion equivalent statement correct
+help	wraps	788	sci_gcse_num.inc:961	Both in the same unit first: 2 m : 40 cm is 200 : 40.|4y=5x: y : x is 5 : 4, so y is 125 %sf x.
+help	wraps	659	sci_gcse_num.inc:962	combine combined two ratios ratio a:b b:c a b c find given that show letters
+help	wraps	1421	sci_gcse_num.inc:963	One ratio in each row, each number under its letter: a : b=2 : 3 is 2 under a and 3 under b.|2a : 5c=6 : 25 means a : c=6/2 : 25/5: type 6\xb92 under a and 25\xb95 under c.
+help	wraps	1213	sci_gcse_num.inc:964	ratio after before change changes changed increase added removed leaves join spends hourly pay both get now new ratio age years ago time
+help	wraps	908	sci_gcse_num.inc:965	Each gets 1.50 more: 1.50 in both rows.|6 are taken from the 2nd: -6.|Ages in 5 years: 5 in both rows.
+help	wraps	1577	sci_gcse_num.inc:966	fraction fractions of the total rest remaining remainder ratio probability people stand counters discs bag number how many percentage quarter third angles quadrilateral triangle
+help	wraps	2035	sci_gcse_num.inc:967	A probability is a fraction of the total: P(yellow)=0.16 is 0.16.|One number is enough: the total, a fraction's number or a part's.|Angles: total 360 (quadrilateral) or 180 (triangle), the known ones as numbers, the rest in the ratio.
+help	wraps	1237	sci_gcse_num.inc:968	ratio price prices cost total coins coin 2p 5p 10p 20p 50p value money tickets adult child sold sells sandwiches how many each pence pounds
+help	wraps	1250	sci_gcse_num.inc:969	One row for each kind; leave empty what you don't know.|Coins: price each is the coin, 0.02 for 2p.|In ratio is the ratio of how many there are.
+help	wraps	844	sci_gcse_num.inc:970	ratio gives give gave share sweets some of same number correct to rest fraction percentage then
+help	wraps	1051	sci_gcse_num.inc:971	Tina (3rd) gives 3/7 of hers to Andy (1st), then 12.5 %sf the rest to Luke (2nd): 3/7 to the 1st, then 0.125 to the 2nd.
+help	wraps	899	sci_gcse_num.inc:972	map scale drawing model plan 1:n represents real actual distance length cm km kilometres metres apart
+help	wraps	700	sci_gcse_num.inc:973	1 : 20000 means 1 cm on the map is 20000 cm really.|100 cm=1 m, 1000 m=1 km.
+help	wraps	1504	sci_gcse_num.inc:1176	direct directly inverse inversely proportion proportional proportionality square squared cube root constant k equation for in terms of linked times bigger halved doubled
+help	wraps	2326	sci_gcse_num.inc:1177	y is the first letter of the question, x the second: f is inversely proportional to d: y is f, x is d.|Is y=36/x right for a point: constant k 36, and the point's x and y.|Two rules in a chain: find x with the first, then use it in the second.|G : H=3 : 2 when H=16: G is 163/2.
+help	wraps	1541	sci_gcse_num.inc:1178	workers people men machines pumps taps builders painters job task days hours take takes long how many inverse proportion fill tank finish complete same rate enough identical
+help	wraps	1761	sci_gcse_num.inc:1180	best buy value for money cheaper cheapest cheaply price prices compare shop shops pack packs offer deal rolls litres gallon petrol euros exchange per kg each area per person greater cost cost per unit
+help	wraps	2703	sci_gcse_num.inc:1181	The rows are A, B, C in their order: price, and for how many, how much or how many grams.|Euros: 1 of it=0.85 turns the price into pounds.|Same unit in both: 8 gallons of 4.5 litres is 84.5.|Area per person: area in the first column, people in the second.|A row with one empty: what makes it the same value as A.
+help	wraps	2161	sci_gcse_num.inc:1540	speed distance time average speed mph km/h metres per second kilometres per hour miles hours minutes journey travels travel drive drives driving run runs race swim swims cycle train car constant wins faster slower arrive home leaves total whole
+help	wraps	2502	sci_gcse_num.inc:1541	Two of the three give the third; each row has its own unit (LEFT, RIGHT).|45 minutes is 45 min, or 45/60 h; 2 hours 30 minutes is 2.5 h.|Two-part trip: And then=2nd part of the trip. Its average speed is total distance\xb9total time.|A slower speed over the same distance takes more time.
+help	wraps	1013	sci_gcse_num.inc:1542	density mass volume g/cm3 kg/m3 metal solid cuboid liquid mixture mixed alloy tin salt block weigh grams kilograms
+help	wraps	1863	sci_gcse_num.inc:1543	Two of the three give the third; each row has its own unit (LEFT, RIGHT).|A volume can be typed as a sum: 1000-700, 436.|Two things mixed: And then=mixed with a 2nd. The mix's density is total mass\xb9total volume.
+help	wraps	715	sci_gcse_num.inc:1544	pressure force area newtons n/m2 box floor exerts exert face width length ground
+help	wraps	791	sci_gcse_num.inc:1545	A rectangular face: its length and width instead of the area; leave the one you want empty.
+help	wraps	736	sci_gcse_num.inc:1546	population density people per square km kilometre mile miles town city area greater
+help	wraps	1227	sci_gcse_num.inc:1547	Two towns: compare them in the same unit, per km.|If the question gives another size for a square mile, type the area as 72.59 and leave km.
+help	wraps	1656	sci_gcse_num.inc:1548	rate per second minute hour day constant flow flows water tank fill leak poured concrete litres tonnes words types typing pay paid earns wage hourly how long how many days minutes seconds
+help	wraps	1437	sci_gcse_num.inc:1549	416 words in 8 minutes, then 1534 words: And then=another, same rate.|Pay: the amount is the money, the rate is per h.|Hours and minutes: 2 h 15 min is 2+15/60 h.
+help	wraps	593	sci_gcse_num.inc:1552	density mass volume ratio ratios two objects solids metals compare
+help	wraps	543	sci_gcse_num.inc:1616	%s is in it, %s is not: x can be as near to it as you like, %s ...
+help	wraps	636	sci_gcse_num.inc:1710	Both bounds are %s to %d s.f., so that is a suitable degree of accuracy.
+help	wraps	680	sci_gcse_num.inc:2038	of a different kind|same kind, repeats|same kind, no repeats|a pair, any order
+help	wraps	605	sci_gcse_num.inc:2105	A power of a power: multiply the powers (not the power of the power).
+help	wraps	1679	sci_gcse_num.inc:2161	error interval bounds upper lower bound least greatest possible value rounded correct to nearest significant figures decimal places truncated truncation number mass length whole metre 1 dp
+help	wraps	1640	sci_gcse_num.inc:2162	To the nearest 10: type 10 and choose (nearest). To the nearest metre, in metres: 1 (nearest).|Truncated to 1 d.p.: d.p. cut off.|A calculation with rounded values: Bounds of a Formula.
+help	wraps	1745	sci_gcse_num.inc:2163	upper lower bound bounds calculate work out formula rounded correct to nearest significant figures decimal places suitable degree of accuracy greatest least possible value area at least give reason
+help	wraps	2206	sci_gcse_num.inc:2164	Type the formula with the question's letters: ALPHA, then the key with the letter. Each letter gets two rows.|A story with no letters: use your own, ab for a rectangle's area.|A bound that decides (must be at least 6.51): compare the lower bound with it.
+help	wraps	1237	sci_gcse_num.inc:2165	estimate estimating estimation approximate round rounds rounding each number to 1 significant figure one more less than exact value reason
+help	wraps	798	sci_gcse_num.inc:2166	Powers and roots stay as they are.|Dividing by a number that was rounded down gives more.
+help	wraps	851	sci_gcse_num.inc:2167	standard form ordinary number write as in power of 10 scientific notation calculate add numbers
+help	wraps	793	sci_gcse_num.inc:2168	Type 5.310 to a power with the 10 key.|In Calculate: SHIFT FORMAT has Standard Form too.
+help	wraps	765	sci_gcse_num.inc:2169	fraction decimal percentage percent convert write as reciprocal equal to mixed number
+help	wraps	1091	sci_gcse_num.inc:2171	order smallest largest biggest greatest least compare fractions decimals percentages numbers ascending descending circle
+help	wraps	776	sci_gcse_num.inc:2172	4.3 with a dot over the 3 is 4.3333333, or 4+1/3.|OK on Number makes it a percentage.
+help	wraps	727	sci_gcse_num.inc:2173	recurring decimal fraction prove algebraically show that as dot dots write convert
+help	wraps	964	sci_gcse_num.inc:2174	0.12323...: the 23 recurs. Before the dots 0.1, recurring 23.|0.777...: before the dots 0, recurring 7.
+help	wraps	1431	sci_gcse_num.inc:2175	hcf lcm highest common factor lowest common multiple product of prime factors prime factor decomposition index form a b power powers buses bells lights together
+help	wraps	1586	sci_gcse_num.inc:2176	Numbers: type them below the table.|In prime form: one row for each prime, with its power in each number.|A prime you don't know (a): leave Prime empty and fill in the HCF or the LCM.
+help	wraps	1821	sci_gcse_num.inc:2177	how many different ways combinations outfits outfit choose chooses choosing codes code digit digits product rule counting menu meals pairs teams plays handshakes characters possible no repeated odd even
+help	wraps	1965	sci_gcse_num.inc:2178	A 4-digit code of odd digits, none repeated: 5 to choose from, 4 chosen.|A place with fewer choices (first digit not 0): of a different kind, with the choices of each place.|Two teams or people out of a group: a pair, any order.
+help	wraps	1120	sci_gcse_num.inc:2179	reciprocal power powers indices index laws as a power of 10 single power of simplify express root wrong square divide multiply
+help	wraps	1184	sci_gcse_num.inc:2180	The reciprocal is the power -1: 8\xe5\xc5 has 8\xe5\xcc\xe5\xc5.|22\xe5\xc5 has base 2 and powers 3 and 5.|Too big for Calculate? The powers are enough here.
+help	wraps	1344	sci_gcse_num.inc:2181	convert units unit change metric cm2 m2 cm3 m3 litres ml km metres centimetres grams kilograms tonnes hours minutes seconds days same as wrong method
+help	wraps	1148	sci_gcse_num.inc:2182	Speeds, densities and pressures change their unit on their own forms.|An area changes twice, a volume three times: 1 m=10000 cm.
 help	wraps	36	x_basen.c:608 x_basen.c:754 x_basen.c:1099	Flip
 help	wraps	48	x_basen.c:609 x_basen.c:755 x_basen.c:1100	Add 1
 help	wraps	48	x_basen.c:762	Carry
+help	wraps	121	x_ecalc.inc:226 x_solve.c:289 x_solve.c:375	Differentiate
+help	wraps	283	x_ecalc.inc:509	Increasing, decreasing, concave
+help	wraps	218	x_ecalc.inc:573 x_solve.c:399	Tangent: y-y\xe5\xd1=m(x-x\xe5\xd1)
+help	wraps	184	x_ecalc.inc:578 x_solve.c:408	Normal: gradient -1m
+help	wraps	163	x_ecalc.inc:651	The gradient there
+help	wraps	164	x_ecalc.inc:693 x_solve.c:389	Gradient and point
+help	wraps	139	x_ecalc.inc:813	Where they meet
+help	wraps	151	x_ecalc.inc:820	Left: line - curve
+help	wraps	160	x_ecalc.inc:824	Right: line - curve
+help	wraps	150	x_ecalc.inc:830	Area: add the two
+help	wraps	166	x_ecalc.inc:847	Use the value given
+help	wraps	85	x_ecalc.inc:882 x_ecalc.inc:1332 x_eqx.c:435 +3	Integrate
+help	wraps	168	x_ecalc.inc:900 x_eqx.c:435 x_eqx.c:878 +1	Binomial expansion
+help	wraps	188	x_ecalc.inc:936	Cartesian: sec=1+tan
+help	wraps	168	x_ecalc.inc:954	Cartesian equation
+help	wraps	229	x_ecalc.inc:1095	The point and its gradient
+help	wraps	204	x_ecalc.inc:1118	Area=\xe6\xbby dx: limits in t
+help	wraps	240	x_ecalc.inc:1138 x_solve.c:2336	Stationary points: dy/dt=0
+help	wraps	211	x_ecalc.inc:1184	Integrate the expansion
+help	wraps	96	x_ecalc.inc:1256	Substitute
+help	wraps	125	x_ecalc.inc:1418 x_solve.c:1018	Iterate x=g(x)
+help	wraps	271	x_ecalc.inc:1445	The limit: go on until it settles
+help	wraps	173	x_ecalc.inc:1454	Draw it: a staircase
+help	wraps	151	x_ecalc.inc:1454	Draw it: a cobweb
+help	wraps	178	x_ecalc.inc:1482	Rate of change there
+help	wraps	84	x_ecalc.inc:1730 x_ecalc.inc:1785 x_solve.c:542	Show that
+help	wraps	321	x_ecalc.inc:1866	The constant from the greatest value
+help	wraps	121	x_ecalc.inc:1915 x_ecalc.inc:2033 x_ecalc.inc:2383	Its value then
+help	wraps	268	x_ecalc.inc:1941	The constants of y=|A sin(kt+)|
+help	wraps	122	x_ecalc.inc:1941	The constants
+help	wraps	249	x_ecalc.inc:2012	Greatest and least, and when
+help	wraps	634	x_ecalc.inc:2042	It repeats: good for something that goes round again and again, every %s
+help	wraps	132	x_ecalc.inc:2076	The start value
+help	wraps	284	x_ecalc.inc:2081	The starting rate: differentiate
+help	wraps	117	x_ecalc.inc:2093 x_solve.c:2621 x_solve.c:2728	Use the model
+help	wraps	180	x_ecalc.inc:2104 x_solve.c:2632 x_solve.c:2744	Solve the model for x
+help	wraps	207	x_ecalc.inc:2198	The letter from the rate
+help	wraps	201	x_ecalc.inc:2245 x_eqx.c:3073 x_solve.c:2483	Separate the variables
+help	wraps	182	x_ecalc.inc:2251 x_eqx.c:3079 x_solve.c:2487	Integrate both sides
+help	wraps	175	x_ecalc.inc:2263 x_solve.c:2498	Use the start values
+help	wraps	291	x_ecalc.inc:2274	The letter from the second values
+help	wraps	88	x_ecalc.inc:2289 x_solve.c:2506	Rearrange
+help	wraps	125	x_ecalc.inc:2416	The time delay
+help	wraps	145	x_ecalc.inc:2426	After a long time
 help	wraps	795	x_eqx.c:139	Line: the region's other edge;\nThrough curve: the horizontal\nline meeting it at From and To
 help	wraps	571	x_eqx.c:187	b: the second vector\nVARIABLE: a vector stored in\nthe Vector tab
 help	wraps	506	x_eqx.c:194	P, Q, R: three points on the\nplane, each x, y, z\n(z empty: 0)
@@ -1416,7 +1617,6 @@ help	wraps	323	x_mech.c:1732	The way it acts (and moves from rest)
 help	wraps	192	x_mech.c:1766	Its size and direction
 help	wraps	320	x_mech.c:1777 x_solve.c:3141	Equilibrium: the force that balances
 help	wraps	275	x_mech.c:1861	Distance = area under the graph
-help	wraps	125	x_mech.c:1995	Average speed
 help	wraps	258	x_mech.c:2074	If A, B, C are in a straight line
 help	wraps	139	x_mech.c:2119	Is it a triangle?
 help	wraps	216	x_mech.c:2132 x_solve.c:1080	The triangle by its sides
@@ -1428,19 +1628,14 @@ help	wraps	137	x_mech.c:2218	Match the parts
 help	wraps	241	x_solve.c:297 x_solve.c:2206	Stationary points: dy/dx=0
 help	wraps	120	x_solve.c:301	Nature: dy/dx
 help	wraps	202	x_solve.c:317	Convex, concave: dy/dx
-help	wraps	164	x_solve.c:389	Gradient and point
-help	wraps	218	x_solve.c:399	Tangent: y-y\xe5\xd1=m(x-x\xe5\xd1)
-help	wraps	184	x_solve.c:408	Normal: gradient -1m
 help	wraps	194	x_solve.c:427	Triangle with the axes
 help	wraps	252	x_solve.c:467	Where they meet: curve = line
 help	wraps	265	x_solve.c:467	Where it meets the x-axis: y=0
 help	wraps	135	x_solve.c:492	Area: integrate
-help	wraps	84	x_solve.c:542	Show that
 help	wraps	155	x_solve.c:551	Solve in the range
 help	wraps	155	x_solve.c:926	Estimate: put x in
 help	wraps	290	x_solve.c:958	The integral's limits: is it valid?
 help	wraps	330	x_solve.c:968	Integrate the expansion, term by term
-help	wraps	125	x_solve.c:1018	Iterate x=g(x)
 help	wraps	100	x_solve.c:1217 x_solve.c:1278 x_solve.c:1356 +1	Hypotheses
 help	wraps	132	x_solve.c:1221	Critical region
 help	wraps	221	x_solve.c:1242	Actual significance level
@@ -1464,16 +1659,11 @@ help	wraps	272	x_solve.c:2162	dy/dx: differentiate each term
 help	wraps	252	x_solve.c:2187	Gradient, tangent and normal
 help	wraps	274	x_solve.c:2276	Cartesian equation: t taken out
 help	wraps	338	x_solve.c:2320	At the point: gradient, tangent, normal
-help	wraps	240	x_solve.c:2336	Stationary points: dy/dt=0
 help	wraps	254	x_solve.c:2381	R form: compare coefficients
 help	wraps	223	x_solve.c:2432	Greatest and least values
-help	wraps	175	x_solve.c:2498	Use the start values
-help	wraps	88	x_solve.c:2506	Rearrange
 help	wraps	292	x_solve.c:2557	Chain rule: dx/dt=(dy/dt)(dy/dx)
 help	wraps	302	x_solve.c:2557	Chain rule: dy/dt=(dy/dx)\xa9(dx/dt)
 help	wraps	266	x_solve.c:2600	Put the points in y=c+Ae^(-kx)
-help	wraps	117	x_solve.c:2621 x_solve.c:2728	Use the model
-help	wraps	180	x_solve.c:2632 x_solve.c:2744	Solve the model for x
 help	wraps	230	x_solve.c:2664	y=ab^x: log y=log a+x log b
 help	wraps	228	x_solve.c:2664	y=ax^n: log y=log a+n log x
 help	wraps	158	x_solve.c:2855	Mean and variance
@@ -1639,7 +1829,6 @@ message	wraps	220	x_freebody.c:2027	Add a rough contact first
 message	wraps	167	x_freebody.c:2027	Add a contact first
 message	wraps	158	x_freebody.c:2088	That point is used
 message	wraps	187	x_freebody.c:2120 x_freebody.c:2152	Add an equation first
-message	wraps	145	x_freebody.c:2155	Check the points
 message	wraps	127	x_freebody.c:2442	No more points
 message	wraps	127	x_freebody.c:2447	No more forces
 message	wraps	157	x_freebody.c:2452	No more equations
@@ -1738,8 +1927,79 @@ reason	wraps	235	sheet_calc.c:421 sheet_calc.c:427 sheet_calc.c:442	The range ho
 reason	wraps	532	stattests.c:392	A value is out of range: check n, x, the s.d., p0, df or C-Level
 reason	wraps	458	stattests.c:394	The lists (or the matrix) are not the sizes this needs
 reason	wraps	459	stattests.c:396	The data give no answer: too few values, or no spread
-reason	wraps	119	x_alg.c:1358 x_eqx.c:2060 x_eqx.c:2099 +102	Missing Value
+reason	wraps	119	x_alg.c:1358 x_ecalc.inc:301 x_ecalc.inc:671 +129	Missing Value
 reason	wraps	172	x_alg.c:1358	Too large to work on
+reason	wraps	301	x_ecalc.inc:301 x_solve.c:455 x_solve.c:1001	Fill in both From and To, or neither
+reason	wraps	165	x_ecalc.inc:330	No small angle form
+reason	wraps	255	x_ecalc.inc:334	It is never 0 for a small angle
+reason	wraps	238	x_ecalc.inc:359	No other letter in it to find
+reason	wraps	271	x_ecalc.inc:361 x_ecalc.inc:845	No value of the letter does this
+reason	wraps	250	x_ecalc.inc:396	It does not rearrange to this
+reason	wraps	312	x_ecalc.inc:419	Another letter: fill in Stationary at
+reason	wraps	281	x_ecalc.inc:671	At y: the point's y (dy/dx typed)
+reason	wraps	271	x_ecalc.inc:688 x_ecalc.inc:690 x_solve.c:387	The curve has no point at this x
+reason	wraps	244	x_ecalc.inc:691 x_solve.c:388	dy/dx is undefined at this x
+reason	wraps	365	x_ecalc.inc:733	The curve is undefined between the limits
+reason	wraps	382	x_ecalc.inc:734	The curve crosses the line between the ends
+reason	wraps	233	x_ecalc.inc:780	Line: y=, and fill in Line y=
+reason	wraps	261	x_ecalc.inc:787	The two lines do not meet once
+reason	wraps	399	x_ecalc.inc:811	The lines and the curve enclose no region here
+reason	wraps	186	x_ecalc.inc:843	No letter in it to find
+reason	wraps	255	x_ecalc.inc:877 x_ecalc.inc:1342 x_eqx.c:2197 +3	Fill in both limits, or neither
+reason	wraps	241	x_ecalc.inc:878	Integral: fill in From and To
+reason	wraps	246	x_ecalc.inc:897 x_solve.c:582	Terms: a whole number 1 to 8
+reason	wraps	178	x_ecalc.inc:974	No t gives this point
+reason	wraps	301	x_ecalc.inc:974	More than one t: narrow t from, t to
+reason	wraps	294	x_ecalc.inc:974	More than one t: fill in t from, t to
+reason	wraps	251	x_ecalc.inc:1051	Use one letter for t (ALPHA T)
+reason	wraps	149	x_ecalc.inc:1054	x, y: in terms of t
+reason	wraps	278	x_ecalc.inc:1079	Fill in both ends of t, or neither
+reason	wraps	243	x_ecalc.inc:1081	t from must be less than t to
+reason	wraps	149	x_ecalc.inc:1092 x_solve.c:2317	No point at this t
+reason	wraps	320	x_ecalc.inc:1093 x_solve.c:2318	dx/dt=0 here: the tangent is upright
+reason	wraps	222	x_ecalc.inc:1110	Area: fill in both x values
+reason	wraps	238	x_ecalc.inc:1172	Times: fill in the limits too
+reason	wraps	269	x_ecalc.inc:1252	x=: in another letter, e.g. sin 
+reason	wraps	311	x_ecalc.inc:1304	No angle from 0 to 2 gives this limit
+reason	wraps	205	x_ecalc.inc:1343	Fill in the substitution
+reason	wraps	341	x_ecalc.inc:1394	Root to show: with its decimals, 0.432
+reason	wraps	238	x_ecalc.inc:1399 x_solve.c:1002	Fill in From and To, or Start
+reason	wraps	257	x_ecalc.inc:1411 x_eqx.c:2292 x_solve.c:1012	Steps: a whole number 1 to 20
+reason	wraps	128	x_ecalc.inc:1469	Rate: its value
+reason	wraps	181	x_ecalc.inc:1472	At: the moment asked
+reason	wraps	204	x_ecalc.inc:1481	Undefined at this value
+reason	wraps	309	x_ecalc.inc:1838 x_ecalc.inc:1856	A letter in it: fill in Its greatest is
+reason	wraps	434	x_ecalc.inc:1863	Max, min of: the letter must be added on, as A+...
+reason	wraps	362	x_ecalc.inc:1884	Its greatest is: for a letter in Max, min of
+reason	wraps	271	x_ecalc.inc:1889	x stands for: like 30t or 2t+10
+reason	wraps	207	x_ecalc.inc:1944	Fill in b= or Greatest y=
+reason	wraps	277	x_ecalc.inc:1955	Fill in b=, or Greatest and Least
+reason	wraps	212	x_ecalc.inc:1960	Fill in a=, or Greatest y=
+reason	wraps	286	x_ecalc.inc:1963	It does not go up and down: b is 0
+reason	wraps	339	x_ecalc.inc:1966	a, b and the greatest, least don't agree
+reason	wraps	173	x_ecalc.inc:1968	Fill in k= or Period=
+reason	wraps	136	x_ecalc.inc:1969	Period: above 0
+reason	wraps	66	x_ecalc.inc:1976	k: not 0
+reason	wraps	303	x_ecalc.inc:1981	The model never reaches that start
+reason	wraps	329	x_ecalc.inc:2058	From a rate: for Ae^(kx) or c+Ae^(-kx)
+reason	wraps	78	x_ecalc.inc:2062 x_solve.c:2589	Fill in c=
+reason	wraps	217	x_ecalc.inc:2063	Fill in y, the value at x=0
+reason	wraps	236	x_ecalc.inc:2064	Fill in the rate at the start
+reason	wraps	260	x_ecalc.inc:2068	The rate is at the start: x is 0
+reason	wraps	274	x_ecalc.inc:2070	y never changes from that start
+reason	wraps	265	x_ecalc.inc:2103 x_solve.c:2630	The model never reaches this y
+reason	wraps	309	x_ecalc.inc:2167 x_solve.c:2457	Fill in both start values, or neither
+reason	wraps	197	x_ecalc.inc:2168 x_eqx.c:2149 x_solve_stats.h:680	Fill in both, or neither
+reason	wraps	248	x_ecalc.inc:2169	Fill in the start values first
+reason	wraps	222	x_ecalc.inc:2185	One letter to find at most
+reason	wraps	371	x_ecalc.inc:2186	These find a letter such as k: there is none
+reason	wraps	291	x_ecalc.inc:2195	This rate does not give the letter
+reason	wraps	303	x_ecalc.inc:2215 x_solve.c:2476	Not separable: not (x part)(y part)
+reason	wraps	257	x_ecalc.inc:2262 x_solve.c:2497	Undefined at the start values
+reason	wraps	339	x_ecalc.inc:2271	The second values don't give the letter
+reason	wraps	293	x_ecalc.inc:2358	y never gets there after the start
+reason	wraps	188	x_ecalc.inc:2380	No y= form to put it in
+reason	wraps	123	x_ecalc.inc:2382	No value there
 reason	wraps	233	x_mech.c:290	A number, or empty to keep 
 reason	wraps	196	x_mech.c:292	Its angle: from 0 to 90
 reason	wraps	108	x_mech.c:292	From 0 to 90
@@ -1830,16 +2090,11 @@ reason	wraps	231	x_mech.c:2202	Fill in the line's 2nd point
 reason	wraps	176	x_mech.c:2203	Fill in the direction
 reason	wraps	519	x_mech.c:2204	Numbers only: find the letter first\n(Vectors: Points A, B, C)
 reason	wraps	435	x_mech.c:2207	The two points are the same, or the\ndirection is 0
-reason	wraps	271	x_solve.c:387	The curve has no point at this x
-reason	wraps	244	x_solve.c:388	dy/dx is undefined at this x
-reason	wraps	301	x_solve.c:455 x_solve.c:1001	Fill in both From and To, or neither
 reason	wraps	297	x_solve.c:466	They meet once: fill in From and To
 reason	wraps	306	x_solve.c:466	They never meet: fill in From and To
-reason	wraps	246	x_solve.c:582	Terms: a whole number 1 to 8
 reason	wraps	270	x_solve.c:923	Not valid at this x: no estimate
 reason	wraps	78	x_solve.c:988 x_solve.c:3712	Fill in u=
 reason	wraps	93	x_solve.c:1000	Fill in f(x)
-reason	wraps	238	x_solve.c:1002	Fill in From and To, or Start
 reason	wraps	147	x_solve.c:1045	Fill in B's x and y
 reason	wraps	147	x_solve.c:1045	Fill in A's x and y
 reason	wraps	220	x_solve.c:1047	Fill in C's x and y, or none
@@ -1867,21 +2122,14 @@ reason	wraps	506	x_solve.c:1834	With Across and Up, leave t,\nR, H and V empty: 
 reason	wraps	304	x_solve.c:1844	No time in the air: check the values
 reason	wraps	225	x_solve.c:2173	Curve: an equation, with =
 reason	wraps	218	x_solve.c:2182	dy/dx is undefined there
-reason	wraps	149	x_solve.c:2317	No point at this t
-reason	wraps	320	x_solve.c:2318	dx/dt=0 here: the tangent is upright
 reason	wraps	175	x_solve.c:2406	Give a sin x + b cos x
 reason	wraps	299	x_solve.c:2410	Undefined at the greatest or least
 reason	wraps	361	x_solve.c:2418 x_solve.c:2421	Max, min of: not made from the expression
-reason	wraps	309	x_solve.c:2457	Fill in both start values, or neither
-reason	wraps	303	x_solve.c:2476	Not separable: not (x part)(y part)
-reason	wraps	257	x_solve.c:2497	Undefined at the start values
 reason	wraps	167	x_solve.c:2565	Undefined at this x
-reason	wraps	78	x_solve.c:2589	Fill in c=
 reason	wraps	279	x_solve.c:2591	From: Two points, for this model
 reason	wraps	160	x_solve.c:2592 x_solve.c:2674	Fill in both points
 reason	wraps	275	x_solve.c:2595 x_solve.c:2677 x_solve.c:2689	The two points need different x
 reason	wraps	236	x_solve.c:2596	y must stay on one side of c
-reason	wraps	265	x_solve.c:2630	The model never reaches this y
 reason	wraps	220	x_solve.c:2668	y=Ae^(kx): its line is ln y
 reason	wraps	293	x_solve.c:2670	Fill in the gradient and intercept
 reason	wraps	151	x_solve.c:2740	y must be above 0
@@ -2009,7 +2257,7 @@ row	250	55	calc.c:2855 x_eqx.c:346 x_eqx.c:346	R Form
 row	250	85	calc.c:2855 catalog.c:1759 x_eqx.c:351 +3	Show That
 row	250	131	calc.c:2855 x_eqx.c:357 x_eqx.c:4601	Complex Series
 row	250	108	calc.c:2855	CG100+ Help
-row	250	125	calc.c:3025	Standard Form
+row	250	125	calc.c:3025 sci_gcse_num.inc:2167	Standard Form
 row	250	144	calc.c:3025	Ordinary Number
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
@@ -2048,7 +2296,7 @@ row	250	433	cas_cmd.c:683 cas_cmd.c:684	Can't solve exactly. A decimal:\nEquatio
 row	250	410	cas_cmd.c:686	Can't solve this differential\nequation exactly
 row	250	501	cas_cmd.c:687	Can't solve dy/dx=0 exactly:\nGraph Solve: turning points
 row	250	234	cas_cmd.c:689	Can't work this out exactly
-row	250	52	cas_cmd.c:747 cas_cmd.c:1664 cas_cmd.c:1703 +1	Shown
+row	250	52	cas_cmd.c:747 cas_cmd.c:1664 cas_cmd.c:1703 +3	Shown
 row	250	81	cas_cmd.c:747 cas_cmd.c:1703	Not Equal
 row	250	85	cas_cmd.c:775	Solution: 
 row	250	132	cas_cmd.c:782	Not an Identity
@@ -2186,7 +2434,7 @@ row	250	223	cas_cmd.c:1941	Infinitely Many Solutions
 row	250	184	cas_cmd.c:1961	Can't solve: %s of %s
 row	250	77	cas_cmd.c:1986	Diverges
 row	250	392	cas_cmd.c:2012 cas_cmd.c:2034	The function is undefined between the limits
-row	250	204	cas_cmd.c:2012 x_eqx.c:2643 x_mech.c:1589 +3	No exact integral found
+row	250	204	cas_cmd.c:2012 x_ecalc.inc:741 x_ecalc.inc:1038 +8	No exact integral found
 row	250	329	cas_cmd.c:2046	The expression is too large to work on
 row	250	36	cas_cmd.c:2087	max 
 row	250	95	cas_cmd.c:2087	inflection 
@@ -2217,7 +2465,7 @@ row	250	228	cas_eqw.c:1068	Take the root, both signs:
 row	250	126	cas_eqw.c:1072	Take the root: 
 row	250	141	cas_eqw.c:1072	Undo the power: 
 row	250	119	cas_ineq.c:215	Each lasts %s
-row	250	152	cas_int.c:454 x_solve.c:565	Partial fractions
+row	250	152	cas_int.c:454 x_ecalc.inc:866 x_solve.c:565	Partial fractions
 row	250	107	cas_int.c:671	Parts, twice
 row	250	114	cas_int.c:672 cas_int.c:697 cas_int.c:959	Substitution
 row	250	48	cas_int.c:675 cas_int.c:695 cas_int.c:935	Parts
@@ -2359,7 +2607,7 @@ row	250	327	cas_tools.c:2287	(\x060, \x061): d\xe5\xc2y/dx\xe5\xc2 = \x062 > 0: 
 row	250	479	cas_tools.c:2288	(\x060, \x061): d\xe5\xc2y/dx\xe5\xc2 = 0: the nature is not decided here
 row	250	475	cas_tools.c:2597	=0 for every \x060, so (\x061) is a factor for all values of \x060
 row	250	268	cas_tools.c:2843	From and To: numbers, or empty
-row	250	219	cas_tools.c:2844	From must be less than To
+row	250	219	cas_tools.c:2844 x_ecalc.inc:304	From must be less than To
 row	250	217	cas_tools.c:2846	f has a letter as well as x
 row	250	208	cas_tools.c:2909	f is undefined in places
 row	250	321	cas_tools.c:2912	f has no limit at an end: give From, To
@@ -2526,7 +2774,7 @@ row	250	122	catalog.c:233	an expression
 row	250	102	catalog.c:234	an equation
 row	250	68	catalog.c:235	a letter
 row	250	129	catalog.c:236	a whole number
-row	250	76	catalog.c:237	a number
+row	250	76	catalog.c:237 sci_gcse_num.inc:1820	a number
 row	250	210	catalog.c:238	a value or an expression
 row	250	101	catalog.c:255	if you like: 
 row	250	160	catalog.c:255	, then, if you like: 
@@ -2850,11 +3098,11 @@ row	250	273	eval.c:1325 eval.c:1959	Something is in the wrong place
 row	250	124	eval.c:1480	%sd\x9c%sd'%sd
 row	250	97	fin.c:77	Dirty Price
 row	250	134	fin.c:405	Iteration Limit
-row	250	75	fin_work.c:154	Interest
+row	250	75	fin_work.c:154 sci_gcse_num.inc:383 sci_gcse_num.inc:416	Interest
 row	250	39	fin_work.c:174	Cost
 row	250	34	fin_work.c:175	Sell
 row	250	59	fin_work.c:176	Margin
-row	250	83	fin_work.c:182	Each year
+row	250	83	fin_work.c:182 sci_gcse_num.inc:219	Each year
 row	250	55	fin_work.c:183	Year 1
 row	250	407	fn_cplx.c:29	r and the angle of r<theta must be real numbers
 row	250	75	fn_cplx.c:243	?r?theta
@@ -2888,9 +3136,9 @@ row	250	63	geom.c:2896	 Traces
 row	250	93	geom.c:3023	Supp Angle
 row	250	91	gt_func.c:799	Key Points
 row	250	116	gt_graph.c:3181	Crosses at x=
-row	250	49	gt_graph.c:3194 x_eqx.c:566 x_eqx.c:3181 +5	Area=
+row	250	49	gt_graph.c:3194 x_ecalc.inc:833 x_ecalc.inc:1133 +8	Area=
 row	250	187	gt_graph.c:3995	(asymptote at x = %s)
-row	250	136	gt_setup.c:332 x_eqx.c:377 x_eqx.c:377	Transformation
+row	250	136	gt_setup.c:332 sci_gcse_geo.inc:1240 sci_gcse_geo.inc:1259 +5	Transformation
 row	250	90	gt_setup.c:334 x_eqx.c:394	Composite
 row	250	94	gt_sketch.c:279	Line: x=%s
 row	250	94	gt_sketch.c:282	Line: y=%s
@@ -3008,7 +3256,7 @@ row	250	37	mytheme.c:518	Exit
 row	250	98	mytheme.c:571	Theme Name
 row	250	89	mytheme.c:592	Don't Save
 row	250	105	mytheme.c:593	Save Theme?
-row	250	39	numineq.c:233 numineq.c:238 x_alg.c:700 +3	 and 
+row	250	39	numineq.c:233 numineq.c:238 sci_gcse_num.inc:1508 +4	 and 
 row	250	227	numineq.c:548	A coefficient must be real
 row	250	224	numineq.c:683 x_eqx.c:4402	The first coefficient is 0
 row	250	222	numineq.c:683	The numbers are too large
@@ -3117,7 +3365,7 @@ row	250	52	sci.c:51 sci_chem.c:26 sci_chem.c:686 +3	kJ mol
 row	250	42	sci.c:51 sci_chem.c:26	J mol
 row	250	165	sci.c:637	must be from 0 to 1
 row	250	189	sci.c:638	must be from 0 to 100
-row	250	170	sci.c:638 sci_bio.c:369 sci_bio.c:1300 +2	must be more than 0
+row	250	170	sci.c:638 sci_bio.c:369 sci_bio.c:1300 +5	must be more than 0
 row	250	151	sci.c:638 sci_bio.c:522	can't be negative
 row	250	116	sci.c:650	Choose first:
 row	250	206	sci.c:654	is in %. Choose (0 to 1)
@@ -3125,18 +3373,18 @@ row	250	285	sci.c:658	is below absolute zero (-273 \x9cC)
 row	250	199	sci.c:661 sci_bio.c:206	must be a whole number
 row	250	133	sci.c:688	%s would be %s
 row	250	198	sci.c:689	%s can't be worked out
-row	250	151	sci.c:690 sci_bio.c:209 sci_bio.c:271 +29	Check the values:
+row	250	151	sci.c:690 sci_bio.c:209 sci_bio.c:271 +43	Check the values:
 row	250	249	sci.c:724	Check the unit: %s K is %s \x9cC
 row	250	184	sci.c:803 sci.c:1801	Fill in one more value
 row	250	105	sci.c:813	Also fill in: 
 row	250	65	sci.c:820 sci.c:936	Fill in: 
-row	250	154	sci.c:826 sci.c:939 sci.c:1801 +76	Not enough values
+row	250	154	sci.c:826 sci.c:939 sci.c:1801 +159	Not enough values
 row	250	212	sci.c:846	Check the %s: %s=%s %s
 row	250	351	sci.c:847	%s: %s %. A proportion? Choose (0 to 1)
 row	250	110	sci.c:850	Not used: %s
-row	250	194	sci.c:902 sci_chem.c:114 sci_chem.c:1162	The values don't agree
-row	250	132	sci.c:914 sci_chem.c:172 sci_chem.c:548 +4	Nothing to find
-row	250	256	sci.c:914 sci_chem.c:689 sci_chem.c:889 +2	Clear the one you want ([DEL])
+row	250	194	sci.c:902 sci_chem.c:114 sci_chem.c:1162 +15	The values don't agree
+row	250	132	sci.c:914 sci_chem.c:172 sci_chem.c:548 +19	Nothing to find
+row	250	256	sci.c:914 sci_chem.c:689 sci_chem.c:889 +13	Clear the one you want ([DEL])
 row	250	79	sci.c:1207 sci.c:1911	Accuracy
 row	250	137	sci.c:1245	[OK]: changes it
 row	250	173	sci.c:1246 x_formula.c:2486	[DEL]: make unknown
@@ -3196,7 +3444,7 @@ row	250	157	sci_bio.c:173 sci_bio.c:193 sci_bio.c:358	Concentrations in
 row	250	168	sci_bio.c:173	mol dm|g dm, ppm, %
 row	250	128	sci_bio.c:174 sci_bio.c:176	Conc. of stock
 row	250	118	sci_bio.c:175 sci_bio.c:177	Conc. wanted
-row	250	109	sci_bio.c:178	Total volume
+row	250	109	sci_bio.c:178 sci_gcse_geo.inc:989	Total volume
 row	250	135	sci_bio.c:179	Volume of stock
 row	250	136	sci_bio.c:180 sci_bio.c:729	Volume of water
 row	250	133	sci_bio.c:181 sci_bio.c:326	Dilution factor
@@ -3220,7 +3468,7 @@ row	250	135	sci_bio.c:242	Amount at start
 row	250	119	sci_bio.c:243	Amount at end
 row	250	93	sci_bio.c:245 sci_bio.c:255 sci_bio.c:487	Time taken
 row	250	73	sci_bio.c:246 sci_bio.c:488	Rate per
-row	250	39	sci_bio.c:247 sci_bio.c:257 sci_bio.c:489 +6	Rate
+row	250	39	sci_bio.c:247 sci_bio.c:257 sci_bio.c:489 +9	Rate
 row	250	113	sci_bio.c:248 sci_bio.c:490	Also for each
 row	250	196	sci_bio.c:248 sci_bio.c:490	nothing else|g|kg|cm|m
 row	250	108	sci_bio.c:249 sci_bio.c:491 sci_bio.c:762	Mass or area
@@ -3231,7 +3479,7 @@ row	250	164	sci_bio.c:263	Lower temperature
 row	250	170	sci_bio.c:264	Rate at the higher T
 row	250	170	sci_bio.c:265	Higher temperature
 row	250	315	sci_bio.c:271	T(2) must be the higher temperature
-row	250	169	sci_bio.c:273 sci_bio.c:535 sci_bio.c:1322 +6	Can't be worked out
+row	250	169	sci_bio.c:273 sci_bio.c:535 sci_bio.c:1322 +11	Can't be worked out
 row	250	362	sci_bio.c:273	The rate doesn't change with temperature
 row	250	114	sci_bio.c:280 sci_bio.c:292	Size of image
 row	250	97	sci_bio.c:281 sci_bio.c:293 sci_bio.c:303	Actual size
@@ -3296,17 +3544,17 @@ row	250	379	sci_bio.c:385	The change is never 0: no point of no change
 row	250	386	sci_bio.c:386	Straight line from %s to %s: no change at %s
 row	250	107	sci_bio.c:388	No change at
 row	250	136	sci_bio.c:400	Energy per area
-row	250	51	sci_bio.c:415	Shape
+row	250	51	sci_bio.c:415 sci_gcse_geo.inc:715 sci_gcse_geo.inc:716 +3	Shape
 row	250	394	sci_bio.c:415	Cube|Cuboid|Sphere|Cylinder|Areas are given
 row	250	91	sci_bio.c:416	Lengths in
 row	250	139	sci_bio.c:417	Length of a side
-row	250	78	sci_bio.c:419 sci_bio.c:433 sci_bio.c:1136	Diameter
-row	250	140	sci_bio.c:421	Height or length
+row	250	78	sci_bio.c:419 sci_bio.c:433 sci_bio.c:1136 +5	Diameter
+row	250	140	sci_bio.c:421 sci_gcse_geo.inc:938	Height or length
 row	250	115	sci_bio.c:422	Ends counted
 row	250	122	sci_bio.c:422	both|one|none
-row	250	111	sci_bio.c:424	Surface area
+row	250	111	sci_bio.c:424 sci_gcse_geo.inc:1004 sci_gcse_geo.inc:1031	Surface area
 row	250	177	sci_bio.c:426	Surface area:volume
-row	250	127	sci_bio.c:437	Circumference
+row	250	127	sci_bio.c:437 sci_gcse_geo.inc:906	Circumference
 row	250	148	sci_bio.c:438	Area of the whole
 row	250	77	sci_bio.c:438	(for a %)
 row	250	120	sci_bio.c:439	%sf the whole
@@ -3331,7 +3579,7 @@ row	250	193	sci_bio.c:467	Pulmonary ventilation
 row	250	145	sci_bio.c:483	Diameter of tube
 row	250	134	sci_bio.c:484	Distance moved
 row	250	222	sci_bio.c:498	Number of each species, n
-row	250	164	sci_bio.c:501 sci_bio.c:608	The question gives
+row	250	164	sci_bio.c:501 sci_bio.c:608 sci_gcse_num.inc:525	The question gives
 row	250	226	sci_bio.c:501	each species|N and n(n-1)
 row	250	137	sci_bio.c:502	All organisms, N
 row	250	165	sci_bio.c:511	Fill in N and n(n-1)
@@ -3339,7 +3587,7 @@ row	250	230	sci_bio.c:514	n(n-1) is more than N(N-1)
 row	250	165	sci_bio.c:515	Not used: the table
 row	250	161	sci_bio.c:517 sci_bio.c:538 sci_bio.c:543	Index of diversity
 row	250	336	sci_bio.c:520	One number for each species, 2 or more
-row	250	76	sci_bio.c:522 x_mech.c:928 x_mech.c:1272 +31	A number
+row	250	76	sci_bio.c:522 x_ecalc.inc:303 x_ecalc.inc:303 +43	A number
 row	250	274	sci_bio.c:523	Numbers of organisms are whole
 row	250	308	sci_bio.c:523	For a biomass use the other formula
 row	250	117	sci_bio.c:526 sci_bio.c:851	They are all 0
@@ -3588,7 +3836,7 @@ row	250	96	sci_bio.c:1134	Each one is
 row	250	272	sci_bio.c:1134	a square|a circle|of known area
 row	250	159	sci_bio.c:1135	Side of the square
 row	250	106	sci_bio.c:1138	Area of each
-row	250	67	sci_bio.c:1139	Density
+row	250	67	sci_bio.c:1139 sci_gcse_geo.inc:925 sci_gcse_num.inc:1227 +1	Density
 row	250	166	sci_bio.c:1140	Area of the habitat
 row	250	107	sci_bio.c:1140	(for a total)
 row	250	156	sci_bio.c:1141	Number in all of it
@@ -3623,7 +3871,7 @@ row	250	136	sci_bio.c:1201	Time counted in
 row	250	284	sci_bio.c:1201	hours|minutes|days|weeks|years
 row	250	116	sci_bio.c:1202	Time between
 row	250	184	sci_bio.c:1203	Growth rate constant
-row	250	62	sci_bio.c:1214 sci_chem.c:639 sci_chem.c:640 +2	Number
+row	250	62	sci_bio.c:1214 sci_chem.c:639 sci_chem.c:640 +4	Number
 row	250	111	sci_bio.c:1215	log\xe5\xd1\xe5\xd0 of it
 row	250	134	sci_bio.c:1216	Another number
 row	250	132	sci_bio.c:1217	log\xe5\xd1\xe5\xd0 of that
@@ -3678,7 +3926,7 @@ row	250	279	sci_bio.c:1304	2 categories or more, a row each
 row	250	268	sci_bio.c:1305	The observed numbers are all 0
 row	250	281	sci_bio.c:1308	Observed %s, expected %s in all
 row	250	238	sci_bio.c:1309	The totals must be the same
-row	250	159	sci_bio.c:1322	Check the numbers
+row	250	159	sci_bio.c:1322 sci_gcse_num.inc:657	Check the numbers
 row	250	353	sci_bio.c:1326	Degrees of freedom=categories-1=%d-1
 row	250	377	sci_bio.c:1330	difference between observed and expected
 row	250	75	sci_bio.c:1334	Column 1
@@ -3760,9 +4008,9 @@ row	250	283	sci_bio.c:1577	This is %s than a %s probability
 row	250	74	sci_bio.c:1577	not more
 row	250	428	sci_bio.c:1578	The %s is significant: reject the null hypothesis
 row	250	464	sci_bio.c:1578	The %s is not significant: accept the null hypothesis
-row	250	38	sci_bio.c:1587	Part
-row	250	49	sci_bio.c:1588	Whole
-row	250	98	sci_bio.c:1589 sci_bio.c:1858	Percentage
+row	250	38	sci_bio.c:1587 sci_gcse_num.inc:171 sci_gcse_num.inc:182 +1	Part
+row	250	49	sci_bio.c:1588 sci_gcse_num.inc:181	Whole
+row	250	98	sci_bio.c:1589 sci_bio.c:1858 sci_gcse_num.inc:118 +5	Percentage
 row	250	124	sci_bio.c:1594	Original value
 row	250	83	sci_bio.c:1595	New value
 row	250	60	sci_bio.c:1596	Change
@@ -3777,7 +4025,7 @@ row	250	111	sci_bio.c:1614	Totals are in
 row	250	214	sci_bio.c:1614	ones|thousands|millions
 row	250	290	sci_bio.c:1618	Both totals and both percentages
 row	250	130	sci_bio.c:1624	Difference=%s
-row	250	95	sci_bio.c:1627	Difference
+row	250	95	sci_bio.c:1627 sci_gcse_num.inc:1170	Difference
 row	250	63	sci_bio.c:1628	More in
 row	250	152	sci_bio.c:1628	neither: the same
 row	250	135	sci_bio.c:1633	The greater one
@@ -3898,12 +4146,12 @@ row	250	422	sci_bio.c:1848	Each row: the two values of the same individual.
 row	250	512	sci_bio.c:1852	5 to 15 pairs.|Equal values share the mean of their ranks.
 row	250	132	sci_bio.c:1853	Critical Values
 row	250	111	sci_bio.c:1855	What P Means
-row	250	162	sci_bio.c:1859	Percentage Change
+row	250	162	sci_bio.c:1859 sci_gcse_num.inc:488	Percentage Change
 row	250	170	sci_bio.c:1861	Compare %sf Totals
 row	250	132	sci_bio.c:1862	How Many Times
 row	250	115	sci_bio.c:1864	Total of Many
 row	250	118	sci_bio.c:1866	In Proportion
-row	250	136	sci_bio.c:1868	Share in a Ratio
+row	250	136	sci_bio.c:1868 sci_gcse_num.inc:958	Share in a Ratio
 row	250	524	sci_bio.c:1868	ratio share parts volume mixture solvent ethanol water acid
 row	250	149	sci_bio.c:1869	Gradient, y=mx+c
 row	250	123	sci_bio.c:1871	Convert a Unit
@@ -4191,7 +4439,7 @@ row	250	290	sci_chem.c:754	Lattice formation is negative (-)
 row	250	330	sci_chem.c:755	Hydration enthalpies are negative (-)
 row	250	373	sci_chem.c:761	Check the sign: a 1st electron affinity is -
 row	250	375	sci_chem.c:762	Check the sign: a 2nd electron affinity is +
-row	250	39	sci_chem.c:767 x_basen.c:70 x_basen.c:74 +1	Find
+row	250	39	sci_chem.c:767 sci_gcse_num.inc:221 x_basen.c:70 +2	Find
 row	250	380	sci_chem.c:767	\xe5CG, or any other|T where it is just feasible
 row	250	155	sci_chem.c:768	Enthalpy change H
 row	250	147	sci_chem.c:769	Entropy change S
@@ -4566,6 +4814,1208 @@ row	250	138	sci_chem.c:1886	Acids and Bases
 row	250	134	sci_chem.c:1886	Redox and Cells
 row	250	88	sci_chem.c:1889	Chemistry
 row	250	95	sci_gcse.c:18	GCSE Maths
+row	250	44	sci_gcse_geo.inc:20 sci_gcse_num.inc:1206 sci_gcse_num.inc:1207	per s
+row	250	64	sci_gcse_geo.inc:20 sci_gcse_num.inc:1206 sci_gcse_num.inc:1207	per min
+row	250	44	sci_gcse_geo.inc:20 sci_gcse_num.inc:1206 sci_gcse_num.inc:1207	per h
+row	250	118	sci_gcse_geo.inc:152	cube root of (
+row	250	235	sci_gcse_geo.inc:254	These values can't be right
+row	250	95	sci_gcse_geo.inc:254	Check them
+row	250	145	sci_gcse_geo.inc:284	cube root of %s=
+row	250	128	sci_gcse_geo.inc:383	%s in terms of 
+row	250	104	sci_gcse_geo.inc:390	For the rest
+row	250	170	sci_gcse_geo.inc:390	type one more value
+row	250	458	sci_gcse_geo.inc:406	Fill in two of: hypotenuse, opposite, adjacent, angle
+row	250	100	sci_gcse_geo.inc:411 sci_gcse_geo.inc:415 sci_gcse_geo.inc:501	Hypotenuse
+row	250	109	sci_gcse_geo.inc:411 sci_gcse_geo.inc:415	longest side
+row	250	80	sci_gcse_geo.inc:412 sci_gcse_geo.inc:415 sci_gcse_geo.inc:501	Opposite
+row	250	141	sci_gcse_geo.inc:412	facing the angle
+row	250	79	sci_gcse_geo.inc:413 sci_gcse_geo.inc:416 sci_gcse_geo.inc:501	Adjacent
+row	250	146	sci_gcse_geo.inc:413	next to the angle
+row	250	184	sci_gcse_geo.inc:415	side facing the angle
+row	250	189	sci_gcse_geo.inc:416	side next to the angle
+row	250	177	sci_gcse_geo.inc:417	Sides to the nearest
+row	250	128	sci_gcse_geo.inc:417	(empty: exact)
+row	250	263	sci_gcse_geo.inc:428	The angle must be less than 90
+row	250	206	sci_gcse_geo.inc:428	It is not the right angle
+row	250	187	sci_gcse_geo.inc:429	Check the hypotenuse
+row	250	386	sci_gcse_geo.inc:429	It is the longest side, facing the right angle
+row	250	471	sci_gcse_geo.inc:456	They are equal, so by Pythagoras there is a right angle
+row	250	514	sci_gcse_geo.inc:456	They are not equal, so by Pythagoras there is no right angle
+row	250	115	sci_gcse_geo.inc:457	Right-angled
+row	250	265	sci_gcse_geo.inc:471	Bounds: %s to %s and %s to %s
+row	250	146	sci_gcse_geo.inc:475	Not that rounded
+row	250	342	sci_gcse_geo.inc:475	The hypotenuse may be the shorter side
+row	250	181	sci_gcse_geo.inc:477	Upper bound of angle
+row	250	181	sci_gcse_geo.inc:477	Lower bound of angle
+row	250	397	sci_gcse_geo.inc:481	The rounding was not used: it needs two sides
+row	250	100	sci_gcse_geo.inc:482	Other angle
+row	250	302	sci_gcse_geo.inc:488	The hypotenuse is the longest side
+row	250	271	sci_gcse_geo.inc:491	Hypotenuse|Opposite|Adjacent
+row	250	160	sci_gcse_geo.inc:493	Shared side in 1st
+row	250	162	sci_gcse_geo.inc:495	Shared side in 2nd
+row	250	341	sci_gcse_geo.inc:510	Two in one triangle and one in the other
+row	250	117	sci_gcse_geo.inc:518	2nd triangle:
+row	250	115	sci_gcse_geo.inc:518	1st triangle:
+row	250	455	sci_gcse_geo.inc:521	The shared side is %s: it is in the other triangle too
+row	250	103	sci_gcse_geo.inc:523	Shared side
+row	250	53	sci_gcse_geo.inc:533 sci_gcse_geo.inc:564 sci_gcse_geo.inc:591	Side a
+row	250	142	sci_gcse_geo.inc:533	Angle A, facing a
+row	250	54	sci_gcse_geo.inc:533 sci_gcse_geo.inc:564 sci_gcse_geo.inc:591	Side b
+row	250	143	sci_gcse_geo.inc:534	Angle B, facing b
+row	250	113	sci_gcse_geo.inc:534	Third angle C
+row	250	134	sci_gcse_geo.inc:535	Angle to find is
+row	250	301	sci_gcse_geo.inc:535	Acute (under 90)|Obtuse (over 90)
+row	250	144	sci_gcse_geo.inc:543 sci_gcse_geo.inc:699	Check the angles
+row	250	277	sci_gcse_geo.inc:543	They add up to 180 in a triangle
+row	250	294	sci_gcse_geo.inc:545 sci_gcse_geo.inc:655 sci_gcse_geo.inc:727 +2	Angles in a triangle add up to 180
+row	250	382	sci_gcse_geo.inc:552 sci_gcse_geo.inc:556	A side with the angle facing it, and one more
+row	250	265	sci_gcse_geo.inc:553	The angle is between the sides
+row	250	343	sci_gcse_geo.inc:553	Cosine rule: Solve a Question > Triangle
+row	250	331	sci_gcse_geo.inc:561	Sine rule: \x01%s\x02sin %s\x02=\x01%s\x02sin %s\x02
+row	250	61	sci_gcse_geo.inc:565	Angle A
+row	250	61	sci_gcse_geo.inc:565	Angle B
+row	250	61	sci_gcse_geo.inc:565 sci_gcse_geo.inc:586	Angle C
+row	250	331	sci_gcse_geo.inc:569	Sine rule: \x01sin %s\x02%s\x02=\x01sin %s\x02%s\x02
+row	250	245	sci_gcse_geo.inc:572	No triangle has these values
+row	250	362	sci_gcse_geo.inc:572	The sine of the angle would be more than 1
+row	250	198	sci_gcse_geo.inc:578	It can't be obtuse here
+row	250	357	sci_gcse_geo.inc:578	The angles would add up to more than 180
+row	250	178	sci_gcse_geo.inc:579	Obtuse: 180-%s=%s
+row	250	400	sci_gcse_geo.inc:581	If the question says it is obtuse: 180-%s=%s
+row	250	76	sci_gcse_geo.inc:583	Angle %s
+row	250	168	sci_gcse_geo.inc:591	Angle between them
+row	250	502	sci_gcse_geo.inc:594	R=1/2*a*b*s(C)|Area=\x011\x022\x02ab sin C, C is between a and b
+row	250	437	sci_gcse_geo.inc:594	a=2*R/(b*s(C))|Area=\x011\x022\x02ab sin C, turned round
+row	250	437	sci_gcse_geo.inc:594	b=2*R/(a*s(C))|Area=\x011\x022\x02ab sin C, turned round
+row	250	437	sci_gcse_geo.inc:595	C=S(2*R/(a*b))|Area=\x011\x022\x02ab sin C, turned round
+row	250	134	sci_gcse_geo.inc:598 sci_gcse_geo.inc:748	Check the angle
+row	250	276	sci_gcse_geo.inc:598	It is less than 180 in a triangle
+row	250	304	sci_gcse_geo.inc:599	If the angle is obtuse: 180-%s=%s
+row	250	204	sci_gcse_geo.inc:602	Fill in three of the four
+row	250	176	sci_gcse_geo.inc:602	No triangle has them
+row	250	46	sci_gcse_geo.inc:606 sci_gcse_geo.inc:952 sci_gcse_geo.inc:1002	Solid
+row	250	196	sci_gcse_geo.inc:606	Cuboid, prism|Pyramid
+row	250	127	sci_gcse_geo.inc:607	Length of base
+row	250	118	sci_gcse_geo.inc:607	Width of base
+row	250	57	sci_gcse_geo.inc:607	Height
+row	250	143	sci_gcse_geo.inc:608	Diagonal of base
+row	250	143	sci_gcse_geo.inc:608	Corner to corner
+row	250	111	sci_gcse_geo.inc:608	Sloping edge
+row	250	149	sci_gcse_geo.inc:609	Half the diagonal
+row	250	168	sci_gcse_geo.inc:610	Angle with the base
+row	250	198	sci_gcse_geo.inc:612	Pythagoras in the base
+row	250	301	sci_gcse_geo.inc:613	Pythagoras in the upright triangle
+row	250	485	sci_gcse_geo.inc:615	Q1:m=D/2|Half the diagonal: the top is above the middle
+row	250	483	sci_gcse_geo.inc:616	Q1:H=m*t(T)|The angle is between the base and the edge
+row	250	453	sci_gcse_geo.inc:618	Q0:T=T(H/D)|The angle between the line and the base
+row	250	461	sci_gcse_geo.inc:618	Q1:T=T(H/m)|The angle between the edge and the base
+row	250	324	sci_gcse_geo.inc:619	Length, width and one more, as height
+row	250	349	sci_gcse_geo.inc:619	The longest is the line through the solid
+row	250	299	sci_gcse_geo.inc:622	#Congruent triangles: the reasons
+row	250	158	sci_gcse_geo.inc:622	SSS\x093 sides equal
+row	250	346	sci_gcse_geo.inc:622	SAS\x092 sides and the angle between them
+row	250	339	sci_gcse_geo.inc:622	ASA (AAS)\x092 angles and a matching side
+row	250	311	sci_gcse_geo.inc:622	RHS\x09right angle, hypotenuse, a side
+row	250	117	sci_gcse_geo.inc:623	#Not a reason
+row	250	329	sci_gcse_geo.inc:623	Angle not between the sides\x092 can fit
+row	250	189	sci_gcse_geo.inc:623	3 angles\x09only similar
+row	250	162	sci_gcse_geo.inc:624	#Similar triangles
+row	250	310	sci_gcse_geo.inc:624	Say why each pair of angles is equal
+row	250	275	sci_gcse_geo.inc:624	3 pairs of equal angles\x09similar
+row	250	263	sci_gcse_geo.inc:625	#Tangents AP, BP from P: AP=BP
+row	250	224	sci_gcse_geo.inc:625	Angle OAP = angle OBP = 90
+row	250	353	sci_gcse_geo.inc:625	\x09angle between radius and tangent is 90
+row	250	161	sci_gcse_geo.inc:625	OA = OB\x09both radii
+row	250	250	sci_gcse_geo.inc:625	OP\x09common to both triangles
+row	250	293	sci_gcse_geo.inc:625	Triangles OAP, OBP congruent\x09RHS
+row	250	319	sci_gcse_geo.inc:626	#Two chords crossing at X in a circle
+row	250	309	sci_gcse_geo.inc:626	Angle PQX = angle SRX\x09same segment
+row	250	309	sci_gcse_geo.inc:626	Angle QPX = angle RSX\x09same segment
+row	250	365	sci_gcse_geo.inc:626	Angle PXQ = angle SXR\x09vertically opposite
+row	250	212	sci_gcse_geo.inc:626	All angles equal\x09similar
+row	250	138	sci_gcse_geo.inc:631	Number of sides
+row	250	126	sci_gcse_geo.inc:631	Exterior angle
+row	250	124	sci_gcse_geo.inc:631	Interior angle
+row	250	193	sci_gcse_geo.inc:632	Sum of interior angles
+row	250	341	sci_gcse_geo.inc:635	E=360/N|Exterior angles add up to 360
+row	250	491	sci_gcse_geo.inc:635	E=180-I|Interior and exterior: angles on a straight line
+row	250	341	sci_gcse_geo.inc:635	N=360/E|Exterior angles add up to 360
+row	250	390	sci_gcse_geo.inc:635	N=S/180+2|Sum of interior angles=180(n-2)
+row	250	491	sci_gcse_geo.inc:636	I=180-E|Interior and exterior: angles on a straight line
+row	250	239	sci_gcse_geo.inc:636	S=180*(N-2)|n-2 triangles
+row	250	236	sci_gcse_geo.inc:641	No regular polygon has this
+row	250	385	sci_gcse_geo.inc:641	The number of sides must be whole, 3 or more
+row	250	156	sci_gcse_geo.inc:646 sci_gcse_geo.inc:910	Fill in one of them
+row	250	260	sci_gcse_geo.inc:646	An angle here is less than 180
+row	250	99	sci_gcse_geo.inc:648	Number of x
+row	250	73	sci_gcse_geo.inc:650	They are
+row	250	337	sci_gcse_geo.inc:655 sci_gcse_geo.inc:726 sci_gcse_geo.inc:785	Angles on a straight line add up to 180
+row	250	342	sci_gcse_geo.inc:655 sci_gcse_geo.inc:727 sci_gcse_geo.inc:798	Angles in a quadrilateral add up to 360
+row	250	311	sci_gcse_geo.inc:656 sci_gcse_geo.inc:726	Angles around a point add up to 360
+row	250	359	sci_gcse_geo.inc:656	Angles in a pentagon add up to 3180=540
+row	250	349	sci_gcse_geo.inc:656	Angles in a hexagon add up to 4180=720
+row	250	288	sci_gcse_geo.inc:657	Co-interior angles add up to 180
+row	250	176	sci_gcse_geo.inc:657	The angles are equal
+row	250	340	sci_gcse_geo.inc:669	A row for each angle: 2x+15 is 2 and 15
+row	250	296	sci_gcse_geo.inc:670	Fill in %d rows, one for each angle
+row	250	137	sci_gcse_geo.inc:670	Too many angles
+row	250	158	sci_gcse_geo.inc:681	They are not equal
+row	250	213	sci_gcse_geo.inc:681	Give an angle with x in it
+row	250	222	sci_gcse_geo.inc:688	They add up to %s, not %d
+row	250	110	sci_gcse_geo.inc:688	Not possible
+row	250	185	sci_gcse_geo.inc:699	Angle %d would be %s
+row	250	77	sci_gcse_geo.inc:700	Angle %d
+row	250	258	sci_gcse_geo.inc:706	equilateral: all angles are 60
+row	250	429	sci_gcse_geo.inc:707	Two angles are equal, so the triangle is isosceles
+row	250	416	sci_gcse_geo.inc:707	(base angles of an isosceles triangle are equal)
+row	250	114	sci_gcse_geo.inc:708	right-angled
+row	250	211	sci_gcse_geo.inc:709	scalene: no equal angles
+row	250	172	sci_gcse_geo.inc:715	rectangle or square
+row	250	221	sci_gcse_geo.inc:715	parallelogram or rhombus
+row	250	141	sci_gcse_geo.inc:717	Opposite angles
+row	250	186	sci_gcse_geo.inc:717	add up to 180: cyclic
+row	250	112	sci_gcse_geo.inc:718	may be a kite
+row	250	148	sci_gcse_geo.inc:719	no parallel sides
+row	250	274	sci_gcse_geo.inc:720	Angles in order round the shape
+row	250	325	sci_gcse_geo.inc:726	#Reasons (write them in these words)
+row	250	319	sci_gcse_geo.inc:726	Vertically opposite angles are equal
+row	250	314	sci_gcse_geo.inc:727	Base angles of an isosceles triangle
+row	250	338	sci_gcse_geo.inc:727	Exterior angle of a triangle=sum of the
+row	250	130	sci_gcse_geo.inc:728	#Parallel lines
+row	250	251	sci_gcse_geo.inc:728	Z\x09alternate angles are equal
+row	250	295	sci_gcse_geo.inc:728	F\x09corresponding angles are equal
+row	250	309	sci_gcse_geo.inc:728	C\x09co-interior angles add up to 180
+row	250	279	sci_gcse_geo.inc:729	#To show a triangle is isosceles
+row	250	304	sci_gcse_geo.inc:729	1 Move each angle into the triangle
+row	250	237	sci_gcse_geo.inc:729	    (Z, F, C or a straight line)
+row	250	248	sci_gcse_geo.inc:729	2 Two of its angles are equal
+row	250	168	sci_gcse_geo.inc:729	3 So it is isosceles
+row	250	78	sci_gcse_geo.inc:730	#Polygon
+row	250	267	sci_gcse_geo.inc:730	Exterior angles\x09add up to 360
+row	250	313	sci_gcse_geo.inc:730	Interior angles\x09add up to 180(n-2)
+row	250	208	sci_gcse_geo.inc:731	#Shapes by their angles
+row	250	321	sci_gcse_geo.inc:731	Kite\x091 pair of opposite angles equal
+row	250	324	sci_gcse_geo.inc:731	Parallelogram\x09opposite angles equal
+row	250	322	sci_gcse_geo.inc:731	Trapezium\x092 pairs side by side: 180
+row	250	115	sci_gcse_geo.inc:734	You are given
+row	250	486	sci_gcse_geo.inc:742	Opposite angles of a cyclic quadrilateral add up to 180
+row	250	318	sci_gcse_geo.inc:743 sci_gcse_geo.inc:818	Angles in the same segment are equal
+row	250	404	sci_gcse_geo.inc:745	The angle between a tangent and a radius is 90
+row	250	218	sci_gcse_geo.inc:746	Fill in the angle you know
+row	250	199	sci_gcse_geo.inc:748	It must be less than 90
+row	250	211	sci_gcse_geo.inc:748	It must be less than 360
+row	250	211	sci_gcse_geo.inc:748	It must be less than 180
+row	250	183	sci_gcse_geo.inc:754	At the circumference
+row	250	243	sci_gcse_geo.inc:757	Opposite that, on the circle
+row	250	222	sci_gcse_geo.inc:761 sci_gcse_geo.inc:812	Between radius and chord
+row	250	114	sci_gcse_geo.inc:767	At the centre
+row	250	172	sci_gcse_geo.inc:769	In the same segment
+row	250	201	sci_gcse_geo.inc:772	Opposite, on the circle
+row	250	265	sci_gcse_geo.inc:775 sci_gcse_geo.inc:818	The angle in a semicircle is 90
+row	250	224	sci_gcse_geo.inc:776	Angle facing the diameter
+row	250	99	sci_gcse_geo.inc:779	Third angle
+row	250	131	sci_gcse_geo.inc:784	Opposite angle
+row	250	364	sci_gcse_geo.inc:786	Outside the opposite corner: 180-%s=%s
+row	250	247	sci_gcse_geo.inc:787	Outside the opposite corner
+row	250	166	sci_gcse_geo.inc:791	Tangent and radius
+row	250	232	sci_gcse_geo.inc:794	Third angle of the triangle
+row	250	278	sci_gcse_geo.inc:800	Between the radii, at the centre
+row	250	232	sci_gcse_geo.inc:803	Between tangent and chord
+row	250	214	sci_gcse_geo.inc:807	In the alternate segment
+row	250	305	sci_gcse_geo.inc:808	It is the angle that faces the chord
+row	250	336	sci_gcse_geo.inc:818	#Theorems (write them in these words)
+row	250	274	sci_gcse_geo.inc:818	The angle at the centre is twice
+row	250	362	sci_gcse_geo.inc:819	Opposite angles of a cyclic quadrilateral
+row	250	278	sci_gcse_geo.inc:819	The angle between a tangent and
+row	250	369	sci_gcse_geo.inc:819	Tangents from a point to a circle are equal
+row	250	324	sci_gcse_geo.inc:819	Alternate segment theorem: the angle
+row	250	299	sci_gcse_geo.inc:820	The perpendicular from the centre
+row	250	154	sci_gcse_geo.inc:821	#Parts of a circle
+row	250	196	sci_gcse_geo.inc:821	Radius\x09centre to edge
+row	250	365	sci_gcse_geo.inc:821	Diameter\x09edge to edge through the centre
+row	250	253	sci_gcse_geo.inc:821	Chord\x09line from edge to edge
+row	250	180	sci_gcse_geo.inc:821	Arc\x09part of the edge
+row	250	284	sci_gcse_geo.inc:821	Tangent\x09touches the circle once
+row	250	275	sci_gcse_geo.inc:822	Sector\x09slice between two radii
+row	250	236	sci_gcse_geo.inc:822	Segment\x09cut off by a chord
+row	250	48	sci_gcse_geo.inc:825	Given
+row	250	454	sci_gcse_geo.inc:825	Bearing of A to B|How far N, S, E, W|B from both A and C
+row	250	67	sci_gcse_geo.inc:826 sci_gcse_geo.inc:865	Bearing
+row	250	124	sci_gcse_geo.inc:827	North or south
+row	250	103	sci_gcse_geo.inc:827 sci_gcse_geo.inc:829	North|South
+row	250	107	sci_gcse_geo.inc:828	East or west
+row	250	86	sci_gcse_geo.inc:828 sci_gcse_geo.inc:830	East|West
+row	250	109	sci_gcse_geo.inc:828	Its distance
+row	250	90	sci_gcse_geo.inc:829	B from A is
+row	250	128	sci_gcse_geo.inc:829	Distance A to B
+row	250	90	sci_gcse_geo.inc:830	B from C is
+row	250	128	sci_gcse_geo.inc:830	Distance C to B
+row	250	159	sci_gcse_geo.inc:846	Fill in the bearing
+row	250	155	sci_gcse_geo.inc:847 sci_gcse_geo.inc:880	Check the bearing
+row	250	186	sci_gcse_geo.inc:847 sci_gcse_geo.inc:880	It is from 000 to 360
+row	250	308	sci_gcse_geo.inc:848	The other way is a half turn: %s180
+row	250	36	sci_gcse_geo.inc:848	add 
+row	250	89	sci_gcse_geo.inc:848	take away 
+row	250	223	sci_gcse_geo.inc:850	Bearing of A from B (back)
+row	250	214	sci_gcse_geo.inc:856	Fill in the two distances
+row	250	357	sci_gcse_geo.inc:858	B is %s of A, so A is %s of B and of C's line
+row	250	228	sci_gcse_geo.inc:860	From %s: %s %s and %s %s
+row	250	80	sci_gcse_geo.inc:860	the start
+row	250	339	sci_gcse_geo.inc:861	Angle with the %s line: tan x=\x01%s\x02%s\x02
+row	250	219	sci_gcse_geo.inc:863	Clockwise from north: %s
+row	250	254	sci_gcse_geo.inc:864	Clockwise from north: %s=%s
+row	250	162	sci_gcse_geo.inc:865 sci_gcse_geo.inc:898	Bearing of A from C
+row	250	162	sci_gcse_geo.inc:866 sci_gcse_geo.inc:899	Bearing of C from A
+row	250	112	sci_gcse_geo.inc:866	Bearing back
+row	250	128	sci_gcse_geo.inc:869	Distance A to C
+row	250	136	sci_gcse_geo.inc:874	A to B: distance
+row	250	126	sci_gcse_geo.inc:874	A to B: bearing
+row	250	136	sci_gcse_geo.inc:874	B to C: distance
+row	250	126	sci_gcse_geo.inc:874	B to C: bearing
+row	250	354	sci_gcse_geo.inc:879	Both distances and bearings (north is 0)
+row	250	269	sci_gcse_geo.inc:882	Bearing of A from B: %s180=%s
+row	250	248	sci_gcse_geo.inc:883	Angle ABC=360-(%s-%s)=%s
+row	250	186	sci_gcse_geo.inc:884	Angle ABC=%s-%s=%s
+row	250	187	sci_gcse_geo.inc:885	A, B and C are in a line
+row	250	269	sci_gcse_geo.inc:885	Add or take away the distances
+row	250	448	sci_gcse_geo.inc:887	Cosine rule: CA\x042\x02=%s\x042\x02+%s\x042\x02-2%scos %s=%s
+row	250	81	sci_gcse_geo.inc:889	Angle ABC
+row	250	128	sci_gcse_geo.inc:890	Distance C to A
+row	250	439	sci_gcse_geo.inc:893	Angle BCA: cos C=\x01%s\x042\x02+%s-%s\x042\x02\x022%s\x02, C=%s
+row	250	269	sci_gcse_geo.inc:894	Bearing of B from C: %s180=%s
+row	250	233	sci_gcse_geo.inc:896	Bearing of A from C: %s=%s
+row	250	81	sci_gcse_geo.inc:897	Angle BCA
+row	250	341	sci_gcse_geo.inc:909	Fill in one: radius, diameter or another
+row	250	165	sci_gcse_geo.inc:913	Angle at the centre
+row	250	89	sci_gcse_geo.inc:913	Arc length
+row	250	124	sci_gcse_geo.inc:913	Area of sector
+row	250	172	sci_gcse_geo.inc:914	Perimeter of sector
+row	250	137	sci_gcse_geo.inc:914	Area of segment
+row	250	261	sci_gcse_geo.inc:918	P=2*R+L|Two radii and the arc
+row	250	520	sci_gcse_geo.inc:918	S=A-1/2*R^2*s(T)|Segment: the sector without its triangle
+row	250	144	sci_gcse_geo.inc:919 sci_gcse_geo.inc:982 sci_gcse_geo.inc:1082 +1	Check the values
+row	250	288	sci_gcse_geo.inc:919	The angle would be more than 360
+row	250	303	sci_gcse_geo.inc:920	Fill in two: radius, angle, arc, area
+row	250	425	sci_gcse_geo.inc:923	Nothing more|Time to fill it|Mass, density|Litres
+row	250	190	sci_gcse_geo.inc:926	Litres (lengths in cm)
+row	250	146	sci_gcse_geo.inc:927	Volume poured in
+row	250	135	sci_gcse_geo.inc:927	Percentage full
+row	250	267	sci_gcse_geo.inc:928	Z1:G?:G=V/F|Time=volume\xb9rate
+row	250	267	sci_gcse_geo.inc:928	Z1:F?:F=V/G|Rate=volume\xb9time
+row	250	231	sci_gcse_geo.inc:928	Z1:V=F*G|Volume=ratetime
+row	250	266	sci_gcse_geo.inc:929	Z2:M=K*V|Mass=densityvolume
+row	250	274	sci_gcse_geo.inc:929	Z2:K=M/V|Density=mass\xb9volume
+row	250	275	sci_gcse_geo.inc:929	Z2:V=M/K|Volume=mass\xb9density
+row	250	280	sci_gcse_geo.inc:929	Z3:J=V/1000|1 litre is 1000 cm
+row	250	281	sci_gcse_geo.inc:929	Z3:V=J*1000|1 litre is 1000 cm
+row	250	116	sci_gcse_geo.inc:933	  =%s minutes
+row	250	175	sci_gcse_geo.inc:939 sci_gcse_geo.inc:946 sci_gcse_geo.inc:953 +1	Curved surface area
+row	250	161	sci_gcse_geo.inc:939 sci_gcse_geo.inc:946 sci_gcse_geo.inc:953 +4	Total surface area
+row	250	391	sci_gcse_geo.inc:941	T=C+2*p*R^2|Curved surface and two circles
+row	250	349	sci_gcse_geo.inc:942	Radius and height, or one and the volume
+row	250	134	sci_gcse_geo.inc:945 sci_gcse_geo.inc:968	Vertical height
+row	250	107	sci_gcse_geo.inc:945 sci_gcse_geo.inc:990	Slant height
+row	250	358	sci_gcse_geo.inc:948	T=C+p*R^2|Curved surface and one circle
+row	250	377	sci_gcse_geo.inc:949	Two of: radius, height, slant height, volume
+row	250	266	sci_gcse_geo.inc:949 sci_gcse_geo.inc:983	The slant height is the longest
+row	250	166	sci_gcse_geo.inc:952	Sphere|Hemisphere
+row	250	289	sci_gcse_geo.inc:954	Q1:V=2/3*p*R^3|Half of a sphere
+row	250	251	sci_gcse_geo.inc:954	Q1:C=2*p*R^2|Half of 4r\x042\x02
+row	250	426	sci_gcse_geo.inc:955	Q1:T=C+p*R^2|Curved surface and the flat circle
+row	250	292	sci_gcse_geo.inc:956	Fill in one: radius, volume or area
+row	250	171	sci_gcse_geo.inc:959	End (cross section)
+row	250	433	sci_gcse_geo.inc:959	Rectangle: cuboid|Triangle|Trapezium|Area known
+row	250	118	sci_gcse_geo.inc:960	Width or base
+row	250	145	sci_gcse_geo.inc:960 sci_gcse_geo.inc:1043	Its parallel side
+row	250	148	sci_gcse_geo.inc:960	Height of the end
+row	250	130	sci_gcse_geo.inc:961	Area of the end
+row	250	169	sci_gcse_geo.inc:961	Length of the prism
+row	250	402	sci_gcse_geo.inc:962	V=E*L|Volume of a prism=area of the endlength
+row	250	343	sci_gcse_geo.inc:963	Q0:T=2*(A*H+A*L+H*L)|6 faces, 3 pairs
+row	250	375	sci_gcse_geo.inc:964	The end's sides (or its area) and the length
+row	250	40	sci_gcse_geo.inc:967 sci_gcse_num.inc:2076	Base
+row	250	253	sci_gcse_geo.inc:967	Square|Rectangle|Area known
+row	250	107	sci_gcse_geo.inc:967	Side of base
+row	250	92	sci_gcse_geo.inc:967	Other side
+row	250	107	sci_gcse_geo.inc:968	Area of base
+row	250	180	sci_gcse_geo.inc:969	Height of a side face
+row	250	502	sci_gcse_geo.inc:970	V=1/3*E*H|Volume of a pyramid=\x011\x023\x02area of baseheight
+row	250	416	sci_gcse_geo.inc:971	Q0:H=q(L^2-(A/2)^2)|Pythagoras, half the base
+row	250	416	sci_gcse_geo.inc:971	Q0:L=q(H^2+(A/2)^2)|Pythagoras, half the base
+row	250	470	sci_gcse_geo.inc:971	Q0:T=E+2*A*L|The base and 4 triangles, each \x011\x022\x02al
+row	250	329	sci_gcse_geo.inc:972	The base and the height, or the volume
+row	250	172	sci_gcse_geo.inc:976	Large radius (base)
+row	250	158	sci_gcse_geo.inc:976	Small radius (top)
+row	250	157	sci_gcse_geo.inc:976	Height, large cone
+row	250	157	sci_gcse_geo.inc:976	Height, small cone
+row	250	153	sci_gcse_geo.inc:977	Height of frustum
+row	250	146	sci_gcse_geo.inc:977	Slant, large cone
+row	250	146	sci_gcse_geo.inc:977	Slant, small cone
+row	250	155	sci_gcse_geo.inc:978	Volume of frustum
+row	250	412	sci_gcse_geo.inc:979	Similar cones: the lengths are in the same ratio
+row	250	460	sci_gcse_geo.inc:981	V=1/3*p*R^2*H-1/3*p*r^2*h|Large cone-small cone
+row	250	327	sci_gcse_geo.inc:981	C=p*R*L-p*r*l|Large cone-small cone
+row	250	431	sci_gcse_geo.inc:981	T=C+p*R^2+p*r^2|Curved surface and two circles
+row	250	263	sci_gcse_geo.inc:982	The small cone must be smaller
+row	250	388	sci_gcse_geo.inc:983	A radius, and heights or slants of both cones
+row	250	56	sci_gcse_geo.inc:987	Solids
+row	250	472	sci_gcse_geo.inc:987	Cone, hemisphere|Cylinder, hemisphere|Cylinder, cone
+row	250	157	sci_gcse_geo.inc:988	Height of the cone
+row	250	192	sci_gcse_geo.inc:988	Height of the cylinder
+row	250	107	sci_gcse_geo.inc:988	Total height
+row	250	100	sci_gcse_geo.inc:989	Hemisphere
+row	250	311	sci_gcse_geo.inc:992	Q0:H=Y-R|Total height=cone+radius
+row	250	346	sci_gcse_geo.inc:992	Q1:K=Y-R|Total height=cylinder+radius
+row	250	429	sci_gcse_geo.inc:993	Q0:a=2/3*p*R^3|Hemisphere: half of \x014\x023\x02r\x043\x02
+row	250	429	sci_gcse_geo.inc:993	Q1:a=2/3*p*R^3|Hemisphere: half of \x014\x023\x02r\x043\x02
+row	250	292	sci_gcse_geo.inc:995	Q0:b=V-a|Cone=total-hemisphere
+row	250	326	sci_gcse_geo.inc:995	Q1:c=V-a|Cylinder=total-hemisphere
+row	250	267	sci_gcse_geo.inc:995	Q2:c=V-b|Cylinder=total-cone
+row	250	267	sci_gcse_geo.inc:995	Q2:b=V-c|Cone=total-cylinder
+row	250	311	sci_gcse_geo.inc:996	Q0:Y=H+R|Total height=cone+radius
+row	250	346	sci_gcse_geo.inc:996	Q1:Y=K+R|Total height=cylinder+radius
+row	250	373	sci_gcse_geo.inc:997	Q0:L=q(R^2+H^2)|Slant height: Pythagoras
+row	250	373	sci_gcse_geo.inc:997	Q2:L=q(R^2+H^2)|Slant height: Pythagoras
+row	250	375	sci_gcse_geo.inc:997	Q0:T=2*p*R^2+p*R*L|Curved surfaces only
+row	250	546	sci_gcse_geo.inc:997	Q1:T=2*p*R^2+2*p*R*K+p*R^2|Curved surfaces and one circle
+row	250	522	sci_gcse_geo.inc:997	Q2:T=p*R*L+2*p*R*K+p*R^2|Curved surfaces and one circle
+row	250	372	sci_gcse_geo.inc:998	The radius, and heights or the total volume
+row	250	228	sci_gcse_geo.inc:998	The parts would be too big
+row	250	213	sci_gcse_geo.inc:1002	Cuboid|Triangular prism
+row	250	113	sci_gcse_geo.inc:1002	Ratio: edge a
+row	250	56	sci_gcse_geo.inc:1002 sci_gcse_geo.inc:1024	Edge b
+row	250	174	sci_gcse_geo.inc:1003	Edge c, longest side
+row	250	160	sci_gcse_geo.inc:1004 sci_gcse_geo.inc:1029	All edges together
+row	250	279	sci_gcse_geo.inc:1009	Fill in every number of the ratio
+row	250	238	sci_gcse_geo.inc:1010	The end is not right-angled
+row	250	306	sci_gcse_geo.inc:1010	a\xe5\xc2+b\xe5\xc2 is not c\xe5\xc2: c is the longest
+row	250	397	sci_gcse_geo.inc:1013	The volume, surface area or total of the edges
+row	250	180	sci_gcse_geo.inc:1014	Edges %sk, %sk, %sk
+row	250	373	sci_gcse_geo.inc:1020	Surface area=%sk\x042\x02=%s, k\x042\x02=%s, k=%s
+row	250	214	sci_gcse_geo.inc:1021	All edges=%sk=%s, k=%s
+row	250	103	sci_gcse_geo.inc:1022	k (one part)
+row	250	55	sci_gcse_geo.inc:1023	Edge a
+row	250	55	sci_gcse_geo.inc:1025	Edge c
+row	250	294	sci_gcse_geo.inc:1027	All edges=2(%s+%s+%s)+3%s=%s
+row	250	247	sci_gcse_geo.inc:1028	All edges=4(%s+%s+%s)=%s
+row	250	256	sci_gcse_geo.inc:1035	Plan\x09what you see from above
+row	250	271	sci_gcse_geo.inc:1035	Front elevation\x09from the front
+row	250	254	sci_gcse_geo.inc:1035	Side elevation\x09from the side
+row	250	271	sci_gcse_geo.inc:1035	Every edge you can see is a line
+row	250	336	sci_gcse_geo.inc:1035	A slope seen from the side: a rectangle
+row	250	333	sci_gcse_geo.inc:1035	    as high as the solid, not as the slope
+row	250	201	sci_gcse_geo.inc:1036	#Solid\x09plan; elevation
+row	250	252	sci_gcse_geo.inc:1036	Cuboid\x09rectangle; rectangle
+row	250	236	sci_gcse_geo.inc:1036	Cylinder\x09circle; rectangle
+row	250	280	sci_gcse_geo.inc:1036	Cone\x09circle with a dot; triangle
+row	250	190	sci_gcse_geo.inc:1036	Sphere\x09circle; circle
+row	250	270	sci_gcse_geo.inc:1036	Hemisphere\x09circle; half circle
+row	250	321	sci_gcse_geo.inc:1036	Pyramid\x09square, diagonals; triangle
+row	250	353	sci_gcse_geo.inc:1036	Triangular prism\x09rectangle(s); triangle
+row	250	71	sci_gcse_geo.inc:1037	#Widths
+row	250	262	sci_gcse_geo.inc:1037	Front elevation\x09width  height
+row	250	254	sci_gcse_geo.inc:1037	Side elevation\x09depth  height
+row	250	157	sci_gcse_geo.inc:1037	Plan\x09width  depth
+row	250	329	sci_gcse_geo.inc:1037	Depth of a cuboid\x09volume \xb9 front area
+row	250	239	sci_gcse_geo.inc:1038	#Cubes from two elevations
+row	250	327	sci_gcse_geo.inc:1038	Most\x09fill each place both views allow
+row	250	353	sci_gcse_geo.inc:1038	Fewest\x09both views 1 cube thick, as an L:
+row	250	388	sci_gcse_geo.inc:1043	Rectangle|Triangle|Parallelogram|Trapezium
+row	250	123	sci_gcse_geo.inc:1043	Base or length
+row	250	134	sci_gcse_geo.inc:1044	Height or width
+row	250	329	sci_gcse_geo.inc:1047	All but one of the lengths and the area
+row	250	212	sci_gcse_geo.inc:1047	A side would be 0 or less
+row	250	70	sci_gcse_geo.inc:1049	A length
+row	250	128	sci_gcse_geo.inc:1049	Another length
+row	250	65	sci_gcse_geo.inc:1050	Shape A
+row	250	65	sci_gcse_geo.inc:1050	Shape B
+row	250	65	sci_gcse_geo.inc:1050	Shape C
+row	250	214	sci_gcse_geo.inc:1082	Each must be more than 0
+row	250	209	sci_gcse_geo.inc:1106	%s factor, %s to %s: %s
+row	250	156	sci_gcse_geo.inc:1106	Volume (and mass)
+row	250	213	sci_gcse_geo.inc:1107	Length factor=\x03%s\x02=%s
+row	250	300	sci_gcse_geo.inc:1107	Length factor=cube root of %s=%s
+row	250	276	sci_gcse_geo.inc:1110	One row filled in for two shapes
+row	250	249	sci_gcse_geo.inc:1112	These shapes are not similar
+row	250	64	sci_gcse_geo.inc:1113 sci_gcse_geo.inc:1116	Similar
+row	250	249	sci_gcse_geo.inc:1113	no: the factors are not equal
+row	250	496	sci_gcse_geo.inc:1116	The sides are in the same ratio, so the shapes are similar
+row	250	226	sci_gcse_geo.inc:1116	yes: the factors are equal
+row	250	363	sci_gcse_geo.inc:1120	A shape has no row in common with another
+row	250	98	sci_gcse_geo.inc:1123	Lengths %s
+row	250	133	sci_gcse_geo.inc:1123	Lengths %s=%s
+row	250	78	sci_gcse_geo.inc:1124	Areas %s
+row	250	238	sci_gcse_geo.inc:1124	Areas (square them) %s=%s
+row	250	98	sci_gcse_geo.inc:1125	Volumes %s
+row	250	239	sci_gcse_geo.inc:1125	Volumes (cube them) %s=%s
+row	250	252	sci_gcse_geo.inc:1137	%s, shape %s: %s(%s)%s=%s
+row	250	115	sci_gcse_geo.inc:1138	%s, shape %s
+row	250	199	sci_gcse_geo.inc:1149	Length on drawing (cm)
+row	250	97	sci_gcse_geo.inc:1149 sci_gcse_geo.inc:1169 sci_gcse_num.inc:915 +1	Real length
+row	250	179	sci_gcse_geo.inc:1149	Area on drawing (cm)
+row	250	80	sci_gcse_geo.inc:1149 sci_gcse_geo.inc:1175	Real area
+row	250	246	sci_gcse_geo.inc:1158	1 cm represents %s cm=%s m
+row	250	268	sci_gcse_geo.inc:1160	1 cm represents %s\xb9%s=%s %s
+row	250	205	sci_gcse_geo.inc:1161	Area factor=%s\xb9%s=%s
+row	250	286	sci_gcse_geo.inc:1162	The scale, and a length or an area
+row	250	74	sci_gcse_geo.inc:1164	Scale 1 :
+row	250	196	sci_gcse_geo.inc:1169	Real length=%s=%s %s
+row	250	288	sci_gcse_geo.inc:1170	Length on drawing=%s\xb9%s=%s cm
+row	250	157	sci_gcse_geo.inc:1170	Length on drawing
+row	250	179	sci_gcse_geo.inc:1175	Real area=%s=%s %s
+row	250	268	sci_gcse_geo.inc:1176	Area on drawing=%s\xb9%s=%s cm
+row	250	137	sci_gcse_geo.inc:1176	Area on drawing
+row	250	360	sci_gcse_geo.inc:1178	A length or an area, on the drawing or real
+row	250	79	sci_gcse_geo.inc:1192	Corner: x
+row	250	108	sci_gcse_geo.inc:1194 sci_gcse_geo.inc:1268	Scale factor
+row	250	79	sci_gcse_geo.inc:1194	Centre: x
+row	250	79	sci_gcse_geo.inc:1194	Centre: y
+row	250	363	sci_gcse_geo.inc:1199	The scale factor and the centre (O is 0, 0)
+row	250	195	sci_gcse_geo.inc:1200	Check the scale factor
+row	250	107	sci_gcse_geo.inc:1200	It can't be 0
+row	250	353	sci_gcse_geo.inc:1201	From the centre to each corner, times %s
+row	250	282	sci_gcse_geo.inc:1205	Each corner needs its x and its y
+row	250	92	sci_gcse_geo.inc:1209	%s goes to
+row	250	471	sci_gcse_geo.inc:1213	Negative: on the other side of the centre, upside down
+row	250	377	sci_gcse_geo.inc:1214	Between 0 and 1: smaller, nearer the centre
+row	250	270	sci_gcse_geo.inc:1215	Fill in the corners of the shape
+row	250	64	sci_gcse_geo.inc:1218	Image x
+row	250	64	sci_gcse_geo.inc:1218	Image y
+row	250	258	sci_gcse_geo.inc:1229	Each corner and where it went
+row	250	318	sci_gcse_geo.inc:1232	A corner and where it went, 3 of them
+row	250	158	sci_gcse_geo.inc:1237	Nothing has moved
+row	250	243	sci_gcse_geo.inc:1237	These corners are invariant
+row	250	471	sci_gcse_geo.inc:1239	Translation by the vector with %s on top and %s below
+row	250	128	sci_gcse_geo.inc:1241	Vector, top (x)
+row	250	159	sci_gcse_geo.inc:1242	Vector, bottom (y)
+row	250	155	sci_gcse_geo.inc:1249	Check the corners
+row	250	292	sci_gcse_geo.inc:1249	Two different corners are needed
+row	250	176	sci_gcse_geo.inc:1257	Centre: half way, %s
+row	250	58	sci_gcse_geo.inc:1261 sci_gcse_geo.inc:1269 sci_gcse_geo.inc:1284	Centre
+row	250	415	sci_gcse_geo.inc:1264	Side of the image\xb9side of the shape: %s\xb9%s=%s
+row	250	472	sci_gcse_geo.inc:1265	The image is upside down: the scale factor is negative
+row	250	403	sci_gcse_geo.inc:1266	The lines through matching corners meet at %s
+row	250	107	sci_gcse_geo.inc:1267 sci_gcse_geo.inc:1747	Enlargement
+row	250	202	sci_gcse_geo.inc:1273 sci_gcse_geo.inc:1308	Not one transformation
+row	250	394	sci_gcse_geo.inc:1273 sci_gcse_geo.inc:1308	The corners don't match: check them, in order
+row	250	491	sci_gcse_geo.inc:1285	The same size and not flipped: a rotation of %s about %s
+row	250	340	sci_gcse_geo.inc:1292	The same size and flipped: a reflection
+row	250	492	sci_gcse_geo.inc:1302	Corners on the mirror line don't move: they are invariant
+row	250	96	sci_gcse_geo.inc:1304	Mirror line
+row	250	165	sci_gcse_geo.inc:1310	Give a third corner
+row	250	328	sci_gcse_geo.inc:1310	Two can't tell a turn from a reflection
+row	250	72	sci_gcse_geo.inc:1313 x_eqx.c:186 x_eqx.c:207	Vector a
+row	250	73	sci_gcse_geo.inc:1313 x_eqx.c:187	Vector b
+row	250	78	sci_gcse_geo.inc:1314 sci_gcse_num.inc:779 sci_gcse_num.inc:1113	How many
+row	250	31	sci_gcse_geo.inc:1314 sci_gcse_geo.inc:1348 sci_gcse_geo.inc:1365	Top
+row	250	60	sci_gcse_geo.inc:1314 sci_gcse_geo.inc:1348 sci_gcse_geo.inc:1365 +1	Bottom
+row	250	111	sci_gcse_geo.inc:1315	The result is
+row	250	211	sci_gcse_geo.inc:1315	Equal to it|Only parallel
+row	250	229	sci_gcse_geo.inc:1323	The result is counted once
+row	250	239	sci_gcse_geo.inc:1323	Leave its "How many" empty
+row	250	336	sci_gcse_geo.inc:1327 sci_gcse_geo.inc:1355	How many of a, how many of b (1: just a)
+row	250	200	sci_gcse_geo.inc:1333	No rule between a and b
+row	250	371	sci_gcse_geo.inc:1333	One of the vectors is parallel to it already
+row	250	124	sci_gcse_geo.inc:1340	b in terms of a
+row	250	124	sci_gcse_geo.inc:1341	a in terms of b
+row	250	304	sci_gcse_geo.inc:1342	a and b are how many of each vector
+row	250	168	sci_gcse_geo.inc:1346	a and b are parallel
+row	250	219	sci_gcse_geo.inc:1346	There is no single answer
+row	250	321	sci_gcse_geo.inc:1349	Simultaneous equations: m=%s, n=%s
+row	250	115	sci_gcse_geo.inc:1350	How many of a
+row	250	116	sci_gcse_geo.inc:1351	How many of b
+row	250	354	sci_gcse_geo.inc:1361	Leave one vector empty, the one you want
+row	250	284	sci_gcse_geo.inc:1362	Clear the vector you want ([DEL])
+row	250	212	sci_gcse_geo.inc:1375	How many of it can't be 0
+row	250	343	sci_gcse_geo.inc:1386	To draw it: %s %s, %s %s, with an arrow
+row	250	87	sci_gcse_geo.inc:1388	Its length
+row	250	67	sci_gcse_geo.inc:1395	Letters
+row	250	367	sci_gcse_geo.inc:1505	Row %d: 2 letters (OA), or 3 in a line (OMR)
+row	250	151	sci_gcse_geo.inc:1505	Check the letters
+row	250	246	sci_gcse_geo.inc:1507	%s: its ratio is two numbers
+row	250	133	sci_gcse_geo.inc:1507	Check the ratio
+row	250	325	sci_gcse_geo.inc:1515	A row for each vector given: OA, 1 in a
+row	250	374	sci_gcse_geo.inc:1516	A row with the letters you want, no numbers
+row	250	349	sci_gcse_geo.inc:1538	No way from %s to %s with these vectors
+row	250	336	sci_gcse_geo.inc:1550	%s=%s, a multiple of %s: parallel to it
+row	250	391	sci_gcse_geo.inc:1551	%s is not a multiple of %s: not parallel to %s
+row	250	304	sci_gcse_geo.inc:1555	No way along %s with these vectors
+row	250	389	sci_gcse_geo.inc:1564	%s=%s, a multiple, so %s and %s are parallel
+row	250	511	sci_gcse_geo.inc:1565	Both go through %s, so %s, %s and %s are on a straight line
+row	250	100	sci_gcse_geo.inc:1566	yes, %s=%s
+row	250	150	sci_gcse_geo.inc:1567 sci_gcse_geo.inc:1573	In a straight line
+row	250	339	sci_gcse_geo.inc:1572	%s is not a multiple of %s: not parallel
+row	250	65	sci_gcse_geo.inc:1580	A, first
+row	250	79	sci_gcse_geo.inc:1580	B, middle
+row	250	56	sci_gcse_geo.inc:1580	C, last
+row	250	162	sci_gcse_geo.inc:1582	AB : BC, 1st number
+row	250	272	sci_gcse_geo.inc:1589	Each point needs its x and its y
+row	250	277	sci_gcse_geo.inc:1592	Two points, and the ratio AB : BC
+row	250	183	sci_gcse_geo.inc:1595	Not in a straight line
+row	250	362	sci_gcse_geo.inc:1595	The steps A to B and B to C are not parallel
+row	250	204	sci_gcse_geo.inc:1597	B is not between A and C
+row	250	284	sci_gcse_geo.inc:1597	Type them in order along the line
+row	250	320	sci_gcse_geo.inc:1606	The ratio AB : BC (middle point: 1 : 1)
+row	250	337	sci_gcse_geo.inc:1614	%s: %s to %s is %s-%s=%s, %s part%s
+row	250	310	sci_gcse_geo.inc:1615	  %s to %s is %s part%s: %s\xb9%s=%s
+row	250	102	sci_gcse_geo.inc:1618	B (between)
+row	250	106	sci_gcse_geo.inc:1618	C (beyond B)
+row	250	100	sci_gcse_geo.inc:1622	1st line: at
+row	250	101	sci_gcse_geo.inc:1622	New line: at
+row	250	127	sci_gcse_geo.inc:1625	The new line is
+row	250	206	sci_gcse_geo.inc:1625	At right angles|Parallel
+row	250	174	sci_gcse_geo.inc:1625	Gradient of 1st line
+row	250	69	sci_gcse_geo.inc:1625	if given
+row	250	145	sci_gcse_geo.inc:1634 x_freebody.c:2155	Check the points
+row	250	204	sci_gcse_geo.inc:1634	They are the same point
+row	250	361	sci_gcse_geo.inc:1635	The gradient is not that of the two points
+row	250	203	sci_gcse_geo.inc:1637	The 1st line is vertical
+row	250	373	sci_gcse_geo.inc:1640	Gradient of 1st line=\x01%s-%s\x02%s-%s\x02=%s
+row	250	365	sci_gcse_geo.inc:1643	Two points of the 1st line, or its gradient
+row	250	348	sci_gcse_geo.inc:1644	The point that the new line goes through
+row	250	386	sci_gcse_geo.inc:1650	At right angles to a horizontal line: vertical
+row	250	489	sci_gcse_geo.inc:1651	At right angles to a vertical line: horizontal, gradient 0
+row	250	329	sci_gcse_geo.inc:1652	Gradient at right angles=-1\xb9(%s)=%s
+row	250	272	sci_gcse_geo.inc:1654	Parallel: the same gradient, %s
+row	250	71	sci_gcse_geo.inc:1657 sci_gcse_geo.inc:1671	New line
+row	250	175	sci_gcse_geo.inc:1661	Gradient of new line
+row	250	305	sci_gcse_geo.inc:1662	y=mx+c through (%s, %s): %s=%s+c
+row	250	204	sci_gcse_geo.inc:1675	The new line is vertical
+row	250	203	sci_gcse_geo.inc:1675	Every y is on it, or none
+row	250	82	sci_gcse_geo.inc:1678	Missing y
+row	250	223	sci_gcse_geo.inc:1681	The new line is horizontal
+row	250	203	sci_gcse_geo.inc:1681	Every x is on it, or none
+row	250	82	sci_gcse_geo.inc:1684	Missing x
+row	250	201	sci_gcse_geo.inc:1690	The other point is on it
+row	250	413	sci_gcse_geo.inc:1701	All lengths in the same unit: change them first.
+row	250	193	sci_gcse_geo.inc:1705	Right-Angled Triangle
+row	250	171	sci_gcse_geo.inc:1707	Two Right Triangles
+row	250	79	sci_gcse_geo.inc:1709	Sine Rule
+row	250	511	sci_gcse_geo.inc:1709	sine rule triangle side angle obtuse acute not right angled
+row	250	154	sci_gcse_geo.inc:1711	Area: 1/2 ab sin C
+row	250	523	sci_gcse_geo.inc:1711	area triangle half ab sin c two sides angle between included
+row	250	160	sci_gcse_geo.inc:1712	3-D: Line and Base
+row	250	162	sci_gcse_geo.inc:1714	Congruent, Similar
+row	250	114	sci_gcse_geo.inc:1717	Angles with x
+row	250	121	sci_gcse_geo.inc:1719	Angle Reasons
+row	250	137	sci_gcse_geo.inc:1720	Regular Polygon
+row	250	180	sci_gcse_geo.inc:1721	Circle Theorem Angle
+row	250	139	sci_gcse_geo.inc:1723	Circle Theorems
+row	250	77	sci_gcse_geo.inc:1724	Bearings
+row	250	423	sci_gcse_geo.inc:1724	bearing bearings back north south east west due
+row	250	191	sci_gcse_geo.inc:1725	Journey, Two Bearings
+row	250	119	sci_gcse_geo.inc:1728	Prism, Cuboid
+row	250	532	sci_gcse_geo.inc:1730	cone volume surface area curved slant height radius vertical
+row	250	170	sci_gcse_geo.inc:1731	Sphere, Hemisphere
+row	250	355	sci_gcse_geo.inc:1731	|Rate and time and radius: how full it is.
+row	250	70	sci_gcse_geo.inc:1732	Pyramid
+row	250	419	sci_gcse_geo.inc:1732	pyramid volume height base square surface area
+row	250	70	sci_gcse_geo.inc:1733	Frustum
+row	250	154	sci_gcse_geo.inc:1734	Two Solids Joined
+row	250	527	sci_gcse_geo.inc:1734	|Both have the same radius.|A volume in terms of : type 120.
+row	250	138	sci_gcse_geo.inc:1735	Edges in a Ratio
+row	250	151	sci_gcse_geo.inc:1736	Plans, Elevations
+row	250	131	sci_gcse_geo.inc:1739	Area of a Shape
+row	250	443	sci_gcse_geo.inc:1739	|Two shapes joined: find each area, then add them.
+row	250	186	sci_gcse_geo.inc:1741	Arc, Sector (Degrees)
+row	250	129	sci_gcse_geo.inc:1742	Similar Shapes
+row	250	163	sci_gcse_geo.inc:1744	Scale Drawing, Map
+row	250	527	sci_gcse_geo.inc:1744	scale drawing map represents real length distance area plan
+row	250	157	sci_gcse_geo.inc:1749	Describe the Move
+row	250	131	sci_gcse_geo.inc:1751	Column Vectors
+row	250	154	sci_gcse_geo.inc:1753	Vectors in a and b
+row	250	127	sci_gcse_geo.inc:1755	Ratio on a Line
+row	250	173	sci_gcse_geo.inc:1757	Line at Right Angles
+row	250	84	sci_gcse_geo.inc:1760	Triangles
+row	250	206	sci_gcse_geo.inc:1760	Angles, Circle Theorems
+row	250	175	sci_gcse_geo.inc:1760	Solids: Volume, Area
+row	250	147	sci_gcse_geo.inc:1761	Shapes and Scale
+row	250	159	sci_gcse_geo.inc:1761	Moves and Vectors
+row	250	201	sci_gcse_num.inc:116	An increase|A decrease
+row	250	138	sci_gcse_num.inc:117 sci_gcse_num.inc:129 sci_gcse_num.inc:159	Original amount
+row	250	97	sci_gcse_num.inc:119 sci_gcse_num.inc:130 sci_gcse_num.inc:153 +1	New amount
+row	250	197	sci_gcse_num.inc:124	Fill in two of the three
+row	250	159	sci_gcse_num.inc:133	There is no change
+row	250	252	sci_gcse_num.inc:133	The two amounts are the same
+row	250	165	sci_gcse_num.inc:136	Change=%s-%s=%s
+row	250	137	sci_gcse_num.inc:137	Percentage %s=
+row	250	182	sci_gcse_num.inc:139	Percentage decrease
+row	250	179	sci_gcse_num.inc:139	Percentage increase
+row	250	146	sci_gcse_num.inc:140 sci_gcse_num.inc:161	Amount taken off
+row	250	118	sci_gcse_num.inc:140 sci_gcse_num.inc:161	Amount added
+row	250	124	sci_gcse_num.inc:142	To go back (%)
+row	250	54	sci_gcse_num.inc:142	%sore
+row	250	45	sci_gcse_num.inc:142	%sss
+row	250	103	sci_gcse_num.inc:143	Back to %s: 
+row	250	243	sci_gcse_num.inc:143	100=%s %sf the new amount
+row	250	307	sci_gcse_num.inc:147 sci_gcse_num.inc:261	A decrease must be less than 100 %
+row	250	315	sci_gcse_num.inc:149	100 %%s %=%s %, so multiply by %s
+row	250	167	sci_gcse_num.inc:152	New amount=%s=%s
+row	250	133	sci_gcse_num.inc:157	Original%s=%s
+row	250	83	sci_gcse_num.inc:158	Original=
+row	250	194	sci_gcse_num.inc:162	Counted as %s of %s %
+row	250	94	sci_gcse_num.inc:162 sci_gcse_num.inc:337	a decrease
+row	250	101	sci_gcse_num.inc:162 sci_gcse_num.inc:337	an increase
+row	250	182	sci_gcse_num.inc:164	In standard form: %s
+row	250	189	sci_gcse_num.inc:169 sci_gcse_num.inc:198	Whole amount (100 %)
+row	250	163	sci_gcse_num.inc:172	Then %sf that part
+row	250	143	sci_gcse_num.inc:173	Then multiply by
+row	250	330	sci_gcse_num.inc:178	Fill in two of: whole, percentage, part
+row	250	108	sci_gcse_num.inc:190	Percentage=
+row	250	347	sci_gcse_num.inc:204	As a %sf the whole: %s=%s, that is %s %
+row	250	207	sci_gcse_num.inc:206	Percentage of the whole
+row	250	86	sci_gcse_num.inc:213	In the end
+row	250	49	sci_gcse_num.inc:219 sci_gcse_num.inc:260 sci_gcse_num.inc:369 +2	Years
+row	250	91	sci_gcse_num.inc:219	Then + or -
+row	250	162	sci_gcse_num.inc:219	Increase|Decrease
+row	250	469	sci_gcse_num.inc:221	End value|Start value|Percentage rate|How many years
+row	250	98	sci_gcse_num.inc:222 sci_gcse_num.inc:315	Start value
+row	250	82	sci_gcse_num.inc:223 sci_gcse_num.inc:288	End value
+row	250	151	sci_gcse_num.inc:224	And after (years)
+row	250	292	sci_gcse_num.inc:255	Fill in the percentage of each row
+row	250	162	sci_gcse_num.inc:256 sci_gcse_num.inc:1951	Too many unknowns
+row	250	243	sci_gcse_num.inc:256	Leave one percentage empty
+row	250	166	sci_gcse_num.inc:260 sci_gcse_num.inc:1583	must be 1, 2, 3 ...
+row	250	311	sci_gcse_num.inc:266	Fill in the percentage and the years
+row	250	189	sci_gcse_num.inc:267	Fill in the start value
+row	250	173	sci_gcse_num.inc:268	Fill in the end value
+row	250	237	sci_gcse_num.inc:270	Years left empty count as 1
+row	250	334	sci_gcse_num.inc:271	%s after each year, not only at the end
+row	250	247	sci_gcse_num.inc:275	%s of %s %: multiply by 1%s
+row	250	79	sci_gcse_num.inc:275	Decrease
+row	250	77	sci_gcse_num.inc:275	Increase
+row	250	150	sci_gcse_num.inc:289	Decrease in total
+row	250	148	sci_gcse_num.inc:289	Increase in total
+row	250	302	sci_gcse_num.inc:290	The amount runs out before the end
+row	250	166	sci_gcse_num.inc:296	Work back from %s:
+row	250	291	sci_gcse_num.inc:314	The start value would be 0 or less
+row	250	233	sci_gcse_num.inc:319	Leave the %sou want empty
+row	250	302	sci_gcse_num.inc:319	The percentage typed was not used
+row	250	101	sci_gcse_num.inc:323	Multiplier=
+row	250	303	sci_gcse_num.inc:332	No percentage gives that end value
+row	250	504	sci_gcse_num.inc:335	Found by trial: with a multiplier of %s the end value is %s
+row	250	166	sci_gcse_num.inc:338	Decrease each year
+row	250	164	sci_gcse_num.inc:338	Increase each year
+row	250	315	sci_gcse_num.inc:340	To reach at least %s, round up: %s %
+row	250	129	sci_gcse_num.inc:345	After %s years
+row	250	198	sci_gcse_num.inc:356	It is there at the start
+row	250	140	sci_gcse_num.inc:362	Year %d: %s=%s
+row	250	162	sci_gcse_num.inc:366	Go on year by year:
+row	250	406	sci_gcse_num.inc:368	After %d years it is %s %s, after %d it is not.
+row	250	69	sci_gcse_num.inc:368	at least
+row	250	64	sci_gcse_num.inc:368 x_formula.c:4149	at most
+row	250	90	sci_gcse_num.inc:370	Value then
+row	250	116	sci_gcse_num.inc:371	A year before
+row	250	165	sci_gcse_num.inc:376	It never gets there
+row	250	301	sci_gcse_num.inc:376	Check the change and the end value
+row	250	143	sci_gcse_num.inc:380 sci_gcse_num.inc:418	Amount invested
+row	250	126	sci_gcse_num.inc:381 sci_gcse_num.inc:419	Rate each year
+row	250	137	sci_gcse_num.inc:384 sci_gcse_num.inc:393 sci_gcse_num.inc:394 +1	Total at the end
+row	250	284	sci_gcse_num.inc:392	Total=amount invested+interest
+row	250	180	sci_gcse_num.inc:393	Interest=%s-%s=%s
+row	250	334	sci_gcse_num.inc:393	must be more than the amount invested
+row	250	248	sci_gcse_num.inc:394	Amount invested=%s-%s=%s
+row	250	266	sci_gcse_num.inc:394	must be more than the interest
+row	250	233	sci_gcse_num.inc:397	Interest=amountrateyears
+row	250	166	sci_gcse_num.inc:399 sci_gcse_num.inc:404 sci_gcse_num.inc:405	Interest in 1 year=
+row	250	145	sci_gcse_num.inc:400	Interest=%s=%s
+row	250	49	sci_gcse_num.inc:404 x_ecalc.inc:1488 x_eqx.c:270 +2	Rate=
+row	250	59	sci_gcse_num.inc:405	Years=
+row	250	297	sci_gcse_num.inc:406	Interest is %s=%s %sf the amount
+row	250	153	sci_gcse_num.inc:406 sci_gcse_num.inc:412	Amount invested=
+row	250	396	sci_gcse_num.inc:411	Total is 100+%s=%s %sf the amount invested
+row	250	297	sci_gcse_num.inc:414	Fill in three (or the total and two)
+row	250	151	sci_gcse_num.inc:415	Total=%s+%s=%s
+row	250	375	sci_gcse_num.inc:421	Simple interest: the same amount each year
+row	250	136	sci_gcse_num.inc:426	Salary (income)
+row	250	56	sci_gcse_num.inc:426 sci_gcse_num.inc:445	Salary
+row	250	173	sci_gcse_num.inc:427 sci_gcse_num.inc:476	Tax: 0 %sf the first
+row	250	150	sci_gcse_num.inc:428 sci_gcse_num.inc:469	Tax: %sf the rest
+row	250	74	sci_gcse_num.inc:429 sci_gcse_num.inc:455 sci_gcse_num.inc:463	Tax paid
+row	250	176	sci_gcse_num.inc:430 sci_gcse_num.inc:476	2nd: 0 %sf the first
+row	250	153	sci_gcse_num.inc:431 sci_gcse_num.inc:469	2nd: %sf the rest
+row	250	84	sci_gcse_num.inc:432 sci_gcse_num.inc:455 sci_gcse_num.inc:463	2nd: paid
+row	250	104	sci_gcse_num.inc:442 sci_gcse_num.inc:473	Taxed part=
+row	250	161	sci_gcse_num.inc:444	Salary=%s+%s=%s
+row	250	255	sci_gcse_num.inc:448	Salary, or all three of one tax
+row	250	283	sci_gcse_num.inc:454	2nd: fill in two of its three rows
+row	250	280	sci_gcse_num.inc:454	Tax: fill in two of its three rows
+row	250	266	sci_gcse_num.inc:455	%s is below %s: nothing to pay
+row	250	323	sci_gcse_num.inc:455	The salary is below the tax-free part
+row	250	153	sci_gcse_num.inc:457	Check the 2nd tax
+row	250	160	sci_gcse_num.inc:457	Check the tax paid
+row	250	143	sci_gcse_num.inc:467	Nothing is taxed
+row	250	226	sci_gcse_num.inc:474	Tax-free part=%s-%s=%s
+row	250	253	sci_gcse_num.inc:475	More is taxed than the salary
+row	250	255	sci_gcse_num.inc:482	Left to take home=%s-%s=%s
+row	250	130	sci_gcse_num.inc:483	Left after this
+row	250	186	sci_gcse_num.inc:490	Percentage of Amount
+row	250	160	sci_gcse_num.inc:492	Repeated %shange
+row	250	94	sci_gcse_num.inc:496	Income Tax
+row	250	80	sci_gcse_num.inc:511 sci_gcse_num.inc:553 sci_gcse_num.inc:560 +2	The ratio
+row	250	288	sci_gcse_num.inc:511	Fill in its parts from the first on
+row	250	305	sci_gcse_num.inc:514	Fill in the ratio: at least two parts
+row	250	132	sci_gcse_num.inc:521 sci_gcse_num.inc:861	Ratio: 1st part
+row	250	76	sci_gcse_num.inc:522 sci_gcse_num.inc:721 sci_gcse_num.inc:862	2nd part
+row	250	75	sci_gcse_num.inc:523 sci_gcse_num.inc:722 sci_gcse_num.inc:863	3rd part
+row	250	74	sci_gcse_num.inc:524	4th part
+row	250	104	sci_gcse_num.inc:526	That amount
+row	250	161	sci_gcse_num.inc:527	Only %sf it shared
+row	250	84	sci_gcse_num.inc:527	(all of it)
+row	250	167	sci_gcse_num.inc:528	Each share split by
+row	250	94	sci_gcse_num.inc:528	(not split)
+row	250	319	sci_gcse_num.inc:535	Fill in the amount the question gives
+row	250	136	sci_gcse_num.inc:535	Fill in the total
+row	250	61	sci_gcse_num.inc:537 sci_gcse_num.inc:1239 sci_gcse_num.inc:1390	Amount
+row	250	125	sci_gcse_num.inc:543	Amount shared
+row	250	189	sci_gcse_num.inc:550	Parts in total=%s=%s
+row	250	162	sci_gcse_num.inc:553 sci_gcse_num.inc:739	It has no such part
+row	250	216	sci_gcse_num.inc:555	The %s share is %s parts
+row	250	154	sci_gcse_num.inc:560 sci_gcse_num.inc:893	It has no 3rd part
+row	250	203	sci_gcse_num.inc:562	The two parts are equal
+row	250	185	sci_gcse_num.inc:562	Their difference is 0
+row	250	253	sci_gcse_num.inc:563	Difference=%s-%s=%s parts
+row	250	65	sci_gcse_num.inc:566 sci_gcse_num.inc:748 sci_gcse_num.inc:766 +3	1 part=
+row	250	148	sci_gcse_num.inc:569	%s share=%s=%s
+row	250	78	sci_gcse_num.inc:570	%s share
+row	250	116	sci_gcse_num.inc:573	Total=%s=%s
+row	250	138	sci_gcse_num.inc:577	%s share split: 
+row	250	121	sci_gcse_num.inc:578	%s share \xb9 %s
+row	250	97	sci_gcse_num.inc:585	1st number
+row	250	98	sci_gcse_num.inc:587 sci_gcse_num.inc:1914	3rd number
+row	250	97	sci_gcse_num.inc:588	4th number
+row	250	121	sci_gcse_num.inc:596	Simplest form
+row	250	187	sci_gcse_num.inc:605	1st as a %sf the 2nd=
+row	250	187	sci_gcse_num.inc:606	2nd as a %sf the 1st=
+row	250	177	sci_gcse_num.inc:607	1st as a %sf the 2nd
+row	250	177	sci_gcse_num.inc:608	2nd as a %sf the 1st
+row	250	173	sci_gcse_num.inc:611	%s out of the total=
+row	250	183	sci_gcse_num.inc:613	%s as a %sf the total
+row	250	90	sci_gcse_num.inc:628	The ratios
+row	250	347	sci_gcse_num.inc:630	Each row is a ratio: two numbers or more
+row	250	277	sci_gcse_num.inc:644	Type two ratios, one in each row
+row	250	342	sci_gcse_num.inc:654	%s is in both: make its number the same
+row	250	193	sci_gcse_num.inc:657	The ratios don't agree
+row	250	306	sci_gcse_num.inc:663	The ratios have no letter in common
+row	250	270	sci_gcse_num.inc:663	One letter must be in both rows
+row	250	143	sci_gcse_num.inc:683	Before: 1st part
+row	250	145	sci_gcse_num.inc:684	Before: 2nd part
+row	250	132	sci_gcse_num.inc:687	After: 1st part
+row	250	134	sci_gcse_num.inc:688	After: 2nd part
+row	250	312	sci_gcse_num.inc:692	Fill in both ratios and what changes
+row	250	314	sci_gcse_num.inc:693	Fill in what is added (+) or taken (-)
+row	250	201	sci_gcse_num.inc:695	The %s does not change
+row	250	237	sci_gcse_num.inc:698	The two ratios are the same
+row	250	178	sci_gcse_num.inc:699	Before: %sx and %sx
+row	250	244	sci_gcse_num.inc:705	An amount would be 0 or less
+row	250	94	sci_gcse_num.inc:707	1st before
+row	250	96	sci_gcse_num.inc:708	2nd before
+row	250	82	sci_gcse_num.inc:709	1st after
+row	250	84	sci_gcse_num.inc:710	2nd after
+row	250	189	sci_gcse_num.inc:716	1st: fraction of total
+row	250	191	sci_gcse_num.inc:718	2nd: fraction of total
+row	250	153	sci_gcse_num.inc:720	Rest in ratio: 1st
+row	250	86	sci_gcse_num.inc:720 sci_gcse_num.inc:721	(no ratio)
+row	250	156	sci_gcse_num.inc:724	1st part's number
+row	250	158	sci_gcse_num.inc:725	2nd part's number
+row	250	157	sci_gcse_num.inc:726	3rd part's number
+row	250	373	sci_gcse_num.inc:731	1st: its fraction of the total or its number
+row	250	224	sci_gcse_num.inc:734	The fractions of the total
+row	250	247	sci_gcse_num.inc:734	must be less than 1 together
+row	250	137	sci_gcse_num.inc:739 sci_gcse_num.inc:1319 sci_gcse_num.inc:1490 +3	Too many values
+row	250	242	sci_gcse_num.inc:739	One part's number is enough
+row	250	342	sci_gcse_num.inc:743 sci_gcse_num.inc:744	%s of the total is %s: total=%s\xb9%s=%s
+row	250	198	sci_gcse_num.inc:747	Rest: %s+%s=%s parts
+row	250	153	sci_gcse_num.inc:748	=%s, rest=%s=%s
+row	250	285	sci_gcse_num.inc:749	The rest is 1-%s=%s of the total
+row	250	235	sci_gcse_num.inc:751	%s of the total=%s+%s=%s
+row	250	151	sci_gcse_num.inc:752	Total=%s\xb9%s=%s
+row	250	370	sci_gcse_num.inc:754	One number is needed: the total or a part's
+row	250	283	sci_gcse_num.inc:758	Check the fractions and numbers
+row	250	189	sci_gcse_num.inc:760	1st as a %sf the total
+row	250	286	sci_gcse_num.inc:763 sci_gcse_num.inc:825	The parts are more than the total
+row	250	179	sci_gcse_num.inc:764	Rest=%s-%s-%s=%s
+row	250	144	sci_gcse_num.inc:764	Rest=%s-%s=%s
+row	250	72	sci_gcse_num.inc:765	The rest
+row	250	215	sci_gcse_num.inc:770	Check the ratio's number
+row	250	201	sci_gcse_num.inc:771	%s of the ratio=%s=%s
+row	250	135	sci_gcse_num.inc:772	Ratio's %s part
+row	250	68	sci_gcse_num.inc:779	In ratio
+row	250	91	sci_gcse_num.inc:779	Price each
+row	250	176	sci_gcse_num.inc:781 sci_gcse_num.inc:822 sci_gcse_num.inc:844	How many altogether
+row	250	170	sci_gcse_num.inc:782 sci_gcse_num.inc:822 sci_gcse_num.inc:845	Price of everything
+row	250	81	sci_gcse_num.inc:792 sci_gcse_num.inc:1123 sci_gcse_num.inc:1952 +1	The table
+row	250	213	sci_gcse_num.inc:792	can't have a 0 or a - here
+row	250	279	sci_gcse_num.inc:795	A row for each kind: at least two
+row	250	144	sci_gcse_num.inc:813	%s total=%s=%s
+row	250	131	sci_gcse_num.inc:814	%s price each=
+row	250	117	sci_gcse_num.inc:815	%s how many=
+row	250	78	sci_gcse_num.inc:826	how many
+row	250	277	sci_gcse_num.inc:837	How manyprice each=total price
+row	250	128	sci_gcse_num.inc:838	%s: price each
+row	250	114	sci_gcse_num.inc:839	%s: how many
+row	250	133	sci_gcse_num.inc:840	%s: total price
+row	250	301	sci_gcse_num.inc:843	The rows don't add up to the totals
+row	250	322	sci_gcse_num.inc:846	Fill in another number, price or total
+row	250	369	sci_gcse_num.inc:847	Not everything could be found: fill in more
+row	250	152	sci_gcse_num.inc:848	Ratio of how many
+row	250	181	sci_gcse_num.inc:850	Ratio of total prices
+row	250	218	sci_gcse_num.inc:853	Total prices, %s : %s=%s
+row	250	97	sci_gcse_num.inc:864 sci_gcse_num.inc:1072 sci_gcse_num.inc:1463 +13	(not given)
+row	250	84	sci_gcse_num.inc:865 sci_gcse_num.inc:892	Who gives
+row	250	167	sci_gcse_num.inc:866	What part of theirs
+row	250	181	sci_gcse_num.inc:868	Then part of the rest
+row	250	262	sci_gcse_num.inc:876	Fill in what part is given away
+row	250	107	sci_gcse_num.inc:885	In parts: %s
+row	250	125	sci_gcse_num.inc:891	The part given
+row	250	399	sci_gcse_num.inc:891	must be a fraction: 1/4, or 0.125 for 12.5 %
+row	250	307	sci_gcse_num.inc:892	can't give to themselves: change To
+row	250	226	sci_gcse_num.inc:895	%s gives %s=%s to the %s
+row	250	138	sci_gcse_num.inc:902	Ratio at the end
+row	250	88	sci_gcse_num.inc:903	%s has %s
+row	250	227	sci_gcse_num.inc:904	They all have the same now
+row	250	221	sci_gcse_num.inc:904	They do not have the same
+row	250	179	sci_gcse_num.inc:911	The scale is given as
+row	250	130	sci_gcse_num.inc:912	Scale 1 : n, n is
+row	250	181	sci_gcse_num.inc:914	On the map (drawing)
+row	250	319	sci_gcse_num.inc:931	Fill in two of: scale, map, real length
+row	250	159	sci_gcse_num.inc:934	Map: %s %s=%s cm
+row	250	163	sci_gcse_num.inc:935	Real: %s %s=%s cm
+row	250	183	sci_gcse_num.inc:936	1 cm on the map is %s
+row	250	107	sci_gcse_num.inc:939	Real=%s=%s
+row	250	43	sci_gcse_num.inc:944	Map=
+row	250	91	sci_gcse_num.inc:945	On the map
+row	250	158	sci_gcse_num.inc:949	1 cm on the map is 
+row	250	140	sci_gcse_num.inc:960	Simplify a Ratio
+row	250	168	sci_gcse_num.inc:962	Combine Two Ratios
+row	250	176	sci_gcse_num.inc:964	Ratio after a Change
+row	250	186	sci_gcse_num.inc:966	Fractions, then Ratio
+row	250	160	sci_gcse_num.inc:968	Ratio, Price, Total
+row	250	183	sci_gcse_num.inc:970	Ratio, then One Gives
+row	250	84	sci_gcse_num.inc:972	Map Scale
+row	250	278	sci_gcse_num.inc:979	directly prop.|inversely prop.
+row	250	507	sci_gcse_num.inc:980	x|x (x squared)|x (x cubed)|\x86x (square root)|cube root of x
+row	250	92	sci_gcse_num.inc:983	Constant k
+row	250	46	sci_gcse_num.inc:984 sci_gcse_num.inc:1060	New x
+row	250	151	sci_gcse_num.inc:986	or x changes by %
+row	250	135	sci_gcse_num.inc:995	cube root of %s
+row	250	102	sci_gcse_num.inc:1009	square root
+row	250	83	sci_gcse_num.inc:1009	cube root
+row	250	157	sci_gcse_num.inc:1009	square both sides
+row	250	138	sci_gcse_num.inc:1009	cube both sides
+row	250	128	sci_gcse_num.inc:1025	x changes by %
+row	250	223	sci_gcse_num.inc:1025	must be more than -100 %
+row	250	183	sci_gcse_num.inc:1026	x is multiplied by %s
+row	250	242	sci_gcse_num.inc:1027	so y is multiplied by %s=%s
+row	250	154	sci_gcse_num.inc:1028	y is multiplied by
+row	250	129	sci_gcse_num.inc:1029	y decreases by
+row	250	126	sci_gcse_num.inc:1029	y increases by
+row	250	105	sci_gcse_num.inc:1032	Fill in x or y
+row	250	148	sci_gcse_num.inc:1032	Fill in x and its y
+row	250	380	sci_gcse_num.inc:1044	y is %s: the equation is right for this point
+row	250	413	sci_gcse_num.inc:1044	y is %s: the equation is not right for this point
+row	250	172	sci_gcse_num.inc:1045	Right for this point
+row	250	136	sci_gcse_num.inc:1051	(cube root of x)
+row	250	299	sci_gcse_num.inc:1056	Clear the new x or the new y ([DEL])
+row	250	46	sci_gcse_num.inc:1059	New y
+row	250	236	sci_gcse_num.inc:1061	Difference in y=%s-%s=%s
+row	250	131	sci_gcse_num.inc:1062	Difference in y
+row	250	107	sci_gcse_num.inc:1064	New y : new x
+row	250	181	sci_gcse_num.inc:1070	People (or machines)
+row	250	126	sci_gcse_num.inc:1071	Time they take
+row	250	128	sci_gcse_num.inc:1072	Hours each day
+row	250	129	sci_gcse_num.inc:1073	Amount they do
+row	250	62	sci_gcse_num.inc:1073	(1 job)
+row	250	184	sci_gcse_num.inc:1074	New number of people
+row	250	164	sci_gcse_num.inc:1076	New hours each day
+row	250	91	sci_gcse_num.inc:1076 sci_gcse_num.inc:1077	(the same)
+row	250	347	sci_gcse_num.inc:1081	Fill in the people and the time they take
+row	250	308	sci_gcse_num.inc:1083	Clear the new people or time ([DEL])
+row	250	347	sci_gcse_num.inc:1083	Fill in the new number of people, or time
+row	250	291	sci_gcse_num.inc:1084	Fill in the hours each day at first
+row	250	292	sci_gcse_num.inc:1085	Fill in the amount they do at first
+row	250	58	sci_gcse_num.inc:1089	People
+row	250	111	sci_gcse_num.inc:1091	Work=%s=%s
+row	250	296	sci_gcse_num.inc:1092	Work=%s=%s: 1 alone takes %s %s
+row	250	87	sci_gcse_num.inc:1093	New work=
+row	250	50	sci_gcse_num.inc:1097 x_eqx.c:704 x_mech.c:1965	Time=
+row	250	68	sci_gcse_num.inc:1097	People=
+row	250	75	sci_gcse_num.inc:1099	New time
+row	250	84	sci_gcse_num.inc:1100	Longer by
+row	250	92	sci_gcse_num.inc:1100	Shorter by
+row	250	104	sci_gcse_num.inc:1101	%d h %d min
+row	250	110	sci_gcse_num.inc:1101	New time=%s
+row	250	391	sci_gcse_num.inc:1102	More people take less time, fewer take more.
+row	250	124	sci_gcse_num.inc:1106	People needed
+row	250	469	sci_gcse_num.inc:1107	%s is not enough people for that time, so round up: %s
+row	250	366	sci_gcse_num.inc:1109	Everyone is taken to work at the same rate
+row	250	47	sci_gcse_num.inc:1113	Price
+row	250	43	sci_gcse_num.inc:1113 sci_gcse_num.inc:1124	%sff
+row	250	177	sci_gcse_num.inc:1114	How many are needed
+row	250	177	sci_gcse_num.inc:1124	must be from 0 to 99
+row	250	297	sci_gcse_num.inc:1130	Each row: a price and for how many
+row	250	288	sci_gcse_num.inc:1131	Fill in the price and for how many
+row	250	251	sci_gcse_num.inc:1135	%s: the same for each as %s: 
+row	250	146	sci_gcse_num.inc:1136	%s: for how many
+row	250	311	sci_gcse_num.inc:1141	%s: the same for each as %s: %s=%s
+row	250	84	sci_gcse_num.inc:1142	%s: price
+row	250	256	sci_gcse_num.inc:1153	%s: %s\xb9%s=%s packs, %s=%s
+row	250	225	sci_gcse_num.inc:1154	%s: whole packs, %s in all
+row	250	207	sci_gcse_num.inc:1159	Fill in at least two rows
+row	250	74	sci_gcse_num.inc:1165	Best buy
+row	250	103	sci_gcse_num.inc:1165	all the same
+row	250	80	sci_gcse_num.inc:1166	Cheapest
+row	250	188	sci_gcse_num.inc:1166	Best buy (least for 1)
+row	250	78	sci_gcse_num.inc:1167	%s costs
+row	250	80	sci_gcse_num.inc:1167	%s: for 1
+row	250	162	sci_gcse_num.inc:1176	Direct and Inverse
+row	250	149	sci_gcse_num.inc:1178	Workers and Time
+row	250	447	sci_gcse_num.inc:1179	More people, less time: peopletime stays the same.
+row	250	73	sci_gcse_num.inc:1180	Best Buy
+row	250	51	sci_gcse_num.inc:1190 sci_gcse_num.inc:1191	m/min
+row	250	84	sci_gcse_num.inc:1201 sci_gcse_num.inc:1203	sq. miles
+row	250	56	sci_gcse_num.inc:1202 sci_gcse_num.inc:1203	per km
+row	250	108	sci_gcse_num.inc:1202 sci_gcse_num.inc:1203	per sq. mile
+row	250	65	sci_gcse_num.inc:1206 sci_gcse_num.inc:1207	per day
+row	250	125	sci_gcse_num.inc:1210 sci_gcse_num.inc:1223 x_mech.c:1995	Average speed
+row	250	139	sci_gcse_num.inc:1210 sci_gcse_num.inc:1211	Density of it all
+row	250	150	sci_gcse_num.inc:1211	Pressure of it all
+row	250	111	sci_gcse_num.inc:1212	Rate of it all
+row	250	74	sci_gcse_num.inc:1217	And then
+row	250	114	sci_gcse_num.inc:1217	nothing else|
+row	250	173	sci_gcse_num.inc:1222	2nd part of the trip
+row	250	176	sci_gcse_num.inc:1222	another, same speed
+row	250	202	sci_gcse_num.inc:1222	another, same distance
+row	250	163	sci_gcse_num.inc:1222 sci_gcse_num.inc:1239	another, same time
+row	250	141	sci_gcse_num.inc:1224	Leaves at (24 h)
+row	250	145	sci_gcse_num.inc:1227	mixed with a 2nd
+row	250	192	sci_gcse_num.inc:1227 sci_gcse_num.inc:1236	another, same density
+row	250	166	sci_gcse_num.inc:1227	another, same mass
+row	250	183	sci_gcse_num.inc:1227	another, same volume
+row	250	157	sci_gcse_num.inc:1228	Density of the mix
+row	250	138	sci_gcse_num.inc:1231	a 2nd one added
+row	250	203	sci_gcse_num.inc:1231	another, same pressure
+row	250	172	sci_gcse_num.inc:1231	another, same force
+row	250	163	sci_gcse_num.inc:1231	another, same area
+row	250	107	sci_gcse_num.inc:1232 sci_gcse_num.inc:1442	Face: length
+row	250	101	sci_gcse_num.inc:1233 sci_gcse_num.inc:1442	Face: width
+row	250	95	sci_gcse_num.inc:1236 sci_gcse_num.inc:1390	Population
+row	250	167	sci_gcse_num.inc:1236 sci_gcse_num.inc:1392	Population density
+row	250	186	sci_gcse_num.inc:1236	a 2nd place, together
+row	250	220	sci_gcse_num.inc:1236	another, same population
+row	250	173	sci_gcse_num.inc:1236	the same area, later
+row	250	90	sci_gcse_num.inc:1239	a 2nd part
+row	250	162	sci_gcse_num.inc:1239	another, same rate
+row	250	185	sci_gcse_num.inc:1239	another, same amount
+row	250	64	sci_gcse_num.inc:1259	 %d min
+row	250	60	sci_gcse_num.inc:1262	%d min
+row	250	209	sci_gcse_num.inc:1287	Total %s=%s+%s=%s %s
+row	250	266	sci_gcse_num.inc:1314 x_alg.c:1082 x_solve.c:3885	Fill in what the question gives
+row	250	284	sci_gcse_num.inc:1319	The area, or the length and width
+row	250	125	sci_gcse_num.inc:1321	Area=%s=%s m
+row	250	136	sci_gcse_num.inc:1373	Same %s: %s %s
+row	250	262	sci_gcse_num.inc:1379	The total is less than one part
+row	250	334	sci_gcse_num.inc:1383	The two parts don't add up to the total
+row	250	218	sci_gcse_num.inc:1387	Fill in two of: %s, %s, %s
+row	250	60	sci_gcse_num.inc:1421 sci_gcse_num.inc:1433 sci_gcse_num.inc:2156	that is
+row	250	83	sci_gcse_num.inc:1446	Leaves at
+row	250	333	sci_gcse_num.inc:1446	Type 9.30 for 9:30, 14.05 for 14:05
+row	250	94	sci_gcse_num.inc:1451	 (next day)
+row	250	241	sci_gcse_num.inc:1452	Leaves %s:%s, %s later: %s
+row	250	89	sci_gcse_num.inc:1453	Arrives at
+row	250	301	sci_gcse_num.inc:1456	Used 1 mile=1.6 km (5 miles=8 km)
+row	250	234	sci_gcse_num.inc:1457	Used 1 square mile=2.6 km
+row	250	92	sci_gcse_num.inc:1463 sci_gcse_num.inc:1464 sci_gcse_num.inc:1465	 ratio: 1st
+row	250	94	sci_gcse_num.inc:1463 sci_gcse_num.inc:1464 sci_gcse_num.inc:1465	 ratio: 2nd
+row	250	266	sci_gcse_num.inc:1482	A ratio needs both its numbers
+row	250	257	sci_gcse_num.inc:1489	Fill in two of the three ratios
+row	250	297	sci_gcse_num.inc:1490	Two of the three ratios are enough
+row	250	154	sci_gcse_num.inc:1498 sci_gcse_num.inc:1504 sci_gcse_num.inc:1510	Ratio of the third
+row	250	160	sci_gcse_num.inc:1502	%s=%s: %s and %s
+row	250	221	sci_gcse_num.inc:1512	The third is %s, 1st : 2nd
+row	250	229	sci_gcse_num.inc:1514	Check the 1st one's values
+row	250	189	sci_gcse_num.inc:1540	Speed, Distance, Time
+row	250	188	sci_gcse_num.inc:1542	Density, Mass, Volume
+row	250	186	sci_gcse_num.inc:1544	Pressure, Force, Area
+row	250	166	sci_gcse_num.inc:1546	Population Density
+row	250	180	sci_gcse_num.inc:1548	Rate: Flow, Pay, Work
+row	250	191	sci_gcse_num.inc:1550	Two Pressures, Ratios
+row	250	468	sci_gcse_num.inc:1550	pressure force area ratio ratios two objects compare
+row	250	188	sci_gcse_num.inc:1552	Two Densities, Ratios
+row	250	165	sci_gcse_num.inc:1554	Two Speeds, Ratios
+row	250	513	sci_gcse_num.inc:1554	speed distance time ratio ratios two cars runners compare
+row	250	111	sci_gcse_num.inc:1561	d.p. cut off
+row	250	95	sci_gcse_num.inc:1581 sci_gcse_num.inc:1583 sci_gcse_num.inc:1603	Rounded to
+row	250	275	sci_gcse_num.inc:1581	the nearest must be more than 0
+row	250	246	sci_gcse_num.inc:1585	0 has no significant figures
+row	250	236	sci_gcse_num.inc:1590	%s is not rounded to %s %s
+row	250	172	sci_gcse_num.inc:1591	Check the rounding:
+row	250	312	sci_gcse_num.inc:1597	%s: cut off, so from %s up to %s+%s
+row	250	175	sci_gcse_num.inc:1597	%s: half of %s is %s
+row	250	123	sci_gcse_num.inc:1602	Rounded value
+row	250	290	sci_gcse_num.inc:1608	The value, and how it was rounded
+row	250	124	sci_gcse_num.inc:1612	Error interval
+row	250	173	sci_gcse_num.inc:1613	Lower bound (least)
+row	250	107	sci_gcse_num.inc:1614 sci_gcse_num.inc:1700	Upper bound
+row	250	222	sci_gcse_num.inc:1617	So x can be more than %s.
+row	250	123	sci_gcse_num.inc:1620	%s rounded to
+row	250	166	sci_gcse_num.inc:1622	(ALPHA for letters)
+row	250	293	sci_gcse_num.inc:1667	Type the formula, with its letters
+row	250	286	sci_gcse_num.inc:1671	Fill in %s and how it was rounded
+row	250	190	sci_gcse_num.inc:1674	%s=%s taken as exact
+row	250	296	sci_gcse_num.inc:1677	Fill in how each value was rounded
+row	250	337	sci_gcse_num.inc:1684	between these bounds (dividing by 0?)
+row	250	182	sci_gcse_num.inc:1693	Can't do this formula
+row	250	322	sci_gcse_num.inc:1693	Its most or least is not at the bounds
+row	250	238	sci_gcse_num.inc:1697	%s bound of the answer: %s
+row	250	107	sci_gcse_num.inc:1701	Lower bound
+row	250	282	sci_gcse_num.inc:1702	Error interval: %s \x10 answer < %s
+row	250	337	sci_gcse_num.inc:1704	The bounds do not agree even to 1 s.f.
+row	250	158	sci_gcse_num.inc:1709	Suitable accuracy
+row	250	184	sci_gcse_num.inc:1718	Round each number to
+row	250	350	sci_gcse_num.inc:1718	1 s.f.|2 s.f.|the nearest whole number
+row	250	318	sci_gcse_num.inc:1756	Type the calculation as it is printed
+row	250	188	sci_gcse_num.inc:1758	Check the calculation
+row	250	155	sci_gcse_num.inc:1759	Rounded down: %s
+row	250	133	sci_gcse_num.inc:1760	Rounded up: %s
+row	250	144	sci_gcse_num.inc:1761	Nothing to round
+row	250	148	sci_gcse_num.inc:1762	Estimate=%s=%s
+row	250	78	sci_gcse_num.inc:1763 x_eqx.c:3450	Estimate
+row	250	134	sci_gcse_num.inc:1765	The estimate is
+row	250	62	sci_gcse_num.inc:1765	too big
+row	250	79	sci_gcse_num.inc:1765	too small
+row	250	136	sci_gcse_num.inc:1766	Exact value: %s
+row	250	172	sci_gcse_num.inc:1771	Why: %s rounded %s
+row	250	178	sci_gcse_num.inc:1771	the numbers were all
+row	250	131	sci_gcse_num.inc:1771	the number was
+row	250	430	sci_gcse_num.inc:1772	, and dividing by (or taking away) less gives more
+row	250	430	sci_gcse_num.inc:1772	, and dividing by (or taking away) more gives less
+row	250	190	sci_gcse_num.inc:1793	Number or calculation
+row	250	158	sci_gcse_num.inc:1794 sci_gcse_num.inc:1802	Rounded to (s.f.)
+row	250	120	sci_gcse_num.inc:1794	(not rounded)
+row	250	301	sci_gcse_num.inc:1800	Type the number or the calculation
+row	250	213	sci_gcse_num.inc:1801	Too big, or dividing by 0
+row	250	121	sci_gcse_num.inc:1802	must be 1 to 9
+row	250	144	sci_gcse_num.inc:1803 sci_gcse_num.inc:1813	Ordinary number
+row	250	149	sci_gcse_num.inc:1809	Check the number
+row	250	124	sci_gcse_num.inc:1812	Standard form
+row	250	474	sci_gcse_num.inc:1815	Standard form: one digit from 1 to 9 before the point.
+row	250	415	sci_gcse_num.inc:1816	The point moves %d place%s to the %s: 10\x04%d\x02
+row	250	179	sci_gcse_num.inc:1821	Fraction, decimal, %
+row	250	282	sci_gcse_num.inc:1824	Type a fraction, a decimal or a %
+row	250	76	sci_gcse_num.inc:1830 sci_gcse_num.inc:1906	Fraction
+row	250	151	sci_gcse_num.inc:1831	%s%d and %d/%d
+row	250	117	sci_gcse_num.inc:1831	Mixed number
+row	250	67	sci_gcse_num.inc:1832	Decimal
+row	250	224	sci_gcse_num.inc:1835	Percentage: %s100=%s %
+row	250	162	sci_gcse_num.inc:1837 sci_gcse_num.inc:1838	Reciprocal (1 \xb9 it)
+row	250	360	sci_gcse_num.inc:1839	Reciprocal: the fraction upside down, %s
+row	250	166	sci_gcse_num.inc:1844	Number|Percentage
+row	250	225	sci_gcse_num.inc:1861	Type at least two numbers
+row	250	106	sci_gcse_num.inc:1868	%s (row %d)
+row	250	67	sci_gcse_num.inc:1869	Biggest
+row	250	75	sci_gcse_num.inc:1869	Smallest
+row	250	195	sci_gcse_num.inc:1875	Digits before the dots
+row	250	208	sci_gcse_num.inc:1875	(0.1 for 0.12323...)
+row	250	149	sci_gcse_num.inc:1876 sci_gcse_num.inc:1891	Digits that recur
+row	250	196	sci_gcse_num.inc:1876	(23 for 0.12323...)
+row	250	241	sci_gcse_num.inc:1883	Fill in the digits that recur
+row	250	141	sci_gcse_num.inc:1885	Only digits here
+row	250	245	sci_gcse_num.inc:1885	0.12323... is 0.1 and 23
+row	250	136	sci_gcse_num.inc:1888	Too many digits
+row	250	216	sci_gcse_num.inc:1888	At most 9 after the point
+row	250	114	sci_gcse_num.inc:1891	can't all be 0
+row	250	393	sci_gcse_num.inc:1900	%sx-%sx=%s-%s: the recurring parts cancel
+row	250	49	sci_gcse_num.inc:1910	Prime
+row	250	109	sci_gcse_num.inc:1915	HCF, if given
+row	250	111	sci_gcse_num.inc:1916	LCM, if given
+row	250	223	sci_gcse_num.inc:1948	Fill in the prime's powers
+row	250	261	sci_gcse_num.inc:1951	Only one prime can be unknown
+row	250	214	sci_gcse_num.inc:1952	%s is not a prime number
+row	250	185	sci_gcse_num.inc:1953	Each prime in one row
+row	250	96	sci_gcse_num.inc:1956	The powers
+row	250	166	sci_gcse_num.inc:1956	must be 0, 1, 2 ...
+row	250	219	sci_gcse_num.inc:1962	The table, or the numbers
+row	250	136	sci_gcse_num.inc:1971	1st2nd=HCFLCM
+row	250	267	sci_gcse_num.inc:1973	No number has that HCF and LCM
+row	250	148	sci_gcse_num.inc:1974	The other number
+row	250	355	sci_gcse_num.inc:1977	The numbers, or their primes in the table
+row	250	106	sci_gcse_num.inc:1980	The numbers
+row	250	200	sci_gcse_num.inc:1980	At most 1 000 000 000
+row	250	140	sci_gcse_num.inc:1985	Too many primes
+row	250	126	sci_gcse_num.inc:2003	%s number=%s
+row	250	459	sci_gcse_num.inc:2005	HCF: the lowest power of each prime that is in all: %s
+row	250	356	sci_gcse_num.inc:2006	LCM: the highest power of each prime: %s
+row	250	213	sci_gcse_num.inc:2010	Fill in the HCF or the LCM
+row	250	288	sci_gcse_num.inc:2010	Fill in the LCM: a is not in the HCF
+row	250	286	sci_gcse_num.inc:2015	The unknown would not be a prime
+row	250	303	sci_gcse_num.inc:2016	The unknown is a prime of the table
+row	250	174	sci_gcse_num.inc:2018	The unknown prime a
+row	250	295	sci_gcse_num.inc:2020	Check the HCF or LCM and the table
+row	250	91	sci_gcse_num.inc:2025	%s number
+row	250	82	sci_gcse_num.inc:2030	In primes
+row	250	96	sci_gcse_num.inc:2031	The number
+row	250	173	sci_gcse_num.inc:2032	It is a prime number
+row	250	124	sci_gcse_num.inc:2038	Each choice is
+row	250	120	sci_gcse_num.inc:2039	1st: how many
+row	250	122	sci_gcse_num.inc:2040	2nd: how many
+row	250	121	sci_gcse_num.inc:2041	3rd: how many
+row	250	120	sci_gcse_num.inc:2042	4th: how many
+row	250	120	sci_gcse_num.inc:2043	5th: how many
+row	250	209	sci_gcse_num.inc:2044	How many to choose from
+row	250	175	sci_gcse_num.inc:2045 sci_gcse_num.inc:2061	How many are chosen
+row	250	364	sci_gcse_num.inc:2055	Fill in how many of each kind, from the 1st
+row	250	361	sci_gcse_num.inc:2059	How many to choose from, how many chosen
+row	250	92	sci_gcse_num.inc:2061	At most 20
+row	250	266	sci_gcse_num.inc:2062	More are chosen than there are
+row	250	290	sci_gcse_num.inc:2064	One less to choose from each time
+row	250	76	sci_gcse_num.inc:2066	Too many
+row	250	216	sci_gcse_num.inc:2066	Over 1 000 000 000 000
+row	250	145	sci_gcse_num.inc:2067	Multiply: %s=%s
+row	250	242	sci_gcse_num.inc:2068	Each pair is counted twice: 
+row	250	131	sci_gcse_num.inc:2069	Number of ways
+row	250	413	sci_gcse_num.inc:2070	Chance that two picked at random are the same: 
+row	250	141	sci_gcse_num.inc:2071	Repeats allowed
+row	250	259	sci_gcse_num.inc:2071	No repeats; the order matters
+row	250	224	sci_gcse_num.inc:2071	The order does not matter
+row	250	100	sci_gcse_num.inc:2076	(10 for 10)
+row	250	94	sci_gcse_num.inc:2077	Top: power
+row	250	153	sci_gcse_num.inc:2078	Top, times: power
+row	250	123	sci_gcse_num.inc:2079	Bottom: power
+row	250	182	sci_gcse_num.inc:2080	Bottom, times: power
+row	250	112	sci_gcse_num.inc:2081	Then all of it
+row	250	374	sci_gcse_num.inc:2081	as it is|square root|cube root|to the power
+row	250	123	sci_gcse_num.inc:2082	Power outside
+row	250	237	sci_gcse_num.inc:2086	Fill in the base and a power
+row	250	215	sci_gcse_num.inc:2091	Fill in the power outside
+row	250	190	sci_gcse_num.inc:2093	Fill in its first power
+row	250	249	sci_gcse_num.inc:2102	%s: divide the power by %d: 
+row	250	102	sci_gcse_num.inc:2102	Square root
+row	250	83	sci_gcse_num.inc:2102	Cube root
+row	250	110	sci_gcse_num.inc:2114	As one power
+row	250	78	sci_gcse_num.inc:2116	Its value
+row	250	233	sci_gcse_num.inc:2116	A minus power is 1 over it: 
+row	250	39	sci_gcse_num.inc:2127	Kind
+row	250	321	sci_gcse_num.inc:2127	Length|Area|Volume|Mass|Time|Speed
+row	250	399	sci_gcse_num.inc:2140	Type the value; LEFT and RIGHT change its unit
+row	250	419	sci_gcse_num.inc:2144	1 m=100 cm, so 1 m=100100=10000 cm, not 100
+row	250	554	sci_gcse_num.inc:2145	1 m=100 cm, so 1 m=100100100=1000000 cm; 1 litre=1000 cm
+row	250	124	sci_gcse_num.inc:2161	Error Interval
+row	250	170	sci_gcse_num.inc:2163	Bounds of a Formula
+row	250	186	sci_gcse_num.inc:2165	Estimate by Rounding
+row	250	178	sci_gcse_num.inc:2169	Fraction, Decimal, %
+row	250	387	sci_gcse_num.inc:2170	RIGHT makes the number typed a percentage.
+row	250	105	sci_gcse_num.inc:2171	Put in Order
+row	250	157	sci_gcse_num.inc:2173	Recurring Decimal
+row	250	170	sci_gcse_num.inc:2175	HCF and LCM, Primes
+row	250	191	sci_gcse_num.inc:2177	Product Rule Counting
+row	250	163	sci_gcse_num.inc:2179	Powers of One Base
+row	250	119	sci_gcse_num.inc:2181 x_basen.c:70	Convert Units
+row	250	108	sci_gcse_num.inc:2185	Percentages
+row	250	47	sci_gcse_num.inc:2185 stattests.c:104	Ratio
+row	250	179	sci_gcse_num.inc:2185	Proportion, Best Buy
+row	250	188	sci_gcse_num.inc:2186	Speed, Density, Rates
+row	250	172	sci_gcse_num.inc:2186	Numbers and Bounds
 row	250	68	sci_phys.c:4	Physics
 row	250	165	settings.c:57 settings.c:797	Unlimited Integers
 row	250	121	settings.c:58 settings.c:798	Error Reasons
@@ -4653,7 +6103,6 @@ row	250	49	stattests.c:78	hcNer
 row	250	52	stattests.c:79	Dhmxn
 row	250	68	stattests.c:80	DhldFGP
 row	250	92	stattests.c:80	DhMXNqyrP
-row	250	47	stattests.c:104	Ratio
 row	250	74	stattests.c:121	oz%sKTC
 row	250	68	stattests.c:150	Uniform
 row	250	57	stattests.c:150	Ratios
@@ -4755,7 +6204,7 @@ row	250	78	varmenu.c:144	List %d:
 row	250	70	varmenu.c:153	%s Ans: 
 row	250	59	varmenu.c:216	%s Ans
 row	250	324	website.c:126	https://wes.casio.com/calc/cg/?q=
-row	250	143	x_alg.c:80 x_alg.c:560 x_alg.c:865 +21	Check each field
+row	250	143	x_alg.c:80 x_alg.c:560 x_alg.c:865 +22	Check each field
 row	250	196	x_alg.c:135 x_alg.c:139 x_eqx.c:2671 +2	Type the point as (x,y)
 row	250	157	x_alg.c:194 x_alg.c:194	No value does this
 row	250	180	x_alg.c:219	Where the point goes
@@ -4764,7 +6213,7 @@ row	250	441	x_alg.c:221	Type it like 3F(x-2)+1:\nF: ALPHA, then the bracket
 row	250	61	x_alg.c:222	Image: 
 row	250	239	x_alg.c:253	The domain's ends: numbers
 row	250	208	x_alg.c:297	f(x): x and numbers only
-row	250	94	x_alg.c:301 x_solve.c:1009	Fill in g(x)
+row	250	94	x_alg.c:301 x_ecalc.inc:1408 x_solve.c:1009	Fill in g(x)
 row	250	209	x_alg.c:303	g(x): x and numbers only
 row	250	175	x_alg.c:307	Fill in the value of x
 row	250	97	x_alg.c:309 x_alg.c:1270 x_solve.c:1588	x: a number
@@ -4903,7 +6352,6 @@ row	250	128	x_alg.c:1039	Not a sequence
 row	250	329	x_alg.c:1042	Converges: only the value with -1<r<1
 row	250	375	x_alg.c:1054	Next term: in U, e.g. KU-5\n(U: ALPHA and 1)
 row	250	258	x_alg.c:1060 x_solve.c:3717	Each term from the one before
-row	250	266	x_alg.c:1082 x_solve.c:3885	Fill in what the question gives
 row	250	90	x_alg.c:1085	Their sum:
 row	250	198	x_alg.c:1093	No value with that sign
 row	250	126	x_alg.c:1094	It is positive:
@@ -5026,7 +6474,7 @@ row	250	131	x_basen.c:56	Exponent Bits=
 row	250	100	x_basen.c:57 x_basen.c:57	Fixed Point
 row	250	108	x_basen.c:61	After Point=
 row	250	147	x_basen.c:63 x_basen.c:63	Shifts and Masks
-row	250	57	x_basen.c:64 x_basen.c:116 x_eqx.c:810 +1	Value=
+row	250	57	x_basen.c:64 x_basen.c:116 x_ecalc.inc:1920 +2	Value=
 row	250	157	x_basen.c:65	Logical Shift Left
 row	250	166	x_basen.c:65	Logical Shift Right
 row	250	187	x_basen.c:65	Arithmetic Shift Left
@@ -5042,7 +6490,6 @@ row	250	133	x_basen.c:69	File Size, Units
 row	250	162	x_basen.c:69	File Size and Units
 row	250	131	x_basen.c:70	Sound File Size
 row	250	130	x_basen.c:70	Image File Size
-row	250	119	x_basen.c:70	Convert Units
 row	250	205	x_basen.c:73 x_basen.c:73	Parity, BCD, Check Digit
 row	250	87	x_basen.c:74	Parity Bit
 row	250	120	x_basen.c:74	Majority Vote
@@ -5156,6 +6603,126 @@ row	250	151	x_basen.c:1446	Code: 0 to 65535
 row	250	170	x_basen.c:1447	Code: binary digits
 row	250	142	x_basen.c:1448	Code: hex digits
 row	250	211	x_basen.c:1452	%d: not ASCII (0 to 127)
+row	250	53	x_ecalc.inc:174	every 
+row	250	214	x_ecalc.inc:285	Collect \x060: \x060\xa9(\x061) = \x062
+row	250	149	x_ecalc.inc:287	\x060 = \x061, as asked
+row	250	165	x_ecalc.inc:327	Small angles: %s=0
+row	250	193	x_ecalc.inc:344	Small, so %s = %s (%s)
+row	250	229	x_ecalc.inc:362	Turning point: %s=0 there
+row	250	215	x_ecalc.inc:391	Stationary points: %s=0
+row	250	63	x_ecalc.inc:399	Shown: 
+row	250	79	x_ecalc.inc:399	 as asked
+row	250	198	x_ecalc.inc:415	(%s) At least one when 
+row	250	136	x_ecalc.inc:428	Its value: %s=0
+row	250	321	x_ecalc.inc:433	From 0 to 2 (fill in From, To for more)
+row	250	156	x_ecalc.inc:438	None in this range
+row	250	181	x_ecalc.inc:438 x_solve.c:2249 x_solve.c:2365	No stationary points
+row	250	328	x_ecalc.inc:455	Searched 0 to 2: for more use From, To
+row	250	94	x_ecalc.inc:469	Nature: %s
+row	250	147	x_ecalc.inc:481	< 0, so a maximum
+row	250	145	x_ecalc.inc:481	> 0, so a minimum
+row	250	32	x_ecalc.inc:481 x_ecalc.inc:485 x_eqx.c:3270 +3	Max
+row	250	30	x_ecalc.inc:481 x_ecalc.inc:485 x_eqx.c:3270 +2	Min
+row	250	176	x_ecalc.inc:484	: + then -, a maximum
+row	250	174	x_ecalc.inc:484	: - then +, a minimum
+row	250	307	x_ecalc.inc:484	: same sign each side, an inflection
+row	250	91	x_ecalc.inc:485	Inflection
+row	250	172	x_ecalc.inc:510	Increasing (%s>0): 
+row	250	174	x_ecalc.inc:512	Decreasing (%s<0): 
+row	250	147	x_ecalc.inc:514	Concave (%s<0): 
+row	250	137	x_ecalc.inc:516	Convex (%s>0): 
+row	250	197	x_ecalc.inc:582	Gradient = -1(\x060) = \x061
+row	250	294	x_ecalc.inc:600	Does the %s meet the curve again?
+row	250	211	x_ecalc.inc:602	Put x = \x060 into the curve
+row	250	211	x_ecalc.inc:602	Put y = \x060 into the curve
+row	250	230	x_ecalc.inc:621	%s = \x060 is the point itself
+row	250	327	x_ecalc.inc:625	\x060 = 0: \x061 = \x062, below 0: no real roots
+row	250	330	x_ecalc.inc:628	\x060 = 0: b\xe5\xc2-4ac = \x061 < 0: no real roots
+row	250	343	x_ecalc.inc:642	So the %s does not meet the curve again
+row	250	255	x_ecalc.inc:644	The %s does not meet it again
+row	250	130	x_ecalc.inc:645	Meets again at 
+row	250	87	x_ecalc.inc:654 x_ecalc.inc:700 x_ecalc.inc:1105 +5	Gradient=
+row	250	293	x_ecalc.inc:772	Edge taken: the upright line x=%s
+row	250	284	x_ecalc.inc:775	Another line there? Fill in Line 2
+row	250	184	x_ecalc.inc:814	Lines: \x060 = \x061, x = \x062
+row	250	201	x_ecalc.inc:815 x_ecalc.inc:816	Curve and y = \x060: x = \x061
+row	250	140	x_ecalc.inc:818	Lines meet at x=
+row	250	162	x_ecalc.inc:831	Area = \x060 + \x061 = \x062
+row	250	83	x_ecalc.inc:884 x_ecalc.inc:886 x_ecalc.inc:1133 +4	Integral=
+row	250	191	x_ecalc.inc:896 x_solve.c:581 x_solve.c:812	Terms: a whole number
+row	250	244	x_ecalc.inc:1097	\x060 = \x061 and \x062 = \x063: %s = \x064
+row	250	103	x_ecalc.inc:1130	Limits: %s=
+row	250	340	x_ecalc.inc:1143	(%s from 0 to 2: t from, t to for others)
+row	250	328	x_ecalc.inc:1151	%s = \x060: dx/dt = 0 too, not stationary
+row	250	99	x_ecalc.inc:1161	Stationary 
+row	250	235	x_ecalc.inc:1162	No stationary points found
+row	250	200	x_ecalc.inc:1197	Estimate = %s (4 s.f.)
+row	250	88	x_ecalc.inc:1199 x_eqx.c:3176 x_eqx.c:3448 +1	Estimate=
+row	250	220	x_ecalc.inc:1278	sin 2\x060 = 2sin \x060 cos \x060:
+row	250	103	x_ecalc.inc:1311	\xe6\xbb, %s from 
+row	250	304	x_ecalc.inc:1395	%s to %d d.p.: between %s and %s
+row	250	190	x_ecalc.inc:1410 x_solve.c:1011	Steps: a whole number
+row	250	127	x_ecalc.inc:1450	Limit=%s (%s)
+row	250	233	x_ecalc.inc:1459	It does not settle: no limit
+row	250	240	x_ecalc.inc:1601	and sin \x061 = 2 sin \x060 cos \x060
+row	250	239	x_ecalc.inc:1601	Use sin \x061 = 2 sin \x060 cos \x060
+row	250	225	x_ecalc.inc:1602	and cos \x061 = 2cos\xe5\xc2\x060 - 1
+row	250	224	x_ecalc.inc:1602	Use cos \x061 = 2cos\xe5\xc2\x060 - 1
+row	250	146	x_ecalc.inc:1626	\xa9 \x060, and use \x061:
+row	250	64	x_ecalc.inc:1628	Use \x060:
+row	250	291	x_ecalc.inc:1676	\x060 = sin \x061 cos \x062 - cos \x061 sin \x062
+row	250	291	x_ecalc.inc:1676	\x060 = sin \x061 cos \x062 + cos \x061 sin \x062
+row	250	291	x_ecalc.inc:1677	\x060 = cos \x061 cos \x062 + sin \x061 sin \x062
+row	250	291	x_ecalc.inc:1677	\x060 = cos \x061 cos \x062 - sin \x061 sin \x062
+row	250	198	x_ecalc.inc:1678	= \x060 sin \x062 + \x061 cos \x062
+row	250	198	x_ecalc.inc:1678	= \x060 cos \x062 + \x061 sin \x062
+row	250	198	x_ecalc.inc:1679	= \x060 sin \x062 - \x061 cos \x062
+row	250	198	x_ecalc.inc:1679	= \x060 cos \x062 - \x061 sin \x062
+row	250	290	x_ecalc.inc:1682	Collect: (\x060) sin \x062 = (\x061) cos \x062
+row	250	169	x_ecalc.inc:1683	 cos \x060: tan \x060 = \x061
+row	250	214	x_ecalc.inc:1729	In the form asked: \x060 = 0
+row	250	194	x_ecalc.inc:1753	Acute: \x060. Obtuse: \x061
+row	250	132	x_ecalc.inc:1811 x_ecalc.inc:1821	In one function
+row	250	86	x_ecalc.inc:1811	Factorise
+row	250	67	x_ecalc.inc:1811	tan=sin
+row	250	207	x_ecalc.inc:1868	The R form is at most %s
+row	250	299	x_ecalc.inc:1870	Greatest: %s + %s = \x060, so %s = %s
+row	250	220	x_ecalc.inc:1871	Greatest = \x060, so %s = %s
+row	250	84	x_ecalc.inc:1876	Model: \x060
+row	250	84	x_ecalc.inc:1881	Least=%s
+row	250	61	x_ecalc.inc:1882	Model: 
+row	250	77	x_ecalc.inc:1900 x_ecalc.inc:1902 x_ecalc.inc:2023 +3	Greatest
+row	250	49	x_ecalc.inc:1900 x_ecalc.inc:1902 x_ecalc.inc:2023 +3	Least
+row	250	161	x_ecalc.inc:1902	%s first at %s=%s
+row	250	241	x_ecalc.inc:1907	and again every %s\xb9\x060 = %s
+row	250	305	x_ecalc.inc:1946	|sin| is at most 1: A = greatest = %s
+row	250	241	x_ecalc.inc:1952	b = (greatest - least)2 = %s
+row	250	301	x_ecalc.inc:1958	%s is at most 1: a + %s = %s, a = %s
+row	250	316	x_ecalc.inc:1959	%s is at least -1: a - %s = %s, a = %s
+row	250	302	x_ecalc.inc:1972	|sin| repeats every %s: k = %s = %s
+row	250	287	x_ecalc.inc:1973	%s repeats every %s: k = %s = %s
+row	250	255	x_ecalc.inc:1992	t=0: %s = %s sin , so sin  = %s
+row	250	189	x_ecalc.inc:2005	y=|%s sin(%st%s)%s|
+row	250	165	x_ecalc.inc:2029	and again every %s
+row	250	305	x_ecalc.inc:2111	After a long time y gets close to %s
+row	250	333	x_ecalc.inc:2179	Rate is d%s/d%s: type it in %s and %s
+row	250	352	x_ecalc.inc:2247	Partial fractions: \x060 = \x011\x02\x063\x03(\x061 + \x062)
+row	250	227	x_ecalc.inc:2248	Partial fractions: \x060 = \x061
+row	250	129	x_ecalc.inc:2295	Take e: \x060 = \x061
+row	250	193	x_ecalc.inc:2300	 top and bottom by \x060:
+row	250	340	x_ecalc.inc:2345	Find %s first: fill in the second values
+row	250	165	x_ecalc.inc:2359	When %s reaches it
+row	250	265	x_ecalc.inc:2368 x_ecalc.inc:2418	(t in hours: \xa9 60 = %s minutes)
+row	250	205	x_ecalc.inc:2417	y = 0 when \x060 = 0: x = \x061
+row	250	134	x_ecalc.inc:2420	%s=0 until %s=
+row	250	441	x_ecalc.inc:2427	As x gets large the power of e tends to 0, so y \xe6\x9e \x060
+row	250	198	x_ecalc.inc:2427	As x gets large, y \xe6\x9e \x060
+row	250	478	x_ecalc.inc:2428	y gets closer to \x060 and never passes it: its upper limit
+row	250	475	x_ecalc.inc:2428	y gets closer to \x060 and never passes it: its lower limit
+row	250	109	x_ecalc.inc:2430	Limit of %s=
+row	250	142	x_ecalc.inc:2451	r = Arc = %s = %s
+row	250	142	x_ecalc.inc:2451	 = Arcr = %s = %s
+row	250	262	x_ecalc.inc:2459	Two equal angles: (-%s)2 = %s
 row	250	180	x_eqx.c:117	Limits (empty: none)
 row	250	51	x_eqx.c:118 x_eqx.c:137 x_eqx.c:143 +19	From=
 row	250	453	x_eqx.c:118 x_eqx.c:906	From, To: the limits, in x\n(both empty: no limits, +c)
@@ -5217,9 +6784,7 @@ row	250	423	x_eqx.c:183	Ordinates: how many x values\n(y values), 2 to 51
 row	250	67	x_eqx.c:184	Strips=
 row	250	505	x_eqx.c:184	Strips: how many strips (n),\none fewer than the ordinates
 row	250	194	x_eqx.c:185 x_eqx.c:185 x_eqx.c:4388	Angle Between Vectors
-row	250	72	x_eqx.c:186 x_eqx.c:207	Vector a
 row	250	452	x_eqx.c:186	a: the first vector, its x, y, z\n(z empty: a 2D vector)
-row	250	73	x_eqx.c:187	Vector b
 row	250	102	x_eqx.c:188 x_eqx.c:188 x_eqx.c:4388	Lines Meet?
 row	250	127	x_eqx.c:189	Line 1: point a
 row	250	156	x_eqx.c:189	Line 1 is r=a+\xe6Jb:
@@ -5316,7 +6881,6 @@ row	250	212	x_eqx.c:267	Amount is: increasing or
 row	250	220	x_eqx.c:268	To find K (empty: leave K)
 row	250	71	x_eqx.c:269	Amount=
 row	250	464	x_eqx.c:269	Amount, Rate: an amount and\nhow fast it changes then
-row	250	49	x_eqx.c:270 x_eqx.c:585 x_eqx.c:962	Rate=
 row	250	258	x_eqx.c:270	(both empty: K stays a letter)
 row	250	40	x_eqx.c:271 x_eqx.c:4255	Tank
 row	250	71	x_eqx.c:271	DE: Tank
@@ -5466,8 +7030,6 @@ row	250	185	x_eqx.c:434 x_eqx.c:877	Fraction: as printed,
 row	250	47	x_eqx.c:435 x_eqx.c:878	Then:
 row	250	210	x_eqx.c:435 x_eqx.c:878	Then: what part (b) asks
 row	250	112	x_eqx.c:435 x_eqx.c:878	Nothing more
-row	250	85	x_eqx.c:435 x_eqx.c:878 x_eqx.c:3079 +1	Integrate
-row	250	168	x_eqx.c:435 x_eqx.c:878 x_solve.c:585	Binomial expansion
 row	250	201	x_eqx.c:436 x_eqx.c:879	From, To: the limits for
 row	250	188	x_eqx.c:436 x_eqx.c:879	Integrate (empty: +c)
 row	250	99	x_eqx.c:436 x_eqx.c:437 x_eqx.c:580 +15	(empty: +c)
@@ -5621,7 +7183,6 @@ row	250	47	x_eqx.c:590 x_eqx.c:922	Logs:
 row	250	217	x_eqx.c:590 x_eqx.c:922	Logs: ln, or log (base 10)
 row	250	255	x_eqx.c:591 x_eqx.c:923	Two points (x, y) on the model
 row	250	110	x_eqx.c:591 x_eqx.c:592 x_eqx.c:593 +5	(Two points)
-row	250	87	x_eqx.c:595 x_eqx.c:927 x_solve.c:393 +2	Gradient=
 row	250	458	x_eqx.c:595 x_eqx.c:927	Gradient, intercept: of the\nstraight line of the logs
 row	250	96	x_eqx.c:596 x_eqx.c:928	Intercept=
 row	250	100	x_eqx.c:597 x_eqx.c:929	Find y at x=
@@ -5731,7 +7292,6 @@ row	250	223	x_eqx.c:692	X~B(n, p), taken as Normal
 row	250	453	x_eqx.c:694	Find: \x10 at most, < fewer than,\n\x12 at least, > more than
 row	250	96	x_eqx.c:701	 in degrees
 row	250	53	x_eqx.c:704	Stage 
-row	250	50	x_eqx.c:704 x_mech.c:1965	Time=
 row	250	97	x_eqx.c:705 x_mech.c:1966	End speed=
 row	250	173	x_eqx.c:705	(0: constant speed)
 row	250	81	x_eqx.c:706	Typed is:
@@ -5954,7 +7514,6 @@ row	250	397	x_eqx.c:867	At y: the point's y (only when\ndy/dx is typed)
 row	250	78	x_eqx.c:873	Line 2 y=
 row	250	469	x_eqx.c:873	Line 2: when two lines and the\ncurve bound the region
 row	250	148	x_eqx.c:873	(empty: one line)
-row	250	83	x_eqx.c:882 x_eqx.c:3123 x_solve.c:577	Integral=
 row	250	492	x_eqx.c:882	Integral: its value, when given to\nfind a letter such as k
 row	250	161	x_eqx.c:885	sect: type 1cos(t)
 row	250	484	x_eqx.c:886	At t, or At x and At y: the point\nfor a tangent and normal
@@ -6031,24 +7590,19 @@ row	250	260	x_eqx.c:2099 x_eqx.c:2128 x_solve.c:2175	Fill in both x and y, or ne
 row	250	266	x_eqx.c:2120	Fill in both y and y', or neither
 row	250	207	x_eqx.c:2143	Each must be like 2x+3Y
 row	250	228	x_eqx.c:2148	Amount: one letter, e.g. N
-row	250	197	x_eqx.c:2149 x_solve_stats.h:680	Fill in both, or neither
 row	250	119	x_eqx.c:2167	Fill in row %d
 row	250	107	x_eqx.c:2184 x_solve.c:1623	To: a number
 row	250	128	x_eqx.c:2184 x_solve.c:1622	From: a number
-row	250	255	x_eqx.c:2197 x_solve.c:574 x_solve.c:814 +1	Fill in both limits, or neither
 row	250	123	x_eqx.c:2224	Fill in Target:
 row	250	171	x_eqx.c:2239	That graph is empty
 row	250	444	x_eqx.c:2247	y%d to y%d: Not Found. The other way, y%d to y%d:
 row	250	279	x_eqx.c:2257	Fill in both ends of T, or neither
 row	250	191	x_eqx.c:2283	Fill in f(x) or y values
 row	250	264	x_eqx.c:2292	Strips: a whole number 1 to 50
-row	250	257	x_eqx.c:2292 x_solve.c:1012	Steps: a whole number 1 to 20
 row	250	258	x_eqx.c:2303 x_solve.c:813	Terms: a whole number 1 to 12
 row	250	295	x_eqx.c:2303	Up to power: a whole number 1 to 8
 row	250	307	x_eqx.c:2303	Up to power: a whole number 1 to 12
 row	250	34	x_eqx.c:2533	The 
-row	250	49	x_eqx.c:2533 x_solve_stats.h:479	Least
-row	250	77	x_eqx.c:2533 x_solve_stats.h:479	Greatest
 row	250	120	x_eqx.c:2624 x_solve.c:454	Fill in Line y=
 row	250	223	x_eqx.c:2635	Type the curve as printed
 row	250	209	x_eqx.c:2635 x_eqx.c:2671	Type the line as printed
@@ -6071,13 +7625,10 @@ row	250	93	x_eqx.c:3123	RMS value=
 row	250	196	x_eqx.c:3137	%sthe answer given%s
 row	250	113	x_eqx.c:3152 x_eqx.c:3245	Coefficient=
 row	250	82	x_eqx.c:3175 x_solve.c:713 x_solve.c:865	Valid for 
-row	250	88	x_eqx.c:3176 x_eqx.c:3448 x_solve.c:943	Estimate=
 row	250	42	x_eqx.c:3181	Sum=
 row	250	510	x_eqx.c:3234	Positive root taken: the range of T decides (For T from, to)
 row	250	361	x_eqx.c:3237	Both roots: %s changes sign for %s\x10T\x10%s
 row	250	105	x_eqx.c:3259	Best fit: %s
-row	250	32	x_eqx.c:3270 x_solve.c:2383 x_solve.c:4000 +1	Max
-row	250	30	x_eqx.c:3270 x_solve.c:4000 x_solve_stats.h:480	Min
 row	250	209	x_eqx.c:3296	P(at least one)>%s when
 row	250	233	x_eqx.c:3302	%d%s success on trial %d:
 row	250	221	x_eqx.c:3315	Every root in %s\x10%s\x10%s:
@@ -6371,7 +7922,6 @@ row	250	133	x_formula.c:3982	Sum from n=%d:
 row	250	116	x_formula.c:4111	Not available
 row	250	190	x_formula.c:4111	A \xe5Q with a 2nd series
 row	250	189	x_formula.c:4111	4u2 with a 2nd series
-row	250	137	x_formula.c:4112 x_solve_stats.h:767	Too many values
 row	250	178	x_formula.c:4112	The \xe5Q gives a and d:
 row	250	91	x_formula.c:4112	clear them
 row	250	157	x_formula.c:4131	No r in the \xe5Q term
@@ -6383,7 +7933,6 @@ row	250	172	x_formula.c:4141	the number of terms
 row	250	102	x_formula.c:4146	has %s in it
 row	250	128	x_formula.c:4146 x_solve.c:3698	Not arithmetic
 row	250	200	x_formula.c:4149	Two unknown constants
-row	250	64	x_formula.c:4149	at most
 row	250	100	x_formula.c:4172 x_formula.c:4434	Check Sum S
 row	250	90	x_formula.c:4185 x_formula.c:4225 x_formula.c:4231	the series
 row	250	127	x_formula.c:4214 x_formula.c:4229 x_formula.c:4434	Check nth term
@@ -6656,10 +8205,8 @@ row	250	269	x_mech.c:2183	a trapezium (one pair parallel)
 row	250	148	x_mech.c:2183	no sides parallel
 row	250	214	x_mech.c:2232	CD is never parallel to it
 row	250	130	x_mech.c:2235	No such point D
-row	250	121	x_solve.c:289 x_solve.c:375	Differentiate
 row	250	95	x_solve.c:319	Inflection 
 row	250	152	x_solve.c:530	 none in the range
-row	250	191	x_solve.c:581 x_solve.c:812	Terms: a whole number
 row	250	46	x_solve.c:847 x_solve.c:885	Valid
 row	250	231	x_solve.c:959	The expansion is valid for 
 row	250	75	x_solve.c:959	<%s only
@@ -6671,7 +8218,6 @@ row	250	141	x_solve.c:979	An overestimate
 row	250	228	x_solve.c:993	Integrate by substitution
 row	250	163	x_solve.c:993	Integrate by parts
 row	250	213	x_solve.c:1005	Show a root lies between
-row	250	190	x_solve.c:1011	Steps: a whole number
 row	250	150	x_solve.c:1052	AB and its length 
 row	250	150	x_solve.c:1056	AC and its length 
 row	250	150	x_solve.c:1059	BC and its length 
@@ -6746,7 +8292,6 @@ row	250	69	x_solve.c:2040 x_solve.c:2041 x_solve.c:2041 +1	Volume=
 row	250	124	x_solve.c:2041	Area of metal=
 row	250	116	x_solve.c:2041	Area of card=
 row	250	324	x_solve.c:2205 x_solve.c:2247	Can't find the stationary points here
-row	250	181	x_solve.c:2249 x_solve.c:2365	No stationary points
 row	250	169	x_solve.c:2360	dy/dt=0: no exact t
 row	250	206	x_solve.c:2433	%s is greatest (1) when
 row	250	239	x_solve.c:2435	x=%s; least (-1) when x=%s
@@ -7301,6 +8846,33 @@ search words	-	122	sci_chem.c:1032	ln k at point 1
 search words	-	122	sci_chem.c:1034	ln k at point 2
 search words	-	108	sci_chem.c:1342	to the power
 search words	-	150	sci_chem.c:1344	with its numbers 
+search words	-	97	sci_gcse_geo.inc:727	    are equal
+search words	-	268	sci_gcse_geo.inc:727	    two opposite interior angles
+search words	-	283	sci_gcse_geo.inc:818	    the angle at the circumference
+search words	-	136	sci_gcse_geo.inc:819	    add up to 180
+search words	-	138	sci_gcse_geo.inc:819	    a radius is 90
+search words	-	351	sci_gcse_geo.inc:820	    between a tangent and a chord is equal
+search words	-	337	sci_gcse_geo.inc:820	    to the angle in the alternate segment
+search words	-	262	sci_gcse_geo.inc:820	    to a chord bisects the chord
+search words	-	338	sci_gcse_geo.inc:1038	    front area + side area - shared tower
+search words	-	140	sci_gcse_geo.inc:1147 sci_gcse_geo.inc:1163	1 cm represents
+search words	-	73	sci_gcse_geo.inc:1395	a / ratio
+search words	-	74	sci_gcse_geo.inc:1395	b / ratio
+search words	-	117	sci_gcse_geo.inc:1396	3rd column is
+search words	-	99	sci_gcse_geo.inc:1582 sci_gcse_num.inc:586 sci_gcse_num.inc:1913	2nd number
+search words	-	66	sci_gcse_geo.inc:1622 sci_gcse_geo.inc:1622	   and at
+search words	-	120	sci_gcse_num.inc:427	tax-free part
+search words	-	130	sci_gcse_num.inc:685	1st changes by
+search words	-	132	sci_gcse_num.inc:686	2nd changes by
+search words	-	116	sci_gcse_num.inc:717 sci_gcse_num.inc:719	or its number
+search words	-	98	sci_gcse_num.inc:982	y for that x
+search words	-	69	sci_gcse_num.inc:985	or new y
+search words	-	98	sci_gcse_num.inc:1075	or new time
+search words	-	168	sci_gcse_num.inc:1211	population density
+search words	-	87	sci_gcse_num.inc:1910	1st power
+search words	-	89	sci_gcse_num.inc:1910	2nd power
+search words	-	88	sci_gcse_num.inc:1910	3rd power
+search words	-	120	sci_gcse_num.inc:1912	or 1st number
 search words	-	583	settings.c:745	degree degrees radian radians gradian gradians deg rad unit units
 search words	-	533	settings.c:747	geometry angle angles degree degrees radian radians deg rad
 search words	-	351	settings.c:748	geometry angle unit units degree symbol

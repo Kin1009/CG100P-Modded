@@ -170,7 +170,7 @@ def collect():
     casio, wide = casio_english(), widths()
     out = {}
     for f in sorted(os.listdir(SRC)):
-        if not f.endswith(('.c', '_stats.h')) or SKIP.search(f):     # (x_solve_stats.h, x_eqx_stats.h: parts of .c files)
+        if not f.endswith(('.c', '_stats.h', '.inc')) or f.startswith('lang_') or SKIP.search(f):     # (x_solve_stats.h, x_ecalc.inc, sci_gcse_num.inc: parts of .c files)
             continue
         path = os.path.join(SRC, f)
         lines = open(path, encoding='latin-1').read().split('\n')
