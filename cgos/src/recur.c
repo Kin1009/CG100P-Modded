@@ -14,6 +14,7 @@
    sequence (and its sum with Sigma Display), three value columns on show;
    the cell's value in full at the bottom right, as a fraction where a
    fraction went into it. */
+#include "gcse_on.h"
 #include "recur_graph.h"
 #include "theme.h"
 #include "apps.h"
@@ -1284,6 +1285,7 @@ static void rc_offer(void)
 os_next_t recur_run(void)
 {
     if(!rc_seq[0].f) {
+        if(gcse_on() && !rc_first) { rc_first = 1; dom_start = 1; }     /* GCSE's first term is u1, the 4th height is u4 */
         for(int i = 0; i < RC_NSEQ; i++) {
             rc_seq[i].f = m2_new(NULL, 0, false);
             rc_seq[i].init[0] = m2_new(NULL, 0, false);

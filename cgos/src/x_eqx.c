@@ -18,6 +18,7 @@
    TOOLS > Form a DE, Solve It), Distribution's Discrete (Table) and
    Continuous pdf, Binomial / Geometric > TOOLS > Least n, r-th Success. */
 
+#include "gcse_on.h"
 #include "os.h"
 #include "osfont.h"
 #include "math2d.h"
@@ -3220,6 +3221,7 @@ static bool run_cmd(char const *cmd)
         /* PFIX2: the lines from the Working's answer on; Draw graphs the answer with its domain */
         set_draw();
         if(cas_range_first < 0) add_row(which == X_INVERSE ? "f\xe5\xca(x)=" : "gf(x)=", c_type(v) == C_LIST ? c_arg(v, 0) : v);
+        if(which == X_COMPOSE && gcse_on()) add_text("fg(x) is g first, then f: swap the two rows", true);
         work_result_lines();
         break;
     case X_LINMOD: case X_PCART:

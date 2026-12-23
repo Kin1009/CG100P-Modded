@@ -2,6 +2,7 @@
    compsq (ALG05), polydiv (ALG07), sumseries (CLC07), newton (NUM03),
    trap (NUM01), implicit and parametric dy/dx (CLC03, CLC04), verify (ALG10).
    Each logs its Working lines. */
+#include "gcse_on.h"
 #include "cas.h"
 #include <math.h>
 #include <stddef.h>
@@ -4352,6 +4353,8 @@ int cas_transf_name(cx g, int s, cx p, cx q, cx *im)
     return kinds > 1 ? 9 : word ? word : 8;
 }
 
+/* GCSE: its schemes refuse a vector written like coordinates */
+static void gcse_vector(void) { if(gcse_on()) cas_work("Write it as a column, the 1st number on top", 0); }
 int cas_transf(cx f, cx g, int s)
 {
     cx d = cas_simplify(cas_expand(c_sub(g, f)));
@@ -4359,6 +4362,7 @@ int cas_transf(cx f, cx g, int s)
         if(c_is(d, 0)) { cas_work("g(x)=f(x): the same curve", 0); return 6; }
         cas_work("g(x)=f(x)+", d);
         cas_work("Translation by the vector", c_list((cx[]){ ZERO, d }, 2));
+        gcse_vector();
         return 1;
     }
     cx k = cas_simplify(c_div(g, f));
@@ -4407,6 +4411,7 @@ int cas_transf(cx f, cx g, int s)
                 cas_work("g(x)=f(x+c)+d with c=", c);
                 cas_work("d=", rest);
                 cas_work("Translation by the vector", c_list((cx[]){ cas_simplify(c_neg(c)), rest }, 2));
+                gcse_vector();
                 return 1;
             }
             if(!c_is(rest, 0)) continue;

@@ -2420,7 +2420,8 @@ static bool prove_calc(void)
     snprintf(say, sizeof say, want ? "%s" : "%s %d", claim[want], (int)M);
     /* a number that breaks it, first */
     bool neg = kind == 9 || kind == 1 || kind == 4;
-    for(int i = neg ? 1 : 0; i < 60; i++) for(int j = 0; j < (two ? 30 : 1); j++) {
+    for(int g = neg && want != 4 ? 1 : 0; g < 60; g++) for(int j = 0; j < (two ? 30 : 1); j++) {
+        int i = want == 4 && !two && g > 29 ? 29 - g : g;       /* whole numbers may be negative */
         double x = pf_at(P, i, j);
         if(pf_ok(x, want, M)) continue;
         char w1[40];
@@ -2592,8 +2593,8 @@ static bool ln_eq(char sym, char const *name, cx const *pt, ln_t *l)
     if(pt && a < 0 && al_num2(pt)) {
         bool on = l->up ? !c_cmp(l->up, pt[0]) : al_zero(c_sub(c_add(c_mul(l->m, pt[0]), l->c), pt[1]));
         char t[60];
-        sci_line("%s: %s", al_pt(pt[0], pt[1]), l->up ? tx(pt[0]) : "");
-        if(!l->up) sci_line("y=%s=%s", al_put(ln_text(l) + 2, 'x', al_br(tx(pt[0]))), tx(cas_expand(c_add(c_mul(l->m, pt[0]), l->c))));
+        if(l->up) sci_line("%s: x=%s", al_pt(pt[0], pt[1]), tx(pt[0]));
+        else sci_line("%s: y=%s=%s", al_pt(pt[0], pt[1]), al_put(ln_text(l) + 2, 'x', al_br(tx(pt[0]))), tx(cas_expand(c_add(c_mul(l->m, pt[0]), l->c))));
         snprintf(t, sizeof t, "Is %s on it", sci_flat(al_pt(pt[0], pt[1])));
         sci_ans_text(t, on ? "yes" : "no");
     }
