@@ -2,40 +2,44 @@
 
 Branch imp2. Pull requests #141 to #148 (Edexcel mechanics, algebra, calculus and statistics; Chemistry, Biology and Physics in
 Database; the letter guard) are in, whole, with Criftal's own commits. Beside them: AQA Paper 2 and Paper 3, the three Further Maths
-jobs, the languages, and what landed on main while this ran: the animations and the Prob Sim and tab bar fixes. No other repo was touched, so there are no imp2 branches elsewhere. Nothing was flashed, copied
+jobs, the languages, and what landed on main while this ran: the animations, the Prob Sim and tab bar fixes, held keys and their glide,
+MicroPython 1.29 beside 1.9.4, and the faster test run. No other repo was touched, so there are no imp2 branches elsewhere. Nothing was flashed, copied
 to a calculator, pushed or published: **none of this was run on a real calculator**. The checks for one are in the device list.
 
 ## 1. Result
 
 | | |
 |---|---|
-| Suites | ALL AT BASELINE, 181 suites, one full run on this source (before the Python merge, section 2) |
-| CGOS.g3a | 3,590,032 bytes, 14,448 under the limit of 3,604,480 (main: 3,114,104) |
-| Static RAM | 20 KB free (`_euram` 0x0817b0b0, limit 0x08180000; the brief wants 15) |
+| Suites | @@SUITES@@ |
+| CGOS.g3a | 3,599,164 bytes: 3,570,488 of code, 33,992 less than the loader copies to RAM (main: a file of 3,310,296) |
+| Static RAM | 90 KB free (`_euram` 0x081694b0, limit 0x08180000; the brief wants 15) |
+| Free RAM while it runs | about 640 KB less than main: 256 KB for the larger program, 390 KB for the unpacked text (section 2) |
 | Calculator build | 0 errors, no new warnings |
-| Keys' cost (costtest) | the same as main: no key of 579 costs more than 0.1% more |
-
-**There is little room left: 14 KB in the file and 5 KB of static RAM above the 15 that must stay free.** The next job that adds text or
-tools may go over; the loader then runs the file from flash.
+| Keys' cost (costtest) | the same as main: no key of 579 costs more than 0.1% more (before the glide and Python 1.29) |
 
 ## 2. The size limit (inbox note, 11:22)
 
-The note says to raise the limit and keep everything, so there is no build switch for the sciences. The limit is 0x370000 bytes, the most
-the released loader copies to RAM. It was 3 MiB. Changed: the linker's room (ROM 4), v101tlbtest's check, AGENTS.md, the docs.
-The file is under the limit, so running the normal build from flash was not needed and not tested.
+The note says to raise the limit and keep everything, so there is no build switch for the sciences. The limit is 0x370000 bytes **of code**, the
+most the released loader copies to RAM; the file has 28,672 bytes of header and icons before that, so it may be 3,633,152. It was 3 MiB.
 
-**With the animations merged it was 3,638,456 bytes, 34 KB over.** Nothing was dropped to get back:
+**With MicroPython 1.29 merged it was 3,783,584 bytes and ran from flash.** That way was tested, as the note asks: start, HOME, a
+calculation, off and on, a restart, on the released loader and two later ones, with 15 MB and 4.7 MB of storage (v101tlbtest, 44 of 44). It works. But after
+every write to storage the loader looks up again where the file lies, so **every save and switching off takes about 0.4 s longer**
+(v200animtest: SHIFT AC dark after 1.3 s, 1.0 allowed; 161 of 167). So it was brought back under the limit, with nothing dropped:
 
-- The text of Chemistry, Biology and Physics (77 KB) is packed in the file (28 KB) and unpacked the first time HOME's search or Database
-  needs it (`src/coldstr.h`, "LATE" in `CMakeLists.txt`). That is 1.7 million instructions, 25 to 40 ms, once after each start. In the search
-  it happens while the empty box is on the screen, before the first letter. The start itself copies 48 KB less.
-- For that text's place in static RAM, two buffers went to the heap: Statistics' sums (16 KB) and the input descriptions (5 KB).
-- New suite latetest, 19 of 19: the calculator's own build in the emulator, through the search and through Database, is the simulator's
-  picture pixel for pixel.
-
-- **For the SDK:** `lib/codemap.c` (the pages mapped again at Exit, section 5), `lib/cg100.cmake` and `lib/coldlink.py` changed. Packing the text (COLD) is now off only in a build with giac, not above
-  ROM 3, and LATE is new. The SDK's copies need the same changes.
-- The loader copies the whole file at a start: 5.5 to 6 KB a ms in the emulator, so 476 KB more is about 80 ms more. The start-up limits in
+- The strings of the forms, the search and the sciences (386 KB) are packed in the file (148 KB): "LATE" in `CMakeLists.txt`,
+  `src/coldstr.h`. They are unpacked after HOME is on the screen, about 10 ms at a time while no key is down, 230 ms in all. Who types at once waits only for
+  what is needed: every function of those files unpacks the rest first.
+- Unpacked they lie on the heap, not in static RAM. That is why 90 KB of static RAM are free now.
+- The heap is smaller for it. Python still gets its 1 MiB. **The power-off animation did not get enough**: it draws frames ahead, had room for 5 instead of
+  9, and its seventh frame came 16 ms late (v200snaptest, 51 of 52). Its first picture now lies where the packed text was, which nobody
+  reads again. Every frame is on time, and the screen is black after 789 ms (main: 793).
+- The build stops when the code is over the limit and says what to do. docs/DEVELOPING.md says how to make room.
+- Suite latetest, 31 of 31: every function another file calls is guarded; the calculator's own build in the emulator, through the search
+  and through Database, also with the keys pressed 450 ms after the start, shows the simulator's picture pixel for pixel.
+- **For the SDK:** `lib/codemap.c` and `.h` (the pages mapped again at Exit, section 5; the unpacked text's pages), `lib/cg100.cmake` and
+  `lib/coldlink.py` (LATE; COLD is off only in a build with giac, not above ROM 3) changed. The SDK's copies need the same.
+- The loader copies the whole file at a start: 5.5 to 6 KB a ms in the emulator. The start-up limits in
   v103powertest and v200boottest already count the file's size (from the pull requests).
 - The installer had two caps when last looked at (1 December): 10 MB for the Linux download and 900 KiB packed for the cable. Not looked at here.
 
@@ -126,9 +130,10 @@ The lists it finds are the same (opt1test; for the sciences, 25 questions typed 
   Ladder form and longer list; one line of opt1_screens.txt.
 - The emulator driver (`v101boot_emu`) went on with half a file when the OS's own write failed, which it does for some file lengths right after
   System saves a setting. It tries again now. Seen as v200countrytest's five wrong frames.
-- v200holdtest, 189 (169 on main): the sciences' lists and forms stop at their ends while an arrow or a page key is held, like every other
+- v200holdtest, 190 (170 on main): the sciences' lists and forms stop at their ends while an arrow or a page key is held, like every other
   list since the held-keys job, and their rows in HOME's search are drawn as the others are.
-- run.sh does the emulator's long suites after the others, four at a time: together they ran out of time.
+- The size checks of seven suites are the RAM limit (they were 3 MiB). v101tlbtest, 44, also knows a build that runs from flash; its test build leaves MicroPython
+  1.29 out, for its own code on top leaves no room for both.
 
 ## 8. For Criftal
 
