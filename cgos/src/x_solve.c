@@ -1856,6 +1856,17 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
         else snprintf(b, sizeof b, "%s=", de_dep[k]);
         return b;
     }
+    if(t == XS_FDE && i) {                  /* V110FMPURE */
+        int k = ch[0] < 12 ? ch[0] : 0;
+        char const *d = de_dep[k], *v = de_ind[k];
+        if(i == 1) snprintf(b, sizeof b, "d" SQ "%s/d%s" SQ " \xa9", d, v);
+        else if(i == 2) snprintf(b, sizeof b, "d%s/d%s \xa9", d, v);
+        else if(i == 3) snprintf(b, sizeof b, "%s \xa9", d);
+        else if(i == 5) snprintf(b, sizeof b, "When %s=", v);
+        else if(i == 6) snprintf(b, sizeof b, "%s=", d);
+        else if(i == 7) snprintf(b, sizeof b, "d%s/d%s=", d, v);
+        return i == 4 ? NULL : b;
+    }
     if(t == XS_OPT && i == 1) {
         static char const *const nm[] = { "Radius=", "Radius=", "Perimeter=", "Surface area=", "Volume=",
             "Area of metal=", "Volume=", "Surface area=", "Volume=", "Area of card=", "Volume=", "Given=" };
@@ -3906,6 +3917,9 @@ static bool t_ladder(A, uint8_t const *ch)
     return true;
 }
 
+#include "x_further.h"              /* V110FMPURE */
+#include "x_further2.h"
+
 bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s,
               char const **title, char const **why, int *field)
 {
@@ -3958,6 +3972,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_CONNECT: ok = t_connect(a, ch); break;
     case XS_NAPPROX: ok = t_napprox(a, ch); break;      /* V110EDEXCEL */
     case XS_LADDER: ok = t_ladder(a, ch); break;
+    default: ok = t_further(t, a, ch);                  /* V110FMPURE */
     }
     map_dep = NULL;
     if(!ok) xs_carry_clear();

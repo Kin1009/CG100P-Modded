@@ -1,0 +1,1585 @@
+/* V110FMPURE: Further Maths (Core Pure) question types for Solve a Question, part of x_solve.c (its rows, heads
+   and commands). Listed after every A-level type (x_solve.h's order) and found by their own words only.
+   This file: complex numbers, the Argand diagram, matrices, planes, 3D vectors. x_further2.h: the rest.
+   Angles are in radians here whatever the setting (the questions' form); an angle between vectors says its unit. */
+#include <stdarg.h>
+#include "matrix.h"
+
+#define R0 "\x06" "0"
+#define R1 "\x06" "1"
+#define R2 "\x06" "2"
+#define R3 "\x06" "3"
+#define R4 "\x06" "4"
+#define R5 "\x06" "5"
+#define R6 "\x06" "6"
+#define IU "\x7f\x50"
+#define PIC "\xe6\x4f"
+#define LAM "\xe6\x4a"
+#define FRA(a, b) "\x01" a "\x02" b "\x03"
+#define SUP(a) "\x04" a "\x03"
+#define RT(a) "\x05" a "\x03"
+#define SY 24
+#define SZ 25
+
+typedef struct { cx r, i; } cz_t;           /* a complex number's parts */
+typedef struct { cx m[9]; int r, c; } fm_t; /* a matrix, row by row */
+
+static cx sm(cx e) { return e && !cas_error ? cas_simplify(e) : 0; }
+static cx Ii(void) { return c_sym(S_I); }
+static cx Pi(void) { return c_sym(S_PI); }
+
+/* a Working row: text with x_solve's marks; the refs are the values */
+static void vlog(char const *t, va_list ap)
+{
+    cx r[10];
+    int n = 0;
+    for(char const *p = t; *p; p++) if(*p == 6 && p[1]) { int k = p[1] - '0' + 1; if(k > n) n = k; }
+    for(int i = 0; i < n && i < 10; i++) r[i] = (cx)va_arg(ap, int);
+    cas_work_reset();
+    cas_work_text("", t, r, n);
+}
+static void fw(char const *t, ...)
+{
+    if(cas_error) return;
+    va_list ap;
+    va_start(ap, t);
+    vlog(t, ap);
+    va_end(ap);
+    take();
+}
+/* a row of text and maths built the same way, as an answer after label l; same: in the Working too */
+static void fa(char const *l, char const *t, ...)
+{
+    if(cas_error) return;
+    va_list ap;
+    va_start(ap, t);
+    vlog(t, ap);
+    va_end(ap);
+    expr_t *e = m2_new(NULL, 0, false), *r = text_row(l);
+    if(e && r) {
+        bool low = cas_show_lower;
+        cas_show_lower = true;
+        cas_work_row_expr(0, e);
+        cas_show_lower = low;
+        cursor_t c = { r, r->n };
+        m2_insert_expr(&c, e);
+        S->shown(NULL, r);
+        r = NULL;
+    }
+    m2_free(e);
+    m2_free(r);
+    cas_work_reset();
+}
+static void fl(char const *t) { line(t, false); }
+/* a decimal as the answers give it */
+static char const *dtx(double v) { static char b[4][32]; static int k; k = (k + 1) & 3; num(v, 10, b[k], sizeof b[k]); return b[k]; }
+
+static int64_t gcd64(int64_t a, int64_t b) { if(a < 0) a = -a; if(b < 0) b = -b; while(b) { int64_t t = a % b; a = b; b = t; } return a ? a : 1; }
+/* the typed text with X (ALPHA) as x; complex: a typed letter I is i, Conjg(z) the letter W (Conjg(w): V),
+   Arg( read as ln( (one_locus) */
+static cx fparse(char const *s, int f, bool *ok, bool complex)
+{
+    static char const *const fr[6] = { "Conjg(Z)", "Conjg(x)", "Conjg(X)", "Conjg(W)", "Arg(", "Abs(" }, *const to[6] = { "(W)", "(W)", "(W)", "(V)", "ln(", "abs(" };
+    char b[240];
+    int n = 0;
+    for(char const *p = s; complex && *p && n < 230; ) {
+        int k = 0;
+        while(k < 6 && strncmp(p, fr[k], strlen(fr[k]))) k++;
+        if(k < 6) { n += snprintf(b + n, sizeof b - n, "%s", to[k]); p += strlen(fr[k]); }
+        else b[n++] = *p++;
+    }
+    b[n] = 0;
+    cx e = parse(complex ? b : s, f, ok);
+    if(!*ok) return 0;
+    e = cas_subst(e, 23, c_sym(S_X));
+    if(complex) e = cas_subst(e, 8, Ii());
+    if(cas_error) *ok = fail("Syntax ERROR", "Check each field", f);
+    return e;
+}
+/* the first letter of e that is not one of the working ones (not x, y, z); -1: none. skip: one more left out */
+static int fletter(cx e, int skip)
+{
+    for(int s = 0; s < 26; s++) if(s != 23 && s != SY && s != SZ && s != skip && !c_free_of(e, s)) return s;
+    return -1;
+}
+/* the polynomial e in s with whole-number coefficients and a positive lead (letters: as it is) */
+static cx whole_poly(cx e, int s)
+{
+    cx c[13];
+    e = cas_expand(e);
+    int n = cas_poly(e, s, c, 12);
+    int64_t g = 1, h = 0, p, q;
+    if(n < 1 || cas_error) { cas_error = 0; return e; }
+    for(int k = 0; k <= n; k++) {
+        if(c_is(c[k], 0)) continue;
+        if(!c_rational(c[k], &p, &q)) return e;
+        g = g / gcd64(g, q) * q;
+        h = h ? gcd64(h, p) : p;
+    }
+    for(int k = 0; k <= n && g > 1; k++) if(c_rational(c[k], &p, &q) && p) h = gcd64(h, p * (g / q));
+    if(g > 100000000) return e;
+    if(c_float(c[n]) < 0) h = h < 0 ? h : -h; else h = h < 0 ? -h : h;
+    return h ? cas_expand(c_mul(e, c_rat(g, h))) : e;
+}
+static double fval(cx e) { return ev_at(e, -1, 0, -1, 0); }
+/* th as a fraction of pi when it is one (bottoms to 24), else its decimal */
+static cx fangle(double th)
+{
+    for(int q = 1; q <= 24; q++) {
+        double k = th * q / M_PI;
+        if(fabs(k - round(k)) < 1e-9) return c_mul(c_rat((int64_t)llround(k), q), Pi());
+    }
+    return c_flt(th);
+}
+
+//--- Complex numbers -----------------------------------------------------------------------
+
+/* e = r + i im, exactly: sums, products, whole powers and e^(..i) taken apart (a complex bottom too) */
+static bool cz_mul(cz_t a, cz_t b, cz_t *o)
+{
+    cx r = c_sub(c_mul(a.r, b.r), c_mul(a.i, b.i)), i = c_add(c_mul(a.r, b.i), c_mul(a.i, b.r));
+    o->r = sm(cas_expand(r)); o->i = sm(cas_expand(i));
+    return o->r && o->i;
+}
+static bool cz_of(cx e, cz_t *o)
+{
+    if(cas_error || !e) return false;
+    if(c_free_of(e, S_I)) { o->r = e; o->i = c_int(0); return true; }
+    int64_t n;
+    cz_t a, b;
+    switch(c_type(e)) {
+    case C_SYM: o->r = c_int(0); o->i = c_int(1); return true;
+    case C_ADD:
+        a.r = a.i = c_int(0);
+        for(int k = 0; k < c_n(e); k++) { if(!cz_of(c_arg(e, k), &b)) return false; a.r = c_add(a.r, b.r); a.i = c_add(a.i, b.i); }
+        o->r = sm(a.r); o->i = sm(a.i);
+        return !cas_error;
+    case C_MUL:
+        a.r = c_int(1); a.i = c_int(0);
+        for(int k = 0; k < c_n(e); k++) if(!cz_of(c_arg(e, k), &b) || !cz_mul(a, b, &a)) return false;
+        *o = a;
+        return true;
+    case C_POW:
+        if(c_type(c_arg(e, 0)) == C_SYM && c_kind(c_arg(e, 0)) == S_E) {       /* e^(a+ib) = e^a(cos b + i sin b) */
+            if(!cz_of(c_arg(e, 1), &a)) return false;
+            cx m = c_pow(c_sym(S_E), a.r);
+            o->r = c_mul(m, c_fn(F_COS, a.i)); o->i = c_mul(m, c_fn(F_SIN, a.i));
+            return !cas_error;
+        }
+        if(!c_integer(c_arg(e, 1), &n) || n == 0 || n > 12 || n < -12 || !cz_of(c_arg(e, 0), &a)) return false;
+        b.r = c_int(1); b.i = c_int(0);
+        for(int64_t k = 0; k < (n < 0 ? -n : n); k++) if(!cz_mul(b, a, &b)) return false;
+        if(n < 0) {
+            cx d = sm(cas_expand(c_add(c_mul(b.r, b.r), c_mul(b.i, b.i))));
+            if(!d || c_is(d, 0)) return false;
+            b.r = sm(c_div(b.r, d)); b.i = sm(c_div(c_neg(b.i), d));
+        }
+        *o = b;
+        return !cas_error;
+    }
+    return false;
+}
+static cx cz_cx(cz_t z) { return c_add(z.r, c_mul(z.i, Ii())); }
+static bool cz_num(cz_t z) { return isfinite(fval(z.r)) && isfinite(fval(z.i)); }
+static cx cz_mod(cz_t z) { return sm(c_sqrt(sm(cas_expand(c_add(c_mul(z.r, z.r), c_mul(z.i, z.i)))))); }
+static cx cz_arg(cz_t z) { return fangle(atan2(fval(z.i), fval(z.r))); }
+
+/* modulus and argument with the lines for them; name: z or w */
+static void mod_arg(char const *name, cz_t z, cx *R, cx *th)
+{
+    char b[96];
+    *R = cz_mod(z); *th = cz_arg(z);
+    double x = fval(z.r), y = fval(z.i);
+    /* (a negative number in brackets before its square) */
+    snprintf(b, sizeof b, x < 0 && y < 0 ? "|%s| = " RT("(" R0 ")" SQ "+(" R1 ")" SQ) " = " R2 : x < 0 ? "|%s| = " RT("(" R0 ")" SQ "+" R1 SQ) " = " R2
+             : y < 0 ? "|%s| = " RT(R0 SQ "+(" R1 ")" SQ) " = " R2 : "|%s| = " RT(R0 SQ "+" R1 SQ) " = " R2, name);
+    fw(b, z.r, z.i, *R);
+    if(x != 0 && y != 0) {
+        cx t = sm(c_div(z.i, z.r)), ac = fangle(atan(fabs(y / x)));
+        if(fval(t) < 0) t = sm(c_neg(t));
+        fw("tan " AL " = " R0 ", " AL " = " R1, t, ac);
+        if(x < 0) fl(y > 0 ? "x<0, y>0: arg = " PIC "-" AL : "x<0, y<0: arg = -" PIC "+" AL);
+        else if(y < 0) fl("x>0, y<0: arg = -" AL);
+    }
+    snprintf(b, sizeof b, "arg(%s) = " R0, name);
+    fw(b, *th);
+}
+/* a+ib as r(cos t + i sin t) and re^(it), as answer rows */
+static void polar_rows(char const *name, cx R, cx th)
+{
+    char l[24];
+    snprintf(l, sizeof l, "%s=", name);
+    if(c_is(R, 1)) { fw("cos " R1 "+" IU " sin " R1, R, th); fa(plab(l), "cos " R1 "+" IU " sin " R1, R, th); fa(plab(l), "e" SUP(IU R1), R, th); return; }
+    if(c_is(th, 0)) return;                 /* a positive number: nothing to add */
+    fw(R0 "(cos " R1 "+" IU " sin " R1 ")", R, th);
+    fa(plab(l), R0 "(cos " R1 "+" IU " sin " R1 ")", R, th);
+    fa(plab(l), R0 "e" SUP(IU R1), R, th);
+}
+
+/* Complex number: x+iy, z*, Re, Im, modulus and argument; a second one: zw, z/w; an expression in z */
+static bool t_fz(A)
+{
+    bool ok = true;
+    cx e = fparse(a[0], 0, &ok, true), we = a[1][0] ? fparse(a[1], 1, &ok, true) : 0, f = a[2][0] ? fparse(a[2], 2, &ok, true) : 0;
+    if(!ok) return false;
+    cz_t z, w = { 0, 0 };
+    if(!cz_of(e, &z) || (we && !cz_of(we, &w))) return fail("Math ERROR", "z: a+bi, a fraction or re^(i" THETA ")", 0);
+    /* a complex bottom: top and bottom times its conjugate */
+    cx top = c_int(1), bot = c_int(1);
+    int nf = c_type(e) == C_MUL ? c_n(e) : 1;
+    for(int k = 0; k < nf; k++) {
+        cx q = c_type(e) == C_MUL ? c_arg(e, k) : e;
+        int64_t n;
+        if(c_type(q) == C_POW && c_integer(c_arg(q, 1), &n) && n < 0) bot = c_mul(bot, c_pow(c_arg(q, 0), c_int(-n)));
+        else top = c_mul(top, q);
+    }
+    head("In the form x+" IU "y");
+    if(!c_free_of(bot, S_I)) {
+        cz_t T, B, C, N;
+        if(cz_of(top, &T) && cz_of(bot, &B)) {
+            C.r = B.r; C.i = c_neg(B.i);
+            cx t = cz_cx(T), b = cz_cx(B), c = cz_cx(C);
+            cx D = sm(cas_expand(c_add(c_mul(B.r, B.r), c_mul(B.i, B.i))));
+            fw("z = " FRA(R0 "\xa9" "(" R2 ")", "(" R1 ")(" R2 ")"), t, b, c);
+            if(cz_mul(T, C, &N)) fw("= " FRA(R0, R1), cz_cx(N), D);
+        }
+    }
+    fw("z = " R0, cz_cx(z));
+    S->value(plab("z="), cz_cx(z));
+    cz_t zc = { z.r, sm(c_neg(z.i)) };
+    fw("z* = " R0 "   (change the sign of the " IU " part)", cz_cx(zc));
+    S->value(plab("z*="), cz_cx(zc));
+    fw("Re(z) = " R0 ", Im(z) = " R1, z.r, z.i);
+    next_part();
+    cx R = 0, th = 0, Rw = 0, tw = 0;
+    if(cz_num(z) && (fval(z.r) != 0 || fval(z.i) != 0)) {
+        head("Modulus-argument form");
+        mod_arg("z", z, &R, &th);
+        S->value(plab("|z|="), R);
+        S->value(plab("arg(z)="), th);
+        polar_rows("z", R, th);
+        next_part();
+    }
+    if(we) {
+        cz_t p, q, wi;
+        if(cz_num(w) && R && (fval(w.r) != 0 || fval(w.i) != 0)) {
+            head("The other number, w");
+            mod_arg("w", w, &Rw, &tw);
+            polar_rows("w", Rw, tw);
+            next_part();
+        }
+        head("Product zw");
+        if(cz_mul(z, w, &p)) { fw("zw = " R0, cz_cx(p)); S->value(plab("zw="), cz_cx(p)); }
+        if(Rw) {
+            cx t = fangle(remainder(fval(th) + fval(tw), 2 * M_PI)), m = sm(c_mul(R, Rw));
+            fl("Multiply the moduli, add the arguments:");
+            fw("|zw| = " R0 "\xa9" R1 " = " R2 ", arg = " R3 "+" R4 " = " R5, R, Rw, m, th, tw, t);
+            polar_rows("zw", m, t);
+        }
+        next_part();
+        head("Quotient z/w");
+        cx d = sm(cas_expand(c_add(c_mul(w.r, w.r), c_mul(w.i, w.i))));
+        if(d && !c_is(d, 0)) {
+            wi.r = sm(c_div(w.r, d)); wi.i = sm(c_div(c_neg(w.i), d));
+            if(cz_mul(z, wi, &q)) { fw(FRA("z", "w") " = " R0, cz_cx(q)); S->value(plab("z/w="), cz_cx(q)); }
+            if(Rw) {
+                cx t = fangle(remainder(fval(th) - fval(tw), 2 * M_PI)), m = sm(c_div(R, Rw));
+                fl("Divide the moduli, take away the arguments:");
+                fw("modulus = " R0 "\xb9" R1 " = " R2 ", arg = " R3 "-" R4 " = " R5, R, Rw, m, th, tw, t);
+                polar_rows("z/w", m, t);
+            }
+        }
+        next_part();
+    }
+    if(f) {
+        cz_t v;
+        /* W is w when there is one, else z* (Conjg(Z), fparse) */
+        bool has_w = we && strchr(a[2], 'W') && !strstr(a[2], "Conjg(W)");
+        cx zs = cz_cx(zc), g = cas_subst(cas_subst(f, SZ, e), 21, we ? cz_cx((cz_t){ w.r, sm(c_neg(w.i)) }) : c_sym(21));
+        if(has_w && strstr(a[2], "Conjg(Z)")) return fail("Syntax ERROR", "Find: Conjg(Z) or W, not both", 2);
+        g = cas_subst(g, 22, has_w ? we : zs);
+        if(!cz_of(g, &v)) return fail("Math ERROR", "Find: typed in z, e.g. " IU "z", 2);
+        head("Put z in");
+        fw("= " R0, cas_subst_raw(cas_subst_raw(f, SZ, e), 22, has_w ? we : zs));
+        fw("= " R0, cz_cx(v));
+        fw("so Re = " R0 ", Im = " R1, v.r, v.i);
+        S->value(plab("Value="), cz_cx(v));
+        if(c_is(v.i, 0)) { fl("The " IU " part is 0: it is real"); answer_text(plab("It is real")); }
+        else { S->value(plab("Re="), v.r); S->value(plab("Im="), v.i); }
+    }
+    return !cas_error || fail("Math ERROR", NULL, 0);
+}
+
+/* z^n = w, every root as re^(it), and where they are on an Argand diagram */
+static bool z_power(cx c0, cx cn, int n)
+{
+    cz_t w;
+    if(!cz_of(sm(c_div(c_neg(c0), cn)), &w) || !cz_num(w)) return fail("Math ERROR", "Every number must be given", 0);
+    cx R, th;
+    cx Z = c_pow(c_sym(SZ), c_int(n));
+    head("The right side: modulus, argument");
+    fw(R0 " = " R1, Z, cz_cx(w));
+    mod_arg("w", w, &R, &th);
+    fw(R0 " = " R1 "e" SUP(IU R2), Z, R, th);
+    next_part();
+    head("The roots");
+    cx r = sm(cas_expand(c_pow(cas_expand(c_mul(R, R)), c_rat(1, 2 * n))));
+    fw("r" SUP(R0) " = " R1 ", so r = " R2, c_int(n), R, r);
+    fw(R0 THETA " = " R1 "+2k" PIC ", so " THETA " = " FRA(R1 "+2k" PIC, R0), c_int(n), th);
+    double t0 = fval(th);
+    double an[24];
+    for(int k = 0; k < n; k++) { an[k] = (t0 + 2 * M_PI * k) / n; if(an[k] > M_PI + 1e-9) an[k] -= 2 * M_PI; }
+    for(int k = 1; k < n; k++) for(int j = k; j > 0 && an[j] < an[j - 1]; j--) { double t = an[j]; an[j] = an[j - 1]; an[j - 1] = t; }
+    bool imag = false, real = false;
+    for(int k = 0; k < n; k++) {
+        cx t = fangle(an[k]);
+        cx x = sm(c_mul(r, c_fn(F_COS, t))), y = sm(c_mul(r, c_fn(F_SIN, t)));
+        bool nice = c_type(t) != C_FLT && fabs(remainder(an[k] * 12 / M_PI, 2)) < 1e-6 ? true : c_type(t) != C_FLT && fabs(remainder(an[k] * 4 / M_PI, 1)) < 1e-6;
+        if(nice) { fw("z = " R0 "e" SUP(IU R1) " = " R2, r, t, c_add(x, c_mul(y, Ii()))); }
+        else fw("z = " R0 "e" SUP(IU R1), r, t);
+        if(nice) fa(plab("z="), R0 "e" SUP(IU R1) " = " R2, r, t, c_add(x, c_mul(y, Ii())));
+        else fa(plab("z="), R0 "e" SUP(IU R1), r, t);
+        if(fabs(cos(an[k])) < 1e-9) imag = true;
+        if(fabs(sin(an[k])) < 1e-9) real = true;
+    }
+    next_part();
+    head("On an Argand diagram");
+    char b[96];
+    static char const *const shape[] = { "triangle", "square", "pentagon", "hexagon", "heptagon", "octagon" };
+    fw("On the circle, centre O, radius " R0 ",", r);
+    snprintf(b, sizeof b, "%d points, angle " R0 " apart", n);
+    fw(b, c_mul(c_rat(2, n), Pi()));
+    if(n >= 3 && n <= 8) { snprintf(b, sizeof b, "(a regular %s)", shape[n - 3]); fl(b); }
+    for(int k = 0; k < n; k++) {
+        char p[2][16];
+        double rv = fval(r);
+        num(rv * cos(an[k]), 3, p[0], sizeof p[0]);
+        num(rv * sin(an[k]), 3, p[1], sizeof p[1]);
+        snprintf(b, sizeof b, "Point (%s, %s)", p[0], p[1]);
+        fl(b);
+    }
+    if(imag) fl("Label the one on the Im axis");
+    else if(real) fl("Label the one on the Re axis");
+    fa(plab("Circle, centre O, radius "), R0, r);
+    fl("The sum of the roots is 0");
+    return !cas_error || fail("Math ERROR", NULL, 0);
+}
+
+/* the roots of a real quadratic az²+bz+c as rows */
+static void quad_rows(cx q, int s)
+{
+    cx c[3];
+    if(cas_poly(q, s, c, 2) != 2) return;
+    cx D = sm(c_sub(c_mul(c[1], c[1]), c_mul(c_int(4), c_mul(c[2], c[0]))));
+    fw(R0 " = 0", q);
+    fw(R0 " = " FRA(R1 "\xb1" RT(R2), R3), c_sym(s), sm(c_neg(c[1])), D, sm(c_mul(c_int(2), c[2])));
+    cx p = sm(c_div(c_neg(c[1]), c_mul(c_int(2), c[2]))), h = c_div(c_sqrt(D), c_mul(c_int(2), c[2]));
+    if(fval(D) < 0) h = c_mul(Ii(), c_div(c_sqrt(c_neg(D)), c_mul(c_int(2), c[2])));
+    h = sm(h);
+    if(c_is(D, 0)) { S->value(plab("Root "), p); return; }
+    S->value(plab("Root "), sm(c_add(p, h)));
+    S->value(plab("Root "), sm(c_sub(p, h)));
+}
+/* two linear equations in one or two letters (both = 0): their values */
+static bool lin_solve(cx e1, cx e2, int s1, int s2, cx *v1, cx *v2)
+{
+    cx a1 = cas_diff(e1, s1), a2 = cas_diff(e2, s1);
+    if(s2 < 0) {
+        cx e = !c_is(a1, 0) ? e1 : e2, q = !c_is(a1, 0) ? a1 : a2;
+        if(!c_free_of(q, s1) || c_is(q, 0)) return false;
+        *v1 = sm(c_div(c_neg(cas_subst(e, s1, c_int(0))), q));
+        return *v1 && c_is(sm(cas_expand(cas_subst(e1, s1, *v1))), 0) && c_is(sm(cas_expand(cas_subst(e2, s1, *v1))), 0);
+    }
+    cx b1 = cas_diff(e1, s2), b2 = cas_diff(e2, s2);
+    cx c1 = c_neg(cas_subst(cas_subst(e1, s1, c_int(0)), s2, c_int(0))), c2 = c_neg(cas_subst(cas_subst(e2, s1, c_int(0)), s2, c_int(0)));
+    cx d = sm(cas_expand(c_sub(c_mul(a1, b2), c_mul(a2, b1))));
+    if(!d || c_is(d, 0) || !c_free_of(d, s1) || !c_free_of(d, s2)) return false;
+    *v1 = sm(c_div(cas_expand(c_sub(c_mul(c1, b2), c_mul(c2, b1))), d));
+    *v2 = sm(c_div(cas_expand(c_sub(c_mul(a1, c2), c_mul(a2, c1))), d));
+    return *v1 && *v2;
+}
+
+/* Equation in z: z^n = w, one with z* (typed W), a real polynomial (with a root given, its letters too) */
+static bool t_fzeq(A)
+{
+    bool ok = true;
+    cx e = fparse(a[0], 0, &ok, true), k = a[1][0] ? fparse(a[1], 1, &ok, true) : 0;
+    if(!ok) return false;
+    if(c_type(e) == C_REL) e = c_sub(c_arg(e, 0), c_arg(e, 1));
+    int s = !c_free_of(e, SZ) ? SZ : S_X;
+    if(s == S_X) { e = cas_subst(e, S_X, c_sym(SZ)); s = SZ; }
+    e = cas_expand(e);
+    if(cas_error || c_free_of(e, SZ)) return fail("Syntax ERROR", "Equation: in z", 0);
+    if(!c_free_of(e, 22)) {                 /* z* : z = x + iy */
+        cx X = c_sym(S_X), Y = c_sym(SY);
+        cz_t v;
+        cx g = cas_subst(cas_subst(e, SZ, c_add(X, c_mul(Y, Ii()))), 22, c_sub(X, c_mul(Y, Ii())));
+        if(!cz_of(g, &v)) return fail("Math ERROR", "Equation: in z and z* only", 0);
+        head("Put z=x+" IU "y, z*=x-" IU "y");
+        fw("Real parts: " R0 " = 0", v.r);
+        fw("Imaginary parts: " R0 " = 0", v.i);
+        next_part();
+        head("Solve the two together");
+        cx pr[8][2];
+        int n = 0;
+        cx fi = cas_factor(v.i);
+        if(cas_error || !fi) { cas_error = 0; fi = v.i; }
+        int nf = c_type(fi) == C_MUL ? c_n(fi) : 1;
+        if(nf > 1) fw("Factorise: " R0 " = 0", fi);
+        for(int i = 0; i < nf; i++) {
+            cx q = c_type(fi) == C_MUL ? c_arg(fi, i) : fi;
+            if(c_free_of(q, S_X) && c_free_of(q, SY)) continue;
+            int u = !c_free_of(q, SY) ? SY : S_X, o = u == SY ? S_X : SY;
+            if(!c_free_of(cas_diff(q, u), u)) { u = o; o = u == SY ? S_X : SY; }
+            cx du = cas_diff(q, u);
+            if(!c_free_of(du, S_X) || !c_free_of(du, SY) || c_is(du, 0)) return fail("Math ERROR", "Can't solve this one exactly", 0);
+            cx uv = sm(c_div(c_neg(cas_subst(q, u, c_int(0))), du));
+            cx g1 = sm(cas_expand(cas_subst(v.r, u, uv)));
+            if(cas_error) break;
+            fw(R0 " = " R1 ": " R2 " = 0", c_sym(u), uv, g1);
+            cx sol = cas_solve(g1, o);
+            cas_work_reset();
+            if(cas_error || !sol) { cas_error = 0; fl("no real solution"); continue; }
+            int ns = c_type(sol) == C_LIST ? c_n(sol) : 1, real = 0;
+            for(int j = 0; j < ns && n < 8; j++) {
+                cx ov = c_type(sol) == C_LIST ? c_arg(sol, j) : sol;
+                if(!isfinite(fval(ov))) continue;
+                real++;
+                cx uu = sm(cas_subst(uv, o, ov));
+                pr[n][0] = u == S_X ? uu : ov; pr[n][1] = u == S_X ? ov : uu;
+                fw("x = " R0 ", y = " R1, pr[n][0], pr[n][1]);
+                n++;
+            }
+            if(!real) fl("no real solution");
+        }
+        if(cas_error) return fail("Math ERROR", NULL, 0);
+        for(int i = 0; i < n; i++) {
+            cx z = c_add(pr[i][0], c_mul(pr[i][1], Ii()));
+            fw("z = " R0, z);
+            S->value(plab("z="), z);
+        }
+        if(!n) answer_text(plab("No solution"));
+        return true;
+    }
+    cx c[13];
+    int n = cas_poly(e, SZ, c, 12);
+    if(cas_error || n < 1) { cas_error = 0; return fail("Math ERROR", "Equation: powers of z", 0); }
+    if(n >= 2) {
+        bool two = true;
+        for(int i = 1; i < n; i++) two &= c_is(c[i], 0);
+        if(two && !c_is(c[0], 0) && !k) return z_power(c[0], c[n], n);
+    }
+    bool realc = true;
+    for(int i = 0; i <= n; i++) realc &= c_free_of(c[i], S_I);
+    if(k) {
+        cz_t r, v;
+        if(!cz_of(k, &r) || !cz_num(r)) return fail("Math ERROR", "Known root: a number, e.g. 2+" IU, 1);
+        int l1 = fletter(e, -1), l2 = l1 < 0 ? -1 : fletter(e, l1);
+        if(l1 >= 0) {
+            if(!cz_of(cas_subst(e, SZ, k), &v)) return fail("Math ERROR", NULL, 0);
+            head("Put the known root in");
+            fw("Real parts: " R0 " = 0", v.r);
+            fw("Imaginary parts: " R0 " = 0", v.i);
+            cx v1 = 0, v2 = 0;
+            if(!lin_solve(v.r, v.i, l1, l2, &v1, &v2)) return fail("Math ERROR", "The letters can't be found", 0);
+            char b[16];
+            snprintf(b, sizeof b, "%c=", l1 + 'a');
+            S->value(plab(b), v1);
+            fw(R0 " = " R1, c_sym(l1), v1);
+            e = cas_subst(e, l1, v1);
+            if(l2 >= 0) { snprintf(b, sizeof b, "%c=", l2 + 'a'); S->value(plab(b), v2); fw(R0 " = " R1, c_sym(l2), v2); e = cas_subst(e, l2, v2); }
+            e = cas_expand(e);
+            next_part();
+        }
+        if(!cz_of(cas_subst(e, SZ, k), &v) || !c_is(v.r, 0) || !c_is(v.i, 0)) return fail("Math ERROR", "That is not a root", 1);
+        head("The other roots");
+        cx quo = e, Z = c_sym(SZ);
+        if(!c_is(r.i, 0)) {
+            cx b = c_sub(r.r, c_mul(r.i, Ii()));
+            if(realc) fl("Real coefficients: roots come in conjugate pairs");
+            fw("so " R0 " is a root too", b);
+            cx m2 = sm(cas_expand(c_add(c_mul(r.r, r.r), c_mul(r.i, r.i))));
+            cx q = c_add(c_sub(c_mul(Z, Z), c_mul(c_mul(c_int(2), r.r), Z)), m2);
+            fw("(z-(" R0 "))(z-(" R1 ")) = " R2, k, b, q);
+            S->value(plab("Root "), b);
+            cx qr = cas_polydiv(e, q, SZ);
+            cas_work_reset();
+            if(!qr || cas_error || c_type(qr) != C_LIST || !c_is(c_arg(qr, 1), 0)) return fail("Math ERROR", NULL, 0);
+            quo = c_arg(qr, 0);
+            fw("Divide by it: " R0 " = (" R1 ")(" R2 ")", e, q, quo);
+        }
+        else {
+            cx qr = cas_polydiv(e, c_sub(Z, k), SZ);
+            cas_work_reset();
+            if(!qr || cas_error || c_type(qr) != C_LIST) return fail("Math ERROR", NULL, 0);
+            quo = c_arg(qr, 0);
+            fw("Divide by (z-(" R0 ")): " R1, k, quo);
+        }
+        cx qc[4];
+        int d = cas_poly(quo, SZ, qc, 3);
+        if(d == 1) { cx v1 = sm(c_div(c_neg(qc[0]), qc[1])); fw("z = " R0, v1); S->value(plab("Root "), v1); }
+        else if(d == 2) quad_rows(quo, SZ);
+        else if(d == 3) { cx rs = cas_csolve(quo, SZ, true); take(); for(int i = 0; rs && i < c_n(rs); i++) S->value(plab("Root "), c_arg(rs, i)); }
+        return !cas_error || fail("Math ERROR", NULL, 0);
+    }
+    head("Solve");
+    if(n == 2 && realc && fletter(e, -1) < 0) { quad_rows(e, SZ); return !cas_error || fail("Math ERROR", NULL, 0); }
+    cx rs = cas_csolve(e, SZ, true);
+    if(!rs || cas_error) return fail("Math ERROR", "A letter as well as z: type the known root", 0);
+    take();
+    for(int i = 0; i < c_n(rs); i++) S->value(plab("z="), c_arg(rs, i));
+    return true;
+}
+
+//--- The Argand diagram: loci and regions --------------------------------------------------
+
+typedef struct {
+    int kind;                               /* 0 a line, 1 a circle, 2 a half-line */
+    cx p, q, r;                             /* the circle's centre and radius, or the half-line's end (r: its angle) */
+    cx m, k;                                /* the line y = mx + k (m 0: none, x = k) */
+    double th;
+} loc_t;
+/* |az+b| or arg(z+b) (typed text's arg( is read as ln( ): the point z is measured from, |a| */
+static bool loc_side(cx e, bool *arg, cz_t *p, cx *co)
+{
+    *co = c_int(1);
+    if(c_type(e) == C_MUL && c_n(e) == 2 && c_type(c_arg(e, 0)) == C_NUM) { *co = c_arg(e, 0); e = c_arg(e, 1); }
+    if(c_type(e) != C_FN || (c_kind(e) != F_ABS && c_kind(e) != F_LN)) return false;
+    *arg = c_kind(e) == F_LN;
+    cx u = c_arg(e, 0), al = cas_diff(u, SZ), be = cas_subst(u, SZ, c_int(0));
+    if(cas_error || !c_free_of(al, SZ) || c_is(al, 0)) return false;
+    cz_t ma;
+    if(!cz_of(al, &ma)) return false;
+    *co = sm(c_mul(*co, cz_mod(ma)));
+    return cz_of(sm(c_div(c_neg(be), al)), p) || cz_of(c_mul(c_neg(be), c_pow(al, c_int(-1))), p);
+}
+static void pt_txt(char const *l, cx x, cx y) { char b[64]; snprintf(b, sizeof b, "%s(" R0 ", " R1 ")", l); fw(b, x, y); }
+
+static bool one_locus(char const *txt, int f, loc_t *L)
+{
+    char s[3][120];
+    int n = 0, k = 0, rel = 0, rel2 = 0;
+    for(char const *p = txt; *p; p++) {     /* the sides, at the relations */
+        if(*p == '<' || *p == '>' || *p == '=') {
+            int r = *p == '=' ? 0 : *p == '<' ? 1 : 2;
+            if(p[1] == '=') { p++; r += 2; }
+            if(n >= 2) return fail("Syntax ERROR", "One condition in each row", f);
+            s[n++][k] = 0; k = 0;
+            if(n == 1) rel = r; else rel2 = r;
+            continue;
+        }
+        if(k < 118) s[n][k++] = *p;
+    }
+    s[n][k] = 0;
+    if(n < 1) return fail("Syntax ERROR", "Type it as printed: |z-2| = 3", f);
+    bool ok = true, g1 = false, g2 = false;
+    cx e[3] = { 0 };
+    for(int i = 0; i <= n; i++) { e[i] = fparse(s[i], f, &ok, true); if(!ok) return false; }
+    cz_t P, Q;
+    cx c1, c2;
+    if(n == 2) {                            /* a <= arg(z-p) <= b */
+        if(!loc_side(e[1], &g1, &P, &c1) || !g1) return fail("Syntax ERROR", "Type it as printed: |z-2| = 3", f);
+        head("Half-lines from a point");
+        pt_txt("From ", P.r, P.i);
+        fw("one at angle " R0 ", one at " R1, e[0], e[2]);
+        fl("Shade between them");
+        answer_text(plab("Shade between the")); fa("     ", "angles " R0 " and " R1, e[0], e[2]);
+        (void)rel2;
+        L->kind = -1;
+        next_part();
+        return true;
+    }
+    if(loc_side(e[1], &g1, &P, &c1) && !loc_side(e[0], &g2, &Q, &c2)) {  /* r >= |z| : turned round */
+        cx t = e[0]; e[0] = e[1]; e[1] = t;
+        rel = rel == 0 ? 0 : (rel & 1) ? rel + 1 : rel - 1;
+    }
+    if(!loc_side(e[0], &g1, &P, &c1)) return fail("Syntax ERROR", "Type it as printed: |z-2| = 3", f);
+    bool less = rel == 1 || rel == 3, strict = rel == 1 || rel == 2;
+    char const *edge = strict ? "Draw it dashed (not included)" : "Draw it solid (included)";
+    if(g1) {
+        L->kind = 2; L->p = P.r; L->q = P.i; L->r = e[1]; L->th = fval(e[1]);
+        if(!isfinite(L->th)) return fail("Math ERROR", "The angle, e.g. 3" PIC "/4", f);
+        head("A half-line");
+        pt_txt("Starts at ", P.r, P.i);
+        fw("(not included), at angle " R0 " to the Re axis", e[1]);
+        fa(plab("Half-line from "), "(" R0 ", " R1 ")", P.r, P.i); fa("     ", "at angle " R0, e[1]);
+        double c = cos(L->th);
+        if(fabs(c) < 1e-9) { L->m = 0; L->k = P.r; fw("x = " R0, P.r); }
+        else {
+            L->m = sm(c_div(c_fn(F_SIN, e[1]), c_fn(F_COS, e[1])));
+            L->k = sm(c_sub(P.i, c_mul(L->m, P.r)));
+            fw(c > 0 ? "On it: y = " R0 ", x > " R1 : "On it: y = " R0 ", x < " R1, c_add(c_mul(L->m, c_sym(S_X)), L->k), P.r);
+        }
+        next_part();
+        return true;
+    }
+    if(!loc_side(e[1], &g2, &Q, &c2)) {     /* a circle */
+        L->kind = 1; L->p = P.r; L->q = P.i; L->r = sm(c_div(e[1], c1));
+        if(!c_free_of(L->r, SZ)) return fail("Syntax ERROR", "Type it as printed: |z-2| = 3", f);
+        head("A circle");
+        pt_txt("Centre ", P.r, P.i);
+        fw("Radius " R0, L->r);
+        fw(R0 " = " R1, c_add(c_powi(c_sub(c_sym(S_X), P.r), 2), c_powi(c_sub(c_sym(SY), P.i), 2)), sm(c_mul(L->r, L->r)));
+        fa(plab("Circle radius "), R0, L->r); fa("     ", "centre (" R0 ", " R1 ")", P.r, P.i);
+        if(rel) { fl(edge); fl(less ? "Shade inside" : "Shade outside"); answer_text(plab(less ? "Shade inside" : "Shade outside")); }
+        next_part();
+        return true;
+    }
+    if(g2) return fail("Syntax ERROR", "Type it as printed: |z-2| = 3", f);
+    if(c_cmp(c1, c2)) {                     /* |z-p| = k|z-q|: a circle */
+        cx X = c_sym(S_X), Y = c_sym(SY), k2 = sm(c_mul(c_div(c2, c1), c_div(c2, c1)));
+        cx l1 = c_add(c_powi(c_sub(X, P.r), 2), c_powi(c_sub(Y, P.i), 2)), l2 = c_add(c_powi(c_sub(X, Q.r), 2), c_powi(c_sub(Y, Q.i), 2));
+        head("A circle");
+        fl("Put z=x+" IU "y and square both sides:");
+        fw(R0 " = " R1 "(" R2 ")", l1, k2, l2);
+        cx d = cas_expand(c_sub(l1, c_mul(k2, l2))), g = cas_diff(cas_diff(d, S_X), S_X);
+        d = cas_expand(c_mul(d, c_div(c_int(2), g)));
+        fw(R0 " = 0", d);
+        cx dx = cas_subst(cas_subst(cas_diff(d, S_X), S_X, c_int(0)), SY, c_int(0)), dy = cas_subst(cas_subst(cas_diff(d, SY), S_X, c_int(0)), SY, c_int(0));
+        L->kind = 1; L->p = sm(c_div(dx, c_int(-2))); L->q = sm(c_div(dy, c_int(-2)));
+        cx r2 = sm(c_sub(c_add(c_mul(L->p, L->p), c_mul(L->q, L->q)), cas_subst(cas_subst(d, S_X, c_int(0)), SY, c_int(0))));
+        L->r = sm(c_sqrt(r2));
+        fw("Centre (" R0 ", " R1 "), radius " R2, L->p, L->q, L->r);
+        fa(plab("Circle radius "), R0, L->r); fa("     ", "centre (" R0 ", " R1 ")", L->p, L->q);
+        if(rel) { bool in = less == (fval(k2) < 1); fl(edge); answer_text(plab(in ? "Shade inside" : "Shade outside")); }
+        next_part();
+        return true;
+    }
+    /* |z-p| = |z-q|: the perpendicular bisector */
+    head("A perpendicular bisector");
+    pt_txt("Distance from ", P.r, P.i);
+    pt_txt("against distance from ", Q.r, Q.i);
+    L->kind = 0;
+    cx mx = sm(c_div(c_add(P.r, Q.r), c_int(2))), my = sm(c_div(c_add(P.i, Q.i), c_int(2)));
+    cx dx = sm(c_sub(Q.r, P.r)), dy = sm(c_sub(Q.i, P.i));
+    pt_txt("Midpoint ", mx, my);
+    if(c_is(dy, 0)) { L->m = 0; L->k = mx; fw("Perpendicular: x = " R0, mx); fa(plab("Line "), "x = " R0, mx); }
+    else {
+        L->m = sm(c_neg(c_div(dx, dy)));
+        L->k = sm(c_sub(my, c_mul(L->m, mx)));
+        if(!c_is(dx, 0)) fw("Gradient of the join " R0 ", so the line's gradient " R1, sm(c_div(dy, dx)), L->m);
+        cx y = c_add(c_mul(L->m, c_sym(S_X)), L->k);
+        fw("Line: y = " R0, y);
+        fa(plab("Line "), "y = " R0, y);
+        fl("It cuts the axes at:");
+        fw("(0, " R0 ")", L->k);
+        if(!c_is(L->m, 0) && !c_is(L->k, 0)) fw("(" R0 ", 0)", sm(c_div(c_neg(L->k), L->m)));
+    }
+    if(rel) {
+        cz_t N = less ? P : Q;              /* the points nearer this one */
+        fl(edge);
+        fw("Shade the side with (" R0 ", " R1 ")", N.r, N.i);
+        fa(plab("Shade side of "), "(" R0 ", " R1 ")", N.r, N.i);
+    }
+    next_part();
+    return true;
+}
+/* on a half-line's own side of its end */
+static bool on_ray(loc_t const *L, double x, double y)
+{
+    if(L->kind != 2) return true;
+    return (x - fval(L->p)) * cos(L->th) + (y - fval(L->q)) * sin(L->th) > 1e-9;
+}
+static bool t_floci(A)
+{
+    loc_t L[2] = { { 0 } };
+    if(!one_locus(a[0], 0, &L[0])) return false;
+    if(!a[1][0]) return true;
+    if(!one_locus(a[1], 1, &L[1])) return false;
+    if(L[0].kind < 0 || L[1].kind < 0) return true;
+    cx X = c_sym(S_X), Y = c_sym(SY), px[2], py[2];
+    int np = 0;
+    head("Where they meet");
+    loc_t *C = L[0].kind == 1 ? &L[0] : L[1].kind == 1 ? &L[1] : NULL, *N = C == &L[0] ? &L[1] : &L[0];
+    loc_t both;
+    if(C && N->kind == 1) {                 /* two circles: take one from the other */
+        fl("Take one circle from the other:");
+        cx d = cas_expand(c_sub(c_add(c_powi(c_sub(X, C->p), 2), c_powi(c_sub(Y, C->q), 2)), c_add(c_powi(c_sub(X, N->p), 2), c_powi(c_sub(Y, N->q), 2))));
+        d = cas_expand(c_sub(d, c_sub(c_mul(C->r, C->r), c_mul(N->r, N->r))));
+        fw(R0 " = 0", d);
+        cx dy = cas_diff(d, SY), dx = cas_diff(d, S_X);
+        both.kind = 0;
+        if(c_is(dy, 0) && c_is(dx, 0)) return fail("Math ERROR", "The circles have the same centre", 1);
+        if(c_is(dy, 0)) { both.m = 0; both.k = sm(c_div(c_neg(cas_subst(d, S_X, c_int(0))), dx)); }
+        else { both.m = sm(c_neg(c_div(dx, dy))); both.k = sm(c_div(c_neg(cas_subst(cas_subst(d, S_X, c_int(0)), SY, c_int(0))), dy)); }
+        N = &both;
+    }
+    if(C) {
+        cx lx = N->m ? X : N->k, ly = N->m ? c_add(c_mul(N->m, X), N->k) : Y;
+        int s = N->m ? S_X : SY;
+        cx r2 = sm(c_mul(C->r, C->r));
+        if(N->m) fw("y = " R0 " into the circle:", ly); else fw("x = " R0 " into the circle:", lx);
+        fw("(" R0 ")" SQ "+(" R1 ")" SQ " = " R2, c_sub(lx, C->p), c_sub(ly, C->q), r2);
+        cx q = cas_expand(c_sub(c_add(c_powi(c_sub(lx, C->p), 2), c_powi(c_sub(ly, C->q), 2)), r2));
+        fw(R0 " = 0", q);
+        cx c[3];
+        if(cas_error || cas_poly(q, s, c, 2) != 2) return fail("Math ERROR", NULL, 0);
+        cx D = sm(cas_expand(c_sub(c_mul(c[1], c[1]), c_mul(c_int(4), c_mul(c[2], c[0])))));
+        double dv = fval(D);
+        fw("Discriminant = " R0, D);
+        cx sol = dv < -1e-12 ? 0 : cas_solve(q, s);
+        cas_work_reset();
+        if(dv < -1e-12) { fl("Negative: they do not meet"); answer_text(plab("They do not meet")); return true; }
+        if(!sol || cas_error) return fail("Math ERROR", NULL, 0);
+        int ns = c_type(sol) == C_LIST ? c_n(sol) : 1;
+        if(ns == 1) fl("0: they touch, at one point only");
+        for(int i = 0; i < ns && np < 2; i++) {
+            cx v = c_type(sol) == C_LIST ? c_arg(sol, i) : sol;
+            cx x = N->m ? v : lx, y = N->m ? sm(cas_expand(cas_subst(ly, S_X, v))) : v;
+            if(!on_ray(&L[0], fval(x), fval(y)) || !on_ray(&L[1], fval(x), fval(y))) { fw("x = " R0 ", y = " R1 ": not on the half-line", x, y); continue; }
+            px[np] = x; py[np++] = y;
+        }
+        if(ns == 1 && np == 1) {
+            fw("x = " R0 ", y = " R1, px[0], py[0]);
+            fw("So the only value is z = " R0, c_add(px[0], c_mul(py[0], Ii())));
+            S->value(plab("Only value: z="), c_add(px[0], c_mul(py[0], Ii())));
+            return true;
+        }
+    }
+    else {                                  /* two lines */
+        cx x, y;
+        if(!L[0].m && !L[1].m) return fail("Math ERROR", "The lines are parallel", 1);
+        if(!L[0].m || !L[1].m) { loc_t *V = !L[0].m ? &L[0] : &L[1], *O = !L[0].m ? &L[1] : &L[0]; x = V->k; y = sm(c_add(c_mul(O->m, x), O->k)); }
+        else {
+            cx dm = sm(c_sub(L[0].m, L[1].m));
+            if(c_is(dm, 0)) return fail("Math ERROR", "The lines are parallel", 1);
+            fw(R0 " = " R1, c_add(c_mul(L[0].m, X), L[0].k), c_add(c_mul(L[1].m, X), L[1].k));
+            x = sm(c_div(c_sub(L[1].k, L[0].k), dm)); y = sm(cas_expand(c_add(c_mul(L[0].m, x), L[0].k)));
+        }
+        if(on_ray(&L[0], fval(x), fval(y)) && on_ray(&L[1], fval(x), fval(y))) { px[np] = x; py[np++] = y; }
+        else fw("x = " R0 ", y = " R1 ": not on the half-line", x, y);
+    }
+    if(!np) { answer_text(plab("They do not meet")); return true; }
+    for(int i = 0; i < np; i++) {
+        fw("x = " R0 ", y = " R1 ", so z = " R2, px[i], py[i], c_add(px[i], c_mul(py[i], Ii())));
+        S->value(plab("Meet at z="), c_add(px[i], c_mul(py[i], Ii())));
+    }
+    return !cas_error || fail("Math ERROR", NULL, 0);
+}
+
+//--- Matrices ------------------------------------------------------------------------------
+
+static cx mat_at(fm_t const *m, int r, int c) { return m->m[r * m->c + c]; }
+static fm_t fm_mul(fm_t const *a, fm_t const *b)
+{
+    fm_t p = { { 0 }, a->r, b->c };
+    for(int i = 0; i < a->r; i++) for(int j = 0; j < b->c; j++) {
+        cx s = c_int(0);
+        for(int k = 0; k < a->c; k++) s = c_add(s, c_mul(mat_at(a, i, k), mat_at(b, k, j)));
+        p.m[i * p.c + j] = sm(cas_expand(s));
+    }
+    return p;
+}
+static bool mat_same(fm_t const *a, fm_t const *b)
+{
+    if(a->r != b->r || a->c != b->c) return false;
+    for(int i = 0; i < a->r * a->c; i++) if(!c_is(sm(cas_expand(c_sub(a->m[i], b->m[i]))), 0)) return false;
+    return true;
+}
+/* a row of text with a matrix at each '#' */
+static expr_t *mat_expr(char const *t, va_list ap)
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    if(!e) return NULL;
+    cursor_t c = { e, 0 };
+    char b[96];
+    int k = 0;
+    bool low = cas_show_lower;
+    cas_show_lower = true;
+    for(char const *p = t; ; p++) {
+        if(*p && *p != '#') { if(k < 95) b[k++] = *p; continue; }
+        b[k] = 0; k = 0;
+        c.e = e; c.pos = e->n;
+        if(b[0]) m2_insert_string(&c, b);
+        if(!*p) break;
+        fm_t const *m = va_arg(ap, fm_t const *);
+        c.e = e; c.pos = e->n;
+        int at = e->n;
+        m2_insert_grid(&c, m->r, m->c);
+        for(int i = 0; i < m->r * m->c && at < e->n; i++) cas_show(m->m[i], m2_grid_cell(&e->it[at], i));
+    }
+    cas_show_lower = low;
+    return e;
+}
+static void mw(char const *t, ...)
+{
+    if(cas_error) return;
+    va_list ap;
+    va_start(ap, t);
+    expr_t *e = mat_expr(t, ap);
+    va_end(ap);
+    if(e) S->line(e, false);
+}
+static void ma(char const *l, char const *t, ...)
+{
+    if(cas_error) return;
+    char b[96];
+    snprintf(b, sizeof b, "%s%s", l, t);
+    va_list ap;
+    va_start(ap, t);
+    expr_t *e = mat_expr(b, ap);
+    va_end(ap);
+    if(e) S->shown(NULL, e);
+}
+/* the rows typed a,b or a,b,c from field f; 0 rows: empty */
+static bool mat_read(A, int f, fm_t *m)
+{
+    m->r = m->c = 0;
+    bool ok = true;
+    for(int r = 0; r < 3 && a[f + r][0]; r++) {
+        char const *s = a[f + r];
+        int n = 0;
+        while(1) {
+            cx v = cas_parse_arg(&s);
+            if(!v || cas_error || n >= 3 || (*s && *s != ',')) return fail("Syntax ERROR", "Each row as 1,2 or 1,2,3", f + r);
+            m->m[r * (r ? m->c : 3) + n++] = v;
+            if(!*s) break;
+            s++;
+        }
+        if(!r) m->c = n;
+        else if(n != m->c) return fail("Dimension ERROR", "Each row the same length", f + r);
+        m->r++;
+        (void)ok;
+    }
+    return true;
+}
+static cx det_of(fm_t const *m)
+{
+    cx const *v = m->m;
+    if(m->r == 2) return sm(cas_expand(c_sub(c_mul(v[0], v[3]), c_mul(v[1], v[2]))));
+    cx s = c_int(0);
+    for(int k = 0; k < 3; k++) {
+        int p = k == 0 ? 1 : 0, q = k == 2 ? 1 : 2;
+        cx t = c_mul(v[k], c_sub(c_mul(v[3 + p], v[6 + q]), c_mul(v[3 + q], v[6 + p])));
+        s = k == 1 ? c_sub(s, t) : c_add(s, t);
+    }
+    return sm(cas_expand(s));
+}
+/* det's lines */
+static cx det_lines(char const *name, fm_t const *m)
+{
+    cx const *v = m->m, d = det_of(m);
+    char b[80];
+    if(m->r == 2) { snprintf(b, sizeof b, "det %s = " R0 "\xa9" R1 "-" R2 "\xa9" R3 " = " R4, name); fw(b, v[0], v[3], v[1], v[2], d); return d; }
+    cx mi[3];
+    for(int k = 0; k < 3; k++) {
+        int p = k == 0 ? 1 : 0, q = k == 2 ? 1 : 2;
+        mi[k] = sm(cas_expand(c_sub(c_mul(v[3 + p], v[6 + q]), c_mul(v[3 + q], v[6 + p]))));
+    }
+    snprintf(b, sizeof b, "det %s = " R0 "(" R1 ")-" R2 "(" R3 ")+" R4 "(" R5 ")", name);
+    fw(b, v[0], mi[0], v[1], mi[1], v[2], mi[2]);
+    fw("= " R0, d);
+    return d;
+}
+/* cofactors, and the transposed (adjugate) */
+static void cofactors(fm_t const *m, fm_t *co, fm_t *adj)
+{
+    *co = *adj = *m;
+    int n = m->r;
+    if(n == 2) { co->m[0] = m->m[3]; co->m[1] = sm(c_neg(m->m[2])); co->m[2] = sm(c_neg(m->m[1])); co->m[3] = m->m[0]; }
+    else for(int i = 0; i < 3; i++) for(int j = 0; j < 3; j++) {
+        int r1 = i == 0 ? 1 : 0, r2 = i == 2 ? 1 : 2, c1 = j == 0 ? 1 : 0, c2 = j == 2 ? 1 : 2;
+        cx d = c_sub(c_mul(mat_at(m, r1, c1), mat_at(m, r2, c2)), c_mul(mat_at(m, r1, c2), mat_at(m, r2, c1)));
+        co->m[i * 3 + j] = sm(cas_expand((i + j) & 1 ? c_neg(d) : d));
+    }
+    for(int i = 0; i < n; i++) for(int j = 0; j < n; j++) adj->m[j * n + i] = co->m[i * n + j];
+}
+static void inverse_lines(char const *name, fm_t const *m, cx d, fm_t *adj)
+{
+    fm_t co;
+    char b[80];
+    cofactors(m, &co, adj);
+    if(m->r == 3) { mw("Cofactors: #", &co); mw("Transposed: #", adj); }
+    if(c_is(d, 0)) { fl("det = 0: singular, no inverse"); snprintf(b, sizeof b, "%s has no inverse (det=0)", name); answer_text(plab(b)); return; }
+    expr_t *e = NULL;
+    for(int w = 0; w < 2; w++) {            /* 1/det (adjugate), in the Working and as the answer */
+        snprintf(b, sizeof b, "%s%s" "\xe5\xca" " = ", w ? plab("") : "", name);
+        e = text_row(b);
+        if(!e) return;
+        cursor_t c = { e, e->n };
+        cas_work_reset();
+        if(!c_is(d, 1)) {
+            expr_t *f = m2_new(NULL, 0, false);
+            cas_work_text("", FRA("1", R0), (cx[]){ d }, 1);
+            if(f) { bool low = cas_show_lower; cas_show_lower = true; cas_work_row_expr(0, f); cas_show_lower = low; m2_insert_expr(&c, f); }
+            m2_free(f);
+        }
+        cas_work_reset();
+        c.e = e; c.pos = e->n;
+        int at = e->n;
+        m2_insert_grid(&c, adj->r, adj->c);
+        bool low = cas_show_lower;
+        cas_show_lower = true;
+        for(int i = 0; i < adj->r * adj->c; i++) cas_show(adj->m[i], m2_grid_cell(&e->it[at], i));
+        cas_show_lower = low;
+        if(w) S->shown(NULL, e); else S->line(e, false);
+    }
+}
+/* the plane's transformation of a 2 x 2 matrix of numbers in words; false: no single one */
+static bool transf_name(double const *v, char *o, int size)
+{
+    double a = v[0], b = v[1], c = v[2], d = v[3], D = a * d - b * c;
+    #define EQ(p, q) (fabs((p) - (q)) < 1e-9)
+    if(EQ(a, 1) && EQ(d, 1) && EQ(b, 0) && EQ(c, 0)) { snprintf(o, size, "No change (identity)"); return true; }
+    if(EQ(b, 0) && EQ(c, 0)) {
+        if(EQ(a, -1) && EQ(d, -1)) snprintf(o, size, "Rotation 180" DEG " about O");
+        else if(EQ(a, 1) && EQ(d, -1)) snprintf(o, size, "Reflection in the x-axis");
+        else if(EQ(a, -1) && EQ(d, 1)) snprintf(o, size, "Reflection in the y-axis");
+        else if(EQ(a, d)) snprintf(o, size, "Enlargement, centre O, scale factor %s", dtx(a));
+        else if(EQ(d, 1)) snprintf(o, size, "Stretch parallel to the x-axis, scale factor %s", dtx(a));
+        else if(EQ(a, 1)) snprintf(o, size, "Stretch parallel to the y-axis, scale factor %s", dtx(d));
+        else snprintf(o, size, "Stretch: %s parallel to the x-axis, %s parallel to the y-axis", dtx(a), dtx(d));
+        return true;
+    }
+    if(EQ(a, 0) && EQ(d, 0) && EQ(b, 1) && EQ(c, 1)) { snprintf(o, size, "Reflection in y=x"); return true; }
+    if(EQ(a, 0) && EQ(d, 0) && EQ(b, -1) && EQ(c, -1)) { snprintf(o, size, "Reflection in y=-x"); return true; }
+    if(EQ(a, 1) && EQ(d, 1) && EQ(c, 0)) { snprintf(o, size, "Shear, x-axis fixed, (0, 1) goes to (%s, 1)", dtx(b)); return true; }
+    if(EQ(a, 1) && EQ(d, 1) && EQ(b, 0)) { snprintf(o, size, "Shear, y-axis fixed, (1, 0) goes to (1, %s)", dtx(c)); return true; }
+    if(EQ(a, d) && EQ(b, -c) && D > 0) {
+        double k = sqrt(D), t = atan2(c, a) * 180 / M_PI;
+        char const *w = t >= 0 ? "anticlockwise" : "clockwise";
+        if(EQ(k, 1)) snprintf(o, size, "Rotation %s" DEG " %s about O", dtx(fabs(t)), w);
+        else snprintf(o, size, "Rotation %s" DEG " %s about O, and enlargement, scale factor %s", dtx(fabs(t)), w, dtx(k));
+        return true;
+    }
+    if(EQ(a, -d) && EQ(b, c) && EQ(D, -1)) {
+        double t = atan2(c, a) / 2, m = tan(t);
+        snprintf(o, size, "Reflection in y=%sx (at %s" DEG ")", dtx(m), dtx(t * 180 / M_PI));
+        return true;
+    }
+    #undef EQ
+    return false;
+}
+/* a long line cut at spaces for the headline's width */
+static void say(char const *t, bool work)
+{
+    char b[48];
+    bool first = true;
+    while(*t) {
+        size_t n = strlen(t);
+        if(n > (first ? 30 : 34)) { n = first ? 30 : 34; while(n > 8 && t[n] != ' ') n--; }
+        memcpy(b, t, n); b[n] = 0;
+        if(work) fl(b); else answer_text(first ? plab(b) : b);
+        t += n;
+        while(*t == ' ') t++;
+        first = false;
+    }
+}
+static bool mat_num(fm_t const *m, double *v)
+{
+    for(int i = 0; i < m->r * m->c; i++) { v[i] = fval(m->m[i]); if(!isfinite(v[i])) return false; }
+    return true;
+}
+static void name_part(char const *name, fm_t const *m)
+{
+    double v[9];
+    char t[128], h[32];
+    if(m->r != 2 || !mat_num(m, v)) return;
+    snprintf(h, sizeof h, "What %s does", name);
+    head(h);
+    fw("(1, 0) goes to (" R0 ", " R1 "), its 1st column", m->m[0], m->m[2]);
+    fw("(0, 1) goes to (" R0 ", " R1 "), its 2nd column", m->m[1], m->m[3]);
+    fw("(1, 1) goes to (" R0 ", " R1 ")", sm(c_add(m->m[0], m->m[1])), sm(c_add(m->m[2], m->m[3])));
+    if(transf_name(v, t, sizeof t)) { say(t, false); say(t, true); next_part(); return; }
+    /* two of them: S after R, for a simple R */
+    static signed char const pre[7][4] = { { 1, 0, 0, -1 }, { -1, 0, 0, 1 }, { 0, 1, 1, 0 }, { 0, -1, -1, 0 }, { 0, -1, 1, 0 }, { 0, 1, -1, 0 }, { -1, 0, 0, -1 } };
+    double D = v[0] * v[3] - v[1] * v[2];
+    for(int k = 0; k < 9; k++) {
+        double r[4];
+        if(k < 7) for(int i = 0; i < 4; i++) r[i] = pre[k][i];
+        else { r[1] = r[2] = 0; r[0] = k == 7 ? D : 1; r[3] = k == 7 ? 1 : D; }
+        double dr = r[0] * r[3] - r[1] * r[2];
+        if(fabs(dr) < 1e-9 || fabs(D) < 1e-9) continue;
+        double q[4] = { r[3] / dr, -r[1] / dr, -r[2] / dr, r[0] / dr };
+        double s[4] = { v[0] * q[0] + v[1] * q[2], v[0] * q[1] + v[1] * q[3], v[2] * q[0] + v[3] * q[2], v[2] * q[1] + v[3] * q[3] };
+        char t1[128], t2[128];
+        if(!transf_name(s, t2, sizeof t2) || !transf_name(r, t1, sizeof t1) || strstr(t2, "No change") || strstr(t1, "No change")) continue;
+        fm_t R = { { 0 }, 2, 2 }, Sm = R;
+        for(int i = 0; i < 4; i++) { R.m[i] = c_flt(r[i]); Sm.m[i] = c_flt(s[i]); if(r[i] == floor(r[i])) R.m[i] = c_int((int64_t)r[i]); if(fabs(s[i] - round(s[i])) < 1e-9) Sm.m[i] = c_int(llround(s[i])); }
+        snprintf(t, sizeof t, "First: %s", t1); say(t, false); say(t, true);
+        snprintf(t, sizeof t, "Then: %s", t2); say(t, false); say(t, true);
+        fl("(the first one on the right)");
+        mw("## = #", &Sm, &R, m);
+        next_part();
+        return;
+    }
+    answer_text(plab("Not one simple")); answer_text("     transformation");
+    next_part();
+}
+/* invariant points and lines of a 2 x 2 matrix */
+static void invariant_part(fm_t const *m)
+{
+    cx a = m->m[0], b = m->m[1], c = m->m[2], d = m->m[3], X = c_sym(S_X), M = c_sym(12), K = c_sym(2);
+    int lm = 12, l = -1;
+    for(int i = 0; i < 4; i++) if(l < 0) l = fletter(m->m[i], -1);
+    if(l == 12) { lm = 18; M = c_sym(18); }                 /* the matrix has an m: the gradient is s */
+    if(l == 2) K = c_sym(10);
+    head("Invariant lines");
+    cx y = c_add(c_mul(M, X), K);
+    fw("A point on y = " R0 ":", y);
+    cx x1 = c_add(c_mul(a, X), c_mul(b, y)), y1 = c_add(c_mul(c, X), c_mul(d, y));
+    fw("x' = " R0, x1);
+    fw("y' = " R0, y1);
+    fw("On the line too: y' = " R0 "x'+" R1, M, K);
+    cx e = sm(cas_expand(c_sub(c_add(c, c_mul(d, M)), c_mul(M, c_add(a, c_mul(b, M)))))), f = sm(c_sub(c_sub(d, c_mul(b, M)), c_int(1)));
+    if(cas_error) { cas_error = 0; return; }
+    if(!c_is(e, 0)) { cx le = c_neg(e); fw("Terms in x: " R0 " = 0", c_is(b, 0) ? e : cas_expand(le)); }
+    fw("Numbers: " R0 "(" R1 ") = 0", K, f);
+    bool any = false;
+    char const *kn = c_kind(K) == 2 ? "c" : "k";
+    char b1[64];
+    cx co[3];
+    int dg = c_is(e, 0) ? 0 : cas_poly(e, lm, co, 2);
+    if(l >= 0 && dg == 2) {                 /* a letter in the matrix: when there are none */
+        cx D = sm(cas_expand(c_sub(c_mul(co[1], co[1]), c_mul(c_int(4), c_mul(co[2], co[0])))));
+        fw("Discriminant = " R0, D);
+        fl("None through O when it is negative:");
+        bool all = false;
+        cx in = cas_solve_ineq(c_rel(R_LT, D, c_int(0)), l, &all);
+        cas_work_reset();
+        if(in && !cas_error) for(int i = 0; i < (c_type(in) == C_LIST ? c_n(in) : 1); i++) { cx q = c_type(in) == C_LIST ? c_arg(in, i) : in; fw(R0, q); S->value(plab("No invariant lines: "), q); }
+        cas_error = 0;
+        next_part();
+        return;
+    }
+    cx sol = dg > 0 ? cas_solve(e, lm) : 0;
+    cas_work_reset();
+    if(cas_error) { cas_error = 0; sol = 0; }
+    if(dg == 0 && c_is(e, 0)) { answer_text(plab("Every line thru O")); any = true; }
+    for(int i = 0; sol && i < (c_type(sol) == C_LIST ? c_n(sol) : 1); i++) {
+        cx mv = c_type(sol) == C_LIST ? c_arg(sol, i) : sol;
+        if(!isfinite(fval(mv)) && l < 0) continue;
+        any = true;
+        cx fv = sm(cas_subst(f, lm, mv));
+        bool allc = c_is(fv, 0);
+        fw(R0 " = " R1 ":", M, mv);
+        if(allc) {
+            snprintf(b1, sizeof b1, "any %s works", kn);
+            fl(b1);
+            cx ln = c_add(c_mul(mv, X), K);
+            fa(plab("Every line "), "y = " R0, ln);
+            if(c_is(mv, 0)) { fl("y does not change, so every line parallel to the"); fl("x-axis is an invariant line"); { answer_text("All lines parallel"); answer_text("to the x-axis"); }; }
+        }
+        else { snprintf(b1, sizeof b1, "%s = 0", kn); fl(b1); fw("Invariant line y = " R0, c_mul(mv, X)); fa(plab("Invariant line "), "y = " R0, c_mul(mv, X)); }
+    }
+    if(c_is(b, 0)) {                        /* x' = ax: lines x = k */
+        fw("Lines x = k: x' = " R0 "x", a);
+        if(c_is(a, 1)) { fl("x does not change: every line x = k"); answer_text(plab("Every line x=k")); }
+        else { fl("so only x = 0"); answer_text(plab("Invariant line x=0")); }
+        any = true;
+    }
+    if(!any) { fl("No real gradient: no invariant lines"); answer_text(plab("No invariant lines")); }
+    /* points that stay where they are */
+    cx dI = sm(cas_expand(c_sub(c_mul(c_sub(a, c_int(1)), c_sub(d, c_int(1))), c_mul(b, c))));
+    if(dI && c_is(dI, 0)) {
+        cx p = !c_is(c_sub(a, c_int(1)), 0) || !c_is(b, 0) ? c_sub(a, c_int(1)) : c, q = !c_is(c_sub(a, c_int(1)), 0) || !c_is(b, 0) ? b : c_sub(d, c_int(1));
+        if(c_is(q, 0) && !c_is(p, 0)) answer_text(plab("Its points don't move"));
+        else if(!c_is(q, 0)) fa(plab("Line of invariant points "), "y = " R0, sm(c_mul(c_neg(c_div(p, q)), X)));
+    }
+    else if(l < 0) { fl("Invariant points: x'=x, y'=y gives only (0, 0)"); }
+    next_part();
+}
+/* Matrices: what M does, its determinant, inverse and invariant lines; with N: the products, do they commute */
+static bool t_fmat(A)
+{
+    fm_t M, N;
+    if(!mat_read(a, 1, &M) || !mat_read(a, 5, &N)) return false;
+    if(!M.r) return fail("Missing Value", "M: its rows, e.g. 1,2", 1);
+    bool sq = M.r == M.c && M.r >= 2;
+    if(N.r) {
+        head("Multiply each way round");
+        bool mn = M.c == N.r, nm = N.c == M.r;
+        fm_t P, Q;
+        if(mn) { P = fm_mul(&M, &N); mw("MN = ## = #", &M, &N, &P); ma(plab(""), "MN = #", &P); }
+        if(nm) { Q = fm_mul(&N, &M); mw("NM = ## = #", &N, &M, &Q); ma(plab(""), "NM = #", &Q); }
+        if(!mn && !nm) return fail("Dimension ERROR", "These can't be multiplied", 5);
+        if(mn && nm && P.r == Q.r) {
+            if(mat_same(&P, &Q)) { fl("MN = NM: they commute"); answer_text(plab("They commute")); }
+            else {
+                fl("MN and NM are not equal");
+                answer_text(plab("They do not commute"));
+                fl("So the order of the transformations matters:");
+                fl("M then N is not the same as N then M");
+                answer_text(plab("So their order")); answer_text("     matters");
+            }
+        }
+        next_part();
+        if(sq && N.r == N.c && M.r == N.r) {
+            fm_t Pi1, Mi, Ni;
+            cx dp = det_of(&P);
+            if(dp && !c_is(dp, 0)) {
+                head("Inverse of MN");
+                det_lines("(MN)", &P);
+                inverse_lines("(MN)", &P, dp, &Pi1);
+                cofactors(&M, &Mi, &Mi); cofactors(&N, &Ni, &Ni);
+                fl("the same as N\xe5\xcaM\xe5\xca");
+                next_part();
+            }
+        }
+    }
+    name_part("M", &M);
+    if(N.r == 2 && N.c == 2) name_part("N", &N);
+    if(!sq) return true;
+    head("Determinant");
+    cx d = det_lines("M", &M);
+    S->value(plab("det M="), d);
+    double dv = fval(d);
+    if(isfinite(dv)) {
+        fw(M.r == 2 ? "Area scale factor " R0 : "Volume scale factor " R0, dv < 0 ? sm(c_neg(d)) : d);
+        fl(dv < 0 ? "Negative: orientation reversed (a reflection)" : dv > 0 ? "Positive: orientation kept" : "0: everything goes onto a line or plane");
+    }
+    else {
+        int l = fletter(d, -1);
+        cx s = l >= 0 ? cas_solve(d, l) : 0;
+        cas_work_reset();
+        if(s && !cas_error) { for(int i = 0; i < (c_type(s) == C_LIST ? c_n(s) : 1); i++) { cx v = c_type(s) == C_LIST ? c_arg(s, i) : s; if(c_free_of(v, S_I)) { fw("det = 0 when " R0 " = " R1, c_sym(l), v); fa(plab("Singular when "), R0 " = " R1, c_sym(l), v); } } }
+        cas_error = 0;
+    }
+    next_part();
+    if(M.r == 2) invariant_part(&M);
+    head("Inverse");
+    fm_t adj;
+    inverse_lines("M", &M, d, &adj);
+    return !cas_error || fail("Math ERROR", NULL, 1);
+}
+
+//--- Three planes --------------------------------------------------------------------------
+
+static bool plane_of(char const *s, int f, cx *n, cx *d)
+{
+    bool ok = true;
+    cx e = fparse(s, f, &ok, false);
+    if(!ok) return false;
+    if(c_type(e) != C_REL) return fail("Syntax ERROR", "A plane as printed: 2x+y+2z=0", f);
+    e = cas_expand(c_sub(c_arg(e, 0), c_arg(e, 1)));
+    cx r = e;
+    static int const v[3] = { S_X, SY, SZ };
+    for(int i = 0; i < 3; i++) {
+        n[i] = cas_diff(e, v[i]);
+        if(cas_error || !c_free_of(n[i], S_X) || !c_free_of(n[i], SY) || !c_free_of(n[i], SZ)) return fail("Syntax ERROR", "A plane as printed: 2x+y+2z=0", f);
+        r = cas_subst(r, v[i], c_int(0));
+    }
+    *d = sm(c_neg(r));
+    return !cas_error || fail("Math ERROR", NULL, f);
+}
+static bool t_fplanes(A)
+{
+    fm_t M = { { 0 }, 3, 3 }, B = { { 0 }, 3, 1 }, co, adj;
+    for(int i = 0; i < 3; i++) if(!plane_of(a[i], i, &M.m[3 * i], &B.m[i])) return false;
+    head("The determinant");
+    mw("M = #", &M);
+    cx d = det_lines("M", &M);
+    S->value(plab("det="), d);
+    int l = -1, l2;
+    for(int s = 0; s < 26 && l < 0; s++) if(!c_free_of(d, s)) l = s;
+    cx zero[4];
+    int nz = 0;
+    if(l >= 0) {
+        /* linear in a letter: that one */
+        for(int s = 0; s < 26; s++) if(!c_free_of(d, s) && c_free_of(cas_diff(d, s), s)) l = s;
+        cx c[3];
+        int dg = cas_poly(d, l, c, 2);
+        if(dg == 2) {
+            cx D = sm(cas_expand(c_sub(c_mul(c[1], c[1]), c_mul(c_int(4), c_mul(c[2], c[0])))));
+            fw("det = 0? Discriminant = " R0 "-4\xa9" R1 "\xa9" R2 " = " R3, c_mul(c[1], c[1]), c[2], c[0], D);
+            if(fval(D) < 0) {
+                fl("Negative: no real roots, so det is never 0");
+                fl("So the planes meet at one point for every value");
+                answer_text(plab("Never 0: always meet"));
+                answer_text("at one point");
+            }
+        }
+        cx s = cas_solve(d, l);
+        cas_work_reset();
+        if(cas_error) { cas_error = 0; s = 0; }
+        for(int i = 0; s && i < (c_type(s) == C_LIST ? c_n(s) : 1) && nz < 4; i++) {
+            cx v = c_type(s) == C_LIST ? c_arg(s, i) : s;
+            if(!c_free_of(v, S_I)) continue;
+            zero[nz++] = v;
+            fw("det = 0 when " R0 " = " R1, c_sym(l), v);
+            fa(plab("No single point when "), R0 " = " R1, c_sym(l), v);
+        }
+        if(nz) { fl("For any other value: one point"); }
+    }
+    else fl(c_is(d, 0) ? "0: they do not meet at one point" : "Not 0: they meet at one point");
+    next_part();
+    cofactors(&M, &co, &adj);
+    fm_t P = fm_mul(&adj, &B);
+    if(!c_is(d, 0)) {
+        head("The point, by the inverse matrix");
+        fm_t A2;
+        inverse_lines("M", &M, d, &A2);
+        mw("(x, y, z) = M\xe5\xca#", &B);
+        fw("= " FRA("1", R0) " \xa9 (" R1 ", " R2 ", " R3 ")", d, P.m[0], P.m[1], P.m[2]);
+        static char const *const nm[3] = { "x=", "y=", "z=" };
+        for(int i = 0; i < 3; i++) { cx v = sm(c_div(P.m[i], d)); S->value(plab(nm[i]), v); fw(i == 0 ? "x = " R0 : i == 1 ? "y = " R0 : "z = " R0, v); }
+        next_part();
+    }
+    /* det = 0: a sheaf or a prism */
+    for(int i = 0; i < (l < 0 ? c_is(d, 0) : nz); i++) {
+        fm_t Mz = M, Bz = B, cz, az;
+        if(l >= 0) for(int k = 0; k < 9; k++) { Mz.m[k] = sm(cas_expand(cas_subst(M.m[k], l, zero[i]))); if(k < 3) Bz.m[k] = sm(cas_expand(cas_subst(B.m[k], l, zero[i]))); }
+        head("No single point: a sheaf or a prism?");
+        if(l >= 0) fw("With " R0 " = " R1 ":", c_sym(l), zero[i]);
+        for(int p = 0; p < 3; p++) for(int q = p + 1; q < 3; q++) {      /* two parallel planes */
+            cx const *u = &Mz.m[3 * p], *v = &Mz.m[3 * q];
+            bool par = c_is(sm(cas_expand(c_sub(c_mul(u[0], v[1]), c_mul(u[1], v[0])))), 0) && c_is(sm(cas_expand(c_sub(c_mul(u[0], v[2]), c_mul(u[2], v[0])))), 0) && c_is(sm(cas_expand(c_sub(c_mul(u[1], v[2]), c_mul(u[2], v[1])))), 0);
+            if(par) { char t[64]; snprintf(t, sizeof t, "Planes %d and %d are parallel", p + 1, q + 1); fl(t); answer_text(plab(t)); return true; }
+        }
+        cofactors(&Mz, &cz, &az);
+        /* a row of the cofactors down a column: how the left sides combine to 0 */
+        int k = 0;
+        while(k < 3 && c_is(cz.m[k], 0) && c_is(cz.m[3 + k], 0) && c_is(cz.m[6 + k], 0)) k++;
+        if(k == 3 || cas_error) return fail("Math ERROR", NULL, 0);
+        cx u[3] = { cz.m[k], cz.m[3 + k], cz.m[6 + k] };
+        int64_t pn, qn, g = 0;                      /* its common factor out */
+        bool whole = true;
+        for(int j = 0; j < 3; j++) { if(!c_rational(u[j], &pn, &qn) || qn != 1) { whole = false; break; } int64_t x = pn < 0 ? -pn : pn; while(x) { int64_t t = g % x; g = x; x = t; } }
+        if(whole && g > 1) for(int j = 0; j < 3; j++) u[j] = sm(c_div(u[j], c_int(g)));
+        cx r = sm(cas_expand(c_add(c_add(c_mul(u[0], Bz.m[0]), c_mul(u[1], Bz.m[1])), c_mul(u[2], Bz.m[2]))));
+        fl("Add up the equations to lose x, y and z:");
+        fw(R0 "\xa9(1)+" R1 "\xa9(2)+" R2 "\xa9(3)", u[0], u[1], u[2]);
+        fw("Left: 0.  Right: " R0, r);
+        l2 = fletter(r, -1);
+        if(l2 >= 0) {
+            cx s = cas_solve(r, l2);
+            cas_work_reset();
+            if(!s || cas_error) { cas_error = 0; continue; }
+            fw("A sheaf (they share a line) needs " R0 " = 0", r);
+            for(int j = 0; j < (c_type(s) == C_LIST ? c_n(s) : 1); j++) { cx v = c_type(s) == C_LIST ? c_arg(s, j) : s; fw(R0 " = " R1, c_sym(l2), v); fa(plab("Sheaf when "), R0 " = " R1, c_sym(l2), v); }
+            fl("Any other value: a prism (no common point)");
+        }
+        else if(c_is(r, 0)) { fl("0 = 0: consistent, so they share a line: a sheaf"); answer_text(plab("A sheaf (one line)")); }
+        else { fl("0 is not that: inconsistent, no common point"); answer_text(plab("A prism (no point)")); }
+        next_part();
+    }
+    return !cas_error || fail("Math ERROR", NULL, 0);
+}
+
+//--- 3D vectors: lines and planes ----------------------------------------------------------
+
+typedef struct { cx v[3]; } v3_t;
+static cx v3_dot(v3_t a, v3_t b) { return sm(cas_expand(c_add(c_add(c_mul(a.v[0], b.v[0]), c_mul(a.v[1], b.v[1])), c_mul(a.v[2], b.v[2])))); }
+static v3_t v3_sub(v3_t a, v3_t b) { v3_t o; for(int i = 0; i < 3; i++) o.v[i] = sm(c_sub(a.v[i], b.v[i])); return o; }
+static v3_t v3_cross(v3_t a, v3_t b)
+{
+    v3_t o;
+    for(int i = 0; i < 3; i++) { int p = (i + 1) % 3, q = (i + 2) % 3; o.v[i] = sm(cas_expand(c_sub(c_mul(a.v[p], b.v[q]), c_mul(a.v[q], b.v[p])))); }
+    return o;
+}
+static cx v3_len(v3_t a) { return sm(c_sqrt(v3_dot(a, a))); }
+static bool v3_zero(v3_t a) { return c_is(a.v[0], 0) && c_is(a.v[1], 0) && c_is(a.v[2], 0); }
+static void v3w(char const *l, v3_t a) { char b[80]; snprintf(b, sizeof b, "%s(" R0 ", " R1 ", " R2 ")", l); fw(b, a.v[0], a.v[1], a.v[2]); }
+
+/* (a,b,c), or ai+bj+ck; n characters of s */
+static bool v3_read(char const *s, int n, v3_t *o)
+{
+    char t[200];
+    if(n <= 0 || n >= (int)sizeof t) return false;
+    memcpy(t, s, n); t[n] = 0;
+    if(strchr(t, ',')) {
+        char const *p = t;
+        if(*p == '(') p++;
+        for(int i = 0; i < 3; i++) {
+            o->v[i] = cas_parse_arg(&p);
+            if(!o->v[i] || cas_error) { cas_error = 0; return false; }
+            if(*p == ',') p++; else if(i < 1) return false; else if(i == 1) { o->v[2] = c_int(0); break; }
+        }
+        return true;
+    }
+    cx e = cas_parse(t);
+    if(!e || cas_error) { cas_error = 0; return false; }
+    e = cas_expand(cas_subst(e, 8, Ii()));
+    static int const u[3] = { S_I, 9, 10 };
+    cx r = e;
+    for(int i = 0; i < 3; i++) { o->v[i] = cas_diff(e, u[i]); r = cas_subst(r, u[i], c_int(0)); }
+    if(cas_error || !c_is(sm(r), 0)) { cas_error = 0; return false; }
+    return true;
+}
+/* a line as printed: (x-3)/2=(y-1)/b=(z+5)/3, or (3,1,-5)+t(2,b,3) */
+static bool line_read(char const *s, int f, v3_t *p, v3_t *d)
+{
+    if(!strncmp(s, "r=", 2)) s += 2;
+    char const *c = strchr(s, ',');
+    if(c) {
+        int dep = 0, k = 0;
+        for(; s[k]; k++) { if(s[k] == '(') dep++; else if(s[k] == ')' && --dep == 0) { k++; break; } }
+        if(!v3_read(s, k, p) || !s[k]) return fail("Syntax ERROR", "A line as printed, or\n(3,1,2)+T(1,0,4)", f);
+        char const *q = s + k;
+        bool neg = *q == '-';
+        while(*q && *q != '(') q++;
+        if(!v3_read(q, (int)strlen(q), d)) return fail("Syntax ERROR", "A line as printed, or\n(3,1,2)+T(1,0,4)", f);
+        if(neg) for(int i = 0; i < 3; i++) d->v[i] = c_neg(d->v[i]);
+        return true;
+    }
+    static int const v[3] = { S_X, SY, SZ };
+    bool got[3] = { false };
+    for(int n = 0; n < 3; n++) {
+        char t[120];
+        int k = 0;
+        while(s[k] && s[k] != '=' && k < 118) { t[k] = s[k]; k++; }
+        t[k] = 0;
+        bool ok = true;
+        cx e = fparse(t, f, &ok, false);
+        if(!ok) return false;
+        int w = !c_free_of(e, S_X) ? 0 : !c_free_of(e, SY) ? 1 : 2;
+        cx al = cas_diff(e, v[w]), be = cas_subst(e, v[w], c_int(0));
+        if(cas_error || got[w] || c_is(al, 0) || !c_free_of(al, v[w])) return fail("Syntax ERROR", "A line as printed, or\n(3,1,2)+T(1,0,4)", f);
+        got[w] = true;
+        d->v[w] = sm(c_div(c_int(1), al));
+        p->v[w] = sm(c_neg(c_div(be, al)));
+        s += k;
+        if(*s == '=') s++;
+        else if(n < 2) return fail("Syntax ERROR", "A line as printed, or\n(3,1,2)+T(1,0,4)", f);
+    }
+    return true;
+}
+static bool g_vname;
+static void angle_rows(char const *l, double deg)
+{
+    char b[80];
+    snprintf(b, sizeof b, "%s = %s" DEG " (%s rad)", THETA, dtx(deg), dtx(deg * M_PI / 180));
+    fl(b);
+    snprintf(b, sizeof b, "%s%s" DEG, l, dtx(deg));
+    answer_text(plab(b));
+}
+/* the angle between directions u and v; sine: between a direction and a plane of normal v */
+static void vec_angle(char const *un, char const *vn, v3_t u, v3_t v, bool sine, char const *l)
+{
+    char b[80];
+    cx dt = v3_dot(u, v), lu = v3_len(u), lv = v3_len(v);
+    snprintf(b, sizeof b, "%s.%s = " R0 "\xa9" R1 "+" R2 "\xa9" R3 "+" R4 "\xa9" R5, un, vn);
+    fw(b, u.v[0], v.v[0], u.v[1], v.v[1], u.v[2], v.v[2]);
+    fw("= " R0, dt);
+    snprintf(b, sizeof b, "|%s| = " R0 ", |%s| = " R1, un, vn);
+    fw(b, lu, lv);
+    int s = fletter(dt, -1);
+    if(s < 0) s = fletter(lu, -1);
+    if(s < 0) s = fletter(lv, -1);
+    if(s >= 0) {                            /* a letter: when they are at right angles */
+        cx k = cas_solve(dt, s);
+        cas_work_reset();
+        if(k && !cas_error) for(int i = 0; i < (c_type(k) == C_LIST ? c_n(k) : 1); i++) {
+            cx v1 = c_type(k) == C_LIST ? c_arg(k, i) : k;
+            fw("At right angles when " R0 " = 0: " R1 " = " R2, dt, c_sym(s), v1);
+            fa(plab("Perpendicular when "), R0 " = " R1, c_sym(s), v1);
+        }
+        cas_error = 0;
+        return;
+    }
+    double c = fval(dt) / (fval(lu) * fval(lv)), an = acos(fabs(c) > 1 ? 1 : c) * 180 / M_PI;
+    fw("cos " AL " = " FRA(R0, R1 "\xa9" R2) " = " R3, dt, lu, lv, sm(c_div(dt, c_mul(lu, lv))));
+    snprintf(b, sizeof b, AL " = %s" DEG, dtx(an));
+    fl(b);
+    if(sine) {
+        fl("That is with the normal. With the plane it is 90" DEG " less:");
+        double t = fabs(90 - an);
+        snprintf(b, sizeof b, THETA " = 90" DEG "-%s" DEG, dtx(an > 90 ? 180 - an : an));
+        fl(b);
+        angle_rows(l, t);
+    }
+    else {
+        if(an > 90) { snprintf(b, sizeof b, "Acute angle: 180" DEG "-%s" DEG, dtx(an)); fl(b); }
+        angle_rows(l, an > 90 ? 180 - an : an);
+    }
+    if(c_is(dt, 0)) answer_text(plab(sine ? "Parallel to plane" : "Perpendicular"));
+}
+/* the distance from P to the plane n.r = d; its square (0: failed) */
+static cx pt_plane(v3_t P, v3_t n, cx d, char const *nm)
+{
+    cx t = sm(cas_expand(c_sub(v3_dot(P, n), d))), L = v3_len(n);
+    char b[80];
+    snprintf(b, sizeof b, "Point to %s: |n.A-d|\xb9|n|", nm);
+    fl(b);
+    fw("n.A = " R0 "\xa9" R1 "+" R2 "\xa9" R3 "+" R4 "\xa9" R5 " = " R6, n.v[0], P.v[0], n.v[1], P.v[1], n.v[2], P.v[2], v3_dot(P, n));
+    fw("d = " R0 ", |n| = " R1, d, L);
+    cx v = sm(c_div(t, L));
+    double q = fval(v);
+    if(isfinite(q) && q < 0) v = sm(c_neg(v));
+    fw("= " FRA("|" R0 "|", R1) " = " R2, t, L, v);
+    return v;
+}
+/* from P to the line A + t d: |AP x d| / |d| */
+static cx pt_line(v3_t P, v3_t Q, v3_t d, char const *nm, cx *sq)
+{
+    char b[80];
+    snprintf(b, sizeof b, "Point to %s:", nm);
+    fl(b);
+    v3_t w = v3_sub(P, Q), c = v3_cross(w, d);
+    v3w("On the line: C", Q);
+    v3w("CA = ", w);
+    v3w("Direction d = ", d);
+    v3w("CA\xa9""d = ", c);
+    cx l = v3_len(c), m = v3_len(d), v = sm(c_div(l, m));
+    fw("Distance = " FRA("|CA\xa9" "d|", "|d|") " = " FRA(R0, R1), l, m);
+    *sq = sm(c_div(v3_dot(c, c), v3_dot(d, d)));
+    return v;
+}
+/* Vectors: lines and planes. What the fields give decides the parts: angles, where they meet, distances */
+static bool t_fvec(A)
+{
+    enum { fA, fB, fV, fL1, fL2, fP1, fP2 };
+    v3_t P, B, V, p1, d1, p2, d2, n1, n2;
+    cx k1 = 0, k2 = 0;
+    bool hA = a[fA][0], hB = a[fB][0], hV = a[fV][0], l1 = a[fL1][0], l2 = a[fL2][0], q1 = a[fP1][0], q2 = a[fP2][0], ab = false;
+    static char const *const eg = "A point or vector as (4,1,0)";
+    if(hA && !v3_read(a[fA], (int)strlen(a[fA]), &P)) return fail("Syntax ERROR", eg, fA);
+    if(hB && !v3_read(a[fB], (int)strlen(a[fB]), &B)) return fail("Syntax ERROR", eg, fB);
+    if(hV && !v3_read(a[fV], (int)strlen(a[fV]), &V)) return fail("Syntax ERROR", "(3,2,1) or 3i+2j+k", fV);
+    if(l1 && !line_read(a[fL1], fL1, &p1, &d1)) return false;
+    if(l2 && !line_read(a[fL2], fL2, &p2, &d2)) return false;
+    if(q1 && !plane_of(a[fP1], fP1, n1.v, &k1)) return false;
+    if(q2 && !plane_of(a[fP2], fP2, n2.v, &k2)) return false;
+    if(q2 && !q1) { n1 = n2; k1 = k2; q1 = true; q2 = false; }
+    if(l2 && !l1) { p1 = p2; d1 = d2; l1 = true; l2 = false; }
+    if(hA && hB && !l1) { p1 = P; d1 = v3_sub(B, P); l1 = ab = true; }
+    if(!(hV && q1) && !l1 && !q1) return fail("Missing Value", "Two of them: a line and a plane,\na point and a line, ...", 0);
+    g_vname = true;
+    int before = part;
+    cx D1 = 0, D1s = 0, D2 = 0, D2s = 0;
+    if(hV && q1) {
+        head("Vector and plane: the angle");
+        v3w("Vector v = ", V);
+        v3w("Normal n = ", n1);
+        fl("(the numbers in front of x, y, z in the plane)");
+        vec_angle("v", "n", V, n1, true, "Angle=");
+        next_part();
+    }
+    if(hV && l1 && !q1) { head("Vector and line: the angle"); v3w("Vector v = ", V); v3w("Direction d = ", d1); vec_angle("v", "d", V, d1, false, "Angle="); next_part(); }
+    int letter = -1;
+    for(int i = 0; i < 3 && l1; i++) { if(letter < 0) letter = fletter(d1.v[i], -1); if(letter < 0) letter = fletter(p1.v[i], -1); }
+    for(int k = 0; l1 && k < q1 + q2 && !(hA && !hB && letter >= 0); k++) {
+        v3_t n = k ? n2 : n1;
+        cx kk = k ? k2 : k1;
+        char const *pn = q2 ? k ? "Line and plane 2" : "Line and plane 1" : "Line and plane";
+        head(pn);
+        if(ab) v3w("AB = B-A = ", d1); else v3w("Direction d = ", d1);
+        v3w("Normal n = ", n);
+        vec_angle("d", "n", d1, n, true, q2 ? k ? "Angle, plane 2=" : "Angle, plane 1=" : "Angle=");
+        cx dn = v3_dot(d1, n), r = sm(cas_expand(c_sub(kk, v3_dot(p1, n)))), T = c_sym(19);
+        if(c_is(dn, 0)) {
+            if(c_is(r, 0)) { fl("A point of the line is in the plane: it lies in it"); answer_text(plab("It is in the plane")); }
+            else { cx v = pt_plane(p1, n, kk, "the plane (any point of the line)"); S->value(plab("Distance="), v); }
+        }
+        else {
+            v3w("A point of the line: ", (v3_t){ { c_add(p1.v[0], c_mul(T, d1.v[0])), c_add(p1.v[1], c_mul(T, d1.v[1])), c_add(p1.v[2], c_mul(T, d1.v[2])) } });
+            cx tv = sm(c_div(r, dn));
+            fw("In the plane: " R0 "+" R1 "t = " R2 ", so t = " R3, v3_dot(p1, n), dn, kk, tv);
+            v3_t m;
+            for(int i = 0; i < 3; i++) m.v[i] = sm(cas_expand(c_add(p1.v[i], c_mul(tv, d1.v[i]))));
+            v3w("They meet at ", m);
+            fa(plab("Meet at "), "(" R0 ", " R1 ", " R2 ")", m.v[0], m.v[1], m.v[2]);
+        }
+        next_part();
+    }
+    if(q1 && q2) {
+        head("The two planes: the angle");
+        v3w("Normal n" S1 " = ", n1);
+        v3w("Normal n" S2 " = ", n2);
+        vec_angle("n" S1, "n" S2, n1, n2, false, "Angle between planes=");
+        next_part();
+        v3_t d = v3_cross(n1, n2), p;
+        bool ok = false;
+        for(int i = 2; i >= 0 && !ok; i--) {        /* a point with one coordinate 0 */
+            int u = (i + 1) % 3, w = (i + 2) % 3;
+            if(c_is(d.v[i], 0)) continue;
+            p.v[i] = c_int(0);
+            p.v[u] = sm(c_div(cas_expand(c_sub(c_mul(k1, n2.v[w]), c_mul(k2, n1.v[w]))), d.v[i]));
+            p.v[w] = sm(c_div(cas_expand(c_sub(c_mul(n1.v[u], k2), c_mul(n2.v[u], k1))), d.v[i]));
+            ok = !cas_error;
+        }
+        if(ok) {
+            head("Their line of intersection");
+            v3w("Direction n" S1 "\xa9n" S2 " = ", d);
+            v3w("A point on both: ", p);
+            fa(plab("Line "), "(" R0 ", " R1 ", " R2 ")", p.v[0], p.v[1], p.v[2]);
+            fa(plab(" + " LAM), "(" R0 ", " R1 ", " R2 ")", d.v[0], d.v[1], d.v[2]);
+            next_part();
+            if(hA) { head("Point A to that line"); cx s, v = pt_line(P, p, d, "the line", &s); fw("= " R0, v); S->value(plab("Distance A to it="), v); next_part(); }
+        }
+    }
+    if(l1 && l2) {
+        head("The two lines");
+        cx L = c_sym(19), M = c_sym(20);
+        int k = letter;
+        for(int i = 0; i < 3; i++) { if(k < 0) k = fletter(d2.v[i], -1); if(k < 0) k = fletter(p2.v[i], -1); }
+        v3w("Line 1: ", (v3_t){ { c_add(p1.v[0], c_mul(L, d1.v[0])), c_add(p1.v[1], c_mul(L, d1.v[1])), c_add(p1.v[2], c_mul(L, d1.v[2])) } });
+        v3w("Line 2: ", (v3_t){ { c_add(p2.v[0], c_mul(M, d2.v[0])), c_add(p2.v[1], c_mul(M, d2.v[1])), c_add(p2.v[2], c_mul(M, d2.v[2])) } });
+        v3_t cr = v3_cross(d1, d2), w = v3_sub(p2, p1);
+        if(v3_zero(cr)) {
+            fl("The directions are multiples: parallel");
+            answer_text(plab("Parallel lines"));
+            cx s, v = pt_line(p1, p2, d2, "line 2 (from line 1)", &s);
+            fw("= " R0, v);
+            S->value(plab("Distance="), v);
+            next_part();
+        }
+        else {
+            cx trip = v3_dot(w, cr);
+            bool meet = c_is(trip, 0);
+            if(!meet && k >= 0) {
+                fl("They meet when the shortest distance is 0:");
+                v3w("d" S1 "\xa9" "d" S2 " = ", cr);
+                fw("(A" S2 "-A" S1 ").(d" S1 "\xa9" "d" S2 ") = " R0 " = 0", trip);
+                cx s = cas_solve(trip, k);
+                cas_work_reset();
+                if(!s || cas_error) return fail("Math ERROR", NULL, fL1);
+                cx v = c_type(s) == C_LIST && c_n(s) ? c_arg(s, 0) : s;
+                fw(R0 " = " R1, c_sym(k), v);
+                fa(plab("They meet when "), R0 " = " R1, c_sym(k), v);
+                for(int i = 0; i < 3; i++) { p1.v[i] = sm(cas_subst(p1.v[i], k, v)); d1.v[i] = sm(cas_subst(d1.v[i], k, v)); p2.v[i] = sm(cas_subst(p2.v[i], k, v)); d2.v[i] = sm(cas_subst(d2.v[i], k, v)); }
+                cr = v3_cross(d1, d2); w = v3_sub(p2, p1); meet = true;
+            }
+            if(meet) {                      /* t from the two equations that fix it */
+                cx tv = 0;
+                for(int i = 0; i < 3 && !tv; i++) if(!c_is(cr.v[i], 0)) { int u = (i + 1) % 3, q = (i + 2) % 3; tv = sm(c_div(cas_expand(c_sub(c_mul(w.v[u], d2.v[q]), c_mul(w.v[q], d2.v[u]))), cr.v[i])); }
+                v3_t m;
+                for(int i = 0; i < 3; i++) m.v[i] = sm(cas_expand(c_add(p1.v[i], c_mul(tv, d1.v[i]))));
+                fw("x, y and z equal: t = " R0, tv);
+                v3w("They meet at ", m);
+                fa(plab("Meet at "), "(" R0 ", " R1 ", " R2 ")", m.v[0], m.v[1], m.v[2]);
+            }
+            else {
+                fl("Not parallel. Shortest distance:");
+                v3w("d" S1 "\xa9" "d" S2 " = ", cr);
+                v3w("A" S2 "-A" S1 " = ", w);
+                cx ln = v3_len(cr), v = sm(c_div(fval(trip) < 0 ? c_neg(trip) : trip, ln));
+                fw("Distance = " FRA("|" R0 "|", R1) " = " R2, trip, ln, v);
+                fl("Not 0, so they do not meet: skew");
+                answer_text(plab("Skew: never meet"));
+                S->value(plab("Shortest distance="), v);
+            }
+            next_part();
+            head("The angle between them");
+            vec_angle("d" S1, "d" S2, d1, d2, false, "Angle between lines=");
+            next_part();
+        }
+    }
+    if(hA && !ab) {
+        if(q1) { head("Point A to the plane"); D1 = pt_plane(P, n1, k1, "the plane"); D1s = sm(cas_expand(c_mul(D1, D1))); S->value(plab(l1 ? "To the plane=" : "Distance="), D1); next_part(); }
+        if(q2) { head("Point A to plane 2"); cx v = pt_plane(P, n2, k2, "plane 2"); S->value(plab("To plane 2="), v); next_part(); }
+        if(l1) { head("Point A to the line"); D2 = pt_line(P, p1, d1, "the line", &D2s); fw("= " R0, D2); S->value(plab(q1 ? "To the line=" : "Distance="), D2); next_part(); }
+        if(q1 && l1 && !cas_error) {
+            cx df = sm(cas_expand(c_sub(cas_together(D1s), cas_together(D2s))));
+            int k = fletter(df, -1);
+            if(k >= 0) {
+                head("The same distance from both");
+                fw(R0 " = " R1, D1, D2);
+                fw("Square: " R0 " = " R1, D1s, D2s);
+                cx tp = whole_poly(cas_top(cas_together(df)), k), s = cas_solve(tp, k);
+                cas_work_reset();
+                fw(R0 " = 0", tp);
+                if(!s || cas_error) return fail("Math ERROR", "No value found", fL1);
+                for(int i = 0; i < (c_type(s) == C_LIST ? c_n(s) : 1); i++) {
+                    cx v = c_type(s) == C_LIST ? c_arg(s, i) : s;
+                    if(!c_free_of(v, S_I)) continue;
+                    fw(R0 " = " R1, c_sym(k), v);
+                    fa(plab("Equidistant: "), R0 " = " R1, c_sym(k), v);
+                }
+            }
+            else if(c_is(df, 0)) answer_text(plab("Equidistant"));
+        }
+    }
+    if(part == before) return fail("Missing Value", "Two of them: a line and a plane,\na point and a line, ...", 0);
+    return !cas_error || fail("Math ERROR", NULL, 0);
+}
