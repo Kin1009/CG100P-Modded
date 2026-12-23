@@ -3922,6 +3922,7 @@ static bool t_ladder(A, uint8_t const *ch)
 #include "x_further.h"              /* V110FMPURE */
 #include "x_further2.h"
 #include "x_fmech.h"                /* V110FMMECH */
+#include "x_fmech3.h"
 #include "x_fmech2.h"
 
 bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s,

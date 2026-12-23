@@ -23,7 +23,7 @@ enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_PARTS, XS_S
        XS_FSUM, XS_FCIS, XS_FMAC, XS_FROOTS, XS_FDE, XS_FSYS, XS_FINT, XS_FDM, XS_FHYP,
        /* V110FMMECH: Further Maths mechanics (x_fmech.h, x_fmech2.h) */
        XS_MDIM, XS_MCOL, XS_MOBL, XS_MWALL, XS_MIMP, XS_MPOW, XS_MWE, XS_MBLK, XS_MHC, XS_MVC, XS_MCOMP, XS_MCOMC, XS_MTOP, XS_MPT, XS_MCPL, XS_MROD, XS_MIPL,
-       XS_MSPR, XS_MSHM, XS_MVEC, XS_MVF, XS_MSAY,
+       XS_MSPR, XS_MSHM, XS_MVEC, XS_MVF, XS_MPEG, XS_MAIR, XS_MSAY,
        /* V110EDEXCEL: only Edexcel's specification asks these: listed and found with that board only (xs_shown) */
        XS_NAPPROX, XS_LADDER, XS_N };
 int xs_shown(void);     /* how many of them the exam board has */
