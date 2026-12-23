@@ -51,6 +51,9 @@ o = ev.get('other', [])
 check('keys-other', o and o[-1][0] < 1100 and len([e for e in o if e[0] >= 1000]) == 1, 'another key ends the hold: %s' % [e[0] for e in o])
 d, f = gaps('down'), gaps('offdown')
 check('keys-arrows', d and 500 <= d[0] <= 516 and min(d) >= 16 and len(d) > len(f) > 45, 'DOWN as before: 500 ms, 50 ms, and faster with the extras: %d and %d in 3 s' % (len(d), len(f)))
+l = ev.get('left', [])
+check('keys-left', len(l) > 20 and l[0][1] == 500 and all(0 < e[1] <= 50 and e[2] == max(0, e[1] - 10) and 0 <= n[0] - (e[0] + e[1]) < 17 for e, n in zip(l[1:], l[2:])) and at('gone') == [-1],
+      'ms until the next repeat: 500 after the press, then until the next key; -1 once it is let go: %s, %s' % (l[:3], at('gone')))
 
 # 2. the simulator --------------------------------------------------------------------------------------
 def run(app, keys, env=None, vanilla=False):

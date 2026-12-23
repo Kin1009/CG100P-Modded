@@ -211,6 +211,14 @@ void key_hold_on(void)
     g_held_on = true;
 }
 
+/* V200GLIDE (cg.h) */
+int key_repeat_left(void)
+{
+    if(g_rep_code < 0 || !in(g_now, g_rep_code)) return -1;
+    int left = (int)(g_rep_at - cg_ms());
+    return left > 0 ? left : 0;
+}
+
 uint32_t key_last_at;
 int key_held_ms(void)
 {

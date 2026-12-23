@@ -179,6 +179,9 @@ bool key_repeat(int code);
    how long (ms) that key has been held since it went down; 0 for a fresh
    press. Graph&Table pans further the longer an arrow is held. */
 int key_held_ms(void);
+/* V200GLIDE: ms until the repeat of the key being held is due (0: it is due), -1: no key is repeating, or it was let go
+   (as key_fresh_down() or keys_update() last saw it). What a program does for show between two repeats ends in that time */
+int key_repeat_left(void);
 extern uint32_t key_last_at;     /* V110FIXES: cg_ms() of the last press (0: none) */
 /* Code of a key that was just pressed, or -1. */
 int key_any_pressed(void);
