@@ -10,7 +10,7 @@ enum { BOARD_AQA, BOARD_EDEXCEL, NBOARDS };
 #define BOARD_LIST "AQA\nEdexcel"           /* the names, in that order (settings.c's list) */
 
 /* tools/sheets.c's texts, in its order */
-enum { SH_AQA_BOOK, SH_KNOW, SH_GCSE, SH_EDX_BOOK };
+enum { SH_AQA_BOOK, SH_KNOW, SH_GCSE, SH_EDX_BOOK, /* (3 tables) */ SH_LDS = 7, SH_WORDS };
 
 typedef struct {
     char const *name;

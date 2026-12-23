@@ -424,6 +424,9 @@ void cat_hint_draw(int h, int arg, int x0, int y0, int w)
         }
     }
     else if(more) snprintf(t, sizeof t, "%s", name ? name : "");
+    else if(board()->edx && arg == na && strstr(name = item_label(cat_help_item[h]), "CD(") && strncmp(name, "Inv", 3)
+            && (strstr(name, "Binomial") || strstr(name, "Poisson") || strstr(name, "Geo") || strstr(name, "geo")))
+        snprintf(t, sizeof t, "One more is right: lower, upper, then the rest");     /* (BinomialCD(3,8,20,0.4): P(3 to 8)) */
     else snprintf(t, sizeof t, "Too many values: it takes %d", na);
     /* NOV4FIX2: solve()'s equation once something is typed: where Casio keeps > < \x12 \x10 and |x| (AQA Jun20 Q4b, Q8b) */
     if(arg == 0 && cat_hint_typed && !strcmp(item_label(cat_help_item[h]), "solve()"))
@@ -2496,6 +2499,25 @@ static char const *const solve_keys[XS_N] = {
     /* V110EDEXCEL */
     [XS_NAPPROX] = "normal approximation approximate binomial continuity correction",
     [XS_LADDER] = "ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning",
+    /* (the words these types are known by; a new type has to have a row) */
+    [XS_VENN] = "venn diagram circles region regions letters events independent conditional probability greatest least",
+    [XS_TABLE] = "two way table venn diagram complete percentage percent events classification",
+    [XS_BOTH] = "two normals both normal independent assumption proportion multiply",
+    [XS_PROFIT] = "expected profit income cost sold price",
+    [XS_JOINT] = "discrete distribution spinner same constant model show",
+    [XS_HIST] = "histogram frequency density bar bars area estimate",
+    [XS_HCURVE] = "histogram curve model area limitation frequency polygon constant",
+    [XS_STAGES] = "speed velocity time graph stages accelerates decelerates constant speed deceleration distance race journey",
+    [XS_VLINE] = "vector vectors point line parallel extended produced segment lies",
+    /* EDXALG */
+    [XS_IMAGE] = "transformation transformations image point coordinates lies curve maps mapped sketch",
+    [XS_FUNC] = "function functions composite inverse domain range fg gf",
+    [XS_FIT] = "model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable",
+    [XS_CROSS] = "range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation",
+    [XS_TERMS] = "geometric arithmetic sequence series terms k common ratio difference sum infinity converges",
+    [XS_RECUR] = "recurrence relation sequence next term periodic k u defined",
+    [XS_LOGS] = "logs log logarithm logarithms laws terms base simplify",
+    [XS_PROOF] = "prove proof contradiction even odd irrational primes infinitely integers",
 };
 static int solve_score1(int t, char const *q)
 {

@@ -395,10 +395,12 @@ static bool cfg_whole(cfg_t const *c, int got)
 {
     return got == (int)sizeof(cfg_t) && c->magic == CFG_MAGIC && c->version == CFG_VERSION && c->sum == checksum(c);
 }
+static bool board_edx(void) { return board()->edx; }      /* EDXALG */
 
 void calc_load_settings(void)
 {
     cas_index_on = index_form_on;
+    cas_edx = board_edx;
     memcpy(set_v, factory, SI_COUNT);
     set_v[SI_ANGLE] = settings_default_angle;
     set_v[SI_LOWER] = settings_default_lower;

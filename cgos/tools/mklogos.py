@@ -22,11 +22,12 @@ COLOURS = 32
 names = []
 for g in ('q*', 'e*', 'd*', 'home-*', 'link-*'):
     names += sorted(os.path.basename(p)[:-4] for p in glob.glob(os.path.join(ROOT, 'assets/logos', g + '.png')))
-assert [n[0] for n in names] == ['q'] * 38 + ['e'] * 7 + ['d'] * 2 + ['h'] + ['l'] * 6, names
+assert [n[0] for n in names] == ['q'] * 55 + ['e'] * 7 + ['d'] * 2 + ['h'] + ['l'] * 6, names
 
 def rgb565(a):
     a = np.clip(np.round(a), 0, 255).astype(int)
-    return ((a[:, 0] >> 3) << 11) | ((a[:, 1] >> 2) << 5) | (a[:, 2] >> 3)
+    c = ((a[:, 0] >> 3) << 11) | ((a[:, 1] >> 2) << 5) | (a[:, 2] >> 3)
+    return np.where((c < 0x0100) & (c & 0x1f == 0), 0, c)      # (theme.h's tags are near-blacks: no picture may have one)
 
 def merged(x):
     """the pixels' (normal, selected) colours as at most COLOURS of them, and each pixel's: the two that cost

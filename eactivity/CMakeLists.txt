@@ -13,7 +13,7 @@ cg100_addin(TARGET eact FILE "EACT.g3a" NAME "eActivity" GIAC ROM 3
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
   # as cgos: the text of these files and of all that is link-time optimised is kept deflated, and unpacked before
   # main() (cgos/src/coldstr.c, a constructor)
-  COLD x_eqx.c x_statnotes.c x_basen.c cas_cmd.c catalog.c x_solve.c help.c DEFLATE ../cgos/tools/deflate.py
+  COLD x_eqx.c x_statnotes.c x_basen.c cas_cmd.c catalog.c x_solve.c x_mech.c x_alg.c help.c DEFLATE ../cgos/tools/deflate.py
   SOURCES src/main.c ${EACT_SOURCES})
 target_include_directories(eact PRIVATE "${CGOS}")
 # as cgos: the active theme's palette goes on the way to the display (theme.c)
