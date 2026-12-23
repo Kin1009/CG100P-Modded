@@ -13,7 +13,7 @@ asks for it. Tables do hold addresses (of functions, of other tables): nothing i
 those get their real length, for they are the last of .rodata, and the check of the second link covers them.
 Those that SHARE names are linked to the same address, each in a section of its own (.late_name). Once their bytes are packed
 the sections come out of the ELF file (fxsdk's objcopy drops only .bss and .gint_bss by itself)."""
-import importlib.util, os, re, subprocess, sys, zlib
+import importlib.util, os, re, subprocess, sys
 dfl, cmd = sys.argv[1], sys.argv[2:]
 if '-o' not in cmd: sys.exit(subprocess.call(cmd))
 out = cmd[cmd.index('-o') + 1]
@@ -82,8 +82,7 @@ if lto and start_unit() != open('cold_unit.txt').read():
 if lto and (start_unit() != open('cold_unit.txt').read() or b'UUUUUUUUUU' in raw[''] or b'810A\0' in raw['']):
     os.remove(out)
     sys.exit("coldlink: gint's start reads text that is not unpacked yet")
-z = {n: (len(b), deflate.pack(b)) for n, b in raw.items()}
-for n, (_, packed) in z.items(): assert zlib.decompress(packed) == raw[n]
+z = {n: (len(b), (deflate.pack64 if n else deflate.pack)(b)) for n, b in raw.items()}        # (both check what they give)
 if link(z) != raw:
     os.remove(out)
     sys.exit('coldlink: the text or the tables moved between the two links')

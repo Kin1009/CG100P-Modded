@@ -25,3 +25,24 @@ def pack(raw):
             best = min(best, b'\x78\xda' + g[at:-8] + struct.pack('>I', zlib.adler32(raw)), key=len)
     assert zlib.decompress(best) == raw
     return best
+
+def pack64(raw):
+    """for the late packs, which only our own zinflate_late unpacks: Deflate64 (matches from 64 KB back, not 32) if that is smaller,
+    marked by 9 in the first byte."""
+    raw = bytes(raw)
+    best = pack(raw)
+    exe = shutil.which('7z') or shutil.which('7za')
+    if not exe or len(raw) < 32768: return best
+    with tempfile.TemporaryDirectory() as t:
+        src = os.path.join(t, 'raw')
+        open(src, 'wb').write(raw)
+        for fb in (64, 128, 192, 257):
+            z = os.path.join(t, '%d.zip' % fb)
+            subprocess.run([exe, 'a', '-tzip', '-mm=Deflate64', '-mx=9', '-mfb=%d' % fb, '-mpass=15', z, src], check=True, stdout=subprocess.DEVNULL)
+            b = open(z, 'rb').read()
+            if struct.unpack_from('<H', b, 8)[0] != 9: continue                 # (kept some other way)
+            n, x = struct.unpack_from('<2H', b, 26)
+            size = struct.unpack_from('<I', b, b.index(b'PK\1\2') + 20)[0]
+            assert subprocess.check_output([exe, 'e', '-so', z]) == raw
+            best = min(best, b'\x79\x18' + b[30 + n + x:30 + n + x + size] + struct.pack('>I', zlib.adler32(raw)), key=len)
+    return best
