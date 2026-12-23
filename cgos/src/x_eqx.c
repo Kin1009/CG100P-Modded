@@ -600,7 +600,7 @@ static form_t const sforms[XS_N] = {
         { "y when x=", F_NUM, D_NONE, 1, "Then, if asked: a value from the\nanswer", "(if asked)" },
         { "x when y=", F_NUM, D_NONE, 1, NULL, "(if asked)" } } },
     [XS_RATES] = { "Connected Rates of Change", "Connected Rates", 4, (field_t const[]){
-        { "y=", F_EXPR, D_NONE, 0, "y in terms of x: V=4" DIV "3" PI "r" CUBE "\nis y=4" DIV "3" PI "x" CUBE " (y is V, x is r)", NULL },
+        { "y=", F_EXPR, D_NONE, 0, "y: with its letter, 4" DIV "3" PI "r" CUBE "\nor V=4" DIV "3" PI "r" CUBE ". A tank with a flat\nbase: V=base area\xa9" "h", NULL },
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the rate the question\ngives", "dy/dt|dx/dt" },
         { "Rate=", F_EXPR, D_NONE, 0, "Rate: its value, e.g. 5", NULL },
         { "At x=", F_NUM, D_NONE, 1, "At x: the moment asked\n(empty: in terms of x)", "(empty: in terms of x)" } } },

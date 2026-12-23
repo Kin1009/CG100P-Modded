@@ -1968,6 +1968,23 @@ no: cas_error = e0;
     return r;
 }
 
+/* EDXFIX9: x=root(2x+5) to x^2-2x-5=0: one side is the root, the other has none: square both */
+static int showthat_root(cx l, cx r)
+{
+    int e0 = cas_error, i = has_half(c_arg(l, 0)) ? 0 : 1;
+    cx S = cas_simplify(c_powi(c_arg(l, i), 2)), O = c_powi(c_arg(l, 1 - i), 2), k = 0;
+    if(has_half(c_arg(l, i)) && !has_half(c_arg(l, 1 - i)) && !cas_error && !has_half(S))
+        k = cas_simplify(c_div(cas_expand(c_sub(S, O)), cas_expand(c_sub(c_arg(r, 0), c_arg(r, 1)))));
+    bool ok = k && !cas_error && !c_is(k, 0);
+    for(int q = 0; q < S_PI; q++) ok = ok && c_free_of(k, q);
+    cas_error = e0;
+    if(!ok) return -1;
+    cas_work("Start:", l);
+    cas_work("Square both sides:", c_rel(R_EQ, i ? O : S, i ? S : O));
+    cas_work("Rearrange:", r);
+    cas_work("As required", 0);
+    return 1;
+}
 int cas_showthat(cx l, cx r, int s, double *where)
 {
     int w00 = cas_work_n();
@@ -1988,7 +2005,8 @@ int cas_showthat(cx l, cx r, int s, double *where)
         }
         if(cas_error || letters || c_is(k, 0)) {
             cas_error = e0;
-            int v = showthat_rearrange(l, r);                   /* V110MATHS1 */
+            int v = showthat_root(l, r);
+            if(v < 0) v = showthat_rearrange(l, r);             /* V110MATHS1 */
             if(v < 0) v = showthat_logs(l, r);                  /* PFIX1 */
             return v >= 0 ? v : showthat_ln_product(l, r, s);
         }
@@ -3012,6 +3030,7 @@ static struct {
     bool piece[RG_N];               /* f defined between node i and i+1 */
     ivl_t out[2 * RG_N]; int nout;  /* the range */
     ivl_t dom[RG_N]; int ndom;      /* the domain (within a..b) */
+    bool many;                      /* two pieces share values: not one-to-one */
 } RG;
 static void rg_domain_line(char const *label);
 static bool rg_was;                 /* EDXALG: AQA's inverse and composite keep their lines: no range where there was none */
@@ -3240,6 +3259,10 @@ static bool rg_run2(cx f, int s, cx a, cx b)
         RG.dom[nd++] = (ivl_t){ RG.x[i], RG.x[i], RG.xv[i], RG.xv[i], true, true };
     }
     if(!no) return rg_fail(a || b ? "f is undefined from From to To" : "f is undefined for every x");
+    for(int i = 0; i < no; i++) for(int j = 0; j < i; j++) {
+        double t = fmin(RG.out[i].hv, RG.out[j].hv), l = fmax(RG.out[i].lv, RG.out[j].lv);
+        if(t > l && !rg_same(t, l)) RG.many = true;
+    }
     RG.nout = ivl_merge(RG.out, no);
     RG.ndom = ivl_merge(RG.dom, nd);
     return true;
@@ -3380,6 +3403,12 @@ static void rg_summary(char const *fname, char const *sname, bool ends_given)
     }
 }
 
+/* EDXFIX9: two x between a and b give one value (sin x with no end: round and round) */
+bool cas_many_to_one(cx f, int s, cx a, cx b)
+{
+    if(rg_run(f, s, a, b)) return RG.many;
+    return !(a && b) && cas_has_trig(f, s) && fabs(f_at(f, s, 1e6)) < 1e4;
+}
 /* f's range for a <= x <= b (0: no end that way). 0 when there is none (cas_range_why says why) */
 cx cas_fnrange(cx f, int s, cx a, cx b)
 {
@@ -4545,6 +4574,10 @@ cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
 {
     double sv[S_COUNT], x = cas_eval(x0, NULL);
     for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
+    if(c_type(g) == C_REL) {                            /* EDXFIX9: x=sqrt(2x+5), as printed */
+        if(c_cmp(c_arg(g, 0), c_sym(s))) return 0;
+        g = c_arg(g, 1);
+    }
     if(!isfinite(x) || n < 1 || n > 30) return 0;
     cx vals[31];
     int k = 0;
@@ -4571,7 +4604,7 @@ cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
     cx d = cas_simplify(cas_diff(g, s));
     cas_work("g'(x)=", d);
     sv[s] = x;
-    double gd = cas_eval(d, sv);
+    double gd = k > n ? cas_eval(d, sv) : NAN;           /* (it stopped: nothing to say of where it goes) */
     if(isfinite(gd)) {
         cas_work("g' at the last value=", c_flt(gd));
         cas_work(fabs(gd) < 1 ? "|g'|<1 there: it converges" : "|g'|>1 there: it diverges (try another rearrangement)", 0);

@@ -260,6 +260,7 @@ extern double cas_dt_from, cas_dt_to;   /* G7: and P(From<=X<=To) after k (NAN: 
 extern int cas_dt_strict;              /* ... bit 0: From<X, bit 1: X<To */
 extern int cas_dt_step, cas_dt_sum;    /* ... its Working lines the Result shows: X<5 as X<=4, the probabilities added (-1: none) */
 cx cas_cpdf(cx f, int sym, cx a, cx b);                /* continuous pdf on [a,b]: k, E, Var, median */
+bool cas_many_to_one(cx f, int sym, cx a, cx b);        /* EDXFIX9: it has no inverse on [a, b] */
 cx cas_fnrange(cx f, int sym, cx a, cx b);             /* least <= f(x) <= greatest on [a, b]; 0 if not continuous */
 cx cas_firstp(cx f, int sym);
 /* NOV2FIX3: Equation > Lines and Points (cas_lines.c). p: Point A, B ((x,y) lists or 0); l: Line 1, 2 (equations in x

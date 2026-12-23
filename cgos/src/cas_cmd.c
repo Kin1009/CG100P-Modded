@@ -2363,6 +2363,7 @@ static void put_taught_(cursor_t *c, int i)
             cas_show(v, e);
             /* (after "=", ",", ":" or "(" a value needs no brackets unless it is raised to a power) */
             bool sep = !last || last == '=' || last == ',' || last == ':' || last == '(' || last == '|';     /* PFIX3: |-3pi| */
+            if(c_type(v) == C_ADD && (*t == '(' || (unsigned char)*t == 0xA9)) sep = false;     /* EDXFIX9: = (1+ln 2)(x-2) */
             bool br = ref_brackets(v, *t == 4) && (*t == 4 || !sep) && !(slot_was && (*t == 2 || *t == 3));
             last = 'a';
             if(br) m2_insert_char(c, '(');

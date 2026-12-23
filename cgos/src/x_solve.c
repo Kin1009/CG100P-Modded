@@ -5655,7 +5655,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_TRIANGLE: ok = tri_area_given(a) ? t_triarea(a) : t_mech(a, 15, map_tri, 7); break;
     case XS_SECTOR: ok = p3_sector(a) || t_mech(a, 16, map_arc, 7); break;
     case XS_DE: ok = t_de(a + 1, ch); break;           /* (a[0] there: what is in front of the rate) */
-    case XS_RATES: ok = t_rates(a, ch); break;
+    case XS_RATES: ok = e_rates(a, ch); break;         /* EDXFIX9: V=4/3 pi R^3 on both boards (x_ecalc.inc) */
     case XS_MODEL: ok = t_model(a, ch); break;
     case XS_OPT: ok = t_opt(a, ch); break;              /* V110MATHS1 */
     case XS_CIRCLE: map_big = true; ok = t_circle(a, ch); map_big = false; break;

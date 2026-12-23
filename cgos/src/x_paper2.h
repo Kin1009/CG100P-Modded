@@ -254,8 +254,15 @@ static void itv_text(itv_t const *o, int n, char const *x, char *t, int size)
 /* the value f goes to at an end of an interval: finite, or +-infinity */
 static double fn_end(cx f, double e, int side, bool closed)
 {
-    if(closed) return fx_at(f, e);
     double v[3];
+    if(closed) {
+        v[0] = fx_at(f, e);
+        if(isnan(v[0]) && isfinite(e)) {                /* EDXFIX9: root(x^2-3) at root 3, a hair below 0: from just inside */
+            double h = side * -1e-10;
+            v[0] = 2 * fx_at(f, e + h) - fx_at(f, e + 4 * h);
+        }
+        return v[0];
+    }
     for(int k = 0; k < 3; k++) v[k] = isfinite(e) ? fx_at(f, e - side * (k == 0 ? 1e-3 : k == 1 ? 1e-5 : 1e-7)) : fx_at(f, side * (k == 0 ? 1e2 : k == 1 ? 1e4 : 1e6));
     if(!isfinite(v[2])) { if(!isfinite(v[1])) return isfinite(v[0]) && fabs(v[0]) > 1e6 ? (v[0] > 0 ? INFINITY : -INFINITY) : NAN; v[2] = v[1] + (v[1] - v[0]); if(fabs(v[1]) > 1e6) return v[1] > 0 ? INFINITY : -INFINITY; }
     if(isfinite(e) ? fabs(v[2]) > 100 * (1 + fabs(v[0])) || (fabs(v[2]) > fabs(v[1]) + 1 && fabs(v[1]) > fabs(v[0]) + 1) : fabs(v[2] - v[1]) > 0.3 * fabs(v[1] - v[0]) + 1e-9 && fabs(v[2]) > fabs(v[1])) return v[2] > 0 ? INFINITY : -INFINITY;
@@ -1326,6 +1333,10 @@ static bool t_factor(A)
             else { fw("This is not 0, so " R0 " is not a factor. The remainder is " R1, fa1[i], eq[i]); an("Not a factor"); S->value("Remainder=", eq[i]); return true; }
         }
     }
+    /* EDXFIX9: 0 = 0 is true whatever the letters are (x^3-A^2x and x-A) */
+    if(nl && n == 2 && c_is(eq[0], 0)) { eq[0] = eq[1]; n = 1; }
+    if(nl && n == 2 && c_is(eq[1], 0)) n = 1;
+    if(nl && c_is(eq[0], 0)) { answer_p("Every value works"); line("True whatever the letter is", false); return true; }
     if(nl > n) {
         cx d = eq[0];
         if(n == 2) return fail("Math ERROR", "Too many letters for two factors", 0);
