@@ -1233,6 +1233,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 if(r && !cas_error) { r = cas_simplify(r); cas_work(i == 1 ? "Differentiate again: d\xe5\xc2y/dx\xe5\xc2=" : "Differentiate again:", r); }
             }
             if(r && !cas_error && c_type(a) != C_ADD) r = cas_exp_collect(cas_top_common(cas_one_fraction(r), v));     /* CQ1: a quotient's answer as one fraction; WA1: its top factorised */
+            if(r && !cas_error && v >= 0 && cas_edx && cas_edx() && c_type(a) != C_ADD) r = cas_root_cancel(r, v);     /* EDXFIX2 */
             if(r && !cas_error && v >= 0) r = cas_log_tidy(r, v);     /* V110FMPURE: 10-10 ln(200/(200-x)), not over (200-x)^2 */
             break; }
         case OP_SMALLANGLE: {
@@ -1563,7 +1564,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                             : op == OP_VPLANE ? "vplane(P, Q, R)" : "vdist(point, line point, line direction)";
             if(ne != need) { *code = EV_MATH; ev_reason = use; return true; }
             int kind = 0;
-            if(op == OP_VANGLE) r = cas_vangle(a, e[0]);
+            if(op == OP_VANGLE) {
+                r = cas_vangle(a, e[0]);
+                if(r && cas_vangle_other > 0) snprintf(cas_note, sizeof cas_note, "If a=AB, b=BC: angle ABC=%.2f\x9c", cas_vangle_other);
+            }
             if(op == OP_VMEET) r = cas_vmeet(a, e[0], e[1], e[2], &kind);
             if(op == OP_VPLANE) r = cas_vplane(a, e[0], e[1]);
             if(op == OP_VDIST) r = cas_vdist(a, e[0], e[1]);

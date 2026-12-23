@@ -644,6 +644,29 @@ static bool t_fit(char const (*a)[200], uint8_t const *ch)
         if(fa && !cas_error && c_cmp(fa, mf) && c_type(fa) == C_MUL) { cas_work("Factorised:", eq_of(c_sym(dep), fa)); }
         cas_error = e0;
     }
+    cx qc[3];
+    if(mf && cas_poly(mf, ind, qc, 2) == 2 && number(qc[0]) && number(qc[1]) && number(qc[2])) {
+        /* EDXFIX2: a height's or a path's greatest value, and where it is 0: the ground (9MA0/01 Oct21 Q12b) */
+        bool mx = val(qc[2]) < 0, fl = dec || c_has_float(mf);
+        cx x0 = cas_simplify(c_div(c_neg(qc[1]), c_mul(c_int(2), qc[2]))), y0 = cas_simplify(cas_subst(mf, ind, x0)), z[4];
+        if(fl) { x0 = c_flt(val(x0)); y0 = c_flt(val(y0)); }
+        xa_head(mx ? "Its greatest value, and where it is 0" : "Its least value, and where it is 0");
+        W("At the turning point", FR "d" R0 DN "d" R1 OUT " = " R2 " = 0", c_sym(dep), c_sym(ind), cas_simplify(cas_diff(mf, ind)));
+        W("", R0 " = " R1 ", " R2 " = " R3, c_sym(ind), x0, c_sym(dep), y0);
+        W(mx ? "Greatest: " : "Least: ", R0 " = " R1, c_sym(dep), y0);
+        xa_ans(mx ? "Greatest: " : "Least: ", eq_of(c_sym(dep), y0));
+        xa_ans("at ", eq_of(c_sym(ind), x0));
+        int nz = cas_error ? 0 : roots_of(mf, ind, z, 4);
+        W("On the ground, or on the axis:", R0 " = 0: " R1 " = 0", c_sym(dep), mf);
+        if(nz < 1) T("No real roots: it is never 0");
+        for(int i = 0; i < nz; i++) {
+            char h[60], dt[40];
+            num(val(z[i]), 6, dt, sizeof dt);
+            snprintf(h, sizeof h, R0 " = " R1 "%s%s", number(z[i]) && !c_has_float(z[i]) && val(z[i]) != round(val(z[i])) ? " = " : "", number(z[i]) && !c_has_float(z[i]) && val(z[i]) != round(val(z[i])) ? dt : "");
+            W("", h, c_sym(ind), z[i]);
+            xa_ans(i ? "or " : "It is 0 at ", eq_of(c_sym(ind), z[i]));
+        }
+    }
     if(type == 2 && ntp == 2) {
         /* its sketch: f'(x)<0 between the maximum and the minimum; y=k meets it once outside their y values */
         int mx = val(tp[0][1]) > val(tp[1][1]) ? 0 : 1;

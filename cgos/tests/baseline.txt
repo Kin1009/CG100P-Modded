@@ -177,4 +177,4 @@ v110maths3test 80 80
 v110maths2test 119 119
 wronganstest 137 137
 edxsearchtest 1334 1334
-edxfix2test 109 109
+edxfix2test 152 152
