@@ -10,6 +10,7 @@
 #include "elog.h"
 #include "homesearch.h"
 #include "mytheme.h"
+#include "country.h"
 
 bool os_full_screen;
 int os_backlight;
