@@ -1594,7 +1594,7 @@ over:
         graph_label(left[i] ? fit_x(cx - 8 - w, w) : beside(cx, 8, w), cy + at[i], t);
     }
     if(gt_split_live) (gt_split_right ? gt_split_right : gt_split_rhs)();       /* V1APPS3: the table at the right of the half window */
-    if(!gt_no_tabs) {
+    if(!gt_no_tabs && !work_halted()) {      /* (measured: a graph that was stopped has no tab bar yet) */
         drect(FR_X, FR_Y + TABS_ROW - 1, FR_X + FR_W - 1, FR_Y + TABS_ROW - 1, OS_WHITE);
         if(gt_tabs_draw) gt_tabs_draw();     /* V110CONIC */
         else os_tabs(gt_split_live || gt_points_mode ? &img_gt_tabs_table : &img_gt_tabs_graph);

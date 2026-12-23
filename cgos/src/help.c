@@ -92,7 +92,7 @@ static char const *const help_page[] = {
     "UP highlights an old line. LEFT or RIGHT puts the cursor in it.",
     "Change it, press EXE: that line and every line under it are worked out again.",
     "BACK undoes the change.",
-    "UP to a calculation or an answer, then OK or EXE: it is copied into the new line. (SETTINGS, EXE on Old Calculation: Copy, or Work Out Again as Casio does.)",
+    "UP to a calculation or an answer, then OK or EXE: it is copied into the new line. (SETTINGS, Old Calculations: Copy, or Work Out Again as Casio does.)",
     "SHIFT 0 on it: Copy. SHIFT . pastes it in any app.",
     "AC on an empty line asks before it clears the history.",
     "#Calculate: commands",

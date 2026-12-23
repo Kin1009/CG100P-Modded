@@ -1147,7 +1147,7 @@ bool g3_make(void (*under)(void))
     int err = g3_sample(progress), how = work_end();
     if(how) {                           /* V200STOP (measured): Break over the View Window, then the Function tab */
         if(!err) g3_free();
-        work_break(how, under);
+        work_break(how, behind_error);
         return false;
     }
     if(err) { popup_message(ev_message(err), NULL, behind_error); return false; }

@@ -55,7 +55,7 @@ bool cas_init(int nodes, int kids, int nums)
    caller gives up at. Whoever began the work says "Break" and drops what comes back */
 extern uint8_t work_on __attribute__((weak));
 bool work_look(void) __attribute__((weak));
-#ifdef M2_HOST
+#ifndef __sh__
 #define STOPPED() (work_look && work_on && work_look())
 #else
 #define STOPPED() (work_on && work_look())
@@ -85,6 +85,7 @@ void cas_reset(void)
 {
     if(!N && !cas_init(0, 0, 0)) return;
     nn = 1; nk = 0; nq = 0;
+    N[0] = (cnode){ .type = C_NUM };        /* "no expression" (0) reads as a number, whatever was in the memory (V200STOP) */
     cas_gen++;
     cas_error = CAS_OK;
     cas_why = NULL;

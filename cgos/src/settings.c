@@ -125,7 +125,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_OFFTIME]    = { "Auto Power Off", NULL, T_VALUE },         /* V200BOOT: not rows (powertime.c) */
     [SI_DIMTIME]    = { "Backlight", NULL, T_VALUE },
     [SI_CASIOTIMES] = { "Casio's times", NULL, T_VALUE },
-    [SI_OLDEXE]     = { "EXE on Old Calculation", "Copy\nWork Out Again=Redo", T_LIST },     /* V200STOP */
+    [SI_OLDEXE]     = { "Old Calculations", "Copy\nWork Out Again=Redo", T_LIST },     /* V200STOP */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -849,7 +849,7 @@ static srow_t const sys_rows[] = {
     { "Animation Speed", "Display Settings", "animations transition motion", W_CG, SP_DISPLAY, SI_ANIMSPEED },    /* V200ANIM */
     { "Start-up", "Display Settings", "startup animation animations transition motion effect effects boot", W_CG, SP_DISPLAY, SI_STARTANIM },
     { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
-    { "EXE on Old Calculation", "Calculate Settings", "copy history redo repeat rerun again work out old line", W_CG, SP_CALC, SI_OLDEXE },   /* V200STOP */
+    { "Old Calculations", "Calculate Settings", "copy history redo repeat rerun again work out", W_CG, SP_CALC, SI_OLDEXE },   /* V200STOP */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },

@@ -22,7 +22,7 @@ static int fail;
 /* V200STOP: AC (os.h work_stop): every product asks. A stopped line gives no number */
 extern uint8_t work_on __attribute__((weak));
 _Bool work_look(void) __attribute__((weak));
-#ifdef M2_HOST
+#ifndef __sh__
 #define STOPPED() (work_look && work_on && work_look())
 #else
 #define STOPPED() (work_on && work_look())

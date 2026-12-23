@@ -1052,8 +1052,10 @@ static void theme_check(uint16_t const *raw, uint16_t const *shown)
     fclose(f);
 }
 
+static void sim_work_log(void);
 static void dump(void)
 {
+    sim_work_log();
     settings_flush();       /* V101FIX: what a pause, the off or leaving would write (settings.c) */
     /* SIM_HASHLOG=<file>: a line per run, the keys and a number made from the
        frame (tests/costtest.py --suites compares two runs of every suite) */
@@ -1566,13 +1568,15 @@ long long sim_instructions(void)
     return v;
 }
 /* V200STOP: SIM_STOPAT=N[:W[:off]]: AC at the N-th look of the W-th work (0 or none given: every one; "off": SHIFT AC);
-   SIM_LOOKUS=US: a look takes that long (the clock stands still otherwise); SIM_WORKLOG=1: each work's looks */
+   SIM_LOOKUS=US: a look takes that long (the clock stands still otherwise); SIM_WORKLOG=1: "WORKON n" as a work begins and "WORK n looks" once the next one does or the run ends */
 static long work_n, work_looks;
+static void sim_work_log(void) { if(work_n && getenv("SIM_WORKLOG")) fprintf(stderr, "WORK %ld %ld\n", work_n, work_looks); }
 void sim_work_begin(void)
 {
-    if(work_n && getenv("SIM_WORKLOG")) fprintf(stderr, "WORK %ld %ld\n", work_n, work_looks);
+    sim_work_log();
     work_n++;
     work_looks = 0;
+    if(getenv("SIM_WORKLOG")) fprintf(stderr, "WORKON %ld\n", work_n);
 }
 void sim_work_look(void)
 {

@@ -1595,6 +1595,31 @@ static int gather_g(graph_t const *g, char const **why)
 
 static sm_one_t one, two;
 
+/* V200STOP: the last fit is kept: a graph draws it again after every key, and SinReg's over long lists takes many seconds */
+static bool fit(int type, int n, double const *x, double const *y, double const *f, sm_reg_t *g)
+{
+    static sm_reg_t kept;
+    static uint32_t of;
+    uint32_t h = 2166136261u + type * 64u + n;
+    double const *a[] = { x, y, f };
+    for(int k = 0; k < 3; k++) {
+        for(int i = 0; a[k] && i < n; i++) {
+            uint32_t w[2];
+            memcpy(w, &a[k][i], sizeof w);
+            h = (h ^ w[0]) * 16777619u; h ^= h >> 15;
+            h = (h ^ w[1]) * 16777619u; h ^= h >> 15;
+        }
+    }
+    if(!h) h = 1;
+    if(h != of) {
+        of = 0;
+        if(!sm_regress(type, n, x, y, f, &kept)) return false;
+        of = h;
+    }
+    *g = kept;
+    return true;
+}
+
 #define Y_EQ "\xe6\xf0="
 #define VX "\x90"
 static char const *const formulas[REG_COUNT] = {
@@ -1669,7 +1694,7 @@ static char const *calculate(void)
         return NULL;
     }
     int t = ctype - C_REG0;
-    if(!sm_regress(t, n, gx, gy, gf, &reg)) return "Math ERROR";
+    if(!fit(t, n, gx, gy, gf, &reg)) return "Math ERROR";
     stat_vars_reg(&reg, t);                          /* ST3 */
     add("a", reg.a);
     add("b", reg.b);
@@ -1988,13 +2013,13 @@ static void pie(int n)
 /* a normal probability plot's points: the data in order in gx, their z in gy */
 static void npp_points(int n)
 {
-    for(int i = 1; i < n; i++) {
+    for(int i = 1; i < n && !work_stop(); i++) {
         double v = gx[i];
         int j = i;
         while(j > 0 && gx[j - 1] > v) { gx[j] = gx[j - 1]; j--; }
         gx[j] = v;
     }
-    for(int i = 0; i < n; i++) gy[i] = sm_invnorm((i + 0.5) / n);
+    for(int i = 0; i < n && !work_stop(); i++) gy[i] = sm_invnorm((i + 0.5) / n);
 }
 
 /* a histogram's classes: hist_width each from hist_start; how many, cnt[] their counts, *top the largest */
@@ -2078,14 +2103,14 @@ static void plot_graph(graph_t const *g)
             if(t == G_XYLINE)
                 for(int i = 1; i < n; i++)
                     line(gcol(gx[i - 1]), grow(gy[i - 1]), gcol(gx[i]), grow(gy[i]), c);
-            for(int i = 0; i < n; i++) mark(gcol(gx[i]), grow(gy[i]), g->mark, c);
+            for(int i = 0; i < n && !work_stop(); i++) mark(gcol(gx[i]), grow(gy[i]), g->mark, c);
             return;
         }
         static int const kind[] = { REG_AXB, REG_MEDMED, REG_QUAD, REG_CUBIC, REG_QUART, REG_LOG,
             REG_EXPE, REG_EXPAB, REG_POWER, REG_SIN, REG_LOGISTIC };
         sm_reg_t r;
         int ty = kind[t - G_LINEAR];
-        if(!sm_regress(ty, n, gx, gy, gf, &r)) return;
+        if(!fit(ty, n, gx, gy, gf, &r)) return;
         int last = 0;
         bool have = false;
         for(int col = PX0; col <= PX1 + 1; col++) {     /* (measured, a fit over the 11 curves: one sample a column) */
@@ -2124,7 +2149,7 @@ static void plot_graph(graph_t const *g)
     }
     if(t == G_NPP) {
         npp_points(n);
-        for(int i = 0; i < n; i++) mark(gcol(gx[i]), grow(gy[i]), g->mark, c);
+        for(int i = 0; i < n && !work_stop(); i++) mark(gcol(gx[i]), grow(gy[i]), g->mark, c);
         return;
     }
     if(t == G_NORMAL) {
@@ -2423,7 +2448,11 @@ static void execute(void)
             }
         }
         if(hist && !hist_setting()) return;
-        if(!sg_auto()) { popup_message("Range ERROR", NULL, draw_form); return; }
+        work_begin();
+        bool fits = sg_auto();
+        int how = work_end();
+        if(how) { work_break(how, draw_form); return; }
+        if(!fits) { popup_message("Range ERROR", NULL, draw_form); return; }
         out_kind = O_GRAPH;
     }
     else {
@@ -2961,7 +2990,12 @@ os_next_t stat_run(void)
     key_wait_release();
     while(1) {
         if(screen == SC_LIST) draw_list();
-        else if(screen == SC_OUT) draw_out();
+        else if(screen == SC_OUT) {
+            work_begin();               /* V200STOP: AC while a graph's points or its curve are worked out: as Distribution's */
+            draw_out();
+            int how = work_end();
+            if(how) { work_break(how, NULL); out_leave(); continue; }
+        }
         else draw_form();
         dupdate();
         stat_offer();
@@ -3153,7 +3187,7 @@ static bool st3_load(int g)
         static int const kind[] = { REG_AXB, REG_MEDMED, REG_QUAD, REG_CUBIC, REG_QUART, REG_LOG,
             REG_EXPE, REG_EXPAB, REG_POWER, REG_SIN, REG_LOGISTIC };
         st3t.ty = kind[t - G_LINEAR];
-        if(!sm_regress(st3t.ty, st3t.n, gx, gy, gf, &st3t.r)) return false;
+        if(!fit(st3t.ty, st3t.n, gx, gy, gf, &st3t.r)) return false;
     }
     if((t == G_BOX || t == G_NORMAL) && !sm_one(gx, gf, st3t.n, &one)) return false;
     if(t == G_NPP) npp_points(st3t.n);

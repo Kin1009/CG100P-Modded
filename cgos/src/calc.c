@@ -3187,7 +3187,7 @@ os_next_t calc_run(void)
             if(k == K_LEFT || k == K_RIGHT) start_edit(sel, k == K_LEFT ? 1 : 0);
             else if(k == K_AC) start_edit(sel, 2);
             else if(k == K_OK || (k == K_EXE && os_extras && sel < 2 * nhist && !set_v[SI_OLDEXE])) {
-                /* V200STOP (Sayer, 23 Dec): EXE too, unless Settings > EXE on Old Calculation says Work Out Again.
+                /* V200STOP (Sayer, 23 Dec): EXE too, unless Settings > Old Calculations says Work Out Again.
                    the OS only puts the highlight out (cgemu, OS 02.20). V110FIXES (Sayer, 21 Dec: "you cant click
                    onto your input to copy it"): with the extras it goes into the input line and the clipboard,
                    as OK on a result does */

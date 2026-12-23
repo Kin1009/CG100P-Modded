@@ -277,13 +277,14 @@ static void curves(double v, bool locus)
 
 static int turn;
 /* false: AC while the curves were worked out (V200STOP): a short tap too */
+static int frame_how;
 static bool frame(int k)
 {
     double v = value_at(k);
     memcpy(gint_vram, page, PAGE);
     work_begin();
     curves(v, false);
-    if(work_end()) return false;
+    if((frame_how = work_end())) return false;
     draw_label();
     if(gt_set.showeq) {
         char n[24], t[32];
@@ -352,14 +353,20 @@ static void play(void)
     gt_nfn = nfn;
     gt_under_draw = NULL;
     gt_status_draw = NULL;
-    if(work_end()) return;
+    int how = work_end();
+    if(how) { work_break(how, behind_error); return; }      /* (measured: over "One Moment Please", then Setup) */
     memcpy(page, gint_vram, PAGE);
     make_label();
     int k = 0, way = 1, trips = 0;
     uint32_t due = cg_ms();
     turn = 0;
+    bool shown = false;
     while(1) {
-        if(!frame(k)) return;
+        if(!frame(k)) {             /* (measured: "Break" before the first graph shows, only the way back once they play) */
+            if(!shown) work_break(frame_how, behind_error);
+            return;
+        }
+        shown = true;
         if(gt_syntax_hit) { popup_message("Syntax ERROR", NULL, behind_error); return; }
         if(!speed) {
             dupdate();

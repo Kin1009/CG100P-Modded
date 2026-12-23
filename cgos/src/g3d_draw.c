@@ -289,7 +289,7 @@ static void edges(int pi, double const *U, double const *V)
         if(ON_MESH(side0)) mesh |= 1;
         if(ON_MESH(side1)) mesh |= 2;
         if(run == 3) strip(pi, m, 0, C(0), C(0), C(1), C(2));
-        if(run == 3) loose[nloose - 1].mesh = 4;          /* (a whole triangle: no rim) */
+        if(run == 3 && nloose) loose[nloose - 1].mesh = 4;          /* (a whole triangle: no rim) */
         strip(pi, m, mesh, C(0), C(run - 1), e0, e1);
         if(n - run == 1) {            /* two corners across from each other */
             find_edge(q->obj, C(2), C(1), e0);

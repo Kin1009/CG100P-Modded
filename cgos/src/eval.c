@@ -523,7 +523,7 @@ static char const *ev_loop;
 /* AC or SHIFT AC while someone waits (busy.c work_stop; the host harnesses have none) */
 extern uint8_t work_on __attribute__((weak));
 bool work_look(void) __attribute__((weak));
-#ifdef M2_HOST
+#ifndef __sh__
 #define STOPPED() (work_look && work_on && work_look())
 #else
 #define STOPPED() (work_on && work_look())
