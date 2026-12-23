@@ -1806,6 +1806,10 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "cuts axis", "area", 0, XS_CIRCLE },
     /* V110MATHS2: AQA 7357/2's own words */
     { "stationary point", "implicit parametric tangent normal", 0, XS_STAT },
+    { "differentiate", "equation rate implicit parametric principles integrate velocity vector acceleration induction", 0, XS_STAT },
+    { "raphson", "", 0, XS_ROOT },
+    { "cartesian equation", "polar complex vector plane line circle locus", 0, XS_PARAM },
+    { "consecutive term", "", 0, XS_SEQ },
     { "factor theorem", "", 0, XS_FACTOR },
     { "largest angle", "", 0, XS_TRIANGLE },
     { "smallest angle", "", 0, XS_TRIANGLE },

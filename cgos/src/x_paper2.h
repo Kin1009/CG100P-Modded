@@ -73,6 +73,7 @@ static bool t_vtgraph(A)
         if(fabs(g) > fabs(big)) big = g;
     }
     ans_num("Greatest=", fabs(big), "m/s" SQ);
+    sy("Resultant force then: F=ma, so mass" MTM "%s N", g5(fabs(big)));
     next_part();
     head("Displacement = area (below the axis: minus)");
     for(int i = 0; i + 1 < n; i++) {
@@ -609,7 +610,7 @@ static bool t_disc(A, uint8_t const *ch)
 
 //--- Proofs -------------------------------------------------------------------------------------------------
 
-enum { IS_EVEN, IS_ODD, IS_MULT, IS_MORE, IS_LEAST, IS_LESS, IS_MOST, IS_DIGIT };
+enum { IS_EVEN, IS_ODD, IS_MULT, IS_MORE, IS_LEAST, IS_LESS, IS_MOST, IS_DIGIT, IS_DIFSQ };
 static bool isprime(int n) { if(n < 2) return false; for(int d = 2; d * d <= n; d++) if(n % d == 0) return false; return true; }
 /* the letters of e, at most max */
 static int letters_of(cx e, int *o, int max)
@@ -632,7 +633,7 @@ static bool rel_true(double v, int is, double q)
     default: return v <= q + 1e-12;
     }
 }
-static char const *const is_txt[8] = { "even", "odd", "a multiple of", "more than", "at least", "less than", "at most", "" };
+static char const *const is_txt[9] = { "even", "odd", "a multiple of", "more than", "at least", "less than", "at most", "", "" };
 
 /* e as D(...)+r with whole numbers inside; -1: not */
 static int split_by(cx e, int D, int const *L, int nl, cx *in)
@@ -711,10 +712,40 @@ static bool t_proof(A, uint8_t const *ch)
     bool ok = true;
     cx e = parse(a[EX], EX, &ok), q = a[NUM][0] ? parse(a[NUM], NUM, &ok) : 0;
     if(!ok) return false;
-    int is = ch[IS] < 8 ? ch[IS] : 0, are = ch[ARE], L[3];
+    int is = ch[IS] <= IS_DIFSQ ? ch[IS] : 0, are = ch[ARE], L[3];
     int nl = letters_of(e, L, 3);
     if(q) { int L2[3], n2 = letters_of(q, L2, 3); for(int i = 0; i < n2 && nl < 3; i++) { int j = 0; while(j < nl && L[j] != L2[i]) j++; if(j == nl) L[nl++] = L2[i]; } }
     if(!nl) return fail("Math ERROR", "Expression: with a letter in it (n, or a and b)", EX);
+    if(are == 8 || are == 9) {              /* consecutive odd (even) numbers: the second is the first + 2, 2n+1 (2n) */
+        if(nl < 2) return fail("Math ERROR", "Consecutive: two letters, e.g. a+b", EX);
+        cx n1 = c_add(c_mul(c_int(2), c_sym('N' - 'A')), c_int(are == 8)), n2 = c_add(n1, c_int(2));
+        if(L[0] == 'N' - 'A' || L[1] == 'N' - 'A') return fail("Math ERROR", "Use the letters a and b", EX);
+        head(are == 8 ? "Two consecutive odd numbers" : "Two consecutive even numbers");
+        char t[60];
+        snprintf(t, sizeof t, "Let %s = " R0 " and %s = " R1 ", n an integer", lname(L[0]), lname(L[1]));
+        fw(t, n1, n2);
+        e = cas_subst(cas_subst(e, L[0], n1), L[1], n2);
+        if(q) q = sm(cas_subst(cas_subst(q, L[0], n1), L[1], n2));
+        L[0] = 'N' - 'A'; nl = 1; are = 0;
+        if(cas_error) return fail("Math ERROR", NULL, EX);
+        next_part();
+    }
+    if(is == IS_DIFSQ) {                    /* 4k=(k+1)^2-(k-1)^2, 2k+1=(k+1)^2-k^2 (the specimen 7357/2 Q7b) */
+        cx x = cas_expand(e), k = 0, p1, p2;
+        int r = x && !cas_error ? split_by(x, 4, L, nl, &k) : -1;
+        if(r) { cas_error = 0; r = x && split_by(x, 2, L, nl, &k) == 1 ? 1 : r; }
+        if(r == 2) { head("Difference of two squares"); line("It is 2 more than a multiple of 4: a difference of two squares never is", false); an("Not true"); return true; }
+        if(r != 0 && r != 1) return fail("Math ERROR", "No proof found this way", EX);
+        p1 = sm(cas_expand(c_add(k, c_int(1)))); p2 = r ? k : sm(cas_expand(c_sub(k, c_int(1))));
+        head("Write it as (  )" SQ "-(  )" SQ);
+        fw("It is " R0, x);
+        fw("Try (" R0 ")" SQ " - (" R1 ")" SQ ":", p1, p2);
+        fw("= (" R0 ") - (" R1 ")", cas_expand(c_powi(p1, 2)), cas_expand(c_powi(p2, 2)));
+        fw("= " R0 ": the same", x);
+        fw("So it is always (" R0 ")" SQ " - (" R1 ")" SQ ", the difference of two squares", p1, p2);
+        an("Proved");
+        return !cas_error || fail("Math ERROR", NULL, EX);
+    }
     if(is >= IS_MULT && !q) return fail("Missing Value", "Number: a multiple of, more than, ... what?", NUM);
     if(is == IS_DIGIT) {                    /* the last digit, by exhaustion (7357/2 Jun22 Q6c) */
         int64_t dg;
@@ -737,7 +768,7 @@ static bool t_proof(A, uint8_t const *ch)
     if(ch[DO] == 1) {
         static double const in[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 40, 41, 0, -1, -2, -3 };
         static double const re[] = { 1, 0.5, 2, -1, -2, -0.5, 3, -3, 0.25, 4, 0, -4, 10 };
-        bool real = are >= 6;
+        bool real = are == 6 || are == 7;
         head("A counter example: one case that fails");
         int n = real ? (int)(sizeof re / sizeof *re) : (int)(sizeof in / sizeof *in);
         for(int w = 0; w < (nl > 1 ? n * n : n); w++) {
@@ -1215,7 +1246,7 @@ static bool ij_of(char const *s, cx *o, int fld)
     cx e = parse(s, fld, &ok);
     if(!ok) return false;
     e = cas_expand(e);
-    if(!c_free_of(e, 'T' - 'A')) return fail("Math ERROR", "It changes with t: use Variable Acceleration", fld);
+    if(!c_free_of(e, 'T' - 'A') || !c_free_of(e, S_X)) return fail("Math ERROR", "It changes with t: use Variable Acceleration", fld);
     o[0] = sm(cas_diff(e, 'I' - 'A')); o[1] = sm(cas_diff(e, 'J' - 'A'));
     cx c0 = sm(cas_subst(cas_subst(e, 'I' - 'A', c_int(0)), 'J' - 'A', c_int(0)));
     if(cas_error || !c_is(c0, 0) || !isfinite(cas_eval(o[0], NULL)) || !isfinite(cas_eval(o[1], NULL))) return fail("Math ERROR", "A vector: like 3i+4j or (3,4)", fld);
@@ -1894,6 +1925,9 @@ static bool t_assume(uint8_t const *ch)
         { "Mistake with an expansion", "The expansion of (1+x)^n is valid only for |x|<1 (n not a positive integer).", "The value put in is not in this range (|x|" GE "1), so the expansion is not valid.", NULL },
         { "Mistake with small angles", "sin x" "\xe6\x91" "x and cos x" "\xe6\x91" "1-x" SQ DIV "2 are valid only for small x, in radians.", "The value used is not small (or is in degrees), so the approximation is not valid.", NULL },
         { "Trapezium rule: too big, small?", "Convex curve (like a cup, d" SQ "y/dx" SQ ">0): the tops of the trapezia are above it: an overestimate.", "Concave curve (like a cap, d" SQ "y/dx" SQ "<0): they are below it: an underestimate.", "More strips (ordinates) give a better estimate.", NULL },
+        { "Crate, box, car", "It is a particle: its size does not matter, it does not turn or tip over.", "There is no air resistance.", "The surface is equally rough (or smooth) all the way.", "The slope is a straight line at the same angle all the way.", NULL },
+        { "A proof from a few cases", "Checking some cases proves it for those cases only, not for every number.", "A pattern is not a proof: use a letter, e.g. 2n and 2n+1, so that it is every number.", NULL },
+        { "Velocity graph: straight lines", "The graph has sharp corners: the acceleration can't change suddenly like that. A real graph is a smooth curve.", "The acceleration would not be exactly constant (a straight line): resistance changes with speed.", NULL },
     };
     int k = ch[0] < (int)(sizeof T / sizeof *T) ? ch[0] : 0;
     head(T[k][0]);
@@ -1979,6 +2013,79 @@ static void none_why(char const *s)
     }
     cas_error = 0;
 }
+/* e, a sum, as its parts on sin u, cos u or e^u (u the same in all of them): its coefficients in k[0] (sin), k[1] (cos)
+   and k[2] (e^), the functions in g; false: another kind of term */
+static bool trig_parts(cx e, cx *k, cx *g)
+{
+    k[0] = k[1] = k[2] = c_int(0); g[0] = g[1] = g[2] = 0;
+    e = cas_expand(e);
+    if(!e || cas_error) { cas_error = 0; return false; }
+    int n = c_type(e) == C_ADD ? c_n(e) : 1;
+    for(int i = 0; i < n; i++) {
+        cx t = n > 1 ? c_arg(e, i) : e, w = 0;
+        int m = c_type(t) == C_MUL ? c_n(t) : 1, w_ = -1;
+        cx r = c_int(1);
+        for(int j = 0; j < m; j++) {
+            cx f = m > 1 ? c_arg(t, j) : t;
+            int c = c_type(f) == C_FN && (c_kind(f) == F_SIN || c_kind(f) == F_COS) ? c_kind(f) == F_COS
+                : c_type(f) == C_POW && c_type(c_arg(f, 0)) == C_SYM && c_kind(c_arg(f, 0)) == S_E ? 2 : -1;
+            if(c >= 0) { if(w) return false; w = f; w_ = c; } else r = c_mul(r, f);
+        }
+        if(!w || (g[w_] && c_cmp(g[w_], w))) return false;
+        cx p[8];
+        if(!c_free_of(r, S_X) && cas_poly(r, S_X, p, 7) < 0) { cas_error = 0; return false; }
+        g[w_] = w; k[w_] = c_add(k[w_], r);
+    }
+    for(int i = 0; i < 3; i++) k[i] = sm(cas_expand(k[i]));
+    if(cas_error) { cas_error = 0; return false; }
+    return true;
+}
+/* dy/dx collected: 2cos 3x+3(3x^2-4)cos 3x as (9x^2-10)cos 3x (the specimen 7357/2 Q8a: "in the form (mx^2+n)cos 3x") */
+static bool stat_collect(char const *s)
+{
+    cx f = cas_parse(s), k[3], g[3], d = f && !cas_error && c_type(f) != C_REL ? cas_simplify(cas_diff(f, S_X)) : 0;
+    int e = -1, n = 0;
+    if(!d || cas_error || c_type(d) != C_ADD || !trig_parts(d, k, g)) { cas_error = 0; return false; }
+    for(int i = 0; i < 3; i++) if(g[i] && !c_is(k[i], 0)) { e = i; n++; }
+    if(n != 1 || c_free_of(k[e], S_X)) return false;
+    cx r = c_mul(k[e], g[e]);
+    if(cas_error || !c_cmp(r, d)) { cas_error = 0; return false; }
+    fw("Collect: dy/dx = " R0, r);
+    S->value("=", r);
+    return true;
+}
+/* d2y/dx2=0 with a sin and a cos in it: cot (and tan) of the angle in terms of x (Q8b: "show that the points of inflection
+   satisfy cot 3x = (9x^2-10)/6x") */
+static void stat_cot(cx f)
+{
+    cx k[3], g[3], d2 = cas_diff(cas_simplify(cas_diff(f, S_X)), S_X);
+    if(cas_error || !trig_parts(d2, k, g) || !g[0] || !g[1] || g[2] || (c_free_of(k[0], S_X) && c_free_of(k[1], S_X)) || c_is(k[0], 0) || c_is(k[1], 0) || c_cmp(c_arg(g[0], 0), c_arg(g[1], 0))) { cas_error = 0; return; }
+    cx u = c_arg(g[0], 0), q = 0;
+    {                                       /* whole numbers, no common factor: (9x^2-10)/(6x) */
+        cx t = cas_expand(c_neg(k[0])), b = cas_expand(k[1]), p[9], w[9];
+        int n = cas_poly(t, S_X, p, 8), m = cas_poly(b, S_X, w, 8);
+        int64_t G = 0, N, D;
+        bool whole = n >= 0 && m >= 0 && !cas_error;
+        for(int i = 0; whole && i <= n + m + 1; i++) {
+            cx c = sm(i <= n ? p[i] : w[i - n - 1]);
+            if(!c || !c_rational(c, &N, &D) || D != 1) { whole = false; break; }
+            int64_t h = llabs(N);
+            while(h) { int64_t z = G % h; G = h; h = z; }
+        }
+        cas_error = 0;
+        if(whole && G && m >= 0 && cas_eval(w[m], NULL) < 0) G = -G;
+        q = whole && G ? c_div(cas_expand(c_div(t, c_int(G))), cas_expand(c_div(b, c_int(G)))) : c_div(t, b);
+    }
+    if(!q || cas_error) { cas_error = 0; return; }
+    next_part();
+    head("Points of inflection: d" SQ "y/dx" SQ "=0");
+    fw("d" SQ "y/dx" SQ " = " R0 " + " R1, c_mul(k[1], g[1]), c_mul(k[0], g[0]));
+    fw("= 0, so " R0 " = " R1, c_mul(k[1], g[1]), sm(c_neg(c_mul(k[0], g[0]))));
+    fw("Divide by sin(" R0 ") and " R1 ":", u, k[1]);
+    fw("cot(" R0 ") = " R1, u, q);
+    fa(plab("Inflection: "), "cot(" R0 ")=" R1, u, q);
+    cas_error = 0;
+}
 /* a curve with letters, no conditions: x^3+3px^2+q (7357/2 Jun19 Q7) */
 static bool stat_letters(cx f)
 {
@@ -2061,6 +2168,10 @@ static bool t_statpts(A)
     if(!ok) return false;
     int L[4], nl = 0;
     { int M[4], n = letters_of(f, M, 4); for(int i = 0; i < n; i++) if(M[i] != S_X && M[i] != 23) L[nl++] = M[i]; }
+    if(cas_has_trig(f, S_X) && ev_angle != ANGLE_RAD) {         /* x outside the sin and cos too: only radians make sense */
+        double v0 = ev_at(f, S_X, 1.3, -1, 0), v1 = ev_at(f, S_X, 1.3 + 24 * DM_PI, -1, 0);
+        if(!nl && isfinite(v0) && isfinite(v1) && fabs(v0 - v1) > 1e-6 * (1 + fabs(v0))) { ev_angle = ANGLE_RAD; cas_angle_unit = 0; line("x is in radians", false); }     /* (the caller sets it back) */
+    }
     if(!a[PT][0] && !a[SX][0]) {
         if(nl && stat_letters(f)) return true;
         return t_stat(a);
@@ -2116,4 +2227,95 @@ static bool t_statpts(A)
     free(b);
     if(!ok) { cas_error = 0; e_title = NULL; ok = true; }       /* (the values are found: they stay) */
     return ok;
+}
+
+//--- Three consecutive terms ----------------------------------------------------------------------------------
+
+/* three terms of an arithmetic or a geometric sequence, with a letter in them: its values, the difference or ratio
+   (the specimen 7357/2 Q9: 3e^-p, 5, 3e^p; "prove that there is no possible value of q") */
+static bool t_terms(A, bool geo)
+{
+    bool ok = true;
+    cx t[3];
+    for(int i = 0; i < 3; i++) {
+        if(!a[i + 3][0]) return fail("Missing Value", "The three terms, in order", i + 3);
+        t[i] = parse(a[i + 3], i + 3, &ok);
+        if(!ok) return false;
+    }
+    int L[3], nl = letters_of(c_list(t, 3), L, 3);
+    if(nl > 1) return fail("Math ERROR", "One letter at most", 3);
+    cx l = geo ? c_powi(t[1], 2) : c_mul(c_int(2), t[1]), r = geo ? c_mul(t[0], t[2]) : c_add(t[0], t[2]);
+    head(geo ? "The same ratio: 2nd" DIV "1st = 3rd" DIV "2nd" : "The same difference: 2nd-1st = 3rd-2nd");
+    if(geo) fw(FRA(R0, R1) " = " FRA(R2, R0), t[1], t[0], t[2]);
+    else fw("(" R0 ") - (" R1 ") = (" R2 ") - (" R0 ")", t[1], t[0], t[2]);
+    fw("so " R0 " = " R1, l, r);
+    cx z = cas_simplify(cas_expand(c_sub(r, l)));
+    if(!z || cas_error) return fail("Math ERROR", NULL, -1);
+    if(!nl || c_free_of(z, L[0])) {
+        cx l1 = sm(cas_expand(l)), r1 = sm(cas_expand(r));
+        fw(R0 " = " R1, l1, r1);
+        bool eq = c_is(z, 0);
+        if(eq) sy("True%s: they are three terms of %s sequence", nl ? " for every value" : "", geo ? "a geometric" : "an arithmetic");
+        else {
+            line("This is never true: a contradiction", false);
+            sy("So %sthey can't be consecutive terms of %s sequence", nl ? "there is no such value: " : "", geo ? "a geometric" : "an arithmetic");
+        }
+        an(eq ? "Yes" : nl ? "No value of %s" : "No", nl ? lname(L[0]) : "");
+        return true;
+    }
+    cx pc[7], X = c_pow(c_sym(S_E), c_sym(L[0])), ez = 0;
+    if(cas_poly(z, L[0], pc, 6) > 0) {
+        fw(R0 " = 0", z);
+        cx fz = cas_factor(z);
+        if(fz && !cas_error && c_cmp(fz, z)) fw(R0 " = 0", fz);
+    }
+    else if(!c_free_of(z, S_E)) {           /* e^p and e^-p: times e^p, a quadratic in e^p */
+        cas_error = 0;
+        ez = cas_expand(c_mul(z, X));
+        if(ez && !cas_error) fw(MTM " " R0 ": " R1 " = 0, a quadratic in " R0, X, ez);
+    }
+    cas_error = 0;
+    cx s = cas_solve(c_rel(R_EQ, z, c_int(0)), L[0]);
+    if(!s || cas_error) return fail("Math ERROR", "No exact value found", -1);
+    cas_work_reset();
+    char nm[16];
+    snprintf(nm, sizeof nm, "%s=", lname(L[0]));
+    int n = c_type(s) == C_LIST ? c_n(s) : 1, shown = 0;
+    cx v[4];
+    for(int i = 0; i < n && shown < 4; i++) {
+        cx w = c_type(s) == C_LIST ? c_arg(s, i) : s;
+        if(c_type(w) == C_REL) w = c_arg(w, 1);
+        if(isfinite(cas_eval(w, NULL))) v[shown++] = w;
+    }
+    if(!shown) { line("No real value", false); an("No value of %s", lname(L[0])); return true; }
+    for(int i = 0; i < shown; i++) {
+        cx w = ez ? sm(cas_subst(X, L[0], v[i])) : 0;
+        if(w && !cas_error && !c_free_of(w, S_E)) w = 0;
+        char h[40];
+        snprintf(h, sizeof h, w ? R1 " = " R2 ", so %s = " R0 : "%s = " R0, lname(L[0]));
+        fw(h, v[i], X, w ? w : X);
+        cas_error = 0;
+    }
+    for(int i = 0; i < shown; i++) S->value(i ? "" : plab(nm), v[i]);
+    for(int i = 0; i < shown; i++) {
+        cx u[3];
+        for(int j = 0; j < 3; j++) u[j] = sm(cas_subst(t[j], L[0], v[i]));
+        cx d = sm(geo ? c_div(u[1], u[0]) : c_sub(u[1], u[0]));
+        double dv = d ? cas_eval(d, NULL) : NAN;
+        if(cas_error || !isfinite(dv)) { cas_error = 0; continue; }
+        next_part();
+        char h[40];
+        snprintf(h, sizeof h, "%s = " R0 ":", lname(L[0]));
+        head("Put it in");
+        fw(h, v[i]);
+        fw("Terms: " R0 ", " R1 ", " R2, u[0], u[1], u[2]);
+        fw(geo ? "Common ratio r = " R0 : "Common difference d = " R0, d);
+        S->value(plab(geo ? "r=" : "d="), d);
+        if(geo && fabs(dv) < 1 && dv != 0) {
+            cx S1_ = sm(c_div(u[0], c_sub(c_int(1), d)));
+            if(S1_ && !cas_error) { fw("|r|<1. Sum to infinity = " FRA("a", "1-r") " = " R0, S1_); S->value("Sum to infinity=", S1_); }
+            cas_error = 0;
+        }
+    }
+    return !cas_error || fail("Math ERROR", NULL, -1);
 }

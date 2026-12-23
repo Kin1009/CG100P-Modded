@@ -594,6 +594,17 @@ static bool t_moments(A, uint8_t const *ch)
     cx G = ing ? c_sym(GS) : ch[GG] == 1 ? c_rat(981, 100) : c_rat(49, 5), z = c_int(0);
     char const *gs = ing ? "g" : ch[GG] == 1 ? MTM "9.81" : MTM "9.8";
     if(!f[P1] && !f[Q2] && !f[RA] && !f[RB]) return fail("Missing Value", "Where is a support?", P1);
+    /* a load typed as a letter, M, with nothing else unknown but the reactions: M is what is asked (the 7357/2 specimen
+       Q11: a rod that balances on one support), not a letter to answer in */
+    for(int w = W1; w <= W2; w += W2 - W1) {
+        int let = f[w] && c_type(f[w]) == C_SYM ? c_kind(f[w]) : -1, un = 1, eq = (f[P1] || f[RA]) + (f[Q2] || f[RB]) + ((f[RA] || !f[P1]) && (f[RB] || !f[Q2]));
+        if(let < 0 || let >= 27 || let == GS) continue;
+        for(int i = 1; i < 11; i++) if(i != w && f[i] && !c_free_of(f[i], let)) let = -1;
+        un += !f[BM] + (f[P1] && !f[RA]) + (f[RA] && !f[P1]) + (f[Q2] && !f[RB]) + (f[RB] && !f[Q2]);
+        int o = w == W1 ? W2 : W1;
+        un += !f[w + 1] + ((f[o] || f[o + 1]) ? !f[o] + !f[o + 1] : 0);
+        if(let >= 0 && un <= 2 && eq >= 1 && f[w + 1]) f[w] = 0;
+    }
     if(!f[LEN]) return fail("Missing Value", "Length: of the beam or rod", LEN);
     mfor_t *F = calloc(5, sizeof *F);
     if(!F) return fail("Memory ERROR", NULL, -1);
@@ -723,7 +734,7 @@ static bool t_suvat(A)
     int emp = 0;
     for(int i = 0; i < 5; i++) { f[i] = mfld(a, i, &ok); if(ok && f[i] && cas_has_letter(f[i])) let = true; if(!a[i][0]) emp++; }
     if(!ok) return false;
-    for(int i = 0; i < 5; i++) if(f[i] && (!c_free_of(f[i], S_X) || !c_free_of(f[i], 19))) return fail("Math ERROR", "It changes with t: use\nVariable Acceleration", i);
+    for(int i = 0; i < 5; i++) if(f[i] && (!c_free_of(f[i], S_X) || (!c_free_of(f[i], 19) && (!f[4] || c_free_of(f[4], 19))))) return fail("Math ERROR", "It changes with t: use\nVariable Acceleration", i);
     if(!let) return t_mech(a, 0, map_suvat, 5);
     if(emp > 2) return fail("Missing Value", "Fill in three of them (at rest: 0; falling: a is g)", -1);
     static int const sy5[5] = { 18, 20, 21, 0, 19 };
@@ -739,6 +750,7 @@ static bool t_suvat(A)
     for(int k = lt >= 0 ? -1 : 0; k < nt; k++) {
         int x = k < 0 ? lt : sy5[todo[k]], miss = k < 0 ? (nt ? todo[0] : 4) : -1;
         for(int i = 0; k >= 0 && i < nt; i++) if(i != k && !f[todo[i]]) miss = todo[i];     /* the other unknown: the equation without it */
+        if(k > 0) miss = todo[0];           /* (not from a value just found) */
         if(k >= 0 && miss < 0) miss = todo[k] == 4 ? 0 : 4;
         cx q[5];
         char tx[5][80];
@@ -772,7 +784,7 @@ static bool t_suvat(A)
             double sv[S_COUNT];
             for(int i = 0; i < S_COUNT; i++) sv[i] = 1;
             if(cas_eval(co, sv) < 0) { sg = sm(c_neg(co)); d = sm(c_neg(d)); }
-            if(x < 26 && sg && d) { char m1[80]; snprintf(m1, sizeof m1, "%s", mb(sg)); sy("%s%s%s=%s", m1, strlen(m1) > 0 && m1[strlen(m1) - 1] >= '0' && m1[strlen(m1) - 1] <= '9' ? "" : MTM, xs, mt(d)); }
+            if(x < 26 && sg && d && !c_is(sg, 1)) { char m1[80]; snprintf(m1, sizeof m1, "%s", mb(sg)); sy("%s%s%s=%s", m1, strlen(m1) > 0 && m1[strlen(m1) - 1] >= '0' && m1[strlen(m1) - 1] <= '9' ? "" : MTM, xs, mt(d)); }
         }
         cas_error = 0;
         v = sm(v);
@@ -845,9 +857,9 @@ static bool proj_letters(A)
 /* 7357/2 Jun23 Q20: thrown from 1.8 m, caught at 0.3 m by a dog that set off 0.2 s later */
 static bool t_projectile(A)
 {
-    enum { LAND = 10, ATT, CATCH };
+    enum { LAND = 10, ATT, CATCH, ATH };
     if(strpbrk(a[0], "ABCDFGHIJKLMNOPQRSTUVWXYZ") || strpbrk(a[1], "ABCDFGHIJKLMNOPQRSTUVWXYZ") || strstr(a[1], "theta")) return proj_letters(a);
-    bool extra = a[LAND][0] || a[ATT][0] || a[CATCH][0];
+    bool extra = a[LAND][0] || a[ATT][0] || a[CATCH][0] || a[ATH][0] || (a[6][0] && a[7][0] && !a[0][0] && !a[1][0] && !a[2][0] && !a[3][0]);
     if(!extra) return t_proj(a);
     double ux = 0, uy = 0, h = 0, g = 9.8, y = 0, U, th;
     if(a[4][0] && !value_of(a[4], &h, 4, "A number")) return false;
@@ -855,7 +867,20 @@ static bool t_projectile(A)
     if(a[LAND][0] && !value_of(a[LAND], &y, LAND, "A number")) return false;
     if(!(g > 0)) return fail("Range ERROR", "g: more than 0", 5);
     head("Across and up, apart");
-    if(a[2][0] || a[3][0]) {
+    if(!a[0][0] && !a[1][0] && !a[2][0] && !a[3][0] && a[6][0] && a[7][0]) {     /* where and when it lands (the specimen 7357/2 Q17) */
+        double q, r;
+        if(!value_of(a[6], &q, 6, "A time in s") || !value_of(a[7], &r, 7, "A number")) return false;
+        if(!(q > 0)) return fail("Range ERROR", "t: more than 0", 6);
+        ux = r / q; uy = (y - h + g * q * q / 2) / q;
+        sy("Across, no force: %s=%s" MTM "u, so u=%s m/s", gg(r), gg(q), g5(ux));
+        sy("Up, s=ut+at" SQ DIV "2: %s=%su" MMN "%s" MTM "%s" SQ, gg(y - h), gg(q), gg(g / 2), gg(q));
+        sy("so u=%s m/s up at the start", g5(uy));
+        ans_num("Across=", ux, "m/s");
+        ans_num("Up=", uy, "m/s");
+        ans_num("Start speed U=", hypot(ux, uy), "m/s");
+        ans_num(THETA "=", atan2(uy, ux) * 180 / DM_PI, DEG);
+    }
+    else if(a[2][0] || a[3][0]) {
         if(a[2][0] && !value_of(a[2], &ux, 2, "A number")) return false;
         if(a[3][0] && !value_of(a[3], &uy, 3, "A number")) return false;
         sy("Across: %s m/s. Up: %s m/s", gg(ux), gg(uy));
@@ -891,6 +916,7 @@ static bool t_projectile(A)
         next_part();
         head("Greatest height: v=0 going up");
         sy("0=%s" SQ "+2(" MMN "%s)s, s=%s m above the start", g5(uy), gg(g), g5(uy * uy / (2 * g)));
+        sy("Its speed there is the speed across: %s m/s", g5(ux));
         ans_num("H=", h + uy * uy / (2 * g), "m");
     }
     next_part();
@@ -916,6 +942,23 @@ static bool t_projectile(A)
         ans_num("Speed=", hypot(ux, w), "m/s");
         double an1 = atan2(w, ux) * 180 / DM_PI;
         sy("tan" THETA "=%s" DIV "%s: %s" DEG " %s the horizontal", g5(fabs(w)), g5(ux), g5(fabs(an1)), an1 >= 0 ? "above" : "below");
+    }
+    if(a[ATH][0]) {
+        double z;
+        if(!value_of(a[ATH], &z, ATH, "A number")) return false;
+        double D2 = uy * uy + 2 * g * (h - z);
+        if(!(D2 >= 0)) return fail("Math ERROR", "It never gets to that height", ATH);
+        next_part();
+        char h1[60];
+        snprintf(h1, sizeof h1, "At height %s m: v" SQ "=u" SQ "+2as", gg(z));
+        head(h1);
+        sy("Up: v" SQ "=%s" SQ "+2(" MMN "%s)(%s)=%s", g5(uy), gg(g), gg(z - h), g5(D2));
+        sy("v=\xb1" "%s m/s up; still %s m/s across", g5(sqrt(D2)), g5(ux));
+        sy("Speed=" ROOT "(%s" SQ "+%s" SQ ")=%s m/s", g5(ux), g5(sqrt(D2)), g5(hypot(ux, sqrt(D2))));
+        ans_num("Speed=", hypot(ux, sqrt(D2)), "m/s");
+        double ta = (uy - sqrt(D2)) / g, tb = (uy + sqrt(D2)) / g;
+        if(ta > 1e-9) sy("It is there at t=%s s (going up) and t=%s s (coming down)", g5(ta), g5(tb));
+        else sy("It is there at t=%s s", g5(tb));
     }
     if(a[CATCH][0]) {
         double w;

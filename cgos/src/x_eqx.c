@@ -530,7 +530,7 @@ static form_t const sforms[XS_N] = {
         { "Reaction 2=", F_NUM, D_NONE, 1, NULL, "N" },
         { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g" },
         ACCROW } },
-    [XS_PROJ] = { "Projectiles", "Projectile", 14, (field_t const[]){
+    [XS_PROJ] = { "Projectiles", "Projectile", 15, (field_t const[]){
         { "U=", F_NUM, D_NONE, 1, "Fill in what is given; the\nrest are found. U: the speed", "m/s" },
         { THETA "=", F_NUM, D_NONE, 1, THETA ": the angle above the\nhorizontal", DEG },
         { "Across=", F_NUM, D_NONE, 1, "Or the velocity as a column:\nAcross: its top number", "m/s" },
@@ -544,6 +544,7 @@ static form_t const sforms[XS_N] = {
         { "Lands at height=", F_NUM, D_NONE, 1, "Caught, or lands, at a height\nabove the ground (h: the\nheight it starts at)", "m" },
         { "At t=", F_NUM, D_NONE, 1, "At t: where it is then, and\nhow fast (empty: none)", "(empty: none)" },
         { "Catcher from t=", F_NUM, D_NONE, 1, "Someone runs from rest to\ncatch it: when they set off", "(empty: none)" },
+        { "At height=", F_NUM, D_NONE, 1, "At height: how fast it moves\nthere (empty: none)", "(empty: none)" },
         ACCROW } },
 
     /* V1SOLVE2: the new types */
@@ -630,7 +631,7 @@ static form_t const sforms[XS_N] = {
         { "True value=", F_NUM, D_NONE, 0, "True value: the exact one", NULL },
         ACCROW } },
     [XS_SEQ] = { "Sequence: p and q, Limit, Sum S\xe5\xde", "Sequence", 8, (field_t const[]){
-        { "Given:", F_CHOICE, D_NONE, 0, "Given: how the question gives\nthe sequence", "u\xe5\xde\xe5\xdb" "\xe5\xd1" "=pu\xe5\xde+q|Sum of n terms S\xe5\xde" },
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: how the question gives\nthe sequence", "u\xe5\xde\xe5\xdb" "\xe5\xd1" "=pu\xe5\xde+q|Sum of n terms S\xe5\xde|3 terms: arithmetic|3 terms: geometric" },
         { "p=", F_NUM, D_NONE, 1, "p, q: in the next term\npu\xe5\xde+q (empty: to be found)", "(empty: found)" },
         { "q=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "u\xe5\xd1=", F_NUM, D_NONE, 1, "The terms given", "(empty: not given)" },
@@ -667,7 +668,7 @@ static form_t const sforms[XS_N] = {
         { "Start s=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
         { "Start s, j=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
         { "At t=", F_NUM, D_NONE, 1, "At t: the time asked\n(empty: none)", "(empty: none)" },
-        { "Also given:", F_CHOICE, D_NONE, 0, "Also given: a value at a time,\nto find a letter such as k,\nor to find the time", "v is|s is|a is" },
+        { "Also given:", F_CHOICE, D_NONE, 0, "Also given: a value at a time,\nto find a letter such as k,\nor to find the time", "v is|s is|a is|s: its i part is|s: its j part is" },
         { "this value=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "when t=", F_NUM, D_NONE, 1, "when t: the time of that value\n(empty: found)", "(empty: found)" },
         ACCROW } },
@@ -722,9 +723,9 @@ static form_t const sforms[XS_N] = {
         { "Roots:", F_CHOICE, D_NONE, 0, "Roots: what the question says", "Two different real roots|Equal roots (touches)|No real roots (never meets)|Real roots|Two positive roots" } } },
     [XS_PROOF] = { "Proof, Counter Example", "Proof", 6, (field_t const[]){
         { "Expression=", F_EXPR, D_NONE, 1, "The expression in the statement,\ne.g. n" SQ "+n, or a" DIV "b+b" DIV "a", "(for My own)" },
-        { "Is:", F_CHOICE, D_NONE, 0, "Is: what the statement says it\nis", "even|odd|a multiple of|more than|at least|less than|at most|never ending in" },
+        { "Is:", F_CHOICE, D_NONE, 0, "Is: what the statement says it\nis", "even|odd|a multiple of|more than|at least|less than|at most|never ending in|difference of two squares" },
         { "Number=", F_EXPR, D_NONE, 1, "Number: a multiple of, or more\nthan, what", "(if asked)" },
-        { "Letters:", F_CHOICE, D_NONE, 0, "Letters: what the question says\nthey are", "Any whole numbers|Odd|Even|One odd, one even|Consecutive|Prime|Positive|Any real numbers" },
+        { "Letters:", F_CHOICE, D_NONE, 0, "Letters: what the question says\nthey are", "Any whole numbers|Odd|Even|One odd, one even|Consecutive|Prime|Positive|Any real numbers|Consecutive odd|Consecutive even" },
         { "Do:", F_CHOICE, D_NONE, 0, NULL, "Prove it|Counter example|Prove by contradiction" },
         { "Standard:", F_CHOICE, D_NONE, 0, "Standard: a proof to know. For a\nprime, or an interval's ends, use\nExpression and Number", "No|\x86" "2 is irrational|\x86" "3 is irrational|Infinitely many primes|Rational+irrational|Rational\xa9irrational|No largest number|No smallest number|A number is prime" } } },
     [XS_INTGIVEN] = { "Integral from Given Integrals", "Given Integrals", 11, (field_t const[]){
@@ -777,7 +778,7 @@ static form_t const sforms[XS_N] = {
         { "Factor=", F_EXPR, D_NONE, 0, "Factor: the one the question\nnames, e.g. x-3 or 2x+1", NULL },
         { "Also factor=", F_EXPR, D_NONE, 1, "A second factor, if one is\ngiven", "(if given)" } } },
     [XS_ASSUME] = { "Assumptions, Comment on a Model", "Assumptions, Comments", 1, (field_t const[]){
-        { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks\nabout. ___: its own thing", "String, rope, cable, wire|Rod, tow bar|Beam, plank, uniform rod|Ball thrown or falling|Pulley, smooth surface|Friction at rest, " MU "|Constant acceleration, speed|A better mechanics model|Predicting outside the data|Growth for a long time|Decay or cooling|Model gives a negative|Savings, interest, prices|Mistake: an expansion|Mistake: small angles|Trapezium rule: over, under" } } },
+        { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks\nabout. ___: its own thing", "String, rope, cable, wire|Rod, tow bar|Beam, plank, uniform rod|Ball thrown or falling|Pulley, smooth surface|Friction at rest, " MU "|Constant acceleration, speed|A better mechanics model|Predicting outside the data|Growth for a long time|Decay or cooling|Model gives a negative|Savings, interest, prices|Mistake: an expansion|Mistake: small angles|Trapezium rule: over, under|Crate, box, car|Proof from a few cases|Velocity graph: straight lines" } } },
     /* V110FMPURE: Further Maths (x_further.h, x_further2.h) */
 #define LAM "\xe6\x4a"
 #define FNONE "(empty: none)"

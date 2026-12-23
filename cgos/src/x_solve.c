@@ -284,12 +284,15 @@ static void tree_row(char const *l, cx v, bool asc, bool head_row);
 static char const *plab(char const *t);
 
 static void none_why(char const *s);
+static bool stat_collect(char const *s);
+static void stat_cot(cx f);
 /* Stationary points and their nature: dy/dx; dy/dx = 0; d2y/dx2 (statpts) */
 static bool t_stat(A)
 {
     char c[300];
     snprintf(c, sizeof c, "diff(%s)", a[0]);
     if(!part_cmd("Differentiate", c, "dy/dx=", NULL, 0, 0)) return false;
+    stat_collect(a[0]);
     snprintf(c, sizeof c, "statpts(%s)", a[0]);
     if(!cmd(c, 0)) return false;
     /* (b) the points (dy/dx = 0 and their y), (c) their nature (d2y/dx2): its rows cut there; its own
@@ -314,6 +317,7 @@ static bool t_stat(A)
     /* (d) convex, concave, the points of inflection, where d2y/dx2 = 0 is solved (v110maths1) */
     bool ok = true;
     if(!cas_ready()) return true;
+    { cx f0 = parse(a[0], 0, &ok); if(ok && c_type(f0) != C_REL && cas_has_trig(f0, S_X)) stat_cot(f0); cas_error = 0; ok = true; }
     cx f = parse(a[0], 0, &ok), pts = ok && c_type(f) != C_REL ? cas_inflect(f, S_X, nature) : 0;
     if(!pts || cas_error) { cas_error = 0; e_title = NULL; cas_work_reset(); return true; }
     if(part < 2) part = 2;
@@ -498,6 +502,11 @@ static int real_roots(cx r, double *x, cx *v, int max)
 static bool t_area(A, uint8_t const *ch)
 {
     bool line_y = ch[1] == 1;
+    if(ev_angle != ANGLE_RAD && (strstr(a[0], "sin(") || strstr(a[0], "cos(") || strstr(a[0], "tan("))) {      /* V110MATHS2: an integral of sin x is in radians, so where it meets the axis is too (the caller sets it back) */
+        ev_angle = ANGLE_RAD;
+        cas_angle_unit = 0;
+        line("x is in radians", false);
+    }
     if(line_y && !a[2][0]) return fail("Missing Value", "Fill in Line y=", 2);
     if(!a[3][0] != !a[4][0]) return fail("Missing Value", "Fill in both From and To, or neither", a[3][0] ? 4 : 3);
     char lo[200], hi[200];
@@ -1948,6 +1957,7 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
         snprintf(b, sizeof b, "F%s %s=", i <= 2 ? S1 : i <= 4 ? S2 : "\xe5\xd3", i & 1 ? "size" : ch[0] == 1 ? "bearing" : "angle");
         return b;
     }
+    if(t == XS_SEQ && ch[0] >= 2 && i >= 3 && i <= 5) return i == 3 ? "1st term=" : i == 4 ? "2nd term=" : "3rd term=";
     if(t == XS_VARACC && i == 1) return ch[0] == 0 ? "s=" : ch[0] == 1 ? "v=" : "a=";
     return NULL;
 }
@@ -1957,6 +1967,8 @@ char const *xs_field_tag(int t, int i, uint8_t const *ch)
     if(t == XS_MODEL && ch[1] >= 2 && i >= 3 && i <= 8) return i == 4 ? (ch[1] == 4 ? "?" : "(empty: 100%)") : i == 5 ? (ch[1] == 4 ? "(up 5, down -5)" : "(a time)") : "(not used)";
     if(t == XS_MODEL && ch[1] == 1 && i >= 3 && i <= 6) return "(not used)";
     if(t == XS_FMA && ch[0] && i >= 1 && i <= 6) return i & 1 ? "(empty: none)" : "(degrees)";
+    if(t == XS_SEQ && ch[0] >= 2) return i >= 3 && i <= 5 ? "?" : "(not used)";
+    if(t == XS_SEQ && ch[0] == 1 && i < 7) return "(not used)";
     return NULL;
 }
 /* the CAS's x and y in a row as the question's letters (all of the row: its words are written without them) */
@@ -2318,8 +2330,16 @@ static bool t_param(A, uint8_t const *ch)
 
 /* R sin(x+a) (or the other three forms), then the greatest and least values of the expression, or of one
    made from it (AQA 7357/3 Jun25 Q10: T = 14.2-(2sin d+5cos d)), and where they are in one turn */
-static bool t_rform(A, uint8_t const *ch)
+static void no_theta(char const *s, char *o, int size)     /* the angle as x (the form's own letter) */
 {
+    int n = 0;
+    for(; *s && n + 1 < size; ) if(!strncmp(s, "theta", 5)) { o[n++] = 'x'; s += 5; } else o[n++] = *s++;
+    o[n] = 0;
+}
+static bool t_rform(char const (*a0)[200], uint8_t const *ch)
+{
+    char a[3][200];
+    for(int i = 0; i < 3; i++) no_theta(a0[i], a[i], sizeof a[i]);
     char c[400];
     int k = ch[1] < 4 ? ch[1] : 0;
     snprintf(c, sizeof c, "rform(%s,x,%d)", a[0], k + 1);
@@ -2354,7 +2374,10 @@ static bool t_rform(A, uint8_t const *ch)
     double xmax = fmod(phi + turn, turn), xmin = fmod(phi + turn * 1.5, turn);
     double fmx = EVX(F, xmax), fmn = EVX(F, xmin);
     if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2);
-    /* F must be a function of the R form only, rising or falling with it: checked over a turn */
+    /* F must be a function of the R form only: checked over a turn. Not rising or falling with it, as 4+(3cos x+3sin x)^2
+       (the specimen 7357/2 Q5b): its greatest and least are looked for between -R and R */
+    bool bends = false;
+    double xg = xmax, xl = xmin;
     {
         double prevE = 0, prevF = 0;
         int dir = 0;
@@ -2364,12 +2387,25 @@ static bool t_rform(A, uint8_t const *ch)
             if(!isfinite(Fv) || !isfinite(F2) || fabs(Fv - F2) > 1e-7 * (1 + fabs(Fv))) return fail("Math ERROR", "Max, min of: not made from the expression", 2);
             if(i) {
                 int d = Fv > prevF + 1e-12 * (1 + fabs(Fv)) ? 1 : Fv < prevF - 1e-12 * (1 + fabs(Fv)) ? -1 : 0;
-                if(d && Ev < prevE) { if(dir && d != dir) return fail("Math ERROR", "Max, min of: not made from the expression", 2); dir = d; }
+                if(d && Ev < prevE) { if(dir && d != dir) bends = true; dir = d; }
             }
             prevE = Ev; prevF = Fv;
         }
+        for(int w = 0; w < 2 && bends; w++) {       /* w 0 the greatest, 1 the least: the best of the sample, then closer */
+            double bx = xmax, st = turn / 180, sg = w ? -1 : 1;
+            for(int i = 0; i <= 90; i++) { double x = xmax + turn / 2 * i / 90; if(sg * EVX(F, x) > sg * EVX(F, bx) + 1e-12) bx = x; }
+            for(int i = 0; i < 60; i++) {
+                double l = bx - st, r = bx + st;
+                if(sg * EVX(F, l) > sg * EVX(F, bx)) bx = l; else if(sg * EVX(F, r) > sg * EVX(F, bx)) bx = r; else st /= 2;
+            }
+            double ev = EVX(E, bx);                 /* (at an end, or where the expression is 0: that exactly) */
+            if(fabs(ev) < 1e-5 * R) bx = xmax + turn / 4; else if(fabs(ev - R) < 1e-6 * R) bx = xmax; else if(fabs(ev + R) < 1e-6 * R) bx = xmin;
+            *(w ? &xl : &xg) = bx;
+        }
+        if(bends) { fmx = EVX(F, xg); fmn = EVX(F, xl); if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2); }
     }
     bool up = fmx >= fmn;
+    double eg = EVX(E, xg), el = EVX(E, xl);
     #undef EVX
     static char const *const fn[4] = { "sin(x+" AL ")", "sin(x-" AL ")", "cos(x+" AL ")", "cos(x-" AL ")" };
     char t[160], r1[40], x1[40], x2[40];
@@ -2381,6 +2417,21 @@ static bool t_rform(A, uint8_t const *ch)
     snprintf(t, sizeof t, "x=%s%s; least (-1) when x=%s%s", x1, u, x2, u); line(t, false);
     snprintf(t, sizeof t, "Expression: from %s" "\x87" "%s to %s", "", r1, r1); line(t, false);
     char v1[40], v2[40];
+    if(bends) {
+        fmt_acc(fmx, v1, sizeof v1); fmt_acc(fmn, v2, sizeof v2);
+        num(eg, 10, x1, sizeof x1); num(el, 10, x2, sizeof x2);
+        bool sq2 = fabs(el) < 1e-9 * R || fabs(eg) < 1e-9 * R;
+        if(sq2) {                                   /* made from its square */
+            num(R * R, 10, t, 40);
+            char r2[40]; snprintf(r2, sizeof r2, "%s", t);
+            snprintf(t, sizeof t, "A square is never negative: (expression)" SQ " goes from 0 (expression 0) to %s (expression %s or \x87%s)", r2, r1, r1); line(t, false);
+        }
+        fmt_acc(fmod(xg + turn, turn), x1, sizeof x1); fmt_acc(fmod(xl + turn, turn), x2, sizeof x2);
+        snprintf(t, sizeof t, "So the greatest is %s, the least %s", v1, v2); line(t, false);
+        snprintf(t, sizeof t, "Max=%s at x=%s%s", v1, x1, u); answer_text(plab(t));
+        snprintf(t, sizeof t, "Min=%s at x=%s%s", v2, x2, u); answer_text(plab(t));
+        return true;
+    }
     fmt_acc(up ? fmx : fmn, v1, sizeof v1);
     fmt_acc(up ? fmn : fmx, v2, sizeof v2);
     if(a[2][0]) {
@@ -3253,7 +3304,9 @@ static bool t_varacc(A, uint8_t const *ch)
     static char const *const nm[3] = { "s", "v", "a" };
     int fact = a[10][0] ? (ch[9] == 1 ? 0 : ch[9] == 2 ? 2 : 1) : -1;       /* V110MATHS2: v, s or a at a time */
     if(fact < 0 && a[11][0]) return fail("Missing Value", "Its value then", 10);
-    if(fact >= 0 && two) return fail("Math ERROR", "A fact: along a line only (j part empty)", 10);
+    int comp = a[10][0] && ch[9] >= 3 ? ch[9] - 3 : -1;     /* the i or j part of s is a number: when, then where (the specimen 7357/2 Q15b) */
+    if(comp >= 0) { fact = -1; if(!two) return fail("Missing Value", "j part: for a vector", 2); }
+    if(fact >= 0 && two) return fail("Math ERROR", "With i and j: the i or the j part of s", 10);
     if(fact == g) { if(!va_fact(a, q[g][0], nm[g], T, q, two)) return false; fact = -1; }
     char t[120];
     /* down: differentiate */
@@ -3294,7 +3347,7 @@ static bool t_varacc(A, uint8_t const *ch)
                 cas_work_text(c ? "j:" : two ? "i:" : "", "\x06" "0 + c = \x06" "1 when t = \x06" "2: c = \x06" "3", (cx[]){ I, v0, T0, C0 }, 4);
             }
             else cas_work_text(c ? "j:" : two ? "i:" : "", "\x06" "0 + c", (cx[]){ I }, 1);
-            q[k - 1][c] = have ? cas_simplify(c_add(I, C0)) : c_add(I, c_sym(S_C));
+            q[k - 1][c] = have ? c_free_of(I, S_E) ? cas_simplify(c_add(I, C0)) : c_add(I, C0) : c_add(I, c_sym(S_C));
             if(cas_error) return fail("Math ERROR", NULL, si);
         }
         take();
@@ -3322,8 +3375,24 @@ static bool t_varacc(A, uint8_t const *ch)
         }
         if(!have) break;                            /* (no start s either: s needs v's c) */
     }
-    if(a[8][0]) {
-        cx T1 = parse(a[8], 8, &ok);
+    cx Tc = 0;
+    if(comp >= 0) {
+        cx vv = parse(a[10], 10, &ok), z[6], sc = q[0][comp];
+        if(!ok) return false;
+        if(!sc || !c_free_of(sc, S_C)) return fail("Missing Value", "Start s: to find c first", 6);
+        head(comp ? "When the j part is that" : "When the i part is that");
+        cas_work_text("", "\x06" "0 = \x06" "1", (cx[]){ sc, vv }, 2);
+        take();
+        int n = va_zeros(c_sub(sc, vv), T, z, 6);
+        for(int i = n - 1; i >= 0; i--) if(cas_eval(z[i], NULL) > 0 || !Tc) Tc = z[i];
+        if(!Tc) return fail("No Solution", "It is never that value", 10);
+        cas_work_text("", "t = \x06" "0", (cx[]){ Tc }, 1);
+        take();
+        S->value(plab("t="), Tc);
+        next_part();
+    }
+    if(a[8][0] || Tc) {
+        cx T1 = a[8][0] ? parse(a[8], 8, &ok) : Tc;
         if(!ok) return false;
         double tv = cas_eval(T1, NULL);
         head("At the time given");
@@ -3744,9 +3813,11 @@ static bool t_seqsum(A)
     answer_text(plab("Not arithmetic"));
     return true;
 }
+static bool t_terms(A, bool geo);          /* x_paper2.h */
 static bool t_seq(A, uint8_t const *ch)
 {
     if(ch[0] == 1) return t_seqsum(a);
+    if(ch[0] >= 2) return t_terms(a, ch[0] == 3);
     enum { PS = 15, QS = 16 };
     bool ok = true;
     if(!cas_ready()) return false;
