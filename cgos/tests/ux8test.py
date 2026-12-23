@@ -128,10 +128,10 @@ for name, keys, app in [
 w = words(TS + 'SHIFT CATALOG ALPHA 1 ALPHA LPAR')      # "ar..."? letters typed straight: a r
 check('field search: no screens offered', 'Formula Solver' not in w, w[-200:])
 check('Discrete (Table) cell: CATALOG opens the Catalog', 'Catalog' in words('TOOLS 1 CATALOG', 'dist') or 'Catalog' in words('UP EXE CATALOG', 'dist'))
-check('Hypothesis Test (Distribution > Binomial > TOOLS) p field: CATALOG opens the Catalog', 'Catalog' in words('EXE TOOLS 3 DOWN CATALOG', 'dist'))
-check('Hypothesis Test p field: VARIABLE opens Variable', 'Variable' in words('EXE TOOLS 3 DOWN VARIABLE', 'dist'))
-check('Hypothesis Test p typing: CATALOG opens the Catalog', 'Catalog' in words('EXE TOOLS 3 DOWN 1 CATALOG', 'dist'))
-check('Least n field: CATALOG opens the Catalog', 'Catalog' in words('EXE TOOLS 4 CATALOG', 'dist'))
+check('Hypothesis Test (Distribution > Binomial > TOOLS) p field: CATALOG opens the Catalog', 'Catalog' in words('EXE TOOLS 4 DOWN CATALOG', 'dist'))
+check('Hypothesis Test p field: VARIABLE opens Variable', 'Variable' in words('EXE TOOLS 4 DOWN VARIABLE', 'dist'))
+check('Hypothesis Test p typing: CATALOG opens the Catalog', 'Catalog' in words('EXE TOOLS 4 DOWN 1 CATALOG', 'dist'))
+check('Least n field: CATALOG opens the Catalog', 'Catalog' in words('EXE TOOLS 5 CATALOG', 'dist'))
 check('r-th Success field: VARIABLE opens Variable', 'Variable' in words('EXE TOOLS 5 VARIABLE', 'dist'))
 check('Formula Solver field: CATALOG opens the Catalog', 'Catalog' in words('TOOLS 1 5 7 EXE CATALOG'))
 check('Formula Solver field: VARIABLE opens Variable', 'Variable' in words('TOOLS 1 5 7 EXE VARIABLE'))
@@ -177,7 +177,7 @@ SCREENS = [
     ('Trapezium', NM + '4 ', 'equation', 5),       # NOV0FIX2: f(x), y values, From, To; NOV2FIX1: Ordinates (EXE skips Strips, which follows it)
     ('By Substitution', TI + 'EXE ', 'calc', 4),
     ('Mean Value', TI + 'DOWN DOWN DOWN EXE ', 'calc', 4),
-    ('Binomial Expansion', TE + 'EXE ', 'calc', 3),   # NOV1FIX2: Bracket, Terms, Term in x^k
+    ('Binomial Expansion', TE + 'EXE ', 'calc', 5),   # NOV1FIX2: Bracket, Terms, Power of x; V200BINOM: Coefficient, In front
     ('R Form', 'TOOLS UP UP UP EXE ', 'calc', 3),
     ('Series Sum', 'TOOLS 2 ', 'recur', 3),
     ('Induction', 'TOOLS 3 ', 'recur', 2),

@@ -325,11 +325,13 @@ static form_t const forms[X_COUNT] = {
         { "Show it is=", F_NUM, D_NONE, 1, "Show it is: the answer the\nquestion gives (empty: none)", NULL } } },
     /* NOV1FIX2: the bracket as printed, any order and letters ((2x-3)^7, (2x+3/x)^6: AQA 7357/1 Jun23 Q1 made the
        novice turn (2x-3)^7 into a+bx), and one term with its coefficient (binterm's job, merged) */
-    [X_BINOM] = { "Binomial", "Binomial Expansion", 4, (field_t const[]){
+    [X_BINOM] = { "Binomial", "Binomial Expansion", 6, (field_t const[]){
         { "Bracket=", F_EXPR, D_NONE, 0, "Bracket: as printed, with its\npower, e.g. (2x-3)" "\xe5\xc7", NULL },
         { "Terms=", F_WHOLE, D_TERMS, 0, "Terms: how many terms, 1 to 12", NULL },
         { "One term (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL },
-        { "Power of x=", F_NUM, D_NONE, 1, "Power of x: one term and its\ncoefficient, e.g. 7 for the x" "\xe5\xc7" "\nterm (empty: the expansion)", NULL } } },
+        { "Power of x=", F_NUM, D_NONE, 1, "Power of x: one term and its\ncoefficient, e.g. 7 for the x" "\xe5\xc7" "\nterm (empty: the expansion)", NULL },
+        { "Coefficient=", F_EXPR, D_NONE, 1, "Coefficient: the one the question\ngives, to find the letter in a\nbracket (ALPHA K)", "(given: finds k)" },
+        { "In front=", F_EXPR, D_NONE, 1, "In front: a bracket multiplying\nit, e.g. 3+kx (empty: none)", "(empty: none)" } } },
     [X_BTERM] = { "One Term", "One Term", 2, (field_t const[]){
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): a bracket to a power,\ne.g. (2x+1/x)" "\xe5\xc3", NULL },
         { "Power of x=", F_NUM, D_NONE, 0, "Power of x: the term wanted,\ne.g. 2 for the x" SQ " term", NULL } } },
@@ -442,6 +444,11 @@ static form_t const sforms[XS_N] = {
         { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: the small x that\nmakes the question's number\n(empty: none)", "(empty: none)" },
         { "Integral from=", F_NUM, D_NONE, 1, "Integral from, to: when the\nexpansion is integrated\n(empty: none)", "(empty: none)" },
         { "Integral to=", F_NUM, D_NONE, 1, NULL, "(empty: none)" } } },
+    [XS_COEF] = { "Binomial: One Coefficient, Find k", "Binomial Coefficient", 4, (field_t const[]){       /* V200BINOM */
+        { "Bracket=", F_EXPR, D_NONE, 0, "Bracket: the one to a power,\ne.g. (1-5x)" "\xe5\xc7" " (k: ALPHA K)", NULL },
+        { "In front=", F_EXPR, D_NONE, 1, "In front: a bracket multiplying\nit, e.g. 3+kx (empty: none)", "(empty: none)" },
+        { "Power of x=", F_NUM, D_NONE, 0, "Power of x: 2 for the\ncoefficient of x" SQ, NULL },
+        { "Coefficient=", F_EXPR, D_NONE, 1, "Coefficient: the one the question\ngives, to find k or n in a\nbracket (empty: work it out)", "(given: finds k)" } } },
     [XS_PARTS] = { "Integration by Parts", "By Parts", 5, (field_t const[]){
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): what to integrate,\ne.g. x sin x or x" SQ "ln x", NULL },
         { "u=", F_EXPR, D_NONE, 1, "u: the part to differentiate\n(empty: chosen for you)", "(empty: chosen for you)" },
@@ -2615,8 +2622,14 @@ static bool execute(void)
         else snprintf(cmd, sizeof cmd, "%s(%s,%s,%s)", nm[which - X_IFORM], a[0], a[1], a[2]);
         break; }
     case X_BINOM:       /* NOV1FIX2: Term in x^k: binterm's term */
-        if(a[3][0]) snprintf(cmd, sizeof cmd, "binterm(%s,%s)", a[0], a[3]);
-        else snprintf(cmd, sizeof cmd, "binomial(%s,x,%s)", a[0], a[1]);
+        if(a[4][0] && !a[3][0]) { line = 3; error("Missing Value", "Fill in Power of x"); return false; }
+        {   /* V200BINOM: the bracket in front, the coefficient given */
+            char f[420];
+            if(a[5][0]) snprintf(f, sizeof f, "(%s)*(%s)", a[5], a[0]); else snprintf(f, sizeof f, "%s", a[0]);
+            if(a[4][0]) snprintf(cmd, sizeof cmd, "binterm(%s,%s,%s)", f, a[3], a[4]);
+            else if(a[3][0]) snprintf(cmd, sizeof cmd, "binterm(%s,%s)", f, a[3]);
+            else snprintf(cmd, sizeof cmd, "binomial(%s,x,%s)", f, a[1]);
+        }
         break;
     case X_BTERM: snprintf(cmd, sizeof cmd, "binterm(%s,%s)", a[0], a[1]); break;
     case X_MACL: snprintf(cmd, sizeof cmd, "series(%s,x,%s)", a[0], a[1]); break;
@@ -2885,8 +2898,9 @@ static void eq_rows(expr_t const *lhs, cx s, bool more)
     show_asc = true;
     set_paste(s);
     int lw = 0, up, down;
+    int room = more ? 30 : 0;                       /* V200BINOM: for "+...", which ran off the edge */
     if(lhs) m2_measure(lhs, &lw, &up, &down);
-    if(lw + expr_width(s) + 12 <= SERIES_W || c_type(s) != C_ADD) {
+    if(lw + expr_width(s) + 12 + room <= SERIES_W || c_type(s) != C_ADD) {
         int n0 = nrows;
         add_row("", s);
         if(nrows > n0 && lhs) prefix(&rows[n0], lhs, '=');
@@ -2913,7 +2927,7 @@ static void eq_rows(expr_t const *lhs, cx s, bool more)
     for(int i = 0; i < n; ) {
         cx acc = t[i];
         int j = i + 1;
-        while(j < n && expr_width(c_add(acc, t[j])) + 16 <= SERIES_W) acc = c_add(acc, t[j++]);
+        while(j < n && expr_width(c_add(acc, t[j])) + 16 + (j == n - 1 ? room : 0) <= SERIES_W) acc = c_add(acc, t[j++]);
         int n0 = nrows;
         add_row("", acc);
         if(nrows > n0 && i && rows[n0].x) {
@@ -3547,6 +3561,7 @@ static bool run_cmd(char const *cmd)
         /* the left side as typed: f(x), or (a+bx) to the n */
         if(which == X_BINOM && a[3][0]) {       /* NOV1FIX2: One term: Power of x */
             set_paste(v);
+            if(a[4][0]) { if(many) for(int i = 0; i < c_n(v); i++) add_row(i ? "or " : "", c_arg(v, i)); else add_row("", v); break; }
             add_row("Term=", v);
             cx co = cas_simplify(cas_subst(v, S_X, c_int(1)));
             if(co && !cas_error) add_row("Coefficient=", co);
@@ -3555,8 +3570,9 @@ static bool run_cmd(char const *cmd)
         }
         expr_t *lhs = fv[0] ? m2_copy(fv[0], NULL, 0) : NULL;
         cx s = many ? c_arg(v, 0) : v;
-        bool more = which != X_BINOM;
-        if(which == X_BINOM && c_type(s) == C_ADD) {
+        bool more = which != X_BINOM || many;       /* V200BINOM: a power that is not whole: the terms never end */
+        if(which == X_BINOM && !many && cas_binom_first) { s = cas_binom_first; more = true; }
+        else if(which == X_BINOM && !many && c_type(s) == C_ADD) {
             /* a whole power n: the CAS gives every term; keep the first Terms (rising powers) */
             int keep = atoi(a[1]);
             cx acc = 0, co[13];
@@ -4089,6 +4105,7 @@ done:
             else m2_insert_string(&c, default_shown(f));
             if(f->kind == F_ANGLE && ev_angle == ANGLE_DEG && !trig_pi()) m2_insert_string(&c, DEG);
         }
+        if(which == X_BINOM) shown_letters(work_q);     /* V200BINOM: 3+kx, as in the lines below it */
     }
     return true;
 }

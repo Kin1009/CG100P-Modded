@@ -7,7 +7,7 @@ our style, and everything the pull request says was checked again.
 
 - **Unlimited Integers works with whole numbers up to 2700 digits** (it was about 1000), now also in GCD, LCM, nPr, nCr, Rmdr and MOD. Ans keeps every
   digit. "2568 digits" stands under a long answer, the page keys go through it, AC stops a long calculation, and what doesn't fit says so.
-- **Every question type has a picture in Question's list**, 120 now, and a plain one waits for types still to come. Five rows stay on the
+- **Every question type has a picture in Question's list**, 121 now, and a plain one waits for types still to come. Five rows stay on the
   screen and "type its words" stays on top.
 - An ordinary calculation got a little quicker, not slower. Moving through Question's list still takes 2 to 3 ms (emulator).
 - It costs **20 KB** of CGOS.g3a: 9 KB the numbers, 11 KB the pictures.
@@ -18,8 +18,8 @@ our style, and everything the pull request says was checked again.
 
 ![five rows and three](../shots/v200kinbig/question-sizes.png)
 
-Five rows with small pictures are in. Right: Kin1009's own screen, three rows with large ones. With 120 types, five rows are 24 pages and
-three are 40, and the large ones leave no room for the search line. Going to large pictures means drawing the Further types at that size too.
+Five rows with small pictures are in. Right: Kin1009's own screen, three rows with large ones. With 121 types, five rows are 25 pages and
+three are 41, and the large ones leave no room for the search line. Going to large pictures means drawing the Further types at that size too.
 
 ## 1. Whole numbers
 

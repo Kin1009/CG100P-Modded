@@ -31,10 +31,11 @@ REG = ' NEXTTAB PGUP PGUP OK 1 DOWN OK 3 NEXTTAB'                            # L
 COM = ' NEXTTAB NEXTTAB TOOLS OK OK'                                         # from List 1 (HOME 4): Results > Comment > Describe
 def one_list(vals): return 'RIGHT LEFT ' + lst(vals) + ' UP' * len(vals)          # (RIGHT LEFT: as stattest2's ST3L)
 def two_lists(a, b): return 'RIGHT LEFT ' + lst(a) + ' RIGHT ' + lst(b) + ' LEFT' + ' UP' * len(b)
-BIN = 'OK DOWN DOWN DOWN %s EXE %s EXE TOOLS 2'                              # Distribution > Binomial
-POI = 'DOWN DOWN OK DOWN DOWN DOWN %s EXE TOOLS 2'
-NRM = 'DOWN OK OK 2 DOWN DOWN DOWN %s EXE %s EXE %s EXE %s EXE TOOLS 4'       # Normal, Lower Upper mu sigma
-GEO = 'DOWN DOWN DOWN OK DOWN DOWN DOWN %s EXE TOOLS 2'
+BIN = 'OK DOWN DOWN DOWN %s EXE %s EXE TOOLS 3'                              # Distribution > Binomial > When to Use It
+BINA = 'OK DOWN DOWN DOWN %s EXE %s EXE TOOLS UP OK'                         # ... > Approximations, the last row (n large, p small; np and n(1-p) > 5)
+POI = 'DOWN DOWN OK DOWN DOWN DOWN %s EXE TOOLS 3'
+NRM = 'DOWN OK OK 2 DOWN DOWN DOWN %s EXE %s EXE %s EXE %s EXE TOOLS 5'       # Normal, Lower Upper mu sigma
+GEO = 'DOWN DOWN DOWN OK DOWN DOWN DOWN %s EXE TOOLS 3'
 POIS_DATA = ['2', '3', '1', '4', '2', '3', '5', '2', '3', '1', '0', '4']
 HT0 = 'HOME 4 NEXTTAB OK DOWN DOWN OK'                                       # from HOME: Statistics > Hypothesis Test
 WT = HT0 + ' TOOLS DOWN OK'                                                  # its Tools > Which Test?
@@ -45,18 +46,18 @@ STR = 'HOME 4 3 7 EXE 4 5 EXE 1 8 EXE TOOLS UP OK DOWN DOWN OK'              # .
 
 # name, app, keys, mark scheme, pre (app, keys) or None
 CASES = [
-    # PG08 Conditions (Distribution) and Assumptions (tests)
+    # PG08 When to Use It, Mean and Variance, Approximations (Distribution, V200BINOM) and Assumptions (tests)
     ('bin-sqp12b', 'dist', BIN % ('7', digits('0.65')), 'a3 SQP Q12b', None),
     ('bin-nov21q17a', 'dist', BIN % ('1 0', digits('0.6')), 'a3 Nov21 Q17a', None),
-    ('bin-poisson', 'dist', BIN % ('1 0 0', digits('0.03')), 'n large p small', None),
-    ('bin-normal', 'dist', BIN % ('5 0', digits('0.4')), 'np>5 nq>5', None),
+    ('bin-poisson', 'dist', BINA % ('1 0 0', digits('0.03')), 'n large p small', None),
+    ('bin-normal', 'dist', BINA % ('5 0', digits('0.4')), 'np>5 nq>5', None),
     ('bin-data', 'dist', BIN % ('8', digits('0.5')), 'np npq vs data', ('stat', L + CALC1)),
-    # the novice's keys from HOME (critique Jun23 Q12(e)(f)): Conditions, then PGDOWN to the Numbers; the SD is the A1
-    ('bin-sd-jun23q12f', 'os', 'HOME 3 OK DOWN DOWN DOWN 3 2 EXE 0 DOT 4 EXE TOOLS DOWN OK PGDOWN', 'a3 Jun23 Q12f', None),
+    # the novice's keys from HOME (critique Jun23 Q12(e)(f)): Mean and Variance; the SD is the A1
+    ('bin-sd-jun23q12f', 'os', 'HOME 3 OK DOWN DOWN DOWN 3 2 EXE 0 DOT 4 EXE TOOLS DOWN OK', 'a3 Jun23 Q12f', None),
     # the novice's keys from HOME (critique Jun24 Q15(b)): "show that the variance is 6.93", the numbers put in are the B1
     ('bin-var-jun24q15b', 'os', 'HOME 3 OK DOWN DOWN DOWN 4 8 EXE 0 DOT 1 7 5 EXE TOOLS DOWN OK', 'a3 Jun24 Q15b', None),
     # the novice's keys from HOME (critique Nov21 Q11): "X ~ B(n, p)", mean 225, variance 144, find p. n and p are what is
-    # asked, so the form keeps its defaults; the line under 8 is the way back: p = 1 - 144/225 = 0.36, the B1 (0.64 is 1-p,
+    # asked, so the form keeps its defaults; the lines under "Mean and variance given" are the way back: p = 1 - 144/225 = 0.36, the B1 (0.64 is 1-p,
     # a printed wrong choice)
     ('bin-p-nov21q11', 'os', 'HOME 3 OK TOOLS DOWN OK', 'a3 Nov21 Q11', None),
     ('poi-y422jun19q2a', 'dist', POI % digits('1.6'), 'y422 jun19 Q2a', None),
@@ -67,12 +68,14 @@ CASES = [
     ('nrm-data', 'dist', NRM % ('1', '9', '5', '2'), 'xbar 2s 3s vs min max', ('stat', one_list(['1', '2', '3', '4', '5', '6', '7', '30']) + CALC1)),
     ('nrm-data-neg', 'dist', NRM % ('1', '9', '5', '2'), 'xbar-2s<0, no negative value', ('stat', one_list(['1', '1', '2', '2', '3', '4', '6', '15']) + CALC1)),
     ('nrm-data-fit', 'dist', NRM % ('4 6', '5 4', '5 0', '3'), 'data inside xbar 3s', ('stat', one_list(['47', '44', '49', '50', '50', '51', '53', '56']) + CALC1)),
-    # the novice's keys from HOME (critique Jun23 Q14(a)): N(24500, 5200^2), then Conditions; "not equal to" is the B1 (1)
+    # the novice's keys from HOME (critique Jun23 Q14(a)): N(24500, 5200^2), then Mean and Variance; "not equal to" is the B1 (1)
     ('nrm-ne-jun23q14a', 'os', 'HOME 3 DOWN OK DOWN DOWN DOWN DOWN 2 4 5 0 0 EXE 5 2 0 0 EXE TOOLS DOWN DOWN DOWN OK', 'a3 Jun23 Q14a', None),
-    # the novice's keys from HOME (critique Jun24 Q17(a)): N(50, 4^2), then Conditions; 50 and 54 go under the vertex and the
+    # the novice's keys from HOME (critique Jun24 Q17(a)): N(50, 4^2), then Mean and Variance; 50 and 54 go under the vertex and the
     # right-hand point of inflection (B1 B1), so the line names the points of inflection with their numbers
     ('nrm-infl-jun24q17a', 'os', 'HOME 3 DOWN OK DOWN DOWN DOWN 5 4 EXE 5 0 EXE 4 EXE TOOLS DOWN DOWN DOWN OK', 'a3 Jun24 Q17a', None),
     ('geo', 'dist', GEO % digits('0.2'), 'geometric', None),
+    ('geo-mean', 'dist', GEO[:-1] % digits('0.2') + '2', '1/p, (1-p)/p^2', None),
+    ('poi-mean', 'dist', POI[:-1] % digits('2.5') + '2', 'mean = variance', None),
     ('test-1prop', 'stat', HT + ' PGUP PGUP DOWN OK 1 3 DOWN DOWN ' + digits('0.5') + ' EXE 1 5 EXE 2 0 EXE NEXTTAB TOOLS 2', '1-Prop Z', None),
     ('test-t1-jun19q16c', 'stat', HT + ' PGUP PGUP DOWN OK 2 1 PGDOWN DOWN ' + digits('0.1') + ' EXE NEXTTAB TOOLS 2', 'a3 Jun19 Q16c', None),
     ('test-z2', 'stat', HT + ' PGUP PGUP DOWN OK 1 2 NEXTTAB TOOLS 2', '2-Sample Z', None),
@@ -140,8 +143,10 @@ CASES = [
 
 # the Tools menus with a new row: app, keys, the row
 MENUS = [
-    ('dist', 'OK TOOLS', 'Conditions'),
-    ('dist', 'DOWN OK NEXTTAB TOOLS', 'Conditions'),
+    ('dist', 'OK TOOLS', 'Mean and Variance'),
+    ('dist', 'OK TOOLS', 'When to Use It'),
+    ('dist', 'DOWN OK NEXTTAB TOOLS', 'Mean and Variance'),
+    ('dist', 'DOWN OK NEXTTAB TOOLS', 'When to Use It'),
     ('stat', L + ' TOOLS UP', 'Sampling'),
     ('stat', L + CALC1 + ' TOOLS', 'Comment'),
     ('stat', L + REG + ' TOOLS', 'Comment'),
