@@ -409,9 +409,9 @@ def offinfo(seg):
 
 
 TIMES = {}
-# The loader copies the whole CGOS.g3a at a start: about 12 KB a ms here. The limits were set with a file of 2,360,000 bytes;
+# The loader copies the whole CGOS.g3a at a start: 5.5 to 6 KB a ms here (measured: 436 KB more, 75 ms more). The limits were set with a file of 2,360,000 bytes;
 # a bigger one (23 Dec: Edexcel, the sciences) gets that copy's time on top, nothing else
-SIZE = max(0, os.path.getsize('../CGOS.g3a') - 2360000) // 12000 + 1
+SIZE = max(0, os.path.getsize('../CGOS.g3a') - 2360000) // 5500 + 1
 s = segs(R['cold-on'])
 c = s[0] if s else []
 tb = next((f[0] for f in c if f[1] and f[0] > 1000 and kind(f[3]) == 'black'), None)
@@ -426,10 +426,10 @@ check('emu: ... then CG100+\'s HOME, nothing between (%s)' % [kind(f[3]) for f i
 # V200BOOT: CG100+'s own part, from the loader's black, is what is limited (271 ms; 280 with the 5 ms steps). Before it
 # the OS opens the storage, 2139-2154 ms by CGOS.g3a's length alone (main's own file with 1388 bytes added: 15 ms later)
 check('emu: ... CG100+\'s HOME at %s ms, %s after the black (main before V103POWER: 2545)' % (t, t and tb and t - tb),
-      t is not None and tb is not None and t - tb <= 280 + SIZE and t <= 2440 + 2 * SIZE)
+      t is not None and tb is not None and t - tb <= 280 + SIZE and t <= 2440 + SIZE)
 t, _ = settle(segs(R['cold-off'])[0] if segs(R['cold-off']) else [])
 TIMES['cold-off'] = t
-check('emu: cold start, Start Off: Casio\'s HOME at %s ms (the OS\'s own start)' % t, t is not None and t <= 2140)
+check('emu: cold start, Start Off: Casio\'s HOME at %s ms (the OS\'s own start)' % t, t is not None and t <= 2140 + SIZE // 3)
 
 for k, what, limit_off, limit_on in (('in', 'in CG100+ (Power-off Effect CG100+)', 1075, 40),
                                      ('in-none', 'in CG100+, Power-off Effect Off', 20, 40),

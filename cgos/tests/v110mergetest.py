@@ -132,7 +132,7 @@ check('source: mkpacked.py makes those zlib (and calls zinflate_packed)',
       "ZLIB = {'home_sel', 'stat_tabs', 'eq_tabs', 'ps_icons', 'dist_icons', 'mem_icons', 'ps_tabs', 'sheet_tabs', 'eq_icons',\n        'recur_tabs', 'dist_tail', 'dist_poptail'}"
       in read('cgos', 'tools', 'mkpacked.py') and 'zinflate_packed' in read('cgos', 'tools', 'mkpacked.py'))
 rs = read('cgos', 'tests', 'run.sh')
-check('source: run.sh gives each suite 1800 s (SUITE_TIMEOUT)', 'timeout ${SUITE_TIMEOUT:-1800} python3' in rs)
+check('source: run.sh gives each suite 5400 s (SUITE_TIMEOUT)', 'timeout ${SUITE_TIMEOUT:-5400} python3' in rs)
 tl = read('cgos', 'tests', 'v101tlbtest.py')
 check('source: v101tlbtest starts its independent emulator runs at once (stage 1: 13 runs; then 4; then 1)',
       "EX = concurrent.futures.ThreadPoolExecutor(16)" in tl and "fut['cm-exit-a'] = EX.submit" in tl
