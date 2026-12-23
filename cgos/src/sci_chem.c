@@ -262,13 +262,13 @@ static bool mean_titre(void)
     return true;
 }
 
-static sci_field_t const unc_f[] = {
+sci_field_t const sci_unc_f[] = {
     { 'u', "Uncertainty each time", "uncertainty", NULL, SF_POS, .ph = "(or the total)" },
     { 'n', "Number of readings", "readings", NULL, SF_DEF | SF_EXACT | SF_POS | SF_WHOLE, .def = 1, .say = "Readings counted: %s (a titre has 2)" },
     { 'x', "Value measured", "value", NULL, SF_POS },
     { 'P', "Percentage uncertainty", "%", SU_PC, SF_POS, .lo = 0, .hi = 100 },
 };
-static char const *const unc_e[] = { "P=100*n*u/x", 0 };
+char const *const sci_unc_e[] = { "P=100*n*u/x", 0 };
 
 /* how far n percentages typed as in column c may be from 100 by rounding: half a last place each */
 static double pc_slack(int c)
@@ -1739,13 +1739,13 @@ static sci_field_t const colour_f[] = {
 };
 static char const *const colour_e[] = { "f=c/w", "E=h*f", "M=E*L/1000", 0 };
 
-static sci_field_t const rf_f[] = {
+sci_field_t const sci_rf_f[] = {
     { 's', "Distance of the spot", "spot", SU_LEN, SF_POS, 1 },
     { 'f', "Distance of solvent", "solvent", SU_LEN, SF_POS, 1 },
     { 'R', "Rf", "Rf", NULL, SF_POS },
 };
-static char const *const rf_e[] = { "R=s/f", 0 };
-static bool rf(void)
+char const *const sci_rf_e[] = { "R=s/f", 0 };
+bool sci_rf(void)
 {
     if(sci_has('s') && sci_has('f') && sci_v('s') > sci_v('f')) return sci_fail("Check the values:", "The spot can't pass the solvent front");
     if(sci_has('R') && sci_v('R') > 1) return sci_fail("Check the values:", "Rf is never above 1");
@@ -1820,7 +1820,7 @@ static sci_form_t const amount[] = {
     SCI_FORM("Atom Economy", "atom economy percentage desired product waste sustainable", atom_f, NULL, .calc = atom_economy),
     SCI_FORM("Balance an Equation", "balance balanced balancing equation ionic half redox chemical symbol", no_f, NULL, .calc = balance, .grid = &bal_g,
         .note = "One formula in a row. OK on Side changes it to Product.|A charge: ^ then 2- (SO\xe5\xd4\xe5\xc2\xe5\xcc is SO4^2-).|An electron: E by itself."),
-    SCI_FORM("% Uncertainty", "percentage uncertainty error apparatus balance thermometer burette reading", unc_f, unc_e, .note = "Readings: 2 for a difference (a titre, a temperature change, a mass by difference), 1 for one reading or a total uncertainty.|Both values in the same unit."),
+    SCI_FORM("% Uncertainty", "percentage uncertainty error apparatus balance thermometer burette reading", sci_unc_f, sci_unc_e, .note = "Readings: 2 for a difference (a titre, a temperature change, a mass by difference), 1 for one reading or a total uncertainty.|Both values in the same unit."),
 };
 static sci_form_t const atomic[] = {
     SCI_FORM("Relative Atomic Mass", "relative atomic mass isotope isotopes isotopic abundance ar mass spectrum percentage", iso_f, NULL, .calc = isotopes, .grid = &iso_g,
@@ -1876,7 +1876,7 @@ static sci_form_t const redox[] = {
 };
 static sci_form_t const analys[] = {
     SCI_FORM("Colour: " S_DELTA "E=hf", "colour light absorbed wavelength frequency energy planck transition d electron excited visible", colour_f, colour_e),
-    SCI_FORM("Rf Value", "rf chromatography tlc retention solvent front spot", rf_f, rf_e, .calc = rf),
+    SCI_FORM("Rf Value", "rf chromatography tlc retention solvent front spot", sci_rf_f, sci_rf_e, .calc = sci_rf),
     { .name = "Infrared Table", .keys = "infrared ir spectrum spectroscopy wavenumber absorption bond data", .page = ir_p },
     { .name = "Proton NMR Table", .keys = "nmr proton hydrogen chemical shift spectrum data ppm", .page = h1_p },
     { .name = "Carbon-13 NMR Table", .keys = "nmr carbon 13c chemical shift spectrum data ppm", .page = c13_p },

@@ -18,7 +18,7 @@ def plain(s):
     s = re.sub(r'\\x([0-9a-f]{2})', lambda g: chr(int(g.group(1), 16)), s)
     s = re.sub('\xe5([\xc0-\xc9])', lambda g: chr(ord(g.group(1)) - 0xc0 + 48), s)
     s = re.sub('\xe5([\xd0-\xd9])', lambda g: chr(ord(g.group(1)) - 0xd0 + 48), s)
-    for a, b in (('\xe5\xcb', '+'), ('\xe5\xcc', '-'), ('\xe5\x43', 'D'), ('\xe6\x43', 'd'), ('\xe6\x91', '->'), ('\xe6\xb2', '#'), ('\xa9', 'x'), ('\x87', '-'), ('\x9c', '\xb0')): s = s.replace(a, b)
+    for a, b in (('\xe5\xcb', '+'), ('\xe5\xcc', '-'), ('\xe5\x43', 'D'), ('\xe6\x43', 'd'), ('\xe6\x91', '->'), ('\xe6\xb2', '#'), ('\xe6\x4b', '\xb5'), ('\xe5\xbe', '\xb1'), ('\xe6\x4f', 'pi'), ('\xe6\x57', 'psi'), ('\xe6\x56', 'chi'), ('\xe5\x51', 'S'), ('\xa9', 'x'), ('\x87', '-'), ('\x9c', '\xb0')): s = s.replace(a, b)
     return s
 
 def sim(keys, **env):
@@ -38,7 +38,7 @@ def load():
             if t[1] not in names: names.append(t[1])
             f = dict(subject=t[1], si=names.index(t[1]), g=int(t[2]), j=int(t[3]), name=plain(t[4]), keys=t[5], page=t[6] == '1', grid=None, f=[])
             FORMS[(t[1], f['name'])] = f
-        elif t[0] == 'SCIG': f['grid'] = dict(rows=int(t[1]), kind=t[2], names=t[3] == '1', sides=t[4].split('|'))
+        elif t[0] == 'SCIG': f['grid'] = dict(rows=int(t[1]), kind=t[2], names=t[3] == '1', sides=t[4].split('|'), more=len(t) > 5 and t[5] != '-')
         elif t[0] == 'SCIF': f['f'].append(dict(name=plain(t[1]), flags=int(t[2]), when=int(t[3]), on=int(t[4]), d=float(t[5]), unit=int(t[6]), opts=[plain(o) for o in t[7].split('|')] if t[7] else None, units=[plain(u) for u in t[8].split('|')] if t[8] else []))
     return FORMS
 
@@ -48,7 +48,7 @@ def form(name, subject=None):
     return c[0]
 
 def path(f): return 'SQRT DOWN DOWN DOWN DOWN'.split() + ['DOWN'] * f['si'] + ['OK'] + ['DOWN'] * f['g'] + ['OK'] + ['DOWN'] * f['j'] + ['OK']
-def num(s): return [{'-': 'MINUS', '.': 'DOT', 'e': 'EXP10', '/': 'DIV', '*': 'MUL', '+': 'PLUS', '(': 'LPAR', ')': 'RPAR'}.get(c, c) for c in s.lower()]
+def num(s): return [{'-': 'MINUS', '.': 'DOT', 'e': 'EXP10', '/': 'DIV', '*': 'MUL', '+': 'PLUS', '(': 'LPAR', ')': 'RPAR', '^': 'POW'}.get(c, c) for c in s.lower()]
 def auto(s, c):                                 # sci_auto_case's rule: what the key alone gives
     p = s[-1:]
     if p.isupper():
@@ -77,6 +77,9 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
     if f['grid']:
         G = f['grid']
         kind, side, gr = G['kind'], 'R', G['rows'] if G['names'] else 1
+        if G['more']:                           # (the form's one choice shows the last column)
+            if any(v == f['f'][0]['opts'][1] or f['f'][0]['opts'][1].startswith(v) for _, v in values): keys += ['DOWN', 'RIGHT', 'UP']; opt[0] = 1
+            else: kind = kind[:-1]
         first = min([i for i, c in enumerate(kind) if c != 's'])
         r = 0
         for row in grid or []:
@@ -115,7 +118,7 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
                 keys += num(v[1:])
                 opt[i] = o[0]
                 continue
-            o = [q for q, t in enumerate(x['opts']) if t.startswith(v)]
+            o = [q for q, t in enumerate(x['opts']) if t == v] or [q for q, t in enumerate(x['opts']) if t.startswith(v)]
             if not o: raise ValueError('%s: no option %r in %r' % (n, v, x['opts']))
             keys += ['RIGHT'] * ((o[0] - opt[i]) % len(x['opts']))
             opt[i] = o[0]

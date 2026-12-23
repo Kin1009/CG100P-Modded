@@ -26,7 +26,9 @@
    An unknown that is in an equation twice is not solved for: write a second equation, or a calc.
    Choices: .opts = "First|Second" (their number is the value). .when/.on: the row shows while choice .when is on one of the
    options in the bit mask .on; a hidden row counts as its .def.
-   A number that the question must give (a ratio) starts empty with SF_ASK. A start the student may not notice has a .say.
+   A number that the question must give (a ratio) starts empty with SF_ASK; a choice with SF_ASK has "(choose)" first and is asked for.
+   A % that may be given as a proportion has the units { "%", 1 }, { "(0 to 1)", 100 }: 1/4 is refused as a %, 0.74 % is questioned.
+   A start the student may not notice has a .say.
    A value typed that no answer used is listed ("Not used"); a calc uses one by reading it with sci_v.
    Starting values: SF_DEF with .def (a constant or a usual ratio: SF_EXACT, not counted in the significant figures);
    SF_SOFT with .def and .ph: left empty it counts as .def ("(empty: none)"), used last, never an answer.
@@ -54,7 +56,7 @@
 #include <stdint.h>
 
 #define SCI_NF 26           /* fields of a form */
-#define SCI_ROWS 9          /* rows and columns of a form's table */
+#define SCI_ROWS 15         /* rows and columns of a form's table */
 #define SCI_COLS 4
 #define SCI_TXT 28          /* a typed value, with its 0 */
 
@@ -83,7 +85,8 @@ enum {  SF_POS = 1,         /* more than 0 */
         SF_WHOLE = 512,     /* a whole number */
         SF_HIDE = 1024,     /* never on the form: a step of the working */
         SF_ASK = 16384,     /* a number from the question's equation: no answer until it is filled in, nothing is assumed */
-        SF_IN = 2048 };     /* only given, never an answer (the volume that a mass was worked out from) */
+        SF_IN = 2048,       /* only given, never an answer (the volume that a mass was worked out from) */
+        SF_CNT = 4096 };    /* a number of things: answered as a whole number (up to 7 figures) */
 
 typedef struct {
     char sym;
@@ -107,6 +110,7 @@ typedef struct {
     char kind[SCI_COLS + 1];
     char const *const *names;       /* fixed rows: their names; NULL: the rows filled and one more */
     char const *sides;
+    char more;                      /* the last column is there only while this choice is not on its first option */
 } sci_grid_t;
 
 typedef struct sci_form {
@@ -121,6 +125,7 @@ typedef struct sci_form {
     void (*graph)(void);            /* TOOLS > Graph, on the result: draws it */
     char const *const *page;        /* no form: a table to read ("a\tb"; "#heading"); ends with 0 */
     int8_t arg;                     /* the calc's own */
+    void (*sync)(void);             /* before the form is drawn or worked out: names its units after a choice (sci_bio.c) */
 } sci_form_t;
 /* (fld no_f, an array of one empty field: a form with a table only) */
 #define SCI_FORM(n, k, fld, e, ...) { .name = n, .keys = k, .f = fld, .nf = sizeof fld / sizeof *fld, .eq = e, __VA_ARGS__ }
@@ -132,14 +137,20 @@ typedef struct {
     sci_group_t const *groups;
     uint8_t ngroups;                /* 0: not listed yet */
     uint32_t ink[16], blue[16];     /* its picture in Database's menu, 22 x 16: the black lines, the blue */
+    bool whole3;                    /* a whole number typed (64 beats, 4700 cm3) counts as at least 3 figures */
 } sci_subject_t;
 extern sci_subject_t const sci_chem, sci_bio, sci_phys;
+/* forms that more than one subject lists (they are in sci_chem.c) */
+extern sci_field_t const sci_rf_f[3], sci_unc_f[4];
+extern char const *const sci_rf_e[], *const sci_unc_e[];
+bool sci_rf(void);
 
 /* --- for a calc --------------------------------------------------------------------- */
 bool sci_has(char sym);                     /* given (typed, or a starting value) */
 double sci_v(char sym);                     /* its value in the equations' unit; NAN: not given (nor worked out) */
 void sci_set(char sym, double v);           /* worked out: sci_solve_eqs goes on from it */
 int sci_opt(char sym);                      /* a choice */
+int sci_sf(char sym);                       /* the significant figures it was typed with (0: empty) */
 char const *sci_typed(char sym);            /* the field's text as typed (a formula) */
 char const *sci_unit(char sym);             /* the unit picked on its row */
 char const *sci_cell(int r, int c);         /* the table's cell as typed ("" empty); a side: "0" or "1" */
