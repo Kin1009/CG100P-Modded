@@ -319,81 +319,11 @@ char const table_rand[] =       /* Random Numbers (no heads) */
     "11\t22\t83\t98\t15\t21\t18\t57\t53\t42\t91\t91\t26\t52\t89\t13\t86\t00\t47\t61\0"
     "01\t70\t10\t83\t94\t71\t13\t67\t11\t12\t36\t54\t53\t32\t90\t43\t79\t01\t95\t15\0";
 
-char const sheet_lds[] =        /* Edexcel's large data set: Pearson's Year 1 Statistics and Mechanics textbook, pages 11-16, and its A-level
-                                   assessment guide, page 9 */
-    "#When\0"
-    "=Met Office samples: May to October 1987 and May to October 2015\0"
-    "=184 days in a row each year. Nothing for November to April\0"
-    "#UK stations, north to south\0"
-    "=Leuchars, Leeming, Heathrow, Hurn, Camborne\0"
-    "#Overseas stations\0"
-    "=Beijing and Jacksonville: northern hemisphere\0"
-    "=Perth: southern hemisphere, so July is winter. October, the last month, is its warmest here\0"
-    "=Only daily mean temperature, total rainfall, mean pressure and mean windspeed\0"
-    "#Daily variables and units\0"
-    "=Mean temperature\t" DEG "C\0"
-    "=Total rainfall\tmm\0"
-    "=Total sunshine\thours, to 0.1 hour\0"
-    "=Mean windspeed\tknots (kn), or Beaufort\0"
-    "=Mean wind direction\tbearing, or N, NE " DOTS "\0"
-    "=Maximum gust\tknots (kn)\0"
-    "=Maximum relative humidity\t%, over 95% is mist or fog\0"
-    "=Mean cloud cover\toktas: eighths, 0 to 8\0"
-    "=Mean visibility\tdecametres (Dm)\0"
-    "=Mean pressure\thectopascals (hPa)\0"
-    "#Rainfall: tr\0"
-    "=tr (trace): less than 0.05 mm\0"
-    "=Before any sum, replace tr with a number from 0 to 0.05, e.g. 0 or 0.025\0"
-    "#n/a\0"
-    "=No reading. Leave it out: it is not 0\0"
-    "#Beaufort scale\0"
-    "=0 calm\tless than 1 kn\0"
-    "=1 to 3 light\t1 to 10 kn\0"
-    "=4 moderate\t11 to 16 kn\0"
-    "=5 fresh\t17 to 21 kn\0"
-    "=1 kn=1.15 mph\0"
-    "#A sample from it\0"
-    "=One station or part of a year is not the whole UK or the whole year\0"
-    "=Winter, with more rain, is missing: a yearly rainfall worked out from it may be too low\0"
-    "#Which variable is it?\0"
-    "=A standard deviation much bigger than the mean: rainfall (many 0s, a few very wet days)\0";
-
-char const sheet_words[] =      /* sentences the mark schemes of 9MA0/31 want: put the question's own words in ___ */
-    "#Correlation\0"
-    "=Negative: as ___ increases, ___ decreases\0"
-    "=Positive: as ___ increases, ___ increases\0"
-    "#Gradient b of y=a+bx\0"
-    "=For each extra 1 (unit) of ___, ___ goes up by b (units), or down when b is negative\0"
-    "#Is a line suitable?\0"
-    "=Yes: the points lie close to a straight line\0"
-    "=No: the points follow a curve, and the model is a straight line\0"
-    "#A curve like h=a+b(t" M "k)\xe5\xc2\0"
-    "=k is the t of the highest or lowest point: read it off the diagram\0"
-    "#Using a line outside the data\0"
-    "=Extrapolation: the pattern may not go on, so it is unreliable\0"
-    "#Two events multiplied\0"
-    "=Assume ___ and ___ are independent\0"
-    "#Binomial model\0"
-    "=A fixed number of trials, two outcomes, the same probability each time, independent trials\0"
-    "=Doubt it: say why ___ changes the probability, or why one ___ affects the next\0"
-    "#Normal model\0"
-    "=Suitable: the histogram is roughly a symmetrical bell\0"
-    "=Not suitable: it is skewed, or it allows values that cannot happen\0"
-    "#A curve as a model\0"
-    "=Limit: it gives nothing beyond its last value, but ___ could be more\0"
-    "#A probability and an aim\0"
-    "=Smaller than the aim: unlikely to meet it. Larger: likely to meet it\0"
-    "#Two means or spreads\0"
-    "=The mean of ___ is higher than the mean of ___, so on average ___\0"
-    "=The standard deviation is smaller, so ___ is more consistent\0"
-    "=Say whether that supports the claim or not\0";
-
 /* the order board.h's SH_* number them in (each ends with an empty row: the literal's own 0) */
 #include <stdio.h>
 int main(void)
 {
 #define OUT(s) fwrite(s, 1, sizeof s, stdout)
     OUT(sheet_book); OUT(sheet_know); OUT(sheet_gcse); OUT(sheet_edx); OUT(table_norm); OUT(table_pmcc); OUT(table_rand);
-    OUT(sheet_lds); OUT(sheet_words);
     return 0;
 }

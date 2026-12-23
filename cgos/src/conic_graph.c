@@ -1034,6 +1034,7 @@ void conic_graph_tab(void)
             apply_settings();
             gt_graph_full = true;
         }
+        else if(k == K_SHIFT && os_shift_unused) gt_graph_full = true;
         else if(k != K_SHIFT && k != K_ALPHA && k != K_NEXTTAB) gt_graph_key(k);
     }
     conic_graph_leave();

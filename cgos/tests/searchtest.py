@@ -593,7 +593,7 @@ with ThreadPoolExecutor(16) as ex:
     # Jun24: the novice's keys, HOME CATALOG VENN (Q13's "Venn diagrams") EXE, and PROBABILIT / EVENT (Q18's "table of
     # probabilities", "Event G") then DOWN to the row by its text; Paper 1/2's words and the area words, for "not listed"
     to_row = lambda r: ' DOWN' * (r.index(VSYM) if VSYM in r else 0)
-    venn_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'VENN') + ' EXE'))
+    venn_home = said(run('HOME CATALOG ' + ' '.join(LETTER[c] for c in 'VENN') + ' DOWN EXE'))         # (V110MATHS3: the Venn form is first, then the symbols)
     PRB, EVT = (' '.join(LETTER[c] for c in w) for w in ('PROBABILIT', 'EVENT'))
     prob_rows, event_rows = rows(run('HOME CATALOG ' + PRB)), rows(run('HOME CATALOG ' + EVT))
     vprob_home = said(run('HOME CATALOG ' + PRB + to_row(prob_rows) + ' EXE'))
@@ -1287,7 +1287,7 @@ check('counting: the put-back line P(both A) = P(A) %s P(A) holds on all 60 boxe
 # 0.21, G and H' 0.18, G' and H 0.07, G' and H' 0.54. (a)(ii) "Find P[(G n H)']": M1 1 - P(G n H) or 0.07 + 0.18 + 0.54,
 # A1 0.79; (a)(iii) "Find P(H | G')": M1 P(H n G')/P(G'), 0.07 or 0.61 seen, A1 7/61 or AWFW [0.11, 0.115]. Written by
 # hand from the paper and the mark scheme
-check('Jun24 Q13 the novice\'s keys: HOME CATALOG VENN EXE: the symbols row and both lines',
+check('Jun24 Q13 the novice\'s keys: HOME CATALOG VENN DOWN EXE: the symbols row and both lines',
       all(l in venn_home for l in (VSYM, VSYM2, VSYM3)), '-> %r' % venn_home)
 check('Jun24 Q18 the novice\'s keys: HOME CATALOG PROBABILIT, the row (row %d, under the counts row), EXE: the same lines'
       % (prob_rows.index(VSYM) + 1 if VSYM in prob_rows else 0), prob_rows[:1] == [PCNT] and all(l in vprob_home for l in (VSYM, VSYM2, VSYM3)),
@@ -1895,9 +1895,8 @@ check('+ off: LEVEL EXE draws no row or line', not any(n in t for t in off20 for
 check('Jun19 Q10 the novice\'s keys: HOME CATALOG CORRELATIO lists %s first, EXE: "%s / %s / %s" (near 1 or -1: strong)'
       % (PMCC, PMCC, PMCC2, PMCC3), q10_rows[:1] == [PMCC] and all(l in co_home for l in (PMCC, PMCC2, PMCC3)),
       '-> %r %r' % (q10_rows, co_home))
-check('Jun19 Q10: the options\' words, HOME CATALOG STRONG and MODERATE, find nothing of maths (STRONG: Chemistry\'s strong acids only): the question\'s "correlation" is'
-      ' the way in', 'No Match' in q10_opt['MODERATE'] and all(PMCC not in v for v in q10_opt.values())
-      and len(q10_opt['STRONG']) > 1 and all(r.endswith('  Chemistry') for r in q10_opt['STRONG'][1:]), '-> %r' % q10_opt)
+check('Jun19 Q10: the options\' words, HOME CATALOG STRONG and MODERATE, find nothing (No Match): the question\'s "correlation" is'
+      ' the way in', all('No Match' in q10_opt[w] and PMCC not in q10_opt[w] for w in q10_opt), '-> %r' % q10_opt)
 q10_r = statistics.correlation([x for x, y in q10_pts], [y for x, y in q10_pts])
 q10_slope = statistics.linear_regression([x for x, y in q10_pts], [y for x, y in q10_pts]).slope
 q10_m2 = re.search(r'r>0: (\w+), r<0: (\w+)', ' '.join(co_home))
@@ -2349,7 +2348,7 @@ NPB2, NPB3 = 'Different ones, a of n are A: P(all A)', '= a%sn %s (a-1)%s(n-1) %
 # PUT BACK, PUT, DIFFEREN, DIFFERENT, ONE never list it (their pages as on #120)
 Q13L = [
     ('CHOSEN', PCNT, 'first'), ('CHOSEN', NPB, 'second'), ('CHOSE', PCNT, 'first'), ('CHOSE', NPB, 'second'),
-    ('WITHOUT', NPB, 'first'), ('WITHOUTREP', NPB, 'first'), ('WITHOUT REPLACEMENT', NPB, 'first'), ('PICKS', NPB, 'first'),
+    ('WITHOUT', NPB, 'first'), ('WITHOUTREP', NPB, 'first'), ('WITHOUT REPLACEMENT', NPB, 'second'), ('PICKS', NPB, 'first'),
     ('REPLACEMENT', ALO, 'first'), ('REPLACEMENT', NPB, 'listed'), ('REPLACE', ALO, 'first'), ('REPLACE', NPB, 'listed'),
     ('WITH REPLACEMENT', ALO, 'first'), ('RANDOM', PCNT, 'first'), ('RANDOM', NPB, 'not listed'), ('GIVEN', GIVEN, 'first'),
     ('N', NPB, 'not listed'), ('NO', NPB, 'not listed'), ('NOT', NPB, 'not listed'), ('BACK', ALO, 'listed'),

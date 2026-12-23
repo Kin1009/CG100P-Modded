@@ -22,7 +22,6 @@
 #include "osfont.h"
 #include "math2d.h"
 #include "eval.h"
-#include "letters.h"
 #include "cas.h"
 #include "equation.h"
 #include "eqapp.h"
@@ -58,7 +57,7 @@ extern char working_title[48];
 #define S1 "\xe5\xd1"
 #define S2 "\xe5\xd2"
 #define S3 "\xe5\xd3"
-#define MAXF 20      /* (18: Edexcel's Forces as Vectors) */
+#define MAXF 16
 #define MAXR 64                       /* NOV2FIX3: 64 (Lines and Points: answers and their lines) */
 #define AL "\xe6\x40"                  /* alpha, beta, gamma, delta */
 #define BE "\xe6\x41"
@@ -411,8 +410,6 @@ static form_t const forms[X_COUNT] = {
 #define DIV "\xb9"
 #define S3 "\xe5\xd3"
 #define CUBE "\xe5\xc3"
-#define INVS "\xe5\xca"
-#define ROOTS "\x86"
 static form_t const sforms[XS_N] = {
     [XS_STAT] = { "Stationary Points", "Stationary Points", 1, (field_t const[]){
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" "\xe5\xc3" "-3x" SQ "-9x+5", NULL } } },
@@ -470,22 +467,25 @@ static form_t const sforms[XS_N] = {
         { "H1: p", F_CHOICE, D_NONE, 0, "H1: < decreased, > increased,\n\x11 changed (the question's word)", "<|>|\x11" },
         { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL },
         { "x=", F_WHOLE, D_NONE, 0, "x: how many in the sample\nhave it", NULL } } },
-    [XS_NTEST] = { "Normal Hypothesis Test", "Normal Test: Mean", 6, (field_t const[]){
+    [XS_NTEST] = { "Normal Hypothesis Test", "Normal Test: Mean", 7, (field_t const[]){
         { "\xe6\x4b=", F_NUM, D_NONE, 0, "\xe6\x4b: the mean before (H0)", NULL },
         { "\xe6\x51=", F_NUM, D_NONE, 0, "\xe6\x51: the standard deviation", NULL },
         { "H1: \xe6\x4b", F_CHOICE, D_NONE, 0, "H1: < decreased, > increased,\n\x11 changed (the question's word)", "<|>|\x11" },
         { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL },
         { "n=", F_WHOLE, D_NONE, 0, "n: the sample size", NULL },
-        { "Sample mean=", F_NUM, D_NONE, 0, "Sample mean: the mean found\nin the sample", NULL } } },
-    [XS_COND] = { "Conditional Probability", "Two Events A, B", 7, (field_t const[]){
+        { "Sample mean=", F_NUM, D_NONE, 1, "Sample mean: the mean found\nin the sample (or its total, below)", "(or the total)" },
+        { "Sample total=", F_NUM, D_NONE, 1, "Sample total: when the question\ngives that, not the mean", "(or the mean)" } } },
+    [XS_COND] = { "Conditional Probability", "Two Events A, B", 9, (field_t const[]){
         { "P(A)=", F_NUM, D_NONE, 1, "Fill in the probabilities the\nquestion gives; the rest are\nfound", "(empty: found)" },
         { "P(B)=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "P(A" "\xe6\xc4" "B)=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "P(A" "\xe6\xc3" "B)=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "P(A given B)=", F_NUM, D_NONE, 1, "A given B: P(A|B)", "(empty: found)" },
         { "P(B given A)=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
-        { "Independent:", F_CHOICE, D_NONE, 0, "Independent: Yes when the\nquestion says A and B are", "Not given|Yes" } } },
-    [XS_NORMAL] = { "Normal Distribution", "Normal Distribution", 10, (field_t const[]){
+        { "Independent:", F_CHOICE, D_NONE, 0, "Independent: Yes when the\nquestion says A and B are", "Not given|Yes" },
+        { "P(A'" "\xe6\xc4" "B')=", F_NUM, D_NONE, 1, "P(A'" "\xe6\xc4" "B'): neither A nor B", "(if given)" },
+        { "P(B)" DIV "P(A)=", F_NUM, D_NONE, 1, "P(B)" DIV "P(A): 2 when P(B)=2P(A)", "(if given)" } } },
+    [XS_NORMAL] = { "Normal Distribution", "Normal Distribution", 13, (field_t const[]){
         { "Mean \xe6\x4b=", F_NUM, D_NONE, 1, "X~N(\xe6\x4b, \xe6\x51" SQ "): \xe6\x51" SQ " is the variance,\nSD \xe6\x51=\x86(variance) (one empty:\nfound from Known x)", "(empty: found)" },
         { "SD \xe6\x51=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "From=", F_NUM, D_NONE, 1, "From, To: P(From<X<To)\n(one empty: no end that way)", "(empty: no end)" },
@@ -494,7 +494,10 @@ static form_t const sforms[XS_N] = {
         { "Probability=", F_NUM, D_NONE, 1, "Probability: of that\n(empty: no x to find)", "(empty: none)" },
         { "Known x=", F_NUM, D_NONE, 1, "Known x, its probability: to\nfind an empty mean or SD", "(empty: none)" },
         { "Known:", F_CHOICE, D_NONE, 0, NULL, "P(X<x)|P(X>x)" },
-        { "Its probability=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        { "Its probability=", F_NUM, D_NONE, 1, NULL, "(none)" },
+        { "2nd known x=", F_NUM, D_NONE, 1, "2nd known x: when the mean and\nthe SD are both to be found", "(empty: none)" },
+        { "Known:", F_CHOICE, D_NONE, 0, NULL, "P(X<x)|P(X>x)" },
+        { "Its probability=", F_NUM, D_NONE, 1, NULL, "(none)" },
         ACCROW } },
     [XS_SUVAT] = { "Constant Acceleration", "Constant Acceleration", 6, (field_t const[]){
         { "s=", F_NUM, D_NONE, 1, "Fill in the three given;\nthe others are found", "m" },
@@ -543,7 +546,7 @@ static form_t const sforms[XS_N] = {
     /* V1SOLVE2: the new types */
     [XS_IMPLICIT] = { "Implicit Curve", "Implicit Curve", 4, (field_t const[]){
         { "Curve:", F_EQ, D_NONE, 0, "Curve: its equation in x and y,\ne.g. x" SQ "+xy+y" SQ "=7 (y: ALPHA Y)", NULL },
-        { "At x=", F_NUM, D_NONE, 1, "At x, y: a point, for its\ntangent and normal (empty: none)", "(empty: none)" },
+        { "At x=", F_NUM, D_NONE, 1, "At x, y: a point, for its\ntangent and normal (one of them\nis enough)", "(empty: none)" },
         { "At y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Stationary:", F_CHOICE, D_NONE, 0, "Stationary: the points where\ndy/dx=0", "Find them|Not asked" } } },
     [XS_PARAM] = { "Parametric Curve", "Parametric Curve", 4, (field_t const[]){
@@ -629,9 +632,9 @@ static form_t const sforms[XS_N] = {
         { "u\xe7" "3=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
         { "u\xe7" "4=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
         { "S\xe5\xde=", F_EXPR, D_NONE, 1, "S\xe5\xde: the sum's formula in n,\ne.g. n\xe5\xc2+2n (n: ALPHA 8)", "(Sum of n terms)" } } },
-    [XS_BDIST] = { "Binomial Distribution", "Binomial Distribution", 12, (field_t const[]){
-        { "n=", F_WHOLE, D_NONE, 0, "X~B(n, p): n trials, p the\nprobability of each", NULL },
-        { "p=", F_NUM, D_NONE, 0, NULL, NULL },
+    [XS_BDIST] = { "Binomial Distribution", "Binomial Distribution", 15, (field_t const[]){
+        { "n=", F_WHOLE, D_NONE, 1, "X~B(n, p): n trials, p the\nprobability of each (empty: found\nfrom the mean, variance below)", "(empty: found)" },
+        { "p=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "Find P(X...) for (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL },
         { "X=", F_WHOLE, D_NONE, 1, NULL, "(empty: none)" },
         { "X" LE, F_WHOLE, D_NONE, 1, NULL, "(empty: none)" },
@@ -641,6 +644,9 @@ static form_t const sforms[XS_N] = {
         { "P(a" LE "X" LE "b) (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL },
         { "a=", F_WHOLE, D_NONE, 1, NULL, "(empty: none)" },
         { "b=", F_WHOLE, D_NONE, 1, NULL, "(empty: none)" },
+        { "Mean given=", F_NUM, D_NONE, 1, "Mean, variance given: to find n\nor p (SD 1.5: type 1.5" SQ ")", "(none)" },
+        { "Variance given=", F_NUM, D_NONE, 1, NULL, "(none)" },
+        { "Same on each of=", F_WHOLE, D_NONE, 1, "Same on each of: 5 for \"at least\n3 on each of the 5 days\"", "(days)" },
         ACCROW } },
     [XS_CORR] = { "Correlation Hypothesis Test", "Correlation Test", 5, (field_t const[]){
         { "r=", F_NUM, D_NONE, 0, "r: the sample's correlation\ncoefficient (PMCC)", NULL },
@@ -687,6 +693,668 @@ static form_t const sforms[XS_N] = {
         { "Resistance m" S2 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g" },
         ACCROW } },
+    /* V110MATHS3: AQA 7357/3 (x_paper3.h) */
+#define P3NONE "(empty: none)"
+    [XS_P3TABLE] = { "Two-Way Table: Probability", "Two-Way Table", 9, (field_t const[]){
+        { "Row 1:", F_EXPR, D_NONE, 0, "The table's rows, commas\nbetween: 9,24,23 or 0.21,0.18\n(without the totals)", NULL },
+        { "Row 2:", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Row 3:", F_EXPR, D_NONE, 1, NULL, P3NONE },
+        { "Row 4:", F_EXPR, D_NONE, 1, NULL, P3NONE },
+        { "Rows' event:", F_EXPR, D_NONE, 1, "Rows' event: a letter for the row\nasked about, e.g. G, and which\nrow it is", "(empty: A)" },
+        { "is row", F_EXPR, D_NONE, 1, NULL, "(empty: 1)" },
+        { "Columns' event:", F_EXPR, D_NONE, 1, "Columns' event: the same for a\ncolumn; more than one: 2,3", "(empty: B)" },
+        { "is column", F_EXPR, D_NONE, 1, NULL, "(empty: 1)" },
+        { "Column totals:", F_EXPR, D_NONE, 1, "Column totals: only if one person\ncan be in two rows: the totals the\nquestion gives", "(added up)" } } },
+    [XS_P3PICK] = { "Picked at Random: Two or More", "Picked at Random", 4, (field_t const[]){
+        { "How many:", F_EXPR, D_NONE, 0, "How many of each kind, commas\nbetween: 6,4 (or probabilities\nor percentages: 20,80)", NULL },
+        { "Picked:", F_WHOLE, D_NONE, 1, "Picked: how many are taken", "(empty: 2)" },
+        { "Put back:", F_CHOICE, D_NONE, 0, "Put back: Yes also for a large\nnumber, or independent tries", "No|Yes" },
+        { "Kind asked:", F_WHOLE, D_NONE, 1, "Kind asked: 1 is the first\nin the list", "(empty: 1st)" } } },
+    [XS_P3VENN] = { "Venn Diagram: Three Sets", "Venn Diagram", 11, (field_t const[]){
+        { "Letters:", F_EXPR, D_NONE, 1, "Letters: the question's, commas\nbetween, e.g. C,D,T", "(empty: A,B,C)" },
+        { "Numbers for:", F_CHOICE, D_NONE, 0, "Numbers for: a whole set, e.g.\neveryone in A (a table or a list),\nor each region of a diagram", "Whole sets|Each region" },
+        { "1st (A)=", F_NUM, D_NONE, 1, "1st, 2nd, 3rd: in the order of\nthe letters (two sets only: leave\nthe 3rd empty)", "(0 if none)" },
+        { "2nd (B)=", F_NUM, D_NONE, 1, NULL, "(0 if none)" },
+        { "3rd (C)=", F_NUM, D_NONE, 1, NULL, "(0 if none)" },
+        { "1st and 2nd=", F_NUM, D_NONE, 1, NULL, "(0 if none)" },
+        { "1st and 3rd=", F_NUM, D_NONE, 1, NULL, "(0 if none)" },
+        { "2nd and 3rd=", F_NUM, D_NONE, 1, NULL, "(0 if none)" },
+        { "All three=", F_NUM, D_NONE, 1, NULL, "(0 if none)" },
+        { "Outside=", F_NUM, D_NONE, 1, "Outside, Total: one is enough\n(Each region: one region may\nbe left empty, it is found)", "(empty: found)" },
+        { "Total=", F_NUM, D_NONE, 1, NULL, "(probability: 1)" } } },
+    [XS_P3DATA] = { "Mean, SD, Outliers, Compare", "Mean, SD, Outliers", 14, (field_t const[]){
+        { "Data:", F_EXPR, D_NONE, 1, "Data: the values, commas\nbetween; or below, what the\nquestion gives", P3NONE },
+        { "Frequency:", F_EXPR, D_NONE, 1, "Frequency: of each value, in\nthe same order", "(once each)" },
+        { "n=", F_WHOLE, D_NONE, 1, "n: how many values", P3NONE },
+        { "\xe5\x51x=", F_NUM, D_NONE, 1, "\xe5\x51x, \xe5\x51x" SQ ": the sums the question\ngives (or \xe5\x51(x-\xc2)" SQ " below)", P3NONE },
+        { "\xe5\x51x" SQ "=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "\xe5\x51(x-\xc2)" SQ "=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "Mean=", F_NUM, D_NONE, 1, "Mean, SD: when the question\ngives them", "(empty: found)" },
+        { "SD=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
+        { "Outlier:", F_CHOICE, D_NONE, 0, "Outlier: the question's own rule\nfor one", "Not asked|over 2 SD from the mean|over 3 SD from the mean|over 1.5 IQR past a quartile|over 1.5 IQR from the median" },
+        { "Lower quartile=", F_NUM, D_NONE, 1, "Quartiles, median: when the\nquestion gives them", "(from data)" },
+        { "Median=", F_NUM, D_NONE, 1, NULL, "(from data)" },
+        { "Upper quartile=", F_NUM, D_NONE, 1, NULL, "(from data)" },
+        { "Other mean=", F_NUM, D_NONE, 1, "Other: a second group, to\ncompare the two, in sentences", P3NONE },
+        { "Other SD=", F_NUM, D_NONE, 1, NULL, P3NONE } } },
+    [XS_P3MODEL] = { "Model: a Formula Given", "Model: Formula Given", 10, (field_t const[]){
+        { "Formula:", F_EQ, D_NONE, 0, "Formula: as printed, with its\nconstant's letter, e.g.\n" THETA "=20(11-10e^(-kt))", NULL },
+        { "Fact: time=", F_NUM, D_NONE, 1, "Fact: a time and the value then,\nto find the constant (k)", P3NONE },
+        { "value then=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "Fact 2: time=", F_NUM, D_NONE, 1, "Fact 2: only with two letters\nto find (the start is time 0)", "(if given)" },
+        { "value then=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "Value at time=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "Time for value=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "Within=", F_NUM, D_NONE, 1, "Within: the time until it is this\nclose to its limit (maximum or\nminimum)", P3NONE },
+        { "Rate at time=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        ACCROW } },
+    [XS_P3LDS] = { "Large Data Set: Cars", "Large Data Set", 1, (field_t const[]){
+        { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks", "What is in it|Why a claim may be wrong|Errors, blanks and zeros|Typical values|Sampling its cars" } } },
+    /* V110FMPURE: Further Maths (x_further.h, x_further2.h) */
+#define LAM "\xe6\x4a"
+#define FNONE "(empty: none)"
+#define MROWS "Each row, commas between:\n1,2 (empty: no more rows)"
+    [XS_FZ] = { "Further: Complex Numbers", "Complex Numbers", 3, (field_t const[]){
+        { "z=", F_EXPR, D_NONE, 0, "z: e.g. 2+\x7f\x50 (SHIFT 9), a+b\x7f\x50\nor 3e^(\x7f\x50\xe6\x4f/4)", NULL },
+        { "w=", F_EXPR, D_NONE, 1, "w: the question's other number\n(empty: none)", FNONE },
+        { "Find:", F_EXPR, D_NONE, 1, "Find: in Z and W (z* is\nConjg(Z)), e.g. Z/W", "(empty: modulus, argument)" } } },
+    [XS_FZEQ] = { "Further: Complex Equation", "Complex Equation", 2, (field_t const[]){
+        { "Equation:", F_EQ, D_NONE, 0, "Equation: in Z (z* as W), e.g.\nZ^6=-64 or 2Z+W=9+\x7f\x50", NULL },
+        { "Known root=", F_EXPR, D_NONE, 1, "Known root: one the question\ngives, e.g. 1+2\x7f\x50", FNONE } } },
+    [XS_FPGON] = { "Further: Regular Polygon", "Regular Polygon", 3, (field_t const[]){
+        { "Sides:", F_WHOLE, D_NONE, 0, "Sides: pentagon 5, hexagon 6,\noctagon 8", NULL },
+        { "One corner=", F_EXPR, D_NONE, 0, "One corner: its complex number,\ne.g. 1 or 2+\x7f\x50 (SHIFT 9)", NULL },
+        { "Centre=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" } } },
+    [XS_FLOCI] = { "Further: Argand Diagram, Loci", "Argand Diagram, Loci", 2, (field_t const[]){
+        { "Locus 1:", F_EQ, D_NONE, 0, "Locus: as printed, in Z, e.g.\nAbs(Z-2)=3 or Arg(Z+\x7f\x50)=\xe6\x4f/4\n(Abs(, Arg(: CATALOG)", NULL },
+        { "Locus 2:", F_EQ, D_NONE, 1, "Locus 2: where they meet, or\nthe region that has both", FNONE } } },
+    [XS_FMAT] = { "Further: Matrices", "Matrices", 8, (field_t const[]){
+        { "Matrix M", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "Row 1:", F_EXPR, D_NONE, 0, "Matrix M: " MROWS, NULL },
+        { "Row 2:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Row 3:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Matrix N (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "Row 1:", F_EXPR, D_NONE, 1, "Matrix N: for MN and NM, or\na shape: (0,0),(1,0),(1,1)", FNONE },
+        { "Row 2:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Row 3:", F_EXPR, D_NONE, 1, NULL, FNONE } } },
+    [XS_FPLANES] = { "Further: Three Planes", "Three Planes", 3, (field_t const[]){
+        { "Plane 1:", F_EQ, D_NONE, 0, "Planes: as printed, in x, Y, Z,\nletters too: Kx+Y+2Z=3", NULL },
+        { "Plane 2:", F_EQ, D_NONE, 0, NULL, NULL },
+        { "Plane 3:", F_EQ, D_NONE, 0, NULL, NULL } } },
+    [XS_FVEC] = { "Further: 3D Lines and Planes", "3D Lines and Planes", 7, (field_t const[]){
+        { "Point A:", F_EXPR, D_NONE, 1, "Points: with commas,\ne.g. (1,0,-2)", FNONE },
+        { "Point B:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Vector:", F_EXPR, D_NONE, 1, "Vector: e.g. (2,-1,3)\nor 2\x7f\x50-J+3K", FNONE },
+        { "Line 1:", F_EXPR, D_NONE, 1, "Line: (3,1,2)+T(1,0,4) for " LAM ",\nor (x-1)/2=Y/3=Z as printed", FNONE },
+        { "Line 2:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Plane 1:", F_EQ, D_NONE, 1, "Plane: in x, Y, Z, e.g.\n2x-Y+3Z=4", FNONE },
+        { "Plane 2:", F_EQ, D_NONE, 1, NULL, FNONE } } },
+    [XS_FCROSS] = { "Further: Vector Product u\xa9v", "Vector Product", 3, (field_t const[]){
+        { "u=", F_EXPR, D_NONE, 0, "u, v: with commas, letters\ntoo: (-2,1,2) or (A,0,1)", NULL },
+        { "v=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "u\xa9v=", F_EXPR, D_NONE, 1, "u\xa9v: when the question gives\nit, to find the letters", FNONE } } },
+    [XS_FPOLAR] = { "Further: Polar Curve", "Polar Curve", 3, (field_t const[]){
+        { "r=", F_EXPR, D_NONE, 0, "r: in " THETA " (SHIFT 2), e.g.\n1+cos " THETA "; or the equation in\nx and Y as printed", NULL },
+        { "From " THETA "=", F_NUM, D_NONE, 1, "From, To: the angles, in\nradians (empty: once round)", "(empty: 0)" },
+        { "To " THETA "=", F_NUM, D_NONE, 1, NULL, "(empty: 2\xe6\x4f)" } } },
+    [XS_FINDDIV] = { "Further: Induction, Divisible", "Proof: Divisible By", 2, (field_t const[]){
+        { "Expression:", F_EXPR, D_NONE, 0, "Expression: in N (ALPHA 8),\ne.g. 8^N-3^N", NULL },
+        { "Divisible by:", F_WHOLE, D_NONE, 0, NULL, NULL } } },
+    [XS_FINDSUM] = { "Further: Induction, Sum", "Proof: Sum to n", 2, (field_t const[]){
+        { "Term:", F_EXPR, D_NONE, 0, "Term: what is added up, in R\n(ALPHA 6), e.g. R(R+1)", NULL },
+        { "Sum to n=", F_EXPR, D_NONE, 0, "Sum to n: the formula to\nprove, in N (ALPHA 8)", NULL } } },
+    [XS_FINDMAT] = { "Further: Induction, Matrix", "Proof: Matrix Power", 8, (field_t const[]){
+        { "Matrix M", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "Row 1:", F_EXPR, D_NONE, 0, "Matrix M: " MROWS, NULL },
+        { "Row 2:", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Row 3:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Its nth power, to prove", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "Row 1:", F_EXPR, D_NONE, 0, "The nth power: its rows, in N\n(ALPHA 8), e.g. 2^N,0", NULL },
+        { "Row 2:", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Row 3:", F_EXPR, D_NONE, 1, NULL, FNONE } } },
+    [XS_FINDSEQ] = { "Further: Induction, Sequence", "Proof: Sequence", 3, (field_t const[]){
+        { "First term u" S1 "=", F_NUM, D_NONE, 0, NULL, NULL },
+        { "Next term=", F_EXPR, D_NONE, 0, "Next term: from U, the one\nbefore, e.g. 3U+2", NULL },
+        { "nth term=", F_EXPR, D_NONE, 0, "nth term: the formula to\nprove, in N (ALPHA 8)", NULL } } },
+    [XS_FINDDER] = { "Further: Induction, Derivative", "Proof: nth Derivative", 2, (field_t const[]){
+        { "f(x)=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "nth derivative=", F_EXPR, D_NONE, 0, "nth derivative: the formula to\nprove, in N (ALPHA 8) and x", NULL } } },
+    [XS_FSUM] = { "Further: Sum of a Series", "Sum of a Series", 3, (field_t const[]){
+        { "Term:", F_EXPR, D_NONE, 0, "Term: after the \xce\xa3, in R\n(ALPHA 6), e.g. 1/(R(R+2))", NULL },
+        { "From r=", F_NUM, D_NONE, 1, "From, To: below and above\nthe \xce\xa3", "(empty: 1)" },
+        { "To r=", F_EXPR, D_NONE, 1, NULL, "(empty: n)" } } },
+    [XS_FCIS] = { "Further: Series C+\x7f\x50S", "Series C+\x7f\x50S", 3, (field_t const[]){
+        { "Term:", F_EXPR, D_NONE, 0, "Term: of C or S, in R (from 0)\nand " THETA ", e.g. (1/2)^R cos(R" THETA ")", NULL },
+        { "From r=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "To r=", F_EXPR, D_NONE, 1, "To r: the last term, e.g. N\n(empty: goes on for ever)", "(empty: infinity)" } } },
+    [XS_FMAC] = { "Further: Maclaurin Series", "Maclaurin Series", 4, (field_t const[]){
+        { "f(x)=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Up to power=", F_WHOLE, D_NONE, 1, "Up to power: 2 for x" SQ "\n(empty: the first 3 terms)", "(empty: 3 terms)" },
+        { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: its value there\nand the percentage error", FNONE },
+        { "To estimate:", F_NUM, D_NONE, 1, "To estimate: \xe6\x7f" "5 or ln(1.1):\nfinds the x to use", FNONE } } },
+    [XS_FROOTS] = { "Further: Roots of Polynomials", "Roots of Polynomials", 5, (field_t const[]){
+        { "Equation:", F_EQ, D_NONE, 0, "Equation: in x or Z, letters\ntoo: x" CUBE "-4x" SQ "+7x+C=0", NULL },
+        { "Its roots:", F_EXPR, D_NONE, 1, "Its roots: as the question\nwrites them: A,B,A+B", FNONE },
+        { "New root:", F_EXPR, D_NONE, 1, "New root: one of the new\nequation's, e.g. 2A-1", FNONE },
+        { "Find:", F_EXPR, D_NONE, 1, "Find: a sum over the roots A,\nB, C, e.g. 1/A+1/B+1/C", FNONE },
+        { "Another fact:", F_EQ, D_NONE, 1, "Another fact: about the roots,\ne.g. A+B=4", FNONE } } },
+    [XS_FDE] = { "Further: Differential Equation", "Differential Equation", 10, (field_t const[]){
+        { "Letters:", F_CHOICE, D_NONE, 0, "Letters: the question's d?/d?", XS_DE_RATES },
+        { "d" SQ "y/dx" SQ " \xa9", F_EXPR, D_NONE, 1, "What stands in front of each\nterm (1 for the term alone)", "(empty: not there)" },
+        { "dy/dx \xa9", F_EXPR, D_NONE, 1, NULL, "(empty: not there)" },
+        { "y \xa9", F_EXPR, D_NONE, 1, NULL, "(empty: not there)" },
+        { "Right side=", F_EXPR, D_NONE, 1, "Right side: the terms without\nthem", "(empty: 0)" },
+        { "When x=", F_NUM, D_NONE, 1, "The start values given\n(empty: general solution)", FNONE },
+        { "y=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "dy/dx=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "For large x:", F_CHOICE, D_NONE, 0, "For large x: if it says what y\ndoes as x tends to infinity", "Not said|y goes to 0|y stays finite" },
+        { "Value at x=", F_NUM, D_NONE, 1, "Value at: y there, with the\nstart values filled in", FNONE } } },
+    [XS_FSYS] = { "Further: dx/dt and dy/dt", "dx/dt and dy/dt", 5, (field_t const[]){
+        { "dx/dt=", F_EXPR, D_NONE, 0, "In x and Y, e.g. 3x-2Y\n(letters too: Kx-AY)", NULL },
+        { "dy/dt=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "At t=0, x=", F_NUM, D_NONE, 1, "The start values given\n(empty: general solution)", FNONE },
+        { "At t=0, y=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "Values at t=", F_NUM, D_NONE, 1, "Values at t: x and y then", FNONE } } },
+    [XS_FINT] = { "Further: Integral, Mean, Volume", "Integrals", 5, (field_t const[]){
+        { "Find:", F_CHOICE, D_NONE, 0, "Find: what the question asks", "Integral|Mean value|Root mean square|Volume about x-axis|Volume about y-axis" },
+        { "Function:", F_EXPR, D_NONE, 0, "Function: in x (about the\ny-axis: x" "= in Y)", NULL },
+        { "From=", F_NUM, D_NONE, 1, "From, To: the limits (To\nempty: infinity)", "(empty: +c)" },
+        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: infinity)" },
+        { "Its value:", F_NUM, D_NONE, 1, "Its value: when the question\ngives it, to find a letter", FNONE } } },
+    [XS_FDM] = { "Further: de Moivre, sin 5" THETA, "de Moivre", 1, (field_t const[]){
+        { "Express:", F_EXPR, D_NONE, 0, "Express: sin" CUBE THETA " (in multiple\nangles) or sin 5" THETA " (in powers)", NULL } } },
+    [XS_FHYP] = { "Further: Hyperbolic Equation", "Hyperbolic Equation", 1, (field_t const[]){
+        { "Equation:", F_EQ, D_NONE, 0, "Equation: as printed (cosh:\nCATALOG); an identity is proved", NULL } } },
+    /* V110FMSTATS: Further Maths, statistics (x_fstats.h) */
+#define SMPL \
+        { "Data:", F_EXPR, D_NONE, 1, "Data: the values, commas\nbetween: 1.2,3.4 (or fill in\nwhat the question gives)", FNONE }, \
+        { "Second data:", F_EXPR, D_NONE, 1, "Second data: with pairs, the\nother value of each pair, in\nthe same order", "(no pairs)" }, \
+        { "n=", F_WHOLE, D_NONE, 1, "n: how many in the sample", "(empty: from data)" }, \
+        { "Mean=", F_NUM, D_NONE, 1, "Mean, SD: of the sample, when\nthe question gives them", "(empty: from data)" }, \
+        { "SD=", F_NUM, D_NONE, 1, "SD: the standard deviation\n(a variance v: type \xe6\x7fv)", "(empty: from data)" }, \
+        { "\xe5\x51x=", F_NUM, D_NONE, 1, "\xe5\x51x, \xe5\x51x" SQ ": the sums, when the\nquestion gives them", FNONE }, \
+        { "\xe5\x51x" SQ "=", F_NUM, D_NONE, 1, NULL, FNONE }
+#define H1ROW "<|>|\x11"
+#define RELS "at least|exactly|at most|more than|fewer than"
+    [XS_FCI] = { "Further: Confidence Interval", "Confidence Interval", 15, (field_t const[]){
+        SMPL,
+        { "SD is:", F_CHOICE, D_NONE, 0, "SD is: from the sample, or the\nwhole population's (known \xe6\x51)", "of the sample|the population's \xe6\x51" },
+        { "Population:", F_CHOICE, D_NONE, 0, "Population: does the question\nsay it is Normal?", "not said|Normal" },
+        { "Level %=", F_NUM, D_NONE, 1, NULL, "(empty: 95)" },
+        { "\xe5\xbe" "=", F_NUM, D_NONE, 1, "\xe5\xbe" ": the software's interval is\nmean \xe5\xbe" " this (fill in Mean too)", FNONE },
+        { "Claimed=", F_NUM, D_NONE, 1, "Claimed: the value; is it in the\ninterval?", FNONE },
+        { "Lower end=", F_NUM, D_NONE, 1, "Lower, Upper end: the interval\nwhen it is given, to find the\nmean and SD (or n)", FNONE },
+        { "Upper end=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "Width at most=", F_NUM, D_NONE, 1, "Width at most: the smallest n\nfor an interval this narrow", FNONE } } },
+    [XS_FMEAN] = { "Further: t Test, Wilcoxon Test", "t Test, Wilcoxon Test", 13, (field_t const[]){
+        SMPL,
+        { "H0: mean, median=", F_NUM, D_NONE, 0, "H0: the value to test (pairs:\n0, no difference)", NULL },
+        { "H1:", F_CHOICE, D_NONE, 0, "H1: < less, > exceeds, more,\n\x11 different", H1ROW },
+        { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL },
+        { "Test:", F_CHOICE, D_NONE, 0, "Test: the question's, or found\nfrom the plot and p-value below\n(neither given: t test)", "which one?|t test|Normal (z) test|Wilcoxon test" },
+        { "p-value=", F_NUM, D_NONE, 1, "p-value: of the test for\nNormality (Kolmogorov-Smirnov)", FNONE },
+        { "Normal plot:", F_CHOICE, D_NONE, 0, "Normal probability plot: are\nits points nearly in a line?", "not given|nearly straight|not straight" } } },
+    [XS_FCHI] = { "Further: Association, \xe6\x56" SQ " Test", "Association: \xe6\x56" SQ " Test", 7, (field_t const[]){
+        { "Row 1:", F_EXPR, D_NONE, 0, "The table's rows, commas\nbetween, without the totals:\n12,11", NULL },
+        { "Row 2:", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Row 3:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Row 4:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Row 5:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Row 6:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL } } },
+    [XS_FGOF] = { "Further: Goodness of Fit, \xe6\x56" SQ, "Goodness of Fit: \xe6\x56" SQ, 8, (field_t const[]){
+        { "Observed:", F_EXPR, D_NONE, 0, "Observed: how many of each,\ncommas between: 12,30,8", NULL },
+        { "Model:", F_CHOICE, D_NONE, 0, "Model: the distribution the\nquestion asks about", "all equally likely|proportions typed|expected typed|binomial|Poisson|geometric" },
+        { "Its numbers:", F_EXPR, D_NONE, 1, "Its numbers: the proportions,\nprobabilities or expected\nfrequencies, commas between", "(typed only)" },
+        { "First x=", F_WHOLE, D_NONE, 1, "First x: the x of the first\nobserved number", "(empty: 0, geometric 1)" },
+        { "n=", F_WHOLE, D_NONE, 1, "n: of B(n, p), the tries in\neach go", "(binomial only)" },
+        { "p, or mean=", F_NUM, D_NONE, 1, "p, or mean: when the question\ngives it", "(from data)" },
+        { "Last class:", F_CHOICE, D_NONE, 0, "Last class: 5 or more, or 5\nonly", "that value or more|that value only" },
+        { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL } } },
+    [XS_FREG] = { "Further: r and Regression Line", "r and Regression Line", 13, (field_t const[]){
+        { "n=", F_WHOLE, D_NONE, 1, "n: how many pairs", "(empty: from data)" },
+        { "\xe5\x51x=", F_NUM, D_NONE, 1, "The sums (summary statistics)\nthe question gives, or the data\nbelow", FNONE },
+        { "\xe5\x51y=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "\xe5\x51x" SQ "=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "\xe5\x51y" SQ "=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "\xe5\x51xy=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "x data:", F_EXPR, D_NONE, 1, "x, y data: commas between, y\nin the same order as x", FNONE },
+        { "y data:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Estimate y at x=", F_NUM, D_NONE, 1, "Estimate: from the line", "(none)" },
+        { "Estimate x at y=", F_NUM, D_NONE, 1, NULL, "(none)" },
+        { "Residual at:", F_EXPR, D_NONE, 1, "Residual: a point of the data,\ne.g. 3,7.2", FNONE },
+        { "H1: \xe6\x50", F_CHOICE, D_NONE, 0, "H1: <0 negative, >0 positive,\n\x11" "0 any correlation", "<0|>0|\x11" "0" },
+        { "Level %=", F_NUM, D_NONE, 1, "Level: of the hypothesis test\nof r, e.g. 5", "(empty: no test)" } } },
+    [XS_FEST] = { "Further: Estimate from a Line", "Estimate from a Line", 6, (field_t const[]){
+        { "Line:", F_EQ, D_NONE, 0, "Line: the regression line as\nprinted, y=-10.26x+1013", NULL },
+        { "r" SQ "=", F_NUM, D_NONE, 1, "r" SQ " or r: as printed", FNONE },
+        { "r=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "Estimate at:", F_EXPR, D_NONE, 0, "Estimate at: the values given,\ncommas between: 5,-4", NULL },
+        { "Data from=", F_NUM, D_NONE, 1, "Data from, to: the first and\nlast point on the diagram\n(is the estimate inside?)", FNONE },
+        { "Data to=", F_NUM, D_NONE, 1, NULL, FNONE } } },
+    [XS_FSPEAR] = { "Further: Spearman's Rank Test", "Spearman's Rank Test", 6, (field_t const[]){
+        { "x data:", F_EXPR, D_NONE, 1, "x, y data: the values or their\nranks, commas between, in the\nsame order", FNONE },
+        { "y data:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "rs=", F_NUM, D_NONE, 1, "rs: Spearman's coefficient when\nthe question gives it (and n)", "(empty: from data)" },
+        { "n=", F_WHOLE, D_NONE, 1, NULL, "(empty: from data)" },
+        { "H1:", F_CHOICE, D_NONE, 0, "H1: < negative, > positive,\n\x11 any association", H1ROW },
+        { "Level %=", F_NUM, D_NONE, 1, "Level: of the hypothesis test,\ne.g. 5", "(empty: no test)" } } },
+    [XS_FLIN] = { "Further: Total of Normal Values", "Normal Values Added", 16, (field_t const[]){
+        { "Each is:", F_CHOICE, D_NONE, 0, "Each is: Normally distributed,\nor not said and n is large\n(Central Limit Theorem)", "Normal|not Normal, n large" },
+        { "Find:", F_CHOICE, D_NONE, 0, "Find: what the probability is\nabout", "total A+B+C|A less than B+C|mean of A's sample" },
+        { "Mean, SD of A:", F_EXPR, D_NONE, 0, "Mean, SD: with a comma, 3.1,0.03\nor as the question has it:\nN(25,4) B(9,0.3) Po(3) U(0,6)", NULL },
+        { "How many A=", F_NUM, D_NONE, 1, "How many: 10 sheets, or the 10\nin 10A (-2 for the 2 in X-2Y)", "(empty: 1)" },
+        { "Mean, SD of B:", F_EXPR, D_NONE, 1, "B, C, D: other kinds of item", "(none)" },
+        { "How many B=", F_NUM, D_NONE, 1, NULL, "(empty: 1)" },
+        { "Mean, SD of C:", F_EXPR, D_NONE, 1, NULL, "(none)" },
+        { "How many C=", F_NUM, D_NONE, 1, NULL, "(empty: 1)" },
+        { "Mean, SD of D:", F_EXPR, D_NONE, 1, NULL, "(none)" },
+        { "How many D=", F_NUM, D_NONE, 1, NULL, "(empty: 1)" },
+        { "They are:", F_CHOICE, D_NONE, 0, "They are: 10 different items,\nor one item cut, repeated or\nmultiplied", "separate items|one item, times it" },
+        { "From=", F_NUM, D_NONE, 1, "From, To: at least 9.4 is From,\nless than 31 is To", FNONE },
+        { "To=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "Probability=", F_NUM, D_NONE, 1, "Probability: given, to find the\nvalue with it below", FNONE },
+        { "Mean of n=", F_WHOLE, D_NONE, 1, "Mean of n: the mean of this\nmany values of the total", FNONE },
+        { "Exactly=", F_NUM, D_NONE, 1, "Exactly: P(total=5), when they\nare all counts: B(6,0.4) Po(3)", FNONE } } },
+    [XS_FUNIF] = { "Further: Uniform Distribution", "Uniform Distribution", 15, (field_t const[]){
+        { "X is:", F_CHOICE, D_NONE, 0, "X is: any number from a to b,\nor whole numbers only (a die)", "continuous|whole numbers" },
+        { "a=", F_EXPR, D_NONE, 0, "a, b: the smallest and largest\nvalue: [a, b]", NULL },
+        { "b=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "X from=", F_NUM, D_NONE, 1, "X from, to: for a probability", FNONE },
+        { "X to=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "Split at=", F_NUM, D_NONE, 1, "Split at: two values of X, one\nless than this, the other\ngreater", FNONE },
+        { "Values added=", F_WHOLE, D_NONE, 1, "Values added: T is the sum of\nthis many values", "(empty: 1)" },
+        { "Mean of n=", F_WHOLE, D_NONE, 1, "Mean of n: the mean of this\nmany values (of T, or X)", FNONE },
+        { "Mean from=", F_NUM, D_NONE, 1, "Mean from, to: P(Y>26) is from\n26", FNONE },
+        { "Mean to=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "P: X<", F_EXPR, D_NONE, 1, "P(X<...), P(X>...): with letters\ntoo, e.g. (N+25)/2", FNONE },
+        { "P: X>", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Split: values=", F_WHOLE, D_NONE, 1, "Split at, with more values: 3\nrolls, 1 of them below it and\n2 above", "(empty: 2)" },
+        { "how many below=", F_WHOLE, D_NONE, 1, NULL, "(empty: 1)" },
+        { "SDs from mean=", F_NUM, D_NONE, 1, "SDs from mean: P(X is further\nthan this many SDs from it);\n1/2 for 2(X-" MU ")" DIV "\xe6\x51>1", FNONE } } },
+    [XS_FPDF] = { "Further: pdf f(x), cdf F(x)", "pdf f(x), cdf F(x)", 16, (field_t const[]){
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: the probability density\nfunction f(x), or the\ncumulative one F(x)", "f(x), the pdf|F(x), the cdf" },
+        { "Function=", F_EXPR, D_NONE, 0, "Its part that is not 0 or 1, in\nx, letters too: K(4-x)", NULL },
+        { "From x=", F_EXPR, D_NONE, 0, "From, to: where that part\napplies", NULL },
+        { "To x=", F_EXPR, D_NONE, 1, NULL, "(empty: no end)" },
+        { "Next part=", F_EXPR, D_NONE, 1, "Next part: when it has another\nformula from there on", FNONE },
+        { "To x=", F_EXPR, D_NONE, 1, NULL, "(empty: no end)" },
+        { "Next part=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "To x=", F_EXPR, D_NONE, 1, NULL, "(empty: no end)" },
+        { "E(X) given=", F_EXPR, D_NONE, 1, "E(X): when it is given, to find\ntwo letters", FNONE },
+        { "Check median=", F_NUM, D_NONE, 1, "Check: verify that the median\nis this", FNONE },
+        { "P: x from=", F_EXPR, D_NONE, 1, "P: a probability, P(1<X<2)", FNONE },
+        { "P: x to=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Find E of:", F_EXPR, D_NONE, 1, "Find E of: e.g. 1/x or x" SQ, FNONE },
+        { "Letter is=", F_EXPR, D_NONE, 1, "Letter is: its value, when\nthe question gives one later\n(empty: answers with it in)", FNONE },
+        { "Given P(X<k): k=", F_EXPR, D_NONE, 1, "When a probability is given to\nfind the letters: P(X<k)=p\n(two of them: 1,2.5)", FNONE },
+        { "p=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
+    [XS_FDRV] = { "Further: Discrete X: E, Var", "Discrete X: E, Var", 8, (field_t const[]){
+        { "Values of x:", F_EXPR, D_NONE, 0, "Values of x: commas between,\n0,1,2,3", NULL },
+        { "P(X=x):", F_EXPR, D_NONE, 0, "P(X=x): one for each x, commas\nbetween, letters too; or the\nformula in x: Kx(5-x)", NULL },
+        { "E(X) given=", F_EXPR, D_NONE, 1, "E(X): when it is given, to find\nthe letters", FNONE },
+        { "New variable:", F_EXPR, D_NONE, 1, "New variable: in x, e.g. 3x-2", FNONE },
+        { "Values added=", F_WHOLE, D_NONE, 1, "Values added: the sum of this\nmany values of X", FNONE },
+        { "Letter is=", F_EXPR, D_NONE, 1, "Letter is: its value, when\nthe question gives one later", FNONE },
+        { "X from=", F_NUM, D_NONE, 1, "X from, to: for a probability", FNONE },
+        { "X to=", F_NUM, D_NONE, 1, NULL, FNONE } } },
+    [XS_FPOIS] = { "Further: Poisson Distribution", "Poisson Distribution", 14, (field_t const[]){
+        { "Mean=", F_NUM, D_NONE, 1, "Mean: the average rate (or n\nand p of a binomial)", "(empty: found)" },
+        { "SD=", F_NUM, D_NONE, 1, "SD: when it is given and not\nthe mean (variance v: \xe6\x7fv)", FNONE },
+        { "n=", F_WHOLE, D_NONE, 1, "n, p: for a binomial with n\nlarge and p small", FNONE },
+        { "p=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "Times as long=", F_NUM, D_NONE, 1, "Times as long: 5 for 5 days\nwhen the mean is for 1 day", "(empty: 1)" },
+        { "Add mean=", F_NUM, D_NONE, 1, "Add mean: another independent\nPoisson variable's", FNONE },
+        { "Find P(X...) for (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL },
+        { "X=", F_WHOLE, D_NONE, 1, NULL, FNONE },
+        { "X" LE, F_WHOLE, D_NONE, 1, NULL, FNONE },
+        { "X<", F_WHOLE, D_NONE, 1, NULL, FNONE },
+        { "X" GE, F_WHOLE, D_NONE, 1, NULL, FNONE },
+        { "X>", F_WHOLE, D_NONE, 1, NULL, FNONE },
+        { "From a=", F_WHOLE, D_NONE, 1, "From a to b: both included", FNONE },
+        { "to b=", F_WHOLE, D_NONE, 1, NULL, FNONE } } },
+    [XS_FGEO] = { "Further: First or rth Success", "First or rth Success", 8, (field_t const[]){
+        { "p=", F_NUM, D_NONE, 1, "p: the probability of success\neach time (55%: 0.55)", "(empty: found)" },
+        { "Success no.=", F_WHOLE, D_NONE, 1, "Success no.: 1 for the first\ntime, 5 for the fifth time", "(empty: 1)" },
+        { "On try no.=", F_WHOLE, D_NONE, 1, "On try no.: it happens on\nexactly this try", FNONE },
+        { "Tries >", F_WHOLE, D_NONE, 1, "Tries needed: more than, at\nmost, or at least this many\n(none in the first 3: >3)", FNONE },
+        { "Tries " LE, F_WHOLE, D_NONE, 1, NULL, FNONE },
+        { "Tries " GE, F_WHOLE, D_NONE, 1, NULL, FNONE },
+        { "Probability=", F_NUM, D_NONE, 1, "Probability: of that try, when\nit is given, to find p", FNONE },
+        { "p is the:", F_CHOICE, D_NONE, 0, "p is the: two values can fit;\nthe question says which", "not said|smaller one|larger one" } } },
+    [XS_FGROUP] = { "Further: Several People, Tries", "Several People, Tries", 8, (field_t const[]){
+        { "One of them:", F_CHOICE, D_NONE, 0, "One of them: a person with n\ntries, a Poisson count, or a\nprobability already found", "has n tries|has a mean (Poisson)|has probability p" },
+        { "Tries each=", F_WHOLE, D_NONE, 1, "Tries each: n, how many times\neach one tries", "(binomial only)" },
+        { "p (or mean)=", F_NUM, D_NONE, 0, "p: the probability for each\ntry", NULL },
+        { "Counts if:", F_CHOICE, D_NONE, 0, "Counts if: at least once is at\nleast 1", RELS },
+        { "this many=", F_WHOLE, D_NONE, 1, NULL, "(empty: 1)" },
+        { "How many people=", F_WHOLE, D_NONE, 0, "How many people, days, boxes...", NULL },
+        { "Find P of:", F_CHOICE, D_NONE, 0, "Find P of: no more than 2 of\nthem is at most 2", "at most|exactly|at least|more than|fewer than" },
+        { "this many people=", F_WHOLE, D_NONE, 0, NULL, NULL } } },
+    [XS_FSIM] = { "Further: Simulation, Estimate P", "Simulation", 2, (field_t const[]){
+        { "Number " LE "t:", F_WHOLE, D_NONE, 0, "Number: from the spreadsheet's\ncolumn, beside the value asked", NULL },
+        { "Rows in all:", F_WHOLE, D_NONE, 0, "Rows in all: how many times it\nwas simulated, e.g. 100", NULL } } },
+    [XS_FSAY] = { "Further: Explain, Comment", "Explain, Comment", 1, (field_t const[]){
+        { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks\nyou to explain or comment on", "why binomial or Poisson|conditions for Poisson|why take a sample|a random sample|bias|why a test on r|why not a test on r|not a random variable|correlation, not cause|effect size|why a t test or Wilcoxon|why pairs|why the interval is valid|what the interval says|the significance level|simulation|is the model suitable|an outlier on a scatter diagram" } } },
+    /* V110FMMECH: Further Maths mechanics (x_fmech.h, x_fmech2.h) */
+#define OMEGA "\xe6\x58"
+#define ANGH "An angle: 30, or as given:\ntan(" THETA ")=5/12"
+#define G98 "(empty: 9.8)"
+#define FIND "(empty: to find)"
+    [XS_MDIM] = { "Further: Dimensions", "Dimensions", 16, (field_t const[]){
+        { "Formula:", F_EQ, D_NONE, 1, "Formula: as printed, e.g.\nT=2" "\xe6\x4f" "\xe6\x7f" "(L/G) or F=KM^A V^B", "(empty: list them)" },
+        { "Mass:", F_EXPR, D_NONE, 1, "Which of its letters are masses,\nlengths, ...: commas between", FNONE },
+        { "Length:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Time:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Speed:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Acceleration:", F_EXPR, D_NONE, 1, "Acceleration: G too", FNONE },
+        { "Force:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Density:", F_EXPR, D_NONE, 1, "Density: mass in a unit volume", FNONE },
+        { "Pressure:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Energy:", F_EXPR, D_NONE, 1, "Energy: work and moments too", FNONE },
+        { "Power:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Area:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Angular speed:", F_EXPR, D_NONE, 1, "Angular speed or frequency", FNONE },
+        { "Stiffness:", F_EXPR, D_NONE, 1, "Of a spring: force for each metre", FNONE },
+        { "Mass\xb9" "length:", F_EXPR, D_NONE, 1, "Or another letter with its own\ndimensions in M, L, T: I=ML" SQ, FNONE },
+        { "No dimensions:", F_EXPR, D_NONE, 1, "No dimensions: letters that are\nnumbers (one left out is found)", FNONE } } },
+    [XS_MCOL] = { "Further: Collision in a Line", "Collision in a Line", 10, (field_t const[]){
+        { "Mass of A=", F_EXPR, D_NONE, 1, "Letters too: M, 2M. Not given:\nleave both empty", FIND },
+        { "Mass of B=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "A before: u=", F_EXPR, D_NONE, 1, "Speeds: one way is +, the other\nway -", FIND },
+        { "B before: u=", F_EXPR, D_NONE, 1, "At rest: 0", FIND },
+        { "A after: v=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "B after: v=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "e=", F_EXPR, D_NONE, 1, "e: coefficient of restitution\n(join: 0, perfectly elastic: 1)", FIND },
+        { "Energy lost=", F_EXPR, D_NONE, 1, "Kinetic energy lost, in J", FNONE },
+        { "Impulse=", F_EXPR, D_NONE, 1, "Impulse: on B, in N s", FNONE },
+        ACCROW } },
+    [XS_MOBL] = { "Further: Oblique Collision", "Oblique Collision", 12, (field_t const[]){
+        { "Mass of A=", F_EXPR, D_NONE, 0, "Two spheres. Line of centres:\nalong \x7f\x50, or choose along j", NULL },
+        { "Mass of B=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Given as:", F_CHOICE, D_NONE, 0, "Velocities: how the question\ngives them", "(\x7f\x50, j)|(speed, angle)|(\x7f\x50, j), line along j" },
+        { "A before:", F_EXPR, D_NONE, 1, "(3,-2) or 3\x7f\x50-2J; or\n(speed, angle to line of centres)", FIND },
+        { "B before:", F_EXPR, D_NONE, 1, "At rest: 0. Going the other way\nalong the line: (-3,0)", FIND },
+        { "A after:", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "B after:", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "e=", F_EXPR, D_NONE, 1, "e: coefficient of restitution", FIND },
+        { "Energy lost=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "A's angle=", F_EXPR, D_NONE, 1, "After, to the line of centres", FNONE },
+        { "B's angle=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        ACCROW } },
+    [XS_MWALL] = { "Further: Bounce, Wall or Floor", "Bounce", 15, (field_t const[]){
+        { "Surface:", F_CHOICE, D_NONE, 0, "Which way the wall or floor\nlies", "Along \x7f\x50 (a floor)|Along j (a wall)" },
+        { "Before: u=", F_EXPR, D_NONE, 1, "A speed, or 3\x7f\x50-4J or (3,-4)", FIND },
+        { "Angle, surface=", F_EXPR, D_NONE, 1, "With a speed: the angle between\nits path and the surface", "(empty: at 90" DEG ")" },
+        { "After: v=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "e=", F_EXPR, D_NONE, 1, "e: coefficient of restitution", FIND },
+        { "Mass=", F_EXPR, D_NONE, 1, "For the impulse and the energy", FNONE },
+        { "Impulse=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Energy lost=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Contact time=", F_EXPR, D_NONE, 1, "Contact time: for the average\nforce", FNONE },
+        { "Falls from h=", F_EXPR, D_NONE, 1, "Dropped from this height", FNONE },
+        { "Rises to h=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Energy kept, %=", F_EXPR, D_NONE, 1, "Its kinetic energy after, as a %\nof before", FNONE },
+        { "Stops after=", F_EXPR, D_NONE, 1, "Dropped, bouncing until it\nstops: the whole time", FNONE },
+        { "g=", F_EXPR, D_NONE, 1, "Filled in (9.8 too): the times of\nthe bounces until it stops", G98 },
+        ACCROW } },
+    [XS_MIMP] = { "Further: Impulse and Momentum", "Impulse", 7, (field_t const[]){
+        { "Mass=", F_EXPR, D_NONE, 1, "One particle: impulse =\nchange in momentum", FIND },
+        { "Before: u=", F_EXPR, D_NONE, 1, "A number (one way +, the other\n-) or 3\x7f\x50-2J+K", FIND },
+        { "After: v=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Impulse=", F_EXPR, D_NONE, 1, "With its direction given:\n15,(1,2,-2)", FIND },
+        { "Force=", F_EXPR, D_NONE, 1, "Force: constant, or in T\n(ALPHA" " + key), e.g. 3T^2", FIND },
+        { "Time=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        ACCROW } },
+    [XS_MPOW] = { "Further: Power, P=Fv", "Power", 15, (field_t const[]){
+        { "Power=", F_EXPR, D_NONE, 1, "Power: in W (18 kW: 18000)", FIND },
+        { "Speed=", F_EXPR, D_NONE, 1, "Speed: the greatest speed has\nacceleration 0", FIND },
+        { "Resistance=", F_EXPR, D_NONE, 1, "Resistance: in N, or in V: KV,\n120+2V", FIND },
+        { "Mass=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Slope's angle=", F_EXPR, D_NONE, 1, "Slope's angle: 5, or as given:\nsin(" THETA ")=1/20", FNONE },
+        { "Road:", F_CHOICE, D_NONE, 0, NULL, "Level|Up the slope|Down the slope" },
+        { "Acceleration=", F_EXPR, D_NONE, 1, "Constant or greatest speed: 0", FIND },
+        { "Driving force=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
+        { "Distance=", F_EXPR, D_NONE, 1, "For the work done over a time:\nenergy to the end speed", FNONE },
+        { "Time=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "End speed=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Work against R=", F_EXPR, D_NONE, 1, "Work done against the resistance\n(when it is not constant), in J", FNONE },
+        { "Force's angle=", F_EXPR, D_NONE, 1, "The driving force or pull, to the\nway it moves", "(empty: 0)" },
+        ACCROW } },
+    [XS_MWE] = { "Further: Work and Energy", "Work and Energy", 13, (field_t const[]){
+        { "Mass=", F_EXPR, D_NONE, 1, "Leave empty what to find", FIND },
+        { "Start speed=", F_EXPR, D_NONE, 1, "From rest: 0", FIND },
+        { "End speed=", F_EXPR, D_NONE, 1, "Comes to rest: 0", FIND },
+        { "Distance=", F_EXPR, D_NONE, 1, "Distance: along its path (up or\ndown: the height)", FIND },
+        { "Slope's angle=", F_EXPR, D_NONE, 1, ANGH, FNONE },
+        { "It moves:", F_CHOICE, D_NONE, 0, NULL, "Level|Up the slope|Down the slope|Straight up|Straight down" },
+        { MU "=", F_EXPR, D_NONE, 1, MU ": coefficient of friction\n(smooth: 0)", FNONE },
+        { "Resistance=", F_EXPR, D_NONE, 1, "Resistance: a constant force, N", FNONE },
+        { "Pull=", F_EXPR, D_NONE, 1, "Pull: a force in the direction\nit moves, or at an angle to it", FNONE },
+        { "Pull's angle=", F_EXPR, D_NONE, 1, "Pull's angle: to the way it moves\n(to find it: " THETA ")", "(empty: 0)" },
+        { "Other work=", F_EXPR, D_NONE, 1, "Work done on it (against it: -)", FNONE },
+        { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
+        ACCROW } },
+    [XS_MBLK] = { "Further: Blocks, String and Pulley", "Blocks and Pulley", 10, (field_t const[]){
+        { "Mass of A=", F_EXPR, D_NONE, 0, "A: the block on the ramp or\ntable; B hangs down", NULL },
+        { "Ramp's angle=", F_EXPR, D_NONE, 1, ANGH, "(empty: a table)" },
+        { MU "=", F_EXPR, D_NONE, 1, MU ": coefficient of friction", "(empty: smooth)" },
+        { "Mass of B=", F_EXPR, D_NONE, 0, "B: hangs from the pulley", NULL },
+        { "Start speed=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
+        { "End speed=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Distance=", F_EXPR, D_NONE, 1, "How far each one moves", FIND },
+        { "A moves:", F_CHOICE, D_NONE, 0, NULL, "Up the ramp|Down the ramp" },
+        { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
+        ACCROW } },
+    [XS_MHC] = { "Further: Horizontal Circle", "Horizontal Circle", 14, (field_t const[]){
+        { "Held by:", F_CHOICE, D_NONE, 0, "Outside a cone: a string from its\ntop. Ring: threaded on a string", "String or strings|Inside a bowl or cone|Banked track or road|Outside a cone|On a smooth table|Ring on a string" },
+        { "Mass=", F_EXPR, D_NONE, 1, NULL, "(empty: m)" },
+        { "String length=", F_EXPR, D_NONE, 1, "From the fixed point (a bowl: its\nradius). Ring, two parts: 5,3", FIND },
+        { "Angle " THETA "=", F_EXPR, D_NONE, 1, "The angle with the vertical:\n30, " THETA " or tan(" THETA ")=3/4", FIND },
+        { "Angular speed=", F_EXPR, D_NONE, 1, "In rad/s (turns a second \xa9 2\xe6\x4f)", FIND },
+        { "Speed=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Radius=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Tension=", F_EXPR, D_NONE, 1, "Tension, or the bowl's or\ntrack's force", FIND },
+        { "2nd angle=", F_EXPR, D_NONE, 1, "A second string: its angle with\nthe vertical (level: 90)", FNONE },
+        { "Its tension=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
+        { "Depth below top=", F_EXPR, D_NONE, 1, "How far the circle is below a\ncone's top (a ring: below A)", FNONE },
+        { "Hanging mass=", F_EXPR, D_NONE, 1, "The string goes through a hole\nto this mass, hanging at rest", FNONE },
+        ACCROW } },
+    [XS_MVC] = { "Further: Vertical Circle", "Vertical Circle", 14, (field_t const[]){
+        { "It moves:", F_CHOICE, D_NONE, 0, "Inside: a bowl or track. Outside:\non top of a sphere", "String, or inside|On a rod or a wire|Outside, on top" },
+        { "Mass=", F_EXPR, D_NONE, 1, NULL, "(empty: m)" },
+        { "Radius=", F_EXPR, D_NONE, 1, "Radius: or the string's length", "(empty: r)" },
+        { "Starts:", F_CHOICE, D_NONE, 0, NULL, "At the lowest point|Angle from the lowest|Angle below the centre|Angle above the centre|At the highest point|Height above the lowest|Level with the centre" },
+        { "Value=", F_EXPR, D_NONE, 1, ANGH, "(empty: not needed)" },
+        { "Start speed=", F_EXPR, D_NONE, 1, "From rest: 0", "(empty: u)" },
+        { "At angle=", F_EXPR, D_NONE, 1, "At angle: from the downward\nvertical, where it is asked", "(empty: " THETA ")" },
+        { "Force there=", F_EXPR, D_NONE, 1, "Tension or contact force there,\nto find u (leaves it: 0)", FNONE },
+        { "Difference=", F_EXPR, D_NONE, 1, "How much more the force at P is\nthan the force where it starts", FNONE },
+        { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
+        { "From the:", F_CHOICE, D_NONE, 0, "Which line At angle= is\nmeasured from", "Downward vertical|Horizontal, below|Horizontal, above|Upward vertical" },
+        { "O above floor=", F_EXPR, D_NONE, 1, "The string breaks (at that force\nor angle): the centre's height", FNONE },
+        { "Also find:", F_CHOICE, D_NONE, 0, NULL, "Nothing more|Vertical accel." },
+        ACCROW } },
+#define COMSH "Mass|Polygon, by corners|Rod, by its ends|Semicircle, curve up|Semicircle, curve down|Semicircle, curve right|Semicircle, curve left|Circle|Cylinder|Cone|Hemisphere, solid|Hemisphere, hollow|Hollow cylinder, open|Sphere"
+    [XS_MCOMP] = { "Further: Centre of Mass, Parts", "Centre of Mass", 16, (field_t const[]){
+        { "Part 1:", F_CHOICE, D_NONE, 0, "Sit solids along the x-axis,\nflat end at Position", COMSH },
+        { "Size=", F_EXPR, D_NONE, 0, "A mass; a radius; radius,height;\nor corners (0,0),(4,0),(4,3)", NULL },
+        { "Position:", F_EXPR, D_NONE, 1, "(x,y) or (x,y,z) of the mass, or\nof its centre or flat end", "(empty: at 0)" },
+        { "Part 2:", F_CHOICE, D_NONE, 0, NULL, COMSH },
+        { "Size=", F_EXPR, D_NONE, 1, "To the other side (a cone\npointing left): height -", FNONE },
+        { "Position:", F_EXPR, D_NONE, 1, NULL, "(empty: at 0)" },
+        { "Part 3:", F_CHOICE, D_NONE, 0, NULL, COMSH },
+        { "Size=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Position:", F_EXPR, D_NONE, 1, NULL, "(empty: at 0)" },
+        { "Part 4:", F_CHOICE, D_NONE, 0, NULL, COMSH },
+        { "Size=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Position:", F_EXPR, D_NONE, 1, NULL, "(empty: at 0)" },
+        { "Densities:", F_EXPR, D_NONE, 1, "One for each part: 1,2. A part\ncut away: -1", "(empty: all the same)" },
+        { "Hung from:", F_EXPR, D_NONE, 1, "Hung from: that point (x,y)", FNONE },
+        { "G is at:", F_EXPR, D_NONE, 1, "Where the question says the\ncentre of mass is: finds a letter", FNONE },
+        ACCROW } },
+    [XS_MCOMC] = { "Further: Centre of Mass, Curve", "Centre of Mass", 11, (field_t const[]){
+        { "Shape:", F_CHOICE, D_NONE, 0, "A flat region (lamina), or a\nsolid of revolution", "Lamina, under a curve|Solid about the x-axis|Solid about the y-axis" },
+        { "Curve y=", F_EXPR, D_NONE, 0, "In x, e.g. 4-x" SQ ". About the\ny-axis: x= in Y", NULL },
+        { "From=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
+        { "To=", F_EXPR, D_NONE, 1, "Letters too: K", "(empty: meets the axis)" },
+        { "Lower curve y=", F_EXPR, D_NONE, 1, "Between two curves: the lower", "(empty: the x-axis)" },
+        { "Then y=", F_EXPR, D_NONE, 1, "A second curve or line, from\nwhere the first one ends", FNONE },
+        { "to x=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Cut off:", F_EXPR, D_NONE, 1, "A part taken away: its corners,\n(0,0),(2,0),(2,4)", FNONE },
+        { "Can it be at=", F_EXPR, D_NONE, 1, "To check a height asked about,\nor find the letter for it", FNONE },
+        { "Hung from:", F_EXPR, D_NONE, 1, "Hung from: that point (x,y)", FNONE },
+        ACCROW } },
+    [XS_MTOP] = { "Further: Slide or Topple", "Slide or Topple", 7, (field_t const[]){
+        { "Base width=", F_EXPR, D_NONE, 1, "Along the slope (a circle: its\ndiameter)", "(empty: to find)" },
+        { "Height=", F_EXPR, D_NONE, 1, NULL, "(empty: G is given)" },
+        { MU "=", F_EXPR, D_NONE, 1, MU ": coefficient of friction", FNONE },
+        { "G above base=", F_EXPR, D_NONE, 1, "G: the centre of mass", "(empty: half-way)" },
+        { "G to edge=", F_EXPR, D_NONE, 1, "Along the base", "(empty: half-way)" },
+        { "Slope's angle=", F_EXPR, D_NONE, 1, ANGH, FNONE },
+        ACCROW } },
+    [XS_MPT] = { "Further: Forces at a Point", "Forces at a Point", 9, (field_t const[]){
+        { "Force 1=", F_EXPR, D_NONE, 1, "In N. In equilibrium: leave what\nto find empty (a mass: MG)", FIND },
+        { "Direction 1=", F_EXPR, D_NONE, 1, "Degrees from the right: up 90,\ndown 270. Or along (0.8,-0.6)", FIND },
+        { "Force 2=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Direction 2=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Force 3=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Direction 3=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Force 4=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Direction 4=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        ACCROW } },
+    [XS_MCPL] = { "Further: Forces and a Couple", "Forces and a Couple", 14, (field_t const[]){
+        { "Shape:", F_CHOICE, D_NONE, 0, "The lamina's corners A, B, C, D\nin order round it", "Points A to D typed|Rhombus or square: AC, BD|Rectangle: AB, BC" },
+        { "AC (or AB)=", F_EXPR, D_NONE, 1, "Rhombus: its two diagonals.\nRectangle: its two sides", FNONE },
+        { "BD (or BC)=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "A:", F_EXPR, D_NONE, 1, "Points: (x,y)", FNONE },
+        { "B:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "C:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "D:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Forces on sides:", F_EXPR, D_NONE, 1, "2AB,4BC: 2 N from A to B and\n4 N from B to C", FNONE },
+        { "Force at A:", F_EXPR, D_NONE, 1, "3\x7f\x50-2J or (3,-2)", FNONE },
+        { "Force at B:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Force at C:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Force at D:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Extra force F:", F_CHOICE, D_NONE, 0, "Another force, that keeps it in\nequilibrium: where it acts", "None|At A|At B|At C|At D" },
+        ACCROW } },
+#define ROAT "At the 3rd corner|At the top|Where the load is"
+    [XS_MROD] = { "Further: Rod or Prism, Rough Wall", "Rod or Prism", 14, (field_t const[]){
+        { "Floor angle=", F_EXPR, D_NONE, 1, THETA ", 30 or tan(" THETA ")=3/4. Given\nwith the wall, 25: type 90-25", "(empty: to find)" },
+        { "Floor to wall=", F_EXPR, D_NONE, 0, "Its length from A on the floor to\nwhere it touches the wall", NULL },
+        { "2nd side=", F_EXPR, D_NONE, 1, "A triangle, right angle on the\nfloor: its other side there", "(empty: a rod)" },
+        { "Weight=", F_EXPR, D_NONE, 1, NULL, "(empty: W)" },
+        { "G from A=", F_EXPR, D_NONE, 1, "Not uniform: where its centre\nof mass is", "(empty: uniform)" },
+        { MU " at the floor=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { MU " at the wall=", F_EXPR, D_NONE, 1, NULL, "(empty: smooth)" },
+        { "Load=", F_EXPR, D_NONE, 1, "A person or weight on it, in N", FNONE },
+        { "Load from A=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Push or pull=", F_EXPR, D_NONE, 1, "Another force: P to find it", FNONE },
+        { "Push acts:", F_CHOICE, D_NONE, 0, NULL, ROAT },
+        { "Push is:", F_CHOICE, D_NONE, 0, NULL, "Towards the wall|Away from the wall|Up|Down|At right angles to it" },
+        { "About to:", F_CHOICE, D_NONE, 0, "Which way it would move next", "Slip down|Move up the wall" },
+        ACCROW } },
+    [XS_MIPL] = { "Further: Projectile on a Slope", "Projectile, Slope", 8, (field_t const[]){
+        { "Speed U=", F_EXPR, D_NONE, 1, "Letters too: U", "(empty: U)" },
+        { "Angle=", F_EXPR, D_NONE, 1, ANGH, FIND },
+        { "From the:", F_CHOICE, D_NONE, 0, NULL, "Slope|Horizontal" },
+        { "Slope's angle=", F_EXPR, D_NONE, 1, "Slope's angle: 20, " AL " or\ntan(" AL ")=5/12", FIND },
+        { "Projected:", F_CHOICE, D_NONE, 0, NULL, "Up the slope|Down the slope" },
+        { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
+        { "Range=", F_EXPR, D_NONE, 1, "Range: along the slope (the\ngreatest one: Angle empty)", FIND },
+        ACCROW } },
+    [XS_MTRJ] = { "Further: Projectile, Trajectory", "Trajectory", 7, (field_t const[]){
+        { "Speed U=", F_EXPR, D_NONE, 1, "Empty with a point below: the\nleast speed to reach it", "(empty: U)" },
+        { "Angle " AL "=", F_EXPR, D_NONE, 1, "Empty: every angle, and which\npoints can be reached", "(empty: " AL ")" },
+        { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
+        { "Point: x=", F_EXPR, D_NONE, 1, "A point to hit or pass over:\nhow far across, how high", FNONE },
+        { "Point: y=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Range to check=", F_EXPR, D_NONE, 1, "Can it get this far along level\nground?", FNONE },
+        ACCROW } },
+    [XS_MSPR] = { "Further: Springs, Elastic Strings", "Springs, Elastic", 15, (field_t const[]){
+        { "Modulus " LAM "=", F_EXPR, D_NONE, 1, "Modulus of elasticity, in N\n(letters too: 4MG)", FIND },
+        { "Natural length=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Mass=", F_EXPR, D_NONE, 1, "Mass: of what hangs from it", FNONE },
+        { "Extension=", F_EXPR, D_NONE, 1, "Extension: length minus natural\nlength", FIND },
+        { "Tension=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Elastic energy=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Then:", F_CHOICE, D_NONE, 0, "What happens to the mass", "It stays at rest|Set moving from rest|Its top end is moved|Dropped from the top" },
+        { "Start speed=", F_EXPR, D_NONE, 1, "Downwards, at the start", FNONE },
+        { "Resistance \xb9 v=", F_EXPR, D_NONE, 1, "Resistance 3v: 3", FNONE },
+        { "Top's accel.=", F_EXPR, D_NONE, 1, "Top end moved: its acceleration\nupwards, in T, e.g. KT", FNONE },
+        { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
+        { "Stiffness k=", F_EXPR, D_NONE, 1, "Stiffness: in N/m, T=kx", FIND },
+        { "Slope's angle=", F_EXPR, D_NONE, 1, "It rests on a smooth slope", FNONE },
+        { "Pulled further=", F_EXPR, D_NONE, 1, "Set moving: let go from this far\nbeyond its rest position", FNONE },
+        ACCROW } },
+    [XS_MSHM] = { "Further: Simple Harmonic Motion", "Simple Harmonic", 11, (field_t const[]){
+        { "Amplitude a=", F_EXPR, D_NONE, 1, "Fill in what is given; the rest\nis found", FIND },
+        { "Period=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { OMEGA "=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "x=", F_EXPR, D_NONE, 1, "x: distance from the centre,\nv: speed there", FIND },
+        { "v=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Greatest speed=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Greatest a=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Starts from:", F_CHOICE, D_NONE, 0, "Where it is when t=0", "The centre|One end" },
+        { "At t=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Mass on it=", F_EXPR, D_NONE, 1, "A platform moving up and down:\nthe mass of the box on it", FNONE },
+        ACCROW } },
+    [XS_MVEC] = { "Further: Motion with Vectors", "Motion with Vectors", 14, (field_t const[]){
+        { "Given:", F_CHOICE, D_NONE, 0, "What the question gives, in t", "Position r|Velocity v|Acceleration a|Force F" },
+        { "\x7f\x50 part=", F_TEXPR, D_NONE, 0, "In t, e.g. 3t" SQ "-2t", NULL },
+        { "j part=", F_TEXPR, D_NONE, 0, NULL, NULL },
+        { "Mass=", F_EXPR, D_NONE, 1, "For the force and the energy", FNONE },
+        { "Start velocity:", F_EXPR, D_NONE, 1, "The one given: 3\x7f\x50-2J or (3,-2)", FNONE },
+        { "Start position:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "At t=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Parallel to:", F_EXPR, D_NONE, 1, "When it moves parallel to this:\n\x7f\x50+J or (1,1)", FNONE },
+        { "When speed=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "When size of a=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Start is at t=", F_EXPR, D_NONE, 1, "When it has the start velocity\nand position", "(empty: 0)" },
+        { "At 90" DEG " to:", F_EXPR, D_NONE, 1, "When it moves at right angles\nto this: \x7f\x50+J or (1,1)", FNONE },
+        { "k part=", F_TEXPR, D_NONE, 1, "In 3D: vectors are (3,-2,1)", FNONE },
+        ACCROW } },
+    [XS_MVF] = { "Further: Variable Force", "Variable Force", 12, (field_t const[]){
+        { "Mass=", F_EXPR, D_NONE, 1, NULL, "(empty: m)" },
+        { "Force=", F_EXPR, D_NONE, 1, "In V (speed), x or T (time). A\nconstant power P: P/V", "(empty: 0)" },
+        { "Resistance=", F_EXPR, D_NONE, 1, "Resistance: e.g. 3V or KV^2", FNONE },
+        { "Start speed=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
+        { "Start x=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
+        { "In V, find:", F_CHOICE, D_NONE, 0, "With a force in v", "The time|The distance" },
+        { "It moves:", F_CHOICE, D_NONE, 0, "Up or down: its weight is put in\nfor you", "Level|Falling|Straight up" },
+        { "Until v=", F_EXPR, D_NONE, 1, "And the work done against the\nresistance up to there", FNONE },
+        { "Until accel.=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Until x or t=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
+        ACCROW } },
+    [XS_MPEG] = { "Further: Rod, Peg or Hinge", "Rod, Peg or Hinge", 13, (field_t const[]){
+        { "End A on:", F_CHOICE, D_NONE, 0, "What the rod's lower or fixed\nend is on", "Rough ground|A smooth hinge" },
+        { "Angle, level=", F_EXPR, D_NONE, 0, "The rod's angle with the\nhorizontal: 25 or tan(" THETA ")=3/4", NULL },
+        { "Rod's length=", F_EXPR, D_NONE, 1, "Not given: fill in G and where\nthe peg is", "(none)" },
+        { "Weight=", F_EXPR, D_NONE, 1, "In N; a mass of 3 kg: 3G", "(empty: W)" },
+        { "G from A=", F_EXPR, D_NONE, 1, NULL, "(empty: uniform)" },
+        { "Load=", F_EXPR, D_NONE, 1, "A weight hung on it, in N or 2G", FNONE },
+        { "Load from A=", F_EXPR, D_NONE, 1, NULL, "(empty: at B)" },
+        { "Held up by:", F_CHOICE, D_NONE, 0, NULL, "A smooth peg|Angled string|Level string|Vertical string" },
+        { "String to rod=", F_EXPR, D_NONE, 1, "The angle between the string\nand the rod", "(empty: 90" DEG ")" },
+        { "Held, from A=", F_EXPR, D_NONE, 1, "How far along the rod the peg\nor string is", "(empty: at B)" },
+        { "Peg above A=", F_EXPR, D_NONE, 1, "Or how high the peg is", FNONE },
+        { MU "=", F_EXPR, D_NONE, 1, MU ": to check that it is enough", FIND },
+        ACCROW } },
+    [XS_MAIR] = { "Further: Two Meet in the Air", "Two in the Air", 9, (field_t const[]){
+        { "Mass of P=", F_EXPR, D_NONE, 1, "P is the lower one", FNONE },
+        { "P's speed up=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Mass of Q=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Q above P=", F_EXPR, D_NONE, 0, "How far above P it starts", NULL },
+        { "Q's speed up=", F_EXPR, D_NONE, 1, "Down: -", "(empty: 0)" },
+        { "P above ground=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
+        { "e=", F_EXPR, D_NONE, 1, "e: coefficient of restitution", FNONE },
+        { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
+        ACCROW } },
+    [XS_MSAY] = { "Further: Explain, Mechanics", "Explain, Mechanics", 1, (field_t const[]){
+        { "About:", F_CHOICE, D_NONE, 0, "What the question asks you to\nexplain, state or improve", "Improve the model|Smooth: line of centres|Particle|Light string or rod|Inextensible string|Smooth pulley, peg, ring|Constant resistance|Perfectly elastic, e=1|Elastic: a bigger load|Uniform|Rigid, lamina|Triangle of forces|Friction not needed|Energy conserved" } } },
     /* V110EDEXCEL: Edexcel's own (xs_shown) */
     [XS_NAPPROX] = { "Normal Approximation", "Normal Approximation", 5, (field_t const[]){
         { "n=", F_WHOLE, D_NONE, 0, "X~B(n, p), taken as Normal", NULL },
@@ -694,321 +1362,17 @@ static form_t const sforms[XS_N] = {
         { "Find:", F_CHOICE, D_NONE, 0, "Find: \x10 at most, < fewer than,\n\x12 at least, > more than", "P(X\x10x)|P(X<x)|P(X\x12x)|P(X>x)" },
         { "x=", F_WHOLE, D_NONE, 0, "x: the whole number asked (the\ncorrection of 0.5 is done here)", NULL },
         ACCROW } },
-#include "x_eqx_stats.h"
-};
-/* Edexcel's mechanics and vectors (x_mech.c): its papers leave letters in, ask for reasons and use other set-ups than
-   AQA's, so these types have their own rows with that board; AQA's forms above stay as they are */
-#define ANGLE_IS THETA " in degrees|sin " THETA "|cos " THETA "|tan " THETA
-#define PT(head, tag, d1, e) { head, F_HEAD, D_NONE, 0, d1, tag }, { "x (i)=", F_NUM, D_NONE, 1, NULL, e }, \
-    { "y (j)=", F_NUM, D_NONE, 1, NULL, e }, { "z (k)=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" }
-#define STAGE(n) { "Stage " n, F_HEAD, D_NONE, 0, NULL, NULL }, { "Time=", F_NUM, D_NONE, 1, NULL, "(empty: found)" }, \
-    { "End speed=", F_NUM, D_NONE, 1, NULL, "(empty: found)" }, { "a=", F_NUM, D_NONE, 1, NULL, "(0: constant speed)" }
-#define YGIVEN { "Typed is:", F_CHOICE, D_NONE, 0, "Typed is: the curve's y, or its\ndy/dx when only that is given", "y|dy/dx" }
-static form_t const eforms[] = {
-    [XS_VECT] = { "Vectors: Points A, B, C", "Vectors A, B, C, D", 16, (field_t const[]){
-        PT("A (empty: O)", "A", "A, B, C, D: position vectors (a\nletter if not given)", "(empty: 0)"),
-        PT("B", "B", "Two side vectors AB, AC: leave\nA empty, type them as B and C", "(empty: 0)"),
-        PT("C (empty: none)", "C", "Straight line, triangle, areas", "(empty: 0)"),
-        PT("D (empty: none)", "D", "D: for a four-sided shape ABCD", "(empty: 0)") } },
-    [XS_SLOPE] = { "Forces on a Slope", "Forces on a Slope", 13, (field_t const[]){
-        { "Given:", F_CHOICE, D_NONE, 0, "Given: the slope's angle, as\nthe question has it", ANGLE_IS },
-        { "Its value=", F_NUM, D_NONE, 1, "0: level ground (empty: the\nletter " THETA ")", "(0: level)" },
-        { "m=", F_NUM, D_NONE, 1, "m: the mass, in kg", "(empty: the letter m)" },
-        { "Motion:", F_CHOICE, D_NONE, 0, "Motion: what it does (it says\nwhich way friction acts)", "Choose|At rest (equilibrium)|Let go: does it slide?|Moving down|Moving up|About to slip down|About to slip up" },
-        { "Force P:", F_CHOICE, D_NONE, 0, "Force P: another force on it", "None|Up the slope|Down the slope|Horizontal, into the slope|Up, at an angle to the slope" },
-        { "P=", F_NUM, D_NONE, 1, "P: its size in N", "(empty: found)" },
-        { "P's angle=", F_NUM, D_NONE, 1, "P's angle: above the slope, in\ndegrees", "(only at an angle)" },
-        { MU "=", F_NUM, D_NONE, 1, MU ": the coefficient of friction\n(0: smooth)", "(empty: found, or " MU ")" },
-        { "a=", F_NUM, D_NONE, 1, "a: the way it moves (negative:\nslowing down)", "(empty: found)" },
-        { "R=", F_NUM, D_NONE, 1, "R: the normal reaction\nF: the friction", "(empty: found)" },
-        { "F=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
-        { "g:", F_CHOICE, D_NONE, 0, "g: a letter too when m is one", "9.8 (g if m is a letter)|9.81|The letter g" },
-        ACCROW } },
-    [XS_PROJ] = { "Projectiles", "Projectile", 15, (field_t const[]){
-        { "U=", F_NUM, D_NONE, 1, "Fill in what is given; a letter\nstays one. U: the first speed", "(empty: the letter U)" },
-        { "Given:", F_CHOICE, D_NONE, 0, "Given: the angle above the\nhorizontal, as the question has it", ANGLE_IS },
-        { "Its value=", F_NUM, D_NONE, 1, NULL, "(empty: the letter " THETA ")" },
-        { "Across=", F_NUM, D_NONE, 1, "Or the velocity as a column:\nAcross (i) and Up (j)", "(i, if given)" },
-        { "Up=", F_NUM, D_NONE, 1, NULL, "(j, if given)" },
-        { "Start height=", F_NUM, D_NONE, 1, "Start height: above where it\nlands", "(empty: 0)" },
-        { "g=", F_NUM, D_G98, 1, NULL, MS2 },
-        { "Through x=", F_NUM, D_NONE, 1, "Through: a point on its\npath, across and up from the start", "(if given)" },
-        { "and y=", F_NUM, D_NONE, 1, NULL, "(if given)" },
-        { "Air time=", F_NUM, D_NONE, 1, "Air time: until it lands", "(if given)" },
-        { "Where at t=", F_NUM, D_NONE, 1, "Where at t: a time asked about", "(empty: none)" },
-        { "Range=", F_NUM, D_NONE, 1, "Range: across, to where it lands", "(if given)" },
-        { "Max height=", F_NUM, D_NONE, 1, NULL, "(if given)" },
-        { "Landing speed=", F_NUM, D_NONE, 1, NULL, "(if given)" },
-        ACCROW } },
-    [XS_VARACC] = { "Variable Acceleration", "Variable Acceleration", 14, (field_t const[]){
-        { "Given:", F_CHOICE, D_NONE, 0, "Given: what the question gives\n(in terms of t, or constant)", "s (displacement)|v (velocity)|a (acceleration)" },
-        { "s=", F_TEXPR, D_NONE, 0, "In terms of t (x," THETA ",T key); with\ni, j vectors, the i part", NULL },
-        { "j part=", F_TEXPR, D_NONE, 1, NULL, "(empty: in a line)" },
-        { "Start t=", F_NUM, D_NONE, 1, "Start: the values given at a\ntime (a letter if not given)", "(empty: 0)" },
-        { "Start v=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
-        { "Start v, j=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
-        { "Start s=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
-        { "Start s, j=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
-        { "At t=", F_NUM, D_NONE, 1, "At t: the time asked, or the time\nof what is known below", "(empty: none)" },
-        { "Known:", F_CHOICE, D_NONE, 0, "Known: finds t (or a letter, at\nthe time above) from this", "Nothing else|The position s|The velocity v|The acceleration a" },
-        { "It is:", F_CHOICE, D_NONE, 0, "It is: i is (1, 0), at rest is\ni part=0", "i part=p|j part=q|parallel to pi+qj|in the direction pi+qj|perpendicular to pi+qj|on a bearing of p" DEG },
-        { "p=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "q=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        ACCROW } },
-    [XS_FMA] = { "Forces as Vectors: F=ma", "Forces: F=ma", 18, (field_t const[]){
-        { "F" S1 " (N)", F_HEAD, D_NONE, 0, "F1, F2, F3: each force's i and\nj parts (a letter if not given)", "F" },
-        { "i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "F" S2 " (N, empty: none)", F_HEAD, D_NONE, 0, NULL, "F" },
-        { "i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "F" S3 " (N, empty: none)", F_HEAD, D_NONE, 0, NULL, "F" },
-        { "i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "It moves:", F_CHOICE, D_NONE, 0, "It moves: the resultant's (or the\nacceleration's) direction, if given", "Not given|in the direction pi+qj|parallel to pi+qj|perpendicular to pi+qj|on a bearing of p" DEG "|In equilibrium (R=0)" },
-        { "p=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "q=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "m=", F_NUM, D_NONE, 1, "m: the mass, for a=F" DIV "m", "(kg, empty: none)" },
-        { "Start velocity u (empty: 0)", F_HEAD, D_NONE, 0, NULL, "u" },
-        { "i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "t=", F_NUM, D_NONE, 1, "t: for the velocity and the\ndistance then", "(empty: none)" },
-        ACCROW } },
-    [XS_LADDER] = { "Ladder: Rod on Rough Ground", "Ladder", 11, (field_t const[]){
+    [XS_LADDER] = { "Ladder: Rod on Rough Ground", "Ladder", 9, (field_t const[]){
         { "Held by:", F_CHOICE, D_NONE, 0, "Held by: what stops it falling;\nA is its foot, on the ground", "Smooth wall|String or peg at 90" DEG },
-        { "Given:", F_CHOICE, D_NONE, 0, "Given: the angle with the\nground, as the question has it", ANGLE_IS },
-        { "Its value=", F_NUM, D_NONE, 1, NULL, "(empty: the letter " THETA ")" },
-        { "Rod length=", F_NUM, D_NONE, 0, "Rod length: as printed, e.g. 2a\n(ALPHA A), and so every length", NULL },
-        { "Peg from A=", F_NUM, D_NONE, 1, "Peg from A: where the string or\npeg is", "(empty: at the top)" },
-        { "Rod's weight=", F_NUM, D_NONE, 1, "Rod's weight: in N", "(empty: Mg)" },
-        { "Its place=", F_NUM, D_NONE, 1, "Its place: the centre of mass,\nmeasured from A", "(empty: middle)" },
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: the angle with the\nground, as the question has it", THETA " in degrees|sin " THETA "|cos " THETA "|tan " THETA },
+        { "Its value=", F_NUM, D_NONE, 0, NULL, NULL },
+        { "Rod length=", F_NUM, D_NONE, 0, "Rod length: 2 for 2a (every\nlength in the same unit)", NULL },
+        { "Peg from A=", F_NUM, D_NONE, 1, "Peg from A: where the string or\npeg is (empty: at the top)", "(empty: at the top)" },
         { "Load=", F_NUM, D_NONE, 1, "Load on the rod: 2 for 2M (in N\nif the rod's weight is)", "(empty: none)" },
         { "Load from A=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        { MU "=", F_NUM, D_NONE, 1, MU ": if given (finds how far up a\nload can go, or the angle)", "(empty: found)" },
-        ACCROW } },
-    [XS_STAGES] = { "Speed-Time Graph: Stages", "Speed-Time Graph", 16, (field_t const[]){
-        { "Start speed=", F_NUM, D_NONE, 1, "The motion in straight stages, as\nthe graph has them", "(empty: 0)" },
-        STAGE("1"), STAGE("2 (empty: none)"), STAGE("3 (empty: none)"),
-        { "Total time=", F_NUM, D_NONE, 1, "Total time, distance: if given\n(a letter, e.g. V, may be used)", "(if given)" },
-        { "Total distance=", F_NUM, D_NONE, 1, NULL, "(if given)" },
-        ACCROW } },
-    [XS_VLINE] = { "Vectors: Point on a Line", "Point on a Line", 16, (field_t const[]){
-        PT("D's line goes through (empty: O)", "P", "D is on this line (for OB: O and\nB, extended or not)", "(empty: 0)"),
-        PT("and through", "Q", NULL, "(empty: 0)"),
-        PT("C", "C", "C: the other end of CD", "(empty: 0)"),
-        PT("CD is parallel to", "v", "The vector CD is parallel to", "(empty: 0)") } },
-    /* EDXALG: x_alg.c */
-    [XS_IMAGE] = { "Image of a Point", "Image of a Point", 2, (field_t const[]){
-        { "Point=", F_EXPR, D_NONE, 0, "Point: on y=f(x), as (x,y)", NULL },
-        { "New curve y=", F_EXPR, D_NONE, 0, "New curve: with F for f, e.g.\n3F(x-2)+2 or Abs(F(x))", NULL } } },
-    [XS_FUNC] = { "Functions f and g", "Functions f and g", 6, (field_t const[]){
-        { "Find:", F_CHOICE, D_NONE, 0, "Find: what this part asks", "f(value)|fg(value)|fg(x)|Range of f|f" INVS "(x)|f" INVS "(value)|Range of f" INVS "|Range of fg|Range of fg" INVS },
-        { "f(x)=", F_EXPR, D_NONE, 0, NULL, NULL },
-        { "f's domain:", F_EXPR, D_NONE, 1, "Domain: as printed, e.g. x>2\nor 0<x<4", "(empty: all x)" },
-        { "g(x)=", F_EXPR, D_NONE, 1, "g: the function done first in fg", "(only with g)" },
-        { "g's domain:", F_EXPR, D_NONE, 1, NULL, "(empty: all x)" },
-        { "Value=", F_NUM, D_NONE, 1, "Value: put into f, fg or f" INVS, "(only for a value)" } } },
-    [XS_FIT] = { "Model: Find Its Constants", "Find the Constants", 10, (field_t const[]){
-        { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question gives it,\nor y=ax" SQ "+bx+c, y=ax" CUBE "+bx" SQ "+cx+d", "Its equation|Quadratic|Cubic" },
-        { "Equation:", F_EXPR, D_NONE, 1, "Equation: as printed, its letters\nin capitals, e.g. H" SQ "=AT+B", "(for Its equation)" },
-        { "Point 1=", F_EXPR, D_NONE, 1, "Points: (2,2.6) or T=2,H=2.6", "(empty: none)" },
-        { "Point 2=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
-        { "Point 3=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
-        { "Turns at=", F_EXPR, D_NONE, 1, "Turns at: a maximum or minimum,\n(6,0), or its x alone, x=9", "(empty: none)" },
-        { "and at=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
-        { "Then find at=", F_EXPR, D_NONE, 1, "Then find at: x (or T) to use the\nmodel for", "(empty: no)" },
-        { "Real value=", F_NUM, D_NONE, 1, "Real value: to judge the model", "(empty: none)" },
-        ACCROW } },
-    [XS_CROSS] = { "Range of k: Crossings", "Range of k", 5, (field_t const[]){
-        { "Equation 1:", F_EXPR, D_NONE, 0, "Equations: of the two curves (or\none equation to have roots),\nthe unknown letter as K", NULL },
-        { "Equation 2:", F_EXPR, D_NONE, 1, NULL, "(empty: roots of 1)" },
-        { "They meet:", F_CHOICE, D_NONE, 0, "They meet: two points or roots,\none (a tangent), none ...", "Twice|Once|Never|At least once" },
-        { "x from=", F_NUM, D_NONE, 1, "x from, to: the curve's ends", "(empty: no end)" },
-        { "x to=", F_NUM, D_NONE, 1, NULL, "(empty: no end)" } } },
-    [XS_TERMS] = { "Sequence: Terms in k", "Terms in k", 6, (field_t const[]){
-        { "Type:", F_CHOICE, D_NONE, 0, "Type: as the question says", "Geometric|Arithmetic" },
-        { "1st term=", F_EXPR, D_NONE, 0, "Three terms one after another,\nwith their letter (K, " THETA " or x)", NULL },
-        { "2nd term=", F_EXPR, D_NONE, 0, NULL, NULL },
-        { "3rd term=", F_EXPR, D_NONE, 0, NULL, NULL },
-        { "Letter's value=", F_NUM, D_NONE, 1, "Letter's value: when the question\ngives or picks one", "(empty: every one)" },
-        { "Add n terms: n=", F_EXPR, D_NONE, 1, "n: for the sum of n terms", "(empty: no sum)" } } },
-    [XS_RECUR] = { "Recurrence: Find k", "Recurrence", 5, (field_t const[]){
-        { "u" S1 "=", F_EXPR, D_NONE, 0, "u1: the first term", NULL },
-        { "Next term=", F_EXPR, D_NONE, 0, "Next term: from the term U before\nit (U is ALPHA 1), e.g. KU-5", NULL },
-        { "Given:", F_CHOICE, D_NONE, 0, "Given: the term, or the sum from\nu1, that the question tells", "u" S2 "|u" S3 "|u\xe5\xd4|Sum of 2 terms|Sum of 3 terms|Sum of 4 terms" },
-        { "Its value=", F_NUM, D_NONE, 1, NULL, "(empty: just the terms)" },
-        { "The letter is:", F_CHOICE, D_NONE, 0, "The letter is: if the question\nsays positive or negative", "Any number|Positive|Negative" } } },
-    [XS_LOGS] = { "Logs in Terms of a and b", "Logs in a and b", 7, (field_t const[]){
-        { "Base=", F_EXPR, D_NONE, 0, "Base: of the logs, 2, 3, 10 or e", NULL },
-        { "a=log of", F_EXPR, D_NONE, 0, "a=log of: what is inside the log\ncalled a (or the known integral's)", NULL },
-        { "b=log of", F_EXPR, D_NONE, 1, NULL, "(empty: no b)" },
-        { "Find log of", F_EXPR, D_NONE, 0, "Find log of: what is inside the\nlog to be written with a and b", NULL },
-        { "Integral of a=", F_EXPR, D_NONE, 1, "Integral of a: its given value,\nand its limits", "(empty: not asked)" },
-        { "From=", F_NUM, D_NONE, 1, NULL, "(empty: not asked)" },
-        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: not asked)" } } },
-    [XS_PROOF] = { "Proof", "Proof", 4, (field_t const[]){
-        { "Prove:", F_CHOICE, D_NONE, 0, "Prove: the statement", "pq even: p or q even|n" SQ " even: n even|" ROOTS "2 is irrational|Infinitely many primes|Sum of arithmetic terms|Sum of geometric terms|No whole-number solutions|One inequality from another|Two curves meet at x=" },
-        { "Bracket 1=", F_EXPR, D_NONE, 1, "(3x+2Y)(2x-5Y)=28: its brackets\nand its number", "(not for this one)" },
-        { "Bracket 2=", F_EXPR, D_NONE, 1, NULL, "(not for this one)" },
-        { "Number=", F_NUM, D_NONE, 1, NULL, "(not for this one)" } } },
-    /* EDXCALC: x_ecalc.inc (what the papers give and ask for, in the types both boards have, and one of its own) */
-    [XS_STAT] = { "Stationary Points", "Stationary Points", 8, (field_t const[]){
-        { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed, in\nany letter, e.g. 0.8r" SQ "+1680" DIV "r", NULL },
-        YGIVEN,
-        { "From=", F_NUM, D_NONE, 1, "From, To: where to look (empty:\neverywhere; a sin or cos: one turn)", "(empty: everywhere)" },
-        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: everywhere)" },
-        { "Stationary at=", F_NUM, D_NONE, 1, "Stationary at: the turning point's\nx, to find a letter such as k", "(to find a letter)" },
-        { "Show it is at=", F_EXPR, D_NONE, 1, "Show it is at: the formula dy/dx=0\nis to be written as (after x=)", "(empty: none)" },
-        { "Small angles:", F_CHOICE, D_NONE, 0, "Small angles: Yes when the question\nsays to use the approximation", "No|Yes" },
-        ACCROW } },
-    [XS_TANGENT] = { "Tangent and Normal", "Tangent and Normal", 4, (field_t const[]){
-        { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" SQ "+3x", NULL },
-        { "At x=", F_NUM, D_NONE, 0, "At x: the point's x, e.g. 2", NULL },
-        { "At y=", F_NUM, D_NONE, 1, "At y: the point's y (only when\ndy/dx is typed)", "(empty: found)" },
-        YGIVEN } },
-    [XS_AREA] = { "Area Between", "Area Between", 6, (field_t const[]){
-        { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed", NULL },
-        { "Line:", F_CHOICE, D_NONE, 0, "Line: the region's other edge", "x-axis|y=" },
-        { "Line y=", F_EXPR, D_NONE, 1, "Line y=: the line, e.g. 2x+1\n(for Line: y= only)", "(for Line: y=)" },
-        { "Line 2 y=", F_EXPR, D_NONE, 1, "Line 2: when two lines and the\ncurve bound the region", "(empty: one line)" },
-        { "From=", F_NUM, D_NONE, 1, "From, To: the x values at the\nends (empty: where they meet)", "(empty: where they meet)" },
-        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: where they meet)" } } },
-    [XS_PFRAC] = { "Partial Fractions", "Partial Fractions", 6, (field_t const[]){
-        { "Fraction=", F_EXPR, D_NONE, 0, "Fraction: as printed,\ne.g. (5x+1)/((x-1)(x+2))", NULL },
-        { "Then:", F_CHOICE, D_NONE, 0, "Then: what part (b) asks", "Nothing more|Integrate|Binomial expansion" },
-        { "From=", F_NUM, D_NONE, 1, "From, To: the limits for\nIntegrate (empty: +c)", "(empty: +c)" },
-        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
-        { "Terms=", F_WHOLE, D_NONE, 1, "Terms: how many terms for\nBinomial expansion (empty: 3)", "(empty: 3)" },
-        { "Integral=", F_NUM, D_NONE, 1, "Integral: its value, when given to\nfind a letter such as k", "(to find a letter)" } } },
-    [XS_PARAM] = { "Parametric Curve", "Parametric Curve", 11, (field_t const[]){
-        { "x=", F_TEXPR, D_NONE, 0, "x, y: in terms of t (x," THETA ",T key),\ne.g. x=t" SQ ", y=2t", NULL },
-        { "y=", F_TEXPR, D_NONE, 0, "sec" SQ "t: type 1" DIV "cos(t)" SQ, NULL },
-        { "At t=", F_NUM, D_NONE, 1, "At t, or At x and At y: the point\nfor a tangent and normal", "(empty: none)" },
-        { "At x=", F_NUM, D_NONE, 1, "At x, y: the point as given; its t\nis found", "(empty: none)" },
-        { "At y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        { "t from=", F_NUM, D_NONE, 1, "t from, t to: the range of t the\nquestion gives", "(empty: any)" },
-        { "t to=", F_NUM, D_NONE, 1, NULL, "(empty: any)" },
-        { "Area from x=", F_NUM, D_NONE, 1, "Area: under the curve, between\nthese x values", "(empty: none)" },
-        { "Area to x=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        { "Cartesian:", F_CHOICE, D_NONE, 0, "Cartesian: its equation in x and y", "Not asked|Find it" },
-        { "Stationary:", F_CHOICE, D_NONE, 0, "Stationary: the points where\ndy/dt=0", "Find them|Not asked" } } },
-    [XS_BINOM] = { "Binomial Expansion", "Binomial Expansion", 6, (field_t const[]){
-        { "Bracket=", F_EXPR, D_NONE, 0, "Bracket: as printed, with its\npower, e.g. (1+3x)" "\xe5\xc3", NULL },
-        { "Terms=", F_WHOLE, D_TERMS, 0, "Terms: how many terms, 1 to 12", NULL },
-        { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: the small x that\nmakes the question's number\n(empty: none)", "(empty: none)" },
-        { "Integral from=", F_NUM, D_NONE, 1, "Integral from, to: when the\nexpansion is integrated\n(empty: none)", "(empty: none)" },
-        { "Integral to=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        { "Times=", F_EXPR, D_NONE, 1, "Times: what multiplies the bracket\nin the integral, e.g. 6x", "(empty: 1)" } } },
-    [XS_SUBST] = { "Integration by Substitution", "By Substitution", 5, (field_t const[]){
-        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): what to integrate,\ne.g. 2x(x" SQ "+1)" "\xe5\xc3", NULL },
-        { "Given as:", F_CHOICE, D_NONE, 0, "Given as: the substitution, u=x" SQ "+1\nor x=2sin " THETA, "u=...|x=..." },
-        { "u=", F_EXPR, D_NONE, 0, "The substitution as printed\n(x typed in x=2sin x is the angle " THETA ")", NULL },
-        { "From=", F_NUM, D_NONE, 1, "From, To: the limits, in x\n(both empty: no limits, +c)", "(empty: +c)" },
-        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" } } },
-    [XS_ROOT] = { "Root: Sign Change, Iteration", "Locate a Root", 10, (field_t const[]){
-        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): the root is where f(x)=0,\ne.g. x" "\xe5\xc3" "-2x-5", NULL },
-        { "From=", F_NUM, D_NONE, 1, "From, To: where the root lies\n(empty: no sign change)", "(empty: none)" },
-        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        { "Root to show=", F_NUM, D_NONE, 1, "Root to show: as printed, 0.432 (to\n3 d.p.); its interval is found", "(empty: none)" },
-        { "Method:", F_CHOICE, D_NONE, 0, "Method: the one the question\nnames", "Newton-Raphson|Iteration x=g(x)" },
-        { "g(x)=", F_EXPR, D_NONE, 1, "g(x): the iteration's formula,\nx=g(x) (Iteration only)", "(Iteration only)" },
-        { "Start as:", F_CHOICE, D_NONE, 0, "Start as: what the question\ncalls the first value", "x" S0 "|x" S1 },
-        { "Start=", F_NUM, D_NONE, 1, "Start: the first value\n(empty: no iterations)", "(empty: none)" },
-        { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values,\n1 to 20", NULL },
-        ACCROW } },
-    [XS_MODEL] = { "Exponential Model", "Exponential Model", 14, (field_t const[]){
-        { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes\nit (P=Ae^(kt): y is P, x is t)", "y=Ae^(kx)|y=ab^x|y=ax^n|y=c+Ae^(-kx)" },
-        { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept|Points on the log graph|Start value and rate" },
-        { "Logs:", F_CHOICE, D_NONE, 0, "Logs: ln, or log (base 10)", "ln|log" },
-        { "x" S1 "=", F_NUM, D_NONE, 1, "Two points (x, y) on the model", "(Two points)" },
-        { "y" S1 "=", F_NUM, D_NONE, 1, NULL, "(Two points)" },
-        { "x" S2 "=", F_NUM, D_NONE, 1, NULL, "(Two points)" },
-        { "y" S2 "=", F_NUM, D_NONE, 1, NULL, "(Two points)" },
-        { "Gradient=", F_NUM, D_NONE, 1, "Gradient, intercept: of the\nstraight line of the logs", "(Line)" },
-        { "Intercept=", F_NUM, D_NONE, 1, NULL, "(Line)" },
-        { "Find y at x=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        { "Find x for y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        { "c=", F_NUM, D_NONE, 1, "c: the number added in the\nquestion's model, e.g. 21 in\n21+Ae^(-kt)", "(for y=c+Ae^(-kx))" },
-        { "Rate at x=0:", F_NUM, D_NONE, 1, "Rate at x=0: how fast y changes at\nthe start, e.g. cooling at 7.5", "(Start value, rate)" },
-        ACCROW } },
-    [XS_DE] = { "Differential Equation", "Differential Equation", 10, (field_t const[]){
-        { "Rate:", F_CHOICE, D_NONE, 0, "Rate: the question's d?/d?", XS_DE_RATES },
-        { "dy/dx=", F_EXPR, D_NONE, 0, "Its other side, in the same letters\n(ALPHA for each); k: to be found", NULL },
-        { "When x=", F_NUM, D_NONE, 1, "The start values given\n(empty: the answer has +c)", "(empty: +c)" },
-        { "y=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
-        { "Rate then=", F_NUM, D_NONE, 1, "To find a letter k: the rate at that\nmoment, or a second pair of values", "(empty: not given)" },
-        { "and when x=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
-        { "y=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
-        { "Find x when y=", F_NUM, D_NONE, 1, "Then: the time it is reached, or\nthe value at a time", "(empty: none)" },
-        { "Find y when x=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        ACCROW } },
-    [XS_IMPLICIT] = { "Implicit Curve", "Implicit Curve", 5, (field_t const[]){
-        { "Curve:", F_EQ, D_NONE, 0, "Curve: its equation in x and y,\ne.g. x" SQ "+xy+y" SQ "=7 (y: ALPHA Y)", NULL },
-        { "At x=", F_NUM, D_NONE, 1, "At x, y: a point, for its\ntangent and normal (empty: none)", "(empty: none)" },
-        { "At y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        { "Stationary:", F_CHOICE, D_NONE, 0, "Stationary: the points where\ndy/dx=0", "Find them|Not asked" },
-        { "Meets again:", F_CHOICE, D_NONE, 0, "Meets again: whether the line at the\npoint meets the curve again", "Not asked|The normal|The tangent" } } },
-    [XS_RFORM] = { "R sin(x+" AL "), Max and Min", "R Form, Max, Min", 7, (field_t const[]){
-        { "Expression=", F_EXPR, D_NONE, 0, "Expression: a sin x+b cos x,\ne.g. 2sin x+5cos x", NULL },
-        { "Form:", F_CHOICE, D_NONE, 0, "Form: the one the question asks", "R sin(x+" AL ")|R sin(x-" AL ")|R cos(x+" AL ")|R cos(x-" AL ")" },
-        { "Max, min of=", F_EXPR, D_NONE, 1, "Max, min of: made from it,\ne.g. A+2sin x+5cos x\n(empty: the expression)", "(empty: same)" },
-        { "Its greatest is=", F_NUM, D_NONE, 1, "Its greatest is: when it is given,\nto find a letter such as A", "(empty: not given)" },
-        { "x stands for=", F_EXPR, D_NONE, 1, "x stands for: the angle in the\nmodel, e.g. 30t (to find when)", "(empty: x)" },
-        { "Value at t=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        ACCROW } },
-    [XS_RATES] = { "Connected Rates of Change", "Rates of Change", 5, (field_t const[]){
-        { "y=", F_EXPR, D_NONE, 0, "y in terms of x: V=4" DIV "3" PI "r" CUBE "\nis y=4" DIV "3" PI "x" CUBE " (y is V, x is r)", NULL },
-        { "Given:", F_CHOICE, D_NONE, 0, "Given: the rate the question gives\n(none: how fast y changes at x)", "dy/dt|dx/dt|No rate: find dy/dx" },
-        { "Rate=", F_EXPR, D_NONE, 1, "Rate: its value, e.g. 5", "(for a rate given)" },
-        { "At x=", F_NUM, D_NONE, 1, "At x: the moment asked\n(empty: in terms of x)", "(empty: in terms of x)" },
-        ACCROW } },
-    [XS_WAVE] = { "Sine or Cosine Model", "Sine, Cosine Model", 12, (field_t const[]){
-        { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes it;\nits letters are y, a, b, k, " AL " here", "y=a+b sin(kt+" AL ")|y=a+b cos(kt+" AL ")|y=|b sin(kt+" AL ")|" },
-        { "a=", F_NUM, D_NONE, 1, "Fill in what is printed or given;\nthe rest is found", "(empty: found)" },
-        { "b=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
-        { "k=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
-        { AL "=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
-        { "Greatest y=", F_NUM, D_NONE, 1, "What the question gives", "(empty: not given)" },
-        { "Least y=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
-        { "y at t=0:", F_NUM, D_NONE, 1, "y at t=0: the value at the start", "(empty: not given)" },
-        { "At t=0:", F_CHOICE, D_NONE, 0, "At t=0: which way it goes first", "Going up|Going down" },
-        { "Period=", F_NUM, D_NONE, 1, "Period: the time for one full\nturn or cycle", "(empty: not given)" },
-        { "Find y at t=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        { "Rod's weight=", F_NUM, D_NONE, 1, "Rod's weight, in N (empty:\nanswers in Mg)", "(empty: Mg)" },
         ACCROW } },
 };
-/* Edexcel: more rows under a type's own (their numbers stay: x_solve.c reads them by place), or a row that may be empty */
-static field_t const more_cond[] = {
-    { "P(A given not B)=", F_NUM, D_NONE, 1, "Empty: found.\nnot B: B', everything outside B", "" },
-    { "P(B given not A)=", F_NUM, D_NONE, 1, NULL, "" },
-    { "Only A=", F_NUM, D_NONE, 1, "Only A: in A and not in B", "(empty: found)" },
-    { "Only B=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
-    { "Neither=", F_NUM, D_NONE, 1, "Neither: outside both circles", "(empty: found)" } };
-static field_t const more_aim[] = {
-    { "Aim %=", F_NUM, D_NONE, 1, "Aim: a percentage to compare\nwith, e.g. 95% to be accepted", "(empty: none)" } };
-static field_t const btest_x = { "x=", F_WHOLE, D_NONE, 1, "x: how many in the sample have\nit (empty: the critical region)", "(empty: critical region)" };
-static int more_at = -1;            /* where they start: EXE goes past them to Execute, as in the form without them (UP reaches them) */
-static int more_rows(int t, field_t const **m)      /* how many rows type t gets with Edexcel; -1: it keeps its form */
-{
-    *m = t == XS_COND ? more_cond : more_aim;
-    if(!board()->edx || (t != XS_COND && t != XS_BDIST && t != XS_NORMAL && t != XS_BTEST)) return -1;
-    return t == XS_COND ? (int)(sizeof more_cond / sizeof *more_cond) : t == XS_BTEST ? 0 : 1;
-}
-static form_t const *sform(int t)      /* type t's form, with the exam board (the ladder and the types after it: Edexcel's only) */
-{
-    static field_t ef[4][MAXF];         /* (one for each type: a form in use stays while another is asked about) */
-    static form_t eform[4];
-    field_t const *m;
-    int n = more_rows(t, &m), i = t == XS_COND ? 0 : t == XS_BDIST ? 1 : t == XS_NORMAL ? 2 : 3;
-    if(board()->edx && t < (int)(sizeof eforms / sizeof *eforms) && eforms[t].f) return &eforms[t];
-    if(n < 0) return &sforms[t];
-    eform[i] = sforms[t];
-    memcpy(ef[i], sforms[t].f, sforms[t].nf * sizeof *ef[i]);
-    memcpy(ef[i] + sforms[t].nf, m, n * sizeof *ef[i]);
-    eform[i].nf += n;
-    if(t == XS_BTEST) ef[i][4] = btest_x;
-    eform[i].f = ef[i];
-    return &eform[i];
-}
 static int solve_t;                     /* V1SOLVE: the question type on X_SOLVE */
 static bool carry_live;                 /* V1SOLVE2: a solution was found: a new type takes what it carries */
 static expr_t *carried[MAXF];           /* V1SOLVE2: the fields filled from it (blue while unchanged) */
@@ -1073,7 +1437,7 @@ static void area_rows(void) { aform = forms[X_AREA]; aform.nf = ch[X_AREA][3] ==
 /* PFIX3: a field's name; the iterations' start row is named from Start as (x0= or x1=) */
 static char const *fname(field_t const *f)
 {
-    if(which == X_SOLVE) {      /* V1SOLVE2: a differential equation's letters */
+    if(which == X_SOLVE && form == &sforms[solve_t]) {      /* V1SOLVE2: a differential equation's letters */
         char const *n = xs_field_name(solve_t, (int)(f - form->f), ch[X_SOLVE]);
         if(n) return n;
     }
@@ -1102,6 +1466,17 @@ static bool calcx(void) { return which >= X_ISUB && which <= X_CISBIN; }
 static expr_t *paste_x, *paste_d;       /* what OK puts in the Calculate line (NULL: the first row) */
 static expr_t *pasted;                  /* set by OK: for xq_calc's caller */
 static bool show_asc;                   /* a series: rising powers, 1+3x+3x² (as Calculate) */
+
+/* V110FMMECH: after a long label "(empty: to find)" would run under the pencil: "(to find)" there */
+static char const *solve_tag(field_t const *f, int x)
+{
+    static char const *const s[][2] = { { "(empty: to find)", "(to find)" }, { "(empty: none)", "(none)" }, { "(empty: 0)", "(0)" }, { "(empty: uniform)", "(uniform)" }, { "(empty: smooth)", "(smooth)" },
+        { "(empty: a rod)", "(a rod)" }, { "(empty: half-way)", "(half-way)" }, { "(empty: at 90" DEG ")", "(90" DEG ")" }, { "(empty: the x-axis)", "(x-axis)" }, { "(empty: at B)", "(at B)" }, { "(empty: not needed)", "(not needed)" },
+        { "(empty: all the same)", "(the same)" }, { "(empty: a table)", "(a table)" }, { "(empty: " THETA ")", "(" THETA ")" }, { "(empty: 90" DEG ")", "(90" DEG ")" } };
+    if(solve_t < XS_MDIM || solve_t > XS_MSAY || x + os_text_width(OSF_MENU, f->tag) <= 354) return f->tag;
+    for(int i = 0; i < (int)(sizeof s / sizeof *s); i++) if(!strcmp(f->tag, s[i][0])) return s[i][1];
+    return f->tag;
+}
 
 /* F_CHOICE: option k of tag */
 static void choice_text(field_t const *f, int k, char *out, int size)
@@ -1137,12 +1512,10 @@ static bool res_more, res_dec, any_dec;
 static char const *res_unit = "";
 static expr_t **work_rows;
 static int work_n;
-static int letter_said;                 /* 1: the Working's first row is the stored letters' note, on the Result already */
 static expr_t *work_q;
 
 static void free_results(void)
 {
-    letter_said = 0;
     for(int i = 0; i < nrows; i++) { m2_free(rows[i].x); m2_free(rows[i].d); rows[i].wrap = false; }
     nrows = 0;
     res_head = -1;
@@ -1391,7 +1764,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
             m2_clip_x(-1000, 1000);
         }
         else if(default_shown(f)) eq_put(x, y, OSF_MATH, fg, default_shown(f));
-        else if(solve_ph(f)) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, f->tag);      /* V1SOLVE */
+        else if(solve_ph(f)) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, solve_tag(f, x));      /* V1SOLVE */
         else if(f->def == D_ALLX) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, "(empty: all real x)");      /* PFIX2 */
         else if(which == X_AREA && ch[X_AREA][3] == 1 && (i == 1 || i == 2)) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, "(empty: where they meet)");     /* NOV4FIX1 */
         else if(!f->optional) eq_put(x, y, OSF_MATH, fg, "?");
@@ -1453,7 +1826,7 @@ static void pick_vector(void)
 static bool numeric_form(void)
 {
     return which == X_TRIG || which == X_CIRCLE3 || (which >= X_SIGN && which <= X_TRAP)
-        || (which >= X_VANGLE && which <= X_VPGRAM && which != X_VPAR) || (which >= X_ISUB && which <= X_IRMS) || which == X_LINMOD || which == X_PCART;
+        || (which >= X_VANGLE && which <= X_VPGRAM && which != X_VPAR) || (which >= X_ISUB && which <= X_IRMS) || which == X_LINMOD;
 }
 
 //--- UX8: one f(x) for a family of screens ---------------------------------------------------
@@ -1564,14 +1937,26 @@ static bool enter(int first)
 /* Distribution's panel: five lines over an OK row; UP and DOWN move a line */
 static void descriptions(void)
 {
-    static char text[24][48];
+    enum { DLINES = 68 };                   /* (16 fields: a space, a name and two lines each) */
+    char (*text)[48] = malloc(DLINES * sizeof *text);
+    if(!text) return;
+    bool fur = which == X_SOLVE && solve_t >= XS_FZ && solve_t <= XS_MSAY;     /* V110FMMECH: each one under its field's name, from the field it is on */
     int n = 0, top = 0;
-    for(int i = 0; i < form->nf && n < 20; i++) {
+    for(int i = 0; i < form->nf && n < DLINES - 3; i++) {
         char const *d = form->f[i].desc;
         if(!d) continue;
         d = TR(d);
         if(n) text[n++][0] = 0;
-        while(*d && n < 24) {
+        if(fur) {
+            if(i <= line) top = n;
+            char const *l = TR(form->f[i].name);
+            int k = 0;
+            for(; l[k] && k < 46; k++) text[n][k] = l[k];
+            while(k && (text[n][k - 1] == '=' || text[n][k - 1] == ':')) k--;
+            text[n][k] = 0;
+            if(strncmp(d, text[n], k) || d[k] != ':') { strcpy(text[n] + k, ":"); n++; }
+        }
+        while(*d && n < DLINES) {
             char const *nl = lang_break(d);
             size_t len = nl ? (size_t)(nl - d) : strlen(d);
             if(len > 47) len = 47;
@@ -1581,6 +1966,7 @@ static void descriptions(void)
             if(!nl) break;
         }
     }
+    if(top > n - 5) top = n > 5 ? n - 5 : 0;
     key_wait_release();
     while(1) {
         draw_setup();
@@ -1595,13 +1981,14 @@ static void descriptions(void)
         }
         popup_row(160, true, false, false);
         popup_badge(40, 158, 0, true);
-        eq_put(at_mid_x(67), at_mid_y(160), OSF_MENU, OS_WHITE, "OK");
+        eq_put(at_mid_x(67 + popup_num_dx()), at_mid_y(160), OSF_MENU, OS_WHITE, "OK");
         dupdate();
         int k = key_wait();
         if(k == K_UP && top > 0) top--;
         if(k == K_DOWN && top + 5 < n) top++;
         if(k == K_OK || k == K_EXE || k == K_1 || k == K_BACK || k == K_AC || k == K_HOME) break;
     }
+    free(text);
     key_wait_release();
 }
 
@@ -1627,7 +2014,7 @@ static expr_t *show(cx a)
     extern bool cas_show_paren;
     bool was_paren = cas_show_paren;
     if(which >= X_ISUB) cas_show_paren = true;     /* HOMES4: (2, 3), not braces */
-    cas_show_posfirst = which == X_SHOW || which == X_AREA;     /* NOV3FIX3: Area=π-2 */
+    cas_show_posfirst = which == X_SHOW || which == X_AREA || (which == X_SOLVE && solve_t >= XS_MDIM && solve_t <= XS_MSAY);     /* NOV3FIX3: Area=π-2 */
     bool was_asis = cas_show_asis;
     if(which == X_AREA) cas_show_asis = true;      /* NOV3FIX3: 32ln 2-33/2, as the Working ends (not over one denominator) */           /* PFIX1: Show That's lines lead with a positive term: 21-θ, 60/(r-r²) */
     cas_show_work = which == X_SHOW || which == X_VERIFY || which == X_INDUCT || which == X_TRANSF;
@@ -1880,10 +2267,13 @@ static cx circle_eq(cx cr)
 }
 
 /* x typed with the x key becomes X (the circle tools work in X and Y) */
-void x_to_X(char *s)
+static void x_to_X(char *s)
 {
-    /* EDXALG: 6kx too (it stayed another letter: a wrong centre); only exp( keeps its x */
-    for(char *p = s; *p; p++) if(*p == 'x' && !(p > s && p[-1] == 'e' && p[1] == 'p')) *p = 'X';
+    for(char *p = s; *p; p++) {
+        bool before = p > s && ((p[-1] >= 'a' && p[-1] <= 'z') || (p[-1] >= 'A' && p[-1] <= 'Z'));
+        bool after = (p[1] >= 'a' && p[1] <= 'z') || (p[1] >= 'A' && p[1] <= 'Z');
+        if(*p == 'x' && !before && !after) *p = 'X';
+    }
 }
 
 /* UX9: Transformation's answer as one sentence for the headline: "Stretch parallel to the y-axis, scale
@@ -1946,84 +2336,8 @@ static void (*err_behind)(void);        /* HOMES2: the screen under an error (NU
 static void error(char const *l1, char const *l2) { eq_error(l1, l2, err_behind ? err_behind : draw_setup); }
 static bool run_cmd(char const *cmd);
 
-static uint8_t work_blue[16];               /* bit i: Working row i is a part's heading (blue) */
-/* letters.h: the stored letters a number field used, above the answer and first in the Working ("K=5 (stored)") */
-static void stored_note(void)
-{
-    char const *t = lt_note();
-    letter_said = 0;
-    if(!t[0]) return;
-    if(nrows < MAXR) {
-        add_text(t, true);
-        row_t r = rows[nrows - 1];
-        memmove(rows + 1, rows, (nrows - 1) * sizeof *rows);
-        rows[0] = r;
-        if(res_head >= 0) res_head++;
-    }
-    expr_t *e = m2_new(NULL, 0, false), **w = e ? realloc(work_rows, (work_n + 1) * sizeof *w) : NULL;
-    if(!w) { m2_free(e); return; }
-    cursor_t c = { e, 0 };
-    m2_insert_string(&c, t);
-    memmove(w + 1, w, work_n * sizeof *w);
-    w[0] = e;
-    work_rows = w;
-    work_n++;
-    letter_said = nrows < MAXR || rows[0].blue;
-    for(int i = sizeof work_blue - 1; i >= 0; i--) work_blue[i] = (uint8_t)(work_blue[i] << 1 | (i ? work_blue[i - 1] >> 7 : 0));
-}
-
-/* the forms that work with a letter in a number field: their own reason stands when they can't */
-static bool carries_letters(void)
-{
-    /* (Edexcel's mechanics, x_mech.c: m, mu, U, 2a stay letters) */
-    if(which == X_SOLVE && board()->edx && (solve_t == XS_SLOPE || solve_t == XS_PROJ || solve_t == XS_FMA || solve_t == XS_LADDER
-        || solve_t == XS_STAGES || solve_t == XS_VLINE)) return true;
-    if(which == X_SOLVE) return solve_t == XS_PARTS || solve_t == XS_SUBST || (solve_t == XS_PFRAC && board()->edx) || solve_t == XS_VECT
-        || solve_t == XS_VARACC || solve_t == XS_CONNECT || solve_t == XS_VENN || solve_t == XS_JOINT || solve_t == XS_HCURVE;
-    return which == X_VPAR || (which >= X_DIVA && which <= X_RPSQ) || which == X_DE1 || which == X_DESYS || which == X_FPROP
-        || which == X_CPDF || which == X_DTABLE || which == X_CIS || which == X_CISBIN || which == X_SUMS;
-}
-/* a calculation that failed with a letter in a number field: the letter is why ("The curve has no point at this x" is
-   not true of x=K). True: line is that field */
-static bool letter_why(char const *l1)
-{
-    if(carries_letters() || !strcmp(l1, "Missing Value") || !strcmp(l1, "Too Many Values")) return false;
-    for(int i = 0; i < form->nf; i++) {
-        int k = form->f[i].kind;
-        if((k == F_NUM || k == F_ANGLE || k == F_WHOLE) && fv[i] && (ev_letters(a[i]) & 0x3ffffff)) { line = i; return true; }
-    }
-    return false;
-}
-
-/* the same for "no point at this t" and "undefined at this x" with a letter in the curve itself (x=Kt^2): the letter's
-   own message, or NULL. T and Y are the questions' own variables */
-static char const *letter_in_curve(char const *w)
-{
-    static char why[40];
-    if(carries_letters() || !w || !(strstr(w, "ndefined") || strstr(w, "point at this") || strstr(w, "not on the curve"))) return NULL;
-    for(int i = 0; i < form->nf; i++) {
-        int k = form->f[i].kind;
-        if(k == F_NUM || k == F_ANGLE || k == F_WHOLE || k == F_CHOICE || !fv[i]) continue;
-        for(char const *p = a[i]; *p; p++) {
-            if(*p < 'A' || *p > 'Z' || *p == 'T' || *p == 'Y' || (p[1] >= 'a' && p[1] <= 'z') || (p > a[i] && p[-1] >= 'a' && p[-1] <= 'z')) continue;
-            snprintf(why, sizeof why, "Type a number, not the letter %c", *p);
-            line = i;
-            return why;
-        }
-    }
-    return NULL;
-}
-
 static bool solve_execute(void);
-static bool execute_(void);
 static bool execute(void)
-{
-    lt_begin();
-    bool ok = execute_();
-    if(ok) stored_note();
-    return ok;
-}
-static bool execute_(void)
 {
     static char cmd[2600];
     free_results();
@@ -2040,14 +2354,13 @@ static bool execute_(void)
         if(fv[i]) {
             pn_close(fv[i]);                    /* NOV0FIX1: printed notation, brackets closed */
             m2_to_ascii(fv[i], a[i], sizeof a[i]);
-            /* UX8: a number field with a stored variable in it (VARIABLE > Alpha > A): its value, as the CAS
-               would take A as a letter (Ans it knows); shown with the answer, and refused if nothing is stored (letters.h) */
+            /* UX8: a number field with a stored variable in it (VARIABLE > Alpha > A): its value,
+               as the CAS would take A as a letter (Ans it knows) */
+            bool var = false;
+            for(char const *p = a[i]; *p; p++) if(*p >= 'A' && *p <= 'Z' && strncmp(p, "Ans", 3)) var = true; else if(!strncmp(p, "Ans", 3)) p += 2;
             double v;
-            if(numeric_form() && (f->kind == F_NUM || f->kind == F_ANGLE || f->kind == F_WHOLE) && (ev_letters(a[i]) & 0x3ffffff)) {
-                int r = lt_value(a[i], &v);
-                if(r == LT_LETTER) { line = i; error(LT_TITLE, LT_WHY); return false; }
-                if(r == LT_OK) snprintf(a[i], sizeof a[i], f->kind == F_WHOLE ? "%.15g" : "(%.15g)", v);     /* (a count is read with atof) */
-            }
+            if(var && numeric_form() && (f->kind == F_NUM || f->kind == F_ANGLE || f->kind == F_WHOLE) && ev_value(a[i], &v))
+                snprintf(a[i], sizeof a[i], "(%.15g)", v);
         }
         else if(default_ascii(f)) snprintf(a[i], sizeof a[i], "%s", default_ascii(f));
         else if(f->optional) a[i][0] = 0;
@@ -2177,11 +2490,9 @@ static bool execute_(void)
         /* G7: Find's ends (empty: none) and which of them are < */
         double end[2] = { NAN, NAN };
         for(int e = 0; e < 2; e++) {
-            int r = a[3 + e][0] ? lt_value(a[3 + e], &end[e]) : LT_OK;
-            if(r != LT_OK) {
+            if(a[3 + e][0] && !ev_value(a[3 + e], &end[e])) {
                 line = t_lines() + 1 + e;
-                if(r == LT_LETTER) error(LT_TITLE, LT_WHY);
-                else error("Syntax ERROR", e ? "To: a number" : "From: a number");
+                error("Syntax ERROR", e ? "To: a number" : "From: a number");
                 return false;
             }
         }
@@ -2288,7 +2599,6 @@ static bool execute_(void)
         double n = atof(a[which == X_TRAP ? 5 : 3]);
         int max = which == X_TRAP ? 50 : 20;
         if(!(n >= 1 && n <= max && n == floor(n))) {
-            if(letter_why("")) { error(LT_TITLE, LT_WHY); return false; }
             error("Range ERROR", which == X_TRAP ? "Strips: a whole number 1 to 50" : "Steps: a whole number 1 to 20");
             return false;
         }
@@ -2298,7 +2608,6 @@ static bool execute_(void)
         int i = 1, max = which == X_KNOWN ? 8 : 12;
         double n = atof(a[i]);
         if(!(n >= 1 && n <= max && n == floor(n))) {
-            if(letter_why("")) { error(LT_TITLE, LT_WHY); return false; }
             line = i;
             error("Range ERROR", which == X_BINOM ? "Terms: a whole number 1 to 12" : max == 8 ? "Up to power: a whole number 1 to 8" : "Up to power: a whole number 1 to 12");
             return false;
@@ -2355,6 +2664,7 @@ static void add_wrapped(char const *t, bool blue)
 
 /* V1SOLVE: Solve a Question's solution (x_solve.c): the parts' answers as the headline, then every part's
    Working under its blue heading, as the other setup forms show their Working under the answer */
+static uint8_t work_blue[16];               /* bit i: Working row i is a part's heading (blue) */
 static uint64_t solve_shown;                /* bit i: answer row i came as shown (its decimal is made after) */
 static void sv_value(char const *lab, cx v) { add_fit(lab, v); }
 static void sv_shown(char const *lab, expr_t *e)
@@ -2397,20 +2707,15 @@ static bool solve_execute(void)
     if(trig_pi()) ev_angle = ANGLE_RAD;     /* (as Trig Solve: a range in pi is radians) */
     xs_acc = 0;                             /* V1SOLVE2: the form's Accuracy: row */
     for(int i = 0; i < form->nf; i++) if(form->f[i].kind == F_CHOICE && !strcmp(form->f[i].name, "Accuracy:")) xs_acc = ch[X_SOLVE][i];
-    xs_was_deg = ang != ANGLE_RAD && ev_angle != ANGLE_RAD;
-    if(xs_radians(solve_t)) ev_angle = ANGLE_RAD;       /* EDXCALC */
     bool ok = xs_solve(solve_t, (char const (*)[200])a, ch[X_SOLVE], &sink, &title, &why, &f);
-    if(!xs_radians(solve_t)) ev_angle = ang;
+    ev_angle = ang;
     if(ok) {                                /* V1SOLVE2: the givens go with the answers to the next part's type */
         for(int i = 0; i < form->nf; i++) if(fv[i] && form->f[i].kind != F_CHOICE && form->f[i].kind != F_HEAD) xs_carry_given(xs_carry_key(solve_t, form->f[i].name), fv[i]);
         carry_live = true;
     }
     if(!ok) {
-        ev_angle = ang;
         free_results();
         if(f >= 0 && f < form->nf) line = f;
-        if(letter_why(title ? title : "")) { title = LT_TITLE; why = LT_WHY; }
-        else if((title = title ? title : "Math ERROR", letter_in_curve(why))) why = letter_in_curve(why);
         error(title ? title : "Math ERROR", why);
         return false;
     }
@@ -2425,7 +2730,6 @@ static bool solve_execute(void)
         }
         m2_free(d);
     }
-    ev_angle = ang;
     res_head = nrows;
     res_first = 0;
     m2_free(work_q);
@@ -2434,7 +2738,7 @@ static bool solve_execute(void)
         cursor_t c = { work_q, 0 };
         int k = 0;                          /* (the first given that is filled in) */
         while(k < form->nf && !fv[k]) k++;
-        if(k < form->nf) { m2_insert_string(&c, board()->edx ? fname(&form->f[k]) : form->f[k].name); m2_insert_expr(&c, fv[k]); }
+        if(k < form->nf) { m2_insert_string(&c, form->f[k].name); m2_insert_expr(&c, fv[k]); }
         else m2_insert_string(&c, form->title);
     }
     return true;
@@ -2855,8 +3159,6 @@ static bool run_cmd(char const *cmd)
         else if(why && strncmp(why, "Can't solve: ", 13) && (strchr(why, '(') || strchr(why, ':') || strstr(why, "Check the brackets")))
             why = which >= X_MDET && !calcx() ? "Check each entry" : which == X_BTERM ? "f(x): a bracket to a power" : which == X_BINOM ? "Bracket: a bracket to a power" : "Check each field";
         if(ok && code == EV_MATH && which == X_MINV) why = "det=0: no inverse";
-        if(letter_why("")) { error(LT_TITLE, LT_WHY); return false; }
-        if(why && !strncmp(why, "Type a number, not", 18)) line = which == X_TRAP && a[1][0] ? 1 : 0;     /* (cas_cmd.c: a letter in f(x), y values) */
         error((which == X_LINES || which == X_AREA) && why && !strncmp(why, "Fill in", 7) ? "Missing Value" : ev_message(ok ? code : EV_SYNTAX), why);
         return false;
     }
@@ -3846,7 +4148,7 @@ static void result_layout(void)
        their Working as their rows already. */
     bool own = which == X_SHOW || which == X_VERIFY || which == X_INDUCT || which == X_TRANSF || which == X_LINES
                || which == X_SIGN;          /* Sign Change: its rows (f(a), f(b), the conclusion) are its Working */
-    for(int i = letter_said; i < work_n && os_extras && !own && wl_npool < WL_MAX && rl_n < RL_MAX; i++) {
+    for(int i = 0; i < work_n && os_extras && !own && wl_npool < WL_MAX && rl_n < RL_MAX; i++) {
         char t[200], u[200];
         m2_to_linear(work_rows[i], t, sizeof t);
         bool dup = false;
@@ -4194,9 +4496,7 @@ static void enter_form(int w)
 {
     which = w;
     if(w == X_AREA) area_rows();
-    form = w == X_SOLVE ? sform(solve_t) : w == X_AREA ? &aform : w == X_DE1F ? &fform : w == X_TRANSF || w == X_RANGE || w == X_INVERSE || w == X_COMPOSE ? &tform : &forms[w];
-    field_t const *more;
-    more_at = w == X_SOLVE && more_rows(solve_t, &more) > 0 ? sforms[solve_t].nf : -1;
+    form = w == X_SOLVE ? &sforms[solve_t] : w == X_AREA ? &aform : w == X_DE1F ? &fform : w == X_TRANSF || w == X_RANGE || w == X_INVERSE || w == X_COMPOSE ? &tform : &forms[w];
     fv = fx[w];
     shared_load();                          /* UX8 */
     int fam = family(w);
@@ -4315,7 +4615,7 @@ static bool run_form(int w)
         /* UX8: one EXE flow: EXE confirms what the lit field shows and moves down (the last
            field to Execute, where EXE runs); OK or RIGHT opens the field with its value */
         /* NOV1FIX2: Start as: EXE opens its list (as Casio's selection rows), a pick moves on to the value */
-        else if(k == K_EXE && (which == X_NEWTON || which == X_FIXED || which == X_AREA || which == X_SOLVE) && form->f[line].kind == F_CHOICE) { if(pick_choice(line)) { do line++; while(!selectable(line)); if(which == X_SOLVE && line == more_at) line = form->nf; } }
+        else if(k == K_EXE && (which == X_NEWTON || which == X_FIXED || which == X_AREA || which == X_SOLVE) && form->f[line].kind == F_CHOICE) { if(pick_choice(line)) do line++; while(!selectable(line)); }
         else if(k == K_EXE) { if(which == X_TRAP && line == 4) line = 5; do line++; while(!selectable(line)); }    /* NOV2FIX1: Ordinates, then Execute */
         else if(form->f[line].kind == F_CHOICE) { if(k == K_OK || k == K_RIGHT) pick_choice(line); }
         else if(k == K_DEL || k == K_AC) { m2_free(fv[line]); fv[line] = NULL; shared_put(line); }
@@ -4493,7 +4793,7 @@ bool xq_trig_form(void)                 /* NOV3FIX1: from search (solve, trig, i
 
 /* V1SOLVE: Solve a Question. Its type picked by the question's words (catalog_solve_pick), then its setup;
    BACK from the setup goes back to the types. A new type starts with its fields empty. True: HOME */
-char const *xq_solve_name(int t) { return t >= 0 && t < XS_N && sform(t)->menu ? sform(t)->menu : ""; }
+char const *xq_solve_name(int t) { return t >= 0 && t < XS_N ? sforms[t].menu : ""; }
 bool xq_solve_form(int t)
 {
     if(t < 0 || t >= XS_N) return false;
@@ -4503,12 +4803,12 @@ bool xq_solve_form(int t)
         memset(carried, 0, sizeof carried);
         solve_t = t;
         /* V110EDEXCEL: that board's papers want inexact Statistics and Mechanics answers to 3 s.f. */
-        for(int k = 0; board()->edx && t >= XS_BTEST && k < sform(t)->nf; k++)
-            if(!strcmp(sform(t)->f[k].name, "Accuracy:")) ch[X_SOLVE][k] = 1;
+        for(int k = 0; board()->edx && t >= XS_BTEST && k < sforms[t].nf; k++)
+            if(!strcmp(sforms[t].f[k].name, "Accuracy:")) ch[X_SOLVE][k] = 1;
         /* V1SOLVE2: a part that is another type: what the last solution gave, in the fields that are the same
            thing (shown in blue until changed) */
-        for(int k = 0; carry_live && k < sform(t)->nf; k++) {
-            field_t const *f = &sform(t)->f[k];
+        for(int k = 0; carry_live && k < sforms[t].nf; k++) {
+            field_t const *f = &sforms[t].f[k];
             if(f->kind == F_CHOICE || f->kind == F_HEAD) continue;
             char const *key = xs_carry_key(t, f->name);
             expr_t const *v = xs_carry_find(key);

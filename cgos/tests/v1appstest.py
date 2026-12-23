@@ -130,16 +130,16 @@ case('the page\'s words: "Website" and "ID: <the calculator\'s ID>"', 'Website' 
 case('no status bar on the page (as the OS): no other words', len(t) == 2, t)
 
 # the brightness: RIGHT on the page = the next OS level (29 -> 31), kept for Display Settings
-SYSBL = 'DOWN DOWN DOWN DOWN OK OK'
+SYSBL = 'DOWN DOWN DOWN DOWN OK'      # (V110KEYS, measured: + off, the row opens the slider itself, a level a key)
 a, _ = sim('SETTINGS RIGHT BACK TAN ' + SYSBL)
-b, _ = sim('TAN ' + SYSBL + ' RIGHT RIGHT')
+b, _ = sim('TAN ' + SYSBL + ' RIGHT')
 c, _ = sim('TAN ' + SYSBL)
 case('RIGHT on the page: the backlight one OS level up, kept (Display Settings shows it)', a == b and a != c)
 a, _ = sim('SETTINGS LEFT BACK TAN ' + SYSBL)
-b, _ = sim('TAN ' + SYSBL + ' LEFT LEFT LEFT LEFT LEFT')
+b, _ = sim('TAN ' + SYSBL + ' LEFT')
 case('LEFT on the page: one OS level down (29 -> 24)', a == b)
 a, _ = sim('SETTINGS RIGHT RIGHT RIGHT RIGHT BACK TAN ' + SYSBL)
-b, _ = sim('TAN ' + SYSBL + ' RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT')
+b, _ = sim('TAN ' + SYSBL + ' RIGHT RIGHT RIGHT RIGHT')
 case('RIGHT stops at the top level (34)', a == b)
 
 _, err = sim('TAN 9 DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN OK', app='os', extra={'SIM_CALC_ID': 'Lm0Np1Qr', 'SIM_SLOW': '1'})

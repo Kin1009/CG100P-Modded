@@ -356,7 +356,6 @@ static bool fun_of(value_t id, int var, fun_t *f)
 static double at(fun_t const *f, double t)
 {
     value_t old = ev_vars[f->var];
-    uint32_t bound = ev_bind(f->var);
     ev_vars[f->var] = ev_real(t);
     double y;
     int was = ev_angle;
@@ -364,7 +363,6 @@ static double at(fun_t const *f, double t)
     bool ok = ev_value(f->s, &y) && isfinite(y);
     ev_angle = was;
     ev_vars[f->var] = old;
-    ev_unbind(bound);
     return ok ? y : NAN;
 }
 

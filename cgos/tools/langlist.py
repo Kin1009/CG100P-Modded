@@ -110,7 +110,7 @@ def kind(text, calls, before, after):
     inner = calls[0] if calls else ''
     if inner.startswith('popup_message') or inner in ('message', 'said', 'eq_error'):
         return 'message', 'wraps'
-    if re.fullmatch(r'[a-z0-9 +/-]+', text) and text.count(' ') >= 1 and inner in ('', 'T', 'Q') and before == ',':
+    if re.fullmatch(r'[a-z0-9 +/|-]+', text) and text.count(' ') >= 1 and inner in ('', 'T', 'Q') and before == ',':
         return 'search words', '-'
     if inner in ('popup_choose', 'popup_list', 'popup_menu', 'sys_list', 'popup_draw', 'popup_draw_top'):
         return 'popup title', '300'
@@ -170,7 +170,7 @@ def collect():
     casio, wide = casio_english(), widths()
     out = {}
     for f in sorted(os.listdir(SRC)):
-        if not f.endswith(('.c', '_stats.h')) or SKIP.search(f):     # (x_solve_stats.h, x_eqx_stats.h: parts of .c files)
+        if not f.endswith('.c') or SKIP.search(f):
             continue
         path = os.path.join(SRC, f)
         lines = open(path, encoding='latin-1').read().split('\n')
@@ -178,7 +178,7 @@ def collect():
             pieces = [text]
             if text.count('\n') >= 1 and max(map(len, text.split('\n'))) < 26 and 'popup_message' not in ''.join(calls[:1]):
                 pieces = text.split('\n')           # a setting's choices
-            elif text.count('|') and f in ('x_eqx.c', 'x_eqx_stats.h', 'x_basen.c', 'x_solve.c'):
+            elif text.count('|') and f in ('x_eqx.c', 'x_basen.c', 'x_solve.c'):
                 pieces = text.split('|')            # a form's choices
             for p in pieces:
                 if not wanted(p, calls):

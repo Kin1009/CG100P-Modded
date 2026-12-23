@@ -5,7 +5,6 @@
    follows the AQA 7357 and OCR H645 mark schemes, including what they refuse:
    never "the data are Normal" (always the population), never "reduces bias" alone. */
 #include "os.h"
-#include "letters.h"
 #include "math2d.h"
 #include "eval.h"
 #include "statmath.h"
@@ -634,19 +633,10 @@ static void describe(data_t *d, sm_one_t *o, sm_one_t *o2)
     show("Comment: 1-Variable", top);
 }
 
-/* a number popup of these pages: a letter is refused, or its stored value used (letters.h) */
-static bool ask(char const *label, double *v, int first, void (*behind)(void))
-{
-    lt_ask = true;
-    bool ok = gt_ask_number(label, v, first, behind);
-    lt_ask = false;
-    return ok;
-}
-
 static void remove_value(data_t *d, sm_one_t *o, sm_one_t *o2, void (*behind)(void))
 {
     double v;
-    if(!ask("Remove:", &v, 0, behind)) return;
+    if(!gt_ask_number("Remove:", &v, 0, behind)) return;
     int at = -1;
     for(int i = 0; i < d->n; i++) if(d->x[i] == v && d->f[i] > 0) { at = i; break; }
     if(at < 0) { popup_message("Not in the list", NULL, behind); return; }
@@ -767,7 +757,7 @@ void sn_comment(int ctype, int xl, int yl, int fl, void (*behind)(void))
 
 static bool ask_int(char const *label, double *v, double lo, double hi, void (*behind)(void))
 {
-    if(!ask(label, v, 0, behind)) return false;
+    if(!gt_ask_number(label, v, 0, behind)) return false;
     if(*v != floor(*v) || *v < lo || *v > hi) {
         popup_message("Out of Domain", NULL, behind);
         return false;

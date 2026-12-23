@@ -14,6 +14,7 @@ typedef struct {
     double d;
     double im;          /* imaginary part (never exact) */
     bool exact;
+    uint8_t dec;        /* V110KEYS: a cell typed without the fraction mark (1÷3): with + off it is written as a decimal, as the OS keeps it */
     uint8_t kind;       /* 0: a number. Other kinds (list, matrix, vector, symbolic) put their data in obj */
     int n;
     ev_term_t t[EV_TERMS];
@@ -58,11 +59,6 @@ bool ev_value(char const *ascii, double *out);
    can read (use ev_value), 0: no value in the box */
 enum { EV_BOX_OK = 1, EV_BOX_PART = 2, EV_BOX_JUMP = 4 };
 int ev_box(char const *ascii, double x0, double x1, double y0, double y1, double *lo, double *hi);
-/* The variables a line reads from the memory, bits as ev_vars (letters.h). ev_bind(v), ev_unbind(what it gave): around
-   a function's own variable, which is none */
-uint32_t ev_letters(char const *ascii);
-uint32_t ev_bind(int var);
-void ev_unbind(uint32_t was);
 extern int ev_value_err;     /* V1GRAPH: why the last ev_value was false (EV_SYNTAX: it can't be read, as Graph's Syntax ERROR) */
 /* v as text with sig significant digits (hand-made: no float printf here) */
 bool fn_pi_trig(char const *s);         /* fn_solve.c: \xe6\x4f inside a sin, cos or tan of s */

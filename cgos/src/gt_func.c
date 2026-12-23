@@ -565,6 +565,8 @@ static void fn_load(void)
     gt_nfn = n;
 }
 
+void gt_fn_reload(void) { fn_load(); }
+
 static void fn_save(void)
 {
     for(int i = 0; i < gt_nfn; i++) {
@@ -625,16 +627,16 @@ static int new_row(void)
 
 /* V1APPS3 (measured, OS 02.20): an entered row has its open brackets closed at its end:
    sin(x+cos(x becomes sin(x+cos(x)), cos(T becomes cos(T) */
-static void close_brackets(expr_t *e)
+void gt_close_brackets(expr_t *e)
 {
     if(!e) return;
     int depth = 0;
     for(int k = 0; k < e->n; k++) {
         item_t const *it = &e->it[k];
-        if(it->a) close_brackets(it->a);
-        if(it->b) close_brackets(it->b);
-        if(it->c) close_brackets(it->c);
-        if(it->d) close_brackets(it->d);
+        if(it->a) gt_close_brackets(it->a);
+        if(it->b) gt_close_brackets(it->b);
+        if(it->c) gt_close_brackets(it->c);
+        if(it->d) gt_close_brackets(it->d);
         if(it->kind != IT_CHAR) continue;
         if(it->code == '(') depth++;
         else if(it->code == ')') { if(depth) depth--; }
@@ -736,6 +738,7 @@ static void edit_row_in(int i, int first)
             else if(picked[0]) m2_insert_string(&c, picked);
             else if(first == K_XTT && !keypad_mod()) m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y", "\x90" }[gt_fn[i].type]);
             else keypad_type(&c, first);
+            if(!os_extras && first != K_DOT && m2_empty(*ep)) { m2_free(*ep); *ep = saved; cancelled = true; break; }      /* V110KEYS (measured): → types nothing: the row stays lit */
         }
         while(1) {
             gt_draw_functions(&c, i);
@@ -761,7 +764,7 @@ static void edit_row_in(int i, int first)
             keypad_type(&c, k);
         }
         if(cancelled && saved) { m2_free(*ep); *ep = saved; saved = NULL; }
-        if(!cancelled && !gt_lin_kind(i, NULL)) { close_brackets(*ep); m2_as_stored(*ep); }
+        if(!cancelled && !gt_lin_kind(i, NULL)) { gt_close_brackets(*ep); m2_as_stored(*ep); }
         if(saved) m2_free(saved);
     }
     editing_new = false;
@@ -1197,8 +1200,9 @@ os_next_t gt_run(void)
     fnmem_rows = gt_rows;                   /* GT4 */
     gt_table_reload();
     if(fsel > frows() + !gt_dyna) fsel = 0;
+    if(!os_extras && !gt_dyna && os_last_app != os_cur_app) fsel = fpart = ftop = gt_tab = 0;       /* V110KEYS (measured): its first row again after another app */
     fresh = 0;
-    if(!gt_dyna) { gt_dyna_tab = 0; vars_app_hook(gt_fn_pack); }
+    if(!gt_dyna) { gt_dyna_tab = 0; vars_app_hook(gt_fn_pack); gt_setup_load(); }
     if(draft.e && draft.dyna == gt_dyna) {
         int i = draft.row;
         bool there = i < gt_nfn ? gt_fn[i].type == draft.type && (!draft.part || gt_fn[i].e2) : i == gt_nfn && i < NFUNC && new_type == draft.type && !draft.part;
@@ -1354,7 +1358,7 @@ os_next_t gt_run(void)
         if(gt_tab == 0 && k != K_SHIFT && k != K_ALPHA
            && (k == K_UP || k == K_DOWN || k == K_OK || k == K_EXE || k == K_LEFT || k == K_RIGHT
                || k == K_TOOLS || k == K_BACK || k == K_SETTINGS || k == K_VARIABLE || k == K_CATALOG
-               || k == K_FORMAT || k == K_PGUP || k == K_PGDOWN || k == K_DEL || k == K_AC
+               || (k == K_FORMAT && keypad_mod() != 2) || k == K_PGUP || k == K_PGDOWN || k == K_DEL || k == K_AC
                || fsel < 0 || fsel >= frows()))
             keypad_mod_clear();             /* KEYS1: a key that types nothing takes SHIFT/ALPHA off */
         if(gt_tab == 0 && k == K_DEL) {
@@ -1362,6 +1366,7 @@ os_next_t gt_run(void)
             continue;
         }
         if(gt_tab == 0 && k == K_AC) { delete_all(); continue; }
+        if(gt_tab == 0 && !os_extras && (k == K_VARIABLE || k == K_CATALOG) && (fsel < 0 || fsel >= frows())) continue;   /* V110KEYS (measured) */
         if(gt_tab == 0 && k == K_VARIABLE) {
             if(fsel >= 0 && fsel < frows()) edit_row(fsel, K_VARIABLE);
             else {          /* the header and the buttons: nowhere to put it */
@@ -1396,6 +1401,9 @@ os_next_t gt_run(void)
                 fsel = fsel <= -1 ? rows + !gt_dyna : fsel - 1;
                 fpart = fsel >= 0 && fsel < rows && two_lines(fsel);
             }
+            /* V110KEYS (measured): the page keys go to the header and to the last button */
+            if(k == K_PGUP) { fsel = -1; fpart = 0; continue; }
+            if(k == K_PGDOWN) { fsel = rows + !gt_dyna; fpart = 0; continue; }
             if(fsel >= rows && (k == K_OK || k == K_EXE) && tab_refused(fsel - rows + 1)) continue;
             if(fsel == rows && (k == K_OK || k == K_EXE)) {
                 if(fresh && fresh == gt_picture_key()) { fresh = 0; gt_tab = 1; gt_graph_full = false; continue; }
@@ -1411,10 +1419,11 @@ os_next_t gt_run(void)
             /* KEYS1 (measured): SHIFT or ALPHA on a row shows its indicator and the row stays
                selected; the next key starts the row with its shifted function */
             if(k == K_SHIFT || k == K_ALPHA) { keypad_type(NULL, k); continue; }
+            if(k == K_0 && keypad_mod() == 1 /* MOD_SHIFT */) { keypad_mod_clear(); continue; }     /* V110KEYS (measured): no CLIP here */
             if((k == K_OK || k == K_EXE) && gt_lin_kind(fsel, NULL)) { linear_equation(fsel); continue; }    /* GT4 (measured: OK opens the values) */
             if(k == K_OK || k == K_EXE || k == K_RIGHT || k == K_LEFT) edit_row(fsel, k == K_LEFT ? -1 : -2);   /* manual: l, r or E; INP2 (measured): LEFT at the end, RIGHT and OK at the start */
             else if(k != K_UP && k != K_DOWN && k != K_TOOLS && k != K_BACK
-                    && k != K_SETTINGS && k != K_VARIABLE && k != K_CATALOG && k != K_FORMAT
+                    && k != K_SETTINGS && k != K_VARIABLE && k != K_CATALOG && (k != K_FORMAT || keypad_mod() == 2 /* MOD_ALPHA: Ans */)
                     && k != K_PGUP && k != K_PGDOWN)
                 edit_row(fsel, k);
         }
@@ -1438,6 +1447,7 @@ os_next_t gt_run(void)
             gt_paste_graph(clip_get());
             gt_graph_full = true;
         }
+        else if(k == K_SHIFT && os_shift_unused) gt_graph_full = true;
         else if(k != K_SHIFT && k != K_ALPHA) gt_graph_key(k);
     }
 }

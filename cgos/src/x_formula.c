@@ -263,6 +263,9 @@ static char const *const gp_l[] = { "\xe5\x51 term", "n from", "First term a", "
 #define GP_TERM 0
 #define GP_FROM 1
 #define GP_A 2
+#define GP_R 3
+#define GP_INF 7
+static int gp_conv;                     /* V110MATHS3: 1 the series converges, -1 it does not (0: not known) */
 /* Geometric: a, r, n, nth term, sum, sum to infinity (|r| < 1) */
 static xf_field_t const gp_f[] = {
     { 'E', XF_IN, XF_EMPTY, "\xe5\x51 term", "" },
@@ -2031,7 +2034,6 @@ static cx best_form(cx v)
 
 #include "equation.h"
 #include "eqapp.h"
-#include "board.h"
 #include "working.h"
 #include <stdio.h>
 
@@ -2577,7 +2579,12 @@ static void draw_result(void)
             top += up + (down > 24 ? down : 24);
             continue;
         }
-        if(isnan(sols[sol_at][i])) eq_put(put_name(36, top, OS_BLACK, i), top, OSF_MATH, OS_BLACK, "?");
+        if(isnan(sols[sol_at][i]) && form->f == gp_f && gp_conv < 0 && i == GP_INF) {     /* V110MATHS3 */
+            eq_put(36, top, OSF_MATH, OS_BLACK, "No sum to infinity:");
+            top += 24;
+            eq_put(36, top, OSF_MATH, OS_BLACK, "it diverges");
+        }
+        else if(isnan(sols[sol_at][i])) eq_put(put_name(36, top, OS_BLACK, i), top, OSF_MATH, OS_BLACK, "?");
         else {
             int x = put_name(36, top, OS_BLACK, i);
             int vw = number_w(sols[sol_at][i]);
@@ -2825,7 +2832,7 @@ static void input_descriptions(void)
         }
         popup_row(160, true, false, false);
         popup_badge(40, 158, 0, true);
-        eq_put(at_mid_x(67), at_mid_y(160), OSF_MENU, OS_WHITE, "OK");
+        eq_put(at_mid_x(67 + popup_num_dx()), at_mid_y(160), OSF_MENU, OS_WHITE, "OK");
         dupdate();
         int k = key_wait();
         if(k == K_UP && top > 0) top--;
@@ -3287,28 +3294,40 @@ static void normal_work(int f)
 }
 
 /* NOV2FIX2: the terms' lines before the solve's, the whole-N line after */
+/* V110MATHS3: with r not between -1 and 1 there is no sum to infinity: the solver's lines for it out, the reason in
+   (7357/3 Jun24 Q1: which of four series is convergent) */
+static void gp_rows(void)
+{
+    if(work_joined || !gp_conv) return;
+    work_joined = true;
+    char t[120];
+    int k = work_n;
+    for(int i = 0; i < work_n && k == work_n; i++) { m2_to_linear(work_rows[i], t, sizeof t); if(strstr(t, "Sum to infinity")) k = i; }
+    expr_t **rows = malloc((work_n + 3) * sizeof *rows);
+    if(!rows) return;
+    memcpy(rows, work_rows, work_n * sizeof *rows);
+    int n = work_n;
+    if(gp_conv < 0) { for(int i = k; i < n; i++) m2_free(rows[i]); n = k; }
+    char const *why = gp_conv < 0 ? "r is not between -1 and 1," : "-1<r<1, so the series converges";
+    for(int j = 0; j < (gp_conv < 0 ? 2 : 1); j++) {
+        expr_t *r = m2_new(NULL, 0, false);
+        if(!r) break;
+        cursor_t c = { r, 0 };
+        m2_insert_string(&c, j ? "so it diverges: no sum to infinity" : why);
+        rows[n++] = r;
+    }
+    free(work_rows);
+    work_rows = rows;
+    work_n = n;
+}
 static void join_extra(void)
 {
+    if(form->f == gp_f) { if(work_n) gp_rows(); return; }
     if(work_joined || form->f != ap_f) return;
     work_joined = true;
     char nl[96];
     bool has_n = !terms_only && ap_n_line(nl, sizeof nl);
-    /* EDXALG: n from a sum: the quadratic (9MA0/01 Jun22 Q13ii) and which root to keep (Jun22 Q13iic, 9MA0/02 Jun24 Q2c) */
-    char q[3][96];
-    int nq = 0;
-    if(board()->edx && !terms_only && !isnan(asked[AP_S]) && isnan(asked[AP_N]) && nsols == 2) {
-        double a = nw_val(AP_A), d = nw_val(AP_D), S = asked[AP_S], b = (2 * a - d) / d, c = -2 * S / d;
-        double n1 = fmin(sols[0][AP_N], sols[1][AP_N]), n2 = fmax(sols[0][AP_N], sols[1][AP_N]), last = a + (n2 - 1) * d;
-        if(isfinite(b) && isfinite(c) && d != 0 && n1 >= 1 && fabs(n1 - round(n1)) < 1e-9 && fabs(n2 - round(n2)) < 1e-9) {
-            char s[5][32];
-            ev_num_text(fabs(b), 10, '\x87', s[0], 32); ev_num_text(fabs(c), 10, '\x87', s[1], 32);
-            ev_num_text(n1, 10, '\x87', s[2], 32); ev_num_text(n2, 10, '\x87', s[3], 32); ev_num_text(last, 10, '\x87', s[4], 32);
-            snprintf(q[nq++], 96, "So n\xe5\xc2%s%sn%s%s=0", b < 0 ? "-" : "+", s[0], c < 0 ? "-" : "+", s[1]);
-            snprintf(q[nq++], 96, "n=%s or n=%s", s[2], s[3]);
-            if(last < 0) snprintf(q[nq++], 96, "With n=%s the last term is %s, below 0: if that can't be, n=%s", s[3], s[4], s[2]);
-        }
-    }
-    int n = terms_n + work_n + has_n + nq;
+    int n = terms_n + work_n + has_n;
     if(n == work_n) return;
     expr_t **rows = malloc(n * sizeof *rows);
     if(!rows) return;
@@ -3319,12 +3338,6 @@ static void join_extra(void)
         expr_t *r = m2_new(NULL, 0, false);
         cursor_t c = { r, 0 };
         m2_insert_string(&c, nl);
-        rows[o++] = r;
-    }
-    for(int i = 0; i < nq; i++) {
-        expr_t *r = m2_new(NULL, 0, false);
-        cursor_t c = { r, 0 };
-        m2_insert_string(&c, q[i]);
         rows[o++] = r;
     }
     free(work_rows);
@@ -4665,6 +4678,19 @@ solved:
         for(int k = 0; k < n && !sym_result; k++)
             for(int i = 0; i < form->nf; i++) if(is_gt(i) && !isnan(sols[k][i])) sols[k][i] = 1 - sols[k][i];
         memcpy(asked, kv, sizeof asked[0] * form->nf);
+        gp_conv = 0;
+        if(form->f == gp_f && !cs[GP_INF] && isnan(kv[GP_INF])) {       /* V110MATHS3: S(infinity) only when it converges */
+            for(int k = 0; k < n; k++) {
+                double r = isnan(kv[GP_R]) && !cs[GP_R] ? sols[k][GP_R] : kv[GP_R], v;
+                if(cs[GP_R]) { char b[96]; m2_to_ascii(cs[GP_R], b, sizeof b); r = ev_value(b, &v) ? v : NAN; }
+                if(!isfinite(r)) { gp_conv = 0; break; }
+                if(fabs(r) < 1) { if(!gp_conv) gp_conv = 1; continue; }
+                gp_conv = -1;
+                sols[k][GP_INF] = NAN;
+                m2_free(res_e[k][GP_INF]); m2_free(res_d[k][GP_INF]);
+                res_e[k][GP_INF] = res_d[k][GP_INF] = NULL;
+            }
+        }
         for(int i = 0; i < form->nf; i++) if(cs[i]) asked[i] = 0;     /* given, in letters */
         if(m_only) asked[AP_U] = 0;        /* NOV3FIX1: no nth term shown without its n */
         res_first = 0;
