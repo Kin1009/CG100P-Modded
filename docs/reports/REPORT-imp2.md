@@ -3,19 +3,23 @@
 Branch imp2. Pull requests #141 to #148 (Edexcel mechanics, algebra, calculus and statistics; Chemistry, Biology and Physics in
 Database; the letter guard) are in, whole, with Criftal's own commits. Beside them: AQA Paper 2 and Paper 3, the three Further Maths
 jobs, the languages, and what landed on main while this ran: the animations, the Prob Sim and tab bar fixes, held keys and their glide,
-MicroPython 1.29 beside 1.9.4, and the faster test run. No other repo was touched, so there are no imp2 branches elsewhere. Nothing was flashed, copied
+MicroPython 1.29 beside 1.9.4, the binomial expansions (v200binom), and the faster test run. No other repo was touched, so there are no imp2 branches elsewhere. Nothing was flashed, copied
 to a calculator, pushed or published: **none of this was run on a real calculator**. The checks for one are in the device list.
 
 ## 1. Result
 
 | | |
 |---|---|
-| Suites | @@SUITES@@ |
-| CGOS.g3a | 3,599,164 bytes: 3,570,488 of code, 33,992 less than the loader copies to RAM (main: a file of 3,310,296) |
-| Static RAM | 90 KB free (`_euram` 0x081694b0, limit 0x08180000; the brief wants 15) |
+| Suites | ALL AT BASELINE: all 186 suites in one full run on this source, main (with v200binom) merged in |
+| CGOS.g3a | 3,616,036 bytes: 3,587,360 of code, 17,120 less than the loader copies to RAM (main: a file of 3,327,256) |
+| Static RAM | 89 KB free (`_euram` 0x08169970, limit 0x08180000; the brief wants 15) |
 | Free RAM while it runs | about 640 KB less than main: 256 KB for the larger program, 390 KB for the unpacked text (section 2) |
 | Calculator build | 0 errors, no new warnings |
-| Keys' cost (costtest) | the same as main: no key of 579 costs more than 0.1% more (before the glide and Python 1.29) |
+| Keys' cost (costtest) | the same as main for 579 keys. Four graph keys read up to 3% dearer in the simulator, and that is the PC: the same code with its data moved by 512 bytes reads main's number |
+
+**17 KB are left, about one job's worth.** Then the build stops and says so. Ways to make room: packing in pieces of 32 KB instead of 16
+saves 7.6 KB, but each step of the unpacking takes 19 ms instead of 10; more files in `LATE` cost free RAM, where the power-off animation has 44 KB to
+spare. After that something has to go, or the file runs from flash with slower saves.
 
 ## 2. The size limit (inbox note, 11:22)
 
@@ -30,7 +34,7 @@ every write to storage the loader looks up again where the file lies, so **every
 - The strings of the forms, the search and the sciences (386 KB) are packed in the file (148 KB): "LATE" in `CMakeLists.txt`,
   `src/coldstr.h`. They are unpacked after HOME is on the screen, about 10 ms at a time while no key is down, 230 ms in all. Who types at once waits only for
   what is needed: every function of those files unpacks the rest first.
-- Unpacked they lie on the heap, not in static RAM. That is why 90 KB of static RAM are free now.
+- Unpacked they lie on the heap, not in static RAM. That is why 89 KB of static RAM are free now.
 - The heap is smaller for it. Python still gets its 1 MiB. **The power-off animation did not get enough**: it draws frames ahead, had room for 5 instead of
   9, and its seventh frame came 16 ms late (v200snaptest, 51 of 52). Its first picture now lies where the packed text was, which nobody
   reads again. Every frame is on time, and the screen is black after 789 ms (main: 793).
@@ -74,6 +78,7 @@ crossings), **AQA keeps the form it had** and Edexcel gets Criftal's, as the bri
 | Transformations | Ours; Edexcel also has Image of a Point | One gives the curve, the other a point |
 | Venn diagram | Both: with Letters (his, Edexcel), Three Sets (ours, both boards) | Different questions |
 | Two-way table | Ours is the general one; his is "Two-Way Table, Venn" | Different questions |
+| Binomial: One Coefficient, Find k (v200binom) | One, both boards | None of the pull requests had it. HOME's search finds it first with either board |
 | Speed-time and velocity-time graphs; logs; models | Both | Different questions |
 
 ## 5. Wrong or missing answers, fixed
@@ -98,7 +103,7 @@ Before and after: [before-after.png](../shots/imp2/before-after.png). Dark and O
   3,538,944 bytes the last 64 KB stayed unmapped, and the calculator could stop with a TLB error at Exit or at the next start.
   `lib/codemap.c` maps all 55. In the emulator the test build crashed at five sizes out of five before, and starts again at all of them now
   (v101tlbtest, with a new check of the number).
-- **Letters:** every number row of the new forms of the 23 December jobs has its case in lettertest: 3174 of 3174. The answers for AQA's
+- **Letters:** every number row of the new forms of the 23 December jobs has its case in lettertest: 3186 of 3186. The answers for AQA's
   and the shared forms' numbers are the same as before the merge.
 
 ## 6. HOME's search
@@ -123,7 +128,8 @@ The lists it finds are the same (opt1test; for the sciences, 25 questions typed 
 - New from the pull requests: edxstatstest, edxmechtest, edxalgebratest, edxcalctest, scitest, lettertest. New here: imp2test and latetest. sertest was
   never in the baseline and is now, with 16 cases.
 - baseline.txt has every suite of both sides; no number went down.
-- **Expected answers changed:** lettertest's were recorded again for the merged forms; the Model form's differ only by "Increase=...%".
+- v200binom and the letter guard both had a function `ev_letters`; the guard's keeps the name, the other is `ev_letters_in`.
+- **Expected answers changed:** lettertest's were recorded again for the merged forms, and 15 screens for v200binom's new steps (main's own to the pixel); the Model form's differ only by "Increase=...%".
   v110maths2test's first principles for sin has Criftal's lines; v110fmpuretest's r=k has the letter guard's words; edxmechtest asks a letter
   for a probability, as the guard now reads the other one.
 - **Frames changed, from the pull requests:** Database's list (v110polish_ref, v1db_ref) has the sciences; v110edexcel_frames has the new
