@@ -1752,6 +1752,15 @@ static struct { char const *words, *not, *label; int8_t type; } const means[] = 
     { "cuts axis", "area", 0, XS_CIRCLE },
     /* V110MATHS2: AQA 7357/2's own words */
     { "stationary point", "implicit parametric tangent normal", 0, XS_STAT },
+    { "factor theorem", "", 0, XS_FACTOR },
+    { "factor show", "factorise", 0, XS_FACTOR },
+    { "factor prove", "factorise", 0, XS_FACTOR },
+    { "factor polynomial", "factorise", 0, XS_FACTOR },
+    { "factor p x", "factorise", 0, XS_FACTOR },
+    { "tangent parallel", "circle vector", 0, XS_TANGENT },
+    { "tangent gradient", "circle curve parametric implicit", 0, XS_TANGENT },
+    { "length tangent", "sector", 0, XS_CIRCLE },
+    { "triangular prism", "", 0, XS_TRIANGLE },
     { "turning point", "", 0, XS_STAT },
     { "identity", "matrix matrices", "Show That", 0 },
     { "contradiction", "", 0, XS_PROOF },
@@ -2493,7 +2502,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_MODEL] = "exponential model ln log plot straight line gradient intercept growth decay constants temperature cooling cools population years year radioactive decays investment depreciates",
     /* V110MATHS1 */
     [XS_OPT] = "largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions",
-    [XS_CIRCLE] = "circle centre center radius diameter points inside outside lies tangent equation circumference chord segment cuts axis",
+    [XS_CIRCLE] = "circle centre center radius diameter points inside outside lies tangent touches length equation circumference chord segment cuts axis",
     [XS_CHORD] = "first principles gradient chord line ab limit tends curve h derivative stationary",
     [XS_PERR] = "percentage percent error approximation estimate true value",
     [XS_SEQ] = "sequence sequences defined recurrence relation limit limiting constants",
@@ -2508,6 +2517,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_DISC] = "discriminant quadratic roots real equal distinct repeated touches intersect meets values range",
     [XS_PROOF] = "prove proof contradiction counter example counterexample disprove integer integers odd even multiple prime primes rational irrational statement true false exhaustion largest smallest infinitely",
     [XS_INTGIVEN] = "integral integrals given value find f x dx",
+    [XS_FACTOR] = "factor theorem polynomial cubic factorise fully show factors root roots one real unknown constants remainder p x",
     [XS_ASSUME] = "assumption assumptions assume assumed modelling model limitation limitations explain comment unreliable reliable reason refine refinement improve criticise state why appropriate validity valid mistake extrapolation string rod particle light inextensible smooth uniform",
     /* V110FMPURE */
     [XS_FZ] = "complex number numbers modulus argument conjugate real imaginary part form polar exponential express argand",

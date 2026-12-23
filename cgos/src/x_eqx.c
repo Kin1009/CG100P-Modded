@@ -415,9 +415,10 @@ static form_t const sforms[XS_N] = {
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" "\xe5\xc3" "-3x" SQ "-9x+5", NULL },
         { "Goes through=", F_EXPR, D_NONE, 1, "To find letters in the curve (p,\nq): a point on it, e.g. (-5,37)", "(empty: none)" },
         { "Stationary at x=", F_NUM, D_NONE, 1, "Where dy/dx is 0, if given", "(empty)" } } },
-    [XS_TANGENT] = { "Tangent and Normal", "Tangent and Normal", 2, (field_t const[]){
+    [XS_TANGENT] = { "Tangent and Normal", "Tangent and Normal", 3, (field_t const[]){
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" SQ "+3x", NULL },
-        { "At x=", F_NUM, D_NONE, 0, "At x: the point's x, e.g. 2\n(its y is found)", NULL } } },
+        { "At x=", F_NUM, D_NONE, 1, "At x: the point's x, e.g. 2\n(its y is found)", "?" },
+        { "or gradient=", F_EXPR, D_NONE, 1, "Not told x: the tangent's\ngradient, or the line it is\nparallel to, e.g. y=3x+1", "(if no x)" } } },
     [XS_AREA] = { "Area Between", "Area Between", 5, (field_t const[]){
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed", NULL },
         { "Line:", F_CHOICE, D_NONE, 0, "Line: the region's other edge", "x-axis|y=" },
@@ -609,15 +610,16 @@ static form_t const sforms[XS_N] = {
         { "Given=", F_NUM, D_NONE, 1, "What the question gives: a\nnumber, or a letter", "(a value)" },
         { "Quantity=", F_EXPR, D_NONE, 1, "Quantity: to make largest or\nsmallest, in x and y, e.g. xy", "(for Shape: Other)" },
         { "Rule:", F_EQ, D_NONE, 1, "Rule: what joins x and y,\ne.g. 2x+y=100", "(for Shape: Other)" } } },
-    [XS_CIRCLE] = { "Circle: Centre, Radius, Points", "Circle", 8, (field_t const[]){
+    [XS_CIRCLE] = { "Circle: Centre, Radius, Points", "Circle", 9, (field_t const[]){
         { "Equation:", F_EQ, D_NONE, 1, "Fill in what is given: the\nequation, or the centre and\nradius, or points on it", "(empty: found)" },
         { "Centre=", F_EXPR, D_NONE, 1, "Centre: a point, e.g. (3,-2)", "(empty: found)" },
         { "Radius=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "A=", F_EXPR, D_NONE, 1, "A, B, C: points on the circle,\ne.g. (1,4) (A and B only: the\nends of a diameter)", "(empty: none)" },
         { "B=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
         { "C=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" },
-        { "Point P=", F_EXPR, D_NONE, 1, "P: inside, on or outside it?\nOn it: the tangent there", "(empty: none)" },
-        { "Cuts:", F_CHOICE, D_NONE, 0, "Cuts: the axis it cuts at A, B:\nthe chord AB, its angle at the\ncentre and its segment", "Not asked|x-axis|y-axis" } } },
+        { "Point P=", F_EXPR, D_NONE, 1, "P: inside, on or outside it? The\ntangent there, or the length of\nthe tangent from P", "(empty: none)" },
+        { "Cuts:", F_CHOICE, D_NONE, 0, "Cuts: the axis it cuts at A, B:\nthe chord AB, its angle at the\ncentre and its segment", "Not asked|x-axis|y-axis" },
+        { "Line:", F_EQ, D_NONE, 1, "Line: does it cut or touch the\ncircle? With a letter in it:\nthe values that make it touch", "(empty: none)" } } },
     [XS_CHORD] = { "Gradient from First Principles", "First Principles", 2, (field_t const[]){
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" SQ "-3x", NULL },
         { "At x=", F_NUM, D_NONE, 1, "At x: A's x; B's is x+h\n(empty: any x, for dy/dx)", "(empty: any x)" } } },
@@ -735,6 +737,10 @@ static form_t const sforms[XS_N] = {
         { "k=", F_NUM, D_NONE, 1, "k, c: to find the integral of\nkf(x)+c, e.g. 3f(x)+2: k=3, c=2", "(empty: 1)" },
         { "c=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
         ACCROW } },
+    [XS_FACTOR] = { "Factor Theorem", "Factor Theorem", 3, (field_t const[]){
+        { "p(x)=", F_EXPR, D_NONE, 0, "p(x): as printed, with its\nletters, e.g. x" CUBE "-7x+k", NULL },
+        { "Factor=", F_EXPR, D_NONE, 0, "Factor: the one the question\nnames, e.g. x-3 or 2x+1", NULL },
+        { "Also factor=", F_EXPR, D_NONE, 1, "A second factor, if one is\ngiven", "(if given)" } } },
     [XS_ASSUME] = { "Assumptions, Comment on a Model", "Assumptions, Comments", 1, (field_t const[]){
         { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks\nabout. ___: its own thing", "String, rope, cable, wire|Rod, tow bar|Beam, plank, uniform rod|Ball thrown or falling|Pulley, smooth surface|Friction at rest, " MU "|Constant acceleration, speed|A better mechanics model|Predicting outside the data|Growth for a long time|Decay or cooling|Model gives a negative|Savings, interest, prices|Mistake: an expansion|Mistake: small angles|Trapezium rule: over, under" } } },
     /* V110FMPURE: Further Maths (x_further.h, x_further2.h) */

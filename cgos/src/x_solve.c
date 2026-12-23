@@ -371,9 +371,49 @@ static bool axes_triangle(char const *name, cx m, cx x0, cx y0)
     return false;
 }
 
+static int real_roots(cx r, double *x, cx *v, int max);
+/* V110MATHS2: the tangent with a given gradient, or parallel to a given line: where, then its equation */
+static bool tangent_at_gradient(A, cx F, cx D)
+{
+    bool ok = true;
+    cx g = parse(a[2], 2, &ok), v[6];
+    if(!ok) return false;
+    double x[6];
+    char t[80];
+    if(c_type(g) == C_REL || !c_free_of(g, S_X)) {      /* a line: its gradient */
+        cx e = c_type(g) == C_REL ? cas_expand(c_sub(c_arg(g, 0), c_arg(g, 1))) : c_sub(g, c_sym(24)), kx = cas_simplify(cas_diff(e, S_X)), ky = cas_simplify(cas_diff(e, 24));
+        if(cas_error || c_is(ky, 0) || !isfinite(cas_eval(kx, NULL)) || !isfinite(cas_eval(ky, NULL))) return fail("Math ERROR", "A number, or a line such as y=3x+1", 2);
+        g = cas_simplify(c_neg(c_div(kx, ky)));
+        head("Parallel: the same gradient");
+        cas_work_text("", "The line's gradient is \x06" "0", &g, 1);
+    }
+    else head("Where dy/dx is the gradient given");
+    cx z = cas_solve(c_rel(R_EQ, D, g), S_X);
+    cas_work_reset();
+    cas_work_text("", "\x06" "0 = \x06" "1", (cx[]){ D, g }, 2);
+    int n = cas_error ? 0 : real_roots(z, x, v, 6);
+    cas_error = 0;
+    if(!n) return fail("No Solution", "The curve never has this gradient", 2);
+    for(int i = 0; i < n; i++) {
+        cx y = cas_simplify(cas_subst(F, S_X, v[i])), ln[4];
+        if(cas_error || !isfinite(cas_eval(y, NULL))) { cas_error = 0; continue; }
+        cas_work_text("So", "x = \x06" "0, y = \x06" "1", (cx[]){ v[i], y }, 2);
+        int k = cas_tangent_lines(g, v[i], y, ln);
+        if(k < 1 || cas_error) return fail("Math ERROR", NULL, 2);
+        cas_work("", ln[0]);
+        cx l = c_is(g, 0) ? ln[0] : ln[1];
+        if(!c_is(g, 0)) cas_work("", l);
+        take();
+        if(n > 1) { snprintf(t, sizeof t, "Point %d ", i + 1); S->value(i ? t : lab(t), c_list((cx[]){ v[i], y }, 2)); }
+        else S->value(lab("Point "), c_list((cx[]){ v[i], y }, 2));
+        value0("Tangent: ", l);
+    }
+    return true;
+}
 static bool t_tangent(A)
 {
     char c[300], d[300];
+    if(!a[1][0] && !a[2][0]) return fail("Missing Value", "Fill in At x=, or the gradient", 1);
     snprintf(c, sizeof c, "diff(%s)", a[0]);
     if(!cmd(c, 0)) return false;
     head("Differentiate");
@@ -384,7 +424,10 @@ static bool t_tangent(A)
     part++;
     if(!cas_ready()) return false;
     bool ok = true;
-    cx F = parse(a[0], 0, &ok), D = parse(d, 0, &ok), X0 = parse(a[1], 1, &ok);
+    cx F = parse(a[0], 0, &ok), D = parse(d, 0, &ok);
+    if(!ok) return false;
+    if(!a[1][0]) return tangent_at_gradient(a, F, D);
+    cx X0 = parse(a[1], 1, &ok);
     if(!ok) return false;
     cx m = cas_simplify(cas_subst(D, S_X, X0)), y = cas_simplify(cas_subst(F, S_X, X0));
     double mv = cas_eval(m, NULL), yv = cas_eval(y, NULL);
@@ -3233,6 +3276,7 @@ static bool pt_of(char const *s, cx *o, int f)
 /* Circle: from its equation, its centre and radius, three points on it or the ends of a diameter; then a point:
    inside, on (the tangent there) or outside (AQA 7357/1 Jun18 Q7b: "Determine whether the point D (-8, -2) lies
    inside the circle, on the circle or outside the circle") */
+static bool circle_line(char const *s, cx const *C, cx r2, int fld);        /* x_paper2.h */
 static bool t_circle(A, uint8_t const *ch)
 {
     cx X = c_sym(S_X), Y = c_sym(24), C[2], P[3][2], r2 = 0;
@@ -3366,6 +3410,7 @@ static bool t_circle(A, uint8_t const *ch)
         num(sec - tri, 6, n0, sizeof n0);
         snprintf(tt, sizeof tt, "Segment=%s", n0); answer_text(plab(tt));
     }
+    if(a[8][0] && !circle_line(a[8], C, r2, 8)) return false;
     if(!a[6][0]) return true;
     next_part();
     cx Q[2];
@@ -3385,6 +3430,15 @@ static bool t_circle(A, uint8_t const *ch)
     cas_work(t, 0);
     take();
     answer_text(plab(side < 0 ? "Inside circle" : side ? "Outside circle" : "On the circle"));
+    if(side > 0) {          /* the tangent from it (7356/2 specimen Q11c) */
+        next_part();
+        head("Tangent from it: at 90" DEG " to the radius");
+        cx l2 = cas_simplify(c_sub(d2, r2)), ln2 = cas_simplify(c_sqrt(l2));
+        cas_work("Pythagoras: length" SQ "=d" SQ "-r" SQ, 0);
+        cas_work_text("", "length" SQ " = \x06" "0 - \x06" "1 = \x06" "2", (cx[]){ d2, r2, l2 }, 3);
+        take();
+        S->value(lab("Tangent length="), ln2);
+    }
     if(side) return true;
     next_part();
     head("Tangent there: at 90" DEG " to the radius");
@@ -4087,7 +4141,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_IMPLICIT: ok = t_implicit(a, ch); break;
     case XS_PARAM: ok = t_param(a, ch); break;
     case XS_RFORM: ok = t_rform(a, ch); break;
-    case XS_TRIANGLE: ok = t_mech(a, 15, map_tri, 7); break;
+    case XS_TRIANGLE: ok = tri_area_given(a) ? t_triarea(a) : t_mech(a, 15, map_tri, 7); break;
     case XS_SECTOR: ok = t_mech(a, 16, map_arc, 7); break;
     case XS_DE: ok = t_de(a, ch); break;
     case XS_RATES: ok = t_rates(a, ch); break;
@@ -4108,6 +4162,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_PROOF: ok = t_proof(a, ch); break;
     case XS_INTGIVEN: ok = t_intgiven(a); break;
     case XS_ASSUME: ok = t_assume(ch); break;
+    case XS_FACTOR: ok = t_factor(a); break;
     case XS_NAPPROX: ok = t_napprox(a, ch); break;      /* V110EDEXCEL */
     case XS_LADDER: ok = t_ladder(a, ch); break;
     default: ok = t >= XS_FCI && t <= XS_FSAY ? t_fstats_ready(t, a, ch) : t_further(t, a, ch);     /* V110FMPURE, V110FMSTATS */

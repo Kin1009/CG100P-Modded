@@ -923,6 +923,270 @@ static bool t_proof(A, uint8_t const *ch)
     return fail("Math ERROR", "No proof found. Is it true? Do: counter example", DO);
 }
 
+//--- Triangle: two sides and the area; a circle and a line; the factor theorem -------------------------------
+
+/* Two sides and the area (7356/1 Jun18, 7357/3 Jun19): sin C=2Area/(ab), the acute and the obtuse angle, the third side */
+static bool tri_area_given(A)
+{
+    int s = 0, an_ = 0;
+    for(int i = 0; i < 3; i++) { s += a[i][0] != 0; an_ += a[3 + i][0] != 0; }
+    return s == 2 && !an_ && a[6][0];
+}
+static bool t_triarea(A)
+{
+    double v[3] = { 0, 0, 0 }, ar;
+    int u = 0;
+    for(int i = 0; i < 3; i++) { if(!a[i][0]) { u = i; continue; } if(!value_of(a[i], &v[i], i, "A length")) return false; if(!(v[i] > 0)) return fail("Range ERROR", "A length: above 0", i); }
+    if(!value_of(a[6], &ar, 6, "The area")) return false;
+    int p = u == 0 ? 1 : 0, q = u == 2 ? 1 : 2;
+    double sn = 2 * ar / (v[p] * v[q]);
+    if(!(ar > 0) || sn > 1 + 1e-12) return fail("No Solution", "No triangle: the area is too big for these sides", 6);
+    if(sn > 1) sn = 1;
+    char U = 'A' + u;
+    head("Area = ab sin C" DIV "2");
+    sy("%s=%s" MTM "%s" MTM "sin %c" DIV "2", gg(ar), gg(v[p]), gg(v[q]), U);
+    sy("sin %c=2" MTM "%s" DIV "(%s" MTM "%s)=%s", U, gg(ar), gg(v[p]), gg(v[q]), gg(sn));
+    double A1 = asin(sn) * 180 / DM_PI;
+    int n = sn < 1 - 1e-12 ? 2 : 1;
+    if(n == 2) sy("%c=%s" DEG " (acute) or 180" DEG "-%s" DEG "=%s" DEG " (obtuse)", U, g5(A1), g5(A1), g5(180 - A1)); else sy("%c=90" DEG, U);
+    char l[24], t[40];
+    snprintf(l, sizeof l, "%c acute=", U); if(n == 1) l[1] = '=', l[2] = 0;
+    ans_num(l, A1, DEG);
+    if(n == 2) { snprintf(l, sizeof l, "%c obtuse=", U); ans_num(l, 180 - A1, DEG); }
+    next_part();
+    snprintf(t, sizeof t, "Cosine rule: the side %c", 'a' + u);
+    head(t);
+    for(int i = 0; i < n; i++) {
+        double g = i ? 180 - A1 : A1, c2 = v[p] * v[p] + v[q] * v[q] - 2 * v[p] * v[q] * cos(g * DM_PI / 180);
+        if(n == 2) sy(i ? "If %c is obtuse:" : "If %c is acute:", U);
+        sy("%c" SQ "=%s" SQ "+%s" SQ "-2" MTM "%s" MTM "%s" MTM "cos %s" DEG "=%s", 'a' + u, gg(v[p]), gg(v[q]), gg(v[p]), gg(v[q]), g5(g), gg(c2));
+        snprintf(l, sizeof l, n == 1 ? "%c=" : i ? "%c (obtuse)=" : "%c (acute)=", 'a' + u);
+        ans_num(l, sqrt(c2), "");
+    }
+    return true;
+}
+
+/* A line and the circle (centre C, radius squared r2): put in, the discriminant; a letter in the line: it touches */
+static bool circle_line(char const *s, cx const *C, cx r2, int fld)
+{
+    bool ok = true;
+    cx X = c_sym(S_X), Y = c_sym(24), e = parse(s, fld, &ok), c[4], q[3];
+    if(!ok) return false;
+    if(c_type(e) != C_REL) e = c_rel(R_EQ, Y, e);
+    e = cas_expand(c_sub(c_arg(e, 0), c_arg(e, 1)));
+    next_part();
+    head("The line: put it in the circle's equation");
+    bool up = c_free_of(e, 24);
+    int s0 = up ? S_X : 24, s1 = up ? 24 : S_X;     /* the letter put in, and the one left */
+    if(cas_poly(e, s0, c, 2) != 1 || cas_error) return fail("Math ERROR", "Line: like y=2x+1 or x+3y=10", fld);
+    cx w = sm(cas_expand(c_neg(c_div(c[0], c[1]))));
+    char t[80];
+    snprintf(t, sizeof t, "%c = " R0, up ? 'x' : 'y');
+    fw(t, w);
+    cx in = c_sub(c_add(c_powi(c_sub(X, C[0]), 2), c_powi(c_sub(Y, C[1]), 2)), r2);
+    fw(R0 " = " R1, c_add(c_powi(c_sub(up ? w : X, C[0]), 2), c_powi(c_sub(up ? Y : w, C[1]), 2)), r2);
+    cx f = cas_expand(cas_subst(in, s0, w));
+    if(cas_error || cas_poly(f, s1, q, 2) != 2) return fail("Math ERROR", "Line: like y=2x+1 or x+3y=10", fld);
+    for(int i = 0; i < 3; i++) q[i] = sm(q[i]);
+    /* whole numbers: times the bottom */
+    fw(R0 " = 0", f);
+    cx d = sm(cas_expand(c_sub(c_powi(q[1], 2), c_mul(c_int(4), c_mul(q[2], q[0])))));
+    if(!d || cas_error) return fail("Math ERROR", NULL, fld);
+    fw("b" SQ " - 4ac = " R0, d);
+    int L[2], nl = letters_of(d, L, 2);
+    if(nl == 1) {
+        line("It touches the circle (a tangent) when b" SQ "-4ac = 0", false);
+        cx r = cas_solve(c_rel(R_EQ, d, c_int(0)), L[0]);
+        cas_work_reset();
+        int m = !r || cas_error ? 0 : c_type(r) == C_LIST ? c_n(r) : 1;
+        cas_error = 0;
+        if(!m) { line("No value makes it 0", false); an("Never a tangent"); return true; }
+        for(int i = 0; i < m; i++) {
+            cx v = c_type(r) == C_LIST ? c_arg(r, i) : r;
+            if(c_type(v) == C_REL) v = c_arg(v, 1);
+            char l[24];
+            snprintf(l, sizeof l, "%s = " R0, lname(L[0])); fw(l, v);
+            snprintf(l, sizeof l, "Touches: %s=", lname(L[0])); S->value(i ? strchr(l, ' ') + 1 : plab(l), v);
+        }
+        return true;
+    }
+    if(nl) return fail("Math ERROR", "One letter at most in the line", fld);
+    double dv = cas_eval(d, NULL);
+    if(dv < -1e-12) { line("Less than 0: no real solutions, so they never meet", false); an("Line misses circle"); return true; }
+    line(dv > 1e-12 ? "More than 0: two solutions, so it cuts the circle twice" : "It is 0: one (repeated) solution, so the line touches: a tangent", false);
+    if(dv > 1e-12) an("Cuts it twice"); else an("Touches: a tangent");
+    cx r = cas_solve(c_rel(R_EQ, f, c_int(0)), s1);
+    cas_work_reset();
+    if(!r || cas_error) { cas_error = 0; return true; }
+    for(int i = 0; i < (c_type(r) == C_LIST ? c_n(r) : 1); i++) {
+        cx v = c_type(r) == C_LIST ? c_arg(r, i) : r;
+        if(c_type(v) == C_REL) v = c_arg(v, 1);
+        cx o = sm(cas_expand(cas_subst(w, s1, v)));
+        cx pt[2] = { up ? o : v, up ? v : o };
+        snprintf(t, sizeof t, "%c = " R0 ", %c = " R1, up ? 'y' : 'x', up ? 'x' : 'y');
+        fw(t, v, o);
+        S->value("Point ", c_list(pt, 2));
+    }
+    return !cas_error || fail("Math ERROR", NULL, fld);
+}
+
+/* Factor Theorem: x-3 is a factor of p(x): shown, or used to find a letter; then p(x) as factors, and its real roots
+   (7357/2 Jun19 Q4, Jun22; 7357/1 Jun24; 7356/2 Jun19: "show that there is only one real root") */
+static bool ft_root(char const *s, int fld, cx *r, cx *fa1)
+{
+    bool ok = true;
+    cx f = parse(s, fld, &ok), c[3];
+    if(!ok) return false;
+    if(c_type(f) == C_REL || cas_poly(cas_expand(f), S_X, c, 1) != 1 || cas_error) return fail("Math ERROR", "Factor: like x-3 or 2x+1", fld);
+    *fa1 = f;
+    *r = sm(c_neg(c_div(c[0], c[1])));
+    return true;
+}
+/* p(3)=(3)^3-7(3)+k, as typed with the root in brackets */
+static void ft_put(char const *s, cx p, cx r)
+{
+    char o[200], rt[40];
+    int n = 0;
+    char const *q = strchr(s, '=');
+    if(q) s = q + 1;
+    snprintf(rt, sizeof rt, "(%s)", mt(r));
+    n = snprintf(o, sizeof o, "p%s=", rt);
+    for(; *s && n < (int)sizeof o - 44; s++) {
+        if(*s == 'x') n += snprintf(o + n, sizeof o - n, "%s", rt);
+        else if(*s == '^' && s[1] >= '0' && s[1] <= '9') { o[n++] = '\xe5'; o[n++] = (char)(0xc0 + *++s - '0'); }
+        else if(*s == '*') n += snprintf(o + n, sizeof o - n, MTM);
+        else if(isalpha((unsigned char)*s)) o[n++] = (char)tolower((unsigned char)*s);
+        else if(isdigit((unsigned char)*s) || strchr("+-(). ", *s)) o[n++] = *s;
+        else { fw("p(" R0 ") = " R1, r, cas_subst_raw(p, S_X, r)); return; }
+    }
+    o[n] = 0;
+    line(o, false);
+}
+static bool t_factor(A)
+{
+    bool ok = true;
+    cx p = parse(a[0], 0, &ok), r[2], fa1[2];
+    if(!ok) return false;
+    if(c_type(p) == C_REL) p = c_arg(p, c_free_of(c_arg(p, 0), S_X) ? 1 : 0);
+    if(!a[1][0]) return fail("Missing Value", "Factor: like x-3 or 2x+1", 1);
+    int n = a[2][0] ? 2 : 1;
+    for(int i = 0; i < n; i++) if(!ft_root(a[1 + i], 1 + i, &r[i], &fa1[i])) return false;
+    int L[4], nl = 0, L0[4], m = letters_of(p, L0, 4);
+    for(int i = 0; i < m; i++) if(L0[i] != S_X) L[nl++] = L0[i];
+    char t[80];
+    cx eq[2];
+    head(nl ? "Factor theorem: the factor's root makes p(x) = 0" : "Factor theorem: put its root in p(x)");
+    for(int i = 0; i < n; i++) {
+        fw(R0 " = 0 when x = " R1, fa1[i], r[i]);
+        eq[i] = sm(cas_expand(cas_subst(p, S_X, r[i])));
+        if(!eq[i] || cas_error) return fail("Math ERROR", NULL, 0);
+        ft_put(a[0], p, r[i]);
+        snprintf(t, sizeof t, nl ? "= " R0 " = 0, as " R1 " is a factor" : "= " R0);
+        fw(t, eq[i], fa1[i]);
+        if(!nl) {
+            bool z = c_is(eq[i], 0);
+            if(z) { fw("p(" R0 ") = 0, so " R1 " is a factor", r[i], fa1[i]); an(i ? "Also a factor" : "It is a factor"); }
+            else { fw("This is not 0, so " R0 " is not a factor. The remainder is " R1, fa1[i], eq[i]); an("Not a factor"); S->value("Remainder=", eq[i]); return true; }
+        }
+    }
+    if(nl > n) {
+        cx d = eq[0];
+        if(n == 2) return fail("Math ERROR", "Too many letters for two factors", 0);
+        S->value(plab(""), c_rel(R_EQ, d, c_int(0)));
+        return true;
+    }
+    if(nl) {
+        cx v[2] = { 0, 0 };
+        for(int i = 0; i < nl; i++) {
+            /* the first letter out of the first equation, put in the second */
+            int k = nl == 2 ? 1 - i : 0;            /* (which letter now) */
+            cx e = i == 0 ? eq[nl - 1] : cas_subst(eq[0], L[1], v[1]);
+            if(nl == 2 && i == 0) {
+                if(c_free_of(eq[0], L[0])) { int z = L[0]; L[0] = L[1]; L[1] = z; }
+                cx s0 = cas_solve(c_rel(R_EQ, eq[0], c_int(0)), L[0]);
+                cas_work_reset();
+                if(s0 && c_type(s0) == C_LIST) s0 = c_n(s0) == 1 ? c_arg(s0, 0) : 0;
+                if(s0 && c_type(s0) == C_REL) s0 = c_arg(s0, 1);
+                if(!s0 || cas_error) return fail("Math ERROR", "No values found for the letters", 0);
+                snprintf(t, sizeof t, "From the first: %s = " R0, lname(L[0])); fw(t, s0);
+                e = sm(cas_expand(cas_subst(eq[1], L[0], s0)));
+                fw("In the second: " R0 " = 0", e);
+            }
+            cx s1 = cas_solve(c_rel(R_EQ, sm(e), c_int(0)), L[k]);
+            cas_work_reset();
+            if(!s1 || cas_error) return fail("Math ERROR", "No value found for the letter", 0);
+            int ns = c_type(s1) == C_LIST ? c_n(s1) : 1;
+            if(ns < 1) return fail("No Solution", "No value makes it a factor", 0);
+            for(int j = 0; j < ns; j++) {
+                cx w = c_type(s1) == C_LIST ? c_arg(s1, j) : s1;
+                if(c_type(w) == C_REL) w = c_arg(w, 1);
+                snprintf(t, sizeof t, "%s = " R0, lname(L[k])); fw(t, w);
+                snprintf(t, sizeof t, "%s=", lname(L[k])); if(nl == 1) S->value(j ? t : plab(t), w);
+                v[k] = w;
+            }
+            if(ns > 1) return true;
+        }
+        if(nl == 2) for(int i = 0; i < 2; i++) {
+            int k = (L[0] < L[1]) == (i == 0) ? 0 : 1;
+            snprintf(t, sizeof t, "%s=", lname(L[k])); S->value(i ? t : plab(t), v[k]);
+        }
+        for(int i = 0; i < nl; i++) p = cas_subst(p, L[i], v[i]);
+        p = cas_expand(p);
+    }
+    /* divide by the factor(s): their coefficients one by one */
+    cx c[8];
+    int dg = cas_poly(cas_expand(p), S_X, c, 7);
+    if(cas_error || dg < 2) { cas_error = 0; return true; }
+    next_part();
+    head("Divide by the factor");
+    if(nl) fw("p(x) = " R0, p);
+    cx X = c_sym(S_X), left = c_int(1);
+    for(int i = 0; i < n && dg > 1; i++) {
+        cx f1[2], b[8], q = c_int(0);
+        cas_poly(cas_expand(fa1[i]), S_X, f1, 1);
+        b[dg - 1] = c[dg];
+        for(int j = dg - 1; j > 0; j--) b[j - 1] = sm(c_add(c[j], c_mul(r[i], b[j])));
+        if(!c_is(sm(c_add(c[0], c_mul(r[i], b[0]))), 0) || cas_error) { cas_error = 0; return true; }
+        dg--;
+        for(int j = 0; j <= dg; j++) { c[j] = sm(c_div(b[j], f1[1])); q = c_add(q, c_mul(c[j], c_powi(X, j))); }
+        left = c_mul(left, fa1[i]);
+        p = q;
+        fw("p(x) = " R0 "(" R1 ")", c_raw(C_MUL, (cx[]){ left, c_int(1) }, 1), q);
+    }
+    cx full = cas_factor(p);
+    if(!full || cas_error) { cas_error = 0; full = p; }
+    if(dg == 2) {
+        cx d = sm(cas_expand(c_sub(c_powi(c[1], 2), c_mul(c_int(4), c_mul(c[2], c[0])))));
+        double dv = cas_eval(d, NULL);
+        if(dv < 0) {
+            fw(R0 ": b" SQ "-4ac = " R1 " < 0, so it has no real roots", p, d);
+            if(n == 1) fw("So x = " R0 " is the only real root", r[0]);
+        }
+        else if(c_cmp(full, p)) fw(R0 " = " R1, p, full);
+    }
+    cx all = c_mul(left, full);
+    S->value(plab("p(x)="), all);
+    next_part();
+    head("Roots: p(x) = 0");
+    double xs[8];
+    cx vs[8];
+    int nr = 0;
+    for(int i = 0; i < n; i++) { bool had = false; for(int j = 0; j < nr; j++) had |= fabs(xs[j] - cas_eval(r[i], NULL)) < 1e-9; if(!had) { vs[nr] = r[i]; xs[nr++] = cas_eval(r[i], NULL); } }
+    if(!c_free_of(p, S_X)) {
+        double x2[6]; cx v2[6];
+        cx z = cas_solve(c_rel(R_EQ, p, c_int(0)), S_X);
+        cas_work_reset();
+        int k = cas_error ? 0 : real_roots(z, x2, v2, 6);
+        cas_error = 0;
+        for(int i = 0; i < k && nr < 8; i++) { bool had = false; for(int j = 0; j < nr; j++) had |= fabs(xs[j] - x2[i]) < 1e-9; if(!had) { vs[nr] = v2[i]; xs[nr++] = x2[i]; } }
+    }
+    for(int i = 1; i < nr; i++) for(int j = i; j > 0 && xs[j] < xs[j - 1]; j--) { double q = xs[j]; xs[j] = xs[j - 1]; xs[j - 1] = q; cx w = vs[j]; vs[j] = vs[j - 1]; vs[j - 1] = w; }
+    for(int i = 0; i < nr; i++) fw("x = " R0, vs[i]);
+    if(nr == 1) line("Only one real root", false);
+    S->value(plab(nr > 1 ? "Roots " : "Only real root="), nr > 1 ? c_list(vs, nr) : vs[0]);
+    return !cas_error || fail("Math ERROR", NULL, -1);
+}
+
 //--- An integral from given ones -----------------------------------------------------------------------------
 
 static bool t_intgiven(A)
