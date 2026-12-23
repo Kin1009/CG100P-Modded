@@ -2405,9 +2405,10 @@ static bool t_slope(A, uint8_t const *ch)
         mech_none = none ? P : -1;
         mech_note = !(form == 2 ? up : down) || kn[Q] == 0 ? NULL
                     : !isnan(kn[AC]) && kn[AC] == 0
-                      ? (form == 2 ? "About to move up the slope: friction acts down it" : "About to move down the slope: friction acts up it")
-                      : form == 2 ? "It moves up the slope: friction acts down it" : "It moves down the slope: friction acts up it";
+                      ? (kn[T] == 0 ? "About to move: friction acts against it" : form == 2 ? "About to move up the slope: friction acts down it" : "About to move down the slope: friction acts up it")
+                      : kn[T] == 0 ? "It moves: friction acts against it" : form == 2 ? "It moves up the slope: friction acts down it" : "It moves down the slope: friction acts up it";
         bool ok = t_mech(a, form, map_slope, 9);
+        if(ok && isnan(kn[AC]) && fabs(v[form - 2][AC]) < 1e-9) answer_text("a=0: constant speed");
         mech_none = -1;
         mech_note = NULL;
         return ok;

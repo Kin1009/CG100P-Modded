@@ -594,11 +594,13 @@ static void sl_answer(int i)
         if(!sl_in(n, v, c_sym(L_G), "g")) out(n, v, sl_unit(i));
         char t[80];
         if(!sl.level) {
-            snprintf(t, sizeof t, d < 0 ? "a is negative: it is slowing down" : "(a is %s the slope)", sl.dir > 0 ? "up" : "down");
+            snprintf(t, sizeof t, fabs(d) < 1e-9 ? "a=0: it moves at a constant speed" : d < 0 ? "a is negative: it is slowing down" : "(a is %s the slope)", sl.dir > 0 ? "up" : "down");
             line(t, false);
-            if(d < 0) answer_text("(it is slowing down)");
+            if(fabs(d) < 1e-9) answer_text("(constant speed)");
+            else if(d < 0) answer_text("(it is slowing down)");
             else answer_text(sl.dir > 0 ? "(up the slope)" : "(down the slope)");
         }
+        else if(fabs(d) < 1e-9) answer_text("(constant speed)");
         else if(d < 0) { line("a is negative: it is slowing down", false); answer_text("(it is slowing down)"); }
         if(isfinite(d)) carry_num("a=", d); else carry("a=", v);
         return;
@@ -880,6 +882,17 @@ static void pj_path(void)
     }
     next_part();
 }
+/* a time after it is down: said above the place it would have (nan: letters, no word) */
+static void pj_landed(double t, double ux, double uy, double g, double h)
+{
+    double T = (uy + sqrt(uy * uy + 2 * g * h)) / g;
+    if(ux < 0 || !(t > T + 1e-9)) return;
+    char s[80], n[40];
+    fmt_acc(T, n, sizeof n);
+    snprintf(s, sizeof s, "It has landed by then: t=%s s", n);
+    line(s, false);
+    answer_text(plab(s));
+}
 /* both known now, as numbers or letters: the usual answers in the order they are asked */
 static bool pj_all(A, bool found)
 {
@@ -894,6 +907,7 @@ static bool pj_all(A, bool found)
         if(!ok) return false;
         head("At the time given");
         if(isnum(t) && val(t) < 0) return fail("Range ERROR", "At t: 0 or more", 10);
+        pj_landed(val(t), ux, uy, g, h);
         lb0(&b, "x="); pj_across(&b); lv(&b, t); le(&b);
         out("x=", simp(c_mul(pj_ux(), t)), "m");
         lb0(&b, "y="); pj_up(&b); lv(&b, t); ls(&b, MINUS); pj_half_g(&b); ls(&b, TIMES); b.last = 0; lv(&b, t); ls(&b, SQ); le(&b);
@@ -918,6 +932,7 @@ static bool pj_all(A, bool found)
         if(!ok) return false;
         cx t = simp(c_div(x0, pj_ux()));
         head("At that distance across");
+        pj_landed(val(t), ux, uy, g, h);
         lb0(&b, ""); lcx(&b, shown(x0)); ls(&b, "="); pj_across(&b); ls(&b, TIMES "t"); le(&b);
         out("t=", t, "s");
         lb0(&b, "y="); pj_up(&b); ls(&b, TIMES "t" MINUS); pj_half_g(&b); ls(&b, TIMES "t" SQ); le(&b);
@@ -1044,9 +1059,9 @@ static bool pj_point(A, cx x0, cx y0, bool lands)
     if(pj_th.known && pj_uk) {                          /* nothing to find: is it on the path? */
         cx y = simp(c_sub(c_mul(pj_uy(), T0), c_div(c_mul(pj_g, c_mul(T0, T0)), two)));
         out("There y=", y, "m");
-        double d = val(y) - val(y0);
+        double d = val(y) - val(y0), near = 1 + fabs(val(y0));      /* (0.015 m below is not through it) */
         if(isfinite(d)) {
-            char const *w = fabs(d) < 0.005 * (1 + fabs(val(y0))) ? "So it passes through the point" : d > 0 ? "So it passes above the point" : "So it passes below the point";
+            char const *w = fabs(d) < 1e-6 * near ? "So it passes through the point" : fabs(d) < 0.005 * near ? d > 0 ? "So it passes just above the point" : "So it passes just below the point" : d > 0 ? "So it passes above the point" : "So it passes below the point";
             line(w, false);
             answer_text(w);
         }
