@@ -73,7 +73,7 @@ c('Moments', 'Distances=mm', {'Force': '12 N'}, table=[['R', '6.0', '200', ''], 
 c('Moments', '', {'Resultant moment': '1.0 N m', 'It turns': 'clockwise'}, table=[['R', '6.0', '0.50', ''], ['P', '4.0', '0.50', '']])
 c('Constant Acceleration', 'Displacement=20.0; Initial=0; Acceleration=9.81', {'Final velocity v': a(sqrt(2*20*g), 3, 'm s-1'), 'Time t': a(sqrt(40/g), 3, 's')}, unit='Displacement=2000 cm; Initial=0 km h-1; Acceleration=9.81', zero='Displacement=0; Initial=0; Acceleration=0', miss='Displacement=20', bad='Displacement=20; Initial=5; Acceleration=-9.81')
 c('Constant Acceleration', 'Displacement=10.0; Initial=20.0; Acceleration=-9.81', {'1st time': a((20-sqrt(400-196.2))/g, 3, 's'), '2nd time': a((20+sqrt(400-196.2))/g, 3, 's'), '1st time: v': '14.3 m s-1', '2nd time: v': '-14.3 m s-1'})
-c('Constant Acceleration', 'Initial=0; Final=30.0; Time=12.0; Mass=800', {'Acceleration a': '2.50 m s-2', 'Displacement s': '180 m', 'Resultant force': '2000 N'})
+c('Constant Acceleration', 'Initial=0; Final=30.0; Time=12.0; Mass=800', {'Average acceleration': '2.50 m s-2', 'Displacement s': '180 m', 'Average force': '2000 N'})
 p('J20-P1 4.3', 'Constant Acceleration', 'Initial=31; Final=0; Mass=1200; Resultant=-6800', {'Displacement s': '85 m', 'Acceleration a': '-5.67 m s-2'})
 p('J19-P1 5.4', 'Constant Acceleration', 'Initial=10.6; Final=0; Displacement=1.5', {'Acceleration a': '-37 m s-2'})
 p('J22-P1 23', 'Constant Acceleration', 'Initial=0; Time=1.2; Acceleration=9.81', {'Displacement s': '7.1 m'})
@@ -112,7 +112,7 @@ c('Young Modulus', 'Diameter=0.400; Force=50.0; Length=2.00; Extension=4.00', {'
 # --- Electricity
 p('J22-P1 4.1', 'Current, V, R, Power', 'Voltage=6.2; Power=4.5', {'Resistance': '8.5 ohm'}, unit='Voltage=6200 mV; Power=0.0045 kW', zero='Voltage', miss='Voltage=6', bad='Voltage=6; Power=-2')
 p('J20-P1 5.1', 'Current, V, R, Power', 'Voltage=12; Power=1.5', {'Resistance': '96 ohm'})
-p('J22-P1 29', 'Current, V, R, Power', 'Current=1.5 mA; Time=120', {'Number of electrons': a(1.5e-3*120/e, 2)})
+p('J22-P1 29', 'Current, V, R, Power', 'Current=1.5 mA; Time=120', {'Electrons (or ions)': a(1.5e-3*120/e, 2)})
 c('Current, V, R, Power', 'Power=2000; Time=3.00 h; Energy= kW h', {'Energy': '6.00 kW h'})
 p('J22-P1 4.3', 'Resistivity', 'Diameter=0.19; Length=5.0; Resistance=9.0', {'Resistivity': '5.1e-8 ohm m'}, unit='Diameter=1.9e-4 m; Length=500 cm; Resistance=0.0090 kohm', zero='Diameter', miss='Resistivity=1', bad='Diameter=-0.19; Length=5; Resistance=9')
 p('J20-P1 5.3', 'Resistivity', 'Diameter=0.19; Length=2.8; Resistivity=4.9e-7', {'Resistance': '48 ohm'})
@@ -277,7 +277,7 @@ c('X-ray Tube', 'Tube voltage=80.0; Tube current=5.00', {'Greatest photon energy
 c('Effective Half-Life', 'Physical=8.00; Biological=80.0', {'Effective half-life': a(1/(1/8+1/80), 3, 'days')}, unit='Physical=192 h; Biological=1920 h; Effective= days', zero='Physical', miss='Physical=8', bad='Physical=8; Effective=9')
 
 # --- Engineering
-p('J19-3BC 1.3', 'Angular Acceleration', 'Angular speed at start=2.9 rev s-1; Angular speed at end=0; Time=89 ms', {'Angular acceleration': '-200 rad s-2', 'Angle turned': '0.81 rad'}, unit='Angular speed at start=174 rev min-1; Angular speed at end=0; Time=0.089', zero='Time', miss='Time=5', bad='Time=-1; Angular speed at start=2; Angular speed at end=1')
+p('J19-3BC 1.3', 'Angular Acceleration', 'Angular speed at start=2.9 rev s-1; Angular speed at end=0; Time=89 ms', {'Average acceleration': '-200 rad s-2', 'Angle turned': '0.81 rad'}, unit='Angular speed at start=174 rev min-1; Angular speed at end=0; Time=0.089', zero='Time', miss='Time=5', bad='Time=-1; Angular speed at start=2; Angular speed at end=1')
 c('Angular Acceleration', 'Angle=50.0; Angular speed at start=0; Moment=0.200; Resultant=5.00', {'Angular acceleration': '25.0 rad s-2', 'Angular speed at end': '50.0 rad s-1', 'Time': '2.00 s'})
 p('J19-3BC 1.1', 'Rotational Energy', 'Kinetic=10.3; Angular speed=2.9 rev s-1', {'Moment of inertia': '0.062 kg m2'}, unit='Kinetic=0.0103 kJ; Angular speed=174 rev min-1', zero='Angular speed', miss='Kinetic=5', bad='Kinetic=-5; Angular speed=1')
 c('Rotational Energy', 'Force=30.0; Its radius=0.200; Angular speed=50.0; Angle=10.0 rev', {'Torque': '6.00 N m', 'Power': '300 W', 'Work done': a(120*pi, 3, 'J')})
@@ -324,7 +324,7 @@ p('J20-3BE 3.2', 'Digital Sampling', 'Bits=16', {'Levels': '65536'}, miss='', ze
 p('J20-3BE 3.3', 'Digital Sampling', 'Sampling=44.1; Bits=16; Channels=2; Time=3.5 min', {'Size of the data': '37 MB'})
 c('Digital Sampling', 'Highest=20.0; Levels=200', {'Bits per sample': '8', 'Sampling rate': '40.0 kHz'})
 p('J22-3BE 3.5', 'AM and FM Bandwidth', 'Modulation=FM; Highest=15; Frequency=75', {'Bandwidth': '180 kHz'}, unit='Modulation=FM; Highest=15000 Hz; Frequency=75000 Hz', zero='Highest=0', miss='Modulation=FM; Highest=15', bad='Highest=-1')
-c('AM and FM Bandwidth', 'Highest=4.50; Whole=1.00 MHz', {'Bandwidth': '9.00 kHz', 'Stations that fit': '111'}, work=['Whole stations: 111'])
+c('AM and FM Bandwidth', 'Highest=4.50; Whole=1.00 MHz', {'Bandwidth': '9.00 kHz', 'Stations that fit': '111'}, work=['111 whole stations'])
 
 # --- What is empty can be asked for, and is not taken as its usual value
 c('Pendulum and Spring', 'Length=0.800; Oscillations=20; in time=35.9', {'g': a(4*pi**2*.8/(35.9/20)**2, 3, 'N kg-1')})
@@ -388,7 +388,7 @@ p('23-P1 4.4', 'Refraction, Critical', 'Find=Way; Critical angle=41.8; Between=4
 c('Refraction, Critical', 'Find=Critical; n of where=1.52', {}, work=['air (n=1)'])
 # Mechanics
 c('Resultant of Forces', '', {'Force at 60\xb0': a(50*sin(R(60)), 2), 'Force at 150\xb0': '25'}, table=[['50.0', '270'], ['', '60'], ['', '150']], miss=[['50.0', '270'], ['', '60'], ['', '']], bad=[['50', '270'], ['', '240'], ['', '300']])
-c('Constant Acceleration', 'Initial=0; Final=6.0; Time=4.0', {'Acceleration a': '1.5 m s-2'}, work=['One constant acceleration'])
+c('Constant Acceleration', 'Initial=0; Final=6.0; Time=4.0', {'Average acceleration': '1.5 m s-2'}, work=['steadily', 'draw a tangent'])
 c('Constant Acceleration', 'or: driving=500; and braking=200; Mass=100', {'Acceleration a': '3.00 m s-2'}, bad='or: driving=500; Resultant=300; Mass=100')
 c('Constant Acceleration', 'Initial=20.0; Final=0; Mass=1200; and braking=6000', {'Displacement s': '40.0 m'})
 p('24-3BC 2.1', 'Angular Acceleration', 'Angular speed at start=52.0; Angular speed at end=0; and friction=0.0132; Moment=9.45e-3', {'Angle turned': a(52**2/2/(.0132/9.45e-3), 3, 'rad')})
@@ -468,8 +468,167 @@ c('Transformer', 'Primary turns=1000; Secondary turns=50; Primary voltage=230; S
 c('Work and Efficiency', 'Force=50.0; Distance=4.00', {'Work, useful energy': '200 J'}, work=['to the motion'])
 c('Annihilation, Pairs', '', {}, work=['taken at rest'])
 c('Inverse Square Law', 'Intensity (or count) 1=100; Distance 1=1.00; Distance 2=2.00', {'Intensity (or count) 2': '25.0'}, work=['Background taken off: 0'])
+# Round 3 (June 2018 and two other numbers each)
+p('18-P1 1.1', 'Constant Acceleration', 'Initial=17.5; Final=9.75; Time=2.0; Mass=1.8e4', {'Average acceleration': '-3.9 m s-2', 'Average force': '-7.0e4 N'}, work=['steadily', 'draw a tangent'])
+c('Constant Acceleration', 'Initial=0; Acceleration=2.00; Time=3.00', {'Final velocity v': '6.00 m s-1'}, work=['straight speed-time line'])
+c('Angular Acceleration', 'Angular speed at start=0; Angular speed at end=30.0; Time=6.00; Moment=2.00', {'Average acceleration': '5.00 rad s-2', 'Average torque': '10.0 N m', 'Angle turned': '90.0 rad'}, work=['steadily'])
+p('18-P1 25', 'Current, V, R, Power', 'Current=0.64; Time=1.0 min; Charge of each=2', {'Electrons (or ions)': '1.2e20'})
+c('Current, V, R, Power', 'Current=0.480; Time=10.0; Charge of each=3', {'Electrons (or ions)': a(4.8/3/e, 3)})
+c('Current, V, R, Power', 'Current=0.480; Time=10.0', {'Electrons (or ions)': a(4.8/e, 3)}, work=['Each carries 1 e'])
+p('18-P1 4.1', 'Resistivity', 'Resistance=0.25 kohm; Resistivity=4.2e-7; Coiled: how=50; Coiled: coil=8.0', {'Length': '1.3 m', 'Cross-section area': '2.1e-9 m2'})
+c('Resistivity', 'Diameter=0.500; Resistivity=1.10e-6; Coiled: how=20; Coiled: coil=30.0', {'Length': a(20*pi*.03, 3, 'm'), 'Resistance': a(1.1e-6*20*pi*.03/(pi*.25e-3**2), 3, 'ohm')})
+c('Resistivity', 'Diameter=8.0; Length=1.0; Resistivity=4.2e-7', {}, work=['is that the wire itself?'])
+p('18-3BE 3.5', 'AM and FM Bandwidth', 'Highest=20; Whole=1.06 MHz', {'Bandwidth': '40 kHz', 'Stations that fit': '26'}, work=['26 whole stations'])
+c('AM and FM Bandwidth', 'Bandwidth=9.0; Whole=100 kHz', {'Stations that fit': '11'})
+c('AM and FM Bandwidth', 'Modulation=FM; Highest=15; Frequency=75; Whole=20.5 MHz', {'Stations that fit': '113'})
+c('AM and FM Bandwidth', 'Highest=5.0; Stations=30; Whole= kHz', {'Bandwidth': '10 kHz', 'Whole band available': '300 kHz'})
+c('% Uncertainty', 'Value=2.5; Percentage uncertainty=0.04', {'Uncertainty (±)': '0.0010'}, work=['A proportion?'])
+c('% Uncertainty', 'Value=2.5; Percentage uncertainty=0.04 (0 to 1)', {'Uncertainty (±)': '0.10'})
+c('AC: rms, Oscilloscope', 'Peak voltage=325', {'rms voltage': '230 V'}, work=['A sine wave taken'])
+c('Young Modulus', 'Diameter=0.300; Length=0.650; Peg it winds=7.02; Peg turned=75 \xb0', {'Extension': a(.00702/2*75*pi/180*1e3, 2, 'mm')}, work=['the extra extension'])
+c('Young Modulus', 'Peg it winds=6.00; Peg turned=0.500 rev; Length=1.00; Extension= mm', {'Extension': a(3*pi, 3, 'mm')})
+c('de Broglie Wavelength', 'Speed=1.00e6; de Broglie=0.728 nm; Planck=', {'Planck constant': a(Me*1e6*.728e-9, 3, 'J s')})
+p('18-P1 2.2', 'de Broglie Wavelength', 'Speed=1.5e7; de Broglie=4.9e-11; Planck=', {'Planck constant': '6.7e-34 J s'})
+p('18-3BC 1.4', 'Rotational Energy', 'Moment of inertia=240; Angular speed=1.3; Its I changes=76.5', {'Angular momentum': '310 kg m2 s-1', 'Angular speed then': '4.1 rad s-1'}, work=['No torque from outside'])
+c('Rotational Energy', 'Moment of inertia=4.00; Angular speed=2.00; Angular speed then=5.00', {'Its I changes to': '1.60 kg m2', 'Kinetic energy': '8.00 J', 'Kinetic energy then': '20.0 J'})
+p('18-3BC 1.2', 'Moment of Inertia', 'The rest=71', {'Moment of inertia': '240 kg m2'}, table=[['2', '5.0', '4.1']], work=['With the rest'])
+c('Moment of Inertia', 'The rest=0.500', {'Moment of inertia': '2.50 kg m2'}, table=[['4', '2.00', '0.500']])
+c('Count Rate, Dead Time', 'Counts=600; in time (all=300', {'Count rate': '2.00 s-1'}, bad='Counts=600; in time (all=300; Background counts=150')
+c('Op-Amp', 'Amplifier=non-inverting; Feedback=90.0; Input Rin=10.0; Gain x=1.00', {'Bandwidth': '100 kHz'})
+c('Op-Amp', 'Feedback=200; Input Rin=10.0; Bandwidth=50.0', {'Gain x bandwidth': '1.00 MHz'})
+c('Op-Amp', 'Amplifier=difference; Feedback=50.0; Input Rin=10.0; Gain x=2.00', {'Bandwidth': '400 kHz'})
+p('18-P2 31', 'E=mc2', 'It is=one event; Mass that=0.23 u; Useful=900; Efficiency=25', {'Events each second': '1.0e20'})
+c('E=mc2', 'It is=one event; Energy=200 MeV; Useful=500; Efficiency=40.0', {'Events each second': a(5e8/.4/3.2e-11, 3)})
+c('E=mc2', 'It is=one event; Energy=200 MeV; Useful=500', {'Events each second': a(5e8/3.2e-11, 3)}, work=['All the energy used'])
+p('18-P2 2.2', 'Zero Field Point', 'Mass or charge 1=46; Distance=120 mm; or this=66 mm', {'Mass or charge 2': '69'}, work=['In the unit you typed'])
+c('Zero Field Point', 'Mass or charge 2=9.00; Distance=1.00; It is 0=0.250', {'Mass or charge 1': '1.00'}, bad='Mass or charge 2=9; Distance=1; It is 0=1.5', miss='Mass or charge 2=9; It is 0=0.25')
+c('Zero Field Point', 'Find=the potential; Mass or charge 1=4.00; Distance=0.500; It is 0=0.200', {'Mass or charge 2': '-6.00'})
 WORDS = {'mev': 'Kinetic Energy', 'kilowatt hour': 'Current, V, R, Power', 'mica': 'Capacitor: Q, V, E', 'core cladding': 'Refraction, Critical', 'spacecraft': 'Moving in a Field', 'oven': 'Speed of Molecules', 'deceleration': 'Constant Acceleration',
  'electrostatic': 'Point Charges', 'efficient': 'Work and Efficiency', 'tritium': 'Activity', 'pellet': 'E=mc2', 'supernova': 'Magnitude, Distance', 'mosfet': 'Current, V, R, Power', 'protractor': '% Uncertainty', 'moment of inertia': 'Rotational Energy',
  'stationary waves': 'Stationary Waves', 'de broglie': 'de Broglie Wavelength', 'duty cycle': 'Pulses: Rate, Duty', 'parallax': 'Parallax', 'light intensity': 'Inverse Square Law', 'count rate': 'Count Rate, Dead Time', 'dead time': 'Count Rate, Dead Time',
  'heart rate': 'Pulses: Rate, Duty', 'thermistor': 'Thermistor: B, R, T', 'tensions': 'Resultant of Forces', 'percentage change': 'Change, %, Ratio', 'root mean square': 'Mean of Readings', 'area under': 'Area Under a Graph', 'yoyo': 'Falling and Spinning',
  'maxwell': 'Speed of Light', 'pillars': 'Beam on Two Supports', 'ldr': 'Potential Divider', 'dielectric': 'Capacitor: Q, V, E', 'search coil': 'Flux and Linkage', 'photodiode': 'Op-Amp', 'kilobytes': 'Digital Sampling'}
+# the specification's terms: each is among the first three science rows of HOME's search
+TERMS = """Specific Charge: specific charge, charge to mass ratio, ion
+Nuclide After Decays: alpha decay, beta decay, proton number, nucleon number, isotope, electron capture, neutron number, beta plus
+Photons: photon, photon energy, planck constant, laser power, light emitting diode, photon momentum, photons per second
+Photoelectric Effect: photoelectric effect, work function, threshold frequency, stopping potential, photoelectron, maximum kinetic energy
+Energy Levels: energy level, excitation, ionisation, ionisation energy, ground state, line spectrum, fluorescent tube, excited state, discrete energy levels
+de Broglie Wavelength: de broglie, electron diffraction, wave particle duality, matter wave, electron microscope, de broglie wavelength
+Annihilation, Pairs: annihilation, pair production, positron, antiparticle, rest energy
+Wave Speed and Phase: wave speed, frequency, wavelength, period, phase difference, progressive wave, speed of sound, longitudinal wave, transverse wave
+Stationary Waves: stationary wave, standing wave, first harmonic, harmonic, node, antinode, violin, guitar string, mass per unit length, string, superposition
+Double Slit: double slit, fringe spacing, fringe width, interference, slit separation, young double slit
+Two Sources: Path: path difference, coherent, coherence, constructive interference, destructive interference, two loudspeakers
+Diffraction Grating: diffraction grating, diffraction, lines per mm, order, grating spacing
+Refraction, Critical: critical angle, refraction, refractive index, total internal reflection, optical fibre, snell law, angle of incidence, cladding, prism
+Speed in a Material: refractive index speed, speed of light in glass, material dispersion, modal dispersion
+Components: resolving, components of a force, vector, scalar, horizontal component, ramp, inclined plane
+Resultant of Forces: resultant force, equilibrium, coplanar forces, triangle of forces, tension, suspended
+Moments: moment, principle of moments, couple, centre of mass, pivot, torque of a couple, lever
+Beam on Two Supports: beam, supports, plank, bridge, trestle
+Constant Acceleration: suvat, uniform acceleration, displacement, velocity, acceleration, free fall, stopping distance, braking distance, acceleration due to gravity, equations of motion, instantaneous velocity
+Projectile Motion: projectile, projectile motion, range, trajectory, horizontal velocity
+Newton's Second Law: newton second law, trucks, friction, drag, lift, thrust, rocket, lorry, terminal speed
+Momentum, Collisions: momentum, conservation of momentum, linear momentum, elastic collision, inelastic collision, explosion, recoil, collision
+Impulse and Force: impulse, rate of change of momentum, impact, contact time, bounce
+Kinetic Energy: kinetic energy, mev
+Energy Conservation: conservation of energy, gravitational potential energy, potential energy, acrobat, roller coaster
+Work and Efficiency: work done, power, efficiency, crane, motor, lift motor, useful power
+Density: density, cylinder, volume
+Pressure: pressure, liquid pressure
+Springs: Hooke's Law: hooke law, spring constant, stiffness, extension, elastic limit, elastic strain energy, limit of proportionality, energy stored in a spring
+Young Modulus: young modulus, tensile stress, tensile strain, breaking stress, stress strain graph, cross section, cross sectional area, plastic deformation, brittle, stress, strain
+Current, V, R, Power: current, charge, potential difference, resistance, ohm law, electrical power, electrical energy, number of electrons, voltage, charge carriers
+Resistivity: resistivity, superconductor, length of wire, diameter of wire, coil of wire, turns of wire, critical temperature
+Resistors Together: resistors in series, resistors in parallel, total resistance, combined resistance, circuit
+Potential Divider: potential divider, variable resistor, light dependent resistor, ldr, output voltage, potentiometer
+Thermistor: B, R, T: thermistor
+EMF, Internal R: emf, electromotive force, internal resistance, terminal pd, lost volts, cells in parallel, battery
+EMF: Two Readings: two readings
+Circular Motion: circular motion, centripetal force, centripetal acceleration, angular speed, radian, turntable
+Banked, Vertical: banked track, vertical circle, loop the loop
+SHM: amplitude, simple harmonic motion, shm, oscillation, maximum acceleration, maximum speed, angular frequency
+Pendulum and Spring: simple pendulum, pendulum, mass spring system, resonance, natural frequency
+Heating, Melting: specific heat capacity, latent heat, latent heat of fusion, latent heat of vaporisation, temperature rise, internal energy, boiling, immersion heater
+Mixing Hot and Cold: mixing, final temperature, thermal equilibrium
+Ideal Gas: ideal gas, molar gas constant, boltzmann constant, boltzmann, avogadro constant, moles of gas, molar mass, molecular mass, number of molecules
+Gas Before and After: boyle law, charles law, pressure law, absolute zero, gas laws
+Speed of Molecules: kinetic theory, root mean square speed, mean square speed, mean kinetic energy, brownian motion, crms, average molecular kinetic energy
+Gravity: Force, g, V: gravitational field strength, newton law of gravitation, gravitational potential, escape velocity, gravitational force, mass of the earth, gravitational constant
+Moving in a Field: gravitational potential difference, equipotential, work done moving a mass, equipotential surface
+Orbits, Satellites: satellite, geostationary orbit, orbital period, geosynchronous, total energy of a satellite, orbit, low orbit
+Two Orbits Compared: kepler third law, kepler
+Zero Field Point: resultant electric field strength, neutral point, zero field, null point
+Point Charges: coulomb law, point charge, electric field strength, electric potential, electrostatic force, permittivity of free space, radial field
+Closest Approach: closest approach, distance of closest approach, rutherford scattering, alpha scattering
+Uniform Field: uniform field, parallel plates, field between plates, uniform electric field
+Deflected by Plates: deflection, electron beam
+Capacitor: Q, V, E: capacitor, capacitance, energy stored by a capacitor
+Plate Capacitor: relative permittivity, dielectric, dielectric constant, parallel plate capacitor
+Capacitor Discharge: time constant, capacitor discharge, capacitor charging, time to halve, rc circuit
+Force on a Wire: magnetic flux density, force on a wire, force on a current carrying wire, magnetic force, tesla, left hand rule, top pan balance
+Charge in a Field: cyclotron, force on a moving charge, circular path, mass spectrometer, moving charge
+Velocity Selector: velocity selector, crossed fields
+Flux and Linkage: magnetic flux, flux linkage, search coil, weber
+Induced EMF: electromagnetic induction, faraday law, lenz law, induced emf, rate of change of flux
+Rotating Coil: rotating coil, generator, alternator, peak emf
+AC: rms, Oscilloscope: alternating current, rms voltage, peak voltage, oscilloscope, time base, peak to peak, root mean square, mains electricity
+Transformer: transformer, turns ratio, eddy currents, transformer efficiency, step up transformer
+Power Lines: transmission lines, power loss, national grid, transmission of electrical power
+Half-Life and Decay: half life, radioactive decay, exponential decay, carbon dating, radioactive dating
+Activity: activity, decay constant, becquerel
+Count Rate, Dead Time: count rate, background radiation, background count, dead time, corrected count rate, geiger
+Inverse Square Law: inverse square, inverse square law, gamma radiation, intensity
+Nuclear Radius: nuclear radius, radius of nucleus, nuclear density
+Binding Energy: binding energy, mass defect, binding energy per nucleon, atomic mass unit
+Energy of a Reaction: nuclear fission, nuclear fusion, fission, fusion, energy released
+E=mc2: mass energy, mass lost, energy mass equivalence, nuclear reactor, fission reactor
+Telescope: telescope, astronomical telescope, angular magnification, refracting telescope, eyepiece, objective lens
+Telescope Resolution: rayleigh criterion, minimum angular resolution, collecting power, resolving power, aperture, cassegrain
+Magnitude, Distance: absolute magnitude, apparent magnitude, parsec, light year, supernova, standard candle, hipparcos scale
+Parallax: parallax, astronomical unit
+Brightness of Stars: brightness, brightness of stars
+Star: Wien and Stefan: wien displacement law, stefan law, black body, black body radiation, power output of a star, luminosity, peak wavelength
+Two Stars Compared: compare stars
+Doppler, Red Shift: doppler effect, red shift, blue shift, spectral lines
+Hubble's Law: hubble law, hubble constant, age of the universe, big bang, quasar, expansion of the universe
+Binary Star's Orbit: binary star, eclipsing binary, exoplanet, radial velocity
+Black Hole: black hole, event horizon, schwarzschild radius
+Lens Equation: lens equation, power of a lens, focal length, magnification, converging lens, diverging lens, real image, lens
+Glasses for an Eye: myopia, hypermetropia, short sight, long sight, near point, far point, correcting lens
+Sound Level in dB: intensity level, sound intensity, decibel, threshold of hearing, dba scale, hearing
+Ultrasound Reflection: acoustic impedance, intensity reflection coefficient, impedance, coupling gel
+Ultrasound Scan: ultrasound, ultrasound scan, a scan, b scan
+X-ray Absorption: attenuation coefficient, linear attenuation coefficient, half value thickness, mass attenuation coefficient, absorption
+X-ray Tube: x ray tube, anode voltage, maximum photon energy, x ray
+Effective Half-Life: effective half life, biological half life, physical half life, radioactive tracer
+Angular Acceleration: angular acceleration, angular displacement, angular velocity, flywheel acceleration, rotational motion
+Rotational Energy: rotational kinetic energy, angular momentum, flywheel, torque, rotational dynamics, energy stored in a flywheel
+Falling and Spinning: rolling, yoyo
+Angular Impulse: angular impulse
+Moment of Inertia: moment of inertia, point masses
+Joined Flywheels: conservation of angular momentum, clutch, ice skater
+First Law: first law of thermodynamics, work done by a gas, constant pressure, thermodynamics, isobaric, first law
+Adiabatic, Isothermal: adiabatic, isothermal, adiabatic change, compression ratio
+Engine Power: indicated power, brake power, calorific value, friction power, thermal efficiency, mechanical efficiency, indicator diagram, four stroke, diesel engine, petrol engine, overall efficiency, input power
+Heat Engine, COP: heat engine, coefficient of performance, refrigerator, heat pump, maximum theoretical efficiency, second law of thermodynamics
+Electron's e/m: cathode rays, thermionic emission, specific charge of the electron, electron gun, fine beam tube
+Millikan's Oil Drop: millikan, oil drop, viscosity, stokes law, viscous drag, quantisation of charge
+Relativity: special relativity, time dilation, length contraction, proper time, proper length, relativistic mass, muon, muon decay, bertozzi, relativistic kinetic energy
+Speed of Light: fizeau, maxwell, electromagnetic waves, permeability of free space, speed of light
+Op-Amp: operational amplifier, op amp, inverting amplifier, non inverting amplifier, summing amplifier, difference amplifier, comparator, open loop gain, gain bandwidth, voltage gain, photodiode
+Pulses: Rate, Duty: duty cycle, astable, mark space ratio, clock frequency, pulse rate, square wave
+LC Filter, Q Factor: resonant frequency, inductance, inductor, q factor, tuned circuit
+Digital Sampling: sampling rate, quantisation, bit rate, pulse code modulation, bits per sample, digital signal, analogue to digital
+AM and FM Bandwidth: amplitude modulation, frequency modulation, bandwidth, carrier wave, fm, am
+% Uncertainty: percentage uncertainty, absolute uncertainty, resolution of an instrument, percentage difference, random error, fractional uncertainty
+Mean of Readings: repeat readings, mean of readings, anomalous result
+Combine Uncertainties: combining uncertainties, combined uncertainty
+Gradient of a Graph: gradient, line of best fit, worst line, intercept, tangent to a curve
+Area Under a Graph: area under a graph, area under curve, counting squares
+Exponential, Log-Log: log log graph, power law, logarithmic graph
+Resistivity: wire wound in turns
+Young Modulus: tuning peg
+Rotational Energy: moment of inertia changes
+E=mc2: fission events"""
