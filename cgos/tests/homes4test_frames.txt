@@ -27,20 +27,20 @@ mean value not equal 11d945f4f54023d2
 rms value 734a7b03c1fdd3ec
 rms value, FORMAT 52cf038b6e6f422e
 expansions popup 300d4d642e9de2ac
-binomial setup 9b095b04769410e0
-binomial descriptions 932f697403511106
-binomial (2+3x) to the 5 454e66338f9a5526
-binomial 6 terms 7375545fd1c0641f
-binomial n=-1/2 b237cec37d2273c0
-binomial n=-1/2, FORMAT 2284a7f49dc2a38c
-binomial n=-1/2, down 2b2b0421cf49e159
-binomial working 375615923511ddd3
-binomial terms 0 37d840937d295135
-binomial term in x^k setup 9b095b04769410e0
-binomial term in x^k descriptions 3a9d3d40a700389b
+binomial setup 45f9098e337dd1ec
+binomial descriptions f9a0bcb551abb0f1
+binomial (2+3x) to the 5 b860895373000649
+binomial 6 terms c76a7f41c6a47ae7
+binomial n=-1/2 e71786d05a7480b8
+binomial n=-1/2, FORMAT abf699b6a2cc82db
+binomial n=-1/2, down a4d410b06d220ae1
+binomial working e25ef18ef4bc01dd
+binomial terms 0 27bff7dab5d46c2a
+binomial term in x^k setup 45f9098e337dd1ec
+binomial term in x^k descriptions 1da5acbcc1176557
 binomial term in x squared ce2766ed142dd315
 binomial term in x^k working 474319992e2b5172
-binomial term in x^k, not a power 0a5844ec7cb2eec4
+binomial term in x^k, not a power 1ad0e33e847751db
 maclaurin setup 1011d8bb8beccdfa
 maclaurin sin 3x 74dbf9b344a52981
 maclaurin up to 5 92fb5e5722795db2
@@ -50,7 +50,7 @@ known results descriptions 822edcd49cfd8746
 known results ln(1+2x) f7019c5c606b7a34
 known results ln(1+2x), down b70b1a91f34fbf89
 known results root(1+x) at 0.02 476d4e61cdfc1ce4
-known results estimate, FORMAT 22b0fb76a8fe36cd
+known results estimate, FORMAT 03c59c5ba971d33a
 r form setup d3acd0858ef1f78e
 r form descriptions d121fa84aa642fc9
 r form choice 4e627e8d4cf4574b
