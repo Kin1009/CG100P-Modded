@@ -985,6 +985,27 @@ static void words_split(char const *q)
     snprintf(wq.q, sizeof wq.q, "%s", q);
 }
 static __attribute__((noinline)) int lang_score(int (*one)(int, char const *), int i, char const *q);
+/* a letter typed changes the search's last word only: what each of the others gave for a list's rows is kept (their words
+   stay as they are with one board). One list each, 256 rows; a score is kept 1 more, 255 as 254 (0: not known yet) */
+typedef struct { bool edx; int8_t at, was; char w[8][32]; uint8_t s[8][256]; } kept_t;
+static uint8_t keep(int v) { return v > 253 ? 254 : (uint8_t)(v + 1); }
+static int kept(uint8_t s) { return s == 254 ? 255 : s - 1; }
+static uint8_t *kept_score(kept_t *m, int i, char const *q)
+{
+    static uint8_t none;
+    if(i > 255 || strlen(q) > 31) { none = 0; return &none; }
+    if(m->edx != board()->edx) { memset(m, 0, sizeof *m); m->edx = board()->edx; }
+    int j = m->was;
+    for(int n = 0; n < 8 && strcmp(m->w[j], q); n++) j = (j + 1) % 8;
+    if(strcmp(m->w[j], q)) {
+        j = m->at;
+        m->at = (int8_t)((j + 1) % 8);
+        memset(m->s[j], 0, sizeof m->s[j]);
+        snprintf(m->w[j], sizeof m->w[j], "%s", q);
+    }
+    m->was = (int8_t)j;
+    return &m->s[j][i];
+}
 static int words_score(int (*one)(int, char const *), int i, char const *q)
 {
     int worst = -1, all = 0, hit = 0;
@@ -1542,8 +1563,11 @@ static int elem_score1(int n, char const *q)
 }
 static int const_score1(int i, char const *q)
 {
+    static kept_t m;
+    uint8_t *s = kept_score(&m, i, q);
     char const *l = hs_const_name(i);
-    return name_score(l, q[1] ? (int)strlen(l) : 0, hs_const_keys(i), q, false);     /* (one letter: a symbol, by its keys) */
+    if(!*s) *s = keep(name_score(l, q[1] ? (int)strlen(l) : 0, hs_const_keys(i), q, false));     /* (one letter: a symbol, by its keys) */
+    return kept(*s);
 }
 static int file_score1(int i, char const *q)
 {
@@ -1600,7 +1624,7 @@ static int lang_score(int (*one)(int, char const *), int i, char const *q)
    index (and is not a stem of one) is read as the nearest word that does, one letter off (two from 7
    letters), its first letter kept: CHIAN is CHAIN, STASTICS STATISTICS, HYPOTHISIS HYPOTHESIS, IORN IRON.
    The index's words are read where they are (no copy in RAM). */
-typedef struct { char w[32]; int n, stem; bool hit; int best; char to[32]; } typo_t;
+typedef struct { char w[32]; int n, stem; bool hit, done; int best; char to[32]; } typo_t;     /* (done: looked for already, for the letter before) */
 static typo_t *typo_w;
 static int typo_n;
 /* a[0..n) (lower case) and b[0..m) at most cap edits apart: a letter missing, one too many, two swapped, or (sub) one wrong */
@@ -1624,7 +1648,7 @@ static int typo_dist(char const *a, int n, char const *b, int m, int cap)
 static void typo_text(char const *s)
 {
     int open = 0;                           /* V110FMMECH: every word found in the index: nothing more to look for */
-    for(int k = 0; k < typo_n; k++) open += !typo_w[k].hit;
+    for(int k = 0; k < typo_n; k++) open += !typo_w[k].hit && !typo_w[k].done;
     if(!s || !open) return;
     for(char const *p = s; *p; ) {
         if(!word_char(*p)) { p++; continue; }
@@ -1633,7 +1657,7 @@ static void typo_text(char const *s)
         int dl = (int)(e - p);
         for(int k = 0; k < typo_n; k++) {
             typo_t *t = &typo_w[k];
-            if(t->hit || lower(*p) != lower(t->w[0])) continue;
+            if(t->hit || t->done || lower(*p) != lower(t->w[0])) continue;
             int qs = t->stem;
             if((dl >= t->n && same(p, t->w, t->n)) || (dl >= qs && same(p, t->w, qs) && stem_len(p, dl) == qs)) { t->hit = true; continue; }
             int cap = t->n >= 7 ? 2 : 1;
@@ -1757,7 +1781,14 @@ static void home_query(char const *q, char *out, int size)
         add_word(t, sizeof t, say);
     }
     /* the misspelt words */
-    typo_t tw[8];
+    static typo_t tw[8];
+    static int had;
+    static uint8_t of;                      /* (the board and the language they were looked for with) */
+    uint8_t now = (uint8_t)(board()->edx << 7 | lang_cur);
+    typo_t old[8];
+    int nold = of == now ? had : 0, fresh = 0;
+    memcpy(old, tw, sizeof old);
+    of = now;
     typo_w = tw;
     typo_n = 0;
     for(char const *p = t; typo_n < 8; ) {
@@ -1766,9 +1797,15 @@ static void home_query(char const *q, char *out, int size)
         typo_t *e = &tw[typo_n];
         bool alpha = k >= 4 && k < 32;
         for(int i = 0; i < k && alpha; i++) if(w[i] < 'a' || w[i] > 'z') alpha = false;
-        if(alpha && !stop_word(w)) { strcpy(e->w, w); e->n = k; e->stem = stem_len(w, k); e->hit = false; e->best = 99; e->to[0] = 0; typo_n++; }
+        if(!alpha || stop_word(w)) continue;
+        int o = 0;
+        while(o < nold && strcmp(old[o].w, w)) o++;
+        if(o < nold) { *e = old[o]; e->done = true; }
+        else { strcpy(e->w, w); e->n = k; e->stem = stem_len(w, k); e->hit = e->done = false; e->best = 99; e->to[0] = 0; fresh++; }
+        typo_n++;
     }
-    if(typo_n) typo_scan();
+    had = typo_n;
+    if(fresh) typo_scan();
     out[0] = 0;
     static char const filler[] = "possible satisfies satisfy determine deduce obtain suitable stay stays remain remains";     /* V110MATHS1: a question's, beside what it is about */
     int named = 0;
@@ -2307,8 +2344,11 @@ static char const *sci_name(int i, char const **keys)
 }
 static int sci_score1(int i, char const *q)
 {
-    char const *k, *l = sci_name(i, &k);
-    return strlen(q) < 2 ? 255 : name_score(l, (int)strlen(l), k, q, false);
+    static kept_t m;
+    if(strlen(q) < 2) return 255;
+    uint8_t *s = kept_score(&m, i, q);
+    if(!*s) { char const *k, *l = sci_name(i, &k); *s = keep(name_score(l, (int)strlen(l), k, q, false)); }
+    return kept(*s);
 }
 static bool one_out(char const *a, int n, char const *q)        /* one letter changed, missing, extra, or two swapped */
 {
@@ -2820,9 +2860,12 @@ again:
             /* V1SOLVE2: words that name nothing here but a type of Solve a Question (PULLEY, SECTOR, PROJECTILE:
                No Match before) list that type, every word of the search found in its words; a search that
                finds anything else is as before */
-            if(!n && strlen(qs) >= 3)
+            if(!n && strlen(qs) >= 3) {
+                uint8_t sc[XS_N];               /* (scored once, not once for each step) */
+                for(int t = 0; t < xs_shown(); t++) sc[t] = xs_here(t) ? (uint8_t)words_score(solve_exact1, t, qs) : 255;
                 for(int s = 0; s < MISS; s++)
-                    for(int t = 0; t < xs_shown(); t++) if(xs_here(t) && words_score(solve_exact1, t, qs) == s) found[n++] = (uint16_t)(SOLVE0 + t);
+                    for(int t = 0; t < xs_shown(); t++) if(sc[t] == s) found[n++] = (uint16_t)(SOLVE0 + t);
+            }
             if(home && *q) n = home_sci(q, found, n);
             if(keep >= 0) { sel = keep < n ? keep : n ? n - 1 : 0; top = keep_top; keep = -1; }    /* V110SEARCH: BACK to HOME's list */
         }
@@ -3066,17 +3109,27 @@ static char const *type_keys(int t)
     }
     return solve_keys[t];
 }
-static int solve_score1(int t, char const *q)
+/* the first letters of type t's words, and of its name's: worked out once, they stay as they are with one board */
+static uint32_t const *type_firsts(int t)
 {
-    static uint32_t first[XS_N][2];         /* (worked out once: the names and the key words stay as they are with one board) */
+    static uint32_t first[XS_N][2];
     static bool edx;
     if(edx != board()->edx) { memset(first, 0, sizeof first); edx = board()->edx; }
+    if(!first[t][1]) { first[t][0] = firsts(type_keys(t)); first[t][1] = firsts(xq_solve_name(t)); }
+    return first[t];
+}
+static int solve_score1(int t, char const *q)
+{
+    static kept_t m;
+    uint8_t *s = kept_score(&m, t, q);
+    if(*s) return kept(*s);
+    uint32_t const *first = type_firsts(t);
     char const *l = xq_solve_name(t), *k = type_keys(t);
-    if(!first[t][1]) { first[t][0] = firsts(k); first[t][1] = firsts(l); }
     uint32_t b = 1u << (*q & 31);
-    int v = first[t][0] & b ? find_in(k, (int)strlen(k), q, true) : 0;
-    int w = (first[t][1] & b) || !q[1] || !q[2] || !q[3] ? find_in(l, (int)strlen(l), q, false) : 0;
-    return w == 3 ? 0 : v >= 2 || w >= 2 ? 1 : v || w ? 5 : 255;
+    int v = first[0] & b ? find_in(k, (int)strlen(k), q, true) : 0;
+    int w = (first[1] & b) || !q[1] || !q[2] || !q[3] ? find_in(l, (int)strlen(l), q, false) : 0;
+    *s = keep(w == 3 ? 0 : v >= 2 || w >= 2 ? 1 : v || w ? 5 : 255);
+    return kept(*s);
 }
 /* V1SOLVE2: HOME's search, where nothing else matched: a type only by its whole words (PULLEY, SECTOR), not
    by a stem or a word's front (INTEGER is not INTEGRATE) */
@@ -3084,8 +3137,9 @@ static int solve_exact1(int t, char const *q)
 {
     char const *k[2] = { type_keys(t), xq_solve_name(t) };
     int ql = (int)strlen(q);
+    uint32_t const *first = type_firsts(t);
     for(int m = 0; m < 2; m++)
-        for(char const *s = k[m]; *s; ) {
+        for(char const *s = first[m] & 1u << (*q & 31) ? k[m] : ""; *s; ) {
             if(!word_char(*s)) { s++; continue; }
             char const *e = s;
             while(*e && word_char(*e)) e++;
