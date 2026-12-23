@@ -103,6 +103,15 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
             check('search %r finds %s' % (w, n), any(r.startswith(n) for r in tail), '-> %s' % tail)
         for (w, n), (_, _, _, tail) in zip(terms, ex.map(lambda x: search(None, x[0]), terms)):
             check('search %r: %s in the first three' % (w, n), any(r.startswith(n) for r in tail[:3]), '-> %s' % tail[:4])
+        # where the first science row is, with AQA and with Edexcel: in the first five, or right under maths rows that have every word (SCIWHOLE), or
+        # under those that Edexcel's own table puts first.
+        # Too low? Put the term's words side by side in its form's key words. (P VALUE: the sciences' search leaves single letters out)
+        def place(x):
+            log = sim(['CATALOG'] + ['DOT' if c == ' ' else LET[c] for c in x[0].upper()], SIM_SEARCHLOG='1', SIM_BOARD=x[1])[1]
+            m = re.findall(r'\nSCIWHOLE (\d+) (\d+)\nSCIENCE@(\d+)\|', log)
+            return x, [int(n) for n in m[-1]] if m else [0, 0, 999]
+        for (w, b), (whole, edx, at) in ex.map(place, [(w, b) for b in '01' for w in sorted({w for w, _ in terms + words}) if re.fullmatch('[A-Za-z ]+', w) and w != 'p value']):
+            check('search %r with %s: the sciences in sight' % (w, ('AQA', 'Edexcel')[int(b)]), at < 5 or at <= max(whole + 1, edx), '-> under %d rows; with every word %d, Edexcel\'s %d' % (at, whole, edx))
         a, b = (sim(['SQRT'] + ['DOWN'] * n, SIM_VANILLA='1')[0].stdout for n in (0, 2))
         f = forms[('Chemistry', 'Kc')]
         for k in (path(f)[:5], path(f)[:-1], path(f), path(f) + ['DOWN', '2', 'EXE']):
