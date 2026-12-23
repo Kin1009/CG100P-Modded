@@ -1,0 +1,155 @@
+mapped
+centre radius	Circle: Centre, Radius, Points	circle()  Circle: Centre, Radius	circle3()  Circle Through 3 Points
+express integral	integrate()  Integral \xe6\xbb	Partial Fractions  Question
+evaluate the model	Exponential Model  Question	linmodel()  Linearise a Model	Model: a Formula Given  Question	Further: Goodness of Fit, \xe6V\xe5\xc2	Further: Poisson Distribution
+contradiction	Show That  (Start, Target)
+maximum occurs	Stationary Points  Question	FMax(,,)  Function Maximum	maxX  X-Data Maximum	maxY  Y-Data Maximum	statpts()  Stationary Points
+area rhombus	Vectors: Points A, B, C  Question	Area  Equation	vtri()  Triangle From Vectors	Area Between  Question	Triangle: Sine, Cosine Rule
+rate	derates()  Form DE: Linked Rates	Connected Rates of Change	Model: a Formula Given  Question	Further: dx/dt and dy/dt	Further: Poisson Distribution
+verify intersect	verify()  Verify Identity	Lines and Points  Equation	Simultaneous (Curves)  Equation	Further: Three Planes  Question	Further: 3D Lines and Planes
+first term common difference	Arithmetic Series  Formula Solver
+solve sin	Trig Solve  Equation	Trig Equation  Question
+minimum surface area	Largest or Smallest: Area, Volume
+coordinate axes	Lines and Points  Equation
+sequence of terms	Arithmetic Series  Formula Solver	Geometric Series  Formula Solver	Sequence Behaviour  Recursion	Further: Induction, Sequence	Recursion
+log	logcombine()  Combine Logs	log()	logab(,)	linmodel()  Linearise a Model	vpgram()  Parallelogram Corner
+lie interval	Sign Change  Equation	Root: Sign Change, Iteration
+expansion	Binomial  Expansions	Binomial Expansion  Question	Further: Maclaurin Series
+wheel
+function defined	inverse()  Inverse Function	F Result  Function Table Result	FMax(,,)  Function Maximum	FMin(,,)  Function Minimum	compose()  Composite gf(x)
+find range	fnrange()  Domain and Range	inverse()  Inverse Function	compose()  Composite gf(x)	pcart()  Parametric to Cartesian	Range  Graph Solve
+at least one stationary	Stationary Points  Question	leastn()  Least n (At Least One)	At least 1 = 1 - P(none); same type	statpts()  Stationary Points	Remainder Exponentiation
+parallel vector	vpar()  Parallel Vectors: Find k	vmeet()  Lines Meet?	Further: 3D Lines and Planes	Further: Vector Product u\xa9v	Further: Motion with Vectors
+limit volume	limit()  Limit	Lower  Confidence Int Lower Limit	Upper  Confidence Int Upper Limit	firstp()  First Principles	Connected Rates of Change
+angle radians	Angle  Calculate Settings	Arc and Sector  Question
+points satisfy	Lines and Points  Equation	Fixed-Point Iteration  Equation	statpts()  Stationary Points	vplane()  Plane Through 3 Points	circle3()  Circle Through 3 Points
+solutions	Further: Differential Equation
+equation of tangent	Tangent and Normal  Question	Tangent to y=f(x)	Tangent: parametric curve	Circle: Centre, Radius, Points
+composite	compose()  Composite gf(x)	Composite gf(x)  Function tab	Further: Centre of Mass, Parts
+three terms geometric	Geometric Series  Formula Solver
+linear relationship	linmodel()  Linearise a Model	simult()  Simultaneous Equations	Simultaneous  Equation	Further: Differential Equation	Further: Total of Normal Values
+use model	Exponential Model  Question	linmodel()  Linearise a Model	Model: a Formula Given  Question	Integration by Substitution	Further: Goodness of Fit, \xe6V\xe5\xc2
+prove odd	Show That  (Start, Target)	nproof()  Proof: Odd, Even	verify()  Verify Identity	Further: Induction, Divisible	Further: Induction, Sum  Question
+suitable interval	Trig Solve  Equation	Sign Change  Equation	fnrange()  Domain and Range	Trig Equation  Question	Root: Sign Change, Iteration
+roots of equation	solve()  Solve Exact	pcart()  Parametric to Cartesian	SolveN()  Solve Equation (SolveN)	Tangent to y=f(x)	Further: Complex Equation
+passes through	Circle: Centre, Radius, Points	vplane()  Plane Through 3 Points	circle3()  Circle Through 3 Points	Further: Horizontal Circle
+dy dx	diff()  dy/dx: Differentiate	dsolve()  Solve dy/dx = ...	implicit()  Implicit dy/dx	paramdiff()  Parametric dy/dx	gradpt()  Point With Gradient k
+maximum sum	Stationary Points  Question	Mean, SD from sums	sumseries()  Series Sum	Arithmetic Series  Formula Solver	Geometric Series  Formula Solver
+inversely proportional	Normal Distribution  Question	inverse()  Inverse Function	minv()  Inverse (Letters)	deprop()  Form DE: Proportional	Inverse Binomial Cumulative Dist
+range of values	fnrange()  Domain and Range	inverse()  Inverse Function	compose()  Composite gf(x)	pcart()  Parametric to Cartesian	Range  Graph Solve
+integration	integrate()  Integral \xe6\xbb	By Parts  Integration	By Substitution  Integration	\xe6\xbb(,,)  Integration (\xe6\xbb)	parea()  Parametric Area
+factor constant	factor()  Factorize	factorthm()  Factor Theorem	!  Factorial (!)	GCD(,)  GCD
+decreasing	Stationary Points  Question	Sequence Behaviour  Recursion	Connected Rates of Change
+intersects distinct	Lines and Points  Equation	Simultaneous (Curves)  Equation	Further: Three Planes  Question	Further: 3D Lines and Planes	Further: Projectile, Trajectory
+functions defined	inverse()  Inverse Function	F Result  Function Table Result	FMax(,,)  Function Maximum	FMin(,,)  Function Minimum	compose()  Composite gf(x)
+infinity geometric	Geometric Series  Formula Solver	Further: Series C+\x7fPS  Question
+maximum number	Stationary Points  Question	FMax(,,)  Function Maximum	maxX  X-Data Maximum	maxY  Y-Data Maximum	Ran#  Random Number (0 to 1)
+positive	Vectors: Points A, B, C  Question	Further: Motion with Vectors
+month repay	Compound Interest  Financial	Amortization  Financial
+approximate value	Small Angles  Expansions	Binomial Expansion  Question	Root: Sign Change, Iteration	Percentage Error  Question
+prove that	Show That  (Start, Target)	verify()  Verify Identity	Further: Induction, Divisible	Further: Induction, Sum  Question	Further: Induction, Matrix
+limitation	Exponential Model  Question	limit()  Limit	Lower  Confidence Int Lower Limit	Upper  Confidence Int Upper Limit	firstp()  First Principles
+greatest height	fnrange()  Domain and Range	R sin(x+\xe6@), Max and Min  Question	Largest or Smallest: Area, Volume	Projectiles  Question	Further: Bounce, Wall or Floor
+straight line graph	Constant Acceleration  Question	Lines and Points  Equation	linmodel()  Linearise a Model	Graph&Table	Conic Graphs
+estimate population	Further: Confidence Interval
+random variable	dtable()  Discrete Table E, Var	cpdf()  Continuous pdf E, Var	Discrete  Distribution	Further: Total of Normal Values	Further: pdf f(x), cdf F(x)
+mean standard deviation	Mean, SD, quartiles  1-Variable	Mean, SD from sums	Normal Distribution  Question	Mean, SD, Outliers, Compare	Further: Poisson Distribution
+accepted
+statistics calculate	Calculate	Statistics	Days Calculation  Financial	Bond Calculation  Financial	Further: r and Regression Line
+hypothesis	Hypothesis Test	binomtest()  Binomial Test	Binomial Hypothesis Test	Normal Hypothesis Test  Question	Correlation Hypothesis Test
+level of significance	Hypothesis Test	Binomial Hypothesis Test	Normal Hypothesis Test  Question	Further: t Test, Wilcoxon Test
+complete venn	Venn Diagram: Three Sets	\xe6\xc4 \xe6\xc3 ' |  Venn symbols	compsq()  Complete Square	circle()  Circle: Centre, Radius	Conditional Probability  Question
+scatter diagram	Further: r and Regression Line	Further: Estimate from a Line	Further: Explain, Comment
+associated probabilities	Two-Way Table: Probability	Further: Matrices  Question
+condition needed	Conditional: P(A given B)	Conditional Probability  Question	Two-Way Table: Probability
+cleaned
+claim mean	Normal Hypothesis Test  Question
+spinner distribution	Further: Uniform Distribution
+use integration	Integration by Substitution
+number of days	Days Calculation  Financial	Ran#  Random Number (0 to 1)	Random Number (Binomial)	Random Number (Normal)	Histogram: number from a to b
+interpret gradient	Lines and Points  Equation	gradpt()  Point With Gradient k	diff()  dy/dx: Differentiate	paramdiff()  Parametric dy/dx	linmodel()  Linearise a Model
+incorrect variable	Mean, SD, quartiles  1-Variable	1-Variable: frequencies in List 2	dtable()  Discrete Table E, Var	cpdf()  Continuous pdf E, Var	Discrete  Distribution
+height distributed	Normal Distribution  Question	Normal  Distribution	Binomial  Distribution	Distribution	\xe6V\xe5\xc2 Cumulative Distribution
+random variable normal	Tangent to y=f(x)	Tangent: parametric curve	Further: Total of Normal Values
+particle velocity	Constant Acceleration  Question	Variable Acceleration  Question	Further: Motion with Vectors	Further: Variable Force  Question
+particle position	Further: Motion with Vectors
+down plane	Further: Projectile on a Slope
+uniform rod	Moments  Question	Further: Centre of Mass, Parts	Further: Rod or Prism, Rough Wall	Further: Rod, Peg or Hinge
+rod ground	Further: Rod, Peg or Hinge
+gravity	Standard gravity  Constants	Further: Centre of Mass, Parts	Further: Projectile, Trajectory
+constant acceleration	Constant Acceleration  Question
+perpendicular	Lines and Points  Equation	Geometry	Further: Argand Diagram, Loci	Further: 3D Lines and Planes	Further: Vector Product u\xa9v
+height ball	Projectiles  Question	Further: Bounce, Wall or Floor
+resultant rod	Further: Rod, Peg or Hinge
+race
+direction	Forces as Vectors: F=ma  Question	Further: Collision in a Line	Further: Forces at a Point	Further: Motion with Vectors
+peg	Further: Rod, Peg or Hinge	Connected Particles: Pulley
+carbon dating	Carbon (C, 6)  Periodic Table	Days Calculation  Financial
+reflection	transf()  Name a Transformation	Geometry	Further: Matrices  Question
+equation of circle	Circle: Centre, Radius, Points	circle3()  Circle Through 3 Points	Circle, Inequality  Function tab	Tangent to y=f(x)
+oscillates	Sequence Behaviour  Recursion	Further: Springs, Elastic Strings	Further: Simple Harmonic Motion
+light inextensible string	Further: Explain, Mechanics	Connected Particles: Pulley	Further: Blocks, String and Pulley	Further: Horizontal Circle	Further: Vertical Circle  Question
+quota sample	Sampling methods
+box plot	Box plot: min, Q1, Med, Q3, max
+discriminant	Polynomial  Equation
+gradient of curve	implicit()  Implicit dy/dx	Tangent to y=f(x)	Tangent: parametric curve	Stationary Points  Question	Tangent and Normal  Question
+area between curves	Area Between  Question	Tangent to y=f(x)	Tangent: parametric curve
+converges to root	Fixed-Point Iteration  Equation
+area segment	Arc and Sector  Question
+harmonic form	rform()  Harmonic Form: Rcos, Rsin	R sin(x+\xe6@), Max and Min  Question	R Form  Calculate TOOLS
+first term ratio	Geometric Series  Formula Solver
+counter example	cexample()  Counter-Example	Picked at Random: Two or More
+suvat	Constant Acceleration  Question
+stationary train	Stationary Points  Question	statpts()  Stationary Points	Implicit Curve  Question	Parametric Curve  Question	Gradient from First Principles
+displacement	Constant Acceleration  Question	Variable Acceleration  Question	Further: Motion with Vectors
+about to slip
+about to tilt	Further: Slide or Topple  Question
+resultant of forces	Forces as Vectors: F=ma  Question	Free Body  Formula Solver	Further: Forces at a Point	Further: Rod, Peg or Hinge
+cliff
+reject
+without replacement	Picked at Random: Two or More	2+ picks without replacement
+continuity correction	Correlation Hypothesis Test	Correlation r (pmcc)	r  Correlation Coefficient	Further: r and Regression Line	Further: Spearman's Rank Test
+heathrow
+extrapolation	Further: Estimate from a Line
+take logs	log()	logcombine()  Combine Logs	linmodel()  Linearise a Model	Exponential Model  Question	Further: Discrete X: E, Var
+separate variables	Differential Equation  Question	Differential Equation  Equation
+binomial series	Binomial Distribution  Question	Binomial  Expansions	Binomial  Distribution	seriesx()  Series: Known Results	Binomial Cumulative Dist
+solve inequality	solve()  Solve Exact	Solve(,)	SolveN()  Solve Equation (SolveN)	Solver  Equation	Formula Solver  Equation TOOLS
+parachutist
+up the plane	Further: Projectile on a Slope
+ladder against wall	Further: Rod or Prism, Rough Wall	Further: Bounce, Wall or Floor	Further: Power, P=Fv  Question	Further: Work and Energy	Further: Variable Force  Question
+kicked	Further: Impulse and Momentum
+caravan
+bias	Further: Explain, Comment
+probability success	rth()  r-th Success on Trial n	Binomial Distribution  Question	Further: First or rth Success
+suspects
+circles overlap	Circle: Centre, Radius, Points	circle()  Circle: Centre, Radius	circle3()  Circle Through 3 Points	Circle, Inequality  Function tab	Arc and Sector  Question
+cloud cover
+radioactive decay	Exponential Model  Question	deprop()  Form DE: Proportional	Compound Interest  Financial
+rate of cooling	Connected Rates of Change	derates()  Form DE: Linked Rates	Model: a Formula Given  Question	Further: dx/dt and dy/dt	Further: Poisson Distribution
+open top box	Box plot: min, Q1, Med, Q3, max	Open a CSV  My files	Binomial  Distribution	Largest or Smallest: Area, Volume	Picked at Random: Two or More
+line touches circle	Circle: Centre, Radius, Points	Lines and Points  Equation	circle()  Circle: Centre, Radius	circle3()  Circle Through 3 Points	3D Line  3D Graph
+show root lies	Sign Change  Equation	Root: Sign Change, Iteration
+point where gradient zero	Tangent and Normal  Question	Lines and Points  Equation	gradpt()  Point With Gradient k	Fixed-Point Iteration  Equation	statpts()  Stationary Points
+prize money
+multiple of	expand()  Expand	vpar()  Parallel Vectors: Find k	nproof()  Proof: Odd, Even	LCM(,)  LCM	Further: Induction, Divisible
+exact values	Range  Graph Solve	Further: Integral, Mean, Volume
+ratio of lengths	rationalise()  Rationalise	Geometric Series  Formula Solver	vmag()  Magnitude, Unit Vector	vratio()  Divide AB in m:n	Triangle: Sine, Cosine Rule
+strong
+rhombus	Further: Matrices  Question	Further: Forces and a Couple
+normal	Normal  Distribution	Norm()  Vector Norm	Normal: Find x, P, \xe6K or \xe6Q	Normal: Find \xe6K and \xe6Q	=, \x11: Normal TOOLS
+month
+explain	Further: Explain, Comment	Further: Explain, Mechanics
+model	Exponential Model  Question	linmodel()  Linearise a Model	Model: a Formula Given  Question	Further: Goodness of Fit, \xe6V\xe5\xc2	Further: Poisson Distribution
+solve	solve()  Solve Exact	Solve(,)	SolveN()  Solve Equation (SolveN)	Solver  Equation	Formula Solver  Equation TOOLS
+range	fnrange()  Domain and Range	inverse()  Inverse Function	compose()  Composite gf(x)	pcart()  Parametric to Cartesian	Range  Graph Solve
+parallel	Lines and Points  Equation	Further: Matrices  Question	Further: 3D Lines and Planes	Further: Vector Product u\xa9v	Further: Motion with Vectors
+speed	Speed of light  Constants	Power Mode  Power Properties	Constant Acceleration  Question	Further: Collision in a Line	Further: Power, P=Fv  Question
+maximum	FMax(,,)  Function Maximum	maxX  X-Data Maximum	maxY  Y-Data Maximum	statpts()  Stationary Points	Stationary Points  Question
+test	Hypothesis Test	Binomial Test  Statistics	1-Sample Z Test  Statistics	binomtest()  Binomial Test	Binomial Hypothesis Test
+assumption	Further: Explain, Mechanics	Binomial  Distribution	Further: Explain, Comment
+venn diagram	Venn Diagram: Three Sets	\xe6\xc4 \xe6\xc3 ' |  Venn symbols
+two way table	Two-Way Table: Probability
+coefficient of friction	Forces on a Slope  Question	Further: Work and Energy	Further: Blocks, String and Pulley	Further: Rod or Prism, Rough Wall	Further: Rod, Peg or Hinge
+car on a rough road	Forces on a Slope  Question	pcart()  Parametric to Cartesian	Connected Particles: Pulley	Further: Horizontal Circle	Large Data Set: Cars  Question
+shaded region	Area  Equation	Area Between  Question	Further: Argand Diagram, Loci
