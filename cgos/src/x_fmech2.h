@@ -49,15 +49,6 @@ static cx whole_frac(cx v)
     if(isnumv(v) && c_type(v) == C_ADD) { cx w = nice(v); if(w && !cas_error) return w; cas_error = 0; }     /* with e in it: one fraction */
     return flat(v);
 }
-static void com_ans(char const *l, cx v)
-{
-    if(isnumv(v)) {
-        int64_t p, q;
-        fw("%s", v);
-        if(c_rational(v, &p, &q) || !has_fn(v)) sv(plab(l), v); else ans_num(l, fval(v), "");
-    }
-    else S->value(plab(l), whole_frac(v));
-}
 /* hung from p: G is straight below it */
 static void hung(cx const *p, cx const *g)
 {
@@ -334,6 +325,8 @@ static bool t_mcomc(A, uint8_t const *ch)
         next_part();
     }
     head("Centre of mass");
+    if(!kind && !f[1] && !a[7][0] && c_is(sm(c_add(lo, hi)), 0) && c_is(sm(c_sub(c_sub(f[0], low), cas_subst(c_sub(f[0], low), S_X, c_neg(c_sym(S_X))))), 0)) fl("It is symmetrical about the y-axis, so " XBAR " = 0");
+    cas_error = 0;
     cx G[2] = { 0, 0 };
     for(int j = 0; j < (kind ? 1 : 2); j++) {
         char const *b = kind == 2 || j ? YBAR : XBAR;
@@ -439,23 +432,66 @@ static bool mpt_weight(cx f, int *W)
 }
 static bool t_mpt(A)
 {
-    int W = -1;
+    int W = -1, wm = -1, wl_ = 12;
     bool ok = true;
     double F[4], D[4], sx = 0, sy = 0;
-    int n = 0, us = 0, ud = 0, is[4], id[4], tot = 0, em = 0;
+    int us = 0, ud = 0, is[4], id[4], tot = 0, em = 0;
     for(int i = 0; i < 8; i++) em += !a[i][0] && (i < 6 || a[i ^ 1][0]);   /* two empty: a letter is a given size */
     for(int i = 0; i < 4; i++) {
         F[i] = D[i] = NAN;
         if(!a[2 * i][0] && !a[2 * i + 1][0]) { if(i < 3) { us++; ud++; is[us - 1] = id[ud - 1] = i; } else F[i] = D[i] = 0; continue; }
         cx f = fe(a, 2 * i, &ok), d = fe(a, 2 * i + 1, &ok);
         if(!ok) return false;
+        if(d && c_type(d) == C_LIST) {      /* along (0.8,-0.6): a direction read off a diagram's lengths */
+            if(c_n(d) != 2 || !isnumv(c_arg(d, 0)) || !isnumv(c_arg(d, 1))) return fail("Syntax ERROR", "Direction: an angle, or (0.8,-0.6)", 2 * i + 1);
+            d = c_flt(dg(atan2(fval(c_arg(d, 1)), fval(c_arg(d, 0)))));
+            char q[60], n1[16];
+            num(fval(d) < 0 ? fval(d) + 360 : fval(d), 5, n1, sizeof n1);
+            snprintf(q, sizeof q, "Direction %d: %s" DEG, i + 1, n1);
+            fl(q);
+        }
+        if(f && !isnumv(f) && em < 2 && wm < 0 && !c_free_of(f, SG) && c_type(f) == C_MUL) {      /* a weight Mg with the mass to find */
+            cx r = sm(c_div(f, c_sym(SG)));
+            if(c_type(r) == C_SYM) { wm = i; wl_ = c_kind(r); f = 0; }
+        }
+        if(wm == i) F[i] = NAN;
         if(f) { F[i] = fval(f); if(!isfinite(F[i])) { if(em >= 2 && mpt_weight(f, &W)) { F[i] = fval(cas_subst(f, W, c_int(1))); if(c_type(f) != C_SYM && !isfinite(F[i])) return fail("Syntax ERROR", "A number, or empty to find it", 2 * i); } else if(c_type(f) == C_SYM) F[i] = NAN; else return fail("Syntax ERROR", "A number, or empty to find it", 2 * i); } }
         if(d) { D[i] = fval(d); if(!isfinite(D[i])) { if(c_type(d) == C_SYM) D[i] = NAN; else return fail("Syntax ERROR", "A number, or empty to find it", 2 * i + 1); } }
         if(isnan(F[i])) is[us++] = i;
         if(isnan(D[i])) id[ud++] = i;
-        n++;
     }
     tot = us + ud;
+    if(tot == 1 && us == 1 && !isnan(D[is[0]])) {     /* one size to find: the others balance across it */
+        double k = M_PI / 180, c = cos(D[is[0]] * k), s = sin(D[is[0]] * k), al = 0, ac = 0, bg = 0;
+        char t[200], b1[40], b2[40];
+        head("In equilibrium: resolve along that force");
+        int m = 0;
+        for(int i = 0; i < 4; i++) if(i != is[0] && !(F[i] == 0 && D[i] == 0)) {
+            double q = (D[i] - D[is[0]]) * k;
+            al += F[i] * cos(q); ac += F[i] * sin(q); bg += fabs(F[i]);
+            num(F[i], 5, b1, sizeof b1); num(fabs(fmod(D[i] - D[is[0]] + 540, 360) - 180), 5, b2, sizeof b2);
+            m += snprintf(t + m, sizeof t - m, "%s%s cos %s" DEG, m ? "+" : "", b1, b2);
+        }
+        (void)c; (void)s;
+        if(fabs(ac) > 1e-3 * bg || !m) return fail("Math ERROR", "These can't be in equilibrium", 0);
+        snprintf(t + m, sizeof t - m, "+F%d = 0", is[0] + 1);
+        fl(t);
+        fl("(each angle is from the direction of the force to find)");
+        num(-al, 6, b1, sizeof b1);
+        snprintf(t, sizeof t, "F%d = %s N", is[0] + 1, b1);
+        fl(t);
+        snprintf(t, sizeof t, "F%d=", is[0] + 1);
+        ans_num(t, -al, "N");
+        if(wm == is[0]) {
+            m_g = c_rat(49, 5);
+            char nm[8];
+            sym_name(wl_, nm);
+            fw(R0 "g = " R1 ", so " R0 " = " R1 "\xb9" R2 " = " R3, c_sym(wl_), dn(c_flt(-al)), dn(m_g), dn(c_flt(-al / 9.8)));
+            snprintf(t, sizeof t, "%s=", nm);
+            ans_num(t, -al / 9.8, "kg");
+        }
+        return true;
+    }
     if(tot && tot != 2) return fail("Missing Value", "Leave two empty: the sizes or\ndirections to find", 0);
     double k = M_PI / 180;
     char wl[12] = "", un[14] = " N";
@@ -765,6 +801,22 @@ static bool t_mrod(A, uint8_t const *ch)
         av("R=", o[0], "N"); av("S=", o[1], "N"); av("F=", o[2], "N");
         fw(MU " " GE " F\xb9R = " R0, dn(mu));
         av("Least " MU "=", mu, "");
+        if(lx && c_type(lx) == C_SYM && isnumv(L) && !c_free_of(mu, c_kind(lx))) {      /* the load anywhere on it: the worst place */
+            cx k1 = sm(cas_diff(mu, c_kind(lx)));
+            if(isnumv(k1) && !cas_error) {
+                bool in = fval(k1) > 0;
+                next_part();
+                head("The load anywhere on it");
+                fw(in ? "F increases as " R0 " increases: everything else in it is constant" : "F decreases as " R0 " increases: everything else in it is constant", lx);
+                cx at = in ? L : c_int(0), F_ = sm(cas_subst(o[2], c_kind(lx), at)), m_ = sm(cas_subst(mu, c_kind(lx), at));
+                fw("The worst is " R0 " = " R1 ": F = " R2, lx, at, dn(F_));
+                fw("F " LE " " MU "R: " R0 " " LE " " R1 MU, dn(F_), dn(o[0]));
+                fw(MU " " GE " " R0, dn(m_));
+                av("Greatest F=", F_, "N");
+                fa(plab("Never slips: "), MU " " GE " " R0, dn(m_));
+            }
+            cas_error = 0;
+        }
         if(isnumv(o[0]) && isnumv(o[2])) av("Contact force at A=", c_sqrt(sm(c_add(c_mul(o[0], o[0]), c_mul(o[2], o[2])))), "N");
         return !cas_error;
     }
@@ -1567,7 +1619,7 @@ static bool t_msay(uint8_t const *ch)
 {
     static struct { char const *h, *l[3]; } const say[] = {
         { "Improve the model", { "Give the rope (string) a mass, or let it stretch", "Give the blocks or the ball their real size, not a particle", "Include friction at the pulley, or use a more accurate g" } },
-        { "Smooth spheres: why along the line of centres", { "The spheres are smooth, so there is no friction between them: the impulse is at right angles to the surfaces that touch, along the line of centres", NULL, NULL } },
+        { "Smooth spheres: why along the line of centres", { "The spheres are smooth, so there is no friction between them: the impulse is at right angles to the surfaces that touch, along the line of centres. So neither sphere's speed at right angles to that line changes", NULL, NULL } },
         { "Particle", { "Its size is ignored, so all its weight acts at one point", "It does not turn or spin, and there is no air resistance", NULL } },
         { "Light string or rod", { "It has no mass, so the tension is the same all along it", NULL, NULL } },
         { "Inextensible string", { "It does not stretch, so both ends have the same speed and the same size of acceleration", NULL, NULL } },
@@ -1684,6 +1736,7 @@ static bool t_fmech1(int t, A, uint8_t const *ch)
     case XS_MVF: return t_mvf(a, ch);
     case XS_MPEG: return t_mpeg(a, ch);
     case XS_MAIR: return t_mair(a);
+    case XS_MTRJ: return t_mtrj(a);
     case XS_MSAY: return t_msay(ch);
     }
     return fail("Math ERROR", NULL, -1);

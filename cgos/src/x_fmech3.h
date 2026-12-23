@@ -352,3 +352,116 @@ static bool mshm_box(cx m, cx A_, cx w, cx P)
     if(isfinite(lv) && P) { fl(lv >= 0 ? "Here R is never below 0, so it stays on" : "Here R would be below 0, so it leaves the platform"); answer_text(plab(lv >= 0 ? "It stays on the platform" : "It leaves the platform")); }
     return !cas_error;
 }
+
+//--- Equation of the trajectory, and which points can be reached -----------------------------
+
+static bool t_mtrj(A)
+{
+    bool ok = true;
+    cx U = fe(a, 0, &ok), X = fe(a, 3, &ok), Y = fe(a, 4, &ok), R = fe(a, 5, &ok);
+    ang_t al;
+    bool ha = ang_of(a, 1, AL, &al, &ok);
+    g_of(a[2], 2, &ok);
+    if(!ok) return false;
+    if(!X != !Y) return fail("Missing Value", "Fill in both x and y", X ? 4 : 3);
+    static char const *const sn[] = { "tan " AL };
+    cx x = c_sym(S_X), one = c_int(1), two = c_int(2), g = m_gt ? m_g : gf(G_());
+    char t[160];
+    slots(sn, 1);
+    if(!U && X) {                           /* the slowest throw that reaches it */
+        head("The least speed to reach it");
+        fl("On the edge of what it can reach:");
+        fw("y = " FRA("U" SQ, "2g") "-" FRA("gx" SQ, "2U" SQ));
+        fw("So U" SQ " = g(y+" RT("x" SQ "+y" SQ) ")");
+        cx u2 = sm(c_mul(g, c_add(Y, rt(sm(c_add(c_mul(X, X), c_mul(Y, Y)))))));
+        cx v = rt(u2);
+        fw("U = " R0, dn(v));
+        av("Least U=", v, "m/s");
+        cx tt = sm(c_div(c_mul(v, v), c_mul(g, X)));
+        if(isnumv(tt)) { fw("tan " AL " = U" SQ "\xb9(gx) = " R0, dn(tt)); ans_num("at " AL "=", dg(atan(fval(tt))), DEG); }
+        return !cas_error;
+    }
+    if(!U) U = c_sym(20);
+    cx k = sm(c_div(c_mul(two, c_mul(U, U)), g));        /* 2U^2/g */
+    head("Equation of the trajectory");
+    if(ha) snprintf(t, sizeof t, "Across: x = " R0 " cos %s" TMS "t", al.txt); else snprintf(t, sizeof t, "Across: x = " R0 " cos " AL TMS "t");
+    fw(t, U);
+    if(ha) snprintf(t, sizeof t, "Up: y = " R0 " sin %s" TMS "t-" HALF TMS R1 "t" SQ, al.txt); else snprintf(t, sizeof t, "Up: y = " R0 " sin " AL TMS "t-" HALF TMS R1 "t" SQ);
+    fw(t, U, dn(g));
+    snprintf(t, sizeof t, "From the first: t = " FRA("x", R0 " cos %s"), ha ? al.txt : AL);
+    fw(t, U);
+    if(ha) {
+        cx yy = sm(c_sub(c_mul(x, al.t), c_div(c_mul(x, x), c_mul(k, c_mul(al.c, al.c)))));
+        snprintf(t, sizeof t, "y = x tan %s-" FRA(R0 "x" SQ, "2" TMS R1 TMS "cos" SQ "%s"), al.txt, al.txt);
+        fw(t, dn(g), sq(U));
+        fw("y = " R0, yy);
+        fa(plab("y="), R0, yy);
+        cx tp = sm(c_mul(c_mul(k, al.s), al.c));
+        next_part();
+        head("Range and greatest height");
+        fw("y = 0: x = " R0, dn(tp));
+        av("Range=", tp, "m");
+        cx H = sm(c_div(c_mul(k, c_mul(al.s, al.s)), c_int(4)));
+        fw("Half way, x = " R0 ": y = " R1, dn(sm(c_div(tp, two))), dn(H));
+        av("Greatest height=", H, "m");
+        if(X) {
+            cx yx = sm(cas_subst(yy, S_X, X));
+            next_part();
+            head("At that x");
+            fw("x = " R0 ": y = " R1, dn(X), dn(yx));
+            av("Height there=", yx, "m");
+            double d = fval(yx) - fval(Y);
+            if(isfinite(d)) { fw(fabs(d) < 1e-9 ? "It goes through the point" : d > 0 ? "It passes " R0 " m above the point" : "It passes " R0 " m below the point", dn(c_flt(fabs(d)))); answer_text(plab(fabs(d) < 1e-9 ? "It goes through the point" : d > 0 ? "It passes above the point" : "It passes below the point")); }
+        }
+        return !cas_error;
+    }
+    fw("y = x tan " AL "-" FRA(R0 "x" SQ, "2" TMS R1 TMS "cos" SQ AL), dn(g), sq(U));
+    fw("1\xb9" "cos" SQ AL " = 1+tan" SQ AL " and 2" TMS R0 "\xb9" R1 " = " R2 ":", sq(U), dn(g), k);
+    fw("y = x tan " AL "-" FRA("x" SQ, R0) "(1+tan" SQ AL ")", k);
+    fa(plab("y=x tan " AL "-"), FRA("x" SQ, R0) "(1+tan" SQ AL ")", k);
+    fw(TMS " " R0 "\xb9x" SQ ":", k);
+    char const *q0 = "tan" SQ AL "-" FRA(R0, "x") "tan " AL "+" FRA(R0 "y", "x" SQ) "+1 = 0";
+    fw(q0, k);
+    fa(plab(""), q0, k);
+    next_part();
+    head("Which points it can reach");
+    fl("A quadratic in tan " AL ". Real roots when b" SQ "-4ac " GE " 0:");
+    fw("(" FRA(R0, "x") ")" SQ "-4(" FRA(R0 "y", "x" SQ) "+1) " GE " 0", k);
+    cx h = sm(c_div(k, c_int(4))), edge = sm(c_sub(h, c_div(c_mul(x, x), k)));
+    fw(TMS " x" SQ "\xb9(4" TMS R0 "): y " LE " " R1, k, edge);
+    fa(plab("Edge: "), "y=" R0, edge);
+    fw("y < " R0 ": two values of tan " AL ", two angles reach it", edge);
+    fw("y = " R0 ": one value, just one angle reaches it", edge);
+    fw("y > " R0 ": no real root, it can't get there", edge);
+    answer_text(plab("Under the curve: two angles"));
+    answer_text(plab("On the curve: one angle"));
+    answer_text(plab("Above the curve: out of reach"));
+    next_part();
+    head("Greatest range on level ground");
+    cx mr = sm(c_div(k, two));
+    fw("y = 0 on the edge: x" SQ " = " R0 TMS R1 ", x = " R2, k, h, mr);
+    fl("At " AL " = 45" DEG);
+    if(isnumv(mr)) av("Greatest range=", mr, "m"); else sv(plab("Greatest range="), mr);
+    if(R && isnumv(mr) && isnumv(R)) {
+        bool can = fval(R) <= fval(mr) + 1e-9;
+        fw(can ? R0 " " LE " " R1 ", so it can reach " R0 " m" : R0 " > " R1 ", so it can't reach " R0 " m", dn(R), dn(mr));
+        answer_text(plab(can ? "Yes: it can reach that far" : "No: it can't reach that far"));
+    }
+    if(X) {
+        next_part();
+        head("The angles that reach that point");
+        fw("x = " R0 ", y = " R1 ":", dn(X), dn(Y));
+        cx b = sm(c_div(k, X)), c = sm(c_add(c_div(c_mul(k, Y), c_mul(X, X)), one));
+        fw("tan" SQ AL "-" R0 " tan " AL "+" R1 " = 0", dn(b), dn(c));
+        double B = fval(b), D = B * B - 4 * fval(c);
+        if(!isfinite(D)) return !cas_error;
+        if(D < -1e-9) { fl("b" SQ "-4ac < 0: no angle reaches it"); answer_text(plab("No angle reaches it")); return true; }
+        D = D < 0 ? 0 : sqrt(D);
+        for(int i = 0; i < (D > 0 ? 2 : 1); i++) {
+            double v = (B + (i ? D : -D)) / 2;
+            fw("tan " AL " = " R0 ", " AL " = " R1 DEG, dn(c_flt(v)), dn(c_flt(dg(atan(v)))));
+            ans_num(i ? "or " AL "=" : AL "=", dg(atan(v)), DEG);
+        }
+    }
+    return !cas_error;
+}

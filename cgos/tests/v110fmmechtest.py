@@ -177,13 +177,13 @@ Q = [
      ["Greatest speed=17.44225365", "Speed at the end=15.15235674"]),
     ("Nov20 dropped", "0 SQUARE RPAR XTT MUL DIV COS SQRT DOT MUL DIV 6 COS 8 COMMA EXE 7 5 EXE 3 EXE 0 DOT 5 EXE DOWN DOWN DOWN EXE DOWN DOWN DOWN EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN EXE",
      ["Greatest extension=1.298005445 m", "Greatest speed=7.792355228 m/s"]),
-    ("Nov20 bounces", "0 FRAC 9 1 8 SQRT SQUARE EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN 7 8 DOT 4 EXE DOWN DOWN 6 EXE DOWN EXE",
+    ("Nov20 bounces", "0 FRAC 9 1 8 SQRT SQUARE EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN 7 8 DOT 4 EXE DOWN DOWN 6 EXE DOWN DOWN EXE",
      ["e=0.2", "Speed after=7.84 m/s"]),
     ("Nov20 slope spring", "0 SQUARE RPAR XTT MUL DIV COS SQRT DOT MUL DIV 6 COS 8 COMMA EXE 3 ALPHA 7 ALPHA COMMA EXE 6 ALPHA XTT EXE ALPHA 7 EXE DOWN DOWN DOWN EXE DOWN EXE DOWN DOWN DOWN DOWN DOWN 3 0 EXE 2 ALPHA XTT EXE DOWN EXE",
      ["Greatest speed=", "√(2)a√((g)÷(a))", "First slack at t=", "(9a)÷(2)"]),
     ("Nov20 wire", "0 2 SQUARE 6 DIV COS SQRT XTT RPAR DOT SQRT COS 6 SQRT RPAR SQUARE EXE EXE DOWN EXE ALPHA 7 EXE ALPHA XTT EXE DOWN DOWN DOWN DOWN FRAC 7 DOWN 2 RIGHT ALPHA 7 ALPHA COMMA EXE DOWN DOWN DOWN DOWN DOWN DOWN EXE",
      ["Right round: u² ≥ 4ag"]),
-    ("Nov21 floor", "0 FRAC 9 1 8 SQRT SQUARE EXE DOWN 5 EXE DOWN 4 DOT 2 EXE DOWN 0 DOT 2 5 EXE DOWN DOWN 0 DOT 0 2 EXE DOWN DOWN DOWN DOWN DOWN EXE",
+    ("Nov21 floor", "0 FRAC 9 1 8 SQRT SQUARE EXE DOWN 5 EXE DOWN 4 DOT 2 EXE DOWN 0 DOT 2 5 EXE DOWN DOWN 0 DOT 0 2 EXE DOWN DOWN DOWN DOWN DOWN DOWN EXE",
      ["Force=115 N", "Contact force with weight=117.45 N", "Energy lost=0.92 J"]),
     ("Nov21 greatest range", "0 4 6 9 TAN SQUARE SQRT DIV SQUARE POW DOT 4 RPAR XTT 8 SQUARE DOT COS 8 SQRT RPAR COS 8 SQUARE POW EXE 5 EXE DOWN DOWN DOWN DOWN DOWN 1 DOT 8 EXE DOWN EXE",
      ["α=24.66005336", "θ=32.66997332"]),
@@ -207,6 +207,36 @@ Q = [
      ["Pull's angle=67.58964366"]),
     ("3D motion", "0 7 9 DIV COS 9 8 DOT 2 SQUARE SQRT DIV 9 6 MUL EXE EXE DOWN DOWN EXE 6 ALPHA DIV EXE MINUS 4 EXE DOWN 2 ALPHA COS MINUS ALPHA TAN PLUS ALPHA LPAR EXE 0 EXE DOWN DOWN DOWN DOWN DOWN DOWN 2 EXE DOWN EXE",
      ["v=(3t²+2)i-(4t+1)j+(2t+1)k"]),
+    ("Spec q2", "0 COS 7 4 1 RPAR MUL SQUARE DOT 2 SQUARE RPAR 9 SQRT COS DIV MINUS EXE 5 EXE 2 SHIFT 9 PLUS 5 ALPHA TAN EXE DOWN 1 5 COMMA LPAR SHIFT 9 PLUS 2 ALPHA TAN MINUS 2 ALPHA LPAR RPAR EXE DOWN DOWN DOWN EXE",
+     ["Size of i+2j-2k = 3", "= 5i+10j-10k", "v=3i+7j-2k m/s"]),
+    ("Spec q3ii", "0 SQUARE 5 1 COS RPAR COS FRAC 6 COS 1 7 DOT MUL DIV 6 COS 8 COMMA DOWN DOWN DOWN EXE 1 2 DOT 6 EXE LPAR 0 MINUS 0 DOT 8 COMMA 0 DOT 6 RPAR EXE 1 2 DOT 6 EXE LPAR 0 DOT 8 COMMA 0 DOT 6 RPAR EXE ALPHA 7 ALPHA COMMA EXE 2 7 0 EXE DOWN DOWN DOWN EXE",
+     ["12.6 cos 126.87°", "F3 = 15.12 N", "m=1.542857143 kg"]),
+    ("Spec q4iii", "0 RPAR 9 MUL SQUARE MUL DOT SQRT 9 8 DIV XTT SQRT DIV EXE EXE DOWN DOWN EXE DOWN ALPHA XTT EXE EXE DOWN DOWN DOWN DOWN EXE DOWN DOWN COS SHIFT 2 RPAR SHIFT LPAR FRAC 3 DOWN 4 RIGHT EXE 0 EXE DOWN DOWN EXE DOWN DOWN DOWN EXE DOWN DOWN DOWN EXE",
+     ["The start speed, from the force there", "u=(√(ag))÷(2)"]),
+    ("Spec q5", "0 SIN 9 6 COS 0 9 8 DIV XTT RPAR DOT SQRT COS 6 SQRT RPAR SQUARE EXE EXE DOWN DOWN DOWN DOWN DOWN EXE 0 DOT 2 7 EXE 2 COMMA 1 DOT 3 EXE DOWN DOWN DOWN 1 DOT 2 EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN EXE",
+     ["cos θ = 0.8", "cos α = 0.38462", "Vertically: T cos θ-T cos α = mg", "Tension=6.37 N", "v=6.566582064 m/s"]),
+    ("Spec q6ii", "0 POW COS 7 SQUARE 8 MUL COS 9 8 XTT RPAR DOT XTT 8 XTT RPAR MINUS MUL COS MUL EXE ALPHA DIV SHIFT LPAR ALPHA LPAR ALPHA COS POW ALPHA XTT RIGHT LPAR ALPHA 7 ALPHA COMMA RPAR POW ALPHA FRAC RIGHT ALPHA SIN POW ALPHA SQRT RIGHT EXE ALPHA 7 EXE ALPHA SIN EXE ALPHA DIV EXE DOWN ALPHA COMMA EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN ALPHA COS SHIFT LPAR ALPHA 7 ALPHA RPAR SQUARE EXE ALPHA LPAR EXE EXE",
+     ["M:  0 = a+b", "L:  0 = 2a+b+c", "T:  1 = -2b"]),
+    ("Spec q7", "0 RPAR XTT POW POW SQUARE 6 EXE 9 0 MINUS 2 0 EXE 8 EXE DOWN 1 8 0 EXE DOWN DOWN DOWN 7 2 0 EXE ALPHA PLUS EXE DOWN DOWN DOWN DOWN DOWN EXE",
+     ["Across: S = F", "8Ssin θ-720xcos θ-720cos θ = 0", "F increases as x increases", "The worst is x = 8: F = 294.82", "μ ≥ 0.32757"]),
+    ("Spec q8ii", "0 4 9 3 SQUARE 6 DOWN DOWN DOWN DOWN EXE 8 0 0 0 EXE 2 DOT 5 EXE DOWN 6 0 0 0 EXE DOWN DOWN DOWN DOWN DOWN DOWN 1 0 EXE 3 EXE DOWN DOWN DOWN EXE",
+     ["Pt = 8000×10 = 80000", "W = 71750", "27.5", "R = 71750÷27.5 = 2609.1"]),
+    ("Spec q8iii", "0 4 9 3 SQUARE 6 DOWN DOWN DOWN DOWN EXE DOWN 3 EXE 2 0 0 0 EXE 6 0 0 0 EXE SIN SHIFT 2 RPAR SHIFT LPAR FRAC 1 DOWN 2 0 RIGHT EXE EXE DOWN EXE DOWN DOWN DOWN 1 0 0 EXE DOWN 3 DOT 2 5 EXE DOWN DOWN DOWN EXE",
+     ["a = 0.0078125", "D = 4986.9", "4986.9×3.25 = 16207"]),
+    ("Spec q9", "0 MUL 7 9 9 DIV SIN DOT MUL 4 SIN SQUARE 6 SQUARE MUL DOT SQRT 9 RPAR RPAR COS POW SQUARE DOWN EXE ALPHA 7 EXE ALPHA 7 EXE EXE DOWN EXE LPAR ALPHA 2 COMMA 0 RPAR EXE LPAR 0 MINUS ALPHA 2 COMMA 6 0 RPAR EXE DOWN DOWN FRAC 1 DOWN 2 RIGHT EXE DOWN DOWN DOWN DOWN EXE",
+     ["vB-vA = 0.5(v-(-", "The j parts do not change", "% of KE lost=42.1875 %"]),
+    ("Spec q10", "0 FRAC XTT RPAR RPAR DOT FRAC 9 1 8 SQRT SQUARE MUL EXE DOWN 6 5 EXE TAN SHIFT 2 RPAR SHIFT LPAR FRAC 3 DOWN 4 RIGHT EXE DOWN 0 DOT 4 EXE 0 DOT 1 EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN 1 0 EXE DOWN EXE",
+     ["the speed along the surface does not change", "Speed away = e×39 = 15.6", "Impulse = m(v-u) = 0.1×54.6 = 5.46", "T1=7.8 s", "Tn=7.8×(0.4)", "Sum to infinity: T1÷(1-e) = 13", "Distance along = 52×13 = 676", "Then slides at a steady 52 m/s"]),
+    ("Spec q12", "0 DIV 6 XTT TAN SQUARE SQRT DIV 9 6 MINUS EXE 2 8 EXE DOWN DOWN DOWN DOWN 8 0 EXE DOWN EXE",
+     ["Across: x = 28 cos α×t", "1÷cos²α = 1+tan²α", "Real roots when b²-4ac ≥ 0", "two values of tan α, two angles reach it", "one value, just one angle reaches it", "no real root, it can't get there", "Greatest range=80 m", "Yes: it can reach that far"]),
+    ("point to hit", "0 DIV 6 XTT TAN SQUARE SQRT DIV 9 6 MINUS EXE 2 8 EXE DOWN DOWN 6 0 EXE 1 0 EXE DOWN DOWN EXE",
+     ["α=37.08866308 °", "or α=62.37365913 °"]),
+    ("least speed", "0 DIV 6 XTT TAN SQUARE SQRT DIV 9 6 MINUS EXE DOWN DOWN DOWN 6 0 EXE 1 0 EXE DOWN DOWN EXE",
+     ["Least U=26.34598125 m/s", "at α=49.7311611 °"]),
+    ("path at a given angle", "0 DIV 6 XTT TAN SQUARE SQRT DIV 9 6 MINUS EXE 2 5 EXE 3 0 EXE DOWN 2 0 EXE 5 EXE DOWN DOWN EXE",
+     ["Range=55.23121198 m", "Greatest height=7.971938776 m", "Height there=7.36567205 m", "It passes above the point"]),
+    ("dropped, bouncing until it stops", "0 FRAC XTT RPAR RPAR DOT FRAC 9 1 8 SQRT SQUARE MUL EXE DOWN DOWN DOWN DOWN 0 DOT 5 EXE DOWN DOWN DOWN DOWN 2 EXE DOWN DOWN DOWN 9 DOT 8 EXE DOWN EXE",
+     ["First fall: t=0.638876565 s", "Stops bouncing after=1.916629695 s"]),
 ]
 # 2. a question's words, the row they find first
 WORDS = [
@@ -239,6 +269,8 @@ WORDS = [
     ("position vector parallel", "Further: Motion with Vectors"),
     ("variable force", "Further: Variable Force"),
     ("released same instant", "Further: Two Meet"),
+    ("trajectory", "Further: Projectile, Trajectory"),
+    ("tractor", "Further: Power"),
 ]
 ALEVEL = ["moments","projectile","pulley","friction","slope","connected particles","velocity","acceleration","uniform rod","resultant force","suvat","vectors","equilibrium","straight line"]
 rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67) and y >= 72]
@@ -253,7 +285,7 @@ BAD = [("e more than 1", "0 SQRT 9 RPAR RPAR COS MUL COS 9 8 EXE 2 EXE 3 EXE 4 E
        ("the pull too small", "0 SQUARE 8 SQUARE 6 COMMA MINUS DOT 7 SQUARE DIV SIN 9 POW EXE 3 EXE 0 EXE 9 EXE 1 EXE DOWN DOWN DOWN 2 5 EXE 5 EXE SHIFT 2 EXE DOWN DOWN DOWN EXE", "too small"),
        ("ring, the lower part nearer the vertical", "0 6 COS 8 COMMA DOT DIV SIN 6 SQUARE XTT POW SQUARE POW EXE EXE DOWN DOWN DOWN DOWN DOWN EXE 1 EXE DOWN 6 0 EXE DOWN DOWN DOWN DOWN 3 0 EXE DOWN DOWN 1 EXE DOWN DOWN EXE", "must be nearer"),
        ("only one mass, two speeds missing", "0 SQRT 9 RPAR RPAR COS MUL COS 9 8 EXE DOWN DOWN 4 EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN EXE", "Fill in the masses"),
-       ("wrong form of a vector", "0 COS 7 4 1 RPAR MUL SQUARE EXE 2 EXE LPAR 1 COMMA 2 COMMA 3 RPAR EXE DOWN 5 EXE DOWN DOWN DOWN EXE", "Type it as")]
+       ("a vector, but too little else", "0 COS 7 4 1 RPAR MUL SQUARE EXE 2 EXE LPAR 1 COMMA 2 COMMA 3 RPAR EXE DOWN 5 EXE DOWN DOWN DOWN EXE", "Fill in two")]
 for n, k, want in BAD: jobs[n] = (k, False)
 jobs['vanilla'] = ('0 ' + WORD('MATRICES'), True)
 with ThreadPoolExecutor(os.cpu_count() or 4) as ex: R = dict(zip(jobs, ex.map(lambda j: run(*j), jobs.values())))
