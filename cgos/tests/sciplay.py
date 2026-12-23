@@ -9,7 +9,7 @@ import os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.environ.get('COST_SIM', HERE + '/../sim/build/sim')
 LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
-HIDE, MR, EXPR, LETTER = 1 << 10, 1 << 7, 1 << 16, 1 << 17
+HIDE, MR, EXPR, LETTER, ALG = 1 << 10, 1 << 7, 1 << 16, 1 << 17, 1 << 18
 ELS = set('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am'.split())
 USUAL = 'Cu Si Ni Pb Sn Bi In Nb Sb Yb Ac Pu'.split()
 
@@ -18,7 +18,7 @@ def plain(s):
     s = re.sub(r'\\x([0-9a-f]{2})', lambda g: chr(int(g.group(1), 16)), s)
     s = re.sub('\xe5([\xc0-\xc9])', lambda g: chr(ord(g.group(1)) - 0xc0 + 48), s)
     s = re.sub('\xe5([\xd0-\xd9])', lambda g: chr(ord(g.group(1)) - 0xd0 + 48), s)
-    for a, b in (('\xe5\xcb', '+'), ('\xe5\xcc', '-'), ('\xe5\x43', 'D'), ('\xe6\x43', 'd'), ('\xe6\x91', '->'), ('\xe6\xb2', '#'), ('\xe6\x4b', '\xb5'), ('\xe5\xbe', '\xb1'), ('\xe6\x4f', 'pi'), ('\xe6\x57', 'psi'), ('\xe6\x56', 'chi'), ('\xe5\x51', 'S'), ('\xa9', 'x'), ('\x87', '-'), ('\x9c', '\xb0')): s = s.replace(a, b)
+    for a, b in (('\x10', '\u2264'), ('\x12', '\u2265'), ('\xe5\xcb', '+'), ('\xe5\xcc', '-'), ('\xe5\x43', 'D'), ('\xe6\x43', 'd'), ('\xe6\x91', '->'), ('\xe6\xb2', '#'), ('\xe6\x4b', '\xb5'), ('\xe5\xbe', '\xb1'), ('\xe6\x4f', 'pi'), ('\xe6\x57', 'psi'), ('\xe6\x56', 'chi'), ('\xe5\x51', 'S'), ('\xa9', 'x'), ('\x87', '-'), ('\x9c', '\xb0')): s = s.replace(a, b)
     return s
 
 def sim(keys, **env):
@@ -48,7 +48,7 @@ def form(name, subject=None):
     return c[0]
 
 def path(f): return 'SQRT DOWN DOWN DOWN DOWN'.split() + ['DOWN'] * f['si'] + ['OK'] + ['DOWN'] * f['g'] + ['OK'] + ['DOWN'] * f['j'] + ['OK']
-def num(s): return [k for c in s.lower() for k in {'-': 'MINUS', '.': 'DOT', 'e': 'EXP10', '/': 'DIV', '*': 'MUL', '+': 'PLUS', '(': 'LPAR', ')': 'RPAR', '^': 'POW', '\u03c0': 'SHIFT 7'}.get(c, c).split()]
+def num(s): return [k for c in s.lower() for k in {'-': 'MINUS', '.': 'DOT', 'e': 'EXP10', '/': 'DIV', '*': 'MUL', '+': 'PLUS', '(': 'LPAR', ')': 'RPAR', '^': 'POW', '\u03c0': 'SHIFT 7', ',': 'COMMA', '=': 'SHIFT LPAR', '<': 'TOOLS EXE', '\u2264': 'TOOLS DOWN EXE', '>': 'TOOLS DOWN DOWN EXE', '\u2265': 'TOOLS DOWN DOWN DOWN EXE'}.get(c, c).split()]
 def auto(s, c):                                 # sci_auto_case's rule: what the key alone gives
     p = s[-1:]
     if p.isupper():
@@ -83,6 +83,7 @@ def expression(s):
             k += ['EXP10'] + num(m) + ['RIGHT']
             i += len(m)
         elif c == 'x': k.append('XTT')
+        elif c == '\u03c0': k += ['SHIFT', '7']
         elif c.isalpha(): k += ['ALPHA', LET[c.upper()]]
         else: k += num(c)
         i += 1
@@ -156,6 +157,9 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
         if x['flags'] & EXPR:
             if v: keys += expression(v) + ['EXE']; line += 1
             let = letters(v)
+            continue
+        if x['flags'] & ALG:
+            if v: keys += expression(v) + ['EXE']; line += 1
             continue
         v, _, u = v.partition(' ')
         if u:

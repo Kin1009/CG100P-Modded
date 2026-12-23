@@ -1,6 +1,9 @@
 /* CG100+: Database > GCSE Maths (AQA 8300, Edexcel 1MA1, Higher; both boards): the questions that no tool of the
    A-level side does, in GCSE's words and by GCSE's methods. The engine is the sciences' (sci.h). A subject in four files, one
    for each area; a file with no group yet lists nothing. */
+#include "cas.h"
+#include "math2d.h"
+enum { AL_X = S_X };         /* (x among the letters; sci.h has S_X for the times sign) */
 #include "sci.h"
 #include <ctype.h>
 #include <math.h>
