@@ -186,3 +186,21 @@ That the cases pass says the tools give the right answer once filled in; the pap
 - **Search**: Further rows stand under all others with this board (catalog.c). A diagram's letters stay capitals with Lowercase Letters on (SF_CAPS).
 
 Pictures: docs/shots/gcse/geo-*.png, Light and OLED. Size: 3,650,232 bytes, 6,620 more than gcse-main, measured with ROM_K 3700; at the committed 3472 the add-in does not link.
+
+## gcse-fix2 and gcse-geo joined, and the geometry hunt (branch gcse-join)
+
+- **Joined**: both branches had "How many of them" for the solids: one row is left (gives the volume of all), and "How many needed" takes the volume to hold. Move a Graph
+  named the reflection twice: one list of every move that fits is left. Letters (3a) also work in the new rows.
+- **Search**, GCSE only (homesearch.c): shaded area, trapezium and triangle, perimeter of l shape, lshape, area of each face, tanks, litres, diagonal of a face,
+  shape a to shape c, area of plan; "speed time" opens Speed-Time Graph.
+- **The hunt** (random cases against Python, independent of this code) found 12 faults; each is a case in sci_gcse_geo_cases.py:
+  - Joined Shapes counts a semicircle, quarter circle or sector all round; Arc only is a choice. Triangles, trapeziums and parts of a circle can share a side.
+    The shape's name says radius, and a radius equal to a side of another shape is pointed out.
+  - Vectors: the minus of -3/4 b, brackets round a vector that is multiplied, two different values for one vector are refused.
+  - Congruence Proof: "common", "vertically opposite" and "equal tangents" must fit the letters; two right angles, a letter twice or one triangle twice are refused.
+  - Circle Theorem Angle: O or a letter twice is refused; so is half a ratio.
+  - Area: 1/2 ab sin C uses the third side. Prism, Cuboid: one edge with volume and surface area.
+  - "In terms of π" only where the rule makes a multiple of π. A bearing past 360 has its line. A hemisphere deeper than its frustum is refused, over 100 % full is said.
+  - A typed value that a rule can't meet at all was passed over in silence: now "The values don't agree".
+- Size: 3,661,708 bytes (ROM_K 3700, not committed), 3,064 of them the mends; fixed RAM 903,904.
+- Left: whether a "given" fact fits the student's diagram can't be checked.
