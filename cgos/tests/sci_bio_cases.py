@@ -195,5 +195,5 @@ CASES = [
  ('Gradient, y=mx+c', 'Gradient=0.72; Intercept=4; y of another=16.56', {'x of another point': '17.44'}, dict(paper='Jun19 P3 01.3', marks=1, miss='Gradient=0.72', bad='Gradient=0; Intercept=4; y of another=3')),
  ('Gradient, y=mx+c', 'x of point 1=0; y of point 1=6; x of point 2=5; y of point 2=15', {'Gradient m (rate)': '1.8'}, dict(paper='Jun20 P1 06.2 (first line)', marks=1, bad='x of point 1=5; y of point 1=6; x of point 2=5; y of point 2=15')),
  ('Gradient, y=mx+c', 'x of point 1=5; y of point 1=15; x of point 2=100; y of point 2=42', {'Gradient m (rate)': '0.284'}, dict(paper='Jun20 P1 06.2 (second line)', marks=1)),
- ('% Uncertainty', 'Uncertainty=1; Number=1; Value=79', {'Percentage uncertainty': '1.27 %'}, dict(paper='Jun22 P3 02.2', marks=1, acc=2, zero='Value', miss='Uncertainty=1')),
+ ('% Uncertainty', 'Uncertainty=1; Number=1; Value=79', {'Percentage uncertainty': '1.27 %'}, dict(paper='Jun22 P3 02.2', marks=1, zero='Value', miss='Uncertainty=1')),
 ]
