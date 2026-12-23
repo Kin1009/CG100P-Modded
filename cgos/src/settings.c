@@ -400,6 +400,7 @@ void calc_load_settings(void)
 {
     cas_index_on = index_form_on;
     cas_edx = board_edx;
+    cas_gcse = board_gcse;
     memcpy(set_v, factory, SI_COUNT);
     set_v[SI_ANGLE] = settings_default_angle;
     set_v[SI_LOWER] = settings_default_lower;
@@ -442,6 +443,7 @@ void calc_load_settings(void)
        || c->count > SI_COUNT || c->sum != checksum(c) || c->full > 1 || c->backlight > 34
        || c->gridspace < 1 || c->gridspace > 100000)
         return;                     /* corrupt or foreign: factory settings */
+    if(c->count > SI_BOARD && c->v[SI_BOARD] >= NBOARDS) c->v[SI_BOARD] = BOARD_AQA;      /* (a board of a later version: the other settings stay) */
     for(int i = 0; i < c->count; i++)
         if(c->v[i] >= count_opts(i) && !(i == SI_THEME && c->v[i] >= TH_CUSTOM && c->v[i] < TH_EDIT)) return;     /* (V110MYTHEME: a custom theme) */
     memcpy(set_v, c->v, c->count);
@@ -817,7 +819,7 @@ static srow_t const sys_rows[] = {
     { "Colour-blind Safe", "Display Settings", "colour color colours colors blind colourblind colorblind blindness "
       "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_DISPLAY, SI_GRAPHCOL },
     { "Menu Animations", "Display Settings", "animation animate slide transition transitions motion effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
-    { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
+    { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification gcse 8300 1ma1", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },

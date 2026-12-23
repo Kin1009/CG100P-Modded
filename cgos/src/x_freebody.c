@@ -1830,7 +1830,7 @@ static bool ask(char const *label, char *buf, int size)
         if(!ok) return false;
         if(empty) return true;
         if((int)strlen(t) >= size) { eq_error("Too long", NULL, draw_list); continue; }
-        if(!fb_show(t, now, sizeof now)) { eq_error("Syntax ERROR", NULL, draw_list); continue; }
+        if(!fb_show(t, now, sizeof now)) { eq_error(cas_init(0, 0, 0) ? "Syntax ERROR" : "Memory ERROR", NULL, draw_list); continue; }
         strcpy(buf, t);
         return true;
     }
