@@ -339,6 +339,36 @@ CASES = [
  ('K of Another Equation', 'K given=4.0; Its unit=mol dm; with its=2', {'New K': '16 mol2 dm-6'}, {}),
  ('Titration Curve', 'Acid=Strong; Conc. of acid=0.100; Volume of acid=25.0; Conc. of base=0.100; Volume added=20.0', {'pH': '1.95'}, {}),       # 5.0e-4/0.0450
  ('Titration Curve', 'Acid=Strong; Conc. of acid=0.100; Volume of acid=25.0; Base=Weak; Conc. of base=0.100', {'Volume at equivalence': '25.0 cm3', 'pH at the start': '1.00'}, {}),
+ # --- The third round: a number typed in the box next to the right one (June 2017 and 2018), each with two others worked by hand
+ ('Born-Haber Cycle', 'DH of formation=-602; Atomisation of metal=150; 1st ion=736; 2nd ion=1450; Metal ions=1; or bond=496; 1st elec=-142; 2nd elec=844; Non-metal ions=1', {'Lattice enthalpy': '-3888 kJ mol-1'}, dict(paper='Jun18 P1 1.2', marks=3, work=['of formation. Dissociation'])),       # 248 for an atom
+ ('Born-Haber Cycle', 'DH of formation=-602; Atomisation of metal=150; 1st ion=736; 2nd ion=1450; Metal ions=1; Atomisation non=496; 1st elec=-142; 2nd elec=844; Non-metal ions=1', {'Lattice enthalpy': '-4136 kJ mol-1'}, dict(work=['496 is for 1 atom'])),
+ ('Born-Haber Cycle', 'DH of formation=-416; Atomisation of metal=109; 1st ion=494; Metal ions=2; or bond=498; 1st elec=-142; 2nd elec=844; Non-metal ions=1', {'Lattice enthalpy': '-2573 kJ mol-1'}, {}),      # -416-(2*603+249+702)
+ ('Born-Haber Cycle', 'DH of formation=-411; Atomisation of metal=107; 1st ion=496; Metal ions=1; or bond=242; 1st elec=-349; Non-metal ions=1', {'Lattice enthalpy': '-786 kJ mol-1'}, dict(work=['Taken as 1 : 1'])),
+ ('Born-Haber Cycle', 'DH of formation=-641; Atomisation of metal=150; 1st ion=736; Metal ions=1; Atomisation non=121; 1st elec=-364; Non-metal ions=2', {'Lattice enthalpy': '-1041 kJ mol-1'}, dict(work=["The charges don't balance"])),     # (no 2nd ionisation)
+ ('Calorimetry q=mcDT', 'or its volume=100; Specific=4.2; Change=3.2; or volume of sol=25; and its conc=0.80; DH is for=water; Water from=2', {'Enthalpy change': '-34 kJ mol-1'}, dict(paper='Jun18 P3 4.5', marks=5, acc=0, work=['For 1 mol of water formed', '33.6'])),
+ ('Calorimetry q=mcDT', 'Mass heated=50.0; Change=6.50; Moles that=0.0250; DH is for=water; Water from=1', {'Enthalpy change': '-54.3 kJ mol-1'}, dict(miss='Mass heated=50.0; Change=6.50; Moles that=0.0250; DH is for=water')),      # 1.3585/0.0250
+ ('Calorimetry q=mcDT', 'Mass heated=100; Change=4.00; Moles that=0.0100; DH is for=water; Water from=3', {'Enthalpy change': '-55.7 kJ mol-1'}, {}),       # 1.672/0.0300
+ ('Calorimetry q=mcDT', 'What=A cal; Heat capacity=0.500; Change=2.00; Moles that=0.0100; DH is for=water; Water from=2', {'Enthalpy change': '-50.0 kJ mol-1'}, {}),
+ ('Calorimetry q=mcDT', 'Mass heated=25.0; Change=6.50; or volume of sol=25.0; and its conc=1.00', {'Enthalpy change': '-27.2 kJ mol-1'}, dict(work=['two solutions mixed count together', 'not of water formed'])),
+ ('Titration', 'Conc. in burette=0.0200; Titre=26.50; Equations=One, less; Burette in=2; Sample in equation=5; Moles of the other=5.225e-4; Volume of sample=25.0; Made up to=250; Mr=Na2C2O4; Mass of whole=1.90', {'Percentage by mass': '56.6 %'}, dict(paper='Jun17 P1 11.1', marks=8)),
+ ('Titration', 'Conc. in burette=0.0200; Titre=26.50; Burette in=2; Sample in equation=5; Volume of sample=25.0; Made up to=250; Mr=Na2C2O4; Mass of whole=1.90', {'Percentage by mass': '93.4 %'}, dict(work=['nothing else in the sample reacts'])),
+ ('Titration', 'Conc. in burette=0.100; Titre=20.0; Equations=One, less; Burette in=1; Sample in equation=1; Moles of the other=5.00e-4; Volume of sample=25.0', {'Conc. of sample': '0.0600 mol dm-3'}, dict(miss='Conc. in burette=0.100; Titre=20.0; Equations=One, less; Burette in=1; Sample in equation=1; Volume of sample=25.0', bad='Conc. in burette=0.100; Titre=20.0; Equations=One, less; Burette in=1; Sample in equation=1; Moles of the other=5.00e-3; Volume of sample=25.0')),
+ ('Titration', 'Conc. in burette=0.0100; Titre=30.0; Equations=One, less; Burette in=1; Sample in equation=5; Moles of the other=5.00e-4; Volume of sample=25.0', {'Conc. of sample': '0.0400 mol dm-3'}, {}),
+ ('Arrhenius Equation', 'Rate constant=0.028; or ln A=16.9; Temperature=25 \xb0C', {'Activation energy Ea': '51 kJ mol-1'}, dict(paper='Jun17 P2 3.2', marks=4)),        # (16.9+3.576)*8.31*298
+ ('Arrhenius Equation', 'Rate constant=0.028; Arrhenius constant A=16.9; Temperature=25 \xb0C', {'Activation energy Ea': '16 kJ mol-1'}, dict(work=['Check the unit: Arrhenius constant A=16.9'])),
+ ('Arrhenius Equation', 'or ln k=-6.00; or ln A=24.0; Temperature=300', {'Activation energy Ea': '74.8 kJ mol-1'}, {}),     # 30*8.31*300
+ ('Arrhenius Equation', 'or ln A=30.0; Activation=80.0; Temperature=320', {'Rate constant k': '0.919 s-1'}, {}),     # e^(30-30.084)
+ ('Hess: Same Products', '', {'DH of the reaction': '-116 kJ mol-1'}, dict(paper='Jun17 P3 1.2', marks=2, table=[['R', '1', '-155'], ['P', '1', '-39']], work=['to the same products'], miss=[['R', '1', '-155'], ['P', '1', '']])),
+ ('Hess: Same Products', '', {'DH of the reaction': '-77.4 kJ mol-1'}, dict(table=[['R', '1', '-66.1'], ['P', '1', '11.3']])),
+ ('Hess: Same Products', 'DH of=-77.4', {'Its enthalpy change': '11.3 kJ mol-1'}, dict(table=[['R', '1', '-66.1'], ['P', '1', '']])),
+ ('Hess: Formation Data', '', {'DH of the reaction': '116 kJ mol-1'}, dict(table=[['R', '1', '-155'], ['P', '1', '-39']], work=['enthalpies of formation'])),
+ ('Moles', 'Mass=1.08; Mr=278.2; Volume of solution=100; Such ions=2', {'Conc. of the ion': '0.0776 mol dm-3'}, dict(paper='Jun17 P3 26', marks=1)),
+ ('Moles', 'Mass=1.08; Mr=278.2; Volume of solution=100', {'Concentration': '0.0388 mol dm-3'}, dict(work=['Of the whole formula'])),
+ ('Moles', 'Mass=5.30; Mr=Na2CO3; Volume of solution=250; Such ions=2', {'Conc. of the ion': '0.400 mol dm-3', 'Moles of the ion': '0.100 mol'}, {}),
+ ('Moles', 'Moles=0.0200; Such ions=3', {'Moles of the ion': '0.0600 mol'}, {}),
+ ('Ideal Gas pV=nRT', 'Pressure=101; Volume=? cm3; Temperature=25 \xb0C; Another=Yes; Gas in=1; Other in=2; Mass of other=250 mg; Mr of other=Na', {'Volume of gas': '133 cm3'}, dict(paper='Jun18 P1 8.2', marks=6)),
+ ('Ideal Gas pV=nRT', 'Pressure=101; Volume=? cm3; Temperature=25 \xb0C; Another=Yes; Gas in=1; Other in=1; Mass of other=250 mg; Mr of other=Na', {'Volume of gas': '267 cm3'}, dict(work=['Taken as 1 : 1'])),
+ ('Reacting Mass, Yield', 'Moles of reactant=0.100; Reactant in=1; Product in=1; Mr of product=44.0', {'Mass of product': '4.40 g'}, dict(work=['Taken as 1 : 1'])),
 ]
 WORDS = {'vaporisation': 'Calorimetry', 'solubility': 'Moles', 'heater': 'Calorimetry', 'hydrolysed': 'Back Titration', 'anhydrous': 'n or M', 'back titration': 'Back Titration', 'excess': 'Back Titration', 'gas volumes': 'Reacting Gas',
  'combustion analysis': 'Combustion Analysis', 'hydrocarbon': 'CxHy', 'mole fraction': 'Mole Fraction', 'overall yield': 'Overall Yield', 'cell representation': 'Cell from', 'ligand': 'Oxidation State', 'atomisation': 'Bond Enthalpies', 'isotopes': 'Relative Atomic Mass',
