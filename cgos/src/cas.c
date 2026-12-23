@@ -1122,6 +1122,7 @@ static cx p_sum(void)
     return v;
 }
 
+bool cas_chain;
 static cx p_rel(void)
 {
     cx v = p_sum();
@@ -1133,7 +1134,14 @@ static cx p_rel(void)
     else if(*ps == '<') { ps++; kind = R_LT; }
     else if(*ps == '>') { ps++; kind = R_GT; }
     if(kind < 0) return v;
-    return c_rel(kind, v, p_sum());
+    v = c_rel(kind, v, p_sum());
+    if(cas_chain && (kind == R_LT || kind == R_LE) && *ps == '<' && !cas_error) {     /* EDXALG: 0<=x<4, a domain */
+        ps++;
+        kind = R_LT;
+        if(*ps == '=') { ps++; kind = R_LE; }
+        v = c_rel(kind, v, p_sum());
+    }
+    return v;
 }
 
 /* One argument of a command: stops at the ',' or ')' that ends it */

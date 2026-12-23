@@ -53,6 +53,12 @@ for s in ('series((1+x^2)*sin(x),x,3)', 'series(x*(2+3x)*e^x,x,4)', 'series((1+x
           'series((4+sin(5x)-3cos(2x))/(1+2tan(x)),x,1)'):
     clean(s, {}, ['--cas', s])
 
+#--- Chemistry, Mean Titre: two titres of a hundred digits (the sum's text was added to past its end) ------------------------
+import sciplay                                                                                      # noqa: E402
+sciplay.load()
+keys = sciplay.play('Mean Titre', (), [['', '', '1' + '0' * 25], ['', '', '1' + '0' * 25], ['', '', '1' + '0' * 25], ['', '', '1' + '0' * 25], ['', '', '1' + '0' * 25]], subject='Chemistry')[3]
+clean('titres of 26 digits, five of them', dict(SIM_APP='os'), keys)
+
 #--- Base-N: a 1 in the 23rd place and further ----------------------------------------------------------------------------
 clean('floating point, a mantissa of 24 bits', dict(SIM_APP='basen', SIM_BNTOOL='2;0;100000000000000000000001;0001;;8;4'), 'SQUARE')
 clean('fixed point, 32 bits after the point', dict(SIM_APP='basen', SIM_BNTOOL='3;0;0.0000000000000000000000000000001;8;4;0'), 'SQUARE')
