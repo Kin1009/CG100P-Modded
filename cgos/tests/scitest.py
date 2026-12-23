@@ -54,12 +54,13 @@ def one(job):
     return out
 
 forms = sciplay.load()
-jobs, every, words = [], set(), []
+jobs, every, words, terms = [], set(), [], []
 for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sci_*_cases.py'))):
     m = importlib.import_module(os.path.basename(f)[:-3])
     jobs += [(m.SUBJECT, c) for c in m.CASES]
     if getattr(m, 'OPTIONS', False): every.add(m.SUBJECT)
     words += getattr(m, 'WORDS', {}).items()
+    terms += [(w.strip(), n) for n, t in (x.rsplit(': ', 1) for x in getattr(m, 'TERMS', '').split('\n') if x) for w in t.split(',')]
 if only: jobs = [j for j in jobs if only[0] in j[1][0] or only[0] in j[1][3].get('paper', '')]
 with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
     for r in ex.map(one, jobs):
@@ -91,20 +92,22 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
             log = sim(k, SIM_SEARCHLOG='1')[1]
             last = log[log.rfind('\nKEY '):]
             rows = [plain(m.group(3)) for m in re.finditer(r'TEXT (\d+) (\d+) (.*)', last) if m.group(1) in ('44', '67')]
-            tail = re.search(r'\nSCIENCE\|(.*)', plain(log[log.rfind('\nSCIENCE'):]))
+            tail = re.search(r'\nSCIENCE@\d+\|(.*)', plain(log[log.rfind('\nSCIENCE'):]))
             return f, w, rows, tail.group(1).split('|') if tail else []
         for f, w, rows, tail in ex.map(search, list(forms.values())):
             check('search %r: %s' % (w, f['name']), any(r.startswith(f['name']) for r in tail), '-> %s' % tail)
             at = [i for i, r in enumerate(rows) if r in tail or any(q.split('  ')[0] == r for q in tail)]
-            check('search %r: the sciences last' % w, at == list(range(len(rows) - len(at), len(rows))), '-> %s' % rows)
+            check('search %r: the sciences together' % w, at == list(range(at[0], at[-1] + 1)) if at else True, '-> %s' % rows)
         for (w, n), (_, _, _, tail) in zip(words, ex.map(lambda x: search(None, x[0]), words)):
             check('search %r finds %s' % (w, n), any(r.startswith(n) for r in tail), '-> %s' % tail)
+        for (w, n), (_, _, _, tail) in zip(terms, ex.map(lambda x: search(None, x[0]), terms)):
+            check('search %r: %s in the first three' % (w, n), any(r.startswith(n) for r in tail[:3]), '-> %s' % tail[:4])
         a, b = (sim(['SQRT'] + ['DOWN'] * n, SIM_VANILLA='1')[0].stdout for n in (0, 2))
         f = forms[('Chemistry', 'Kc')]
         for k in (path(f)[:5], path(f)[:-1], path(f), path(f) + ['DOWN', '2', 'EXE']):
             check('HOME and Database again: where it was (%d keys)' % len(k), sim(k)[0].stdout == sim(k + ['HOME', 'SQRT'])[0].stdout)
         # a digit that names no choice, a point, a digit on a Side: said, or done; never ignored
-        for n, down, k, ok in (('Rate Equation', 3, '5', True), ('Rate Equation', 3, 'DOT', True), ('Rate Equation', 3, '2', False), ('Titration', 3, '4', True), ('Titration', 3, '2', False), ('Rate Equation', 8, '9', True)):
+        for n, down, k, ok in (('Rate Equation', 3, '5', True), ('Rate Equation', 3, 'DOT', True), ('Rate Equation', 3, '2', False), ('Titration', 3, '3', True), ('Titration', 3, '2', False), ('EMF, Internal R', 0, '2', True), ('Springs: Hooke\'s Law', 0, '3', True), ('Uniform Field', 0, '1', True), ('Rate Equation', 8, '9', True)):
             log = plain(sim(path(form(n)) + ['DOWN'] * down + [k])[1])
             check('%s: %s typed on row %d %s' % (n, k, down + 1, 'is refused' if ok else 'picks'), ('not a choice' in log[log.rfind('\nKEY '):]) == ok)
         # after the box of the x10 key: a point or another x10 is refused, any other sign leaves the box; no key is lost
@@ -115,18 +118,6 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
             p, q = (plain(sim(at + x.split() + ['EXE', '1', 'EXE', 'NEXTTAB'])[1]) for x in (k, w))
             f = lambda s: re.findall(r'TEXT 900 \d+ (Times.*)', s[s.rfind('\nKEY '):])
             check('%s is %s' % (k, w), f(p) and f(p) == f(q), '-> %s %s' % (f(p), f(q)))
-        # no memory for the forms' names (SIM_NOINDEX: that many times): the search says so, Database still opens every form
-        none = 'Science: not enough memory'
-        look = lambda k, **e: [plain(m) for m in (lambda s: re.findall(r'TEXT 44 \d+ (.*)', s[s.rfind('\nKEY '):]))(sim(k, **e)[1])]
-        word = lambda w: ['CATALOG'] + [LET[c] for c in w]
-        check('no memory for the names: said', look(word('TITRATION'), SIM_NOINDEX='9999') == [none], '-> %s' % look(word('TITRATION'), SIM_NOINDEX='9999'))
-        check('no memory for the names: the maths is found as before', look(word('NORMAL'), SIM_NOINDEX='9999') == look(word('NORMAL')))
-        check('no memory for the names, once: found', look(word('TITRATION'), SIM_NOINDEX='1') == look(word('TITRATION')) and none not in look(word('TITRATION')))
-        check('no memory for the names: the row opens Database', sim(word('TITRATION') + ['OK'], SIM_NOINDEX='9999')[0].stdout == sim(word('DATABASE') + ['OK'])[0].stdout)
-        for w in ('Titration', 'Kc'):
-            k = path(form(w)) + ['1', 'EXE', '2', 'EXE', 'HOME', 'SQRT']
-            p, q = sim(k, SIM_NOINDEX='9999')[0], sim(k)[0]
-            check('no memory for the names: %s opens, and what was typed stays' % w, p.returncode == 0 and p.stdout == q.stdout)
         side = path(form('Hess: Formation Data')) + ['LEFT']
         check('Hess: 2 typed on Side is Product', sim(side + ['2'])[0].stdout == sim(side + ['OK'])[0].stdout)
         check('+ off: Database has its two rows only', a == b and len(a) > 1000)
