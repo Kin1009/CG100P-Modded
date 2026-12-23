@@ -1854,6 +1854,12 @@ static __attribute__((noinline)) int home_tail(char const *home_q, uint16_t *fou
    a row by its label (a screen here, HOME's, a setting) */
 #define AT_HOME 0x100                       /* only HOME's search and Solve a Question's, not Calculate's */
 static struct { char const *words, *not, *label; int16_t type; } const means[] = {
+    /* Edexcel's own, before the rows both boards have */
+    { "consecutive term", "", 0, XS_TERMS },
+    { "image point", "", 0, XS_IMAGE },
+    { "log terms", "", 0, XS_ELOGS },
+    { "speed time graph", "velocity", 0, XS_STAGES },
+    { "decelerates", "", 0, XS_STAGES },
     /* V110MATHS3: AQA 7357/3's own words */
     { "large data", "", 0, XS_P3LDS },
     { "normal distribution", "test hypothesis evidence sum total", 0, XS_NORMAL },
@@ -1923,10 +1929,6 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "strings ceiling", "", 0, XS_STRINGS },
     { "hanging strings", "", 0, XS_STRINGS },
     { "strings lengths", "", 0, XS_STRINGS },
-    { "image point", "", 0, XS_IMAGE },         /* (Edexcel's, and the next three) */
-    { "log terms", "", 0, XS_ELOGS },
-    { "speed time graph", "velocity", 0, XS_STAGES },
-    { "decelerates", "", 0, XS_STAGES },
     { "log equation", "", 0, XS_LOGS },
     { "log rational", "", 0, XS_LOGS },
     { "log solve", "", 0, XS_LOGS },

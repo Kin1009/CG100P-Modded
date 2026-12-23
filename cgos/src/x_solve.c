@@ -2809,6 +2809,8 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
             *(w ? &xl : &xg) = bx;
         }
         if(bends) { fmx = EVX(F, xg); fmn = EVX(F, xl); if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2); }
+        /* (1/(2+3sin x+4cos x): a bottom that gets to 0) */
+        if(bends && board()->edx && fabs(fmx) + fabs(fmn) > 1e8 * (1 + fabs(EVX(F, xmax)) + fabs(EVX(F, xmin)))) return fail("Math ERROR", "It has no greatest or least: it is undefined at some x", 2);
     }
     bool up = fmx >= fmn;
     double eg = EVX(E, xg), el = EVX(E, xl);
