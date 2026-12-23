@@ -1825,7 +1825,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int64_t k = 0;
             char const *usage = NULL;
             if(op == OP_NEWTON && (letter_stops(a, v, code) || (ne && letter_stops(e[0], -1, code)))) return true;
-            if(op == OP_TRAP && (letter_stops(a, c_type(a) == C_LIST ? -1 : v, code) || (ne > 1 && (letter_stops(e[0], -1, code) || letter_stops(e[1], -1, code))))) return true;
+            /* (EDXCALC: letters among a table's y values are carried: trap_letters) */
+            if(op == OP_TRAP && ((c_type(a) != C_LIST && letter_stops(a, v, code)) || (ne > 1 && (letter_stops(e[0], -1, code) || letter_stops(e[1], -1, code))))) return true;
             if(op == OP_POLYDIV) { if(ne == 1) r = cas_polydiv(a, e[0], v); usage = "polydiv(polynomial, divisor)"; }
             if(op == OP_PARAMDIFF) {
                 if(ne == 1 || ne == 2) { if(cas_main_symbol(a) < 0) v = cas_main_symbol(e[0]); r = cas_paramdiff(a, e[0], v < 0 ? 19 : v); }
@@ -1892,7 +1893,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int dep = 0, ind = 0;
             cx formed = cas_de_take(a, &dep, &ind);      /* dsolve(Ans) after deprop, detank, deforce, derates */
             if(formed) a = formed;
-            r = cas_dsolve(a, S_X, 24, x0, y0);
+            /* EDXCALC: dy/dt with t typed as T, and no x: T is the time, not a constant */
+            bool in_t = !formed && c_free_of(a, S_X) && !c_free_of(a, 19);
+            if(in_t) cas_work("T is the variable: dY/dT=", a);
+            r = cas_dsolve(a, in_t ? 19 : S_X, 24, x0, y0);
             if(r && formed && !cas_error) r = cas_de_back(r, dep, ind);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Not separable or linear in Y"; return true; }
             break; }
@@ -1983,7 +1987,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     *code = EV_OK;
                     return true;
                 }
-                if(!r && !cas_error && st != 3 && (cas_has_letter(lo) || cas_has_letter(hi))) {
+                if(!r && !cas_error && st < 3 && (cas_has_letter(lo) || cas_has_letter(hi))) {
                     /* AS2: a letter as a limit (the integral from 1 to k = 18): F(k) - F(1) */
                     cx F = cas_integrate(a, v);
                     if(!F && !cas_error) F = giac_integrate(a, v);      /* GIAC1 */
@@ -2005,7 +2009,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 }
                 if(!r && !cas_error) {
                     *code = EV_MATH;
-                    ev_reason = st == 3 ? "The function is undefined between the limits" : "No exact integral found";
+                    ev_reason = st >= 3 ? "The function is undefined between the limits" : "No exact integral found";
                     return true;
                 }
                 break;
@@ -2043,6 +2047,15 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         return true;
     }
     cas_last = r;
+    if(cas_edx && cas_edx() && op == OP_INTEGRATE && !indefinite) {      /* EDXCALC: "in the form ln k": 2 ln 3 is ln 9 */
+        int64_t k = 0, p = 0, q = 1;
+        cx l = c_type(r) == C_MUL && c_n(r) == 2 && c_type(c_arg(r, 1)) == C_FN && c_kind(c_arg(r, 1)) == F_LN ? c_arg(c_arg(r, 1), 0) : 0;
+        if(l && c_integer(c_arg(r, 0), &k) && k > 1 && k < 10 && c_rational(l, &p, &q) && p > 0) {
+            cx w = c_powi(l, (int)k);
+            if(!cas_error && w) cas_work_text("", "= ln(\x06" "0)", &w, 1);
+            cas_error = 0;
+        }
+    }
     if(!cas_keep_ans) cas_set_ans(r);
     work_ascending = ascending;
     cas_show_logb = typed_logs && (op == OP_LOGCOMBINE || op == OP_SIMPLIFY || log_eq_shown);     /* PFIX4: log_3 2, not ln 2/ln 3 */

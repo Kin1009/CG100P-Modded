@@ -23,7 +23,9 @@ enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_PARTS, XS_S
        /* its statistics (x_solve_stats.h, x_eqx_stats.h) */
        XS_VENN, XS_TABLE, XS_BOTH, XS_PROFIT, XS_JOINT, XS_HIST, XS_HCURVE,
        /* EDXALG: x_alg.c's, in its own order (XA_IMAGE first) */
-       XS_IMAGE, XS_FUNC, XS_FIT, XS_CROSS, XS_TERMS, XS_RECUR, XS_LOGS, XS_PROOF, XS_N };
+       XS_IMAGE, XS_FUNC, XS_FIT, XS_CROSS, XS_TERMS, XS_RECUR, XS_LOGS, XS_PROOF,
+       /* EDXCALC: x_ecalc.inc */
+       XS_WAVE, XS_N };
 int xs_shown(void);     /* how many of them the exam board has */
 
 /* where a solution goes (x_eqx.c's Result tab) */
@@ -53,6 +55,10 @@ void xs_carry_clear(void);
 
 /* V1SOLVE2: a differential equation's Rate: options (x_solve.c's de_dep[], de_ind[] in this order) */
 #define XS_DE_RATES "dy/dx|dy/dt|dx/dt|dh/dt|dP/dt|dV/dt|dN/dt|dA/dt|dm/dt|dr/dt|dt/dx|d\xe6\x47/dt"
+
+/* EDXCALC: this type is worked in radians whatever the setting (Edexcel's calculus); xs_was_deg: the setting was not */
+bool xs_radians(int t);
+extern bool xs_was_deg;
 
 /* V1SOLVE2: field i's name where it depends on a choice (a differential equation's letters); NULL: its own */
 char const *xs_field_name(int t, int i, uint8_t const *ch);
