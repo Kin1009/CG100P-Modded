@@ -145,7 +145,7 @@ for name, keys in (('Country', 'DOWN DOWN DOWN OK'), ('Capture Format', '2')):
     run(at(name) + ' OK ' + keys, store=st)
     # (the country is the OS's own setting: the next start reads it there)
     os.environ['SIM_OSCOUNTRY'] = 'us' if name == 'Country' else 'uk'
-    rc, out, err = run(at(name), store=st)
+    rc, out, err = run(at(name).replace('TAN', 'COS', 1) if name == 'Country' else at(name), store=st)      # (System's key there)
     del os.environ['SIM_OSCOUNTRY']
     shutil.rmtree(st)
     check('tree: %s picked in the menu: kept' % name, ('United States' if name == 'Country' else 'Bitmap') in [s for x, y, s in texts(err)], texts(err)[-3:])
