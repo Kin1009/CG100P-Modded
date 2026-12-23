@@ -221,6 +221,25 @@ Q = [
      ["AB=DC", "so ABCD is a parallelogram", "not a rhombus"]),
     ("a stretch, a translation, a point", "0\"transformations\";x²;2;3;-6;1;(2,4);$",
      ["((8)÷(3), 9)", "Translation by (6, 0)", "18x²-72x+73"]),
+    # the question types that lose most marks, on papers this was not made for
+    ("7357/2 Nov20 Q18a the friction from a pulley's acceleration", "0\"pulley slope friction\";;___;.2;2;543*9.8/625>;_______{SHIFT TAN}7/24>);$",
+     ["(17)÷(100)", "T=2.57152 N"]),
+    ("7356/1 Nov20 Q15b back at O", "0\"displacement acceleration\";;__;4-3x²;__0;____;239;2;$",
+     ["c = 35", "t=4.060787608 s"]),
+    ("7357/2 Jun19 Q16a the greatest speed of a runner", "0\"maximum velocity\";;_;11.71-11.68e-0.9x>-0.03e0.3x>;$",
+     ["t=5.885873469 s", "v=11.47615898 m/s", "so v is greatest"]),
+    ("7357/1 Jun22 Q13a a letter in the curve", "0\"implicit\";x²+'Y²='A√x>-'Y;16;0;$",
+     ["-4a+256 = 0", "a = 64"]),
+    ("a curve with a letter: dy/dx, and what to type", "0\"implicit\";x²+'Y²='Kx;;;$",
+     ["(k-2x)÷(2y)", "The curve has the letter k"]),
+    ("7356/1 Jun18 Q7 a prime's fourth power ends in 1", "0\"final digit\";'N^4>;;{UP};1;;6$",
+     ["So a prime greater than 5 ends in 1, 3, 7 or 9", "n=7: 2401, last digit 1", "so it always ends in 1", "Proved"]),
+    ("not every fourth power ends in 1", "0\"final digit\";'N^4>;;{UP};1;$",
+     ["Not true: n ends in 0"]),
+    ("7357/2 Jun24 Q9a(ii) the common ratio", "0\"form a geometric sequence\";;4__1/2>;3x/4>;9x²/8>;$",
+     ["Common ratio r = ((3x)÷(4))÷((1)÷(2)) = (3x)÷(2)"]),
+    ("a common difference with a letter", "0\"arithmetic consecutive terms\";;3__'K;2'K;3'K;$",
+     ["Common difference d = (2k) - (k) = k"]),
 ]
 # 2. (a question's words, the form they open)
 WORDS = [
@@ -252,6 +271,8 @@ WORDS = [
     ("given integral", "Given Integrals"),
     ("domain of h", "Function f(x)"),
     ("consecutive odd numbers", "Proof"),
+    ("final digit", "Proof"),
+    ("largest rectangle circle", "Largest or Smallest"),
 ]
 jobs = {}
 for n, k, w in Q: jobs[n] = (keys(k) + ' DOWN' * 70, False)
