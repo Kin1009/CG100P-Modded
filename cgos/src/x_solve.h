@@ -18,6 +18,7 @@ enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_PARTS, XS_S
        XS_OPT, XS_CIRCLE, XS_CHORD, XS_PERR, XS_SEQ,         /* V110MATHS1 */
        XS_BTEST, XS_NTEST, XS_COND, XS_NORMAL, XS_BDIST, XS_CORR,
        XS_SUVAT, XS_SLOPE, XS_MOMENTS, XS_PROJ, XS_VARACC, XS_FMA, XS_CONNECT,
+       XS_VTGRAPH, XS_FUNC, XS_DISC, XS_PROOF, XS_INTGIVEN, XS_ASSUME,     /* V110MATHS2 */
        /* V110FMPURE: Further Maths, after every A-level type (x_further.h, x_further2.h) */
        XS_FZ, XS_FZEQ, XS_FPGON, XS_FLOCI, XS_FMAT, XS_FPLANES, XS_FVEC, XS_FCROSS, XS_FPOLAR, XS_FINDDIV, XS_FINDSUM, XS_FINDMAT, XS_FINDSEQ, XS_FINDDER,
        XS_FSUM, XS_FCIS, XS_FMAC, XS_FROOTS, XS_FDE, XS_FSYS, XS_FINT, XS_FDM, XS_FHYP,
@@ -40,7 +41,8 @@ typedef struct {
 bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s,
               char const **title, char const **why, int *field);
 
-/* V1SOLVE2: the form's Accuracy: row (0: all digits, 1-3: 3-5 significant figures, 4-8: 1-5 decimal places),
+/* V1SOLVE2: the form's Accuracy: row (0: all digits, 1-3: 3-5 significant figures, 4-8: 1-5 decimal places,
+   9: 2 significant figures),
    set by the caller before xs_solve */
 extern int xs_acc;
 

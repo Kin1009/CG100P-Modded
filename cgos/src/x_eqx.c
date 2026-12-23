@@ -402,7 +402,7 @@ static form_t const forms[X_COUNT] = {
     { "y=", F_NUM, D_NONE, 1, NULL, NULL }, { "z=", F_NUM, D_NONE, 1, NULL, NULL }
 #define MS2 "m/s" SQ
 /* V1SOLVE2: answers to the accuracy asked; letters for the new forms */
-#define ACCROW { "Accuracy:", F_CHOICE, D_NONE, 0, "Accuracy: as the question asks,\ne.g. 3 s.f. or 5 d.p.", "All digits|3 s.f.|4 s.f.|5 s.f.|1 d.p.|2 d.p.|3 d.p.|4 d.p.|5 d.p." }
+#define ACCROW { "Accuracy:", F_CHOICE, D_NONE, 0, "Accuracy: as the question asks,\ne.g. 3 s.f. or 5 d.p.", "All digits|3 s.f.|4 s.f.|5 s.f.|1 d.p.|2 d.p.|3 d.p.|4 d.p.|5 d.p.|2 s.f." }
 #define RHO "\xe6\x50"
 #define LE "\x10"
 #define GE "\x12"
@@ -494,15 +494,15 @@ static form_t const sforms[XS_N] = {
         { "Its probability=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         ACCROW } },
     [XS_SUVAT] = { "Constant Acceleration", "Constant Acceleration", 6, (field_t const[]){
-        { "s=", F_NUM, D_NONE, 1, "Fill in the three given;\nthe others are found", "m" },
+        { "s=", F_NUM, D_NONE, 1, "Fill in the three given;\nthe others are found\n(letters too: 3u, g)", "m" },
         { "u=", F_NUM, D_NONE, 1, NULL, "m/s" },
         { "v=", F_NUM, D_NONE, 1, NULL, "m/s" },
         { "a=", F_NUM, D_NONE, 1, NULL, MS2 },
         { "t=", F_NUM, D_NONE, 1, NULL, "s" },
         ACCROW } },
-    [XS_SLOPE] = { "Forces on a Slope", "Forces on a Slope", 11, (field_t const[]){
-        { THETA "=", F_NUM, D_NONE, 1, "Fill in what is given; the\nrest are found. " THETA ": the slope", DEG },
-        { "m=", F_NUM, D_NONE, 1, NULL, "kg" },
+    [XS_SLOPE] = { "Forces on a Slope, or Flat", "Forces on a Slope", 12, (field_t const[]){
+        { THETA "=", F_NUM, D_NONE, 1, "Fill in what is given; the\nrest are found. " THETA ": the slope\n(empty: flat ground)", DEG },
+        { "m=", F_NUM, D_NONE, 1, "m: the mass (or its weight,\nbelow); a letter if not given", "kg" },
         { "g=", F_NUM, D_G98, 1, NULL, MS2 },
         { "\xe6\x4b=", F_NUM, D_NONE, 1, "\xe6\x4b: the coefficient of friction", "" },
         { "P=", F_NUM, D_NONE, 1, "P: a pull along the slope\n(empty: found, or none)", "N" },
@@ -510,21 +510,24 @@ static form_t const sforms[XS_N] = {
         { "R=", F_NUM, D_NONE, 1, "R: the normal reaction", "N" },
         { "F=", F_NUM, D_NONE, 1, "F: the friction", "N" },
         { AL "=", F_NUM, D_NONE, 1, AL ": P's angle above the slope\n(empty: 0)", DEG },
+        { "Weight=", F_NUM, D_NONE, 1, "Weight: in newtons, when the\nmass is not given", "N" },
         { "Moving:", F_CHOICE, D_NONE, 0, "Moving: friction acts against it.\nFrom rest: the way it goes is found", "From rest|Up the slope|Down the slope" },
         ACCROW } },
-    [XS_MOMENTS] = { "Moments", "Moments", 11, (field_t const[]){
-        { "Length L=", F_NUM, D_NONE, 1, "Fill in what is given; the\nrest are found", "m" },
-        { "Weight W=", F_NUM, D_NONE, 1, "W: the beam's weight, at its\nmiddle (uniform)", "N" },
-        { "p=", F_NUM, D_NONE, 1, "p: support 1 from the left end", "m" },
-        { "q=", F_NUM, D_NONE, 1, "q: support 2 from the right end", "m" },
-        { "W" S1 "=", F_NUM, D_NONE, 1, "W" S1 ", W" S2 ": loads (empty: none),\nd" S1 ", d" S2 " from the left end", "N" },
-        { "d" S1 "=", F_NUM, D_NONE, 1, NULL, "m" },
-        { "W" S2 "=", F_NUM, D_NONE, 1, NULL, "N" },
-        { "d" S2 "=", F_NUM, D_NONE, 1, NULL, "m" },
-        { "R" S1 "=", F_NUM, D_NONE, 1, "R" S1 ", R" S2 ": the reactions at\nsupport 1 and 2", "N" },
-        { "R" S2 "=", F_NUM, D_NONE, 1, NULL, "N" },
+    [XS_MOMENTS] = { "Moments", "Moments", 13, (field_t const[]){
+        { "Given as:", F_CHOICE, D_NONE, 0, "Given as: masses in kg, or\nweights in newtons (4g too)", "Masses (kg)|Weights (N)" },
+        { "Length=", F_NUM, D_NONE, 1, "Fill in what is given; the\nrest are found", "m" },
+        { "Beam's mass=", F_NUM, D_NONE, 1, "The beam, rod or plank: uniform,\nso its weight is at its middle", "(empty: found)" },
+        { "Support 1 from left=", F_NUM, D_NONE, 1, "How far each support (pivot,\nstring) is from its end; one\nsupport: leave the other empty", "m" },
+        { "Support 2 from right=", F_NUM, D_NONE, 1, NULL, "m" },
+        { "Load 1 mass=", F_NUM, D_NONE, 1, "Loads: objects on the beam\n(empty: none)", "(empty: none)" },
+        { "Load 1 from left=", F_NUM, D_NONE, 1, NULL, "m" },
+        { "Load 2 mass=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        { "Load 2 from left=", F_NUM, D_NONE, 1, NULL, "m" },
+        { "Reaction 1=", F_NUM, D_NONE, 1, "Reactions (or tensions) in N;\nabout to tilt: 0 at the other\nsupport", "N" },
+        { "Reaction 2=", F_NUM, D_NONE, 1, NULL, "N" },
+        { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g" },
         ACCROW } },
-    [XS_PROJ] = { "Projectiles", "Projectile", 11, (field_t const[]){
+    [XS_PROJ] = { "Projectiles", "Projectile", 14, (field_t const[]){
         { "U=", F_NUM, D_NONE, 1, "Fill in what is given; the\nrest are found. U: the speed", "m/s" },
         { THETA "=", F_NUM, D_NONE, 1, THETA ": the angle above the\nhorizontal", DEG },
         { "Across=", F_NUM, D_NONE, 1, "Or the velocity as a column:\nAcross: its top number", "m/s" },
@@ -535,6 +538,9 @@ static form_t const sforms[XS_N] = {
         { "R=", F_NUM, D_NONE, 1, "R: the range (horizontal)", "m" },
         { "H=", F_NUM, D_NONE, 1, "H: the greatest height", "m" },
         { "V=", F_NUM, D_NONE, 1, "V: the landing speed", "m/s" },
+        { "Lands at height=", F_NUM, D_NONE, 1, "Caught, or lands, at a height\nabove the ground (h: the\nheight it starts at)", "m" },
+        { "At t=", F_NUM, D_NONE, 1, "At t: where it is then, and\nhow fast (empty: none)", "(empty: none)" },
+        { "Catcher leaves at t=", F_NUM, D_NONE, 1, "Someone runs from rest to\ncatch it: when they set off", "(empty: none)" },
         ACCROW } },
 
     /* V1SOLVE2: the new types */
@@ -645,7 +651,7 @@ static form_t const sforms[XS_N] = {
         { "H1: " RHO, F_CHOICE, D_NONE, 0, "H1: <0 negative, >0 positive,\n\x11" "0 any correlation", "<0|>0|\x11" "0" },
         { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL },
         { "Critical value=", F_NUM, D_NONE, 1, "Critical value: as the question\ngives it (empty: from n)", "(from n)" } } },
-    [XS_VARACC] = { "Variable Acceleration", "Variable Acceleration", 10, (field_t const[]){
+    [XS_VARACC] = { "Variable Acceleration", "Variable Acceleration", 13, (field_t const[]){
         { "Given:", F_CHOICE, D_NONE, 0, "Given: what the question gives\nin terms of t", "s (displacement)|v (velocity)|a (acceleration)" },
         { "s=", F_TEXPR, D_NONE, 0, "In terms of t (x," THETA ",T key); with\ni, j vectors, the i part", NULL },
         { "j part=", F_TEXPR, D_NONE, 1, "j part: with i, j vectors\n(empty: in a straight line)", "(empty: in a line)" },
@@ -655,35 +661,80 @@ static form_t const sforms[XS_N] = {
         { "Start s=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
         { "Start s, j=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
         { "At t=", F_NUM, D_NONE, 1, "At t: the time asked\n(empty: none)", "(empty: none)" },
+        { "Also given:", F_CHOICE, D_NONE, 0, "Also given: a value at a time,\nto find a letter such as k,\nor to find the time", "v is|s is|a is" },
+        { "this value=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        { "when t=", F_NUM, D_NONE, 1, "when t: the time of that value\n(empty: found)", "(empty: found)" },
         ACCROW } },
-    [XS_FMA] = { "Forces as Vectors: F=ma", "Forces: F=ma", 15, (field_t const[]){
-        { "F" S1 " (N)", F_HEAD, D_NONE, 0, "F1, F2, F3: each force's i and\nj parts (empty: none)", "F" },
-        { "i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "F" S2 " (N, empty: none)", F_HEAD, D_NONE, 0, NULL, "F" },
-        { "i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "F" S3 " (N, empty: none)", F_HEAD, D_NONE, 0, NULL, "F" },
-        { "i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+    [XS_FMA] = { "Forces as Vectors: F=ma", "Forces: F=ma", 14, (field_t const[]){
+        { "Given as:", F_CHOICE, D_NONE, 0, "Given as: i and j parts (a letter\nif not given), or a size and a\ndirection", "i and j|Size and bearing|Size, angle above i" },
+        { "F" S1 ", i=", F_NUM, D_NONE, 1, "F1, F2, F3: each force, N\n(empty: none)", "(empty: 0)" },
+        { "F" S1 ", j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "F" S2 ", i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "F" S2 ", j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "F" S3 ", i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "F" S3 ", j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
         { "m=", F_NUM, D_NONE, 1, "m: the mass, for a=F" DIV "m\n(empty: none)", "kg" },
-        { "Start velocity u (empty: 0)", F_HEAD, D_NONE, 0, NULL, "u" },
-        { "i=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
-        { "j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "a, i=", F_NUM, D_NONE, 1, "a: if given, to find a letter\nor m (constant speed: 0, 0)", "(empty: found)" },
+        { "a, j=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
+        { "u, i=", F_NUM, D_NONE, 1, "u: the start velocity", "(empty: 0)" },
+        { "u, j=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
         { "t=", F_NUM, D_NONE, 1, "t: for v=u+at (empty: none)", "(empty: none)" },
         ACCROW } },
-    [XS_CONNECT] = { "Connected Particles: Pulley", "Connected Particles", 11, (field_t const[]){
-        { "Set-up:", F_CHOICE, D_NONE, 0, "Set-up: as in the diagram", "Pulley: both hang|Pulley: one on a table|Tow bar: in a line" },
-        { "m" S1 "=", F_EXPR, D_NONE, 0, "m1: falls, is on the table, or\npulls; a letter if not given", NULL },
-        { "m" S2 "=", F_EXPR, D_NONE, 0, NULL, NULL },
+    [XS_CONNECT] = { "Connected Particles: Pulley", "Connected Particles", 14, (field_t const[]){
+        { "Set-up:", F_CHOICE, D_NONE, 0, "Set-up: as in the diagram", "Pulley: both hang|Pulley: one on a table|Tow bar: in a line|Pulley: one on a slope" },
+        { "m" S1 "=", F_EXPR, D_NONE, 0, "m1: falls, is on the table (or\nslope), or is in front; a letter\nif not given", NULL },
+        { "m" S2 "=", F_EXPR, D_NONE, 1, NULL, "(empty: one hangs)" },
         { "a=", F_NUM, D_NONE, 1, "a, T: empty to find them", "(empty: found)" },
         { "T=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
-        { MU "=", F_NUM, D_NONE, 1, MU ": friction on the table", "(empty: smooth)" },
-        { "Driving force=", F_NUM, D_NONE, 1, "Tow bar: the driving force,\nthe resistance on each", "(tow bar only)" },
+        { MU "=", F_NUM, D_NONE, 1, MU ": friction on the table, slope", "(empty: smooth)" },
+        { "Driving force=", F_NUM, D_NONE, 1, "Tow bar: the driving force or\npull, the resistance on each", "(tow bar only)" },
         { "Resistance m" S1 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Resistance m" S2 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g" },
+        { "Pull's angle=", F_NUM, D_NONE, 1, "Pull's angle: above the\nhorizontal (empty: 0)", DEG },
+        { "Slope angle=", F_NUM, D_NONE, 1, NULL, "(slope only)" },
+        { "Breaks at v=", F_NUM, D_NONE, 1, "Breaks: the speed when a\nstring breaks or is let go", "(empty: none)" },
         ACCROW } },
+    /* V110MATHS2: AQA 7357/2 (x_paper2.h) */
+#define ENONE "(empty: none)"
+    [XS_VTGRAPH] = { "Velocity-Time Graph", "Velocity-Time Graph", 6, (field_t const[]){
+        { "Times=", F_EXPR, D_NONE, 0, "Each corner of the graph, commas\nbetween: its times, 0,5,12; its\nvelocities, 0,8,8", NULL },
+        { "Velocities=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Total distance=", F_NUM, D_NONE, 1, "The area, if given: finds a\nletter in the lists above", ENONE },
+        { "Displacement=", F_NUM, D_NONE, 1, NULL, ENONE },
+        { "At t=", F_NUM, D_NONE, 1, NULL, ENONE },
+        ACCROW } },
+    [XS_FUNC] = { "Function: Domain, Range, Inverse", "Domain, Range, Inverse", 6, (field_t const[]){
+        { "f(x)=", F_EXPR, D_NONE, 0, "f: as printed", NULL },
+        { "x from=", F_NUM, D_NONE, 1, "The x given, e.g. x" GE "0: from 0\n(empty: found)", "(empty: found)" },
+        { "x to=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
+        { "g(x)=", F_EXPR, D_NONE, 1, "g: for gf(x) and fg(x)\n(empty: only f)", "(empty: only f)" },
+        { "Range, inverse of:", F_CHOICE, D_NONE, 0, NULL, "f|gf|fg" },
+        { "Show inverse=", F_EXPR, D_NONE, 1, "The form the question gives,\nto check (empty: none)", ENONE } } },
+    [XS_DISC] = { "Discriminant: How Many Roots", "Discriminant", 2, (field_t const[]){
+        { "Quadratic:", F_EQ, D_NONE, 0, "The quadratic in x; a letter\nstays, e.g. x" SQ "-6x+k=0", NULL },
+        { "Roots:", F_CHOICE, D_NONE, 0, "Roots: what the question says", "Two different real roots|Equal roots (touches)|No real roots (never meets)|Real roots|Two positive roots" } } },
+    [XS_PROOF] = { "Proof, Counter Example", "Proof", 6, (field_t const[]){
+        { "Expression=", F_EXPR, D_NONE, 1, "The expression in the statement,\ne.g. n" SQ "+n, or a" DIV "b+b" DIV "a", "(for My own)" },
+        { "Is:", F_CHOICE, D_NONE, 0, "Is: what the statement says it\nis", "even|odd|a multiple of|more than|at least|less than|at most" },
+        { "Number=", F_EXPR, D_NONE, 1, "Number: a multiple of, or more\nthan, what", "(if asked)" },
+        { "The letters are:", F_CHOICE, D_NONE, 0, NULL, "Any whole numbers|Odd|Even|One odd, one even|Consecutive|Prime|Positive|Any real numbers" },
+        { "Do:", F_CHOICE, D_NONE, 0, NULL, "Prove it|Counter example|Prove by contradiction" },
+        { "Or a standard proof:", F_CHOICE, D_NONE, 0, "Standard: for a prime, or an\ninterval's ends, use Expression\nand Number", "No|\x86" "2 is irrational|\x86" "3 is irrational|Infinitely many primes|Rational+irrational|Rational\xa9irrational|No largest number|No smallest number|A number is prime" } } },
+    [XS_INTGIVEN] = { "Integral from Given Integrals", "Integral from Given Ones", 11, (field_t const[]){
+        { "Given: from=", F_NUM, D_NONE, 1, "The integrals the question gives:\nthe bottom number, the top\nnumber, its value", NULL },
+        { "to=", F_NUM, D_NONE, 1, NULL, NULL },
+        { "value=", F_NUM, D_NONE, 1, NULL, NULL },
+        { "Given 2: from=", F_NUM, D_NONE, 1, NULL, ENONE },
+        { "to=", F_NUM, D_NONE, 1, NULL, ENONE },
+        { "value=", F_NUM, D_NONE, 1, NULL, ENONE },
+        { "Find: from=", F_NUM, D_NONE, 1, "The integral to find", NULL },
+        { "to=", F_NUM, D_NONE, 1, NULL, NULL },
+        { "Of kf(x)+c: k=", F_NUM, D_NONE, 1, "e.g. 3f(x)+2: k=3, c=2", "(empty: 1)" },
+        { "c=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        ACCROW } },
+    [XS_ASSUME] = { "Assumptions, Comment on a Model", "Assumptions, Comments", 1, (field_t const[]){
+        { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks\nabout. ___: its own thing", "String, rope, cable, wire|Rod, tow bar|Beam, plank, uniform rod|Ball thrown or falling|Pulley, smooth surface|Friction at rest, " MU "|Constant acceleration, speed|A better mechanics model|Predicting outside the data|Growth for a long time|Decay or cooling|Model gives a negative|Savings, interest, prices|Mistake: an expansion|Mistake: small angles|Trapezium rule: over, under" } } },
     /* V110FMPURE: Further Maths (x_further.h, x_further2.h) */
 #define LAM "\xe6\x4a"
 #define FNONE "(empty: none)"

@@ -2197,6 +2197,11 @@ static char const *terms_work(double *a, double *d)
         }
     if(sym < 0) cas_work_text("", "d=\x06" "0-\x06" "1=\x06" "2", (cx[]){ v[1], v[0], D }, 3);
     cas_work_text("", "a=\x06" "0, d=\x06" "1", (cx[]){ A, D }, 2);
+    if(!xf_has_letters(D)) {            /* V110MATHS2: the nth term as an expression (7357/2 Jun23 Q5a: 4n+6) */
+        cx nth = cas_expand(c_add(A, c_mul(D, c_sub(c_sym('n' - 'a'), c_int(1)))));
+        if(nth && !cas_error) cas_work_text("", "nth term=\x06" "0+\x06" "1(n-1)=\x06" "2", (cx[]){ A, D, nth }, 3);
+        else cas_error = 0;
+    }
     *a = cas_eval(A, NULL);
     *d = cas_eval(D, NULL);
     if(!isfinite(*a) || !isfinite(*d)) { *a = *d = NAN; return "Check the terms"; }
@@ -2262,6 +2267,15 @@ static int sub_num(char *out, int size, int n)
 }
 static bool ap_n_line(char *t, int size)
 {
+    if(form->f == ap_f && nsols && !isnan(asked[AP_U]) && isnan(asked[AP_N]) && isnan(asked[AP_S])) {      /* V110MATHS2: a term to reach: the first n past it */
+        double a = nw_val(AP_A), d = nw_val(AP_D), n = sols[sol_at][AP_N];
+        if(!isfinite(a) || !isfinite(d) || !isfinite(n) || n < 1 || n > 1e9 || fabs(n - round(n)) < 1e-9) return false;
+        char v0[32], v1[32];
+        ev_num_text(a + (floor(n) - 1) * d, 10, '\x87', v0, sizeof v0);
+        ev_num_text(a + floor(n) * d, 10, '\x87', v1, sizeof v1);
+        snprintf(t, size, "Term %.0f=%s, term %.0f=%s: n=%.0f", floor(n), v0, floor(n) + 1, v1, floor(n) + 1);
+        return true;
+    }
     if(form->f != ap_f || !nsols || isnan(asked[AP_S]) || !isnan(asked[AP_N])) return false;
     double a = nw_val(AP_A), d = nw_val(AP_D), S = asked[AP_S], n = sols[sol_at][AP_N];
     if(!isfinite(a) || !isfinite(d) || !isfinite(n) || n < 1 || n > 1e9 || fabs(n - round(n)) < 1e-9) return false;
