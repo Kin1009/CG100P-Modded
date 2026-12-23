@@ -1374,6 +1374,7 @@ char const *cas_work_txt(int i) { return work[i].txt; }
 cx cas_work_ref(int i, int k) { return k < CAS_WORK_REFS ? work[i].ref[k] : 0; }
 int cas_work_n(void) { return nwork; }
 void cas_work_trim(int n) { if(n >= 0 && n < nwork) nwork = n; }
+void cas_work_drop(int at, int n) { if(at >= 0 && n > 0 && at + n <= nwork) { memmove(work + at, work + at + n, (nwork - at - n) * sizeof *work); nwork -= n; } }     /* EDXFIX2: lines at.. that led nowhere */
 char const *cas_work_label(int i) { return work[i].label; }
 cx cas_work_expr(int i) { return work[i].a; }
 

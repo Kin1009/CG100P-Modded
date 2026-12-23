@@ -95,6 +95,8 @@ def geo(a, r, u, s=None):
     return search('geometric sequence') + ['DOWN', 'DOWN'] + tok(a) + ['EXE'] + tok(r) + ['EXE', 'EXE'] + (tok(u) if u else []) + ['EXE'] + (tok(s) + ['EXE'] if s else []) + ['NEXTTAB']
 def vangle(a, b): return search('vangle') + tok('(%s),(%s)' % (a, b)) + ['EXE']
 def model(y0, pct, y): return search('first year when') + ['DOWN', 'EXE', 'UP', 'EXE', 'DOWN', 'DOWN'] + tok(y0) + ['EXE'] + tok(pct) + ['EXE'] + ['DOWN'] * 4 + tok(y) + ['EXE', 'NEXTTAB']
+FIT = 'find its constants'
+def show(a, b): return search('show that') + tok(a) + ['EXE'] + tok(b) + ['EXE', 'NEXTTAB']
 Qs = [  # (question, keys, answers, lines of the Working, what must not be there); Oct21: 9MA0/01 October 2021, the rest by hand
     # the angle at B, and AC from AB and BC
     ('Oct21 Q6', form(VEC, 1, '-3', '-4', '-5', '1', '1', '4'), ['AC=-2i-3j-k', 'cos ABC= | (9)÷(10)', 'Angle ABC=25.8419°'], ['AC=AB+BC', 'cos B = (50+18-14)÷(2×30) = (9)÷(10)'], ['-(9)÷(10)']),
@@ -133,6 +135,28 @@ Qs = [  # (question, keys, answers, lines of the Working, what must not be there
     # the line that multiplies out
     ('Oct21 Q4a', form(STA, 'x²+ln(2x²-4x+5)'), ['0.34'], ['Multiply by the bottom: (2x)(2x²-4x+5) + (4x-4) = 0', '2x³-4x²+7x-2 = 0'], []),
     ('3x+ln(x²+2)', form(STA, '3x+ln(x²+2)'), ['No stationary points'], ['3(x²+2) + 2x = 0'], []),
+    # double angles that need factorising
+    ('Oct21 Q10a', show('frac{1-cos(2x)+sin(2x)}{1+cos(2x)+sin(2x)}', 'tan(x)'), ['Shown'], ['Factorise: 2sin(x)(sin(x)+cos(x))', 'Factorise: 2cos(x)(sin(x)+cos(x))', 'As required'], ['Not Shown']),
+    ('cos 2x/(1+sin 2x)', show('frac{cos(2x)}{1+sin(2x)}', 'frac{1-tan(x)}{1+tan(x)}'), ['Shown'], ['As required'], ['Not Shown']),
+    ('(1-cos 2x+sin 2x)/sin 2x', show('frac{1-cos(2x)+sin(2x)}{sin(2x)}', '1+tan(x)'), ['Shown'], ['As required'], ['Not Shown']),
+    ('not an identity', show('frac{1-cos(2x)+sin(2x)}{1+cos(2x)+sin(2x)}', '2tan(x)'), [], [], ['Shown', 'As required']),
+    # the quotient rule to its simple form
+    ('Oct21 Q14', search('dy dx') + tok('frac{x-4}{2+sqrt{x}}') + ['EXE'], ['(1)÷(2√(x))'], ['Factorise: ((√(x)+2)²)÷(2√(x)(√(x)+2)²)', 'Cancel: (1)÷(2√(x))'], []),
+    ('(x-9)/(root x+3)', search('dy dx') + tok('frac{x-9}{sqrt{x}+3}') + ['EXE'], ['(1)÷(2√(x))'], ['Cancel:'], []),
+    ('x/(root x+1), nothing cancels', search('dy dx') + tok('frac{x}{sqrt{x}+1}') + ['EXE'], ['(√(x)+2)÷(2(√(x)+1)²)'], [], []),
+    # a circle from fractions in t
+    ('Oct21 Q13', search('parametric', 2) + tok('frac{T²+5}{T²+1},frac{4T}{T²+1}') + ['EXE'], ['(x-3)²+y²=4'], ['Square and add:', '4(T²+1)²'], []),
+    ('unit circle in t', search('parametric', 2) + tok('frac{1-T²}{1+T²},frac{2T}{1+T²}') + ['EXE'], ['x²+y²=1'], [], []),
+    ('centre (2, 0)', search('parametric', 2) + tok('frac{3T²+1}{T²+1},frac{2T}{T²+1}') + ['EXE'], ['(x-2)²+y²=1'], [], []),
+    ('an ellipse is no circle', search('parametric', 2) + tok('frac{T²+5}{T²+1},frac{8T}{T²+1}') + ['EXE'], [], [], ['a circle']),
+    # two exponential models
+    ('Oct21 Q8c', form(MOD, 0, 5, None, None, '1000', '5', None, None, None, None, None, None, None, '500', '1.4K'), ['Equal at x=12.5'], ['2=e^(0.05545177444x)', '=12.5'], []),
+    ('half-life 4 from 800, 100 at half the rate', form(MOD, 0, 4, None, None, '800', '4', None, None, None, None, None, None, None, '100', '0.5K'), ['Equal at x=24'], [], []),
+    ('the same k', form(MOD, 0, 5, None, None, '1000', '5', None, None, None, None, None, None, None, '500', 'K'), ['Never equal'], [], ['Equal at']),
+    # a height: its greatest, and the ground
+    ('Oct21 Q12', form(FIT, 1, None, '0,3', '120,27', None, '90'), ['y=30', 'x=90+30√(10)'], ['x = 90+30√(10) = 184.868'], []),
+    ('-x²+6x+2', form(FIT, 1, None, '0,2', '4,10', None, '3'), ['Greatest', 'y=11', 'x=3+√(11)'], [], ['Least']),
+    ('x²-4x+3', form(FIT, 1, None, '0,3', '1,0', None, '2'), ['Least', 'y=-1', 'x=1', 'x=3'], [], ['Greatest']),
 ]
 got = {}
 def go(q): got[q[0]] = every(q[1])

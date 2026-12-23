@@ -3640,6 +3640,34 @@ have_line:
             if(m == 0) answer_text(t);
         }
     }
+    if(board()->edx && (a[13][0] || a[14][0])) {        /* EDXFIX2: when two models are equal (9MA0/01 Oct21 Q8c) */
+        double A2, k2;
+        if(m) return fail("Math ERROR", "Two models: y=Ae^(kx) for both", 0);
+        if(!a[13][0] || !a[14][0]) return fail("Missing Value", "Two models: fill in both A and k", a[13][0] ? 14 : 13);
+        if(!value_of(a[13], &A2, 13, "A number")) return false;
+        bool ok = true;
+        cx K2 = parse(a[14], 14, &ok);
+        if(!ok) return false;
+        for(int q = 0; q < S_PI; q++) if(q != 10 && !c_free_of(K2, q)) return fail("Math ERROR", "A number, or with K for the first\nmodel's k: 1.4K", 14);
+        k2 = ev_at(K2, 10, grad, -1, 0);
+        if(!(A2 > 0) || !isfinite(k2)) return fail("Range ERROR", "More than 0", 13);
+        next_part();
+        head("When the two models are equal");
+        char A2s[40], ks[40], ds[40], rs[40], xs[40];
+        num(A2, 10, A2s, sizeof A2s); num(k2, 10, ks, sizeof ks); num(k2 - grad, 10, ds, sizeof ds); num(Av / A2, 10, rs, sizeof rs);
+        if(!c_free_of(K2, 10)) { snprintf(t, sizeof t, "The second k=\x06" "0=%s", ks); cas_work_reset(); cas_work_text("", t, &K2, 1); take(); }
+        snprintf(t, sizeof t, "%se^(%sx)=%se^(%sx)", A1, g1, A2s, ks); line(t, false);
+        if(fabs(k2 - grad) < 1e-12) { line("The same k: they are never equal, or always", false); answer_text(plab(fabs(Av - A2) < 1e-9 * Av ? "Always equal" : "Never equal")); }
+        else {
+            double T = log(Av / A2) / (k2 - grad);
+            fmt_acc(T, xs, sizeof xs);
+            snprintf(t, sizeof t, "Divide: %s" DIV "%s=e^(%sx-%s%s%s x)", A1, A2s, ks, grad < 0 ? "(" : "", g1, grad < 0 ? ")" : ""); line(t, false);
+            snprintf(t, sizeof t, "%s=e^(%sx)", rs, ds); line(t, false);
+            snprintf(t, sizeof t, "Take ln: x=ln(%s)" DIV "%s%s%s=%s", rs, k2 < grad ? "(" : "", ds, k2 < grad ? ")" : "", xs); line(t, false);
+            if(T < 0) line("It is before the start (x is negative)", false);
+            ans_num("Equal at x=", T, "");
+        }
+    }
     if(board()->edx && m < 2) {     /* EDXALG: how far to trust it (9MA0/02 Jun24 Q13d) */
         line("Is an estimate reliable?", true);
         line("Inside the x values of the data: yes.", false);
