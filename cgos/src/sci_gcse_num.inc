@@ -1719,15 +1719,13 @@ static sci_field_t const est_f[] = {
     { 'X', "Calculation", NULL, NULL, SF_EXPR | SF_EXACT },
     { 'R', "Round each number to", NULL, NULL, 0, .opts = "1 s.f.|2 s.f.|the nearest whole number" },
 };
-static bool estimate(void)
+/* the calculation with its numbers rounded (only >= 0: just that one), into out; how many numbers there are */
+static int est_put(int only, char *out, int size, char *up, char *down, int room)
 {
-    char out[160], up[100] = "", down[100] = "";
-    int o = 0, depth = 0, pow_at = 0, nu = 0, nd = 0;
+    int o = 0, depth = 0, pow_at = 0, n = 0;
     bool frac[24] = { false };
-    double e, x;
-    sci_v('X');
-    if(!sci_has('X')) return sci_fail("Not enough values", "Type the calculation as it is printed");
-    for(char const *p = sci_ex(); *p && o < 130; ) {
+    *out = 0;
+    for(char const *p = sci_ex(); *p && o < size - 30; ) {
         uint8_t c = (uint8_t)*p;
         if(c == 1 || c == 3 || c == 4) { if(depth < 23) frac[++depth] = c == 1; if(c == 4 && !pow_at) pow_at = depth; }
         if(c == 2) { if(frac[depth]) frac[depth] = false; else { if(pow_at == depth) pow_at = 0; if(depth) depth--; } }
@@ -1737,11 +1735,12 @@ static bool estimate(void)
             while((isdigit((unsigned char)*p) || *p == '.') && k < 22) b[k++] = *p++;
             b[k] = 0;
             double v = strtod(b, NULL), r = sci_opt('R') == 2 ? floor(v + 0.5) : n_sf(v, sci_opt('R') + 1);
-            o += snprintf(out + o, sizeof out - o, "%s", nn(r));
-            if(r != v) {
+            if(only >= 0 && only != n) r = v;
+            n++;
+            o += snprintf(out + o, size - o, "%s", nn(r));
+            if(r != v && up) {
                 char *q = r > v ? up : down;
-                if(r > v) nu++; else nd++;
-                snprintf(q + strlen(q), sizeof up - strlen(q), "%s%s to %s", *q ? ", " : "", b, nn(r));
+                snprintf(q + strlen(q), room - strlen(q), "%s%s to %s", *q ? ", " : "", b, nn(r));
             }
             continue;
         }
@@ -1749,16 +1748,31 @@ static bool estimate(void)
         if((c == 0xe5 || c == 0xe6 || c == 0xe7 || c == 0x7f) && *p) out[o++] = *p++;
         out[o] = 0;
     }
-    out[o] = 0;
+    return n;
+}
+static bool estimate(void)
+{
+    char out[160], one[160], up[100] = "", down[100] = "";
+    double e, x, y;
+    sci_v('X');
+    if(!sci_has('X')) return sci_fail("Not enough values", "Type the calculation as it is printed");
+    int n = est_put(-1, out, sizeof out, up, down, sizeof up);
     if(!sci_ex_value(sci_ex(), NULL, &x) || !sci_ex_value(out, NULL, &e)) return sci_fail("Can't be worked out", "Check the calculation");
-    if(nd) sci_line("Rounded down: %s", down);
-    if(nu) sci_line("Rounded up: %s", up);
-    if(!nu && !nd) sci_line("Nothing to round");
+    if(*down) sci_line("Rounded down: %s", down);
+    if(*up) sci_line("Rounded up: %s", up);
+    if(!*up && !*down) sci_line("Nothing to round");
     sci_line("Estimate=%s=%s", out, n_fr(e));
     n_ans("Estimate", e, "");
-    sci_ans_text("The estimate is", fabs(e - x) < 1e-12 * fabs(x) ? "exact" : e > x ? "too big" : "too small");
+    bool big = e > x, all = true;
+    sci_ans_text("The estimate is", fabs(e - x) < 1e-12 * fabs(x) ? "exact" : big ? "too big" : "too small");
     sci_line("Exact value: %s", nn(x));
-    if(!nu != !nd) sci_line("Why: %s rounded %s%s", nd + nu > 1 ? "all the numbers were" : "the number was", nd ? "down" : "up", (e > x) == !!nd && e != x ? (nd ? ", and dividing by less gives more" : ", and dividing by more gives less") : "");
+    /* a reason only where every number's rounding, alone, moves the answer that way */
+    for(int i = 0; i < n; i++) { est_put(i, one, sizeof one, NULL, NULL, 0); if(sci_ex_value(one, NULL, &y) && (big ? y < x : y > x) && fabs(y - x) > 1e-12 * fabs(x)) all = false; }
+    if(all && !*up != !*down && fabs(e - x) >= 1e-12 * fabs(x)) {
+        bool dn = *down;
+        sci_line("Why: %s rounded %s%s", strchr(dn ? down : up, ',') ? "the numbers were all" : "the number was", dn ? "down" : "up",
+            big != dn ? "" : dn ? ", and dividing by (or taking away) less gives more" : ", and dividing by (or taking away) more gives less");
+    }
     return true;
 }
 
@@ -1866,7 +1880,8 @@ static sci_field_t const recur_f[] = {
 static bool recurring(void)
 {
     char const *N = sci_has('N') ? sci_typed('N') : "0", *R = sci_typed('R');
-    char all[40], d0[24] = "", b[64];
+    char all[40], d0[24] = "", b[64], n0[24];
+    if(*N == '.') { snprintf(n0, sizeof n0, "0%s", N); N = n0; }     /* .1 typed: 0.1 */
     if(!sci_has('R')) return sci_fail("Not enough values", "Fill in the digits that recur");
     int L = (int)strlen(R), k = 0;
     if(strspn(R, "0123456789") != (size_t)L || strspn(N, "0123456789.") != strlen(N)) return sci_fail("Only digits here", "0.12323... is 0.1 and 23");
@@ -1887,7 +1902,8 @@ static bool recurring(void)
     sci_line("%sx-%sx=%s-%s: the recurring parts cancel", nn(U), d ? nn(T) : "", nn(hi), nn(lo));
     sci_line("%sx=%s", nn(U - T), nn(hi - lo));
     long p = (long)(hi - lo), q = (long)(U - T), g = n_gcd(p, q);
-    if(g > 1) sci_line("x=" SFRAC("%ld", "%ld") "=" SFRAC("%ld", "%ld"), p, q, p / g, q / g); else sci_line("x=" SFRAC("%ld", "%ld"), p, q);
+    if(g == q) sci_line("x=" SFRAC("%ld", "%ld") "=%ld", p, q, p / g);
+    else if(g > 1) sci_line("x=" SFRAC("%ld", "%ld") "=" SFRAC("%ld", "%ld"), p, q, p / g, q / g); else sci_line("x=" SFRAC("%ld", "%ld"), p, q);
     snprintf(b, sizeof b, q == g ? "%ld" : "%ld/%ld", p / g, q / g);
     sci_ans_text("Fraction", b);
     return true;
