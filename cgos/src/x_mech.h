@@ -428,14 +428,14 @@ static bool t_connect(A, uint8_t const *ch)
         if(isfinite(dc) && dc > 0) {
             next_part();
             head("The pull ends (its string breaks): D=0");
-            sy("Front, m" S1 ": " MMN "%s" MMN "T=%sa", g5(q1), g5(A1));
-            sy("Behind, m" S2 ": T" MMN "%s=%sa", g5(q2), g5(A2));
-            sy("Add: " MMN "%s=%sa, a=" MMN "%s m/s" SQ, g5(q1 + q2), g5(A1 + A2), g5(dc));
+            sy("Front, m" S1 ": " MMN "%E" MMN "T=%Ea", q1, A1);
+            sy("Behind, m" S2 ": T" MMN "%E=%Ea", q2, A2);
+            sy("Add: " MMN "%E=%Ea, a=" MMN "%E m/s" SQ, q1 + q2, A1 + A2, dc);
             ans_num("Pull ends: a=", -dc, "m/s" SQ);
-            sy("T=%s" MTM "(" MMN "%s)+%s=%s N", g5(A2), g5(dc), g5(q2), g5(q2 - A2 * dc));
+            sy("T=%E" MTM "(" MMN "%E)+%E=%E N", A2, dc, q2, q2 - A2 * dc);
             ans_num("T=", q2 - A2 * dc, "N");
-            sy("v" SQ "=u" SQ "+2as: 0=%s" SQ "+2(" MMN "%s)s", mt(f[BV]), g5(dc));
-            sy("s=%s m", g5(v * v / (2 * dc)));
+            sy("v" SQ "=u" SQ "+2as: 0=%s" SQ "+2(" MMN "%E)s", mt(f[BV]), dc);
+            sy("s=%E m", v * v / (2 * dc));
             ans_num("Stops after s=", v * v / (2 * dc), "m");
         }
         if(nodrive) return true;
@@ -461,12 +461,12 @@ static bool t_connect(A, uint8_t const *ch)
     ans_num(set == 2 ? "Bar breaks: a=" : "String breaks: a=", -dec, "m/s" SQ);
     sy("v" SQ "=u" SQ "+2as: 0=%s" SQ "+2(" MMN "%s)s", mt(f[BV]), st);
     ans_num("Stops after s=", v * v / (2 * dec), "m");
-    sy("s=%s m", g5(v * v / (2 * dec)));
+    sy("s=%E m", v * v / (2 * dec));
     sy("Assume: it does not reach the pulley or the other one, no air resistance");
     if(set == 2 && f[DR]) {                 /* and the one in front speeds up */
         double m = cas_eval(m1, sv), a1 = (cas_eval(Dc, sv) - cas_eval(r1, sv)) / m;
         if(isfinite(a1)) {
-            sy("Front, m" S1 ": no T pulls it back, so its acceleration goes up to %s m/s" SQ, g5(a1));
+            sy("Front, m" S1 ": no T pulls it back, so its acceleration goes up to %E m/s" SQ, a1);
             ans_num("Front a=", a1, "m/s" SQ);
         }
     }
@@ -963,9 +963,9 @@ static bool t_projectile(A)
         if(!value_of(a[6], &q, 6, "A time in s") || !value_of(a[7], &r, 7, "A number")) return false;
         if(!(q > 0)) return fail("Range ERROR", "t: more than 0", 6);
         ux = r / q; uy = (y - h + g * q * q / 2) / q;
-        sy("Across, no force: %s=%s" MTM "u, so u=%s m/s", gg(r), gg(q), g5(ux));
-        sy("Up, s=ut+at" SQ DIV "2: %s=%su" MMN "%s" MTM "%s" SQ, gg(y - h), gg(q), gg(g / 2), gg(q));
-        sy("so u=%s m/s up at the start", g5(uy));
+        sy("Across, no force: %J=%J" MTM "u, so u=%E m/s", r, q, ux);
+        sy("Up, s=ut+at" SQ DIV "2: %J=%Ju" MMN "%J" MTM "%J" SQ, y - h, q, g / 2, q);
+        sy("so u=%E m/s up at the start", uy);
         ans_num("Across=", ux, "m/s");
         ans_num("Up=", uy, "m/s");
         ans_num("Start speed U=", hypot(ux, uy), "m/s");
@@ -974,15 +974,15 @@ static bool t_projectile(A)
     else if(a[2][0] || a[3][0]) {
         if(a[2][0] && !value_of(a[2], &ux, 2, "A number")) return false;
         if(a[3][0] && !value_of(a[3], &uy, 3, "A number")) return false;
-        sy("Across: %s m/s. Up: %s m/s", gg(ux), gg(uy));
+        sy("Across: %J m/s. Up: %J m/s", ux, uy);
     }
     else {
         if(!a[0][0]) return fail("Missing Value", "U: the speed at the start", 0);
         if(!a[1][0]) return fail("Missing Value", THETA ": the angle above the horizontal", 1);
         if(!value_of(a[0], &U, 0, "A number") || !value_of(a[1], &th, 1, "A number")) return false;
         ux = U * cos(th * 3.14159265358979323846 / 180); uy = U * sin(th * 3.14159265358979323846 / 180);
-        sy("Across: %s cos %s" DEG " = %s m/s all the way", gg(U), gg(th), mt(nicen(ux)));
-        sy("Up: %s sin %s" DEG " = %s m/s at the start", gg(U), gg(th), mt(nicen(uy)));
+        sy("Across: %J cos %J" DEG " = %s m/s all the way", U, th, mt(nicen(ux)));
+        sy("Up: %J sin %J" DEG " = %s m/s at the start", U, th, mt(nicen(uy)));
     }
     double t = NAN, R = NAN;
     next_part();
@@ -992,29 +992,29 @@ static bool t_projectile(A)
     t = (uy + sqrt(D)) / g;
     double t1 = (uy - sqrt(D)) / g;
     if(!(t > 0)) return fail("Math ERROR", "No time in the air: check the values", 3);
-    sy("s=%s-%s=%s m (it %s)", gg(y), gg(h), gg(y - h), y < h ? "comes down" : "goes up");
-    sy("%s=%st" MMN "%st" SQ, gg(y - h), g5(uy), gg(g / 2));
-    sy("%st" SQ MMN "%st%s%s=0", gg(g / 2), g5(uy), y - h < 0 ? MMN : "+", gg(fabs(y - h)));
-    if(t1 > 1e-9) sy("t=%s s going up, t=%s s coming down: above it for %s s", g5(t1), g5(t), g5(t - t1));
-    else sy("t=%s s (the root more than 0)", g5(t));
+    sy("s=%J-%J=%J m (it %s)", y, h, y - h, y < h ? "comes down" : "goes up");
+    sy("%J=%Et" MMN "%Jt" SQ, y - h, uy, g / 2);
+    sy("%Jt" SQ MMN "%Et%s%J=0", g / 2, uy, y - h < 0 ? MMN : "+", fabs(y - h));
+    if(t1 > 1e-9) sy("t=%E s going up, t=%E s coming down: above it for %E s", t1, t, t - t1);
+    else sy("t=%E s (the root more than 0)", t);
     ans_num("t=", t, "s");
     next_part();
     R = ux * t;
     head("How far across: speed" MTM "t");
-    sy("R=%s" MTM "%s=%s m", g5(ux), g5(t), g5(R));
+    sy("R=%E" MTM "%E=%E m", ux, t, R);
     ans_num("R=", R, "m");
     if(uy > 0) {
         next_part();
         head("Greatest height: v=0 going up");
-        sy("0=%s" SQ "+2(" MMN "%s)s, s=%s m above the start", g5(uy), gg(g), g5(uy * uy / (2 * g)));
-        sy("Its speed there is the speed across: %s m/s", g5(ux));
+        sy("0=%E" SQ "+2(" MMN "%J)s, s=%E m above the start", uy, g, uy * uy / (2 * g));
+        sy("Its speed there is the speed across: %E m/s", ux);
         ans_num("H=", h + uy * uy / (2 * g), "m");
     }
     next_part();
     head("Speed there: v" SQ "=u" SQ "+2as up, the same across");
     double vy = -sqrt(D), V = hypot(ux, vy);
-    sy("Up: v" SQ "=%s" SQ "+2(" MMN "%s)(%s)=%s", g5(uy), gg(g), gg(y - h), g5(D));
-    sy("Speed=" ROOT "(%s" SQ "+%s)=%s m/s", g5(ux), g5(D), g5(V));
+    sy("Up: v" SQ "=%E" SQ "+2(" MMN "%J)(%J)=%E", uy, g, y - h, D);
+    sy("Speed=" ROOT "(%E" SQ "+%E)=%E m/s", ux, D, V);
     ans_num("V=", V, "m/s");
     carry_num("t=", t);
     if(a[ATT][0]) {
@@ -1025,14 +1025,14 @@ static bool t_projectile(A)
         snprintf(h1, sizeof h1, "At t=%s", gg(q));
         head(h1);
         double x = ux * q, z = h + uy * q - g * q * q / 2, w = uy - g * q;
-        sy("Across: %s" MTM "%s=%s m", g5(ux), gg(q), g5(x));
-        sy("Height: %s+%s" MTM "%s" MMN "%s" MTM "%s" SQ "=%s m", gg(h), g5(uy), gg(q), gg(g / 2), gg(q), g5(z));
-        sy("Up speed: v=%s" MMN "%s" MTM "%s=%s m/s", g5(uy), gg(g), gg(q), g5(w));
+        sy("Across: %E" MTM "%J=%E m", ux, q, x);
+        sy("Height: %J+%E" MTM "%J" MMN "%J" MTM "%J" SQ "=%E m", h, uy, q, g / 2, q, z);
+        sy("Up speed: v=%E" MMN "%J" MTM "%J=%E m/s", uy, g, q, w);
         ans_num("Across=", x, "m");
         ans_num("Height=", z, "m");
         ans_num("Speed=", hypot(ux, w), "m/s");
         double an1 = atan2(w, ux) * 180 / DM_PI;
-        sy("tan" THETA "=%s" DIV "%s: %s" DEG " %s the horizontal", g5(fabs(w)), g5(ux), g5(fabs(an1)), an1 >= 0 ? "above" : "below");
+        sy("tan" THETA "=%E" DIV "%E: %E" DEG " %s the horizontal", fabs(w), ux, fabs(an1), an1 >= 0 ? "above" : "below");
     }
     if(a[ATH][0]) {
         double z;
@@ -1043,13 +1043,13 @@ static bool t_projectile(A)
         char h1[60];
         snprintf(h1, sizeof h1, "At height %s m: v" SQ "=u" SQ "+2as", gg(z));
         head(h1);
-        sy("Up: v" SQ "=%s" SQ "+2(" MMN "%s)(%s)=%s", g5(uy), gg(g), gg(z - h), g5(D2));
-        sy("v=\xb1" "%s m/s up; still %s m/s across", g5(sqrt(D2)), g5(ux));
-        sy("Speed=" ROOT "(%s" SQ "+%s" SQ ")=%s m/s", g5(ux), g5(sqrt(D2)), g5(hypot(ux, sqrt(D2))));
+        sy("Up: v" SQ "=%E" SQ "+2(" MMN "%J)(%J)=%E", uy, g, z - h, D2);
+        sy("v=\xb1" "%E m/s up; still %E m/s across", sqrt(D2), ux);
+        sy("Speed=" ROOT "(%E" SQ "+%E" SQ ")=%E m/s", ux, sqrt(D2), hypot(ux, sqrt(D2)));
         ans_num("Speed=", hypot(ux, sqrt(D2)), "m/s");
         double ta = (uy - sqrt(D2)) / g, tb = (uy + sqrt(D2)) / g;
-        if(ta > 1e-9) sy("It is there at t=%s s (going up) and t=%s s (coming down)", g5(ta), g5(tb));
-        else sy("It is there at t=%s s", g5(tb));
+        if(ta > 1e-9) sy("It is there at t=%E s (going up) and t=%E s (coming down)", ta, tb);
+        else sy("It is there at t=%E s", tb);
     }
     if(a[CATCH][0]) {
         double w;
@@ -1058,13 +1058,13 @@ static bool t_projectile(A)
         next_part();
         head("Who catches it: from rest, constant a");
         double q = t - w, acc = 2 * R / (q * q);
-        sy("Same place, same time: s=%s m", g5(R));
-        sy("t=%s-%s=%s s, u=0", g5(t), gg(w), g5(q));
-        sy("s=ut+at" SQ DIV "2: %s=a" MTM "%s" SQ DIV "2", g5(R), g5(q));
-        sy("a=2" MTM "%s" DIV "%s" SQ "=%s m/s" SQ, g5(R), g5(q), g5(acc));
+        sy("Same place, same time: s=%E m", R);
+        sy("t=%E-%J=%E s, u=0", t, w, q);
+        sy("s=ut+at" SQ DIV "2: %E=a" MTM "%E" SQ DIV "2", R, q);
+        sy("a=2" MTM "%E" DIV "%E" SQ "=%E m/s" SQ, R, q, acc);
         two_fig("a=", acc, "m/s" SQ);
         ans_num("Catcher's a=", acc, "m/s" SQ);
-        sy("If it runs at a constant speed: %s" DIV "%s=%s m/s", g5(R), g5(q), g5(R / q));
+        sy("If it runs at a constant speed: %E" DIV "%E=%E m/s", R, q, R / q);
     }
     return true;
 }
@@ -1143,7 +1143,7 @@ static bool t_surface(A, uint8_t const *ch)
             m = w / g;
             snprintf(b[M], 200, "(%s)/(%s)", b[W], b[G][0] ? b[G] : "9.8");
             head("Its mass from its weight");
-            sy("m=W" DIV "g=%s" DIV "%s=%s kg", gg(w), gg(g), g5(m));
+            sy("m=W" DIV "g=%J" DIV "%J=%E kg", w, g, m);
         }
     }
     uint8_t c[12];
