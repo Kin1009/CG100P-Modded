@@ -592,6 +592,9 @@ static bool no_letters(cx a)
     for(int q = 0; q < S_PI; q++) if(!c_free_of(a, q)) return false;
     return true;
 }
+/* EDXFIX5: for logcombine( itself ln(49/36) stays one ln (c_fn writes it 2ln(7/6)) */
+bool cas_log_one;
+static cx one_log(cx a) { return cas_log_one && c_type(a) == C_NUM && !c_is(a, 1) ? c_fn_raw(F_LN, a) : c_fn(F_LN, a); }
 int cas_log_groups;                     /* PFIX4: set by cas_logcombine: how many bases (groups) it made */
 cx cas_logcombine(cx f)
 {
@@ -623,7 +626,7 @@ cx cas_logcombine(cx f)
     for(int j = 0; j < nb; j++) if(cnt[j] > most) most = cnt[j];
     if(!ln_only && most < 2 && !moved) return 0;          /* log_2 x + log_3 x: no two of one base */
     cas_work(ln_only ? "k ln a = ln a^k, then ln a + ln b = ln ab" : "Same base: k log a = log a^k, log a + log b = log ab", 0);
-    for(int j = 0; j < nb && no < 24; j++) other[no++] = c_mul(base[j], c_fn(F_LN, cas_simplify(prod[j])));
+    for(int j = 0; j < nb && no < 24; j++) other[no++] = c_mul(base[j], one_log(cas_simplify(prod[j])));
     cas_log_groups = nb;
     return c_sum(other, no);
 }
@@ -6183,7 +6186,10 @@ static cx k2_exact(cx v, cx *rest, cx *kp, cx *argp)
         if(k && neg == nl) { k = c_neg(k); arg = c_pow(arg, c_int(-1)); }
         if(k) {
             if(nl > 1) {
-                if(c_type(arg) == C_NUM) { cas_work(c_is(k, 1) ? "One logarithm, ln(a): a=" : "One logarithm, k ln(a): a=", arg); if(!c_is(k, 1)) cas_work("k=", k); }
+                if(c_type(arg) == C_NUM) { cas_work(c_is(k, 1) ? "One logarithm, ln(a): a=" : "One logarithm, k ln(a): a=", arg);
+                    int64_t z;
+                    if(!c_is(k, 1)) cas_work("k=", k);
+                    if(c_integer(k, &z) && z > 1 && z < 10) cas_work("As one ln(a): a=", c_powi(arg, (int)z)); }
                 else cas_work("One logarithm:", c_mul(k, c_fn(F_LN, arg)));
             }
             cx a2 = k2_rat(arg);
@@ -6510,6 +6516,14 @@ static cx cas_intsub(cx f, cx sub, cx lo, cx hi, cx target, bool *indef)
         }
     }
     snprintf(lab, sizeof lab, "Integral in %s, of:", un); cas_work(lab, fu);
+    if(cas_edx && cas_edx()) {              /* EDXFIX5: 6/(u(3+2u)) with its du, as printed */
+        cx t, b;
+        frac_split(fu, &t, &b);
+        b = c_free_of(b, us) ? b : cas_factor(b);
+        snprintf(lab, sizeof lab, "\xe6\xbb\x01\x06" "0\x02\x06" "1\x03 d%s", un);
+        if(!cas_error && c_type(b) == C_MUL) cas_work_text("", lab, (cx[]){ t, b }, 2);
+        cas_error = e0;
+    }
     if(in_u && !c_is(k2_pw, 0) && c_type(k2_pw) == C_ADD) {     /* 2(u-1)^3/u as the question prints it */
         cx rest = 0;
         int m = 0;
@@ -6812,7 +6826,23 @@ static cx k2_dec(cx e)
     return c_raw(C_MUL, (cx[]){ c_int(p < 0 ? -1 : 1), c_sym(S_F0 + 9 + k2_nf++ % 3), rest }, 3);
 }
 
+/* EDXFIX5: the sign of v with every letter a positive constant: 1, -1, or 0 when it depends on them (A-B): each
+   letter is tried far larger and far smaller than each other one */
+static int k2_sign(cx v)
+{
+    int up = 0, down = 0;
+    for(int i = 0; i < 10; i++) {
+        cx w = v;
+        for(int s = 0; s < 26; s++) if(!c_free_of(w, s)) w = cas_subst(w, s, (s >> i / 2 & 1) == (i & 1) ? c_int(1000) : c_div(ONE, c_int(1000)));
+        double d = cas_eval(w, NULL);
+        if(d > 0) up++;
+        if(d < 0) down++;
+    }
+    return up == 10 ? 1 : down == 10 ? -1 : 0;
+}
+
 /* the printed equation (D for the derivative, or just its right side): is it the one formed? */
+static int k2_vars[2] = { -1, -1 };             /* its letters that change (derates) */
 static void k2_check(cx target, cx D, cx rhs)
 {
     if(!target) return;
@@ -6820,6 +6850,23 @@ static void k2_check(cx target, cx D, cx rhs)
     cx t = c_type(target) == C_REL ? cas_subst(target, 3, D) : c_rel(R_EQ, D, target);
     cx d = cas_simplify(cas_subst(c_sub(c_arg(t, 0), c_arg(t, 1)), c_kind(D), rhs));
     bool same = !cas_error && c_is(d, 0);
+    if(!same && !cas_error && k2_vars[0] >= 0) {
+        /* EDXFIX5: -k/R^2 for -K/(4 pi R^2): k is any constant, so it is that */
+        cx p = c_arg(t, 1), q = cas_simplify(c_div(rhs, p));
+        for(int s = 0; s < 26 && !cas_error; s++) {
+            if(s == 19 || s == k2_vars[0] || s == k2_vars[1] || c_free_of(p, s) || !c_free_of(cas_simplify(c_div(p, c_sym(s))), s)) continue;
+            if(!c_free_of(q, 19) || !c_free_of(q, k2_vars[0]) || !c_free_of(q, k2_vars[1]) || c_type(c_arg(t, 0)) != C_SYM) break;
+            char l[80];
+            cx v = cas_simplify(c_mul(q, c_sym(s)));
+            int sg = k2_sign(v);        /* ("where k is a positive constant": +k/R^2 is not it) */
+            cas_work(sg < 0 ? "NOT the printed form, the sign differs:" : "The printed form:", t);
+            snprintf(l, sizeof l, sg < 0 ? "With %s>0 it is wrong: %s would be" : !sg ? "As required only if this is positive: %s="
+                     : c_free_of(rhs, s) ? "As required, with a new constant %s for" : "As required if %s is a new constant, not the %s above, for", k2_name(s), k2_name(s));
+            cas_work(l, v);
+            cas_error = e0;
+            return;
+        }
+    }
     cas_error = e0;
     if(c_type(target) == C_REL || !same) cas_work(same ? "Rearrange to the printed form:" : "NOT the printed form:", t);
     if(same) cas_work(c_type(target) == C_REL ? "As required" : "The printed form, as required", 0);
@@ -7008,7 +7055,9 @@ static cx cas_derates(cx geo, cx given, cx rate, cx extra)
     }
     cx d = k2_dec(res);
     if(d) cas_work("In decimals:", c_rel(R_EQ, D, d));
+    k2_vars[0] = o; k2_vars[1] = in;
     k2_check(extra, D, res);
+    k2_vars[0] = -1;
     k2_hand(var, T, 0, res);
     return c_rel(R_EQ, D, res);
 }

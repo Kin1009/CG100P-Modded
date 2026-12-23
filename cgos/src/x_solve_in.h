@@ -22,6 +22,10 @@
 #define brg0 xsi_brg0
 #define nb xsi_nb
 #define plab xsi_plab
+#define val_p xsi_val_p
+#define val_l xsi_val_l
+#define part_head xsi_part_head
+#define answer_p xsi_answer_p
 #define next_part xsi_next_part
 #define ans_num xsi_ans_num
 #define acc_line xsi_acc_line
@@ -44,15 +48,15 @@ static xs_sink_t const *const S __attribute__((unused)) = &xsi_fwd;
 extern char part;                       /* the part's letter */
 extern bool np_used;
 bool fail(char const *title, char const *why, int field);
-bool solved(void);                      /* the CAS has no error, or fail("Math ERROR") */
-void next_head(char const *t);          /* next_part(), head(t) */
-void answer_part(char const *t);        /* answer_text(plab(t)) */
-cx dbl(cx a);
 
 expr_t *text_row(char const *t);
 void line(char const *t, bool blue);                    /* a Working row */
 void head(char const *t);                               /* a part's blue heading */
 char const *lab(char const *t);
+void val_p(char const *l, cx v);                        /* an answer row; its label as plab, as lab */
+void val_l(char const *l, cx v);
+void answer_p(char const *t);
+void part_head(char const *t);                          /* next_part and head */
 char const *plab(char const *t);                        /* "(c) " before a part's first answer only */
 void answer_text(char const *t);
 void take(void);                                        /* the CAS's logged lines as Working rows */
