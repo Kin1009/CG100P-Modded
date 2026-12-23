@@ -200,3 +200,16 @@ Limits that are wider than before, and why (two commits taken over from another 
 ## For Criftal
 
 Nothing. None of the maths or Edexcel files was changed.
+
+## After the first run on a real calculator (23 December, branch fixglide)
+
+Found by using it: HOME's sliding tile had notches between two icons, a strip of the next tile was lit before the tile got
+there, and some lists (Recursion's Catalog from the sixth row on, Equation, Distribution, Financial, Base-N) moved a piece of a
+row's picture sideways instead of scrolling.
+
+- The two tiles' own rounded corners are no longer copied into the selector; a scrolling list's lit row keeps its corners too.
+- HOME says where its tile is (`home_tiles`) instead of it being searched for in the picture. Femboy Dark, whose status bar changes
+  with the tile, slides now as the others do.
+- When the lit row is where it was, the list scrolled: that is tried first.
+- The line under a list's title stays while the rows move under it.
+- Tests: four more checks, all failing before this; "every theme" in the suite was five themes, now it is all 29.
