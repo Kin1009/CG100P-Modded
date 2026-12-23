@@ -1,5 +1,6 @@
 /* CG100+: the science forms (Database > Chemistry, Biology, Physics; + on only). One engine (sci.c) and one
    file of data per subject (sci_chem.c, sci_bio.c, sci_phys.c); sci_mr.c reads chemical formulae.
+   GCSE Maths (sci_gcse.c) is a subject too, in one .inc file per area.
 
    HOW TO ADD A FORM
    1. In the subject's file write its fields, one line each: a letter (A-Z, a-z: the letter its equations use),
@@ -32,6 +33,8 @@
    A value typed that no answer used is listed ("Not used"); a calc uses one by reading it with sci_v.
    Starting values: SF_DEF with .def (a constant or a usual ratio: SF_EXACT, not counted in the significant figures);
    SF_SOFT with .def and .ph: left empty it counts as .def ("(empty: none)"), used last, never an answer.
+
+   A formula of the question's own (bounds of 2e/f): one SF_EXPR field, then SF_LETTER rows (sci_gcse_num.inc, Bounds).
 
    A form with more to it than equations has a calc: it reads the values (sci_has, sci_v, sci_opt, sci_num), writes the
    working (sci_line) and the answers (sci_ans) in mark-scheme order, or says in words why not (sci_fail), and may call
@@ -86,13 +89,15 @@ enum {  SF_POS = 1,         /* more than 0 */
         SF_HIDE = 1024,     /* never on the form: a step of the working */
         SF_ASK = 16384,     /* a number from the question's equation: no answer until it is filled in, nothing is assumed */
         SF_IN = 2048,       /* only given, never an answer (the volume that a mass was worked out from) */
-        SF_CNT = 4096 };    /* a number of things: answered as a whole number (up to 7 figures) */
+        SF_CNT = 4096,    /* a number of things: answered as a whole number (up to 7 figures) */
+        SF_EXPR = 65536,    /* a calculation or formula as the question prints it (one a form): sci_ex, sci_ex_value */
+        SF_LETTER = 131072 };   /* a row for letter number .on of that formula, shown once it has one; "%c" in its name is the letter */
 
 typedef struct {
     char sym;
     char const *name, *sh;          /* the row's name; as the working writes it */
     sci_unit_t const *units;        /* NULL: none */
-    uint16_t flags;
+    uint32_t flags;
     uint8_t unit;                   /* the unit it starts with */
     double def;
     char const *opts;               /* a choice: "One|Two" */
@@ -126,6 +131,7 @@ typedef struct sci_form {
     char const *const *page;        /* no form: a table to read ("a\tb"; "#heading"); ends with 0 */
     int8_t arg;                     /* the calc's own */
     void (*sync)(void);             /* before the form is drawn or worked out: names its units after a choice (sci_bio.c) */
+    bool exact;                     /* its answers are not rounded: no row Accuracy */
 } sci_form_t;
 /* (fld no_f, an array of one empty field: a form with a table only) */
 #define SCI_FORM(n, k, fld, e, ...) { .name = n, .keys = k, .f = fld, .nf = sizeof fld / sizeof *fld, .eq = e, __VA_ARGS__ }
@@ -139,7 +145,7 @@ typedef struct {
     uint32_t ink[16], blue[16];     /* its picture in Database's menu, 22 x 16: the black lines, the blue */
     bool whole3;                    /* a whole number typed (64 beats, 4700 cm3) counts as at least 3 figures */
 } sci_subject_t;
-extern sci_subject_t const sci_chem, sci_bio, sci_phys;
+extern sci_subject_t const sci_gcse, sci_chem, sci_bio, sci_phys;
 /* forms that more than one subject lists (they are in sci_chem.c) */
 extern sci_field_t const sci_rf_f[3], sci_unc_f[4];
 extern char const *const sci_rf_e[], *const sci_unc_e[];
@@ -152,6 +158,10 @@ void sci_set(char sym, double v);           /* worked out: sci_solve_eqs goes on
 int sci_opt(char sym);                      /* a choice */
 int sci_sf(char sym);                       /* the significant figures it was typed with (0: empty) */
 char const *sci_typed(char sym);            /* the field's text as typed (a formula) */
+char const *sci_sum(char sym);              /* what was typed, when it is a calculation (1000-700); else NULL */
+char const *sci_ex(void);                   /* the SF_EXPR field, coded as sci_line's text ("" empty) */
+int sci_letters(char *l);                   /* its letters in their order (l: 8 bytes, as drawn) */
+bool sci_ex_value(char const *coded, double const *v, double *out);     /* its value with the letters at v (NULL: none); false: none */
 char const *sci_unit(char sym);             /* the unit picked on its row */
 char const *sci_cell(int r, int c);         /* the table's cell as typed ("" empty); a side: "0" or "1" */
 double sci_num(int r, int c);               /* its number, NAN empty */

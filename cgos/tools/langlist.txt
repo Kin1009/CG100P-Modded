@@ -964,14 +964,15 @@ help	wraps	2294	cudb.c:1440	# Head\n## Sub\n- item **bold** text\n1. one\n> quot
 help	wraps	837	cudb.c:1443	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
 help	wraps	629	cudb_parse.c:52	AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
 help	wraps	155	fin_work.c:97	k=%s times a year
-help	wraps	216	fin_work.c:122	%s[%s|%s] payments=%s
-help	wraps	244	fin_work.c:139	Money paid out is negative.
-help	wraps	246	fin_work.c:151	Interest=P[r|100][days|%s]
-help	wraps	116	fin_work.c:154	Total=%s+%s
-help	wraps	240	fin_work.c:174	Sell=[Cost|1-[Margin|100]]
-help	wraps	242	fin_work.c:175	Margin=[Sell-Cost|Sell]100
-help	wraps	208	fin_work.c:180	Each year=[PV-FV|n]=%s
-help	wraps	159	fin_work.c:182	Year 1=%s[%s|12]
+help	wraps	370	fin_work.c:98	Interest once a year? Set P/Y and C/Y to 1.
+help	wraps	216	fin_work.c:123	%s[%s|%s] payments=%s
+help	wraps	244	fin_work.c:140	Money paid out is negative.
+help	wraps	246	fin_work.c:152	Interest=P[r|100][days|%s]
+help	wraps	116	fin_work.c:155	Total=%s+%s
+help	wraps	240	fin_work.c:175	Sell=[Cost|1-[Margin|100]]
+help	wraps	242	fin_work.c:176	Margin=[Sell-Cost|Sell]100
+help	wraps	208	fin_work.c:181	Each year=[PV-FV|n]=%s
+help	wraps	159	fin_work.c:183	Year 1=%s[%s|12]
 help	wraps	619	help.c:80	UP and DOWN scroll. LEFT and RIGHT jump to the next part. BACK closes.
 help	wraps	671	help.c:82	Everything here is extra: Casio's own keys and menus work as they always do.
 help	wraps	545	help.c:84	6 then the fraction key gives 6 over an empty box, as on Casio.
@@ -1595,6 +1596,17 @@ message	wraps	231	sci.c:1585 sci.c:1602	Check capitals, eg Co or CO
 message	wraps	170	sci.c:1739 sci.c:1760	That is not a choice
 message	wraps	180	sci.c:1739	Use LEFT, RIGHT or OK
 message	wraps	171	sci.c:1760	OK changes the side
+message	wraps	163	sci.c:1661	Can't use this here
+message	wraps	243	sci.c:1661	Only + -  \xb9, powers and roots
+message	wraps	144	sci.c:1669 x_formula.c:4127 x_solve_stats.h:188	Too many letters
+message	wraps	131	sci.c:1669	No letters here
+message	wraps	80	sci.c:1669	At most 5
+message	wraps	150	sci.c:1669	Type the numbers
+message	wraps	114	sci.c:1697 sci.c:1715 sci_chem.c:299 +2	Not a formula
+message	wraps	231	sci.c:1697 sci.c:1715	Check capitals, eg Co or CO
+message	wraps	170	sci.c:1850 sci.c:1871	That is not a choice
+message	wraps	180	sci.c:1850	Use LEFT, RIGHT or OK
+message	wraps	171	sci.c:1871	OK changes the side
 message	wraps	118	sheet.c:695	Invalid Range
 message	wraps	240	sysapp.c:405	This OS can't start CG100+:
 message	wraps	244	sysapp.c:405	flash it with Casio Unlocked
@@ -1983,7 +1995,7 @@ row	250	145	board.c:11	Edexcel: Booklet
 row	250	166	board.c:11	Edexcel: Must Know
 row	250	119	board.c:11	Edexcel: GCSE
 row	250	132	calc.c:94 solver.c:424 solver.c:426 +2	TOOLS: Working
-row	250	105	calc.c:620 fin_work.c:202 gt_exact.c:262 +2	Working: %s
+row	250	105	calc.c:620 fin_work.c:203 gt_exact.c:262 +2	Working: %s
 row	250	127	calc.c:621	Working: solve
 row	250	69	calc.c:622 sci.c:1203 sci.c:1203 +1	Working
 row	250	105	calc.c:2094 calc.c:2101	Tangent: %s
@@ -1997,6 +2009,20 @@ row	250	55	calc.c:2822 x_eqx.c:346 x_eqx.c:346	R Form
 row	250	85	calc.c:2822 catalog.c:1759 x_eqx.c:351 +3	Show That
 row	250	131	calc.c:2822 x_eqx.c:357 x_eqx.c:4601	Complex Series
 row	250	108	calc.c:2822	CG100+ Help
+row	250	69	calc.c:622 sci.c:1272 sci.c:1272 +1	Working
+row	250	105	calc.c:2127 calc.c:2134	Tangent: %s
+row	250	190	calc.c:2187 cas_cmd.c:885	\xe6O inside %s: radians
+row	250	310	calc.c:2309	A \xa910 exponent has at most 2 digits
+row	250	115	calc.c:2850 calc.c:2995 fin.c:474 +6	Show Working
+row	250	179	calc.c:2854 x_eqx.c:4396	Integration Methods
+row	250	99	calc.c:2854 x_eqx.c:4396	Expansions
+row	250	143	calc.c:2854 catalog.c:1215 onboard.c:187	Solve a Question
+row	250	55	calc.c:2855 x_eqx.c:346 x_eqx.c:346	R Form
+row	250	85	calc.c:2855 catalog.c:1759 x_eqx.c:351 +3	Show That
+row	250	131	calc.c:2855 x_eqx.c:357 x_eqx.c:4419	Complex Series
+row	250	108	calc.c:2855	CG100+ Help
+row	250	125	calc.c:3025	Standard Form
+row	250	144	calc.c:3025	Ordinary Number
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
 row	250	73	capture.c:115	Not Capt
@@ -2836,12 +2862,12 @@ row	250	273	eval.c:1325 eval.c:1959	Something is in the wrong place
 row	250	124	eval.c:1480	%sd\x9c%sd'%sd
 row	250	97	fin.c:77	Dirty Price
 row	250	134	fin.c:405	Iteration Limit
-row	250	75	fin_work.c:153	Interest
-row	250	39	fin_work.c:173	Cost
-row	250	34	fin_work.c:174	Sell
-row	250	59	fin_work.c:175	Margin
-row	250	83	fin_work.c:181	Each year
-row	250	55	fin_work.c:182	Year 1
+row	250	75	fin_work.c:154	Interest
+row	250	39	fin_work.c:174	Cost
+row	250	34	fin_work.c:175	Sell
+row	250	59	fin_work.c:176	Margin
+row	250	83	fin_work.c:182	Each year
+row	250	55	fin_work.c:183	Year 1
 row	250	407	fn_cplx.c:29	r and the angle of r<theta must be real numbers
 row	250	75	fn_cplx.c:243	?r?theta
 row	250	36	fn_cplx.c:245 math2d.c:1728	`ang
@@ -3905,6 +3931,30 @@ row	250	141	sci_bio.c:1876	Gene Technology
 row	250	153	sci_bio.c:1876	Statistical Tests
 row	250	178	sci_bio.c:1877	Percentages, Graphs
 row	250	65	sci_bio.c:1880	Biology
+row	250	428	sci.c:73	As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.
+row	250	189	sci.c:608	must be from 0 to 100
+row	250	170	sci.c:608 sci_chem.c:302 x_formula.c:3355	must be more than 0
+row	250	151	sci.c:608	can't be negative
+row	250	285	sci.c:617	is below absolute zero (-273 \x9cC)
+row	250	199	sci.c:620	must be a whole number
+row	250	133	sci.c:647	%s would be %s
+row	250	198	sci.c:648	%s can't be worked out
+row	250	151	sci.c:649 sci_chem.c:182 sci_chem.c:350 +11	Check the values:
+row	250	249	sci.c:683	Check the unit: %s K is %s \x9cC
+row	250	184	sci.c:752 sci.c:1734	Fill in one more value
+row	250	105	sci.c:762	Also fill in: 
+row	250	65	sci.c:769 sci.c:884	Fill in: 
+row	250	154	sci.c:775 sci.c:887 sci.c:1734 +54	Not enough values
+row	250	212	sci.c:795	Check the %s: %s=%s %s
+row	250	110	sci.c:798	Not used: %s
+row	250	194	sci.c:850 sci_chem.c:114 sci_chem.c:1162	The values don't agree
+row	250	132	sci.c:862 sci_chem.c:172 sci_chem.c:548 +4	Nothing to find
+row	250	256	sci.c:862 sci_chem.c:689 sci_chem.c:889 +2	Clear the one you want ([DEL])
+row	250	79	sci.c:1153 sci.c:1842	Accuracy
+row	250	137	sci.c:1191	[OK]: changes it
+row	250	173	sci.c:1192 x_formula.c:2485	[DEL]: make unknown
+row	250	49	sci.c:1759	Notes
+row	250	65	sci_bio.c:4	Biology
 row	250	56	sci_chem.c:17 sci_chem.c:23 sci_chem.c:686 +1	J K mol
 row	250	66	sci_chem.c:23	kJ K mol
 row	250	96	sci_chem.c:24	mol dm\xe5\xcc\xe5\xc6
@@ -4551,6 +4601,7 @@ row	250	92	sci_chem.c:1886	Equilibria
 row	250	138	sci_chem.c:1886	Acids and Bases
 row	250	134	sci_chem.c:1886	Redox and Cells
 row	250	88	sci_chem.c:1889	Chemistry
+row	250	95	sci_gcse.c:18	GCSE Maths
 row	250	68	sci_phys.c:4	Physics
 row	250	165	settings.c:57 settings.c:797	Unlimited Integers
 row	250	121	settings.c:58 settings.c:798	Error Reasons
@@ -6400,6 +6451,123 @@ row	250	203	x_formula.c:4933	Formula Solver > Normal
 row	250	184	x_formula.c:4933	Formula Solver > Pure
 row	250	212	x_formula.c:4933	Formula Solver > Further
 row	250	84	x_formula.c:4944 x_freebody.c:1769 x_freebody.c:2235 +2	Free Body
+row	250	159	x_formula.c:2152	Type up to 6 terms
+row	250	137	x_formula.c:2156 x_formula.c:2158 x_formula.c:2165 +1	Check the terms
+row	250	161	x_formula.c:2163 x_formula.c:2168	With a letter, type
+row	250	66	x_formula.c:2163 x_formula.c:2168	3 terms
+row	250	158	x_formula.c:2172	Equal differences
+row	250	132	x_formula.c:2172	for every value
+row	250	127	x_formula.c:2175	No value makes
+row	250	191	x_formula.c:2175	the differences equal
+row	250	176	x_formula.c:2180	More than one value:
+row	250	218	x_formula.c:2180	see TOOLS > Show Working
+row	250	62	x_formula.c:2187	Terms: 
+row	250	168	x_formula.c:2196	Not arithmetic: the
+row	250	224	x_formula.c:2196	differences are not equal
+row	250	126	x_formula.c:2477	[OK]: less than
+row	250	237	x_formula.c:2477	[OK]: greater than, exceeds
+row	250	387	x_formula.c:2735	9.8 unless the question gives another value
+row	250	343	x_formula.c:2736	weight mg, when it is given instead of m
+row	250	107	x_formula.c:2984	moving down
+row	250	85	x_formula.c:2984	moving up
+row	250	141	x_formula.c:3057	F and a: towards
+row	250	91	x_formula.c:3058	the centre
+row	250	138	x_formula.c:3060	: one revolution
+row	250	47	x_formula.c:3069	After
+row	250	58	x_formula.c:3069	Before
+row	250	105	x_formula.c:3092	Diagram: %s
+row	250	69	x_formula.c:3118 x_freebody.c:2396	Diagram
+row	250	128	x_formula.c:3143 x_formula.c:4916	Formula Solver
+row	250	111	x_formula.c:3176	First terms: 
+row	250	136	x_formula.c:3244	Inverse normal:
+row	250	115	x_formula.c:3249 x_formula.c:3271	Standardise:
+row	250	85	x_formula.c:3280	Subtract:
+row	250	143	x_formula.c:3355	must be 0 to 90\x9c
+row	250	243	x_formula.c:3356	must be between 0 and 180\x9c
+row	250	142	x_formula.c:3356	must be 0 to 2\xe6O
+row	250	155	x_formula.c:3356	must be 0 to 180\x9c
+row	250	122	x_formula.c:3382	The equations
+row	250	133	x_formula.c:3389	The statements
+row	250	89	x_formula.c:3396	no %s fits
+row	250	90	x_formula.c:3415	%s; check 
+row	250	145	x_formula.c:3420	Needs %s: check 
+row	250	54	x_formula.c:3423 x_formula.c:3425	Check 
+row	250	96	x_formula.c:3595 x_formula.c:3629	No %s fits:
+row	250	85	x_formula.c:3622	Every %s:
+row	250	95	x_formula.c:3625	%s exactly
+row	250	145	x_formula.c:3650	%s=\x060\x9c (\x061 rad)
+row	250	47	x_formula.c:3670	+%dd
+row	250	67	x_formula.c:3705 x_formula.c:4146 x_formula.c:4393	Sum S: n
+row	250	234	x_formula.c:3710 x_formula.c:4092	nth term: n: a whole number
+row	250	207	x_formula.c:3711 x_formula.c:4093	Sum S: n: a whole number
+row	250	114	x_formula.c:3717 x_formula.c:4137 x_formula.c:4400	Check a and d
+row	250	220	x_formula.c:3755	The term and the sum give
+row	250	157	x_formula.c:3755 x_formula.c:4247 x_formula.c:4466	the same equation
+row	250	178	x_formula.c:3756	The term and the sum
+row	250	157	x_formula.c:3756	don't fit together
+row	250	70	x_formula.c:3761	%dd=\x060
+row	250	204	x_formula.c:3769	First term a doesn't fit
+row	250	177	x_formula.c:3769 x_formula.c:3769	the term and the sum
+row	250	210	x_formula.c:3769	Difference d doesn't fit
+row	250	173	x_formula.c:3793 x_formula.c:4203 x_formula.c:4209	nth term doesn't fit
+row	250	60	x_formula.c:3793 x_formula.c:3793	a and d
+row	250	146	x_formula.c:3793 x_formula.c:4163	Sum S doesn't fit
+row	250	141	x_formula.c:3799 x_formula.c:3799	Fill in nth term=
+row	250	91	x_formula.c:3799	and Sum S=
+row	250	114	x_formula.c:3799	Fill in Sum S=
+row	250	139	x_formula.c:3805	First term a and
+row	250	181	x_formula.c:3809 x_formula.c:3821	Check the 2nd series
+row	250	270	x_formula.c:3901	n: two different whole numbers
+row	250	172	x_formula.c:3922 x_formula.c:3928 x_formula.c:3936	Check the two terms
+row	250	156	x_formula.c:3923	r to an even power
+row	250	152	x_formula.c:3923	is never negative
+row	250	133	x_formula.c:3960	Sum from n=%d:
+row	250	116	x_formula.c:4089	Not available
+row	250	190	x_formula.c:4089	A \xe5Q with a 2nd series
+row	250	189	x_formula.c:4089	4u2 with a 2nd series
+row	250	137	x_formula.c:4090 x_solve_stats.h:767	Too many values
+row	250	178	x_formula.c:4090	The \xe5Q gives a and d:
+row	250	91	x_formula.c:4090	clear them
+row	250	157	x_formula.c:4109	No r in the \xe5Q term
+row	250	167	x_formula.c:4109	Type r with ALPHA 6
+row	250	125	x_formula.c:4113	whole numbers
+row	250	131	x_formula.c:4117	%s is less than
+row	250	122	x_formula.c:4119	Sum S: n is not
+row	250	172	x_formula.c:4119	the number of terms
+row	250	102	x_formula.c:4124	has %s in it
+row	250	128	x_formula.c:4124 x_solve.c:3616	Not arithmetic
+row	250	200	x_formula.c:4127	Two unknown constants
+row	250	64	x_formula.c:4127	at most
+row	250	100	x_formula.c:4150 x_formula.c:4412	Check Sum S
+row	250	90	x_formula.c:4163 x_formula.c:4203 x_formula.c:4209	the series
+row	250	127	x_formula.c:4192 x_formula.c:4207 x_formula.c:4412	Check nth term
+row	250	98	x_formula.c:4223	To find %s:
+row	250	96	x_formula.c:4233 x_formula.c:4457 x_solve_stats.h:185 +11	Can't Solve
+row	250	148	x_formula.c:4233	The facts are not
+row	250	177	x_formula.c:4233	linear in the letters
+row	250	174	x_formula.c:4238	The facts don't give
+row	250	87	x_formula.c:4238	the letter
+row	250	162	x_formula.c:4240 x_formula.c:4248 x_formula.c:4473	The facts don't fit
+row	250	159	x_formula.c:4247 x_formula.c:4466	The two facts give
+row	250	230	x_formula.c:4388	nth term: n: whole numbers
+row	250	203	x_formula.c:4388	Sum S: n: whole numbers
+row	250	121	x_formula.c:4392	Up to 8 values
+row	250	164	x_formula.c:4439	Fill in nth term= or
+row	250	56	x_formula.c:4439	Sum S=
+row	250	170	x_formula.c:4457	None of the facts is
+row	250	140	x_formula.c:4457	linear in a and d
+row	250	114	x_formula.c:4494	No a and d fit
+row	250	91	x_formula.c:4494	every fact
+row	250	116	x_formula.c:4821	%s: less than
+row	250	227	x_formula.c:4822	%s: greater than, exceeds
+row	250	90	x_formula.c:4908	Mechanics
+row	250	39	x_formula.c:4909	Pure
+row	250	161	x_formula.c:4909	Further Mechanics
+row	250	235	x_formula.c:4911	Formula Solver > Mechanics
+row	250	203	x_formula.c:4911	Formula Solver > Normal
+row	250	184	x_formula.c:4911	Formula Solver > Pure
+row	250	212	x_formula.c:4911	Formula Solver > Further
+row	250	84	x_formula.c:4922 x_freebody.c:1769 x_freebody.c:2235 +2	Free Body
 row	250	59	x_freebody.c:300 x_mech.c:277 x_mech.c:304	cos %s
 row	250	57	x_freebody.c:301 x_mech.c:276 x_mech.c:303	sin %s
 row	250	61	x_freebody.c:684	Body 2 

@@ -1,0 +1,20 @@
+/* CG100+: Database > GCSE Maths (AQA 8300, Edexcel 1MA1, Higher; both boards): the questions that no tool of the
+   A-level side does, in GCSE's words and by GCSE's methods. The engine is the sciences' (sci.h). A subject in four files, one
+   for each area; a file with no group yet lists nothing. */
+#include "sci.h"
+#include <ctype.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "sci_gcse_num.inc"
+#include "sci_gcse_alg.inc"
+#include "sci_gcse_geo.inc"
+#include "sci_gcse_stat.inc"
+
+static sci_group_t const groups[] = { GCSE_NUM GCSE_ALG GCSE_GEO GCSE_STAT };
+/* a right-angled triangle */
+sci_subject_t const sci_gcse = { "GCSE Maths", groups, sizeof groups / sizeof *groups,
+    { 0x180000, 0x1c0000, 0x1e0000, 0x1b0000, 0x18c000, 0x186000, 0x183000, 0x181800, 0x180600, 0x180300, 0x180180, 0x1800c0, 0x180030, 0x180018, 0x1ffffe, 0x1fffff },
+    { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x078000, 0x008000, 0x008000, 0x008000, 0, 0 } };
