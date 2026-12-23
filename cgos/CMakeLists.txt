@@ -21,7 +21,7 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3520
   # the area may have SHARE_ROOM bytes: it is RAM the heap for giac and Python doesn't get. A pack that needs more ends the build: make
   # it smaller, or give the area more if the heap can spare it
   SHARE solve lab phys
-  SHARE_ROOM 311296
+  SHARE_ROOM 319488
   # and in the packs of these their code (src/coldstr.h)
   LATE_CODE lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj
   SOURCES ${CGOS_SOURCES})
@@ -53,6 +53,9 @@ foreach(f ${CGOS_OWN})
       endif()
       if(NOT n MATCHES "^(x_formula|x_freebody|catalog)$")  # (forms: 13 KB less; what they reckon with is in the cas, eval and distmath files)
         set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-inline-small-functions)
+      endif()
+      if(n MATCHES "^sci_(chem|bio|phys)$")  # (LATE_CODE: what deflates best, not what is shortest: 13 KB more code, 12 KB less in the file)
+        set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-schedule-insns2 -fno-rename-registers -fno-delayed-branch -fno-tree-tail-merge)
       endif()
     elseif(NOT n MATCHES "^(boot|main|coldstr|inflate|theme|elog|keywait|rigcfg)$")
       set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -flto)
