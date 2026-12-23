@@ -75,14 +75,6 @@ static void g_ans(char const *name, double v, char const *unit)
     if(!n) n = e > 5 && e <= 9 ? e : 3;
     sci_ans(name, v, unit, n);
 }
-static char const *gnb(double v)            /* after a sign: a negative in brackets */
-{
-    static char t[8][28];
-    static int k;
-    k = (k + 1) & 7;
-    snprintf(t[k], sizeof t[0], v < 0 ? "(%s)" : "%s", gn(v));
-    return t[k];
-}
 /* n/m of pi: "288pi"; NULL when it is not a tidy one */
 static char const *ge_pi(double v, bool frac)
 {
@@ -182,7 +174,7 @@ static double ge_atom(void)
         gp = e;
         return v;
     }
-    if(gp[1] == '(' && strchr("qcsktSKT", c)) {
+    if(gp[1] == '(' && strchr("aqcsktSKT", c)) {
         gp += 2;
         gw(c == 'q' ? "\3" : c == 'c' ? "cube root of (" : c == 's' ? "sin(" : c == 'k' ? "cos(" : c == 't' ? "tan("
            : c == 'S' ? "sin" S_1 "(" : c == 'K' ? "cos" S_1 "(" : "tan" S_1 "(");
@@ -190,6 +182,7 @@ static double ge_atom(void)
         gp++;
         gw(c == 'q' ? "\2" : gm == 2 && strchr("skt", c) ? G_DEG ")" : ")");
         switch(c) {
+        case 'a': return fabs(v);
         case 'q': return sqrt(v);
         case 'c': return cbrt(v);
         case 's': return sin(v * G_RAD);
@@ -202,6 +195,7 @@ static double ge_atom(void)
     }
     gp++;
     if(c == 'p') { gw(G_PI); return ge_p; }
+    if(!gm) return gv[(int)c];
     bool br = gm == 2 && ge_let && strlen(ge_text(c)) > 1 && (*gp == '^' || (gl && gb[gl - 1] == '2' && gp[-2] == '-'));      /* (3a) squared */
     if(br) gw("(");
     gw(gm == 1 ? ge_sh(c) : ge_text(c));
@@ -230,7 +224,7 @@ static double ge_mul(void)
     double v = ge_pow();
     while(*gp == '*' || *gp == '/') {
         if(*gp++ == '*') {
-            char const *nx = isalpha((unsigned char)*gp) && *gp != 'p' && gp[1] != '(' ? ge_sh(*gp) : "";
+            char const *nx = gm && isalpha((unsigned char)*gp) && *gp != 'p' && gp[1] != '(' ? ge_sh(*gp) : "";
             bool plain = gm == 1 && !G->words && !isdigit((unsigned char)*gp) && !ge_word && (strlen(nx) < 3 || nx[0] == 'V');    /* 2pr, but rate x time */
             if(!plain) gw(S_X);
             v *= ge_pow();
@@ -271,6 +265,83 @@ static double ge_run(char const *body, int mode)    /* body's value; its text in
     gm = 0;
     return v;
 }
+//--- Lines with their arithmetic in them ----------------------------------------------------------------
+
+/* The calcs below keep their values in gv too, by letter. In a text %{E} is E worked out (what a rule has on its right side), as gn
+   writes it. A letter before the brace: %f a fraction, %r one on the line (7/2), %b in brackets when it is negative, %k in front of a
+   letter (nothing for 1, - for -1), %F and %R so too as a fraction, %p{X}{Y} a point. %+ (first): with its sign. %s %c %d: the
+   arguments. A call with the numbers worked out in C was three times as long */
+static double g_e(char const *e) { return ge_run(e, 0); }
+static void g_let(char const *s)            /* "c=a+b;d=2*c" */
+{
+    while(*s) {
+        double v = g_e(s + 2);
+        gv[(int)*s] = v;
+        s = gp + (*gp == ';');
+    }
+}
+static void g_clear(void)                   /* (all bits set: NAN) */
+{
+    memset(gv, 0xff, sizeof gv);
+    memset(gt, 0, sizeof gt);
+    memset(gpi, 0, sizeof gpi);
+    ge_let = 0;
+}
+static void g_get(char const *l) { g_clear(); for(; *l; l++) gv[(int)*l] = sci_v(*l); }
+static int g_un(char const *l) { int n = 0; for(; *l; l++) n += isnan(gv[(int)*l]); return n; }     /* how many are unknown */
+static char const *g_c(double v) { return ge_exact(v) || fabs(v) < 1e-10 ? gn(v) : gf(v, false); }
+static char const *g_fmt(char const *f, va_list a)
+{
+    static char t[8][240];
+    static int k;
+    char *o = t[k = (k + 1) & 7], one[64];
+    int n = 0;
+    for(; *f; f++) {
+        char const *s = one;
+        one[0] = *f;
+        one[1] = 0;
+        if(*f == '%') {
+            bool sg = *++f == '+';
+            f += sg;
+            char c = *f;
+            if(c == 's') s = va_arg(a, char const *);
+            else if(c == 'c') one[0] = (char)va_arg(a, int);
+            else if(c == 'd') snprintf(one, sizeof one, "%d", va_arg(a, int));
+            else {
+                f += c != '{';
+                double x = g_e(f + 1);
+                f = gp;
+                if(sg && !(x < 0)) o[n++] = '+';
+                bool k1 = c == 'k' || c == 'F' || c == 'R';
+                if(k1 && fabs(x) == 1) s = x < 0 ? "-" : "";
+                else if(c == 'f' || c == 'F') s = gf(x, true);
+                else if(c == 'r' || c == 'R') s = gf(x, false);
+                else if(c == 'p') { double y = g_e(f + 2); f = gp; snprintf(one, sizeof one, "(%s, %s)", g_c(x), g_c(y)); }
+                else if(c == 'b' && x < 0) snprintf(one, sizeof one, "(%s)", gn(x));
+                else s = gn(x);
+            }
+        }
+        while(*s && n < (int)sizeof t[0] - 2) o[n++] = *s++;
+        if(*s) sci_over = true;
+    }
+    o[n] = 0;
+    return o;
+}
+static char const *gsay(char const *f, ...) { va_list a; va_start(a, f); char const *t = g_fmt(f, a); va_end(a); return t; }
+static void gln(char const *f, ...) { va_list a; va_start(a, f); sci_line("%s", g_fmt(f, a)); va_end(a); }
+static void g_a(char const *name, char const *e) { g_ans(name, g_e(e), ""); }
+static void g_ad(char const *name, char const *e) { g_ans(name, g_e(e), G_DEG); }
+static bool g_need(char const *what) { return sci_fail("Not enough values", what); }
+static bool near9(double a, double b) { return G_NEAR(a, b, 1e-9); }
+static bool near0(double a) { return G_NEAR(a, 0, 1e-12); }
+static double g_turn(char const *e) { return fmod(g_e(e), 360); }
+#define NOTHING "Nothing to find", "Clear the one you want ([DEL])"
+#define G_360 "Check the bearing", "It is from 000" G_DEG " to 360" G_DEG
+#define T_TRI "Angles in a triangle add up to 180" G_DEG
+#define T_LINE "Angles on a straight line add up to 180" G_DEG
+#define SR_NEED "A side with the angle facing it, and one more"
+#define CV_NEED "How many of a, how many of b (1: just a)"
+
 /* a rule's conditions; NULL: it does not hold now */
 static char const *ge_on(char const *r)
 {
@@ -342,7 +413,7 @@ static bool ge_limit(char c, double v)
 }
 static void ge_load(void)
 {
-    for(int i = 0; i < 128; i++) { gv[i] = NAN; gt[i] = gpi[i] = false; }
+    g_clear();
     for(int i = 0; i < G->nf; i++) {
         sci_field_t const *f = &G->f[i];
         if(f->opts || !sci_has(f->sym) || (f->flags & SF_HIDE)) continue;
@@ -351,7 +422,6 @@ static void ge_load(void)
         char const *t = sci_typed(f->sym);
         gpi[(int)f->sym] = t[strspn(t, "0123456789.")] && ge_pi(gv[(int)f->sym], false);
     }
-    ge_let = 0;
     bool plain = false;
     for(int i = 0; i < G->nf; i++) {
         sci_field_t const *f = &G->f[i];
@@ -480,73 +550,62 @@ static sci_field_t const ra_f[] = {
     { 'A', "Adjacent", "adj", 0, SF_POS, .ph = "side next to the angle" }, { 'T', "Angle", "x", G_ANG, SF_POS },
     { 'N', "Sides to the nearest", NULL, 0, SF_POS | SF_SOFT | SF_EXACT, .ph = "(empty: exact)" },
 };
-/* hyp, opp, adj, angle from two of them: the form's own rules on v[4]; false: not enough (or sci_fail was called: *err) */
+/* the rest of gv["HOAT"] from two of them, by the form's own rules: 1; 0: not enough, -1: sci_fail was called */
 static ge_set_t const ra_set;
-static bool ra_find(double *v, bool *err)
+static char const ra_L[] = "HOAT";
+static int ra_find(void)
 {
-    static char const L[] = "HOAT";
-    *err = false;
     int n = 0;
-    for(int i = 0; i < 4; i++) n += !isnan(v[i]);
-    if(n < 2) return false;
-    if(v[3] >= 90) { *err = true; return sci_fail("The angle must be less than 90" G_DEG, "It is not the right angle"); }
-    if(v[0] <= v[1] || v[0] <= v[2]) { *err = true; return sci_fail("Check the hypotenuse", "It is the longest side, facing the right angle"); }
-    for(int i = 0; i < 4; i++) if(isnan(gv[(int)L[i]])) gv[(int)L[i]] = v[i];
-    if(!ge_go()) { *err = true; return false; }
-    if(isnan(gv['T'])) {
-        int t = !isnan(v[0]) && !isnan(v[1]) ? 1 : !isnan(v[0]) ? 2 : 3;
-        char const *b = t == 1 ? "S(O/H)" : t == 2 ? "K(A/H)" : "T(O/A)";
-        gv['T'] = ge_run(b, 0);
+    for(char const *l = ra_L; *l; l++) n += !isnan(gv[(int)*l]);
+    if(n < 2) return 0;
+    if(gv['T'] >= 90) { sci_fail("The angle must be less than 90" G_DEG, "It is not the right angle"); return -1; }
+    if(gv['H'] <= gv['O'] || gv['H'] <= gv['A']) { sci_fail("Check the hypotenuse", "It is the longest side, facing the right angle"); return -1; }
+    char const *b = g_un("H") ? "T(O/A)" : g_un("O") ? "K(A/H)" : "S(O/H)";
+    if(!ge_go()) return -1;
+    if(g_un("T")) {
+        gv['T'] = g_e(b);
         ge_lines('T', b, gv['T']);
     }
-    for(int i = 0; i < 4; i++) v[i] = gv[(int)L[i]];
-    return true;
+    return 1;
 }
 static bool ra_calc(void)
 {
-    static char const L[] = "HOAT";
     G = &ra_set;
     ge_load();
     ge_conv(NULL);
-    double v[4], n = gv['N'];
     int given = 0;
-    bool err;
-    for(int i = 0; i < 4; i++) { v[i] = gv[(int)L[i]]; given += gt[(int)L[i]]; if(gt[(int)L[i]]) sci_v(L[i]); }
+    for(char const *l = ra_L; *l; l++) if(gt[(int)*l]) { given++; sci_v(*l); }
     if(gt['H'] && gt['O'] && gt['A']) {             /* is it right-angled? */
-        double s = v[1] * v[1] + v[2] * v[2], h = v[0] * v[0];
-        bool yes = G_NEAR(s, h, 1e-9);
-        sci_line("%s\4""2\2+%s\4""2\2=%s", ge_text('O'), ge_text('A'), gn(s));
-        sci_line("%s\4""2\2=%s", ge_text('H'), gn(h));
-        sci_line(yes ? "They are equal, so by Pythagoras there is a right angle" : "They are not equal, so by Pythagoras there is no right angle");
+        bool yes = G_NEAR(g_e("O^2+A^2"), g_e("H^2"), 1e-9);
+        gln("%s\4""2\2+%s\4""2\2=%{O^2+A^2}", ge_text('O'), ge_text('A'));
+        gln("%s\4""2\2=%{H^2}", ge_text('H'));
+        gln(yes ? "They are equal, so by Pythagoras there is a right angle" : "They are not equal, so by Pythagoras there is no right angle");
         sci_ans_text("Right-angled", yes ? "yes" : "no");
-        if(yes) { v[3] = gv['T'] = asin(v[1] / v[0]) / G_RAD; ge_lines('T', "S(O/H)", v[3]); g_ans("Angle", v[3], G_DEG); }
+        if(yes) { g_let("T=S(O/H)"); ge_lines('T', "S(O/H)", gv['T']); g_ad("Angle", "T"); }
         return true;
     }
-    if(!ra_find(v, &err)) return err ? false : sci_fail("Not enough values", G_THREE);
-    for(int i = 0; i < 4; i++) if(!gt[(int)L[i]]) g_ans(ge_field(L[i])->name, v[i], i == 3 ? G_DEG : "");
-    if(given == 2 && !gt['T'] && !isnan(n)) {       /* the sides are rounded: the least and the greatest */
-        double e = n / 2, lo, hi;
+    int got = ra_find();
+    if(got <= 0) return got ? false : g_need(G_THREE);
+    for(char const *l = ra_L; *l; l++) if(!gt[(int)*l]) g_ans(ge_field(*l)->name, gv[(int)*l], *l == 'T' ? G_DEG : "");
+    bool n = !isnan(gv['N']);
+    if(given == 2 && !gt['T'] && n) {               /* the sides are rounded: the least and the greatest */
         sci_v('N');
-        int c = !gt['H'] ? 3 : gt['O'] ? 1 : 2;
-        double a = v[c == 1 ? 1 : c == 2 ? 2 : 1], b = c == 3 ? v[2] : v[0];
-        char const *fn = c == 1 ? "sin" : c == 2 ? "cos" : "tan";
-        lo = (a - e) / (b + e); hi = (a + e) / (b - e);
-        #define G_INV(x) ((c == 1 ? asin(x) : c == 2 ? acos(x) : atan(x)) / G_RAD)
-        sci_line("Bounds: %s to %s and %s to %s", gn(a - e), gn(a + e), gn(b - e), gn(b + e));
-        double x[2] = { c == 2 ? hi : lo, c == 2 ? lo : hi };
+        bool c = gt['H'] && !gt['O'], tn = !gt['H'];
+        g_let(tn ? "e=N/2;a=O;b=A" : c ? "e=N/2;a=A;b=H" : "e=N/2;a=O;b=H");
+        gln("Bounds: %{a-e} to %{a+e} and %{b-e} to %{b+e}");
         for(int k = 0; k < 2; k++) {
-            bool top = x[k] == hi;
-            if(x[k] > 1 && c != 3) return sci_fail("Not that rounded", "The hypotenuse may be the shorter side");
-            sci_line("%s bound: %s x=\1%s\2%s\2, x=%s" G_DEG, k ? "Upper" : "Lower", fn, gn(top ? a + e : a - e), gn(top ? b - e : b + e), gn(G_INV(x[k])));
-            g_ans(k ? "Upper bound of angle" : "Lower bound of angle", G_INV(x[k]), G_DEG);
+            g_let(k ^ c ? "u=a+e;v=b-e;x=u/v" : "u=a-e;v=b+e;x=u/v");
+            if(!tn && gv['x'] > 1) return sci_fail("Not that rounded", "The hypotenuse may be the shorter side");
+            g_let(tn ? "y=T(x)" : c ? "y=K(x)" : "y=S(x)");
+            gln("%s bound: %s x=\1%{u}\2%{v}\2, x=%{y}" G_DEG, k ? "Upper" : "Lower", tn ? "tan" : c ? "cos" : "sin");
+            g_ad(k ? "Upper bound of angle" : "Lower bound of angle", "y");
         }
         return true;
     }
-    if(!isnan(n)) sci_check("The rounding was not used: it needs two sides");
-    g_ans("Other angle", 90 - v[3], G_DEG);
-    double ar = v[1] * v[2] / 2;
-    sci_line("Area=\1""1\2""2\2" S_X "%s" S_X "%s=%s", gn(v[1]), gn(v[2]), gn(ar));
-    g_ans("Area", ar, "");
+    if(n) sci_check("The rounding was not used: it needs two sides");
+    g_ad("Other angle", "90-T");
+    gln("Area=\1""1\2""2\2" S_X "%{O}" S_X "%{A}=%{O*A/2}");
+    g_a("Area", "O*A/2");
     return true;
 }
 static ge_set_t const ra_set = { ra_f, 5, ra_r, G_THREE, "The hypotenuse is the longest side", true, NULL };
@@ -561,43 +620,42 @@ static sci_field_t const rt_f[] = {
 };
 static bool rt_calc(void)
 {
-    static char const L[2][5] = { "HOAT", "hoax" };
+    static char const L[] = "HOAThoax";
     static char const *const nm[] = { "Hypotenuse", "Opposite", "Adjacent", "Angle" };
-    double v[2][4];
+    double v[8];
     int sh[2] = { sci_opt('P'), sci_opt('Q') }, n[2] = { 0, 0 };
     G = &ra_set;
-    for(int t = 0; t < 2; t++) for(int i = 0; i < 4; i++) {
-        v[t][i] = i != sh[t] && sci_has(L[t][i]) ? sci_v(L[t][i]) : NAN;
-        n[t] += !isnan(v[t][i]);
+    for(int i = 0; i < 8; i++) {
+        v[i] = (i & 3) != sh[i / 4] && sci_has(L[i]) ? sci_v(L[i]) : NAN;
+        n[i / 4] += !isnan(v[i]);
     }
-    int f = n[0] >= 2 ? 0 : 1;
-    if(n[f] != 2 || n[1 - f] != 1) return sci_fail("Not enough values", "Two in one triangle and one in the other");
+    int f = n[0] < 2;
+    if(n[f] != 2 || n[1 - f] != 1) return g_need("Two in one triangle and one in the other");
     double share = NAN;
     for(int k = 0; k < 2; k++) {
-        int t = k ? 1 - f : f;
-        bool err;
-        if(k) v[t][sh[t]] = share;
-        ge_load();
-        for(int i = 0; i < 128; i++) { gv[i] = NAN; gt[i] = gpi[i] = false; }
-        sci_line(t ? "2nd triangle:" : "1st triangle:");
-        if(!ra_find(v[t], &err)) return err ? false : sci_fail("Not enough values", G_THREE);
-        share = v[t][sh[t]];
-        if(!k) sci_line("The shared side is %s: it is in the other triangle too", gn(share));
+        int t = k ^ f;
+        double *w = v + 4 * t;
+        if(k) w[sh[t]] = share;
+        g_clear();
+        for(int i = 0; i < 4; i++) gv[(int)L[i]] = w[i];
+        gln(t ? "2nd triangle:" : "1st triangle:");
+        int got = ra_find();
+        if(got <= 0) return got ? false : g_need(G_THREE);
+        for(int i = 0; i < 4; i++) w[i] = gv[(int)L[i]];
+        share = w[sh[t]];
+        gv['w'] = share;
+        if(!k) gln("The shared side is %{w}: it is in the other triangle too");
     }
     g_ans("Shared side", share, "");
-    for(int t = 0; t < 2; t++) for(int i = 0; i < 4; i++) if(i != sh[t] && !sci_has(L[t][i])) {
-        char a[24];
-        snprintf(a, sizeof a, "%s: %s", t ? "2nd" : "1st", nm[i]);
-        g_ans(a, v[t][i], i == 3 ? G_DEG : "");
-    }
+    for(int i = 0; i < 8; i++) if((i & 3) != sh[i / 4] && !sci_has(L[i])) g_ans(gsay("%s: %s", i > 3 ? "2nd" : "1st", nm[i & 3]), v[i], (i & 3) == 3 ? G_DEG : "");
     return true;
 }
 
 /* (to 2 decimal places first: 180-27.04=152.96, not 153.0) */
 static void ge_obtuse(char const *when, double v)
 {
-    v = floor(v * 100 + .5) / 100;
-    sci_check("%s: 180-%s=%s" G_DEG, when, gn(v), gn(180 - v));
+    gv['v'] = floor(v * 100 + .5) / 100;
+    sci_check(gsay("%s: 180-%{v}=%{180-v}" G_DEG, when));
 }
 
 static sci_field_t const sr_f[] = {
@@ -607,55 +665,60 @@ static sci_field_t const sr_f[] = {
 };
 static bool sr_calc(void)
 {
-    double a = sci_v('a'), A = sci_v('A'), b = sci_v('b'), B = sci_v('B'), C = sci_v('C');
-    bool sw = false;
-    int na = !isnan(A) + !isnan(B) + !isnan(C);
-    if(A >= 180 || B >= 180 || C >= 180 || (na > 1 && (isnan(A) ? 0 : A) + (isnan(B) ? 0 : B) + (isnan(C) ? 0 : C) >= 180 + (na == 3 ? 1e-6 : 0)))
-        return sci_fail("Check the angles", "They add up to 180" G_DEG " in a triangle");
-    if(na == 2) {
-        char const *t = "Angles in a triangle add up to 180" G_DEG;
-        sci_line(t);
-        if(isnan(A)) { A = 180 - B - C; sci_line("A=180-%s-%s=%s" G_DEG, gn(B), gn(C), gn(A)); }
-        else if(isnan(B)) { B = 180 - A - C; sci_line("B=180-%s-%s=%s" G_DEG, gn(A), gn(C), gn(B)); }
-        else { C = 180 - A - B; sci_line("C=180-%s-%s=%s" G_DEG, gn(A), gn(B), gn(C)); }
+    static char const L[] = "ABC";
+    g_get("aAbBC");
+    int na = 0, m = 0;
+    double sum = 0;
+    bool big = false;
+    for(int i = 0; i < 3; i++) {
+        double v = gv[(int)L[i]];
+        if(isnan(v)) { m = i; continue; }
+        na++; sum += v; big |= v >= 180;
     }
-    if(!isnan(a) && !isnan(b) && isnan(A) && isnan(B))
-        return isnan(C) ? sci_fail("Not enough values", "A side with the angle facing it, and one more")
-                        : sci_fail("The angle is between the sides", "Cosine rule: Solve a Question > Triangle");
-    /* (x, X) is the pair that is known, (y, Y) the other */
-    if(isnan(a) || isnan(A)) { double t = a; a = b; b = t; t = A; A = B; B = t; sw = true; }
-    if(isnan(a) || isnan(A) || (isnan(b) && isnan(B))) return sci_fail("Not enough values", "A side with the angle facing it, and one more");
-    char const *x = sw ? "b" : "a", *X = sw ? "B" : "A", *y = sw ? "a" : "b", *Y = sw ? "A" : "B";
-    if(!isnan(b) && !isnan(B)) return sci_fail("Nothing to find", "Clear the one you want ([DEL])");
-    if(isnan(b)) {
-        b = a * sin(B * G_RAD) / sin(A * G_RAD);
-        sci_line("Sine rule: \1%s\2sin %s\2=\1%s\2sin %s\2", y, Y, x, X);
-        sci_line("\1%s\2sin %s" G_DEG "\2=\1%s\2sin %s" G_DEG "\2", y, gn(B), gn(a), gn(A));
-        sci_line("%s=\1%s" S_X "sin %s" G_DEG "\2sin %s" G_DEG "\2=%s", y, gn(a), gn(B), gn(A), gn(b));
-        g_ans(sw ? "Side a" : "Side b", b, "");
-        if(na == 2) g_ans(isnan(sci_v('A')) ? "Angle A" : isnan(sci_v('B')) ? "Angle B" : "Angle C", isnan(sci_v('A')) ? 180 - sci_v('B') - sci_v('C') : isnan(sci_v('B')) ? 180 - sci_v('A') - sci_v('C') : C, G_DEG);
+    if(big || (na > 1 && sum >= 180 + (na == 3 ? 1e-6 : 0))) return sci_fail("Check the angles", "They add up to 180" G_DEG " in a triangle");
+    if(na == 2) {
+        gln(T_TRI);
+        gv['d'] = gv[(int)L[!m]];
+        gv['e'] = gv[(int)L[2 - (m == 2)]];
+        gln("%c=180-%{d}-%{e}=%{180-d-e}" G_DEG, L[m]);
+        g_let("m=180-d-e");
+        gv[(int)L[m]] = gv['m'];
+    }
+    if(!g_un("ab") && g_un("AB") == 2) return g_un("C") ? g_need(SR_NEED) : sci_fail("The angle is between the sides", "Cosine rule: Solve a Question > Triangle");
+    /* (x, X) is the pair that is known, (y, Y) the other: here a A and b B */
+    int sw = g_un("aA") > 0;
+    if(sw) g_let("t=a;a=b;b=t;t=A;A=B;B=t");
+    if(g_un("aA") || g_un("bB") == 2) return g_need(SR_NEED);
+    if(!g_un("bB")) return sci_fail(NOTHING);
+    int x = 'a' + sw, X = 'A' + sw, y = 'b' - sw, Y = 'B' - sw;
+    if(g_un("b")) {
+        g_let("b=a*s(B)/s(A)");
+        gln("Sine rule: \1%c\2sin %c\2=\1%c\2sin %c\2", y, Y, x, X);
+        gln("\1%c\2sin %{B}" G_DEG "\2=\1%{a}\2sin %{A}" G_DEG "\2", y);
+        gln("%c=\1%{a}" S_X "sin %{B}" G_DEG "\2sin %{A}" G_DEG "\2=%{b}", y);
+        g_a(sw ? "Side a" : "Side b", "b");
+        if(na == 2) g_ad(gsay("Angle %c", L[m]), "m");
         return true;
     }
-    double s = b * sin(A * G_RAD) / a;
-    sci_line("Sine rule: \1sin %s\2%s\2=\1sin %s\2%s\2", Y, y, X, x);
-    sci_line("\1sin %s\2%s\2=\1sin %s" G_DEG "\2%s\2", Y, gn(b), gn(A), gn(a));
-    sci_line("sin %s=\1%s" S_X "sin %s" G_DEG "\2%s\2=%s", Y, gn(b), gn(A), gn(a), gn(s));
-    if(s > 1 + 1e-9) return sci_fail("No triangle has these values", "The sine of the angle would be more than 1");
-    if(s > 1) s = 1;
-    double ac = asin(s) / G_RAD, ob = 180 - ac, r = sci_opt('Q') ? ob : ac;
-    sci_line("%s=sin" S_1 "(%s)=%s" G_DEG, Y, gn(s), gn(ac));
-    if(ac + A >= 180 - 1e-9) return sci_fail("No triangle has these values", "The two angles would add up to 180" G_DEG " or more");
-    bool two = ob + A < 180 - 1e-9 && ob - ac > 1e-5;
+    g_let("n=b*s(A)/a");
+    gln("Sine rule: \1sin %c\2%c\2=\1sin %c\2%c\2", Y, y, X, x);
+    gln("\1sin %c\2%{b}\2=\1sin %{A}" G_DEG "\2%{a}\2", Y);
+    gln("sin %c=\1%{b}" S_X "sin %{A}" G_DEG "\2%{a}\2=%{n}", Y);
+    if(gv['n'] > 1 + 1e-9) return sci_fail("No triangle has these values", "The sine of the angle would be more than 1");
+    if(gv['n'] > 1) gv['n'] = 1;
+    g_let("c=S(n);r=c;o=180-c");
+    gln("%c=sin" S_1 "(%{n})=%{c}" G_DEG, Y);
+    if(!(g_e("180-c-A") > 1e-9)) return sci_fail("No triangle has these values", "The two angles would add up to 180" G_DEG " or more");
+    bool two = g_e("180-o-A") > 1e-9 && g_e("o-c") > 1e-5;
     if(sci_opt('Q')) {
         if(!two) return sci_fail("It can't be obtuse here", "The angles would add up to more than 180" G_DEG);
-        sci_line("Obtuse: 180-%s=%s" G_DEG, gn(ac), gn(ob));
+        gln("Obtuse: 180-%{c}=%{o}" G_DEG);
+        gv['r'] = gv['o'];
     }
-    else if(two) ge_obtuse("If the question says it is obtuse", ac);
-    char nm[12];
-    snprintf(nm, sizeof nm, "Angle %s", Y);
-    g_ans(nm, r, G_DEG);
-    sci_line("C=180-%s-%s=%s" G_DEG, gn(A), gn(r), gn(180 - A - r));
-    g_ans("Angle C", 180 - A - r, G_DEG);
+    else if(two) ge_obtuse("If the question says it is obtuse", gv['c']);
+    g_ad(gsay("Angle %c", Y), "r");
+    gln("C=180-%{A}-%{r}=%{180-A-r}" G_DEG);
+    g_ad("Angle C", "180-A-r");
     return true;
 }
 
@@ -786,72 +849,76 @@ static sci_field_t const an_f[] = {
 };
 static bool an_calc(void)
 {
-    static short const sum[] = { 180, 180, 360, 360, 540, 720, 180, 0 }, cnt[] = { 3, 0, 4, 0, 5, 6, 2, 2 };
-    static char const *const why[] = { "Angles in a triangle add up to 180" G_DEG, "Angles on a straight line add up to 180" G_DEG, "Angles in a quadrilateral add up to 360" G_DEG,
+    static short const sum[] = { 180, 180, 360, 360, 540, 720, 180, 0 };
+    static uint8_t const cnt[] = { 3, 0, 4, 0, 5, 6, 2, 2 };
+    static char const *const why[] = { T_TRI, T_LINE, "Angles in a quadrilateral add up to 360" G_DEG,
         "Angles around a point add up to 360" G_DEG, "Angles in a pentagon add up to 3" S_X "180=540" G_DEG, "Angles in a hexagon add up to 4" S_X "180=720" G_DEG,
         "Co-interior angles add up to 180" G_DEG, "The angles are equal" };
     int q = sci_opt('Q'), n = 0;
-    double k[8], c[8], K = 0, C = 0, v[8], x = NAN;
-    char t[200] = "", a[40];
+    double k[8], c[8], v[8];
+    char t[320] = "";
+    g_clear();
+    g_let("K=0;C=0");
+    gv['S'] = sum[q];
     for(int r = 0; r < 8; r++) {
         double p = sci_num(r, 0), w = sci_num(r, 1);
         if(isnan(p) && isnan(w)) continue;
-        k[n] = isnan(p) ? 0 : p;
-        c[n] = isnan(w) ? 0 : w;
-        K += k[n]; C += c[n];
+        k[n] = gv['k'] = isnan(p) ? 0 : p;
+        c[n] = gv['c'] = isnan(w) ? 0 : w;
+        g_let("K=K+k;C=C+c");
         n++;
     }
-    if(!n) return sci_fail("Not enough values", "A row for each angle: 2x+15 is 2 and 15");
-    if(cnt[q] && n != cnt[q]) { snprintf(a, sizeof a, "Fill in %d rows, one for each angle", cnt[q]); return sci_fail(n < cnt[q] ? "Not enough values" : "Too many angles", a); }
+    if(!n) return g_need("A row for each angle: 2x+15 is 2 and 15");
+    if(cnt[q] && n != cnt[q]) return sci_fail(n < cnt[q] ? "Not enough values" : "Too many angles", gsay("Fill in %d rows, one for each angle", cnt[q]));
     for(int i = 0; i < n; i++) {
-        char ks[24] = "";
-        if(k[i] != 0) snprintf(ks, sizeof ks, "%sx", k[i] == 1 ? "" : k[i] == -1 ? "-" : gn(k[i]));
-        snprintf(a, sizeof a, "%s%s%s", ks, c[i] > 0 && k[i] != 0 ? "+" : "", c[i] != 0 || k[i] == 0 ? gn(c[i]) : "");
-        snprintf(t + strlen(t), sizeof t - strlen(t), "%s%s", !i ? "" : q == 7 ? "=" : k[i] < 0 || (k[i] == 0 && c[i] < 0) ? "" : "+", a);
+        gv['k'] = k[i]; gv['c'] = c[i];
+        char const *a = gsay(!k[i] ? "%{c}" : c[i] ? "%k{k}x%+{c}" : "%k{k}x");
+        if(i) strcat(t, q == 7 ? "=" : k[i] < 0 || (k[i] == 0 && c[i] < 0) ? "" : "+");
+        strcat(t, a);
     }
-    sci_line("%s", why[q]);
+    gln(why[q]);
     if(q == 7) {
-        K = k[0] - k[1]; C = c[1] - c[0];
-        sci_line("%s", t);
-        if(K == 0) return sci_fail(G_NEAR(C, 0, 1e-9) ? "Nothing to find" : "They are not equal", "Give an angle with x in it");
-        x = C / K;
-        if(K != 1) sci_line("%sx=%s", gn(K), gn(C));
+        gv['K'] = k[0] - k[1]; gv['C'] = c[1] - c[0];
+        gln("%s", t);
+        if(gv['K'] == 0) return sci_fail(G_NEAR(gv['C'], 0, 1e-9) ? "Nothing to find" : "They are not equal", "Give an angle with x in it");
+        if(gv['K'] != 1) gln("%{K}x=%{C}");
     }
     else {
-        sci_line("%s=%d", t, sum[q]);
-        if(K == 0) {
-            if(!G_NEAR(C, sum[q], 1e-9)) { snprintf(a, sizeof a, "They add up to %s, not %d", gn(C), sum[q]); return sci_fail("Not possible", a); }
+        gln("%s=%{S}", t);
+        if(gv['K'] == 0) {
+            if(!G_NEAR(gv['C'], sum[q], 1e-9)) return sci_fail("Not possible", gsay("They add up to %{C}, not %d", sum[q]));
         }
         else {
-            x = (sum[q] - C) / K;
-            sci_line("%sx%s%s=%d", K == 1 ? "" : gn(K), C >= 0 ? "+" : "", gn(C), sum[q]);
-            if(K != 1) sci_line("%sx=%s", gn(K), gn(sum[q] - C));
+            gln(gv['K'] == 1 ? "x%+{C}=%{S}" : "%{K}x%+{C}=%{S}");
+            g_let("C=S-C");
+            if(gv['K'] != 1) gln("%{K}x=%{C}");
         }
     }
-    if(!isnan(x)) { sci_line("x=%s", gn(x)); g_ans("x", x, ""); }
+    bool x = gv['K'] != 0;
+    if(x) { g_let("x=C/K"); gln("x=%{x}"); g_a("x", "x"); }
     for(int i = 0; i < n; i++) {
-        v[i] = k[i] * (isnan(x) ? 0 : x) + c[i];
-        if(v[i] <= 0) { snprintf(a, sizeof a, "Angle %d would be %s" G_DEG, i + 1, gn(v[i])); return sci_fail("Check the angles", a); }
-        snprintf(a, sizeof a, "Angle %d", i + 1);
-        if(k[i] != 0) g_ans(a, v[i], G_DEG);
+        v[i] = k[i] * (x ? gv['x'] : 0) + c[i];
+        gv['v'] = v[i];
+        if(v[i] <= 0) return sci_fail("Check the angles", gsay("Angle %d would be %{v}" G_DEG, i + 1));
+        if(k[i] != 0) g_ad(gsay("Angle %d", i + 1), "v");
     }
-    #define G_EQ(p, r) G_NEAR(v[p], v[r], 1e-9)
+    #define G_EQ(p, r) near9(v[p], v[r])
+    #define G_90(p) near9(v[p], 90)
     if(q == 0) {
-        bool e1 = G_EQ(0, 1), e2 = G_EQ(1, 2), e3 = G_EQ(0, 2);
-        if(e1 && e2) sci_ans_text("Triangle", "equilateral: all angles are 60" G_DEG);
-        else if(e1 || e2 || e3) { sci_ans_text("Triangle", "isosceles"); sci_line("Two angles are equal, so the triangle is isosceles"); sci_line("(base angles of an isosceles triangle are equal)"); }
-        else if(G_NEAR(v[0], 90, 1e-9) || G_NEAR(v[1], 90, 1e-9) || G_NEAR(v[2], 90, 1e-9)) sci_ans_text("Triangle", "right-angled");
-        else sci_ans_text("Triangle", "scalene: no equal angles");
+        bool e1 = G_EQ(0, 1), e2 = G_EQ(1, 2);
+        if(!(e1 && e2) && (e1 || e2 || G_EQ(0, 2))) { gln("Two angles are equal, so the triangle is isosceles"); gln("(base angles of an isosceles triangle are equal)"); e1 = true; e2 = false; }
+        sci_ans_text("Triangle", e1 && e2 ? "equilateral: all angles are 60" G_DEG : e1 ? "isosceles" : G_90(0) || G_90(1) || G_90(2) ? "right-angled" : "scalene: no equal angles");
     }
     if(q == 2) {                                    /* in order round the shape */
-        bool p1 = G_NEAR(v[0] + v[1], 180, 1e-9), p2 = G_NEAR(v[1] + v[2], 180, 1e-9);
-        if(p1) sci_line("Angle 1+angle 2=%s+%s=180: co-interior angles add up to 180" G_DEG ", so two sides are parallel", gn(v[0]), gn(v[1]));
-        if(p2) sci_line("Angle 2+angle 3=%s+%s=180: co-interior angles add up to 180" G_DEG ", so two sides are parallel", gn(v[1]), gn(v[2]));
-        if(p1 && p2) sci_ans_text("Shape", G_EQ(0, 1) ? "rectangle or square" : "parallelogram or rhombus");
-        else if(p1 || p2) sci_ans_text("Shape", "trapezium");
-        else if(G_NEAR(v[0] + v[2], 180, 1e-9)) sci_ans_text("Opposite angles", "add up to 180" G_DEG ": cyclic");
-        else if(G_EQ(0, 2) || G_EQ(1, 3)) sci_ans_text("Shape", "may be a kite");
-        else sci_ans_text("Shape", "no parallel sides");
+        bool p[2];
+        for(int i = 0; i < 2; i++) {
+            gv['a'] = v[i]; gv['b'] = v[i + 1];
+            p[i] = near9(v[i] + v[i + 1], 180);
+            if(p[i]) gln(i ? "Angle 2+angle 3=%{a}+%{b}=180: co-interior angles add up to 180" G_DEG ", so two sides are parallel" : "Angle 1+angle 2=%{a}+%{b}=180: co-interior angles add up to 180" G_DEG ", so two sides are parallel");
+        }
+        bool op = near9(v[0] + v[2], 180);
+        if(!p[0] && !p[1] && op) sci_ans_text("Opposite angles", "add up to 180" G_DEG ": cyclic");
+        else sci_ans_text("Shape", p[0] && p[1] ? G_EQ(0, 1) ? "rectangle or square" : "parallelogram or rhombus" : p[0] || p[1] ? "trapezium" : G_EQ(0, 2) || G_EQ(1, 3) ? "may be a kite" : "no parallel sides");
         sci_check("Angles in order round the shape");
     }
     return true;
@@ -876,120 +943,74 @@ static char ct_l[6];
 /* an answer under its own angle's name: at = "ACB" as places in the letters typed */
 static void ct_ans(char const *name, char const *at, double v)
 {
-    char t[60];
-    snprintf(t, sizeof t, "%s", name);
+    gv['v'] = v;
     if(*ct_l) {
-        snprintf(t, sizeof t, "Angle %c%c%c", at[0] == 'o' ? 'O' : ct_l[at[0] - '0'], at[1] == 'o' ? 'O' : ct_l[at[1] - '0'], ct_l[at[2] - '0']);
-        sci_line("%s=%s" G_DEG, t, gn(v));
+        char l[3];
+        for(int i = 0; i < 3; i++) l[i] = at[i] == 'o' ? 'O' : ct_l[at[i] - '0'];
+        name = gsay("Angle %c%c%c", l[0], l[1], l[2]);
+        gln("%s=%{v}" G_DEG, name);
     }
-    else if(sci_opt('Q') == 7) sci_line("%s: %s" G_DEG, name, gn(v));
-    g_ans(t, v, G_DEG);
+    else if(sci_opt('Q') == 7) gln("%s: %{v}" G_DEG, name);
+    g_ans(name, v, G_DEG);
 }
 static bool ct_calc(void)
 {
-    int q = sci_opt('Q');
-    double a = sci_v('A');
     #define T_CEN "The angle at the centre of a circle is twice the angle at the circumference"
     #define T_CYC "Opposite angles of a cyclic quadrilateral add up to 180" G_DEG
     #define T_SEG "Angles in the same segment are equal"
+    /* a line of working; an answer: its name, its corners (NULL: no letters of its own), its size; or, no name: the next so many only when that is over 0 */
+    static struct { char const *t, *at, *e; } const st[] = {
+        { T_CEN }, { "%{a}" S_D "2=%{a/2}" G_DEG }, { "At the circumference", "021", "a/2" }, { T_CYC }, { "180-%{a/2}=%{180-a/2}" G_DEG }, { "Opposite that, on the circle", 0, "180-a/2" }, { 0, "3", "180-a" },
+        { "O%c and O%c are radii, so the triangle is isosceles: base angles are equal" }, { "(180-%{a})" S_D "2=%{(180-a)/2}" G_DEG }, { "Between radius and chord", "o01", "(180-a)/2" }, { 0 },
+        { T_CEN }, { "2" S_X "%{a}=%{2*a}" G_DEG }, { "At the centre", "0o1", "2*a" }, { T_SEG }, { "In the same segment", 0, "a" }, { T_CYC }, { "180-%{a}=%{180-a}" G_DEG }, { "Opposite, on the circle", 0, "180-a" }, { 0 },
+        { "The angle in a semicircle is 90" G_DEG }, { "Angle facing the diameter", "021", "90" }, { T_TRI }, { "180-90-%{a}=%{90-a}" G_DEG }, { "Third angle", "012", "90-a" }, { 0 },
+        { T_CYC }, { "180-%{a}=%{180-a}" G_DEG }, { "Opposite angle", "123", "180-a" }, { T_LINE }, { "Outside the opposite corner: 180-%{180-a}=%{a}" G_DEG }, { "Outside the opposite corner", 0, "a" }, { 0 },
+        { T_TAN }, { "Tangent and radius", 0, "90" }, { T_TRI }, { "180-90-%{a}=%{90-a}" G_DEG }, { "Third angle of the triangle", 0, "90-a" }, { 0 },
+        { T_TAN }, { "Angles in a quadrilateral add up to 360" G_DEG }, { "360-90-90-%{a}=%{180-a}" G_DEG }, { "Between the radii, at the centre", "0o1", "180-a" },
+        { "Tangents from a point to a circle are equal, so that triangle is isosceles" }, { "(180-%{a})" S_D "2=%{(180-a)/2}" G_DEG }, { "Between tangent and chord", "201", "(180-a)/2" }, { 0 },
+        { "Alternate segment theorem: the angle between a tangent and a chord is equal to the angle in the alternate segment" }, { "In the alternate segment", 0, "a" }, { 0, "3", "90-a" },
+        { T_TAN }, { "90-%{a}=%{90-a}" G_DEG }, { "Between radius and chord", 0, "90-a" }, { 0 },
+        /* ABDE with AB and ED made longer to C */
+        { T_LINE }, { "Inside, next to it", "012", "180-a" }, { T_CYC }, { "Opposite that, far corner", "032", "a" }, { "Angles in a triangle add up to 180" G_DEG " (the large one)" }, { "The other two: 180-%{a}=%{180-a}" G_DEG },
+        { 0, "1", "r" }, { "%{m}+%{n}=%{m+n} parts, 1 part=%{(180-a)/(m+n)}" G_DEG }, { "Other far corner", "301", "180-a-c" }, { 0, "1", "r" }, { "Where the sides meet", "142", "c" }, { T_CYC }, { "Opposite the other far corner", "123", "a+c" }, { 0 },
+    };
     static uint8_t const need[] = { 3, 3, 3, 4, 0, 3, 0, 5 };
+    int q = sci_opt('Q');
+    g_get("AMNB");
+    g_let("a=A;m=M;n=N;c=B");
     int nl = ge_names('L', ct_l, 5);
-    if(nl && nl != need[q]) { char t[40]; snprintf(t, sizeof t, need[q] ? "%d letters here: see Notes" : "Leave them empty here", need[q]); return sci_fail("Letters", t); }
+    if(nl && nl != need[q]) return sci_fail("Letters", gsay(need[q] ? "%d letters here: see Notes" : "Leave them empty here", need[q]));
     for(int i = 0; i < nl; i++) if(ct_l[i] == 'O' || strchr(ct_l + i + 1, ct_l[i])) return sci_fail("Letters", ct_l[i] == 'O' ? "Leave out the centre O: see Notes" : "A letter is there twice");
-    double m = sci_v('M'), n = sci_v('N'), c = sci_v('B');
-    bool rat = !isnan(m) && !isnan(n);
-    if(!rat && !(isnan(m) && isnan(n))) return sci_fail("Not enough values", "Both numbers of the ratio");
-    if(q == 3 && rat && isnan(a)) {
-        sci_line(T_CYC);
-        a = 180 * m / (m + n);
-        sci_line("%s+%s=%s parts, 1 part=180" S_D "%s=%s" G_DEG, gn(m), gn(n), gn(m + n), gn(m + n), gn(180 / (m + n)));
-        sci_line("%s" S_X "%s=%s" G_DEG, gn(m), gn(180 / (m + n)), gn(a));
-        ct_ans("1st angle", "301", a);
+    int un = g_un("mn");
+    bool rat = !un;
+    gv['r'] = rat;
+    if(un == 1) return g_need("Both numbers of the ratio");
+    if(q == 3 && rat) {
+        if(!g_un("a")) return sci_fail("Too much typed", "The angle or the ratio");
+        gln(T_CYC);
+        g_let("a=180*m/(m+n)");
+        gln("%{m}+%{n}=%{m+n} parts, 1 part=180" S_D "%{m+n}=%{180/(m+n)}" G_DEG);
+        gln("%{m}" S_X "%{180/(m+n)}=%{a}" G_DEG);
+        ct_ans("1st angle", "301", gv['a']);
     }
-    else if(q == 3 && rat) return sci_fail("Too much typed", "The angle or the ratio");
-    if(isnan(a)) return sci_fail("Not enough values", "Fill in the angle you know");
-    if(a >= (q == 0 ? 360 : q == 2 || q == 4 || q == 6 ? 90 : 180) && !(q == 6 && a < 180))
+    if(g_un("a")) return g_need("Fill in the angle you know");
+    double a = gv['a'];
+    if(a >= (q == 0 ? 360 : q == 2 || q == 4 ? 90 : 180))
         return sci_fail("Check the angle", q == 2 || q == 4 ? "It must be less than 90" G_DEG : q == 0 ? "It must be less than 360" G_DEG : "It must be less than 180" G_DEG);
-    char const *A = gn(a);
-    switch(q) {
-    case 0:
-        sci_line(T_CEN);
-        sci_line("%s" S_D "2=%s" G_DEG, A, gn(a / 2));
-        ct_ans("At the circumference", "021", a / 2);
-        sci_line(T_CYC);
-        sci_line("180-%s=%s" G_DEG, gn(a / 2), gn(180 - a / 2));
-        g_ans("Opposite that, on the circle", 180 - a / 2, G_DEG);
-        if(a < 180) {
-            sci_line("O%c and O%c are radii, so the triangle is isosceles: base angles are equal", *ct_l ? ct_l[0] : 'A', *ct_l ? ct_l[1] : 'B');
-            sci_line("(180-%s)" S_D "2=%s" G_DEG, A, gn((180 - a) / 2));
-            ct_ans("Between radius and chord", "o01", (180 - a) / 2);
-        }
-        break;
-    case 1:
-        sci_line(T_CEN);
-        sci_line("2" S_X "%s=%s" G_DEG, A, gn(2 * a));
-        ct_ans("At the centre", "0o1", 2 * a);
-        sci_line(T_SEG);
-        g_ans("In the same segment", a, G_DEG);
-        sci_line(T_CYC);
-        sci_line("180-%s=%s" G_DEG, A, gn(180 - a));
-        g_ans("Opposite, on the circle", 180 - a, G_DEG);
-        break;
-    case 2:
-        sci_line("The angle in a semicircle is 90" G_DEG);
-        ct_ans("Angle facing the diameter", "021", 90);
-        sci_line("Angles in a triangle add up to 180" G_DEG);
-        sci_line("180-90-%s=%s" G_DEG, A, gn(90 - a));
-        ct_ans("Third angle", "012", 90 - a);
-        break;
-    case 3:
-        sci_line(T_CYC);
-        sci_line("180-%s=%s" G_DEG, A, gn(180 - a));
-        ct_ans("Opposite angle", "123", 180 - a);
-        sci_line("Angles on a straight line add up to 180" G_DEG);
-        sci_line("Outside the opposite corner: 180-%s=%s" G_DEG, gn(180 - a), A);
-        g_ans("Outside the opposite corner", a, G_DEG);
-        break;
-    case 4:
-        sci_line(T_TAN);
-        g_ans("Tangent and radius", 90, G_DEG);
-        sci_line("Angles in a triangle add up to 180" G_DEG);
-        sci_line("180-90-%s=%s" G_DEG, A, gn(90 - a));
-        g_ans("Third angle of the triangle", 90 - a, G_DEG);
-        break;
-    case 5:
-        sci_line(T_TAN);
-        sci_line("Angles in a quadrilateral add up to 360" G_DEG);
-        sci_line("360-90-90-%s=%s" G_DEG, A, gn(180 - a));
-        ct_ans("Between the radii, at the centre", "0o1", 180 - a);
-        sci_line("Tangents from a point to a circle are equal, so that triangle is isosceles");
-        sci_line("(180-%s)" S_D "2=%s" G_DEG, A, gn((180 - a) / 2));
-        ct_ans("Between tangent and chord", "201", (180 - a) / 2);
-        break;
-    case 7:                                         /* ABDE with AB and ED made longer to C */
-        if(rat == !isnan(c)) return sci_fail(rat ? "Too much typed" : "Not enough values", "The ratio, or the angle where they meet");
-        if(!rat && c >= 180 - a) return sci_fail("Check the angles", "They add up to 180" G_DEG " in a triangle");
-        sci_line("Angles on a straight line add up to 180" G_DEG);
-        ct_ans("Inside, next to it", "012", 180 - a);
-        sci_line(T_CYC);
-        ct_ans("Opposite that, far corner", "032", a);
-        sci_line("Angles in a triangle add up to 180" G_DEG " (the large one)");
-        sci_line("The other two: 180-%s=%s" G_DEG, A, gn(180 - a));
-        if(rat) { c = (180 - a) * n / (m + n); sci_line("%s+%s=%s parts, 1 part=%s" G_DEG, gn(m), gn(n), gn(m + n), gn((180 - a) / (m + n))); }
-        ct_ans("Other far corner", "301", 180 - a - c);
-        if(rat) ct_ans("Where the sides meet", "142", c);
-        sci_line(T_CYC);
-        ct_ans("Opposite the other far corner", "123", a + c);
-        break;
-    default:
-        sci_line("Alternate segment theorem: the angle between a tangent and a chord is equal to the angle in the alternate segment");
-        g_ans("In the alternate segment", a, G_DEG);
-        sci_check("It is the angle that faces the chord");
-        if(a < 90) {
-            sci_line(T_TAN);
-            sci_line("90-%s=%s" G_DEG, A, gn(90 - a));
-            g_ans("Between radius and chord", 90 - a, G_DEG);
-        }
+    if(q == 7) {
+        if(rat == !g_un("c")) return sci_fail(rat ? "Too much typed" : "Not enough values", "The ratio, or the angle where they meet");
+        if(!rat && gv['c'] >= 180 - a) return sci_fail("Check the angles", "They add up to 180" G_DEG " in a triangle");
+        if(rat) g_let("c=(180-a)*n/(m+n)");
+    }
+    if(q == 6) sci_check("It is the angle that faces the chord");
+    int i = 0;
+    for(int k = q; k; i++) k -= !st[i].t && !st[i].e;
+    for(; st[i].t || st[i].e; i++) {
+        double e = st[i].e ? g_e(st[i].e) : 0;
+        if(!st[i].t) i += e > 0 ? 0 : st[i].at[0] - '0';
+        else if(!st[i].e) gln(st[i].t, *ct_l ? ct_l[0] : 'A', *ct_l ? ct_l[1] : 'B');
+        else if(st[i].at) ct_ans(st[i].t, st[i].at, e);
+        else g_ans(st[i].t, e, G_DEG);
     }
     return true;
 }
@@ -1021,31 +1042,34 @@ static bool bg_calc(void)
 {
     int q = sci_opt('Q');
     if(!q) {
-        double b = sci_v('B');
-        if(isnan(b)) return sci_fail("Not enough values", "Fill in the bearing");
-        if(b > 360) return sci_fail("Check the bearing", "It is from 000" G_DEG " to 360" G_DEG);
-        sci_line("The other way is a half turn: %s180" G_DEG, b < 180 ? "add " : "take away ");
-        sci_line("%s%s180=%s" G_DEG, gn(b), b < 180 ? "+" : "-", gn(b < 180 ? b + 180 : b - 180));
-        g_bearing("Bearing of A from B (back)", b + 180);
-        sci_line("The angle of the triangle at B is between this and the way on from B");
+        g_get("B");
+        if(g_un("B")) return g_need("Fill in the bearing");
+        if(gv['B'] > 360) return sci_fail(G_360);
+        bool up = gv['B'] < 180;
+        gln("The other way is a half turn: %s180" G_DEG, up ? "add " : "take away ");
+        gln(up ? "%{B}+180=%{B+180}" G_DEG : "%{B}-180=%{B-180}" G_DEG);
+        g_bearing("Bearing of A from B (back)", g_e("B+180"));
+        gln("The angle of the triangle at B is between this and the way on from B");
         return true;
     }
     bool two = q == 2;
-    double n = sci_v(two ? 'v' : 'V'), e = sci_v(two ? 'x' : 'X');
-    if(isnan(n) || isnan(e)) return sci_fail("Not enough values", "Fill in the two distances");
+    g_get(two ? "vx" : "VX");
+    g_let(two ? "n=v;e=x" : "n=V;e=X");
+    if(g_un("ne")) return g_need("Fill in the two distances");
     int s = sci_opt(two ? 'u' : 'U'), w = sci_opt(two ? 'w' : 'W');
-    if(two) { sci_line("B is %s of A, so A is %s of B and of C's line", s ? "south" : "north", s ? "north" : "south"); s = !s; }      /* A from C */
-    double x = atan(e / n) / G_RAD, b = s ? (w ? 180 + x : 180 - x) : w ? 360 - x : x;
-    sci_line("From %s: %s %s and %s %s", two ? "C to A" : "the start", gn(n), s ? "south" : "north", gn(e), w ? "west" : "east");
-    sci_line("Angle with the %s line: tan x=\1%s\2%s\2", s ? "south" : "north", gn(e), gn(n));
-    sci_line("x=tan" S_1 "(\1%s\2%s\2)=%s" G_DEG, gn(e), gn(n), gn(x));
-    if(!s && !w) sci_line("Clockwise from north: %s" G_DEG, gn(x));
-    else sci_line("Clockwise from north: %s=%s" G_DEG, s ? (w ? "180+x" : "180-x") : "360-x", gn(b));
-    g_bearing(two ? "Bearing of A from C" : "Bearing", b);
-    g_bearing(two ? "Bearing of C from A" : "Bearing back", b + 180);
-    double d = sqrt(n * n + e * e);
-    sci_line("Distance=\3%s\4""2\2+%s\4""2\2\2=%s", gn(n), gn(e), gn(d));
-    g_ans(two ? "Distance A to C" : "Distance", d, "");
+    static char const *const ns[] = { "north", "south" };
+    if(two) { gln("B is %s of A, so A is %s of B and of C's line", ns[s], ns[!s]); s = !s; }      /* A from C */
+    g_let("x=T(e/n)");
+    g_let(s ? w ? "b=180+x" : "b=180-x" : w ? "b=360-x" : "b=x");
+    gln("From %s: %{n} %s and %{e} %s", two ? "C to A" : "the start", ns[s], w ? "west" : "east");
+    gln("Angle with the %s line: tan x=\1%{e}\2%{n}\2", ns[s]);
+    gln("x=tan" S_1 "(\1%{e}\2%{n}\2)=%{x}" G_DEG);
+    gln(!s && !w ? "Clockwise from north: %{x}" G_DEG : "Clockwise from north: %s=%{b}" G_DEG, s ? (w ? "180+x" : "180-x") : "360-x");
+    g_bearing(two ? "Bearing of A from C" : "Bearing", gv['b']);
+    g_bearing(two ? "Bearing of C from A" : "Bearing back", g_e("b+180"));
+    g_let("d=q(n^2+e^2)");
+    gln("Distance=\3%{n}\4""2\2+%{e}\4""2\2\2=%{d}");
+    g_a(two ? "Distance A to C" : "Distance", "d");
     return true;
 }
 
@@ -1055,38 +1079,42 @@ static sci_field_t const jy_f[] = {
 };
 static bool jy_calc(void)
 {
-    double a = sci_v('a'), p = sci_v('P'), b = sci_v('b'), r = sci_v('R');
-    if(isnan(a) || isnan(p) || isnan(b) || isnan(r)) return sci_fail("Not enough values", "Both distances and bearings (north is 0)");
-    if(p > 360 || r > 360) return sci_fail("Check the bearing", "It is from 000" G_DEG " to 360" G_DEG);
+    g_get("aPbR");
+    if(g_un("aPbR")) return g_need("Both distances and bearings (north is 0)");
+    if(gv['P'] > 360 || gv['R'] > 360) return sci_fail(G_360);
     bool two = sci_opt('Q') == 2;           /* two lines from A, or A to B to C */
-    double bk = two ? p : fmod(p + 180, 360), B = fabs(bk - r);
+    gv['t'] = two ? gv['P'] : g_turn("P+180");
+    g_let(gv['t'] > gv['R'] ? "u=t;v=R;B=u-v" : "u=R;v=t;B=u-v");
     char const *an = two ? "Angle BAC" : "Angle ABC", *sd = two ? "BC" : "CA";
-    if(!two) sci_line("Bearing of A from B: %s%s180=%s" G_DEG, gn(p), p < 180 ? "+" : "-", gn(bk));
-    if(B > 180) { sci_line("%s=360-(%s-%s)=%s" G_DEG, an, gn(fmax(bk, r)), gn(fmin(bk, r)), gn(360 - B)); B = 360 - B; }
-    else sci_line("%s=%s-%s=%s" G_DEG, an, gn(fmax(bk, r)), gn(fmin(bk, r)), gn(B));
-    if(B < 1e-9 || B > 180 - 1e-9) return sci_fail("A, B and C are in a line", "Add or take away the distances");
-    double c2 = a * a + b * b - 2 * a * b * cos(B * G_RAD), c = sqrt(c2);
-    sci_line("Cosine rule: %s\4""2\2=%s\4""2\2+%s\4""2\2-2" S_X "%s" S_X "%s" S_X "cos %s" G_DEG "=%s", sd, gn(a), gn(b), gn(a), gn(b), gn(B), gn(c2));
-    sci_line("%s=\3%s\2=%s", sd, gn(c2), gn(c));
-    g_ans(an, B, G_DEG);
-    g_ans(two ? "Distance B to C" : "Distance C to A", c, "");
-    if(two) a = -a;                         /* from B back to A, then on to C */
-    double x = a * sin(p * G_RAD) + b * sin(r * G_RAD), y = a * cos(p * G_RAD) + b * cos(r * G_RAD);
+    if(!two) gln("Bearing of A from B: %{P}%c180=%{t}" G_DEG, gv['P'] < 180 ? '+' : '-');
+    bool over = gv['B'] > 180;
+    gln(over ? "%s=360-(%{u}-%{v})=%{360-B}" G_DEG : "%s=%{u}-%{v}=%{B}" G_DEG, an);
+    if(over) g_let("B=360-B");
+    if(gv['B'] < 1e-9 || gv['B'] > 180 - 1e-9) return sci_fail("A, B and C are in a line", "Add or take away the distances");
+    g_let("d=a^2+b^2-2*a*b*k(B);c=q(d)");
+    gln("Cosine rule: %s\4""2\2=%{a}\4""2\2+%{b}\4""2\2-2" S_X "%{a}" S_X "%{b}" S_X "cos %{B}" G_DEG "=%{d}", sd);
+    gln("%s=\3%{d}\2=%{c}", sd);
+    g_ad(an, "B");
+    g_a(two ? "Distance B to C" : "Distance C to A", "c");
+    if(two) g_let("a=0-a");                 /* from B back to A, then on to C */
+    gv['z'] = atan2(g_e("a*s(P)+b*s(R)"), g_e("a*k(P)+b*k(R)")) / G_RAD;
     if(two) {
-        double t = atan2(x, y) / G_RAD;
-        g_bearing("Bearing of C from B", t);
-        g_bearing("Bearing of B from C", t + 180);
+        g_bearing("Bearing of C from B", gv['z']);
+        g_bearing("Bearing of B from C", g_e("z+180"));
         return true;
     }
-    double co = (b * b + c2 - a * a) / (2 * b * c), C = acos(co) / G_RAD, to = fmod(atan2(x, y) / G_RAD + 360, 360), back = fmod(to + 180, 360), k2 = fmod(r + 180, 360);
-    sci_line("Angle BCA: cos C=\1%s\4""2\2+%s-%s\4""2\2\2""2" S_X "%s" S_X "%s\2, C=%s" G_DEG, gn(b), gn(c2), gn(a), gn(b), gn(c), gn(C));
-    sci_line("Bearing of B from C: %s%s180=%s" G_DEG, gn(r), r < 180 ? "+" : "-", gn(k2));
-    bool plus = G_NEAR(fmod(k2 + C + 360, 360), back, 1e-6) || G_NEAR(fmod(k2 + C + 360, 360) , back + 360, 1e-6);
-    sci_line("Bearing of A from C: %s%s%s=%s" G_DEG, gn(k2), plus ? "+" : "-", gn(C), gn(plus ? k2 + C : k2 - C));
-    if(plus ? k2 + C >= 360 : k2 < C) sci_line(plus ? "Past 360" G_DEG ": %s-360=%s" G_DEG : "Below 0" G_DEG ": %s+360=%s" G_DEG, gn(plus ? k2 + C : k2 - C), gn(plus ? k2 + C - 360 : k2 - C + 360));
-    g_ans("Angle BCA", C, G_DEG);
-    g_bearing("Bearing of A from C", back);
-    g_bearing("Bearing of C from A", to);
+    g_let("C=K((b^2+d-a^2)/(2*b*c))");
+    gv['h'] = g_turn("R+180");
+    gln("Angle BCA: cos C=\1%{b}\4""2\2+%{d}-%{a}\4""2\2\2""2" S_X "%{b}" S_X "%{c}\2, C=%{C}" G_DEG);
+    gln("Bearing of B from C: %{R}%c180=%{h}" G_DEG, gv['R'] < 180 ? '+' : '-');
+    double off = fabs(g_turn("h+C") - g_turn("z+540"));
+    bool plus = off < 1e-4 || off > 360 - 1e-4;
+    g_let(plus ? "j=h+C" : "j=h-C");
+    gln("Bearing of A from C: %{h}%c%{C}=%{j}" G_DEG, plus ? '+' : '-');
+    if(plus ? gv['j'] >= 360 : gv['j'] < 0) gln(plus ? "Past 360" G_DEG ": %{j}-360=%{j-360}" G_DEG : "Below 0" G_DEG ": %{j}+360=%{j+360}" G_DEG);
+    g_ad("Angle BCA", "C");
+    g_bearing("Bearing of A from C", g_e("z+180"));
+    g_bearing("Bearing of C from A", gv['z']);
     return true;
 }
 
@@ -1123,20 +1151,23 @@ static ge_set_t const se_set = { se_f, 6, se_r, "Fill in two: radius, angle, arc
 static bool so_post(void)
 {
     if(gt['F'] && gt['G'] && gv['V'] == gv['F'] * gv['G']) gv['X'] = gv['Y'] = NAN;       /* the volume came from them */
-    if(gt['w'] && !isnan(gv['V'])) {
-        double k = gv['w'] / gv['V'], up = ceil(k - 1e-9);
-        sci_line("How many=volume needed" S_D "volume=%s" S_D "%s=%s", ge_text('w'), ge_text('V'), gn(k));
-        sci_line("To hold it all: round up to %s", gn(up));
-        g_ans("Needed to hold it all", up, "");
-        g_ans("Filled right up", floor(k + 1e-9), "");
+    bool v = !g_un("V");
+    if(gt['w'] && v) {
+        g_let("k=w/V");
+        gv['u'] = ceil(gv['k'] - 1e-9);
+        gln("How many=volume needed" S_D "volume=%s" S_D "%s=%{k}", ge_text('w'), ge_text('V'));
+        gln("To hold it all: round up to %{u}");
+        g_a("Needed to hold it all", "u");
+        g_ans("Filled right up", floor(gv['k'] + 1e-9), "");
     }
     if(gv['X'] > 100) sci_check("!Over 100%%: it is full before that, the rest runs over");
-    if(!isnan(gv['G']) && !gt['G'] && gv['G'] >= 60) sci_line("  =%s minutes", gn(gv['G'] / 60));
-    if(gt['n'] && !isnan(gv['V'])) {        /* 4 tanks */
-        double n = sci_v('n'), j = gv['J'], v = n * gv['V'];
+    if(!gt['G'] && gv['G'] >= 60) gln("  =%{G/60} minutes");
+    if(gt['n'] && v) {                      /* 4 tanks */
+        gv['n'] = sci_v('n');
+        gln("%{n} of them: %{n}" S_X "%s=%{n*V}%s", ge_text('V'), ge_pow_of('V', 1, false));
+        bool j = g_un("J");
+        if(!ge_let) g_a(j ? "Volume of all" : "Litres in all", j ? "n*V" : "n*V/1000");
         gv['n'] = 1;
-        sci_line("%s of them: %s" S_X "%s=%s%s", gn(n), gn(n), ge_text('V'), gn(v), ge_pow_of('V', 1, false));
-        if(!ge_let) g_ans(isnan(j) ? "Volume of all" : "Litres in all", isnan(j) ? v : v / 1000, "");
     }
     return true;
 }
@@ -1239,7 +1270,7 @@ static bool er_fit(void)
         cx v[4];
         int n = al_list("XY"[b], "The edges", v, NULL, 4);
         if(al_bad) return false;
-        if(n != 3 && n != 1) return sci_fail("Not enough values", "Length, width and height, with commas");
+        if(n != 3 && n != 1) return g_need("Length, width and height, with commas");
         for(int i = 0; i < 3; i++) if(!((e[b][i] = al_val(v[n == 1 ? 0 : i])) > 0)) return sci_fail("Check the edges", "Numbers more than 0");
     }
     for(int k = 0; k < 6; k++) {
@@ -1248,56 +1279,62 @@ static bool er_fit(void)
         if(t > most) { most = t; w = k; }
     }
     if(!most) return sci_fail("It does not go in", "An edge of the small box is too long");
-    for(int i = 0; i < 3; i++) { double d = e[1][ER_WAY(w, i)], q = e[0][i] / d; sci_line("%s" S_D "%s=%s, so %s whole boxes", gn(e[0][i]), gn(d), gn(q), gn(floor(q + 1e-9))); }
-    sci_line("Multiply the three: %s", gn(most));
+    for(int i = 0; i < 3; i++) {
+        gv['e'] = e[0][i]; gv['d'] = e[1][ER_WAY(w, i)];
+        gv['f'] = floor(g_e("e/d") + 1e-9);
+        gln("%{e}" S_D "%{d}=%{e/d}, so %{f} whole boxes");
+    }
+    gv['m'] = most;
+    gln("Multiply the three: %{m}");
     sci_check("All turned the same way, so that the most fit");
-    g_ans("Boxes that fit", most, "");
+    g_a("Boxes that fit", "m");
     return true;
 }
 static bool er_calc(void)
 {
-    double a = sci_v('A'), b = sci_v('B'), c = sci_v('C'), l = sci_v('L'), k;
-    bool tri = sci_opt('Q') == 1;
-    if(sci_opt('Q') == 2) return er_fit();
-    if(!tri && isnan(a) && isnan(b) && isnan(l) && sci_has('T')) {      /* only the total: any three lengths with that sum */
-        double s = sci_v('T') / 4;
+    int q = sci_opt('Q');
+    bool tri = q == 1;
+    if(q == 2) return er_fit();
+    g_get("ABCL");
+    if(!tri && g_un("ABL") == 3 && sci_has('T')) {      /* only the total: any three lengths with that sum */
+        gv['T'] = sci_v('T');
+        g_let("s=T/4");
+        double s = gv['s'];
         int x = 0, y = 0, z = 0, m = 0, S = s < 1000 && s == floor(s) ? (int)s : 0;
-        sci_line("4 edges of each length: a+b+length=%s" S_D "4=%s", gn(sci_v('T')), gn(s));
-        g_ans("a+b+length", s, "");
+        gln("4 edges of each length: a+b+length=%{T}" S_D "4=%{s}");
+        g_a("a+b+length", "s");
         for(int i = 1; i < S / 3; i++) { int j = (S - i - 1) / 2, k = S - i - j; if(j > i && i * j * k > m) { m = i * j * k; x = i; y = j; z = k; } }
         if(m) {
-            char t[40];
-            snprintf(t, sizeof t, "%d, %d, %d", x, y, z);
-            sci_line("Any three with that total will do. Different whole numbers, volume as great as can be: %d" S_X "%d" S_X "%d=%d", x, y, z, m);
-            sci_ans_text("Edges could be", t);
+            gln("Any three with that total will do. Different whole numbers, volume as great as can be: %d" S_X "%d" S_X "%d=%d", x, y, z, m);
+            sci_ans_text("Edges could be", gsay("%d, %d, %d", x, y, z));
             g_ans("Their volume", m, "");
-            if(sci_has('V')) sci_check(m > sci_v('V') ? "Volume: more than %s" : "Volume: not more than %s", gn(sci_v('V')));
+            if(sci_has('V')) { gv['V'] = sci_v('V'); sci_check(gsay(m > gv['V'] ? "Volume: more than %{V}" : "Volume: not more than %{V}")); }
         }
         return true;
     }
-    if(isnan(a) || isnan(b) || isnan(l) || (tri && isnan(c))) return sci_fail("Not enough values", "Fill in every number of the ratio");
-    if(tri && !G_NEAR(a * a + b * b, c * c, 1e-6)) return sci_fail("The end is not right-angled", "a\xe5\xc2+b\xe5\xc2 is not c\xe5\xc2: c is the longest");
-    double v = tri ? a * b * l / 2 : a * b * l, s = tri ? a * b + (a + b + c) * l : 2 * (a * b + a * l + b * l), t = tri ? 2 * (a + b + c) + 3 * l : 4 * (a + b + l);
-    double V = sci_has('V') ? sci_v('V') : NAN, S = isnan(V) && sci_has('S') ? sci_v('S') : NAN, T = isnan(V) && isnan(S) && sci_has('T') ? sci_v('T') : NAN;
-    if(isnan(V) && isnan(S) && isnan(T)) return sci_fail("Not enough values", "The volume, surface area or total of the edges");
-    sci_line("Edges %sk, %sk, %s%s%sk", gn(a), gn(b), tri ? gn(c) : "", tri ? "k, " : "", gn(l));
-    if(!isnan(V)) {
-        k = cbrt(V / v);
-        sci_line("Volume=%s%sk" S_X "%sk" S_X "%sk=%sk\4""3\2", tri ? "\1""1\2""2\2" S_X : "", gn(a), gn(b), gn(l), gn(v));
-        sci_line("%sk\4""3\2=%s, k\4""3\2=%s, k=%s", gn(v), gn(V), gn(V / v), gn(k));
+    if(g_un("ABL") || (tri && g_un("C"))) return g_need("Fill in every number of the ratio");
+    if(tri && !G_NEAR(g_e("A^2+B^2"), g_e("C^2"), 1e-6)) return sci_fail("The end is not right-angled", "a\xe5\xc2+b\xe5\xc2 is not c\xe5\xc2: c is the longest");
+    int got = 0;                                    /* the first of them that is given */
+    for(char const *l = "VST"; *l && !got; l++) if(sci_has(*l)) { got = *l; gv[got] = sci_v(got); }
+    if(!got) return g_need("The volume, surface area or total of the edges");
+    g_let(tri ? "v=A*B*L/2;s=A*B+(A+B+C)*L;t=2*(A+B+C)+3*L" : "v=A*B*L;s=2*(A*B+A*L+B*L);t=4*(A+B+L)");
+    gln("Edges %{A}k, %{B}k, %s%{L}k", tri ? gsay("%{C}k, ") : "");
+    if(got == 'V') {
+        g_let("k=c(V/v)");
+        gln("Volume=%s%{A}k" S_X "%{B}k" S_X "%{L}k=%{v}k\4""3\2", tri ? "\1""1\2""2\2" S_X : "");
+        gln("%{v}k\4""3\2=%{V}, k\4""3\2=%{V/v}, k=%{k}");
     }
-    else if(!isnan(S)) { k = sqrt(S / s); sci_line("Surface area=%sk\4""2\2=%s, k\4""2\2=%s, k=%s", gn(s), gn(S), gn(S / s), gn(k)); }
-    else { k = T / t; sci_line("All edges=%sk=%s, k=%s", gn(t), gn(T), gn(k)); }
-    g_ans("k (one part)", k, "");
-    g_ans("Edge a", a * k, "");
-    g_ans("Edge b", b * k, "");
-    if(tri) g_ans("Edge c", c * k, "");
-    g_ans("Length", l * k, "");
-    if(tri) sci_line("All edges=2" S_X "(%s+%s+%s)+3" S_X "%s=%s", gn(a * k), gn(b * k), gn(c * k), gn(l * k), gn(t * k));
-    else sci_line("All edges=4" S_X "(%s+%s+%s)=%s", gn(a * k), gn(b * k), gn(l * k), gn(t * k));
-    if(isnan(T)) g_ans("All edges together", t * k, "");
-    if(isnan(V)) g_ans("Volume", v * k * k * k, "");
-    if(isnan(S)) g_ans("Surface area", s * k * k, "");
+    else if(got == 'S') { g_let("k=q(S/s)"); gln("Surface area=%{s}k\4""2\2=%{S}, k\4""2\2=%{S/s}, k=%{k}"); }
+    else { g_let("k=T/t"); gln("All edges=%{t}k=%{T}, k=%{k}"); }
+    g_a("k (one part)", "k");
+    g_a("Edge a", "A*k");
+    g_a("Edge b", "B*k");
+    if(tri) g_a("Edge c", "C*k");
+    g_a("Length", "L*k");
+    gln(tri ? "All edges=2" S_X "(%{A*k}+%{B*k}+%{C*k})+3" S_X "%{L*k}=%{t*k}" : "All edges=4" S_X "(%{A*k}+%{B*k}+%{L*k})=%{t*k}");
+    if(got != 'T') g_a("All edges together", "t*k");
+    if(got != 'V') g_a("Volume", "v*k*k*k");
+    if(got != 'S') g_a("Surface area", "s*k*k");
     return true;
 }
 static char const *const pe_p[] = {
@@ -1450,71 +1487,65 @@ static bool si_calc(void)
 {
     static char const N[] = "ABC";
     static double const pw[] = { 1, 1, 2, 3, 3 };
-    double k[3] = { 1, NAN, NAN };                  /* lengths, as many times as A's */
+    double k[3] = { NAN, NAN, NAN }, z[5][3];       /* k: lengths, as many times as the first shape's */
     int cols = 0, from = -1, used = 0;
-    char t[80];
-    for(int c = 0; c < 3; c++) for(int r = 0; r < 5; r++) if(!isnan(sci_num(r, c))) {
-        if(sci_num(r, c) <= 0) return sci_fail("Check the values", "Each must be more than 0");
+    for(int c = 0; c < 3; c++) for(int r = 0; r < 5; r++) if(!isnan(z[r][c] = sci_num(r, c))) {
+        if(z[r][c] <= 0) return sci_fail("Check the values", "Each must be more than 0");
+        used += cols <= c;
         cols = c + 1;
     }
-    for(int c = 0; c < 3; c++) { bool any = false; for(int r = 0; r < 5; r++) any |= !isnan(sci_num(r, c)); used += any; }
-    for(int r = 0; r < 5; r++) for(int c = 0; c < 3; c++) if(from < 0 && !isnan(sci_num(r, c))) from = c;
-    if(from > 0) { k[0] = NAN; k[from] = 1; }
+    for(int r = 0; r < 5; r++) for(int c = 0; c < 3; c++) if(from < 0 && !isnan(z[r][c])) from = c;
+    if(from >= 0) k[from] = 1;
     bool same = true, said = false, two = false;
     for(int pass = 0; pass < 3; pass++) for(int r = 0; r < 5; r++) for(int a = 0; a < 3; a++) for(int b = 0; b < 3; b++) {
-        double x = sci_num(r, a), y = sci_num(r, b);
-        if(a == b || isnan(x) || isnan(y) || isnan(k[a])) continue;
-        double f = y / x, l = pw[r] == 1 ? f : pw[r] == 2 ? sqrt(f) : cbrt(f);
-        if(!isnan(k[b])) {
-            if(pass || a > b || !(r < 2)) { same &= G_NEAR(k[b] / k[a], l, .004); continue; }
-            if(isnan(sci_num(1 - r, a)) || isnan(sci_num(1 - r, b))) continue;      /* (A to C, by way of B) */
+        if(a == b || isnan(z[r][a]) || isnan(z[r][b]) || isnan(k[a])) continue;
+        gv['x'] = z[r][a]; gv['y'] = z[r][b];
+        g_let("f=y/x");
+        g_let(r < 2 ? "l=f" : r == 2 ? "l=q(f)" : "l=c(f)");
+        bool had = !isnan(k[b]);
+        if(had) {
+            bool seen = pass || a > b || r > 1;
+            if(!seen && (isnan(z[1 - r][a]) || isnan(z[1 - r][b]))) continue;      /* (A to C, by way of B) */
+            same &= G_NEAR(k[b] / k[a], gv['l'], .004);
+            if(seen) continue;
             two = true;
-            sci_line("%s: %s\xb9%s=%s", si_n[r], gn(y), gn(x), gn(f));
-            same &= G_NEAR(k[b] / k[a], l, .004);
-            continue;
         }
-        k[b] = k[a] * l;
-        said = true;
-        if(r == 1 || r == 0) sci_line("%s: %s\xb9%s=%s", si_n[r], gn(y), gn(x), gn(f));
+        else k[b] = k[a] * gv['l'];
+        said |= !had;
+        if(r < 2) gln("%s: %{y}\xb9%{x}=%{f}", si_n[r]);
         else {
-            char fr[60];
-            snprintf(fr, sizeof fr, "\1%s\2%s\2", gn(y), gn(x));
-            sci_line("%s factor, %c to %c: %s%s%s", r == 2 ? "Area" : r == 4 ? "Volume (and mass)" : "Volume", N[a], N[b], fr, strcmp(fr, gf(f, true)) ? "=" : "", strcmp(fr, gf(f, true)) ? gf(f, true) : "");
-            sci_line(r == 2 ? "Length factor=\3%s\2=%s" : "Length factor=cube root of %s=%s", gf(f, true), gf(l, true));
+            char const *fr = gsay("\1%{y}\2%{x}\2"), *f = gsay("%f{f}");
+            bool as = !strcmp(fr, f);
+            gln("%s factor, %c to %c: %s%s%s", r == 2 ? "Area" : r == 4 ? "Volume (and mass)" : "Volume", N[a], N[b], fr, as ? "" : "=", as ? "" : f);
+            gln(r == 2 ? "Length factor=\3%f{f}\2=%f{l}" : "Length factor=cube root of %f{f}=%f{l}");
         }
     }
-    if(!said) return sci_fail("Not enough values", "One row filled in for two shapes");
-    if(!same) {
-        if(!two) return sci_fail("The values don't agree", "These shapes are not similar");
-        sci_ans_text("Similar", "no: the factors are not equal");
-        return true;
-    }
-    if(two) { sci_line("The sides are in the same ratio, so the shapes are similar"); sci_ans_text("Similar", "yes: the factors are equal"); }
+    if(!said) return g_need("One row filled in for two shapes");
+    if(!same && !two) return sci_fail("The values don't agree", "These shapes are not similar");
+    if(!same) { sci_ans_text("Similar", "no: the factors are not equal"); return true; }
+    if(two) { gln("The sides are in the same ratio, so the shapes are similar"); sci_ans_text("Similar", "yes: the factors are equal"); }
     double L[3];
-    int n = 0;
-    for(int c = 0; c < cols; c++) if(!isnan(k[c])) L[n++] = k[c];
-    if(n < used) return sci_fail("Not enough values", "A shape has no row in common with another");
-    char h[24], u[60];
-    int hn = 0;
-    for(int c = 0; c < cols; c++) if(!isnan(k[c])) { if(hn) h[hn++] = ':'; h[hn++] = N[c]; }
+    char h[8], t[80];
+    int n = 0, hn = 0;
+    for(int c = 0; c < cols; c++) if(!isnan(k[c])) { L[n++] = k[c]; if(hn) h[hn++] = ':'; h[hn++] = N[c]; }
     h[hn] = 0;
-    ge_ints(L, n, 1, t, sizeof t); snprintf(u, sizeof u, "Lengths %s", h); sci_ans_text(u, t); sci_line("Lengths %s=%s", h, t);
-    ge_ints(L, n, 2, t, sizeof t); snprintf(u, sizeof u, "Areas %s", h); sci_ans_text(u, t); sci_line("Areas (square them) %s=%s", h, t);
-    ge_ints(L, n, 3, t, sizeof t); snprintf(u, sizeof u, "Volumes %s", h); sci_ans_text(u, t); sci_line("Volumes (cube them) %s=%s", h, t);
+    if(n < used) return g_need("A shape has no row in common with another");
+    static char const *const an[] = { "Lengths %s", "Areas %s", "Volumes %s" }, *const ln[] = { "Lengths %s=%s", "Areas (square them) %s=%s", "Volumes (cube them) %s=%s" };
+    for(int i = 0; i < 3; i++) { ge_ints(L, n, i + 1, t, sizeof t); sci_ans_text(gsay(an[i], h), t); gln(ln[i], h, t); }
     if(n == 3 && L[1] > L[0] && L[2] > L[1]) {      /* one inside the next */
-        double d[3] = { L[0] * L[0], L[1] * L[1] - L[0] * L[0], L[2] * L[2] - L[1] * L[1] };
+        double d[3];
+        for(int i = 0; i < 3; i++) d[i] = L[i] * L[i] - (i ? L[i - 1] * L[i - 1] : 0);
         ge_ints(d, 3, 1, t, sizeof t);
-        sci_line("If A is inside B and B inside C, the areas A : between A and B : between B and C are %s", t);
+        gln("If A is inside B and B inside C, the areas A : between A and B : between B and C are %s", t);
     }
     for(int r = 0; r < 5; r++) for(int c = 0; c < cols; c++) {
-        if(!isnan(sci_num(r, c)) || isnan(k[c])) continue;
-        for(int a = 0; a < 3; a++) if(!isnan(sci_num(r, a)) && !isnan(k[a])) {
-            double f = pow(k[c] / k[a], pw[r]), v = sci_num(r, a) * f;
-            char nm[40];
+        if(!isnan(z[r][c]) || isnan(k[c])) continue;
+        for(int a = 0; a < 3; a++) if(!isnan(z[r][a]) && !isnan(k[a])) {
             static char const *const up[] = { "", "", "\4""2\2", "\4""3\2" };
-            sci_line("%s, shape %c: %s" S_X "(%s)%s=%s", si_n[r], N[c], gn(sci_num(r, a)), gf(k[c] / k[a], true), up[(int)pw[r]], gn(v));
-            snprintf(nm, sizeof nm, "%s, shape %c", si_n[r], N[c]);
-            g_ans(nm, v, "");
+            gv['f'] = k[c] / k[a]; gv['x'] = z[r][a];
+            gv['v'] = gv['x'] * pow(gv['f'], pw[r]);
+            gln("%s, shape %c: %{x}" S_X "(%f{f})%s=%{v}", si_n[r], N[c], up[(int)pw[r]]);
+            g_a(gsay("%s, shape %c", si_n[r], N[c]), "v");
             break;
         }
     }
@@ -1527,72 +1558,67 @@ static sci_field_t const sc_f[] = {
     { 'L', "Length on drawing (cm)", NULL, 0, SF_POS }, { 'R', "Real length", NULL, 0, SF_POS }, { 'A', "Area on drawing (cm" S2 ")", NULL, 0, SF_POS }, { 'B', "Real area", NULL, 0, SF_POS } };
 static bool sc_calc(void)
 {
-    int q = sci_opt('Q');
-    double s = q ? sci_v('N') : sci_v('S'), L = sci_v('L'), R = sci_v('R'), A = sci_v('A'), B = sci_v('B');
     static char const *const un[] = { "m", "km", "cm" };
-    char const *u = q ? "m" : un[sci_opt('U')];
+    int q = sci_opt('Q');
+    g_get("NSLRAB");
+    if(q) g_let("S=N");
+    char const *u = un[q ? 0 : sci_opt('U')];
     char u2[8];
-    snprintf(u2, sizeof u2, "%s" S2, u);
-    if(q && !isnan(s)) { sci_line("1 cm represents %s cm=%s m", gn(s), gn(s / 100)); s /= 100; }
-    if(isnan(s)) {
-        if(!isnan(L) && !isnan(R)) { s = R / L; sci_line("1 cm represents %s\xb9%s=%s %s", gn(R), gn(L), gn(s), u); }
-        else if(!isnan(A) && !isnan(B)) { s = sqrt(B / A); sci_line("Area factor=%s\xb9%s=%s", gn(B), gn(A), gn(B / A)); sci_line("1 cm represents \3%s\2=%s %s", gn(B / A), gn(s), u); }
-        else return sci_fail("Not enough values", "The scale, and a length or an area");
-        g_ans("1 cm represents", s, u);
-        if(q) g_ans("Scale 1 :", s * 100, "");
+    strcat(strcpy(u2, u), S2);
+    bool any = g_un("S");
+    if(any) {
+        if(!g_un("LR")) { g_let("s=R/L"); gln("1 cm represents %{R}\xb9%{L}=%{s} %s", u); }
+        else if(!g_un("AB")) { g_let("s=q(B/A)"); gln("Area factor=%{B}\xb9%{A}=%{B/A}"); gln("1 cm represents \3%{B/A}\2=%{s} %s", u); }
+        else return g_need("The scale, and a length or an area");
+        g_ans("1 cm represents", gv['s'], u);
+        if(q) g_a("Scale 1 :", "s*100");
     }
-    if(q && !isnan(R)) sci_check("Real length: %s is counted in metres", gn(R));      /* (its row shows no unit) */
-    if(q && !isnan(B)) sci_check("Real area: %s is counted in m" S2, gn(B));
-    bool any = isnan(sci_v(q ? 'N' : 'S'));
-    if(!isnan(L) != !isnan(R)) {
+    else {
+        g_let("s=S");
+        if(q) { gln("1 cm represents %{S} cm=%{S/100} m"); g_let("s=S/100"); }
+    }
+    if(q && !g_un("R")) sci_check(gsay("Real length: %{R} is counted in metres"));      /* (its row shows no unit) */
+    if(q && !g_un("B")) sci_check(gsay("Real area: %{B} is counted in m" S2));
+    g_let("t=s*s");
+    if(g_un("LR") == 1) {
         any = true;
-        if(isnan(R)) { sci_line("Real length=%s" S_X "%s=%s %s", gn(L), gn(s), gn(L * s), u); g_ans("Real length", L * s, u); }
-        else { sci_line("Length on drawing=%s\xb9%s=%s cm", gn(R), gn(s), gn(R / s)); g_ans("Length on drawing", R / s, "cm"); }
+        if(g_un("R")) { gln("Real length=%{L}" S_X "%{s}=%{L*s} %s", u); g_ans("Real length", g_e("L*s"), u); }
+        else { gln("Length on drawing=%{R}\xb9%{s}=%{R/s} cm"); g_ans("Length on drawing", g_e("R/s"), "cm"); }
     }
-    if(!isnan(A) != !isnan(B)) {
+    if(g_un("AB") == 1) {
         any = true;
-        sci_line("1 cm" S2 " represents %s\4""2\2=%s %s", gn(s), gn(s * s), u2);
-        if(isnan(B)) { sci_line("Real area=%s" S_X "%s=%s %s", gn(A), gn(s * s), gn(A * s * s), u2); g_ans("Real area", A * s * s, u2); }
-        else { sci_line("Area on drawing=%s\xb9%s=%s cm" S2, gn(B), gn(s * s), gn(B / s / s)); g_ans("Area on drawing", B / s / s, "cm" S2); }
+        gln("1 cm" S2 " represents %{s}\4""2\2=%{t} %s", u2);
+        if(g_un("B")) { gln("Real area=%{A}" S_X "%{t}=%{A*s*s} %s", u2); g_ans("Real area", g_e("A*s*s"), u2); }
+        else { gln("Area on drawing=%{B}\xb9%{t}=%{B/s/s} cm" S2); g_ans("Area on drawing", g_e("B/s/s"), "cm" S2); }
     }
-    return any ? true : sci_fail("Not enough values", "A length or an area, on the drawing or real");
+    return any ? true : g_need("A length or an area, on the drawing or real");
 }
 
 //--- Transformations and vectors -------------------------------------------------------------------------------------
 
-static char const *g_pt(double x, double y)         /* "(14.5, 21)", thirds as fractions */
-{
-    static char t[4][64];
-    static int k;
-    char *o = t[k = (k + 1) & 3];
-    #define G_C(v) (ge_exact(v) || fabs(v) < 1e-10 ? gn(v) : gf(v, false))
-    snprintf(o, 64, "(%s, %s)", G_C(x), G_C(y));
-    return o;
-}
 static sci_grid_t const en_g = { 6, 2, { "Corner: x", "y" }, "nn", NULL, NULL };
 static sci_field_t const en_f[] = {
     { 'K', "Scale factor", "k", 0, SF_EXACT }, { 'X', "Centre: x", NULL, 0, SF_EXACT }, { 'Y', "Centre: y", NULL, 0, SF_EXACT } };
 static bool en_calc(void)
 {
-    double k = sci_v('K'), X = sci_v('X'), Y = sci_v('Y');
     int n = 0;
-    if(isnan(k) || isnan(X) || isnan(Y)) return sci_fail("Not enough values", "The scale factor and the centre (O is 0, 0)");
+    g_get("KXY");
+    if(g_un("KXY")) return g_need("The scale factor and the centre (O is 0, 0)");
+    double k = gv['K'];
     if(k == 0) return sci_fail("Check the scale factor", "It can't be 0");
-    sci_line("From the centre to each corner, times %s", gf(k, true));
+    gln("From the centre to each corner, times %f{K}");
     for(int r = 0; r < 6; r++) {
-        double x = sci_num(r, 0), y = sci_num(r, 1);
-        if(isnan(x) && isnan(y)) continue;
-        if(isnan(x) || isnan(y)) return sci_fail("Not enough values", "Each corner needs its x and its y");
-        double a = X + k * (x - X), b = Y + k * (y - Y);
-        char nm[40];
-        sci_line("%s: from the centre %s in x, %s in y; times %s: %s and %s; image %s", g_pt(x, y), gn(x - X), gn(y - Y), gf(k, true), gn(k * (x - X)), gn(k * (y - Y)), g_pt(a, b));
-        snprintf(nm, sizeof nm, "%s goes to", g_pt(x, y));
-        sci_ans_text(nm, g_pt(a, b));
+        gv['x'] = sci_num(r, 0); gv['y'] = sci_num(r, 1);
+        int un = g_un("xy");
+        if(un == 2) continue;
+        if(un) return g_need("Each corner needs its x and its y");
+        g_let("a=X+K*(x-X);b=Y+K*(y-Y)");
+        gln("%p{x}{y}: from the centre %{x-X} in x, %{y-Y} in y; times %f{K}: %{K*(x-X)} and %{K*(y-Y)}; image %p{a}{b}");
+        sci_ans_text(gsay("%p{x}{y} goes to"), gsay("%p{a}{b}"));
         n++;
     }
-    if(k < 0) sci_check("Negative: on the other side of the centre, upside down");
-    else if(k < 1) sci_check("Between 0 and 1: smaller, nearer the centre");
-    return n ? true : sci_fail("Not enough values", "Fill in the corners of the shape");
+    if(k < 1) sci_check(k < 0 ? "Negative: on the other side of the centre, upside down" : "Between 0 and 1: smaller, nearer the centre");
+    return n ? true : g_need("Fill in the corners of the shape");
 }
 
 static sci_grid_t const tr_g = { 5, 4, { "x", "y", "Image x", "Image y" }, "nnnn", NULL, NULL };
@@ -1604,113 +1630,122 @@ static bool tr_mirror(char sym, double (*p)[4], int n)
     char const *nm = sym == 'A' ? "1st mirror line" : "2nd mirror line";
     cx e = al_in(sym, nm);
     if(al_bad) return false;
-    if(!e || c_type(e) != C_REL || c_kind(e) != R_EQ) return sci_fail(nm, "Type it as x=2, y=-1 or y=x");
-    e = c_sub(c_arg(e, 0), c_arg(e, 1));
-    cx z[2] = { ci(0), ci(0) }, y1[2] = { ci(0), ci(0) };
-    int d = cas_poly(e, AL_X, z, 1), h = d < 0 ? d : cas_poly(z[0], 'Y' - 'A', y1, 1);
-    double c = h < 0 ? NAN : al_val(y1[0]), a = d > 0 ? al_val(z[1]) : 0, b = h > 0 ? al_val(y1[1]) : 0;
-    if(isnan(a + b + c) || (!a && !b)) return sci_fail(nm, "Type it as x=2, y=-1 or y=x");
+    if(e && c_type(e) == C_REL && c_kind(e) == R_EQ) {
+        e = c_sub(c_arg(e, 0), c_arg(e, 1));
+        cx z[2] = { ci(0), ci(0) }, y1[2] = { ci(0), ci(0) };
+        int d = cas_poly(e, AL_X, z, 1), h = d < 0 ? d : cas_poly(z[0], 'Y' - 'A', y1, 1);
+        gv['c'] = h < 0 ? NAN : al_val(y1[0]); gv['a'] = d > 0 ? al_val(z[1]) : 0; gv['b'] = h > 0 ? al_val(y1[1]) : 0;
+        g_let("d=a*a+b*b");
+        if(!g_un("abc") && gv['d'] > 0) {
+            for(int i = 0; i < n; i++) {
+                gv['x'] = p[i][2]; gv['y'] = p[i][3];
+                g_let("k=2*(a*x+b*y+c)/d;u=x-k*a;v=y-k*b");
+                gln("In %s: %p{x}{y} goes to %p{u}{v}", al_sh(sci_alg(sym)));
+                p[i][2] = gv['u']; p[i][3] = gv['v'];
+            }
+            return true;
+        }
+    }
+    return sci_fail(nm, "Type it as x=2, y=-1 or y=x");
+}
+/* every corner goes to (X, Y), two rules */
+static bool tr_all(double (*p)[4], int n, char const *X, char const *Y)
+{
     for(int i = 0; i < n; i++) {
-        double k = 2 * (a * p[i][2] + b * p[i][3] + c) / (a * a + b * b), x = p[i][2] - k * a, y = p[i][3] - k * b;
-        sci_line("In %s: %s goes to %s", al_sh(sci_alg(sym)), g_pt(p[i][2], p[i][3]), g_pt(x, y));
-        p[i][2] = x; p[i][3] = y;
+        gv['x'] = p[i][0]; gv['y'] = p[i][1];
+        if(!G_NEAR(g_e(X), p[i][2], 1e-6) || !G_NEAR(g_e(Y), p[i][3], 1e-6)) return false;
     }
     return true;
 }
+static bool tr_is(char const *what) { sci_ans_text("Transformation", what); return true; }
 static bool tr_calc(void)
 {
     double p[5][4];
     int n = 0;
+    g_clear();
     if(*sci_alg('A') || *sci_alg('B')) {            /* two reflections, as one move */
         for(n = 0; n < 3; n++) { p[n][0] = p[n][2] = n == 1; p[n][1] = p[n][3] = n == 2; }
         for(int r = 0; r < 20; r++) if(*sci_cell(r / 4, r % 4)) return sci_fail("Too much typed", "The corners, or the two mirror lines");
-        sci_line("Follow three points through both mirrors:");
+        gln("Follow three points through both mirrors:");
         if(!al_start() || !tr_mirror('A', p, n) || !tr_mirror('B', p, n)) return false;
-        goto go;
     }
-    n = 0;
-    char t[80];
-    for(int r = 0; r < 5; r++) {
+    else for(int r = 0; r < 5; r++) {
         int c = 0;
         for(int i = 0; i < 4; i++) c += !isnan(p[n][i] = sci_num(r, i));
         if(!c) continue;
-        if(c < 4) return sci_fail("Not enough values", "Each corner and where it went");
+        if(c < 4) return g_need("Each corner and where it went");
         n++;
     }
-    if(!n) return sci_fail("Not enough values", "A corner and where it went, 3 of them");
-    double dx, dy;
-go:
-    dx = p[0][2] - p[0][0]; dy = p[0][3] - p[0][1];
-    bool tl = true;
-    for(int i = 1; i < n; i++) tl &= G_NEAR(p[i][2] - p[i][0], dx, 1e-7) && G_NEAR(p[i][3] - p[i][1], dy, 1e-7);
-    if(tl) {
-        if(G_NEAR(dx, 0, 1e-9) && G_NEAR(dy, 0, 1e-9) && n > 1) return sci_fail("Nothing has moved", "These corners are invariant");
-        sci_line("%s to %s: %s in x, %s in y", g_pt(p[0][0], p[0][1]), g_pt(p[0][2], p[0][3]), gn(dx), gn(dy));
-        sci_line("Translation by the vector with %s on top and %s below", gn(dx), gn(dy));
-        sci_ans_text("Transformation", "Translation");
-        sci_ans_text("Vector, top (x)", gn(dx));
-        sci_ans_text("Vector, bottom (y)", gn(dy));
+    if(!n) return g_need("A corner and where it went, 3 of them");
+    /* e, f the first corner, g, h its image; u, v and w, z: a side of the shape and of the image */
+    for(int i = 0; i < 4; i++) gv[(int)"efgh"[i]] = p[0][i];
+    g_let("a=g-e;b=h-f");
+    if(tr_all(p, n, "x+a", "y+b")) {
+        if(near9(gv['a'], 0) && near9(gv['b'], 0) && n > 1) return sci_fail("Nothing has moved", "These corners are invariant");
+        gln("%p{e}{f} to %p{g}{h}: %{a} in x, %{b} in y");
+        gln("Translation by the vector with %{a} on top and %{b} below");
+        tr_is("Translation");
+        sci_ans_text("Vector, top (x)", gsay("%{a}"));
+        sci_ans_text("Vector, bottom (y)", gsay("%{b}"));
         if(n < 3) sci_check("!From %d corner%s: right if the shape has not turned, flipped or changed size", n, n > 1 ? "s" : "");
         return true;
     }
-    double ux = 0, uy = 0, wx = 0, wy = 0;
-    for(int i = 1; i < n; i++) if(fabs(p[i][0] - p[0][0]) + fabs(p[i][1] - p[0][1]) > 1e-9) { ux = p[i][0] - p[0][0]; uy = p[i][1] - p[0][1]; wx = p[i][2] - p[0][2]; wy = p[i][3] - p[0][3]; break; }
-    double u2 = ux * ux + uy * uy, w2 = wx * wx + wy * wy;
-    if(!(u2 > 0) || !(w2 > 0)) return sci_fail("Check the corners", "Two different corners are needed");
-    double dot = (ux * wx + uy * wy) / u2, crs = (ux * wy - uy * wx) / u2;
-    #define G_ALL(X, Y) ({ bool ok_ = true; for(int i = 0; i < n; i++) { double x = p[i][0], y = p[i][1]; ok_ &= G_NEAR(X, p[i][2], 1e-6) && G_NEAR(Y, p[i][3], 1e-6); } ok_; })
-    if(G_NEAR(crs, 0, 1e-9) && !G_NEAR(dot, 1, 1e-9)) {
-        double k = dot, X = (p[0][2] - k * p[0][0]) / (1 - k), Y = (p[0][3] - k * p[0][1]) / (1 - k);
-        if(G_ALL(X + k * (x - X), Y + k * (y - Y))) {
-            if(G_NEAR(k, -1, 1e-9)) {
-                sci_line("Each corner goes through the centre to the other side: a half turn");
-                sci_line("Centre: half way, %s", g_pt(X, Y));
+    g_let("U=0;W=0");
+    for(int i = 1; i < n && !(gv['U'] > 0); i++) {
+        for(int c = 0; c < 4; c++) gv[(int)"uvwz"[c]] = p[i][c] - p[0][c];
+        g_let("U=u^2+v^2;W=w^2+z^2");
+    }
+    if(!(gv['U'] > 0) || !(gv['W'] > 0)) return sci_fail("Check the corners", "Two different corners are needed");
+    g_let("k=(u*w+v*z)/U;s=(u*z-v*w)/U");
+    if(near9(gv['s'], 0) && !near9(gv['k'], 1)) {
+        g_let("X=(g-k*e)/(1-k);Y=(h-k*f)/(1-k)");
+        if(tr_all(p, n, "X+k*(x-X)", "Y+k*(y-Y)")) {
+            if(near9(gv['k'], -1)) {
+                gln("Each corner goes through the centre to the other side: a half turn");
+                gln("Centre: half way, %p{X}{Y}");
                 if(n < 3) goto more;
-                sci_ans_text("Transformation", "Rotation");
+                tr_is("Rotation");
                 sci_ans_text("Angle", "180" G_DEG);
-                sci_ans_text("Centre", g_pt(X, Y));
-                return true;
             }
-            sci_line("Side of the image\xb9side of the shape: %s\xb9%s=%s", gn(sqrt(w2)), gn(sqrt(u2)), gn(fabs(k)));
-            if(k < 0) sci_line("The image is upside down: the scale factor is negative");
-            sci_line("The lines through matching corners meet at %s", g_pt(X, Y));
-            sci_ans_text("Transformation", "Enlargement");
-            sci_ans_text("Scale factor", gf(k, false));
-            sci_ans_text("Centre", g_pt(X, Y));
+            else {
+                gln("Side of the image\xb9side of the shape: %{q(W)}\xb9%{q(U)}=%{a(k)}");
+                if(gv['k'] < 0) gln("The image is upside down: the scale factor is negative");
+                gln("The lines through matching corners meet at %p{X}{Y}");
+                tr_is("Enlargement");
+                sci_ans_text("Scale factor", gsay("%r{k}"));
+            }
+            sci_ans_text("Centre", gsay("%p{X}{Y}"));
             return true;
         }
     }
-    if(!G_NEAR(u2, w2, 1e-7)) return sci_fail("Not one transformation", "The corners don't match: check them, in order");
-    if(n < 3) goto more;
-    {   /* the same size: turned, or flipped */
-        double c = dot, s = crs, d = 2 - 2 * c, a = p[0][2] - (c * p[0][0] - s * p[0][1]), b = p[0][3] - (s * p[0][0] + c * p[0][1]);
-        if(d > 1e-9) {
-            double X = ((1 - c) * a - s * b) / d, Y = (s * a + (1 - c) * b) / d;
-            if(G_ALL(X + c * (x - X) - s * (y - Y), Y + s * (x - X) + c * (y - Y))) {
-                double g = atan2(s, c) / G_RAD;
-                sci_ans_text("Transformation", "Rotation");
-                snprintf(t, sizeof t, "%s" G_DEG " %s", gn(fabs(g)), g > 0 ? "anticlockwise" : "clockwise");
-                sci_ans_text("Angle", t);
-                sci_ans_text("Centre", g_pt(X, Y));
-                sci_line("The same size and not flipped: a rotation of %s about %s", t, g_pt(X, Y));
-                return true;
-            }
+    if(G_NEAR(gv['U'], gv['W'], 1e-7)) {            /* the same size: turned, or flipped */
+        if(n < 3) goto more;
+        g_let("d=2-2*k;a=g-(k*e-s*f);b=h-(s*e+k*f);X=((1-k)*a-s*b)/d;Y=(s*a+(1-k)*b)/d");
+        if(gv['d'] > 1e-9 && tr_all(p, n, "X+k*(x-X)-s*(y-Y)", "Y+s*(x-X)+k*(y-Y)")) {
+            gv['A'] = atan2(gv['s'], gv['k']) / G_RAD;
+            char const *t = gsay("%{a(A)}" G_DEG " %s", gv['A'] > 0 ? "anticlockwise" : "clockwise");
+            tr_is("Rotation");
+            sci_ans_text("Angle", t);
+            sci_ans_text("Centre", gsay("%p{X}{Y}"));
+            gln("The same size and not flipped: a rotation of %s about %p{X}{Y}", t);
+            return true;
         }
-        double f = atan2(uy, ux) + atan2(wy, wx), C = cos(f), Sn = sin(f);      /* f: twice the mirror line's angle */
-        double mx = (p[0][0] + p[0][2]) / 2, my = (p[0][1] + p[0][3]) / 2;
-        if(G_ALL(mx + C * (x - mx) + Sn * (y - my), my + Sn * (x - mx) - C * (y - my))) {
-            sci_line("The same size and flipped: a reflection");
-            if(fabs(Sn) < 1e-9 && C < 0) snprintf(t, sizeof t, "x=%s", gn(mx));
-            else if(fabs(Sn) < 1e-9) snprintf(t, sizeof t, "y=%s", gn(my));
+        double f = atan2(gv['v'], gv['u']) + atan2(gv['z'], gv['w']);       /* twice the mirror line's angle */
+        gv['C'] = cos(f); gv['S'] = sin(f);
+        g_let("M=(e+g)/2;N=(f+h)/2");
+        if(tr_all(p, n, "M+C*(x-M)+S*(y-N)", "N+S*(x-M)-C*(y-N)")) {
+            char const *t;
+            gln("The same size and flipped: a reflection");
+            if(fabs(gv['S']) < 1e-9) t = gsay(gv['C'] < 0 ? "x=%{M}" : "y=%{N}");
             else {
-                double m = (1 - C) / Sn, k = my - m * mx;
-                char ms[24];
-                snprintf(ms, sizeof ms, "%s", G_NEAR(m, 1, 1e-9) ? "" : G_NEAR(m, -1, 1e-9) ? "-" : gf(m, false));
-                if(fabs(k) < 1e-9) snprintf(t, sizeof t, "y=%sx", ms); else snprintf(t, sizeof t, "y=%sx%s%s", ms, k > 0 ? "+" : "", gf(k, false));
+                g_let("m=(1-C)/S;b=N-m*M");
+                double m = gv['m'];
+                if(near9(fabs(m), 1)) gv['m'] = m > 0 ? 1 : -1;
+                t = gsay(fabs(gv['b']) < 1e-9 ? "y=%R{m}x" : "y=%R{m}x%+r{b}");
             }
-            sci_line("The mirror line goes half way between matching corners, as %s: %s", g_pt(mx, my), t);
-            sci_line("Corners on the mirror line don't move: they are invariant");
-            sci_ans_text("Transformation", "Reflection");
+            gln("The mirror line goes half way between matching corners, as %p{M}{N}: %s", t);
+            gln("Corners on the mirror line don't move: they are invariant");
+            tr_is("Reflection");
             sci_ans_text("Mirror line", t);
             return true;
         }
@@ -1723,118 +1758,109 @@ more:
 static char const *const cv_n[] = { "Vector a", "Vector b", "Result" };
 static sci_grid_t const cv_g = { 3, 3, { "How many", "Top", "Bottom" }, "nnn", cv_n, NULL };
 static sci_field_t const cv_f[] = { { 'Q', "The result is", .opts = "Equal to it|Only parallel" } };
-/* "3m-n=5": k0 of m, k1 of n */
-static char const *cv_eq(double k0, double k1, double r)
+/* "3m-n=5": x of m, y of n, z */
+static char const *cv_eq(void)
 {
-    static char t[4][72];
-    static int k;
-    char *o = t[k = (k + 1) & 3], a[28] = "", b[28] = "";
-    if(k0) snprintf(a, sizeof a, "%sm", k0 == 1 ? "" : k0 == -1 ? "-" : gn(k0));
-    if(k1) snprintf(b, sizeof b, "%s%sn", k0 && k1 > 0 ? "+" : "", k1 == 1 ? "" : k1 == -1 ? "-" : gn(k1));
-    snprintf(o, sizeof t[0], "%s%s=%s", a, b, gn(r));
-    return o;
+    double x = gv['x'], y = gv['y'];
+    return gsay("%s%s=%{z}", x ? gsay("%k{x}m") : "", y ? gsay(x && y > 0 ? "+%k{y}n" : "%k{y}n") : "");
 }
-/* ma+nb=result by elimination, each step a line: x of m, y of n in the top and the bottom row */
-static void cv_steps(double const *x, double const *y, double const *r, double m, double n)
+/* the row c, times f, in x, y, z */
+static void cv_row(int c, double f) { gv['f'] = f; g_let(c ? "x=a*f;y=b*f;z=r*f" : "x=A*f;y=B*f;z=R*f"); }
+/* ma+nb=result by elimination, each step a line; Aa, Bb, Rr: the vectors, their top and bottom */
+static void cv_steps(void)
 {
     static char const *const T[] = { "Top", "Bottom" };
-    for(int c = 0; c < 2; c++) sci_line("%s: %s", T[c], cv_eq(x[c], y[c], r[c]));
-    int c = !y[0] ? 0 : !y[1] ? 1 : -1;             /* a row with m alone */
-    int e = !x[0] ? 0 : !x[1] ? 1 : -1;             /* a row with n alone */
+    #define CV_N "%s: n=%{z}\xb9%b{y}=%f{n}"
+    for(int c = 0; c < 2; c++) { cv_row(c, 1); gln("%s: %s", T[c], cv_eq()); }
+    int c = !gv['B'] ? 0 : !gv['b'] ? 1 : -1;       /* a row with m alone */
+    int e = !gv['A'] ? 0 : !gv['a'] ? 1 : -1;       /* a row with n alone */
     if(c < 0 && e >= 0) {
-        sci_line("%s: n=%s\xb9%s=%s", T[e], gn(r[e]), gnb(y[e]), gf(n, true));
-        double k = x[1 - e];
-        sci_line(k == 1 ? "Put it into the other: %sm=%s" : "Put it into the other: %sm=%s, m=%s", k == 1 ? "" : k == -1 ? "-" : gn(k), gf(r[1 - e] - y[1 - e] * n, true), gf(m, true));
+        cv_row(e, 1);
+        gln(CV_N, T[e]);
+        cv_row(1 - e, 1);
+        gln(gv['x'] == 1 ? "Put it into the other: %k{x}m=%f{z-y*n}" : "Put it into the other: %k{x}m=%f{z-y*n}, m=%f{m}");
         return;
     }
-    if(c >= 0) sci_line("%s: m=%s\xb9%s=%s", T[c], gn(r[c]), gnb(x[c]), gf(m, true));
+    if(c >= 0) { cv_row(c, 1); gln("%s: m=%{z}\xb9%b{x}=%f{m}", T[c]); }
     else {
-        double p = y[1], q = y[0];
+        double p = gv['b'], q = gv['B'];
         bool add = p == -q;
         if(fabs(p) == fabs(q)) p = q = 1;           /* already the same size: add or subtract */
-        if(p != 1) sci_line("Top " S_X "%s: %s", gnb(p), cv_eq(x[0] * p, y[0] * p, r[0] * p));
-        if(q != 1) sci_line("Bottom " S_X "%s: %s", gnb(q), cv_eq(x[1] * q, y[1] * q, r[1] * q));
-        if(add) q = -1;
-        double k = x[0] * p - x[1] * q, w = r[0] * p - r[1] * q;
-        sci_line(k == 1 ? "%s: %s" : "%s: %s, m=%s", add ? "Add" : "Subtract", cv_eq(k, 0, w), gf(m, true));
+        if(p != 1) { cv_row(0, p); gln("Top " S_X "%b{f}: %s", cv_eq()); }
+        if(q != 1) { cv_row(1, q); gln("Bottom " S_X "%b{f}: %s", cv_eq()); }
+        gv['P'] = p; gv['Q'] = add ? -1 : q;
+        g_let("x=A*P-a*Q;y=0;z=R*P-r*Q");
+        gln(gv['x'] == 1 ? "%s: %s" : "%s: %s, m=%f{m}", add ? "Add" : "Subtract", cv_eq());
         c = 1;
     }
     int o = 1 - c;                                  /* n from a row that has it */
-    if(!x[o]) { sci_line("%s: n=%s\xb9%s=%s", T[o], gn(r[o]), gnb(y[o]), gf(n, true)); return; }
-    sci_line(y[o] == 1 ? "Put it into the %s one: %sn=%s" : "Put it into the %s one: %sn=%s, n=%s", o ? "bottom" : "top", y[o] == 1 ? "" : y[o] == -1 ? "-" : gn(y[o]), gf(r[o] - x[o] * m, true), gf(n, true));
+    cv_row(o, 1);
+    if(!gv['x']) { gln(CV_N, T[o]); return; }
+    gln(gv['y'] == 1 ? "Put it into the %s one: %k{y}n=%f{z-x*m}" : "Put it into the %s one: %k{y}n=%f{z-x*m}, n=%f{n}", o ? "bottom" : "top");
 }
 static bool cv_calc(void)
 {
-    double v[3][3];
-    static char const *const C[] = { "", "top", "bottom" };
-    static char const *const L[] = { "a", "b", "result" };
-    bool none[3];
-    for(int r = 0; r < 3; r++) { for(int c = 0; c < 3; c++) v[r][c] = sci_num(r, c); none[r] = isnan(v[r][1]) && isnan(v[r][2]); }
-    if(!isnan(v[2][0]) && v[2][0] != 1) return sci_fail("The result is counted once", "Leave its \"How many\" empty");
-    v[2][0] = 1;
-    bool par = sci_opt('Q'), only = none[1] && isnan(v[1][0]) && none[2];
-    if(par || (isnan(v[0][0]) && isnan(v[1][0]))) {         /* ma+nb: how many of each */
-        for(int r = 0; r < 3; r++) if(isnan(v[r][1]) || isnan(v[r][2])) return sci_fail("Not enough values", "How many of a, how many of b (1: just a)");
+    g_clear();
+    for(int i = 0; i < 9; i++) gv[(int)"mAanBbuRr"[i]] = sci_num(i / 3, i % 3);
+    if(!g_un("u") && gv['u'] != 1) return sci_fail("The result is counted once", "Leave its \"How many\" empty");
+    bool par = sci_opt('Q'), only = g_un("BbnRr") == 5;
+    if(par || g_un("mn") == 2) {                    /* ma+nb: how many of each */
+        if(g_un("AaBbRr")) return g_need(CV_NEED);
+        g_let("P=A*r-a*R;Q=B*r-b*R;d=A*b-a*B");
         if(par) {
-            /* (m a1+n b1)/(m a2+n b2)=r1/r2 */
-            double P = v[0][1] * v[2][2] - v[0][2] * v[2][1], Q = v[1][1] * v[2][2] - v[1][2] * v[2][1];
-            sci_line("\1%sa%s%sb\2%sa%s%sb\2=\1%s\2%s\2", gn(v[0][1]), v[1][1] < 0 ? "" : "+", gn(v[1][1]), gn(v[0][2]), v[1][2] < 0 ? "" : "+", gn(v[1][2]), gn(v[2][1]), gn(v[2][2]));
-            sci_line("%s(%sa%s%sb)=%s(%sa%s%sb)", gn(v[2][2]), gn(v[0][1]), v[1][1] < 0 ? "" : "+", gn(v[1][1]), gn(v[2][1]), gn(v[0][2]), v[1][2] < 0 ? "" : "+", gn(v[1][2]));
-            if(G_NEAR(Q, 0, 1e-12) || G_NEAR(P, 0, 1e-12)) return sci_fail("No rule between a and b", "One of the vectors is parallel to it already");
-            sci_line("%sb=%sa", gn(Q), gn(-P));
-            char t[40], u[40];
-            double f = -P / Q;
-            snprintf(t, sizeof t, "%sa", f == 1 ? "" : f == -1 ? "-" : gf(f, false));
-            snprintf(u, sizeof u, "%sb", f == 1 ? "" : f == -1 ? "-" : gf(1 / f, false));
-            sci_line("b=%s", t);
-            sci_ans_text("b in terms of a", t);
-            sci_ans_text("a in terms of b", u);
+            /* (mA+nB)/(ma+nb)=R/r */
+            gln("\1%{A}a%+{B}b\2%{a}a%+{b}b\2=\1%{R}\2%{r}\2");
+            gln("%{r}(%{A}a%+{B}b)=%{R}(%{a}a%+{b}b)");
+            if(near0(gv['Q']) || near0(gv['P'])) return sci_fail("No rule between a and b", "One of the vectors is parallel to it already");
+            gln("%{Q}b=%{0-P}a");
+            g_let("f=(0-P)/Q");
+            gln("b=%R{f}a");
+            sci_ans_text("b in terms of a", gsay("%R{f}a"));
+            sci_ans_text("a in terms of b", gsay("%R{1/f}b"));
             sci_check("a and b are how many of each vector");
             return true;
         }
-        double d = v[0][1] * v[1][2] - v[0][2] * v[1][1];
-        if(G_NEAR(d, 0, 1e-12)) return sci_fail("a and b are parallel", "There is no single answer");
-        double m = (v[2][1] * v[1][2] - v[2][2] * v[1][1]) / d, n = (v[0][1] * v[2][2] - v[0][2] * v[2][1]) / d;
-        cv_steps(&v[0][1], &v[1][1], &v[2][1], m, n);
-        sci_ans_text("How many of a", gf(m, false));
-        sci_ans_text("How many of b", gf(n, false));
+        if(near0(gv['d'])) return sci_fail("a and b are parallel", "There is no single answer");
+        g_let("m=(R*b-r*B)/d;n=(A*r-a*R)/d");
+        cv_steps();
+        sci_ans_text("How many of a", gsay("%r{m}"));
+        sci_ans_text("How many of b", gsay("%r{n}"));
         return true;
     }
-    if(only) { v[1][0] = 0; v[1][1] = v[1][2] = 0; }
-    if(isnan(v[0][0]) || isnan(v[1][0])) return sci_fail("Not enough values", "How many of a, how many of b (1: just a)");
+    if(only) g_let("n=0;B=0;b=0");
+    if(g_un("mn")) return g_need(CV_NEED);
     bool any = false, whole = true;
-    double res[3] = { 0, 0, 0 };
-    for(int c = 1; c < 3; c++) {
-        int u = -1, k = 0;
-        for(int r = 0; r < 3; r++) if(isnan(v[r][c])) { u = r; k++; }
-        if(k > 1) return sci_fail("Not enough values", "Leave one vector empty, the one you want");
-        if(!k) { if(!G_NEAR(v[0][0] * v[0][c] + v[1][0] * v[1][c], v[2][c], 1e-7)) return sci_fail("The values don't agree", "Clear the vector you want ([DEL])"); whole = false; res[c] = v[2][c]; continue; }
+    for(int c = 0; c < 2; c++) {
+        cv_row(c, 1);
+        int u = g_un("x") ? 0 : g_un("y") ? 1 : 2, k = g_un("xyz");
+        char const *T = c ? "Bottom" : "Top";
+        if(k > 1) return g_need("Leave one vector empty, the one you want");
+        if(!k) {
+            if(!G_NEAR(g_e("m*x+n*y"), gv['z'], 1e-7)) return sci_fail("The values don't agree", "Clear the vector you want ([DEL])");
+            whole = false;
+            continue;
+        }
         any = true;
-        char nm[24], T[8];
-        snprintf(T, sizeof T, "%s", c == 1 ? "Top" : "Bottom");
-        double x;
         if(u == 2) {
-            x = v[0][0] * v[0][c] + v[1][0] * v[1][c];
-            if(only) sci_line("%s: %s" S_X "%s=%s", T, gn(v[0][0]), gnb(v[0][c]), gn(x));
-            else sci_line("%s: %s" S_X "%s%s%s%s%s" S_X "%s%s%s=%s", T, gn(v[0][0]), v[0][c] < 0 ? "(" : "", gn(v[0][c]), v[0][c] < 0 ? ")" : "", v[1][0] < 0 ? "" : "+", gn(v[1][0]), v[1][c] < 0 ? "(" : "", gn(v[1][c]), v[1][c] < 0 ? ")" : "", gn(x));
-            v[2][c] = x;
+            g_let("z=m*x+n*y;e=z");
+            gln(only ? "%s: %{m}" S_X "%b{x}=%{z}" : "%s: %{m}" S_X "%b{x}%+{n}" S_X "%b{y}=%{z}", T);
         }
-        else {
-            int o = 1 - u;
-            if(v[u][0] == 0) return sci_fail("Check the values", "How many of it can't be 0");
-            x = (v[2][c] - v[o][0] * v[o][c]) / v[u][0];
-            sci_line("%s: %s%s=%s-%s" S_X "%s%s%s=%s, %s=%s", T, v[u][0] == 1 ? "" : v[u][0] == -1 ? "-" : gn(v[u][0]), L[u], gn(v[2][c]), gnb(v[o][0]), v[o][c] < 0 ? "(" : "", gn(v[o][c]), v[o][c] < 0 ? ")" : "", gn(v[2][c] - v[o][0] * v[o][c]), L[u], gf(x, true));
+        else {                                      /* i of the one wanted, j times w */
+            char const *L = u ? "b" : "a";
+            g_let(u ? "i=n;j=m;w=x" : "i=m;j=n;w=y");
+            if(gv['i'] == 0) return sci_fail("Check the values", "How many of it can't be 0");
+            g_let("e=(z-j*w)/i");
+            gln("%s: %k{i}%s=%{z}-%b{j}" S_X "%b{w}=%{z-j*w}, %s=%f{e}", T, L, L);
         }
-        res[c] = x;
-        snprintf(nm, sizeof nm, "%s, %s", u == 2 ? "Result" : cv_n[u], C[c]);
-        g_ans(nm, x, "");
+        gv[c ? 'Y' : 'X'] = gv['e'];
+        g_a(gsay("%s, %s", cv_n[u], c ? "bottom" : "top"), "e");
     }
-    if(!any) return sci_fail("Nothing to find", "Clear the one you want ([DEL])");
+    if(!any) return sci_fail(NOTHING);
     if(whole) {
-        double l = sqrt(res[1] * res[1] + res[2] * res[2]);
-        sci_line("To draw it: %s %s, %s %s, with an arrow", gn(fabs(res[1])), res[1] < 0 ? "left" : "right", gn(fabs(res[2])), res[2] < 0 ? "down" : "up");
-        sci_line("Its length: \3%s\4""2\2+%s\4""2\2\2=%s", gn(fabs(res[1])), gn(fabs(res[2])), gn(l));
-        g_ans("Its length", l, "");
+        gln("To draw it: %{a(X)} %s, %{a(Y)} %s, with an arrow", gv['X'] < 0 ? "left" : "right", gv['Y'] < 0 ? "down" : "up");
+        g_let("l=q(X^2+Y^2)");
+        gln("Its length: \3%{a(X)}\4""2\2+%{a(Y)}\4""2\2\2=%{l}");
+        g_a("Its length", "l");
     }
     return true;
 }
@@ -1979,7 +2005,7 @@ static bool vp_calc(void)
     }
     int want = 0, seek = 0, given = nvs;
     for(int r = 0; r < n; r++) want += kind[r] & 1, seek += kind[r] == 1;
-    if(!given) return sci_fail("Not enough values", "A row for each vector given: OA, 1 in a");
+    if(!given) return g_need("A row for each vector given: OA, 1 in a");
     if(!want) return sci_fail("Nothing to find", "A row with the letters you want, no numbers");
     bool did = true, done[9] = { false };
     while(did) {
@@ -2069,40 +2095,43 @@ static sci_grid_t const pl_g = { 3, 2, { "x", "y" }, "nn", pl_n, NULL };
 static sci_field_t const pl_f[] = { { 'M', "AB : BC, 1st number", NULL, 0, SF_POS | SF_EXACT }, { 'N', "2nd number", NULL, 0, SF_POS | SF_EXACT } };
 static bool pl_calc(void)
 {
-    double p[3][2], m = sci_v('M'), n = sci_v('N');
+    static char const N[] = "ABC";
     int u = -1, k = 0;
+    g_get("MN");
     for(int r = 0; r < 3; r++) {
-        for(int c = 0; c < 2; c++) p[r][c] = sci_num(r, c);
-        if(isnan(p[r][0]) != isnan(p[r][1])) return sci_fail("Not enough values", "Each point needs its x and its y");
-        if(isnan(p[r][0])) { u = r; k++; }
+        gv['a' + r] = sci_num(r, 0); gv['A' + r] = sci_num(r, 1);
+        int un = isnan(gv['a' + r]) + isnan(gv['A' + r]);
+        if(un == 1) return g_need("Each point needs its x and its y");
+        if(un) { u = r; k++; }
     }
-    if(k > 1) return sci_fail("Not enough values", "Two points, and the ratio AB : BC");
+    if(k > 1) return g_need("Two points, and the ratio AB : BC");
     if(!k) {                                        /* the ratio, if they are in a line */
-        double ax = p[1][0] - p[0][0], ay = p[1][1] - p[0][1], bx = p[2][0] - p[1][0], by = p[2][1] - p[1][1];
-        if(!G_NEAR(ax * by, ay * bx, 1e-9)) return sci_fail("Not in a straight line", "The steps A to B and B to C are not parallel");
-        double a = fabs(ax) > fabs(ay) ? ax : ay, b = fabs(ax) > fabs(ay) ? bx : by, q[2] = { a, b };
-        if(!(a / b > 0)) return sci_fail("B is not between A and C", "Type them in order along the line");
+        g_let("x=b-a;y=B-A;v=c-b;w=C-B");
+        if(!near9(g_e("x*w"), g_e("y*v"))) return sci_fail("Not in a straight line", "The steps A to B and B to C are not parallel");
+        bool h = g_e("a(x)-a(y)") > 0;
+        double q[2] = { gv[h ? 'x' : 'y'], gv[h ? 'v' : 'w'] };
+        if(!(q[0] / q[1] > 0)) return sci_fail("B is not between A and C", "Type them in order along the line");
         char t[60];
-        sci_line("A to B: %s in x, %s in y", gn(ax), gn(ay));
-        sci_line("B to C: %s in x, %s in y", gn(bx), gn(by));
+        gln("A to B: %{x} in x, %{y} in y");
+        gln("B to C: %{v} in x, %{w} in y");
         ge_ints(q, 2, 1, t, sizeof t);
-        sci_line("AB : BC=%s", t);
+        gln("AB : BC=%s", t);
         sci_ans_text("AB : BC", t);
         return true;
     }
-    if(isnan(m) || isnan(n)) return sci_fail("Not enough values", "The ratio AB : BC (middle point: 1 : 1)");
-    double r[2];
-    static char const N[] = "ABC";
-    int from = u == 2 ? 0 : u == 1 ? 0 : 2, to = u == 1 ? 2 : 1;
-    double have = u == 1 ? m + n : u == 2 ? m : n, take = u == 1 ? m : m + n;       /* parts from..to, parts from..the point wanted */
+    if(g_un("MN")) return g_need("The ratio AB : BC (middle point: 1 : 1)");
+    int from = u ? 0 : 2, to = u == 1 ? 2 : 1;
+    g_let(u == 1 ? "h=M+N;t=M" : u ? "h=M;t=M+N" : "h=N;t=M+N");       /* parts from..to, parts from..the point wanted */
     for(int c = 0; c < 2; c++) {
-        double d = p[to][c] - p[from][c];
-        r[c] = p[from][c] + d / have * take;
-        sci_line("%c: %c to %c is %s-%s%s%s=%s, %s part%s", c ? 'y' : 'x', N[from], N[to], gn(p[to][c]), p[from][c] < 0 ? "(" : "", gn(p[from][c]), p[from][c] < 0 ? ")" : "", gn(d), gn(have), have == 1 ? "" : "s");
-        sci_line("  %c to %c is %s part%s: %s\xb9%s" S_X "%s=%s", N[from], N[u], gn(take), take == 1 ? "" : "s", gn(d), gn(have), gn(take), gf(d / have * take, true));
-        sci_line("  %s%s%s=%s", gn(p[from][c]), d / have * take < 0 ? "" : "+", gf(d / have * take, true), gf(r[c], true));
+        int l = c ? 'A' : 'a';
+        gv['f'] = gv[l + from]; gv['g'] = gv[l + to];
+        g_let("d=g-f;s=d/h*t;r=f+s");
+        gln("%c: %c to %c is %{g}-%b{f}=%{d}, %{h} part%s", 'x' + c, N[from], N[to], gv['h'] == 1 ? "" : "s");
+        gln("  %c to %c is %{t} part%s: %{d}\xb9%{h}" S_X "%{t}=%f{s}", N[from], N[u], gv['t'] == 1 ? "" : "s");
+        gln("  %{f}%+f{s}=%f{r}");
+        gv['x' + c] = gv['r'];
     }
-    sci_ans_text(u == 0 ? "A" : u == 1 ? "B (between)" : "C (beyond B)", g_pt(r[0], r[1]));
+    sci_ans_text(u == 0 ? "A" : u == 1 ? "B (between)" : "C (beyond B)", gsay("%p{x}{y}"));
     return true;
 }
 
@@ -2112,69 +2141,60 @@ static sci_field_t const pp_f[] = {
     { 'Q', "The new line is", .opts = "At right angles|Parallel" }, { 'M', "Gradient of 1st line", NULL, 0, SF_EXACT, .ph = "if given" } };
 static bool pp_calc(void)
 {
-    double p[4][2], m = sci_has('M') ? sci_v('M') : NAN;
-    for(int r = 0; r < 4; r++) for(int c = 0; c < 2; c++) p[r][c] = sci_num(r, c);
-    #define FULL(r) (!isnan(p[r][0]) && !isnan(p[r][1]))
+    g_clear();
+    if(sci_has('M')) gv['m'] = sci_v('M');
+    for(int i = 0; i < 8; i++) gv[(int)"abcdxyXY"[i]] = sci_num(i / 2, i % 2);
     bool up = false, q = sci_opt('Q');
-    if(FULL(0) && FULL(1)) {
-        double dx = p[1][0] - p[0][0], dy = p[1][1] - p[0][1];
-        if(!dx && !dy) return sci_fail("Check the points", "They are the same point");
-        if(!isnan(m) && (!dx || !G_NEAR(dy / dx, m, 1e-6))) return sci_fail("The values don't agree", "The gradient is not that of the two points");
-        up = !dx;
-        if(up) sci_line("The 1st line is vertical");
-        else {
-            m = dy / dx;
-            sci_line("Gradient of 1st line=\1%s-%s%s%s\2%s-%s%s%s\2=%s", gn(p[1][1]), p[0][1] < 0 ? "(" : "", gn(p[0][1]), p[0][1] < 0 ? ")" : "", gn(p[1][0]), p[0][0] < 0 ? "(" : "", gn(p[0][0]), p[0][0] < 0 ? ")" : "", gf(m, true));
-        }
+    if(!g_un("abcd")) {
+        g_let("u=c-a;v=d-b;w=v/u");
+        if(!gv['u'] && !gv['v']) return sci_fail("Check the points", "They are the same point");
+        up = !gv['u'];
+        if(!g_un("m") && (up || !G_NEAR(gv['w'], gv['m'], 1e-6))) return sci_fail("The values don't agree", "The gradient is not that of the two points");
+        gv['m'] = gv['w'];
+        gln(up ? "The 1st line is vertical" : "Gradient of 1st line=\1%{d}-%b{b}\2%{c}-%b{a}\2=%f{m}");
     }
-    else if(isnan(m)) return sci_fail("Not enough values", "Two points of the 1st line, or its gradient");
-    if(!FULL(2)) return sci_fail("Not enough values", "The point that the new line goes through");
+    else if(g_un("m")) return g_need("Two points of the 1st line, or its gradient");
+    if(g_un("xy")) return g_need("The point that the new line goes through");
     bool vert = up;
-    double g = m;
     if(!q) {
-        vert = !up && m == 0;
-        g = up ? 0 : -1 / m;
-        if(vert) sci_line("At right angles to a horizontal line: vertical");
-        else if(up) sci_line("At right angles to a vertical line: horizontal, gradient 0");
-        else sci_line("Gradient at right angles=-1\xb9(%s)=%s", gf(m, true), gf(g, true));
+        vert = !up && gv['m'] == 0;
+        g_let(up ? "g=0" : "g=(0-1)/m");
+        gln(vert ? "At right angles to a horizontal line: vertical" : up ? "At right angles to a vertical line: horizontal, gradient 0" : "Gradient at right angles=-1\xb9(%f{m})=%f{g}");
     }
-    else if(!up) sci_line("Parallel: the same gradient, %s", gf(g, true));
-    double x = p[2][0], y = p[2][1], c = y - g * x;
-    char t[60];
-    if(vert) { snprintf(t, sizeof t, "x=%s", gn(x)); sci_line("%s", t); sci_ans_text("New line", t); }
+    else { g_let("g=m"); if(!up) gln("Parallel: the same gradient, %f{g}"); }
+    g_let("i=y-g*x");
+    char const *t = "x=%{x}";
+    bool flat = gv['g'] == 0;
+    if(vert) gln(t);
     else {
-        char ms[24];
-        snprintf(ms, sizeof ms, "%s", g == 1 ? "" : g == -1 ? "-" : gf(g, true));
-        g_ans("Gradient of new line", g, "");
-        sci_line("y=mx+c through (%s, %s): %s=%s" S_X "%s%s%s+c", gn(x), gn(y), gn(y), gf(g, true), x < 0 ? "(" : "", gn(x), x < 0 ? ")" : "");
-        sci_line("c=%s", gf(c, true));
-        if(g == 0) sci_line("y=%s", gf(c, true));
-        else if(fabs(c) < 1e-9) sci_line("y=%sx", ms);
-        else sci_line("y=%sx%s%s", ms, c > 0 ? "+" : "", gf(c, true));
-        snprintf(ms, sizeof ms, "%s", g == 1 ? "" : g == -1 ? "-" : gf(g, false));
-        if(g == 0) snprintf(t, sizeof t, "y=%s", gf(c, false));
-        else if(fabs(c) < 1e-9) snprintf(t, sizeof t, "y=%s%s%sx", strchr(ms, '/') ? "(" : "", ms, strchr(ms, '/') ? ")" : "");
-        else snprintf(t, sizeof t, "y=%s%s%sx%s%s", strchr(ms, '/') ? "(" : "", ms, strchr(ms, '/') ? ")" : "", c > 0 ? "+" : "", gf(c, false));
-        sci_ans_text("New line", t);
+        bool o = fabs(gv['i']) < 1e-9;              /* through the origin */
+        g_a("Gradient of new line", "g");
+        gln("y=mx+c through (%{x}, %{y}): %{y}=%f{g}" S_X "%b{x}+c");
+        gln("c=%f{i}");
+        gln(flat ? "y=%f{i}" : o ? "y=%F{g}x" : "y=%F{g}x%+f{i}");
+        bool br = strchr(gsay("%R{g}"), '/');
+        t = flat ? "y=%r{i}" : o ? br ? "y=(%R{g})x" : "y=%R{g}x" : br ? "y=(%R{g})x%+r{i}" : "y=%R{g}x%+r{i}";
     }
-    if(isnan(p[3][0]) != isnan(p[3][1])) {
-        if(!isnan(p[3][0])) {
+    sci_ans_text("New line", gsay(t));
+    int un = g_un("XY");
+    if(un == 1) {
+        if(!g_un("X")) {
             if(vert) return sci_fail("The new line is vertical", "Every y is on it, or none");
-            double v = g * p[3][0] + c;
-            sci_line("At x=%s: y=%s" S_X "%s%s%s%s%s=%s", gn(p[3][0]), gf(g, true), p[3][0] < 0 ? "(" : "", gn(p[3][0]), p[3][0] < 0 ? ")" : "", c < 0 ? "" : "+", gf(c, true), gf(v, true));
-            g_ans("Missing y", v, "");
+            g_let("v=g*X+i");
+            gln("At x=%{X}: y=%f{g}" S_X "%b{X}%+f{i}=%f{v}");
+            g_a("Missing y", "v");
         }
         else {
-            if(!vert && g == 0) return sci_fail("The new line is horizontal", "Every x is on it, or none");
-            double v = vert ? x : (p[3][1] - c) / g;
-            if(!vert) sci_line("At y=%s: %s=%sx%s%s, x=%s", gn(p[3][1]), gn(p[3][1]), gf(g, true), c < 0 ? "" : "+", gf(c, true), gf(v, true));
-            g_ans("Missing x", v, "");
+            if(!vert && flat) return sci_fail("The new line is horizontal", "Every x is on it, or none");
+            g_let(vert ? "v=x" : "v=(Y-i)/g");
+            if(!vert) gln("At y=%{Y}: %{Y}=%f{g}x%+f{i}, x=%f{v}");
+            g_a("Missing x", "v");
         }
     }
-    else if(FULL(3)) {
-        bool on = vert ? G_NEAR(p[3][0], x, 1e-9) : G_NEAR(p[3][1], g * p[3][0] + c, 1e-9);
-        if(!vert) sci_line("At x=%s: y=%s", gn(p[3][0]), gn(g * p[3][0] + c));
-        sci_ans_text("The other point is on it", on ? "yes" : "no");
+    else if(!un) {
+        g_let("v=g*X+i");
+        if(!vert) gln("At x=%{X}: y=%{v}");
+        sci_ans_text("The other point is on it", (vert ? near9(gv['X'], gv['x']) : near9(gv['Y'], gv['v'])) ? "yes" : "no");
     }
     return true;
 }

@@ -91,6 +91,8 @@ def wanted(text, calls):
     if any(c in SILENT for c in calls[:2]):
         return False
     t = re.sub(r'\x1d(\d+)?\x1d', '', text)
+    if text in ('BbnRr', 'HOAThoax', 'abcdxyXY', 'mAanBbuRr'):          # sci_gcse_geo.inc: values by letter
+        return False
     if not WORD.search(t) or re.search(r'\.(G3A|g3a|py|PY|CFG|VAR|TXT|CSV|csv|bin|png|BMP|LOG|USR|DAT|g3\w)\b|\\\\|/tmp|SIM_|0x', t):
         return False
     if re.fullmatch(r'[a-z0-9_.%]+', t) or re.fullmatch(r'\S*\(\S*\)?', t):      # a name in code; a command: sin(, Int(
@@ -102,6 +104,7 @@ def wanted(text, calls):
 
 def pattern(text):
     """a format as lang_own.c's pattern"""
+    text = re.sub(r'%\+?[a-zA-Z]?(?:\{[^}]*\})+', '%s', text)          # %f{a+b}: sci_gcse_geo.inc works it out
     t = re.sub(r'%%', '%', re.sub(r'%[-+ 0#]*\d*(?:\.\d+)?(?:l|ll|h|z)?([a-zA-Z])', lambda m: '%d' if m[1] in 'diu' else '%s', text))
     return re.sub(r'(%s)+', '%s', t)
 
