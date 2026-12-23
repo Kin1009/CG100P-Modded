@@ -114,7 +114,7 @@ Q = {"param":["HOME","CATALOG","5","1","SQUARE","MUL","DIV","COS","9","8","EXE",
     "de1":["HOME","CATALOG","5","1","SQUARE","MUL","DIV","COS","9","8","EXE","POW","COS","EXP","EXP","SQUARE","6","SQUARE","8","DIV","COS","XTT","RPAR","EXE","EXE","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","EXE","FRAC","SHIFT","EXP","XTT","RPAR","DOWN","XTT","SQUARE","ALPHA","DIV","RIGHT","EXE","1","EXE","2","EXE","NEXTTAB"],
     "de2":["HOME","CATALOG","5","1","SQUARE","MUL","DIV","COS","9","8","EXE","POW","COS","EXP","EXP","SQUARE","6","SQUARE","8","DIV","COS","XTT","RPAR","EXE","EXE","DOWN","DOWN","DOWN","EXE","MINUS","0","DOT","0","1","2","LPAR","ALPHA","SIN","MINUS","5","RPAR","EXE","0","EXE","1","3","0","EXE","NEXTTAB"],
     "model":["HOME","CATALOG","5","1","SQUARE","MUL","DIV","COS","9","8","EXE","SQUARE","PLUS","4","9","8","SQUARE","8","DIV","COS","XTT","RPAR","EXE","EXE","EXE","EXE","DOWN","EXE","EXE","EXE","EXE","EXE","EXE","EXE","MINUS","0","DOT","0","8","EXE","5","DOT","3","0","EXE","DOWN","EXE","EXE","EXE","EXE","EXE"],
-    "bdist":["HOME","CATALOG","5","1","SQUARE","MUL","DIV","COS","9","8","EXE","FRAC","COS","8","9","7","COS","XTT","RPAR","DOT","POW","COS","MUL","DIV","6","COS","FRAC","1","DIV","COS","9","8","EXE","4","8","EXE","0","DOT","1","7","5","EXE","EXE","EXE","1","0","EXE","6","EXE","EXE","9","EXE","1","5","EXE","EXE","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","EXE","EXE"],
+    "bdist":["HOME","CATALOG","5","1","SQUARE","MUL","DIV","COS","9","8","EXE","FRAC","COS","8","9","7","COS","XTT","RPAR","DOT","POW","COS","MUL","DIV","6","COS","FRAC","1","DIV","COS","9","8","EXE","4","8","EXE","0","DOT","1","7","5","EXE","EXE","EXE","1","0","EXE","6","EXE","EXE","9","EXE","1","5","EXE","EXE","EXE","EXE","EXE","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","EXE","EXE"],
     "corr":["HOME","CATALOG","5","1","SQUARE","MUL","DIV","COS","9","8","EXE","SQRT","9","6","6","SQUARE","RPAR","XTT","DIV","COS","9","8","EXE","MINUS","0","DOT","4","5","EXE","5","0","EXE","EXE","EXE","2","DOT","5","EXE","0","DOT","2","7","8","7","EXE","EXE"],
     "corr2":["HOME","CATALOG","5","1","SQUARE","MUL","DIV","COS","9","8","EXE","SQRT","9","6","6","SQUARE","RPAR","XTT","DIV","COS","9","8","EXE","MINUS","0","DOT","4","5","EXE","5","0","EXE","EXE","EXE","2","DOT","5","EXE","EXE","EXE"],
     "varacc":["HOME","CATALOG","5","1","SQUARE","MUL","DIV","COS","9","8","EXE","2","XTT","6","COS","XTT","FRAC","RPAR","SQUARE","DOT","XTT","SQRT","SQRT","SQUARE","RPAR","SQUARE","6","XTT","DIV","COS","9","8","EXE","EXE","DOWN","DOWN","EXE","6","ALPHA","DIV","EXE","7","EXE","EXE","0","EXE","4","EXE","EXE","EXE","2","EXE","NEXTTAB"],
@@ -131,7 +131,7 @@ Q = {"param":["HOME","CATALOG","5","1","SQUARE","MUL","DIV","COS","9","8","EXE",
 for n, ks in Q.items():
     job(n, ks)
     job(n + ' working', ks + ['TOOLS', 'EXE'])
-job('cond page', PICK + word('conditional') + ['EXE'] + keys('0.25 EXE 0.6 EXE EXE EXE EXE EXE EXE DOWN EXE EXE'))
+job('cond page', PICK + word('conditional') + ['EXE'] + keys('0.25 EXE 0.6 EXE EXE EXE EXE EXE EXE DOWN EXE EXE EXE EXE'))
 job('proj both', PICK + word('projectile') + ['EXE'] + keys('40 EXE EXE 40 EXE 25 EXE NEXTTAB'))
 job('tools vanilla', ['HOME', 'OK', 'TOOLS'], vanilla=True)
 HOME_S = ['HOME', 'CATALOG']
