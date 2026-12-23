@@ -965,6 +965,7 @@ static bool factor_calc(void)
     cx e = al_in('E', "Expression");
     if(!e) return false;
     if(c_type(e) == C_REL) return sci_fail("That is an equation", "Solve an Equation factorises it");
+    if(is0(e) && strpbrk(cd, "Rr")) return sci_fail("It comes to 0", "R and r are the same letter here");    /* pi R^2-pi r^2 */
     if(!cas_has_letter(e)) return sci_fail("No letters here", "A number's factors: HCF and LCM, Primes");
     al_ln("%h", cd);
     cx r = al_factor(e);

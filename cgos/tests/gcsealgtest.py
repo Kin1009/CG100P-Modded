@@ -64,6 +64,8 @@ for form, typed_, want in (('Functions f, g, fg', 'f(x)=#{x-5}; Work out=f(1)', 
     ('Sine Rule', 'Side a=9.4; Angle A=110; Side b=9.4', 'No triangle has these values')):
     e = said(form, typed_)[0]
     check('%s: %s is refused with %r' % (form, typed_, want), want in e, e)
+e = said('Factorise', 'Expression=πR^2-πr^2')[0]
+check('R and r are one letter: said so', 'the same letter' in e, e)
 e = said('Expand Brackets', 'Expression=(a+b+c)^4')[0]
 check('a line too long for its buffer is refused in words', 'Too long to show here' in e, e)
 if 'return false' not in open(os.path.dirname(os.path.abspath(__file__)) + '/../src/gcse_on.h').read():     # once the GCSE board is connected
