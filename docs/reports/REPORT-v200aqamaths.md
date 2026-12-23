@@ -30,7 +30,8 @@ How far to trust these:
 2. Rows that a choice makes "not used" are passed over, so EXE and DOWN go straight to the next row that matters.
 3. Tangent and Normal takes "where y=10" as well as "where x=2", and the curve you typed is kept when you go from one page to another.
 4. The exact answer has its decimal beside it.
-5. A graph of sin, cos or tan in degrees starts on a window where you can see it. It used to be a nearly flat line.
+5. A graph of sin, cos or tan in degrees starts on a window where you can see it. It used to be a nearly flat line. (Only when
+   every x is inside the sin, cos or tan: x²-3 or x cos x keeps the window it had.)
 
 **What still has to be done by hand**, most marks first:
 - the stationary point of a curve like x^k ln x, with a letter as the power (13 marks in June 2025, but in one paper only);
@@ -57,6 +58,7 @@ from the program. The search rules were kept only if the words are in questions 
 | 3^(x-1)=5^2000: Math ERROR (too big a number) | solved with logs |
 | a force that points left: "153.4° above -i" (it is the angle with i) | "153.4° from i"; the triangle's own angle with -i is in the working |
 | 4e^(ln(5/2)) left as it was | 10 |
+| Trace's dy/dx of sin x at 0 on a window 1080 degrees wide: 0.9999 | 1 (the step no longer grows with the window) |
 
 ### Finding the page
 
@@ -74,7 +76,8 @@ were never looked at while the rules were written: there it went from 352 to 370
 
 ### Typing
 
-- Idle rows are passed over (Exponential Model, Locate a Root, Area, Connected Particles).
+- Idle rows are passed over (Exponential Model, Locate a Root, Area, Connected Particles). A row goes by its own label, so the
+  Edexcel order of the rows works too.
 - A digit typed while a facts note is open goes to the screen under it.
 - The note under solve( now gives the short way to > < ≥ ≤: SHIFT CATALOG, then the list. It named a way of more than ten keys.
 
@@ -87,7 +90,15 @@ suite. The build from before this job gets 5 of the 30 wrong with the same keys.
 ## 4. Older tests that expect something new
 
 - v110maths1, 2 and 3, v110edexcel, v110fmstats: fewer or one more DOWN, because idle rows are passed over.
-- ux7: two frames of a trig graph in degrees recorded again, on the new first window. Their words are checked as before.
+- ux7: the frame that traces a trig graph in degrees recorded again, on the new first window. Its words are checked as before.
+- cleartest: sin x = cos x in degrees reaches x=45 by RIGHT on that window, not by zooming out first.
+- opt1: eight screen lists recorded again (seven for the note under solve(, one for the trig window). The speed of Intersection is timed
+  on the window main timed; a new check times it on the wider one, where six crossings are in view and it costs 16.1M steps. In
+  Radian, with four in view, it costs 12.2M, and 12.8M on main.
+- toktest: the frame of the note under solve(.
+- lettertest: 38 screens recorded again. Compared with main's, they differ by the decimal beside an exact answer. It and imp2test have a
+  new question each (a tangent "where y=10"). lettertest fills the rows by their place, so it asks the simulator not to pass over idle ones
+  (`SIM_ALLROWS=1`, simulator only).
 - v110search: "hypothesis test" lists Binomial Hypothesis Test first.
 - v1solve, v1solve2: the words of the changed notes.
 - v101index: two frames recorded again (the search for a test on a mean, and for a substitution).

@@ -1886,6 +1886,7 @@ static void trace_screen(void)
         bool o1, o2;
         double h = (gt_xmax - gt_xmin) * 1e-6;
         int was = calc_rad_fn(tr.fi);                   /* UX7: dy/dx in radians with + on */
+        if(was != ev_angle && h > 1e-5) h = 1e-5;       /* (1080 degrees wide: sin's slope at 0 came to 0.9999) */
         double d = (gt_fval(tr.fi, tr.x + h, &o1) - gt_fval(tr.fi, tr.x - h, &o2)) / (2 * h);
         bool rad = false;
         if(was != ev_angle) {
@@ -2272,26 +2273,31 @@ void gt_angle_toggle(void)
 }
 
 /* CG100+: a graph with sin, cos or tan in Degree on the window a new calculator has (12 degrees wide: a flat
-   line). The page before the first drawing starts from the Trigonometric preset, and shows it */
+   line). The page before the first drawing starts from the Trigonometric preset, and shows it. Not when
+   x is outside them too, in this row or another: 1080 wide, x²-3 is one upright line and x cos x a wall of them */
 static void trig_first(void)
 {
     double const nw[6] = { -6.3, 6.3, 1, -3.1, 3.1, 1 };
     if(!os_extras || ev_angle == ANGLE_RAD || gt_xmin != nw[0] || gt_xmax != nw[1] || gt_xscl != nw[2]
        || gt_ymin != nw[3] || gt_ymax != nw[4] || gt_yscl != nw[5]) return;
+    bool any = false;
     for(int i = 0; i < NFUNC; i++) {
         char t[256];
         if(!gt_yfn(i)) continue;
         m2_to_ascii(gt_fn[i].e, t, sizeof t);
         t[255] = 0;
-        bool wave = false;                  /* (asin( and the rest are drawn from -1 to 1) */
-        for(char const *q = t; *q && !wave; q++)
-            wave = (!strncmp(q, "sin(", 4) || !strncmp(q, "cos(", 4) || !strncmp(q, "tan(", 4)) && (q == t || q[-1] != 'a');
-        if(!wave) continue;
-        double w[6];
-        trig_window(ev_angle, w);
-        set_window(w);
-        return;
+        int in = 0;                         /* brackets open since sin( ; (asin( and the rest go from -1 to 1) */
+        for(char const *q = t; *q; q++) {
+            if(in) in += (*q == '(') - (*q == ')');
+            else if((!strncmp(q, "sin(", 4) || !strncmp(q, "cos(", 4) || !strncmp(q, "tan(", 4)) && (q == t || q[-1] != 'a'))
+                any = true, in = 1, q += 3;
+            else if(*q == 'x' && q[1] != 'p') return;
+        }
     }
+    if(!any) return;
+    double w[6];
+    trig_window(ev_angle, w);
+    set_window(w);
 }
 
 static bool preset_menu(void (*under)(void))

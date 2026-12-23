@@ -121,7 +121,7 @@ FORMS = {
  'X_PDIFF': (PAR + K('TOOLS 9'), [['', '', '2']]),
  # Solve a Question
  'XS_STAT': ('S', [['x^{3}+a*x', '', '2']]),
- 'XS_TANGENT': ('S', [['x^{2}+3x', '2']]),
+ 'XS_TANGENT': ('S', [['x^{2}+3x', '2'], ['x^{2}+1', '', '', '10']]),
  'XS_AREA': ('S', [['x^{2}+1', '', '', '1', '2']]),
  'XS_TRIG': ('S', [['2sin(x)=1', '10', '350', '']]),
  'XS_PFRAC': ('S', [['(5x+1)/((x-1)(x+2))', '#1', '2', '3', ''], ['(5x+1)/((x-1)(x+2))', '#2', '', '', '4']]),
@@ -287,7 +287,7 @@ def decode(t):
 MORE = 8         # DOWNs after the answer: every row of it is read
 def play(keys, board, store='', vanilla=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
-    env.update(SIM_APP='os', SIM_BOARD=str(board), SIM_TEXTLOG='1', SIM_MATHLOG='1')
+    env.update(SIM_APP='os', SIM_BOARD=str(board), SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_ALLROWS='1')      # (ALLROWS: DOWN stops at the rows a choice makes idle too: fill() counts them)
     if OS_IMG: env['CG100_OS'] = OS_IMG          # not set: the simulator's own path (an empty one stops it)
     if store: env['SIM_VARS'] = store
     if vanilla: env['SIM_VANILLA'] = '1'

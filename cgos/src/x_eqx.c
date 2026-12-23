@@ -2222,9 +2222,14 @@ static void draw_setup(void) { draw_setup_with(NULL, NULL); }
 static bool idle_row(int i)
 {
     if(which != X_SOLVE || fv[i]) return false;
-    char const *t = xs_field_tag(solve_t, i, ch[which]);
-    return (t && !strcmp(t, "(not used)")) || (solve_t == XS_ROOT && i == 4 && !ch[which][3]) || (solve_t == XS_AREA && i == 2 && !ch[which][1])
-        || (solve_t == XS_CONNECT && ((i == 6 && ch[which][0] != 2) || (i == 11 && ch[which][0] != 3)));
+#ifdef SIM_WRAP_TEXT
+    if(getenv("SIM_ALLROWS")) return false;     /* (imp2test, lettertest: they fill every row by its place) */
+#endif
+    char const *t = xs_field_tag(solve_t, i, ch[which]), *own = form->f[i].tag;
+    if(t && !strcmp(t, "(not used)")) return true;
+    if(!own) return false;                      /* by the row's own words: the two boards' forms have them at different places */
+    if(!strcmp(own, "(Iteration only)") || !strcmp(own, "(for Line: y=)")) return !ch[which][i - 1];
+    return (!strcmp(own, "(tow bar only)") && ch[which][0] != 2) || (!strcmp(own, "(slope only)") && ch[which][0] != 3);
 }
 static bool selectable(int i) { return i >= form->nf || (form->f[i].kind != F_HEAD && form->f[i].kind != F_GIVEN && !idle_row(i)); }
 static void move_line(int d)
@@ -4694,7 +4699,8 @@ static int approx_text(row_t const *r, char *t, int size)
             for(char const *c = p; c < q; c++) dg += *c >= '0' && *c <= '9';
             if(q == p || *q == 'e' || *q == 'E' || v > 1e7) return 0;
             if(dg > (list ? 5 : 7)) exact = false;
-            ev_num_text(v, list ? 5 : 7, '\x87', b, sizeof b);
+            if(xs_acc > 0) xsi_fmt_acc(v, b, sizeof b);     /* (the form's own Accuracy:) */
+            else ev_num_text(v, list ? 5 : 7, '\x87', b, sizeof b);
             if(strchr(b, '\xa9') || k + strlen(b) + 2 >= (size_t)size - 3) return 0;
             strcpy(t + 2 + k, b);
             k += (int)strlen(b);

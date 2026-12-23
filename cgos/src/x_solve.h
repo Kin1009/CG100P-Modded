@@ -61,6 +61,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
    9: 2 significant figures),
    set by the caller before xs_solve */
 extern int xs_acc;
+void xsi_fmt_acc(double v, char *out, int size);            /* fmt_acc: to the form's Accuracy: */
 
 /* V1SOLVE2: parts that are another type. After a solution, what the next type may take: the givens and the
    answers by what they are ("a=" an acceleration, "curve" the curve's equation, "line" a tangent found), as

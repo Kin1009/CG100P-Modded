@@ -101,7 +101,7 @@ check('asymptotes-z', any(l.startswith('Equal y:') for l in w) and 'Quadratic fo
       'Intersection: equal y, the formula, b2-4ac=32, x=2-2\u221a2: %s' % w)
 w = work(ROOT + GR + ' TOOLS 2 1 DOWN OK RIGHT')
 check('ends', any(l.startswith('Factorise:') for l in w) and 'x=0' in w, 'x^3-3x: factorised, x=0: %s' % w)
-w = work('SIN XTT RPAR EXE COS XTT RPAR EXE' + GR + ' MINUS MINUS MINUS TOOLS 2 4', {'SIM_DEG': '1'})
+w = work('SIN XTT RPAR EXE COS XTT RPAR EXE' + GR + ' TOOLS 2 4 RIGHT RIGHT RIGHT', {'SIM_DEG': '1'})
 check('degrees', any(l.startswith('Equal y:') for l in w) and 'x=45' in w, 'sin x = cos x in Degree: x=45: %s' % w)
 w = work('2 XTT PLUS 1 EXE' + GR + ' TOOLS 2 1 OK')
 check('one-line', any(l.startswith('y=0:') for l in w) and 'x=\\x87(1)\\xb9(2)' in w, '2x+1: y=0 and x=-1/2: %s' % w)
