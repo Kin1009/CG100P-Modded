@@ -1799,7 +1799,8 @@ static __attribute__((noinline)) int home_tail(char const *home_q, uint16_t *fou
 /* V110MATHS1: HOME's search and Solve a Question's: what a question's own words mean, where another row has the same
    words (every word of words in the search, none of not): that row first. at: a type of Solve a Question, or
    a row by its label (a screen here, HOME's, a setting) */
-static struct { char const *words, *not, *label; int8_t type; bool home; } const means[] = {
+#define AT_HOME 0x100                       /* only HOME's search and Solve a Question's, not Calculate's */
+static struct { char const *words, *not, *label; int16_t type; } const means[] = {
     { "circle", "unit sector arc segment theorem quadrant", 0, XS_CIRCLE },
     { "chord", "sector arc gradient", 0, XS_CIRCLE },
     { "cuts axis", "area", 0, XS_CIRCLE },
@@ -1845,16 +1846,16 @@ static struct { char const *words, *not, *label; int8_t type; bool home; } const
     { "tide", "", "solve()", 0 },
     { "tidal", "", "solve()", 0 },
     /* V200PAPERS: how AQA's questions say it, each in three papers or more (Calculate's search as it was) */
-    { "dx", "dy terms", "integrate()", 0, true },
-    { "xy", "", 0, XS_IMPLICIT, true },
-    { "sketch", "region gradient normal shade", "Graph&Table", 0, true },
-    { "exact value sin", "", "trigexact()", 0, true },
-    { "exact value cos", "", "trigexact()", 0, true },
-    { "exact value tan", "", "trigexact()", 0, true },
-    { "probability given that", "distribution distributed", 0, XS_COND, true },
-    { "coordinates curve gradient", "stationary turning normal line midpoint", "gradpt()", 0, true },
-    { "point with gradient", "", "gradpt()", 0, true },
-    { "tangent parallel", "vector axis", "gradpt()", 0, true },
+    { "dx", "dy terms", "integrate()", AT_HOME },
+    { "xy", "", 0, XS_IMPLICIT | AT_HOME },
+    { "sketch", "region gradient normal shade", "Graph&Table", AT_HOME },
+    { "exact value sin", "", "trigexact()", AT_HOME },
+    { "exact value cos", "", "trigexact()", AT_HOME },
+    { "exact value tan", "", "trigexact()", AT_HOME },
+    { "probability given that", "distribution distributed", 0, XS_COND | AT_HOME },
+    { "coordinates curve gradient", "stationary turning normal line midpoint", "gradpt()", AT_HOME },
+    { "point with gradient", "", "gradpt()", AT_HOME },
+    { "tangent parallel", "vector axis", "gradpt()", AT_HOME },
     /* V110FMPURE: Further Maths, by words no A-level question has */
     { "polar", "form complex argument modulus", 0, XS_FPOLAR },
     { "argand", "form modulus", 0, XS_FLOCI },
@@ -2012,7 +2013,7 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
     if(home && !q_whole && strchr(q, ' ')) n = clues_first(q, found, n);
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
         bool dx = !strcmp(means[m].words, "dx") && !strchr(q, ' ');      /* (dx alone: dy/dx first, the integral second) */
-        int it = (means[m].home && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + means[m].type;
+        int it = ((means[m].type & AT_HOME) && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + (means[m].type & ~AT_HOME);
         if(it < 0 || (!home && it >= HROW0 && it < SETROW0)) continue;       /* (Calculate's search has no rows of HOME's) */
         int j = 0;
         while(j < n && found[j] != it) j++;
@@ -2169,6 +2170,8 @@ static int search_fill(char const *q, uint16_t *found)
         }
     if(home) n = home_tail(q, found, n, whole);
     q_whole = whole;
+    /* a formula page with every word ("unit circle") is no tool, but it is what was asked for */
+    for(int k = 0; *q && !q_whole && k < NSCREENS; k++) if(screens[k].kind == SC_LEARN && ss[k] < MISS) q_whole = true;
     if(*q && !catalog_fields) n = means_first(q, found, n, home);
     /* V110FMPURE: in a form's field |z| is Abs(, not a vector's magnitude */
     for(int j = 0; catalog_fields && !strncmp(q, "modu", 4) && j < n; j++) if(found[j] < CAT_ITEMS && item_label(found[j]) && !strncmp(item_label(found[j]), "Abs", 3)) {

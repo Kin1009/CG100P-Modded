@@ -89,7 +89,7 @@ Q = [
     ('integration by parts', None, 'By Parts  Integration', ['By Parts', 'u=']),
     ('binomial expansion', None, 'Binomial  Expansions', ['Binomial Expansion', 'Bracket=']),
     ('area', None, 'Area  Equation', ['Curve y=']),
-    ('stationary points', None, 'Stationary Points  Question', ['Stationary Points', 'Curve y='])   # V200PAPERS: the question form before a command to type,
+    ('stationary points', None, 'Stationary Points  Question', ['Stationary Points', 'Curve y=']),   # V200PAPERS: the question form before a command to type
     ('hypothesis test', None, 'Hypothesis Test', ['Hypothesis Test', '1-Sample Z Test']),
     ('regression', None, 'Regression  Statistics', ['List 1']),
     ('standard deviation', None, 'Mean, SD, quartiles  1-Variable', ['List 1', 'TOOLS > Comment;  IQR = Q3 - Q1']),

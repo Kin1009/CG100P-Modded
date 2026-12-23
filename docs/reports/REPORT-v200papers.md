@@ -22,8 +22,8 @@ calculator, pushed or published. Everything was run in the PC simulator: **none 
 
 | | Before | After |
 |---|---|---|
-| All 1,662 question parts | 51% | **69%** |
-| The third kept aside, not used to choose words | 52% | **68%** |
+| All 1,662 question parts | 51% | **68%** |
+| The third kept aside, not used to choose words | 52% | **67%** |
 
 **What a novice would score**: on a sample of 188 parts, 30% of the marks before and 45% now. Opening the right tool every time would give
 62%, so finding is still worth 17 points and the tools themselves the other 38.
@@ -66,13 +66,17 @@ Pictures: [trig equation, stationary points, a maximum area](../shots/v200papers
 | A sentence with one unknown word matched rows on any single word: a car's velocity listed Carbon | Each tool has clue words. When no row has every word, the two tools with the most clues come first | v200paperstest part 1; the measure |
 | CALCULUS and other question words were "corrected" to the nearest known word (calculate) | The clue words count as known words | v200paperstest part 2 |
 | TRIG EQUATION opened a note saying where a tangent is drawn; STATIONARY POINTS put a command to type before the form | A note comes after the first row that opens something; a form comes before the command of the same name | v200paperstest part 3 |
-| DX in a sentence meant dy/dx only; XY, SKETCH, EXACT VALUE OF SIN, PROBABILITY ... GIVEN THAT, POINT WITH GRADIENT led elsewhere | One rule each. DX alone is still dy/dx first | v200paperstest parts 1 and 4; not POINT WITH GRADIENT, which was only played by hand |
+| DX in a sentence meant dy/dx only; XY, SKETCH, EXACT VALUE OF SIN, PROBABILITY ... GIVEN THAT, POINT WITH GRADIENT led elsewhere | One rule each. DX alone is still dy/dx first | v200paperstest parts 1 and 4 |
 
 - A clue word is in when questions of three papers or more use it for that tool, or when it is the syllabus's own word. No sentence of a paper is a
   special case.
 - The third kept aside was not looked at for the first round of words. By the second round some of its parts had been read, because the sample was
   drawn from all papers. The words were still chosen from the other two thirds.
 - Calculate's own search and the + off mode are as they were.
+- UNIT CIRCLE, PERCENTAGE POINTS and other formula pages with every word typed still come first: the clue words stay out of their way.
+- Further Statistics rows get in A-level search's way a little: before they were merged in, search found 5 more parts. COMMENT and
+  PROBABILITY DISTRIBUTION list Further rows above the A-level ones. Not fixed here.
+- tools/langlist.py counts the clue words as search words, which are never drawn, not as text to translate.
 - One expected row in v110searchtest changed on purpose: STATIONARY POINTS now lists the question form first.
 
 ## 4. For the next jobs
@@ -101,7 +105,9 @@ Issue 137 above. The Edexcel 9MA0 and GCSE Higher lists were **not started**.
 
 ## 5. Checks
 
-- New suite v200paperstest: 93 checks in its own words. The build before this job passes 39.
-- Full run after merging main: see the end of this file.
+- New suite v200paperstest: 97 checks in its own words. The build before this job passes 39.
+- Full run after merging main, 23 December: every suite in run.sh is at its baseline. v1hwtest needed a test add-in that was not built yet; it was built
+  and that suite run again by itself (69 of 69).
+- The calculator build has no errors and no new warnings; CGOS.g3a is 2,637,308 bytes.
 - To check on a calculator: that the search still keeps up with typing a long sentence (one line in DEVICE-TODO).
 - No inbox notes had arrived.
