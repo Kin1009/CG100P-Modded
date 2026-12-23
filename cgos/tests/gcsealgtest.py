@@ -39,6 +39,10 @@ l = solve(['1'] + LT + ['5', 'MINUS', '2', 'XTT'] + LT + ['9']); check('solve(1<
 l = solve(['9'] + LT + ['XTT'] + LT + ['2']); check('solve(9<x<2)', 'No Solution' in l, l[-300:])
 l = solve(['XTT', 'SQUARE'] + LT + ['4', '9', 'COMMA', 'XTT'] + LT + ['2']); check('two inequalities: said in words', 'one inequality at a time' in l, l[-300:])
 
+L = ['LPAR', 'ALPHA', 'XTT', 'MINUS', '3', 'RPAR', 'XTT', 'SQUARE', 'PLUS', '2', 'ALPHA', 'FRAC']; R = ['5', 'XTT', 'SQUARE', 'PLUS', '1', '2']      # aqa-jun23-2H 8
+l = typed('identity check', L + ['EXE'] + R + ['EXE', 'EXE']); check('Identity Check finds a and b', 'An identity when' in l and flat(l).count(flat('A=8')) and flat(l).count(flat('B=6')) and 'As required' not in l, l[-300:])
+l = typed('identity check', ['XTT', 'SQUARE', 'EXE', 'XTT', 'PLUS', '1', 'EXE', 'EXE']); check('Identity Check: x^2 and x+1 are not one', 'Not an identity' in l, l[-300:])
+
 def ends(e):                                    # the number line's two circles: what colour is their middle
     keys = play('Inequality', [('Inequality', e)], subject='GCSE Maths')[3]
     im = Image.open(io.BytesIO(sim(list(keys) + ['TOOLS', 'EXE'])[0].stdout)).convert('RGB')

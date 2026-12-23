@@ -119,4 +119,16 @@ CASES = [
  (PTS, 'Equation=E={36}/{D}; Points on it=(2,18)', {'Is (2, 18) on it': 'yes'}, q('aqa-jun23-3H 20a', work=['18={36}/{2}'])),
  (PTS, 'Equation=y=ab^{x}; Points on it=(1,6),(3,54); The letters=Positive', {'a': '2', 'b': '3'}, {}),
  (PTS, 'Equation=y=x^2+bx+c; Points on it=(1,2),(3,8)', {'b': '-1', 'c': '2'}, {}),
+ # --- The rest of the papers' lost parts
+ (FRA, 'Expression=4x(3x+2)-2x^2(6-{5}/{x})-6x(3+{7}/{x})', {'One fraction': '-42'}, q('aqa-jun24-2H 19a', work=['12x^{2}+8x', '-12x^{2}+10x', '-18x-42'])),
+ (FRA, 'Expression={x-5}/{x-2}+{x+5}/{x+2}', {'One fraction': '(2x2-20)/(x2-4)'}, q('aqa-jun23-2H 25', work=['=x^{2}-3x-10', '=x^{2}+3x-10'])),
+ (FRA, 'Expression={3x}/{x+2}-{2x+1}/{x-2}-1', {'One fraction': '(2-11x)/(x2-4)'}, q('edx-jun22-3H 19', work=['3x(x-2)=3x^{2}-6x'])),
+ (EXP, 'Expression=(m+4)(2m-5)(3m+1); Show that=6m^3+11m^2-57m-20', {'As printed': 'yes'}, q('edx-jun22-3H 14b', work=['=2m^{2}+3m-20'])),
+ (EXP, 'Expression=(x-1)(x+3)(x-5); Show that=x^3-3x^2-13x+15', {'As printed': 'yes'}, q('edx-jun23-3H 12', work=['=x^{2}+2x-3'])),
+ (TWO, 'Equation 1=2x+6y=5; Equation 2=3x-4y=-12', {'x': '-2', 'y': '1.5'}, q('edx-jun23-2H 11', work=['26y=39'])),
+ (TWO, 'Equation 1=y=x^2+7x-c; Equation 2=y=3x+d; Both=5', {'c+d': '45'}, q('aqa-jun22-3H 23')),
+ (REG, '1st=x≥2; 2nd=y≥-3; 3rd=y≤2x+1; 4th=3x+2y≤6', {'Corner 1 of R': '(2, -3)', 'Corner 2 of R': '(2, 0)', 'Corner 3 of R': '(4, -3)'}, q('edx-jun24-2H 13')),
+ (LIN, 'Points on it=(-5,9),(3,-7); 2nd line=At right; It goes through=(3,-7)', {'2nd line, no fractions': 'x-2y=17'}, q('aqa-jun24-3H 15b')),
+ (FUN, 'f(x)={12}/{x+1}; g(x)=5-3x; Work out=f(-3)', {'f(-3)': '-6'}, q('edx-jun24-3H 16a')),
+ (FAC, 'Expression=2^{40}-1', {'Factorised': '(2^20-1)(2^20+1)'}, q('edx-jun23-3H 15b', work=['consecutive odd numbers'])),
 ]

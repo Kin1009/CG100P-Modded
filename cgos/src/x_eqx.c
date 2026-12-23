@@ -2876,7 +2876,7 @@ static bool run_cmd(char const *cmd)
     }
     cx v = cas_last;
     char lab[40];
-    if(!v) {
+    if(!v || which == X_VERIFY) {       /* (GCSE: a verify( with letters found: {a=8,b=6}) */
         /* a word for an answer: No Solution, Sign Change ... */
         if(which == X_SIGN) {
             cx f = cas_parse(a[0]), lo = cas_parse(a[1]), hi = cas_parse(a[2]);

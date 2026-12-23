@@ -1908,7 +1908,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     if(!ok) {               /* GCSE: letters to find in one side ((a-3)x^2+2b = 5x^2+12) */
                         cx t = cas_target_letters(a, e[0], v);
                         if(!t) t = cas_target_letters(e[0], a, v);
-                        if(t) { cas_work("An identity when:", t); r = t; break; }
+                        if(t) { cas_work_reset(); cas_work("An identity when:", t); r = t; break; }
                     }
                     if(!ok) { char u[64]; snprintf(u, sizeof u, "They differ at %s", num); cas_work(u, 0); }
                     cursor_t c = { out, 0 };
