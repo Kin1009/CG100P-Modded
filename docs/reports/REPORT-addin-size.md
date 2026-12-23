@@ -169,6 +169,22 @@ How it was checked:
 - **Rounding.** The sciences' rule for figures near 100 % (sci.c, `fair_sf`) is switched off for GCSE Maths, which rounds as its papers do.
   As the code is now no GCSE form can reach that rule, so no test case can guard this.
 
+### In the emulated calculator, with GCSE Maths and the notes
+
+gcse-join3 24a446e3: 3,622,908 bytes, fixed RAM 929,488. Six rounds each, as above (a form, a menu, the Catalog, Solve a Question, the form again):
+
+| session | pictures, all as the reference's | instructions run from the pack |
+|---|---|---|
+| Chemistry | 36 | 7,938 |
+| Biology | 36 | 5,781 |
+| Physics | 36 | 8,370 |
+| GCSE Maths | 37 | 58,398 |
+| the statistics notes | 36 | 221,333 |
+
+None was stale in the model of the caches or run before it was written back; with the cache instructions switched off the model complains.
+The reference is the same commit with no code in any pack. That is too long for the limit, so the Python interpreter's body was left out of it,
+in a throwaway tree only; the sessions don't open Python.
+
 ### What a Python script gets
 
 The interpreter asks for its largest heap, then for 32 KB less each time until it gets one. Bytes, in the emulated calculator:
@@ -184,7 +200,7 @@ The interpreter asks for its largest heap, then for 32 KB less each time until i
   with GCSE Maths would need a file of 3,371,008 at most.
 - **Why less after a long session:** the CAS kept its 220,000 bytes for good after its first use. HOME now takes them back (`cas_free`); the
   next use asks again, about 2,000 instructions.
-- Python itself is unchanged: its code, where it lies, how it is loaded. Its constants' pack is Deflate64 since PR 165, as all packs.
+- Python: the format of its constants' pack changed with PR 165 (Deflate64); it unpacks to the same bytes, and the interpreter's code and place are unchanged.
 - Checked in the simulator: 371 sessions with a visit to HOME between two uses, and 231 with Radian set and something opened over HOME
   (TOOLS, Settings, Recent, the search, Solve), give the same text and picture with and without it. Of the 231, 54 really gave the memory
   back and used the CAS again. What the CAS hands out are 16-bit numbers, not addresses, so no search of the memory can find one that
