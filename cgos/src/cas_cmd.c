@@ -12,7 +12,6 @@
 #include "binomtest.h"
 #include "giac_fb.h"
 #include "advanced.h"
-#include "board.h"
 
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
        OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY,
@@ -987,7 +986,6 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
     cas_reset();
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
-    cas_edx = board()->edx;
     cx a = cas_parse_arg(&s), r = 0;
     int pi_kind = a && op == OP_SOLVE && cas_angle_unit ? cas_pi_in_trig(a) : -1;
     if(pi_kind >= 0) {
@@ -1827,7 +1825,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int64_t k = 0;
             char const *usage = NULL;
             if(op == OP_NEWTON && (letter_stops(a, v, code) || (ne && letter_stops(e[0], -1, code)))) return true;
-            if(op == OP_TRAP && (letter_stops(a, c_type(a) == C_LIST ? -1 : v, code) || (ne > 1 && (letter_stops(e[0], -1, code) || letter_stops(e[1], -1, code))))) return true;
+            /* (EDXCALC: letters among a table's y values are carried: trap_letters) */
+            if(op == OP_TRAP && ((c_type(a) != C_LIST && letter_stops(a, v, code)) || (ne > 1 && (letter_stops(e[0], -1, code) || letter_stops(e[1], -1, code))))) return true;
             if(op == OP_POLYDIV) { if(ne == 1) r = cas_polydiv(a, e[0], v); usage = "polydiv(polynomial, divisor)"; }
             if(op == OP_PARAMDIFF) {
                 if(ne == 1 || ne == 2) { if(cas_main_symbol(a) < 0) v = cas_main_symbol(e[0]); r = cas_paramdiff(a, e[0], v < 0 ? 19 : v); }
@@ -2010,7 +2009,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 }
                 if(!r && !cas_error) {
                     *code = EV_MATH;
-                    ev_reason = st == 3 ? "The function is undefined between the limits" : st == 4 ? "Undefined between the limits\nfor some values of the letter" : "No exact integral found";
+                    ev_reason = st >= 3 ? "The function is undefined between the limits" : "No exact integral found";
                     return true;
                 }
                 break;
@@ -2048,7 +2047,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         return true;
     }
     cas_last = r;
-    if(cas_edx && op == OP_INTEGRATE && !indefinite) {      /* EDXCALC: "in the form ln k": 2 ln 3 is ln 9 */
+    if(cas_edx && cas_edx() && op == OP_INTEGRATE && !indefinite) {      /* EDXCALC: "in the form ln k": 2 ln 3 is ln 9 */
         int64_t k = 0, p = 0, q = 1;
         cx l = c_type(r) == C_MUL && c_n(r) == 2 && c_type(c_arg(r, 1)) == C_FN && c_kind(c_arg(r, 1)) == F_LN ? c_arg(c_arg(r, 1), 0) : 0;
         if(l && c_integer(c_arg(r, 0), &k) && k > 1 && k < 10 && c_rational(l, &p, &q) && p > 0) {
@@ -2370,7 +2369,6 @@ bool cas_expr_decimal(expr_t const *in, expr_t *out)
     if(!cas_init(0, 0, 0)) return false;
     cas_reset();
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
-    cas_edx = board()->edx;
     if(!strncmp(a, "max", 3) || !strncmp(a, "min", 3) || !strncmp(a, "inflection", 10)) {
         /* statpts' labelled points: each (x, y) in decimals, the words kept */
         m2_clear(out);

@@ -140,11 +140,11 @@ Qs = [  # (question, keys, the answers the scheme wants, its method in the Worki
     ('Jun22 P1 Q11a', form(PRO, 8, '2x^{3}+10', '42x-15x²-7', 'frac{1}{2}'), ['((1)÷(2),(41)÷(4))'], ['10+2×((1)÷(2))³=(41)÷(4)', 'the curves meet']),
     ('y=x² and y=x+3 at x=2: no', form(PRO, 8, 'x²', 'x+3', '2'), ['do not meet'], []),
     ('Jun23 P2 Q2a', form(REC, '35', 'U+7cos(frac{Npi}{2})-5*(-1)^{N}', 0, None, 0), ['40'], ['u₂=35+7cos']),
-    ('Jun23 P1 Q11b', form('exponential model', 1, 2, 1, '0', '3', '10', '2.79', None, None, '24', None, None, 1), ['a=1000', 'b=0.953', 'y=313'], ['each time x goes up by 1', 'extrapolation']),
-    ('ln P line through (0,2) and (5,4), P=Ae^kt', form('exponential model', 0, 2, 0, '0', '2', '5', '4', None, None, None, None, None, 1), ['A=7.39', 'k=0.4'], []),
+    ('Jun23 P1 Q11b', form('exponential model', 1, 2, 1, '0', '3', '10', '2.79', None, None, '24', None, None, None, 1), ['a=1000', 'b=0.953', 'y=313'], ['each time x goes up by 1', 'extrapolation']),
+    ('ln P line through (0,2) and (5,4), P=Ae^kt', form('exponential model', 0, 2, 0, '0', '2', '5', '4', None, None, None, None, None, None, 1), ['A=7.39', 'k=0.4'], []),
     ('Jun23 P1 Q10a', form('centre radius', 'x²+Y²+6Kx-2KY+7=0', None, None, None, None, None, None, 0), ['(-3k,k)', '√(10k²-7)'], []),
-    ('Jun22 P2 Q7b', form('expansion', 'sqrt{4-9x}', '4', 'frac{1}{9}', None, None), ['1.7'], ['Every term after the first is negative', 'an overestimate', '9×(1)÷(9)']),
-    ('1/sqrt(4-9x) at 1/9: every term positive', form('expansion', 'frac{1}{sqrt{4-9x}}', '4', 'frac{1}{9}', None, None), [], ['Every term is positive', 'an underestimate']),
+    ('Jun22 P2 Q7b', form('expansion', 'sqrt{4-9x}', '4', 'frac{1}{9}', None, None, None), ['1.7'], ['Every term after the first is negative', 'an overestimate', '9×(1)÷(9)']),
+    ('1/sqrt(4-9x) at 1/9: every term positive', form('expansion', 'frac{1}{sqrt{4-9x}}', '4', 'frac{1}{9}', None, None, None), [], ['Every term is positive', 'an underestimate']),
     ]
 Qs = [q for q in Qs if ONLY.lower() in q[0].lower()]
 for (n, k, ans, wk), (a, w) in zip(Qs, par(lambda q: every(q[1]), Qs)):

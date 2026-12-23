@@ -1,6 +1,6 @@
 # edx-calculus: Edexcel A-level trig, calculus, numerical methods and differential equations
 
-Branch `edx-calculus`, on main f22d3dd1 (v200snap). Papers used: 9MA0/01 and /02 of Jun22, Jun23, Jun24, and Jun23 9MA0/31 6(d), 6(e).
+Branch `edx-calculus`, on edx-algebra 12b7125b (letter fix, statistics, mechanics, algebra); written on main f22d3dd1 first. Papers used: 9MA0/01 and /02 of Jun22, Jun23, Jun24, and Jun23 9MA0/31 6(d), 6(e).
 Nothing pushed, nothing put on a calculator. No exam text or scheme is in the branch.
 
 **Of the 145 marks lost here, 124 are won back** (replayed in the simulator and marked against the schemes by the same person who
@@ -93,10 +93,15 @@ Keys: HOME, CATALOG, the form's name, then the fields named. The exact keys of m
 | jun24-p2 | 10(a) | 4 | 4 | Parametric Curve, At x 4, At y 2 -> t=-1, y=-3x/4+5 |  |
 
 ## 3. What changes for AQA too
-- integrate() with letters, and of 1/(2x squared+x-1) and its like: were errors.
-- First principles of sin and cos: was an error. dsolve() with T and no x: was a wrong answer.
-- Trapezium Rule with letters: was an error. Show That of ln of a product: was "Cannot Reach Form".
-- A times sign is printed before a number that was run into the one before it.
+Every one was an error, a refusal or a wrong answer in edx-algebra's build:
+- integrate(f, x, a, b) with a letter in f gives the exact answer (Kx from 0 to 2: 2K; "For letters that are positive" is said
+  when it needs that). It was "Type a number, not the letter K", and still is where the letter decides whether the area exists:
+  1/(x-K), root(K-x), x^N from 0.
+- integrate() of 1/(2x squared+x-1) and its like, with and without limits. Was "No exact integral".
+- firstp() of sin and cos (and k sin(ax+b)), and the First Principles form with them. Was an error.
+- dsolve() with T and no x solves in T, and says so. Was a wrong answer: dY/dT=T gave Y=Tx+C.
+- Trapezium with letters among a table's y values. Was refused.
+- Show That from a product with e to a line with ln x. Was "Cannot Reach Form".
 Everything else is for Edexcel only.
 
 ## 4. Search words wanted (homesearch.c was not touched)
@@ -123,18 +128,21 @@ Everything else is for Edexcel only.
 7. The staircase diagram is described, not drawn.
 
 ## 6. Checks
-- AQA against main: 308 typed commands (diff, integrate, statpts, tangent, newton, showthat, trigsolve, dsolve and others; Rad and
-  Degree), 0 differ in answer or Working.
-- `v110edexceltest`: four of its replays have one more empty field to pass (the Tangent, Implicit, Partial Fractions and
-  Exponential Model forms grew). What they check is the same.
-- Add-in: 2,359,784 bytes on main (v200snap's own report), 2,433,972 here (+74,188). No new warnings, simulator and add-in.
-- Every suite, on f22d3dd1: the script says **FAIL for one, v200snaptest, 26 of 52**. Its 26 misses all read "emu: not run":
-  they need Go, the emulator and flash images that are not on this PC, and there is no result of main here to compare with
-  (main's checkout is older than that suite). Its other 26 pass. No other suite is worse than main. 30 suites are short of
-  the baseline exactly as main is on this PC, for the same reason: fndisttest mattest nov3fix1test ez2test theme2test
-  v1giactest v1pwrtest v1mergetest v1hookstest v1graphtest v1hwtest onbtest v1insttest v101boottest v101settest v101darktest
-  v101tlbtest v101insttest v101crashtest v110slidertest v103powertest v110searchtest v110filestest v110idletest
-  v110colourtest v1g3dtest v101pythontest v200langtest v200boottest v200countrytest.
-- The AQA comparison was made on d418fde3, before the last rebase; the suites were run after it.
-- letter-guard was not in main yet: one more rebase is needed when it is.
-Speed was not measured.
+- AQA against the edx-algebra build: 456 typed commands (Rad and Degree) and 368 screens of the Solve a Question forms. Only what
+  section 3 lists differs.
+- `lettertest`: a case for every number field of the fourteen forms here. It found four letters read silently, now fixed: At y (with
+  At x) in Parametric Curve, From and To beside Root to show, Its greatest is, and Value at t. In its recorded screens no AQA
+  line changed; the Edexcel ones that did are Fixed-Point, Binomial (cis), Trig Equation and Arc and Sector, and the forms here.
+- Replays that pass over one more empty field: four in `v110edexceltest`, four in `edxalgebratest` (Exponential Model, Binomial Expansion).
+  What they check is the same.
+- Add-in: 2,517,656 bytes on edx-algebra, 2,590,252 here (+72,596). No new warnings, simulator and add-in.
+Speed was not measured. No run of every suite on this base.
+
+## 7. Put on top of the other areas
+- The first fifteen commits are regrouped into three; the tag pre-stack-calc keeps the originals.
+- One Edexcel switch: algebra's `cas_edx()`. This branch's own variable is gone.
+- Exponential Model, From: has algebra's "Points on the log graph" third and "Start value and rate" fourth. AQA's form has its two.
+- The times sign before a number is algebra's; only a decimal's is added here.
+- Partial Fractions and By Substitution carry a letter in their number fields; in the other forms a letter in one is refused, or its
+  stored value is used and shown. Area, Implicit, Rates, Root and the binomial integral refuse a stored one too, as on AQA.
+- Trapezium: the letter fix refused letters in y values; they are carried now.

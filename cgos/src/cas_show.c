@@ -259,7 +259,7 @@ static void put_pow(cx b, cx e)
             return;
         }
     }
-    bool in = cas_edx && c_type(b) == C_FN && c_type(c_arg(b, 0)) != C_SYM && (c_kind(b) == F_SIN || c_kind(b) == F_COS || c_kind(b) == F_TAN);
+    bool in = cas_edx && cas_edx() && c_type(b) == C_FN && c_type(c_arg(b, 0)) != C_SYM && (c_kind(b) == F_SIN || c_kind(b) == F_COS || c_kind(b) == F_TAN);
     if(plain_base(b) && !in) show(b);
     else { str("("); show(b); str(")"); }
     m2_insert_template(C, IT_POW);
@@ -308,7 +308,7 @@ static void put_recip_one(char const *name, uint16_t tok, cx u, int pw)
 {
     if(!pw) return;
     /* EDXCALC: the square on the function, not on the angle: (sec(x/2)) squared (Edexcel's 9MA0/01 Jun24 Q3b: "M1A0") */
-    bool in = pw > 1 && cas_edx && c_type(u) != C_SYM;
+    bool in = pw > 1 && cas_edx && cas_edx() && c_type(u) != C_SYM;
     if(in) str("(");
     if(tok) m2_insert_char(C, tok);
     else str(name);
@@ -421,8 +421,8 @@ static void put_product_rt(int64_t k, cx *f, int n, recip_t const *rt, int nrt)
         if(r == 5) put_recips(rt, nrt);
         for(int i = 0; i < n; i++)
             if(f[i] && rank(f[i]) == r) {
-                /* EDXCALC: 8×4 as substituted, not 84 */
-                if((c_type(f[i]) == C_NUM || c_type(f[i]) == C_FLT) && k != 1) str("\xa9");
+                /* EDXCALC: 8×4.5 as substituted, not 84.5 (a fraction or whole number: above) */
+                if(c_type(f[i]) == C_FLT && k != 1) str("\xa9");
                 put_factor(f[i]);
             }
     }

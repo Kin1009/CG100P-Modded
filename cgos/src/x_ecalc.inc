@@ -354,7 +354,7 @@ static bool e_stat(A, uint8_t const *ch)
     /* a letter from the turning point given: dy/dx = 0 there */
     int k = e_other(D, v);
     if(a[4][0]) {
-        cx X0 = parse(a[4], 4, &ok);
+        cx X0 = parse_num(a[4], 4, &ok);
         if(!ok) return false;
         if(k < 0) return fail("Math ERROR", "No other letter in it to find", 4);
         cx E = cas_simplify(cas_subst(D, v, X0)), sol = cas_solve(eq0(E), k);
@@ -679,7 +679,7 @@ static bool e_tangent(A, uint8_t const *ch)
         if(!D) return e_title ? false : fail("Math ERROR", NULL, 0);
         F = parse(a[0], 0, &ok);
     }
-    cx X0 = parse(a[1], 1, &ok), y = given ? parse(a[2], 2, &ok) : 0;
+    cx X0 = parse_num(a[1], 1, &ok), y = given ? parse_num(a[2], 2, &ok) : 0;
     if(!ok) return false;
     int k = e_other(D, v);
     if(k >= 0 && !given && !isfinite(cas_eval(cas_simplify(cas_subst(D, v, X0)), NULL))) k = k;       /* (letters are kept) */
@@ -761,7 +761,7 @@ static bool e_area(A, uint8_t const *ch)
         /* From, To typed where the curve and the line do not meet: said, not left to look like the whole answer */
         if(ch[1] == 1 && a[4][0]) {
             if(!cas_ready()) return true;
-            F1 = parse(a[0], 0, &ok); G = parse(a[2], 2, &ok); L = parse(a[4], 4, &ok); H = parse(a[5], 5, &ok);
+            F1 = parse(a[0], 0, &ok); G = parse(a[2], 2, &ok); L = parse_num(a[4], 4, &ok); H = parse_num(a[5], 5, &ok);
             if(!ok) return false;
             cx d = c_sub(F1, G);
             double dl = at(d, S_X, cas_eval(L, NULL)), dh = at(d, S_X, cas_eval(H, NULL));
@@ -781,7 +781,7 @@ static bool e_area(A, uint8_t const *ch)
     if(!cas_ready()) return false;
     bool ok = true;
     cx f = parse(a[0], 0, &ok), g1 = parse(a[2], 2, &ok), g2 = parse(a[3], 3, &ok);
-    cx L = a[4][0] ? parse(a[4], 4, &ok) : 0, H = a[5][0] ? parse(a[5], 5, &ok) : 0;
+    cx L = a[4][0] ? parse_num(a[4], 4, &ok) : 0, H = a[5][0] ? parse_num(a[5], 5, &ok) : 0;
     if(!ok) return false;
     cx mt = cas_solve(c_rel(R_EQ, g1, g2), S_X);
     if(cas_error || !mt || c_type(mt) != C_LIST || c_n(mt) != 1) return fail("Math ERROR", "The two lines do not meet once", 3);
@@ -1082,8 +1082,8 @@ static bool e_param(A, uint8_t const *ch)
     char const *tn = vname(v);
     char t[120];
     if(a[2][0] || a[3][0] || a[4][0]) {
-        cx T0, x1 = a[3][0] ? parse(a[3], 3, &ok) : 0, y1 = a[4][0] ? parse(a[4], 4, &ok) : 0;
-        if(a[2][0]) T0 = parse(a[2], 2, &ok);
+        cx T0, x1 = a[3][0] ? parse_num(a[3], 3, &ok) : 0, y1 = a[4][0] ? parse_num(a[4], 4, &ok) : 0;
+        if(a[2][0]) T0 = parse_num(a[2], 2, &ok);
         else if(!ok) return false;
         else T0 = x1 ? t_of(X, x1, Y, y1, v, lo, hi, 3) : t_of(Y, y1, 0, 0, v, lo, hi, 4);
         if(!ok || !T0) return false;
@@ -1109,7 +1109,7 @@ static bool e_param(A, uint8_t const *ch)
     }
     if(!a[7][0] != !a[8][0]) return fail("Missing Value", "Area: fill in both x values", a[7][0] ? 8 : 7);
     if(a[7][0]) {
-        cx xa = parse(a[7], 7, &ok), xb = parse(a[8], 8, &ok);
+        cx xa = parse_num(a[7], 7, &ok), xb = parse_num(a[8], 8, &ok);
         if(!ok) return false;
         cx ta = t_of(X, xa, 0, 0, v, lo, hi, 7);
         if(!ta) return false;
@@ -1177,7 +1177,7 @@ static bool e_binom(A)
     if(a[2][0]) next_part();
     if(!cas_ready()) return false;
     bool ok = true;
-    cx E = parse(binom_ex, 0, &ok), T = a[5][0] ? parse(a[5], 5, &ok) : c_int(1), L = parse(a[3], 3, &ok), H = parse(a[4], 4, &ok);
+    cx E = parse(binom_ex, 0, &ok), T = a[5][0] ? parse(a[5], 5, &ok) : c_int(1), L = parse_num(a[3], 3, &ok), H = parse_num(a[4], 4, &ok);
     if(!ok) return false;
     cx g = cas_expand(c_mul(T, E));
     bool asc = cas_show_ascending;
@@ -1369,7 +1369,7 @@ static bool dp_ends(char const *s, char *lo, char *hi, int size, int *dp)
 {
     char const *d = strchr(s, '.');
     double v;
-    if(!d || strlen(d + 1) > 8 || !ev_value(s, &v)) return false;
+    if(!d || strlen(d + 1) > 8 || lt_value(s, &v) != LT_OK) return false;
     *dp = (int)strlen(d + 1);
     double h = 0.5 * pow(10, -*dp);
     char f[12];
@@ -1389,6 +1389,8 @@ static bool e_root(A, uint8_t const *ch)
     char t[120];
     if(a[3][0]) {
         int dp = 0;
+        double v;                                   /* (its own interval is used: From and To only have to be numbers) */
+        for(int i = 1; i < 3; i++) if(a[i][0] && !value_of(a[i], &v, i, "A number")) return false;
         if(!dp_ends(a[3], b[1], b[2], sizeof b[1], &dp)) return fail("Math ERROR", "Root to show: with its decimals, 0.432", 3);
         snprintf(t, sizeof t, "%s to %d d.p.: between %s and %s", a[3], dp, b[1], b[2]);
         line(t, false);
@@ -1472,7 +1474,7 @@ static bool e_rates(A, uint8_t const *ch)
     cx D = e_diff(a[0], &v, "dy/dx=");
     if(!D) return e_title ? false : fail("Math ERROR", NULL, 0);
     bool ok = true;
-    cx X0 = parse(a[3], 3, &ok);
+    cx X0 = parse_num(a[3], 3, &ok);
     if(!ok) return false;
     cx r = cas_simplify(cas_subst(D, v, X0));
     double d = cas_eval(r, NULL);
@@ -1852,7 +1854,7 @@ static bool e_rform(A, uint8_t const *ch)
     cx M = 0;
     if(L >= 0) {
         if(!a[3][0]) return fail("Missing Value", "A letter in it: fill in Its greatest is", 3);
-        M = parse(a[3], 3, &ok);
+        M = parse_num(a[3], 3, &ok);
         if(!ok) return false;
         /* linear in the letter, and in the expression: F = p + r E */
         cx F0 = cas_subst(Fr, L, c_int(0)), F1 = cas_subst(Fr, L, c_int(1));
@@ -1906,7 +1908,7 @@ static bool e_rform(A, uint8_t const *ch)
     WK(t, k);
     take();
     if(a[5][0]) {
-        cx T = parse(a[5], 5, &ok);
+        cx T = parse_num(a[5], 5, &ok);
         if(!ok) return false;
         next_part();
         double tv = cas_eval(T, NULL), yv = at(Fr, S_X, kv * tv + pv);
@@ -2168,7 +2170,7 @@ static bool e_de(A, uint8_t const *ch)
     if(!cas_ready()) return false;
     bool ok = true;
     cx f = parse(a[1], 1, &ok), v[9];
-    for(int i = 2; i < 9; i++) v[i] = a[i][0] ? parse(a[i], i, &ok) : 0;
+    for(int i = 2; i < 9; i++) v[i] = a[i][0] ? parse_num(a[i], i, &ok) : 0;
     if(!ok) return false;
     int ds = de_sym(dl), is = de_sym(il);
     f = cas_subst(cas_subst(f, ds, c_sym(S_K1)), is, c_sym(S_K2));
@@ -2440,7 +2442,7 @@ static bool e_sector(A)
     if(!t_mech(a, 16, map_arc, 7)) return false;
     double th, s, r;
     char t[160], n1[40], n2[40], n3[40];
-    bool gt = a[1][0] && ev_value(a[1], &th), gs = a[2][0] && ev_value(a[2], &s), gr = a[0][0] && ev_value(a[0], &r);
+    bool gt = a[1][0] && lt_value(a[1], &th) == LT_OK, gs = a[2][0] && lt_value(a[2], &s) == LT_OK, gr = a[0][0] && lt_value(a[0], &r) == LT_OK;
     if((gt && gs) || (gr && gs)) {
         double by = gt ? th : r;
         if(!(by > 0)) return true;
