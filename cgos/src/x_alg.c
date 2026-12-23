@@ -137,11 +137,6 @@ static bool point_any(char const *s, int f, cx *x, cx *y)      /* letters too: (
     *y = *x ? rd(p[1], f) : 0;
     return *x && *y;
 }
-static bool point(char const *s, int f, cx *x, cx *y)
-{
-    if(!point_any(s, f, x, y)) return false;
-    return number(*x) && number(*y) ? true : no("Type the point as (x,y)", f);
-}
 static int only_letter(cx e, int const *not, int n)     /* the one letter of e besides not[]; -1 none, -2 more */
 {
     int k = -1;
