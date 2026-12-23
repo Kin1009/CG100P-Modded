@@ -1432,7 +1432,7 @@ static void vdirect(cx const *v)
     if(!(hypot(x, y) > 0)) return;
     double an1 = atan2(y, x) * 180 / DM_PI, b = fmod(450 - an1, 360);
     if(x != 0 && y != 0) sy("Angle with %si: tan\xe5\xca(%s" DIV "%s)=%s" DEG " %s", x < 0 ? "-" : "", g5(fabs(y)), g5(fabs(x)), g5(atan2(fabs(y), fabs(x)) * 180 / DM_PI), y > 0 ? "above" : "below");
-    sy("Bearing (i east, j north): %s%s" DEG, b < 9.95 ? "00" : b < 99.95 ? "0" : "", g5(b));
+    sy("Bearing (i east, j north): %s%s" DEG, brg0(g5(b)), g5(b));
 }
 static bool t_vmove(A)
 {
@@ -1670,6 +1670,8 @@ static bool t_strings(A, uint8_t const *ch)
     if(got < 0) return true;
     next_part();
     double T2 = got == 3 ? v[3] : got == 2 ? v[2] / k : (got == 1 ? v[1] : v[0] * 9.8) / (k * s1 + s2), T1 = k * T2, W = T1 * s1 + T2 * s2;
+    static char const nm[4][8] = { "Mass", "Weight", "T" S1, "T" S2 };
+    for(int i = got + 1; i < 4; i++) if(a[MS + i][0] && !agree(a, MS + i, nm[i], v[i], i == 1 ? W : i == 2 ? T1 : T2)) return false;
     head("Up: the pulls hold the weight");
     sy("T" S1 "sin %s" DEG "+T" S2 "sin %s" DEG "=mg", g5(th[0]), g5(th[1]));
     if(got >= 2) {

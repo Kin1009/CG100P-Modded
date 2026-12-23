@@ -11,6 +11,9 @@ nt = lambda v, b: ask('normal hypothesis', 'Normal Hypothesis', 7, v, (), b)
 mom = lambda v, b: ask(*MOM, v, (), b)
 pul = lambda v, b: ask('pulley', 'Connected Particles', 14, v, (N,) * 2 * b, b)
 sd = lambda v, b: ask('outliers', 'Mean, SD, Outliers', 14, v, (N,) * 4 * b, b)
+br = lambda c: ask('binomial hypothesis', 'Binomial Hypothesis', 5, ['20', '0.3', 2, '5', N], (c,), 1)
+st = lambda v, b: ask('two strings', 'Hanging', 9, [N] + v, (), b)
+def keys(t): return ['HOME', 'CATALOG'] + [k for x in t.split() for k in [x.split('*')[0]] * int((x + '*1').split('*')[1])]
 S, E, AE = (0,), (1,), (1, 0)
 # (name, boards, keys of a board, what answers and Working hold, what they don't)
 CASES = [
@@ -61,6 +64,13 @@ CASES = [
     ('aim 95', E, lambda b: ask('normal given that', 'Normal Distribution', 13, ['50', '4', N, '56'], (N, N, '95'), b), ['unlikely to meet'], []),
     ('percentile 0.9', E, lambda b: ask('interpolation', 'Mean, SD, Outliers', 14, [N, '4,10,16,5'], ('0,10,20,30,50', '0.9', N, N), b), ['Percentile: 1 to 99'], []),
     ('histogram: bars 26, total 50', E, lambda b: ask('histogram', 'Histogram', 19, ['0', '4', '5', '2', '8'] + [N] * 8 + ['50', 0], (), b), ['Bars: 26, Total: 50'], []),
+    # SciPy: B(20,0.3): P(X<=1)=0.0076, P(X<=2)=0.0355, P(X>=11)=0.0171, P(X>=10)=0.0480
+    ('critical region, each tail closest to 2.5%', E, lambda b: br(1), ['CR: X≤2 or X≥11', 'Level=0.05263', 'P(X≤1)=0.007637, not as close', 'P(X≥10)=0.04796, not as close', 'As close as possible to 2.5%'], ['too big']),
+    ('... not over it', E, lambda b: br(0), ['CR: X≤1 or X≥11', 'too big'], ['as close']),
+    ('y=ax^n, raw points as log points', E, lambda b: keys('SQUARE PLUS 4 9 8 SQUARE 8 DIV COS XTT RPAR DOT 7 9 POW SQUARE RPAR EXE OK DOWN*2 OK DOWN OK DOWN*2 OK DOWN OK DOWN OK DOWN 2 EXE 1 2 EXE 5 EXE 7 0 EXE DOWN*9 EXE'), ['all but 0'], ['a=0 ']),
+    ('two strings: T1 clashes', AE, lambda b: st(['30', '60', N, '2', N, '5'], b), ['T₁=5 typed', 'give 9.8'], []),
+    ('two strings: T1 agrees', AE, lambda b: st(['30', '60', N, '2', N, '9.8'], b), ['T₂=17.0|T₂=16.97'], ['typed']),
+    ('the bearing 045', E, lambda b: keys('EXP 9 6 SQRT SQUARE MUL DOT XTT MUL DOT 2 SQUARE SQRT DIV 9 6 MUL EXE 3 EXE 4 EXE 2 EXE 1 EXE DOWN*10 EXE'), ['=045°'], ['=45° Bearing']),
     ('approximation, n=10', E, lambda b: ask('normal approximation', 'Normal Approximation', 5, ['10', '0.5', 0, '5'], (), b), ['not over 5: a poor fit'], ['n is large']),
 ]
 J = [(n, b, f(b), ans, bad) for n, bs, f, ans, bad in CASES for b in bs]

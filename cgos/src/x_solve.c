@@ -1529,9 +1529,10 @@ static void keep_fraction(char const *p)
 
 /* no x: the critical region alone, before a sample is seen (9MA0/31 Jun22 Q4, Jun24 Q4: hypotheses, each tail's
    probability, the actual significance level) */
-static bool t_bregion(A, int h, double lv)
+static bool t_bregion(A, int h, double lv, bool near)
 {
     double n, p, *work;
+    int ol = 1, oh = -1;                            /* where the other one is */
     if(!value_of(a[0], &n, 0, "n: a whole number") || !value_of(a[1], &p, 1, "p: 0 to 1")) return false;
     if(!(n >= 1 && n == floor(n) && n <= BINOM_MAXN)) return fail("Range ERROR", "n: a whole number, up to 2000", 0);
     if(!(p > 0 && p < 1)) return fail("Range ERROR", "p: between 0 and 1", 1);
@@ -1543,6 +1544,13 @@ static bool t_bregion(A, int h, double lv)
     free(work);
     if(!bad) return fail("Math ERROR", NULL, -1);
     char t[160], ps[40], ns[24], v[40], ls[24], cr[60] = "";
+    char const *big = "too big";
+    if(near) {                                      /* "as close as possible to": the next one in when it is nearer; the other is shown */
+        double L = h == 2 ? lv / 2 : lv, x;
+        big = "not as close";
+        if(r.lo_next - L < L - r.lo_sig) { x = r.lo_sig; r.lo_sig = r.lo_next; r.lo_next = x; r.lo_c++; ol = -1; }
+        if(r.hi_next - L < L - r.hi_sig) { x = r.hi_sig; r.hi_sig = r.hi_next; r.hi_next = x; r.hi_c--; oh = 1; }
+    }
     num(n, 10, ns, sizeof ns); num(p, 10, ps, sizeof ps);
     if(strchr(a[1], '/') && strlen(a[1]) < sizeof ps) {
         int j = 0;
@@ -1556,15 +1564,15 @@ static bool t_bregion(A, int h, double lv)
     next_part();
     head("Critical region");
     snprintf(t, sizeof t, "X~B(%s, %s)", ns, ps); line(t, false);
-    snprintf(t, sizeof t, h == 2 ? "At most %s%% in each tail" : "At most %s%%", ls); line(t, false);
+    snprintf(t, sizeof t, near ? h == 2 ? "As close as possible to %s%% in each tail" : "As close as possible to %s%%" : h == 2 ? "At most %s%% in each tail" : "At most %s%%", ls); line(t, false);
     bool lo = h != 1 && r.lo_c >= 0, hi = h != 0 && r.hi_c <= (int)n;
     if(h != 1) {
         if(lo) { num(r.lo_sig, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" LE "%d)=%s", r.lo_c, v); line(t, false); answer_text(plab(t)); }
-        num(r.lo_next, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" LE "%d)=%s, too big", r.lo_c + 1, v); line(t, false);
+        if(r.lo_c + ol >= 0) { num(r.lo_next, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" LE "%d)=%s, %s", r.lo_c + ol, v, big); line(t, false); }
     }
     if(h != 0) {
         if(hi) { num(r.hi_sig, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" GE "%d)=%s", r.hi_c, v); line(t, false); answer_text(plab(t)); }
-        num(r.hi_next, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" GE "%d)=%s, too big", r.hi_c - 1, v); line(t, false);
+        if(r.hi_c + oh <= n) { num(r.hi_next, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" GE "%d)=%s, %s", r.hi_c + oh, v, big); line(t, false); }
     }
     if(!lo && !hi) snprintf(cr, sizeof cr, "none: no x is rare enough");
     else {
@@ -1596,7 +1604,8 @@ static bool t_btest(A, uint8_t const *ch)
     if(board()->edx) {
         double v;
         for(int i = 0; i < 5; i++) if(i != 2 && a[i][0] && !value_of(a[i], &v, i, "A number")) return false;
-        if(!a[4][0]) return t_bregion(a, ch[2] < 3 ? ch[2] : 0, lv);
+        if(!a[4][0]) return t_bregion(a, ch[2] < 3 ? ch[2] : 0, lv, ch[5] == 1);
+        if(ch[5]) return fail("Too Many Values", "Closest: leave x empty, then see\nif x is in the region", 4);
     }
     char c[400], l[32];
     snprintf(l, sizeof l, "%.10g", lv);
@@ -2476,6 +2485,8 @@ static bool acc_exact(double v)
     double k = v * (fabs(v) < 1 ? 1000 : fabs(v) < 10 ? 100 : fabs(v) < 100 ? 10 : 1);
     return fabs(k - round(k)) < 1e-9 * (1 + fabs(k));
 }
+/* a bearing's three figures: 45 is 045 */
+char const *brg0(char const *s) { size_t k = strcspn(s, "."); return k < 3 ? "00" + k - 1 : ""; }
 void fmt_acc(double v, char *out, int size)
 {
     if(xs_acc <= 0 || xs_acc > 9 || !isfinite(v) || acc_exact(v)) { num(v, 10, out, size); return; }
@@ -2498,6 +2509,7 @@ void fmt_acc(double v, char *out, int size)
         snprintf(out, size, f, v);
     }
     else { double p = pow(10, -d); snprintf(out, size, "%.0f", round(v / p) * p); }
+    if(strtod(out, NULL) == 0 && fabs(v) >= 1e-12) { num(v, 3, out, size); return; }    /* (never 0 for what isn't) */
     if(out[0] == '-' && strtod(out, NULL) == 0) memmove(out, out + 1, strlen(out));
     for(char *p = out; *p; p++) if(*p == '-') *p = '\x87';
 }
@@ -3712,6 +3724,7 @@ have_line:
     num(grad, 10, g1, sizeof g1);
     num(icpt, 10, i1, sizeof i1);
     double Av = ten ? pow(10, icpt) : exp(icpt), Bv = m == 1 ? (ten ? pow(10, grad) : exp(grad)) : grad;
+    if(Av < 1e-12 || (m == 1 && Bv < 1e-12)) return fail("Math ERROR", "A constant is all but 0: check\nFrom and the points", board()->edx ? 1 : 3);
     fmt_acc(Av, A1, sizeof A1);
     fmt_acc(Bv, B1, sizeof B1);
     if(pct) {

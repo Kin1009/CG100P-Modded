@@ -385,7 +385,7 @@ static void direction_lines(double x, double y, char const *what)
     }
     line(t, false);
     answer_text(plab(t));
-    snprintf(t, sizeof t, "Bearing (j is north)=%s" DEG, bn);
+    snprintf(t, sizeof t, "Bearing (j is north)=%s%s" DEG, brg0(bn), bn);
     line(t, false);
     answer_text(plab(t));
 }
@@ -409,11 +409,11 @@ static cx direction_eq(int kind, cx x, cx y, cx p, cx q, char const *nm)
         }
         else { p = c_flt(sin(be * DM_PI / 180)); q = c_flt(cos(be * DM_PI / 180)); }
         if(!c_is(q, 0) && !c_is(p, 0)) {
-            snprintf(t, sizeof t, "Bearing %s" DEG ": tan %s" DEG "=i part" DIV "j part", n, n);
+            snprintf(t, sizeof t, "Bearing %s%s" DEG ": tan %s" DEG "=i part" DIV "j part", brg0(n), n, n);
             line(t, false);
             W("\x06" "0 = \x01\x06" "1\x02\x06" "2\x03", simp(c_div(p, q)), x, y);
         }
-        else { snprintf(t, sizeof t, "Bearing %s" DEG ": the %s part is 0", n, c_is(q, 0) ? "j" : "i"); line(t, false); }
+        else { snprintf(t, sizeof t, "Bearing %s%s" DEG ": the %s part is 0", brg0(n), n, c_is(q, 0) ? "j" : "i"); line(t, false); }
     }
     else {
         if(c_is(p, 0) && c_is(q, 0)) { fail("Missing Value", "Fill in the direction's i, j", -1); return 0; }
