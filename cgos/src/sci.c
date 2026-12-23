@@ -14,6 +14,7 @@
 #include "catalog.h"
 #include "eqapp.h"
 #include "eval.h"
+#include "letters.h"
 #include "printed.h"
 #include <ctype.h>
 #include <math.h>
@@ -1148,6 +1149,7 @@ static void cell_text(int r, int c, char *t, int size)
 static int col_x(int c)
 {
     int x0 = F->grid->names ? 118 : 0;
+    for(int r = 0; F->grid->names && r < F->grid->rows; r++) { int w = os_text_width(OSF_MENU, F->grid->names[r]) + 10; if(w > x0) x0 = w; }
     return x0 + (list_end(true) - x0) * c / grid_cols();
 }
 
@@ -1458,13 +1460,17 @@ void sci_axes(double x0, double x1, double y0, double y1, char const *xn, char c
     os_clear();
     db_status(F->name);
     int b = at_bottom(GY1), r = at_right(380);
-    eq_bar(GX0 - 1, 30, GX0, b, OS_BLACK);
+    if(!xn) return;
+    char const *t;
+    if(yn) {
+        eq_bar(GX0 - 1, 30, GX0, b, OS_BLACK);
+        t = sci_n(y1, 0);
+        eq_put(GX0 - 6 - os_text_width(OSF_MENU, t), 28, OSF_MENU, OS_BLACK, t);
+        t = sci_n(y0, 0);
+        eq_put(GX0 - 6 - os_text_width(OSF_MENU, t), b - 10, OSF_MENU, OS_BLACK, t);
+        eq_put(4, 46, OSF_MENU, EQ_BLUE, yn);
+    }
     eq_bar(GX0 - 1, b, r, b + 1, OS_BLACK);
-    char const *t = sci_n(y1, 0);
-    eq_put(GX0 - 6 - os_text_width(OSF_MENU, t), 28, OSF_MENU, OS_BLACK, t);
-    t = sci_n(y0, 0);
-    eq_put(GX0 - 6 - os_text_width(OSF_MENU, t), b - 10, OSF_MENU, OS_BLACK, t);
-    eq_put(4, 46, OSF_MENU, EQ_BLUE, yn);
     t = sci_n(x1, 0);
     eq_put(r - os_text_width(OSF_MENU, t), b + 4, OSF_MENU, OS_BLACK, t);
     t = sci_n(x0, 0);
@@ -1481,6 +1487,11 @@ void sci_plot(double x0, double y0, double x1, double y1, uint16_t c)
     }
 }
 void sci_dot(double x, double y, uint16_t c) { int a = px_x(x), b = px_y(y); eq_bar(a - 2, b - 2, a + 2, b + 2, c); }
+void sci_tick(double x, double y)
+{
+    if(!isnan(x)) { int a = px_x(x), b = at_bottom(GY1); char const *t = sci_n(x, 0); eq_bar(a, b + 1, a, b + 4, OS_BLACK); eq_put(a - os_text_width(OSF_MENU, t) / 2, b + 4, OSF_MENU, OS_BLACK, t); }
+    if(!isnan(y)) { int b = px_y(y); char const *t = sci_n(y, 0); eq_bar(GX0 - 5, b, GX0 - 1, b, OS_BLACK); eq_put(GX0 - 8 - os_text_width(OSF_MENU, t), b - 9, OSF_MENU, OS_BLACK, t); }
+}
 void sci_note_at(double x, double y, char const *s) { eq_put(px_x(x) + 6, px_y(y) - 8, OSF_MENU, OS_BLACK, s); }
 
 //--- Typing -----------------------------------------------------------------------------------------------
@@ -1666,6 +1677,9 @@ static int enter_number(char *txt, double *v, uint8_t *sf, int first)
         pn_close(e);
         m2_to_ascii(e, a, sizeof a);
         if(before[0] && !strcmp(a, before)) { rc = E_DONE; break; }
+        double lv;
+        lt_begin();
+        if(lt_value(a, &lv) == LT_LETTER) { eq_error(LT_TITLE, LT_WHY, draw_form); continue; }      /* never a 0 in silence */
         value_t keep = ev_ans;
         expr_t *res = m2_new(NULL, 0, false);
         int r = ev_line(a, res);
@@ -1680,7 +1694,7 @@ static int enter_number(char *txt, double *v, uint8_t *sf, int first)
         else {
             char t[64];
             m2_to_linear(e, t, sizeof t);
-            if(strlen(t) < 14 && !strpbrk(t, "E")) strcpy(txt, t); else snprintf(txt, SCI_TXT, "%.8g", d);
+            if(strlen(t) < 14 && !strpbrk(t, "E") && !lt_note()[0]) strcpy(txt, t); else snprintf(txt, SCI_TXT, "%.8g", d);
             *sf = (uint8_t)sig_expr(a);
         }
         rc = E_DONE;

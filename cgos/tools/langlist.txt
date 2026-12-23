@@ -57,7 +57,7 @@ Working	wraps	91	cas_eqw.c:421	Power law:
 Working	wraps	165	cas_eqw.c:447	Clear the fraction:
 Working	wraps	64	cas_eqw.c:543	Divide:
 Working	wraps	171	cas_eqw.c:605	Collect the x terms:
-Working	wraps	40	cas_eqw.c:667 sci_gcse_geo.inc:923 x_mech.c:1670	Then
+Working	wraps	40	cas_eqw.c:667 sci_gcse_geo.inc:923 sci_gcse_stat.inc:886 +1	Then
 Working	wraps	99	cas_eqw.c:668 cas_tools.c:1286 cas_tools.c:1286 +4	Multiply by
 Working	wraps	106	cas_eqw.c:678 cas_eqw.c:787	A cubic in U:
 Working	wraps	124	cas_eqw.c:678 cas_eqw.c:787	A quartic in U:
@@ -97,7 +97,7 @@ Working	wraps	268	cas_int.c:1424	F(x) has no finite limit as x\xe6\x9e\x7fS
 Working	wraps	278	cas_int.c:1424	F(x) has no finite limit as x\xe6\x9e\x87\x7fS
 Working	wraps	190	cas_int.c:1435	Integral of this part=
 Working	wraps	252	cas_int.c:1442	For letters that are positive
-Working	wraps	56	cas_int.c:1455 x_eqx_stats.h:14 x_eqx_stats.h:66 +1	Total=
+Working	wraps	56	cas_int.c:1455 sci_gcse_stat.inc:498 x_eqx_stats.h:14 +2	Total=
 Working	wraps	212	cas_int.c:1537	[F(x)] from \x060 to \x061 = \x062
 Working	wraps	117	cas_int.c:1728	Top - bottom:
 Working	wraps	205	cas_int.c:1949	u = \x060 rejected (\x061 > 0)
@@ -550,8 +550,8 @@ Working	wraps	300	gt_sketch.c:537	At (\x060, \x061): the tangent is upright
 Working	wraps	261	gt_sketch.c:557	Normal gradient = -1 \xb9 \x060 = \x061
 Working	wraps	79	letters.c:50 letters.c:56	 (stored)
 Working	wraps	150	letters.c:56	 (nothing stored)
-Working	wraps	84	stat.c:1648 stattests.c:546 x_solve.c:1337 +2	Reject H0
-Working	wraps	140	stat.c:1648 stattests.c:546 x_solve.c:1337 +2	Do not reject H0
+Working	wraps	84	stat.c:1649 stattests.c:546 x_solve.c:1337 +2	Reject H0
+Working	wraps	140	stat.c:1649 stattests.c:546 x_solve.c:1337 +2	Do not reject H0
 Working	wraps	180	x_alg.c:573	Solve them together:
 Working	wraps	119	x_alg.c:583	The equation:
 Working	wraps	104	x_alg.c:589	Factorised:
@@ -1053,7 +1053,7 @@ help	wraps	384	onboard.c:232	Plain Casio: [HOME] [TOOLS] [OK], then [HOME]
 help	wraps	353	onboard.c:233	Back: [TOOLS] on Casio's HOME, then [EXE]
 help	wraps	337	onboard.c:234	Leave CG100+, start it on Casio's HOME
 help	wraps	250	onboard.c:235	Practise on Casio's own apps
-help	wraps	896	sci.c:73	As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.|3 d.p.|Whole number|Standard form|Std form, 2 s.f.
+help	wraps	896	sci.c:74	As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.|3 d.p.|Whole number|Standard form|Std form, 2 s.f.
 help	wraps	731	sci_bio.c:349	Water moves by osmosis from the higher (less negative) water potential to the lower
 help	wraps	630	sci_bio.c:380	For the point of no change: put the concentrations in order, lowest first
 help	wraps	664	sci_bio.c:387	No change in mass: the solution and the tissue have the same water potential
@@ -1382,6 +1382,71 @@ help	wraps	1120	sci_gcse_num.inc:2179	reciprocal power powers indices index laws
 help	wraps	1184	sci_gcse_num.inc:2180	The reciprocal is the power -1: 8\xe5\xc5 has 8\xe5\xcc\xe5\xc5.|22\xe5\xc5 has base 2 and powers 3 and 5.|Too big for Calculate? The powers are enough here.
 help	wraps	1344	sci_gcse_num.inc:2181	convert units unit change metric cm2 m2 cm3 m3 litres ml km metres centimetres grams kilograms tonnes hours minutes seconds days same as wrong method
 help	wraps	1148	sci_gcse_num.inc:2182	Speeds, densities and pressures change their unit on their own forms.|An area changes twice, a volume three times: 1 m=10000 cm.
+help	wraps	1245	sci_gcse_stat.inc:104	All the same type|All of type A|All different types|At least one A|The Wanted column|At least one of each|Fewer A than B left|Even total (B is odd)
+help	wraps	623	sci_gcse_stat.inc:169	Only: at least one A, or two types and all the same or at least one of each
+help	wraps	619	sci_gcse_stat.inc:210	x counts things: a whole number more than 0 that leaves no type below 0
+help	wraps	573	sci_gcse_stat.inc:259	The ratio gives %s, ... of each type; type the total if you know it
+help	wraps	608	sci_gcse_stat.inc:475	There is a mistake: probabilities must add up to 1, these add up to %s
+help	wraps	585	sci_gcse_stat.inc:551	%s is not a whole number: as a count from %s trials it is impossible
+help	wraps	758	sci_gcse_stat.inc:576	More trials give a better, more reliable estimate: use the results with the most trials.
+help	wraps	518	sci_gcse_stat.inc:645	Call one part x, write the others with it and add them all up:
+help	wraps	642	sci_gcse_stat.inc:692	(not asked)|A|B|A and B|A or B|Not A|Not B|Only A|Only B|Exactly one|Neither
+help	wraps	497	sci_gcse_stat.inc:693	(anyone)|In A|In B|In A or B|Not in A|Not in B|In exactly one
+help	wraps	1190	sci_gcse_stat.inc:694	(not asked)|A|B|C|A and B|A and C|B and C|All three|A or B|A or C|B or C|A or B or C|Not A|Not B|Not C|Exactly one|Exactly two|At least two|None
+help	wraps	891	sci_gcse_stat.inc:695	(anyone)|In A|In B|In C|In A or B|In A or C|In B or C|In at least one|In at least two|Not in A|Not in B|Not in C
+help	wraps	647	sci_gcse_stat.inc:887	Exactly|More than|At least|Less than|At most|Even|Odd|The same|Different
+help	wraps	629	sci_gcse_stat.inc:1109	(Don't take the mean of the means: the groups can have different sizes.)
+help	wraps	534	sci_gcse_stat.inc:1239	An estimate: the exact values inside each class are not known
+help	wraps	820	sci_gcse_stat.inc:1240	If a few values are very big or small they pull the mean: then the median is the better average.
+help	wraps	701	sci_gcse_stat.inc:1317	Estimates, with straight lines between the points: a curve gives nearly the same
+help	wraps	599	sci_gcse_stat.inc:1379	The area shows the frequency. %s: area %s=%s is %s, so 1 of area is 
+help	wraps	611	sci_gcse_stat.inc:1433	Only the bars' areas are compared: the total of the class is not needed
+help	wraps	864	sci_gcse_stat.inc:1469	values|times|speeds|lengths|heights|distances|masses|scores|amounts|ages|prices|temperatures
+help	wraps	572	sci_gcse_stat.inc:1508	%sdraw lines at %s, %s and %s for the box, whiskers to %s and %s
+help	wraps	813	sci_gcse_stat.inc:1514	A quarter (25 %) of the data is in each part: half (50 %) is in the box, between the quartiles.
+help	wraps	584	sci_gcse_stat.inc:1524	Median: first %s, second %s. On average the %s in the first are %s
+help	wraps	702	sci_gcse_stat.inc:1529	%s: first %s, second %s. The %s in the %s are more consistent (less spread out)
+help	wraps	813	sci_gcse_stat.inc:1534	Say it with the question's own words: write the names of the two groups for first and second.
+help	wraps	555	sci_gcse_stat.inc:1650	The marked fraction is the same in the sample and in all of them:
+help	wraps	548	sci_gcse_stat.inc:1656	An estimate. Assumed: none born, died, came or left in between
+help	wraps	658	sci_gcse_stat.inc:1657	Assumed: the marks stay on, and the marked ones have mixed in with the rest
+help	wraps	894	sci_gcse_stat.inc:1701	Stratified: each group has the same share of the sample as of everyone; inside a group pick at random.
+help	wraps	3537	sci_gcse_stat.inc:1814	probability tree diagram picking counters picks pick balls beads sweets cards pens socks discs marbles colour colours bag box red blue green yellow same colour different colours takes take taken at random without replacement not replaced replaces replaced puts back two three second both at least one once each more than left ratio x n expression in terms of show that quadratic even odd sum students
+help	wraps	2977	sci_gcse_stat.inc:1815	Type A, B, C: one row for each colour. Total in the bag: only if the question gives it.|One red and two blue: write 1 and 2 under Wanted, then Find: The Wanted column.|x red counters: x lots 1. 2x+3: how many 3, x lots 2.|If the probability is given it finds x, with the quadratic.|Cards 1 to 9, total even: A how many are even, B how many are odd.
+help	wraps	1803	sci_gcse_stat.inc:1816	probability tree diagram branch branches independent events first second both happen at least one neither exactly one win wins lose late rain given that conditional complete the tree replaces passes fails
+help	wraps	2030	sci_gcse_stat.inc:1817	Along the branches multiply, between them add. Each pair of branches adds up to 1.|At least one is 1 - neither.|Leave P(second) if not empty when the first makes no difference (independent).|Counters from a bag: Picking Counters.
+help	wraps	1462	sci_gcse_stat.inc:1818	probabilities sum to 1 add up to 1 total missing probability x spinner biased dice outcomes expected number of times mistake wrong counters discs in the bag work out
+help	wraps	2149	sci_gcse_stat.inc:1819	One row for each outcome. 2x: x lots 2. 2x-0.1: probability -0.1, x lots 2.|Blue twice as likely as green: x lots 2 and 1. A ratio 5:4 of what is left: x lots 5 and 4.|24 yellow with probability 0.16: put yellow in row 1 and 24 in How many in row 1.
+help	wraps	2123	sci_gcse_stat.inc:1820	relative frequency probability estimate expected expect how many times trials spins spin rolls roll rolled dice coin flips spinner biased fair theoretical results table out of best estimate reliable experiment wins games land lands both times
+help	wraps	1892	sci_gcse_stat.inc:1821	Relative frequency = times it happened / trials.|Expected number = probability x trials.|More trials give a better estimate of the probability.|Fair: every outcome has the same chance, 1/6 for a dice, 1/2 for a coin.
+help	wraps	2067	sci_gcse_stat.inc:1822	venn diagram probability circles two three sets both neither only none all three use uses like likes study studies people students customers given that intersection union complement a or b a and b not independent complete the at random
+help	wraps	1743	sci_gcse_stat.inc:1823	\xd1 is and: in both. \xd2 is or: in one of them or in both. A' is not A.|8 use A and B but not C: the row A and B, not C.|All 20 who use C also use A or B: Only C is 0.|Given that A: only those in A count, divide by A.
+help	wraps	1119	sci_gcse_stat.inc:1824	two way table two-way complete missing total rows columns probability given that at random boys girls students frequency tree
+help	wraps	976	sci_gcse_stat.inc:1825	Every row and every column adds up to its total.|Given that: only that row or column counts, divide by its total.
+help	wraps	1931	sci_gcse_stat.inc:1826	probability cards card two dice spinner spinners total score sum product add adds multiply exactly difference possible outcomes sample space list pairs wins win game option chance picks at random equally likely double
+help	wraps	2038	sci_gcse_stat.inc:1827	All the pairs, one by one: the ones that count over all of them.|Two dice: 1 to 6 in both sets.|Two cards from one set without putting back: Two from set 1.|To compare two games work out each probability and compare them as decimals.
+help	wraps	1214	sci_gcse_stat.inc:1830	average averages mean median mode range list missing value unknown number frequency table fifth all five attendance work out total find x
+help	wraps	1342	sci_gcse_stat.inc:1831	A value is missing and the mean is given: type the others and the mean.|A frequency is missing: leave it empty and type the mean.|Mean x how many = total.
+help	wraps	1075	sci_gcse_stat.inc:1832	mean combined two groups boys girls class new value joins leaves average of all together total number overall missing mean
+help	wraps	1814	sci_gcse_stat.inc:1833	How many x mean = total. The totals add up, the means don't.|A new person joins: group 1 the old ones, group 2 how many 1.|Someone leaves: Together is everyone, group 1 the ones who stay, group 2 how many 1.
+help	wraps	1817	sci_gcse_stat.inc:1834	mean estimate grouped table estimate of the mean midpoint midpoints midpoint fx modal class class interval median in which class frequency polygon average hourly more than percentage employees frequency
+help	wraps	1729	sci_gcse_stat.inc:1835	The middle of each class x its frequency, added up, then divided by the total frequency.|From can stay empty after the first row: it is the last To.|TOOLS, Graph on the result: the frequency polygon.
+help	wraps	1429	sci_gcse_stat.inc:1836	cumulative frequency graph curve table complete draw median quartile quartiles interquartile range estimate how many more than greater less than weight grouped
+help	wraps	1656	sci_gcse_stat.inc:1837	Plot at the top end of each class, not the middle.|Median: read across at half of the total. Quartiles: at a quarter and three quarters.|More than: the total minus what you read at that value.
+help	wraps	1569	sci_gcse_stat.inc:1838	histogram frequency density unequal class width widths area bar bars height draw complete estimate how many between total number median runners less than in terms of n grouped
+help	wraps	2060	sci_gcse_stat.inc:1839	Frequency density = frequency / class width. Frequency = width x density: the area of the bar.|No scale on the drawing: type the heights in cm or squares, and the frequency of one bar you know.|A part of a class: its width x the density.
+help	wraps	2029	sci_gcse_stat.inc:1840	box plot box plots lowest least shortest smallest minimum highest greatest longest maximum value lower quartile median upper quartile interquartile range iqr draw compare distributions distribution comparison consistent spread
+help	wraps	1990	sci_gcse_stat.inc:1841	Type what the question gives; the rest is worked out. Upper quartile = lower quartile + interquartile range.|A second box plot: the column Second. Then it compares them.|Half of the data is in the box, a quarter in each whisker.
+help	wraps	1278	sci_gcse_stat.inc:1842	pie chart angle angles sector sectors degrees draw number of people total represent represents sample crowd estimate more than vote percentage
+help	wraps	2515	sci_gcse_stat.inc:1843	Angle = number / total x 360. Measure the angles if they are not given.|Numbers to draw it: type only the numbers.|132 more in one sector than in another: put those two in rows 1 and 2.|A sample scaled up to a crowd: the angles and the total of the crowd. It assumes the sample is typical.
+help	wraps	1295	sci_gcse_stat.inc:1846	capture recapture estimate population number of fish birds animals tagged marked mark lake pond caught catches released assumption assume total
+help	wraps	1238	sci_gcse_stat.inc:1847	Marked / all = marked in the sample / sample.|It assumes that none were born, died, came or left, that marks stay on and that they mixed again.
+help	wraps	1056	sci_gcse_stat.inc:1848	stratified sample sampling size group groups each year proportion of the sample how many from strata population survey
+help	wraps	678	sci_gcse_stat.inc:1850	index number index numbers base year price now relative change since rpi cpi
+help	wraps	547	sci_gcse_stat.inc:1851	The base year is 100. 108 is 8 %sore than then, 95 is 5 %sss.
+help	wraps	1956	sci_gcse_stat.inc:1852	sample random biased bias unbiased representative reason why not useful survey fair estimate best estimate reliable better trials criticise criticism assumption larger improve claim whole number wrong must be unreliable
+help	wraps	1594	sci_gcse_stat.inc:1853	scatter graph graphs diagram correlation positive negative none outlier line of best fit best fit extrapolate extrapolation reliable relationship describe reason gradient represent
+help	wraps	2071	sci_gcse_stat.inc:1854	compare average best average why mean median not extreme criticism method per day mistake mistakes wrong graph chart misleading frequency polygon scale quartile half share of the data between quartiles grouped data estimate reason
 help	wraps	36	x_basen.c:608 x_basen.c:754 x_basen.c:1099	Flip
 help	wraps	48	x_basen.c:609 x_basen.c:755 x_basen.c:1100	Add 1
 help	wraps	48	x_basen.c:762	Carry
@@ -1709,8 +1774,6 @@ help	wraps	249	x_solve_stats.h:702	The same product for every x
 help	wraps	231	x_solve_stats.h:723	The probabilities add to 1
 help	wraps	280	x_solve_stats.h:739	Does the model work for every x?
 help	wraps	271	x_solve_stats.h:808	Profit on each: sold for - costs
-help	wraps	95	x_solve_stats.h:865	The second
-help	wraps	79	x_solve_stats.h:865	The first
 help	wraps	124	x_solve_stats.h:873	Both: multiply
 help	wraps	229	x_solve_stats.h:904	Frequency=area of the bar
 help	wraps	215	x_solve_stats.h:1035	A limitation of the model
@@ -1737,8 +1800,8 @@ help	wraps	1035	x_statnotes.c:227	Do not reject : Insufficient evidence at the _
 line, maths font	19 characters	123	dyna.c:125	Variable    :%s
 line, maths font	19 characters	71	gt_func.c:970	%d:Line
 line, maths font	19 characters	95	probsim.c:1426	%s:List%d
-line, maths font	19 characters	118	stat.c:1072 stat.c:1614 stat.c:2926 +4	Binomial Test
-line, maths font	19 characters	76	stat.c:1178	Graph%d
+line, maths font	19 characters	118	stat.c:1073 stat.c:1615 stat.c:2938 +4	Binomial Test
+line, maths font	19 characters	76	stat.c:1179	Graph%d
 line, maths font	19 characters	193	stattests.c:1038 stattests.c:1179	Expected Frequencies
 line, maths font	19 characters	204	stattests.c:1038	Contribution (O-E)\xe5\xc2/E
 line, maths font	19 characters	101	sysapp.c:530	Battery Log
@@ -1777,22 +1840,24 @@ message	wraps	217	mytheme.c:546	6 custom themes at most:
 message	wraps	140	mytheme.c:546	delete one first
 message	wraps	184	mytheme.c:600	Can't save the theme:
 message	wraps	140	python.c:900	Needs OS 02.20
-message	wraps	164	sci.c:1657	The power is empty
-message	wraps	251	sci.c:1657	Type it first: a whole number
-message	wraps	241	sci.c:1658	The power is a whole number
-message	wraps	130	sci.c:1658	RIGHT leaves it
-message	wraps	163	sci.c:1726	Can't use this here
-message	wraps	243	sci.c:1726	Only + -  \xb9, powers and roots
-message	wraps	144	sci.c:1734 x_alg.c:526 x_alg.c:1126 +2	Too many letters
-message	wraps	131	sci.c:1734	No letters here
-message	wraps	80	sci.c:1734	At most 5
-message	wraps	150	sci.c:1734	Type the numbers
-message	wraps	114	sci.c:1764 sci.c:1782 sci_chem.c:299 +2	Not a formula
-message	wraps	231	sci.c:1764 sci.c:1782	Check capitals, eg Co or CO
-message	wraps	170	sci.c:1919 sci.c:1940	That is not a choice
-message	wraps	180	sci.c:1919	Use LEFT, RIGHT or OK
-message	wraps	171	sci.c:1940	OK changes the side
+message	wraps	164	sci.c:1668	The power is empty
+message	wraps	251	sci.c:1668	Type it first: a whole number
+message	wraps	241	sci.c:1669	The power is a whole number
+message	wraps	130	sci.c:1669	RIGHT leaves it
+message	wraps	163	sci.c:1740	Can't use this here
+message	wraps	243	sci.c:1740	Only + -  \xb9, powers and roots
+message	wraps	144	sci.c:1748 x_alg.c:526 x_alg.c:1126 +2	Too many letters
+message	wraps	131	sci.c:1748	No letters here
+message	wraps	80	sci.c:1748	At most 5
+message	wraps	150	sci.c:1748	Type the numbers
+message	wraps	114	sci.c:1778 sci.c:1796 sci_chem.c:299 +2	Not a formula
+message	wraps	231	sci.c:1778 sci.c:1796	Check capitals, eg Co or CO
+message	wraps	170	sci.c:1933 sci.c:1954	That is not a choice
+message	wraps	180	sci.c:1933	Use LEFT, RIGHT or OK
+message	wraps	171	sci.c:1954	OK changes the side
 message	wraps	118	sheet.c:695	Invalid Range
+message	wraps	192	stat.c:2363	Unequal class widths?
+message	wraps	278	stat.c:2363	Then use GCSE Maths > Histogram
 message	wraps	240	sysapp.c:405	This OS can't start CG100+:
 message	wraps	244	sysapp.c:405	flash it with Casio Unlocked
 message	wraps	276	sysapp.c:406	This loader can't start CG100+:
@@ -2245,7 +2310,7 @@ row	250	119	board.c:11	Edexcel: GCSE
 row	250	132	calc.c:94 solver.c:424 solver.c:426 +2	TOOLS: Working
 row	250	105	calc.c:620 fin_work.c:203 gt_exact.c:262 +2	Working: %s
 row	250	127	calc.c:621	Working: solve
-row	250	69	calc.c:622 sci.c:1326 sci.c:1326 +1	Working
+row	250	69	calc.c:622 sci.c:1328 sci.c:1328 +1	Working
 row	250	105	calc.c:2127 calc.c:2134	Tangent: %s
 row	250	190	calc.c:2187 cas_cmd.c:995	\xe6O inside %s: radians
 row	250	310	calc.c:2309	A \xa910 exponent has at most 2 digits
@@ -3358,37 +3423,37 @@ row	250	263	recur.c:1104	Oscillating (either side of it)
 row	250	146	recur.c:1122	Behaviour of %s:
 row	250	96	recur.c:1123	Cannot tell
 row	250	87	recur.c:1144	Behaviour
-row	250	56	sci.c:40 sci_bio.c:188 sci_chem.c:895 +9	mol dm
-row	250	68	sci.c:40	mmol dm
-row	250	55	sci.c:40	mol cm
-row	250	52	sci.c:51 sci_chem.c:26 sci_chem.c:686 +3	kJ mol
-row	250	42	sci.c:51 sci_chem.c:26	J mol
-row	250	165	sci.c:637	must be from 0 to 1
-row	250	189	sci.c:638	must be from 0 to 100
-row	250	170	sci.c:638 sci_bio.c:369 sci_bio.c:1300 +5	must be more than 0
-row	250	151	sci.c:638 sci_bio.c:522	can't be negative
-row	250	116	sci.c:650	Choose first:
-row	250	206	sci.c:654	is in %. Choose (0 to 1)
-row	250	285	sci.c:658	is below absolute zero (-273 \x9cC)
-row	250	199	sci.c:661 sci_bio.c:206	must be a whole number
-row	250	133	sci.c:688	%s would be %s
-row	250	198	sci.c:689	%s can't be worked out
-row	250	151	sci.c:690 sci_bio.c:209 sci_bio.c:271 +43	Check the values:
-row	250	249	sci.c:724	Check the unit: %s K is %s \x9cC
-row	250	184	sci.c:803 sci.c:1801	Fill in one more value
-row	250	105	sci.c:813	Also fill in: 
-row	250	65	sci.c:820 sci.c:936	Fill in: 
-row	250	154	sci.c:826 sci.c:939 sci.c:1801 +159	Not enough values
-row	250	212	sci.c:846	Check the %s: %s=%s %s
-row	250	351	sci.c:847	%s: %s %. A proportion? Choose (0 to 1)
-row	250	110	sci.c:850	Not used: %s
-row	250	194	sci.c:902 sci_chem.c:114 sci_chem.c:1162 +15	The values don't agree
-row	250	132	sci.c:914 sci_chem.c:172 sci_chem.c:548 +19	Nothing to find
-row	250	256	sci.c:914 sci_chem.c:689 sci_chem.c:889 +13	Clear the one you want ([DEL])
-row	250	79	sci.c:1207 sci.c:1911	Accuracy
-row	250	137	sci.c:1245	[OK]: changes it
-row	250	173	sci.c:1246 x_formula.c:2486	[DEL]: make unknown
-row	250	49	sci.c:1826	Notes
+row	250	56	sci.c:41 sci_bio.c:188 sci_chem.c:895 +9	mol dm
+row	250	68	sci.c:41	mmol dm
+row	250	55	sci.c:41	mol cm
+row	250	52	sci.c:52 sci_chem.c:26 sci_chem.c:686 +3	kJ mol
+row	250	42	sci.c:52 sci_chem.c:26	J mol
+row	250	165	sci.c:638	must be from 0 to 1
+row	250	189	sci.c:639	must be from 0 to 100
+row	250	170	sci.c:639 sci_bio.c:369 sci_bio.c:1300 +6	must be more than 0
+row	250	151	sci.c:639 sci_bio.c:522 sci_gcse_stat.inc:234 +6	can't be negative
+row	250	116	sci.c:651	Choose first:
+row	250	206	sci.c:655	is in %. Choose (0 to 1)
+row	250	285	sci.c:659	is below absolute zero (-273 \x9cC)
+row	250	199	sci.c:662 sci_bio.c:206 sci_gcse_stat.inc:244 +1	must be a whole number
+row	250	133	sci.c:689	%s would be %s
+row	250	198	sci.c:690	%s can't be worked out
+row	250	151	sci.c:691 sci_bio.c:209 sci_bio.c:271 +43	Check the values:
+row	250	249	sci.c:725	Check the unit: %s K is %s \x9cC
+row	250	184	sci.c:804 sci.c:1815	Fill in one more value
+row	250	105	sci.c:814	Also fill in: 
+row	250	65	sci.c:821 sci.c:937	Fill in: 
+row	250	154	sci.c:827 sci.c:940 sci.c:1815 +183	Not enough values
+row	250	212	sci.c:847	Check the %s: %s=%s %s
+row	250	351	sci.c:848	%s: %s %. A proportion? Choose (0 to 1)
+row	250	110	sci.c:851	Not used: %s
+row	250	194	sci.c:903 sci_chem.c:114 sci_chem.c:1162 +15	The values don't agree
+row	250	132	sci.c:915 sci_chem.c:172 sci_chem.c:548 +23	Nothing to find
+row	250	256	sci.c:915 sci_chem.c:689 sci_chem.c:889 +16	Clear the one you want ([DEL])
+row	250	79	sci.c:1209 sci.c:1925	Accuracy
+row	250	137	sci.c:1247	[OK]: changes it
+row	250	173	sci.c:1248 x_formula.c:2486	[DEL]: make unknown
+row	250	49	sci.c:1840	Notes
 row	250	56	sci_bio.c:37 sci_bio.c:39	cm min
 row	250	57	sci_bio.c:37 sci_bio.c:39	dm min
 row	250	56	sci_bio.c:42 sci_bio.c:188 sci_bio.c:1120	per cm
@@ -3402,9 +3467,9 @@ row	250	250	sci_bio.c:102	Each row needs both numbers
 row	250	338	sci_bio.c:113	%s is %s the critical value (%s %s %s)
 row	250	110	sci_bio.c:113 sci_bio.c:1575	greater than
 row	250	71	sci_bio.c:113 sci_bio.c:1575	equal to
-row	250	80	sci_bio.c:113 sci_bio.c:115 sci_bio.c:1575	less than
+row	250	80	sci_bio.c:113 sci_bio.c:115 sci_bio.c:1575 +1	less than
 row	250	485	sci_bio.c:115	There is %s %s probability that the %s is due to chance
-row	250	84	sci_bio.c:115 sci_bio.c:1575	more than
+row	250	84	sci_bio.c:115 sci_bio.c:1575 sci_gcse_stat.inc:895	more than
 row	250	346	sci_bio.c:116	(equal to the critical value: %s or less)
 row	250	461	sci_bio.c:117	Reject the null hypothesis: there is a significant %s
 row	250	473	sci_bio.c:117	Accept the null hypothesis: there is no significant %s
@@ -3590,7 +3655,7 @@ row	250	336	sci_bio.c:520	One number for each species, 2 or more
 row	250	76	sci_bio.c:522 x_ecalc.inc:303 x_ecalc.inc:303 +43	A number
 row	250	274	sci_bio.c:523	Numbers of organisms are whole
 row	250	308	sci_bio.c:523	For a biomass use the other formula
-row	250	117	sci_bio.c:526 sci_bio.c:851	They are all 0
+row	250	117	sci_bio.c:526 sci_bio.c:851 sci_gcse_stat.inc:1001 +4	They are all 0
 row	250	302	sci_bio.c:535	No species has 2 or more: n(n-1)=0
 row	250	163	sci_bio.c:548	Diploid number, 2n
 row	250	171	sci_bio.c:549	Homologous pairs, n
@@ -3818,7 +3883,7 @@ row	250	264	sci_bio.c:1089	Fill in 2 probabilities or more
 row	250	394	sci_bio.c:1090	Independent events that all happen: multiply
 row	250	137	sci_bio.c:1093	as a percentage
 row	250	110	sci_bio.c:1094	which is 1 in
-row	250	147	sci_bio.c:1095	Number expected
+row	250	147	sci_bio.c:1095 sci_gcse_stat.inc:509	Number expected
 row	250	181	sci_bio.c:1100	Marked, first sample
 row	250	194	sci_bio.c:1101	Caught, second sample
 row	250	182	sci_bio.c:1102	Marked in the second
@@ -3871,7 +3936,7 @@ row	250	136	sci_bio.c:1201	Time counted in
 row	250	284	sci_bio.c:1201	hours|minutes|days|weeks|years
 row	250	116	sci_bio.c:1202	Time between
 row	250	184	sci_bio.c:1203	Growth rate constant
-row	250	62	sci_bio.c:1214 sci_chem.c:639 sci_chem.c:640 +4	Number
+row	250	62	sci_bio.c:1214 sci_chem.c:639 sci_chem.c:640 +9	Number
 row	250	111	sci_bio.c:1215	log\xe5\xd1\xe5\xd0 of it
 row	250	134	sci_bio.c:1216	Another number
 row	250	132	sci_bio.c:1217	log\xe5\xd1\xe5\xd0 of that
@@ -3929,7 +3994,7 @@ row	250	238	sci_bio.c:1309	The totals must be the same
 row	250	159	sci_bio.c:1322 sci_gcse_num.inc:657	Check the numbers
 row	250	353	sci_bio.c:1326	Degrees of freedom=categories-1=%d-1
 row	250	377	sci_bio.c:1330	difference between observed and expected
-row	250	75	sci_bio.c:1334	Column 1
+row	250	75	sci_bio.c:1334 sci_gcse_stat.inc:810	Column 1
 row	250	338	sci_bio.c:1341	2 rows and 2 columns or more, no totals
 row	250	327	sci_bio.c:1345	Fill in every cell (0 if there are none)
 row	250	211	sci_bio.c:1350	A row or a column is all 0
@@ -3938,8 +4003,8 @@ row	250	188	sci_bio.c:1352	row totalcolumn total
 row	250	96	sci_bio.c:1352	total of all
 row	250	227	sci_bio.c:1356	Row %d, column %d: E=%s, 
 row	250	305	sci_bio.c:1360	Degrees of freedom=(%d-1)(%d-1)
-row	250	66	sci_bio.c:1368	Group 1
-row	250	66	sci_bio.c:1368	Group 2
+row	250	66	sci_bio.c:1368 sci_gcse_stat.inc:1038 sci_gcse_stat.inc:1051	Group 1
+row	250	66	sci_bio.c:1368 sci_gcse_stat.inc:1038 sci_gcse_stat.inc:1051	Group 2
 row	250	207	sci_bio.c:1370	the table|means and SDs
 row	250	58	sci_bio.c:1371	Mean 1
 row	250	100	sci_bio.c:1373	Number in 1
@@ -3953,8 +4018,8 @@ row	250	288	sci_bio.c:1404	Group %d: mean=%s, SD=%s, n=%s
 row	250	175	sci_bio.c:1405	difference of means
 row	250	259	sci_bio.c:1407	Degrees of freedom=%s+%s-2
 row	250	261	sci_bio.c:1410 sci_bio.c:1439	difference between the means
-row	250	46	sci_bio.c:1414	First
-row	250	61	sci_bio.c:1414	Second
+row	250	46	sci_bio.c:1414 sci_gcse_stat.inc:1467 sci_gcse_stat.inc:1532 +1	First
+row	250	61	sci_bio.c:1414 sci_gcse_stat.inc:1467 sci_gcse_stat.inc:1532 +1	Second
 row	250	231	sci_bio.c:1420	2 pairs or more, a row each
 row	250	327	sci_bio.c:1430	The differences are all the same: SD 0
 row	250	156	sci_bio.c:1433	Differences d: %s
@@ -4037,8 +4102,8 @@ row	250	120	sci_bio.c:1636	Second: a %sf
 row	250	187	sci_bio.c:1637 sci_bio.c:1649	Times greater (ratio)
 row	250	284	sci_bio.c:1642	Both wholes (9 and 1), or neither
 row	250	211	sci_bio.c:1644	Fill in both percentages
-row	250	57	sci_bio.c:1646	First: 
-row	250	72	sci_bio.c:1647	Second: 
+row	250	57	sci_bio.c:1646 sci_gcse_stat.inc:1501 sci_gcse_stat.inc:1508 +1	First: 
+row	250	72	sci_bio.c:1647 sci_gcse_stat.inc:1502 sci_gcse_stat.inc:1508 +1	Second: 
 row	250	56	sci_bio.c:1648	ratio=
 row	250	189	sci_bio.c:1655	to 2 s.f., as the data
 row	250	435	sci_bio.c:1656	Are both in the same unit, or %sf the same amount?
@@ -4140,7 +4205,7 @@ row	250	81	sci_bio.c:1831	Log Scale
 row	250	363	sci_bio.c:1831	A reading of 9 on a log\xe5\xd1\xe5\xd0 scale is 10\xe5\xc9.
 row	250	157	sci_bio.c:1834	PCR: Copies of DNA
 row	250	197	sci_bio.c:1836	Restriction Fragments
-row	250	102	sci_bio.c:1840 stat.c:2926 x_statnotes.c:991	Which Test?
+row	250	102	sci_bio.c:1840 stat.c:2938 x_statnotes.c:991	Which Test?
 row	250	313	sci_bio.c:1844	Type the counts without the totals.
 row	250	422	sci_bio.c:1848	Each row: the two values of the same individual.
 row	250	512	sci_bio.c:1852	5 to 15 pairs.|Equal values share the mean of their ranks.
@@ -4286,7 +4351,7 @@ row	250	216	sci_chem.c:246	Fill in two titres or more
 row	250	182	sci_chem.c:255	No concordant titres
 row	250	331	sci_chem.c:255	None are within 0.10 cm of each other
 row	250	403	sci_chem.c:259	Concordant titres (within 0.10 cm): %d of %d
-row	250	52	sci_chem.c:260	Mean=
+row	250	52	sci_chem.c:260 sci_gcse_stat.inc:1013 sci_gcse_stat.inc:1014 +1	Mean=
 row	250	91	sci_chem.c:261	Mean titre
 row	250	192	sci_chem.c:266	Uncertainty each time
 row	250	117	sci_chem.c:266	(or the total)
@@ -4439,7 +4504,7 @@ row	250	290	sci_chem.c:754	Lattice formation is negative (-)
 row	250	330	sci_chem.c:755	Hydration enthalpies are negative (-)
 row	250	373	sci_chem.c:761	Check the sign: a 1st electron affinity is -
 row	250	375	sci_chem.c:762	Check the sign: a 2nd electron affinity is +
-row	250	39	sci_chem.c:767 sci_gcse_num.inc:221 x_basen.c:70 +2	Find
+row	250	39	sci_chem.c:767 sci_gcse_num.inc:221 sci_gcse_stat.inc:104 +4	Find
 row	250	380	sci_chem.c:767	\xe5CG, or any other|T where it is just feasible
 row	250	155	sci_chem.c:768	Enthalpy change H
 row	250	147	sci_chem.c:769	Entropy change S
@@ -4891,7 +4956,7 @@ row	250	437	sci_gcse_geo.inc:595	C=S(2*R/(a*b))|Area=\x011\x022\x02ab sin C, tur
 row	250	134	sci_gcse_geo.inc:598 sci_gcse_geo.inc:748	Check the angle
 row	250	276	sci_gcse_geo.inc:598	It is less than 180 in a triangle
 row	250	304	sci_gcse_geo.inc:599	If the angle is obtuse: 180-%s=%s
-row	250	204	sci_gcse_geo.inc:602	Fill in three of the four
+row	250	204	sci_gcse_geo.inc:602 sci_gcse_stat.inc:1646	Fill in three of the four
 row	250	176	sci_gcse_geo.inc:602	No triangle has them
 row	250	46	sci_gcse_geo.inc:606 sci_gcse_geo.inc:952 sci_gcse_geo.inc:1002	Solid
 row	250	196	sci_gcse_geo.inc:606	Cuboid, prism|Pyramid
@@ -4945,10 +5010,10 @@ row	250	491	sci_gcse_geo.inc:636	I=180-E|Interior and exterior: angles on a stra
 row	250	239	sci_gcse_geo.inc:636	S=180*(N-2)|n-2 triangles
 row	250	236	sci_gcse_geo.inc:641	No regular polygon has this
 row	250	385	sci_gcse_geo.inc:641	The number of sides must be whole, 3 or more
-row	250	156	sci_gcse_geo.inc:646 sci_gcse_geo.inc:910	Fill in one of them
+row	250	156	sci_gcse_geo.inc:646 sci_gcse_geo.inc:910 sci_gcse_stat.inc:975	Fill in one of them
 row	250	260	sci_gcse_geo.inc:646	An angle here is less than 180
 row	250	99	sci_gcse_geo.inc:648	Number of x
-row	250	73	sci_gcse_geo.inc:650	They are
+row	250	73	sci_gcse_geo.inc:650 sci_gcse_stat.inc:1469	They are
 row	250	337	sci_gcse_geo.inc:655 sci_gcse_geo.inc:726 sci_gcse_geo.inc:785	Angles on a straight line add up to 180
 row	250	342	sci_gcse_geo.inc:655 sci_gcse_geo.inc:727 sci_gcse_geo.inc:798	Angles in a quadrilateral add up to 360
 row	250	311	sci_gcse_geo.inc:656 sci_gcse_geo.inc:726	Angles around a point add up to 360
@@ -5306,7 +5371,7 @@ row	250	165	sci_gcse_geo.inc:1310	Give a third corner
 row	250	328	sci_gcse_geo.inc:1310	Two can't tell a turn from a reflection
 row	250	72	sci_gcse_geo.inc:1313 x_eqx.c:186 x_eqx.c:207	Vector a
 row	250	73	sci_gcse_geo.inc:1313 x_eqx.c:187	Vector b
-row	250	78	sci_gcse_geo.inc:1314 sci_gcse_num.inc:779 sci_gcse_num.inc:1113	How many
+row	250	78	sci_gcse_geo.inc:1314 sci_gcse_num.inc:779 sci_gcse_num.inc:1113 +5	How many
 row	250	31	sci_gcse_geo.inc:1314 sci_gcse_geo.inc:1348 sci_gcse_geo.inc:1365	Top
 row	250	60	sci_gcse_geo.inc:1314 sci_gcse_geo.inc:1348 sci_gcse_geo.inc:1365 +1	Bottom
 row	250	111	sci_gcse_geo.inc:1315	The result is
@@ -5434,7 +5499,7 @@ row	250	159	sci_gcse_geo.inc:1761	Moves and Vectors
 row	250	201	sci_gcse_num.inc:116	An increase|A decrease
 row	250	138	sci_gcse_num.inc:117 sci_gcse_num.inc:129 sci_gcse_num.inc:159	Original amount
 row	250	97	sci_gcse_num.inc:119 sci_gcse_num.inc:130 sci_gcse_num.inc:153 +1	New amount
-row	250	197	sci_gcse_num.inc:124	Fill in two of the three
+row	250	197	sci_gcse_num.inc:124 sci_gcse_stat.inc:1714	Fill in two of the three
 row	250	159	sci_gcse_num.inc:133	There is no change
 row	250	252	sci_gcse_num.inc:133	The two amounts are the same
 row	250	165	sci_gcse_num.inc:136	Change=%s-%s=%s
@@ -5502,8 +5567,8 @@ row	250	198	sci_gcse_num.inc:356	It is there at the start
 row	250	140	sci_gcse_num.inc:362	Year %d: %s=%s
 row	250	162	sci_gcse_num.inc:366	Go on year by year:
 row	250	406	sci_gcse_num.inc:368	After %d years it is %s %s, after %d it is not.
-row	250	69	sci_gcse_num.inc:368	at least
-row	250	64	sci_gcse_num.inc:368 x_formula.c:4149	at most
+row	250	69	sci_gcse_num.inc:368 sci_gcse_stat.inc:895	at least
+row	250	64	sci_gcse_num.inc:368 sci_gcse_stat.inc:895 x_formula.c:4149	at most
 row	250	90	sci_gcse_num.inc:370	Value then
 row	250	116	sci_gcse_num.inc:371	A year before
 row	250	165	sci_gcse_num.inc:376	It never gets there
@@ -5578,7 +5643,7 @@ row	250	253	sci_gcse_num.inc:563	Difference=%s-%s=%s parts
 row	250	65	sci_gcse_num.inc:566 sci_gcse_num.inc:748 sci_gcse_num.inc:766 +3	1 part=
 row	250	148	sci_gcse_num.inc:569	%s share=%s=%s
 row	250	78	sci_gcse_num.inc:570	%s share
-row	250	116	sci_gcse_num.inc:573	Total=%s=%s
+row	250	116	sci_gcse_num.inc:573 sci_gcse_stat.inc:1408	Total=%s=%s
 row	250	138	sci_gcse_num.inc:577	%s share split: 
 row	250	121	sci_gcse_num.inc:578	%s share \xb9 %s
 row	250	97	sci_gcse_num.inc:585	1st number
@@ -5636,7 +5701,7 @@ row	250	189	sci_gcse_num.inc:760	1st as a %sf the total
 row	250	286	sci_gcse_num.inc:763 sci_gcse_num.inc:825	The parts are more than the total
 row	250	179	sci_gcse_num.inc:764	Rest=%s-%s-%s=%s
 row	250	144	sci_gcse_num.inc:764	Rest=%s-%s=%s
-row	250	72	sci_gcse_num.inc:765	The rest
+row	250	72	sci_gcse_num.inc:765 sci_gcse_stat.inc:1609 sci_gcse_stat.inc:1624	The rest
 row	250	215	sci_gcse_num.inc:770	Check the ratio's number
 row	250	201	sci_gcse_num.inc:771	%s of the ratio=%s=%s
 row	250	135	sci_gcse_num.inc:772	Ratio's %s part
@@ -5650,7 +5715,7 @@ row	250	279	sci_gcse_num.inc:795	A row for each kind: at least two
 row	250	144	sci_gcse_num.inc:813	%s total=%s=%s
 row	250	131	sci_gcse_num.inc:814	%s price each=
 row	250	117	sci_gcse_num.inc:815	%s how many=
-row	250	78	sci_gcse_num.inc:826	how many
+row	250	78	sci_gcse_num.inc:826 sci_gcse_stat.inc:1013 sci_gcse_stat.inc:1064	how many
 row	250	277	sci_gcse_num.inc:837	How manyprice each=total price
 row	250	128	sci_gcse_num.inc:838	%s: price each
 row	250	114	sci_gcse_num.inc:839	%s: how many
@@ -5661,7 +5726,7 @@ row	250	369	sci_gcse_num.inc:847	Not everything could be found: fill in more
 row	250	152	sci_gcse_num.inc:848	Ratio of how many
 row	250	181	sci_gcse_num.inc:850	Ratio of total prices
 row	250	218	sci_gcse_num.inc:853	Total prices, %s : %s=%s
-row	250	97	sci_gcse_num.inc:864 sci_gcse_num.inc:1072 sci_gcse_num.inc:1463 +13	(not given)
+row	250	97	sci_gcse_num.inc:864 sci_gcse_num.inc:1072 sci_gcse_num.inc:1463 +36	(not given)
 row	250	84	sci_gcse_num.inc:865 sci_gcse_num.inc:892	Who gives
 row	250	167	sci_gcse_num.inc:866	What part of theirs
 row	250	181	sci_gcse_num.inc:868	Then part of the rest
@@ -5728,7 +5793,7 @@ row	250	129	sci_gcse_num.inc:1073	Amount they do
 row	250	62	sci_gcse_num.inc:1073	(1 job)
 row	250	184	sci_gcse_num.inc:1074	New number of people
 row	250	164	sci_gcse_num.inc:1076	New hours each day
-row	250	91	sci_gcse_num.inc:1076 sci_gcse_num.inc:1077	(the same)
+row	250	91	sci_gcse_num.inc:1076 sci_gcse_num.inc:1077 sci_gcse_stat.inc:361	(the same)
 row	250	347	sci_gcse_num.inc:1081	Fill in the people and the time they take
 row	250	308	sci_gcse_num.inc:1083	Clear the new people or time ([DEL])
 row	250	347	sci_gcse_num.inc:1083	Fill in the new number of people, or time
@@ -5810,7 +5875,7 @@ row	250	185	sci_gcse_num.inc:1239	another, same amount
 row	250	64	sci_gcse_num.inc:1259	 %d min
 row	250	60	sci_gcse_num.inc:1262	%d min
 row	250	209	sci_gcse_num.inc:1287	Total %s=%s+%s=%s %s
-row	250	266	sci_gcse_num.inc:1314 x_alg.c:1082 x_solve.c:3885	Fill in what the question gives
+row	250	266	sci_gcse_num.inc:1314 sci_gcse_stat.inc:732 sci_gcse_stat.inc:1499 +2	Fill in what the question gives
 row	250	284	sci_gcse_num.inc:1319	The area, or the length and width
 row	250	125	sci_gcse_num.inc:1321	Area=%s=%s m
 row	250	136	sci_gcse_num.inc:1373	Same %s: %s %s
@@ -5934,7 +5999,7 @@ row	250	261	sci_gcse_num.inc:1951	Only one prime can be unknown
 row	250	214	sci_gcse_num.inc:1952	%s is not a prime number
 row	250	185	sci_gcse_num.inc:1953	Each prime in one row
 row	250	96	sci_gcse_num.inc:1956	The powers
-row	250	166	sci_gcse_num.inc:1956	must be 0, 1, 2 ...
+row	250	166	sci_gcse_num.inc:1956 sci_gcse_stat.inc:229	must be 0, 1, 2 ...
 row	250	219	sci_gcse_num.inc:1962	The table, or the numbers
 row	250	136	sci_gcse_num.inc:1971	1st2nd=HCFLCM
 row	250	267	sci_gcse_num.inc:1973	No number has that HCF and LCM
@@ -6016,6 +6081,569 @@ row	250	47	sci_gcse_num.inc:2185 stattests.c:104	Ratio
 row	250	179	sci_gcse_num.inc:2185	Proportion, Best Buy
 row	250	188	sci_gcse_num.inc:2186	Speed, Density, Rates
 row	250	172	sci_gcse_num.inc:2186	Numbers and Bounds
+row	250	363	sci_gcse_stat.inc:63	A probability is from 0 to 1 (30 %ds 0.3)
+row	250	55	sci_gcse_stat.inc:96	Type A
+row	250	55	sci_gcse_stat.inc:96	Type B
+row	250	55	sci_gcse_stat.inc:96	Type C
+row	250	55	sci_gcse_stat.inc:96	Type D
+row	250	55	sci_gcse_stat.inc:96	Type E
+row	250	62	sci_gcse_stat.inc:97 sci_gcse_stat.inc:229 sci_gcse_stat.inc:278	Wanted
+row	250	103	sci_gcse_stat.inc:99 sci_gcse_stat.inc:235	The table is
+row	250	138	sci_gcse_stat.inc:99	Numbers|A ratio
+row	250	136	sci_gcse_stat.inc:100 sci_gcse_stat.inc:216 sci_gcse_stat.inc:244 +3	Total in the bag
+row	250	112	sci_gcse_stat.inc:100	(the table's)
+row	250	175	sci_gcse_stat.inc:102	How many are picked
+row	250	117	sci_gcse_stat.inc:102	2|3|4|n times
+row	250	161	sci_gcse_stat.inc:103 sci_gcse_stat.inc:281	Put back each time
+row	250	56	sci_gcse_stat.inc:103	No|Yes
+row	250	182	sci_gcse_stat.inc:105	Probability, if given
+row	250	63	sci_gcse_stat.inc:150 sci_gcse_stat.inc:169	n times
+row	250	348	sci_gcse_stat.inc:150	Type the numbers or the ratio, without x
+row	250	79	sci_gcse_stat.inc:154	P(not A)=
+row	250	210	sci_gcse_stat.inc:155	P(none of A in n picks)=(
+row	250	278	sci_gcse_stat.inc:156	P(at least one A)=1-P(none of A)
+row	250	82	sci_gcse_stat.inc:165	P(all A)=(
+row	250	94	sci_gcse_stat.inc:165	   P(all B)=(
+row	250	366	sci_gcse_stat.inc:166	P(at least one of each)=1-P(all A)-P(all B)
+row	250	491	sci_gcse_stat.inc:170	n picks, put back each time: the same chances every time
+row	250	179	sci_gcse_stat.inc:180	Type it as a fraction
+row	250	204	sci_gcse_stat.inc:183	Cross-multiply: %s=%s
+row	250	84	sci_gcse_stat.inc:186	Any x fits
+row	250	191	sci_gcse_stat.inc:186	Check the probability
+row	250	270	sci_gcse_stat.inc:194	x is not 0, so divide by x: %s=0
+row	250	193	sci_gcse_stat.inc:209	No whole number x fits
+row	250	310	sci_gcse_stat.inc:209	Check the table and the probability
+row	250	158	sci_gcse_stat.inc:215	Number of type %s
+row	250	195	sci_gcse_stat.inc:233	must be whole numbers
+row	250	270	sci_gcse_stat.inc:235	Choose Numbers for rows with x
+row	250	247	sci_gcse_stat.inc:241	Fill in how many of each type
+row	250	315	sci_gcse_stat.inc:248	With a ratio type the total without x
+row	250	195	sci_gcse_stat.inc:251	This total does not fit
+row	250	230	sci_gcse_stat.inc:251	the ratio in whole numbers
+row	250	177	sci_gcse_stat.inc:252	%s parts, so 1 part=
+row	250	141	sci_gcse_stat.inc:253	Type %s: %s=%s
+row	250	280	sci_gcse_stat.inc:265	is less than the table adds up to
+row	250	187	sci_gcse_stat.inc:271	The rest, type %s: %s
+row	250	270	sci_gcse_stat.inc:274	x is the letter in your question
+row	250	328	sci_gcse_stat.inc:275	The rest (%s) counted as one type, %s
+row	250	265	sci_gcse_stat.inc:277	is less than the number picked
+row	250	288	sci_gcse_stat.inc:278	must add up to the number picked
+row	250	342	sci_gcse_stat.inc:279	This one needs types A and B in numbers
+row	250	90	sci_gcse_stat.inc:280	Total even
+row	250	399	sci_gcse_stat.inc:280	Type A: the even numbers, type B: the odd ones
+row	250	308	sci_gcse_stat.inc:281	With them put back nothing changes
+row	250	170	sci_gcse_stat.inc:282	At least one of each
+row	250	277	sci_gcse_stat.inc:282	There are more types than picks
+row	250	116	sci_gcse_stat.inc:283	Only one type
+row	250	260	sci_gcse_stat.inc:283	Fill in the others, or the total
+row	250	321	sci_gcse_stat.inc:284	Put back: the same chances each time
+row	250	290	sci_gcse_stat.inc:284	Not put back: one fewer each time
+row	250	444	sci_gcse_stat.inc:290	There are only %s that are not A, so one A is certain
+row	250	143	sci_gcse_stat.inc:290	P(at least one A)
+row	250	318	sci_gcse_stat.inc:291	At least one A is everything but no A:
+row	250	235	sci_gcse_stat.inc:297	P(at least one A)=1-%s=%s
+row	250	330	sci_gcse_stat.inc:320	%s in any order: %d orders, %d%s=%s
+row	250	333	sci_gcse_stat.inc:337	There are not enough of a type for this
+row	250	164	sci_gcse_stat.inc:337	0 (it can't happen)
+row	250	168	sci_gcse_stat.inc:338	Add them: P=%s=%s
+row	250	281	sci_gcse_stat.inc:344	Divide top and bottom by %s: %s
+row	250	144	sci_gcse_stat.inc:348	Probability: top
+row	250	106	sci_gcse_stat.inc:358	The tree has
+row	250	263	sci_gcse_stat.inc:358	Two stages|Three, all the same
+row	250	147	sci_gcse_stat.inc:359 sci_gcse_stat.inc:367	P(first happens)
+row	250	163	sci_gcse_stat.inc:360 sci_gcse_stat.inc:367	P(second) if it did
+row	250	141	sci_gcse_stat.inc:361 sci_gcse_stat.inc:367	P(second) if not
+row	250	132	sci_gcse_stat.inc:362 sci_gcse_stat.inc:367 sci_gcse_stat.inc:413	P(both happen)
+row	250	185	sci_gcse_stat.inc:363 sci_gcse_stat.inc:367 sci_gcse_stat.inc:414	P(second) altogether
+row	250	205	sci_gcse_stat.inc:372	Fill in P(first happens)
+row	250	385	sci_gcse_stat.inc:374	Three stages with the same chance each time
+row	250	172	sci_gcse_stat.inc:376	P(all three)=%s=%s
+row	250	304	sci_gcse_stat.inc:377	P(exactly two)=3%s=%s (3 orders)
+row	250	303	sci_gcse_stat.inc:378	P(exactly one)=3%s=%s (3 orders)
+row	250	319	sci_gcse_stat.inc:380	P(at least one)=1-P(none)=1-%s=%s
+row	250	103	sci_gcse_stat.inc:381 sci_gcse_stat.inc:430	At least one
+row	250	76	sci_gcse_stat.inc:382 sci_gcse_stat.inc:701 x_solve_stats.h:634	All three
+row	250	101	sci_gcse_stat.inc:383	Exactly two
+row	250	100	sci_gcse_stat.inc:384 sci_gcse_stat.inc:431	Exactly one
+row	250	330	sci_gcse_stat.inc:390	P(second) if it did=P(both)\xb9P(first)=
+row	250	330	sci_gcse_stat.inc:391	P(first)=P(both)\xb9P(second if it did)=
+row	250	323	sci_gcse_stat.inc:395	P(not first, then second)=%s-%s=%s
+row	250	151	sci_gcse_stat.inc:396	P(second) if not=
+row	250	290	sci_gcse_stat.inc:401	P(first, then second)=%s-%s=%s
+row	250	173	sci_gcse_stat.inc:402	P(second) if it did=
+row	250	381	sci_gcse_stat.inc:407	With P(first)=p: %sp+%s(1-p)=%s, so p=%s
+row	250	269	sci_gcse_stat.inc:411	Fill in the first and the second
+row	250	205	sci_gcse_stat.inc:412 sci_gcse_stat.inc:661 sci_gcse_stat.inc:663 +4	These don't go together
+row	250	317	sci_gcse_stat.inc:412	A branch would be below 0 or above 1
+row	250	321	sci_gcse_stat.inc:413	is not first x second: clear one value
+row	250	341	sci_gcse_stat.inc:414	does not fit the others: clear one value
+row	250	490	sci_gcse_stat.inc:415	The second has the same chance both times: independent
+row	250	257	sci_gcse_stat.inc:417	Branches: each pair adds to 1
+row	250	203	sci_gcse_stat.inc:418	First: %s and 1-%s=%s
+row	250	404	sci_gcse_stat.inc:419	Second, if it did: %s and %s; if not: %s and %s
+row	250	249	sci_gcse_stat.inc:420	Along the branches multiply:
+row	250	182	sci_gcse_stat.inc:422	P(first only)=%s=%s
+row	250	198	sci_gcse_stat.inc:423	P(second only)=%s=%s
+row	250	345	sci_gcse_stat.inc:425	P(at least one)=1-P(neither)=1-%s=%s
+row	250	231	sci_gcse_stat.inc:426	P(exactly one)=%s+%s=%s
+row	250	87	sci_gcse_stat.inc:432	First only
+row	250	102	sci_gcse_stat.inc:433	Second only
+row	250	66	sci_gcse_stat.inc:434 sci_gcse_stat.inc:700	Neither
+row	250	159	sci_gcse_stat.inc:436	Second altogether
+row	250	204	sci_gcse_stat.inc:438	P(first, given second)=
+row	250	169	sci_gcse_stat.inc:439	First, given second
+row	250	138	sci_gcse_stat.inc:449 sci_gcse_stat.inc:499	Number of times
+row	250	100	sci_gcse_stat.inc:449 sci_gcse_stat.inc:523 sci_gcse_stat.inc:524 +9	(not asked)
+row	250	151	sci_gcse_stat.inc:450 sci_gcse_stat.inc:496	How many in row 1
+row	250	280	sci_gcse_stat.inc:469	Fill in the table's probabilities
+row	250	124	sci_gcse_stat.inc:474 sci_gcse_stat.inc:478	They add up to
+row	250	195	sci_gcse_stat.inc:480	The one left=1-%s=%s
+row	250	452	sci_gcse_stat.inc:481	The table is short of 1: the rest is one more outcome
+row	250	250	sci_gcse_stat.inc:487	All of them add up to 1: %s=1
+row	250	118	sci_gcse_stat.inc:490	x does not fit
+row	250	361	sci_gcse_stat.inc:490	A probability would be below 0 or above 1
+row	250	239	sci_gcse_stat.inc:496	Row 1 has the probability 0
+row	250	276	sci_gcse_stat.inc:499	does not fit the number in row 1
+row	250	98	sci_gcse_stat.inc:505	Row %d: %s
+row	250	128	sci_gcse_stat.inc:507	P(the one left)
+row	250	87	sci_gcse_stat.inc:507	P(row %d)
+row	250	103	sci_gcse_stat.inc:509	The one left
+row	250	174	sci_gcse_stat.inc:510	Number, the one left
+row	250	133	sci_gcse_stat.inc:510	Number, row %d
+row	250	158	sci_gcse_stat.inc:520 sci_gcse_stat.inc:534	Times it happened
+row	250	126	sci_gcse_stat.inc:521	Out of (trials)
+row	250	159	sci_gcse_stat.inc:522	Or its probability
+row	250	147	sci_gcse_stat.inc:522	(rel. frequency)
+row	250	146	sci_gcse_stat.inc:523	Next time: trials
+row	250	121	sci_gcse_stat.inc:524 sci_gcse_stat.inc:562	Times in a row
+row	250	136	sci_gcse_stat.inc:525 sci_gcse_stat.inc:568	If fair: 1 out of
+row	250	92	sci_gcse_stat.inc:525	(a dice: 6)
+row	250	285	sci_gcse_stat.inc:534	is more than the number of trials
+row	250	177	sci_gcse_stat.inc:536	Relative frequency=
+row	250	157	sci_gcse_stat.inc:536	times it happened
+row	250	167	sci_gcse_stat.inc:537	Relative frequency
+row	250	64	sci_gcse_stat.inc:542	Trials=
+row	250	142	sci_gcse_stat.inc:543	Number of trials
+row	250	228	sci_gcse_stat.inc:547	Times it happened=%s=%s
+row	250	374	sci_gcse_stat.inc:548	Times it did not=%s-%s=%s   or   (1-%s)%s
+row	250	147	sci_gcse_stat.inc:549	Times it happens
+row	250	149	sci_gcse_stat.inc:550	Times it does not
+row	250	246	sci_gcse_stat.inc:553	Fill in two of the first three
+row	250	318	sci_gcse_stat.inc:555	Expected=probabilitytrials=%s=%s
+row	250	167	sci_gcse_stat.inc:556	Expected next time
+row	250	137	sci_gcse_stat.inc:557	Expected not to
+row	250	233	sci_gcse_stat.inc:559	Fill in the number of trials
+row	250	158	sci_gcse_stat.inc:562	must be 50 or less
+row	250	108	sci_gcse_stat.inc:563	%d in a row: 
+row	250	118	sci_gcse_stat.inc:564	P(every time)
+row	250	150	sci_gcse_stat.inc:568	must be 1 or more
+row	250	267	sci_gcse_stat.inc:569	If it is fair the probability is 
+row	250	121	sci_gcse_stat.inc:570	is the same as
+row	250	132	sci_gcse_stat.inc:570	is greater than
+row	250	102	sci_gcse_stat.inc:570	is less than
+row	250	178	sci_gcse_stat.inc:572	Expected if fair: %s
+row	250	127	sci_gcse_stat.inc:572	=%s, it was %s
+row	250	170	sci_gcse_stat.inc:573	Theoretical, if fair
+row	250	476	sci_gcse_stat.inc:574	The relative frequency %s the theoretical probability
+row	250	232	sci_gcse_stat.inc:663	A part would be less than 0
+row	250	64	sci_gcse_stat.inc:674	Circles
+row	250	207	sci_gcse_stat.inc:674	Two (A, B)|Three (A, B, C)
+row	250	144	sci_gcse_stat.inc:675	Everyone (total)
+row	250	100	sci_gcse_stat.inc:676 sci_gcse_stat.inc:714	In no circle
+row	250	159	sci_gcse_stat.inc:677	In A (whole circle)
+row	250	159	sci_gcse_stat.inc:678	In B (whole circle)
+row	250	159	sci_gcse_stat.inc:679	In C (whole circle)
+row	250	125	sci_gcse_stat.inc:680 sci_gcse_stat.inc:728	In both A and B
+row	250	98	sci_gcse_stat.inc:681 sci_gcse_stat.inc:719 sci_gcse_stat.inc:738	In all three
+row	250	112	sci_gcse_stat.inc:682 sci_gcse_stat.inc:701 sci_gcse_stat.inc:720	A and B, not C
+row	250	112	sci_gcse_stat.inc:683 sci_gcse_stat.inc:701 sci_gcse_stat.inc:721	A and C, not B
+row	250	112	sci_gcse_stat.inc:684 sci_gcse_stat.inc:701 sci_gcse_stat.inc:722	B and C, not A
+row	250	145	sci_gcse_stat.inc:685 sci_gcse_stat.inc:723	A and B (C or not)
+row	250	145	sci_gcse_stat.inc:686 sci_gcse_stat.inc:724	A and C (B or not)
+row	250	145	sci_gcse_stat.inc:687 sci_gcse_stat.inc:725	B and C (A or not)
+row	250	52	sci_gcse_stat.inc:688 sci_gcse_stat.inc:700 sci_gcse_stat.inc:701 +1	Only A
+row	250	52	sci_gcse_stat.inc:689 sci_gcse_stat.inc:700 sci_gcse_stat.inc:701 +1	Only B
+row	250	52	sci_gcse_stat.inc:690 sci_gcse_stat.inc:701 sci_gcse_stat.inc:718	Only C
+row	250	136	sci_gcse_stat.inc:691 sci_gcse_stat.inc:728	In A or B or both
+row	250	126	sci_gcse_stat.inc:692 sci_gcse_stat.inc:694 sci_gcse_stat.inc:814 +1	Probability of
+row	250	102	sci_gcse_stat.inc:700	Both A and B
+row	250	79	sci_gcse_stat.inc:731 sci_gcse_stat.inc:776	Everyone
+row	250	225	sci_gcse_stat.inc:735	In the circles: %s-%s=%s
+row	250	536	sci_gcse_stat.inc:736	A+B+C counts the overlaps twice, so take them off: %s-%s=%s
+row	250	421	sci_gcse_stat.inc:737	That leaves out the middle: all three=%s-%s=%s
+row	250	97	sci_gcse_stat.inc:743	Still open: 
+row	250	327	sci_gcse_stat.inc:745	Fill in one more number (0 counts too)
+row	250	459	sci_gcse_stat.inc:748	Nobody outside the circles: type it if there are some
+row	250	59	sci_gcse_stat.inc:752 sci_gcse_stat.inc:754 x_eqx_stats.h:15 +1	A and B
+row	250	43	sci_gcse_stat.inc:752 sci_gcse_stat.inc:753 sci_gcse_stat.inc:754 +1	not A
+row	250	43	sci_gcse_stat.inc:752 sci_gcse_stat.inc:753 sci_gcse_stat.inc:754 +1	not B
+row	250	51	sci_gcse_stat.inc:752	only A
+row	250	51	sci_gcse_stat.inc:752	only B
+row	250	59	sci_gcse_stat.inc:754 x_eqx_stats.h:15 x_solve_stats.h:292	A and C
+row	250	59	sci_gcse_stat.inc:754 x_eqx_stats.h:15 x_solve_stats.h:293	B and C
+row	250	43	sci_gcse_stat.inc:754 sci_gcse_stat.inc:755	not C
+row	250	255	sci_gcse_stat.inc:760	There is nobody in that group
+row	250	156	sci_gcse_stat.inc:761	Those that count: 
+row	250	450	sci_gcse_stat.inc:768	Given that: only the %s in %s count, so divide by %s
+row	250	138	sci_gcse_stat.inc:770 sci_gcse_stat.inc:867	P(%s, given %s)
+row	250	205	sci_gcse_stat.inc:780	Independent? P(A)P(B)=
+row	250	140	sci_gcse_stat.inc:780	=%s, P(A and B)=
+row	250	288	sci_gcse_stat.inc:781	equal, so A and B are independent
+row	250	334	sci_gcse_stat.inc:781	not equal, so they are not independent
+row	250	48	sci_gcse_stat.inc:809 x_eqx_stats.h:25	Row 1
+row	250	48	sci_gcse_stat.inc:809 x_eqx_stats.h:25	Row 2
+row	250	48	sci_gcse_stat.inc:809 x_eqx_stats.h:25	Row 3
+row	250	75	sci_gcse_stat.inc:810	Column 2
+row	250	75	sci_gcse_stat.inc:810	Column 3
+row	250	42	sci_gcse_stat.inc:812	Rows
+row	250	226	sci_gcse_stat.inc:812 sci_gcse_stat.inc:813	2 and a total|3 and a total
+row	250	69	sci_gcse_stat.inc:813	Columns
+row	250	505	sci_gcse_stat.inc:814	(not asked)|Column 1|Column 2|Column 3|Row 1|Row 2|Row 3
+row	250	481	sci_gcse_stat.inc:815	(anyone)|Column 1|Column 2|Column 3|Row 1|Row 2|Row 3
+row	250	97	sci_gcse_stat.inc:823	Total of all
+row	250	138	sci_gcse_stat.inc:824	Column %d total
+row	250	111	sci_gcse_stat.inc:825	Row %d total
+row	250	161	sci_gcse_stat.inc:826	Row %d, column %d
+row	250	148	sci_gcse_stat.inc:838	Row 3 is filled in
+row	250	175	sci_gcse_stat.inc:838	Column 3 is filled in
+row	250	200	sci_gcse_stat.inc:838	Say 3 below, or clear it
+row	250	235	sci_gcse_stat.inc:843	Fill in what the table gives
+row	250	302	sci_gcse_stat.inc:865	The numbers for this are still open
+row	250	238	sci_gcse_stat.inc:866	That row or column is empty
+row	250	456	sci_gcse_stat.inc:867	Given that: only %s counts, so divide by its total %s
+row	250	199	sci_gcse_stat.inc:876 sci_gcse_stat.inc:1107	Fill in one more number
+row	250	437	sci_gcse_stat.inc:876	%d cells are still open: one more number is needed
+row	250	140	sci_gcse_stat.inc:877	The table is full
+row	250	288	sci_gcse_stat.inc:877	Choose the probability asked for
+row	250	45	sci_gcse_stat.inc:883 sci_gcse_stat.inc:900	Set 1
+row	250	45	sci_gcse_stat.inc:883	Set 2
+row	250	38	sci_gcse_stat.inc:885	Pick
+row	250	406	sci_gcse_stat.inc:885	One from each set|Two from set 1|Two, put back
+row	250	417	sci_gcse_stat.inc:886	Add|Multiply|Bigger minus smaller|Just the pair
+row	250	78	sci_gcse_stat.inc:887	Result is
+row	250	115	sci_gcse_stat.inc:889	Games played
+row	250	235	sci_gcse_stat.inc:897	Fill in the numbers of set 1
+row	250	123	sci_gcse_stat.inc:898	Set 2 is empty
+row	250	275	sci_gcse_stat.inc:898	Fill it in, or pick two from set 1
+row	250	145	sci_gcse_stat.inc:899	Set 2 is filled in
+row	250	261	sci_gcse_stat.inc:899	Clear it to pick two from set 1
+row	250	230	sci_gcse_stat.inc:900	needs two numbers or more
+row	250	153	sci_gcse_stat.inc:902	Fill in the number
+row	250	113	sci_gcse_stat.inc:903	Just the pair
+row	250	274	sci_gcse_stat.inc:903	goes with The same or Different
+row	250	99	sci_gcse_stat.inc:911	Even or odd
+row	250	303	sci_gcse_stat.inc:911	Only whole numbers are even or odd
+row	250	468	sci_gcse_stat.inc:922	The first card is not put back; each pair counted once
+row	250	483	sci_gcse_stat.inc:923	The first is put back; (1, 2) and (2, 1) are two outcomes
+row	250	132	sci_gcse_stat.inc:924	Pairs from %d: 
+row	250	181	sci_gcse_stat.inc:925	Outcomes: %d%d=%d
+row	250	106	sci_gcse_stat.inc:927	and %d more
+row	250	274	sci_gcse_stat.inc:928	The result is %s %s: %d of them
+row	250	245	sci_gcse_stat.inc:928	The result is %s: %d of them
+row	250	113	sci_gcse_stat.inc:929 x_eqx.c:494	Probability=
+row	250	137	sci_gcse_stat.inc:932	Ways that count
+row	250	92	sci_gcse_stat.inc:933	Ways in all
+row	250	147	sci_gcse_stat.inc:937	Expected number
+row	250	121	sci_gcse_stat.inc:946	Mean, if given
+row	250	75	sci_gcse_stat.inc:946	(find it)
+row	250	129	sci_gcse_stat.inc:947 sci_gcse_stat.inc:964 sci_gcse_stat.inc:1000	Values missing
+row	250	278	sci_gcse_stat.inc:947	Values missing: %s, all the same
+row	250	203	sci_gcse_stat.inc:959	Only one can be missing
+row	250	148	sci_gcse_stat.inc:962	Fill in the values
+row	250	339	sci_gcse_stat.inc:963	Fill in the frequencies, or none of them
+row	250	281	sci_gcse_stat.inc:964	Leave it empty with frequencies
+row	250	198	sci_gcse_stat.inc:975	Two things are missing
+row	250	76	sci_gcse_stat.inc:977	The mean
+row	250	285	sci_gcse_stat.inc:977	is that value: any frequency fits
+row	250	206	sci_gcse_stat.inc:979	No whole frequency fits
+row	250	248	sci_gcse_stat.inc:979	Check the mean and the table
+row	250	246	sci_gcse_stat.inc:980	Call the missing frequency x
+row	250	182	sci_gcse_stat.inc:981	Sum=%s=%s, and %sx
+row	250	161	sci_gcse_stat.inc:985	Missing frequency
+row	250	213	sci_gcse_stat.inc:989	of the missing value is 0
+row	250	332	sci_gcse_stat.inc:990	%s values, so the total must be %s=%s
+row	250	197	sci_gcse_stat.inc:991	The ones given: %s=%s
+row	250	174	sci_gcse_stat.inc:993	Missing: %s-%s=%s
+row	250	79	sci_gcse_stat.inc:994	=%s each
+row	250	155	sci_gcse_stat.inc:994	Missing, together
+row	250	119	sci_gcse_stat.inc:994	Each, if equal
+row	250	119	sci_gcse_stat.inc:995	Missing value
+row	250	420	sci_gcse_stat.inc:996	One value is missing, so the mean is of %s values
+row	250	183	sci_gcse_stat.inc:999	Something is missing
+row	250	271	sci_gcse_stat.inc:999	Fill in the mean, and it is found
+row	250	166	sci_gcse_stat.inc:1000	Fill in the mean too
+row	250	126	sci_gcse_stat.inc:1013	: total=%s=%s
+row	250	349	sci_gcse_stat.inc:1015	Median: the middle one in order, number 
+row	250	201	sci_gcse_stat.inc:1016	between %s and %s: %s
+row	250	155	sci_gcse_stat.inc:1017	Range=%s-%s=%s
+row	250	139	sci_gcse_stat.inc:1032	How many values
+row	250	209	sci_gcse_stat.inc:1033	Each value counted once
+row	250	66	sci_gcse_stat.inc:1038 sci_gcse_stat.inc:1051	Group 3
+row	250	78	sci_gcse_stat.inc:1038 sci_gcse_stat.inc:1051 sci_gcse_stat.inc:1094	Together
+row	250	315	sci_gcse_stat.inc:1048	Fill in each group's number and mean
+row	250	151	sci_gcse_stat.inc:1056	%s: total=%s=%s
+row	250	88	sci_gcse_stat.inc:1057	%s: mean=
+row	250	124	sci_gcse_stat.inc:1058	%s: how many=
+row	250	184	sci_gcse_stat.inc:1069	Together: %s=%s=%s
+row	250	250	sci_gcse_stat.inc:1083	%s has x: %s+%sx=%s(%s+x)
+row	250	328	sci_gcse_stat.inc:1092	A group would not have a whole number
+row	250	281	sci_gcse_stat.inc:1094	has fewer than one of the groups
+row	250	287	sci_gcse_stat.inc:1097	Together is not the groups added
+row	250	192	sci_gcse_stat.inc:1108	Clear the one you want
+row	250	249	sci_gcse_stat.inc:1136	Fill in where each class ends
+row	250	41	sci_gcse_stat.inc:1138 sci_gcse_stat.inc:1195 sci_gcse_stat.inc:1277 +2	From
+row	250	303	sci_gcse_stat.inc:1138	Fill in where the first class starts
+row	250	199	sci_gcse_stat.inc:1139	must be more than From
+row	250	172	sci_gcse_stat.inc:1140	The classes overlap
+row	250	392	sci_gcse_stat.inc:1140	Put them in order, each From after the last To
+row	250	267	sci_gcse_stat.inc:1141	There is a gap between classes
+row	250	344	sci_gcse_stat.inc:1141	Write 0-9, 10-19 as 0-9.5, 9.5-19.5
+row	250	225	sci_gcse_stat.inc:1144	Fill in the table's classes
+row	250	208	sci_gcse_stat.inc:1174	Of the %s in %s, %s %s: 
+row	250	489	sci_gcse_stat.inc:1175	Only an estimate: all %s in %s could be on one side of %s
+row	250	49	sci_gcse_stat.inc:1179 x_solve_stats.h:788	Below
+row	250	51	sci_gcse_stat.inc:1179 x_solve_stats.h:788	Above
+row	250	148	sci_gcse_stat.inc:1180 sci_gcse_stat.inc:1418	As a percentage: 
+row	250	113	sci_gcse_stat.inc:1187	More than %s
+row	250	145	sci_gcse_stat.inc:1189 sci_gcse_stat.inc:1419	  as a percentage
+row	250	112	sci_gcse_stat.inc:1190	Less than %s
+row	250	166	sci_gcse_stat.inc:1196 sci_gcse_stat.inc:1238 sci_gcse_stat.inc:1278 +1	How many more than
+row	250	343	sci_gcse_stat.inc:1206	Fill in one for each class (0 counts too)
+row	250	302	sci_gcse_stat.inc:1213	Midpointfrequency for each class:
+row	250	214	sci_gcse_stat.inc:1217	%s: midpoint %s, %s=%s
+row	250	103	sci_gcse_stat.inc:1223	Sum: %s=%s
+row	250	133	sci_gcse_stat.inc:1226	Number: %s=%s
+row	250	180	sci_gcse_stat.inc:1228	Estimate of the mean
+row	250	101	sci_gcse_stat.inc:1229 sci_gcse_stat.inc:1230	Modal class
+row	250	340	sci_gcse_stat.inc:1229	Modal class: the highest frequency, %s
+row	250	92	sci_gcse_stat.inc:1230	none: a tie
+row	250	138	sci_gcse_stat.inc:1234	Median: number 
+row	250	412	sci_gcse_stat.inc:1234	=%s when in order, counting up the frequencies
+row	250	189	sci_gcse_stat.inc:1235	Median is in the class
+row	250	159	sci_gcse_stat.inc:1236	Median is between
+row	250	102	sci_gcse_stat.inc:1236	two classes
+row	250	139	sci_gcse_stat.inc:1237	Total frequency
+row	250	194	sci_gcse_stat.inc:1238 sci_gcse_stat.inc:1316	is outside the classes
+row	250	308	sci_gcse_stat.inc:1268	Frequency: points at the midpoints
+row	250	84	sci_gcse_stat.inc:1277	or Cumul.
+row	250	370	sci_gcse_stat.inc:1289	Fill in the frequency or the cumulative one
+row	250	189	sci_gcse_stat.inc:1291 sci_gcse_stat.inc:1323	Cumulative frequency
+row	250	116	sci_gcse_stat.inc:1291	can't go down
+row	250	190	sci_gcse_stat.inc:1292	Frequency and Cumul.
+row	250	265	sci_gcse_stat.inc:1292	don't agree: fill in one of them
+row	250	298	sci_gcse_stat.inc:1304	Plot at the top end of each class: (
+row	250	152	sci_gcse_stat.inc:1308	%s, and join them
+row	250	129	sci_gcse_stat.inc:1309 sci_gcse_stat.inc:1313 sci_gcse_stat.inc:1466	Lower quartile
+row	250	129	sci_gcse_stat.inc:1309 sci_gcse_stat.inc:1314 sci_gcse_stat.inc:1466	Upper quartile
+row	250	373	sci_gcse_stat.inc:1310	On the graph: read across at %s, %s and %s
+row	250	278	sci_gcse_stat.inc:1311	Interquartile range=%s-%s=%s
+row	250	173	sci_gcse_stat.inc:1315 sci_gcse_stat.inc:1466 sci_gcse_stat.inc:1528 +1	Interquartile range
+row	250	80	sci_gcse_stat.inc:1330	or Height
+row	250	122	sci_gcse_stat.inc:1332	How many from
+row	250	146	sci_gcse_stat.inc:1334	If that is n: from
+row	250	125	sci_gcse_stat.inc:1335	If that is n: to
+row	250	135	sci_gcse_stat.inc:1336 sci_gcse_stat.inc:1444	All, with others
+row	250	95	sci_gcse_stat.inc:1337 sci_gcse_stat.inc:1437	Scale up to
+row	250	276	sci_gcse_stat.inc:1351	%s to %s: widthdensity=%s=%s
+row	250	186	sci_gcse_stat.inc:1364 sci_gcse_stat.inc:1368	Frequency and Height
+row	250	174	sci_gcse_stat.inc:1366	Frequency or Height
+row	250	283	sci_gcse_stat.inc:1366	Fill in one of them for each class
+row	250	283	sci_gcse_stat.inc:1368	One of them is 0, the other is not
+row	250	181	sci_gcse_stat.inc:1370	The heights don't fit
+row	250	377	sci_gcse_stat.inc:1370	Two bars disagree: check them, or clear one
+row	250	172	sci_gcse_stat.inc:1376	Frequency density=
+row	250	101	sci_gcse_stat.inc:1376	class width
+row	250	409	sci_gcse_stat.inc:1380	Heights in your own units: scaled by the bar %s
+row	250	309	sci_gcse_stat.inc:1382	Heights taken as frequency density
+row	250	195	sci_gcse_stat.inc:1390	%s: frequency=%s=%s
+row	250	125	sci_gcse_stat.inc:1391	%s: frequency
+row	250	114	sci_gcse_stat.inc:1396	%s: density=
+row	250	163	sci_gcse_stat.inc:1397	height: %s\xb9%s=%s
+row	250	93	sci_gcse_stat.inc:1398	%s: height
+row	250	104	sci_gcse_stat.inc:1398	%s: density
+row	250	95	sci_gcse_stat.inc:1410 sci_gcse_stat.inc:1425 sci_gcse_stat.inc:1427	If that is n
+row	250	156	sci_gcse_stat.inc:1410	Fill in from and to
+row	250	185	sci_gcse_stat.inc:1413	How many from ... to
+row	250	312	sci_gcse_stat.inc:1413 sci_gcse_stat.inc:1426	must be inside the classes, in order
+row	250	122	sci_gcse_stat.inc:1416 sci_gcse_stat.inc:1431 x_solve_stats.h:930	From %s to %s
+row	250	257	sci_gcse_stat.inc:1425	Fill in the part that is n first
+row	250	209	sci_gcse_stat.inc:1426	If that is n: from ... to
+row	250	160	sci_gcse_stat.inc:1427	That part is empty
+row	250	301	sci_gcse_stat.inc:1437	Fill in the part (How many from, to)
+row	250	69	sci_gcse_stat.inc:1438	Scaled: 
+row	250	83	sci_gcse_stat.inc:1439	Scaled up
+row	250	193	sci_gcse_stat.inc:1441	Total in the histogram
+row	250	292	sci_gcse_stat.inc:1444	is less than the histogram's total
+row	250	282	sci_gcse_stat.inc:1445	Not in the histogram: %s-%s=%s
+row	250	176	sci_gcse_stat.inc:1446	Not in the histogram
+row	250	183	sci_gcse_stat.inc:1448	Median (an estimate)
+row	250	162	sci_gcse_stat.inc:1456 x_eqx_stats.h:67	Frequency density
+row	250	61	sci_gcse_stat.inc:1466	Lowest
+row	250	67	sci_gcse_stat.inc:1466	Highest
+row	250	224	sci_gcse_stat.inc:1489	does not fit the other two
+row	250	253	sci_gcse_stat.inc:1492	is less than the one before it
+row	250	272	sci_gcse_stat.inc:1500	Fill in both medians to compare
+row	250	279	sci_gcse_stat.inc:1506	%s can't be drawn yet: needs %s
+row	250	95	sci_gcse_stat.inc:1506 x_solve_stats.h:865	The second
+row	250	79	sci_gcse_stat.inc:1506 x_solve_stats.h:865	The first
+row	250	190	sci_gcse_stat.inc:1509	TOOLS: Graph draws it
+row	250	360	sci_gcse_stat.inc:1513	Fill in the five values, or the range or IQR
+row	250	474	sci_gcse_stat.inc:1523	Medians: %s in both, so on average the %s are the same
+row	250	419	sci_gcse_stat.inc:1528	%s: %s in both, so the %s are equally spread out
+row	250	508	sci_gcse_stat.inc:1531	To compare the spread fill in both quartiles, or the ranges
+row	250	122	sci_gcse_stat.inc:1532	Higher median
+row	250	141	sci_gcse_stat.inc:1533	More consistent
+row	250	181	sci_gcse_stat.inc:1542	Needs all five values
+row	250	61	sci_gcse_stat.inc:1565	Angle \x9c
+row	250	112	sci_gcse_stat.inc:1567	Total number
+row	250	153	sci_gcse_stat.inc:1568 sci_gcse_stat.inc:1593	Row 1 minus row 2
+row	250	132	sci_gcse_stat.inc:1577	is not possible
+row	250	280	sci_gcse_stat.inc:1582	Fill in the numbers or the angles
+row	250	266	sci_gcse_stat.inc:1585	They add up to more than 360 \x9c
+row	250	203	sci_gcse_stat.inc:1588	The rest: 360-%s=%s \x9c
+row	250	283	sci_gcse_stat.inc:1593	Row 1 must have the bigger angle
+row	250	192	sci_gcse_stat.inc:1599	Total=%s, each angle=
+row	250	62	sci_gcse_stat.inc:1609 sci_gcse_stat.inc:1624 stattests.c:1005 +1	Row %d
+row	250	507	sci_gcse_stat.inc:1612	Percentages: for the numbers type the total or one of them
+row	250	288	sci_gcse_stat.inc:1615	Type the total, or a row with both
+row	250	178	sci_gcse_stat.inc:1619	The rest: %s-%s=%s
+row	250	368	sci_gcse_stat.inc:1623	A number and its angle don't fit the others
+row	250	187	sci_gcse_stat.inc:1637 sci_gcse_stat.inc:1653	Marked the first time
+row	250	139	sci_gcse_stat.inc:1638 sci_gcse_stat.inc:1654	Caught 2nd time
+row	250	171	sci_gcse_stat.inc:1639 sci_gcse_stat.inc:1648 sci_gcse_stat.inc:1655	Marked among those
+row	250	164	sci_gcse_stat.inc:1640 sci_gcse_stat.inc:1649 sci_gcse_stat.inc:1652	Total number there
+row	250	355	sci_gcse_stat.inc:1648	can't be more than were marked or caught
+row	250	210	sci_gcse_stat.inc:1649	is less than were caught
+row	250	105	sci_gcse_stat.inc:1661	In the group
+row	250	115	sci_gcse_stat.inc:1661 sci_gcse_stat.inc:1684	In the sample
+row	250	121	sci_gcse_stat.inc:1663 sci_gcse_stat.inc:1679	All the groups
+row	250	94	sci_gcse_stat.inc:1663	(added up)
+row	250	101	sci_gcse_stat.inc:1664 sci_gcse_stat.inc:1681 sci_gcse_stat.inc:1700	Sample size
+row	250	151	sci_gcse_stat.inc:1677	Fill in the groups
+row	250	281	sci_gcse_stat.inc:1679	is less than the groups added up
+row	250	157	sci_gcse_stat.inc:1680	All the groups: %s
+row	250	191	sci_gcse_stat.inc:1681	is more than there are
+row	250	161	sci_gcse_stat.inc:1681 sci_gcse_stat.inc:1682	Fraction sampled=
+row	250	389	sci_gcse_stat.inc:1683	Fill in the sample size, or one group's sample
+row	250	419	sci_gcse_stat.inc:1684	must be more than 0, and not more than the group
+row	250	395	sci_gcse_stat.inc:1689	A sample is not the same fraction of its group
+row	250	80	sci_gcse_stat.inc:1690	Group %d
+row	250	151	sci_gcse_stat.inc:1692	Group %d: %s=%s
+row	250	91	sci_gcse_stat.inc:1693	Group %d: 
+row	250	199	sci_gcse_stat.inc:1694	Group %d in the sample
+row	250	387	sci_gcse_stat.inc:1699	Rounded to whole numbers: they add up to %s
+row	250	157	sci_gcse_stat.inc:1706 sci_gcse_stat.inc:1719	Value in base year
+row	250	83	sci_gcse_stat.inc:1707 sci_gcse_stat.inc:1718	Value now
+row	250	151	sci_gcse_stat.inc:1708 sci_gcse_stat.inc:1717	Index number now
+row	250	125	sci_gcse_stat.inc:1716	Index number=
+row	250	83	sci_gcse_stat.inc:1716	value now
+row	250	190	sci_gcse_stat.inc:1716	value in the base year
+row	250	93	sci_gcse_stat.inc:1718	Value now=
+row	250	167	sci_gcse_stat.inc:1719	Value in base year=
+row	250	304	sci_gcse_stat.inc:1720	100: no change since the base year
+row	250	282	sci_gcse_stat.inc:1721	%s since the base year: %s %s %
+row	250	124	sci_gcse_stat.inc:1721	an increase of
+row	250	117	sci_gcse_stat.inc:1721	a decrease of
+row	250	74	sci_gcse_stat.inc:1728	#Random
+row	250	304	sci_gcse_stat.inc:1729	Everyone has the same chance to be
+row	250	84	sci_gcse_stat.inc:1730	   picked.
+row	250	329	sci_gcse_stat.inc:1731	Number them all, use random numbers.
+row	250	246	sci_gcse_stat.inc:1732	#Why a sample may be biased
+row	250	359	sci_gcse_stat.inc:1733	Some had no chance to be picked: only one
+row	250	274	sci_gcse_stat.inc:1734	   place, floor, time, day or age.
+row	250	134	sci_gcse_stat.inc:1735	It is too small.
+row	250	371	sci_gcse_stat.inc:1736	People chose themselves: only some reply.
+row	250	356	sci_gcse_stat.inc:1737	One group is a bigger share of the sample
+row	250	362	sci_gcse_stat.inc:1738	   than of everyone, so it counts too much.
+row	250	327	sci_gcse_stat.inc:1739	If that group says yes more often, the
+row	250	314	sci_gcse_stat.inc:1740	   estimate for everyone is too high.
+row	250	218	sci_gcse_stat.inc:1741	#Which estimate is best?
+row	250	295	sci_gcse_stat.inc:1742	The one from the most trials: more
+row	250	349	sci_gcse_stat.inc:1743	   trials, closer to the true probability.
+row	250	328	sci_gcse_stat.inc:1744	Add all the results together, use them
+row	250	48	sci_gcse_stat.inc:1745	   all.
+row	250	342	sci_gcse_stat.inc:1746	For a better estimate n must be greater
+row	250	305	sci_gcse_stat.inc:1747	   than the number of trials before.
+row	250	278	sci_gcse_stat.inc:1748	#Impossible relative frequency
+row	250	334	sci_gcse_stat.inc:1749	Relative frequency x trials is a count:
+row	250	244	sci_gcse_stat.inc:1750	   it must be a whole number.
+row	250	267	sci_gcse_stat.inc:1751	#Assumption when you scale up
+row	250	303	sci_gcse_stat.inc:1752	The sample is typical of everyone.
+row	250	113	sci_gcse_stat.inc:1754	#Correlation
+row	250	317	sci_gcse_stat.inc:1755	Positive: as one goes up, so does the
+row	250	72	sci_gcse_stat.inc:1756	   other.
+row	250	346	sci_gcse_stat.inc:1757	Negative: as one goes up, the other goes
+row	250	67	sci_gcse_stat.inc:1758	   down.
+row	250	272	sci_gcse_stat.inc:1759	None: no pattern in the points.
+row	250	332	sci_gcse_stat.inc:1760	Strong: the points are close to a line.
+row	250	296	sci_gcse_stat.inc:1761	Say it with the names on the axes.
+row	250	146	sci_gcse_stat.inc:1762	#Line of best fit
+row	250	305	sci_gcse_stat.inc:1763	Straight, through the middle of the
+row	250	366	sci_gcse_stat.inc:1764	   points, about as many above it as below.
+row	250	322	sci_gcse_stat.inc:1765	Only if the points lie close to a line.
+row	250	321	sci_gcse_stat.inc:1766	   Points on a curve: no straight line.
+row	250	75	sci_gcse_stat.inc:1767	#Outlier
+row	250	333	sci_gcse_stat.inc:1768	One point far away from the pattern of
+row	250	143	sci_gcse_stat.inc:1769	   all the others.
+row	250	261	sci_gcse_stat.inc:1770	#Reading a value from the line
+row	250	229	sci_gcse_stat.inc:1771	Inside the data: reliable.
+row	250	329	sci_gcse_stat.inc:1772	Outside the data (extrapolation): not
+row	250	324	sci_gcse_stat.inc:1773	   reliable, the pattern may not go on.
+row	250	183	sci_gcse_stat.inc:1774	#Gradient of the line
+row	250	348	sci_gcse_stat.inc:1775	How much y changes when x goes up by 1.
+row	250	236	sci_gcse_stat.inc:1776	#Correlation is not a cause
+row	250	318	sci_gcse_stat.inc:1777	One need not make the other happen.
+row	250	143	sci_gcse_stat.inc:1779	#Which average?
+row	250	329	sci_gcse_stat.inc:1780	Mean: uses every value, but a few very
+row	250	230	sci_gcse_stat.inc:1781	   big or small ones pull it.
+row	250	320	sci_gcse_stat.inc:1782	Median: better with extreme values.
+row	250	344	sci_gcse_stat.inc:1783	Mode: the only one for words (colours).
+row	250	336	sci_gcse_stat.inc:1784	Mean for each day: count the days open
+row	250	286	sci_gcse_stat.inc:1785	   only. Fewer days, higher mean.
+row	250	296	sci_gcse_stat.inc:1786	#Compare two sets: two sentences
+row	250	361	sci_gcse_stat.inc:1787	1 The higher median (or mean): on average
+row	250	185	sci_gcse_stat.inc:1788	   its ... are higher.
+row	250	323	sci_gcse_stat.inc:1789	2 The smaller interquartile range (or
+row	250	372	sci_gcse_stat.inc:1790	   range): its ... are more consistent, less
+row	250	118	sci_gcse_stat.inc:1791	   spread out.
+row	250	95	sci_gcse_stat.inc:1792	#Quartiles
+row	250	343	sci_gcse_stat.inc:1793	A quarter of the data is below the lower
+row	250	367	sci_gcse_stat.inc:1794	   quartile, a quarter above the upper one.
+row	250	266	sci_gcse_stat.inc:1795	   Half (50 %) is between them.
+row	250	255	sci_gcse_stat.inc:1796	#Mistakes in a graph or chart
+row	250	327	sci_gcse_stat.inc:1797	The scale goes up in unequal steps, or
+row	250	188	sci_gcse_stat.inc:1798	   does not start at 0.
+row	250	269	sci_gcse_stat.inc:1799	No title, no labels on the axes.
+row	250	315	sci_gcse_stat.inc:1800	Bars with different widths or gaps.
+row	250	320	sci_gcse_stat.inc:1801	Frequency polygon: points not at the
+row	250	350	sci_gcse_stat.inc:1802	   middle of each class; last point joined
+row	250	125	sci_gcse_stat.inc:1803	   to the first.
+row	250	347	sci_gcse_stat.inc:1804	Cumulative frequency: points not at the
+row	250	207	sci_gcse_stat.inc:1805	   top end of each class.
+row	250	361	sci_gcse_stat.inc:1806	Histogram: height not frequency / width.
+row	250	143	sci_gcse_stat.inc:1807	#Grouped tables
+row	250	346	sci_gcse_stat.inc:1808	The values inside a class are not known:
+row	250	321	sci_gcse_stat.inc:1809	   the mean is an estimate, and all of a
+row	250	337	sci_gcse_stat.inc:1810	   class could be on one side of a value.
+row	250	148	sci_gcse_stat.inc:1814	Picking Counters
+row	250	112	sci_gcse_stat.inc:1816	Tree Diagram
+row	250	155	sci_gcse_stat.inc:1818	Probability Table
+row	250	168	sci_gcse_stat.inc:1820	Relative Frequency
+row	250	113	sci_gcse_stat.inc:1822 x_eqx_stats.h:5 x_eqx_stats.h:5	Venn Diagram
+row	250	126	sci_gcse_stat.inc:1824	Two-Way Table
+row	250	146	sci_gcse_stat.inc:1826	Pairs of Numbers
+row	250	168	sci_gcse_stat.inc:1830	Averages and Range
+row	250	128	sci_gcse_stat.inc:1832	Combined Mean
+row	250	183	sci_gcse_stat.inc:1834	Mean of Grouped Data
+row	250	168	sci_gcse_stat.inc:1846	Capture, Recapture
+row	250	157	sci_gcse_stat.inc:1848	Stratified Sample
+row	250	403	sci_gcse_stat.inc:1849	Each group: its number / all x the sample size.
+row	250	125	sci_gcse_stat.inc:1850	Index Numbers
+row	250	197	sci_gcse_stat.inc:1852	Samples and Estimates
+row	250	131	sci_gcse_stat.inc:1853	Scatter Graphs
+row	250	176	sci_gcse_stat.inc:1854	Charts and Averages
+row	250	176	sci_gcse_stat.inc:1856	Averages and Charts
+row	250	168	sci_gcse_stat.inc:1856	Samples, Estimates
 row	250	68	sci_phys.c:4	Physics
 row	250	165	settings.c:57 settings.c:797	Unlimited Integers
 row	250	121	settings.c:58 settings.c:798	Error Reasons
@@ -6066,20 +6694,20 @@ row	250	300	solver.c:363	%s=%s: Lft=%s, Rgt=%s, Lft%sRgt
 row	250	330	solver.c:366	So Lft=Rgt between %s=%s and %s=%s
 row	250	112	solver.c:375	Other roots: 
 row	250	136	solver.c:814	Working: Solver
-row	250	78	stat.c:847 stat.c:856	Sampling
-row	250	199	stat.c:957	Exp Regression(ae^b\x90)
-row	250	189	stat.c:957	Exp Regression(ab^\x90)
-row	250	253	stat.c:967	Exp Regression Graph(ae^b\x90)
-row	250	243	stat.c:967	Exp Regression Graph(ab^\x90)
-row	250	107	stat.c:1103	MedianColor
-row	250	48	stat.c:1519	a+bln
-row	250	71	stat.c:1626	CR: none
-row	250	121	stat.c:2462	Save %dn List
-row	250	73	stat.c:2502	Comment
-row	250	153	stat.c:2929 x_eqx.c:371 x_eqx.c:371	Linearise a Model
-row	250	49	stat.c:3004	Cross
-row	250	37	stat.c:3004	Plus
-row	250	114	stat.c:3448	StatGraph%d
+row	250	78	stat.c:848 stat.c:857	Sampling
+row	250	199	stat.c:958	Exp Regression(ae^b\x90)
+row	250	189	stat.c:958	Exp Regression(ab^\x90)
+row	250	253	stat.c:968	Exp Regression Graph(ae^b\x90)
+row	250	243	stat.c:968	Exp Regression Graph(ab^\x90)
+row	250	107	stat.c:1104	MedianColor
+row	250	48	stat.c:1520	a+bln
+row	250	71	stat.c:1627	CR: none
+row	250	121	stat.c:2474	Save %dn List
+row	250	73	stat.c:2514	Comment
+row	250	153	stat.c:2941 x_eqx.c:371 x_eqx.c:371	Linearise a Model
+row	250	49	stat.c:3016	Cross
+row	250	37	stat.c:3016	Plus
+row	250	114	stat.c:3460	StatGraph%d
 row	250	69	stattests.c:62	DAusLfC
 row	250	72	stattests.c:62	DAusmnC
 row	250	92	stattests.c:63	DA12ldFGC
@@ -6146,7 +6774,6 @@ row	250	104	stattests.c:927	0 inside: no
 row	250	134	stattests.c:927	0 outside: they
 row	250	146	stattests.c:928	clear difference
 row	250	113	stattests.c:928	really differ
-row	250	62	stattests.c:1005 x_solve_stats.h:592	Row %d
 row	250	129	stattests.c:1039	Expected Cells
 row	250	57	stattests.c:1046	Col %d
 row	250	112	stattests.c:1177 stattests.c:1181	Show Results
@@ -7091,7 +7718,6 @@ row	250	454	x_eqx.c:491	From, To: P(From<X<To)\n(one empty: no end that way)
 row	250	134	x_eqx.c:491 x_eqx.c:492 x_eqx.c:826 +5	(empty: no end)
 row	250	103	x_eqx.c:493	Find x with:
 row	250	433	x_eqx.c:493	Find x with: the probability is\nbelow x or above x
-row	250	113	x_eqx.c:494	Probability=
 row	250	175	x_eqx.c:494	Probability: of that
 row	250	178	x_eqx.c:494	(empty: no x to find)
 row	250	76	x_eqx.c:495	Known x=
@@ -7661,7 +8287,6 @@ row	250	102	x_eqx_stats.h:3	P(C given B)
 row	250	135	x_eqx_stats.h:3	P(B given not C)
 row	250	135	x_eqx_stats.h:3	P(C given not B)
 row	250	97	x_eqx_stats.h:4	(no region)
-row	250	113	x_eqx_stats.h:5 x_eqx_stats.h:5	Venn Diagram
 row	250	212	x_eqx_stats.h:7	Two numbers in a region:
 row	250	242	x_eqx_stats.h:7	type their sum, 0.08+0.25
 row	250	62	x_eqx_stats.h:8	Only C=
@@ -7675,9 +8300,6 @@ row	250	137	x_eqx_stats.h:12	Inside all three
 row	250	79	x_eqx_stats.h:13	Outside=
 row	250	180	x_eqx_stats.h:13	Outside every circle
 row	250	440	x_eqx_stats.h:15	Independent: if the question\nsays two of them are
-row	250	59	x_eqx_stats.h:15 x_solve_stats.h:292	A and B
-row	250	59	x_eqx_stats.h:15 x_solve_stats.h:292	A and C
-row	250	59	x_eqx_stats.h:15 x_solve_stats.h:293	B and C
 row	250	210	x_eqx_stats.h:16	Given: a probability the
 row	250	216	x_eqx_stats.h:16	question gives. not B: B'
 row	250	96	x_eqx_stats.h:18	Also given:
@@ -7685,9 +8307,6 @@ row	250	471	x_eqx_stats.h:20	Find: with a letter left, its\ngreatest and least v
 row	250	71	x_eqx_stats.h:21 x_eqx_stats.h:21	(no row)
 row	250	176	x_eqx_stats.h:23 x_eqx_stats.h:23	Two-Way Table, Venn
 row	250	422	x_eqx_stats.h:24	The table's numbers: A and B\nare its two columns
-row	250	48	x_eqx_stats.h:25	Row 1
-row	250	48	x_eqx_stats.h:25	Row 2
-row	250	48	x_eqx_stats.h:25	Row 3
 row	250	48	x_eqx_stats.h:25	Row 4
 row	250	153	x_eqx_stats.h:26 x_eqx_stats.h:26	Two Normals, Both
 row	250	73	x_eqx_stats.h:27	X: mean=
@@ -7730,7 +8349,6 @@ row	250	90	x_eqx_stats.h:64	Starts at=
 row	250	470	x_eqx_stats.h:66	Total: how many there are\n(empty: all the bars' areas)
 row	250	157	x_eqx_stats.h:66	(empty: added up)
 row	250	74	x_eqx_stats.h:67	Heights:
-row	250	162	x_eqx_stats.h:67	Frequency density
 row	250	70	x_eqx_stats.h:67	Squares
 row	250	476	x_eqx_stats.h:68	From, To: how many, and the\nprobability, between them
 row	250	179	x_eqx_stats.h:70 x_eqx_stats.h:70	Curve on a Histogram
@@ -8002,7 +8620,6 @@ row	250	157	x_freebody.c:1844	Coordinates (x, y)
 row	250	209	x_freebody.c:1844	On a Rod: Distance Along
 row	250	163	x_freebody.c:1844	Distance and Angle
 row	250	76	x_freebody.c:1866	Rod From
-row	250	41	x_freebody.c:1866	From
 row	250	55	x_freebody.c:1868	Rod To
 row	250	166	x_freebody.c:1870	Angle to Horizontal
 row	250	57	x_freebody.c:1879 x_freebody.c:1880	Body 1
@@ -8408,7 +9025,6 @@ row	250	94	x_solve_stats.h:624	H, %s and A
 row	250	69	x_solve_stats.h:625	Outside
 row	250	42	x_solve_stats.h:628	Only 
 row	250	41	x_solve_stats.h:629	 only
-row	250	76	x_solve_stats.h:634	All three
 row	250	66	x_solve_stats.h:635	%s only
 row	250	318	x_solve_stats.h:704	a, b, c%s: P(X=x) in the table's order
 row	250	252	x_solve_stats.h:743	P(S|X=%s) is at most 1, so %s
@@ -8417,9 +9033,7 @@ row	250	141	x_solve_stats.h:752	>1, not possible
 row	250	98	x_solve_stats.h:752	, not over 1
 row	250	209	x_solve_stats.h:754	The model is %s for all x
 row	250	108	x_solve_stats.h:754	not suitable
-row	250	49	x_solve_stats.h:788	Below
 row	250	71	x_solve_stats.h:788	Between
-row	250	51	x_solve_stats.h:788	Above
 row	250	71	x_solve_stats.h:800	the rest
 row	250	234	x_solve_stats.h:825	Expected profit on one=%s
 row	250	50	x_solve_stats.h:828	Each=
@@ -8429,7 +9043,6 @@ row	250	144	x_solve_stats.h:875	X, Y independent
 row	250	196	x_solve_stats.h:908	All the bars' areas: %s
 row	250	284	x_solve_stats.h:909	%s for %s, so 1 of area is %s=%s
 row	250	82	x_solve_stats.h:921	Total: %s
-row	250	122	x_solve_stats.h:930	From %s to %s
 row	250	114	x_solve_stats.h:942	How many: %s
 row	250	173	x_solve_stats.h:997	Find %s: area=total
 row	250	270	x_solve_stats.h:999 x_solve_stats.h:1029	Integral of y from %s to %s=%s
@@ -8873,6 +9486,21 @@ search words	-	87	sci_gcse_num.inc:1910	1st power
 search words	-	89	sci_gcse_num.inc:1910	2nd power
 search words	-	88	sci_gcse_num.inc:1910	3rd power
 search words	-	120	sci_gcse_num.inc:1912	or 1st number
+search words	-	64	sci_gcse_stat.inc:97 sci_gcse_stat.inc:447	+ x lots
+search words	-	135	sci_gcse_stat.inc:101	+ x lots in total
+search words	-	90	sci_gcse_stat.inc:693 sci_gcse_stat.inc:695 sci_gcse_stat.inc:760 +1	given that
+search words	-	100	sci_gcse_stat.inc:752 sci_gcse_stat.inc:753 sci_gcse_stat.inc:754	exactly one
+search words	-	76	sci_gcse_stat.inc:754	all three
+search words	-	101	sci_gcse_stat.inc:754	exactly two
+search words	-	104	sci_gcse_stat.inc:754 sci_gcse_stat.inc:755	at least two
+search words	-	103	sci_gcse_stat.inc:755	at least one
+search words	-	75	sci_gcse_stat.inc:860	column 1
+search words	-	75	sci_gcse_stat.inc:860	column 2
+search words	-	75	sci_gcse_stat.inc:860	column 3
+search words	-	47	sci_gcse_stat.inc:860	row 1
+search words	-	47	sci_gcse_stat.inc:860	row 2
+search words	-	47	sci_gcse_stat.inc:860	row 3
+search words	-	75	sci_gcse_stat.inc:895 sci_gcse_stat.inc:1532 sci_gcse_stat.inc:1533	the same
 search words	-	583	settings.c:745	degree degrees radian radians gradian gradians deg rad unit units
 search words	-	533	settings.c:747	geometry angle angles degree degrees radian radians deg rad
 search words	-	351	settings.c:748	geometry angle unit units degree symbol
