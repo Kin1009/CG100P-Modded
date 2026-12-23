@@ -21,6 +21,7 @@
 
    Evaluation and the exact display rules: eval.c. */
 #include "os.h"
+#include "letters.h"
 #include "theme.h"
 #include "printed.h"
 #include "osfont.h"
@@ -2130,6 +2131,13 @@ static void fmin_working(entry_t *h, char const *ascii)
     cas_work_reset();
     cx f = cas_parse(ft);
     if(!f || cas_error) return;
+    /* letters.h: Casio's answer stays, but a letter it read from the memory is said: "A=0 (nothing stored)" */
+    char const *lt = lt_note_of(ft, 1u << fn_var_used);
+    if(lt[0]) {
+        snprintf(h->note, sizeof h->note, "%s", lt);
+        h->note_blue = true;
+        cas_work(lt, 0);
+    }
     int s = fn_var_used == 26 ? S_X : cas_main_symbol(f);
     if(s < 0) return;
     int unit = cas_angle_unit;
