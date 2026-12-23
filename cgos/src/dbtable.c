@@ -770,8 +770,9 @@ static void sort_list(int by)
     if(!sorted || !keys) return;
     for(int i = 0; i < 118; i++) {
         sorted[i] = (uint8_t)(i + 1);
-        lang_fold(keys[i], sizeof *keys, by ? sym(i + 1) : TR(ename(i + 1)));
-        if(by) for(int k = 0; k < 5; k++) if(k == 4 || keys[i][k] == ' ') keys[i][k] = 0;
+        char sy[5] = { 0 };             /* (V200CRASH: 4 characters with spaces after and no end of its own) */
+        if(by) { memcpy(sy, sym(i + 1), 4); for(int k = 0; k < 4; k++) if(sy[k] == ' ') sy[k] = 0; }
+        lang_fold(keys[i], sizeof *keys, by ? sy : TR(ename(i + 1)));
     }
     for(int i = 1; i < 118; i++)        /* insertion sort: 118 items */
         for(int j = i; j > 0 && strcmp(keys[sorted[j - 1] - 1], keys[sorted[j] - 1]) > 0; j--) {
