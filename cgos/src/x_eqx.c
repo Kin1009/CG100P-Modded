@@ -1053,7 +1053,7 @@ static form_t const sforms[XS_N] = {
         { "They are:", F_CHOICE, D_NONE, 0, "They are: 10 different items,\nor one item cut, repeated or\nmultiplied", "separate items|one item, times it" },
         { "From=", F_NUM, D_NONE, 1, "From, To: at least 9.4 is From,\nless than 31 is To", FNONE },
         { "To=", F_NUM, D_NONE, 1, NULL, FNONE },
-        { "Probability=", F_NUM, D_NONE, 1, "Probability: given, to find the\nvalue with it below", FNONE },
+        { "Probability=", F_NUM, D_NONE, 1, "Probability: given, to find the\nvalue with it below (0.5: the\nmedian)", FNONE },
         { "Mean of n=", F_WHOLE, D_NONE, 1, "Mean of n: the mean of this\nmany values of the total", FNONE },
         { "Exactly=", F_NUM, D_NONE, 1, "Exactly: P(total=5), when they\nare all counts: B(6,0.4) Po(3)", FNONE } } },
     [XS_FUNIF] = { "Further: Uniform Distribution", "Uniform Distribution", 15, (field_t const[]){
@@ -1854,6 +1854,7 @@ static form_t const *sform(int t)      /* type t's form, with the exam board (th
         memcpy(f, sforms[t].f, n * sizeof *f);
         memcpy(f + n, more[i].f, more[i].n * sizeof *f);
         if(more[i].r4) f[4] = *more[i].r4;
+        if(t == XS_NORMAL) f[5].desc = "Probability: of that. Median:\n0.5, quartiles: 0.25 and 0.75\n(empty: no x to find)";       /* 9MA0/31 Oct20 Q5d */
         eform[i] = sforms[t];
         eform[i].f = f;
         eform[i].nf = (uint8_t)(n + more[i].n);
@@ -5127,10 +5128,10 @@ static void enter_form(int w)
 static bool pick_choice(int fi)
 {
     field_t const *f = &form->f[fi];
-    popitem_t it[24];
-    char t[24][40], title[40];
+    popitem_t it[35];                           /* (Venn Diagram's Given and Find) */
+    char t[35][40], title[40];
     int n = choice_count(f);
-    if(n > 24) n = 24;
+    if(n > 35) n = 35;
     for(int i = 0; i < n; i++) { choice_text(f, i, t[i], sizeof t[i]); it[i] = (popitem_t){ t[i], NULL, 0 }; }
     snprintf(title, sizeof title, "%s", f->name);
     size_t l = strlen(title);

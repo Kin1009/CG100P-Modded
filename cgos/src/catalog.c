@@ -1272,7 +1272,7 @@ static cat_screen_t const screens[] = {
     /* its large data set, and the sentences its statistics marks want */
     { "Large Data Set  Formulae", "large rainfall sunshine windspeed gust humidity cloud oktas knots beaufort visibility pressure weather trace tr hemisphere "
       "leuchars leeming heathrow hurn camborne beijing jacksonville perth|data set station cover speed daily mean total maximum relative wind direction", SC_LEARN, 8, 0, 0, 0 },
-    { "Statistics in Words  Formulae", "interpret interpretation extrapolation extrapolate improved|words sentence sentences context gradient linear statistics", SC_LEARN, 9, 0, 0, 0 },
+    { "Statistics in Words  Formulae", "interpret interpretation extrapolation extrapolate improved range|words sentence sentences context gradient linear statistics", SC_LEARN, 9, 0, 0, 0 },
 };
 #define SCREENS_ALL (int)(sizeof screens / sizeof *screens)
 #define NSCREENS (SCREENS_ALL - (screens_tables ? 0 : 3))
@@ -3057,7 +3057,7 @@ static char const *edx_keys(int t)
 {
     if(!board()->edx) return "";
     return t == XS_P3DATA ? "coding coded code codes grouped class classes interpolation interpolate linear percentile midpoint midpoints" :
-        t == XS_NORMAL || t == XS_BDIST ? "conditional given" :
+        t == XS_NORMAL ? "conditional given median quartile quartiles percentile" : t == XS_BDIST ? "conditional given" :
         t == XS_FDRV ? "log logs letters integers integer distinct whole numbers equal twice" :
         t == XS_HIST ? "width height cm draw drawn table" : "";
 }
