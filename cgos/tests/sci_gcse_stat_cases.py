@@ -66,9 +66,9 @@ CASES = [
  c('Mean of Grouped Data', '', {'Estimate of the mean': '7.52', 'Modal class': '7.4 to 7.8'}, '7.0,7.4,15;,7.8,18;,8.2,7', 'aqa24-2H-13', work=['7.2x15=108', '7.6x18=136.8', '{300.8}/{40}'], miss='[7.0,7.4,15;,7.8,]', zero='[0,1,0;,2,0]', bad='[5,3,2]'),
  c('Mean of Grouped Data', 'How many=17', {'Estimate of the mean': '20.2', 'More than 17': '41'}, '10,14,66;,20,32;,40,15;,100,10', 'aqa23-2H-14', work=['{41}/{123}x100=33.333 %', 'all 32 in 14 to 20 could be', 'the median is the better']),
  c('Mean of Grouped Data', '', {'Estimate of the mean': '20.5', 'Median is between': 'two classes'}, '0,10,4;,20,6;,40,10'),     # 410/20; 10th and 11th
- c('Cumulative Frequency', 'How many=7.4', {'Up to 8': '54', 'Interquartile range': '3.60', 'More than 7.4': '9.3'}, '0,2,7;,4,21;,6,15;,8,11;,10,6', 'edx24-2H-11', work=['(2, 7), (4, 28), (6, 43), (8, 54), (10, 60)'], miss='[0,2,7;,4,]', bad='[0,2,,7;,4,,5]', zero='[0,2,0]'),
- c('Cumulative Frequency', '', {'Median': '37.1'}, '20,30,,20;20,40,,48;20,50,,64;20,60,,75;20,70,,80', 'edx23-2H-9', work=['(30, 20), (40, 48)']),
- c('Cumulative Frequency', '', {'Median': '20', 'Lower quartile': '10', 'Upper quartile': '30'}, '0,10,10;,20,10;,30,10;,40,10', bad='[0,9,10;10,19,10]'),
+ c('Cumulative Frequency', 'How many=7.4', {'Up to 8': '54', 'Interquartile range, about': '3.60', 'More than 7.4': '9.3'}, '0,2,7;,4,21;,6,15;,8,11;,10,6', 'edx24-2H-11', work=['(2, 7), (4, 28), (6, 43), (8, 54), (10, 60)'], miss='[0,2,7;,4,]', bad='[0,2,,7;,4,,5]', zero='[0,2,0]'),
+ c('Cumulative Frequency', '', {'Median, about': '37.1'}, '20,30,,20;20,40,,48;20,50,,64;20,60,,75;20,70,,80', 'edx23-2H-9', work=['(30, 20), (40, 48)']),
+ c('Cumulative Frequency', '', {'Median, about': '20', 'Lower quartile, about': '10', 'Upper quartile, about': '30'}, '0,10,10;,20,10;,30,10;,40,10', bad='[0,9,10;10,19,10]'),
  c('Histogram', '', {'0 to 1: density': '90', '1 to 1.5: density': '96', '1.5 to 2: density': '44', '2 to 3: density': '8', '3 to 5: density': '6'}, '0,1,90;,1.5,48;,2,22;,3,8;,5,12', 'edx22-3H-17a', miss='[0,1,90;,1.5]', bad='[0,1,-90]', zero='[0,1,0]'),
  c('Histogram', '', {'40 to 60: height': '2.4', 'Total in the histogram': '120'}, '0,20,,3.2;,30,,7.2;,40,28,5.6;,60,24', 'edx23-2H-16', bad='[0,20,10,5;,30,10,5]'),
  c('Histogram', 'How many=1; to=2; If that is n: from=3; If that is n: to=5', {'From 3 to 5': '0.4n'}, '0,1,,4;,2,,5;,3,,3;,5,,1', 'edx22-3H-17b'),

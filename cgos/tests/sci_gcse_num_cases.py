@@ -67,6 +67,7 @@ CASES = [
  (SDT, 'Distance=50 m; Time=40 s; And then=another, same speed; 2nd distance=1.5 km; 2nd time=? min', {'2nd time': '20 min'}, dict(zero='Time', miss='Distance=50 m')),
  (SDT, 'Distance=176 miles; Speed=48 mph; And then=2nd part; 2nd distance=117 miles; 2nd speed=65 mph; Leaves at=9.00', {'Total: that is': '5 h 28 min', 'Arrives at': '14:28'}, q('aqa-jun23-3H 13')),
  (SDT, 'Time=15 min; Speed=6 mph; And then=2nd part; 2nd time=40 min; 2nd speed=9 mph', {'Total distance': '7.5 miles'}, {}),
+ (SDT, 'Time=5.20 h; Speed=60 km/h', {'Distance': '312 km'}, dict(paper='edx-nov23-3H 7', work=['5.2 h is 5 h 12 min', 'type 5+20/60'])),
  (SDT, 'Distance=7.5 miles; Time=45 min; Speed=? mph', {'Speed': '10 mph'}, {}),
  (SDT, 'Distance=200 m; Speed=28.8; Time=? s', {'Time': '25 s'}, dict(unit='Distance=0.2 km; Speed=8 m/s; Time=? s')),
  ('Density, Mass, Volume', 'Mass=600; Density=0.6; And then=another, same mass; 2nd volume=1000-700', {'Volume': '1000 cm3', '2nd density': '2 g/cm3'}, q('edx-jun24-3H 5', zero='Density', miss='Mass=600')),
@@ -107,6 +108,7 @@ CASES = [
  ('Recurring Decimal', 'Digits that=036', {'Fraction': '4/111'}, {}),                                                                       # 36/999
  ('HCF and LCM, Primes', 'HCF=4056', {'The unknown prime a': '13', 'LCM': '316368'}, q('aqa-jun22-3H 26', table=[['2', '3', '4', ''], ['3', '1', '2', ''], ['', '3', '2', '']], bad='HCF=4057', miss='')),
  ('HCF and LCM, Primes', 'or 1st=63; 2nd number=105', {'HCF': '21', 'LCM': '315'}, {}),
+ ('HCF and LCM, Primes', 'or 1st=30; 2nd number=24', {'LCM': '120'}, dict(paper='edx-nov23-3H 5', work=['120¹30=4', '120¹24=5'])),
  ('HCF and LCM, Primes', 'or 1st=200', {'In primes': '23x52'}, {}),
  ('Product Rule Counting', '1st=16; 2nd=5; 3rd=3', {'Number of ways': '240'}, dict(miss='')),
  ('Product Rule Counting', 'Each=same kind, no; How many to=5; How many are=4', {'Number of ways': '120'}, dict(bad='Each=same kind, no; How many to=3; How many are=4')),
@@ -142,7 +144,7 @@ CASES = [
  ('Bounds of a Formula', 'Formula={d}/{t}; d=10.6 km; d rounded=0.1 (nearest); t=1908 s; t rounded=1 (nearest); Answer in=km/h', {'Upper bound': '20.1 km/h', 'Lower bound': '19.9 km/h', 'Suitable accuracy': '20 km/h (2 s.f.)'},
   dict(work=['{10.65}/{0.5298611}'], miss='Formula={d}/{t}; d=10.6 km; d rounded=0.1 (nearest); t=1908 s; t rounded=1 (nearest)',
        bad='Formula={d}/{t}; d=10.6 km; d rounded=0.1 (nearest); t=1908 s; t rounded=1 (nearest); Answer in=g/cm3')),
- ('Bounds of a Formula', 'Formula={d}/{t}; d=10.6; d rounded=0.1 (nearest); t=1908; t rounded=1 (nearest)', {'Lower bound': '0.00553'}, dict(work=['In the units you typed'])),
+ ('Bounds of a Formula', 'Formula={d}/{t}; d=10.6; d rounded=0.1 (nearest); t=1908; t rounded=1 (nearest)', {'Lower bound': '0.00553'}, dict(work=['The answer is in the units you typed'])),
  ('Bounds of a Formula', 'Formula={m}/{v}; m=2.4 kg; m rounded=1 d.p.; v=310 cm3; v rounded=2 s.f.; Answer in=g/cm3', {'Upper bound': '8.03 g/cm3', 'Lower bound': '7.46 g/cm3'}, {}),       # 2450/305, 2350/315
  ('Bounds of a Formula', 'Formula={1}/{2}absin(c); a=7.3; a rounded=0.1 (nearest); b=13.7; b rounded=0.1 (nearest); c=110; c rounded=1 (nearest)', {'Upper bound': '47.6', 'Lower bound': '46.3'},
   dict(work=['c upper', 'sin(110.5)'], bad='Formula={1}/{2}absin(c); a=7.3; a rounded=0.1 (nearest); b=13.7; b rounded=0.1 (nearest); c=90; c rounded=1 (nearest)')),

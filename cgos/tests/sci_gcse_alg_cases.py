@@ -22,6 +22,7 @@ CASES = [
  (FRA, 'Expression={3}/{x+1}+{2}/{x-1}', {'One fraction': '(5x-1)/(x2-1)', 'Factorised': '(5x-1)/((x-1)(x+1))'}, {}),     # 3x-3+2x+2
  (FRA, 'Expression={x^2-9}/{x^2+3x}', {'One fraction': '(x-3)/x'}, {}),
  # --- Rearranging and solving
+ (SUB, 'Formula={2x^2+y^2}/{4x^2-y^2}={43}/{11}; Make=x', {'x': '±(3y)/5'}, dict(paper='edx-nov23-3H 23', work=['x : y=3 : 5'])),
  (SUB, 'Formula=d=3p+4; Make the subject=p', {'p': '(d-4)/3'}, q('edx-jun22-3H 2b', miss='Formula=d=3p+4', bad='Formula=y=x^2+3x; Make the subject=x')),
  (SUB, 'Formula=y={ax+b}/{cx+d}; Make the subject=x', {'x': '(dy-b)/(a-cy)'}, dict(work=['Take x out as a factor'])),
  (SUB, 'Formula=v^2=u^2+2as; Make the subject=s', {'s': '(v2-u2)/(2a)'}, {}),

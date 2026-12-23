@@ -1375,12 +1375,12 @@ static bool cumulative(void)
     double q1 = cl_at(c / 4, "Lower quartile"), m = cl_at(c / 2, "Median"), q3 = cl_at(3 * c / 4, "Upper quartile");
     g_ln("On the graph: read across at %S, %S and %S", c / 4, c / 2, 3 * c / 4);
     g_ln("Interquartile range=%S-%s=%S", q3, st_b(q1), q3 - q1);
-    st_ans0("Median", m);
-    st_ans0("Lower quartile", q1);
-    st_ans0("Upper quartile", q3);
-    st_ans0("Interquartile range", q3 - q1);
+    st_ans0("Median, about", m);
+    st_ans0("Lower quartile, about", q1);
+    st_ans0("Upper quartile, about", q3);
+    st_ans0("Interquartile range, about", q3 - q1);
     if(sci_has('V')) { double x = sci_v('V'); if(!x_inside(x)) return g_fail("How many more than\0" "is outside the classes"); cl_above(x); }
-    sci_check("Estimates, with straight lines between the points: a curve gives nearly the same");
+    sci_check("!A curve printed in the question? Read your answers off it: these are about right, from straight lines");
     return true;
 }
 static void cf_graph(void)

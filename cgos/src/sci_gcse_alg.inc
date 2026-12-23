@@ -1237,6 +1237,17 @@ static bool al_subject(cx L, cx R, int s, cx *out)
         if(!is1(a) && c_type(a) != C_NUM && cas_exact_div(b, a)) { R = cas_together(R); al_eqline(L, R); }
     }
     if(cas_error || c_type(L) != C_SYM) return sci_fail("Can't rearrange this", NULL);
+    int l[6];
+    long u, w;
+    if(al_has_sym(R, AL_PM) && al_lets(R, l) == 1) {        /* 3 root(y^2)/5: 3y/5, and the ratio */
+        double sv[S_COUNT], z[3];
+        for(int i = 0; i < 3; i++) { memset(sv, 0, sizeof sv); sv[AL_PM] = 1; sv[l[0]] = i + 1; z[i] = cas_eval(R, sv); }
+        if(z[0] > 0 && fabs(z[1] - 2 * z[0]) < 1e-9 * z[1] && fabs(z[2] - 3 * z[0]) < 1e-9 * z[2] && n_frac(z[0], &u, &w)) {
+            R = c_mul(c_sym(AL_PM), c_mul(c_rat(u, w), c_sym(l[0])));
+            al_eqline(L, R);
+            sci_line("So %c : %c=%ld : %ld when both are more than 0", al_ch(s), al_ch(l[0]), u, w);
+        }
+    }
     /* checked with numbers for the other letters */
     static double const pick[4][6] = { { 1.37, 2.71, 5.3, 3.19, 7.1, 4.3 }, { 9.7, 3.1, 1.9, 2.3, 1.1, 1.7 }, { 0.31, 8.3, 0.7, 5.9, 2.9, 0.9 }, { 23.0, 1.3, 11.9, 0.37, 0.19, 6.1 } };
     int good = 0;

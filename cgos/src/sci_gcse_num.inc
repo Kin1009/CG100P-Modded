@@ -1485,7 +1485,8 @@ static bool triple(void)
             if(kind == NK_FLOW ? *u && strcmp(u, nF) : k != nU->w) g_ln("%s%s=%N %s=%N %s", n_what(i), nK->w, v / k, u, w[i], kind == NK_FLOW ? nF : nU->wn);
         }
         if(ga[i]) {
-            double k = n_k(as[i], true, kind), v = a[i];
+            double k = n_k(as[i], true, kind), v = a[i], h = fmod(v / 36, 100);
+            if(k == 3600 && !sci_sum(as[i]) && h > 1e-6 && h < 59.5 && fabs(h - round(h)) < 1e-6 && lround(h) % 25) sci_check("!%s h is %s. For hours and minutes type 5+20/60", nn(v / k), n_hm(v));
             sq |= !strcmp(sci_unit(as[i]), "sq. miles");
             a[i] /= nU->a;
             if(k != nU->a) g_ln("%s%s=%N %s=%N %s", n_what(i), nK->a, v / k, sci_unit(as[i]), a[i], nU->an);
@@ -1547,9 +1548,10 @@ static bool triple(void)
             if(i == 2) snprintf(b, sizeof b, "%s", nK->all); else snprintf(b, sizeof b, "%s%s", i ? "2nd " : "", i ? nK->r : R);
             char uu[40];
             char const *am = kind == NK_FLOW && *nF ? nF_sp() : "";
-            if(*ur && strcmp(u, nU->name)) { snprintf(uu, sizeof uu, "%s%s", am, nU->name); n_ans(b, r[i], uu); }    /* as the rate typed */
+            bool two = *ur && strcmp(u, nU->name);      /* first as the rate typed */
+            if(two) { snprintf(uu, sizeof uu, "%s%s", am, nU->name); n_ans(b, r[i], uu); }
             snprintf(uu, sizeof uu, "%s%s", am, u);
-            n_ans(b, v, uu);
+            n_ans(two ? "that is" : b, v, uu);
             if(!strcmp(u, "mph")) mi2 = true; else km2 = true;
             char o[90];
             int l = snprintf(o, sizeof o, "%s: %s %s", b, nn(v), u);
@@ -1861,7 +1863,7 @@ static bool bounds(void)
     int au = sci_opt('U') ? an_u[sci_opt('U')] : -1;
     if(units && au < 0) return g_fail("Answer in\0" "Choose the unit of the answer");
     if(au >= 0 && !units) return g_fail("Choose each value's unit\0" "On its row: LEFT and RIGHT");
-    if(!units) sci_check("!In the units you typed: km and s give km/s, not km/h");
+    if(!units) sci_check("!The answer is in the units you typed");
     char const *aunit = au < 0 ? "" : nb_u[au].u;
     if(au >= 0) {                           /* the letters in the answer's own units; the powers of each must fit */
         double y0, y1;
@@ -2244,7 +2246,7 @@ static bool hcf_lcm(void)
     if(k > 1) {
         double h = n_value(m, n, 0), q = n_value(m, n, 1);
         if(isnan(H) || !table) { g_ln("HCF=%s=%N", n_product(m, n, 0), h); n_ans0("HCF", h); }
-        if(isnan(L) || !table) { g_ln("LCM=%s=%N", n_product(m, n, 1), q); n_ans0("LCM", q); }
+        if(isnan(L) || !table) { g_ln("LCM=%s=%N", n_product(m, n, 1), q); n_ans0("LCM", q); if(!table) for(int c = 0; c < k; c++) { double x = n_value(t, n, c); g_ln("The same number of each: %N\xb9%N=%N", q, x, q / x); } }
         if(table) for(int c = 0; c < k; c++) { char b[24]; snprintf(b, sizeof b, "%s number", n_th[c]); n_ans0(b, n_value(t, n, c)); }
     }
     else {
@@ -2403,7 +2405,7 @@ static sci_form_t const num_forms[] = {
         no_field, NULL, .calc = in_order, .exact = true, .grid = &order_g, .note = "4.3 with a dot over the 3 is 4.3333333, or 4+1/3.|OK on Number makes it a percentage."),
     SCI_FORM("Recurring Decimal", "recurring decimal fraction prove algebraically show that as dot dots write convert",
         recur_f, NULL, .calc = recurring, .exact = true, .note = "0.12323...: the 23 recurs. Before the dots 0.1, recurring 23.|0.777...: before the dots 0, recurring 7."),
-    SCI_FORM("HCF and LCM, Primes", "hcf lcm highest common factor lowest common multiple product of prime factors prime factor decomposition index form a b power powers buses bells lights together",
+    SCI_FORM("HCF and LCM, Primes", "hcf lcm highest common factor lowest common multiple product of prime factors prime factor decomposition index form a b power powers buses bells lights together packs boxes same number of each exactly least smallest",
         hcf_f, NULL, .calc = hcf_lcm, .exact = true, .grid = &hcf_g, .note = "Numbers: type them below the table.|In prime form: one row for each prime, with its power in each number.|A prime you don't know (a): leave Prime empty and fill in the HCF or the LCM."),
     SCI_FORM("Product Rule Counting", "how many different ways combinations outfits outfit choose chooses choosing codes code digit digits product rule counting menu meals pairs teams plays handshakes characters possible no repeated odd even",
         count_f, NULL, .calc = product_rule, .exact = true, .note = "A 4-digit code of odd digits, none repeated: 5 to choose from, 4 chosen.|A place with fewer choices (first digit not 0): of a different kind, with the choices of each place.|Two teams or people out of a group: a pair, any order."),
