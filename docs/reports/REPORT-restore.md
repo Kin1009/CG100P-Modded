@@ -70,7 +70,8 @@ Branch restore-main2. Above is the state before it. CGOS.g3a now links: 3,231,10
 - Taken out of Edexcel's Proof: √2 and the primes (the shared Proof has them). The rest is "Proof: Sums, No Solutions".
 - Both stay, for different jobs: Speed-Time Graph: Stages (finds missing values) and Velocity-Time Graph (below the axis);
   Terms in k (powers, sin and cos) and Sequence; Image of a Point (also |f(x)|) and Transformations; Logs in a and b and Log Equation.
-- Edexcel keeps its own Slope, Projectile, Variable Acceleration and F=ma forms: AQA's can't do several of its June papers' parts.
+- Edexcel keeps its own Slope, Projectile, Variable Acceleration and F=ma forms: AQA's Slope could not do Jun22 P32 Q2a when
+  played, nor find the steepest angle; the other three have no field for a direction (parallel to pi+qj) or a point on the path.
   Moments, Connected Particles, Constant Acceleration and Two Strings are the shared ones.
 
 ## AQA, against 9baf024d
@@ -91,3 +92,10 @@ Branch restore-main2. Above is the state before it. CGOS.g3a now links: 3,231,10
 - R sin(x+a), Max, min of 1/(2+3sin x+4cos x): "Max=1.3E14". It has none. Edexcel says so.
 - Slope with a letter elsewhere takes no notice of a number in R= or F=.
 - Points and Shapes: p for one line is shown even when the points are then not in one line.
+
+## Tests
+
+- Every suite of the brief is at baseline or above, but: v110searchtest 366 of 368 (the instruction counter gives 0 here).
+- This machine has no calculator emulator (cgemu, its flash images) and no ref/v200lang. So the emulator cases of v200snaptest,
+  v101crashtest, v101tlbtest and v1giactest did not run, and v200langtest compared no frames (27 of 27 of the rest).
+  The add-in links and fits; it has not been started on an emulated calculator.
