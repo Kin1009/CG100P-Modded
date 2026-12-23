@@ -3549,6 +3549,9 @@ int keypad_mod(void) { return mod; }
 /* V110AUDITUI (cgemu, every form): SHIFT or ALPHA is for one key only. A key that typed nothing with it (an arrow,
    BACK...) still used it up: it goes when the screen is next drawn, or at the next key (keywait.c) */
 static bool mod_used;
+/* LOCK: the lock screen's keys are not the editor's: SHIFT and ALPHA are as they were once it is open (keywait.c) */
+int keypad_mod_keep(void) { return mod << 1 | mod_used; }
+void keypad_mod_back(int kept) { mod = kept >> 1; mod_used = kept & 1; }
 void keypad_mod_used(bool one) { if(mod_used) keypad_mod_clear(); mod_used = one && (mod == MOD_SHIFT || mod == MOD_ALPHA || mod == MOD_ALOCK_SHIFT); }
 bool keypad_types_none(int k)
 {

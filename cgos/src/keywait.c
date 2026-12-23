@@ -301,6 +301,8 @@ static void os_wake_screen(void)
     wake_shown = true;
 }
 
+int keypad_mod_keep(void);     /* calc.c */
+void keypad_mod_back(int kept);
 /* LOCK: the same moment with a password: its screen, never the app's */
 static void lock_wake(void)
 {
@@ -468,8 +470,10 @@ static void power_off(bool autooff)
     off_done();
     uint32_t on_s = os_rtc_s(), on_ms = cg_ms() - on_at;
     if(locked) {                /* LOCK: back only once it is open (HOME pressed there is not the app's) */
+        int mod = keypad_mod_keep();
         key_wait_release();
         lock_after_on();
+        keypad_mod_back(mod);   /* (else the app's second SHIFT, below, would turn its SHIFT on, not off) */
         os_home_clear();
         if(keep) memcpy(gint_vram, keep, (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram);
         free(keep);

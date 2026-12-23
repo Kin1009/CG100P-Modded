@@ -179,6 +179,11 @@ def screens(base):
     r = lock(un + '1 1 PLUS 2 SHIFT AC ON ' + un + 'EXE', 'off2')
     q = lock(un + '1 1 PLUS 2 EXE', 'off3')
     case('off/same-work-back', r.ppm == q.ppm and r.rc == 0 and 'LINK open' in r.err.split('POWER ON')[-1], r.last())
+    # the app's own SHIFT is off again: the next key is itself (7 would be SHIFT 7, pi) and the arrow is gone
+    r, q = lock(un + '1 1 PLUS 2 SHIFT AC ON ' + un, 'offs1'), lock(un + '1 1 PLUS 2', 'offs2')
+    case('off/no-shift-arrow-in-an-app', r.open() and r.ppm == q.ppm, 'Calculate after unlocking differs')
+    r, q = lock(un + '1 1 PLUS SHIFT AC ON ' + un + '7 EXE', 'offs3'), lock(un + '1 1 PLUS 7 EXE', 'offs4')
+    case('off/next-key-is-not-shifted', r.open() and r.ppm == q.ppm, r.last())
     r, q = lock(un + 'SHIFT AC ON ' + un, 'off8'), lock(un, 'off9')
     case('off/no-shift-arrow-left', r.open() and r.ppm == q.ppm, 'HOME after unlocking differs')
     r = lock(un + '1 1 PLUS 2 SHIFT AC ON 1 2 SHIFT AC ON ' + un, 'off4')
