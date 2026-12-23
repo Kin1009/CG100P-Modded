@@ -873,7 +873,7 @@ static form_t const sforms[XS_N] = {
         { "n=", F_WHOLE, D_NONE, 1, NULL, "(empty: from data)" },
         { "H1:", F_CHOICE, D_NONE, 0, "H1: < negative, > positive,\n\x11 any association", H1ROW },
         { "Level %=", F_NUM, D_NONE, 1, "Level: of the hypothesis test,\ne.g. 5", "(empty: no test)" } } },
-    [XS_FLIN] = { "Further: Total of Normal Values", "Normal Values Added", 15, (field_t const[]){
+    [XS_FLIN] = { "Further: Total of Normal Values", "Normal Values Added", 16, (field_t const[]){
         { "Each is:", F_CHOICE, D_NONE, 0, "Each is: Normally distributed,\nor not said and n is large\n(Central Limit Theorem)", "Normal|not Normal, n large" },
         { "Find:", F_CHOICE, D_NONE, 0, "Find: what the probability is\nabout", "total A+B+C|A less than B+C|mean of A's sample" },
         { "Mean, SD of A:", F_EXPR, D_NONE, 0, "Mean, SD: with a comma, 3.1,0.03\nor as the question has it:\nN(25,4) B(9,0.3) Po(3) U(0,6)", NULL },
@@ -888,8 +888,9 @@ static form_t const sforms[XS_N] = {
         { "From=", F_NUM, D_NONE, 1, "From, To: at least 9.4 is From,\nless than 31 is To", FNONE },
         { "To=", F_NUM, D_NONE, 1, NULL, FNONE },
         { "Probability=", F_NUM, D_NONE, 1, "Probability: given, to find the\nvalue with it below", FNONE },
-        { "Mean of n=", F_WHOLE, D_NONE, 1, "Mean of n: the mean of this\nmany values of the total", FNONE } } },
-    [XS_FUNIF] = { "Further: Uniform Distribution", "Uniform Distribution", 12, (field_t const[]){
+        { "Mean of n=", F_WHOLE, D_NONE, 1, "Mean of n: the mean of this\nmany values of the total", FNONE },
+        { "Exactly=", F_NUM, D_NONE, 1, "Exactly: P(total=5), when they\nare all counts: B(6,0.4) Po(3)", FNONE } } },
+    [XS_FUNIF] = { "Further: Uniform Distribution", "Uniform Distribution", 14, (field_t const[]){
         { "X is:", F_CHOICE, D_NONE, 0, "X is: any number from a to b,\nor whole numbers only (a die)", "continuous|whole numbers" },
         { "a=", F_EXPR, D_NONE, 0, "a, b: the smallest and largest\nvalue: [a, b]", NULL },
         { "b=", F_EXPR, D_NONE, 0, NULL, NULL },
@@ -901,7 +902,9 @@ static form_t const sforms[XS_N] = {
         { "Mean from=", F_NUM, D_NONE, 1, "Mean from, to: P(Y>26) is from\n26", FNONE },
         { "Mean to=", F_NUM, D_NONE, 1, NULL, FNONE },
         { "P: X<", F_EXPR, D_NONE, 1, "P(X<...), P(X>...): with letters\ntoo, e.g. (N+25)/2", FNONE },
-        { "P: X>", F_EXPR, D_NONE, 1, NULL, FNONE } } },
+        { "P: X>", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Split: values=", F_WHOLE, D_NONE, 1, "Split at, with more values: 3\nrolls, 1 of them below it and\n2 above", "(empty: 2)" },
+        { "how many below=", F_WHOLE, D_NONE, 1, NULL, "(empty: 1)" } } },
     [XS_FPDF] = { "Further: pdf f(x), cdf F(x)", "pdf f(x), cdf F(x)", 16, (field_t const[]){
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the probability density\nfunction f(x), or the\ncumulative one F(x)", "f(x), the pdf|F(x), the cdf" },
         { "Function=", F_EXPR, D_NONE, 0, "Its part that is not 0 or 1, in\nx, letters too: K(4-x)", NULL },
@@ -917,7 +920,7 @@ static form_t const sforms[XS_N] = {
         { "P: x to=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Find E of:", F_EXPR, D_NONE, 1, "Find E of: e.g. 1/x or x" SQ, FNONE },
         { "Letter is=", F_EXPR, D_NONE, 1, "Letter is: its value, when\nthe question gives one later\n(empty: answers with it in)", FNONE },
-        { "Given P(X<k): k=", F_EXPR, D_NONE, 1, "When a probability is given to\nfind the letters: P(X<k)=p", FNONE },
+        { "Given P(X<k): k=", F_EXPR, D_NONE, 1, "When a probability is given to\nfind the letters: P(X<k)=p\n(two of them: 1,2.5)", FNONE },
         { "p=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
     [XS_FDRV] = { "Further: Discrete X: E, Var", "Discrete X: E, Var", 8, (field_t const[]){
         { "Values of x:", F_EXPR, D_NONE, 0, "Values of x: commas between,\n0,1,2,3", NULL },

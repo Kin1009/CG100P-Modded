@@ -310,6 +310,7 @@ static bool t_fci(A, uint8_t const *ch)
     head("In words");
     sy("%s%% of the intervals found this way, from many samples, contain the population mean.", L);
     sy("A larger sample (or a lower level) makes the interval narrower.");
+    if(hcl && cl != 0) return true;
     if(lo <= 0 && hi >= 0) sy("If ___ is a difference (after-before): 0 is in the interval, so it suggests there may be no difference.");
     else sy("If ___ is a difference (after-before): 0 is not in the interval, so it suggests there is a difference in the means.");
     return true;
@@ -828,7 +829,7 @@ static bool t_fest(A)
         if(!hl && !hh) sy("%s = %s: reliable only if it is inside the data (interpolation).", Xv, gg(P.x[i]));
         else if(out) sy("%s = %s: %s reliable, it is outside the data (%s to %s): extrapolation. The line may not go on there.", Xv, gg(P.x[i]), any && r2 < .8 ? "even less" : "not", gg(lo), gg(hi));
         else {
-            sy("%s = %s: inside the data (interpolation)%s", Xv, gg(P.x[i]), any ? r2 >= .8 ? "." : ", but the points do not lie close to the line," : ".");
+            sy("%s = %s: inside the data (interpolation)%s", Xv, gg(P.x[i]), any ? r2 >= .8 ? "." : ", but the points do not lie close to the line," : ". If the points lie close to the line, it is reliable.");
             if(any) sy("and r" SQ " = %s is %s, so the estimate is %s.", gn(r2, 4), cl, r2 >= .8 ? "reliable" : r2 >= .5 ? "only moderately reliable" : "not reliable");
         }
         char t[96];
@@ -837,6 +838,7 @@ static bool t_fest(A)
     }
     next_part();
     head("Which line?");
+    sy("%s is the independent (control) variable, on the horizontal axis; %s is a random variable.", Xv, Yv);
     sy("A line of %s on %s estimates %s. Do not use it backwards to estimate %s.", Yv, Xv, Yv, Xv);
     if(any) sy("r" SQ " = %s: %s%% of the variation in %s is explained by the line.", gn(r2, 4), gn(r2 * 100, 3), Yv);
     return true;
@@ -896,6 +898,22 @@ static bool t_fspear(A, uint8_t const *ch)
 //--- Discrete distributions ---------------------------------------------------------------------------
 
 /* first or r-th success. 0 p, 1 r, 2 on, 3 more than, 4 at most, 5 at least, 6 P given, 7 p is */
+/* "within one standard deviation of its mean" */
+static void fs_within(double mu, double sd, dist_t const *D, double r, double p)
+{
+    double lo = ceil(mu - sd - 1e-9), hi = floor(mu + sd + 1e-9);
+    if(D && lo < 0) lo = 0;
+    if(!D && lo < r) lo = r;
+    sy("SD = " ROOT "Var(X) = %s", g5(sd));
+    double v;
+    if(D) v = dm_prob(D, TAIL_RANGE, lo, hi);
+    else {                                  /* the try number of the rth success */
+        dist_t B1 = { D_BINOMIAL, hi, p, 0 }, B0 = { D_BINOMIAL, lo - 1, p, 0 };
+        double u = r == 1 ? pow(1 - p, hi) : dm_prob(&B1, TAIL_LE, r - 1, 0), w = lo - 1 < r ? 1 : r == 1 ? pow(1 - p, lo - 1) : dm_prob(&B0, TAIL_LE, r - 1, 0);
+        v = w - u;
+    }
+    sy("Within 1 SD of the mean: %s to %s, so P(%s" LE "X" LE "%s) = %s", g5(mu - sd), g5(mu + sd), gg(lo), gg(hi), g5(v));
+}
 static bool t_fgeo(A, uint8_t const *ch)
 {
     double p, r = 1, k, P;
@@ -981,11 +999,13 @@ static bool t_fgeo(A, uint8_t const *ch)
         sy("Var(X) = (1-p)" DIV "p" SQ " = %s", g5(q / p / p));
     }
     else { sy("E(X) = r" DIV "p = %s", g5(r / p)); sy("Var(X) = r(1-p)" DIV "p" SQ " = %s", g5(r * q / p / p)); }
+    fs_within(r / p, sqrt(r * q) / p, NULL, r, p);
     an("E(X)=%s", g5(r / p));
     an("Var(X)=%s", g5(r * q / p / p));
     next_part();
     head("What it assumes");
     sy("Each try is independent of the others, and the probability of success is the same each time.");
+    sy("It may not be: a person may get tired, or get better with practice.");
     return true;
 }
 /* one probability of a discrete variable, with its line in P(X<=k); rel 0 =, 1 <=, 2 <, 3 >=, 4 > */
@@ -1058,6 +1078,7 @@ static bool t_fpois(A)
     }
     head("When is it Poisson?");
     sy("Variance = mean = %s: a sample's mean and variance should be close.", g5(lam));
+    fs_within(lam, sqrt(lam), &D, 0, 0);
     sy("___ happen randomly, independently (not in groups), one at a time, at a constant average rate.");
     return true;
 }
@@ -1309,6 +1330,7 @@ static bool t_fdrv(A)
         sy("(variances add because they are independent)");
         S->value(plab("E(Y)="), EY);
         S->value(plab("Var(Y)="), VY);
+        if(isfinite(fval(VY))) { sy("SD of Y = " ROOT "Var(Y) = %s", g5(sqrt(fval(VY)))); an("SD of Y=%s", g5(sqrt(fval(VY)))); }
         next_part();
     }
     if(a[6][0] || a[7][0]) {
@@ -1351,6 +1373,20 @@ static void fs_between(char const *nm, double mu, double var, bool hl, double lo
     an("%s=%s", ev, gn(v, 4));
     if(hl && hh) sy("Outside: 1-%s = %s", gn(v, 4), gn(1 - v, 4));
 }
+/* the mean (or total) of whole numbers goes up in steps: the continuity correction, one-sided probabilities */
+static void fs_cc(char const *nm, double mu, double var, double n, bool h8, double l8, bool h9, double l9)
+{
+    if(h8 == h9) return;
+    double x = h8 ? l8 : l9, h = .5 / n, u = x - h, v = x + h, sd = sqrt(var);
+    double p1 = h8 ? fs_norm((v - mu) / sd, INFINITY) : fs_norm(-INFINITY, (u - mu) / sd), p2 = h8 ? fs_norm((u - mu) / sd, INFINITY) : fs_norm(-INFINITY, (v - mu) / sd);
+    char const *sg = h8 ? ">" : "<", *ge = h8 ? GE : LE;
+    if(n > 1) sy("X is whole numbers, so the mean goes up in steps of 1" DIV "%s: use a continuity correction of half a step, %s", gg(n), gg(h));
+    else sy("It is a whole number: use a continuity correction of 0.5");
+    sy("P(%s%s%s): use %s: %s", nm, sg, gg(x), gg(h8 ? v : u), gn(p1, 4));
+    sy("P(%s%s%s): use %s: %s", nm, ge, gg(x), gg(h8 ? u : v), gn(p2, 4));
+    an("corrected %s: %s", sg, gn(p1, 4));
+    an("corrected %s: %s", ge, gn(p2, 4));
+}
 /* 0 kind, 1 a, 2 b, 3 from, 4 to, 5 split, 6 added, 7 sample, 8 from, 9 to */
 static bool t_funif(A, uint8_t const *ch)
 {
@@ -1390,7 +1426,7 @@ static bool t_funif(A, uint8_t const *ch)
         if(!q) return fail("Math ERROR", NULL, w);
         if(!disc) {
             fw("length" DIV "total length = " FRA(R0, R1), q, w0);
-            S->value(plab(w == 10 ? "P(X<..)=" : "P(X>..)="), sm(c_div(q, w0)));
+            S->value(plab(w == 10 ? "P: X<" : "P: X>"), sm(c_div(q, w0)));
             next_part();
             continue;
         }
@@ -1403,18 +1439,23 @@ static bool t_funif(A, uint8_t const *ch)
             double x = fval(sm(t)), c0 = w == 10 ? ceil(x - 1e-9) - fval(ca) : fval(cb) - floor(x + 1e-9);
             sy("X%s%s: %s of the values", sg, gg(x), gg(c0));
             q = sm(c_div(c_int((int64_t)c0), m));
+            char lb[40];
+            snprintf(lb, sizeof lb, "P(X%s%s)=", sg, gg(x));
             fw("P = " R0, q);
-            S->value(plab(w == 10 ? "P(X<..)=" : "P(X>..)="), q);
+            S->value(plab(lb), q);
             next_part();
             continue;
         }
         for(int o = 0; o < (wh[0] == wh[1] ? 1 : 2); o++) {
             cx c0 = wh[o] ? q : sm(cas_expand(c_add(q, half))), p = sm(c_div(c0, m)), two = c_int(2);
-            if(p && !c_free_of(p, s)) p = sm(c_div(sm(cas_expand(c_mul(two, c0))), c_mul(two, m)));     /* no fraction in a fraction */
+            if(!p) return fail("Math ERROR", NULL, w);
             if(wh[0] != wh[1]) fw(o ? R0 " odd:" : R0 " even:", c_sym(s));
             if(wh[o]) fw(R0 " is a whole number: " R1 " values", t, c0); else fw(R0 " is not whole: " R1 " values", t, c0);
-            fw("P = " FRA(R0, R1) " = " R2, c0, m, p);
-            if(wh[0] != wh[1]) fa(plab(o ? "Odd: P=" : "Even: P="), R0, p); else S->value(plab("P="), p);
+            char const *Lb = plab(wh[0] == wh[1] ? "P=" : o ? "Odd: P=" : "Even: P=");
+            cx tp = sm(cas_expand(c_mul(two, c0)));
+            if(c_free_of(p, s)) { fw("P = " FRA(R0, R1) " = " R2, c0, m, p); fa(Lb, R0, p); }
+            else if(wh[o] && c_is(sm(c_sub(tp, c_mul(two, c0))), 0) && c_type(c0) != C_ADD && c_type(c0) != C_MUL) { fw("P = " FRA(R0, R1), c0, m); fa(Lb, FRA(R0, R1), c0, m); }
+            else { fw("P = " FRA(R0, R1) " = " FRA(R2, "2(" R1 ")"), c0, m, tp); fa(Lb, FRA(R0, "2(" R1 ")"), tp, m); }
         }
         next_part();
     }
@@ -1450,11 +1491,25 @@ static bool t_funif(A, uint8_t const *ch)
     }
     if(hc) {
         if(!(c > av && c < bv)) return fail("Range ERROR", "Split: between a and b", 5);
-        double p = disc ? (ceil(c - 1e-9) - av) / N : (c - av) / (bv - av), q = disc ? (bv - floor(c + 1e-9)) / N : 1 - p;
-        head("Two values, one each side");
-        sy("P(X<%s) = %s, P(X>%s) = %s", gg(c), g5(p), gg(c), g5(q));
-        sy("Either can be first: 2" TM "%s" TM "%s = %s", g5(p), g5(q), g5(2 * p * q));
-        an("P=%s", g5(2 * p * q));
+        double nv = 2, nb = 1, C = 1;
+        if((a[12][0] && !fs_n(a, 12, &nv)) || (a[13][0] && !value_of(a[13], &nb, 13, "How many below it"))) return false;
+        if(!(nb >= 0 && nb <= nv && nb == floor(nb) && nv <= 60)) return fail("Range ERROR", "How many below: 0 to how many\nvalues are taken", 13);
+        cx cs = parse(a[5], 5, &ok), p, q;
+        if(!ok) return false;
+        if(disc) { p = c_rat((int64_t)(ceil(c - 1e-9) - av), (int64_t)N); q = c_rat((int64_t)(bv - floor(c + 1e-9)), (int64_t)N); }
+        else { p = sm(c_div(c_sub(cs, ca), w0)); q = p ? sm(c_sub(c_int(1), p)) : 0; }
+        for(int i = 1; i <= (int)nb; i++) C = C * (nv - nb + i) / i;
+        cx r = p && q ? sm(c_mul(c_int((int64_t)(C + .5)), c_mul(c_pow(p, c_int((int64_t)nb)), c_pow(q, c_int((int64_t)(nv - nb)))))) : 0;
+        if(!r || cas_error) return fail("Math ERROR", NULL, 5);
+        head(nv == 2 && nb == 1 ? "Two values, one each side" : "Several values");
+        fw("P(X<" R0 ") = " R1 ", P(X>" R0 ") = " R2, cs, p, q);
+        if(nv == 2 && nb == 1) fw("Either can be first: 2" TM R0 TM R1 " = " R2, p, q, r);
+        else {
+            sy("%s of the %s below, in any order: %s ways", gg(nb), gg(nv), gg(C));
+            fw(R0 TM "(" R1 ")^" R2 TM "(" R3 ")^" R4 " = " R5, c_int((int64_t)(C + .5)), p, c_int((int64_t)nb), q, c_int((int64_t)(nv - nb)), r);
+        }
+        sy("= %s", g5(fval(r)));
+        S->value(plab("P="), r);
         next_part();
     }
     if(k > 1) {
@@ -1477,16 +1532,7 @@ static bool t_funif(A, uint8_t const *ch)
         else return fail("Missing Value", "How many added, or n", 6);
         an("N(%s, %s)", g5(mu), g5(var));
         if(h8 || h9) fs_between(nm, mu, var, h8, l8, h9, l9);
-        if(disc && n > 1 && h8 != h9) {      /* the mean goes up in steps of 1/n */
-            double x = h8 ? l8 : l9, h = .5 / n, u = x - h, v = x + h, sd = sqrt(var), p1 = h8 ? fs_norm((v - mu) / sd, INFINITY) : fs_norm(-INFINITY, (u - mu) / sd), p2 = h8 ? fs_norm((u - mu) / sd, INFINITY) : fs_norm(-INFINITY, (v - mu) / sd);
-            char const *sg = h8 ? ">" : "<", *ge = h8 ? GE : LE;
-            sy("X is whole numbers, so the mean goes up in steps of 1" DIV "%s: use a continuity correction of half a step, %s", gg(n), gg(h));
-            sy("P(" XBAR "%s%s): use %s: %s", sg, gg(x), gg(h8 ? v : u), gn(p1, 4));
-            sy("P(" XBAR "%s%s): use %s: %s", ge, gg(x), gg(h8 ? u : v), gn(p2, 4));
-            char t[60];
-            snprintf(t, sizeof t, "corrected %s: %s", sg, gn(p1, 4)); an("%s", t);
-            snprintf(t, sizeof t, "corrected %s: %s", ge, gn(p2, 4)); an("%s", t);
-        }
+        if(disc && n > 1) fs_cc(nm, mu, var, n, h8, l8, h9, l9);
         next_part();
     }
     return true;
@@ -1496,7 +1542,7 @@ static bool t_funif(A, uint8_t const *ch)
 
 /* A distribution typed as the question prints it, a number in front if it is multiplied: N(25,4) with its variance,
    B(20,0.3), Po(3), U(0,10), 0.65N(205,121). 0: not one of these, -1: an error */
-static int fs_dist(char const *s, int f, double *mu, double *sd, bool *clt)
+static int fs_dist(char const *s, int f, double *mu, double *sd, bool *clt, dist_t *D)
 {
     char num0[24], in[100];
     int k = 0;
@@ -1524,7 +1570,23 @@ static int fs_dist(char const *s, int f, double *mu, double *sd, bool *clt)
     if(c != 1) { *mu *= c; v *= c * c; sy(TM "%s: mean" TM "%s = %s, variance" TM "%s" SQ " = %s", gg(c), gg(c), gg(*mu), gg(c), gg(v)); }
     if(t != 'n') *clt = true;
     *sd = sqrt(v);
-    return 1;
+    if(c != 1 || t == 'n' || t == 'u') return 1;
+    dist_t T = { t == 'b' ? D_BINOMIAL : t == 'p' ? D_POISSON : D_GEOMETRIC, a, b, 0 };
+    *D = T;
+    return 2;                               /* whole numbers */
+}
+/* the probabilities of a total of whole-number variables, -FL to FL: `copies` more values of D, each times step */
+#define FL 200
+static void fs_conv(double *cur, double *nx, dist_t const *D, int step, int copies)
+{
+    double p[FL + 1];
+    int top = 0;
+    for(int v = 0; v <= FL; v++) { p[v] = D->d == D_GEOMETRIC && !v ? 0 : dm_pdf(D, v); if(!(p[v] > 1e-13)) p[v] = 0; else top = v; if(v > top + 40) break; }
+    while(copies-- > 0) {
+        for(int i = 0; i <= 2 * FL; i++) nx[i] = 0;
+        for(int i = 0; i <= 2 * FL; i++) if(cur[i] > 0) for(int v = 0; v <= top; v++) { int j = i + v * step; if(j >= 0 && j <= 2 * FL) nx[j] += cur[i] * p[v]; }
+        memcpy(cur, nx, (2 * FL + 1) * sizeof *cur);
+    }
 }
 /* 0 Each is, 1 Find, 2 A, 3 how many, 4 B, 5, 6 C, 7, 8 D, 9, 10 They are, 11 From, 12 To, 13 Probability, 14 Mean of n */
 static bool t_flin(A, uint8_t const *ch)
@@ -1533,12 +1595,15 @@ static bool t_flin(A, uint8_t const *ch)
     double mu[4], sd[4], k[4] = { 1, 1, 1, 1 }, lo, hi, P, M = 0, V = 0, of = 1;
     bool hl, hh, hp, diff = ch[1] == 1, mean = ch[1] == 2, one = ch[10] == 1, vr[4] = { false }, clt = ch[0] == 1;
     int n = 0;
+    dist_t T[4];
+    bool whole = true;                      /* only counts: B, Po, Geo */
     for(int i = 0; i < 4; i++) {
         fl_t q;
         if(!a[2 + 2 * i][0]) { if(!i) return fail("Missing Value", "Mean, SD: e.g. 3.125,0.03", 2); break; }
-        int d = fs_dist(a[2 + 2 * i], 2 + 2 * i, &mu[i], &sd[i], &clt);
+        int d = fs_dist(a[2 + 2 * i], 2 + 2 * i, &mu[i], &sd[i], &clt, &T[i]);
         if(d < 0) return false;
         vr[i] = d > 0;
+        if(d != 2) whole = false;
         if(!d) {
             if(!fs_list(a[2 + 2 * i], 2 + 2 * i, &q, ML(M_A))) return false;
             if(q.n != 2 || !(q.x[1] >= 0)) return fail("Syntax ERROR", "Mean, SD: e.g. 3.125,0.03", 2 + 2 * i);
@@ -1589,7 +1654,39 @@ static bool t_flin(A, uint8_t const *ch)
         sy("(A more than them, D>0: %s)", gn(fs_norm(-M / sqrt(V), INFINITY), 4));
         next_part();
     }
-    else if(hl || hh) { head("The probability"); fs_between(nm, M, V, hl, lo, hh, hi); next_part(); }
+    else if(hl || hh) {
+        head("The probability");
+        fs_between(nm, M, V, hl, lo, hh, hi);
+        if(whole && !mean) fs_cc(nm, M, V, of, hl, lo, hh, hi);
+        next_part();
+    }
+    if(a[15][0]) {
+        double x, pr = 0;
+        if(!value_of(a[15], &x, 15, "A whole number")) return false;
+        if(!whole || mean) return fail("Range ERROR", "Exactly: for counts only,\nB(6,0.4), Po(3)", 15);
+        if(x != floor(x) || fabs(x) > FL) return fail("Range ERROR", "A whole number", 15);
+        double *m = malloc(3 * (2 * FL + 1) * sizeof *m), *r = m + 2 * FL + 1, *nx = r + 2 * FL + 1;
+        if(!m) return fail("Memory ERROR", NULL, -1);
+        for(int i = 0; i <= 2 * FL; i++) m[i] = r[i] = i == FL;
+        for(int i = 0; i < n; i++) {
+            int sg = diff && i ? -1 : 1, kk = (int)k[i];
+            fs_conv(i ? r : m, nx, &T[i], one ? sg * kk : sg, one ? 1 : kk > 30 ? 30 : kk);
+        }
+        head(diff ? "The exact probability of D" : "The exact probability of W");
+        int shown = 0;
+        for(int i = 0; i <= 2 * FL; i++) {
+            int j = (int)x + FL - (i - FL);
+            double q;
+            if(j < 0 || j > 2 * FL || !((q = m[i] * r[j]) > 1e-12)) continue;
+            pr += q;
+            if(shown++ < 8 && n > 1) sy("A total %d, the others %d: %s" TM "%s = %s", i - FL, diff ? FL - j : j - FL, g5(m[i]), g5(r[j]), g5(q));
+        }
+        if(shown > 8 && n > 1) sy("... and so on: %d ways", shown);
+        free(m);
+        sy("P(%s=%s) = %s%s", nm, gg(x), n > 1 ? "their sum = " : "", g5(pr));
+        an("P(%s=%s)=%s", nm, gg(x), g5(pr));
+        next_part();
+    }
     if(hp) {
         if(P >= 1) P /= 100;
         if(!(P > 0 && P < 1)) return fail("Range ERROR", "Probability: 0 to 1", 13);
@@ -1805,13 +1902,19 @@ static bool t_fpdf(A, uint8_t const *ch)
         if(l1 < 0 && !(fabs(fval(acc) - 1) < 1e-6)) return fail("Math ERROR", "Its total probability is not 1", 1);
     }
     if(a[14][0]) {                          /* a probability given: P(X<k) = p */
-        cx k = parse(a[14], 14, &ok), v = ok ? parse(a[15], 15, &ok) : 0, r = 0;
-        if(!ok) return false;
-        double kv = fval(k);
-        for(int i = 0; i < n && !r; i++) { double h = is_inf(q[i].hi) ? INFINITY : fval(sm(q[i].hi)); if(!isfinite(h) || kv <= h + 1e-12) r = at_x(q[i].F, k); }
-        if(!r) return fail("Math ERROR", NULL, 14);
-        fw("P(X<" R0 ") = F(" R0 "): " R1 " = " R2, k, r, v);
-        eq[ne++] = sm(cas_expand(c_sub(r, v)));
+        cx K[3], P[3];
+        int nk = fs_cxs(a[14], 14, K, 3), np = nk ? fs_cxs(a[15], 15, P, 3) : 0;
+        if(!np) return false;
+        if(nk != np) return fail("Dimension ERROR", "One p for each k", 15);
+        for(int j = nk - 1; j >= 0; j--) {          /* they come first: the question's own facts */
+            cx r = 0;
+            double kv = fval(K[j]);
+            for(int i = 0; i < n && !r; i++) { double h = is_inf(q[i].hi) ? INFINITY : fval(sm(q[i].hi)); if(!isfinite(h) || kv <= h + 1e-12) r = at_x(q[i].F, K[j]); }
+            if(!r || ne > 7) return fail("Math ERROR", NULL, 14);
+            fw("P(X<" R0 ") = F(" R0 "): " R1 " = " R2, K[j], r, P[j]);
+            for(int i = ne++; i > 0; i--) eq[i] = eq[i - 1];
+            eq[0] = sm(cas_expand(c_sub(r, P[j])));
+        }
         par = -1;
     }
     if(par >= 0 && l2 < 0) {                /* one letter, in the ends: found from the total, or it stays */
@@ -1892,6 +1995,9 @@ static bool t_fpdf(A, uint8_t const *ch)
             fa(plab(i ? "      " : "f(x)="), R0, q[i].f);
         }
         fl("f(x) = 0 otherwise");
+        bool pos = true;
+        for(int i = 0; i < n; i++) { double lo = lev(q[i].lo, -1, 0), hi = is_inf(q[i].hi) ? lo + 20 : lev(q[i].hi, -1, 0); for(int k = 1; k < 60; k++) if(lev(q[i].f, S_X, lo + (hi - lo) * k / 60) < -1e-12) pos = false; }
+        if(par < 0 && isfinite(lev(q[0].lo, -1, 0))) sy(pos ? "f(x)" GE "0 all the way, so F(x) is non-decreasing." : "f(x) is below 0 somewhere: this F(x) is not a cumulative distribution function.");
         next_part();
     }
     if(cas_error) return fail("Math ERROR", NULL, 1);
@@ -1948,6 +2054,15 @@ static bool t_fpdf(A, uint8_t const *ch)
         double q1 = pc_inv(q, n, .25, &a1), q3 = pc_inv(q, n, .75, &a3);
         sy("Quartiles: F = 0.25 at %s, F = 0.75 at %s; interquartile range %s", gn(q1, 5), gn(q3, 5), gn(q3 - q1, 5));
         sy("Percentiles: F = 0.1 at %s, F = 0.9 at %s, F = 0.95 at %s", gn(pc_inv(q, n, .1, &a1), 5), gn(pc_inv(q, n, .9, &a1), 5), gn(pc_inv(q, n, .95, &a1), 5));
+        for(int w = 0; w < 2 && ex; w++) {  /* exact, when the median was */
+            int b = w ? a3 : a1;
+            cx pq = c_rat(w ? 3 : 1, 4), so = cas_solve(c_rel(R_EQ, q[b].F, pq), S_X);
+            double num0 = w ? q3 : q1;
+            cas_work_reset();
+            int ns = !so || cas_error ? 0 : c_type(so) == C_LIST ? c_n(so) : 1;
+            cas_error = 0;
+            for(int j = 0; j < ns; j++) { cx v = c_type(so) == C_LIST ? c_arg(so, j) : so; if(c_free_of(v, S_I) && fabs(fval(v) - num0) < 1e-7) { fw(w ? "Upper quartile: " R0 " = " R1 ", x = " R2 : "Lower quartile: " R0 " = " R1 ", x = " R2, q[b].F, pq, v); break; } }
+        }
         next_part();
     }
     /* mean and variance */
@@ -2062,11 +2177,11 @@ static bool t_fsay(uint8_t const *ch)
         { "How bias can arise", "The person measuring knows which group ___ is in, so what they expect may affect what they write down.", "The sample may not represent the population: ___ are left out or chosen too often.", "Estimates by eye are not accurate, and may all be out in the same direction.", "People may not answer truthfully, or not answer.", NULL },
         { "Why a test on r (pmcc)?", "The points on the scatter diagram are roughly in an ellipse,", "so the population may have a bivariate Normal distribution, which the test needs.", "Both variables are random.", NULL },
         { "Why not a test on r (pmcc)?", "The points are not roughly in an ellipse (curved, in groups or with an outlier), so the population may not be bivariate Normal.", "Use Spearman's rank test: it needs only the ranks.", "Or: one variable is not random (its values were chosen), so it has no probability distribution.", NULL },
-        { "Not a random variable", "Its values were chosen by the experimenter, so it has no probability distribution.", "So the data are not a sample from a bivariate Normal population: no test on r.", "Regression can still be used: only the line of y on x, where x is the one chosen.", NULL },
+        { "Not a random variable", "Its values were chosen by the experimenter, so it has no probability distribution.", "So the data are not a sample from a bivariate Normal population: no test on r.", "It is the independent (control) variable: put it on the horizontal axis. The one measured is a random variable, the dependent one.", "Regression can still be used: only the line of y on x, where x is the one chosen.", NULL },
         { "Correlation, not cause", "Correlation does not mean that one causes the other.", "Both may depend on something else, such as ___, or it may be chance.", NULL },
-        { "Effect size", "With a large sample even a small r is significant.", "Significant means: not likely to be by chance. It does not mean strong.", "Size of r: about 0.1 small, 0.3 medium, 0.5 large. So here the effect is ___.", NULL },
+        { "Effect size", "With a large sample even a small r is significant.", "Significant means: not likely to be by chance. It does not mean strong.", "Size of r: about 0.1 small, 0.3 medium, 0.5 large. So here the effect is ___.", "Say which way: r>0, more ___ goes with more ___; r<0, more ___ goes with less ___.", NULL },
         { "Why this test of a mean?", "Normal population, " SIG " not known: t test. A straight Normal probability plot and a p-value that is not low fit a Normal distribution.", "Not Normal (curved plot, low p-value): Wilcoxon test, on the median. The population should be symmetrical.", SIG " known, or a large sample: Normal test.", NULL },
-        { "Why pairs?", "The two values come from the same ___, so the differences take away what changes from one ___ to another.", "The test is on the differences: they are assumed to be Normal (t test).", "The original values need not be Normal.", NULL },
+        { "Why pairs?", "The two values come from the same ___, so the differences take away what changes from one ___ to another.", "The test is on the differences: they are assumed to be Normal (t test).", "The original values need not be Normal.", "One person, two goes: they may be tired the second time, or better with practice. So leave a gap, or let half do each one first.", "Two different days: conditions, such as the weather, may differ.", NULL },
         { "Why is the interval valid?", "The sample is large, so by the Central Limit Theorem the sample mean is nearly Normal, whatever the population is.", "The sample is random.", "With a small sample the population must be Normal; then use the t distribution. If it is not Normal it could not be found.", NULL },
         { "What the interval says", "The value ___ is inside it: this supports ___, but does not prove it.", "The value ___ is outside it: this suggests ___ is not right.", "95% of the intervals found this way contain the population mean.", "Narrower: a larger sample, a lower level or a smaller SD.", NULL },
         { "What the level means", "5% level: a 5% chance of rejecting H0 when it is true.", "A lower level (1%) makes this mistake less likely, but it is harder to find a real effect.", "Not significant does not prove H0: there is just not enough evidence.", NULL },
