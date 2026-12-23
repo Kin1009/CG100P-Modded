@@ -162,7 +162,7 @@ v200boottest 137 137
 v200countrytest 1522 1522
 v110keystest 1484 1484
 v200snaptest 52 52
-v200animtest 167 167
+v200animtest 203 203
 v110fmpuretest 154 154
 v110fmstatstest 164 164
 v200paperstest 97 97
@@ -178,7 +178,7 @@ v110maths2test 119 119
 imp2test 280 280
 sertest 16 16
 latetest 31 31
-v200holdtest 189 189
+v200holdtest 190 190
 py129test 130 130
 pycmptest 797 797
 py129libtest 88 88
