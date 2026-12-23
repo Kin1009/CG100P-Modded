@@ -597,7 +597,11 @@ static int al_solve(cx L, cx R, int s, int how)
     char const *now = tx(c_rel(R_EQ, l1, r1));
     if(strcmp(now, was)) sci_line("%s", now);
     cx P = x_sub(l1, r1);
-    if(is0(P)) { sci_line("Both sides are the same: true for every value of %s", x); return 2; }
+    if(is0(P)) {
+        sci_line("Both sides are the same: true for every %s", x);
+        if(!c_free_of(D, s)) sci_line("But not where you would divide by 0");
+        return 2;
+    }
     int n = cas_poly(P, s, c, 12);
     if(n < 0) {                             /* a root, or the letter as a power: by its values */
         cx r = cas_solve_numeric(c_rel(R_EQ, L0, R0), s);
@@ -1238,9 +1242,10 @@ static bool al_roots(int s, bool pos)
 }
 static bool al_none(int k, int s)           /* what al_solve said when there is no list of roots */
 {
-    (void)s;
+    char t[24];
     if(k < 0) return false;
-    sci_ans_text("Solutions", k == 2 ? "every value" : "none");
+    snprintf(t, sizeof t, "True for every %c", al_ch(s));
+    sci_ans_text("Solutions", k == 2 ? t : "none");
     return true;
 }
 static sci_field_t const eq_f[] = {

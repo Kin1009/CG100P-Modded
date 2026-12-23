@@ -525,6 +525,7 @@ enum { G_PCHANGE, G_PAMOUNT, G_REPEAT, G_SHARE, G_SIMPRATIO, G_COMBINE, G_FRACRA
     E("=percentage;=percent", G_PAMOUNT, G_PCHANGE, G_FRACDEC) \
     E("fraction percentage", G_FRACDEC, G_PAMOUNT, NONE) \
     E("=profit", G_PCHANGE, G_REPEAT, NONE) \
+    E("bounce", G_REPEAT, NONE, NONE) \
     E("smallest number", G_ORDER, G_HCF, G_PAIRS) \
     E("=product", G_HCF, G_WAYS, G_FACTORISE) \
     E("choice", G_WAYS, NONE, NONE) \

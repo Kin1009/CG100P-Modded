@@ -32,6 +32,10 @@ CASES = [
  (SOL, 'Equation=x^2+6x+4=0; Method=Completing', {'x, 1st': '-0.764', 'x, 2nd': '-5.24'}, dict(work=['(x+3)^{2}=5'])),
  (SOL, 'Equation={x}/{3}+{x-1}/{2}=7', {'x': '9'}, {}),                                             # 2x+3x-3=42
  (SOL, 'Equation=x^2+4=0', {'Solutions': 'none'}, {}),
+ (SOL, 'Equation=3(x+2)=3x+6', {'Solutions': 'True for every x'}, dict(work=['Both sides are the same: true for every x'])),
+ (SOL, 'Equation=2(y+1)=2y+2', {'Solutions': 'True for every y'}, {}),
+ (SOL, 'Equation={1}/{x}={1}/{x}', {'Solutions': 'True for every x'}, dict(work=['But not where you would divide by 0'])),
+ (SOL, 'Equation=3(x+2)=3x+7', {'Solutions': 'none'}, {}),
  (TWO, 'Equation 1=3x+2y=4; Equation 2=4x+5y=17', {'x': '-2', 'y': '5'}, dict(miss='Equation 1=3x+2y=4', bad='Equation 1=x+y=4; Equation 2=x+y=5')),
  (TWO, 'Equation 1=x^2+y^2=25; Equation 2=y=x+1', {'1st solution': 'x=3, y=4', '2nd solution': 'x=-4, y=-3'}, {}),
  (TWO, 'Equation 1=y=x^2-3x+1; Equation 2=y=2x-5', {'1st solution': 'x=3, y=1', '2nd solution': 'x=2, y=-1'}, {}),

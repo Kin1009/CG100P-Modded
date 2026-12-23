@@ -68,9 +68,8 @@ e = said('Factorise', 'Expression=πR^2-πr^2')[0]
 check('R and r are one letter: said so', 'the same letter' in e, e)
 e = said('Expand Brackets', 'Expression=(a+b+c)^4')[0]
 check('a line too long for its buffer is refused in words', 'Too long to show here' in e, e)
-if 'return false' not in open(os.path.dirname(os.path.abspath(__file__)) + '/../src/gcse_on.h').read():     # once the GCSE board is connected
-    r = subprocess.run([sciplay.SIM, '--cas', 'fixedpt({3}/{x+2},1,8)'.replace('{', '(').replace('}', ')')], env=dict(os.environ, SIM_BOARD='2', SIM_WORK='1'), capture_output=True).stderr.decode('latin1')
-    check('Fixed-Point Iteration with GCSE: no gradient, no diagram', 'settle' in r and "g'" not in r and 'diagram' not in r, r)
+r = subprocess.run([sciplay.SIM, '--cas', 'fixedpt({3}/{x+2},1,8)'.replace('{', '(').replace('}', ')')], env=dict({k: v for k, v in os.environ.items() if not k.startswith('SIM_')}, SIM_BOARD='2', SIM_WORK='1'), capture_output=True).stderr.decode('latin1')
+check('Fixed-Point Iteration with GCSE: no gradient, no diagram', 'settle' in r and "g'" not in r and 'diagram' not in r, r)
 w = said('Algebraic Fractions', 'Expression={x+1}/{3}')[1]
 check('one fraction with a number below: nothing over 1', w and not any('/{1}' in x for x in w), w)
 # a value set and used in one call: C leaves the order open, the simulator's compiler goes right to left and the calculator's left to right

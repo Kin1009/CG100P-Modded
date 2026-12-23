@@ -90,7 +90,7 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
         def search(f, w=None, s=None):        # (GCSE Maths' forms: found with Exam Board: GCSE only)
             w = w or ' '.join(re.findall(r'[A-Za-z]{2,}', f['name'].replace('D', '')))
             k = ['CATALOG'] + ['DOT' if c == ' ' else LET[c] for c in w.upper()]
-            log = sim(k, SIM_SEARCHLOG='1', SIM_BOARD='2' if (s or f['subject']) == 'GCSE Maths' else '0')[1]
+            log = sim(k, SIM_SEARCHLOG='1', SIM_BOARD='2' if (s or f and f['subject']) == 'GCSE Maths' else '0')[1]
             last = log[log.rfind('\nKEY '):]
             rows = [plain(m.group(3)) for m in re.finditer(r'TEXT (\d+) (\d+) (.*)', last) if m.group(1) in ('44', '67')]
             tail = re.search(r'\nSCIENCE@\d+\|(.*)', plain(log[log.rfind('\nSCIENCE'):]))

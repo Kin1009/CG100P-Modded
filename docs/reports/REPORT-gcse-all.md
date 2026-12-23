@@ -1,5 +1,26 @@
 # gcse-all: gcse-board and gcse-algebra together
 
+## On main 815472da (Physics, the packs that take turns): branch gcse-main
+
+gcse-all (6cc62be8) and gcse-fix (2b2bc4dc) merged in. **It does not link at ROM_K 3472**: the file would be 3,643,612 bytes, 59,612 over 3,584,000 (measured with ROM_K 3700,
+not committed). Fixed RAM is 901,760 of 1,043,456. Below this section is the report before it.
+
+- **Packs**: GCSE Maths has its own, `gcse`, under LATE and SHARE (167 KB kept as 50 KB). Its names are indexed only once that board is chosen, so the others pay no memory for them.
+- **HOME's search**: Physics' rule places the sciences first; then GCSE's forms go over everything but a thing typed by its name; then the board's word table. With AQA and Edexcel the first
+  and the last are main's. 2,943 searches a board, letter by letter, and 736 of Calculate's catalogue, against main: 0 differ. Only "gcse", "gcse maths" and "gcse formulae" do (Exam Board).
+- **GCSE's figures**: 516 of the 545 papers' words in the first three, 214 of 216 parts, 89 of 92 and 74 of 74 of the other two lists, as before the merge. One word was lost to
+  Physics ("ball bounces") and has a line in the table now. Against gcse-all 496 of the 2,943 searches list other GCSE forms, or none: mostly physics and A-level words that a science form or a
+  type of question now has whole.
+- **solve(** : GCSE's double inequality first, then main's "True for every x". The GCSE form Solve an Equation, the first row for SOLVE with that board, now says "True for every x" too, and
+  where a letter is divided by, "But not where you would divide by 0".
+- **Iteration** with GCSE: "The values settle on a root", no g' and no diagram. A text too long for its buffer is refused in every science form, not cut off.
+- **Triangle**: AQA and Edexcel main's, GCSE its own.
+- **What AQA and Edexcel see**: GCSE as a third Exam Board, in the setting and the welcome tour. Also, with no GCSE word: factor( with several letters, solve(-4<2x+1<=9), Identity Check
+  that finds the letters, and Triangle from the area with a side and an angle.
+
+Tests: latetest has trips through four GCSE forms, over other screens and with the board changed between them. gcseboard_alevel.txt's rows are main's own, from its simulator.
+Pictures, Light and OLED: docs/shots/gcse/.
+
 ## On the repaired main, with the search built
 
 edx-search3 (64817ffa: main 561f78b1 and Edexcel's search) and gcse-fix (4918bc2b) are merged in. From "The merge" on, this file is the report before that.
