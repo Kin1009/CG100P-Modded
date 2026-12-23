@@ -1728,9 +1728,23 @@ static bool t_flin(A, uint8_t const *ch)
         sy("Mean of %s of them: the same mean, variance" DIV "%s = %s", gg(of), gg(of), g5(V / of));
         V /= of;
     }
-    if(clt) sy(of > 1 || ch[0] == 1 ? "n is large, so by the Central Limit Theorem it is approximately Normal." : "Not all of them are Normal, but their total is approximately Normal.");
-    sy("%s~N(%s, %s)", nm, gg(M), g5(V));
-    an("%s~N(%s,%s)", nm, gn(M, 7), g5(V));
+    double all = 0;
+    for(int i = 0; i < n; i++) all += (one ? 1 : k[i]) * (!whole ? 1 : T[i].d == D_BINOMIAL ? T[i].a : T[i].d == D_POISSON ? 3 * T[i].a : 1);     /* a big n or mean: nearly Normal by itself */
+    bool few = clt && ch[0] != 1 && all * of < 30;       /* U(0,6)+U(0,4): not Normal, only its mean and variance */
+    bool po = whole && !diff && !one && !mean && of == 1;
+    for(int i = 0; i < n && po; i++) po = T[i].d == D_POISSON;
+    if(po) { sy("A total of independent Poisson variables is Poisson: %s~Po(%s), and Poisson Distribution finds its probabilities.", nm, gg(M)); an("%s~Po(%s)", nm, gn(M, 7)); }
+    if(po && !hl && !hh && !hp) few = true;
+    if(few) {
+        if(!po) sy("Not Normal: too few of them for the Central Limit Theorem.%s", hl || hh || hp ? " The Normal values below are only rough." : "");
+        an("E(%s)=%s", nm, gn(M, 7));
+        an("Var(%s)=%s", nm, g5(V));
+    }
+    else {
+        if(clt) sy("n is large, so by the Central Limit Theorem it is approximately Normal.");
+        sy("%s~N(%s, %s)", nm, gg(M), g5(V));
+        an("%s~N(%s,%s)", nm, gn(M, 7), g5(V));
+    }
     next_part();
     if(!(V > 0)) return fail("Range ERROR", "SD: more than 0", 2);
     if(diff && !hl && !hh && !hp) {
@@ -1992,14 +2006,13 @@ static bool t_fpdf(A, uint8_t const *ch)
         int nk = fs_cxs(a[14], 14, K, 3), np = nk ? fs_cxs(a[15], 15, P, 3) : 0;
         if(!np) return false;
         if(nk != np) return fail("Dimension ERROR", "One p for each k", 15);
-        for(int j = nk - 1; j >= 0; j--) {          /* they come first: the question's own facts */
+        for(int j = nk - 1; j >= 0; j--) {          
             cx r = 0;
             double kv = fval(K[j]);
             for(int i = 0; i < n && !r; i++) { double h = is_inf(q[i].hi) ? INFINITY : fval(sm(q[i].hi)); if(!isfinite(h) || kv <= h + 1e-12) r = at_x(q[i].F, K[j]); }
             if(!r || ne > 7) return fail("Math ERROR", NULL, 14);
             fw("P(X<" R0 ") = F(" R0 "): " R1 " = " R2, K[j], r, P[j]);
-            for(int i = ne++; i > 0; i--) eq[i] = eq[i - 1];
-            eq[0] = sm(cas_expand(c_sub(r, P[j])));
+            eq[ne++] = sm(cas_expand(c_sub(r, P[j])));
         }
         par = -1;
     }
@@ -2023,7 +2036,14 @@ static bool t_fpdf(A, uint8_t const *ch)
         if(l2 >= 0 && par < 0) {            /* two or three letters, together */
             int L[3] = { l1, l2, l3 };
             cx v[3] = { 0 };
-            if(!fs_elim(eq, ne, L, l3 >= 0 ? 3 : 2, v)) return fail("Missing Value", "More letters than facts:\nfill in E(X), or P(X<k)", 8);
+            bool got = fs_elim(eq, ne, L, l3 >= 0 ? 3 : 2, v);
+            for(int r = 1; r < ne && !got; r++) {       /* another one first: F(20) = 0 before F(25) = 11/24 */
+                cx t = eq[0];
+                for(int i = 0; i + 1 < ne; i++) eq[i] = eq[i + 1];
+                eq[ne - 1] = t;
+                got = fs_elim(eq, ne, L, l3 >= 0 ? 3 : 2, v);
+            }
+            if(!got) return fail("Missing Value", "More letters than facts:\nfill in E(X), or P(X<k)", 8);
             v1 = v[0]; v2 = v[1]; v3 = v[2];
             sy("Solve these together:");
         }

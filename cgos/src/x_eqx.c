@@ -965,7 +965,7 @@ static form_t const sforms[XS_N] = {
         { "How many people=", F_WHOLE, D_NONE, 0, "How many people, days, boxes...", NULL },
         { "Find P of:", F_CHOICE, D_NONE, 0, "Find P of: no more than 2 of\nthem is at most 2", "at most|exactly|at least|more than|fewer than" },
         { "this many people=", F_WHOLE, D_NONE, 0, NULL, NULL } } },
-    [XS_FSIM] = { "Further: Simulation, Estimate P", "Simulation, Estimate P", 2, (field_t const[]){
+    [XS_FSIM] = { "Further: Simulation, Estimate P", "Simulation", 2, (field_t const[]){
         { "Number " LE "t:", F_WHOLE, D_NONE, 0, "Number: from the spreadsheet's\ncolumn, beside the value asked", NULL },
         { "Rows in all:", F_WHOLE, D_NONE, 0, "Rows in all: how many times it\nwas simulated, e.g. 100", NULL } } },
     [XS_FSAY] = { "Further: Explain, Comment", "Explain, Comment", 1, (field_t const[]){
