@@ -554,7 +554,7 @@ static bool set_dimension(int slot, void (*behind)(void))
 //--- V110DAILY: Undo / Redo in the window (undo.c): the variable's entries, exact where known, and the cursor
 
 #include "undo.h"
-typedef struct { int slot, r, c, rows, cols; } mat_snap_t;
+typedef struct { int slot, r, c, rows, cols, pad; } mat_snap_t;       /* (V200CRASH: pad: the value_t after it start at a multiple of 8) */
 static void *mat_snap(int *size)
 {
     mat_snap_t h = { shown->slot, shown->r, shown->c, 0, 0 };
