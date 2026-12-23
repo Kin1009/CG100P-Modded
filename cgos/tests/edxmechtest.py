@@ -204,7 +204,7 @@ NO = [('no way of moving chosen', form(SL, 0, '30', '2'), 'choose how it moves')
       ('only a height', form(PJ, N, 0, N, N, N, N, N, N, N, N, N, N, '10'), 'Give U or θ'), ('lengths in two letters', form(LD, 0, 0, '60', '2a', N, N, 'b'), 'the same letter'),
       ('a load, not where', form(LD, 0, 0, '60', '2a', N, N, N, '2'), 'Load from A'), ('two unknown letters', form(VA, 1, 'ct+d', N, N, N, N, N, N, N, 2, 0, '0'), 'Another letter'),
       ('stages out of order', form(ST, '0', N, N, N, '5'), 'in order'), ('stages that fight', form(ST, '0', '4', '10', '3'), "don't fit together"),
-      ('two points the same', form(VP, '1', '1', '1', '1', '1', '1', '3', '3', '3'), 'the same'), ('a letter where only a number goes', form('constant acceleration', N, 'p', N, '3', '5'), 'Type a number here')]
+      ('two points the same', form(VP, '1', '1', '1', '1', '1', '1', '3', '3', '3'), 'the same'), ('a letter where only a number goes', form('binomial distribution', '20', 'p'), 'Type a number here')]
 for (n, k, s), r in zip(NO, par(lambda q: run(q[1], 1), NO)): check(n + ': says why', s in joined(r), joined(r))
 
 #--- 4. words, 5. AQA --------------------------------------------------------------------------------------------------------

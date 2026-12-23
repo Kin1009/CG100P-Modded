@@ -2054,7 +2054,7 @@ static bool t_wave(A, uint8_t const *ch)
 /* y = c + Ae^(-kx) from its start value and its starting rate: "85 at first, cooling at 7.5 per minute" */
 static bool e_model(A, uint8_t const *ch)
 {
-    if(ch[1] != 3) return t_model(a, ch);
+    if(ch[1] != 6) return t_model(a, ch);           /* (0-4: as on every board; 5, 6: Edexcel's own) */
     if(ch[0] != 0 && ch[0] != 3) return fail("Math ERROR", "From a rate: for Ae^(kx) or c+Ae^(-kx)", 0);
     bool plus = ch[0] == 3;
     double c = 0, y0, r;
@@ -2109,7 +2109,7 @@ static bool e_model(A, uint8_t const *ch)
         ans_num("x=", xv, "");
     }
     if(plus) { snprintf(t, sizeof t, "After a long time y gets close to %s", cs); line(t, false); }
-    model_limits();
+    model_limits(0);
     return true;
 }
 

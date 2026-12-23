@@ -139,7 +139,7 @@ F('model: |50 sin(0.25t+1.15)|', *W, ['c2', '-', '-', '-', '-', '50', '-', '1', 
 F('model: 31+29cos(9t+180)', *W, ['c1', '-', '29', '9', '-', '60', '-', '2'], ['31', '180'], deg=True)
 F('model: least of 100+70sin(30t+70)', *W, ['-', '100', '70', '30', '70'], ['Least 30 at t=6.67'], deg=True)
 F('R form: A from the greatest', 'R sin(x+', 'r sin', ['140cos(x)-480sin(x)', 'c2', 'A+140cos(x)-480sin(x)', '1500', '30t', 'frac{20}{3}'], ['1000', 'Least=500', '1032.6'], ['Undefined'], deg=True)
-F('exponential model: a starting rate', 'Exponential Model', 'exponential mod', ['c3', 'c3', '-', '0', '85', '-', '-', '-', '-', '10', '50', '30', '7.5'], ['A=55', '0.13636', '44.065', '7.4184'])
+F('exponential model: a starting rate', 'Exponential Model', 'exponential mod', ['c3', 'c6', '-', '0', '85', '-', '-', '-', '-', '10', '50', '30', '7.5'], ['A=55', '0.13636', '44.065', '7.4184'])
 F('sector: r is a division, what is left', 'Arc and Sector', 'arc', ['-', '2.3', '27.6'], ['27.6/2.3 = 12', '0.8415927', '0.4207963'])
 F('sector: ... r=5, arc 8', 'Arc and Sector', 'arc', ['5', '-', '8'], ['8/5 = 1.6', '0.7707963'])
 #--- differential equations, implicit ---------------------------------------------------------------

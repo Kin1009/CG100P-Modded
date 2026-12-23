@@ -2,7 +2,7 @@
 #define VQ "None|P(A)|P(B)|P(C)|P(A or B)|P(A or B or C)|P(A given B)|P(B given A)|P(A given not B)|P(B given not A)" \
     "|P(A given C)|P(C given A)|P(A given not C)|P(C given not A)|P(B given C)|P(C given B)|P(B given not C)|P(C given not B)"
 #define NOREG "(no region)"
-    [XS_VENN] = { "Venn Diagram", "Venn Diagram", 15, (field_t const[]){
+    [XS_VENN] = { "Venn Diagram: with Letters", "Venn Diagram", 15, (field_t const[]){
         { "Only A=", F_EXPR, D_NONE, 1, "Each region as printed: a\nnumber, or its letter (p). Two\ncircles: leave C empty", NOREG },
         { "Only B=", F_EXPR, D_NONE, 1, "Two numbers in a region:\ntype their sum, 0.08+0.25", NOREG },
         { "Only C=", F_EXPR, D_NONE, 1, NULL, NOREG },

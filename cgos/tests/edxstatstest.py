@@ -79,14 +79,16 @@ PICK = ['HOME', 'CATALOG'] + word('question') + ['EXE']
 def form(t, *f):
     """a type by its words, its fields: None empty, a number: that many DOWN in a choice, else typed"""
     ks = PICK + word(t) + ['EXE']
-    own = {'conditional': 7, 'binomial distribution': 10, 'normally distributed': 10}.get(t, 99)      # Edexcel's extra rows: UP from Execute
-    if len(f) > own: f, more = f[:own], f[own:]
-    else: more = ()
-    for v in f: ks += ['EXE'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
+    # these three have rows of every board before Edexcel's own: the questions here are written without them
+    if t == 'conditional': f = f[:7] + (f[11], None) + f[7:11]
+    if t in ('binomial distribution', 'normally distributed') and len(f) > 9: f = f[:9] + (None,) * 3 + f[9:]
+    own = {'conditional': 9, 'binomial distribution': 13, 'normally distributed': 13}.get(t, 99)      # then Edexcel's extra rows
+    f, more = f[:own], f[own:]
+    for v in f: ks += ['DOWN'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
     if any(v is not None for v in more):
-        ks += ['UP'] * len(more)
-        for v in more: ks += (tok(v) if v else []) + ['EXE']
-    return ks + ['EXE']
+        if f[-1] is not None: ks += ['UP'] * len(more)      # (EXE went past them to Execute, DOWN goes to them)
+        for v in more: ks += tok(v) + ['EXE'] if v else ['DOWN']
+    return ks + ['NEXTTAB']
 def every(ks, board=1):
     """the answers (all of them: the Result tab scrolled) and the Working"""
     r = run(ks + ['DOWN'] * 24, board)
@@ -113,13 +115,13 @@ CASES = [
     # by hand: 0.1/(p+0.1), p from 0 to 0.6: 1 down to 1/7
     ('Venn, least P(B|A)=1/7', form('venn diagram', 'p', '0.3', N, '0.1', N, N, N, 'q', N, 0, 0, N, 0, N, 7), ['Max P(B|A)=1', 'Min P(B|A)=(1)÷(7)=0.1429'], []),
     #--- Two-Way Table
-    ('Jun22 Q5cef table', form('two way table', '740', '380', '65', '275', '90', '40', '260', '80', '5', N, N, N, 0),
+    ('Jun22 Q5cef table', form('two way table venn', '740', '380', '65', '275', '90', '40', '260', '80', '5', N, N, N, 0),
      ['All three: 481', 'H, A only: 123', 'H, Row 1 only: 247', 'Only H: 40', 'Row 1, A only: 259', 'Only A: 412', 'Only Row 1: 133', 'Outside: 130',
       '(263)÷(1825)=0.1441', '(728)÷(891)=0.8171'], ['740×0.65=481', '275×0.4+260×0.05=123']),
     # by hand: 15, 10, 2, 8 with H of 100
-    ('table, 2 rows', form('two way table', '30', '20', '50', '10', '40', '20', N, N, N, N, N, N, 0),
+    ('table, 2 rows', form('two way table venn', '30', '20', '50', '10', '40', '20', N, N, N, N, N, N, 0),
      ['All three: 15', 'H, A only: 2', 'H, Row 1 only: 10', 'Only H: 8', 'Outside: 32', 'P(H)=(35)÷(100)', '(25)÷(35)=0.7143'], []),
-    ('table, no percentages', form('two way table', '12', '18', N, '20', '10', N, N, N, N, N, N, N, 0), ['P(Row 1|A)=(12)÷(32)=0.375', 'P(A|Row 1)=(12)÷(30)=0.4'], []),
+    ('table, no percentages', form('two way table venn', '12', '18', N, '20', '10', N, N, N, N, N, N, N, 0), ['P(Row 1|A)=(12)÷(32)=0.375', 'P(A|Row 1)=(12)÷(30)=0.4'], []),
     #--- Two Normals, Both (the others: SciPy)
     ('Jun24 Q5bc both', form('two normals', '1.4', '0.15', '1.6', N, '330', '26', N, '300', 1), ['P(both)=0.0113'], ['P(both)=0.09121×0.1243', 'Assume the two are independent']),
     ('both, 25 and 90', form('two normals', '20', '3', '25', N, '100', '8', N, '90', 1), ['P(X>25)=0.04779', 'P(Y<90)=0.1056', 'P(both)=0.005049'], []),
@@ -170,7 +172,7 @@ BAD = [
     ('Binomial Test, n a letter', form('binomial hypothesis', 'k', '0.1', 2, '5', N), 'not a letter'),
     ('Two Normals, a letter', form('two normals', 'k', '0.15', '1.6', N, '330', '26', N, '300', 1), 'letter'),
     ('profit, a letter price', form('expected profit', '8', '0.05', '7.94', N, N, N, 'k', '50', N, N, N, N, '20', '500', 1), 'letter'),
-    ('table, a letter', form('two way table', 'k', '18', N, '20', '10', N, N, N, N, N, N, N, 0), 'letter'),
+    ('table, a letter', form('two way table venn', 'k', '18', N, '20', '10', N, N, N, N, N, N, N, 0), 'letter'),
     ('histogram, a letter', form('histogram', '0', 'k', '5', N, N, N, N, N, N, N, N, N, N, N, 0, N, N), 'letter'),
     ('Two Events, a letter', form('conditional', '0.6', 'p', N, N, N, N, 1, N, N, N, N, N), 'not a letter'),
     ('Two Events, independent, one value', form('conditional', '0.6', N, N, N, N, N, 1, N, N, N, N, N), 'give one more'),
@@ -211,9 +213,9 @@ for s in ('Negative: as ___ increases,', 'follow a curve', 'highest or lowest', 
 t = pages('DOWN DOWN DOWN EXE', 0)
 check('AQA: no Statistics Help', 'Statistics Help' not in t and 'Exact Values' in t)
 t = ' '.join(x for f in run(PICK + ['PGDOWN'] * 10, 0)['frames'] for _, _, x in f)
-check('AQA: none of the new types', not any(s in t for s in ('Venn Diagram', 'Two-Way Table', 'Two Normals', 'Expected Profit', 'Same P(S', 'Curve on a Histogram')), t[-300:])
+check('AQA: none of the new types', not any(s in t for s in ('Venn Diagram: with Letters', 'Two-Way Table, Venn', 'Two Normals', 'Expected Profit', 'Same P(S', 'Curve on a Histogram')), t[-300:])
 t = ' '.join(x for f in run(PICK + word('conditional') + ['EXE'] + ['DOWN'] * 8, 0)['frames'] for _, _, x in f)
-check('AQA: Two Events as it was', 'Independent:' in t and 'given not' not in t and 'Neither' not in t)
+check('AQA: Two Events as it was', 'Independent:' in t and 'given not' not in t and 'Only A' not in t)
 t = ' '.join(x for f in run(PICK + word('binomial distribution') + ['EXE'] + ['UP'] * 4, 0)['frames'] for _, _, x in f)
 check('AQA: Binomial Distribution as it was', 'Aim' not in t)
 print('passed %d of %d' % (passed, total))

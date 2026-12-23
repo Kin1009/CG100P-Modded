@@ -84,8 +84,12 @@ PICK = ['HOME', 'CATALOG'] + word('question') + ['EXE']
 def form(t, *f):
     """a type by its words, its fields: None empty, a number: that many DOWN in a choice, else typed"""
     ks = PICK + word(t) + ['EXE']
-    for v in f: ks += ['EXE'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
-    return ks + ['EXE']
+    for v in f: ks += ['DOWN'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
+    return ks + ['NEXTTAB']
+def proof(k, *f):
+    """Proof's own statements with Edexcel: option 9+ of Standard:; their brackets are the last two rows, their number is Number="""
+    b1, b2, n = f
+    return form(PRO, None, None, n, None, None, 9 + k, b1, b2)
 def every(ks, board=1):
     """the answers (all of them: the Result tab scrolled) and the Working"""
     r = run(ks + ['DOWN'] * 16, board)
@@ -132,16 +136,16 @@ Qs = [  # (question, keys, the answers the scheme wants, its method in the Worki
     ('Jun23 P1 Q7b', form(FUN, 4, '3+sqrt{x-2}', 'x>2', None, None, None), ['x²-6x+11', 'x>3'], []),
     ('Jun24 P1 Q8a', form(FUN, 2, '4-3x²', None, 'frac{5}{2x-9}', 'x>frac{9}{2}', None), ['4-'], []),
     ('Jun24 P1 Q8b', form(FUN, 4, 'frac{5}{2x-9}', 'x>frac{9}{2}', None, None, None), ['x>0'], []),
-    ('Jun24 P1 Q15ii', form(PRO, 6, '3x+2Y', '2x-5Y', '28'), ['proved'], ['a contradiction']),
-    ('(x+y)(x-y)=15 has whole-number solutions', form(PRO, 6, 'x+Y', 'x-Y', '15'), ['false'], []),
-    ('Jun22 P1 Q7ii', form(PRO, 7, '(x+Y)²<9x²+Y²', 'Y>4x', None), ['Shown if x<0'], []),
-    ('pq even', form(PRO, 0, None, None, None), [], ['p=2m+1', 'a contradiction']),
-    ('Jun23 P2 geometric sum', form(PRO, 5, None, None, None), [], ['S(1-r) = a(1-r']),
-    ('Jun22 P1 Q11a', form(PRO, 8, '2x^{3}+10', '42x-15x²-7', 'frac{1}{2}'), ['((1)÷(2),(41)÷(4))'], ['10+2×((1)÷(2))³=(41)÷(4)', 'the curves meet']),
-    ('y=x² and y=x+3 at x=2: no', form(PRO, 8, 'x²', 'x+3', '2'), ['do not meet'], []),
+    ('Jun24 P1 Q15ii', proof(4, '3x+2Y', '2x-5Y', '28'), ['proved'], ['a contradiction']),
+    ('(x+y)(x-y)=15 has whole-number solutions', proof(4, 'x+Y', 'x-Y', '15'), ['false'], []),
+    ('Jun22 P1 Q7ii', proof(5, '(x+Y)²<9x²+Y²', 'Y>4x', None), ['Shown if x<0'], []),
+    ('pq even', proof(0, None, None, None), [], ['p=2m+1', 'a contradiction']),
+    ('Jun23 P2 geometric sum', proof(3, None, None, None), [], ['S(1-r) = a(1-r']),
+    ('Jun22 P1 Q11a', proof(6, '2x^{3}+10', '42x-15x²-7', 'frac{1}{2}'), ['((1)÷(2),(41)÷(4))'], ['10+2×((1)÷(2))³=(41)÷(4)', 'the curves meet']),
+    ('y=x² and y=x+3 at x=2: no', proof(6, 'x²', 'x+3', '2'), ['do not meet'], []),
     ('Jun23 P2 Q2a', form(REC, '35', 'U+7cos(frac{Npi}{2})-5*(-1)^{N}', 0, None, 0), ['40'], ['u₂=35+7cos']),
-    ('Jun23 P1 Q11b', form('exponential model', 1, 2, 1, '0', '3', '10', '2.79', None, None, '24', None, None, None, 1), ['a=1000', 'b=0.953', 'y=313'], ['each time x goes up by 1', 'extrapolation']),
-    ('ln P line through (0,2) and (5,4), P=Ae^kt', form('exponential model', 0, 2, 0, '0', '2', '5', '4', None, None, None, None, None, None, 1), ['A=7.39', 'k=0.4'], []),
+    ('Jun23 P1 Q11b', form('exponential model', 1, 5, 1, '0', '3', '10', '2.79', None, None, '24', None, None, None, 1), ['a=1000', 'b=0.953', 'y=313'], ['each time x goes up by 1', 'extrapolation']),
+    ('ln P line through (0,2) and (5,4), P=Ae^kt', form('exponential model', 0, 5, 0, '0', '2', '5', '4', None, None, None, None, None, None, 1), ['A=7.39', 'k=0.4'], []),
     ('Jun23 P1 Q10a', form('centre radius', 'x²+Y²+6Kx-2KY+7=0', None, None, None, None, None, None, 0), ['(-3k,k)', '√(10k²-7)'], []),
     ('Jun22 P2 Q7b', form('expansion', 'sqrt{4-9x}', '4', 'frac{1}{9}', None, None, None), ['1.7'], ['Every term after the first is negative', 'an overestimate', '9×(1)÷(9)']),
     ('1/sqrt(4-9x) at 1/9: every term positive', form('expansion', 'frac{1}{sqrt{4-9x}}', '4', 'frac{1}{9}', None, None, None), [], ['Every term is positive', 'an underestimate']),

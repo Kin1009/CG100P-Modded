@@ -1559,6 +1559,7 @@ static int addin_score1(int i, char const *q)
 }
 static int solve_score1(int t, char const *q);
 static char const *const solve_keys[XS_N];
+static char const *type_keys(int t);
 
 /* V200LANG: a name s ("Name  Where": the name) in the language on show, its letters plain and small, so it is found
    typed without its accents, beside the English name and words. "": it has no other */
@@ -1699,7 +1700,7 @@ static void typo_scan(void)
     screens_tables = board()->tables;
     for(int s = 0; s < NSCREENS; s++) { typo_text(screens[s].label); typo_text(screens[s].keys); }
     for(int r = 0; r < hs_nrows; r++) { typo_text(hs_rows[r].label); typo_text(hs_rows[r].keys); }
-    for(int t = 0; t < xs_shown(); t++) { typo_text(solve_keys[t]); typo_text(xq_solve_name(t)); }
+    for(int t = 0; t < xs_shown(); t++) { typo_text(type_keys(t)); typo_text(xq_solve_name(t)); }
     for(int c = 0; c < NCLUES; c++) typo_text(clues[c].words);      /* V200PAPERS: "calculus" is no slip for calculate */
     int ns = settings_search_count();
     if(ns > settings_search_geo0()) ns = settings_search_geo0();     /* V110GEOM: (not Geometry's: found by GEOMETRY only) */
@@ -1796,6 +1797,7 @@ static void home_add(int (*one)(int, char const *), int id0, int i0, int n, int 
         int s = words_score(one, i, q);
         /* V200PAPERS: a constant or an element for a sentence only when every word is its ("speed of light"; not "mass of the rod") */
         if(s >= MISS && wq.n > 2 - (id0 == CONST0) && (id0 == CONST0 || id0 == ELEM0)) s = 255;
+        if(id0 == SOLVE0 && !xs_here(i)) s = 255;       /* (AQA's large data set) */
         hsc[hn++] = (uint8_t)s;
     }
 }
@@ -1843,7 +1845,19 @@ static __attribute__((noinline)) int home_tail(char const *home_q, uint16_t *fou
    words (every word of words in the search, none of not): that row first. at: a type of Solve a Question, or
    a row by its label (a screen here, HOME's, a setting) */
 #define AT_HOME 0x100                       /* only HOME's search and Solve a Question's, not Calculate's */
+#define EDX_TOO 0x200                       /* only with Edexcel: that board's own type for the words */
 static struct { char const *words, *not, *label; int16_t type; } const means[] = {
+    { "speed time", "velocity", 0, XS_STAGES | EDX_TOO },
+    { "speed graph", "velocity", 0, XS_STAGES | EDX_TOO },
+    { "image point", "", 0, XS_IMAGE | EDX_TOO },
+    { "coordinates transformation", "", 0, XS_IMAGE | EDX_TOO },
+    { "logs terms", "", 0, XS_LOGAB | EDX_TOO },
+    { "point line", "tangent normal circle distance gradient midpoint perpendicular", 0, XS_VLINE | EDX_TOO },
+    { "vectors line", "", 0, XS_VLINE | EDX_TOO },
+    { "terms k", "binomial expansion", 0, XS_TERMS | EDX_TOO },
+    { "recurrence", "", 0, XS_RECUR | EDX_TOO },
+    { "way table percentage", "", 0, XS_TABLE | EDX_TOO },
+    { "way table venn", "", 0, XS_TABLE | EDX_TOO },
     /* V110MATHS3: AQA 7357/3's own words */
     { "large data", "", 0, XS_P3LDS },
     { "normal distribution", "test hypothesis evidence sum total", 0, XS_NORMAL },
@@ -1885,11 +1899,103 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "radioactive", "", 0, XS_MODEL },
     { "temperature", "correlation normal standard hypothesis", 0, XS_P3MODEL },
     { "modelled equation", "distribution differential", 0, XS_P3MODEL },
-    { "model", "modelled formula equation temperature normal binomial distribution probability", 0, XS_MODEL },
+    { "model", "modelled formula equation temperature normal binomial distribution probability modelling assumption explain comment accurate realistic", 0, XS_MODEL },
+    { "rectangle circle", "equation centre", 0, XS_OPT },
     { "circle", "unit sector arc segment theorem quadrant horizontal vertical", 0, XS_CIRCLE },
     { "chord", "sector arc gradient", 0, XS_CIRCLE },
     { "cuts axis", "area", 0, XS_CIRCLE },
-    { "contradiction", "", "Show That", 0 },
+    /* V110MATHS2: AQA 7357/2's own words */
+    { "stationary point", "implicit parametric tangent normal", 0, XS_STAT },
+    { "set values k", "", 0, XS_DISC },
+    { "set values p", "probability", 0, XS_DISC },
+    { "set values x", "", "solve()", 0 },
+    { "differentiate", "equation rate implicit parametric principles integrate velocity vector acceleration induction", 0, XS_STAT },
+    { "raphson", "", 0, XS_ROOT },
+    { "cartesian equation", "polar complex vector plane line circle locus", 0, XS_PARAM },
+    { "consecutive term", "", 0, XS_SEQ },
+    { "consecutive odd", "sum series", 0, XS_PROOF },
+    { "consecutive even", "sum series", 0, XS_PROOF },
+    { "stretch direction", "", 0, XS_TRANS },
+    { "factor theorem", "", 0, XS_FACTOR },
+    { "largest angle", "", 0, XS_TRIANGLE },
+    { "smallest angle", "", 0, XS_TRIANGLE },
+    { "two strings", "", 0, XS_STRINGS },
+    { "strings ceiling", "", 0, XS_STRINGS },
+    { "hanging strings", "", 0, XS_STRINGS },
+    { "strings lengths", "", 0, XS_STRINGS },
+    { "log equation", "", 0, XS_LOGS },
+    { "log rational", "", 0, XS_LOGS },
+    { "log solve", "", 0, XS_LOGS },
+    { "log show", "line graph gradient plot", 0, XS_LOGS },
+    { "log given", "line graph gradient plot", 0, XS_LOGS },
+    { "parallel path", "", 0, XS_SHAPE },
+    { "collinear", "", 0, XS_SHAPE },
+    { "quadrilateral", "", 0, XS_SHAPE },
+    { "parallelogram", "", 0, XS_SHAPE },
+    { "rhombus", "", 0, XS_SHAPE },
+    { "last digit", "", 0, XS_PROOF },
+    { "final digit", "", 0, XS_PROOF },
+    { "realistic", "", 0, XS_ASSUME },
+    { "percent each", "", 0, XS_MODEL },
+    { "percent every", "", 0, XS_MODEL },
+    { "percent year", "", 0, XS_MODEL },
+    { "velocity vector", "integrate differentiate", 0, XS_VMOVE },
+    { "acceleration vector", "integrate differentiate", 0, XS_VMOVE },
+    { "speed vector", "integrate differentiate", 0, XS_VMOVE },
+    { "position vector time", "integrate differentiate", 0, XS_VMOVE },
+    { "position vector move", "", 0, XS_VMOVE },
+    { "position vector particle", "", 0, XS_VMOVE },
+    { "travels directly", "", 0, XS_VMOVE },
+    { "factor show", "factorise", 0, XS_FACTOR },
+    { "factor prove", "factorise", 0, XS_FACTOR },
+    { "factor polynomial", "factorise", 0, XS_FACTOR },
+    { "factor p x", "factorise", 0, XS_FACTOR },
+    { "tangent parallel", "circle vector", 0, XS_TANGENT },
+    { "tangent gradient", "circle curve parametric implicit", 0, XS_TANGENT },
+    { "length tangent", "sector", 0, XS_CIRCLE },
+    { "triangular prism", "", 0, XS_TRIANGLE },
+    { "turning point", "", 0, XS_STAT },
+    { "identity", "matrix matrices check", "Show That", 0 },
+    { "contradiction", "", 0, XS_PROOF },
+    { "prove odd", "", 0, XS_PROOF },
+    { "prove even", "", 0, XS_PROOF },
+    { "prove multiple", "", 0, XS_PROOF },
+    { "integer", "largest random", 0, XS_PROOF },
+    { "given integral", "", 0, XS_INTGIVEN },
+    { "trailer", "", 0, XS_CONNECT },
+    { "towing", "", 0, XS_CONNECT },
+    { "towed", "", 0, XS_CONNECT },
+    { "caravan", "", 0, XS_CONNECT },
+    { "tension", "slope beam rod plank", 0, XS_CONNECT },
+    { "pulley", "", 0, XS_CONNECT },
+    { "velocity time t", "graph", 0, XS_VARACC },
+    { "speed time t", "graph", 0, XS_VARACC },
+    { "terms t", "sequence", 0, XS_VARACC },
+    { "maximum speed", "ball projectile", 0, XS_VARACC },
+    { "greatest speed", "ball projectile", 0, XS_VARACC },
+    { "maximum velocity", "ball projectile", 0, XS_VARACC },
+    { "maximum v", "volume", 0, XS_VARACC },
+    { "acceleration displacement", "constant", 0, XS_VARACC },
+    { "distance run", "", 0, XS_VARACC },
+    { "two forces", "", 0, XS_FMA },
+    { "three forces", "", 0, XS_FMA },
+    { "forces act", "slope rough friction", 0, XS_FMA },
+    { "driving force", "string trailer tow towing car", 0, XS_SLOPE },
+    { "rough horizontal", "string pulley", 0, XS_SLOPE },
+    { "modelling", "normal binomial", 0, XS_ASSUME },
+    { "assumption", "normal binomial sample test distribution", 0, XS_ASSUME },
+    { "criticise", "", 0, XS_ASSUME },
+    { "refine", "", 0, XS_ASSUME },
+    { "unreliable", "", 0, XS_ASSUME },
+    { "mistake", "", 0, XS_ASSUME },
+    { "explain", "sample test bias correlation random effect impulse collision collide sphere", 0, XS_ASSUME },
+    { "comment", "sample test bias correlation random effect impulse collision collide sphere", 0, XS_ASSUME },
+    { "rod string", "two hangs", 0, XS_MOMENTS },
+    { "percentage increase", "", 0, XS_MODEL },
+    { "percentage decrease", "", 0, XS_MODEL },
+    { "increases each", "percent percentage", "Arithmetic Series", 0 },
+    { "minimum number days", "", "Arithmetic Series", 0 },
+    { "total distance", "particle velocity speed time metres train car journey graph", "Arithmetic Series", 0 },
     { "prove sequence", "", 0, XS_SEQ },
     { "sequence defined", "", 0, XS_SEQ },
     { "recurrence", "sequence defined", "Sequence Behaviour", 0 },
@@ -1901,18 +2007,18 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "area normal axes", "", 0, XS_TANGENT },
     { "area tangent axes", "", 0, XS_TANGENT },
     { "enclosed normal", "", 0, XS_TANGENT },
-    { "domain", "greatest least", "fnrange()", 0 },
+    { "domain", "greatest least", 0, XS_FUNC },
     { "centre radius", "sector arc", 0, XS_CIRCLE },
     { "first principle", "", 0, XS_CHORD },
     { "gradient line", "tangent normal", "Lines and Points", 0 },
     { "iterative", "", 0, XS_ROOT },
     { "sum first", "", "Arithmetic Series", 0 },
     { "decimal place", "", "Display", 0 },
-    { "real solution", "", "Polynomial", 0 },
+    { "real solution", "", 0, XS_DISC },
     { "real root", "", "Polynomial", 0 },
-    { "equal root", "", "Polynomial", 0 },
-    { "repeated root", "", "Polynomial", 0 },
-    { "discriminant", "", "Polynomial", 0 },
+    { "equal root", "", 0, XS_DISC },
+    { "repeated root", "", 0, XS_DISC },
+    { "discriminant", "", 0, XS_DISC },
     { "limitation", "", 0, XS_MODEL },
     { "half life", "", 0, XS_MODEL },
     { "ascending power", "", 0, XS_BINOM },
@@ -2073,6 +2179,7 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "explain", "", 0, XS_FSAY },
     { "comment", "", 0, XS_FSAY },
     { "bias", "", 0, XS_FSAY },
+    { "velocity", "graph vector vectors", 0, XS_SUVAT },     /* V110MATHS2: (not the graph's own form, unless the question says graph) */
 };
 /* V110FMPURE: the words that make a search a Further Maths one (each word of words in it, none of not) */
 static struct { char const *words, *not; } const further_words[] = {
@@ -2152,6 +2259,12 @@ static bool q_clue(char const *q, char const *w, int k)
     }
     return false;
 }
+/* type t's row with this exam board: -1 when it has none; Edexcel's Venn diagrams have letters in their regions */
+static int solve_row(int t)
+{
+    if(board()->edx && t == XS_P3VENN) t = XS_VENN;
+    return xs_here(t) ? SOLVE0 + t : -1;
+}
 static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found, int n)
 {
     int best[2] = { 0, 0 }, at[2] = { -1, -1 };
@@ -2170,7 +2283,7 @@ static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found,
     }
     for(int b = 1; b >= 0; b--) {
         if(at[b] < 0) continue;
-        int it = clues[at[b]].label ? row_by_label(clues[at[b]].label) : SOLVE0 + clues[at[b]].type, j = 0;
+        int it = clues[at[b]].label ? row_by_label(clues[at[b]].label) : solve_row(clues[at[b]].type), j = 0;
         if(it < 0) continue;
         while(j < n && found[j] != it) j++;
         if(j == n) n++;
@@ -2258,7 +2371,7 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
     if(home && !q_whole && strchr(q, ' ')) n = clues_first(q, found, n);
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
         bool dx = !strcmp(means[m].words, "dx") && !strchr(q, ' ');      /* (dx alone: dy/dx first, the integral second) */
-        int it = ((means[m].type & AT_HOME) && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + (means[m].type & ~AT_HOME);
+        int it = ((means[m].type & AT_HOME) && !home) || ((means[m].type & EDX_TOO) && !board()->edx) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : solve_row(means[m].type & ~(AT_HOME | EDX_TOO));
         if(it < 0 || (!home && it >= HROW0 && it < SETROW0)) continue;       /* (Calculate's search has no rows of HOME's) */
         int j = 0;
         while(j < n && found[j] != it) j++;
@@ -2709,7 +2822,7 @@ again:
                finds anything else is as before */
             if(!n && strlen(qs) >= 3)
                 for(int s = 0; s < MISS; s++)
-                    for(int t = 0; t < xs_shown(); t++) if(words_score(solve_exact1, t, qs) == s) found[n++] = (uint16_t)(SOLVE0 + t);
+                    for(int t = 0; t < xs_shown(); t++) if(xs_here(t) && words_score(solve_exact1, t, qs) == s) found[n++] = (uint16_t)(SOLVE0 + t);
             if(home && *q) n = home_sci(q, found, n);
             if(keep >= 0) { sel = keep < n ? keep : n ? n - 1 : 0; top = keep_top; keep = -1; }    /* V110SEARCH: BACK to HOME's list */
         }
@@ -2811,10 +2924,10 @@ static char const *const solve_keys[XS_N] = {
     [XS_NTEST] = "hypothesis test normal mean significance level evidence claim sample",
     [XS_COND] = "conditional probability given independent events venn both either",
     [XS_NORMAL] = "normal normally distributed distribution mean standard deviation probability",
-    [XS_SUVAT] = "constant acceleration suvat velocity speed displacement distance time particle",
-    [XS_SLOPE] = "slope inclined plane rough smooth friction coefficient forces incline",
-    [XS_MOMENTS] = "moments moment rod beam plank pivot support supports reaction equilibrium uniform",
-    [XS_PROJ] = "projectile projected ball launched angle horizontal range maximum height",
+    [XS_SUVAT] = "constant acceleration suvat velocity speed displacement distance time particle falls freely falling dropped thrown vertically upwards gravity brakes decelerates rest height",
+    [XS_SLOPE] = "slope inclined plane rough smooth friction coefficient forces incline horizontal flat ground surface crate sledge box block weight normal reaction limiting pushed pulled",
+    [XS_MOMENTS] = "moments moment rod beam plank pivot support supports reaction equilibrium uniform tilt tilts tilting trestle trestles shelf cable cables hangs seesaw",
+    [XS_PROJ] = "projectile projected ball launched angle horizontal range maximum height thrown kicked hit lands landing trajectory air caught",
     /* V1SOLVE2 */
     [XS_IMPLICIT] = "implicit implicitly curve dy dx gradient tangent normal stationary point xy",
     [XS_PARAM] = "parametric parametrically parameter curve dy dx gradient tangent normal stationary point",
@@ -2823,18 +2936,31 @@ static char const *const solve_keys[XS_N] = {
     [XS_SECTOR] = "sector arc circle radians radius segment chord perimeter length area angle",
     [XS_DE] = "differential equation equations solve separable separating separation variables separate given initially",
     [XS_RATES] = "connected rate rates change increasing decreasing chain rule volume radius",
-    [XS_MODEL] = "exponential model ln log plot straight line gradient intercept growth decay constants",
+    [XS_MODEL] = "exponential model ln log plot straight line gradient intercept growth decay constants temperature cooling cools population years year radioactive decays investment depreciates",
     /* V110MATHS1 */
     [XS_OPT] = "largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions",
-    [XS_CIRCLE] = "circle centre center radius diameter points inside outside lies tangent equation circumference chord segment cuts axis",
+    [XS_CIRCLE] = "circle centre center radius diameter points inside outside lies tangent touches length equation circumference chord segment cuts axis",
     [XS_CHORD] = "first principles gradient chord line ab limit tends curve h derivative stationary",
     [XS_PERR] = "percentage percent error approximation estimate true value",
     [XS_SEQ] = "sequence sequences defined recurrence relation limit limiting constants",
     [XS_BDIST] = "binomial distribution probability find mean variance trials successful successes chance",
     [XS_CORR] = "correlation coefficient pmcc hypothesis test critical value significance evidence",
-    [XS_VARACC] = "variable acceleration velocity displacement time differentiate integrate particle",
-    [XS_FMA] = "force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass",
-    [XS_CONNECT] = "connected particles pulley string tow bar trailer tension car towing inextensible peg",
+    [XS_VARACC] = "variable acceleration velocity displacement time differentiate integrate particle moves moving straight rest distance",
+    [XS_FMA] = "force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass bearing act acting parallel constant",
+    [XS_CONNECT] = "connected particles pulley string tow bar trailer tension car towing inextensible peg rope wire tractor caravan truck van lorry towed tows engine driving resistance breaks bucket buckets hung hanging",
+    /* V110MATHS2 */
+    [XS_VTGRAPH] = "velocity time graph speed displacement distance area trapezium gradient acceleration returns starting",
+    [XS_FUNC] = "function functions domain range inverse composite one many f g gf fg",
+    [XS_DISC] = "discriminant quadratic roots real equal distinct repeated touches meets values range",
+    [XS_PROOF] = "prove proof contradiction counter example counterexample disprove integer integers odd even multiple prime primes rational irrational statement true false exhaustion largest smallest infinitely",
+    [XS_INTGIVEN] = "integral integrals given value find f x dx",
+    [XS_STRINGS] = "strings string two hangs hanging hung ceiling tension tensions longer shorter equilibrium inextensible light mass resolve",
+    [XS_LOGS] = "log logs logarithm logarithms laws base equation solve show integer rational number express terms",
+    [XS_SHAPE] = "points shape parallel collinear path paths line quadrilateral parallelogram rhombus rectangle trapezium vertices position vectors square",
+    [XS_TRANS] = "transformation transformations transform transformed stretch translation reflection scale factor graph maps curve point image f",
+    [XS_VMOVE] = "motion move moves moving vector vectors i j velocity position speed constant acceleration displacement distance direction bearing time particle boat ship travels directly east north unit",
+    [XS_FACTOR] = "factor theorem polynomial cubic factorise fully show factors root roots one real unknown constants remainder p x",
+    [XS_ASSUME] = "assumption assumptions assume assumed modelling model limitation limitations explain comment unreliable reliable reason refine refinement improve criticise state why appropriate validity valid mistake extrapolation string rod particle light inextensible smooth uniform",
     /* V110MATHS3 */
     [XS_P3TABLE] = "two way table probability probabilities events event selected chosen random given not both either neither independent independence row column totals conditional",
     [XS_P3PICK] = "picked pick selected chosen taken random two three coins counters balls sweets bag box replacement replaced puts back without same type colour different tree diagram at least one given probability",
@@ -2924,19 +3050,28 @@ static char const *const solve_keys[XS_N] = {
     [XS_VLINE] = "vector vectors point line parallel extended produced segment lies",
     /* EDXALG */
     [XS_IMAGE] = "transformation transformations image point coordinates lies curve maps mapped sketch",
-    [XS_FUNC] = "function functions composite inverse domain range fg gf",
     [XS_FIT] = "model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable",
-    [XS_CROSS] = "range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation",
     [XS_TERMS] = "geometric arithmetic sequence series terms k common ratio difference sum infinity converges",
     [XS_RECUR] = "recurrence relation sequence next term periodic k u defined",
-    [XS_LOGS] = "logs log logarithm logarithms laws terms base simplify",
-    [XS_PROOF] = "prove proof contradiction even odd irrational primes infinitely integers",
+    [XS_LOGAB] = "logs log logarithm logarithms laws terms base simplify",
     [XS_WAVE] = "sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight",
 };
+/* the types whose form is another with Edexcel (x_eqx.c's eforms[]): the words that find it there */
+static char const *type_keys(int t)
+{
+    if(board()->edx) switch(t) {
+    case XS_FUNC: return "function functions composite inverse domain range fg gf one many";
+    case XS_DISC: return "range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation quadratic positive how many";
+    case XS_PROOF: return "prove proof contradiction even odd irrational primes infinitely integers counter example counterexample disprove integer multiple prime rational irrational statement true whole number";
+    }
+    return solve_keys[t];
+}
 static int solve_score1(int t, char const *q)
 {
-    static uint32_t first[XS_N][2];         /* (worked out once: the names and the key words stay as they are) */
-    char const *l = xq_solve_name(t), *k = solve_keys[t];
+    static uint32_t first[XS_N][2];         /* (worked out once: the names and the key words stay as they are with one board) */
+    static bool edx;
+    if(edx != board()->edx) { memset(first, 0, sizeof first); edx = board()->edx; }
+    char const *l = xq_solve_name(t), *k = type_keys(t);
     if(!first[t][1]) { first[t][0] = firsts(k); first[t][1] = firsts(l); }
     uint32_t b = 1u << (*q & 31);
     int v = first[t][0] & b ? find_in(k, (int)strlen(k), q, true) : 0;
@@ -2947,7 +3082,7 @@ static int solve_score1(int t, char const *q)
    by a stem or a word's front (INTEGER is not INTEGRATE) */
 static int solve_exact1(int t, char const *q)
 {
-    char const *k[2] = { solve_keys[t], xq_solve_name(t) };
+    char const *k[2] = { type_keys(t), xq_solve_name(t) };
     int ql = (int)strlen(q);
     for(int m = 0; m < 2; m++)
         for(char const *s = k[m]; *s; ) {
@@ -2965,11 +3100,11 @@ static int solve_fill(char const *q)
 {
     uint16_t t1[2 * XS_N];
     int n = 0, whole = 0, nt = 0;
-    if(!*q) { for(int t = 0; t < xs_shown(); t++) found[n++] = (uint16_t)(SOLVE0 + t); return n; }
+    if(!*q) { for(int t = 0; t < xs_shown(); t++) if(xs_here(t)) found[n++] = (uint16_t)(SOLVE0 + t); return n; }
     char hq[160];
     if(catalog_solve_home) { home_query(q, hq, sizeof hq); q = hq; }     /* (filler words out, misspelt ones read) */
     uint8_t sc[XS_N];                      /* (V110FMPURE: scored once, not once for each step: a key took 20 million instructions) */
-    for(int t = 0; t < xs_shown(); t++) sc[t] = (uint8_t)words_score(solve_score1, t, q);
+    for(int t = 0; t < xs_shown(); t++) sc[t] = xs_here(t) ? (uint8_t)words_score(solve_score1, t, q) : 255;
     for(int s = 0; s < MISSES * MISS; s++) {
         if(s == MISS) whole = nt;
         for(int t = 0; t < xs_shown(); t++) if(sc[t] == s) t1[nt++] = (uint16_t)(SOLVE0 + t);
