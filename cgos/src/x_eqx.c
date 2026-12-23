@@ -3784,7 +3784,8 @@ static bool run_cmd(char const *cmd)
                     if(!nd) add_text("Other form:", true);
                     done[nd++] = w;
                     add_row("", c_rel(R_EQ, val, c_raw(C_POW, (cx[]){ c_int(w), c_rat(1, 2) }, 2)));
-                    if(nrows) rows[nrows - 1].d = rows[nrows - 1].x;   /* exact under FORMAT too: 2.83=2.83 says nothing */
+                    /* exact under FORMAT too: 2.83=2.83 says nothing (V200CRASH: none, not the exact one twice: both are freed) */
+                    if(nrows) { m2_free(rows[nrows - 1].d); rows[nrows - 1].d = NULL; }
                 }
             }
         }
