@@ -315,14 +315,14 @@ static sci_field_t const prop_f[] = {
 static char const *const prop_e[] = { "r=b/a", "R=z/y", "R=r^n", "n=ln(R)/ln(r)", "P=100*(R-1)", 0 };
 
 static sci_field_t const expo_f[] = {
-    { 'X', "The law is", NULL, NULL, 0, .opts = "y=Ae\xe5\xcax (ln y and x)|y=Ax\xe5\xca (log y, log x)" },
+    { 'X', "The law is", NULL, NULL, 0, .opts = "y=Ae^(kx): ln y, x|y=Ax^k: log y, log x" },
     { 'c', "Intercept (ln A, log A)", "intercept" }, { 'A', "A", "A", NULL, SF_POS }, { 'k', "k: the gradient", "k", NULL, 0, .ph = "(getting less: -)" }, { 'x', "x", "x" }, { 'y', "y", "y", NULL, SF_POS },
 };
 static char const *const expo_e[] = { "X0:c=ln(A)", "X1:c=log(A)", "X0:y=A*exp(k*x)", "X1:y=A*x^k", 0 };
 
 /* do the readings fit? the constant of the law from each of them */
 static sci_grid_t const test_g = { 8, 2, { "x", "y" }, "nn" };
-static sci_field_t const test_f[] = { { 'X', "Is it", NULL, NULL, 0, .opts = "y=kx|y=k/x|y=k/x\xe5\xc2|y=kx\xe5\xc2|exponential, y=Ae\xe5\xcax" } };
+static sci_field_t const test_f[] = { { 'X', "Is it", NULL, NULL, 0, .opts = "y=kx|y=k/x|y=k/x\xe5\xc2|y=kx\xe5\xc2|exponential, y=Ae^(kx)" } };
 static bool test_law(void)
 {
     static char const *const w[] = { SFRAC("y", "x"), "xy", "x\4" "2\2y", SFRAC("y", "x\4" "2\2"), SFRAC("ln(y" s2_ "/y" s1_ ")", "x" s2_ "-x" s1_) };
@@ -555,7 +555,7 @@ static char const *const dbr_e[] = { "K=q*V", "K=m*v^2/2", "p=m*v", "L=h/p", 0 }
 static sci_field_t const pair_f[] = {
     { 'X', "It is", NULL, NULL, 0, .opts = "Annihilation|Pair production" },
     { 'r', "Rest energy of each", "E" s0_, U_MEV, SF_DEF | SF_POS, .def = 0.510999 },
-    { 'K', "KE of each particle", "Ek", U_MEV, SF_SOFT | SF_GE0, .def = 0, .ph = "(empty: 0)" },
+    { 'K', "KE of each particle", "Ek", U_MEV, SF_SOFT | SF_GE0, .def = 0, .ph = "(empty: 0)", .say = "The particles taken at rest" },
     { 'E', "Energy of a photon", "E", U_MEV, SF_POS }, { 'f', "Its frequency", "f", U_F_, SF_POS }, { 'L', "Its wavelength", la_, SU_LEN, SF_POS },
     { 'h', "Planck constant", "h", NULL, CONST, .def = 6.63e-34 / 1.6e-13 }, C_C,
 };
@@ -647,7 +647,7 @@ static bool grating(void)
 }
 
 static sci_field_t const refr_f[] = {
-    { 'X', "Find", NULL, NULL, 0, .opts = "Refraction|Critical angle|Way into a fibre, prism" },
+    { 'X', "Find", NULL, NULL, 0, .opts = "Refraction|Critical angle|Way into a fibre" },
     { 'n', "n of where it starts", "n" s1_, NULL, SF_POS }, { 'm', "n of the other side", "n" s2_, NULL, SF_POS | SF_SOFT, .def = 1, .ph = "(empty: 1, air)", .say = "The other side taken: air (n=1)" },
     { 'A', "Angle of incidence", th_ s1_, U_DEG, SF_GE0, .when = 'X', .on = 1 }, { 'B', "Angle of refraction", th_ s2_, U_DEG, SF_GE0, .when = 'X', .on = 1 },
     { 'C', "Critical angle", th_ "c", U_DEG, SF_POS, .when = 'X', .on = 6 },
@@ -1069,7 +1069,7 @@ static bool conserve(void)
 }
 
 static sci_field_t const work_f[] = {
-    { 'M', "Mass lifted", "m", SU_KG, SF_POS | SF_IN }, { 'F', "Force", "F", U_F, SF_POS }, { 'A', "Angle to the motion", th_, U_DEG, SF_DEF | SF_EXACT | SF_GE0, .def = 0, .hi = 90 }, { 's', "Distance moved", "s", SU_LEN, SF_POS },
+    { 'M', "Mass lifted", "m", SU_KG, SF_POS | SF_IN }, { 'F', "Force", "F", U_F, SF_POS }, { 'A', "Angle to the motion", th_, U_DEG, SF_DEF | SF_EXACT | SF_GE0, .def = 0, .hi = 90, .say = "The force at %s" DG " to the motion" }, { 's', "Distance moved", "s", SU_LEN, SF_POS },
     { 'W', "Work, useful energy", "W", U_J, SF_POS }, { 't', "Time", "t", U_T, SF_POS }, { 'v', "Speed", "v", U_V, SF_POS }, { 'P', "Useful power", "P", U_W, SF_POS },
     { 'e', "Efficiency", "efficiency", U_PC, SF_PCT }, { 'Q', "Power put in", "P(in)", U_W, SF_POS }, { 'E', "Energy put in", "E(in)", U_J, SF_POS },
     { 'V', "Motor's voltage", "V", U_VT, SF_POS | SF_IN }, { 'I', "Motor's current", "I", U_A, SF_POS }, C_g,
@@ -1481,7 +1481,7 @@ static bool coulomb(void)
 
 static sci_field_t const near_f[] = {
     { 'Z', "Protons in nucleus", "Z", NULL, SF_POS | SF_WHOLE | SF_EXACT }, { 'Y', "Protons in particle", "z", NULL, GIVEN | SF_WHOLE, .def = 2, .say = "Protons in the particle: %s (an alpha has 2)" }, { 'K', "Its kinetic energy", "Ek", U_EV, SF_POS, 3 },
-    { 'm', "Its mass", "m", U_MK, SF_DEF | SF_EXACT | SF_POS, 1, .def = 4 }, { 'v', "Its speed, far away", "v", U_V, SF_POS }, { 'r', "Closest approach", "r", U_FM, SF_POS, .lo = 1e-16f, .hi = 1e-11f }, C_E, C_Z,
+    { 'm', "Its mass", "m", U_MK, SF_DEF | SF_EXACT | SF_POS, 1, .def = 4, .say = "Mass of the particle taken: %s (an alpha is 4 u)" }, { 'v', "Its speed, far away", "v", U_V, SF_POS }, { 'r', "Closest approach", "r", U_FM, SF_POS, .lo = 1e-16f, .hi = 1e-11f }, C_E, C_Z,
 };
 static char const *const near_e[] = { "K=m*v^2/2", "K=Z*Y*e^2/(4*pi*z*r)", 0 };
 static bool closest(void) { return sci_solve_eqs() && !too_fast('v'); }
@@ -1660,7 +1660,7 @@ static char const *const act_e[] = { "T=ln(2)/l", "N=m*L/M", "A=l*N", "P=A*E", 0
 static sci_field_t const inv_f[] = {
     { 'X', "Find from", NULL, NULL, 0, .opts = "two distances|power of the source" }, { 'P', "Power (or number sent)", "P", U_W, SF_POS, .when = 'X', .on = 2 },
     { 'I', "Intensity (or count) 1", "I" s1_, NULL, SF_POS, .when = 'X', .on = 1 }, { 'x', "Distance 1", "x" s1_, SU_LEN, SF_POS, .when = 'X', .on = 1 }, { 'J', "Intensity (or count) 2", "I" s2_, NULL, SF_POS, .when = 'X', .on = 1 }, { 'y', "Distance 2", "x" s2_, SU_LEN, SF_POS, .when = 'X', .on = 1 },
-    { 'b', "Background in counts", "b", NULL, SF_GE0 | SF_DEF | SF_EXACT, .def = 0, .when = 'X', .on = 1 },
+    { 'b', "Background in counts", "b", NULL, SF_GE0 | SF_DEF | SF_EXACT, .def = 0, .when = 'X', .on = 1, .say = "Background taken off: %s" },
     { 'K', "Intensity", "I", U_IN, SF_POS, .when = 'X', .on = 2 }, { 'r', "Distance", "r", SU_LEN, SF_POS, .when = 'X', .on = 2 }, { 'a', "Area it falls on", "A", U_AR, SF_POS, .when = 'X', .on = 2 }, { 'q', "Power on that area", "P(area)", U_W, SF_POS, .when = 'X', .on = 2 },
 };
 static char const *const inv_e[] = { "X0:(I-b)*x^2=(J-b)*y^2", "X1:K=P/(4*pi*r^2)", "X1:q=K*a", 0 };
@@ -1876,7 +1876,7 @@ static bool lens(void)
 }
 static sci_field_t const eye_f[] = {
     { 'X', "The eye has", NULL, NULL, 0, .opts = "myopia (short)|hypermetropia (long)" }, { 'F', "Its far point", "far point", SU_LEN, SF_POS, .when = 'X', .on = 1 }, { 'o', "Object to see", "u", SU_LEN, SF_POS, .ph = "(empty: far away)", .when = 'X', .on = 1 },
-    { 'N', "Its near point", "near point", SU_LEN, SF_POS, .when = 'X', .on = 2 }, { 'n', "Wanted near point", "u", SU_LEN, SF_DEF | SF_EXACT | SF_POS, .def = 0.25, .when = 'X', .on = 2 }, { 'P', "Power of the lens", "P", U_DI }, { 'f', "Its focal length", "f", SU_LEN },
+    { 'N', "Its near point", "near point", SU_LEN, SF_POS, .when = 'X', .on = 2 }, { 'n', "Wanted near point", "u", SU_LEN, SF_DEF | SF_EXACT | SF_POS, .def = 0.25, .when = 'X', .on = 2, .say = "Wanted near point: %s" }, { 'P', "Power of the lens", "P", U_DI }, { 'f', "Its focal length", "f", SU_LEN },
 };
 static char const *const eye_e[] = { "P=1/f", "X0:P=1/o-1/F", "X0:?o:P=-(1/F)", "X1:P=1/n-1/N", 0 };
 static bool eye(void)
