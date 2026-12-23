@@ -2382,6 +2382,16 @@ static bool sci_near(char *w)                               /* w as the science 
     }
     return false;
 }
+static void home_label(int item, char *t, int size, int room);
+/* row it is a thing of HOME's (an app, a setting, an element, a constant, a file), and q the first words of its name */
+static bool named_so(int it, char const *q)
+{
+    char t[96];
+    int k = (int)strlen(q);
+    if(it < HROW0 || (it >= SOLVE0 && it < SETROW0) || it >= SCREEN0) return false;
+    if(it >= SETROW0) snprintf(t, sizeof t, "%s", settings_search_label(it - SETROW0)); else home_label(it, t, sizeof t, 999);
+    return (int)strlen(t) >= k && same(t, q, k) && (t[k] == 0 || t[k] == ' ');
+}
 static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, int n)
 {
     uint8_t sc[256];
@@ -2395,23 +2405,37 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
         if(!known) sci_near(w);
         add_word(q, sizeof q, w);
     }
+    /* GCSE Maths, last in the numbers, is what that board's questions are about: its forms go over the other rows, but for a thing
+       typed by its name (Statistics, Iron). A form that misses a word goes there only when no other row has them all */
+    int forms = sci_count(), from = board_gcse() ? sci_first(&sci_gcse) : forms, best = 255, top = 0;
     for(int i = 0; i < all; i++) {
         int s = words_score(sci_score1, i, q);
         sc[i] = (uint8_t)(s > 255 ? 255 : s);
         if(sc[i] < low) low = sc[i];
+        if(i >= from && i < forms && sc[i] < best) best = sc[i];
     }
     if(low == 255 || low / MISS * 2 > wq.n) return n;
-    int from = board_gcse() ? sci_first(&sci_gcse) : 0;         /* (GCSE Maths, last in the numbers, is listed first) */
+    if(best < 255 && best / MISS * 2 <= wq.n && (best < MISS || !q_whole)) {
+        while(top < n && named_so(found[top], raw)) top++;
+        for(int s = best / MISS * MISS, e = s + MISS; s < e; s++)
+            for(int i = from; i < forms; i++) if(sc[i] == s && at < NSCI) {
+                memmove(found + top + at + 1, found + top + at, (size_t)(n - top - at) * sizeof *found);
+                found[top + at++] = (uint16_t)(SCI0 + i);
+                sc[i] = 255;
+                n++;
+            }
+    }
+    int put = at;
     for(int s = low / MISS * MISS, e = s + MISS; s < e; s++)
         for(int j = 0; j < all; j++) {
-            int i = j < sci_count() ? (j + from) % sci_count() : j;
-            if(sc[i] == s && at < NSCI) { found[n++] = (uint16_t)(SCI0 + (i < sci_count() ? i : SCISUB + i - sci_count())); at++; }
+            int i = j < forms ? (j + from) % forms : j;
+            if(sc[i] == s && at < NSCI) { found[n++] = (uint16_t)(SCI0 + (i < forms ? i : SCISUB + i - forms)); at++; }
         }
 #ifdef M2_HOST
     extern char *getenv(char const *);
     if(getenv("SIM_SEARCHLOG")) {
         fprintf(stderr, "SCIENCE");
-        for(int i = n - at; i < n; i++) { int f = found[i] - SCI0; fprintf(stderr, "|%s", sci_name(f >= SCISUB ? f - SCISUB + sci_count() : f, NULL)); }
+        for(int k = 0; k < at; k++) { int i = k < put ? top + k : n - at + k, f = found[i] - SCI0; fprintf(stderr, "|%s", sci_name(f >= SCISUB ? f - SCISUB + sci_count() : f, NULL)); }
         fputc('\n', stderr);
     }
 #endif
