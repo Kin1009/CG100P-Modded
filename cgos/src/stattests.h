@@ -68,7 +68,11 @@ void stat_tabs_test(int kind);          /* 0 "Setup | Results", 1 "Results | Gra
 void stat_tabs_table(bool graph);       /* under a results table */
 void stat_draw_blank(void);             /* a clear screen with the status bar */
 void stat_arrow(int x, int y, bool left);       /* a table head's blue arrow */
-/* graph text in the OS's axis digits: centred on x, or ending at x */
-void stat_graph_text(int x, int y, char const *s, int align_right, int bottom);
-void stat_axis_marks(int ax, int ay, int xx);   /* the axis names x and O */
-void stat_value_text(int x, int y, char const *s);
+/* V110KEYS: a test's graph on Graph&Table's plane in the window w (x min, max, scale, y min, max, scale) */
+void stat_plane(double const w[6], void (*draw)(bool curve), void (*over)(void), bool full, bool behind);
+bool stat_window(double const w[6], void (*draw)(bool curve));      /* Tools > View Window; true: a value was entered */
+int stat_col(double x);
+int stat_row(double y);
+void stat_thick_line(int x0, int y0, int x1, int y1, uint16_t c);
+void stat_point(int cx, int cy);        /* the tools' pointer */
+void stat_out_leave(void);              /* back to the form it was drawn from */

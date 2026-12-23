@@ -158,7 +158,8 @@ check('System > CG100+ has a Theme row showing Light', rc == 0 and re.search(r'T
       and re.search(r'TEXT \d+ \d+ Light\n', log))
 rc, ppm, log = run('DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN OK', vanilla=True)
 check('vanilla Display Settings: Casio\'s one row (no Theme, no Full Screen: SET2, they are in System > CG100+)',
-      rc == 0 and 'Theme' not in log and 'Full Screen' not in log and 'Backlight Level' in log)
+      rc == 0 and 'Theme' not in log and 'Full Screen' not in log and 'System Manager' in log
+      and ppm != run('DOWN DOWN DOWN DOWN RIGHT RIGHT OK DOWN DOWN DOWN DOWN', vanilla=True)[1])        # (V110KEYS: the slider itself, its words in the picture)
 rc, ppm, log = run(ROUTE + ' OK')
 # V103THEME2: one list, as System's (7 rows in view): the light themes, then the dark ones, then Femboy's two
 def is_dark(p):

@@ -426,7 +426,9 @@ check('emu: ... CG100+\'s HOME at %s ms, %s after the black (main before V103POW
       t is not None and tb is not None and t - tb <= 280 and t <= 2440)
 t, _ = settle(segs(R['cold-off'])[0] if segs(R['cold-off']) else [])
 TIMES['cold-off'] = t
-check('emu: cold start, Start Off: Casio\'s HOME at %s ms (the OS\'s own start)' % t, t is not None and t <= 2140)
+# (V200ANIM: Casio's own start, before any of CG100+'s code. Bytes added to the end of one CGOS.g3a move it: this one 2130 to
+# 2145 ms with 0 to 20,000 more, main's 2130 to 2140, by where the file's blocks end. The range above, not one build's place in it)
+check('emu: cold start, Start Off: Casio\'s HOME at %s ms (the OS\'s own start)' % t, t is not None and t <= 2155)
 
 for k, what, limit_off, limit_on in (('in', 'in CG100+ (Power-off Effect CG100+)', 1075, 40),
                                      ('in-none', 'in CG100+, Power-off Effect Off', 20, 40),

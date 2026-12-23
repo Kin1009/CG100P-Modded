@@ -249,7 +249,7 @@ lacks('recur: no Invalid Setting after u1', 'recur', RX + ' OK 4 0 0 EXE NEXTTAB
 RFORM = 'UP OK 2 2 DOWN 2 MUL CATALOG 1 2 PLUS 1 EXE 1 EXE UP UP UP'
 s = reasons(); frame('recur-reason-start', 'recur', RFORM + ' OK 4 0 EXE 5 EXE BACK NEXTTAB', store=s)
 s = reasons(); has('recur reason: Start', 'recur', RFORM + ' OK 4 0 EXE 5 EXE BACK NEXTTAB', 'Table Start 0 is before u', store=s)
-s = reasons(); has('recur reason: End', 'recur', RFORM + ' OK 4 3 EXE 1 EXE BACK NEXTTAB', 'Table End must be > Start', store=s)
+s = reasons(); has('recur reason: End', 'recur', RFORM + ' OK 4 3 EXE 1 EXE', 'Table End must be > Start', store=s)
 s = reasons(); frame('gt-reason', 'gt', 'UP OK 1 4 DOWN 2 EXE PREVTAB', store=s)
 s = reasons(); has('gt reason: the row', 'gt', 'UP OK 1 4 DOWN 2 EXE PREVTAB', 'Table: turn row 1 off', store=s)
 lacks('vanilla: no x note', 'recur', RX, 'CATALOG > Recursion')

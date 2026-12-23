@@ -441,7 +441,7 @@ static void table_insert(int at)
 {
     if(gt_ntx >= NTABLE) return;
     memmove(gt_tx + at + 1, gt_tx + at, (gt_ntx - at) * sizeof *gt_tx);
-    gt_tx[at] = at < gt_ntx ? gt_tx[at + 1] : (gt_ntx ? gt_tx[gt_ntx - 1] : 0);
+    gt_tx[at] = gt_ntx ? gt_tx[at > gt_trow ? gt_trow : at + 1] : 0;       /* V110KEYS (measured): the lit row's x again, above or below it */
     gt_ntx++;
     gt_trow = at;
 }
@@ -449,8 +449,9 @@ static void table_insert(int at)
 static void table_store(void)
 {
     if(!gt_ntx) return;
-    int l = list_pick("Tools > Store List", 0, gt_draw_table);
-    if(l < 0) return;
+    int l;
+    if(!gt_store_ask("Store in List Memory", &l, gt_draw_table)) return;       /* V110KEYS (measured) */
+    l--;
     double *p = malloc(gt_ntx * sizeof *p);      /* l may be the x list itself */
     if(!p) return;
     int f[NCOLS];
@@ -644,9 +645,9 @@ picked:
         int r = popup_list("Tools > Row", rw, 2, 0, gt_draw_table);
         if(r < 0) goto again;
         if(r == 0) table_insert(gt_trow);
-        if(r == 1) table_insert(gt_ntx);
+        if(r == 1) table_insert(gt_ntx ? gt_trow + 1 : 0);
     }
-    if(t == 5) table_edit_x(-1);
+    if(t == 5 && !gt_tcol) table_edit_x(-1);
     if(t == 6) table_store();
     if(t == 7) {
         static popitem_t const dl[2] = { { "Row", NULL, 0 }, { "Table", NULL, 0 } };

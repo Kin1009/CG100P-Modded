@@ -100,7 +100,7 @@ r = sim(GT + 'XTT CATALOG 1 CATALOG 2 CATALOG DOWN DOWN EXE SQUARE')
 check("dialog: picked signs go in at the cursor: A'*/E", "A'*/E" in texts(r[2]), texts(r[2])[-4:])
 
 #--- 3. messages --------------------------------------------------------------------------------
-for w, whole, tail in (('PMCC', 'r is -1 to 1 only; r>0: rise, r<0: fall', 'fall'), ('GIVEN', None, 'B'), ('OUTLIER', 'Statistics: data in List 1, Results:', 'Results:')):
+for w, whole, tail in (('PMCC', 'r is -1 to 1 only; r>0: rise, r<0: fall', 'fall'), ('GIVEN', None, 'B'), ('INTERQUARTILE', 'Statistics: data in List 1, Results:', 'Results:')):
     r = sim(search(w))
     l = [t for x, y, t in rows(r[2]) if x == 72]
     check('message: %s: its long line goes on in the next' % w, l and whole not in l and tail in l, l)

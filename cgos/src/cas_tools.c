@@ -799,6 +799,28 @@ static cx term(cx a, int i) { return c_type(a) == C_ADD ? c_arg(a, i) : a; }
    and where dy/dx = 0 (its top = 0, made y = .. or x = ..) */
 static cx implicit_top;                     /* PFIX4: dy/dx's top (8 - 2xy), set by cas_implicit */
 static bool implicit_stat;                  /* NOV3FIX2: the stationary points' line only when they are asked for (statpts) */
+/* V110MATHS3: a letter every term of the top and the bottom has, cancelled: AQA prints dy/dx that way ("show that
+   dy/dx = -(2xy+y^3)/(2x^2+4xy^2)", 7357/3 Jun19 Q9b(i)) */
+static cx implicit_cancel(cx d, int xs, int ys)
+{
+    cx t, b;
+    frac_split(d, &t, &b);
+    bool any = false;
+    int e0 = cas_error;
+    if(c_is(b, 1) || c_is(t, 0)) return d;
+    for(int k = 0; k < 2; k++) for(int s = k ? xs : ys, i = 0; i < 6; i++) {
+        if(!c_is(cas_simplify(cas_subst(t, s, ZERO)), 0) || !c_is(cas_simplify(cas_subst(b, s, ZERO)), 0) || cas_error) break;
+        cx t1 = cas_expand(c_div(t, c_sym(s))), b1 = cas_expand(c_div(b, c_sym(s)));
+        cx t0 = cas_subst(cas_subst(t1, s, ZERO), s == xs ? ys : xs, c_rat(7, 5)), b0 = cas_subst(cas_subst(b1, s, ZERO), s == xs ? ys : xs, c_rat(7, 5));
+        if(cas_error || !isfinite(cas_eval(t0, NULL)) || !isfinite(cas_eval(b0, NULL))) break;
+        t = t1; b = b1; any = true;
+    }
+    cx r = any && !cas_error ? cas_simplify(c_div(t, b)) : d;
+    if(cas_error || !r) r = d;
+    cas_error = e0;
+    return r;
+}
+
 cx cas_implicit(cx F, int xs, int ys)
 {
     cx L = c_type(F) == C_REL ? c_arg(F, 0) : F, Rt = c_type(F) == C_REL ? c_arg(F, 1) : ZERO;
@@ -835,6 +857,8 @@ cx cas_implicit(cx F, int xs, int ys)
     cx d = cas_simplify(c_neg(c_div(fx, fy)));
     if(cas_error) return 0;
     cas_work("dy/dx =", x_lead(d, xs));
+    cx dc = implicit_cancel(d, xs, ys);
+    if(c_cmp(dc, d)) { d = dc; cas_work("Cancel: dy/dx =", x_lead(d, xs)); }
     /* the stationary points' line: dy/dx = 0 when its top is 0 */
     int e0 = cas_error;
     cx top = cas_top(d);
@@ -2025,10 +2049,40 @@ static cx zero_roots(cx d1, int s)
     if(!sol && !cas_error) sol = cas_solve_turn(g, s);          /* CQ1: a trig dy/dx: every root in one turn (WA1: Degree too, see cas_statpts) */
     return sol;
 }
+/* V110FMPURE: e with one ln(u): a + b ln(u) with a and b cancelled down (10(200-x) ln(200/(200-x)): dy/dx = 10 ln(..) - 10
+   came out over (200-x)^2, and its zero wasn't found) */
+static cx find_ln(cx e, int s)
+{
+    if(c_type(e) == C_FN && c_kind(e) == F_LN && !c_free_of(e, s)) return e;
+    for(int i = 0; i < c_n(e); i++) { cx r = find_ln(c_arg(e, i), s); if(r) return r; }
+    return 0;
+}
+static cx put_ln(cx e, cx ln, cx L)
+{
+    if(!c_cmp(e, ln)) return L;
+    if(!c_n(e)) return e;
+    if(c_type(e) == C_ADD || c_type(e) == C_MUL) { cx r = c_int(c_type(e) == C_ADD ? 0 : 1); for(int i = 0; i < c_n(e); i++) r = c_type(e) == C_ADD ? c_add(r, put_ln(c_arg(e, i), ln, L)) : c_mul(r, put_ln(c_arg(e, i), ln, L)); return r; }
+    if(c_type(e) == C_POW) return c_pow(put_ln(c_arg(e, 0), ln, L), put_ln(c_arg(e, 1), ln, L));
+    if(c_type(e) == C_FN) return c_fn(c_kind(e), put_ln(c_arg(e, 0), ln, L));
+    return e;
+}
+static int tree_size(cx e) { int n = 1; for(int i = 0; i < c_n(e); i++) n += tree_size(c_arg(e, i)); return n; }
+cx cas_log_tidy(cx e, int s)
+{
+    cx ln = cas_error ? 0 : find_ln(e, s), k[2];
+    if(!ln || !c_free_of(e, 20)) return e;
+    cx L = c_sym(20), g = put_ln(e, ln, L), t = cas_together(g), top = t ? cas_top(t) : 0;
+    if(!top || cas_error || find_ln(g, s)) { cas_error = 0; return e; }
+    cx bot = cas_simplify(c_div(top, t));
+    if(cas_poly(top, 20, k, 1) != 1 || cas_error) { cas_error = 0; return e; }
+    cx a = cas_quot_tidy(cas_simplify(c_div(k[0], bot)), s), b = cas_quot_tidy(cas_simplify(c_div(k[1], bot)), s), r = c_add(a, c_mul(b, ln));
+    if(cas_error) { cas_error = 0; return e; }
+    return tree_size(r) < tree_size(e) ? r : e;
+}
 static cx statpts_(cx f, int s)
 {
     /* UX4: written as a mark scheme has it: dy/dx, where it is 0, each point with y and its nature */
-    cx d1 = cas_simplify(cas_diff(f, s));
+    cx d1 = cas_log_tidy(cas_simplify(cas_diff(f, s)), s);
     if(cas_error) return 0;
     cas_work("dy/dx =", d1);
     cx sol = zero_roots(d1, s);
@@ -4279,6 +4333,74 @@ static int transf_fn(cx f, cx g, int s)
     return c_is(a, 1) ? 1 : 7;
 }
 
+/* V110MATHS3: "describe a sequence of two transformations" (1/x to 3/(x-4), 7357/3 Jun25 Q9a; cos x to 5cos 2x):
+   g = a f(x+c)+d, c where f''/f' and g''/g' agree (a and d drop out), or a f(bx)+d with a simple b; a and d from two
+   points, then the whole checked exactly */
+static bool transf_ad(cx f, cx g, int s, cx *a, cx *d)
+{
+    int e0 = cas_error;
+    for(int t = 0; t < 2; t++) {                    /* (two pairs: one can be outside the domain) */
+        cx p = c_rat(t ? 53 : 3, 10), q = c_rat(t ? 93 : 13, 10);
+        cx f1 = cas_simplify(cas_subst(f, s, p)), f2 = cas_simplify(cas_subst(f, s, q)), g1 = cas_simplify(cas_subst(g, s, p)), g2 = cas_simplify(cas_subst(g, s, q));
+        cx df = cas_error ? 0 : cas_simplify(c_sub(f2, f1));
+        if(cas_error || c_is(df, 0) || !isfinite(cas_eval(df, NULL)) || !isfinite(cas_eval(g1, NULL)) || !isfinite(cas_eval(g2, NULL))) { cas_error = e0; continue; }
+        double av = cas_eval(c_div(c_sub(g2, g1), df), NULL);
+        cx A = 0;
+        for(int q1 = 1; q1 <= 12 && !A; q1++) if(fabs(av * q1 - round(av * q1)) < 1e-9) A = c_rat((int64_t)round(av * q1), q1);
+        if(!A || c_is(A, 0)) return false;
+        cx r = cas_simplify(cas_expand(c_sub(g, c_mul(A, f))));
+        if(!cas_error && letters_free(r, s)) { *a = A; *d = r; return true; }
+        /* (1/x and roots don't cancel by expanding: the difference is the same number at three places) */
+        double v = cas_eval(cas_subst(r, s, p), NULL), w = cas_eval(cas_subst(r, s, c_rat(67, 10)), NULL), z = cas_eval(cas_subst(r, s, c_rat(81, 10)), NULL);
+        cas_error = e0;
+        if(!isfinite(v) || !isfinite(w) || !isfinite(z) || fabs(v - w) > 1e-9 || fabs(v - z) > 1e-9) return false;
+        for(int q1 = 1; q1 <= 12; q1++) if(fabs(v * q1 - round(v * q1)) < 1e-8) { *a = A; *d = c_rat((int64_t)round(v * q1), q1); return true; }
+        return false;
+    }
+    return false;
+}
+static void transf_say(cx a, bool then)
+{
+    char const *w = then ? "then stretch parallel to the y-axis, scale factor" : "Stretch parallel to the y-axis, scale factor";
+    if(c_is(a, 1)) return;
+    if(c_is(a, -1)) { cas_work(then ? "then reflection in the x-axis" : "Reflection in the x-axis", 0); return; }
+    cas_work(w, a);
+}
+static int transf_two(cx f, cx g, int s)
+{
+    int e0 = cas_error;
+    cx a, d, x0 = c_rat(7, 10), C = c_sym(S_F0 + 1);
+    cx f1 = cas_simplify(cas_diff(f, s)), g1 = cas_simplify(cas_diff(g, s));
+    cx hf = cas_error || c_is(f1, 0) || c_is(g1, 0) ? 0 : cas_simplify(c_div(cas_diff(f1, s), f1)), hg = hf ? cas_simplify(c_div(cas_diff(g1, s), g1)) : 0;
+    if(hf && !cas_error && !c_free_of(hf, s)) {
+        cx sol = cas_solve(c_sub(cas_simplify(cas_subst(hf, s, c_add(x0, C))), cas_simplify(cas_subst(hg, s, x0))), S_F0 + 1);
+        for(int i = 0; !cas_error && sol && c_type(sol) == C_LIST && i < c_n(sol); i++) {
+            cx c = c_arg(sol, i);
+            if(!c_free_of(c, S_I) || c_is(c, 0) || !isfinite(cas_eval(c, NULL))) continue;
+            if(!transf_ad(cas_subst(f, s, c_add(c_sym(s), c)), g, s, &a, &d)) { cas_error = e0; continue; }
+            cas_work("g(x)=a f(x+c)+d with c=", c);
+            transf_say(a, false);
+            cas_work("then translation by the vector", c_list((cx[]){ cas_simplify(c_neg(c)), d }, 2));
+            return c_is(a, 1) ? 1 : c_is(a, -1) ? 12 : 7;
+        }
+    }
+    cas_error = e0;
+    static int8_t const bs[][2] = { { 2, 1 }, { 3, 1 }, { 4, 1 }, { 1, 2 }, { 1, 3 }, { 1, 4 }, { 5, 1 }, { 6, 1 }, { -1, 1 }, { -2, 1 } };
+    for(int i = 0; i < (int)(sizeof bs / sizeof *bs); i++) {
+        cx b = c_rat(bs[i][0], bs[i][1]);
+        cas_error = e0;
+        if(!transf_ad(cas_subst(f, s, c_mul(b, c_sym(s))), g, s, &a, &d)) continue;
+        cas_work("g(x)=a f(bx)+d, b=", b);
+        if(c_is(b, -1)) cas_work("Reflection in the y-axis", 0);
+        else cas_work("Stretch parallel to the x-axis, scale factor", cas_simplify(c_div(ONE, b)));
+        transf_say(a, true);
+        if(!c_is(d, 0)) cas_work("then translation by the vector", c_list((cx[]){ ZERO, d }, 2));
+        return c_is(a, 1) && c_is(d, 0) ? 3 : c_is(b, -1) ? 11 : c_is(d, 0) ? 8 : c_is(a, 1) ? 9 : 10;
+    }
+    cas_error = e0;
+    return 0;
+}
+
 /* which transformation takes y = f(x) to y = g(x): 1 translation, 2 stretch
    parallel to y, 3 stretch parallel to x, 4 reflection in the x-axis,
    5 reflection in the y-axis, 6 identical, 0 not found. Details in the Working */
@@ -4434,6 +4556,8 @@ int cas_transf(cx f, cx g, int s)
             return 7;
         }
     }
+    cas_error = e0;
+    { int k = transf_two(f, g, s); if(k) return k; }
     cas_error = e0;
     cas_work("No single translation, stretch or reflection found", 0);
     return 0;
@@ -6403,6 +6527,7 @@ static cx cas_detank(cx v0, cx fin, cx fout, cx sin, cx target)
     cas_work("Rate in:", sin);
     cx res = c_sub(sin, out);
     cas_work("Rate of change = rate in - rate out", 0);
+    cas_work("Assumed: it mixes evenly at once (really it takes time)", 0);     /* V110FMPURE: the usual last part */
     k2_check(target, D, res);
     k2_hand(S_X, T, 0, res);
     return c_rel(R_EQ, D, res);

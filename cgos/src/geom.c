@@ -2252,7 +2252,7 @@ static void key_help(void)
             for(int x = r == 169 || r == 194 ? 32 : 31; x <= (r == 169 || r == 194 ? 345 : 346); x++)
                 gint_vram[DWIDTH * (OS_Y + r) + OS_X + x] = OS_BLACK;
         popup_badge(40, 171, 0, true);
-        os_text(OS_X + 67, OS_Y + 173, OSF_MENU, OS_WHITE, "OK");
+        os_text(OS_X + 67 + popup_num_dx(), OS_Y + 173, OSF_MENU, OS_WHITE, "OK");
         dupdate();
         int k = key_wait();
         if(k == K_UP && top > 0) top--;
