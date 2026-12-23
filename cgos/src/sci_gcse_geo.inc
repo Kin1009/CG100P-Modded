@@ -592,7 +592,7 @@ static bool sr_calc(void)
     double ac = asin(s) / G_RAD, ob = 180 - ac, r = sci_opt('Q') ? ob : ac;
     sci_line("%s=sin" S_1 "(%s)=%s" G_DEG, Y, gn(s), gn(ac));
     if(ac + A >= 180 - 1e-9) return sci_fail("No triangle has these values", "The two angles would add up to 180" G_DEG " or more");
-    bool two = ob + A < 180 - 1e-9 && ob - ac > 1e-6;
+    bool two = ob + A < 180 - 1e-9 && ob - ac > 1e-5;
     if(sci_opt('Q')) {
         if(!two) return sci_fail("It can't be obtuse here", "The angles would add up to more than 180" G_DEG);
         sci_line("Obtuse: 180-%s=%s" G_DEG, gn(ac), gn(ob));

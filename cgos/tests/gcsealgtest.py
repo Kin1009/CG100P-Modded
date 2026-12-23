@@ -55,4 +55,14 @@ def ends(e):                                    # the number line's two circles:
     return [blue(left[0] + 4, y), blue(right[0] - 4, y)]
 check('-2<x<=3: open, filled', ends('-2<x\u22643') == [False, True], ends('-2<x\u22643'))
 check('-4<=x<1: filled, open', ends('-4\u2264x<1') == [True, False], ends('-4\u2264x<1'))
+
+# a refusal says the true reason, and a working never shows a value it does not reject (December 2026's hunt)
+def said(form, typed, grid=None): a, work, err, k = play(form, [tuple(x.strip().split('=', 1)) for x in typed.split(';') if x.strip()], grid, subject='GCSE Maths'); return plain(err), [plain(w) for w in work]
+for form, typed_, want in (('Functions f, g, fg', 'f(x)=#{x-5}; Work out=f(1)', 'No value there'), ('Straight Line', 'Points on it=(1,2),(3,8),(5,14)', 'Too many points'),
+    ('Two Equations', 'Equation 1=y={6}/{x}; Equation 2=y=x+1', 'A letter in a denominator'), ('Cone', 'Slant=10; Volume=168', 'Type the radius too'), ('Recurring Decimal', 'Digits before=2; Digits that=7', 'Type it with its point'),
+    ('Sine Rule', 'Side a=9.4; Angle A=110; Side b=9.4', 'No triangle has these values')):
+    e = said(form, typed_)[0]
+    check('%s: %s is refused with %r' % (form, typed_, want), want in e, e)
+w = said('Algebraic Fractions', 'Expression={x+1}/{3}')[1]
+check('one fraction with a number below: nothing over 1', w and not any('/{1}' in x for x in w), w)
 print('passed %d of %d' % (passed, total))

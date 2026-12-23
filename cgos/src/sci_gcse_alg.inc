@@ -2041,7 +2041,7 @@ static bool let_calc(void)
         else if(kind == 1) {
             eq[ne] = c_rel(R_EQ, c_mul(t[1], t[1]), c_mul(t[0], t[2]));
             sci_line("The same ratio: %s=%s", al_fr(t[1], t[0]), al_fr(t[2], t[1]));
-            al_ln("%b\4""2\2=%b" S_X "%b", t[1], t[0], t[2]);
+            al_ln("%b\4""2\2=%b%s%b", t[1], t[0], *al_br(tx(t[2])) == '(' ? "" : S_X, t[2]);
         }
         else { eq[ne] = c_rel(R_EQ, c_add(t[0], t[1]), t[2]); al_ln("%t+%t=%t", t[0], t[1], t[2]); }
         if(!al_zero(c_sub(c_arg(eq[ne], 0), c_arg(eq[ne], 1)))) ne++;

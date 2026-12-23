@@ -478,6 +478,7 @@ static bool tax(void)
             if(fabs((Y - a) * p / 100 - t) > 0.011) return sci_fail("The values don't agree", k ? "Check the 2nd tax" : "Check the tax paid");
         }
         else if(!ht) {
+            n_low(k ? "2nd: % of the rest" : "Tax: % of the rest", p);
             t = (Y - a) * p / 100;
             sci_line("%s-%s=%s", nn(Y), nn(a), nn(Y - a));
             sci_line("%s %% of %s=" SFRAC("%s", "100") S_X "%s=%s", nn(p), nn(Y - a), nn(p), nn(Y - a), nn(t));
@@ -562,6 +563,7 @@ static bool share(void)
         sci_line("%s %% of %s=" SFRAC("%s", "100") S_X "%s=%s", nn(p), nn(V), nn(p), nn(V), nn(V * p / 100));
         V *= p / 100;
         n_ans("Amount shared", V, "");
+        n_low("Only % of it shared", p);
     }
     if(!g) {
         parts = sum;

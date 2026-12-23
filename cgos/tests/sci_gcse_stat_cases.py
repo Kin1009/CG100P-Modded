@@ -87,4 +87,9 @@ CASES = [
  c('Stratified Sample', '', {'Group 2 in the sample': '15', 'Sample size': '35'}, '100,20;75'),
  c('Index Numbers', 'Value in=250; Value now=265', {'Index number now': '106'}, work=['increase of 6 %'], miss='Value now=265', zero='Value in'),
  c('Index Numbers', 'Value now=190; Index=95', {'Value in base year': '200'}),
+ # --- An independent checker's hunt, December 2026: each failed before (worked by hand)
+ c('Probability Table', '', {'x': '0.3 or 3/10'}, '0.2,;0,1;-0.1,2', work=['0.2+x+2x-0.1=1']),
+ c('Probability Table', '', {'x': '0.25 or 1/4'}, '0.3;0.05,1;-0.1,2', work=['0.3+x+0.05+2x-0.1=1']),
+ c('Averages and Range', '', {'Range': '5', 'Mean': '-1.5'}, '-4,;1,;-2,;-1,', work=['Range=1-(-4)=5', '-4+1+(-2)+(-1)=-6']),
+ c('Capture, Recapture', 'Marked the=43; Caught=37; Marked among=6', {'Total number there': '265'}, work=['To the nearest whole one']),
 ]
