@@ -16,6 +16,8 @@ extern uint8_t country_cur;
 void country_choose(int c);
 void country_start(bool fresh);         /* after the settings are read (fresh: a new CG100+) */
 bool country_os200(void);                /* V200KINFIX: OS 02.00: its HOME has no E-CON5 (home.c) */
+#define ECON5 20                        /* its number in app_names */
+bool home_has(int app);                 /* the app is on this OS's HOME */
 int country_os_word(void);              /* the OS's own number: 0 International, 2, 4, 7; -1 unknown */
 
 #endif

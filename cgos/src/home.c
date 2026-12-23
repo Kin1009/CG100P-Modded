@@ -67,7 +67,6 @@ static uint8_t const orders[2][APP_COUNT] = {
 };
 /* V200KINFIX: OS 02.00's HOME has no E-CON5 (its own screens, in every country): the apps after it move up a place, and
    take that place's key and badge; the rest of the order is 02.20's */
-#define ECON5 20
 #define APPS (APP_COUNT - country_os200())
 static int place_app(int p)
 {
@@ -315,7 +314,6 @@ static void cells(int was)
 
 /* V110SEARCH: HOME's search opens apps over HOME, as main.c's loop opens them; the app is lit when HOME
    comes back. BACK where the search opened it leaves it (os_from_search), back to the search's list */
-bool home_has(int app) { return app != ECON5 || !country_os200(); }
 int home_addins(void) { return nadd; }
 char const *home_addin_name(int i) { return i >= 0 && i < nadd ? add_name[i] : ""; }
 #define PYTHON_APP 12

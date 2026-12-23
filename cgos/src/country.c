@@ -52,6 +52,8 @@ bool country_os200(void)
     return is;
 }
 
+bool home_has(int app) { return app != ECON5 || !country_os200(); }
+
 void country_choose(int c)
 {
     country_cur = (uint8_t)c;

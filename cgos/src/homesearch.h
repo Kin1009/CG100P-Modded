@@ -56,7 +56,7 @@ enum { HS_BACK, HS_HOME, HS_QUIT };
 #define HOME_ADDIN_PICK 2000           /* catalog_home_exit: + an add-in of HOME's (home.c turns it into HOME_ADDIN + n) */
 extern bool catalog_home;               /* catalog.c: set by calc_search for one search (HOME's) */
 extern int catalog_home_exit;           /* catalog.c: -1, or what home_run is to return (HOME_EXIT, HOME_ADDIN_PICK + i) */
-bool home_has(int app);                 /* home.c: the app is on this OS's HOME (02.00 has no E-CON5) */
+bool home_has(int app);                 /* country.c: the app is on this OS's HOME (02.00 has no E-CON5) */
 int home_addins(void);                  /* home.c: the add-ins on HOME, and their names */
 char const *home_addin_name(int i);
 int hs_open(int row, void (*behind)(void));

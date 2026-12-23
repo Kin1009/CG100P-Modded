@@ -1649,7 +1649,7 @@ static void solve_shown(char const *lab, expr_t *e)
     if(e) m2_free(e);
     fprintf(stderr, "= %s%s\n", lab ? lab : "", t);
 }
-void home_preview(void);
+void home_preview(void) __attribute__((weak));   /* (tests/recurvalues.py links without home.c) */
 int main(int argc, char **argv)
 {
     static uint8_t os[12 << 20];
