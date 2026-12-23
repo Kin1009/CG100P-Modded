@@ -303,7 +303,7 @@ allsrc = ''.join(open(os.path.join(src, f)).read() for f in os.listdir(src) if f
 case('src: main.c puts black up at a power-on start right after the settings are read, and plays nothing',
      re.search(r'calc_load_settings\(\);\s*os_power_on_black\(\);', main) is not None and 'os_boot' not in main)
 case('src: black only with the extras and the loader\'s power-on tag',
-     re.search(r'if\(!os_extras \|\| !cg_power_on_start\(\)\) return;\s*int place;\s*bool kept = keep_show\(&place\);[^\n]*\s*if\(!kept\) show_black\("cg-start"\);', kw)
+     re.search(r'if\(!os_extras \|\| !cg_power_on_start\(\)\) return;\s*int place;\s*bool kept = keep_show\(&place\);[^\n]*\s*if\(!kept\) \{ show_black\("cg-start"\);', kw)
      is not None)       # V200SNAP: or the last screen, kept over a long off
 case('src: nothing plays after the OS\'s off: the screen is put back as PowerOff returns',
      'os_boot' not in kw and 'os_hw_wake = os_extras ? os_wake_screen : NULL;' in kw)

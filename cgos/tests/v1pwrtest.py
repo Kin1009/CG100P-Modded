@@ -67,7 +67,7 @@ def read_frames(path):
 
 # 1. hook -------------------------------------------------------------------------------------
 HK, RF = os.path.join(TMP, 'hk'), os.path.join(TMP, 'rf')
-r1 = subprocess.run(['cc', '-O2', '-Wall', '-Wno-unused-function', '-o', HK, 'v1pwrhook.c'], capture_output=True, text=True)
+r1 = subprocess.run(['cc', '-O2', '-Wall', '-Wno-unused-function', '-o', HK, 'v1pwrhook.c', '../src/fxdraw.c'], capture_output=True, text=True)
 r2 = subprocess.run(['cc', '-O2', '-Wall', '-DBOOT_NO_PLAY', '-o', RF, 'v1pwrref.c'], capture_output=True, text=True)
 check('hook: v1pwrhook.c (the payload, HOOK_HOST) and v1pwrref.c (CG100+\'s renderer) build',
       r1.returncode == 0 and r2.returncode == 0, r1.stderr[-300:] + r2.stderr[-300:])
@@ -145,6 +145,8 @@ if os.path.exists(TC + 'gcc'):
     elf = os.path.join(TMP, 'hb1', 'offhook.elf')
     dis = subprocess.run([TC + 'objdump', '-d', elf], capture_output=True, text=True).stdout if os.path.exists(elf) else ''
     code = [l for l in dis.splitlines() if re.match(r'^\s*8c[0-9a-f]+:\s+[0-9a-f]{2} [0-9a-f]{2}\s+\S', l)]
+    # (c3 28 after 8c 00 is the second half of an address in a literal pool, 0x8C00C328, not a trapa)
+    code = [l for i, l in enumerate(code) if not (i and re.search(r':\s+8c 00\s', code[i - 1]))]
     bad = [l.strip()[:50] for l in code if re.search(r'\t(trapa|ldc\t\S+,vbr|f[a-z.]+\t|lds\t\S+,fpscr|sleep)', l)]
     check('build: the payload has no trapa, no FPU, no sleep, no VBR (%d instructions; section 5 runs it: nothing but its own code)' % len(code),
           code and not bad, bad[:4])
@@ -186,38 +188,38 @@ CFGSLOT = [n.strip() for n in enum.split(',') if n.strip()].index('SI_OFFANIM')
 
 def row_value(err):
     t = texts(err)
-    row = [(x, y) for x, y, s in t if s == 'Power-off Effect']
+    row = [(x, y) for x, y, s in t if s in ('Style', 'Power-off')]
     if not row:
         return None
-    y = row[0][1]
-    right = [(x, s) for x, yy, s in t if x > 300 and y <= yy < y + 24]
-    return right[0] if right else None
+    y = row[-1][1]                                          # (not the page's title)
+    right = [(x, s) for x, yy, s in t if x > 200 and y <= yy < y + 24]
+    return right[-1] if right else None
 
 
 jobs = {
     'row': (PAGE, 'os', {}),
-    'popup': (PAGE + ' OK', 'os', {}),
+    'popup': (PAGE + ' OK OK', 'os', {}),
     'calc': ('1 PLUS 2 EXE', 'calc', {}),
 }
 with ThreadPoolExecutor(8) as ex:
     res = dict(zip(jobs, ex.map(lambda j: sim(*j), jobs.values())))
 v = row_value(res['row'][1])
-check('setting: the Power-off Effect row shows its choice, "CG100+" for a fresh CG100+, at the right (x %s), clear of the label (to x 296)'
-      % (v[0] if v else '?'), v and v[1] == 'CG100+' and v[0] >= 300, v)
+check('setting: the Power-off row shows its choice, "CG100+" for a fresh CG100+, at the right (x %s), clear of the label'
+      % (v[0] if v else '?'), v and v[1] == 'CG100+' and v[0] >= 200, v)
 t = [s for x, y, s in texts(res['popup'][1])]
-i = t.index('Power-off Effect:') if 'Power-off Effect:' in t else -1
-check('setting: OK opens "Power-off Effect:" with CG100+, Casio, Off', i >= 0 and t[i + 1:i + 4] == ['CG100+', 'Casio', 'Off'], t[-6:])
+i = t.index('Power-off Style:') if 'Power-off Style:' in t else -1
+check('setting: Style\'s OK opens "Power-off Style:" with CG100+, Your Screen, Theme ... (V200ANIM)', i >= 0 and t[i + 1:i + 4] == ['CG100+', 'Your Screen', 'Theme'], t[-6:])
 
 with tempfile.TemporaryDirectory() as st:
-    _, e = sim(PAGE + ' OK 2', extra={'SIM_STORE': st})
+    _, e = sim(PAGE + ' OK OK 6', extra={'SIM_STORE': st})
     cfg = open(os.path.join(st, 'CG100P.CFG'), 'rb').read() if os.path.exists(os.path.join(st, 'CG100P.CFG')) else b''
     v2 = row_value(e)
-    check('setting: 2 picks Casio: the row says Casio, kept in CG100P.CFG (its slot, %d, is 2)' % CFGSLOT,
-          v2 and v2[1] == 'Casio' and v2[0] >= 300 and len(cfg) > 12 + CFGSLOT and cfg[12 + CFGSLOT] == 2, (v2, cfg[12 + CFGSLOT] if cfg else None))
-    _, e3 = sim(PAGE + ' OK 3', extra={'SIM_STORE': st})
+    check('setting: 6 picks Casio: the row says Casio, kept in CG100P.CFG (its slot, %d, is 2)' % CFGSLOT,
+          v2 and v2[1] == 'Casio' and v2[0] >= 200 and len(cfg) > 12 + CFGSLOT and cfg[12 + CFGSLOT] == 2, (v2, cfg[12 + CFGSLOT] if cfg else None))
+    _, e3 = sim(PAGE + ' OK OK 7', extra={'SIM_STORE': st})
     v3 = row_value(e3)
-    check('setting: 3 picks Off: the row says Off', v3 and v3[1] == 'Off' and v3[0] >= 300, v3)
-    _, e4 = sim(PAGE + ' OK 2', extra={'SIM_STORE': st})
+    check('setting: 7 picks Off: the row says Off', v3 and v3[1] == 'Off' and v3[0] >= 200, v3)
+    _, e4 = sim(PAGE + ' OK OK 6', extra={'SIM_STORE': st})
     # Casio: the OS's own off
     cfgc = open(os.path.join(st, 'CG100P.CFG'), 'rb').read()
 with tempfile.TemporaryDirectory() as st:
@@ -278,14 +280,14 @@ with tempfile.TemporaryDirectory() as st:
           acc == (48, plen, 0x8C000000 + pentry), acc)
     _, e = sim('AC', 'os', hk)
     check('file: the next start, the file right: not written again', 'FILE WRITE CUHOOKS.BIN' not in e and 'FILE DELETE CUHOOKS.BIN' not in e)
-    _, e = sim(PAGE + ' OK 3', 'os', hk)
+    _, e = sim(PAGE + ' OK OK 7', 'os', hk)
     f0 = open(os.path.join(st, HF), 'rb').read() if os.path.exists(os.path.join(st, HF)) else b''
     check('file: Off: written again in mode 0 (black at once), the stub takes it', f0 == want_file(0) and stub_accepts(f0))
-    _, e = sim(PAGE + ' OK 2', 'os', hk)
+    _, e = sim(PAGE + ' OK OK 6', 'os', hk)
     check('file: Casio: deleted (the OS\'s own off outside CG100+ too)', not os.path.exists(os.path.join(st, HF)) and 'FILE DELETE CUHOOKS.BIN' in e)
     _, e = sim('AC', 'os', hk)
     check('file: Casio, the next start: nothing written or deleted', 'CUHOOKS' not in e)
-    _, e = sim(PAGE + ' OK 1', 'os', hk)
+    _, e = sim(PAGE + ' OK OK 1', 'os', hk)
     f1b = open(os.path.join(st, HF), 'rb').read() if os.path.exists(os.path.join(st, HF)) else b''
     check('file: CG100+ again: the payload in mode 1 again', f1b == want_file(1))
     _, e = sim('AC', 'os', dict(hk, SIM_VANILLA='1'))
@@ -520,7 +522,7 @@ check('src: main.c: the loader\'s start flag and the hook file are looked at aft
       and re.search(r'files_dirty = false; hook_due = true; settings_start_sync\(\);.*?hook_due = false; oshook_begin\(\);', open('../src/settings.c').read(), re.S) is not None)
 # V101FIX: the files are written later (settings_flush: the idle pause, power-off, leaving), never at the key
 check('src: sysapp.c: a new Power-off Effect is kept, CG100P.CFG and CUHOOKS.BIN written later (V101FIX)', re.search(
-    r'set_v\[SI_OFFANIM\] = pfx_values\[p\];\s*settings_files_later\(\);', sysc) is not None
+    r'set_v\[item\] = \(uint8_t\)v;\s*if\(item == SI_OFFANIM\) off_styles_changed\(\);[^}]*?settings_files_later\(\);', sysc) is not None
     and re.search(r'bool settings_flush_step\(void\)\s*\{.*?cfg_write\(\).*?oshook_begin\(\);', open('../src/settings.c').read(), re.S) is not None)
 check('src: keywait.c: Casio (or the extras off) is the OS\'s off with its message',
       'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }' in kw

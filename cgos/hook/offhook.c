@@ -19,11 +19,16 @@
    timers do not run here), one every OFF_FRAME_MS as in CG100+; a late one
    is skipped to the next moment, as there.
 
+   V200ANIM: the other styles and effects (System > Display Settings > Power-off): mode 3 is a picture CG100+ packed
+   behind the payload in the file (oshook.c, still_row here), then fxdraw.c's effect, the same code and the same frames
+   as in CG100+. Mode 4 is Your Screen: the screen is Casio's, and it can't be read here (the VRAM's memory is this
+   payload's), so the effect only draws over it: CRT and Shutter; the others close as CRT.
+
    Modes (the word at +8 of the payload, set by CG100+ as it writes the
    file), its low byte: 1 = the picture (Power-off Effect "CG100+"), 0 = the
    panel black at once (Power-off Effect "Off"), 2 = nothing drawn: the OS's
    own off message (Power-off Effect "Casio" with bit 8; "Casio" alone: no
-   entry for this payload at all).
+   entry for this payload at all). V200ANIM: 3 and 4, with the effect's number (fxdraw.h) in bits 16 to 19.
 
    V101FIX: bit 8 (HOOK_RESTART) = Start in CG100+ is On. The image's start
    hook (id 2) opens CG100+ only when the OS itself starts, and a short off
@@ -49,6 +54,7 @@ void *memset(void *d, int c, size_t n);
 int memcmp(void const *a, void const *b, size_t n);
 
 #include "../src/boot.c"
+#include "../src/fxdraw.h"
 
 /* ---- the panel (gint's r61524.c protocol). HOOK_HOST: the host test's
    stand-in (v1pwrtest.py), a 396 x 224 panel with the same window */
@@ -238,6 +244,7 @@ extern uint32_t hook_mode;      /* (offhook_start.S: the header's word) */
 __attribute__((section(".text.owner"), used)) boot_owner_t const volatile hook_owner = { 0 };
 #else
 boot_owner_t hook_owner;
+uint8_t const *host_still;      /* (the packed picture) */
 #endif
 
 /* ---- V101FIX: ON restarts the OS (Start in CG100+ On) */
@@ -288,6 +295,78 @@ static int restart_on_on(uint32_t os)
 }
 extern uint8_t __bss_start[], __bss_end[];
 
+/* ---- V200ANIM: the packed picture: u32 its bytes, u16 colours, u16 0, the colours (RGB565), 224 u16 (where each row
+   starts, from the first row's), then the rows. A row is tokens: 0b0Bnnnnnn: n + 1 colours follow, a byte each, + 256 B;
+   0b1PPnnnnn: n + 2 pixels as the ones 1 << PP before (n 31: and as many more as the next byte says) */
+static uint8_t const *st_at, *st_pal, *st_row, *st_px;
+static uint16_t strow[W] __attribute__((aligned(4)));
+static int st_y;
+static uint16_t rd16(uint8_t const *p) { return (uint16_t)(p[0] << 8 | p[1]); }
+static void still_open(uint8_t const *p)
+{
+    st_at = p;
+    st_pal = p + 8;
+    st_row = st_pal + 2 * rd16(p + 4);
+    st_px = st_row + 2 * H;
+    st_y = -1;
+}
+static uint16_t const *still_row(int y)
+{
+    if(y == st_y) return strow;
+    uint8_t const *p = st_px + rd16(st_row + 2 * y);
+    uint16_t *o = strow, *e = strow + W;
+    st_y = y;
+    while(o < e) {
+        int c = *p++;
+        if(c & 0x80) {
+            uint16_t const *s = o - (1 << (c >> 5 & 3));
+            int n = (c & 31) + 2;
+            if(n == 33) n += *p++;
+            if(s < strow) break;
+            while(n-- > 0 && o < e) *o++ = *s++;
+        }
+        else {
+            uint8_t const *pal = st_pal + (c & 0x40 ? 512 : 0);
+            for(int n = (c & 63) + 1; n > 0 && o < e; n--) *o++ = rd16(pal + 2 * *p++);
+        }
+    }
+    return strow;
+}
+static uint16_t const *no_row(int y) { (void)y; return strow; }
+
+/* the picture (none: what is on the panel), then effect fx to black */
+static void styled(int fx, bool picture, fx_mem_t *mem)
+{
+    if(picture) {
+        panel_window(0, H - 1);
+        for(int y = 0; y < H; y++) panel_row(still_row(y));
+        HOST_FRAME(0);
+    }
+    uint32_t t0 = now_ms();
+    int hold = picture ? OFF_HOLD_MS : 0, ms = fx_ms(fx), l0 = 0, l1 = H;
+    fx_start(fx, mem);
+    for(int k = picture ? (hold + OFF_FRAME_MS - 1) / OFF_FRAME_MS : 1; ; ) {
+        int t = k * OFF_FRAME_MS - hold < ms ? k * OFF_FRAME_MS - hold : ms, y0, y1;
+        while((int)(now_ms() - t0) < t + hold) {}
+        fx_at(t);
+        fx_lit(&y0, &y1);
+        int s0 = l0, s1 = l1;
+        if(y1 > y0) { if(y0 < s0) s0 = y0; if(y1 > s1) s1 = y1; }
+        l0 = y0; l1 = y1;
+        for(int y = s0, open = 0; y < s1; y++) {
+            if(!picture && !fx_covers(y)) { open = 0; continue; }
+            if(!open) { panel_window(y, s1 - 1); open = 1; }
+            if(y >= y0 && y < y1) fx_row(y, rowbuf, picture ? still_row : no_row);
+            else memset(rowbuf, 0, sizeof rowbuf);
+            panel_row(rowbuf);
+        }
+        HOST_FRAME(t + hold);
+        if(t >= ms) break;
+        int now = (int)(now_ms() - t0);
+        k = now >= (k + 1) * OFF_FRAME_MS ? now / OFF_FRAME_MS + 1 : k + 1;
+    }
+}
+
 #ifndef HOOK_HOST
 __attribute__((section(".text.main")))
 #endif
@@ -296,19 +375,44 @@ int hook_main(hook_ctx_t const *ctx)
     if(ctx->size < 32 || ctx->abi != 1 || ctx->id != 1) return 1;
     if(hook_mode & HOOK_RESTART) restart_on_on(ctx->os);
     if((hook_mode & 0xff) == 2) return 1;      /* V101FIX: Power-off Effect Casio: the OS's own off */
+    int mode = hook_mode & 0xff, fx = hook_mode >> 16 & 15;
 #ifndef HOOK_HOST
     if((uintptr_t)__bss_end > ctx->area1) return 1;
+    /* the packed picture lies behind the payload's own bytes, where the bss is: up to the end of the area */
+    uint32_t end = ctx->area1;
+    if(mode == 3) {
+        uint8_t *s = __bss_start;
+        uint32_t n = (rd32(s) + 3) & ~3u;
+        if((uintptr_t)s + n > ctx->area0 + ctx->payload || (uintptr_t)__bss_end + n + sizeof(fx_mem_t) + 64 > ctx->area1) mode = 1;
+        else {
+            end -= n;
+            for(int i = (int)n / 4 - 1; i >= 0; i--) ((uint32_t *)end)[i] = ((uint32_t *)s)[i];
+        }
+    }
     memset(__bss_start, 0, __bss_end - __bss_start);
     heap = __bss_end;
-    heap_end = (uint8_t *)ctx->area1;
+    heap_end = (uint8_t *)end;
+    if(mode == 3) still_open((uint8_t *)end);
 #else
     static uint8_t host_heap[0x20000];
     heap = host_heap; heap_end = host_heap + sizeof host_heap;
     crt = NULL;
+    if(mode == 3) still_open(host_still);
 #endif
     panel_open();
     clock_start();
-    if((hook_mode & 0xff) != 1 || !(crt = crt_alloc())) {
+    if(mode == 3 || mode == 4) {
+        fx_mem_t *mem = boot_hook_alloc(sizeof *mem);
+        if(mode == 4 && fx != FX_SHUTTER) fx = FX_CRT;
+        if(mem) {
+            styled(fx, mode == 3, mem);
+            panel_dark(ctx->os);
+            panel_close();
+            return 0;
+        }
+        mode = 0;
+    }
+    if(mode != 1 || !(crt = crt_alloc())) {
         /* Off (or no room for the tables, which the test rules out): black */
         panel_window(0, H - 1);
         panel_black(W * H);

@@ -24,6 +24,7 @@
 #include "os.h"
 #include "letters.h"
 #include "theme.h"
+#include "menuanim.h"
 #include "printed.h"
 #include "osfont.h"
 #include "math2d.h"
@@ -711,6 +712,7 @@ void working_view(expr_t const *q, expr_t *const *work, int nwork)
     int top = 0, hx = 0, maxx = W > WV_WIDTH ? W - WV_WIDTH : 0;
     wv_names = os_extras && nwork > 0 ? malloc(nwork * sizeof *wv_names) : NULL;      /* V110DAILY */
     key_wait_release();
+    anim_settle(24, FR_H - 1);
     while(1) {
         if(top > last) top = last;
         if(top < 0) top = 0;
@@ -1086,6 +1088,7 @@ static void error_popup(char const *msg)
 {
     draw_screen();
     popup_dim();
+    anim_shake();
     PANEL_BOX(ERR_X, ERR_Y, ERR_W, ERR_H);     /* V103THEME */
     for(int r = 0; r < ERR_H; r++)
         for(int c = 0; c < ERR_W; c++) {
@@ -2406,6 +2409,7 @@ static void execute(void)
     }
     hist[nhist++] = t;
     ans_fresh = true;
+    anim_settle(24, FR_H - 1);
     line = m2_new(NULL, 0, false);
     cur.e = line;
     cur.pos = 0;

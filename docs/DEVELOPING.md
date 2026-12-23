@@ -9,7 +9,7 @@
     colour18/      Colour18: 16-bit and 18-bit colour side by side (lib/opt's example)
     cucheck/ hwbig/ voxel/ badapple/    test and demo add-ins
     tools/         get-toolchain.sh, get-os-image.py, build-giac.sh, mkfont.py, ...
-    docs/          PLAN.md, THEMES.md, cudb.md (My files' format), reports/ and shots/ (one per finished job)
+    docs/          PLAN.md, THEMES.md, ANIMATIONS.md, cudb.md (My files' format), reports/ and shots/ (one per finished job)
 
 Rules and checks for changes: ../AGENTS.md. Hardware background: cgdoom-cg100's
 [PLATFORM.md](https://github.com/cheparukhin/cgdoom-cg100/blob/main/docs/PLATFORM.md).

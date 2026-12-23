@@ -42,4 +42,4 @@ search ONE e64c83ef4439232a
 search MANY d021164598995d22
 + off: no Inverse, Composite in TOOLS 5d9d40a3443f96a1
 + off: Graph Solve has no Range 9fa5ba07530f4f3d
-Casio's Sketch > Inverse kept f560717cad823fd2
+Casio's Sketch > Inverse kept 95cd8145383318db

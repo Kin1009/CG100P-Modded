@@ -1588,8 +1588,11 @@ over:
     }
 }
 
+/* Casio's edge of the hidden tab bar at the bottom right. With CG100+'s extras it is left out (Sayer, 23 Dec: a random
+   white line in the dark themes); the icon in the status bar says that PAGE UP brings the tabs back */
 static void full_peek_mark(void)
 {
+    if(os_extras) return;
     for(int r = 0; r < FULL_PEEK_H; r++)
         for(int c = 0; c < FULL_PEEK_W; c++)
             if((full_peek[r * ((FULL_PEEK_W + 7) / 8) + c / 8] >> (7 - c % 8)) & 1)

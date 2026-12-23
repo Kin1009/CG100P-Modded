@@ -304,6 +304,7 @@ case('keys: dead batteries: no picture, the OS\'s quiet off over a black screen'
 # setting ------------------------------------------------------------------------------------
 # COMBO9: SET2 moved Power-off Animation from Power Properties to System > CG100+, where it is a toggle (OK flips it,
 # the setting is saved at once; no On/Off text): its state is read from CG100P.CFG and from what SHIFT AC does.
+# V200ANIM: a page of its own: OK opens it, OK its first row, Style: CG100+, Your Screen, Theme, Minimal, Your Own, Casio, Off
 # V1PWR: a list now (CG100+, Casio, Off): OK opens it, 1 / 2 / 3 picks (v1pwrtest.py checks Casio)
 PP = 'TAN DOWN DOWN DOWN DOWN OK DOWN'       # V110FIXES: System (TAN), Display Settings (4 DOWN, OK), Theme lit
 ROW = ' DOWN DOWN'                  # Theme, Full Screen, then Power-off Effect
@@ -312,8 +313,8 @@ enum = re.sub(r'/\*.*?\*/', '', enum, flags=re.S)
 enum = enum[enum.index('SI_ANGLE,', re.search(r'enum\s*\{', enum).end()):enum.index('SI_COUNT')]
 slot = [n.strip() for n in enum.split(',') if n.strip()].index('SI_OFFANIM')
 _, err = sim(PP + ROW, extra={'SIM_TEXTLOG': '1'})
-case('setting: from HOME: TAN (System), Display Settings, 3 DOWN: the Power-off Effect row (V1IMP: was Power-off Animation)',
-     'Power-off Effect' in err, err[-300:])
+case('setting: from HOME: TAN (System), Display Settings, 3 DOWN: the Power-off row (V200ANIM: a page; was Power-off Effect)',
+     'TEXT 8 120 Power-off' in err, err[-300:])
 _, err0 = sim(CALC + ' SHIFT AC ON')
 case('setting: On for a fresh CG100+ (SHIFT AC plays the picture)', 'OFF played' in err0)
 case('setting: Boot Screen is gone from the page', 'Boot Screen' not in err)
@@ -325,7 +326,7 @@ sb = [y for y in range(0, h) if at(d, w, 381, y) == (0, 0, 0)]
 # V110MYTHEME: an eighth row, Menu Animations, last: the other seven are where they were
 case('setting: the page scrolls by one row (V110MYTHEME: Display Settings has eight, seven show)', 140 < len(sb) < 168, len(sb))
 _, errv = sim(PP + ROW, vanilla=True, extra={'SIM_TEXTLOG': '1'})
-case('setting: hidden with the extras off (no Power-off Effect row)', 'Power-off Effect' not in errv and 'Power-off Animation' not in errv)
+case('setting: hidden with the extras off (no Power-off Effect row)', 'Power-off' not in errv.replace('Power-off Effect', 'Power-off') and 'Power-off Animation' not in errv)
 
 
 def with_cfg(cfg, fn):
@@ -337,7 +338,7 @@ def with_cfg(cfg, fn):
 
 
 with tempfile.TemporaryDirectory() as st:
-    sim(PP + ROW + ' OK 3', extra={'SIM_STORE': st})
+    sim(PP + ROW + ' OK OK 7', extra={'SIM_STORE': st})
     cfg_off = open(os.path.join(st, 'CG100P.CFG'), 'rb').read()
 case('setting: OK and 3 (Off, V1PWR: its list) turn it Off, kept in CG100P.CFG (its slot, %d, is 0)' % slot, cfg_off[12 + slot] == 0, cfg_off[12 + slot])
 fr4, after4, err4 = with_cfg(cfg_off, lambda st: framedir(CALC + ' SHIFT AC ON', {'SIM_STORE': st, 'SIM_PANEL': '1'}))
@@ -359,7 +360,7 @@ case('setting: Off, in a theme (Dark): black is black; the screen put back is as
 
 
 def on_again(st):
-    sim(PP + ROW + ' OK 1', extra={'SIM_STORE': st})
+    sim(PP + ROW + ' OK OK 1', extra={'SIM_STORE': st})
     return sim(CALC + ' SHIFT AC ON', extra={'SIM_STORE': st}), open(os.path.join(st, 'CG100P.CFG'), 'rb').read()
 
 
@@ -421,8 +422,9 @@ case('src: lib/power.c: cg_power_wake runs right after the OS\'s power-off retur
 case('src: keywait.c: no off message with the extras (V1PWR: unless Casio) or for dead batteries; the picture only with Power-off Animation',
      'power_off_quiet = own || off_quiet;' in kw
      and 'bool own = !os_off_casio() && !off_quiet;' in kw
+     and 'bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] && set_v[SI_OFFANIM] != 2; }' in kw
      and 'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }' in kw
-     and 'return os_off_anim() ? &off_crt : NULL;' in open(os.path.join(ROOT, 'cgos', 'src', 'offfx.c')).read()
+     and 'if(!os_off_anim()) return NULL;' in open(os.path.join(ROOT, 'cgos', 'src', 'offstyle.c')).read()
      and 'os_hw_wake = os_extras ? os_wake_screen : NULL;' in kw
      and 'cg_power_off_with(os_power_off_message())' in kw)
 

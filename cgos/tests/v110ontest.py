@@ -113,7 +113,7 @@ check('record: written by the OS\'s own function, its bytes checked, the link he
 
 # 3. hook -------------------------------------------------------------------------------------------------
 HK, RF = os.path.join(TMP, 'hk'), os.path.join(TMP, 'rf')
-subprocess.run(['cc', '-O2', '-w', '-o', HK, 'v1pwrhook.c'], check=True)
+subprocess.run(['cc', '-O2', '-w', '-o', HK, 'v1pwrhook.c', '../src/fxdraw.c'], check=True)
 subprocess.run(['cc', '-O2', '-w', '-DBOOT_NO_PLAY', '-o', RF, 'v1pwrref.c'], check=True)
 W, H = 396, 224
 
