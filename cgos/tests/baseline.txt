@@ -171,6 +171,7 @@ edxalgebratest 98 98
 edxcalctest 60 60
 edxfix3test 74 74
 latetest 879 879
+inflate64test 22 22
 v110fmpuretest 154 154
 v110fmstatstest 164 164
 v200paperstest 97 97
