@@ -168,12 +168,9 @@ edxmechtest 132 132
 scitest 1852 1852
 edxalgebratest 85 85
 edxcalctest 59 59
-<<<<<<< HEAD
 v110fmpuretest 154 154
 v110fmstatstest 164 164
 v200paperstest 97 97
 v110fmmechtest 195 195
 v110maths3test 80 80
-=======
 edxsearchtest 1334 1334
->>>>>>> edx-search
