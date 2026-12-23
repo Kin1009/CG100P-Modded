@@ -109,6 +109,8 @@ char const *cas_int_method(void);     /* the first method it used, or NULL */
 cx cas_partfrac(cx f, int sym);       /* partial fractions (checked), or 0 */
 /* CQ1: f from lo to hi (S_INF for an infinite end; |..| split at its zeros). *status 0 value, 1 diverges, 2 none found, 3 undefined between */
 cx cas_defint(cx f, int sym, cx lo, cx hi, int *status);
+/* f is infinite somewhere from a to b, at a bottom's 0 or a tan's: its integral there has no value (1/sqrt(x) from 0 has) */
+bool cas_pole(cx f, int s, double a, double b, double *at);
 /* PFIX3: the area between y = f and the x-axis from lo to hi when f crosses it (Working lines; F: f's integral
    or 0). cas_area_n: the crossings (0: none), at cas_area_x[]; cas_area_val: the area. Reset by cas_line. */
 #define CAS_AREA_MAX 8

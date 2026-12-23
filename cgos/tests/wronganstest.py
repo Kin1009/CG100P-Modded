@@ -63,10 +63,21 @@ def form(title, search, fields, board=1, deg=False, env={}):
     return ' | '.join(dict.fromkeys(texts(log[i if i >= 0 else 0:])))
 
 
+def command(word, args, board=1, deg=False):
+    """A command found by HOME's search, its arguments typed (`x: ALPHA X), EXE, and its Working"""
+    ks = ['HOME', 'CATALOG'] + [LET[c] for c in word.upper()] + ['EXE']
+    for i, p in enumerate(args.split('`')): ks += keys(p) if not i else ['ALPHA', LET[p[0].upper()]] + keys(p[1:])
+    log = play(ks + ['EXE'], board, deg) + play(ks + ['EXE', 'TOOLS', 'EXE'] + ['DOWN'] * 20, board, deg)
+    return ' | '.join(dict.fromkeys(texts('KEY'.join(p for p in log.split('KEY') if re.match(r' (EXE|TOOLS|DOWN)', p)))))
+
+
 C = []          # (name, what to run, words wanted, words not wanted)
 def F(name, title, search, fields, want, no=(), boards=(1, 0), **kw):
     for b in boards:
         C.append(('%s (%s)' % (name, 'Edexcel' if b else 'AQA'), lambda b=b: form(title, search, fields, b, **kw), want, no))
+
+def K(name, word, args, want, no=(), **kw):
+    for b in (1, 0): C.append(('%s (%s)' % (name, 'Edexcel' if b else 'AQA'), lambda b=b: command(word, args, b, **kw), want, no))
 
 #--- three seen while merging: R form with no greatest, R and F with a letter, points that are never in one line
 R = 'R sin(x+', 'r sin'
@@ -102,7 +113,7 @@ F('real roots: 5=0 at k=0', *D, ['kx^2-3kx+5=0', 3], ['k<0', 'k>=(20)/(9)'], ['k
 F('real roots: 4x+3=0 at k=0 has one', *N, ['kx^2+4x+3=0', '', 3], ['k<=(4)/(3)', 'one root, so it counts'], ['but'], boards=(1,))
 F('two roots: not at k=0', *D, ['kx^2+4x+3=0', 0], ['k<(4)/(3)', 'but  | k!=0'], boards=(0,))
 F('equal roots: 20/9 only', *D, ['kx^2-3kx+5=0', 1], ['k= | (20)/(9)', 'k = '], ['k= | 0'], boards=(0,))
-F('equal roots: 20/9 only', *N, ['kx^2-3kx+5=0', '', 1], ['k=(20)/(9)'], ['k=0 |'], boards=(1,))
+F('equal roots: 20/9 only', *N, ['kx^2-3kx+5=0', '', 1], ['k=(20)/(9)'], ['or  |'], boards=(1,))
 #--- 3. R form: the model's own greatest and least with x standing for something
 F('R form: 10-(3sin+4cos), x is 20t', *R, ['3sin(x)+4cos(x)', '', '10-(3sin(x)+4cos(x))', '', '20t'], ['Max=15', 'Min=5', '1.8434', '10.8434'], ['Max=5'], boards=(1,), deg=True)
 F('R form: 12+2sin+5cos, x is 15t', *R, ['2sin(x)+5cos(x)', '', '12+2sin(x)+5cos(x)', '', '15t'], ['Max=17.385', 'Min=6.614'], ['Max=5'], boards=(1,), deg=True)
@@ -114,7 +125,66 @@ for p, w in ((('0,0', '4,4', '4,0', '0,4'), 'ACBD: a parallelogram'), (('0,0', '
 F('ABCD in order', *P, ['(0,0)', '(4,0)', '(4,3)', '(1,3)'], ['A trapezium'], ['crosses'], boards=(0,))
 F('ABCD in order', *X, '0,0,,4,0,,4,3,,1,3,'.split(','), ['ABCD: a trapezium'], ['crosses'], boards=(1,))
 F('ABCD on one line', *P, ['(0,0)', '(1,1)', '(2,2)', '(5,5)'], ['one line'], ['trapezium'], boards=(0,))
-#--- CASES
+#--- 4. an integral across an asymptote has no value; a removable or an integrable end has
+A = 'Area Between', 'area between'
+for f, a, b in (('frac{1}{x-1}', '0', '3'), ('frac{1}{x^2}', '-1', '2'), ('frac{x}{x^2-4}', '0', '3'), ('frac{1}{cos(x)^2}', '0', 'pi'), ('tan(x)', '0', 'pi'), ('frac{1}{xln(x)}', '0.5', '2')):
+    K('integral of %s from %s to %s' % (f, a, b), 'integrate', '%s,x,%s,%s' % (f, a, b), ['The function is undefined'], ['F(b)'])
+K('integral that has a value: 1/(x-1)^2 from 2 to 3', 'integrate', 'frac{1}{(x-1)^2},x,2,3', ['| (1)/(2) |'], ['undefined'])
+K('integral that has a value: 1/sqrt x from 0 to 4', 'integrate', 'frac{1}{sqrt{x}},x,0,4', ['| 4 |'], ['undefined'])
+K('integral that has a value: tan x to pi/4', 'integrate', 'tan(x),x,0,frac{pi}{4}', ['(ln(2))/(2)'], ['undefined'])
+F('area across an asymptote', *A, ['frac{1}{x^2}', '', '', '', '-1', '2'], ['Curve undefined'], ['Area='], boards=(1,))
+F('area across an asymptote', *A, ['frac{1}{x^2}', '', '', '-1', '2'], ['Curve undefined'], ['Area='], boards=(0,))
+F('area to a line across an asymptote', *A, ['frac{1}{x-1}', 1, 'x', '0', '3'], ['Curve undefined'], ['Area='], boards=(0,))
+F('area short of the asymptote: ln 2', *A, ['frac{1}{x-1}', '', '', '2', '3'], ['ln(2)'], ['undefined'], boards=(0,))
+#--- 5-7. a differential equation: the root of the start's sign, and where the solution stops
+E = 'Differential Equation', 'differential eq'
+def DE(name, f, x0, y0, at='', when='', want=(), no=()):
+    F('DE: ' + name, *E, ['', f, x0, y0, '', '', '', when, at], want, no, boards=(1,))
+    F('DE: ' + name, *E, ['', f, x0, y0, at, when], [re.sub(r'^y=(?=-?\d+$)', 'y= | ', w) for w in want], no, boards=(0,))
+DE('y below 0 stays below', 'frac{x}{y}', '0', '-3', '4', want=['y=-5'], no=['y=5'])
+DE('... a circle', '-frac{x}{y}', '0', '-5', '3', want=['y=-4'], no=['y=4'])
+DE('... x at y=-5', 'frac{x}{y}', '0', '-3', when='-5', want=['x= | ', ' 4'], no=['never'])
+DE('... never y=5', 'frac{x}{y}', '0', '-3', when='5', want=['never'], no=['x= | 4'])
+DE('... past the circle', '-frac{x}{y}', '0', '5', '6', want=['No value: it stops at x=5'])
+DE('tank empty from 50', '-0.2sqrt{y}', '0', '25', '60', want=['y=0 (from x=50)'], no=['y=1', 'y= | 1'])
+DE('... empty from 30', '-0.4sqrt{y}', '0', '36', '40', want=['y=0 (from x=30)'])
+DE('... still 9 at 20', '-0.2sqrt{y}', '0', '25', '20', want=['y=9'], no=['stops'])
+DE('y=1/(1-x) stops at 1', 'y^2', '0', '1', '3', want=['No value: it stops at x=1'], no=['Limit'])
+DE('... y=2 at 1/2', 'y^2', '0', '1', '0.5', want=['y=2'], no=['stops'])
+DE('... y=-0.5 never', 'y^2', '0', '1', when='-0.5', want=['never'])
+F('DE: k from a second point, empty from 40', *E, ['', '-ksqrt{y}', '0', '16', '', '10', '9', '', '50'], ['(1)/(5)', 'y=0 (from x=40)'], ['y=1'], boards=(1,))
+F('DE: no limit past an asymptote', *E, ['', 'y(1-y)', '0', '-1', '', '', '', '', '2'], ['stops at x=0.6931472'], ['Limit'], boards=(1,))
+F('DE: a limit when it goes on', *E, ['', 'y(1-y)', '0', '0.5', '', '', '', '', '2'], ['0.880797', 'Limit of y= | 1'], ['stops'], boards=(1,))
+# e^(x-y) is e^x e^-y (ln((3-e^0.4)/2) = -0.2822467); sqrt(xy) from (1,1): sqrt y = (x^1.5+2)/3
+DE('e^(x-y)', 'e^{x-y}', '0', '0', '1', want=['y=1'], no=['Not separable'])
+DE('e^(x-y) from y=1', 'e^{x-y}', '0', '1', '1', want=['ln('], no=['Not separable'])
+DE('e^(2x+y)', 'e^{2x+y}', '0', '0', '0.2', want=['0.282246'], no=['Not separable'])
+DE('sqrt(xy)', 'sqrt{xy}', '1', '1', '4', want=['11.11111'], no=['Not separable'])
+DE('x+y is not separable', 'x+y', '0', '1', '1', want=['Not separable'])
+#--- 8. a block that friction holds: T is the hanging weight
+Q = 'Connected Particles', 'pulley table'
+for m, n, mu, t in (('8', '2', '0.5', '19.6'), ('10', '3', '0.4', '29.4'), ('5', '1', '0.3', '9.8')):
+    F('held at rest: T=%s' % t, *Q, [1, m, n, '', '', mu], ['At rest: a=0', 'T=%s N' % t, 'T = %s*g = %s N' % (n, t)])
+F('it slides: T=29.4', *Q, [1, '4', '6', '', '', '0.25'], ['a=4.9', 'T=29.4'], ['At rest'])
+#--- 9. transf with ALPHA X in the bracket
+K('transf F(X), F(2X-4)', 'transf', '`f(`x),`f(2`x-4)', ['translation of 4 to', 'parallel to the x-axis', '(1)/(2)'], ['Stretch (y)'])
+K('transf F(X), F(-X)', 'transf', '`f(`x),`f(-`x)', ['reflection in the y-axis'])
+K('transf F(X), 3F(X)+1', 'transf', '`f(`x),3`f(`x)+1', ['factor 3', 'translation of 1 up'])
+#--- 10. r equal to the critical value (n=4: it is 1-level exactly)
+O = 'Correlation', 'correlation test'
+F('correlation: 0.9 is the critical value', *O, ['0.9', '4', 2, '10'], ['|0.9| <= 0.9', 'Do not reject H0', 'not beyond it'], ['| Reject'])
+F('correlation: 0.95 is the critical value', *O, ['-0.95', '4', 2, '5'], ['|-0.95| <= 0.95', 'Do not reject H0'], ['| Reject'])
+F('correlation: 0.8054 only rounds to it', *O, ['0.8054', '5', 1, '5'], ['0.8054 > 0.80538', 'round to the same', 'tie'])
+F('correlation: 0.91 is beyond it', *O, ['0.91', '4', 2, '10'], ['|0.91| > 0.9', 'Reject H0'], ['not beyond', 'round to'])
+#--- messages
+Z = 'Trapezium Rule', 'trapezium'
+F('trapezium in Degree: sin x is in radians', *Z, ['sin(x)', '', '0', '90'], ['x is in radians', 'this is not the area'], ['Below the x-axis'], deg=True)
+F('trapezium in Degree: no word for x^2', *Z, ['x^2', '', '0', '1'], ['0.34375'], ['in radians'], deg=True)
+F('trapezium: all below the axis', *Z, ['x^2-9', '', '0', '2'], ['-15.25', 'Below the x-axis', 'Area= | 15.25'], ['not the area'])
+M = 'Moments', 'moments'
+F('a beam that tips', *M, ['', '10', '5', '2', '3', '20', '0'], ['=-49 N', 'It tips about support 1'])
+F('a beam that tips the other way', *M, ['', '10', '5', '2', '3', '20', '10'], ['It tips about support 2'])
+F('a beam that does not', *M, ['', '10', '5', '2', '3', '20', '4'], ['Uniform'], ['tips'])
 
 if __name__ == '__main__':
     passed = 0
