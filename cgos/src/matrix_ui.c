@@ -558,7 +558,7 @@ static bool set_dimension(int slot, void (*behind)(void))
 typedef struct { int slot, r, c, rows, cols, pad; } mat_snap_t;       /* (V200CRASH: pad: the value_t after it start at a multiple of 8) */
 static void *mat_snap(int *size)
 {
-    mat_snap_t h = { shown->slot, shown->r, shown->c, 0, 0 };
+    mat_snap_t h = { shown->slot, shown->r, shown->c, 0, 0, 0 };
     if(!mat_var_dim(h.slot, &h.rows, &h.cols)) h.rows = h.cols = 0;
     int n = h.rows * h.cols;
     uint8_t *d = malloc(sizeof h + n * sizeof(value_t));

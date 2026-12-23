@@ -77,7 +77,7 @@ Also new: the ordinary simulator now stops when a text is added to past its end,
 | Ground | How | Findings left |
 |---|---|---|
 | Every app on HOME, its tabs, menus, TOOLS, forms, pop-ups, settings, Prob Sim's activities | About 150 suites on the memory-checked build; their 46,377 key lists cut to 1,285 that reach the same code: the tour | 0 |
-| Random keys | About 52,000 runs, 88,000 places in the code | 0 |
+| Random keys | About 59,000 runs, 88,000 places in the code | 0 |
 | Maths commands and Solve a Question (all types), contents changed: huge, tiny, wrong type, empty, cut off, very long | About 43,000 runs, mostly of 20 lines each; the last 13,700 clean but for the two long ones under "What this cannot show" | 0 |
 | Every theme, Full Screen on and off | The tour, one theme a route | 0 |
 | Languages: French, Spanish, Portuguese, Italian, Dutch | The tour, one language a route | 0 |
@@ -114,4 +114,7 @@ history, which stops at 30.
 ## Other notes
 
 - The Matrix Undo copy now starts at a multiple of 8. Only the PC minded.
-- CGOS.g3a is 3,307,724 bytes (limit 3,563,520).
+- The Start-up Animation asked for its work area after its picture buffers had taken the free memory, and only just fitted: the 65 bytes of
+  row 14 were enough for it not to play at all (found by v200animtest in the full run, before it reached main). It now asks first.
+- Speed (costtest.py): the same as main, 0.015% more over all 579 keys, no key more than 1.4%.
+- CGOS.g3a is 3,311,192 bytes (limit 3,563,520), 0 errors.
