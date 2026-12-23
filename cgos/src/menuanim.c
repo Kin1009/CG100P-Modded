@@ -33,7 +33,7 @@ enum { AN_NONE, AN_POPUP, AN_TAB, AN_APP, AN_POPDOWN, AN_THEME, AN_PAGE };
 static void const *tabs, *tabs_was;
 static int8_t ring_px;
 static box_t ring, ring_was;            /* a frame round the cell that is lit */
-static box_t pan, pan_was, lit_box, home_box, tog, settle;       /* x1 = 0: none */
+static box_t pan, pan_was, lit_box, home_box, home_was, tog, settle;     /* x1 = 0: none; home_was: HOME's tile in the last frame */
 static int8_t dims, dims_was, app_was = -2;
 static int16_t theme_was = -1;
 static bool shake, none, cleared, tog_on, tick, going_back;
@@ -215,6 +215,14 @@ static inline void over(uint16_t const *src, int x0, int x1, int l, int r)
     if(x1 >= x0) memcpy(row_px + x0, src + x0, (x1 - x0 + 1) * 2);
 }
 
+/* a lit tile's row y from src (its column 0), without the tile's own rounded corners: they show the page, and in the
+   middle of the selector they were notches between two of HOME's apps (Sayer, 23 Dec) */
+static void over_tile(sel_t const *g, uint16_t const *src, box_t const *b, int y, int l, int r)
+{
+    int e = y - b->y0 < b->y1 - y ? y - b->y0 : b->y1 - y, c = e < 5 ? g->in[e] : 0;
+    over(src, b->x0 + c, b->x1 - c, l, r);
+}
+
 /* the box u with the selector at s */
 static void sel_draw(uint16_t const *f, sel_t const *g, box_t const *s, box_t const *u)
 {
@@ -247,11 +255,11 @@ static void sel_draw(uint16_t const *f, sel_t const *g, box_t const *s, box_t co
             for(int i = 0; i < KEEPS; i++) {
                 box_t const *k = &gl.k[i].b;
                 if(gl.k[i].px && y >= k->y0 && y <= k->y1)
-                    over(gl.k[i].px + (y - k->y0) * (k->x1 - k->x0 + 1) - k->x0, k->x0, k->x1, l, r);
+                    over_tile(g, gl.k[i].px + (y - k->y0) * (k->x1 - k->x0 + 1) - k->x0, k, y, l, r);
             }
-            if(y >= g->a.y0 && y <= g->a.y1) over(o, g->a.x0, g->a.x1, l, r);
+            if(y >= g->a.y0 && y <= g->a.y1) over_tile(g, o, &g->a, y, l, r);
             int yb = y + g->lift;
-            if(yb >= g->b.y0 && yb <= g->b.y1) over(g->lift ? anim_row(f, yb) : n, g->b.x0, g->b.x1, l, r);
+            if(yb >= g->b.y0 && yb <= g->b.y1) over_tile(g, g->lift ? anim_row(f, yb) : n, &g->b, yb, l, r);
         }
         anim_put(row_px + u->x0, u->x1 - u->x0 + 1);
     }
@@ -428,21 +436,46 @@ static bool lit_beside(uint16_t const *f, uint16_t c, int y0, int y1, box_t *a, 
     return true;
 }
 
-static bool sel_find(uint16_t const *f, uint16_t c, uint16_t page, int y0, int y1, sel_t *g)
+static void corners(uint16_t const *f, sel_t *g)
 {
-    uint16_t ca;
-    g->fill = c;
-    g->lift = g->ring = 0;
-    if(!lit_beside(f, c, y0, y1, &g->a, &g->b)
-       && !(lit_rows(f, true, page, y0, y1, &g->b, &g->fill) && lit_rows(f, false, page, y0, y1, &g->a, &ca))) return false;
-    box_t in = { (int16_t)(g->a.x0 + 1), (int16_t)(g->a.y0 + 1), (int16_t)(g->a.x1 - 1), (int16_t)(g->a.y1 - 1) };
-    if(meets(&in, &g->b)) return false;             /* (cells side by side have a line in common) */
     for(int k = 0; k < 5; k++) {
         int y = g->b.y0 + k, x = g->b.x0;
         uint16_t const *p = anim_row(f, y);
         while(x < g->b.x0 + 8 && p[x] != g->fill) x++;
         g->in[k] = (int8_t)(x < g->b.x0 + 8 ? x - g->b.x0 : 0);
     }
+}
+/* HOME says itself where its lit tile is: nothing to look for (in OLED the app under it was taken for the tile's end) */
+static bool home_tiles(uint16_t const *f, sel_t *g, int y0, int y1)
+{
+    if(os_cur_app >= 0 || dims || !home_was.x1 || !home_box.x1 || !memcmp(&home_was, &home_box, sizeof home_box)) return false;
+    if(meets(&home_was, &home_box)) return false;
+    /* only the two tiles changed (and Femboy Dark's stars in the status bar): HOME didn't scroll */
+    for(int y = y0 < PY0 ? PY0 : y0; y <= y1; y++) {
+        if(d1[y] < 0) continue;
+        bool a = y >= home_was.y0 && y <= home_was.y1, b = y >= home_box.y0 && y <= home_box.y1;
+        if(!a && !b) return false;
+        int l = a && b ? home_was.x0 < home_box.x0 ? home_was.x0 : home_box.x0 : a ? home_was.x0 : home_box.x0;
+        int r = a && b ? home_was.x1 > home_box.x1 ? home_was.x1 : home_box.x1 : a ? home_was.x1 : home_box.x1;
+        if(d0[y] < l || d1[y] > r) return false;
+    }
+    g->a = home_was;
+    g->b = home_box;
+    g->fill = anim_row(f, home_box.y0)[(home_box.x0 + home_box.x1) / 2];
+    corners(f, g);
+    return true;
+}
+static bool sel_find(uint16_t const *f, uint16_t c, uint16_t page, int y0, int y1, sel_t *g)
+{
+    uint16_t ca;
+    g->fill = c;
+    g->lift = g->ring = 0;
+    if(home_tiles(f, g, y0, y1)) return true;
+    if(!lit_beside(f, c, y0, y1, &g->a, &g->b)
+       && !(lit_rows(f, true, page, y0, y1, &g->b, &g->fill) && lit_rows(f, false, page, y0, y1, &g->a, &ca))) return false;
+    box_t in = { (int16_t)(g->a.x0 + 1), (int16_t)(g->a.y0 + 1), (int16_t)(g->a.x1 - 1), (int16_t)(g->a.y1 - 1) };
+    if(meets(&in, &g->b)) return false;             /* (cells side by side have a line in common) */
+    corners(f, g);
     return true;
 }
 /* a selector that is a frame round its cell (Spreadsheet, the Periodic Table), named by its screen */
@@ -577,6 +610,17 @@ static bool scroll(uint16_t const *f, box_t const *d)
     }
     if(!h) return false;
     if(tiles) { l0 = PY0; l1 = PY1; }
+    /* the line under a list's title is not a row's: it stays, and the rows go under it */
+    else for(int y = l0 + 3; y >= l0 - 1 && y >= PY0; y--) {
+        uint16_t const *p = anim_row(f, y);
+        if(memcmp(p + rx0, was + W * y + rx0, (rx1 - rx0 + 1) * 2)) continue;   /* (the scroll bar beside it may differ) */
+        uint16_t page = page_colour();
+        int ink = 0;
+        for(int x = rx0; x <= rx1; x++) ink += p[x] != page;
+        if(4 * ink > rx1 - rx0) { l0 = y + 1; break; }
+    }
+    sel_t g = { .b = s, .fill = c };
+    corners(f, &g);
     int ms_all = small_ms(), last = h + 1;
     /* what is beside the list (the scroll bar) and past its ends, at once */
     for(int y = 0; y < H; y++) {
@@ -598,7 +642,7 @@ static bool scroll(uint16_t const *f, box_t const *d)
                    is not lit in the other */
                 int ny = y - dir * e, oy = ny + dir * h;
                 bool has_n = ny >= l0 && ny <= l1, has_o = oy >= l0 && oy <= l1;
-                bool lit_n = ny >= s.y0 && ny <= s.y1, lit_o = oy >= s.y0 && oy <= s.y1;
+                bool lit_n = has_n && ny >= s.y0 && ny <= s.y1, lit_o = has_o && oy >= s.y0 && oy <= s.y1;
                 uint16_t const *pn = has_n ? anim_row(f, ny) : NULL, *po = has_o ? was + W * oy : NULL;
                 uint16_t const *p = pn ? pn : po;
                 if(p) memcpy(row_px + rx0, p + rx0, (rx1 - rx0 + 1) * 2);
@@ -609,9 +653,10 @@ static bool scroll(uint16_t const *f, box_t const *d)
                 }
                 else if(p == po && lit_o) for(int x = s.x0; x <= s.x1; x++) row_px[x] = page;
                 if(y >= s.y0 && y <= s.y1) {
-                    p = lit_n ? pn : lit_o ? po : NULL;
-                    if(p) over(p, s.x0, s.x1, rx0, rx1);
-                    else for(int x = s.x0; x <= s.x1; x++) row_px[x] = c;
+                    int near = y - s.y0 < s.y1 - y ? y - s.y0 : s.y1 - y, in = near < 5 ? g.in[near] : 0;
+                    for(int x = s.x0 + in; x <= s.x1 - in; x++) row_px[x] = c;
+                    if(lit_n) over_tile(&g, pn, &s, ny, s.x0 + in, s.x1 - in);
+                    else if(lit_o) over_tile(&g, po, &s, oy, s.x0 + in, s.x1 - in);
                 }
                 anim_put(row_px + rx0, rx1 - rx0 + 1);
             }
@@ -1047,6 +1092,8 @@ static bool frame(uint16_t const *f, int r, box_t from, box_t was_lit)
             if(g.from.x1 > g.r.x1) g.from.x1 = g.r.x1;
         }
         else if(tog.x1 && d.y0 >= tog.y0 && d.y1 <= tog.y1 && d.x0 >= tog.x0 && d.x1 <= tog.x1) return slide_switch(f);
+        /* the lit row is where it was: the list scrolled under it (a piece of a row's picture was taken for a selector) */
+        else if(lit_box.x1 && !memcmp(&lit_box, &was_lit, sizeof lit_box) && scroll(f, &d)) return false;
         else if(ring_find(f, &s) || sel_find(f, lit_colour(), page_colour(), FR_Y, PY1, &s)) return glide(f, &s);
         else if(scroll(f, &d)) return false;
         else if((k == K_UP || k == K_DOWN) && d.y1 - d.y0 > 60 && ((lit_box.x1 && was_lit.x1) || (os_cur_app < 0 && !dims))) {
@@ -1137,6 +1184,7 @@ bool anim_frame(uint16_t const *f)
     lit_was = lit_box;
     pan_was = pan;
     ring_was = ring;
+    if(os_cur_app < 0 && !dims) home_was = home_box; else home_was.x1 = 0;
     none = cleared = shake = tick = going_back = false;
     settle.x1 = lit_box.x1 = tog.x1 = 0;        /* (a popup draws its list again without dimming what is behind it again) */
     return cut;
