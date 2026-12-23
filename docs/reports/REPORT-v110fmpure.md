@@ -65,8 +65,8 @@ Results: [June 2023](../shots/v110fmpure/june-2023.png), [June 2024](../shots/v1
 
 ## How it was checked
 
-- `tests/v110fmpuretest.py` (new, 151): 70 parts of the three papers keyed from HOME, with the scheme's answer and method
-  lines; 25 Further searches; 15 A-level searches that must not start with Further; nothing of it with the + off.
+- `tests/v110fmpuretest.py` (new, 154): 70 parts of the three papers keyed from HOME, with the scheme's answer and method
+  lines; 25 Further searches; 15 A-level searches that must not start with Further; a letter where only a number will do; nothing of it with the + off.
 - `tests/v110fmpure_check.py` (new): 115 of the answers that suite expects, worked out again from the questions with SymPy. All agree.
 - Speed: all 579 keys of `costtest.py` compared with main's simulator: 172 are over its old baseline on both.
 - Re-recorded, each compared with main first: three frames (homes3test, ux7test) and 15 lines of cqtest, all because of the

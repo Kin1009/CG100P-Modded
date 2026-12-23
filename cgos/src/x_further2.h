@@ -847,7 +847,7 @@ static bool cis_check(cx f, int s, int th, cx lo, cx hi, cx sum)
     for(int i = 0; i < S_COUNT; i++) v[i] = NAN;
     v[th] = 0.7; v[13] = 6; v[10] = 6; v[S_PI] = M_PI; v[S_E] = M_E;
     double h = hi ? cas_eval(hi, v) : 400, got = cas_eval(sum, v);
-    if(!isfinite(h) || !isfinite(got)) return true;
+    if(!isfinite(h) || !isfinite(got) || h > 5000) return true;
     for(int r = (int)fval(lo); r <= h; r++) { v[s] = r; tot += cas_eval(f, v); }
     return fabs(got - tot) < 1e-7 * (1 + fabs(tot));
 }
@@ -868,6 +868,7 @@ static bool t_fcis(A)
     bool ok = true;
     cx f = fparse(a[0], 0, &ok, false), lo = a[1][0] ? fparse(a[1], 1, &ok, false) : c_int(0), hi = a[2][0] ? fparse(a[2], 2, &ok, false) : 0;
     if(!ok) return false;
+    if(!(fabs(fval(lo)) <= 1000) || fval(lo) != floor(fval(lo))) return fail("Syntax ERROR", "From r: a whole number", 1);     /* (a letter: no end to the check's sum) */
     int s = !c_free_of(f, 17) ? 17 : S_R, th = !c_free_of(f, S_THETA) ? S_THETA : S_X;
     if(c_free_of(f, s) || c_free_of(f, th)) return fail("Syntax ERROR", "Term: in r and " THETA ",\ne.g. (1/2)^r cos(r" THETA ")", 0);
     cx k = c_int(1), ang = 0;
@@ -1836,6 +1837,7 @@ static bool t_fde(A, uint8_t const *ch)
     for(int i = 1; i <= 4; i++) if(v[i] && !c_free_of(v[i], SY)) return fail("Syntax ERROR", "Leave the changing letter out:\nonly what is in front of it", i);
     int far = ch[8] < 3 ? ch[8] : 0;
     de_when = a[9][0] ? parse(a[9], 9, &ok) : 0;
+    if(de_when && ok && !isfinite(fval(de_when))) return fail("Syntax ERROR", "Value at: a number", 9);
     if(!ok) return false;
     if(de_when && !v[5]) return fail("Missing Value", "The start values come first", 5);
     bool res;
@@ -1945,6 +1947,7 @@ static bool t_fsys(A)
     }
     if(a[4][0]) {
         cx t0 = fparse(a[4], 4, &ok, false);
+        if(ok && !isfinite(fval(t0))) return fail("Syntax ERROR", "Values at t: a number", 4);
         if(!ok) return false;
         head("At that time");
         double x1 = fval(cas_subst(sx, 19, t0)), y3 = fval(cas_subst(sy, 19, t0));
