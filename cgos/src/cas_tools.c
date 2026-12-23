@@ -3829,6 +3829,74 @@ static int transf_fn(cx f, cx g, int s)
     return c_is(a, 1) ? 1 : 7;
 }
 
+/* V110MATHS3: "describe a sequence of two transformations" (1/x to 3/(x-4), 7357/3 Jun25 Q9a; cos x to 5cos 2x):
+   g = a f(x+c)+d, c where f''/f' and g''/g' agree (a and d drop out), or a f(bx)+d with a simple b; a and d from two
+   points, then the whole checked exactly */
+static bool transf_ad(cx f, cx g, int s, cx *a, cx *d)
+{
+    int e0 = cas_error;
+    for(int t = 0; t < 2; t++) {                    /* (two pairs: one can be outside the domain) */
+        cx p = c_rat(t ? 53 : 3, 10), q = c_rat(t ? 93 : 13, 10);
+        cx f1 = cas_simplify(cas_subst(f, s, p)), f2 = cas_simplify(cas_subst(f, s, q)), g1 = cas_simplify(cas_subst(g, s, p)), g2 = cas_simplify(cas_subst(g, s, q));
+        cx df = cas_error ? 0 : cas_simplify(c_sub(f2, f1));
+        if(cas_error || c_is(df, 0) || !isfinite(cas_eval(df, NULL)) || !isfinite(cas_eval(g1, NULL)) || !isfinite(cas_eval(g2, NULL))) { cas_error = e0; continue; }
+        double av = cas_eval(c_div(c_sub(g2, g1), df), NULL);
+        cx A = 0;
+        for(int q1 = 1; q1 <= 12 && !A; q1++) if(fabs(av * q1 - round(av * q1)) < 1e-9) A = c_rat((int64_t)round(av * q1), q1);
+        if(!A || c_is(A, 0)) return false;
+        cx r = cas_simplify(cas_expand(c_sub(g, c_mul(A, f))));
+        if(!cas_error && letters_free(r, s)) { *a = A; *d = r; return true; }
+        /* (1/x and roots don't cancel by expanding: the difference is the same number at three places) */
+        double v = cas_eval(cas_subst(r, s, p), NULL), w = cas_eval(cas_subst(r, s, c_rat(67, 10)), NULL), z = cas_eval(cas_subst(r, s, c_rat(81, 10)), NULL);
+        cas_error = e0;
+        if(!isfinite(v) || !isfinite(w) || !isfinite(z) || fabs(v - w) > 1e-9 || fabs(v - z) > 1e-9) return false;
+        for(int q1 = 1; q1 <= 12; q1++) if(fabs(v * q1 - round(v * q1)) < 1e-8) { *a = A; *d = c_rat((int64_t)round(v * q1), q1); return true; }
+        return false;
+    }
+    return false;
+}
+static void transf_say(cx a, bool then)
+{
+    char const *w = then ? "then stretch parallel to the y-axis, scale factor" : "Stretch parallel to the y-axis, scale factor";
+    if(c_is(a, 1)) return;
+    if(c_is(a, -1)) { cas_work(then ? "then reflection in the x-axis" : "Reflection in the x-axis", 0); return; }
+    cas_work(w, a);
+}
+static int transf_two(cx f, cx g, int s)
+{
+    int e0 = cas_error;
+    cx a, d, x0 = c_rat(7, 10), C = c_sym(S_F0 + 1);
+    cx f1 = cas_simplify(cas_diff(f, s)), g1 = cas_simplify(cas_diff(g, s));
+    cx hf = cas_error || c_is(f1, 0) || c_is(g1, 0) ? 0 : cas_simplify(c_div(cas_diff(f1, s), f1)), hg = hf ? cas_simplify(c_div(cas_diff(g1, s), g1)) : 0;
+    if(hf && !cas_error && !c_free_of(hf, s)) {
+        cx sol = cas_solve(c_sub(cas_simplify(cas_subst(hf, s, c_add(x0, C))), cas_simplify(cas_subst(hg, s, x0))), S_F0 + 1);
+        for(int i = 0; !cas_error && sol && c_type(sol) == C_LIST && i < c_n(sol); i++) {
+            cx c = c_arg(sol, i);
+            if(!c_free_of(c, S_I) || c_is(c, 0) || !isfinite(cas_eval(c, NULL))) continue;
+            if(!transf_ad(cas_subst(f, s, c_add(c_sym(s), c)), g, s, &a, &d)) { cas_error = e0; continue; }
+            cas_work("g(x)=a f(x+c)+d with c=", c);
+            transf_say(a, false);
+            cas_work("then translation by the vector", c_list((cx[]){ cas_simplify(c_neg(c)), d }, 2));
+            return c_is(a, 1) ? 1 : c_is(a, -1) ? 12 : 7;
+        }
+    }
+    cas_error = e0;
+    static int8_t const bs[][2] = { { 2, 1 }, { 3, 1 }, { 4, 1 }, { 1, 2 }, { 1, 3 }, { 1, 4 }, { 5, 1 }, { 6, 1 }, { -1, 1 }, { -2, 1 } };
+    for(int i = 0; i < (int)(sizeof bs / sizeof *bs); i++) {
+        cx b = c_rat(bs[i][0], bs[i][1]);
+        cas_error = e0;
+        if(!transf_ad(cas_subst(f, s, c_mul(b, c_sym(s))), g, s, &a, &d)) continue;
+        cas_work("g(x)=a f(bx)+d, b=", b);
+        if(c_is(b, -1)) cas_work("Reflection in the y-axis", 0);
+        else cas_work("Stretch parallel to the x-axis, scale factor", cas_simplify(c_div(ONE, b)));
+        transf_say(a, true);
+        if(!c_is(d, 0)) cas_work("then translation by the vector", c_list((cx[]){ ZERO, d }, 2));
+        return c_is(a, 1) && c_is(d, 0) ? 3 : c_is(b, -1) ? 11 : c_is(d, 0) ? 8 : c_is(a, 1) ? 9 : 10;
+    }
+    cas_error = e0;
+    return 0;
+}
+
 /* which transformation takes y = f(x) to y = g(x): 1 translation, 2 stretch
    parallel to y, 3 stretch parallel to x, 4 reflection in the x-axis,
    5 reflection in the y-axis, 6 identical, 0 not found. Details in the Working */
@@ -3914,6 +3982,8 @@ int cas_transf(cx f, cx g, int s)
             return 7;
         }
     }
+    cas_error = e0;
+    { int k = transf_two(f, g, s); if(k) return k; }
     cas_error = e0;
     cas_work("No single translation, stretch or reflection found", 0);
     return 0;

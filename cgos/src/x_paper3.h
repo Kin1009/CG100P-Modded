@@ -352,6 +352,25 @@ static bool t_p3venn(A, uint8_t const *ch)
     }
     bool only = ch[1] == 1;
     if(!only && !f[7]) { nm--; if(miss == 7) miss = -1; for(int i = 0; i < 7 && nm; i++) if(!f[i]) miss = i; }
+    /* everything but one, with the outside given: that one is what is left (7357/3 Jun25 Q19b) */
+    if(!only && !f[6]) for(int i = 3; i < 6; i++) if(f[i] && c_is(f[i], 0) && !f[6]) { f[6] = c_int(0); nm--; }
+    if(!only && nm == 1 && f[7]) {
+        double top = 0;
+        cx s = c_int(0);
+        for(int i = 0; i < 7; i++) if(!f[i]) miss = i;
+        for(int i = 0; i < 8; i++) if(f[i]) top = fmax(top, p3_v(f[i]));
+        if(!T && top <= 1) T = c_int(1);
+        if(!T) return fail("Missing Value", "Fill in the total", 10);
+        for(int i = 0; i < 7; i++) if(f[i]) s = i >= 3 && i < 6 ? c_sub(s, f[i]) : c_add(s, f[i]);
+        cx in = cas_simplify(c_sub(T, f[7])), x = cas_simplify(miss >= 3 && miss < 6 ? c_sub(s, in) : c_sub(in, s));
+        if(p3_v(x) < -1e-9) return fail("Math ERROR", "These numbers don't fit", 2 + miss);
+        static char const *const w[7] = { "1st", "2nd", "3rd", "1st and 2nd", "1st and 3rd", "2nd and 3rd", "all three" };
+        head("The missing number");
+        sy("Inside the circles: %s-%s = %s", gg(p3_v(T)), gg(p3_v(f[7])), gg(p3_v(in)));
+        sy("The sets added, less the pairs (counted twice): the missing one, %s, is %s", w[miss], gg(p3_v(x)));
+        f[miss] = x; nm = 0;
+        next_part();
+    }
     if(nm > (only ? 1 : 0)) return fail("Missing Value", only ? "Fill in every region but one\n(0 for an empty one)" : "Fill in each number (0 if none)", 2 + miss);
     if(only) {
         cx s = c_int(0);
@@ -422,6 +441,11 @@ static bool t_p3venn(A, uint8_t const *ch)
         char w[24];
         snprintf(w, sizeof w, "P(%s|%s)", N[i], N[j]);
         PUT(w, SUM((m & 1 << i) && (m & 1 << j)), SUM(m & 1 << j));
+    }
+    for(int i = 0; i < ns; i++) for(int j = 0; j < ns; j++) if(i != j) {
+        char w[24];
+        snprintf(w, sizeof w, "P(%s'|%s')", N[i], N[j]);
+        PUT(w, SUM(!(m & 1 << i) && !(m & 1 << j)), SUM(!(m & 1 << j)));
     }
     for(int j = 0; j < 3 && !two; j++) {
         int i = j == 0, k = j == 2 ? 1 : 2;

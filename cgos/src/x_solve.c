@@ -558,7 +558,8 @@ static void one_ln(char const *ans)
     int64_t num = 1, den = 1;
     int nl = 0;
     bool pow = false;
-    if(!ok || !e || cas_error) { cas_error = 0; return; }
+    char const *s1 = strstr(ans, "ln(");            /* (one ln with no number in front, as the CAS wrote it: done) */
+    if(!ok || !e || cas_error || !s1 || (!strstr(s1 + 1, "ln(") && (s1 == ans || s1[-1] == '+'))) { cas_error = 0; return; }
     e = cas_expand(e);
     for(int i = 0, n = c_type(e) == C_ADD ? c_n(e) : 1; i < n; i++) {
         cx t = c_type(e) == C_ADD ? c_arg(e, i) : e, k = c_int(1);
@@ -950,11 +951,19 @@ static bool t_binom(A)
         bool ok = true;
         cx E = parse(ex, 0, &ok), X0 = parse(a[2], 2, &ok), B = parse(a[0], 0, &ok);
         if(!ok) return false;
+        /* V110MATHS3: "hence" with the terms the question gives (7357/3 Jun25 Q6b: 27.47936 from four terms), not every one */
+        cx pc[40];
+        int deg = (int)n * m < 36 ? cas_poly(E, S_X, pc, 36) : -1;
+        bool cut = deg >= (int)n * m && !cas_error;
+        if(cut) { E = c_int(0); for(int i = 0; i < (int)n * m; i++) if(!c_is(pc[i], 0)) E = c_add(E, c_mul(pc[i], c_powi(c_sym(S_X), i))); }
+        cas_error = 0;
         double xv = cas_eval(X0, NULL);
         if(!isnan(lim) && !(fabs(xv) <= lim)) return fail("Math ERROR", "Not valid at this x: no estimate", 2);
         cx v = cas_simplify(cas_subst(E, S_X, X0)), w = cas_simplify(cas_subst(B, S_X, X0));
         if(cas_error) return fail("Math ERROR", NULL, 2);
-        head("Estimate: put x in");
+        char et[60];
+        if(cut) snprintf(et, sizeof et, "Estimate: x in the first %d terms", (int)n); else snprintf(et, sizeof et, "Estimate: put x in");
+        head(et);
         cas_work_text("x =", "\x06" "0: \x06" "1", (cx[]){ X0, cas_subst_raw(E, S_X, X0) }, 2);
         cas_work_text("", "= \x06" "0", (cx[]){ c_flt(cas_eval(v, NULL)) }, 1);
         cas_work_text("Exact:", "\x06" "0 = \x06" "1", (cx[]){ cas_subst_raw(B, S_X, X0), c_flt(cas_eval(w, NULL)) }, 2);
@@ -1642,7 +1651,15 @@ known:;
     snprintf(t, sizeof t, "Highest at the mean: " MU "=%s", A1); line(t, false);
     snprintf(t, sizeof t, "Changes its bend (inflection) at " MU "-" SIG "=%s and " MU "+" SIG "=%s", C1, D1); line(t, false);
     snprintf(t, sizeof t, "P(X<%s)=0.5", A1); line(t, false);
-    line("P(X=a)=0 for one value a, P(X" NE "a)=1", false);
+    line("P(X=a)=0 for one value a, P(X" NE "a)=1: X is continuous,", false);
+    line("so " LE " and < give the same", false);
+    /* (7357/3 Jun25 Q14, Q18a) */
+    num(mu - 2 * sg, 5, C1, sizeof C1); num(mu + 2 * sg, 5, D1, sizeof D1);
+    snprintf(t, sizeof t, "About 95%% is within 2" SIG ": %s to %s", C1, D1); line(t, false);
+    num(mu - 0.6744897502 * sg, 4, C1, sizeof C1); num(mu + 0.6744897502 * sg, 4, D1, sizeof D1); num(2 * 0.6744897502 * sg, 4, A1, sizeof A1);
+    snprintf(t, sizeof t, "Quartiles (z=-0.6745, 0.6745): %s and %s", C1, D1); line(t, false);
+    snprintf(t, sizeof t, "Interquartile range=%s-%s=%s", D1, C1, A1); line(t, false);
+    num(mu, 5, A1, sizeof A1); num(mu - sg, 5, C1, sizeof C1); num(mu + sg, 5, D1, sizeof D1);
     if(!any && part == 'a') { snprintf(t, sizeof t, "Middle: %s", A1); answer_text(lab(t)); snprintf(t, sizeof t, "Inflection: %s, %s", C1, D1); answer_text(t); }
     return true;
 }
@@ -2901,6 +2918,8 @@ static bool t_bdist(A)
     head("Mean and variance");
     snprintf(t, sizeof t, "X~B(%s, %s)", ns, ps); line(t, false);
     num(n * p, 10, v1, sizeof v1); num(n * p * (1 - p), 10, v2, sizeof v2);
+    char v1b[24], v2b[24];
+    num(n * p, 5, v1b, sizeof v1b); num(n * p * (1 - p), 5, v2b, sizeof v2b);
     snprintf(t, sizeof t, "Mean=np=%s" "\xa9" "%s=%s", ns, ps, v1); line(t, false);
     snprintf(t, sizeof t, "Variance=np(1-p)=%s" "\xa9" "%s" "\xa9" "(1-%s)=%s", ns, ps, ps, v2); line(t, false);      /* V110MATHS3: with its numbers, the method mark */
     snprintf(t, sizeof t, "Mean=%s", v1); answer_text(plab(t));
@@ -2977,6 +2996,7 @@ static bool t_bdist(A)
     snprintf(t, sizeof t, "n: not always %s of them (not full)", ns); line(t, false);
     snprintf(t, sizeof t, "p: not always %s, e.g. busy times", ps); line(t, false);
     line("groups together: not independent", false);
+    snprintf(t, sizeof t, "a sample's mean isn't near %s, or its variance isn't near %s", v1b, v2b); line(t, false);
     return true;
 }
 

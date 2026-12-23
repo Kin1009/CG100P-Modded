@@ -1331,8 +1331,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(*s == ')') s++;
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             int k = cas_transf(a, b, v);
-            static char const *const word[8] = { "Not Found", "Translation", "Stretch (y)", "Stretch (x)",
-                "Reflection (x-axis)", "Reflection (y-axis)", "Same Curve", "Stretch (y), Translation" };
+            static char const *const word[13] = { "Not Found", "Translation", "Stretch (y)", "Stretch (x)",
+                "Reflection (x-axis)", "Reflection (y-axis)", "Same Curve", "Stretch (y), Translation",
+                "Stretch (x), Stretch (y)", "Stretch (x), Translation", "Three: See Working", "Reflection, Then More", "Reflection, Translation" };
             cursor_t c = { out, 0 };
             m2_insert_string(&c, word[k]);
             *code = EV_OK;
