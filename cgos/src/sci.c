@@ -363,9 +363,10 @@ static int least_sf(void)
 }
 /* The figures of an answer, for all three subjects (AQA's rule: those of the value with the fewest; one figure isn't enough).
    Noughts at the end of a whole number count (500: 3); a sum goes by its last place, but has 2 figures, unless one says it all
-   (6, for 26-20); 99.96 % never becomes 100 %. */
+   (6, for 26-20); 99.96 % never becomes 100 %. Not in GCSE Maths: that rounds as its papers do. */
 static int fair_sf(double v, int sf, char const *unit)
 {
+    if(ls == &sci_gcse) return sf;
     char const *x = sci_n(v, -8);
     if(sf == 1 && strcmp(sci_n(v, -1), x)) sf = 2;
     while(sf > 0 && sf < 6 && *unit == '%' && strcmp(x, "100") && !strcmp(sci_n(v, -sf), "100")) sf++;
