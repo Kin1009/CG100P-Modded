@@ -66,6 +66,7 @@ typedef struct {
     uint8_t csf[SCI_ROWS][SCI_COLS];
     uint8_t acc;
     char ex[96];                        /* the SF_EXPR field, coded as a line of working */
+    char alg[SCI_NALG][96];             /* the SF_ALG fields in their order, coded so too */
 } state_t;
 
 static sci_form_t const *F;
@@ -111,6 +112,13 @@ int sci_letters(char *l)
     return n;
 }
 char const *sci_ex(void) { return S->ex; }
+static char *ex_of(int i)               /* the text of an expression's field */
+{
+    int n = 0;
+    if(!(F->f[i].flags & SF_ALG)) return S->ex;
+    for(int j = 0; j < i; j++) n += (F->f[j].flags & SF_ALG) != 0;
+    return S->alg[n < SCI_NALG ? n : SCI_NALG - 1];
+}
 static char const *fname(int i)
 {
     static char t[2][40];
@@ -240,7 +248,7 @@ char const *sci_unit_pow(char const *u, int p)
 
 #define NANS 14
 #define NLINE 60
-static struct { char name[44], val[34], unit[28], raw[28]; } ans[NANS];
+static struct { char name[44], val[64], unit[28], raw[28]; } ans[NANS];
 static int nans;
 static char *ln_t[NLINE];
 static int nln, nck;                         /* the first nck lines are sci_check's */
@@ -286,6 +294,7 @@ bool sci_fail(char const *l1, char const *l2)
     failed = true;
     return false;
 }
+bool sci_failed(void) { return failed; }
 /* m x 10^e whatever its size, to sf figures */
 static void std_text(double v, int sf, char *t, int size)
 {
@@ -303,6 +312,7 @@ static void ans_text(double v, int sf, char *t, int size)
     static int8_t const acc[] = { 0, 2, 3, 4, -1, -2, -3, -10, -9, -11 };
     int a = acc[S->acc];
     if((a == -9 || a == -11) && v != 0 && isfinite(v)) { std_text(v, a == -11 ? 2 : sf > 0 ? sf : 3, t, size); return; }
+    if(!a && sf == SCI_PLAIN) { num_text(v, -9, t, size); return; }
     if(a == -10 && fabs(v) < 1e9) { dp_text(v, 0, t, size); return; }
     if(a < -3) a = 0;
     if(!a) a = sf ? sf : 3;
@@ -613,6 +623,7 @@ int sci_opt(char sym) { int i = field_of(sym); return i < 0 ? 0 : (int)S->v[i]; 
 char const *sci_unit(char sym) { int i = field_of(sym); return i < 0 || !F->f[i].units ? "" : F->f[i].units[S->unit[i]].name; }
 int sci_sf(char sym) { int i = field_of(sym); return i < 0 || isnan(S->v[i]) ? 0 : S->sf[i]; }
 char const *sci_typed(char sym) { int i = field_of(sym); if(i < 0) return ""; seen |= 1u << i; return S->txt[i]; }
+char const *sci_alg(char sym) { int i = field_of(sym); if(i < 0 || !shown(i) || isnan(S->v[i])) return ""; seen |= 1u << i; return ex_of(i); }
 char const *sci_sum(char sym)
 {
     int i = field_of(sym);
@@ -1021,6 +1032,14 @@ static bool to_coded(expr_t const *e, char *o, int *n, int size)
             o[(*n)++] = (char)t->code;
             continue;
         }
+        if(t->kind == IT_NROOT) {           /* (b)^(1/a) */
+            o[(*n)++] = '(';
+            if(!to_coded(t->b, o, n, size - 8)) return false;
+            memcpy(o + *n, ")\4\1""1\2", 5); *n += 5;
+            if(!to_coded(t->a, o, n, size - 2)) return false;
+            o[(*n)++] = 2; o[(*n)++] = 2;
+            continue;
+        }
         if(t->kind != IT_FRAC && t->kind != IT_SQRT && t->kind != IT_POW) return false;
         o[(*n)++] = t->kind == IT_FRAC ? 1 : t->kind == IT_SQRT ? 3 : 4;
         if(!to_coded(t->a, o, n, size)) return false;
@@ -1028,6 +1047,14 @@ static bool to_coded(expr_t const *e, char *o, int *n, int size)
         if(t->kind == IT_FRAC) { if(!to_coded(t->b, o, n, size)) return false; o[(*n)++] = 2; }
     }
     return *n < size;
+}
+bool sci_ascii(char const *cd, char *out, int size)
+{
+    expr_t *e = coded(cd);
+    if(!e) return false;
+    m2_to_ascii(e, out, size);
+    m2_free(e);
+    return true;
 }
 /* on one line, for its row: (a+b)/c, \x86(a), a^2 */
 static void ex_flat(char const *s, char *o, int size)
@@ -1053,7 +1080,8 @@ static void ex_flat(char const *s, char *o, int size)
             if(was & 1) o[n++] = ')';
             if(was & 2) {
                 int len = 0;
-                while(s[1 + len] > 4 && (isalnum((unsigned char)s[1 + len]) || s[1 + len] == '.')) len++;
+                while(s[1 + len] > 4 && (isdigit((unsigned char)s[1 + len]) || s[1 + len] == '.')) len++;
+                if(!len && ex_letter(s + 1)) len = 1;       /* a/2b would be read as (a/2)b */
                 o[n++] = '/';
                 if(s[1 + len] != 2) o[n++] = '(';
                 if(d < 15) st[d++] = s[1 + len] != 2;
@@ -1065,6 +1093,7 @@ static void ex_flat(char const *s, char *o, int size)
     }
     o[n] = 0;
 }
+char const *sci_flat(char const *cd) { static char t[2][96]; static int k; k ^= 1; ex_flat(cd, t[k], sizeof t[0]); return t[k]; }
 bool sci_ex_value(char const *cd, double const *v, double *out)
 {
     static char last[96], ascii[200];
@@ -1237,14 +1266,15 @@ static void draw_form(void)
         eq_put(ux, ly + 3, OSF_MENU, fg, u);
         if(lit) pencil(y);
         if(isnan(S->v[i])) { if(f->ph && x + os_text_width(OSF_MENU, f->ph) < ux - 6) eq_put(x, y + 3, OSF_MENU, lit ? fg : GREY, f->ph); continue; }
-        if(f->flags & SF_EXPR) ex_flat(S->ex, t, sizeof t);
+        if(f->flags & (SF_EXPR | SF_ALG)) ex_flat(ex_of(i), t, sizeof t);
         else if(mr[0]) sci_pretty(S->txt[i], t, sizeof t); else { typed_text(S->txt[i], t, sizeof t); neg(t); }
         int room = lit && many ? ux - 21 : ux - 6, w = os_text_width(OSF_MENU, t), le = 18 + os_text_width(OSF_MENU, fname(i)) + 8;
         if(x + w > room) x = room - w > le ? room - w : le;         /* a long one starts further left */
         text_fit(x, y, room - x, fg, t);
     }
     if(ex >= 0) draw_edit(ex, ex1, ey, 24 + extra);
-    if(typing_f && !caps && fp && isalpha((unsigned char)fs[fp - 1])) status_hint("[\xe6\x92][\xe6\x93]: Co or CO");
+    if(te && it[line].t == I_FIELD && (F->f[it[line].i].flags & SF_ALG)) status_hint("[TOOLS]: < \x10 > \x12 =");
+    else if(typing_f && !caps && fp && isalpha((unsigned char)fs[fp - 1])) status_hint("[\xe6\x92][\xe6\x93]: Co or CO");
     else if(!editing() && it[line].t == I_GRID && F->grid->kind[col] == 's') status_hint("[OK]: changes it");
     else if(!editing() && it[line].t == I_FIELD && !F->f[it[line].i].opts && !isnan(S->v[it[line].i])) status_hint("[DEL]: make unknown");
     if(sb) {
@@ -1488,6 +1518,14 @@ void sci_plot(double x0, double y0, double x1, double y1, uint16_t c)
     }
 }
 void sci_dot(double x, double y, uint16_t c) { int a = px_x(x), b = px_y(y); eq_bar(a - 2, b - 2, a + 2, b + 2, c); }
+void sci_ring(double x, double y, bool full)
+{
+    int a = px_x(x), b = px_y(y);
+    for(int j = -5; j <= 5; j++) for(int i = -5; i <= 5; i++) {
+        int d = i * i + j * j;
+        if(d <= 28) eq_bar(a + i, b + j, a + i, b + j, full || d > 14 ? 0x001f : OS_WHITE);
+    }
+}
 void sci_tick(double x, double y)
 {
     if(!isnan(x)) { int a = px_x(x), b = at_bottom(GY1); char const *t = sci_n(x, 0); eq_bar(a, b + 1, a, b + 4, OS_BLACK); eq_put(a - os_text_width(OSF_MENU, t) / 2, b + 4, OSF_MENU, OS_BLACK, t); }
@@ -1718,12 +1756,14 @@ static int enter_expr(int i, int first)
     tc = &c;
     field_printed = true;
     int rc = E_BACK;
+    char *ex = ex_of(i);
+    bool alg = F->f[i].flags & SF_ALG;
     if(first >= 0) {
         field_type(&c, first, draw_form);
         if(field_popup_key(first) && m2_empty(e)) goto out;
     }
-    else if(S->ex[0]) {
-        expr_t *was = coded(S->ex);
+    else if(ex[0]) {
+        expr_t *was = coded(ex);
         if(was) { m2_insert_expr(&c, was); m2_free(was); }
     }
     while(1) {
@@ -1733,13 +1773,20 @@ static int enter_expr(int i, int first)
         if(k == K_HOME) { rc = E_HOME; break; }
         if(k == K_BACK) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
+        if(alg && k == K_TOOLS) {           /* the signs that no key has */
+            static popitem_t const sg[] = { { "<", NULL, 0 }, { "\x10", NULL, 0 }, { ">", NULL, 0 }, { "\x12", NULL, 0 }, { "=", NULL, 0 } };
+            int r = popup_list("Sign", sg, 5, 0, draw_form);
+            if(r >= 0) m2_insert_char(&c, (uint16_t)(uint8_t)sg[r].label[0]);
+            continue;
+        }
         if(k != K_EXE && k != K_OK) { field_type(&c, k, draw_form); continue; }
-        if(m2_empty(e)) { S->ex[0] = 0; S->v[i] = NAN; rc = E_DONE; break; }
+        if(m2_empty(e)) { ex[0] = 0; S->v[i] = NAN; rc = E_DONE; break; }
         char t[96], l[8];
         int n = 0;
         pn_close(e);
         if(!to_coded(e, t, &n, sizeof t)) { eq_error("Can't use this here", "Only + - " S_X " \xb9, powers and roots", draw_form); continue; }
         t[n] = 0;
+        if(alg) { strcpy(ex, t); S->v[i] = 1; rc = E_DONE; break; }     /* (the calc reads it, and says what is wrong) */
         double v[8] = { 2.13, 1.37, 1.71, 1.19, 1.53, 1.29, 1.43 }, x;
         int nl = ex_letters(t, l);
         ev_value_err = EV_OK;
@@ -1785,7 +1832,7 @@ static int enter(int first)
     }
     int i = it[line].i;
     sci_field_t const *f = &F->f[i];
-    if(f->flags & SF_EXPR) return enter_expr(i, first);
+    if(f->flags & (SF_EXPR | SF_ALG)) return enter_expr(i, first);
     bool has = isalpha((unsigned char)S->txt[i][0]) || S->txt[i][0] == '(';
     if((f->flags & SF_MR) && (first < 0 ? has : f_letter(first) || first == K_LPAR)) {
         char t[SCI_TXT];
@@ -1964,7 +2011,7 @@ static bool run_form(sci_form_t const *f)
             int nu = 0, rc = E_BACK;
             while(f1->units && f1->units[nu].name) nu++;
             if(k == K_EXE) line++;
-            else if(k == K_DEL || k == K_AC) { S->v[i] = NAN; S->txt[i][0] = 0; S->sf[i] = 0; if(f1->flags & SF_EXPR) S->ex[0] = 0; }
+            else if(k == K_DEL || k == K_AC) { S->v[i] = NAN; S->txt[i][0] = 0; S->sf[i] = 0; if(f1->flags & (SF_EXPR | SF_ALG)) ex_of(i)[0] = 0; }
             else if((k == K_LEFT || k == K_RIGHT) && nu > 1) S->unit[i] = (uint8_t)((S->unit[i] + (k == K_RIGHT ? 1 : nu - 1)) % nu);
             else if(k == K_OK || k == K_RIGHT) rc = enter(-1);
             else if(k != K_LEFT && (eq_types_something(k) || field_starts(k) || ((f1->flags & SF_MR) && f_letter(k)))) rc = enter(k);

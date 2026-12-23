@@ -61,6 +61,7 @@
 #define SCI_NF 26           /* fields of a form */
 #define SCI_ROWS 15         /* rows and columns of a form's table */
 #define SCI_COLS 4
+#define SCI_NALG 8          /* SF_ALG fields of a form */
 #define SCI_TXT 28          /* a typed value, with its 0 */
 
 /* -3, -1 ... as units write them; the text of a fraction and a power in a line */
@@ -91,7 +92,8 @@ enum {  SF_POS = 1,         /* more than 0 */
         SF_IN = 2048,       /* only given, never an answer (the volume that a mass was worked out from) */
         SF_CNT = 4096,    /* a number of things: answered as a whole number (up to 7 figures) */
         SF_EXPR = 65536,    /* a calculation or formula as the question prints it (one a form): sci_ex, sci_ex_value */
-        SF_LETTER = 131072 };   /* a row for letter number .on of that formula, shown once it has one; "%c" in its name is the letter */
+        SF_LETTER = 131072,     /* a row for letter number .on of that formula, shown once it has one; "%c" in its name is the letter */
+        SF_ALG = 262144 };      /* algebra as printed, with letters, = < > and commas (SCI_NALG a form): sci_alg */
 
 typedef struct {
     char sym;
@@ -162,6 +164,9 @@ char const *sci_typed(char sym);            /* the field's text as typed (a form
 char const *sci_sum(char sym);              /* what was typed, when it is a calculation (1000-700); else NULL */
 char const *sci_ex(void);                   /* the SF_EXPR field, coded as sci_line's text ("" empty) */
 int sci_letters(char *l);                   /* its letters in their order (l: 8 bytes, as drawn) */
+char const *sci_alg(char sym);              /* an SF_ALG field, coded; "" empty */
+bool sci_ascii(char const *coded, char *out, int size);     /* coded text as cas_parse takes it */
+char const *sci_flat(char const *coded);    /* on one line, for an answer: (a+b)/c (the text stays for 2 calls) */
 bool sci_ex_value(char const *coded, double const *v, double *out);     /* its value with the letters at v (NULL: none); false: none */
 char const *sci_unit(char sym);             /* the unit picked on its row */
 char const *sci_cell(int r, int c);         /* the table's cell as typed ("" empty); a side: "0" or "1" */
@@ -169,9 +174,11 @@ double sci_num(int r, int c);               /* its number, NAN empty */
 void sci_line(char const *fmt, ...);        /* a line of working */
 void sci_check(char const *fmt, ...);       /* a line between the answers and the working: what was counted or left out */
 /* an answer: sf 0: the least significant figures given (2 or more), else that many; -2: 2 decimal places */
+#define SCI_PLAIN -99       /* sf: the value as it is, no 0s at its end (unless the row Accuracy says) */
 void sci_ans(char const *name, double v, char const *unit, int sf);
 void sci_ans_text(char const *name, char const *text);
 bool sci_fail(char const *l1, char const *l2);      /* returns false */
+bool sci_failed(void);                      /* sci_fail was called */
 bool sci_solve_eqs(void);                   /* the form's equations, their lines and answers */
 extern int sci_arg;                         /* the form's .arg */
 /* v to sf significant figures (0: up to 5, no 0s at the end), as working writes it; the text stays for 8 calls */
@@ -183,6 +190,7 @@ void sci_axes(double x0, double x1, double y0, double y1, char const *xn, char c
 void sci_tick(double x, double y);
 void sci_plot(double x0, double y0, double x1, double y1, uint16_t c);
 void sci_dot(double x, double y, uint16_t c);
+void sci_ring(double x, double y, bool full);   /* a circle on a number line, open or filled */
 void sci_note_at(double x, double y, char const *s);
 
 /* --- chemical formulae (sci_mr.c) ----------------------------------------------------- */

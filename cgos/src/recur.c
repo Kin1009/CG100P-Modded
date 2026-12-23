@@ -14,6 +14,7 @@
    sequence (and its sum with Sigma Display), three value columns on show;
    the cell's value in full at the bottom right, as a fraction where a
    fraction went into it. */
+#include "gcse_on.h"
 #include "recur_graph.h"
 #include "theme.h"
 #include "apps.h"
@@ -533,6 +534,12 @@ static void sequence_error(char const *msg)
 
 //--- Setup ------------------------------------------------------------------------
 
+static bool first_by_board;                /* u1 because the board is GCSE (board_first), not chosen */
+static bool no_sequence(void)
+{
+    for(int i = 0; i < RC_NSEQ; i++) if(!m2_empty(rc_seq[i].f) || !m2_empty(rc_seq[i].init[0]) || !m2_empty(rc_seq[i].init[1])) return false;
+    return true;
+}
 static void clear_all(void)
 {
     for(int i = 0; i < RC_NSEQ; i++) {
@@ -622,7 +629,7 @@ static void setup_menu(void)
         case 1: {
             int c = pick_list("Setup > First Term", firsts, 2, rc_first, draw_sequences);
             if(c < 0) continue;
-            if(c != rc_first) { rc_first = c; have_table = false; rg_reset(); }
+            if(c != rc_first) { rc_first = c; first_by_board = false; have_table = false; rg_reset(); }
             /* CG100+ (UX6): the Table starts at the first term (the OS keeps Start 0 and
                the Table says Invalid Setting) */
             if(os_extras && dom_start < rc_first) {
@@ -1281,6 +1288,21 @@ static void rc_offer(void)
     m2_free(e);
 }
 
+/* GCSE's first term is u1, the 4th height is u4: Recursion opens so with that board while nothing is typed in it, and as it was
+   (u0) with the others. A first term the student chose, and one with a sequence typed, stay */
+static void board_first(void)
+{
+    static bool was;
+    bool g = gcse_on();
+    if(g == was) return;
+    was = g;
+    if(!no_sequence() || (g ? rc_first : !first_by_board)) return;
+    first_by_board = g;
+    rc_first = dom_start = g;
+    have_table = false;
+    rg_reset();
+}
+
 os_next_t recur_run(void)
 {
     if(!rc_seq[0].f) {
@@ -1292,6 +1314,7 @@ os_next_t recur_run(void)
         clear_all();
         recur_unpack();
     }
+    board_first();
     vars_app_hook(recur_pack);
     popup_whole_frame = true;
     key_wait_release();
@@ -1383,8 +1406,9 @@ static void recur_pack(void)
         vp_u8(&w, s->on); vp_u8(&w, s->style); vp_u8(&w, s->colour);
         vp_d(&w, rg_webstart[i]);
     }
-    vp_u8(&w, rc_type); vp_u8(&w, rc_first);
-    vp_i32(&w, dom_start); vp_i32(&w, dom_end);
+    bool fb = first_by_board && no_sequence();      /* (not kept: the board may be another one after a restart) */
+    vp_u8(&w, rc_type); vp_u8(&w, fb ? 0 : rc_first);
+    vp_i32(&w, fb && dom_start == 1 ? 0 : dom_start); vp_i32(&w, dom_end);
     for(int i = 0; i < 6; i++) vp_d(&w, win[i]);
     vp_u8(&w, tab && have_table); vp_i32(&w, fsel); vp_i32(&w, scroll);
     vp_i32(&w, trow); vp_i32(&w, tcol); vp_i32(&w, ttop); vp_i32(&w, tleft);

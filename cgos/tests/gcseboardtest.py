@@ -173,6 +173,37 @@ for w, n in (('kc', 'Kc'), ('histogram', 'Histogram')):  # a row picked in the s
         r = run(S_ + word(w) + ['UP'] * (len(l[-1]) - i) + ['EXE'], b)
         check('board %d: search %s, its row opens %s' % (b, w.upper(), n), r['t'][0] == n, j(r))
 
+#--- 3c. words and rows only GCSE wants in tools for everybody (gcse_on.h) ------------------------------------------------
+LESS = ['SHIFT', 'CATALOG'] + word('less') + ['DOWN', 'EXE']
+def search(w, *k): return ['HOME', 'CATALOG'] + word(w) + [x for y in k for x in (y.split() if isinstance(y, str) else y)]
+TWO = search('inequality', 'EXE XTT SQUARE', LESS, '4 9 COMMA XTT', LESS, '2 EXE')
+VEC = search('transf', 'EXE XTT SQUARE COMMA XTT SQUARE PLUS 3 EXE TOOLS EXE')
+COMP = search('graph', 'EXE XTT SQUARE PLUS 5 EXE SQRT XTT RIGHT EXE UP UP TOOLS UP EXE NEXTTAB')
+REC = search('nth', 'DOWN DOWN EXE')
+SUB0, SUB1 = 'u\xe5\xcd', 'u\xe5\xce'
+for n, b in (('AQA', AQA), ('Edexcel', EDX), ('GCSE', GCSE)):
+    g = b == GCSE
+    r = run(TWO, b)
+    check('%s: solve( with two inequalities names %s' % (n, 'the form' if g else 'no form'), ('Both: GCSE Maths > Inequality' in j(r), 'keep where both are true' in j(r)) == (g, not g), j(r))
+    r = run(VEC, b)
+    check('%s: a translation as a column: %s' % (n, 'said' if g else 'not said'), 'by the vector' in j(r) and ('Write it as a column' in j(r)) == g, j(r))
+    r = run(COMP, b)
+    check('%s: Composite says what to do for fg(x): %s' % (n, g), 'gf(x) = g(f(x))' in j(r) and ('swap the two' in j(r)) == g, j(r))
+    r = run(REC, b)
+    check('%s: Recursion starts at %s' % (n, 'u1' if g else 'u0'), (SUB1 in r['t'], SUB0 in r['t']) == (g, not g), [ascii(x) for x in r['t']])
+A0, G0 = run(REC, AQA), run(REC, GCSE)
+OPEN = REC[1:]
+r = run(board(GCSE) + OPEN + ['HOME'] + board(AQA) + OPEN)
+check('Recursion opened with GCSE, then AQA: u0 again', r['img'] == A0['img'], [ascii(x) for x in r['t']])
+r = run(OPEN + ['HOME'] + board(GCSE) + OPEN)
+check('opened with AQA, then GCSE: u1', r['img'] == G0['img'], [ascii(x) for x in r['t']])
+r = run(OPEN + ['EXE', '5', 'EXE', 'HOME'] + board(GCSE) + OPEN)
+check('a sequence typed with AQA keeps its u0', SUB0 in r['t'], [ascii(x) for x in r['t']])
+with tempfile.TemporaryDirectory() as st:
+    run(board(GCSE) + OPEN + ['HOME'], SIM_STORE=st)
+    r = run(board(AQA) + OPEN, SIM_STORE=st)
+    check('... and after a restart with AQA: u0', SUB0 in r['t'] and SUB1 not in r['t'], [ascii(x) for x in r['t']])
+
 #--- 4. its Formulae -----------------------------------------------------------------------------------------------------
 F = 'HOME SQRT DOWN DOWN DOWN DOWN EXE'
 r = run(F, GCSE)

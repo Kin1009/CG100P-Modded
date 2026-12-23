@@ -164,10 +164,11 @@ v200snaptest 52 52
 edxstatstest 74 74
 lettertest 2190 2190
 edxmechtest 132 132
-scitest 2780 2780
+scitest 2800 2800
 edxalgebratest 85 85
 edxcalctest 59 59
 stdformtest 16 16
 v200triangletest 74 74
 gcsestattest 44 44
-gcseboardtest 151 151
+gcseboardtest 167 167
+gcsealgtest 44 44
