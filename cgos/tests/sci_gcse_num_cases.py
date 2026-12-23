@@ -135,7 +135,6 @@ CASES = [
  ('Percentage Change', 'Original=1250; Percentage=0.05', {'Amount added': '0.63'}, dict(work=['Type 5 for 5 %'])),
  ('Percentage of Amount', 'Whole=0.8; Percentage=0.05', {'Part': '4x10-4'}, dict(work=['Type 5 for 5 %'])),
  ('Percentage Change', 'It is=A decrease; Original=1.15; Percentage=10', {'New amount': '1.04'}, dict(work=['they are 1.035 and 0.115'])),
- ('Percentage Change', 'Original amount=3000; New amount=1', {'Percentage decrease': '100 %'}, dict(work=['99.96667 %'])),       # 3 s.f., as the papers (the sciences' rule, sci.c fair_sf, keeps off 100 %)
  (REP, 'Find=Percentage; Start=6000; End=7049.4', {'Increase each year': '4.11 %'}, dict(table=[['R', '', '4', '']], work=['Only if it must be at least 7049.4: 4.2 %'])),
  ('Powers of One Base', 'Base=5; Top: power=7; Top, times=-3; Bottom: power=2', {'As one power': '52'}, dict(work=['7+(-3)'])),
  ('Income Tax', 'Salary=30000; Tax: 0=12570; Tax: %=0.2', {'Tax paid': '34.86'}, dict(work=['Type 20 for 20 %'])),

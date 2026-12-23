@@ -965,7 +965,7 @@ static bool giac_command(char const *s, expr_t *out, int *code)
         ev_reason = why;
         return true;
     }
-    if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
+    if(!cas_init(0, 0, 0)) { *code = EV_MEMORY; ev_reason = "Not enough memory for symbolic maths"; return true; }
     cas_reset();
     cx a = strchr(text, '.') ? 0 : giac_parse(text);
     /* numbers giac kept apart (ifactor: 2^2*3) stay apart: as text, not the one number CG100+ makes of them */
@@ -1119,7 +1119,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     cas_number_ans = number_ans;
     *code = EV_SYNTAX;
     ev_reason = NULL;
-    if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
+    if(!cas_init(0, 0, 0)) { *code = EV_MEMORY; ev_reason = "Not enough memory for symbolic maths"; return true; }
     cas_reset();
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
     cas_chain = op == OP_SOLVE;             /* GCSE: -4<2x+1<=9 */

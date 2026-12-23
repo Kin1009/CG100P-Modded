@@ -3522,7 +3522,7 @@ static bool area_line(int *code)
     cas_work_rows = NULL;
     cas_work_nrows = 0;
     area_bad = 0;
-    if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory"; return true; }
+    if(!cas_init(0, 0, 0)) { *code = EV_MEMORY; ev_reason = "Not enough memory"; return true; }
     cas_reset();
     int mode = ch[X_AREA][3];
     if(mode == 1 && !a[4][0]) { area_bad = 4; *code = EV_SYNTAX; ev_reason = "Fill in Line y="; return true; }
@@ -3563,7 +3563,7 @@ static bool lines_line(int *code)
     cas_work_rows = NULL;
     cas_work_nrows = 0;
     lines_n = 0;
-    if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory"; lines_bad = 0; return true; }
+    if(!cas_init(0, 0, 0)) { *code = EV_MEMORY; ev_reason = "Not enough memory"; lines_bad = 0; return true; }
     cas_reset();
     cx p[2] = { 0, 0 }, l[2] = { 0, 0 };
     for(int i = 0; i < 4; i++) {
