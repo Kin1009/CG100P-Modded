@@ -1565,12 +1565,16 @@ static int typed_choice(char const *o, int k, bool side)
 static bool types(int k) { return is_digit_key(k) || eq_types_something(k) || field_starts(k); }
 
 enum { E_BACK, E_DONE, E_HOME };
+/* DOWN (UP) with nothing below (above) it in the entry ends it and goes there, as in Statistics' lists: 24 DOWN 42 is two numbers.
+   gone: +1, -1; 0: another key ended it */
+static int gone;
 static int enter_formula(char *txt, int first, bool sum)
 {
     int k = first;
     snprintf(fs, sizeof fs, "%s", first >= 0 ? "" : txt);
     fp = (int)strlen(fs);
     typing_f = true;
+    gone = 0;
     int rc = E_BACK;
     while(1) {
         if(k < 0) { draw_form(); dupdate(); k = key_wait(); }
@@ -1584,7 +1588,10 @@ static int enter_formula(char *txt, int first, bool sum)
         else if(k == K_DEL) { if(fp) { memmove(fs + fp - 1, fs + fp, n - fp + 1); fp--; } }
         else if(k == K_LEFT) { if(fp) fp--; }
         else if(k == K_RIGHT) { if(fp < n) fp++; }
-        else if(k == K_UP || k == K_DOWN) { if(fp && isalpha((unsigned char)fs[fp - 1])) fs[fp - 1] ^= 32; }
+        else if(k == K_UP || k == K_DOWN) {
+            if(!fp || !isalpha((unsigned char)fs[fp - 1])) { gone = k == K_DOWN ? 1 : -1; strcpy(txt, fs); rc = E_DONE; break; }
+            fs[fp - 1] ^= 32;
+        }
         else if(c) l2[0] = sci_auto_case(fs, fp, c);
         else if(is_digit_key(k)) l2[0] = k == K_0 ? '0' : k == K_1 ? '1' : k == K_2 ? '2' : k == K_3 ? '3' : k == K_4 ? '4' : k == K_5 ? '5' : k == K_6 ? '6' : k == K_7 ? '7' : k == K_8 ? '8' : '9';
         else if(k == K_LPAR) l2[0] = '(';
@@ -1600,6 +1607,13 @@ static int enter_formula(char *txt, int first, bool sum)
     return rc;
 }
 
+static bool leaves(int k, cursor_t *c)
+{
+    gone = 0;
+    if((k != K_DOWN && k != K_UP) || keypad_mod() || (k == K_DOWN ? m2_down(c) : m2_up(c))) return false;
+    gone = k == K_DOWN ? 1 : -1;
+    return true;
+}
 static int enter_number(char *txt, double *v, uint8_t *sf, int first)
 {
     expr_t *e = m2_new(NULL, 0, false);
@@ -1631,7 +1645,7 @@ static int enter_number(char *txt, double *v, uint8_t *sf, int first)
         if(k == K_HOME) { rc = E_HOME; break; }
         if(k == K_BACK) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        if(k != K_EXE && k != K_OK) {
+        if(k != K_EXE && k != K_OK && !leaves(k, &c)) {
             /* the box of the x10 key takes digits only and drops the rest (as the OS does): 5x10^3 x 2 became 5x10^32.
                In a form the next sign leaves the box, and what can't follow is said */
             bool plain = !keypad_mod(), other = !plain || !(is_digit_key(k) || (k == K_MINUS && !c.pos));
@@ -1715,24 +1729,8 @@ static int enter(int first)
 
 //--- A form --------------------------------------------------------------------------------------------------
 
-static bool execute(void)
+static void drop_row(int r)                 /* an empty row of a list: the ones below move up */
 {
-    int at = -1;
-    out_clear();
-    items();
-    load();
-    sci_arg = F->arg;
-    bool ok = check_given(&at) && (F->calc ? F->calc() : sci_solve_eqs()) && !failed;
-    if(ok && !nans) ok = sci_fail("Not enough values", "Fill in one more value");
-    if(ok) { checks(); rows_build(); return true; }
-    for(int k = 0; k < nit; k++) if(at >= 0 && it[k].t == I_FIELD && it[k].i == at) line = k;
-    eq_error(fail1, fail2[0] ? fail2 : NULL, draw_form);
-    return false;
-}
-
-static void drop_row(int r)                 /* an emptied row of a list: the ones below move up */
-{
-    if(F->grid->names || row_filled(r)) return;
     for(; r < F->grid->rows - 1; r++) {
         memcpy(S->cell[r], S->cell[r + 1], sizeof S->cell[0]);
         memcpy(S->cv[r], S->cv[r + 1], sizeof S->cv[0]);
@@ -1741,6 +1739,37 @@ static void drop_row(int r)                 /* an emptied row of a list: the one
     memset(S->cell[r], 0, sizeof S->cell[0]);
     memset(S->csf[r], 0, sizeof S->csf[0]);
     for(int c = 0; c < SCI_COLS; c++) S->cv[r][c] = NAN;
+}
+/* an emptied row stays while the cursor is on it (a value typed there replaces the old one, and the next is not lost),
+   and closes up when the cursor leaves it (leave: before the form is worked out, wherever the cursor is) */
+static void close_up(bool leave)
+{
+    items();
+    if(!F->grid || F->grid->names) return;
+    for(int r = grid_rows() - 1; r >= 0; r--) {
+        bool any = r == grid_rows() - 1 || (it[line].t == I_GRID && it[line].i == r && !leave);
+        for(int c = 0; c < F->grid->cols; c++) any |= F->grid->kind[c] != 's' && S->cell[r][c][0];      /* (a column not shown now too) */
+        if(any) continue;
+        drop_row(r);
+        if(line > r + 1) line--;
+    }
+    if(grid_rows() < F->grid->rows) memset(S->cell[grid_rows()], 0, sizeof S->cell[0]);      /* (its side) */
+    items();
+}
+
+static bool execute(void)
+{
+    int at = -1;
+    out_clear();
+    close_up(true);
+    load();
+    sci_arg = F->arg;
+    bool ok = check_given(&at) && (F->calc ? F->calc() : sci_solve_eqs()) && !failed;
+    if(ok && !nans) ok = sci_fail("Not enough values", "Fill in one more value");
+    if(ok) { checks(); rows_build(); return true; }
+    for(int k = 0; k < nit; k++) if(at >= 0 && it[k].t == I_FIELD && it[k].i == at) line = k;
+    eq_error(fail1, fail2[0] ? fail2 : NULL, draw_form);
+    return false;
 }
 
 static bool tools(bool result)              /* true: HOME */
@@ -1766,11 +1795,15 @@ static bool tools(bool result)              /* true: HOME */
 
 static int first_col(void) { int c = 0; while(c < grid_cols() - 1 && F->grid->kind[c] == 's') c++; return c; }
 /* the cell after the one just typed */
+static bool table_full(void) { return F->grid && !F->grid->names && row_filled(F->grid->rows - 1); }
+/* past the last row of a full table: Execute, where another value is refused (it went into the first field) */
+static void past_table(void) { if(it[line].t != I_GRID && table_full()) line = nit - 1; }
 static void next_cell(void)
 {
     if(col < grid_cols() - 1) { col++; return; }
     col = first_col();
     line++;
+    past_table();
 }
 
 static int left_line, left_col;            /* where HOME left a form, and that it showed its result (database.h, db_resume) */
@@ -1805,6 +1838,7 @@ static bool run_form(sci_form_t const *f)
     key_wait_release();
     while(1) {
         if(F->grid && col >= grid_cols()) col = first_col();
+        if(!result) close_up(false);
         if(result) draw_result(); else draw_form();
         dupdate();
         int k = key_wait();
@@ -1824,7 +1858,10 @@ static bool run_form(sci_form_t const *f)
         else if(k == K_PGDOWN) line = line + 5 < nit ? line + 5 : nit - 1;
         else if(k == K_PGUP) line = line - 5 > first ? line - 5 : first;
         else if(k == K_NEXTTAB) result = execute();
-        else if(t == I_EXEC) { if(k == K_EXE || k == K_OK) result = execute(); }
+        else if(t == I_EXEC) {
+            if(k == K_EXE || k == K_OK) result = execute();
+            else if(types(k) && table_full()) eq_error("The table is full", "It has no more rows", draw_form);
+        }
         else if(t == I_ACC || opt) {
             char const *o = opt ? F->f[i].opts : acc_opts;
             int n = nopts(o), now = opt ? (int)S->v[i] : S->acc;
@@ -1857,8 +1894,8 @@ static bool run_form(sci_form_t const *f)
                 c[0] = (c[0] ? c[0] : prev) == '0' ? '1' : '0';
                 c[1] = 0;
             }
-            else if(k == K_EXE) { if(!F->grid->names && !row_filled(i)) { while(it[line].t == I_GRID) line++; } else next_cell(); }
-            else if(k == K_DEL || k == K_AC) { if(!side) { S->cell[i][col][0] = 0; S->cv[i][col] = NAN; S->csf[i][col] = 0; drop_row(i); } }
+            else if(k == K_EXE) { if(!F->grid->names && !row_filled(i) && i == grid_rows() - 1) { while(it[line].t == I_GRID) line++; } else next_cell(); }
+            else if(k == K_DEL || k == K_AC) { if(!side) { S->cell[i][col][0] = 0; S->cv[i][col] = NAN; S->csf[i][col] = 0; } }
             else if(side) {
                 int r = types(k) ? typed_choice(F->grid->sides, k, true) : -1;
                 if(r >= 0) { S->cell[i][col][0] = (char)('0' + r); S->cell[i][col][1] = 0; }
@@ -1867,7 +1904,7 @@ static bool run_form(sci_form_t const *f)
             else if(k == K_OK) rc = enter(-1);
             else if(text ? letter || is_digit_key(k) || k == K_LPAR : eq_types_something(k) || field_starts(k)) rc = enter(k);
             if(rc == E_HOME) { home = true; break; }
-            if(rc == E_DONE) { items(); next_cell(); }
+            if(rc == E_DONE) { items(); if(!gone) next_cell(); else if(line + gone >= first) { line += gone; past_table(); } }
         }
         else {
             sci_field_t const *f1 = &F->f[i];
@@ -1879,7 +1916,7 @@ static bool run_form(sci_form_t const *f)
             else if(k == K_OK || k == K_RIGHT) rc = enter(-1);
             else if(k != K_LEFT && (eq_types_something(k) || field_starts(k) || ((f1->flags & SF_MR) && f_letter(k)))) rc = enter(k);
             if(rc == E_HOME) { home = true; break; }
-            if(rc == E_DONE) line++;
+            if(rc == E_DONE) line += !gone ? 1 : line + gone >= first ? gone : 0;
         }
     }
     rows_free();
