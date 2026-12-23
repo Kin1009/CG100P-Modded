@@ -580,11 +580,13 @@ static form_t const sforms[XS_N] = {
         { "Chord=", F_NUM, D_NONE, 1, NULL, "" },
         { "Perimeter=", F_NUM, D_NONE, 1, "Perimeter: the sector's", "" },
         ACCROW } },
-    [XS_DE] = { "Differential Equation", "Differential Equation", 4, (field_t const[]){
+    [XS_DE] = { "Differential Equation", "Differential Equation", 6, (field_t const[]){
         { "Rate:", F_CHOICE, D_NONE, 0, "Rate: the question's d?/d?", XS_DE_RATES },
         { "dy/dx=", F_EXPR, D_NONE, 0, "Its other side, in the same\nletters (ALPHA for each)", NULL },
         { "When x=", F_NUM, D_NONE, 1, "The start values given\n(empty: the answer has +c)", "(empty: +c)" },
-        { "y=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" } } },
+        { "y=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" },
+        { "y when x=", F_NUM, D_NONE, 1, "Then, if asked: a value from the\nanswer", "(if asked)" },
+        { "x when y=", F_NUM, D_NONE, 1, NULL, "(if asked)" } } },
     [XS_RATES] = { "Connected Rates of Change", "Connected Rates", 4, (field_t const[]){
         { "y=", F_EXPR, D_NONE, 0, "y in terms of x: V=4" DIV "3" PI "r" CUBE "\nis y=4" DIV "3" PI "x" CUBE " (y is V, x is r)", NULL },
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the rate the question\ngives", "dy/dt|dx/dt" },
@@ -592,7 +594,7 @@ static form_t const sforms[XS_N] = {
         { "At x=", F_NUM, D_NONE, 1, "At x: the moment asked\n(empty: in terms of x)", "(empty: in terms of x)" } } },
     [XS_MODEL] = { "Exponential Model", "Exponential Model", 13, (field_t const[]){
         { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes\nit (P=Ae^(kt): y is P, x is t)", "y=Ae^(kx)|y=ab^x|y=ax^n|y=c+Ae^(-kx)" },
-        { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept|Half-life|Time to double" },
+        { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept|Half-life|Time to double|Start and % change" },
         { "Logs:", F_CHOICE, D_NONE, 0, "Logs: ln, or log (base 10)", "ln|log" },
         { "x" S1 "=", F_NUM, D_NONE, 1, "Two points (x, y) on the model", "(Two points)" },
         { "y" S1 "=", F_NUM, D_NONE, 1, NULL, "(Two points)" },
@@ -720,7 +722,7 @@ static form_t const sforms[XS_N] = {
         { "Roots:", F_CHOICE, D_NONE, 0, "Roots: what the question says", "Two different real roots|Equal roots (touches)|No real roots (never meets)|Real roots|Two positive roots" } } },
     [XS_PROOF] = { "Proof, Counter Example", "Proof", 6, (field_t const[]){
         { "Expression=", F_EXPR, D_NONE, 1, "The expression in the statement,\ne.g. n" SQ "+n, or a" DIV "b+b" DIV "a", "(for My own)" },
-        { "Is:", F_CHOICE, D_NONE, 0, "Is: what the statement says it\nis", "even|odd|a multiple of|more than|at least|less than|at most" },
+        { "Is:", F_CHOICE, D_NONE, 0, "Is: what the statement says it\nis", "even|odd|a multiple of|more than|at least|less than|at most|never ending in" },
         { "Number=", F_EXPR, D_NONE, 1, "Number: a multiple of, or more\nthan, what", "(if asked)" },
         { "Letters:", F_CHOICE, D_NONE, 0, "Letters: what the question says\nthey are", "Any whole numbers|Odd|Even|One odd, one even|Consecutive|Prime|Positive|Any real numbers" },
         { "Do:", F_CHOICE, D_NONE, 0, NULL, "Prove it|Counter example|Prove by contradiction" },
@@ -744,6 +746,32 @@ static form_t const sforms[XS_N] = {
         { "Time=", F_NUM, D_NONE, 1, "Time: how long it moves\n(empty: in terms of t)", "(empty: t)" },
         { "End=", F_EXPR, D_NONE, 1, "End: its position vector after\nthe time", "(empty: found)" },
         { "Later velocity=", F_EXPR, D_NONE, 1, "Later velocity: after the time;\nno time: the angle between the\ntwo directions", "(if given)" } } },
+    [XS_STRINGS] = { "Hanging from Two Strings", "Two Strings", 9, (field_t const[]){
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: what the question says of\nthe strings", "Angles to the horizontal|Angles to the vertical|Lengths and depth" },
+        { "String 1:", F_NUM, D_NONE, 0, "String 1, 2: the angle or the\nlength of each", NULL },
+        { "String 2:", F_NUM, D_NONE, 0, NULL, NULL },
+        { "Depth=", F_NUM, D_NONE, 1, "Depth: how far below the ceiling\n(for Lengths)", "(for Lengths)" },
+        { "Mass=", F_NUM, D_NONE, 1, "One of these four, if given:\nthe others are found. 2g: type\nit as printed", "kg" },
+        { "Weight=", F_NUM, D_NONE, 1, NULL, "N" },
+        { "T" S1 "=", F_EXPR, D_NONE, 1, "T" S1 ", T" S2 ": the tensions", "N" },
+        { "T" S2 "=", F_EXPR, D_NONE, 1, NULL, "N" },
+        ACCROW } },
+    [XS_LOGS] = { "Equation with Logs", "Log Equation", 2, (field_t const[]){
+        { "Equation:", F_EQ, D_NONE, 0, "Equation: as printed, its logs\nall of one base", NULL },
+        { "Find=", F_EXPR, D_NONE, 1, "Find: the letter wanted, if there\nare two (empty: x)", "(empty: x)" } } },
+    [XS_SHAPE] = { "Points: Parallel, Which Shape?", "Points and Shapes", 5, (field_t const[]){
+        { "A=", F_EXPR, D_NONE, 0, "Position vectors as printed:\ni+2j-k, or (1,2,-1)", NULL },
+        { "B=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "C=", F_EXPR, D_NONE, 1, "A, B, C: are they in one line?", "(empty: none)" },
+        { "D=", F_EXPR, D_NONE, 1, "A, B, C, D: parallelogram,\nrhombus, trapezium?", "(empty: none)" },
+        { "AB parallel to=", F_EXPR, D_NONE, 1, "A direction: is AB parallel to\nit? A letter in A or B is found", "(empty)" } } },
+    [XS_TRANS] = { "Transformations of a Graph", "Transformations", 6, (field_t const[]){
+        { "f(x)=", F_EXPR, D_NONE, 1, "f(x): the old curve, if printed", "(if given)" },
+        { "a=", F_NUM, D_NONE, 1, "The numbers in the new curve,\ny=af(bx+c)+d", "(empty: 1)" },
+        { "b=", F_NUM, D_NONE, 1, NULL, "(empty: 1)" },
+        { "c=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "d=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
+        { "Point=", F_EXPR, D_NONE, 1, "Point: one on the old curve,\ne.g. (2,5): where does it go?", "(if asked)" } } },
     [XS_FACTOR] = { "Factor Theorem", "Factor Theorem", 3, (field_t const[]){
         { "p(x)=", F_EXPR, D_NONE, 0, "p(x): as printed, with its\nletters, e.g. x" CUBE "-7x+k", NULL },
         { "Factor=", F_EXPR, D_NONE, 0, "Factor: the one the question\nnames, e.g. x-3 or 2x+1", NULL },
