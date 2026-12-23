@@ -20,10 +20,31 @@ the question or the screen, type the values as printed. A step that needs maths 
 - Every part before and after (grey: nothing on the screen to show): [June 2023](../shots/v110maths2/june2023-before-after.png),
   [June 2022](../shots/v110maths2/june2022-before-after.png), [specimen](../shots/v110maths2/specimen-before-after.png).
 
+### The question types that lose most marks
+
+The ranking of lost marks names three example parts for each type. The top eight types were played on theirs: 24 parts, 141 marks, from
+19 papers: **121 marks**. This is not a novice's score. Some of the fixes were made from these very parts, and the keys were chosen
+knowing the forms, some after a wrong try. It says what the tools can give, not what a student would find.
+
+| Type | Marks | Missing |
+|---|---|---|
+| Connected particles | 14 of 21 | 7357/2 Jun19 Q17a: a formula for T with every value a letter (7) |
+| Exponential model | 7 of 14 | 7357/2 Jun18 Q9c(i): the time when a rate falls to a value (6); hours turned into days (1) |
+| Circle | 8 of 12 | 7356/1 Jun23 Q11b(ii): the triangle's corners must be found first (3); a sketch (1) |
+| Variable acceleration | 17 of 17 | |
+| Stationary points | 14 of 15 | 7357/1 Jun19 Q13: the line "e to a power is never 0" (1) |
+| Implicit curve | 22 of 23 | 7357/1 practice set 2 Q7: that dy/dx has a value at both points (1) |
+| Largest or smallest | 23 of 23 | |
+| Proof about numbers | 16 of 16 | |
+
+Playing them showed four things, now fixed: "final digit" found nothing and Proof had no "always ending in"; a curve with a letter in its
+dy/dx said "Syntax ERROR"; the common ratio was not given; "largest rectangle circle" opened Circle.
+
 ## 2. What changed
 
 New screens: [new-forms.png](../shots/v110maths2/new-forms.png). In Dark and Full Screen:
 [themes-fullscreen.png](../shots/v110maths2/themes-fullscreen.png).
+The last additions, in Light, Dark and Full Screen: [more-forms.png](../shots/v110maths2/more-forms.png).
 
 ### Wrong answers, now right
 
@@ -31,6 +52,7 @@ New screens: [new-forms.png](../shots/v110maths2/new-forms.png). In Dark and Ful
 |---|---|
 | Area Between with sin, cos or tan and the setting in degrees mixed degrees with radians: sin x gave Area=15+cos(360) | Integrals of sin, cos and tan are in radians, and the Result says so |
 | Stationary Points for 2x cos 3x+(3x²-4)sin 3x turned x into degrees, so the points were wrong | Radians when x is also outside the sin and cos |
+| Implicit Curve for x²+y²=kx said "Syntax ERROR" | dy/dx in terms of k; k from a point; without one it asks for the point's x or y |
 | Moments with a load of M kg on a rod that balances said R₁=21m and never found M | M is found when it can be: 21 kg |
 | Constant Acceleration in letters showed "1s=..." | "s=..." |
 
@@ -41,7 +63,7 @@ New screens: [new-forms.png](../shots/v110maths2/new-forms.png). In Dark and Ful
 | Velocity-Time Graph | accelerations, areas above and below the axis, distance and displacement, back at the start |
 | Function f(x) | composite, domain, range, inverse |
 | Discriminant | a letter from how many roots there are |
-| Proof | even, odd, a multiple of; every last digit; a counter example; contradiction; the standard proofs; the difference of two squares |
+| Proof | even, odd, a multiple of; never or always ending in a digit, for primes too; a counter example; contradiction; the standard proofs; the difference of two squares |
 | Given Integrals | an integral from two others |
 | Factor Theorem | letters in p(x), and why there is only one real root |
 | Motion with i and j | position, speed, bearing, the angle between two paths |
@@ -59,7 +81,7 @@ New screens: [new-forms.png](../shots/v110maths2/new-forms.png). In Dark and Ful
 | Constant Acceleration | letters: u to 3u under g gives t=2u/g, s=4u²/g; a=(v-u)/t |
 | Projectile | landing above or below the start; from where and when it lands; the speed at a height; someone running to catch it |
 | Variable Acceleration | a letter from a known v; \|v\| and \|a\| in terms of t; when the i or j part of s is a number, and where it is then |
-| Sequence | three terms with a letter, arithmetic or geometric; "no value of q" as a contradiction |
+| Sequence | three terms with a letter, arithmetic or geometric, and their difference or ratio; "no value of q" as a contradiction |
 | Exponential Model | half-life, time to double, a start and a % change |
 | Largest or Smallest | answers in terms of R or P; a cylinder in a hemisphere or a sphere |
 | Stationary Points | why dy/dx is never 0; letters found from conditions; dy/dx collected, (9x²-10)cos 3x; cot 3x at an inflection |
@@ -75,23 +97,25 @@ New screens: [new-forms.png](../shots/v110maths2/new-forms.png). In Dark and Ful
 ### Finding the tool
 
 The questions' own words lead to these: "two strings tension", "parallel paths", "last digit", "increasing percent each day", "newton raphson
-fails", "cartesian equation", "consecutive terms", 28 of them tested. "Differentiate" opened Differential Equation; it now opens
-Stationary Points. Further Maths rows stay below the A-level ones.
+fails", "cartesian equation", "consecutive terms", "final digit", 30 of them tested. "Differentiate" opened Differential Equation; it now
+opens Stationary Points. "Set of values of k" opens Discriminant, "set of values of x" opens solve( . Further Maths rows stay below the
+A-level ones.
 
 ## 3. How it was checked
 
-- **v110maths2test** (new, 108 checks): parts of all three papers, and other questions of the same types, replayed from HOME against the
-  mark scheme's answers and lines; 28 searches; + off shows none of it. On main's build 10 of the first 107 pass.
-- Answers come from the mark schemes. For questions that are not from a paper, SymPy: 22 answers compared, all equal (letters, roots and fractions exactly).
-- The final frame of every part of the three papers was looked at, before and after. After main was merged in, all 117 were replayed: 116
-  are the same pixel for pixel, the other is the new Newton-Raphson message.
+- **v110maths2test** (new, 119 checks): parts of all three papers, and other questions of the same types, replayed from HOME against the
+  mark scheme's answers and lines; 30 searches; + off shows none of it. Before this branch 10 of the first 107 passed.
+- Answers come from the mark schemes. For questions that are not from a paper, and the last additions, SymPy: 31 answers compared, all equal
+  (letters, roots and fractions exactly).
+- The final frame of every part of the three papers was looked at, before and after. After main was merged in, all 117 were replayed with the
+  same keys: 115 are the same pixel for pixel. The others are the new Newton-Raphson message, and "set of values of x", which opens
+  solve( instead of fnrange(.
 - Two new types were looked at in all 24 themes, four in Full Screen.
-- `tests/run.sh`: every suite at baseline, on the final build with main merged in. v1giactest hit its emulator's time limit while
-  all the suites ran at once, and passed 52 of 52 through run.sh on its own.
-- costtest: the same as main's build key for key: 579 keys, 0.1% more in all, no key more than 2.3% slower. (Its stored baseline is
-  old: main itself is over it on 173 keys, this branch on 172.)
-- `./build.sh cgos`: 0 errors, no new warnings from this branch's code. CGOS.g3a is 3,004,724 bytes (limit 3,145,728). It was 2,637,296 before this branch and the
-  Further mechanics branch; before that one was merged in, this branch alone made it 2,821,588. The giac, codemap and hwbig builds pass too.
+- `tests/run.sh` on the final build, with main (Further mechanics and Paper 3) merged in: ALL AT BASELINE.
+- costtest against main's build, 579 keys: 0.4% more in all, the worst key 5.8% (its limit is 15%). Its stored baseline is old: main
+  itself is over it on 172 keys, and so is this branch.
+- `./build.sh cgos`: 0 errors, no new warnings from this branch's code. CGOS.g3a is 3,068,060 bytes (limit
+  3,145,728, so 77,668 left); main's is 2,926,188. The giac, codemap and hwbig builds pass too.
 
 ### Screens and tests changed in other suites
 
@@ -117,6 +141,17 @@ No test was dropped and every suite has as many checks as before or more.
   from branch v110fmmech (now on main), which met the same problem, are picked onto this branch (HOME draws one lit cell, not all 22, before its first
   frame; the forms' and the search's text is no longer packed). Now: HOME is there 785 ms after ON and a 7 pressed at
   750 ms is typed (measured before the Further mechanics types were merged in; the suites pass after it too).
+
+- **Casio's own cold start** moves with the length of CGOS.g3a alone: at 3,068,724 bytes it took 2160 ms in the emulator (limit 2155), and so
+  did main's file with zeros added to that length. The limit was left alone; 700 bytes of repeated code came out, and it is 2150 ms. A
+  later branch can land on such a length again.
+
+### Merging with the Paper 3 and Further mechanics branches
+
+- A point outside a circle: Paper 3's version (length of the tangents and the angle between them) replaced this branch's.
+- Implicit Curve has both papers' additions: a letter in the curve, and only x or only y given.
+- "Model" with "assumption", "explain" or "realistic" opens Assumptions, Comments; "intersect" no longer opens Discriminant.
+- Two key lists in v110maths3test have one more UP (Circle has a "Line" row), and v110auditmaths counts Further rows from the new place.
 
 ## 4. What still loses marks, ranked
 
