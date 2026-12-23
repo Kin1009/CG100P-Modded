@@ -9,7 +9,7 @@ import glob, importlib, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sciplay
-from sciplay import path, play, plain, sim, LET
+from sciplay import form, path, play, plain, sim, LET
 VERB = '-v' in sys.argv
 only = [a for a in sys.argv[1:] if a != '-v']
 passed = total = 0
@@ -84,6 +84,12 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
         f = forms[('Chemistry', 'Kc')]
         for k in (path(f)[:5], path(f)[:-1], path(f), path(f) + ['DOWN', '2', 'EXE']):
             check('HOME and Database again: where it was (%d keys)' % len(k), sim(k)[0].stdout == sim(k + ['HOME', 'SQRT'])[0].stdout)
+        # a digit that names no choice, a point, a digit on a Side: said, or done; never ignored
+        for n, down, k, ok in (('Rate Equation', 3, '5', True), ('Rate Equation', 3, 'DOT', True), ('Rate Equation', 3, '2', False), ('Titration', 3, '3', True), ('Titration', 3, '2', False), ('Rate Equation', 8, '9', True)):
+            log = plain(sim(path(form(n)) + ['DOWN'] * down + [k])[1])
+            check('%s: %s typed on row %d %s' % (n, k, down + 1, 'is refused' if ok else 'picks'), ('not a choice' in log[log.rfind('\nKEY '):]) == ok)
+        side = path(form('Hess: Formation Data')) + ['LEFT']
+        check('Hess: 2 typed on Side is Product', sim(side + ['2'])[0].stdout == sim(side + ['OK'])[0].stdout)
         check('+ off: Database has its two rows only', a == b and len(a) > 1000)
         # the tables, and every form's picture in Light and OLED has nothing past the screen's edge (sim's own clip test is v103themetest's)
         for (s, n), f in forms.items():
