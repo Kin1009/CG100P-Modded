@@ -2298,7 +2298,7 @@ static char const *sci_name(int i, char const **keys)
 {
     static char t[48];
     sci_subject_t const *sb = NULL;
-    sci_form_t const *f = i < sci_count() ? sci_form(i, &sb) : NULL;
+    sci_row_t const *f = i < sci_count() ? sci_form(i, &sb) : NULL;
     if(!f) sb = sci_subject(i - sci_count());
     if(keys) { *keys = f ? f->keys : ""; return f ? f->name : sb->name; }
     snprintf(t, sizeof t, "%s  %s", f ? f->name : sb->name, f ? sb->name : "Database");

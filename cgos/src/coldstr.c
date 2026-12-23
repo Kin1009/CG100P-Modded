@@ -4,6 +4,8 @@
    optimised so too. Nothing before that reads a literal of theirs; this file and inflate.c are not among them. (In the simulator and the giac build the text is as is.) */
 #include "inflate.h"
 #include "coldstr.h"
+#include <stdlib.h>
+#include <string.h>
 
 #ifdef CG_COLD
 __attribute__((constructor))
@@ -22,9 +24,48 @@ int cold_unpack(void)
 #endif
 }
 
-#ifdef CG_COLD
-void late_unpack(late_t const *p)
+#if defined CG_COLD || defined CG_LATE_TEST
+static late_t const *there, *at_work;       /* of the packs that share the area: the one in it, the one whose code runs */
+#ifdef CG_LATE_TEST
+void late_unpack(late_t const *p, late_t const *over);      /* (tests/latetest.py) */
+#else
+static void late_unpack(late_t const *p, late_t const *over)
 {
-    if(!*p->done) *p->done = zinflate_late(p->ram, p->len, p->z, p->zlen) == p->len;     /* (coldlink.py checked the stream) */
+    if(over) *over->done = 0;
+    *p->done = zinflate_late(p->ram, p->len, p->z, p->zlen) == p->len;      /* (coldlink.py checked the stream) */
+}
+uint8_t *late_copy(late_t const *p)
+{
+    uint8_t *m = malloc((size_t)p->len);
+    if(m) zinflate_late(m, p->len, p->z, p->zlen);
+    return m;
+}
+#endif
+static void late_put(late_t const *p)
+{
+    late_t const *over = p->share && there != p ? there : NULL;
+    if(p->share) there = p;
+    if(!*p->done) late_unpack(p, over);
+}
+late_t const *late_enter(late_t const *p)
+{
+    late_t const *was = at_work;
+    if(!p) return was;
+    if(p->share) at_work = p;
+    late_put(p);
+    return was;
+}
+void late_leave(late_t const **was)
+{
+    at_work = *was;
+    if(at_work) late_put(at_work);
+}
+char const *late_text(char const *s)
+{
+    static char t[8][64];
+    static int k;
+    k = (k + 1) & 7;
+    strncpy(t[k], s, sizeof t[0] - 1);
+    return t[k];
 }
 #endif
