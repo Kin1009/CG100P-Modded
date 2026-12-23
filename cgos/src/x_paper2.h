@@ -531,10 +531,16 @@ static bool two_positive(cx const *c, cx d, int u)
         if(!ok) continue;
         char s[40];
         if(!n) { answer_text(plab("Always")); return true; }
-        if(i && i < n) snprintf(s, sizeof s, R0 " < %c < " R1, 'a' + u); else snprintf(s, sizeof s, "%c %s " R0, 'a' + u, i ? ">" : "<");
         any = true;
-        fw(s, p[i ? i - 1 : 0], p[i < n ? i : n - 1]);
-        fa(plab(""), s, p[i ? i - 1 : 0], p[i < n ? i : n - 1]);
+        if(!i || i == n) {
+            cx r = c_rel(i ? R_GT : R_LT, c_sym(u), p[i ? n - 1 : 0]);
+            fw(R0, r);
+            S->value(plab(""), r);
+            continue;
+        }
+        snprintf(s, sizeof s, R0 " < %c < " R1, 'a' + u);
+        fw(s, p[i - 1], p[i]);
+        fa(plab(""), s, p[i - 1], p[i]);
     }
     if(!any) { answer_text(plab("Never")); line("No value makes all three true", false); }
     return true;
