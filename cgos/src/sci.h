@@ -26,6 +26,8 @@
    An unknown that is in an equation twice is not solved for: write a second equation, or a calc.
    Choices: .opts = "First|Second" (their number is the value). .when/.on: the row shows while choice .when is on one of the
    options in the bit mask .on; a hidden row counts as its .def.
+   A number that the question must give (a ratio) starts empty with SF_ASK. A start the student may not notice has a .say.
+   A value typed that no answer used is listed ("Not used"); a calc uses one by reading it with sci_v.
    Starting values: SF_DEF with .def (a constant or a usual ratio: SF_EXACT, not counted in the significant figures);
    SF_SOFT with .def and .ph: left empty it counts as .def ("(empty: none)"), used last, never an answer.
 
@@ -80,6 +82,7 @@ enum {  SF_POS = 1,         /* more than 0 */
         SF_DP2 = 256,       /* answered to 2 decimal places (pH) */
         SF_WHOLE = 512,     /* a whole number */
         SF_HIDE = 1024,     /* never on the form: a step of the working */
+        SF_ASK = 16384,     /* a number from the question's equation: no answer until it is filled in, nothing is assumed */
         SF_IN = 2048 };     /* only given, never an answer (the volume that a mass was worked out from) */
 
 typedef struct {
@@ -92,6 +95,8 @@ typedef struct {
     char const *opts;               /* a choice: "One|Two" */
     char const *ph;                 /* grey, while it is empty */
     char when; uint8_t on;
+    char const *say;                /* said by the answer when the value was used: "Readings counted: %s" */
+    float lo, hi;                   /* what is usual, in the equations' unit: outside it "Check the unit" (both 0: anything) */
 } sci_field_t;
 
 /* a table's column: 'n' a measured number, 'x' an exact number (a count), 'f' a formula, 's' one of two sides (names
@@ -140,6 +145,7 @@ char const *sci_unit(char sym);             /* the unit picked on its row */
 char const *sci_cell(int r, int c);         /* the table's cell as typed ("" empty); a side: "0" or "1" */
 double sci_num(int r, int c);               /* its number, NAN empty */
 void sci_line(char const *fmt, ...);        /* a line of working */
+void sci_check(char const *fmt, ...);       /* a line between the answers and the working: what was counted or left out */
 /* an answer: sf 0: the least significant figures given (2 or more), else that many; -2: 2 decimal places */
 void sci_ans(char const *name, double v, char const *unit, int sf);
 void sci_ans_text(char const *name, char const *text);

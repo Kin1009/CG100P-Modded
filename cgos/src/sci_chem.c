@@ -9,7 +9,8 @@
 #include <string.h>
 
 #define N_(x) (int)(sizeof x / sizeof *x)
-#define RATIO SF_DEF | SF_EXACT | SF_POS
+#define RATIO SF_EXACT | SF_POS | SF_ASK      /* a number of the question's equation */
+#define IONS SF_DEF | SF_EXACT | SF_POS       /* H+ in an acid: starts at 1, and the result says so */
 #define H_ "[H\xe5\xcb]"
 #define OH_ "[OH\xe5\xcc]"
 
@@ -34,25 +35,25 @@ static sci_field_t const moles_f[] = {
     { 'm', "Mass", "m", SU_MASS, SF_POS },
     { 'M', "Mr (or a formula)", "Mr", NULL, SF_POS | SF_MR },
     { 'n', "Moles", "n", SU_MOL, SF_POS },
-    { 'c', "Concentration", "c", SU_CONC, SF_POS },
+    { 'c', "Concentration", "c", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'V', "Volume of solution", "V", SU_VOL, SF_POS },
     { 'g', "Conc. in g dm" S_3, "conc.", SU_GDM, SF_POS },
     { 'P', "Number of particles", "N", NULL, SF_POS },
-    { 'L', "Avogadro constant", "L", U_L, SF_DEF | SF_EXACT | SF_POS, .def = 6.022e23 },
+    { 'L', "Avogadro constant", "L", U_L, SF_DEF | SF_EXACT | SF_POS, .def = 6.022e23, .lo = 6e23, .hi = 6.1e23 },
 };
 static char const *const moles_e[] = { "n=m/M", "n=c*V", "n=P/L", "g=c*M", "g=m/V", 0 };
 
 static sci_field_t const gas_f[] = {
-    { 'p', "Pressure", "p", SU_PRES, SF_POS, 1 },
-    { 'V', "Volume of gas", "V", SU_M3, SF_POS, 1 },
-    { 'T', "Temperature", "T", SU_TEMP, SF_POS, 0 },
+    { 'p', "Pressure", "p", SU_PRES, SF_POS, 1, .lo = 1000, .hi = 1e9 },
+    { 'V', "Volume of gas", "V", SU_M3, SF_POS, 1, .lo = 1e-7, .hi = 100 },
+    { 'T', "Temperature", "T", SU_TEMP, SF_POS, 0, .lo = 150, .hi = 6000 },
     { 'n', "Moles of gas", "n", SU_MOL, SF_POS },
     { 'm', "Mass of gas", "m", SU_MASS, SF_POS },
     { 'M', "Mr of gas", "Mr", NULL, SF_POS | SF_MR },
-    { 'R', "Gas constant R", "R", U_R, SF_DEF | SF_EXACT | SF_POS, .def = 8.31 },
+    { 'R', "Gas constant R", "R", U_R, SF_DEF | SF_EXACT | SF_POS, .def = 8.31, .lo = 8, .hi = 9 },
     { 'X', "Another substance", NULL, NULL, 0, .opts = "No|Yes: by the equation" },
-    { 'a', "Gas in equation", "gas", NULL, RATIO, .def = 1, .when = 'X', .on = 2 },
-    { 'b', "Other in equation", "other", NULL, RATIO, .def = 1, .when = 'X', .on = 2 },
+    { 'a', "Gas in equation", "gas", NULL, RATIO, .ph = "(1, 2, 3...)", .when = 'X', .on = 2 },
+    { 'b', "Other in equation", "other", NULL, RATIO, .ph = "(1, 2, 3...)", .when = 'X', .on = 2 },
     { 'q', "Moles of other", "n(other)", SU_MOL, SF_POS, .when = 'X', .on = 2 },
     { 'r', "Mass of other", "m(other)", SU_MASS, SF_POS, .when = 'X', .on = 2 },
     { 'S', "Mr of other", "Mr(other)", NULL, SF_POS | SF_MR, .when = 'X', .on = 2 },
@@ -62,7 +63,7 @@ static char const *const gas_e[] = { "X1:q=r/S", "X1:n=q*a/b", "n=m/M", "n=p*V/(
 static sci_field_t const gas24_f[] = {
     { 'V', "Volume of gas", "V", SU_VOL, SF_POS, 1 },
     { 'n', "Moles of gas", "n", SU_MOL, SF_POS },
-    { 'Q', "Volume of 1 mol", "molar volume", U_GAS24, SF_DEF | SF_EXACT | SF_POS, .def = 24 },
+    { 'Q', "Volume of 1 mol", "molar volume", U_GAS24, SF_DEF | SF_EXACT | SF_POS, .def = 24, .lo = 10, .hi = 100 },
     { 'm', "Mass of gas", "m", SU_MASS, SF_POS },
     { 'M', "Mr of gas", "Mr", NULL, SF_POS | SF_MR },
 };
@@ -72,19 +73,19 @@ static sci_field_t const react_f[] = {
     { 'm', "Mass of reactant", "m", SU_MASS, SF_POS },
     { 'M', "Mr of reactant", "Mr", NULL, SF_POS | SF_MR },
     { 'V', "Volume of liquid", "V", SU_VOLCM, SF_POS },
-    { 'D', "Density of liquid", "density", SU_DENS, SF_POS },
-    { 'c', "Conc. of solution", "c", SU_CONC, SF_POS },
+    { 'D', "Density of liquid", "density", SU_DENS, SF_POS, .lo = 1e-4, .hi = 25 },
+    { 'c', "Conc. of solution", "c", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'W', "Volume of solution", "V", SU_VOL, SF_POS },
     { 'n', "Moles of reactant", "n", SU_MOL, SF_POS },
-    { 'a', "Reactant in equation", "reactant", NULL, RATIO, .def = 1 },
-    { 'b', "Product in equation", "product", NULL, RATIO, .def = 1 },
+    { 'a', "Reactant in equation", "reactant", NULL, RATIO, .ph = "(1, 2, 3...)" },
+    { 'b', "Product in equation", "product", NULL, RATIO, .ph = "(1, 2, 3...)" },
     { 'q', "Moles of product", "n(product)", SU_MOL, SF_POS | SF_STEP },
     { 'S', "Mr of product", "Mr(product)", NULL, SF_POS | SF_MR },
     { 't', "Theoretical mass", "theoretical mass", SU_MASS, SF_POS | SF_STEP },
     { 'Y', "Percentage yield", "% yield", SU_PC, SF_PCT | SF_SOFT, .def = 100, .ph = "(find, or 100)" },
     { 'r', "Mass of product", "actual mass", SU_MASS, SF_POS },
     { 'U', "Volume of product", "V(product)", SU_VOLCM, SF_POS },
-    { 'E', "Density of product", "density(product)", SU_DENS, SF_POS },
+    { 'E', "Density of product", "density(product)", SU_DENS, SF_POS, .lo = 1e-4, .hi = 25 },
 };
 static char const *const react_e[] = { "m=V*D", "n=m/M", "n=c*W", "r=U*E", "q=n*b/a", "t=q*S", "Y=100*r/t", 0 };
 
@@ -92,23 +93,27 @@ static char const *const react_e[] = { "m=V*D", "n=m/M", "n=c*W", "r=U*E", "q=n*
 static sci_field_t const limit_f[] = {
     { 'm', "Mass of A", "m(A)", SU_MASS, SF_POS },
     { 'V', "or volume of A", "V(A)", SU_VOLCM, SF_POS },
-    { 'D', "Density of A", "density(A)", SU_DENS, SF_POS },
+    { 'D', "Density of A", "density(A)", SU_DENS, SF_POS, .lo = 1e-4, .hi = 25 },
     { 'M', "Mr of A", "Mr(A)", NULL, SF_POS | SF_MR },
     { 'n', "Moles of A", "n(A)", SU_MOL, SF_POS | SF_STEP },
-    { 'a', "A in equation", "A", NULL, RATIO, .def = 1 },
+    { 'a', "A in equation", "A", NULL, RATIO, .ph = "(1, 2, 3...)" },
     { 'r', "Mass of B", "m(B)", SU_MASS, SF_POS },
     { 'W', "or volume of B", "V(B)", SU_VOLCM, SF_POS },
-    { 'E', "Density of B", "density(B)", SU_DENS, SF_POS },
+    { 'E', "Density of B", "density(B)", SU_DENS, SF_POS, .lo = 1e-4, .hi = 25 },
     { 'N', "Mr of B", "Mr(B)", NULL, SF_POS | SF_MR },
     { 'k', "Moles of B", "n(B)", SU_MOL, SF_POS | SF_STEP },
-    { 'b', "B in equation", "B", NULL, RATIO, .def = 1 },
-    { 'c', "Product in equation", "product", NULL, RATIO, .def = 1 },
+    { 'b', "B in equation", "B", NULL, RATIO, .ph = "(1, 2, 3...)" },
+    { 'c', "Product in equation", "product", NULL, RATIO, .ph = "(1, 2, 3...)" },
     { 'S', "Mr of product", "Mr(product)", NULL, SF_POS | SF_MR },
     { 'Y', "Percentage yield", "% yield", SU_PC, SF_PCT, .ph = "(empty: 100)" },
 };
 static bool one_reactant(char m, char V, char D, char M, char n, char const *w, double *out)
 {
-    if(sci_has(n)) { *out = sci_v(n); return true; }
+    if(sci_has(n)) {
+        *out = sci_v(n);
+        if(sci_has(m) && sci_has(M) && fabs(sci_v(m) / sci_v(M) - *out) > 0.02 * *out) return sci_fail("The values don't agree", "The moles, and the mass and Mr");
+        return true;
+    }
     double g = sci_v(m);
     if(!sci_has(m)) {
         if(!sci_has(V) || !sci_has(D)) { char t[60]; snprintf(t, sizeof t, "Fill in the mass of %s", w); return sci_fail("Not enough values", t); }
@@ -122,6 +127,7 @@ static bool one_reactant(char m, char V, char D, char M, char n, char const *w, 
 }
 static bool limiting(void)
 {
+    if(!sci_has('a') || !sci_has('b') || !sci_has('c')) return sci_fail("Not enough values", "Fill in A, B and Product in equation");
     double A, B, a = sci_v('a'), b = sci_v('b'), c = sci_v('c');
     if(!one_reactant('m', 'V', 'D', 'M', 'n', "A", &A) || !one_reactant('r', 'W', 'E', 'N', 'k', "B", &B)) return false;
     double need = A * b / a;
@@ -142,13 +148,13 @@ static bool limiting(void)
 
 static sci_field_t const atom_f[] = {
     { 'P', "Mr of the product", "Mr(product)", NULL, SF_POS | SF_MR },
-    { 'p', "Product in equation", "p", NULL, RATIO, .def = 1 },
+    { 'p', "Product in equation", "p", NULL, RATIO, .ph = "(1, 2, 3...)" },
     { 'A', "Mr of reactant 1", "Mr" "1", NULL, SF_POS | SF_MR },
-    { 'a', "1 in equation", "a", NULL, RATIO, .def = 1 },
+    { 'a', "1 in equation", "a", NULL, RATIO, .ph = "(1, 2, 3...)" },
     { 'B', "Mr of reactant 2", "Mr" "2", NULL, SF_GE0 | SF_MR | SF_SOFT, .ph = "(none)" },
-    { 'b', "2 in equation", "b", NULL, RATIO, .def = 1 },
+    { 'b', "2 in equation", "b", NULL, RATIO, .ph = "(1, 2, 3...)" },
     { 'C', "Mr of reactant 3", "Mr" "3", NULL, SF_GE0 | SF_MR | SF_SOFT, .ph = "(none)" },
-    { 'c', "3 in equation", "c", NULL, RATIO, .def = 1 },
+    { 'c', "3 in equation", "c", NULL, RATIO, .ph = "(1, 2, 3...)" },
     { 'E', "Atom economy", "% atom economy", SU_PC, SF_PCT },
 };
 static char const *mr_line(char f, char const *k)       /* "2x18.0" */
@@ -162,6 +168,7 @@ static char const *mr_line(char f, char const *k)       /* "2x18.0" */
 static bool atom_economy(void)
 {
     if(!sci_has('P') || !sci_has('A')) return sci_fail("Not enough values", "Fill in Mr of the product and of reactant 1");
+    if(!sci_has('p') || !sci_has('a') || (sci_has('B') && !sci_has('b')) || (sci_has('C') && !sci_has('c'))) return sci_fail("Not enough values", "Fill in the numbers in the equation");
     if(sci_has('E')) return sci_fail("Nothing to find", "Clear Atom economy ([DEL])");
     double top = sci_v('p') * sci_v('P'), bot = 0;
     char t[140] = "";
@@ -179,26 +186,26 @@ static bool atom_economy(void)
 
 /* titration: what is in the burette (known) and the sample */
 static sci_field_t const titr_f[] = {
-    { 'c', "Conc. in burette", "c", SU_CONC, SF_POS },
-    { 'T', "Titre", "V", SU_VOL, SF_POS },
+    { 'c', "Conc. in burette", "c", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
+    { 'T', "Titre", "V", SU_VOL, SF_POS, .lo = 5e-4, .hi = 0.2 },
     { 'n', "Moles from burette", "n", SU_MOL, SF_POS | SF_STEP },
     { 'X', "Equations", NULL, NULL, 0, .opts = "One|Two (through I\xe5\xd2)" },
-    { 'a', "Burette in equation", "burette", NULL, RATIO, .def = 1 },
-    { 'b', "Sample in equation", "sample", NULL, RATIO, .def = 1, .when = 'X', .on = 1 },
-    { 'd', "Link (I\xe5\xd2) in it", "link", NULL, RATIO, .def = 1, .when = 'X', .on = 2 },
-    { 'e', "Link in the other", "link", NULL, RATIO, .def = 1, .when = 'X', .on = 2 },
-    { 'f', "Sample in the other", "sample", NULL, RATIO, .def = 1, .when = 'X', .on = 2 },
+    { 'a', "Burette in equation", "burette", NULL, RATIO, .ph = "(1, 2, 3...)" },
+    { 'b', "Sample in equation", "sample", NULL, RATIO, .ph = "(1, 2, 3...)", .when = 'X', .on = 1 },
+    { 'd', "Link (I\xe5\xd2) in it", "link", NULL, RATIO, .ph = "(1, 2, 3...)", .when = 'X', .on = 2 },
+    { 'e', "Link in the other", "link", NULL, RATIO, .ph = "(1, 2, 3...)", .when = 'X', .on = 2 },
+    { 'f', "Sample in the other", "sample", NULL, RATIO, .ph = "(1, 2, 3...)", .when = 'X', .on = 2 },
     { 'j', "Moles of link", "n(link)", SU_MOL, SF_POS | SF_STEP, .when = 'X', .on = 2 },
     { 's', "Moles in the sample", "n(sample)", SU_MOL, SF_POS | SF_STEP },
     { 'V', "Volume of sample", "V(sample)", SU_VOL, SF_POS },
-    { 'C', "Conc. of sample", "c(sample)", SU_CONC, SF_POS },
+    { 'C', "Conc. of sample", "c(sample)", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'F', "Made up to (flask)", "V(flask)", SU_VOL, SF_POS, .ph = "(empty: not diluted)" },
     { 'N', "Moles in the flask", "n(flask)", SU_MOL, SF_POS | SF_STEP },
     { 'O', "Volume diluted", "V(original)", SU_VOL, SF_POS, .ph = "(before dilution)" },
-    { 'Q', "Conc. before dilution", "c(original)", SU_CONC, SF_POS },
+    { 'Q', "Conc. before dilution", "c(original)", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'M', "Mr of the substance", "Mr", NULL, SF_POS | SF_MR },
     { 'm', "Mass of the substance", "m", SU_MASS, SF_POS },
-    { 'D', "Density of original", "density", SU_DENS, SF_POS },
+    { 'D', "Density of original", "density", SU_DENS, SF_POS, .lo = 1e-4, .hi = 25 },
     { 'W', "Mass of whole sample", "m(whole)", SU_MASS, SF_POS },
     { 'P', "Percentage by mass", "%", SU_PC, SF_PCT },
 };
@@ -212,9 +219,9 @@ static bool titration(void)
 }
 
 static sci_field_t const dil_f[] = {
-    { 'c', "Conc. before", "c\xe5\xd1", SU_CONC, SF_POS },
+    { 'c', "Conc. before", "c\xe5\xd1", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'V', "Volume before", "V\xe5\xd1", SU_VOL, SF_POS },
-    { 'C', "Conc. after", "c\xe5\xd2", SU_CONC, SF_POS },
+    { 'C', "Conc. after", "c\xe5\xd2", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'W', "Total volume after", "V\xe5\xd2", SU_VOL, SF_POS },
     { 'A', "Water added", "water", SU_VOL, SF_GE0 },
 };
@@ -256,13 +263,23 @@ static bool mean_titre(void)
 }
 
 static sci_field_t const unc_f[] = {
-    { 'u', "Uncertainty each time", "uncertainty", NULL, SF_POS },
-    { 'n', "Number of readings", "readings", NULL, SF_DEF | SF_EXACT | SF_POS | SF_WHOLE, .def = 2 },
+    { 'u', "Uncertainty each time", "uncertainty", NULL, SF_POS, .ph = "(or the total)" },
+    { 'n', "Number of readings", "readings", NULL, SF_DEF | SF_EXACT | SF_POS | SF_WHOLE, .def = 1, .say = "Readings counted: %s (a titre has 2)" },
     { 'x', "Value measured", "value", NULL, SF_POS },
-    { 'P', "Percentage uncertainty", "%", SU_PC, SF_POS },
+    { 'P', "Percentage uncertainty", "%", SU_PC, SF_POS, .lo = 0, .hi = 100 },
 };
 static char const *const unc_e[] = { "P=100*n*u/x", 0 };
 
+/* how far n percentages typed as in column c may be from 100 by rounding: half a last place each */
+static double pc_slack(int c)
+{
+    double t = 1e-6;
+    for(int r = 0; r < 9; r++) if(sci_cell(r, c)[0] && !isnan(sci_num(r, c))) {
+        char const *p = strchr(sci_cell(r, c), '.');
+        t += 0.5 * pow(10, p ? -(int)strspn(p + 1, "0123456789") : 0);
+    }
+    return t;
+}
 /* empirical formula; anything with a formula may be a row (H2O, a salt: water of crystallisation) */
 static sci_grid_t const emp_g = { 7, 2, { "Element", "% or mass" }, "fn" };
 static sci_field_t const emp_f[] = { { 'M', "Mr of the compound", "Mr", NULL, SF_POS, .ph = "(for molecular)" } };
@@ -294,6 +311,7 @@ static bool empirical(void)
         q[blank] = 100 - sum;
         sci_line("%s=100-%s=%s %%", el[blank], sci_n(sum, -7), sci_n(q[blank], -7));
     }
+    else if(fabs(sum - 100) > pc_slack(1)) sci_check("Total %s: taken as masses, not %%", sci_n(sum, -7));
     char p[64];
     for(int i = 0; i < k; i++) {
         sci_formula(el[i], &m);
@@ -503,7 +521,13 @@ static bool isotopes(void)
     if(n < 1 || (n < 2 && bm < 0)) return sci_fail("Not enough values", "Fill in the isotopes, one in each row");
     if(bm >= 0 && nb) return sci_fail("Not enough values", "Only a mass or abundances can be unknown");
     for(int i = 0; i < n; i++) { if(!isnan(a[i])) sa += a[i]; if(!isnan(a[i]) && !isnan(m[i])) sm += a[i] * m[i]; }
-    if(pc && sa > 100.01) return sci_fail("Check the table:", "The percentages are over 100");
+    if(pc && sa > 100 + pc_slack(1)) return sci_fail("Check the table:", "The percentages are over 100");
+    if(pc && !nb) {
+        char w[60];
+        snprintf(w, sizeof w, "The percentages add up to %s, not 100", sci_n(sa, -7));
+        if(sa < 100 - pc_slack(1)) return sci_fail("Check the table:", w);
+        if(fabs(sa - 100) > 1e-6) sci_check("%s", w);
+    }
     if(bm < 0 && pc && nb == 1 ) { a[ba[0]] = 100 - sa; sci_line("Abundance of %s=100-%s=%s %%", sci_n(m[ba[0]], -7), sci_n(sa, -7), sci_n(a[ba[0]], -7)); sci_ans("Abundance", a[ba[0]], "%", -1); sm += a[ba[0]] * m[ba[0]]; sa = 100; nb = 0; if(!isnan(A)) return true; }
     char t[200] = "";
     for(int i = 0; i < n; i++) if(!isnan(a[i]) && !isnan(m[i])) snprintf(t + strlen(t), sizeof t - strlen(t), "%s%s" S_X "%s", t[0] ? "+" : "", sci_n(m[i], -7), sci_n(a[i], -7));
@@ -546,19 +570,19 @@ static bool isotopes(void)
 
 static sci_field_t const tof_f[] = {
     { 'M', "Mr (mass) of the ion", "Mr", NULL, SF_POS | SF_MR },
-    { 'E', "Kinetic energy", "KE", SU_ENERGY, SF_POS },
-    { 'd', "Length of tube", "d", SU_LEN, SF_POS },
-    { 't', "Time of flight", "t", SU_TIME, SF_POS },
+    { 'E', "Kinetic energy", "KE", SU_ENERGY, SF_POS, .lo = 1e-22, .hi = 1e-10 },
+    { 'd', "Length of tube", "d", SU_LEN, SF_POS, .lo = 0.05, .hi = 10 },
+    { 't', "Time of flight", "t", SU_TIME, SF_POS, .lo = 1e-8, .hi = 1e-2 },
     { 'v', "Speed", "v", SU_SPEED, SF_POS | SF_STEP },
     { 'm', "Mass of one ion", "m", SU_KG, SF_POS | SF_STEP },
-    { 'L', "Avogadro constant", "L", U_L, SF_DEF | SF_EXACT | SF_POS, .def = 6.022e23 },
+    { 'L', "Avogadro constant", "L", U_L, SF_DEF | SF_EXACT | SF_POS, .def = 6.022e23, .lo = 6e23, .hi = 6.1e23 },
 };
 static char const *const tof_e[] = { "m=M/(1000*L)", "v=d/t", "E=m*v^2/2", 0 };
 
 static sci_field_t const ions_f[] = {
     { 'Z', "Atomic (proton) number", "Z", NULL, SF_POS | SF_WHOLE | SF_EXACT },
     { 'A', "Mass number", "A", NULL, SF_POS | SF_WHOLE | SF_EXACT },
-    { 'C', "Charge (2+ is 2)", "charge", NULL, SF_DEF | SF_WHOLE | SF_EXACT, .def = 0 },
+    { 'C', "Charge (2+ is 2)", "charge", NULL, SF_DEF | SF_WHOLE | SF_EXACT, .def = 0, .say = "Charge counted: %s" },
 };
 static bool particles(void)
 {
@@ -584,24 +608,32 @@ static bool particles(void)
 //--- Energetics (3.1.4) and thermodynamics (3.1.8) ---------------------------------------------------
 
 static sci_field_t const cal_f[] = {
-    { 'X', "What is heated", NULL, NULL, 0, .opts = "Water or a solution|A calorimeter" },
+    { 'X', "What is heated", NULL, NULL, 0, .opts = "Water or a solution|A calorimeter|The substance" },
     { 'm', "Mass heated", "m", SU_MASS, SF_POS, .when = 'X', .on = 1 },
     { 'V', "or its volume", "V", SU_VOLCM, SF_POS | SF_IN, .when = 'X', .on = 1 },
-    { 'D', "Its density", "density", SU_DENS, SF_DEF | SF_EXACT | SF_POS, .def = 1, .when = 'X', .on = 1 },
-    { 'c', "Specific heat capacity", "c", U_C, SF_DEF | SF_EXACT | SF_POS, .def = 4.18, .when = 'X', .on = 1 },
+    { 'D', "Its density", "density", SU_DENS, SF_DEF | SF_EXACT | SF_POS, .def = 1, .when = 'X', .on = 1, .lo = 1e-4, .hi = 25 },
+    { 'c', "Specific heat capacity", "c", U_C, SF_DEF | SF_EXACT | SF_POS, .def = 4.18, .when = 'X', .on = 1, .lo = 0.1, .hi = 50 },
     { 'C', "Heat capacity", "C", U_CAL, SF_POS, .when = 'X', .on = 2 },
-    { 'S', "Temperature at start", "start", U_DEG, SF_IN },
-    { 'E', "Temperature at end", "end", U_DEG, SF_IN },
-    { 'T', "Change (a fall is -)", S_DELTA "T", U_DT, 0 },
+    { 'S', "Temperature at start", "start", U_DEG, SF_IN, .when = 'X', .on = 3, .lo = -100, .hi = 200 },
+    { 'E', "Temperature at end", "end", U_DEG, SF_IN, .when = 'X', .on = 3, .lo = -100, .hi = 200 },
+    { 'T', "Change (a fall is -)", S_DELTA "T", U_DT, 0, .when = 'X', .on = 3, .lo = -1500, .hi = 1500 },
     { 'q', "Heat gained", "q", SU_KJ, 0 },
     { 'g', "Mass that reacted", "m", SU_MASS, SF_POS },
     { 'M', "Mr of it", "Mr", NULL, SF_POS | SF_MR },
     { 'v', "or volume of solution", "V", SU_VOL, SF_POS },
-    { 'k', "and its concentration", "c", SU_CONC, SF_POS },
+    { 'k', "and its concentration", "c", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'n', "Moles that reacted", "n", SU_MOL, SF_POS | SF_STEP },
-    { 'H', "Enthalpy change", S_DELTA "H", SU_KJMOL, 0 },
+    { 'H', "Enthalpy change", S_DELTA "H", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
 };
-static char const *const cal_e[] = { "X0:m=V*D", "T=E-S", "n=g/M", "n=k*v", "H=-q/n", "X0:q=m*c*T/1000", "X1:q=C*T", 0 };
+static char const *const cal_e[] = { "X0:m=V*D", "T=E-S", "n=g/M", "n=k*v", "X0:H=-q/n", "X1:H=-q/n", "X2:H=q/n", "X0:q=m*c*T/1000", "X1:q=C*T", 0 };
+static bool calorimetry(void)
+{
+    if(!sci_solve_eqs()) return false;
+    int x = sci_opt('X');
+    if(x == 2) sci_check("Heat is taken in: endothermic, " S_DELTA "H is +");
+    else if(sci_has('H') && sci_v('H')) sci_check(sci_v('H') < 0 ? "The %s warms: exothermic, " S_DELTA "H is -" : "The %s cools: endothermic, " S_DELTA "H is +", x ? "calorimeter" : "water");
+    return true;
+}
 
 /* a cycle's table: side, number, value. arg 0 formation, 1 combustion, 2 bonds, 3 entropies */
 static sci_grid_t const hess_g = { 9, 3, { "Side", "Number", "Value" }, "sxn", .sides = "Reactant|Product" };
@@ -618,7 +650,7 @@ static bool table_sum(int c, double *sum, char (*txt)[200], int *blank, char con
         double n = sci_num(r, 1), v = sci_num(r, c);
         if(isnan(n) && isnan(v)) continue;
         int s = sci_cell(r, 0)[0] == '1';
-        if(isnan(n)) n = 1;
+        if(isnan(n)) { n = 1; sci_check("An empty Number counts as 1"); }
         if(n <= 0) return sci_fail("Check the table:", "A number must be more than 0");
         rows++;
         char *t = txt[s];
@@ -656,6 +688,7 @@ static bool cycle(void)
     if(k >= 2) for(int r = 0; r < 9; r++) if(sci_num(r, 2) < 0) return sci_fail("Check the table:", k == 2 ? "Bond enthalpies are positive" : "Entropies are positive");
     if(b < 0 && !isnan(H)) return sci_fail("Nothing to find", "Clear the one you want ([DEL])");
     if(b >= 0 && isnan(H)) return sci_fail("Not enough values", k == 3 ? "Fill in " S_DELTA "S, or every value" : "Fill in " S_DELTA "H, or every value");
+    if(k == 1) for(int r = 0; r < 9; r++) if(sci_num(r, 2) > 0) sci_check("Check the sign: combustion enthalpies are -");
     sci_line("%s", rule[k]);
     static char const *const side[2][2] = { { "Reactants", "Products" }, { "Broken", "Made" } };
     for(int i = 0; i < 2; i++) {
@@ -687,38 +720,55 @@ static bool cycle(void)
 }
 
 static sci_field_t const bh_f[] = {
-    { 'F', S_DELTA "H of formation", S_DELTA "fH", SU_KJMOL, 0 },
-    { 'A', "Atomisation of metal", S_DELTA "atH(M)", SU_KJMOL, 0 },
-    { 'I', "1st ionisation energy", "IE1", SU_KJMOL, 0 },
-    { 'J', "2nd ionisation energy", "IE2", SU_KJMOL, SF_SOFT, .ph = "(none)" },
-    { 'K', "3rd ionisation energy", "IE3", SU_KJMOL, SF_SOFT, .ph = "(none)" },
-    { 'm', "Metal ions in formula", "metal ions", NULL, RATIO, .def = 1 },
-    { 'B', "Atomisation non-metal", S_DELTA "atH(X)", SU_KJMOL, 0 },
-    { 'E', "1st electron affinity", "EA1", SU_KJMOL, 0 },
-    { 'G', "2nd electron affinity", "EA2", SU_KJMOL, SF_SOFT, .ph = "(none)" },
-    { 'x', "Non-metal ions in it", "X ions", NULL, RATIO, .def = 1 },
+    { 'F', S_DELTA "H of formation", S_DELTA "fH", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
+    { 'A', "Atomisation of metal", S_DELTA "atH(M)", SU_KJMOL, SF_POS, .lo = -20000, .hi = 20000 },
+    { 'I', "1st ionisation energy", "IE1", SU_KJMOL, SF_POS, .lo = -20000, .hi = 20000 },
+    { 'J', "2nd ionisation energy", "IE2", SU_KJMOL, SF_POS | SF_SOFT, .ph = "(none)", .lo = -20000, .hi = 20000 },
+    { 'K', "3rd ionisation energy", "IE3", SU_KJMOL, SF_POS | SF_SOFT, .ph = "(none)", .lo = -20000, .hi = 20000 },
+    { 'm', "Metal ions in formula", "metal ions", NULL, RATIO, .ph = "(1, 2, 3...)" },
+    { 'B', "Atomisation non-metal", S_DELTA "atH(X)", SU_KJMOL, SF_POS, .lo = -20000, .hi = 20000 },
+    { 'E', "1st electron affinity", "EA1", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
+    { 'G', "2nd electron affinity", "EA2", SU_KJMOL, SF_SOFT, .ph = "(none)", .lo = -20000, .hi = 20000 },
+    { 'x', "Non-metal ions in it", "X ions", NULL, RATIO, .ph = "(1, 2, 3...)" },
     { 'T', "Lattice enthalpy of", NULL, NULL, 0, .opts = "formation (-)|dissociation (+)" },
-    { 'L', "Lattice enthalpy", S_DELTA "latH", SU_KJMOL, 0 },
+    { 'L', "Lattice enthalpy", S_DELTA "latH", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
 };
 static char const *const bh_e[] = { "T0:F=m*(A+I+J+K)+x*(B+E+G)+L", "T1:F=m*(A+I+J+K)+x*(B+E+G)-L", 0 };
 
 static sci_field_t const soln_f[] = {
-    { 'S', S_DELTA "H of solution", S_DELTA "solH", SU_KJMOL, 0 },
+    { 'S', S_DELTA "H of solution", S_DELTA "solH", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
     { 'T', "Lattice enthalpy of", NULL, NULL, 0, .opts = "formation (-)|dissociation (+)" },
-    { 'L', "Lattice enthalpy", S_DELTA "latH", SU_KJMOL, 0 },
-    { 'C', "Hydration, + ion", S_DELTA "hydH(+)", SU_KJMOL, 0 },
-    { 'a', "+ ions in formula", "n(+)", NULL, RATIO, .def = 1 },
-    { 'A', "Hydration, - ion", S_DELTA "hydH(-)", SU_KJMOL, 0 },
-    { 'b', "- ions in formula", "n(-)", NULL, RATIO, .def = 1 },
+    { 'L', "Lattice enthalpy", S_DELTA "latH", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
+    { 'C', "Hydration, + ion", S_DELTA "hydH(+)", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
+    { 'a', "+ ions in formula", "n(+)", NULL, RATIO, .ph = "(1, 2, 3...)" },
+    { 'A', "Hydration, - ion", S_DELTA "hydH(-)", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
+    { 'b', "- ions in formula", "n(-)", NULL, RATIO, .ph = "(1, 2, 3...)" },
 };
 static char const *const soln_e[] = { "T0:S=a*C+b*A-L", "T1:S=L+a*C+b*A", 0 };
 
+/* a sign that can't be: dissociation takes heat in, formation and hydration give it out */
+static bool ion_signs(bool all)
+{
+    bool d = sci_opt('T');
+    if(sci_has('L') && (d ? sci_v('L') <= 0 : sci_v('L') >= 0))
+        return sci_fail(all ? "Check the signs: it would be wrong" : "Check the sign:", d ? "Lattice dissociation is positive (+)" : "Lattice formation is negative (-)");
+    if(sci_arg && ((sci_has('C') && sci_v('C') >= 0) || (sci_has('A') && sci_v('A') >= 0))) return sci_fail("Check the sign:", "Hydration enthalpies are negative (-)");
+    return true;
+}
+static bool ionic(void)                         /* arg 0 Born-Haber, 1 solution */
+{
+    if(!ion_signs(false) || !sci_solve_eqs() || !ion_signs(true)) return false;
+    if(!sci_arg && sci_has('E') && sci_v('E') > 0) sci_check("Check the sign: a 1st electron affinity is -");
+    if(!sci_arg && sci_has('G') && sci_v('G') < 0) sci_check("Check the sign: a 2nd electron affinity is +");
+    return true;
+}
+
 static sci_field_t const gibbs_f[] = {
     { 'X', "Find", NULL, NULL, 0, .opts = "\xe5\x43G, or any other|T where it is just feasible" },
-    { 'H', "Enthalpy change " S_DELTA "H", S_DELTA "H", SU_KJMOL, 0 },
-    { 'S', "Entropy change " S_DELTA "S", S_DELTA "S", U_SKJ, 0 },
-    { 'T', "Temperature", "T", SU_TEMP, SF_POS },
-    { 'G', "Gibbs change " S_DELTA "G", S_DELTA "G", SU_KJMOL, 0, .when = 'X', .on = 1 },
+    { 'H', "Enthalpy change " S_DELTA "H", S_DELTA "H", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
+    { 'S', "Entropy change " S_DELTA "S", S_DELTA "S", U_SKJ, 0, .lo = -3, .hi = 3 },
+    { 'T', "Temperature", "T", SU_TEMP, SF_POS, .lo = 150, .hi = 6000 },
+    { 'G', "Gibbs change " S_DELTA "G", S_DELTA "G", SU_KJMOL, 0, .when = 'X', .on = 1, .lo = -20000, .hi = 20000 },
 };
 static char const *const gibbs_e[] = { "X0:G=H-T*S", "X1:T=H/S", 0 };
 static bool gibbs(void)
@@ -732,6 +782,7 @@ static bool gibbs(void)
         sci_line(H > 0 ? "Feasible at this temperature and above" : "Feasible at this temperature and below");
         return true;
     }
+    if(sci_has('S') && sci_v('S') && fabs(sci_v('S')) < 1e-3) sci_check("Check the unit: " S_DELTA "S is under 1 J K" S_1 " mol" S_1);
     if(!sci_solve_eqs()) return false;
     if(sci_has('G')) sci_line(sci_v('G') <= 0 ? S_DELTA "G is not more than 0: feasible at this T" : S_DELTA "G is more than 0: not feasible at this T");
     return true;
@@ -775,13 +826,13 @@ static bool gibbs_table(void)
 }
 
 static sci_field_t const gline_f[] = {
-    { 'a', "T at point 1", "T\xe5\xd1", SU_TEMP, SF_GE0 },
-    { 'g', S_DELTA "G at point 1", S_DELTA "G\xe5\xd1", SU_KJMOL, 0 },
-    { 'b', "T at point 2", "T\xe5\xd2", SU_TEMP, SF_GE0 },
-    { 'h', S_DELTA "G at point 2", S_DELTA "G\xe5\xd2", SU_KJMOL, 0 },
+    { 'a', "T at point 1", "T\xe5\xd1", SU_TEMP, SF_GE0, .lo = 150, .hi = 6000 },
+    { 'g', S_DELTA "G at point 1", S_DELTA "G\xe5\xd1", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
+    { 'b', "T at point 2", "T\xe5\xd2", SU_TEMP, SF_GE0, .lo = 150, .hi = 6000 },
+    { 'h', S_DELTA "G at point 2", S_DELTA "G\xe5\xd2", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
     { 'M', "Gradient of the line", "gradient", NULL, SF_STEP },
-    { 'H', S_DELTA "H (the intercept)", S_DELTA "H", SU_KJMOL, 0 },
-    { 'S', S_DELTA "S (minus gradient)", S_DELTA "S", U_SKJ, 0 },
+    { 'H', S_DELTA "H (the intercept)", S_DELTA "H", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
+    { 'S', S_DELTA "S (minus gradient)", S_DELTA "S", U_SKJ, 0, .lo = -3, .hi = 3 },
 };
 static char const *const gline_e[] = { "M=(h-g)/(b-a)", "S=-M", "H=g+a*S", 0 };
 
@@ -791,11 +842,11 @@ static char const *const gline_e[] = { "M=(h-g)/(b-a)", "S=-M", "H=g+a*S", 0 };
 static sci_field_t const rate_f[] = {
     { 'R', "Rate", "rate", U_RATE, SF_POS },
     { 'k', "Rate constant k", "k", NULL, SF_POS },
-    { 'A', "Concentration of A", "[A]", SU_CONC, SF_POS },
+    { 'A', "Concentration of A", "[A]", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'a', "Order for A", NULL, NULL, 0, .opts = ORD, .def = 1 },
-    { 'B', "Concentration of B", "[B]", SU_CONC, SF_POS },
+    { 'B', "Concentration of B", "[B]", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'b', "Order for B", NULL, NULL, 0, .opts = ORD, .def = 0 },
-    { 'C', "Concentration of C", "[C]", SU_CONC, SF_POS },
+    { 'C', "Concentration of C", "[C]", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'c', "Order for C", NULL, NULL, 0, .opts = ORD, .def = 0 },
 };
 /* k's unit for order n, as AQA writes it: mol-1 dm3 s-1 */
@@ -807,6 +858,12 @@ static char const *k_unit(int n)
     snprintf(t, sizeof t, "%s %s s" S_1, sci_unit_pow("mol", p), sci_unit_pow("dm", -3 * p));
     return t;
 }
+/* the figures of a rate or a k: the data's, but 1.35 from 250 x 0.30^2 x 0.06 is exact and stays 1.35 */
+static int exact3(double v)
+{
+    double p = v ? pow(10, 2 - floor(log10(fabs(v)) + 1e-9)) : 1, x = v * p;
+    return fabs(x - round(x)) < 1e-6 && fabs(x / 10 - round(x / 10)) > 1e-3 ? 3 : 0;
+}
 static bool rate_eq(void)
 {
     static char const X[] = "ABC", x[] = "abc";
@@ -816,6 +873,7 @@ static bool rate_eq(void)
     for(int i = 0; i < 3; i++) {
         o[i] = sci_opt(x[i]);
         sum += o[i];
+        if(!o[i] && sci_has(X[i])) { sci_v(X[i]); sci_check("[%c] is not used: its order is 0", X[i]); }
         if(!o[i]) continue;
         snprintf(f + strlen(f), sizeof f - strlen(f), o[i] == 1 ? "[%c]" : "[%c]" S2, X[i]);
         if(!sci_has(X[i])) { unk = i; nu++; }
@@ -830,17 +888,17 @@ static bool rate_eq(void)
     if(!g[0]) strcpy(g, "1");
     if(!nu) return sci_fail("Nothing to find", "Clear the one you want ([DEL])");
     if(nu > 1) return sci_fail("Not enough values", "Only one can be empty (order 0 needs none)");
-    sci_line("rate=%s", f);
+    sci_check("Orders used: rate=%s", f);
     if(!hk) {
         double k = sci_v('R') / p;
         sci_line("k=" SFRAC("rate", "%s") "=" SFRAC("%s", "%s") "=%s", sum ? f + 1 : "1", sci_n(sci_v('R'), 0), g, sci_n(k, -7));
         sci_line("Units: " SFRAC("mol dm" S_3 " s" S_1, "%s") "=%s", sum ? sci_unit_pow("mol dm" S_3, sum) : "1", k_unit(sum));
-        sci_ans("Rate constant k", k, k_unit(sum), 0);
+        sci_ans("Rate constant k", k, k_unit(sum), exact3(k));
     }
     else if(!hR) {
         double r = sci_v('k') * p;
         sci_line("rate=%s" S_X "%s=%s mol dm" S_3 " s" S_1, sci_n(sci_v('k'), 0), g, sci_n(r, -7));
-        sci_ans("Rate", r, "mol dm" S_3 " s" S_1, 0);
+        sci_ans("Rate", r, "mol dm" S_3 " s" S_1, exact3(r));
     }
     else {
         double c = sci_v('R') / (sci_v('k') * p), r = o[unk] == 2 ? sqrt(c) : c;
@@ -849,7 +907,7 @@ static bool rate_eq(void)
         if(o[unk] == 2) sci_line("[%c]=\3%s\2=%s mol dm" S_3, X[unk], sci_n(c, -7), sci_n(r, -7));
         char t[24];
         snprintf(t, sizeof t, "Concentration of %c", X[unk]);
-        sci_ans(t, r, "mol dm" S_3, 0);
+        sci_ans(t, r, "mol dm" S_3, exact3(r));
     }
     return true;
 }
@@ -920,7 +978,7 @@ static bool orders(void)
     for(int c = 0; c < 3; c++) if(use[c]) k /= pow(w[c], best[c]);
     (void)p;
     sci_line("k=" SFRAC("rate", "%s") "=%s %s (experiment %d)", sum ? f + 1 : "1", sci_n(k, -7), k_unit(sum), full[0] + 1);
-    sci_ans("Rate constant k", k, k_unit(sum), 0);
+    sci_ans("Rate constant k", k, k_unit(sum), exact3(k));
     for(int r = 0; r < n; r++) {                /* one empty in a row */
         int e = -1, ne = 0;
         double q = k;
@@ -931,13 +989,13 @@ static bool orders(void)
         if(e == 3) {
             sci_line("Experiment %d: rate=%s", r + 1, sci_n(q, -7));
             snprintf(nm, sizeof nm, "Rate in experiment %d", r + 1);
-            sci_ans(nm, q, "mol dm" S_3 " s" S_1, 0);
+            sci_ans(nm, q, "mol dm" S_3 " s" S_1, exact3(q));
         }
         else if(best[e]) {
             double x = pow(v[r][3] / q, 1.0 / best[e]);
             sci_line("Experiment %d: [%c]%s=" SFRAC("%s", "%s") ", [%c]=%s", r + 1, 'A' + e, best[e] == 2 ? S2 : "", sci_n(v[r][3], 0), sci_n(q, 0), 'A' + e, sci_n(x, -7));
             snprintf(nm, sizeof nm, "[%c] in experiment %d", 'A' + e, r + 1);
-            sci_ans(nm, x, "mol dm" S_3, 0);
+            sci_ans(nm, x, "mol dm" S_3, exact3(x));
         }
     }
     return true;
@@ -946,19 +1004,19 @@ static bool orders(void)
 static sci_field_t const arr_f[] = {
     { 'k', "Rate constant k", "k", U_K, SF_POS },
     { 'A', "Arrhenius constant A", "A", U_K, SF_POS },
-    { 'E', "Activation energy Ea", "Ea", U_EA, SF_GE0, 1 },
-    { 'T', "Temperature", "T", SU_TEMP, SF_POS },
-    { 'R', "Gas constant R", "R", U_R, SF_DEF | SF_EXACT | SF_POS, .def = 8.31 },
+    { 'E', "Activation energy Ea", "Ea", U_EA, SF_GE0, 1, .lo = 1000, .hi = 1e6 },
+    { 'T', "Temperature", "T", SU_TEMP, SF_POS, .lo = 150, .hi = 6000 },
+    { 'R', "Gas constant R", "R", U_R, SF_DEF | SF_EXACT | SF_POS, .def = 8.31, .lo = 8, .hi = 9 },
 };
 static char const *const arr_e[] = { "k=A*exp(-E/(R*T))", 0 };
 
 static sci_field_t const arr2_f[] = {
     { 'k', "k at temperature 1", "k\xe5\xd1", NULL, SF_POS },
-    { 'T', "Temperature 1", "T\xe5\xd1", SU_TEMP, SF_POS },
+    { 'T', "Temperature 1", "T\xe5\xd1", SU_TEMP, SF_POS, .lo = 150, .hi = 6000 },
     { 'l', "k at temperature 2", "k\xe5\xd2", NULL, SF_POS },
-    { 'U', "Temperature 2", "T\xe5\xd2", SU_TEMP, SF_POS },
-    { 'E', "Activation energy Ea", "Ea", U_EA, SF_GE0, 1 },
-    { 'R', "Gas constant R", "R", U_R, SF_DEF | SF_EXACT | SF_POS, .def = 8.31 },
+    { 'U', "Temperature 2", "T\xe5\xd2", SU_TEMP, SF_POS, .lo = 150, .hi = 6000 },
+    { 'E', "Activation energy Ea", "Ea", U_EA, SF_GE0, 1, .lo = 1000, .hi = 1e6 },
+    { 'R', "Gas constant R", "R", U_R, SF_DEF | SF_EXACT | SF_POS, .def = 8.31, .lo = 8, .hi = 9 },
 };
 static char const *const arr2_e[] = { "ln(k/l)=E/R*(1/U-1/T)", 0 };
 static bool arr_two(void)
@@ -970,22 +1028,22 @@ static bool arr_two(void)
 static sci_field_t const lnk_f[] = {
     { 'X', "The graph is", NULL, NULL, 0, .opts = "ln k against 1/T|Use two points of it" },
     { 'M', "Gradient (- sign)", "gradient", NULL, 0, .when = 'X', .on = 1 },
-    { 'x', "1/T at point 1", "x\xe5\xd1", NULL, SF_POS, .when = 'X', .on = 2 },
+    { 'x', "1/T at point 1", "x\xe5\xd1", NULL, SF_POS, .when = 'X', .on = 2, .lo = 1e-4, .hi = 1e-2 },
     { 'y', "ln k at point 1", "y\xe5\xd1", NULL, 0, .when = 'X', .on = 2 },
-    { 'u', "1/T at point 2", "x\xe5\xd2", NULL, SF_POS, .when = 'X', .on = 2 },
+    { 'u', "1/T at point 2", "x\xe5\xd2", NULL, SF_POS, .when = 'X', .on = 2, .lo = 1e-4, .hi = 1e-2 },
     { 'v', "ln k at point 2", "y\xe5\xd2", NULL, 0, .when = 'X', .on = 2 },
     { 'G', "Gradient", "gradient", NULL, SF_HIDE },
-    { 'E', "Activation energy Ea", "Ea", U_EA, SF_GE0, 1 },
+    { 'E', "Activation energy Ea", "Ea", U_EA, SF_GE0, 1, .lo = 1000, .hi = 1e6 },
     { 'C', "Intercept (ln A)", "ln A", NULL, 0 },
     { 'A', "Arrhenius constant A", "A", U_K, SF_POS },
-    { 'R', "Gas constant R", "R", U_R, SF_DEF | SF_EXACT | SF_POS, .def = 8.31 },
+    { 'R', "Gas constant R", "R", U_R, SF_DEF | SF_EXACT | SF_POS, .def = 8.31, .lo = 8, .hi = 9 },
 };
 static char const *const lnk_e[] = { "X0:M=-E/R", "X1:G=(v-y)/(u-x)", "X1:G=-E/R", "X1:C=y-G*x", "A=exp(C)", 0 };
 
 static sci_grid_t const lnt_g = { 8, 2, { "T / K", "k" }, "nn" };
 static sci_field_t const lnt_f[] = {
     { 'X', "Second column is", NULL, NULL, 0, .opts = "k|ln k" },
-    { 'R', "Gas constant R", "R", U_R, SF_DEF | SF_EXACT | SF_POS, .def = 8.31 },
+    { 'R', "Gas constant R", "R", U_R, SF_DEF | SF_EXACT | SF_POS, .def = 8.31, .lo = 8, .hi = 9 },
 };
 static double lx[8], ly[8], lm, lc;
 static int lnn;
@@ -997,6 +1055,7 @@ static bool ln_table(void)
         double T = sci_num(r, 0), k = sci_num(r, 1);
         if(isnan(T) || isnan(k)) continue;
         if(T <= 0 || (!sci_opt('X') && k <= 0)) return sci_fail("Check the table:", "T and k must be more than 0");
+        if(T < 150 || T > 5000) sci_check("Check the unit: T=%s K", sci_n(T, -7));
         lx[lnn] = 1 / T;
         ly[lnn] = sci_opt('X') ? k : log(k);
         sci_line("T=%s: " SFRAC("1", "T") "=%s, ln k=%s", sci_n(T, -7), sci_n(lx[lnn], 4), sci_n(ly[lnn], 4));
@@ -1081,6 +1140,7 @@ static bool equilibrium(void)
         s[i] = sci_num(i, 1);
         e[i] = sci_num(i, 2);
         bool on = !isnan(c) || !isnan(s[i]) || !isnan(e[i]);
+        if(on && isnan(c)) sci_check("An empty Number counts as 1");
         if(isnan(c)) c = on ? 1 : 0;
         if(c < 0 || c != floor(c) || c > 9) return sci_fail("Check the table:", "The equation's numbers must be whole");
         if(s[i] < 0 || e[i] < 0) return sci_fail("Check the table:", "Amounts can't be negative");
@@ -1304,9 +1364,9 @@ static bool k_related(void)
 //--- Redox and electrode potentials (3.1.7, 3.1.11) ------------------------------------------------------------------
 
 static sci_field_t const emf_f[] = {
-    { 'R', "E of right electrode", "E(right)", SU_VOLT, 0, .ph = "(reduced, + side)" },
-    { 'L', "E of left electrode", "E(left)", SU_VOLT, 0, .ph = "(oxidised, - side)" },
-    { 'E', "EMF of the cell", "EMF", SU_VOLT, 0 },
+    { 'R', "E of right electrode", "E(right)", SU_VOLT, 0, .ph = "(reduced, + side)", .lo = -7, .hi = 7 },
+    { 'L', "E of left electrode", "E(left)", SU_VOLT, 0, .ph = "(oxidised, - side)", .lo = -7, .hi = 7 },
+    { 'E', "EMF of the cell", "EMF", SU_VOLT, 0, .lo = -7, .hi = 7 },
 };
 static char const *const emf_e[] = { "E=R-L", 0 };
 static bool emf(void)
@@ -1379,21 +1439,21 @@ static bool oxidation(void)
 
 //--- Acids and bases (3.1.12) --------------------------------------------------------------------------------------
 
-#define PH_F(s) { s, "pH", "pH", NULL, SF_DP2 }
-#define KW_F { 'W', "Kw", "Kw", U_KW, SF_DEF | SF_EXACT | SF_POS, .def = 1e-14 }
+#define PH_F(s) { s, "pH", "pH", NULL, SF_DP2, .lo = -1.5, .hi = 15.5 }
+#define KW_F { 'W', "Kw", "Kw", U_KW, SF_DEF | SF_EXACT | SF_POS, .def = 1e-14, .lo = 1e-17, .hi = 1e-11 }
 
 static sci_field_t const ph_f[] = {
     PH_F('P'),
-    { 'H', H_, H_, SU_CONC, SF_POS },
-    { 'O', OH_, OH_, SU_CONC, SF_POS },
+    { 'H', H_, H_, SU_CONC, SF_POS, .lo = 0, .hi = 60 },
+    { 'O', OH_, OH_, SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     KW_F,
 };
 static char const *const ph_e[] = { "H=10^(-P)", "H=W/O", 0 };
 
 static sci_field_t const water_f[] = {
     PH_F('P'),
-    { 'H', H_ " (=" OH_ ")", H_, SU_CONC, SF_POS },
-    { 'W', "Kw", "Kw", U_KW, SF_POS },
+    { 'H', H_ " (=" OH_ ")", H_, SU_CONC, SF_POS, .lo = 0, .hi = 60 },
+    { 'W', "Kw", "Kw", U_KW, SF_POS, .lo = 1e-17, .hi = 1e-11 },
 };
 static char const *const water_e[] = { "H=10^(-P)", "W=H^2", 0 };
 
@@ -1406,40 +1466,40 @@ static bool strong_ph(void)
 }
 
 static sci_field_t const strong_f[] = {
-    { 'o', "Conc. before dilution", "c\xe5\xd1", SU_CONC, SF_POS, .ph = "(if diluted)" },
+    { 'o', "Conc. before dilution", "c\xe5\xd1", SU_CONC, SF_POS, .ph = "(if diluted)", .lo = 0, .hi = 60 },
     { 'v', "Volume before", "V\xe5\xd1", SU_VOL, SF_POS, .ph = "(if diluted)" },
     { 'w', "Total volume after", "V\xe5\xd2", SU_VOL, SF_POS, .ph = "(if diluted)" },
-    { 'c', "Concentration of acid", "c", SU_CONC, SF_POS },
-    { 'b', "H\xe5\xcb per acid (H\xe5\xd2SO\xe5\xd4 2)", "H\xe5\xcb per acid", NULL, RATIO, .def = 1 },
-    { 'H', H_, H_, SU_CONC, SF_POS | SF_STEP },
+    { 'c', "Concentration of acid", "c", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
+    { 'b', "H\xe5\xcb per acid (H\xe5\xd2SO\xe5\xd4 2)", "H\xe5\xcb per acid", NULL, IONS, .def = 1, .say = "H\xe5\xcb from each acid: %s (H\xe5\xd2SO\xe5\xd4 has 2)" },
+    { 'H', H_, H_, SU_CONC, SF_POS | SF_STEP, .lo = 0, .hi = 60 },
     PH_F('P'),
 };
 static char const *const strong_e[] = { "c=o*v/w", "H=b*c", "H=10^(-P)", 0 };
 
 static sci_field_t const base_f[] = {
-    { 'o', "Conc. before dilution", "c\xe5\xd1", SU_CONC, SF_POS, .ph = "(if diluted)" },
+    { 'o', "Conc. before dilution", "c\xe5\xd1", SU_CONC, SF_POS, .ph = "(if diluted)", .lo = 0, .hi = 60 },
     { 'v', "Volume before", "V\xe5\xd1", SU_VOL, SF_POS, .ph = "(if diluted)" },
     { 'w', "Total volume after", "V\xe5\xd2", SU_VOL, SF_POS, .ph = "(if diluted)" },
-    { 'c', "Concentration of base", "c", SU_CONC, SF_POS },
-    { 'b', "OH\xe5\xcc per base (M(OH)\xe5\xd2 2)", "OH\xe5\xcc per base", NULL, RATIO, .def = 1 },
-    { 'O', OH_, OH_, SU_CONC, SF_POS | SF_STEP },
+    { 'c', "Concentration of base", "c", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
+    { 'b', "OH\xe5\xcc per base (M(OH)\xe5\xd2 2)", "OH\xe5\xcc per base", NULL, IONS, .def = 1, .say = "OH\xe5\xcc from each base: %s (Ba(OH)\xe5\xd2 has 2)" },
+    { 'O', OH_, OH_, SU_CONC, SF_POS | SF_STEP, .lo = 0, .hi = 60 },
     KW_F,
-    { 'H', H_, H_, SU_CONC, SF_POS | SF_STEP },
+    { 'H', H_, H_, SU_CONC, SF_POS | SF_STEP, .lo = 0, .hi = 60 },
     PH_F('P'),
 };
 static char const *const base_e[] = { "c=o*v/w", "O=b*c", "H=W/O", "H=10^(-P)", 0 };
 
 static sci_field_t const weak_f[] = {
-    { 'K', "Ka", "Ka", SU_CONC, SF_POS },
-    { 'k', "pKa", "pKa", NULL, SF_DP2 },
-    { 'o', "Conc. before dilution", "c\xe5\xd1", SU_CONC, SF_POS, .ph = "(if diluted)" },
+    { 'K', "Ka", "Ka", SU_CONC, SF_POS, .lo = 1e-16, .hi = 100 },
+    { 'k', "pKa", "pKa", NULL, SF_DP2, .lo = -3, .hi = 16 },
+    { 'o', "Conc. before dilution", "c\xe5\xd1", SU_CONC, SF_POS, .ph = "(if diluted)", .lo = 0, .hi = 60 },
     { 'v', "Volume before", "V\xe5\xd1", SU_VOL, SF_POS, .ph = "(if diluted)" },
     { 'w', "Total volume after", "V\xe5\xd2", SU_VOL, SF_POS, .ph = "(if diluted)" },
     { 'm', "Mass of acid", "m", SU_MASS, SF_POS, .ph = "(if by mass)" },
     { 'M', "Mr of acid", "Mr", NULL, SF_POS | SF_MR, .ph = "(if by mass)" },
     { 'V', "Volume of solution", "V", SU_VOL, SF_POS, .ph = "(if by mass)" },
-    { 'c', "Concentration [HA]", "[HA]", SU_CONC, SF_POS },
-    { 'H', H_, H_, SU_CONC, SF_POS | SF_STEP },
+    { 'c', "Concentration [HA]", "[HA]", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
+    { 'H', H_, H_, SU_CONC, SF_POS | SF_STEP, .lo = 0, .hi = 60 },
     PH_F('P'),
 };
 static char const *const weak_e[] = { "K=10^(-k)", 0 };
@@ -1500,17 +1560,17 @@ static bool weak(void)
 }
 
 static sci_field_t const buf_f[] = {
-    { 'K', "Ka", "Ka", SU_CONC, SF_POS | SF_STEP },
-    { 'k', "pKa", "pKa", NULL, SF_DP2 | SF_STEP },
-    { 'a', "Conc. of weak acid", "c", SU_CONC, SF_POS },
+    { 'K', "Ka", "Ka", SU_CONC, SF_POS | SF_STEP, .lo = 1e-16, .hi = 100 },
+    { 'k', "pKa", "pKa", NULL, SF_DP2 | SF_STEP, .lo = -3, .hi = 16 },
+    { 'a', "Conc. of weak acid", "c", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'v', "Volume of acid", "V", SU_VOL, SF_POS },
     { 'n', "Moles of weak acid", "n(HA)", SU_MOL, SF_POS | SF_STEP },
-    { 'b', "Conc. of salt", "c(salt)", SU_CONC, SF_POS },
+    { 'b', "Conc. of salt", "c(salt)", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'w', "Volume of salt", "V(salt)", SU_VOL, SF_POS },
     { 'm', "Mass of salt", "m(salt)", SU_MASS, SF_POS },
     { 'M', "Mr of salt", "Mr(salt)", NULL, SF_POS | SF_MR },
     { 's', "Moles of salt", "n(salt)", SU_MOL, SF_GE0 | SF_STEP | SF_SOFT, .ph = "(none)" },
-    { 'c', "Conc. of alkali added", "c(OH\xe5\xcc)", SU_CONC, SF_POS },
+    { 'c', "Conc. of alkali added", "c(OH\xe5\xcc)", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'u', "Its volume", "V(OH\xe5\xcc)", SU_VOL, SF_POS },
     { 'g', "Mass of alkali added", "m(alkali)", SU_MASS, SF_POS },
     { 'A', "Mr of alkali", "Mr(alkali)", NULL, SF_POS | SF_MR },
@@ -1518,7 +1578,7 @@ static sci_field_t const buf_f[] = {
     { 'h', "Moles H\xe5\xcb added", "n(H\xe5\xcb)", SU_MOL, SF_GE0 | SF_SOFT, .ph = "(none)" },
     { 'x', "HA in the buffer", "HA", SU_MOL, SF_POS | SF_HIDE },
     { 'y', "A\xe5\xcc in the buffer", "A\xe5\xcc", SU_MOL, SF_POS | SF_HIDE },
-    { 'H', H_, H_, SU_CONC, SF_POS | SF_STEP },
+    { 'H', H_, H_, SU_CONC, SF_POS | SF_STEP, .lo = 0, .hi = 60 },
     PH_F('P'),
 };
 static char const *const buf_e[] = { "n=a*v", "s=b*w", "s=m/M", "O=c*u", "O=g/A", "K=10^(-k)", "x=n-O+h", "y=s+O-h", "H=10^(-P)", "H=K*x/y", 0 };
@@ -1533,12 +1593,12 @@ static bool buffer(void)
 }
 
 static sci_field_t const mix_f[] = {
-    { 'a', "Conc. of strong acid", "c(acid)", SU_CONC, SF_POS },
+    { 'a', "Conc. of strong acid", "c(acid)", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'v', "Volume of acid", "V(acid)", SU_VOL, SF_POS },
-    { 'p', "H\xe5\xcb per acid (H\xe5\xd2SO\xe5\xd4 2)", "H\xe5\xcb per acid", NULL, RATIO, .def = 1 },
-    { 'b', "Conc. of strong base", "c(base)", SU_CONC, SF_POS },
+    { 'p', "H\xe5\xcb per acid (H\xe5\xd2SO\xe5\xd4 2)", "H\xe5\xcb per acid", NULL, IONS, .def = 1, .say = "H\xe5\xcb from each acid: %s (H\xe5\xd2SO\xe5\xd4 has 2)" },
+    { 'b', "Conc. of strong base", "c(base)", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'w', "Volume of base", "V(base)", SU_VOL, SF_POS },
-    { 'q', "OH\xe5\xcc per base (M(OH)\xe5\xd2 2)", "OH\xe5\xcc per base", NULL, RATIO, .def = 1 },
+    { 'q', "OH\xe5\xcc per base (M(OH)\xe5\xd2 2)", "OH\xe5\xcc per base", NULL, IONS, .def = 1, .say = "OH\xe5\xcc from each base: %s (Ba(OH)\xe5\xd2 has 2)" },
     KW_F,
 };
 static bool mixture(void)
@@ -1572,11 +1632,11 @@ static bool mixture(void)
 /* a titration's pH curve: base added to acid */
 static sci_field_t const curve_f[] = {
     { 'S', "Acid in the flask", NULL, NULL, 0, .opts = "Strong|Weak" },
-    { 'a', "Conc. of acid", "c(acid)", SU_CONC, SF_POS },
+    { 'a', "Conc. of acid", "c(acid)", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'v', "Volume of acid", "V(acid)", SU_VOL, SF_POS },
-    { 'K', "Ka", "Ka", SU_CONC, SF_POS, .when = 'S', .on = 2 },
+    { 'K', "Ka", "Ka", SU_CONC, SF_POS, .when = 'S', .on = 2, .lo = 1e-16, .hi = 100 },
     { 'B', "Base in the burette", NULL, NULL, 0, .opts = "Strong|Weak (as ammonia)" },
-    { 'b', "Conc. of base", "c(base)", SU_CONC, SF_POS },
+    { 'b', "Conc. of base", "c(base)", SU_CONC, SF_POS, .lo = 0, .hi = 60 },
     { 'w', "Volume added", "V(added)", SU_VOL, SF_GE0, .ph = "(empty: the main points)" },
     KW_F,
 };
@@ -1669,13 +1729,13 @@ static void curve_graph(void)
 static sci_unit_t const U_H[] = { { "J s", 1, 0 }, { 0 } };
 static sci_unit_t const U_NM[] = { { "m", 1, 0 }, { "nm", 1e-9, 0 }, { 0 } };
 static sci_field_t const colour_f[] = {
-    { 'E', "Energy change " S_DELTA "E", S_DELTA "E", SU_ENERGY, SF_POS },
-    { 'f', "Frequency", "f", SU_HZ, SF_POS },
-    { 'w', "Wavelength", "wavelength", U_NM, SF_POS, 1 },
-    { 'M', "Energy for 1 mol", "E(1 mol)", SU_KJMOL, SF_POS, .ph = "(optional)" },
-    { 'h', "Planck constant h", "h", U_H, SF_DEF | SF_EXACT | SF_POS, .def = 6.63e-34 },
-    { 'c', "Speed of light c", "c", SU_SPEED, SF_DEF | SF_EXACT | SF_POS, .def = 3e8 },
-    { 'L', "Avogadro constant", "L", U_L, SF_DEF | SF_EXACT | SF_POS, .def = 6.022e23 },
+    { 'E', "Energy change " S_DELTA "E", S_DELTA "E", SU_ENERGY, SF_POS, .lo = 1e-22, .hi = 1e-16 },
+    { 'f', "Frequency", "f", SU_HZ, SF_POS, .lo = 1e12, .hi = 1e17 },
+    { 'w', "Wavelength", "wavelength", U_NM, SF_POS, 1, .lo = 1e-8, .hi = 1e-4 },
+    { 'M', "Energy for 1 mol", "E(1 mol)", SU_KJMOL, SF_POS, .ph = "(optional)", .lo = 1, .hi = 1e5 },
+    { 'h', "Planck constant h", "h", U_H, SF_DEF | SF_EXACT | SF_POS, .def = 6.63e-34, .lo = 6e-34, .hi = 7e-34 },
+    { 'c', "Speed of light c", "c", SU_SPEED, SF_DEF | SF_EXACT | SF_POS, .def = 3e8, .lo = 2.9e8, .hi = 3.1e8 },
+    { 'L', "Avogadro constant", "L", U_L, SF_DEF | SF_EXACT | SF_POS, .def = 6.022e23, .lo = 6e23, .hi = 6.1e23 },
 };
 static char const *const colour_e[] = { "f=c/w", "E=h*f", "M=E*L/1000", 0 };
 
@@ -1760,7 +1820,7 @@ static sci_form_t const amount[] = {
     SCI_FORM("Atom Economy", "atom economy percentage desired product waste sustainable", atom_f, NULL, .calc = atom_economy),
     SCI_FORM("Balance an Equation", "balance balanced balancing equation ionic half redox chemical symbol", no_f, NULL, .calc = balance, .grid = &bal_g,
         .note = "One formula in a row. OK on Side changes it to Product.|A charge: ^ then 2- (SO\xe5\xd4\xe5\xc2\xe5\xcc is SO4^2-).|An electron: E by itself."),
-    SCI_FORM("% Uncertainty", "percentage uncertainty error apparatus balance thermometer burette reading", unc_f, unc_e, .note = "Readings: 2 for a difference (a titre, a temperature change, a mass by difference), 1 for one reading.|Both values in the same unit."),
+    SCI_FORM("% Uncertainty", "percentage uncertainty error apparatus balance thermometer burette reading", unc_f, unc_e, .note = "Readings: 2 for a difference (a titre, a temperature change, a mass by difference), 1 for one reading or a total uncertainty.|Both values in the same unit."),
 };
 static sci_form_t const atomic[] = {
     SCI_FORM("Relative Atomic Mass", "relative atomic mass isotope isotopes isotopic abundance ar mass spectrum percentage", iso_f, NULL, .calc = isotopes, .grid = &iso_g,
@@ -1770,14 +1830,14 @@ static sci_form_t const atomic[] = {
     SCI_FORM("Precise Mr", "precise mr high resolution mass spectrometry molecular formula", pre_f, NULL, .calc = precise, .note = "Finds every formula of C, H, N and O with this Mr.|Use the precise Ar the question gives."),
 };
 static sci_form_t const energ[] = {
-    SCI_FORM("Calorimetry q=mc" S_DELTA "T", "calorimetry enthalpy change combustion neutralisation solution heat temperature rise q mc specific capacity calorimeter bomb energy released", cal_f, cal_e,
-        .note = "Heat gained by the water or solution: + when it warms up.|" S_DELTA "H=-q/n: warming is exothermic, " S_DELTA "H negative.|Moles that reacted: of the one not in excess."),
+    SCI_FORM("Calorimetry q=mc" S_DELTA "T", "calorimetry enthalpy change combustion neutralisation solution heat temperature rise q mc specific capacity calorimeter bomb energy released vaporisation boiling boil melting melt heater supplied", cal_f, cal_e, .calc = calorimetry,
+        .note = "Heat gained by the water or solution: + when it warms up.|" S_DELTA "H=-q/n: warming is exothermic, " S_DELTA "H negative.|Boiling or melting, by a heater: What is heated, The substance. " S_DELTA "H=+q/n.|Moles that reacted: of the one not in excess."),
     SCI_FORM("Hess: Formation Data", "hess law enthalpy change formation cycle reaction", hess_f, NULL, .calc = cycle, .grid = &hess_g, .arg = 0, .note = "One substance in a row, OK on Side changes it.|An element's enthalpy of formation is 0.|Leave one value empty to find it, with " S_DELTA "H filled in."),
     SCI_FORM("Hess: Combustion Data", "hess law enthalpy change combustion cycle reaction", hess_f, NULL, .calc = cycle, .grid = &hess_g, .arg = 1, .note = "One substance in a row, OK on Side changes it.|CO\xe5\xd2, H\xe5\xd2O and O\xe5\xd2 are 0.|Leave one value empty to find it, with " S_DELTA "H filled in."),
     SCI_FORM("Bond Enthalpies", "bond enthalpy enthalpies mean energy energies broken made breaking reaction", hess_f, NULL, .calc = cycle, .grid = &bond_g, .arg = 2, .note = "One kind of bond in a row: how many, and its enthalpy.|Broken: in the reactants. Made: in the products.|Leave one value empty to find it, with " S_DELTA "H filled in."),
-    SCI_FORM("Born-Haber Cycle", "born haber lattice enthalpy electron affinity ionisation energy atomisation formation dissociation cycle", bh_f, bh_e,
+    SCI_FORM("Born-Haber Cycle", "born haber lattice enthalpy electron affinity ionisation energy atomisation formation dissociation cycle", bh_f, bh_e, .calc = ionic, .arg = 0,
         .note = "MgCl\xe5\xd2: 1 metal ion, 2 non-metal ions.|Atomisation is for 1 mol of atoms made.|1st electron affinities are negative."),
-    SCI_FORM("Enthalpy of Solution", "enthalpy solution hydration lattice dissociation dissolves ions cycle", soln_f, soln_e, .note = "The - ion's hydration is for one ion: CaBr\xe5\xd2 has 2."),
+    SCI_FORM("Enthalpy of Solution", "enthalpy solution hydration lattice dissociation dissolves ions cycle", soln_f, soln_e, .calc = ionic, .arg = 1, .note = "The - ion's hydration is for one ion: CaBr\xe5\xd2 has 2."),
     SCI_FORM("Entropy Change", "entropy change absolute s", entr_f, NULL, .calc = cycle, .grid = &hess_g, .arg = 3, .note = "One substance in a row, OK on Side changes it."),
     SCI_FORM("Gibbs Free Energy", "gibbs free energy change g feasible feasibility temperature entropy enthalpy spontaneous", gibbs_f, gibbs_e, .calc = gibbs, .note = S_DELTA "G=" S_DELTA "H-T" S_DELTA "S.|Feasible when " S_DELTA "G is 0 or less."),
     SCI_FORM("Gibbs from a Table", "gibbs free energy change enthalpy formation entropy data table feasible", gt_f, NULL, .calc = gibbs_table, .grid = &gt_g, .note = "One substance in a row with its " S_DELTA "fH and S.|OK on Side changes it."),

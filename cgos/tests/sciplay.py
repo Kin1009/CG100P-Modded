@@ -110,6 +110,11 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
         i, x = c[0], f['f'][c[0]]
         go(gr + show().index(i))
         if x['opts']:
+            if v[0] == '#':                         # '#2': the key 2 typed on the row
+                o = [q for q, t in enumerate(x['opts']) if t.startswith(v[1:])] or [int(v[1:]) - 1]
+                keys += num(v[1:])
+                opt[i] = o[0]
+                continue
             o = [q for q, t in enumerate(x['opts']) if t.startswith(v)]
             if not o: raise ValueError('%s: no option %r in %r' % (n, v, x['opts']))
             keys += ['RIGHT'] * ((o[0] - opt[i]) % len(x['opts']))

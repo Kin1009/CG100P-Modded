@@ -209,14 +209,14 @@ char const *sci_unit_pow(char const *u, int p)
 static struct { char name[44], val[34], unit[28], raw[28]; } ans[NANS];
 static int nans;
 static char *ln_t[NLINE];
-static int nln;
+static int nln, nck;                         /* the first nck lines are sci_check's */
 static char fail1[64], fail2[80];
 static bool failed;
 
 static void out_clear(void)
 {
     for(int i = 0; i < nln; i++) free(ln_t[i]);
-    nln = nans = 0;
+    nln = nck = nans = 0;
     failed = false;
 }
 void sci_line(char const *fmt, ...)
@@ -229,6 +229,21 @@ void sci_line(char const *fmt, ...)
     if(nln == NLINE) return;
     char *p = malloc(strlen(t) + 1);
     if(p) { strcpy(p, t); ln_t[nln++] = p; }
+}
+void sci_check(char const *fmt, ...)
+{
+    char t[120];
+    va_list a;
+    va_start(a, fmt);
+    vsnprintf(t, sizeof t, fmt, a);
+    va_end(a);
+    for(int i = 0; i < nck; i++) if(!strcmp(ln_t[i], t)) return;
+    int n = nln;
+    sci_line("%s", t);
+    if(nln == n) return;
+    char *p = ln_t[n];
+    memmove(ln_t + nck + 1, ln_t + nck, (size_t)(n - nck) * sizeof *ln_t);
+    ln_t[nck++] = p;
 }
 bool sci_fail(char const *l1, char const *l2)
 {
@@ -491,13 +506,14 @@ static int symbols(char const *e, uint32_t *all)         /* how many unknowns, *
     return n;
 }
 
+static uint32_t seen;                                   /* the fields an answer used */
 static uint32_t real, gdep[SCI_NF], sdep[SCI_NF];        /* bit i: a typed value (or worked out from one); what each came from: values, steps */
 static struct { uint8_t eq, f; double v; } step[30];
 static int nstep;
 
 static void load(void)
 {
-    real = 0;
+    real = seen = 0;
     nstep = 0;
     for(int i = 0; i < F->nf; i++) {
         sci_field_t const *f = &F->f[i];
@@ -529,11 +545,11 @@ static void load(void)
     }
 }
 bool sci_has(char sym) { int i = field_of(sym); return i >= 0 && !isnan(val[i]); }
-double sci_v(char sym) { int i = field_of(sym); return i < 0 ? NAN : val[i]; }
+double sci_v(char sym) { int i = field_of(sym); if(i < 0) return NAN; seen |= 1u << i; return val[i]; }
 void sci_set(char sym, double v) { int i = field_of(sym); if(i >= 0) { val[i] = v; real |= 1u << i; } }
 int sci_opt(char sym) { int i = field_of(sym); return i < 0 ? 0 : (int)S->v[i]; }
 char const *sci_unit(char sym) { int i = field_of(sym); return i < 0 || !F->f[i].units ? "" : F->f[i].units[S->unit[i]].name; }
-char const *sci_typed(char sym) { int i = field_of(sym); return i < 0 ? "" : S->txt[i]; }
+char const *sci_typed(char sym) { int i = field_of(sym); if(i < 0) return ""; seen |= 1u << i; return S->txt[i]; }
 char const *sci_cell(int r, int c) { return S->cell[r][c]; }
 double sci_num(int r, int c) { return S->cv[r][c]; }
 
@@ -574,6 +590,7 @@ static bool do_eq(int e, char const *body, uint32_t all)
     if(all & absent) return false;
     for(int i = 0; i < F->nf; i++) if((all >> i & 1) && isnan(val[i])) u = i;
     if(u < 0 || nstep == 30) return false;
+    if((F->f[u].flags & SF_ASK) && soft_used) return false;     /* (not from a yield nobody gave) */
     if(!(all & real)) return false;                     /* constants alone say nothing */
     nnd = 0;
     ps = body;
@@ -705,9 +722,41 @@ static void not_enough(void)
         o = snprintf(t, sizeof t, "Also fill in: ");
         for(int i = 0; i < F->nf; i++) if((all >> i & 1) && isnan(val[i]) && shown(i) && !(F->f[i].flags & SF_SOFT) && o < 60)
             o += snprintf(t + o, sizeof t - o, "%s%s", names++ ? " or " : "", F->f[i].name);
+        bool ask = false;
+        for(int i = 0; i < F->nf; i++) ask |= (all >> i & 1) && isnan(val[i]) && shown(i) && (F->f[i].flags & SF_ASK);
+        if(ask) {                                       /* the equation's numbers first */
+            names = 2;
+            o = snprintf(t, sizeof t, "Fill in: ");
+            for(int i = 0, c = 0; i < F->nf; i++) if((all >> i & 1) && isnan(val[i]) && shown(i) && (F->f[i].flags & SF_ASK) && o < 50)
+                o += snprintf(t + o, sizeof t - o, "%s%s", c++ ? ", " : "", F->f[i].name);
+        }
         if(names > 1 && n < best) { best = n; strcpy(b, t); }
     }
     sci_fail("Not enough values", b);
+}
+
+static bool typed(int i)                                /* a value the student gave, not a constant or a count */
+{
+    return shown(i) && !F->f[i].opts && !(F->f[i].flags & SF_EXACT) && !isnan(S->v[i]);
+}
+/* by the answers: values far from what is usual, values not used, what was counted */
+static void checks(void)
+{
+    char un[60] = "";
+    for(int i = 0; i < F->nf; i++) {
+        sci_field_t const *f = &F->f[i];
+        double lo = (double)f->lo, hi = (double)f->hi;
+        if((f->flags & SF_MR) && lo == hi) { lo = 0.99; hi = 1e5; }
+        if(!shown(i) || f->opts || isnan(val[i])) continue;
+        if(!given(i) && !(seen >> i & 1)) continue;
+        char t[40];
+        typed_text(S->txt[i], t, sizeof t);
+        if(!given(i) || strspn(S->txt[i], "0123456789.E-") != strlen(S->txt[i])) snprintf(t, sizeof t, "%s", sci_n(in_unit(i), 3));
+        if(lo != hi && (val[i] < lo || val[i] > hi)) sci_check("Check the %s: %s=%s %s", f->units ? "unit" : "value", f->name, t, f->units ? f->units[S->unit[i]].name : "");
+        if(typed(i) && !(seen >> i & 1)) snprintf(un + strlen(un), sizeof un - strlen(un), "%s%s", un[0] ? ", " : "", f->name);
+    }
+    if(un[0]) sci_check("Not used: %s", un);
+    for(int i = 0; i < F->nf; i++) if(F->f[i].say && shown(i) && given(i) && (seen >> i & 1)) sci_check(F->f[i].say, S->txt[i]);
 }
 
 bool sci_solve_eqs(void)
@@ -739,6 +788,7 @@ bool sci_solve_eqs(void)
         soft_used |= 1u << open;
     }
     if(failed) return false;
+    uint32_t agree = 0;
     /* an equation with every value known that was not used to find one: the values must agree */
     for(int e = 0; F->eq[e]; e++) {
         bool on, used = false;
@@ -748,6 +798,7 @@ bool sci_solve_eqs(void)
         if(!on || soft || symbols(body, &all)) continue;
         for(int k = 0; k < nstep; k++) used |= step[k].eq == e;
         if(used || !(all & real) || (all & soft_used)) continue;
+        agree |= all;
         nnd = 0;
         ps = body;
         int l = p_sum();
@@ -774,6 +825,27 @@ bool sci_solve_eqs(void)
         return false;
     }
     for(int i = 0; i < F->nf; i++) if(want >> i & 1) need |= sdep[i];
+    for(int k = 0; k < nstep; k++) if(need >> k & 1) {
+        bool on;
+        char soft;
+        uint32_t all;
+        symbols(eq_body(F->eq[step[k].eq], &on, &soft), &all);
+        seen |= all;
+    }
+    for(int k = 0; k < nstep; k++) if(agree >> step[k].f & 1) agree |= gdep[step[k].f];
+    seen |= agree;
+    /* the equation's numbers are missing and something typed could not be used, or their rows were asked for */
+    bool idle = false;
+    for(int i = 0; i < F->nf; i++) idle |= typed(i) && !(seen >> i & 1);
+    for(int i = 0; i < F->nf; i++) if((F->f[i].flags & SF_ASK) && shown(i) && isnan(val[i])) {
+        int w = F->f[i].when ? field_of(F->f[i].when) : -1;
+        if(!idle && (w < 0 || S->v[w] == F->f[w].def)) continue;
+        char t[80];
+        int o = snprintf(t, sizeof t, "Fill in: ");
+        for(int j = i, c = 0; j < F->nf; j++) if((F->f[j].flags & SF_ASK) && shown(j) && isnan(val[j]) && o < 50) o += snprintf(t + o, sizeof t - o, "%s%s", c++ ? ", " : "", F->f[j].name);
+        out_clear();
+        return sci_fail("Not enough values", t);
+    }
     conv_done = 0;
     for(int k = 0; k < nstep; k++) if(need >> k & 1) step_lines(k, want >> step[k].f & 1);
     for(int i = 0; i < F->nf; i++) if(want >> i & 1)
@@ -1024,11 +1096,11 @@ static bool two_rows(int i)
     int w = 6 + os_text_width(OSF_MENU, ans[i].name) + 12 + os_text_width(OSF_MATH, ans[i].val) + 6 + os_text_width(OSF_MENU, ans[i].unit);
     return w > at_right(372);
 }
-static void lines_to_rows(void)
+static void lines_to_rows(int from, int to)
 {
     bool lw = m2_lower;
     m2_lower = false;
-    for(int i = 0; i < nln && nrr < 236; i++) {
+    for(int i = from; i < to && nrr < 236; i++) {
         expr_t *e = rex[nrex] = coded(ln_t[i]);
         if(!e) break;
         nrex++;
@@ -1045,8 +1117,9 @@ static void rows_build(void)
     rr = malloc(256 * sizeof *rr);
     if(!rr) return;
     for(int i = 0; i < nans; i++) { rr[nrr].a = (int8_t)i; rr[nrr++].h = two_rows(i) ? 44 : 26; }
-    if(nln) { rr[nrr].a = -2; rr[nrr++].h = 21; }
-    lines_to_rows();
+    lines_to_rows(0, nck);
+    if(nln > nck) { rr[nrr].a = -2; rr[nrr++].h = 21; }
+    lines_to_rows(nck, nln);
 #ifdef M2_HOST
     if(getenv("SIM_TEXTLOG")) {             /* the whole result, for tests and bin/play (x 900: not where it is drawn) */
         for(int i = 0; i < nans; i++) fprintf(stderr, "TEXT 900 %d %s = %s %s\n", i, ans[i].name, ans[i].val, ans[i].unit);
@@ -1314,6 +1387,25 @@ static char f_letter(int k)
     return l;
 }
 
+/* a key typed on a row of choices: the one that starts with that digit (2: order 2), or the 2nd as OK's list numbers them;
+   -1: none */
+static int typed_choice(char const *o, int k)
+{
+    static int const key[] = { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 };
+    int d = 0, n = nopts(o);
+    bool num = false;
+    while(d < 10 && key[d] != k) d++;
+    if(d == 10) return -1;
+    for(int j = 0; j < n; j++) {
+        char const *t = opt_at(o, j);
+        if(!isdigit((unsigned char)t[0])) continue;
+        num = true;
+        if(atoi(t) == d) return j;
+    }
+    return !num && d >= 1 && d <= n ? d - 1 : -1;
+}
+static bool types(int k) { return is_digit_key(k) || eq_types_something(k) || field_starts(k); }
+
 enum { E_BACK, E_DONE, E_HOME };
 static int enter_formula(char *txt, int first, bool sum)
 {
@@ -1463,7 +1555,7 @@ static bool execute(void)
     sci_arg = F->arg;
     bool ok = check_given(&at) && (F->calc ? F->calc() : sci_solve_eqs()) && !failed;
     if(ok && !nans) ok = sci_fail("Not enough values", "Fill in one more value");
-    if(ok) { rows_build(); return true; }
+    if(ok) { checks(); rows_build(); return true; }
     for(int k = 0; k < nit; k++) if(at >= 0 && it[k].t == I_FIELD && it[k].i == at) line = k;
     eq_error(fail1, fail2[0] ? fail2 : NULL, draw_form);
     return false;
@@ -1575,6 +1667,11 @@ static bool run_form(sci_form_t const *f)
             }
             else if(k == K_LEFT) now = (now + n - 1) % n;
             else if(k == K_RIGHT) now = (now + 1) % n;
+            else if(types(k)) {
+                int r = typed_choice(o, k);
+                if(r >= 0) now = r;
+                else eq_error("That is not a choice", "Use LEFT, RIGHT or OK", draw_form);
+            }
             if(opt) S->v[i] = now; else S->acc = (uint8_t)now;
         }
         else if(t == I_GRID) {
@@ -1591,7 +1688,11 @@ static bool run_form(sci_form_t const *f)
             }
             else if(k == K_EXE) { if(!F->grid->names && !row_filled(i)) { while(it[line].t == I_GRID) line++; } else next_cell(); }
             else if(k == K_DEL || k == K_AC) { if(!side) { S->cell[i][col][0] = 0; S->cv[i][col] = NAN; S->csf[i][col] = 0; drop_row(i); } }
-            else if(side) ;
+            else if(side) {
+                int r = types(k) ? typed_choice(F->grid->sides, k) : -1;
+                if(r >= 0) { S->cell[i][col][0] = (char)('0' + r); S->cell[i][col][1] = 0; }
+                else if(types(k)) eq_error("That is not a choice", "OK changes the side", draw_form);
+            }
             else if(k == K_OK) rc = enter(-1);
             else if(text ? letter || is_digit_key(k) || k == K_LPAR : eq_types_something(k) || field_starts(k)) rc = enter(k);
             if(rc == E_HOME) { home = true; break; }
