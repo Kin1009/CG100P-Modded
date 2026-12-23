@@ -25,12 +25,47 @@ Edexcel only unless it says both boards. New rows come after a form's own rows: 
 | Ladder went straight to F=μR | F≤μR and μ≥ first, then the limiting case |
 | Velocity-time graph with no numbers | How to sketch it, in words; with corners, the points to join |
 
+## After the hunt: empty boxes, impossible values, values that clash
+
+An independent hunt of about 4,000 cases (sit/hunt-stat/findings.md) found no wrong number for a correctly filled-in question. Mended, on both boards unless marked:
+
+| Fault | Now |
+|---|---|
+| Moments, one support that can't hold it (R1=882 N on 490 N) | "It can't rest on one support: fill in the other one". Reactions that don't balance the loads (over 0.5 % out) are never shown |
+| Pulley, both hang, m2 empty | m2 found from a or T; with neither, it asks. One hanging object: type 0 for m2 |
+| Two Events: a value typed that the others don't give | "P(A∪B)=0.8 typed, but the other values give 0.7", for every extra row |
+| Normal test: mean and total disagree; Discrete X: E(X) and the table disagree | the same sentence |
+| Histogram: bars 26, Total 50 (Edexcel) | not refused, because 9MA0/31 Jun23 Q6 gives part of the bars: an answer row "Bars: 26, Total: 50" and a line of Working |
+| Discrete X: probabilities below 0 or above 1, typed or found | refused |
+| SD 0 or below, μ, masses, resistances, lengths below 0, slope over 90° | refused |
+| Aim 0.95, Percentile 0.9, a two-way row 0.3 % (Edexcel) | asks for the percentage. Level boxes still take 0.05 as 5 % and the Working says which level it used |
+| Normal test, abs(z) over 8 | "z=782? Check mean" and a line of Working |
+| Binomial test's "chance of rejecting H0 when it is true" | the actual significance level, 3.548 % |
+| "0.025 < 0.025" | as many figures as it takes: 0.024998 < 0.025 |
+| Pulley, m1 the lighter | "Falling, m₂", a above 0, "m₂ falls, m₁ rises" |
+| Interquartile range=120-112=8.094 | 120.047-111.953 |
+| Normal approximation, n=10 (Edexcel) | "n is large" only from 30, and np=5 is not over 5 |
+| Correlation test, critical value over 1 | refused |
+
+New answers: outliers from the quartiles alone; AQA's block sliding down the slope; independent events from P(A∩B) with P(A∪B), or with P(B)÷P(A); g=10 in Moments, Connected Particles and Edexcel's Forces on a Slope.
+
+Left from the hunt: y=axⁿ raw points typed as log points (A9); T1 ignored in Two Strings, r over 1 in Estimate from a Line (A10); typed quartiles beside raw data (B5); B7 to B9; C5 to C8. Leaving m2 empty with T given now means "find m2", so a single object on a string needs the 0.
+
 ## AQA screens that change
 
 1. Venn Diagram: Three Sets: two rows (Test event 1, 2), and the line "For a part of a circle: name it in Test event 1, 2" with its answer row, after the whole-circle tests.
 2. Further: Rod or Prism, Rough Wall: "About to" starts at Not said; with a push and friction it must be chosen; a push below 0 is refused; answers in g no longer read 0.
 3. Connected Particles, one on a slope: an angle under 1 degree is refused.
 4. Connected Particles, on a table or slope: a given and the letter cancelling finds μ, not m=0 kg; μ below 0 is refused.
+
+After the hunt:
+- Connected Particles: the block sliding down is solved (it was refused; also μ from a, with the masses in one letter); m2 empty is found or asked for, its row says "(0: only m₁ hangs)"; the lighter m1 rises with a above 0; g has 10; values below 0 and a slope over 90° refused.
+- Moments: g has 10; one support that can't hold it, reactions that don't balance and lengths below 0 refused; with one support, up = down comes before moments about another point.
+- Two Events: values that clash refused by name; independent events from both P(A∩B) and P(A∪B).
+- Further: Discrete X: probabilities outside 0 to 1 and an E(X) that clashes refused.
+- Normal test: mean against total; the doubt when z is over 8; more figures when p looks equal to the level.
+- Binomial test: the actual level in the last sentence. Normal Distribution: the interquartile range's figures. Correlation test: critical value over 1 refused.
+- Mean, SD, Outliers: outliers from the quartiles alone; SD 0 or below refused.
 
 ## Both papers replayed (not blind)
 
@@ -105,8 +140,12 @@ Every key sequence in the two results.json was replayed on 5bdddeeb and on this 
 
 ## Size
 
+After the hunt 3277440 bytes, +3604 (the limit was +4 KB), with about 500 bytes taken back from Mean, SD, Outliers and Discrete X. Before it:
+
 CGOS.g3a 3273836 bytes, from 3,251,200: +22636 bytes. The aim was +15 KB, so it is over. About 16 KB of the first 18 KB was code, most of it in Mean, SD, Outliers (4 KB and its helpers), the letters (3.4 KB) and Normal (1.6 KB). Fixed memory: +1152 bytes (.bss and .gint_bss).
 
 ## Tests
 
 New suites `oct21stattest` (109) and `oct21mechtest` (38). On 5bdddeeb they pass 3 and 1. Changed tests: `edxsearch_words.txt` and `edxsearchtest` (the renamed row), `edxmechtest` (≤ for = in one ladder line), `v110fmmechtest` (one more DOWN at About to), `edxstatstest` (the histogram's two new rows), `lettertest` (reads the new rows; Edexcel controls of the changed forms recorded again, no AQA control changed). The full run was not done.
+
+After the hunt: new suite `edxhunttest` (145 checks, 73 cases over both boards), which passes 22 checks on 41cb2a46; another 110 random moments, pulleys and independent events agree with my own numbers. Changed: `v110maths2test` (one hanging object: 0 typed for m2), `v110maths3test` (the interquartile range's figures), `oct21mechtest` (the AQA slope with one letter is now solved), `lettertest` controls recorded again: XS_BTEST on both boards (so one AQA control changed) and Edexcel's XS_HIST.
