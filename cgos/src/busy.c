@@ -111,6 +111,8 @@ static void work_turn(void)
 }
 /* the screen has just been drawn and says that it will take a while: the icon at once */
 void work_icon_now(void) { work_next = cg_ms(); work_turn(); }
+/* a frame is about to be sent in the middle of the work: the ring in it, where it is (drawn over before the work's end) */
+void work_icon_keep(void) { if(work_shown && work_bar) busy_draw(work_phase - 1); }
 /* from the tick's interrupt while giac works: the program itself draws nothing then */
 bool volatile work_in_giac;
 void work_tick(void) { if(work_on && work_in_giac && !work_halt) work_turn(); }
@@ -120,7 +122,7 @@ bool work_look(void)
     if(!work_on) return false;
     if(work_halt) return true;
 #ifdef M2_HOST
-    sim_work_look();
+    if(sim_work_looks) sim_work_look();
     if(work_halt) return true;
 #endif
     if(++looks & 3) return false;       /* (the clock and the icon: one look in four) */

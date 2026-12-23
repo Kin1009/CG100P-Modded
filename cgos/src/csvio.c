@@ -457,6 +457,7 @@ static void show_progress(char const *name, int permille)
     snprintf(prog_name, sizeof prog_name, "%s", name);
     prog_permille = permille;
     prog_behind();
+    work_icon_keep();
     dupdate();
 }
 

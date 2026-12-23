@@ -576,7 +576,7 @@ static value_t solve_n_scan(value_t const *a, int n)
         } \
         found[nf++] = r_; } while(0)
     double x0 = 0, y0 = NAN, x1 = 0, y1 = NAN;
-    for(int i = 0; i <= N; i++) {
+    for(int i = 0; i <= N && !ev_stopped(); i++) {
         double x = limited ? (i == N ? hi : lo + (hi - lo) * i / N) : sinh((i - N / 2) * 0.02);
         double y = at(&f, x), r, low;
         if(y == 0) ROOT(root_value(&f, x));
@@ -599,6 +599,7 @@ static value_t solve_n_scan(value_t const *a, int n)
         x0 = x1, y0 = y1, x1 = x, y1 = y;
     }
 #undef ROOT
+    if(ev_stopped()) return ev_fail(EV_STOP, NULL);         /* V200STOP */
     bool warn = !limited || more;
     if(warn) { dist_warn.pending = true; dist_warn.text = "More solutions may exist."; }
     if(nf == 0) return lst_none();          /* (measured: "No Solution" is the answer, after the warning) */

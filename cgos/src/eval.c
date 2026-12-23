@@ -528,6 +528,7 @@ bool work_look(void) __attribute__((weak));
 #else
 #define STOPPED() (work_on && work_look())
 #endif
+bool ev_stopped(void) { return STOPPED(); }
 static value_t stopped(void)
 {
     if(!err && !ev_err_p) { ev_err_p = ev_loop; ev_err_inner = false; }

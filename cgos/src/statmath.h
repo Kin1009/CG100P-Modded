@@ -433,14 +433,18 @@ static bool sm_regress(int type, int n, double const *xi, double const *yi,
 /* The standard normal's z with probability p below it */
 static double sm_invnorm(double p)
 {
-    double lo = -40, hi = 40;
+    /* (V200STOP: Newton's steps, halving where one leaves the bracket: 6 or so, not 57: a point took 0.15 s) */
+    double lo = -40, hi = 40, z = 0, l, h;
     for(int i = 0; i < 200; i++) {
-        double m = (lo + hi) / 2, l, h;
-        if(m == lo || m == hi) break;       /* (no double between them: nothing more to come) */
-        dm_norm_pq(m, &l, &h);
-        if(l < p) lo = m; else hi = m;
+        dm_norm_pq(z, &l, &h);
+        if(l == p) break;
+        if(l < p) lo = z; else hi = z;
+        double to = z - (l - p) * 2.5066282746310002 * exp(z * z / 2);
+        if(!(to > lo && to < hi)) to = (lo + hi) / 2;
+        if(fabs(to - z) <= 1e-15 * fabs(z)) break;
+        z = to;
     }
-    return (lo + hi) / 2;
+    return z;
 }
 
 #endif

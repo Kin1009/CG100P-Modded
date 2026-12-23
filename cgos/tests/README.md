@@ -50,6 +50,9 @@
 - v200snaptest.py (V200SNAP): switching off and on. The power cut in every storage call of a save (simulator, SIM_CUT); the
   timing record and the kept screen on the PC; SHIFT AC and ON at many moments in cgemu, whose flash takes time (the branch
   its docstring names; CG_EMU_GO)
+- v200stoptest.py (V200STOP): long work of every app stopped with AC at several looks (simulator, SIM_STOPAT), the answer after it,
+  "Break" against the OS's frames (v200stop_ref); in cgemu with both builds the time from AC, the busy ring's moment, place and
+  turning, memory after many stops. About 10 minutes; `v200stoptest.py stop ans casio` is the simulator's part, a minute
 - v200countrytest.py (V200COUNTRY): System > Country. Every case in the private references `ref/v200country/cases.txt`
   ("us|keys": HOME, the Catalog and its lists, the Country page and switching) is compared with the real OS's frame in
   that country (skipped without them); then the setting (an older CG100P.CFG stays on United Kingdom, a new one takes the

@@ -330,6 +330,7 @@ static void draw_locus(void)
         memcpy(page, gint_vram, PAGE);
         under();
         popup_progress("One Moment Please", 1000 * (k + 1) / steps);
+        work_icon_keep();
         dupdate();
         memcpy(gint_vram, page, PAGE);
         last = cg_ms();

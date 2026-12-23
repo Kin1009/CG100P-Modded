@@ -250,6 +250,7 @@ extern uint8_t work_on;
 extern bool volatile work_in_giac;     /* giac works: the tick turns the icon, nothing else asks (keywait.c) */
 void work_tick(void);
 void work_icon_now(void);       /* the icon now, not after WORK_SHOW_MS (a panel that says it takes long) */
+void work_icon_keep(void);       /* in the frame that is sent while the work goes on (a progress bar) */
 void work_begin(void);
 void work_icon_own(void);       /* after work_begin: the app turns the icon itself, with its frames (busy_draw) */
 bool work_look(void);
@@ -268,6 +269,7 @@ int work_back(void);            /* the waits: K_BACK while work_leaving, else -1
 #ifdef M2_HOST
 void sim_work_begin(void);      /* sim.c: SIM_STOPAT, SIM_LOOKMS */
 void sim_work_look(void);
+extern bool sim_work_looks;
 #endif
 void busy_draw(int phase);
 bool busy_file(int what);

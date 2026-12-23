@@ -1662,7 +1662,7 @@ static char const *calculate(void)
         add("Med", one.med);
         add("Q3", one.q3);
         add("maxX", one.max);
-        for(int i = 0; i < one.nmode; i++) add("Mod", one.mode[i]);
+        for(int i = 0; i < one.nmode && !work_stop(); i++) add("Mod", one.mode[i]);
         add("Mod:n", one.nmode);
         add("Mod:F", one.modef);
         return NULL;
@@ -1954,7 +1954,7 @@ static void pie(int n)
     /* measured: centre (291, 109); the rim is 5818 < d^2 <= 6123. It hangs on
        the right edge, half way down the plot */
     int cx = at_right(291), cy = at_mid_y(109);
-    for(int y = cy - 78; y <= cy + 78; y++)
+    for(int y = cy - 78; y <= cy + 78 && !work_stop(); y++)
         for(int x = cx - 78; x <= cx + 78; x++) {
             int u = x - cx, v = y - cy, d = u * u + v * v;
             if(d > 6123) continue;
@@ -2298,6 +2298,18 @@ static void draw_out(void)
     else if(out_kind == O_TGRAPH) st_graph_draw();
     else if((out_kind == O_TEST || out_kind == O_INTERVAL) && st_view == SV_TABLE) st_table_draw();
     else draw_text_results();
+}
+/* V200STOP: AC while a graph's points or its curve are worked out: as Distribution's, Break over it, then the form (false) */
+static bool show_out(void)
+{
+    if(work_left()) { out_leave(); return false; }      /* (Trace, stopped) */
+    work_begin();
+    draw_out();
+    int how = work_end();
+    if(!how) return true;
+    work_break(how, NULL);
+    out_leave();
+    return false;
 }
 
 /* A greyed number badge: the rim stays, the disc inside it is every other
@@ -2991,10 +3003,7 @@ os_next_t stat_run(void)
     while(1) {
         if(screen == SC_LIST) draw_list();
         else if(screen == SC_OUT) {
-            work_begin();               /* V200STOP: AC while a graph's points or its curve are worked out: as Distribution's */
-            draw_out();
-            int how = work_end();
-            if(how) { work_break(how, NULL); out_leave(); continue; }
+            if(!show_out()) continue;
         }
         else draw_form();
         dupdate();
@@ -3032,7 +3041,7 @@ bool stat_binom_from(double x, double n, double p, int tail)
     bool home = false;
     key_wait_release();
     while(screen != SC_LIST) {
-        if(screen == SC_OUT) draw_out();
+        if(screen == SC_OUT) { if(!show_out()) continue; }
         else draw_form();
         dupdate();
         int k = key_wait();
@@ -3165,9 +3174,12 @@ static bool st3_load(int g);
 /* The picture under the pointer (gt_graph.c keeps it between the keys) */
 static void st3_picture(void)
 {
+    if(work_leaving) return;
     st3_stale = false;
+    work_begin();                       /* V200STOP */
     gt_draw_bare();
     if(st3_stale && st3t.g != ST3_FN) st3_load(st3t.g);
+    work_leave(work_end());
 }
 
 static bool st3_traceable(int t)
@@ -3331,10 +3343,12 @@ static bool st3_start(int g)
         st3t.g = g;
         return true;
     }
-    if(g == ST3_REG) {
-        if(out_kind != O_RGRAPH || st3_reg_ty() < 0 || !st3_load(g)) return false;
-    }
-    else if(!st3_traceable(graphs[g].type) || !st3_load(g)) return false;
+    if(g == ST3_REG ? out_kind != O_RGRAPH || st3_reg_ty() < 0 : !st3_traceable(graphs[g].type)) return false;
+    if(work_leaving) return false;
+    work_begin();                       /* V200STOP */
+    bool ok = st3_load(g);
+    work_leave(work_end());
+    if(!ok || work_leaving) return false;
     st3t.i = 0;
     st3t.col = (GX0 + GX1) / 2;
     return true;
@@ -3766,7 +3780,7 @@ bool stat_sheet_run(int type, void (*settings)(void (*behind)(void)))
     bool home = false;
     key_wait_release();
     while(1) {
-        if(screen == SC_OUT) draw_out();
+        if(screen == SC_OUT) { if(!show_out()) continue; }
         else draw_form();
         dupdate();
         int k = key_wait();

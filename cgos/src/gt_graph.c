@@ -285,6 +285,7 @@ bool gt_memo(bool on)
 }
 double gt_eval(expr_t const *e, int var, double v, bool *ok)
 {
+    if(work_halted()) { *ok = false; return 0; }        /* V200STOP */
     char ascii[256];
     char const *a = ascii;
     /* speed: while one curve is drawn (y_curve) its formula's text is made
@@ -493,6 +494,7 @@ static void eq_leaf(int u, int v, int s, int r, double lo, double hi)
 static void eq_cell(int u, int v, int s)
 {
     double lo = 0, hi = 0;
+    if(s > 12 ? work_stop() : work_halted()) return;        /* V200STOP */
     int r = eq_box(u, u + s, v, v + s, &lo, &hi);
     if(!r || (r > 0 && (lo > 0 || hi < 0))) return;
     bool leaf = s <= 6;         /* boxes of 6 (in quarters of 3: their corners are cheaper than their own boxes) */
@@ -506,6 +508,7 @@ static bool holds(int rel, double a, double b);
 static void eq_fill(int u, int v, int s)
 {
     double lo, hi, f;
+    if(s > 8 ? work_stop() : work_halted()) return;         /* V200STOP */
     int r = eq_box(u - .5, u + s - .5, v - .5, v + s - .5, &lo, &hi), w = PX1 - PX0 + 1;
     if(!r) return;
     bool all = r == EV_BOX_OK && holds(eq_rel, lo, 0) && holds(eq_rel, hi, 0);

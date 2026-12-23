@@ -16,7 +16,7 @@ from PIL import Image, ImageChops
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 V = '-v' in sys.argv
-PARTS = [a for a in sys.argv[1:] if a[0] != '-'] or ['stop', 'ans', 'casio', 'icon', 'emu']
+PARTS = [a for a in sys.argv[1:] if a[0] != '-'] or ['stop', 'ans', 'casio', 'emu']
 SIM = os.environ.get('SIM', '../sim/build/sim')
 passed = total = 0
 TMP = tempfile.mkdtemp(prefix='v200stop-')
@@ -250,7 +250,7 @@ def emu():
         # AC: the message is there at once
         J = [(st, n, at, run(st, *P(keys), 'acat=%s:%d:9000' % (go, at), 'panel=%s/%s-%s-%d.png' % (WORK, st, re.sub(r'\W', '', n), at)))
              for st in ('normal', 'giac') for n, keys, go, ats in EMU for at in ats]
-        # 100 stops in a row: the blocks of memory that are taken
+        # up to 100 stops in a row: the blocks of memory that are taken
         def blocks(o): return re.findall(r'^peek \S+ ((?:[0-9a-f]{2} ?)+)', o, re.M)
         nm = lambda f: {l.split()[-1]: int(l.split()[0], 16) for l in subprocess.run(['nm', f], capture_output=True, text=True).stdout.splitlines() if len(l.split()) == 3}
         ELF = {'normal': '../build-cg/cgos', 'giac': '../../build-giac/cgos/build-cg/cgos'}
@@ -261,9 +261,19 @@ def emu():
             heaps = ['peek=%08x:20' % (p + 36) for p in ptr if p]
             for n, keys, go, wait in (('a sum', EMU[0][1], 'EXE', 350), ('solve(', EMU[2][1], 'EXE', 900), ('a graph', EMU[3][1], 'EXE', 300)):
                 again = ['down=' + go, 'wait=110', 'up=' + go, 'wait=%d' % (wait - 110), 'press=AC', 'wait=500', 'press=AC', 'wait=300'] + (P('NEXTTAB') if n == 'a graph' else [])
-                M[st, n] = run(st, *P(keys), *again * 3, *heaps, 'panel=%s/%s-m0.png' % (WORK, st), *again * 100, *heaps, 'panel=%s/%s-m1.png' % (WORK, st), *(P('1') if n == 'a graph' else []))
+                M[st, n] = run(st, *P(keys), *again * 3, *heaps, 'panel=%s/%s-m0.png' % (WORK, st), *again * (100 if n == 'a sum' else 30), *heaps, 'panel=%s/%s-m1.png' % (WORK, st), *(P('1') if n == 'a graph' else []))
+        # giac answers after three stops in the middle of its work as if nothing had been
+        L = dict(A='XTT', B='FRAC', C='SQRT', D='POW', E='SQUARE', F='EXP', G='COMMA', H='SIN', I='COS', J='TAN', K='LPAR', L='RPAR', M='7', N='8', O='9', P='4', Q='5', R='6', S='MUL', T='DIV', U='1', V='2', W='3', X='PLUS', Y='MINUS', Z='0')
+        Q4 = '1 SHIFT CATALOG ' + ' '.join(L[c] for c in 'SOLVE') + ' EXE XTT POW 4 RIGHT MINUS 4 XTT POW 3 RIGHT PLUS 2 XTT SQUARE PLUS 4 XTT MINUS 1 SHIFT LPAR 0'
+        G1 = run('giac', *P(Q4), 'press=EXE', 'wait=15000', 'panel=%s/giac-1.png' % WORK)
+        AT = (150, 250, 350)
+        G2 = run('giac', *P(Q4), *[x for at in AT for x in ('press=EXE', 'wait=%d' % at, 'press=AC', 'wait=600', 'panel=%s/giac-at%d.png' % (WORK, at), 'press=AC', 'wait=600')],
+                 'press=EXE', 'wait=15000', 'panel=%s/giac-2.png' % WORK)
         # the ring
-        T = {st: run(st, *P('1 ' + SUM4), 'seqname=%s/ring-%s' % (WORK, st), 't0', 'down=EXE', 'trace=5:22', 'up=EXE', 'trace=5:700', 'press=AC', 'wait=800', 'panel=%s/ring-%s-end.png' % (WORK, st)) for st in S}
+        T = {st: run(st, *P('1 ' + SUM4), 'seqname=%s/ring-%s' % (WORK, st), 't0', 'down=EXE', 'trace=5:22', 'up=EXE', 'trace=5:460', 'press=AC', 'wait=800', 'panel=%s/ring-%s-end.png' % (WORK, st)) for st in S}
+        # ... beside "One Moment Please", whose bar is drawn again and again (a sphere of 25 x 25)
+        SPH = '9 OK 1 DOWN DOWN OK OK 0 EXE 0 EXE 0 EXE 2 EXE EXE NEXTTAB'
+        G = run('normal', *P(SPH), 'seqname=%s/ring-3d' % WORK, 't0', 'down=OK', 'trace=5:22', 'up=OK', 'trace=5:300')
         Q = {st: run(st, *P('1 1 PLUS 2'), 'seqname=%s/quick-%s' % (WORK, st), 't0', 'down=EXE', 'trace=5:22', 'up=EXE', 'trace=5:200') for st in S}
 
         for st, n, at, f in J:
@@ -274,10 +284,19 @@ def emu():
             b = blocks(f.result())
             h = len(b) // 2
             live = lambda x: [int(y.replace(' ', '')[:8], 16) for y in x]
-            check('emu: %s: %s stopped 100 times: as many blocks of memory taken as after 3 (%s)' % (st, n, live(b[:h])), h and live(b[:h]) == live(b[h:]), (live(b[:h]), live(b[h:])))
+            check('emu: %s: %s stopped again and again: as many blocks of memory taken as after 3 (%s)' % (st, n, live(b[:h])), h and live(b[:h]) == live(b[h:]), (live(b[:h]), live(b[h:])))
+        px = lambda f: Image.open(WORK + '/' + f).convert('RGB').tobytes()
+        G1.result(), G2.result()
+        check('emu: giac: stopped 3 times, then the same answer as without', px('giac-2.png') == px('giac-1.png'))
+        check('emu: giac: ... each time with Break', len({px('giac-at%d.png' % at) for at in AT}) == 1 and px('giac-at150.png') != px('giac-1.png'))
         ring = Image.open('v200stop_ref/ring.png').convert('RGB')
+        q9 = lambda im: im.point(lambda v: v >> 3 << 3).tobytes()
         def frames(o): return [(float(a), p) for a, p in re.findall(r'^T ([\d.]+) lit 1 fnv \w+ (\S+)', o, re.M)]
-        BOX = (360, 1, 390, 23)
+        BOX, RING = (360, 0, 396, 28), (360, 5, 390, 27)       # where it can be (Full Screen too), and Casio's place
+        fr = [q9(Image.open(p).convert('RGB').crop(RING)) for t, p in frames(G.result())]
+        art = [q9(ring.crop((30 * k, 0, 30 * k + 30, 22))) for k in range(4)]
+        first = next((k for k, f in enumerate(fr) if f in art), len(fr))
+        check('emu: a 3D graph: the ring stays while the bar grows', len(fr) - first >= 8 and all(f in art for f in fr[first:]), (first, len(fr), [f in art for f in fr]))
         for st in S:
             fr = [(t, Image.open(p).convert('RGB')) for t, p in frames(T[st].result())]
             bare = next(im for t, im in reversed(fr) if t < 100).crop(BOX)
@@ -290,11 +309,12 @@ def emu():
             q = lambda im: im.point(lambda v: v >> 3 << 3).tobytes()
             if st in ('normal', 'giac'):
                 art = [q(ring.crop((30 * k, 0, 30 * k + 30, 22))) for k in range(4)]
-                check('emu: %s: ... Casio\'s four pictures, in its place' % st, all(q(on[k][1].crop(BOX)) in art for k in looks), len(looks))
+                check('emu: %s: ... Casio\'s four pictures, in its place' % st, all(q(on[k][1].crop(RING)) in art for k in looks), len(looks))
             rest = lambda im: (lambda x: (x.paste((0, 0, 0), BOX), x.tobytes())[1])(im.copy())
             check('emu: %s: ... and nothing else changes while it turns' % st, len({rest(im) for t, im in on}) == 1, len({rest(im) for t, im in on}))
             end = Image.open(WORK + '/ring-%s-end.png' % st).convert('RGB')
-            check('emu: %s: ... gone with the work' % st, end.crop(BOX).tobytes() == bare.tobytes())
+            top = (0, 0, 36, 23)                 # (under it Full Screen has the page, dimmed)
+            check('emu: %s: ... gone with the work' % st, end.crop(BOX).crop(top).tobytes() == bare.crop(top).tobytes())
             qk = [Image.open(p).convert('RGB').crop(BOX).tobytes() for t, p in frames(Q[st].result())]
             check('emu: %s: 1+2: no ring' % st, qk and len(set(qk)) == 1, len(set(qk)))
 

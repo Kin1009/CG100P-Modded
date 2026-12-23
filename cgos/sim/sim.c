@@ -1571,11 +1571,13 @@ long long sim_instructions(void)
    SIM_LOOKUS=US: a look takes that long (the clock stands still otherwise); SIM_WORKLOG=1: "WORKON n" as a work begins and "WORK n looks" once the next one does or the run ends */
 static long work_n, work_looks;
 static void sim_work_log(void) { if(work_n && getenv("SIM_WORKLOG")) fprintf(stderr, "WORK %ld %ld\n", work_n, work_looks); }
+bool sim_work_looks;            /* (else busy.c does not ask at every look: costtest.py counts what the calculator does) */
 void sim_work_begin(void)
 {
     sim_work_log();
     work_n++;
     work_looks = 0;
+    sim_work_looks = getenv("SIM_STOPAT") || getenv("SIM_LOOKUS") || getenv("SIM_WORKLOG");
     if(getenv("SIM_WORKLOG")) fprintf(stderr, "WORKON %ld\n", work_n);
 }
 void sim_work_look(void)

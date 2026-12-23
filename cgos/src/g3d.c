@@ -1133,7 +1133,7 @@ static void progress(int permille)
     if(!permille) made_over();
     popup_progress("One Moment Please", permille);
     if(!permille) { dupdate(); work_icon_now(); }       /* (measured: the busy icon is there with the panel) */
-    else os_update_rows(OS_Y + 126, OS_Y + 146, OS_X + 40, OS_X + 343);
+    else work_icon_keep(), os_update_rows(OS_Y + 126, OS_Y + 146, OS_X + 40, OS_X + 343);
 }
 static void behind_error(void) { made_over(); popup_progress("One Moment Please", 0); }
 

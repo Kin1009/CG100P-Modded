@@ -52,6 +52,7 @@ int ev_line(char const *ascii, expr_t *out);
 /* The error message of a code */
 char const *ev_message(int code);
 /* HIST1: after ev_line(ascii) failed: the offset in ascii where it stopped (-1: not known) */
+bool ev_stopped(void);          /* V200STOP: AC: give up now */
 int ev_error_at(char const *ascii, bool *inner);
 /* The plain value of a line (for graphs and tables); false on any error */
 bool ev_value(char const *ascii, double *out);

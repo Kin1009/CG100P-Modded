@@ -358,6 +358,7 @@ int g3_sample(void (*progress)(int))
             for(int a = 0; a < q->nv; a++) V[a] = r[2] + (r[3] - r[2]) * a / (q->nv - 1);
             bool curve = q->flags & P_CURVE, along_s = curve && !(q->flags & 16), holes = false;
             for(int a = 0; a < q->nu && !err_hit; a++) {
+                if(work_stop()) { err_hit = EV_STOP; break; }       /* (a shape asks no evaluator) */
                 for(int b = 0; b < q->nv; b++) {
                     int at = a * q->nv + b;
                     bool ok = true;
