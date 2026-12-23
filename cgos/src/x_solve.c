@@ -3126,13 +3126,40 @@ static void no_theta(char const *s, char *o, int size)     /* the angle as x (th
     for(; *s && n + 1 < size; ) if(!strncmp(s, "theta", 5)) { o[n++] = 'x'; s += 5; } else o[n++] = *s++;
     o[n] = 0;
 }
+/* the first x from 0 on, of those every per */
+static double turn_first(double x, double per)
+{
+    x = fmod(x, per);
+    if(x < -1e-9 * per) x += per;
+    return x < 0 || per - x < 1e-9 * per ? 0 : x;
+}
+/* the angle as it was typed (2x, 0.5t+30; NULL: x) and the expression with it: x_ecalc.inc's angle_out has put x for it */
+static char const *rf_w, *rf_e;
+/* the angles in a turn with the greatest value [0] and the least [1]: a square has two or four */
+static double rf_at[2][4];
+static double rf_first(int i, double k, double p, double turn)      /* the first x of them, the angle kx+p */
+{
+    double best = INFINITY;
+    for(int j = 0; j < 4; j++) best = fmin(best, turn_first((rf_at[i][j] - p) / k, turn / fabs(k)));
+    return best;
+}
+static int e_var(cx f);
+static char const *vname(int v);
 static bool t_rform(char const (*a0)[200], uint8_t const *ch)
 {
     char a[3][200];
     for(int i = 0; i < 3; i++) no_theta(a0[i], a[i], sizeof a[i]);
-    char c[400];
-    int k = ch[1] < 4 ? ch[1] : 0;
-    snprintf(c, sizeof c, "rform(%s,x,%d)", a[0], k + 1);
+    char c[440], vt[12] = "x";
+    int k = ch[1] < 4 ? ch[1] : 0, v = S_X;
+    double wk = 1, wp = 0;                          /* the angle is wk v+wp */
+    if(rf_w) {
+        bool ok = cas_ready();
+        cx W = parse(rf_w, 0, &ok);
+        if(!ok) return false;
+        v = e_var(W); wp = ev_at(W, v, 0, -1, 0); wk = ev_at(W, v, 1, -1, 0) - wp;
+        if(!ascii_of(c_sym(v), vt, sizeof vt) || !isfinite(wp) || !isfinite(wk) || wk == 0) return fail("Math ERROR", "The angle: like 2x or 2x+30", 0);
+    }
+    snprintf(c, sizeof c, "rform(%s,%s,%d)", rf_e ? rf_e : a[0], rf_e ? vt : "x", k + 1);
     if(!cmd(c, 0)) return false;
     head("R form: compare coefficients");
     /* its own Max/Min rows are for the expression itself: they are (b)'s */
@@ -3200,16 +3227,35 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
         }
     }
     bool up = fmx >= fmn;
+    for(int i = 0; i < 8; i++) {                    /* its mirror image, and both half a turn on, when the value is the same */
+        double x = i < 4 == up ? xg : xl, c = (i & 1 ? 2 * xmax - x : x) + (i & 2 ? turn / 2 : 0);
+        rf_at[i / 4][i & 3] = fabs(EVX(F, c) - EVX(F, x)) < 1e-9 * (1 + fabs(EVX(F, x))) ? c : x;
+    }
     double eg = EVX(E, xg), el = EVX(E, xl);
     #undef EVX
     static char const *const fn[4] = { "sin(x+" AL ")", "sin(x-" AL ")", "cos(x+" AL ")", "cos(x-" AL ")" };
     char t[160], r1[40], x1[40], x2[40];
-    char const *u = deg ? DEG : "";
+    char const *u = deg ? DEG : "", *vn = vname(v);
     nb(R, 10, r1);
     head("Greatest and least values");
-    sy("%s is greatest (1) when", fn[k]);
-    fmt_acc(xmax, x1, sizeof x1); fmt_acc(xmin, x2, sizeof x2);
-    sy("x=%s%s; least (-1) when x=%s%s", x1, u, x2, u);
+    #define FIRST(x, o) fmt_acc(turn_first(((x) - wp) / wk, turn / fabs(wk)), o, sizeof o)
+    /* (-5cos(2x+36.87): the cosine is least where the expression is greatest) */
+    char const *w1 = cas_rform_neg ? "least (-1)" : "greatest (1)", *w2 = cas_rform_neg ? "greatest (1)" : "least (-1)";
+    if(wk != 1 || wp != 0) {                        /* 2x=36.87, so x=18.43 */
+        cx W = parse(rf_w, 0, &ok);
+        snprintf(t, sizeof t, "%.4s\x06" "0%s is %s when", fn[k], fn[k] + 5, w1);
+        cas_work_text("", t, (cx[]){ W }, 1);
+        for(int i = 0; i < 2; i++) {
+            fmt_acc(i ? xmin : xmax, x1, sizeof x1); FIRST(i ? xmin : xmax, x2);
+            snprintf(t, sizeof t, "%s%s\x06" "0=%s%s, so %s=%s%s", i ? w2 : "", i ? " when " : "", x1, u, vn, x2, u);
+            cas_work_text("", t, (cx[]){ W }, 1);
+        }
+        take();
+        if(!board()->edx) sy("and again every %J%s", turn / fabs(wk), u);
+    }
+    else sy("%.4s%s%s is %s when", fn[k], vn, fn[k] + 5, w1);
+    FIRST(xmax, x1); FIRST(xmin, x2);
+    if(wk == 1 && wp == 0) sy("%s=%s%s; %s when %s=%s%s", vn, x1, u, w2, vn, x2, u);
     snprintf(t, sizeof t, "Expression: from %s" "\x87" "%s to %s", "", r1, r1); line(t, false);
     char v1[40], v2[40];
     if(bends) {
@@ -3221,10 +3267,10 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
             char r2[40]; snprintf(r2, sizeof r2, "%s", t);
             sy("A square is never negative: (expression)" SQ " goes from 0 (expression 0) to %s (expression %s or \x87%s)", r2, r1, r1);
         }
-        fmt_acc(fmod(xg + turn, turn), x1, sizeof x1); fmt_acc(fmod(xl + turn, turn), x2, sizeof x2);
+        fmt_acc(rf_first(0, wk, wp, turn), x1, sizeof x1); fmt_acc(rf_first(1, wk, wp, turn), x2, sizeof x2);
         sy("So the greatest is %s, the least %s", v1, v2);
-        an("Max=%s at x=%s%s", v1, x1, u);
-        an("Min=%s at x=%s%s", v2, x2, u);
+        an("Max=%s at %s=%s%s", v1, vn, x1, u);
+        an("Min=%s at %s=%s%s", v2, vn, x2, u);
         return true;
     }
     fmt_acc(up ? fmx : fmn, v1, sizeof v1);
@@ -3233,8 +3279,9 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
         sy("Put %s for the expression:", up ? r1 : "\x87R");
         sy("Max %s, min %s", v1, v2);
     }
-    an("Max=%s at x=%s%s", v1, up ? x1 : x2, u);
-    an("Min=%s at x=%s%s", v2, up ? x2 : x1, u);
+    an("Max=%s at %s=%s%s", v1, vn, up ? x1 : x2, u);
+    an("Min=%s at %s=%s%s", v2, vn, up ? x2 : x1, u);
+    #undef FIRST
     return true;
 }
 
