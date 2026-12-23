@@ -140,12 +140,14 @@ Every key sequence in the two results.json was replayed on 5bdddeeb and on this 
 - No drawn velocity-time graph: words and corner points only.
 - Whole-number letters: only when each probability holds one letter, up to 4 letters and 200.
 - Two Events and Two-Way Table were not given named events.
-- tools/langlist.txt was written by tools/langlist.py after the merge with main (b72221cc).
+- tools/langlist.txt was written by tools/langlist.py after the merge with main (4cf36737).
 - Speed was not measured: the counters are missing on this PC.
 
 ## Size
 
 After the merge with main (b72221cc, 3361320 bytes) and the four extra jobs the add-in was 3388372 bytes, +27052. It is now 3378212, +16892: 10160 bytes taken back, no answer, line of Working or test lost.
+
+With PR 158 merged too (main 4cf36737, 3365400 bytes): 3382176, +16776.
 
 - About 200 pairs of snprintf and line became one call (sy, an, sa in x_solve.c), and the buffer's size is no longer passed for each number: about 6000 bytes.
 - Those helpers write numbers themselves (%E 5 figures, %J 10, %B in brackets when negative), so about 900 calls that turned a double into text are gone: about 4000 bytes.

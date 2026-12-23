@@ -134,7 +134,7 @@ CASES = [
  ('Born-Haber Cycle', 'DH of formation=-411; Atomisation of metal=107; 1st ion=496; Metal ions=1; Atomisation non-metal=122; 1st elec=-349; Non-metal ions=1', {'Lattice enthalpy': '-787 kJ mol-1'},
   dict(bad='DH of formation=-411; Atomisation of metal=107; 1st ion=-496; Metal ions=1; Atomisation non-metal=122; 1st elec=-349; Non-metal ions=1', miss='DH of formation=-411; Atomisation of metal=107; 1st ion=496; Atomisation non-metal=122; 1st elec=-349')),
  ('Time of Flight', 'Kinetic energy=7.02e-20; Length=95.0; Time=9.47e-4', {}, dict(work=['Check the unit: Length of tube=95.0 m'])),
- ('Arrhenius Equation', 'Rate constant k=2.48e8; Arrhenius constant A=1.00e12; Activation energy Ea=34500', {}, dict(work=['Check the unit: Activation energy Ea=34500 kJ mol-1', 'Check the unit: Temperature=5.00x105 K'])),
+ ('Arrhenius Equation', 'Rate constant k=2.48e8; Arrhenius constant A=1.00e12; Activation energy Ea=34500', {}, dict(work=['Check the unit: Activation energy Ea=34500 kJ mol-1', 'Check the unit: Activation energy Ea=34500 kJ mol-1. Is it in J mol-1?'])),
  ('Colour: DE=hf', 'Wavelength=800e-9', {}, dict(work=['Check the unit: Wavelength'])),
  ('Kw of Pure Water', 'Kw=1e14', {}, dict(work=['Check the unit: Kw', 'Check the value: pH'])),
  ('pH of a Strong Acid', 'Concentration of acid=0.100', {'pH': '1.00'}, dict(work=['H+ from each acid: 1'])),
@@ -386,6 +386,8 @@ CASES = [
  ('Rate Equation', 'Concentration of A=0.50; Order for A=2; New rate=1.7', {'New concentration of A': '0.65 mol dm-3'}, dict(paper='Jun17 P2 2.3', marks=2)),
  ('Rate Equation', 'Concentration of A=0.100; Order for A=1; New rate=0.250', {'New concentration of A': '0.0250 mol dm-3'}, dict(bad='Concentration of A=0.100; Order for A=0; New rate=0.250')),
  ('Rate Equation', 'Concentration of A=0.200; Order for A=2; New rate=4.00', {'New concentration of A': '0.400 mol dm-3'}, dict(miss='Order for A=2; New rate=4.00')),
+ ('Calorimetry q=mcDT', 'or its volume=0.025; Change=6.0', {}, dict(work=['Check the unit: or its volume=0.025 cm3. Is it in dm3'])),
+ ('Arrhenius Equation', 'Rate constant k=1.20e5; Arrhenius constant A=3.00e11; Activation energy Ea=52000', {}, dict(work=['Check the unit: Activation', 'Is it in J mol-1?'])),
 ]
 WORDS = {'vaporisation': 'Calorimetry', 'solubility': 'Moles', 'heater': 'Calorimetry', 'hydrolysed': 'Back Titration', 'anhydrous': 'n or M', 'back titration': 'Back Titration', 'excess': 'Back Titration', 'gas volumes': 'Reacting Gas',
  'combustion analysis': 'Combustion Analysis', 'hydrocarbon': 'CxHy', 'mole fraction': 'Mole Fraction', 'overall yield': 'Overall Yield', 'cell representation': 'Cell from', 'ligand': 'Oxidation State', 'atomisation': 'Bond Enthalpies', 'isotopes': 'Relative Atomic Mass',
