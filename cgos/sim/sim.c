@@ -400,9 +400,12 @@ static void panel_frame(void)
    (a new CG100+ has Slide: SIM_ANIMDEF=1 keeps that). SIM_ANIMLOG=1: a line on stderr for each step and frame
    ("ANIM <what> dx dy ms <pixels sent since the last>", "FRAME ms <pixels sent>"; "FRAME ms cut": a key ended the
    selector's glide, nothing more is sent); SIM_ANIMDIR=<folder>: the panel after each as NNN.ppm; SIM_ANIMMS=n: a step
-   takes n ms (15); SIM_ANIMKEY=n: a key goes down during the nth step (as a next key written !KEY does at once) */
+   takes n ms (15); SIM_ANIMKEY=n: a key goes down during the nth step (as a next key written !KEY does at once).
+   V200GLIDE, a held key's steps: they wait for the clock themselves; SIM_DRAWMS=n: the program takes n ms to draw a frame while
+   a key repeats, SIM_PUTPX=n: n pixels go to the panel in a ms; "LATE n": a repeat came n ms after it was due; "FRAME ms done": the
+   steps have sent all of it, and "FRAME MISSED n" when n pixels of the panel are not the frame's */
 #include "menuanim.h"
-extern bool anim_frame(uint16_t const *f) __attribute__((weak));
+extern int anim_frame(uint16_t const *f, int y0, int y1) __attribute__((weak));
 extern void anim_keep(uint16_t const *f) __attribute__((weak));
 extern void anim_keep_box(int x0, int y0, int x1, int y1, uint16_t const *px, int stride) __attribute__((weak));
 extern bool anim_on(void) __attribute__((weak));
@@ -423,6 +426,8 @@ static void anim_shot(void)
     }
     fclose(f);
 }
+static int held_ms;
+static int env_ms(char const *n) { char const *v = getenv(n); return v ? atoi(v) : 0; }
 static int anim_win[4], anim_x, anim_y, anim_sent;
 void anim_begin(int x0, int y0, int x1, int y1)
 {
@@ -443,6 +448,10 @@ void anim_end(void)
 {
     if(anim_y != anim_win[3] || anim_x != anim_win[0]) abort();     /* (the box is filled, no more and no less) */
     anim_win[3] = 0;
+    static int px;
+    px += (anim_win[2] - anim_win[0] + 1) * (anim_y - anim_win[1]);
+    if(!held_ms || !env_ms("SIM_PUTPX")) px = 0;
+    else { sim_now += px / env_ms("SIM_PUTPX"); px %= env_ms("SIM_PUTPX"); }
 }
 uint16_t const *anim_row(uint16_t const *f, int y) { if(y < 0 || y >= DHEIGHT) abort(); return f + DWIDTH * y; }
 void anim_step(char const *what, int dx, int dy)
@@ -453,6 +462,7 @@ void anim_step(char const *what, int dx, int dy)
     anim_shot();
     sim_now += getenv("SIM_ANIMMS") ? atoi(getenv("SIM_ANIMMS")) : 15;
 }
+void anim_until(char const *what, int dx, int dy, uint32_t t);
 static int sim_next_early(void);
 bool key_fresh_down(void)
 {
@@ -470,10 +480,17 @@ static void sim_anim(void)
     uint16_t const *f = theme_cur ? sim_panel : gint_vram;
     if(&start_due && start_due) start_play(f);
     anim_steps = 0;
-    bool cut = anim_frame(f);
-    if(anim_keep) anim_keep(f);
-    if(getenv("SIM_ANIMLOG")) fprintf(stderr, cut ? "FRAME %u cut\n" : "FRAME %u\n", cg_ms());
+    if(held_ms) sim_now += env_ms("SIM_DRAWMS");
+    int r = anim_frame(f, part_x1 ? part_y0 : 0, part_x1 ? part_y1 : DHEIGHT - 1);
+    bool cut = r == ANIM_CUT;
+    if(anim_keep && r != ANIM_DONE && r != ANIM_LATER) anim_keep(f);
+    if(getenv("SIM_ANIMLOG")) fprintf(stderr, cut ? "FRAME %u cut\n" : r == ANIM_DONE ? "FRAME %u done\n" : "FRAME %u\n", cg_ms());
     anim_sent = 0;
+    if(r == ANIM_DONE) {
+        int miss = 0;
+        for(int i = 0; i < DWIDTH * DHEIGHT; i++) miss += anim_pan[i] != f[i];
+        if(miss) fprintf(stderr, "FRAME MISSED %d\n", miss);
+    }
     if(cut || !(anim_on && anim_on()) && !getenv("SIM_ANIMDIR")) return;
     memcpy(anim_pan, f, sizeof anim_pan);
     if(getenv("SIM_ANIMDIR")) anim_shot();
@@ -1147,7 +1164,7 @@ static void sim_pass(long ms)
    repeat. When it is let go, the next key_wait_timeout(ms) times out once (nothing
    is pressed), as on the calculator, then the script goes on. "RIGHT:1500+" at the end of a
    script: still held there, the picture is the last repeat's. */
-static int hold_code = -1, held_ms;
+static int hold_code = -1;
 static bool hold_on;            /* "RIGHT:600+": still held when the script ends (the last quick frame is the picture) */
 static uint32_t hold_t0, hold_end, hold_next;
 int key_held_ms(void) { return held_ms; }
@@ -1164,6 +1181,21 @@ void key_hold_on(void)
     hold_ask = true;
 }
 static bool hold_repeats(void) { return (sim_repeats(hold_code) || hold_ask) && hold_next <= hold_end; }
+/* V200GLIDE */
+int key_repeat_left(void)
+{
+    if(hold_code < 0 || !(sim_repeats(hold_code) || hold_ask) || (sim_now >= hold_end && !hold_on)) return -1;
+    return hold_next > sim_now ? (int)(hold_next - sim_now) : 0;
+}
+void anim_until(char const *what, int dx, int dy, uint32_t t)
+{
+    bool held = key_repeat_left() >= 0;
+    anim_steps++;
+    if(getenv("SIM_ANIMLOG")) fprintf(stderr, "ANIM %s %d %d %u %d\n", what, dx, dy, cg_ms(), anim_sent);
+    anim_sent = 0;
+    anim_shot();
+    while((int32_t)(t - sim_now) > 0 && !key_fresh_down() && !(held && key_repeat_left() < 0)) sim_now++;
+}
 /* ARR1: the key "BLINK" is the cursor's blink timer firing (its off phase) instead of a key */
 int key_wait_timeout(int ms)
 {
@@ -1546,7 +1578,8 @@ static int sim_key(void)
     cost_report();
     if(hold_code >= 0) {
         if(hold_repeats()) {
-            sim_now = hold_next;
+            if(sim_now > hold_next) { if(getenv("SIM_ANIMLOG")) fprintf(stderr, "LATE %u\n", sim_now - hold_next); }
+            else sim_now = hold_next;
             held_ms = (int)(hold_next - hold_t0);
             hold_next += hold_ask ? KEY_HOLD_NEXT_MS : key_repeat_gap(held_ms, key_accel && hold_code != K_DEL);     /* V110DAILY */
             hold_due = hold_next;
