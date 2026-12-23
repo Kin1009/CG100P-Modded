@@ -6,8 +6,8 @@ No inbox notes came in for this job.
 
 ## In plain words
 
-**18 faults found, all fixed.** (The coin toss in Prob Sim that started this was already fixed on main.) Twelve of them could stop CG100+, freeze it, or
-write over other data without a word, which shows up as a crash somewhere else later. The other six are small.
+**19 faults found, all fixed.** (The coin toss in Prob Sim that started this was already fixed on main.) Twelve of them could stop CG100+, freeze it, or
+write over other data without a word, which shows up as a crash somewhere else later. The other seven are small.
 
 **These a normal person could have hit:**
 
@@ -30,7 +30,7 @@ all six come through and the next app opens.
 ## What was wrong and what changed
 
 "Checked" is the same for all unless it says more: the shortest key list failed on the memory-checked simulator before and is clean now, and is
-kept in `cgos/tests/v200crashtest.py` (66 checks, in run.sh).
+kept in `cgos/tests/v200crashtest.py` (67 checks, in run.sh).
 
 | # | Where | What was wrong | What changed |
 |---|---|---|---|
@@ -52,6 +52,7 @@ kept in `cgos/tests/v200crashtest.py` (66 checks, in run.sh).
 | 16 | Geometry | Points of a damaged file overflowed | The same |
 | 17 | Periodic table, sort by symbol | Letters after a symbol's end were compared | Only its own letters |
 | 18 | Implicit curves | A test for "not a number" read a number while changing it, which compilers may do in either order | Written in order |
+| 19 | Chemistry, Mean Titre | The same as 6, with five titres of about 26 digits | The same helper |
 
 How 3 was checked: pictures at 3 to 14 levels are identical to the old build's. 17 was found by a different check (clang's, for memory never
 set) and has no case in the suite, as gcc's checks do not see it.
@@ -77,6 +78,7 @@ Also new: the ordinary simulator now stops when a text is added to past its end,
 | Ground | How | Findings left |
 |---|---|---|
 | Every app on HOME, its tabs, menus, TOOLS, forms, pop-ups, settings, Prob Sim's activities | About 150 suites on the memory-checked build; their 46,377 key lists cut to 1,285 that reach the same code: the tour | 0 |
+| The sciences, Edexcel's forms, letters in forms and binomials (new on main during this job) | Their ten suites on the memory-checked build | 0 |
 | Random keys | About 66,000 runs, 88,000 places in the code; the last 7,300 with main as of 23 Dec, 20:38 | 0 |
 | Maths commands and Solve a Question (all types), contents changed: huge, tiny, wrong type, empty, cut off, very long | About 43,000 runs, mostly of 20 lines each; the last 13,700 clean but for the two long ones under "What this cannot show" | 0 |
 | Every theme, Full Screen on and off | The tour, one theme a route | 0 |
@@ -110,6 +112,9 @@ history, which stops at 30.
 ## For Criftal
 
 - Periodic table (dbtable.c): row 17 above, a tiny fix in the sort by symbol. Nothing to do.
+- Chemistry, Mean Titre (sci_chem.c): row 19, one line. Edexcel statistics, the joint table (x_solve_stats.h): the same helper, as a precaution.
+- For new code: add to a text with `txt_add` (txtadd.h), not with `n += snprintf(t + n, sizeof t - n, ...)`. The simulator stops on the mistake.
+- Row 8 was found by Kin1009 as well (#149).
 
 ## Other notes
 
