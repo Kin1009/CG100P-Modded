@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""EDXFIX3 (23 Dec): what lost marks in 9MA0/02 October 2021, a question type at a time, replayed from HOME: the paper's own
+numbers (its mark scheme's answers) and at least two more of the same kind, worked by hand.
+
+    python3 tests/edxfix3test.py [-v]          (SIM=... another build)"""
+import os, re, subprocess, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+os.chdir(HERE)
+exec(open('edxcalctest.py').read().split("\nC = []")[0].split('"""', 2)[2].replace("if deg: e['SIM_DEG'] = '1'", "e['SIM_DEG' if deg else 'SIM_RAD'] = '1'"))   # its keys(), form(), cas(); Radian unless deg
+ONE.update({'<': 'SHIFT SQRT', '\n': ''})
+
+C = []
+def F(name, title, search, fields, want, no=(), **kw): C.append((name, lambda: form(title, search, fields, **kw), want, no))
+def K(name, cmd, want, no=(), **kw): C.append((name, lambda: cas(cmd, **kw), want, no))
+def P(name, ks, want, no=(), board='1', deg=True):
+    """Any keys from HOME: w:letters n:digits; all the text from the last * on"""
+    def run():
+        out, at = [], 0
+        for k in ks.split():
+            if k == '*': at = len(out)
+            elif k[:2] == 'w:': out += ['DOT' if c == '_' else LET[c] for c in k[2:].upper()]
+            elif k[:2] == 'n:': out += [{'-': 'MINUS', '.': 'DOT'}.get(c, c) for c in k[2:]]
+            else: out.append(k)
+        log = play(out, board, deg)
+        i = [m.start() for m in re.finditer(r'^KEY ', log, re.M)][at]
+        return ' | '.join(dict.fromkeys(texts(log[i:])))
+    C.append((name, run, want, no))
+
+#--- a series with cos(180n) in it: a geometric one (Q9) --------------------------------------------
+GEO = 'HOME CATALOG w:infinity EXE '
+N = 'ALPHA 8 '
+def geo(a, b, rest): return GEO + 'LPAR FRAC %s DOWN %s RIGHT RPAR POW ' % (a, b) + N + 'RIGHT ' + rest + ' EXE NEXTTAB * TOOLS EXE PGDOWN PGDOWN'
+P('Q9: (3/4)^n cos(180n), n from 2: 9/28', geo(3, 4, 'COS n:180 ' + N + 'RPAR EXE 2'), ['(9)/(28)', 'cos(180n)=(-1)', '(9)/(16)'], ['Not geometric'])
+P('(1/3)^n sin(90(2n+1)), n from 0: 3/4', geo(1, 3, 'SIN n:90 LPAR 2 ' + N + 'PLUS 1 RPAR RPAR EXE 0'), ['(3)/(4)'], ['Not geometric'])
+P('(2/5)^n cos(n pi), n from 1: -2/7', geo(2, 5, 'COS ' + N + 'SHIFT 7 RPAR EXE 1'), ['(2)/(7)', 'r=-'], ['Not geometric'])
+P('5(1/2)^n cos(360n), n from 0: 10', GEO + '5 LPAR FRAC 1 DOWN 2 RIGHT RPAR POW ' + N + 'RIGHT COS n:360 ' + N + 'RPAR EXE 0 EXE NEXTTAB * TOOLS EXE PGDOWN PGDOWN', ['= 10', 'for every n'], ['Not geometric'])
+P('(1/2)^n cos(90n) is still not one', geo(1, 2, 'COS n:90 ' + N + 'RPAR EXE 1').split(' *')[0].replace('NEXTTAB', '* NEXTTAB'), ['Not geometric'])
+P('180n in Radian: says what to set', geo(3, 4, 'COS n:180 ' + N + 'RPAR EXE 2').split(' *')[0].replace('NEXTTAB', '* NEXTTAB'), ['Angle is Radian'], deg=False)
+P('Q9 on AQA', geo(3, 4, 'COS n:180 ' + N + 'RPAR EXE 2'), ['(9)/(28)'], ['Not geometric'], board='0')
+
+#--- a number times the rate (Q14b, c) ----------------------------------------------------------------
+D = 'Differential Equation', 'differential eq'
+F('Q14b: 1200dh/dt=24-5h, 2 at first', *D, ['c3', '1200', '24-5h', '0', '2'],
+  ['1200 dh/dt = ', '(14e^(-(t)/(240)))/(5)', '(24)/(5)', 'Limit of h=', 'A tank deeper than 4'])
+F('Q14c: it never reaches 5', *D, ['c3', '1200', '24-5h', '0', '2', '-', '-', '-', '5'], ['h never reaches 5', 'Limit of h='], ['ERROR'])
+F('3dy/dt=12-6y, 5 at first: 2+3e^(-2t)', *D, ['c1', '3', '12-6y', '0', '5'], ['3e^(-2t)', 'Limit of y=', 'lower limit'])
+F('2000dV/dt=300-V, 50 at first: 300-250e^(-t/2000)', *D, ['c5', '2000', '300-v', '0', '50'], ['250e^(-(t)/(2000))', '300', 'Limit of V='])
+F('nothing in front: as before', *D, ['c1', '', '4-2y', '0', '5'], ['3e^(-2t)'], ['The rate on its own'])
+F('Q14b on AQA', *D, ['c3', '1200', '24-5h', '0', '2'], ['(14)/(5e^((t)/(240)))', '1200 dh/dt = '], board='0')
+F('... 4dy/dx=xy, 3 at first, on AQA: 3e^(x^2/8)', *D, ['c0', '4', 'xy', '0', '3'], ['3e^('], ['ERROR'], board='0')
+
+#--- forming it from the flow (Q14a) ------------------------------------------------------------------
+R = 'Connected Rates of', 'tank'
+F('Q14a: V=24h, 0.48-0.1h: 1200dh/dt=24-5h', *R, ['v=8(3)h', '-', '0.48-0.1h'], ['dV/dh=', '24', '1200dh/dt=', '24-5h', 'Chain rule: dh/dt=(dV/dt)/(dV/dh)'])
+F('base 10, in 0.5, out 0.2h: 100dh/dt=5-2h', *R, ['v=10h', '-', '0.5-0.2h'], ['100dh/dt=', '5-2h'])
+F('a cylinder 4pi: dh/dt=(6-h)/(4pi)', *R, ['v=4pih', '-', '6-h'], ['dV/dh=', '4\xe6O'], ['ERROR'])
+F('a ball: dV/dt=5 at r=2 is 5/(16pi)', *R, ['v=frac{4}{3}pir^{3}', '-', '5', '2'], ['dr/dt=', '(5)/(16\xe6O)'], ['ERROR'])
+
+#--- f and g, a stationary point to verify, a point in letters ----------------------------------------
+G = 'Functions f and', 'functions f and'
+F('Q2b: gf(1.8) is 39/40', *G, ['c2', '7-2x^2', '-', 'frac{3x}{5x-1}', '-', '1.8'], ['gf= ', '(39)/(40)', 'Work out f first, then g'])
+F('gf(2) with f=x+3, g=x^2: 25', *G, ['c2', 'x+3', '-', 'x^2', '-', '2'], ['gf= ', '25'])
+F('fg(2) of the same: 7', *G, ['c1', 'x+3', '-', 'x^2', '-', '2'], ['fg= ', '7'])
+F('gf(x) of the same: (x+3)^2', *G, ['c4', 'x+3', '-', 'x^2'], ['gf(x)', '(x+3)'])
+ST = 'Stationary Points', 'stationary points'
+F('Q5b: stationary at 1', *ST, ['5x^{4}-24x^{3}+42x^2-32x+11', '-', '-', '-', '-', '1'], ['Shown: stationary there', '0, so it is a stationary point', 'inflection'], ['ERROR'])
+F('x^3-12x: stationary at -2', *ST, ['x^{3}-12x', '-', '-', '-', '-', '-2'], ['Shown: stationary there'], ['ERROR'])
+F('x^3-12x: not at 1', *ST, ['x^{3}-12x', '-', '-', '-', '-', '1'], ['Not stationary there'], ['Shown'])
+I = 'Image of a Point', 'image of a point'
+F('Q11c: (3k/2,k) on y=3-5f(x/2)', *I, ['(frac{3k}{2},k)', '3-5F(frac{x}{2})'], ['(3k, -5k+3)'])
+F('(a,2a) on y=2f(x-1): (a+1,4a)', *I, ['(a,2a)', '2F(x-1)'], ['(a+1, 4a)'])
+F('(4,p) on y=f(2x)+3: (2,p+3)', *I, ['(4,p)', 'F(2x)+3'], ['(2, p+3)'])
+
+#--- a model as printed, below a level (Q15) --------------------------------------------------------------
+W = 'R sin(x+', 'r sin'
+wheel = ['2cos(x)-sin(x)', 'c2', '3+4cos(0.5t)-2sin(0.5t)']
+F('Q15b: typed with 0.5t as printed', *W, wheel, ['Max=7.472135955', 'Greatest first at t=11.639', 'put a function of t in place of 3'], ['not made'])
+F('Q15c: under water for 3.34', *W, wheel + ['-', '-', '-', '0'], ['Below 0 for ', '3.3419', 't = 3.68493 and t = 7.02685'], ['ERROR'])
+# 5+10sin(t) below 0: t from 7pi/6 to 11pi/6, 2pi/3 = 2.0944
+F('5+6sin t+8cos t below 0: 2pi/3', *W, ['6sin(x)+8cos(x)', '-', '5+6sin(t)+8cos(t)', '-', '-', '-', '0'], ['Below 0 for ', '2.0943951'])
+# 10-(3sin 30t+4cos 30t) below 7.5: 3sin+4cos above 2.5: cos u > 1/2: 120 degrees of 360 at 30 a time: 4
+F('10-(3sin 30t+4cos 30t) below 7.5: 4', *W, ['3sin(x)+4cos(x)', '-', '10-3sin(30t)-4cos(30t)', '-', '-', '-', '7.5'], ['Below 7.5 for 4 |'], ['ERROR'], deg=True)
+F('never below', *W, wheel + ['-', '-', '-', '-2'], ['never below -2'])
+F('on AQA: the model with 0.5t', *W, ['2cos(x)-sin(x)', 'c2', '3+4cos(0.5t)-2sin(0.5t)'], ['Max=7.472135955', 'where x='], ['not made'], board='0')
+
+#--- comments ------------------------------------------------------------------------------------------
+P('Q15d: refine the model', 'HOME CATALOG w:refine_model * EXE NEXTTAB TOOLS EXE PGDOWN PGDOWN', ['Refine, improve a model', 'water level changes'], ['rope'])
+F('Q10c: a is T when l=1', 'Exponential Model', 'exponential mod', ['c2', 'c2', 'c1', '-0.7', '0', '0.21', '0.45'], ['a is the value of y when x', '=1: 2.218', 'a=2.21'])
+F('y=ab^x: a at x=0', 'Exponential Model', 'exponential mod', ['c1', '-', '-', '0', '5', '2', '20'], ['a is the value of y when x=0', 'b: y is multiplied by 2 each'])
+SK = 'HOME CATALOG w:sketch EXE EXE ALPHA LPAR MINUS CATALOG DOWN DOWN DOWN EXE EXE 2 XTT MINUS 3 ALPHA LPAR RIGHT EXE DOWN EXE EXE TOOLS DOWN EXE UP * EXE'
+P('Q11a: the key points with k never set', SK, ['(3K/2,K)', '(2K,0)', '(K,0)', '(0,K-3K)', 'Drawn with k=1'])
+
+passed = 0
+with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '6'))) as ex: got = list(ex.map(lambda c: c[1](), C))
+for (name, _, want, no), g in zip(C, got):
+    flat = re.sub(r' *\| *', ' ', g)                      # (a line cut in two on the screen)
+    miss = [w for w in want if w not in g and w not in flat] + ['NOT ' + w for w in no if w in g]
+    passed += not miss
+    if V or miss: print('ok  ' if not miss else 'FAIL', name, miss, g[:1200] if miss else '')
+print('passed %d of %d' % (passed, len(C)))

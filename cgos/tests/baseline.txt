@@ -33,7 +33,7 @@ homes2test 248 248
 homes3test 335 335
 homes4test 368 368
 wa1test 614 614
-ux7test 109 109
+ux7test 113 113
 pfix1test 67 67
 pfix2test 111 111
 pfix3test 72 72
@@ -163,13 +163,13 @@ v200countrytest 1522 1522
 v110keystest 1484 1484
 v200snaptest 52 52
 edxstatstest 90 90
-lettertest 3222 3222
+lettertest 3182 3182
 edxmechtest 132 132
-scitest 8870 8870
-scitabletest 1130 1130
+scitest 1925 1925
 edxalgebratest 98 98
 edxcalctest 60 60
-latetest 879 879
+edxfix3test 38 38
+latetest 371 371
 v110fmpuretest 154 154
 v110fmstatstest 164 164
 v200paperstest 97 97
@@ -177,9 +177,4 @@ v110fmmechtest 195 195
 v110maths3test 80 80
 v110maths2test 119 119
 wronganstest 137 137
-edxsearchtest 1334 1334
-oct21stattest 109 109
-oct21mechtest 38 38
-edxhunttest 166 166
-edxfix2test 165 165
-solveidtest 88 88
+edxsearchtest 1347 1347

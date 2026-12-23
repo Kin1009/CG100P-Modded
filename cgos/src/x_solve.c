@@ -2633,6 +2633,12 @@ static int model_from(uint8_t const *ch)
 char const *xs_field_name(int t, int i, uint8_t const *ch)
 {
     static char b[24];
+    if(t == XS_DE && i == 1) {
+        int k = ch[0] < 12 ? ch[0] : 0;
+        snprintf(b, sizeof b, "Times d%s/d%s=", de_dep[k], de_ind[k]);
+        return b;
+    }
+    if(t == XS_DE && i) i--;                /* (the rows after it, as they were) */
     if(t == XS_DE && i >= 5 - !board()->edx && i <= 8) {
         int k = ch[0] < 12 ? ch[0] : 0;
         if(!board()->edx) snprintf(b, sizeof b, "%s when %s=", i == 4 ? de_dep[k] : de_ind[k], i == 4 ? de_ind[k] : de_dep[k]);     /* V110MATHS2 */
@@ -3411,6 +3417,40 @@ when:
         if(!any) fail("No Solution", "It is never that value", 5);
     }
 }
+/* the right-hand side, over what is in front of the rate: 1200dh/dt = 24-5h (9MA0/02 Oct21 Q14b) */
+static cx de_rate(A, char const *dl, char const *il, bool *ok)
+{
+    cx f = parse(a[1], 1, ok);
+    if(!*ok || !a[0][0]) return f;
+    cx m = parse(a[0], 0, ok);
+    if(!*ok) return 0;
+    if(c_is(cas_simplify(m), 0)) { *ok = fail("Math ERROR", "Times the rate: not 0", 0); return 0; }
+    char t[80];
+    head("The rate on its own");
+    cx r = c_div(f, m);
+    snprintf(t, sizeof t, "\x06" "0 d%s/d%s = \x06" "1", dl, il);
+    cas_work_text("", t, (cx[]){ m, f }, 2);
+    snprintf(t, sizeof t, "d%s/d%s = \x01\x06" "0\x02\x06" "1\x03", dl, il);
+    cas_work_text("", t, (cx[]){ f, m }, 2);
+    take();
+    next_part();
+    return r;
+}
+/* y never gets to y1: it goes from y0 towards lim, which y1 is at or past */
+static bool de_never(double y0, double lim, double y1) { return isfinite(lim) && lim != y0 && (lim > y0 ? y1 >= lim - 1e-9 * (1 + fabs(lim)) : y1 <= lim + 1e-9 * (1 + fabs(lim))); }
+/* where y goes for large x, as p/q (0: nowhere, or no such number) */
+static cx de_limit(cx sol, double x0, double y0)
+{
+    for(double st = 400; sol && st < 1e8; st *= 10) {
+        double a1 = ev_at(sol, S_X, x0 + st, -1, 0), a2 = ev_at(sol, S_X, x0 + st * 2.25, -1, 0);
+        if(!isfinite(a1) || !isfinite(a2)) return 0;
+        if(fabs(a1 - a2) >= 1e-9 * (1 + fabs(a1)) || fabs(a1 - y0) <= 1e-9) continue;
+        int den = 1;
+        while(den < 1000 && fabs(a1 * den - round(a1 * den)) > 1e-7) den++;
+        return den < 1000 ? c_rat((int64_t)round(a1 * den), den) : 0;
+    }
+    return 0;
+}
 static bool t_de(A, uint8_t const *ch)
 {
     int k = ch[0] < 12 ? ch[0] : 0;
@@ -3418,7 +3458,7 @@ static bool t_de(A, uint8_t const *ch)
     if(!a[2][0] != !a[3][0]) return fail("Missing Value", "Fill in both start values, or neither", a[2][0] ? 3 : 2);
     if(!cas_ready()) return false;
     bool ok = true;
-    cx f = parse(a[1], 1, &ok);
+    cx f = de_rate(a, dl, il, &ok);
     if(!ok) return false;
     int ds = de_sym(dl), is = de_sym(il);
     /* the CAS's letters: y (Y) for the one changing, x for the other */
@@ -3829,6 +3869,11 @@ have_line:
             if(T < 0) line("It is before the start (x is negative)", false);
             ans_num("Equal at x=", T, "");
         }
+    }
+    if(board()->edx) {              /* 9MA0/02 Oct21 Q10c: "interpret the constant a" */
+        line("What the constants mean", true);
+        snprintf(t, sizeof t, "%s is the value of y when x=%d: %s", m ? "a" : "A", m == 2, A1); line(t, false);
+        if(m == 1) { snprintf(t, sizeof t, "b: y is multiplied by %s each time x goes up by 1", B1); line(t, false); }
     }
     if(board()->edx && m < 2) {     /* EDXALG: how far to trust it (9MA0/02 Jun24 Q13d) */
         line("Is an estimate reliable?", true);
@@ -5360,10 +5405,10 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     /* V1SOLVE2 */
     case XS_IMPLICIT: ok = t_implicit(a, ch); break;
     case XS_PARAM: ok = t_param(a, ch); break;
-    case XS_RFORM: ok = t_rform(a, ch); break;
+    case XS_RFORM: ok = a_rform(a, ch); break;
     case XS_TRIANGLE: ok = tri_area_given(a) ? t_triarea(a) : t_mech(a, 15, map_tri, 7); break;
     case XS_SECTOR: ok = p3_sector(a) || t_mech(a, 16, map_arc, 7); break;
-    case XS_DE: ok = t_de(a, ch); break;
+    case XS_DE: ok = t_de(a + 1, ch); break;           /* (a[0] there: what is in front of the rate) */
     case XS_RATES: ok = t_rates(a, ch); break;
     case XS_MODEL: ok = t_model(a, ch); break;
     case XS_OPT: ok = t_opt(a, ch); break;              /* V110MATHS1 */
@@ -5404,6 +5449,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
         ok = xa_solve(a, ch, t - XS_IMAGE); break;       /* x_alg.c */
     default: ok = t >= XS_FCI && t <= XS_FSAY ? t_fstats_ready(t, a, ch) : t >= XS_MDIM && t <= XS_MSAY ? t_fmech(t, a, ch) : t_further(t, a, ch);     /* V110FMPURE, V110FMSTATS, V110FMMECH */
     }
+    if(t == XS_DE && !ok && e_field >= 0) e_field++;    /* (its rows are counted from the second) */
     map_dep = NULL;
     if(!ok) xs_carry_clear();
     cmd_free();

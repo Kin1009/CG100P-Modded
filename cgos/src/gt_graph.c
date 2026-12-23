@@ -4198,9 +4198,37 @@ static void kps_screen(void)
         kp_label(c, r, t, kp[i].kinds & KP_MAX ? 1 : kp[i].kinds & KP_MIN ? 2 : 0);
     }
 }
-static void kps_frame(void) { kps_screen(); dupdate(); }
+static char kp_one[24];         /* "Drawn with k=1", or "" */
+static void kps_frame(void)
+{
+    kps_screen();
+    if(kp_one[0]) gt_readout(10, at_bottom(199), OS_BLACK, kp_one);
+    dupdate();
+}
 
+static void keypoints(void);
+/* a letter that holds 0 (nobody gave k a value) flattens the sketch to a point: it is drawn with 1 here, and says so
+   (9MA0/02 Oct21 Q11: k-|2x-3k| had its peak on the origin and no crossings) */
 void gt_keypoints(void)
+{
+    value_t *was = malloc(26 * sizeof *was);    /* (3 KB: not the stack) */
+    if(!was) { keypoints(); return; }
+    uint32_t set = 0;
+    int n = 0;
+    for(int i = 0; i < gt_nfn; i++) if(gt_fn[i].on && gt_yfn(i) && !m2_empty(gt_fn[i].e)) set |= gt_letter_set(i);
+    kp_one[0] = 0;
+    for(int v = 0; v < 26; v++) {
+        if(!(set >> v & 1) || ev_vars[v].d != 0) { set &= ~(1u << v); continue; }
+        was[v] = ev_vars[v];
+        ev_vars[v] = ev_real(1);
+        int l = (int)strlen(kp_one);
+        if(n++ < 3) snprintf(kp_one + l, sizeof kp_one - l, "%s%c=1", l ? ", " : "Drawn with ", m2_shown_letter('A' + v));
+    }
+    keypoints();
+    for(int v = 0; v < 26; v++) if(set >> v & 1) ev_vars[v] = was[v];
+    free(was);
+}
+static void keypoints(void)
 {
     int first = gt_first_graph();
     if(first < 0) return;
