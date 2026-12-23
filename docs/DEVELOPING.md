@@ -41,7 +41,7 @@ function in those files that another file calls says `LATE(name);` first (`cgos/
 one that forgets). Unpacked they are static RAM, 1019 KiB in all with everything else.
 The packs under `SHARE` (Solve a Question, the science subjects) take turns in one area as large as the largest of them. Nothing
 outside a pack's own files may keep a pointer into it: `coldstr.h` says why, and `tests/latetest.py` looks for such pointers.
-The machine code of the science subjects is in their packs too (`LATE_CODE`). No other file may name a function of such a file (the
+The machine code of the science subjects and of the statistics notes is in their packs too (`LATE_CODE`). No other file may name a function of such a file (the
 build stops if one does), and none may be given to code that keeps it. `tests/latecodetest.py` runs them in the emulated calculator with
 a strict model of its caches; `tests/latecalltest.py` checks where every call in the built add-in goes: run it after a change to the link.
 The area may have `SHARE_ROOM` bytes. If a pack outgrows it the build stops and names the pack: make it smaller, or raise `SHARE_ROOM`,
