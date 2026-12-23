@@ -120,11 +120,12 @@ small additions only.
 
 ## 7. Notes and files
 
-- Size: CGOS.g3a is 3,629,800 bytes, 3,352 under the 3,633,152 limit and about 14 KB more than main. **The next job that adds
-  anything will have to make room first.**
+- Size: this job costs about 14 KB. With all of main in it (97b3c1c4c, Unlimited Integers) the code is 3,601,848 bytes, 2,632 under what the
+  loader copies to RAM. That is with the setting from branch v200kinfix that calls the forms' small helpers instead of copying them, taken over
+  here as the size note asks. **The rest of v200kinfix is not in here. In a trial build with it, before Unlimited Integers was on main, the two were
+  5,012 bytes over, so whichever is merged second has to make room first.**
 - Found while merging: a curve carried from the part before came back after AC had cleared it. It now follows the last thing typed.
-
-- No inbox notes came in during the job.
+- One inbox note came in, about the size, and was followed (above).
 - Keys, screens in words and marks for every part: the maintainer's private folder, critiques/v200aqamaths (first, after, fresh), and
   SCORES.md. No exam text is in this repo.
 - To check on a calculator: four lines in the maintainer's DEVICE-TODO list.
