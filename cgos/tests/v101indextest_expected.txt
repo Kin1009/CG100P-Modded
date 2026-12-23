@@ -280,8 +280,6 @@ series(1/sqrt(1-4x),x,3)
 binomial((1+x/2)^(-2))
   STD {1-x+(3x²)÷(4)-(x³)÷(2),(x)<2}
   IDX {1-x+(3x²)÷(4)-(x³)÷(2),(x)<2}
-  row STD Write as a^(n)(1+(b)÷(a)x)^(n) = (1)÷((1+(x)÷(2))²)
-  row IDX Write as a^(n)(1+(b)÷(a)x)^(n) = (1+(x)÷(2))^(-2)
 implicit(x^(2)+Y^(2)=25)
   STD -(x)÷(Y)
   IDX -xY^(-1)
@@ -342,3 +340,6 @@ dsolve(Y/x)
 solve(A/x+B=0,x)
   STD {-(A)÷(B)}
   IDX {-AB^(-1)}
+binomial((2+x)^(-2))
+  STD {(1)÷(4)-(x)÷(4)+(3x²)÷(16)-(x³)÷(8),(x)<2}
+  IDX {(1)÷(4)-(x)÷(4)+(3x²)÷(16)-(x³)÷(8),(x)<2}

@@ -77,11 +77,15 @@ int os_key_wait_timeout(int ms);
    PAGE DOWN has moved to row at of n: the key goes on while held until the end is reached (cg.h, key_hold_on).
    A screen where a page key is a switch, or goes to the first / last field, does not call it */
 extern bool os_extras;
+/* V200GLIDE: a held arrow has come to the last row it can go to: the selector slows down on its way there (menuanim.c).
+   (weak: one of them, whichever files a test is built from) */
+__attribute__((weak)) bool os_list_end;
 static inline int list_step(int k, int sel, int n)
 {
     if(n <= 0) return sel;
-    bool stay = os_extras && key_held_ms() > 0;
-    if(k == K_UP || k == K_LEFT) return sel > 0 ? sel - 1 : stay ? sel : n - 1;
+    bool stay = os_extras && key_held_ms() > 0, up = k == K_UP || k == K_LEFT;
+    os_list_end = stay && sel == (up ? 1 : n - 2);
+    if(up) return sel > 0 ? sel - 1 : stay ? sel : n - 1;
     if(k == K_DOWN || k == K_RIGHT) return sel < n - 1 ? sel + 1 : stay ? sel : 0;
     return sel;
 }

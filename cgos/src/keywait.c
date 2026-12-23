@@ -28,6 +28,7 @@
 #include "offstyle.h"
 #include "elog.h"
 #include "keepscr.h"
+#include "coldstr.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -1051,7 +1052,8 @@ int os_key_wait(void)
         if(left < 0) left = 0;
         if(blink && left < next) t = left;
         else blink = false;
-        int k = taken(key_wait_timeout(t));
+        int k = taken(key_wait_timeout(late_done ? t : 0));
+        if(k == -1 && !late_done) { late_step(); continue; }       /* (coldstr.h: the forms' text, in the first quiet moment) */
         if(k == -1 && blink) {
             m2_blink_set(!m2_blink.off);
             bt = cg_ms();

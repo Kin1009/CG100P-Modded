@@ -22,7 +22,7 @@ SUITES=${*:-$(cut -d' ' -f1 baseline.txt)}
 # suites took up to 868 s (v1giactest) and v101tlbtest went past 900 before it ran its runs side by side
 # 23 Dec: first every suite that is not a long run of Casio's OS in the emulator, at once; then those, CG_HEAVY_JOBS at a time.
 # All together they starved each other: with lanes at work on a slowed PC they ran out of time (limits of 600 to 900 s), staged they need 25 min
-HEAVY=" v200boottest v103powertest v110idletest v200snaptest v101tlbtest v101boottest v101settest v101darktest v1giactest v1pwrtest v1hwtest onbtest v200usbtest "
+HEAVY=" v200boottest v103powertest v200animtest v110idletest v200snaptest v101tlbtest v101boottest v101settest v101darktest v1giactest v1pwrtest v1hwtest onbtest latetest v200usbtest "
 one() { timeout ${SUITE_TIMEOUT:-5400} python3 $1.py > out/$1.txt 2>&1 || echo "exit $?" >> out/$1.txt; }
 later=
 for n in $SUITES; do
@@ -43,7 +43,7 @@ if [ $r = 0 ] && [ -n "$CG_TESTED_DIR" ] && [ $# = 0 ] && [ -z "$(git status --p
         id=$(grep -aoE 'CGBUILD:[-A-Za-z0-9]+' "$f" 2>/dev/null | head -1)
         case "$id" in ""|*-dirty-*) ok=0; break;; esac
         c=$(echo "$id" | sed -E 's/.*-([0-9a-f]{7,})-[0-9]{4}-[0-9]{4}$/\1/')
-        git diff --quiet "$c" HEAD -- ../src ../assets ../mpy ../tools ../CMakeLists.txt ../../lib ../../hwbig ../../build.sh ../../tools 2>/dev/null || { ok=0; break; }
+        git diff --quiet "$c" HEAD -- ../src ../assets ../mpy ../mpy129 ../tools ../CMakeLists.txt ../../lib ../../hwbig ../../build.sh ../../tools 2>/dev/null || { ok=0; break; }
     done
     [ $ok = 0 ] || { mkdir -p "$CG_TESTED_DIR"; date > "$CG_TESTED_DIR/$(git rev-parse 'HEAD^{tree}')"; }
 fi

@@ -51,6 +51,9 @@ o = ev.get('other', [])
 check('keys-other', o and o[-1][0] < 1100 and len([e for e in o if e[0] >= 1000]) == 1, 'another key ends the hold: %s' % [e[0] for e in o])
 d, f = gaps('down'), gaps('offdown')
 check('keys-arrows', d and 500 <= d[0] <= 516 and min(d) >= 16 and len(d) > len(f) > 45, 'DOWN as before: 500 ms, 50 ms, and faster with the extras: %d and %d in 3 s' % (len(d), len(f)))
+l = ev.get('left', [])
+check('keys-left', len(l) > 20 and l[0][1] == 500 and all(0 < e[1] <= 50 and e[2] == max(0, e[1] - 10) and 0 <= n[0] - (e[0] + e[1]) < 17 for e, n in zip(l[1:], l[2:])) and at('gone') == [-1],
+      'ms until the next repeat: 500 after the press, then until the next key; -1 once it is let go: %s, %s' % (l[:3], at('gone')))
 
 # 2. the simulator --------------------------------------------------------------------------------------
 def run(app, keys, env=None, vanilla=False):
@@ -95,7 +98,8 @@ for name, app, pre, key in STAY:
     a, log, rc = run(app, pre + ' %s:3000' % key, {'SIM_TEXTLOG': '1'})
     b = run(app, pre + ' ' + key)[0]
     check('stays-' + name, rc == 0 and a == b and not repeats(log), '%s held 3 s: one press' % key)
-ENDS = [('question', 'os', QUEST + ' EXE'), ('catalog-all', 'calc', 'CATALOG UP OK'), ('settings', 'calc', 'SETTINGS'), ('home-search', 'os', 'CATALOG')]
+ENDS = [('question', 'os', QUEST + ' EXE'), ('catalog-all', 'calc', 'CATALOG UP OK'), ('settings', 'calc', 'SETTINGS'), ('home-search', 'os', 'CATALOG'),
+        ('science-topics', 'os', 'SQRT DOWN DOWN DOWN DOWN OK'), ('science-form', 'os', 'SQRT DOWN DOWN DOWN DOWN OK OK OK')]
 for name, app, pre in ENDS:
     last = run(app, pre + ' UP')[0]            # (a fresh press goes round: the last row)
     first = run(app, pre + ' UP DOWN')[0]
@@ -112,6 +116,7 @@ LISTS = [
     ('question', 'os', QUEST + ' EXE', '5 1 SQUARE DEL DEL DEL'), ('home-search', 'os', 'CATALOG', 'DIV COS 9 DEL DEL SHIFT ALPHA'),
     ('calc-search', 'calc', 'SHIFT CATALOG', 'DIV COS DEL DEL'), ('catalog', 'calc', 'CATALOG', 'OK BACK TOOLS'),
     ('catalog-all', 'calc', 'CATALOG UP OK', 'OK BACK BACK UP OK'), ('settings', 'calc', 'SETTINGS', ''), ('tools', 'calc', 'TOOLS', ''),
+    ('science-search', 'os', 'CATALOG 7 XTT MUL MUL', 'DEL MUL DEL DEL MUL MUL'),       # MASS: the sciences' rows under the others
 ]
 LOOKS = [('light', {}), ('dark', {'SIM_THEME': 'dark'}), ('french', {'SIM_LANG': 'fr'}), ('dark-spanish', {'SIM_THEME': 'dark', 'SIM_LANG': 'es'}), ('large', {'SIM_LARGE': '1'}), ('femboy', {'SIM_THEME': 'Femboy Dark'})]
 def walk(a):

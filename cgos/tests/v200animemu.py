@@ -16,6 +16,7 @@ from onbcfg import seen_cfg                             # noqa: E402
 ELF = os.path.join(HERE, '..', 'build-cg', 'cgos')
 NM = next((p for p in (os.path.join(HOMED, 'dev/cgdoom-cg100/toolchain/bin/sh-elf-nm'),) if os.path.exists(p)), 'sh-elf-nm')
 THEMES = {'Light': 0, 'Amber': 19, 'OLED': 22, 'Femboy Dark': 23}
+GIAC_ELF = os.path.join(HERE, '..', '..', 'build-giac', 'cgos', 'build-cg', 'cgos')
 _sym = {}
 
 
@@ -23,12 +24,14 @@ def missing():
     return [p for p in E.missing() + [E.NORMAL, ELF] if not os.path.exists(p)]
 
 
-def sym(name):
-    if not _sym:
-        for l in subprocess.run([NM, ELF], capture_output=True, text=True).stdout.split('\n'):
+def sym(name, elf=ELF):
+    if elf not in _sym:
+        d = {}
+        for l in subprocess.run([NM, elf], capture_output=True, text=True).stdout.split('\n'):
             p = l.split()
-            if len(p) == 3: _sym[p[2].lstrip('_')] = int(p[0], 16)
-    return _sym[name]
+            if len(p) == 3: d[p[2].lstrip('_')] = int(p[0], 16)
+        _sym[elf] = d
+    return _sym[elf][name]
 
 
 def cstr(a):
@@ -109,3 +112,12 @@ def anim(st, before, key, wait=700):
     a, f = '%x' % sym('anim_step'), '%x' % sym('anim_frame')
     hits = re.findall(r'^BP (\w+) ([\d.]+) r4=(\w+) pr=(\w+)', ('\n' + o)[('\n' + o).rfind('\nt0\n'):], re.M)
     return [(cstr(int(r, 16)), float(t)) for b, t, r, _ in hits if b == a], [float(t) for b, t, _, _ in hits if b == f], o
+
+
+def hold(st, before, key, ms=2600, elf=ELF, shot=None):
+    """V200GLIDE: before: driver steps; then key held for ms: (the ms each frame comes at, each step's, the log)"""
+    f, a = '%x' % sym('anim_frame', elf), '%x' % sym('anim_until', elf)
+    o = drv('load=' + st, *before, 'slice=1', 'bpt=%s:400' % f, 'bpt=%s:1500' % a, 't0', 'down=' + key, 'wait=%d' % ms, 'up=' + key,
+            'wait=700', shot and 'panel=' + shot)
+    hits = re.findall(r'^BP (\w+) ([\d.]+) ', ('\n' + o)[('\n' + o).rfind('\nt0\n'):], re.M)
+    return [float(t) for b, t in hits if b == f], [float(t) for b, t in hits if b == a], o

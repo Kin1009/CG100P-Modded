@@ -607,7 +607,7 @@ static struct { int fi, col, kind, k; bool normal, xset; double t, xv, y; } tg;
 static double tg_x, tg_y, tg_m;
 static bool tg_up, tg_ok, tg_pt;
 /* V1GRAPH: a row as the Function tab shows it (Lowercase Letters: y, t), into the Working's first line */
-static void shown_letters(expr_t *e)
+void shown_letters(expr_t *e)
 {
     if(!e) return;
     for(int i = 0; i < e->n; i++) {
