@@ -2032,7 +2032,7 @@ static bool it_calc(void)
     if(cas_has_letter(s)) return sci_fail("First value", "must be a number");
     g[0] = al_in('A', "2nd value"); g[1] = al_in('B', "3rd value");
     if(al_bad) return false;
-    al_ln("x\xe5\xde%s=%h", "\xe5\xdb\xe5\xd1", cd);
+    al_ln("x\xe5\xde\xe5\xdb\xe5\xd1=%s", al_put(cd, al_prev, "x\xe5\xde"));
     char shown[120];
     snprintf(shown, sizeof shown, "%s", al_sh(cd));
     if(nu) {
@@ -2052,7 +2052,7 @@ static bool it_calc(void)
         }
         else if(!lin2(eq, u[0], u[1], &v[0], &v[1], "(1)", "(2)", NULL)) return sci_failed() ? false : sci_fail("Can't solve these", NULL);
         for(int i = 0; i < nu; i++) { char t[2] = { al_ch(u[i]), 0 }; al_ans(t, v[i]); rule = cas_subst(rule, u[i], v[i]); snprintf(shown, sizeof shown, "%s", al_put(shown, t[0], al_br(tx(v[i])))); }
-        sci_line("So x\xe5\xde%s=%s", "\xe5\xdb\xe5\xd1", shown);
+        sci_line("So x\xe5\xde\xe5\xdb\xe5\xd1=%s", al_put(shown, al_prev, "x\xe5\xde"));
     }
     static int8_t const dps[] = { 3, 1, 2, 4, 5 };
     int dp = dps[sci_opt('D')], want = sci_has('N') ? (int)sci_v('N') : 0, same = 0;
@@ -2976,7 +2976,7 @@ static bool quad_calc(void)
     }
     sci_ans_text("Line of symmetry", sci_flat(al_say("x=%t", c_neg(h))));
     double x0 = -al_val(h), w1 = 3, D = al_val(c[1]) * al_val(c[1]) - 4 * al_val(c[2]) * al_val(c[0]);
-    if(D > 0) w1 = fmax(1, sqrt(D) / fabs(al_val(c[2])) / 2 * 1.5);
+    if(D > 0) w1 = fmax(1, sqrt(D) / fabs(al_val(c[2])) / 2 * 1.9);
     w1 = fmax(w1, fabs(x0) * 1.2);
     qg_x[0] = x0 - w1; qg_x[1] = x0 + w1;
     return true;
@@ -2986,7 +2986,7 @@ static void quad_graph(void)
     double a = qg_x[0], b = qg_x[1], lo = 0, hi = 0, py = 0;
     if(!qg_y) return;
     for(int i = 0; i <= 60; i++) { double y = al_at(qg_y, AL_X, a + (b - a) * i / 60); lo = fmin(lo, y); hi = fmax(hi, y); }
-    double m = (hi - lo) * 0.06;
+    double m = (hi - lo) * 0.14;
     sci_axes(a, b, lo - m, hi + m, NULL, NULL);
     if(a < 0 && b > 0) { sci_plot(0, lo - m, 0, hi + m, 0); }
     sci_plot(a, 0, b, 0, 0);
@@ -2997,7 +2997,7 @@ static void quad_graph(void)
     char t[40];
     snprintf(t, sizeof t, "(%s, %s)", sci_n(h, -5), sci_n(al_at(qg_y, AL_X, h), -5));
     sci_dot(h, al_at(qg_y, AL_X, h), 0); sci_note_at(h + (b - a) * 0.02, al_at(qg_y, AL_X, h) + (A > 0 ? -0.2 * up : 2 * up), t);
-    if(D > 0) for(int s = -1; s < 2; s += 2) { double r = h + s * sqrt(D) / 2 / fabs(A); sci_dot(r, 0, 0); sci_note_at(r + (b - a) * 0.015, 2 * up, sci_n(r, -4)); }
+    if(D > 0) for(int s = -1; s < 2; s += 2) { double r = h + s * sqrt(D) / 2 / fabs(A); sci_dot(r, 0, 0); sci_note_at(r + (b - a) * 0.015, 2 * up, sci_n(r, -3)); }
     if(a < 0 && b > 0) sci_dot(0, C, 0);
 }
 
@@ -3378,7 +3378,7 @@ static sci_form_t const alg_forms[] = {
         .note = "Letters other than x and y are fine.|Both true at x: when the question says two graphs meet at x=5."),
     SCI_FORM("Inequality", "inequality inequalities number line integer integers whole numbers satisfy satisfies greatest least set of values both solve show", in_f, NULL, .calc = in_calc, .exact = true, .graph = in_graph,
         .note = "TOOLS in a row has < \x10 > \x12.|TOOLS > Graph draws the number line.|\xa9 or \xb9 by a negative number turns the sign round."),
-    SCI_FORM("Region of Inequalities", "region shade shaded inequalities inequality graph satisfy satisfies label r lines grid dashed solid", reg_f, NULL, .calc = reg_calc, .exact = true, .graph = reg_graph,
+    SCI_FORM("Inequalities: Region", "region shade shaded inequalities inequality graph satisfy satisfies label r lines grid dashed solid", reg_f, NULL, .calc = reg_calc, .exact = true, .graph = reg_graph,
         .note = "R is where every inequality is true.|< and > dashed, \x10 and \x12 solid."),
     SCI_FORM("Identity: Find a and b", "identity equivalent find a and b values of constants integers written in the form always true equal", id_f, NULL, .calc = id_calc,
         .note = "Multiply both sides out. The numbers in front of x\xe5\xc2, x and on their own must match."),

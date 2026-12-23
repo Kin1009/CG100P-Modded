@@ -3,7 +3,7 @@ Expected values are the mark schemes' (paper: June 2022 to 2024) or worked by ha
 As sciplay.expression: {a}/{b} a fraction, #{a} a root, #4{a} a 4th root, ^{12} a power, ≤ ≥ the signs in TOOLS."""
 SUBJECT = 'GCSE Maths'
 def q(paper, **k): return dict(k, paper=paper)
-EXP, FAC, FRA, SUB, SOL, TWO, INE, REG, IDE = 'Expand Brackets', 'Factorise', 'Algebraic Fractions', 'Change the Subject', 'Solve an Equation', 'Two Equations', 'Inequality', 'Region of Inequalities', 'Identity: Find a and b'
+EXP, FAC, FRA, SUB, SOL, TWO, INE, REG, IDE = 'Expand Brackets', 'Factorise', 'Algebraic Fractions', 'Change the Subject', 'Solve an Equation', 'Two Equations', 'Inequality', 'Inequalities: Region', 'Identity: Find a and b'
 SHP, TOT, PRF = 'Shapes with x', 'Total with x', 'Algebraic Proof'
 FUN, NTH, LET, ITE, ROO = 'Functions f, g, fg', 'nth Term of a Sequence', 'Sequence with Letters', 'Iteration, Next Term', 'Root Between, Rearrange'
 LIN, CIR, QUA, MOV, CUR, PTS = 'Straight Line', 'Circle, Tangent', 'Quadratic Graph', 'Move a Graph', 'Curve: Gradient, Area', 'Letters from Points'
