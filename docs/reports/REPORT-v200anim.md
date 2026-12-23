@@ -162,23 +162,40 @@ switching off and on always works.
   a limit; settings from before are kept; 300 broken animation files; the outside program run on the PC against CG100+'s frames;
   search; and the times above in the emulator.
 - Older suites that walk through Display Settings or name the old Power-off Effect row were changed to the new page. In opt1test,
-  44 of the recorded key sequences show other lists halfway through a word, because the new settings are found too; the last screen
+  43 of the recorded key sequences show other lists halfway through a word, because the new settings are found too; the last screen
   of every sequence is as it was. No baseline was lowered.
-- `v103powertest`: the limit for Casio's own cold start with Start in CG100+ off went from 2140 to 2155 ms. No CG100+ code runs
-  before it. This build measured 2145; the same file with 0 to 20,000 bytes added at its end gives 2130 to 2145, and main's own
-  file 2130 to 2140, so the old limit was inside the noise.
-- `tests/run.sh` with main merged in: all 166 suites at baseline. Two emulator suites (v1giactest, v1pwrtest)
-  ran out of time in the full run, on a machine busy with other jobs, and passed when run by themselves on the same build.
-- Calculator build: 0 errors, no new warnings, CGOS.g3a 2,577,568 bytes (limit 3 MiB). The giac build is made too.
+- `tests/run.sh` with main merged in (up to v110maths2): all 171 suites at baseline, `v200animtest` 161 of 161, `v200snaptest` 52 of 52.
+- Calculator build: 0 errors, no new warnings, CGOS.g3a 3,114,108 bytes (limit 3,145,728). The giac build is made too.
+
+### The first merge, and what stopped it
+
+The first try at merging this branch was undone: `v200snaptest` had 51 of 52, everything else was at baseline.
+
+- **It was not the animations, as far as can be shown.** The very commit that was merged, built again and tested alone, passes
+  52 of 52. So does this branch with the newer main. Which check failed then is not known: that run's output was overwritten by later ones.
+- Two causes outside this branch fit. All worktrees shared one scratch folder for the emulator suites, and another job was at work
+  at the time. And the check "SHIFT AC in a sum" depends on the length of CGOS.g3a alone: that same build stops the sum in 1141 ms,
+  and in 1722 ms with 4,096 zero bytes added at its end, over the 1300 ms allowed then.
+- Both are settled: each worktree has its own scratch folder now, and main allows 1800 ms for that check (reason in REPORT-v110fmstats).
+  It measures 1126 ms here.
+
+Limits that are wider than before, and why (two commits taken over from another branch):
+
+| check | was | now | why |
+|---|---|---|---|
+| start-up times in `v103powertest` and `v200snaptest` | fixed | the old limit, plus 1 ms for each 5,500 bytes of CGOS.g3a over 2,360,000 | the loader copies the whole file at a start; measured, 436 KB more takes 75 ms more |
+| Casio's own cold start (`v103powertest`) | 2140 ms | 2140 ms plus a third of that; it replaces the fixed 2155 ms this branch had | no CG100+ code runs before it, but the storage it opens holds the file |
+| time a suite may take | 1800 s | 5400 s | a busy PC; the emulator's long suites now run after the rest, four at a time |
 
 ## Good to know
 
 - The settings file (CG100P.CFG) is now full: 80 of 80 values. The next setting needs a longer file or a freed place.
 - The number keys in Power-off > Style move by one when a User Name is set, as Name comes in between.
 - The pictures come from `cgos/tests/v200animsheets.py`, the letters from `cgos/tools/mknamefont.py`.
-- Inbox note (23 Dec), to merge main again once the letters and Edexcel changes (#141 to #143) are in: they were not in main yet when
-  this was finished; main with v110keys and v110fmpure is merged. A trial merge with them conflicts only in `tests/baseline.txt` and
-  `tools/langlist.txt`; make the second again with `tools/langlist.py`.
+- **CGOS.g3a is nearly at its limit: 31,620 bytes are left of 3 MiB.** main alone has 3,068,052 bytes; this branch adds 46 KB. The next
+  big job needs room made first.
+- Inbox notes acted on (23 Dec): main merged again, `langlist.txt` written with its tool, the two test commits taken, the failed check
+  looked into. The letters and Edexcel changes come in with another job, so they are not in here.
 
 ## For Criftal
 
