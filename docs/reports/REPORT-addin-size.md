@@ -194,9 +194,10 @@ ROM), so the five sessions above weren't repeated. The mixed session was, agains
 |---|---|---|---|
 | mixed, 32 openings | 71 | 105,819 | 0, 0 |
 
-41 of its 42 checks pass. The other is the test's own: it wants the same result each time a form is opened, but in Hess: Same Products the
-keys step the R/P cell on from where it was left, so -229 and -611 take turns, in the reference and in the ordinary simulator too.
-latecodetest.py compares the first and third time only when it picks its forms; it should ask for the second as well.
+41 of its 42 checks passed. The other was the test's own: it wants the same result each time a form is opened, but in Hess: Same Products
+the keys step the R/P cell on from where it was left, so -229 and -611 take turns, in the reference and in the ordinary simulator too.
+latecodetest.py now picks only forms with the same result at the first, second and third opening. With that, on the same build: mixed, 32
+openings, 42 of 42 (71 pictures, 103,274 instructions); Chemistry, 6 rounds, 13 of 13 (36 pictures, 4,023 instructions).
 
 ### What a Python script gets
 

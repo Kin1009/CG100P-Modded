@@ -1,6 +1,6 @@
 # Smaller A-level tools: wrong answers a hunt found, and halves that rounded down
 
-Branch `edx-fix9`, from 926859ae, with edx-fix8 (c6e8dc3e, R Form) and edx-fix7 (51999aed) merged in.
+Branch `edx-fix9`, from 926859ae, with edx-last (3b8b4abd: edx-fix7, edx-fix8, GCSE Maths) merged in.
 
 ## Mended
 

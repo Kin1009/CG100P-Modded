@@ -1025,6 +1025,8 @@ static bool t_proof(A, uint8_t const *ch)
         }
         for(int i = 0; i < nl; i++) cases *= are == 1 || are == 2 || are == 3 ? 1 : mod;
         if(cases > 16) return fail("Range ERROR", "Too many cases to write", NUM);
+        int rem = 0;
+        char bad[100] = "";
         for(int w = 0; w < cases; w++) {
             cx g = f;
             char h[100] = "";
@@ -1049,18 +1051,31 @@ static bool t_proof(A, uint8_t const *ch)
             cx i2;
             if(is == IS_MULT && !r && cases == 1 && split_by(in, 2, N, nl, &i2) == 1) sy("The bracket is odd, so it is not a multiple of %d", 2 * D);
             cas_error = 0;
-            if(r != want && contra) {       /* EDXFIX2: "the statement is false" was read as the question's */
-                sy("This is not %s%s", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "");
+            rem |= 1 << r;
+            if(r == want) continue;
+            sy("This is not %s%s", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "");
+            if(!bad[0]) snprintf(bad, sizeof bad, "%s", h);
+            if(cases > 12) break;                   /* (two letters: not a hundred cases) */
+        }
+        if(bad[0]) {                                /* every case first: n^2 is 3k or 3k+1 (9MA0/02 Oct20 Q16) */
+            int all = 0;
+            char t[80] = "";
+            for(int r = 0; r < D; r++) if(rem >> r & 1) {
+                snprintf(t + strlen(t), sizeof t - strlen(t), r ? "%s%dk+%d" : "%s%dk", all ? " or " : "", D, r);
+                all++;
+            }
+            bool some = cases <= 12 && all < D && D > 2 && strlen(t) < sizeof t - 1;      /* (full: nine or more by 11 or 12, never a list cut short) */
+            if(some) sy("So it is always %s, k an integer", t);
+            if(contra) {                            /* EDXFIX2: "the statement is false" was read as the question's */
                 sy("So it is not always %s%s: it depends on %s", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "", lname(L[0]));
                 line(board()->edx ? "If the question GIVES this as a fact and asks about the letter, choose Do: Given it" : "If the question GIVES this as a fact, this case can't happen: it is the contradiction", false);
                 an("It depends on %s", lname(L[0]));
                 return true;
             }
-            if(r != want) {
-                sy("This is not %s%s: the statement is false in this case", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "");
-                an("Not true: %s", h);
-                return true;
-            }
+            sy("The statement is false when %s", bad);
+            an("Not true: %s", bad);
+            if(some) { snprintf(bad, sizeof bad, "Always %s", t); answer_text(bad); }
+            return true;
         }
         sy("The brackets are integers, so it is always %s%s", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "");
         if(contra) line("This contradicts the assumption, so the statement is true", false);
