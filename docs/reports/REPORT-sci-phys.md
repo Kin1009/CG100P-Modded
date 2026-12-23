@@ -10,6 +10,38 @@ on the row) whatever the calculator's angle setting is.
 ![topics](../shots/sci-phys/menu.png) ![setup](../shots/sci-phys/projectile-setup.png) ![result](../shots/sci-phys/projectile-result.png)
 ![total reflection](../shots/sci-phys/total-reflection.png) ![working](../shots/sci-phys/shm-working.png) ![OLED](../shots/sci-phys/binding-oled.png)
 
+## Round 3: June 2018
+
+A second independent check, on June 2018 (all five options, 90 parts), gave 121 of 191 (129 with plain own steps). The parts below were then
+played again: 140 of 191 (148). **That is not blind.** Of the 90 parts, the 19 whose form changed were played; the others use forms whose
+calculation did not change. P1 01.1 is not counted as won: the form now sends the student to the tangent, which has to be drawn.
+
+| Part | Typed | Shown now |
+|---|---|---|
+| P1 01.1 | Constant Acceleration 17.5, 9.75, 2.0 s, 1.8e4 kg | "Average acceleration", "Average force", right at every moment only if the speed changes steadily; for a curve, a tangent |
+| P1 02.2 | de Broglie 1.5e7, 4.9e-11 m, h cleared | 6.7x10^-34 J s |
+| P1 03.4 | Young Modulus, peg 7.02 mm, 75 degrees | extension 4.6 mm (the graph still has to be read) |
+| P1 04.1 | Resistivity 0.25 kohm, 4.2e-7, 50 turns, coil 8.0 mm | area 2.1x10^-9 m2 |
+| P1 25 | Current 0.64 A, 1.0 min, charge of each 2 | 1.2x10^20 |
+| P2 02.2 | Zero Field Point 46, 120 mm, 66 mm from 2 | 69 |
+| P2 31 | E=mc2, one event of many, 0.23 u, 900 MW, 25 % | 1.0x10^20 each second |
+| 3BC 01.2 | Moment of Inertia 2, 5.0, 4.1, the rest 71 | 240 kg m2 (239.1) |
+| 3BC 01.4 | Rotational Energy 240, 1.3, I changes to 76.5 | 4.1 rad s-1 |
+| 3BE 02.4 | Op-Amp gain 40, gain x bandwidth 1.0 MHz | 25 kHz |
+| 3BE 03.5 | AM 20 kHz, band 1.06 MHz | 26 stations, once |
+
+Also said or asked now: 0.04 typed as a % ("A proportion?"); a sine wave (AC); background counts without their time; a wire over 4 mm thick. A digit
+typed on a row of choices picks only an option that is that number (order 2, "Two"); on any other choice it is refused, for all three subjects.
+
+**Search.** The forms were found all along, but listed under every maths row that had any one of the words: WORK FUNCTION had about 40 function commands
+above Photoelectric Effect. Now a form with every word goes above the maths rows that miss one (`home_sci` in `catalog.c`); maths rows that have every
+word stay above it, and the maths rows' order is the same as before for all 641 terms tried. Among forms, words side by side come first, then the form
+that has them earlier in its key words; before, it was the order of the menus. The other misses were words no form had (ramp, violin, rocket).
+641 of the specification's terms that have a form: 531 were in the first three science rows, all 641 are now. They were also used to choose the key words,
+so this is no blind measure. 629 are in the first eight rows of the whole list. `TERMS` in `sci_phys_cases.py` keeps them tested.
+
+CGOS.g3a: 2,936,148 bytes, 2,931,592 before this round (+4,556).
+
 ## The check on June 2021, 2023 and 2024
 
 - **First score, blind: 235 of 450 marks** over 205 parts, 90 in full, 65 with nothing. A fresh checker played the build before this round.
@@ -309,6 +341,8 @@ it and 2,612,348 with it. The rest came from main and the other two subjects. **
 7. Circuits read from a diagram, adding two readings, antilogs of a graph's readings, and products such as "8.5 billion x 10 nA" are left to the calculator itself.
 
 ## Suites
+
+Round 3: 39 suites (every one that uses the catalogue or a science form), none worse than main on this PC; scitest 4102 of 4102. Before that:
 
 Run on this round: scitest 3121 of 3121, v110audituitest 59 of 59, v1dbtest 269 of 269, v110polishtest 1334 of 1334, homesearchtest 48 of 48, v200langtest 27 of 27
 (it is short of its baseline on this PC, as on main). **The full run has not been done**: it is for the coordinator, before the merge.
