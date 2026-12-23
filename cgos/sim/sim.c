@@ -323,6 +323,7 @@ extern bool batt_frame(void) __attribute__((weak));
    theme adds to a frame; Light adds none). SIM_PANELCHECK=<file>: each frame is also
    mapped whole, afresh; a line in the file for each frame where the two differ. */
 static uint16_t sim_panel[DWIDTH * DHEIGHT];
+static int part_y0, part_y1, part_x0, part_x1;
 static void panel_frame(void)
 {
     static int fd = -2;
@@ -340,7 +341,9 @@ static void panel_frame(void)
     if(fd >= 0 && read(fd, &i0, sizeof i0) != sizeof i0) i0 = 0;
     /* (not in a key's cost: SIM_COST counts the app's work, the same in every theme) */
     if(cost_fd >= 0) ioctl(cost_fd, PERF_EVENT_IOC_DISABLE, 0);
-    int n = theme_present(sim_panel);
+    int n = 0;
+    if(part_x1) theme_present_in(sim_panel, part_y0, part_y1, part_x0, part_x1);     /* V200HOLD: as theme.c's os_update_rows */
+    else n = theme_present(sim_panel);
     if(cost_fd >= 0 && !getenv("SIM_PANELCHECK") && !getenv("SIM_LITLOG")) ioctl(cost_fd, PERF_EVENT_IOC_ENABLE, 0);
     if(fd >= 0) {
         if(read(fd, &i1, sizeof i1) != sizeof i1) i1 = 0;
@@ -477,20 +480,21 @@ static uint16_t row_sent[DWIDTH * DHEIGHT];     /* V200HOLD: Light's panel (SIM_
 static bool row_check(void) { static int on = -1; if(on < 0) on = getenv("SIM_ROWCHECK") != NULL; return on; }
 void dupdate(void) { static int ll = -1; if(ll < 0) ll = getenv("SIM_LANGLOG") != NULL; if(row_check()) memcpy(row_sent, gint_vram, sizeof row_sent); if(ll) fprintf(stderr, "LANGFRAME\n"); if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ if(anim_frame) sim_anim(); }
 /* V200HOLD (os.h): the rows sent. SIM_ROWCHECK=1: a line on stderr for each ("ROWS y0 y1"), and "ROWS MISSED y" when a row
-   outside them is not what the panel has */
-void os_update_rows(int y0, int y1)
+   outside them (or in them, a column outside x0-x1) is not what the panel had */
+void os_update_rows(int y0, int y1, int x0, int x1)
 {
     static uint16_t was[DWIDTH * DHEIGHT];
     bool check = row_check();
     uint16_t const *now = theme_cur ? sim_panel : row_sent;
-    y0 = y0 < 0 ? 0 : y0 & ~7;
-    y1 = y1 > DHEIGHT - 1 ? DHEIGHT - 1 : y1 | 7;
     if(check) memcpy(was, now, sizeof was);
+    part_y0 = y0; part_y1 = y1; part_x0 = x0; part_x1 = x1;
     dupdate();
+    part_x1 = 0;
     if(!check) return;
     fprintf(stderr, "ROWS %d %d\n", y0, y1);
     for(int y = 0; y < DHEIGHT; y++)
-        if((y < y0 || y > y1) && memcmp(was + DWIDTH * y, now + DWIDTH * y, DWIDTH * 2)) { fprintf(stderr, "ROWS MISSED %d\n", y); break; }
+        if(y < y0 || y > y1 ? memcmp(was + DWIDTH * y, now + DWIDTH * y, DWIDTH * 2) : memcmp(was + DWIDTH * y, now + DWIDTH * y, x0 * 2)
+           || memcmp(was + DWIDTH * y + x1 + 1, now + DWIDTH * y + x1 + 1, (DWIDTH - 1 - x1) * 2)) { fprintf(stderr, "ROWS MISSED %d\n", y); break; }
 }
 /* V110POLISH: SIM_BUSYSHOT=<folder>: storage calls are told to busy.c as lib/files.c does, and each piece of the
    panel sent for its icon is a picture there (0.ppm on: the panel as it is then; odd ones with the icon) */

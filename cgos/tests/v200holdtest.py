@@ -113,7 +113,7 @@ LISTS = [
     ('calc-search', 'calc', 'SHIFT CATALOG', 'DIV COS DEL DEL'), ('catalog', 'calc', 'CATALOG', 'OK BACK TOOLS'),
     ('catalog-all', 'calc', 'CATALOG UP OK', 'OK BACK BACK UP OK'), ('settings', 'calc', 'SETTINGS', ''), ('tools', 'calc', 'TOOLS', ''),
 ]
-LOOKS = [('light', {}), ('dark', {'SIM_THEME': 'dark'}), ('french', {'SIM_LANG': 'fr'}), ('dark-spanish', {'SIM_THEME': 'dark', 'SIM_LANG': 'es'}), ('large', {'SIM_LARGE': '1'})]
+LOOKS = [('light', {}), ('dark', {'SIM_THEME': 'dark'}), ('french', {'SIM_LANG': 'fr'}), ('dark-spanish', {'SIM_THEME': 'dark', 'SIM_LANG': 'es'}), ('large', {'SIM_LARGE': '1'}), ('femboy', {'SIM_THEME': 'Femboy Dark'})]
 def walk(a):
     (name, app, pre, extra), (look, env), seed = a
     rnd = random.Random('%s %s %d' % (name, look, seed))
@@ -148,11 +148,18 @@ with ThreadPoolExecutor(8) as ex:
 STEP, SCROLL = 150000, 250000
 for name, app, pre in [('question', 'os', QUEST + ' EXE'), ('home-search', 'os', 'CATALOG'), ('calc-search', 'calc', 'SHIFT CATALOG'),
                        ('catalog', 'calc', 'CATALOG'), ('catalog-all', 'calc', 'CATALOG UP OK')]:
-    for look, env in LOOKS:
+    for look, env in LOOKS[:5]:
         n = len(pre.split()) + 1
         c = [int(l.split()[2]) for l in run(app, pre + ' DOWN DOWN DOWN DOWN DOWN DOWN DOWN PGDOWN PGDOWN PGUP PGUP HOME', dict(env, SIM_COST='1'))[1] if l.startswith('COST ')][n:n + 11]
         check('cost-%s-%s' % (name, look), len(c) == 11 and 0 < max(c[:4]) <= STEP and max(c[4:]) <= SCROLL,
               'inside the window %d (at most %d), scrolling %d (at most %d)' % (max(c[:4] or [0]), STEP, max(c[4:] or [0]), SCROLL))
+
+# ... and what a theme's own colours cost on top (SIM_COST leaves them out): 1,400,000 and 1,900,000 before
+for look, env in LOOKS:
+    if 'SIM_THEME' not in env: continue
+    c = [int(l.split()[1]) for l in run('os', QUEST + ' EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN PGDOWN PGDOWN', dict(env, SIM_PANELCOST='1'))[1] if l.startswith('PANEL ')][-9:]
+    check('cost-theme-%s' % look, len(c) == 9 and 0 < max(c[:4]) <= 800000 and max(c[4:]) <= 900000,
+          'inside the window %d (at most 800000), scrolling %d (at most 900000)' % (max(c[:4] or [0]), max(c[4:] or [0])))
 
 print('passed %d of %d' % (passed, total))
 sys.exit(passed != total)

@@ -88,13 +88,31 @@ Emulator, Question's list. The emulator runs the normal build from RAM and the g
 read, so **the two builds gave the same times**. What flash costs on the real calculator is not measured. The emulator is set to 45 million
 instructions a second, and at that speed the old list nearly kept up. So the same was run at a third and about a sixth of that speed:
 
+Light, Menu Animations as they come:
+
 | Emulator's speed | Before: key to screen | Before: between steps | Now: key to screen | Now: between steps |
 |---|---|---|---|---|
 | 45 M/s | 31 ms | 33 to 35 ms | 2 ms | 30 ms |
 | 15 M/s | 93 ms | 97 ms (10 a second) | 6 ms | 31 ms (32 a second) |
 | 8 M/s | 175 ms | 221 ms (4 to 5 a second) | 10 ms | 31 ms (32 a second) |
 
-Both builds, no step dropped at 50 ms or 30 ms. Held PAGE DOWN: the first repeat after 406 ms, then 150 ms each.
+In a dark theme the colours are mapped on top of that. The simulator's cost of a key leaves this out, so it was measured on its own:
+
+| Dark theme, at 45 M/s | Before | Now |
+|---|---|---|
+| Instructions for the theme's colours: step / scroll | 1,400 / 1,830 thousand | 570 / 737 thousand |
+| Key to screen | 71 ms | 16 ms |
+| Between steps, held | 85 to 90 ms (11 a second) | 30 ms (Femboy Dark too) |
+
+Most of it was the dimmed screen on both sides of the popup, worked out again for each row. Now only the popup's inside is mapped. The
+dark themes were not run at the slower speeds: at 15 M/s a step would take about 40 ms by these numbers, so there the 30 ms pace would not hold.
+
+Both builds, no step dropped at 50 ms or 30 ms. Held PAGE DOWN: the first repeat after 406 ms, then 150 ms each. At the end of the hold the
+emulator's screen was the same, pixel for pixel, as the same row drawn as a whole frame: Light and a dark theme in both builds, Femboy Dark
+in the normal one.
+
+**With the new Menu Animations:** they compare each frame with the one before. A single press still glides, as a whole frame. A held key's
+repeats were never animated, so those take the quick way, and the kept frame is brought up to date.
 
 ### Opening the list, and typing
 
@@ -120,10 +138,10 @@ These draw a whole page each step, a different cause. Thousands of instructions 
 
 ## 3. Tests
 
-- **v200holdtest (new, 152 checks).** The key code of the calculator itself on a clock (first repeat, pace, letting go, slow drawing,
-  the extras off); keys held in the simulator (repeats, screens that don't, the ends, the + off); 70 random walks in seven lists, in Light, a
-  dark theme, French, Spanish in a dark theme and Large Text, where **every frame is compared pixel for pixel with a full redraw**, and
-  every changed row must be among the rows sent; and the cost limits above.
+- **v200holdtest (new, 169 checks).** The key code of the calculator itself on a clock (first repeat, pace, letting go, slow drawing,
+  the extras off); keys held in the simulator (repeats, screens that don't, the ends, the + off); 84 random walks in seven lists, in Light, a
+  dark theme, Femboy Dark, French, Spanish in a dark theme and Large Text, where **every frame is compared pixel for pixel with a full redraw**, and
+  every changed pixel must be in the part sent; and the cost limits above, the themes' too.
 - **costtest:** of 579 keys, none costs over 3% more than on main. The total is 11% lower. Keys above the old baseline: 172 on main, 17 now.
   Its check of kept pictures: 629 of 629 frames the same.
 - **A crash found on the way:** the quicker glyph drawing wrote outside the screen for a label at a huge coordinate (a damaged Geometry

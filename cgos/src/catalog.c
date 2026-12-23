@@ -832,9 +832,9 @@ static void win_end(bool thumb, int y0, int y1)
     }
     int now = win_sel - win_top, a = win_was < now ? win_was : now, b = win_was < now ? now : win_was;
     if(win_whole) dupdate();
-    else if(win_all) os_update_rows(OS_Y + 42, OS_Y + 195);
-    else if(win_by) os_update_rows(OS_Y + 68, OS_Y + 195);
-    else os_update_rows(OS_Y + ITEM0 - 4 + PITCH * a, OS_Y + ITEM0 + 21 + PITCH * b);
+    else if(win_all) os_update_rows(OS_Y + 42, OS_Y + 195, OS_X + 30, OS_X + 353);
+    else if(win_by) os_update_rows(OS_Y + 68, OS_Y + 195, OS_X + 30, OS_X + 353);
+    else os_update_rows(OS_Y + ITEM0 - 4 + PITCH * a, OS_Y + ITEM0 + 21 + PITCH * b, OS_X + 30, OS_X + 353);
 }
 
 static void draw_list(list_t const *l, level_t const *v, char const **part, int nparts)

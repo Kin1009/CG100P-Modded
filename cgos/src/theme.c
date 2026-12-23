@@ -960,30 +960,50 @@ void theme_sel_drop(void)
    only if two of its pixels 24 columns apart are black (cheap: most rows have
    none), the box grows down while its two edge columns stay black and at least
    half of it is */
+typedef uint32_t __attribute__((may_alias)) u32a;
+#define SEL2 ((uint32_t)TH_T_SEL << 16 | TH_T_SEL)
 static inline bool dark_px(uint16_t c) { return c == 0x0000 || c == TH_T_SEL; }
 static inline bool sel_dark(uint16_t c) { return c == TH_T_SEL; }
 /* row y's [x0, x1] is a lit box's: half of it dark and both its ends (half is set), or (V110POLISH) a quarter of it
    and three columns at each end: a button's row through a wide word, "Display Table", ended the box half way down */
+__attribute__((optimize("O2")))
 static bool box_row(int y, int x0, int x1, bool *half)
 {
     uint16_t const *r = gint_vram + DWIDTH * y;
     if(!dark_px(r[x0]) || !dark_px(r[x1])) return false;
-    int d = 0;
-    for(int x = x0; x <= x1; x++) d += dark_px(r[x]);
+    int d = 0, x = x0;
+    if((uintptr_t)(r + x) & 3) d += dark_px(r[x++]);
+    for(; x < x1; x += 2) {
+        uint32_t w = *(u32a const *)(r + x);
+        d += w == 0 || w == SEL2 ? 2 : dark_px(r[x]) + dark_px(r[x + 1]);
+    }
+    if(x == x1) d += dark_px(r[x]);
     *half = 2 * d >= x1 - x0 + 1;
     if(*half) return true;
     for(int k = 1; k < 3; k++) if(!dark_px(r[x0 + k]) || !dark_px(r[x1 - k])) return false;
     return 4 * d >= x1 - x0 + 1;
 }
 /* black and white of row y's [x0, x1] tagged as a lit box's */
+static inline __attribute__((always_inline)) bool tag_px(uint16_t *p)
+{
+    if(*p != 0x0000 && *p != 0xffff) return false;
+    *p = *p ? TH_T_SEL_INK : TH_T_SEL;
+    return true;
+}
+__attribute__((optimize("O2")))
 static bool tag_run(int y, int x0, int x1)
 {
     uint16_t *r = gint_vram + DWIDTH * y;
     bool any = false;
-    for(int x = x0; x <= x1; x++) {
-        if(r[x] == 0x0000) { r[x] = TH_T_SEL; any = true; }
-        else if(r[x] == 0xffff) { r[x] = TH_T_SEL_INK; any = true; }
+    int x = x0;
+    if(x <= x1 && ((uintptr_t)(r + x) & 3)) any |= tag_px(r + x++);
+    while(x < x1) {             /* (V200HOLD: two pixels at once: most of a lit row is black, or tagged already) */
+        uint32_t w = *(u32a const *)(r + x);
+        if(w == 0) { *(u32a *)(r + x) = SEL2; any = true; x += 2; }
+        else if(w == SEL2) x += 2;
+        else { any |= tag_px(r + x) | tag_px(r + x + 1); x += 2; }
     }
+    if(x == x1) any |= tag_px(r + x);
     lit_on[y] = true;
     return any;
 }
@@ -1451,7 +1471,6 @@ void theme_key(void)
 }
 
 /* THEME2: 32 bits at a time (two pixels), without breaking aliasing rules */
-typedef uint32_t __attribute__((may_alias)) u32a;
 
 /* V103THEME: a lit row's pixel; black, white or a tag (a surface of its own); a grey */
 #define TH_INL static inline __attribute__((always_inline))
@@ -1834,6 +1853,40 @@ int theme_present(uint16_t *fb)
     return n;
 }
 
+/* V200HOLD: the same when only y0-y1, x0-x1 can have changed, a part of a popup's panel (os_update_rows): the other rows are
+   not summed, and in these the dimmed screen beside the panel, most of a row's work, is not mapped again */
+void theme_present_in(uint16_t *fb, int y0, int y1, int x0, int x1)
+{
+    uint8_t dirty[DHEIGHT], tagged[DHEIGHT];
+    uint32_t sm[DHEIGHT];
+    int nsel;
+    if(!dimmed || !popn || !in_pop(x0, y0) || !in_pop(x1, y1)) { theme_present(fb); return; }
+    x0 &= ~1;
+    frame_bars(&nsel);
+#ifndef M2_HOST
+    (void)*(uint16_t volatile *)gint_vram;
+#endif
+    for(int y = 0; y < DHEIGHT; y++) {
+        sm[y] = y >= y0 && y <= y1 ? sum_row(row_p1(y)) : row_sum[y];
+        dirty[y] = y >= y0 && y <= y1 && (!row_ok[y] || sm[y] != row_sum[y]);
+        tagged[y] = 0;
+    }
+    find_lit(dirty, tagged);
+#ifndef M2_HOST
+    (void)*(uint16_t volatile *)gint_vram;
+#endif
+    if(fb_on()) fb_frame(nsel);
+    for(int y = 0; y < DHEIGHT; y++) {
+        uint32_t cx = row_context(y);
+        bool whole = !row_ok[y] || row_ctx[y] != cx;
+        if(!whole && !dirty[y] && !tagged[y]) continue;
+        if(whole) theme_row(fb + DWIDTH * y, row_p1(y), 0, DWIDTH, y);
+        else theme_row(fb + DWIDTH * y + x0, row_p1(y) + x0, x0, x1 - x0 + 1, y);
+        row_sum[y] = tagged[y] || !row_ok[y] ? sum_row(row_p1(y)) : sm[y];
+        row_ctx[y] = cx; row_ok[y] = true;
+    }
+}
+
 //--- Drawing ---------------------------------------------------------------------
 
 uint16_t theme_dim_colour(void)
@@ -2037,15 +2090,18 @@ void __wrap_dupdate(void)
 
 /* V200HOLD: os.h: whole blocks of 8 rows (the DMA sends 32 bytes at a time: 4 rows are 99 of them) */
 __attribute__((optimize("O2")))
-void os_update_rows(int y0, int y1)
+void os_update_rows(int y0, int y1, int x0, int x1)
 {
-    if(theme_cur && !get_fbuf()) { dupdate(); return; }
+    if((theme_cur && !get_fbuf()) || start_due || !anim_rows_ok()) { dupdate(); return; }
+    uint16_t *f = theme_cur ? fbuf : gint_vram;
+    if(theme_cur) theme_present_in(fbuf, y0, y1, x0, x1);
     y0 = y0 < 0 ? 0 : y0 & ~7;
     y1 = y1 > DHEIGHT - 1 ? DHEIGHT - 1 : y1 | 7;
     if(y1 < y0) return;
-    if(theme_cur) theme_present(fbuf);
+    anim_frame(f);              /* (nothing to play: anim_rows_ok; it notes what is lit now, and the frame below is kept) */
+    if(anim_on()) for(int y = y0; y <= y1; y++) anim_keep_box(0, y, DWIDTH - 1, y, anim_row(f, y), 0);
     if(!off_panel_take()) return;
-    r61524_display(theme_cur ? fbuf : gint_vram, y0, y1 - y0 + 1, theme_cur ? R61524_DMA_WAIT : R61524_DMA);
+    r61524_display(f, y0, y1 - y0 + 1, theme_cur ? R61524_DMA_WAIT : R61524_DMA);
     off_panel_give();
 }
 

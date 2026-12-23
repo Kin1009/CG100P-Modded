@@ -1190,6 +1190,9 @@ bool anim_frame(uint16_t const *f)
     return cut;
 }
 
+/* V200HOLD (theme.c, os_update_rows): may only the rows that changed be sent? A step that would be animated, or one after a
+   glide that a key cut short (the panel is still in the middle of it), is a whole frame */
+bool anim_rows_ok(void) { return !gl.on && (!anim_on() || (was && was_ok && key_held_ms() > 0)); }
 void anim_wait(void)
 {
     if(!gl.on || key_fresh_down()) return;
