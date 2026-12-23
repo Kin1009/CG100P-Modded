@@ -136,6 +136,8 @@ Everything else is for Edexcel only.
 - Replays that pass over one more empty field: four in `v110edexceltest`, four in `edxalgebratest` (Exponential Model, Binomial Expansion).
   What they check is the same.
 - Add-in: 2,517,656 bytes on edx-algebra, 2,590,252 here (+72,596). No new warnings, simulator and add-in.
+- 71 suites, by name: none worse than main on this PC. Seven are short of the baseline as main is here (missing files): v200langtest
+  nov3fix1test onbtest theme2test v110searchtest v1insttest v200countrytest.
 Speed was not measured. No run of every suite on this base.
 
 ## 7. Put on top of the other areas
