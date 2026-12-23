@@ -143,7 +143,10 @@ for name, first in (('Language', 'English'), ('Country', 'International'), ('Cap
 for name, keys in (('Country', 'DOWN DOWN DOWN OK'), ('Capture Format', '2')):
     st = tempfile.mkdtemp(prefix='set2m')
     run(at(name) + ' OK ' + keys, store=st)
+    # (the country is the OS's own setting: the next start reads it there)
+    os.environ['SIM_OSCOUNTRY'] = 'us' if name == 'Country' else 'uk'
     rc, out, err = run(at(name), store=st)
+    del os.environ['SIM_OSCOUNTRY']
     shutil.rmtree(st)
     check('tree: %s picked in the menu: kept' % name, ('United States' if name == 'Country' else 'Bitmap') in [s for x, y, s in texts(err)], texts(err)[-3:])
 for name, keys, want in (('Backlight Duration', at('Display', 3) + ' OK 2', '20 Sec.'), ('Auto Power Off', at('Power', 0) + ' OK 2', '2 Min.')):

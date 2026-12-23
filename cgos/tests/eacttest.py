@@ -5,6 +5,7 @@ damaged files; every theme and Full Screen draw. Run it after sim/build.sh, with
 EACT_ASAN=<a sim built with -fsanitize=address,undefined>: the fuzz test too."""
 import os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+for v in ('SIM_VANILLA', 'SIM_RAD', 'SIM_LOWER'): os.environ.pop(v, None)      # (run.sh's: eActivity is the extras')
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')
 G4E = os.path.join(HERE, '..', 'tools', 'g4e.py')
