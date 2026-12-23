@@ -1727,13 +1727,17 @@ static __attribute__((noinline)) void home_scores(char const *q)
     home_add(const_score1, CONST0, 0, HS_NCONST, HS_NCONST, q);
     home_add(file_score1, FILE0, 0, hs_files(), NHOMEFILES, q);
 }
+static int fill_whole, fill_part;           /* search_fill: rows with every word of the search, the first row that misses one (-1 none) */
 static __attribute__((noinline)) int home_tail(char const *home_q, uint16_t *found, int n, bool whole)
 {
     /* V110SEARCH: what HOME finds by a key word and Solve a Question's types: after every row
        Calculate lists for the same words, settings too (HISTOGRAM: its two notes, then Statistics; SCATTER: Correlation) */
-    for(int m = 0; m < MISSES * MISS && !(whole && m); m += MISS)
+    for(int m = 0; m < MISSES * MISS && !(whole && m); m += MISS) {
+        if(fill_part < 0 && m == MISS) fill_whole = n;
         for(int s = m; s < m + 5; s++)
             for(int j = 0; j < hn; j++) if(hsc[j] == s && (hid(j) >= SOLVE0 || s - m >= KEY4)) found[n++] = (uint16_t)hid(j);
+        if(fill_part < 0 && m && n > fill_whole) fill_part = found[fill_whole];
+    }
     /* V110AUDITMATHS: a question's whole name typed (MOMENTS), only constants above it (magnetic moments): it first */
     int ql = (int)strlen(home_q);
     for(int j = 0; n && found[0] >= CONST0 && found[0] < FILE0 && j < n; j++) {
@@ -1832,7 +1836,9 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
     return n;
 }
 /* Database's sciences (sci.h): their forms by name and key words, from the words as typed (raw: AQA's science words are
-   not the maths ones a misspelling is matched to), listed under everything else HOME finds, so no maths row moves.
+   not the maths ones a misspelling is matched to), listed under everything else HOME finds. But a form with every word
+   (WORK FUNCTION) goes above the maths rows that miss one (fill_part: the first of those; they were 40 rows of functions
+   above it). The maths rows keep their own order.
    At least half of the words that name something must; a word of 5 letters or more nowhere there may be one letter out */
 static char const *sci_name(int i, char const **keys)
 {
@@ -1872,9 +1878,45 @@ static bool sci_near(char *w)                               /* w as the science 
     }
     return false;
 }
+/* among forms with the words equally well: the words side by side (ANGULAR MOMENTUM) before apart, then the form with
+   them earlier in its key words (each form's main ones are first) */
+static int sci_order(int i)
+{
+    char const *k, *l = sci_name(i, &k);
+    int far = 0, side = 1024;
+    for(int pass = 0; pass < 2; pass++) {
+        char const *s = pass ? k : l;
+        for(int at = 0; s[at]; ) {
+            int j = 0, p = at;
+            for(; j < wq.n && s[p]; j++) {
+                int e = p;
+                while(s[e] && s[e] != ' ') e++;
+                if(find_in(s + p, e - p, wq.w[j], true) < 2) break;
+                p = e + (s[e] == ' ');
+            }
+            if(j == wq.n) { int v = pass ? 2 + at : at ? 20 : 0; if(v < side) side = v; break; }    /* (its first key words before a later word of a name) */
+            while(s[at] && s[at] != ' ') at++;
+            at += s[at] == ' ';
+        }
+    }
+    if(side < 1024) return side;
+    for(int j = 0; j < wq.n; j++) {
+        int at = 0;
+        if(find_in(l, (int)strlen(l), wq.w[j], false) >= 2) continue;
+        while(k[at]) {
+            int e = at;
+            while(k[e] && k[e] != ' ') e++;
+            if(find_in(k + at, e - at, wq.w[j], true) >= 2) break;
+            at = e + (k[e] == ' ');
+        }
+        if(at > far) far = at;
+    }
+    return 1024 + far;
+}
 static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, int n)
 {
     uint8_t sc[SCI_MAX + 4];
+    uint16_t of[SCI_MAX + 4], pick[NSCI];
     char q[80] = "", w[72];
     int all = sci_count() + sci_subjects(), at = 0, low = 255;
     if(!os_extras || !sci_subjects()) return n;
@@ -1891,13 +1933,28 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
         if(sc[i] < low) low = sc[i];
     }
     if(low == 255 || low / MISS * 2 > wq.n) return n;
-    for(int s = low / MISS * MISS, e = s + MISS; s < e; s++)
-        for(int i = 0; i < all; i++) if(sc[i] == s && at < NSCI) { found[n++] = (uint16_t)(SCI0 + (i < sci_count() ? i : SCISUB + i - sci_count())); at++; }
+    for(int i = 0; i < all; i++) of[i] = sc[i] / MISS == low / MISS ? (uint16_t)sci_order(i) : 0xffff;
+    for(; at < NSCI; at++) {
+        int b = 0;
+        for(int i = 1; i < all; i++) if(of[i] < of[b]) b = i;
+        if(of[b] == 0xffff) break;
+        of[b] = 0xffff;
+        pick[at] = (uint16_t)(SCI0 + (b < sci_count() ? b : SCISUB + b - sci_count()));
+    }
+    int to = n;
+    if(low < MISS && fill_part >= 0) {
+        for(to = 0; to < n && found[to] != fill_part; ) to++;
+        if(to < fill_whole) to = fill_whole + 1;            /* (that row was put first for what it means) */
+        if(to > n) to = n;
+    }
+    memmove(found + to + at, found + to, (size_t)(n - to) * sizeof *found);
+    memcpy(found + to, pick, (size_t)at * sizeof *found);
+    n += at;
 #ifdef M2_HOST
     extern char *getenv(char const *);
     if(getenv("SIM_SEARCHLOG")) {
-        fprintf(stderr, "SCIENCE");
-        for(int i = n - at; i < n; i++) { int f = found[i] - SCI0; fprintf(stderr, "|%s", sci_name(f >= SCISUB ? f - SCISUB + sci_count() : f, NULL)); }
+        fprintf(stderr, "SCIENCE@%d", to);
+        for(int i = to; i < to + at; i++) { int f = found[i] - SCI0; fprintf(stderr, "|%s", sci_name(f >= SCISUB ? f - SCISUB + sci_count() : f, NULL)); }
         fputc('\n', stderr);
     }
 #endif
@@ -1986,7 +2043,10 @@ static int search_fill(char const *q, uint16_t *found)
             if(!strcmp(screens[k].label, "Tangent: parametric curve")) { found[n++] = (uint16_t)(SCREEN0 + k); first_say = k; }
     }
     /* NOV2FIX3: by how many of the query's words match (MISS steps), then as before within each */
+    fill_part = -1;
     for(int m = 0; m < MISSES * MISS; m += MISS) {
+        if(m == MISS) fill_whole = n;
+        else if(m > MISS && fill_part < 0 && n > fill_whole) fill_part = found[fill_whole];
         for(int s = m; s < m + SCORES && !(whole && m); s++) {
             /* PFIX4: screens that open here first; those that say where a screen is, after all of them */
             for(int k = 0; *q && k < NSCREENS; k++) if((!catalog_fields || screens[k].kind == SC_TYPE) && screens[k].kind != SC_SAY && screens[k].kind != SC_LEARN && s - m < 5 && ss[k] == s) found[n++] = (uint16_t)(SCREEN0 + k);
