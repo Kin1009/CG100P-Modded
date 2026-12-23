@@ -65,6 +65,7 @@ def formula(s):
             if auto(s[:i], C) != c: k.append('UP')
         else: k.append({'(': 'LPAR', ')': 'RPAR', '.': 'DOT', '^': 'POW', '+': 'PLUS', '-': 'MINUS'}.get(c, c))
     return k
+def letters(s): return [k for c in s for k in ((['ALPHA'] if c in 'DKLMNOPQRUVWXYZ' else []) + [LET[c]])]
 numeric = lambda s: re.match(r'[-+.\d(]', s) is not None
 FREE = object()
 
@@ -90,7 +91,7 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
                     if at < len(kind) - 1: keys += ['RIGHT']; at += 1
                     elif any_ or G['names']: keys += ['EXE']; at = 99
                     continue
-                keys += (formula(v) if kind[at] in 'ft' else num(v)) + ['EXE']
+                keys += (formula(v) if kind[at] in 'ft' else letters(v) if kind[at] == 'v' else num(v)) + ['EXE']
                 any_ = True
                 at = at + 1 if at < len(kind) - 1 else 99
             while at != 99:
