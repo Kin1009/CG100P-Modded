@@ -6000,10 +6000,10 @@ row	250	114	sci_phys.c:869	at either end
 row	250	415	sci_phys.c:874	-: that support must pull down, or the beam tips
 row	250	131	sci_phys.c:881	Displacement s
 row	250	152	sci_phys.c:881	Initial velocity u
-row	250	121	sci_phys.c:881 sci_phys.c:881 sci_phys.c:2111 +1	(other way: -)
+row	250	121	sci_phys.c:881 sci_phys.c:881 sci_phys.c:886 +2	(other way: -)
 row	250	137	sci_phys.c:881	Final velocity v
 row	250	127	sci_phys.c:882 x_eqx.c:1404	Acceleration a
-row	250	151	sci_phys.c:882	(slowing down: -)
+row	250	151	sci_phys.c:882 sci_phys.c:887	(slowing down: -)
 row	250	53	sci_phys.c:882	Time t
 row	250	137	sci_phys.c:882 sci_phys.c:947	Resultant force
 row	250	148	sci_phys.c:883	or: driving force
@@ -6884,6 +6884,7 @@ row	250	95	sci_phys.c:2200 sci_phys.c:2220	Charge in e
 row	250	358	sci_phys.c:2206	A drop that rises needs the viscosity too
 row	250	53	sci_phys.c:2212	rmdVQ
 row	250	94	sci_phys.c:2215	Held still: 
+row	250	294	sci_phys.c:2220	The nearest whole number of e: %s
 row	250	182	sci_phys.c:2228	Proper time (moving)
 row	250	170	sci_phys.c:2228	Time seen (dilated)
 row	250	119	sci_phys.c:2228	Proper length
