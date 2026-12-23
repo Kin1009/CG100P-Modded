@@ -317,6 +317,7 @@ static bool e_stat(A, uint8_t const *ch)
         F = parse(a[0], 0, &ok);
         if(!ok) return false;
     }
+    cx D0 = D;                              /* EDXFIX2: term by term, before it is one fraction */
     D = cas_simplify(D);
     char const *vn = vname(v);
     char d1[24], d2n[32], t[200], hd[60];
@@ -382,6 +383,7 @@ static bool e_stat(A, uint8_t const *ch)
         cx q = c_arg(sol, 0);
         if(c_type(q) == C_REL) q = c_arg(q, 1);
         D = cas_simplify(cas_subst(D, k, q));
+        D0 = cas_subst(D0, k, q);
         if(F) F = cas_simplify(cas_subst(F, k, q));
         k = e_other(D, v);
         if(cas_error) return fail("Math ERROR", NULL, -1);
@@ -429,6 +431,7 @@ static bool e_stat(A, uint8_t const *ch)
     head(hd);
     cx Nf = cas_factor(N);
     if(cas_error || !Nf) { cas_error = 0; Nf = N; }
+    if(F) xa_clear(D0, v);
     WK("\x06" "0 = 0", Nf);
     if(turn) { snprintf(t, sizeof t, "From 0 to 2" PI " (fill in From, To for more)"); }
     if(!n) {
@@ -864,13 +867,16 @@ static bool e_pfrac(A, uint8_t const *ch)
     snprintf(c, sizeof c, "partfrac(%s)", a[0]);
     if(!cmd(c, 0)) return false;
     head("Partial fractions");
-    put_rows(0, cmd_n);
     cas_work_reset();
     cx r = cas_last;
-    if(r && e_other(r, S_X) < 0) pfrac_identity(a[0], r);
-    work_answer("");
-    if(!r || !ascii_of(r, p, sizeof p)) m2_to_ascii(cmd_out, p, sizeof p);
-    put_answer(lab(""), NULL, 0);
+    if(!r || e_other(r, S_X) >= 0 || !pfrac_typed(a[0], r, p, sizeof p)) {
+        put_rows(0, cmd_n);
+        cas_work_reset();
+        if(r && e_other(r, S_X) < 0) pfrac_identity(a[0], r);
+        work_answer("");
+        if(!r || !ascii_of(r, p, sizeof p)) m2_to_ascii(cmd_out, p, sizeof p);
+        put_answer(lab(""), NULL, 0);
+    }
     cmd_free();
     part++;
     if(ch[1] == 1) {
@@ -1772,6 +1778,26 @@ static bool e_trig(A)
     snprintf(b[2], sizeof b[2], "%s", a[2]);
     b[3][0] = b[4][0] = 0;
     int nw = cas_work_n();
+    /* EDXFIX2: "hence solve" (9MA0/01 Oct21 Q10b): a side that is tan 2x by the identity of part (a), first */
+    for(int i = 0; i < 2 && !T; i++) {
+        double bad[6], turn = ev_angle == ANGLE_DEG ? 360 : ev_angle == ANGLE_GRA ? 400 : 2 * DM_PI;
+        cx w, o = c_arg(E, 1 - i);
+        int nb = cas_ratio_tan(c_arg(E, i), &w, bad, 6);
+        if(nb < 0) continue;
+        double p0 = at(w, v, 0), p1 = at(w, v, 1) - p0;
+        cx Or = cas_trig_radians(o);
+        for(int j = 0; j < nb; j++) for(int k = 0; k < 8; k++) {        /* (a root the cancelled bracket would let in) */
+            double x = (atan(bad[j]) * turn / (2 * DM_PI) + k * turn / 2 - p0) / p1;
+            if(!(fabs(at(Or, v, x) - bad[j]) > 1e-7)) nb = -1;
+        }
+        if(cas_error || nb < 0) { cas_error = 0; cas_work_trim(nw); break; }
+        cx eq = c_rel(R_EQ, c_fn(F_TAN, w), o);
+        line("The identity first", true);
+        WK("So \x06" "0", eq);
+        take();
+        ascii_of(eq, b[0], sizeof b[0]);
+        return trig_roots_named((char const (*)[200])b);
+    }
     cx t = to_tan(E, h, v, ang, na, &u);
     if(t) {
         if(T) {
