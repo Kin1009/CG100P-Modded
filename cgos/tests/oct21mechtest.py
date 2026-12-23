@@ -41,8 +41,10 @@ BAD = [
     ('tan typed as an angle', ask(*PUL, (3, '3m', 'm', N, N, 'frac{1}{6}', N, N, N, 2, N, 'frac{3}{4}', N, N), (N, N)), 1, 'Under 1'),
     ('tan typed as an angle, AQA', ask(*PUL, (3, '3m', 'm', N, N, 'frac{1}{6}', N, N, N, 2, N, 'frac{3}{4}', N, N), (), 0), 0, 'Under 1'),
     ('two letters: which way?', ask(*PUL, (3, 'k', 'm', N, N, N, N, N, N, 2, N, '30', N, N), (N, N)), 1, 'moves: up or down'),
-    ('AQA, a given and the letter cancels: no m=0 kg', ask(*PUL, (3, '3m', 'm', 'frac{g}{10}', N, N, N, N, N, 2, N, '30', N, N), (), 0), 0, 'below 0'),
 ]
 for (n, k, b, why), r in zip(BAD, par(lambda c: run(c[1], c[2]), BAD)): check('refused: ' + n, why in ' '.join(r['texts']), joined(r))
+# by hand: 3mg/2-3mg mu cos 30-mg = 4mg/10, so mu=0.1/(3 cos 30)
+r = run(ask(*PUL, (3, '3m', 'm', 'frac{g}{10}', N, N, N, N, N, 2, N, '30', N, N), (), 0), 0)
+check('AQA, a given and the letter cancels: mu, no m=0 kg', 'μ=0.0384900' in ' '.join(r['texts']), joined(r))
 print('passed %d of %d' % (passed, total))
 sys.exit(passed != total)
