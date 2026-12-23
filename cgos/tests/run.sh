@@ -22,7 +22,7 @@ SUITES=${*:-$(cut -d' ' -f1 baseline.txt)}
 # suites took up to 868 s (v1giactest) and v101tlbtest went past 900 before it ran its runs side by side
 # 23 Dec: first every suite that is not a long run of Casio's OS in the emulator, at once; then those, CG_HEAVY_JOBS at a time.
 # All together they starved each other: with lanes at work on a slowed PC they ran out of time (limits of 600 to 900 s), staged they need 25 min
-HEAVY=" v200boottest v103powertest v110idletest v200snaptest v101tlbtest v101boottest v101settest v101darktest v1giactest v1pwrtest v1hwtest onbtest "
+HEAVY=" v200boottest v103powertest v200animtest v110idletest v200snaptest v101tlbtest v101boottest v101settest v101darktest v1giactest v1pwrtest v1hwtest onbtest "
 one() { timeout ${SUITE_TIMEOUT:-5400} python3 $1.py > out/$1.txt 2>&1 || echo "exit $?" >> out/$1.txt; }
 later=
 for n in $SUITES; do
