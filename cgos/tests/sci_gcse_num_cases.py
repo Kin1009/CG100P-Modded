@@ -10,6 +10,7 @@ CASES = [
  ('Percentage Change', 'It is=A decrease; Percentage=12; New amount=2200000', {'Original amount': '2500000'}, dict(work=['0.88', '2.5x10^{6}'])),        # 2.5e6*.88
  ('Percentage Change', 'It is=A decrease; Percentage=35; New amount=52', {'Original amount': '80', 'Amount taken off': '28'}, {}),           # 80*.65
  ('Percentage Change', 'Original amount=48; New amount=60', {'Percentage increase': '25 %'}, {}),                                            # 12/48
+ ('Percentage Change', 'Original amount=5.60; New amount=5.88', {'Percentage increase': '5 %', 'To go back (%)': '4.76 % less'}, q('aqa-jun22-2H 20')),     # .28/5.88
  ('Percentage Change', 'Original amount=250; Percentage=6', {'New amount': '265'}, {}),
  ('Percentage of Amount', 'Whole=800; Percentage=68; Then multiply=2*10.6', {'Part': '544', 'In the end': '11532.8'}, dict(miss='Percentage=68')),        # 544*21.2
  ('Percentage of Amount', 'Whole=100; Percentage=70; Then %=80', {'Percentage of the whole': '56 %'}, {}),
@@ -50,6 +51,10 @@ CASES = [
  ('Direct and Inverse', 'y is=inversely; to=x2; x=8; y for=3.5; or new y=14', {'k': '224', 'New x': '4'}, dict(work=['k=3.5x8^{2}=224'])),                    # 224/16
  ('Direct and Inverse', 'x=2; y for=8; or new y=0.5', {'k': '4', 'New x': '0.125'}, {}),
  ('Direct and Inverse', 'to=\x86x; x=16; y for=20; New x=81', {'k': '5', 'New y': '45'}, {}),
+ ('Direct and Inverse', 'to=\x86x; x=16; y for=24; New x=100', {'New y': '60', 'New y : new x': '3 : 5'}, q('aqa-jun23-3H 20')),
+ ('Share in a Ratio', 'Ratio: 1st=12; 2nd part=7; That amount=0.57*800', {'2nd share': '168'}, q('edx-jun23-2H 6')),
+ ('Share in a Ratio', 'Ratio: 1st=7; 2nd part=3; The question=The 1st; That amount=294', {'2nd share': '126'}, q('aqa-jun22-3H 8')),
+ ('Share in a Ratio', 'Ratio: 1st=5; 2nd part=2; The question=Difference, 1st and 2nd; That amount=36', {'1st share': '60', '2nd share': '24', 'Total': '84'}, {}),       # 3 parts 36
  ('Direct and Inverse', 'to=x3; x=2; y for=24; New x=5', {'k': '3', 'New y': '375'}, {}),
  ('Direct and Inverse', 'y is=inversely; x=2; y for=18; Constant=36', {'Right for this point': 'yes'}, {}),
  ('Direct and Inverse', 'to=x2; or x changes=20', {'y increases by': '44 %'}, {}),

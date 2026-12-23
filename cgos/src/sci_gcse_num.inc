@@ -138,6 +138,10 @@ static bool percent_change(void)
         sci_line("  =" SFRAC("%s", "%s") S_X "100=%s %%", nn(fabs(d)), nn(S), nn(fabs(d) / S * 100));
         n_ans(down ? "Percentage decrease" : "Percentage increase", fabs(d) / S * 100, "%");
         n_money(down ? "Amount taken off" : "Amount added", fabs(d));
+        if(E > 0) {                             /* the way back is another percentage (as is less in the box for the same price) */
+            sci_ans("To go back (%)", fabs(d) / E * 100, down ? "% more" : "% less", -2);
+            sci_line("Back to %s: " SFRAC("%s", "%s") S_X "100=%s %% of the new amount", nn(S), nn(fabs(d)), nn(E), nn(fabs(d) / E * 100));
+        }
         return true;
     }
     if(down && P >= 100) return sci_fail("Percentage", "A decrease must be less than 100 %");
@@ -487,7 +491,7 @@ static sci_form_t const percent_forms[] = {
         pch_f, NULL, .calc = percent_change, .note = "Original price: leave it empty, fill in the percentage and the new amount.|Profit: original is the cost price, new is the selling price.|A quantity can be typed as a sum: 5+9.|More than one change: Repeated % Change."),
     SCI_FORM("Percentage of Amount", "percentage percent of an amount whole part total out of people as a percentage score mark assumes assumption needed what percentage",
         pof_f, NULL, .calc = percent_of, .note = "68 % of 800 people, 2 cups each, 10.6 g a cup: whole 800, percentage 68, then multiply by 2" S_X "10.6.|80 % of the 70 % who said yes: whole 100, percentage 70, then 80 %.|To write 12 out of 50 as a percentage: part 12, whole 50."),
-    SCI_FORM("Repeated % Change", "compound interest percentage increase increases decrease decreases reduce reduced each every per year years annual rate growth grow decay depreciation depreciates value worth population expected number predicted after end invest invested investment investing account savings saves house car bank bonus withdraw withdrew took withdrawal start",
+    SCI_FORM("Repeated % Change", "loses value compound interest percentage increase increases decrease decreases reduce reduced each every per year years annual rate growth grow decay depreciation depreciates value worth population expected number predicted after end invest invested investment investing account savings saves house car bank bonus withdraw withdrew took withdrawal start",
         grow_f, NULL, .calc = growth, .grid = &grow_g, .note = "One row for each rate, in the order they happen: 12.5 % for 1 year, then 10 % for 2 years.|A fall: OK on Increase makes it Decrease.|Then + or -: money put in (+) or taken out (-) after each year's change.|How many years: the last row goes on until the end value is reached."),
     SCI_FORM("Simple Interest", "simple interest invest invested investment savings account rate per year years total amount",
         simp_f, NULL, .calc = simple_interest),
@@ -520,7 +524,7 @@ static sci_field_t const share_f[] = {
     PART('B', "2nd part"),
     PART('C', "3rd part", NO3),
     PART('D', "4th part", NO3),
-    { 'G', "The question gives", NULL, NULL, 0, .opts = "The total|The 1st share|The 2nd share|The 3rd share|The 4th share|2nd - 1st (difference)|3rd - 1st (difference)|3rd - 2nd (difference)" },
+    { 'G', "The question gives", NULL, NULL, 0, .opts = "The total|The 1st share|The 2nd share|The 3rd share|The 4th share|Difference, 1st and 2nd|Difference, 1st and 3rd|Difference, 2nd and 3rd" },
     { 'V', "That amount", NULL, NULL, SF_POS },
     { 'P', "Only % of it shared", NULL, SU_PC, SF_POS | SF_PCT, .ph = "(all of it)", .when = 'G', .on = 1 },
     { 'N', "Each share split by", NULL, NULL, SF_POS, .ph = "(not split)" },
