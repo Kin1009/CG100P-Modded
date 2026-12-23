@@ -117,7 +117,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_MENUANIM]   = { "Menu Animations", "Off\nSlide\nFade\nZoom\nPush\nCRT", T_LIST },     /* V110MYTHEME, V200ANIM */
     [SI_ANIMSPEED]  = { "Animation Speed", "Fast\nNormal\nRelaxed", T_LIST },
     [SI_OFFFX]      = { "Power-off Effect", "CRT\nFade\nShutter\nDissolve\nGlitch\nRings", T_LIST },
-    [SI_STARTANIM]  = { "Start-up Animation", "None\nCG100+\nFade\nCRT\nYour Own", T_LIST },
+    [SI_STARTANIM]  = { "Start-up", "None\nCG100+\nFade\nCRT\nYour Own", T_LIST },
     [SI_BOARD]      = { "Exam Board", BOARD_LIST, T_LIST },        /* V110EDEXCEL */
     [SI_LANG]       = { "Language", NULL, T_VALUE },             /* V200LANG: not a row (lang.c) */
     [SI_REGION]    = { "Country", NULL, T_VALUE },              /* V200COUNTRY: not a row (country.c) */
@@ -791,7 +791,7 @@ static srow_t const sys_rows[] = {
     /* CG100+'s own, on Casio's pages (sysapp.c) and in Calculate's Settings (l_calc) */
     { "Theme", "Display Settings", "themes colour colours color colors dark light look appearance oled black night amoled custom personalise", W_CG, SP_DISPLAY, SI_THEME },
     { "Full Screen", "Display Settings", "fullscreen border bigger frame", W_CG, SP_DISPLAY, CG_FULL },
-    { "Power-off", "Display Settings", "power off poweroff animation animations effect effects style motion crt fade shutter dissolve glitch rings screen shutdown boot name logo", W_CG, SP_DISPLAY, SI_OFFANIM },
+    { "Power-off", "Display Settings", "power off poweroff animation animations effect effects motion screen shutdown boot", W_CG, SP_DISPLAY, SI_OFFANIM },
     { "Power Mode", "Power Properties", "speed fast faster slow slower battery saver clock performance", W_CG, SP_POWER, 2 },
     { "Start in CG100+", "Power Properties", "startup autostart launch boot", W_CG, SP_POWER, 3 },
     { "Battery Warning", "Battery Settings", "low battery batteries flat replace alert power", W_CG, SP_BATTERY, 2 },   /* V1HOOKS */
@@ -808,9 +808,9 @@ static srow_t const sys_rows[] = {
       "zoom magnify accessibility", W_CG, SP_DISPLAY, SI_LARGETEXT },
     { "Colour-blind Safe", "Display Settings", "colour color colours colors blind colourblind colorblind blindness "
       "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_DISPLAY, SI_GRAPHCOL },
-    { "Menu Animations", "Display Settings", "animation animate slide fade zoom push crt transition transitions motion effect effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
-    { "Animation Speed", "Display Settings", "animations fast slow relaxed transition motion speed", W_CG, SP_DISPLAY, SI_ANIMSPEED },    /* V200ANIM */
-    { "Start-up Animation", "Display Settings", "startup start up animations boot power on switch transition motion effect effects", W_CG, SP_DISPLAY, SI_STARTANIM },
+    { "Menu Animations", "Display Settings", "animation transition transitions motion effect effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
+    { "Animation Speed", "Display Settings", "animations transition motion", W_CG, SP_DISPLAY, SI_ANIMSPEED },    /* V200ANIM */
+    { "Start-up", "Display Settings", "startup animation animations transition motion effect effects boot", W_CG, SP_DISPLAY, SI_STARTANIM },
     { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },

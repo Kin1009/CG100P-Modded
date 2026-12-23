@@ -342,28 +342,14 @@ static bool ends(uint16_t const *p, uint16_t const *q, int y, uint16_t c)
 {
     return p[d0[y]] == c && p[d1[y]] == c && q[d0[y]] != c && q[d1[y]] != c && d1[y] - d0[y] >= 11;
 }
-static bool lit_rows(uint16_t const *f, bool now, uint16_t page, int y0, int y1, box_t *b, uint16_t *col)
+/* the rows whose change starts and ends in c, one after the other: a filled box of it */
+static bool lit_box_of(uint16_t const *f, bool now, int y0, int y1, uint16_t c, box_t *b)
 {
-    uint16_t cs[4];
-    int n = 0, cn[4], k = 0;
-    for(int y = y0; y <= y1; y++) {
-        if(d1[y] < 0) continue;
-        uint16_t c = (now ? anim_row(f, y) : was + W * y)[d0[y]];
-        if(c == page) continue;
-        for(k = 0; k < n && cs[k] != c; k++) {}
-        if(k == n) { if(n == 4) continue; cs[n] = c; cn[n++] = 0; }
-        cn[k] += ends(now ? anim_row(f, y) : was + W * y, now ? was + W * y : anim_row(f, y), y, c);
-    }
-    if(!n) return false;
-    for(int i = k = 0; i < n; i++) if(cn[i] > cn[k]) k = i;
-    uint16_t c = *col = cs[k];
-    b->y0 = -1;
-    b->x0 = W; b->x1 = -1;
-    int miss = 0;
-    n = 0;
+    int n = 0, miss = 0;
+    *b = (box_t){ W, -1, -1, 0 };
     for(int y = y0; y <= y1; y++) {
         if(d1[y] < 0 || !ends(now ? anim_row(f, y) : was + W * y, now ? was + W * y : anim_row(f, y), y, c)) {
-            if(n && ++miss > 3) { if(n >= 9) break; n = 0; b->y0 = -1; b->x0 = W; b->x1 = -1; }
+            if(n && ++miss > 3) { if(n >= 9) break; n = 0; *b = (box_t){ W, -1, -1, 0 }; }
             continue;
         }
         if(!n++) b->y0 = (int16_t)y;
@@ -380,6 +366,27 @@ static bool lit_rows(uint16_t const *f, bool now, uint16_t page, int y0, int y1,
         for(int x = b->x0; x <= b->x1; x += 2) { full += p[x] == c; all++; }
     }
     return 5 * full >= 2 * all;
+}
+static bool lit_rows(uint16_t const *f, bool now, uint16_t page, int y0, int y1, box_t *b, uint16_t *col)
+{
+    uint16_t cs[4];
+    int n = 0, cn[4], k = 0;
+    for(int y = y0; y <= y1; y++) {
+        if(d1[y] < 0) continue;
+        uint16_t c = (now ? anim_row(f, y) : was + W * y)[d0[y]];
+        if(c == page) continue;
+        for(k = 0; k < n && cs[k] != c; k++) {}
+        if(k == n) { if(n == 4) continue; cs[n] = c; cn[n++] = 0; }
+        cn[k] += ends(now ? anim_row(f, y) : was + W * y, now ? was + W * y : anim_row(f, y), y, c);
+    }
+    /* the colour most rows end in; when that is not a filled box (the lines of a table), the next */
+    for(int left = n; left > 0; left--) {
+        for(int i = k = 0; i < n; i++) if(cn[i] > cn[k]) k = i;
+        if(cn[k] < 9) return false;
+        cn[k] = 0;
+        if(lit_box_of(f, now, y0, y1, *col = cs[k], b)) return true;
+    }
+    return false;
 }
 /* the same row or cells side by side: its left part was lit and its right part is, or the other way */
 static bool lit_beside(uint16_t const *f, uint16_t c, int y0, int y1, box_t *a, box_t *b)
@@ -428,7 +435,8 @@ static bool sel_find(uint16_t const *f, uint16_t c, uint16_t page, int y0, int y
     g->lift = g->ring = 0;
     if(!lit_beside(f, c, y0, y1, &g->a, &g->b)
        && !(lit_rows(f, true, page, y0, y1, &g->b, &g->fill) && lit_rows(f, false, page, y0, y1, &g->a, &ca))) return false;
-    if(meets(&g->a, &g->b)) return false;
+    box_t in = { (int16_t)(g->a.x0 + 1), (int16_t)(g->a.y0 + 1), (int16_t)(g->a.x1 - 1), (int16_t)(g->a.y1 - 1) };
+    if(meets(&in, &g->b)) return false;             /* (cells side by side have a line in common) */
     for(int k = 0; k < 5; k++) {
         int y = g->b.y0 + k, x = g->b.x0;
         uint16_t const *p = anim_row(f, y);
@@ -580,7 +588,7 @@ static bool scroll(uint16_t const *f, box_t const *d)
     while(1) {
         int ms = (int)(cg_ms() - t0) + 8;
         int e = ms < ms_all ? ease_fine(h, ms, ms_all) : 0;
-        if(!e) return false;
+        if(!e) return true;
         if(e != last) {
             last = e;
             uint16_t page = page_colour();
@@ -610,7 +618,7 @@ static bool scroll(uint16_t const *f, box_t const *d)
             anim_end();
         }
         anim_step("scroll", 0, dir * e);
-        if(key_fresh_down()) return false;
+        if(key_fresh_down()) return true;
     }
 }
 

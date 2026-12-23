@@ -23,7 +23,7 @@ static int lv, hh, half, seed;          /* Fade's level; CRT's half height and h
 
 int fx_ms(int e)
 {
-    static int16_t const ms[FX_COUNT] = { CRT_SQUASH + CRT_LINE + CRT_SHRINK + CRT_DOT, 320, 336, 432, 320, 368 };
+    static int16_t const ms[FX_COUNT] = { CRT_SQUASH + CRT_LINE + CRT_SHRINK + CRT_DOT, 256, 336, 432, 320, 368 };
     return ms[e >= 0 && e < FX_COUNT ? e : 0];
 }
 
@@ -141,11 +141,14 @@ __attribute__((optimize("O2")))
 static void dim_row(uint16_t *o, uint16_t const *s, int l, int y)
 {
     uint32_t const b0 = ONES * (y & 1 ? 14 : 2), b1 = ONES * (y & 1 ? 6 : 10);
-    uint32_t *d = (uint32_t *)o, last = 0, t = 0;
+    uint32_t *d = (uint32_t *)o, last = 0, t = 0, last2 = 0, t2 = 0;     /* (two: a fine pattern has two pairs in turn) */
     uint32_t const *p = (uint32_t const *)s;
     for(int n = W / 2; n > 0; n--) {
         uint32_t v = *p++;
-        if(v != last) {
+        if(v == last) {}
+        else if(v == last2) { uint32_t q = last, u = t; last = v; t = t2; last2 = q; t2 = u; }
+        else {
+            last2 = last; t2 = t;
             last = v;
 #if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
             uint32_t a = v >> 16, b = v & 0xffff;

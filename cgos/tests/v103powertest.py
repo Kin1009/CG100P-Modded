@@ -282,9 +282,10 @@ if not os.path.exists(NOHOOK) or open(NOHOOK, 'rb').read() != bytes(fb):
 nh, _ = installed('nohook', E.TOUR_START_OFF, flash=NOHOOK)
 EXIT = ['TOOLS', 'wait=500', 'EXE', 'wait=3000', 'HOME', 'wait=1500']
 SYSROW = lambda n: ['TAN', 'wait=400'] + ['DOWN', 'wait=300'] * n + ['OK', 'wait=600']
-PAGE = SYSROW(4) + ['DOWN', 'wait=300'] * 3       # Display Settings: Power-off Effect
+PAGE = SYSROW(4) + ['DOWN', 'wait=300'] * 3       # Display Settings: Power-off (V200ANIM: a page; its first row is Style)
 STARTROW = SYSROW(5) + ['UP', 'wait=300']         # Power Properties: Start in CG100+
-FX = lambda n: PAGE + ['OK', 'wait=400', n, 'wait=800', 'HOME', 'wait=3500']
+# (the emulator's calculator has a User Name: 7 is Casio, 8 Off)
+FX = lambda n: PAGE + ['OK', 'wait=400', 'OK', 'wait=400', n, 'wait=800', 'HOME', 'wait=3500']
 
 
 def sd(d):
@@ -301,11 +302,11 @@ scen = {
     'cold-on': (onfl, lambda d: COLD(d)),
     'cold-off': (offfl, lambda d: COLD(d)),
     'in': (None, lambda d: ['load=' + on, *OFFT(d), *ONT(d)]),
-    'in-none': (None, lambda d: ['load=' + on, *FX('3'), *OFFT(d), *ONT(d)]),
-    'in-casio': (None, lambda d: ['load=' + on, *FX('2'), *OFFT(d), *ONT(d)]),
+    'in-none': (None, lambda d: ['load=' + on, *FX('8'), *OFFT(d), *ONT(d)]),
+    'in-casio': (None, lambda d: ['load=' + on, *FX('7'), *OFFT(d), *ONT(d)]),
     'out-on': (None, lambda d: ['load=' + on, *EXIT, *OFFT(d), *ONT(d)]),
     'out-off': (None, lambda d: ['load=' + off, *EXIT, *OFFT(d), *ONT(d)]),
-    'out-none': (None, lambda d: ['load=' + on, *FX('3'), *EXIT, *OFFT(d), *ONT(d)]),
+    'out-none': (None, lambda d: ['load=' + on, *FX('8'), *EXIT, *OFFT(d), *ONT(d)]),
     'calc': (None, lambda d: ['load=' + on, 'EXE', 'wait=500', '1', '2', 'PLUS', '3', '4', 'wait=500', *OFFT(d), *ONT(d)]),
     'auto-in': (None, lambda d: ['load=' + on, *AUTOIN(d), *ONT(d)]),
     'auto-out': (None, lambda d: ['load=' + on, *EXIT, *AUTO(d), *ONT(d)]),

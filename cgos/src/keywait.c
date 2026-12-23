@@ -224,7 +224,7 @@ bool os_off_quiet(void) { return off_quiet; }
 /* BOOT3: with CG100+'s extras the off is CG100+'s own, then the OS's real off
    without its message, over black (Sayer, 9 Dec: "remove our power on screen
    and only have a power off one"):
-   - System > Display Settings > Power-off Effect On (the default; was Power-off Animation):
+   - System > Display Settings > Power-off (V200ANIM: a style and an effect, offstyle.c):
      off_play (offfx.c): the screen cuts to the mark at rest, then a red
      CRT close, to black. SHIFT AC: only ON stops it (V200SNAP). Auto
      Power Off: any key stops it, the screen comes back and the key does what
@@ -303,8 +303,8 @@ static void os_wake_screen(void)
 static bool power_off_quiet;    /* PowerOff without its message (BAT2, BOOT2) */
 bool os_power_off_message(void) { return !power_off_quiet; }
 
-/* BOOT3: System > Display Settings > Power-off Effect (with the extras): 1 CG100+, 0 Off,
-   2 Casio (V1PWR) */
+/* BOOT3: System > Display Settings > Power-off > Style (with the extras): 0 Off, 2 Casio
+   (V1PWR), the others ours */
 bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] && set_v[SI_OFFANIM] != 2; }    /* V200ANIM: any of ours (offstyle.h) */
 static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }   /* V200COUNTRY */
 

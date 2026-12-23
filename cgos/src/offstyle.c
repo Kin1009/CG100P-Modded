@@ -233,10 +233,17 @@ char const *own_error(int e)
 
 typedef struct { uint8_t *d; int n, w, h, frames, per, at, k; } own_t;     /* at: frame k's place in d */
 static own_t own_off, own_start;
+/* (also found next to the My files folder: where a file dropped on the calculator lands) */
+static char const *own_where(char const *name)
+{
+    char const *top = strrchr(name, '\\') + 1;
+    return file_size(name) <= 0 && file_size(top) > 0 ? top : name;
+}
 static void own_free(own_t *o) { free(o->d); memset(o, 0, sizeof *o); }
 static int own_load(own_t *o, char const *name)
 {
     own_free(o);
+    name = own_where(name);
     int n = file_size(name), e;
     if(n <= 0) return 1;
     if(n > OWN_MAX) return 3;
@@ -330,7 +337,11 @@ uint32_t off_sum(void)
 {
     int s = off_style();
     uint32_t h = (0x811C9DC5u ^ (uint32_t)(s | off_fx() << 4)) * 0x01000193;
-    if(s == ST_THEME || s == ST_NAME) h = sum(h ^ (uint32_t)theme_cur, theme_pal(theme_cur), sizeof(palette_t));
+    if(s == ST_THEME || s == ST_NAME) {
+        palette_t const *p = theme_pal(theme_cur);      /* (the colours the two pictures use) */
+        uint16_t const c[5] = { p->bg, p->ink, p->sel, p->hi, p->accent };
+        h = sum(h ^ (uint32_t)theme_cur, c, sizeof c);
+    }
     if(s == ST_CG || s == ST_NAME) {
         char t[2][OWNER_MAX];
         memset(t, 0, sizeof t);
@@ -340,7 +351,8 @@ uint32_t off_sum(void)
     if(s == ST_OWN) {
         /* (its size and its start: a file is not read whole at every start for this) */
         uint8_t b[1024];
-        int n = file_size(OWN_OFF), k = file_read(OWN_OFF, b, sizeof b);
+        char const *name = own_where(OWN_OFF);
+        int n = file_size(name), k = file_read(name, b, sizeof b);
         h = sum(h ^ (uint32_t)n, b, k > 0 ? k : 0);
     }
     return h;

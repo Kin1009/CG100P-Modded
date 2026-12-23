@@ -1032,13 +1032,13 @@ static cgrow_t const cg_all[] = {
     { "Full Screen", PG_DISPLAY, CK_FULL, CG_FULL },
     /* V1IMP: a toggle row fits 18 letters (to x 332); v1imptest checks every row */
     { "Power-off", PG_DISPLAY, CK_OFF, SI_OFFANIM },     /* V1PWR: was Power-off Effect; V200ANIM: a page of its own */
+    { "Start-up", PG_DISPLAY, CK_LIST, SI_STARTANIM },          /* V200ANIM */
     /* V110FILES: bigger letters in lists and menus (popup.c), graph colours apart for colour-blind eyes (theme.c) */
     { "Large Text", PG_DISPLAY, CK_TOG, SI_LARGETEXT },
     { "Colour-blind Safe", PG_DISPLAY, CK_TOG, SI_GRAPHCOL },
     { "Question on HOME", PG_DISPLAY, CK_TOG, SI_HOMEQ },       /* V102 */
     { "Menu Animations", PG_DISPLAY, CK_LIST, SI_MENUANIM },    /* V110MYTHEME, V200ANIM (menuanim.c) */
     { "Animation Speed", PG_DISPLAY, CK_LIST, SI_ANIMSPEED },   /* V200ANIM: only while there are any */
-    { "Start-up Animation", PG_DISPLAY, CK_LIST, SI_STARTANIM },
     { "Style", PG_OFF, CK_LIST, SI_OFFANIM },
     { "Effect", PG_OFF, CK_LIST, SI_OFFFX },
     { "Level", PG_CG, CK_LIST, SI_LEVEL },
@@ -1130,16 +1130,6 @@ static void draw_cg(void)
         if(r->kind == CK_PAGE) { chevron(y, fg); continue; }
         if(r->kind == CK_TOG || r->kind == CK_FULL) {
             popup_toggle(at_right(344), y + 4, r->kind == CK_FULL ? os_full_screen : set_v[r->item] == 1, fg);
-            continue;
-        }
-        if(r->item == SI_STARTANIM) {
-            /* V1PWR: the choice where a toggle's switch is, no chevron: after a name this long (to x 296) a value and
-               a chevron have 4 letters' room (the maths font when it fits, as below) */
-            char const *v = cg_value(r);
-            int vw = os_text_width(OSF_MATH, v);
-            if(FR_X + at_right(378) - vw < FR_X + 8 + os_text_width(OSF_MATH, r->name) + 18)
-                os_text(FR_X + at_right(378) - os_text_width(OSF_MENU, v), FR_Y + y + 3, OSF_MENU, fg, v);
-            else os_text(FR_X + at_right(378) - vw, FR_Y + y, OSF_MATH, fg, v);
             continue;
         }
         /* the value before the chevron (a long theme name in the menu font, as it was in Display Settings) */

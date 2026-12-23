@@ -109,8 +109,8 @@ check('copy: found from HOME\'s search', any('Copy an Answer' in t for t in text
 SYS = lambda n: 'TAN' + ' DOWN' * n + ' OK'
 ROWS = [   # name, page's title, keys from HOME
     ('Theme', 'Display Settings', SYS(4) + ' DOWN'), ('Full Screen', 'Display Settings', SYS(4) + ' DOWN' * 2),
-    ('Power-off Effect', 'Display Settings', SYS(4) + ' DOWN' * 3), ('Large Text', 'Display Settings', SYS(4) + ' DOWN' * 4),
-    ('Colour-blind Safe', 'Display Settings', SYS(4) + ' DOWN' * 5), ('Question on HOME', 'Display Settings', SYS(4) + ' DOWN' * 6),
+    ('Power-off', 'Display Settings', SYS(4) + ' DOWN' * 3), ('Large Text', 'Display Settings', SYS(4) + ' DOWN' * 5),
+    ('Colour-blind Safe', 'Display Settings', SYS(4) + ' DOWN' * 6), ('Question on HOME', 'Display Settings', SYS(4) + ' DOWN' * 7),
     ('Power Mode', 'Power Properties', SYS(5) + ' DOWN' * 2), ('Start in CG100+', 'Power Properties', SYS(5) + ' DOWN' * 3),
     ('Battery Warning', 'Battery Settings', SYS(6) + ' DOWN' * 2),
     ('Answer Form', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 10), ('Unlimited Integers', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 11),
