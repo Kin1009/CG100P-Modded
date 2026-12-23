@@ -817,7 +817,7 @@ help	wraps	1525	catalog.c:2499	poisson distribution mean rate per randomly indep
 help	wraps	1026	catalog.c:2500	geometric distribution first fifth second third fourth time success successful until attempts tries on probability p
 help	wraps	1047	catalog.c:2501	people succeed attempts attempt tries at least once more than exactly days boxes sample probability independent each
 help	wraps	597	catalog.c:2502	simulation simulated spreadsheet estimate probability rows output
-help	wraps	2278	catalog.c:2503	explain comment comments why discuss reason bias random sample model suitable valid assumption assumptions necessary effect size cause type variable horizontal axis dependent assumptions outlier point labelled scatter diagram relative stronger evidence
+help	wraps	2197	catalog.c:2503	explain comment comments why discuss reason bias random sample model suitable valid assumption assumptions necessary effect size cause type variable horizontal axis dependent assumptions outlier point labelled scatter diagram relative evidence
 help	wraps	581	catalog.c:2505	normal approximation approximate binomial continuity correction
 help	wraps	904	catalog.c:2506	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
 help	wraps	2294	cudb.c:1440	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
@@ -3811,7 +3811,7 @@ row	250	83	x_eqx.c:966	Find P of:
 row	250	392	x_eqx.c:966	Find P of: no more than 2 of\nthem is at most 2
 row	250	156	x_eqx.c:967	this many people=
 row	250	274	x_eqx.c:968	Further: Simulation, Estimate P
-row	250	196	x_eqx.c:968	Simulation, Estimate P
+row	250	94	x_eqx.c:968	Simulation
 row	250	82	x_eqx.c:969	Number t:
 row	250	99	x_eqx.c:970	Rows in all:
 row	250	483	x_eqx.c:970	Rows in all: how many times it\nwas simulated, e.g. 100

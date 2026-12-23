@@ -2500,7 +2500,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_FGEO] = "geometric distribution first fifth second third fourth time success successful until attempts tries on probability p",
     [XS_FGROUP] = "people succeed attempts attempt tries at least once more than exactly days boxes sample probability independent each",
     [XS_FSIM] = "simulation simulated spreadsheet estimate probability rows output",
-    [XS_FSAY] = "explain comment comments why discuss reason bias random sample model suitable valid assumption assumptions necessary effect size cause type variable horizontal axis dependent assumptions outlier point labelled scatter diagram relative stronger evidence",
+    [XS_FSAY] = "explain comment comments why discuss reason bias random sample model suitable valid assumption assumptions necessary effect size cause type variable horizontal axis dependent assumptions outlier point labelled scatter diagram relative evidence",
     /* V110EDEXCEL */
     [XS_NAPPROX] = "normal approximation approximate binomial continuity correction",
     [XS_LADDER] = "ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning",

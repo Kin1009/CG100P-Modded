@@ -232,7 +232,7 @@ WORDS = [
     ("simulation", "Further: "),
     ("bias", "Further: Explain"),
     ("outlier", "Further: Explain"),
-    ("stronger evidence", "Further: Explain"),
+    ("evidence", "Further: Explain"),
     ("effect size", "Further: Explain"),
 ]
 ALEVEL = ["binomial distribution", "normal distribution", "hypothesis test", "critical region", "correlation", "probability", "mean", "standard deviation", "variance", "sample", "median", "test", "independent", "significance level", "histogram"]
