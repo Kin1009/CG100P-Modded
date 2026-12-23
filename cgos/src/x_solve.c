@@ -1984,7 +1984,7 @@ static bool t_cond(A, uint8_t const *ch)
     }
     if(!P[0] || !P[1] || !P[2]) {
         cas_work_reset();
-        return fail("Missing Value", "Give P(A), P(B) and one more", !P[0] ? 0 : !P[1] ? 1 : 2);
+        return fail("Missing Value", board_gcse() && given_ind ? "Independent: give one more probability" : "Give P(A), P(B) and one more", !P[0] ? 0 : !P[1] ? 1 : 2);
     }
     double pa = cas_eval(P[0], NULL), pb = cas_eval(P[1], NULL), pab = cas_eval(P[2], NULL);
     double eps = 1e-9;
@@ -2324,11 +2324,12 @@ bool t_mech(A, int form, signed char const *map, int nmap)
             bool firstrow = true;
             for(int i = 0; i < F->nf; i++) {
                 if(!isnan(kn[i]) || !isfinite(sol[k][i])) continue;
-                char l[100], v[40];
+                char l[100], v[40], pl[6];
+                snprintf(pl, sizeof pl, "(%c) ", part);
                 fmt_acc(sol[k][i], v, sizeof v);
                 { char key[16]; snprintf(key, sizeof key, "%s=", F->f[i].name); if(k == 0) carry_num(key, sol[k][i]); }
                 char const *u = F->f[i].unit ? F->f[i].unit : "";
-                snprintf(l, sizeof l, "%s%s=%s%s%s", firstrow && k == 0 ? "(a) " : "", F->f[i].name, v, *u ? " " : "", u);
+                snprintf(l, sizeof l, "%s%s=%s%s%s", firstrow && k == 0 ? pl : "", F->f[i].name, v, *u ? " " : "", u);
                 answer_text(l);
                 line(l + (firstrow && k == 0 ? 4 : 0), false);
                 firstrow = false;
@@ -2354,12 +2355,13 @@ bool t_mech(A, int form, signed char const *map, int nmap)
             if(!isnan(kn[i]) || !out[k][i]) continue;
             /* as the mark scheme writes a mechanics answer: a decimal with its unit (s=14.85 m, not 297/20;
                R=177.6385823 N, not 196cos(5π/36)) */
-            char l[100], v[40];
+            char l[100], v[40], pl[6];
+            snprintf(pl, sizeof pl, "(%c) ", part);
             double d = cas_eval(out[k][i], NULL);
             if(isfinite(d)) { fmt_acc(d, v, sizeof v); char key[16]; snprintf(key, sizeof key, "%s=", F->f[i].name); if(k == 0) carry_num(key, d); }
             else { expr_t *e = m2_new(NULL, 0, false); v[0] = 0; if(e) { cas_show(out[k][i], e); m2_to_linear(e, v, sizeof v); m2_free(e); } }
             char const *u = F->f[i].unit ? F->f[i].unit : "";
-            snprintf(l, sizeof l, "%s%s=%s%s%s", firstrow && k == 0 ? "(a) " : "", F->f[i].name, v, *u && strcmp(u, DEG) ? " " : "", u);
+            snprintf(l, sizeof l, "%s%s=%s%s%s", firstrow && k == 0 ? pl : "", F->f[i].name, v, *u && strcmp(u, DEG) ? " " : "", u);
             answer_text(l);
             firstrow = false;
         }
@@ -5301,6 +5303,105 @@ static bool t_opt(A, uint8_t const *ch)
 static signed char const map_tri[] = { 0, 1, 2, 3, 4, 5, 6 };       /* a b c A B C Area */
 static signed char const map_arc[] = { 0, 1, 2, 3, 4, 5, 6 };       /* r theta arc sector segment chord perimeter */
 
+/* Triangle with its area given (GCSE geometry: "Not enough given" was not true, and two sides with the area gave one of
+   the two triangles only). The sets the engine can't do: first the missing side or angle from Area=1/2 ab sin C,
+   then the engine goes on without the area. */
+#define TRI_PI 3.14159265358979323846
+static bool t_tri(A)
+{
+    double v[7];
+    int ns = 0, na = 0, s[3] = { 0 }, g = 0;
+    for(int i = 0; i < 7; i++) {
+        v[i] = NAN;
+        if(!a[i][0]) continue;
+        if(!value_of(a[i], &v[i], i, "A number")) return false;
+        if(i < 3) s[ns++] = i; else if(i < 6) { g = i - 3; na++; }
+    }
+    if(!a[6][0]) {
+        if(!ns && na >= 2) return fail("Missing Value", "Angles give only the shape: fill in a side or the area", 0);
+        return t_mech(a, 15, map_tri, 7);
+    }
+    bool two = ns == 2 && !na, side = ns == 1 && na == 1;
+    if((!two && !side) || (side && g == 2 && s[0] != 2)) return t_mech(a, 15, map_tri, 7);     /* (C with a or b: the engine's own) */
+    for(int i = 0; i < 7; i++) if(!isnan(v[i]) && !(v[i] > 0 && (i < 3 || i == 6 || v[i] < 180))) return fail("Range ERROR", i < 3 || i == 6 ? "It must be more than 0" : "An angle: between 0 and 180", i);
+    static char const *const sd[] = { "a", "b", "c" }, *const an[] = { "A", "B", "C" };
+    char (*b)[200] = malloc(8 * sizeof *b);
+    if(!b) return fail("Memory ERROR", NULL, -1);
+    for(int i = 0; i < 8; i++) if(i < 7) strcpy(b[i], a[i]); else b[i][0] = 0;
+    b[6][0] = 0;
+    char t[160], x[40], y[40], z[40], w[40];
+    double ar2 = 2 * v[6];
+    bool ok = false;
+    num(v[6], 10, x, sizeof x);
+    if(side && g != s[0]) {                         /* a side of the angle: the other one */
+        int p = s[0], q = 3 - p - g;
+        double d = ar2 / (v[p] * sin(v[3 + g] * TRI_PI / 180));
+        num(v[p], 10, y, sizeof y); num(v[3 + g], 10, z, sizeof z); num(d, 10, w, sizeof w);
+        snprintf(t, sizeof t, "Find %s from the area", sd[q]); head(t);
+        snprintf(t, sizeof t, "Area=1" DIV "2" "\xa9" "%s%s sin %s", sd[p < q ? p : q], sd[p < q ? q : p], an[g]); line(t, false);
+        snprintf(t, sizeof t, "%s=2" "\xa9" "%s" DIV "(%s sin %s" DEG ")=%s", sd[q], x, y, z, w); line(t, false);
+        snprintf(t, sizeof t, "%s=", sd[q]);
+        dec_answer(lab(t), t, d);
+        next_part();
+        snprintf(b[q], 200, "%.12g", d);
+        ok = t_mech((char const (*)[200])b, 15, map_tri, 7);
+    }
+    else if(side) {                                 /* the side facing the angle: bc and b\xe5\xc2+c\xe5\xc2 */
+        int p = (g + 1) % 3, q = (g + 2) % 3;
+        if(p > q) { int o = p; p = q; q = o; }
+        double A1 = v[3 + g] * TRI_PI / 180, pr = ar2 / sin(A1), sq = v[g] * v[g] + 2 * pr * cos(A1), df = sq - 2 * pr;
+        if(df < -1e-9 * sq) { free(b); return fail("Math ERROR", "No triangle: the area is too large for that side and angle", 6); }
+        if(df < 0) df = 0;
+        double m = (sqrt(sq + 2 * pr) + sqrt(df)) / 2, n = (sqrt(sq + 2 * pr) - sqrt(df)) / 2;
+        num(pr, 10, y, sizeof y); num(sq, 10, z, sizeof z);
+        snprintf(t, sizeof t, "Find %s, %s from the area", sd[p], sd[q]); head(t);
+        snprintf(t, sizeof t, "Area=1" DIV "2" "\xa9" "%s%s sin %s, so %s%s=%s", sd[p], sd[q], an[g], sd[p], sd[q], y); line(t, false);
+        snprintf(t, sizeof t, "%s" SQ "+%s" SQ "=%s" SQ "+2%s%s cos %s=%s", sd[p], sd[q], sd[g], sd[p], sd[q], an[g], z); line(t, false);
+        num(n, 10, y, sizeof y); num(m, 10, z, sizeof z);
+        snprintf(t, sizeof t, "Simultaneous: %s and %s", y, z); line(t, false);
+        snprintf(t, sizeof t, "%s=", sd[p]); dec_answer(lab(t), t, n);
+        snprintf(t, sizeof t, "%s=", sd[q]); dec_answer(t, t, m);
+        if(m - n > 1e-9 * m) { snprintf(t, sizeof t, "%s and %s may be swapped", sd[p], sd[q]); answer_text(t); line(t, false); }
+        next_part();
+        snprintf(b[p], 200, "%.12g", n); snprintf(b[q], 200, "%.12g", m);
+        b[3 + g][0] = 0;
+        ok = t_mech((char const (*)[200])b, 15, map_tri, 7);
+    }
+    else {                                          /* two sides: the angle between them, acute or obtuse */
+        int p = s[0], q = s[1], r = 3 - p - q;
+        double sn = ar2 / (v[p] * v[q]);
+        if(sn > 1 + 1e-9) { free(b); return fail("Math ERROR", "No triangle: the area is too large for those sides", 6); }
+        if(sn > 1) sn = 1;
+        if(sn == 1) { free(b); return t_mech(a, 15, map_tri, 7); }
+        double d = asin(sn) * 180 / TRI_PI;
+        num(v[p], 10, y, sizeof y); num(v[q], 10, z, sizeof z); num(sn, 10, w, sizeof w);
+        snprintf(t, sizeof t, "Find %s from the area", an[r]); head(t);
+        snprintf(t, sizeof t, "Area=1" DIV "2" "\xa9" "%s%s sin %s", sd[p], sd[q], an[r]); line(t, false);
+        snprintf(t, sizeof t, "sin %s=2" "\xa9" "%s" DIV "(%s" "\xa9" "%s)=%s", an[r], x, y, z, w); line(t, false);
+        snprintf(t, sizeof t, "%s=", an[r]);
+        num(d, 10, w, sizeof w);
+        snprintf(t, sizeof t, "%s=%s" DEG, an[r], w); line(t, false);
+        fmt_acc(d, w, sizeof w);
+        snprintf(t, sizeof t, "%s=%s" DEG, an[r], w); answer_text(lab(t));
+        {
+            num(180 - d, 10, w, sizeof w);
+            snprintf(t, sizeof t, "or %s=180" DEG "-%s=%s" DEG " (two triangles)", an[r], an[r], w); line(t, false);
+            fmt_acc(180 - d, w, sizeof w);
+            snprintf(t, sizeof t, "or %s=%s" DEG, an[r], w); answer_text(t);
+        }
+        ok = true;
+        for(int k = 0; k < 2 && ok; k++) {
+            next_part();
+            snprintf(b[3 + r], 200, "%.12g", k ? 180 - d : d);
+            { snprintf(t, sizeof t, "With %s %s:", an[r], k ? "obtuse" : "acute"); answer_text(t); }
+            ok = t_mech((char const (*)[200])b, 15, map_tri, 7);
+        }
+    }
+    free(b);
+    return ok;
+}
+
+
 //--- The types -------------------------------------------------------------------------------
 
 //--- V110EDEXCEL: types only Edexcel's specification has ---------------------------------------------
@@ -5409,7 +5510,8 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_IMPLICIT: ok = t_implicit(a, ch); break;
     case XS_PARAM: ok = t_param(a, ch); break;
     case XS_RFORM: ok = a_rform(a, ch); break;
-    case XS_TRIANGLE: ok = tri_area_given(a) ? t_triarea(a) : t_mech(a, 15, map_tri, 7); break;
+    /* (two sides and the area: GCSE's goes on to every side and angle of both triangles) */
+    case XS_TRIANGLE: ok = tri_area_given(a) && !board_gcse() ? t_triarea(a) : t_tri(a); break;
     case XS_SECTOR: ok = p3_sector(a) || t_mech(a, 16, map_arc, 7); break;
     case XS_DE: ok = t_de(a + 1, ch); break;           /* (a[0] there: what is in front of the rate) */
     case XS_RATES: ok = t_rates(a, ch); break;

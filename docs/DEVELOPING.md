@@ -45,7 +45,8 @@ The machine code of the science subjects is in their packs too (`LATE_CODE`). No
 build stops if one does), and none may be given to code that keeps it. `tests/latecodetest.py` runs them in the emulated calculator with
 a strict model of its caches; `tests/latecalltest.py` checks where every call in the built add-in goes: run it after a change to the link.
 The area may have `SHARE_ROOM` bytes. If a pack outgrows it the build stops and names the pack: make it smaller, or raise `SHARE_ROOM`,
-which takes as much from the heap of giac and Python.
+which takes as much from the heap of giac and Python. GCSE Maths has more code than fits, so `lib/coldlink.py` takes its largest
+functions until the area is full. When its tables grow, fewer fit and the file grows instead; nothing else has to be done.
 
 ## The simulator's OS image
 
