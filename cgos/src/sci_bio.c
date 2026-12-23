@@ -348,6 +348,7 @@ static bool water(void)
     if(sci_v('w') > 0) return sci_fail("Check the values:", "The water potential would be over 0");
     if(!sci_has('b')) return true;
     double w = sci_v('w'), b = sci_v('b');
+    if(sci_z(w - b, fabs(b)) == 0) w = b;       /* -1.1+0.4 is -0.7 */
     sci_line("Water moves by osmosis from the higher (less negative) water potential to the lower");
     sci_line(w == b ? "%s=%s kPa: no net movement" : w > b ? "%s > %s kPa: out of the first, into the other" : "%s < %s kPa: from the other, into the first", sci_n(w, 0), sci_n(b, 0));
     sci_ans_text("Water moves", w == b ? "no net movement" : w > b ? "to the other side" : "in from the other side");
@@ -622,7 +623,9 @@ static bool overlap(void)
     if(k == 2) sci_line("The bars are " PM "2 SD: twice the SD each way");
     sci_line("A: %s" PM "%s: from %s to %s", sci_n(sci_v('m'), 0), sci_n(k * sci_v('s'), 0), sci_n(a0, 0), sci_n(a1, 0));
     sci_line("B: %s" PM "%s: from %s to %s", sci_n(sci_v('M'), 0), sci_n(k * sci_v('S'), 0), sci_n(b0, 0), sci_n(b1, 0));
-    bool o = a0 <= b1 && b0 <= a1;
+    double gap = fmax(a0 - b1, b0 - a1), z = sci_z(gap, fabs(a1) + fabs(b1));
+    bool o = z <= 0;
+    if(z == 0) sci_check("!The bars just touch: counted as an overlap");
     sci_line(o ? "The bars overlap: the difference is not likely to be significant, it could be due to chance"
                : "The bars do not overlap: the difference is likely to be significant, not due to chance");
     sci_line("Only a statistical test (a t-test) can show whether it is significant");
@@ -825,8 +828,15 @@ static sci_field_t const hw_f[] = {
     { 'g', "Number with AA", "number of AA", NULL, SF_GE0 | SF_EXACT | SF_CNT },
 };
 static char const *const hw_e[] = { "N=r+d", "Q=100*r/N", "D=100*d/N", "H=100*h/N", "P=100*g/N", "Q=100-D", "Q=100*q^2", "P=100*p^2", "p=1-q", "H=100*2*p*q", 0 };
+static bool alleles(void);
 static bool hardy(void)
 {
+    if(sci_has('g') && sci_has('h') && sci_has('r')) {      /* all three were counted: nothing is taken from Hardy-Weinberg */
+        double n = sci_v('g') + sci_v('h') + sci_v('r');
+        for(char const *s = "QDHPqpd"; *s; s++) if(sci_has(*s)) return sci_fail("All three were counted", "Clear the other rows: p and q come from the counts");
+        if(sci_has('N') && sci_v('N') != n) return sci_fail("The values don't agree", "The three numbers don't add up to the population");
+        return alleles();
+    }
     double H = sci_has('H') ? sci_v('H') : sci_has('h') && sci_has('N') ? 100 * sci_v('h') / sci_v('N') : NAN;
     bool other = false;
     for(char const *s = "QDPqprdg"; *s; s++) other |= sci_has(*s);
@@ -1232,6 +1242,11 @@ static void kgrow_sync(void)                /* one choice for both, so that they
     UN(1, "%s", p[sci_opt('U')]);
 }
 static char const *const kgrow_e[] = { "k=(ln(N)-ln(A))/t", 0 };
+static bool kgrow(void)                     /* AQA's specification names no formula */
+{
+    sci_check("!Formula: k=(ln N-ln N0)/t. One with log\xe5\xd1\xe5\xd0 and 0.301 has a k 1.44 times this one");
+    return sci_solve_eqs();
+}
 
 static sci_field_t const logs_f[] = {
     { 'x', "Number", "N(1)", NULL, SF_POS },
@@ -1859,7 +1874,7 @@ static sci_form_t const gene_l[] = {
         .note = "Each division doubles the number: N=N(start)" S_X "2\xe5\xde.|Standard form: Accuracy has it."),
     SCI_FORM("Generations, x Number", "generation generations each offspring produces female females multiply multiplied factor population flies fifth immigration each generation", gen_f, gen_e, .calc = generations,
         .note = "The first generation is the number at the start.|Half the offspring are female: 1/2 in Fraction that breed."),
-    SCI_FORM("Growth Rate Constant", "exponential growth rate constant k ln log bacteria yeast microorganism day week", kgrow_f, kgrow_e, .sync = kgrow_sync, .note = "The constant and the time count in the same unit: 0.097 per day needs days."),
+    SCI_FORM("Growth Rate Constant", "exponential growth rate constant k ln log bacteria yeast microorganism day week", kgrow_f, kgrow_e, .calc = kgrow, .sync = kgrow_sync, .note = "The constant and the time count in the same unit: 0.097 per day needs days."),
     SCI_FORM("Log Scale", "log scale logarithmic log10 number cells bacteria graph axis tumour percentage maximum antilog 10x logarithmic scale", logs_f, logs_e, .note = "A reading of 9 on a log\xe5\xd1\xe5\xd0 scale is 10\xe5\xc9."),
 };
 static sci_form_t const gtech[] = {

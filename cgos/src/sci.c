@@ -296,19 +296,29 @@ static int typed_sf(int n, double v, char const *txt)
     return !n || n >= 3 || v != floor(v) || strpbrk(txt, ".E") || !whole3() ? n : 3;
 }
 static int min_i(int a, int b) { return a < b ? a : b; }
+bool sci_table_sf;
 static int least_sf(void)
 {
     int n = 99;
-    for(int i = 0; i < F->nf; i++) if(shown(i) && !(F->f[i].flags & SF_EXACT) && !isnan(S->v[i]) && S->sf[i]) n = min_i(n, typed_sf(S->sf[i], S->v[i], S->txt[i]));
+    for(int i = 0; i < F->nf && !sci_table_sf; i++) if(shown(i) && !(F->f[i].flags & SF_EXACT) && !isnan(S->v[i]) && S->sf[i]) n = min_i(n, typed_sf(S->sf[i], S->v[i], S->txt[i]));
     for(int r = 0; F->grid && r < SCI_ROWS; r++) for(int c = 0; c < F->grid->cols; c++)
         if(F->grid->kind[c] == 'n' && !isnan(S->cv[r][c]) && S->csf[r][c]) n = min_i(n, typed_sf(S->csf[r][c], S->cv[r][c], S->cell[r][c]));
     return n == 99 ? 3 : n < 2 ? 2 : n > 5 ? 5 : n;
+}
+/* The figures of an answer, for all three subjects (AQA's rule: those of the value with the fewest; one figure isn't enough).
+   Noughts at the end of a whole number count (500: 3); a sum goes by its last place, but has 2 figures, unless one says it all
+   (6, for 26-20); 99.96 % never becomes 100 %. */
+static int fair_sf(double v, int sf, char const *unit)
+{
+    if(sf == 1 && fabs(strtod(sci_n(v, 1), NULL) - v) > 1e-9 * fabs(v)) sf = 2;
+    while(!strcmp(unit, "%") && sf > 0 && sf < 6 && v < 100 && v > 99 && strtod(sci_n(v, sf), NULL) == 100 && v < 100 - 1e-9) sf++;
+    return sf;
 }
 void sci_ans(char const *name, double v, char const *unit, int sf)
 {
     if(nans == NANS) return;
     char t[34];
-    ans_text(v, sf ? sf : least_sf(), t, sizeof t);
+    ans_text(v, fair_sf(v, sf ? sf : least_sf(), unit ? unit : ""), t, sizeof t);
     int i = nans;
     sci_ans_text(name, t);
     snprintf(ans[i].unit, sizeof ans[0].unit, "%s", unit ? unit : "");
@@ -402,12 +412,12 @@ static double value(int n)
     case '+': return sci_z(a + b, fabs(a) + fabs(b));
     case '-': return sci_z(a - b, fabs(a) + fabs(b));
     case '*': return a * b;
-    case '/': return a / b;
+    case '/': return b ? a / b : NAN;
     case '^': return pow(a, b);
     case '~': return -a;
     case 'q': return sqrt(a);
-    case 'l': return log10(a);
-    case 'L': return log(a);
+    case 'l': return a > 0 ? log10(a) : NAN;        /* (not -infinity: something divided by it would be 0) */
+    case 'L': return a > 0 ? log(a) : NAN;
     case 'e': return exp(a);
     case 'S': return sci_z(sin(a * DEG), 1);
     case 'C': return sci_z(cos(a * DEG), 1);
@@ -756,7 +766,7 @@ static double in_unit(int i)                            /* field i's value in th
     sci_unit_t const *u = F->f[i].units ? &F->f[i].units[S->unit[i]] : NULL;
     return u ? (val[i] - u->a) / u->k : val[i];
 }
-static int ans_sf(int u)                                /* the figures field u is answered to */
+static int ans_sf0(int u)
 {
     double v = fabs(in_unit(u));
     if(F->f[u].flags & SF_DP2) return -2;
@@ -766,6 +776,10 @@ static int ans_sf(int u)                                /* the figures field u i
     for(int i = 0; i < F->nf; i++) any |= (gdep[u] >> i & 1) && fsf[i];
     if(!any && v >= 1 && v < 1e5 && v == floor(v)) return lead(v);
     return out_sf(u);
+}
+static int ans_sf(int u)                                /* the figures field u is answered to */
+{
+    return fair_sf(in_unit(u), ans_sf0(u), F->f[u].units ? F->f[u].units[S->unit[u]].name : "");
 }
 static void step_lines(int k, bool final)
 {
@@ -995,8 +1009,11 @@ bool sci_solve_eqs(void)
         return sci_fail("Not enough values", t);
     }
     for(int k = 0; k < nstep; k++) if(need >> k & 1) step_lines(k, want >> step[k].f & 1);
-    for(int i = 0; i < F->nf; i++) if(want >> i & 1)
+    for(int i = 0; i < F->nf; i++) if(want >> i & 1) {
+        double w = fabs(val[i] - round(val[i]));
+        if((F->f[i].flags & SF_WHOLE) && w > 0.05 && w > 0.05 * fabs(val[i])) sci_check("!%s comes to %s: it must be whole, so check the values", F->f[i].name, sci_n(val[i], 3));
         sci_ans(F->f[i].name, in_unit(i), F->f[i].units ? F->f[i].units[S->unit[i]].name : "", ans_sf(i));
+    }
     return true;
 }
 
