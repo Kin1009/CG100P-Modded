@@ -38,7 +38,7 @@ def load():
             if t[1] not in names: names.append(t[1])
             f = dict(subject=t[1], si=names.index(t[1]), g=int(t[2]), j=int(t[3]), name=plain(t[4]), keys=t[5], page=t[6] == '1', grid=None, f=[])
             FORMS[(t[1], f['name'])] = f
-        elif t[0] == 'SCIG': f['grid'] = dict(rows=int(t[1]), kind=t[2], names=t[3] == '1', sides=t[4].split('|'))
+        elif t[0] == 'SCIG': f['grid'] = dict(rows=int(t[1]), kind=t[2], names=t[3] == '1', sides=t[4].split('|'), more=len(t) > 5 and t[5] != '-')
         elif t[0] == 'SCIF': f['f'].append(dict(name=plain(t[1]), flags=int(t[2]), when=int(t[3]), on=int(t[4]), d=float(t[5]), unit=int(t[6]), opts=[plain(o) for o in t[7].split('|')] if t[7] else None, units=[plain(u) for u in t[8].split('|')] if t[8] else []))
     return FORMS
 
@@ -77,6 +77,9 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
     if f['grid']:
         G = f['grid']
         kind, side, gr = G['kind'], 'R', G['rows'] if G['names'] else 1
+        if G['more']:                           # (the form's one choice shows the last column)
+            if any(v == f['f'][0]['opts'][1] or f['f'][0]['opts'][1].startswith(v) for _, v in values): keys += ['DOWN', 'RIGHT', 'UP']; opt[0] = 1
+            else: kind = kind[:-1]
         first = min([i for i, c in enumerate(kind) if c != 's'])
         r = 0
         for row in grid or []:

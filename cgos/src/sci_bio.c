@@ -29,11 +29,10 @@ static sci_unit_t const U_MIC[] = { { "mm", 1e3, 0 }, { MU "m", 1, 0 }, { "nm", 
 static sci_unit_t const U_MM[] = { { "mm", 1, 0 }, { "cm", 10, 0 }, { MU "m", 1e-3, 0 }, { "nm", 1e-6, 0 }, { "m", 1e3, 0 }, { 0 } };
 static sci_unit_t const U_MM2[] = { { "mm" S2, 1, 0 }, { "cm" S2, 100, 0 }, { MU "m" S2, 1e-6, 0 }, { "nm" S2, 1e-12, 0 }, { "m" S2, 1e6, 0 }, { 0 } };
 static sci_unit_t const U_MM3[] = { { "mm" S3, 1, 0 }, { "cm" S3, 1e3, 0 }, { 0 } };
-static sci_unit_t const U_H[] = { { "h", 1, 0 }, { "min", 1 / 60.0, 0 }, { "days", 24, 0 }, { 0 } };
-static sci_unit_t const U_MIN[] = { { "min", 1, 0 }, { "h", 60, 0 }, { "s", 1 / 60.0, 0 }, { "days", 1440, 0 }, { 0 } };
-static sci_unit_t const U_SEC[] = { { "s", 1, 0 }, { "ms", 1e-3, 0 }, { "min", 60, 0 }, { "h", 3600, 0 }, { "days", 86400, 0 }, { 0 } };
+static sci_unit_t const U_H[] = { { "h", 1, 0 }, { "min", 1 / 60.0, 0 }, { "days", 24, 0 }, { "weeks", 168, 0 }, { 0 } };
+static sci_unit_t const U_MIN[] = { { "min", 1, 0 }, { "h", 60, 0 }, { "s", 1 / 60.0, 0 }, { "days", 1440, 0 }, { "weeks", 10080, 0 }, { 0 } };
+static sci_unit_t const U_SEC[] = { { "s", 1, 0 }, { "ms", 1e-3, 0 }, { "min", 60, 0 }, { "h", 3600, 0 }, { "days", 86400, 0 }, { "weeks", 604800, 0 }, { 0 } };
 static sci_unit_t const U_PERS[] = { { "s" S_1, 1, 0 }, { "min" S_1, 1 / 60.0, 0 }, { 0 } };
-static sci_unit_t const U_PERH[] = { { "h" S_1, 1, 0 }, { "min" S_1, 60, 0 }, { 0 } };
 static sci_unit_t const U_PERMIN[] = { { "min" S_1, 1, 0 }, { 0 } };
 static sci_unit_t const U_FLOW[] = { { "cm" S3 " min" S_1, 1, 0 }, { "dm" S3 " min" S_1, 1e3, 0 }, { 0 } };
 static sci_unit_t const U_VOLC[] = { { "cm" S3, 1, 0 }, { "dm" S3, 1e3, 0 }, { "mm" S3, 1e-3, 0 }, { 0 } };
@@ -42,7 +41,7 @@ static sci_unit_t const U_VOLD[] = { { "dm" S3, 1, 0 }, { "cm" S3, 1e-3, 0 }, { 
 static sci_unit_t const U_WP[] = { { "kPa", 1, 0 }, { "MPa", 1e3, 0 }, { 0 } };
 static sci_unit_t const U_CELLS[] = { { "per cm" S3, 1, 0 }, { "per mm" S3, 1e3, 0 }, { "per dm" S3, 1e-3, 0 }, { 0 } };
 static sci_unit_t const U_TO1[] = { { ": 1", 1, 0 }, { 0 } };
-static sci_unit_t const U_CMASS[] = { { "g dm" S_3, 1, 0 }, { "mg dm" S_3, 1e-3, 0 }, { "ppm", 1e-3, 0 }, { "%", 10, 0 }, { "mg cm" S_3, 1, 0 }, { MU "g cm" S_3, 1e-3, 0 }, { 0 } };
+static sci_unit_t const U_CMASS[] = { { "g dm" S_3, 1, 0 }, { "mg dm" S_3, 1e-3, 0 }, { "ppm", 1e-3, 0 }, { "%", 10, 0 }, { "mg cm" S_3, 1, 0 }, { MU "g cm" S_3, 1e-3, 0 }, { MU "g dm" S_3, 1e-6, 0 }, { 0 } };
 static sci_unit_t const U_BP[] = { { "bases", 1, 0 }, { "kilobases", 1e3, 0 }, { 0 } };
 static sci_unit_t const U_DNALEN[] = { { "nm", 1, 0 }, { MU "m", 1e3, 0 }, { "mm", 1e6, 0 }, { 0 } };
 static sci_unit_t const U_PERG[] = { { "J g" S_1, 1, 0 }, { "kJ g" S_1, 1e3, 0 }, { 0 } };
@@ -65,18 +64,18 @@ static sci_unit_t const U_CP[] = { { "kJ m" S_2, 1, 0 }, { "kJ ha" S_1, 1e-4, 0 
 /* Units that a choice of the form names (.sync): "per what", "in what" */
 static char un[5][40];
 static sci_unit_t uA[] = { { un[0], 1, 0 }, { 0 } }, uB[] = { { un[1], 1, 0 }, { 0 } }, uC[] = { { un[2], 1, 0 }, { 0 } };
-static sci_unit_t uT[] = { { "s", 1, 0 }, { "min", 60, 0 }, { "h", 3600, 0 }, { "days", 86400, 0 }, { "years", 31536000, 0 }, { 0 } };
+static sci_unit_t uT[] = { { "s", 1, 0 }, { "min", 60, 0 }, { "h", 3600, 0 }, { "days", 86400, 0 }, { "weeks", 604800, 0 }, { "years", 31536000, 0 }, { 0 } };
 static sci_unit_t uL[] = { { "m", 1, 0 }, { "cm", 1, 0 }, { "mm", 1, 0 }, { MU "m", 1, 0 }, { 0 } };
 static sci_unit_t uS[] = { { "m" S2, 1, 0 }, { "ha", 1, 0 }, { "km" S2, 1, 0 }, { "cm" S2, 1, 0 }, { "mm" S2, 1, 0 }, { 0 } };
 #define UN(i, ...) snprintf(un[i], sizeof un[i], __VA_ARGS__)
 
-#define RATE_PER "min|s|h|day|year|10 years"
+#define RATE_PER "min|s|h|day|week|year|10 years"
 static char const *per_time(int o)          /* its unit; the times' units then count in it */
 {
-    static char const *const n[] = { "min" S_1, "s" S_1, "h" S_1, "day" S_1, "year" S_1, "per 10 years" };
-    static double const s[] = { 60, 1, 3600, 86400, 31536000, 315360000 };
-    static double const u[] = { 1, 60, 3600, 86400, 31536000 };
-    for(int i = 0; i < 5; i++) uT[i].k = u[i] / s[o];
+    static char const *const n[] = { "min" S_1, "s" S_1, "h" S_1, "day" S_1, "week" S_1, "year" S_1, "per 10 years" };
+    static double const s[] = { 60, 1, 3600, 86400, 604800, 31536000, 315360000 };
+    static double const u[] = { 1, 60, 3600, 86400, 604800, 31536000 };
+    for(int i = 0; i < 6; i++) uT[i].k = u[i] / s[o];
     return n[o];
 }
 
@@ -133,18 +132,18 @@ static char const *const ph_e[] = { "H=10^(-P)", "K=10^(-Q)", "R=K/H", 0 };
 
 static sci_field_t const bases_f[] = {
     { 'X', "Percentages of", NULL, NULL, 0, .opts = "double-stranded DNA|one strand of DNA" },
-    { 'A', "Adenine (A)", "A", SU_PC, SF_PCT | SF_GE0, .when = 'X', .on = 1 },
-    { 'T', "Thymine (T)", "T", SU_PC, SF_PCT | SF_GE0, .when = 'X', .on = 1 },
-    { 'C', "Cytosine (C)", "C", SU_PC, SF_PCT | SF_GE0, .when = 'X', .on = 1 },
-    { 'G', "Guanine (G)", "G", SU_PC, SF_PCT | SF_GE0, .when = 'X', .on = 1 },
-    { 'a', "Strand 1: A", "A(1)", SU_PC, SF_PCT, .when = 'X', .on = 2 },
-    { 't', "Strand 1: T", "T(1)", SU_PC, SF_PCT, .when = 'X', .on = 2 },
-    { 'c', "Strand 1: C", "C(1)", SU_PC, SF_PCT, .when = 'X', .on = 2 },
-    { 'g', "Strand 1: G", "G(1)", SU_PC, SF_PCT, .when = 'X', .on = 2 },
-    { 'b', "Strand 2: A", "A(2)", SU_PC, SF_PCT, .when = 'X', .on = 2 },
-    { 'u', "Strand 2: T", "T(2)", SU_PC, SF_PCT, .when = 'X', .on = 2 },
-    { 'd', "Strand 2: C", "C(2)", SU_PC, SF_PCT, .when = 'X', .on = 2 },
-    { 'h', "Strand 2: G", "G(2)", SU_PC, SF_PCT, .when = 'X', .on = 2 },
+    { 'A', "Adenine (A)", "A", U_GEN, SF_PCT | SF_GE0, .when = 'X', .on = 1 },
+    { 'T', "Thymine (T)", "T", U_GEN, SF_PCT | SF_GE0, .when = 'X', .on = 1 },
+    { 'C', "Cytosine (C)", "C", U_GEN, SF_PCT | SF_GE0, .when = 'X', .on = 1 },
+    { 'G', "Guanine (G)", "G", U_GEN, SF_PCT | SF_GE0, .when = 'X', .on = 1 },
+    { 'a', "Strand 1: A", "A(1)", U_GEN, SF_PCT, .when = 'X', .on = 2 },
+    { 't', "Strand 1: T", "T(1)", U_GEN, SF_PCT, .when = 'X', .on = 2 },
+    { 'c', "Strand 1: C", "C(1)", U_GEN, SF_PCT, .when = 'X', .on = 2 },
+    { 'g', "Strand 1: G", "G(1)", U_GEN, SF_PCT, .when = 'X', .on = 2 },
+    { 'b', "Strand 2: A", "A(2)", U_GEN, SF_PCT, .when = 'X', .on = 2 },
+    { 'u', "Strand 2: T", "T(2)", U_GEN, SF_PCT, .when = 'X', .on = 2 },
+    { 'd', "Strand 2: C", "C(2)", U_GEN, SF_PCT, .when = 'X', .on = 2 },
+    { 'h', "Strand 2: G", "G(2)", U_GEN, SF_PCT, .when = 'X', .on = 2 },
 };
 static char const *const bases_e[] = { "X0:T=A", "X0:G=C", "X0:C=(100-2*A)/2",
     "X1:u=a", "X1:b=t", "X1:h=c", "X1:d=g", "X1:g=100-a-t-c", "X1:h=100-b-u-d", 0 };
@@ -213,11 +212,19 @@ static bool series(void)
     return true;
 }
 
+static sci_field_t const sol_f[] = {
+    { 'c', "Concentration", "c", U_CMASS, SF_GE0 },
+    { 'a', "less the one before", "c(before)", U_CMASS, SF_SOFT | SF_GE0, .def = 0, .ph = "(for a change)" },
+    { 'V', "Volume of solution", "V", U_VOLD, SF_POS | SF_EXACT },
+    { 'm', "Mass in it", "mass", U_CM, 0, 1 },
+};
+static char const *const sol_e[] = { "m=(c-a)*V", 0 };
+
 /* a rate: any amount, per any time, and per gram or area too */
-#define AMOUNTS "cm" S3 "|mm" S3 "|g|mg|mm|" MU "mol|%|(units)"
+#define AMOUNTS "cm" S3 "|mm" S3 "|g|mg|mm|" MU "m|" MU "mol|%|km" S2 "|(units)"
 static char const *amount_of(int o)
 {
-    static char const *const n[] = { "cm" S3, "mm" S3, "g", "mg", "mm", MU "mol", "%", "" };
+    static char const *const n[] = { "cm" S3, "mm" S3, "g", "mg", "mm", MU "m", MU "mol", "%", "km" S2, "" };
     return n[o];
 }
 static char const *const per_size[] = { "", " g" S_1, " kg" S_1, " cm" S_2, " m" S_2 }, *const size_of[] = { "", "g", "kg", "cm" S2, "m" S2 };
@@ -316,7 +323,7 @@ static bool mitotic(void)
 static sci_field_t const count_f[] = {
     { 'c', "Cells or colonies", "count", NULL, SF_POS | SF_EXACT, .ph = "(mean count)" },
     { 'v', "Volume counted", "volume", U_VOLC, SF_POS },
-    { 'D', "Dilution factor", "dilution factor", NULL, SF_DEF | SF_EXACT | SF_POS, .def = 1 },
+    { 'D', "Dilution factor", "dilution factor", NULL, SF_DEF | SF_EXACT | SF_POS, .def = 1, .say = "Dilution factor counted: %s" },
     { 'N', "Cells in the original", "cells", U_CELLS, SF_POS },
     { 'W', "Whole volume", "whole volume", U_VOLC, SF_POS, .ph = "(if asked)" },
     { 'T', "Cells in all of it", "total", NULL, SF_POS },
@@ -333,9 +340,10 @@ static char const *const wp_e[] = { "w=s+p", 0 };
 static bool water(void)
 {
     if(sci_has('s') && sci_v('s') > 0) return sci_fail("Solute potential", "is 0 or negative: put the minus");
-    if(sci_has('b') && sci_v('b') > 0) return sci_fail("Water potential", "is 0 or negative: put the minus");
+    if((sci_has('b') && sci_v('b') > 0) || (sci_has('w') && sci_v('w') > 0)) return sci_fail("Water potential", "is 0 or negative: put the minus");
     if(!(sci_has('w') && sci_has('b') && !sci_has('s') && !sci_has('p')) && !sci_solve_eqs()) return false;
     if(sci_v('s') > 0) return sci_fail("Check the values:", "The solute potential would be over 0");
+    if(sci_v('w') > 0) return sci_fail("Check the values:", "The water potential would be over 0");
     if(!sci_has('b')) return true;
     double w = sci_v('w'), b = sci_v('b');
     sci_line("Water moves by osmosis from the higher (less negative) water potential to the lower");
@@ -428,7 +436,7 @@ static sci_field_t const circ_f[] = {
     { 'A', "Area", "A", U_MM2, SF_POS },
     { 'C', "Circumference", "C", U_MM, SF_POS },
     { 'W', "Area of the whole", "whole area", U_MM2, SF_POS | SF_IN, .ph = "(for a %)" },
-    { 'P', "% of the whole", "%", SU_PC, SF_PCT },
+    { 'P', "% of the whole", "%", U_GEN, SF_PCT },
 };
 static char const *const circ_e[] = { "r=d/2", "A=p*r^2", "C=2*p*r", "P=100*A/W", 0 };
 
@@ -439,6 +447,18 @@ static sci_field_t const co_f[] = {
     { 'C', "Cardiac output", "cardiac output", U_FLOW, SF_POS },
 };
 static char const *const co_e[] = { "H=60/T", "C=V*H", 0 };
+/* the fraction of a full ventricle that is pumped out, from 0 to 1; two hearts compared */
+static sci_unit_t const U_EF[] = { { "(0 to 1)", 100, 0 }, { "%", 1, 0 }, { 0 } };
+static sci_field_t const ef_f[] = {
+    { 'B', "Volume when full", "full volume", U_VOLC, SF_POS },
+    { 'E', "Ejection fraction, EF", "EF", U_EF, SF_PCT },
+    { 'S', "Stroke volume", "stroke volume", U_VOLC, SF_POS },
+    { 'b', "Compared: full", "full volume(2)", U_VOLC, SF_POS, .ph = "(healthy heart)" },
+    { 'e', "Compared: EF", "EF(2)", U_EF, SF_PCT },
+    { 's', "Compared: stroke vol.", "stroke volume(2)", U_VOLC, SF_POS },
+    { 'P', "Change from that", "% change", U_GEN },
+};
+static char const *const ef_e[] = { "S=B*E/100", "s=b*e/100", "P=100*(S-s)/s", 0 };
 
 static sci_field_t const pv_f[] = {
     { 'T', "Time of one breath", "t", U_SEC, SF_POS | SF_EXACT, .ph = "(from a graph)" },
@@ -478,12 +498,25 @@ static char const *const tube_e[] = { "V=p*(d/2)^2*l", "R=V/t", "S=R/m", 0 };
 static sci_grid_t const div_g = { 15, 1, { "Number of each species, n" }, "n" };
 static sci_field_t const div_f[] = {
     { 'X', "Formula", NULL, NULL, 0, .opts = "d=N(N-1)/" SUM "n(n-1)|d=1-" SUM "(n/N)" S2 },
+    { 'G', "The question gives", NULL, NULL, 0, .opts = "each species|N and " SUM "n(n-1)", .when = 'X', .on = 1 },
+    { 'N', "All organisms, N", "N", NULL, SF_POS | SF_EXACT, .when = 'G', .on = 2 },
+    { 'S', SUM "n(n-1)", NULL, NULL, SF_POS | SF_EXACT, .when = 'G', .on = 2 },
 };
 static bool diversity(void)
 {
     double v[SCI_ROWS], N = 0, s = 0;
     int k = column(0, v), form = sci_opt('X');
     char t[160] = "";
+    if(!form && sci_opt('G')) {
+        if(!sci_has('N') || !sci_has('S')) return sci_fail("Not enough values", "Fill in N and " SUM "n(n-1)");
+        N = sci_v('N');
+        s = sci_v('S');
+        if(s > N * (N - 1)) return sci_fail("Check the values:", SUM "n(n-1) is more than N(N-1)");
+        if(k) sci_check("Not used: the table");
+        sci_line("d=" SFRAC("N(N-1)", SUM "n(n-1)") "=" SFRAC("%s" S_X "%s", "%s") "=%s", sci_n(N, 0), sci_n(N - 1, 0), sci_n(s, -7), sci_n(N * (N - 1) / s, 0));
+        sci_ans("Index of diversity", N * (N - 1) / s, "", 3);
+        return true;
+    }
     if(k < 2) return sci_fail("Not enough values", "One number for each species, 2 or more");
     for(int i = 0; i < k; i++) {
         if(v[i] < 0) return sci_fail("A number", "can't be negative");
@@ -525,15 +558,16 @@ static bool chromosomes(void)
     return fabs(n - floor(n + 0.5)) < 0.01 ? true : sci_fail("Check the values:", "It is not a whole number of pairs");
 }
 
-static sci_grid_t const mean_g = { 15, 2, { "Value", "Frequency" }, "nx" };
-static sci_field_t const no_f[1];
+/* one column, so that EXE goes from a value to the next; the frequencies are asked for */
+static sci_grid_t const mean_g = { 15, 2, { "Value", "Frequency" }, "nx", .more = 'F' };
+static sci_field_t const mean_f[] = { { 'F', "Frequencies", NULL, NULL, 0, .opts = "none: each value once|in a second column" } };
 static bool mean_sd(void)
 {
     double x[SCI_ROWS], f[SCI_ROWS];
-    int k = 0, some = 0;
+    int k = 0, some = 0, freq = sci_opt('F');
     char t[80] = "";
     for(int r = 0; r < SCI_ROWS; r++) {
-        double a = sci_num(r, 0), b = sci_num(r, 1);
+        double a = sci_num(r, 0), b = freq ? sci_num(r, 1) : NAN;
         if(isnan(a) && isnan(b)) continue;
         if(isnan(a)) return sci_fail("A value is missing", "A frequency needs its value");
         if(!isnan(b) && (b < 0 || b != floor(b))) return sci_fail("A frequency", "must be a whole number, 0 or more");
@@ -541,7 +575,7 @@ static bool mean_sd(void)
         x[k] = a;
         f[k++] = isnan(b) ? 1 : b;
     }
-    if(some && some < k) return sci_fail("A value is missing", "Fill in every frequency, or none");
+    if(some && some < k) return sci_fail("A value is missing", "Fill in every frequency");
     sm_one_t *o = malloc(sizeof *o);
     if(!o) return sci_fail("Memory ERROR", "");
     bool ok = k && sm_one(x, f, k, o);
@@ -571,17 +605,18 @@ static bool mean_sd(void)
 }
 
 static sci_field_t const over_f[] = {
-    { 'W', "The bars show", NULL, NULL, 0, .opts = PM "2 SD|" PM "1 SD|" PM "1 standard error" },
+    { 'W', "The question gives", NULL, NULL, SF_ASK, .opts = "(choose)|1 SD, bars of 2 SD|2 SD|1 SD or SE, bars of 1" },
     { 'm', "Mean of A", "mean", NULL },
-    { 's', "SD (or SE) of A", "SD", NULL, SF_GE0, .ph = "(one, not twice)" },
+    { 's', "SD, 2 SD or SE of A", "SD", NULL, SF_GE0, .ph = "(as it is given)" },
     { 'M', "Mean of B", "mean", NULL },
-    { 'S', "SD (or SE) of B", "SD", NULL, SF_GE0, .ph = "(one, not twice)" },
+    { 'S', "SD, 2 SD or SE of B", "SD", NULL, SF_GE0, .ph = "(as it is given)" },
 };
 static bool overlap(void)
 {
     if(!sci_has('m') || !sci_has('s') || !sci_has('M') || !sci_has('S')) return sci_fail("Not enough values", "Fill in both means and both SDs");
-    double k = sci_opt('W') ? 1 : 2, a0 = sci_v('m') - k * sci_v('s'), a1 = sci_v('m') + k * sci_v('s'), b0 = sci_v('M') - k * sci_v('S'), b1 = sci_v('M') + k * sci_v('S');
+    double k = sci_opt('W') == 1 ? 2 : 1, a0 = sci_v('m') - k * sci_v('s'), a1 = sci_v('m') + k * sci_v('s'), b0 = sci_v('M') - k * sci_v('S'), b1 = sci_v('M') + k * sci_v('S');
     char t[34];
+    if(k == 2) sci_line("The bars are " PM "2 SD: twice the SD each way");
     sci_line("A: %s" PM "%s: from %s to %s", sci_n(sci_v('m'), 0), sci_n(k * sci_v('s'), 0), sci_n(a0, 0), sci_n(a1, 0));
     sci_line("B: %s" PM "%s: from %s to %s", sci_n(sci_v('M'), 0), sci_n(k * sci_v('S'), 0), sci_n(b0, 0), sci_n(b1, 0));
     bool o = a0 <= b1 && b0 <= a1;
@@ -609,16 +644,22 @@ static sci_field_t const npp_f[] = {
     { 'G', "Gross production, GPP", "GPP", uA, SF_GE0 },
     { 'R', "Respiration, R", "R", uA, SF_GE0 },
     { 'N', "Net production, NPP", "NPP", uA },
-    { 'P', "NPP as % of GPP", "%", SU_PC },
+    { 'P', "NPP as % of GPP", "%", U_GEN },
 };
 static char const *const npp_e[] = { "N=G-R", "P=100*N/G", "G=R/(1-P/100)", 0 };
+static bool production(void)                /* GPP or food; a net production under 0 is said */
+{
+    if(!sci_solve_eqs()) return false;
+    if(sci_v('N') < 0) sci_check("Check the values: more is lost than there is");
+    return true;
+}
 static sci_field_t const cons_f[] = {
     { 'U', "All in", NULL, NULL, 0, .opts = PROD },
     { 'I', "Ingested food, I", "I", uA, SF_POS },
     { 'F', "Faeces and urine, F", "F", uA, SF_GE0 },
     { 'R', "Respiration, R", "R", uA, SF_GE0 },
     { 'N', "Net production, N", "N", uA },
-    { 'P', "Efficiency, N of I", "%", SU_PC },
+    { 'P', "Efficiency, N of I", "%", U_GEN },
 };
 static char const *const cons_e[] = { "N=I-(F+R)", "P=100*N/I", "I=(F+R)/(1-P/100)", 0 };
 
@@ -626,16 +667,18 @@ static sci_field_t const eff_f[] = {
     { 'a', "Energy available", "available", U_EN, SF_POS, .ph = "(level below)" },
     { 'b', "Energy transferred", "transferred", U_EN, SF_GE0, .ph = "(level above)" },
     { 'l', "Energy lost", "lost", U_EN, SF_GE0 },
-    { 'E', "Efficiency", "% efficiency", SU_PC, SF_PCT },
+    { 'E', "Efficiency", "% efficiency", U_GEN, SF_PCT },
 };
 static char const *const eff_e[] = { "b=a-l", "E=100*b/a", 0 };
 
 /* a percentage of a percentage of ... (an energy flow diagram, deaths from one kind of a disease) */
 static sci_field_t const chain_f[] = {
     { 'S', "Starting amount", "start", NULL, SF_POS, .ph = "(empty: 100 %)" },
-    { 'a', "First %", "a", SU_PC, SF_GE0 | SF_EXACT },
-    { 'b', "then this % of that", "b", SU_PC, SF_GE0 | SF_EXACT, .ph = "(none)" },
-    { 'c', "then this % of that", "c", SU_PC, SF_GE0 | SF_EXACT, .ph = "(none)" },
+    { 'a', "First %", "a", U_GEN, SF_GE0 | SF_EXACT },
+    { 'A', "Of the start, keep", NULL, NULL, 0, .opts = "that %|the rest" },
+    { 'b', "then this % of it", "b", U_GEN, SF_GE0 | SF_EXACT, .ph = "(none)" },
+    { 'B', "Of that, keep", NULL, NULL, 0, .opts = "that %|the rest" },
+    { 'c', "then this % of that", "c", U_GEN, SF_GE0 | SF_EXACT, .ph = "(none)" },
     { 'd', "then divide by", "d", NULL, SF_POS | SF_EXACT, .ph = "(1)" },
     { 'W', "The answer is", NULL, NULL, 0, .opts = "a measurement|a number of things" },
 };
@@ -646,9 +689,18 @@ static bool chain(void)
     char const *u = sci_has('S') ? "" : " %";
     if(!sci_has('S')) sci_line("Start from 100 %%");
     for(char const *p = "abc"; *p; p++) if(sci_has(*p)) {
-        sci_line("%s" S_X SFRAC("%s", "100") "=%s%s", sci_n(v, -7), sci_n(sci_v(*p), 0), sci_n(v * sci_v(*p) / 100, -7), u);
-        v = v * sci_v(*p) / 100;
+        bool rest = *p != 'c' && sci_opt(*p == 'a' ? 'A' : 'B');
+        double pc = sci_v(*p);
+        if(rest) {
+            if(pc > 100) return sci_fail("Check the values:", "Nothing is left over from more than 100 %");
+            sci_line("The rest: 100-%s=%s %%", sci_n(pc, 0), sci_n(100 - pc, 0));
+            pc = 100 - pc;
+        }
+        sci_line("%s" S_X SFRAC("%s", "100") "=%s%s", sci_n(v, -7), sci_n(pc, 0), sci_n(v * pc / 100, -7), u);
+        v = v * pc / 100;
     }
+    if(!sci_has('b') && sci_opt('B')) return sci_fail("Not enough values", "Fill in the second percentage");
+    if((sci_has('b') || sci_has('c')) && !sci_opt('A')) sci_check("The second %% is of the first part, not of the rest");
     if(sci_has('d')) { sci_line(SFRAC("%s", "%s") "=%s%s", sci_n(v, -7), sci_n(sci_v('d'), 0), sci_n(v / sci_v('d'), -7), u); v /= sci_v('d'); }
     if(sci_opt('W') && !sci_has('S')) return sci_fail("Not enough values", "Fill in the starting amount");
     int d = 1;
@@ -726,12 +778,33 @@ static sci_field_t const refr_f[] = {
     { 'f', "Maximum frequency", "frequency", U_IMP, SF_POS },
 };
 static char const *const refr_e[] = { "f=1/T", 0 };
+static sci_unit_t uM[] = { { un[0], 1, 0 }, { un[1], 1e-3, 0 }, { 0 } };
+static void dose_sync(void)
+{
+    bool g = sci_opt('U') == 2;
+    UN(0, g ? "g" : "kg");
+    UN(1, g ? "kg" : "g");
+    uM[0].k = g ? 1e-3 : 1;
+    uM[1].k = g ? 1 : 1e-3;
+}
 static sci_field_t const dose_f[] = {
     { 'd', "Dose", "dose", U_DPK, SF_POS },
-    { 'm', "Body mass", "body mass", SU_KG, SF_POS, 1 },
+    { 'U', "Body mass in", NULL, NULL, SF_ASK, .opts = "(choose)|kg|g" },
+    { 'm', "Body mass", "body mass", uM, SF_POS },
     { 'D', "Mass of drug", "mass of drug", U_DOSE, SF_POS, 1 },
+    { 'c', "Conc. of solution", "c", U_CMASS, SF_POS | SF_IN, 1, .ph = "(if asked)" },
+    { 'V', "Volume to inject", "V", U_VOLD, SF_POS },
 };
-static char const *const dose_e[] = { "D=d*m", 0 };
+static char const *const dose_e[] = { "D=d*m", "V=D/(1000*c)", 0 };
+/* the ATP there is and the rate it is used at: one per g, the other per kg */
+static sci_unit_t const U_AMTM[] = { { "mmol g" S_1, 1e3, 0 }, { "mmol kg" S_1, 1, 0 }, { MU "mol g" S_1, 1, 0 }, { "mol kg" S_1, 1e3, 0 }, { 0 } };
+static sci_unit_t const U_USED[] = { { "mmol kg" S_1 " s" S_1, 1, 0 }, { "mmol g" S_1 " s" S_1, 1e3, 0 }, { MU "mol g" S_1 " s" S_1, 1, 0 }, { "mmol kg" S_1 " min" S_1, 1 / 60.0, 0 }, { 0 } };
+static sci_field_t const last_f[] = {
+    { 'a', "Amount there is", "amount", U_AMTM, SF_POS },
+    { 'r', "Rate it is used at", "rate", U_USED, SF_POS },
+    { 't', "Time it lasts", "t", U_SEC, SF_POS },
+};
+static char const *const last_e[] = { "t=a/r", 0 };
 
 //=== Genetics and populations (3.7) ========================================================================
 
@@ -830,13 +903,14 @@ static sci_field_t const cross_f[] = {
     { 'c', "Parent 1, gene B", NULL, NULL, 0, .opts = GB, .def = 1, .when = 'X', .on = 2 },
     { 'd', "Parent 2, gene B", NULL, NULL, 0, .opts = GB, .def = 1, .when = 'X', .on = 2 },
     { 'W', "Alleles", NULL, NULL, 0, .opts = "one is dominant|codominant" },
-    { 'N', "Number of offspring", NULL, NULL, SF_GE0 | SF_WHOLE | SF_EXACT, .ph = "(if given)" },
+    { 'L', "Offspring that live", NULL, NULL, 0, .opts = "all of them|not AA|not aa" },
+    { 'N', "Number that live", NULL, NULL, SF_GE0 | SF_WHOLE | SF_EXACT, .ph = "(if given)" },
 };
 static bool cross(void)
 {
     static char const *const na[] = { "AA", "Aa", "aa" }, *const nb[] = { "BB", "Bb", "bb" }, *const pa[] = { "A-", "aa" }, *const pb[] = { "B-", "bb" };
     static char const *const ga[] = { "all A", "half A, half a", "all a" }, *const gb[] = { "all B", "half B, half b", "all b" };
-    int A[3], B[3], two = sci_opt('X'), co = sci_opt('W'), a = sci_opt('a'), b = sci_opt('b'), n = 0, c[9];
+    int A[3], B[3], two = sci_opt('X'), co = sci_opt('W'), a = sci_opt('a'), b = sci_opt('b'), die = sci_opt('L'), n = 0, c[9], whole = 0;
     char t[120], name[9][12];
     char const *nm[9];
     gene_cross(a, b, A);
@@ -844,12 +918,26 @@ static bool cross(void)
     sci_line("Gametes for gene A: parent 1 %s; parent 2 %s", ga[a], ga[b]);
     ratio_text(t, sizeof t, na, A, 3, true);
     sci_line("Offspring: %s", t);
+    if(die) {
+        int d = die == 1 ? 0 : 2;
+        if(a == d || b == d) return sci_fail(d ? "aa does not live" : "AA does not live", "so no parent can be it");
+        A[d] = 0;
+        ratio_text(t, sizeof t, na, A, 3, true);
+        sci_line("%s does not live. Left: %s", na[d], t);
+    }
     if(!two) sci_ans_text("Genotypes", t);
     if(two) {
         sci_line("Gametes for gene B: parent 1 %s; parent 2 %s", gb[sci_opt('c')], gb[sci_opt('d')]);
         ratio_text(t, sizeof t, nb, B, 3, true);
         sci_line("Offspring: %s", t);
         sci_line("The genes are not linked: multiply the two");
+        int G[9];
+        char gn[9][8];
+        char const *gp[9];
+        for(int i = 0; i < 9; i++) { G[i] = A[i / 3] * B[i % 3]; snprintf(gn[i], sizeof gn[i], "%s%s", na[i / 3], nb[i % 3]); gp[i] = gn[i]; }
+        ratio_text(t, sizeof t, gp, G, 9, true);
+        sci_line("Genotypes: %s", t);
+        if(strlen(t) < 34) sci_ans_text("Genotypes", t);
     }
     int const ka = co ? 3 : 2, kb = two ? ka : 1;
     if(!co) { A[0] += A[1]; A[1] = A[2]; B[0] += B[1]; B[1] = B[2]; }
@@ -859,7 +947,7 @@ static bool cross(void)
         nm[n] = name[n];
         n++;
     }
-    int whole = two ? 16 : 4;
+    for(int i = 0; i < n; i++) whole += c[i];
     ratio_text(t, sizeof t, nm, c, n, false);
     if(co) sci_line("Codominant: each genotype is a phenotype of its own");
     else sci_line(two ? "A- is AA or Aa, B- is BB or Bb: they show the dominant phenotype" : "A- is AA or Aa: they show the dominant phenotype");
@@ -879,11 +967,47 @@ static bool cross(void)
 static sci_field_t const sex_f[] = {
     { 'm', "Mother", NULL, NULL, 0, .opts = "X(A)X(A)|X(A)X(a)|X(a)X(a)", .def = 1 },
     { 'f', "Father", NULL, NULL, 0, .opts = "X(A)Y|X(a)Y" },
-    { 'W', "The condition is", NULL, NULL, 0, .opts = "recessive, a|dominant, A" },
+    { 'W', "The condition is", NULL, NULL, 0, .opts = "recessive, a|dominant, A|codominant, both show" },
+    { 'E', "Second gene, F", NULL, NULL, 0, .opts = "none|F- hides the first|ff hides the first" },
+    { 'g', "Mother, gene F", NULL, NULL, 0, .opts = "FF|Ff|ff", .def = 1, .when = 'E', .on = 6 },
+    { 'h', "Father, gene F", NULL, NULL, 0, .opts = "FF|Ff|ff", .def = 1, .when = 'E', .on = 6 },
 };
+/* codominant, or with a second gene (not sex-linked) that hides the first: every egg with every sperm, of 16 */
+static bool sexlink2(int m, int f, int W, int E)
+{
+    static char const *const x[] = { "X(A)X(A)", "X(A)X(a)", "X(a)X(a)", "X(A)Y", "X(a)Y" }, *const gf[] = { "FF", "Ff", "ff" };
+    static char const *const eg[] = { "all X(A)", "half X(A), half X(a)", "all X(a)" }, *const ef[] = { "all F", "half F, half f", "all f" };
+    static char const *const see[3][3] = { { "without it", "without it", "with it" }, { "with it", "with it", "without it" }, { "A shows", "A and a show", "a shows" } };
+    int X[5] = { 0 }, F2[3] = { 4, 0, 0 }, c[8] = { 0 }, n = 0, tot = 16;
+    char name[8][28], t[60], v[34];
+    char const *nm[8];
+    for(int e = 0; e < 2; e++) { int al = m == 0 ? 0 : m == 2 ? 1 : e; X[al + f]++; X[3 + al]++; }       /* (al: 1 is a) */
+    if(E) gene_cross(sci_opt('g'), sci_opt('h'), F2);
+    sci_line("Eggs: %s. Sperm: half %s, half Y", eg[m], f ? "X(a)" : "X(A)");
+    if(E) sci_line("Gene F is not linked. Mother: %s; father: %s", ef[sci_opt('g')], ef[sci_opt('h')]);
+    for(int i = 0; i < 5; i++) for(int j = 0; j < 3; j++) if(X[i] && F2[j]) {
+        bool hid = E == 1 ? j < 2 : E == 2 ? j == 2 : false, son = i > 2;
+        char const *s = hid ? "hidden" : see[W][son ? 2 * (i - 3) : i];
+        int g = gcd(X[i] * F2[j], tot), k = 0;
+        sci_line("%s%s: %d/%d, a %s, %s", x[i], E ? gf[j] : "", X[i] * F2[j] / g, tot / g, son ? "son" : "daughter", s);
+        snprintf(t, sizeof t, "%s, %s", son ? "Son" : "Daughter", s);
+        while(k < n && strcmp(name[k], t)) k++;
+        if(k == n) { snprintf(name[n], sizeof name[n], "%.27s", t); nm[n] = name[n]; n++; }
+        c[k] += X[i] * F2[j];
+    }
+    ratio_text(t, sizeof t, nm, c, n, false);
+    sci_ans_text("Phenotype ratio", t);
+    for(int k = 0; k < n; k++) {
+        int g = gcd(c[k], tot);
+        snprintf(v, sizeof v, "%d/%d, %s %%", c[k] / g, tot / g, sci_n(100.0 * c[k] / tot, 0));
+        sci_ans_text(name[k], v);
+    }
+    return true;
+}
 static bool sexlink(void)
 {
     int m = sci_opt('m'), f = sci_opt('f'), dom = sci_opt('W');
+    if(dom == 2 || sci_opt('E')) return sexlink2(m, f, dom, sci_opt('E'));
     static char const *const eg[] = { "all X(A)", "half X(A), half X(a)", "all X(a)" };
     /* a son has the mother's X only; a daughter one from each */
     int aa = f ? m : 0, het = f ? 2 - m : m, AA = 2 - aa - het, sa = m, sA = 2 - m;     /* out of 2 */
@@ -1004,7 +1128,7 @@ static void dens_sync(void)
 }
 static sci_field_t const dens_f[] = {
     { 'T', "Total counted", "total", NULL, SF_GE0 | SF_EXACT | SF_CNT },
-    { 'n', "Quadrats or fields", "n", NULL, SF_DEF | SF_EXACT | SF_POS | SF_WHOLE, .def = 1 },
+    { 'n', "Quadrats or fields", "n", NULL, SF_DEF | SF_EXACT | SF_POS | SF_WHOLE, .def = 1, .say = "Quadrats counted: %s" },
     { 'M', "Mean in each", "mean", NULL, SF_GE0 },
     { 'U', "Density wanted", NULL, NULL, 0, .opts = "per m" S2 "|per mm" S2 "|per cm" S2 "|per hectare" },
     { 'X', "Each one is", NULL, NULL, 0, .opts = "a square|a circle|of known area" },
@@ -1026,13 +1150,64 @@ static sci_field_t const grow_f[] = {
     { 'N', "Number at the end", "N", NULL, SF_POS | SF_CNT },
 };
 static char const *const grow_e[] = { "n=t/g", "N=A*2^n", 0 };
+static bool doubling(void)                  /* divisions or cycles worked out from the numbers: whole ones, for "at least" */
+{
+    bool asked = !sci_has('n') && !(sci_has('t') && sci_has('g'));
+    if(!sci_solve_eqs()) return false;
+    double n = sci_v('n');
+    if(asked && n > 0 && fabs(n - floor(n + 0.5)) > 0.02) {
+        sci_line("%s is not enough, so %s whole ones are needed", sci_n(floor(n), -7), sci_n(ceil(n), -7));
+        sci_ans_text("Whole ones, at least", sci_n(ceil(n), -7));
+    }
+    return true;
+}
+static sci_field_t const pcr_f[] = {
+    { 'A', "Molecules at start", "start", NULL, SF_DEF | SF_EXACT | SF_POS, .def = 1, .say = "Molecules at the start: %s" },
+    { 'n', "Number of cycles", "n", NULL, SF_POS | SF_EXACT },
+    { 'N', "Copies at the end", "copies", NULL, SF_POS | SF_CNT },
+    { 'b', "Base pairs in each", "base pairs in each", NULL, SF_POS | SF_CNT | SF_IN, .ph = "(if asked)" },
+    { 'T', "Base pairs in all", "base pairs in all", NULL, SF_POS | SF_CNT },
+};
+static char const *const pcr_e[] = { "N=A*2^n", "T=N*b", 0 };
+static sci_field_t const cut_f[] = {
+    { 'X', "The DNA is", NULL, NULL, SF_ASK, .opts = "(choose)|circular (a plasmid)|linear" },
+    { 'n', "Times it is cut", "cuts", NULL, SF_POS | SF_EXACT | SF_CNT | SF_WHOLE },
+    { 'F', "Fragments", "fragments", NULL, SF_POS | SF_EXACT | SF_CNT | SF_WHOLE },
+};
+static char const *const cut_e[] = { "X1:F=n", "X2:F=n+1", 0 };
+/* times the same number in every generation: the first generation is the start */
+static sci_field_t const gen_f[] = {
+    { 'A', "Number in the first", "N(1)", NULL, SF_POS | SF_CNT },
+    { 'k', "Each one produces", "each produces", NULL, SF_POS | SF_EXACT, .ph = "(offspring)" },
+    { 'h', "Fraction that breed", "fraction", NULL, SF_SOFT | SF_EXACT | SF_POS, .def = 1, .ph = "(1/2: females)" },
+    { 'g', "Which generation", "generation", NULL, SF_POS | SF_EXACT, .ph = "(the first is 1)" },
+    { 'N', "Number in it", "N", NULL, SF_POS | SF_CNT },
+};
+static char const *const gen_e[] = { "N=A*(k*h)^(g-1)", 0 };
+static bool generations(void)
+{
+    if(sci_has('g') && (sci_v('g') < 1 || sci_v('g') != floor(sci_v('g')))) return sci_fail("Which generation", "is a whole number: the first is 1");
+    if(sci_has('h') && sci_v('h') > 1) return sci_fail("Fraction that breed", "is from 0 to 1 (half: 1/2)");
+    bool all = !sci_has('h');
+    if(!sci_solve_eqs()) return false;
+    sci_check("The first generation is the start: multiplied %s times", sci_n(sci_v('g') - 1, 0));
+    if(all) sci_check("All the offspring were counted, not only the females");
+    return true;
+}
 
 static sci_field_t const kgrow_f[] = {
     { 'A', "Number at the start", "N(0)", NULL, SF_POS },
     { 'N', "Number at the end", "N(t)", NULL, SF_POS },
-    { 't', "Time between", "t", U_H, SF_POS },
-    { 'k', "Growth rate constant", "k", U_PERH },
+    { 'U', "Time counted in", NULL, NULL, 0, .opts = "hours|minutes|days|weeks|years" },
+    { 't', "Time between", "t", uA, SF_POS },
+    { 'k', "Growth rate constant", "k", uB },
 };
+static void kgrow_sync(void)                /* one choice for both, so that they can't differ */
+{
+    static char const *const n[] = { "h", "min", "days", "weeks", "years" }, *const p[] = { "h" S_1, "min" S_1, "day" S_1, "week" S_1, "year" S_1 };
+    UN(0, "%s", n[sci_opt('U')]);
+    UN(1, "%s", p[sci_opt('U')]);
+}
 static char const *const kgrow_e[] = { "k=(ln(N)-ln(A))/t", 0 };
 
 static sci_field_t const logs_f[] = {
@@ -1041,23 +1216,23 @@ static sci_field_t const logs_f[] = {
     { 'y', "Another number", "N(2)", NULL, SF_POS },
     { 'M', "log\xe5\xd1\xe5\xd0 of that", "log\xe5\xd1\xe5\xd0(2)", NULL, SF_EXACT },
     { 'R', "First/second", "ratio", NULL, SF_POS },
-    { 'P', "First, % of second", "%", SU_PC, SF_POS },
+    { 'P', "First, % of second", "%", U_GEN, SF_POS },
 };
 static char const *const logs_e[] = { "x=10^L", "y=10^M", "R=x/y", "P=100*x/y", 0 };
 
 //=== Statistical tests ===================================================================================
 
 static sci_field_t const which_f[] = {
-    { 'D', "The data are", NULL, NULL, 0, .opts = "numbers in categories|measurements, 2 means|2 measured variables" },
-    { 'C', "Compared with", NULL, NULL, 0, .opts = "expected numbers|another category", .when = 'D', .on = 1 },
-    { 'P', "The two groups are", NULL, NULL, 0, .opts = "different ones|the same ones, twice", .when = 'D', .on = 2 },
-    { 'R', "The link looks", NULL, NULL, 0, .opts = "a straight line|only up or down", .when = 'D', .on = 4 },
-    { 'k', "Categories or n", NULL, NULL, SF_POS | SF_WHOLE, .ph = "(for df)", .when = 'D', .on = 1 },
-    { 'n', "Values in all", NULL, NULL, SF_POS | SF_WHOLE, .ph = "(for df)", .when = 'D', .on = 6 },
+    { 'D', "The data are", NULL, NULL, SF_ASK, .opts = "(choose)|numbers in categories|measurements, 2 means|2 measured variables" },
+    { 'C', "Compared with", NULL, NULL, SF_ASK, .opts = "(choose)|expected numbers|another category", .when = 'D', .on = 2 },
+    { 'P', "The two groups are", NULL, NULL, SF_ASK, .opts = "(choose)|different ones|the same ones, twice", .when = 'D', .on = 4 },
+    { 'R', "The link looks", NULL, NULL, SF_ASK, .opts = "(choose)|a straight line|only up or down", .when = 'D', .on = 8 },
+    { 'k', "Categories or n", NULL, NULL, SF_POS | SF_WHOLE, .ph = "(for df)", .when = 'D', .on = 2 },
+    { 'n', "Values in all", NULL, NULL, SF_POS | SF_WHOLE, .ph = "(for df)", .when = 'D', .on = 12 },
 };
 static bool which(void)
 {
-    int d = sci_opt('D'), k = d == 0 ? sci_opt('C') : d == 1 ? 2 + sci_opt('P') : 4 + sci_opt('R');
+    int d = sci_opt('D') - 1, k = (d == 0 ? sci_opt('C') : d == 1 ? 2 + sci_opt('P') : 4 + sci_opt('R')) - 1;
     static char const *const test[] = { "Chi-squared", "Chi-squared", "Student's t-test (unpaired)", "Student's t-test (paired)", "Correlation coefficient (r)", "Correlation coefficient (rs)" };
     static char const *const why[] = {
         "The data are frequencies (numbers in categories), compared with expected numbers",
@@ -1134,6 +1309,7 @@ static bool chi_ratio(void)
         return sci_fail("The totals must be the same", t);
     }
     sci_line("Null hypothesis: there is no significant difference between observed and expected");
+    if(!how && parts >= 20 && fabs(parts - sum) > 1e-9 * sum) sci_check("Column 2 was taken as a ratio and scaled: %s became %s in all", sci_n(parts, -7), sci_n(sum, -7));
     for(int i = 0; i < n; i++) {
         if(how != 1) {
             double e = E[i] * sum / parts;
@@ -1410,7 +1586,7 @@ static bool p_value(void)
 static sci_field_t const pc_f[] = {
     { 'a', "Part", "part", NULL, SF_GE0 | SF_EXACT },
     { 'b', "Whole", "whole", NULL, SF_POS | SF_EXACT },
-    { 'P', "Percentage", "%", SU_PC, SF_GE0 },
+    { 'P', "Percentage", "%", U_GEN, SF_GE0 },
 };
 static char const *const pc_e[] = { "P=100*a/b", 0 };
 
@@ -1418,7 +1594,7 @@ static sci_field_t const chg_f[] = {
     { 'o', "Original value", "original", NULL, SF_POS },
     { 'n', "New value", "new", NULL, SF_GE0 },
     { 'c', "Change", "change", NULL },
-    { 'P', "Percentage change", "% change", SU_PC },
+    { 'P', "Percentage change", "% change", U_GEN },
 };
 static char const *const chg_e[] = { "c=n-o", "P=100*c/o", "n=o*(1+P/100)", 0 };
 static bool change(void)
@@ -1432,9 +1608,9 @@ static bool change(void)
 
 static sci_field_t const cmp_f[] = {
     { 'a', "Total of A", NULL, NULL, SF_POS },
-    { 'p', "% of it", NULL, SU_PC, SF_PCT },
+    { 'p', "% of it", NULL, U_GEN, SF_PCT },
     { 'b', "Total of B", NULL, NULL, SF_POS },
-    { 'q', "% of that", NULL, SU_PC, SF_PCT },
+    { 'q', "% of that", NULL, U_GEN, SF_PCT },
     { 'W', "Totals are in", NULL, NULL, 0, .opts = "ones|thousands|millions" },
 };
 static bool compare(void)
@@ -1456,9 +1632,66 @@ static bool compare(void)
 static sci_field_t const times_f[] = {
     { 'a', "The greater one", "first", NULL, SF_POS | SF_EXACT, .ph = "(or an expression)" },
     { 'b', "The other one", "second", NULL, SF_POS | SF_EXACT },
+    { 'x', "First: a % of", "its whole", NULL, SF_POS | SF_EXACT | SF_IN, .ph = "(if not the same)" },
+    { 'y', "Second: a % of", "its whole", NULL, SF_POS | SF_EXACT | SF_IN, .ph = "(if not the same)" },
     { 'R', "Times greater (ratio)", "ratio", U_TO1, SF_POS },
 };
 static char const *const times_e[] = { "R=a/b", 0 };
+static bool times(void)
+{
+    if(sci_has('x') != sci_has('y')) return sci_fail("A value is missing", "Both wholes (9 and 1), or neither");
+    if(sci_has('x')) {
+        if(!sci_has('a') || !sci_has('b')) return sci_fail("Not enough values", "Fill in both percentages");
+        double a = sci_v('a') * sci_v('x') / 100, b = sci_v('b') * sci_v('y') / 100;
+        sci_line("First: " SFRAC("%s", "100") S_X "%s=%s", sci_n(sci_v('a'), 0), sci_n(sci_v('x'), 0), sci_n(a, 0));
+        sci_line("Second: " SFRAC("%s", "100") S_X "%s=%s", sci_n(sci_v('b'), 0), sci_n(sci_v('y'), 0), sci_n(b, 0));
+        sci_line("ratio=" SFRAC("%s", "%s") "=%s", sci_n(a, 0), sci_n(b, 0), sci_n(a / b, 0));
+        sci_ans("Times greater (ratio)", a / b, ": 1", 3);
+        return true;
+    }
+    if(!sci_solve_eqs()) return false;
+    int s = sci_sf('a') < sci_sf('b') ? sci_sf('a') : sci_sf('b');
+    double r = sci_v('R');
+    if(s == 2 && fabs(r - strtod(sci_n(r, 2), NULL)) > 1e-9 * r) sci_ans("to 2 s.f., as the data", r, ": 1", 2);
+    sci_check("Are both in the same unit, or %% of the same amount?");
+    return true;
+}
+/* many of one thing: seeds of all the plants, sarcomeres in a row */
+static sci_unit_t const U_CL[] = { { MU "m", 1e-3, 0 }, { "mm", 1, 0 }, { "nm", 1e-6, 0 }, { "cm", 10, 0 }, { "m", 1e3, 0 }, { 0 } };
+static sci_field_t const many_f[] = {
+    { 'Q', "Each has a", NULL, NULL, 0, .opts = "mass|length" },
+    { 'n', "Number of them", "number", NULL, SF_POS | SF_EXACT },
+    { 'e', "Number from each", "number from each", NULL, SF_SOFT | SF_EXACT | SF_POS, .def = 1, .ph = "(seeds of a plant)" },
+    { 'm', "Mass of one", "mass of one", U_CM, SF_POS, 1, .when = 'Q', .on = 1 },
+    { 'l', "Length of one", "length of one", U_CL, SF_POS, .when = 'Q', .on = 2 },
+    { 'P', "% that count", "% that count", U_GEN, SF_SOFT | SF_PCT | SF_EXACT | SF_POS, .def = 100, .ph = "(empty: all)" },
+    { 'c', "Each changes by", "% change", U_GEN, SF_SOFT | SF_EXACT, .def = 0, .ph = "(-20: 20 % less)" },
+    { 'M', "Total mass", "total mass", U_CM, SF_POS, .when = 'Q', .on = 1 },
+    { 'L', "Total length", "total length", U_CL, SF_POS, 1, .when = 'Q', .on = 2 },
+};
+static char const *const many_e[] = { "Q0:M=n*e*m*P/100*(1+c/100)", "Q1:L=n*e*l*P/100*(1+c/100)", 0 };
+static bool many(void)
+{
+    if(sci_has('c') && sci_v('c') <= -100) return sci_fail("Each changes by", "A fall is less than 100 %");
+    return sci_solve_eqs();
+}
+/* proportional readings, the control's taken away first */
+static sci_field_t const prop_f[] = {
+    { 'c', "Control's reading", "control", NULL, SF_SOFT | SF_EXACT, .def = 0, .ph = "(empty: 0)" },
+    { 'a', "Reading that is known", "known reading", NULL, 0 },
+    { 'p', "Its amount or %", "known amount", NULL, 0 },
+    { 'x', "The other reading", "other reading", NULL, 0 },
+    { 'y', "Amount or % for it", "amount", NULL, 0 },
+};
+static char const *const prop_e[] = { "y=p*(x-c)/(a-c)", 0 };
+static bool proportion(void)
+{
+    bool none = !sci_has('c');
+    if(sci_has('a') && sci_v('a') == (none ? 0 : sci_v('c'))) return sci_fail("Check the values:", "The known reading is the control's");
+    if(!sci_solve_eqs()) return false;
+    if(none) sci_check("No control was taken away: is there one?");
+    return true;
+}
 
 static sci_field_t const share_f[] = {
     { 'T', "Total to share", NULL, NULL, SF_POS },
@@ -1506,11 +1739,13 @@ static bool line_calc(void)
 #define UNC_NOTE "Readings: 2 for a difference (start and end), 1 for one reading.|Both values in the same unit.|A ruler with mm marks: " PM "1 mm for a length, or what the question says."
 
 static sci_form_t const mols[] = {
-    SCI_FORM("Dilution, Stock", "dilution dilute diluted stock solution distilled water concentration volume make up ppm parts per million percent dilutions", dil_f, dil_e,
+    SCI_FORM("Dilution, Stock", "dilution dilute diluted stock solution distilled water concentration volume make up ppm parts per million percent dilutions undiluted tablespoons", dil_f, dil_e,
         .note = "c(stock)" S_X "V(stock)=c(wanted)" S_X "V(total).|1 g dm" S_3 " is 1000 ppm (parts per million); 1 % is 10 g dm" S_3 "."),
     SCI_FORM("Serial Dilution", "serial dilution dilutions series dilute tenfold tubes calibration concentration step", series_f, series_e, .calc = series, .sync = series_sync,
         .note = "A 1 in 10 (tenfold) dilution is 10, a half (doubling) dilution is 2.|Volume moved on: from each tube to the next."),
-    SCI_FORM("Rate", "rate reaction initial enzyme uptake growth transpiration photosynthesis respiration per minute hour gram decrease increase mean change day year loss oxygen product", rate_f, rate_e, .sync = rate_sync,
+    SCI_FORM("Mass in a Solution", "mass solution concentration volume dissolved added antibody increase mg micrograms g dm3", sol_f, sol_e,
+        .note = "mass=concentration" S_X "volume.|A change of concentration: type the greater one, then the one before."),
+    SCI_FORM("Rate", "rate reaction initial enzyme uptake growth transpiration photosynthesis respiration per minute hour gram decrease increase mean change day year loss oxygen product week month per", rate_f, rate_e, .sync = rate_sync,
         .note = "Fill in the start and the end, or only the change.|The time is changed into the unit of the rate.|A tangent: its rise is the change, its run the time.|A minus: the amount falls."),
     SCI_FORM("Rate=1/Time", "rate time taken reciprocal enzyme starch disappear colour end point 1000 decolourise", inv_f, inv_e, .note = "Some questions use 1000/t: type 1000 in Divide into."),
     SCI_FORM("Temperature, Q\xe5\xd1\xe5\xd0", "q10 temperature coefficient rate enzyme increase 10 degrees", q10_f, q10_e, .calc = q10, .note = "How many times faster for a rise of 10 " DEG ".|The two rates are in the same unit."),
@@ -1528,7 +1763,7 @@ static sci_form_t const cells[] = {
     SCI_FORM("Eyepiece Graticule", "eyepiece graticule stage micrometer divisions calibrate microscope epu units", eye_f, eye_e),
     SCI_FORM("Mitotic Index", "mitotic index mitosis cells dividing root tip squash cell cycle time stage prophase metaphase anaphase", mit_f, mit_e, .calc = mitotic,
         .note = "The mitotic index is a decimal: mark schemes reject a percentage.|Time in a stage: the same fraction of the cell cycle."),
-    SCI_FORM("Counting Cells", "haemocytometer cells per cm3 colonies colony agar plate bacteria yeast count dilution factor culture original", count_f, count_e,
+    SCI_FORM("Counting Cells", "haemocytometer cells per cm3 colonies colony agar plate bacteria yeast count dilution factor culture original depth well undiluted", count_f, count_e,
         .note = "Dilution factor: 100 for 1 in 100, 10000 for 10\xe5\xcc\xe5\xc4."),
     SCI_FORM("Water Potential", "water potential solute pressure osmosis turgid plasmolysis kpa mpa which way", wp_f, wp_e, .calc = water, .note = PSI "=" PSI "s+" PSI "p.|Pure water is 0; every solution is negative."),
     SCI_FORM("Osmosis: Mass Change", "osmosis percentage change mass potato tissue sucrose solution water potential no change intercept isotonic", osm_f, NULL, .calc = osmosis, .grid = &osm_g,
@@ -1537,28 +1772,30 @@ static sci_form_t const cells[] = {
 static sci_form_t const exch[] = {
     SCI_FORM("Surface Area: Volume", "surface area to volume ratio cube sphere cylinder cuboid cell organism size sav", sav_f, sav_e, .sync = sav_sync,
         .note = "A diameter or a radius, not both.|Areas are given: fill in two of surface area, volume and ratio.|The ratio depends on the unit of the lengths: compare in the same unit.|" PI_ ": type 3.14 if the question says so."),
-    SCI_FORM("Circle: Area", "circle area cross-sectional circular diameter radius circumference field of view clear zone inhibition colony artery vessel channel", circ_f, circ_e,
+    SCI_FORM("Circle: Area", "circle area cross-sectional circular diameter radius circumference field of view clear zone inhibition colony artery vessel channel depth well", circ_f, circ_e,
         .note = PI_ ": type 3.14 if the question says so.|An inside width: type the subtraction, eg 4.0-2.2."),
     SCI_FORM("Cardiac Output", "cardiac output heart rate stroke volume beats per minute blood leaving beat cycle", co_f, co_e, .note = "Time of one beat: from one peak to the next on the graph."),
+    SCI_FORM("Ejection Fraction", "ejection fraction ef stroke volume ventricle full heart blood pumped percentage change diseased healthy", ef_f, ef_e,
+        .note = "EF=stroke volume/volume of the full ventricle.|To compare: the healthy heart, or the one before, goes in the Compared rows."),
     SCI_FORM("Pulmonary Ventilation", "pulmonary ventilation rate tidal volume breathing breaths spirometer lungs", pv_f, pv_e),
     SCI_FORM("Potometer, Bubble", "potometer respirometer bubble capillary tube water uptake oxygen transpiration volume distance moved cylinder", tube_f, tube_e, .sync = tube_sync,
         .note = "Volume in the tube=" PI_ S_X "radius" S2 S_X "distance.|A respirometer with KOH: the oxygen taken in."),
 };
 static sci_form_t const vari[] = {
-    SCI_FORM("Index of Diversity", "index diversity simpson species richness biodiversity habitat number organisms biomass", div_f, NULL, .calc = diversity, .grid = &div_g,
+    SCI_FORM("Index of Diversity", "index diversity simpson species richness biodiversity habitat number organisms biomass sum", div_f, NULL, .calc = diversity, .grid = &div_g,
         .note = "One row for each species: how many there were.|Use the formula that the question gives. AQA's own is the first."),
     SCI_FORM("Meiosis: Combinations", "meiosis chromosome chromosomes combinations independent segregation gametes homologous pairs diploid haploid fertilisation", chrom_f, chrom_e, .calc = chromosomes,
         .note = "Without crossing over: 2\xe5\xde different gametes, n the number of pairs.|After random fertilisation: (2\xe5\xde)" S2 "."),
-    SCI_FORM("Mean and SD", "mean standard deviation sd average median mode range sample variation spread error", no_f, NULL, .calc = mean_sd, .grid = &mean_g,
-        .note = "Leave the frequencies empty if each value is one result.|SD is that of a sample (n-1)."),
+    SCI_FORM("Mean and SD", "mean standard deviation sd average median mode range sample variation spread error frequency", mean_f, NULL, .calc = mean_sd, .grid = &mean_g,
+        .note = "Type each value, then EXE.|A value that comes more than once: type it again, or choose Frequencies.|SD is that of a sample (n-1)."),
     SCI_FORM("Do SD Bars Overlap?", "standard deviation error bars overlap significant difference means two sd", over_f, NULL, .calc = overlap,
-        .note = "Type one SD. If the question gives " PM "2 SD values, choose " PM "1 SD and type them as they are."),
+        .note = "Look at what the table or the graph says: " PM "1 SD or " PM "2 SD.|1 SD is given: " PM "2 SD has over 95 % of the data."),
 };
 static sci_form_t const enrg[] = {
-    SCI_FORM("Production: NPP=GPP-R", "net gross primary production productivity npp gpp respiration respiratory losses plant biomass", npp_f, npp_e, .sync = prod_sync),
-    SCI_FORM("Consumers: N=I-(F+R)", "net production consumer consumers ingested food faeces urine respiration secondary productivity energy animal", cons_f, cons_e, .sync = prod_sync),
+    SCI_FORM("Production: NPP=GPP-R", "net gross primary production productivity npp gpp respiration respiratory losses plant biomass", npp_f, npp_e, .calc = production, .sync = prod_sync),
+    SCI_FORM("Consumers: N=I-(F+R)", "net production consumer consumers ingested food faeces urine respiration secondary productivity energy animal", cons_f, cons_e, .calc = production, .sync = prod_sync),
     SCI_FORM("Transfer Efficiency", "efficiency energy transfer trophic level percentage biomass food chain transferred lost", eff_f, eff_e, .note = "Any unit, the same for all: kJ stands for kJ m" S_2 " year" S_1 " too."),
-    SCI_FORM("% of a % of a %", "percentage of percentage energy sunlight transferred faeces tissue chain population deaths times fewer flow", chain_f, NULL, .calc = chain,
+    SCI_FORM("% of a % of a %", "percentage of percentage energy sunlight transferred faeces tissue chain population deaths times fewer flow rest left over remaining outside cases malaria surviving", chain_f, NULL, .calc = chain,
         .note = "Follow the arrows of the diagram: each % in turn.|Times fewer: divide by it. A month's share of a year: divide by 12."),
     SCI_FORM("Respiratory Quotient", "respiratory quotient rq carbon dioxide oxygen respiration substrate", rq_f, rq_e, .calc = rq),
     SCI_FORM("Calorimeter: Energy", "calorimeter calorimetry energy heat released biomass burned combusted water temperature kj per g joules", cal_f, cal_e),
@@ -1568,26 +1805,36 @@ static sci_form_t const enrg[] = {
 static sci_form_t const resp[] = {
     SCI_FORM("Speed (Impulse)", "speed distance time nerve impulse transmission conduction velocity reaction move", speed_f, speed_e),
     SCI_FORM("Refractory Period", "refractory period maximum frequency impulses action potential per second", refr_f, refr_e),
-    SCI_FORM("Dose for Body Mass", "dose drug injected body mass mg kg per kilogram rat patient tablet", dose_f, dose_e, .note = "Accuracy has Standard form, if the question asks for it."),
+    SCI_FORM("Dose for Body Mass", "dose drug injected body mass mg kg per kilogram rat patient tablet volume inject injected antibody mouse solution concentration", dose_f, dose_e, .sync = dose_sync, .note = "Accuracy has Standard form, if the question asks for it."),
+    SCI_FORM("How Long ATP Lasts", "atp last lasts how long time used up exercise resynthesised resynthesized concentration rate muscle mmol", last_f, last_e,
+        .note = "time=amount/rate. Per g and per kg are changed into the same unit."),
 };
 static sci_form_t const gene_l[] = {
-    SCI_FORM("Hardy-Weinberg", "hardy weinberg allele frequency heterozygous homozygous recessive dominant carriers population percentage genotype p2 2pq q2", hw_f, hw_e, .calc = hardy,
+    SCI_FORM("Hardy-Weinberg", "hardy weinberg allele frequency heterozygous homozygous recessive dominant carriers population percentage genotype p2 2pq q2 proportion", hw_f, hw_e, .calc = hardy,
         .note = "p" S2 "+2pq+q" S2 "=1 and p+q=1.|Start from the recessive phenotype: it is q" S2 ".|Only the dominant phenotype is given: q" S2 " is the rest.|Codominant: A and a are the two alleles."),
     SCI_FORM("Allele Frequencies", "allele frequency count genotypes numbers aa gene pool expected codominant observed", allele_f, NULL, .calc = alleles, .note = "When all three genotypes were counted."),
     SCI_FORM("Three Alleles, ABO", "three alleles blood group abo frequency population multiple hardy weinberg", abo_f, abo_e),
-    SCI_FORM("Genetic Cross", "genetic cross monohybrid dihybrid punnett ratio phenotype genotype offspring probability codominant heterozygous test", cross_f, NULL, .calc = cross,
-        .note = "A and B stand for any dominant alleles, a and b for the recessive ones.|Only genes that are not linked. Linked genes and epistasis are not worked out here."),
-    SCI_FORM("Sex-Linked Cross", "sex linked linkage x chromosome cross haemophilia colour blind carrier mother father son daughter", sex_f, NULL, .calc = sexlink,
-        .note = "X(A) is an X chromosome with the dominant allele, X(a) with the recessive.|Of all children: sons and daughters together."),
+    SCI_FORM("Genetic Cross", "genetic cross monohybrid dihybrid punnett ratio phenotype genotype offspring probability codominant heterozygous test diagram lethal survive die embryo expected", cross_f, NULL, .calc = cross,
+        .note = "A and B stand for any dominant alleles, a and b for the recessive ones.|Only genes that are not linked. Linked genes and epistasis are not worked out here.|A genotype that dies before birth: Offspring that live."),
+    SCI_FORM("Sex-Linked Cross", "sex linked linkage x chromosome cross haemophilia colour blind carrier mother father son daughter codominant epistasis diagram genotype phenotype cat tortoiseshell offspring", sex_f, NULL, .calc = sexlink,
+        .note = "X(A) is an X chromosome with the dominant allele, X(a) with the recessive.|Of all children: sons and daughters together.|Two colours: codominant, A one and a the other. A second gene that stops the colour: F."),
     SCI_FORM("Blood Group Cross", "blood group abo rhesus cross probability child son daughter ia ib io codominant", blood_f, NULL, .calc = blood),
     SCI_FORM("Probability: Multiply", "probability chance independent and son daughter genetic multiply both events", prob_f, NULL, .calc = probability),
     SCI_FORM("Mark and Recapture", "mark release recapture population size estimate marked sample second caught lincoln", mrr_f, mrr_e, .calc = recapture),
     SCI_FORM("Quadrats, Density", "quadrat quadrats density population estimate area field view stomata stomatal per mm2 m2 mean number random sampling transect", dens_f, dens_e, .sync = dens_sync,
         .note = "Total counted in all the quadrats, or the mean in each.|Choose the unit of the density first: areas are changed into it."),
-    SCI_FORM("Population Growth", "population growth bacteria divide division doubling generation time cells culture number exponential binary fission", grow_f, grow_e,
+    SCI_FORM("Population Growth", "population growth bacteria divide division doubling generation time cells culture number exponential binary fission amplified cycles least copies", grow_f, grow_e, .calc = doubling,
         .note = "Each division doubles the number: N=N(start)" S_X "2\xe5\xde.|Standard form: Accuracy has it."),
-    SCI_FORM("Growth Rate Constant", "exponential growth rate constant k ln log bacteria yeast microorganism", kgrow_f, kgrow_e),
+    SCI_FORM("Generations, x Number", "generation generations each offspring produces female females multiply multiplied factor population flies fifth immigration", gen_f, gen_e, .calc = generations,
+        .note = "The first generation is the number at the start.|Half the offspring are female: 1/2 in Fraction that breed."),
+    SCI_FORM("Growth Rate Constant", "exponential growth rate constant k ln log bacteria yeast microorganism day week", kgrow_f, kgrow_e, .sync = kgrow_sync, .note = "The constant and the time count in the same unit: 0.097 per day needs days."),
     SCI_FORM("Log Scale", "log scale logarithmic log10 number cells bacteria graph axis tumour percentage maximum antilog 10x", logs_f, logs_e, .note = "A reading of 9 on a log\xe5\xd1\xe5\xd0 scale is 10\xe5\xc9."),
+};
+static sci_form_t const gtech[] = {
+    SCI_FORM("PCR: Copies of DNA", "pcr polymerase chain reaction amplified amplify amplification cycles cycle copies dna molecules base pairs str doubling", pcr_f, pcr_e, .calc = doubling,
+        .note = "Each cycle doubles the DNA: copies=start" S_X "2\xe5\xde.|Choose Standard form in Accuracy if the question asks for it."),
+    SCI_FORM("Restriction Fragments", "restriction endonuclease enzyme fragments cut cuts sites recognition plasmid circular linear dna gel", cut_f, cut_e,
+        .note = "A circle that is cut once is one piece; a line that is cut once is two."),
 };
 static sci_form_t const stats[] = {
     SCI_FORM("Which Test?", "statistical test choose which name suitable null hypothesis chi squared student t correlation coefficient degrees freedom", which_f, NULL, .calc = which),
@@ -1609,10 +1856,15 @@ static sci_form_t const stats[] = {
 };
 static sci_form_t const maths[] = {
     SCI_FORM("Percentage", "percentage percent part whole proportion of total frequency cover", pc_f, pc_e),
-    SCI_FORM("Percentage Change", "percentage change increase decrease difference original new mass volume growth before after greater", chg_f, chg_e, .calc = change,
+    SCI_FORM("Percentage Change", "percentage change increase decrease difference original new mass volume growth before after greater surviving", chg_f, chg_e, .calc = change,
         .note = "The change divided by the original value.|A decrease is a minus: 25 % less is -25."),
-    SCI_FORM("Compare % of Totals", "compare percentage totals difference number increase between groups herd population", cmp_f, NULL, .calc = compare),
-    SCI_FORM("How Many Times", "how many times greater faster bigger larger ratio compare to 1", times_f, times_e, .note = "Each row takes a whole expression: 63" S_X "23^(-0.27)."),
+    SCI_FORM("Compare % of Totals", "compare percentage totals difference number increase between groups herd population proportion surviving", cmp_f, NULL, .calc = compare),
+    SCI_FORM("How Many Times", "how many times greater faster bigger larger ratio compare to 1 proportion scale expression", times_f, times_e, .calc = times,
+        .note = "Each row takes a whole expression: 63" S_X "23^(-0.27).|Percentages of amounts that are not the same (a control of 9:1): fill in the amounts, 9 and 1."),
+    SCI_FORM("Total of Many", "total number each mass seeds plants viable surviving sarcomere sarcomeres myofibril length contraction shortened offspring percentage", many_f, many_e, .calc = many,
+        .note = "550 plants, 20000 seeds from each, 0.77 mg a seed, 79 % viable.|34 sarcomeres that each get 20 % shorter: -20 in Each changes by."),
+    SCI_FORM("In Proportion", "proportional directly proportion control subtract take away scale reading percentage direct", prop_f, prop_e, .calc = proportion,
+        .note = "The control's reading is taken away from both, then the amounts are in proportion."),
     SCI_FORM("Share in a Ratio", "ratio share parts volume mixture solvent ethanol water acid", share_f, NULL, .calc = share),
     SCI_FORM("Gradient, y=mx+c", "gradient straight line linear equation intercept calibration curve slope tangent rate read off graph relationship", line_f, line_e, .calc = line_calc,
         .note = "Two points give the gradient and the intercept; then an x gives its y, or a y its x.|Is it linear? Work out the gradient of each part and compare."),
@@ -1621,7 +1873,7 @@ static sci_form_t const maths[] = {
 };
 static sci_group_t const groups[] = {
     SCI_GROUP("Biological Molecules", mols), SCI_GROUP("Cells", cells), SCI_GROUP("Exchange, Transport", exch), SCI_GROUP("Variation, Diversity", vari),
-    SCI_GROUP("Energy Transfers", enrg), SCI_GROUP("Nerves and Responses", resp), SCI_GROUP("Genetics, Populations", gene_l), SCI_GROUP("Statistical Tests", stats),
+    SCI_GROUP("Energy Transfers", enrg), SCI_GROUP("Nerves and Responses", resp), SCI_GROUP("Genetics, Populations", gene_l), SCI_GROUP("Gene Technology", gtech), SCI_GROUP("Statistical Tests", stats),
     SCI_GROUP("Percentages, Graphs", maths),
 };
 /* a leaf with its veins */
