@@ -1829,46 +1829,48 @@ static bool index_one(int i, uint8_t const *at)
             }
         }
         if(!pass) {
+            ix[i].n = n;                    /* (known without the rows too: a form's number never changes) */
             if(!n) return true;
             ix[i].row = malloc((size_t)n * sizeof(sci_row_t) + len);
             if(!ix[i].row) return false;
             t = (char *)(ix[i].row + n);
         }
-        else ix[i].n = n;
     }
     #undef AT
     return true;
 }
-static void index_make(void)
+/* again: with no memory for it before, try once more (as Database opens or a word is searched, not for each row: it unpacks) */
+static void index_make(bool again)
 {
-    static bool made;
-    if(made) return;
-    made = true;
+    static bool made, tried;
+    if(made || (tried && !again)) return;
+    made = tried = true;
     uint8_t *m = NULL;
     for(int i = 0; i < NSUBJ; i++) {
         if(!i || subj[i].pack != subj[i - 1].pack) { free(m); m = subj[i].pack ? late_copy(subj[i].pack) : NULL; }
-        if(ix[i].n) continue;
+        if(ix[i].row) continue;
         if(m) made &= index_one(i, m);
         else { LATE_TAKE(subj[i].pack); made &= index_one(i, NULL); }       /* (no memory for the copy: in its place) */
     }
     free(m);
 }
 /* the i'th subject that has forms, as a place in subj[]; -1: none */
-static int subject_at(int k) { index_make(); for(int i = 0; i < NSUBJ; i++) if(ix[i].head.ngroups && !k--) return i; return -1; }
+static int subject_at(int k) { index_make(false); for(int i = 0; i < NSUBJ; i++) if(ix[i].head.ngroups && !k--) return i; return -1; }
 static int first_id(int s) { int n = 0; while(s--) n += ix[s].n; return n; }
-int sci_subjects(void) { LATE(sci); int n = 0; while(subject_at(n) >= 0) n++; return n; }
+int sci_subjects(void) { LATE(sci); index_make(true); int n = 0; while(subject_at(n) >= 0) n++; return n; }
 sci_subject_t const *sci_subject(int k) { LATE(sci); int i = subject_at(k); return i < 0 ? NULL : &ix[i].head; }
 int sci_count(void)
 {
     LATE(sci);      /* (every way in from other files asks: coldstr.h) */
-    index_make();
+    index_make(false);
     return first_id(NSUBJ);
 }
 sci_row_t const *sci_form(int k, sci_subject_t const **s)
 {
+    static sci_row_t const none = { "", "" };       /* (no memory for the names: no word finds it) */
     LATE(sci);
-    index_make();
-    for(int i = 0; i < NSUBJ; k -= ix[i++].n) if(k < ix[i].n) { if(s) *s = &ix[i].head; return &ix[i].row[k]; }
+    index_make(false);
+    for(int i = 0; i < NSUBJ; k -= ix[i++].n) if(k < ix[i].n) { if(s) *s = &ix[i].head; return ix[i].row ? &ix[i].row[k] : &none; }
     return NULL;
 }
 
@@ -1980,7 +1982,7 @@ bool sci_run(int i)
 bool sci_open(int i)
 {
     LATE(sci);
-    index_make();
+    index_make(false);
     int s = 0, k = i;
     while(s < NSUBJ && k >= ix[s].n) k -= ix[s++].n;
     if(s == NSUBJ) return false;

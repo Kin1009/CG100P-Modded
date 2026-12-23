@@ -81,3 +81,24 @@ the search.
    sci.c does, is the real saving; not estimated.
 4. The flag of step 3 for the link-time optimised files: 10,000 to 25,000 (guess), but it reaches the CAS and the evaluator, so speed
    must be measured.
+
+## Packs that take turns (addin-ram2, on origin/main 561f78b1)
+
+Fixed RAM, from the linked file: **993,040 to 859,392 bytes** (limit 1,043,456). The file: 3,231,100 to 3,233,484.
+Trial merge with sci-phys 9e8a2081, gcse-all 977a5ff7 and gcse-fix ac6dad87: **891,248 bytes**, 152,208 free. Its file is 3,611,508
+bytes, 27,508 over the limit of 3,584,000: that is still to be found.
+
+- One area, as large as `solve` (289,320), holds one of: `solve`, `lab` (Chemistry and Biology), `phys`, and later `gcse`.
+- A pack has one address and the same bytes each time, so its own files' pointers are good whenever their code runs. `LATE(name)` lasts
+  until its function returns, and then puts back the pack that was at work outside. Equation names that go to other files are copies.
+- Database and HOME's search read an index on the heap: 16 KB for 136 forms (counted from the texts), kept once made. Making it takes
+  a copy of each pack on the heap for a moment (135,588 bytes for `lab`); without the memory the pack is read in the area instead.
+  If the index's own memory is refused, the search does not find those forms (no message says so); Database still opens them, and the
+  next search or visit to Database tries again. Played with the first 1, 2 and all of these requests refused.
+- ESTIMATES (6.5 MB/s, as above): `solve` 45 ms, `lab` 21 ms, each time one replaces the other; the index 21 ms, once. The start
+  unpacks none of them.
+- latetest.py (852): a pack that was replaced can't be read (any read stops the simulator); 475 trips between Solve a Question's and the
+  science screens (HOME, BACK, menus on top, another language, a start after leaving) show the same text and pictures as the ordinary
+  simulator; at each change all writable memory but the stack is searched for pointers into the pack that goes. A planted stray pointer in static memory
+  and one on the heap were found, and a read of a replaced pack.
+- Not run on a calculator or in the emulator.
