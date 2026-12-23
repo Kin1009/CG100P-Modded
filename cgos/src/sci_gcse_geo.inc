@@ -43,8 +43,9 @@ static char const *gn(double v)
     char *o = t[k = (k + 1) & 15];
     if(fabs(v) < 1e-10) v = 0;
     if(fabs(v) >= 1e9 || (v != 0 && fabs(v) < 1e-4)) return sci_n(v, 0);
-    if(ge_exact(v) || fabs(v) < 1e5) snprintf(o, 24, ge_exact(v) ? "%.9g" : "%.6g", v);
-    else snprintf(o, 24, "%.1f", v);
+    double h = v * (1 + 1e-13);             /* (halves go up) */
+    if(ge_exact(v) || fabs(v) < 1e5) snprintf(o, 24, ge_exact(v) ? "%.9g" : "%.6g", h);
+    else snprintf(o, 24, "%.1f", h);
     return o;
 }
 /* v = p/q, q to 999 */

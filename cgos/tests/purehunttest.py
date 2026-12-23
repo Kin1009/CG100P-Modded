@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""EDXFIX6: wrong and misleading answers of the A-level pure tools, on both boards: R form with 2x, x/2 or a phase, the
+"""EDXFIX6, EDXFIX9: wrong and misleading answers of the A-level pure tools, on both boards: R form with 2x, x/2 or a phase, the
 discriminant's positive and equal roots, a trig range in the other unit, false lines, fields typed and not used.
 tests/purehunttest.py [-v] [-k WORD] [--show]
 Keys from HOME; the answers were worked by hand, never the program's own.  Prints 'passed N of M'."""
@@ -7,7 +7,7 @@ import math, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
-SIM = '../sim/build/sim'
+SIM = os.environ.get('COST_SIM', '../sim/build/sim')
 V, SHOW = '-v' in sys.argv, '--show' in sys.argv
 ONLY = sys.argv[sys.argv.index('-k') + 1] if '-k' in sys.argv else ''
 passed = total = 0
@@ -89,7 +89,8 @@ def form(t, *f):
     for v in f: ks += ['DOWN'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
     return ks + ['NEXTTAB']
 def cmd(w, *args): return ['HOME', 'CATALOG'] + word(w) + ['EXE'] + sum((tok(v) + ['EXE'] for v in args), []) + (['EXE'] if len(args) > 1 else [])
-R, DISC, TRIG, TAN, CIR, SEQ = 'r sin', 'discriminant', 'trig eq', 'tangent and', 'circle c', 'sequence p'
+R, DISC, TRIG, TAN, CIR, SEQ, RATES, FG = 'r sin', 'discriminant', 'trig eq', 'tangent and', 'circle c', 'sequence p', 'connected rates', 'functions f and g'
+def solve(t): return 'HOME CATALOG MUL 9 RPAR 2 SQUARE DOT SQUARE PLUS XTT SQRT DIV EXE EXE RIGHT'.split() + tok(t) + ['EXE']      # (the first key after the pop-up is lost)
 SP = 'stationary points'
 REG = '0.1 0.2 0.15 0.05 0.1 0.08 0.12 0.2'.split()      # Venn Diagram's rows: A B C AB AC BC ABC outside
 DISCX = ['HOME', 'CATALOG'] + word('discrete random') + 'DOWN DOWN EXE 1 0 COMMA 2 0 COMMA 3 0 COMMA 4 0 COMMA 5 0 EXE'.split() + ' COMMA '.join('ALPHA LPAR DIV %d 0' % k for k in range(1, 6)).split() + ['EXE', 'NEXTTAB']
@@ -167,6 +168,33 @@ Qs = [  # (question, board 0 AQA, 1 Edexcel, 2 both; keys, answers, lines of the
     ('half an ellipse', 2, cmd('parea', '3cos(T),2sin(T),0,pi'), ['3π'], ['x goes right to left'], [], 1),
     ('under the axis', 2, cmd('parea', 'T,-T²,0,3'), ['9'], ['below the x-axis'], []),
     ('vtri of a line', 2, cmd('vtri', '(1,2,3),(3,4,4),(5,6,5)'), ['0'], ['in a straight line'], ['isosceles']),
+    # EDXFIX9: wrong answers of the smaller tools (sit/hunt-small)
+    ('a sphere: 4/3 pi R^3', 2, form(RATES, 'frac{4}{3}piR^{3}', 1, '2', '5'), ['dy/dr=', '200π'], ['r = 5: 200π'], []),
+    ('V=4 pi R^2, dV/dt', 2, form(RATES, 'V=4piR²', 0, '6', '2'), ['dV/dr=', '8πr', 'dr/dt='], ['dr/dt=(dV/dt)÷(dV/dr)'], ['ERROR']),
+    ('y= typed', 2, form(RATES, 'Y=e^{2x}', 1, '3', '0'), ['dy/dt= | 6'], [], []),
+    ('a sum keeps its brackets', 2, form(RATES, 'x^{3}-12x', 1, '4', '3'), ['60'], ['dy/dt = (3x²-12)×4 = 12x²-48'], []),
+    ('x²-4x has no inverse', 1, form(FG, 6, 'x²-4x', *[None] * 4), ['No inverse'], ['f is not one-to-one: f(1) = f(3) = -3'], ['Domain:']),
+    ('x²-4x, x>1', 1, form(FG, 6, 'x²-4x', 'x>1', *[None] * 3), ['No inverse'], ['Two x give the same f(x)'], []),
+    ('x²-4x, x>2', 1, form(FG, 6, 'x²-4x', 'x>2', *[None] * 3), ['√(x+4)+2'], [], ['No inverse']),
+    ('sin x has no inverse', 1, form(FG, 6, 'sin(x)', *[None] * 4), ['No inverse'], [], []),
+    ('f⁻¹(5), f not one-to-one', 1, form(FG, 7, 'x²-4x', 'x>1', None, None, '5'), ['f is not one-to-one'], [], []),
+    ('fg⁻¹, g not one-to-one', 1, form(FG, 10, 'sqrt{x-3}', None, 'x²', 'x>-1', None), ['g is not one-to-one'], [], []),
+    ('2x+3 over x-1', 1, form(FG, 6, 'frac{2x+3}{x-1}', *[None] * 4), ['x≠2'], [], ['No inverse']),
+    ('fg = root(x²-3)', 0, form('function f', 'sqrt{x-3}', None, None, 'x²', 2, None, None), ['Range: fg(x)≥0', 'No inverse'], ['it is not one-to-one'], ['fg⁻¹']),
+    ('the sine model, k in pi', 1, form('sine or', 0, '8', '4', 'pi/6', *[None] * 6, '5', None, None), ['Greatest 12 at t=3', 'y=10', 'Worked in radians'], ['There is a π in k'], ['172', '8.18']),
+    ('the sine model, k in degrees', 1, form('sine or', 0, '8', '4', '30', *[None] * 6, '1', None, None), ['y=10'], [], ['radians']),
+    ('|1/x|>2', 2, solve('abs{frac{1}{x}}>2'), ['{-(1)÷(2)<x<0,0<x<(1)÷(2)}'], [], []),
+    ('|(x+1)/(x-2)|>1', 2, solve('abs{frac{x+1}{x-2}}>1'), ['{(1)÷(2)<x<2,x>2}'], [], []),
+    ('six roots', 2, solve('abs{frac{3x-1}{x²-2}}>1'), ['<x<-√(2)', '√(2)<x<'], [], ['No Solution']),
+    ('a minus either way', 2, solve('abs{frac{-3x+2}{2x+2}}<2'), ['{x<-6,x>-(2)÷(7)}'], [], ['too large']),
+    ('k is not 0', 1, form('range of k', 'Y=Kx²', 'Y=2x-3', 0, None, None), ['but | k≠0'], ['{k : k<(1)÷(3), k≠0}'], []),
+    ('k is not 0, a piece', 1, form('range of k', 'Kx²+4x+K-3=0', None, 0, None, None), [], ['{k : -1<k<4, k≠0}'], []),
+    ('x-A of x³-A²x', 2, form('factor th', 'x^{3}-A²x', 'x-A', None), ['Every value works'], ['True whatever the letter is'], ['No value']),
+    ('u3 = 2 for every K', 1, PICK + word('sequence u') + ['DOWN', 'DOWN', 'EXE'] + tok('2') + ['EXE'] + tok('K-U') + 'EXE EXE DOWN EXE 2 EXE NEXTTAB'.split(), ['Every value works'], [], ['No real']),
+    ('x=root(2x+5) as printed', 2, cmd('fixed', 'x=sqrt{2x+5}') + 'EXE EXE 2 EXE EXE NEXTTAB'.split(), ['3.43824228'], ['it converges'], ['stops']),
+    ('root(x-3) stops', 2, cmd('fixed', 'sqrt{x-3}') + 'EXE EXE 1 EXE EXE NEXTTAB'.split(), [], ['the iteration stops'], ['converges', 'diverges']),
+    ('x=root(2x+5) to its quadratic', 2, cmd('showt', 'x=sqrt{2x+5}', 'x²-2x-5=0') + ['NEXTTAB'], ['Shown'], ['Square both sides'], ['Cannot']),
+    ('x=root(2x+5), a wrong quadratic', 2, cmd('showt', 'x=sqrt{2x+5}', 'x²-2x+5=0') + ['NEXTTAB'], ['Cannot Reach Form'], [], ['Shown']),
 ]
 got = {}
 def go(q): got[q[0], q[1]] = every(q[2], q[1], **({'SIM_RAD': '1'} if len(q) > 6 else {}))

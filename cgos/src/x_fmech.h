@@ -362,9 +362,7 @@ static cx dn(cx v)
     double d = fval(v);
     if(!isfinite(d)) return nice(v);
     if(fabs(d - round(d)) < 1e-9 * (1 + fabs(d)) && fabs(d) < 1e15) return c_int((int64_t)llround(d));
-    char b[32];
-    snprintf(b, sizeof b, "%.5g", d);
-    return c_flt(strtod(b, NULL));
+    return c_flt(c_sf(d, 5));
 }
 /* fw with each value as dn() gives it */
 static void fwd(char const *t, ...)
@@ -417,9 +415,7 @@ static cx coeff1(cx v)
         if(c_type(q) == C_ADD || (c_type(q) == C_POW && c_type(c_arg(q, 0)) == C_ADD) || (c_type(q) == C_FN && c_kind(q) <= F_TAN)) ugly = true;
     }
     if(!ugly) return v;
-    char b[32];
-    snprintf(b, sizeof b, "%.5g", fval(k));
-    return c_mul(c_flt(strtod(b, NULL)), r);
+    return c_mul(c_flt(c_sf(fval(k), 5)), r);
 }
 static cx coeff(cx v) KEPT(coeff1(v))
 static void sv(char const *l, cx v) { S->value(l, nice(v)); }

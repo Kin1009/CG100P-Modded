@@ -621,7 +621,7 @@ static void other_ratios(int fk, cx A, cx v, cx const *x, int n, double H)
         char t[90];
         snprintf(t, sizeof t, H > 4 ? "\x06" "1 = \x06" "0\x9c, %s: %s(\x06" "1) = \x06" "2, %s(\x06" "1) = \x06" "3" : "\x06" "1 = \x06" "0, %s: %s(\x06" "1) = \x06" "2, %s(\x06" "1) = \x06" "3", d < 90 ? "acute" : d < 180 ? "obtuse" : "reflex",
                  fk == F_SIN ? "cos" : "sin", fk == F_TAN ? "cos" : "tan");
-        cas_work_text("", t, (cx[]){ c_flt(round(cas_eval(x[i], NULL) * 100) / 100), A, a, b }, 4);
+        cas_work_text("", t, (cx[]){ c_flt(round(cas_eval(x[i], NULL) * (100 * HALF_UP)) / 100), A, a, b }, 4);
         /* V110MATHS2: "find the exact value of cot" (AQA 7357/2 Jun23 Q8c) */
         cx ct = fk == F_TAN || c_is(si, 0) ? 0 : cas_simplify(c_div(co, si));
         if(ct && !cas_error) cas_work_text("", "cot(\x06" "0) = cos(\x06" "0)\xb9sin(\x06" "0) = \x06" "1", (cx[]){ A, ct }, 2);

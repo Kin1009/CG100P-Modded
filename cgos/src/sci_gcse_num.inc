@@ -12,7 +12,7 @@ static char const *g_num(double v, bool st)
     double a = fabs(v);
     char *o = t[k = (k + 1) % 40];
     if(a < 1e13 && fabs(v - round(v)) <= (st ? 1e-10 * (a > 1 ? a : 1) : 1e-11 * a)) snprintf(o, sizeof t[0], "%.0f", round(v) + 0.0);
-    else if(st && a >= 1e3) snprintf(o, sizeof t[0], "%.2f", v);
+    else if(st && a >= 1e3) snprintf(o, sizeof t[0], "%.2f", v * (1 + 1e-13));
     else snprintf(o, sizeof t[0], "%s", sci_n(v, st ? 0 : -7));
     return o;
 }

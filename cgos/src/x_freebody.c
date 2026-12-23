@@ -43,7 +43,7 @@ static uint64_t angmask;            /* the symbols used as angles */
 static cx PX[FB_MAXP], PY[FB_MAXP];
 
 #ifdef FB_HOST
-static void numtxt(double v, char *t, int size) { snprintf(t, size, "%.5g", v); }
+static void numtxt(double v, char *t, int size) { snprintf(t, size, "%.5g", v * (1 + 1e-13)); }
 #else
 #include "eval.h"
 static void numtxt(double v, char *t, int size) { ev_num_text(v, 5, '-', t, size); }

@@ -1612,7 +1612,7 @@ static bool e_rates(A, uint8_t const *ch)
             Y = c_arg(Y, 1);
         }
         int v = e_var(Y);
-        if(dep < 0 && v == S_X && !whole_times(R, v, &(cx){ 0 })) return t_rates(a, ch);
+        if(dep < 0 && v == S_X && (!board()->edx || !whole_times(R, v, &(cx){ 0 }))) return t_rates(a, ch);
         if(dep >= 0 && !c_free_of(R, dep)) return fail("Math ERROR", "Write the rate with the other letter", 2);
         cas_show_posfirst = cas_rows_posfirst = true;       /* (24-5h, as printed) */
         ok = e_linked(Y, R, X0, dep, v, ch[1] == 0);
@@ -2236,7 +2236,9 @@ static bool t_wave(A, uint8_t const *ch)
 {
     enum { WA = 1, WB, WK_, WP, WG, WL, WS, WU, WT, WY };
     int m = ch[0] < 3 ? ch[0] : 0;
-    bool deg = ev_angle == ANGLE_DEG, mod = m == 2;
+    /* EDXFIX9: k=π/6 on Degree gave 8.18 for 10: a k or an angle with π in it is in radians */
+    bool turned = ev_angle != ANGLE_RAD && (strstr(a[WK_], "pi") || strstr(a[WP], "pi"));
+    bool deg = ev_angle == ANGLE_DEG && !turned, mod = m == 2;
     double v[11], turn = deg ? 360 : 2 * DM_PI, rad = deg ? DM_PI / 180 : 1;
     for(int i = 1; i <= WY; i++) {
         v[i] = NAN;
@@ -2346,6 +2348,11 @@ static bool t_wave(A, uint8_t const *ch)
     }
     else line("(a quadratic goes up and down once only)", false);
     line("Limits: every turn is the same height and takes the same time, which a real one may not", false);
+    if(turned) {
+        line("Worked in radians, not degrees", true);
+        line("There is a " PI " in k or " AL ", so the angle is in radians", false);
+        answer_text("Worked in radians");
+    }
     #undef HAS
     #undef N1
     return true;

@@ -174,6 +174,15 @@ cx c_rat(int64_t p, int64_t q)
 }
 cx c_int(int64_t n) { return c_rat(n, 1); }
 
+/* EDXFIX9: v to sf significant figures, a half away from 0. HALF_UP: 2.675 is a hair less in binary, and printf takes
+   an exact half to the even digit (11.25: 11.2) */
+double c_sf(double v, int sf)
+{
+    if(v == 0 || !isfinite(v)) return v;
+    int d = sf - 1 - (int)floor(log10(fabs(v)));
+    double p = pow(10, abs(d));
+    return d < 0 ? round(v / p * HALF_UP) * p : round(v * p * HALF_UP) / p;
+}
 cx c_flt(double d)
 {
     if(nn >= NMAX || nq >= QMAX) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }
@@ -649,8 +658,9 @@ cx c_fn(int f, cx a)
     }
     /* odd and even functions: the sign comes out */
     static uint8_t const parity[F_COUNT] = { 1, 2, 1, 1, 0, 1, 1, 2, 1, 1, 0, 1, 0, 2, 0 };   /* 1 odd, 2 even */
-    if(parity[f] && negative_lead(a)) {
-        cx r = c_fn(f, c_neg(a));
+    cx m = parity[f] && negative_lead(a) ? c_neg(a) : 0;
+    if(m && !negative_lead(m)) {                        /* EDXFIX9: (2-3x)/(2x+2) leads with a minus either way: round for ever */
+        cx r = c_fn(f, m);
         return parity[f] == 1 ? c_neg(r) : r;
     }
     if(f <= F_TAN && pi_multiple(a, &p, &q) && 12 % q == 0) {

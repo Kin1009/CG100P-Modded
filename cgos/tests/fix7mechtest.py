@@ -19,11 +19,11 @@ CASES = [
     ('tow bar with friction (30-0.1x8x9.8)/8', {
         1: 'HOME CATALOG 4 1 RPAR RPAR SQUARE MINUS EXE OK DOWN DOWN OK DOWN 5 EXE 3 EXE DOWN DOWN 0 DOT 1 EXE 3 0 EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN EXE',
         0: 'HOME CATALOG 4 1 RPAR RPAR SQUARE MINUS EXE OK DOWN DOWN OK DOWN 5 EXE 3 EXE DOWN DOWN 0 DOT 1 EXE 3 0 EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN EXE'
-     }, ['a=2.77', 'T=11.2'], ['Friction F=μR'], []),
+     }, ['a=2.77', 'T=11.25|T=11.3'], ['Friction F=μR'], []),
     ('table with a resistance (29.4-4)/8, 5a+4', {
         1: 'HOME CATALOG 4 1 RPAR RPAR SQUARE MINUS EXE OK DOWN OK DOWN 5 EXE 3 EXE DOWN DOWN DOWN DOWN 4 EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN EXE',
         0: 'HOME CATALOG 4 1 RPAR RPAR SQUARE MINUS EXE OK DOWN OK DOWN 5 EXE 3 EXE DOWN DOWN DOWN DOWN 4 EXE DOWN DOWN DOWN DOWN DOWN DOWN EXE'
-     }, ['a=3.17', 'T=19.'], ['T-4=5a'], []),
+     }, ['a=3.175|a=3.18', 'T=19.'], ['T-4=5a'], []),
     ('slope with a resistance (34.3-4)/11, 6(9.8-a)', {
         1: 'HOME CATALOG 4 1 RPAR RPAR SQUARE MINUS EXE OK DOWN DOWN DOWN OK DOWN 5 EXE 6 EXE DOWN DOWN DOWN DOWN 4 EXE DOWN OK OK DOWN DOWN 3 0 EXE DOWN DOWN DOWN DOWN EXE',
         0: 'HOME CATALOG 4 1 RPAR RPAR SQUARE MINUS EXE OK DOWN DOWN DOWN OK DOWN 5 EXE 6 EXE DOWN DOWN DOWN DOWN 4 EXE DOWN OK OK DOWN DOWN 3 0 EXE DOWN DOWN EXE'
@@ -149,7 +149,7 @@ q('R=4j', FMA, (0, N, '4'), ['Along j'], boards=A0)
 q('both hang, mu typed', CON, (0, '5', '3', N, N, '0.2'), ['Not used: μ', 'a=2.45', 'T=36.'], more=(N, N))
 # by hand: (49-29.4-2-3)/8
 q('both hang, resistances', CON, (0, '5', '3', N, N, N, N, '2', '3'), ['a=1.8'], x=['Not used'], more=(N, N))
-q('table, a driving force typed', CON, (1, '5', '3', N, N, N, '60'), ['Not used: Driving force', 'a=3.67'], more=(N, N))
+q('table, a driving force typed', CON, (1, '5', '3', N, N, N, '60'), ['Not used: Driving force', 'a=3.675|a=3.68'], more=(N, N))
 # by hand: 3000-800=(1200+m)0.5, T=300+3200x0.5
 q('trailer: its mass from a', CON, (2, '1200', N, '0.5', N, N, '3000', '500', '300'), ['m₂=3200', 'T=1900'], more=(N, N))
 # by hand: 0.8<tan 30 is false, so at rest; mg/2 pull: P=mg sin 30, no friction
@@ -169,6 +169,7 @@ q('ladder: a place without a load', LAD, (0, 0, '60', '4', N, '100', N, N, '1'),
 JOBS = [(n, b, ks if isinstance(ks, list) else ks.split(), a, w, x) for n, by, a, w, x in CASES for b, ks in by.items()]
 with ThreadPoolExecutor(4) as pool: GOT = list(pool.map(lambda j: both(j[2], j[1]), JOBS))
 for (n, b, ks, a, w, x), (ga, gw) in zip(JOBS, GOT):
+    a = [s.split('|')[b] if '|' in s else s for s in a]                    # (AQA's digits|Edexcel's 3 s.f.: a half goes up)
     n = '%s, %s' % (n, 'Edexcel' if b else 'AQA')
     why = [s for s in a if s not in ga and s.replace('=', '= ') not in ga] + [s for s in w if s not in gw] + ['not: ' + s for s in x if s in ga + gw]
     check(n, not why, '%s | %s | %s' % (why, ga[:300], gw[:200]))

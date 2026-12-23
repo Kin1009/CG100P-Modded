@@ -601,7 +601,7 @@ static form_t const sforms[XS_N] = {
         { "y when x=", F_NUM, D_NONE, 1, "Then, if asked: a value from the\nanswer", "(if asked)" },
         { "x when y=", F_NUM, D_NONE, 1, NULL, "(if asked)" } } },
     [XS_RATES] = { "Connected Rates of Change", "Connected Rates", 4, (field_t const[]){
-        { "y=", F_EXPR, D_NONE, 0, "y in terms of x: V=4" DIV "3" PI "r" CUBE "\nis y=4" DIV "3" PI "x" CUBE " (y is V, x is r)", NULL },
+        { "y=", F_EXPR, D_NONE, 0, "y: with its letter, 4" DIV "3" PI "r" CUBE "\nor V=4" DIV "3" PI "r" CUBE ". A tank with a flat\nbase: V=base area\xa9" "h", NULL },
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the rate the question\ngives", "dy/dt|dx/dt" },
         { "Rate=", F_EXPR, D_NONE, 0, "Rate: its value, e.g. 5", NULL },
         { "At x=", F_NUM, D_NONE, 1, "At x: the moment asked\n(empty: in terms of x)", "(empty: in terms of x)" } } },
@@ -2823,12 +2823,7 @@ static void transf_headline(row_t *r)
 static cx round_sf(cx a, int sf)
 {
     int t = c_type(a), n = c_n(a);
-    if(t == C_FLT) {
-        double d = c_float(a);
-        if(d == 0 || !isfinite(d)) return a;
-        double p = pow(10, sf - 1 - (int)floor(log10(fabs(d))));
-        return c_flt(round(d * p) / p);
-    }
+    if(t == C_FLT) return c_flt(c_sf(c_float(a), sf));
     if(t == C_NUM || t == C_SYM || n > 16) return a;
     cx v[16];
     for(int i = 0; i < n; i++) v[i] = round_sf(c_arg(a, i), sf);
@@ -3668,7 +3663,7 @@ static void pi_text(int64_t p, int64_t q, char *t, int size)
 }
 static void dp2_text(double v, char *t, int size)
 {
-    v = round(v * 100) / 100;
+    v = round(v * (100 * HALF_UP)) / 100;
     if(v == 0) v = 0;
     char b[32];
     snprintf(b, sizeof b, "%.2f", fabs(v));
@@ -3703,7 +3698,7 @@ static void trig_row(char const *lab, cx x)
     snprintf(u, sizeof trig_unit[0], deg ? DEG " (%s rad)" : " rad (%s" DEG ")", o);
     char const *keep = res_unit;
     res_unit = u;
-    add_row(lab, dec ? c_flt(round(v * 100) / 100) : x);
+    add_row(lab, dec ? c_flt(round(v * (100 * HALF_UP)) / 100) : x);
     res_unit = keep;
 }
 
@@ -4540,9 +4535,7 @@ static bool run_cmd(char const *cmd)
                         c = (cursor_t){ e, 0 };
                         /* (1/det to 3 figures) x the adjugate */
                         double f = 1 / cas_eval(det, NULL);
-                        char t[24];
-                        snprintf(t, sizeof t, "%.3g", f);
-                        expr_t *ae = grid_of(am, false), *fe = isfinite(f) ? show(c_flt(atof(t))) : NULL;
+                        expr_t *ae = grid_of(am, false), *fe = isfinite(f) ? show(c_flt(c_sf(f, 3))) : NULL;
                         m2_insert_string(&c, given_name);
                         m2_insert_pow(&c, "\x87" "1");
                         m2_insert_char(&c, '=');

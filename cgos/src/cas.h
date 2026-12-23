@@ -48,6 +48,8 @@ extern int cas_gen;                   /* PERF2: cas_reset() count */            
 cx c_int(int64_t n);
 cx c_rat(int64_t p, int64_t q);
 cx c_flt(double d);
+double c_sf(double v, int sf);          /* EDXFIX9: to sf significant figures, halves up */
+#define HALF_UP (1 + 1e-13)             /* a value times this, before it is rounded for a reader: halves go up */
 cx c_sym(int s);
 cx c_add(cx a, cx b);
 cx c_sub(cx a, cx b);
@@ -263,6 +265,7 @@ extern double cas_dt_from, cas_dt_to;   /* G7: and P(From<=X<=To) after k (NAN: 
 extern int cas_dt_strict;              /* ... bit 0: From<X, bit 1: X<To */
 extern int cas_dt_step, cas_dt_sum;    /* ... its Working lines the Result shows: X<5 as X<=4, the probabilities added (-1: none) */
 cx cas_cpdf(cx f, int sym, cx a, cx b);                /* continuous pdf on [a,b]: k, E, Var, median */
+bool cas_many_to_one(cx f, int sym, cx a, cx b);        /* EDXFIX9: it has no inverse on [a, b] */
 cx cas_fnrange(cx f, int sym, cx a, cx b);             /* least <= f(x) <= greatest on [a, b]; 0 if not continuous */
 cx cas_firstp(cx f, int sym);
 /* NOV2FIX3: Equation > Lines and Points (cas_lines.c). p: Point A, B ((x,y) lists or 0); l: Line 1, 2 (equations in x

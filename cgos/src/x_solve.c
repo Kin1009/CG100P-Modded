@@ -163,6 +163,7 @@ static void row_text(expr_t const *e, char *out, int size) { m2_to_linear(e, out
 void xsi_num(double v, int sig, char *out, int size)
 {
     if(fabs(v) < 1e-12) v = 0;
+    if(sig < 10) v *= HALF_UP;
     ev_num_text(v, sig, '\x87', out, size);
 }
 /* (shortcall.h) */
@@ -2608,6 +2609,7 @@ char const *brg0(char const *s) { size_t k = strcspn(s, "."); return k < 3 ? "00
 void fmt_acc(double v, char *out, int size)
 {
     if(xs_acc <= 0 || xs_acc > 9 || !isfinite(v) || acc_exact(v)) { num(v, 10, out, size); return; }
+    v *= HALF_UP;                           /* 11.25 to 3 s.f. is 11.3, 9.995 is 10.0 */
     int d;
     if(xs_acc <= 3 || xs_acc == 9) {        /* V110MATHS2: 9: 2 s.f. (g=9.8) */
         int sig = xs_acc == 9 ? 2 : xs_acc + 2;
@@ -4922,7 +4924,7 @@ static bool t_circle(A, uint8_t const *ch)
         head("Angle at the centre (radians)");
         cas_work_text("", "sin \x01" THETA "\x02" "2\x03 = \x01" "half~the~chord\x02" "radius\x03 = \x01\x06" "0\x02\x06" "1\x03", (cx[]){ hc, r }, 2);
         nb(th, 6, n0);
-        snprintf(tt, sizeof tt, THETA "=2sin\xe5\xca(%.6g)=%s", hv / rv, n0); cas_work(tt, 0);
+        snprintf(tt, sizeof tt, THETA "=2sin\xe5\xca(%.6g)=%s", hv / rv * HALF_UP, n0); cas_work(tt, 0);
         take();
         snprintf(tt, sizeof tt, "Angle=%s", n0); answer_p(tt);
         part_head("Segment = sector - triangle");
@@ -5794,7 +5796,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_TRIANGLE: ok = tri_area_given(a) && !board_gcse() ? t_triarea(a) : t_tri(a); break;
     case XS_SECTOR: ok = p3_sector(a) || t_mech(a, 16, map_arc, 7); break;
     case XS_DE: ok = t_de(a + 1, ch); break;           /* (a[0] there: what is in front of the rate) */
-    case XS_RATES: ok = t_rates(a, ch); break;
+    case XS_RATES: ok = e_rates(a, ch); break;         /* EDXFIX9: V=4/3 pi R^3 on both boards (x_ecalc.inc) */
     case XS_MODEL: ok = t_model(a, ch); break;
     case XS_OPT: ok = t_opt(a, ch); break;              /* V110MATHS1 */
     case XS_CIRCLE: map_big = true; ok = t_circle(a, ch); map_big = false; break;
