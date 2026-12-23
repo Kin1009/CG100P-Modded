@@ -153,8 +153,8 @@ Working	wraps	126	cas_tools.c:27	Turning point:
 Working	wraps	84	cas_tools.c:55	Quotient:
 Working	wraps	97	cas_tools.c:56	Remainder:
 Working	wraps	231	cas_tools.c:57 x_eqx.c:4364	Remainder 0: it is a factor
-Working	wraps	138	cas_tools.c:130 x_formula.c:3410 x_formula.c:4156	Sum to infinity:
-Working	wraps	130	cas_tools.c:135 x_formula.c:3394	Sum of n terms:
+Working	wraps	138	cas_tools.c:130 x_formula.c:3410 x_formula.c:4159 +2	Sum to infinity:
+Working	wraps	130	cas_tools.c:135 x_formula.c:3394 x_formula.c:5031 +4	Sum of n terms:
 Working	wraps	374	cas_tools.c:143	Standard results for the sums of r, r\xe5\xc2, r\xe5\xc3
 Working	wraps	272	cas_tools.c:189	Each step: new x = x - f(x)/f'(x)
 Working	wraps	279	cas_tools.c:208	f or f' has no value here: it fails
@@ -711,37 +711,37 @@ Working	wraps	224	x_formula.c:2183	No value makes them equal
 Working	wraps	191	x_formula.c:2192	\x060 (the only solution)
 Working	wraps	171	x_formula.c:2203	\x060-\x061 is not \x062-\x063
 Working	wraps	220	x_formula.c:2210	nth term=\x060+\x061(n-1)=\x062
-Working	wraps	145	x_formula.c:3803 x_formula.c:3813	a sum to infinity
-Working	wraps	116	x_formula.c:3804 x_formula.c:3813	needs -1<r<1
-Working	wraps	118	x_formula.c:3813	No value fits:
-Working	wraps	169	x_formula.c:3831	Can't solve this for
-Working	wraps	130	x_formula.c:3837	sin and cos are
-Working	wraps	149	x_formula.c:3837	between -1 and 1
-Working	wraps	162	x_formula.c:3854	Smallest positive:
-Working	wraps	129	x_formula.c:4021	S=T for every n
-Working	wraps	137	x_formula.c:4022	S=T only at n=0:
-Working	wraps	208	x_formula.c:4022	no n>0 makes them equal
-Working	wraps	114	x_formula.c:4034	n=0 rejected
-Working	wraps	90	x_formula.c:4035 x_formula.c:4038	(no terms)
-Working	wraps	125	x_formula.c:4038	n=\x060 rejected
-Working	wraps	111	x_formula.c:4040	No n>0 makes
-Working	wraps	182	x_formula.c:4041	n is no whole number:
-Working	wraps	90	x_formula.c:4041	no n makes
-Working	wraps	137	x_formula.c:4048 x_formula.c:4154 x_formula.c:4468 +1	First term a=\x060
-Working	wraps	143	x_formula.c:4049 x_formula.c:4468 x_formula.c:4721	Difference d=\x060
-Working	wraps	110	x_formula.c:4130	Divide: r=\x060
-Working	wraps	165	x_formula.c:4150	All terms positive:
-Working	wraps	140	x_formula.c:4150	If r is negative:
-Working	wraps	139	x_formula.c:4150	If r is positive:
-Working	wraps	93	x_formula.c:4153	Ratio r=\x060
-Working	wraps	137	x_formula.c:4174	it needs -1<r<1
-Working	wraps	103	x_formula.c:4431	fill in Sum S
-Working	wraps	126	x_formula.c:4431	fill in Sum S or
-Working	wraps	151	x_formula.c:4432	fill in nth term: n
-Working	wraps	108	x_formula.c:4432	and nth term
-Working	wraps	130	x_formula.c:4433	fill in nth term
-Working	wraps	134	x_formula.c:4720	a=\x060 with d=\x061
-Working	wraps	122	x_formula.c:4731	Smallest a=\x060
+Working	wraps	145	x_formula.c:3806 x_formula.c:3816	a sum to infinity
+Working	wraps	116	x_formula.c:3807 x_formula.c:3816	needs -1<r<1
+Working	wraps	118	x_formula.c:3816	No value fits:
+Working	wraps	169	x_formula.c:3834	Can't solve this for
+Working	wraps	130	x_formula.c:3840	sin and cos are
+Working	wraps	149	x_formula.c:3840	between -1 and 1
+Working	wraps	162	x_formula.c:3857	Smallest positive:
+Working	wraps	129	x_formula.c:4024	S=T for every n
+Working	wraps	137	x_formula.c:4025	S=T only at n=0:
+Working	wraps	208	x_formula.c:4025	no n>0 makes them equal
+Working	wraps	114	x_formula.c:4037	n=0 rejected
+Working	wraps	90	x_formula.c:4038 x_formula.c:4041	(no terms)
+Working	wraps	125	x_formula.c:4041	n=\x060 rejected
+Working	wraps	111	x_formula.c:4043	No n>0 makes
+Working	wraps	182	x_formula.c:4044	n is no whole number:
+Working	wraps	90	x_formula.c:4044	no n makes
+Working	wraps	137	x_formula.c:4051 x_formula.c:4157 x_formula.c:4471 +1	First term a=\x060
+Working	wraps	143	x_formula.c:4052 x_formula.c:4471 x_formula.c:4724	Difference d=\x060
+Working	wraps	110	x_formula.c:4133	Divide: r=\x060
+Working	wraps	165	x_formula.c:4153	All terms positive:
+Working	wraps	140	x_formula.c:4153	If r is negative:
+Working	wraps	139	x_formula.c:4153	If r is positive:
+Working	wraps	93	x_formula.c:4156	Ratio r=\x060
+Working	wraps	137	x_formula.c:4177	it needs -1<r<1
+Working	wraps	103	x_formula.c:4434	fill in Sum S
+Working	wraps	126	x_formula.c:4434	fill in Sum S or
+Working	wraps	151	x_formula.c:4435	fill in nth term: n
+Working	wraps	108	x_formula.c:4435	and nth term
+Working	wraps	130	x_formula.c:4436	fill in nth term
+Working	wraps	134	x_formula.c:4723	a=\x060 with d=\x061
+Working	wraps	122	x_formula.c:4734	Smallest a=\x060
 Working	wraps	144	x_mech.c:429	so its i part is 0
 Working	wraps	145	x_mech.c:429	so its j part is 0
 Working	wraps	211	x_mech.c:431	so the i part = the j part
@@ -2005,7 +2005,7 @@ line, maths font	19 characters	204	stattests.c:1039	Contribution (O-E)\xe5\xc2/E
 line, maths font	19 characters	101	sysapp.c:548	Battery Log
 line, maths font	19 characters	110	x_formula.c:2336 x_formula.c:2459	First terms=
 line, maths font	19 characters	147	x_formula.c:2591	Solution %d / %d
-line, maths font	19 characters	162	x_formula.c:2629 x_formula.c:4174	No sum to infinity:
+line, maths font	19 characters	162	x_formula.c:2629 x_formula.c:4177	No sum to infinity:
 line, maths font	19 characters	99	x_formula.c:2631	it diverges
 message	wraps	209	cudb.c:1038	Can't open this picture:
 message	wraps	266	cudb.c:1038	convert it with Casio Unlocked
@@ -2065,23 +2065,23 @@ message	wraps	208	sysapp.c:1188	Menu Animations are off
 message	wraps	295	sysapp.c:1188	while Power Mode is Battery Saver
 message	wraps	145	x_eqx.c:2257	No Vector Stored
 message	wraps	233	x_eqx.c:2257	Store one in the Vector tab
-message	wraps	93	x_eqx.c:4806 x_formula.c:3488	No Working
+message	wraps	93	x_eqx.c:4806 x_formula.c:3491	No Working
 message	wraps	124	x_eqx.c:4978	No List Stored
 message	wraps	201	x_eqx.c:4978	Store one in Statistics
 message	wraps	286	x_eqx.c:4984	The Lists are not the same length
-message	wraps	141	x_formula.c:3523 x_formula.c:3532	Nothing to solve
-message	wraps	281	x_formula.c:3523	[DEL] on a field: make it unknown
-message	wraps	246	x_formula.c:3533	No values fit every equation
-message	wraps	152	x_formula.c:3709 x_formula.c:3734 x_formula.c:4311 +1	Check the \xe5Q term
-message	wraps	158	x_formula.c:3711	No n in the \xe5Q term
-message	wraps	168	x_formula.c:3711	Type n with ALPHA 8
-message	wraps	194	x_formula.c:3713	n from: a whole number
-message	wraps	132	x_formula.c:3730	Angle is Radian
-message	wraps	318	x_formula.c:3730	For degrees: SETTINGS, Angle, Degree
-message	wraps	131	x_formula.c:3733	Every term is 0
-message	wraps	104	x_formula.c:3733	The sum is 0
-message	wraps	121	x_formula.c:3735	Not geometric
-message	wraps	254	x_formula.c:3735	term(n+1)/term(n) has n in it
+message	wraps	141	x_formula.c:3526 x_formula.c:3535	Nothing to solve
+message	wraps	281	x_formula.c:3526	[DEL] on a field: make it unknown
+message	wraps	246	x_formula.c:3536	No values fit every equation
+message	wraps	152	x_formula.c:3712 x_formula.c:3737 x_formula.c:4314 +1	Check the \xe5Q term
+message	wraps	158	x_formula.c:3714	No n in the \xe5Q term
+message	wraps	168	x_formula.c:3714	Type n with ALPHA 8
+message	wraps	194	x_formula.c:3716	n from: a whole number
+message	wraps	132	x_formula.c:3733	Angle is Radian
+message	wraps	318	x_formula.c:3733	For degrees: SETTINGS, Angle, Degree
+message	wraps	131	x_formula.c:3736	Every term is 0
+message	wraps	104	x_formula.c:3736	The sum is 0
+message	wraps	121	x_formula.c:3738	Not geometric
+message	wraps	254	x_formula.c:3738	term(n+1)/term(n) has n in it
 message	wraps	71	x_freebody.c:1820	Too long
 message	wraps	147	x_freebody.c:1831 x_freebody.c:2309	Add a point first
 message	wraps	123	x_freebody.c:1872	Not that point
@@ -2679,7 +2679,7 @@ row	250	479	cas_cmd.c:2075	Form 1 Rsin(x+a), 2 Rsin(x-a), 3 Rcos(x+a), 4 Rcos(x-
 row	250	199	cas_cmd.c:2079	Give a sin(x) + b cos(x)
 row	250	385	cas_cmd.c:2087	Not a fraction with a bottom that factorises
 row	250	363	cas_cmd.c:2096	Give 2 or 3 equations in as many unknowns
-row	250	223	cas_cmd.c:2099	Infinitely Many Solutions
+row	250	223	cas_cmd.c:2099 x_formula.c:4757	Infinitely Many Solutions
 row	250	184	cas_cmd.c:2119	Can't solve: %s of %s
 row	250	77	cas_cmd.c:2145	Diverges
 row	250	392	cas_cmd.c:2171 cas_cmd.c:2193	The function is undefined between the limits
@@ -4507,7 +4507,7 @@ row	250	113	sci_bio.c:1622	Years it took
 row	250	144	sci_bio.c:1623	Mean %sach year
 row	250	98	sci_bio.c:1623	%sach year
 row	250	192	sci_bio.c:1628	A fall is 100 %st most
-row	250	137	sci_bio.c:1631 x_formula.c:4296 x_solve_stats.h:767	Too many values
+row	250	137	sci_bio.c:1631 x_formula.c:4299 x_solve_stats.h:767	Too many values
 row	250	429	sci_bio.c:1631	One more every: leave New value and Change empty
 row	250	86	sci_bio.c:1632	In a year: 
 row	250	80	sci_bio.c:1632	=%s more
@@ -7067,7 +7067,7 @@ row	250	178	sci_phys.c:2426	AM and FM Bandwidth
 row	250	122	sci_phys.c:2429	Measurements
 row	250	194	sci_phys.c:2429	Particles and Quantum
 row	250	150	sci_phys.c:2429	Waves and Optics
-row	250	90	sci_phys.c:2429 x_formula.c:5129	Mechanics
+row	250	90	sci_phys.c:2429 x_formula.c:5582	Mechanics
 row	250	85	sci_phys.c:2429	Materials
 row	250	100	sci_phys.c:2429	Electricity
 row	250	178	sci_phys.c:2430	Circular Motion, SHM
@@ -8055,7 +8055,7 @@ row	250	218	x_eqx.c:492	question says A and B are
 row	250	81	x_eqx.c:492 x_eqx.c:1548 x_eqx_stats.h:15	Not given
 row	250	216	x_eqx.c:493	P(A'\xe6\xc4B'): neither A nor B
 row	250	239	x_eqx.c:494	P(B)P(A): 2 when P(B)=2P(A)
-row	250	174	x_eqx.c:495 x_eqx.c:495 x_formula.c:5130	Normal Distribution
+row	250	174	x_eqx.c:495 x_eqx.c:495 x_formula.c:5583	Normal Distribution
 row	250	76	x_eqx.c:496	Mean \xe6K=
 row	250	454	x_eqx.c:498	From, To: P(From<X<To)\n(one empty: no end that way)
 row	250	134	x_eqx.c:498 x_eqx.c:499 x_eqx.c:1079 +9	(empty: no end)
@@ -9769,9 +9769,9 @@ row	250	49	x_formula.c:190 x_formula.c:214	rad/s
 row	250	65	x_formula.c:230 x_formula.c:259 x_formula.c:262 +1	\xe5Q term
 row	250	65	x_formula.c:231	\xe5Q from
 row	250	53	x_formula.c:247	r from
-row	250	104	x_formula.c:259 x_formula.c:262 x_formula.c:4011	First term a
-row	250	110	x_formula.c:259 x_formula.c:4011 x_formula.c:4011	Difference d
-row	250	94	x_formula.c:259 x_formula.c:262 x_formula.c:3915 +3	nth term: n
+row	250	104	x_formula.c:259 x_formula.c:262 x_formula.c:4014	First term a
+row	250	110	x_formula.c:259 x_formula.c:4014 x_formula.c:4014	Difference d
+row	250	94	x_formula.c:259 x_formula.c:262 x_formula.c:3918 +3	nth term: n
 row	250	66	x_formula.c:259 x_formula.c:262	Sum S\xe5\xde
 row	250	87	x_formula.c:259	Sum S\xe5\xde: n
 row	250	60	x_formula.c:262	Ratio r
@@ -9879,7 +9879,7 @@ row	250	168	x_formula.c:2204	Not arithmetic: the
 row	250	224	x_formula.c:2204	differences are not equal
 row	250	175	x_formula.c:2301	First past %s: n=%s
 row	250	444	x_formula.c:2302	%s %s=%s, %s %s=%s, so the first past %s is n=%s
-row	250	41	x_formula.c:2302	Term
+row	250	41	x_formula.c:2302 x_formula.c:4834	Term
 row	250	275	x_formula.c:2311	Term %s=%s, term %s=%s: n=%s
 row	250	126	x_formula.c:2526	[OK]: less than
 row	250	237	x_formula.c:2526	[OK]: greater than, exceeds
@@ -9892,7 +9892,7 @@ row	250	91	x_formula.c:3112	the centre
 row	250	138	x_formula.c:3114	: one revolution
 row	250	105	x_formula.c:3146	Diagram: %s
 row	250	69	x_formula.c:3172 x_freebody.c:2397	Diagram
-row	250	128	x_formula.c:3197 x_formula.c:5137	Formula Solver
+row	250	128	x_formula.c:3197 x_formula.c:5590	Formula Solver
 row	250	111	x_formula.c:3230	First terms: 
 row	250	136	x_formula.c:3298	Inverse normal:
 row	250	115	x_formula.c:3303 x_formula.c:3325	Standardise:
@@ -9900,95 +9900,146 @@ row	250	85	x_formula.c:3334	Subtract:
 row	250	223	x_formula.c:3362	r is not between -1 and 1,
 row	250	278	x_formula.c:3362	-1<r<1, so the series converges
 row	250	289	x_formula.c:3367	so it diverges: no sum to infinity
-row	250	114	x_formula.c:3402	The nth term:
+row	250	114	x_formula.c:3402 x_formula.c:5040 x_formula.c:5053 +2	The nth term:
 row	250	45	x_formula.c:3407	n log 
 row	250	83	x_formula.c:3407	(n-1) log 
 row	250	49	x_formula.c:3407	 = log 
-row	250	88	x_formula.c:3407	Take logs:
-row	250	143	x_formula.c:3510	must be 0 to 90\x9c
-row	250	243	x_formula.c:3511	must be between 0 and 180\x9c
-row	250	142	x_formula.c:3511	must be 0 to 2\xe6O
-row	250	155	x_formula.c:3511	must be 0 to 180\x9c
-row	250	122	x_formula.c:3537	The equations
-row	250	133	x_formula.c:3544	The statements
-row	250	89	x_formula.c:3551	no %s fits
-row	250	90	x_formula.c:3570	%s; check 
-row	250	145	x_formula.c:3575	Needs %s: check 
-row	250	54	x_formula.c:3578 x_formula.c:3580	Check 
-row	250	99	x_formula.c:3743	 for every n
-row	250	143	x_formula.c:3743	 (+ and - in turn)
-row	250	96	x_formula.c:3801 x_formula.c:3835	No %s fits:
-row	250	85	x_formula.c:3828	Every %s:
-row	250	95	x_formula.c:3831	%s exactly
-row	250	145	x_formula.c:3856	%s=\x060\x9c (\x061 rad)
-row	250	47	x_formula.c:3876	+%dd
-row	250	67	x_formula.c:3911 x_formula.c:4352 x_formula.c:4599	Sum S: n
-row	250	234	x_formula.c:3916 x_formula.c:4298	nth term: n: a whole number
-row	250	207	x_formula.c:3917 x_formula.c:4299	Sum S: n: a whole number
-row	250	114	x_formula.c:3923 x_formula.c:4343 x_formula.c:4606	Check a and d
-row	250	220	x_formula.c:3961	The term and the sum give
-row	250	157	x_formula.c:3961 x_formula.c:4453 x_formula.c:4672	the same equation
-row	250	178	x_formula.c:3962	The term and the sum
-row	250	157	x_formula.c:3962	don't fit together
-row	250	70	x_formula.c:3967	%dd=\x060
-row	250	204	x_formula.c:3975	First term a doesn't fit
-row	250	177	x_formula.c:3975 x_formula.c:3975	the term and the sum
-row	250	210	x_formula.c:3975	Difference d doesn't fit
-row	250	173	x_formula.c:3999 x_formula.c:4409 x_formula.c:4415	nth term doesn't fit
-row	250	60	x_formula.c:3999 x_formula.c:3999	a and d
-row	250	146	x_formula.c:3999 x_formula.c:4369	Sum S doesn't fit
-row	250	141	x_formula.c:4005 x_formula.c:4005	Fill in nth term=
-row	250	91	x_formula.c:4005	and Sum S=
-row	250	114	x_formula.c:4005	Fill in Sum S=
-row	250	139	x_formula.c:4011	First term a and
-row	250	181	x_formula.c:4015 x_formula.c:4027	Check the 2nd series
-row	250	270	x_formula.c:4107	n: two different whole numbers
-row	250	172	x_formula.c:4128 x_formula.c:4134 x_formula.c:4142	Check the two terms
-row	250	156	x_formula.c:4129	r to an even power
-row	250	152	x_formula.c:4129	is never negative
-row	250	133	x_formula.c:4166	Sum from n=%d:
-row	250	116	x_formula.c:4295	Not available
-row	250	190	x_formula.c:4295	A \xe5Q with a 2nd series
-row	250	189	x_formula.c:4295	4u2 with a 2nd series
-row	250	178	x_formula.c:4296	The \xe5Q gives a and d:
-row	250	91	x_formula.c:4296	clear them
-row	250	157	x_formula.c:4315	No r in the \xe5Q term
-row	250	167	x_formula.c:4315	Type r with ALPHA 6
-row	250	131	x_formula.c:4323	%s is less than
-row	250	122	x_formula.c:4325	Sum S: n is not
-row	250	172	x_formula.c:4325	the number of terms
-row	250	102	x_formula.c:4330	has %s in it
-row	250	128	x_formula.c:4330 x_solve.c:4772	Not arithmetic
-row	250	200	x_formula.c:4333	Two unknown constants
-row	250	100	x_formula.c:4356 x_formula.c:4618	Check Sum S
-row	250	90	x_formula.c:4369 x_formula.c:4409 x_formula.c:4415	the series
-row	250	127	x_formula.c:4398 x_formula.c:4413 x_formula.c:4618	Check nth term
-row	250	98	x_formula.c:4429	To find %s:
-row	250	96	x_formula.c:4439 x_formula.c:4663 x_solve_stats.h:185 +11	Can't Solve
-row	250	148	x_formula.c:4439	The facts are not
-row	250	177	x_formula.c:4439	linear in the letters
-row	250	174	x_formula.c:4444	The facts don't give
-row	250	87	x_formula.c:4444	the letter
-row	250	162	x_formula.c:4446 x_formula.c:4454 x_formula.c:4679	The facts don't fit
-row	250	159	x_formula.c:4453 x_formula.c:4672	The two facts give
-row	250	230	x_formula.c:4594	nth term: n: whole numbers
-row	250	203	x_formula.c:4594	Sum S: n: whole numbers
-row	250	121	x_formula.c:4598	Up to 8 values
-row	250	164	x_formula.c:4645	Fill in nth term= or
-row	250	56	x_formula.c:4645	Sum S=
-row	250	170	x_formula.c:4663	None of the facts is
-row	250	140	x_formula.c:4663	linear in a and d
-row	250	114	x_formula.c:4700	No a and d fit
-row	250	91	x_formula.c:4700	every fact
-row	250	116	x_formula.c:5040	%s: less than
-row	250	227	x_formula.c:5041	%s: greater than, exceeds
-row	250	39	x_formula.c:5130	Pure
-row	250	161	x_formula.c:5130	Further Mechanics
-row	250	235	x_formula.c:5132	Formula Solver > Mechanics
-row	250	203	x_formula.c:5132	Formula Solver > Normal
-row	250	184	x_formula.c:5132	Formula Solver > Pure
-row	250	212	x_formula.c:5132	Formula Solver > Further
-row	250	84	x_formula.c:5143 x_freebody.c:1770 x_freebody.c:2236 +2	Free Body
+row	250	88	x_formula.c:3407 x_formula.c:5044	Take logs:
+row	250	143	x_formula.c:3513	must be 0 to 90\x9c
+row	250	243	x_formula.c:3514	must be between 0 and 180\x9c
+row	250	142	x_formula.c:3514	must be 0 to 2\xe6O
+row	250	155	x_formula.c:3514	must be 0 to 180\x9c
+row	250	122	x_formula.c:3540	The equations
+row	250	133	x_formula.c:3547	The statements
+row	250	89	x_formula.c:3554	no %s fits
+row	250	90	x_formula.c:3573	%s; check 
+row	250	145	x_formula.c:3578	Needs %s: check 
+row	250	54	x_formula.c:3581 x_formula.c:3583	Check 
+row	250	99	x_formula.c:3746	 for every n
+row	250	143	x_formula.c:3746	 (+ and - in turn)
+row	250	96	x_formula.c:3804 x_formula.c:3838	No %s fits:
+row	250	85	x_formula.c:3831	Every %s:
+row	250	95	x_formula.c:3834	%s exactly
+row	250	145	x_formula.c:3859	%s=\x060\x9c (\x061 rad)
+row	250	47	x_formula.c:3879	+%dd
+row	250	67	x_formula.c:3914 x_formula.c:4355 x_formula.c:4602	Sum S: n
+row	250	234	x_formula.c:3919 x_formula.c:4301	nth term: n: a whole number
+row	250	207	x_formula.c:3920 x_formula.c:4302	Sum S: n: a whole number
+row	250	114	x_formula.c:3926 x_formula.c:4346 x_formula.c:4609	Check a and d
+row	250	220	x_formula.c:3964	The term and the sum give
+row	250	157	x_formula.c:3964 x_formula.c:4456 x_formula.c:4675	the same equation
+row	250	178	x_formula.c:3965	The term and the sum
+row	250	157	x_formula.c:3965	don't fit together
+row	250	70	x_formula.c:3970	%dd=\x060
+row	250	204	x_formula.c:3978	First term a doesn't fit
+row	250	177	x_formula.c:3978 x_formula.c:3978	the term and the sum
+row	250	210	x_formula.c:3978	Difference d doesn't fit
+row	250	173	x_formula.c:4002 x_formula.c:4412 x_formula.c:4418	nth term doesn't fit
+row	250	60	x_formula.c:4002 x_formula.c:4002	a and d
+row	250	146	x_formula.c:4002 x_formula.c:4372	Sum S doesn't fit
+row	250	141	x_formula.c:4008 x_formula.c:4008	Fill in nth term=
+row	250	91	x_formula.c:4008	and Sum S=
+row	250	114	x_formula.c:4008	Fill in Sum S=
+row	250	139	x_formula.c:4014	First term a and
+row	250	181	x_formula.c:4018 x_formula.c:4030	Check the 2nd series
+row	250	270	x_formula.c:4110	n: two different whole numbers
+row	250	172	x_formula.c:4131 x_formula.c:4137 x_formula.c:4145	Check the two terms
+row	250	156	x_formula.c:4132	r to an even power
+row	250	152	x_formula.c:4132	is never negative
+row	250	133	x_formula.c:4169	Sum from n=%d:
+row	250	116	x_formula.c:4298	Not available
+row	250	190	x_formula.c:4298	A \xe5Q with a 2nd series
+row	250	189	x_formula.c:4298	4u2 with a 2nd series
+row	250	178	x_formula.c:4299	The \xe5Q gives a and d:
+row	250	91	x_formula.c:4299	clear them
+row	250	157	x_formula.c:4318	No r in the \xe5Q term
+row	250	167	x_formula.c:4318	Type r with ALPHA 6
+row	250	131	x_formula.c:4326	%s is less than
+row	250	122	x_formula.c:4328	Sum S: n is not
+row	250	172	x_formula.c:4328	the number of terms
+row	250	102	x_formula.c:4333	has %s in it
+row	250	128	x_formula.c:4333 x_solve.c:4772	Not arithmetic
+row	250	200	x_formula.c:4336	Two unknown constants
+row	250	100	x_formula.c:4359 x_formula.c:4621	Check Sum S
+row	250	90	x_formula.c:4372 x_formula.c:4412 x_formula.c:4418	the series
+row	250	127	x_formula.c:4401 x_formula.c:4416 x_formula.c:4621	Check nth term
+row	250	98	x_formula.c:4432	To find %s:
+row	250	96	x_formula.c:4442 x_formula.c:4666 x_solve_stats.h:185 +11	Can't Solve
+row	250	148	x_formula.c:4442	The facts are not
+row	250	177	x_formula.c:4442	linear in the letters
+row	250	174	x_formula.c:4447	The facts don't give
+row	250	87	x_formula.c:4447	the letter
+row	250	162	x_formula.c:4449 x_formula.c:4457 x_formula.c:4682	The facts don't fit
+row	250	159	x_formula.c:4456 x_formula.c:4675	The two facts give
+row	250	230	x_formula.c:4597	nth term: n: whole numbers
+row	250	203	x_formula.c:4597	Sum S: n: whole numbers
+row	250	121	x_formula.c:4601	Up to 8 values
+row	250	164	x_formula.c:4648	Fill in nth term= or
+row	250	56	x_formula.c:4648	Sum S=
+row	250	170	x_formula.c:4666	None of the facts is
+row	250	140	x_formula.c:4666	linear in a and d
+row	250	114	x_formula.c:4703	No a and d fit
+row	250	91	x_formula.c:4703	every fact
+row	250	235	x_formula.c:4763	%sr=%s: no sum to infinity
+row	250	137	x_formula.c:4774	a/(1-r) is not 0
+row	250	94	x_formula.c:4774	Check a, S\x7fS
+row	250	103	x_formula.c:4794 x_formula.c:4798 x_formula.c:4806	Every n fits
+row	250	245	x_formula.c:4794 x_formula.c:4795	a=0: every term and sum is 0
+row	250	64	x_formula.c:4795	Check a
+row	250	284	x_formula.c:4798 x_formula.c:4800	r=0: every term after term 1 is 0
+row	250	163	x_formula.c:4799	r=0: every sum is a
+row	250	100	x_formula.c:4799	Check Sum n
+row	250	163	x_formula.c:4800	Every n from 2 fits
+row	250	250	x_formula.c:4801	r=0: term 1=%s, the others 0
+row	250	83	x_formula.c:4802	Check a, r
+row	250	186	x_formula.c:4805 x_formula.c:4806	r=1: every term is %s
+row	250	148	x_formula.c:4805	Check a, r, Term n
+row	250	202	x_formula.c:4811	Sum %s=%s, sum %s=%s
+row	250	216	x_formula.c:4812 x_formula.c:4849	No whole n gives this sum
+row	250	252	x_formula.c:4818	Every odd n fits: 1, 3, 5, ...
+row	250	260	x_formula.c:4818	Every even n fits: 2, 4, 6, ...
+row	250	163	x_formula.c:4819	No n gives this sum
+row	250	171	x_formula.c:4819	No n gives this term
+row	250	170	x_formula.c:4824	ar\xe5\xde\xe5\xcb\xe5\xc1 is never 0
+row	250	109	x_formula.c:4824	Check Term n
+row	250	178	x_formula.c:4825	The sums tend to %s,
+row	250	208	x_formula.c:4825	but no sum is equal to it
+row	250	173	x_formula.c:4837	Term %s=%s, not %s
+row	250	135	x_formula.c:4838	Check the signs
+row	250	224	x_formula.c:4849	No whole n gives this term
+row	250	118	x_formula.c:5022 x_formula.c:5023	Term u, sum S:
+row	250	201	x_formula.c:5028	r=1, so every term is a:
+row	250	240	x_formula.c:5033	r=0, so only term 1 is not 0:
+row	250	88	x_formula.c:5043	The sizes:
+row	250	137	x_formula.c:5047	 is negative, so 
+row	250	136	x_formula.c:5047	 is positive, so 
+row	250	69	x_formula.c:5047	 is odd: 
+row	250	77	x_formula.c:5047	 is even: 
+row	250	40	x_formula.c:5048	 fits
+row	250	79	x_formula.c:5048	The sign:
+row	250	60	x_formula.c:5074	, sum = 
+row	250	62	x_formula.c:5078	Term u:
+row	250	82	x_formula.c:5082	, term n = 
+row	250	103	x_formula.c:5082	By numbers:
+row	250	101	x_formula.c:5084	: it fits too
+row	250	180	x_formula.c:5084	If r=1, the sum is na:
+row	250	206	x_formula.c:5096	By numbers, for -1<r<1:
+row	250	226	x_formula.c:5174	No r between -1 and 1 fits
+row	250	150	x_formula.c:5174	Check n, Sum n, S\x7fS
+row	250	159	x_formula.c:5174	Check n, Term n, S\x7fS
+row	250	243	x_formula.c:5185	r=1: every term is a, sum=na
+row	250	84	x_formula.c:5185	Check a, n
+row	250	177	x_formula.c:5297	No r fits every value
+row	250	224	x_formula.c:5297	(r=1 only if the sum is na)
+row	250	116	x_formula.c:5493	%s: less than
+row	250	227	x_formula.c:5494	%s: greater than, exceeds
+row	250	39	x_formula.c:5583	Pure
+row	250	161	x_formula.c:5583	Further Mechanics
+row	250	235	x_formula.c:5585	Formula Solver > Mechanics
+row	250	203	x_formula.c:5585	Formula Solver > Normal
+row	250	184	x_formula.c:5585	Formula Solver > Pure
+row	250	212	x_formula.c:5585	Formula Solver > Further
+row	250	84	x_formula.c:5596 x_freebody.c:1770 x_freebody.c:2236 +2	Free Body
 row	250	59	x_freebody.c:301 x_mech.c:277 x_mech.c:304	cos %s
 row	250	57	x_freebody.c:302 x_mech.c:276 x_mech.c:303	sin %s
 row	250	61	x_freebody.c:685	Body 2 
@@ -11239,7 +11290,7 @@ search words	-	136	x_eqx.c:1007	expected typed
 search words	-	157	x_eqx.c:1012	that value or more
 search words	-	130	x_eqx.c:1012	that value only
 search words	-	132	x_eqx.c:1053	separate items
-search words	-	125	x_eqx.c:1060 x_formula.c:4319	whole numbers
+search words	-	125	x_eqx.c:1060 x_formula.c:4322	whole numbers
 search words	-	139	x_eqx.c:1119	exactly this try
 search words	-	99	x_eqx.c:1124	smaller one
 search words	-	89	x_eqx.c:1124	larger one
@@ -11266,13 +11317,13 @@ search words	-	144	x_eqx.c:1534 x_eqx.c:1548	on a bearing of p
 search words	-	125	x_eqx.c:4407	has an inverse
 search words	-	115	x_eqx_stats.h:75	tens of hours
 search words	-	73	x_formula.c:259 x_formula.c:262	nth term
-search words	-	108	x_formula.c:259 x_formula.c:3914	2nd series a
-search words	-	109	x_formula.c:259 x_formula.c:3914	2nd series d
+search words	-	108	x_formula.c:259 x_formula.c:3917	2nd series a
+search words	-	109	x_formula.c:259 x_formula.c:3917	2nd series d
 search words	-	54	x_formula.c:262 x_formula.c:273	n from
 search words	-	44	x_formula.c:445	u min
-search words	-	150	x_formula.c:3510	must be 0 or more
-search words	-	209	x_formula.c:3511	must be between 0 and 1
-search words	-	121	x_formula.c:3511	must be 0 to 1
+search words	-	150	x_formula.c:3513	must be 0 or more
+search words	-	209	x_formula.c:3514	must be between 0 and 1
+search words	-	121	x_formula.c:3514	must be 0 to 1
 search words	-	88	x_mech.c:1622	velocity v
 search words	-	127	x_mech.c:1622	acceleration a
 small print	-	44	mytheme.c:266	Title

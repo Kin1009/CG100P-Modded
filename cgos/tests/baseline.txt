@@ -168,7 +168,7 @@ edxmechtest 132 132
 scitest 8277 8277
 edxalgebratest 98 98
 edxcalctest 60 60
-edxfix3test 56 56
+edxfix3test 74 74
 latetest 879 879
 v110fmpuretest 154 154
 v110fmstatstest 164 164
@@ -180,3 +180,4 @@ wronganstest 137 137
 edxsearchtest 1376 1376
 edxfix2test 165 165
 solveidtest 88 88
+seriestest 371 371
