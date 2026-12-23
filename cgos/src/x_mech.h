@@ -7,7 +7,7 @@
 
 static bool has_g(cx e) { return e && !c_free_of(e, GS); }
 /* v as a small fraction or a root of one (cos 60, sin 45, sin(tan^-1(3/4))), else its decimal */
-static cx nice(double v)
+static cx nicen(double v)
 {
     for(int q = 1; q <= 50; q++) if(fabs(v * q - round(v * q)) < 1e-10 * q) return c_rat((int64_t)llround(v * q), q);
     double w = v * v * 4;
@@ -23,7 +23,7 @@ static cx mfld(A, int i, bool *ok)
     if(!*ok || cas_has_letter(e) || c_rational(e, &p, &q)) return e;
     double v;
     if(!value_of(a[i], &v, i, "A number")) { *ok = false; return 0; }
-    return nice(v);
+    return nicen(v);
 }
 /* sin or cos of an angle in degrees (a letter stays) */
 static cx trd(int f, cx th)
@@ -32,7 +32,7 @@ static cx trd(int f, cx th)
     double d = cas_eval(th, NULL);
     if(!isfinite(d)) return c_fn(f, th);
     d *= 3.14159265358979323846 / 180;
-    return nice(f == F_COS ? cos(d) : sin(d));
+    return nicen(f == F_COS ? cos(d) : sin(d));
 }
 /* the CAS's fractions on a text row: (8)÷(5) as 1.6, (4u²)÷(g) as 4u²÷g */
 static void tidy_div(char *s, bool dec)
@@ -378,7 +378,7 @@ static bool t_connect(A, uint8_t const *ch)
     if(!isfinite(dec) || !(dec > 0)) return fail("Math ERROR", "Nothing slows it down: give its resistance or " MU, k == 2 && set == 2 ? F2 : MF);
     char st[40];
     num(dec, 5, st, sizeof st);
-    if(set == 2) sy("Behind, m" S2 ": " MMN "%s=%sa", mt(nice(F)), mt(nice(M)));
+    if(set == 2) sy("Behind, m" S2 ": " MMN "%s=%sa", mt(nicen(F)), mt(nicen(M)));
     else if(set == 0) sy("Rising, m" S2 ": only its weight: a=" MMN "g");
     else if(set == 1) sy("On the table: " MMN MU "m" S1 "g=m" S1 "a");
     else sy("On the slope: " MMN MU "R" MMN "m" S1 "g sin %s" DEG "=m" S1 "a", sa);
@@ -712,8 +712,8 @@ static bool t_moments(A, uint8_t const *ch)
     if(isfinite(L) && isfinite(w) && isfinite(r2)) {
         if(fabs(L - was_l) < 1e-9 && fabs(w - was_w) < 1e-6 * w && fabs(r2 - was_r) > 1e-6) {
             char x[40], y[40];
-            snprintf(x, sizeof x, "%s%s", mt(nice(ing ? was_r / g0 : was_r)), ing ? "g" : "");
-            snprintf(y, sizeof y, "%s%s", mt(nice(ing ? r2 / g0 : r2)), ing ? "g" : "");
+            snprintf(x, sizeof x, "%s%s", mt(nicen(ing ? was_r / g0 : was_r)), ing ? "g" : "");
+            snprintf(y, sizeof y, "%s%s", mt(nicen(ing ? r2 / g0 : r2)), ing ? "g" : "");
             sy("Before, R" S2 " was %s N. Now it is %s N: it has changed, it is %s", x, y, r2 < was_r ? "smaller" : "larger");
             an("R" S2 " was %s: changed", x);
         }
@@ -890,8 +890,8 @@ static bool t_projectile(A)
         if(!a[1][0]) return fail("Missing Value", THETA ": the angle above the horizontal", 1);
         if(!value_of(a[0], &U, 0, "A number") || !value_of(a[1], &th, 1, "A number")) return false;
         ux = U * cos(th * 3.14159265358979323846 / 180); uy = U * sin(th * 3.14159265358979323846 / 180);
-        sy("Across: %s cos %s" DEG " = %s m/s all the way", gg(U), gg(th), mt(nice(ux)));
-        sy("Up: %s sin %s" DEG " = %s m/s at the start", gg(U), gg(th), mt(nice(uy)));
+        sy("Across: %s cos %s" DEG " = %s m/s all the way", gg(U), gg(th), mt(nicen(ux)));
+        sy("Up: %s sin %s" DEG " = %s m/s at the start", gg(U), gg(th), mt(nicen(uy)));
     }
     double t = NAN, R = NAN;
     next_part();

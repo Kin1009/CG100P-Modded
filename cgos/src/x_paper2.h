@@ -202,7 +202,7 @@ static int fn_domain(con_t const *C, int nc, double L, double H, int lc, itv_t *
 /* an end as the question writes it: 5, 7/2, root 3 */
 static char const *endt(double v)
 {
-    for(int q = 1; q <= 12; q++) if(fabs(v * q - round(v * q)) < 1e-6 * q) return mt(nice(round(v * q) / q));
+    for(int q = 1; q <= 12; q++) if(fabs(v * q - round(v * q)) < 1e-6 * q) return mt(nicen(round(v * q) / q));
     double w = v * v;
     static char b[4][24]; static int k;
     if(fabs(w - round(w)) < 1e-6 && w < 1000) { k = (k + 1) & 3; snprintf(b[k], sizeof b[k], "%s" ROOT "%d", v < 0 ? MMN : "", (int)round(w)); return b[k]; }
@@ -377,8 +377,8 @@ static bool t_func(A, uint8_t const *ch)
             int n0 = nc;
             nc = fn_cons(f, C, nc, 12);
             for(int i = n0; i < nc; i++) C[i].e = cas_subst(C[i].e, S_X, g);
-            if(isfinite(L) && nc < 12) { C[nc].e = c_sub(g, nice(L)); C[nc++].k = '+'; L = -INFINITY; }
-            if(isfinite(H) && nc < 12) { C[nc].e = c_sub(nice(H), g); C[nc++].k = '+'; H = INFINITY; }
+            if(isfinite(L) && nc < 12) { C[nc].e = c_sub(g, nicen(L)); C[nc++].k = '+'; L = -INFINITY; }
+            if(isfinite(H) && nc < 12) { C[nc].e = c_sub(nicen(H), g); C[nc++].k = '+'; H = INFINITY; }
         }
         else nc = fn_cons(f, C, nc, 12);
     }
@@ -782,11 +782,11 @@ static bool t_proof(A, uint8_t const *ch)
             double v = cas_eval(e, sv), qv = q ? cas_eval(q, sv) : 0;
             if(!isfinite(v) || !isfinite(qv) || rel_true(v, is, qv)) continue;
             if(nl > 1) sy("Try %s=%s, %s=%s", lname(L[0]), gg(x0), lname(L[1]), gg(x1)); else sy("Try %s=%s", lname(L[0]), gg(x0));
-            cx r = cas_subst_raw(e, L[0], nice(x0));
-            if(nl > 1) r = cas_subst_raw(r, L[1], nice(x1));
-            fw(R0 " = " R1, e, nice(v));
+            cx r = cas_subst_raw(e, L[0], nicen(x0));
+            if(nl > 1) r = cas_subst_raw(r, L[1], nicen(x1));
+            fw(R0 " = " R1, e, nicen(v));
             (void)r;
-            if(is >= IS_MULT) sy("%s is not %s %s, so the statement is false", mt(nice(v)), is_txt[is], mt(q ? nice(qv) : 0)); else sy("%s is not %s, so the statement is false", mt(nice(v)), is_txt[is]);
+            if(is >= IS_MULT) sy("%s is not %s %s, so the statement is false", mt(nicen(v)), is_txt[is], mt(q ? nicen(qv) : 0)); else sy("%s is not %s, so the statement is false", mt(nicen(v)), is_txt[is]);
             if(is == IS_MULT || is <= IS_ODD) {}
             if(nl > 1) an("%s=%s, %s=%s", lname(L[0]), gg(x0), lname(L[1]), gg(x1)); else an("%s=%s", lname(L[0]), gg(x0));
             return true;
@@ -934,7 +934,7 @@ static bool t_proof(A, uint8_t const *ch)
                 head("Complete the square");
                 fw(up ? R0 " - (" R1 ") = " R2 : R1 " - (" R0 ") = " R2, e, q, cas_subst(tx, s, c_sym(s)));
                 fw("= " R0, cas_subst(cs, S_X, c_sym(s)));
-                sy("A square is never negative, so this is at least %s, which is %s 0", mt(nice(mn)), strict ? "more than" : mn > 1e-12 ? "more than" : "at least");
+                sy("A square is never negative, so this is at least %s, which is %s 0", mt(nicen(mn)), strict ? "more than" : mn > 1e-12 ? "more than" : "at least");
                 snprintf(t, sizeof t, "Hence " R0 " %s " R1 " for all " R2, ys[is]);
                 fw(t, e, q, c_sym(s));
                 an("Proved");
@@ -1618,7 +1618,7 @@ static bool t_logs(A)
     char t[90];
     bool frac = !c_is(dn, 1);
     head(frac ? "Subtract: log A - log B = log(A" DIV "B)" : na > 1 ? "Add: log A + log B = log(AB)" : "One log");
-    cx K = nice(k);
+    cx K = nicen(k);
     snprintf(t, sizeof t, frac ? "%s(\x01" R0 "\x02" R1 "\x03) = " R2 : "%s(" R0 ") = " R2, lg);
     fw(t, up, dn, K);
     head("Undo the log: the base to each side");
@@ -1864,7 +1864,7 @@ static bool t_trans(A)
         if(n == 1 && k > 0 && k != 1 && isfinite(f1) && isfinite(f3) && fabs(e) > 0.1 && fabs(f3 - f1 * pow(3, e)) < 1e-9 * fabs(f3)) {
             next_part();
             head("In the x-direction instead");
-            cx kx = sm(c_pow(v[0], c_neg(c_div(c_int(1), nice(e)))));
+            cx kx = sm(c_pow(v[0], c_neg(c_div(c_int(1), nicen(e)))));
             if(kx && !cas_error) {
                 line("The curve is a power of x, so one stretch does it either way:", false);
                 fw("scale factor " R0 " parallel to the y-axis, or " R1 " parallel to the x-axis", v[0], kx);
