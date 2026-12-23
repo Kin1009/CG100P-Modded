@@ -68,7 +68,8 @@ were never looked at while the rules were written: there it went from 352 to 370
 
 - Stationary Points of a curve with a letter also gives where it meets the axes, for the sketch.
 - Binomial Expansion takes "x²" for "up to the term in x²".
-- Exponential Model takes two points read off the graph of the logs, and writes the line log y=0.5+1.5log x.
+- Exponential Model takes two points read off the graph of the logs, and writes the line log y=0.5+1.5log x. The Edexcel board
+  got the same choice in another job on the same day; after the merge both use one piece of code and one name, Points on the log graph.
 - Variable Acceleration says when s > 0.
 
 ### Typing
@@ -86,6 +87,7 @@ suite. The build from before this job gets 5 of the 30 wrong with the same keys.
 ## 4. Older tests that expect something new
 
 - v110maths1, 2 and 3, v110edexcel, v110fmstats: fewer or one more DOWN, because idle rows are passed over.
+- ux7: two frames of a trig graph in degrees recorded again, on the new first window. Their words are checked as before.
 - v110search: "hypothesis test" lists Binomial Hypothesis Test first.
 - v1solve, v1solve2: the words of the changed notes.
 - v101index: two frames recorded again (the search for a test on a mean, and for a substitution).
@@ -106,6 +108,10 @@ Nothing was seen in the Edexcel, GCSE or science parts that needs a fix. The fil
 small additions only.
 
 ## 7. Notes and files
+
+- Size: CGOS.g3a is 3,629,800 bytes, 3,352 under the 3,633,152 limit and about 14 KB more than main. **The next job that adds
+  anything will have to make room first.**
+- Found while merging: a curve carried from the part before came back after AC had cleared it. It now follows the last thing typed.
 
 - No inbox notes came in during the job.
 - Keys, screens in words and marks for every part: the maintainer's private folder, critiques/v200aqamaths (first, after, fresh), and
