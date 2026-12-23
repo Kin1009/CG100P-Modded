@@ -1057,7 +1057,7 @@ static bool t_proof(A, uint8_t const *ch)
                 snprintf(t + strlen(t), sizeof t - strlen(t), r ? "%s%dk+%d" : "%s%dk", all ? " or " : "", D, r);
                 all++;
             }
-            bool some = cases <= 12 && all < D && D > 2;
+            bool some = cases <= 12 && all < D && D > 2 && strlen(t) < sizeof t - 1;      /* (full: nine or more by 11 or 12, never a list cut short) */
             if(some) sy("So it is always %s, k an integer", t);
             if(contra) {                            /* EDXFIX2: "the statement is false" was read as the question's */
                 sy("So it is not always %s%s: it depends on %s", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "", lname(L[0]));
