@@ -76,6 +76,8 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
                 v = {}
                 for a, b in values(c[1]):       # (the field that sciplay takes)
                     at = [i for i, x in enumerate(f['f']) if x['name'] == a] or [i for i, x in enumerate(f['f']) if x['name'].startswith(a)]
+                    o = f['f'][at[0]]['opts']
+                    if o and b[0] == '#': b = ([w for w in o if w.startswith(b[1:])] or [o[int(b[1:]) - 1]])[0]     # (the key typed on it)
                     v[at[0]] = b
                 for i in seen:
                     o = f['f'][i]['opts']

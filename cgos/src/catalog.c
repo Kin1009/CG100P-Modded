@@ -2459,6 +2459,16 @@ static char const *const solve_keys[XS_N] = {
     [XS_HCURVE] = "histogram curve model area limitation frequency polygon constant",
     [XS_STAGES] = "speed velocity time graph stages accelerates decelerates constant speed deceleration distance race journey",
     [XS_VLINE] = "vector vectors point line parallel extended produced segment lies",
+    /* EDXALG */
+    [XS_IMAGE] = "transformation transformations image point coordinates lies curve maps mapped sketch",
+    [XS_FUNC] = "function functions composite inverse domain range fg gf",
+    [XS_FIT] = "model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable",
+    [XS_CROSS] = "range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation",
+    [XS_TERMS] = "geometric arithmetic sequence series terms k common ratio difference sum infinity converges",
+    [XS_RECUR] = "recurrence relation sequence next term periodic k u defined",
+    [XS_LOGS] = "logs log logarithm logarithms laws terms base simplify",
+    [XS_PROOF] = "prove proof contradiction even odd irrational primes infinitely integers",
+    [XS_WAVE] = "sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight",
 };
 static int solve_score1(int t, char const *q)
 {
