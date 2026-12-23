@@ -1796,6 +1796,7 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
             if(it->code == 0xE5C2 && i + 1 < e->n && e->it[i + 1].kind == IT_CHAR && ((e->it[i + 1].code >= '0' && e->it[i + 1].code <= '9') || e->it[i + 1].code == '.')) s = "^(2)";
             if(m2_frac_mark && it->code == 0xE5C2) s = "^(+2)";     /* V110KEYS: a one-line field: before the ^ to its left (sheet_calc.c) */
             if(m2_frac_mark && it->code == 0xE5CA) s = "^(+-1)";
+            if(m2_frac_mark && it->code == TOK_FEXP) s = "`e(";
             if(s) n = put(out, n, size, s);
             else if(it->code < 0x80) { char t[2] = { (char)it->code, 0 }; n = put(out, n, size, t); }
             else n = put(out, n, size, "?");

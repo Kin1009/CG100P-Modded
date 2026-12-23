@@ -1245,8 +1245,8 @@ reason	wraps	270	matrix.c:828	A matrix is stored in Mat or Vct
 reason	wraps	235	matrix.c:835	A stored entry must be real
 reason	wraps	434	matrix.c:840	Only a matrix or vector can be stored in Mat or Vct
 reason	wraps	245	matrix.c:844	A stored matrix must be real
-reason	wraps	448	sheet_calc.c:447	A Cell function takes a range of cells, such as A1:A5
-reason	wraps	235	sheet_calc.c:468 sheet_calc.c:474 sheet_calc.c:489	The range holds no numbers
+reason	wraps	448	sheet_calc.c:526	A Cell function takes a range of cells, such as A1:A5
+reason	wraps	235	sheet_calc.c:547 sheet_calc.c:553 sheet_calc.c:568	The range holds no numbers
 reason	wraps	532	stattests.c:393	A value is out of range: check n, x, the s.d., p0, df or C-Level
 reason	wraps	458	stattests.c:395	The lists (or the matrix) are not the sizes this needs
 reason	wraps	459	stattests.c:397	The data give no answer: too few values, or no spread
@@ -2492,7 +2492,7 @@ row	250	160	settings.c:750	Geometry Settings
 row	250	154	settings.c:751	Prob Sim Settings
 row	250	144	settings.c:821	System > CG100+
 row	250	295	settings.c:977	0123456789NormFixSc/Ea+bI<Tt
-row	250	82	sheet_calc.c:633	%sd\xbb%sd
+row	250	82	sheet_calc.c:712	%sd\xbb%sd
 row	250	100	solver.c:325	Lft-Rgt=0: 
 row	250	164	solver.c:344	Root found: %s=%s
 row	250	198	solver.c:349	Check: Lft=%s, Rgt=%s
