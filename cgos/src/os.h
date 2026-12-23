@@ -251,6 +251,7 @@ extern bool volatile work_in_giac;     /* giac works: the tick turns the icon, n
 void work_tick(void);
 void work_icon_now(void);       /* the icon now, not after WORK_SHOW_MS (a panel that says it takes long) */
 void work_begin(void);
+void work_icon_own(void);       /* after work_begin: the app turns the icon itself, with its frames (busy_draw) */
 bool work_look(void);
 int work_end(void);
 void work_break(int how, void (*behind)(void));

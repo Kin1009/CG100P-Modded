@@ -4584,7 +4584,20 @@ done:
 }
 
 /* NOV3FIX1: ap_m_only: the sum's n given alone: no nth term, no S=n/2(a+l) line */
+static bool execute_now(void);
+/* V200STOP: AC stops it: "Break" over the form, as it was before */
 static bool execute(void)
+{
+    int at = line;
+    work_begin();
+    bool ok = execute_now();
+    int how = work_end();
+    if(!how) return ok;
+    line = at;
+    work_break(how, draw_form);
+    return false;
+}
+static bool execute_now(void)
 {
     int n, rc;
     xf_why_eq = -1;

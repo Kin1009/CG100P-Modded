@@ -634,9 +634,11 @@ static void simulate(int n, bool again)
     }
     int done = 0, start = ntrial;
     bool anim = set_get(SI_ANIM) && n > 0 && !none_left();
+    work_begin();                   /* V200STOP */
+    work_icon_own();
     run_start(again);
     run_view = run_busy = true;
-    for(; done < n && !none_left(); done++) {
+    for(; done < n && !none_left() && !(done && work_stop()); done++) {
         one_trial(res + per * ntrial);
         PS_LOG(run_act, res + per * ntrial, per);
         ntrial++;
@@ -644,7 +646,8 @@ static void simulate(int n, bool again)
         if(done == 0 && anim) play_anim(res + per * (ntrial - 1));
         run_step(done + 1, n);
     }
-    if(n > 1 && done && PS_WATCH()) PS_WAIT(300);      /* (the last frame stays a while before the Result: measured) */
+    int how = work_end();
+    if(n > 1 && !how && done && PS_WATCH()) PS_WAIT(300);      /* (the last frame stays a while before the Result: measured) */
 #ifndef M2_HOST
     if(anim) keys_update();     /* (a key pressed during the animation does nothing, as on the OS: its press is taken here) */
 #endif
@@ -653,13 +656,15 @@ static void simulate(int n, bool again)
         static uint8_t const every[4] = { 1, 20, 50, 0 };
         int e = every[run_su.refresh & 3];
         shown = start + (e ? done - done % e : 0);
+        if(how) shown = ntrial;     /* (measured: AC: every trial done is in the table) */
     }
     run_view = run_busy = false;
     ttop = ntrial > 5 ? ntrial - 5 : 0;
     /* the bag or the deck is empty (Replacement Off), or 9999 in all: the OS stops there; behind
        its message, the result with this run's count in its box when it drew any (measured) */
     counted = done;
-    if(done < n) popup_message(run_act == A_MARBLE ? "No More Marbles" : "No More Cards", NULL, draw_stopped);
+    if(how) work_break(how, draw_stopped);
+    else if(done < n) popup_message(run_act == A_MARBLE ? "No More Marbles" : "No More Cards", NULL, draw_stopped);
     else if(done < want) popup_message("Too Many Trials", "Max: 9999", draw_stopped);
 }
 
@@ -980,7 +985,10 @@ static bool an_first;
 static void an_at(int ms)
 {
     int d = (int)(an_t0 + (uint32_t)(ms - an_off) - cg_ms());
-    if(d > 0) PS_WAIT(d);
+#ifndef M2_HOST
+    for(; d > 20 && !work_halted(); d = (int)(an_t0 + (uint32_t)(ms - an_off) - cg_ms())) PS_WAIT(20);     /* V200STOP: AC ends it */
+#endif
+    if(d > 0 && !work_halted()) PS_WAIT(d);
 }
 
 /* the animation's panel: a black frame with a shadow right and below, white inside (measured) */

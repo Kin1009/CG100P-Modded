@@ -552,7 +552,9 @@ static char const *enter_list(char const *ascii)
 {
     value_t keep = ev_ans;
     expr_t *out = m2_new(NULL, 0, false);
+    work_begin();                       /* V200STOP */
     int rc = ev_line(ascii, out);
+    if(work_end()) rc = EV_STOP;
     m2_free(out);
     ev_ans = keep;
     value_t v = { 0 };
@@ -2425,6 +2427,7 @@ static void execute(void)
         out_kind = O_GRAPH;
     }
     else {
+        work_begin();                   /* V200STOP */
         if(stype == ST_CALC) { why = calculate(); out_kind = O_CALC; }
         else {
             bool binom = stype == ST_TEST && st_test == SK_BINOM;
@@ -2432,6 +2435,7 @@ static void execute(void)
             if(binom) why = binom_run();
             out_kind = stype == ST_TEST ? O_TEST : O_INTERVAL;
         }
+        if(work_end()) why = "Break";
         if(why) { popup_message(why, NULL, draw_form); return; }
     }
     memory_mark(MEM_STAT | MEM_YSTAT);      /* V1APPS2: Main Memory's STAT and Y=DATA */
@@ -2448,7 +2452,9 @@ static void graph_results(int c)
     c2f = g->f;
     int old = ctype;
     ctype = c;
+    work_begin();
     char const *why = calculate();
+    if(work_end()) why = "Break";
     if(why) { ctype = old; popup_message(why, NULL, draw_graph); return; }
     otop = 0;
     out_kind = O_GRESULT;

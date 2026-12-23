@@ -2435,7 +2435,20 @@ static void error(char const *l1, char const *l2) { eq_error(l1, l2, err_behind 
 static bool run_cmd(char const *cmd);
 
 static bool solve_execute(void);
+static bool execute_now(void);
+/* V200STOP: AC stops it: "Break" over the form, as it was before */
 static bool execute(void)
+{
+    int at = line;
+    work_begin();
+    bool ok = execute_now();
+    int how = work_end();
+    if(!how) return ok;
+    line = at;
+    work_break(how, err_behind ? err_behind : draw_setup);
+    return false;
+}
+static bool execute_now(void)
 {
     static char cmd[2600];
     free_results();

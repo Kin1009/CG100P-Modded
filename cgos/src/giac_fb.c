@@ -31,6 +31,7 @@ bool giac_on(void) { return HAVE_GIAC; }
 #if HAVE_GIAC && !defined(M2_HOST)
 #include <gint/kmalloc.h>
 #include "cg.h"
+#include "os.h"
 __attribute__((used)) volatile uint32_t giac_mem[17] = { 0x474D454D };
 /* V200STOP: giac looks at AC every 100 ms itself: a tap between two looks was lost. The tick's interrupt (keywait.c)
    sees every press and sets giac's own break flags (giac_cg_os.c) */
