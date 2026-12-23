@@ -50,6 +50,8 @@ CASES = [
  c('Two-Way Table', 'Probability=Column 1; given=Row 1', {'P(column 1, given row 1)': '0.6 or 3/5', 'Row 2, column 1': '21', 'Row 2 total': '30'}, '12,,,20;,9;;,,,50', bad='[12,,,20;,40;;,,,50]', miss='[;]'),
  c('Two-Way Table', 'Rows=3; Columns=3', {'Row 3, column 3': '9', 'Row 2 total': '15'}, '1,2,3,;4,5,6,;7,8,,24;,,,45'),
  c('Pairs of Numbers', 'Pick=Two from; Number=10', {'Probability': '0.107 or 3/28', 'Ways in all': '28'}, '1;2;3;4;5;6;7;9', bad='Pick=One; Number=10', miss='Pick=Two from'),
+ c('Pairs of Numbers', 'Pick=Any; Number=10', {'Probability': '0.357 or 5/14'}, '5;5;5;5;3;3;2;1', 'aqa23-3H-26', bad='Pick=Any; Result=More; Number=10'),
+ c('Pairs of Numbers', 'Pick=Two from; Number=10', {'Probability': '0.214 or 3/14'}, '5;5;5;5;3;3;2;1', work=['If more may be, choose Any number']),
  c('Pairs of Numbers', 'Number=10', {'Probability': '0.0714 or 1/14'}, '1,3;2,4;4,5;6,6;8,;8,;9,', 'aqa23-2H-23', work=['(4, 6) (6, 4)']),
  c('Pairs of Numbers', 'Number=7; Games=90', {'Probability': '0.167 or 1/6', 'Expected number': '15'}, '1,1;2,2;3,3;4,4;5,5;6,6'),
  c('Pairs of Numbers', 'Then=Mult; Result=Odd', {'Probability': '0.25 or 1/4'}, '1,1;2,2;3,3;4,4;5,5;6,6'),

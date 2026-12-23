@@ -910,7 +910,7 @@ static bool two_way(void)
 
 static sci_grid_t const pair_g = { 9, 2, { "Set 1", "Set 2" }, "xx", .down = 1 };
 static sci_field_t const pair_f[] = {
-    { 'H', "Pick", NULL, NULL, 0, .opts = "One from each set|Two from set 1|Two, put back" },
+    { 'H', "Pick", NULL, NULL, 0, .opts = "One from each set|Two from set 1|Two, put back|Any number, set 1" },
     { 'O', "Then", NULL, NULL, 0, .opts = "Add|Multiply|Bigger minus smaller|Just the pair" },
     { 'C', "Result is", NULL, NULL, 0, .opts = "Exactly|More than|At least|Less than|At most|Even|Odd|The same|Different" },
     { 'V', "Number", NULL, NULL, 0, .when = 'C', .on = 31 },
@@ -929,6 +929,25 @@ static bool pairs(void)
     double V = sci_v('V');
     if(c < 5 && isnan(V)) return g_fail("Not enough values\0" "Fill in the number");
     if(op == 3 && c < 7) return g_fail("Just the pair\0" "goes with The same or Different");
+    if(how == 3) {                          /* one by one until they make V: a total is passed once only */
+        double P = 0;
+        if(op || c) return g_fail("Any number\0" "goes with Add and Exactly");
+        for(int k = 1; k <= n[0]; k++) {
+            int in = 0, of = 0;
+            for(int m = 1; m < 1 << n[0]; m++) if(__builtin_popcount(m) == k) {
+                double s = 0;
+                for(int i = 0; i < n[0]; i++) { if(a[0][i] <= 0) return g_fail("Set 1\0" "must be more than 0"); if(m >> i & 1) s += a[0][i]; }
+                of++;
+                in += fabs(s - V) < 1e-9;
+            }
+            if(in) { g_ln("%d picked, not put back: " SFRAC("%d", "%d") " make %S", k, in, of, V); P += (double)in / of; }
+        }
+        sci_line("Add them");
+        st_prob("Probability", P);
+        if(sci_has('N')) st_ans0("Expected number", P * sci_v('N'));
+        return true;
+    }
+    if(how == 1 && !op && !c && n[0] > 2) sci_check("!Two are picked. If more may be, choose Any number");
     double const *u = a[0], *w = how ? a[0] : a[1];
     int nu = n[0], nw = how ? n[0] : n[1];
     char l[150] = "", t[32];

@@ -2429,7 +2429,7 @@ static sci_field_t const it_f[] = {
     F_ALG('S', "First value", NULL), F_ALG('R', "Next value=", "(x for the value before)"),
     { 'K', "The first is", .opts = "x\xe5\xd1 (or u\xe5\xd1)|x\xe5\xd0 (or P\xe5\xd0)" },
     F_ALG('A', "2nd value", "(to find a letter)"), F_ALG('B', "3rd value", "(to find two)"),
-    { 'N', "How many values", .flags = SF_POS | SF_WHOLE | SF_EXACT, .ph = "(empty: until they settle)" },
+    { 'N', "How many after it", .flags = SF_POS | SF_WHOLE | SF_EXACT, .ph = "(empty: until they settle)" },
     { 'D', "Until the same to", .opts = "3 d.p.|1 d.p.|2 d.p.|4 d.p.|5 d.p." },
 };
 static char const *sub_n(int n)             /* a small number under a letter */
@@ -2480,8 +2480,8 @@ static bool it_calc(void)
         sci_line("So x\xe5\xde\xe5\xdb\xe5\xd1=%s", al_put(shown, al_prev, "x\xe5\xde"));
     }
     static int8_t const dps[] = { 3, 1, 2, 4, 5 };
-    int dp = dps[sci_opt('D')], want = sci_has('N') ? (int)sci_v('N') : 0, same = 0;
-    if(want > 40) return g_fail("How many values\0" "at most 40");
+    int dp = dps[sci_opt('D')], want = sci_has('N') ? (int)sci_v('N') + 1 : 0, same = 0;      /* (the first value too) */
+    if(want > 41) return g_fail("How many after it\0" "at most 40");
     static double xs[402];
     int m = 1, top = want ? want : 400;
     double e = pow(10, dp);
@@ -2494,7 +2494,7 @@ static bool it_calc(void)
     bool set = !want && !stop && fabs(xs[m - 1] - xs[m - 2]) < 1e-9 * (1 + fabs(xs[m - 1]));
     if(set) { same = m - 1; while(same > 0 && round(xs[same - 1] * e) == round(xs[m - 1] * e)) same--; same++; }
     int show = want ? want : set ? same + 1 : m < 10 ? m : 10;
-    if(show > 40) show = 40;
+    if(show > 41) show = 41;
     al_ln("x%s=%t", sub_n(from), s);
     for(int i = 1; i < show; i++) {
         if(i == 1) sci_line("x%s=%s=%s", sub_n(from + 1), al_put(shown, al_prev, al_br(tx(s))), sci_n(xs[1], -8));
@@ -3903,7 +3903,7 @@ static sci_form_t const seq_forms[] = {
     SCI_FORM("Sequence with Letters", "sequence terms consecutive arithmetic geometric fibonacci type letters x y a b progression common ratio difference find", let_f, NULL, .calc = let_calc,
         .note = "Geometric: next\xb9this is always the same. Arithmetic: next-this is always the same."),
     SCI_FORM("Iteration, Next Term", "iteration iterative formula starting with x1 x0 x2 x3 u1 u2 next value term-to-term rule recurrence estimate solution decimal places bounce each year", it_f, NULL, .calc = it_calc,
-        .note = "Type the rule with x for the value before.|The first value is x\xe5\xd1, as GCSE writes it."),
+        .note = "Type the rule with x for the value before.|The first value is x\xe5\xd1; if the paper starts from x\xe5\xd0, choose that.|Iterate twice: 2 after it."),
     SCI_FORM("Root Between, Rearrange", "show solution between root change of sign rearranged rearrange arranged give form iteration equation has a", rt_eq_f, NULL, .calc = root_calc,
         .note = "Two numbers with values of different signs: say change of sign."),
     { .name = "Special Sequences", .keys = "triangular square cube prime fibonacci numbers sequence special pattern term-to-term position-to-term list", .page = spec_p },

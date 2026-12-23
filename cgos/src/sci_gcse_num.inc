@@ -1234,7 +1234,8 @@ static bool best_buy(void)
         if(off < 0 || off >= 100) return g_fail("% off\0" "must be from 0 to 99");
         at[n] = (char)('A' + r);
         double pay = p;
-        if(!isnan(off) && !isnan(p)) { pay = p * (1 - off / 100); g_ln("%c: %N %% off %N: %N" S_X "%N=%N", at[n], off, p, p, 1 - off / 100, pay); n_low("% off", off); }
+        if(off > 0 && off < 1) { off *= 100; g_ln("%c: %% off taken as %N %%", at[n], off); }     /* 1/6, 0.25 */
+        if(!isnan(off) && !isnan(p)) { pay = p * (1 - off / 100); g_ln("%c: %N %% off %N: %N" S_X "%N=%N", at[n], off, p, p, 1 - off / 100, pay); }
         if(!isnan(k) && !isnan(p)) { g_ln("%c: %N" S_X "%N=%N", at[n], pay, k, pay * k); pay *= k; }
         if(isnan(p) && !unit0 && isnan(off) && isnan(k) && sci_has('N')) p = pay = 0;     /* only how many packs */
         if(isnan(p) || isnan(q)) {              /* what makes it the same value as the first */
@@ -1281,6 +1282,7 @@ static bool best_buy(void)
         return true;
     }
     if(n < 2 || !each[0]) return g_fail("Not enough values\0" "Fill in at least two rows");
+    sci_check("!Offers: 3 for 2 is price" S_X "2 for 3, 2nd half price is price" S_X "1.5 for 2");
     int lo = 0, hi = 0, tie = 0;
     for(int i = 0; i < n; i++) { if(each[i] < each[lo]) lo = i; if(each[i] > each[hi]) hi = i; }
     for(int i = 0; i < n; i++) tie += fabs(each[i] - each[lo]) < 1e-9 * each[lo];
@@ -1444,14 +1446,12 @@ static bool triple(void)
     nFk = 1;
     if(kind == NK_FLOW) {                       /* the first row's unit; the others are turned into it */
         for(int i = 0; i < np && !*nF; i++) if(!(mode == 3 && i == 1)) { nF = sci_unit(ws[i]); nFk = n_k(ws[i], false, kind); }
-        bool mixed = false;
         for(int i = 0; i < np; i++) {
             char const *u = mode == 3 && i == 1 ? "" : sci_unit(ws[i]);
             if(*u && n_mass(u) != n_mass(nF)) return g_fail("Two kinds of unit\0" "Litres and kg can't be mixed: check the rows");
-            mixed |= *u && strcmp(u, nF);
             if(gw[i] && !*u && *nF) sci_check("%s%s: no unit chosen, counted as %s", n_what(i), nK->w, nF);
         }
-        for(int i = 0; i < np; i++) if(gr[i] && mixed) { sci_check("The rate is counted in %s", nF); break; }
+        if(*nF && (gr[0] || gr[1] || gr[2])) sci_check("!The rate is counted in %s", nF);
     }
     double side[2] = { NAN, NAN };
     if(kind == NK_PRES && !mode) {
@@ -1546,7 +1546,9 @@ static bool triple(void)
             for(nrate_t const *q = nK->u; q->name; q++) if(!strcmp(q->name, u)) v = base * q->a / q->w;
             if(i == 2) snprintf(b, sizeof b, "%s", nK->all); else snprintf(b, sizeof b, "%s%s", i ? "2nd " : "", i ? nK->r : R);
             char uu[40];
-            snprintf(uu, sizeof uu, "%s%s", kind == NK_FLOW && *nF ? nF_sp() : "", u);
+            char const *am = kind == NK_FLOW && *nF ? nF_sp() : "";
+            if(*ur && strcmp(u, nU->name)) { snprintf(uu, sizeof uu, "%s%s", am, nU->name); n_ans(b, r[i], uu); }    /* as the rate typed */
+            snprintf(uu, sizeof uu, "%s%s", am, u);
             n_ans(b, v, uu);
             if(!strcmp(u, "mph")) mi2 = true; else km2 = true;
             char o[90];
@@ -2264,6 +2266,7 @@ static sci_field_t const count_f[] = {
     { 'E', "5th: how many", NULL, NULL, SF_POS | SF_WHOLE, NO3, .when = 'K', .on = 1 },
     { 'N', "How many to choose from", NULL, NULL, SF_POS | SF_WHOLE, .when = 'K', .on = 14 },
     { 'R', "How many are chosen", NULL, NULL, SF_POS | SF_WHOLE, .when = 'K', .on = 6 },
+    { 'X', "Not allowed", NULL, NULL, SF_GE0 | SF_WHOLE, .ph = "(taken away)" },
 };
 static bool product_rule(void)
 {
@@ -2287,9 +2290,15 @@ static bool product_rule(void)
     if(v > 1e12) return g_fail("Too many\0" "Over 1 000 000 000 000");
     g_ln("Multiply: %s=%N", t, v);
     if(k == 3) { g_ln("Each pair is counted twice: " SFRAC("%N", "2") "=%N", v, v / 2); v /= 2; }
+    if(sci_has('X')) {
+        double x = sci_v('X');
+        if(x > v) return g_fail("Not allowed\0" "More than all the ways");
+        g_ln("Take away the ones not allowed: %N-%N=%N", v, x, v - x);
+        v -= x;
+    }
     n_ans0("Number of ways", v);
     sci_line("More than one case (this OR that)? Work out each case, then add them.");
-    if(k < 2) g_ln("Chance that two picked at random are the same: " SFRAC("1", "%N"), v);
+    if(k < 2 && v) g_ln("Chance that two picked at random are the same: " SFRAC("1", "%N"), v);
     if(k) sci_check(k == 1 ? "Repeats allowed" : k == 2 ? "No repeats; the order matters" : "The order does not matter");
     return true;
 }

@@ -77,6 +77,8 @@ CASES = [
  ('Population Density', 'Population=158460; Population density=278; And then=the same area; 2nd population=168720', {'2nd population density': '296 per km2'}, dict(zero='Population density', miss='Population=158460')),
  ('Population Density', 'Population=12000; Area=2.6', {'Population density': '4615.38 per km2'}, q('aqa-jun24-3H 9')),
  (RATE, 'Amount=416; Time=8; And then=another, same rate; 2nd amount=1534', {'2nd time': '29.5 min'}, dict(zero='Time', miss='Amount=416')),
+ (RATE, 'Amount=16512; Rate=172 per h; And then=a 2nd; 2nd time=144 h; Total amount=29760', {'2nd rate': '92 per h'}, dict(paper='aqa-nov23-3H 6')),
+ (RATE, 'Amount=30394.9 cm3; Rate=0.47 per min', {'Time': '64670 min'}, dict(work=['The rate is counted in cm'])),
  (RATE, 'Amount=? kg; Time=30 min; Rate=10.9 per s', {'Amount': '19620 kg'}, {}),
  ('Two Pressures, Ratios', 'area ratio: 1st=9; area ratio: 2nd=5; pressure ratio: 1st=7; pressure ratio: 2nd=8; 1st: force=18.9; 1st: area=0.45', {'2nd: force': '12 N'}, dict(miss='area ratio: 1st=9')),        # 42/7*8*.25
  ('Two Densities, Ratios', 'mass ratio: 1st=3; mass ratio: 2nd=4; volume ratio: 1st=2; volume ratio: 2nd=5', {'Ratio of the third': '15 : 8'}, dict(miss='mass ratio: 1st=3')),      # 3/2 : 4/5
@@ -108,6 +110,8 @@ CASES = [
  ('HCF and LCM, Primes', 'or 1st=200', {'In primes': '23x52'}, {}),
  ('Product Rule Counting', '1st=16; 2nd=5; 3rd=3', {'Number of ways': '240'}, dict(miss='')),
  ('Product Rule Counting', 'Each=same kind, no; How many to=5; How many are=4', {'Number of ways': '120'}, dict(bad='Each=same kind, no; How many to=3; How many are=4')),
+ ('Product Rule Counting', 'Each=same kind, r; How many to=5; How many are=3; Not allowed=5*4', {'Number of ways': '105'}, dict(paper='aqa-nov23-2H 29', work=['125-20=105'], bad='Each=same kind, r; How many to=5; How many are=3; Not allowed=126')),
+ ('Product Rule Counting', '1st: how=3; 2nd: how=4; Not allowed=2', {'Number of ways': '10'}, {}),
  ('Product Rule Counting', 'Each=a pair; How many to=20', {'Number of ways': '190'}, {}),
  ('Powers of One Base', 'Base=10; Top: power=360; Bottom: power=150; Bottom, times=90; Then all=square', {'As one power': '1060'}, q('edx-jun22-3H 9', miss='Base=10')),
  ('Powers of One Base', 'Base=12; Top: power=50; Then all=to the; Power outside=2', {'As one power': '12100'}, {}),
@@ -133,7 +137,7 @@ CASES = [
  ('Powers of One Base', 'Base=5; Top: power=7; Top, times=-3; Bottom: power=2', {'As one power': '52'}, dict(work=['7+(-3)'])),
  ('Income Tax', 'Salary=30000; Tax: 0=12570; Tax: %=0.2', {'Tax paid': '34.86'}, dict(work=['Type 20 for 20 %'])),
  ('Share in a Ratio', 'Ratio: 1st=1; 2nd part=3; Only %=0.2; That amount=1000', {'1st share': '0.50'}, dict(work=['Type 20 for 20 %'])),
- ('Best Buy', '', {'Best buy (least for 1)': 'B'}, dict(table=[['4.80', '6', '0.25', ''], ['3.90', '6', '', '']], work=['Type 25 for 25 %', '4.8x0.9975=4.788'])),
+ ('Best Buy', '', {'Best buy (least for 1)': 'A'}, dict(table=[['4.80', '6', '0.25', ''], ['3.90', '6', '', '']], work=['% off taken as 25 %', '4.8x0.75=3.6'])),
  # --- November 2022
  ('Bounds of a Formula', 'Formula={d}/{t}; d=10.6 km; d rounded=0.1 (nearest); t=1908 s; t rounded=1 (nearest); Answer in=km/h', {'Upper bound': '20.1 km/h', 'Lower bound': '19.9 km/h', 'Suitable accuracy': '20 km/h (2 s.f.)'},
   dict(work=['{10.65}/{0.5298611}'], miss='Formula={d}/{t}; d=10.6 km; d rounded=0.1 (nearest); t=1908 s; t rounded=1 (nearest)',
@@ -152,6 +156,7 @@ CASES = [
  ('Percentage of Amount', 'Whole=24000; Percentage=42; Another=48', {'Part': '10080', 'The other part': '11520', 'Difference': '1440'}, {}),
  ('Combine Two Ratios', '1st total=2', {'a : b : c : d': '8 : 12 : 3 : 7'}, dict(table=[['2', '3', '', ''], ['', '', '3', '7']], work=['a+b=5 parts, c+d=10 parts'])),       # 20=2x10
  ('Combine Two Ratios', '1st total=3', {'a : b : c : d': '12 : 6 : 1 : 5'}, dict(table=[['2', '1', '', ''], ['', '', '1', '5']])),       # 18=3x6
+ ('Best Buy', 'How many=8', {'Cheapest': 'B', 'B costs': '18.48', 'A costs': '19.12', 'C costs': '19.00'}, dict(paper='aqa-nov23-2H 5', table=[['2.39', '1', '', ''], ['3.08*1.5', '2', '', ''], ['11.40', '4', '1/6', '']], work=['2nd half price is price', '% off taken as 16.66667 %'])),
  ('Best Buy', 'How many=53', {'Packs needed': '4', 'Total cost': '34'}, dict(table=[['8.5', '14', '', '']], work=['=3.785714, so 4 packs', '4x8.5=34'])),
  ('Best Buy', 'How many=42', {'Packs needed': '3'}, dict(table=[['', '14', '', '']])),
  ('Product Rule Counting', '1st: how=7; 2nd: how=5', {'Number of ways': '35'}, dict(work=['Work out each case, then add them'])),

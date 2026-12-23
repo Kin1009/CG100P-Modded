@@ -86,10 +86,12 @@ CASES = [
  (LET, 'Sequence=Arith; Terms=x-4,x+2,3x+1', {'x': '3.5'}, q('edx-jun24-3H 20a')),
  (LET, 'Sequence=Fib; Terms=a,b; Term number=3; Its value=7; Another=6; Its value =29', {'a': '3', 'b': '4'}, {}),
  (LET, 'Sequence=Geometric; Terms=x,x+4,x+12', {'x': '4', 'Common ratio': '2'}, {}),                      # x^2+8x+16=x^2+12x
- (ITE, 'First=8; Next=0.55x; How many=4', {'x4': '1.331'}, q('edx-jun24-3H 17', miss='First=8')),
- (ITE, 'First=30000; Next=ax+800; 2nd=30200; How many=3', {'a': '0.98', 'x3': '30396'}, q('edx-jun22-3H 20')),
+ (ITE, 'First=8; Next=0.55x; How many=3', {'x4': '1.331'}, q('edx-jun24-3H 17', miss='First=8')),
+ (ITE, 'First=30000; Next=ax+800; 2nd=30200; How many=2', {'a': '0.98', 'x3': '30396'}, q('edx-jun22-3H 20')),
  (ITE, 'First=1; Next=#{5x+1}', {'Answer to 3 d.p.': '5.193'}, {}),                                    # (5+root 29)/2 = 5.19258
- (ITE, 'First=4; Next=ax+b; 2nd=11; 3rd=25; How many=4', {'a': '2', 'b': '3', 'x4': '53'}, {}),
+ (ITE, 'First=4; Next=ax+b; 2nd=11; 3rd=25; How many=3', {'a': '2', 'b': '3', 'x4': '53'}, {}),
+ (ITE, 'First=1.45; Next={6}/{x^2+2}; The first is=x0; How many=2', {'x2': '1.44963494'}, q('edx-nov23-2H 17c', work=['x0=1.45', '=1.4625229'])),
+ (ITE, 'First=1.45; Next={6}/{x^2+2}; How many=2', {'x3': '1.44963494'}, {}),
  (ROO, 'Equation=x^4-x^2-5=0; Rearranged=#4{x^2+5}', {'Rearranged': 'yes, line by line'}, q('edx-jun23-2H 17a', work=['x^{4}=x^{2}+5'], miss='Equation=x^4-x^2-5=0', bad='Equation=x^4-x^2-5=0; Rearranged=#{x+1}')),
  (ROO, 'Equation=x^3-5x+1=0; Between=0; and=1; Rearranged={x^3+1}/{5}', {'A root in between': 'yes', 'Rearranged': 'yes, line by line'}, dict(work=['a change of sign'])),
  (ROO, 'Equation=x^2=5x+1; Between=5; and=6', {'A root in between': 'yes'}, {}),
@@ -221,7 +223,7 @@ CASES = [
  (FUN, 'f(x)=x-3; g(x)=4x-7; Work out=fg(6); Show that=15', {'fg(6)': '14', 'As printed': 'no'}, {}),
  (NTH, 'First terms=5,8,11; Or its=3n+2', {'First five terms': '5, 8, 11, 14, 17'}, dict(bad='First terms=5,8,11; Or its=3n+1')),
  (NTH, 'First terms=1,8,27,64', {'nth term': 'n3', 'Next two terms': '125, 216'}, dict(bad='First terms=1,8,27,65,200,300')),
- (ITE, 'First=8; Next=0.55x; How many=4; 2nd value=4.4', {'x4': '1.331'}, dict(bad='First=8; Next=0.55x; How many=4; 2nd value=4.5')),
+ (ITE, 'First=8; Next=0.55x; How many=3; 2nd value=4.4', {'x4': '1.331'}, dict(bad='First=8; Next=0.55x; How many=3; 2nd value=4.5')),
  (LIN, 'Or its gradient=2; It goes through=(1,5)', {'Equation': 'y=2x+3'}, {}),
  (SHP, '1st shape=Right angle; Its lengths=x,x+7,13', {'x': '5'}, dict(bad='1st shape=Right angle; Its lengths=x,x+7,13; Value=7')),
 ]

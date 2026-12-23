@@ -17,7 +17,7 @@ static SMALL bool G_NEAR(double a, double b, double r) { return fabs(a - b) <= r
 
 static sci_unit_t const G_ANG[] = { { G_DEG, 1, 0 }, { 0 } };
 static sci_unit_t const G_TIME[] = { { "s", 1, 0 }, { "min", 60, 0 }, { "h", 3600, 0 }, { 0 } };
-static sci_unit_t const G_RATE[] = { { "per s", 1, 0 }, { "per min", 1. / 60, 0 }, { "per h", 1. / 3600, 0 }, { 0 } };
+static sci_unit_t const G_RATE[] = { { "per s", 1, 0 }, { "per min", 1. / 60, 0 }, { "per h", 1. / 3600, 0 }, { "litres per s", 1000, 0 }, { "litres per min", 1000. / 60, 0 }, { "litres per h", 1000. / 3600, 0 }, { 0 } };
 
 //--- Numbers ----------------------------------------------------------------------------------------
 
@@ -1130,6 +1130,7 @@ static bool so_post(void)
         g_ans("Needed to hold it all", up, "");
         g_ans("Filled right up", floor(k + 1e-9), "");
     }
+    if(!isnan(gv['F'])) sci_check(*sci_unit('F') == 'l' ? "!Lengths in cm: 1 litre=1000 cm" S3 : "!The rate counts the volume's units. In litres? Choose litres per min");
     if(gv['X'] > 100) sci_check("!Over 100%%: it is full before that, the rest runs over");
     if(!isnan(gv['G']) && !gt['G'] && gv['G'] >= 60) sci_line("  =%s minutes", gn(gv['G'] / 60));
     if(gt['n'] && !isnan(gv['V'])) {        /* 4 tanks */
