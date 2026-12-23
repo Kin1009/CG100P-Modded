@@ -1,6 +1,6 @@
 # A-level Physics (AQA 7408)
 
-Branch `sci-phys`, on top of `sci-chem`. Database has a new row, **Physics**, when + is on: 17 topics, 112 forms, the five options included.
+Branch `sci-phys`, on top of `sci-bio` (and so of `sci-chem`). Database has a new row, **Physics**, when + is on: 17 topics, 112 forms, the five options included.
 HOME's search finds each of them by the words questions use, always below the maths matches. With + off nothing of it is there.
 
 It works as Chemistry does: type what the question gives, leave empty what you want. Units and prefixes are chosen on the row, each
@@ -223,17 +223,16 @@ those I went through only by eye.
 
 ## How it is made
 
-- `src/sci_phys.c`: the forms. `tests/sci_phys_cases.py`: 300 cases, each option of each choice at least once. `scitest.py`: 1840 checks with Chemistry's.
+- `src/sci_phys.c`: the forms. `tests/sci_phys_cases.py`: 299 cases, each option of each choice at least once. `scitest.py`: 2558 checks for the three subjects.
 - Constants: c 3.00x10^8, h 6.63x10^-34, e 1.60x10^-19, G 6.67x10^-11, permittivity 8.85x10^-12, g 9.81 and the masses in the booklet. Answers that use a
   3-figure one never show more than 3 figures.
 - The Formula Solver (`x_formula.c`) was looked at for SUVAT and projectiles. It has no units, figures or chains, so only its screens are followed. Chemistry's
   engine does the solving; there is no second one.
-- Shared files changed: `sci.c` (pi, sine, cosine, tangent and their inverses; a cap of 3 figures; |x| and brackets round a squared fraction in the working; nothing is solved
-  from inside |x|; two helpers), `sci.h` (how-to lines, the helpers, `SF_3`, pi for the add-in), `sciplay.py` (Greek letters), `scitest.py` (rounding between units, the check that
-  every option is used), `baseline.txt` (one line), `langlist.txt` (written again). `catalog.c`, `database.c` and `homesearch.c` are as they were.
+- Shared files changed: `sci.c` (pi, sine, cosine, tangent and their inverses; a cap of 3 figures; |x| in the working; nothing is solved
+  from inside |x|; two helpers), `sci.h` (how-to lines, the helpers, `SF_3`, pi for the add-in), `sciplay.py` (Greek letters), `scitest.py` (rounding between units), `baseline.txt` (one line), `langlist.txt` (written again). `catalog.c`, `database.c` and `homesearch.c` are as they were.
 - 11 of our own pictures recorded again (`v110polish_ref/database*`, `v1db_ref/own/my_*`): only the scrollbar differs (columns 381 to 383).
 
-CGOS.g3a: 2,458,544 bytes on `sci-chem` (51685d7d), 2,555,496 here (96,952 more; the limit is 3 MiB). **Speed was not measured**, and nothing was tried on a real calculator.
+CGOS.g3a: 2,514,760 bytes on `sci-bio` (00ef0aa0), 2,612,348 here (97,588 more; the limit is 3 MiB). **Speed was not measured**, and nothing was tried on a real calculator.
 
 ## What still loses marks
 
@@ -245,3 +244,7 @@ CGOS.g3a: 2,458,544 bytes on `sci-chem` (51685d7d), 2,555,496 here (96,952 more;
 6. The magnification of a virtual image has to be typed as negative. Closed pipes, and the time or distance a muon lives for in one step, have no form.
 
 Search words wanted: none.
+
+## Suites
+
+SUITES

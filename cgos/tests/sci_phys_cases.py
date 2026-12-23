@@ -12,13 +12,13 @@ Me, Mp, Ma, Mn = 9.11e-31, 1.673e-27, 6.64e-27, 1.675e-27
 
 # --- Measurements
 c('% Uncertainty', 'Value=24.0; Uncertainty=0.5; Accepted=25.0', {'Percentage uncertainty': a(100*.5/24, 2, '%'), 'Percentage difference': a(4, 2, '%')}, zero='Value', miss='Value=24.0', bad='Value=24; Uncertainty=-1')
-c('Mean of Readings', '', {'Mean': '0.38', 'Uncertainty (+-)': '0.02', 'Percentage uncertainty': '5.3 %'}, table=[['0.36'], ['0.38'], ['0.40']], miss=[['0.36']])
-c('Mean of Readings', 'Resolution=0.1', {'Mean': '12.3', 'Uncertainty (+-)': '0.1'}, table=[['12.3'], ['12.3'], ['12.3']])
+c('Mean of Readings', '', {'Mean': '0.38', 'Uncertainty (\xb1)': '0.02', 'Percentage uncertainty': '5.3 %'}, table=[['0.36'], ['0.38'], ['0.40']], miss=[['0.36']])
+c('Mean of Readings', 'Resolution=0.1', {'Mean': '12.3', 'Uncertainty (\xb1)': '0.1'}, table=[['12.3'], ['12.3'], ['12.3']])
 p('J20-3A 1.4', 'Mean of Readings', 'Use=All but', {'Mean': '0.221', 'Percentage uncertainty': '1.8 %'}, table=[['0.217'], ['0.247'], ['0.225'], ['0.223'], ['0.218'], ['0.224']], work=['0.247 is left out'])
 p('J22-3A 3.2', 'Mean of Readings', '', {'Mean': '33.8', 'Percentage uncertainty': '2.4 %'}, table=[['34.5'], ['34.2'], ['32.9'], ['33.4'], ['34.0']])
 p('J19-3A 2.3', 'Combine Uncertainties', '', {'Percentage uncertainty': '19.8 %'}, table=[['', '', '2.9', '4'], ['', '', '6.4', '-1'], ['', '', '1.8', '-1']], miss=[['', '', '', '2']], bad=[['5', '-1', '', '']], zero=[['0', '1', '', '']])
 p('J22-3A 3.3', 'Combine Uncertainties', 'Number=0.785398', {'Percentage uncertainty': '7.55 %'}, table=[['33.8', '0.8', '', '2'], ['71', '2', '', '']])        # 2*2.37+2.82
-c('Combine Uncertainties', 'The values=added', {'Result': '15.0', 'Uncertainty (+-)': '0.3', 'Percentage uncertainty': '2 %'}, table=[['20.0', '0.1', '', ''], ['5.0', '0.2', '', '-1']])
+c('Combine Uncertainties', 'The values=added', {'Result': '15.0', 'Uncertainty (\xb1)': '0.3', 'Percentage uncertainty': '2 %'}, table=[['20.0', '0.1', '', ''], ['5.0', '0.2', '', '-1']])
 c('Gradient of a Graph', 'x of point 1=1.0; y of point 1=2.0; x of point 2=5.0; y of point 2=14.0; Worst=3.2', {'Gradient': '3.0', 'Intercept on y': '-1.0', "Gradient's uncertainty": '0.2', 'Percentage uncertainty': '6.7 %'}, miss='x of point 1=1', bad='x of point 1=1; y of point 1=2; x of point 2=1; y of point 2=4')
 
 # --- Particles and quantum
@@ -166,7 +166,7 @@ c('Moving in a Field', 'Mass in=5.97e24; Distance at start=6.37e6; Distance at e
 c('Moving in a Field', 'The field=gravity, V; Potential at start=-60.0; Potential at end=-20.0; Mass moved=5.00', {'Work done on it': '200 J'})
 c('Moving in a Field', 'The field=electric, a; Charge in=2.00 nC; Distance at start=0.500; Distance at end=0.200; Charge moved=1.00 nC', {'Work done on it': a(1e-9*2e-9/(4*pi*eps)*3, 3, 'J')})
 p('J20-P2 17', 'Moving in a Field', 'The field=electric, V; Potential at start=0; Potential at end=500; Charge moved=2.0e-4 C', {'Work done on it': '0.10 J'})
-p('J19-P2 15', 'Moving in a Field', 'The field=electric, V; Work=1.5 mJ; Charge moved=30 uC', {'Change of potential': '50 V'})
+p('J19-P2 15', 'Moving in a Field', 'The field=electric, V; Work=1.5 mJ; Charge moved=30 \xb5C', {'Change of potential': '50 V'})
 p('J19-P2 9', 'Circular Motion', 'Time for=24 h', {'Angular speed': '7.3e-5 rad s-1'})
 c('Orbits, Satellites', 'Planet=the Earth; Period=24.0 h', {'Radius of the orbit': a((G*5.97e24*86400**2/4/pi**2)**(1/3), 3, 'm'), 'Height above surface': a((G*5.97e24*86400**2/4/pi**2)**(1/3)-6.37e6, 3, 'm')}, unit='Planet=the Earth; Period=1.00 days', zero='Period', miss='Planet=the Earth', bad='Planet=the Earth; Radius=5000 km')
 c('Orbits, Satellites', 'Planet=the Sun; Radius=1.00 AU; Period= years', {'Period': a(2*pi*sqrt(1.5e11**3/G/1.99e30)/31557600, 3, 'years')})
@@ -175,7 +175,7 @@ p('J20-P2 2.3', 'Orbits, Satellites', 'Radius=1.29e8; Period=1.41 days', {'Its m
 p('J20-P2 2.2', 'Two Orbits Compared', 'Period of 1=1.41; Orbit radius of 1=1.29e8; Period of 2=4.14', {'Orbit radius of 2': '2.65e8 m'}, unit='Period of 1=33.84 h; Orbit radius of 1=1.29e5 km; Period of 2=99.36 h', zero='Period of 1', miss='Period of 1=1.41', bad='Period of 1=1.41; Orbit radius of 1=-1; Period of 2=4')
 c('Zero Field Point', 'Mass or charge 1=4.0; Mass or charge 2=1.0; Distance=0.30', {'Distance from 1': '0.20 m', 'Distance from 2': '0.10 m'}, zero='Mass or charge 1', miss='Mass or charge 1=4', bad='Mass or charge 1=4; Mass or charge 2=-1; Distance=1')
 c('Zero Field Point', 'Find=the potential; Mass or charge 1=4.0; Mass or charge 2=-6.0; Distance=100', {'Distance from 1': '40 m'}, bad='Find=the potential; Mass or charge 1=4; Mass or charge 2=6; Distance=1')
-p('J19-P2 4.1', 'Point Charges', 'Charge 1=52; Distance=0.020', {'Potential of charge 1': '2.3e4 V'}, zero='Charge 1', miss='Charge 1=52', bad='Charge 1=52; Distance=-1', unit='Charge 1=0.052 uC; Distance=20 mm')
+p('J19-P2 4.1', 'Point Charges', 'Charge 1=52; Distance=0.020', {'Potential of charge 1': '2.3e4 V'}, zero='Charge 1', miss='Charge 1=52', bad='Charge 1=52; Distance=-1', unit='Charge 1=0.052 \xb5C; Distance=20 mm')
 p('J19-P2 4.4', 'Point Charges', 'Charge 1=52; Charge 2=52; Distance=0.080', {'Force': '3.8e-3 N'})
 c('Point Charges', 'Charge 1=-2.00; Charge 2=5.00; Distance=0.100', {'Force': a(-1e-17/(4*pi*eps*.01), 3, 'N'), 'Potential energy': a(-1e-17/(4*pi*eps*.1), 3, 'J')}, work=['attract'])
 p('J20-P2 5.4', 'Closest Approach', 'Protons in nucleus=79; Closest=5.5e-14; Its mass=6.8e-27 kg', {'Its speed, far away': '1.4e7 m s-1'}, unit='Protons in nucleus=79; Closest=55 fm; Its mass=6.8e-24 g', zero='Closest', miss='Protons in nucleus=79', bad='Protons in nucleus=79.5; Closest=5e-14')
@@ -189,8 +189,8 @@ c('Deflected by Plates', 'Particle=Alpha; Speed=1.00e6; Length=10.0; Field=5.00e
 c('Deflected by Plates', 'Particle=Another; Mass=2.00e-26; Charge=1.00 e; Speed=1.00e5; Length=10.0; Field=1000', {'Sideways distance': a(.5*1.6e-16/2e-26*1e-12, 3, 'm')})
 
 # --- Capacitors
-p('J20-P2 19', 'Capacitor: Q, V, E', 'Constant=10 uA; charges=100 ms; Voltage=5.0 kV; Capacitance= F', {'Capacitance': '2.0e-10 F'}, unit='Constant=0.010 mA; charges=0.100 s; Voltage=5000; Capacitance= F', zero='Voltage', miss='Voltage=5', bad='Voltage=5; Capacitance=-2')
-p('J19-P2 20', 'Capacitor: Q, V, E', 'Capacitance=1.0; Constant=10 uA; charges=20', {'Energy stored': '0.020 J'})
+p('J20-P2 19', 'Capacitor: Q, V, E', 'Constant=10 \xb5A; charges=100 ms; Voltage=5.0 kV; Capacitance= F', {'Capacitance': '2.0e-10 F'}, unit='Constant=0.010 mA; charges=0.100 s; Voltage=5000; Capacitance= F', zero='Voltage', miss='Voltage=5', bad='Voltage=5; Capacitance=-2')
+p('J19-P2 20', 'Capacitor: Q, V, E', 'Capacitance=1.0; Constant=10 \xb5A; charges=20', {'Energy stored': '0.020 J'})
 p('J22-P2 17', 'Capacitor: Q, V, E', 'Capacitance=0.40; Voltage=4.0; charges=1.25e-4', {'Constant current': '0.013 A'})
 p('J20-P2 22', 'Capacitor: Q, V, E', 'Capacitance=10; Energy=4.5 mJ', {'Voltage': '30 V'})
 c('Plate Capacitor', 'Area=0.0200; Plates apart=1.00; Relative=2.50; Voltage=12.0', {'Capacitance': a(.02*eps*2500, 3, 'F'), 'Charge': a(.02*eps*2500*12, 3, 'C')}, unit='Area=200 cm2; Plates apart=0.100 cm; Relative=2.50; Voltage=12000 mV', zero='Plates apart', miss='Area=2', bad='Area=2; Plates apart=-1')
@@ -198,7 +198,7 @@ c('Plate Capacitor', 'Plates=square; Side=0.100; Plates apart=1.00', {'Capacitan
 c('Plate Capacitor', 'Plates=circular; Diameter=0.200; Plates apart=2.00', {'Capacitance': a(eps*pi*.01/.002, 3, 'F')})
 c('Capacitor Discharge', 'Resistance=100 kohm; Capacitance=47.0; Voltage at start=9.00; Time=5.00', {'Time constant': '4.70 s', 'Voltage then': a(9*exp(-5/4.7), 3, 'V'), 'Time to halve': a(4.7*log(2), 3, 's')}, unit='Resistance=0.100 Mohm; Capacitance=0.0470 mF; Voltage at start=9000 mV; Time=5000 ms', zero='Resistance', miss='Resistance=100', bad='Resistance=100; Capacitance=47; Voltage at start=9; Voltage then=10')
 c('Capacitor Discharge', 'It is=charging; Resistance=10.0 kohm; Capacitance=220; Supply=6.00; Voltage then=4.00', {'Time': a(2.2*log(3), 3, 's')})
-p('J19-P2 21', 'Capacitor Discharge', 'Resistance=25; Capacitance=1.0; Charge at start=15 uC', {'Current at start': '0.60 A'})
+p('J19-P2 21', 'Capacitor Discharge', 'Resistance=25; Capacitance=1.0; Charge at start=15 \xb5C', {'Current at start': '0.60 A'})
 
 # --- Magnetic fields
 p('J22-P2 22', 'Force on a Wire', 'Length=0.25; Current=3.0; Mass=3.0e-3', {'Flux density': '0.039 T'}, unit='Length=25 cm; Current=3000 mA; Mass=3.0 g', zero='Current', miss='Current=3', bad='Flux=1; Current=3; Length=1; Angle=120')
@@ -272,7 +272,7 @@ c('Ultrasound Reflection', 'Density 1=1000; Speed of sound in 1=1500; Density 2=
 c('Ultrasound Scan', 'Speed=1540; Time=65.0; Frequency=3.50', {'Depth or thickness': '0.0501 m', 'Wavelength': a(1540/3.5e6*1e3, 3, 'mm')}, unit='Speed=1.540 km s-1; Time=0.0650 ms; Frequency=3500 kHz', zero='Time', miss='Speed=1540', bad='Speed=1540; Time=-1')
 p('J20-3BB 3.1', 'X-ray Absorption', 'Attenuation=0.15 cm-1; Thickness=11 cm', {'Percentage through': '19 %', 'Half-value thickness': '0.046 m'}, unit='Attenuation=15 m-1; Thickness=110 mm', zero='Attenuation', miss='Thickness=2', bad='Intensity going=1; Intensity coming=2; Thickness=1')
 p('J22-3BB 2.2 (1st step)', 'X-ray Absorption', 'Intensity going=0.013; Attenuation=58.3; Thickness=0.04', {'Intensity coming out': '0.0013'})
-c('X-ray Absorption', 'Half-value=2.00 mm; Density=11.3 g cm-3', {'Attenuation coeff. u': a(log(2)/.002, 3, 'm-1'), 'Mass attenuation coeff.': a(log(2)/.002/11300, 3, 'm2 kg-1')})
+c('X-ray Absorption', 'Half-value=2.00 mm; Density=11.3 g cm-3', {'Attenuation coeff. \xb5': a(log(2)/.002, 3, 'm-1'), 'Mass attenuation coeff.': a(log(2)/.002/11300, 3, 'm2 kg-1')})
 c('X-ray Tube', 'Tube voltage=80.0; Tube current=5.00', {'Greatest photon energy': '1.28e-14 J', 'Shortest wavelength': a(h*C/1.28e-14, 3, 'm'), 'Power put in': '400 W'}, unit='Tube voltage=80000 V; Tube current=0.00500 A', zero='Tube voltage', miss='Tube current=5', bad='Tube voltage=-5')
 c('Effective Half-Life', 'Physical=8.00; Biological=80.0', {'Effective half-life': a(1/(1/8+1/80), 3, 'days')}, unit='Physical=192 h; Biological=1920 h; Effective= days', zero='Physical', miss='Physical=8', bad='Physical=8; Effective=9')
 
@@ -304,7 +304,7 @@ p('J22-3BD 2.2', "Millikan's Oil Drop", 'Speed falling=3.8e-5; Viscosity=1.8e-5;
 p('J22-3BD 2.4', "Millikan's Oil Drop", 'Speed falling=3.8e-5; Viscosity=1.8e-5; Density=910; Voltage=715; Plates=11.6; Speed rising=1.1e-4', {'Charge on it': '4.8e-19 C'})
 c("Millikan's Oil Drop", 'Mass=9.80e-16; Voltage=200; Plates=10.0', {'Charge on it': a(9.8e-16*g*.01/200, 3, 'C'), 'Charge in e': a(9.8e-16*g*.01/200/e, 3)})
 p('J20-3BD 4.1', 'Relativity', 'Speed=0.95; Proper length=2500', {'Length (contracted)': '780 m'}, unit='Speed=2.85e8 m s-1; Proper length=2.500 km', miss='Proper length=0.95', bad='Speed=1.1; Proper length=2', zero='Factor=0; Proper length=1')
-c('Relativity', 'Speed=0.994; Proper time=2.20 us; Particle=none', {'Time seen (dilated)': a(2.2e-6/sqrt(1-.994**2), 3, 's')})
+c('Relativity', 'Speed=0.994; Proper time=2.20 \xb5s; Particle=none', {'Time seen (dilated)': a(2.2e-6/sqrt(1-.994**2), 3, 's')})
 p('J19-3BD 4.3', 'Relativity', 'Speed=0.95; Particle=electron; Kinetic= J', {'Kinetic energy': a((1/sqrt(1-.95**2)-1)*Me*9e16, 2, 'J')})
 p('J22-3BD 4.2', 'Relativity', 'Factor=2.0', {'Speed': '0.87 c'})
 c('Relativity', 'Particle=proton; Kinetic=1000', {'Total energy': a(1000+Mp*9e16/1.6e-13, 3, 'MeV')})
