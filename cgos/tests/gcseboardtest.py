@@ -188,6 +188,16 @@ for w, to in lines:
 for w, first in (('exam board', 'Exam Board'), ('statistics', 'Statistics'), ('equation', 'Equation'), ('iron', 'Iron (Fe'), ('speed of light', 'Speed of light'), ('power mode', 'Power Mode'),
                  ('graph table', 'Graph&Table'), ('standard deviation', 'Mean, SD'), ('sine cosine rule', 'Triangle: Sine'), ('osmosis', 'Osmosis'), ('histogram', 'Histogram'), ('percantage', 'Percentage of Amount')):
     check('GCSE: %s first for %s' % (first, w), any(t.startswith(first) for t in listed(w)[:1]), listed(w)[:4])
+for w in ('polygon', 'circle', 'bowl', 'line and plane', 'edges', 'vectors'):       # Further rows under all the others
+    l = [t.startswith('Further') for t in listed(w)]
+    check('GCSE: %s: no Further row above another' % w, l == sorted(l), listed(w))
+for w, first in (('heptagon', 'Regular Polygon'), ('nonagon', 'Regular Polygon'), ('two reflections', 'Describe the Move'), ('compound area', 'Joined Shapes'), ('prove congruent', 'Congruence Proof'), ('how many boxes', 'Prism, Cuboid')):
+    check('GCSE: %s first for %s' % (first, w), any(t.startswith(first) for t in listed(w)[:1]), listed(w)[:4])
+from sciplay import play
+for f, v, want, no in (('Congruence Proof', [('Triangles', 'ACE,DBE')], 'ACE,DBE', 'acE'), ('Circle Theorem Angle', [('You', 'Cyclic, s'), ('Letters', 'ABDEC')], 'ABDEC', 'abdEc'), ('Move a Graph', [], 'y=x\xe5\xc2', '\x04')):
+    k = list(play(f, v, None, subject='GCSE Maths', run=False))
+    r = run((k if k[0] == 'HOME' else ['HOME'] + k) + ['UP'], GCSE, SIM_LOWER='1')
+    check('%s: as printed, with Lowercase Letters on' % f, want in j(r).replace(' ', '') and no not in j(r), j(r))
 p = subprocess.run([sys.executable, HERE + '/gcsesearch.py'], capture_output=True, text=True).stdout
 three = [int(x) for x in re.findall(r'in three (\d+)', p)]
 check('the words of gcsesearch_words.txt: no fewer in the first three than when the table was made', len(three) == 3 and all(a >= b for a, b in zip(three, (516, 89, 74))), p)

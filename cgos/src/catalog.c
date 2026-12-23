@@ -3013,7 +3013,14 @@ again:
                 for(int s = 0; s < MISS; s++)
                     for(int t = 0; t < xs_shown(); t++) if(words_score(solve_exact1, t, qs) == s) found[n++] = (uint16_t)(SOLVE0 + t);
             if(home && *q) n = home_sci(q, found, n);
-            if(home && *q && board_gcse() && sci_subjects()) n = board_first(qs, found, n);
+            if(home && *q && board_gcse() && sci_subjects()) {
+                n = board_first(qs, found, n);
+                for(int i = 0, to = 0; i < n; i++) if(!FURTHER(found[i])) {     /* Further Maths' types under all the rest */
+                    uint16_t it = found[i];
+                    memmove(found + to + 1, found + to, (size_t)(i - to) * sizeof *found);
+                    found[to++] = it;
+                }
+            }
             if(keep >= 0) { sel = keep < n ? keep : n ? n - 1 : 0; top = keep_top; keep = -1; }    /* V110SEARCH: BACK to HOME's list */
         }
         if(sel < top) top = sel;
