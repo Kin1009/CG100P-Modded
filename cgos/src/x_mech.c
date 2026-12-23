@@ -2201,7 +2201,7 @@ bool em_vline(A)
     if(!cas_ready() || !vc_points(a, 4, P, &three, have)) return false;
     if(!have[1]) return fail("Missing Value", "Fill in the line's 2nd point", 5);
     if(!have[3]) return fail("Missing Value", "Fill in the direction", 13);
-    for(int i = 0; i < 4; i++) if(!vc_nums(P[i])) return fail("Math ERROR", "Numbers only: find the letter first\n(Vectors: Points A, B, C)", 4 * i + 1);
+    for(int i = 0; i < 4; i++) if(!vc_nums(P[i])) return fail("Math ERROR", "Numbers only: find the letter first\n(Vectors: Points A, B, C, D)", 4 * i + 1);
     int n = three ? 3 : 2;
     vc_sub(P[0], P[1], d);
     if(val(vc_len2(d)) < 1e-18 || val(vc_len2(P[3])) < 1e-18) return fail("Math ERROR", "The two points are the same, or the\ndirection is 0", -1);
