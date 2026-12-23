@@ -149,7 +149,7 @@ void num(double v, int sig, char *out, int size)
     ev_num_text(v, sig, '\x87', out, size);
 }
 
-void nb(double v, int sig, char *out) { num(v, sig, out, 24); }         /* (no number is longer: "‡" "1.234567891x10^-308") */
+void nb(double v, int sig, char *out) { num(v, sig, out, 24); }         /* (no number is longer: "-" "1.234567891x10^-308") */
 
 //--- Commands ------------------------------------------------------------------------------
 
@@ -1004,7 +1004,7 @@ static bool pfrac_typed(char const *given, cx ans, char *out, int size)
     cas_rows_posfirst = rpos;
     cas_work_reset();
     for(int j = 0; j < nt; j++) {
-        if(c_is(val[j], 0)) { char t[60]; sy("%c=0: that fraction is not there", 'A' + j); }
+        if(c_is(val[j], 0)) sy("%c=0: that fraction is not there", 'A' + j);
     }
     return true;
 }
@@ -2075,7 +2075,7 @@ static bool given_rows(A, int f, bool whole, double *lo, double *hi, bool *on)
 /* P(A|B)=P(A and B)/P(B): the lines, then the answer. in: A, B, both as text */
 static void given_out(char const *in, char const *gv, char const *both, double pb, double pg)
 {
-    char t[200], v1[32], v2[32], v3[32];
+    char v1[32], v2[32], v3[32];
     nb(pb, 4, v1); nb(pg, 4, v2); nb(pb / pg, 4, v3);
     sy("A: %s, given B: %s", in, gv);
     line("P(A|B)=P(A and B)" DIV "P(B)", false);
@@ -3939,7 +3939,7 @@ static bool bd_given(A, dist_t const *B, double lo, double hi, char const *in, d
 static bool t_bdist(A)
 {
     double n = NAN, p = NAN;
-    char t[160], ns[32], ps[32], v1[40], v2[40];
+    char ns[32], ps[32], v1[40], v2[40];
     if((a[0][0] && !value_of(a[0], &n, 0, "n: a whole number")) || (a[1][0] && !value_of(a[1], &p, 1, "p: 0 to 1"))) return false;
     if(a[0][0] && !(n >= 1 && n == floor(n) && n <= 100000)) return fail("Range ERROR", "n: a whole number", 0);
     if(a[1][0] && !(p >= 0 && p <= 1)) return fail("Range ERROR", "p: 0 to 1", 1);
