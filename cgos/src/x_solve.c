@@ -470,9 +470,46 @@ static bool tangent_at_gradient(A, cx F, cx D)
     }
     return true;
 }
+/* sqrt(x) at 0: a point, and the gradient grows without end both ways it can be reached: the tangent is upright.
+   1: said; 0: no point there; -1: a point, and no tangent (|x| at 0) */
+static int upright(cx F, cx D, int v, cx x0)
+{
+    cas_error = 0;
+    cx y = cas_simplify(cas_subst(F, v, x0));
+    double X = cas_eval(x0, NULL), way = 0;
+    if(cas_error || !isfinite(cas_eval(y, NULL))) { cas_error = 0; return 0; }
+    for(int s = -1; s < 2; s += 2) {
+        double p = ev_at(D, v, X + s * 1e-4, -1, 0), q = ev_at(D, v, X + s * 1e-8, -1, 0);
+        if(!isfinite(p) || !isfinite(q)) continue;
+        if(fabs(q) < 2 * fabs(p) || way * q < 0) return -1;
+        way = q;
+    }
+    if(!way) return -1;
+    head("Gradient and point");
+    cas_work_text("", "x = \x06" "0: y = \x06" "1", (cx[]){ x0, y }, 2);
+    cas_work("dy/dx has no value: the curve is upright there", 0);
+    take();
+    S->value(lab("Point "), c_list((cx[]){ x0, y }, 2));
+    part++;
+    S->value(lab("Tangent: "), c_rel(R_EQ, c_sym(v), x0));
+    part++;
+    S->value(lab("Normal: "), c_rel(R_EQ, c_sym(24), y));
+    return 1;
+}
+static bool no_gradient(cx F, cx D, int v, cx x0)
+{
+    int u = upright(F, D, v, x0);
+    return u > 0 || fail("Math ERROR", u ? "dy/dx is undefined at this x" : "The curve has no point at this x", 1);
+}
+static bool e_tangent(A, uint8_t const *ch);
 static bool t_tangent(A)
 {
     char c[300], d[300];
+    if(a[1][0] && cas_ready()) {                    /* T^2+1: in its own letter */
+        cx e = cas_parse(a[0]);
+        if(e && !cas_error && c_free_of(e, S_X) && cas_main_symbol(e) >= 0) return e_tangent(a, (uint8_t const[9]){ 0 });
+        cas_error = 0;
+    }
     if(!a[1][0] && !a[2][0]) return fail("Missing Value", "Fill in At x=, or the gradient", 1);
     snprintf(c, sizeof c, "diff(%s)", a[0]);
     if(!cmd(c, 0)) return false;
@@ -491,8 +528,7 @@ static bool t_tangent(A)
     if(!ok) return false;
     cx m = simp_sub(D, S_X, X0), y = simp_sub(F, S_X, X0);
     double mv = cas_eval(m, NULL), yv = cas_eval(y, NULL);
-    if(cas_error || !isfinite(yv)) return fail("Math ERROR", "The curve has no point at this x", 1);
-    if(!isfinite(mv)) return fail("Math ERROR", "dy/dx is undefined at this x", 1);
+    if(cas_error || !isfinite(mv) || !isfinite(yv)) return no_gradient(F, D, S_X, X0);
     head("Gradient and point");
     cas_work_text("When x =", "\x06" "0: dy/dx = \x06" "1 = \x06" "2", (cx[]){ X0, cas_subst_raw(D, S_X, X0), m }, 3);
     cas_work_text("", "y = \x06" "0 = \x06" "1", (cx[]){ cas_subst_raw(F, S_X, X0), y }, 2);
@@ -643,6 +679,24 @@ static void roots_row(char const *l, char const *x, cx r)
     S->shown(NULL, e);
 }
 
+/* 0 to 360 with Angle on Radian, or 0 to 2pi on Degree: the roots are right for the setting, not for the question.
+   A model such as 5sin(pi x/180) or 3sin(30x) says its own unit */
+static void range_unit(A)
+{
+    double m = 0;
+    bool rad = ev_angle == ANGLE_RAD, two = false;          /* two: a number of two digits */
+    for(int i = 0; i < 3; i++) if(strstr(a[i], "pi")) return;           /* (the form itself goes to radians for 2pi) */
+    for(int i = 1; i < 3; i++) {
+        cx e = cas_parse(a[i]);
+        if(e && !cas_error) m = fmax(m, fabs(cas_eval(e, NULL)));
+        cas_error = 0;
+    }
+    for(char const *p = a[0]; *p; p++) two |= isdigit((uint8_t)*p) && isdigit((uint8_t)p[1]);
+    if(rad ? m < 45 : ev_angle != ANGLE_DEG || m > 6.3 || two) return;
+    line(rad ? "Worked in radians, not degrees" : "Worked in degrees, not radians", true);
+    line(rad ? "For a range in degrees: Settings > Angle > Degree" : "For a range in radians: Settings > Angle > Radian", false);
+    answer_text(rad ? "In radians. For degrees set Angle to Degree" : "In degrees. For radians set Angle to Radian");
+}
 /* A trig equation in a range: (a) "show that it can be written as" when asked, (b) every root */
 static bool t_trig(A)
 {
@@ -1457,6 +1511,16 @@ static bool t_vect(A)
             s2[2] += (v[2][i] - v[1][i]) * (v[2][i] - v[1][i]);
         }
         if(s2[0] < 1e-12 || s2[1] < 1e-12 || s2[2] < 1e-12) return fail("Math ERROR", "Two of the points are the same", -1);
+        double dot = (s2[0] + s2[1] - s2[2]) / 2;
+        if(s2[0] * s2[1] - dot * dot < 1e-9 * s2[0] * s2[1]) {
+            cx k = parse(gn(dot / s2[0], 10), -1, &(bool){ true });
+            head("Is it a triangle?");
+            cas_work_text("", "AC = \x06" "0 AB: parallel, and both from A", &k, 1);
+            cas_work("so A, B and C are in a straight line", 0);
+            take();
+            answer_text(plab("A, B, C are in a straight line"));
+            return true;
+        }
         int same = 0;
         for(int i = 0; i < 3; i++) same += fabs(s2[i] - s2[(i + 1) % 3]) < 1e-9 * (s2[i] + s2[(i + 1) % 3]);
         char const *kind = same == 3 ? "equilateral" : same ? "isosceles" : "scalene";
@@ -3173,13 +3237,41 @@ static void no_theta(char const *s, char *o, int size)     /* the angle as x (th
     for(; *s && n + 1 < size; ) if(!strncmp(s, "theta", 5)) { o[n++] = 'x'; s += 5; } else o[n++] = *s++;
     o[n] = 0;
 }
+/* the first x from 0 on, of those every per */
+static double turn_first(double x, double per)
+{
+    x = fmod(x, per);
+    if(x < -1e-9 * per) x += per;
+    return x < 0 || per - x < 1e-9 * per ? 0 : x;
+}
+/* the angle as it was typed (2x, 0.5t+30; NULL: x) and the expression with it: x_ecalc.inc's angle_out has put x for it */
+static char const *rf_w, *rf_e;
+/* the angles in a turn with the greatest value [0] and the least [1]: a square has two or four */
+static double rf_at[2][4], rf_ku;
+static double rf_ev(cx f, double x) { return ev_at(f, S_X, x * rf_ku, -1, 0); }       /* (x in the setting's unit, times rf_ku: in the CAS's) */
+static double rf_first(int i, double k, double p, double turn)      /* the first x of them, the angle kx+p */
+{
+    double best = INFINITY;
+    for(int j = 0; j < 4; j++) best = fmin(best, turn_first((rf_at[i][j] - p) / k, turn / fabs(k)));
+    return best;
+}
+static int e_var(cx f);
+static char const *vname(int v);
 static bool t_rform(char const (*a0)[200], uint8_t const *ch)
 {
     char a[3][200];
     for(int i = 0; i < 3; i++) no_theta(a0[i], a[i], sizeof a[i]);
-    char c[400];
-    int k = ch[1] < 4 ? ch[1] : 0;
-    snprintf(c, sizeof c, "rform(%s,x,%d)", a[0], k + 1);
+    char c[440], vt[12] = "x";
+    int k = ch[1] < 4 ? ch[1] : 0, v = S_X;
+    double wk = 1, wp = 0;                          /* the angle is wk v+wp */
+    if(rf_w) {
+        bool ok = cas_ready();
+        cx W = parse(rf_w, 0, &ok);
+        if(!ok) return false;
+        v = e_var(W); wp = ev_at(W, v, 0, -1, 0); wk = ev_at(W, v, 1, -1, 0) - wp;
+        if(!ascii_of(c_sym(v), vt, sizeof vt) || !isfinite(wp) || !isfinite(wk) || wk == 0) return fail("Math ERROR", "The angle: like 2x or 2x+30", 0);
+    }
+    snprintf(c, sizeof c, "rform(%s,%s,%d)", rf_e ? rf_e : a[0], rf_e ? vt : "x", k + 1);
     if(!cmd(c, 0)) return false;
     head("R form: compare coefficients");
     /* its own Max/Min rows are for the expression itself: they are (b)'s */
@@ -3196,20 +3288,18 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
     bool deg = ev_angle == ANGLE_DEG;
     double turn = deg ? 360 : 2 * DM_PI, rad = deg ? DM_PI / 180 : 1;
     /* (the CAS's sin x may read x in radians whatever the setting: its unit, found) */
-    double ku = 1;
-    { cx sx = cas_parse("sin(x)"); double v = sx ? ev_at(sx, S_X, 90, -1, 0) : NAN; ku = isfinite(v) && fabs(v - 1) < 1e-9 ? 1 / rad : 1; }
-    ku *= rad;                                      /* x in the setting's unit, times ku: in the CAS's */
-    #define EVX(f, x) ev_at(f, S_X, (x) * ku, -1, 0)
+    cx sx = cas_parse("sin(x)");
+    rf_ku = sx && fabs(ev_at(sx, S_X, 90, -1, 0) - 1) < 1e-9 ? 1 : rad;
     /* E = R cos(x - phi): from its values at 0 and a quarter turn */
-    double b = EVX(E, 0), s = EVX(E, turn / 4);
+    double b = rf_ev(E, 0), s = rf_ev(E, turn / 4);
     if(!isfinite(b) || !isfinite(s)) return fail("Math ERROR", NULL, 0);
     double R = hypot(s, b), phi = atan2(s, b) / rad;
     for(int i = 1; i <= 7; i++) {               /* it is a sin x + b cos x (checked) */
         double x = turn * i / 7.3;
-        if(fabs(EVX(E, x) - R * cos((x - phi) * rad)) > 1e-9 * (1 + R)) return fail("Math ERROR", "Give a sin x + b cos x", 0);
+        if(fabs(rf_ev(E, x) - R * cos((x - phi) * rad)) > 1e-9 * (1 + R)) return fail("Math ERROR", "Give a sin x + b cos x", 0);
     }
     double xmax = fmod(phi + turn, turn), xmin = fmod(phi + turn * 1.5, turn);
-    double fmx = EVX(F, xmax), fmn = EVX(F, xmin);
+    double fmx = rf_ev(F, xmax), fmn = rf_ev(F, xmin);
     if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2);
     /* F must be a function of the R form only: checked over a turn. Not rising or falling with it, as 4+(3cos x+3sin x)^2
        (the specimen 7357/2 Q5b): its greatest and least are looked for between -R and R */
@@ -3219,8 +3309,8 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
         double prevE = 0, prevF = 0;
         int dir = 0;
         for(int i = 0; i <= 90; i++) {
-            double x = xmax + turn / 2 * i / 90, Ev = EVX(E, x), Fv = EVX(F, x);
-            double x2 = xmax - turn / 2 * i / 90, F2 = EVX(F, x2);
+            double x = xmax + turn / 2 * i / 90, Ev = rf_ev(E, x), Fv = rf_ev(F, x);
+            double x2 = xmax - turn / 2 * i / 90, F2 = rf_ev(F, x2);
             if(!isfinite(Fv) || !isfinite(F2) || fabs(Fv - F2) > 1e-7 * (1 + fabs(Fv))) return fail("Math ERROR", "Max, min of: not made from the expression", 2);
             if(i) {
                 int d = Fv > prevF + 1e-12 * (1 + fabs(Fv)) ? 1 : Fv < prevF - 1e-12 * (1 + fabs(Fv)) ? -1 : 0;
@@ -3230,33 +3320,52 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
         }
         for(int w = 0; w < 2 && bends; w++) {       /* w 0 the greatest, 1 the least: the best of the sample, then closer */
             double bx = xmax, st = turn / 180, sg = w ? -1 : 1;
-            for(int i = 0; i <= 90; i++) { double x = xmax + turn / 2 * i / 90; if(sg * EVX(F, x) > sg * EVX(F, bx) + 1e-12) bx = x; }
+            for(int i = 0; i <= 90; i++) { double x = xmax + turn / 2 * i / 90; if(sg * rf_ev(F, x) > sg * rf_ev(F, bx) + 1e-12) bx = x; }
             for(int i = 0; i < 60; i++) {
                 double l = bx - st, r = bx + st;
-                if(sg * EVX(F, l) > sg * EVX(F, bx)) bx = l; else if(sg * EVX(F, r) > sg * EVX(F, bx)) bx = r; else st /= 2;
+                if(sg * rf_ev(F, l) > sg * rf_ev(F, bx)) bx = l; else if(sg * rf_ev(F, r) > sg * rf_ev(F, bx)) bx = r; else st /= 2;
             }
-            double ev = EVX(E, bx);                 /* (at an end, or where the expression is 0: that exactly) */
+            double ev = rf_ev(E, bx);                 /* (at an end, or where the expression is 0: that exactly) */
             if(fabs(ev) < 1e-5 * R) bx = xmax + turn / 4; else if(fabs(ev - R) < 1e-6 * R) bx = xmax; else if(fabs(ev + R) < 1e-6 * R) bx = xmin;
             *(w ? &xl : &xg) = bx;
         }
-        if(bends) { fmx = EVX(F, xg); fmn = EVX(F, xl); if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2); }
+        if(bends) { fmx = rf_ev(F, xg); fmn = rf_ev(F, xl); if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2); }
         /* 1/(2+3sin x+4cos x), a bottom that gets to 0: the nearer to that x, the bigger, without end */
         for(int w = 0; w < 4; w++) {
             double x = w & 2 ? xl : xg, h = (w & 1 ? -1e-4 : 1e-4) * turn;
-            if(fabs(EVX(F, x + h / 10)) > 2 * fabs(EVX(F, x + h)) + 1e-9) return fail("Math ERROR", "It has no greatest or least: it is undefined at some x", 2);
+            if(fabs(rf_ev(F, x + h / 10)) > 2 * fabs(rf_ev(F, x + h)) + 1e-9) return fail("Math ERROR", "It has no greatest or least: it is undefined at some x", 2);
         }
     }
     bool up = fmx >= fmn;
-    double eg = EVX(E, xg), el = EVX(E, xl);
-    #undef EVX
+    for(int i = 0; i < 8; i++) {                    /* its mirror image, and both half a turn on, when the value is the same */
+        double x = i < 4 == up ? xg : xl, c = i & 1 ? 2 * xmax - x : x, y = rf_ev(F, x);
+        if(i & 2) c += turn / 2;
+        rf_at[i / 4][i & 3] = fabs(rf_ev(F, c) - y) < 1e-9 * (1 + fabs(y)) ? c : x;
+    }
+    double eg = rf_ev(E, xg), el = rf_ev(E, xl);
     static char const *const fn[4] = { "sin(x+" AL ")", "sin(x-" AL ")", "cos(x+" AL ")", "cos(x-" AL ")" };
     char t[160], r1[40], x1[40], x2[40];
-    char const *u = deg ? DEG : "";
+    char const *u = deg ? DEG : "", *vn = vname(v);
     nb(R, 10, r1);
     head("Greatest and least values");
-    sy("%s is greatest (1) when", fn[k]);
-    fmt_acc(xmax, x1, sizeof x1); fmt_acc(xmin, x2, sizeof x2);
-    sy("x=%s%s; least (-1) when x=%s%s", x1, u, x2, u);
+    double const per = turn / fabs(wk), xf[2] = { turn_first((xmax - wp) / wk, per), turn_first((xmin - wp) / wk, per) };      /* the first x of each */
+    /* (-5cos(2x+36.87): the cosine is least where the expression is greatest) */
+    char const *w1 = cas_rform_neg ? "least (-1)" : "greatest (1)", *w2 = cas_rform_neg ? "greatest (1)" : "least (-1)";
+    if(wk != 1 || wp != 0) {                        /* 2x=36.87, so x=18.43 */
+        cx W = parse(rf_w, 0, &ok);
+        snprintf(t, sizeof t, "%.4s\x06" "0%s is %s when", fn[k], fn[k] + 5, w1);
+        cas_work_text("", t, (cx[]){ W }, 1);
+        for(int i = 0; i < 2; i++) {
+            fmt_acc(i ? xmin : xmax, x1, sizeof x1); fmt_acc(xf[i], x2, sizeof x2);
+            snprintf(t, sizeof t, "%s%s\x06" "0=%s%s, so %s=%s%s", i ? w2 : "", i ? " when " : "", x1, u, vn, x2, u);
+            cas_work_text("", t, (cx[]){ W }, 1);
+        }
+        take();
+        if(!board()->edx) sy("and again every %J%s", per, u);
+    }
+    else sy("%.4s%s%s is %s when", fn[k], vn, fn[k] + 5, w1);
+    fmt_acc(xf[0], x1, sizeof x1); fmt_acc(xf[1], x2, sizeof x2);
+    if(wk == 1 && wp == 0) sy("%s=%s%s; %s when %s=%s%s", vn, x1, u, w2, vn, x2, u);
     snprintf(t, sizeof t, "Expression: from %s" "\x87" "%s to %s", "", r1, r1); line(t, false);
     char v1[40], v2[40];
     if(bends) {
@@ -3268,10 +3377,10 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
             char r2[40]; snprintf(r2, sizeof r2, "%s", t);
             sy("A square is never negative: (expression)" SQ " goes from 0 (expression 0) to %s (expression %s or \x87%s)", r2, r1, r1);
         }
-        fmt_acc(fmod(xg + turn, turn), x1, sizeof x1); fmt_acc(fmod(xl + turn, turn), x2, sizeof x2);
+        fmt_acc(rf_first(0, wk, wp, turn), x1, sizeof x1); fmt_acc(rf_first(1, wk, wp, turn), x2, sizeof x2);
         sy("So the greatest is %s, the least %s", v1, v2);
-        an("Max=%s at x=%s%s", v1, x1, u);
-        an("Min=%s at x=%s%s", v2, x2, u);
+        an("Max=%s at %s=%s%s", v1, vn, x1, u);
+        an("Min=%s at %s=%s%s", v2, vn, x2, u);
         return true;
     }
     fmt_acc(up ? fmx : fmn, v1, sizeof v1);
@@ -3280,8 +3389,8 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
         sy("Put %s for the expression:", up ? r1 : "\x87R");
         sy("Max %s, min %s", v1, v2);
     }
-    an("Max=%s at x=%s%s", v1, up ? x1 : x2, u);
-    an("Min=%s at x=%s%s", v2, up ? x2 : x1, u);
+    an("Max=%s at %s=%s%s", v1, vn, up ? x1 : x2, u);
+    an("Min=%s at %s=%s%s", v2, vn, up ? x2 : x1, u);
     return true;
 }
 
@@ -4734,6 +4843,20 @@ static bool t_circle(A, uint8_t const *ch)
     S->value(lab("Centre "), c_list(C, 2));
     S->value("Radius=", r);
     if(!a[0][0]) S->value("", eq);
+    for(int i = 3; i < 6; i++) {                    /* a point typed that is not on it: said */
+        if(!a[i][0]) continue;
+        cx q[2];
+        if(!pt_of(a[i], q, i)) return false;
+        cx d2 = cas_simplify(c_add(c_powi(c_sub(q[0], C[0]), 2), c_powi(c_sub(q[1], C[1]), 2)));
+        double dv = cas_eval(d2, NULL), rv = cas_eval(r2, NULL);
+        if(cas_error || !(fabs(dv - rv) > 1e-9 * rv)) { cas_error = 0; continue; }
+        char w[60];
+        snprintf(w, sizeof w, "%c is not on the circle:", 'A' + i - 3);
+        cas_work_text(w, "distance\xe5\xc2 to the centre = \x06" "0, r\xe5\xc2 = \x06" "1", (cx[]){ d2, r2 }, 2);
+        take();
+        w[strlen(w) - 1] = 0;
+        answer_text(w);
+    }
     if(ch[7]) {
         /* V110MATHS1: "C cuts the x-axis at A and B: the length of the chord AB, the angle at the centre, the area of the
            segment" (AQA practice set 2 Paper 1 Q11b) */
@@ -5092,6 +5215,14 @@ static bool t_seq(A, uint8_t const *ch)
         double p = cas_eval(pv[i], NULL);
         char pt[32], lt[32];
         val_txt(pv[i], pt, sizeof pt);
+        if(fabs(p + 1) < 1e-12 && i < 4) {          /* 3, 5, 3, 5 */
+            cx o = uu[i][first], w = uu[i][first + 1];
+            if(first < 5 && w && fabs(cas_eval(c_sub(o, w), NULL)) > 1e-12) {
+                cas_work_text("p=-1:", "\x06" "0, \x06" "1, \x06" "0, \x06" "1, ... it repeats every 2 terms", (cx[]){ o, w }, 2);
+                answer_text(plab("Periodic, order 2: no limit"));
+                continue;
+            }
+        }
         if(!(fabs(p) < 1)) { snprintf(t, sizeof t, "p=%s: no limit (not between -1 and 1)", pt); cas_work(t, 0); continue; }
         cx L = cas_simplify(c_div(qv[i], c_sub(c_int(1), pv[i])));
         cas_work_text("", "L = \x06" "0L + \x06" "1", (cx[]){ pv[i], qv[i] }, 2);
@@ -5589,6 +5720,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     if(mine) { a = (char const (*)[200])mine; in_to = s; sink = &in_sink; }
     e_deg_note = false;
     if(xs_radians(t) && xs_was_deg) for(int i = 0; i < 9; i++) if(strstr(a[i], "sin(") || strstr(a[i], "cos(") || strstr(a[i], "tan(")) e_deg_note = true;
+    if(t == XS_TRIG) range_unit(a);
     if(!board()->edx || !e_solve(t, a, ch, &ok)) switch(t) {      /* EDXCALC: Edexcel's calculus types (x_ecalc.inc) */
     case XS_STAT: ok = t_statpts(a); break;
     case XS_TANGENT: ok = t_tangent(a); break;
