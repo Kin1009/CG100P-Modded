@@ -805,6 +805,7 @@ static int rest_sign(double f0, double n, double k, int m, int terms, double lo,
 }
 /* Binomial expansion: the terms and where it is valid, then an estimate at a small x, then its integral
    (AQA 7357/1 Jun18 Q6: 1/\x86(4+x), "hence" 1/\x86(4-x\xe5\xc3) and where it is valid, \xe6\xbb from 0 to 1, why not from -2) */
+static char binom_ex[400];              /* EDXCALC: the expansion, for e_binom's integral of it */
 static bool t_binom(A)
 {
     double n = 4;
@@ -874,8 +875,12 @@ static bool t_binom(A)
         }
     }
     if(m == 1) {
-        snprintf(c, sizeof c, "binomial(%s,x,%d)", a[0], (int)n);
-        if(!cmd(c, 0)) return false;
+        for(int up = 0; up < 6; up++) {             /* EDXCALC: Terms counts the terms: 6x/(3+x)^2 has no constant */
+            snprintf(c, sizeof c, "binomial(%s,x,%d)", a[0], (int)n + up);
+            if(!cmd(c, 0)) return false;
+            cx e = cas_last && c_type(cas_last) == C_LIST && c_n(cas_last) ? c_arg(cas_last, 0) : cas_last;
+            if(!board()->edx || !e || (c_type(e) == C_ADD ? c_n(e) : 1) >= (int)n) break;
+        }
         head("Expand");
         int vw = row_with("Valid", 0);
         put_rows(0, vw);
@@ -906,6 +911,7 @@ static bool t_binom(A)
         }
         else put_answer(lab(""), ex, sizeof ex);
     }
+    snprintf(binom_ex, sizeof binom_ex, "%s", ex);
     cmd_free();
     next_part();
     if(a[2][0]) {
@@ -2015,6 +2021,12 @@ static int de_sym(char const *l)
 char const *xs_field_name(int t, int i, uint8_t const *ch)
 {
     static char b[24];
+    if(t == XS_DE && i >= 5 && i <= 8 && board()->edx) {
+        int k = ch[0] < 12 ? ch[0] : 0;
+        if(i == 6) snprintf(b, sizeof b, "%s=", de_dep[k]);
+        else snprintf(b, sizeof b, i == 5 ? "and when %s=" : i == 7 ? "Find %s when %s=" : "Find %s when %s=", i == 8 ? de_dep[k] : de_ind[k], i == 8 ? de_ind[k] : de_dep[k]);
+        return b;
+    }
     if(t == XS_DE && i >= 1 && i <= 3) {
         int k = ch[0] < 12 ? ch[0] : 0;
         if(i == 1) snprintf(b, sizeof b, "d%s/d%s=", de_dep[k], de_ind[k]);
@@ -2028,6 +2040,8 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
         return nm[ch[0] < 12 ? ch[0] : 11];
     }
     if(t >= XS_IMAGE && t <= XS_PROOF) return xa_field_name(t - XS_IMAGE, i, ch);
+    if((t == XS_STAT || t == XS_TANGENT) && !i && board()->edx) return ch[t == XS_STAT ? 1 : 3] == 1 ? "dy/dx=" : NULL;      /* EDXCALC */
+    if(t == XS_SUBST && i == 2 && board()->edx) return ch[1] == 1 ? "x=" : "u=";
     if(t == XS_VARACC && i == 1) return ch[0] == 0 ? "s=" : ch[0] == 1 ? "v=" : "a=";
     return NULL;
 }
@@ -2137,6 +2151,7 @@ static bool stat_cant(bool point, char const *why)
 
 /* Implicit curve: dy/dx by differentiating each term; the tangent and normal at a point; stationary points
    (dy/dx = 0: its top = 0, put into the curve) (AQA 7357/2 Jun18 Q6: (x+y-2)²=e^y-1, the point (2, 0)) */
+static bool e_point(cx F, cx m, cx x0, cx y0, int again);       /* EDXCALC: x_ecalc.inc */
 static bool t_implicit(A, uint8_t const *ch)
 {
     char c[400], d[400];
@@ -2163,6 +2178,10 @@ static bool t_implicit(A, uint8_t const *ch)
         if(!isfinite(fx) || fabs(fx) > 1e-9) return fail("Math ERROR", "That point is not on the curve", 1);
         cx m = cas_simplify(cas_subst(cas_subst(D, S_X, X0), 24, Y0));
         if(cas_error || !isfinite(cas_eval(m, NULL))) return fail("Math ERROR", "dy/dx is undefined there", 1);
+        if(board()->edx) {
+            if(!e_point(F, m, X0, Y0, ch[4])) return false;
+        }
+        else {
         head("Gradient, tangent and normal");
         cas_work_text("At", "(\x06" "0, \x06" "1): dy/dx = \x06" "2", (cx[]){ X0, Y0, m }, 3);
         cx ln[4];
@@ -2176,6 +2195,7 @@ static bool t_implicit(A, uint8_t const *ch)
         value0("Tangent: ", c_is(m, 0) ? ln[0] : ln[1]);
         if(n > 2) value0("Normal: ", n > 3 ? ln[3] : ln[2]);
         next_part();
+        }
     }
     if(ch[3] == 1) return true;                    /* Stationary points: Not asked */
     /* dy/dx = 0 where its top is 0 (and its bottom is not) */
@@ -3538,6 +3558,15 @@ static bool t_chord(A)
     if(!ok) return false;
     if(c_type(f) == C_REL) return fail("Syntax ERROR", "Type the curve without y=", 0);
     if(!c_free_of(f, H)) return fail("Math ERROR", "h is the small step here: no h in the curve", 0);
+    if(cas_has_trig(f, S_X)) {                      /* EDXCALC: sin x, cos x: the compound angle formula, then the two limits */
+        cx r = cas_firstp(f, S_X);
+        if(!r || cas_error) return fail("Math ERROR", "Here: powers of x, or one sin or cos", 0);
+        head("From first principles");
+        take();
+        S->value(lab("dy/dx="), r);
+        if(a[1][0]) { next_part(); S->value(lab("Gradient of curve at A="), cas_simplify(cas_subst(r, S_X, x0))); }
+        return true;
+    }
     cx xb = c_add(x0, h), y0 = cas_simplify(cas_subst(f, S_X, x0)), yb = cas_expand(cas_subst(f, S_X, xb));
     cx d = cas_expand(c_sub(yb, y0)), q = cas_expand(cas_together(c_div(d, h)));
     cx m = cas_simplify(cas_subst(q, H, c_int(0)));
@@ -3979,6 +4008,8 @@ static signed char const map_arc[] = { 0, 1, 2, 3, 4, 5, 6 };       /* r theta a
 
 //--- V110EDEXCEL: types only Edexcel's specification has ---------------------------------------------
 
+#include "x_ecalc.inc"
+
 int xs_shown(void) { return board()->edx ? XS_N : XS_NAPPROX; }
 
 /* The Normal approximation to a binomial with a continuity correction (9MA0 specification, Statistics 4.2: "The
@@ -4037,7 +4068,9 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     e_field = -1;
     bool ok = false;
     if(!cas_ready()) { *title = e_title; *why = e_why; *field = e_field; return false; }   /* (c_flt and the rest need the CAS's store) */
-    switch(t) {
+    e_deg_note = false;
+    if(xs_radians(t) && xs_was_deg) for(int i = 0; i < 9; i++) if(strstr(a[i], "sin(") || strstr(a[i], "cos(") || strstr(a[i], "tan(")) e_deg_note = true;
+    if(!board()->edx || !e_solve(t, a, ch, &ok)) switch(t) {      /* EDXCALC: Edexcel's calculus types (x_ecalc.inc) */
     case XS_STAT: ok = t_stat(a); break;
     case XS_TANGENT: ok = t_tangent(a); break;
     case XS_AREA: ok = t_area(a, ch); break;
