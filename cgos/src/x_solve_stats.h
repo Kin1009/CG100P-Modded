@@ -800,7 +800,7 @@ static bool t_joint(A)
     double gt = ev_at(r, S_X, tx, ks, 1);
     if(!(gt > 0) || !isfinite(gt)) return fail("Math ERROR", NULL, 7);
     double k = tp / gt, worst = k * g[m];
-    sa("P(S|X=%s)=%s gives %s=%s", gg(tx), gg(tp), K, gg(k));
+    sa("P(S|X=%J)=%J gives %s=%J", tx, tp, K, k);
     snprintf(post, sizeof post, "P(S|X=%s)=%s%s", v, gn(worst, 6), worst > 1 + 1e-12 ? ">1, not possible" : ", not over 1");
     line(post, false); answer_text(post);
     snprintf(t, sizeof t, "The model is %s for all x", worst > 1 + 1e-12 ? "not suitable" : "possible");
@@ -990,7 +990,7 @@ static bool t_hist(A, uint8_t const *ch)
         for(int i = 1; i < n; i++) {
             char f[30];
             nb(cw * (e[i + 1] - e[i]), 4, w); nb(chh * h[i], 4, x);
-            sy("Bar %d: width %s" TIMES "%s=%s cm, height %s" TIMES "%s=%s cm", i + 1, gg(e[i + 1] - e[i]), u, w, gn(h[i], 6), v, x);
+            sy("Bar %d: width %J" TIMES "%s=%s cm, height %F" TIMES "%s=%s cm", i + 1, e[i + 1] - e[i], u, w, h[i], v, x);
             snprintf(t, sizeof t, "Bar %d width=%s cm", i + 1, w); answer_text(i == 1 ? plab(t) : t);
             snprintf(t, sizeof t, "Bar %d height=%s cm", i + 1, x); answer_text(t);
         }
@@ -1112,7 +1112,7 @@ static bool t_hcurve(A)
     nb(hi * unit, 10, u);
     sy("Nothing over %s: ___ could be more", u);
     an("None over %s", u);
-    if(lo * unit > 0) { sy("Nothing under %s: ___ could be less", gg(lo * unit)); }
+    if(lo * unit > 0) { sy("Nothing under %J: ___ could be less", lo * unit); }
     line("Write ___ in the question's words", false);
     return true;
 }

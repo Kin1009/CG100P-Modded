@@ -100,10 +100,25 @@ static char const *g5(double v) { return gn(v, 5); }
 static char const *gb(double v) { static char b[8][36]; static int k; if(v >= 0) return gg(v); k = (k + 1) & 7; snprintf(b[k], sizeof b[k], "(%s)", gg(v)); return b[k]; }
 /* a line of Working; an answer row with its part's letter; both */
 static void sy_put(char const *t) { line(t, false); }       /* (the Result tab cuts it at spaces to its width) */
+/* f: %s, %d, %c, %%, and numbers as text without a call where they are written (soft float: that is what costs):
+   the letter's place in the alphabet is how many figures: %D 4, %E 5, %J 10 as gg; %B as gb. The argument is a double */
 static void sy_to(char const *f, va_list ap, int to)
 {
-    char t[420];
-    vsnprintf(t, sizeof t, f, ap);
+    char t[420], one[12];
+    int n = 0;
+    for(; *f && n < (int)sizeof t - 1; f++) {
+        char const *s = one;
+        one[0] = *f; one[1] = 0;
+        if(*f == '%') {
+            char c = *++f;
+            if(c == 's') s = va_arg(ap, char const *);
+            else if(c == 'd') snprintf(one, sizeof one, "%d", va_arg(ap, int));
+            else if(c == 'c') one[0] = va_arg(ap, int);
+            else if(c != '%') { double v = va_arg(ap, double); s = c == 'B' ? gb(v) : gn(v, c - '@'); }
+        }
+        while(*s && n < (int)sizeof t - 1) t[n++] = *s++;
+    }
+    t[n] = 0;
     if(to & 1) sy_put(t);
     if(to & 2) { t[95] = 0; answer_text(plab(t)); }
 }
@@ -1431,7 +1446,7 @@ static bool t_vect(A)
             static char const *const nm[3] = { "AB", "AC", "BC" }, *const at[3] = { "ACB", "ABC", "BAC" };
             int p = i == 0 ? 1 : 0, q = i == 2 ? 1 : 2;
             if(fabs(s2[p] + s2[q] - s2[i]) > 1e-9 * s2[i]) continue;
-            sy("%s" SQ "+%s" SQ "=%s+%s=%s=%s" SQ, nm[p], nm[q], gn(s2[p], 8), gn(s2[q], 8), gn(s2[i], 8), nm[i]);
+            sy("%s" SQ "+%s" SQ "=%H+%H=%H=%s" SQ, nm[p], nm[q], s2[p], s2[q], s2[i], nm[i]);
             sy("So angle %s=90" DEG " (Pythagoras)", at[i]);
             snprintf(t, sizeof t, "Angle %s=90" DEG, at[i]); answer_text(t);
             if(!three) {
@@ -1499,7 +1514,7 @@ static void ctx_hint(char const *eg)
 static void sig_line(double lv, bool reject)
 {
     if(!reject) return;
-    sy("(It may still be wrong: there is a %s%% chance of rejecting H0 when it is true)", gn(lv * 100, 4));
+    sy("(It may still be wrong: there is a %D%% chance of rejecting H0 when it is true)", lv * 100);
 }
 
 /* V110EDEXCEL: p typed as a fraction (1/7) stays one in the rows, as the question and the mark scheme write it
@@ -1744,7 +1759,7 @@ static bool t_ntest(A, uint8_t const *ch)
     dm_norm_pq(zz, &lo, &hi);
     bool upper = h == 1 || (h == 2 && xb > mu);     /* the tail the sample mean is in */
     double p = upper ? hi : lo, cmp = h == 2 ? lv / 2 : lv;
-    if(!cr && !a[5][0]) { sy("Sample mean " XBAR "=%s" DIV "%s=%s", gg(tot), ns, x); }
+    if(!cr && !a[5][0]) { sy("Sample mean " XBAR "=%J" DIV "%s=%s", tot, ns, x); }
     sy("Under H0: " XBAR "~N(%s, %s" SQ DIV "%s)", m, s, ns);
     nb(cmp, 10, cv);
     for(int d = 4; d == 4 || (d < 10 && !strcmp(pv, cv)); d++) nb(p, d, pv);     /* (0.025 < 0.025) */
@@ -1777,7 +1792,7 @@ region:
         if(dm_inverse(&Z, TAIL_LE, cmp, &zc)) {     /* (below 0) */
             char lo_[32], hi_[32];
             nb(mu + zc * se, 5, lo_); nb(mu - zc * se, 5, hi_);
-            sy("Critical value%s: %s%s%s" "\xa9" "%s" DIV ROOT "%s", h == 2 ? "s" : "", m, h == 0 ? "-" : h == 1 ? "+" : "\xe5\xbe", g5(-zc), s, ns);
+            sy("Critical value%s: %s%s%E" "\xa9" "%s" DIV ROOT "%s", h == 2 ? "s" : "", m, h == 0 ? "-" : h == 1 ? "+" : "\xe5\xbe", -zc, s, ns);
             if(h == 2) snprintf(t, sizeof t, "CR: " XBAR LE "%s or " XBAR GE "%s", lo_, hi_);
             else snprintf(t, sizeof t, "CR: " XBAR "%s%s", h ? GE : LE, h ? hi_ : lo_);
             line(t, false);
@@ -2245,10 +2260,10 @@ asked:
     line("P(X=a)=0 for one value a, P(X" NE "a)=1: X is continuous,", false);
     line("so " LE " and < give the same", false);
     /* (7357/3 Jun25 Q14, Q18a) */
-    sy("About 95%% is within 2" SIG ": %s to %s", g5(mu - 2 * sg), g5(mu + 2 * sg));
+    sy("About 95%% is within 2" SIG ": %E to %E", mu - 2 * sg, mu + 2 * sg);
     nb(2 * 0.6744897502 * sg, 4, A1);
-    sy("Quartiles (z=-0.6745, 0.6745): %s and %s", gn(mu - 0.6744897502 * sg, 4), gn(mu + 0.6744897502 * sg, 4));
-    sy("Interquartile range=%s-%s=%s", gn(mu + 0.6744897502 * sg, 6), gn(mu - 0.6744897502 * sg, 6), A1);
+    sy("Quartiles (z=-0.6745, 0.6745): %D and %D", mu - 0.6744897502 * sg, mu + 0.6744897502 * sg);
+    sy("Interquartile range=%F-%F=%s", mu + 0.6744897502 * sg, mu - 0.6744897502 * sg, A1);
     nb(mu, 5, A1); nb(mu - sg, 5, C1); nb(mu + sg, 5, D1);
     if(!any && part == 'a') { snprintf(t, sizeof t, "Middle: %s", A1); answer_text(lab(t)); snprintf(t, sizeof t, "Inflection: %s, %s", C1, D1); answer_text(t); }
     return true;
@@ -3711,7 +3726,7 @@ static bool t_model(A, uint8_t const *ch)
         icpt = lg(y1) - grad * X1;
         nb(grad, 10, g1);
         sy("Gradient=(%s y" "\xe5\xd2" "-%s y" "\xe5\xd1" ")" DIV "(%sx" "\xe5\xd2" "-%sx" "\xe5\xd1" ")=%s", L, L, m == 2 ? L : "", m == 2 ? L : "", g1);
-        sy("Intercept=%s y" "\xe5\xd1" "-gradient" "\xa9" "%sx" "\xe5\xd1" "=%s", L, m == 2 ? L : "", gg(icpt));
+        sy("Intercept=%s y" "\xe5\xd1" "-gradient" "\xa9" "%sx" "\xe5\xd1" "=%J", L, m == 2 ? L : "", icpt);
     }
 have_line:
     nb(grad, 10, g1);
@@ -3783,7 +3798,7 @@ have_line:
         if(pct) model_whole(Av, m == 1 ? Bv : exp(grad), yv, xv);
         else if(xv > 0 && xv < 1000 && fabs(xv - round(xv)) > 0.004) {       /* V110MATHS1: "to the nearest minute" */
             long mn = lround(xv * 60);
-            sy("(if x is in hours: %ld h %ld min)", mn / 60, mn % 60);
+            sy("(if x is in hours: %d h %d min)", (int)(mn / 60), (int)(mn % 60));
             if(m == 0) { snprintf(t, sizeof t, "If hours: %ld h %ld min", mn / 60, mn % 60); answer_text(t); }
         }
     }
@@ -3902,7 +3917,7 @@ static bool bd_days(A, double r)
     if(!value_of(a[13], &d, 13, "A whole number")) return false;
     if(!(d >= 1 && d == floor(d) && d <= 1000)) return fail("Range ERROR", "A whole number, 1 or more", 13);
     nb(d, 10, ds); 
-    sy("All of %s days: (%s)^%s=%s", ds, gn(r, 6), ds, gg(pow(r, d)));
+    sy("All of %s days: (%F)^%s=%J", ds, r, ds, pow(r, d));
     snprintf(t, sizeof t, "On all %s=", ds);
     ans_num(t, pow(r, d), "");
     return true;
@@ -3915,7 +3930,7 @@ static bool bd_given(A, dist_t const *B, double lo, double hi, char const *in, d
     if(!isfinite(pb)) return fail("Math ERROR", NULL, 15);
     if(L <= H) in_txt(L == 0 && !isfinite(fmax(lo, glo)) ? -INFINITY : L, H == n && !isfinite(fmin(hi, ghi)) ? INFINITY : H, true, both, sizeof both);
     head("Given that: conditional");
-    sy("P(%s)=%s", G, gn(pg, 4));
+    sy("P(%s)=%D", G, pg);
     given_out(in, G, both, pb, pg);
     if(a[17][0] && !aim_line(a, 17, pb / pg)) return false;
     next_part();
@@ -3940,7 +3955,7 @@ static bool t_bdist(A)
         if(isnan(p) && !isnan(me) && (!isnan(va) || !isnan(n))) {
             if(!isnan(n)) { p = me / n; nb(p, 10, ps); sy("p=mean" DIV "n=%s" DIV "%s=%s", v1, ns, ps); }
             else {
-                sy("1-p=variance" DIV "mean=%s" DIV "%s=%s", v2, v1, gg(va / me));
+                sy("1-p=variance" DIV "mean=%s" DIV "%s=%J", v2, v1, va / me);
                 p = 1 - va / me;
                 nb(p, 10, ps);
                 sy("p=%s", ps);
@@ -3982,7 +3997,7 @@ static bool t_bdist(A)
     sy("Variance=np(1-p)=%s" "\xa9" "%s" "\xa9" "(1-%s)=%s", ns, ps, ps, v2);      /* V110MATHS3: with its numbers, the method mark */
     an("Mean=%s", v1);
     an("Variance=%s", v2);
-    sy("SD=" ROOT "variance=%s", gg(sqrt(n * p * (1 - p))));
+    sy("SD=" ROOT "variance=%J", sqrt(n * p * (1 - p)));
     next_part();
     static char const *const rel[5] = { "=", LE, "<", GE, ">" };
     bool any = false, gv;
@@ -4018,13 +4033,13 @@ static bool t_bdist(A)
         else { lo = (i == 3 ? k - 1 : k) >= 0 ? dm_prob(&B, TAIL_LE, i == 3 ? k - 1 : k, 0) : 0; r = (i == 3 ? k : k + 1) <= 0 ? 1 : dm_prob(&B, TAIL_GE, i == 3 ? k : k + 1, 0); }
         if(!isfinite(r)) return fail("Math ERROR", NULL, 3 + i);
         nb(k - 1, 10, km);
-        if(i == 0) { sy("=%sC%s(%s)^%s(1-%s)^%s", ns, ks, ps, ks, ps, gg(n - k)); }
+        if(i == 0) { sy("=%sC%s(%s)^%s(1-%s)^%J", ns, ks, ps, ks, ps, n - k); }
         if(i == 2) { sy("=P(X" LE "%s)", km); }
         if(i >= 3) {
             sy("=1-P(X" LE "%s)", i == 3 ? km : ks);
-            sy("=1-%s", gg(lo));
+            sy("=1-%J", lo);
         }
-        sy("=%s", gg(r));
+        sy("=%J", r);
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
@@ -4051,7 +4066,7 @@ static bool t_bdist(A)
         nb(ph, 10, c1); nb(pl, 10, c2);
         sy("=P(X" LE "%s)-P(X" LE "%s)", hs, lm);
         sy("=%s-%s", c1, c2);
-        sy("=%s", gg(r));
+        sy("=%J", r);
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
@@ -4113,7 +4128,7 @@ static bool t_corr(A, uint8_t const *ch)
         nb(cv, 4, cs);
         char nn[24];
         nb(n, 10, nn);
-        sy("Critical value (n=%s, %s%%, %s): %s", nn, gg(lv * 100), h == 2 ? "2-tailed" : "1-tailed", cs);
+        sy("Critical value (n=%s, %J%%, %s): %s", nn, lv * 100, h == 2 ? "2-tailed" : "1-tailed", cs);
     }
     double sr = h == 0 ? -r : h == 1 ? r : fabs(r);
     bool same = fabs(sr - cv) < 1e-9, reject = !same && sr > cv;     /* (0.9, n=4, 10%: the critical value is 0.9 exactly) */
@@ -4256,7 +4271,7 @@ static void va_put(char const *l, cx v, char const *unit)
 {
     if(!va_ugly(v)) { S->value(plab(l), v); return; }
     double d = cas_eval(v, NULL);
-    sy("%s%s %s", l, gn(d, 6), unit);
+    sy("%s%F %s", l, d, unit);
     ans_num(l, d, unit);
 }
 /* V110MATHS2: along a line: when it is at rest, its greatest velocity, the distance when it turns back */
@@ -4302,7 +4317,7 @@ static void va_motion(cx s, cx v, cx ac, int T, double t0, double t1)
             for(int i = 0; i < k; i++) {
                 double d = cas_eval(y[i], NULL);
                 if(!(d > lo + 1e-9)) continue;
-                sy("t=%s s", gn(d, 8));
+                sy("t=%H s", d);
                 acc_line("t=", d, "s");
                 ans_num("At O: t=", d, "s");
             }
@@ -4317,7 +4332,7 @@ static void va_motion(cx s, cx v, cx ac, int T, double t0, double t1)
         double d = i < n ? cas_eval(z[i], NULL) : t1;
         if(d <= at + 1e-9 || d > t1 + 1e-9) continue;
         double s1 = ev_at(s, T, d, -1, 0);
-        sy("From t=%s to %s: %s m%s", gn(at, 6), gn(d, 6), gn(s1 - s0, 6), s1 < s0 ? " (backwards: count it as a plus)" : "");
+        sy("From t=%F to %F: %F m%s", at, d, s1 - s0, s1 < s0 ? " (backwards: count it as a plus)" : "");
         tot += fabs(s1 - s0);
         s0 = s1; at = d;
     }

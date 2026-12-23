@@ -35,7 +35,7 @@ static double p3_v(cx e) { return cas_eval(e, NULL); }
 static void p3_ans(char const *l, cx v, bool dec)
 {
     double d = cas_eval(v, NULL);
-    if(dec && fabs(d * 1e4 - round(d * 1e4)) < 1e-7) an("%s%s", l, gg(d));
+    if(dec && fabs(d * 1e4 - round(d * 1e4)) < 1e-7) an("%s%J", l, d);
     else S->value(plab(l), v);
 }
 static bool p3_eq(double a, double b) { return fabs(a - b) <= 1e-9 * (1 + fabs(a) + fabs(b)); }
@@ -142,7 +142,7 @@ static bool t_p3table(A)
         for(int i = 0; i < n; i++) p += snprintf(t + p, sizeof t - p, "%s%s", i ? ", " : "", gg(p3_v(k ? c[i] : r[i])));
         sy_put(t);
     }
-    sy("Total: %s", gg(tot));
+    sy("Total: %J", tot);
     /* A, B and the four cells they make */
     cx X = c_int(0), Y = c_int(0), Z[2][2] = { { X, X }, { X, X } };
     for(int i = 0; i < nr; i++) if(ra[i]) X = c_add(X, r[i]);
@@ -167,17 +167,17 @@ static bool t_p3table(A)
     next_part();
     snprintf(t, sizeof t, "Both: P(%s" P3AND "%s)", N[0], N[1]); head(t);
     snprintf(t, sizeof t, "P(%s" P3AND "%s)", N[0], N[1]);
-    if(prob) sy("%s = %s, from the table", t, gg(p3_v(PZ)));
+    if(prob) sy("%s = %J, from the table", t, p3_v(PZ));
     else { snprintf(s2, sizeof s2, "%s", gg(p3_v(Z[0][0]))); p3_frac(t, s2, gg(tot), PZ); take(); }
     strcat(t, "="); p3_ans(t, PZ, prob);
     cx nb = cas_simplify(c_sub(ONE, PZ)), un = cas_simplify(c_sub(c_add(PX, PY), PZ));
-    sy("Not both: P((%s" P3AND "%s)') = 1-%s = %s", N[0], N[1], gn(p3_v(PZ), 4), gn(p3_v(nb), 4));
+    sy("Not both: P((%s" P3AND "%s)') = 1-%D = %D", N[0], N[1], p3_v(PZ), p3_v(nb));
     snprintf(t, sizeof t, "P((%s" P3AND "%s)')=", N[0], N[1]); p3_ans(t, nb, prob);
     next_part();
     snprintf(t, sizeof t, "Either or both: P(%s" P3OR "%s)", N[0], N[1]); head(t);
     sy("= P(%s)+P(%s)-P(%s" P3AND "%s)", N[0], N[1], N[0], N[1]);
-    sy("= %s+%s-%s = %s", gn(p3_v(PX), 4), gn(p3_v(PY), 4), gn(p3_v(PZ), 4), gn(p3_v(un), 4));
-    sy("Neither: 1-%s = %s", gn(p3_v(un), 4), gn(1 - p3_v(un), 4));
+    sy("= %D+%D-%D = %D", p3_v(PX), p3_v(PY), p3_v(PZ), p3_v(un));
+    sy("Neither: 1-%D = %D", p3_v(un), 1 - p3_v(un));
     snprintf(t, sizeof t, "P(%s" P3OR "%s)=", N[0], N[1]); p3_ans(t, un, prob);
     p3_ans("Neither=", cas_simplify(c_sub(ONE, un)), prob);
     next_part();
@@ -187,7 +187,7 @@ static bool t_p3table(A)
         if(u + w <= p3_v(G[j]) + 1e-9) continue;
         said = 1;
         head("Mutually exclusive?");
-        sy("Rows %d and %d, column %d: %s+%s = %s, more than its total %s.", i + 1, q + 1, j + 1, gg(u), gg(w), gg(u + w), gg(p3_v(G[j])));
+        sy("Rows %d and %d, column %d: %J+%J = %J, more than its total %J.", i + 1, q + 1, j + 1, u, w, u + w, p3_v(G[j]));
         sy("So some are in both: not mutually exclusive.");
         an("Rows %d, %d overlap", i + 1, q + 1);
         next_part();
@@ -215,8 +215,8 @@ static bool t_p3table(A)
     snprintf(t, sizeof t, "Independent? P(%s)" TM "P(%s)=P(%s" P3AND "%s)?", N[0], N[1], N[0], N[1]); head(t);
     cx pr = cas_simplify(c_mul(PX, PY));
     bool ind = p3_eq(p3_v(pr), p3_v(PZ));
-    sy("P(%s)" TM "P(%s) = %s" TM "%s = %s", N[0], N[1], gn(p3_v(PX), 4), gn(p3_v(PY), 4), gn(p3_v(pr), 4));
-    sy("P(%s" P3AND "%s) = %s", N[0], N[1], gn(p3_v(PZ), 4));
+    sy("P(%s)" TM "P(%s) = %D" TM "%D = %D", N[0], N[1], p3_v(PX), p3_v(PY), p3_v(pr));
+    sy("P(%s" P3AND "%s) = %D", N[0], N[1], p3_v(PZ));
     sy(ind ? "They are equal, so %s and %s are independent." : "They are not equal, so %s and %s are not independent.", N[0], N[1]);
     an(ind ? "Independent" : "Not independent");
     if(cas_error) return fail("Math ERROR", NULL, -1);
@@ -274,7 +274,7 @@ static bool t_p3pick(A, uint8_t const *ch)
     int k = snprintf(t, sizeof t, "Same kind: ");
     for(int i = 0; i < nk; i++) k += snprintf(t + k, sizeof t - k, "%s%s", i ? "+" : "", gn(p3_v(all[i]), 4));
     snprintf(t + k, sizeof t - k, " = %s", gn(p3_v(same), 4)); sy_put(t);
-    sy("Not all the same: 1-%s = %s", gn(p3_v(same), 4), gn(1 - p3_v(same), 4));
+    sy("Not all the same: 1-%D = %D", p3_v(same), 1 - p3_v(same));
     S->value(plab("All the same="), same);
     S->value(plab("Not all the same="), cas_simplify(c_sub(c_int(1), same)));
     next_part();
@@ -296,8 +296,8 @@ static bool t_p3pick(A, uint8_t const *ch)
         p = can ? cas_simplify(c_mul(c_int((int64_t)round(ways)), p)) : c_int(0);
         if(r == 0) none = p;
         p3_choose(n, r, b1, sizeof b1);
-        if(back) sy("%d of them: %s(%s)^%d" TM "(%s)^%d = %s", r, b1, gn(c0 / tot, 4), r, gn(1 - c0 / tot, 4), n - r, gn(p3_v(p), 4));
-        else sy("%d of them: %s", r, gn(p3_v(p), 4));
+        if(back) sy("%d of them: %s(%D)^%d" TM "(%D)^%d = %D", r, b1, c0 / tot, r, 1 - c0 / tot, n - r, p3_v(p));
+        else sy("%d of them: %D", r, p3_v(p));
         snprintf(b1, sizeof b1, "%s%d=", r ? "" : "None: P(0)", r);
         if(r) snprintf(b1, sizeof b1, "Exactly %d=", r); else snprintf(b1, sizeof b1, "None=");
         S->value(plab(b1), p);
@@ -305,7 +305,7 @@ static bool t_p3pick(A, uint8_t const *ch)
     next_part();
     cx least = cas_simplify(c_sub(c_int(1), none));
     snprintf(t, sizeof t, "At least one of kind %d", w + 1); head(t);
-    sy("= 1-P(none) = 1-%s = %s", gn(p3_v(none), 4), gn(p3_v(least), 4));
+    sy("= 1-P(none) = 1-%D = %D", p3_v(none), p3_v(least));
     S->value(plab("At least one="), least);
     if(p3_v(least) > 0) {
         next_part();
@@ -366,8 +366,8 @@ static bool t_p3venn(A, uint8_t const *ch)
         if(p3_v(x) < -1e-9) return fail("Math ERROR", "These numbers don't fit", 2 + miss);
         static char const *const w[7] = { "1st", "2nd", "3rd", "1st and 2nd", "1st and 3rd", "2nd and 3rd", "all three" };
         head("The missing number");
-        sy("Inside the circles: %s-%s = %s", gg(p3_v(T)), gg(p3_v(f[7])), gg(p3_v(in)));
-        sy("The sets added, less the pairs (counted twice): the missing one, %s, is %s", w[miss], gg(p3_v(x)));
+        sy("Inside the circles: %J-%J = %J", p3_v(T), p3_v(f[7]), p3_v(in));
+        sy("The sets added, less the pairs (counted twice): the missing one, %s, is %J", w[miss], p3_v(x));
         f[miss] = x; nm = 0;
         next_part();
     }
@@ -382,12 +382,12 @@ static bool t_p3venn(A, uint8_t const *ch)
             cx x = cas_simplify(c_sub(T, s));
             if(p3_v(x) < -1e-9) return fail("Math ERROR", "They add up to more than the\ntotal", 10);
             R[bits[miss]] = x;
-            sy("All the regions add up to %s", gg(p3_v(T)));
-            sy("Missing one: %s-%s = %s", gg(p3_v(T)), gg(p3_v(s)), gg(p3_v(x)));
+            sy("All the regions add up to %J", p3_v(T));
+            sy("Missing one: %J-%J = %J", p3_v(T), p3_v(s), p3_v(x));
             S->value(plab("Missing region="), x);
         }
         else if(!p3_eq(p3_v(T), p3_v(s))) return fail("Math ERROR", "They don't add up to the total", 10);
-        else an("Total=%s", gg(p3_v(T)));
+        else an("Total=%J", p3_v(T));
     }
     else {
         head("The regions, from the middle out");
@@ -405,20 +405,20 @@ static bool t_p3venn(A, uint8_t const *ch)
         if(!T) return fail("Missing Value", "Fill in the total", 10);
         R[0] = cas_simplify(c_sub(T, un));
         if(p3_v(R[0]) < -1e-9) return fail("Math ERROR", "They add up to more than the\ntotal", 10);
-        if(!two) sy("All three: %s", gg(p3_v(g)));
+        if(!two) sy("All three: %J", p3_v(g));
         for(int k = 0; k < 3 && !two; k++) {
             int i = k == 2, j = k ? 2 : 1, m = 1 << i | 1 << j;
-            sy("%s and %s only: %s-%s = %s", N[i], N[j], gg(p3_v(f[3 + k])), gg(p3_v(g)), gg(p3_v(R[m])));
+            sy("%s and %s only: %J-%J = %J", N[i], N[j], p3_v(f[3 + k]), p3_v(g), p3_v(R[m]));
             snprintf(u, sizeof u, "%s, %s only=%s", N[i], N[j], gg(p3_v(R[m]))); an("%s", u);
         }
         for(int i = 0; i < (two ? 2 : 3); i++) {
             int k = snprintf(t, sizeof t, "%s only: %s", N[i], gg(p3_v(f[i])));
             for(int m = 1; m < 8; m++) if(m != 1 << i && (m & 1 << i) && !(two && (m & 4))) k += snprintf(t + k, sizeof t - k, "-%s", gg(p3_v(R[m])));
             snprintf(t + k, sizeof t - k, " = %s", gg(p3_v(R[1 << i]))); sy_put(t);
-            an("%s only=%s", N[i], gg(p3_v(R[1 << i])));
+            an("%s only=%J", N[i], p3_v(R[1 << i]));
         }
-        sy("Outside: %s-%s = %s", gg(p3_v(T)), gg(p3_v(un)), gg(p3_v(R[0])));
-        an("Outside=%s", gg(p3_v(R[0])));
+        sy("Outside: %J-%J = %J", p3_v(T), p3_v(un), p3_v(R[0]));
+        an("Outside=%J", p3_v(R[0]));
     }
     if(cas_error) return fail("Math ERROR", NULL, -1);
     char n1[24], n2[24];
@@ -472,8 +472,8 @@ static bool t_p3venn(A, uint8_t const *ch)
     for(int i = 0; i < ns; i++) for(int j = i + 1; j < ns; j++) {
         double p = p3_v(SUM(m & 1 << i)) / p3_v(T), q = p3_v(SUM(m & 1 << j)) / p3_v(T), b = p3_v(SUM((m & 1 << i) && (m & 1 << j))) / p3_v(T);
         bool ind = p3_eq(p * q, b);
-        sy("P(%s)" TM "P(%s) = %s" TM "%s = %s", N[i], N[j], gn(p, 4), gn(q, 4), gn(p * q, 4));
-        sy("P(%s" P3AND "%s) = %s: %s, so %s and %s are %sindependent.", N[i], N[j], gn(b, 4), ind ? "equal" : "not equal", N[i], N[j], ind ? "" : "not ");
+        sy("P(%s)" TM "P(%s) = %D" TM "%D = %D", N[i], N[j], p, q, p * q);
+        sy("P(%s" P3AND "%s) = %D: %s, so %s and %s are %sindependent.", N[i], N[j], b, ind ? "equal" : "not equal", N[i], N[j], ind ? "" : "not ");
         an("%s,%s %s", N[i], N[j], ind ? "independent" : "not independent");
     }
     sy(EV_PART);
@@ -562,13 +562,13 @@ static void p3_uncode(code_t const *o, double m, double s)
     head(t);
     if(!isnan(m)) {
         p3_undo(o, gb(m), false, n, sizeof n); p3_undo(o, f, false, v, sizeof v);
-        sy("%s = %s, so mean of %s = %s = %s", g, v, g, n, gg(p3_other(o, m, false)));
+        sy("%s = %s, so mean of %s = %s = %J", g, v, g, n, p3_other(o, m, false));
         p3_an("Mean", gof, p3_other(o, m, false), 7);
     }
     if(!isnan(s)) {
         double u = p3_other(o, s, true);
-        if(fabs(o->k) == 1) sy("Adding or subtracting a number doesn't change the spread: SD of %s = SD of %s = %s", g, f, g5(s));
-        else { p3_undo(o, g5(s), true, n, sizeof n); sy("Only the multiplying changes the spread: SD of %s = %s = %s", g, n, g5(u)); }
+        if(fabs(o->k) == 1) sy("Adding or subtracting a number doesn't change the spread: SD of %s = SD of %s = %E", g, f, s);
+        else { p3_undo(o, g5(s), true, n, sizeof n); sy("Only the multiplying changes the spread: SD of %s = %s = %E", g, n, u); }
         p3_an("SD", gof, u, 6);
         p3_an("Var", gof, u * u, 6);
     }
@@ -581,9 +581,9 @@ static double p3_interp(double const *e, double const *f, int k, double r, char 
     int i = 0;
     while(i < k - 1 && c + f[i] < r - 1e-9) c += f[i++];
     double q = e[i] + (r - c) / f[i] * (e[i + 1] - e[i]);
-    sy("%s: %s = %s, in the class %s to %s (%s are below it)", name, what, gg(r), gg(e[i]), gg(e[i + 1]), gg(c));
-    sy("= %s+(%s-%s)" DIV "%s" TM "%s = %s", gb(e[i]), gg(r), gg(c), gg(f[i]), gg(e[i + 1] - e[i]), g5(q));
-    an("%s=%s", name, gn(q, 5));
+    sy("%s: %s = %J, in the class %J to %J (%J are below it)", name, what, r, e[i], e[i + 1], c);
+    sy("= %B+(%J-%J)" DIV "%J" TM "%J = %E", e[i], r, c, f[i], e[i + 1] - e[i], q);
+    an("%s=%E", name, q);
     return q;
 }
 
@@ -638,11 +638,11 @@ static bool t_p3data(A, uint8_t const *ch)
             char t[240] = "Midpoints: ";
             for(int i = 0, k = (int)strlen(t); i < d.n && k < 200; i++) k += snprintf(t + k, sizeof t - k, "%s%s", i ? ", " : "", gg(d.x[i]));
             sy("%s", t);
-            sy("n = " SGMA "f = %s, " SGMA "fx = %s, " SGMA "fx" SQ " = %s", gg(n), gg(sx), gg(sxx));
+            sy("n = " SGMA "f = %J, " SGMA "fx = %J, " SGMA "fx" SQ " = %J", n, sx, sxx);
         }
-        else if(data) sy("n=%s, " SGMA "x=%s, " SGMA "x" SQ "=%s", gg(n), gg(sx), gg(sxx));
-        if(co.on) sy("Mean of %s = " SGMA "%s" DIV "n = %s" DIV "%s = %s", lt, lt, gg(sx), gg(n), g5(m));
-        else sy(XBAR " = " SGMA "x" DIV "n = %s" DIV "%s = %s", gg(sx), gg(n), gg(m));
+        else if(data) sy("n=%J, " SGMA "x=%J, " SGMA "x" SQ "=%J", n, sx, sxx);
+        if(co.on) sy("Mean of %s = " SGMA "%s" DIV "n = %J" DIV "%J = %E", lt, lt, sx, n, m);
+        else sy(XBAR " = " SGMA "x" DIV "n = %J" DIV "%J = %J", sx, n, m);
         p3_an("Mean", of, m, 6);
         next_part();
     }
@@ -651,7 +651,7 @@ static bool t_p3data(A, uint8_t const *ch)
         if(!isnan(dev)) {
             if(dev < 0) return fail("Range ERROR", SGMA "(x-" XBAR ")" SQ ": 0 or more", 5);
             v = dev / n;
-            sy("Variance = " SGMA "(x-" XBAR ")" SQ DIV "n = %s" DIV "%s = %s", gg(dev), gg(n), gg(v));
+            sy("Variance = " SGMA "(x-" XBAR ")" SQ DIV "n = %J" DIV "%J = %J", dev, n, v);
         }
         else {
             v = sxx / n - m * m;
@@ -659,14 +659,14 @@ static bool t_p3data(A, uint8_t const *ch)
             if(v < 0) v = 0;
             if(co.on) sy("Variance = " SGMA "%s" SQ DIV "n-(mean of %s)" SQ, lt, lt);
             else sy("Variance = " SGMA "x" SQ DIV "n-" XBAR SQ);
-            sy("= %s" DIV "%s-%s" SQ " = %s", gg(sxx), gg(n), gb(m), gg(v));
+            sy("= %J" DIV "%J-%B" SQ " = %J", sxx, n, m, v);
         }
         s = sqrt(v);
-        sy("SD = " ROOT "%s = %s", gg(v), g5(s));
+        sy("SD = " ROOT "%J = %E", v, s);
         p3_an("SD", of, s, 6);
         p3_an(co.on ? "Var" : "Variance", of, v, 6);
         if(grp) sy("(an estimate: the values themselves are not known)");
-        if(n > 1 && !isnan(v)) { double e = v * n / (n - 1); sy("(an estimate for the whole population from a sample, " DIV "(n-1): s = %s)", g5(sqrt(e))); }
+        if(n > 1 && !isnan(v)) { double e = v * n / (n - 1); sy("(an estimate for the whole population from a sample, " DIV "(n-1): s = %E)", sqrt(e)); }
         next_part();
     }
     if(co.on) p3_uncode(&co, m, s);
@@ -684,7 +684,7 @@ static bool t_p3data(A, uint8_t const *ch)
         snprintf(nm, sizeof nm, "Median%s", of); Q[1] = p3_interp(e.x, w.x, w.n, n / 2, nm, "n" DIV "2");
         snprintf(nm, sizeof nm, "Q\xe5\xd1%s", of); Q[0] = p3_interp(e.x, w.x, w.n, n / 4, nm, "n" DIV "4");
         snprintf(nm, sizeof nm, "Q\xe5\xd3%s", of); Q[2] = p3_interp(e.x, w.x, w.n, 3 * n / 4, nm, "3n" DIV "4");
-        sy("IQR = %s-%s = %s", g5(Q[2]), gb(Q[0]), g5(Q[2] - Q[0]));
+        sy("IQR = %E-%B = %E", Q[2], Q[0], Q[2] - Q[0]);
         p3_an("IQR", of, Q[2] - Q[0], 5);
         if(a[15][0]) {
             char k[40];
@@ -700,15 +700,15 @@ static bool t_p3data(A, uint8_t const *ch)
         double hf = floor(n / 2);
         Q[0] = p3_med(x, 0, hf); Q[1] = p3_med(x, 0, n); Q[2] = p3_med(x, n - hf, hf);
         head("Median and quartiles");
-        sy("In order: median=%s, lower quartile=%s, upper quartile=%s", gg(Q[1]), gg(Q[0]), gg(Q[2]));
-        sy("IQR = %s-%s = %s", gg(Q[2]), gb(Q[0]), gg(Q[2] - Q[0]));
-        an("Median%s=%s", of, gg(Q[1]));
-        an("IQR%s=%s", of, gg(Q[2] - Q[0]));
+        sy("In order: median=%J, lower quartile=%J, upper quartile=%J", Q[1], Q[0], Q[2]);
+        sy("IQR = %J-%B = %J", Q[2], Q[0], Q[2] - Q[0]);
+        an("Median%s=%J", of, Q[1]);
+        an("IQR%s=%J", of, Q[2] - Q[0]);
         next_part();
     }
     if(co.on && !isnan(Q[1])) {
         char const *g = co.ofx ? co.y : co.x;
-        sy("Undo the coding on each: median of %s = %s, IQR of %s = %s", g, g5(p3_other(&co, Q[1], false)), g, g5(p3_other(&co, Q[2] - Q[0], true)));
+        sy("Undo the coding on each: median of %s = %E, IQR of %s = %E", g, p3_other(&co, Q[1], false), g, p3_other(&co, Q[2] - Q[0], true));
         char gof[16];
         snprintf(gof, sizeof gof, "(%s)", g);
         p3_an("Median", gof, p3_other(&co, Q[1], false), 7);
@@ -722,7 +722,7 @@ static bool t_p3data(A, uint8_t const *ch)
         if(rule <= 2) {
             if(isnan(m) || isnan(s)) return fail("Missing Value", "Fill in the mean and the SD", 7);
             lo = m - (rule + 1) * s; hi = m + (rule + 1) * s;
-            for(int i = 0; i < 2; i++) sy(XBAR "%c%d" TM "SD = %s%c%d" TM "%s = %s", "-+"[i], rule + 1, g5(m), "-+"[i], rule + 1, g5(s), g5(i ? hi : lo));
+            for(int i = 0; i < 2; i++) sy(XBAR "%c%d" TM "SD = %E%c%d" TM "%E = %E", "-+"[i], rule + 1, m, "-+"[i], rule + 1, s, i ? hi : lo);
         }
         else {
             if(!fs_num(a, 9, &q1, &h) || !fs_num(a, 10, &md, &h) || !fs_num(a, 11, &q3, &h)) return false;
@@ -734,19 +734,19 @@ static bool t_p3data(A, uint8_t const *ch)
             if(rule == 4 && isnan(md)) return fail("Missing Value", "Fill in the median", 10);
             double iq = q3 - q1;
             if(iq < 0) return fail("Range ERROR", "Q1 is below Q3", 9);
-            sy("IQR = %s-%s = %s", gg(q3), gb(q1), gg(iq));
-            if(!data) an("IQR=%s", gg(iq));
+            sy("IQR = %J-%B = %J", q3, q1, iq);
+            if(!data) an("IQR=%J", iq);
             if(rule == 4) q1 = q3 = md;                 /* (what they are measured from) */
             lo = q1 - 1.5 * iq; hi = q3 + 1.5 * iq;
-            for(int i = 0; i < 2; i++) sy("%s%c1.5" TM "%s = %s", gg(i ? q3 : q1), "-+"[i], gg(iq), gg(i ? hi : lo));
+            for(int i = 0; i < 2; i++) sy("%J%c1.5" TM "%J = %J", i ? q3 : q1, "-+"[i], iq, i ? hi : lo);
         }
         p3_an(co.on ? "Lower" : "Lower limit", of, lo, 5);
         p3_an(co.on ? "Upper" : "Upper limit", of, hi, 5);
         if(co.on) {
             double u = p3_other(&co, co.k > 0 ? lo : hi, false), v2 = p3_other(&co, co.k > 0 ? hi : lo, false);
             char const *g = co.ofx ? co.y : co.x;
-            sy("As %s: %s to %s", g, gn(u, 7), gn(v2, 7));
-            an("(%s) %s to %s", g, gn(u, 7), gn(v2, 7));
+            sy("As %s: %G to %G", g, u, v2);
+            an("(%s) %G to %G", g, u, v2);
         }
         if(data && !grp) {
             char t[240];
@@ -756,14 +756,14 @@ static bool t_p3data(A, uint8_t const *ch)
                 if(w.n && w.x[i] == 0) continue;
                 if(d.x[i] >= lo && d.x[i] <= hi) continue;
                 if(k < 200) k += snprintf(t + k, sizeof t - k, "%s%s", c ? ", " : "", gg(d.x[i]));
-                sy("%s %s %s", gg(d.x[i]), d.x[i] < lo ? "<" : ">", gn(d.x[i] < lo ? lo : hi, 5));
+                sy("%J %s %E", d.x[i], d.x[i] < lo ? "<" : ">", d.x[i] < lo ? lo : hi);
                 c++;
             }
-            if(!c) { sy("Every value is between %s and %s: no outliers.", gn(lo, 5), gn(hi, 5)); an("No outliers"); }
-            else if(c == 1) { sy("The other values are between %s and %s, so %s is the only outlier.", gn(lo, 5), gn(hi, 5), t); an("Outlier: %s", t); }
-            else { sy("Outliers: %s. The other values are between %s and %s.", t, gn(lo, 5), gn(hi, 5)); an("Outliers: %s", t); }
+            if(!c) { sy("Every value is between %E and %E: no outliers.", lo, hi); an("No outliers"); }
+            else if(c == 1) { sy("The other values are between %E and %E, so %s is the only outlier.", lo, hi, t); an("Outlier: %s", t); }
+            else { sy("Outliers: %s. The other values are between %E and %E.", t, lo, hi); an("Outliers: %s", t); }
         }
-        else sy("A value below %s or above %s is an outlier.", gn(lo, 5), gn(hi, 5));
+        else sy("A value below %E or above %E is an outlier.", lo, hi);
         next_part();
     }
     if(a[12][0] || a[13][0]) {
@@ -773,14 +773,14 @@ static bool t_p3data(A, uint8_t const *ch)
         if(s2 < 0) return fail("Range ERROR", "SD: 0 or more", 13);
         head("Compare the two groups");
         if(h2 && !isnan(m)) {
-            if(p3_eq(m, m2)) sy("On average ___ is the same in both: mean %s.", gn(m, 6));
-            else sy("On average, ___ is %s in the first group than in the other: mean %s %s %s.", m < m2 ? "lower" : "higher", gn(m, 6), m < m2 ? "<" : ">", gn(m2, 6));
+            if(p3_eq(m, m2)) sy("On average ___ is the same in both: mean %F.", m);
+            else sy("On average, ___ is %s in the first group than in the other: mean %F %s %F.", m < m2 ? "lower" : "higher", m, m < m2 ? "<" : ">", m2);
             an("Mean: 1st %s", p3_eq(m, m2) ? "= other" : m < m2 ? "lower" : "higher");
         }
         if(hs && !isnan(s)) {
-            if(p3_eq(s, s2)) sy("___ varies the same amount in both: SD %s.", gn(s, 5));
+            if(p3_eq(s, s2)) sy("___ varies the same amount in both: SD %E.", s);
             else {
-                sy("___ varies %s in the first group than in the other: SD %s %s %s.", s < s2 ? "less" : "more", gn(s, 5), s < s2 ? "<" : ">", gn(s2, 5));
+                sy("___ varies %s in the first group than in the other: SD %E %s %E.", s < s2 ? "less" : "more", s, s < s2 ? "<" : ">", s2);
                 sy("(So the %s is more consistent.)", s < s2 ? "first group" : "other group");
             }
             an("Spread: 1st %s", p3_eq(s, s2) ? "= other" : s < s2 ? "less" : "more");
@@ -791,10 +791,10 @@ static bool t_p3data(A, uint8_t const *ch)
     if(!isnan(m) && s > 0 && !w.n && !co.on) {
         head("Is a Normal distribution suitable?");
         double a2 = m - 2 * s, b2 = m + 2 * s, a3 = m - 3 * s, b3 = m + 3 * s;
-        sy("Mean" PM "2SD: %s to %s, which holds about 95%% of a Normal distribution", gn(a2, 4), gn(b2, 4));
-        sy("Mean" PM "3SD: %s to %s, nearly all of it", gn(a3, 4), gn(b3, 4));
+        sy("Mean" PM "2SD: %D to %D, which holds about 95%% of a Normal distribution", a2, b2);
+        sy("Mean" PM "3SD: %D to %D, nearly all of it", a3, b3);
         if(a3 < 0 && m > 0) {
-            sy("If ___ can't be negative: %s is below 0, so not suitable: it would give negative values.", gn(a3 < 0 && a2 >= 0 ? a3 : a2, 4));
+            sy("If ___ can't be negative: %D is below 0, so not suitable: it would give negative values.", a3 < 0 && a2 >= 0 ? a3 : a2);
         }
         sy("If the question's 95%% (or nearly all) limits are close to these and ___ is continuous (measured): suitable.");
     }
@@ -1048,7 +1048,7 @@ static bool t_p3model(A)
         snprintf(t, sizeof t, "%s = \x06" "0", Yb);
         cas_work_text("", t, &at, 1);
         take();
-        if(p3_ks >= 0) sy("= %s, with %s=%s", gg(fv), Kb, gn(cas_eval(p3_kv, NULL), 6)); else sy("= %s", gg(fv));
+        if(p3_ks >= 0) sy("= %J, with %s=%F", fv, Kb, cas_eval(p3_kv, NULL)); else sy("= %J", fv);
         snprintf(t, sizeof t, "%s=", Yb); acc_line(t, fv, ""); ans_num(t, fv, "");
         next_part();
     }
@@ -1063,7 +1063,7 @@ static bool t_p3model(A)
             cx l0 = lim;
             to = up ? c_sub(lim, to) : c_add(lim, to);
             snprintf(t, sizeof t, "Within %s of %s", gg(wv), gg(cas_eval(l0, NULL))); head(t);
-            sy("%s = %s%s%s = %s", Yb, gg(cas_eval(l0, NULL)), up ? "-" : "+", gg(wv), gg(cas_eval(to, NULL)));
+            sy("%s = %J%s%J = %J", Yb, cas_eval(l0, NULL), up ? "-" : "+", wv, cas_eval(to, NULL));
         }
         else { snprintf(t, sizeof t, "%s when %s=%s", Vb, Yb, gg(wv)); head(t); }
         int n = p3_solve(f, v, to, Yb, r, 6), shown = 0;
@@ -1077,7 +1077,7 @@ static bool t_p3model(A)
             ans_num(t, q, "");
             shown++;
         }
-        if(!shown) { sy("%s never gets there.", Yb); an("Never %s=%s", Yb, gg(cas_eval(to, NULL))); }
+        if(!shown) { sy("%s never gets there.", Yb); an("Never %s=%J", Yb, cas_eval(to, NULL)); }
         next_part();
     }
     if(a[8][0]) {
@@ -1089,7 +1089,7 @@ static bool t_p3model(A)
         snprintf(t, sizeof t, "d%s/d%s = \x06" "0", Yb, Vb);
         cas_work_text("", t, &df, 1);
         take();
-        sy("= %s (%s)", gg(q), q < 0 ? "decreasing" : "increasing");
+        sy("= %J (%s)", q, q < 0 ? "decreasing" : "increasing");
         ans_num("Rate=", q, "");
         next_part();
     }
@@ -1127,12 +1127,12 @@ static bool p3_sector(A)
     if(cas_error) { cas_error = 0; cas_work_reset(); return false; }
     head("Arc length");
     cas_work_text("", "Arc = r" THETA " = \x06" "0" TM "\x06" "1 = \x06" "2", (cx[]){ r, th, arc }, 3);
-    take(); sy("= %s", gg(cas_eval(arc, NULL)));
+    take(); sy("= %J", cas_eval(arc, NULL));
     S->value(plab("Arc="), arc);
     next_part();
     head("Sector's area");
     cas_work_text("", "Sector = \x01" "1\x02" "2\x03r" SQ THETA " = \x01" "1\x02" "2\x03" TM "\x06" "0" SQ TM "\x06" "1 = \x06" "2", (cx[]){ r, th, sec }, 3);
-    take(); sy("= %s", gg(cas_eval(sec, NULL)));
+    take(); sy("= %J", cas_eval(sec, NULL));
     S->value(plab("Sector="), sec);
     next_part();
     head("Segment = sector - triangle");
@@ -1142,12 +1142,12 @@ static bool p3_sector(A)
     take();
     if(sg[0]) { sy("= %s", sg); an("Segment=%s", sg); }
     else S->value(plab("Segment="), seg);
-    sy("= %s", gg(cas_eval(seg, NULL)));
+    sy("= %J", cas_eval(seg, NULL));
     next_part();
     head("Chord, and the sector's perimeter");
     cas_work_text("", "Chord = 2r sin \x01" THETA "\x02" "2\x03 = \x06" "0", &ch, 1);
     cas_work_text("", "Perimeter = 2r + arc = \x06" "0", &per, 1);
-    take(); sy("Chord %s, perimeter %s", gg(cas_eval(ch, NULL)), gg(cas_eval(per, NULL)));
+    take(); sy("Chord %J, perimeter %J", cas_eval(ch, NULL), cas_eval(per, NULL));
     S->value(plab("Chord="), ch);
     S->value(plab("Perimeter="), per);
     carry_num("Sector=", cas_eval(sec, NULL));
