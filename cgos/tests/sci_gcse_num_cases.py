@@ -131,4 +131,7 @@ CASES = [
  ('Percentage Change', 'It is=A decrease; Original=1.15; Percentage=10', {'New amount': '1.04'}, dict(work=['they are 1.035 and 0.115'])),
  (REP, 'Find=Percentage; Start=6000; End=7049.4', {'Increase each year': '4.11 %'}, dict(table=[['R', '', '4', '']], work=['Only if it must be at least 7049.4: 4.2 %'])),
  ('Powers of One Base', 'Base=5; Top: power=7; Top, times=-3; Bottom: power=2', {'As one power': '52'}, dict(work=['7+(-3)'])),
+ ('Income Tax', 'Salary=30000; Tax: 0=12570; Tax: %=0.2', {'Tax paid': '34.86'}, dict(work=['Type 20 for 20 %'])),
+ ('Share in a Ratio', 'Ratio: 1st=1; 2nd part=3; Only %=0.2; That amount=1000', {'1st share': '0.50'}, dict(work=['Type 20 for 20 %'])),
+ ('Best Buy', '', {'Best buy (least for 1)': 'B'}, dict(table=[['4.80', '6', '0.25', ''], ['3.90', '6', '', '']], work=['Type 25 for 25 %', '4.8x0.9975=4.788'])),
 ]

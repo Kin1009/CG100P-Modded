@@ -92,4 +92,5 @@ CASES = [
  c('Probability Table', '', {'x': '0.25 or 1/4'}, '0.3;0.05,1;-0.1,2', work=['0.3+x+0.05+2x-0.1=1']),
  c('Averages and Range', '', {'Range': '5', 'Mean': '-1.5'}, '-4,;1,;-2,;-1,', work=['Range=1-(-4)=5', '-4+1+(-2)+(-1)=-6']),
  c('Capture, Recapture', 'Marked the=43; Caught=37; Marked among=6', {'Total number there': '265'}, work=['To the nearest whole one']),
+ c('Box Plot', '', {'Interquartile range': '7'}, '-9;-3;1;4;8', work=['4-(-3)=7']),
 ]
