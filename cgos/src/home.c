@@ -20,6 +20,7 @@
    icon (its top 44 rows), its name below in the narrow font. Opening one
    hands it to the loader (exit code 0x40 + its place in the loader's list), which starts
    it and comes back to CG100+ when it ends. */
+#include "cas.h"
 #include "os.h"
 #include "catalog.h"
 #include "theme.h"
@@ -314,6 +315,7 @@ static int home_pick(void)
     keep_visible();
     hs_files_forget();          /* V110SEARCH: after an app, the search reads My files again */
     while(1) {
+        cas_free();
         if(was >= 0 && was_scroll == scroll && !OS_SLOW) cells(was);
         else draw();
         was = sel; was_scroll = scroll;

@@ -18,6 +18,7 @@
    TOOLS > Form a DE, Solve It), Distribution's Discrete (Table) and
    Continuous pdf, Binomial / Geometric > TOOLS > Least n, r-th Success. */
 
+#include "gcse_on.h"
 #include "os.h"
 #include "osfont.h"
 #include "math2d.h"
@@ -707,13 +708,13 @@ static form_t const sforms[XS_N] = {
         { "m" S2 "=", F_EXPR, D_NONE, 1, NULL, "(0: only m" S1 " hangs)" },
         { "a=", F_NUM, D_NONE, 1, "a, T: empty to find them", "(empty: found)" },
         { "T=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
-        { MU "=", F_NUM, D_NONE, 1, MU ": friction on the table, slope", "(empty: smooth)" },
+        { MU "=", F_NUM, D_NONE, 1, MU ": friction on the table, slope\n(tow bar: under both)", "(empty: smooth)" },
         { "Driving force=", F_NUM, D_NONE, 1, "Tow bar: the driving force or\npull, the resistance on each", "(tow bar only)" },
         { "Resistance m" S1 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Resistance m" S2 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g|10" },
         { "Pull's angle=", F_NUM, D_NONE, 1, "Pull's angle: above the\nhorizontal (empty: 0)", DEG },
-        { "Slope angle=", F_NUM, D_NONE, 1, NULL, "(slope only)" },
+        { "Slope angle=", F_NUM, D_NONE, 1, "Slope angle: the slope, or the\nhill a tow bar set-up goes up", "(slope, or a hill)" },
         { "Breaks at v=", F_NUM, D_NONE, 1, "Breaks: the speed when a\nstring breaks or is let go", "(empty: none)" },
         ACCROW } },
     /* V110MATHS2: AQA 7357/2 (x_paper2.h) */
@@ -1561,7 +1562,7 @@ static form_t const eforms[] = {
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the angle with the\nground, as the question has it", ANGLE_IS },
         { "Its value=", F_NUM, D_NONE, 1, NULL, "(empty: the letter " THETA ")" },
         { "Rod length=", F_NUM, D_NONE, 0, "Rod length: as printed, e.g. 2a\n(ALPHA A), and so every length", NULL },
-        { "Peg from A=", F_NUM, D_NONE, 1, "Peg from A: where the string or\npeg is", "(empty: at the top)" },
+        { "Peg from A=", F_NUM, D_NONE, 1, "Peg from A: along the rod. Given\nits height? Use Further: Rod,\nPeg or Hinge", "(along the rod)" },
         { "Rod's weight=", F_NUM, D_NONE, 1, "Rod's weight: in N", "(empty: Mg)" },
         { "Its place=", F_NUM, D_NONE, 1, "Its place: the centre of mass,\nmeasured from A", "(empty: middle)" },
         { "Load=", F_NUM, D_NONE, 1, "Load on the rod: 2 for 2M (in N\nif the rod's weight is)", "(empty: none)" },
@@ -1816,6 +1817,12 @@ static field_t const more_proof[] = {
 static field_t const proof_do = { "Do:", F_CHOICE, D_NONE, 0, "Given it: for \"given m" CUBE "+5 is odd,\nshow m is even\" choose Is: odd, then\nDo: Given it, letter even",
     "Prove it|Counter example|Prove by contradiction|Given it, letter even|Given it, letter odd|Given it, letter a multiple" };
 static field_t const btest_x = { "x=", F_WHOLE, D_NONE, 1, "x: how many in the sample have\nit (empty: the critical region)", "(empty: critical region)" };
+/* GCSE: speed only, no displacement (t_vtgraph) */
+static form_t const gcse_vt = { "Speed-Time Graph", "Speed-Time Graph", 4, (field_t const[]){
+    { "Times=", F_EXPR, D_NONE, 0, "Each corner of the graph, commas\nbetween: its times, 0,5,12; its\nspeeds, 0,8,8", NULL },
+    { "Speeds=", F_EXPR, D_NONE, 0, NULL, NULL },
+    { "Distance=", F_NUM, D_NONE, 1, "The distance, if given: finds a\nletter in the lists above", ENONE },
+    ACCROW } };
 static field_t const more_btest[] = {
     { "Each tail:", F_CHOICE, D_NONE, 0, "Critical region: the rule, or \"as\nclose as possible to\" the level\n(\x11: to half of it in each tail)", "Not over the level|Closest to the level" } };
 /* X(type, its rows, 1: AQA has them too, a row in place of the form's row 4) */
@@ -1846,6 +1853,7 @@ static form_t const *sform(int t)      /* type t's form, with the exam board (th
     if((0 MORES(MORE_ROWS)) > (int)(sizeof ef / sizeof *ef)) more_rows_dont_fit_ef();
     if(0 MORES(MORE_TWICE)) more_type_in_eforms();
     if(board()->edx && t < (int)(sizeof eforms / sizeof *eforms) && eforms[t].f) return &eforms[t];
+    if(t == XS_VTGRAPH && board_gcse()) return &gcse_vt;
     int i = more_of(t), n = sforms[t].nf;
     if(i < 0) return &sforms[t];
     if(!eform[i].f) {
@@ -3278,6 +3286,29 @@ static void sv_line(expr_t *e, bool blue)
     work_rows[work_n++] = e;
 }
 static bool work_is_blue(int i) { return which == X_SOLVE && i < 128 && (work_blue[i >> 3] >> (i & 7) & 1); }
+/* what was typed and the answers don't use is named above them (mechanics), never left out in silence */
+static void not_used(void)
+{
+    if(!((solve_t >= XS_SUVAT && solve_t <= XS_VTGRAPH) || solve_t == XS_VMOVE || solve_t == XS_STRINGS || solve_t == XS_LADDER || solve_t == XS_STAGES)) return;
+    for(int i = 0, k = 0, was = -1; i < form->nf && i < 32 && nrows < MAXR; i++) {
+        field_t const *q = &form->f[i];
+        if(!a[i][0] || q->kind == F_CHOICE || q->kind == F_HEAD || (xs_read >> i & 1) || !strcmp(a[i], "0") || (q->def == D_G98 && !strcmp(a[i], "9.8"))) continue;
+        char const *n = fname(q);
+        int h = i;
+        if(!strcmp(n, "i=") || !strcmp(n, "j=")) { while(h > 0 && form->f[h].kind != F_HEAD) h--; n = form->f[h].name; }
+        if(h == was) continue;
+        was = h;
+        char t[60];
+        snprintf(t, sizeof t, "Not used: %s", n);
+        t[10 + strcspn(t + 10, "=(")] = 0;
+        add_text(t, false);
+        row_t r = rows[nrows - 1];
+        r.wrap = true;
+        memmove(rows + k + 1, rows + k, (nrows - 1 - k) * sizeof *rows);
+        rows[k++] = r;
+        solve_shown <<= 1;                  /* (these rows are text: their bits are 0) */
+    }
+}
 static bool solve_execute(void)
 {
     static xs_sink_t const sink = { sv_value, sv_shown, sv_line };
@@ -3295,6 +3326,7 @@ static bool solve_execute(void)
     if(ok) {                                /* V1SOLVE2: the givens go with the answers to the next part's type */
         for(int i = 0; i < form->nf; i++) if(fv[i] && form->f[i].kind != F_CHOICE && form->f[i].kind != F_HEAD) xs_carry_given(xs_carry_key(solve_t, form->f[i].name), fv[i]);
         carry_live = true;
+        not_used();
     }
     if(!ok) {
         ev_angle = ang;
@@ -3325,7 +3357,7 @@ static bool solve_execute(void)
         cursor_t c = { work_q, 0 };
         int k = 0;                          /* (the first given that is filled in) */
         while(k < form->nf && !fv[k]) k++;
-        if(k < form->nf) { m2_insert_string(&c, board()->edx ? fname(&form->f[k]) : form->f[k].name); m2_insert_expr(&c, fv[k]); }
+        if(k < form->nf) { m2_insert_string(&c, board_fixes() ? fname(&form->f[k]) : form->f[k].name); m2_insert_expr(&c, fv[k]); }
         else m2_insert_string(&c, form->title);
     }
     return true;
@@ -3509,7 +3541,7 @@ static bool area_line(int *code)
     cas_work_rows = NULL;
     cas_work_nrows = 0;
     area_bad = 0;
-    if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory"; return true; }
+    if(!cas_init(0, 0, 0)) { *code = EV_MEMORY; ev_reason = "Not enough memory"; return true; }
     cas_reset();
     int mode = ch[X_AREA][3];
     if(mode == 1 && !a[4][0]) { area_bad = 4; *code = EV_SYNTAX; ev_reason = "Fill in Line y="; return true; }
@@ -3550,7 +3582,7 @@ static bool lines_line(int *code)
     cas_work_rows = NULL;
     cas_work_nrows = 0;
     lines_n = 0;
-    if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory"; lines_bad = 0; return true; }
+    if(!cas_init(0, 0, 0)) { *code = EV_MEMORY; ev_reason = "Not enough memory"; lines_bad = 0; return true; }
     cas_reset();
     cx p[2] = { 0, 0 }, l[2] = { 0, 0 };
     for(int i = 0; i < 4; i++) {
@@ -3769,7 +3801,7 @@ static bool run_cmd(char const *cmd)
     }
     cx v = cas_last;
     char lab[40];
-    if(!v) {
+    if(!v || which == X_VERIFY) {       /* (GCSE: a verify( with letters found: {a=8,b=6}) */
         /* a word for an answer: No Solution, Sign Change ... */
         if(which == X_SIGN) {
             cx f = cas_parse(a[0]), lo = cas_parse(a[1]), hi = cas_parse(a[2]);
@@ -4116,6 +4148,7 @@ static bool run_cmd(char const *cmd)
         /* PFIX2: the lines from the Working's answer on; Draw graphs the answer with its domain */
         set_draw();
         if(cas_range_first < 0) add_row(which == X_INVERSE ? "f\xe5\xca(x)=" : "gf(x)=", c_type(v) == C_LIST ? c_arg(v, 0) : v);
+        if(which == X_COMPOSE && gcse_on()) add_text("fg(x) is g first, then f: swap the two rows", true);
         work_result_lines();
         break;
     case X_LINMOD: case X_PCART:
@@ -4533,7 +4566,7 @@ static bool run_cmd(char const *cmd)
     }
     for(int i = 0; i < cas_work_n() && (which == X_TRAP || which == X_FIXED || which == X_NEWTON); i++) {
         char const *l = cas_work_label(i);
-        if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram") || strstr(l, "in radians"))) add_text(l, true);
+        if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram") || strstr(l, "in radians") || (gcse_on() && (strstr(l, " settle ") || strstr(l, " settle:"))))) add_text(l, true);
     }
     /* NOV0FIX3: no "OK: put it in the Calculate line" (nov0: nobody needs it); Small Angles without
        "Calculus: x in radians" (its approximations are radian ones by nature) */

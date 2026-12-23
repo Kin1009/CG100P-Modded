@@ -31,12 +31,18 @@ int xs_acc;
 #define num xsi_num
 ''' + cut('eval.c', 'void ev_num_text(') + cut('x_solve.c', 'void xsi_num(') + cut('x_solve.c', 'static bool acc_exact(') + cut('x_solve.c', 'void fmt_acc(') + \
 (cut('cas.c', 'double c_sf(') or 'double c_sf(double v, int sf) { return v; }\n') + '''
+#define S_X "x"
+static char const *sci_n(double v, int n) { return "?"; }
+static bool ge_exact(double v) { return false; }
+''' + cut('sci_gcse_num.inc', 'static char const *g_num(') + cut('sci_gcse_geo.inc', 'static char const *gn(') + '''
 int main(void)
 {
     char k; int n; double v; char o[64];
     while(scanf(" %c %d %lf", &k, &n, &v) == 3) {
         if(k == 'a') xs_acc = n, fmt_acc(v, o, sizeof o);
         else if(k == 'x') xsi_num(v, n, o, sizeof o);
+        else if(k == 'g') snprintf(o, sizeof o, "%s", gn(v));
+        else if(k == 's') snprintf(o, sizeof o, "%s", g_num(v, true));
         else if(k == 'w') ev_num_text(v, n, '-', o, sizeof o);
         else snprintf(o, sizeof o, "%.17g", c_sf(v, n));
         puts(o);
@@ -63,6 +69,14 @@ for n in range(1, 6):
         for s in (1, -1):
             v = D(s * (10 * m + 5)).scaleb(-n - 1)
             add('a', 3 + n, v, plain(v.quantize(D(1).scaleb(-n), ROUND_HALF_UP)))
+for m in list(range(100000, 1000000, 7919)) + [999999]:              # GCSE: 6 figures, 1 decimal from 100000, a statistic's 2
+    for s in (1, -1):
+        for e in range(-5, 0):
+            v = D(s * (10 * m + 5)).scaleb(e - 1)
+            add('g', 6, v, sf(v, 6))
+        v = D(s * (10 * m + 5))
+        add('g', 0, v.scaleb(-2), v.scaleb(-2).quantize(D('0.1'), ROUND_HALF_UP)) if abs(v) >= 10 ** 7 else 0
+        add('s', 0, v.scaleb(-3), v.scaleb(-3).quantize(D('0.01'), ROUND_HALF_UP))
 with tempfile.TemporaryDirectory() as t:
     open(t + '/h.c', 'w', encoding='latin-1').write(C)
     r = subprocess.run(['gcc', '-w', '-O1', '-o', t + '/h', t + '/h.c', '-lm'], capture_output=True, text=True)

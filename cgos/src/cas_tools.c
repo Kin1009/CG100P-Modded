@@ -2,6 +2,7 @@
    compsq (ALG05), polydiv (ALG07), sumseries (CLC07), newton (NUM03),
    trap (NUM01), implicit and parametric dy/dx (CLC03, CLC04), verify (ALG10).
    Each logs its Working lines. */
+#include "gcse_on.h"
 #include "cas.h"
 #include <math.h>
 #include <stddef.h>
@@ -4265,6 +4266,7 @@ char const *cas_pcart_why;               /* UX7: the eliminations tried, when no
 /* PFIX4: a number as Casio text: -1/4 as a minus and a fraction; false when it is not a fraction or whole */
 cx cas_subst_expr(cx a, cx from, cx to) { return subst_expr(a, from, to); }
 bool (*cas_edx)(void);
+bool (*cas_gcse)(void);
 static bool num_text(cx v, char *t, int size)
 {
     int64_t p, q;
@@ -4601,11 +4603,18 @@ cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
             cas_work_text("", t, (cx[]){ c_flt(was), c_flt(x) }, 2);
         }
     }
+    bool gcse = gcse_on();         /* (GCSE's iteration has no g': only whether it has settled) */
     cx d = cas_simplify(cas_diff(g, s));
-    cas_work("g'(x)=", d);
+    if(!gcse) cas_work("g'(x)=", d);
     sv[s] = x;
     double gd = k > n ? cas_eval(d, sv) : NAN;           /* (it stopped: nothing to say of where it goes) */
-    if(isfinite(gd)) {
+    if(gcse && k > n) {                         /* GCSE: no gradient, no diagram: do the values settle */
+        double y = x;
+        int m = 0;
+        for(; m < 2000 && isfinite(y); m++) { sv[s] = y; double z = cas_eval(g, sv); if(fabs(z - y) < 1e-11 * (1 + fabs(z))) break; y = z; }
+        cas_work(m < 2000 && isfinite(y) ? "The values settle on a root" : "The values do not settle: try another rearrangement", 0);
+    }
+    else if(isfinite(gd)) {
         cas_work("g' at the last value=", c_flt(gd));
         cas_work(fabs(gd) < 1 ? "|g'|<1 there: it converges" : "|g'|>1 there: it diverges (try another rearrangement)", 0);
         cas_work(gd > 0 ? "g'>0: a staircase diagram" : "g'<0: a cobweb diagram", 0);
@@ -4613,7 +4622,7 @@ cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
     if(k >= 2) {
         double a = c_float(vals[k - 2]), b = c_float(vals[k - 1]);
         if(fabs(a - b) < 1e-9 * (1 + fabs(b))) cas_work("The values have settled: the root to this accuracy", 0);
-        else if(cas_edx && cas_edx() && isfinite(gd) && fabs(gd) < 1) {      /* EDXCALC: "it converges" beside a value that has not */
+        else if((gcse || (cas_edx && cas_edx())) && isfinite(gd) && fabs(gd) < 1) {      /* EDXCALC: "it converges" beside a value that has not */
             double y = b;
             int m = 0;
             for(; m < 2000 && isfinite(y); m++) { sv[s] = y; double z = cas_eval(g, sv); if(fabs(z - y) < 1e-11 * (1 + fabs(z))) { y = z; break; } y = z; }
@@ -4839,6 +4848,8 @@ int cas_transf_name(cx g, int s, cx p, cx q, cx *im)
     return kinds > 1 ? 9 : word ? word : 8;
 }
 
+/* GCSE: its schemes refuse a vector written like coordinates */
+static void gcse_vector(void) { if(gcse_on()) cas_work("Write it as a column, the 1st number on top", 0); }
 int cas_transf(cx f, cx g, int s)
 {
     cx d = cas_simplify(cas_expand(c_sub(g, f)));
@@ -4846,6 +4857,7 @@ int cas_transf(cx f, cx g, int s)
         if(c_is(d, 0)) { cas_work("g(x)=f(x): the same curve", 0); return 6; }
         cas_work("g(x)=f(x)+", d);
         cas_work("Translation by the vector", c_list((cx[]){ ZERO, d }, 2));
+        gcse_vector();
         return 1;
     }
     cx k = cas_simplify(c_div(g, f));
@@ -4894,6 +4906,7 @@ int cas_transf(cx f, cx g, int s)
                 cas_work("g(x)=f(x+c)+d with c=", c);
                 cas_work("d=", rest);
                 cas_work("Translation by the vector", c_list((cx[]){ cas_simplify(c_neg(c)), rest }, 2));
+                gcse_vector();
                 return 1;
             }
             if(!c_is(rest, 0)) continue;
