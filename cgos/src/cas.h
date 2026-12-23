@@ -244,6 +244,7 @@ extern cx cas_pcart_u, cas_pcart_w;                    /* PFIX4: the root taken,
 extern int cas_pcart_sign;                             /* PFIX4: 1 positive for the range, -1 negative, 0 both, 2 no range */                  /* PFIX4: the T range for cas_pcart (0: none): it decides a square root's sign */
 cx cas_parea(cx x, cx y, int t, cx t1, cx t2);         /* area: integral of y dx/dt */
 cx cas_vangle(cx u, cx v);                              /* angle between vectors (degrees), cos in the Working */
+extern bool cas_vangle_corner;                          /* EDXFIX2: u and v leave the same corner (AB, AC): the angle asked, no other one to tell of */
 cx cas_vmeet(cx a1, cx d1, cx a2, cx d2, int *kind);   /* lines: point (kind 0), parallel 1, skew 2 */
 cx cas_vplane(cx p, cx q, cx r);                       /* plane through 3 points: n.r = d */
 cx cas_vdist(cx p, cx a, cx d);                        /* point to line a + t d */

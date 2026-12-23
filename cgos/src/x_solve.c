@@ -42,6 +42,8 @@ static int e_field;
 char part;
 /* V1SOLVE2 (below) */
 static void pfrac_identity(char const *given, cx ans);
+static bool pfrac_typed(char const *given, cx ans, char *out, int size);
+static __attribute__((noinline)) bool ascii_of(cx v, char *out, int size);          /* (x_ecalc.inc) */
 static void sq_txt(double v, char *out, int size);
 
 /* what cas_solve gave: how many answers, and the i-th without its "x=" */
@@ -669,11 +671,14 @@ static bool t_pfrac(A, uint8_t const *ch)
     snprintf(c, sizeof c, "partfrac(%s)", a[0]);
     if(!cmd(c, 0)) return false;
     head("Partial fractions");
-    put_rows(0, cmd_n);
     cas_work_reset();
-    pfrac_identity(a[0], cas_last);                 /* V1SOLVE2 */
-    work_answer("");
-    put_answer(lab(""), p, sizeof p);
+    if(!pfrac_typed(a[0], cas_last, p, sizeof p)) {     /* EDXFIX2 */
+        put_rows(0, cmd_n);
+        cas_work_reset();
+        pfrac_identity(a[0], cas_last);             /* V1SOLVE2 */
+        work_answer("");
+        put_answer(lab(""), p, sizeof p);
+    }
     cmd_free();
     part++;
     if(ch[1] == 1) {
@@ -793,6 +798,178 @@ static void pfrac_identity(char const *given, cx ans)
     cas_work_rows = NULL;
     cas_work_nrows = 0;
     cas_work_reset();
+}
+
+/* EDXFIX2: the same with the factors as they were typed. partfrac() turns 1-2x into 2x-1, so its constants are not the
+   question's (9MA0/01 Oct21 Q9a: A/(5x+2)+B/(5x+2)^2+C/(1-2x), C=2 and not -2), and a constant that is 0 was never named
+   ("show that A=0"). The form with its letters, the identity, x=each root, then the coefficients for what is left.
+   Its lines and its answers; out: the answer for the next part. False (and nothing written): the factors are as the tool
+   has them and no constant is 0, or it is not this shape */
+static bool pfrac_typed(char const *given, cx ans, char *out, int size)
+{
+    enum { MB = 4, MT = 7 };
+    static char const *const up[] = { "", "", SQ, "\xe5\xc3", "\xe5\xc4", "\xe5\xc5", "\xe5\xc6" };
+    bool ok = true;
+    if(!ans || cas_error) return false;
+    cx F = parse(given, 0, &ok), b[MB], N = c_int(1);
+    if(!ok) { e_title = NULL; return false; }
+    int m[MB], at[MB], nb = 0, M = 0, nf = c_type(F) == C_MUL ? c_n(F) : 1;
+    for(int i = 0; i < nf; i++) {
+        cx w = c_type(F) == C_MUL ? c_arg(F, i) : F;
+        int64_t k, p, q;
+        if(c_type(w) != C_POW || !c_integer(c_arg(w, 1), &k) || k >= 0) { N = c_mul(N, w); continue; }
+        cx d = cas_diff(c_arg(w, 0), S_X), d0 = cas_subst(c_arg(w, 0), S_X, c_int(0));
+        if(cas_error || nb == MB || k < -3 || !c_rational(d, &p, &q) || !p || !c_rational(d0, &p, &q)) { cas_error = 0; return false; }
+        b[nb] = c_arg(w, 0); m[nb++] = (int)-k; M += (int)-k;
+    }
+    cx cn[MT + 1];
+    N = cas_expand(N);
+    int dn = cas_poly(N, S_X, cn, MT), dq = dn - M, nq = dq >= 0 ? dq + 1 : 0, nt = nq + M;
+    if(cas_error || nb < 1 || dn < 0 || dq > 1 || nt < 2 || nt > MT) { cas_error = 0; return false; }
+    /* the factors in the order they were typed: where each one's brackets are */
+    for(int i = 0; i < nb; i++) {
+        char const *sl = strrchr(given, '/');
+        at[i] = sl ? (int)(sl - given) : 0;             /* (a bare x: first) */
+        for(char const *s = given; *s && c_type(b[i]) == C_ADD; s++) {
+            if(*s != '(') continue;
+            char t[120];
+            int d = 0, l = 0;
+            for(char const *r = s; *r && l < 119; r++) { t[l++] = *r; d += *r == '(' ? 1 : *r == ')' ? -1 : 0; if(!d) break; }
+            t[l] = 0;
+            if(d) continue;
+            cx e = cas_parse(t);
+            if(cas_error) { cas_error = 0; continue; }
+            if(e && !c_cmp(e, b[i])) { at[i] = (int)(s - given); break; }
+        }
+    }
+    for(int i = 1; i < nb; i++) for(int j = i; j && at[j] < at[j - 1]; j--) {
+        cx t = b[j]; b[j] = b[j - 1]; b[j - 1] = t;
+        int u = m[j]; m[j] = m[j - 1]; m[j - 1] = u;
+        u = at[j]; at[j] = at[j - 1]; at[j - 1] = u;
+    }
+    /* the constants, from partfrac()'s answer (checked there): c/q^k with b = L q is c L^k/b^k; no term: 0 */
+    cx val[MT];
+    int bi[MT], pw[MT];
+    for(int j = 0, i = 0, k = 1; j < nt; j++) {
+        val[j] = c_int(0); bi[j] = -1; pw[j] = 0;
+        if(j < nq) continue;
+        bi[j] = i; pw[j] = k;
+        if(++k > m[i]) { i++; k = 1; }
+    }
+    bool flip = false, zero = false;
+    cx poly = c_int(0);
+    int na = c_type(ans) == C_ADD ? c_n(ans) : 1;
+    for(int j = 0; j < na; j++) {
+        cx t = c_type(ans) == C_ADD ? c_arg(ans, j) : ans, c = c_int(1), q = t;
+        int64_t k, u, v;
+        if(cas_poly(t, S_X, cn, 1) >= 0) { poly = c_add(poly, t); continue; }
+        if(c_type(t) == C_MUL) {
+            q = 0;
+            for(int i = 0; i < c_n(t); i++) { cx w = c_arg(t, i); if(c_type(w) == C_NUM) c = c_mul(c, w); else if(q) return false; else q = w; }
+        }
+        if(!q || c_type(q) != C_POW || !c_integer(c_arg(q, 1), &k) || k >= 0) return false;
+        int i = 0;
+        cx L = 0;
+        for(; i < nb; i++) { L = cas_simplify(c_div(b[i], c_arg(q, 0))); if(!cas_error && c_rational(L, &u, &v)) break; }
+        if(cas_error || i == nb || -k > m[i]) { cas_error = 0; return false; }
+        if(!c_is(L, 1)) flip = true;
+        for(int z = nq; z < nt; z++) if(bi[z] == i && pw[z] == -k) val[z] = cas_simplify(c_mul(c, c_powi(L, (int)-k)));
+    }
+    if(nq) {
+        if(cas_poly(poly, S_X, cn, 1) > dq) return false;
+        val[nq - 1] = cas_subst(poly, S_X, c_int(0));
+        if(nq == 2) val[0] = cas_simplify(cas_diff(poly, S_X));
+    }
+    else if(!c_is(poly, 0)) return false;
+    for(int j = 0; j < nt; j++) if(c_is(val[j], 0)) zero = true;
+    if(cas_error || (!flip && !zero && !(nq && board()->edx))) { cas_error = 0; return false; }
+    /* "A/(5x+2)+B/(5x+2)^2+C/(1-2x)", each one times the whole bottom, and the answer */
+    cx part[MT], fr[MT], sum = c_int(0);
+    char form_[100] = "", id[60] = "\x06" "0 = ";
+    int nr = 0, l = 0, l2 = (int)strlen(id);
+    for(int j = 0; j < nt; j++) {
+        cx f[MB + 2];
+        int n = 0;
+        f[n++] = c_sym(j);
+        if(nq == 2 && !j) f[n++] = c_sym(S_X);
+        for(int i = 0; i < nb; i++) {
+            int p = m[i] - (i == bi[j] ? pw[j] : 0);
+            if(p == 1) f[n++] = b[i]; else if(p > 1) f[n++] = c_raw(C_POW, (cx[]){ b[i], c_int(p) }, 2);
+        }
+        part[j] = n == 1 ? f[0] : c_raw(C_MUL, f, n);
+        if(j < nq) l += snprintf(form_ + l, sizeof form_ - l, "%s%c%s", j ? "+" : "", 'A' + j, nq == 2 && !j ? "x" : "");
+        else {
+            fr[nr] = pw[j] > 1 ? c_raw(C_POW, (cx[]){ b[bi[j]], c_int(pw[j]) }, 2) : b[bi[j]];
+            l += snprintf(form_ + l, sizeof form_ - l, "%s\x01%c\x02\x06%d\x03", j ? "+" : "", 'A' + j, nr++);
+        }
+        l2 += snprintf(id + l2, sizeof id - l2, "%s\x06%d", j ? "+" : "", j + 1);
+        sum = c_add(sum, c_mul(val[j], j < nq ? c_powi(c_sym(S_X), nq - 1 - j) : c_pow(b[bi[j]], c_int(-pw[j]))));
+    }
+    cx ref[MT + 1] = { N };
+    for(int j = 0; j < nt; j++) ref[j + 1] = part[j];
+    int e0 = cas_error;
+    cas_work_reset();
+    cas_work_text("Write it as", form_, fr, nr);
+    cas_work_text("Multiply by the bottom:", id, ref, nt + 1);
+    bool known[MT] = { false };
+    for(int j = nq; j < nt; j++) {              /* x = the root: only the highest power's letter is left */
+        if(pw[j] != m[bi[j]]) continue;
+        cx B = b[bi[j]], r = cas_simplify(c_neg(c_div(cas_subst(B, S_X, c_int(0)), cas_diff(B, S_X)))), Nr = cas_simplify(cas_subst(N, S_X, r)), co = c_int(1);
+        for(int i = 0; i < nb; i++) if(i != bi[j]) co = c_mul(co, c_pow(cas_subst(b[i], S_X, r), c_int(m[i])));
+        co = cas_simplify(co);
+        if(cas_error || c_is(co, 0) || c_cmp(cas_simplify(c_div(Nr, co)), val[j])) { cas_error = e0; cas_work_reset(); return false; }
+        cas_work_text("x =", "\x06" "0: \x06" "1 = \x06" "2, so \x06" "3 = \x06" "4", (cx[]){ r, Nr, c_mul(co, c_sym(j)), c_sym(j), val[j] }, 5);
+        known[j] = true;
+    }
+    for(bool more = true; more; ) {             /* the rest from the coefficients of x^t, one new letter at a time */
+        more = false;
+        for(int t = dn > M - 1 ? dn : M - 1; t >= 0 && !more; t--) {
+            cx c[MT + 1], rhs = c_int(0), co = 0;
+            int un = -1, cnt = 0;
+            for(int j = 0; j < nt; j++) {
+                int d = cas_poly(cas_expand(c_div(part[j], c_sym(j))), S_X, c, MT);
+                if(cas_error || d < 0) { cas_error = e0; cas_work_reset(); return false; }
+                if(d < t || c_is(c[t], 0)) continue;
+                if(known[j]) rhs = c_add(rhs, c_mul(c[t], val[j]));
+                else { un = j; cnt++; co = c[t]; }
+            }
+            if(cnt != 1) continue;
+            cx nt_ = cas_poly(N, S_X, c, MT) >= t ? c[t] : c_int(0);
+            if(cas_error || c_cmp(cas_simplify(c_div(c_sub(nt_, rhs), co)), val[un])) { cas_error = e0; cas_work_reset(); return false; }
+            char h[40];
+            if(t == 0) snprintf(h, sizeof h, "Numbers without x:"); else snprintf(h, sizeof h, "x%s terms:", up[t]);
+            cas_work_text(h, "\x06" "0 = \x06" "1, so \x06" "2 = \x06" "3", (cx[]){ nt_, c_add(c_mul(co, c_sym(un)), rhs), c_sym(un), val[un] }, 4);
+            known[un] = more = true;
+        }
+    }
+    for(int j = 0; j < nt; j++) if(!known[j] || cas_error) { cas_error = e0; cas_work_reset(); return false; }
+    if(!ascii_of(sum, out, size)) { cas_work_reset(); return false; }
+    bool low = cas_show_lower, pos = cas_show_posfirst, rpos = cas_rows_posfirst;
+    cas_show_lower = false;
+    cas_show_posfirst = cas_rows_posfirst = true;       /* (1-2x, not -2x+1) */
+    cas_render_work();
+    for(int i = 0; i < cas_work_nrows; i++) S->line(cas_work_rows[i], false);
+    free(cas_work_rows);
+    cas_work_rows = NULL;
+    cas_work_nrows = 0;
+    /* the answers: the fraction split up, the form its letters come from, each letter */
+    expr_t *e = m2_new(NULL, 0, false);
+    if(e) { cas_show(sum, e); S->shown(lab(""), e); }
+    bool named = zero || board()->edx;      /* (AQA: the letters only when one is 0) */
+    e = named ? m2_new(NULL, 0, false) : NULL;
+    if(e) { cas_work_text("", form_, fr, nr); cas_work_row_expr(cas_work_n() - 1, e); S->shown(NULL, e); }
+    char abc[60] = "";
+    for(int j = 0, k = 0; j < nt; j++) k += snprintf(abc + k, sizeof abc - k, "%s%c=\x06%d", j ? ", " : "", 'A' + j, j);
+    e = named ? m2_new(NULL, 0, false) : NULL;
+    if(e) { cas_work_text("", abc, val, nt); cas_work_row_expr(cas_work_n() - 1, e); S->shown(NULL, e); }
+    cas_show_lower = low;
+    cas_show_posfirst = pos;
+    cas_rows_posfirst = rpos;
+    cas_work_reset();
+    for(int j = 0; j < nt; j++) {
+        if(c_is(val[j], 0)) { char t[60]; snprintf(t, sizeof t, "%c=0: that fraction is not there", 'A' + j); line(t, false); }
+    }
+    return true;
 }
 
 /* binomial()'s answer "(terms, validity)" as shown (ascending, as asked) in two rows: the terms (label l),
@@ -1256,7 +1433,9 @@ static bool t_vect(A)
     int ang = ev_angle;
     ev_angle = ANGLE_DEG;
     snprintf(c, sizeof c, "vangle(%s,%s)", ab, ac);
+    cas_vangle_corner = true;
     bool ok = part_cmd("Angle BAC: cos" "\xe6\x47" "=AB.AC" DIV "(|AB||AC|)", c, "Angle BAC=", NULL, 0, -1);
+    cas_vangle_corner = false;
     ev_angle = ang;
     if(!ok) return false;
     snprintf(c, sizeof c, "vtri(%s,%s,%s)", three ? P[0] : P[0], P[1], P[2]);
@@ -2331,6 +2510,7 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
         return b;
     }
     if(t == XS_SEQ && ch[0] >= 2 && i >= 3 && i <= 5) return i == 3 ? "1st term=" : i == 4 ? "2nd term=" : "3rd term=";
+    if(t == XS_VECT && board()->edx && ch[0] && i && i % 4 == 1) return i == 1 ? "Vector AB" : i == 5 ? ch[0] == 1 ? "Vector BC" : "Vector AC" : "(not used)";     /* EDXFIX2 */
     if(t == XS_VARACC && i == 1) return ch[0] == 0 ? "s=" : ch[0] == 1 ? "v=" : "a=";
     return NULL;
 }
@@ -2341,6 +2521,7 @@ char const *xs_field_tag(int t, int i, uint8_t const *ch)
     if(t == XS_MODEL && ch[1] == 1 && i >= 3 && i <= 6) return "(not used)";
     if(t == XS_FMA && !board()->edx && ch[0] && i >= 1 && i <= 6) return i & 1 ? "(empty: none)" : "(degrees)";
     if(t == XS_SEQ && ch[0] >= 2) return i >= 3 && i <= 5 ? "?" : "(not used)";
+    if(t == XS_VECT && board()->edx && ch[0] && i > 8) return "(not used)";      /* EDXFIX2 */
     if(t == XS_SEQ && ch[0] == 1 && i < 7) return "(not used)";
     return NULL;
 }
@@ -3288,6 +3469,26 @@ static bool t_modelc(A, uint8_t const *ch)
     model_limits(0);
     return true;
 }
+/* EDXFIX2: a start and a % change each time counts whole years (or terms): the first whole x past the value, with the
+   values either side, and which Year that is (9MA0/01 Oct21 Q5b: x=15.3 is Year 17, the start being Year 1) */
+static void model_whole(double A0, double b, double y, double x)
+{
+    if(!(x > 0) || x > 1e6) return;
+    char t[160], ys[40], v0[40], v1[40];
+    bool on = fabs(x - round(x)) < 1e-9;
+    int n = on ? (int)round(x) + 1 : (int)ceil(x);
+    char const *way = b > 1 ? "above" : "below";
+    num(y, 10, ys, sizeof ys);
+    num(A0 * pow(b, n - 1), 7, v0, sizeof v0); num(A0 * pow(b, n), 7, v1, sizeof v1);
+    line("x counts whole years (or terms): try the whole numbers each side", false);
+    snprintf(t, sizeof t, "x=%d: y=%s, x=%d: y=%s", n - 1, v0, n, v1); line(t, false);
+    if(on) { snprintf(t, sizeof t, "x=%d gives %s exactly", n - 1, ys); line(t, false); }
+    snprintf(t, sizeof t, "First %s %s: x=%d", way, ys, n); line(t, false);
+    snprintf(t, sizeof t, "First whole x=%d", n); answer_text(t);
+    snprintf(t, sizeof t, "The start is x=0. If the start is Year 1, add 1: it is Year %d", n + 1); line(t, false);
+    answer_text("If x=0 is Year 1,");
+    snprintf(t, sizeof t, "it is Year %d", n + 1); answer_text(t);
+}
 static bool t_model(A, uint8_t const *ch)
 {
     int from = model_from(ch);
@@ -3427,14 +3628,16 @@ have_line:
         char xs[40], ys[40];
         num(yv, 10, ys, sizeof ys); fmt_acc(xv, xs, sizeof xs);
         if(m == 0) snprintf(t, sizeof t, "%s=%se^(%sx): x=ln(%s" DIV "%s)" DIV "%s=%s", ys, A1, g1, ys, A1, g1, xs);
+        else if(m == 1 && board()->edx) snprintf(t, sizeof t, "%s=%s" "\xa9" "%s^x: x=log(%s" DIV "%s)" DIV "log %s=%s", ys, A1, B1, ys, A1, B1, xs);
         else if(m == 1) snprintf(t, sizeof t, "%s=%s" "\xa9" "%s^x: x=%s", ys, A1, B1, xs);
         else snprintf(t, sizeof t, "%s=%sx^%s: x=%s", ys, A1, g1, xs);
         line(t, false);
         ans_num("x=", xv, "");
-        if(xv > 0 && xv < 1000 && fabs(xv - round(xv)) > 0.004) {       /* V110MATHS1: "to the nearest minute" */
+        if(pct) model_whole(Av, m == 1 ? Bv : exp(grad), yv, xv);
+        else if(xv > 0 && xv < 1000 && fabs(xv - round(xv)) > 0.004) {       /* V110MATHS1: "to the nearest minute" */
             long mn = lround(xv * 60);
-            snprintf(t, sizeof t, "(x in hours: %ld h %ld min)", mn / 60, mn % 60); line(t, false);
-            if(m == 0) { snprintf(t, sizeof t, "In hours: %ld h %ld min", mn / 60, mn % 60); answer_text(t); }
+            snprintf(t, sizeof t, "(if x is in hours: %ld h %ld min)", mn / 60, mn % 60); line(t, false);
+            if(m == 0) answer_text(t);
         }
     }
     if(board()->edx && m < 2) {     /* EDXALG: how far to trust it (9MA0/02 Jun24 Q13d) */
@@ -4945,7 +5148,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_PARTS: ok = !a[1][0] && poly_sum(a[0]) ? t_polyint(a) : t_int(a, false); break;
     case XS_SUBST: ok = t_int(a, true); break;
     case XS_ROOT: ok = t_root(a, ch); break;
-    case XS_VECT: ok = board()->edx ? em_vect(a) : t_vect(a); break;
+    case XS_VECT: ok = board()->edx ? em_vect(a, ch) : t_vect(a); break;
     case XS_BTEST: ok = t_btest(a, ch); break;
     case XS_NTEST: ok = t_ntest(a, ch); break;
     case XS_COND: ok = t_cond(a, ch); break;

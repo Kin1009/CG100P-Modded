@@ -3745,7 +3745,9 @@ static void vcross(cx const *a, cx const *b, cx *o)
 }
 static cx vlen(cx const *a) { return cas_simplify(c_sqrt(vdot(a, a))); }
 
-/* the angle between u and v: cos, then the angle (degrees) */
+/* the angle between u and v: cos, then the angle (degrees). EDXFIX2: and the triangle's angle when they are AB and BC,
+   one after the other (9MA0/01 Oct21 Q6b: cos ABC is 9/10, the vectors as printed give -9/10) */
+bool cas_vangle_corner;
 cx cas_vangle(cx u, cx v)
 {
     cx a[3], b[3];
@@ -3761,6 +3763,15 @@ cx cas_vangle(cx u, cx v)
     if(!isfinite(cv)) return c;
     double deg = acos(cv > 1 ? 1 : cv < -1 ? -1 : cv) * 180 / M_PI;
     cas_work(fabs(cv) < 1e-12 ? "a.b=0: perpendicular" : "\xe6\x47 (degrees)=", fabs(cv) < 1e-12 ? 0 : c_flt(deg));
+    if(!cas_vangle_corner && fabs(cv) >= 1e-12) {
+        cas_work("\xe6\x47 is between a and b drawn from the same point", 0);
+        cas_work("If a=AB and b=BC, turn AB round (BA) for angle ABC:", 0);
+        cas_work("cos ABC=-cos\xe6\x47=", cas_simplify(c_neg(c)));
+        cas_work("Angle ABC=180-\xe6\x47=", c_flt(180 - deg));
+        char n[24];
+        snprintf(n, sizeof n, "%.2f", 180 - deg);
+        snprintf(cas_note, sizeof cas_note, "If a=AB, b=BC: angle ABC=%s\x9c", n);
+    }
     return c_flt(deg);
 }
 
@@ -5182,7 +5193,9 @@ static cx sx_go(cx f, int n)
         g0 = cas_subst(g, s, ZERO);
         if(c_is(g0, 0)) return 0;
         u = sx_trunc(c_sub(c_div(g, g0), ONE), n);
-        if(!c_is(g0, 1)) cas_work("Take out the factor:", c_mul(c_pow(g0, p), c_pow(c_add(ONE, u), p)));
+        cx out = c_mul(c_pow(g0, p), c_pow(c_add(ONE, u), p));
+        if(c_is(g0, -1)) cas_work_text("", "Take out -1: \x06" "0 = -(\x06" "1)", (cx[]){ g, c_add(ONE, u) }, 2);     /* EDXFIX2: (the product is written as f again) */
+        else if(!c_is(g0, 1)) cas_work("Take out the factor:", out);
         r = sx_std(-2, p, u, n);
         if(whole) sx_valid(u, false);
         return r ? sx_trunc(c_mul(c_pow(g0, p), r), n) : 0;

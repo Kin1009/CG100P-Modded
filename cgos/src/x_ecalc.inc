@@ -317,6 +317,7 @@ static bool e_stat(A, uint8_t const *ch)
         F = parse(a[0], 0, &ok);
         if(!ok) return false;
     }
+    cx D0 = D;                              /* EDXFIX2: term by term, before it is one fraction */
     D = cas_simplify(D);
     char const *vn = vname(v);
     char d1[24], d2n[32], t[200], hd[60];
@@ -382,6 +383,7 @@ static bool e_stat(A, uint8_t const *ch)
         cx q = c_arg(sol, 0);
         if(c_type(q) == C_REL) q = c_arg(q, 1);
         D = cas_simplify(cas_subst(D, k, q));
+        D0 = cas_subst(D0, k, q);
         if(F) F = cas_simplify(cas_subst(F, k, q));
         k = e_other(D, v);
         if(cas_error) return fail("Math ERROR", NULL, -1);
@@ -429,6 +431,7 @@ static bool e_stat(A, uint8_t const *ch)
     head(hd);
     cx Nf = cas_factor(N);
     if(cas_error || !Nf) { cas_error = 0; Nf = N; }
+    if(F) xa_clear(D0, v);
     WK("\x06" "0 = 0", Nf);
     if(turn) { snprintf(t, sizeof t, "From 0 to 2" PI " (fill in From, To for more)"); }
     if(!n) {
@@ -864,13 +867,16 @@ static bool e_pfrac(A, uint8_t const *ch)
     snprintf(c, sizeof c, "partfrac(%s)", a[0]);
     if(!cmd(c, 0)) return false;
     head("Partial fractions");
-    put_rows(0, cmd_n);
     cas_work_reset();
     cx r = cas_last;
-    if(r && e_other(r, S_X) < 0) pfrac_identity(a[0], r);
-    work_answer("");
-    if(!r || !ascii_of(r, p, sizeof p)) m2_to_ascii(cmd_out, p, sizeof p);
-    put_answer(lab(""), NULL, 0);
+    if(!r || e_other(r, S_X) >= 0 || !pfrac_typed(a[0], r, p, sizeof p)) {
+        put_rows(0, cmd_n);
+        cas_work_reset();
+        if(r && e_other(r, S_X) < 0) pfrac_identity(a[0], r);
+        work_answer("");
+        if(!r || !ascii_of(r, p, sizeof p)) m2_to_ascii(cmd_out, p, sizeof p);
+        put_answer(lab(""), NULL, 0);
+    }
     cmd_free();
     part++;
     if(ch[1] == 1) {
