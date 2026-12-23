@@ -70,6 +70,9 @@ static cx mknum(int64_t p, int64_t q)
 void cas_reset(void)
 {
     if(!N && !cas_init(0, 0, 0)) return;
+    /* V200CRASH: 0 is "no expression", and reads as the number 0 (its first): it was never filled in, so asking what an
+       expression that could not be read holds went wherever the memory said */
+    N[0] = (cnode){ .type = C_NUM };
     nn = 1; nk = 0; nq = 0;
     cas_gen++;
     cas_error = CAS_OK;
@@ -885,7 +888,17 @@ static char const *ps;
 static cx p_rel(void);
 static cx p_sum(void);
 
-static void syntax(void) { if(!cas_error) cas_error = CAS_SYNTAX; }
+static bool unread;                 /* V200CRASH: what stopped the reading was the typing: 1/() is a Syntax ERROR, not 1/0 */
+static void syntax(void) { if(!cas_error) { cas_error = CAS_SYNTAX; unread = true; } }
+static cx read_all(void)
+{
+    bool was = unread;
+    unread = false;
+    cx v = p_rel();
+    if(unread && cas_error == CAS_MATH) { cas_error = CAS_SYNTAX; cas_why = NULL; }
+    unread = was;
+    return v;
+}
 
 static cx p_number(void)
 {
@@ -1127,7 +1140,7 @@ static cx p_rel(void)
 cx cas_parse_arg(char const **s)
 {
     ps = *s;
-    cx v = p_rel();
+    cx v = read_all();
     *s = ps;
     return cas_error ? 0 : v;
 }
@@ -1135,7 +1148,7 @@ cx cas_parse_arg(char const **s)
 cx cas_parse(char const *ascii)
 {
     ps = ascii;
-    cx v = p_rel();
+    cx v = read_all();
     if(*ps) syntax();
     return cas_error ? 0 : v;
 }
