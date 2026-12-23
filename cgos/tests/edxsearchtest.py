@@ -82,6 +82,6 @@ check('explain is no misspelling of explanatory', 'Statistics in Words' not in '
 G = [l.rstrip('\n').split('\t') for l in open('edxsearch_aqa.txt', encoding='utf-8')]
 A = [[t for t in r if not SCIENCE.search(t)] for r in ex.map(lambda g: rows(drawn(g[0], '0')), G)]
 for g, r in zip(G, A): check('AQA: ' + g[0], r == g[1:], '%s, was %s' % (r, g[1:]))
-new = re.compile('Large Data Set  |Statistics in Words|Meets, Roots|as Letters')
+new = re.compile('Large Data Set  |Statistics in Words|Meets, Roots|Same P\(S')
 check('AQA: none of the new rows', not any(new.search(t) for r in A for t in r))
 print('passed %d of %d' % (passed, total))
