@@ -103,7 +103,7 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
         for k in (path(f)[:5], path(f)[:-1], path(f), path(f) + ['DOWN', '2', 'EXE']):
             check('HOME and Database again: where it was (%d keys)' % len(k), sim(k)[0].stdout == sim(k + ['HOME', 'SQRT'])[0].stdout)
         # a digit that names no choice, a point, a digit on a Side: said, or done; never ignored
-        for n, down, k, ok in (('Rate Equation', 3, '5', True), ('Rate Equation', 3, 'DOT', True), ('Rate Equation', 3, '2', False), ('Titration', 3, '3', True), ('Titration', 3, '2', False), ('Rate Equation', 8, '9', True)):
+        for n, down, k, ok in (('Rate Equation', 3, '5', True), ('Rate Equation', 3, 'DOT', True), ('Rate Equation', 3, '2', False), ('Titration', 3, '4', True), ('Titration', 3, '2', False), ('Rate Equation', 8, '9', True)):
             log = plain(sim(path(form(n)) + ['DOWN'] * down + [k])[1])
             check('%s: %s typed on row %d %s' % (n, k, down + 1, 'is refused' if ok else 'picks'), ('not a choice' in log[log.rfind('\nKEY '):]) == ok)
         # after the box of the x10 key: a point or another x10 is refused, any other sign leaves the box; no key is lost
