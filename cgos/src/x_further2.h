@@ -1143,7 +1143,7 @@ static bool t_fmac(A)
             snprintf(b, sizeof b, "= %s%%", dtx(fabs((ap - t) / t) * 100)); fl(b);
             S->value(plab("Percentage error="), c_flt(fabs((ap - t) / t) * 100));
         }
-        else { fl("f has no value there"); answer_text(plab("f has no value there")); }
+        else if(!cas_has_letter(x0)) { fl("f has no value there"); answer_text(plab("f has no value there")); }
         next_part();
     }
     if(a[3][0]) {                           /* the surd wanted: f(x) = it over a whole number, x small */
