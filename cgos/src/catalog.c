@@ -1514,7 +1514,7 @@ static uint32_t firsts(char const *s)
 static int hrow_score1(int r, char const *q)
 {
     static uint32_t first[256];             /* (worked out once; a row past them is looked at in full) */
-    if(hs_rows[r].flags & HSF_OVERRIDE) return 255;
+    if((hs_rows[r].flags & HSF_OVERRIDE) || (hs_rows[r].kind == HS_APP && !home_has(hs_rows[r].a))) return 255;
     if(r < 256 && q[0] && q[1] && q[2] && q[3]) {
         if(!first[r]) first[r] = firsts(hs_rows[r].label) | firsts(hs_rows[r].keys);
         if(!(first[r] & 1u << (*q & 31))) return 255;

@@ -303,7 +303,7 @@ void oshook_begin(void)
     make_drop();
     off_goes_done();
     int ids = oshook_present();
-    int v = set_v[SI_OSSAVE] ? ST_CASIO : off_style();    /* V200COUNTRY: the OS's own off, which saves (os_save_due) */
+    int v = (set_v[SI_OSSAVE] & 1) ? ST_CASIO : off_style();    /* V200COUNTRY: the OS's own off, which saves (os_save_due) */
     bool start = (ids & 4) && os_extras && set_v[SI_BOOTSTART] == 1;
     bool restart = start && (ids & 2);       /* V101FIX: ON after any off outside CG100+ opens it */
     int fx = off_fx() << 16;

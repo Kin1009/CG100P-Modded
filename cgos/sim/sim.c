@@ -550,7 +550,10 @@ int os_backlight;
 void os_present(void) { dupdate(); }
 void key_wait_release(void) {}
 uint32_t key_last_at;       /* (lib/keys.c's: here every key comes at once) */
-bool cg_remote_connected(void) { return false; }
+/* V200KINFIX: SIM_USB=2: the cable in and a computer answering; SIM_USB_AT=<ms>: the cable goes in then; SIM_USB_USED: the rig or
+   the installer talks over it */
+bool cg_remote_connected(void) { return getenv("SIM_USB") && atoi(getenv("SIM_USB")) == 2; }
+bool cg_remote_used(void) { return getenv("SIM_USB_USED") != NULL; }
 /* V200BOOT: SIM_LINKBUSY=<ms>: a computer talks over the cable until then */
 bool cg_remote_busy(void) { char const *b = getenv("SIM_LINKBUSY"); return b && (int)sim_now < atoi(b); }
 bool cg_remote_open(void) { return false; }     /* CLK1 (lib/remote.c): no USB link in the simulator */
@@ -562,8 +565,15 @@ void cg_remote_release(void) {}
 /* V101FILES: lib/usbflash.c's cable and USB Flash */
 int cg_usb_cable(void)
 {
-    char const *s = getenv("SIM_USB");
-    return s ? atoi(s) : 0;
+    char const *s = getenv("SIM_USB"), *at = getenv("SIM_USB_AT");
+    if(at) return cg_ms() >= (uint32_t)atoi(at);
+    return s ? atoi(s) == 2 ? 1 : atoi(s) : 0;
+}
+
+bool cg_usb_update(void)
+{
+    if(textlog) fprintf(stderr, "USBUPDATE (the OS's OS Update)\n");
+    return true;
 }
 
 bool cg_usb_flash(void)
@@ -1590,6 +1600,7 @@ static void solve_shown(char const *lab, expr_t *e)
     if(e) m2_free(e);
     fprintf(stderr, "= %s%s\n", lab ? lab : "", t);
 }
+void home_preview(void);
 int main(int argc, char **argv)
 {
     static uint8_t os[12 << 20];
@@ -1993,6 +2004,7 @@ int main(int argc, char **argv)
     ELOG(elog_start);           /* V101CRASH: as main.c */
     ELOG(elog_app, app_names[app]);
     if(&os_cur_app) os_cur_app = app;            /* INP1: SHIFT+AC records it */
+    if(!apps[app].run) { app_coming(app, home_preview); dump(); }       /* V200KINFIX */
     while(1) { vars_save_if_dirty(); if(memory_app_opened) memory_app_opened(app); apps[app].run(); if(os_home_clear) os_home_clear(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
 }
 

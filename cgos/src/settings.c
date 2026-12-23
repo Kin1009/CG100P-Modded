@@ -278,7 +278,7 @@ void settings_files_check(void) { files_dirty = true; }
    country chosen here was lost with the RAM (a battery change). So the first off after a change is Casio's own */
 void os_save_due(void)
 {
-    set_v[SI_OSSAVE] = 1;
+    set_v[SI_OSSAVE] |= 1;
     settings_files_later();
 }
 

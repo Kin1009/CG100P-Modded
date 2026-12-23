@@ -24,28 +24,39 @@
 #include <gint/display.h>
 #include <gint/usb.h>
 #include <string.h>
+#if defined(GINT_CU_FLASH)
+#include <gint/kmalloc.h>
+#endif
 
 int gint_cg100_get_CASIOWIN_API(void);
 
-#define DIALOG      0x800E9310u
-#define DIALOG_LEN  0x590u
-#define DIALOG_FNV  0x58dded22u
-#define CABLE       0x8029434Cu
-#define CABLE_LEN   0x0Cu
-#define CABLE_FNV   0x6a39e93cu
-#define CABLE_POOL  ((uint32_t const *)0x80294528u)    /* the port, in its literal pool */
-#define CABLE_PORT  ((volatile uint8_t *)0xA4050162u)
-/* the keyboard driver's "a key was pressed" word: set when it records a key
-   (0x8029ADCE, its address in the pool at 0x8029AFB0), tested by the OS's key
-   wait before it takes the key from 0x8C0788C0 (0x8029C07A, pool 0x8029C12C) */
-#define KEY_PENDING 0x8C0788C4u
-/* V101GEOM3: the driver's own "the key is up": no arguments, no stack, RAM only. It forgets the key and sets the state
-   (0x8C0788C8: 2 = held) to let go; the pending word alone left it at 2, and the next key pressed was lost */
-#define KEY_UP      0x8029B1A2u
-#define KEY_UP_LEN  0x40u
-#define KEY_UP_FNV  0xbbbc7bb6u
-#define KEY_POOL_SET  ((uint32_t const *)0x8029AFB0u)
-#define KEY_POOL_TEST ((uint32_t const *)0x8029C12Cu)
+/* The addresses, OS 02.20 and 02.00. The 02.00 ones are the same functions, found by their instructions (all but the
+   PC-relative numbers equal, one match each); each is checked against its bytes before it is used. */
+typedef struct {
+    char version[11];
+    int8_t api;
+    uint32_t dialog, dialog_fnv;    /* Select Connection Mode, 0x590 bytes */
+    uint32_t update, update_fnv;    /* OS Update: f(4), as System > OS Update calls it; 0x140 bytes */
+    uint32_t cable, cable_pool;     /* "is the cable in" (0x0C bytes, the same in both), the port in its literal pool */
+    /* the keyboard driver's "a key was pressed" word: set when it records a key, tested by the OS's key wait before it
+       takes the key; its address in the two pools (02.20: 0x8029ADCE sets it, 0x8029C07A tests it) */
+    uint32_t key_pending, key_set, key_test;
+    /* V101GEOM3: the driver's own "the key is up": no arguments, no stack, RAM only. It forgets the key and sets the state
+       (02.20 0x8C0788C8: 2 = held) to let go; the pending word alone left it at 2, and the next key pressed was lost */
+    uint32_t key_up;
+    uint32_t open, close, block;    /* BFile_Open, _Close, and the block a file's bytes are in (usbguard.S) */
+} usb_os_t;
+static usb_os_t const usb_os[] = {
+    { "02.20.0000", 3, 0x800E9310, 0x58dded22, 0x800E9674, 0x153051aa, 0x8029434C, 0x80294528,
+      0x8C0788C4, 0x8029AFB0, 0x8029C12C, 0x8029B1A2, 0x803985FC, 0x8039877A, 0x80398A1E },
+    { "02.00.0000", 2, 0x800E7988, 0x305a3248, 0x800E7CA0, 0x031c5b9c, 0x80230690, 0x8023086C,
+      0x8C0773E4, 0x802372F4, 0x80238470, 0x802374E6, 0x803338D0, 0x80333A4E, 0x80333CF2 },
+};
+/* the start-up block's own restart (caches and MMU off, then the reset vector), 0x44 bytes, the same in both */
+#define RESTART     0x80000BD6u
+#define RESTART_FNV 0x88001fb7u
+#define PORT        0xA4050162u
+#define W32(a)      (*(uint32_t const *)(uintptr_t)(a))
 
 /* the OS's own screen buffer, 384 x 216 (lib/power.c) */
 #define OS_VRAM ((uint16_t *)0xAC000000)
@@ -58,41 +69,95 @@ static uint32_t fnv1a(uint32_t addr, uint32_t n)
     return h;
 }
 
-/* (V110FIXES: the answer kept, two bits: remote.c asks for the cable once a second) */
-static bool check(void)
+static bool check(usb_os_t const *o)
 {
     char const *v = cg_os_version();
-    return v && !memcmp(v, "02.20.0000", 10) && gint_cg100_get_CASIOWIN_API() == 3
-        && *CABLE_POOL == 0xA4050162u
-        && *KEY_POOL_SET == KEY_PENDING && *KEY_POOL_TEST == KEY_PENDING
-        && fnv1a(CABLE, CABLE_LEN) == CABLE_FNV
-        && fnv1a(KEY_UP, KEY_UP_LEN) == KEY_UP_FNV
-        && fnv1a(DIALOG, DIALOG_LEN) == DIALOG_FNV;
+    return v && !memcmp(v, o->version, 10) && gint_cg100_get_CASIOWIN_API() == o->api
+        && W32(o->cable_pool) == PORT && W32(o->key_set) == o->key_pending && W32(o->key_test) == o->key_pending
+        && fnv1a(o->cable, 0x0C) == 0x6a39e93cu && fnv1a(o->key_up, 0x40) == 0xbbbc7bb6u
+        && fnv1a(o->dialog, 0x590) == o->dialog_fnv && fnv1a(o->update, 0x140) == o->update_fnv;
 }
 
-static bool known(void)
+/* (V110FIXES: the answer kept: remote.c asks for the cable once a second) */
+static usb_os_t const *known(void)
 {
-    static int8_t k;
-    if(!k) k = check() ? 1 : -1;
-    return k > 0;
+    static usb_os_t const *os;
+    static bool looked;
+    if(!looked) {
+        looked = true;
+        for(unsigned i = 0; i < sizeof usb_os / sizeof *usb_os; i++) if(check(&usb_os[i])) os = &usb_os[i];
+    }
+    return os;
 }
 
 /* V101GEOM3: a key that went down during a file call (its world switch lets the OS's keyboard driver run) stays "pressed"
    for the OS: the loader's list took it as its first key after "Exit CG100+?" and started CG100+ again */
 void cg_os_keys_drop(void)
 {
-    if(known()) ((void (*)(void))KEY_UP)();
+    if(known()) ((void (*)(void))(uintptr_t)known()->key_up)();
 }
 
 int cg_usb_cable(void)
 {
     if(!known()) return -1;
-    return (*CABLE_PORT & 2) != 0;
+    return (*(volatile uint8_t *)PORT & 2) != 0;
 }
 
-bool cg_usb_flash(void)
+//--- An add-in that runs from flash (usbguard.S) ---------------------------------------
+
+typedef struct {
+    int (*call)(int); int arg; int pages; uint32_t const *table; uint16_t const *path;
+    int (*open)(uint16_t const *, int); int (*close)(int); int (*block)(int, int, void **); void (*restart)(void);
+    uint32_t sum;
+} guard_t;
+extern char const cg_usbguard_code[], cg_usbguard_end[];
+extern char const cg_app_file[];                /* remote.c: this add-in's file */
+
+/* the guard's struct, path and code in RAM that needs no mapping; its uncached address, 0 if there is no room */
+static uint32_t guard_make(usb_os_t const *o, int (*call)(int), int arg)
 {
-    if(cg_files_sandbox || !known()) return false;
+#if defined(GINT_CU_FLASH)
+    static char const *const arenas[] = { "_ld1", "_ld2", "_ostk" };
+    int code = (int)(cg_usbguard_end - cg_usbguard_code), len = (int)strlen(cg_app_file);
+    if(!len || len > 31 || fnv1a(RESTART, 0x44) != RESTART_FNV || fnv1a(o->open, 0x40) != 0x5e2c2f98u
+       || fnv1a(o->block, 0x40) != 0x1f955619u) return 0;
+    static uint32_t at;                         /* (kept: there is one, for every session) */
+    for(unsigned i = 0; !at && i < sizeof arenas / sizeof *arenas; i++) {
+        void *p = kmalloc(sizeof(guard_t) + 80 + code + 64, arenas[i]);
+        if((uintptr_t)p >> 29 == 4) at = ((uint32_t)(uintptr_t)p + 31) & ~31u;
+        else if(p) kfree(p);
+    }
+    if(!at) return 0;
+    guard_t *g = (guard_t *)(uintptr_t)at;
+    uint16_t *path = (uint16_t *)(g + 1);
+    static char const root[] = "\\\\fls0\\";
+    int n = 0;
+    for(int i = 0; root[i]; i++) path[n++] = (uint8_t)root[i];
+    for(int i = 0; i <= len; i++) path[n++] = (uint8_t)cg_app_file[i];
+    memcpy((uint8_t *)path + 80, cg_usbguard_code, code);
+    *g = (guard_t){ NULL, arg, (int)gint_cu_flash_pages, (uint32_t const *)(uintptr_t)gint_cu_flash_table, path,
+        (void *)(uintptr_t)o->open, (void *)(uintptr_t)o->close, (void *)(uintptr_t)o->block, (void *)(uintptr_t)RESTART, 0 };
+    for(uint32_t a = at; a < at + sizeof *g + 80 + code + 32; a += 32) __asm__ volatile("ocbp @%0" :: "r"(a) : "memory");
+    __asm__ volatile("synco" ::: "memory");
+    uint32_t run = ((at + sizeof *g + 80) & 0x1FFFFFFFu) | 0xA0000000u;
+    guard_t *u = (guard_t *)(uintptr_t)((at & 0x1FFFFFFFu) | 0xA0000000u);
+    ((int (*)(guard_t *))(uintptr_t)run)(u);    /* no call yet: the sum of the pages as they are */
+    u->call = call;
+    return run;
+#else
+    (void)o; (void)call; (void)arg;
+    return 0;
+#endif
+}
+
+/* One of the OS's own screens over this add-in's, and back */
+static bool os_screen(uint32_t (*which)(usb_os_t const *), int arg)
+{
+    usb_os_t const *o = known();
+    if(cg_files_sandbox || !o) return false;
+    int (*call)(int) = (int (*)(int))(uintptr_t)which(o);
+    uint32_t run = 0;
+    if(cg_flash_mode() && !(run = guard_make(o, call, arg))) return false;
     /* the popup goes over the OS's screen: make it this add-in's (the middle
        384 x 216 of the panel), as lib/power.c does for the off message */
     uint16_t const *src = gint_vram + DWIDTH * ((DHEIGHT - 216) / 2) + (DWIDTH - 384) / 2;
@@ -108,7 +173,15 @@ bool cg_usb_flash(void)
     cg_os_keys_drop();
     cg_clock_os();          /* CLK1: the OS's own clock for its code (as lib/files.c) */
     cg_remote_hold();
-    gint_world_switch(GINT_CALL((void *)DIALOG));
+    if(run) gint_world_switch(GINT_CALL((void *)(uintptr_t)run,
+        (void *)(uintptr_t)(((run - 80 - sizeof(guard_t)) & 0x1FFFFFFFu) | 0xA0000000u)));
+    else gint_world_switch(GINT_CALL((void *)call, arg));
     cg_remote_release();
     return true;
 }
+
+static uint32_t dialog_of(usb_os_t const *o) { return o->dialog; }
+static uint32_t update_of(usb_os_t const *o) { return o->update; }
+
+bool cg_usb_flash(void) { return os_screen(dialog_of, 0); }
+bool cg_usb_update(void) { return os_screen(update_of, 4); }

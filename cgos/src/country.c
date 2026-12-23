@@ -7,6 +7,9 @@
 #include "country.h"
 #include "lang.h"
 #include "settings.h"
+#include "os.h"
+#include <stdlib.h>
+#include <string.h>
 
 uint8_t country_cur = CTRY_UK;
 
@@ -34,6 +37,16 @@ static bool os_set(int w)
     return true;
 }
 #endif
+
+bool country_os200(void)
+{
+#ifdef M2_HOST
+    char const *v = getenv("SIM_OSVER");
+#else
+    char const *v = cg_os_version();
+#endif
+    return v && !memcmp(v, "02.00", 5);
+}
 
 void country_choose(int c)
 {

@@ -75,7 +75,7 @@ ez1test 53 53
 ez2test 29 29
 themetest 809 809
 femboytest 197 197
-pwr1test 88 88
+pwr1test 130 130
 boot1test 63 63
 bat2test 155 155
 clk1test 84 84
@@ -86,7 +86,7 @@ theme2test 430 430
 basen1test 205 205
 apps1test 111 111
 gint1test 123 123
-opt1test 402 402
+opt1test 404 404
 batlogtest 105 105
 giac1test 131 131
 nb1test 57 57
@@ -169,3 +169,4 @@ v200paperstest 97 97
 v110fmmechtest 195 195
 v110maths3test 80 80
 v110maths2test 119 119
+v200kinfixtest 105 105

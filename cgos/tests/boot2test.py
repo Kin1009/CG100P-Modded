@@ -423,7 +423,7 @@ case('src: keywait.c: no off message with the extras (V1PWR: unless Casio) or fo
      'power_off_quiet = own || off_quiet;' in kw
      and 'bool own = !os_off_casio() && !off_quiet;' in kw
      and 'bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] && set_v[SI_OFFANIM] != 2; }' in kw
-     and 'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }' in kw
+     and 'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || (set_v[SI_OSSAVE] & 1); }' in kw
      and 'if(!os_off_anim()) return NULL;' in open(os.path.join(ROOT, 'cgos', 'src', 'offstyle.c')).read()
      and 'os_hw_wake = os_extras ? os_wake_screen : NULL;' in kw
      and 'cg_power_off_with(os_power_off_message())' in kw)

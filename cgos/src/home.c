@@ -33,10 +33,11 @@
 #include "memory.h"
 #include "homesearch.h"   /* V110SEARCH */
 #include "country.h"      /* V200COUNTRY */
+#include "usblink.h"      /* V200KINFIX */
 #include <stdlib.h>
 #include <string.h>
 
-extern bopti_image_t img_home_u0, img_home_u1, img_home_u2, img_home_sel, img_home_lit, img_statusbar_home, img_home_solve;
+extern bopti_image_t img_home_u0, img_home_u1, img_home_u2, img_home_sel, img_home_lit, img_statusbar_home, img_home_solve, img_home_link;
 #include "x_eqx.h"
 
 
@@ -64,25 +65,39 @@ static uint8_t const orders[2][APP_COUNT] = {
     { 0, 3, 2, 10, 4, 9, 7, 8, 6, 1, 5, 12, 13, 14, 15, 11, 16, 20, 17, 18, 19 },     /* International, Portugal */
     { 0, 4, 3, 1, 6, 9, 2, 5, 13, 7, 10, 15, 14, 8, 16, 12, 11, 18, 17, 19, 20 },     /* United States */
 };
-static int place_app(int p) { return country_cur == CTRY_UK ? p : orders[country_cur == CTRY_US][p]; }
+/* V200KINFIX: OS 02.00's HOME has no E-CON5 (its own screens, in every country): the apps after it move up a place, and
+   take that place's key and badge; the rest of the order is 02.20's */
+#define ECON5 20
+#define APPS (APP_COUNT - country_os200())
+static int place_app(int p)
+{
+    if(country_cur == CTRY_UK) return p;
+    uint8_t const *o = orders[country_cur == CTRY_US];
+    for(int i = 0; country_os200() && i <= p; i++) if(o[i] == ECON5) return o[p + 1];
+    return o[p];
+}
 static int app_place(int a)
 {
     int p = 0;
-    while(p < APP_COUNT - 1 && place_app(p) != a) p++;
+    while(p < APPS - 1 && place_app(p) != a) p++;
     return p;
 }
+/* V200KINFIX: + on, Link (usblink.c) after Casio's apps: no badge, as every key has its app */
+#define LINK_CELL (-2)
 static int cell_item(int c)
 {
     if(solve_n() && c == SOLVE_AT) return SOLVE_CELL;
     if(solve_n() && c > SOLVE_AT) c--;
-    return c < APP_COUNT ? place_app(c) : c;        /* (>= APP_COUNT: an add-in) */
+    if(c < APPS) return place_app(c);
+    if(os_extras && c == APPS) return LINK_CELL;
+    return c - APPS - os_extras + APP_COUNT;        /* an add-in */
 }
 static int app_cell(int a)
 {
     int p = app_place(a);
     return solve_n() && p >= SOLVE_AT ? p + 1 : p;
 }
-#define CELLS (APP_COUNT + nadd + solve_n())
+#define CELLS (APPS + os_extras + nadd + solve_n())
 #define TOTAL_ROWS ((CELLS + COLS - 1) / COLS)
 #define MAX_SCROLL (TOTAL_ROWS - ROWS)
 
@@ -108,6 +123,21 @@ static void draw_solve(int x, int y, bool selected)
     if(selected) lit_tile(x, y);
 }
 
+static void cell_text(int x, int y, bool selected, char const *t)
+{
+    int w = os_text_raw_width(OSF_NARROW, t);
+    os_text_raw(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, selected ? OS_WHITE : OS_BLACK, t);
+}
+
+/* V200KINFIX: its icon (tools/mklink.py), drawn as Casio's: assets/home_link.png, unselected over selected */
+static void draw_link(int x, int y, bool selected)
+{
+    assets_unpack_rest();
+    dsubimage(x, y, &img_home_link, 0, selected ? CELL_H : 0, CELL_W, CELL_H, DIMAGE_NONE);
+    if(selected) lit_tile(x, y);
+    cell_text(x, y, false, "Link");
+}
+
 static void draw_addin(int k, int x, int y, bool selected)
 {
     uint16_t const *src = add_icon[k][selected];
@@ -119,8 +149,7 @@ static void draw_addin(int k, int x, int y, bool selected)
     char t[17];
     memcpy(t, add_name[k], len + 1);
     while(len > 1 && os_text_raw_width(OSF_NARROW, t) > CELL_W - 2) t[--len] = 0;
-    int w = os_text_raw_width(OSF_NARROW, t);
-    os_text_raw(x + (CELL_W - w) / 2, y + 45, OSF_NARROW, selected ? OS_WHITE : OS_BLACK, t);
+    cell_text(x, y, selected, t);
 }
 
 /* Badge keys: 1-9 then A-L (the letters printed above these keys), by place. */
@@ -183,6 +212,14 @@ static void draw_cell(int i, int x, int y, bool selected)
     int p = app_place(i);
     if(p != i) cell_part(p, x, y, selected, 74, 9, 7, 9);
     if(selected) lit_tile(x, y);
+    /* V200KINFIX: + on, the icon of an app that is not built yet is grey (Kin1009's idea): Casio's own dimmed grey for
+       its lines, a light one for its colours. Its badge and name, and the lit cell, stay */
+    else if(os_extras && !apps[i].run)
+        for(int r = 5; r < 43; r++)
+            for(uint16_t *v = gint_vram + DWIDTH * (y + r) + x, *e = v + 69; v < e; v++) {
+                int g = (*v >> 5 & 63) * 2 + (*v >> 11) + (*v & 31);
+                if(g < 180) *v = g < 60 ? 0x8410 : 0xc618;
+            }
 }
 
 /* V200COUNTRY: the country's badge in the status bar: "UK" is in its picture; the others' letters in the same box,
@@ -232,6 +269,7 @@ static void draw_screen(void)
         int y = FR_Y + 24 + CELL_H * row + FR_DB * row / (ROWS - 1);
         int it = cell_item(i);
         if(it == SOLVE_CELL) { draw_solve(x, y, i == sel); continue; }
+        if(it == LINK_CELL) { draw_link(x, y, i == sel); continue; }
         if(it >= APP_COUNT) { draw_addin(it - APP_COUNT, x, y, i == sel); continue; }
         draw_cell(it, x, y, i == sel);
     }
@@ -263,6 +301,7 @@ static void cells(int was)
         int y = FR_Y + 24 + CELL_H * row + FR_DB * row / (ROWS - 1);
         int it = cell_item(i);
         if(it == SOLVE_CELL) draw_solve(x, y, i == sel);
+        else if(it == LINK_CELL) draw_link(x, y, i == sel);
         else if(it >= APP_COUNT) draw_addin(it - APP_COUNT, x, y, i == sel);
         else draw_cell(it, x, y, i == sel);
     }
@@ -271,6 +310,7 @@ static void cells(int was)
 
 /* V110SEARCH: HOME's search opens apps over HOME, as main.c's loop opens them; the app is lit when HOME
    comes back. BACK where the search opened it leaves it (os_from_search), back to the search's list */
+bool home_has(int app) { return app != ECON5 || !country_os200(); }
 int home_addins(void) { return nadd; }
 char const *home_addin_name(int i) { return i >= 0 && i < nadd ? add_name[i] : ""; }
 #define PYTHON_APP 12
@@ -278,7 +318,7 @@ bool python_leave(void (*behind)(void));   /* python.c */
 static int search_lit = -1;                /* the app HOME left by HOME from the search (lit), or -1 */
 int home_open_app(int a)
 {
-    if(a < 0 || a >= APP_COUNT) return HS_BACK;
+    if(a < 0 || a >= APP_COUNT || app_coming(a, draw_screen)) return HS_BACK;
     if(a != PYTHON_APP && !python_leave(draw_screen)) return HS_BACK;      /* V110PYTHON */
     bool was = os_from_search;
     os_from_search = true;
@@ -303,7 +343,7 @@ int home_open_app(int a)
 /* INP1: the app opened without HOME (a resume after SHIFT+AC): lit when HOME comes back */
 /* V200SNAP: which tile is lit and how far the page has scrolled, kept over a long off (keepscr.c) */
 int home_place(void) { return scroll << 8 | sel; }
-void home_place_set(int p) { if((p & 255) < APP_COUNT && p >> 8 < APP_COUNT) { sel = p & 255; scroll = p >> 8; } }
+void home_place_set(int p) { if((p & 255) < CELLS && p >> 8 < TOTAL_ROWS) { sel = p & 255; scroll = p >> 8; } }
 void home_select(int app) { if(app >= 0 && app < APP_COUNT) sel = app_cell(app); }
 
 static int home_pick(void)
@@ -315,12 +355,27 @@ static int home_pick(void)
     country_check();
     keep_visible();
     hs_files_forget();          /* V110SEARCH: after an app, the search reads My files again */
+    link_watch(true);
     while(1) {
         if(was >= 0 && was_scroll == scroll && !OS_SLOW) cells(was);
         else draw();
         was = sel; was_scroll = scroll;
         assets_unpack_rest();       /* V110CONIC: the apps' pictures, while HOME is on the screen (once) */
-        int k = key_wait();
+    wait:;
+        /* V200KINFIX: a cable put in while HOME is showing opens the OS's box, as on Casio's HOME */
+        int k = link_watched() ? key_wait_timeout(1000) : key_wait();
+        if(link_watched() && link_watch(false) && k < 0) {
+            if(python_leave(draw_screen)) link_box();
+            was = -1;
+            continue;
+        }
+        if(k < 0) goto wait;
+        if((k == K_OK || k == K_EXE) && cell_item(sel) == LINK_CELL) {
+            if(python_leave(draw_screen)) link_run(-1);
+            link_watch(true);
+            was = -1;
+            continue;
+        }
 
         if((k == K_OK || k == K_EXE || (k == K_0 && solve_n())) && cell_item(k == K_0 ? SOLVE_AT : sel) == SOLVE_CELL) {
             /* V101FIX: Solve a Question opens over HOME, as from HOME's search; BACK comes back here */
@@ -342,6 +397,7 @@ static int home_pick(void)
         }
         if(k == K_OK || k == K_EXE) {
             int it = cell_item(sel);
+            if(it < APP_COUNT && app_coming(it, draw_screen)) { was = -1; continue; }
             return it < APP_COUNT ? it : HOME_ADDIN + add_index[it - APP_COUNT];
         }
         if(k == K_HOME && os_extras) {
@@ -385,7 +441,7 @@ static int home_pick(void)
             continue;
         }
         bool asked = false;
-        for(int i = 0; i < APP_COUNT; i++)
+        for(int i = 0; i < APPS; i++)
             if(k == badge_keys[i]) {
                 int a = place_app(i);
                 /* V110PYTHON: (measured) the question comes over HOME as it was, Python still lit */
@@ -396,6 +452,7 @@ static int home_pick(void)
                 keep_visible();
                 if(scroll == s0 && !OS_SLOW) cells(was);     /* PERF2: the two cells, as a move */
                 else draw();
+                if(app_coming(a, draw_screen)) { asked = true; break; }
                 return a;
             }
         if(asked) { was = -1; continue; }
