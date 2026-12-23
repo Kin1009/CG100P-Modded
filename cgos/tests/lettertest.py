@@ -8,7 +8,7 @@ boards, the keys replayed from HOME. FORMS gives each form a sensible question; 
   K        stored, the question's own value: "K=... (stored)" over the screen that the number itself gives, or carried
 and the question itself, without letters, is the control: its screens are lettertest_expected.txt, recorded with
 origin/main's simulator (--update --sim MAIN/cgos/sim/build/sim), so they are what they were before.
-Edexcel's own forms (eforms, NAME/edx below: src/x_mech.c) were recorded with the build that brought them.
+Edexcel's own forms (eforms, NAME/edx below: src/x_mech.c, src/x_alg.c) were recorded with the build that brought them.
 Prints 'passed N of M'."""
 import hashlib, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -171,6 +171,30 @@ FORMS = {
  'XS_LADDER/edx': ('S', [['', '', '60', '4', '', '200', '2', '100', '3'], ['#1', '', '60', '4', '3', '200'], ['', '', '60', '6', '', '200', '', '800', '', '0.3']]),
  'XS_STAGES/edx': ('S', [['2', '4', '10', '', '14', '', '', '6', '', '', '', '200'], ['2', '4', '', '2', '5', '', '0', '3', '', '-1'], ['0', '4', '10', '', '14', '12', '', '6', '3', '', '24']]),
  'XS_VLINE/edx': ('S', [['1', '2', '1', '3', '8', '1', '7', '1', '1', '-1', '2', '0']]),
+ # Edexcel's algebra (eforms[], src/x_alg.c)
+ 'XS_FUNC/edx': ('S', [['', 'x^{2}+1', '', '', '', '3'], ['#5', '(x+1)/2', '', '', '', '3']]),
+ 'XS_FIT/edx': ('S', [['', 'Y=A*x+B', '(1,5)', '(3,9)', '', '', '', '4', '12', '']]),
+ 'XS_CROSS/edx': ('S', [['Y=x^{2}-x', 'Y=C', '', '-1', '3']]),
+ 'XS_TERMS/edx': ('S', [['', 'C', 'C+2', 'C+6', '2', '']]),
+ 'XS_RECUR/edx': ('S', [['2', 'C*U+3', '#1', '9', '']]),
+ 'XS_LOGS/edx': ('S', [['10', 'x', '', '100*x^{3}', '2.76', '3', '9']]),
+ 'XS_PROOF/edx': ('S', [['#6', '3x+2Y', '2x-5Y', '28'], ['#8', 'x^{2}', 'x+2', '2']]),
+ # Edexcel's calculus (eforms[], src/x_ecalc.inc)
+ 'XS_STAT/edx': ('S', [['x^{3}-12x', '', '-3', '3', '', '', '', ''], ['x^{2}-C*x', '', '', '', '3', '', '', '']]),
+ 'XS_TANGENT/edx': ('S', [['x^{2}+3x', '2', '', ''], ['2x+3', '2', '10', '#1']]),
+ 'XS_AREA/edx': ('S', [['x^{2}+1', '', '', '', '1', '2']]),
+ 'XS_PFRAC/edx': ('S', [['(5x+1)/((x-1)(x+2))', '#1', '2', '3', '', ''], ['(5x+1)/((x-1)(x+2))', '#2', '', '', '4', ''], ['C/((x-1)(x+2))', '#1', '2', '3', '', '5']]),
+ 'XS_PARAM/edx': ('S', [['x^{2}', '2x', '2', '', '', '', '', '', '', '', ''], ['x^{2}', '2x', '', '4', '4', '0', '5', '1', '9', '', '#1']]),
+ 'XS_BINOM/edx': ('S', [['(1+3x)^{3}', '4', '0.1', '0.2', '0.3', '']]),
+ 'XS_SUBST/edx': ('S', [['2x(x^{2}+1)^{3}', '', 'x^{2}+1', '1', '2']]),
+ 'XS_ROOT/edx': ('S', [['x^{3}-2x-5', '2', '3', '2.09', '', '', '', '2', '3', '']]),
+ 'XS_MODEL/edx': ('S', [['', '', '', '1', '6', '3', '54', '', '', '2', '50', '', '', ''], ['', '#1', '', '', '', '', '', '0.3', '0.7', '2', '50', '', '', ''], ['#3', '', '', '1', '26', '3', '74', '', '', '2', '50', '21', '', ''],
+    ['#1', '#2', '#1', '0', '3', '10', '2.79', '', '', '24', '313', '', '', ''], ['#3', '#3', '', '0', '85', '', '', '', '', '5', '40', '20', '7.5', '']]),
+ 'XS_DE/edx': ('S', [['', 'xy', '1', '2', '', '', '', '', '', ''], ['', 'C*y', '0', '2', '6', '', '', '9', '4', ''], ['', 'C*y', '0', '2', '', '3', '7', '', '', '']]),
+ 'XS_IMPLICIT/edx': ('S', [['x^{2}+y^{2}=25', '3', '4', '', '']]),
+ 'XS_RFORM/edx': ('S', [['3sin(x)+4cos(x)', '', '', '', '30x', '2', ''], ['3sin(x)+4cos(x)', '', 'A+3sin(x)+4cos(x)', '9', '', '', '']]),
+ 'XS_RATES/edx': ('S', [['x^{3}', '', '5', '2', '']]),
+ 'XS_WAVE/edx': ('S', [['', '8', '3', '30', '20', '', '', '', '', '', '4', ''], ['', '', '', '', '', '12', '4', '8', '', '12', '4', '']]),
 }
 # Edexcel's own rows under a form both boards have (x_eqx.c's more_cond, more_aim): asked with Edexcel only
 EDX = {
@@ -192,7 +216,7 @@ def forms(src):
         st = st.replace(body[0], '')
         st = re.sub(r'\b%s\(("\d"), [^)]*?\)(?=,)' % name, lambda m: body[1].replace('\\\n', '').replace('" n "', m[1].strip('"')), st)
     s = s.replace('\n#include "x_eqx_stats.h"\n', '\n' + st)
-    macro = {m[1]: m[3] for m in re.finditer(r'#define (VECO?|FX|PXY|LIMITS|ACCROW|PT|STAGE)(\([^)]*\))? ((?:.*\\\n)*.*)\n', s)}
+    macro = {m[1]: m[3] for m in re.finditer(r'#define (VECO?|FX|PXY|LIMITS|ACCROW|PT|STAGE|YGIVEN)(\([^)]*\))? ((?:.*\\\n)*.*)\n', s)}
     one = r'\{ ((?:"(?:[^"\\]|\\.)*"|[A-Z0-9]+| )+), (F_\w+), D_\w+'
     out = {}
     for tab in ('forms', 'sforms', 'eforms'):
@@ -200,7 +224,7 @@ def forms(src):
         part = re.split(r'\n    \[(XS?_\w+)\] = \{ ', re.sub(r'/\*.*?\*/', '', s[i:s.index('\n};', i)], flags=re.S))
         for n, b in zip(part[1::2], part[2::2]):
             f = []
-            for m in re.finditer(r'\b(VECO?)\(|\b(FX|PXY|LIMITS|ACCROW|PT|STAGE)\b|' + one, b[b.index('field_t const[]){') + 17:]):
+            for m in re.finditer(r'\b(VECO?)\(|\b(FX|PXY|LIMITS|ACCROW|PT|STAGE|YGIVEN)\b|' + one, b[b.index('field_t const[]){') + 17:]):
                 if m[1]: f += [('x=', 'F_NUM'), ('y=', 'F_NUM'), ('z=', 'F_NUM')]
                 elif m[2]: f += re.findall(one, macro[m[2]])
                 else: f.append((m[3], m[4]))
