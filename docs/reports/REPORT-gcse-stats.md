@@ -40,6 +40,8 @@ Keys: HOME CATALOG, the words, EXE on the form; the values are in `cgos/tests/sc
 
 Heights and angles read off a drawing are assumed to be read correctly.
 
+About 11 of the marks won come from the word pages: the student reads the sentence and must fit it to the question.
+
 ## The forms
 
 - **Probability**: Picking Counters (2 to 4 picks or n, put back or not, x in the bag, a probability given: the quadratic), Tree Diagram,
@@ -71,6 +73,7 @@ The names' column of a table is as wide as its names; graphs may have a scale on
 - Spinner puzzles; sample spaces with expressions on the spinner; a Venn diagram with x in its regions (Edexcel's Solve a Question has one).
 - Quartiles come from straight lines between the points; a drawn curve differs a little (inside the schemes' ranges in the papers).
 - langlist.py does not read the .inc files, so the forms' own texts are not in the translation list. Speed was not measured on this PC.
+- Two-Way Table, Capture, Recapture, Stratified Sample and Index Numbers have only two number cases each.
 - Statistics' own box plot still treats five typed values as data: it can't know. The words lead to the form as well.
 
 ## Tests, size
@@ -84,4 +87,6 @@ v110polishtest database and database2 in four themes. `langlist.txt` written aga
 
 Suites run: scitest 849, gcsestattest 44, lettertest, stattest, stattest2, searchtest, homesearchtest, catalogtest, edxstatstest, settingstest, apps1test,
 v103themetest, v110dailytest, v110tracetest, v110mergetest, v1dbtest, v110polishtest: at baseline. v110searchtest and v200langtest: as main on this PC.
-The full run is the lead's.
+set2test stops with a KeyError ('Battery Warning'); it is not in baseline.txt, and it was not tried on gcse-base.
+Most suites ran before the last source change (where the Venn graph's A and B stand); scitest, gcsestattest, stattest, stattest2, edxstatstest,
+homesearchtest, v1dbtest, v110polishtest and v200langtest ran after it. The full run is the lead's.
