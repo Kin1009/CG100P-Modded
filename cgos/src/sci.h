@@ -169,6 +169,8 @@ void sci_check(char const *fmt, ...);       /* a line between the answers and th
 /* an answer: sf 0: the least significant figures given (2 or more), else that many; -2: 2 decimal places */
 void sci_ans(char const *name, double v, char const *unit, int sf);
 void sci_ans_in(char sym, char const *name, double v);  /* v (in the equations' unit) in the unit picked on sym's row; name NULL: the row's */
+void sci_doubt(char sym, double lo, double hi);     /* "Check the unit ... Is it in km?" above the answers, when the value is outside */
+double sci_z(double v, double of);          /* v, or 0 when it is only the rounding of terms as large as of */
 void sci_conv(char const *syms);            /* the lines that convert these rows' values ("uvs") */
 void sci_ans_text(char const *name, char const *text);
 bool sci_fail(char const *l1, char const *l2);      /* returns false */
