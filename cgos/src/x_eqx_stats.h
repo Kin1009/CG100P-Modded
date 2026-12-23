@@ -49,7 +49,7 @@
         { "Cost of each=", F_NUM, D_NONE, 1, "Cost of each: to make one", "(empty: 0)" },
         { "How many=", F_NUM, D_NONE, 1, "How many: 'per 500'", "(empty: 1)" },
         ACCROW } },
-    [XS_JOINT] = { "P(X=x) as Letters a, b, c", "Same P(S and X=x)", 9, (field_t const[]){
+    [XS_JOINT] = { "Same P(S and X=x) for Every x", "Same P(S and X=x)", 9, (field_t const[]){
         { "1st x=", F_NUM, D_NONE, 0, "P(S and X=x) is the same for\nevery x. The x values of the\ntable, in order", NULL },
         { "2nd x=", F_NUM, D_NONE, 0, NULL, NULL },
         { "3rd x=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },

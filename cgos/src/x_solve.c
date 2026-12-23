@@ -1956,6 +1956,51 @@ static bool t_cond(A, uint8_t const *ch)
     return true;
 }
 
+/* an interval as a probability's inside: 150<X<175, X>160 (rel "<"), or X>=3, X=4 (a binomial's whole numbers, rel LE) */
+static void in_txt(double lo, double hi, bool whole, char *out, int size)
+{
+    char l[32], h[32];
+    num(lo, 10, l, sizeof l); num(hi, 10, h, sizeof h);
+    if(whole && lo == hi) snprintf(out, size, "X=%s", l);
+    else if(!isfinite(lo)) snprintf(out, size, "X%s%s", whole ? LE : "<", h);
+    else if(!isfinite(hi)) snprintf(out, size, "X%s%s", whole ? GE : ">", l);
+    else snprintf(out, size, whole ? "%s" LE "X" LE "%s" : "%s<X<%s", l, h);
+}
+/* P(lo<Z<hi), from the tail that keeps the figures */
+static double z_between(double lo, double hi)
+{
+    double l1 = lo > 0, h1 = !l1, l2 = hi > 0, h2 = !l2;        /* (the ends when infinite) */
+    if(isfinite(lo)) dm_norm_pq(lo, &l1, &h1);
+    if(isfinite(hi)) dm_norm_pq(hi, &l2, &h2);
+    return lo > 0 ? h1 - h2 : l2 - l1;
+}
+/* Edexcel's "Given X from, to" (rows f, f+1): false: refused. *on: given at all */
+static bool given_rows(A, int f, bool whole, double *lo, double *hi, bool *on)
+{
+    *on = board()->edx && (a[f][0] || a[f + 1][0]);
+    *lo = -INFINITY; *hi = INFINITY;
+    if(!*on) return true;
+    if((a[f][0] && !value_of(a[f], lo, f, "From: a number")) || (a[f + 1][0] && !value_of(a[f + 1], hi, f + 1, "To: a number"))) return false;
+    if(whole && ((isfinite(*lo) && *lo != floor(*lo)) || (isfinite(*hi) && *hi != floor(*hi)))) return fail("Range ERROR", "Whole numbers", f);
+    if(whole ? *lo > *hi : *lo >= *hi) return fail("Range ERROR", "Given: From is below To", f);
+    return true;
+}
+/* P(A|B)=P(A and B)/P(B): the lines, then the answer. in: A, B, both as text */
+static void given_out(char const *in, char const *gv, char const *both, double pb, double pg)
+{
+    char t[200], v1[32], v2[32], v3[32];
+    num(pb, 4, v1, sizeof v1); num(pg, 4, v2, sizeof v2); num(pb / pg, 4, v3, sizeof v3);
+    snprintf(t, sizeof t, "A: %s, given B: %s", in, gv); line(t, false);
+    line("P(A|B)=P(A and B)" DIV "P(B)", false);
+    if(*both) snprintf(t, sizeof t, "A and B: %s, P(%s)=%s", both, both, v1);
+    else snprintf(t, sizeof t, "A and B: impossible, 0");
+    line(t, false);
+    snprintf(t, sizeof t, "=%s" DIV "%s=%s", v1, v2, v3); line(t, false);
+    dec_answer(lab("P(A|B)="), "P(A|B)=", pb / pg);
+    dec_answer("P(B)=", "P(B)=", pg);
+    dec_answer("P(A and B)=", "P(A and B)=", pb);
+}
+
 /* Normal distribution N(mu, sigma^2): a missing mean or SD from a known x and its probability first,
    then P(From < X < To) and the x with a given probability, each standardised as a student writes */
 static bool t_normal(A, uint8_t const *ch)
@@ -2035,14 +2080,40 @@ static bool t_normal(A, uint8_t const *ch)
     }
 known:;
     bool any = false;
-    if(board()->edx && a[13][0] && !a[2][0] && !a[3][0]) return fail("Missing Value", "Aim: fill in From or To", 2);
+    double glo, ghi, pg = 1;
+    bool gv;
+    char G[80] = "";
+    if(board()->edx && a[15][0] && !a[2][0] && !a[3][0]) return fail("Missing Value", "Aim: fill in From or To", 2);
+    if(!given_rows(a, 13, false, &glo, &ghi, &gv)) return false;
+    if(gv && !a[2][0] && !a[3][0] && !a[5][0]) return fail("Missing Value", "Given: fill in what is asked too,\nFrom, To (or Probability)", 2);
     num(mu, 10, A1, sizeof A1); num(sg, 10, B1, sizeof B1);
+    if(gv) {
+        double z1 = (glo - mu) / sg, z2 = (ghi - mu) / sg;
+        pg = z_between(z1, z2);
+        if(!(pg > 1e-300)) return fail("Math ERROR", "Given: that never happens (P=0)", 13);
+        in_txt(glo, ghi, false, G, sizeof G);
+    }
     if(a[2][0] || a[3][0]) {
         double lo = -INFINITY, hi = INFINITY;
         if(a[2][0] && !value_of(a[2], &lo, 2, "From: a number")) return false;
         if(a[3][0] && !value_of(a[3], &hi, 3, "To: a number")) return false;
         if(lo > hi) return fail("Range ERROR", "From must be below To", 2);
         double z1 = (lo - mu) / sg, z2 = (hi - mu) / sg, l1, h1, l2, h2;
+        if(gv) {                                /* of those given only: P(both)/P(given) (9MA0/31 Oct21 Q5c) */
+            char in[80], both[80] = "";
+            double L = fmax(lo, glo), H = fmin(hi, ghi), pb = L < H ? z_between((L - mu) / sg, (H - mu) / sg) : 0;
+            in_txt(lo, hi, false, in, sizeof in);
+            if(L < H) in_txt(L, H, false, both, sizeof both);
+            head("Given that: conditional");
+            snprintf(t, sizeof t, "X~N(%s, %s" SQ ")", A1, B1); line(t, false);
+            num(pg, 4, C1, sizeof C1);
+            snprintf(t, sizeof t, "P(%s)=%s", G, C1); line(t, false);
+            given_out(in, G, both, pb, pg);
+            if(a[15][0]) { np_used = true; if(!aim_line(a, 15, pb / pg)) return false; np_used = false; }
+            part++;
+            any = true;
+            goto asked;
+        }
         dm_norm_pq(z1, &l1, &h1);
         dm_norm_pq(z2, &l2, &h2);
         double p = a[2][0] && a[3][0] ? l2 - l1 : a[2][0] ? h1 : l2;
@@ -2061,20 +2132,34 @@ known:;
         line(t, false);
         strncat(P1, "=", sizeof P1 - strlen(P1) - 1);
         dec_answer(lab(P1), P1, p);
-        if(board()->edx && a[13][0]) { np_used = true; if(!aim_line(a, 13, p)) return false; np_used = false; }
+        if(board()->edx && a[15][0]) { np_used = true; if(!aim_line(a, 15, p)) return false; np_used = false; }
         part++;
         any = true;
     }
+asked:
     if(a[5][0]) {
         double p, z, x;
         if(!value_of(a[5], &p, 5, "A probability: 0 to 1")) return false;
         if(!(p > 0 && p < 1)) return fail("Range ERROR", "A probability: between 0 and 1", 5);
         double pl = ch[4] ? 1 - p : p;
+        if(gv) {                                /* p is a part of those given: P(X<x)=P(X<their start)+p P(given) */
+            double cut = ch[4] ? z_between((ghi - mu) / sg, INFINITY) : z_between(-INFINITY, (glo - mu) / sg), q = cut + p * pg;
+            char c1[32], c2[32], c3[32], c4[32], e[32], r = ch[4] ? '>' : '<';
+            num(p, 10, c1, sizeof c1); num(pg, 5, c2, sizeof c2); num(cut, 5, c3, sizeof c3); num(q, 5, c4, sizeof c4); num(ch[4] ? ghi : glo, 10, e, sizeof e);
+            head("Of those given only");
+            snprintf(t, sizeof t, "P(X%cx given %s)=%s", r, G, c1); line(t, false);
+            snprintf(t, sizeof t, "P(%s)=%s, and %s of that is %s" "\xa9" "%s", G, c2, c1, c1, c2); line(t, false);
+            if(isfinite(ch[4] ? ghi : glo)) snprintf(t, sizeof t, "P(X%cx)=P(X%c%s)+%s" "\xa9" "%s=%s+%s" "\xa9" "%s=%s", r, r, e, c1, c2, c3, c1, c2, c4);
+            else snprintf(t, sizeof t, "P(X%cx)=%s" "\xa9" "%s=%s", r, c1, c2, c4);
+            line(t, false);
+            pl = ch[4] ? 1 - q : q;
+            p = q;
+        }
         dist_t N = { D_NORMAL, 0, 1, 0 };
         if(!dm_inverse(&N, TAIL_LE, pl, &z)) return fail("Math ERROR", NULL, 5);
         x = mu + z * sg;
         char ps[32], pls[32], zs[32], xs[32];
-        num(p, 10, ps, sizeof ps); num(pl, 10, pls, sizeof pls); num(z, 5, zs, sizeof zs); num(x, 5, xs, sizeof xs);
+        num(p, gv ? 5 : 10, ps, sizeof ps); num(pl, gv ? 5 : 10, pls, sizeof pls); num(z, 5, zs, sizeof zs); num(x, 5, xs, sizeof xs);
         head(ch[4] ? "x with P(X>x) given" : "x with P(X<x) given");
         if(ch[4]) { snprintf(t, sizeof t, "P(X>x)=%s, so P(X<x)=%s", ps, pls); line(t, false); }
         snprintf(t, sizeof t, "Inverse normal: P(Z<z)=%s, z=%s", pls, zs); line(t, false);
@@ -3763,6 +3848,21 @@ static bool bd_days(A, double r)
     ans_num(t, pow(r, d), "");
     return true;
 }
+/* P(lo..hi | glo..ghi), whole numbers: from the one distribution (Edexcel) */
+static bool bd_given(A, dist_t const *B, double lo, double hi, char const *in, double glo, double ghi, char const *G, double pg)
+{
+    double n = B->a, L = fmax(fmax(lo, glo), 0), H = fmin(fmin(hi, ghi), n), pb = L <= H ? dm_prob(B, TAIL_RANGE, L, H) : 0;
+    char t[160], both[80] = "", v[32];
+    if(!isfinite(pb)) return fail("Math ERROR", NULL, 15);
+    if(L <= H) in_txt(L == 0 && !isfinite(fmax(lo, glo)) ? -INFINITY : L, H == n && !isfinite(fmin(hi, ghi)) ? INFINITY : H, true, both, sizeof both);
+    head("Given that: conditional");
+    num(pg, 4, v, sizeof v);
+    snprintf(t, sizeof t, "P(%s)=%s", G, v); line(t, false);
+    given_out(in, G, both, pb, pg);
+    if(a[17][0] && !aim_line(a, 17, pb / pg)) return false;
+    next_part();
+    return true;
+}
 static bool t_bdist(A)
 {
     double n = NAN, p = NAN;
@@ -3831,7 +3931,16 @@ static bool t_bdist(A)
     snprintf(t, sizeof t, "SD=" ROOT "variance=%s", sd); line(t, false);
     next_part();
     static char const *const rel[5] = { "=", LE, "<", GE, ">" };
-    bool any = false;
+    bool any = false, gv;
+    double glo, ghi, pg = 1;
+    char G[80] = "";
+    if(!given_rows(a, 15, true, &glo, &ghi, &gv)) return false;
+    if(gv) {
+        if(a[13][0]) return fail("Too Many Values", "Same on each of: not with Given", 13);
+        pg = dm_prob(&B, TAIL_RANGE, fmax(glo, 0), fmin(ghi, n));
+        if(!(fmax(glo, 0) <= fmin(ghi, n)) || !(pg > 0)) return fail("Math ERROR", "Given: that never happens (P=0)", 15);
+        in_txt(glo, ghi, true, G, sizeof G);
+    }
     for(int i = 0; i < 5; i++) {
         if(!a[3 + i][0]) continue;
         double k;
@@ -3840,6 +3949,13 @@ static bool t_bdist(A)
         char ks[24], km[24], P[48];
         num(k, 10, ks, sizeof ks);
         snprintf(P, sizeof P, "P(X%s%s)", rel[i], ks);
+        if(gv) {
+            char in[40];
+            snprintf(in, sizeof in, "X%s%s", rel[i], ks);
+            if(!bd_given(a, &B, i == 0 || i == 3 ? k : i == 4 ? k + 1 : -INFINITY, i == 0 || i == 1 ? k : i == 2 ? k - 1 : INFINITY, in, glo, ghi, G, pg)) return false;
+            any = true;
+            continue;
+        }
         head(P);
         double r, lo = NAN;
         if(i == 0) r = dm_pdf(&B, k);
@@ -3861,7 +3977,7 @@ static bool t_bdist(A)
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
-        if(board()->edx && a[15][0] && !aim_line(a, 15, r)) return false;
+        if(board()->edx && a[17][0] && !aim_line(a, 17, r)) return false;
         if(!bd_days(a, r)) return false;
         next_part();
         any = true;
@@ -3874,6 +3990,11 @@ static bool t_bdist(A)
         char ls[24], hs[24], lm[24], P[64], c1[40], c2[40];
         num(lo, 10, ls, sizeof ls); num(hi, 10, hs, sizeof hs); num(lo - 1, 10, lm, sizeof lm);
         snprintf(P, sizeof P, "P(%s" LE "X" LE "%s)", ls, hs);
+        if(gv) {
+            char in[60];
+            in_txt(lo, hi, true, in, sizeof in);
+            return bd_given(a, &B, lo, hi, in, glo, ghi, G, pg);
+        }
         head(P);
         double ph = dm_prob(&B, TAIL_LE, hi, 0), pl = lo >= 1 ? dm_prob(&B, TAIL_LE, lo - 1, 0) : 0, r = dm_prob(&B, TAIL_RANGE, lo, hi);
         num(ph, 10, c1, sizeof c1); num(pl, 10, c2, sizeof c2);
@@ -3884,12 +4005,12 @@ static bool t_bdist(A)
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
-        if(board()->edx && a[15][0] && !aim_line(a, 15, r)) return false;
+        if(board()->edx && a[17][0] && !aim_line(a, 17, r)) return false;
         if(!bd_days(a, r)) return false;
         next_part();
         any = true;
     }
-    if(board()->edx && a[15][0] && !any) return fail("Missing Value", "Aim: fill in the x to compare", 3);
+    if(board()->edx && (a[17][0] || gv) && !any) return fail("Missing Value", gv ? "Given: fill in what is asked too" : "Aim: fill in the x to compare", 3);
     /* V110MATHS3: "comment on whether X is appropriate" (7357/3 Jun24 Q15f): the scheme's reasons, two are enough */
     head("Is X a suitable model? Give two");
     line("Yes, because:", false);
