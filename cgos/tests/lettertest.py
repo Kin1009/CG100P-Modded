@@ -222,7 +222,8 @@ def decode(t):
 MORE = 8         # DOWNs after the answer: every row of it is read
 def play(keys, board, store='', vanilla=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
-    env.update(SIM_APP='os', SIM_BOARD=str(board), SIM_TEXTLOG='1', SIM_MATHLOG='1', CG100_OS=OS_IMG)
+    env.update(SIM_APP='os', SIM_BOARD=str(board), SIM_TEXTLOG='1', SIM_MATHLOG='1')
+    if OS_IMG: env['CG100_OS'] = OS_IMG          # not set: the simulator's own path (an empty one stops it)
     if store: env['SIM_VARS'] = store
     if vanilla: env['SIM_VANILLA'] = '1'
     try: r = subprocess.run([SIM] + keys + ['DOWN'] * MORE, env=env, capture_output=True, timeout=120)
