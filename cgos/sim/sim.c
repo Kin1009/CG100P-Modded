@@ -790,7 +790,8 @@ static bool cut_here(char const *n)
 {
     static int left = -1;
     if(left < 0) left = getenv("SIM_CUT") ? atoi(getenv("SIM_CUT")) : 0;
-    return left && !strncmp(n, "EACT", 4) && !--left;
+    char const *in = getenv("SIM_CUTIN") ? getenv("SIM_CUTIN") : "EACT";       /* (Memory's editor: "" any file) */
+    return left && !strncmp(n, in, strlen(in)) && !--left;
 }
 
 int file_delete(char const *n)

@@ -354,8 +354,11 @@ def screens(base):
     # --- the Memory app leaves the two files alone
     names = sorted(f for f in os.listdir(s))
     for f, stays in (('CG100P.LCK', True), ('CG100P.LC2', True), ('CUSTART.BIN', True), ('CG100P.CFG', False)):
-        r = lock('NEXTTAB ' + 'DOWN ' * names.index(f) + 'TOOLS 4 1', 'mem ' + f, app='memory')
-        case('memory/' + f, r.rc == 0 and os.path.exists(os.path.join(base, 'mem ' + f, f)) == stays, r.last())
+        r = lock('NEXTTAB ' + 'DOWN ' * names.index(f) + 'TOOLS 4 1', 'mem ' + f, app='memory', SIM_VANILLA='1')
+        case('memory/extras-off/' + f, r.rc == 0 and os.path.exists(os.path.join(base, 'mem ' + f, f)) == stays, r.last())
+        # with the + on it is explorer.c's list, which leaves every file of CG100+'s own alone (memfilestest.py)
+        r = lock('DOWN ' * sorted(names, key=str.lower).index(f) + 'TOOLS 8', 'memx ' + f, app='memory')
+        case('memory/' + f, r.rc == 0 and os.path.exists(os.path.join(base, 'memx ' + f, f)) and r.has('Protected file'), r.last())
     # --- a test build's way out (LOCK_TEST_BUILD) is not in this one
     r = lock('TOOLS 2', 'tb0')
     case('no-way-out/at-a-start', 'LEAVE picked' not in r.err and 'Casio HOME' not in r.err and r.has('Recovery Code'), r.err)

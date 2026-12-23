@@ -470,13 +470,13 @@ Working	wraps	116	cas_wk1.c:547	Gradient: n =
 Working	wraps	260	cas_wk1.c:548 cas_wk1.c:555	Intercept: log a = , so a = 10 = 
 Working	wraps	267	cas_wk1.c:553	y = abx, so log y = log a + x log b
 Working	wraps	253	cas_wk1.c:554	Gradient: log b = , so b = 10 = 
-Working	wraps	107	cudb.c:658 cudb.c:746 cudb.c:896 +2	File missing
-Working	wraps	109	cudb.c:724	Not a number
-Working	wraps	113	cudb.c:748 cudb.c:900 cudb.c:902 +4	File damaged
-Working	wraps	65	cudb.c:748	no rows
-Working	wraps	152	cudb.c:900 cudb_parse.c:481	not a picture file
-Working	wraps	177	cudb.c:906 cudb_parse.c:486	page table cut short
-Working	wraps	190	cudb.c:1231 eact.c:530 eact.c:608 +2	Needs a newer CG100+
+Working	wraps	107	cudb.c:684 cudb.c:772 cudb.c:922 +3	File missing
+Working	wraps	109	cudb.c:750	Not a number
+Working	wraps	113	cudb.c:774 cudb.c:926 cudb.c:928 +4	File damaged
+Working	wraps	65	cudb.c:774	no rows
+Working	wraps	152	cudb.c:926 cudb_parse.c:481	not a picture file
+Working	wraps	177	cudb.c:932 cudb_parse.c:486	page table cut short
+Working	wraps	190	cudb.c:1257 eact.c:530 eact.c:608 +2	Needs a newer CG100+
 Working	wraps	190	cudb_parse.c:482	needs a newer CG100+
 Working	wraps	103	cudb_parse.c:482	bad version
 Working	wraps	131	cudb_parse.c:483	file over 16 MB
@@ -485,6 +485,33 @@ Working	wraps	184	cudb_parse.c:493	page outside the file
 Working	wraps	118	cudb_parse.c:497	bad page size
 Working	wraps	126	cudb_parse.c:498	page over 1 MB
 Working	wraps	126	cudb_parse.c:499	page cut short
+Working	wraps	126	explorer.c:104	Protected file
+Working	wraps	154	explorer.c:104	CG100+ needs it.
+Working	wraps	182	explorer.c:378 explorer.c:407 explorer.c:442 +4	The path is too long.
+Working	wraps	214	explorer.c:383	Can't delete this folder:
+Working	wraps	293	explorer.c:383 explorer.c:453	some files in it can't be reached.
+Working	wraps	249	explorer.c:398	Not everything was deleted.
+Working	wraps	184	explorer.c:405 explorer.c:507	The name is too long.
+Working	wraps	189	explorer.c:414 explorer.c:523 explorer.c:635	Folders go three deep
+Working	wraps	76	explorer.c:414 explorer.c:523 explorer.c:635	at most.
+Working	wraps	76	explorer.c:419 explorer.c:432	Not made
+Working	wraps	114	explorer.c:419 explorer.c:432 explorer.c:536	Storage full?
+Working	wraps	218	explorer.c:453	Can't rename this folder:
+Working	wraps	105	explorer.c:466	Not renamed
+Working	wraps	143	explorer.c:522	A folder can't go
+Working	wraps	106	explorer.c:522	into itself.
+Working	wraps	292	explorer.c:526	Can't paste this folder: too deep,
+Working	wraps	273	explorer.c:526	or some files can't be reached.
+Working	wraps	165	explorer.c:528	Not enough storage
+Working	wraps	94	explorer.c:536	Not pasted
+Working	wraps	209	explorer.c:537	Copied, but the original
+Working	wraps	182	explorer.c:537	couldn't be deleted.
+Working	wraps	160	explorer.c:645	An eActivity page:
+Working	wraps	184	explorer.c:645	open it in eActivity.
+Working	wraps	179	explorer.c:650	Too long to edit here
+Working	wraps	144	explorer.c:650 textedit.c:222	(64 KB at most).
+Working	wraps	130	explorer.c:653 textedit.c:606	Not a text file:
+Working	wraps	166	explorer.c:653 textedit.c:606	it can't be edited.
 Working	wraps	69	gt_exact.c:210	Equal y:
 Working	wraps	197	gt_exact.c:245	d\xe5\xc2y/dx\xe5\xc2<0: maximum
 Working	wraps	195	gt_exact.c:245	d\xe5\xc2y/dx\xe5\xc2>0: minimum
@@ -783,8 +810,8 @@ help	wraps	861	catalog.c:2494	force forces resultant vector vectors newtons equi
 help	wraps	751	catalog.c:2495	connected particles pulley string tow bar trailer tension car towing inextensible peg
 help	wraps	581	catalog.c:2497	normal approximation approximate binomial continuity correction
 help	wraps	904	catalog.c:2498	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
-help	wraps	2294	cudb.c:1538	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
-help	wraps	837	cudb.c:1541	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
+help	wraps	2294	cudb.c:1564	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
+help	wraps	837	cudb.c:1567	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
 help	wraps	629	cudb_parse.c:52	AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
 help	wraps	155	fin_work.c:97	k=%s times a year
 help	wraps	216	fin_work.c:122	%s[%s|%s] payments=%s
@@ -1073,11 +1100,12 @@ help	wraps	781	x_statnotes.c:219	r < -(critical value) for : <0, r > critical va
 help	wraps	763	x_statnotes.c:222	: <0 if it says negative (1-tailed), >0 positive (1-tailed), 0 any correlation (2-tailed)
 help	wraps	961	x_statnotes.c:225	Reject : Sufficient evidence at the __%svel to suggest a negative (positive) correlation between ___ and ___
 help	wraps	1035	x_statnotes.c:226	Do not reject : Insufficient evidence at the __%svel to suggest a negative (positive) correlation between ___ and ___
-line, maths font	19 characters	71	cudb.c:222 eact.c:1433	My Files
+line, maths font	19 characters	71	cudb.c:225 eact.c:1433	My Files
 line, maths font	19 characters	123	dyna.c:125	Variable    :%s
 line, maths font	19 characters	84	eact.c:1414 home.c:296 home.c:297 +1	eActivity
 line, maths font	19 characters	157	equation.c:366 x_eqx.c:151	Simultaneous: Any
 line, maths font	19 characters	30	equation.c:381 x_eqx.c:151	Any
+line, maths font	19 characters	88	explorer.c:555	Other File
 line, maths font	19 characters	71	gt_func.c:988	%d:Line
 line, maths font	19 characters	102	lockui.c:155	Wait %d:%d
 line, maths font	19 characters	61	lockui.c:172	Locked
@@ -1090,19 +1118,19 @@ line, maths font	19 characters	193	stattests.c:1038 stattests.c:1179	Expected Fr
 line, maths font	19 characters	204	stattests.c:1038	Contribution (O-E)\xe5\xc2/E
 line, maths font	19 characters	110	x_formula.c:2288 x_formula.c:2411	First terms=
 line, maths font	19 characters	147	x_formula.c:2534	Solution %d / %d
-message	wraps	209	cudb.c:1136	Can't open this picture:
-message	wraps	266	cudb.c:1136	convert it with Casio Unlocked
-message	wraps	192	cudb.c:1220	PDFs need converting:
-message	wraps	254	cudb.c:1220	add them with Casio Unlocked
-message	wraps	247	cudb.c:1221	Can't open this kind of file.
-message	wraps	229	cudb.c:1222	Can't open: its name is too
-message	wraps	259	cudb.c:1222	long. Rename it on a computer
-message	wraps	221	cudb.c:1222	(40 characters at most).
-message	wraps	208	cudb.c:1223	Can't open: its name has
-message	wraps	256	cudb.c:1223	letters the calculator lacks.
-message	wraps	218	cudb.c:1223	Rename it on a computer.
+message	wraps	209	cudb.c:1162	Can't open this picture:
+message	wraps	266	cudb.c:1162	convert it with Casio Unlocked
+message	wraps	192	cudb.c:1246	PDFs need converting:
+message	wraps	254	cudb.c:1246	add them with Casio Unlocked
+message	wraps	247	cudb.c:1247	Can't open this kind of file.
+message	wraps	229	cudb.c:1248	Can't open: its name is too
+message	wraps	259	cudb.c:1248	long. Rename it on a computer
+message	wraps	221	cudb.c:1248	(40 characters at most).
+message	wraps	208	cudb.c:1249	Can't open: its name has
+message	wraps	256	cudb.c:1249	letters the calculator lacks.
+message	wraps	218	cudb.c:1249	Rename it on a computer.
 message	wraps	77	eact.c:720	Page full
-message	wraps	84	eact.c:791 eact.c:1498 eact.c:1531	Not saved
+message	wraps	84	eact.c:791 eact.c:1498 eact.c:1531 +1	Not saved
 message	wraps	235	eact.c:791	Storage full. The last save
 message	wraps	236	eact.c:791	Page too big. The last save
 message	wraps	74	eact.c:791	is kept.
@@ -1114,6 +1142,9 @@ message	wraps	105	eact.c:966	any screen.
 message	wraps	191	eact.c:974	Can't use this picture
 message	wraps	170	eact.c:1466	nothing can be read
 message	wraps	117	eact.c:1498 eact.c:1531	Storage full.
+message	wraps	270	explorer.c:369	Can't open: its name is too long
+message	wraps	250	explorer.c:369	or has letters the calculator
+message	wraps	281	explorer.c:369	lacks. Rename it on a computer.
 message	wraps	74	gt_func.c:799 x_eqx.c:4316	No Graph
 message	wraps	208	gt_func.c:799 x_eqx.c:4316	Type a y= function first
 message	wraps	151	gt_func.c:1526	Cannot solve this
@@ -1131,10 +1162,10 @@ message	wraps	200	lockui.c:474	damaged, so the lock is
 message	wraps	158	lockui.c:474	off. Set it again.
 message	wraps	241	matrix_ui.c:741	A square matrix, 2x2 to 4x4
 message	wraps	173	matrix_ui.c:792	Inverse: 2x2 or 3x3
-message	wraps	140	memory.c:346	Use the OS's own
-message	wraps	172	memory.c:346	Memory app for this
-message	wraps	198	memory.c:670	Delete the password in
-message	wraps	122	memory.c:670	System first.
+message	wraps	140	memory.c:349	Use the OS's own
+message	wraps	172	memory.c:349	Memory app for this
+message	wraps	198	memory.c:675	Delete the password in
+message	wraps	122	memory.c:675	System first.
 message	wraps	95	mytheme.c:180	 is too big:
 message	wraps	116	mytheme.c:180	16 KB at most
 message	wraps	215	mytheme.c:183	skipped: not understood
@@ -1162,6 +1193,11 @@ message	wraps	167	sysapp.c:1146	Storage is reset by
 message	wraps	207	sysapp.c:1146	the OS's own System app
 message	wraps	208	sysapp.c:1306	Menu Animations are off
 message	wraps	295	sysapp.c:1306	while Power Mode is Battery Saver
+message	wraps	131	textedit.c:222	The text is full
+message	wraps	167	textedit.c:386	Storage full, or the
+message	wraps	150	textedit.c:386	name is too long.
+message	wraps	83	textedit.c:503	Not found
+message	wraps	168	textedit.c:613	Can't read this file
 message	wraps	106	usblink.c:130	No USB cable
 message	wraps	257	usblink.c:130	Connect a cable to a computer
 message	wraps	190	usblink.c:140	Not on this OS version
@@ -1199,10 +1235,11 @@ message	wraps	126	x_statnotes.c:644	Too few values
 message	wraps	198	x_statnotes.c:866	Type the stratum sizes
 message	wraps	146	x_statnotes.c:866	in this list first
 page title	19 characters	101	batlog.c:323 settings.c:769 sysapp.c:1178	Battery Log
-popup title	300	105	cudb.c:709 cudb.c:820	Send to List
+popup title	300	105	cudb.c:735 cudb.c:846	Send to List
 popup title	300	66	eact.c:968 eact.c:1054	Picture
 popup title	300	47	eact.c:1045 eact.c:1054	Strip
 popup title	300	89	eact.c:1094 eact.c:1113	Text Style
+popup title	300	71	explorer.c:427 explorer.c:660	New File
 popup title	300	202	g3d_graph.c:744	\xe6\x9e > Draw Cross Section
 popup title	300	259	gt_graph.c:2251	\xe6\x9e > Pre-set Windows > Square
 popup title	300	186	lockui.c:443	Forgot the Password?
@@ -2155,42 +2192,42 @@ row	250	64	conic_graph.c:735	Rcos =P
 row	250	140	conic_graph.c:736	Rcos (-(3)\xbb2)=P
 row	250	112	conic_graph.c:736	Rcos (-\xbb2)=P
 row	250	75	conic_graph.c:917 gt_sketch.c:1245	Step=%s
-row	250	107	cudb.c:221	My Files: %s
-row	250	294	cudb.c:225	These files need a newer CG100+.
-row	250	113	cudb.c:231	No files yet.
-row	250	287	cudb.c:232	Put notes, tables and pictures in
-row	250	347	cudb.c:233	the "My files" folder: open Link, plug in
-row	250	346	cudb.c:234	a cable, choose USB Flash, drag them in.
-row	250	329	cudb.c:235	Tables saved in an app come here too.
-row	250	126	cudb.c:236	[OK]: Add files
-row	250	154	cudb.c:239 eact.c:1416	No title has this.
-row	250	80	cudb.c:302 cudb.c:1164	Add files
-row	250	147	cudb.c:586 cudb.c:645	(cut: over 64 KB)
-row	250	53	cudb.c:706	List 1
-row	250	53	cudb.c:706	List 2
-row	250	53	cudb.c:706	List 3
-row	250	53	cudb.c:706	List 4
-row	250	53	cudb.c:706	List 5
-row	250	53	cudb.c:706	List 6
-row	250	83	cudb.c:723	in row %d
-row	250	102	cudb.c:734	%d numbers
-row	250	214	cudb.c:842	page %d outside the file
-row	250	107	cudb.c:844 cudb.c:856	page %d: %s
-row	250	160	cudb.c:847	not enough memory
-row	250	156	cudb.c:855	page %d cut short
-row	250	132	cudb.c:1106	Picture too big
-row	250	266	cudb.c:1166	1. Plug the USB cable into this
-row	250	254	cudb.c:1167	    calculator and a computer.
-row	250	185	cudb.c:1168 cudb.c:1175	2. Choose USB Flash.
-row	250	306	cudb.c:1169	3. On the computer, drag files into
-row	250	312	cudb.c:1170	    the "My files" folder, then eject.
-row	250	327	cudb.c:1173	1. Exit CG100+ (TOOLS on HOME), then
-row	250	325	cudb.c:1174	    plug the USB cable into a computer.
-row	250	283	cudb.c:1176	3. Drag files into the "My files"
-row	250	317	cudb.c:1177	    folder, then eject. Open My files.
-row	250	220	cudb.c:1182	Waiting for the cable...
-row	250	133	cudb.c:1183	Connecting...
-row	250	319	cudb.c:1743	abc.Z9 _-.txtmdcsvpngjpegbmppdf
+row	250	107	cudb.c:224	My Files: %s
+row	250	294	cudb.c:228	These files need a newer CG100+.
+row	250	113	cudb.c:234	No files yet.
+row	250	287	cudb.c:235	Put notes, tables and pictures in
+row	250	347	cudb.c:236	the "My files" folder: open Link, plug in
+row	250	346	cudb.c:237	a cable, choose USB Flash, drag them in.
+row	250	329	cudb.c:238	Tables saved in an app come here too.
+row	250	126	cudb.c:239	[OK]: Add files
+row	250	154	cudb.c:242 eact.c:1416	No title has this.
+row	250	80	cudb.c:306 cudb.c:1190	Add files
+row	250	147	cudb.c:612 cudb.c:671	(cut: over 64 KB)
+row	250	53	cudb.c:732	List 1
+row	250	53	cudb.c:732	List 2
+row	250	53	cudb.c:732	List 3
+row	250	53	cudb.c:732	List 4
+row	250	53	cudb.c:732	List 5
+row	250	53	cudb.c:732	List 6
+row	250	83	cudb.c:749	in row %d
+row	250	102	cudb.c:760	%d numbers
+row	250	214	cudb.c:868	page %d outside the file
+row	250	107	cudb.c:870 cudb.c:882	page %d: %s
+row	250	160	cudb.c:873	not enough memory
+row	250	156	cudb.c:881	page %d cut short
+row	250	132	cudb.c:1132	Picture too big
+row	250	266	cudb.c:1192	1. Plug the USB cable into this
+row	250	254	cudb.c:1193	    calculator and a computer.
+row	250	185	cudb.c:1194 cudb.c:1201	2. Choose USB Flash.
+row	250	306	cudb.c:1195	3. On the computer, drag files into
+row	250	312	cudb.c:1196	    the "My files" folder, then eject.
+row	250	327	cudb.c:1199	1. Exit CG100+ (TOOLS on HOME), then
+row	250	325	cudb.c:1200	    plug the USB cable into a computer.
+row	250	283	cudb.c:1202	3. Drag files into the "My files"
+row	250	317	cudb.c:1203	    folder, then eject. Open My files.
+row	250	220	cudb.c:1208	Waiting for the cable...
+row	250	133	cudb.c:1209	Connecting...
+row	250	319	cudb.c:1769	abc.Z9 _-.txtmdcsvpngjpegbmppdf
 row	250	35	cudb_parse.c:507	row 
 row	250	149	cudb_parse.c:511	 outside the data
 row	250	97	cudb_parse.c:577	Thumbs.db
@@ -2223,7 +2260,7 @@ row	250	151	dist.c:1770 x_formula.c:498	Find x, P, \xe6K or \xe6Q
 row	250	123	dist.c:1770 x_formula.c:499	Find \xe6K and \xe6Q
 row	250	63	dist.c:1779 x_eqx.c:303 x_eqx.c:303	Least n
 row	250	112	dist.c:1780 x_eqx.c:306 x_eqx.c:306	r-th Success
-row	250	31	eact.c:211	Abc
+row	250	31	eact.c:211 textedit.c:250	Abc
 row	250	49	eact.c:443	Notes
 row	250	298	eact.c:677	EXE: Open   HOME: Back to this page
 row	250	238	eact.c:678	EXE: Full screen   \xe6\x90\xe6\x91: Size
@@ -2301,6 +2338,22 @@ row	250	432	eval.c:1053	A number can't follow a value:\nput \xa9 between them
 row	250	337	eval.c:1273	Input value must be a matrix\nor vector
 row	250	273	eval.c:1309 eval.c:1928	Something is in the wrong place
 row	250	124	eval.c:1464	%sd\x9c%sd'%sd
+row	250	42	explorer.c:261 explorer.c:660	Move
+row	250	86	explorer.c:272 explorer.c:272	First 400
+row	250	128	explorer.c:386	Delete all of it
+row	250	194	explorer.c:389	Files: %d  Folders: %d
+row	250	170	explorer.c:394	Delete this add-in?
+row	250	99	explorer.c:424	Text (.txt)
+row	250	94	explorer.c:424	Note (.md)
+row	250	99	explorer.c:554	Add-In File
+row	250	123	explorer.c:554	eActivity File
+row	250	186	explorer.c:557	Files:%d  Folders:%d
+row	250	311	explorer.c:560	Protected: CG100+ needs this file.
+row	250	92	explorer.c:660	Paste Here
+row	250	93	explorer.c:660	New Folder
+row	250	38	explorer.c:661 explorer.c:694	Sort
+row	250	37	explorer.c:691 x_freebody.c:1928 x_freebody.c:1972 +1	Size
+row	250	39	explorer.c:691	Kind
 row	250	97	fin.c:77	Dirty Price
 row	250	134	fin.c:405	Iteration Limit
 row	250	75	fin_work.c:153	Interest
@@ -2469,8 +2522,8 @@ row	250	180	matrix_ui.c:609	kRow m+Row n\xe6\x91Row n
 row	250	67	matrix_ui.c:891	Mat_%s
 row	250	72	matrix_ui.c:892	Mat_Ans
 row	250	125	matrix_ui.c:907 x_eqx.c:4060	Lines & Planes
-row	250	122	memory.c:269 memory.c:527	%d Bytes Free
-row	250	132	memory.c:526	%d KBytes Free
+row	250	122	memory.c:272 memory.c:530	%d Bytes Free
+row	250	132	memory.c:529	%d KBytes Free
 row	250	401	mytheme.c:21	# CG100+ themes. Colours: #rrggbb or r,g,b\n\n
 row	250	91	mytheme.c:130 mytheme.c:535	Custom %d
 row	250	91	mytheme.c:182	Line %d of
@@ -2770,6 +2823,18 @@ row	250	171	sysapp.c:1281	Backlight Duration:
 row	250	157	sysapp.c:1282	Power-off Effect:
 row	250	104	sysapp.c:1285	giac Digits:
 row	250	119	sysapp.c:1311	Battery Type:
+row	250	171	textedit.c:264	[OK]:Copy  [DEL]:Cut
+row	250	146	textedit.c:298	Empty: type here
+row	250	46	textedit.c:494 x_eqx.c:296 x_eqx.c:699	Find:
+row	250	41	textedit.c:508	Undo
+row	250	41	textedit.c:508	Redo
+row	250	99	textedit.c:508	Select Text
+row	250	39	textedit.c:509 x_basen.c:71 x_basen.c:75 +1	Find
+row	250	82	textedit.c:509	Find Next
+row	250	94	textedit.c:509	Go to Start
+row	250	78	textedit.c:509	Go to End
+row	250	63	textedit.c:634	Open it
+row	250	134	textedit.c:638	Text not saved:
 row	250	47	theme.c:41	Light
 row	250	39	theme.c:42	Dark
 row	250	130	theme.c:43	Casio Unlocked
@@ -2846,7 +2911,6 @@ row	250	67	x_basen.c:68	Places=
 row	250	52	x_basen.c:69	Mask=
 row	250	133	x_basen.c:70	File Size, Units
 row	250	162	x_basen.c:70	File Size and Units
-row	250	39	x_basen.c:71 x_basen.c:75 x_basen.c:79	Find
 row	250	131	x_basen.c:71	Sound File Size
 row	250	130	x_basen.c:71	Image File Size
 row	250	119	x_basen.c:71	Convert Units
@@ -3154,7 +3218,6 @@ row	250	204	x_eqx.c:291	When: a value, e.g. H=3
 row	250	167	x_eqx.c:291	(empty: in general)
 row	250	144	x_eqx.c:292 x_eqx.c:292 x_eqx.c:4027	Discrete (Table)
 row	250	203	x_eqx.c:293	x: each value X can take
-row	250	46	x_eqx.c:296 x_eqx.c:699	Find:
 row	250	473	x_eqx.c:296	Find: the probability, with <\nwhere the question has <
 row	250	511	x_eqx.c:297	From, To: its ends (empty: no\nend; both empty: none found)
 row	250	132	x_eqx.c:299 x_eqx.c:299 x_eqx.c:4027	Continuous pdf
@@ -3936,7 +3999,6 @@ row	250	66	x_freebody.c:1907 x_freebody.c:1938	\xe6\x93 Down
 row	250	124	x_freebody.c:1908	Anticlockwise
 row	250	87	x_freebody.c:1908	Clockwise
 row	250	62	x_freebody.c:1920	Acts At
-row	250	37	x_freebody.c:1928 x_freebody.c:1972 x_freebody.c:2001	Size
 row	250	196	x_freebody.c:1931	Angle From It (0: None)
 row	250	60	x_freebody.c:1933	Turned
 row	250	111	x_freebody.c:1937	\xe6\x92 Up (Floor)

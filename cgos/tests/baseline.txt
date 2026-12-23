@@ -165,5 +165,6 @@ bigtest 11213 11213
 cntrytest 12 12
 eacttest 331 331
 linktest 52 52
-locktest 147 147
+locktest 151 151
 theme3test 144 144
+memfilestest 258 258

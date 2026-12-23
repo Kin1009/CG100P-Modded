@@ -70,7 +70,7 @@ Q = [
     ('database', None, 'Periodic Table', ['[OK]:Detail']),
     ('base n', None, 'Base-N', ['[Decimal]']),
     ('prob sim', None, 'Prob Sim', ['Probability Sim', 'Coin Toss']),
-    ('memory', None, 'Memory', ['Main Memory']),
+    ('memory', None, 'Memory', ['SMEM']),
     ('system', None, 'System', ['System', 'Display', 'Power']),
     # CG100+'s tools: forms, Equation's types, Solve a Question
     ('simultaneous', None, 'Simultaneous  Equation', ['Number of Unknowns?']),
