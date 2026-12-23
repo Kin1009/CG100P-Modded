@@ -37,6 +37,9 @@ extern char const *cas_why;           /* UX3: the cause of the first CAS_MATH wh
 
 bool cas_init(int nodes, int kids, int nums);   /* allocate the arena (0s: defaults) */
 void cas_reset(void);
+typedef struct { int n, k, q; } cas_mark_t;             /* V110FMMECH: forget what was built since the mark, but v[0..n-1] */
+cas_mark_t cas_mark(void);
+void cas_keep(cas_mark_t m, cx *v, int n);
 extern int cas_mem_hit;
 extern int cas_gen;                   /* PERF2: cas_reset() count */               /* PERF2: CAS_MEMORY happened since the caller cleared it */
 
@@ -177,6 +180,7 @@ cx cas_binomial(cx f, int sym, int n, cx *valid);
 cx cas_smallangle(cx f, int sym);
 extern char const *cas_small_why;
 extern bool cas_show_ascending;       /* cas_show: sums in rising powers (series) */
+extern bool cas_rows_posfirst;
 extern bool cas_show_posfirst;        /* PFIX1: sums lead with a positive term (Show That's Working) */
 extern bool cas_show_work;            /* PFIX1: a Working row: fractions' bottoms lead with a positive term */
 extern bool cas_show_asis;            /* NOV0FIX3: as substituted: 9^(5/2) kept (not a root), numbers not put over one denominator */
