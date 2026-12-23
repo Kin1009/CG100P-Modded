@@ -175,4 +175,19 @@ CASES = [
  (SDT, 'Distance=258 miles; Time=12 min; Speed= m/s', {'Speed': '573.33 m/s'}, dict(work=['Used 1 mile=1.6 km'])),
  ('HCF and LCM, Primes', 'or 1st=63; 2nd number=105; HCF, if given=21', {'HCF': '21', 'LCM': '315'}, dict(bad='or 1st=63; 2nd number=105; HCF, if given=7')),
  ('Ratio, Price, Total', '', {'How many altogether': '50', 'Price of everything': '1.90'}, dict(table=[['2', '20', '0.02', ''], ['3', '30', '0.05', '']], bad=[['2', '20', '0.02', ''], ['3', '31', '0.05', '']])),
+# --- the second hunt by hand (sit/hunt-gcse2): F1, F3 to F5
+ ('Best Buy', 'How many=7', {'Cheapest': 'A', 'A costs': '10', 'B costs': '11.20'}, dict(table=[['2*2', '3', '', ''], ['1.6', '1', '', '']], work=['2x4+1x2=10', 'an offer, 1 alone is 2'])),
+ ('Best Buy', 'How many=10', {'Cheapest': 'A', 'A costs': '14'}, dict(table=[['2*2', '3', '', ''], ['1.5', '1', '', '']])),
+ ('Best Buy', 'How many=5', {'Total cost': '8'}, dict(table=[['2*1.5', '2', '', '']])),                       # 2 x 3 + 2
+ ('Best Buy', 'How many=5', {'Total cost': '8'}, dict(table=[['2+1', '2', '', '']])),
+ ('Best Buy', 'How many=5', {'Total cost': '6.40'}, dict(table=[['3*1.6', '4', '', '']], bad=[['3*2', '4', '', '']])),                         # 4 for 3, typed 3 times 2
+ ('Best Buy', 'How many=7', {'Total cost': '12.50'}, dict(table=[['2.5*2+0', '3', '', '']], bad=[['2.5*2', '3', '', '']])),     # 2 x 5 + 2.5; without +0 the price may be 2
+ ('Best Buy', 'How many=7', {'Packs needed': '3', 'Total cost': '12'}, dict(table=[['4', '3', '', '']])),
+ (RATE, 'Amount=2 m3; Time=? s; Rate=5 per s; Rate is=litres', {'Time': '400 s'}, dict(work=['=2000 litres'])),
+ (RATE, 'Amount=9000 cm3; Time=? min; Rate=3 per min; Rate is=litres', {'Time': '3 min'}, {}),
+ (RATE, 'Amount=6 kg; Time=? min; Rate=200 per min; Rate is=g', {'Time': '30 min'}, {}),
+ ('Percentage Change', 'It is=A dec; Original=60; Percentage=1/6', {'New amount': '50'}, dict(work=['taken as 16.66667 %'])),
+ ('Percentage of Amount', 'Whole=60; Percentage=1/6', {'Part': '10'}, {}),
+ (REP, 'Start=600', {'End value': '416.67'}, dict(table=[['D', '1/6', '2', '']], work=['taken as 16.66667 %'])),
+ (REP, 'Start=600', {'End value': '150'}, dict(table=[['D', '3/4', '1', '']])),
 ]

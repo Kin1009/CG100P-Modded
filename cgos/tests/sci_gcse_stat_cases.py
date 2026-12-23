@@ -105,4 +105,5 @@ CASES = [
  c('Combined Mean', '', {'Together: mean': '56'}, '12,60,720;8,50,;,,;,,', bad='[12,60,700;8,50,;,,;,,]'),
  c('Pie Chart', 'Total=36', {'Row 1': '12 (120 °, 33.3 %)'}, '12,;,150;9,', bad='[12,;,150;15,]'),
  c('Pie Chart', 'Total=60', {'The rest': '10 (60 °, 16.7 %)'}, '40,;10,', bad='[70,;10,]'),
+ c('Stratified Sample', 'Sample=50', {'Group 1 in the sample': '20', 'Group 2 in the sample': '17', 'Group 3 in the sample': '14'}, '120;100;83', work=['They add up to 51: 1 must go down']),
 ]

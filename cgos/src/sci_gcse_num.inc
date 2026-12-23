@@ -181,6 +181,13 @@ static void n_ratio_ans(char const *name, double const *v, int n)
 
 //--- Percentages --------------------------------------------------------------------------------
 
+/* 1/6 typed for a %: the fraction of the whole, 16.67 % */
+static double n_part(char const *t, double p)
+{
+    if(!strchr(t, 0xb9) || (int)p) return p;
+    sci_check("!%s taken as %s %%", t, nn(p * 100));
+    return p * 100;
+}
 static sci_field_t const pch_f[] = {
     { 'C', "It is", NULL, NULL, 0, .opts = "An increase|A decrease" },
     { 'S', "Original amount", NULL, NULL, SF_POS },
@@ -193,7 +200,7 @@ static bool percent_change(void)
     int un = g_un("SPE");
     if(un > 1) return g_fail("Not enough values\0" "Fill in two of the three");
     if(!un) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
-    double P = gv['P'];
+    double P = gv['P'] = n_part(sci_typed('P'), gv['P']);
     bool down = sci_opt('C') == 1, s = !isnan(gv['S']);
     n_sum('S', "Original amount");
     n_sum('E', "New amount");
@@ -253,6 +260,7 @@ static bool percent_of(void)
     if(!un) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
     n_sum('W', "Whole");
     n_sum('M', "Part");
+    gv['P'] = n_part(sci_typed('P'), gv['P']);
     n_low("Percentage", gv['P']);
     if(isnan(gv['M'])) {
         g_let("M=W*P/100");
@@ -318,10 +326,11 @@ static double grow_end(nrow_t const *w, int n, double v, int open, double rate)
     }
     return v;
 }
-static void grow_by(double v, double m, double n, double to)        /* "25000x1.06^3=29775.4" */
+static void grow_row(nrow_t const *q) { gv['r'] = q->r; gv['m'] = q->m; gv['n'] = q->n; gv['a'] = q->add; gv['w'] = pow(q->m, q->n); }
+static void grow_by(void)               /* "25000x1.06^3=29775.4": v becomes t */
 {
-    if(n == 1) g_ln("%N" S_X "%N=%N", v, m, to);
-    else g_ln("%N" S_X SPOW("%N", "%N") "=%N", v, m, n, to);
+    g_let("t=v*w");
+    g_ln(gv['n'] == 1 ? "%{v}" S_X "%{m}=%{t}" : "%{v}" S_X SPOW("%{m}", "%{n}") "=%{t}");
 }
 static bool growth(void)
 {
@@ -333,6 +342,7 @@ static bool growth(void)
         nrow_t *q = &w[n];
         q->down = sci_cell(r, 0)[0] == '1';
         q->r = sci_num(r, 1);
+        if(sci_opt('U') != 2) q->r = n_part(sci_cell(r, 1), q->r);
         q->n = isnan(sci_num(r, 2)) ? 1 : sci_num(r, 2);
         q->add = isnan(sci_num(r, 3)) ? 0 : sci_num(r, 3);
         last = !isnan(sci_num(r, 2));
@@ -364,65 +374,68 @@ static bool growth(void)
     if(find != 1 && !times && !sci_has('S')) return g_fail("Not enough values\0" "Fill in the start value");
     if(find != 0 && !sci_has('E')) return g_fail("Not enough values\0" "Fill in the end value");
     double S = times ? 1 : sci_v('S'), E = sci_v('E');
+    gv['S'] = S; gv['E'] = E;
     if(times) sci_check("No start value: it starts as 1, so the end value is how many times as much (2: doubled)");
     if(ones) sci_check("Years left empty count as 1");
     for(int i = 0; i < n; i++) if(w[i].add && w[i].n > 1) { sci_check("%s%s after each year, not only at the end", w[i].add > 0 ? "+" : "", nn(w[i].add)); break; }
     if(find != 2 || open < 0) for(int i = 0; i < n; i++) {
         bool seen = false;
         for(int j = 0; j < i; j++) seen |= w[j].m == w[i].m;
-        if(!seen) g_ln("%s of %N %%: multiply by 1%s" SFRAC("%N", "100") "=%N", w[i].down ? "Decrease" : "Increase", w[i].r, w[i].down ? "-" : "+", w[i].r, w[i].m);
+        grow_row(&w[i]);
+        if(!seen) g_ln("%s of %{r} %%: multiply by 1%c" SFRAC("%{r}", "100") "=%{m}", w[i].down ? "Decrease" : "Increase", w[i].down ? '-' : '+');
     }
+    int l = 0;
     if(find == 0) {
-        double v = S;
-        int l = 0;
+        g_let("v=S");
         for(int i = 0; i < n; i++) {
-            if(!w[i].add) { double t = v * pow(w[i].m, w[i].n); grow_by(v, w[i].m, w[i].n, t); v = t; continue; }
+            grow_row(&w[i]);
+            if(!w[i].add) { grow_by(); g_let("v=t"); continue; }
             for(int k = 0; k < (int)w[i].n; k++) {
-                double t = v * w[i].m + w[i].add;
-                if(l++ < 12) g_ln("%N" S_X "%N%s%N=%N", v, w[i].m, w[i].add > 0 ? "+" : "", w[i].add, t);
-                v = t;
+                g_let("t=v*m+a");
+                if(l++ < 12) g_ln("%{v}" S_X "%{m}%s%{a}=%{t}", w[i].add > 0 ? "+" : "");
+                g_let("v=t");
             }
         }
-        n_money("End value", v);
-        n_money(v < S ? "Decrease in total" : "Increase in total", fabs(v - S));
-        if(v < 0) sci_check("The amount runs out before the end");
+        n_m("End value", "v");
+        n_m(gv['v'] < S ? "Decrease in total" : "Increase in total", "a(v-S)");
+        if(gv['v'] < 0) sci_check("The amount runs out before the end");
         return true;
     }
     if(find == 1) {
-        double v = E;
-        int l = 0;
-        g_ln("Work back from %N:", E);
+        g_let("v=E");
+        g_ln("Work back from %{E}:");
         for(int i = n - 1; i >= 0; i--) {
+            grow_row(&w[i]);
             if(!w[i].add) {
-                double t = v / pow(w[i].m, w[i].n);
-                if(w[i].n == 1) g_ln(SFRAC("%N", "%N") "=%N", v, w[i].m, t);
-                else g_ln(SFRAC("%N", SPOW("%N", "%N")) "=%N", v, w[i].m, w[i].n, t);
-                v = t;
+                g_let("t=v/w");
+                g_ln(w[i].n == 1 ? SFRAC("%{v}", "%{m}") "=%{t}" : SFRAC("%{v}", SPOW("%{m}", "%{n}")) "=%{t}");
+                g_let("v=t");
                 continue;
             }
             for(int k = 0; k < (int)w[i].n; k++) {
-                double t = v - w[i].add, u = t / w[i].m;
+                g_let("t=v-a;u=t/m");
                 if(l++ < 12) {
-                    g_ln("%N%s%N=%N", v, w[i].add < 0 ? "+" : "-", fabs(w[i].add), t);
-                    g_ln(SFRAC("%N", "%N") "=%N", t, w[i].m, u);
+                    g_ln("%{v}%c%{a(a)}=%{t}", w[i].add < 0 ? '+' : '-');
+                    g_ln(SFRAC("%{t}", "%{m}") "=%{u}");
                 }
-                v = u;
+                g_let("v=u");
             }
         }
-        if(!(v > 0)) return g_fail("Check the values:\0" "The start value would be 0 or less");
-        n_money("Start value", v);
+        if(!(gv['v'] > 0)) return g_fail("Check the values:\0" "The start value would be 0 or less");
+        n_m("Start value", "v");
         return true;
     }
     if(find == 2) {
         if(open < 0) { if(n > 1) return g_fail("Nothing to find\0" "Leave the % you want empty"); open = 0; sci_check("The percentage typed was not used"); }
         double r;
         if(n == 1 && !w[0].add) {
-            r = pow(E / S, 1 / w[0].n) - 1;
-            if(w[0].n == 1) g_ln("Multiplier=" SFRAC("%N", "%N") "=%N", E, S, 1 + r);
+            gv['n'] = w[0].n;
+            r = (gv['m'] = pow(E / S, 1 / w[0].n)) - 1;
+            if(w[0].n == 1) g_ln("Multiplier=" SFRAC("%{E}", "%{S}") "=%{m}");
             else {
-                g_ln("%N" S_X SPOW("m", "%N") "=%N", S, w[0].n, E);
-                g_ln(SPOW("m", "%N") "=" SFRAC("%N", "%N") "=%N", w[0].n, E, S, E / S);
-                g_ln("m=" SPOW("%N", SFRAC("1", "%N")) "=%N", E / S, w[0].n, 1 + r);
+                g_ln("%{S}" S_X SPOW("m", "%{n}") "=%{E}");
+                g_ln(SPOW("m", "%{n}") "=" SFRAC("%{E}", "%{S}") "=%{E/S}");
+                g_ln("m=" SPOW("%{E/S}", SFRAC("1", "%{n}")) "=%{m}");
             }
         }
         else {
@@ -430,19 +443,22 @@ static bool growth(void)
             if((grow_end(w, n, S, open, lo) - E) * (grow_end(w, n, S, open, hi) - E) > 0) return g_fail("Check the values:\0" "No percentage gives that end value");
             for(int k = 0; k < 100; k++) { double m = (lo + hi) / 2; if(grow_end(w, n, S, open, m) < E) lo = m; else hi = m; }
             r = (lo + hi) / 2;
-            g_ln("Found by trial: with a multiplier of %N the end value is %N", 1 + r, E);
+            gv['m'] = 1 + r;
+            g_ln("Found by trial: with a multiplier of %{m} the end value is %{E}");
         }
-        g_ln("%N is %s of %N %%", 1 + r, r < 0 ? "a decrease" : "an increase", fabs(r) * 100);
-        n_ans(r < 0 ? "Decrease each year" : "Increase each year", fabs(r) * 100, "%");
+        gv['r'] = fabs(r) * 100;
+        g_ln("%{m} is %s of %{r} %%", r < 0 ? "a decrease" : "an increase");
+        n_pc(r < 0 ? "Decrease each year" : "Increase each year", "r");
         /* (a fall must be smaller to stay above it) */
         double t = (r < 0 ? floor(-r * 1000 + 1e-7) : ceil(r * 1000 - 1e-7)) / 10;
         if(fabs(t - fabs(r) * 100) > 1e-7) g_ln("Only if it must be at least %N: %N %%, to 1 d.p.", E, t);
         if(sci_has('G')) {
-            double g = sci_v('G');
-            grow_by(S, 1 + r, g, S * pow(1 + r, g));
+            grow_row(&(nrow_t){ .m = gv['m'], .n = sci_v('G') });
+            g_let("v=S");
+            grow_by();
             char b[32];
-            snprintf(b, sizeof b, "After %s years", nn(g));
-            n_money(b, S * pow(1 + r, g));
+            snprintf(b, sizeof b, "After %s years", nn(gv['n']));
+            n_m(b, "t");
         }
         return true;
     }
@@ -924,9 +940,23 @@ static sci_field_t const priced_f[] = {
     { 'N', "How many altogether", NULL, NULL, SF_POS },
     { 'C', "Price of everything", NULL, NULL, SF_POS },
 };
+/* "t=q*P" or "q=t/P", its line behind it: when it is only the first that is unknown */
+static __attribute__((noinline)) bool g_rule(char const *r, char const *name, char const *b)
+{
+    char x[] = { r[0], 0 }, k[] = { r[2], r[4], 0 };
+    if(!g_un(x) || g_un(k) || (r[3] == '/' && !gv[(int)r[4]])) return false;
+    g_let(r);
+    g_ln(r + 6, name, b);
+    return true;
+}
+/* the row's four values to their letters, or back */
+static __attribute__((noinline)) void priced_row(double *v, bool back)
+{
+    for(char const *c = "rqPt"; *c; c++, v += 4) if(back) *v = gv[(int)*c]; else gv[(int)*c] = *v;
+}
 static bool priced(void)
 {
-    double r[4], q[4], p[4], t[4], N = sci_v('N'), C = sci_v('C');
+    double v[16], *r = v, *q = v + 4, *p = v + 8, *t = v + 12, N = sci_v('N'), C = sci_v('C');
     int n = 0;
     bool blank = false;
     for(int i = 0; i < 4; i++) {
@@ -951,20 +981,27 @@ static bool priced(void)
         for(int i = 0; i < n; i++) need |= !isnan(r[i]) && isnan(q[i]);
         double rp = 0;                          /* the price of one of each part */
         for(int i = 0; i < n; i++) rp += r[i] * p[i];
-        if(need && isnan(one) && all && !isnan(N)) { one = N / sum; g_ln("1 part=" SFRAC("%N", "%N") "=%N", N, sum, one); }
+        if(need && isnan(one) && all && !isnan(N)) { gv['N'] = N; gv['s'] = sum; g_let("o=N/s"); g_ln("1 part=" SFRAC("%{N}", "%{s}") "=%{o}"); one = gv['o']; }
         else if(need && isnan(one) && !isnan(C) && rp > 0) {
             char b[100] = "";
             for(int i = 0; i < n; i++) snprintf(b + strlen(b), sizeof b - strlen(b), "%s%s" S_X "%s", i ? "+" : "", nn(r[i]), nn(p[i]));
-            one = C / rp;
-            g_ln("One lot of the ratio costs %s=%N", b, rp);
-            g_ln("How many lots: " SFRAC("%N", "%N") "=%N", C, rp, one);
+            gv['C'] = C; gv['s'] = rp;
+            g_let("o=C/s");
+            g_ln("One lot of the ratio costs %s=%{s}", b);
+            g_ln("How many lots: " SFRAC("%{C}", "%{s}") "=%{o}");
+            one = gv['o'];
         }
-        else if(need && from >= 0) g_ln("1 part=" SFRAC("%N", "%N") "=%N", q[from], r[from], one);
-        if(!isnan(one)) for(int i = 0; i < n; i++) if(!isnan(r[i]) && isnan(q[i])) { q[i] = r[i] * one; g_ln("%s: %N" S_X "%N=%N", n_th[i], r[i], one, q[i]); did = true; }
-        for(int i = 0; i < n; i++) {
-            if(isnan(t[i]) && !isnan(q[i]) && !isnan(p[i])) { t[i] = q[i] * p[i]; g_ln("%s total=%N" S_X "%N=%N", n_th[i], q[i], p[i], t[i]); did = true; }
-            if(isnan(p[i]) && !isnan(q[i]) && !isnan(t[i]) && q[i]) { p[i] = t[i] / q[i]; g_ln("%s price each=" SFRAC("%N", "%N") "=%N", n_th[i], t[i], q[i], p[i]); did = true; }
-            if(isnan(q[i]) && !isnan(t[i]) && !isnan(p[i]) && p[i]) { q[i] = t[i] / p[i]; g_ln("%s how many=" SFRAC("%N", "%N") "=%N", n_th[i], t[i], p[i], q[i]); did = true; }
+        else if(need && from >= 0) { priced_row(v + from, false); g_ln("1 part=" SFRAC("%{q}", "%{r}") "=%{q/r}"); }
+        gv['o'] = one;
+        for(int k = 0; k < 2; k++) for(int i = 0; i < n; i++) {
+            priced_row(v + i, false);
+            if(!k) did |= g_rule("q=r*o\0%s: %{r}" S_X "%{o}=%{q}", n_th[i], NULL);
+            else {
+                did |= g_rule("t=q*P\0%s total=%{q}" S_X "%{P}=%{t}", n_th[i], NULL);
+                did |= g_rule("P=t/q\0%s price each=" SFRAC("%{t}", "%{q}") "=%{P}", n_th[i], NULL);
+                did |= g_rule("q=t/P\0%s how many=" SFRAC("%{t}", "%{P}") "=%{q}", n_th[i], NULL);
+            }
+            priced_row(v + i, true);
         }
         for(int k = 0; k < 2; k++) {            /* the totals: one that is missing */
             double *a = k ? t : q, *S = k ? &C : &N, s = 0;
@@ -1277,61 +1314,84 @@ static bool workers(void)
 
 static sci_grid_t const buy_g = { 5, 4, { "Price", "How many", "% off", "1 of it = " }, "nxxx" };
 static sci_field_t const buy_f[] = { { 'N', "How many are needed", NULL, NULL, SF_POS, .ph = "(any)" } };
-static bool best_buy(void)
+static __attribute__((noinline)) bool buy_ok(int k, int q) { return k < q && (k >= q - 1000 || (k % 1000 == 0 && 2 * k >= q)); }
+/* 3 for 2 (2x2 or 2+2 for 3), 2nd half price (2x1.5 or 2+1 for 2): the rest one by one, gv['c'] for them all. 0: a pack; -1: 2x2.5 for 3,
+   is the price 2 or 2.5? (counted in 1000ths: whole numbers are small code) */
+static int buy_offer(int at, char const *t)
 {
-    double each[5], unit0 = 0, need[5];
-    char at[5];
+    char *e;
+    gv['a'] = strtod(t, &e);
+    if(!*e) return 0;
+    g_let("k=1000*P/a");
+    int q = lround(gv['q'] * 1000), k = lround(gv['k']), a = lround(gv['a'] * 1000), n = (int)ceil(gv['N']) * 1000, m = n % q;
+    if(q % 1000) return 0;
+    bool ok = buy_ok(k, q);
+    if(*e == '\xa9' && !strchr(e, '+') && a != k && buy_ok(a, q)) {
+        if(ok || k == 1000) return m ? g_fail("Which number is the price?\0" "Price first, then +0: 2.5" S_X "2+0 for 3") - 1 : 0;
+        g_let("a=P/a");
+        k = a;
+    }
+    else if(!ok) return 0;
+    n /= q;
+    if(m > k) { n++; m = 0; }
+    gv['f'] = n; gv['m'] = m / 1000;
+    g_let("o=a*y/P;c=f*y+m*o");
+    g_ln("%c: %{f}" S_X "%{y}+%{m}" S_X "%{o}=%{c}", at);
+    sci_check("!%c: an offer, 1 alone is %s", at, nn(gv['o']));
+    return 1;
+}
+static bool best_buy(void)          /* P price, q for how many, d % off, x 1 of it, y to pay, u the first one's price for 1 */
+{
+    double each[5], need[5];
+    char at[5], b[40];
     int n = 0;
+    bool all = sci_has('N');
+    gv['u'] = 0; gv['N'] = sci_v('N');
     for(int r = 0; r < 5; r++) {
-        double p = sci_num(r, 0), q = sci_num(r, 1), off = sci_num(r, 2), k = sci_num(r, 3);
-        if(isnan(p) && isnan(q) && isnan(off) && isnan(k)) continue;
-        if(p <= 0 || q <= 0 || k <= 0) return g_fail("The table\0" "must be more than 0");
-        if(off < 0 || off >= 100) return g_fail("% off\0" "must be from 0 to 99");
-        at[n] = (char)('A' + r);
-        double pay = p;
-        if(off > 0 && off < 1) { off *= 100; g_ln("%c: %% off taken as %N %%", at[n], off); }     /* 1/6, 0.25 */
-        if(!isnan(off) && !isnan(p)) { pay = p * (1 - off / 100); g_ln("%c: %N %% off %N: %N" S_X "%N=%N", at[n], off, p, p, 1 - off / 100, pay); }
-        if(!isnan(k) && !isnan(p)) { g_ln("%c: %N" S_X "%N=%N", at[n], pay, k, pay * k); pay *= k; }
-        if(isnan(p) && !unit0 && isnan(off) && isnan(k) && sci_has('N')) p = pay = 0;     /* only how many packs */
-        if(isnan(p) || isnan(q)) {              /* what makes it the same value as the first */
-            if(!n || (isnan(p) && isnan(q))) return g_fail("Not enough values\0" "Each row: a price and for how many");
-            if(!isnan(off) || !isnan(k)) return g_fail("Not enough values\0" "Fill in the price and for how many");
-            char b[40];
-            if(isnan(q)) {
-                q = pay / unit0;
-                g_ln("%c: the same for each as %c: " SFRAC("%N", "%N") "=%N", at[n], at[0], pay, unit0, q);
-                snprintf(b, sizeof b, "%c: for how many", at[n]);
-                n_ans0(b, q);
-            }
-            else {
-                pay = q * unit0;
-                g_ln("%c: the same for each as %c: %N" S_X "%N=%N", at[n], at[0], q, unit0, pay);
-                snprintf(b, sizeof b, "%c: price", at[n]);
-                n_money(b, pay);
-            }
-            each[n] = unit0;
+        for(int c = 0; c < 4; c++) gv[(int)"Pqdx"[c]] = sci_num(r, c);
+        if(g_un("Pqdx") == 4) continue;
+        if(gv['P'] <= 0 || gv['q'] <= 0 || gv['x'] <= 0) return g_fail("The table\0" "must be more than 0");
+        if(gv['d'] < 0 || gv['d'] >= 100) return g_fail("% off\0" "must be from 0 to 99");
+        int l = at[n] = (char)('A' + r), o = 0;
+        if(gv['d'] > 0 && gv['d'] < 1) { g_let("d=100*d"); g_ln("%c: %% off taken as %{d} %%", l); }     /* 1/6, 0.25 */
+        g_let("y=P");
+        bool p = !g_un("P"), q = !g_un("q"), dx = g_un("dx") < 2;
+        if(p && !g_un("d")) { g_let("y=P*(1-d/100)"); g_ln("%c: %{d} %% off %{P}: %{P}" S_X "%{1-d/100}=%{y}", l); }
+        if(p && !g_un("x")) { g_ln("%c: %{y}" S_X "%{x}=%{y*x}", l); g_let("y=y*x"); }
+        if(!p && !gv['u'] && !dx && all) { g_let("P=0;y=0"); p = true; }     /* only how many packs */
+        if(!p || !q) {                          /* what makes it the same value as the first */
+            if(!n || p == q) return g_fail("Not enough values\0" "Each row: a price and for how many");
+            if(dx) return g_fail("Not enough values\0" "Fill in the price and for how many");
+            g_let(p ? "q=y/u" : "y=q*u");
+            g_ln(p ? "%c: the same for each as %c: " SFRAC("%{y}", "%{u}") "=%{q}" : "%c: the same for each as %c: %{q}" S_X "%{u}=%{y}", l, at[0]);
+            snprintf(b, sizeof b, p ? "%c: for how many" : "%c: price", l);
+            if(p) n_a(b, "q"); else n_m(b, "y");
+            g_let("z=u");
         }
         else {
-            each[n] = pay / q;
-            if(!n) unit0 = each[0];
-            if(pay) g_ln("%c: 1 is " SFRAC("%N", "%N") "=%N", at[n], pay, q, each[n]);
+            g_let("z=y/q");
+            if(!n) g_let("u=z");
+            if(gv['y']) g_ln("%c: 1 is " SFRAC("%{y}", "%{q}") "=%{z}", l);
         }
-        if(sci_has('N')) {
-            double N = sci_v('N'), packs = ceil(N / q - 1e-9);
-            g_ln("%c: %N\xb9%N=%N, so %N packs", at[n], N, q, N / q, packs);
-            if(pay) g_ln("%N" S_X "%N=%N", packs, pay, packs * pay);
-            need[n] = packs;
-            if(packs * q > N + 1e-9) sci_check("%c: whole packs, %s in all", at[n], nn(packs * q));
-            each[n] = packs * pay;
+        if(all) {
+            gv['w'] = ceil(g_e("N/q") - 1e-9);
+            if((o = buy_offer(l, sci_cell(r, 0))) < 0) return false;
+            if(o) g_let("z=c;w=0");
+            else {
+                g_ln("%c: %{N}\xb9%{q}=%{N/q}, so %{w} packs", l);
+                g_let("z=w*y");
+                if(gv['y']) g_ln("%{w}" S_X "%{y}=%{z}");
+                if(g_e("w*q-N") > 1e-9) sci_check("%c: whole packs, %s in all", l, nn(g_e("w*q")));
+            }
+            need[n] = gv['w'];
         }
-        n++;
+        each[n++] = gv['z'];
     }
-    if(n && sci_has('N') && (n == 1 || !unit0)) {
+    if(n && all && (n == 1 || !gv['u'])) {
         for(int i = 0; i < n; i++) {
-            char b[24];
             if(each[i] && !each[0]) return g_fail("Not enough values\0" "A price for every row, or for none");
             snprintf(b, sizeof b, n > 1 ? "%c: packs needed" : "Packs needed", at[i]);
-            n_ans0(b, need[i]);
+            if(need[i]) n_ans0(b, need[i]);
         }
         if(each[0]) n_money("Total cost", each[0]);
         return true;
@@ -1340,15 +1400,14 @@ static bool best_buy(void)
     sci_check("!Offers: 3 for 2 is price" S_X "2 for 3, 2nd half price is price" S_X "1.5 for 2");
     int lo = 0, hi = 0, tie = 0;
     for(int i = 0; i < n; i++) { if(each[i] < each[lo]) lo = i; if(each[i] > each[hi]) hi = i; }
-    for(int i = 0; i < n; i++) tie += fabs(each[i] - each[lo]) < 1e-9 * each[lo];
-    char b[40];
-    bool all = sci_has('N');
+    gv['l'] = each[lo]; gv['h'] = each[hi];
+    for(int i = 0; i < n; i++) tie += fabs(each[i] - gv['l']) < 1e-9 * gv['l'];
     if(tie == n) sci_ans_text("Best buy", "all the same");
     else { snprintf(b, sizeof b, "%c", at[lo]); sci_ans_text(all ? "Cheapest" : "Best buy (least for 1)", b); }
-    for(int i = 0; i < n; i++) { snprintf(b, sizeof b, all ? "%c costs" : "%c: for 1", at[i]); if(all || each[i] >= 100) n_money(b, each[i]); else n_answer(b, each[i], "", false); }
+    for(int i = 0; i < n; i++) { snprintf(b, sizeof b, all ? "%c costs" : "%c: for 1", at[i]); n_answer(b, each[i], "", all || each[i] >= 100); }
     if(tie != n) {
-        g_ln("%N-%N=%N", each[hi], each[lo], each[hi] - each[lo]);
-        n_answer("Difference", each[hi] - each[lo], "", all);
+        g_ln("%{h}-%{l}=%{h-l}");
+        n_answer("Difference", g_e("h-l"), "", all);
     }
     return true;
 }
@@ -1419,6 +1478,7 @@ static sci_field_t const pop_f[] = {
 };
 static sci_field_t const flow_f[] = {
     TRIPLE("Amount", nu_what, "Time", nu_long, "Rate", nu_per, "amount", "time", "rate", "a 2nd part", "another, same rate", "another, same amount", "another, same time"),
+    { 'C', "Rate is in", .opts = "as the amount|litres|ml|cm" S3 "|m" S3 "|g|kg|tonnes" },      /* (as nu_what) */
 };
 static double n_k(char sym, bool time_kind, int kind)       /* its row's unit in the first one's */
 {
@@ -1500,13 +1560,16 @@ static bool triple(void)
     nF = "";
     nFk = 1;
     if(kind == NK_FLOW) {                       /* the first row's unit; the others are turned into it */
+        sci_unit_t const *in = &nu_what[sci_opt('C')];
+        nF = in->name;
+        nFk = in->k;
         for(int i = 0; i < np && !*nF; i++) if(!(mode == 3 && i == 1)) { nF = sci_unit(ws[i]); nFk = n_k(ws[i], false, kind); }
         for(int i = 0; i < np; i++) {
             char const *u = mode == 3 && i == 1 ? "" : sci_unit(ws[i]);
             if(*u && n_mass(u) != n_mass(nF)) return g_fail("Two kinds of unit\0" "Litres and kg can't be mixed: check the rows");
             if(gw[i] && !*u && *nF) sci_check("%s%s: no unit chosen, counted as %s", n_what(i), nK->w, nF);
         }
-        if(*nF && (gr[0] || gr[1] || gr[2])) sci_check("!The rate is counted in %s", nF);
+        if(*nF && (gr[0] || gr[1] || gr[2])) sci_check("!The rate is counted in %s (see: Rate is in)", nF);
     }
     double side[2] = { NAN, NAN };
     if(kind == NK_PRES && !mode) {

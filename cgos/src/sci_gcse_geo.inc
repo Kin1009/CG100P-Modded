@@ -17,7 +17,9 @@ static SMALL bool G_NEAR(double a, double b, double r) { return fabs(a - b) <= r
 
 static sci_unit_t const G_ANG[] = { { G_DEG, 1, 0 }, { 0 } };
 static sci_unit_t const G_TIME[] = { { "s", 1, 0 }, { "min", 60, 0 }, { "h", 3600, 0 }, { 0 } };
-static sci_unit_t const G_RATE[] = { { "per s", 1, 0 }, { "per min", 1. / 60, 0 }, { "per h", 1. / 3600, 0 }, { "litres per s", 1000, 0 }, { "litres per min", 1000. / 60, 0 }, { "litres per h", 1000. / 3600, 0 }, { 0 } };
+static sci_unit_t const G_RATE[] = { { "per s", 1, 0 }, { "per min", 1. / 60, 0 }, { "per h", 1. / 3600, 0 }, { "litres per s (cm)", 1000, 0 }, { "litres per min (cm)", 1000. / 60, 0 }, { "litres per h (cm)", 1000. / 3600, 0 },
+    { "litres per s (m)", .001, 0 }, { "litres per min (m)", .001 / 60, 0 }, { "litres per h (m)", .001 / 3600, 0 }, { 0 } };      /* (the lengths' unit) */
+static sci_unit_t const G_LIT[] = { { "(lengths in cm)", 1000, 0 }, { "(lengths in m)", .001, 0 }, { 0 } };
 
 //--- Numbers ----------------------------------------------------------------------------------------
 
@@ -824,7 +826,7 @@ static sci_field_t const bx_f[] = {
     { 'c', "Along the base", "c", 0, SF_POS, .when = 'Q', .on = 4 }, { 'y', "Length of the line", "s", 0, SF_POS, .when = 'Q', .on = 4 }, { 'j', "Along to P", "p", 0, SF_POS | SF_HIDE }, { 'h', "Half the width", "m", 0, SF_POS | SF_HIDE },
     { 'm', "Half the diagonal", "m", 0, SF_POS | SF_HIDE },
     { 'T', "Angle with the base", "x", G_ANG, SF_POS }, { 'u', "Angle with upright edge", "y", G_ANG, SF_POS | SF_IN, .when = 'Q', .on = 1 },
-    { 'f', "Diagonal of side face", "f", 0, SF_POS | SF_SOFT, .when = 'Q', .on = 1, .ph = "over l and h" }, { 'a', "Angle in the base", "z", G_ANG, SF_POS | SF_SOFT, .when = 'Q', .on = 1, .ph = "from l to the diagonal" },
+    { 'f', "Diagonal of side l, h", "f", 0, SF_POS | SF_SOFT, .when = 'Q', .on = 1, .ph = "above the length" }, { 'a', "Angle in the base", "z", G_ANG, SF_POS | SF_SOFT, .when = 'Q', .on = 1, .ph = "from l to the diagonal" },
 };
 #define PY "Pythagoras in the base"
 #define PZ "Pythagoras in the upright triangle"
@@ -1029,17 +1031,23 @@ static char const *ct_name(char const *at)
 {
     char l[4] = "";
     for(int i = 0; i < 3; i++) l[i] = at[i] == 'o' ? 'O' : ct_l[at[i] - '0'];
-    return gsay("Angle %s", l);
+    return gsay(gv['v'] > 180 ? "Angle reflex %s" : "Angle %s", l);
 }
 static void ct_ans(char const *name, char const *at, double v)
 {
+    char const *n = name;
     gv['v'] = v;
+    if(v > 180) name = "Reflex, at the centre";         /* an obtuse angle at the edge */
     if(*ct_l) {
         name = ct_name(at);
         gln("%s=%{v}" G_DEG, name);
     }
     else if(sci_opt('Q') == 7) gln("%s: %{v}" G_DEG, name);
     g_ans(name, v, G_DEG);
+    if(v > 180) {
+        gln("360-%{v}=%{360-v}" G_DEG);
+        ct_ans(n, at, 360 - v);
+    }
 }
 static bool ct_calc(void)
 {
@@ -1051,7 +1059,7 @@ static bool ct_calc(void)
         { T_CEN }, { "%{a}" S_D "2=%{a/2}" G_DEG }, { "At the circumference", "012", "a/2" }, { T_CYC }, { "180-%{a/2}=%{180-a/2}" G_DEG }, { "Opposite that, on the circle", 0, "180-a/2" }, { 0, "3", "180-a" },
         { "O%c and O%c are radii, so the triangle is isosceles: base angles are equal" }, { "(180-%{a})" S_D "2=%{(180-a)/2}" G_DEG }, { "Between radius and chord", "o02", "(180-a)/2" }, { 0 },
         { T_CEN }, { "2" S_X "%{a}=%{2*a}" G_DEG }, { "At the centre", "0o2", "2*a" }, { T_SEG }, { "In the same segment", 0, "a" }, { T_CYC }, { "180-%{a}=%{180-a}" G_DEG }, { "Opposite, on the circle", 0, "180-a" }, { 0 },
-        { "The angle in a semicircle is 90" G_DEG }, { "Angle facing the diameter", "012", "90" }, { T_TRI }, { "180-90-%{a}=%{90-a}" G_DEG }, { "Third angle", "021", "90-a" }, { 0 },
+        { "The angle in a semicircle is 90" G_DEG }, { "Angle facing the diameter", 0, "90" }, { T_TRI }, { "180-90-%{a}=%{90-a}" G_DEG }, { "Third angle", 0, "90-a" }, { 0 },
         { T_CYC }, { "180-%{a}=%{180-a}" G_DEG }, { "Opposite angle", "123", "180-a" }, { T_LINE }, { "Outside the opposite corner: 180-%{180-a}=%{a}" G_DEG }, { "Outside the opposite corner", 0, "a" }, { 0 },
         { T_TAN }, { "Tangent and radius", 0, "90" }, { T_TRI }, { "180-90-%{a}=%{90-a}" G_DEG }, { "Third angle of the triangle", 0, "90-a" }, { 0 },
         { T_TAN }, { "Angles in a quadrilateral add up to 360" G_DEG }, { "360-90-90-%{a}=%{180-a}" G_DEG }, { "Between the radii, at the centre", "0o2", "180-a" },
@@ -1066,7 +1074,7 @@ static bool ct_calc(void)
         { T_LINE }, { 0, "021", "a+c" }, { T_SEG }, { 0, "031", "a+c" }, { "90-%{a+c}=%{90-a-c}" G_DEG }, { 0, "132", "90-a-c" }, { 0 },
     };
     static uint8_t const need[] = { 3, 3, 3, 4, 0, 3, 0, 5, 5 };
-    static char const *const own[] = { "0o2", "012", "102", "301", 0, "012", 0, "214", "203" };      /* the angle typed */
+    static char const *const own[] = { "0o2", "012", "012", "301", 0, "012", 0, "214", "203" };      /* the angle typed */
     int q = sci_opt('Q');
     q += q == 7 && sci_opt('D');
     g_get("AMNB");
@@ -1243,11 +1251,11 @@ static ge_set_t const se_set = { se_f, 6, se_r, "Fill in two: radius, angle, arc
 #define SO_F { 'Z', "Then", .opts = "Nothing more|Time to fill it|Mass, density|Litres" SO_Q }, \
     { 'F', "Rate", "rate", G_RATE, SF_POS, .when = 'Z', .on = 2 }, { 'G', "Time", "time", G_TIME, SF_POS, .when = 'Z', .on = 2 }, \
     { 'K', "Density", "density", 0, SF_POS, .when = 'Z', .on = 4 }, { 'M', "Mass", "mass", 0, SF_POS, .when = 'Z', .on = 4 }, \
-    { 'J', "Litres (lengths in cm)", "litres", 0, SF_POS, .when = 'Z', .on = 8 }, \
+    { 'J', "Litres", "litres", G_LIT, SF_POS, .when = 'Z', .on = 8 }, \
     { 'Y', "Volume poured in", "poured", 0, SF_POS | SF_IN, .when = 'Z', .on = 1 << 7 }, { 'X', "Percentage full", "%", 0, SF_POS | SF_IN, .when = 'Z', .on = 1 << 7 }, \
     { 'n', "How many of them", "n", 0, SF_POS | SF_SOFT, .ph = "(1)" }
 #define SO_R "Z1:G!:F!:Y=F*G", "Z1:G!:F!:X=100*Y/V", "Z1:G?:G=V/F|Time=volume" "\xb9" "rate", "Z1:F?:F=V/G|Rate=volume" "\xb9" "time", "Z1:V=F*G|Volume=rate" S_X "time", \
-    "Z2:M=K*V|Mass=density" S_X "volume", "Z2:K=M/V|Density=mass" "\xb9" "volume", "Z2:V=M/K|Volume=mass" "\xb9" "density", "Z3:J=V/1000|1 litre is 1000 cm" S3, "Z3:V=J*1000|1 litre is 1000 cm" S3
+    "Z2:M=K*V|Mass=density" S_X "volume", "Z2:K=M/V|Density=mass" "\xb9" "volume", "Z2:V=M/K|Volume=mass" "\xb9" "density", "Z3:V=J"
 static bool so_post(void)
 {
     if(gt['F'] && gt['G'] && gv['V'] == gv['F'] * gv['G']) gv['X'] = gv['Y'] = NAN;       /* the volume came from them */
@@ -1260,14 +1268,20 @@ static bool so_post(void)
         g_a("Needed to hold it all", "u");
         g_ans("Filled right up", floor(gv['k'] + 1e-9), "");
     }
-    if(!isnan(gv['F'])) sci_check(*sci_unit('F') == 'l' ? "!Lengths in cm: 1 litre=1000 cm" S3 : "!The rate counts the volume's units. In litres? Choose litres per min");
+    gv['j'] = ge_k(ge_field('J'));
+    if(sci_opt('Z') == 3 && v && !ge_let) {
+        g_let("J=V");
+        gln("litres=%{V}" S_D "%{j}=%{V/j}");
+    }
+    if(!isnan(gv['F'])) sci_check(*sci_unit('F') == 'l' ? "!Lengths as in %s. 1 litre=1000 cm" S3 "=0.001 m" S3 : "!The rate counts the volume's units. In litres? Choose litres per min", sci_unit('F'));
     if(gv['X'] > 100) sci_check("!Over 100%%: it is full before that, the rest runs over");
     if(!gt['G'] && gv['G'] >= 60) gln("  =%{G/60} minutes");
     if(gt['n'] && v) {                      /* 4 tanks */
         gv['n'] = sci_v('n');
         gln("%{n} of them: %{n}" S_X "%s=%{n*V}%s", ge_text('V'), ge_pow_of('V', 1, false));
         bool j = g_un("J");
-        if(!ge_let) g_a(j ? "Volume of all" : "Litres in all", j ? "n*V" : "n*V/1000");
+        if(!ge_let) g_a(j ? "Volume of all" : "Litres in all", j ? "n*V" : "n*V/j");
+        if(sci_opt('Z') == 1) sci_check("!Time and rate: for one of them");
         gv['n'] = 1;
     }
     return true;
@@ -1308,7 +1322,7 @@ static sci_field_t const pr_f[] = {
 #define PR_Q "The other two edges: their sum and product are known, a quadratic"
 static char const *const pr_r[] = { "Q0:E=A*H", "Q1:E=1/2*A*H", "Q2:E=1/2*(A+B)*H", "Q4:A=q(E)|Each face is a square", "Q4:A=c(V)", "Q4:A=q(T/6)|6 equal faces", "Q4:A=U/12|12 equal edges", "Q4:E=A^2", "Q4:V=A^3", "Q4:T=6*A^2|6 equal faces", "Q4:U=12*A|12 equal edges",
     "Q5:P=s*A|Equal sides", "Q5:E=s*A^2/(4*t(180/s))|Regular polygon: n triangles, each \1""1\2""2\2a" S_X "height", "T=2*E+P*L|Two ends, and perimeter of the end" S_X "length", "L=(T-2*E)/P|Two ends, and perimeter of the end" S_X "length",
-    "Qe:V=E*L|Volume of a prism=area of the end" S_X "length", "Q0:L=(T/2-E)/(A+H)", "Qe:L=V/E", "Qe:E=V/L", "Q0:A=E/H", "Q0:H=E/A", "Q1:A=2*E/H", "Q1:H=2*E/A", "Q2:H=2*E/(A+B)",
+    "Qe:V=E*L|Volume of a prism=area of the end" S_X "length", "Q1:P=(T-2*E)/L", "Q2:P=(T-2*E)/L", "Q3:P=(T-2*E)/L", "Q0:L=(T/2-E)/(A+H)", "Qe:L=V/E", "Qe:E=V/L", "Q0:A=E/H", "Q0:H=E/A", "Q1:A=2*E/H", "Q1:H=2*E/A", "Q2:H=2*E/(A+B)",
     "Q2:A=2*E/H-B", "Q2:B=2*E/H-A", "Q0:H=(T/2-A*L)/(A+L)", "Q0:A=(T/2-H*L)/(H+L)", "Q0:T=2*(A*H+A*L+H*L)|6 faces, 3 pairs",
     "Q0:L=U/4-A-H|4 edges of each length", "Q0:H=U/4-A-L|4 edges of each length", "Q0:A=U/4-H-L|4 edges of each length", "Q0:U=4*(A+H+L)|4 edges of each length", "Q0:A?:H?:A=(T/(2*L)-V/L^2+q((T/(2*L)-V/L^2)^2-4*V/L))/2|" PR_Q, "Q0:L?:H?:L=(T/(2*A)-V/A^2+q((T/(2*A)-V/A^2)^2-4*V/A))/2|" PR_Q, "Q0:L?:A?:L=(T/(2*H)-V/H^2+q((T/(2*H)-V/H^2)^2-4*V/H))/2|" PR_Q, SO_R, 0 };
 static ge_set_t const pr_set = { pr_f, 21, pr_r, "The end's sides (or its area) and the length", NULL, false, so_post };
@@ -1332,7 +1346,7 @@ static sci_field_t const fr_f[] = {
     { 'x', "Hemisphere cut out: r", "x", 0, SF_POS | SF_SOFT, .when = 'Q', .on = 1, .ph = "radius (empty: none)" }, { 'W', "Volume left", "left", 0, SF_POS | SF_IN, .when = 'Q', .on = 1 } };
 #define SIM_C "Similar solids: the lengths are in the same ratio"
 static char const *const fr_r[] = { "h=H-g", "H=h+g", "r=l/L*R|" SIM_C, "r=h/H*R|" SIM_C, "R=r*L/l|" SIM_C, "R=r*H/h|" SIM_C, "h=r*g/(R-r)|" SIM_C, "l=r/R*L|" SIM_C, "L=l*R/r|" SIM_C, "h=r/R*H|" SIM_C, "H=h*R/r|" SIM_C,
-    "g=H-h", "L=q(R^2+H^2)|Pythagoras", "H=q(L^2-R^2)|Pythagoras", "h=B/A*H|" SIM_C, "H=h*A/B|" SIM_C, "h=B*g/(A-B)|" SIM_C, "A=B*H/h|" SIM_C, "B=h/H*A|" SIM_C, "V=1/3*p*R^2*H-1/3*p*r^2*h|Large cone-small cone", "V=1/3*A^2*H-1/3*B^2*h|Large pyramid-small pyramid", "C=p*R*L-p*r*l|Large cone-small cone", "T=C+p*R^2+p*r^2|Curved surface and two circles", "W=V-2/3*p*x^3|Frustum-hemisphere", "x=c(3*(V-W)/(2*p))|Volume cut out=\1""2\2""3\2" G_PI "x\4""3\2", 0 };
+    "g=H-h", "L=q(R^2+H^2)|Pythagoras", "H=q(L^2-R^2)|Pythagoras", "h=B/A*H|" SIM_C, "H=h*A/B|" SIM_C, "h=B*g/(A-B)|" SIM_C, "A=B*H/h|" SIM_C, "B=h/H*A|" SIM_C, "V=1/3*p*R^2*H-1/3*p*r^2*h|Large cone-small cone", "V=1/3*A^2*H-1/3*B^2*h|Large pyramid-small pyramid", "C=p*R*L-p*r*l|Large cone-small cone", "x?:W?:T=C+p*R^2+p*r^2|Curved surface and two circles", "T=C+p*R^2+p*r^2+p*x^2|With the hollow: +2" G_PI "x\4""2\2-" G_PI "x\4""2\2", "W=V-2/3*p*x^3|Frustum-hemisphere", "x=c(3*(V-W)/(2*p))|Volume cut out=\1""2\2""3\2" G_PI "x\4""3\2", 0 };
 static bool fr_post(void)
 {
     double x = isnan(gv['x']) ? 0 : gv['x'], R = gv['R'], H = gv['H'];
@@ -2381,7 +2395,7 @@ static sci_form_t const ge_ang[] = {
     { .name = "Angle Reasons", .keys = "angles angle reasons reason parallel lines alternate corresponding co interior vertically opposite isosceles kite rhombus quadrilateral give a reason for each stage", .page = ar_p },
     GE_FORM("Regular Polygon", "regular polygon interior exterior angle angles sides pentagon hexagon heptagon octagon nonagon decagon dodecagon sum number of sides", pg_f, GS_PG),
     GE_CALC("Circle Theorem Angle", "circle theorem theorems angle centre circumference semicircle cyclic quadrilateral tangent radius chord alternate segment ratio straight lines", ct_f, ct_calc,
-        .note = "Pick what the diagram shows, type the angle.|At the edge: its corner is on the circle.|Write the theorem's words as the working shows them: they are a mark.|Letters name the angles, the corner in the middle. Centre, edge: ACB, C at the edge. Semicircle: ADC, D faces the diameter, your angle is at A. Two tangents from P: APB. Cyclic: ABCD in order round it, your angle is at A.|Cyclic, sides meet: AB and ED of ABDE meet at C: ABDEC. The angle is DBC, the ratio EAB : BCD.|Diameter AC: ABCDE, AD and BC meet at E, the angle is CAD."),
+        .note = "Pick what the diagram shows, type the angle.|At the edge: its corner is on the circle.|Write the theorem's words as the working shows them: they are a mark.|Letters name the angles, the corner in the middle. Centre, edge: ACB, C at the edge. Semicircle: your angle. Two tangents from P: APB. Cyclic: ABCD in order round it, your angle is at A.|Cyclic, sides meet: AB and ED of ABDE meet at C: ABDEC. The angle is DBC, the ratio EAB : BCD.|Diameter AC: ABCDE, AD and BC meet at E, the angle is CAD."),
     { .name = "Circle Theorems", .keys = "circle theorems theorem reasons centre circumference cyclic tangent chord segment sector arc radius diameter parts names region", .page = th_p },
     GE_CALC("Bearings", "bearing bearings back north south east west due", bg_f, bg_calc, .note = "A bearing is measured clockwise from north, with three figures.|\"B is south of A and west of C\": pick B from both A and C."),
     GE_CALC("Journey, Two Bearings", "bearing bearings journey ship boat sails north distance cosine rule back to start", jy_f, jy_calc, .note = "Ship 1 and ship 2 leave the same port: both lines start at A.|A to B, then B to C, each with its distance and bearing; due north is 0.|It gives the angle of the triangle, the way back and its bearing."),

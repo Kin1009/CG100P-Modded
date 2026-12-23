@@ -1104,9 +1104,11 @@ static bool combined(void)
         go = false;
         for(int r = 0; r < 4; r++) {
             if(r < 3 && r >= used) continue;
-            if(isnan(g[r][2]) && !isnan(g[r][0]) && !isnan(g[r][1])) { g[r][2] = g[r][0] * g[r][1]; g_ln("%s: total=%S" S_X "%s=%S", nm[r], g[r][0], st_b(g[r][1]), g[r][2]); go = true; }
-            if(isnan(g[r][1]) && g[r][0] > 0 && !isnan(g[r][2])) { g[r][1] = g[r][2] / g[r][0]; g_ln("%s: mean=" SFRAC("%S", "%S") "=%S", nm[r], g[r][2], g[r][0], g[r][1]); go = true; }
-            if(isnan(g[r][0]) && g[r][1] && !isnan(g[r][1]) && !isnan(g[r][2])) { g[r][0] = g[r][2] / g[r][1]; g_ln("%s: how many=" SFRAC("%S", "%S") "=%S", nm[r], g[r][2], g[r][1], g[r][0]); go = true; }
+            for(int c = 0; c < 3; c++) gv[(int)"nms"[c]] = g[r][c];
+            go |= g_rule("s=n*m\0%s: total=%[n]" S_X "%s=%[s]", nm[r], st_b(gv['m']));
+            go |= g_rule("m=s/n\0%s: mean=" SFRAC("%[s]", "%[n]") "=%[m]", nm[r], NULL);
+            go |= g_rule("n=s/m\0%s: how many=" SFRAC("%[s]", "%[m]") "=%[n]", nm[r], NULL);
+            for(int c = 0; c < 3; c++) g[r][c] = gv[(int)"nms"[c]];
         }
         for(int c = 0; c < 3; c += 2) {
             int open = 0, at = 0;
@@ -1130,9 +1132,11 @@ static bool combined(void)
         bool ok = true;
         for(int r = 0; r < used; r++) if(r != open) { ok &= !isnan(g[r][0]) && !isnan(g[r][2]); n += g[r][0]; s += g[r][2]; }
         if(ok && g[3][1] != g[open][1]) {
-            double x = (s - g[3][1] * n) / (g[3][1] - g[open][1]);
-            g_ln("%s has x: %S%s%Sx=%S(%S+x)", nm[open], s, g[open][1] < 0 ? "" : "+", g[open][1], g[3][1], n);
-            g_ln("x=" SFRAC("%S", "%S") "=%S", s - g[3][1] * n, g[3][1] - g[open][1], x);
+            gv['s'] = s; gv['n'] = n; gv['m'] = g[3][1]; gv['o'] = g[open][1];
+            g_let("t=s-m*n;u=m-o;x=t/u");
+            double x = gv['x'];
+            g_ln("%s has x: %[s]%s%[o]x=%[m](%[n]+x)", nm[open], g[open][1] < 0 ? "" : "+");
+            g_ln("x=" SFRAC("%[t]", "%[u]") "=%[x]");
             g[open][0] = x; g[3][0] = n + x; g[open][2] = x * g[open][1]; g[3][2] = s + g[open][2];
         }
     }
@@ -1429,10 +1433,11 @@ static bool histogram(void)
     }
     bool own = !isnan(k) && fabs(k - 1) > 1e-9;         /* cm or squares, not the density itself */
     if(isnan(k)) k = 1;
+    gv['k'] = k;
     sci_line("Frequency density=" SFRAC("frequency", "class width"));
     if(own) {
-        double w = cl[known].hi - cl[known].lo, h = sci_num(r_of[known], 3), f = sci_num(r_of[known], 2);
-        g_ln("The area shows the frequency. %s: area %S" S_X "%S=%S is %S, so 1 of area is " SFRAC("%S", "%S") "=%S", cl_name(known), w, h, w * h, f, f, w * h, k);
+        gv['w'] = cl[known].hi - cl[known].lo; gv['h'] = sci_num(r_of[known], 3); gv['f'] = sci_num(r_of[known], 2);
+        g_ln("The area shows the frequency. %s: area %[w]" S_X "%[h]=%[w*h] is %[f], so 1 of area is " SFRAC("%[f]", "%[w*h]") "=%[k]", cl_name(known));
         sci_check("Heights in your own units: scaled by the bar %s", cl_name(known));
     }
     else if(any_h) sci_check("Heights taken as frequency density");
@@ -1440,19 +1445,20 @@ static bool histogram(void)
     char nm[44];
     for(int i = 0; i < ncl; i++) {
         double f = sci_num(r_of[i], 2), h = sci_num(r_of[i], 3), w = cl[i].hi - cl[i].lo;
+        gv['f'] = f; gv['h'] = h; gv['w'] = w;
         if(isnan(f)) {
-            f = w * h * k;
-            if(own) g_ln("%s: %S" S_X "%S" S_X "%S=%S", cl_name(i), w, h, k, f);
-            else g_ln("%s: frequency=%S" S_X "%S=%S", cl_name(i), w, h, f);
+            g_let("f=w*h*k");
+            f = gv['f'];
+            g_ln(own ? "%s: %[w]" S_X "%[h]" S_X "%[k]=%[f]" : "%s: frequency=%[w]" S_X "%[h]=%[f]", cl_name(i));
             snprintf(nm, sizeof nm, "%s: frequency", cl_name(i));
             st_ans0(nm, f);
         }
         else if(isnan(h)) {
-            h = f / w / k;
-            g_ln("%s: density=" SFRAC("%S", "%S") "=%S", cl_name(i), f, w, f / w);
-            if(own) g_ln("height: %S\xb9%S=%S", f / w, k, h);
+            g_let("h=f/w/k");
+            g_ln("%s: density=" SFRAC("%[f]", "%[w]") "=%[f/w]", cl_name(i));
+            if(own) g_ln("height: %[f/w]\xb9%[k]=%[h]");
             snprintf(nm, sizeof nm, own ? "%s: height" : "%s: density", cl_name(i));
-            st_ans0(nm, h);
+            st_a(nm, "h");
         }
         cl[i].f = f;
         cl[i].h = f / w;
@@ -1461,7 +1467,8 @@ static bool histogram(void)
     if(!cl_n) return g_fail("Frequency\0" "They are all 0");
     st_s("");
     for(int i = 0; i < ncl; i++) { if(i) st_add("+"); st_add(st_n(cl[i].f)); }
-    g_ln("Total=%s=%S", st_l, cl_n);
+    gv['n'] = cl_n;
+    g_ln("Total=%s=%[n]", st_l);
     double part = NAN;
     if(sci_has('C') != sci_has('D')) return g_fail("If that is n\0" "Fill in from and to");
     if(sci_has('A') || sci_has('B')) {
@@ -1471,8 +1478,9 @@ static bool histogram(void)
         if(!sci_has('C')) {
             snprintf(nm, sizeof nm, "From %s to %s", st_n(a), st_n(b));
             st_ans0(nm, part);
-            g_ln("As a percentage: " SFRAC("%S", "%S") S_X "100=%S %%", part, cl_n, 100 * part / cl_n);
-            st_ans("  as a percentage", 100 * part / cl_n, "%");
+            gv['r'] = part;
+            g_ln("As a percentage: " SFRAC("%[r]", "%[n]") S_X "100=%[100*r/n] %%");
+            st_ans("  as a percentage", g_e("100*r/n"), "%");
         }
     }
     if(sci_has('C')) {
@@ -1482,24 +1490,25 @@ static bool histogram(void)
         if(d <= c || !x_inside(c) || !x_inside(d)) return g_fail("If that is n: from ... to\0" "must be inside the classes, in order");
         if(!part) return g_fail("If that is n\0" "That part is empty");
         st_part(c, d, &q);
-        g_ln("%S is n, so %S is " SFRAC("%S", "%S") "n=%Sn", part, q, q, part, q / part);
+        gv['r'] = part; gv['q'] = q;
+        g_ln("%[r] is n, so %[q] is " SFRAC("%[q]", "%[r]") "n=%[q/r]n");
         snprintf(t, sizeof t, "%sn", st_n(q / part));
         snprintf(nm, sizeof nm, "From %s to %s", st_n(c), st_n(d));
         sci_ans_text(nm, t);
         sci_check("Only the bars' areas are compared: the total of the class is not needed");
     }
     if(sci_has('S')) {
-        double s = sci_v('S'), p = isnan(part) ? cl_n : part;
         if(isnan(part) || sci_has('C')) return g_fail("Scale up to\0" "Fill in the part (How many from, to)");
-        g_ln("Scaled: " SFRAC("%S", "%S") S_X "%S=%S", p, cl_n, s, p / cl_n * s);
-        st_ans0("Scaled up", p / cl_n * s);
+        gv['r'] = part; gv['s'] = sci_v('S');
+        g_ln("Scaled: " SFRAC("%[r]", "%[n]") S_X "%[s]=%[r/n*s]");
+        st_a("Scaled up", "r/n*s");
     }
     st_ans0("Total in the histogram", cl_n);
     if(sci_has('G')) {
-        double g = sci_v('G');
-        if(g < cl_n - 1e-9) return g_fail("All, with others\0" "is less than the histogram's total");
-        g_ln("Not in the histogram: %S-%S=%S", g, cl_n, g - cl_n);
-        st_ans0("Not in the histogram", g - cl_n);
+        gv['g'] = sci_v('G');
+        if(g_e("g-n") < -1e-9) return g_fail("All, with others\0" "is less than the histogram's total");
+        g_ln("Not in the histogram: %[g]-%[n]=%[g-n]");
+        st_a("Not in the histogram", "g-n");
     }
     st_ans0("Median (an estimate)", cl_at(cl_n / 2, "Median"));
     return true;
@@ -1623,9 +1632,9 @@ static sci_field_t const pie_f[] = {
     { 'T', "Total number", NULL, NULL, SF_POS, .ph = "(not given)" },
     { 'D', "Row 1 minus row 2", NULL, NULL, SF_POS, .ph = "(not given)" },
 };
-static bool pie(void)
+static bool pie(void)               /* k people for each degree, s the numbers and a the angles added up, h 360 of them */
 {
-    double num[9], ang[9], sn = 0, sa = 0, k = NAN;     /* k: people for each degree */
+    double num[9], ang[9], sn = 0, sa = 0;
     int n = 0, on = 0, oa = 0;
     for(int r = 0; r < 8; r++) {
         num[n] = sci_num(r, 0); ang[n] = sci_num(r, 1);
@@ -1636,59 +1645,64 @@ static bool pie(void)
         n++;
     }
     if(!n) return g_fail("Not enough values\0" "Fill in the numbers or the angles");
-    double T = sci_v('T'), D = sci_v('D');
-    if(!isnan(T) && !isnan(D)) return g_fail("Too much typed\0" "The total, or row 1 minus row 2");
+    g_get("TD");
+    gv['s'] = sn; gv['a'] = sa;
+    if(!g_un("TD")) return g_fail("Too much typed\0" "The total, or row 1 minus row 2");
     bool rest = false;
     if(sa > 360 + 1e-6) return g_fail("Angle\0" "They add up to more than 360 \x9c");
     if(!oa && sa < 360 - 1e-6) {
         rest = true; ang[n] = 360 - sa; num[n] = NAN;
-        g_ln("The rest: 360-%S=%S \x9c", sa, ang[n]);
+        g_ln("The rest: 360-%[a]=%[360-a] \x9c");
         n++; on++;
     }
-    if(!isnan(T)) { k = T / 360; g_ln("1 \x9c is " SFRAC("%S", "360") "=%S", T, k); }
-    else if(!isnan(D)) {
+    if(!g_un("T")) { g_let("k=T/360"); g_ln("1 \x9c is " SFRAC("%[T]", "360") "=%[k]"); }
+    else if(!g_un("D")) {
         if(n < 2 || isnan(ang[0]) || isnan(ang[1]) || ang[0] <= ang[1]) return g_fail("Row 1 minus row 2\0" "Row 1 must have the bigger angle");
-        k = D / (ang[0] - ang[1]);
-        g_ln("%S-%S=%S \x9c is %S, so 1 \x9c is " SFRAC("%S", "%S") "=%S", ang[0], ang[1], ang[0] - ang[1], D, D, ang[0] - ang[1], k);
+        gv['b'] = ang[0]; gv['c'] = ang[1];
+        g_let("d=b-c;k=D/d");
+        g_ln("%[b]-%[c]=%[d] \x9c is %[D], so 1 \x9c is " SFRAC("%[D]", "%[d]") "=%[k]");
     }
     else if(!on) {
-        k = sn / 360;
-        g_ln("Total=%S, each angle=" SFRAC("number", "%S") S_X "360", sn, sn);
+        g_let("k=s/360");
+        g_ln("Total=%[s], each angle=" SFRAC("number", "%[s]") S_X "360");
     }
     else {
-        for(int i = 0; i < n && isnan(k); i++) if(!isnan(num[i]) && ang[i] > 0) { k = num[i] / ang[i]; g_ln("%S \x9c is %S, so 1 \x9c is " SFRAC("%S", "%S") "=%S", ang[i], num[i], num[i], ang[i], k); }
+        for(int i = 0; i < n && g_un("k"); i++) if(!isnan(num[i]) && ang[i] > 0) { gv['b'] = num[i]; gv['c'] = ang[i]; g_let("k=b/c"); g_ln("%[c] \x9c is %[b], so 1 \x9c is " SFRAC("%[b]", "%[c]") "=%[k]"); }
     }
-    if(isnan(k)) {
+    if(g_un("k")) {
         if(on == n) {                       /* angles alone: their percentages */
             for(int i = 0; i < n; i++) {
                 char nm[24];
-                g_ln(SFRAC("%S", "360") S_X "100=%S %%", ang[i], ang[i] / 3.6);
+                gv['c'] = ang[i];
+                g_ln(SFRAC("%[c]", "360") S_X "100=%[c/3.6] %%");
                 snprintf(nm, sizeof nm, rest && i == n - 1 ? "The rest" : "Row %d", i + 1);
-                st_ans(nm, ang[i] / 3.6, "%");
+                st_ans(nm, g_e("c/3.6"), "%");
             }
             sci_check("Percentages: for the numbers type the total or one of them");
             return true;
         }
         return g_fail("Not enough values\0" "Type the total, or a row with both");
     }
-    if(!k) return g_fail("Number\0" "They are all 0");
-    double all = k * 360;
-    if(!rest && oa && on == 0 && sn < all - 1e-6 && !isnan(T)) { num[n] = all - sn; ang[n] = NAN; rest = true; g_ln("The rest: %S-%S=%S", all, sn, num[n]); n++; }
-    double round_ = 0;
+    if(!gv['k']) return g_fail("Number\0" "They are all 0");
+    g_let("h=k*360");
+    double all = gv['h'];
+    if(!rest && oa && on == 0 && sn < all - 1e-6 && !g_un("T")) { num[n] = all - sn; ang[n] = NAN; rest = true; g_ln("The rest: %[h]-%[s]=%[h-s]"); n++; }
+    double round_ = 0, k = gv['k'];
     for(int i = 0; i < n; i++) round_ += isnan(ang[i]) ? num[i] / k : ang[i];
-    if(round_ > 361) return sci_fail("These don't go together", isnan(T) ? "The angles add up to more than 360\x9c" : "The rows are more than the total");
+    if(round_ > 361) return sci_fail("These don't go together", g_un("T") ? "The angles add up to more than 360\x9c" : "The rows are more than the total");
     if(round_ < 359) sci_check("The angles add up to %s \x9c, not 360", st_n(round_));
     for(int i = 0; i < n; i++) {
         char nm[24], u[34];
         double a = isnan(ang[i]) ? num[i] / k : ang[i], m = isnan(num[i]) ? ang[i] * k : num[i];
         if(!isnan(ang[i]) && !isnan(num[i]) && fabs(ang[i] * k - num[i]) > 0.02 * k * 360) return g_fail("These don't go together\0" "A number and its angle don't fit the others");
         snprintf(nm, sizeof nm, rest && i == n - 1 ? "The rest" : "Row %d", i + 1);
-        if(isnan(ang[i])) g_ln("%s: " SFRAC("%S", "%S") S_X "360=%S \x9c", nm, m, all, a);
-        else if(isnan(num[i])) g_ln("%s: %S" S_X "%S=%S", nm, a, k, m);
+        gv['a'] = a; gv['m'] = m;
+        if(isnan(ang[i])) g_ln("%s: " SFRAC("%[m]", "%[h]") S_X "360=%[a] \x9c", nm);
+        else if(isnan(num[i])) g_ln("%s: %[a]" S_X "%[k]=%[m]", nm);
         snprintf(u, sizeof u, "(%s \x9c, %s %%)", sci_n(a, 0), sci_n(a / 3.6, 3));
         st_ans(nm, m, u);
     }
-    if(isnan(T)) st_ans0("Total", all);
+    if(g_un("T")) st_a("Total", "h");
     return true;
 }
 
@@ -1731,41 +1745,46 @@ static sci_field_t const str_f[] = {
     { 'T', "All the groups", NULL, NULL, SF_POS, .ph = "(added up)" },
     { 'S', "Sample size", NULL, NULL, SF_POS, .ph = "(not given)" },
 };
-static bool stratified(void)
+static bool stratified(void)        /* G the groups added up, T all of them, S the sample, k their fraction */
 {
-    double g[8], s[8], G = 0, k = NAN;
+    double g[8], s[8], sum = 0;
     int n = 0, op = 0;
+    bool round_ = false, full;
+    g_get("TS");
+    gv['G'] = 0;
     for(int r = 0; r < 8; r++) {
-        g[n] = sci_num(r, 0); s[n] = sci_num(r, 1);
-        if(isnan(g[n]) && isnan(s[n])) continue;
+        gv['g'] = g[n] = sci_num(r, 0); gv['s'] = s[n] = sci_num(r, 1);
+        if(g_un("gs") == 2) continue;
         if(g[n] < 0 || s[n] < 0) return g_fail("Number\0" "can't be negative");
-        if(isnan(g[n])) op++; else G += g[n];
+        if(g_un("g")) op++; else g_let("G=G+g");
         n++;
     }
     if(!n) return g_fail("Not enough values\0" "Fill in the groups");
-    double T = sci_v('T'), S = sci_v('S');
-    if(T < G - 1e-9) return g_fail("All the groups\0" "is less than the groups added up");
-    if(isnan(T) && !op) { T = G; if(n > 1) g_ln("All the groups: %S", T); }
-    if(!isnan(S) && !isnan(T)) { k = S / T; if(S > T) return g_fail("Sample size\0" "is more than there are"); g_ln("Fraction sampled=" SFRAC("%S", "%S"), S, T); }
-    for(int i = 0; i < n && isnan(k); i++) if(!isnan(s[i]) && g[i] > 0) { k = s[i] / g[i]; g_ln("Fraction sampled=" SFRAC("%S", "%S"), s[i], g[i]); }
-    if(isnan(k)) return g_fail("Not enough values\0" "Fill in the sample size, or one group's sample");
-    if(!k || k > 1) return g_fail("In the sample\0" "must be more than 0, and not more than the group");
-    double sum = 0;
-    bool round_ = false, full = true;
+    if(g_e("G-T") > 1e-9) return g_fail("All the groups\0" "is less than the groups added up");
+    if(g_un("T") && !op) { g_let("T=G"); if(n > 1) g_ln("All the groups: %[T]"); }
+    if(!g_un("TS")) { g_let("k=S/T"); if(gv['S'] > gv['T']) return g_fail("Sample size\0" "is more than there are"); g_ln("Fraction sampled=" SFRAC("%[S]", "%[T]")); }
+    for(int i = 0; i < n && g_un("k"); i++) if(g[i] > 0) { gv['s'] = s[i]; gv['g'] = g[i]; g_let("k=s/g"); if(!g_un("k")) g_ln("Fraction sampled=" SFRAC("%[s]", "%[g]")); }
+    if(g_un("k")) return g_fail("Not enough values\0" "Fill in the sample size, or one group's sample");
+    if(!gv['k'] || gv['k'] > 1) return g_fail("In the sample\0" "must be more than 0, and not more than the group");
+    full = !op;
     for(int i = 0; i < n; i++) {
         char nm[32];
-        if(!isnan(g[i]) && !isnan(s[i])) { if(fabs(g[i] * k - s[i]) > 0.5) return g_fail("These don't go together\0" "A sample is not the same fraction of its group"); sum += s[i]; continue; }
-        if(isnan(g[i])) { snprintf(nm, sizeof nm, "Group %d", i + 1); g_ln("%s: %S\xb9%s=%S", nm, s[i], st_p(k), s[i] / k); st_ans0(nm, s[i] / k); sum += s[i]; full = false; continue; }
-        double v = g[i] * k;
-        if(isnan(S) || isnan(T)) g_ln("Group %d: %S" S_X "%s=%S", i + 1, g[i], st_p(k), v);
-        else g_ln("Group %d: " SFRAC("%S", "%S") S_X "%S=%S", i + 1, g[i], T, S, v);
-        snprintf(nm, sizeof nm, "Group %d in the sample", i + 1);
-        if(!st_whole(v)) round_ = true;
-        st_ans0(nm, round(v));
-        sum += round(v);
+        gv['g'] = g[i]; gv['s'] = s[i];
+        g_let("v=g*k");
+        if(!g_un("gs")) { if(fabs(g_e("v-s")) > 0.5) return g_fail("These don't go together\0" "A sample is not the same fraction of its group"); }
+        else if(g_un("g")) { snprintf(nm, sizeof nm, "Group %d", i + 1); g_ln("%s: %[s]\xb9%<k>=%[s/k]", nm); st_ans0(nm, g_e("s/k")); }
+        else {
+            g_ln(g_un("ST") ? "Group %d: %[g]" S_X "%<k>=%[v]" : "Group %d: " SFRAC("%[g]", "%[T]") S_X "%[S]=%[v]", i + 1);
+            snprintf(nm, sizeof nm, "Group %d in the sample", i + 1);
+            if(!st_whole(gv['v'])) round_ = true;
+            st_ans0(nm, gv['s'] = round(gv['v']));
+        }
+        sum += gv['s'];
     }
-    if(round_) sci_check("Rounded to whole numbers: they add up to %s", st_n(sum));
-    if(isnan(S)) st_ans0("Sample size", full && !isnan(T) && fabs(T - G) < 1e-9 ? sum : isnan(T) ? sum : T * k);
+    int d = (int)sum - (int)gv['S'];
+    if(d && !g_un("S") && full && (int)gv['T'] == (int)gv['G']) sci_check("!They add up to %d: %d must go %s", (int)sum, abs(d), d > 0 ? "down" : "up");
+    else if(round_) sci_check("Rounded to whole numbers: they add up to %s", st_n(sum));
+    if(g_un("S")) st_ans0("Sample size", g_un("T") || (full && fabs(g_e("T-G")) < 1e-9) ? sum : g_e("T*k"));
     sci_line("Stratified: each group has the same share of the sample as of everyone; inside a group pick at random.");
     return true;
 }
