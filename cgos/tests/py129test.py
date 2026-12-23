@@ -196,6 +196,8 @@ f=open("a.txt"); f.close(); t(f.read); t(f.close)
     check('files: a full storage: an error, the old file whole', r.rc == 0 and r.tree['a.txt'] == b'old' and 'a.txt.cgt' not in r.tree, r.tree)
     r = Run('f=open("a.txt","w")\nf.write("one")\n', keys='NEXTTAB NEXTTAB NEXTTAB NEXTTAB')
     check('files: left open, and the script run again', r.rc == 0 and r.tree['a.txt'] == b'one' and set(r.tree) == {'a.txt', 'module.py'}, (r.rc, r.tree))
+    files('2 MB in files never closed', 'b="x"*50000\nfor i in range(40): open("f%d.txt"%(i%4),"w").write(str(i)+b)', want={'f%d.txt' % i: str(36 + i) + 'x' * 50000 for i in range(4)})
+    files('... and one the script still has goes on', 'b="x"*50000\nf=open("a.txt","w")\nf.write("1"+b)\nfor i in range(9): open("b.txt","w").write(b)\nf.write("2")', want={'a.txt': '1' + 'x' * 50000 + '2', 'b.txt': 'x' * 50000})
     files('many open at once', 'l=[open("f%d.txt"%i,"w") for i in range(20)]\nfor i,f in enumerate(l): f.write(str(i))', want={'f%d.txt' % i: str(i) for i in range(20)})
 
 #--- 3. protected ----------------------------------------------------------------------------------------

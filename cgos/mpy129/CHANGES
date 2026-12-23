@@ -7,7 +7,7 @@ so that a script written for Casio's Python prints the same here (tests/pycmptes
   the words of errors as 1.9.4's: py/argcheck.c builtinevex.c builtinimport.c compile.c modbuiltins.c modmath.c obj.c
                      objcomplex.c objfloat.c objint_mpz.c objobject.c objslice.c objstr.c objstr.h objtype.c parse.c runtime.c
   py/obj.c           an error's text has no "Traceback" line, not the Shell's own line, as the OS's, and none in pylib/
-  py/objexcept.c     OSError in words; no unfilled "%u" in an error when the memory is full
+  py/objexcept.c     OSError in words (its number too, where MicroPython has no name for it); no unfilled "%u" in an error when the memory is full
   py/objfun.c        a function prints as <function>
   py/objobject.c     dir() without __class__
   py/objmodule.c     a script's own utime.py, json.py, sys.py ... goes before the module; random, as Casio's, does not
@@ -18,6 +18,8 @@ so that a script written for Casio's Python prints the same here (tests/pycmptes
   py/modmath.c       + mathmore.h: gcd, lcm, comb, perm, prod, fsum, hypot, dist, cbrt
   extmod/modrandom.c + randmore.h: shuffle, sample, choices, gauss, normalvariate
   extmod/modre.c     re.split() and findall()
+  AC stops what runs for long inside one call (mpy129_work() in port.c), and what is too deep for the scripts' stack is an
+  error: py/compile.c mpprint.c mpz.c obj.c objtuple.c runtime.c, extmod/modre.c
 port.c (the start, a line run, the clock, the Shell as sys.stdout), modfiles.c (open(), os, os.path), modcasioplot.c,
 mathmore.h, randmore.h, mpconfigport.h, mphalport.h, modtime_cg.h, mpy129.h: CG100+'s own.
 pylib/: CG100+'s own modules written in Python: statistics, datetime, itertools, functools, string, fractions. pylib.c is

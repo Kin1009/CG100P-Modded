@@ -19,7 +19,7 @@ typedef struct _file_t {
     char key[MPY_FS_KEY];
     char *b;
     size_t n, cap, pos;
-    bool open, rd, wr, append, dirty;
+    bool open, rd, wr, append, dirty, listed;
 } file_t;
 MP_REGISTER_ROOT_POINTER(void *mpy129_files);
 #define FILES (MP_STATE_VM(mpy129_files))
@@ -43,14 +43,35 @@ static void file_save(file_t *f)
     f->dirty = false;                   /* (an error is told once) */
     ok(mpy_fs_write(f->path, f->b, (int)f->n), f->path);
 }
+static void list(file_t *f)
+{
+    if(f->listed) return;
+    f->listed = true;
+    f->next = FILES;
+    FILES = f;
+}
 static void unlist(file_t *f)
 {
+    f->listed = false;
     for(file_t **p = (file_t **)&FILES; *p; p = &(*p)->next) if(*p == f) { *p = f->next; break; }
     f->next = NULL;
 }
 void mpy129_files_end(void)
 {
     for(file_t *f = FILES; f; f = f->next) file_save(f);
+}
+/* Those not closed keep their memory while they are listed (open(n, "w").write(b) in a loop): over 64 KB they are written
+   and taken off the list, so the ones the script has let go of are free again. One it still has is listed at its next write. */
+static void make_room(void)
+{
+    size_t n = 0;
+    for(file_t *f = FILES; f; f = f->next) n += f->cap + 200;
+    if(n < 65536) return;
+    while(FILES) {
+        file_t *f = FILES;
+        unlist(f);
+        file_save(f);
+    }
 }
 static void file_shut(file_t *f)
 {
@@ -104,7 +125,7 @@ static mp_uint_t file_write(mp_obj_t self, void const *b, mp_uint_t n, int *err)
     memcpy(f->b + f->pos, b, n);
     f->pos = end;
     if(end > f->n) f->n = end;
-    if(n) f->dirty = true;
+    if(n) { f->dirty = true; list(f); }
     return n;
 }
 static mp_uint_t file_ioctl(mp_obj_t self, mp_uint_t what, uintptr_t arg, int *err)
@@ -192,9 +213,11 @@ static mp_obj_t mpy129_open(size_t na, mp_obj_t const *a, mp_map_t *kw)
     f->rd = how == 'r' || plus;
     f->wr = how != 'r' || plus;
     f->append = how == 'a';
+    f->listed = false;
     f->dirty = false;
     f->open = true;
     if(mpy_fs_closed(path)) fail(PYFS_PROTECTED, path);
+    make_room();
     if(how != 'w') settle(path, false, false);
     int size, r = mpy_fs_stat(path, &size);
     if(r == PYFS_FOLDER) fail(-MP_EISDIR, path);
@@ -221,8 +244,7 @@ static mp_obj_t mpy129_open(size_t na, mp_obj_t const *a, mp_map_t *kw)
         if(!mpy_fs_key(path, f->key)) fail(-MP_EINVAL, path);
         /* emptied: what another one had for this file is not written first */
         if(how == 'w') for(file_t *o = FILES; o; o = o->next) if(!strcmp(o->key, f->key)) o->dirty = false;
-        f->next = FILES;
-        FILES = f;
+        list(f);
     }
     return MP_OBJ_FROM_PTR(f);
 }

@@ -184,7 +184,7 @@ void mp_obj_exception_print(const mp_print_t *print, mp_obj_t o_in, mp_print_kin
         // try to provide a nice OSError error message
         if (o->base.type == &mp_type_OSError && o->args->len > 0 && o->args->len < 3 && mp_obj_is_small_int(o->args->items[0])) {
             qstr qst = mp_errno_to_str(o->args->items[0]);
-            if (qst != MP_QSTRnull) {
+            {
                 /* (CG100+: Python's words) */
                 static struct { int8_t e; char const *s; } const words[] = {
                     { MP_ENOENT, "No such file or directory" }, { MP_EEXIST, "File exists" }, { MP_ENOTDIR, "Not a directory" },
@@ -193,6 +193,7 @@ void mp_obj_exception_print(const mp_print_t *print, mp_obj_t o_in, mp_print_kin
                 };
                 char const *w = NULL;
                 for(size_t i = 0; i < MP_ARRAY_SIZE(words); i++) if(MP_OBJ_SMALL_INT_VALUE(o->args->items[0]) == words[i].e) w = words[i].s;
+                if(!w && qst == MP_QSTRnull) goto plain;
                 if(w) mp_printf(print, "[Errno " INT_FMT "] %s", MP_OBJ_SMALL_INT_VALUE(o->args->items[0]), w);
                 else mp_printf(print, "[Errno " INT_FMT "] %q", MP_OBJ_SMALL_INT_VALUE(o->args->items[0]), qst);
                 if (o->args->len > 1) {
@@ -202,6 +203,7 @@ void mp_obj_exception_print(const mp_print_t *print, mp_obj_t o_in, mp_print_kin
                 return;
             }
         }
+        plain:
         #endif
 
         if (o->args->len == 1) {
