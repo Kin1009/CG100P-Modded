@@ -47,6 +47,8 @@ extern int cas_gen;                   /* PERF2: cas_reset() count */            
 cx c_int(int64_t n);
 cx c_rat(int64_t p, int64_t q);
 cx c_flt(double d);
+double c_sf(double v, int sf);          /* EDXFIX9: to sf significant figures, halves up */
+#define HALF_UP (1 + 1e-13)             /* a value times this, before it is rounded for a reader: halves go up */
 cx c_sym(int s);
 cx c_add(cx a, cx b);
 cx c_sub(cx a, cx b);

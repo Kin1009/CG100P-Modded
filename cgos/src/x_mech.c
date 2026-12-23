@@ -68,10 +68,7 @@ static cx round_in(cx v)
 {
     int t = c_type(v);
     if(t == C_FLT) {
-        double d = c_float(v);
-        if(d == 0) return v;
-        double p = pow(10, 4 - (int)floor(log10(fabs(d))));
-        return c_flt(round(d * p) / p);
+        return c_flt(c_sf(c_float(v), 5));
     }
     if((t != C_ADD && t != C_MUL && t != C_POW && t != C_FN) || !c_has_float(v)) return v;
     cx k[12];

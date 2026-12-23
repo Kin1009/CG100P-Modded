@@ -162,6 +162,7 @@ static void row_text(expr_t const *e, char *out, int size) { m2_to_linear(e, out
 void xsi_num(double v, int sig, char *out, int size)
 {
     if(fabs(v) < 1e-12) v = 0;
+    if(sig < 10) v *= HALF_UP;
     ev_num_text(v, sig, '\x87', out, size);
 }
 /* (shortcall.h) */
@@ -2597,6 +2598,7 @@ char const *brg0(char const *s) { size_t k = strcspn(s, "."); return k < 3 ? "00
 void fmt_acc(double v, char *out, int size)
 {
     if(xs_acc <= 0 || xs_acc > 9 || !isfinite(v) || acc_exact(v)) { num(v, 10, out, size); return; }
+    v *= HALF_UP;                           /* 11.25 to 3 s.f. is 11.3, 9.995 is 10.0 */
     int d;
     if(xs_acc <= 3 || xs_acc == 9) {        /* V110MATHS2: 9: 2 s.f. (g=9.8) */
         int sig = xs_acc == 9 ? 2 : xs_acc + 2;
@@ -4885,7 +4887,7 @@ static bool t_circle(A, uint8_t const *ch)
         head("Angle at the centre (radians)");
         cas_work_text("", "sin \x01" THETA "\x02" "2\x03 = \x01" "half~the~chord\x02" "radius\x03 = \x01\x06" "0\x02\x06" "1\x03", (cx[]){ hc, r }, 2);
         nb(th, 6, n0);
-        snprintf(tt, sizeof tt, THETA "=2sin\xe5\xca(%.6g)=%s", hv / rv, n0); cas_work(tt, 0);
+        snprintf(tt, sizeof tt, THETA "=2sin\xe5\xca(%.6g)=%s", hv / rv * HALF_UP, n0); cas_work(tt, 0);
         take();
         snprintf(tt, sizeof tt, "Angle=%s", n0); answer_p(tt);
         part_head("Segment = sector - triangle");

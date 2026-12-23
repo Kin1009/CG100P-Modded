@@ -223,7 +223,7 @@ cx cas_newton(cx f, int s, cx x0, int n, int first)
 }
 
 /* NOV0FIX2: the rule with the values put in, as a student writes it: 0.4/2(-3+0+2(-2.943-2.752)) */
-#define TRAP_NUM(out, size, x) snprintf(out, size, dec4 ? "%.4g" : "%.10g", x)
+#define TRAP_NUM(out, size, x) snprintf(out, size, dec4 ? "%.4g" : "%.10g", (x) * HALF_UP)
 static void trap_line(double h, double const *y, int n, bool dec4)
 {
     char t[72], v[24];
@@ -249,7 +249,7 @@ static void trap_rects(double h, double sum, double y0, double yn)
 {
     char t[72];
     for(int i = 0; i < 2; i++) {
-        snprintf(t, sizeof t, "Rectangles, %s heights: %.6g", i ? "right" : "left", h * ((sum + (i ? yn - y0 : y0 - yn)) / 2));
+        snprintf(t, sizeof t, "Rectangles, %s heights: %.6g", i ? "right" : "left", h * ((sum + (i ? yn - y0 : y0 - yn)) / 2) * HALF_UP);
         for(char *p = t + 12; *p; p++) if(*p == '-') *p = '\x87';       /* the calculator's minus */
         cas_work(t, 0);
     }
@@ -4619,7 +4619,7 @@ cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
             for(; m < 2000 && isfinite(y); m++) { sv[s] = y; double z = cas_eval(g, sv); if(fabs(z - y) < 1e-11 * (1 + fabs(z))) { y = z; break; } y = z; }
             if(m < 2000 && isfinite(y)) {
                 char t[80];
-                snprintf(t, sizeof t, "Not settled yet: more steps go to \x06" "0 = %.3f (3 d.p.)", y);
+                snprintf(t, sizeof t, "Not settled yet: more steps go to \x06" "0 = %.3f (3 d.p.)", y + (y < 0 ? -1e-10 : 1e-10));
                 for(char *p = t; *p; p++) if(*p == '-') *p = '\x87';
                 cas_work_text("", t, (cx[]){ c_flt(y) }, 1);
             }

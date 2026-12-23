@@ -193,10 +193,8 @@ static cx periodic(cx rel, cx f, int s, int kind, cx per, bool *all)
     }
     cx crit[MAXC], shown[MAXC];
     for(int i = 0; i < n; i++) {
-        char t[24];
         crit[i] = c_flt(x[i]);
-        snprintf(t, sizeof t, "%.5g", x[i]);          /* the answer's ends to 5 s.f.: a whole piece fits a row */
-        shown[i] = c_flt(atof(t));
+        shown[i] = c_flt(c_sf(x[i], 5));              /* the answer's ends to 5 s.f.: a whole piece fits a row */
     }
     cas_work("Equation:", dec_typed(c_rel(R_EQ, c_arg(rel, 0), c_arg(rel, 1))));
     cas_work("Repeats every", per);

@@ -588,6 +588,7 @@ static bool fit_solve(fit_t *F)
 }
 static void num_text(double v, char *t, int size)           /* 3 significant figures (words) */
 {
+    v *= HALF_UP;
     if(fabs(v) >= 100 && fabs(v) < 1e7) snprintf(t, size, "%.0f", v);
     else snprintf(t, size, "%.3g", v);
 }

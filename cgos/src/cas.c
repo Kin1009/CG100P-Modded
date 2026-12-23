@@ -165,6 +165,15 @@ cx c_rat(int64_t p, int64_t q)
 }
 cx c_int(int64_t n) { return c_rat(n, 1); }
 
+/* EDXFIX9: v to sf significant figures, a half away from 0. HALF_UP: 2.675 is a hair less in binary, and printf takes
+   an exact half to the even digit (11.25: 11.2) */
+double c_sf(double v, int sf)
+{
+    if(v == 0 || !isfinite(v)) return v;
+    int d = sf - 1 - (int)floor(log10(fabs(v)));
+    double p = pow(10, abs(d));
+    return d < 0 ? round(v / p * HALF_UP) * p : round(v * p * HALF_UP) / p;
+}
 cx c_flt(double d)
 {
     if(nn >= NMAX || nq >= QMAX) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }

@@ -1592,8 +1592,7 @@ static cx round_flt(cx a)
         double x = cas_eval(a, NULL);
         if(!isfinite(x)) return a;
         if(x == 0) return c_int(0);
-        double q = pow(10, 4 - floor(log10(fabs(x))));
-        x = floor(x * q + 0.5) / q;
+        x = c_sf(x, 5);
         return x == floor(x) && fabs(x) < 1e9 ? c_int((int64_t)x) : c_flt(x);
     }
     int n = c_n(a);
@@ -1625,7 +1624,7 @@ static cx round_flt(cx a)
         }
         for(int i = 0; i < m; i++) {
             double x = co[i];
-            if(x != 0) { double q = pow(10, 4 - floor(log10(fabs(x)))); x = floor(x * q + 0.5) / q; }
+            x = c_sf(x, 5);
             cx num = x == floor(x) && fabs(x) < 1e9 ? c_int((int64_t)x) : c_flt(x);
             if(c_is(rest[i], 1) || x == 0 || x == 1) { v[i] = x == 1 ? rest[i] : x == 0 ? c_int(0) : num; continue; }
             cx w[17];
