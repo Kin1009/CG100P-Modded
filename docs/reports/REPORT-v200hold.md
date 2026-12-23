@@ -88,7 +88,7 @@ Emulator, Question's list. The emulator runs the normal build from RAM and the g
 read, so **the two builds gave the same times**. What flash costs on the real calculator is not measured. The emulator is set to 45 million
 instructions a second, and at that speed the old list nearly kept up. So the same was run at a third and about a sixth of that speed:
 
-Light, Menu Animations as they come:
+Light. The two slower speeds were run before Menu Animations were merged; the first line was run again after, with the same result:
 
 | Emulator's speed | Before: key to screen | Before: between steps | Now: key to screen | Now: between steps |
 |---|---|---|---|---|
@@ -142,7 +142,9 @@ These draw a whole page each step, a different cause. Thousands of instructions 
   the extras off); keys held in the simulator (repeats, screens that don't, the ends, the + off); 84 random walks in seven lists, in Light, a
   dark theme, Femboy Dark, French, Spanish in a dark theme and Large Text, where **every frame is compared pixel for pixel with a full redraw**, and
   every changed pixel must be in the part sent; and the cost limits above, the themes' too.
-- **costtest:** of 579 keys, none costs over 3% more than on main. The total is 11% lower. Keys above the old baseline: 172 on main, 17 now.
+- **costtest:** of 579 keys, none costs over 3% more than on main, but for one that varies by 10% between runs of the same build (finding
+  intersections of two trig graphs: 16.1 to 17.8 M; the work counted is the same). The total is 11% lower. Keys above the old baseline: 173 on
+  main, 17 now.
   Its check of kept pictures: 629 of 629 frames the same.
 - **A crash found on the way:** the quicker glyph drawing wrote outside the screen for a label at a huge coordinate (a damaged Geometry
   file, v101geom3test). Fixed before the first commit.
@@ -150,6 +152,8 @@ These draw a whole page each step, a different cause. Thousands of instructions 
   drawn now, so they run with `SIM_SLOW=1`, which draws everything. v110searchtest also compared the cost of a letter at HOME with Calculate's
   as a ratio (1.4). Both got cheaper by about the same amount, so the ratio rose; the limit is now 2 M over Calculate's and 8 M in all (14 M before).
 - No reference frame was recorded again.
+- **The last full run**, with main 82629a6a9 merged: every suite at its baseline. Calculator build: 0 errors, no new warnings,
+  CGOS.g3a 3,119,684 bytes (limit 3,145,728: **26,044 left**). The giac build is 6,261,648 bytes.
 
 ## 4. For the maintainer
 
