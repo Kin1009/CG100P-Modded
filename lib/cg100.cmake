@@ -69,8 +69,9 @@ function(cg100_addin)
   # Such a build is GPL-3.0-or-later as a whole, since giac is (REPORT-khicas1.md 1.1); without
   # CG_GIAC nothing changes (CG_GIAC is 0, giac_cg_*() are not called). giac makes the image larger
   # than the loader's RAM limit: CG_ROM_MIB defaults to 8 then, and the add-in runs from flash.
-  # ROM n: the add-in may be n MiB (CG100+: 3, 22 Dec). The Casio Unlocked loader copies up to 0x370000 bytes
-  # (3.4 MiB) to RAM; keep under 3 so there is room to spare. What the image takes, the heap loses.
+  # ROM n: the add-in may be n MiB, or with a K after it n KiB (CG100+: 3480K, PY129). The Casio Unlocked loader copies
+  # up to 0x370000 bytes (3520 KiB, the file's 28 KiB of header and icons too) to RAM; a larger add-in runs from flash.
+  # What the image takes, the heap loses.
   set(giac "$ENV{CG_GIAC}")
   set(rom "$ENV{CG_ROM_MIB}")
   if(A_GIAC AND giac)
@@ -90,6 +91,11 @@ function(cg100_addin)
   if(NOT rom)
     set(rom "${A_ROM}")
   endif()
+  set(rom_l "${rom}M")
+  if(rom MATCHES "^[0-9]+K$")
+    set(rom_l "${rom}")
+    set(rom 3)                          # (as one of 3 MiB: more than gint's 2, and in RAM)
+  endif()
   # V110COLOUR: lib/opt: optional parts of the base, in an archive: the linker takes a file out of it only when the
   # add-in calls something in it, so an add-in that does not is the same file as without lib/opt (cgos is one)
   file(GLOB CG_OPT_SOURCES CONFIGURE_DEPENDS "${CG_LIB_DIR}/opt/*.c")
@@ -105,7 +111,7 @@ function(cg100_addin)
   if(rom AND rom GREATER 2)
     execute_process(COMMAND fxsdk path sysroot OUTPUT_VARIABLE sysroot OUTPUT_STRIP_TRAILING_WHITESPACE)
     file(READ "${sysroot}/sh3eb-elf/lib/fxcg50.ld" ld)
-    string(REPLACE "o = 0x00300000, l = 2M" "o = 0x00300000, l = ${rom}M" ld3 "${ld}")
+    string(REPLACE "o = 0x00300000, l = 2M" "o = 0x00300000, l = ${rom_l}" ld3 "${ld}")
     if(ld3 STREQUAL ld)
       message(FATAL_ERROR "ROM: fxcg50.ld has changed")
     endif()

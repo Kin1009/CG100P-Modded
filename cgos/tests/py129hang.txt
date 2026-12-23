@@ -1,0 +1,60 @@
+### a loop
+while 1: pass
+### a loop that catches what it can
+while 1:
+  try: 1/0
+  except Exception: pass
+### a long print
+while 1: print([1]*20000)
+### a long print of one text
+while 1: print("abc"*3000)
+### 10**n
+print(10**3000000)
+### 10**n: its figures
+x=1<<900000
+str(x)
+### a huge product
+a=7**99999
+while 1: b=a*a
+### a huge division
+a=7**250000
+b=3**90000
+while 1: a%b
+### factorial
+import math
+math.factorial(200000)
+### comb
+import math
+math.comb(10**9,5*10**8)
+### sum of a range
+sum(range(10**9))
+### in a range
+-1 in iter(range(10**9))
+### max of a range
+max(range(10**9))
+### a pattern that tries for ever
+import re
+re.match("(a|aa)+b","a"*60)
+### a huge width
+while 1:
+  try: "%900000d"%5
+  except MemoryError: pass
+### sleep
+import time
+time.sleep(10**6)
+### a sort with a slow key
+sorted(range(20000),key=lambda x:sum(range(1000)))
+### itertools without an end
+from itertools import count
+for i in count(): pass
+### getkey for ever
+from casioplot import getkey
+while getkey(): pass
+while not getkey(): pass
+### a generator without an end
+def g():
+  while 1: yield 1
+sum(g())
+### a text without an end
+s="a"
+while 1: s.replace("a","bb")
