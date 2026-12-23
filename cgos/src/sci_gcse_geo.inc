@@ -1035,7 +1035,7 @@ static char const *const pe_p[] = {
     "Plan\twhat you see from above", "Front elevation\tfrom the front", "Side elevation\tfrom the side", "Every edge you can see is a line", "A slope seen from the side: a rectangle", "    as high as the solid, not as the slope",
     "#Solid\tplan; elevation", "Cuboid\trectangle; rectangle", "Cylinder\tcircle; rectangle", "Cone\tcircle with a dot; triangle", "Sphere\tcircle; circle", "Hemisphere\tcircle; half circle", "Pyramid\tsquare, diagonals; triangle", "Triangular prism\trectangle(s); triangle",
     "#Widths", "Front elevation\twidth " S_X " height", "Side elevation\tdepth " S_X " height", "Plan\twidth " S_X " depth", "Depth of a cuboid\tvolume \xb9 front area",
-    "#Cubes from two elevations", "Most\tfill each place both views allow", "Fewest\tone tower for each height seen", 0 };
+    "#Cubes from two elevations", "Most\tfill each place both views allow", "Fewest\tboth views 1 cube thick, as an L:", "    front area + side area - shared tower", 0 };
 
 //--- Shapes, scales -----------------------------------------------------------------------------------------------
 
@@ -1747,7 +1747,7 @@ static sci_form_t const ge_vec[] = {
     GE_CALC("Enlargement", "enlargement enlarge scale factor centre negative fractional image shape transformation", en_f, en_calc, .grid = &en_g,
         .note = "The corners of the shape, the scale factor and the centre (the origin O is 0, 0).|To find the scale factor or the centre: Describe the Move."),
     GE_CALC("Describe the Move", "describe fully the single transformation translation vector rotation reflection enlargement maps invariant mirror line centre", ge_no_f, tr_calc, .grid = &tr_g,
-        .note = "Three corners of the shape, each with the corner it went to.|A corner that does not move is invariant."),
+        .note = "Three corners of the shape, each with the corner it went to.|A corner that does not move is invariant: in a reflection, one on the mirror line."),
     GE_CALC("Column Vectors", "column vector vectors add subtract multiply top bottom draw parallel", cv_f, cv_calc, .grid = &cv_g,
         .note = "3a-2b: 3 and -2 in How many; just a is 1.|Leave empty the vector you want.|Only parallel: gives b in terms of a."),
     GE_CALC("Vectors in a and b", "vector vectors path a b in terms of midpoint point ratio side straight line prove parallel triangle quadrilateral express", vp_f, vp_calc, .grid = &vp_g,

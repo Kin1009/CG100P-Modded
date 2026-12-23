@@ -3929,6 +3929,7 @@ static signed char const map_arc[] = { 0, 1, 2, 3, 4, 5, 6 };       /* r theta a
 /* Triangle with its area given (GCSE geometry: "Not enough given" was not true, and two sides with the area gave one of
    the two triangles only). The sets the engine can't do: first the missing side or angle from Area=1/2 ab sin C,
    then the engine goes on without the area. */
+#define TRI_PI 3.14159265358979323846
 static bool t_tri(A)
 {
     double v[7];
@@ -3957,7 +3958,7 @@ static bool t_tri(A)
     num(v[6], 10, x, sizeof x);
     if(side && g != s[0]) {                         /* a side of the angle: the other one */
         int p = s[0], q = 3 - p - g;
-        double d = ar2 / (v[p] * sin(v[3 + g] * M_PI / 180));
+        double d = ar2 / (v[p] * sin(v[3 + g] * TRI_PI / 180));
         num(v[p], 10, y, sizeof y); num(v[3 + g], 10, z, sizeof z); num(d, 10, w, sizeof w);
         snprintf(t, sizeof t, "Find %s from the area", sd[q]); head(t);
         snprintf(t, sizeof t, "Area=1" DIV "2" "\xa9" "%s%s sin %s", sd[p < q ? p : q], sd[p < q ? q : p], an[g]); line(t, false);
@@ -3971,7 +3972,7 @@ static bool t_tri(A)
     else if(side) {                                 /* the side facing the angle: bc and b\xe5\xc2+c\xe5\xc2 */
         int p = (g + 1) % 3, q = (g + 2) % 3;
         if(p > q) { int o = p; p = q; q = o; }
-        double A1 = v[3 + g] * M_PI / 180, pr = ar2 / sin(A1), sq = v[g] * v[g] + 2 * pr * cos(A1), df = sq - 2 * pr;
+        double A1 = v[3 + g] * TRI_PI / 180, pr = ar2 / sin(A1), sq = v[g] * v[g] + 2 * pr * cos(A1), df = sq - 2 * pr;
         if(df < -1e-9 * sq) { free(b); return fail("Math ERROR", "No triangle: the area is too large for that side and angle", 6); }
         if(df < 0) df = 0;
         double m = (sqrt(sq + 2 * pr) + sqrt(df)) / 2, n = (sqrt(sq + 2 * pr) - sqrt(df)) / 2;
@@ -3995,7 +3996,7 @@ static bool t_tri(A)
         if(sn > 1 + 1e-9) { free(b); return fail("Math ERROR", "No triangle: the area is too large for those sides", 6); }
         if(sn > 1) sn = 1;
         if(sn == 1) { free(b); return t_mech(a, 15, map_tri, 7); }
-        double d = asin(sn) * 180 / M_PI;
+        double d = asin(sn) * 180 / TRI_PI;
         num(v[p], 10, y, sizeof y); num(v[q], 10, z, sizeof z); num(sn, 10, w, sizeof w);
         snprintf(t, sizeof t, "Find %s from the area", an[r]); head(t);
         snprintf(t, sizeof t, "Area=1" DIV "2" "\xa9" "%s%s sin %s", sd[p], sd[q], an[r]); line(t, false);
@@ -4004,12 +4005,12 @@ static bool t_tri(A)
         num(d, 10, w, sizeof w);
         snprintf(t, sizeof t, "%s=%s" DEG, an[r], w); line(t, false);
         fmt_acc(d, w, sizeof w);
-        snprintf(t, sizeof t, "%s=%s" DEG " (acute)", an[r], w); answer_text(lab(t));
+        snprintf(t, sizeof t, "%s=%s" DEG, an[r], w); answer_text(lab(t));
         {
             num(180 - d, 10, w, sizeof w);
             snprintf(t, sizeof t, "or %s=180" DEG "-%s=%s" DEG " (two triangles)", an[r], an[r], w); line(t, false);
             fmt_acc(180 - d, w, sizeof w);
-            snprintf(t, sizeof t, "or %s=%s" DEG " (obtuse)", an[r], w); answer_text(t);
+            snprintf(t, sizeof t, "or %s=%s" DEG, an[r], w); answer_text(t);
         }
         ok = true;
         for(int k = 0; k < 2 && ok; k++) {

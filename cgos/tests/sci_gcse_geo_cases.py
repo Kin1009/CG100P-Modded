@@ -1,5 +1,5 @@
 """GCSE Maths, geometry: the cases for scitest.py (sci_chem_cases.py says how they are written). Expected values are from the
-mark schemes (paper=) or worked by hand beside them, never from the forms."""
+mark schemes (paper=; where the corners are only drawn on a grid, others that move the same way) or worked by hand beside them, never from the forms."""
 SUBJECT = 'GCSE Maths'
 PI = '\xe6O'
 deg = '\xb0'
@@ -18,13 +18,15 @@ CASES = [
  ('Two Right Triangles', 'Shared side in 1st=Opp; 1st: Adj=8; 1st: Angle=45; Shared side in 2nd=Opp; 2nd: Angle=20', {'2nd: Hypotenuse': '23.4'}, dict(paper='edx-jun22-3H 12')),
  ('Two Right Triangles', 'Shared side in 1st=Opp; 1st: Hyp=6.8; 1st: Angle=41; Shared side in 2nd=Opp; 2nd: Angle=55; ', {'2nd: Adjacent': '3.12'}, dict(paper='edx-jun23-3H 10', work=['4.46'])),
  ('Two Right Triangles', 'Shared side in 1st=Opp; 1st: Hyp=9; 1st: Angle=50; Shared side in 2nd=Opp; 2nd: Angle=33', {'Shared side': '6.89', '2nd: Adjacent': '10.6', '2nd: Hypotenuse': '12.7'}, {}),
+ ('Right-Angled Triangle', 'Opp=30; Adj=16', {'Hypotenuse': '34', 'Area': '240'}, dict(paper='aqa-jun22-2H 11')),
+ ('Two Right Triangles', 'Shared side in 1st=Adj; 1st: Hyp=4; 1st: Angle=37; Shared side in 2nd=Opp; 2nd: Hyp=9.3', {'2nd: Angle': '20.1 ' + deg}, dict(paper='aqa-jun23-2H 17')),
  ('Sine Rule', 'Side a=7; Angle A=35; Side b=11', {'Angle B': '64.3 ' + deg}, dict(paper='aqa-jun24-3H 18', work=['{sin B}/{11}={sin 35' + deg + '}/{7}', '115.7'], zero='Side a', miss='Side a=7; Angle A=35', bad='Side a=2; Angle A=35; Side b=11')),
  ('Sine Rule', 'Side a=6; Angle A=30; Side b=9; Angle to=Ob', {'Angle B': '131 ' + deg, 'Angle C': '18.6 ' + deg}, {}),                 # sin B=.75
  ('Sine Rule', 'Side a=12; Angle A=40; Angle B=65', {'Side b': '16.9', 'Angle C': '75 ' + deg}, {}),
  ('Area: 1/2 ab sin C', 'Side a=17; Angle b=35; Area=54', {'Side b': '11.1'}, dict(paper='edx-jun24-3H 18', work=['11.076'], zero='Side a', miss='Side a=17', bad='Side a=8; Side b=11; Area=60')),
  ('Area: 1/2 ab sin C', 'Side a=8; Side b=11; Angle b=37', {'Area': '26.5'}, {}),
  ('Area: 1/2 ab sin C', 'Side a=8; Side b=11; Area=20', {'Angle between them': '27.0 ' + deg}, dict(work=['153.0'])),                  # or 152.96
- ('3-D: Line and Base', 'Length=14; Width=6; Height=12', {'Angle with the base': '38.2 ' + deg}, dict(paper='edx-jun22-3H 18', work=['15.23'], zero='Length', miss='Length=14', bad='Length=14; Width=6; Corner to=10')),
+ ('3-D: Line and Base', 'Length=14; Width=6; Height=9', {'Angle with the base': '30.6 ' + deg}, dict(paper='edx-jun22-3H 18', work=['15.23'], zero='Length', miss='Length=14', bad='Length=14; Width=6; Corner to=10')),
  ('3-D: Line and Base', 'Length=3; Width=4; Height=12', {'Diagonal of base': '5', 'Corner to corner': '13', 'Angle with the base': '67.4 ' + deg}, {}),
  ('3-D: Line and Base', 'Solid=Py; Length=6; Width=6; Slop=9', {'Height': '7.94', 'Angle with the base': '61.9 ' + deg}, {}),           # root 63
  # --- Angles
@@ -54,7 +56,7 @@ CASES = [
  ('Prism, Cuboid', 'End=Trap; Width=5; Its parallel=9; Height of=4; Length=20; Then=Mass; Density=2.5', {'Area of the end': '28', 'Volume': '560', 'Mass': '1400'}, {}),
  ('Prism, Cuboid', 'End=Tri; Width=6; Height of=4; Volume=180', {'Length of the prism': '15'}, {}),
  ('Prism, Cuboid', 'End=Area; Area=35; Length=12; Then=Lit', {'Volume': '420', 'Litres (lengths in cm)': '0.42'}, {}),
- ('Cylinder', 'Radius=100; Height=30; Then=Time; Rate=250', {'Time': '3770 s'}, dict(paper='edx-jun24-3H 7', work=['62.8'], zero='Radius', miss='', bad='Radius=-2; Height=3')),
+ ('Cylinder', 'Radius=100; Height=30; Then=Time; Rate=250', {'Time': '3770 s'}, dict(paper='edx-jun24-3H 7', work=['62.8319'], zero='Radius', miss='', bad='Radius=-2; Height=3')),
  ('Cylinder', 'Radius=5; Height=12', {'Volume': '942', 'Volume in terms of ' + PI: '300' + PI, 'Total surface area in terms of ' + PI: '170' + PI}, {}),
  ('Cylinder', 'Height=10; Volume=500', {'Radius': '3.99'}, {}),                                                                          # root(50/pi)
  ('Cylinder', 'Radius=1; Volume=4/3*\u03c0', {'Height or length': '1.33'}, dict(paper='aqa-jun24-3H 21')),
@@ -91,20 +93,24 @@ CASES = [
  ('Similar Shapes', '', {'Areas A:B:C': '1 : 9 : 36'}, dict(paper='edx-jun23-2H 23', table=[['1', '3', '6']], work=['1 : 8 : 27'])),
  ('Scale Drawing, Map', '1 cm rep=5; Area on=28', {'Real area': '700 m2'}, dict(paper='edx-jun24-2H 8', zero='1 cm rep', miss='1 cm rep=5', bad='1 cm rep=-5; Area on=28')),
  ('Scale Drawing, Map', '1 cm rep=500; Length on=3', {'Real length': '1500 m'}, dict(paper='aqa-jun22-3H 16')),
+ ('Area of a Shape', 'Shape=Trap; Base=12; Height=14; Area=147', {'Its parallel side': '9'}, dict(paper='edx-jun22-3H 18')),
+ ('Area of a Shape', 'Base=34; Height=52', {'Area': '1768'}, dict(paper='aqa-jun22-2H 11')),                                              # +240 = 2008
+ ('Similar Shapes', '', {'Similar': 'yes: the factors are equal'}, dict(paper='aqa-jun23-2H 12', table=[['5', '8', ''], ['12', '19.2', '']])),
  # --- Moves and Vectors
- ('Enlargement', 'Scale=-2; Centre: x=0; Centre: y=0', {'(2, 1) goes to': '(-4, -2)', '(4, 1) goes to': '(-8, -2)'}, dict(table=[['2', '1'], ['4', '1']], zero='Scale', miss='Centre: x=0; Centre: y=0')),
+ ('Enlargement', 'Scale=-2; Centre: x=0; Centre: y=0', {'(1, 2) goes to': '(-2, -4)', '(1, 3) goes to': '(-2, -6)', '(3, 2) goes to': '(-6, -4)'}, dict(paper='edx-jun24-3H 12', table=[['1', '2'], ['1', '3'], ['3', '2']], zero='Scale', miss='Centre: x=0; Centre: y=0')),
  ('Enlargement', 'Scale=-2; Centre: x=-2; Centre: y=-2', {'(-4, -3) goes to': '(2, 0)', '(-2, -5) goes to': '(-2, 4)'}, dict(table=[['-4', '-3'], ['-2', '-5']])),
  ('Enlargement', 'Scale=1/3; Centre: x=0; Centre: y=0', {'(3, 6) goes to': '(1, 2)'}, dict(table=[['3', '6']])),
  ('Describe the Move', '', {'Transformation': 'Enlargement', 'Scale factor': '-1/2', 'Centre': '(7, 4)'}, dict(paper='aqa-jun23-3H 22', table=[['1', '2', '10', '5'], ['5', '2', '8', '5'], ['1', '6', '10', '3']], miss=[['1', '2', '', '']], bad=[['0', '0', '1', '1'], ['1', '0', '5', '9'], ['0', '1', '2', '2']])),
- ('Describe the Move', '', {'Transformation': 'Translation'}, dict(paper='edx-jun22-2H 2', table=[['1', '-4', '-4', '2'], ['3', '-4', '-2', '2'], ['1', '-1', '-4', '5']])),
- ('Column Vectors', '', {'Result, top': '-7', 'Result, bottom': '10'}, dict(paper='aqa-jun22-3H 2', table=[['1', '-4', '5'], ['-1', '3', '-5'], ['1', '', '']], miss=[['1', '2', '']])),
+ ('Describe the Move', '', {'Transformation': 'Translation', 'Vector, top (x)': '-5', 'Vector, bottom (y)': '6'}, dict(paper='edx-jun22-2H 2', table=[['1', '-4', '-4', '2'], ['3', '-4', '-2', '2'], ['1', '-1', '-4', '5']])),
+ ('Column Vectors', '', {'Result, top': '-7', 'Result, bottom': '10'}, dict(paper='aqa-jun22-3H 2', table=[['1', '-4', '8'], ['-1', '3', '-2'], ['1', '', '']], miss=[['1', '2', '']])),
  ('Column Vectors', '', {'Vector b, top': '-1', 'Vector b, bottom': '4'}, dict(paper='edx-jun22-3H 13', table=[['3', '2', '-3'], ['-2', '', ''], ['1', '8', '-17']])),
- ('Column Vectors', '', {'Result, top': '7', 'Result, bottom': '8'}, dict(paper='edx-jun24-3H 8', table=[['2', '3', '2'], ['1', '1', '4'], ['1', '', '']], work=['7 right, 8 up'])),
+ ('Column Vectors', '', {'Result, top': '5', 'Result, bottom': '8'}, dict(paper='edx-jun24-3H 8', table=[['2', '3', '2'], ['1', '-1', '4'], ['1', '', '']], work=['5 right, 8 up'])),
  ('Column Vectors', 'The result=Only', {'b in terms of a': '3a'}, dict(paper='edx-jun23-3H 22', table=[['', '2', '6'], ['', '8', '2'], ['', '13', '6']])),
  ('Vectors in a and b', '', {'MT': '1/5(3a+2b)'}, dict(paper='edx-jun23-2H 20', table=[['OT', '1', '0', ''], ['RT', '0', '1', ''], ['OMR', '2', '3', ''], ['MT', '', '', '']], miss=[['OA', '1', '0', ''], ['AB', '0', '1', '']])),
  ('Vectors in a and b', '3rd=kb', {'MN': '1/18(-a+10b+8kb)'}, dict(paper='edx-jun24-2H 19', table=[['OA', '1', '0', ''], ['OB', '0', '1', ''], ['AC', '', '', '1'], ['OMA', '1', '1', ''], ['BNC', '4', '5', ''], ['MN', '', '', '']], work=['not parallel to OB'])),
  # P is 2/3 of OA, Q the middle of AB, OR=2b: PQ=-a/6+b/2, QR=-a/2+3b/2
  ('Vectors in a and b', '', {'In a straight line': 'yes, PQ=1/3QR', 'PQ : QR': '1 : 3'}, dict(table=[['OA', '1', '0', ''], ['OB', '0', '1', ''], ['OPA', '2', '1', ''], ['AQB', '1', '1', ''], ['OBR', '1', '1', ''], ['PQR', '', '', '']], work=['PQ and QR are parallel'])),
+ ('Vectors in a and b', '', {'In a straight line': 'yes, DE=4EF'}, dict(paper='aqa-jun24-2H 23', table=[['DC', '6', '1', ''], ['CE', '2', '-5', ''], ['CF', '4', '-6', ''], ['DEF', '', '', '']], work=['8a-4b', '2a-b'])),
  ('Ratio on a Line', 'AB : BC=2; 2nd=3', {'C (beyond B)': '(14.5, 21)'}, dict(paper='edx-jun22-2H 5', table=[['-3', '1'], ['4', '9'], ['', '']], zero='AB : BC', miss='AB : BC=2')),
  ('Ratio on a Line', 'AB : BC=1; 2nd=3', {'B (between)': '(-3, 5)'}, dict(paper='aqa-jun24-3H 15', table=[['-5', '9'], ['', ''], ['3', '-7']])),
  ('Ratio on a Line', 'AB : BC=1; 2nd=2', {'C (beyond B)': '(23, 14)'}, dict(paper='aqa-jun22-2H 19', table=[['5', '26'], ['11', '22'], ['', '']])),
