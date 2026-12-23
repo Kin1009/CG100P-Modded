@@ -327,9 +327,8 @@ static bool have_data(void)
 
 //--- PG08: Distribution > Tools > Conditions -------------------------------------------
 
-void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range)
+static void dist_conditions(int d, double const *p, double lo, double hi, bool range)
 {
-    LATE(notes);
     char top[64], title[40];
     reset();
     if(d == D_BINOMIAL) {
@@ -467,9 +466,8 @@ static void binom_np(double n, double p)
     say(n * p > 5 && n * (1 - p) > 5 ? T_NPY : T_NPN);
 }
 
-void sn_test_assumptions(sn_test_t const *t)
+static void test_assumptions(sn_test_t const *t)
 {
-    LATE(notes);
     int k = t->kind;
     bool iv = k >= SK_IZ1;
     reset();
@@ -733,9 +731,8 @@ static void correlation(data_t *d, int type, bool reg)
     show("Comment: Correlation", top);
 }
 
-void sn_comment(int ctype, int xl, int yl, int fl, void (*behind)(void))
+static void comment(int ctype, int xl, int yl, int fl, void (*behind)(void))
 {
-    LATE(notes);
     data_t d;
     sm_one_t *o = malloc(2 * sizeof *o);
     if(!o) return;
@@ -956,9 +953,8 @@ static void design(void)
     show("Sampling: Design", "Why, and what can go wrong");
 }
 
-void sn_sampling(int col, void (*behind)(void))
+static void sampling(int col, void (*behind)(void))
 {
-    LATE(notes);
     popitem_t const it[5] = { { "Simple Random", NULL, 0 }, { "Systematic", NULL, 0 },
         { "Stratified", NULL, 0 }, { "Other Methods", NULL, 0 }, { "Design", NULL, 0 } };
     reset();
@@ -976,9 +972,8 @@ void sn_sampling(int col, void (*behind)(void))
 /* AQA A-level's tests only, picked by what the question is about: the proportion in a
    binomial (O2), the mean of a Normal with sigma known (O3), correlation (O1: r and its
    critical value or p are given, calculating r is excluded, so there is nothing to run) */
-void sn_which_test(void (*behind)(void))
+static void which_test(void (*behind)(void))
 {
-    LATE(notes);
     popitem_t const it[3] = { { "Proportion or probability", NULL, 0 }, { "Mean (Normal)", NULL, 0 },
         { "Correlation (pmcc)", NULL, 0 } };
     reset();
@@ -998,3 +993,5 @@ void sn_which_test(void (*behind)(void))
     }
     reset();
 }
+
+sn_notes_t const sn_notes = { dist_conditions, test_assumptions, comment, sampling, which_test };

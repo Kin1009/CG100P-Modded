@@ -259,7 +259,7 @@ static void put_pow(cx b, cx e)
             return;
         }
     }
-    bool in = cas_edx && cas_edx() && c_type(b) == C_FN && c_type(c_arg(b, 0)) != C_SYM && (c_kind(b) == F_SIN || c_kind(b) == F_COS || c_kind(b) == F_TAN);
+    bool in = ((cas_edx && cas_edx()) || (cas_gcse && cas_gcse())) && c_type(b) == C_FN && c_type(c_arg(b, 0)) != C_SYM && (c_kind(b) == F_SIN || c_kind(b) == F_COS || c_kind(b) == F_TAN);
     if(plain_base(b) && !in) show(b);
     else { str("("); show(b); str(")"); }
     m2_insert_template(C, IT_POW);

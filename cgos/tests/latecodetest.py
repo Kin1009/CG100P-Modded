@@ -2,14 +2,15 @@
 """The packs with code (LATE_CODE, src/coldstr.h) in the emulated calculator: the real add-in, opened from HOME's search.
 Each subject is one long session. A round: a form to its result, a menu on top, the Catalog over it, Solve a Question (which takes the
 same RAM) with a menu, and the form again.
-    tests/latecodetest.py [--mixed N] [--rounds N] [--subject bio|chem|phys|gcse] [ADD-IN.g3a [REFERENCE.g3a]]        (3 rounds; ../CGOS.g3a)
+    tests/latecodetest.py [--mixed N] [--rounds N] [--subject bio|chem|phys|gcse|notes] [ADD-IN.g3a [REFERENCE.g3a]]        (3 rounds; ../CGOS.g3a)
 --mixed N: instead, one session through all the subjects and Solve a Question (GCSE as the board where there is one, so that all are there). The order is
 random, but each is opened after each other one; menus on top, the calculator switched off and on at each one's second time; N forms of each in turn.
 Checked: the session ends without a stop; code did run from the pack; none of it was fetched before the unpacked bytes were written
 back, or from a line the instruction cache still had of another pack (latecode_emu/icache.go: a strict model of those caches, for the
 emulator has none); the form's result is the same picture before and after Solve. With IC_OFF=1, where the add-in's cache
 instructions do nothing, the model must complain. With a REFERENCE every picture is compared with that build's: one that has the
-subject's code in the ROM as usual, CG_LATE_CODE_SKIP=lab ./build.sh cgos (lab: Biology and Chemistry; phys; gcse).
+subject's code in the ROM as usual, CG_LATE_CODE_SKIP=lab ./build.sh cgos (lab: Biology and Chemistry; phys; gcse; notes: the
+statistics notes, opened over Distribution's and Statistics' screens).
 It needs the emulator (CG_EMU_GO), Go, and a private flash with the Casio Unlocked loader (CG_FLASH; Casio's bytes, never in a
 repo). Pictures and states stay in CG_LATECODE_WORK. Not in run.sh: without those it says so and ends.
 What it can't show: the timing and the caches of a real calculator.
@@ -67,6 +68,10 @@ def emulator():
 
 FILES = {'bio': ['sci_bio_cases'], 'chem': ['sci_chem_cases'], 'phys': ['sci_phys_cases'], 'gcse': ['sci_gcse_%s_cases' % x for x in ('alg', 'geo', 'num', 'stat')]}
 FILES = {s: f for s, f in FILES.items() if os.path.exists(f[0] + '.py')}             # (GCSE Maths: where it is there)
+FILES['notes'] = []
+STAT = '4 PREVTAB PREVTAB PREVTAB '         # (its first tab, wherever it was left)
+NOTES = [('Conditions', '3 BACK OK TOOLS DOWN OK'), ('Which Test?', STAT + 'NEXTTAB PGUP PGUP OK 3 TOOLS DOWN OK DOWN DOWN OK'), ('Design', STAT + 'TOOLS UP OK UP OK'),
+         ('Conditions, on', '3 BACK OK TOOLS DOWN OK PGDOWN'), ('Other Methods', STAT + 'TOOLS UP OK UP UP OK'), ('Mean', STAT + 'NEXTTAB PGUP PGUP OK DOWN DOWN OK TOOLS DOWN OK DOWN OK')]
 assert all(s in FILES for s in A.subject or [])
 word = lambda s: ['CATALOG'] + [LET[c] for c in s]
 
@@ -82,10 +87,14 @@ def last(keys, board):
     log = sciplay.sim(keys, **board)[1]
     return [l for l in log[log.rfind('\nKEY '):].split('\n') if l.startswith('TEXT')]
 
+def steady(k, board):
+    """the same result at the first, second and third opening? (the keys of a unit or a choice cell step on from where the last opening left it)"""
+    return all(last((k + ['HOME']) * n + k, board) == last(k, board) for n in (1, 2))
+
 def forms(sub, want, gcse=False):
-    """[(form, its keys from HOME to the result)]: forms whose own code works out something, one case each, that has an answer and gives the same at
-    the third time (a unit's keys step on from the one before)"""
+    """[(form, its keys from HOME to the result)]: forms whose own code works out something, one case each, that has an answer and is steady"""
     board = dict(SIM_BOARD='2') if gcse or sub == 'gcse' else {}
+    if sub == 'notes': return [(f, k) for f, k in ((f, k.split()) for f, k in NOTES) if steady(k, {})][:want]
     ms = [importlib.import_module(f) for f in FILES[sub]]
     src = ''.join(open(f, encoding='latin1').read() for f in glob.glob('../src/sci_%s*' % sub))
     own = {sciplay.plain(re.sub(r'\\x([0-9a-f]{2})', lambda g: chr(int(g[1], 16)), x)) for x in re.findall(r'SCI_FORM\("([^"]*)"[^;]*?\.(?:calc|sync|graph) *=', src)}
@@ -101,7 +110,7 @@ def forms(sub, want, gcse=False):
         except (Exception, SystemExit): continue
         k = k + ['NEXTTAB']
         shown = last(k, board)
-        if len(k) > 90 or not any(l.startswith('TEXT 900 ') and ' = ' in l for l in shown) or shown != last((k + ['HOME']) * 2 + k, board): continue
+        if len(k) > 90 or not any(l.startswith('TEXT 900 ') and ' = ' in l for l in shown) or not steady(k, board): continue
         seen.add(c[0])
         out.append((c[0], k))
     return out

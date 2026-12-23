@@ -155,10 +155,96 @@ How it was checked:
 - Tried and dropped: the linker's `-relax` (up to 18,208 bytes) makes some calls land behind the start of a function, and that build crashed
   at its start. LZMA packs smaller but takes 300 to 650 ms for the large packs. About 60 more compiler options for the packed code: under 400.
 
+## With GCSE Maths (size3-gcse)
+
+| build | CGOS.g3a | fixed RAM |
+|---|---|---|
+| main 7c69c13c (PR 165) | 3,347,332 | 892,080 |
+| size3-gcse 8a5cceac: with gcse-final a0904086 | 3,620,016 | 937,952 |
+| ... and the statistics notes' code in a pack that shares the area (size3-notes 2927f1eb) | 3,614,988 | 928,432 |
+| all of it joined: gcse-join3 5767d406 | **3,623,192** | **929,488** |
+
+- **GCSE Maths' code** is in its pack as far as the area has room: the largest functions first, 40 of 355 (`/fit` in CMakeLists.txt).
+- **The statistics notes** had a pack of their own, for the text only. Now text and code share the area with the others: 5,028 bytes
+  less, 9,520 of RAM. Every page that tests/notestest.py knows, scrolled too, in all six languages: 1,434, the same as main's.
+- **Rounding.** The sciences' rule for figures near 100 % (sci.c, `fair_sf`) is switched off for GCSE Maths, which rounds as its papers do.
+  As the code is now no GCSE form can reach that rule, so no test case can guard this.
+
+### In the emulated calculator, with GCSE Maths and the notes
+
+gcse-join3 24a446e3: 3,622,908 bytes, fixed RAM 929,488. Six rounds each, as above (a form, a menu, the Catalog, Solve a Question, the form again):
+
+| session | pictures, all as the reference's | instructions run from the pack |
+|---|---|---|
+| Chemistry | 36 | 7,938 |
+| Biology | 36 | 5,781 |
+| Physics | 36 | 8,370 |
+| GCSE Maths | 37 | 58,398 |
+| the statistics notes | 36 | 221,333 |
+
+None was stale in the model of the caches or run before it was written back; with the cache instructions switched off the model complains.
+The reference is the same commit with no code in any pack. That is too long for the limit, so the Python interpreter's body was left out of it,
+in a throwaway tree only; the sessions don't open Python.
+
+gcse-join3 5767d406, the tip: 3,623,192 bytes, 9,960 under the limit, fixed RAM 929,488. The packs' functions, their lengths and addresses and
+the area's address are those of 24a446e3, and lib/'s functions have the same lengths (207 of 375 sections of lib/ and the loader moved in the
+ROM), so the five sessions above weren't repeated. The mixed session was, against a reference of the same commit:
+
+| session | pictures, all as the reference's | instructions run from the packs | stale, before write-back |
+|---|---|---|---|
+| mixed, 32 openings | 71 | 105,819 | 0, 0 |
+
+41 of its 42 checks passed. The other was the test's own: it wants the same result each time a form is opened, but in Hess: Same Products
+the keys step the R/P cell on from where it was left, so -229 and -611 take turns, in the reference and in the ordinary simulator too.
+latecodetest.py now picks only forms with the same result at the first, second and third opening. With that, on the same build: mixed, 32
+openings, 42 of 42 (71 pictures, 103,274 instructions); Chemistry, 6 rounds, 13 of 13 (36 pictures, 4,023 instructions).
+
+### What a Python script gets
+
+The interpreter asks for its largest heap, then for 32 KB less each time until it gets one. Bytes, in the emulated calculator:
+
+| build | after a start | after a long session |
+|---|---|---|
+| main before PR 165 | 491,520 | 491,520 |
+| main with PR 165 | 524,288 | 491,520 |
+| with GCSE Maths, nothing done | 491,520 | 425,984 |
+| **8a5cceac, and with the notes in the area** | **491,520** | **491,520** |
+
+- **Why less after a start:** the loader puts the code at the top of RAM, in steps of 64 KB, so a longer file takes from the heap. 524,288
+  with GCSE Maths would need a file of 3,371,008 at most.
+- **Why less after a long session:** the CAS kept its 220,000 bytes for good after its first use. HOME now takes them back (`cas_free`); the
+  next use asks again, about 2,000 instructions.
+- Python: the format of its constants' pack changed with PR 165 (Deflate64); it unpacks to the same bytes, and the interpreter's code and place are unchanged.
+- Checked in the simulator: 371 sessions with a visit to HOME between two uses, and 231 with Radian set and something opened over HOME
+  (TOOLS, Settings, Recent, the search, Solve), give the same text and picture with and without it. Of the 231, 54 really gave the memory
+  back and used the CAS again. What the CAS hands out are 16-bit numbers, not addresses, so no search of the memory can find one that
+  was kept too long; these sessions are the evidence that none is.
+- **If the memory can't be had again:** "Memory ERROR", in 232 sessions without a crash. Before, the title was "Math ERROR"; a free body's typed
+  value said "Syntax ERROR", and Matrix Inverse "det=0: no inverse".
+
+### The giac build
+
+CGOS-giac.g3a builds with GCSE Maths: 7,516,692 bytes (main's 7,054,908). Its heap is not measured. It runs from flash, which needs a loader
+that this PC doesn't have, so it was never started in the emulator.
+
+### What could still be saved
+
+Estimates from measured parts; none of it is done.
+
+| what | file | fixed RAM | note |
+|---|---|---|---|
+| the Python interpreter's code in a pack that shares the area | about -37,900 | about -20,800 | an idea for whoever looks after Python; we left it alone |
+| Formula Solver's and Free Body's code in such a pack | about -37,900 | about -38,000 | medium to high risk: Solve a Question reads their tables while its own pack is at work |
+| catalog's code in its pack | about -8,000 | | |
+| Solve a Question's code, as far as it fits | about -1,800 | | for 8,556 bytes of code moved |
+| tables outside the packs | at most -25,500 | | spread over hundreds of small ones |
+
+### Not on a calculator yet
+
 **This has not run on a calculator.** The emulator has no caches of its own, and the model of them is ours: how the real ones behave is
 what it can't show. For whoever wants to try it:
 
-### Five minutes on a calculator
+### Ten minutes on a calculator
 
 Copy CGOS.g3a to the calculator, start CG100+. "Search" is the CATALOG key on HOME; its letters need no ALPHA. "Result" is the next-tab key.
 
@@ -170,7 +256,12 @@ Copy CGOS.g3a to the calculator, start CG100+. "Search" is the CATALOG key on HO
    still there. Result: 25.0° again.
 5. **Chemistry.** HOME, search MOLES, DOWN to Moles (Chemistry), OK. 5.30 EXE, then Na2CO3 with its capitals (ALPHA for the letters) EXE, DOWN twice, 250 EXE,
    Result: **0.0500 mol**, **0.200** mol dm⁻³. CATALOG over the result, BACK: the result is still there.
-6. Steps 2 and 5 again, quickly, three times.
+6. **GCSE.** HOME, 1, SETTINGS, UP six times (Exam Board), EXE, DOWN to GCSE, EXE. BACK, HOME. Search PERCENTAGE CHANGE, OK on Percentage Change (GCSE Maths).
+   DOWN twice, 12.5 EXE, 19.53 EXE, Result: Original amount **17.36**.
+7. **Statistics notes.** HOME, 3 (Distribution), OK on Binomial, TOOLS, DOWN, OK: "Conditions: Binomial" with numbered lines. BACK.
+8. Steps 2, 5, 6 and 7 again, quickly, three times.
+9. **Python after all that.** HOME, open Python, run any script of yours that draws: it runs as before.
+10. HOME, set the Exam Board back.
 
 Look for: a crash screen or a restart, a frozen screen, wrong or strange text, another number than here, a wait you notice when a
 form opens (it should be under a quarter of a second). Report: the step, what was on the screen (a photo), and CG100P.LOG from the

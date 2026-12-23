@@ -408,7 +408,7 @@ void cat_hint_draw(int h, int arg, int x0, int y0, int w)
         }
     }
     else if(more) snprintf(t, sizeof t, "%s", name ? name : "");
-    else if(board()->edx && arg == na && strstr(name = item_label(cat_help_item[h]), "CD(") && strncmp(name, "Inv", 3)
+    else if(board_fixes() && arg == na && strstr(name = item_label(cat_help_item[h]), "CD(") && strncmp(name, "Inv", 3)
             && (strstr(name, "Binomial") || strstr(name, "Poisson") || strstr(name, "Geo") || strstr(name, "geo")))
         snprintf(t, sizeof t, "One more is right: lower, upper, then the rest");     /* (BinomialCD(3,8,20,0.4): P(3 to 8)) */
     else snprintf(t, sizeof t, "Too many values: it takes %d", na);
@@ -1272,7 +1272,7 @@ static cat_screen_t const screens[] = {
     /* its large data set, and the sentences its statistics marks want */
     { "Large Data Set  Formulae", "large rainfall sunshine windspeed gust humidity cloud oktas knots beaufort visibility pressure weather trace tr hemisphere "
       "leuchars leeming heathrow hurn camborne beijing jacksonville perth|data set station cover speed daily mean total maximum relative wind direction", SC_LEARN, 8, 0, 0, 0 },
-    { "Statistics in Words  Formulae", "interpret interpretation extrapolation extrapolate improved|words sentence sentences context gradient linear statistics", SC_LEARN, 9, 0, 0, 0 },
+    { "Statistics in Words  Formulae", "interpret interpretation extrapolation extrapolate improved range|words sentence sentences context gradient linear statistics", SC_LEARN, 9, 0, 0, 0 },
 };
 #define SCREENS_ALL (int)(sizeof screens / sizeof *screens)
 #define NSCREENS (SCREENS_ALL - (screens_tables ? 0 : 3))
@@ -1638,14 +1638,17 @@ static int typo_dist(char const *a, int n, char const *b, int m, int cap)
         if(near(a, n, b, m, d, sub) || (m > n && near(a, n, b, n, d, sub))) return d;
     return 3;
 }
-static bool typo_whole;                     /* the words read now are Edexcel's questions' (EDX): only one letter out of a whole one counts, so
+/* the boards that have lines in homesearch.c's table, and what those start with */
+static bool board_words(void) { return board()->edx || board_gcse(); }
+static char board_mark(void) { return (char)('0' + (board() - boards)); }
+static bool typo_whole;                     /* the words read now are the board's questions' (homesearch.c): only one letter out of a whole one counts, so
                                                no word of a question is taken for one of them (explain, explanatory) */
 static void typo_text(char const *s)
 {
     int open = 0;                           /* V110FMMECH: every word found in the index: nothing more to look for */
     for(int k = 0; k < typo_n; k++) open += !typo_w[k].hit;
     if(!s || !open) return;
-    for(char const *p = s; *p; ) {
+    for(char const *p = s; *p && *p != '\n'; ) {
         if(!word_char(*p)) { p++; continue; }
         char const *e = p;
         while(*e && word_char(*e)) e++;
@@ -1729,7 +1732,7 @@ static void typo_scan(void)
     for(int h = 0; h < CAT_HELP_N; h++) typo_text(help_keys(h));
     for(unsigned l = 0; l < sizeof leads / sizeof *leads; l++) typo_text(leads[l].words);
     typo_whole = true;
-    if(board()->edx) typo_text(hs_edx_words);
+    if(board_words()) for(char const *p = hs_board_words; *p; p += strcspn(p, "\n") + 1) if(*p == board_mark()) typo_text(p + 1);
     typo_whole = false;
     for(int n = 1, ne = hs_elements(); n <= ne; n++) typo_text(hs_elem_name(n));
     for(int i = 0; i < HS_NCONST; i++) typo_text(hs_const_name(i));
@@ -2324,14 +2327,22 @@ static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found,
     return n;
 }
 static int edx_rows;                        /* how many rows that table put first */
-/* Edexcel's own words (homesearch.c EDX), over all the others */
-static __attribute__((noinline)) int edx_first(char const *q, uint16_t *found, int n)
+/* a form of GCSE Maths by its name, as a row; -1 with the boards that don't list them */
+static int form_by_name(char const *l)
 {
-    uint8_t const *row = hs_edx_rows[0];
+    for(int i = sci_first(&sci_gcse); i < sci_count(); i++) if(!strcmp(sci_form(i, NULL)->name, l)) return SCI0 + i;
+    return -1;
+}
+/* The board's own words (homesearch.c EDX, GCSE), over all the others */
+static __attribute__((noinline)) int board_first(char const *q, uint16_t *found, int n)
+{
+    uint8_t const *row = hs_board_rows[0];
+    char mark = board_mark();
     words_split(q);                         /* wq: q's words, the fillers out */
-    for(char const *p = hs_edx_words; *p; p += strcspn(p, "\n") + 1, row += 3) {
+    for(char const *p = hs_board_words; *p; p += strcspn(p, "\n") + 1, row += 3) {
         bool ok = false;
-        for(char const *e = p; !ok && *e != '\n'; e += strcspn(e, ";\n"), e += *e == ';') {
+        if(*p != mark) continue;
+        for(char const *e = p + 1; !ok && *e != '\n'; e += strcspn(e, ";\n"), e += *e == ';') {
             bool alone = *e == '=', not = false;
             int words = 0, k;
             ok = true;
@@ -2346,7 +2357,8 @@ static __attribute__((noinline)) int edx_first(char const *q, uint16_t *found, i
             ok = ok && (!alone || words == wq.n);
         }
         for(int r = 2; ok && r >= 0; r--) {
-            int it = row[r] == HS_EDX_NONE ? -1 : row[r] < HS_EDX_LABEL ? SOLVE0 + xs_kept(row[r]) : row_by_label(hs_edx_label[row[r] - HS_EDX_LABEL]);
+            if(row[r] == HS_NONE) continue;
+            int it = row[r] >= HS_LABEL ? row_by_label(hs_board_label[row[r] - HS_LABEL]) : board_gcse() && hs_board_form[row[r]] ? form_by_name(hs_board_form[row[r]]) : SOLVE0 + xs_kept(board_gcse() ? XS_VTGRAPH : row[r]);
             if(it < 0) continue;
             bool had = false;                   /* (two of its lines may name one row) */
             for(int j = 0; j < edx_rows; j++) had |= found[j] == it;
@@ -2386,10 +2398,10 @@ static bool one_out(char const *a, int n, char const *q)        /* one letter ch
 }
 static bool sci_near(char *w)                               /* w as the science word it nearly is */
 {
-    int n = sci_count();
-    for(int i = 0; i < n; i++) {
+    int n = sci_count(), from = board_gcse() ? sci_first(&sci_gcse) : 0;
+    for(int j = 0; j < n; j++) {
         char const *k;
-        sci_name(i, &k);
+        sci_name((j + from) % n, &k);
         while(*k) {
             int l = 0;
             while(k[l] && k[l] != ' ') l++;
@@ -2398,6 +2410,17 @@ static bool sci_near(char *w)                               /* w as the science 
         }
     }
     return false;
+}
+static void home_label(int item, char *t, int size, int room);
+/* row it is a thing of HOME's (an app, a setting, an element, a constant, a file), and q the first words of its name */
+static bool named_so(int it, char const *q)
+{
+    char t[96];
+    int k = (int)strlen(q);
+    if(it < HROW0 || (it >= SOLVE0 && it < SETROW0) || it >= SCREEN0) return false;
+    if(it >= SETROW0) snprintf(t, sizeof t, "%s", settings_search_label(it - SETROW0)); else home_label(it, t, sizeof t, 999);
+    for(char *c = t; *c; c++) if(*c == '&') *c = ' ';        /* (Graph&Table) */
+    return (int)strlen(t) >= k && same(t, q, k) && (t[k] == 0 || t[k] == ' ');
 }
 /* among forms with the words equally well: the words side by side (ANGULAR MOMENTUM) before apart, then the form with
    them earlier in its key words (each form's main ones are first) */
@@ -2439,6 +2462,8 @@ static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *f
 {
     uint8_t sc[SCI_MAX + 4];
     uint16_t of[SCI_MAX + 4], pick[NSCI];
+    uint16_t gcse[NSCI];
+    int gn = 0;
     char q[80] = "", w[72];
     int all = sci_count() + sci_subjects(), at = 0, low = 255;
     uint32_t maths = words_hit;
@@ -2450,15 +2475,23 @@ static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *f
         if(!known) sci_near(w);
         add_word(q, sizeof q, w);
     }
+    /* GCSE Maths, last in the numbers, is what that board's questions are about: its forms go over the other rows, but for a thing
+       typed by its name (Statistics, Iron). A form that misses a word goes there only when no other row has them all */
+    int forms = sci_count(), from = board_gcse() ? sci_first(&sci_gcse) : forms, best = 255, top = 0;
     for(int i = 0; i < all; i++) {
         int s = words_score(sci_score1, i, q);
         sc[i] = (uint8_t)(s > 255 ? 255 : s);
         if(sc[i] < low) low = sc[i];
+        if(i >= from && i < forms && sc[i] < best) best = sc[i];
     }
     if(low == 255 || low / MISS * 2 > wq.n) return n;
-    for(int i = 0; i < all; i++) of[i] = sc[i] / MISS == low / MISS ? (uint16_t)sci_order(i) : 0xffff;
+    /* GCSE Maths' forms are kept apart for the end: up there they are in the order of their words */
+    if(best < 255 && best / MISS * 2 <= wq.n && (best < MISS || !q_whole))
+        for(int s = best / MISS * MISS, e = s + MISS; s < e; s++)
+            for(int i = from; i < forms; i++) if(sc[i] == s && gn < NSCI) { gcse[gn++] = (uint16_t)(SCI0 + i); sc[i] = 255; }
+    for(int i = 0; i < all; i++) of[i] = sc[i] / MISS == low / MISS && !(gn && sc[i] == 255) ? (uint16_t)sci_order(i) : 0xffff;
     bool ours = maths != (1u << wq.n) - 1;                  /* a word that no maths row has, or the words together in a form */
-    for(; at < NSCI; at++) {
+    for(; at < NSCI - gn; at++) {
         int b = 0;
         for(int i = 1; i < all; i++) if(of[i] < of[b]) b = i;
         if(of[b] == 0xffff) break;
@@ -2477,12 +2510,24 @@ static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *f
     memmove(found + to + at, found + to, (size_t)(n - to) * sizeof *found);
     memcpy(found + to, pick, (size_t)at * sizeof *found);
     n += at;
+    /* ... and go over all of these, but for a thing of HOME's typed by its name; not under it when a form has that very name (Histogram, not Statistics' row) */
+    if(gn) {
+        bool own = false;
+        for(int i = from; i < forms && !own; i++) { char const *l = sci_name(i, &(char const *){ 0 }); own = strlen(l) == strlen(raw) && same(l, raw, (int)strlen(raw)); }
+        while(!own && top < n && named_so(found[top], raw)) top++;
+        memmove(found + top + gn, found + top, (size_t)(n - top) * sizeof *found);
+        memcpy(found + top, gcse, (size_t)gn * sizeof *found);
+        n += gn;
+    }
 #ifdef M2_HOST
     extern char *getenv(char const *);
     if(getenv("SIM_SEARCHLOG")) {
-        fprintf(stderr, "SCIWHOLE %d %d\n", fill_part < 0 ? n - at : fill_whole, edx_rows);       /* the maths rows with every word, Edexcel's table's */
-        fprintf(stderr, "SCIENCE@%d", to);
-        for(int i = to; i < to + at; i++) { int f = found[i] - SCI0; fprintf(stderr, "|%s", sci_name(f >= SCISUB ? f - SCISUB + sci_count() : f, NULL)); }
+        #define SCI_LOG(i) do { int f = found[i] - SCI0; fprintf(stderr, "|%s", sci_name(f >= SCISUB ? f - SCISUB + sci_count() : f, NULL)); } while(0)
+        fprintf(stderr, "SCIWHOLE %d %d\n", fill_part < 0 ? n - at - gn : fill_whole, edx_rows);       /* the maths rows with every word, Edexcel's table's */
+        fprintf(stderr, "SCIENCE@%d", gn ? top : to);         /* (GCSE Maths' forms at the top, then the others) */
+        for(int i = top; i < top + gn; i++) SCI_LOG(i);
+        for(int i = to + gn; i < to + gn + at; i++) SCI_LOG(i);
+        #undef SCI_LOG
         fputc('\n', stderr);
     }
 #endif
@@ -2672,7 +2717,7 @@ static int search_fill(char const *q, uint16_t *found)
     /* a formula page with every word ("unit circle") is no tool, but it is what was asked for */
     for(int k = 0; *q && !q_whole && k < NSCREENS; k++) if(screens[k].kind == SC_LEARN && ss[k] < MISS) q_whole = true;
     if(*q && !catalog_fields) n = means_first(q, found, n, home);
-    if(home && board()->edx) n = edx_first(q, found, n);
+    if(home && board()->edx) n = board_first(q, found, n);       /* (GCSE: when its forms are in: home_sci) */
     /* V110FMPURE: in a form's field |z| is Abs(, not a vector's magnitude */
     for(int j = 0; catalog_fields && !strncmp(q, "modu", 4) && j < n; j++) if(found[j] < CAT_ITEMS && item_label(found[j]) && !strncmp(item_label(found[j]), "Abs", 3)) {
         uint16_t ab = found[j]; memmove(found + 1, found, (size_t)j * sizeof *found); found[0] = ab; break;
@@ -2845,7 +2890,7 @@ static bool screen_open(cat_screen_t const *sc, cursor_t *c, bool *typed)
     case SC_TOUR: return onb_run();                             /* V1ONB */
     case SC_LEARN: return sc->a ? learn_open(sc->a - 1) : learn_run();     /* V110LEARN */
     }
-    popup_message3(sc->label, sc->l2, sc->l3, catalog_behind);
+    popup_message3(sc->label, sc->l2, board_gcse() && !strncmp(sc->l3, "Bigger SD", 9) ? "Bigger IQR or range: more spread" : sc->l3, catalog_behind);
     return false;
 }
 
@@ -2969,6 +3014,14 @@ again:
                 for(int s = 0; s < MISS; s++)
                     for(int t = 0; t < xs_shown(); t++) if(words_score(solve_exact1, t, qs) == s) found[n++] = (uint16_t)(SOLVE0 + t);
             if(home && *q) n = home_sci(q, found, n);
+            if(home && *q && board_gcse() && sci_subjects()) {
+                n = board_first(qs, found, n);
+                for(int i = 0, to = 0; i < n; i++) if(!FURTHER(found[i])) {     /* Further Maths' types under all the rest */
+                    uint16_t it = found[i];
+                    memmove(found + to + 1, found + to, (size_t)(i - to) * sizeof *found);
+                    found[to++] = it;
+                }
+            }
             if(keep >= 0) { sel = keep < n ? keep : n ? n - 1 : 0; top = keep_top; keep = -1; }    /* V110SEARCH: BACK to HOME's list */
         }
         if(sel < top) top = sel;
@@ -3057,7 +3110,7 @@ static char const *edx_keys(int t)
 {
     if(!board()->edx) return "";
     return t == XS_P3DATA ? "coding coded code codes grouped class classes interpolation interpolate linear percentile midpoint midpoints" :
-        t == XS_NORMAL || t == XS_BDIST ? "conditional given" :
+        t == XS_NORMAL ? "conditional given median quartile quartiles percentile" : t == XS_BDIST ? "conditional given" :
         t == XS_FDRV ? "log logs letters integers integer distinct whole numbers equal twice" :
         t == XS_HIST ? "width height cm draw drawn table" : "";
 }
