@@ -124,6 +124,7 @@ def cases():
         for w in ('arn', 'arU', 'arS', 'rnU'):
             v = {k: next((q for q in list(KEYS) + [Fr(p, 8) for p in range(-400, 400)] if x is not None and abs(float(q) - x) < 1e-9), x) for k, x in v.items()}
             if all(typed(v[x]) for x in w): yield 'geo', w, v, True
+    yield 'geo', 'nST', gp(-48, Fr(1, 10), 9), True     # (r^n small beside 1)
     # a term or a sum that no whole n gives, a negative ratio; and a sum to infinity that is none
     for a, r, k, x in ((Fr(-1, 2), Fr(-1, 2), 'U', Fr(3, 50)), (3, -2, 'U', 50), (3, -2, 'U', 48 * -1), (3, -2, 'S', 34), (6, Fr(-1, 2), 'S', 5), (6, Fr(-1, 2), 'U', -Fr(3, 2)),
                        (3, -1, 'U', 4), (3, -1, 'S', 1), (3, 1, 'U', 5), (3, 1, 'S', 10), (3, Fr(1, 2), 'U', -1), (3, 2, 'S', -5), (3, Fr(1, 2), 'S', 7), (0, 2, 'U', 5)):

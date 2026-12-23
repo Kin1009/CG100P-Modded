@@ -180,4 +180,4 @@ wronganstest 137 137
 edxsearchtest 1376 1376
 edxfix2test 165 165
 solveidtest 88 88
-seriestest 371 371
+seriestest 372 372
