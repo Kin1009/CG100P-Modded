@@ -411,8 +411,10 @@ static form_t const forms[X_COUNT] = {
 #define S3 "\xe5\xd3"
 #define CUBE "\xe5\xc3"
 static form_t const sforms[XS_N] = {
-    [XS_STAT] = { "Stationary Points", "Stationary Points", 1, (field_t const[]){
-        { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" "\xe5\xc3" "-3x" SQ "-9x+5", NULL } } },
+    [XS_STAT] = { "Stationary Points", "Stationary Points", 3, (field_t const[]){
+        { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" "\xe5\xc3" "-3x" SQ "-9x+5", NULL },
+        { "Goes through=", F_EXPR, D_NONE, 1, "To find letters in the curve (p,\nq): a point on it, e.g. (-5,37)", "(empty: none)" },
+        { "Stationary at x=", F_NUM, D_NONE, 1, "Where dy/dx is 0, if given", "(empty)" } } },
     [XS_TANGENT] = { "Tangent and Normal", "Tangent and Normal", 2, (field_t const[]){
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" SQ "+3x", NULL },
         { "At x=", F_NUM, D_NONE, 0, "At x: the point's x, e.g. 2\n(its y is found)", NULL } } },
@@ -517,12 +519,12 @@ static form_t const sforms[XS_N] = {
         { "Given as:", F_CHOICE, D_NONE, 0, "Given as: masses in kg, or\nweights in newtons (4g too)", "Masses (kg)|Weights (N)" },
         { "Length=", F_NUM, D_NONE, 1, "Fill in what is given; the\nrest are found", "m" },
         { "Beam's mass=", F_NUM, D_NONE, 1, "The beam, rod or plank: uniform,\nso its weight is at its middle", "(empty: found)" },
-        { "Support 1 from left=", F_NUM, D_NONE, 1, "How far each support (pivot,\nstring) is from its end; one\nsupport: leave the other empty", "m" },
-        { "Support 2 from right=", F_NUM, D_NONE, 1, NULL, "m" },
+        { "Support 1=", F_NUM, D_NONE, 1, "How far each support (pivot,\nstring) is from its end; one\nsupport: leave the other empty", "(m from left)" },
+        { "Support 2=", F_NUM, D_NONE, 1, NULL, "(m from right)" },
         { "Load 1 mass=", F_NUM, D_NONE, 1, "Loads: objects on the beam\n(empty: none)", "(empty: none)" },
-        { "Load 1 from left=", F_NUM, D_NONE, 1, NULL, "m" },
+        { "Load 1 at=", F_NUM, D_NONE, 1, NULL, "(m from left)" },
         { "Load 2 mass=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        { "Load 2 from left=", F_NUM, D_NONE, 1, NULL, "m" },
+        { "Load 2 at=", F_NUM, D_NONE, 1, NULL, "(m from left)" },
         { "Reaction 1=", F_NUM, D_NONE, 1, "Reactions (or tensions) in N;\nabout to tilt: 0 at the other\nsupport", "N" },
         { "Reaction 2=", F_NUM, D_NONE, 1, NULL, "N" },
         { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g" },
@@ -589,7 +591,7 @@ static form_t const sforms[XS_N] = {
         { "At x=", F_NUM, D_NONE, 1, "At x: the moment asked\n(empty: in terms of x)", "(empty: in terms of x)" } } },
     [XS_MODEL] = { "Exponential Model", "Exponential Model", 13, (field_t const[]){
         { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes\nit (P=Ae^(kt): y is P, x is t)", "y=Ae^(kx)|y=ab^x|y=ax^n|y=c+Ae^(-kx)" },
-        { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept" },
+        { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept|Half-life|Time to double" },
         { "Logs:", F_CHOICE, D_NONE, 0, "Logs: ln, or log (base 10)", "ln|log" },
         { "x" S1 "=", F_NUM, D_NONE, 1, "Two points (x, y) on the model", "(Two points)" },
         { "y" S1 "=", F_NUM, D_NONE, 1, NULL, "(Two points)" },
@@ -603,7 +605,7 @@ static form_t const sforms[XS_N] = {
         ACCROW } },
     /* V110MATHS1 */
     [XS_OPT] = { "Largest or Smallest: Area, Volume", "Largest or Smallest", 4, (field_t const[]){
-        { "Shape:", F_CHOICE, D_NONE, 0, "Shape: the one in the question\n(Other: its formulas in x and y)", "Rectangle in a circle|Rectangle in a semicircle|Rectangle, perimeter known|Cylinder, surface area known|Cylinder, volume known|Open cylinder, area known|Open cylinder, volume known|Square box, area known|Square box, volume known|Open box, area known|Open box, volume known|Other: x and y" },
+        { "Shape:", F_CHOICE, D_NONE, 0, "Shape: the one in the question\n(Other: its formulas in x and y)", "Rectangle in a circle|Rectangle in a semicircle|Rectangle, perimeter known|Cylinder, surface area known|Cylinder, volume known|Open cylinder, area known|Open cylinder, volume known|Square box, area known|Square box, volume known|Open box, area known|Open box, volume known|Cylinder in a hemisphere|Cylinder in a sphere|Other: x and y" },
         { "Given=", F_NUM, D_NONE, 1, "What the question gives: a\nnumber, or a letter", "(a value)" },
         { "Quantity=", F_EXPR, D_NONE, 1, "Quantity: to make largest or\nsmallest, in x and y, e.g. xy", "(for Shape: Other)" },
         { "Rule:", F_EQ, D_NONE, 1, "Rule: what joins x and y,\ne.g. 2x+y=100", "(for Shape: Other)" } } },
@@ -699,17 +701,17 @@ static form_t const sforms[XS_N] = {
 #define ENONE "(empty: none)"
     [XS_VTGRAPH] = { "Velocity-Time Graph", "Velocity-Time Graph", 6, (field_t const[]){
         { "Times=", F_EXPR, D_NONE, 0, "Each corner of the graph, commas\nbetween: its times, 0,5,12; its\nvelocities, 0,8,8", NULL },
-        { "Velocities=", F_EXPR, D_NONE, 0, NULL, NULL },
-        { "Total distance=", F_NUM, D_NONE, 1, "The area, if given: finds a\nletter in the lists above", ENONE },
+        { "Velocity=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Distance=", F_NUM, D_NONE, 1, "The area, if given: finds a\nletter in the lists above", ENONE },
         { "Displacement=", F_NUM, D_NONE, 1, NULL, ENONE },
         { "At t=", F_NUM, D_NONE, 1, NULL, ENONE },
         ACCROW } },
-    [XS_FUNC] = { "Function: Domain, Range, Inverse", "Domain, Range, Inverse", 6, (field_t const[]){
+    [XS_FUNC] = { "Function: Domain, Range, Inverse", "Function f(x)", 6, (field_t const[]){
         { "f(x)=", F_EXPR, D_NONE, 0, "f: as printed", NULL },
         { "x from=", F_NUM, D_NONE, 1, "The x given, e.g. x" GE "0: from 0\n(empty: found)", "(empty: found)" },
         { "x to=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "g(x)=", F_EXPR, D_NONE, 1, "g: for gf(x) and fg(x)\n(empty: only f)", "(empty: only f)" },
-        { "Range, inverse of:", F_CHOICE, D_NONE, 0, NULL, "f|gf|fg" },
+        { "Range of:", F_CHOICE, D_NONE, 0, "Range of: and its inverse", "f|gf|fg" },
         { "Show inverse=", F_EXPR, D_NONE, 1, "The form the question gives,\nto check (empty: none)", ENONE } } },
     [XS_DISC] = { "Discriminant: How Many Roots", "Discriminant", 2, (field_t const[]){
         { "Quadratic:", F_EQ, D_NONE, 0, "The quadratic in x; a letter\nstays, e.g. x" SQ "-6x+k=0", NULL },
@@ -718,19 +720,19 @@ static form_t const sforms[XS_N] = {
         { "Expression=", F_EXPR, D_NONE, 1, "The expression in the statement,\ne.g. n" SQ "+n, or a" DIV "b+b" DIV "a", "(for My own)" },
         { "Is:", F_CHOICE, D_NONE, 0, "Is: what the statement says it\nis", "even|odd|a multiple of|more than|at least|less than|at most" },
         { "Number=", F_EXPR, D_NONE, 1, "Number: a multiple of, or more\nthan, what", "(if asked)" },
-        { "The letters are:", F_CHOICE, D_NONE, 0, NULL, "Any whole numbers|Odd|Even|One odd, one even|Consecutive|Prime|Positive|Any real numbers" },
+        { "Letters:", F_CHOICE, D_NONE, 0, "Letters: what the question says\nthey are", "Any whole numbers|Odd|Even|One odd, one even|Consecutive|Prime|Positive|Any real numbers" },
         { "Do:", F_CHOICE, D_NONE, 0, NULL, "Prove it|Counter example|Prove by contradiction" },
-        { "Or a standard proof:", F_CHOICE, D_NONE, 0, "Standard: for a prime, or an\ninterval's ends, use Expression\nand Number", "No|\x86" "2 is irrational|\x86" "3 is irrational|Infinitely many primes|Rational+irrational|Rational\xa9irrational|No largest number|No smallest number|A number is prime" } } },
-    [XS_INTGIVEN] = { "Integral from Given Integrals", "Integral from Given Ones", 11, (field_t const[]){
+        { "Standard:", F_CHOICE, D_NONE, 0, "Standard: a proof to know. For a\nprime, or an interval's ends, use\nExpression and Number", "No|\x86" "2 is irrational|\x86" "3 is irrational|Infinitely many primes|Rational+irrational|Rational\xa9irrational|No largest number|No smallest number|A number is prime" } } },
+    [XS_INTGIVEN] = { "Integral from Given Integrals", "Given Integrals", 11, (field_t const[]){
         { "Given: from=", F_NUM, D_NONE, 1, "The integrals the question gives:\nthe bottom number, the top\nnumber, its value", NULL },
         { "to=", F_NUM, D_NONE, 1, NULL, NULL },
         { "value=", F_NUM, D_NONE, 1, NULL, NULL },
-        { "Given 2: from=", F_NUM, D_NONE, 1, NULL, ENONE },
+        { "2nd: from=", F_NUM, D_NONE, 1, NULL, ENONE },
         { "to=", F_NUM, D_NONE, 1, NULL, ENONE },
         { "value=", F_NUM, D_NONE, 1, NULL, ENONE },
         { "Find: from=", F_NUM, D_NONE, 1, "The integral to find", NULL },
         { "to=", F_NUM, D_NONE, 1, NULL, NULL },
-        { "Of kf(x)+c: k=", F_NUM, D_NONE, 1, "e.g. 3f(x)+2: k=3, c=2", "(empty: 1)" },
+        { "k=", F_NUM, D_NONE, 1, "k, c: to find the integral of\nkf(x)+c, e.g. 3f(x)+2: k=3, c=2", "(empty: 1)" },
         { "c=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
         ACCROW } },
     [XS_ASSUME] = { "Assumptions, Comment on a Model", "Assumptions, Comments", 1, (field_t const[]){
@@ -1419,7 +1421,10 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
             m2_clip_x(-1000, 1000);
         }
         else if(default_shown(f)) eq_put(x, y, OSF_MATH, fg, default_shown(f));
-        else if(solve_ph(f)) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, f->tag);      /* V1SOLVE */
+        else if(solve_ph(f)) {                      /* V1SOLVE */
+            char const *g = xs_field_tag(solve_t, (int)(f - form->f), ch[X_SOLVE]);     /* V110MATHS2 */
+            os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, g ? g : f->tag);
+        }
         else if(f->def == D_ALLX) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, "(empty: all real x)");      /* PFIX2 */
         else if(which == X_AREA && ch[X_AREA][3] == 1 && (i == 1 || i == 2)) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, "(empty: where they meet)");     /* NOV4FIX1 */
         else if(!f->optional) eq_put(x, y, OSF_MATH, fg, "?");

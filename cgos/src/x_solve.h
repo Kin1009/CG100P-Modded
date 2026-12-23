@@ -59,5 +59,6 @@ void xs_carry_clear(void);
 
 /* V1SOLVE2: field i's name where it depends on a choice (a differential equation's letters); NULL: its own */
 char const *xs_field_name(int t, int i, uint8_t const *ch);
+char const *xs_field_tag(int t, int i, uint8_t const *ch);      /* V110MATHS2: the same for its empty box */
 
 #endif

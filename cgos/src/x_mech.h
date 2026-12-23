@@ -35,7 +35,7 @@ static cx trd(int f, cx th)
     return nice(f == F_COS ? cos(d) : sin(d));
 }
 /* the CAS's fractions on a text row: (8)÷(5) as 1.6, (4u²)÷(g) as 4u²÷g */
-static void tidy_div(char *s)
+static void tidy_div(char *s, bool dec)
 {
     for(char *d = s; (d = strchr(d, '\xb9')) != NULL; d++) {
         if(d == s || d[-1] != ')' || d[1] != '(') continue;
@@ -52,7 +52,7 @@ static void tidy_div(char *s)
         char t[90], b[24];
         if(nl && nr) {
             double v = atof(l + 1) / atof(d + 2);
-            if(fabs(v * 1e4 - round(v * 1e4)) < 1e-9) num(v, 10, b, sizeof b);
+            if(dec && fabs(v * 1e4 - round(v * 1e4)) < 1e-9) num(v, 10, b, sizeof b);
             else {
                 int n1 = (int)(d - 1 - l - 1), n2 = (int)(r - d - 2);
                 if(n1 + n2 > 20) continue;
@@ -99,7 +99,7 @@ static char const *mt(cx v)
         cas_show_lower = low;
         m2_to_linear(e, o, sizeof b[0]);
         m2_free(e);
-        tidy_div(o);
+        tidy_div(o, true);
     }
     return o;
 }
@@ -183,8 +183,10 @@ static char const *mtyp(char const *s)
     static int k;
     k = (k + 1) & 7;
     int n = 0;
-    for(char const *p = s; *p && n < 60; p++) b[k][n++] = *p == '*' ? '\xa9' : *p == '-' ? '\x87' : *p == 'G' && (p[1] < 'a' || p[1] > 'z') ? 'g' : *p;
+    for(char const *p = s; *p && n < 60; p++) b[k][n++] = *p == '/' ? '\xb9' : *p == '*' ? '\xa9' : *p == '-' ? '\x87' : *p == 'G' && (p[1] < 'a' || p[1] > 'z') ? 'g' : *p;
     b[k][n] = 0;
+    tidy_div(b[k], false);
+    if(b[k][0] == '(' && b[k][n = (int)strlen(b[k]) - 1] == ')' && !strpbrk(b[k] + 1, "(+\x87")) { b[k][n] = 0; memmove(b[k], b[k] + 1, n); }   /* (543÷625) alone */
     return b[k];
 }
 
@@ -673,7 +675,7 @@ static bool t_moments(A, uint8_t const *ch)
                 bool rb = at[k] == RB;
                 cx w = rb ? sm(c_sub(f[LEN], v)) : v;
                 char nm[40];
-                snprintf(nm, sizeof nm, at[k] == W1 ? "Load 1 from left=" : at[k] == W2 ? "Load 2 from left=" : rb ? "Support 2 from right=" : "Support 1 from left=");
+                snprintf(nm, sizeof nm, at[k] == W1 ? "Load 1 at=" : at[k] == W2 ? "Load 2 at=" : rb ? "Support 2 from right=" : "Support 1 from left=");
                 sy("%s%s m", nm, mt(w));
                 mans(nm, w, "m");
                 F[k].d = v;
@@ -721,6 +723,7 @@ static bool t_suvat(A)
     int emp = 0;
     for(int i = 0; i < 5; i++) { f[i] = mfld(a, i, &ok); if(ok && f[i] && cas_has_letter(f[i])) let = true; if(!a[i][0]) emp++; }
     if(!ok) return false;
+    for(int i = 0; i < 5; i++) if(f[i] && (!c_free_of(f[i], S_X) || !c_free_of(f[i], 19))) return fail("Math ERROR", "It changes with t: use\nVariable Acceleration", i);
     if(!let) return t_mech(a, 0, map_suvat, 5);
     if(emp > 2) return fail("Missing Value", "Fill in three of them (at rest: 0; falling: a is g)", -1);
     static int const sy5[5] = { 18, 20, 21, 0, 19 };
@@ -942,7 +945,8 @@ static bool slope_letters(A, uint8_t const *ch)
     cx f[10];
     for(int i = 0; i < 10; i++) f[i] = mfld(a, i, &ok);
     if(!ok) return false;
-    cx g = f[G] ? f[G] : c_sym(GS), z = c_int(0), m = f[M] ? f[M] : f[W] ? c_div(f[W], g) : c_sym(12);
+    /* (g stays a letter with the others, as a "show that" has it: the form's own 9.8 is not what was typed) */
+    cx g = f[G] && cas_eval(f[G], NULL) != 9.8 ? f[G] : c_sym(GS), z = c_int(0), m = f[M] ? f[M] : f[W] ? c_div(f[W], g) : c_sym(12);
     bool flat = !f[T] || c_is(f[T], 0);
     cx s = f[T] ? trd(F_SIN, f[T]) : z, c = f[T] ? trd(F_COS, f[T]) : c_int(1), sb = f[B] ? trd(F_SIN, f[B]) : z, cb = f[B] ? trd(F_COS, f[B]) : c_int(1);
     int x = -1;

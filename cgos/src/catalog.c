@@ -1751,7 +1751,13 @@ static struct { char const *words, *not, *label; int8_t type; } const means[] = 
     { "chord", "sector arc gradient", 0, XS_CIRCLE },
     { "cuts axis", "area", 0, XS_CIRCLE },
     /* V110MATHS2: AQA 7357/2's own words */
+    { "stationary point", "implicit parametric tangent normal", 0, XS_STAT },
+    { "turning point", "", 0, XS_STAT },
+    { "identity", "matrix matrices", "Show That", 0 },
     { "contradiction", "", 0, XS_PROOF },
+    { "prove odd", "", 0, XS_PROOF },
+    { "prove even", "", 0, XS_PROOF },
+    { "prove multiple", "", 0, XS_PROOF },
     { "integer", "largest random", 0, XS_PROOF },
     { "given integral", "", 0, XS_INTGIVEN },
     { "trailer", "", 0, XS_CONNECT },
@@ -1759,6 +1765,16 @@ static struct { char const *words, *not, *label; int8_t type; } const means[] = 
     { "towed", "", 0, XS_CONNECT },
     { "caravan", "", 0, XS_CONNECT },
     { "tension", "slope beam rod plank", 0, XS_CONNECT },
+    { "pulley", "", 0, XS_CONNECT },
+    { "velocity time t", "graph", 0, XS_VARACC },
+    { "speed time t", "graph", 0, XS_VARACC },
+    { "terms t", "sequence", 0, XS_VARACC },
+    { "maximum speed", "ball projectile", 0, XS_VARACC },
+    { "greatest speed", "ball projectile", 0, XS_VARACC },
+    { "maximum velocity", "ball projectile", 0, XS_VARACC },
+    { "maximum v", "volume", 0, XS_VARACC },
+    { "acceleration displacement", "constant", 0, XS_VARACC },
+    { "distance run", "", 0, XS_VARACC },
     { "two forces", "", 0, XS_FMA },
     { "three forces", "", 0, XS_FMA },
     { "forces act", "slope rough friction", 0, XS_FMA },
@@ -1865,6 +1881,7 @@ static struct { char const *words, *not, *label; int8_t type; } const means[] = 
     { "explain", "", 0, XS_FSAY },
     { "comment", "", 0, XS_FSAY },
     { "bias", "", 0, XS_FSAY },
+    { "velocity", "graph vector vectors", 0, XS_SUVAT },     /* V110MATHS2: (not the graph's own form, unless the question says graph) */
 };
 /* V110FMPURE: the words that make a search a Further Maths one (each word of words in it, none of not) */
 static struct { char const *words, *not; } const further_words[] = {
@@ -2484,7 +2501,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_CORR] = "correlation coefficient pmcc hypothesis test critical value significance evidence",
     [XS_VARACC] = "variable acceleration velocity displacement time differentiate integrate particle moves moving straight rest distance",
     [XS_FMA] = "force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass bearing act acting parallel constant",
-    [XS_CONNECT] = "connected particles pulley string tow bar trailer tension car towing inextensible peg rope wire tractor caravan truck van lorry towed tows engine driving resistance breaks",
+    [XS_CONNECT] = "connected particles pulley string tow bar trailer tension car towing inextensible peg rope wire tractor caravan truck van lorry towed tows engine driving resistance breaks bucket buckets hung hanging",
     /* V110MATHS2 */
     [XS_VTGRAPH] = "velocity time graph speed displacement distance area trapezium gradient acceleration returns starting",
     [XS_FUNC] = "function functions domain range inverse composite one many f g gf fg",

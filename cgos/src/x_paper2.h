@@ -72,7 +72,7 @@ static bool t_vtgraph(A)
         if(n <= 5) { char nm[60]; snprintf(nm, sizeof nm, "%s-%ss: a=", gg(T[i]), gg(T[i + 1])); ans_num(nm, g, "m/s" SQ); }
         if(fabs(g) > fabs(big)) big = g;
     }
-    ans_num("Greatest size=", fabs(big), "m/s" SQ);
+    ans_num("Greatest=", fabs(big), "m/s" SQ);
     next_part();
     head("Displacement = area (below the axis: minus)");
     for(int i = 0; i + 1 < n; i++) {
@@ -532,7 +532,10 @@ static bool t_disc(A, uint8_t const *ch)
     head("Discriminant b" SQ "-4ac");
     fw(R0 " = 0", e);
     fw("a = " R0 ", b = " R1 ", c = " R2, c[2], c[1], c[0]);
-    fw("b" SQ " - 4ac = " R0 SQ " - 4" MTM R1 MTM R2, c[1], c[2], c[0]);
+    bool sb = mt(c[1])[0] == '\x87' || c_type(c[1]) == C_ADD || c_type(c[1]) == C_MUL, sc = mt(c[0])[0] == '\x87' || c_type(c[0]) == C_ADD, sa = mt(c[2])[0] == '\x87' || c_type(c[2]) == C_ADD;
+    char fm[60];
+    snprintf(fm, sizeof fm, "b" SQ " - 4ac = %s" SQ " - 4" MTM "%s" MTM "%s", sb ? "(" R0 ")" : R0, sa ? "(" R1 ")" : R1, sc ? "(" R2 ")" : R2);
+    fw(fm, c[1], c[2], c[0]);
     cx d = sm(cas_expand(c_sub(c_powi(c[1], 2), c_mul(c_int(4), c_mul(c[2], c[0])))));
     if(!d || cas_error) return fail("Math ERROR", NULL, 0);
     fw("= " R0, d);
@@ -792,6 +795,9 @@ static bool t_proof(A, uint8_t const *ch)
             char t[48];
             if(r) snprintf(t, sizeof t, "= %d(" R0 ") + %d", D, r); else snprintf(t, sizeof t, "= %d(" R0 ")", D);
             fw(t, in);
+            cx i2;
+            if(is == IS_MULT && !r && cases == 1 && split_by(in, 2, N, nl, &i2) == 1) sy("The bracket is odd, so it is not a multiple of %d", 2 * D);
+            cas_error = 0;
             if(r != want) {
                 sy("This is not %s%s: the statement is false in this case", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "");
                 an("Not true: %s", h);
@@ -890,6 +896,30 @@ static bool t_proof(A, uint8_t const *ch)
         }
         cas_error = 0;
     }
+    if(!frac && !con && c_type(tx) == C_ADD) {      /* 432y^2+162y^4: every term an even power, none below 0 (7357/2 Jun23 Q3) */
+        bool all = true, cst = false;
+        for(int i = 0; i < c_n(tx) && all; i++) {
+            cx w = c_arg(tx, i);
+            int nw = c_type(w) == C_MUL ? c_n(w) : 1;
+            if(c_type(w) == C_NUM) cst = true;
+            for(int j = 0; j < nw && all; j++) {
+                cx g = c_type(w) == C_MUL ? c_arg(w, j) : w;
+                int64_t p1;
+                all = c_type(g) == C_NUM ? c_float(g) > 0 : c_type(g) == C_POW && c_integer(c_arg(g, 1), &p1) && p1 > 0 && p1 % 2 == 0;
+            }
+        }
+        if(all && (cst || !strict)) {
+            head("Multiply out: only even powers are left");
+            cx ee = cas_expand(e);
+            fw(R0 " = " R1, e, ee);
+            fw(!up ? R1 " - (" R0 ") = " R2 : c_type(q) == C_NUM ? R0 " - " R1 " = " R2 : R0 " - (" R1 ") = " R2, up ? ee : e, q, tx);
+            sy("An even power is never negative, so every term is %s 0", GE);
+            snprintf(t, sizeof t, "Hence " R0 " %s " R1, ys[is]);
+            fw(t, e, q);
+            an("Proved");
+            return true;
+        }
+    }
     return fail("Math ERROR", "No proof found. Is it true? Do: counter example", DO);
 }
 
@@ -963,4 +993,219 @@ static bool t_assume(uint8_t const *ch)
     for(int i = 1; i < 7 && T[k][i]; i++) line(T[k][i], false);
     line("One mark each: give the one the question asks about", false);
     return true;
+}
+
+//--- Stationary Points: letters and conditions ----------------------------------------------------------------
+
+/* e=0, a line in its letters, as "5p-q=30": whole numbers, no common factor, the first letter + */
+static void rule_line(cx e, char const *l, bool ans)
+{
+    int L[3], n = letters_of(e, L, 3);
+    if(!n) return;
+    cx k0 = e;
+    for(int i = 0; i < n; i++) k0 = cas_subst(k0, L[i], c_int(0));
+    k0 = sm(k0);
+    int64_t g = 0, p, q;
+    bool whole = k0 && c_integer(k0, &p);
+    if(whole) g = llabs(p);
+    for(int i = 0; i < n && whole; i++) {
+        cx k = sm(cas_diff(e, L[i]));
+        if(!k || !c_integer(k, &q)) { whole = false; break; }
+        int64_t h = llabs(q);
+        while(h) { int64_t t = g % h; g = h; h = t; }
+    }
+    cas_error = 0;
+    cx lhs = c_sub(e, k0), rhs = c_neg(k0);
+    if(whole && g) {
+        if(cas_eval(cas_diff(e, L[0]), NULL) < 0) g = -g;
+        lhs = cas_expand(c_div(lhs, c_int(g))); rhs = sm(c_div(rhs, c_int(g)));
+    }
+    char f[40];
+    snprintf(f, sizeof f, "%s" R0 " = " R1, l);
+    fw(f, lhs, rhs);
+    if(ans) fa(plab(""), R0 " = " R1, lhs, rhs);
+}
+/* a root of a square: 36p^2 as 6p (both signs of it are used, so p's own sign does not matter); 0: not one */
+static cx half_root(cx d)
+{
+    d = cas_factor(d);
+    if(!d || cas_error) { cas_error = 0; return 0; }
+    cx r = c_int(1);
+    int n = c_type(d) == C_MUL ? c_n(d) : 1;
+    for(int i = 0; i < n; i++) {
+        cx w = c_type(d) == C_MUL ? c_arg(d, i) : d;
+        int64_t p, q;
+        if(c_type(w) == C_NUM) {
+            if(!c_rational(w, &p, &q) || p < 0) return 0;
+            double a = sqrt((double)p), b = sqrt((double)q);
+            if(a != floor(a) || b != floor(b)) return 0;
+            r = c_mul(r, c_rat((int64_t)a, (int64_t)b));
+        }
+        else if(c_type(w) == C_POW && c_integer(c_arg(w, 1), &p) && p % 2 == 0) r = c_mul(r, c_powi(c_arg(w, 0), (int)(p / 2)));
+        else return 0;
+    }
+    return cas_error ? (cas_error = 0, (cx)0) : r;
+}
+/* why dy/dx is never 0 (7357/2 Jun23 Q4c, 7356/2 Jun24 Q8) */
+static void none_why(char const *s)
+{
+    cx f = cas_parse(s), d = f && !cas_error ? cas_expand(cas_diff(f, S_X)) : 0;
+    if(!d || cas_error) { cas_error = 0; return; }
+    int n = c_type(d) == C_ADD ? c_n(d) : 1, up = 0, un = 0, sg = 0;
+    bool only = !isfinite(ev_at(f, S_X, -1.3, -1, 0)) && !isfinite(ev_at(f, S_X, -4.7, -1, 0));    /* x>0 only: a root or a log of x */
+    for(int i = 0; i < n; i++) {
+        cx t = n > 1 ? c_arg(d, i) : d;
+        double a1 = ev_at(t, S_X, 0.4, -1, 0), a2 = ev_at(t, S_X, 3.7, -1, 0), b1 = ev_at(t, S_X, -0.4, -1, 0), b2 = ev_at(t, S_X, -3.7, -1, 0);
+        int k = a1 > 0 && a2 > 0 ? 1 : a1 < 0 && a2 < 0 ? -1 : 0;
+        if(!i) sg = k;
+        if(k && k == sg) up++;
+        if((b1 > 0 && b2 > 0 && k == 1) || (b1 < 0 && b2 < 0 && k == -1)) un++;
+    }
+    cx c[3];
+    char const *sn = sg > 0 ? ">" : "<";
+    if(sg && up == n && only) sy("The curve has x>0 only, so %s of dy/dx is %s 0: dy/dx %s 0, never 0", n > 1 ? "each term" : "the value", sn, sn);
+    else if(sg && up == n && un == n) sy("Even powers of x are never negative, so each term is %s 0: dy/dx %s 0, never 0", sg > 0 ? GE : LE, sn);
+    else if(cas_poly(d, S_X, c, 2) == 2 && !cas_error) {
+        cx D = sm(c_sub(c_powi(c[1], 2), c_mul(c_int(4), c_mul(c[2], c[0]))));
+        if(D && isfinite(cas_eval(D, NULL)) && cas_eval(D, NULL) < 0) fw("b" SQ "-4ac = " R0 " < 0: dy/dx = 0 has no real roots", D);
+    }
+    cas_error = 0;
+}
+/* a curve with letters, no conditions: x^3+3px^2+q (7357/2 Jun19 Q7) */
+static bool stat_letters(cx f)
+{
+    cx d = cas_expand(cas_diff(f, S_X)), c[4], x[2];
+    int n = d && !cas_error ? cas_poly(d, S_X, c, 3) : -1, m = 0;
+    if(n < 1 || n > 2) { cas_error = 0; return false; }
+    if(n == 1) x[m++] = sm(c_neg(c_div(c[0], c[1])));
+    else if(c_is(sm(c[0]), 0)) { x[m++] = c_int(0); x[m++] = sm(c_neg(c_div(c[1], c[2]))); }
+    else {
+        cx h = half_root(cas_expand(c_sub(c_powi(c[1], 2), c_mul(c_int(4), c_mul(c[2], c[0])))));
+        if(!h) return false;
+        for(int i = 0; i < 2; i++) x[m++] = sm(cas_expand(c_div(i ? c_add(c_neg(c[1]), h) : c_sub(c_neg(c[1]), h), c_mul(c_int(2), c[2]))));
+    }
+    if(cas_error) { cas_error = 0; return false; }
+    head("Differentiate");
+    fw("dy/dx = " R0, d);
+    S->value(plab("dy/dx="), d);
+    next_part();
+    head("Stationary points: dy/dx=0");
+    cx w = cas_factor(d);
+    if(!w || cas_error) { cas_error = 0; w = d; }
+    fw(R0 " = 0", w);
+    cx y[2], d2 = cas_expand(cas_diff(d, S_X));
+    double sv[S_COUNT];
+    for(int i = 0; i < S_COUNT; i++) sv[i] = 1.3 + 0.1 * i;     /* letters: more than 0 */
+    for(int i = 0; i < m; i++) {
+        y[i] = sm(cas_expand(cas_subst(f, S_X, x[i])));
+        fw("x = " R0 ": y = " R1, x[i], y[i]);
+        if(c_is(x[i], 0)) line("x=0 is the y-axis: the curve crosses it there", false);
+        S->value(i ? "" : plab("Point "), c_list((cx[]){ x[i], y[i] }, 2));
+    }
+    next_part();
+    head("Nature: d" SQ "y/dx" SQ);
+    fw("d" SQ "y/dx" SQ " = " R0, d2);
+    for(int i = 0; i < m; i++) {
+        cx v = sm(cas_expand(cas_subst(d2, S_X, x[i])));
+        double k = v ? cas_eval(v, sv) : NAN;
+        bool num_ = v && isfinite(cas_eval(v, NULL));
+        char t[90];
+        snprintf(t, sizeof t, "x = " R0 ": " R1 " %s 0%s: %s", k > 0 ? ">" : "<", num_ ? "" : " (letters more than 0)", k > 0 ? "minimum" : "maximum");
+        fw(t, x[i], v);
+    }
+    /* a cubic meets y=0 three times: one turning point above, one below: the letter on its own in both */
+    cx p[4];
+    if(m == 2 && cas_poly(f, S_X, p, 3) == 3 && !cas_error) {
+        int L[4], nl = letters_of(f, L, 4), u = -1;
+        for(int i = 0; i < nl; i++) if(L[i] != S_X && c_is(sm(cas_diff(y[0], L[i])), 1) && c_is(sm(cas_diff(y[1], L[i])), 1)) u = L[i];
+        if(u >= 0 && !cas_error) {
+            int hi = cas_eval(y[0], sv) > cas_eval(y[1], sv) ? 0 : 1;
+            cx a = sm(c_neg(cas_subst(y[hi], u, c_int(0)))), b = sm(c_neg(cas_subst(y[1 - hi], u, c_int(0))));
+            next_part();
+            head("Three different real roots");
+            line("The maximum is above the x-axis, the minimum below it:", false);
+            fw(R0 " > 0 and " R1 " < 0", y[hi], y[1 - hi]);
+            char t[40];
+            snprintf(t, sizeof t, R0 " < %s < " R1, lname(u));
+            fw(t, a, b);
+            fa(plab(""), t, a, b);
+        }
+    }
+    cas_error = 0;
+    return true;
+}
+static bool t_statpts(A)
+{
+    enum { CV, PT, SX };
+    char (*b)[200] = NULL;
+    char const *q = a[CV];
+    bool ok = true;
+    if(!strncmp(q, "Y=", 2)) q += 2;
+    if(strchr(q, '=') || strchr(q, 'Y')) {      /* x and y mixed: the implicit curve's own way */
+        b = calloc(16, 200);
+        if(!b) return fail("Memory ERROR", NULL, -1);
+        strcpy(b[0], q);
+        ok = t_implicit((char const (*)[200])b, (uint8_t const[16]){ 0 });
+        free(b);
+        return ok;
+    }
+    cx f = parse(q, CV, &ok);
+    if(!ok) return false;
+    int L[4], nl = 0;
+    { int M[4], n = letters_of(f, M, 4); for(int i = 0; i < n; i++) if(M[i] != S_X && M[i] != 23) L[nl++] = M[i]; }
+    if(!a[PT][0] && !a[SX][0]) {
+        if(nl && stat_letters(f)) return true;
+        return t_stat(a);
+    }
+    /* the conditions: equations for the letters (7357/2 Jun25 Q7) */
+    if(!nl) return fail("Math ERROR", "No letter to find: leave these empty", a[PT][0] ? PT : SX);
+    cx E[3], P[2], d = cas_expand(cas_diff(f, S_X));
+    int ne = 0;
+    if(a[PT][0]) {
+        if(!pt_of(a[PT], P, PT)) return false;
+        head("The point is on the curve");
+        cx v = cas_expand(cas_subst(f, S_X, P[0]));
+        fw(R0 " = " R1, P[1], v);
+        E[ne] = cas_expand(c_sub(v, P[1]));
+        rule_line(E[ne++], "", true);
+        next_part();
+    }
+    if(a[SX][0]) {
+        cx x0 = parse(a[SX], SX, &ok);
+        if(!ok) return false;
+        head("Stationary there: dy/dx=0");
+        fw("dy/dx = " R0, d);
+        cx v = cas_expand(cas_subst(d, S_X, x0));
+        fw(R0 " = 0", v);
+        E[ne] = v;
+        rule_line(E[ne++], "", true);
+        next_part();
+    }
+    if(cas_error) return fail("Math ERROR", NULL, -1);
+    cx val[2] = { 0, 0 };
+    if(nl == 1) val[0] = mroot(c_free_of(E[0], L[0]) && ne > 1 ? E[1] : E[0], L[0]);
+    else if(nl == 2 && ne == 2 && !mpair(E[0], E[1], L, val)) val[0] = 0;
+    cas_error = 0;
+    if(!val[0]) { if(nl > ne) return true; return fail("Math ERROR", "No values of the letters fit", -1); }
+    head(nl == 2 ? "Solve them together" : "Solve");
+    for(int i = 0; i < nl; i++) {
+        char t[16];
+        snprintf(t, sizeof t, "%s = " R0, lname(L[i]));
+        fw(t, val[i]);
+        snprintf(t, sizeof t, "%s=", lname(L[i]));
+        S->value(plab(t), val[i]);
+        f = cas_subst(f, L[i], val[i]);
+    }
+    next_part();
+    /* then the curve's own points, with the values in */
+    b = calloc(4, 200);
+    expr_t *e = b ? m2_new(NULL, 0, false) : NULL;
+    if(!e) { free(b); return fail("Memory ERROR", NULL, -1); }
+    cas_show(sm(f), e);
+    m2_to_ascii(e, b[0], 200);
+    m2_free(e);
+    ok = t_stat((char const (*)[200])b);
+    free(b);
+    if(!ok) { cas_error = 0; e_title = NULL; ok = true; }       /* (the values are found: they stay) */
+    return ok;
 }
