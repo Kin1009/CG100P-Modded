@@ -1803,6 +1803,7 @@ static struct { char const *words, *not, *label; int8_t type; } const means[] = 
     { "three planes", "", 0, XS_FPLANES },
     { "commut", "", 0, XS_FMAT },
     { "unit square", "", 0, XS_FMAT },
+    { "hyperbolic", "integral integrate integrating volume mean", 0, XS_FHYP },
     { "mean value", "distribution normal binomial sample", 0, XS_FINT },
     { "root mean square", "", 0, XS_FINT },
     { "coupled", "", 0, XS_FSYS },
@@ -1845,11 +1846,20 @@ static bool has_words(char const *q, char const *words, char const *not)
     for(char const *p = not; next_word(&p, w); ) if(q_word(q, w)) return false;
     return true;
 }
+#define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_FHYP)
 /* V110FMPURE: without such a word the Further types come after the first three A-level rows */
 static void further_after(char const *q, uint16_t *found, int n)
 {
-    for(int k = 0; k < (int)(sizeof further_words / sizeof *further_words); k++) if(has_words(q, further_words[k].words, further_words[k].not)) return;
-    #define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_FHYP)
+    for(int k = 0; k < (int)(sizeof further_words / sizeof *further_words); k++) if(has_words(q, further_words[k].words, further_words[k].not)) {
+        for(int j = 1; j < n && strchr(q, ' '); j++) if(FURTHER(found[j]) && words_score(solve_score1, found[j] - SOLVE0, q) < MISS) {
+            uint16_t it = found[j];         /* a type with every word: before HOME's rows that have one ("invariant lines") */
+            if(FURTHER(found[0])) break;
+            memmove(found + 1, found, (size_t)j * sizeof *found);
+            found[0] = it;
+            break;
+        }
+        return;
+    }
     for(int at = 0; at < 3 && at < n; at++) {
         int j = at;
         while(j < n && FURTHER(found[j])) j++;
@@ -1858,7 +1868,6 @@ static void further_after(char const *q, uint16_t *found, int n)
         memmove(found + at + 1, found + at, (size_t)(j - at) * sizeof *found);
         found[at] = it;
     }
-    #undef FURTHER
 }
 static int means_first(char const *q, uint16_t *found, int n, bool home)
 {
