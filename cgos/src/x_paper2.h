@@ -741,10 +741,99 @@ static bool proof_std(int k, A)
     return true;
 }
 /* x is of the kind of number the Letters row says */
+static char proof_t[120];
 static bool is_a(int are, double x) { return are == 6 ? x > 0 : are == 5 ? isprime((int)x) : are == 1 || are == 2 ? fmod(fabs(x), 2) == (are == 1) : true; }
+/* EDXFIX2: v is (IS_EVEN, IS_ODD, IS_MULT of D) */
+static bool r_is(int is, int D, int r) { return is == IS_ODD ? r % 2 == 1 : r % (is == IS_EVEN ? 2 : D) == 0; }
+static char const *is_named(int is, int D, char *b, int size)
+{
+    if(is == IS_MULT) snprintf(b, size, "a multiple of %d", D); else snprintf(b, size, "%s", is_txt[is]);
+    return b;
+}
+/* EDXFIX2: "given e is (odd), show the letter is (even)", by contradiction: assume it is not, every such letter, and e is
+   never what was given (9MA0/01 Oct21 Q15ii: m^3+5 odd, m even). A case that is what was given: the statement is false */
+static bool proof_given(cx e, int s, int is, cx q, int want)
+{
+    int64_t Q = 0;
+    if(is > IS_MULT) return fail("Math ERROR", "Is: even, odd or a multiple of, for what is given", 1);
+    if((is == IS_MULT || want == IS_MULT) && (!q || !c_integer(q, &Q) || Q < 2 || Q > 12)) return fail(q ? "Range ERROR" : "Missing Value", "Number: a multiple of 2 to 12", 2);
+    int D = is == IS_MULT ? (int)Q : 2, M = want == IS_MULT ? (int)Q : 2, mod = D;
+    while(mod % M) mod += D;
+    if(mod > 12) return fail("Range ERROR", "Too many cases to write", 2);
+    char g[32], w[32], t[120];
+    char const *n = lname(s);
+    is_named(is, D, g, sizeof g); is_named(want, M, w, sizeof w);
+    bool any = false;                       /* what is given does happen for some letter */
+    for(int r = 0; r < 2 * mod && !any; r++) { double v = ev_at(e, s, r, -1, 0); any = isfinite(v) && rel_true(v, is, D); }
+    if(!any) { snprintf(t, sizeof t, "It is never %s:\ncheck the expression", g); static char ws[120]; strcpy(ws, t); return fail("Math ERROR", ws, 0); }
+    int P = 'P' - 'A' == s ? 'Q' - 'A' : 'P' - 'A', cases = 0, k = 0;
+    for(int r = 0; r < mod; r++) cases += !r_is(want, M, r);
+    head("Proof by contradiction");
+    snprintf(t, sizeof t, "Given: " R0 " is %s. To show: %s is %s", g, n, w); fw(t, e);
+    char const *opp = want == IS_EVEN ? "odd" : want == IS_ODD ? "even" : NULL;
+    if(opp) sy("Assume the opposite: %s is %s", n, opp); else sy("Assume the opposite: %s is not %s", n, w);
+    for(int r = 0; r < mod; r++) {
+        if(r_is(want, M, r)) continue;
+        char h[60];
+        if(r) snprintf(h, sizeof h, "%s=%d%s+%d", n, mod, lname(P), r); else snprintf(h, sizeof h, "%s=%d%s", n, mod, lname(P));
+        if(cases > 1) sy("Case %d: %s", ++k, h); else sy("So %s, %s a whole number", h, lname(P));
+        cx in, ge = cas_expand(cas_subst(e, s, c_add(c_mul(c_int(mod), c_sym(P)), c_int(r))));
+        if(!ge || cas_error) return fail("Math ERROR", NULL, 0);
+        fw(R0 " = " R1, e, ge);
+        int rr = split_by(ge, D, &P, 1, &in);
+        if(rr < 0) return fail("Math ERROR", "Whole numbers times powers of the letter only", 0);
+        if(rr) snprintf(t, sizeof t, "= %d(" R0 ") + %d", D, rr); else snprintf(t, sizeof t, "= %d(" R0 ")", D);
+        fw(t, in);
+        if(r_is(is, D, rr)) {
+            sy("This is %s, and %s=%d is not %s: what the question says is not always true", g, n, r, w);
+            an("False: try %s=%d", n, r);
+            return true;
+        }
+        if(is == IS_MULT) sy("So it is not %s", g); else sy("The bracket is whole, so it is %s, not %s", is_txt[!is], g);
+    }
+    snprintf(t, sizeof t, "%s: " R0 " is %s", cases > 1 ? "Every case contradicts what is given" : "This contradicts what is given", g); fw(t, e);
+    sy("So the assumption is wrong: %s is %s", n, w);
+    an("True: %s is %s", n, w);
+    return true;
+}
+/* EDXFIX2: a letter with an end ("n up to 4"): every case (9MA0/01 Oct21 Q15i) */
+static bool proof_cases(cx e, cx q, int const *L, int nl, int is, int are, A)
+{
+    double lo = 1, hi;
+    if(nl != 1) return fail("Math ERROR", "Letter from, to: one letter only", 0);
+    if(is > IS_MOST) return fail("Math ERROR", "Letter from, to: not for this Is:", 1);
+    if(!a[7][0]) return fail("Missing Value", "Letter to: the last number", 7);
+    if((a[6][0] && !value_of(a[6], &lo, 6, "A whole number")) || !value_of(a[7], &hi, 7, "A whole number")) return false;
+    if(lo != floor(lo) || hi != floor(hi) || hi < lo || hi - lo > 24 || fabs(lo) > 1e4) return fail("Range ERROR", "Whole numbers, at most 25 cases", 7);
+    static char const *const rel[] = { "", "", "", ">", GE, "<", LE };
+    char const *n = lname(L[0]);
+    double bad = NAN;
+    int k = 0;
+    head("Proof by exhaustion: every case");
+    for(double x = lo; x <= hi; x++) {
+        if(are && are != 6 && are != 7 && !is_a(are, x)) continue;
+        if(are == 6 && !(x > 0)) continue;
+        double v = ev_at(e, L[0], x, -1, 0), w = q ? ev_at(q, L[0], x, -1, 0) : 0;
+        if(!isfinite(v) || !isfinite(w)) return fail("Math ERROR", "No value in one of the cases", 0);
+        if(is <= IS_MULT && v != floor(v)) return fail("Math ERROR", "Whole numbers only", 0);
+        bool t = rel_true(v, is, w);
+        k++;
+        if(is >= IS_MORE) {
+            snprintf(proof_t, sizeof proof_t, "%s=%s: " R0 "=%s, " R1 "=%s", n, gg(x), g5(v), g5(w)); fw(proof_t, e, q);
+            sy("%s%s%s: %s", g5(v), rel[is], g5(w), t ? "true" : "false");
+        }
+        else sy("%s=%s: %s is %s%s%s", n, gg(x), gg(v), t ? "" : "not ", is_txt[is], is == IS_MULT ? mb(q) : "");
+        if(!t && isnan(bad)) bad = x;
+    }
+    if(!k) return fail("Range ERROR", "No such number from there to there", 6);
+    if(isfinite(bad)) { sy("It is false for %s=%s, so the statement is not true", n, gg(bad)); an("Not true: %s=%s", n, gg(bad)); return true; }
+    sy("It is true in every case, so it is true for %s=%s to %s", n, gg(lo), gg(hi));
+    an("Proved");
+    return true;
+}
 static bool t_proof(A, uint8_t const *ch)
 {
-    enum { EX, IS, NUM, ARE, DO, STD };
+    enum { EX, IS, NUM, ARE, DO, STD, FROM, TO };
     if(ch[STD]) return proof_std(ch[STD], a);
     if(!a[EX][0]) return fail("Missing Value", "Expression: e.g. n" SQ "+n, or choose a standard proof", EX);
     bool ok = true;
@@ -754,6 +843,9 @@ static bool t_proof(A, uint8_t const *ch)
     int nl = letters_of(e, L, 3);
     if(q) { int L2[3], n2 = letters_of(q, L2, 3); for(int i = 0; i < n2 && nl < 3; i++) { int j = 0; while(j < nl && L[j] != L2[i]) j++; if(j == nl) L[nl++] = L2[i]; } }
     if(!nl) return fail("Math ERROR", "Expression: with a letter in it (n, or a and b)", EX);
+    if(board()->edx && ch[DO] >= 3) return nl == 1 ? proof_given(e, L[0], is, q, ch[DO] == 3 ? IS_EVEN : ch[DO] == 4 ? IS_ODD : IS_MULT) : fail("Math ERROR", "Given it: one letter only", EX);
+    if(board()->edx && (a[FROM][0] || a[TO][0])) return proof_cases(e, q, L, nl, is, are, a);
+    bool contra = ch[DO] == 2;              /* EDXFIX2: its words are a contradiction's in the whole-number proofs too */
     if(are == 8 || are == 9) {              /* consecutive odd (even) numbers: the second is the first + 2, 2n+1 (2n) */
         if(nl < 2) return fail("Math ERROR", "Consecutive: two letters, e.g. a+b", EX);
         cx n1 = c_add(c_mul(c_int(2), c_sym('N' - 'A')), c_int(are == 8)), n2 = c_add(n1, c_int(2));
@@ -842,7 +934,8 @@ static bool t_proof(A, uint8_t const *ch)
         int D = (int)D64, want = is == IS_ODD ? 1 : 0;
         cx f = e;
         static char const new_[2] = { 'P', 'Q' };
-        head(is == IS_MULT ? "Write it as the number times an integer" : is == IS_ODD ? "Write it as 2" MTM "(integer)+1" : "Write it as 2" MTM "(integer)");
+        head(contra ? "Proof by contradiction" : is == IS_MULT ? "Write it as the number times an integer" : is == IS_ODD ? "Write it as 2" MTM "(integer)+1" : "Write it as 2" MTM "(integer)");
+        if(contra) sy("Assume it is not always %s%s", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "");
         int N[3], cases = 1, mod = are == 1 || are == 2 || are == 3 ? 2 : D;
         if(nl > 2) return fail("Math ERROR", "At most two letters", EX);
         if(are == 4) {                      /* consecutive: the second letter is the first + 1 */
@@ -858,6 +951,7 @@ static bool t_proof(A, uint8_t const *ch)
             if(want) snprintf(t, sizeof t, "= %d(" R0 ") + 1", D); else snprintf(t, sizeof t, "= %d(" R0 ")", D);
             fw(t, in);
             sy("The bracket is an integer, so it is %s%s", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "");
+            if(contra) line("This contradicts the assumption, so the statement is true", false);
             an("Proved");
             return true;
         }
@@ -887,6 +981,13 @@ static bool t_proof(A, uint8_t const *ch)
             cx i2;
             if(is == IS_MULT && !r && cases == 1 && split_by(in, 2, N, nl, &i2) == 1) sy("The bracket is odd, so it is not a multiple of %d", 2 * D);
             cas_error = 0;
+            if(r != want && contra) {       /* EDXFIX2: "the statement is false" was read as the question's */
+                sy("This is not %s%s", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "");
+                sy("So it is not always %s%s: it depends on %s", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "", lname(L[0]));
+                line(board()->edx ? "If the question GIVES this as a fact and asks about the letter, choose Do: Given it" : "If the question GIVES this as a fact, this case can't happen: it is the contradiction", false);
+                an("It depends on %s", lname(L[0]));
+                return true;
+            }
             if(r != want) {
                 sy("This is not %s%s: the statement is false in this case", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "");
                 an("Not true: %s", h);
@@ -894,6 +995,7 @@ static bool t_proof(A, uint8_t const *ch)
             }
         }
         sy("The brackets are integers, so it is always %s%s", is == IS_MULT ? "a multiple of " : is_txt[is], is == IS_MULT ? mt(q) : "");
+        if(contra) line("This contradicts the assumption, so the statement is true", false);
         an("Proved");
         return true;
     }

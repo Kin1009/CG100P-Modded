@@ -8,6 +8,7 @@
 #include <string.h>
 #include <math.h>
 #include <stdlib.h>
+#include <ctype.h>
 #include <stdio.h>
 #include "binomtest.h"
 #include "giac_fb.h"
@@ -999,6 +1000,73 @@ static bool letter_stops(cx a, int v, int *code)
     return false;
 }
 
+/* does the line divide by a letter, or take a root, a logarithm or a tan of one: some values have no answer there */
+static bool gaps_in(char const *p)
+{
+    static char const *const fn[] = { "sqrt(", "ln(", "log", "tan(", "sec(", "cosec(", "cot(", "/", "^(" };
+    for(; *p; p++) for(unsigned i = 0; i < sizeof fn / sizeof *fn; i++) {
+        size_t n = strlen(fn[i]);
+        if(strncmp(p, fn[i], n)) continue;
+        bool up = i == 8, neg = false, letter = false;
+        char const *q = p + n;
+        int d = i < 7 && i != 2 ? 1 : up ? 1 : 0;
+        for(bool any = false; *q; q++) {
+            if(*q == '(') d++;
+            else if(*q == ')' && --d <= 0) break;
+            else if(!d && any && !isalnum((unsigned char)*q) && *q != '.') break;
+            if(*q == '-' || *q == '/') neg = true;
+            if(isalpha((unsigned char)*q) || (uint8_t)*q > 127) letter = true;
+            any = true;
+        }
+        if(up ? neg && !letter : letter) return true;
+    }
+    return false;
+}
+/* an equation, or an inequality (all), that every value fits: the answer in words */
+static bool said_always(expr_t *out, int *code, char const *line, int v, bool proved)
+{
+    char t[32], l[3] = { (char)('A' + v), 0, 0 };
+    if(v == S_X) l[0] = '\x90';
+    if(v == S_THETA) { l[0] = '\xe6'; l[1] = '\x47'; }
+    if(v == S_R) l[0] = 'r';
+    if(v == S_N) l[0] = 'n';
+    snprintf(t, sizeof t, "True for every %s", l);
+    if(!proved) cas_work("Equal at every value tried (not proved by algebra)", 0);
+    if(gaps_in(line)) {
+        snprintf(cas_note, sizeof cas_note, "Where both sides have a value");
+        cas_work("Every value that both sides have an answer for", 0);
+    }
+    cursor_t c = { out, 0 };
+    m2_insert_string(&c, t);
+    *code = EV_OK;
+    return true;
+}
+/* both sides the same whatever v is, or v gone from it: said, and done */
+static bool equal_sides(cx a, int v, char const *line, expr_t *out, int *code)
+{
+    bool rel = c_type(a) == C_REL;
+    if(rel && c_kind(a) != R_EQ) return false;
+    cx l = rel ? c_arg(a, 0) : a, r = rel ? c_arg(a, 1) : c_int(0);
+    int e0 = cas_error, k = cas_always(l, r, v);
+    if(k == 1 || k == 2) {
+        cx one = k == 1 && !gaps_in(line) ? cas_expand(l) : 0, two = one ? cas_expand(r) : 0;
+        if(two && c_type(two) == C_NUM) one = two;          /* sin²x+cos²x=1: both are 1 */
+        if(cas_error) { cas_error = e0; one = 0; }
+        if(one && rel) cas_work("Both sides are", one);
+        return said_always(out, code, line, v, k == 1);
+    }
+    if(k == 3) { *code = EV_MATH; ev_reason = "True for a range of x, not for\nevery x: draw both sides"; return true; }
+    cx d = cas_expand(c_sub(l, r));
+    if(cas_error) { cas_error = e0; return false; }
+    if(!c_free_of(a, v) && c_free_of(d, v) && unknowns(d)) {        /* 2x+A = 2x+B */
+        cas_work("The letter cancels out. Left with", c_rel(R_EQ, d, c_int(0)));
+        *code = EV_MATH;
+        ev_reason = "The unknown cancels out: this is\nonly about the other letters";
+        return true;
+    }
+    return false;
+}
+
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
     work_posfirst = !strncmp(ascii, "showthat(", 9);
@@ -1101,6 +1169,22 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_SOLVE: {
             int v = arg_symbol(&s, cas_main_symbol(a));
+            if(!cas_error && !unknowns(a) && (c_type(a) == C_REL || c_is(a, 0))) {      /* 0x = 0, x-x, 1 < 3: no letter left */
+                char const *q = strchr(ascii, '(');
+                int w = v >= 0 ? v : strchr(q, 'x') ? S_X : -1, k = c_type(a) == C_REL ? c_kind(a) : R_EQ;
+                for(; w < 0 && *q; q++) if(*q >= 'A' && *q <= 'Z' && !isalnum((unsigned char)q[1]) && !isalnum((unsigned char)q[-1])) w = *q - 'A';
+                double d = c_type(a) == C_REL ? cas_eval(c_arg(a, 0), NULL) - cas_eval(c_arg(a, 1), NULL) : 0;
+                if(isfinite(d)) {
+                    if(fabs(d) < 1e-12) d = 0;
+                    bool so = k == R_EQ ? d == 0 : k == R_LT ? d < 0 : k == R_GT ? d > 0 : k == R_LE ? d <= 0 : k == R_GE ? d >= 0 : d != 0;
+                    if(so && w >= 0) return said_always(out, code, ascii, w, true);
+                    cursor_t c = { out, 0 };
+                    m2_insert_string(&c, so ? "Always True" : "No Solution");
+                    *code = EV_OK;
+                    return true;
+                }
+            }
+            if(v >= 0 && !cas_error && equal_sides(a, v, ascii + 6, out, code)) return true;
             if(v >= 0 && c_type(a) == C_REL && c_kind(a) != R_EQ) {
                 /* an inequality: the pieces where it holds */
                 bool all = false;
@@ -1115,6 +1199,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 if(all || c_n(r) == 0) {
                     cursor_t c = { out, 0 };
                     m2_insert_string(&c, all ? "All Real Numbers" : "No Solution");
+                    if(all && gaps_in(ascii + 6)) snprintf(cas_note, sizeof cas_note, "Where both sides have a value");
                     *code = EV_OK;
                     return true;
                 }
@@ -1233,6 +1318,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 if(r && !cas_error) { r = cas_simplify(r); cas_work(i == 1 ? "Differentiate again: d\xe5\xc2y/dx\xe5\xc2=" : "Differentiate again:", r); }
             }
             if(r && !cas_error && c_type(a) != C_ADD) r = cas_exp_collect(cas_top_common(cas_one_fraction(r), v));     /* CQ1: a quotient's answer as one fraction; WA1: its top factorised */
+            if(r && !cas_error && v >= 0 && cas_edx && cas_edx() && c_type(a) != C_ADD) r = cas_root_cancel(r, v);     /* EDXFIX2 */
             if(r && !cas_error && v >= 0) r = cas_log_tidy(r, v);     /* V110FMPURE: 10-10 ln(200/(200-x)), not over (200-x)^2 */
             break; }
         case OP_SMALLANGLE: {
@@ -1563,7 +1649,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                             : op == OP_VPLANE ? "vplane(P, Q, R)" : "vdist(point, line point, line direction)";
             if(ne != need) { *code = EV_MATH; ev_reason = use; return true; }
             int kind = 0;
-            if(op == OP_VANGLE) r = cas_vangle(a, e[0]);
+            if(op == OP_VANGLE) {
+                r = cas_vangle(a, e[0]);
+                if(r && cas_vangle_other > 0) snprintf(cas_note, sizeof cas_note, "If a=AB, b=BC: angle ABC=%.2f\x9c", cas_vangle_other);
+            }
             if(op == OP_VMEET) r = cas_vmeet(a, e[0], e[1], e[2], &kind);
             if(op == OP_VPLANE) r = cas_vplane(a, e[0], e[1]);
             if(op == OP_VDIST) r = cas_vdist(a, e[0], e[1]);
@@ -2018,6 +2107,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 ev_reason = why;
                 return true;
             }
+            if(equal_sides(a, v, ascii + 10, out, code)) return true;
             r = cas_trigsolve(a, v, lo, hi, half);
             if(r && !cas_error && c_n(r) == 0) {
                 if(letter_stops(a, v, code)) return true;       /* (sin x = K has roots, for some K) */
