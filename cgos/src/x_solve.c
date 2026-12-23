@@ -1639,7 +1639,7 @@ known:;
         head(ch[4] ? "x with P(X>x) given" : "x with P(X<x) given");
         if(ch[4]) { snprintf(t, sizeof t, "P(X>x)=%s, so P(X<x)=%s", ps, pls); line(t, false); }
         snprintf(t, sizeof t, "Inverse normal: P(Z<z)=%s, z=%s", pls, zs); line(t, false);
-        snprintf(t, sizeof t, "x=" MU "+z" SIG "=%s+%s" "\xa9" "%s=%s", A1, zs, B1, xs); line(t, false);
+        snprintf(t, sizeof t, "x=" MU "+z" SIG "=%s%s%s" "\xa9" "%s=%s", A1, *zs == '-' || *zs == '\x87' ? "" : "+", zs, B1, xs); line(t, false);
         dec_answer(lab("x="), "x=", x);
         any = true;
     }

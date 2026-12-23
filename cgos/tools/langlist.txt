@@ -962,7 +962,6 @@ help	wraps	687	x_eqx.c:716	1st, 2nd, 3rd: in the order of\nthe letters (two sets
 help	wraps	748	x_eqx.c:723	Outside, Total: one is enough\n(Each region: one region may\nbe left empty, it is found)
 help	wraps	606	x_eqx.c:726	Data: the values, commas\nbetween; or below, what the\nquestion gives
 help	wraps	652	x_eqx.c:741	Formula: as printed, with its\nconstant's letter, e.g.\n=20(11-10e^(-kt))
-help	wraps	522	x_eqx.c:744	2nd fact: only with two letters\nto find (the start is time 0)
 help	wraps	632	x_eqx.c:748	Within: the time until it is this\nclose to its limit (maximum or\nminimum)
 help	wraps	580	x_eqx.c:797	r: in  (SHIFT 2), e.g.\n1+cos ; or the equation in\nx and Y as printed
 help	wraps	701	x_eqx.c:870	Data: the values, commas\nbetween: 1.2,3.4 (or fill in\nwhat the question gives)
@@ -3015,7 +3014,7 @@ row	250	71	x_eqx.c:128	Point A=
 row	250	175	x_eqx.c:128	Point A: typed (x,y),
 row	250	71	x_eqx.c:129	Point B=
 row	250	199	x_eqx.c:129	Point B: a second point
-row	250	119	x_eqx.c:129 x_eqx.c:131 x_eqx.c:429 +40	(empty: none)
+row	250	119	x_eqx.c:129 x_eqx.c:131 x_eqx.c:429 +36	(empty: none)
 row	250	64	x_eqx.c:130	Line 1=
 row	250	470	x_eqx.c:130	Line 1: typed as printed,\ne.g. 5x+3y=15 (y: ALPHA -)
 row	250	64	x_eqx.c:131	Line 2=
@@ -3362,8 +3361,8 @@ row	250	235	x_eqx.c:472	\xe6Q: the standard deviation
 row	250	155	x_eqx.c:475	n: the sample size
 row	250	116	x_eqx.c:476	Sample mean=
 row	250	117	x_eqx.c:476	(or the total)
-row	250	135	x_eqx.c:477	Sample's total=
-row	250	512	x_eqx.c:477	Sample's total: when the question\ngives that, not the mean
+row	250	119	x_eqx.c:477	Sample total=
+row	250	496	x_eqx.c:477	Sample total: when the question\ngives that, not the mean
 row	250	114	x_eqx.c:477	(or the mean)
 row	250	210	x_eqx.c:478	Conditional Probability
 row	250	129	x_eqx.c:478	Two Events A, B
@@ -3375,9 +3374,8 @@ row	250	117	x_eqx.c:485 x_solve.c:1445 x_solve.c:1447 +1	Independent:
 row	250	230	x_eqx.c:485	Independent: Yes when the
 row	250	218	x_eqx.c:485	question says A and B are
 row	250	81	x_eqx.c:485	Not given
-row	250	164	x_eqx.c:486	Neither, P(A'\xe6\xc4B')=
-row	250	202	x_eqx.c:486	Neither: not A and not B
-row	250	85	x_eqx.c:486 x_eqx.c:487	(if given)
+row	250	216	x_eqx.c:486	P(A'\xe6\xc4B'): neither A nor B
+row	250	85	x_eqx.c:486 x_eqx.c:487 x_eqx.c:744	(if given)
 row	250	239	x_eqx.c:487	P(B)P(A): 2 when P(B)=2P(A)
 row	250	174	x_eqx.c:488 x_eqx.c:488 x_formula.c:4957	Normal Distribution
 row	250	76	x_eqx.c:489	Mean \xe6K=
@@ -3658,7 +3656,8 @@ row	250	181	x_eqx.c:740	Model: Formula Given
 row	250	99	x_eqx.c:742	Fact: time=
 row	250	488	x_eqx.c:742	Fact: a time and the value then,\nto find the constant (k)
 row	250	100	x_eqx.c:743 x_eqx.c:745	value then=
-row	250	135	x_eqx.c:744	2nd fact: time=
+row	250	115	x_eqx.c:744	Fact 2: time=
+row	250	502	x_eqx.c:744	Fact 2: only with two letters\nto find (the start is time 0)
 row	250	123	x_eqx.c:746	Value at time=
 row	250	133	x_eqx.c:747	Time for value=
 row	250	67	x_eqx.c:748	Within=
