@@ -17,6 +17,7 @@
 #define cas_ready xsi_cas_ready
 #define parse xsi_parse
 #define value_of xsi_value_of
+#define parse_num xsi_parse_num
 #define fmt_acc xsi_fmt_acc
 #define plab xsi_plab
 #define next_part xsi_next_part
@@ -47,6 +48,7 @@ void num(double v, int sig, char *out, int size);
 bool cas_ready(void);
 cx parse(char const *s, int f, bool *ok);
 bool value_of(char const *s, double *v, int f, char const *what);
+cx parse_num(char const *s, int f, bool *ok);          /* a number field, exact; a letter as value_of() takes it */
 void fmt_acc(double v, char *out, int size);            /* to the form's Accuracy: */
 void next_part(void);
 void ans_num(char const *name, double v, char const *unit);
