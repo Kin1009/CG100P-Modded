@@ -37,6 +37,28 @@ P('5(1/2)^n cos(360n), n from 0: 10', GEO + '5 LPAR FRAC 1 DOWN 2 RIGHT RPAR POW
 P('(1/2)^n cos(90n) is still not one', geo(1, 2, 'COS n:90 ' + N + 'RPAR EXE 1').split(' *')[0].replace('NEXTTAB', '* NEXTTAB'), ['Not geometric'])
 P('180n in Radian: says what to set', geo(3, 4, 'COS n:180 ' + N + 'RPAR EXE 2').split(' *')[0].replace('NEXTTAB', '* NEXTTAB'), ['Angle is Radian'], deg=False)
 P('Q9 on AQA', geo(3, 4, 'COS n:180 ' + N + 'RPAR EXE 2'), ['(9)/(28)'], ['Not geometric'], board='0')
+#--- its n with a negative ratio, and what the equations alone let through (seriestest.py has the numbers) --
+S = 'HOME CATALOG w:geometric_sequence EXE DOWN DOWN '
+def row(name, ks, want, no=(), work=False, board='0'): P(name, S + ks + ' EXE ' + ('NEXTTAB * TOOLS EXE PGDOWN PGDOWN' if work else '* NEXTTAB'), want, no, board)
+HALF = 'FRAC MINUS 1 DOWN 2 RIGHT EXE '
+row('a=r=-1/2, term 0.0625: n=4', HALF + HALF + 'DOWN n:0.0625', ['The sizes: ', 'n = 4', 'is negative'], ['No Solution'], True)
+row('the same on Edexcel', HALF + HALF + 'DOWN n:0.0625', ['is negative', 'n = 4'], ['No Solution'], True, '1')
+row('a=6, r=-0.5, sum 3.75: n=4', '6 EXE n:-0.5 EXE DOWN DOWN n:3.75', ['is positive', '4 fits', '-0.75'], ['No Solution'], True)
+row('a=3, r=-2, term 50: between terms 5 and 6', '3 EXE n:-2 EXE DOWN n:50', ['No Solution', 'Term 5=48, term 6=-96'])
+row('a=3, r=-2, term -48: the sign', '3 EXE n:-2 EXE DOWN n:-48', ['No Solution', 'Term 5=48, not -48'])
+row('a=6, r=-0.5, sum 5: between sums 2 and 3', '6 EXE n:-0.5 EXE DOWN DOWN 5', ['No Solution', 'Sum 2=3, sum 3=4.5'])
+row('a=6, r=-0.5, sum 4: never reached', '6 EXE n:-0.5 EXE DOWN DOWN 4', ['No Solution', 'The sums tend to 4'])
+row('r=-1, term -3: every even n', '3 EXE n:-1 EXE DOWN n:-3', ['Infinitely Many Solutions', 'Every even n fits', 'terms 3, -3, 3'], ['No Solution'])
+row('r=-1, sum 3: every odd n', '3 EXE n:-1 EXE DOWN DOWN 3', ['Infinitely Many Solutions', 'Every odd n fits'], ['No Solution'])
+row('r=-1, term 4: none', '3 EXE n:-1 EXE DOWN 4', ['No Solution', 'terms 3, -3, 3'])
+row('r=1, sum 42: n=7', '6 EXE 1 EXE DOWN DOWN n:42', ['na = 42', 'n = 7', 'so it diverges'], ['No Solution'], True)
+row('r=0, term 0: every n from 2', '3 EXE 0 EXE DOWN 0', ['Every n from 2 fits'])
+row('a, n, sum: no false r=1', '6 EXE DOWN 4 EXE DOWN n:3.75', ['-0.5'], ['Solution 1 / 2'])
+row('n=3, term 3, sum 9: r=1 as well', 'DOWN DOWN 3 EXE 3 EXE 9', ['Solution 1 / 2', '-0.5', '12'])
+row('a=3, sum to infinity 1: r=-2, none', '3 EXE DOWN DOWN DOWN DOWN 1', ['No Solution', '=-2', 'needs -1<r<1'])
+row('r=2 with a sum to infinity: none', 'DOWN 2 EXE DOWN DOWN DOWN 5', ['No Solution', 'no sum to infinity'])
+row('n=4, term -1/9, sum to infinity 2.25: a=3', 'DOWN DOWN 4 EXE FRAC MINUS 1 DOWN 9 RIGHT EXE DOWN n:2.25', ['-0.33333', 'a = 3'], ['1.0434'], True)
+row('fractions: n=5, not 5ln(2/3)/(ln2-ln3)', '3 EXE FRAC 2 DOWN 3 RIGHT EXE DOWN FRAC n:16 DOWN n:27 RIGHT', ['(211)/(27)', '5'], ['ln('])
 
 #--- a number times the rate (Q14b, c) ----------------------------------------------------------------
 D = 'Differential Equation', 'differential eq'

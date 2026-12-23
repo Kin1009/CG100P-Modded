@@ -64,8 +64,7 @@ takes letters, so the checks that it refuses them are gone.
 - Not measured: speed on the calculator.
 - The sum template with + on still takes x in radians, as main does on purpose (0f41e097): under Deg, Q9 typed there gives 0.0378 with
   "Calculus: x in radians". The Geometric Series form gives 9/28. A change to it was taken out of this branch.
-- Geometric Series with a negative ratio typed, looking for n: "No Solution" though a term fits (a=r=-1/2, term 0.0625 is n=4).
-  Older than this branch.
+- Geometric Series: r=1 with n and the sum only (a unknown) says "Not enough values", though a = sum/n.
 
 ## Joined with edx-fix2
 
@@ -76,3 +75,20 @@ table only, with cases in edxsearch_words.txt; "n up to" alone is too general an
 Joined: CGOS.g3a 3,382,152 bytes (815472da built here: 3,336,880; limit 3,584,000), fixed memory +2,352 bytes over it. 53 suites near
 the changes: none worse than main. The lost parts of 9MA0/01 give the same answers and lines as on edx-fix2 (99 of 100, 10(b) lists
 0 and 180 too), and those of 9MA0/02 all give the lines the scheme asks for. Not blind.
+
+## Geometric Series against plain Python
+
+tests/seriestest.py finds each of a, r, n, term, sum and sum to infinity from the others on the simulator and checks every value shown:
+371 fixed cases (287 geometric, 84 arithmetic), 5 seconds; `-s seed` makes about 290 more by chance (25 seeds run). Arithmetic
+Series had no wrong answer. Geometric Series did (AQA and Edexcel alike: these are the AQA screens that change):
+
+- n with a negative ratio: "No Solution", or n=? when typed as fractions. Now n by logs of the sizes, then the sign. No whole n:
+  "No Solution" with the terms (sums) each side of it in size, or the term's own sign. r=-1, r=0, a=0: which n fit, or none.
+- r=1: n=? or "No Solution". Now the sum is na.
+- r from a (or the term), n and the sum: r=1 was listed though it does not fit, with a sum to infinity of 1x10^10; r=1.08 was lost beside
+  it; and where r=1 does fit it was left out.
+- Sum to infinity given with |r|>=1 (a=3, S=1 gave r=-2), or shown for r=-1: now "No Solution", "it diverges".
+- n and the sum to infinity with a term: r=1.04 for -1/3. Now every r between -1 and 1.
+- Fractions, r>0, a whole n: 5ln(2/3)/(ln(2)-ln(3)) is now 5, and its Working has the log lines.
+
+CGOS.g3a 3,397,132 bytes; fixed memory +4,016 bytes over 815472da.
