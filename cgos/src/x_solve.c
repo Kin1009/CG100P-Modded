@@ -437,7 +437,7 @@ static bool tangent_at_gradient(A, cx F, cx D)
 static bool t_tangent(A)
 {
     char c[300], d[300];
-    if(!a[1][0] && !a[2][0]) return fail("Missing Value", "Fill in At x=, or the gradient", 1);
+    if(!a[1][0] && !a[2][0] && !a[3][0]) return fail("Missing Value", "Fill in At x=, or the gradient", 1);
     snprintf(c, sizeof c, "diff(%s)", a[0]);
     if(!cmd(c, 0)) return false;
     head("Differentiate");
@@ -450,8 +450,43 @@ static bool t_tangent(A)
     bool ok = true;
     cx F = parse(a[0], 0, &ok), D = parse(d, 0, &ok);
     if(!ok) return false;
-    if(!a[1][0]) return tangent_at_gradient(a, F, D);
-    cx X0 = parse(a[1], 1, &ok);
+    if(!a[1][0] && a[2][0]) return tangent_at_gradient(a, F, D);
+    cx X0 = 0;
+    if(!a[1][0]) {                          /* V200AQAMATHS: "the gradient at the point where y=10" (7357/3 Jun23 Q5) */
+        cx Y0 = parse(a[3], 3, &ok), v[6];
+        double x[6];
+        if(!ok) return false;
+        cx z = cas_solve(c_rel(R_EQ, F, Y0), S_X);
+        cas_work_reset();
+        int n = cas_error ? 0 : real_roots(z, x, v, 6);
+        cas_error = 0;
+        if(!n) return fail("No Solution", "The curve never has this y", 3);
+        head("Where y is the value given");
+        cas_work_text("", "\x06" "0 = \x06" "1", (cx[]){ F, Y0 }, 2);
+        for(int i = 0; i < n; i++) cas_work_text(i ? "or" : "So", "x = \x06" "0", &v[i], 1);
+        if(n > 1) {                         /* more than one point: each one's gradient and tangent */
+            take();
+            for(int i = 0; i < n; i++) {
+                cx m = cas_simplify(cas_subst(D, S_X, v[i])), ln[4];
+                if(cas_error || !isfinite(cas_eval(m, NULL))) { cas_error = 0; continue; }
+                char t[40];
+                cas_work_text("When x =", "\x06" "0: dy/dx = \x06" "1 = \x06" "2", (cx[]){ v[i], cas_subst_raw(D, S_X, v[i]), m }, 3);
+                if(cas_tangent_lines(m, v[i], Y0, ln) < 1 || cas_error) { cas_error = 0; continue; }
+                cas_work("", ln[0]);
+                take();
+                S->value(i ? "Point " : lab("Point "), c_list((cx[]){ v[i], Y0 }, 2));
+                snprintf(t, sizeof t, "Gradient=");
+                S->value(t, m);
+                value0("Tangent: ", c_is(m, 0) ? ln[0] : ln[1]);
+            }
+            return true;
+        }
+        X0 = v[0];
+        take();
+        S->value(lab("x="), X0);
+        part++;
+    }
+    else X0 = parse(a[1], 1, &ok);
     if(!ok) return false;
     cx m = cas_simplify(cas_subst(D, S_X, X0)), y = cas_simplify(cas_subst(F, S_X, X0));
     double mv = cas_eval(m, NULL), yv = cas_eval(y, NULL);
@@ -928,7 +963,11 @@ static int rest_sign(double f0, double n, double k, int m, int terms, double lo,
 static bool t_binom(A)
 {
     double n = 4;
-    if(a[1][0] && !value_of(a[1], &n, 1, "Terms: a whole number")) return false;
+    /* V200AQAMATHS: "up to and including the term in x^2": x^2 typed as the question has it (2 typed for it gave two terms) */
+    int upto = 0;
+    if(a[1][0] == 'x' || a[1][0] == 'X') upto = !a[1][1] ? 1 : a[1][1] == '^' ? atoi(a[1] + 2 + (a[1][2] == '(')) : 0;
+    if(upto) n = upto + 1;
+    else if(a[1][0] && !value_of(a[1], &n, 1, "Terms: a number, or up to: x" SQ)) return false;
     if(!(n >= 1 && n <= 12 && n == floor(n))) return fail("Range ERROR", "Terms: a whole number 1 to 12", 1);
     if(!a[3][0] != !a[4][0]) return fail("Missing Value", "Fill in both limits, or neither", a[3][0] ? 4 : 3);
     char c[500], ex[400];
@@ -946,6 +985,7 @@ static bool t_binom(A)
         cx U = c_sym(20), g = ok ? cas_simplify(cas_subst(f, S_X, m > 1 ? c_pow(U, c_div(c_int(1), c_int(m))) : U)) : 0;
         if(!ok || cas_error || (m > 1 && !one_bracket(g, 20, &f0, &nn, &k))) { cas_error = 0; m = 1; }
         else if(one_bracket(g, 20, &f0, &nn, &k)) { F0 = cas_eval(f0, NULL); N = cas_eval(nn, NULL); K = cas_eval(k, NULL); }
+        if(m > 1 && upto) n = upto / m + 1;
         if(m > 1) {
             bool minus = K < 0;
             cx xm = c_powi(c_sym(S_X), m), ux = minus ? c_neg(xm) : xm;
@@ -2066,6 +2106,15 @@ static void acc_line(char const *name, double v, char const *unit)
 static struct { char key[12]; expr_t *e; } cy[NCARRY];
 static int ncy;
 void xs_carry_clear(void) { for(int i = 0; i < ncy; i++) m2_free(cy[i].e); ncy = 0; }
+/* V200AQAMATHS: HOME: only the curve goes on to the next part's type (parts (b) and (c) are found from HOME, and the curve is
+   the longest thing to type). Not the numbers: an old one in an empty field would be read as given. false: there is none */
+bool xs_carry_curve(void)
+{
+    int k = 0;
+    for(int i = 0; i < ncy; i++) if(strcmp(cy[i].key, "curve")) m2_free(cy[i].e); else cy[k++] = cy[i];
+    ncy = k;
+    return k > 0;
+}
 static int carry_at(char const *key) { for(int i = 0; i < ncy; i++) if(!strcmp(cy[i].key, key)) return i; return -1; }
 static void carry_e(char const *key, expr_t *e, bool given)      /* (takes e) */
 {
@@ -2107,6 +2156,8 @@ char const *xs_carry_key(int t, char const *name)
     switch(t) {
     case XS_STAT: case XS_TANGENT: case XS_AREA:
         return !strcmp(name, "Curve y=") ? "curve" : !strcmp(name, "Line y=") ? "line" : NULL;
+    case XS_CHORD: case XS_ROOT: case XS_PARTS: case XS_SUBST: case XS_FUNC: case XS_FACTOR:       /* V200AQAMATHS */
+        return !strcmp(name, "Curve y=") || !strcmp(name, "f(x)=") || !strcmp(name, "p(x)=") ? "curve" : NULL;
     case XS_SUVAT: case XS_SLOPE: case XS_CONNECT: case XS_FMA:
         for(unsigned i = 0; i < sizeof mech / sizeof *mech; i++) if(!strcmp(name, mech[i])) return mech[i];
         return NULL;

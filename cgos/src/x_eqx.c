@@ -417,10 +417,11 @@ static form_t const sforms[XS_N] = {
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" "\xe5\xc3" "-3x" SQ "-9x+5", NULL },
         { "Goes through=", F_EXPR, D_NONE, 1, "To find letters in the curve (p,\nq): a point on it, e.g. (-5,37)", "(empty: none)" },
         { "Stationary at x=", F_NUM, D_NONE, 1, "Where dy/dx is 0, if given", "(empty)" } } },
-    [XS_TANGENT] = { "Tangent and Normal", "Tangent and Normal", 3, (field_t const[]){
+    [XS_TANGENT] = { "Tangent and Normal", "Tangent and Normal", 4, (field_t const[]){
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed,\ne.g. x" SQ "+3x", NULL },
         { "At x=", F_NUM, D_NONE, 1, "At x: the point's x, e.g. 2\n(its y is found)", "?" },
-        { "or gradient=", F_EXPR, D_NONE, 1, "Not told x: the tangent's\ngradient, or the line it is\nparallel to, e.g. y=3x+1", "(if no x)" } } },
+        { "or gradient=", F_EXPR, D_NONE, 1, "Not told x: the tangent's\ngradient, or the line it is\nparallel to, e.g. y=3x+1", "(if no x)" },
+        { "or where y=", F_NUM, D_NONE, 1, "Told y and not x: the point\nwhere the curve has this y", "(if no x)" } } },      /* V200AQAMATHS */
     [XS_AREA] = { "Area Between", "Area Between", 5, (field_t const[]){
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: its equation as printed", NULL },
         { "Line:", F_CHOICE, D_NONE, 0, "Line: the region's other edge", "x-axis|y=" },
@@ -440,7 +441,7 @@ static form_t const sforms[XS_N] = {
         { "Terms=", F_WHOLE, D_NONE, 1, "Terms: how many terms for\nBinomial expansion (empty: 3)", "(empty: 3)" } } },
     [XS_BINOM] = { "Binomial Expansion", "Binomial Expansion", 5, (field_t const[]){
         { "Bracket=", F_EXPR, D_NONE, 0, "Bracket: as printed, with its\npower, e.g. (1+3x)" "\xe5\xc3", NULL },
-        { "Terms=", F_WHOLE, D_TERMS, 0, "Terms: how many terms, 1 to 12", NULL },
+        { "Terms=", F_WHOLE, D_TERMS, 0, "Terms: how many; or x" SQ " typed, for\n\"up to the term in x" SQ "\"", NULL },
         { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: the small x that\nmakes the question's number\n(empty: none)", "(empty: none)" },
         { "Integral from=", F_NUM, D_NONE, 1, "Integral from, to: when the\nexpansion is integrated\n(empty: none)", "(empty: none)" },
         { "Integral to=", F_NUM, D_NONE, 1, NULL, "(empty: none)" } } },
@@ -4695,6 +4696,7 @@ static void enter_form(int w)
     shared_load();                          /* UX8 */
     int fam = family(w);
     if(fam >= 0) { m2_free(fv[0]); fv[0] = shared_fx[fam] ? m2_copy(shared_fx[fam], NULL, 0) : NULL; }
+    if(fam >= 0 && carry_live && xs_carry_find("curve")) { m2_free(fv[0]); fv[0] = m2_copy(xs_carry_find("curve"), NULL, 0); }     /* V200AQAMATHS: the part before's curve */
     line = off = 0;
     err_behind = NULL;
     while(!selectable(line)) line++;
@@ -4770,6 +4772,7 @@ static bool run_form(int w)
     key_wait_release();
     while(1) {
         if(result) {
+            if(family(w) >= 0 && fv[0]) { xs_carry_clear(); xs_carry_given("curve", fv[0]); carry_live = true; }      /* V200AQAMATHS: and its own goes on to the next part */
             if(result_screen()) return true;
             result = false;
             if(want_solve || pasted || xq_draw_e) return false;
@@ -5027,8 +5030,7 @@ bool xq_solve(void (*behind)(void))
         if(t < 0) break;
         if(xq_solve_form(t)) { home = true; break; }
     }
-    carry_live = false;                     /* V1SOLVE2: what a solution carries ends with the visit */
-    xs_carry_clear();
+    carry_live = xs_carry_curve();          /* V1SOLVE2: what a solution carries ends with the visit (V200AQAMATHS: but the curve) */
     return home;
 }
 
@@ -5036,7 +5038,7 @@ bool xq_solve(void (*behind)(void))
 bool xq_solve_at(int t, void (*behind)(void))
 {
     if(t < 0 || t >= XS_N) return false;
-    if(xq_solve_form(t)) { carry_live = false; xs_carry_clear(); return true; }
+    if(xq_solve_form(t)) { carry_live = xs_carry_curve(); return true; }
     return xq_solve(behind);
 }
 
@@ -5044,7 +5046,7 @@ bool xq_solve_at(int t, void (*behind)(void))
 bool xq_solve_only(int t)
 {
     if(t < 0 || t >= XS_N) return false;
-    if(xq_solve_form(t)) { carry_live = false; xs_carry_clear(); return true; }
+    if(xq_solve_form(t)) { carry_live = xs_carry_curve(); return true; }
     return false;
 }
 

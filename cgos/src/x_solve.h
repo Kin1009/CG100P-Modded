@@ -57,6 +57,7 @@ char const *xs_carry_key(int t, char const *name);
 struct expr const *xs_carry_find(char const *key);
 void xs_carry_given(char const *key, struct expr const *e);     /* a given, unless an answer has that key */
 void xs_carry_clear(void);
+bool xs_carry_curve(void);
 
 /* V1SOLVE2: a differential equation's Rate: options (x_solve.c's de_dep[], de_ind[] in this order) */
 #define XS_DE_RATES "dy/dx|dy/dt|dx/dt|dh/dt|dP/dt|dV/dt|dN/dt|dA/dt|dm/dt|dr/dt|dt/dx|d\xe6\x47/dt"

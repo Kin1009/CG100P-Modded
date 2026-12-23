@@ -1716,7 +1716,7 @@ static struct { int8_t type; char const *label, *words; } const clues[] = {
     { XS_SUVAT, 0, "speed|velocity acceleration constant displacement distance time travel ball rest seconds straight particle graph" },
     { XS_VARACC, 0, "displacement|velocity acceleration expression time terms particle moves moving distance speed position seconds" },
     { XS_MODEL, 0, "model modelled population predict january|year years temperature estimate growth log against plot straight fit constants value minutes likely long context days" },
-    { XS_P3MODEL, 0, "initially temperature|model modelled equation maximum predicted value minutes hours constant find formula" },     /* V110MATHS3 */
+    { XS_P3MODEL, 0, "initially temperature|model modelled equation maximum predicted minutes hours constant formula" },     /* V110MATHS3 */
     { XS_P3VENN, 0, "venn|diagram region regions probability event" },
     { XS_P3TABLE, 0, "|table probability probabilities events selected random event independent" },
     { XS_P3PICK, 0, "coins counters replacement|random probability both type same bag box colour places" },
@@ -1920,7 +1920,7 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "without replacement", "", 0, XS_P3PICK },
     { "put back", "", 0, XS_P3PICK },
     { "put back", "", "At least 1 =", 0 },
-    { "diagram", "tree box scatter histogram force forces argand cumulative", 0, XS_P3VENN },
+    { "diagram", "graph tree box scatter histogram force forces argand cumulative", 0, XS_P3VENN },
     { "outlier", "scatter correlation regression", 0, XS_P3DATA },
     { "summarised data", "", 0, XS_P3DATA },
     { "compare mean", "", 0, XS_P3DATA },
@@ -1942,7 +1942,8 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "random variable mean variance", "discrete table density continuous", 0, XS_BDIST },
     { "product moment", "regression residual hypothesis test", "Correlation r", 0 },
     { "removed", "", 0, XS_P3DATA },
-    { "equation curve", "tangent normal parametric circle area stationary line sketch translated stretch cartesian", 0, XS_DE },
+    { "equation curve gradient", "tangent normal parametric circle area stationary line sketch translated stretch cartesian point points", 0, XS_DE },
+    { "equation curve passes", "tangent normal parametric circle area stationary line sketch translated stretch cartesian", 0, XS_DE | AT_HOME },
     { "radioactive", "", 0, XS_MODEL },
     { "temperature", "correlation normal standard hypothesis", 0, XS_P3MODEL },
     { "modelled equation", "distribution differential", 0, XS_P3MODEL },
@@ -2090,6 +2091,53 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     /* V200PAPERS: how AQA's questions say it, each in three papers or more (Calculate's search as it was) */
     { "dx", "dy terms", "integrate()", AT_HOME },
     { "xy", "", 0, XS_IMPLICIT | AT_HOME },
+    /* V200AQAMATHS: the same, each checked against 1662 questions: the words, and what most of those questions need */
+    { "ascending", "", 0, XS_BINOM | AT_HOME },
+    { "first terms", "sequence series arithmetic geometric sum common ratio difference", 0, XS_BINOM | AT_HOME },
+    { "valid", "claim comment test model conclusion hypothesis sample data assumption distribution", 0, XS_BINOM | AT_HOME },
+    { "approximation", "normal root newton area percentage error trapezium integral sin cos tan angle", 0, XS_BINOM | AT_HOME },
+    { "hypothesis mean", "correlation", 0, XS_NTEST | AT_HOME },       /* the two tests with their lines, before Statistics' Z Test */
+    { "significance mean", "correlation", 0, XS_NTEST | AT_HOME },
+    { "hypothesis", "correlation mean", 0, XS_BTEST | AT_HOME },
+    { "significance", "correlation mean", 0, XS_BTEST | AT_HOME },
+    { "hypothesis", "correlation mean", 0, XS_NTEST | AT_HOME },
+    { "significance", "correlation mean", 0, XS_NTEST | AT_HOME },
+    { "hypothesis mean", "correlation", 0, XS_BTEST | AT_HOME },
+    { "significance mean", "correlation", 0, XS_BTEST | AT_HOME },
+    { "expression velocity", "vector", 0, XS_VARACC | AT_HOME },
+    { "velocity terms", "vector", 0, XS_VARACC | AT_HOME },
+    { "force terms", "vector", 0, XS_VARACC | AT_HOME },
+    { "velocity graph", "", 0, XS_VTGRAPH | AT_HOME },
+    { "particle under", "gravity", 0, XS_FMA | AT_HOME },
+    { "defined function", "random probability inverse composite", 0, XS_FUNC | AT_HOME },
+    { "necessary", "", 0, XS_BDIST | AT_HOME },
+    { "assumption distribution", "sample normal", 0, XS_BDIST | AT_HOME },
+    { "mean number", "sample normal data", 0, XS_BDIST | AT_HOME },
+    { "variance", "discrete table density continuous data sample normal unbiased", 0, XS_BDIST | AT_HOME },
+    { "collect", "like together", "Sampling", AT_HOME },
+    { "discrete random", "", "Discrete", AT_HOME },
+    { "discrete variable", "", "Discrete", AT_HOME },
+    { "discrete table", "", "Discrete", AT_HOME },
+    { "diagrams graph", "", "Graph&Table", AT_HOME },
+    { "probability most", "normal", 0, XS_BDIST | AT_HOME },
+    { "probability least", "normal one", 0, XS_BDIST | AT_HOME },
+    { "probability exactly", "normal", 0, XS_BDIST | AT_HOME },
+    { "series", "binomial expansion maclaurin arithmetic taylor sum difference", "Geometric Series", AT_HOME },
+    { "trapezium", "velocity speed parallel sides quadrilateral", "Trapezium Rule", AT_HOME },
+    { "savings", "", "Geometric Series", AT_HOME },         /* (and the syllabus's own words, which fewer questions have) */
+    { "compound interest", "", "Geometric Series", AT_HOME },
+    { "vertically upwards", "slope", 0, XS_SUVAT | AT_HOME },
+    { "freely gravity", "projectile projected angle", 0, XS_SUVAT | AT_HOME },
+    { "maximum height", "projectile projected angle vertically", 0, XS_PROJ | AT_HOME },
+    { "modulus", "vector vectors complex argument elasticity elastic sketch", "solve()", AT_HOME },
+    { "counter example", "", 0, XS_PROOF | AT_HOME },
+    { "proof", "sequence series", 0, XS_PROOF | AT_HOME },
+    { "small values", "", "Small Angles", AT_HOME },
+    { "estimate", "mean standard deviation area integral ordinates trapezium root expansion histogram frequency distance median", 0, XS_MODEL | AT_HOME },
+    { "sketch curve", "region gradient normal shade", "Graph&Table", AT_HOME },
+    { "curve equation", "tangent normal parametric circle area region bounded shaded enclosed translated translation stretch transformation transformations maps mapped sketch gradient passes line dx dt integral", 0, XS_STAT | AT_HOME },
+    { "equation curve", "tangent normal parametric circle area stationary line sketch translated stretch cartesian", 0, XS_DE | AT_HOME },
+    { "express form", "integers sin cos partial fractions vector complex", "compsq()", AT_HOME },
     { "sketch", "region gradient normal shade", "Graph&Table", AT_HOME },
     { "exact value sin", "", "trigexact()", AT_HOME },
     { "exact value cos", "", "trigexact()", AT_HOME },
@@ -2256,7 +2304,8 @@ static struct { char const *words, *not; } const further_words[] = {
 static bool q_word(char const *q, char const *w)
 {
     size_t k = strlen(w);
-    for(char const *p = q; *p; p++) if((p == q || p[-1] == ' ') && !strncmp(p, w, k)) return true;
+    /* V200AQAMATHS: a letter only as a word of its own ("terms t" found Variable Acceleration for "first three terms") */
+    for(char const *p = q; *p; p++) if((p == q || p[-1] == ' ') && !strncmp(p, w, k) && (k > 1 || !p[1] || p[1] == ' ')) return true;
     return false;
 }
 static int row_by_label(char const *l)
