@@ -9,7 +9,7 @@ import os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.environ.get('COST_SIM', HERE + '/../sim/build/sim')
 LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
-HIDE, MR = 1 << 10, 1 << 7
+HIDE, MR, EXPR, LETTER, ALG = 1 << 10, 1 << 7, 1 << 16, 1 << 17, 1 << 18
 ELS = set('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am'.split())
 USUAL = 'Cu Si Ni Pb Sn Bi In Nb Sb Yb Ac Pu'.split()
 
@@ -18,11 +18,12 @@ def plain(s):
     s = re.sub(r'\\x([0-9a-f]{2})', lambda g: chr(int(g.group(1), 16)), s)
     s = re.sub('\xe5([\xc0-\xc9])', lambda g: chr(ord(g.group(1)) - 0xc0 + 48), s)
     s = re.sub('\xe5([\xd0-\xd9])', lambda g: chr(ord(g.group(1)) - 0xd0 + 48), s)
-    for a, b in (('\xe5\xcb', '+'), ('\xe5\xcc', '-'), ('\xe5\x43', 'D'), ('\xe6\x43', 'd'), ('\xe6\x91', '->'), ('\xe6\xb2', '#'), ('\xe6\x4b', '\xb5'), ('\xe5\xbe', '\xb1'), ('\xe6\x4f', 'pi'), ('\xe6\x57', 'psi'), ('\xe6\x56', 'chi'), ('\xe5\x51', 'S'), ('\xe5\x58', 'ohm'), ('\xe6\x42', 'gamma'), ('\xe6\x47', 'theta'), ('\xe6\x4a', 'lambda'), ('\xe6\x55', 'phi'), ('\xe6\x58', 'omega'), ('\xa9', 'x'), ('\x87', '-'), ('\x9c', '\xb0')): s = s.replace(a, b)
+    for a, b in (('\x81(', 'sin('), ('\x82(', 'cos('), ('\x83(', 'tan('), ('\x10', '\u2264'), ('\x12', '\u2265'), ('\xe5\xcb', '+'), ('\xe5\xcc', '-'), ('\xe5\x43', 'D'), ('\xe6\x43', 'd'), ('\xe6\x91', '->'), ('\xe6\xb2', '#'), ('\xe6\x4b', '\xb5'), ('\xe5\xbe', '\xb1'), ('\xe6\x4f', 'pi'), ('\xe6\x57', 'psi'), ('\xe6\x56', 'chi'), ('\xe5\x51', 'S'), ('\xe5\x58', 'ohm'), ('\xe6\x42', 'gamma'), ('\xe6\x47', 'theta'), ('\xe6\x4a', 'lambda'), ('\xe6\x55', 'phi'), ('\xe6\x58', 'omega'), ('\xa9', 'x'), ('\x87', '-'), ('\x9c', '\xb0')): s = s.replace(a, b)
     return s
 
 def sim(keys, **env):
     e = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
+    if list(keys[:2]) == GCSE: e['SIM_BOARD'] = '2'
     e.update(SIM_APP='os', SIM_TEXTLOG='1', **env)
     p = subprocess.run([SIM] + keys, capture_output=True, timeout=120, env=e, cwd='/tmp')
     return p, p.stderr.decode('latin-1')
@@ -38,7 +39,7 @@ def load():
             if t[1] not in names: names.append(t[1])
             f = dict(subject=t[1], si=names.index(t[1]), g=int(t[2]), j=int(t[3]), name=plain(t[4]), keys=t[5], page=t[6] == '1', grid=None, f=[])
             FORMS[(t[1], f['name'])] = f
-        elif t[0] == 'SCIG': f['grid'] = dict(rows=int(t[1]), kind=t[2], names=t[3] == '1', sides=t[4].split('|'), more=len(t) > 5 and t[5] != '-')
+        elif t[0] == 'SCIG': f['grid'] = dict(rows=int(t[1]), kind=t[2], names=t[3] == '1', sides=t[4].split('|'), more=len(t) > 5 and t[5] not in '-+', down=len(t) > 5 and t[5] == '+')
         elif t[0] == 'SCIF': f['f'].append(dict(name=plain(t[1]), flags=int(t[2]), when=int(t[3]), on=int(t[4]), d=float(t[5]), unit=int(t[6]), opts=[plain(o) for o in t[7].split('|')] if t[7] else None, units=[plain(u) for u in t[8].split('|')] if t[8] else []))
     return FORMS
 
@@ -47,8 +48,9 @@ def form(name, subject=None):
     if not c: sys.exit('no form called %r' % name)
     return c[0]
 
-def path(f): return 'SQRT DOWN DOWN DOWN DOWN'.split() + ['DOWN'] * f['si'] + ['OK'] + ['DOWN'] * f['g'] + ['OK'] + ['DOWN'] * f['j'] + ['OK']
-def num(s): return [{'-': 'MINUS', '.': 'DOT', 'e': 'EXP10', '/': 'DIV', '*': 'MUL', '+': 'PLUS', '(': 'LPAR', ')': 'RPAR', '^': 'POW'}.get(c, c) for c in s.lower()]
+GCSE = ['SQRT', 'OK']                           # GCSE Maths is Database's first row with Exam Board: GCSE, and nowhere with the others: sim() sets it
+def path(f): return (GCSE if f['subject'] == 'GCSE Maths' else 'SQRT DOWN DOWN DOWN DOWN'.split() + ['DOWN'] * f['si'] + ['OK']) + ['DOWN'] * f['g'] + ['OK'] + ['DOWN'] * f['j'] + ['OK']
+def num(s): return [k for c in s.lower() for k in {'-': 'MINUS', '.': 'DOT', 'e': 'EXP10', '/': 'DIV', '*': 'MUL', '+': 'PLUS', '(': 'LPAR', ')': 'RPAR', '^': 'POW', '\u03c0': 'SHIFT 7', ',': 'COMMA', '=': 'SHIFT LPAR', '<': 'TOOLS EXE', '\u2264': 'TOOLS DOWN EXE', '>': 'TOOLS DOWN DOWN EXE', '\u2265': 'TOOLS DOWN DOWN DOWN EXE'}.get(c, c).split()]
 def auto(s, c):                                 # sci_auto_case's rule: what the key alone gives
     p = s[-1:]
     if p.isupper():
@@ -65,6 +67,37 @@ def formula(s):
             if auto(s[:i], C) != c: k.append('UP')
         else: k.append({'(': 'LPAR', ')': 'RPAR', '.': 'DOT', '^': 'POW', '+': 'PLUS', '-': 'MINUS'}.get(c, c))
     return k
+def expression(s):
+    """a formula's keys: 2a^2-b^2, {2e}/{f} a fraction, #{s} a root, #4{s} a fourth root, ^{12} a power, 5.3e-4 is x10 to a power"""
+    k, ends = [], []
+    i = 0
+    while i < len(s):
+        c = s[i]
+        if c == '{': k += [] if ends and ends[-1] == 'open' else ['FRAC']; ends[-1:] = [ends[-1] + 'ed'] if ends and ends[-1] == 'open' else ends[-1:] + ['top']
+        elif c == '}':
+            if ends[-1] == 'top': k.append('DOWN'); ends[-1] = 'bottom'; i += 2         # }/{
+            else: k.append('RIGHT'); ends.pop()
+        elif c == '#' and s[i + 1].isdigit(): k += ['SHIFT', 'SQRT', s[i + 1], 'RIGHT']; ends.append('open'); i += 1
+        elif c == '#': k.append('SQRT'); ends.append('open')
+        elif c == '^' and s[i + 1] == '{': k.append('POW'); ends.append('open')
+        elif c == '^': k += ['POW', s[i + 1], 'RIGHT']; i += 1
+        elif c == 'e' and i and s[i - 1].isdigit() and re.match(r'-?\d', s[i + 1:]):
+            m = re.match(r'-?\d+', s[i + 1:]).group(0)
+            k += ['EXP10'] + num(m) + ['RIGHT']
+            i += len(m)
+        elif s[i:i + 4] in ('sin(', 'cos(', 'tan('): k.append(s[i:i + 3].upper()); i += 3
+        elif c == 'x': k.append('XTT')
+        elif c == '\u03c0': k += ['SHIFT', '7']
+        elif c.isalpha(): k += ['ALPHA', LET[c.upper()]]
+        else: k += num(c)
+        i += 1
+    return k
+def letters(s):
+    out = []
+    for m in re.finditer(r'[a-zA-Z]', re.sub(r'\de-?\d+|sin\(|cos\(|tan\(', '', s)):
+        if m.group(0).upper() not in [o.upper() for o in out]: out.append(m.group(0))
+    return out
+def point_letters(s): return [k for c in s for k in ((['ALPHA'] if c in 'DKLMNOPQRUVWXYZ' else []) + [LET[c]])]
 numeric = lambda s: re.match(r'[-+.\d(]', s) is not None
 FREE = object()
 
@@ -74,6 +107,7 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
     keys = list(start) if start is not None else path(f)
     opt = [int(x['d']) for x in f['f']]
     line, gr = 0, 0
+    let = []
     if f['grid']:
         G = f['grid']
         kind, side, gr = G['kind'], 'R', G['rows'] if G['names'] else 1
@@ -82,18 +116,31 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
             else: kind = kind[:-1]
         first = min([i for i, c in enumerate(kind) if c != 's'])
         r = 0
+        if G['down'] and not G['names']:        # its lists one after the other: EXE goes down, RIGHT to the top of the next one
+            t = [list(row) + [''] * (len(kind) - len(row)) for row in grid or []]
+            for c in sorted((c for c in range(len(kind)) if any(row[c] for row in t)), key=lambda c: sum(not row[c] for row in t)):      # (the one without a gap first)
+                keys += ['PGUP'] * 7 + ['LEFT'] * 3 + ['RIGHT'] * c
+                line = max(q for q, row in enumerate(t) if row[c]) + 1
+                for row in t[:line]: keys += num(row[c]) + ['EXE'] if row[c] else ['DOWN']
+            grid, r = None, len(t)
+            gr = min(G['rows'], r + 1)
         for row in grid or []:
             if 's' in kind:
                 if row[0] != side: keys += ['LEFT'] * first + ['OK'] + ['RIGHT'] * first
                 side = row[0]
                 row = row[1:]
             at, any_ = first, False
+            if G['down']:                       # EXE goes to the row below
+                keys += (num(row[0]) if row[0] else []) + ['EXE']
+                if len(row) > 1 and row[1]: keys += ['UP', 'RIGHT'] + num(row[1]) + ['EXE', 'LEFT']
+                r += 1
+                continue
             for v in row:
                 if v == '':
                     if at < len(kind) - 1: keys += ['RIGHT']; at += 1
                     elif any_ or G['names']: keys += ['EXE']; at = 99
                     continue
-                keys += (formula(v) if kind[at] in 'ft' else num(v)) + ['EXE']
+                keys += (formula(v) if kind[at] in 'ft' else point_letters(v) if kind[at] == 'v' else num(v)) + ['EXE']
                 any_ = True
                 at = at + 1 if at < len(kind) - 1 else 99
             while at != 99:
@@ -101,15 +148,16 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
                 at = at + 1 if at < len(kind) - 1 else 99
             r += 1
             if not G['names']: gr = min(G['rows'], r + 1)
-        line = r if r < gr else gr              # (past the last row: the first field)
-        if not G['names'] and r >= G['rows']: keys += ['DOWN']; line = 0      # (a full table: Execute is lit)
-    show = lambda: [i for i, x in enumerate(f['f']) if not x['flags'] & HIDE and (x['when'] < 0 or x['on'] >> opt[x['when']] & 1)]
+        if not (G['down'] and not G['names']): line = r if r < gr else gr              # (past the last row: the first field)
+        if not G['names'] and r >= G['rows'] and (not G['down'] or line >= G['rows']): keys += ['DOWN']; line = 0      # (a full table: Execute is lit)
+    show = lambda: [i for i, x in enumerate(f['f']) if not x['flags'] & HIDE and (x['when'] < 0 or x['on'] >> opt[x['when']] & 1) and (not x['flags'] & LETTER or x['on'] < len(let))]
+    called = lambda i: f['f'][i]['name'].replace('%c', let[f['f'][i]['on']]) if f['f'][i]['flags'] & LETTER else f['f'][i]['name']
     def go(to):
         nonlocal line
         keys.extend(['DOWN'] * (to - line) if to > line else ['UP'] * (line - to))
         line = to
     for n, v in values:
-        c = [i for i in show() if f['f'][i]['name'] == n] or [i for i in show() if f['f'][i]['name'].startswith(n)]
+        c = [i for i in show() if called(i) == n] or [i for i in show() if called(i).startswith(n)]
         if not c: raise ValueError('%s has no field %r (%s)' % (name, n, [f['f'][i]['name'] for i in show()]))
         i, x = c[0], f['f'][c[0]]
         go(gr + show().index(i))
@@ -124,12 +172,21 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
             keys += ['RIGHT'] * ((o[0] - opt[i]) % len(x['opts']))
             opt[i] = o[0]
             continue
+        if x['flags'] & EXPR:
+            if v: keys += expression(v) + ['EXE']; line += 1
+            let = letters(v)
+            continue
+        if x['flags'] & ALG:
+            if v: keys += expression(v) + ['EXE']; line += 1
+            continue
         v, _, u = v.partition(' ')
         if u:
             if u not in x['units']: raise ValueError('%s: no unit %r in %r' % (n, u, x['units']))
             if len(x['units']) > 1: keys += ['RIGHT'] * ((x['units'].index(u) - x['unit']) % len(x['units']))
         if v == '': keys += ['DEL']; continue
         if v == '?': continue
+        m = re.match(r'([\d.]*)([a-z])$', v)
+        if m and not x['flags'] & MR and f['subject'] == 'GCSE Maths': keys += num(m.group(1)) + (['XTT'] if m.group(2) == 'x' else ['ALPHA', LET[m.group(2).upper()]]) + ['EXE']; line += 1; continue     # 3a
         keys += (num(v) if numeric(v) and not (x['flags'] & MR and v[0] == '(') else formula(v)) + ['EXE']
         line += 1
     if acc: go(gr + len(show())); keys += ['RIGHT'] * acc

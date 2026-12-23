@@ -51,6 +51,15 @@ bool cas_init(int nodes, int kids, int nums)
     return true;
 }
 
+/* the arena back to the heap (220,000 bytes); the next cas_init makes it again. No cx is good after it */
+void cas_free(void)
+{
+    if(!N) return;
+    free(N); free(K); free(Q);
+    N = NULL; K = NULL; Q = NULL;
+    cas_gen++;
+}
+
 static cx mk(int type, int sub, int n, cx const *ch)
 {
     if(nn >= NMAX || nk + n > KMAX) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }

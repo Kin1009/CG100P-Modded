@@ -31,6 +31,7 @@ static bool t_vtgraph(A)
 {
     enum { TT, VV, DIST, DISP, AT };
     cx t[VTN], v[VTN];
+    bool gcse = board_gcse();               /* speeds: the area is the distance, no force, no way back */
     if(board()->edx && !a[TT][0] && !a[VV][0]) {        /* "sketch a velocity-time graph" with no numbers (9MA0/32 Oct21 Q2c) */
         head("To sketch it: the acceleration is the gradient");
         sy("Constant acceleration (constant forces): a straight line, because the acceleration is constant");
@@ -45,14 +46,14 @@ static bool t_vtgraph(A)
     }
     int n = cx_list(a[TT], TT, t, VTN), m = n < 0 ? -1 : cx_list(a[VV], VV, v, VTN);
     if(n < 0 || m < 0) return false;
-    if(n < 2 || m != n) return fail("Missing Value", "One velocity for each time, at each corner of the graph", VV);
+    if(n < 2 || m != n) return fail("Missing Value", gcse ? "One speed for each time" : "One velocity for each time, at each corner of the graph", VV);
     int u = -1;
     for(int i = 0; i < n && u < 0; i++) { u = mletter(t[i], NULL, 0); if(u < 0) u = mletter(v[i], NULL, 0); }
     bool ok = true;
     if(u >= 0) {                            /* a letter: from the distance (every piece above the axis) or the displacement */
-        cx D = a[DIST][0] ? parse(a[DIST], DIST, &ok) : a[DISP][0] ? parse(a[DISP], DISP, &ok) : 0, s = c_int(0);
+        cx D = a[DIST][0] ? parse(a[DIST], DIST, &ok) : !gcse && a[DISP][0] ? parse(a[DISP], DISP, &ok) : 0, s = c_int(0);
         if(!ok) return false;
-        if(!D) return fail("Missing Value", "Total distance or displacement: to find the letter", DIST);
+        if(!D) return fail("Missing Value", gcse ? "The distance, to find the letter" : "Total distance or displacement: to find the letter", DIST);
         head("Area under the graph = distance");
         for(int i = 0; i + 1 < n; i++) {
             cx w = c_sub(t[i + 1], t[i]), ar = c_mul(c_mul(c_rat(1, 2), c_add(v[i], v[i + 1])), w);
@@ -76,6 +77,7 @@ static bool t_vtgraph(A)
         T[i] = cas_eval(t[i], NULL); V[i] = cas_eval(v[i], NULL);
         if(!isfinite(T[i]) || !isfinite(V[i])) return fail("Missing Value", "Numbers (one letter at most)", TT);
         if(i && !(T[i] > T[i - 1])) return fail("Range ERROR", "The times go up", TT);
+        if(gcse && V[i] < 0) return fail("Range ERROR", "A speed is not negative", VV);
     }
     head("Acceleration = gradient");
     for(int i = 0; i + 1 < n; i++) {
@@ -85,7 +87,7 @@ static bool t_vtgraph(A)
         if(fabs(g) > fabs(big)) big = g;
     }
     ans_num("Greatest=", fabs(big), "m/s" SQ);
-    sy("Resultant force then: F=ma, so mass" MTM "%E N", fabs(big));
+    if(!gcse) sy("Resultant force then: F=ma, so mass" MTM "%E N", fabs(big));
     next_part();
     if(board()->edx) {
         char c[200];
@@ -93,7 +95,7 @@ static bool t_vtgraph(A)
         for(int i = 0; i < n && k < 160; i++) k += snprintf(c + k, sizeof c - k, "%s(%s, %s)", i ? " to " : "", gg(T[i]), gg(V[i]));
         sy("Sketch: straight lines from %s", c);
     }
-    head("Displacement = area (below the axis: minus)");
+    head(gcse ? "Distance = area under the graph" : "Displacement = area (below the axis: minus)");
     for(int i = 0; i + 1 < n; i++) {
         double w = T[i + 1] - T[i], p = V[i], q = V[i + 1], z = p * q < 0 ? T[i] + w * p / (p - q) : NAN;
         S0[i] = s;
@@ -119,15 +121,22 @@ static bool t_vtgraph(A)
         }
         s += (p + q) / 2 * w;
     }
-    ans_num("Displacement=", s, "m");
-    line("Distance: every area as a plus", false);
+    if(!gcse) {
+        ans_num("Displacement=", s, "m");
+        line("Distance: every area as a plus", false);
+    }
     ans_num("Distance=", dist, "m");
+    if(gcse && u < 0 && a[DIST][0]) {       /* typed too: it must be this one */
+        double D;
+        if(!value_of(a[DIST], &D, DIST, "The distance")) return false;
+        if(fabs(D - dist) > 1e-6 * dist) return fail("Range ERROR", "The graph does not give that distance: check it all", DIST);
+    }
     sy("Average speed=%E" DIV "%J=%E m/s", dist, T[n - 1] - T[0], dist / (T[n - 1] - T[0]));
-    if(nb) {
+    if(nb && !gcse) {
         part_head("Back where it started: areas cancel");
         for(int j = 0; j < nb && j < 4; j++) { sy("At t=%E s the area so far is 0", back[j]); ans_num("At the start: t=", back[j], "s"); }
     }
-    if(a[AT][0]) {
+    if(!gcse && a[AT][0]) {
         double q;
         if(!value_of(a[AT], &q, AT, "A time")) return false;
         if(q < T[0] || q > T[n - 1]) return fail("Range ERROR", "A time on the graph", AT);

@@ -1479,6 +1479,8 @@ static void sym_search(int depth)
             if(is_zero(r)) continue;
             /* it fixes the carried letter */
             if(rev_p >= 0 && !cas_error && !c_free_of(r, S_F0 + rev_p)) rev_solve(e, depth);
+            /* (the root just written breaks this equation: the other root of the cosine rule, which the angles rule out) */
+            else if(last >= 0 && !cas_error) cas_work("Rejected: does not fit the other values", 0);
             return;
         }
     if(!unknown) { if(rev_p < 0) sym_keep(); return; }
