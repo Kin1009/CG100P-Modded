@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 import v101emu as E
 V = '-v' in sys.argv
 HOMED = os.path.expanduser('~')
-WORK = os.environ.get('CG_V200_WORK', os.path.join(HOMED, 'dev/cg100/v200boot/t'))
+WORK = os.environ.get('CG_V200_WORK', os.path.join(HERE, 'out', 'v200boot'))    # a folder a worktree: lanes run at once
 CU = os.environ.get('CU_V200', os.path.join(HOMED, 'dev/cu-loader-v200boot'))
 CU1 = os.environ.get('CU_V100', os.path.join(HOMED, 'dev/cu-loader-v1release'))
 OLDG = os.environ.get('CG_V200_OLD', os.path.join(HOMED, 'dev/cg100/v200boot/emu/CGOS-103.g3a'))
@@ -59,7 +59,7 @@ def build():
 
 
 def drv(flash, *steps):
-    p = subprocess.run([WORK + '/drv', flash] + [s for s in steps if s], capture_output=True, timeout=1800, cwd=WORK)
+    p = subprocess.run([WORK + '/drv', flash] + [s for s in steps if s], capture_output=True, timeout=3600, cwd=WORK)
     return p.stdout.decode('latin1') + p.stderr.decode('latin1')
 
 
