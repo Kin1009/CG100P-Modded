@@ -603,7 +603,7 @@ static cx val_cx(double v)
 static void two_lines(double const *P, double const *X, double const *v)
 {
     static char const *const eq[11] = { "a+b=", "b+c=", "b=", "a+b+c=", "b=%s(b+c)", "b=%s(a+b)", "a=%s(a+d)", "c=%s(c+d)", "a=", "c=", "d=" };
-    char t[120], n[40], m[3][40];
+    char n[40], m[3][40];
     cas_work_reset();
     line("Only A: a, both: b, only B: c, neither: d", false);
     for(int k = 0; k < 11; k++) {
@@ -988,7 +988,6 @@ static bool t_hist(A, uint8_t const *ch)
         nb(cw, 6, u); nb(chh, 6, v);
         sy("Bar 1: 1 of class width is %s cm, 1 of frequency density is %s cm", u, v);
         for(int i = 1; i < n; i++) {
-            char f[30];
             nb(cw * (e[i + 1] - e[i]), 4, w); nb(chh * h[i], 4, x);
             sy("Bar %d: width %J" TIMES "%s=%s cm, height %F" TIMES "%s=%s cm", i + 1, e[i + 1] - e[i], u, w, h[i], v, x);
             snprintf(t, sizeof t, "Bar %d width=%s cm", i + 1, w); answer_text(i == 1 ? plab(t) : t);
