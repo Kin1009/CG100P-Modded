@@ -166,6 +166,7 @@ edxstatstest 90 90
 lettertest 3222 3222
 edxmechtest 132 132
 scitest 8433 8433
+scitabletest 1086 1086
 edxalgebratest 98 98
 edxcalctest 60 60
 latetest 879 879

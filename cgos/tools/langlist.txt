@@ -955,8 +955,8 @@ Working	wraps	325	x_solve_stats.h:608	Only A: a, both: b, only B: c, neither: d
 Working	wraps	252	x_solve_stats.h:662	H: the ones in the percentage
 Working	wraps	319	x_solve_stats.h:694	(Not whole numbers: check the table)
 Working	wraps	277	x_solve_stats.h:925	Assume the two are independent
-Working	wraps	352	x_solve_stats.h:1074	Area under the curve=how many there are
-Working	wraps	294	x_solve_stats.h:1116	Write ___ in the question's words
+Working	wraps	352	x_solve_stats.h:1073	Area under the curve=how many there are
+Working	wraps	294	x_solve_stats.h:1115	Write ___ in the question's words
 help	wraps	1327	board.c:6	, a unit circle and the exact values. OK on a row with an arrow opens the screen that works it out. Exam Board in Calculate's SETTINGS changes the board.
 help	wraps	681	board.c:9	Formulae: AQA's formulae booklet, what you must learn by heart, the GCSE sheet
 help	wraps	949	board.c:13	Formulae: Edexcel's formulae booklet and its statistical tables, what you must learn by heart, the GCSE sheet
@@ -1992,7 +1992,7 @@ help	wraps	229	x_solve_stats.h:956	Frequency=area of the bar
 help	wraps	628	x_solve_stats.h:976	The bars hold %s and the Total is %s: right only if some bars are left out
 help	wraps	122	x_solve_stats.h:986	The bars in cm
 help	wraps	560	x_solve_stats.h:989	Bar 1: 1 of class width is %s cm, 1 of frequency density is %s cm
-help	wraps	215	x_solve_stats.h:1111	A limitation of the model
+help	wraps	215	x_solve_stats.h:1110	A limitation of the model
 help	wraps	643	x_statnotes.c:66	np>5 and n(1-p)>5, so N(%1, %2) approximates it (continuity correction)
 help	wraps	565	x_statnotes.c:72	___ occur randomly, independently and at a uniform average rate
 help	wraps	565	x_statnotes.c:83	Points of inflection: %1 and %2, at - and + (the steepest points)
@@ -2058,15 +2058,17 @@ message	wraps	217	mytheme.c:546	6 custom themes at most:
 message	wraps	140	mytheme.c:546	delete one first
 message	wraps	184	mytheme.c:600	Can't save the theme:
 message	wraps	140	python.c:900	Needs OS 02.20
-message	wraps	164	sci.c:1635	The power is empty
-message	wraps	251	sci.c:1635	Type it first: a whole number
-message	wraps	241	sci.c:1636	The power is a whole number
-message	wraps	130	sci.c:1636	RIGHT leaves it
-message	wraps	114	sci.c:1686 sci.c:1703 sci_chem.c:398 +2	Not a formula
-message	wraps	231	sci.c:1686 sci.c:1703	Check capitals, eg Co or CO
-message	wraps	170	sci.c:1838 sci.c:1859	That is not a choice
-message	wraps	343	sci.c:1838	Not a row for numbers: LEFT, RIGHT or OK
-message	wraps	171	sci.c:1859	OK changes the side
+message	wraps	164	sci.c:1649	The power is empty
+message	wraps	251	sci.c:1649	Type it first: a whole number
+message	wraps	241	sci.c:1650	The power is a whole number
+message	wraps	130	sci.c:1650	RIGHT leaves it
+message	wraps	114	sci.c:1700 sci.c:1717 sci_chem.c:398 +2	Not a formula
+message	wraps	231	sci.c:1700 sci.c:1717	Check capitals, eg Co or CO
+message	wraps	140	sci.c:1857	The table is full
+message	wraps	165	sci.c:1857	It has no more rows
+message	wraps	170	sci.c:1875 sci.c:1896	That is not a choice
+message	wraps	343	sci.c:1875	Not a row for numbers: LEFT, RIGHT or OK
+message	wraps	171	sci.c:1896	OK changes the side
 message	wraps	118	sheet.c:697	Invalid Range
 message	wraps	240	sysapp.c:421	This OS can't start CG100+:
 message	wraps	244	sysapp.c:421	flash it with Casio Unlocked
@@ -2339,7 +2341,7 @@ reason	wraps	242	x_solve.c:2158	That gives an SD of 0 or less
 reason	wraps	186	x_solve.c:2170	Aim: fill in From or To
 reason	wraps	501	x_solve.c:2172	Given: fill in what is asked too,\nFrom, To (or Probability)
 reason	wraps	278	x_solve.c:2177 x_solve.c:4010	Given: that never happens (P=0)
-reason	wraps	189	x_solve.c:2184 x_solve_stats.h:906 x_solve_stats.h:1001 +2	From must be below To
+reason	wraps	189	x_solve.c:2184 x_solve_stats.h:906 x_solve_stats.h:1000 +2	From must be below To
 reason	wraps	253	x_solve.c:2309	No solution: check the values
 reason	wraps	200	x_solve.c:2309	No exact working found
 reason	wraps	506	x_solve.c:2436	With Across and Up, leave t,\nR, H and V empty: all are found
@@ -2444,7 +2446,7 @@ reason	wraps	221	x_solve_stats.h:183	Use letters such as p, q, r
 reason	wraps	362	x_solve_stats.h:199	A number, a letter, or a sum such as p+0.1
 reason	wraps	226	x_solve_stats.h:200	A region can't be negative
 reason	wraps	272	x_solve_stats.h:282	These values don't fit together
-reason	wraps	157	x_solve_stats.h:339 x_solve_stats.h:952 x_solve_stats.h:1048	Total: more than 0
+reason	wraps	157	x_solve_stats.h:339 x_solve_stats.h:952 x_solve_stats.h:1047	Total: more than 0
 reason	wraps	206	x_solve_stats.h:346	Given: pick what this is
 reason	wraps	248	x_solve_stats.h:350 x_solve_stats.h:354	C has no regions: fill them in
 reason	wraps	214	x_solve_stats.h:353	Name both events to test
@@ -2480,14 +2482,14 @@ reason	wraps	469	x_solve_stats.h:955	The bars hold more than the total: heights 
 reason	wraps	182	x_solve_stats.h:983	Bar 1: more than 0 cm
 reason	wraps	270	x_solve_stats.h:984	Bar 1 is empty: it has no height
 reason	wraps	216	x_solve_stats.h:985	Fill in the other bars too
-reason	wraps	294	x_solve_stats.h:1002	From, To: inside the bars filled in
-reason	wraps	178	x_solve_stats.h:1050	One x is: more than 0
-reason	wraps	177	x_solve_stats.h:1059	One letter besides x
-reason	wraps	167	x_solve_stats.h:1062	Use k for the letter
-reason	wraps	243	x_solve_stats.h:1066	No area found for this curve
-reason	wraps	350	x_solve_stats.h:1070	The letter must multiply the whole curve
-reason	wraps	275	x_solve_stats.h:1097	Outside the curve's From and To
-reason	wraps	232	x_solve_stats.h:1126	Aim: in %, 95 and not 0.95
+reason	wraps	294	x_solve_stats.h:1001	From, To: inside the bars filled in
+reason	wraps	178	x_solve_stats.h:1049	One x is: more than 0
+reason	wraps	177	x_solve_stats.h:1058	One letter besides x
+reason	wraps	167	x_solve_stats.h:1061	Use k for the letter
+reason	wraps	243	x_solve_stats.h:1065	No area found for this curve
+reason	wraps	350	x_solve_stats.h:1069	The letter must multiply the whole curve
+reason	wraps	275	x_solve_stats.h:1096	Outside the curve's From and To
+reason	wraps	232	x_solve_stats.h:1125	Aim: in %, 95 and not 0.95
 row	250	127	advanced.c:20	giac commands
 row	250	91	advanced.c:27	Test entry
 row	250	139	advanced.c:50	Advanced adds: 
@@ -3860,10 +3862,10 @@ row	250	133	sci.c:694	%s would be %s
 row	250	198	sci.c:695	%s can't be worked out
 row	250	151	sci.c:696 sci_bio.c:211 sci_bio.c:273 +63	Check the values:
 row	250	249	sci.c:736	Check the unit: %s K is %s \x9cC
-row	250	184	sci.c:826 sci.c:1722	Fill in one more value
+row	250	184	sci.c:826 sci.c:1764	Fill in one more value
 row	250	105	sci.c:836	Also fill in: 
 row	250	65	sci.c:843 sci.c:992	Fill in: 
-row	250	154	sci.c:849 sci.c:995 sci.c:1722 +143	Not enough values
+row	250	154	sci.c:849 sci.c:995 sci.c:1764 +143	Not enough values
 row	250	218	sci.c:872	!Check the %s: %s=%s %s
 row	250	364	sci.c:891	!Taken as 1 : 1. Is the equation balanced?
 row	250	351	sci.c:902	%s: %s %. A proportion? Choose (0 to 1)
@@ -3871,10 +3873,10 @@ row	250	110	sci.c:905	Not used: %s
 row	250	194	sci.c:958 sci_chem.c:127 sci_chem.c:511 +6	The values don't agree
 row	250	132	sci.c:970 sci_chem.c:187 sci_chem.c:1026 +8	Nothing to find
 row	250	256	sci.c:970 sci_chem.c:1195 sci_chem.c:1436 +3	Clear the one you want ([DEL])
-row	250	79	sci.c:1181 sci.c:1830	Accuracy
+row	250	79	sci.c:1181 sci.c:1867	Accuracy
 row	250	137	sci.c:1218	[OK]: changes it
 row	250	173	sci.c:1219 x_formula.c:2534	[DEL]: make unknown
-row	250	49	sci.c:1747	Notes
+row	250	49	sci.c:1776	Notes
 row	250	56	sci_bio.c:37 sci_bio.c:39	cm min
 row	250	57	sci_bio.c:37 sci_bio.c:39	dm min
 row	250	56	sci_bio.c:42 sci_bio.c:190 sci_bio.c:1137 +1	per cm
@@ -10623,24 +10625,24 @@ row	250	284	x_solve_stats.h:961	%s for %s, so 1 of area is %s=%s
 row	250	313	x_solve_stats.h:969	%s to %s: frequency density %s=%s
 row	250	167	x_solve_stats.h:975	Bars: %s, Total: %s
 row	250	82	x_solve_stats.h:978	Total: %s
-row	250	367	x_solve_stats.h:993	Bar %d: width %s=%s cm, height %s=%s cm
-row	250	174	x_solve_stats.h:994	Bar %d width=%s cm
-row	250	181	x_solve_stats.h:995	Bar %d height=%s cm
-row	250	122	x_solve_stats.h:1006	From %s to %s
-row	250	114	x_solve_stats.h:1018	How many: %s
-row	250	173	x_solve_stats.h:1073	Find %s: area=total
-row	250	270	x_solve_stats.h:1075 x_solve_stats.h:1105	Integral of y from %s to %s=%s
-row	250	307	x_solve_stats.h:1091	%s=%s to the nearest whole number
-row	250	164	x_solve_stats.h:1102	Between %s and %s
-row	250	180	x_solve_stats.h:1103	x: %s=%s and %s=%s
-row	250	235	x_solve_stats.h:1106	Divide by the total: %s=%s
-row	250	113	x_solve_stats.h:1107	How many=%s
-row	250	305	x_solve_stats.h:1113	Nothing over %s: ___ could be more
-row	250	112	x_solve_stats.h:1114	None over %s
-row	250	312	x_solve_stats.h:1115	Nothing under %s: ___ could be less
-row	250	196	x_solve_stats.h:1130	%s: %s to meet the aim
-row	250	141	x_solve_stats.h:1134	likely to meet it
-row	250	161	x_solve_stats.h:1134	unlikely to meet it
+row	250	367	x_solve_stats.h:992	Bar %d: width %s=%s cm, height %s=%s cm
+row	250	174	x_solve_stats.h:993	Bar %d width=%s cm
+row	250	181	x_solve_stats.h:994	Bar %d height=%s cm
+row	250	122	x_solve_stats.h:1005	From %s to %s
+row	250	114	x_solve_stats.h:1017	How many: %s
+row	250	173	x_solve_stats.h:1072	Find %s: area=total
+row	250	270	x_solve_stats.h:1074 x_solve_stats.h:1104	Integral of y from %s to %s=%s
+row	250	307	x_solve_stats.h:1090	%s=%s to the nearest whole number
+row	250	164	x_solve_stats.h:1101	Between %s and %s
+row	250	180	x_solve_stats.h:1102	x: %s=%s and %s=%s
+row	250	235	x_solve_stats.h:1105	Divide by the total: %s=%s
+row	250	113	x_solve_stats.h:1106	How many=%s
+row	250	305	x_solve_stats.h:1112	Nothing over %s: ___ could be more
+row	250	112	x_solve_stats.h:1113	None over %s
+row	250	312	x_solve_stats.h:1114	Nothing under %s: ___ could be less
+row	250	196	x_solve_stats.h:1129	%s: %s to meet the aim
+row	250	141	x_solve_stats.h:1133	likely to meet it
+row	250	161	x_solve_stats.h:1133	unlikely to meet it
 row	250	151	x_statnotes.c:46	#In the question:
 row	250	245	x_statnotes.c:47	#Assume (say it in context):
 row	250	182	x_statnotes.c:48	#Why it may not hold:
