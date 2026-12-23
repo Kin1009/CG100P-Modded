@@ -41,8 +41,6 @@ char part;
 /* V1SOLVE2 (below) */
 static void pfrac_identity(char const *given, cx ans);
 static void sq_txt(double v, char *out, int size);
-static void next_part(void);
-static char const *plab(char const *t);
 
 bool fail(char const *title, char const *why, int field)
 {
