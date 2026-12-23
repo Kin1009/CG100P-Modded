@@ -4522,6 +4522,18 @@ cx cas_parea(cx x, cx y, int t, cx t1, cx t2)
     cas_work("Integral:", F);
     cx A = cas_simplify(c_sub(cas_subst(F, t, t2), cas_subst(F, t, t1)));
     cas_work("Between the limits:", A);
+    /* below 0: the curve runs right to left as t goes up, or it is under the axis. The area is its size, when y dx/dt
+       keeps one sign (an ellipse once round too) */
+    if(A && !cas_error && cas_eval(A, NULL) < 0) {
+        double l = cas_eval(t1, NULL), w = (cas_eval(t2, NULL) - l) / 200;
+        bool up = false;
+        for(int i = 1; i < 200; i++) if(f_at(f, t, l + w * i) * w > 1e-9) up = true;
+        if(up) cas_work("Part counts as + and part as -: not one area", 0);
+        else {
+            cas_work("It is minus: x goes right to left, or the curve is below the x-axis", 0);
+            cas_work("Area=", A = cas_simplify(c_neg(A)));
+        }
+    }
     return A;
 }
 
@@ -4986,6 +4998,7 @@ cx cas_vtri(cx a, cx b, cx c)
     cx ba[3];
     for(int i = 0; i < 3; i++) ba[i] = c_neg(ab[i]);
     cx dB = vdot(ba, bc), dC = vdot(ac, bc);
+    if(c_is(area, 0)) { cas_work("AB and AC are parallel: the points are in a straight line, no triangle", 0); return area; }
     if(c_is(d1, 0)) cas_work("AB.AC=0: right angle at A", 0);
     else if(c_is(dB, 0)) cas_work("BA.BC=0: right angle at B", 0);
     else if(c_is(dC, 0)) cas_work("CA.CB=0: right angle at C", 0);

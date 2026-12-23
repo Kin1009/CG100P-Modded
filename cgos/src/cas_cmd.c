@@ -1988,11 +1988,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             ev_num_text(fb, 6, '-', nb, sizeof nb);
             snprintf(t, sizeof t, "f(%s)=%s", xa, na); cas_work(t, 0);
             snprintf(t, sizeof t, "f(%s)=%s", xb, nb); cas_work(t, 0);
-            if(jump) cas_work("f is not continuous between them: no conclusion", 0);
+            bool za = fabs(fa) < 1e-12, zb = fabs(fb) < 1e-12;
+            if(za || zb) { snprintf(t, sizeof t, "f(%s)=0: x=%s is itself a root", za ? xa : xb, za ? xa : xb); cas_work(t, 0); snprintf(t, sizeof t, "Root at %s", za ? xa : xb); }
+            else if(jump) cas_work("f is not continuous between them: no conclusion", 0);
             else if(k) cas_work("Continuous and the sign changes: a root lies between", 0);
             else cas_work("Same sign: no root shown (there may be an even number)", 0);
             cursor_t c = { out, 0 };
-            m2_insert_string(&c, jump ? "Not Continuous" : k ? "Sign Change" : "No Sign Change");
+            m2_insert_string(&c, za || zb ? t : jump ? "Not Continuous" : k ? "Sign Change" : "No Sign Change");
             *code = EV_OK;
             return true; }
         case OP_COMPSQ: {

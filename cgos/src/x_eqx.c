@@ -3827,7 +3827,9 @@ static bool run_cmd(char const *cmd)
                     ev_num_text(cas_eval(mvlo ? lo0 : hi0, NULL), 10, '-', xo, sizeof xo);
                     snprintf(tx, sizeof tx, "f(%s) has no value: %s is used", xo, mvlo ? xa : xb); add_text(tx, true);
                 }
-                if(jump) { add_text("f is not continuous between", true); add_text("them: no conclusion", true); }
+                bool za = fabs(fa) < 1e-12;
+                if(za || fabs(fb) < 1e-12) { snprintf(lab, sizeof lab, "f(%s)=0: it is itself a root", za ? xa : xb); add_text(lab, true); }
+                else if(jump) { add_text("f is not continuous between", true); add_text("them: no conclusion", true); }
                 else if(k) {
                     /* NOV2FIX1: the ends as typed and f's own letter: "a root lies in π/5 < θ < 2π/5" (AQA 7357/1 Jun22
                        Q10b: R1 needs π/5 and 2π/5 in the conclusion), never cut off */
@@ -4369,6 +4371,7 @@ static bool run_cmd(char const *cmd)
            row); then the method: the ordinates as the question counts them, h, the rule with the values put in */
         cx h = work_find("h=");
         add_fit("Estimate=", v);
+        if(fv[0] && fv[0]->n && fv[1] && fv[1]->n) add_text("From the y values: f(x) is not used", true);
         if((c_type(v) == C_NUM || c_type(v) == C_FLT) && c_float(v) < 0) {
             /* (all of it below, or the curve crosses the axis and |estimate| is no area) */
             cx o = work_find("Ordinates:");
