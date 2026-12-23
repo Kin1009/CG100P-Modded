@@ -99,7 +99,7 @@ Q = [
      ["n=1", "2 is not more than 2"]),
     ("Jun23 Q10c proof by contradiction", "0\"proof by contradiction\";/'A_'B>+/'B_'A>;;42;;7;3$",
      ["a and b are different", "≤ 2ab", "But (a-b) is not 0", "This is a contradiction"]),
-    ("Jun23 Q11 the tension of a hanging mass", "0\"tension in the wire\";;1.2;$",
+    ("Jun23 Q11 the tension of a hanging mass", "0\"tension in the wire\";;1.2;0;$",
      ["T=1.96 N"]),
     ("Jun23 Q12 areas above and below", "0\"velocity time graph\";0,2,4;3,0,-3;$",
      ["Displacement=0 m", "Distance=6 m"]),

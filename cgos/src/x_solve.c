@@ -6,6 +6,7 @@
    test's. A part that can't be done stops the solution with the tool's own reason: a wrong answer is
    worse than none. */
 #include "x_solve_in.h"
+#include <stdarg.h>
 #include "x_alg.h"
 #include "x_formula.h"
 #include "coldstr.h"
@@ -95,6 +96,39 @@ char const *lab(char const *t)               /* an answer's label: "(b) Area=" *
 }
 void answer_text(char const *t) { S->shown(t, NULL); }
 
+/* numbers as text: gg as given (10 figures), g5 found (5 figures), gp a probability */
+__attribute__((noinline, noclone)) static char const *gn(double v, int sig) { static char b[16][32]; static int k; k = (k + 1) & 15; nb(v, sig, b[k]); return b[k]; }
+static char const *gg(double v) { return gn(v, 10); }
+static char const *g5(double v) { return gn(v, 5); }
+/* the same in brackets when it is negative, after a minus or before a power */
+static char const *gb(double v) { static char b[8][36]; static int k; if(v >= 0) return gg(v); k = (k + 1) & 7; snprintf(b[k], sizeof b[k], "(%s)", gg(v)); return b[k]; }
+/* a line of Working; an answer row with its part's letter; both */
+static void sy_put(char const *t) { line(t, false); }       /* (the Result tab cuts it at spaces to its width) */
+/* f: %s, %d, %c, %%, and numbers as text without a call where they are written (soft float: that is what costs):
+   the letter's place in the alphabet is how many figures: %D 4, %E 5, %J 10 as gg; %B as gb. The argument is a double */
+static void sy_to(char const *f, va_list ap, int to)
+{
+    char t[420], one[12];
+    int n = 0;
+    for(; *f && n < (int)sizeof t - 1; f++) {
+        char const *s = one;
+        one[0] = *f; one[1] = 0;
+        if(*f == '%') {
+            char c = *++f;
+            if(c == 's') s = va_arg(ap, char const *);
+            else if(c == 'd') snprintf(one, sizeof one, "%d", va_arg(ap, int));
+            else if(c == 'c') one[0] = va_arg(ap, int);
+            else if(c != '%') { double v = va_arg(ap, double); s = c == 'B' ? gb(v) : gn(v, c - '@'); }
+        }
+        while(*s && n < (int)sizeof t - 1) t[n++] = *s++;
+    }
+    t[n] = 0;
+    if(to & 1) sy_put(t);
+    if(to & 2) { t[95] = 0; answer_text(plab(t)); }
+}
+#define LINER(name, to) static void name(char const *f, ...) { va_list ap; va_start(ap, f); sy_to(f, ap, to); va_end(ap); }
+LINER(sy, 1) LINER(an, 2) LINER(sa, 3)
+
 /* the CAS's logged lines (cas_work, cas_work_text) as Working rows */
 static bool map_big;            /* V110MATHS1: cas_pcart's X as the question's x */
 void take(void)
@@ -119,8 +153,8 @@ void xsi_num(double v, int sig, char *out, int size)
     ev_num_text(v, sig, '\x87', out, size);
 }
 /* (shortcall.h) */
-void xsi_num_k(double v, char *out, int k) { xsi_num(v, k & 15, out, k >> 4 << 3); }
 void xsi_line0(char const *t) { xsi_line(t, false); }
+void nb(double v, int sig, char *out) { xsi_num(v, sig, out, 24); }         /* (no number is longer: "-" "1.234567891x10^-308") */
 
 //--- Commands ------------------------------------------------------------------------------
 
@@ -975,7 +1009,7 @@ static bool pfrac_typed(char const *given, cx ans, char *out, int size)
     cas_rows_posfirst = rpos;
     cas_work_reset();
     for(int j = 0; j < nt; j++) {
-        if(c_is(val[j], 0)) { char t[60]; snprintf(t, sizeof t, "%c=0: that fraction is not there", 'A' + j); line(t, false); }
+        if(c_is(val[j], 0)) sy("%c=0: that fraction is not there", 'A' + j);
     }
     return true;
 }
@@ -1279,16 +1313,15 @@ static bool t_binom(A)
     double lo = cas_eval(Lo, NULL), hi = cas_eval(Hi, NULL);
     if(!isfinite(lo) || !isfinite(hi)) return fail("Syntax ERROR", "A number", isfinite(lo) ? 4 : 3);
     if(!isnan(lim) && !(fabs(lo) <= lim && fabs(hi) <= lim)) {
-        char t[120], ls[40], xs[40];
+        char ls[40], xs[40];
         double x = fabs(lo) > lim ? lo : hi;
-        num(lim, 4, ls, sizeof ls);
-        num(x, 6, xs, sizeof xs);
+        nb(lim, 4, ls);
+        nb(x, 6, xs);
         head("The integral's limits: is it valid?");
-        snprintf(t, sizeof t, "The expansion is valid for |x|<%s only", ls); line(t, false);
-        snprintf(t, sizeof t, "x=%s is outside that: |%s|>%s", xs, xs, ls); line(t, false);
+        sy("The expansion is valid for |x|<%s only", ls);
+        sy("x=%s is outside that: |%s|>%s", xs, xs, ls);
         line("So the expansion can't be used for this integral", false);
-        snprintf(t, sizeof t, "Not valid: |%s|>%s", xs, ls);
-        answer_text(plab(t));
+        an("Not valid: |%s|>%s", xs, ls);
         return true;
     }
     snprintf(c, sizeof c, "integrate(%s,%s,%s)", ex, a[3], a[4]);
@@ -1410,8 +1443,7 @@ static bool t_vect(A)
         char t[80];
         head("The triangle by its sides");
         line(same == 3 ? "All three sides the same length" : same ? "Two sides the same length" : "All three sides different lengths", false);
-        snprintf(t, sizeof t, "So triangle ABC is %s", kind);
-        line(t, false);
+        sy("So triangle ABC is %s", kind);
         snprintf(t, sizeof t, "(%c) ABC is %s", part, kind);
         answer_text(t);
         /* V110MATHS1: a right angle by Pythagoras, and the diameter it means (AQA 7357/1 Jun18 Q7) */
@@ -1419,13 +1451,11 @@ static bool t_vect(A)
             static char const *const nm[3] = { "AB", "AC", "BC" }, *const at[3] = { "ACB", "ABC", "BAC" };
             int p = i == 0 ? 1 : 0, q = i == 2 ? 1 : 2;
             if(fabs(s2[p] + s2[q] - s2[i]) > 1e-9 * s2[i]) continue;
-            char n0[32], n1[32], n2[32];
-            num(s2[p], 8, n0, sizeof n0); num(s2[q], 8, n1, sizeof n1); num(s2[i], 8, n2, sizeof n2);
-            snprintf(t, sizeof t, "%s" SQ "+%s" SQ "=%s+%s=%s=%s" SQ, nm[p], nm[q], n0, n1, n2, nm[i]); line(t, false);
-            snprintf(t, sizeof t, "So angle %s=90" DEG " (Pythagoras)", at[i]); line(t, false);
+            sy("%s" SQ "+%s" SQ "=%H+%H=%H=%s" SQ, nm[p], nm[q], s2[p], s2[q], s2[i], nm[i]);
+            sy("So angle %s=90" DEG " (Pythagoras)", at[i]);
             snprintf(t, sizeof t, "Angle %s=90" DEG, at[i]); answer_text(t);
             if(!three) {
-                snprintf(t, sizeof t, "The angle in a semicircle is 90" DEG ": %s is a", nm[i]); line(t, false);
+                sy("The angle in a semicircle is 90" DEG ": %s is a", nm[i]);
                 line("diameter of the circle through A, B and C", false);
                 snprintf(t, sizeof t, "%s is a diameter of circle ABC", nm[i]); answer_text(t);
             }
@@ -1434,7 +1464,7 @@ static bool t_vect(A)
     }
     /* the angle at A between AB and AC */
     char u[3][32], w[3][32], ab[120], ac[120];
-    for(int i = 0; i < 3; i++) { num(v[1][i] - v[0][i], 10, u[i], sizeof u[i]); num(v[2][i] - v[0][i], 10, w[i], sizeof w[i]); }
+    for(int i = 0; i < 3; i++) { nb(v[1][i] - v[0][i], 10, u[i]); nb(v[2][i] - v[0][i], 10, w[i]); }
     for(int i = 0; i < 3; i++) { for(char *p = u[i]; *p; p++) if(*p == '\x87') *p = '-'; for(char *p = w[i]; *p; p++) if(*p == '\x87') *p = '-'; }
     if(three) { snprintf(ab, sizeof ab, "(%s,%s,%s)", u[0], u[1], u[2]); snprintf(ac, sizeof ac, "(%s,%s,%s)", w[0], w[1], w[2]); }
     else { snprintf(ab, sizeof ab, "(%s,%s)", u[0], u[1]); snprintf(ac, sizeof ac, "(%s,%s)", w[0], w[1]); }
@@ -1480,21 +1510,16 @@ static bool level_of(char const *s, double *lv, int f)
    of faulty chargers has reduced"), which only the reader has; the Working says so */
 static void ctx_hint(char const *eg)
 {
-    char t[80];
     line("Write ___ in the question's", false);
-    snprintf(t, sizeof t, "words (e.g. %s):", eg);
-    line(t, false);
+    sy("words (e.g. %s):", eg);
     line("the mark needs them", false);
 }
 
 /* what the level means, where H0 is rejected ("why is it not necessarily true?", 7357/3 Jun19 Q16c) */
 static void sig_line(double lv, bool reject)
 {
-    char t[120], s[24];
     if(!reject) return;
-    num(lv * 100, 6, s, sizeof s);
-    snprintf(t, sizeof t, "(It may still be wrong: there is a %s%% chance of rejecting H0 when it is true)", s);
-    line(t, false);
+    sy("(It may still be wrong: there is a %D%% chance of rejecting H0 when it is true)", lv * 100);
 }
 
 /* V110EDEXCEL: p typed as a fraction (1/7) stays one in the rows, as the question and the mark scheme write it
@@ -1536,9 +1561,10 @@ static void keep_fraction(char const *p)
 
 /* no x: the critical region alone, before a sample is seen (9MA0/31 Jun22 Q4, Jun24 Q4: hypotheses, each tail's
    probability, the actual significance level) */
-static bool t_bregion(A, int h, double lv)
+static bool t_bregion(A, int h, double lv, bool near)
 {
     double n, p, *work;
+    int ol = 1, oh = -1;                            /* where the other one is */
     if(!value_of(a[0], &n, 0, "n: a whole number") || !value_of(a[1], &p, 1, "p: 0 to 1")) return false;
     if(!(n >= 1 && n == floor(n) && n <= BINOM_MAXN)) return fail("Range ERROR", "n: a whole number, up to 2000", 0);
     if(!(p > 0 && p < 1)) return fail("Range ERROR", "p: between 0 and 1", 1);
@@ -1550,44 +1576,51 @@ static bool t_bregion(A, int h, double lv)
     free(work);
     if(!bad) return fail("Math ERROR", NULL, -1);
     char t[160], ps[40], ns[24], v[40], ls[24], cr[60] = "";
-    num(n, 10, ns, sizeof ns); num(p, 10, ps, sizeof ps);
+    char const *big = "too big";
+    if(near) {                                      /* "as close as possible to": the next one in when it is nearer; the other is shown */
+        double L = h == 2 ? lv / 2 : lv, x;
+        big = "not as close";
+        if(r.lo_next - L < L - r.lo_sig) { x = r.lo_sig; r.lo_sig = r.lo_next; r.lo_next = x; r.lo_c++; ol = -1; }
+        if(r.hi_next - L < L - r.hi_sig) { x = r.hi_sig; r.hi_sig = r.hi_next; r.hi_next = x; r.hi_c--; oh = 1; }
+    }
+    nb(n, 10, ns); nb(p, 10, ps);
     if(strchr(a[1], '/') && strlen(a[1]) < sizeof ps) {
         int j = 0;
         for(char const *s = a[1]; *s; s++) if(*s != '(' && *s != ')') ps[j++] = *s;
         ps[j] = 0;
     }
-    num(lv * (h == 2 ? 50 : 100), 6, ls, sizeof ls);
+    nb(lv * (h == 2 ? 50 : 100), 6, ls);
     head("Hypotheses");
-    snprintf(t, sizeof t, "H0: p=%s", ps); line(t, false); answer_text(plab(t));
-    snprintf(t, sizeof t, "H1: p%s%s", h == 0 ? "<" : h == 1 ? ">" : NE, ps); line(t, false); answer_text(plab(t));
+    sa("H0: p=%s", ps);
+    sa("H1: p%s%s", h == 0 ? "<" : h == 1 ? ">" : NE, ps);
     next_part();
     head("Critical region");
-    snprintf(t, sizeof t, "X~B(%s, %s)", ns, ps); line(t, false);
-    snprintf(t, sizeof t, h == 2 ? "At most %s%% in each tail" : "At most %s%%", ls); line(t, false);
+    sy("X~B(%s, %s)", ns, ps);
+    sy(near ? h == 2 ? "As close as possible to %s%% in each tail" : "As close as possible to %s%%" : h == 2 ? "At most %s%% in each tail" : "At most %s%%", ls);
     bool lo = h != 1 && r.lo_c >= 0, hi = h != 0 && r.hi_c <= (int)n;
     if(h != 1) {
-        if(lo) { num(r.lo_sig, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" LE "%d)=%s", r.lo_c, v); line(t, false); answer_text(plab(t)); }
-        num(r.lo_next, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" LE "%d)=%s, too big", r.lo_c + 1, v); line(t, false);
+        if(lo) { nb(r.lo_sig, 4, v); sa("P(X" LE "%d)=%s", r.lo_c, v); }
+        if(r.lo_c + ol >= 0) { nb(r.lo_next, 4, v); sy("P(X" LE "%d)=%s, %s", r.lo_c + ol, v, big); }
     }
     if(h != 0) {
-        if(hi) { num(r.hi_sig, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" GE "%d)=%s", r.hi_c, v); line(t, false); answer_text(plab(t)); }
-        num(r.hi_next, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" GE "%d)=%s, too big", r.hi_c - 1, v); line(t, false);
+        if(hi) { nb(r.hi_sig, 4, v); sa("P(X" GE "%d)=%s", r.hi_c, v); }
+        if(r.hi_c + oh <= n) { nb(r.hi_next, 4, v); sy("P(X" GE "%d)=%s, %s", r.hi_c + oh, v, big); }
     }
     if(!lo && !hi) snprintf(cr, sizeof cr, "none: no x is rare enough");
     else {
         if(lo) { if(r.lo_c) snprintf(cr, sizeof cr, "X" LE "%d", r.lo_c); else snprintf(cr, sizeof cr, "X=0"); }
         if(hi) snprintf(cr + strlen(cr), sizeof cr - strlen(cr), "%sX" GE "%d", lo ? " or " : "", r.hi_c);
     }
-    snprintf(t, sizeof t, "Critical region: %s", cr); line(t, false);
-    snprintf(t, sizeof t, "CR: %s", cr); answer_text(plab(t));
+    sy("Critical region: %s", cr);
+    an("CR: %s", cr);
     next_part();
     if(!lo && !hi) return true;
     head("Actual significance level");
     double act = (lo ? r.lo_sig : 0) + (hi ? r.hi_sig : 0);
-    if(lo && hi) { char u[40], w[40]; num(r.lo_sig, 4, u, sizeof u); num(r.hi_sig, 4, w, sizeof w); num(act, 4, v, sizeof v); snprintf(t, sizeof t, "%s+%s=%s", u, w, v); }
-    else { num(act, 4, v, sizeof v); snprintf(t, sizeof t, "The tail's probability: %s", v); }
+    if(lo && hi) { nb(act, 4, v); snprintf(t, sizeof t, "%s+%s=%s", gn(r.lo_sig, 4), gn(r.hi_sig, 4), v); }
+    else { nb(act, 4, v); snprintf(t, sizeof t, "The tail's probability: %s", v); }
     line(t, false);
-    snprintf(t, sizeof t, "Level=%s", v); answer_text(plab(t));
+    an("Level=%s", v);
     line("x in the critical region: reject H0,", false);
     line("evidence that ___ (the claim)", false);
     line("x not in it: do not reject H0", false);
@@ -1603,7 +1636,8 @@ static bool t_btest(A, uint8_t const *ch)
     if(board()->edx) {
         double v;
         for(int i = 0; i < 5; i++) if(i != 2 && a[i][0] && !value_of(a[i], &v, i, "A number")) return false;
-        if(!a[4][0]) return t_bregion(a, ch[2] < 3 ? ch[2] : 0, lv);
+        if(!a[4][0]) return t_bregion(a, ch[2] < 3 ? ch[2] : 0, lv, ch[5] == 1);
+        if(ch[5]) return fail("Too Many Values", "Closest: leave x empty, then see\nif x is in the region", 4);
     }
     char c[400], l[32];
     snprintf(l, sizeof l, "%.10g", lv);
@@ -1636,7 +1670,9 @@ static bool t_btest(A, uint8_t const *ch)
     part++;
     head("The test");
     /* (b)'s answer: the probability of x or further out, and the critical region, as the Working writes them */
-    int pr = row_with("P(X", 0), cr = row_with("ritical region:", 0);
+    int pr = row_with("P(X", 0), cr = row_with("ritical region:", 0), al = row_with("ctual sig", 0);
+    double act = lv;
+    if(al < cmd_n && cmd_rows[al]) { row_text(cmd_rows[al], t, sizeof t); act = strtod(strrchr(t, ' '), NULL); }
     char pv[40] = "";
     if(pr < concl) {
         row_text(cmd_rows[pr], t, sizeof t);
@@ -1668,15 +1704,14 @@ static bool t_btest(A, uint8_t const *ch)
         if(strstr(t, "Reject H0") || (strstr(t, "reject H0") && !strstr(t, "not reject"))) reject = true;
     }
     if(*pv) {                                       /* the comparison the mark scheme looks for: 0.169 > 0.10 */
-        char cmp[100], lvs[32];
+        char cmp[100];
         double p = atof(pv);
-        num(ch[2] == 2 ? lv / 2 : lv, 10, lvs, sizeof lvs);
-        snprintf(cmp, sizeof cmp, "%s %s %s%s", pv, reject ? "<" : ">", lvs, ch[2] == 2 ? " (half the level: H1 is " NE ")" : "");
+        snprintf(cmp, sizeof cmp, "%s %s %s%s", pv, reject ? "<" : ">", gg(ch[2] == 2 ? lv / 2 : lv), ch[2] == 2 ? " (half the level: H1 is " NE ")" : "");
         if(isfinite(p) && (p < (ch[2] == 2 ? lv / 2 : lv)) == reject) line(cmp, false);
     }
     put_rows(concl, cmd_n);
     ctx_hint("faulty chargers");
-    sig_line(lv, reject);
+    sig_line(act, reject);
     char ct[40];
     snprintf(ct, sizeof ct, "(%c) %s", part, reject ? "Reject H0" : "Do not reject H0");
     answer_text(ct);
@@ -1684,6 +1719,16 @@ static bool t_btest(A, uint8_t const *ch)
     return true;
 }
 
+/* v, typed in field f, against c, which the other values give (its last figure may be rounded): false, and it says so */
+static bool agree(A, int f, char const *nm, double v, double c)
+{
+    static char w[90];
+    char const *d = strchr(a[f], '.');
+    if(isnan(v) || isnan(c) || fabs(v - c) <= fmin(strchr(a[f], '/') ? 0 : 0.5 * pow(10, d ? -(double)strlen(d + 1) : 0), 0.01 * fabs(c)) + 1e-7) return true;
+    snprintf(w, sizeof w, "%s=%s typed, but the\nother values give %s", nm, gn(v, 6), gn(c, 4));
+    cas_work_reset();
+    return fail("Math ERROR", w, f);
+}
 /* Normal hypothesis test for a mean: X-bar ~ N(mu, sigma^2/n), the probability of the sample mean or
    one further out, compared with the level (half each side for "not equal"), as AQA's mark schemes */
 static bool t_ntest(A, uint8_t const *ch)
@@ -1692,14 +1737,20 @@ static bool t_ntest(A, uint8_t const *ch)
     if(!value_of(a[0], &mu, 0, "Mean: a number") || !value_of(a[1], &sg, 1, "SD: a number") || !level_of(a[3], &lv, 3)
        || !value_of(a[4], &n, 4, "n: a whole number")) return false;
     double tot = NAN;               /* V110MATHS3: "a total length of 2060 cm" (7357/3 Jun24 Q17f) */
-    if(!a[5][0] && !a[6][0]) return fail("Missing Value", "The sample's mean, or its total", 5);
-    if(a[5][0] ? !value_of(a[5], &xb, 5, "Sample mean: a number") : !value_of(a[6], &tot, 6, "Total: a number")) return false;
+    bool cr = board()->edx && !a[5][0] && !a[6][0];     /* no sample yet: the critical region is the answer (as the binomial's) */
+    if(!cr && !a[5][0] && !a[6][0]) return fail("Missing Value", "The sample's mean, or its total", 5);
+    if(cr) xb = NAN;
+    else if(!a[5][0]) xb = NAN;
+    else if(!value_of(a[5], &xb, 5, "Sample mean: a number")) return false;
     if(!(sg > 0)) return fail("Range ERROR", "SD: more than 0", 1);
     if(!(n >= 1 && n == floor(n))) return fail("Range ERROR", "n: a whole number", 4);
-    if(!a[5][0]) xb = tot / n;
+    if(!cr && a[6][0]) {
+        if(!value_of(a[6], &tot, 6, "Total: a number") || !agree(a, 5, "Mean", xb, tot / n)) return false;
+        if(!a[5][0]) xb = tot / n;
+    }
     int h = ch[2] < 3 ? ch[2] : 0;                 /* 0 <, 1 >, 2 not equal */
     char m[32], s[32], ns[32], x[32], t[160], pv[32], cv[32], z[32], lvs[32];
-    num(mu, 10, m, sizeof m); num(sg, 10, s, sizeof s); num(n, 10, ns, sizeof ns); num(xb, 10, x, sizeof x);
+    nb(mu, 10, m); nb(sg, 10, s); nb(n, 10, ns); nb(xb, 10, x);
     if(!cas_ready()) return false;
     head("Hypotheses");
     snprintf(t, sizeof t, "H0: " MU "=%s", m); line(t, false);
@@ -1708,44 +1759,56 @@ static bool t_ntest(A, uint8_t const *ch)
     snprintf(t, sizeof t, "H1: " MU "%s%s", h == 0 ? "<" : h == 1 ? ">" : NE, m); line(t, false);
     answer_text(t);
     part++;
-    head("The test");
-    double se = sg / sqrt(n), zz = (xb - mu) / se, lo, hi;
+    head(cr ? "Critical region" : "The test");
+    double se = sg / sqrt(n), zz = cr ? 0 : (xb - mu) / se, lo, hi;
     dm_norm_pq(zz, &lo, &hi);
     bool upper = h == 1 || (h == 2 && xb > mu);     /* the tail the sample mean is in */
     double p = upper ? hi : lo, cmp = h == 2 ? lv / 2 : lv;
-    if(!a[5][0]) { num(tot, 10, z, sizeof z); snprintf(t, sizeof t, "Sample mean " XBAR "=%s" DIV "%s=%s", z, ns, x); line(t, false); }
-    snprintf(t, sizeof t, "Under H0: " XBAR "~N(%s, %s" SQ DIV "%s)", m, s, ns); line(t, false);
-    num(p, 4, pv, sizeof pv);
-    snprintf(t, sizeof t, "P(" XBAR "%s%s)=%s", upper ? GE : LE, x, pv); line(t, false);
-    num(zz, 4, z, sizeof z);
-    snprintf(t, sizeof t, "(z=(%s-%s)" DIV "(%s" DIV ROOT "%s)=%s)", x, m, s, ns, z); line(t, false);
-    num(cmp, 10, cv, sizeof cv);
+    if(!cr && !a[5][0]) { sy("Sample mean " XBAR "=%J" DIV "%s=%s", tot, ns, x); }
+    sy("Under H0: " XBAR "~N(%s, %s" SQ DIV "%s)", m, s, ns);
+    nb(cmp, 10, cv);
+    for(int d = 4; d == 4 || (d < 10 && !strcmp(pv, cv)); d++) nb(p, d, pv);     /* (0.025 < 0.025) */
     bool reject = p < cmp;
-    if(h == 2) snprintf(t, sizeof t, "Two-tailed: compare with half the level, %s", cv);
-    else snprintf(t, sizeof t, "Compare with the level, %s", cv);
-    line(t, false);
-    snprintf(t, sizeof t, "%s %s %s", pv, reject ? "<" : GE, cv); line(t, false);
+    if(cr) {
+        sy(h == 2 ? "Two-tailed: %s in each tail" : "The tail has the level, %s", cv);
+        goto region;
+    }
+    sy("P(" XBAR "%s%s)=%s", upper ? GE : LE, x, pv);
+    nb(zz, 4, z);
+    sy("(z=(%s-%s)" DIV "(%s" DIV ROOT "%s)=%s)", x, m, s, ns, z);
+    bool far = fabs(zz) > 8;
+    if(far) { sy("z=%s is very far out: check it is the sample's mean, not its total", z); }
+    if(h == 2) sy("Two-tailed: compare with half the level, %s", cv);
+    else sy("Compare with the level, %s", cv);
+    sy("%s %s %s", pv, reject ? "<" : GE, cv);
     snprintf(t, sizeof t, "(%c) P(" XBAR "%s%s)=%s", part, upper ? GE : LE, x, pv);
     answer_text(t);
+    if(far) { snprintf(t, sizeof t, "z=%s? Check mean", z); answer_text(t); }
+region:
     if(board()->edx) {                              /* V110EDEXCEL: the p-value and the critical region, which Pearson asks for
                                                        (9MA0/31 Jun23 Q4c; the scheme's other method for Q4b) */
         double zc;
         dist_t Z = { D_NORMAL, 0, 1, 0 };
-        if(h == 2) {
-            num(2 * strtod(pv, NULL), 4, z, sizeof z); num(lv, 10, lvs, sizeof lvs);
-            snprintf(t, sizeof t, "p-value=2" "\xa9" "%s=%s", pv, z); line(t, false);
+        if(h == 2 && !cr) {
+            nb(2 * strtod(pv, NULL), 4, z); nb(lv, 10, lvs);
+            sy("p-value=2" "\xa9" "%s=%s", pv, z);
             snprintf(t, sizeof t, "p-value=%s", z); answer_text(t);
         }
         if(dm_inverse(&Z, TAIL_LE, cmp, &zc)) {     /* (below 0) */
             char lo_[32], hi_[32];
-            num(mu + zc * se, 5, lo_, sizeof lo_); num(mu - zc * se, 5, hi_, sizeof hi_);
-            num(-zc, 5, z, sizeof z);
-            snprintf(t, sizeof t, "Critical value%s: %s%s%s" "\xa9" "%s" DIV ROOT "%s", h == 2 ? "s" : "", m, h == 0 ? "-" : h == 1 ? "+" : "\xe5\xbe", z, s, ns); line(t, false);
+            nb(mu + zc * se, 5, lo_); nb(mu - zc * se, 5, hi_);
+            sy("Critical value%s: %s%s%E" "\xa9" "%s" DIV ROOT "%s", h == 2 ? "s" : "", m, h == 0 ? "-" : h == 1 ? "+" : "\xe5\xbe", -zc, s, ns);
             if(h == 2) snprintf(t, sizeof t, "CR: " XBAR LE "%s or " XBAR GE "%s", lo_, hi_);
             else snprintf(t, sizeof t, "CR: " XBAR "%s%s", h ? GE : LE, h ? hi_ : lo_);
             line(t, false);
+            if(cr) {
+                answer_text(plab(t));
+                line("A sample mean in it: reject H0", false);
+                return true;
+            }
             answer_text(t);
         }
+        if(cr) return false;
     }
     part++;
     head("Conclusion");
@@ -1784,7 +1847,7 @@ static bool t_cond(A, uint8_t const *ch)
         double v = cas_eval(P[i], NULL);
         if(!(v >= 0 && v <= 1)) return fail("Range ERROR", "A probability: 0 to 1", i);
     }
-    double gP[6], gX[5];                            /* (as given: two_solve) */
+    double gP[6], gX[5], kr = NAN;                            /* (as given: two_solve) */
     bool more = false;
     for(int i = 0; i < 6; i++) gP[i] = P[i] ? cas_eval(P[i], NULL) : NAN;
     for(int i = 0; i < 5; i++) {
@@ -1805,16 +1868,22 @@ static bool t_cond(A, uint8_t const *ch)
         if(!ok) return false;
         double v = cas_eval(nn, NULL);
         if(!(v >= 0 && v <= 1)) return fail("Range ERROR", "A probability: 0 to 1", 7);
+        gX[4] = v;
         if(!P[3]) { P[3] = cas_simplify(c_sub(ONE, nn));
             cas_work_text("P(A" "\xe6\xc3" "B)", "= 1 - P(A'" "\xe6\xc4" "B') = 1 - \x06" "0 = \x06" "1", (cx[]){ nn, P[3] }, 2); }
     }
     if(a[8][0]) {
         cx k = edx ? parse_num(a[8], 8, &ok) : parse(a[8], 8, &ok);
         if(!ok) return false;
-        if(!(cas_eval(k, NULL) > 0)) return fail("Range ERROR", "P(B)" DIV "P(A): above 0", 8);
+        if(!((kr = cas_eval(k, NULL)) > 0)) return fail("Range ERROR", "P(B)" DIV "P(A): above 0", 8);
         cx k1 = cas_simplify(c_add(ONE, k));
         if(P[0] && !P[1]) P[1] = cas_simplify(c_mul(k, P[0]));
         else if(P[1] && !P[0]) P[0] = cas_simplify(c_div(P[1], k));
+        else if(!P[0] && P[2] && given_ind) {           /* kx^2 = P(A and B) */
+            P[0] = cas_simplify(c_pow(c_div(P[2], k), c_rat(1, 2)));
+            P[1] = cas_simplify(c_mul(k, P[0]));
+            cas_work_text("Independent:", "P(A" "\xe6\xc4" "B) = P(A)\xa9P(B) = \x06" "0P(A)" SQ ": P(A) = \x06" "1", (cx[]){ k, P[0] }, 2);
+        }
         else if(!P[0] && P[3] && (P[2] || given_ind)) {
             if(P[2]) {
                 P[0] = cas_simplify(c_div(c_add(P[3], P[2]), k1));
@@ -1833,7 +1902,15 @@ static bool t_cond(A, uint8_t const *ch)
             cas_work_text("P(A)", "= \x06" "0, P(B) = \x06" "1", (cx[]){ P[0], P[1] }, 2);
         }
     }
-    if(a[8][0]) for(int i = 0; i < 2; i++) if(P[i]) gP[i] = cas_eval(P[i], NULL);       /* (two_solve does not know the ratio) */
+    bool either = given_ind && !P[0] && !P[1] && P[2] && P[3];
+    if(either) {                                    /* the sum and the product: a quadratic, its roots either way round */
+        cx s = cas_simplify(c_add(P[3], P[2])), r = cas_simplify(c_pow(c_sub(c_mul(s, s), c_mul(c_int(4), P[2])), c_rat(1, 2)));
+        if(!isfinite(cas_eval(r, NULL))) { cas_work_reset(); return fail("No Solution", "Not independent with these values", 6); }
+        P[0] = cas_simplify(c_div(c_sub(s, r), c_int(2))); P[1] = cas_simplify(c_sub(s, P[0]));
+        cas_work_text("Independent:", "P(A)+P(B) = \x06" "0, P(A)\xa9P(B) = \x06" "1", (cx[]){ s, P[2] }, 2);
+        cas_work_text("", "x" SQ "-\x06" "0x+\x06" "1 = 0: x = \x06" "2 or \x06" "3", (cx[]){ s, P[2], P[0], P[1] }, 4);
+    }
+    if(a[8][0] || either) for(int i = 0; i < 2; i++) if(P[i]) gP[i] = cas_eval(P[i], NULL);       /* (two_solve does not know the ratio) */
     for(int pass = 0; pass < 3; pass++) {
         if(!P[2] && given_ind && P[0] && P[1]) { P[2] = cas_simplify(c_mul(P[0], P[1]));
             cas_work_text("Independent:", "P(A" "\xe6\xc4" "B) = P(A)\xa9P(B) = \x06" "0\xa9\x06" "1 = \x06" "2", (cx[]){ P[0], P[1], P[2] }, 3); }
@@ -1857,6 +1934,13 @@ static bool t_cond(A, uint8_t const *ch)
             cas_work_text("P(B)", "= P(A" "\xe6\xc3" "B) - P(A) + P(A" "\xe6\xc4" "B) = \x06" "0", (cx[]){ P[1] }, 1); }
     }
     if(cas_error) return fail("Math ERROR", NULL, -1);
+    if(P[0] && P[1] && P[2]) {                      /* every other value typed must be what these give */
+        static struct { uint8_t f; char nm[12]; } const o[9] = { { 3, "P(A" "\xe6\xc3" "B)" }, { 4, "P(A|B)" }, { 5, "P(B|A)" }, { 9, "P(A|B')" }, { 10, "P(B|A')" },
+                                                                 { 11, "Only A" }, { 12, "Only B" }, { 7, "Neither" }, { 8, "P(B)" DIV "P(A)" } };
+        double A_ = cas_eval(P[0], NULL), B_ = cas_eval(P[1], NULL), C_ = cas_eval(P[2], NULL), u = A_ + B_ - C_;
+        double const v[9] = { u, C_ / B_, C_ / A_, (A_ - C_) / (1 - B_), (B_ - C_) / (1 - A_), A_ - C_, B_ - C_, 1 - u, B_ / A_ };
+        for(int i = 0; i < 9; i++) if(!agree(a, o[i].f, o[i].nm, i < 3 ? gP[3 + i] : i < 8 ? gX[i - 3] : kr, v[i])) return false;
+    }
     if(edx && (more || !P[0] || !P[1] || !P[2])) {
         /* Edexcel: from the regions. Independent joins once P(A) or P(B) is known */
         bool clash = false, all = two_solve(gP, gX, &clash);
@@ -1875,18 +1959,18 @@ static bool t_cond(A, uint8_t const *ch)
             cas_work_reset();
             bool ab = k && hi[0] - lo[0] < 1e-9 && hi[1] - lo[1] < 1e-9;
             if(!ab || given_ind) return fail("Missing Value", given_ind ? "Independent: give one more probability" : "Give one more, or Independent: Yes", !P[0] ? 0 : !P[1] ? 1 : 2);
-            char t[160], u[4][40];
+            char u[4][40];
             prob_txt(lo[0], u[0], 40); prob_txt(lo[1], u[1], 40); prob_txt(lo[2], u[2], 40); prob_txt(hi[2], u[3], 40);
             head("P(A" "\xe6\xc4" "B): greatest and least");
             line("The overlap is not fixed by what is given", false);
-            snprintf(t, sizeof t, "Greatest: the smaller of P(A)=%s, P(B)=%s", u[0], u[1]); line(t, false);
+            sy("Greatest: the smaller of P(A)=%s, P(B)=%s", u[0], u[1]);
             line("Least: P(A)+P(B)-1, or 0", false);
             val_answer("Max P(A" "\xe6\xc4" "B)=", hi[2]);
             val_answer("Min P(A" "\xe6\xc4" "B)=", lo[2]);
             next_part();
             head("P(A" "\xe6\xc3" "B)=P(A)+P(B)-P(A" "\xe6\xc4" "B)");
-            snprintf(t, sizeof t, "Greatest: %s+%s-%s", u[0], u[1], u[2]); line(t, false);
-            snprintf(t, sizeof t, "Least: %s+%s-%s", u[0], u[1], u[3]); line(t, false);
+            sy("Greatest: %s+%s-%s", u[0], u[1], u[2]);
+            sy("Least: %s+%s-%s", u[0], u[1], u[3]);
             val_answer("Max P(A" "\xe6\xc3" "B)=", lo[0] + lo[1] - lo[2]);
             val_answer("Min P(A" "\xe6\xc3" "B)=", lo[0] + lo[1] - hi[2]);
             line("Give one more probability for the rest", false);
@@ -1915,6 +1999,7 @@ static bool t_cond(A, uint8_t const *ch)
     take();
     if(!a[0][0]) { S->value(lab("P(A)="), P[0]); if(!a[1][0]) S->value("P(B)=", P[1]); }
     else if(!a[1][0]) S->value(lab("P(B)="), P[1]);
+    if(either) answer_text("or A and B swapped");
     S->value(a[0][0] && a[1][0] ? lab("P(A" "\xe6\xc4" "B)=") : "P(A" "\xe6\xc4" "B)=", P[2]);
     part++;
     head("P(A" "\xe6\xc3" "B)");
@@ -1963,6 +2048,50 @@ static bool t_cond(A, uint8_t const *ch)
     return true;
 }
 
+/* an interval as a probability's inside: 150<X<175, X>160 (rel "<"), or X>=3, X=4 (a binomial's whole numbers, rel LE) */
+static void in_txt(double lo, double hi, bool whole, char *out, int size)
+{
+    char l[32], h[32];
+    nb(lo, 10, l); nb(hi, 10, h);
+    if(whole && lo == hi) snprintf(out, size, "X=%s", l);
+    else if(!isfinite(lo)) snprintf(out, size, "X%s%s", whole ? LE : "<", h);
+    else if(!isfinite(hi)) snprintf(out, size, "X%s%s", whole ? GE : ">", l);
+    else snprintf(out, size, whole ? "%s" LE "X" LE "%s" : "%s<X<%s", l, h);
+}
+/* P(lo<Z<hi), from the tail that keeps the figures */
+static double z_between(double lo, double hi)
+{
+    double l1 = lo > 0, h1 = !l1, l2 = hi > 0, h2 = !l2;        /* (the ends when infinite) */
+    if(isfinite(lo)) dm_norm_pq(lo, &l1, &h1);
+    if(isfinite(hi)) dm_norm_pq(hi, &l2, &h2);
+    return lo > 0 ? h1 - h2 : l2 - l1;
+}
+/* Edexcel's "Given X from, to" (rows f, f+1): false: refused. *on: given at all */
+static bool given_rows(A, int f, bool whole, double *lo, double *hi, bool *on)
+{
+    *on = board()->edx && (a[f][0] || a[f + 1][0]);
+    *lo = -INFINITY; *hi = INFINITY;
+    if(!*on) return true;
+    if((a[f][0] && !value_of(a[f], lo, f, "From: a number")) || (a[f + 1][0] && !value_of(a[f + 1], hi, f + 1, "To: a number"))) return false;
+    if(whole && ((isfinite(*lo) && *lo != floor(*lo)) || (isfinite(*hi) && *hi != floor(*hi)))) return fail("Range ERROR", "Whole numbers", f);
+    if(whole ? *lo > *hi : *lo >= *hi) return fail("Range ERROR", "Given: From is below To", f);
+    return true;
+}
+/* P(A|B)=P(A and B)/P(B): the lines, then the answer. in: A, B, both as text */
+static void given_out(char const *in, char const *gv, char const *both, double pb, double pg)
+{
+    char v1[32], v2[32], v3[32];
+    nb(pb, 4, v1); nb(pg, 4, v2); nb(pb / pg, 4, v3);
+    sy("A: %s, given B: %s", in, gv);
+    line("P(A|B)=P(A and B)" DIV "P(B)", false);
+    if(*both) sy("A and B: %s, P(%s)=%s", both, both, v1);
+    else sy("A and B: impossible, 0");
+    sy("=%s" DIV "%s=%s", v1, v2, v3);
+    dec_answer(lab("P(A|B)="), "P(A|B)=", pb / pg);
+    dec_answer("P(B)=", "P(B)=", pg);
+    dec_answer("P(A and B)=", "P(A and B)=", pb);
+}
+
 /* Normal distribution N(mu, sigma^2): a missing mean or SD from a known x and its probability first,
    then P(From < X < To) and the x with a given probability, each standardised as a student writes */
 static bool t_normal(A, uint8_t const *ch)
@@ -1985,7 +2114,7 @@ static bool t_normal(A, uint8_t const *ch)
                 if(!(p[i] > 0 && p[i] < 1)) return fail("Range ERROR", "A probability: between 0 and 1", f + 2);
                 dist_t N = { D_NORMAL, 0, 1, 0 };
                 if(!dm_inverse(&N, TAIL_LE, ch[f + 1] ? 1 - p[i] : p[i], &z[i])) return fail("Math ERROR", NULL, f + 2);
-                num(x[i], 10, X[i], sizeof X[i]); num(p[i], 10, P_[i], sizeof P_[i]); num(ch[f + 1] ? 1 - p[i] : p[i], 10, Q[i], sizeof Q[i]); num(z[i], 5, Zt[i], sizeof Zt[i]);
+                nb(x[i], 10, X[i]); nb(p[i], 10, P_[i]); nb(ch[f + 1] ? 1 - p[i] : p[i], 10, Q[i]); nb(z[i], 5, Zt[i]);
             }
             if(fabs(z[0] - z[1]) < 1e-12 || x[0] == x[1]) return fail("Math ERROR", "Two different x, with different\nprobabilities", 9);
             sg = (x[1] - x[0]) / (z[1] - z[0]);
@@ -1993,18 +2122,16 @@ static bool t_normal(A, uint8_t const *ch)
             mu = x[0] - z[0] * sg;
             head("Two equations for " MU " and " SIG);
             for(int i = 0; i < 2; i++) {
-                if(ch[i ? 10 : 7]) snprintf(t, sizeof t, "P(X>%s)=%s, so P(X<%s)=%s: z=%s", X[i], P_[i], X[i], Q[i], Zt[i]);
-                else snprintf(t, sizeof t, "P(X<%s)=%s: z=%s", X[i], P_[i], Zt[i]);
-                line(t, false);
-                snprintf(t, sizeof t, "z=(x-" MU ")" DIV SIG ": %s-" MU "=%s" SIG, X[i], Zt[i]); line(t, false);
+                if(ch[i ? 10 : 7]) sy("P(X>%s)=%s, so P(X<%s)=%s: z=%s", X[i], P_[i], X[i], Q[i], Zt[i]);
+                else sy("P(X<%s)=%s: z=%s", X[i], P_[i], Zt[i]);
+                sy("z=(x-" MU ")" DIV SIG ": %s-" MU "=%s" SIG, X[i], Zt[i]);
             }
-            num(x[1] - x[0], 10, A1, sizeof A1); num(z[1] - z[0], 5, B1, sizeof B1); num(sg, 5, C1, sizeof C1); num(mu, 5, D1, sizeof D1);
-            if(B1[0] == '\x87') { char u[33]; snprintf(u, sizeof u, "%s", B1 + 1); snprintf(t, sizeof t, "Subtract: %s=-%s" SIG, A1, u); }
-            else snprintf(t, sizeof t, "Subtract: %s=%s" SIG, A1, B1);
-            line(t, false);
-            snprintf(t, sizeof t, SIG "=%s", C1); line(t, false);
-            num(fabs(z[0]) * sg, 5, B1, sizeof B1);
-            snprintf(t, sizeof t, MU "=%s%s%s" "\xa9" "%s=%s", X[0], z[0] < 0 ? "+" : "-", Zt[0][0] == '\x87' ? Zt[0] + 1 : Zt[0], C1, D1); line(t, false);
+            nb(x[1] - x[0], 10, A1); nb(z[1] - z[0], 5, B1); nb(sg, 5, C1); nb(mu, 5, D1);
+            bool ng = B1[0] == '\x87';
+            sy("Subtract: %s=%s%s" SIG, A1, ng ? "-" : "", B1 + ng);
+            sy(SIG "=%s", C1);
+            nb(fabs(z[0]) * sg, 5, B1);
+            sy(MU "=%s%s%s" "\xa9" "%s=%s", X[0], z[0] < 0 ? "+" : "-", Zt[0][0] == '\x87' ? Zt[0] + 1 : Zt[0], C1, D1);
             dec_answer(lab(MU "="), MU "=", mu);
             dec_answer(SIG "=", SIG "=", sg);
             part++;
@@ -2017,75 +2144,113 @@ static bool t_normal(A, uint8_t const *ch)
         dist_t N = { D_NORMAL, 0, 1, 0 };
         if(!dm_inverse(&N, TAIL_LE, pl, &z)) return fail("Math ERROR", NULL, 8);
         head(isnan(mu) ? "Find the mean" : "Find the SD");
-        num(kx, 10, A1, sizeof A1); num(kp, 10, B1, sizeof B1); num(pl, 10, C1, sizeof C1); num(z, 5, D1, sizeof D1);
-        if(ch[7]) { snprintf(t, sizeof t, "P(X>%s)=%s, so P(X<%s)=%s", A1, B1, A1, C1); line(t, false); }
-        snprintf(t, sizeof t, "Inverse normal: P(Z<z)=%s, z=%s", C1, D1); line(t, false);
+        nb(kx, 10, A1); nb(kp, 10, B1); nb(pl, 10, C1); nb(z, 5, D1);
+        if(ch[7]) { sy("P(X>%s)=%s, so P(X<%s)=%s", A1, B1, A1, C1); }
+        sy("Inverse normal: P(Z<z)=%s, z=%s", C1, D1);
         if(isnan(mu)) {
-            num(sg, 10, B1, sizeof B1);
-            snprintf(t, sizeof t, "z=(x-" MU ")" DIV SIG ": %s=(%s-" MU ")" DIV "%s", D1, A1, B1); line(t, false);
+            nb(sg, 10, B1);
+            sy("z=(x-" MU ")" DIV SIG ": %s=(%s-" MU ")" DIV "%s", D1, A1, B1);
             mu = kx - z * sg;
-            num(mu, 5, C1, sizeof C1);
-            snprintf(t, sizeof t, MU "=%s-%s" "\xa9" "%s=%s", A1, D1, B1, C1); line(t, false);
+            nb(mu, 5, C1);
+            sy(MU "=%s-%s" "\xa9" "%s=%s", A1, D1, B1, C1);
             dec_answer(lab(MU "="), MU "=", mu);
         }
         else {
-            num(mu, 10, B1, sizeof B1);
+            nb(mu, 10, B1);
             if(fabs(z) < 1e-12) return fail("Math ERROR", "P=0.5 is the mean: no SD from it", 8);
-            snprintf(t, sizeof t, "z=(x-" MU ")" DIV SIG ": %s=(%s-%s)" DIV SIG, D1, A1, B1); line(t, false);
+            sy("z=(x-" MU ")" DIV SIG ": %s=(%s-%s)" DIV SIG, D1, A1, B1);
             sg = (kx - mu) / z;
             if(!(sg > 0)) return fail("Math ERROR", "That gives an SD of 0 or less", 8);
-            num(sg, 5, C1, sizeof C1);
-            snprintf(t, sizeof t, SIG "=(%s-%s)" DIV "%s=%s", A1, B1, D1, C1); line(t, false);
+            nb(sg, 5, C1);
+            sy(SIG "=(%s-%s)" DIV "%s=%s", A1, B1, D1, C1);
             dec_answer(lab(SIG "="), SIG "=", sg);
         }
         part++;
     }
 known:;
     bool any = false;
-    if(board()->edx && a[13][0] && !a[2][0] && !a[3][0]) return fail("Missing Value", "Aim: fill in From or To", 2);
-    num(mu, 10, A1, sizeof A1); num(sg, 10, B1, sizeof B1);
+    double glo, ghi, pg = 1;
+    bool gv;
+    char G[80] = "";
+    if(board()->edx && a[15][0] && !a[2][0] && !a[3][0]) return fail("Missing Value", "Aim: fill in From or To", 2);
+    if(!given_rows(a, 13, false, &glo, &ghi, &gv)) return false;
+    if(gv && !a[2][0] && !a[3][0] && !a[5][0]) return fail("Missing Value", "Given: fill in what is asked too,\nFrom, To (or Probability)", 2);
+    nb(mu, 10, A1); nb(sg, 10, B1);
+    if(gv) {
+        double z1 = (glo - mu) / sg, z2 = (ghi - mu) / sg;
+        pg = z_between(z1, z2);
+        if(!(pg > 1e-300)) return fail("Math ERROR", "Given: that never happens (P=0)", 13);
+        in_txt(glo, ghi, false, G, sizeof G);
+    }
     if(a[2][0] || a[3][0]) {
         double lo = -INFINITY, hi = INFINITY;
         if(a[2][0] && !value_of(a[2], &lo, 2, "From: a number")) return false;
         if(a[3][0] && !value_of(a[3], &hi, 3, "To: a number")) return false;
         if(lo > hi) return fail("Range ERROR", "From must be below To", 2);
         double z1 = (lo - mu) / sg, z2 = (hi - mu) / sg, l1, h1, l2, h2;
+        if(gv) {                                /* of those given only: P(both)/P(given) (9MA0/31 Oct21 Q5c) */
+            char in[80], both[80] = "";
+            double L = fmax(lo, glo), H = fmin(hi, ghi), pb = L < H ? z_between((L - mu) / sg, (H - mu) / sg) : 0;
+            in_txt(lo, hi, false, in, sizeof in);
+            if(L < H) in_txt(L, H, false, both, sizeof both);
+            head("Given that: conditional");
+            sy("X~N(%s, %s" SQ ")", A1, B1);
+            nb(pg, 4, C1);
+            sy("P(%s)=%s", G, C1);
+            given_out(in, G, both, pb, pg);
+            if(a[15][0]) { np_used = true; if(!aim_line(a, 15, pb / pg)) return false; np_used = false; }
+            part++;
+            any = true;
+            goto asked;
+        }
         dm_norm_pq(z1, &l1, &h1);
         dm_norm_pq(z2, &l2, &h2);
         double p = a[2][0] && a[3][0] ? l2 - l1 : a[2][0] ? h1 : l2;
         head("Probability: standardise");
-        snprintf(t, sizeof t, "X~N(%s, %s" SQ ")", A1, B1); line(t, false);
+        sy("X~N(%s, %s" SQ ")", A1, B1);
         char P1[48], Z1[48], Z2[48], pv[32], fs[32], ts[32];
-        num(lo, 10, fs, sizeof fs); num(hi, 10, ts, sizeof ts); num(z1, 4, Z1, sizeof Z1); num(z2, 4, Z2, sizeof Z2); num(p, 4, pv, sizeof pv);
+        nb(lo, 10, fs); nb(hi, 10, ts); nb(z1, 4, Z1); nb(z2, 4, Z2); nb(p, 4, pv);
         if(a[2][0] && a[3][0]) snprintf(P1, sizeof P1, "P(%s<X<%s)", fs, ts);
         else if(a[2][0]) snprintf(P1, sizeof P1, "P(X>%s)", fs);
         else snprintf(P1, sizeof P1, "P(X<%s)", ts);
-        if(a[2][0]) { snprintf(t, sizeof t, "z=(%s-%s)" DIV "%s=%s", fs, A1, B1, Z1); line(t, false); }
-        if(a[3][0]) { snprintf(t, sizeof t, "z=(%s-%s)" DIV "%s=%s", ts, A1, B1, Z2); line(t, false); }
-        if(a[2][0] && a[3][0]) snprintf(t, sizeof t, "%s=P(%s<Z<%s)=%s", P1, Z1, Z2, pv);
-        else if(a[2][0]) snprintf(t, sizeof t, "%s=P(Z>%s)=%s", P1, Z1, pv);
-        else snprintf(t, sizeof t, "%s=P(Z<%s)=%s", P1, Z2, pv);
-        line(t, false);
+        if(a[2][0]) { sy("z=(%s-%s)" DIV "%s=%s", fs, A1, B1, Z1); }
+        if(a[3][0]) { sy("z=(%s-%s)" DIV "%s=%s", ts, A1, B1, Z2); }
+        if(a[2][0] && a[3][0]) sy("%s=P(%s<Z<%s)=%s", P1, Z1, Z2, pv);
+        else if(a[2][0]) sy("%s=P(Z>%s)=%s", P1, Z1, pv);
+        else sy("%s=P(Z<%s)=%s", P1, Z2, pv);
         strncat(P1, "=", sizeof P1 - strlen(P1) - 1);
         dec_answer(lab(P1), P1, p);
-        if(board()->edx && a[13][0]) { np_used = true; if(!aim_line(a, 13, p)) return false; np_used = false; }
+        if(board()->edx && a[15][0]) { np_used = true; if(!aim_line(a, 15, p)) return false; np_used = false; }
         part++;
         any = true;
     }
+asked:
     if(a[5][0]) {
         double p, z, x;
         if(!value_of(a[5], &p, 5, "A probability: 0 to 1")) return false;
         if(!(p > 0 && p < 1)) return fail("Range ERROR", "A probability: between 0 and 1", 5);
         double pl = ch[4] ? 1 - p : p;
+        if(gv) {                                /* p is a part of those given: P(X<x)=P(X<their start)+p P(given) */
+            double cut = ch[4] ? z_between((ghi - mu) / sg, INFINITY) : z_between(-INFINITY, (glo - mu) / sg), q = cut + p * pg;
+            char c1[32], c2[32], c3[32], c4[32], e[32], r = ch[4] ? '>' : '<';
+            nb(p, 10, c1); nb(pg, 5, c2); nb(cut, 5, c3); nb(q, 5, c4); nb(ch[4] ? ghi : glo, 10, e);
+            head("Of those given only");
+            sy("P(X%cx given %s)=%s", r, G, c1);
+            sy("P(%s)=%s, and %s of that is %s" "\xa9" "%s", G, c2, c1, c1, c2);
+            if(isfinite(ch[4] ? ghi : glo)) sy("P(X%cx)=P(X%c%s)+%s" "\xa9" "%s=%s+%s" "\xa9" "%s=%s", r, r, e, c1, c2, c3, c1, c2, c4);
+            else sy("P(X%cx)=%s" "\xa9" "%s=%s", r, c1, c2, c4);
+            pl = ch[4] ? 1 - q : q;
+            p = q;
+        }
         dist_t N = { D_NORMAL, 0, 1, 0 };
         if(!dm_inverse(&N, TAIL_LE, pl, &z)) return fail("Math ERROR", NULL, 5);
         x = mu + z * sg;
         char ps[32], pls[32], zs[32], xs[32];
-        num(p, 10, ps, sizeof ps); num(pl, 10, pls, sizeof pls); num(z, 5, zs, sizeof zs); num(x, 5, xs, sizeof xs);
+        nb(p, gv ? 5 : 10, ps); nb(pl, gv ? 5 : 10, pls); nb(z, 5, zs); nb(x, 5, xs);
         head(ch[4] ? "x with P(X>x) given" : "x with P(X<x) given");
-        if(ch[4]) { snprintf(t, sizeof t, "P(X>x)=%s, so P(X<x)=%s", ps, pls); line(t, false); }
-        snprintf(t, sizeof t, "Inverse normal: P(Z<z)=%s, z=%s", pls, zs); line(t, false);
-        snprintf(t, sizeof t, "x=" MU "+z" SIG "=%s%s%s" "\xa9" "%s=%s", A1, *zs == '-' || *zs == '\x87' ? "" : "+", zs, B1, xs); line(t, false);
+        if(ch[4]) { sy("P(X>x)=%s, so P(X<x)=%s", ps, pls); }
+        sy("Inverse normal: P(Z<z)=%s, z=%s", pls, zs);
+        sy("x=" MU "+z" SIG "=%s%s%s" "\xa9" "%s=%s", A1, *zs == '-' || *zs == '\x87' ? "" : "+", zs, B1, xs);
         dec_answer(lab("x="), "x=", x);
         any = true;
     }
@@ -2093,19 +2258,18 @@ known:;
        (Jun23 Q14a) */
     if(a[5][0]) part++;
     head("The curve");
-    num(mu, 5, A1, sizeof A1); num(mu - sg, 5, C1, sizeof C1); num(mu + sg, 5, D1, sizeof D1);
-    snprintf(t, sizeof t, "Highest at the mean: " MU "=%s", A1); line(t, false);
-    snprintf(t, sizeof t, "Changes its bend (inflection) at " MU "-" SIG "=%s and " MU "+" SIG "=%s", C1, D1); line(t, false);
-    snprintf(t, sizeof t, "P(X<%s)=0.5", A1); line(t, false);
+    nb(mu, 5, A1); nb(mu - sg, 5, C1); nb(mu + sg, 5, D1);
+    sy("Highest at the mean: " MU "=%s", A1);
+    sy("Changes its bend (inflection) at " MU "-" SIG "=%s and " MU "+" SIG "=%s", C1, D1);
+    sy("P(X<%s)=0.5", A1);
     line("P(X=a)=0 for one value a, P(X" NE "a)=1: X is continuous,", false);
     line("so " LE " and < give the same", false);
     /* (7357/3 Jun25 Q14, Q18a) */
-    num(mu - 2 * sg, 5, C1, sizeof C1); num(mu + 2 * sg, 5, D1, sizeof D1);
-    snprintf(t, sizeof t, "About 95%% is within 2" SIG ": %s to %s", C1, D1); line(t, false);
-    num(mu - 0.6744897502 * sg, 4, C1, sizeof C1); num(mu + 0.6744897502 * sg, 4, D1, sizeof D1); num(2 * 0.6744897502 * sg, 4, A1, sizeof A1);
-    snprintf(t, sizeof t, "Quartiles (z=-0.6745, 0.6745): %s and %s", C1, D1); line(t, false);
-    snprintf(t, sizeof t, "Interquartile range=%s-%s=%s", D1, C1, A1); line(t, false);
-    num(mu, 5, A1, sizeof A1); num(mu - sg, 5, C1, sizeof C1); num(mu + sg, 5, D1, sizeof D1);
+    sy("About 95%% is within 2" SIG ": %E to %E", mu - 2 * sg, mu + 2 * sg);
+    nb(2 * 0.6744897502 * sg, 4, A1);
+    sy("Quartiles (z=-0.6745, 0.6745): %D and %D", mu - 0.6744897502 * sg, mu + 0.6744897502 * sg);
+    sy("Interquartile range=%F-%F=%s", mu + 0.6744897502 * sg, mu - 0.6744897502 * sg, A1);
+    nb(mu, 5, A1); nb(mu - sg, 5, C1); nb(mu + sg, 5, D1);
     if(!any && part == 'a') { snprintf(t, sizeof t, "Middle: %s", A1); answer_text(lab(t)); snprintf(t, sizeof t, "Inflection: %s, %s", C1, D1); answer_text(t); }
     return true;
 }
@@ -2255,10 +2419,10 @@ static bool t_slope(A, uint8_t const *ch)
     fmt_acc(w[R], r, sizeof r); fmt_acc(w[Q] * w[R], q, sizeof q); fmt_acc(fabs(net), f, sizeof f);
     bool pull = w[P] != 0, tilt = pull && w[B] != 0;
     head("Does it move?");
-    snprintf(l, sizeof l, "R = mg cos " THETA "%s = %s N", tilt ? " - P sin " AL : "", r); line(l, false);
-    snprintf(l, sizeof l, "Friction can be up to " MU "R = %s N", q); line(l, false);
-    snprintf(l, sizeof l, "At rest: F = %s = %s N", !pull ? "mg sin " THETA : net > 0 ? (tilt ? "P cos " AL " - mg sin " THETA : "P - mg sin " THETA)
-             : tilt ? "mg sin " THETA " - P cos " AL : "mg sin " THETA " - P", f); line(l, false);
+    sy("R = mg cos " THETA "%s = %s N", tilt ? " - P sin " AL : "", r);
+    sy("Friction can be up to " MU "R = %s N", q);
+    sy("At rest: F = %s = %s N", !pull ? "mg sin " THETA : net > 0 ? (tilt ? "P cos " AL " - mg sin " THETA : "P - mg sin " THETA)
+             : tilt ? "mg sin " THETA " - P cos " AL : "mg sin " THETA " - P", f);
     line("Friction can hold it: it stays at rest", false);
     answer_text("(a) At rest: a=0");
     snprintf(l, sizeof l, "R=%s N", r); answer_text(l);
@@ -2286,14 +2450,14 @@ static bool t_proj(A)
     double t = (uy + sqrt(D)) / g, R = ux * t, vy2 = D, V = sqrt(ux * ux + vy2);
     if(!(t > 0)) return fail("Math ERROR", "No time in the air: check the values", 3);
     char l[160], sx[40], sy[40], sg[40], sh[40], st[40], sv[40], s2[40];
-    num(ux, 10, sx, sizeof sx); num(uy, 10, sy, sizeof sy); num(g, 10, sg, sizeof sg); num(-h, 10, sh, sizeof sh);
+    nb(ux, 10, sx); nb(uy, 10, sy); nb(g, 10, sg); nb(-h, 10, sh);
     line("Across and up, apart", true);
     snprintf(l, sizeof l, "Across: %s m/s all the way (no force)", sx); line(l, false);
     snprintf(l, sizeof l, "Up: u=%s, a=" "\x87" "%s, s=%s at landing", sy, sg, sh); line(l, false);
     head("Time in the air: s=ut+at" SQ DIV "2");
-    num(g / 2, 10, s2, sizeof s2);
+    nb(g / 2, 10, s2);
     snprintf(l, sizeof l, "%s=%st" "\x87" "%st" SQ, sh, sy, s2); line(l, false);
-    num(t, 10, st, sizeof st);
+    nb(t, 10, st);
     snprintf(l, sizeof l, "t=%s s (the root more than 0)", st); line(l, false);
     ans_num("t=", t, "s");
     next_part();
@@ -2306,7 +2470,7 @@ static bool t_proj(A)
         double H = h + uy * uy / (2 * g);
         head("Greatest height: v=0 going up");
         snprintf(l, sizeof l, "0=%s" SQ "+2(" "\x87" "%s)s", sy, sg); line(l, false);
-        num(uy * uy / (2 * g), 10, sv, sizeof sv);
+        nb(uy * uy / (2 * g), 10, sv);
         snprintf(l, sizeof l, "s=%s m above the start", sv); line(l, false);
         fmt_acc(H, sv, sizeof sv);
         if(h != 0) { snprintf(l, sizeof l, "H=%s m above where it lands", sv); line(l, false); }
@@ -2316,7 +2480,7 @@ static bool t_proj(A)
     head("Landing speed: v" SQ "=u" SQ "+2as");
     char sy2[40];
     sq_txt(uy, sy2, sizeof sy2);
-    num(vy2, 10, sv, sizeof sv);
+    nb(vy2, 10, sv);
     snprintf(l, sizeof l, "Up: v" SQ "=%s+2(" "\x87" "%s)(%s)=%s", sy2, sg, sh, sv); line(l, false);
     sq_txt(ux, s2, sizeof s2);
     fmt_acc(V, st, sizeof st);
@@ -2341,6 +2505,8 @@ static bool acc_exact(double v)
     double k = v * (fabs(v) < 1 ? 1000 : fabs(v) < 10 ? 100 : fabs(v) < 100 ? 10 : 1);
     return fabs(k - round(k)) < 1e-9 * (1 + fabs(k));
 }
+/* a bearing's three figures: 45 is 045 */
+char const *brg0(char const *s) { size_t k = strcspn(s, "."); return k < 3 ? "00" + k - 1 : ""; }
 void fmt_acc(double v, char *out, int size)
 {
     if(xs_acc <= 0 || xs_acc > 9 || !isfinite(v) || acc_exact(v)) { num(v, 10, out, size); return; }
@@ -2363,6 +2529,7 @@ void fmt_acc(double v, char *out, int size)
         snprintf(out, size, f, v);
     }
     else { double p = pow(10, -d); snprintf(out, size, "%.0f", round(v / p) * p); }
+    if(strtod(out, NULL) == 0 && fabs(v) >= 1e-12) { num(v, 3, out, size); return; }    /* (never 0 for what isn't) */
     if(out[0] == '-' && strtod(out, NULL) == 0) memmove(out, out + 1, strlen(out));
     for(char *p = out; *p; p++) if(*p == '-') *p = '\x87';
 }
@@ -2382,18 +2549,16 @@ void next_part(void) { part++; np_used = false; }
 /* an answer row "(b) a=1.2 m/s²" to the accuracy asked; and the Working's "= 1.91322 (5 d.p.)" */
 void ans_num(char const *name, double v, char const *unit)
 {
-    char t[120], n[40];
+    char n[40];
     fmt_acc(v, n, sizeof n);
-    snprintf(t, sizeof t, "%s%s%s%s", name, n, unit && *unit ? " " : "", unit ? unit : "");
-    answer_text(plab(t));
+    an("%s%s%s%s", name, n, unit && *unit ? " " : "", unit ? unit : "");
 }
 void acc_line(char const *name, double v, char const *unit)
 {
     if(xs_acc <= 0 || xs_acc > 9 || acc_exact(v)) return;
-    char t[120], n[40];
+    char n[40];
     fmt_acc(v, n, sizeof n);
-    snprintf(t, sizeof t, "%s%s%s%s (%s)", name, n, unit && *unit ? " " : "", unit ? unit : "", acc_name[xs_acc]);
-    line(t, false);
+    sy("%s%s%s%s (%s)", name, n, unit && *unit ? " " : "", unit ? unit : "", acc_name[xs_acc]);
 }
 
 /* parts that are another type: what the next type may take */
@@ -2423,7 +2588,7 @@ void carry(char const *key, cx v)
 void carry_num(char const *key, double v)
 {
     char t[40];
-    num(v, 10, t, sizeof t);
+    nb(v, 10, t);
     expr_t *e = text_row(t);
     if(e) carry_e(key, e, false);
 }
@@ -2783,9 +2948,7 @@ static bool t_implicit(A, uint8_t const *ch)
     cas_work_text("dy/dx = 0 where the top is 0:", "\x06" "0 = 0", (cx[]){ top }, 1);
     if(K >= 0) {                                   /* (a letter's points are no numbers: never "No stationary points") */
         take();
-        char l[96];
-        snprintf(l, sizeof l, "The curve has the letter %c: type the x or y the question gives for the point", 'a' + K);
-        line(l, false);
+        sy("The curve has the letter %c: type the x or y the question gives for the point", 'a' + K);
         return true;
     }
     int vs[2] = { 24, S_X };
@@ -3038,38 +3201,36 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
     static char const *const fn[4] = { "sin(x+" AL ")", "sin(x-" AL ")", "cos(x+" AL ")", "cos(x-" AL ")" };
     char t[160], r1[40], x1[40], x2[40];
     char const *u = deg ? DEG : "";
-    num(R, 10, r1, sizeof r1);
+    nb(R, 10, r1);
     head("Greatest and least values");
-    snprintf(t, sizeof t, "%s is greatest (1) when", fn[k]); line(t, false);
+    sy("%s is greatest (1) when", fn[k]);
     fmt_acc(xmax, x1, sizeof x1); fmt_acc(xmin, x2, sizeof x2);
-    snprintf(t, sizeof t, "x=%s%s; least (-1) when x=%s%s", x1, u, x2, u); line(t, false);
+    sy("x=%s%s; least (-1) when x=%s%s", x1, u, x2, u);
     snprintf(t, sizeof t, "Expression: from %s" "\x87" "%s to %s", "", r1, r1); line(t, false);
     char v1[40], v2[40];
     if(bends) {
         fmt_acc(fmx, v1, sizeof v1); fmt_acc(fmn, v2, sizeof v2);
-        num(eg, 10, x1, sizeof x1); num(el, 10, x2, sizeof x2);
+        nb(eg, 10, x1); nb(el, 10, x2);
         bool sq2 = fabs(el) < 1e-9 * R || fabs(eg) < 1e-9 * R;
         if(sq2) {                                   /* made from its square */
             num(R * R, 10, t, 40);
             char r2[40]; snprintf(r2, sizeof r2, "%s", t);
-            snprintf(t, sizeof t, "A square is never negative: (expression)" SQ " goes from 0 (expression 0) to %s (expression %s or \x87%s)", r2, r1, r1); line(t, false);
+            sy("A square is never negative: (expression)" SQ " goes from 0 (expression 0) to %s (expression %s or \x87%s)", r2, r1, r1);
         }
         fmt_acc(fmod(xg + turn, turn), x1, sizeof x1); fmt_acc(fmod(xl + turn, turn), x2, sizeof x2);
-        snprintf(t, sizeof t, "So the greatest is %s, the least %s", v1, v2); line(t, false);
-        snprintf(t, sizeof t, "Max=%s at x=%s%s", v1, x1, u); answer_text(plab(t));
-        snprintf(t, sizeof t, "Min=%s at x=%s%s", v2, x2, u); answer_text(plab(t));
+        sy("So the greatest is %s, the least %s", v1, v2);
+        an("Max=%s at x=%s%s", v1, x1, u);
+        an("Min=%s at x=%s%s", v2, x2, u);
         return true;
     }
     fmt_acc(up ? fmx : fmn, v1, sizeof v1);
     fmt_acc(up ? fmn : fmx, v2, sizeof v2);
     if(a[2][0]) {
-        snprintf(t, sizeof t, "Put %s for the expression:", up ? r1 : "\x87R"); line(t, false);
-        snprintf(t, sizeof t, "Max %s, min %s", v1, v2); line(t, false);
+        sy("Put %s for the expression:", up ? r1 : "\x87R");
+        sy("Max %s, min %s", v1, v2);
     }
-    snprintf(t, sizeof t, "Max=%s at x=%s%s", v1, up ? x1 : x2, u);
-    answer_text(plab(t));
-    snprintf(t, sizeof t, "Min=%s at x=%s%s", v2, up ? x2 : x1, u);
-    answer_text(plab(t));
+    an("Max=%s at x=%s%s", v1, up ? x1 : x2, u);
+    an("Min=%s at x=%s%s", v2, up ? x2 : x1, u);
     return true;
 }
 
@@ -3169,15 +3330,15 @@ static bool de_past(cx s, cx f, cx gx, double x0, double x1, char const *dl, cha
     double xe, ye;
     char t[120], n1[40], n2[40];
     if(!s || !de_stops(s, f, gx, x0, x1, &xe, &ye)) return false;
-    num(xe, 7, n1, sizeof n1); num(ye, 7, n2, sizeof n2);
+    nb(xe, 7, n1); nb(ye, 7, n2);
     bool stay = isfinite(ye);                       /* y=ye solves it too */
     for(int i = 0; i < 4 && stay; i++) stay = fabs(ev_at(cas_subst(f, 24, c_flt(ye)), S_X, xe + (x1 - xe) * (i + 1) / 4, -1, 0)) < 1e-9;
     if(stay) {
-        snprintf(t, sizeof t, "%s=%s at %s=%s, and d%s/d%s is 0 from then on: it stays %s", dl, n2, il, n1, dl, il, n2); line(t, false);
+        sy("%s=%s at %s=%s, and d%s/d%s is 0 from then on: it stays %s", dl, n2, il, n1, dl, il, n2);
         snprintf(t, sizeof t, "%s=%s (from %s=%s)", dl, n2, il, n1);
     }
     else {
-        snprintf(t, sizeof t, !isinf(ye) ? "The solution stops at %s=%s: the equation is undefined there" : "The solution stops at %s=%s: %s gets infinitely big there", il, n1, dl); line(t, false);
+        sy(!isinf(ye) ? "The solution stops at %s=%s: the equation is undefined there" : "The solution stops at %s=%s: %s gets infinitely big there", il, n1, dl);
         snprintf(t, sizeof t, "No value: it stops at %s=%s", il, n1);
     }
     answer_text(plab(t));
@@ -3464,22 +3625,22 @@ static bool t_modelc(A, uint8_t const *ch)
     if(x1 == x2) return fail("Math ERROR", "The two points need different x", 5);
     if(y1 == c || !(q > 0)) return fail("Math ERROR", "y must stay on one side of c", 4);
     double k = -log(q) / (x2 - x1), Av = (y1 - c) * exp(k * x1);
-    num(c, 10, cs, sizeof cs); fmt_acc(Av, As, sizeof As); fmt_acc(k, ks, sizeof ks);
+    nb(c, 10, cs); fmt_acc(Av, As, sizeof As); fmt_acc(k, ks, sizeof ks);
     num(x1, 10, n[0], 40); num(y1, 10, n[1], 40); num(x2, 10, n[2], 40); num(y2, 10, n[3], 40); num(y2 - c, 10, n[4], 40); num(y1 - c, 10, n[5], 40);
     head("Put the points in y=c+Ae^(-kx)");
     if(x1 == 0) {
-        snprintf(t, sizeof t, "x=0: %s=%s+A, so A=%s", n[1], cs, As); line(t, false);
-        snprintf(t, sizeof t, "x=%s: %s=%s+%se^(-%sk)", n[2], n[3], cs, As, n[2]); line(t, false);
-        snprintf(t, sizeof t, "e^(-%sk)=%s" DIV "%s", n[2], n[4], n[5]); line(t, false);
-        snprintf(t, sizeof t, "k=-ln(%s" DIV "%s)" DIV "%s=%s", n[4], n[5], n[2], ks); line(t, false);
+        sy("x=0: %s=%s+A, so A=%s", n[1], cs, As);
+        sy("x=%s: %s=%s+%se^(-%sk)", n[2], n[3], cs, As, n[2]);
+        sy("e^(-%sk)=%s" DIV "%s", n[2], n[4], n[5]);
+        sy("k=-ln(%s" DIV "%s)" DIV "%s=%s", n[4], n[5], n[2], ks);
     }
     else {
         char d[40];
-        num(x2 - x1, 10, d, sizeof d);
-        snprintf(t, sizeof t, "%s=Ae^(-%sk), %s=Ae^(-%sk)", n[5], n[0], n[4], n[2]); line(t, false);
-        snprintf(t, sizeof t, "Divide: e^(-%sk)=%s" DIV "%s", d, n[4], n[5]); line(t, false);
-        snprintf(t, sizeof t, "k=-ln(%s" DIV "%s)" DIV "%s=%s", n[4], n[5], d, ks); line(t, false);
-        snprintf(t, sizeof t, "A=%s" "\xa9" "e^(%s" "\xa9" "%s)=%s", n[5], ks, n[0], As); line(t, false);
+        nb(x2 - x1, 10, d);
+        sy("%s=Ae^(-%sk), %s=Ae^(-%sk)", n[5], n[0], n[4], n[2]);
+        sy("Divide: e^(-%sk)=%s" DIV "%s", d, n[4], n[5]);
+        sy("k=-ln(%s" DIV "%s)" DIV "%s=%s", n[4], n[5], d, ks);
+        sy("A=%s" "\xa9" "e^(%s" "\xa9" "%s)=%s", n[5], ks, n[0], As);
     }
     ans_num("A=", Av, ""); ans_num("k=", k, "");
     if(a[9][0]) {
@@ -3489,7 +3650,7 @@ static bool t_modelc(A, uint8_t const *ch)
         next_part();
         head("Use the model");
         num(xv, 10, n[0], 40); fmt_acc(yv, n[1], 40);
-        snprintf(t, sizeof t, "y=%s+%se^(-%s" "\xa9" "%s)=%s", cs, As, ks, n[0], n[1]); line(t, false);
+        sy("y=%s+%se^(-%s" "\xa9" "%s)=%s", cs, As, ks, n[0], n[1]);
         ans_num("y=", yv, "");
     }
     if(a[10][0]) {
@@ -3500,19 +3661,19 @@ static bool t_modelc(A, uint8_t const *ch)
         next_part();
         head("Solve the model for x");
         num(yv, 10, n[0], 40); fmt_acc(xv, n[1], 40); num(yv - c, 10, n[3], 40);
-        snprintf(t, sizeof t, "%s=%s+%se^(-%sx)", n[0], cs, As, ks); line(t, false);
-        snprintf(t, sizeof t, "x=-ln(%s" DIV "%s)" DIV "%s=%s", n[3], As, ks, n[1]); line(t, false);
+        sy("%s=%s+%se^(-%sx)", n[0], cs, As, ks);
+        sy("x=-ln(%s" DIV "%s)" DIV "%s=%s", n[3], As, ks, n[1]);
         ans_num("x=", xv, "");
         if(xv != x2) {
             num(x2, 10, n[2], 40); fmt_acc(fabs(x2 - xv), n[4], 40); num(y2, 10, n[5], 40);
-            snprintf(t, sizeof t, "Between y=%s and y=%s: %s-%s=%s", n[0], n[5], x2 > xv ? n[2] : n[1], x2 > xv ? n[1] : n[2], n[4]); line(t, false);
+            sy("Between y=%s and y=%s: %s-%s=%s", n[0], n[5], x2 > xv ? n[2] : n[1], x2 > xv ? n[1] : n[2], n[4]);
             snprintf(t, sizeof t, "From y=%s to %s:", x2 > xv ? n[0] : n[5], x2 > xv ? n[5] : n[0]); answer_text(t);
             snprintf(t, sizeof t, "%s later", n[4]); answer_text(t);
         }
     }
     if(k > 0) {
         snprintf(t, sizeof t, "What %s means", cs); line(t, true);
-        snprintf(t, sizeof t, "y gets closer and closer to %s: its value", cs); line(t, false);
+        sy("y gets closer and closer to %s: its value", cs);
         line("after a long time (a hot drink: the room's", false);
         line("temperature)", false);
     }
@@ -3528,14 +3689,14 @@ static void model_whole(double A0, double b, double y, double x)
     bool on = fabs(x - round(x)) < 1e-9;
     int n = on ? (int)round(x) + 1 : (int)ceil(x);
     char const *way = b > 1 ? "above" : "below";
-    num(y, 10, ys, sizeof ys);
-    num(A0 * pow(b, n - 1), 7, v0, sizeof v0); num(A0 * pow(b, n), 7, v1, sizeof v1);
+    nb(y, 10, ys);
+    nb(A0 * pow(b, n - 1), 7, v0); nb(A0 * pow(b, n), 7, v1);
     line("x counts whole years (or terms): try the whole numbers each side", false);
-    snprintf(t, sizeof t, "x=%d: y=%s, x=%d: y=%s", n - 1, v0, n, v1); line(t, false);
-    if(on) { snprintf(t, sizeof t, "x=%d gives %s exactly", n - 1, ys); line(t, false); }
-    snprintf(t, sizeof t, "First %s %s: x=%d", way, ys, n); line(t, false);
+    sy("x=%d: y=%s, x=%d: y=%s", n - 1, v0, n, v1);
+    if(on) { sy("x=%d gives %s exactly", n - 1, ys); }
+    sy("First %s %s: x=%d", way, ys, n);
     snprintf(t, sizeof t, "First whole x=%d", n); answer_text(t);
-    snprintf(t, sizeof t, "The start is x=0. If the start is Year 1, add 1: it is Year %d", n + 1); line(t, false);
+    sy("The start is x=0. If the start is Year 1, add 1: it is Year %d", n + 1);
     answer_text("If x=0 is Year 1,");
     snprintf(t, sizeof t, "it is Year %d", n + 1); answer_text(t);
 }
@@ -3555,18 +3716,18 @@ static bool t_model(A, uint8_t const *ch)
     if(pct && m == 2) return fail("Math ERROR", "A percentage: y=ab^x or Ae^(kx)", 0);
     head(pct ? "The start, times the same number each time" : m == 0 ? "y=Ae^(kx): ln y=ln A+kx" : m == 1 ? "y=ab^x: log y=log a+x log b" : "y=ax^n: log y=log a+n log x");
     if(pct) {}
-    else if(m == 0) { snprintf(t, sizeof t, "%s y against x: a straight line", L); line(t, false); }
-    else if(m == 1) { snprintf(t, sizeof t, "%s y against x: a straight line", L); line(t, false); }
-    else { snprintf(t, sizeof t, "%s y against %s x: a straight line", L, L); line(t, false); }
+    else if(m == 0) { sy("%s y against x: a straight line", L); }
+    else if(m == 1) { sy("%s y against x: a straight line", L); }
+    else { sy("%s y against %s x: a straight line", L, L); }
     if(m == 0 && ten) return fail("Math ERROR", "y=Ae^(kx): its line is ln y", 2);
     if(pct) {
         double p, y0;
         if(!a[4][0] || !a[5][0]) return fail("Missing Value", a[4][0] ? "Fill in the percentage" : "Fill in the start value", a[4][0] ? 5 : 4);
         if(!value_of(a[4], &y0, 4, "A number") || !value_of(a[5], &p, 5, "A number")) return false;
         if(!(y0 > 0) || !(p > -100) || p == 0) return fail("Range ERROR", y0 > 0 ? "Up: 32, down: -32" : "More than 0", y0 > 0 ? 5 : 4);
-        num(fabs(p), 10, g1, sizeof g1); num(1 + p / 100, 10, B1, sizeof B1); num(y0, 10, A1, sizeof A1);
-        snprintf(t, sizeof t, "%s%% %s: multiply by 1%s%s" DIV "100=%s", g1, p > 0 ? "more" : "less", p > 0 ? "+" : "\x87", g1, B1); line(t, false);
-        snprintf(t, sizeof t, "y=%s" "\xa9" "%s^x", A1, B1); line(t, false);
+        nb(fabs(p), 10, g1); nb(1 + p / 100, 10, B1); nb(y0, 10, A1);
+        sy("%s%% %s: multiply by 1%s%s" DIV "100=%s", g1, p > 0 ? "more" : "less", p > 0 ? "+" : "\x87", g1, B1);
+        sy("y=%s" "\xa9" "%s^x", A1, B1);
         grad = lg(1 + p / 100); icpt = lg(y0);
     }
     else if(from >= 2 && !logy) {                    /* V110MATHS2: a half-life (or the time to double) (7357/3 Nov20 Q5a) */
@@ -3578,12 +3739,12 @@ static bool t_model(A, uint8_t const *ch)
         if(!(h > 0) || !(y0 > 0)) return fail("Range ERROR", "More than 0", h > 0 ? 4 : 5);
         double r = dbl ? 2 : 0.5;
         char hs[40];
-        num(h, 10, hs, sizeof hs);
+        nb(h, 10, hs);
         grad = lg(r) / h; icpt = lg(y0);
-        num(grad, 6, g1, sizeof g1);
+        nb(grad, 6, g1);
         if(!a[4][0]) line("Start as 100 (%), so y is the % left", false);
-        snprintf(t, sizeof t, m == 0 ? "After %s: %s=e^(%sk)" : "After %s: %s=b^%s", hs, dbl ? "2" : "0.5", hs); line(t, false);
-        snprintf(t, sizeof t, m == 0 ? "k=ln %s" DIV "%s=%s" : "log b=log %s" DIV "%s=%s", dbl ? "2" : "0.5", hs, g1); line(t, false);
+        sy(m == 0 ? "After %s: %s=e^(%sk)" : "After %s: %s=b^%s", hs, dbl ? "2" : "0.5", hs);
+        sy(m == 0 ? "k=ln %s" DIV "%s=%s" : "log b=log %s" DIV "%s=%s", dbl ? "2" : "0.5", hs, g1);
     }
     else if(line_given) {
         if(!a[7][0] || !a[8][0]) return fail("Missing Value", "Fill in the gradient and intercept", a[7][0] ? 8 : 7);
@@ -3597,10 +3758,10 @@ static bool t_model(A, uint8_t const *ch)
             grad = (y2 - y1) / (x2 - x1);
             icpt = y1 - grad * x1;
             char p[4][40];
-            num(x1, 10, p[0], 40); num(y1, 10, p[1], 40); num(x2, 10, p[2], 40); num(y2, 10, p[3], 40); num(grad, 10, g1, sizeof g1); num(icpt, 10, i1, sizeof i1);
-            snprintf(t, sizeof t, "On the line: (%s, %s) and (%s, %s)", p[0], p[1], p[2], p[3]); line(t, false);
-            snprintf(t, sizeof t, "Gradient=(%s-%s%s%s)" DIV "(%s-%s%s%s)=%s", p[3], y1 < 0 ? "(" : "", p[1], y1 < 0 ? ")" : "", p[2], x1 < 0 ? "(" : "", p[0], x1 < 0 ? ")" : "", g1); line(t, false);
-            snprintf(t, sizeof t, "Intercept=%s", i1); line(t, false);
+            num(x1, 10, p[0], 40); num(y1, 10, p[1], 40); num(x2, 10, p[2], 40); num(y2, 10, p[3], 40); nb(grad, 10, g1); nb(icpt, 10, i1);
+            sy("On the line: (%s, %s) and (%s, %s)", p[0], p[1], p[2], p[3]);
+            sy("Gradient=(%s-%s%s%s)" DIV "(%s-%s%s%s)=%s", p[3], y1 < 0 ? "(" : "", p[1], y1 < 0 ? ")" : "", p[2], x1 < 0 ? "(" : "", p[0], x1 < 0 ? ")" : "", g1);
+            sy("Intercept=%s", i1);
             goto have_line;
         }
         if(!(y1 > 0 && y2 > 0) || (m == 2 && !(x1 > 0 && x2 > 0))) return fail("Math ERROR", "Logs need values above 0", 4);
@@ -3608,49 +3769,47 @@ static bool t_model(A, uint8_t const *ch)
         if(X1 == X2) return fail("Math ERROR", "The two points need different x", 5);
         grad = (lg(y2) - lg(y1)) / (X2 - X1);
         icpt = lg(y1) - grad * X1;
-        num(grad, 10, g1, sizeof g1);
-        snprintf(t, sizeof t, "Gradient=(%s y" "\xe5\xd2" "-%s y" "\xe5\xd1" ")" DIV "(%sx" "\xe5\xd2" "-%sx" "\xe5\xd1" ")=%s", L, L, m == 2 ? L : "", m == 2 ? L : "", g1);
-        line(t, false);
-        num(icpt, 10, i1, sizeof i1);
-        snprintf(t, sizeof t, "Intercept=%s y" "\xe5\xd1" "-gradient" "\xa9" "%sx" "\xe5\xd1" "=%s", L, m == 2 ? L : "", i1);
-        line(t, false);
+        nb(grad, 10, g1);
+        sy("Gradient=(%s y" "\xe5\xd2" "-%s y" "\xe5\xd1" ")" DIV "(%sx" "\xe5\xd2" "-%sx" "\xe5\xd1" ")=%s", L, L, m == 2 ? L : "", m == 2 ? L : "", g1);
+        sy("Intercept=%s y" "\xe5\xd1" "-gradient" "\xa9" "%sx" "\xe5\xd1" "=%J", L, m == 2 ? L : "", icpt);
     }
 have_line:
-    num(grad, 10, g1, sizeof g1);
-    num(icpt, 10, i1, sizeof i1);
+    nb(grad, 10, g1);
+    nb(icpt, 10, i1);
     double Av = ten ? pow(10, icpt) : exp(icpt), Bv = m == 1 ? (ten ? pow(10, grad) : exp(grad)) : grad;
+    if(Av < 1e-12 || (m == 1 && Bv < 1e-12)) return fail("Math ERROR", "A constant is all but 0: check\nFrom and the points", board()->edx ? 1 : 3);
     fmt_acc(Av, A1, sizeof A1);
     fmt_acc(Bv, B1, sizeof B1);
     if(pct) {
-        if(m == 0) { num(exp(grad), 10, B1, sizeof B1); snprintf(t, sizeof t, "k=ln %s=%s", B1, g1); line(t, false); }
+        if(m == 0) { nb(exp(grad), 10, B1); sy("k=ln %s=%s", B1, g1); }
         ans_num(m ? "a=" : "A=", Av, ""); ans_num(m ? "b=" : "k=", Bv, "");
     }
     else if(m == 0) {
-        snprintf(t, sizeof t, "k=gradient=%s", g1); line(t, false);
-        snprintf(t, sizeof t, "ln A=%s, A=e^%s=%s", i1, i1, A1); line(t, false);
+        sy("k=gradient=%s", g1);
+        sy("ln A=%s, A=e^%s=%s", i1, i1, A1);
         ans_num("A=", Av, ""); ans_num("k=", grad, "");
     }
     else if(m == 1) {
-        snprintf(t, sizeof t, "%s a=%s, a=%s", L, i1, A1); line(t, false);
-        snprintf(t, sizeof t, "%s b=%s, b=%s", L, g1, B1); line(t, false);
+        sy("%s a=%s, a=%s", L, i1, A1);
+        sy("%s b=%s, b=%s", L, g1, B1);
         ans_num("a=", Av, ""); ans_num("b=", Bv, "");
     }
     else {
-        snprintf(t, sizeof t, "n=gradient=%s", g1); line(t, false);
-        snprintf(t, sizeof t, "%s a=%s, a=%s", L, i1, A1); line(t, false);
+        sy("n=gradient=%s", g1);
+        sy("%s a=%s, a=%s", L, i1, A1);
         ans_num("a=", Av, ""); ans_num("n=", grad, "");
     }
     if(m < 2 && !pct) {                     /* V110MATHS2: "state the yearly percentage increase" (7357/2 Jun23 Q6b) */
         double f = m == 1 ? Bv : exp(grad), pc = (f - 1) * 100;
         char fs[40], ps[40];
-        num(f, 6, fs, sizeof fs); num(fabs(pc), 4, ps, sizeof ps);
+        nb(f, 6, fs); nb(fabs(pc), 4, ps);
         next_part();
         head("Percentage change for each 1 of x");
-        if(m == 0) { snprintf(t, sizeof t, "e^%s=%s", g1, fs); line(t, false); }
-        snprintf(t, sizeof t, "Each time x goes up by 1, y is multiplied by %s: %s%% %s", fs, ps, pc >= 0 ? "increase" : "decrease"); line(t, false);
-        snprintf(t, sizeof t, "%s=%s%%", pc >= 0 ? "Increase" : "Decrease", ps); answer_text(plab(t));
-        if(m == 1 && ten) { snprintf(t, sizeof t, "Also: y=%s" "\xa9" "10^(%sx)", A1, g1); line(t, false); }
-        snprintf(t, sizeof t, "At the start, x=0: y=%s", A1); line(t, false);
+        if(m == 0) { sy("e^%s=%s", g1, fs); }
+        sy("Each time x goes up by 1, y is multiplied by %s: %s%% %s", fs, ps, pc >= 0 ? "increase" : "decrease");
+        an("%s=%s%%", pc >= 0 ? "Increase" : "Decrease", ps);
+        if(m == 1 && ten) { sy("Also: y=%s" "\xa9" "10^(%sx)", A1, g1); }
+        sy("At the start, x=0: y=%s", A1);
     }
     if(a[9][0]) {
         double xv, yv;
@@ -3660,11 +3819,10 @@ have_line:
         next_part();
         head("Use the model");
         char xs[40], ys[40];
-        num(xv, 10, xs, sizeof xs); fmt_acc(yv, ys, sizeof ys);
-        if(m == 0) snprintf(t, sizeof t, "y=%se^(%s" "\xa9" "%s)=%s", A1, g1, xs, ys);
-        else if(m == 1) snprintf(t, sizeof t, "y=%s" "\xa9" "%s^%s=%s", A1, B1, xs, ys);
-        else snprintf(t, sizeof t, "y=%s" "\xa9" "%s^%s=%s", A1, xs, g1, ys);
-        line(t, false);
+        nb(xv, 10, xs); fmt_acc(yv, ys, sizeof ys);
+        if(m == 0) sy("y=%se^(%s" "\xa9" "%s)=%s", A1, g1, xs, ys);
+        else if(m == 1) sy("y=%s" "\xa9" "%s^%s=%s", A1, B1, xs, ys);
+        else sy("y=%s" "\xa9" "%s^%s=%s", A1, xs, g1, ys);
         ans_num("y=", yv, "");
     }
     if(a[10][0]) {
@@ -3676,17 +3834,16 @@ have_line:
         next_part();
         head("Solve the model for x");
         char xs[40], ys[40];
-        num(yv, 10, ys, sizeof ys); fmt_acc(xv, xs, sizeof xs);
-        if(m == 0) snprintf(t, sizeof t, "%s=%se^(%sx): x=ln(%s" DIV "%s)" DIV "%s=%s", ys, A1, g1, ys, A1, g1, xs);
-        else if(m == 1 && board()->edx) snprintf(t, sizeof t, "%s=%s" "\xa9" "%s^x: x=log(%s" DIV "%s)" DIV "log %s=%s", ys, A1, B1, ys, A1, B1, xs);
-        else if(m == 1) snprintf(t, sizeof t, "%s=%s" "\xa9" "%s^x: x=%s", ys, A1, B1, xs);
-        else snprintf(t, sizeof t, "%s=%sx^%s: x=%s", ys, A1, g1, xs);
-        line(t, false);
+        nb(yv, 10, ys); fmt_acc(xv, xs, sizeof xs);
+        if(m == 0) sy("%s=%se^(%sx): x=ln(%s" DIV "%s)" DIV "%s=%s", ys, A1, g1, ys, A1, g1, xs);
+        else if(m == 1 && board()->edx) sy("%s=%s" "\xa9" "%s^x: x=log(%s" DIV "%s)" DIV "log %s=%s", ys, A1, B1, ys, A1, B1, xs);
+        else if(m == 1) sy("%s=%s" "\xa9" "%s^x: x=%s", ys, A1, B1, xs);
+        else sy("%s=%sx^%s: x=%s", ys, A1, g1, xs);
         ans_num("x=", xv, "");
         if(pct) model_whole(Av, m == 1 ? Bv : exp(grad), yv, xv);
         else if(xv > 0 && xv < 1000 && fabs(xv - round(xv)) > 0.004) {       /* V110MATHS1: "to the nearest minute" */
             long mn = lround(xv * 60);
-            snprintf(t, sizeof t, "(if x is in hours: %ld h %ld min)", mn / 60, mn % 60); line(t, false);
+            sy("(if x is in hours: %d h %d min)", (int)(mn / 60), (int)(mn % 60));
             if(m == 0) { snprintf(t, sizeof t, "If hours: %ld h %ld min", mn / 60, mn % 60); answer_text(t); }
         }
     }
@@ -3704,24 +3861,24 @@ have_line:
         next_part();
         head("When the two models are equal");
         char A2s[40], ks[40], ds[40], rs[40], xs[40];
-        num(A2, 10, A2s, sizeof A2s); num(k2, 10, ks, sizeof ks); num(k2 - grad, 10, ds, sizeof ds); num(Av / A2, 10, rs, sizeof rs);
+        nb(A2, 10, A2s); nb(k2, 10, ks); nb(k2 - grad, 10, ds); nb(Av / A2, 10, rs);
         if(!c_free_of(K2, 10)) { snprintf(t, sizeof t, "The second k=\x06" "0=%s", ks); cas_work_reset(); cas_work_text("", t, &K2, 1); take(); }
-        snprintf(t, sizeof t, "%se^(%sx)=%se^(%sx)", A1, g1, A2s, ks); line(t, false);
+        sy("%se^(%sx)=%se^(%sx)", A1, g1, A2s, ks);
         if(fabs(k2 - grad) < 1e-12) { line("The same k: they are never equal, or always", false); answer_text(plab(fabs(Av - A2) < 1e-9 * Av ? "Always equal" : "Never equal")); }
         else {
             double T = log(Av / A2) / (k2 - grad);
             fmt_acc(T, xs, sizeof xs);
-            snprintf(t, sizeof t, "Divide: %s" DIV "%s=e^(%sx-%s%s%s x)", A1, A2s, ks, grad < 0 ? "(" : "", g1, grad < 0 ? ")" : ""); line(t, false);
-            snprintf(t, sizeof t, "%s=e^(%sx)", rs, ds); line(t, false);
-            snprintf(t, sizeof t, "Take ln: x=ln(%s)" DIV "%s%s%s=%s", rs, k2 < grad ? "(" : "", ds, k2 < grad ? ")" : "", xs); line(t, false);
+            sy("Divide: %s" DIV "%s=e^(%sx-%s%s%s x)", A1, A2s, ks, grad < 0 ? "(" : "", g1, grad < 0 ? ")" : "");
+            sy("%s=e^(%sx)", rs, ds);
+            sy("Take ln: x=ln(%s)" DIV "%s%s%s=%s", rs, k2 < grad ? "(" : "", ds, k2 < grad ? ")" : "", xs);
             if(T < 0) line("It is before the start (x is negative)", false);
             ans_num("Equal at x=", T, "");
         }
     }
     if(board()->edx) {              /* 9MA0/02 Oct21 Q10c: "interpret the constant a" */
         line("What the constants mean", true);
-        snprintf(t, sizeof t, "%s is the value of y when x=%d: %s", m ? "a" : "A", m == 2, A1); line(t, false);
-        if(m == 1) { snprintf(t, sizeof t, "b: y is multiplied by %s each time x goes up by 1", B1); line(t, false); }
+        sy("%s is the value of y when x=%d: %s", m ? "a" : "A", m == 2, A1);
+        if(m == 1) { sy("b: y is multiplied by %s each time x goes up by 1", B1); }
     }
     if(board()->edx && m < 2) {     /* EDXALG: how far to trust it (9MA0/02 Jun24 Q13d) */
         line("Is an estimate reliable?", true);
@@ -3742,7 +3899,7 @@ static void ij_txt(double i, double j, bool acc, char *out, int size)
     out[0] = 0;
     for(int c = 0; c < 2; c++) {
         if(v[c] == 0) continue;
-        if(acc) fmt_acc(fabs(v[c]), s[c], sizeof s[c]); else num(fabs(v[c]), 10, s[c], sizeof s[c]);
+        if(acc) fmt_acc(fabs(v[c]), s[c], sizeof s[c]); else nb(fabs(v[c]), 10, s[c]);
         if(!strcmp(s[c], "1")) s[c][0] = 0;
         int l = strlen(out);
         snprintf(out + l, size - l, "%s%s%s", v[c] < 0 ? "\x87" : n ? "+" : "", s[c], c ? "j" : "i");
@@ -3753,9 +3910,7 @@ static void ij_txt(double i, double j, bool acc, char *out, int size)
 /* x\xe5\xc2 with a negative x in brackets */
 static void sq_txt(double v, char *out, int size)
 {
-    char s[40];
-    num(v, 10, s, sizeof s);
-    snprintf(out, size, v < 0 ? "(%s)" SQ : "%s" SQ, s);
+    snprintf(out, size, v < 0 ? "(%s)" SQ : "%s" SQ, gg(v));
 }
 
 /* a vector answer row: label (ci)i+(cj)j */
@@ -3807,20 +3962,34 @@ static void value_ij(char const *l, cx ci, cx cj)
 static bool bd_days(A, double r)
 {
     double d;
-    char t[120], v1[40], v2[40], ds[24];
+    char t[120], ds[24];
     if(!a[13][0]) return true;
     if(!value_of(a[13], &d, 13, "A whole number")) return false;
     if(!(d >= 1 && d == floor(d) && d <= 1000)) return fail("Range ERROR", "A whole number, 1 or more", 13);
-    num(d, 10, ds, sizeof ds); num(r, 6, v1, sizeof v1); num(pow(r, d), 10, v2, sizeof v2);
-    snprintf(t, sizeof t, "All of %s days: (%s)^%s=%s", ds, v1, ds, v2); line(t, false);
+    nb(d, 10, ds); 
+    sy("All of %s days: (%F)^%s=%J", ds, r, ds, pow(r, d));
     snprintf(t, sizeof t, "On all %s=", ds);
     ans_num(t, pow(r, d), "");
+    return true;
+}
+/* P(lo..hi | glo..ghi), whole numbers: from the one distribution (Edexcel) */
+static bool bd_given(A, dist_t const *B, double lo, double hi, char const *in, double glo, double ghi, char const *G, double pg)
+{
+    double n = B->a, L = fmax(fmax(lo, glo), 0), H = fmin(fmin(hi, ghi), n), pb = L <= H ? dm_prob(B, TAIL_RANGE, L, H) : 0;
+    char both[80] = "";
+    if(!isfinite(pb)) return fail("Math ERROR", NULL, 15);
+    if(L <= H) in_txt(L == 0 && !isfinite(fmax(lo, glo)) ? -INFINITY : L, H == n && !isfinite(fmin(hi, ghi)) ? INFINITY : H, true, both, sizeof both);
+    head("Given that: conditional");
+    sy("P(%s)=%D", G, pg);
+    given_out(in, G, both, pb, pg);
+    if(a[17][0] && !aim_line(a, 17, pb / pg)) return false;
+    next_part();
     return true;
 }
 static bool t_bdist(A)
 {
     double n = NAN, p = NAN;
-    char t[160], ns[32], ps[32], v1[40], v2[40];
+    char ns[32], ps[32], v1[40], v2[40];
     if((a[0][0] && !value_of(a[0], &n, 0, "n: a whole number")) || (a[1][0] && !value_of(a[1], &p, 1, "p: 0 to 1"))) return false;
     if(a[0][0] && !(n >= 1 && n == floor(n) && n <= 100000)) return fail("Range ERROR", "n: a whole number", 0);
     if(a[1][0] && !(p >= 0 && p <= 1)) return fail("Range ERROR", "p: 0 to 1", 1);
@@ -3831,37 +4000,35 @@ static bool t_bdist(A)
         if((a[11][0] && !value_of(a[11], &me, 11, "Mean: a number")) || (a[12][0] && !value_of(a[12], &va, 12, "Variance: a number"))) return false;
         if((!isnan(me) && !(me > 0)) || (!isnan(va) && !(va > 0))) return fail("Range ERROR", "Above 0", isnan(me) || me > 0 ? 12 : 11);
         head("Find n or p: mean=np, variance=np(1-p)");
-        num(me, 10, v1, sizeof v1); num(va, 10, v2, sizeof v2); num(n, 10, ns, sizeof ns); num(p, 10, ps, sizeof ps);
+        nb(me, 10, v1); nb(va, 10, v2); nb(n, 10, ns); nb(p, 10, ps);
         double p2 = NAN;
         if(isnan(p) && !isnan(me) && (!isnan(va) || !isnan(n))) {
-            if(!isnan(n)) { p = me / n; num(p, 10, ps, sizeof ps); snprintf(t, sizeof t, "p=mean" DIV "n=%s" DIV "%s=%s", v1, ns, ps); line(t, false); }
+            if(!isnan(n)) { p = me / n; nb(p, 10, ps); sy("p=mean" DIV "n=%s" DIV "%s=%s", v1, ns, ps); }
             else {
-                num(va / me, 10, ps, sizeof ps);
-                snprintf(t, sizeof t, "1-p=variance" DIV "mean=%s" DIV "%s=%s", v2, v1, ps); line(t, false);
+                sy("1-p=variance" DIV "mean=%s" DIV "%s=%J", v2, v1, va / me);
                 p = 1 - va / me;
-                num(p, 10, ps, sizeof ps);
-                snprintf(t, sizeof t, "p=%s", ps); line(t, false);
+                nb(p, 10, ps);
+                sy("p=%s", ps);
             }
         }
         else if(isnan(p) && !isnan(n)) {        /* np(1-p)=variance: two values */
             double k = va / n, d = 1 - 4 * k;
             if(d < -1e-12) return fail("No Solution", "np(1-p) is at most n" DIV "4", 12);
             if(d < 0) d = 0;
-            num(k, 10, ps, sizeof ps);
-            snprintf(t, sizeof t, "%sp(1-p)=%s, so p-p" SQ "=%s", ns, v2, ps); line(t, false);
-            snprintf(t, sizeof t, "p" SQ "-p+%s=0", ps); line(t, false);
+            nb(k, 10, ps);
+            sy("%sp(1-p)=%s, so p-p" SQ "=%s", ns, v2, ps);
+            sy("p" SQ "-p+%s=0", ps);
             p = (1 - sqrt(d)) / 2; p2 = (1 + sqrt(d)) / 2;
-            num(p, 5, ps, sizeof ps); num(p2, 5, v1, sizeof v1);
-            snprintf(t, sizeof t, "p=%s or p=%s", ps, v1); line(t, false);
+            nb(p, 5, ps); nb(p2, 5, v1);
+            sy("p=%s or p=%s", ps, v1);
             if(d > 0) { ans_num("p=", p, ""); ans_num("or p=", p2, ""); return true; }
         }
         if(!(p > 0 && p < 1)) return fail("Math ERROR", "Not enough given, or no p\nbetween 0 and 1 fits", 11);
         if(isnan(n)) {
             n = !isnan(me) ? me / p : va / (p * (1 - p));
-            num(n, 10, ns, sizeof ns); num(p, 10, ps, sizeof ps);
-            if(!isnan(me)) snprintf(t, sizeof t, "n=mean" DIV "p=%s" DIV "%s=%s", v1, ps, ns);
-            else snprintf(t, sizeof t, "n=variance" DIV "(p(1-p))=%s", ns);
-            line(t, false);
+            nb(n, 10, ns); nb(p, 10, ps);
+            if(!isnan(me)) sy("n=mean" DIV "p=%s" DIV "%s=%s", v1, ps, ns);
+            else sy("n=variance" DIV "(p(1-p))=%s", ns);
         }
         ans_num("p=", p, "");
         if(fabs(n - round(n)) > 1e-6) { ans_num("n=", n, ""); line("n is not a whole number: check the values", false); return true; }
@@ -3870,30 +4037,44 @@ static bool t_bdist(A)
         next_part();
     }
     dist_t B = { D_BINOMIAL, n, p, 0 };
-    num(n, 10, ns, sizeof ns); num(p, 10, ps, sizeof ps);
+    nb(n, 10, ns); nb(p, 10, ps);
     head("Mean and variance");
-    snprintf(t, sizeof t, "X~B(%s, %s)", ns, ps); line(t, false);
-    num(n * p, 10, v1, sizeof v1); num(n * p * (1 - p), 10, v2, sizeof v2);
+    sy("X~B(%s, %s)", ns, ps);
+    nb(n * p, 10, v1); nb(n * p * (1 - p), 10, v2);
     char v1b[24], v2b[24];
-    num(n * p, 5, v1b, sizeof v1b); num(n * p * (1 - p), 5, v2b, sizeof v2b);
-    snprintf(t, sizeof t, "Mean=np=%s" "\xa9" "%s=%s", ns, ps, v1); line(t, false);
-    snprintf(t, sizeof t, "Variance=np(1-p)=%s" "\xa9" "%s" "\xa9" "(1-%s)=%s", ns, ps, ps, v2); line(t, false);      /* V110MATHS3: with its numbers, the method mark */
-    snprintf(t, sizeof t, "Mean=%s", v1); answer_text(plab(t));
-    snprintf(t, sizeof t, "Variance=%s", v2); answer_text(plab(t));
-    char sd[40];
-    num(sqrt(n * p * (1 - p)), 10, sd, sizeof sd);
-    snprintf(t, sizeof t, "SD=" ROOT "variance=%s", sd); line(t, false);
+    nb(n * p, 5, v1b); nb(n * p * (1 - p), 5, v2b);
+    sy("Mean=np=%s" "\xa9" "%s=%s", ns, ps, v1);
+    sy("Variance=np(1-p)=%s" "\xa9" "%s" "\xa9" "(1-%s)=%s", ns, ps, ps, v2);      /* V110MATHS3: with its numbers, the method mark */
+    an("Mean=%s", v1);
+    an("Variance=%s", v2);
+    sy("SD=" ROOT "variance=%J", sqrt(n * p * (1 - p)));
     next_part();
     static char const *const rel[5] = { "=", LE, "<", GE, ">" };
-    bool any = false;
+    bool any = false, gv;
+    double glo, ghi, pg = 1;
+    char G[80] = "";
+    if(!given_rows(a, 15, true, &glo, &ghi, &gv)) return false;
+    if(gv) {
+        if(a[13][0]) return fail("Too Many Values", "Same on each of: not with Given", 13);
+        pg = dm_prob(&B, TAIL_RANGE, fmax(glo, 0), fmin(ghi, n));
+        if(!(fmax(glo, 0) <= fmin(ghi, n)) || !(pg > 0)) return fail("Math ERROR", "Given: that never happens (P=0)", 15);
+        in_txt(glo, ghi, true, G, sizeof G);
+    }
     for(int i = 0; i < 5; i++) {
         if(!a[3 + i][0]) continue;
         double k;
         if(!value_of(a[3 + i], &k, 3 + i, "A whole number")) return false;
         if(k != floor(k)) return fail("Range ERROR", "A whole number", 3 + i);
         char ks[24], km[24], P[48];
-        num(k, 10, ks, sizeof ks);
+        nb(k, 10, ks);
         snprintf(P, sizeof P, "P(X%s%s)", rel[i], ks);
+        if(gv) {
+            char in[40];
+            snprintf(in, sizeof in, "X%s%s", rel[i], ks);
+            if(!bd_given(a, &B, i == 0 || i == 3 ? k : i == 4 ? k + 1 : -INFINITY, i == 0 || i == 1 ? k : i == 2 ? k - 1 : INFINITY, in, glo, ghi, G, pg)) return false;
+            any = true;
+            continue;
+        }
         head(P);
         double r, lo = NAN;
         if(i == 0) r = dm_pdf(&B, k);
@@ -3901,21 +4082,18 @@ static bool t_bdist(A)
         else if(i == 2) r = k >= 1 ? dm_prob(&B, TAIL_LE, k - 1, 0) : 0;
         else { lo = (i == 3 ? k - 1 : k) >= 0 ? dm_prob(&B, TAIL_LE, i == 3 ? k - 1 : k, 0) : 0; r = (i == 3 ? k : k + 1) <= 0 ? 1 : dm_prob(&B, TAIL_GE, i == 3 ? k : k + 1, 0); }
         if(!isfinite(r)) return fail("Math ERROR", NULL, 3 + i);
-        num(k - 1, 10, km, sizeof km);
-        if(i == 0) { char nc[24]; num(n - k, 10, nc, sizeof nc); snprintf(t, sizeof t, "=%sC%s(%s)^%s(1-%s)^%s", ns, ks, ps, ks, ps, nc); line(t, false); }
-        if(i == 2) { snprintf(t, sizeof t, "=P(X" LE "%s)", km); line(t, false); }
+        nb(k - 1, 10, km);
+        if(i == 0) { sy("=%sC%s(%s)^%s(1-%s)^%J", ns, ks, ps, ks, ps, n - k); }
+        if(i == 2) { sy("=P(X" LE "%s)", km); }
         if(i >= 3) {
-            snprintf(t, sizeof t, "=1-P(X" LE "%s)", i == 3 ? km : ks); line(t, false);
-            num(lo, 10, v1, sizeof v1);
-            snprintf(t, sizeof t, "=1-%s", v1); line(t, false);
+            sy("=1-P(X" LE "%s)", i == 3 ? km : ks);
+            sy("=1-%J", lo);
         }
-        num(r, 10, v1, sizeof v1);
-        snprintf(t, sizeof t, "=%s", v1);
-        line(t, false);
+        sy("=%J", r);
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
-        if(board()->edx && a[15][0] && !aim_line(a, 15, r)) return false;
+        if(board()->edx && a[17][0] && !aim_line(a, 17, r)) return false;
         if(!bd_days(a, r)) return false;
         next_part();
         any = true;
@@ -3925,36 +4103,40 @@ static bool t_bdist(A)
         if(!a[9][0] || !a[10][0]) return fail("Missing Value", "Fill in both a and b", a[9][0] ? 10 : 9);
         if(!value_of(a[9], &lo, 9, "A whole number") || !value_of(a[10], &hi, 10, "A whole number")) return false;
         if(lo != floor(lo) || hi != floor(hi) || lo > hi) return fail("Range ERROR", "Whole numbers, a up to b", 9);
-        char ls[24], hs[24], lm[24], P[64], c1[40], c2[40];
-        num(lo, 10, ls, sizeof ls); num(hi, 10, hs, sizeof hs); num(lo - 1, 10, lm, sizeof lm);
-        snprintf(P, sizeof P, "P(%s" LE "X" LE "%s)", ls, hs);
+        char hs[24], lm[24], P[64], c1[40], c2[40];
+        nb(hi, 10, hs); nb(lo - 1, 10, lm);
+        snprintf(P, sizeof P, "P(%s" LE "X" LE "%s)", gg(lo), hs);
+        if(gv) {
+            char in[60];
+            in_txt(lo, hi, true, in, sizeof in);
+            return bd_given(a, &B, lo, hi, in, glo, ghi, G, pg);
+        }
         head(P);
         double ph = dm_prob(&B, TAIL_LE, hi, 0), pl = lo >= 1 ? dm_prob(&B, TAIL_LE, lo - 1, 0) : 0, r = dm_prob(&B, TAIL_RANGE, lo, hi);
-        num(ph, 10, c1, sizeof c1); num(pl, 10, c2, sizeof c2);
-        snprintf(t, sizeof t, "=P(X" LE "%s)-P(X" LE "%s)", hs, lm); line(t, false);
-        snprintf(t, sizeof t, "=%s-%s", c1, c2); line(t, false);
-        num(r, 10, v1, sizeof v1);
-        snprintf(t, sizeof t, "=%s", v1); line(t, false);
+        nb(ph, 10, c1); nb(pl, 10, c2);
+        sy("=P(X" LE "%s)-P(X" LE "%s)", hs, lm);
+        sy("=%s-%s", c1, c2);
+        sy("=%J", r);
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
-        if(board()->edx && a[15][0] && !aim_line(a, 15, r)) return false;
+        if(board()->edx && a[17][0] && !aim_line(a, 17, r)) return false;
         if(!bd_days(a, r)) return false;
         next_part();
         any = true;
     }
-    if(board()->edx && a[15][0] && !any) return fail("Missing Value", "Aim: fill in the x to compare", 3);
+    if(board()->edx && (a[17][0] || gv) && !any) return fail("Missing Value", gv ? "Given: fill in what is asked too" : "Aim: fill in the x to compare", 3);
     /* V110MATHS3: "comment on whether X is appropriate" (7357/3 Jun24 Q15f): the scheme's reasons, two are enough */
     head("Is X a suitable model? Give two");
     line("Yes, because:", false);
-    snprintf(t, sizeof t, "n=%s and p=%s match the question's numbers", ns, ps); line(t, false);
+    sy("n=%s and p=%s match the question's numbers", ns, ps);
     line("each one is ___ or not: two outcomes", false);
     line("one doesn't affect the next", false);
     line("No, because:", false);
-    snprintf(t, sizeof t, "n: not always %s of them (not full)", ns); line(t, false);
-    snprintf(t, sizeof t, "p: not always %s, e.g. busy times", ps); line(t, false);
+    sy("n: not always %s of them (not full)", ns);
+    sy("p: not always %s, e.g. busy times", ps);
     line("groups together: not independent", false);
-    snprintf(t, sizeof t, "a sample's mean isn't near %s, or its variance isn't near %s", v1b, v2b); line(t, false);
+    sy("a sample's mean isn't near %s, or its variance isn't near %s", v1b, v2b);
     return true;
 }
 
@@ -3967,8 +4149,8 @@ static bool t_corr(A, uint8_t const *ch)
     if(!(r >= -1 && r <= 1)) return fail("Range ERROR", "r: -1 to 1", 0);
     if(!level_of(a[3], &lv, 3)) return false;
     int h = ch[2] < 3 ? ch[2] : 0;                 /* 0 negative, 1 positive, 2 any */
-    char t[160], rs[32], cs[32], ls[32];
-    num(r, 10, rs, sizeof rs);
+    char t[160], rs[32], cs[32];
+    nb(r, 10, rs);
     head("Hypotheses");
     snprintf(t, sizeof t, "H0: " "\xe6\x50" "=0"); line(t, false);
     char ta[60];
@@ -3981,8 +4163,9 @@ static bool t_corr(A, uint8_t const *ch)
     if(a[4][0]) {
         if(!value_of(a[4], &cv, 4, "A number")) return false;
         cv = fabs(cv);
-        num(cv, 10, cs, sizeof cs);
-        snprintf(t, sizeof t, "Critical value (given): %s", cs); line(t, false);
+        if(cv > 1) return fail("Range ERROR", "Critical value: 0 to 1", 4);
+        nb(cv, 10, cs);
+        sy("Critical value (given): %s", cs);
     }
     else {
         if(!a[1][0]) return fail("Missing Value", "Fill in n, or the critical value", 1);
@@ -3992,22 +4175,17 @@ static bool t_corr(A, uint8_t const *ch)
         dist_t T = { D_STUDENT, n - 2, 0, 0 };
         if(!dm_inverse(&T, TAIL_LE, 1 - tail, &tv)) return fail("Math ERROR", NULL, 1);
         cv = tv / sqrt(n - 2 + tv * tv);
-        num(cv, 4, cs, sizeof cs);
-        char nn[24];
-        num(n, 10, nn, sizeof nn);
-        snprintf(t, sizeof t, "Critical value, n=%s, %s%%%s: %s", nn, "", h == 2 ? " two-tailed" : " one-tailed", cs);
-        num(lv * 100, 10, ls, sizeof ls);
-        snprintf(t, sizeof t, "Critical value (n=%s, %s%%, %s): %s", nn, ls, h == 2 ? "2-tailed" : "1-tailed", cs);
-        line(t, false);
+        nb(cv, 4, cs);
+        sy("Critical value (n=%J, %J%%, %s): %s", n, lv * 100, h == 2 ? "2-tailed" : "1-tailed", cs);
     }
     double sr = h == 0 ? -r : h == 1 ? r : fabs(r);
     bool same = fabs(sr - cv) < 1e-9, reject = !same && sr > cv;     /* (0.9, n=4, 10%: the critical value is 0.9 exactly) */
     char c4[32];
-    num(fabs(r), 10, c4, sizeof c4);
+    nb(fabs(r), 10, c4);
     if(same) line("r is the critical value, not beyond it: do not reject", false);
     else if(!strcmp(c4, cs)) {                      /* (equal only as rounded: more figures) */
-        num(cv, 7, cs, sizeof cs);
-        snprintf(t, sizeof t, "They round to the same: more exactly it is %s. With the tables' 4 decimals it is a tie", cs); line(t, false);
+        nb(cv, 7, cs);
+        sy("They round to the same: more exactly it is %s. With the tables' 4 decimals it is a tie", cs);
     }
     if(h == 0) snprintf(t, sizeof t, "%s %s " "\x87" "%s", rs, reject ? "<" : GE, cs);
     else if(h == 1) snprintf(t, sizeof t, "%s %s %s", rs, reject ? ">" : LE, cs);
@@ -4019,8 +4197,8 @@ static bool t_corr(A, uint8_t const *ch)
     next_part();
     head("Conclusion");
     line(reject ? "Reject H0." : "Do not reject H0.", false);
-    snprintf(t, sizeof t, "%s evidence to suggest", reject ? "Sufficient" : "Insufficient"); line(t, false);
-    snprintf(t, sizeof t, "%s correlation between", h == 0 ? "a negative" : h == 1 ? "a positive" : "a"); line(t, false);
+    sy("%s evidence to suggest", reject ? "Sufficient" : "Insufficient");
+    sy("%s correlation between", h == 0 ? "a negative" : h == 1 ? "a positive" : "a");
     line("___ and ___", false);
     ctx_hint("height and mass");
     sig_line(lv, reject);
@@ -4141,17 +4319,13 @@ static void va_put(char const *l, cx v, char const *unit)
 {
     if(!va_ugly(v)) { S->value(plab(l), v); return; }
     double d = cas_eval(v, NULL);
-    char t[90], q[40];
-    num(d, 6, q, sizeof q);
-    snprintf(t, sizeof t, "%s%s %s", l, q, unit);
-    line(t, false);
+    sy("%s%F %s", l, d, unit);
     ans_num(l, d, unit);
 }
 /* V110MATHS2: along a line: when it is at rest, its greatest velocity, the distance when it turns back */
 static void va_motion(cx s, cx v, cx ac, int T, double t0, double t1)
 {
     cx z[6], y[6];
-    char t[120], q[40], w[40], u[40];
     double lo = isfinite(t0) ? t0 : 0;
     int n = c_free_of(v, T) ? 0 : va_zeros(v, T, z, 6), m = ac && !c_free_of(ac, T) ? va_zeros(ac, T, y, 6) : 0;
     if(n) {
@@ -4191,9 +4365,7 @@ static void va_motion(cx s, cx v, cx ac, int T, double t0, double t1)
             for(int i = 0; i < k; i++) {
                 double d = cas_eval(y[i], NULL);
                 if(!(d > lo + 1e-9)) continue;
-                num(d, 8, q, sizeof q);
-                snprintf(t, sizeof t, "t=%s s", q);
-                line(t, false);
+                sy("t=%H s", d);
                 acc_line("t=", d, "s");
                 ans_num("At O: t=", d, "s");
             }
@@ -4208,9 +4380,7 @@ static void va_motion(cx s, cx v, cx ac, int T, double t0, double t1)
         double d = i < n ? cas_eval(z[i], NULL) : t1;
         if(d <= at + 1e-9 || d > t1 + 1e-9) continue;
         double s1 = ev_at(s, T, d, -1, 0);
-        num(at, 6, q, sizeof q); num(d, 6, w, sizeof w); num(s1 - s0, 6, u, sizeof u);
-        snprintf(t, sizeof t, "From t=%s to %s: %s m%s", q, w, u, s1 < s0 ? " (backwards: count it as a plus)" : "");
-        line(t, false);
+        sy("From t=%F to %F: %F m%s", at, d, s1 - s0, s1 < s0 ? " (backwards: count it as a plus)" : "");
         tot += fabs(s1 - s0);
         s0 = s1; at = d;
     }
@@ -4333,15 +4503,14 @@ static bool t_varacc(A, uint8_t const *ch)
             double vi = ev_at(q[k][0], T, tv, -1, 0), vj = two ? ev_at(q[k][1], T, tv, -1, 0) : 0;
             if(!isfinite(vi) || !isfinite(vj)) continue;
             char n1[40], n2[40], ts[32];
-            num(tv, 10, ts, sizeof ts);
+            nb(tv, 10, ts);
             if(two) {
                 char ij[80];
                 ij_txt(vi, vj, true, ij, sizeof ij);
-                snprintf(t, sizeof t, "%s=%s %s", nm[k], ij, un[k]); line(t, false);
-                answer_text(plab(t));
+                sa("%s=%s %s", nm[k], ij, un[k]);
                 if(k) {
                     sq_txt(vi, n1, sizeof n1); sq_txt(vj, n2, sizeof n2);
-                    snprintf(t, sizeof t, "|%s|=" ROOT "(%s+%s)", nm[k], n1, n2); line(t, false);
+                    sy("|%s|=" ROOT "(%s+%s)", nm[k], n1, n2);
                     snprintf(t, sizeof t, "%s=", k == 1 ? "Speed" : "|a|");
                     acc_line(t, hypot(vi, vj), un[k]);
                     ans_num(t, hypot(vi, vj), un[k]);
@@ -4543,21 +4712,20 @@ static bool t_circle(A, uint8_t const *ch)
         char tt[100], n0[32], n1[32], n2[32];
         head("Angle at the centre (radians)");
         cas_work_text("", "sin \x01" THETA "\x02" "2\x03 = \x01" "half~the~chord\x02" "radius\x03 = \x01\x06" "0\x02\x06" "1\x03", (cx[]){ hc, r }, 2);
-        num(th, 6, n0, sizeof n0);
+        nb(th, 6, n0);
         snprintf(tt, sizeof tt, THETA "=2sin\xe5\xca(%.6g)=%s", hv / rv, n0); cas_work(tt, 0);
         take();
         snprintf(tt, sizeof tt, "Angle=%s", n0); answer_text(plab(tt));
         next_part();
         head("Segment = sector - triangle");
         double sec = rv * rv * th / 2, tri = rv * rv * sin(th) / 2;
-        num(sec, 6, n1, sizeof n1); num(tri, 6, n2, sizeof n2);
+        nb(sec, 6, n1); nb(tri, 6, n2);
         cas_work_text("", "Sector = \x01" "1\x02" "2\x03r" SQ THETA, NULL, 0);
         snprintf(tt, sizeof tt, "= %s", n1); cas_work(tt, 0);
         cas_work_text("", "Triangle = \x01" "1\x02" "2\x03r" SQ "sin " THETA, NULL, 0);
         snprintf(tt, sizeof tt, "= %s", n2); cas_work(tt, 0);
         take();
-        num(sec - tri, 6, n0, sizeof n0);
-        snprintf(tt, sizeof tt, "Segment=%s", n0); answer_text(plab(tt));
+        snprintf(tt, sizeof tt, "Segment=%s", gn(sec - tri, 6)); answer_text(plab(tt));
     }
     if(a[8][0] && !circle_line(a[8], C, r2, 8)) return false;
     if(!a[6][0]) return true;
@@ -4588,17 +4756,16 @@ static bool t_circle(A, uint8_t const *ch)
         cas_work_text("", "Length of each tangent = \x06" "0", (cx[]){ tl }, 1);
         S->value(plab("Tangent="), tl);
         double hf = asin(cas_eval(sn, NULL)), dg = hf * 180 / 3.14159265358979323846;
-        char v1[32], v2[32];
-        num(dg, 6, v1, sizeof v1); num(2 * dg, 6, v2, sizeof v2);
-        snprintf(t, sizeof t, "sin(half the angle) = \x01r\x02" "d\x03 = \x06" "0, half = %s" DEG, v1);
+        char v2[32];
+        nb(2 * dg, 6, v2);
+        snprintf(t, sizeof t, "sin(half the angle) = \x01r\x02" "d\x03 = \x06" "0, half = %s" DEG, gn(dg, 6));
         cas_work_text("", t, (cx[]){ sn }, 1);
         snprintf(t, sizeof t, "Angle between the tangents = %s" DEG, v2);
         cas_work(t, 0);
-        num(2 * hf, 6, v1, sizeof v1);
-        snprintf(t, sizeof t, "(%s radians)", v1);
+        snprintf(t, sizeof t, "(%s radians)", gn(2 * hf, 6));
         cas_work(t, 0);
         take();
-        snprintf(t, sizeof t, "Angle=%s" DEG, v2); answer_text(plab(t));
+        an("Angle=%s" DEG, v2);
         return true;
     }
     if(side) return true;
@@ -4699,17 +4866,15 @@ static bool t_perr(A)
     if(tv == 0) return fail("Math ERROR", "The true value is 0: no percentage error", 1);
     char n[4][32], b[160];
     head("Error" DIV "true value" "\xa9" "100");
-    num(pv, 10, n[0], sizeof n[0]);
-    num(tv, 10, n[1], sizeof n[1]);
-    num(pv - tv, 6, n[2], sizeof n[2]);
-    snprintf(b, sizeof b, "Error=%s-%s%s%s=%s", n[0], tv < 0 ? "(" : "", n[1], tv < 0 ? ")" : "", n[2]);
-    line(b, false);
+    nb(pv, 10, n[0]);
+    nb(tv, 10, n[1]);
+    nb(pv - tv, 6, n[2]);
+    sy("Error=%s-%s%s%s=%s", n[0], tv < 0 ? "(" : "", n[1], tv < 0 ? ")" : "", n[2]);
     double e = fabs((pv - tv) / tv) * 100;
     fmt_acc(e, n[3], sizeof n[3]);
-    num(fabs(pv - tv), 6, n[2], sizeof n[2]);
-    num(fabs(tv), 10, n[1], sizeof n[1]);
-    snprintf(b, sizeof b, "%s" DIV "%s" "\xa9" "100=%s%%", n[2], n[1], n[3]);
-    line(b, false);
+    nb(fabs(pv - tv), 6, n[2]);
+    nb(fabs(tv), 10, n[1]);
+    sy("%s" DIV "%s" "\xa9" "100=%s%%", n[2], n[1], n[3]);
     line(pv > tv ? "The approximation is too big" : pv < tv ? "The approximation is too small" : "They are the same", false);
     snprintf(b, sizeof b, "%s%%", n[3]);       /* its name is the title: with it, the number ran off the row */
     answer_text(plab(b));
@@ -5167,18 +5332,18 @@ static bool t_napprox(A, uint8_t const *ch)
     double mu = n * p, var = mu * (1 - p), cc = x + (k == 0 || k == 3 ? 0.5 : -0.5), z = (cc - mu) / sqrt(var), lo, hi;
     dm_norm_pq(z, &lo, &hi);
     char t[160], ns[32], ps[32], ms[32], vs[32], xs[32], cs[32], zs[32], r[32], P[48];
-    num(n, 10, ns, sizeof ns); num(p, 10, ps, sizeof ps); num(mu, 6, ms, sizeof ms);
+    nb(n, 10, ns); nb(p, 10, ps); nb(mu, 6, ms);
     if(strchr(a[1], '/') && strlen(a[1]) < sizeof ps) {     /* (1/6 as typed) */
         int j = 0;
         for(char const *s = a[1]; *s; s++) if(*s != '(' && *s != ')') ps[j++] = *s == '/' ? DIV[0] : *s;
         ps[j] = 0;
-    } num(var, 6, vs, sizeof vs);
-    num(x, 10, xs, sizeof xs); num(cc, 10, cs, sizeof cs); num(z, 4, zs, sizeof zs); num(up ? hi : lo, 4, r, sizeof r);
+    } nb(var, 6, vs);
+    nb(x, 10, xs); nb(cc, 10, cs); nb(z, 4, zs); nb(up ? hi : lo, 4, r);
     head("Normal approximation");
-    snprintf(t, sizeof t, "X~B(%s, %s)", ns, ps); line(t, false);
-    snprintf(t, sizeof t, "Mean=np=%s, variance=np(1-p)=%s", ms, vs); line(t, false);
-    if(mu < 5 || n - mu < 5) line("(np or n(1-p) is under 5: a poor fit)", false);
-    else line("(valid: n is large, np and n(1-p) over 5)", false);
+    sy("X~B(%s, %s)", ns, ps);
+    sy("Mean=np=%s, variance=np(1-p)=%s", ms, vs);
+    if(mu <= 5 || n - mu <= 5) line("(np or n(1-p) is not over 5: a poor fit)", false);
+    else line(n < 30 ? "(np and n(1-p) are over 5)" : "(valid: n is large, np and n(1-p) over 5)", false);
     snprintf(t, sizeof t, "Y~N(%s, %s)", ms, vs); line(t, false);
     char q[180];
     snprintf(q, sizeof q, "(%c) %s", part, t); answer_text(q);
@@ -5186,9 +5351,9 @@ static bool t_napprox(A, uint8_t const *ch)
     head("Continuity correction");
     snprintf(t, sizeof t, "P(X%s%s)" "\xe6\xb1" "P(Y%s%s)", rel[k], xs, up ? ">" : "<", cs); line(t, false);
     answer_text(lab(t));
-    snprintf(t, sizeof t, "z=(%s-%s)" DIV ROOT "%s=%s", cs, ms, vs, zs); line(t, false);
+    sy("z=(%s-%s)" DIV ROOT "%s=%s", cs, ms, vs, zs);
     snprintf(P, sizeof P, "P(Y%s%s)=", up ? ">" : "<", cs);
-    snprintf(t, sizeof t, "%s%s", P, r); line(t, false);
+    sy("%s%s", P, r);
     part++;
     dec_answer(lab(P), P, up ? hi : lo);
     return true;

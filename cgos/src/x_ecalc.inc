@@ -631,7 +631,7 @@ static void e_meets(cx F, cx k, bool up, cx x0, cx y0, char const *name)
     }
     if(!times) { cas_work_reset(); return; }
     int64_t a1, b1;
-    /* whole numbers: -1/8 (y³+60y) */
+    /* whole numbers: -1/8 (y^3+60y) */
     cx lead = 0, qc[7];
     int dq = cas_poly(q, v, qc, 6);
     if(dq >= 0 && c_rational(qc[dq], &a1, &b1)) { cx m = cas_expand(c_div(q, qc[dq])); lead = qc[dq]; q = m; dq = cas_poly(q, v, qc, 6); }
@@ -1218,8 +1218,7 @@ static bool e_binom(A)
     num(d, 4, n1, sizeof n1);
     take();
     cas_show_ascending = asc;
-    snprintf(t, sizeof t, "Estimate = %s (4 s.f.)", n1);
-    line(t, false);
+    sy("Estimate = %s (4 s.f.)", n1);
     S->value(plab("Estimate="), c_flt(d));
     snprintf(t, sizeof t, "=%s (4 s.f.)", n1);
     answer_text(t);
@@ -1469,8 +1468,7 @@ static bool e_root(A, uint8_t const *ch)
         head("The limit: go on until it settles");
         if(extra > 1) line("Not settled yet above: more steps give", false);
         num(x, 10, c, sizeof c);
-        snprintf(t, sizeof t, "%s = %s (%s)", c, z, acc_name[xs_acc]);
-        line(t, false);
+        sy("%s = %s (%s)", c, z, acc_name[xs_acc]);
         snprintf(t, sizeof t, "Limit=%s (%s)", z, acc_name[xs_acc]);
         answer_text(lab(t));
         xs_acc = was;
@@ -2063,7 +2061,7 @@ static bool e_rform1(A, uint8_t const *ch)
         next_part();
         head("The constant from the greatest value");
         num(R, 10, n1, sizeof n1); num(hi, 10, n2, sizeof n2); num(v, 10, n3, sizeof n3);
-        snprintf(t, sizeof t, "The R form is at most %s", n1); line(t, false);
+        sy("The R form is at most %s", n1);
         char ln[3] = { (char)(L < 26 ? 'A' + L : 'n'), 0 };
         if(fabs(k - 1) < 1e-12) snprintf(t, sizeof t, "Greatest: %s + %s = \x06" "0, so %s = %s", ln, n2, ln, n3);
         else snprintf(t, sizeof t, "Greatest = \x06" "0, so %s = %s", ln, n3);
@@ -2131,7 +2129,7 @@ static bool e_rform1(A, uint8_t const *ch)
 static bool r_below(cx E, cx F, cx W, double lev, int form)
 {
     bool deg = ev_angle == ANGLE_DEG;
-    double q = deg ? 90 : DM_PI / 2, rad = deg ? DM_PI / 180 : 1, c0 = at(E, S_X, 0), s0 = at(E, S_X, q), R = hypot(s0, c0), phi = atan2(s0, c0) / rad;
+    double q = deg ? 90 : DM_PI / 2, rad = deg ? DM_PI / 180 : 1, c0 = at(E, S_X, 0), s0 = at(E, S_X, q), phi = atan2(s0, c0) / rad;
     double top = at(F, S_X, phi), bot = at(F, S_X, phi + 2 * q), p = (top + bot) / 2, r = (top - bot) / 2;
     for(int i = 0; i < 9; i++) { double x = phi + 4 * q * i / 7.3; if(!(fabs(at(F, S_X, x) - p - r * cos((x - phi) * rad)) < 1e-8 * (1 + fabs(p) + fabs(r)))) return fail("Math ERROR", "Below: only for a number+the expression", 6); }
     int v = e_var(W);
@@ -2189,11 +2187,10 @@ static void r_middle(cx F, cx W)
     double q = ev_angle == ANGLE_DEG ? 90 : DM_PI / 2, p = 0;
     for(int i = 0; i < 4; i++) p += at(F, S_X, q * i) / 4;
     if(!isfinite(p) || fabs(p) < 1e-9 || !cas_has_letter(W)) return;
-    char t[200], n[40];
+    char n[40];
     num(p, 7, n, sizeof n);
     line("Refine the model", true);
-    snprintf(t, sizeof t, "%s is the middle value (of a wheel: the height of its centre). If that is not constant, put a function of %s in place of %s", n, vname(e_var(W)), n);
-    line(t, false);
+    sy("%s is the middle value (of a wheel: the height of its centre). If that is not constant, put a function of %s in place of %s", n, vname(e_var(W)), n);
 }
 
 /* a: (Model), a, b, k, alpha, Greatest, Least, y at t=0, Period, y at t; ch[0] the model, ch[8] which way at the start.
@@ -2217,20 +2214,20 @@ static bool t_wave(A, uint8_t const *ch)
         if(!HAS(WB)) {
             if(!HAS(WG)) return fail("Missing Value", "Fill in b= or Greatest y=", WG);
             v[WB] = v[WG];
-            snprintf(t, sizeof t, "|sin| is at most 1: A = greatest = %s", N1(0, v[WB])); line(t, false);
+            sy("|sin| is at most 1: A = greatest = %s", N1(0, v[WB]));
         }
         v[WA] = 0;
     }
     else {
         if(!HAS(WB)) {
-            if(HAS(WG) && HAS(WL)) { v[WB] = (v[WG] - v[WL]) / 2; snprintf(t, sizeof t, "b = (greatest - least)" DIV "2 = %s", N1(0, v[WB])); line(t, false); }
-            else if(HAS(WA) && HAS(WG)) { v[WB] = v[WG] - v[WA]; snprintf(t, sizeof t, "a + b = %s, so b = %s", N1(0, v[WG]), N1(1, v[WB])); line(t, false); }
-            else if(HAS(WA) && HAS(WL)) { v[WB] = v[WA] - v[WL]; snprintf(t, sizeof t, "a - b = %s, so b = %s", N1(0, v[WL]), N1(1, v[WB])); line(t, false); }
+            if(HAS(WG) && HAS(WL)) { v[WB] = (v[WG] - v[WL]) / 2; sy("b = (greatest - least)" DIV "2 = %s", N1(0, v[WB])); }
+            else if(HAS(WA) && HAS(WG)) { v[WB] = v[WG] - v[WA]; sy("a + b = %s, so b = %s", N1(0, v[WG]), N1(1, v[WB])); }
+            else if(HAS(WA) && HAS(WL)) { v[WB] = v[WA] - v[WL]; sy("a - b = %s, so b = %s", N1(0, v[WL]), N1(1, v[WB])); }
             else return fail("Missing Value", "Fill in b=, or Greatest and Least", WB);
         }
         if(!HAS(WA)) {
-            if(HAS(WG)) { v[WA] = v[WG] - fabs(v[WB]); snprintf(t, sizeof t, "%s is at most 1: a + %s = %s, a = %s", fn, N1(0, fabs(v[WB])), N1(1, v[WG]), N1(2, v[WA])); line(t, false); }
-            else if(HAS(WL)) { v[WA] = v[WL] + fabs(v[WB]); snprintf(t, sizeof t, "%s is at least -1: a - %s = %s, a = %s", fn, N1(0, fabs(v[WB])), N1(1, v[WL]), N1(2, v[WA])); line(t, false); }
+            if(HAS(WG)) { v[WA] = v[WG] - fabs(v[WB]); sy("%s is at most 1: a + %s = %s, a = %s", fn, N1(0, fabs(v[WB])), N1(1, v[WG]), N1(2, v[WA])); }
+            else if(HAS(WL)) { v[WA] = v[WL] + fabs(v[WB]); sy("%s is at least -1: a - %s = %s, a = %s", fn, N1(0, fabs(v[WB])), N1(1, v[WL]), N1(2, v[WA])); }
             else return fail("Missing Value", "Fill in a=, or Greatest y=", WA);
         }
     }
@@ -2243,9 +2240,8 @@ static bool t_wave(A, uint8_t const *ch)
         if(!(v[WT] > 0)) return fail("Math ERROR", "Period: above 0", WT);
         v[WK_] = turn / (mod ? 2 : 1) / v[WT];
         fmt_acc(v[WK_], n[1], 40);
-        if(mod) snprintf(t, sizeof t, "|sin| repeats every %s%s: k = %s" DIV "%s = %s", deg ? "180" : PI, u, deg ? "180" : PI, N1(0, v[WT]), n[1]);
-        else snprintf(t, sizeof t, "%s repeats every %s%s: k = %s" DIV "%s = %s", fn, deg ? "360" : "2" PI, u, deg ? "360" : "2" PI, N1(0, v[WT]), n[1]);
-        line(t, false);
+        if(mod) sy("|sin| repeats every %s%s: k = %s" DIV "%s = %s", deg ? "180" : PI, u, deg ? "180" : PI, N1(0, v[WT]), n[1]);
+        else sy("%s repeats every %s%s: k = %s" DIV "%s = %s", fn, deg ? "360" : "2" PI, u, deg ? "360" : "2" PI, N1(0, v[WT]), n[1]);
     }
     if(v[WK_] == 0) return fail("Math ERROR", "k: not 0", WK_);
     if(!HAS(WP)) {
@@ -2263,11 +2259,9 @@ static bool t_wave(A, uint8_t const *ch)
             v[WP] = p;
             fmt_acc(p, n[3], 40);
             N1(0, v[WS]); N1(1, v[WA]); N1(2, v[WB]);
-            if(mod) snprintf(t, sizeof t, "t=0: %s = %s sin " AL ", so sin " AL " = %s" DIV "%s", n[0], n[2], n[0], n[2]);
-            else snprintf(t, sizeof t, "t=0: %s = %s%s%s %s " AL, n[0], n[1], v[WB] < 0 ? "" : "+", n[2], fn);
-            line(t, false);
-            snprintf(t, sizeof t, "%s%s " AL " = %s: " AL " = %s%s", "", fn, N1(4, r), n[3], u);
-            line(t, false);
+            if(mod) sy("t=0: %s = %s sin " AL ", so sin " AL " = %s" DIV "%s", n[0], n[2], n[0], n[2]);
+            else sy("t=0: %s = %s%s%s %s " AL, n[0], n[1], v[WB] < 0 ? "" : "+", n[2], fn);
+            sy("%s%s " AL " = %s: " AL " = %s%s", "", fn, N1(4, r), n[3], u);
             if(fabs(fabs(r) - 1) > 1e-9) line(down ? "(going down at the start)" : "(going up at the start)", false);
         }
     }
@@ -2294,27 +2288,23 @@ static bool t_wave(A, uint8_t const *ch)
         double g = v[WK_] * tv + v[WP];
         fmt_acc(tv, n[4], 40);
         fmt_acc(hi ? top : low, n[6], 40);
-        snprintf(t, sizeof t, "%s %s: %s%st%s = %s%s, t = %s", hi ? "Greatest" : "Least", n[6], kn, ks, ph, N1(5, g), u, n[4]);
-        line(t, false);
+        sy("%s %s: %s%st%s = %s%s, t = %s", hi ? "Greatest" : "Least", n[6], kn, ks, ph, N1(5, g), u, n[4]);
         snprintf(t, sizeof t, "%s %s at t=%s", hi ? "Greatest" : "Least", n[6], n[4]);
         answer_text(i ? t : lab(t));
     }
     fmt_acc(per, n[4], 40);
-    snprintf(t, sizeof t, "and again every %s", n[4]);
-    line(t, false);
+    sy("and again every %s", n[4]);
     if(HAS(WY)) {
         next_part();
         head("Its value then");
         double s = v[WK_] * v[WY] + v[WP], y = v[WA] + v[WB] * (m == 1 ? cos(s * rad) : sin(s * rad));
         if(mod) y = fabs(y);
         fmt_acc(y, n[5], 40);
-        snprintf(t, sizeof t, "t=%s: y=%s", N1(4, v[WY]), n[5]);
-        line(t, false);
+        sy("t=%s: y=%s", N1(4, v[WY]), n[5]);
         ans_num("y=", y, "");
     }
     line("Why this model", true);
-    snprintf(t, sizeof t, "It repeats: good for something that goes round again and again, every %s", n[4]);
-    line(t, false);
+    sy("It repeats: good for something that goes round again and again, every %s", n[4]);
     if(mod) {
         line("But it comes down to y=0 each time (the ground): with +d, d>0, the least is d, so it stays above it", false);
     }
@@ -2348,13 +2338,12 @@ static bool e_model(A, uint8_t const *ch)
     }
     num(c, 10, cs, sizeof cs); num(y0, 10, ys, sizeof ys); num(r, 10, rs, sizeof rs); num(Av, 10, As, sizeof As); fmt_acc(k, ks, sizeof ks);
     head("The start value");
-    if(plus) snprintf(t, sizeof t, "x=0: %s = %s+A, so A = %s", ys, cs, As); else snprintf(t, sizeof t, "x=0: %s = A", ys);
-    line(t, false);
+    if(plus) sy("x=0: %s = %s+A, so A = %s", ys, cs, As); else sy("x=0: %s = A", ys);
     snprintf(t, sizeof t, "A=%s", As); answer_text(lab(t));
     next_part();
     head("The starting rate: differentiate");
     line(plus ? "dy/dx = -kA e^(-kx)" : "dy/dx = kA e^(kx)", false);
-    snprintf(t, sizeof t, "x=0: %s = %s%sk, so k = %s", rs, plus ? "\x87" : "", As, ks); line(t, false);
+    sy("x=0: %s = %s%sk, so k = %s", rs, plus ? "\x87" : "", As, ks);
     if(plus && r < 0) line("(falling: the rate is negative)", false);
     ans_num("k=", k, "");
     if(plus) snprintf(t, sizeof t, "y=%s%s%se^(-%sx)", cs, Av < 0 ? "" : "+", As, ks); else snprintf(t, sizeof t, "y=%se^(%sx)", As, ks);
@@ -2367,7 +2356,7 @@ static bool e_model(A, uint8_t const *ch)
         next_part(); head("Use the model");
         double yv = c + Av * exp(kk * xv);
         fmt_acc(yv, n1, sizeof n1); num(xv, 10, ys, sizeof ys);
-        snprintf(t, sizeof t, "x=%s: y=%s", ys, n1); line(t, false);
+        sy("x=%s: y=%s", ys, n1);
         ans_num("y=", yv, "");
     }
     if(a[10][0]) {
@@ -2377,12 +2366,12 @@ static bool e_model(A, uint8_t const *ch)
         if(!(w > 0) || !isfinite(xv)) return fail("Math ERROR", "The model never reaches this y", 10);
         next_part(); head("Solve the model for x");
         num(w, 10, n1, sizeof n1);
-        snprintf(t, sizeof t, "e^(%s%sx) = %s", kk < 0 ? "-" : "", ks, n1); line(t, false);
+        sy("e^(%s%sx) = %s", kk < 0 ? "-" : "", ks, n1);
         fmt_acc(xv, ys, sizeof ys);
-        snprintf(t, sizeof t, "x = ln(%s)" DIV "(%s%s) = %s", n1, kk < 0 ? "-" : "", ks, ys); line(t, false);
+        sy("x = ln(%s)" DIV "(%s%s) = %s", n1, kk < 0 ? "-" : "", ks, ys);
         ans_num("x=", xv, "");
     }
-    if(plus) { snprintf(t, sizeof t, "After a long time y gets close to %s", cs); line(t, false); }
+    if(plus) { sy("After a long time y gets close to %s", cs); }
     model_limits(plus ? 0 : k > 0 ? 1 : -1);
     return true;
 }
@@ -2787,7 +2776,7 @@ static bool sector_letters(cx *v)
     static uint8_t const third[3] = { 2, 3, 6 };
     cx r = v[0], th = v[1], two = c_int(2), half = c_rat(1, 2), pi = c_sym(S_PI);
     char const *need = "In letters: r and " THETA ", or one of them and Arc, Sector or Perimeter";
-    char t[200], n[40];
+    char n[40];
     int g = 0, k = 0;
     for(int i = 0; i < 3; i++) if(v[third[i]]) { g = third[i]; k++; }
     if(v[4] || v[5] || (r && th ? k : k != 1) || (!r && !th)) return fail("Math ERROR", need, v[4] ? 4 : v[5] ? 5 : r && th ? g : r ? 1 : 0);
@@ -2839,7 +2828,7 @@ static bool sector_letters(cx *v)
     if(c_type(s) == C_SYM) WK("= \x01" "1\x02" "2\x03\x06" "0" SQ "(\x06" "1)", s, q);
     take();
     S->value(plab("Area of all three="), all);
-    if(!cas_has_letter(all)) { num(cas_eval(all, NULL), 10, n, sizeof n); snprintf(t, sizeof t, "= %s", n); line(t, false); }
+    if(!cas_has_letter(all)) { num(cas_eval(all, NULL), 10, n, sizeof n); sy("= %s", n); }
     if(cas_has_letter(ratio) || cas_error) { cas_error = 0; line("Perimeter: only when one r is a number times the other", false); return true; }
     cx edge = cas_simplify(c_mul(two, cas_eval(ratio, NULL) >= 1 ? r : c_sub(c_mul(two, s), r))), P = cas_simplify(c_add(edge, c_add(arc, c_mul(two, arc2))));
     next_part();
@@ -2848,7 +2837,7 @@ static bool sector_letters(cx *v)
     WK("Straight edges: the line 2" "\xa9" "(\x06" "0) and what is left of each side of the middle one: \x06" "1 in all", s, edge);
     WK("Perimeter = \x06" "0", P); take();
     S->value(plab("Perimeter of all three="), P);
-    if(!cas_has_letter(P)) { num(cas_eval(P, NULL), 10, n, sizeof n); snprintf(t, sizeof t, "= %s", n); line(t, false); }
+    if(!cas_has_letter(P)) { num(cas_eval(P, NULL), 10, n, sizeof n); sy("= %s", n); }
     return !cas_error || fail("Math ERROR", NULL, 0);
 }
 static bool e_sector(A)
@@ -2864,22 +2853,21 @@ static bool e_sector(A)
     if(letters) return done;
     if(!t_mech(a, 16, map_arc, 7)) return false;
     double th, s, r;
-    char t[160], n1[40], n2[40], n3[40];
+    char n1[40], n2[40], n3[40];
     bool gt = a[1][0] && lt_value(a[1], &th) == LT_OK, gs = a[2][0] && lt_value(a[2], &s) == LT_OK, gr = a[0][0] && lt_value(a[0], &r) == LT_OK;
     if((gt && gs) || (gr && gs)) {
         double by = gt ? th : r;
         if(!(by > 0)) return true;
         num(s, 10, n1, sizeof n1); num(by, 10, n2, sizeof n2); num(s / by, 10, n3, sizeof n3);
         line("From the arc", true);
-        snprintf(t, sizeof t, gt ? "r = Arc" DIV THETA " = %s" DIV "%s = %s" : THETA " = Arc" DIV "r = %s" DIV "%s = %s", n1, n2, n3);
-        line(t, false);
+        sy(gt ? "r = Arc" DIV THETA " = %s" DIV "%s = %s" : THETA " = Arc" DIV "r = %s" DIV "%s = %s", n1, n2, n3);
         if(!gt) { th = s / by; gt = true; }
     }
     if(gt && th > 0 && th < DM_PI - 1e-9) {
         num(th, 10, n1, sizeof n1); num(DM_PI - th, 7, n2, sizeof n2); num((DM_PI - th) / 2, 7, n3, sizeof n3);
         line("Left over on a straight line", true);
-        snprintf(t, sizeof t, PI "-%s = %s", n1, n2); line(t, false);
-        snprintf(t, sizeof t, "Two equal angles: (" PI "-%s)" DIV "2 = %s", n1, n3); line(t, false);
+        sy(PI "-%s = %s", n1, n2);
+        sy("Two equal angles: (" PI "-%s)" DIV "2 = %s", n1, n3);
     }
     return true;
 }
