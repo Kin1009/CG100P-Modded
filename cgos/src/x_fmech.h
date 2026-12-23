@@ -972,7 +972,26 @@ static bool t_mcol(A)
     if(!ok) return false;
     for(int k = 0; k < 2; k++) if(c.m[k] && isnumv(c.m[k]) && fval(c.m[k]) <= 0) return fail("Math ERROR", "A mass is more than 0", k);
     if(c.e && isnumv(c.e) && (fval(c.e) < 0 || fval(c.e) > 1)) return fail("Math ERROR", "e is from 0 to 1", 6);
-    if(!c.m[0] && !c.m[1]) return fail("Missing Value", "Fill in the masses", 0);
+    if(!c.m[0] && !c.m[1]) {                /* no masses: restitution alone finds one speed, or e */
+        int k1 = -1, n = 0;
+        for(int k = 0; k < 7; k++) if(k > 1 && !*col_f(&c, k)) { k1 = k; n++; }
+        if(n != 1) return fail("Missing Value", n ? "Fill in the masses" : "Leave empty what to find", 0);
+        slots(cn, 7);
+        *col_f(&c, k1) = c_sym(S_F0 + k1);
+        cx E = c_sub(c_sub(c.v[1], c.v[0]), c_mul(c.e, c_sub(c.u[0], c.u[1])));
+        *col_f(&c, k1) = 0;
+        head("Restitution");
+        col_lines(&c, false, true);
+        cx r = root1(E, S_F0 + k1);
+        if(!r) return fail("Math ERROR", "No answer: check the values", k1);
+        fw(R0 " = " R1, c_sym(S_F0 + k1), dn(r));
+        char l[8];
+        snprintf(l, sizeof l, "%s=", cn[k1]);
+        av(l, r, k1 < 6 ? "m/s" : "");
+        *col_f(&c, k1) = r;
+        if(c_is(c.e, 1)) { next_part(); head("Kinetic energy lost"); fl("Perfectly elastic (e=1): no kinetic energy is lost"); av("Energy lost=", c_int(0), "J"); }
+        return !cas_error;
+    }
     int un = 0;
     for(int k = 0; k < 7; k++) un += !*col_f(&c, k);
     if(loss && un > 2) {
@@ -1402,6 +1421,19 @@ static bool t_mpow(A, uint8_t const *ch)
     if(hg && road == 0) road = 1;           /* (an angle: not a level road) */
     if(!hg && ch[5]) return fail("Missing Value", "Fill in the slope's angle", 4);
     slots(nm, 6);
+    ang_t fa_;
+    bool hf = ang_of(a, 13, AL, &fa_, &ok);
+    if(!ok) return false;
+    if(q[5] && q[1] && !q[0] && (hf || (!q[2] && !q[4]))) {      /* a force (at an angle to the motion) and a speed: P = Fv cos */
+        head("Power = force along the motion" TMS "speed");
+        cx p = sm(c_mul(c_mul(q[5], hf ? fa_.c : c_int(1)), q[1]));
+        char l[120];
+        if(hf) snprintf(l, sizeof l, "P = Fv cos %s = " R0 TMS R1 " cos %s = " R2, fa_.txt, fa_.txt);
+        else snprintf(l, sizeof l, "P = Fv = " R0 TMS R1 " = " R2);
+        fw(l, dn(q[5]), dn(q[1]), gd(p));
+        av("Power=", p, "W");
+        return !cas_error;
+    }
     bool r0g = q[2] != 0;
     if(!q[2] && !(q[0] && q[1] && (q[3] || (q[4] && c_is(q[4], 0)))) && !(q[5] && q[3])) q[2] = c_int(0);
     bool rv = q[2] && !c_free_of(q[2], SV);  /* a resistance in v */
@@ -1572,6 +1604,10 @@ static bool t_mwe(A, uint8_t const *ch)
     if(q[V] && q[D] && q[U]) {              /* both speeds and the distance: the force on it */
         s = q[P] ? (q[Q] ? RS : q[RS] ? Q : RS) : (q[Q] || q[RS]) ? P : RS;
         if(!q[P] && s != P) s = RS;
+        if(!q[P] && s == RS) {              /* it needs a force that way, not a resistance: a lift */
+            cx up = c_mul(c_mul(c_mul(q[M], G_()), q[D]), g.s), f = c_sub(c_sub(kin(q[M], q[V]), kin(q[M], q[U])), q[WK] ? q[WK] : c_int(0));
+            if(fval(gf(way == 2 || way == 4 ? c_sub(f, up) : c_add(f, up))) > 1e-9) s = P;
+        }
     }
     else s = !q[V] ? V : !q[D] ? D : U;
     if(!q[U] && s != U) q[U] = c_int(0);
@@ -1616,6 +1652,7 @@ static bool t_mwe(A, uint8_t const *ch)
     fw(t, gd(r));
     snprintf(t, sizeof t, "%s=", s == RS ? "Resistance" : s == D ? "Distance" : s == P ? "Pull" : nm[s]);
     av(t, r, un[s]);
+    if(s == P) { cx w = sm(c_mul(c_mul(r, ca), x[D])); fw(hal ? "Work done by it = Pd cos " AL " = " R0 : "Work done by it = Pd = " R0, gd(w)); av("Work done by it=", w, "J"); }
     if(s == RS && way < 3 && !fric) {        /* the resistance as friction */
         cx mu = sm(c_div(r, c_sub(c_mul(mg, g.c), c_mul(x[P], sa))));
         if(isnumv(gf(mu)) && !cas_error) { next_part(); head("If it is friction: F = " MU "R"); fw(MU " = " R0 "\xb9" R1 " = " R2, dn(rn), gd((c_sub(c_mul(mg, g.c), c_mul(x[P], sa)))), gd((mu))); av(MU "=", mu, ""); }

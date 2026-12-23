@@ -822,9 +822,9 @@ static form_t const sforms[XS_N] = {
         { "Mass per length:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "No dimensions:", F_EXPR, D_NONE, 1, "No dimensions: letters that are\nnumbers (one left out is found)", FNONE } } },
     [XS_MCOL] = { "Further: Collision in a Line", "Collision in a Line", 10, (field_t const[]){
-        { "Mass of A=", F_EXPR, D_NONE, 0, "Letters too: M, 2M. Speeds: one\nway is +, the other way -", NULL },
-        { "Mass of B=", F_EXPR, D_NONE, 0, NULL, NULL },
-        { "A before: u=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Mass of A=", F_EXPR, D_NONE, 1, "Letters too: M, 2M. Not given:\nleave both empty", FIND },
+        { "Mass of B=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "A before: u=", F_EXPR, D_NONE, 1, "Speeds: one way is +, the other\nway -", FIND },
         { "B before: u=", F_EXPR, D_NONE, 1, "At rest: 0", FIND },
         { "A after: v=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "B after: v=", F_EXPR, D_NONE, 1, NULL, FIND },
@@ -868,7 +868,7 @@ static form_t const sforms[XS_N] = {
         { "Force=", F_EXPR, D_NONE, 1, "Force: constant, or in T\n(ALPHA" " + key), e.g. 3T^2", FIND },
         { "Time=", F_EXPR, D_NONE, 1, NULL, FNONE },
         ACCROW } },
-    [XS_MPOW] = { "Further: Power, P=Fv", "Power", 14, (field_t const[]){
+    [XS_MPOW] = { "Further: Power, P=Fv", "Power", 15, (field_t const[]){
         { "Power=", F_EXPR, D_NONE, 1, "Power: in W (18 kW: 18000)", FIND },
         { "Speed=", F_EXPR, D_NONE, 1, "Speed: the greatest speed has\nacceleration 0", FIND },
         { "Resistance=", F_EXPR, D_NONE, 1, "Resistance: in N, or in V: KV,\n120+2V", FIND },
@@ -882,6 +882,7 @@ static form_t const sforms[XS_N] = {
         { "Time=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Speed at the end=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Work against R=", F_EXPR, D_NONE, 1, "Work done against the resistance\n(when it is not constant), in J", FNONE },
+        { "Force's angle=", F_EXPR, D_NONE, 1, "The driving force or pull, to the\nway it moves", "(empty: 0)" },
         ACCROW } },
     [XS_MWE] = { "Further: Work and Energy", "Work and Energy", 13, (field_t const[]){
         { "Mass=", F_EXPR, D_NONE, 1, "Leave empty what to find", FIND },
@@ -942,7 +943,7 @@ static form_t const sforms[XS_N] = {
     [XS_MCOMP] = { "Further: Centre of Mass, Parts", "Centre of Mass", 16, (field_t const[]){
         { "Part 1:", F_CHOICE, D_NONE, 0, "Sit solids along the x-axis,\nflat end at Position", COMSH },
         { "Size=", F_EXPR, D_NONE, 0, "A mass; a radius; radius,height;\nor corners (0,0),(4,0),(4,3)", NULL },
-        { "Position:", F_EXPR, D_NONE, 1, "Where: (x,y) of the mass, or of\nits centre or flat end", "(empty: at 0)" },
+        { "Position:", F_EXPR, D_NONE, 1, "(x,y) or (x,y,z) of the mass, or\nof its centre or flat end", "(empty: at 0)" },
         { "Part 2:", F_CHOICE, D_NONE, 0, NULL, COMSH },
         { "Size=", F_EXPR, D_NONE, 1, "To the other side (a cone\npointing left): height -", FNONE },
         { "Position:", F_EXPR, D_NONE, 1, NULL, "(empty: at 0)" },
@@ -969,7 +970,7 @@ static form_t const sforms[XS_N] = {
         { "Hung from:", F_EXPR, D_NONE, 1, "Hung from: that point (x,y)", FNONE },
         ACCROW } },
     [XS_MTOP] = { "Further: Slide or Topple", "Slide or Topple", 7, (field_t const[]){
-        { "Base width=", F_EXPR, D_NONE, 1, "Along the slope (a circle:\nits diameter)", "(empty: G is given)" },
+        { "Base width=", F_EXPR, D_NONE, 1, "Along the slope (a circle: its\ndiameter).", "(empty: to find)" },
         { "Height=", F_EXPR, D_NONE, 1, NULL, "(empty: G is given)" },
         { MU "=", F_EXPR, D_NONE, 1, MU ": coefficient of friction", FNONE },
         { "G above base=", F_EXPR, D_NONE, 1, "G: the centre of mass", "(empty: half-way)" },

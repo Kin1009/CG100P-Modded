@@ -4,8 +4,10 @@
 #define YBAR "\xc3"
 
 /* the points (x,y),(x,y) of a field; a single number is (x,0). 0: none (or an error, ok false) */
+static cx pts_z[8];                         /* the third coordinates, 0 when there are none */
 static int pts_of(A, int f, cx (*p)[2], int max, bool *ok)
 {
+    for(int i = 0; i < 8; i++) pts_z[i] = 0;
     char it[8][80];
     if(!*ok || !a[f][0]) return 0;
     int n = split_top(a[f], it, 8 < max ? 8 : max);
@@ -13,12 +15,13 @@ static int pts_of(A, int f, cx (*p)[2], int max, bool *ok)
     for(int i = 0; i < n; i++) {
         char *s = it[i];
         int m = (int)strlen(s);
-        char q[2][80];
+        char q[3][80];
         if(s[0] == '(' && s[m - 1] == ')') { s[m - 1] = 0; s++; }
-        int k = split_top(s, q, 2);
+        int k = split_top(s, q, 3);
         if(k < 1) { *ok = fail("Syntax ERROR", "Type each point as (x,y)", f); return 0; }
         p[i][0] = deg_trig(parse(q[0], f, ok));
         p[i][1] = k > 1 && *ok ? deg_trig(parse(q[1], f, ok)) : c_int(0);
+        if(k > 2 && *ok) pts_z[i] = deg_trig(parse(q[2], f, ok));
         if(!*ok) return 0;
     }
     return n;
@@ -74,11 +77,31 @@ static void hung(cx const *p, cx const *g)
 }
 
 /* Centre of mass of parts: each (shape, size, where); then densities, hung from */
+/* in 3D: the angle each axis makes with the vertical, which goes from the point through G */
+static void hung3(cx const *p, cx pz, cx const *g, cx gz)
+{
+    next_part();
+    head("Hung up: G is straight below that point");
+    cx d[3] = { sm(c_sub(g[0], p[0])), sm(c_sub(g[1], p[1])), sm(c_sub(gz, pz)) };
+    cx D = rt(xp(c_add(c_add(c_mul(d[0], d[0]), c_mul(d[1], d[1])), c_mul(d[2], d[2]))));
+    fw("From it to G: (" R0 ", " R1 ", " R2 "), length " R3, dn(d[0]), dn(d[1]), dn(d[2]), dn(D));
+    for(int k = 0; k < 3; k++) {
+        double c = fval(d[k]) / fval(D);
+        if(!isfinite(c)) return;
+        char t[60];
+        snprintf(t, sizeof t, "%c-direction: cos " THETA " = " R0 "\xb9" R1 ", " THETA " = " R2 DEG, 'x' + k);
+        fw(t, dn(d[k]), dn(D), dn(c_flt(dg(acos(c)))));
+        snprintf(t, sizeof t, "%c-direction with vertical=", 'x' + k);
+        ans_num(t, dg(acos(c)), DEG);
+    }
+}
 static bool t_mcomp(A, uint8_t const *ch)
 {
     enum { PART, POLY, ROD, SUP, SDN, SRT, SLF, DISC, CYL, CONE, HEMI, SHELL, TUBE, BALL };
     static char const *const sh[] = { "mass", "area", "length", "semicircle", "semicircle", "semicircle", "semicircle", "circle", "cylinder", "cone", "hemisphere", "hollow hemisphere", "hollow cylinder", "sphere" };
     bool ok = true, twod = false;
+    cx Z = c_int(0), pz[4];                 /* masses in 3D: (x,y,z) */
+    bool three = false;
     cx M = c_int(0), X[2] = { c_int(0), c_int(0) }, pi = Pi(), dens[4] = { 0 };
     char t[200], it[4][80];
     int nd = a[12][0] ? split_top(a[12], it, 4) : 0, n = 0;
@@ -89,8 +112,12 @@ static bool t_mcomp(A, uint8_t const *ch)
         int k = ch[3 * i];
         if(!a[3 * i + 1][0]) continue;
         cx p[8][2], z[8][2], m = 0, g[2] = { c_int(0), c_int(0) };
-        int np = pts_of(a, 3 * i + 2, p, 1, &ok), nz = pts_of(a, 3 * i + 1, z, 8, &ok);
+        int np = pts_of(a, 3 * i + 2, p, 1, &ok);
+        cx gz = np && pts_z[0] ? pts_z[0] : 0;
+        int nz = pts_of(a, 3 * i + 1, z, 8, &ok);
         if(!ok) return false;
+        three |= gz != 0;
+        pz[n] = gz ? gz : c_int(0);
         if(np) { g[0] = p[0][0]; g[1] = p[0][1]; }
         cx r = z[0][0], h = z[0][1], q = c_div(c_mul(c_int(4), r), c_mul(c_int(3), pi));
         switch(k) {
@@ -117,8 +144,9 @@ static bool t_mcomp(A, uint8_t const *ch)
         if(i < nd) m = c_mul(m, dens[i]);
         m = sm(m); g[0] = sm(g[0]); g[1] = sm(g[1]);
         if(!m || cas_error) return fail("Math ERROR", "Check that part's size", 3 * i + 1);
-        snprintf(t, sizeof t, k ? "Part %d (%s): " R0 " at (" R1 ", " R2 ")" : "%d: %s " R0 " at (" R1 ", " R2 ")", i + 1, sh[k]);
-        fw(t, m, g[0], g[1]);
+        snprintf(t, sizeof t, gz ? (k ? "Part %d (%s): " R0 " at (" R1 ", " R2 ", " R3 ")" : "%d: %s " R0 " at (" R1 ", " R2 ", " R3 ")") : k ? "Part %d (%s): " R0 " at (" R1 ", " R2 ")" : "%d: %s " R0 " at (" R1 ", " R2 ")", i + 1, sh[k]);
+        fw(t, m, g[0], g[1], gz ? gz : c_int(0));
+        Z = c_add(Z, c_mul(m, pz[n]));
         if(!c_is(g[1], 0)) twod = true;
         mk[n] = m; pk[n][0] = g[0]; pk[n][1] = g[1]; n++;
         M = c_add(M, m);
@@ -145,6 +173,18 @@ static bool t_mcomp(A, uint8_t const *ch)
         if(isnumv(G[j]) && has_fn(G[j])) ans_num(t, fval(G[j]), ""); else S->value(plab(t), isnumv(G[j]) && c_type(G[j]) != C_ADD ? G[j] : whole_frac(G[j]));
     }
     if(!twod) G[1] = c_int(0);
+    cx Gz = 0;
+    if(three) {
+        int k = snprintf(t, sizeof t, c_type(M) == C_ADD ? "(\x06" "9)z = " : "\x06" "9z = ");
+        cx rf[10];
+        for(int i = 0; i < 10; i++) rf[i] = c_int(0);
+        for(int i = 0; i < n; i++) { k += snprintf(t + k, sizeof t - k, "%s\x06%d" TMS "\x06%d", i ? "+" : "", 2 * i, 2 * i + 1); rf[2 * i] = mk[i]; rf[2 * i + 1] = pz[i]; }
+        rf[9] = M;
+        fw(t, rf[0], rf[1], rf[2], rf[3], rf[4], rf[5], rf[6], rf[7], rf[8], rf[9]);
+        Gz = sm(c_div(Z, M));
+        fw("z = " R0, whole_frac(Gz));
+        S->value(plab("z="), whole_frac(Gz));
+    }
     cx at_[2];
     if(a[14][0] && vec2(a, 14, at_, &ok)) {     /* where G is said to be: the letter in it */
         next_part();
@@ -196,7 +236,9 @@ static bool t_mcomp(A, uint8_t const *ch)
         if(!k) answer_text(plab("Not possible"));
     }
     cx p[1][2];
-    if(pts_of(a, 13, p, 1, &ok)) hung(p[0], G);
+    if(pts_of(a, 13, p, 1, &ok)) {
+        if(three) hung3(p[0], pts_z[0] ? pts_z[0] : c_int(0), G, Gz); else hung(p[0], G);
+    }
     return ok && !cas_error;
 }
 
@@ -335,8 +377,21 @@ static bool t_mtop(A)
     ang_t g;
     bool hg = ang_of(a, 5, AL, &g, &ok);
     if(!ok) return false;
-    if(!x && !w) return fail("Missing Value", "Fill in its width along\nthe slope", 0);
     if(!y && !h) return fail("Missing Value", "Fill in its height", 1);
+    if(!x && !w && mu) {                    /* the width for which it slides before it topples */
+        cx k = sm(c_mul(mu, c_mul(c_int(2), y ? y : c_div(h, c_int(2)))));
+        head("Width so that it slides first");
+        fl("About to slide: F = " MU "R, mg sin " AL " = " MU "mg cos " AL ", so tan " AL " = " MU);
+        fw("tan " AL " = " R0, dn(mu));
+        if(isnumv(mu)) fw(AL " = " R0 DEG, dn(c_flt(dg(atan(fval(mu))))));
+        fw("About to topple: G is above the lower edge, tan " AL " = w\xb9" R0, y ? dn(c_mul(c_int(2), y)) : dn(h));
+        fl("It slides first when that angle is the smaller one:");
+        fw(R0 " < w\xb9" R1 ", so w > " R2, dn(mu), y ? dn(c_mul(c_int(2), y)) : dn(h), dn(k));
+        fa(plab("Slides first: "), "w > " R0, dn(k));
+        fa(plab("Topples first: "), "w < " R0, dn(k));
+        return !cas_error;
+    }
+    if(!x && !w) return fail("Missing Value", "Fill in its width along\nthe slope", 0);
     if(!x) x = sm(c_div(w, c_int(2)));
     if(!y) y = sm(c_div(h, c_int(2)));
     head("When it topples");
