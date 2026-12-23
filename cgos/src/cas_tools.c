@@ -365,6 +365,41 @@ int cas_verify(cx l, cx r, int s, double *where)
     return good >= 3 ? 2 : 0;
 }
 
+/* the size of what is added up in a: how close to 0 its rounding leaves it */
+static double sum_size(cx a, double const *sv)
+{
+    if(c_type(a) != C_ADD) return fabs(cas_eval(a, sv));
+    double t = 0;
+    for(int i = 0; i < c_n(a); i++) t += sum_size(c_arg(a, i), sv);
+    return t;
+}
+/* is l = r for every value of the letter s (and of the others)? 3(x+2) = 3x+6, sin(2x) = 2 sin x cos x. The points are no
+   one's roots; one where a side has no value counts for nothing */
+int cas_always(cx l, cx r, int s)
+{
+    int e0 = cas_error, nw = cas_work_n();
+    cx L = cas_angle_unit ? cas_trig_radians(l) : l, R = cas_angle_unit ? cas_trig_radians(r) : r;
+    if(cas_error) { cas_error = e0; return 0; }
+    int same = 0, near = 0, other = 0;
+    unsigned seed = 7919;
+    for(int i = 0; i < 60; i++) {
+        double sv[S_COUNT];
+        for(int q = 0; q < S_COUNT; q++) { seed = seed * 1103515245u + 12345u; sv[q] = 0.0131 + (seed >> 8 & 0xffff) / 9973.0; if(q < S_THETA && seed >> 28 & 1) sv[q] = -sv[q]; }
+        sv[s] = (i & 1 ? -1 : 1) * (0.0317 + 0.0137 * i * i);       /* close to 0 and up to 48 */
+        double a = cas_eval(L, sv), b = cas_eval(R, sv);
+        if(!isfinite(a) || !isfinite(b)) continue;
+        if(fabs(a - b) <= 1e-11 * (sum_size(L, sv) + sum_size(R, sv))) { same++; near += a != 0 && sum_size(L, sv) < 1e6; } else other++;     /* (near: no x^9 so big that a 1 beside it is lost, no e^(-500x) that is 0) */
+    }
+    if(other) return near >= 5 ? 3 : 0;
+    if(same < 5) return 0;
+    cx d = cas_expand(c_sub(l, r));
+    if(cas_error || !c_is(d, 0)) { cas_error = e0; d = cas_simplify(c_sub(l, r)); }
+    bool shown = !cas_error && c_is(d, 0);
+    cas_error = e0;
+    cas_work_trim(nw);
+    return shown ? 1 : 2;
+}
+
 //--- Batch 2: limit, inverse, trig expand, rationalise, combine logs, sign change --------------
 
 static void frac_split(cx a, cx *nu, cx *de)
