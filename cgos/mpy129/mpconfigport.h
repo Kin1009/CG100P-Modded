@@ -65,6 +65,8 @@
 #define MICROPY_PY_IO               (1)
 #define MICROPY_PY_IO_IOBASE        (0)
 #define MICROPY_PY_ERRNO            (1)
+/* (those open() and os can say; no network) */
+#define MICROPY_PY_ERRNO_LIST X(EPERM) X(ENOENT) X(EIO) X(EBADF) X(ENOMEM) X(EACCES) X(EEXIST) X(ENOTDIR) X(EISDIR) X(EINVAL) X(ENOSPC) X(EROFS)
 #define MICROPY_PY_COLLECTIONS_DEQUE (1)
 #define MICROPY_PY_UCTYPES          (0)
 #define MICROPY_PY_DEFLATE          (0)

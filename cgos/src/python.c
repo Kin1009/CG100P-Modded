@@ -885,7 +885,7 @@ static int letter_key(int k)
 }
 
 /* (measured: what a module's list has: math., not math; Symbol's e too) */
-static bool in_all(py_word_t const *w) { return !(w->mask & PW_HIDDEN) && w->mask & ((PW_ALL - 1) | PW_OS | PW_TIME); }
+static bool in_all(py_word_t const *w) { return !(w->mask & PW_HIDDEN) && w->mask & ((PW_ALL - 1) | PW_OWN); }
 
 /* numbers and letters on every row (popup_list has them for 15), and a name too long for the row cut (measured) */
 static void number_art(int i, int y, bool sel) { if(i < 36) catalog_badge(y - 2, i, sel); cut_art(i, y, sel); }
@@ -916,12 +916,17 @@ static void cut_art(int i, int y, bool sel)
 
 static bool catalog(py_word_t *out)
 {
-    static struct { char const *name; int mask; } const groups[10] = { { "Built-in", PW_BUILTIN }, { "math", PW_MATH }, { "random", PW_RANDOM },
+    static struct { char const *name; int mask; } const groups[] = { { "Built-in", PW_BUILTIN }, { "math", PW_MATH }, { "random", PW_RANDOM },
         { "matplotlib.pyplot", PW_PYPLOT }, { "turtle", PW_TURTLE }, { "casioplot", PW_CASIOPLOT }, { "Symbol", PW_SYMBOL }, { "All", 0 },
-        { "os", PW_OS }, { "time", PW_TIME } };       /* PY129: the + only */
-    int const n_groups = os_extras ? 10 : 8;
+        /* PY129: the + only: what a script needs most, then by letter */
+        { "os", PW_OS }, { "time", PW_TIME }, { "statistics", PW_STATISTICS }, { "fractions", PW_FRACTIONS }, { "itertools", PW_ITERTOOLS },
+        { "datetime", PW_DATETIME }, { "cmath", PW_CMATH }, { "array", PW_ARRAY }, { "binascii", PW_BINASCII },
+        { "collections", PW_COLLECTIONS }, { "errno", PW_ERRNO }, { "functools", PW_FUNCTOOLS }, { "gc", PW_GC }, { "heapq", PW_HEAPQ },
+        { "io", PW_IO }, { "json", PW_JSON }, { "re", PW_RE }, { "string", PW_STRING }, { "struct", PW_STRUCT }, { "sys", PW_SYS } };
+    enum { GROUPS = sizeof groups / sizeof *groups };
+    int const n_groups = os_extras ? GROUPS : 8;
     if(!py_words()) { popup_message("Needs OS 02.20", NULL, screen_behind); return false; }
-    popitem_t root[10], *it = malloc(py_words() * sizeof *it);
+    popitem_t root[GROUPS], *it = malloc(py_words() * sizeof *it);
     char low[26][2];
     found = malloc(py_words() * sizeof *found);
     bool ok = false, leave = !it || !found;
@@ -964,6 +969,9 @@ static bool catalog(py_word_t *out)
                 py_word_t w;
                 py_word(i, &w);
                 if(w.mask & PW_HIDDEN || !(l >= 0 ? in_all(&w) : w.mask & groups[g].mask) || (l >= 0 && first_letter(w.all) != l)) continue;
+                bool twin = false;      /* (sqrt() of math and of cmath: once) */
+                for(int j = n_found - 1; l >= 0 && w.mask & PW_OWN && j >= 0 && j >= n_found - 4; j--) twin |= !strcmp(found[j].all, w.all);
+                if(twin) continue;
                 it[n_found] = (popitem_t){ w.all, NULL, POP_RAW };
                 if(os_text_raw_width(OSF_MENU, w.all) > 279 && !cut_name && (cut_name = long_name(w.all))) { it[n_found].label = cut_name; cut_row = n_found; }
                 found[n_found++] = w;

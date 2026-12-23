@@ -25,6 +25,7 @@
  */
 
 #include <stdio.h>
+#include <string.h>
 #include <assert.h>
 
 #include "py/smallint.h"
@@ -476,6 +477,11 @@ static mp_obj_t mp_builtin_round(size_t n_args, const mp_obj_t *args) {
         #else
         mp_int_t num_dig = mp_obj_get_int(args[1]);
         if (num_dig >= 0) {
+            return o_in;
+        }
+        // (CG100+: Casio's pyplot was drawn with a round() that left whole numbers alone: its axes have these numbers)
+        mp_map_elem_t *in = mp_map_lookup(&mp_globals_get()->map, MP_OBJ_NEW_QSTR(MP_QSTR___name__), MP_MAP_LOOKUP);
+        if (in && mp_obj_is_str(in->value) && !strcmp(mp_obj_str_get_str(in->value), "matplotlib.pyplot")) {
             return o_in;
         }
 

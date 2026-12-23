@@ -13,7 +13,7 @@ so that a script written for Casio's Python prints the same here (tests/pycmptes
   py/objmodule.c     a script's own utime.py, json.py, sys.py ... goes before the module; random, as Casio's, does not
                      (also modcmath.c, modgc.c, modsys.c, extmod/modrandom.c: how they are registered)
   py/runtime.c       1 < x and sorted([1, x]) ask x's class
-  py/modbuiltins.c   input() asks the app (mpy129_readline)
+  py/modbuiltins.c   input() asks the app (mpy129_readline); round(1234, -2) is 1200, but in Casio's pyplot 1234 (its axes)
   py/modcmath.c      sqrt() without the angle: sqrt(-4) is 2j
   py/modmath.c       + mathmore.h: gcd, lcm, comb, perm, prod, fsum, hypot, dist, cbrt
   extmod/modrandom.c + randmore.h: shuffle, sample, choices, gauss, normalvariate

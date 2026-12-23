@@ -268,9 +268,26 @@ if part('app'):
             'turtle': 'from turtle import *\nfor i in range(5):\n  forward(60)\n  left(72)\npencolor("red")\ncircle(30)\nwrite("ok")\n',
             'pyplot': 'from matplotlib.pyplot import *\nplot([1,2,3,4],[1,4,2,8])\nscatter([1,2,3],[3,2,1])\ngrid()\nshow()\n',
             'pyplot bars': 'import matplotlib.pyplot as p\np.bar([1,2,3],[4,5,2])\np.show()\n',
-            'pyplot boxes': 'from matplotlib.pyplot import *\nhist([1,2,2,3,3,3,4])\nshow()\n'}
+            'pyplot boxes': 'from matplotlib.pyplot import *\nhist([1,2,2,3,3,3,4])\nshow()\n',
+            'casioplot, sizes': 'from casioplot import *\ndraw_string(0,0,"small abc 123",(0,0,0),"small")\ndraw_string(5,30,"medium",(255,0,255))\ndraw_string(5,60,"large gq",(0,128,0),"large")\nset_pixel(383,191)\nset_pixel(400,-5)\nfor x in range(60):\n  c=get_pixel(x,8)\n  set_pixel(x,120,c)\n  set_pixel(x,130,(x*4,255-x*4,128))\ndraw_string(5,140,str(get_pixel(3,130))+str(get_pixel(900,0)))\nshow_screen()\n',
+            'casioplot, cleared': 'from casioplot import *\nset_pixel(9,9)\nclear_screen()\nfor i in range(192): set_pixel(i*2,i)\nshow_screen()\n',
+            'casioplot, keys': 'from casioplot import *\nwhile 1:\n  k=getkey()\n  if k: break\ndraw_string(9,9,str(k),(0,0,0),"large")\nshow_screen()\n',
+            'turtle, every way': 'from turtle import *\nspeed(0)\nshape("turtle")\npensize(3)\nfd(50)\nlt(90)\nforward(20)\nrt(45)\nbackward(30)\nbk(5)\nback(5)\nup()\ngoto(-100,40)\ndown()\npencolor("blue")\nwidth(1)\ncircle(20,180)\npenup()\nsetpos(60,-40)\npendown()\npencolor("green")\nsetheading(30)\nleft(10)\nright(20)\nfd(40)\npu()\nsetposition(-150,-60)\npd()\nseth(90)\nsetx(-120)\nsety(-30)\nwrite("abc")\n',
+            'turtle, what it says': 'from turtle import *\nht()\nfd(30)\nlt(37)\nfd(41.5)\npenup()\nL=[pos(),position(),xcor(),ycor(),heading(),distance(10,20),towards(-30,5),isdown(),isvisible(),speed(),pensize(),width(),shape(),pencolor()]\nst()\nL+=[isvisible()]\nhideturtle()\nfor i,v in zip(range(20),L):\n  goto(-180,85-12*i)\n  write(str(v))\nshowturtle()\n',
+            'turtle, again': 'from turtle import *\nfd(90)\nclear()\nlt(90)\nfd(30)\nreset()\nlt(45)\nfd(20)\nhome()\nfor i in range(36):\n  fd(i*2)\n  rt(91)\n',
+            'pyplot, colours and signs': 'import matplotlib.pyplot as plt\nplt.axis([-1,6,-3,30])\nplt.grid()\nplt.plot([0,1,2,3],[1,3,9,27],"r")\nplt.plot([0,1,2,3],[2,4,6,8],color="green")\nplt.plot([1,2,3],[20,15,12],"bo")\nplt.plot([4],[4],"k+")\nplt.plot([0,5],[-2.5,1/3])\nplt.text(4,20,"Hello")\nplt.arrow(0,0,2,10)\nplt.scatter([5,5.5],[1.25,2.75])\nplt.show()\n',
+            'pyplot, no axes': 'from matplotlib.pyplot import *\naxis("off")\nplot([0.001,0.002,0.0035],[1e5,2.5e5,1.7e5])\nshow()\n',
+            'pyplot, a curve': 'from math import *\nfrom matplotlib.pyplot import *\nx=[i/10 for i in range(-31,32)]\nplot(x,[sin(t) for t in x])\nplot(x,[cos(t)/3 for t in x])\nprint(axis())\nshow()\n',
+            'pyplot, classes': 'from matplotlib.pyplot import *\nhist([1.5,2.25,2.5,3,3.75,4,4.5,9],5)\nshow()\n',
+            'pyplot, narrow bars': 'from matplotlib.pyplot import *\nbar([1,2,3,4],[0.5,1.75,-2,3],0.4)\nshow()\n'}
     if Run('import turtle', plus=False).im is not None:
-        def draw(a): return a[0], Run(a[1], plus=False), Run(a[1])
+        said = [set(re.findall(r'TEXT 6\d \d+ \.?(\w+)\(,*\)\n', Run('', plus=False, keys='CATALOG %d' % i + ' DOWN' * 60).log)) for i in (4, 5, 6)]
+        for n, ws in zip(('matplotlib.pyplot', 'turtle', 'casioplot'), said):
+            miss = [w for w in ws if not any(re.search(r'\b%s\(' % w, t) for t in DRAW.values())]
+            check("app: every function of Casio's %s is drawn with" % n, len(ws) > 5 and not miss, (len(ws), miss))
+        def draw(a):
+            k = 'NEXTTAB 5' if 'keys' in a[0] else 'NEXTTAB'
+            return a[0], Run(a[1], plus=False, keys=k), Run(a[1], keys=k)
         for n, a, b in POOL.map(draw, DRAW.items()):
             x, y = (np.asarray(i.im.crop((0, 24, 384, 216)) if i.im.size[0] == 384 else i.im) for i in (a, b))
             check("app: %s draws as Casio's" % n, x.shape == y.shape and (x == y).all() and len(np.unique(x.reshape(-1, 3), axis=0)) > 1, (x.shape, y.shape))
@@ -284,19 +301,34 @@ if part('off'):
         check('off: import %s is an error, as for any other name' % m, a.im and b.im and np.asarray(a.im).any(), '')
     r = Run('', plus=False, keys='CATALOG')
     check('off: no list of the + in the Catalog', not re.search(r'TEXT \d+ \d+ (os|time)\n', r.log) and 'Built-in' in r.log, r.log[-300:])
-    r = Run('', keys='CATALOG UP')
-    check('on: os and time are there', all(re.search(r'TEXT \d+ \d+ %s\n' % n, r.log) for n in ('os', 'time')), r.log[-300:])
+    SRC = open('../src/py_text.c').read()
+    MODS = {(m or k): w.split() for k, m, w in re.findall(r'\{ PW_(\w+)(?: \| PW_ALL)?, (?:NULL|"(\w+)"), "([^"]*)" \}', SRC)}
+    r = Run('', keys='CATALOG' + ' DOWN' * 28)
+    check('on: every module is there', len(MODS) == 22 and all(re.search(r'TEXT \d+ \d+ %s\n' % n.lower(), r.log) for n in MODS), r.log[-300:])
     def words(keys, n):                 # the words of a Catalog list, all the way down
         return set(re.findall(r'TEXT \d+ \d+ (\S.*)\n', Run('', keys=keys + ' DOWN' * n).log))
     OS, TIME = {'import os', 'from os import *', 'os.', 'listdir()', 'mkdir()', 'remove()', 'rename(,)', 'rmdir()'}, \
                {'import time', 'from time import *', 'time.', 'time()', 'localtime()', 'sleep()', 'sleep_ms()', 'ticks_ms()', 'ticks_diff(,)'}
     FILE = {'open(,)', 'with open:', '.close()', '.read()', '.readline()', '.readlines()', '.write()'}
-    o, t = words('CATALOG 9', 15), words('CATALOG UP OK', 8)
+    o, t = words('CATALOG 9', 15), words('CATALOG 0', 8)
     check('on: os has its words and open()\'s', OS | FILE <= o and not o & TIME, o)
     check('on: time has its words only', TIME <= t and not t & (OS | FILE), t)
     for i, n in enumerate(('Built-in', 'math', 'random', 'matplotlib.pyplot', 'turtle', 'casioplot', 'Symbol'), 1):
         a, b = (re.findall(r'TEXT 6\d \d+ (\S.*)\n', Run('', plus=p, keys='CATALOG %d' % i + ' DOWN' * 170).log) for p in (False, True))
-        check('on: %s is as with the + off' % n, a == b and len(set(a)) > 5, set(a) ^ set(b))
+        more = set(MODS.get(n.upper(), []))
+        a, b = list(dict.fromkeys(a)), list(dict.fromkeys(b))
+        check('on: %s is as with the + off%s' % (n, ', and what 1.29 has more' if more else ''), [x for x in b if x not in more or x in a] == a and set(b) - set(a) == more - set(a) and len(set(a)) > 5, set(a) ^ set(b))
+    #    each word of the lists is one its module has (a .word: something the module makes)
+    q = 'import array,binascii,cmath,collections,datetime,errno,fractions,functools,gc,heapq,io,itertools,json,re,statistics,string,struct,sys,os,time,math,random\nD=datetime.datetime(2026,1,2)\nT=[open("out.txt","w"),io.StringIO(),D,D-D,collections.deque([],3),fractions.Fraction(1,2),re.match("a","a"),statistics.NormalDist()]\nbad=[]\n'
+    for m, ws in MODS.items():
+        for w in ws:
+            w = w.split('(')[0]
+            q += ('if not any([hasattr(t,"%s") for t in T]): bad.append("%s")\n' % (w[1:], w) if w[0] == '.' else '%s\n' % w if w == 'open' else 'try: %s.%s\nexcept AttributeError: bad.append("%s.%s")\n' % (m.lower(), w, m, w))
+    r = Run(q + 'T[0].write("bad:"+" ".join(bad))\n')
+    check('on: the modules have the words of their lists', r.out == 'bad:', r.out or r.log[-400:])
+    # ... and a word goes into the Editor whole
+    r = Run('', keys='ALPHA ALPHA CATALOG 0 OK TOOLS 2 3')
+    check('on: a word goes into the script', b'import *' in r.tree['module.py'] or len(r.tree['module.py']) > 2, r.tree)
 
 #--- 7. builds -------------------------------------------------------------------------------------------
 if part('builds'):
