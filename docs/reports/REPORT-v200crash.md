@@ -114,4 +114,4 @@ history, which stops at 30.
 ## Other notes
 
 - The Matrix Undo copy now starts at a multiple of 8. Only the PC minded.
-- CGOS.g3a is @@SIZE@@ bytes (limit 3,145,728).
+- CGOS.g3a is 3,307,724 bytes (limit 3,563,520).

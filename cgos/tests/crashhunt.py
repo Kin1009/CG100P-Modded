@@ -87,7 +87,8 @@ def findings(rc, err):
         where = '?'
         for mm in re.finditer(r'^\s+#\d+ 0x\w+ in (\S+) \S*?([\w.]+\.[ch]):(\d+)', err[m.start():], re.M):
             if mm.group(2) != 'sim.c' and not mm.group(2).startswith(('asan', 'sanitizer')): where = mm.group(2) + ':' + mm.group(3); break
-        out[('memory: ' + m.group(1), where)] = err[m.start():m.start() + 4000]
+        # (Python's nlr.c compares places on the stack, which the checks' own stack puts in another order)
+        if not (m.group(1) == 'stack-use-after-return' and where.startswith('nlr.c')): out[('memory: ' + m.group(1), where)] = err[m.start():m.start() + 4000]
     elif rc not in (0, 2) and rc is not None: out[('exit %s' % rc, '')] = err[-1500:]
     m = re.search(r'SIM: a text already longer.*', err)
     if m: out = {('a text past its end', m.group(0)[50:]): err[-800:]}

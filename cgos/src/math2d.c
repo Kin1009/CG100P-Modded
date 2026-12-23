@@ -1028,9 +1028,8 @@ static struct { item_t const *it; unsigned run; int w, up, down; } meas[MEAS_N];
 static unsigned meas_run;
 static int meas_depth;              /* > 0 inside an outermost measure or draw */
 static void measure_item_(item_t const *it, expr_t const *ce, int *w, int *up, int *down);
-static void measure_item(item_t const *it, expr_t const *ce, int *w, int *up, int *down)
+static void measure_kept(item_t const *it, expr_t const *ce, int *w, int *up, int *down)
 {
-    if(it->kind == IT_CHAR) { measure_item_(it, ce, w, up, down); return; }
     if(!meas_depth) meas_run++;
     unsigned h = ((uintptr_t)it / sizeof *it) % MEAS_N;
     if(meas[h].it == it && meas[h].run == meas_run) { *w = meas[h].w; *up = meas[h].up; *down = meas[h].down; return; }
@@ -1039,6 +1038,12 @@ static void measure_item(item_t const *it, expr_t const *ce, int *w, int *up, in
     meas_depth--;
     meas[h].it = it; meas[h].run = meas_run;
     meas[h].w = *w; meas[h].up = *up; meas[h].down = *down;
+}
+/* (a character, nearly every item, costs no more than it did) */
+static inline __attribute__((always_inline)) void measure_item(item_t const *it, expr_t const *ce, int *w, int *up, int *down)
+{
+    if(it->kind == IT_CHAR) measure_item_(it, ce, w, up, down);
+    else measure_kept(it, ce, w, up, down);
 }
 static void measure_item_(item_t const *it, expr_t const *ce, int *w, int *up, int *down)
 {
