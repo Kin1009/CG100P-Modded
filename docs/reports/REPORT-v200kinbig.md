@@ -5,7 +5,7 @@ our style, and everything the pull request says was checked again.
 
 ## In short
 
-- **Unlimited Integers works with whole numbers up to 2700 digits** (it was 700), now also in GCD, LCM, nPr, nCr, Rmdr and MOD. Ans keeps every
+- **Unlimited Integers works with whole numbers up to 2700 digits** (it was about 1000), now also in GCD, LCM, nPr, nCr, Rmdr and MOD. Ans keeps every
   digit. "2568 digits" stands under a long answer, the page keys go through it, AC stops a long calculation, and what doesn't fit says so.
 - **Every question type has a picture in Question's list**, 120 now, and a plain one waits for types still to come. Five rows stay on the
   screen and "type its words" stays on top.
@@ -25,8 +25,8 @@ three are 40, and the large ones leave no room for the search line. Going to lar
 
 ![before and after](../shots/v200kinbig/numbers.png)
 
-*Was:* 700 digits; GCD, LCM, nPr, nCr of long numbers were Math ERROR; Ans lost its digits; no way to stop a long one. Main's simulator
-even aborts at 1000! ("buffer overflow detected"). On the way we found, with the setting off too: LCM past 2^63 came out negative,
+*Was:* about 1000 digits, and past them it wrote beyond the end of its memory (500! ends the simulator: "buffer overflow detected"); GCD, LCM,
+nPr, nCr of long numbers were Math ERROR; Ans lost its digits; no way to stop a long one. On the way we found, with the setting off too: LCM past 2^63 came out negative,
 Int(10^50) was -9.2x10^18, Frac(10^50) was 10^50, n! and nCr errors didn't use Casio's words, and the highlight on a long answer was
 painted over the status bar.
 
