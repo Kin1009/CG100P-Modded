@@ -168,6 +168,46 @@ if want('menus'):
     J = [(th, k, x, y) for th in THEMES for k, x, y in (('RIGHT', 102, 29), ('DOWN', 6, 97))]
     R6 = par(early, J)
     check('HOME, %d themes: nothing of the next tile is lit before the selector is there' % len(THEMES), all(n >= 5 and not o for n, o in R6), [(j[:2], r) for j, r in zip(J, R6) if r[0] < 5 or r[1]][:6])
+    def pill(j):
+        """a row's selector on its way to the round button: broken by the button's outline or its corners? """
+        th, keys = j
+        r = run(keys, 1, th, shots=True, SIM_ANIMMS='10')
+        at = lambda d, x, y: d[3 * (396 * y + x):3 * (396 * y + x) + 3]
+        if keys[-4:] == 'DOWN':
+            last, w = px(r.shots[r.pics[-1][-1]]), r.steps[-1]
+        else:                                   # (up from it: the button is where the key before ended)
+            last, w = px(r.shots[r.pics[-2][-1]]), r.steps[-1]
+        c = LIT[th]
+        ys = [y for y in range(80, 200) if sum(at(last, x, y) == c for x in range(270, 392)) > 60]
+        y0, x0 = ys[0], min(x for x in range(200, 392) if at(last, x, ys[len(ys) // 2]) == c)
+        n = bad = 0
+        for (what, dx, dy, _, _), i in zip(w, r.pics[-1]):
+            d = px(r.shots[i])
+            rows = [y for y in range(y0 - 30, y0 + 24) if sum(at(d, x, y) == c for x in range(200, 392)) > 60]
+            if what != 'sel' or not rows: continue
+            n += 1
+            for y in rows[1:-1]:
+                l = next(x for x in range(0, 392) if at(d, x, y) == c)
+                # (the row's own words are in it still: "Power of x=" ends under it)
+                if l > 140: bad += sum(at(d, x, y) != c for x in range(l, x0 + 9)) > (20 if keys.startswith(BINOM) else 0)
+        return n, bad
+    BINOM = '1 SHIFT CATALOG SQUARE PLUS 4 XTT 8 MUL COS 9 8 DOWN DOWN EXE LPAR 2 PLUS 3 XTT RPAR POW 5 RIGHT EXE'
+    J = [(th, k) for th in ('Amber', 'OLED', 'Femboy Dark') for k in ('5 XTT SQUARE EXE DOWN', '5 XTT SQUARE EXE DOWN UP',
+         BINOM + ' DOWN DOWN', '3 OK' + ' DOWN' * 6)]
+    R7 = par(pill, J)
+    check('a row to a round button and back: the selector changes shape, nothing of the button breaks it', all(n >= 5 and not b for n, b in R7), list(zip(J, R7)))
+    # a form's rows and its Execute: the lit button stands a pixel off the unlit one, or the rows scroll as it is reached
+    FORMS = [BINOM, '3 OK', '3 DOWN OK', '2 DOWN DOWN OK XTT SHIFT LPAR 2 EXE', '7', '3 OK TOOLS 4', '3 OK TOOLS 3', '9 1',
+             '4 NEXTTAB', 'XTT', '2 1 TOOLS 1 OK', '2 DOWN DOWN DOWN DOWN DOWN DOWN EXE EXE', 'SIN OK']
+    def form(j):
+        k, full = j
+        s = run(k + ' DOWN' * 9 + ' UP' * 10, 1, 'Light', full).steps[len(k.split()) + 1:]
+        there = sum(bool(x) and x[0][0] == 'sel' and x[0][1] <= -200 and len(x) >= 4 for x in s[:9])
+        back = sum(bool(x) and x[0][0] == 'sel' and x[0][1] >= 200 and len(x) >= 4 for x in s[9:])
+        return there, back, sum(not x for x in s)
+    J = [(k, f) for k in FORMS for f in (0, 1)]
+    R8 = par(form, J)
+    check('%d forms: the selector changes shape to Execute and back' % len(FORMS), all(a and b and n <= 3 for a, b, n in R8), [(j, r) for j, r in zip(J, R8) if not (r[0] and r[1] and r[2] <= 3)])
     LISTS = ['1 CATALOG', '5 CATALOG', '7 CATALOG', 'POW CATALOG', 'CATALOG', '1 SETTINGS', '1 TOOLS', '2 1', '3', 'EXP']
     def odd(k):
         r = run(k + ' DOWN' * 16 + ' UP' * 18, 1)
