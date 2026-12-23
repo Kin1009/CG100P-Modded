@@ -2501,9 +2501,11 @@ static int solve_fill(char const *q)
     if(!*q) { for(int t = 0; t < xs_shown(); t++) found[n++] = (uint16_t)(SOLVE0 + t); return n; }
     char hq[160];
     if(catalog_solve_home) { home_query(q, hq, sizeof hq); q = hq; }     /* (filler words out, misspelt ones read) */
+    uint8_t sc[XS_N];                      /* (V110FMPURE: scored once, not once for each step: a key took 20 million instructions) */
+    for(int t = 0; t < xs_shown(); t++) sc[t] = (uint8_t)words_score(solve_score1, t, q);
     for(int s = 0; s < MISSES * MISS; s++) {
         if(s == MISS) whole = nt;
-        for(int t = 0; t < xs_shown(); t++) if(words_score(solve_score1, t, q) == s) t1[nt++] = (uint16_t)(SOLVE0 + t);
+        for(int t = 0; t < xs_shown(); t++) if(sc[t] == s) t1[nt++] = (uint16_t)(SOLVE0 + t);
     }
     if(!catalog_solve_home) { memcpy(found, t1, (size_t)nt * sizeof *t1); return means_first(q, found, nt, true); }
     catalog_home = true;
