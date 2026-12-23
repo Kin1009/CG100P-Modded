@@ -10,3 +10,4 @@ cgos/tests/sim
 build-giac/
 build-cmtest/
 cgos/hook/build/
+cgos/sim/build-*/
