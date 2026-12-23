@@ -165,5 +165,4 @@ scitest 512 512
 edxstatstest 74 74
 lettertest 2070 2070
 edxmechtest 132 132
-edxalgebratest 81 81
 edxalgebratest 85 85
