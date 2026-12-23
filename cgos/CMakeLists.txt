@@ -20,11 +20,11 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3520
   # the largest of them take turns in one area of static RAM (src/coldstr.h: what that asks of the code)
   # the area may have SHARE_ROOM bytes: it is RAM the heap for giac and Python doesn't get. A pack that needs more ends the build: make
   # it smaller, or give the area more if the heap can spare it
-  SHARE solve lab phys gcse
+  SHARE solve lab phys gcse notes
   SHARE_ROOM 319488
   # and in the packs of these their code (src/coldstr.h). GCSE Maths has more than fits: as much of it as there is room for, the largest
   # functions first
-  LATE_CODE lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj gcse=src/sci_gcse.c.obj/fit
+  LATE_CODE lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj gcse=src/sci_gcse.c.obj/fit notes=src/x_statnotes.c.obj
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)
@@ -64,4 +64,6 @@ foreach(f ${CGOS_OWN})
     endif()
   endif()
 endforeach()
+# (the statistics notes' code is in a pack too: as sci_chem's, what deflates best)
+set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/x_statnotes.c" APPEND PROPERTY COMPILE_OPTIONS -fno-schedule-insns2 -fno-rename-registers -fno-delayed-branch -fno-tree-tail-merge)
 target_link_options(cgos PRIVATE -Wl,-O2 -flto=auto)       # (-O2: strings that end alike are one)
