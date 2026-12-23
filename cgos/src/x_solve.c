@@ -48,6 +48,7 @@ static void carry_num(char const *key, double v);
 static bool np_used;
 static void sq_txt(double v, char *out, int size);
 static void next_part(void);
+static char const *plab(char const *t);
 
 static bool fail(char const *title, char const *why, int field)
 {
@@ -1181,12 +1182,77 @@ static void keep_fraction(char const *p)
     }
 }
 
+/* no x: the critical region alone, before a sample is seen (9MA0/31 Jun22 Q4, Jun24 Q4: hypotheses, each tail's
+   probability, the actual significance level) */
+static bool t_bregion(A, int h, double lv)
+{
+    double n, p, *work;
+    if(!value_of(a[0], &n, 0, "n: a whole number") || !value_of(a[1], &p, 1, "p: 0 to 1")) return false;
+    if(!(n >= 1 && n == floor(n) && n <= BINOM_MAXN)) return fail("Range ERROR", "n: a whole number, up to 2000", 0);
+    if(!(p > 0 && p < 1)) return fail("Range ERROR", "p: between 0 and 1", 1);
+    static int const tail[3] = { -1, 1, 2 };
+    binom_result_t r;
+    work = malloc(((int)n + 1) * sizeof *work);
+    if(!work) return fail("Memory ERROR", NULL, -1);
+    int bad = binom_test(0, (int)n, p, lv, tail[h], &r, work);
+    free(work);
+    if(!bad) return fail("Math ERROR", NULL, -1);
+    char t[160], ps[40], ns[24], v[40], ls[24], cr[60] = "";
+    num(n, 10, ns, sizeof ns); num(p, 10, ps, sizeof ps);
+    if(strchr(a[1], '/') && strlen(a[1]) < sizeof ps) {
+        int j = 0;
+        for(char const *s = a[1]; *s; s++) if(*s != '(' && *s != ')') ps[j++] = *s;
+        ps[j] = 0;
+    }
+    num(lv * (h == 2 ? 50 : 100), 6, ls, sizeof ls);
+    head("Hypotheses");
+    snprintf(t, sizeof t, "H0: p=%s", ps); line(t, false); answer_text(plab(t));
+    snprintf(t, sizeof t, "H1: p%s%s", h == 0 ? "<" : h == 1 ? ">" : NE, ps); line(t, false); answer_text(plab(t));
+    next_part();
+    head("Critical region");
+    snprintf(t, sizeof t, "X~B(%s, %s)", ns, ps); line(t, false);
+    snprintf(t, sizeof t, h == 2 ? "At most %s%% in each tail" : "At most %s%%", ls); line(t, false);
+    bool lo = h != 1 && r.lo_c >= 0, hi = h != 0 && r.hi_c <= (int)n;
+    if(h != 1) {
+        if(lo) { num(r.lo_sig, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" LE "%d)=%s", r.lo_c, v); line(t, false); answer_text(plab(t)); }
+        num(r.lo_next, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" LE "%d)=%s, too big", r.lo_c + 1, v); line(t, false);
+    }
+    if(h != 0) {
+        if(hi) { num(r.hi_sig, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" GE "%d)=%s", r.hi_c, v); line(t, false); answer_text(plab(t)); }
+        num(r.hi_next, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" GE "%d)=%s, too big", r.hi_c - 1, v); line(t, false);
+    }
+    if(!lo && !hi) snprintf(cr, sizeof cr, "none: no x is rare enough");
+    else {
+        if(lo) { if(r.lo_c) snprintf(cr, sizeof cr, "X" LE "%d", r.lo_c); else snprintf(cr, sizeof cr, "X=0"); }
+        if(hi) snprintf(cr + strlen(cr), sizeof cr - strlen(cr), "%sX" GE "%d", lo ? " or " : "", r.hi_c);
+    }
+    snprintf(t, sizeof t, "Critical region: %s", cr); line(t, false);
+    snprintf(t, sizeof t, "CR: %s", cr); answer_text(plab(t));
+    next_part();
+    if(!lo && !hi) return true;
+    head("Actual significance level");
+    double act = (lo ? r.lo_sig : 0) + (hi ? r.hi_sig : 0);
+    if(lo && hi) { char u[40], w[40]; num(r.lo_sig, 4, u, sizeof u); num(r.hi_sig, 4, w, sizeof w); num(act, 4, v, sizeof v); snprintf(t, sizeof t, "%s+%s=%s", u, w, v); }
+    else { num(act, 4, v, sizeof v); snprintf(t, sizeof t, "The tail's probability: %s", v); }
+    line(t, false);
+    snprintf(t, sizeof t, "Level=%s", v); answer_text(plab(t));
+    line("x in the critical region: reject H0,", false);
+    line("evidence that ___ (the claim)", false);
+    line("x not in it: do not reject H0", false);
+    return true;
+}
+
 /* Binomial hypothesis test (binomtest: hypotheses, the probability or critical region, the conclusion) */
 static bool t_btest(A, uint8_t const *ch)
 {
     double lv;
     if(!level_of(a[3], &lv, 3)) return false;
     static int const h1[3] = { 2, 3, 1 };          /* H1 p<, p>, p not equal: binomtest's 2, 3, 1 */
+    if(board()->edx) {
+        double v;
+        for(int i = 0; i < 5; i++) if(i != 2 && a[i][0] && !value_of(a[i], &v, i, "A number")) return false;
+        if(!a[4][0]) return t_bregion(a, ch[2] < 3 ? ch[2] : 0, lv);
+    }
     char c[400], l[32];
     snprintf(l, sizeof l, "%.10g", lv);
     snprintf(c, sizeof c, "binomtest(%s,%s,%s,%s,%d)", a[4], a[0], a[1], l, h1[ch[2] < 3 ? ch[2] : 0]);
@@ -1338,17 +1404,38 @@ static bool t_ntest(A, uint8_t const *ch)
 }
 
 /* Two events A, B: from the probabilities given, P(A and B), P(A or B), P(A|B), P(B|A), independence */
+static bool two_solve(double const *P, double const *X, bool *clash);
+static bool aim_line(A, int f, double p);
+static int corner_range(double *lo, double *hi);
+static void two_lines(double const *P, double const *X, double const *v);
+static cx val_cx(double v);
+static void prob_txt(double v, char *out, int size);
+static void val_answer(char const *name, double v);
 static bool t_cond(A, uint8_t const *ch)
 {
+    bool edx = board()->edx;
+    cx X[5] = { 0 };                                /* Edexcel's fields 7-11: A given B', B given A', only A, only B, neither */
     bool given_ind = ch[6] == 1;                    /* "A" "\xe6\xc4" "B are independent" (AQA 7356/2 Jun25 Q14) */
     if(!cas_ready()) return false;
     cx P[6] = { 0 };                                /* A, B, A" "\xe6\xc4" "B, A" "\xe6\xc3" "B, A given B, B given A */
     bool ok = true;
     for(int i = 0; i < 6; i++) if(a[i][0]) {
-        P[i] = parse(a[i], i, &ok);
+        P[i] = edx ? parse_num(a[i], i, &ok) : parse(a[i], i, &ok);
         if(!ok) return false;
         double v = cas_eval(P[i], NULL);
         if(!(v >= 0 && v <= 1)) return fail("Range ERROR", "A probability: 0 to 1", i);
+    }
+    double gP[6], gX[5];                            /* (as given: two_solve) */
+    bool more = false;
+    for(int i = 0; i < 6; i++) gP[i] = P[i] ? cas_eval(P[i], NULL) : NAN;
+    for(int i = 0; i < 5; i++) {
+        gX[i] = NAN;
+        if(!edx || !a[7 + i][0]) continue;
+        X[i] = parse_num(a[7 + i], 7 + i, &ok);
+        if(!ok) return false;
+        gX[i] = cas_eval(X[i], NULL);
+        if(!(gX[i] >= 0 && gX[i] <= 1)) return fail("Range ERROR", "A probability: 0 to 1", 7 + i);
+        more = true;
     }
     /* what the givens give, in the order a student finds them */
     cx ONE = c_int(1);
@@ -1375,6 +1462,47 @@ static bool t_cond(A, uint8_t const *ch)
             cas_work_text("P(B)", "= P(A" "\xe6\xc3" "B) - P(A) + P(A" "\xe6\xc4" "B) = \x06" "0", (cx[]){ P[1] }, 1); }
     }
     if(cas_error) return fail("Math ERROR", NULL, -1);
+    if(edx && (more || !P[0] || !P[1] || !P[2])) {
+        /* Edexcel: from the regions. Independent joins once P(A) or P(B) is known */
+        bool clash = false, all = two_solve(gP, gX, &clash);
+        double lo[4], hi[4];
+        if(!clash && !all && given_ind) {
+            corner_range(lo, hi);
+            for(int i = 0; i < 2 && !all && !clash; i++) {          /* P(A) = k: P(A and B) = k P(B), so P(A|B) = k */
+                if(hi[i] - lo[i] > 1e-9 || !(hi[i] > 1e-9)) continue;
+                gP[4 + i] = i ? hi[1] : hi[0];
+                all = two_solve(gP, gX, &clash);
+            }
+        }
+        if(clash) { cas_work_reset(); return fail("Math ERROR", "These probabilities don't fit together", -1); }
+        int k = corner_range(lo, hi);
+        if(!all) {
+            cas_work_reset();
+            bool ab = k && hi[0] - lo[0] < 1e-9 && hi[1] - lo[1] < 1e-9;
+            if(!ab || given_ind) return fail("Missing Value", given_ind ? "Independent: give one more probability" : "Give one more, or Independent: Yes", !P[0] ? 0 : !P[1] ? 1 : 2);
+            char t[160], u[4][40];
+            prob_txt(lo[0], u[0], 40); prob_txt(lo[1], u[1], 40); prob_txt(lo[2], u[2], 40); prob_txt(hi[2], u[3], 40);
+            head("P(A" "\xe6\xc4" "B): greatest and least");
+            line("The overlap is not fixed by what is given", false);
+            snprintf(t, sizeof t, "Greatest: the smaller of P(A)=%s, P(B)=%s", u[0], u[1]); line(t, false);
+            line("Least: P(A)+P(B)-1, or 0", false);
+            val_answer("Max P(A" "\xe6\xc4" "B)=", hi[2]);
+            val_answer("Min P(A" "\xe6\xc4" "B)=", lo[2]);
+            next_part();
+            head("P(A" "\xe6\xc3" "B)=P(A)+P(B)-P(A" "\xe6\xc4" "B)");
+            snprintf(t, sizeof t, "Greatest: %s+%s-%s", u[0], u[1], u[2]); line(t, false);
+            snprintf(t, sizeof t, "Least: %s+%s-%s", u[0], u[1], u[3]); line(t, false);
+            val_answer("Max P(A" "\xe6\xc3" "B)=", lo[0] + lo[1] - lo[2]);
+            val_answer("Min P(A" "\xe6\xc3" "B)=", lo[0] + lo[1] - hi[2]);
+            line("Give one more probability for the rest", false);
+            return true;
+        }
+        if(!P[0] || !P[1] || !P[2]) {
+            two_lines(gP, gX, lo);
+            for(int i = 0; i < 3; i++) if(!P[i]) P[i] = val_cx(lo[i]);
+        }
+        else for(int i = 0; i < 3; i++) if(fabs(cas_eval(P[i], NULL) - lo[i]) > 1e-7) { cas_work_reset(); return fail("Math ERROR", "These probabilities don't fit together", -1); }
+    }
     if(!P[0] || !P[1] || !P[2]) {
         cas_work_reset();
         return fail("Missing Value", "Give P(A), P(B) and one more", !P[0] ? 0 : !P[1] ? 1 : 2);
@@ -1405,6 +1533,22 @@ static bool t_cond(A, uint8_t const *ch)
     take();
     if(agb) S->value(lab("P(A|B)="), agb);
     if(bga) S->value("P(B|A)=", bga);
+    if(edx) {                                       /* given not B, not A, and the regions (9MA0/31 Jun23 Q1c) */
+        cx oa = cas_simplify(c_sub(P[0], P[2])), ob = cas_simplify(c_sub(P[1], P[2])), nb = cas_simplify(c_sub(ONE, P[1])), na = cas_simplify(c_sub(ONE, P[0]));
+        cas_work_text("Only A:", "P(A" "\xe6\xc4" "B') = P(A) - P(A" "\xe6\xc4" "B) = \x06" "0 - \x06" "1 = \x06" "2", (cx[]){ P[0], P[2], oa }, 3);
+        cas_work_text("Only B:", "P(B" "\xe6\xc4" "A') = P(B) - P(A" "\xe6\xc4" "B) = \x06" "0 - \x06" "1 = \x06" "2", (cx[]){ P[1], P[2], ob }, 3);
+        cx anb = 0, bna = 0;
+        if(1 - pb > eps) { anb = cas_simplify(c_div(oa, nb));
+            cas_work_text("P(A|B')", "= \x01P(A" "\xe6\xc4" "B')\x02P(B')\x03 = \x01\x06" "0\x02" "1-\x06" "1\x03 = \x06" "2", (cx[]){ oa, P[1], anb }, 3); }
+        if(1 - pa > eps) { bna = cas_simplify(c_div(ob, na));
+            cas_work_text("P(B|A')", "= \x01P(B" "\xe6\xc4" "A')\x02P(A')\x03 = \x01\x06" "0\x02" "1-\x06" "1\x03 = \x06" "2", (cx[]){ ob, P[0], bna }, 3); }
+        take();
+        if(anb) S->value("P(A|B')=", anb);
+        if(bna) S->value("P(B|A')=", bna);
+        S->value("Only A=", oa);
+        S->value("Only B=", ob);
+        S->value("Neither=", nei);
+    }
     part++;
     cx prod = cas_simplify(c_mul(P[0], P[1]));
     bool ind = fabs(cas_eval(prod, NULL) - pab) < 1e-9;
@@ -1462,6 +1606,7 @@ static bool t_normal(A, uint8_t const *ch)
         part++;
     }
     bool any = false;
+    if(board()->edx && a[10][0] && !a[2][0] && !a[3][0]) return fail("Missing Value", "Aim: fill in From or To", 2);
     num(mu, 10, A1, sizeof A1); num(sg, 10, B1, sizeof B1);
     if(a[2][0] || a[3][0]) {
         double lo = -INFINITY, hi = INFINITY;
@@ -1487,6 +1632,7 @@ static bool t_normal(A, uint8_t const *ch)
         line(t, false);
         strncat(P1, "=", sizeof P1 - strlen(P1) - 1);
         dec_answer(lab(P1), P1, p);
+        if(board()->edx && a[10][0]) { np_used = true; if(!aim_line(a, 10, p)) return false; np_used = false; }
         part++;
         any = true;
     }
@@ -2692,6 +2838,7 @@ static bool t_bdist(A)
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
+        if(board()->edx && a[12][0] && !aim_line(a, 12, r)) return false;
         next_part();
         any = true;
     }
@@ -2713,9 +2860,10 @@ static bool t_bdist(A)
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
+        if(board()->edx && a[12][0] && !aim_line(a, 12, r)) return false;
         any = true;
     }
-    (void)any;
+    if(board()->edx && a[12][0] && !any) return fail("Missing Value", "Aim: fill in the x to compare", 3);
     return true;
 }
 
@@ -2778,6 +2926,10 @@ static bool t_corr(A, uint8_t const *ch)
     ctx_hint("height and mass");
     snprintf(t, sizeof t, "(%c) %s", part, reject ? "Reject H0" : "Do not reject H0");
     answer_text(t);
+    if(board()->edx && r) {                         /* "describe the relationship" (9MA0/31 Jun22 Q6a) */
+        line("In words, from the sign of r:", false);
+        line(r < 0 ? "as ___ increases, ___ decreases" : "as ___ increases, ___ increases", false);
+    }
     return true;
 }
 
@@ -3923,6 +4075,8 @@ static bool t_ladder(A, uint8_t const *ch)
     return true;
 }
 
+#include "x_solve_stats.h"
+
 bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s,
               char const **title, char const **why, int *field)
 {
@@ -3975,6 +4129,13 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_CONNECT: ok = t_connect(a, ch); break;
     case XS_NAPPROX: ok = t_napprox(a, ch); break;      /* V110EDEXCEL */
     case XS_LADDER: ok = t_ladder(a, ch); break;
+    case XS_VENN: ok = t_venn(a, ch); break;
+    case XS_TABLE: ok = t_table(a, ch); break;
+    case XS_BOTH: ok = t_both(a); break;
+    case XS_PROFIT: ok = t_profit(a); break;
+    case XS_JOINT: ok = t_joint(a); break;
+    case XS_HIST: ok = t_hist(a, ch); break;
+    case XS_HCURVE: ok = t_hcurve(a); break;
     }
     map_dep = NULL;
     if(!ok) xs_carry_clear();

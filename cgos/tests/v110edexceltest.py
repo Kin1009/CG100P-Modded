@@ -132,7 +132,7 @@ check('sheets_packed.c is tools/sheets.c (python3 tools/mksheets.py)', zlib.deco
 DB = dict(SIM_APP='db')
 FORM = 'UP EXE'
 r = run(FORM, 1, **DB)
-check('Formulae with Edexcel', r['texts'][-7:] == ['Formulae: Edexcel', 'A-level: Booklet', 'A-level: Must Know', 'GCSE: Formulae', 'Unit Circle', 'Exact Values', 'Statistical Tables'], r['texts'])
+check('Formulae with Edexcel', r['texts'][-8:] == ['Formulae: Edexcel', 'A-level: Booklet', 'A-level: Must Know', 'GCSE: Formulae', 'Unit Circle', 'Exact Values', 'Statistical Tables', 'Statistics Help'], r['texts'])
 r = run(FORM, 0, **DB)
 check('Formulae with AQA', r['texts'][-6:] == ['Formulae', 'A-level: Booklet', 'A-level: Must Know', 'GCSE: Formulae', 'Unit Circle', 'Exact Values'], r['texts'])
 def pieces(keys, board):
@@ -185,7 +185,7 @@ def rows(f, y0):
     for x, y, t in f:
         if y - (23 if 0 else 0) >= y0: d.setdefault(y, []).append((x, t))
     return [[t for x, t in sorted(v)] for y, v in sorted(d.items())]
-TAB = FORM + ' UP EXE'
+TAB = FORM + ' UP UP EXE'
 base = min(y for x, y, t in run(TAB + ' EXE', 1, **DB)['last'] if t == '0')      # the first row's y
 NS = [5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50]
 def bino(j):

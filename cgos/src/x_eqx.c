@@ -58,7 +58,7 @@ extern char working_title[48];
 #define S1 "\xe5\xd1"
 #define S2 "\xe5\xd2"
 #define S3 "\xe5\xd3"
-#define MAXF 16
+#define MAXF 18
 #define MAXR 64                       /* NOV2FIX3: 64 (Lines and Points: answers and their lines) */
 #define AL "\xe6\x40"                  /* alpha, beta, gamma, delta */
 #define BE "\xe6\x41"
@@ -702,7 +702,36 @@ static form_t const sforms[XS_N] = {
         { "Load from A=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Rod's weight=", F_NUM, D_NONE, 1, "Rod's weight, in N (empty:\nanswers in Mg)", "(empty: Mg)" },
         ACCROW } },
+#include "x_eqx_stats.h"
 };
+/* Edexcel: more rows under a type's own (their numbers stay: x_solve.c reads them by place), or a row that may be empty */
+static field_t const more_cond[] = {
+    { "P(A given not B)=", F_NUM, D_NONE, 1, "Empty: found.\nnot B: B', everything outside B", "" },
+    { "P(B given not A)=", F_NUM, D_NONE, 1, NULL, "" },
+    { "Only A=", F_NUM, D_NONE, 1, "Only A: in A and not in B", "(empty: found)" },
+    { "Only B=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
+    { "Neither=", F_NUM, D_NONE, 1, "Neither: outside both circles", "(empty: found)" } };
+static field_t const more_aim[] = {
+    { "Aim %=", F_NUM, D_NONE, 1, "Aim: a percentage to compare\nwith, e.g. 95% to be accepted", "(empty: none)" } };
+static field_t const btest_x = { "x=", F_WHOLE, D_NONE, 1, "x: how many in the sample have\nit (empty: the critical region)", "(empty: critical region)" };
+static int more_at = -1;            /* where they start: EXE goes past them to Execute, as in the form without them (UP reaches them) */
+static form_t const *sform(int t)
+{
+    more_at = -1;
+    static field_t ef[MAXF];
+    static form_t eform;
+    if(!board()->edx || (t != XS_COND && t != XS_BDIST && t != XS_NORMAL && t != XS_BTEST)) return &sforms[t];
+    eform = sforms[t];
+    memcpy(ef, sforms[t].f, eform.nf * sizeof *ef);
+    field_t const *m = t == XS_COND ? more_cond : more_aim;
+    int n = t == XS_COND ? (int)(sizeof more_cond / sizeof *m) : t == XS_BTEST ? 0 : 1;
+    memcpy(ef + eform.nf, m, n * sizeof *ef);
+    if(n) more_at = eform.nf;
+    eform.nf += n;
+    if(t == XS_BTEST) ef[4] = btest_x;
+    eform.f = ef;
+    return &eform;
+}
 static int solve_t;                     /* V1SOLVE: the question type on X_SOLVE */
 static bool carry_live;                 /* V1SOLVE2: a solution was found: a new type takes what it carries */
 static expr_t *carried[MAXF];           /* V1SOLVE2: the fields filled from it (blue while unchanged) */
@@ -767,7 +796,7 @@ static void area_rows(void) { aform = forms[X_AREA]; aform.nf = ch[X_AREA][3] ==
 /* PFIX3: a field's name; the iterations' start row is named from Start as (x0= or x1=) */
 static char const *fname(field_t const *f)
 {
-    if(which == X_SOLVE && form == &sforms[solve_t]) {      /* V1SOLVE2: a differential equation's letters */
+    if(which == X_SOLVE) {      /* V1SOLVE2: a differential equation's letters */
         char const *n = xs_field_name(solve_t, (int)(f - form->f), ch[X_SOLVE]);
         if(n) return n;
     }
@@ -1673,7 +1702,7 @@ static void stored_note(void)
 static bool carries_letters(void)
 {
     if(which == X_SOLVE) return solve_t == XS_PARTS || solve_t == XS_SUBST || solve_t == XS_VECT
-        || solve_t == XS_VARACC || solve_t == XS_CONNECT;
+        || solve_t == XS_VARACC || solve_t == XS_CONNECT || solve_t == XS_VENN || solve_t == XS_JOINT || solve_t == XS_HCURVE;
     return which == X_VPAR || (which >= X_DIVA && which <= X_RPSQ) || which == X_DE1 || which == X_DESYS || which == X_FPROP
         || which == X_CPDF || which == X_DTABLE || which == X_CIS || which == X_CISBIN || which == X_SUMS;
 }
@@ -3884,7 +3913,7 @@ static void enter_form(int w)
 {
     which = w;
     if(w == X_AREA) area_rows();
-    form = w == X_SOLVE ? &sforms[solve_t] : w == X_AREA ? &aform : w == X_DE1F ? &fform : w == X_TRANSF || w == X_RANGE || w == X_INVERSE || w == X_COMPOSE ? &tform : &forms[w];
+    form = w == X_SOLVE ? sform(solve_t) : w == X_AREA ? &aform : w == X_DE1F ? &fform : w == X_TRANSF || w == X_RANGE || w == X_INVERSE || w == X_COMPOSE ? &tform : &forms[w];
     fv = fx[w];
     shared_load();                          /* UX8 */
     int fam = family(w);
@@ -4003,7 +4032,7 @@ static bool run_form(int w)
         /* UX8: one EXE flow: EXE confirms what the lit field shows and moves down (the last
            field to Execute, where EXE runs); OK or RIGHT opens the field with its value */
         /* NOV1FIX2: Start as: EXE opens its list (as Casio's selection rows), a pick moves on to the value */
-        else if(k == K_EXE && (which == X_NEWTON || which == X_FIXED || which == X_AREA || which == X_SOLVE) && form->f[line].kind == F_CHOICE) { if(pick_choice(line)) do line++; while(!selectable(line)); }
+        else if(k == K_EXE && (which == X_NEWTON || which == X_FIXED || which == X_AREA || which == X_SOLVE) && form->f[line].kind == F_CHOICE) { if(pick_choice(line)) { do line++; while(!selectable(line)); if(which == X_SOLVE && line == more_at) line = form->nf; } }
         else if(k == K_EXE) { if(which == X_TRAP && line == 4) line = 5; do line++; while(!selectable(line)); }    /* NOV2FIX1: Ordinates, then Execute */
         else if(form->f[line].kind == F_CHOICE) { if(k == K_OK || k == K_RIGHT) pick_choice(line); }
         else if(k == K_DEL || k == K_AC) { m2_free(fv[line]); fv[line] = NULL; shared_put(line); }
