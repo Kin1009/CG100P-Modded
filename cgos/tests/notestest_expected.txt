@@ -1,326 +1,328 @@
 ## bin-sqp12b (a3 SQP Q12b)
-title: Conditions: Binomial
+title: When to Use: Binomial
 top: X~B(7, 0.65)
-In the question:
-1. A fixed number of trials, n=7
-2. Each trial: ___ or not ___
-Assume (say it in context):
-3. One ___ is independent of another
-4. P(___) stays 0.65 from trial to trial
-Why it may not hold:
-5. One ___ may affect the next
-6. P(___) may change, e.g. over time
-Numbers:
-7. Mean np=7\xa90.65=4.55
-8. Variance np(1-p)=7\xa90.65\xa90.35=1.5925
-   So 1-p=variance\xb9mean, p=1-variance\xb9mean
-9. Standard deviation \x86(np(1-p))=\x861.5925=1.26194
+Use it when all of these are true:
+1. The number of trials is fixed at 7
+2. Each trial has two outcomes: success or failure
+3. The trials are independent: one does not affect another
+4. The probability of success is the same every time: p = 0.65
+Say it about the question. Example:
+Seeds are planted, and X is how many grow
+   The number of seeds planted is fixed
+   Each seed grows or does not grow
+   Whether one seed grows does not affect the others
+   The probability of growing is the same for every seed
+Why it might not be true:
+Seeds close together may affect each other
+Old seeds may be less likely to grow, so p is not the same
 
 ## bin-nov21q17a (a3 Nov21 Q17a)
-title: Conditions: Binomial
+title: When to Use: Binomial
 top: X~B(10, 0.6)
-In the question:
-1. A fixed number of trials, n=10
-2. Each trial: ___ or not ___
-Assume (say it in context):
-3. One ___ is independent of another
-4. P(___) stays 0.6 from trial to trial
-Why it may not hold:
-5. One ___ may affect the next
-6. P(___) may change, e.g. over time
-Numbers:
-7. Mean np=10\xa90.6=6
-8. Variance np(1-p)=10\xa90.6\xa90.4=2.4
-   So 1-p=variance\xb9mean, p=1-variance\xb9mean
-9. Standard deviation \x86(np(1-p))=\x862.4=1.54919
+Use it when all of these are true:
+1. The number of trials is fixed at 10
+2. Each trial has two outcomes: success or failure
+3. The trials are independent: one does not affect another
+4. The probability of success is the same every time: p = 0.6
+Say it about the question. Example:
+Seeds are planted, and X is how many grow
+   The number of seeds planted is fixed
+   Each seed grows or does not grow
+   Whether one seed grows does not affect the others
+   The probability of growing is the same for every seed
+Why it might not be true:
+Seeds close together may affect each other
+Old seeds may be less likely to grow, so p is not the same
 
 ## bin-poisson (n large p small)
-title: Conditions: Binomial
+title: Approximations: Binomial
 top: X~B(100, 0.03)
-In the question:
-1. A fixed number of trials, n=100
-2. Each trial: ___ or not ___
-Assume (say it in context):
-3. One ___ is independent of another
-4. P(___) stays 0.03 from trial to trial
-Why it may not hold:
-5. One ___ may affect the next
-6. P(___) may change, e.g. over time
-Numbers:
-7. Mean np=100\xa90.03=3
-8. Variance np(1-p)=100\xa90.03\xa90.97=2.91
-   So 1-p=variance\xb9mean, p=1-variance\xb9mean
-9. Standard deviation \x86(np(1-p))=\x862.91=1.70587
-10. n large, p small, so Po(3) approximates it
+n is large and p is small, so use Po(np) = Po(3)
 
 ## bin-normal (np>5 nq>5)
-title: Conditions: Binomial
+title: Approximations: Binomial
 top: X~B(50, 0.4)
-In the question:
-1. A fixed number of trials, n=50
-2. Each trial: ___ or not ___
-Assume (say it in context):
-3. One ___ is independent of another
-4. P(___) stays 0.4 from trial to trial
-Why it may not hold:
-5. One ___ may affect the next
-6. P(___) may change, e.g. over time
-Numbers:
-7. Mean np=50\xa90.4=20
-8. Variance np(1-p)=50\xa90.4\xa90.6=12
-   So 1-p=variance\xb9mean, p=1-variance\xb9mean
-9. Standard deviation \x86(np(1-p))=\x8612=3.4641
-10. np>5 and n(1-p)>5, so N(20, 12) approximates it (continuity correction)
+np = 20 and n(1-p) = 30, both more than 5
+So use N(np, np(1-p)) = N(20, 12)
+Continuity correction: P(X\x10a) becomes P(Y<a+0.5), and P(X\x12a) becomes P(Y>a-0.5)
 
 ## bin-data (np npq vs data)
-title: Conditions: Binomial
+title: When to Use: Binomial
 top: X~B(8, 0.5)
-In the question:
-1. A fixed number of trials, n=8
-2. Each trial: ___ or not ___
-Assume (say it in context):
-3. One ___ is independent of another
-4. P(___) stays 0.5 from trial to trial
-Why it may not hold:
-5. One ___ may affect the next
-6. P(___) may change, e.g. over time
-Numbers:
-7. Mean np=8\xa90.5=4
-8. Variance np(1-p)=8\xa90.5\xa90.5=2
-   So 1-p=variance\xb9mean, p=1-variance\xb9mean
-9. Standard deviation \x86(np(1-p))=\x862=1.41421
+Use it when all of these are true:
+1. The number of trials is fixed at 8
+2. Each trial has two outcomes: success or failure
+3. The trials are independent: one does not affect another
+4. The probability of success is the same every time: p = 0.5
+Say it about the question. Example:
+Seeds are planted, and X is how many grow
+   The number of seeds planted is fixed
+   Each seed grows or does not grow
+   Whether one seed grows does not affect the others
+   The probability of growing is the same for every seed
+Why it might not be true:
+Seeds close together may affect each other
+Old seeds may be less likely to grow, so p is not the same
 Statistics' last data:
-10. np=4, \xc2=4.5: close
-11. np(1-p)=2, s\xe5\xc2=6: not close
-12. Not both close, so B(8, 0.5) may not be suitable
+np = 4, \xc2 = 4.5: close
+np(1-p) = 2, s\xe5\xc2 = 6: not close
+Not both close, so B(8, 0.5) may not be suitable
 
 ## bin-sd-jun23q12f (a3 Jun23 Q12f)
-title: Conditions: Binomial
+title: Mean and Variance: Binomial
 top: X~B(32, 0.4)
-In the question:
-1. A fixed number of trials, n=32
-2. Each trial: ___ or not ___
-Assume (say it in context):
-3. One ___ is independent of another
-4. P(___) stays 0.4 from trial to trial
-Why it may not hold:
-5. One ___ may affect the next
-6. P(___) may change, e.g. over time
-Numbers:
-7. Mean np=32\xa90.4=12.8
-8. Variance np(1-p)=32\xa90.4\xa90.6=7.68
-   So 1-p=variance\xb9mean, p=1-variance\xb9mean
-9. Standard deviation \x86(np(1-p))=\x867.68=2.77128
-10. np>5 and n(1-p)>5, so N(12.8, 7.68) approximates it (continuity correction)
+Mean = np = 32\xa90.4 = 12.8
+Variance = np(1-p) = 32\xa90.4\xa90.6 = 7.68
+Standard deviation = \x86variance = \x867.68 = 2.77128
+Mean and variance given, find n and p:
+1-p = variance\xb9mean, so p = 1-variance\xb9mean
+n = mean\xb9p
 
 ## bin-var-jun24q15b (a3 Jun24 Q15b)
-title: Conditions: Binomial
+title: Mean and Variance: Binomial
 top: X~B(48, 0.175)
-In the question:
-1. A fixed number of trials, n=48
-2. Each trial: ___ or not ___
-Assume (say it in context):
-3. One ___ is independent of another
-4. P(___) stays 0.175 from trial to trial
-Why it may not hold:
-5. One ___ may affect the next
-6. P(___) may change, e.g. over time
-Numbers:
-7. Mean np=48\xa90.175=8.4
-8. Variance np(1-p)=48\xa90.175\xa90.825=6.93
-   So 1-p=variance\xb9mean, p=1-variance\xb9mean
-9. Standard deviation \x86(np(1-p))=\x866.93=2.63249
-10. np>5 and n(1-p)>5, so N(8.4, 6.93) approximates it (continuity correction)
+Mean = np = 48\xa90.175 = 8.4
+Variance = np(1-p) = 48\xa90.175\xa90.825 = 6.93
+Standard deviation = \x86variance = \x866.93 = 2.63249
+Mean and variance given, find n and p:
+1-p = variance\xb9mean, so p = 1-variance\xb9mean
+n = mean\xb9p
 
 ## bin-p-nov21q11 (a3 Nov21 Q11)
-title: Conditions: Binomial
+title: Mean and Variance: Binomial
 top: X~B(1, 0)
-In the question:
-1. A fixed number of trials, n=1
-2. Each trial: ___ or not ___
-Assume (say it in context):
-3. One ___ is independent of another
-4. P(___) stays 0 from trial to trial
-Why it may not hold:
-5. One ___ may affect the next
-6. P(___) may change, e.g. over time
-Numbers:
-7. Mean np=1\xa90=0
-8. Variance np(1-p)=1\xa90\xa91=0
-   So 1-p=variance\xb9mean, p=1-variance\xb9mean
-9. Standard deviation \x86(np(1-p))=\x860=0
+Mean = np = 1\xa90 = 0
+Variance = np(1-p) = 1\xa90\xa91 = 0
+Standard deviation = \x86variance = \x860 = 0
+Mean and variance given, find n and p:
+1-p = variance\xb9mean, so p = 1-variance\xb9mean
+n = mean\xb9p
 
 ## poi-y422jun19q2a (y422 jun19 Q2a)
-title: Conditions: Poisson
+title: When to Use: Poisson
 top: X~Po(1.6)
-Assume (say it in context):
-1. ___ occur randomly, independently and at a uniform average rate
-2. Rate 1.6 per ___; in t ___: Po(1.6t)
-Why it may not hold:
-3. ___ may come in clusters (not independent)
-4. The rate may vary, e.g. with the time of day
-Numbers:
-5. Mean = variance = 1.6
+Use it when all of these are true:
+1. X counts how many times something happens in a fixed time or space
+2. It happens one at a time, at random
+3. They are independent: one does not affect another
+4. The average rate stays the same at 1.6 (for t times as long, use 1.6t)
+Say it about the question. Example:
+X is the number of calls to an office in an hour
+   Calls come one at a time, at random
+   One call does not make another more or less likely
+   The average number of calls an hour stays the same
+Why it might not be true:
+Some hours are busier, so the average rate changes
 
 ## poi-y432samq4 (y432 SAM Q4(i))
-title: Conditions: Poisson
+title: When to Use: Poisson
 top: X~Po(7.4)
-Assume (say it in context):
-1. ___ occur randomly, independently and at a uniform average rate
-2. Rate 7.4 per ___; in t ___: Po(7.4t)
-Why it may not hold:
-3. ___ may come in clusters (not independent)
-4. The rate may vary, e.g. with the time of day
-Numbers:
-5. Mean = variance = 7.4
+Use it when all of these are true:
+1. X counts how many times something happens in a fixed time or space
+2. It happens one at a time, at random
+3. They are independent: one does not affect another
+4. The average rate stays the same at 7.4 (for t times as long, use 7.4t)
+Say it about the question. Example:
+X is the number of calls to an office in an hour
+   Calls come one at a time, at random
+   One call does not make another more or less likely
+   The average number of calls an hour stays the same
+Why it might not be true:
+Some hours are busier, so the average rate changes
 
 ## poi-data (mean vs variance)
-title: Conditions: Poisson
+title: When to Use: Poisson
 top: X~Po(2.5)
-Assume (say it in context):
-1. ___ occur randomly, independently and at a uniform average rate
-2. Rate 2.5 per ___; in t ___: Po(2.5t)
-Why it may not hold:
-3. ___ may come in clusters (not independent)
-4. The rate may vary, e.g. with the time of day
-Numbers:
-5. Mean = variance = 2.5
+Use it when all of these are true:
+1. X counts how many times something happens in a fixed time or space
+2. It happens one at a time, at random
+3. They are independent: one does not affect another
+4. The average rate stays the same at 2.5 (for t times as long, use 2.5t)
+Say it about the question. Example:
+X is the number of calls to an office in an hour
+   Calls come one at a time, at random
+   One call does not make another more or less likely
+   The average number of calls an hour stays the same
+Why it might not be true:
+Some hours are busier, so the average rate changes
 Statistics' last data:
-6. \xc2=2.5, s\xe5\xc2=2.09091: close
-7. Mean close to variance, so Poisson may be suitable
+\xc2 = 2.5, s\xe5\xc2 = 2.09091: close
+Mean close to variance, so Poisson may be suitable
 
 ## nrm-jun22q18a (a3 Jun22 Q18a)
-title: Conditions: Normal
+title: When to Use: Normal
 top: X~N(1.78, 0.23\xe5\xc2)
-Check:
-1. ___ is continuous
-2. Symmetrical about \xe6K=1.78: mean = median
-3. Points of inflection: 1.55 and 2.01, at \xe6K-\xe6Q and \xe6K+\xe6Q (the steepest points)
-4. About 95% within 2\xe6Q of \xe6K: 1.32 to 2.24
-5. Nearly all within 3\xe6Q of \xe6K: 1.09 to 2.47
-6. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
-7. Lower 1.33 is 1.96\xe6Q below \xe6K
-8. Upper 2.22 is 1.91\xe6Q above \xe6K
-9. P(1.33<X<2.22)=0.9469
-10. About 2\xe6Q each side, about 95% inside, so Normal may be suitable
+Use it when all of these are true:
+1. X is measured, so it can take any value (continuous)
+2. It is symmetrical, with most values near the mean
+3. Nearly all values are within 3\xe6Q of the mean: 1.09 to 2.47
+Say it about the question. Example:
+X is the height of a plant
+   Height is continuous
+   A histogram of the heights is roughly a symmetrical bell shape
+Why it might not be true:
+A few very tall plants would make it skewed, not symmetrical
+The values typed, 1.33 to 2.22:
+Lower 1.33 is 1.96\xe6Q below \xe6K
+Upper 2.22 is 1.91\xe6Q above \xe6K
+P(1.33<X<2.22) = 0.9469
+About 2\xe6Q each side, about 95% inside, so Normal may be suitable
 
 ## nrm-negative (impossible negative)
-title: Conditions: Normal
+title: When to Use: Normal
 top: X~N(5, 2\xe5\xc2)
-Check:
-1. ___ is continuous
-2. Symmetrical about \xe6K=5: mean = median
-3. Points of inflection: 3 and 7, at \xe6K-\xe6Q and \xe6K+\xe6Q (the steepest points)
-4. About 95% within 2\xe6Q of \xe6K: 1 to 9
-5. Nearly all within 3\xe6Q of \xe6K: \x871 to 11
-6. \xe6K-3\xe6Q<0: P(X<0)=0.00621; not suitable if ___ cannot be negative
-7. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
-8. Lower 1 is 2\xe6Q below \xe6K
-9. Upper 9 is 2\xe6Q above \xe6K
-10. P(1<X<9)=0.9545
-11. About 2\xe6Q each side, about 95% inside, so Normal may be suitable
+Use it when all of these are true:
+1. X is measured, so it can take any value (continuous)
+2. It is symmetrical, with most values near the mean
+3. Nearly all values are within 3\xe6Q of the mean: \x871 to 11
+Say it about the question. Example:
+X is the height of a plant
+   Height is continuous
+   A histogram of the heights is roughly a symmetrical bell shape
+Why it might not be true:
+A few very tall plants would make it skewed, not symmetrical
+Here \xe6K-3\xe6Q<0 and P(X<0) = 0.00621: not suitable if X cannot be negative
+The values typed, 1 to 9:
+Lower 1 is 2\xe6Q below \xe6K
+Upper 9 is 2\xe6Q above \xe6K
+P(1<X<9) = 0.9545
+About 2\xe6Q each side, about 95% inside, so Normal may be suitable
 
 ## nrm-data (xbar 2s 3s vs min max)
-title: Conditions: Normal
+title: When to Use: Normal
 top: X~N(5, 2\xe5\xc2)
-Check:
-1. ___ is continuous
-2. Symmetrical about \xe6K=5: mean = median
-3. Points of inflection: 3 and 7, at \xe6K-\xe6Q and \xe6K+\xe6Q (the steepest points)
-4. About 95% within 2\xe6Q of \xe6K: 1 to 9
-5. Nearly all within 3\xe6Q of \xe6K: \x871 to 11
-6. \xe6K-3\xe6Q<0: P(X<0)=0.00621; not suitable if ___ cannot be negative
-7. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
-8. Lower 1 is 2\xe6Q below \xe6K
-9. Upper 9 is 2\xe6Q above \xe6K
-10. P(1<X<9)=0.9545
-11. About 2\xe6Q each side, about 95% inside, so Normal may be suitable
+Use it when all of these are true:
+1. X is measured, so it can take any value (continuous)
+2. It is symmetrical, with most values near the mean
+3. Nearly all values are within 3\xe6Q of the mean: \x871 to 11
+Say it about the question. Example:
+X is the height of a plant
+   Height is continuous
+   A histogram of the heights is roughly a symmetrical bell shape
+Why it might not be true:
+A few very tall plants would make it skewed, not symmetrical
+Here \xe6K-3\xe6Q<0 and P(X<0) = 0.00621: not suitable if X cannot be negative
+The values typed, 1 to 9:
+Lower 1 is 2\xe6Q below \xe6K
+Upper 9 is 2\xe6Q above \xe6K
+P(1<X<9) = 0.9545
+About 2\xe6Q each side, about 95% inside, so Normal may be suitable
 Statistics' last data:
-   \xc2=7.25, s=9.40744, min=1, max=30
-12. \xc2-2s to \xc2+2s: \x8711.5649 to 26.0649
-13. \xc2-3s to \xc2+3s: \x8720.9723 to 35.4723
-14. \xc2-2s<0 but no value is negative: a Normal model gives impossible negative values
-15. min is 0.664s below \xc2, max is 2.42s above
-16. Mean 7.25, median 4.5: may be skewed
+\xc2 = 7.25, s = 9.40744, min = 1, max = 30
+\xc2-2s to \xc2+2s: \x8711.5649 to 26.0649
+\xc2-3s to \xc2+3s: \x8720.9723 to 35.4723
+\xc2-2s<0 but no value is negative: a Normal model gives impossible negative values
+min is 0.664s below \xc2, max is 2.42s above
+Mean 7.25, median 4.5: may be skewed
 
 ## nrm-data-neg (xbar-2s<0, no negative value)
-title: Conditions: Normal
+title: When to Use: Normal
 top: X~N(5, 2\xe5\xc2)
-Check:
-1. ___ is continuous
-2. Symmetrical about \xe6K=5: mean = median
-3. Points of inflection: 3 and 7, at \xe6K-\xe6Q and \xe6K+\xe6Q (the steepest points)
-4. About 95% within 2\xe6Q of \xe6K: 1 to 9
-5. Nearly all within 3\xe6Q of \xe6K: \x871 to 11
-6. \xe6K-3\xe6Q<0: P(X<0)=0.00621; not suitable if ___ cannot be negative
-7. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
-8. Lower 1 is 2\xe6Q below \xe6K
-9. Upper 9 is 2\xe6Q above \xe6K
-10. P(1<X<9)=0.9545
-11. About 2\xe6Q each side, about 95% inside, so Normal may be suitable
+Use it when all of these are true:
+1. X is measured, so it can take any value (continuous)
+2. It is symmetrical, with most values near the mean
+3. Nearly all values are within 3\xe6Q of the mean: \x871 to 11
+Say it about the question. Example:
+X is the height of a plant
+   Height is continuous
+   A histogram of the heights is roughly a symmetrical bell shape
+Why it might not be true:
+A few very tall plants would make it skewed, not symmetrical
+Here \xe6K-3\xe6Q<0 and P(X<0) = 0.00621: not suitable if X cannot be negative
+The values typed, 1 to 9:
+Lower 1 is 2\xe6Q below \xe6K
+Upper 9 is 2\xe6Q above \xe6K
+P(1<X<9) = 0.9545
+About 2\xe6Q each side, about 95% inside, so Normal may be suitable
 Statistics' last data:
-   \xc2=4.25, s=4.65219, min=1, max=15
-12. \xc2-2s to \xc2+2s: \x875.05438 to 13.5544
-13. \xc2-3s to \xc2+3s: \x879.70657 to 18.2066
-14. \xc2-2s<0 but no value is negative: a Normal model gives impossible negative values
-15. min is 0.699s below \xc2, max is 2.31s above
-16. Mean 4.25, median 2.5: may be skewed
+\xc2 = 4.25, s = 4.65219, min = 1, max = 15
+\xc2-2s to \xc2+2s: \x875.05438 to 13.5544
+\xc2-3s to \xc2+3s: \x879.70657 to 18.2066
+\xc2-2s<0 but no value is negative: a Normal model gives impossible negative values
+min is 0.699s below \xc2, max is 2.31s above
+Mean 4.25, median 2.5: may be skewed
 
 ## nrm-data-fit (data inside xbar 3s)
-title: Conditions: Normal
+title: When to Use: Normal
 top: X~N(50, 3\xe5\xc2)
-Check:
-1. ___ is continuous
-2. Symmetrical about \xe6K=50: mean = median
-3. Points of inflection: 47 and 53, at \xe6K-\xe6Q and \xe6K+\xe6Q (the steepest points)
-4. About 95% within 2\xe6Q of \xe6K: 44 to 56
-5. Nearly all within 3\xe6Q of \xe6K: 41 to 59
-6. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
-7. Lower 46 is 1.33\xe6Q below \xe6K
-8. Upper 54 is 1.33\xe6Q above \xe6K
-9. P(46<X<54)=0.8176
+Use it when all of these are true:
+1. X is measured, so it can take any value (continuous)
+2. It is symmetrical, with most values near the mean
+3. Nearly all values are within 3\xe6Q of the mean: 41 to 59
+Say it about the question. Example:
+X is the height of a plant
+   Height is continuous
+   A histogram of the heights is roughly a symmetrical bell shape
+Why it might not be true:
+A few very tall plants would make it skewed, not symmetrical
+The values typed, 46 to 54:
+Lower 46 is 1.33\xe6Q below \xe6K
+Upper 54 is 1.33\xe6Q above \xe6K
+P(46<X<54) = 0.8176
 Statistics' last data:
-   \xc2=50, s=3.62531, min=44, max=56
-10. \xc2-2s to \xc2+2s: 42.7494 to 57.2506
-11. \xc2-3s to \xc2+3s: 39.1241 to 60.8759
-12. min is 1.66s below \xc2, max is 1.66s above
-13. min and max within \xc2-3s to \xc2+3s, so Normal may be suitable
-14. Mean 50, median 50: roughly symmetrical
+\xc2 = 50, s = 3.62531, min = 44, max = 56
+\xc2-2s to \xc2+2s: 42.7494 to 57.2506
+\xc2-3s to \xc2+3s: 39.1241 to 60.8759
+min is 1.66s below \xc2, max is 1.66s above
+min and max within \xc2-3s to \xc2+3s, so Normal may be suitable
+Mean 50, median 50: roughly symmetrical
 
 ## nrm-ne-jun23q14a (a3 Jun23 Q14a)
-title: Conditions: Normal
+title: Mean and Variance: Normal
 top: X~N(24500, 5200\xe5\xc2)
-Check:
-1. ___ is continuous
-2. Symmetrical about \xe6K=24500: mean = median
-3. Points of inflection: 19300 and 29700, at \xe6K-\xe6Q and \xe6K+\xe6Q (the steepest points)
-4. About 95% within 2\xe6Q of \xe6K: 14100 to 34900
-5. Nearly all within 3\xe6Q of \xe6K: 8900 to 40100
-6. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
+Mean = \xe6K = 24500
+Variance = \xe6Q\xe5\xc2 = 5200\xe5\xc2 = 27040000
+Standard deviation = \xe6Q = 5200
+On the curve:
+Symmetrical about \xe6K = 24500: mean = median
+Points of inflection: 19300 and 29700, at \xe6K-\xe6Q and \xe6K+\xe6Q (the steepest points)
+About 95% within 2\xe6Q of \xe6K: 14100 to 34900
+Nearly all within 3\xe6Q of \xe6K: 8900 to 40100
+P(X=a) = 0 and P(X\x11a) = 1, so P(X<a) = P(X\x10a)
 
 ## nrm-infl-jun24q17a (a3 Jun24 Q17a)
-title: Conditions: Normal
+title: Mean and Variance: Normal
 top: X~N(50, 4\xe5\xc2)
-Check:
-1. ___ is continuous
-2. Symmetrical about \xe6K=50: mean = median
-3. Points of inflection: 46 and 54, at \xe6K-\xe6Q and \xe6K+\xe6Q (the steepest points)
-4. About 95% within 2\xe6Q of \xe6K: 42 to 58
-5. Nearly all within 3\xe6Q of \xe6K: 38 to 62
-6. P(X=a)=0 and P(X\x11a)=1, so P(X<a)=P(X\x10a)
+Mean = \xe6K = 50
+Variance = \xe6Q\xe5\xc2 = 4\xe5\xc2 = 16
+Standard deviation = \xe6Q = 4
+On the curve:
+Symmetrical about \xe6K = 50: mean = median
+Points of inflection: 46 and 54, at \xe6K-\xe6Q and \xe6K+\xe6Q (the steepest points)
+About 95% within 2\xe6Q of \xe6K: 42 to 58
+Nearly all within 3\xe6Q of \xe6K: 38 to 62
+P(X=a) = 0 and P(X\x11a) = 1, so P(X<a) = P(X\x10a)
 
 ## geo (geometric)
-title: Conditions: Geometric
+title: When to Use: Geometric
 top: X~Geo(0.2)
-Assume (say it in context):
-1. Trials repeated until the first ___
-2. One trial is independent of another
-3. P(___) stays 0.2 every trial
-Why it may not hold:
-4. ___ may learn from a failure, so p changes
-Numbers:
-5. Mean 1/p=5
-6. P(X=1)=p is the largest: the mode is 1
+Use it when all of these are true:
+1. Trials are repeated until the first success, and X is how many it takes
+2. Each trial has two outcomes: success or failure
+3. The trials are independent: one does not affect another
+4. The probability of success is the same every time: p = 0.2
+Say it about the question. Example:
+X is the number of rolls of a dice until the first 6
+   Each roll is a 6 or not a 6
+   One roll does not affect the next
+   The probability of a 6 is the same every roll
+Why it might not be true:
+Someone throwing at a target gets better with practice, so p changes
+
+## geo-mean (1/p, (1-p)/p^2)
+title: Mean and Variance: Geometric
+top: X~Geo(0.2)
+Mean = 1\xb9p = 1\xb90.2 = 5
+Variance = (1-p)\xb9p\xe5\xc2 = 0.8\xb90.2\xe5\xc2 = 20
+Standard deviation = \x86variance = \x8620 = 4.47214
+Most likely value: X = 1, since P(X=1) = p is the largest
+
+## poi-mean (mean = variance)
+title: Mean and Variance: Poisson
+top: X~Po(2.5)
+Mean = \xe6J = 2.5
+Variance = \xe6J = 2.5, the same as the mean
+Standard deviation = \x86variance = \x862.5 = 1.58114
 
 ## test-1prop (1-Prop Z)
 title: Assumptions

@@ -285,7 +285,8 @@ static bool value_of(char const *s, double *v, int f, char const *what)
 
 #define A char const (*a)[200]
 
-static bool put_expansion(char const *l);
+static bool put_expansion(char const *l, bool worked);
+static void first_terms(char const *l);
 static double ev_at(cx f, int s1, double v1, int s2, double v2);
 static void tree_row(char const *l, cx v, bool asc, bool head_row);
 static char const *plab(char const *t);
@@ -693,7 +694,7 @@ static bool t_pfrac(A, uint8_t const *ch)
         if(!cmd(c, -1)) return false;
         head("Binomial expansion");
         put_rows(0, cmd_n);
-        if(!put_expansion(lab(""))) put_answer(lab(""), NULL, 0);
+        if(!put_expansion(lab(""), false)) put_answer(lab(""), NULL, 0);
         cmd_free();
         return true;
     }
@@ -798,7 +799,7 @@ static void pfrac_identity(char const *given, cx ans)
 
 /* binomial()'s answer "(terms, validity)" as shown (ascending, as asked) in two rows: the terms (label l),
    "Valid for |x|<1/3"; the terms in the Working too. False: it is not that answer */
-static bool put_expansion(char const *l)
+static bool put_expansion(char const *l, bool worked)
 {
     expr_t *o = cmd_out;
     if(!o || o->n < 5 || o->it[0].kind != IT_CHAR || o->it[o->n - 1].kind != IT_CHAR) return false;
@@ -815,9 +816,11 @@ static bool put_expansion(char const *l)
     while(v0 < o->n - 1 && o->it[v0].kind == IT_CHAR && o->it[v0].code == ' ') v0++;
     expr_t *t = m2_copy_range(o, 1, comma), *v = m2_copy_range(o, v0, o->n - 1);
     if(!t || !v) { m2_free(t); m2_free(v); return false; }
-    expr_t *w = text_row("= ");
+    { cursor_t c = { t, t->n }; m2_insert_string(&c, "+..."); }
+    expr_t *w = worked ? NULL : text_row("= ");         /* (worked: the Working has it) */
     if(w) { cursor_t c = { w, w->n }; m2_insert_expr(&c, t); S->line(w, false); }
-    expr_t *r = text_row(l);
+    expr_t *r = worked ? NULL : text_row(l);
+    if(worked) first_terms(l);
     if(r) { cursor_t c = { r, r->n }; m2_insert_expr(&c, t); S->shown(NULL, r); }
     r = text_row("Valid for ");
     if(r) { cursor_t c = { r, r->n }; m2_insert_expr(&c, v); S->shown(NULL, r); }
@@ -827,40 +830,36 @@ static bool put_expansion(char const *l)
     cmd_out = NULL;
     return true;
 }
-/* (a+bx)^n's terms as the mark scheme writes them, the numbers put in before they are worked out:
-   1+(-1)(3x)+((-1)(-2))/2!(3x)²; n and b/a from f's own derivatives at 0 (f'(0)/f(0) = nb/a,
-   f''(0)/f(0) = n(n-1)(b/a)²); nothing when f is not one bracket to a power */
-static void binom_line(cx f, int terms)
+/* V200BINOM: the terms asked for (cas_binom_t) as answer rows, a new row between terms where one is too wide */
+static void first_terms(char const *l)
 {
-    cx X0 = c_int(0), x = c_sym(S_X);
-    cx f0 = cas_simplify(cas_subst(f, S_X, X0));
-    cx d1 = cas_simplify(cas_diff(f, S_X)), d2 = cas_simplify(cas_diff(d1, S_X));
-    if(cas_error) return;
-    cx c1 = cas_simplify(c_div(cas_subst(d1, S_X, X0), f0)), c2 = cas_simplify(c_div(cas_subst(d2, S_X, X0), f0));
-    int64_t p, q;
-    if(cas_error || c_is(c1, 0) || !c_rational(c1, &p, &q) || !c_rational(c2, &p, &q)) return;
-    cx t = cas_simplify(c_add(c_int(1), c_neg(c_div(c2, c_mul(c1, c1)))));
-    if(cas_error || c_is(t, 0)) return;
-    cx n = cas_simplify(c_div(c_int(1), t)), k = cas_simplify(c_div(c1, n));
-    if(cas_error || !c_rational(n, &p, &q)) return;
-    double sv[S_COUNT];
-    for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
-    for(int j = 1; j <= 3; j++) {               /* it is f0 (1+kx)^n (checked at three small x) */
-        sv[S_X] = 0.01 * j;
-        double fv = cas_eval(f, sv), gv = cas_eval(f0, sv) * pow(1 + cas_eval(k, sv) * sv[S_X], cas_eval(n, sv));
-        if(!isfinite(fv) || !isfinite(gv) || fabs(fv - gv) > 1e-9 * (1 + fabs(fv))) return;
+    bool low = cas_show_lower, any = false;
+    cas_show_lower = true;
+    expr_t *r = text_row(l);
+    int last = cas_binom_n - 1;
+    while(last > 0 && c_is(cas_binom_t[last], 0)) last--;
+    for(int i = 0; i <= last && r; i++) {
+        cx t = cas_binom_t[i];
+        if(c_is(t, 0) && last) continue;
+        cx co = c_type(t) == C_MUL ? c_arg(t, 0) : t;
+        bool ng = c_type(co) == C_NUM && c_float(co) < 0;
+        expr_t *e = text_row(ng ? (any ? "-" : "\x87") : any ? "+" : ""), *n = r ? m2_copy(r, NULL, 0) : NULL;
+        if(!e || !n) { m2_free(e); m2_free(n); break; }
+        cursor_t c = { e, e->n };
+        expr_t *v = m2_new(NULL, 0, false);
+        if(v) { cas_show(ng ? c_neg(t) : t, v); m2_insert_expr(&c, v); }
+        if(i == last && cas_binom_more) m2_insert_string(&c, "+...");
+        m2_free(v);
+        c = (cursor_t){ n, n->n };
+        m2_insert_expr(&c, e);
+        int w, u, d;
+        m2_measure(n, &w, &u, &d);
+        if(w > 352 && any) { S->shown(NULL, r); m2_free(n); r = e; }
+        else { m2_free(r); m2_free(e); r = n; }
+        any = true;
     }
-    cx u = cas_simplify(c_mul(k, x));
-    cx ref[5] = { n, u, cas_simplify(c_add(n, c_int(-1))), cas_simplify(c_add(n, c_int(-2))), cas_simplify(c_add(n, c_int(-3))) };
-    static char const *const term[] = { "", "+\x06" "0(\x06" "1)",
-        "+\x01\x06" "0\x06" "2\x02" "2!\x03(\x06" "1)\x04" "2\x03",
-        "+\x01\x06" "0\x06" "2\x06" "3\x02" "3!\x03(\x06" "1)\x04" "3\x03",
-        "+\x01\x06" "0\x06" "2\x06" "3\x06" "4\x02" "4!\x03(\x06" "1)\x04" "4\x03" };
-    char txt[200] = "(1+\x06" "1)\x04\x06" "0\x03=1";
-    if(c_is(n, 1) || terms < 2) return;
-    for(int i = 1; i < terms && i < 5; i++) strncat(txt, term[i], sizeof txt - strlen(txt) - 1);
-    if(terms < 100) strncat(txt, "+...", sizeof txt - strlen(txt) - 1);
-    cas_work_text("", txt, ref, 5);
+    if(r) S->shown(NULL, r);
+    cas_show_lower = low;
 }
 
 /* V110MATHS1: f as one bracket to a power, f0 (1+kx)^n (from its derivatives at 0): false when it is not */
@@ -987,6 +986,7 @@ static bool t_binom(A)
         if(!cmd(c, 0)) return false;
         head("Expand");
         int vw = row_with("Valid", 0);
+        bool worked = row_with("with a =", 0) < cmd_n;
         put_rows(0, vw);
         r = cas_last;
         {
@@ -997,7 +997,7 @@ static bool t_binom(A)
                 if(!cas_error && c_cmp(w, W)) cas_work_text("", "\x06" "0 = \x06" "1", (cx[]){ w, W }, 2);
                 cas_error = 0;
             }
-            if(ok) { binom_line(f, (int)n); take(); }
+            if(ok) take();
             e_title = NULL;
         }
         put_rows(vw, cmd_n);
@@ -1016,8 +1016,9 @@ static bool t_binom(A)
                 if(isfinite(l) && isfinite(h) && l > 0) lim = h / l;
             }
             work_answer("");
-            put_expansion(lab(""));
+            put_expansion(lab(""), worked);
         }
+        else if(worked && cas_binom_n) { first_terms(lab("")); if(cmd_out) m2_to_ascii(cmd_out, ex, sizeof ex); }
         else put_answer(lab(""), ex, sizeof ex);
     }
     cmd_free();
@@ -1082,6 +1083,29 @@ static bool t_binom(A)
         line(s > 0 ? "so this is an underestimate" : "so this is an overestimate", false);
         answer_text(s > 0 ? "An underestimate" : "An overestimate");
     }
+    return true;
+}
+
+/* V200BINOM: one coefficient of (3+kx)(1-5x)\xe5\xc7, and the letter in it when the coefficient is given (binterm) */
+static bool t_coef(A)
+{
+    char c[640], f[420];
+    if(a[1][0]) snprintf(f, sizeof f, "(%s)*(%s)", a[1], a[0]); else snprintf(f, sizeof f, "%s", a[0]);
+    snprintf(c, sizeof c, a[3][0] ? "binterm(%s,%s,%s)" : "binterm(%s,%s)", f, a[2], a[3]);
+    if(!cmd(c, 0)) return false;
+    head(a[3][0] ? "Coefficient given: find the letter" : "The coefficient");
+    put_rows(0, cmd_n);
+    cx r = cas_last;
+    if(!r) return fail("Math ERROR", NULL, 0);
+    if(a[3][0]) {
+        int n = c_type(r) == C_LIST ? c_n(r) : 1;
+        for(int i = 0; i < n; i++) S->value(i ? "or " : "", c_type(r) == C_LIST ? c_arg(r, i) : r);
+        return true;
+    }
+    cx co = cas_simplify(cas_subst(r, S_X, c_int(1)));
+    if(cas_error) return fail("Math ERROR", NULL, 0);
+    S->value("Coefficient=", co);
+    S->value("Term=", r);
     return true;
 }
 
@@ -4659,6 +4683,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_TRIG: ok = t_trig(a); break;
     case XS_PFRAC: ok = t_pfrac(a, ch); break;
     case XS_BINOM: ok = t_binom(a); break;
+    case XS_COEF: ok = t_coef(a); break;
     case XS_PARTS: ok = !a[1][0] && poly_sum(a[0]) ? t_polyint(a) : t_int(a, false); break;
     case XS_SUBST: ok = t_int(a, true); break;
     case XS_ROOT: ok = t_root(a, ch); break;

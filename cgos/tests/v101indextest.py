@@ -182,6 +182,7 @@ ANSWERS = [
  # implicit, parametric, inverse, stationary points, differential equations, solving with letters
  'implicit(x^(2)+Y^(2)=25)', 'implicit(xY=4)', 'paramdiff(T^(2)+T,2T)', 'statpts(x+1/x)', 'statpts(e^(x)/x)',
  'statpts(x/(x^(2)+1))', 'inverse((x+1)/(x-2))', 'inverse(1/(x-3))', 'dsolve(Y/x)', 'solve(A/x+B=0,x)',
+ 'binomial((2+x)^(-2))',            # (last: the pictures are numbered)
 ]
 GIAC = ['integrate(x/(A*x+B),x)', 'simplify(sin(x)/(1+cos(x))+(1+cos(x))/sin(x))']
 
