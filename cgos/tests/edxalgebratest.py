@@ -181,4 +181,15 @@ for (c, yes, no), t in zip(Cs, par(lambda q: cas(q[0]), Cs)):
     check(c, all(s in t.replace('(', '').replace(')', '') for s in [y.replace('(', '').replace(')', '') for y in yes]) and not any(s in t for s in no), t[:500])
 t = cas('circle(X^(2)+Y^(2)-10X+16Y=80)', 0)
 check('AQA: circle() as it was', 'Furthest' not in t and '169' in t, t[:300])
+#--- 3. one tool for each job: the words, Edexcel's first row, never listed there, AQA's first row ------------------
+Ws = [('domain', 'Functions f and g', 'Function: Domain', 'Function: Domain'), ('equal roots', 'Range of k', 'Discriminant: How', 'Discriminant: How'),
+      ('parallelogram', 'Vectors: Points A, B, C', 'Points: Parallel', 'Points: Parallel'), ('proof sums', 'Proof: Sums', None, None),
+      ('contradiction', 'Proof, Counter Example', None, 'Proof, Counter Example'), ('image of a point', 'Image of a Point', None, None),
+      ('speed time graph', 'Speed-Time Graph: Stages', None, None), ('velocity time graph', 'Velocity-Time Graph', None, 'Velocity-Time Graph')]
+for q, e, never, a in Ws:
+    for b, want in ((1, e), (0, a)):
+        if not want: continue
+        t = run(PICK + word(q), b)['texts']
+        rows = [x for x in t if any(x.startswith(w) for w in (e, never or e, a or e))]
+        check('%s: %s leads to %s' % ('Edexcel' if b else 'AQA', q, want), rows and rows[0].startswith(want) and not (b and never and any(x.startswith(never) for x in t)), t)
 print('passed %d of %d' % (passed, total))
