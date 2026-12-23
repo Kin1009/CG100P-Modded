@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "txtadd.h"
 
 extern bopti_image_t img_status_list, img_mod_shift, img_mod_alpha, img_mod_alock;
 extern bopti_image_t img_tabs_vec, img_tabs_mat, img_calc_tabs;
@@ -726,13 +727,13 @@ static void letters_cells(expr_t **cell, int n, char *out, int size, expr_t *gri
 {
     int len = snprintf(out, size, "(");
     for(int r = 0; r < n; r++) {
-        len += snprintf(out + len, size - len, "%s(", r ? "," : "");
+        len = txt_add(out, size, len, "%s(", r ? "," : "");
         for(int c = 0; c < n; c++) {
             char t[120] = "0";
             if(cell[r * n + c] && !m2_empty(cell[r * n + c])) m2_to_ascii(cell[r * n + c], t, sizeof t);
-            len += snprintf(out + len, size - len, "%s%s", c ? "," : "", t);
+            len = txt_add(out, size, len, "%s%s", c ? "," : "", t);
         }
-        len += snprintf(out + len, size - len, ")");
+        len = txt_add(out, size, len, ")");
     }
     snprintf(out + len, size - len, ")");
     cursor_t gc = { grid, 0 };

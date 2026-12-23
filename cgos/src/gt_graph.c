@@ -11,6 +11,7 @@
    the View Window still work on the window alone. */
 #include "gt.h"
 #include "theme.h"
+#include "txtadd.h"
 
 
 int gt_shade_fn = -1, gt_shade_fn2 = -1;     /* ∫dx: down to the axis, or to graph 2 */
@@ -3221,7 +3222,7 @@ static void integral_of(int fi, int fb, double lo, double hi, double size)
             for(int j = 0; j < ncross; j++) {
                 gt_num_text(cx_[j], v, sizeof v);
                 int was = len;
-                len += snprintf(t + len, sizeof t - len, "%s%s", j ? ", " : "", v);
+                len = txt_add(t, sizeof t, len, "%s%s", j ? ", " : "", v);
                 if(os_text_width(OSF_MENU, t) > 360 && j) { snprintf(t + was, sizeof t - was, ", ..."); break; }   /* what fits */
             }
             drect(FR_X, FR_Y + 24, FR_X + os_text_width(OSF_MENU, t) + 1, FR_Y + 45, OS_WHITE);
@@ -3234,7 +3235,7 @@ static void integral_of(int fi, int fb, double lo, double hi, double size)
                 for(int j = 0; j <= ncross && fit < 2; j++) {
                     if(fit && fabs(part[j]) >= 0.01) ev_num_text(fabs(part[j]), 6, (char)0x87, v, sizeof v);
                     else area_text(fabs(part[j]), true, v, sizeof v);
-                    len += snprintf(t + len, sizeof t - len, "%s%s", j ? "+" : "", v);
+                    len = txt_add(t, sizeof t, len, "%s%s", j ? "+" : "", v);
                 }
                 area_text(tot, true, v, sizeof v);
                 snprintf(t + len, sizeof t - len, "%s%s", fit > 1 ? "" : "=", v);
