@@ -570,6 +570,11 @@ static bool t_disc(A, uint8_t const *ch)
         for(int i = 0; i < (L ? c_n(L) : 1); i++) {
             cx v = L ? c_arg(L, i) : r;
             if(c_type(v) == C_REL) v = c_arg(v, 1);
+            if(c_is(sm(cas_subst(c[2], u, v)), 0)) {         /* (not a quadratic there: 5=0, or 0=0) */
+                snprintf(t, sizeof t, "%c " NE " " R0 ": then there is no x" SQ " term", 'a' + u); fw(t, v);
+                if(!(L && c_n(L) > 1)) answer_text(plab("Never"));
+                continue;
+            }
             char l2[24]; snprintf(l2, sizeof l2, "%c = " R0, 'a' + u); fw(l2, v);
             S->value(plab(nm), v);
         }
@@ -582,7 +587,19 @@ static bool t_disc(A, uint8_t const *ch)
     cx r = cas_solve_ineq(c_rel(rk[k], d, c_int(0)), u, &all);
     cas_work_reset();
     if(cas_error || (!r && !all)) { cas_error = 0; return fail("Math ERROR", "No range found for the letter", 0); }
-    if(all) { answer_text(plab("Always")); line("True for every value", false); }
+    /* the letter makes a zero: then it is no quadratic */
+    cx ne[2];
+    int nn = 0;
+    if(all) r = c_list(0, 0);
+    if(k < 4) {
+        cx r1 = r;
+        nn = xa_lead(c, S_X, u, k, &r1, ne);
+        take();
+        if(nn < 0 || cas_error) return fail("Math ERROR", "No range found for the letter", 0);
+        if(!all) r = r1;
+        if(k == 2 && c_type(r) == C_LIST && c_n(r) == 1 && !c_free_of(r, S_INF)) all = true;
+    }
+    if(all) { answer_text(plab("Always")); line(nn ? "True for every other value" : "True for every value", false); }
     else if(c_type(r) == C_LIST && !c_n(r)) { answer_text(plab("Never")); line("No value makes it so", false); }
     else {
         if(k == 4 && c_free_of(c[1], u) && c_free_of(c[2], u)) {    /* and the product c/a more than 0 */
@@ -605,6 +622,7 @@ static bool t_disc(A, uint8_t const *ch)
         S->value(plab(""), r);
         fw(R0, r);
     }
+    for(int i = 0; i < nn; i++) S->value("but ", c_rel(R_NE, c_sym(u), ne[i]));
     return !cas_error || fail("Math ERROR", NULL, -1);
 }
 
@@ -1715,6 +1733,13 @@ static cx par_k(cx const *u, cx const *v, int d)
     for(int i = 0; i < d; i++) if(!c_is(sm(cas_expand(c_sub(u[i], c_mul(k, v[i])))), 0)) { cas_error = 0; return 0; }
     return k;
 }
+/* -1: no letter. -2: can't. -3: no value of it makes them parallel (every part must have the same k, and a part of v that is
+   0 needs 0 in u) */
+static int par_never(int L)
+{
+    sy("So no value of %s makes them parallel", lname(L));
+    return -3;
+}
 static int par_letter(cx *u, cx *v, int d, char const *nu, char const *nv)
 {
     int L = -1;
@@ -1724,8 +1749,14 @@ static int par_letter(cx *u, cx *v, int d, char const *nu, char const *nv)
     sy("%s=k" MTM "%s: %s=k%s", nu, nv, vtx(u, d), vtx(v, d));
     int r = -1;
     for(int i = 0; i < d && r < 0; i++) if(c_free_of(u[i], L) && c_free_of(v[i], L) && !c_is(v[i], 0)) r = i;
+    for(int i = 0; i < d; i++) if(c_free_of(u[i], L) && c_is(v[i], 0) && !c_is(u[i], 0)) { fw("k" MTM "0 is never " R0, u[i]); return par_never(L); }
     if(r < 0) return -2;
     cx k = sm(c_div(u[r], v[r]));
+    for(int i = r + 1; i < d; i++) if(c_free_of(u[i], L) && c_free_of(v[i], L) && !c_is(sm(c_sub(u[i], c_mul(k, v[i]))), 0)) {
+        fw("k = " R0 " \xb9 " R1 " = " R2, u[r], v[r], k);
+        fw("but " R0 " " NE " " R1 " \xa9 " R2, u[i], k, v[i]);
+        return par_never(L);
+    }
     for(int i = 0; i < d; i++) if(!c_free_of(u[i], L) || !c_free_of(v[i], L)) {
         cx z = cas_solve(c_rel(R_EQ, u[i], c_mul(k, v[i])), L);
         cas_work_reset();
@@ -1736,6 +1767,10 @@ static int par_letter(cx *u, cx *v, int d, char const *nu, char const *nv)
         fw("k = " R0 " \xb9 " R1 " = " R2, u[r], v[r], k);
         fw(R0 " = " R1 " \xa9 " R2, u[i], k, v[i]);
         snprintf(t, sizeof t, "%s = " R0, lname(L)); fw(t, z);
+        for(int j = 0; j < d; j++) {                /* (the letter in another part too: the same value there?) */
+            cx uj = sm(cas_subst(u[j], L, z)), vj = sm(cas_subst(v[j], L, z));
+            if(!c_is(sm(cas_expand(c_sub(uj, c_mul(k, vj)))), 0)) { fw("but then " R0 " " NE " " R1 " \xa9 " R2, uj, k, vj); return par_never(L); }
+        }
         snprintf(nm, sizeof nm, "%s=", lname(L));
         S->value(plab(nm), z);
         for(int j = 0; j < d; j++) { u[j] = sm(cas_subst(u[j], L, z)); v[j] = sm(cas_subst(v[j], L, z)); }
@@ -1761,9 +1796,10 @@ static bool t_shape(A)
     if(a[DIR][0]) {
         int r = par_letter(AB, dir, d, "AB", "direction");
         if(r == -2) return fail("Math ERROR", "One letter, in one part", PB);
-        cx k = par_k(AB, dir, d);
-        if(r < 0) head("Is it parallel?");
-        if(k) { fw("AB = " R0 " times the direction, so it is parallel", k); if(r < 0) an("AB is parallel"); }
+        cx k = r == -3 ? 0 : par_k(AB, dir, d);
+        if(r == -1) head("Is it parallel?");
+        if(r == -3) an("Never parallel");
+        else if(k) { fw("AB = " R0 " times the direction, so it is parallel", k); if(r < 0) an("AB is parallel"); }
         else {
             for(int i = 0; i < d; i++) if(!c_is(dir[i], 0)) fw(R0 " \xb9 " R1 " = " R2, AB[i], dir[i], sm(c_div(AB[i], dir[i])));
             line("Not the same number, so AB is not parallel to it: A and B are not on one line in this direction", false);
@@ -1778,7 +1814,8 @@ static bool t_shape(A)
         sy("BC=%s", vtx(BC, d));
         int r = par_letter(AB, BC, d, "AB", "BC");
         if(r == -2) return fail("Math ERROR", "One letter, in one part", PC);
-        cx k = par_k(AB, BC, d);
+        cx k = r == -3 ? 0 : par_k(AB, BC, d);
+        if(r == -3) { an("Never in one line"); return !cas_error || fail("Math ERROR", NULL, -1); }
         if(k) { fw("AB = " R0 " BC: parallel, and B is on both,", k); line("so A, B and C are in one line (collinear)", false); if(r < 0) an("In one line"); }
         else { line("AB is not a number times BC: not in one line", false); an("Not in one line");
             if(r < 0) { cx D[3]; for(int i = 0; i < d; i++) D[i] = sm(c_sub(p[PC][i], AB[i])); line("If ABCD is a parallelogram, DC=AB:", false); sy("D=c-AB=%s", vtx(D, d)); an("Corner D=%s", vtx(D, d)); } }
@@ -1800,6 +1837,7 @@ static bool t_shape(A)
     if(cas_error) return fail("Math ERROR", NULL, -1);
     S->value("|AB|=", l1); S->value("|BC|=", l2);
     head("Which shape is ABCD?");
+    if(par_k(AB, BC, d) && par_k(DC, BC, d)) { line("AB, BC and DC are all parallel: A, B, C and D are in one line", false); an("No shape: one line"); return true; }
     if(k1 && c_is(k1, 1)) {
         line("AB=DC: those sides are equal and parallel, so ABCD is a parallelogram", false);
         fw("|AB| = " R0 ", |BC| = " R1, l1, l2);
@@ -1811,6 +1849,12 @@ static bool t_shape(A)
     if(k1 || k2) {
         cx k = k1 ? k1 : k2;
         fw(k1 ? "AB = " R0 " DC, so AB and DC are parallel" : "BC = " R0 " AD, so BC and AD are parallel", k);
+        if(cas_eval(k, NULL) < 0) {
+            line("but they go opposite ways: two sides cross, so A, B, C, D is not the order round the shape", false);
+            an("ABCD crosses itself");
+            an(k1 ? "ABDC: %s" : "ACBD: %s", c_is(k, -1) ? "a parallelogram" : "a trapezium");
+            return true;
+        }
         line("but they are not equal: ABCD is a trapezium, not a parallelogram", false);
         an("A trapezium");
         return true;

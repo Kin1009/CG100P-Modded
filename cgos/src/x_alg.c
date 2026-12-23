@@ -716,6 +716,52 @@ static bool two_circles(cx const *h, cx const *k, cx const *r2, int K, int how)
     return !cas_error;
 }
 /* 9MA0/02 Jun22 Q16c, 9MA0/01 Jun23 Q10b, Jun24 Q6c, Q8d */
+/* r with its end k0 taken in or left out (0: nothing left); *hit: it had that end */
+static cx end_at(cx r, int K, double k0, bool in, bool *hit)
+{
+    if(c_type(r) == C_LIST) {
+        cx o[8];
+        int n = 0;
+        for(int i = 0; i < c_n(r) && n < 8; i++) { cx p = end_at(c_arg(r, i), K, k0, in, hit); if(p) o[n++] = p; }
+        return c_list(o, n);
+    }
+    if(c_type(r) != C_REL) return r;
+    cx l = c_arg(r, 0), h = c_arg(r, 1);
+    if(c_type(l) == C_REL) l = end_at(l, K, k0, in, hit);
+    int k = c_kind(r);
+    if((c_type(h) == C_NUM && fabs(val(h) - k0) < 1e-9) || (c_type(l) == C_NUM && fabs(val(l) - k0) < 1e-9)) {
+        *hit = true;
+        if(k == R_EQ && !in) return 0;
+        k = in ? k == R_LT ? R_LE : k == R_GT ? R_GE : k : k == R_LE ? R_LT : k == R_GE ? R_GT : k;
+    }
+    return c_rel(k, l, h);
+}
+/* c2 x^2+c1 x+c0=0 where the letter makes c2 zero: not a quadratic, so b^2-4ac doesn't say it. *r put right there, and the
+   values it must leave out in ne. how: two, one, none, at least one. -1: can't */
+int xa_lead(cx const *c, int v, int K, int how, cx *r, cx *ne)
+{
+    cx k0[2];
+    int n0 = c_free_of(c[2], K) ? 0 : roots_of(c[2], K, k0, 2), n = 0;
+    for(int i = 0; i < n0; i++) {
+        double k = val(k0[i]);
+        cx b = cas_simplify(cas_subst(c[1], K, k0[i])), c0 = cas_simplify(cas_subst(c[0], K, k0[i]));
+        bool hit = false;
+        if(!c_is(b, 0)) {
+            if(how == 3) W("", R0 " = " R1 ": " R2 " = 0, one root, so it counts", c_sym(K), k0[i], c_add(c_mul(b, c_sym(v)), c0));
+            else if(how != 2) W("", R0 " " NE " " R1 ": then there is no " R2 " term", c_sym(K), k0[i], c_powi(c_sym(v), 2));
+            if(how == 0 && holds(*r, K, k)) ne[n++] = k0[i];
+            continue;
+        }
+        if(c_is(c0, 0)) { W("", R0 " = " R1 ": 0 = 0, true for every " R2, c_sym(K), k0[i], c_sym(v)); if(how == 1) *r = end_at(*r, K, k, false, &hit); continue; }
+        W("", how == 2 ? R0 " = " R1 ": " R2 " = 0, never true, so it counts" : R0 " " NE " " R1 ": then " R2 " = 0, never true", c_sym(K), k0[i], c0);
+        *r = end_at(*r, K, k, how == 2, &hit);
+        if(how == 2 && c_type(*r) == C_LIST && c_n(*r) == 2 && holds(c_arg(*r, 0), K, k) && holds(c_arg(*r, 1), K, k) && c_type(c_arg(c_arg(*r, 0), 0)) != C_REL && c_type(c_arg(c_arg(*r, 1), 0)) != C_REL)
+            *r = c_list((cx[]){ c_rel(R_LT, c_rel(R_LT, c_neg(c_sym(S_INF)), c_sym(K)), c_sym(S_INF)) }, 1);   /* K<=0 or K>=0 */
+        if(how == 2 && !hit) *r = c_type(*r) == C_LIST && !c_n(*r) ? eq_of(c_sym(K), k0[i]) : c_list((cx[]){ *r, eq_of(c_sym(K), k0[i]) }, 2);
+        if(how == 3 && !hit) ne[n++] = k0[i];
+    }
+    return n0 < 0 ? -1 : n;
+}
 static bool t_cross(char const (*a)[200], uint8_t const *ch)
 {
     int how = ch[2] < 4 ? ch[2] : 0;
@@ -792,9 +838,6 @@ static bool t_cross(char const (*a)[200], uint8_t const *ch)
         if(nz > 0 && how != 1) or_roots("Critical values:", K, z, nz);
         cx r = pieces_of(D, K, how);
         if(!r) return no("Can't solve that for the letter", 0);
-        cx k0[2];
-        int n0 = c_free_of(c[2], K) ? 0 : roots_of(c[2], K, k0, 2);
-        if(n0 < 0) return no("Can't solve that for the letter", 0);
         /* checked: the roots counted at 60 values of the letter */
         for(int i = 0; i < 60; i++) {
             double kv = -30 + i * 1.0237, A = at1(c[2], K, kv), B = at1(c[1], K, kv), C = at1(c[0], K, kv), q = B * B - 4 * A * C;
@@ -802,11 +845,11 @@ static bool t_cross(char const (*a)[200], uint8_t const *ch)
             if(!isfinite(q) || fabs(A) < 1e-6 || fabs(q) < 1e-7) continue;
             if(holds(r, K, kv) != (how == 0 || how == 3 ? q > 0 : how == 2 ? q < 0 : false)) return no("Can't be sure of the answer", 0);
         }
+        cx ne[2];
+        int n = xa_lead(c, v, K, how, &r, ne);
+        if(n < 0) return no("Can't solve that for the letter", 0);
         set_answer(r, K, "");
-        for(int i = 0; i < n0; i++) if(how != 2) {
-            W("", R0 " " NE " " R1 ": then there is no " R2 " term", c_sym(K), k0[i], c_powi(c_sym(v), 2));
-            if(how == 0 && holds(r, K, val(k0[i]))) xa_ans("but ", c_rel(R_NE, c_sym(K), k0[i]));
-        }
+        for(int i = 0; i < n; i++) xa_ans("but ", c_rel(R_NE, c_sym(K), ne[i]));
         return !cas_error;
     }
     /* the letter made the subject: k = g(x), a horizontal line against y = g(x) */
