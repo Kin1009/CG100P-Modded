@@ -4219,10 +4219,16 @@ cx cas_fixedpt(cx g, int s, cx x0, int n, int first)
         }
     }
     cx d = cas_simplify(cas_diff(g, s));
-    cas_work("g'(x)=", d);
+    if(!gcse_on()) cas_work("g'(x)=", d);
     sv[s] = x;
     double gd = cas_eval(d, sv);
-    if(isfinite(gd)) {
+    if(gcse_on()) {                         /* GCSE: no gradient, no diagram: do the values settle */
+        double y = x;
+        int m = 0;
+        for(; m < 2000 && isfinite(y); m++) { sv[s] = y; double z = cas_eval(g, sv); if(fabs(z - y) < 1e-11 * (1 + fabs(z))) break; y = z; }
+        cas_work(m < 2000 && isfinite(y) ? "The values settle on a root" : "The values do not settle: try another rearrangement", 0);
+    }
+    else if(isfinite(gd)) {
         cas_work("g' at the last value=", c_flt(gd));
         cas_work(fabs(gd) < 1 ? "|g'|<1 there: it converges" : "|g'|>1 there: it diverges (try another rearrangement)", 0);
         cas_work(gd > 0 ? "g'>0: a staircase diagram" : "g'<0: a cobweb diagram", 0);

@@ -65,7 +65,7 @@ Working	wraps	91	cas_eqw.c:421	Power law:
 Working	wraps	165	cas_eqw.c:447	Clear the fraction:
 Working	wraps	64	cas_eqw.c:543	Divide:
 Working	wraps	171	cas_eqw.c:605	Collect the x terms:
-Working	wraps	40	cas_eqw.c:667 sci_gcse_alg.inc:1166 sci_gcse_alg.inc:2410 +5	Then
+Working	wraps	40	cas_eqw.c:667 sci_gcse_alg.inc:1261 sci_gcse_alg.inc:2598 +5	Then
 Working	wraps	99	cas_eqw.c:668 cas_tools.c:1322 cas_tools.c:1322 +4	Multiply by
 Working	wraps	106	cas_eqw.c:678 cas_eqw.c:787	A cubic in U:
 Working	wraps	124	cas_eqw.c:678 cas_eqw.c:787	A quartic in U:
@@ -78,7 +78,7 @@ Working	wraps	149	cas_eqw.c:1050	Power on its own:
 Working	wraps	111	cas_eqw.c:1112	Write in e^x:
 Working	wraps	204	cas_eqw.c:1115	Multiply by the bottom:
 Working	wraps	123	cas_ineq.c:196	Repeats every
-Working	wraps	56	cas_ineq.c:197 cas_tools.c:4907	Roots:
+Working	wraps	56	cas_ineq.c:197 cas_tools.c:4913	Roots:
 Working	wraps	55	cas_ineq.c:205 cas_ineq.c:298	Holds:
 Working	wraps	52	cas_ineq.c:205 cas_ineq.c:298	Fails:
 Working	wraps	158	cas_ineq.c:213	Lasts \x060 - \x061 = \x062
@@ -88,7 +88,7 @@ Working	wraps	145	cas_int.c:252 cas_int.c:287 cas_int.c:954	Substitution: U=
 Working	wraps	116	cas_int.c:254 cas_int.c:288 cas_int.c:956	Integral in U:
 Working	wraps	103	cas_int.c:255 cas_int.c:289 cas_int.c:957	Integrated:
 Working	wraps	212	cas_int.c:488	Then match coefficients
-Working	wraps	159	cas_int.c:512 cas_tools.c:5145	Partial fractions:
+Working	wraps	159	cas_int.c:512 cas_tools.c:5151	Partial fractions:
 Working	wraps	104	cas_int.c:579 cas_int.c:599 cas_int.c:932	By parts: u=
 Working	wraps	296	cas_int.c:600 cas_int.c:933	uv - \xe6\xbbv(du/dx)dx, with v(du/dx)=
 Working	wraps	157	cas_int.c:630	Standard integral
@@ -116,16 +116,16 @@ Working	wraps	141	cas_int.c:2039	Line: y = \x060 = \x061
 Working	wraps	199	cas_int.c:2112 cas_int.c:2151	[\x060] from \x061 to \x062 = \x063
 Working	wraps	343	cas_int.c:2171	No exact integral: the area as a decimal
 Working	wraps	178	cas_ode.c:63	Using the condition:
-Working	wraps	92	cas_ode.c:96 cas_tools.c:6087 cas_tools.c:6088 +3	Integrate:
+Working	wraps	92	cas_ode.c:96 cas_tools.c:6093 cas_tools.c:6094 +3	Integrate:
 Working	wraps	86	cas_ode.c:100	Separate:
 Working	wraps	189	cas_ode.c:103	Integrate both sides:
 Working	wraps	269	cas_ode.c:111	Take e of both sides (A = \xb1e^C):
 Working	wraps	237	cas_ode.c:124	Linear: dY/dx+PY=Q with P=
 Working	wraps	249	cas_ode.c:128	Integrating factor e^\xe6\xbbPdx=
-Working	wraps	121	cas_ode.c:277 cas_tools.c:29 cas_tools.c:5409	Discriminant:
-Working	wraps	149	cas_ode.c:280 cas_tools.c:5413	Repeated root m=
-Working	wraps	75	cas_ode.c:285 cas_tools.c:5423	Roots m=
-Working	wraps	146	cas_ode.c:290 cas_tools.c:5426	Roots m=p\xb1qi, p=
+Working	wraps	121	cas_ode.c:277 cas_tools.c:29 cas_tools.c:5415	Discriminant:
+Working	wraps	149	cas_ode.c:280 cas_tools.c:5419	Repeated root m=
+Working	wraps	75	cas_ode.c:285 cas_tools.c:5429	Roots m=
+Working	wraps	146	cas_ode.c:290 cas_tools.c:5432	Roots m=p\xb1qi, p=
 Working	wraps	180	cas_ode.c:311	Using Y(0) and Y'(0):
 Working	wraps	252	cas_series.c:72	Multiply the factors' series:
 Working	wraps	62	cas_series.c:126 x_solve.c:840 x_solve.c:884	Expand
@@ -138,7 +138,7 @@ Working	wraps	103	cas_series.c:405 cas_series.c:406 cas_sim.c:274 +3	Substitute:
 Working	wraps	117	cas_series.c:415 cas_tools.c:1825	One fraction:
 Working	wraps	129	cas_series.c:436	To first order:
 Working	wraps	145	cas_series.c:437	To second order:
-Working	wraps	54	cas_sim.c:86 cas_tools.c:4860	Solve:
+Working	wraps	54	cas_sim.c:86 cas_tools.c:4866	Solve:
 Working	wraps	227	cas_sim.c:149	Equation 2 has one letter:
 Working	wraps	227	cas_sim.c:149	Equation 1 has one letter:
 Working	wraps	79	cas_sim.c:159	Put it in:
@@ -170,8 +170,8 @@ Working	wraps	231	cas_tools.c:437	Substituting gives a value
 Working	wraps	393	cas_tools.c:445	Top is not 0 but the bottom is: no finite limit
 Working	wraps	263	cas_tools.c:446	Still 0/0: differentiate again
 Working	wraps	300	cas_tools.c:446	0/0: differentiate top and bottom
-Working	wraps	38	cas_tools.c:449 cas_tools.c:4752	Top:
-Working	wraps	67	cas_tools.c:450 cas_tools.c:4751	Bottom:
+Working	wraps	38	cas_tools.c:449 cas_tools.c:4758	Top:
+Working	wraps	67	cas_tools.c:450 cas_tools.c:4757	Bottom:
 Working	wraps	308	cas_tools.c:626	k ln a = ln a^k, then ln a + ln b = ln ab
 Working	wraps	413	cas_tools.c:626	Same base: k log a = log a^k, log a + log b = log ab
 Working	wraps	381	cas_tools.c:845	Differentiate each term (y terms get dy/dx)
@@ -242,7 +242,7 @@ Working	wraps	314	cas_tools.c:2314	Differentiate again, with dy/dx = 0:
 Working	wraps	152	cas_tools.c:2366	Combine the logs:
 Working	wraps	69	cas_tools.c:2367	Undo ln:
 Working	wraps	137	cas_tools.c:2383	Root on its own:
-Working	wraps	164	cas_tools.c:2385 cas_tools.c:4949 sci_gcse_alg.inc:1034 +1	Square both sides:
+Working	wraps	164	cas_tools.c:2385 cas_tools.c:4955 sci_gcse_alg.inc:1129 +1	Square both sides:
 Working	wraps	507	cas_tools.c:2407	Rejected (outside the domain: a log or root of a negative):
 Working	wraps	401	cas_tools.c:2408	Rejected (does not fit the original equation):
 Working	wraps	151	cas_tools.c:2438	Angles in radians
@@ -317,166 +317,168 @@ Working	wraps	104	cas_tools.c:4124	Powers of t:
 Working	wraps	168	cas_tools.c:4134 cas_tools.c:4151	Make t the subject:
 Working	wraps	112	cas_tools.c:4136	Put it into x:
 Working	wraps	112	cas_tools.c:4153	Put it into y:
-Working	wraps	183	cas_tools.c:4161 cas_tools.c:4497 cas_tools.c:6589	Complete the square:
+Working	wraps	183	cas_tools.c:4161 cas_tools.c:4503 cas_tools.c:6595	Complete the square:
 Working	wraps	257	cas_tools.c:4179	Area=\xe6\xbby (dx/dt) dt, y dx/dt=
-Working	wraps	80	cas_tools.c:4184 cas_tools.c:6150 cas_tools.c:6151	Integral:
+Working	wraps	80	cas_tools.c:4184 cas_tools.c:6156 cas_tools.c:6157	Integral:
 Working	wraps	169	cas_tools.c:4186	Between the limits:
 Working	wraps	72	cas_tools.c:4205	Iterate:
 Working	wraps	343	cas_tools.c:4212	g has no value here: the iteration stops
-Working	wraps	173	cas_tools.c:4226	g' at the last value=
-Working	wraps	222	cas_tools.c:4227	|g'|<1 there: it converges
-Working	wraps	463	cas_tools.c:4227	|g'|>1 there: it diverges (try another rearrangement)
-Working	wraps	222	cas_tools.c:4228	g'>0: a staircase diagram
-Working	wraps	200	cas_tools.c:4228	g'<0: a cobweb diagram
-Working	wraps	434	cas_tools.c:4232	The values have settled: the root to this accuracy
-Working	wraps	157	cas_tools.c:4312	a f(x+c)+d with c=
-Working	wraps	378	cas_tools.c:4313 cas_tools.c:4407 cas_tools.c:4472	Stretch parallel to the y-axis, scale factor
-Working	wraps	223	cas_tools.c:4314 cas_tools.c:4399 cas_tools.c:4448 +1	Translation by the vector
-Working	wraps	265	cas_tools.c:4314 cas_tools.c:4473	then translation by the vector
-Working	wraps	503	cas_tools.c:4348	f(|x|): the part for x\x120, and its mirror image in the y-axis
-Working	wraps	170	cas_tools.c:4351 cas_tools.c:4356	Inside the bracket:
-Working	wraps	329	cas_tools.c:4351	translation of \x060 to the right (x + \x060)
-Working	wraps	318	cas_tools.c:4351	translation of \x060 to the left (x - \x060)
-Working	wraps	425	cas_tools.c:4356	stretch parallel to the x-axis, factor \x060 (x \xa9 \x060)
-Working	wraps	335	cas_tools.c:4359	f(-x): reflection in the y-axis (x \xa9 -1)
-Working	wraps	434	cas_tools.c:4360	|f(x)|: any part below the x-axis is reflected in it
-Working	wraps	76	cas_tools.c:4362 cas_tools.c:4368	Outside:
-Working	wraps	425	cas_tools.c:4362	stretch parallel to the y-axis, factor \x060 (y \xa9 \x060)
-Working	wraps	335	cas_tools.c:4365	-f(x): reflection in the x-axis (y \xa9 -1)
-Working	wraps	270	cas_tools.c:4368	translation of \x060 down (y - \x060)
-Working	wraps	248	cas_tools.c:4368	translation of \x060 up (y + \x060)
-Working	wraps	368	cas_tools.c:4392	Write it as a column, the 1st number on top
-Working	wraps	220	cas_tools.c:4397	g(x)=f(x): the same curve
-Working	wraps	210	cas_tools.c:4406	Reflection in the x-axis
-Working	wraps	311	cas_tools.c:4411	g(x)=f(-x): reflection in the y-axis
-Working	wraps	189	cas_tools.c:4446	g(x)=f(x+c)+d with c=
-Working	wraps	378	cas_tools.c:4454	Stretch parallel to the x-axis, scale factor
-Working	wraps	435	cas_tools.c:4478	No single translation, stretch or reflection found
-Working	wraps	65	cas_tools.c:4498 x_solve.c:3444	Centre:
-Working	wraps	276	cas_tools.c:4499	r\xe5\xc2 is not positive: not a circle
-Working	wraps	347	cas_tools.c:4519	x\xe5\xc2+y\xe5\xc2+Dx+Ey+F=0 through each point:
-Working	wraps	291	cas_tools.c:4522 x_solve.c:3452	The points are on a line: no circle
-Working	wraps	487	cas_tools.c:4551	The first n-1 trials hold r-1 successes, then a success:
-Working	wraps	219	cas_tools.c:4585	AB.AC=0: right angle at A
-Working	wraps	219	cas_tools.c:4586	BA.BC=0: right angle at B
-Working	wraps	219	cas_tools.c:4587	CA.CB=0: right angle at C
-Working	wraps	241	cas_tools.c:4589	All sides equal: equilateral
-Working	wraps	233	cas_tools.c:4589	Two sides equal: isosceles
-Working	wraps	112	cas_tools.c:4602 cas_wk1.c:546	Power model:
-Working	wraps	229	cas_tools.c:4603	A straight line, gradient n
-Working	wraps	303	cas_tools.c:4605	n=(log y2-log y1)/(log x2-log x1)=
-Working	wraps	166	cas_tools.c:4609 cas_wk1.c:553	Exponential model:
-Working	wraps	261	cas_tools.c:4610	A straight line, gradient log b
-Working	wraps	294	cas_tools.c:4612	log b=(log y2-log y1)/(x2-x1), b=
-Working	wraps	256	cas_tools.c:4624	P(at least one)=1-(1-p)^n > t
-Working	wraps	455	cas_tools.c:4625	(1-p)^n < 1-t, take logs (log(1-p)<0 flips the sign):
-Working	wraps	196	cas_tools.c:4627	n > log(1-t)/log(1-p)=
-Working	wraps	93	cas_tools.c:4629	Check n-1:
-Working	wraps	71	cas_tools.c:4630	Check n:
-Working	wraps	134	cas_tools.c:4695	Binomial: C+iS=
-Working	wraps	30	cas_tools.c:4696 cas_tools.c:4718 cas_trig.c:383	Use
-Working	wraps	154	cas_tools.c:4704	C+iS, first terms:
-Working	wraps	119	cas_tools.c:4705	Geometric: a=
-Working	wraps	160	cas_tools.c:4713	r^n=1, so the sum=
-Working	wraps	179	cas_tools.c:4717	Sum a(r^n-1)/(r-1)=
-Working	wraps	138	cas_tools.c:4729	Needs |r|<1, |r|=
-Working	wraps	157	cas_tools.c:4731	|r|<1 fails: no sum
-Working	wraps	179	cas_tools.c:4735	Sum a(1-r^n)/(1-r)=
-Working	wraps	155	cas_tools.c:4738	Top, bottom times
-Working	wraps	56	cas_tools.c:4739	and by
-Working	wraps	176	cas_tools.c:4831	Rejected, sums fail:
-Working	wraps	175	cas_tools.c:4863	Fails the condition:
-Working	wraps	40	cas_tools.c:4876	Case
-Working	wraps	172	cas_tools.c:4878	The same roots from
-Working	wraps	29	cas_tools.c:4925 cas_tools.c:4933 cas_tools.c:4946 +3	Let
-Working	wraps	140	cas_tools.c:4928	Put it in f(x)=0:
-Working	wraps	192	cas_tools.c:4935	Put it in f(x)=0, times
-Working	wraps	214	cas_tools.c:4948	Even powers on one side:
-Working	wraps	193	cas_tools.c:4972	So the new equation is
-Working	wraps	153	cas_tools.c:5035	Valid for -1<u\x101:
-Working	wraps	132	cas_tools.c:5035	Valid for |u|<1:
-Working	wraps	160	cas_tools.c:5067	Series of e\x04u\x03=\x060
-Working	wraps	63	cas_tools.c:5069	with u=
-Working	wraps	55	cas_tools.c:5070	Gives:
-Working	wraps	116	cas_tools.c:5092 x_ecalc.inc:1033	Double angle:
-Working	wraps	174	cas_tools.c:5101	Take out the factor:
-Working	wraps	171	cas_tools.c:5127	By differentiating:
-Working	wraps	102	cas_tools.c:5149	So valid for
-Working	wraps	140	cas_tools.c:5164	Choose x so that
-Working	wraps	160	cas_tools.c:5172	NOT valid: outside
-Working	wraps	157	cas_tools.c:5174	Valid: it is inside
-Working	wraps	143	cas_tools.c:5176	The series gives
-Working	wraps	379	cas_tools.c:5190	Next terms are positive: an under-estimate
-Working	wraps	369	cas_tools.c:5191	Next terms are negative: an over-estimate
-Working	wraps	140	cas_tools.c:5192	= the surd times
-Working	wraps	85	cas_tools.c:5192	Estimate:
-Working	wraps	147	cas_tools.c:5220	Term r: nCr times
-Working	wraps	95	cas_tools.c:5221	Power of x:
-Working	wraps	170	cas_tools.c:5223	No term: r not whole
-Working	wraps	48	cas_tools.c:5225	Term:
-Working	wraps	155	cas_tools.c:5297	Times the bottom:
-Working	wraps	171	cas_tools.c:5407 x_eqx.c:3056	Auxiliary equation:
-Working	wraps	145	cas_tools.c:5412	Sign is not fixed
-Working	wraps	161	cas_tools.c:5480	PI (a constant): Y=
-Working	wraps	175	cas_tools.c:5482	General solution: Y=
-Working	wraps	115	cas_tools.c:5496	Grows with x:
-Working	wraps	151	cas_tools.c:5497	Y stays finite, so
-Working	wraps	131	cas_tools.c:5506	Then Y tends to
-Working	wraps	105	cas_tools.c:5507	which is not
-Working	wraps	102	cas_tools.c:5528	Y=0 when x=
-Working	wraps	175	cas_tools.c:5556	General solution: x=
-Working	wraps	219	cas_tools.c:5752	arsinh x=ln(x+\x86(x\xe5\xc2+1)):
-Working	wraps	221	cas_tools.c:5752	arcosh x=ln(x+\x86(x\xe5\xc2-1)):
-Working	wraps	276	cas_tools.c:5752	artanh x=(1/2)ln((1+x)/(1-x)):
-Working	wraps	222	cas_tools.c:5756	sinh, cosh as powers of e:
-Working	wraps	204	cas_tools.c:5783	One logarithm, ln(a): a=
-Working	wraps	218	cas_tools.c:5783	One logarithm, k ln(a): a=
-Working	wraps	127	cas_tools.c:5784	One logarithm:
-Working	wraps	109	cas_tools.c:5787	Rationalise:
-Working	wraps	113	cas_tools.c:5806	As a decimal:
-Working	wraps	162	cas_tools.c:5819	At the upper limit:
-Working	wraps	159	cas_tools.c:5820	At the lower limit:
-Working	wraps	124	cas_tools.c:5822 cas_tools.c:6268	Upper - lower:
-Working	wraps	271	cas_tools.c:6067	Compare with the printed form:
-Working	wraps	185	cas_tools.c:6071 cas_tools.c:6073	Not the printed form:
-Working	wraps	216	cas_tools.c:6073	This is the printed form:
-Working	wraps	299	cas_tools.c:6085	cosh 2u=1+2sinh\xe5\xc2u=2cosh\xe5\xc2u-1:
-Working	wraps	185	cas_tools.c:6110	= \x060+k, where k=c-\x061
-Working	wraps	185	cas_tools.c:6110	= \x060+k, where k=c+\x061
-Working	wraps	107	cas_tools.c:6170	Exact value:
-Working	wraps	118	cas_tools.c:6171	Printed form:
-Working	wraps	307	cas_tools.c:6209	The value has a part the form lacks:
-Working	wraps	118	cas_tools.c:6220	No values fit:
-Working	wraps	132	cas_tools.c:6221	Compare parts:
-Working	wraps	227	cas_tools.c:6250	Equal to the printed form:
-Working	wraps	187	cas_tools.c:6250 cas_tools.c:6351	NOT the printed form:
-Working	wraps	370	cas_tools.c:6260	RMS=\x86(mean of f\xe5\xc2), mean=(\xe6\xbbf\xe5\xc2dx)/(b-a)
-Working	wraps	178	cas_tools.c:6260	Mean=(\xe6\xbbf dx)/(b-a)
-Working	wraps	108	cas_tools.c:6273	Mean of f\xe5\xc2=
-Working	wraps	267	cas_tools.c:6351	Rearrange to the printed form:
-Working	wraps	258	cas_tools.c:6352	The printed form, as required
-Working	wraps	207	cas_tools.c:6361	To solve it: dsolve(Ans)
-Working	wraps	152	cas_tools.c:6413	Put in the values:
-Working	wraps	107	cas_tools.c:6424 cas_tools.c:6536	In decimals:
-Working	wraps	146	cas_tools.c:6439	Volume at time T:
-Working	wraps	228	cas_tools.c:6440	Concentration = x/volume:
-Working	wraps	307	cas_tools.c:6442	Rate out = outflow \xa9 concentration:
-Working	wraps	68	cas_tools.c:6443	Rate in:
-Working	wraps	293	cas_tools.c:6445	Rate of change = rate in - rate out
-Working	wraps	144	cas_tools.c:6474	Resultant force:
-Working	wraps	168	cas_tools.c:6477	Divide by the mass:
-Working	wraps	55	cas_tools.c:6511 x_eqx.c:585 x_eqx.c:625 +8	Given:
-Working	wraps	95	cas_tools.c:6529	In general:
-Working	wraps	93	cas_tools.c:6705	Write it as
-Working	wraps	195	cas_tools.c:6706	w=0: the only root is 0
-Working	wraps	108	cas_tools.c:6708	Modulus |w|=
-Working	wraps	139	cas_tools.c:6712	Argument arg w=
-Working	wraps	190	cas_tools.c:6717	Each root has modulus
-Working	wraps	245	cas_tools.c:6740	Arguments (arg w + 360k)/n:
-Working	wraps	242	cas_tools.c:6740	Arguments (arg w + 2\xe6Ok)/n:
-Working	wraps	226	cas_tools.c:6742	Root (modulus, argument):
-Working	wraps	446	cas_tools.c:6780	Every root found numerically, then checked exactly
-Working	wraps	308	cas_tools.c:6780	Roots found numerically (decimals)
+Working	wraps	230	cas_tools.c:4229	The values settle on a root
+Working	wraps	451	cas_tools.c:4229	The values do not settle: try another rearrangement
+Working	wraps	173	cas_tools.c:4232	g' at the last value=
+Working	wraps	222	cas_tools.c:4233	|g'|<1 there: it converges
+Working	wraps	463	cas_tools.c:4233	|g'|>1 there: it diverges (try another rearrangement)
+Working	wraps	222	cas_tools.c:4234	g'>0: a staircase diagram
+Working	wraps	200	cas_tools.c:4234	g'<0: a cobweb diagram
+Working	wraps	434	cas_tools.c:4238	The values have settled: the root to this accuracy
+Working	wraps	157	cas_tools.c:4318	a f(x+c)+d with c=
+Working	wraps	378	cas_tools.c:4319 cas_tools.c:4413 cas_tools.c:4478	Stretch parallel to the y-axis, scale factor
+Working	wraps	223	cas_tools.c:4320 cas_tools.c:4405 cas_tools.c:4454 +1	Translation by the vector
+Working	wraps	265	cas_tools.c:4320 cas_tools.c:4479	then translation by the vector
+Working	wraps	503	cas_tools.c:4354	f(|x|): the part for x\x120, and its mirror image in the y-axis
+Working	wraps	170	cas_tools.c:4357 cas_tools.c:4362	Inside the bracket:
+Working	wraps	329	cas_tools.c:4357	translation of \x060 to the right (x + \x060)
+Working	wraps	318	cas_tools.c:4357	translation of \x060 to the left (x - \x060)
+Working	wraps	425	cas_tools.c:4362	stretch parallel to the x-axis, factor \x060 (x \xa9 \x060)
+Working	wraps	335	cas_tools.c:4365	f(-x): reflection in the y-axis (x \xa9 -1)
+Working	wraps	434	cas_tools.c:4366	|f(x)|: any part below the x-axis is reflected in it
+Working	wraps	76	cas_tools.c:4368 cas_tools.c:4374	Outside:
+Working	wraps	425	cas_tools.c:4368	stretch parallel to the y-axis, factor \x060 (y \xa9 \x060)
+Working	wraps	335	cas_tools.c:4371	-f(x): reflection in the x-axis (y \xa9 -1)
+Working	wraps	270	cas_tools.c:4374	translation of \x060 down (y - \x060)
+Working	wraps	248	cas_tools.c:4374	translation of \x060 up (y + \x060)
+Working	wraps	368	cas_tools.c:4398	Write it as a column, the 1st number on top
+Working	wraps	220	cas_tools.c:4403	g(x)=f(x): the same curve
+Working	wraps	210	cas_tools.c:4412	Reflection in the x-axis
+Working	wraps	311	cas_tools.c:4417	g(x)=f(-x): reflection in the y-axis
+Working	wraps	189	cas_tools.c:4452	g(x)=f(x+c)+d with c=
+Working	wraps	378	cas_tools.c:4460	Stretch parallel to the x-axis, scale factor
+Working	wraps	435	cas_tools.c:4484	No single translation, stretch or reflection found
+Working	wraps	65	cas_tools.c:4504 x_solve.c:3444	Centre:
+Working	wraps	276	cas_tools.c:4505	r\xe5\xc2 is not positive: not a circle
+Working	wraps	347	cas_tools.c:4525	x\xe5\xc2+y\xe5\xc2+Dx+Ey+F=0 through each point:
+Working	wraps	291	cas_tools.c:4528 x_solve.c:3452	The points are on a line: no circle
+Working	wraps	487	cas_tools.c:4557	The first n-1 trials hold r-1 successes, then a success:
+Working	wraps	219	cas_tools.c:4591	AB.AC=0: right angle at A
+Working	wraps	219	cas_tools.c:4592	BA.BC=0: right angle at B
+Working	wraps	219	cas_tools.c:4593	CA.CB=0: right angle at C
+Working	wraps	241	cas_tools.c:4595	All sides equal: equilateral
+Working	wraps	233	cas_tools.c:4595	Two sides equal: isosceles
+Working	wraps	112	cas_tools.c:4608 cas_wk1.c:546	Power model:
+Working	wraps	229	cas_tools.c:4609	A straight line, gradient n
+Working	wraps	303	cas_tools.c:4611	n=(log y2-log y1)/(log x2-log x1)=
+Working	wraps	166	cas_tools.c:4615 cas_wk1.c:553	Exponential model:
+Working	wraps	261	cas_tools.c:4616	A straight line, gradient log b
+Working	wraps	294	cas_tools.c:4618	log b=(log y2-log y1)/(x2-x1), b=
+Working	wraps	256	cas_tools.c:4630	P(at least one)=1-(1-p)^n > t
+Working	wraps	455	cas_tools.c:4631	(1-p)^n < 1-t, take logs (log(1-p)<0 flips the sign):
+Working	wraps	196	cas_tools.c:4633	n > log(1-t)/log(1-p)=
+Working	wraps	93	cas_tools.c:4635	Check n-1:
+Working	wraps	71	cas_tools.c:4636	Check n:
+Working	wraps	134	cas_tools.c:4701	Binomial: C+iS=
+Working	wraps	30	cas_tools.c:4702 cas_tools.c:4724 cas_trig.c:383	Use
+Working	wraps	154	cas_tools.c:4710	C+iS, first terms:
+Working	wraps	119	cas_tools.c:4711	Geometric: a=
+Working	wraps	160	cas_tools.c:4719	r^n=1, so the sum=
+Working	wraps	179	cas_tools.c:4723	Sum a(r^n-1)/(r-1)=
+Working	wraps	138	cas_tools.c:4735	Needs |r|<1, |r|=
+Working	wraps	157	cas_tools.c:4737	|r|<1 fails: no sum
+Working	wraps	179	cas_tools.c:4741	Sum a(1-r^n)/(1-r)=
+Working	wraps	155	cas_tools.c:4744	Top, bottom times
+Working	wraps	56	cas_tools.c:4745	and by
+Working	wraps	176	cas_tools.c:4837	Rejected, sums fail:
+Working	wraps	175	cas_tools.c:4869	Fails the condition:
+Working	wraps	40	cas_tools.c:4882	Case
+Working	wraps	172	cas_tools.c:4884	The same roots from
+Working	wraps	29	cas_tools.c:4931 cas_tools.c:4939 cas_tools.c:4952 +3	Let
+Working	wraps	140	cas_tools.c:4934	Put it in f(x)=0:
+Working	wraps	192	cas_tools.c:4941	Put it in f(x)=0, times
+Working	wraps	214	cas_tools.c:4954	Even powers on one side:
+Working	wraps	193	cas_tools.c:4978	So the new equation is
+Working	wraps	153	cas_tools.c:5041	Valid for -1<u\x101:
+Working	wraps	132	cas_tools.c:5041	Valid for |u|<1:
+Working	wraps	160	cas_tools.c:5073	Series of e\x04u\x03=\x060
+Working	wraps	63	cas_tools.c:5075	with u=
+Working	wraps	55	cas_tools.c:5076	Gives:
+Working	wraps	116	cas_tools.c:5098 x_ecalc.inc:1033	Double angle:
+Working	wraps	174	cas_tools.c:5107	Take out the factor:
+Working	wraps	171	cas_tools.c:5133	By differentiating:
+Working	wraps	102	cas_tools.c:5155	So valid for
+Working	wraps	140	cas_tools.c:5170	Choose x so that
+Working	wraps	160	cas_tools.c:5178	NOT valid: outside
+Working	wraps	157	cas_tools.c:5180	Valid: it is inside
+Working	wraps	143	cas_tools.c:5182	The series gives
+Working	wraps	379	cas_tools.c:5196	Next terms are positive: an under-estimate
+Working	wraps	369	cas_tools.c:5197	Next terms are negative: an over-estimate
+Working	wraps	140	cas_tools.c:5198	= the surd times
+Working	wraps	85	cas_tools.c:5198	Estimate:
+Working	wraps	147	cas_tools.c:5226	Term r: nCr times
+Working	wraps	95	cas_tools.c:5227	Power of x:
+Working	wraps	170	cas_tools.c:5229	No term: r not whole
+Working	wraps	48	cas_tools.c:5231	Term:
+Working	wraps	155	cas_tools.c:5303	Times the bottom:
+Working	wraps	171	cas_tools.c:5413 x_eqx.c:3056	Auxiliary equation:
+Working	wraps	145	cas_tools.c:5418	Sign is not fixed
+Working	wraps	161	cas_tools.c:5486	PI (a constant): Y=
+Working	wraps	175	cas_tools.c:5488	General solution: Y=
+Working	wraps	115	cas_tools.c:5502	Grows with x:
+Working	wraps	151	cas_tools.c:5503	Y stays finite, so
+Working	wraps	131	cas_tools.c:5512	Then Y tends to
+Working	wraps	105	cas_tools.c:5513	which is not
+Working	wraps	102	cas_tools.c:5534	Y=0 when x=
+Working	wraps	175	cas_tools.c:5562	General solution: x=
+Working	wraps	219	cas_tools.c:5758	arsinh x=ln(x+\x86(x\xe5\xc2+1)):
+Working	wraps	221	cas_tools.c:5758	arcosh x=ln(x+\x86(x\xe5\xc2-1)):
+Working	wraps	276	cas_tools.c:5758	artanh x=(1/2)ln((1+x)/(1-x)):
+Working	wraps	222	cas_tools.c:5762	sinh, cosh as powers of e:
+Working	wraps	204	cas_tools.c:5789	One logarithm, ln(a): a=
+Working	wraps	218	cas_tools.c:5789	One logarithm, k ln(a): a=
+Working	wraps	127	cas_tools.c:5790	One logarithm:
+Working	wraps	109	cas_tools.c:5793	Rationalise:
+Working	wraps	113	cas_tools.c:5812	As a decimal:
+Working	wraps	162	cas_tools.c:5825	At the upper limit:
+Working	wraps	159	cas_tools.c:5826	At the lower limit:
+Working	wraps	124	cas_tools.c:5828 cas_tools.c:6274	Upper - lower:
+Working	wraps	271	cas_tools.c:6073	Compare with the printed form:
+Working	wraps	185	cas_tools.c:6077 cas_tools.c:6079	Not the printed form:
+Working	wraps	216	cas_tools.c:6079	This is the printed form:
+Working	wraps	299	cas_tools.c:6091	cosh 2u=1+2sinh\xe5\xc2u=2cosh\xe5\xc2u-1:
+Working	wraps	185	cas_tools.c:6116	= \x060+k, where k=c-\x061
+Working	wraps	185	cas_tools.c:6116	= \x060+k, where k=c+\x061
+Working	wraps	107	cas_tools.c:6176	Exact value:
+Working	wraps	118	cas_tools.c:6177	Printed form:
+Working	wraps	307	cas_tools.c:6215	The value has a part the form lacks:
+Working	wraps	118	cas_tools.c:6226	No values fit:
+Working	wraps	132	cas_tools.c:6227	Compare parts:
+Working	wraps	227	cas_tools.c:6256	Equal to the printed form:
+Working	wraps	187	cas_tools.c:6256 cas_tools.c:6357	NOT the printed form:
+Working	wraps	370	cas_tools.c:6266	RMS=\x86(mean of f\xe5\xc2), mean=(\xe6\xbbf\xe5\xc2dx)/(b-a)
+Working	wraps	178	cas_tools.c:6266	Mean=(\xe6\xbbf dx)/(b-a)
+Working	wraps	108	cas_tools.c:6279	Mean of f\xe5\xc2=
+Working	wraps	267	cas_tools.c:6357	Rearrange to the printed form:
+Working	wraps	258	cas_tools.c:6358	The printed form, as required
+Working	wraps	207	cas_tools.c:6367	To solve it: dsolve(Ans)
+Working	wraps	152	cas_tools.c:6419	Put in the values:
+Working	wraps	107	cas_tools.c:6430 cas_tools.c:6542	In decimals:
+Working	wraps	146	cas_tools.c:6445	Volume at time T:
+Working	wraps	228	cas_tools.c:6446	Concentration = x/volume:
+Working	wraps	307	cas_tools.c:6448	Rate out = outflow \xa9 concentration:
+Working	wraps	68	cas_tools.c:6449	Rate in:
+Working	wraps	293	cas_tools.c:6451	Rate of change = rate in - rate out
+Working	wraps	144	cas_tools.c:6480	Resultant force:
+Working	wraps	168	cas_tools.c:6483	Divide by the mass:
+Working	wraps	55	cas_tools.c:6517 x_eqx.c:585 x_eqx.c:625 +8	Given:
+Working	wraps	95	cas_tools.c:6535	In general:
+Working	wraps	93	cas_tools.c:6711	Write it as
+Working	wraps	195	cas_tools.c:6712	w=0: the only root is 0
+Working	wraps	108	cas_tools.c:6714	Modulus |w|=
+Working	wraps	139	cas_tools.c:6718	Argument arg w=
+Working	wraps	190	cas_tools.c:6723	Each root has modulus
+Working	wraps	245	cas_tools.c:6746	Arguments (arg w + 360k)/n:
+Working	wraps	242	cas_tools.c:6746	Arguments (arg w + 2\xe6Ok)/n:
+Working	wraps	226	cas_tools.c:6748	Root (modulus, argument):
+Working	wraps	446	cas_tools.c:6786	Every root found numerically, then checked exactly
+Working	wraps	308	cas_tools.c:6786	Roots found numerically (decimals)
 Working	wraps	195	cas_trig.c:240	Rejected (undefined):
 Working	wraps	92	cas_trig.c:567	New range:
 Working	wraps	266	cas_trig.c:609	sec\xe5\xc2(\x060) = 1 + tan\xe5\xc2(\x060) = \x061
@@ -943,9 +945,9 @@ help	wraps	542	cas_cmd.c:1605	zsolve does z and z* equations.\nFor z to a power 
 help	wraps	544	cas_cmd.c:1670	At most 2 letters. For x times p constant, use Solve a Question
 help	wraps	535	cas_tools.c:2121	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx keeps its sign: inflection
 help	wraps	539	cas_tools.c:4145	Tried t from x or y, powers of t and sin\xe5\xc2+cos\xe5\xc2=1; none works
-help	wraps	567	cas_tools.c:6557	deprop(Q, expression, 1 or 2 (- falls)[, Q=value, rate[, printed]])
-help	wraps	594	cas_tools.c:6559	deforce(mass, forces, 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx[, printed])
-help	wraps	546	cas_tools.c:6560	derates(V=g(H), V or H (rate known), rate[, H=value or printed])
+help	wraps	567	cas_tools.c:6563	deprop(Q, expression, 1 or 2 (- falls)[, Q=value, rate[, printed]])
+help	wraps	594	cas_tools.c:6565	deforce(mass, forces, 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx[, printed])
+help	wraps	546	cas_tools.c:6566	derates(V=g(H), V or H (rate known), rate[, H=value or printed])
 help	wraps	680	catalog.c:1234	must learn memorise memorize remember|know heart formula formulae formulas
 help	wraps	1317	catalog.c:1245	tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution
 help	wraps	720	catalog.c:1342	trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve
@@ -1261,70 +1263,70 @@ help	wraps	635	sci_chem.c:1874	emf cell electrode potential standard ecell elect
 help	wraps	555	sci_chem.c:1874	EMF=E(right)-E(left). The more positive electrode is reduced.
 help	wraps	841	sci_chem.c:1878	colour light absorbed wavelength frequency energy planck transition d electron excited visible
 help	wraps	606	sci_chem.c:1880	infrared ir spectrum spectroscopy wavenumber absorption bond data
-help	wraps	719	sci_gcse_alg.inc:808	A power of %d is even, so these are odd; they are 2 apart: consecutive odd numbers
-help	wraps	624	sci_gcse_alg.inc:879	No common factor, no difference of two squares, no two numbers that fit
-help	wraps	575	sci_gcse_alg.inc:1152	Choose for me|Factorise|Quadratic formula|Completing the square
-help	wraps	527	sci_gcse_alg.inc:1513	Number line: %s circle at %s, %s circle at %s, a line between
-help	wraps	556	sci_gcse_alg.inc:2020	(choose)|Geometric|Arithmetic (linear)|Fibonacci: add last two
-help	wraps	540	sci_gcse_alg.inc:2185	x%s and x%s are both %s to %d d.p., and so are all after them
-help	wraps	1101	sci_gcse_alg.inc:2324	Area: rectangle|Area: triangle|Area: trapezium|Perimeter: rectangle|Perimeter: all sides|Volume: cuboid|Right angle: a, b, hyp
-help	wraps	793	sci_gcse_alg.inc:2421	Add up to|Have the mean|Are equal|1st is more than 2nd by|Multiply to|1st is ... times 2nd
-help	wraps	1296	sci_gcse_alg.inc:2494	(choose)|Consecutive|Consecutive even|Consecutive odd|A gap apart|Consecutive triangular|Any two even|Any two odd|One even, one odd|In n already
-help	wraps	525	sci_gcse_alg.inc:2651	A square is 0 or more, so this is at least %s: always positive
-help	wraps	557	sci_gcse_alg.inc:2783	(none)|Parallel to it|At right angles to it|Another, compare them
-help	wraps	705	sci_gcse_alg.inc:3054	For y=x\x042\x02+bx+c. If it starts with another number, type the y-axis crossing too
-help	wraps	548	sci_gcse_alg.inc:3312	Draw a tangent at the point: a ruler that just touches the curve
-help	wraps	571	sci_gcse_alg.inc:3320	Your tangent gives a value near this: mark schemes accept a range
-help	wraps	831	sci_gcse_alg.inc:3502	expand and simplify multiply out brackets bracket double triple three product cubic show that
-help	wraps	1047	sci_gcse_alg.inc:3503	Two brackets first, then the answer times the third.|Show that it is: type the printed answer, and the last line says so.
-help	wraps	824	sci_gcse_alg.inc:3504	factorise factorize fully common factor brackets difference of two squares quadratic letters
-help	wraps	563	sci_gcse_alg.inc:3505	Fully: take out every common factor first.|a\xe5\xc2-b\xe5\xc2=(a-b)(a+b).
-help	wraps	1120	sci_gcse_alg.inc:3506	algebraic fraction fractions simplify simplest form single fraction write as add subtract divide show that common denominator
-help	wraps	730	sci_gcse_alg.inc:3507	Factorise the top and the bottom, then cancel.|To add: the same denominator first.
-help	wraps	600	sci_gcse_alg.inc:3508	make the subject of the formula rearrange change formula in terms of
-help	wraps	684	sci_gcse_alg.inc:3509	When the letter comes twice: get both on one side, then take it out as a factor.
-help	wraps	1096	sci_gcse_alg.inc:3510	solve equation quadratic factorising factorise formula completing the square decimal places x= unknown both sides fraction
-help	wraps	1035	sci_gcse_alg.inc:3511	Accuracy sets decimal places: Give your answers to 2 decimal places.|Positive drops an answer that can't be a length.
-help	wraps	1167	sci_gcse_alg.inc:3512	simultaneous equations two equations linear quadratic circle line intersect meet cross elimination substitution solve algebraically
-help	wraps	862	sci_gcse_alg.inc:3513	Letters other than x and y are fine.|Both true at x: when the question says two graphs meet at x=5.
-help	wraps	1139	sci_gcse_alg.inc:3514	inequality inequalities number line integer integers whole numbers satisfy satisfies greatest least set of values both solve show
-help	wraps	988	sci_gcse_alg.inc:3515	TOOLS in a row has < \x10 > \x12.|TOOLS > Graph draws the number line.|\xa9 or \xb9 by a negative number turns the sign round.
-help	wraps	871	sci_gcse_alg.inc:3516	region shade shaded inequalities inequality graph satisfy satisfies label r lines grid dashed solid
-help	wraps	575	sci_gcse_alg.inc:3517	R is where every inequality is true.|< and > dashed, \x10 and \x12 solid.
-help	wraps	863	sci_gcse_alg.inc:3518	identity equivalent find a and b values of constants integers written in the form always true equal
-help	wraps	733	sci_gcse_alg.inc:3519	Multiply both sides out. The numbers in front of x\xe5\xc2, x and on their own must match.
-help	wraps	1784	sci_gcse_alg.inc:3522	area perimeter rectangle triangle square trapezium cuboid volume l-shape sides lengths centimetres expression in terms of x show that form equation find x work out greater than pythagoras right-angled
-help	wraps	1268	sci_gcse_alg.inc:3523	An L-shape is two rectangles that add up to the area.|A shape cut out: 1st is more by the area left.|A length can't be negative: that x is dropped.
-help	wraps	1495	sci_gcse_alg.inc:3524	counters sweets ages age years old money cost total altogether in total each twice as many more than less than mean form equation ratio 1:n 1:p work out value p number has
-help	wraps	827	sci_gcse_alg.inc:3525	Call one of them x and write the others with x: see Words to Algebra.|No value: the total with x.
-help	wraps	1457	sci_gcse_alg.inc:3526	prove proof algebraically consecutive integers even odd multiple square number always difference sum product triangular numbers whole number counterexample show
-help	wraps	1015	sci_gcse_alg.inc:3527	a is the 1st number, b the 2nd, c the 3rd. The sum of the squares of two numbers is a\xe5\xc2+b\xe5\xc2.|6 apart: A gap apart, 6.
-help	wraps	1270	sci_gcse_alg.inc:3528	words expression in terms of x write an expression more than less than twice half shared per hour minute ratio consecutive even odd algebra form
-help	wraps	781	sci_gcse_alg.inc:3531	function functions f(x) g(x) fg gf fg(x) gf(x) composite inverse f-1 f\xe5\xcc\xe5\xc1 solve show that
-help	wraps	819	sci_gcse_alg.inc:3532	fg(x) is g first, then f.|Type what the question prints: fg(6), gf(x), f\xe5\xcc\xe5\xc1(4), or an equation.
-help	wraps	1053	sci_gcse_alg.inc:3533	nth term sequence quadratic linear arithmetic geometric fibonacci next term rule expression term of pattern triangular
-help	wraps	619	sci_gcse_alg.inc:3534	Quadratic: half of the second difference is the number in front of n\xe5\xc2.
-help	wraps	1067	sci_gcse_alg.inc:3535	sequence terms consecutive arithmetic geometric fibonacci type letters x y a b progression common ratio difference find
-help	wraps	733	sci_gcse_alg.inc:3536	Geometric: next\xb9this is always the same. Arithmetic: next-this is always the same.
-help	wraps	1323	sci_gcse_alg.inc:3537	iteration iterative formula starting with x1 x0 x2 x3 u1 u2 next value term-to-term rule recurrence estimate solution decimal places bounce each year
-help	wraps	723	sci_gcse_alg.inc:3538	Type the rule with x for the value before.|The first value is x\xe5\xd1, as GCSE writes it.
-help	wraps	946	sci_gcse_alg.inc:3539	show solution between root change of sign rearranged rearrange arranged give form iteration equation has a
-help	wraps	558	sci_gcse_alg.inc:3540	Two numbers with values of different signs: say change of sign.
-help	wraps	968	sci_gcse_alg.inc:3541	triangular square cube prime fibonacci numbers sequence special pattern term-to-term position-to-term list
-help	wraps	1354	sci_gcse_alg.inc:3544	straight line equation gradient y=mx+c intercept parallel perpendicular right angles passes through points greater gradient midpoint length coordinates
-help	wraps	917	sci_gcse_alg.inc:3545	Two points: both in one row, (1,3),(4,9).|Parallel: equal gradients. At right angles: they multiply to -1.
-help	wraps	760	sci_gcse_alg.inc:3546	circle tangent equation radius centre origin x\xe5\xc2+y\xe5\xc2 point on crosses axis gradient at
-help	wraps	1553	sci_gcse_alg.inc:3548	quadratic graph curve turning point completing the square minimum maximum roots crosses axis intercept line of symmetry sketch parabola estimate solutions draw suitable line
-help	wraps	939	sci_gcse_alg.inc:3549	From a sketch: where it crosses the axes is enough.|Solve with the graph: an equation, and the line to draw.
-help	wraps	1660	sci_gcse_alg.inc:3550	transformation transform graph reflect reflected reflection translate translated translation vector y=f(x) f(-x) -f(x) f(x)+a f(x+a) sketch describe new equation x-axis y-axis point moves
-help	wraps	763	sci_gcse_alg.inc:3551	f(x+3) goes 3 to the LEFT.|Write the vector as a column, 3 over 4, with no fraction line.
-help	wraps	1600	sci_gcse_alg.inc:3552	estimate gradient of the graph at time tangent curve area under strips trapezium trapeziums speed acceleration distance velocity average rate of change underestimate overestimate
-help	wraps	1010	sci_gcse_alg.inc:3553	Speed is the gradient of distance and time. Acceleration is the gradient, and distance the area, of speed and time.
-help	wraps	1306	sci_gcse_alg.inc:3554	passes through point points find value of k a b c p r w exponential graph sketch y=ab\x04x\x02 k\x04x\x02 x\xe5\xc2+c equation form constants lies on check substitute
-help	wraps	675	sci_gcse_alg.inc:3555	A point can have a letter: (2,p).|Letters found are used for the points after.
-help	wraps	1094	sci_gcse_alg.inc:3556	graph shapes recognise which match sketch cubic reciprocal exponential quadratic linear parabola sin cos tan circle type of
-help	wraps	1545	sci_gcse_alg.inc:3557	represent represents meaning interpret what does mean gradient intercept distance-time velocity-time speed-time graph constant k roots straight line cost fixed charge read
-help	wraps	1238	sci_gcse_alg.inc:3558	inequality signs number line open closed filled circle diagram represented at least at most integer greatest less than more than dashed solid
+help	wraps	719	sci_gcse_alg.inc:876	A power of %d is even, so these are odd; they are 2 apart: consecutive odd numbers
+help	wraps	624	sci_gcse_alg.inc:972	No common factor, no difference of two squares, no two numbers that fit
+help	wraps	575	sci_gcse_alg.inc:1247	Choose for me|Factorise|Quadratic formula|Completing the square
+help	wraps	527	sci_gcse_alg.inc:1619	Number line: %s circle at %s, %s circle at %s, a line between
+help	wraps	556	sci_gcse_alg.inc:2182	(choose)|Geometric|Arithmetic (linear)|Fibonacci: add last two
+help	wraps	540	sci_gcse_alg.inc:2366	x%s and x%s are both %s to %d d.p., and so are all after them
+help	wraps	1101	sci_gcse_alg.inc:2512	Area: rectangle|Area: triangle|Area: trapezium|Perimeter: rectangle|Perimeter: all sides|Volume: cuboid|Right angle: a, b, hyp
+help	wraps	793	sci_gcse_alg.inc:2609	Add up to|Have the mean|Are equal|1st is more than 2nd by|Multiply to|1st is ... times 2nd
+help	wraps	1296	sci_gcse_alg.inc:2682	(choose)|Consecutive|Consecutive even|Consecutive odd|A gap apart|Consecutive triangular|Any two even|Any two odd|One even, one odd|In n already
+help	wraps	525	sci_gcse_alg.inc:2839	A square is 0 or more, so this is at least %s: always positive
+help	wraps	557	sci_gcse_alg.inc:2971	(none)|Parallel to it|At right angles to it|Another, compare them
+help	wraps	705	sci_gcse_alg.inc:3253	For y=x\x042\x02+bx+c. If it starts with another number, type the y-axis crossing too
+help	wraps	548	sci_gcse_alg.inc:3511	Draw a tangent at the point: a ruler that just touches the curve
+help	wraps	571	sci_gcse_alg.inc:3519	Your tangent gives a value near this: mark schemes accept a range
+help	wraps	831	sci_gcse_alg.inc:3701	expand and simplify multiply out brackets bracket double triple three product cubic show that
+help	wraps	1047	sci_gcse_alg.inc:3702	Two brackets first, then the answer times the third.|Show that it is: type the printed answer, and the last line says so.
+help	wraps	824	sci_gcse_alg.inc:3703	factorise factorize fully common factor brackets difference of two squares quadratic letters
+help	wraps	563	sci_gcse_alg.inc:3704	Fully: take out every common factor first.|a\xe5\xc2-b\xe5\xc2=(a-b)(a+b).
+help	wraps	1120	sci_gcse_alg.inc:3705	algebraic fraction fractions simplify simplest form single fraction write as add subtract divide show that common denominator
+help	wraps	730	sci_gcse_alg.inc:3706	Factorise the top and the bottom, then cancel.|To add: the same denominator first.
+help	wraps	600	sci_gcse_alg.inc:3707	make the subject of the formula rearrange change formula in terms of
+help	wraps	684	sci_gcse_alg.inc:3708	When the letter comes twice: get both on one side, then take it out as a factor.
+help	wraps	1096	sci_gcse_alg.inc:3709	solve equation quadratic factorising factorise formula completing the square decimal places x= unknown both sides fraction
+help	wraps	1035	sci_gcse_alg.inc:3710	Accuracy sets decimal places: Give your answers to 2 decimal places.|Positive drops an answer that can't be a length.
+help	wraps	1167	sci_gcse_alg.inc:3711	simultaneous equations two equations linear quadratic circle line intersect meet cross elimination substitution solve algebraically
+help	wraps	862	sci_gcse_alg.inc:3712	Letters other than x and y are fine.|Both true at x: when the question says two graphs meet at x=5.
+help	wraps	1139	sci_gcse_alg.inc:3713	inequality inequalities number line integer integers whole numbers satisfy satisfies greatest least set of values both solve show
+help	wraps	988	sci_gcse_alg.inc:3714	TOOLS in a row has < \x10 > \x12.|TOOLS > Graph draws the number line.|\xa9 or \xb9 by a negative number turns the sign round.
+help	wraps	871	sci_gcse_alg.inc:3715	region shade shaded inequalities inequality graph satisfy satisfies label r lines grid dashed solid
+help	wraps	575	sci_gcse_alg.inc:3716	R is where every inequality is true.|< and > dashed, \x10 and \x12 solid.
+help	wraps	863	sci_gcse_alg.inc:3717	identity equivalent find a and b values of constants integers written in the form always true equal
+help	wraps	733	sci_gcse_alg.inc:3718	Multiply both sides out. The numbers in front of x\xe5\xc2, x and on their own must match.
+help	wraps	1784	sci_gcse_alg.inc:3721	area perimeter rectangle triangle square trapezium cuboid volume l-shape sides lengths centimetres expression in terms of x show that form equation find x work out greater than pythagoras right-angled
+help	wraps	1268	sci_gcse_alg.inc:3722	An L-shape is two rectangles that add up to the area.|A shape cut out: 1st is more by the area left.|A length can't be negative: that x is dropped.
+help	wraps	1495	sci_gcse_alg.inc:3723	counters sweets ages age years old money cost total altogether in total each twice as many more than less than mean form equation ratio 1:n 1:p work out value p number has
+help	wraps	827	sci_gcse_alg.inc:3724	Call one of them x and write the others with x: see Words to Algebra.|No value: the total with x.
+help	wraps	1457	sci_gcse_alg.inc:3725	prove proof algebraically consecutive integers even odd multiple square number always difference sum product triangular numbers whole number counterexample show
+help	wraps	1015	sci_gcse_alg.inc:3726	a is the 1st number, b the 2nd, c the 3rd. The sum of the squares of two numbers is a\xe5\xc2+b\xe5\xc2.|6 apart: A gap apart, 6.
+help	wraps	1270	sci_gcse_alg.inc:3727	words expression in terms of x write an expression more than less than twice half shared per hour minute ratio consecutive even odd algebra form
+help	wraps	781	sci_gcse_alg.inc:3730	function functions f(x) g(x) fg gf fg(x) gf(x) composite inverse f-1 f\xe5\xcc\xe5\xc1 solve show that
+help	wraps	819	sci_gcse_alg.inc:3731	fg(x) is g first, then f.|Type what the question prints: fg(6), gf(x), f\xe5\xcc\xe5\xc1(4), or an equation.
+help	wraps	1053	sci_gcse_alg.inc:3732	nth term sequence quadratic linear arithmetic geometric fibonacci next term rule expression term of pattern triangular
+help	wraps	619	sci_gcse_alg.inc:3733	Quadratic: half of the second difference is the number in front of n\xe5\xc2.
+help	wraps	1067	sci_gcse_alg.inc:3734	sequence terms consecutive arithmetic geometric fibonacci type letters x y a b progression common ratio difference find
+help	wraps	733	sci_gcse_alg.inc:3735	Geometric: next\xb9this is always the same. Arithmetic: next-this is always the same.
+help	wraps	1323	sci_gcse_alg.inc:3736	iteration iterative formula starting with x1 x0 x2 x3 u1 u2 next value term-to-term rule recurrence estimate solution decimal places bounce each year
+help	wraps	723	sci_gcse_alg.inc:3737	Type the rule with x for the value before.|The first value is x\xe5\xd1, as GCSE writes it.
+help	wraps	946	sci_gcse_alg.inc:3738	show solution between root change of sign rearranged rearrange arranged give form iteration equation has a
+help	wraps	558	sci_gcse_alg.inc:3739	Two numbers with values of different signs: say change of sign.
+help	wraps	968	sci_gcse_alg.inc:3740	triangular square cube prime fibonacci numbers sequence special pattern term-to-term position-to-term list
+help	wraps	1354	sci_gcse_alg.inc:3743	straight line equation gradient y=mx+c intercept parallel perpendicular right angles passes through points greater gradient midpoint length coordinates
+help	wraps	917	sci_gcse_alg.inc:3744	Two points: both in one row, (1,3),(4,9).|Parallel: equal gradients. At right angles: they multiply to -1.
+help	wraps	760	sci_gcse_alg.inc:3745	circle tangent equation radius centre origin x\xe5\xc2+y\xe5\xc2 point on crosses axis gradient at
+help	wraps	1553	sci_gcse_alg.inc:3747	quadratic graph curve turning point completing the square minimum maximum roots crosses axis intercept line of symmetry sketch parabola estimate solutions draw suitable line
+help	wraps	939	sci_gcse_alg.inc:3748	From a sketch: where it crosses the axes is enough.|Solve with the graph: an equation, and the line to draw.
+help	wraps	1660	sci_gcse_alg.inc:3749	transformation transform graph reflect reflected reflection translate translated translation vector y=f(x) f(-x) -f(x) f(x)+a f(x+a) sketch describe new equation x-axis y-axis point moves
+help	wraps	763	sci_gcse_alg.inc:3750	f(x+3) goes 3 to the LEFT.|Write the vector as a column, 3 over 4, with no fraction line.
+help	wraps	1600	sci_gcse_alg.inc:3751	estimate gradient of the graph at time tangent curve area under strips trapezium trapeziums speed acceleration distance velocity average rate of change underestimate overestimate
+help	wraps	1010	sci_gcse_alg.inc:3752	Speed is the gradient of distance and time. Acceleration is the gradient, and distance the area, of speed and time.
+help	wraps	1306	sci_gcse_alg.inc:3753	passes through point points find value of k a b c p r w exponential graph sketch y=ab\x04x\x02 k\x04x\x02 x\xe5\xc2+c equation form constants lies on check substitute
+help	wraps	675	sci_gcse_alg.inc:3754	A point can have a letter: (2,p).|Letters found are used for the points after.
+help	wraps	1094	sci_gcse_alg.inc:3755	graph shapes recognise which match sketch cubic reciprocal exponential quadratic linear parabola sin cos tan circle type of
+help	wraps	1545	sci_gcse_alg.inc:3756	represent represents meaning interpret what does mean gradient intercept distance-time velocity-time speed-time graph constant k roots straight line cost fixed charge read
+help	wraps	1238	sci_gcse_alg.inc:3757	inequality signs number line open closed filled circle diagram represented at least at most integer greatest less than more than dashed solid
 help	wraps	611	sci_gcse_geo.inc:635	Q0:H=D*t(T)|The angle is between the diagonal of the base and the line
 help	wraps	593	sci_gcse_geo.inc:662	More sides: the exterior angle is smaller, the interior angle greater
 help	wraps	960	sci_gcse_geo.inc:669	In a triangle|On a straight line|In a quadrilateral|Around a point|In a pentagon|In a hexagon|Co-interior|Equal
@@ -1921,8 +1923,8 @@ message	wraps	241	sci.c:1708	The power is a whole number
 message	wraps	130	sci.c:1708	RIGHT leaves it
 message	wraps	163	sci.c:1787	Can't use this here
 message	wraps	243	sci.c:1787	Only + -  \xb9, powers and roots
-message	wraps	144	sci.c:1796 sci_gcse_alg.inc:1280 sci_gcse_alg.inc:2139 +4	Too many letters
-message	wraps	131	sci.c:1796 sci_gcse_alg.inc:875 sci_gcse_alg.inc:2070	No letters here
+message	wraps	144	sci.c:1796 sci_gcse_alg.inc:1378 sci_gcse_alg.inc:2320 +4	Too many letters
+message	wraps	131	sci.c:1796 sci_gcse_alg.inc:968 sci_gcse_alg.inc:2238	No letters here
 message	wraps	80	sci.c:1796	At most 5
 message	wraps	150	sci.c:1796	Type the numbers
 message	wraps	114	sci.c:1826 sci.c:1844 sci_chem.c:299 +2	Not a formula
@@ -1959,7 +1961,6 @@ message	wraps	152	x_formula.c:3556 x_formula.c:3564 x_formula.c:4129 +1	Check th
 message	wraps	158	x_formula.c:3558	No n in the \xe5Q term
 message	wraps	168	x_formula.c:3558	Type n with ALPHA 8
 message	wraps	194	x_formula.c:3560	n from: a whole number
-message	wraps	121	x_formula.c:3565	Not geometric
 message	wraps	254	x_formula.c:3565	term(n+1)/term(n) has n in it
 message	wraps	147	x_freebody.c:1830 x_freebody.c:2308	Add a point first
 message	wraps	123	x_freebody.c:1871	Not that point
@@ -2462,7 +2463,7 @@ row	250	171	cas_cmd.c:1076 cas_cmd.c:1581	Reflection (y-axis)
 row	250	95	cas_cmd.c:1076 cas_cmd.c:1076 cas_cmd.c:1581	Same Curve
 row	250	148	cas_cmd.c:1076	Several, in Order
 row	250	111	cas_cmd.c:1116	%sd is Prime
-row	250	184	cas_cmd.c:1126 sci_gcse_alg.inc:879	It does not factorise
+row	250	184	cas_cmd.c:1126 sci_gcse_alg.inc:972	It does not factorise
 row	250	529	cas_cmd.c:1137	One inequality at a time here.\nBoth: GCSE Maths > Inequality
 row	250	215	cas_cmd.c:1137	One inequality at a time:
 row	250	215	cas_cmd.c:1137	keep where both are true
@@ -2537,7 +2538,7 @@ row	250	256	cas_cmd.c:1730	factorthm(polynomial, value)
 row	250	105	cas_cmd.c:1741	Not a Factor
 row	250	228	cas_cmd.c:1746	induct(term in r, sum to n)
 row	250	433	cas_cmd.c:1752	The term needs a letter (r) and the formula one (n)
-row	250	60	cas_cmd.c:1755 sci_gcse_alg.inc:2658	Proved
+row	250	60	cas_cmd.c:1755 sci_gcse_alg.inc:2846	Proved
 row	250	89	cas_cmd.c:1755	Step Fails
 row	250	115	cas_cmd.c:1755	False for n=1
 row	250	411	cas_cmd.c:1764	dy/dx=0 cannot be solved exactly on this curve
@@ -2709,8 +2710,8 @@ row	250	279	cas_series.c:384	No sin, cos or tan of x to replace
 row	250	238	cas_tools.c:253	Rectangles, %s heights: %s
 row	250	349	cas_tools.c:994	: 0 on the bottom, the tangent is upright
 row	250	88	cas_tools.c:1011	the origin
-row	250	58	cas_tools.c:1011 sci_gcse_alg.inc:3162 x_eqx.c:140 +3	x-axis
-row	250	58	cas_tools.c:1011 sci_gcse_alg.inc:3161 x_eqx.c:616	y-axis
+row	250	58	cas_tools.c:1011 sci_gcse_alg.inc:3361 x_eqx.c:140 +3	x-axis
+row	250	58	cas_tools.c:1011 sci_gcse_alg.inc:3360 x_eqx.c:616	y-axis
 row	250	256	cas_tools.c:1025 x_solve.c:2180	That point is not on the curve
 row	250	304	cas_tools.c:1038	Can't solve the curve there exactly
 row	250	326	cas_tools.c:1039	The curve never has this y\n(no real x)
@@ -2790,46 +2791,46 @@ row	250	402	cas_tools.c:3997	\x060 = \x061 (negative root: \x060 \x10 0 for %s \
 row	250	460	cas_tools.c:3998	\x060 = \x061: both roots (\x060 changes sign for %s \x10 T \x10 %s)
 row	250	519	cas_tools.c:4081	Tried sin\xe5\xc2+cos\xe5\xc2=1; x and y must be a+b cos t and c+d sin t
 row	250	290	cas_tools.c:4127	Powers %d and %d: both are T^%d
-row	250	437	cas_tools.c:4239	Not settled yet: more steps go to \x060 = %s (3 d.p.)
-row	250	157	cas_tools.c:4262	: root in %s\x10x\x10%s
-row	250	179	cas_tools.c:4687	Take the imag. part:
-row	250	163	cas_tools.c:4687	Take the real part:
-row	250	114	cas_tools.c:4981	Sum of roots:
-row	250	114	cas_tools.c:4981	Sum of pairs:
-row	250	130	cas_tools.c:4981	Sum of triples:
-row	250	151	cas_tools.c:4981	Product of roots:
-row	250	157	cas_tools.c:5043	Binomial (1+u)^n=
-row	250	124	cas_tools.c:5043	Series of e^u=
-row	250	136	cas_tools.c:5043	Series of sin u=
-row	250	138	cas_tools.c:5043	Series of cos u=
-row	250	157	cas_tools.c:5043	Series of tan\xe5\xc1 u=
-row	250	146	cas_tools.c:5044	Series of sinh u=
-row	250	148	cas_tools.c:5044	Series of cosh u=
-row	250	159	cas_tools.c:5044	Series of ln(1+u)=
-row	250	177	cas_tools.c:5674	1+sinh\xe5\xc2u=cosh\xe5\xc2u:
-row	250	177	cas_tools.c:5674	cosh\xe5\xc2u-1=sinh\xe5\xc2u:
-row	250	157	cas_tools.c:5674	1-sin\xe5\xc2u=cos\xe5\xc2u:
-row	250	157	cas_tools.c:5674	1-cos\xe5\xc2u=sin\xe5\xc2u:
-row	250	158	cas_tools.c:5691	1+tan\xe5\xc2u=sec\xe5\xc2u:
-row	250	68	cas_tools.c:5970 cas_tools.c:5975	Let %s=
-row	250	162	cas_tools.c:6011	Put in %s and d%s:
-row	250	160	cas_tools.c:6054	Integral in %s, of:
-row	250	145	cas_tools.c:6056	Lower limit: %s=
-row	250	145	cas_tools.c:6057	Upper limit: %s=
-row	250	175	cas_tools.c:6097	(%s is not put back)
-row	250	98	cas_tools.c:6101	Back in %s:
-row	250	246	cas_tools.c:6374 x_eqx.c:3083	Solve with Y for %s, x for %s
-row	250	113	cas_tools.c:6398 x_eqx.c:264 x_eqx.c:266 +1	Proportional
-row	250	202	cas_tools.c:6398 x_eqx.c:266	Inversely proportional
-row	250	87	cas_tools.c:6515	Put in %s:
-row	250	340	cas_tools.c:6520	Chain rule: d%s/dT=d%s/d%s \xa9 d%s/dT
-row	250	90	cas_tools.c:6530	Put in %s=
-row	250	417	cas_tools.c:6552	intsub(f, U=g(x) or x=g(U)[, from, to][, k sin(U)])
-row	250	228	cas_tools.c:6553	intparts(f[, u][, from, to])
-row	250	487	cas_tools.c:6554	intform(f, from, to[, K ln(A)]) or intform(value, A+B\x86(2))
-row	250	265	cas_tools.c:6555	meanval(f, from, to[, printed])
-row	250	254	cas_tools.c:6556	rmsval(f, from, to[, printed])
-row	250	466	cas_tools.c:6558	detank(volume, flow in, flow out, solute in[, printed])
+row	250	437	cas_tools.c:4245	Not settled yet: more steps go to \x060 = %s (3 d.p.)
+row	250	157	cas_tools.c:4268	: root in %s\x10x\x10%s
+row	250	179	cas_tools.c:4693	Take the imag. part:
+row	250	163	cas_tools.c:4693	Take the real part:
+row	250	114	cas_tools.c:4987	Sum of roots:
+row	250	114	cas_tools.c:4987	Sum of pairs:
+row	250	130	cas_tools.c:4987	Sum of triples:
+row	250	151	cas_tools.c:4987	Product of roots:
+row	250	157	cas_tools.c:5049	Binomial (1+u)^n=
+row	250	124	cas_tools.c:5049	Series of e^u=
+row	250	136	cas_tools.c:5049	Series of sin u=
+row	250	138	cas_tools.c:5049	Series of cos u=
+row	250	157	cas_tools.c:5049	Series of tan\xe5\xc1 u=
+row	250	146	cas_tools.c:5050	Series of sinh u=
+row	250	148	cas_tools.c:5050	Series of cosh u=
+row	250	159	cas_tools.c:5050	Series of ln(1+u)=
+row	250	177	cas_tools.c:5680	1+sinh\xe5\xc2u=cosh\xe5\xc2u:
+row	250	177	cas_tools.c:5680	cosh\xe5\xc2u-1=sinh\xe5\xc2u:
+row	250	157	cas_tools.c:5680	1-sin\xe5\xc2u=cos\xe5\xc2u:
+row	250	157	cas_tools.c:5680	1-cos\xe5\xc2u=sin\xe5\xc2u:
+row	250	158	cas_tools.c:5697	1+tan\xe5\xc2u=sec\xe5\xc2u:
+row	250	68	cas_tools.c:5976 cas_tools.c:5981	Let %s=
+row	250	162	cas_tools.c:6017	Put in %s and d%s:
+row	250	160	cas_tools.c:6060	Integral in %s, of:
+row	250	145	cas_tools.c:6062	Lower limit: %s=
+row	250	145	cas_tools.c:6063	Upper limit: %s=
+row	250	175	cas_tools.c:6103	(%s is not put back)
+row	250	98	cas_tools.c:6107	Back in %s:
+row	250	246	cas_tools.c:6380 x_eqx.c:3083	Solve with Y for %s, x for %s
+row	250	113	cas_tools.c:6404 x_eqx.c:264 x_eqx.c:266 +1	Proportional
+row	250	202	cas_tools.c:6404 x_eqx.c:266	Inversely proportional
+row	250	87	cas_tools.c:6521	Put in %s:
+row	250	340	cas_tools.c:6526	Chain rule: d%s/dT=d%s/d%s \xa9 d%s/dT
+row	250	90	cas_tools.c:6536	Put in %s=
+row	250	417	cas_tools.c:6558	intsub(f, U=g(x) or x=g(U)[, from, to][, k sin(U)])
+row	250	228	cas_tools.c:6559	intparts(f[, u][, from, to])
+row	250	487	cas_tools.c:6560	intform(f, from, to[, K ln(A)]) or intform(value, A+B\x86(2))
+row	250	265	cas_tools.c:6561	meanval(f, from, to[, printed])
+row	250	254	cas_tools.c:6562	rmsval(f, from, to[, printed])
+row	250	466	cas_tools.c:6564	detank(volume, flow in, flow out, solute in[, printed])
 row	250	220	cas_trig.c:233	A denominator is 0 there:
 row	250	203	cas_trig.c:233	tan is undefined there:
 row	250	293	cas_trig.c:234	A square root of a negative there:
@@ -3736,7 +3737,7 @@ row	250	230	sci_bio.c:514	n(n-1) is more than N(N-1)
 row	250	165	sci_bio.c:515	Not used: the table
 row	250	161	sci_bio.c:517 sci_bio.c:538 sci_bio.c:543	Index of diversity
 row	250	336	sci_bio.c:520	One number for each species, 2 or more
-row	250	76	sci_bio.c:522 sci_gcse_alg.inc:3037 x_ecalc.inc:303 +44	A number
+row	250	76	sci_bio.c:522 sci_gcse_alg.inc:3236 x_ecalc.inc:303 +44	A number
 row	250	274	sci_bio.c:523	Numbers of organisms are whole
 row	250	308	sci_bio.c:523	For a biomass use the other formula
 row	250	117	sci_bio.c:526 sci_bio.c:851 sci_gcse_stat.inc:1011 +4	They are all 0
@@ -3796,7 +3797,7 @@ row	250	134	sci_bio.c:678 sci_bio.c:680	that %|the rest
 row	250	139	sci_bio.c:679	then this %sf it
 row	250	113	sci_bio.c:680	Of that, keep
 row	250	160	sci_bio.c:681	then this %sf that
-row	250	117	sci_bio.c:683 sci_gcse_alg.inc:1153	The answer is
+row	250	117	sci_bio.c:683 sci_gcse_alg.inc:1248	The answer is
 row	250	292	sci_bio.c:683	a measurement|a number of things
 row	250	239	sci_bio.c:687	Fill in the first percentage
 row	250	150	sci_bio.c:690	Start from 100 %
@@ -3805,7 +3806,7 @@ row	250	208	sci_bio.c:696	The rest: 100-%s=%s %
 row	250	255	sci_bio.c:702	Fill in the second percentage
 row	250	420	sci_bio.c:703	The second %ds of the first part, not of the rest
 row	250	231	sci_bio.c:705	Fill in the starting amount
-row	250	61	sci_bio.c:708 sci_bio.c:709 sci_gcse_alg.inc:1861	Answer
+row	250	61	sci_bio.c:708 sci_bio.c:709 sci_gcse_alg.inc:2023	Answer
 row	250	126	sci_bio.c:714 sci_bio.c:714	CO\xe5\xd2 given out
 row	250	151	sci_bio.c:714	(volume or moles)
 row	250	106	sci_bio.c:715 sci_bio.c:715	O\xe5\xd2 taken in
@@ -4022,7 +4023,7 @@ row	250	116	sci_bio.c:1202	Time between
 row	250	184	sci_bio.c:1203	Growth rate constant
 row	250	62	sci_bio.c:1214 sci_chem.c:639 sci_chem.c:640 +9	Number
 row	250	111	sci_bio.c:1215	log\xe5\xd1\xe5\xd0 of it
-row	250	134	sci_bio.c:1216 sci_gcse_alg.inc:2023 sci_gcse_alg.inc:2056 +1	Another number
+row	250	134	sci_bio.c:1216 sci_gcse_alg.inc:2185 sci_gcse_alg.inc:2224 +1	Another number
 row	250	132	sci_bio.c:1217	log\xe5\xd1\xe5\xd0 of that
 row	250	116	sci_bio.c:1218	First/second
 row	250	155	sci_bio.c:1219	First, %sf second
@@ -4162,7 +4163,7 @@ row	250	49	sci_bio.c:1588 sci_gcse_num.inc:200	Whole
 row	250	98	sci_bio.c:1589 sci_bio.c:1858 sci_gcse_num.inc:133 +7	Percentage
 row	250	124	sci_bio.c:1594	Original value
 row	250	83	sci_bio.c:1595	New value
-row	250	60	sci_bio.c:1596 sci_gcse_alg.inc:3168	Change
+row	250	60	sci_bio.c:1596 sci_gcse_alg.inc:3367	Change
 row	250	162	sci_bio.c:1597 sci_bio.c:1602	Percentage change
 row	250	192	sci_bio.c:1602	A fall is 100 %st most
 row	250	253	sci_bio.c:1605	Negative: a decrease of %s %
@@ -4653,12 +4654,12 @@ row	250	181	sci_chem.c:1007 sci_chem.c:1018 sci_chem.c:1036 +1	Activation energy
 row	250	126	sci_chem.c:1015	Temperature 1
 row	250	126	sci_chem.c:1017	Temperature 2
 row	250	300	sci_chem.c:1024	The two temperatures are the same
-row	250	106	sci_chem.c:1029 sci_gcse_alg.inc:3271	The graph is
+row	250	106	sci_chem.c:1029 sci_gcse_alg.inc:3470	The graph is
 row	250	314	sci_chem.c:1029	ln k against 1/T|Use two points of it
 row	250	149	sci_chem.c:1030	Gradient (- sign)
 row	250	122	sci_chem.c:1031	1/T at point 1
 row	250	122	sci_chem.c:1033	1/T at point 2
-row	250	77	sci_chem.c:1035 sci_chem.c:1075 sci_gcse_alg.inc:2820 +2	Gradient
+row	250	77	sci_chem.c:1035 sci_chem.c:1075 sci_gcse_alg.inc:3008 +2	Gradient
 row	250	137	sci_chem.c:1037	Intercept (ln A)
 row	250	146	sci_chem.c:1045	Second column is
 row	250	233	sci_chem.c:1057	T and k must be more than 0
@@ -4673,7 +4674,7 @@ row	250	131	sci_chem.c:1093	Time at point 1
 row	250	138	sci_chem.c:1094	Value at point 1
 row	250	131	sci_chem.c:1095	Time at point 2
 row	250	138	sci_chem.c:1096	Value at point 2
-row	250	172	sci_chem.c:1097 sci_gcse_alg.inc:2965	Gradient of tangent
+row	250	172	sci_chem.c:1097 sci_gcse_alg.inc:3153	Gradient of tangent
 row	250	230	sci_chem.c:1103	The two times are the same
 row	250	153	sci_chem.c:1104	Clear Rate ([DEL])
 row	250	312	sci_chem.c:1104	It is worked out from the two points
@@ -4963,782 +4964,797 @@ row	250	138	sci_chem.c:1886	Acids and Bases
 row	250	134	sci_chem.c:1886	Redox and Cells
 row	250	88	sci_chem.c:1889	Chemistry
 row	250	95	sci_gcse.c:23	GCSE Maths
-row	250	332	sci_gcse_alg.inc:330	Check how it is typed: brackets, signs
-row	250	327	sci_gcse_alg.inc:342	needs an = sign (SHIFT, then the ( key)
-row	250	162	sci_gcse_alg.inc:385	the last line below
-row	250	95	sci_gcse_alg.inc:399 x_formula.c:3649	%s exactly
-row	250	349	sci_gcse_alg.inc:474 sci_gcse_alg.inc:499	A square is never negative: no solutions
-row	250	518	sci_gcse_alg.inc:480	It does not factorise: b\x042\x02-4ac=%s is not a square number
-row	250	169	sci_gcse_alg.inc:496 sci_gcse_alg.inc:571	Divide by %s: %s=0
-row	250	526	sci_gcse_alg.inc:505	Formula: %s=\x01-b\xe5\xbe\x03b\x042\x02-4ac\x02\x022a\x02 with a=%s, b=%s, c=%s
-row	250	232	sci_gcse_alg.inc:527 sci_gcse_alg.inc:1018 sci_gcse_alg.inc:1025 +2	Multiply both sides by %s:
-row	250	441	sci_gcse_alg.inc:532	Both sides are the same: true for every value of %s
-row	250	171	sci_gcse_alg.inc:536 sci_gcse_alg.inc:594 sci_gcse_alg.inc:609 +3	Can't solve this one
-row	250	314	sci_gcse_alg.inc:536	Change the Subject may rearrange it
-row	250	242	sci_gcse_alg.inc:538	Tried values close in on %s:
-row	250	275	sci_gcse_alg.inc:542	%s is left: no value of %s works
-row	250	176	sci_gcse_alg.inc:543 sci_gcse_alg.inc:1125	More than one letter
-row	250	485	sci_gcse_alg.inc:543	Two letters need two equations. Or: Change the Subject
-row	250	395	sci_gcse_alg.inc:579	An even power is never negative: no solutions
-row	250	348	sci_gcse_alg.inc:594	A root in front of x, and too high a power
-row	250	212	sci_gcse_alg.inc:610	By trying values: %s=%s
-row	250	391	sci_gcse_alg.inc:619	%s=%s makes a denominator 0: not a solution
-row	250	216	sci_gcse_alg.inc:620 sci_gcse_alg.inc:1095	The answer did not check
-row	250	118	sci_gcse_alg.inc:634 sci_gcse_alg.inc:1154 sci_gcse_alg.inc:2329 +4	Then work out
-row	250	114	sci_gcse_alg.inc:761	Together: %s
-row	250	132	sci_gcse_alg.inc:767	Printed answer
-row	250	92	sci_gcse_alg.inc:771 sci_gcse_alg.inc:2464	As printed
-row	250	147	sci_gcse_alg.inc:772 sci_gcse_alg.inc:2464	=%s, as required
-row	250	127	sci_gcse_alg.inc:776	Show that it is
-row	250	105	sci_gcse_alg.inc:776 sci_gcse_alg.inc:2329 sci_gcse_alg.inc:2422	(if printed)
-row	250	176	sci_gcse_alg.inc:782 sci_gcse_alg.inc:869 sci_gcse_alg.inc:912 +2	Type the expression
-row	250	167	sci_gcse_alg.inc:785 sci_gcse_alg.inc:874 sci_gcse_alg.inc:916	That is an equation
-row	250	338	sci_gcse_alg.inc:785	Type one side, or use Solve an Equation
-row	250	152	sci_gcse_alg.inc:788 sci_gcse_alg.inc:2576 sci_gcse_alg.inc:2584	Can't expand this
-row	250	208	sci_gcse_alg.inc:788	Try Algebraic Fractions
-row	250	83	sci_gcse_alg.inc:789	Expanded
-row	250	97	sci_gcse_alg.inc:805 sci_gcse_alg.inc:880 sci_gcse_alg.inc:979	Factorised
-row	250	370	sci_gcse_alg.inc:832	Difference of two squares: %s\x042\x02-%s\x042\x02
-row	250	107	sci_gcse_alg.inc:839	%sd%s=%sd
-row	250	547	sci_gcse_alg.inc:840	Two numbers that multiply to %sd and add to %sd: %sd and %sd
-row	250	319	sci_gcse_alg.inc:850	Group the terms that share a bracket
-row	250	190	sci_gcse_alg.inc:863	Common factor %s: %s
-row	250	273	sci_gcse_alg.inc:874	Solve an Equation factorises it
-row	250	344	sci_gcse_alg.inc:875	A number's factors: HCF and LCM, Primes
-row	250	175	sci_gcse_alg.inc:878	Can't factorise this
-row	250	276	sci_gcse_alg.inc:878	Only powers with whole numbers
-row	250	187	sci_gcse_alg.inc:916 sci_gcse_alg.inc:1280	Use Solve an Equation
-row	250	487	sci_gcse_alg.inc:928	Dividing by a fraction: turn it upside down and multiply
-row	250	293	sci_gcse_alg.inc:931	Factorise the top and the bottom:
-row	250	93	sci_gcse_alg.inc:934	Cancel %s:
-row	250	213	sci_gcse_alg.inc:949	Common denominator: %s
-row	250	212	sci_gcse_alg.inc:954 sci_gcse_alg.inc:969	Can't do these fractions
-row	250	71	sci_gcse_alg.inc:967	The top:
-row	250	110	sci_gcse_alg.inc:978	One fraction
-row	250	204	sci_gcse_alg.inc:1002	That letter is not there
-row	250	259	sci_gcse_alg.inc:1002	Choose a letter of the formula
-row	250	188	sci_gcse_alg.inc:1009	Add %s to both sides:
-row	250	255	sci_gcse_alg.inc:1009	Subtract %s from both sides:
-row	250	215	sci_gcse_alg.inc:1026 sci_gcse_alg.inc:1074	Divide both sides by %s:
-row	250	177	sci_gcse_alg.inc:1032 sci_gcse_alg.inc:1042 sci_gcse_alg.inc:1059 +3	Can't rearrange this
-row	250	202	sci_gcse_alg.inc:1032	The letter is in a power
-row	250	254	sci_gcse_alg.inc:1033	Turn both sides upside down:
-row	250	145	sci_gcse_alg.inc:1034	Cube both sides:
-row	250	294	sci_gcse_alg.inc:1034	Raise both sides to the power %d:
-row	250	229	sci_gcse_alg.inc:1036	Square root of both sides:
-row	250	210	sci_gcse_alg.inc:1036	Cube root of both sides:
-row	250	340	sci_gcse_alg.inc:1036	Take the root, power %d, of both sides:
-row	250	348	sci_gcse_alg.inc:1059	The letter is under a root and outside it
-row	250	230	sci_gcse_alg.inc:1061	Multiply out the brackets:
-row	250	168	sci_gcse_alg.inc:1062	That letter cancels
-row	250	190	sci_gcse_alg.inc:1062	Choose another letter
-row	250	380	sci_gcse_alg.inc:1063	The letter is there squared and not squared
-row	250	323	sci_gcse_alg.inc:1071	%s on one side, the rest on the other:
-row	250	208	sci_gcse_alg.inc:1073	Take %s out as a factor:
-row	250	223	sci_gcse_alg.inc:1096	Not checked with numbers
-row	250	142	sci_gcse_alg.inc:1100	(with its = sign)
-row	250	148	sci_gcse_alg.inc:1100 sci_gcse_alg.inc:1104 sci_gcse_alg.inc:1107	Make the subject
-row	250	84	sci_gcse_alg.inc:1100	(a letter)
-row	250	145	sci_gcse_alg.inc:1103	Type the formula
-row	250	293	sci_gcse_alg.inc:1103	Which letter is to be the subject?
-row	250	101	sci_gcse_alg.inc:1106	The formula
-row	250	143	sci_gcse_alg.inc:1107	needs one letter
-row	250	363	sci_gcse_alg.inc:1113	A length, a time or a speed: only the + sign
-row	250	143	sci_gcse_alg.inc:1124 sci_gcse_alg.inc:1470	No letter to find
-row	250	288	sci_gcse_alg.inc:1124	Type the equation with its letter
-row	250	412	sci_gcse_alg.inc:1125	One equation finds one. Or: Change the Subject
-row	250	178	sci_gcse_alg.inc:1135	No positive solution
-row	250	362	sci_gcse_alg.inc:1135	Look at the working, or choose any number
-row	250	336	sci_gcse_alg.inc:1137 sci_gcse_alg.inc:2315	%s=%s can't be: it must be more than 0
-row	250	84	sci_gcse_alg.inc:1147 sci_gcse_alg.inc:1481 sci_gcse_alg.inc:2083 +1	Solutions
-row	250	100	sci_gcse_alg.inc:1147	every value
-row	250	62	sci_gcse_alg.inc:1152	Method
-row	250	267	sci_gcse_alg.inc:1153	Any number|Positive (a length)
-row	250	146	sci_gcse_alg.inc:1154 sci_gcse_alg.inc:2329 sci_gcse_alg.inc:2423 +1	(empty: nothing)
-row	250	156	sci_gcse_alg.inc:1158 sci_gcse_alg.inc:2202 sci_gcse_alg.inc:3331	Type the equation
-row	250	112	sci_gcse_alg.inc:1160 sci_gcse_alg.inc:2204 sci_gcse_alg.inc:3334	The equation
-row	250	157	sci_gcse_alg.inc:1202	No single solution
-row	250	330	sci_gcse_alg.inc:1202	The two lines are parallel, or the same
-row	250	77	sci_gcse_alg.inc:1222	Add them
-row	250	123	sci_gcse_alg.inc:1222	Subtract them
-row	250	191	sci_gcse_alg.inc:1228	Put it into %s: %s=%s
-row	250	94	sci_gcse_alg.inc:1249 sci_gcse_alg.inc:1254 sci_gcse_alg.inc:1255	Equation 1
-row	250	94	sci_gcse_alg.inc:1249 sci_gcse_alg.inc:1255 sci_gcse_alg.inc:1255	Equation 2
-row	250	118	sci_gcse_alg.inc:1249 sci_gcse_alg.inc:1259	Both true at x
-row	250	192	sci_gcse_alg.inc:1249	(if the question says)
-row	250	177	sci_gcse_alg.inc:1253 sci_gcse_alg.inc:1253	Type both equations
-row	250	194	sci_gcse_alg.inc:1262	Can't do these at one x
-row	250	169	sci_gcse_alg.inc:1262	Type both as y=...
-row	250	216	sci_gcse_alg.inc:1266	The y is the same: %s=%s
-row	250	202	sci_gcse_alg.inc:1270	Solve them without an x
-row	250	130	sci_gcse_alg.inc:1280	Only one letter
-row	250	269	sci_gcse_alg.inc:1280	Two equations find two letters
-row	250	217	sci_gcse_alg.inc:1284	A letter in a denominator
-row	250	177	sci_gcse_alg.inc:1284	Multiply it out first
-row	250	149	sci_gcse_alg.inc:1285 sci_gcse_alg.inc:1291 sci_gcse_alg.inc:1308 +3	Can't solve these
-row	250	302	sci_gcse_alg.inc:1285	Only lines and curves with squares
-row	250	222	sci_gcse_alg.inc:1308	One of them must be a line
-row	250	158	sci_gcse_alg.inc:1311	From (%d): %s=%s
-row	250	173	sci_gcse_alg.inc:1313	Put it into (%d): %s
-row	250	293	sci_gcse_alg.inc:1316	The line and the curve do not meet
-row	250	103	sci_gcse_alg.inc:1323	%s solution
-row	250	74	sci_gcse_alg.inc:1323 sci_gcse_alg.inc:1484	Solution
-row	250	78	sci_gcse_alg.inc:1344	every %s
-row	250	259	sci_gcse_alg.inc:1384	The letter is in a denominator
-row	250	293	sci_gcse_alg.inc:1393	One letter, and at most its square
-row	250	367	sci_gcse_alg.inc:1406	Divide by %s: a minus turns the sign round
-row	250	167	sci_gcse_alg.inc:1415	First where it is 0:
-row	250	375	sci_gcse_alg.inc:1418	The curve never meets 0: it is always above
-row	250	412	sci_gcse_alg.inc:1428	The curve is a U: above 0 outside the two values
-row	250	415	sci_gcse_alg.inc:1428	The curve is a U: below 0 between the two values
-row	250	93	sci_gcse_alg.inc:1447 sci_gcse_alg.inc:1462 sci_gcse_alg.inc:1466 +1	Inequality
-row	250	158	sci_gcse_alg.inc:1447 sci_gcse_alg.inc:1541	(TOOLS has < \x10 > \x12)
-row	250	116	sci_gcse_alg.inc:1447 sci_gcse_alg.inc:1462 sci_gcse_alg.inc:1466	And a 2nd one
-row	250	150	sci_gcse_alg.inc:1447	(empty: only one)
-row	250	110	sci_gcse_alg.inc:1448	The letter is
-row	250	231	sci_gcse_alg.inc:1448	Any number|A whole number
-row	250	171	sci_gcse_alg.inc:1452	Type the inequality
-row	250	298	sci_gcse_alg.inc:1462 sci_gcse_alg.inc:1569	needs a sign < or >: TOOLS has them
-row	250	100	sci_gcse_alg.inc:1468	Two letters
-row	250	380	sci_gcse_alg.inc:1468	For x and y together: Region of Inequalities
-row	250	125	sci_gcse_alg.inc:1490 sci_gcse_alg.inc:1495 sci_gcse_alg.inc:1504	Whole numbers
-row	250	132	sci_gcse_alg.inc:1490	no first or last
-row	250	204	sci_gcse_alg.inc:1497	%s, %s, %s, ... (down)
-row	250	75	sci_gcse_alg.inc:1505 sci_gcse_num.inc:1925	Smallest
-row	250	77	sci_gcse_alg.inc:1506 x_ecalc.inc:1900 x_ecalc.inc:1902 +4	Greatest
-row	250	416	sci_gcse_alg.inc:1514	Number line: %s circle at %s, an arrow to the %s
-row	250	128	sci_gcse_alg.inc:1541	1st inequality
-row	250	119	sci_gcse_alg.inc:1541 sci_gcse_alg.inc:1541 sci_gcse_alg.inc:2023 +84	(empty: none)
-row	250	189	sci_gcse_alg.inc:1562	Type the inequalities
-row	250	204	sci_gcse_alg.inc:1574 sci_gcse_alg.inc:1578	must be a line in x and y
-row	250	129	sci_gcse_alg.inc:1581	%s: %s line %s
-row	250	237	sci_gcse_alg.inc:1584	through (0, %s) and (%s, 0)
-row	250	237	sci_gcse_alg.inc:1584	through (0, 0) and (%s, %s)
-row	250	212	sci_gcse_alg.inc:1586	upright, through (%s, 0)
-row	250	189	sci_gcse_alg.inc:1586	level, through (0, %s)
-row	250	167	sci_gcse_alg.inc:1588	Keep the side %s it
-row	250	246	sci_gcse_alg.inc:1588	Keep the side to the %s of it
-row	250	72	sci_gcse_alg.inc:1595 sci_gcse_alg.inc:1609	Region R
-row	250	236	sci_gcse_alg.inc:1595	none: no point fits them all
-row	250	356	sci_gcse_alg.inc:1596	The sides to keep have nothing in common
-row	250	125	sci_gcse_alg.inc:1606	Corner %d of R
-row	250	92	sci_gcse_alg.inc:1609	no corners
-row	250	450	sci_gcse_alg.inc:1610	R is where every one is true. TOOLS > Graph draws it
-row	250	81	sci_gcse_alg.inc:1642 sci_gcse_alg.inc:1646	Left side
-row	250	90	sci_gcse_alg.inc:1642 sci_gcse_alg.inc:1646	Right side
-row	250	138	sci_gcse_alg.inc:1645 sci_gcse_alg.inc:1645	Type both sides
-row	250	175	sci_gcse_alg.inc:1648	One side in each row
-row	250	172	sci_gcse_alg.inc:1648	Leave the = sign out
-row	250	174	sci_gcse_alg.inc:1654 sci_gcse_alg.inc:3202	Can't compare these
-row	250	141	sci_gcse_alg.inc:1654	Only powers of x
-row	250	205	sci_gcse_alg.inc:1656	Multiplied out: %s = %s
-row	250	111	sci_gcse_alg.inc:1662 sci_gcse_alg.inc:1677	Always equal
-row	250	139	sci_gcse_alg.inc:1662	yes, an identity
-row	250	320	sci_gcse_alg.inc:1663	x=%d: %s on the left, %s on the right
-row	250	72	sci_gcse_alg.inc:1669 x_basen.c:48	Numbers
-row	250	273	sci_gcse_alg.inc:1677	never, whatever the letters are
-row	250	436	sci_gcse_alg.inc:1688	Two values fit: choose the one the question allows
-row	250	198	sci_gcse_alg.inc:1734	Can't find every letter
-row	250	281	sci_gcse_alg.inc:1734	The lines give too few equations
-row	250	224	sci_gcse_alg.inc:1735	No values make them equal
-row	250	171	sci_gcse_alg.inc:1735	Check the two sides
-row	250	110	sci_gcse_alg.inc:1755	The function
-row	250	160	sci_gcse_alg.inc:1756	Use another letter
-row	250	234	sci_gcse_alg.inc:1756	y is needed for the inverse
-row	250	410	sci_gcse_alg.inc:1757	Inverse of %s: put y=%s and make x the subject
-row	250	243	sci_gcse_alg.inc:1759	The inverse takes the + root
-row	250	153	sci_gcse_alg.inc:1774	x for y: %s(x)=%s
-row	250	166	sci_gcse_alg.inc:1781	Too many functions
-row	250	71	sci_gcse_alg.inc:1794 sci_gcse_alg.inc:1832 x_freebody.c:1819	Too long
-row	250	74	sci_gcse_alg.inc:1806 sci_gcse_alg.inc:1840 sci_gcse_alg.inc:1859 +1	Work out
-row	250	129	sci_gcse_alg.inc:1811	%s(x) is empty
-row	250	192	sci_gcse_alg.inc:1811	Type its formula first
-row	250	123	sci_gcse_alg.inc:1818 sci_gcse_alg.inc:1820 sci_gcse_alg.inc:2223 +1	No value there
-row	250	340	sci_gcse_alg.inc:1818 sci_gcse_alg.inc:1820	It would divide by 0, or root a negative
-row	250	284	sci_gcse_alg.inc:1825	%s first, then put it into %s: %s
-row	250	101	sci_gcse_alg.inc:1825	The inverse
-row	250	141	sci_gcse_alg.inc:1839 sci_gcse_alg.inc:1839	(if there is one)
-row	250	257	sci_gcse_alg.inc:1840	(as printed: fg(6), f(x)=g(x))
-row	250	256	sci_gcse_alg.inc:1845	Work out: as printed, eg fg(x)
-row	250	279	sci_gcse_alg.inc:1847 sci_gcse_alg.inc:2124	Only what comes after the = sign
-row	250	190	sci_gcse_alg.inc:1847	For f(x)=x+3 type x+3
-row	250	154	sci_gcse_alg.inc:1863	Can't do this here
-row	250	127	sci_gcse_alg.inc:1863	Use Inequality
-row	250	100	sci_gcse_alg.inc:1895 sci_gcse_alg.inc:1902	First terms
-row	250	128	sci_gcse_alg.inc:1895 sci_gcse_alg.inc:1905 sci_gcse_alg.inc:1912	Or its nth term
-row	250	128	sci_gcse_alg.inc:1895	(if it is given)
-row	250	149	sci_gcse_alg.inc:1896 sci_gcse_alg.inc:1976 sci_gcse_alg.inc:1980	Find term number
-row	250	99	sci_gcse_alg.inc:1896 sci_gcse_alg.inc:1896 x_eqx.c:820	(empty: no)
-row	250	126	sci_gcse_alg.inc:1896 sci_gcse_alg.inc:1976	Is this a term?
-row	250	163	sci_gcse_alg.inc:1912	needs one letter, n
-row	250	108	sci_gcse_alg.inc:1914 sci_gcse_alg.inc:1969	nth term=%s
-row	250	141	sci_gcse_alg.inc:1918	First five terms
-row	250	147	sci_gcse_alg.inc:1921 sci_gcse_alg.inc:1963 sci_gcse_alg.inc:2039	Not enough terms
-row	250	247	sci_gcse_alg.inc:1921	Type at least 3, with commas
-row	250	176	sci_gcse_alg.inc:1922	Letters in the terms
-row	250	229	sci_gcse_alg.inc:1922	Use Sequence with Letters
-row	250	169	sci_gcse_alg.inc:1931	linear (arithmetic)
-row	250	141	sci_gcse_alg.inc:1933 sci_gcse_alg.inc:1944	Differences: %s
-row	250	481	sci_gcse_alg.inc:1934	So it starts %s; the term before the first is %s-%s=%s
-row	250	371	sci_gcse_alg.inc:1939	Each term is the one before %s: %s\xb9%s=%s
-row	250	207	sci_gcse_alg.inc:1945	Second differences: %s
-row	250	257	sci_gcse_alg.inc:1946	Half of %s is %s: it starts %s
-row	250	367	sci_gcse_alg.inc:1951	Take them away: %s, which has nth term %s
-row	250	131	sci_gcse_alg.inc:1954	Fibonacci type
-row	250	315	sci_gcse_alg.inc:1954	Each term is the two before it added
-row	250	248	sci_gcse_alg.inc:1957	Third differences are all %s
-row	250	114	sci_gcse_alg.inc:1963	No rule found
-row	250	308	sci_gcse_alg.inc:1963	Type at least 4 for a quadratic rule
-row	250	397	sci_gcse_alg.inc:1963	Not linear, quadratic, geometric or Fibonacci
-row	250	73	sci_gcse_alg.inc:1969 sci_gcse_alg.inc:1970 x_formula.c:258 +1	nth term
-row	250	128	sci_gcse_alg.inc:1971	Next two terms
-row	250	403	sci_gcse_alg.inc:1972	These are the triangular numbers: \x01n(n+1)\x022\x02
-row	250	256	sci_gcse_alg.inc:1973	These are the square numbers
-row	250	237	sci_gcse_alg.inc:1974	These are the cube numbers
-row	250	259	sci_gcse_alg.inc:1980	must be a whole number from 1
-row	250	62	sci_gcse_alg.inc:1984	Too far
-row	250	236	sci_gcse_alg.inc:1984	Term numbers up to 70 here
-row	250	127	sci_gcse_alg.inc:1989	n=%sd: %s=%s
-row	250	81	sci_gcse_alg.inc:1991	Term %sd
-row	250	206	sci_gcse_alg.inc:2001	n is a whole number: yes
-row	250	289	sci_gcse_alg.inc:2001	n is not a whole number from 1: no
-row	250	114	sci_gcse_alg.inc:2012	Is %s a term?
-row	250	109	sci_gcse_alg.inc:2013	yes, term %s
-row	250	126	sci_gcse_alg.inc:2021 sci_gcse_alg.inc:2037	Terms in order
-row	250	107	sci_gcse_alg.inc:2022 sci_gcse_alg.inc:2056 sci_gcse_alg.inc:2061	Term number
-row	250	186	sci_gcse_alg.inc:2022	(if one more is given)
-row	250	78	sci_gcse_alg.inc:2022 sci_gcse_alg.inc:2056 sci_gcse_num.inc:2176	Its value
-row	250	82	sci_gcse_alg.inc:2023	Its value 
-row	250	239	sci_gcse_alg.inc:2035	Type the terms with commas
-row	250	247	sci_gcse_alg.inc:2039	Type at least 2, with commas
-row	250	351	sci_gcse_alg.inc:2043	Each term is the two before it added: %s
-row	250	317	sci_gcse_alg.inc:2046	The same difference: %s-%s=%s-%s
-row	250	197	sci_gcse_alg.inc:2049	The same ratio: %s=%s
-row	250	253	sci_gcse_alg.inc:2060	A term's number and its value
-row	250	98	sci_gcse_alg.inc:2060	Fill in both
-row	250	272	sci_gcse_alg.inc:2061	must be a whole number, 1 to 60
-row	250	142	sci_gcse_alg.inc:2063	Term %d: %s=%s
-row	250	230	sci_gcse_alg.inc:2070	Use nth Term of a Sequence
-row	250	145	sci_gcse_alg.inc:2071	Not enough given
-row	250	232	sci_gcse_alg.inc:2071	Two letters need two facts
-row	250	387	sci_gcse_alg.inc:2071	Give a 3rd term, or a term's number and value
-row	250	241	sci_gcse_alg.inc:2076	The two facts are not linear
-row	250	271	sci_gcse_alg.inc:2093	%s=%s makes a term 0: no ratio
-row	250	158	sci_gcse_alg.inc:2096	Terms%s: %s, ...
-row	250	164	sci_gcse_alg.inc:2097	Common difference
-row	250	114	sci_gcse_alg.inc:2097	Common ratio
-row	250	97	sci_gcse_alg.inc:2104 sci_gcse_alg.inc:2122 sci_gcse_alg.inc:2132	First value
-row	250	100	sci_gcse_alg.inc:2104 sci_gcse_alg.inc:2122 sci_gcse_alg.inc:2127	Next value=
-row	250	205	sci_gcse_alg.inc:2104	(x for the value before)
-row	250	101	sci_gcse_alg.inc:2105	The first is
-row	250	84	sci_gcse_alg.inc:2106 sci_gcse_alg.inc:2133	2nd value
-row	250	149	sci_gcse_alg.inc:2106 x_eqx.c:861 x_eqx.c:883	(to find a letter)
-row	250	83	sci_gcse_alg.inc:2106 sci_gcse_alg.inc:2133	3rd value
-row	250	112	sci_gcse_alg.inc:2106	(to find two)
-row	250	139	sci_gcse_alg.inc:2107 sci_gcse_alg.inc:2159 sci_gcse_stat.inc:1042	How many values
-row	250	225	sci_gcse_alg.inc:2107	(empty: until they settle)
-row	250	146	sci_gcse_alg.inc:2108	Until the same to
-row	250	174	sci_gcse_alg.inc:2121	Type the first value
-row	250	273	sci_gcse_alg.inc:2121	Type the rule for the next value
-row	250	189	sci_gcse_alg.inc:2124	x for the value before
-row	250	316	sci_gcse_alg.inc:2127	needs the value before: type x for it
-row	250	286	sci_gcse_alg.inc:2129	Which letter is the value before?
-row	250	309	sci_gcse_alg.inc:2129	Type x for it, the others as they are
-row	250	146	sci_gcse_alg.inc:2132 sci_gcse_alg.inc:2796	must be a number
-row	250	163	sci_gcse_alg.inc:2139	A letter in the rule
-row	250	279	sci_gcse_alg.inc:2139	Fill in the 2nd and the 3rd value
-row	250	261	sci_gcse_alg.inc:2139	Fill in the 2nd value to find it
-row	250	92	sci_gcse_alg.inc:2159	at most 40
-row	250	169	sci_gcse_alg.inc:2166	It has no next value
-row	250	405	sci_gcse_alg.inc:2166	A root of a negative, a division by 0, or too big
-row	250	164	sci_gcse_alg.inc:2183	Answer to %d d.p.
-row	250	99	sci_gcse_alg.inc:2188	They settle
-row	250	488	sci_gcse_alg.inc:2190	x%s has no value: a division by 0, or a root of a negative
-row	250	283	sci_gcse_alg.inc:2191	The values get bigger and bigger
-row	250	276	sci_gcse_alg.inc:2191	The values do not come together
-row	250	108	sci_gcse_alg.inc:2198 sci_gcse_alg.inc:2784	(as printed)
-row	250	71	sci_gcse_alg.inc:2198 sci_gcse_alg.inc:2203 sci_gcse_alg.inc:2209 +2	Between
-row	250	163	sci_gcse_alg.inc:2198 sci_gcse_alg.inc:2198 x_eqx.c:847 +2	(empty: not asked)
-row	250	158	sci_gcse_alg.inc:2198 sci_gcse_alg.inc:2203 sci_gcse_alg.inc:2238	Rearranged to x is
-row	250	171	sci_gcse_alg.inc:2209	needs both numbers
-row	250	127	sci_gcse_alg.inc:2210	What is asked?
-row	250	316	sci_gcse_alg.inc:2210	Two numbers, or the rearranged form
-row	250	251	sci_gcse_alg.inc:2216	needs two different numbers
-row	250	255	sci_gcse_alg.inc:2217	Everything on one side: %s=0
-row	250	282	sci_gcse_alg.inc:2223	The equation has none at one end
-row	250	245	sci_gcse_alg.inc:2228	The curve breaks in between
-row	250	467	sci_gcse_alg.inc:2228	It divides by 0 there: a change of sign proves nothing
-row	250	455	sci_gcse_alg.inc:2230	One is negative and one is positive: a change of sign
-row	250	504	sci_gcse_alg.inc:2231	The curve has no break, so it crosses 0 between %s and %s
-row	250	150	sci_gcse_alg.inc:2232 sci_gcse_alg.inc:2234 sci_gcse_alg.inc:2235	A root in between
-row	250	155	sci_gcse_alg.inc:2234	at the 2nd number
-row	250	153	sci_gcse_alg.inc:2234	at the 1st number
-row	250	379	sci_gcse_alg.inc:2235	Both have the same sign: this shows nothing
-row	250	245	sci_gcse_alg.inc:2235	not shown: no change of sign
-row	250	214	sci_gcse_alg.inc:2238	Only what comes after x=
-row	250	219	sci_gcse_alg.inc:2271	Not a rearrangement of it
-row	250	277	sci_gcse_alg.inc:2271	Check the equation and the form
-row	250	529	sci_gcse_alg.inc:2274	The next value uses the one before: x\xe5\xde\xe5\xdb\xe5\xd1=%s, in Iteration
-row	250	99	sci_gcse_alg.inc:2275	Rearranged
-row	250	139	sci_gcse_alg.inc:2275	yes, line by line
-row	250	118	sci_gcse_alg.inc:2297	Divide by %s:
-row	250	137	sci_gcse_alg.inc:2298	%s, as required
-row	250	184	sci_gcse_alg.inc:2300	The printed equation
-row	250	138	sci_gcse_alg.inc:2300	no, not the same
-row	250	278	sci_gcse_alg.inc:2316	%s=%s can't be: %s would be %s
-row	250	166	sci_gcse_alg.inc:2320	No possible answer
-row	250	279	sci_gcse_alg.inc:2320	Both make a length 0 or negative
-row	250	267	sci_gcse_alg.inc:2320	It makes a length 0 or negative
-row	250	97	sci_gcse_alg.inc:2326 sci_gcse_alg.inc:2336 sci_gcse_alg.inc:2373	Its lengths
-row	250	101	sci_gcse_alg.inc:2327	Its lengths 
-row	250	123	sci_gcse_alg.inc:2327	(with commas)
-row	250	40	sci_gcse_alg.inc:2328 sci_gcse_alg.inc:2421	They
-row	250	485	sci_gcse_alg.inc:2328	Are equal|Add up to|1st is more by|1st is ... times 2nd
-row	250	163	sci_gcse_alg.inc:2329 sci_gcse_alg.inc:2422	(the number given)
-row	250	157	sci_gcse_alg.inc:2329 sci_gcse_alg.inc:2393 sci_gcse_alg.inc:2407 +3	Show the equation
-row	250	269	sci_gcse_alg.inc:2339 sci_gcse_alg.inc:2339	Length and width, with a comma
-row	250	257	sci_gcse_alg.inc:2339	Base and height, with a comma
-row	250	317	sci_gcse_alg.inc:2339	The 2 parallel sides, then the height
-row	250	209	sci_gcse_alg.inc:2340	Every side, with commas
-row	250	215	sci_gcse_alg.inc:2340	Length, width and height
-row	250	337	sci_gcse_alg.inc:2340 sci_gcse_alg.inc:2375	The 2 short sides, then the hypotenuse
-row	250	141	sci_gcse_alg.inc:2342 sci_gcse_alg.inc:2375	Lengths missing
-row	250	250	sci_gcse_alg.inc:2363	Type the 1st shape's lengths
-row	250	223	sci_gcse_alg.inc:2368 sci_gcse_alg.inc:2434	Only the number, no = sign
-row	250	98	sci_gcse_alg.inc:2372 sci_gcse_alg.inc:2382	Right angle
-row	250	347	sci_gcse_alg.inc:2372	One triangle at a time: 2nd shape (none)
-row	250	228	sci_gcse_alg.inc:2382	Choose it as the 1st shape
-row	250	252	sci_gcse_alg.inc:2386	Type the 2nd shape's lengths
-row	250	132	sci_gcse_alg.inc:2387 sci_gcse_alg.inc:2447	Not used: Value
-row	250	325	sci_gcse_alg.inc:2387 sci_gcse_alg.inc:2447	They are equal, or choose another row
-row	250	263	sci_gcse_alg.inc:2389 sci_gcse_alg.inc:2394 sci_gcse_alg.inc:2452 +1	The number the question gives
-row	250	82	sci_gcse_alg.inc:2391 x_solve_stats.h:921	Total: %s
-row	250	137	sci_gcse_alg.inc:2420 sci_gcse_alg.inc:2430	Each one, with x
-row	250	177	sci_gcse_alg.inc:2423 sci_gcse_alg.inc:3327	Any number|Positive
-row	250	236	sci_gcse_alg.inc:2427	Type each one, with commas
-row	250	115	sci_gcse_alg.inc:2435	Only one part
-row	250	312	sci_gcse_alg.inc:2435	Type each one, with commas between
-row	250	126	sci_gcse_alg.inc:2436	Two parts only
-row	250	198	sci_gcse_alg.inc:2436	for this choice of They
-row	250	164	sci_gcse_alg.inc:2458	Multiplied: %s=%s
-row	250	117	sci_gcse_alg.inc:2458	Total: %s=%s
-row	250	93	sci_gcse_alg.inc:2461	Multiplied
-row	250	74	sci_gcse_alg.inc:2481	Each one
-row	250	88	sci_gcse_alg.inc:2485	Ratio 1 : n
-row	250	139	sci_gcse_alg.inc:2494 sci_gcse_alg.inc:2529	The numbers are
-row	250	31	sci_gcse_alg.inc:2495 sci_gcse_alg.inc:2532	Gap
-row	250	207	sci_gcse_alg.inc:2496	(a is the 1st, b the 2nd)
-row	250	92	sci_gcse_alg.inc:2497	Prove it is
-row	250	487	sci_gcse_alg.inc:2497	A multiple of|Even|Odd|A square number|Always positive
-row	250	97	sci_gcse_alg.inc:2498 sci_gcse_alg.inc:2531 sci_gcse_alg.inc:2533	Multiple of
-row	250	264	sci_gcse_alg.inc:2529	Choose what the question says
-row	250	140	sci_gcse_alg.inc:2531	Type the number
-row	250	238	sci_gcse_alg.inc:2532	Type how far apart they are
-row	250	260	sci_gcse_alg.inc:2533	Whole numbers from 2 to 1000
-row	250	173	sci_gcse_alg.inc:2537	Only the expression
-row	250	323	sci_gcse_alg.inc:2537	No = sign: choose what to prove below
-row	250	89	sci_gcse_alg.inc:2544	One letter
-row	250	185	sci_gcse_alg.inc:2544	n is any whole number
-row	250	105	sci_gcse_alg.inc:2545	Call it n: %s
-row	250	198	sci_gcse_alg.inc:2546	%s, n any whole number
-row	250	224	sci_gcse_alg.inc:2550 sci_gcse_alg.inc:2552	Letters in the expression
-row	250	346	sci_gcse_alg.inc:2550 sci_gcse_alg.inc:2552	a is the 1st number, b the 2nd, c the 3rd
-row	250	149	sci_gcse_alg.inc:2551	Two numbers only
-row	250	60	sci_gcse_alg.inc:2551	a and b
-row	250	192	sci_gcse_alg.inc:2570	Let the numbers be %s
-row	250	273	sci_gcse_alg.inc:2571	(n and m are any whole numbers)
-row	250	181	sci_gcse_alg.inc:2571	(n is a whole number)
-row	250	260	sci_gcse_alg.inc:2576 sci_gcse_alg.inc:2581 sci_gcse_alg.inc:2584	Only brackets, powers and + - 
-row	250	174	sci_gcse_alg.inc:2581 sci_gcse_alg.inc:2582 sci_gcse_alg.inc:2657	Can't prove this one
-row	250	183	sci_gcse_alg.inc:2582	The power is too high
-row	250	111	sci_gcse_alg.inc:2585	a multiple of
-row	250	250	sci_gcse_alg.inc:2596	%s gives %s, which is not %s
-row	250	101	sci_gcse_alg.inc:2597	Always true
-row	250	158	sci_gcse_alg.inc:2598	One that breaks it
-row	250	71	sci_gcse_alg.inc:2608	=%sd%s
-row	250	180	sci_gcse_alg.inc:2609	%s is a whole number
-row	250	263	sci_gcse_alg.inc:2610	2a whole number, add 1, is odd
-row	250	207	sci_gcse_alg.inc:2610	2a whole number is even
-row	250	342	sci_gcse_alg.inc:2610	%sda whole number is a multiple of %sd
-row	250	142	sci_gcse_alg.inc:2618	n is even or odd:
-row	250	275	sci_gcse_alg.inc:2619	n divided by %d leaves 0 to %d:
-row	250	193	sci_gcse_alg.inc:2622	n=%s: %s=%sd(%s)%s
-row	250	164	sci_gcse_alg.inc:2624	Every time it is %s
-row	250	397	sci_gcse_alg.inc:2643	%s is a whole number, so it is a square number
-row	250	151	sci_gcse_alg.inc:2655	%s is more than 0
-row	250	384	sci_gcse_alg.inc:2657	True for every number tried. No proof found
-row	250	138	sci_gcse_alg.inc:2683 sci_gcse_alg.inc:2691	Too many points
-row	250	136	sci_gcse_alg.inc:2699	Type it as (3,7)
-row	250	299	sci_gcse_alg.inc:2732	Too many letters: x, y and one more
-row	250	188	sci_gcse_alg.inc:2734	A point on it finds %s
-row	250	134	sci_gcse_alg.inc:2736	Through %s: %s
-row	250	291	sci_gcse_alg.inc:2739	The point does not give its letter
-row	250	246	sci_gcse_alg.inc:2747	Not a straight line in x and y
-row	250	139	sci_gcse_alg.inc:2775	%s, through %s:
-row	250	109	sci_gcse_alg.inc:2782 sci_gcse_alg.inc:2800 sci_gcse_alg.inc:2856 +5	Its equation
-row	250	132	sci_gcse_alg.inc:2782	(or two points)
-row	250	102	sci_gcse_alg.inc:2782 sci_gcse_alg.inc:2792 sci_gcse_alg.inc:2802 +4	Points on it
-row	250	132	sci_gcse_alg.inc:2782 sci_gcse_alg.inc:2794 sci_gcse_alg.inc:2796	Or its gradient
-row	250	133	sci_gcse_alg.inc:2782	(and one point)
-row	250	133	sci_gcse_alg.inc:2784 sci_gcse_alg.inc:2836 sci_gcse_alg.inc:2840 +1	It goes through
-row	250	113	sci_gcse_alg.inc:2784 sci_gcse_alg.inc:2857	Its equation 
-row	250	145	sci_gcse_alg.inc:2785 sci_gcse_alg.inc:2878 sci_gcse_alg.inc:2882 +1	On the line, when
-row	250	131	sci_gcse_alg.inc:2798 sci_gcse_alg.inc:2799 sci_gcse_alg.inc:2906 +4	Too much typed
-row	250	356	sci_gcse_alg.inc:2798	The equation, or the gradient and a point
-row	250	238	sci_gcse_alg.inc:2799	The equation, or two points
-row	250	208	sci_gcse_alg.inc:2802	One point, with numbers
-row	250	357	sci_gcse_alg.inc:2806	A 2nd point, the gradient or the equation
-row	250	283	sci_gcse_alg.inc:2806	The equation, or two points on it
-row	250	297	sci_gcse_alg.inc:2808	Numbers only, without an equation
-row	250	204	sci_gcse_alg.inc:2809 sci_gcse_geo.inc:1694	They are the same point
-row	250	372	sci_gcse_alg.inc:2810	The x is the same: the line is upright, x=%s
-row	250	160	sci_gcse_alg.inc:2820 sci_gcse_alg.inc:2859	none, it is upright
-row	250	187	sci_gcse_alg.inc:2824 sci_gcse_alg.inc:3104	Crosses the y-axis at
-row	250	187	sci_gcse_alg.inc:2825	Crosses the x-axis at
-row	250	298	sci_gcse_alg.inc:2831	Middle: add the points, halve each
-row	250	180	sci_gcse_alg.inc:2834	Length between them
-row	250	292	sci_gcse_alg.inc:2838	Choose parallel or at right angles
-row	250	195	sci_gcse_alg.inc:2840	A point on the 2nd line
-row	250	113	sci_gcse_alg.inc:2841 sci_gcse_alg.inc:2975 sci_gcse_alg.inc:3019 +4	Numbers only
-row	250	166	sci_gcse_alg.inc:2843	It is upright: x=%s
-row	250	272	sci_gcse_alg.inc:2844 sci_gcse_geo.inc:1714	Parallel: the same gradient, %s
-row	250	385	sci_gcse_alg.inc:2845	At right angles to an upright line: it is level
-row	250	320	sci_gcse_alg.inc:2848	At right angles: gradient=-1\xb9%s=%s
-row	250	191	sci_gcse_alg.inc:2852	2nd line, no fractions
-row	250	445	sci_gcse_alg.inc:2853	That point is on the 1st line: they are the same line
-row	250	224	sci_gcse_alg.inc:2856	The 2nd line's, as printed
-row	250	272	sci_gcse_alg.inc:2858	The 1st line needs its equation
-row	250	159	sci_gcse_alg.inc:2859 sci_gcse_alg.inc:2859	Gradient, 2nd line
-row	250	214	sci_gcse_alg.inc:2860 sci_gcse_alg.inc:2861	not parallel, not at 90\xe6\xc0
-row	250	114	sci_gcse_alg.inc:2861 sci_gcse_alg.inc:2865	the same line
-row	250	130	sci_gcse_alg.inc:2861 sci_gcse_alg.inc:2870	at right angles
-row	250	242	sci_gcse_alg.inc:2864	The gradients are equal: %s
-row	250	157	sci_gcse_alg.inc:2864	it is the same line
-row	250	186	sci_gcse_alg.inc:2864	the lines are parallel
-row	250	389	sci_gcse_alg.inc:2870	The gradients multiply to -1: at right angles
-row	250	459	sci_gcse_alg.inc:2871	The gradients are not equal and do not multiply to -1
-row	250	352	sci_gcse_alg.inc:2873	%s: the %s line has the greater gradient
-row	250	148	sci_gcse_alg.inc:2874	Greater gradient
-row	250	70	sci_gcse_alg.inc:2874	1st line
-row	250	147	sci_gcse_alg.inc:2876	The two lines are
-row	250	181	sci_gcse_alg.inc:2882	Type it as x=4 or y=0
-row	250	133	sci_gcse_alg.inc:2885	Not on this line
-row	250	271	sci_gcse_alg.inc:2888	On the 2nd line, %s=%s: %s=%s
-row	250	100	sci_gcse_alg.inc:2890	%s when %s
-row	250	152	sci_gcse_alg.inc:2897 sci_gcse_alg.inc:2903 sci_gcse_alg.inc:2909 +1	Circle's equation
-row	250	113	sci_gcse_alg.inc:2897 sci_gcse_alg.inc:2903 sci_gcse_alg.inc:2919	Or its radius
-row	250	128	sci_gcse_alg.inc:2897	(centre (0, 0))
-row	250	162	sci_gcse_alg.inc:2898 sci_gcse_alg.inc:2904 sci_gcse_alg.inc:2924 +4	Point on the circle
-row	250	185	sci_gcse_alg.inc:2898 sci_gcse_alg.inc:2904 sci_gcse_alg.inc:2975	Tangent goes through
-row	250	155	sci_gcse_alg.inc:2898	(a point to check)
-row	250	236	sci_gcse_alg.inc:2906	The equation, or the radius
-row	250	285	sci_gcse_alg.inc:2912	x\xe5\xc2+y\xe5\xc2=r\xe5\xc2, its centre at (0, 0)
-row	250	101	sci_gcse_alg.inc:2914 x_solve.c:3464	Not a circle
-row	250	203	sci_gcse_alg.inc:2914	r\xe5\xc2 must be more than 0
-row	250	148	sci_gcse_alg.inc:2915	%s: centre (0, 0)
-row	250	180	sci_gcse_alg.inc:2919 sci_gcse_alg.inc:3285	A number more than 0
-row	250	265	sci_gcse_alg.inc:2924	Numbers, without the equation
-row	250	401	sci_gcse_alg.inc:2926	The centre is (0, 0): r\x042\x02=%s\x042\x02+%s\x042\x02=%s
-row	250	156	sci_gcse_alg.inc:2927	That is the centre
-row	250	302	sci_gcse_alg.inc:2929	The equation, the radius or a point
-row	250	250	sci_gcse_alg.inc:2934	Where the tangent touches it
-row	250	130	sci_gcse_alg.inc:2938	One letter only
-row	250	433	sci_gcse_alg.inc:2942	Two points fit: choose the one the question shows
-row	250	224	sci_gcse_alg.inc:2949	%s than %s: %s the circle
-row	250	40	sci_gcse_alg.inc:2949	Less
-row	250	41	sci_gcse_alg.inc:2949	More
-row	250	104	sci_gcse_alg.inc:2950 sci_gcse_alg.inc:2953	The point is
-row	250	148	sci_gcse_alg.inc:2950	inside the circle
-row	250	159	sci_gcse_alg.inc:2950	outside the circle
-row	250	342	sci_gcse_alg.inc:2951	It is not on the circle: no tangent there
-row	250	111	sci_gcse_alg.inc:2953	on the circle
-row	250	446	sci_gcse_alg.inc:2955	The radius is level, so the tangent is upright: x=%s
-row	250	390	sci_gcse_alg.inc:2958	The radius is upright, so the tangent is level
-row	250	315	sci_gcse_alg.inc:2961	Gradient of the radius: \x01%s\x02%s\x02%s
-row	250	492	sci_gcse_alg.inc:2962	The tangent is at right angles to it: gradient=-1\xb9%s=%s
-row	250	188	sci_gcse_alg.inc:2969	Tangent, no fractions
-row	250	190	sci_gcse_alg.inc:2972	It crosses the axes at
-row	250	86	sci_gcse_alg.inc:2977	so it does
-row	250	119	sci_gcse_alg.inc:2977	so it does not
-row	250	98	sci_gcse_alg.inc:2978	Through %s
-row	250	146	sci_gcse_alg.inc:2989	Type it as y=...
-row	250	208	sci_gcse_alg.inc:2997 sci_gcse_alg.inc:3005 sci_gcse_alg.inc:3017 +2	It crosses the x-axis at
-row	250	188	sci_gcse_alg.inc:2997	(from a sketch: -2, 8)
-row	250	208	sci_gcse_alg.inc:2998 sci_gcse_alg.inc:3007 sci_gcse_alg.inc:3037 +3	It crosses the y-axis at
-row	250	133	sci_gcse_alg.inc:2998	(from a sketch)
-row	250	119	sci_gcse_alg.inc:2998 sci_gcse_alg.inc:3005 sci_gcse_alg.inc:3022 +2	Turning point
-row	250	200	sci_gcse_alg.inc:2998	(from a sketch: (3,-4))
-row	250	177	sci_gcse_alg.inc:2999 sci_gcse_alg.inc:3063 sci_gcse_alg.inc:3067 +2	Solve with the graph
-row	250	192	sci_gcse_alg.inc:2999	(an equation to solve)
-row	250	338	sci_gcse_alg.inc:3012 sci_gcse_alg.inc:3058	The equation, or what the sketch shows
-row	250	165	sci_gcse_alg.inc:3017	One or two numbers
-row	250	347	sci_gcse_alg.inc:3020	The turning point comes from the others
-row	250	325	sci_gcse_alg.inc:3020	The turning point and one other point
-row	250	273	sci_gcse_alg.inc:3024 sci_gcse_alg.inc:3049	That is the turning point itself
-row	250	144	sci_gcse_alg.inc:3026 sci_gcse_alg.inc:3051 sci_gcse_geo.inc:938 +3	Check the values
-row	250	441	sci_gcse_alg.inc:3026 sci_gcse_alg.inc:3051	The turning point is not the only one at that height
-row	250	49	sci_gcse_alg.inc:3032 sci_gcse_alg.inc:3108	Roots
-row	250	129	sci_gcse_alg.inc:3032	x=%s and x=%s
-row	250	425	sci_gcse_alg.inc:3033	The roots are where the graph crosses the x-axis
-row	250	494	sci_gcse_alg.inc:3034	The turning point is halfway between: x=\x01%s+%s\x022\x02=%s
-row	250	139	sci_gcse_alg.inc:3035	Turning point, x
-row	250	403	sci_gcse_alg.inc:3038	It goes through (0, 0): this gives nothing more
-row	250	193	sci_gcse_alg.inc:3040	Not 0 with these roots
-row	250	337	sci_gcse_alg.inc:3041	y=a%s, and x=0 gives a%s=%s, so a=%s
-row	250	250	sci_gcse_alg.inc:3062	Powers of x and numbers only
-row	250	327	sci_gcse_alg.inc:3071	Its highest power must be the graph's
-row	250	224	sci_gcse_alg.inc:3073	No straight line does this
-row	250	258	sci_gcse_alg.inc:3075	Make one side the graph's %s:
-row	250	107	sci_gcse_alg.inc:3079	Line to draw
-row	250	341	sci_gcse_alg.inc:3080	Read x where the line crosses the curve
-row	250	81	sci_gcse_alg.inc:3081	To check:
-row	250	192	sci_gcse_alg.inc:3081	none, they do not meet
-row	250	193	sci_gcse_alg.inc:3084	That is a straight line
-row	250	135	sci_gcse_alg.inc:3084	Not a quadratic
-row	250	151	sci_gcse_alg.inc:3084	Use Straight Line
-row	250	203	sci_gcse_alg.inc:3084	Only x\xe5\xc2, x and numbers
-row	250	323	sci_gcse_alg.inc:3090	Half of %s is %s: (%s)\x042\x02-%s\x042\x02%s
-row	250	389	sci_gcse_alg.inc:3100	The square is 0 when x=%s: the turning point
-row	250	154	sci_gcse_alg.inc:3103	Completed square
-row	250	149	sci_gcse_alg.inc:3106	Roots, y=0: %s=0
-row	250	227	sci_gcse_alg.inc:3108	none: it misses the x-axis
-row	250	75	sci_gcse_alg.inc:3109	2nd root
-row	250	73	sci_gcse_alg.inc:3109	1st root
-row	250	147	sci_gcse_alg.inc:3111	Line of symmetry
-row	250	128	sci_gcse_alg.inc:3146 sci_gcse_geo.inc:1262	Vector, top (x)
-row	250	159	sci_gcse_alg.inc:3147 sci_gcse_geo.inc:1263	Vector, bottom (y)
-row	250	86	sci_gcse_alg.inc:3150 sci_gcse_alg.inc:3234 sci_gcse_alg.inc:3238 +3	New graph
-row	250	190	sci_gcse_alg.inc:3150 sci_gcse_alg.inc:3175 sci_gcse_alg.inc:3180 +1	Point on the old graph
-row	250	175	sci_gcse_alg.inc:3150	((2,5), empty: none)
-row	250	96	sci_gcse_alg.inc:3150 sci_gcse_alg.inc:3175 sci_gcse_alg.inc:3183	It moves to
-row	250	233	sci_gcse_alg.inc:3150	(only if the question says)
-row	250	141	sci_gcse_alg.inc:3151 sci_gcse_alg.inc:3174 sci_gcse_alg.inc:3177	Equation before
-row	250	129	sci_gcse_alg.inc:3151 sci_gcse_alg.inc:3174 sci_gcse_alg.inc:3177	Equation after
-row	250	267	sci_gcse_alg.inc:3157	x%s in place of x: %s to the %s
-row	250	351	sci_gcse_alg.inc:3158	-x in place of x: reflection in the y-axis
-row	250	339	sci_gcse_alg.inc:3159	- in front of f: reflection in the x-axis
-row	250	162	sci_gcse_alg.inc:3160	%s after it: %s %s
-row	250	148	sci_gcse_alg.inc:3161 sci_gcse_alg.inc:3162	Reflection in the
-row	250	461	sci_gcse_alg.inc:3164	Move across first, then reflect, then move up or down
-row	250	251	sci_gcse_alg.inc:3165	Reflect first, then translate
-row	250	179	sci_gcse_alg.inc:3168	none, the same graph
-row	250	279	sci_gcse_alg.inc:3180	One point, and where it moves to
-row	250	241	sci_gcse_alg.inc:3181	Two points say how it moves
-row	250	128	sci_gcse_alg.inc:3183	The same point
-row	250	249	sci_gcse_alg.inc:3184	From %s to %s: a translation
-row	250	257	sci_gcse_alg.inc:3189	%s to the %s: %s in place of x
-row	250	106	sci_gcse_alg.inc:3190	New graph, y
-row	250	134	sci_gcse_alg.inc:3191 sci_gcse_alg.inc:3263	New equation, y
-row	250	468	sci_gcse_alg.inc:3192	f is the graph before: for tan x write tan, for sin x sin
-row	250	413	sci_gcse_alg.inc:3196	The new graph, or the equation before and after
-row	250	252	sci_gcse_alg.inc:3202	Only powers of x and numbers
-row	250	114	sci_gcse_alg.inc:3203	Before: y=%s
-row	250	103	sci_gcse_alg.inc:3204	After: y=%s
-row	250	347	sci_gcse_alg.inc:3220	A line can move in many ways: this is one
-row	250	222	sci_gcse_alg.inc:3224	Not a move or a reflection
-row	250	286	sci_gcse_alg.inc:3224	GCSE graphs only slide or reflect
-row	250	172	sci_gcse_alg.inc:3234	f only once: f(-x)+2
-row	250	241	sci_gcse_alg.inc:3238 sci_gcse_alg.inc:3243 sci_gcse_alg.inc:3245	Type it as f(x+3) or f(-x)+2
-row	250	81	sci_gcse_alg.inc:3239	A stretch
-row	250	340	sci_gcse_alg.inc:3239	Not in GCSE: only moves and reflections
-row	250	362	sci_gcse_alg.inc:3242	f(x+3), -f(x), f(-x)+2: no number before f
-row	250	341	sci_gcse_alg.inc:3246	The new graph with f, or both equations
-row	250	121	sci_gcse_alg.inc:3254	%s goes to %s
-row	250	92	sci_gcse_alg.inc:3255 sci_gcse_geo.inc:1230	%s goes to
-row	250	419	sci_gcse_alg.inc:3271	Distance and time|Speed and time|Another graph
-row	250	490	sci_gcse_alg.inc:3272	Gradient at a point|Average rate of change|Area under it
-row	250	168	sci_gcse_alg.inc:3274 sci_gcse_alg.inc:3282 sci_gcse_alg.inc:3285	Width of each strip
-row	250	184	sci_gcse_alg.inc:3274 sci_gcse_alg.inc:3283 sci_gcse_alg.inc:3286 +1	Heights at the strips
-row	250	139	sci_gcse_alg.inc:3275	The curve bends
-row	250	362	sci_gcse_alg.inc:3275	(not asked)|Over, like a hill|Up, like a cup
-row	250	351	sci_gcse_alg.inc:3286	Read y at each strip's edge, with commas
-row	250	162	sci_gcse_alg.inc:3288	Numbers, 0 or more
-row	250	81	sci_gcse_alg.inc:3295	Total=%s
-row	250	127	sci_gcse_alg.inc:3296	Area, estimate
-row	250	119	sci_gcse_alg.inc:3297 sci_gcse_alg.inc:3317	It represents
-row	250	186	sci_gcse_alg.inc:3297	nothing on this graph
-row	250	165	sci_gcse_alg.inc:3297	distance travelled
-row	250	166	sci_gcse_alg.inc:3297	unit of y \xa9 unit of x
-row	250	431	sci_gcse_alg.inc:3298	Distance is the area under a speed and time graph
-row	250	314	sci_gcse_alg.inc:3300	The strips' tops are under the curve
-row	250	315	sci_gcse_alg.inc:3301	The strips' tops are above the curve
-row	250	273	sci_gcse_alg.inc:3307	The curve's points at both ends
-row	250	338	sci_gcse_alg.inc:3307	Draw the tangent, read two points on it
-row	250	57	sci_gcse_alg.inc:3308 sci_gcse_alg.inc:3310	Points
-row	250	249	sci_gcse_alg.inc:3310	They need different x values
-row	250	277	sci_gcse_alg.inc:3312	Join the two points on the curve
-row	250	385	sci_gcse_alg.inc:3313	Two points on the tangent, far apart: %s, %s
-row	250	198	sci_gcse_alg.inc:3316	Average rate of change
-row	250	165	sci_gcse_alg.inc:3316	Gradient, estimate
-row	250	125	sci_gcse_alg.inc:3317	average speed
-row	250	160	sci_gcse_alg.inc:3317	speed at that time
-row	250	186	sci_gcse_alg.inc:3317	average acceleration
-row	250	221	sci_gcse_alg.inc:3317	acceleration at that time
-row	250	225	sci_gcse_alg.inc:3317	change in y for each 1 of x
-row	250	344	sci_gcse_alg.inc:3318	Negative: moving back, at a speed of %s
-row	250	202	sci_gcse_alg.inc:3319	Negative: slowing down
-row	250	115	sci_gcse_alg.inc:3327 sci_gcse_alg.inc:3335 sci_gcse_alg.inc:3336 +1	2nd equation
-row	250	106	sci_gcse_alg.inc:3327 sci_gcse_alg.inc:3348	Points on it 
-row	250	131	sci_gcse_alg.inc:3327	The letters are
-row	250	152	sci_gcse_alg.inc:3331	Type a point on it
-row	250	321	sci_gcse_alg.inc:3344	Which letter goes across? Use x and y
-row	250	170	sci_gcse_alg.inc:3346	Points are (%s, %s)
-row	250	155	sci_gcse_alg.inc:3350	Its points need it
-row	250	169	sci_gcse_alg.inc:3376	true, the point fits
-row	250	270	sci_gcse_alg.inc:3376	not true, the point does not fit
-row	250	111	sci_gcse_alg.inc:3385 sci_gcse_alg.inc:3428 x_mech.c:1660	No value fits
-row	250	295	sci_gcse_alg.inc:3385 sci_gcse_alg.inc:3428	Check the equation and the points
-row	250	151	sci_gcse_alg.inc:3387 sci_gcse_alg.inc:3430	No positive value
-row	250	338	sci_gcse_alg.inc:3387 sci_gcse_alg.inc:3430	Check the points, or choose any number
-row	250	123	sci_gcse_alg.inc:3389 sci_gcse_alg.inc:3431	Two values fit
-row	250	343	sci_gcse_alg.inc:3389 sci_gcse_alg.inc:3431	Choose Positive if the question says so
-row	250	144	sci_gcse_alg.inc:3423	From (1): %s=%s
-row	250	194	sci_gcse_alg.inc:3425	Put it into (2): %s=%s
-row	250	155	sci_gcse_alg.inc:3452	Not enough points
-row	250	254	sci_gcse_alg.inc:3452	Two letters are still unknown
-row	250	288	sci_gcse_alg.inc:3459	It has a letter that was not found
-row	250	63	sci_gcse_alg.inc:3470	#Words
-row	250	157	sci_gcse_alg.inc:3470	3 more than x\x09x+3
-row	250	153	sci_gcse_alg.inc:3470	3 less than x\x09x-3
-row	250	179	sci_gcse_alg.inc:3470	twice x, double x\x092x
-row	250	140	sci_gcse_alg.inc:3470	half of x\x09\x01x\x022\x02
-row	250	233	sci_gcse_alg.inc:3470	x shared between 5\x09\x01x\x025\x02
-row	250	218	sci_gcse_alg.inc:3471	3 less than twice x\x092x-3
-row	250	233	sci_gcse_alg.inc:3471	the product\x09multiply them
-row	250	153	sci_gcse_alg.inc:3471	the sum\x09add them
-row	250	225	sci_gcse_alg.inc:3471	the difference\x09take away
-row	250	142	sci_gcse_alg.inc:3472	#Ages and money
-row	250	144	sci_gcse_alg.inc:3472	x in 5 years\x09x+5
-row	250	162	sci_gcse_alg.inc:3472	x, 5 years ago\x09x-5
-row	250	179	sci_gcse_alg.inc:3472	x tickets, 7 each\x097x
-row	250	244	sci_gcse_alg.inc:3472	x pence in pounds\x09\x01x\x02100\x02
-row	250	51	sci_gcse_alg.inc:3473	#Time
-row	250	269	sci_gcse_alg.inc:3473	x an hour, each minute\x09\x01x\x0260\x02
-row	250	155	sci_gcse_alg.inc:3474	#Ratio a : b = 3 : 5
-row	250	152	sci_gcse_alg.inc:3474	or say a=3k, b=5k
-row	250	126	sci_gcse_alg.inc:3475	#Number kinds
-row	250	136	sci_gcse_alg.inc:3475	Whole number\x09n
-row	250	73	sci_gcse_alg.inc:3475	Even\x092n
-row	250	88	sci_gcse_alg.inc:3475	Odd\x092n+1
-row	250	138	sci_gcse_alg.inc:3475	Next even\x092n+2
-row	250	130	sci_gcse_alg.inc:3475	Next odd\x092n+3
-row	250	146	sci_gcse_alg.inc:3475	Multiple of 5\x095n
-row	250	212	sci_gcse_alg.inc:3475	Consecutive\x09n, n+1, n+2
-row	250	183	sci_gcse_alg.inc:3475	Square number\x09n\x042\x02
-row	250	145	sci_gcse_alg.inc:3477	#Shape of y=...
-row	250	126	sci_gcse_alg.inc:3477	y=3\x09level line
-row	250	149	sci_gcse_alg.inc:3477	x=3\x09upright line
-row	250	233	sci_gcse_alg.inc:3477	y=2x+1\x09straight, going up
-row	250	265	sci_gcse_alg.inc:3477	y=-2x+1\x09straight, going down
-row	250	214	sci_gcse_alg.inc:3478	y=-x\x042\x02\x09upside-down U
-row	250	265	sci_gcse_alg.inc:3478	y=x\x043\x02\x09up, flat at 0, up again
-row	250	267	sci_gcse_alg.inc:3478	y=-x\x043\x02\x09down, flat at 0, down
-row	250	137	sci_gcse_alg.inc:3479	\x09touch the axes
-row	250	298	sci_gcse_alg.inc:3479	y=2\x04x\x02\x09climbs faster and faster,
-row	250	133	sci_gcse_alg.inc:3479	\x09through (0, 1)
-row	250	315	sci_gcse_alg.inc:3479	y=0.5\x04x\x02\x09falls to 0, through (0, 1)
-row	250	85	sci_gcse_alg.inc:3480	\x09radius 5
-row	250	208	sci_gcse_alg.inc:3481	#sin, cos, tan (degrees)
-row	250	266	sci_gcse_alg.inc:3481	y=sin x\x09wave from 0, top at 90
-row	250	250	sci_gcse_alg.inc:3481	y=cos x\x09wave from 1, 0 at 90
-row	250	207	sci_gcse_alg.inc:3481	\x09both repeat every 360
-row	250	224	sci_gcse_alg.inc:3481	y=tan x\x090 at 0, 180, 360;
-row	250	157	sci_gcse_alg.inc:3481	\x09never at 90, 270
-row	250	107	sci_gcse_alg.inc:3482	#Proportion
-row	250	212	sci_gcse_alg.inc:3482	y=kx\x09line through (0, 0)
-row	250	276	sci_gcse_alg.inc:3482	y=\x01k\x02x\x02\x09falls, never touches 0
-row	250	238	sci_gcse_alg.inc:3484	#Gradient: y for each 1 of x
-row	250	218	sci_gcse_alg.inc:3484	Distance and time\x09speed
-row	250	254	sci_gcse_alg.inc:3484	Speed and time\x09acceleration
-row	250	292	sci_gcse_alg.inc:3484	Cost and number\x09cost of one more
-row	250	283	sci_gcse_alg.inc:3484	Cost and time\x09cost of each hour,
-row	250	128	sci_gcse_alg.inc:3484	\x09day or minute
-row	250	251	sci_gcse_alg.inc:3484	Volume and time\x09rate of flow
-row	250	137	sci_gcse_alg.inc:3485	Steeper\x09faster
-row	250	223	sci_gcse_alg.inc:3485	Level\x09stopped, or steady
-row	250	213	sci_gcse_alg.inc:3485	Going down\x09getting less
-row	250	233	sci_gcse_alg.inc:3486	#Where it meets the y-axis
-row	250	250	sci_gcse_alg.inc:3486	Cost\x09fixed charge: cost at 0
-row	250	326	sci_gcse_alg.inc:3486	Volume, distance\x09amount at the start
-row	250	191	sci_gcse_alg.inc:3487	#Area under the graph
-row	250	219	sci_gcse_alg.inc:3487	Speed and time\x09distance
-row	250	186	sci_gcse_alg.inc:3488	#A letter in a formula
-row	250	104	sci_gcse_alg.inc:3488	\x09shared out
-row	250	226	sci_gcse_alg.inc:3488	y=kx\x09k is y for each 1 of x
-row	250	259	sci_gcse_alg.inc:3488	In y=mx+c\x09m gradient, c start
-row	250	148	sci_gcse_alg.inc:3489	#Reading a graph
-row	250	303	sci_gcse_alg.inc:3489	Roots of f(x)=0\x09x where it crosses
-row	250	102	sci_gcse_alg.inc:3489	\x09the x-axis
-row	250	334	sci_gcse_alg.inc:3489	Turning point\x09lowest or highest point
-row	250	316	sci_gcse_alg.inc:3489	Solve f(x)=3\x09x where the height is 3
-row	250	334	sci_gcse_alg.inc:3489	Two graphs cross\x09both equations true
-row	250	379	sci_gcse_alg.inc:3489	Another curve or line\x09other values between
-row	250	151	sci_gcse_alg.inc:3491	#On a number line
-row	250	277	sci_gcse_alg.inc:3491	Open circle\x09not included: < or >
-row	250	259	sci_gcse_alg.inc:3491	Filled circle\x09included: \x10 or \x12
-row	250	236	sci_gcse_alg.inc:3491	Arrow to the left\x09less than
-row	250	251	sci_gcse_alg.inc:3491	Arrow to the right\x09more than
-row	250	249	sci_gcse_alg.inc:3491	Between two circles\x09-4\x10x<1
-row	250	85	sci_gcse_alg.inc:3492	#In words
-row	250	197	sci_gcse_alg.inc:3492	x>3\x09more than 3, not 3
-row	250	193	sci_gcse_alg.inc:3492	x<3\x09less than 3, not 3
-row	250	232	sci_gcse_alg.inc:3493	#Whole numbers (integers)
-row	250	237	sci_gcse_alg.inc:3493	greatest n\x094, as 5 is not in
-row	250	79	sci_gcse_alg.inc:3494	#Regions
-row	250	157	sci_gcse_alg.inc:3494	< or >\x09dashed line
-row	250	145	sci_gcse_alg.inc:3494	\x10 or \x12\x09solid line
-row	250	189	sci_gcse_alg.inc:3494	y>...\x09above the line
-row	250	188	sci_gcse_alg.inc:3494	y<...\x09below the line
-row	250	147	sci_gcse_alg.inc:3494	x>3\x09right of x=3
-row	250	106	sci_gcse_alg.inc:3496	#Know these
-row	250	229	sci_gcse_alg.inc:3496	Square\x091, 4, 9, 16, 25, 36
-row	250	200	sci_gcse_alg.inc:3496	Cube\x091, 8, 27, 64, 125
-row	250	296	sci_gcse_alg.inc:3496	Triangular\x091, 3, 6, 10, 15, 21, 28
-row	250	254	sci_gcse_alg.inc:3496	Fibonacci\x091, 1, 2, 3, 5, 8, 13
-row	250	240	sci_gcse_alg.inc:3496	Prime\x092, 3, 5, 7, 11, 13, 17
-row	250	257	sci_gcse_alg.inc:3496	Powers of 2\x091, 2, 4, 8, 16, 32
-row	250	58	sci_gcse_alg.inc:3497	#Rules
-row	250	291	sci_gcse_alg.inc:3497	Arithmetic (linear)\x09add the same
-row	250	183	sci_gcse_alg.inc:3497	nth term\x09dn+(1st-d)
-row	250	277	sci_gcse_alg.inc:3497	Geometric\x09multiply by the same
-row	250	288	sci_gcse_alg.inc:3497	Quadratic\x092nd differences same
-row	250	295	sci_gcse_alg.inc:3497	Term-to-term\x09how to get the next
-row	250	302	sci_gcse_alg.inc:3497	Position-to-term\x09nth term, uses n
-row	250	176	sci_gcse_alg.inc:3498	#Patterns of shapes
-row	250	212	sci_gcse_alg.inc:3498	Count each picture, find
-row	250	253	sci_gcse_alg.inc:3498	the nth term, check picture 1
-row	250	144	sci_gcse_alg.inc:3502	Expand Brackets
-row	250	86	sci_gcse_alg.inc:3504 x_ecalc.inc:1811	Factorise
-row	250	175	sci_gcse_alg.inc:3506	Algebraic Fractions
-row	250	166	sci_gcse_alg.inc:3508	Change the Subject
-row	250	153	sci_gcse_alg.inc:3510	Solve an Equation
-row	250	124	sci_gcse_alg.inc:3512 x_eqx.c:258 x_eqx.c:258 +1	Two Equations
-row	250	180	sci_gcse_alg.inc:3516	Inequalities: Region
-row	250	189	sci_gcse_alg.inc:3518	Identity: Find a and b
-row	250	118	sci_gcse_alg.inc:3522	Shapes with x
-row	250	103	sci_gcse_alg.inc:3524	Total with x
-row	250	137	sci_gcse_alg.inc:3526	Algebraic Proof
-row	250	146	sci_gcse_alg.inc:3528	Words to Algebra
-row	250	149	sci_gcse_alg.inc:3531	Functions f, g, fg
-row	250	196	sci_gcse_alg.inc:3533	nth Term of a Sequence
-row	250	195	sci_gcse_alg.inc:3535	Sequence with Letters
-row	250	177	sci_gcse_alg.inc:3537	Iteration, Next Term
-row	250	212	sci_gcse_alg.inc:3539	Root Between, Rearrange
-row	250	161	sci_gcse_alg.inc:3541	Special Sequences
-row	250	117	sci_gcse_alg.inc:3544	Straight Line
-row	250	133	sci_gcse_alg.inc:3546	Circle, Tangent
-row	250	388	sci_gcse_alg.inc:3547	The tangent is at right angles to the radius.
-row	250	142	sci_gcse_alg.inc:3548	Quadratic Graph
-row	250	110	sci_gcse_alg.inc:3550	Move a Graph
-row	250	186	sci_gcse_alg.inc:3552	Curve: Gradient, Area
-row	250	172	sci_gcse_alg.inc:3554	Letters from Points
-row	250	115	sci_gcse_alg.inc:3556	Graph Shapes
-row	250	151	sci_gcse_alg.inc:3557	What Graphs Mean
-row	250	145	sci_gcse_alg.inc:3558	Inequality Signs
-row	250	67	sci_gcse_alg.inc:3560	Algebra
-row	250	146	sci_gcse_alg.inc:3560	Equations, Proof
-row	250	188	sci_gcse_alg.inc:3560	Functions, Sequences
-row	250	60	sci_gcse_alg.inc:3560	Graphs
+row	250	332	sci_gcse_alg.inc:341	Check how it is typed: brackets, signs
+row	250	327	sci_gcse_alg.inc:353	needs an = sign (SHIFT, then the ( key)
+row	250	162	sci_gcse_alg.inc:396	the last line below
+row	250	95	sci_gcse_alg.inc:410 x_formula.c:3649	%s exactly
+row	250	349	sci_gcse_alg.inc:539 sci_gcse_alg.inc:564	A square is never negative: no solutions
+row	250	518	sci_gcse_alg.inc:545	It does not factorise: b\x042\x02-4ac=%s is not a square number
+row	250	169	sci_gcse_alg.inc:561 sci_gcse_alg.inc:639	Divide by %s: %s=0
+row	250	526	sci_gcse_alg.inc:570	Formula: %s=\x01-b\xe5\xbe\x03b\x042\x02-4ac\x02\x022a\x02 with a=%s, b=%s, c=%s
+row	250	232	sci_gcse_alg.inc:592 sci_gcse_alg.inc:1113 sci_gcse_alg.inc:1120 +2	Multiply both sides by %s:
+row	250	441	sci_gcse_alg.inc:600	Both sides are the same: true for every value of %s
+row	250	171	sci_gcse_alg.inc:604 sci_gcse_alg.inc:662 sci_gcse_alg.inc:677 +3	Can't solve this one
+row	250	314	sci_gcse_alg.inc:604	Change the Subject may rearrange it
+row	250	242	sci_gcse_alg.inc:606	Tried values close in on %s:
+row	250	275	sci_gcse_alg.inc:610	%s is left: no value of %s works
+row	250	176	sci_gcse_alg.inc:611 sci_gcse_alg.inc:1220	More than one letter
+row	250	485	sci_gcse_alg.inc:611	Two letters need two equations. Or: Change the Subject
+row	250	395	sci_gcse_alg.inc:647	An even power is never negative: no solutions
+row	250	348	sci_gcse_alg.inc:662	A root in front of x, and too high a power
+row	250	212	sci_gcse_alg.inc:678	By trying values: %s=%s
+row	250	391	sci_gcse_alg.inc:687	%s=%s makes a denominator 0: not a solution
+row	250	216	sci_gcse_alg.inc:688 sci_gcse_alg.inc:1190	The answer did not check
+row	250	118	sci_gcse_alg.inc:702 sci_gcse_alg.inc:1249 sci_gcse_alg.inc:2517 +4	Then work out
+row	250	114	sci_gcse_alg.inc:829	Together: %s
+row	250	132	sci_gcse_alg.inc:835	Printed answer
+row	250	92	sci_gcse_alg.inc:839 sci_gcse_alg.inc:2652	As printed
+row	250	147	sci_gcse_alg.inc:840 sci_gcse_alg.inc:2652	=%s, as required
+row	250	127	sci_gcse_alg.inc:844	Show that it is
+row	250	105	sci_gcse_alg.inc:844 sci_gcse_alg.inc:2517 sci_gcse_alg.inc:2610	(if printed)
+row	250	176	sci_gcse_alg.inc:850 sci_gcse_alg.inc:962 sci_gcse_alg.inc:1005 +2	Type the expression
+row	250	167	sci_gcse_alg.inc:853 sci_gcse_alg.inc:967 sci_gcse_alg.inc:1009	That is an equation
+row	250	338	sci_gcse_alg.inc:853	Type one side, or use Solve an Equation
+row	250	152	sci_gcse_alg.inc:856 sci_gcse_alg.inc:2764 sci_gcse_alg.inc:2772	Can't expand this
+row	250	208	sci_gcse_alg.inc:856	Try Algebraic Fractions
+row	250	83	sci_gcse_alg.inc:857	Expanded
+row	250	97	sci_gcse_alg.inc:873 sci_gcse_alg.inc:973 sci_gcse_alg.inc:1074	Factorised
+row	250	411	sci_gcse_alg.inc:910	Difference of two squares: %s(%s\x042\x02-%s\x042\x02)
+row	250	370	sci_gcse_alg.inc:910	Difference of two squares: %s\x042\x02-%s\x042\x02
+row	250	107	sci_gcse_alg.inc:917	%sd%s=%sd
+row	250	547	sci_gcse_alg.inc:918	Two numbers that multiply to %sd and add to %sd: %sd and %sd
+row	250	319	sci_gcse_alg.inc:928	Group the terms that share a bracket
+row	250	190	sci_gcse_alg.inc:956	Common factor %s: %s
+row	250	273	sci_gcse_alg.inc:967	Solve an Equation factorises it
+row	250	344	sci_gcse_alg.inc:968	A number's factors: HCF and LCM, Primes
+row	250	175	sci_gcse_alg.inc:971	Can't factorise this
+row	250	276	sci_gcse_alg.inc:971	Only powers with whole numbers
+row	250	187	sci_gcse_alg.inc:1009 sci_gcse_alg.inc:1378	Use Solve an Equation
+row	250	487	sci_gcse_alg.inc:1021	Dividing by a fraction: turn it upside down and multiply
+row	250	293	sci_gcse_alg.inc:1024	Factorise the top and the bottom:
+row	250	93	sci_gcse_alg.inc:1027	Cancel %s:
+row	250	213	sci_gcse_alg.inc:1042	Common denominator: %s
+row	250	212	sci_gcse_alg.inc:1047 sci_gcse_alg.inc:1064	Can't do these fractions
+row	250	71	sci_gcse_alg.inc:1062	The top:
+row	250	110	sci_gcse_alg.inc:1073	One fraction
+row	250	204	sci_gcse_alg.inc:1097	That letter is not there
+row	250	259	sci_gcse_alg.inc:1097	Choose a letter of the formula
+row	250	188	sci_gcse_alg.inc:1104	Add %s to both sides:
+row	250	255	sci_gcse_alg.inc:1104	Subtract %s from both sides:
+row	250	215	sci_gcse_alg.inc:1121 sci_gcse_alg.inc:1169	Divide both sides by %s:
+row	250	177	sci_gcse_alg.inc:1127 sci_gcse_alg.inc:1137 sci_gcse_alg.inc:1154 +3	Can't rearrange this
+row	250	202	sci_gcse_alg.inc:1127	The letter is in a power
+row	250	254	sci_gcse_alg.inc:1128	Turn both sides upside down:
+row	250	145	sci_gcse_alg.inc:1129	Cube both sides:
+row	250	294	sci_gcse_alg.inc:1129	Raise both sides to the power %d:
+row	250	229	sci_gcse_alg.inc:1131	Square root of both sides:
+row	250	210	sci_gcse_alg.inc:1131	Cube root of both sides:
+row	250	340	sci_gcse_alg.inc:1131	Take the root, power %d, of both sides:
+row	250	348	sci_gcse_alg.inc:1154	The letter is under a root and outside it
+row	250	230	sci_gcse_alg.inc:1156	Multiply out the brackets:
+row	250	168	sci_gcse_alg.inc:1157	That letter cancels
+row	250	190	sci_gcse_alg.inc:1157	Choose another letter
+row	250	380	sci_gcse_alg.inc:1158	The letter is there squared and not squared
+row	250	323	sci_gcse_alg.inc:1166	%s on one side, the rest on the other:
+row	250	208	sci_gcse_alg.inc:1168	Take %s out as a factor:
+row	250	223	sci_gcse_alg.inc:1191	Not checked with numbers
+row	250	142	sci_gcse_alg.inc:1195	(with its = sign)
+row	250	148	sci_gcse_alg.inc:1195 sci_gcse_alg.inc:1199 sci_gcse_alg.inc:1202	Make the subject
+row	250	84	sci_gcse_alg.inc:1195	(a letter)
+row	250	145	sci_gcse_alg.inc:1198	Type the formula
+row	250	293	sci_gcse_alg.inc:1198	Which letter is to be the subject?
+row	250	101	sci_gcse_alg.inc:1201	The formula
+row	250	143	sci_gcse_alg.inc:1202	needs one letter
+row	250	363	sci_gcse_alg.inc:1208	A length, a time or a speed: only the + sign
+row	250	143	sci_gcse_alg.inc:1219 sci_gcse_alg.inc:1574	No letter to find
+row	250	288	sci_gcse_alg.inc:1219	Type the equation with its letter
+row	250	412	sci_gcse_alg.inc:1220	One equation finds one. Or: Change the Subject
+row	250	178	sci_gcse_alg.inc:1230	No positive solution
+row	250	362	sci_gcse_alg.inc:1230	Look at the working, or choose any number
+row	250	336	sci_gcse_alg.inc:1232 sci_gcse_alg.inc:2503	%s=%s can't be: it must be more than 0
+row	250	84	sci_gcse_alg.inc:1242 sci_gcse_alg.inc:1585 sci_gcse_alg.inc:2250 +2	Solutions
+row	250	100	sci_gcse_alg.inc:1242	every value
+row	250	62	sci_gcse_alg.inc:1247	Method
+row	250	267	sci_gcse_alg.inc:1248	Any number|Positive (a length)
+row	250	146	sci_gcse_alg.inc:1249 sci_gcse_alg.inc:2517 sci_gcse_alg.inc:2611 +1	(empty: nothing)
+row	250	156	sci_gcse_alg.inc:1253 sci_gcse_alg.inc:2383 sci_gcse_alg.inc:3530	Type the equation
+row	250	112	sci_gcse_alg.inc:1255 sci_gcse_alg.inc:2385 sci_gcse_alg.inc:3533	The equation
+row	250	157	sci_gcse_alg.inc:1297	No single solution
+row	250	330	sci_gcse_alg.inc:1297	The two lines are parallel, or the same
+row	250	77	sci_gcse_alg.inc:1317	Add them
+row	250	123	sci_gcse_alg.inc:1317	Subtract them
+row	250	191	sci_gcse_alg.inc:1323	Put it into %s: %s=%s
+row	250	94	sci_gcse_alg.inc:1344 sci_gcse_alg.inc:1349 sci_gcse_alg.inc:1350	Equation 1
+row	250	94	sci_gcse_alg.inc:1344 sci_gcse_alg.inc:1350 sci_gcse_alg.inc:1350	Equation 2
+row	250	118	sci_gcse_alg.inc:1344 sci_gcse_alg.inc:1354	Both true at x
+row	250	192	sci_gcse_alg.inc:1344	(if the question says)
+row	250	177	sci_gcse_alg.inc:1348 sci_gcse_alg.inc:1348	Type both equations
+row	250	194	sci_gcse_alg.inc:1357	Can't do these at one x
+row	250	169	sci_gcse_alg.inc:1357	Type both as y=...
+row	250	216	sci_gcse_alg.inc:1361	The y is the same: %s=%s
+row	250	202	sci_gcse_alg.inc:1365	Solve them without an x
+row	250	130	sci_gcse_alg.inc:1378	Only one letter
+row	250	269	sci_gcse_alg.inc:1378	Two equations find two letters
+row	250	149	sci_gcse_alg.inc:1385 sci_gcse_alg.inc:1394 sci_gcse_alg.inc:1411 +4	Can't solve these
+row	250	302	sci_gcse_alg.inc:1385	Only lines and curves with squares
+row	250	160	sci_gcse_alg.inc:1386	(%d) times %s: %s
+row	250	222	sci_gcse_alg.inc:1411	One of them must be a line
+row	250	158	sci_gcse_alg.inc:1414	From (%d): %s=%s
+row	250	173	sci_gcse_alg.inc:1416	Put it into (%d): %s
+row	250	293	sci_gcse_alg.inc:1419	The line and the curve do not meet
+row	250	218	sci_gcse_alg.inc:1422	A denominator would be 0
+row	250	103	sci_gcse_alg.inc:1427	%s solution
+row	250	74	sci_gcse_alg.inc:1427 sci_gcse_alg.inc:1588	Solution
+row	250	78	sci_gcse_alg.inc:1448	every %s
+row	250	259	sci_gcse_alg.inc:1488	The letter is in a denominator
+row	250	293	sci_gcse_alg.inc:1497	One letter, and at most its square
+row	250	367	sci_gcse_alg.inc:1510	Divide by %s: a minus turns the sign round
+row	250	167	sci_gcse_alg.inc:1519	First where it is 0:
+row	250	375	sci_gcse_alg.inc:1522	The curve never meets 0: it is always above
+row	250	412	sci_gcse_alg.inc:1532	The curve is a U: above 0 outside the two values
+row	250	415	sci_gcse_alg.inc:1532	The curve is a U: below 0 between the two values
+row	250	93	sci_gcse_alg.inc:1551 sci_gcse_alg.inc:1566 sci_gcse_alg.inc:1570 +1	Inequality
+row	250	158	sci_gcse_alg.inc:1551 sci_gcse_alg.inc:1647	(TOOLS has < \x10 > \x12)
+row	250	116	sci_gcse_alg.inc:1551 sci_gcse_alg.inc:1566 sci_gcse_alg.inc:1570	And a 2nd one
+row	250	150	sci_gcse_alg.inc:1551	(empty: only one)
+row	250	110	sci_gcse_alg.inc:1552	The letter is
+row	250	231	sci_gcse_alg.inc:1552	Any number|A whole number
+row	250	171	sci_gcse_alg.inc:1556	Type the inequality
+row	250	298	sci_gcse_alg.inc:1566 sci_gcse_alg.inc:1675	needs a sign < or >: TOOLS has them
+row	250	100	sci_gcse_alg.inc:1572	Two letters
+row	250	380	sci_gcse_alg.inc:1572	For x and y together: Region of Inequalities
+row	250	125	sci_gcse_alg.inc:1594 sci_gcse_alg.inc:1601 sci_gcse_alg.inc:1610	Whole numbers
+row	250	132	sci_gcse_alg.inc:1594	no first or last
+row	250	204	sci_gcse_alg.inc:1603	%s, %s, %s, ... (down)
+row	250	75	sci_gcse_alg.inc:1611 sci_gcse_num.inc:1925	Smallest
+row	250	77	sci_gcse_alg.inc:1612 x_ecalc.inc:1900 x_ecalc.inc:1902 +4	Greatest
+row	250	416	sci_gcse_alg.inc:1620	Number line: %s circle at %s, an arrow to the %s
+row	250	128	sci_gcse_alg.inc:1647	1st inequality
+row	250	119	sci_gcse_alg.inc:1647 sci_gcse_alg.inc:1647 sci_gcse_alg.inc:2185 +84	(empty: none)
+row	250	189	sci_gcse_alg.inc:1668	Type the inequalities
+row	250	204	sci_gcse_alg.inc:1680 sci_gcse_alg.inc:1684	must be a line in x and y
+row	250	129	sci_gcse_alg.inc:1687	%s: %s line %s
+row	250	237	sci_gcse_alg.inc:1690	through (0, %s) and (%s, 0)
+row	250	237	sci_gcse_alg.inc:1690	through (0, 0) and (%s, %s)
+row	250	212	sci_gcse_alg.inc:1692	upright, through (%s, 0)
+row	250	189	sci_gcse_alg.inc:1692	level, through (0, %s)
+row	250	167	sci_gcse_alg.inc:1694	Keep the side %s it
+row	250	246	sci_gcse_alg.inc:1694	Keep the side to the %s of it
+row	250	72	sci_gcse_alg.inc:1701 sci_gcse_alg.inc:1715	Region R
+row	250	236	sci_gcse_alg.inc:1701	none: no point fits them all
+row	250	356	sci_gcse_alg.inc:1702	The sides to keep have nothing in common
+row	250	125	sci_gcse_alg.inc:1712	Corner %d of R
+row	250	92	sci_gcse_alg.inc:1715	no corners
+row	250	450	sci_gcse_alg.inc:1716	R is where every one is true. TOOLS > Graph draws it
+row	250	105	sci_gcse_alg.inc:1761	the numbers
+row	250	141	sci_gcse_alg.inc:1781	From %s: %s=%s
+row	250	127	sci_gcse_alg.inc:1782	Put it into %s:
+row	250	224	sci_gcse_alg.inc:1798 sci_gcse_alg.inc:1897	No values make them equal
+row	250	171	sci_gcse_alg.inc:1798 sci_gcse_alg.inc:1897	Check the two sides
+row	250	435	sci_gcse_alg.inc:1800	Each pair fits: choose the one the question allows
+row	250	81	sci_gcse_alg.inc:1803 sci_gcse_alg.inc:1807	Left side
+row	250	90	sci_gcse_alg.inc:1803 sci_gcse_alg.inc:1807	Right side
+row	250	138	sci_gcse_alg.inc:1806 sci_gcse_alg.inc:1806	Type both sides
+row	250	175	sci_gcse_alg.inc:1809	One side in each row
+row	250	172	sci_gcse_alg.inc:1809	Leave the = sign out
+row	250	174	sci_gcse_alg.inc:1815 sci_gcse_alg.inc:3401	Can't compare these
+row	250	141	sci_gcse_alg.inc:1815	Only powers of x
+row	250	205	sci_gcse_alg.inc:1817	Multiplied out: %s = %s
+row	250	111	sci_gcse_alg.inc:1823 sci_gcse_alg.inc:1839	Always equal
+row	250	139	sci_gcse_alg.inc:1823	yes, an identity
+row	250	320	sci_gcse_alg.inc:1824	x=%d: %s on the left, %s on the right
+row	250	72	sci_gcse_alg.inc:1830 x_basen.c:48	Numbers
+row	250	273	sci_gcse_alg.inc:1839	never, whatever the letters are
+row	250	436	sci_gcse_alg.inc:1850	Two values fit: choose the one the question allows
+row	250	198	sci_gcse_alg.inc:1896	Can't find every letter
+row	250	281	sci_gcse_alg.inc:1896	The lines give too few equations
+row	250	110	sci_gcse_alg.inc:1917	The function
+row	250	160	sci_gcse_alg.inc:1918	Use another letter
+row	250	234	sci_gcse_alg.inc:1918	y is needed for the inverse
+row	250	410	sci_gcse_alg.inc:1919	Inverse of %s: put y=%s and make x the subject
+row	250	243	sci_gcse_alg.inc:1921	The inverse takes the + root
+row	250	153	sci_gcse_alg.inc:1936	x for y: %s(x)=%s
+row	250	166	sci_gcse_alg.inc:1943	Too many functions
+row	250	71	sci_gcse_alg.inc:1956 sci_gcse_alg.inc:1994 x_freebody.c:1819	Too long
+row	250	74	sci_gcse_alg.inc:1968 sci_gcse_alg.inc:2002 sci_gcse_alg.inc:2021 +1	Work out
+row	250	129	sci_gcse_alg.inc:1973	%s(x) is empty
+row	250	192	sci_gcse_alg.inc:1973	Type its formula first
+row	250	123	sci_gcse_alg.inc:1980 sci_gcse_alg.inc:1982 sci_gcse_alg.inc:2404 +1	No value there
+row	250	340	sci_gcse_alg.inc:1980 sci_gcse_alg.inc:1982	It would divide by 0, or root a negative
+row	250	284	sci_gcse_alg.inc:1987	%s first, then put it into %s: %s
+row	250	101	sci_gcse_alg.inc:1987	The inverse
+row	250	141	sci_gcse_alg.inc:2001 sci_gcse_alg.inc:2001	(if there is one)
+row	250	257	sci_gcse_alg.inc:2002	(as printed: fg(6), f(x)=g(x))
+row	250	256	sci_gcse_alg.inc:2007	Work out: as printed, eg fg(x)
+row	250	279	sci_gcse_alg.inc:2009 sci_gcse_alg.inc:2305	Only what comes after the = sign
+row	250	190	sci_gcse_alg.inc:2009	For f(x)=x+3 type x+3
+row	250	154	sci_gcse_alg.inc:2025	Can't do this here
+row	250	127	sci_gcse_alg.inc:2025	Use Inequality
+row	250	100	sci_gcse_alg.inc:2057 sci_gcse_alg.inc:2064	First terms
+row	250	128	sci_gcse_alg.inc:2057 sci_gcse_alg.inc:2067 sci_gcse_alg.inc:2074	Or its nth term
+row	250	128	sci_gcse_alg.inc:2057	(if it is given)
+row	250	149	sci_gcse_alg.inc:2058 sci_gcse_alg.inc:2138 sci_gcse_alg.inc:2142	Find term number
+row	250	99	sci_gcse_alg.inc:2058 sci_gcse_alg.inc:2058 x_eqx.c:820	(empty: no)
+row	250	126	sci_gcse_alg.inc:2058 sci_gcse_alg.inc:2138	Is this a term?
+row	250	163	sci_gcse_alg.inc:2074	needs one letter, n
+row	250	108	sci_gcse_alg.inc:2076 sci_gcse_alg.inc:2131	nth term=%s
+row	250	141	sci_gcse_alg.inc:2080	First five terms
+row	250	147	sci_gcse_alg.inc:2083 sci_gcse_alg.inc:2125 sci_gcse_alg.inc:2201	Not enough terms
+row	250	247	sci_gcse_alg.inc:2083	Type at least 3, with commas
+row	250	176	sci_gcse_alg.inc:2084	Letters in the terms
+row	250	229	sci_gcse_alg.inc:2084	Use Sequence with Letters
+row	250	169	sci_gcse_alg.inc:2093	linear (arithmetic)
+row	250	141	sci_gcse_alg.inc:2095 sci_gcse_alg.inc:2106	Differences: %s
+row	250	481	sci_gcse_alg.inc:2096	So it starts %s; the term before the first is %s-%s=%s
+row	250	371	sci_gcse_alg.inc:2101	Each term is the one before %s: %s\xb9%s=%s
+row	250	207	sci_gcse_alg.inc:2107	Second differences: %s
+row	250	257	sci_gcse_alg.inc:2108	Half of %s is %s: it starts %s
+row	250	367	sci_gcse_alg.inc:2113	Take them away: %s, which has nth term %s
+row	250	131	sci_gcse_alg.inc:2116	Fibonacci type
+row	250	315	sci_gcse_alg.inc:2116	Each term is the two before it added
+row	250	248	sci_gcse_alg.inc:2119	Third differences are all %s
+row	250	114	sci_gcse_alg.inc:2125	No rule found
+row	250	308	sci_gcse_alg.inc:2125	Type at least 4 for a quadratic rule
+row	250	397	sci_gcse_alg.inc:2125	Not linear, quadratic, geometric or Fibonacci
+row	250	73	sci_gcse_alg.inc:2131 sci_gcse_alg.inc:2132 x_formula.c:258 +1	nth term
+row	250	128	sci_gcse_alg.inc:2133	Next two terms
+row	250	403	sci_gcse_alg.inc:2134	These are the triangular numbers: \x01n(n+1)\x022\x02
+row	250	256	sci_gcse_alg.inc:2135	These are the square numbers
+row	250	237	sci_gcse_alg.inc:2136	These are the cube numbers
+row	250	259	sci_gcse_alg.inc:2142	must be a whole number from 1
+row	250	62	sci_gcse_alg.inc:2146	Too far
+row	250	236	sci_gcse_alg.inc:2146	Term numbers up to 70 here
+row	250	127	sci_gcse_alg.inc:2151	n=%sd: %s=%s
+row	250	81	sci_gcse_alg.inc:2153	Term %sd
+row	250	206	sci_gcse_alg.inc:2163	n is a whole number: yes
+row	250	289	sci_gcse_alg.inc:2163	n is not a whole number from 1: no
+row	250	114	sci_gcse_alg.inc:2174	Is %s a term?
+row	250	109	sci_gcse_alg.inc:2175	yes, term %s
+row	250	126	sci_gcse_alg.inc:2183 sci_gcse_alg.inc:2199	Terms in order
+row	250	107	sci_gcse_alg.inc:2184 sci_gcse_alg.inc:2224 sci_gcse_alg.inc:2229	Term number
+row	250	186	sci_gcse_alg.inc:2184	(if one more is given)
+row	250	78	sci_gcse_alg.inc:2184 sci_gcse_alg.inc:2224 sci_gcse_num.inc:2176	Its value
+row	250	82	sci_gcse_alg.inc:2185	Its value 
+row	250	239	sci_gcse_alg.inc:2197	Type the terms with commas
+row	250	247	sci_gcse_alg.inc:2201	Type at least 2, with commas
+row	250	351	sci_gcse_alg.inc:2205	Each term is the two before it added: %s
+row	250	317	sci_gcse_alg.inc:2208	The same difference: %s-%s=%s-%s
+row	250	197	sci_gcse_alg.inc:2211	The same ratio: %s=%s
+row	250	327	sci_gcse_alg.inc:2219	Term %d, the same difference: %s=%s
+row	250	277	sci_gcse_alg.inc:2219	Term %d, the same ratio: %s=%s
+row	250	142	sci_gcse_alg.inc:2219 sci_gcse_alg.inc:2231	Term %d: %s=%s
+row	250	253	sci_gcse_alg.inc:2228	A term's number and its value
+row	250	98	sci_gcse_alg.inc:2228	Fill in both
+row	250	272	sci_gcse_alg.inc:2229	must be a whole number, 1 to 60
+row	250	230	sci_gcse_alg.inc:2238	Use nth Term of a Sequence
+row	250	145	sci_gcse_alg.inc:2239	Not enough given
+row	250	232	sci_gcse_alg.inc:2239	Two letters need two facts
+row	250	387	sci_gcse_alg.inc:2239	Give a 3rd term, or a term's number and value
+row	250	241	sci_gcse_alg.inc:2244	The two facts are not linear
+row	250	185	sci_gcse_alg.inc:2248	But then %s is not %s
+row	250	232	sci_gcse_alg.inc:2259	%s=%s does not fit %s=%s
+row	250	426	sci_gcse_alg.inc:2261	%s=%s makes a term 0: no ratio, so not geometric
+row	250	121	sci_gcse_alg.inc:2274 x_formula.c:3565	Not geometric
+row	250	149	sci_gcse_alg.inc:2274	A term would be 0
+row	250	158	sci_gcse_alg.inc:2277	Terms%s: %s, ...
+row	250	164	sci_gcse_alg.inc:2278	Common difference
+row	250	114	sci_gcse_alg.inc:2278	Common ratio
+row	250	97	sci_gcse_alg.inc:2285 sci_gcse_alg.inc:2303 sci_gcse_alg.inc:2313	First value
+row	250	100	sci_gcse_alg.inc:2285 sci_gcse_alg.inc:2303 sci_gcse_alg.inc:2308	Next value=
+row	250	205	sci_gcse_alg.inc:2285	(x for the value before)
+row	250	101	sci_gcse_alg.inc:2286	The first is
+row	250	84	sci_gcse_alg.inc:2287 sci_gcse_alg.inc:2314	2nd value
+row	250	149	sci_gcse_alg.inc:2287 x_eqx.c:861 x_eqx.c:883	(to find a letter)
+row	250	83	sci_gcse_alg.inc:2287 sci_gcse_alg.inc:2314	3rd value
+row	250	112	sci_gcse_alg.inc:2287	(to find two)
+row	250	139	sci_gcse_alg.inc:2288 sci_gcse_alg.inc:2340 sci_gcse_stat.inc:1042	How many values
+row	250	225	sci_gcse_alg.inc:2288	(empty: until they settle)
+row	250	146	sci_gcse_alg.inc:2289	Until the same to
+row	250	174	sci_gcse_alg.inc:2302	Type the first value
+row	250	273	sci_gcse_alg.inc:2302	Type the rule for the next value
+row	250	189	sci_gcse_alg.inc:2305	x for the value before
+row	250	316	sci_gcse_alg.inc:2308	needs the value before: type x for it
+row	250	286	sci_gcse_alg.inc:2310	Which letter is the value before?
+row	250	309	sci_gcse_alg.inc:2310	Type x for it, the others as they are
+row	250	146	sci_gcse_alg.inc:2313 sci_gcse_alg.inc:2984	must be a number
+row	250	163	sci_gcse_alg.inc:2320	A letter in the rule
+row	250	279	sci_gcse_alg.inc:2320	Fill in the 2nd and the 3rd value
+row	250	261	sci_gcse_alg.inc:2320	Fill in the 2nd value to find it
+row	250	92	sci_gcse_alg.inc:2340	at most 40
+row	250	169	sci_gcse_alg.inc:2347	It has no next value
+row	250	405	sci_gcse_alg.inc:2347	A root of a negative, a division by 0, or too big
+row	250	164	sci_gcse_alg.inc:2364	Answer to %d d.p.
+row	250	99	sci_gcse_alg.inc:2369	They settle
+row	250	488	sci_gcse_alg.inc:2371	x%s has no value: a division by 0, or a root of a negative
+row	250	283	sci_gcse_alg.inc:2372	The values get bigger and bigger
+row	250	276	sci_gcse_alg.inc:2372	The values do not come together
+row	250	108	sci_gcse_alg.inc:2379 sci_gcse_alg.inc:2972	(as printed)
+row	250	71	sci_gcse_alg.inc:2379 sci_gcse_alg.inc:2384 sci_gcse_alg.inc:2390 +2	Between
+row	250	163	sci_gcse_alg.inc:2379 sci_gcse_alg.inc:2379 x_eqx.c:847 +2	(empty: not asked)
+row	250	158	sci_gcse_alg.inc:2379 sci_gcse_alg.inc:2384 sci_gcse_alg.inc:2419	Rearranged to x is
+row	250	171	sci_gcse_alg.inc:2390	needs both numbers
+row	250	127	sci_gcse_alg.inc:2391	What is asked?
+row	250	316	sci_gcse_alg.inc:2391	Two numbers, or the rearranged form
+row	250	251	sci_gcse_alg.inc:2397	needs two different numbers
+row	250	255	sci_gcse_alg.inc:2398	Everything on one side: %s=0
+row	250	282	sci_gcse_alg.inc:2404	The equation has none at one end
+row	250	245	sci_gcse_alg.inc:2409	The curve breaks in between
+row	250	467	sci_gcse_alg.inc:2409	It divides by 0 there: a change of sign proves nothing
+row	250	455	sci_gcse_alg.inc:2411	One is negative and one is positive: a change of sign
+row	250	504	sci_gcse_alg.inc:2412	The curve has no break, so it crosses 0 between %s and %s
+row	250	150	sci_gcse_alg.inc:2413 sci_gcse_alg.inc:2415 sci_gcse_alg.inc:2416	A root in between
+row	250	155	sci_gcse_alg.inc:2415	at the 2nd number
+row	250	153	sci_gcse_alg.inc:2415	at the 1st number
+row	250	379	sci_gcse_alg.inc:2416	Both have the same sign: this shows nothing
+row	250	245	sci_gcse_alg.inc:2416	not shown: no change of sign
+row	250	214	sci_gcse_alg.inc:2419	Only what comes after x=
+row	250	240	sci_gcse_alg.inc:2458	Can't show this one by lines
+row	250	321	sci_gcse_alg.inc:2458	It does hold at a root of the equation
+row	250	219	sci_gcse_alg.inc:2458	Not a rearrangement of it
+row	250	277	sci_gcse_alg.inc:2458	Check the equation and the form
+row	250	529	sci_gcse_alg.inc:2462	The next value uses the one before: x\xe5\xde\xe5\xdb\xe5\xd1=%s, in Iteration
+row	250	99	sci_gcse_alg.inc:2463	Rearranged
+row	250	139	sci_gcse_alg.inc:2463	yes, line by line
+row	250	118	sci_gcse_alg.inc:2485	Divide by %s:
+row	250	137	sci_gcse_alg.inc:2486	%s, as required
+row	250	184	sci_gcse_alg.inc:2488	The printed equation
+row	250	138	sci_gcse_alg.inc:2488	no, not the same
+row	250	278	sci_gcse_alg.inc:2504	%s=%s can't be: %s would be %s
+row	250	166	sci_gcse_alg.inc:2508	No possible answer
+row	250	279	sci_gcse_alg.inc:2508	Both make a length 0 or negative
+row	250	267	sci_gcse_alg.inc:2508	It makes a length 0 or negative
+row	250	97	sci_gcse_alg.inc:2514 sci_gcse_alg.inc:2524 sci_gcse_alg.inc:2561	Its lengths
+row	250	101	sci_gcse_alg.inc:2515	Its lengths 
+row	250	123	sci_gcse_alg.inc:2515	(with commas)
+row	250	40	sci_gcse_alg.inc:2516 sci_gcse_alg.inc:2609	They
+row	250	485	sci_gcse_alg.inc:2516	Are equal|Add up to|1st is more by|1st is ... times 2nd
+row	250	163	sci_gcse_alg.inc:2517 sci_gcse_alg.inc:2610	(the number given)
+row	250	157	sci_gcse_alg.inc:2517 sci_gcse_alg.inc:2581 sci_gcse_alg.inc:2595 +3	Show the equation
+row	250	269	sci_gcse_alg.inc:2527 sci_gcse_alg.inc:2527	Length and width, with a comma
+row	250	257	sci_gcse_alg.inc:2527	Base and height, with a comma
+row	250	317	sci_gcse_alg.inc:2527	The 2 parallel sides, then the height
+row	250	209	sci_gcse_alg.inc:2528	Every side, with commas
+row	250	215	sci_gcse_alg.inc:2528	Length, width and height
+row	250	337	sci_gcse_alg.inc:2528 sci_gcse_alg.inc:2563	The 2 short sides, then the hypotenuse
+row	250	141	sci_gcse_alg.inc:2530 sci_gcse_alg.inc:2563	Lengths missing
+row	250	250	sci_gcse_alg.inc:2551	Type the 1st shape's lengths
+row	250	223	sci_gcse_alg.inc:2556 sci_gcse_alg.inc:2622	Only the number, no = sign
+row	250	98	sci_gcse_alg.inc:2560 sci_gcse_alg.inc:2570	Right angle
+row	250	347	sci_gcse_alg.inc:2560	One triangle at a time: 2nd shape (none)
+row	250	228	sci_gcse_alg.inc:2570	Choose it as the 1st shape
+row	250	252	sci_gcse_alg.inc:2574	Type the 2nd shape's lengths
+row	250	132	sci_gcse_alg.inc:2575 sci_gcse_alg.inc:2635	Not used: Value
+row	250	325	sci_gcse_alg.inc:2575 sci_gcse_alg.inc:2635	They are equal, or choose another row
+row	250	263	sci_gcse_alg.inc:2577 sci_gcse_alg.inc:2582 sci_gcse_alg.inc:2640 +1	The number the question gives
+row	250	82	sci_gcse_alg.inc:2579 x_solve_stats.h:921	Total: %s
+row	250	137	sci_gcse_alg.inc:2608 sci_gcse_alg.inc:2618	Each one, with x
+row	250	177	sci_gcse_alg.inc:2611 sci_gcse_alg.inc:3526	Any number|Positive
+row	250	236	sci_gcse_alg.inc:2615	Type each one, with commas
+row	250	115	sci_gcse_alg.inc:2623	Only one part
+row	250	312	sci_gcse_alg.inc:2623	Type each one, with commas between
+row	250	126	sci_gcse_alg.inc:2624	Two parts only
+row	250	198	sci_gcse_alg.inc:2624	for this choice of They
+row	250	164	sci_gcse_alg.inc:2646	Multiplied: %s=%s
+row	250	117	sci_gcse_alg.inc:2646	Total: %s=%s
+row	250	93	sci_gcse_alg.inc:2649	Multiplied
+row	250	74	sci_gcse_alg.inc:2669	Each one
+row	250	88	sci_gcse_alg.inc:2673	Ratio 1 : n
+row	250	139	sci_gcse_alg.inc:2682 sci_gcse_alg.inc:2717	The numbers are
+row	250	31	sci_gcse_alg.inc:2683 sci_gcse_alg.inc:2720	Gap
+row	250	207	sci_gcse_alg.inc:2684	(a is the 1st, b the 2nd)
+row	250	92	sci_gcse_alg.inc:2685	Prove it is
+row	250	487	sci_gcse_alg.inc:2685	A multiple of|Even|Odd|A square number|Always positive
+row	250	97	sci_gcse_alg.inc:2686 sci_gcse_alg.inc:2719 sci_gcse_alg.inc:2721	Multiple of
+row	250	264	sci_gcse_alg.inc:2717	Choose what the question says
+row	250	140	sci_gcse_alg.inc:2719	Type the number
+row	250	238	sci_gcse_alg.inc:2720	Type how far apart they are
+row	250	260	sci_gcse_alg.inc:2721	Whole numbers from 2 to 1000
+row	250	173	sci_gcse_alg.inc:2725	Only the expression
+row	250	323	sci_gcse_alg.inc:2725	No = sign: choose what to prove below
+row	250	89	sci_gcse_alg.inc:2732	One letter
+row	250	185	sci_gcse_alg.inc:2732	n is any whole number
+row	250	105	sci_gcse_alg.inc:2733	Call it n: %s
+row	250	198	sci_gcse_alg.inc:2734	%s, n any whole number
+row	250	224	sci_gcse_alg.inc:2738 sci_gcse_alg.inc:2740	Letters in the expression
+row	250	346	sci_gcse_alg.inc:2738 sci_gcse_alg.inc:2740	a is the 1st number, b the 2nd, c the 3rd
+row	250	149	sci_gcse_alg.inc:2739	Two numbers only
+row	250	60	sci_gcse_alg.inc:2739	a and b
+row	250	192	sci_gcse_alg.inc:2758	Let the numbers be %s
+row	250	273	sci_gcse_alg.inc:2759	(n and m are any whole numbers)
+row	250	181	sci_gcse_alg.inc:2759	(n is a whole number)
+row	250	260	sci_gcse_alg.inc:2764 sci_gcse_alg.inc:2769 sci_gcse_alg.inc:2772	Only brackets, powers and + - 
+row	250	174	sci_gcse_alg.inc:2769 sci_gcse_alg.inc:2770 sci_gcse_alg.inc:2845	Can't prove this one
+row	250	183	sci_gcse_alg.inc:2770	The power is too high
+row	250	111	sci_gcse_alg.inc:2773	a multiple of
+row	250	250	sci_gcse_alg.inc:2784	%s gives %s, which is not %s
+row	250	101	sci_gcse_alg.inc:2785	Always true
+row	250	158	sci_gcse_alg.inc:2786	One that breaks it
+row	250	71	sci_gcse_alg.inc:2796	=%sd%s
+row	250	180	sci_gcse_alg.inc:2797	%s is a whole number
+row	250	263	sci_gcse_alg.inc:2798	2a whole number, add 1, is odd
+row	250	207	sci_gcse_alg.inc:2798	2a whole number is even
+row	250	342	sci_gcse_alg.inc:2798	%sda whole number is a multiple of %sd
+row	250	142	sci_gcse_alg.inc:2806	n is even or odd:
+row	250	275	sci_gcse_alg.inc:2807	n divided by %d leaves 0 to %d:
+row	250	193	sci_gcse_alg.inc:2810	n=%s: %s=%sd(%s)%s
+row	250	164	sci_gcse_alg.inc:2812	Every time it is %s
+row	250	397	sci_gcse_alg.inc:2831	%s is a whole number, so it is a square number
+row	250	151	sci_gcse_alg.inc:2843	%s is more than 0
+row	250	384	sci_gcse_alg.inc:2845	True for every number tried. No proof found
+row	250	138	sci_gcse_alg.inc:2871 sci_gcse_alg.inc:2879	Too many points
+row	250	136	sci_gcse_alg.inc:2887	Type it as (3,7)
+row	250	299	sci_gcse_alg.inc:2920	Too many letters: x, y and one more
+row	250	188	sci_gcse_alg.inc:2922	A point on it finds %s
+row	250	134	sci_gcse_alg.inc:2924	Through %s: %s
+row	250	291	sci_gcse_alg.inc:2927	The point does not give its letter
+row	250	246	sci_gcse_alg.inc:2935	Not a straight line in x and y
+row	250	139	sci_gcse_alg.inc:2963	%s, through %s:
+row	250	109	sci_gcse_alg.inc:2970 sci_gcse_alg.inc:2988 sci_gcse_alg.inc:3044 +5	Its equation
+row	250	132	sci_gcse_alg.inc:2970	(or two points)
+row	250	102	sci_gcse_alg.inc:2970 sci_gcse_alg.inc:2980 sci_gcse_alg.inc:2990 +4	Points on it
+row	250	132	sci_gcse_alg.inc:2970 sci_gcse_alg.inc:2982 sci_gcse_alg.inc:2984	Or its gradient
+row	250	133	sci_gcse_alg.inc:2970	(and one point)
+row	250	133	sci_gcse_alg.inc:2972 sci_gcse_alg.inc:3024 sci_gcse_alg.inc:3028 +1	It goes through
+row	250	113	sci_gcse_alg.inc:2972 sci_gcse_alg.inc:3045	Its equation 
+row	250	145	sci_gcse_alg.inc:2973 sci_gcse_alg.inc:3066 sci_gcse_alg.inc:3070 +1	On the line, when
+row	250	131	sci_gcse_alg.inc:2986 sci_gcse_alg.inc:2987 sci_gcse_alg.inc:3094 +4	Too much typed
+row	250	356	sci_gcse_alg.inc:2986	The equation, or the gradient and a point
+row	250	238	sci_gcse_alg.inc:2987	The equation, or two points
+row	250	208	sci_gcse_alg.inc:2990	One point, with numbers
+row	250	357	sci_gcse_alg.inc:2994	A 2nd point, the gradient or the equation
+row	250	283	sci_gcse_alg.inc:2994	The equation, or two points on it
+row	250	297	sci_gcse_alg.inc:2996	Numbers only, without an equation
+row	250	204	sci_gcse_alg.inc:2997 sci_gcse_geo.inc:1694	They are the same point
+row	250	372	sci_gcse_alg.inc:2998	The x is the same: the line is upright, x=%s
+row	250	160	sci_gcse_alg.inc:3008 sci_gcse_alg.inc:3047	none, it is upright
+row	250	187	sci_gcse_alg.inc:3012 sci_gcse_alg.inc:3303	Crosses the y-axis at
+row	250	187	sci_gcse_alg.inc:3013	Crosses the x-axis at
+row	250	298	sci_gcse_alg.inc:3019	Middle: add the points, halve each
+row	250	180	sci_gcse_alg.inc:3022	Length between them
+row	250	292	sci_gcse_alg.inc:3026	Choose parallel or at right angles
+row	250	195	sci_gcse_alg.inc:3028	A point on the 2nd line
+row	250	113	sci_gcse_alg.inc:3029 sci_gcse_alg.inc:3163 sci_gcse_alg.inc:3207 +5	Numbers only
+row	250	166	sci_gcse_alg.inc:3031	It is upright: x=%s
+row	250	272	sci_gcse_alg.inc:3032 sci_gcse_geo.inc:1714	Parallel: the same gradient, %s
+row	250	385	sci_gcse_alg.inc:3033	At right angles to an upright line: it is level
+row	250	320	sci_gcse_alg.inc:3036	At right angles: gradient=-1\xb9%s=%s
+row	250	191	sci_gcse_alg.inc:3040	2nd line, no fractions
+row	250	445	sci_gcse_alg.inc:3041	That point is on the 1st line: they are the same line
+row	250	224	sci_gcse_alg.inc:3044	The 2nd line's, as printed
+row	250	272	sci_gcse_alg.inc:3046	The 1st line needs its equation
+row	250	159	sci_gcse_alg.inc:3047 sci_gcse_alg.inc:3047	Gradient, 2nd line
+row	250	214	sci_gcse_alg.inc:3048 sci_gcse_alg.inc:3049	not parallel, not at 90\xe6\xc0
+row	250	114	sci_gcse_alg.inc:3049 sci_gcse_alg.inc:3053	the same line
+row	250	130	sci_gcse_alg.inc:3049 sci_gcse_alg.inc:3058	at right angles
+row	250	242	sci_gcse_alg.inc:3052	The gradients are equal: %s
+row	250	157	sci_gcse_alg.inc:3052	it is the same line
+row	250	186	sci_gcse_alg.inc:3052	the lines are parallel
+row	250	389	sci_gcse_alg.inc:3058	The gradients multiply to -1: at right angles
+row	250	459	sci_gcse_alg.inc:3059	The gradients are not equal and do not multiply to -1
+row	250	352	sci_gcse_alg.inc:3061	%s: the %s line has the greater gradient
+row	250	148	sci_gcse_alg.inc:3062	Greater gradient
+row	250	70	sci_gcse_alg.inc:3062	1st line
+row	250	147	sci_gcse_alg.inc:3064	The two lines are
+row	250	181	sci_gcse_alg.inc:3070	Type it as x=4 or y=0
+row	250	133	sci_gcse_alg.inc:3073	Not on this line
+row	250	271	sci_gcse_alg.inc:3076	On the 2nd line, %s=%s: %s=%s
+row	250	100	sci_gcse_alg.inc:3078	%s when %s
+row	250	152	sci_gcse_alg.inc:3085 sci_gcse_alg.inc:3091 sci_gcse_alg.inc:3097 +1	Circle's equation
+row	250	113	sci_gcse_alg.inc:3085 sci_gcse_alg.inc:3091 sci_gcse_alg.inc:3107	Or its radius
+row	250	128	sci_gcse_alg.inc:3085	(centre (0, 0))
+row	250	162	sci_gcse_alg.inc:3086 sci_gcse_alg.inc:3092 sci_gcse_alg.inc:3112 +4	Point on the circle
+row	250	185	sci_gcse_alg.inc:3086 sci_gcse_alg.inc:3092 sci_gcse_alg.inc:3163	Tangent goes through
+row	250	155	sci_gcse_alg.inc:3086	(a point to check)
+row	250	236	sci_gcse_alg.inc:3094	The equation, or the radius
+row	250	285	sci_gcse_alg.inc:3100	x\xe5\xc2+y\xe5\xc2=r\xe5\xc2, its centre at (0, 0)
+row	250	101	sci_gcse_alg.inc:3102 x_solve.c:3464	Not a circle
+row	250	203	sci_gcse_alg.inc:3102	r\xe5\xc2 must be more than 0
+row	250	148	sci_gcse_alg.inc:3103	%s: centre (0, 0)
+row	250	180	sci_gcse_alg.inc:3107 sci_gcse_alg.inc:3484	A number more than 0
+row	250	265	sci_gcse_alg.inc:3112	Numbers, without the equation
+row	250	401	sci_gcse_alg.inc:3114	The centre is (0, 0): r\x042\x02=%s\x042\x02+%s\x042\x02=%s
+row	250	156	sci_gcse_alg.inc:3115	That is the centre
+row	250	302	sci_gcse_alg.inc:3117	The equation, the radius or a point
+row	250	250	sci_gcse_alg.inc:3122	Where the tangent touches it
+row	250	130	sci_gcse_alg.inc:3126	One letter only
+row	250	433	sci_gcse_alg.inc:3130	Two points fit: choose the one the question shows
+row	250	224	sci_gcse_alg.inc:3137	%s than %s: %s the circle
+row	250	40	sci_gcse_alg.inc:3137	Less
+row	250	41	sci_gcse_alg.inc:3137	More
+row	250	104	sci_gcse_alg.inc:3138 sci_gcse_alg.inc:3141	The point is
+row	250	148	sci_gcse_alg.inc:3138	inside the circle
+row	250	159	sci_gcse_alg.inc:3138	outside the circle
+row	250	342	sci_gcse_alg.inc:3139	It is not on the circle: no tangent there
+row	250	111	sci_gcse_alg.inc:3141	on the circle
+row	250	446	sci_gcse_alg.inc:3143	The radius is level, so the tangent is upright: x=%s
+row	250	390	sci_gcse_alg.inc:3146	The radius is upright, so the tangent is level
+row	250	315	sci_gcse_alg.inc:3149	Gradient of the radius: \x01%s\x02%s\x02%s
+row	250	492	sci_gcse_alg.inc:3150	The tangent is at right angles to it: gradient=-1\xb9%s=%s
+row	250	188	sci_gcse_alg.inc:3157	Tangent, no fractions
+row	250	190	sci_gcse_alg.inc:3160	It crosses the axes at
+row	250	86	sci_gcse_alg.inc:3165	so it does
+row	250	119	sci_gcse_alg.inc:3165	so it does not
+row	250	98	sci_gcse_alg.inc:3166	Through %s
+row	250	146	sci_gcse_alg.inc:3177	Type it as y=...
+row	250	208	sci_gcse_alg.inc:3185 sci_gcse_alg.inc:3193 sci_gcse_alg.inc:3205 +2	It crosses the x-axis at
+row	250	188	sci_gcse_alg.inc:3185	(from a sketch: -2, 8)
+row	250	208	sci_gcse_alg.inc:3186 sci_gcse_alg.inc:3195 sci_gcse_alg.inc:3236 +3	It crosses the y-axis at
+row	250	133	sci_gcse_alg.inc:3186	(from a sketch)
+row	250	119	sci_gcse_alg.inc:3186 sci_gcse_alg.inc:3193 sci_gcse_alg.inc:3210 +3	Turning point
+row	250	200	sci_gcse_alg.inc:3186	(from a sketch: (3,-4))
+row	250	177	sci_gcse_alg.inc:3187 sci_gcse_alg.inc:3262 sci_gcse_alg.inc:3266 +2	Solve with the graph
+row	250	192	sci_gcse_alg.inc:3187	(an equation to solve)
+row	250	338	sci_gcse_alg.inc:3200 sci_gcse_alg.inc:3257	The equation, or what the sketch shows
+row	250	165	sci_gcse_alg.inc:3205	One or two numbers
+row	250	325	sci_gcse_alg.inc:3208	The turning point and one other point
+row	250	144	sci_gcse_alg.inc:3211 sci_gcse_alg.inc:3213 sci_gcse_alg.inc:3225 +5	Check the values
+row	250	407	sci_gcse_alg.inc:3211	The turning point is halfway between the roots
+row	250	360	sci_gcse_alg.inc:3213	The turning point and the roots do not fit
+row	250	494	sci_gcse_alg.inc:3214 sci_gcse_alg.inc:3233	The turning point is halfway between: x=\x01%s+%s\x022\x02=%s
+row	250	350	sci_gcse_alg.inc:3215	y=a%s, and x=%s gives a%s=%s, so a=%s
+row	250	273	sci_gcse_alg.inc:3223 sci_gcse_alg.inc:3248	That is the turning point itself
+row	250	441	sci_gcse_alg.inc:3225 sci_gcse_alg.inc:3250	The turning point is not the only one at that height
+row	250	49	sci_gcse_alg.inc:3231 sci_gcse_alg.inc:3307	Roots
+row	250	129	sci_gcse_alg.inc:3231	x=%s and x=%s
+row	250	425	sci_gcse_alg.inc:3232	The roots are where the graph crosses the x-axis
+row	250	139	sci_gcse_alg.inc:3234	Turning point, x
+row	250	403	sci_gcse_alg.inc:3237	It goes through (0, 0): this gives nothing more
+row	250	193	sci_gcse_alg.inc:3239	Not 0 with these roots
+row	250	337	sci_gcse_alg.inc:3240	y=a%s, and x=0 gives a%s=%s, so a=%s
+row	250	250	sci_gcse_alg.inc:3261	Powers of x and numbers only
+row	250	327	sci_gcse_alg.inc:3270	Its highest power must be the graph's
+row	250	224	sci_gcse_alg.inc:3272	No straight line does this
+row	250	258	sci_gcse_alg.inc:3274	Make one side the graph's %s:
+row	250	107	sci_gcse_alg.inc:3278	Line to draw
+row	250	341	sci_gcse_alg.inc:3279	Read x where the line crosses the curve
+row	250	81	sci_gcse_alg.inc:3280	To check:
+row	250	192	sci_gcse_alg.inc:3280	none, they do not meet
+row	250	193	sci_gcse_alg.inc:3283	That is a straight line
+row	250	135	sci_gcse_alg.inc:3283	Not a quadratic
+row	250	151	sci_gcse_alg.inc:3283	Use Straight Line
+row	250	203	sci_gcse_alg.inc:3283	Only x\xe5\xc2, x and numbers
+row	250	323	sci_gcse_alg.inc:3289	Half of %s is %s: (%s)\x042\x02-%s\x042\x02%s
+row	250	389	sci_gcse_alg.inc:3299	The square is 0 when x=%s: the turning point
+row	250	154	sci_gcse_alg.inc:3302	Completed square
+row	250	149	sci_gcse_alg.inc:3305	Roots, y=0: %s=0
+row	250	227	sci_gcse_alg.inc:3307	none: it misses the x-axis
+row	250	75	sci_gcse_alg.inc:3308	2nd root
+row	250	73	sci_gcse_alg.inc:3308	1st root
+row	250	147	sci_gcse_alg.inc:3310	Line of symmetry
+row	250	128	sci_gcse_alg.inc:3345 sci_gcse_geo.inc:1262	Vector, top (x)
+row	250	159	sci_gcse_alg.inc:3346 sci_gcse_geo.inc:1263	Vector, bottom (y)
+row	250	86	sci_gcse_alg.inc:3349 sci_gcse_alg.inc:3433 sci_gcse_alg.inc:3437 +3	New graph
+row	250	190	sci_gcse_alg.inc:3349 sci_gcse_alg.inc:3374 sci_gcse_alg.inc:3379 +1	Point on the old graph
+row	250	175	sci_gcse_alg.inc:3349	((2,5), empty: none)
+row	250	96	sci_gcse_alg.inc:3349 sci_gcse_alg.inc:3374 sci_gcse_alg.inc:3382	It moves to
+row	250	233	sci_gcse_alg.inc:3349	(only if the question says)
+row	250	141	sci_gcse_alg.inc:3350 sci_gcse_alg.inc:3373 sci_gcse_alg.inc:3376	Equation before
+row	250	129	sci_gcse_alg.inc:3350 sci_gcse_alg.inc:3373 sci_gcse_alg.inc:3376	Equation after
+row	250	267	sci_gcse_alg.inc:3356	x%s in place of x: %s to the %s
+row	250	351	sci_gcse_alg.inc:3357	-x in place of x: reflection in the y-axis
+row	250	339	sci_gcse_alg.inc:3358	- in front of f: reflection in the x-axis
+row	250	162	sci_gcse_alg.inc:3359	%s after it: %s %s
+row	250	148	sci_gcse_alg.inc:3360 sci_gcse_alg.inc:3361	Reflection in the
+row	250	461	sci_gcse_alg.inc:3363	Move across first, then reflect, then move up or down
+row	250	251	sci_gcse_alg.inc:3364	Reflect first, then translate
+row	250	179	sci_gcse_alg.inc:3367	none, the same graph
+row	250	279	sci_gcse_alg.inc:3379	One point, and where it moves to
+row	250	241	sci_gcse_alg.inc:3380	Two points say how it moves
+row	250	128	sci_gcse_alg.inc:3382	The same point
+row	250	249	sci_gcse_alg.inc:3383	From %s to %s: a translation
+row	250	257	sci_gcse_alg.inc:3388	%s to the %s: %s in place of x
+row	250	106	sci_gcse_alg.inc:3389	New graph, y
+row	250	134	sci_gcse_alg.inc:3390 sci_gcse_alg.inc:3462	New equation, y
+row	250	468	sci_gcse_alg.inc:3391	f is the graph before: for tan x write tan, for sin x sin
+row	250	413	sci_gcse_alg.inc:3395	The new graph, or the equation before and after
+row	250	252	sci_gcse_alg.inc:3401	Only powers of x and numbers
+row	250	114	sci_gcse_alg.inc:3402	Before: y=%s
+row	250	103	sci_gcse_alg.inc:3403	After: y=%s
+row	250	347	sci_gcse_alg.inc:3419	A line can move in many ways: this is one
+row	250	222	sci_gcse_alg.inc:3423	Not a move or a reflection
+row	250	286	sci_gcse_alg.inc:3423	GCSE graphs only slide or reflect
+row	250	172	sci_gcse_alg.inc:3433	f only once: f(-x)+2
+row	250	241	sci_gcse_alg.inc:3437 sci_gcse_alg.inc:3442 sci_gcse_alg.inc:3444	Type it as f(x+3) or f(-x)+2
+row	250	81	sci_gcse_alg.inc:3438	A stretch
+row	250	340	sci_gcse_alg.inc:3438	Not in GCSE: only moves and reflections
+row	250	362	sci_gcse_alg.inc:3441	f(x+3), -f(x), f(-x)+2: no number before f
+row	250	341	sci_gcse_alg.inc:3445	The new graph with f, or both equations
+row	250	121	sci_gcse_alg.inc:3453	%s goes to %s
+row	250	92	sci_gcse_alg.inc:3454 sci_gcse_geo.inc:1230	%s goes to
+row	250	419	sci_gcse_alg.inc:3470	Distance and time|Speed and time|Another graph
+row	250	490	sci_gcse_alg.inc:3471	Gradient at a point|Average rate of change|Area under it
+row	250	168	sci_gcse_alg.inc:3473 sci_gcse_alg.inc:3481 sci_gcse_alg.inc:3484	Width of each strip
+row	250	184	sci_gcse_alg.inc:3473 sci_gcse_alg.inc:3482 sci_gcse_alg.inc:3485 +1	Heights at the strips
+row	250	139	sci_gcse_alg.inc:3474	The curve bends
+row	250	362	sci_gcse_alg.inc:3474	(not asked)|Over, like a hill|Up, like a cup
+row	250	351	sci_gcse_alg.inc:3485	Read y at each strip's edge, with commas
+row	250	162	sci_gcse_alg.inc:3487	Numbers, 0 or more
+row	250	81	sci_gcse_alg.inc:3494	Total=%s
+row	250	127	sci_gcse_alg.inc:3495	Area, estimate
+row	250	119	sci_gcse_alg.inc:3496 sci_gcse_alg.inc:3516	It represents
+row	250	186	sci_gcse_alg.inc:3496	nothing on this graph
+row	250	165	sci_gcse_alg.inc:3496	distance travelled
+row	250	166	sci_gcse_alg.inc:3496	unit of y \xa9 unit of x
+row	250	431	sci_gcse_alg.inc:3497	Distance is the area under a speed and time graph
+row	250	314	sci_gcse_alg.inc:3499	The strips' tops are under the curve
+row	250	315	sci_gcse_alg.inc:3500	The strips' tops are above the curve
+row	250	273	sci_gcse_alg.inc:3506	The curve's points at both ends
+row	250	338	sci_gcse_alg.inc:3506	Draw the tangent, read two points on it
+row	250	57	sci_gcse_alg.inc:3507 sci_gcse_alg.inc:3509	Points
+row	250	249	sci_gcse_alg.inc:3509	They need different x values
+row	250	277	sci_gcse_alg.inc:3511	Join the two points on the curve
+row	250	385	sci_gcse_alg.inc:3512	Two points on the tangent, far apart: %s, %s
+row	250	198	sci_gcse_alg.inc:3515	Average rate of change
+row	250	165	sci_gcse_alg.inc:3515	Gradient, estimate
+row	250	125	sci_gcse_alg.inc:3516	average speed
+row	250	160	sci_gcse_alg.inc:3516	speed at that time
+row	250	186	sci_gcse_alg.inc:3516	average acceleration
+row	250	221	sci_gcse_alg.inc:3516	acceleration at that time
+row	250	225	sci_gcse_alg.inc:3516	change in y for each 1 of x
+row	250	344	sci_gcse_alg.inc:3517	Negative: moving back, at a speed of %s
+row	250	202	sci_gcse_alg.inc:3518	Negative: slowing down
+row	250	115	sci_gcse_alg.inc:3526 sci_gcse_alg.inc:3534 sci_gcse_alg.inc:3535 +1	2nd equation
+row	250	106	sci_gcse_alg.inc:3526 sci_gcse_alg.inc:3547	Points on it 
+row	250	131	sci_gcse_alg.inc:3526	The letters are
+row	250	152	sci_gcse_alg.inc:3530	Type a point on it
+row	250	321	sci_gcse_alg.inc:3543	Which letter goes across? Use x and y
+row	250	170	sci_gcse_alg.inc:3545	Points are (%s, %s)
+row	250	155	sci_gcse_alg.inc:3549	Its points need it
+row	250	169	sci_gcse_alg.inc:3575	true, the point fits
+row	250	270	sci_gcse_alg.inc:3575	not true, the point does not fit
+row	250	111	sci_gcse_alg.inc:3584 sci_gcse_alg.inc:3627 x_mech.c:1660	No value fits
+row	250	295	sci_gcse_alg.inc:3584 sci_gcse_alg.inc:3627	Check the equation and the points
+row	250	151	sci_gcse_alg.inc:3586 sci_gcse_alg.inc:3629	No positive value
+row	250	338	sci_gcse_alg.inc:3586 sci_gcse_alg.inc:3629	Check the points, or choose any number
+row	250	123	sci_gcse_alg.inc:3588 sci_gcse_alg.inc:3630	Two values fit
+row	250	343	sci_gcse_alg.inc:3588 sci_gcse_alg.inc:3630	Choose Positive if the question says so
+row	250	144	sci_gcse_alg.inc:3622	From (1): %s=%s
+row	250	194	sci_gcse_alg.inc:3624	Put it into (2): %s=%s
+row	250	155	sci_gcse_alg.inc:3651	Not enough points
+row	250	254	sci_gcse_alg.inc:3651	Two letters are still unknown
+row	250	288	sci_gcse_alg.inc:3658	It has a letter that was not found
+row	250	63	sci_gcse_alg.inc:3669	#Words
+row	250	157	sci_gcse_alg.inc:3669	3 more than x\x09x+3
+row	250	153	sci_gcse_alg.inc:3669	3 less than x\x09x-3
+row	250	179	sci_gcse_alg.inc:3669	twice x, double x\x092x
+row	250	140	sci_gcse_alg.inc:3669	half of x\x09\x01x\x022\x02
+row	250	233	sci_gcse_alg.inc:3669	x shared between 5\x09\x01x\x025\x02
+row	250	218	sci_gcse_alg.inc:3670	3 less than twice x\x092x-3
+row	250	233	sci_gcse_alg.inc:3670	the product\x09multiply them
+row	250	153	sci_gcse_alg.inc:3670	the sum\x09add them
+row	250	225	sci_gcse_alg.inc:3670	the difference\x09take away
+row	250	142	sci_gcse_alg.inc:3671	#Ages and money
+row	250	144	sci_gcse_alg.inc:3671	x in 5 years\x09x+5
+row	250	162	sci_gcse_alg.inc:3671	x, 5 years ago\x09x-5
+row	250	179	sci_gcse_alg.inc:3671	x tickets, 7 each\x097x
+row	250	244	sci_gcse_alg.inc:3671	x pence in pounds\x09\x01x\x02100\x02
+row	250	51	sci_gcse_alg.inc:3672	#Time
+row	250	269	sci_gcse_alg.inc:3672	x an hour, each minute\x09\x01x\x0260\x02
+row	250	155	sci_gcse_alg.inc:3673	#Ratio a : b = 3 : 5
+row	250	152	sci_gcse_alg.inc:3673	or say a=3k, b=5k
+row	250	126	sci_gcse_alg.inc:3674	#Number kinds
+row	250	136	sci_gcse_alg.inc:3674	Whole number\x09n
+row	250	73	sci_gcse_alg.inc:3674	Even\x092n
+row	250	88	sci_gcse_alg.inc:3674	Odd\x092n+1
+row	250	138	sci_gcse_alg.inc:3674	Next even\x092n+2
+row	250	130	sci_gcse_alg.inc:3674	Next odd\x092n+3
+row	250	146	sci_gcse_alg.inc:3674	Multiple of 5\x095n
+row	250	212	sci_gcse_alg.inc:3674	Consecutive\x09n, n+1, n+2
+row	250	183	sci_gcse_alg.inc:3674	Square number\x09n\x042\x02
+row	250	145	sci_gcse_alg.inc:3676	#Shape of y=...
+row	250	126	sci_gcse_alg.inc:3676	y=3\x09level line
+row	250	149	sci_gcse_alg.inc:3676	x=3\x09upright line
+row	250	233	sci_gcse_alg.inc:3676	y=2x+1\x09straight, going up
+row	250	265	sci_gcse_alg.inc:3676	y=-2x+1\x09straight, going down
+row	250	214	sci_gcse_alg.inc:3677	y=-x\x042\x02\x09upside-down U
+row	250	265	sci_gcse_alg.inc:3677	y=x\x043\x02\x09up, flat at 0, up again
+row	250	267	sci_gcse_alg.inc:3677	y=-x\x043\x02\x09down, flat at 0, down
+row	250	137	sci_gcse_alg.inc:3678	\x09touch the axes
+row	250	298	sci_gcse_alg.inc:3678	y=2\x04x\x02\x09climbs faster and faster,
+row	250	133	sci_gcse_alg.inc:3678	\x09through (0, 1)
+row	250	315	sci_gcse_alg.inc:3678	y=0.5\x04x\x02\x09falls to 0, through (0, 1)
+row	250	85	sci_gcse_alg.inc:3679	\x09radius 5
+row	250	208	sci_gcse_alg.inc:3680	#sin, cos, tan (degrees)
+row	250	266	sci_gcse_alg.inc:3680	y=sin x\x09wave from 0, top at 90
+row	250	250	sci_gcse_alg.inc:3680	y=cos x\x09wave from 1, 0 at 90
+row	250	207	sci_gcse_alg.inc:3680	\x09both repeat every 360
+row	250	224	sci_gcse_alg.inc:3680	y=tan x\x090 at 0, 180, 360;
+row	250	157	sci_gcse_alg.inc:3680	\x09never at 90, 270
+row	250	107	sci_gcse_alg.inc:3681	#Proportion
+row	250	212	sci_gcse_alg.inc:3681	y=kx\x09line through (0, 0)
+row	250	276	sci_gcse_alg.inc:3681	y=\x01k\x02x\x02\x09falls, never touches 0
+row	250	238	sci_gcse_alg.inc:3683	#Gradient: y for each 1 of x
+row	250	218	sci_gcse_alg.inc:3683	Distance and time\x09speed
+row	250	254	sci_gcse_alg.inc:3683	Speed and time\x09acceleration
+row	250	292	sci_gcse_alg.inc:3683	Cost and number\x09cost of one more
+row	250	283	sci_gcse_alg.inc:3683	Cost and time\x09cost of each hour,
+row	250	128	sci_gcse_alg.inc:3683	\x09day or minute
+row	250	251	sci_gcse_alg.inc:3683	Volume and time\x09rate of flow
+row	250	137	sci_gcse_alg.inc:3684	Steeper\x09faster
+row	250	223	sci_gcse_alg.inc:3684	Level\x09stopped, or steady
+row	250	213	sci_gcse_alg.inc:3684	Going down\x09getting less
+row	250	233	sci_gcse_alg.inc:3685	#Where it meets the y-axis
+row	250	250	sci_gcse_alg.inc:3685	Cost\x09fixed charge: cost at 0
+row	250	326	sci_gcse_alg.inc:3685	Volume, distance\x09amount at the start
+row	250	191	sci_gcse_alg.inc:3686	#Area under the graph
+row	250	219	sci_gcse_alg.inc:3686	Speed and time\x09distance
+row	250	186	sci_gcse_alg.inc:3687	#A letter in a formula
+row	250	104	sci_gcse_alg.inc:3687	\x09shared out
+row	250	226	sci_gcse_alg.inc:3687	y=kx\x09k is y for each 1 of x
+row	250	259	sci_gcse_alg.inc:3687	In y=mx+c\x09m gradient, c start
+row	250	148	sci_gcse_alg.inc:3688	#Reading a graph
+row	250	303	sci_gcse_alg.inc:3688	Roots of f(x)=0\x09x where it crosses
+row	250	102	sci_gcse_alg.inc:3688	\x09the x-axis
+row	250	334	sci_gcse_alg.inc:3688	Turning point\x09lowest or highest point
+row	250	316	sci_gcse_alg.inc:3688	Solve f(x)=3\x09x where the height is 3
+row	250	334	sci_gcse_alg.inc:3688	Two graphs cross\x09both equations true
+row	250	379	sci_gcse_alg.inc:3688	Another curve or line\x09other values between
+row	250	151	sci_gcse_alg.inc:3690	#On a number line
+row	250	277	sci_gcse_alg.inc:3690	Open circle\x09not included: < or >
+row	250	259	sci_gcse_alg.inc:3690	Filled circle\x09included: \x10 or \x12
+row	250	236	sci_gcse_alg.inc:3690	Arrow to the left\x09less than
+row	250	251	sci_gcse_alg.inc:3690	Arrow to the right\x09more than
+row	250	249	sci_gcse_alg.inc:3690	Between two circles\x09-4\x10x<1
+row	250	85	sci_gcse_alg.inc:3691	#In words
+row	250	197	sci_gcse_alg.inc:3691	x>3\x09more than 3, not 3
+row	250	193	sci_gcse_alg.inc:3691	x<3\x09less than 3, not 3
+row	250	232	sci_gcse_alg.inc:3692	#Whole numbers (integers)
+row	250	237	sci_gcse_alg.inc:3692	greatest n\x094, as 5 is not in
+row	250	79	sci_gcse_alg.inc:3693	#Regions
+row	250	157	sci_gcse_alg.inc:3693	< or >\x09dashed line
+row	250	145	sci_gcse_alg.inc:3693	\x10 or \x12\x09solid line
+row	250	189	sci_gcse_alg.inc:3693	y>...\x09above the line
+row	250	188	sci_gcse_alg.inc:3693	y<...\x09below the line
+row	250	147	sci_gcse_alg.inc:3693	x>3\x09right of x=3
+row	250	106	sci_gcse_alg.inc:3695	#Know these
+row	250	229	sci_gcse_alg.inc:3695	Square\x091, 4, 9, 16, 25, 36
+row	250	200	sci_gcse_alg.inc:3695	Cube\x091, 8, 27, 64, 125
+row	250	296	sci_gcse_alg.inc:3695	Triangular\x091, 3, 6, 10, 15, 21, 28
+row	250	254	sci_gcse_alg.inc:3695	Fibonacci\x091, 1, 2, 3, 5, 8, 13
+row	250	240	sci_gcse_alg.inc:3695	Prime\x092, 3, 5, 7, 11, 13, 17
+row	250	257	sci_gcse_alg.inc:3695	Powers of 2\x091, 2, 4, 8, 16, 32
+row	250	58	sci_gcse_alg.inc:3696	#Rules
+row	250	291	sci_gcse_alg.inc:3696	Arithmetic (linear)\x09add the same
+row	250	183	sci_gcse_alg.inc:3696	nth term\x09dn+(1st-d)
+row	250	277	sci_gcse_alg.inc:3696	Geometric\x09multiply by the same
+row	250	288	sci_gcse_alg.inc:3696	Quadratic\x092nd differences same
+row	250	295	sci_gcse_alg.inc:3696	Term-to-term\x09how to get the next
+row	250	302	sci_gcse_alg.inc:3696	Position-to-term\x09nth term, uses n
+row	250	176	sci_gcse_alg.inc:3697	#Patterns of shapes
+row	250	212	sci_gcse_alg.inc:3697	Count each picture, find
+row	250	253	sci_gcse_alg.inc:3697	the nth term, check picture 1
+row	250	144	sci_gcse_alg.inc:3701	Expand Brackets
+row	250	86	sci_gcse_alg.inc:3703 x_ecalc.inc:1811	Factorise
+row	250	175	sci_gcse_alg.inc:3705	Algebraic Fractions
+row	250	166	sci_gcse_alg.inc:3707	Change the Subject
+row	250	153	sci_gcse_alg.inc:3709	Solve an Equation
+row	250	124	sci_gcse_alg.inc:3711 x_eqx.c:258 x_eqx.c:258 +1	Two Equations
+row	250	180	sci_gcse_alg.inc:3715	Inequalities: Region
+row	250	189	sci_gcse_alg.inc:3717	Identity: Find a and b
+row	250	118	sci_gcse_alg.inc:3721	Shapes with x
+row	250	103	sci_gcse_alg.inc:3723	Total with x
+row	250	137	sci_gcse_alg.inc:3725	Algebraic Proof
+row	250	146	sci_gcse_alg.inc:3727	Words to Algebra
+row	250	149	sci_gcse_alg.inc:3730	Functions f, g, fg
+row	250	196	sci_gcse_alg.inc:3732	nth Term of a Sequence
+row	250	195	sci_gcse_alg.inc:3734	Sequence with Letters
+row	250	177	sci_gcse_alg.inc:3736	Iteration, Next Term
+row	250	212	sci_gcse_alg.inc:3738	Root Between, Rearrange
+row	250	161	sci_gcse_alg.inc:3740	Special Sequences
+row	250	117	sci_gcse_alg.inc:3743	Straight Line
+row	250	133	sci_gcse_alg.inc:3745	Circle, Tangent
+row	250	388	sci_gcse_alg.inc:3746	The tangent is at right angles to the radius.
+row	250	142	sci_gcse_alg.inc:3747	Quadratic Graph
+row	250	110	sci_gcse_alg.inc:3749	Move a Graph
+row	250	186	sci_gcse_alg.inc:3751	Curve: Gradient, Area
+row	250	172	sci_gcse_alg.inc:3753	Letters from Points
+row	250	115	sci_gcse_alg.inc:3755	Graph Shapes
+row	250	151	sci_gcse_alg.inc:3756	What Graphs Mean
+row	250	145	sci_gcse_alg.inc:3757	Inequality Signs
+row	250	67	sci_gcse_alg.inc:3759	Algebra
+row	250	146	sci_gcse_alg.inc:3759	Equations, Proof
+row	250	188	sci_gcse_alg.inc:3759	Functions, Sequences
+row	250	60	sci_gcse_alg.inc:3759	Graphs
 row	250	44	sci_gcse_geo.inc:20 sci_gcse_num.inc:1240 sci_gcse_num.inc:1241	per s
 row	250	64	sci_gcse_geo.inc:20 sci_gcse_num.inc:1240 sci_gcse_num.inc:1241	per min
 row	250	44	sci_gcse_geo.inc:20 sci_gcse_num.inc:1240 sci_gcse_num.inc:1241	per h
@@ -10325,12 +10341,12 @@ search words	-	122	sci_chem.c:1032	ln k at point 1
 search words	-	122	sci_chem.c:1034	ln k at point 2
 search words	-	108	sci_chem.c:1342	to the power
 search words	-	150	sci_chem.c:1344	with its numbers 
-search words	-	86	sci_gcse_alg.inc:2326	1st shape
-search words	-	88	sci_gcse_alg.inc:2327	2nd shape
-search words	-	140	sci_gcse_alg.inc:2585	a square number
-search words	-	72	sci_gcse_alg.inc:2783 sci_gcse_alg.inc:2838 sci_gcse_alg.inc:2844 +3	2nd line
-search words	-	83	sci_gcse_alg.inc:3273 sci_gcse_alg.inc:3305	1st point
-search words	-	85	sci_gcse_alg.inc:3273 sci_gcse_alg.inc:3305	2nd point
+search words	-	86	sci_gcse_alg.inc:2514	1st shape
+search words	-	88	sci_gcse_alg.inc:2515	2nd shape
+search words	-	140	sci_gcse_alg.inc:2773	a square number
+search words	-	72	sci_gcse_alg.inc:2971 sci_gcse_alg.inc:3026 sci_gcse_alg.inc:3032 +3	2nd line
+search words	-	83	sci_gcse_alg.inc:3472 sci_gcse_alg.inc:3504	1st point
+search words	-	85	sci_gcse_alg.inc:3472 sci_gcse_alg.inc:3504	2nd point
 search words	-	97	sci_gcse_geo.inc:746	    are equal
 search words	-	268	sci_gcse_geo.inc:746	    two opposite interior angles
 search words	-	283	sci_gcse_geo.inc:837	    the angle at the circumference
