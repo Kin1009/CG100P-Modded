@@ -26,6 +26,7 @@ SIMDIR = os.path.join(HERE, '..', 'sim')
 HUNT = os.environ.get('CRASH_BUILD', 'build-hunt')
 SIM = os.path.join(SIMDIR, HUNT, 'sim')
 ROUTES = os.path.join(HERE, 'crashhunt_routes.txt')
+COMMANDS = os.path.join(HERE, 'crashhunt_commands.txt')
 OS_IMAGE = os.environ.get('CG100_OS', os.path.expanduser('~/dev/cg100/os-images/os-2.20.bin'))
 FLAGS = ['-fsanitize=address,undefined', '-fno-omit-frame-pointer', '-fsanitize-coverage=trace-pc']
 APPS = ['calc', 'equation', 'dist', 'stat', 'gt', 'numineq', 'recur', 'conic', 'g3d', 'dyna', 'sheet', 'db', 'python',
@@ -224,6 +225,53 @@ class Hunt:
         self.try_(dict(env2, SIM_STORE=store), keys2, cov=False)
         if len(self.found) == before: shutil.rmtree(store, ignore_errors=True)     # (else the finding's line names it)
 
+    def commands(self, minutes):
+        """maths commands (crashhunt_commands.txt), changed, and Solve a Question entries, 20 a run"""
+        seeds = [l.rstrip('\n').split('\t') for l in open(COMMANDS, encoding='utf-8') if l[0] != '#']
+        kinds = {'cas': [s[1:] for s in seeds]}
+        NUM = ['0', '1', '-1', '2', '1/3', '-7/9', '0.1', '-0.0000123456', '1234567.891', '99999999999', '1*10^(30)', '10^(-20)', 'sqrt(2)', 'pi', 'e',
+               'x', 'k', 'n', 'x^(2)', '(x+1)^(7)', 'sin(x)', '1/x', 'ln(x)', 'e^(-x^(2))', '', '(', '1/', 'Ans', '1/0', '{1,2,3}', '(' * 20 + 'x' + ')' * 20]
+        FORM = ['2*t^(2)-3*t', '3*x+2', 'k*x^(2)', 'm*g', '3*i+4*j', '2*i-j+5*k', 'x^(3)-4*x+1', 'e^(2*x)', 'sin(2*x)', 'a*t+b', '6*m', '2*u/3', 'x^(2)+y^(2)=25', 'y=2*x+1']
+        TYPES = len(set(re.findall(r'\bXS_\w+', open(os.path.join(HERE, '..', 'src', 'x_solve.h')).read().split('XS_N }')[0])))
+        def cas(r):
+            s = r.choice(kinds['cas'])[0]
+            for _ in range(r.choice([1, 1, 2, 3])):
+                n, w = [m.span() for m in re.finditer(r'\d+(?:\.\d+)?|\b[a-zA-Z]\b', s)], r.random()
+                if w < .55 and n: a, b = r.choice(n); s = s[:a] + r.choice(NUM) + s[b:]
+                elif w < .7:                                    # a list made longer: its parts again
+                    p = [m.start() for m in re.finditer(',', s)]
+                    if len(p) > 1: a, b = sorted(r.sample(p, 2)); s = s[:a] + s[a:b] * r.choice([2, 3, 8]) + s[b:]
+                elif w < .8: t = r.choice(kinds['cas'])[0]; s = s[:r.randrange(len(s) + 1)] + t[r.randrange(len(t) + 1):]
+                elif w < .9: a = r.randrange(len(s) + 1); s = s[:a] + s[a + r.choice([1, 1, 2, 5]):]
+                else: s = s[:r.randrange(len(s) + 1)]
+            return [s[:255] or '1']
+        def solve(r):
+            """a question's type, its choices, up to 14 fields: mostly plain numbers, or it only says what is wrong"""
+            def one():
+                w = r.random()
+                if w < .45: return str(r.choice([1, 2, 3, 4, 5, 6, 8, 9.8, 10, 12, 20, 0.5, 0.25, 30, 45, 60, -1, -3, 100]))
+                if w < .55: return ''
+                if w < .7: return r.choice(FORM)
+                if w < .8: return ','.join(str(r.randrange(-9, 30)) for _ in range(r.choice([2, 3, 3, 6, 15])))
+                if w < .87: return '(%d,%d),(%d,%d),(%d,%d)' % tuple(r.randrange(-5, 9) for _ in range(6))
+                return r.choice(NUM)
+            return [str(r.randrange(TYPES)), ''.join(r.choice('0001122345') for _ in range(16))] + [one() for _ in range(14)]
+        end = time.time() + 60 * minutes
+        def args(k, L): return ['--' + k] + ([x for s in L for x in s] if k == 'cas' else sum((s + ['--'] for s in L), [])[:-1])
+        def lane(i):
+            r = random.Random('%s commands %d' % (self.a.seed, i))
+            while time.time() < end:
+                k = r.choice(['cas', 'solve'])
+                L = [(cas if k == 'cas' else solve)(r) for _ in range(20)]
+                env = {'SIM_WORK': '1', 'SIM_ADVANCED': '1'} if r.random() < .5 else {'SIM_WORK': '1', 'SIM_WORKROWS': '1'}
+                rc, err, _ = run(env, args(k, L), 60)
+                with self.lock: self.runs += 1
+                if findings(rc, err):
+                    for s in L: self.try_(env, args(k, [s]), cov=False)       # (which one it was)
+        t = [threading.Thread(target=lane, args=(i,)) for i in range(self.a.jobs)]
+        for x in t: x.start()
+        for x in t: x.join()
+
     def rand(self, minutes, files=False):
         end, n = time.time() + 60 * minutes, [0]
         def lane(i):
@@ -243,6 +291,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--minutes', type=float, default=5); p.add_argument('--jobs', type=int, default=8)
     p.add_argument('--files', type=float, default=2, help='minutes of damaged save files')
+    p.add_argument('--commands', type=float, default=2, help='minutes of maths commands and questions typed in one go')
     p.add_argument('--seed', default='200'); p.add_argument('--no-build', action='store_true'); p.add_argument('--no-tour', action='store_true')
     p.add_argument('--keys', help='one run: "SIM_APP=stat | HOME 4 OK": its findings, whole'); p.add_argument('--shrink', action='store_true')
     a = p.parse_args()
@@ -263,6 +312,7 @@ def main():
         if a.no_tour: h.known = routes
         else: h.tour(routes)
         if a.minutes: h.rand(a.minutes)
+        if a.commands: h.commands(a.commands)
         if a.files: print('damaged files', flush=True); h.rand(a.files, True)
         h.write()
         print('%d runs in %.0f min, %d places in the code reached: %d findings%s' % (h.runs, (time.time() - h.t0) / 60, len(h.seen), len(h.found),

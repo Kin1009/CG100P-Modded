@@ -101,6 +101,20 @@ for s in ('trap(e^(-x^2)/10,0,2,8)', 'trap(-e^(-x^2)/10,0,2,8)', 'trap(sin(x)/10
     rc, err, _ = sim({}, ['--cas', s])
     check(s + ': answered', rc == 0 and 'ERROR' not in err and len(err) > 2, (rc, err[-200:]))
 
+#--- maths commands with huge numbers, wrong letters, a wide range (crashhunt.py's stage of commands) ----------------------------------------
+for s, what in (('trigsolve(9sin(x)^(2)-6sin(x)+cos(x)^(2)=0,x,0,1234567.891)', 'more roots than its memory holds'),
+                ('trigsolve(tan(x)=-1,x,0,99999999999)', 'every turn counted: a freeze'), ('trigsolve(cos(1*10^(30)x)=cos(99999999999))', 'the same'),
+                ('transf(1/x,41/(ln(x)))', 'a common factor of 0'), ('fnrange(60/(999999991/x+2/(x+1))', 'a decimal read as a fraction'),
+                ('intsub(2x(x^(2)-1/x)^(3),U=x(2)-1,0,2)', 'a polynomial with nothing left'), ('transf(x^(-7/9),1*10^(30)(x)^(3))', 'the lowest number there is'),
+                ('statpts((x-1)^(2)(x+x^(-20)))', 'a sum too big'), ('factor(2x^(3)-6x^(99999999999)-48x+160)', 'a power too big')):
+    clean('%s (%s)' % (s, what), {}, ['--cas', s])
+rc, err, t = sim({}, ['--cas', 'trigsolve(tan(x)=-1,x,0,99999999999)'])
+check('tan x = -1 up to 99999999999: ends', rc == 0 and t < 30, (rc, t))
+rc, err, _ = sim({}, ['--cas', 'trigsolve(tan(x)=-1,x,0,360)'])
+check('tan x = -1 up to 360: 135 and 315', rc == 0 and '135' in err and '315' in err, err[-200:])
+clean('Motion with vectors: k parts, parallel to a direction', {}, ['--solve', '113', '0' * 16, 'm*g', 'e', 'sin(2*x)', '3', '10^(-20)', '', '9.8', '8', 'sin(2*x)', '6,2',
+      '45', '', '1', '0.5'])
+
 #--- Geometry: a damaged file, its points far outside the screen ----------------------------------------------------------------
 T = tempfile.mkdtemp(prefix='v200crash_')
 V = dict(SIM_APP='os', SIM_VANILLA='1', SIM_RAD='1')

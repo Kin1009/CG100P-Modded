@@ -4893,6 +4893,17 @@ bool xq_trig_form(void)                 /* NOV3FIX1: from search (solve, trig, i
 
 /* V1SOLVE: Solve a Question. Its type picked by the question's words (catalog_solve_pick), then its setup;
    BACK from the setup goes back to the types. A new type starts with its fields empty. True: HOME */
+#ifdef M2_HOST
+/* V200CRASH: how many options field i of type t has (0: it is typed; -1: no such field), for the simulator's --solve */
+int xq_solve_options(int t, int i)
+{
+    if(t < 0 || t >= XS_N || i >= sforms[t].nf || sforms[t].f[i].kind == F_HEAD) return -1;
+    int n = 1;
+    if(sforms[t].f[i].kind != F_CHOICE) return 0;
+    for(char const *p = sforms[t].f[i].tag; p && *p; p++) n += *p == '|';
+    return n;
+}
+#endif
 char const *xq_solve_name(int t) { return t >= 0 && t < XS_N ? sforms[t].menu : ""; }
 bool xq_solve_form(int t)
 {

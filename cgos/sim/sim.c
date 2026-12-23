@@ -1936,6 +1936,12 @@ int main(int argc, char **argv)
             i++;
             for(int k = 0; i < argc && strcmp(argv[i], "--"); i++, k++) if(k < 16) snprintf(f[k], sizeof f[k], "%s", argv[i]);
             i++;
+            for(int k = 0; k < 17; k++) {       /* V200CRASH: only what the form can give */
+                extern int xq_solve_options(int t, int i) __attribute__((weak));
+                int o = xq_solve_options ? xq_solve_options(t, k) : 0;
+                if(o < 0) f[k][0] = 0;
+                c[k] = o > 0 ? c[k] % o : 0;
+            }
             xs_sink_t const s = { solve_value, solve_shown, solve_line };
             char const *title = "", *why = NULL;
             int field = -1;
