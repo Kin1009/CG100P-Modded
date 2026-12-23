@@ -2270,6 +2270,29 @@ void gt_angle_toggle(void)
     if(trig) { trig_window(ev_angle, w); set_window(w); }
 }
 
+/* CG100+: a graph with sin, cos or tan in Degree on the window a new calculator has (12 degrees wide: a flat
+   line). The page before the first drawing starts from the Trigonometric preset, and shows it */
+static void trig_first(void)
+{
+    double const nw[6] = { -6.3, 6.3, 1, -3.1, 3.1, 1 };
+    if(!os_extras || ev_angle == ANGLE_RAD || gt_xmin != nw[0] || gt_xmax != nw[1] || gt_xscl != nw[2]
+       || gt_ymin != nw[3] || gt_ymax != nw[4] || gt_yscl != nw[5]) return;
+    for(int i = 0; i < NFUNC; i++) {
+        char t[256];
+        if(!gt_yfn(i)) continue;
+        m2_to_ascii(gt_fn[i].e, t, sizeof t);
+        t[255] = 0;
+        bool wave = false;                  /* (asin( and the rest are drawn from -1 to 1) */
+        for(char const *q = t; *q && !wave; q++)
+            wave = (!strncmp(q, "sin(", 4) || !strncmp(q, "cos(", 4) || !strncmp(q, "tan(", 4)) && (q == t || q[-1] != 'a');
+        if(!wave) continue;
+        double w[6];
+        trig_window(ev_angle, w);
+        set_window(w);
+        return;
+    }
+}
+
 static bool preset_menu(void (*under)(void))
 {
     static popitem_t const pre[4] = { { "Initialize", NULL, 0 }, { "Trigonometric", NULL, 0 },
@@ -2312,6 +2335,7 @@ bool gt_view_window(void (*under)(void), bool with_draw)
 {
     static char v[10][24];
     int sel = 0, d = with_draw ? 1 : 0;
+    if(with_draw && under == gt_behind_func) trig_first();
     while(1) {
         double dot = (gt_xmax - gt_xmin) / (GX1 - GX0);
         double vv[10] = { gt_xmin, gt_xmax, gt_xscl, dot, gt_ymin, gt_ymax, gt_yscl, tmin, tmax, tpitch };

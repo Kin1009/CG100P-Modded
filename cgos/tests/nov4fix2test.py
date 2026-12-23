@@ -136,7 +136,7 @@ check('solve(model=14): the reading in the Working', any(PI + ' inside sin: radi
 # --- Q8b
 r = rows(L['s:exceeds'])
 check('"exceeds" lists solve() first', bool(r) and r[0][0].startswith('solve()'), r[:3])
-check('Q8b hint names the > keys', has(L['q8b_hint'], '&gt; &lt;: CATALOG All&gt;Symbol') or has(L['q8b_hint'], '> <: CATALOG All>Symbol'), strings(L['q8b_hint'])[-2:])
+check('Q8b hint names the > keys', has(L['q8b_hint'], '|x|: SHIFT CATALOG, then the list'), strings(L['q8b_hint'])[-2:])
 check('Q8b answer: 300.22<T<408.78', has(L['q8b'], '300.22&lt;T&lt;408.78') or has(L['q8b'], '300.22<T<408.78'), strings(L['q8b']))
 check('Q8b answer: the pieces in two periods', has(L['q8b'], '{0' + LE + 'T') and (has(L['q8b'], '665.22&lt;T' + LE + '730}') or has(L['q8b'], '665.22<T' + LE + '730}')))
 check('Q8b row: Each lasts 108.55945', has(L['q8b'], 'Each lasts 108.55945'))

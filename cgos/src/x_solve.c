@@ -2212,6 +2212,10 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
             "Area of metal=", "Volume=", "Surface area=", "Volume=", "Area of card=", "Volume=", "Radius=", "Radius=", "Given=" };
         return nm[ch[0] < 14 ? ch[0] : 13];
     }
+    if(t == XS_MODEL && ch[1] == 5 && i >= 3 && i <= 6) {   /* points read off the graph of the logs (AQA 7357/3 Jun22 Q7a) */
+        snprintf(b, sizeof b, "%s%s%s=", i & 1 && ch[0] != 2 ? "" : ch[2] ? "log " : "ln ", i & 1 ? "x" : "y", i <= 4 ? S1 : S2);
+        return b;
+    }
     if(t == XS_MODEL && ch[1] >= 2 && (i == 4 || i == 5)) return i == 4 ? "Start y=" : ch[1] == 4 ? "% change=" : ch[1] == 2 ? "Half-life=" : "Doubles in=";      /* V110MATHS2 */
     if(t == XS_MOMENTS && ch[0] == 1) {     /* V110MATHS2: given as weights */
         static char const *const nm[] = { "Beam's weight=", "Load 1 weight=", "Load 2 weight=" };
@@ -2228,6 +2232,7 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
 /* V110MATHS2: what field i's empty box says where that depends on a choice; NULL: its own */
 char const *xs_field_tag(int t, int i, uint8_t const *ch)
 {
+    if(t == XS_MODEL && ch[1] == 5) return i >= 3 && i <= 6 ? "?" : i == 7 || i == 8 ? "(not used)" : NULL;
     if(t == XS_MODEL && ch[1] >= 2 && i >= 3 && i <= 8) return i == 4 ? (ch[1] == 4 ? "?" : "(empty: 100%)") : i == 5 ? (ch[1] == 4 ? "(up 5, down -5)" : "(a time)") : "(not used)";
     if(t == XS_MODEL && ch[1] == 1 && i >= 3 && i <= 6) return "(not used)";
     if(t == XS_FMA && ch[0] && i >= 1 && i <= 6) return i & 1 ? "(empty: none)" : "(degrees)";
@@ -3005,7 +3010,7 @@ static bool t_modelc(A, uint8_t const *ch)
     char t[160], cs[40], As[40], ks[40], n[6][40];
     if(!a[11][0]) return fail("Missing Value", "Fill in c=", 11);
     if(!value_of(a[11], &c, 11, "A number")) return false;
-    if(ch[1] == 1) return fail("Missing Value", "From: Two points, for this model", 1);
+    if(ch[1] == 1 || ch[1] == 5) return fail("Missing Value", "From: Two points, for this model", 1);
     for(int i = 3; i <= 6; i++) if(!a[i][0]) return fail("Missing Value", "Fill in both points", i);
     if(!value_of(a[3], &x1, 3, "A number") || !value_of(a[4], &y1, 4, "A number") || !value_of(a[5], &x2, 5, "A number") || !value_of(a[6], &y2, 6, "A number")) return false;
     double q = (y2 - c) / (y1 - c);
@@ -3095,7 +3100,7 @@ static bool t_model(A, uint8_t const *ch)
         snprintf(t, sizeof t, "y=%s" "\xa9" "%s^x", A1, B1); line(t, false);
         grad = lg(1 + p / 100); icpt = lg(y0);
     }
-    else if(ch[1] >= 2) {                    /* V110MATHS2: a half-life (or the time to double) (7357/3 Nov20 Q5a) */
+    else if(ch[1] >= 2 && ch[1] <= 4) {      /* V110MATHS2: a half-life (or the time to double) (7357/3 Nov20 Q5a) */
         double h, y0 = 100;
         bool dbl = ch[1] == 3;
         if(m == 2) return fail("Math ERROR", "A half-life: y=Ae^(kx) or ab^x", 0);
@@ -3118,17 +3123,29 @@ static bool t_model(A, uint8_t const *ch)
     else {
         for(int i = 3; i <= 6; i++) if(!a[i][0]) return fail("Missing Value", "Fill in both points", i);
         if(!value_of(a[3], &x1, 3, "A number") || !value_of(a[4], &y1, 4, "A number") || !value_of(a[5], &x2, 5, "A number") || !value_of(a[6], &y2, 6, "A number")) return false;
-        if(!(y1 > 0 && y2 > 0) || (m == 2 && !(x1 > 0 && x2 > 0))) return fail("Math ERROR", "Logs need values above 0", 4);
-        double X1 = m == 2 ? lg(x1) : x1, X2 = m == 2 ? lg(x2) : x2;
+        bool on = ch[1] == 5;           /* the points are of the line: logs already */
+        if(!on && (!(y1 > 0 && y2 > 0) || (m == 2 && !(x1 > 0 && x2 > 0)))) return fail("Math ERROR", "Logs need values above 0", 4);
+        double X1 = m == 2 && !on ? lg(x1) : x1, X2 = m == 2 && !on ? lg(x2) : x2, Y1 = on ? y1 : lg(y1), Y2 = on ? y2 : lg(y2);
         if(X1 == X2) return fail("Math ERROR", "The two points need different x", 5);
-        grad = (lg(y2) - lg(y1)) / (X2 - X1);
-        icpt = lg(y1) - grad * X1;
+        grad = (Y2 - Y1) / (X2 - X1);
+        icpt = Y1 - grad * X1;
         num(grad, 10, g1, sizeof g1);
+        if(on) {
+            char p[4][40];
+            num(Y1, 10, p[0], 40); num(Y2, 10, p[1], 40); num(X1, 10, p[2], 40); num(X2, 10, p[3], 40);
+            snprintf(t, sizeof t, "Gradient=(%s-%s%s%s)" DIV "(%s-%s%s%s)=%s", p[1], Y1 < 0 ? "(" : "", p[0], Y1 < 0 ? ")" : "", p[3], X1 < 0 ? "(" : "", p[2], X1 < 0 ? ")" : "", g1); line(t, false);
+            num(icpt, 10, i1, sizeof i1);
+            snprintf(t, sizeof t, "Intercept=%s-%s" "\xa9" "%s=%s", p[0], g1, p[2], i1); line(t, false);
+            snprintf(t, sizeof t, "%s y=%s%s%s%sx", L, i1, grad < 0 ? "" : "+", g1, m == 2 ? ten ? "log " : "ln " : ""); line(t, false);
+            answer_text(plab(t));
+        }
+        else {
         snprintf(t, sizeof t, "Gradient=(%s y" "\xe5\xd2" "-%s y" "\xe5\xd1" ")" DIV "(%sx" "\xe5\xd2" "-%sx" "\xe5\xd1" ")=%s", L, L, m == 2 ? L : "", m == 2 ? L : "", g1);
         line(t, false);
         num(icpt, 10, i1, sizeof i1);
         snprintf(t, sizeof t, "Intercept=%s y" "\xe5\xd1" "-gradient" "\xa9" "%sx" "\xe5\xd1" "=%s", L, m == 2 ? L : "", i1);
         line(t, false);
+        }
     }
     num(grad, 10, g1, sizeof g1);
     num(icpt, 10, i1, sizeof i1);

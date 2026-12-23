@@ -399,9 +399,9 @@ void cat_hint_draw(int h, int arg, int x0, int y0, int w)
     }
     else if(more) snprintf(t, sizeof t, "%s", name ? name : "");
     else snprintf(t, sizeof t, "Too many values: it takes %d", na);
-    /* NOV4FIX2: solve()'s equation once something is typed: where Casio keeps > < \x12 \x10 and |x| (AQA Jun20 Q4b, Q8b) */
+    /* NOV4FIX2: solve()'s equation once something is typed: the nearest > < \x12 \x10 and |x| (AQA Jun20 Q4b, Q8b) */
     if(arg == 0 && cat_hint_typed && !strcmp(item_label(cat_help_item[h]), "solve()"))
-        snprintf(t, sizeof t, "> <: CATALOG All>Symbol  |x|: Numeric Calc");
+        snprintf(t, sizeof t, "> < \x12 \x10 |x|: SHIFT CATALOG, then the list");
     int f2 = hint_font(t, w - 6);
     if(f2 < 0) label(x0 + 3 - OS_X, y0 + 22 - OS_Y, OS_BLACK, t, x0 + w - 3 - OS_X);
     else os_text(x0 + 3, y0 + 22, f2, OS_BLACK, t);
