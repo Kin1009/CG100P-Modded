@@ -1221,30 +1221,26 @@ static bool t_logs(char const (*a)[200])
 
 //--- Proofs -------------------------------------------------------------------------------------------------------------
 
-enum { P_PQ, P_N2, P_ROOT2, P_PRIMES, P_AP, P_GP, P_PAIRS, P_INEQ, P_MEET };
+enum { P_PQ, P_N2, P_AP, P_GP, P_PAIRS, P_INEQ, P_MEET };
 static void sayl(char const *const *l) { for(; *l; l++) cas_work_text("", *l, NULL, 0); }
+/* what the shared Proof (x_paper2.h) has not: a converse, the sums' formulas, no whole-number solutions, an inequality from
+   another, a common point */
 static bool t_proof(char const (*a)[200], uint8_t const *ch)
 {
     static char const *const pq[] = { "Assume the opposite: pq is even, but p and q are both odd.", "Let p=2m+1 and q=2n+1 (m, n whole numbers).",
         "pq = (2m+1)(2n+1) = 4mn+2m+2n+1", "= 2(2mn+m+n)+1, which is odd.", "But pq is even: a contradiction.", "So at least one of p and q is even.", NULL };
     static char const *const n2[] = { "Assume the opposite: n" SQ " is even, but n is odd.", "Let n=2k+1 (k a whole number).", "n" SQ " = (2k+1)" SQ " = 4k" SQ "+4k+1",
         "= 2(2k" SQ "+2k)+1, which is odd.", "But n" SQ " is even: a contradiction.", "So n is even.", NULL };
-    static char const *const r2[] = { "Assume the opposite: " ROOT "2 is rational.", "Then " ROOT "2 = a\xb9" "b, whole numbers with no common factor.", "Square: 2 = a" SQ "\xb9" "b" SQ ", so a" SQ " = 2b" SQ,
-        "So a" SQ " is even, so a is even: let a=2c.", "4c" SQ " = 2b" SQ ", so b" SQ " = 2c" SQ ": b is even too.", "Both even: a common factor of 2, a contradiction.", "So " ROOT "2 is irrational.", NULL };
-    static char const *const pr[] = { "Assume the opposite: there are finitely many primes,", "p\xe5\xd1, p\xe5\xd2, ..., p\xe5\xde, and no others.", "Let N = p\xe5\xd1 " TIMES " p\xe5\xd2 " TIMES " ... " TIMES " p\xe5\xde + 1.",
-        "Dividing N by any of them leaves remainder 1,", "so none of them is a factor of N.", "So N is prime, or has a prime factor not in the list:", "a contradiction. So there are infinitely many primes.", NULL };
     static char const *const ap[] = { "S = a + (a+d) + ... + (a+(n-1)d)", "Backwards: S = (a+(n-1)d) + (a+(n-2)d) + ... + a", "Add the two, term by term: each pair makes 2a+(n-1)d",
         "There are n pairs: 2S = n(2a+(n-1)d)", "So S = " FR "n" DN "2" OUT "(2a+(n-1)d)", NULL };
     static char const *const gp[] = { "S = a + ar + ar" SQ " + ... + ar" PW "n-1" OUT, "Times r: rS = ar + ar" SQ " + ... + ar" PW "n" OUT, "Subtract: S - rS = a - ar" PW "n" OUT " (the rest cancel)",
         "S(1-r) = a(1-r" PW "n" OUT ")", "So S = " FR "a(1-r" PW "n" OUT ")" DN "1-r" OUT ", r " NE " 1", NULL };
-    static char const *const *const card[] = { pq, n2, r2, pr, ap, gp };
-    static char const *const last[] = { "At least one is even", "n is even", ROOT "2 is irrational", "There are infinitely many", "S=n/2(2a+(n-1)d)", "S=a(1-r^n)/(1-r)" };
+    static char const *const *const card[] = { pq, n2, ap, gp };
     int k = ch[0];
     if(k <= P_GP) {
-        xa_head(k <= P_PRIMES ? "Proof by contradiction" : "Proof: write the sum twice");
+        xa_head(k <= P_N2 ? "Proof by contradiction" : "Proof: write the sum twice");
         sayl(card[k]);
         answer_text("Copy the proof below:");
-        (void)last;
         return true;
     }
     if(k == P_INEQ) {

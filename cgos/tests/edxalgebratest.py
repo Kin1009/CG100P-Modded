@@ -91,7 +91,7 @@ def every(ks, board=1):
     r = run(ks + ['DOWN'] * 16, board)
     a = ' | '.join(t for f in r['frames'][len(ks):] for t in f)
     return a, '\n'.join(run(ks + ['TOOLS', 'EXE'], board)['work'])
-IMG, FUN, FIT, CRO, TER, REC, LOG, PRO = 'image of a point', 'functions f and', 'find its constants', 'crossings', 'sequence terms', 'next term', 'logs in terms', 'proof'
+IMG, FUN, FIT, CRO, TER, REC, LOG, PRO = 'image of a point', 'functions f and', 'find its constants', 'crossings', 'sequence terms', 'next term', 'logs in terms', 'proof sums'
 Qs = [  # (question, keys, the answers the scheme wants, its method in the Working)
     ('Jun22 P1 Q1a', form(IMG, '(-2,-5)', 'F(x-2)'), ['(0,-5)'], []),
     ('Jun22 P1 Q1b', form(IMG, '(-2,-5)', 'abs{F(x)}'), ['(-2,5)'], []),
@@ -132,17 +132,17 @@ Qs = [  # (question, keys, the answers the scheme wants, its method in the Worki
     ('Jun23 P1 Q7b', form(FUN, 4, '3+sqrt{x-2}', 'x>2', None, None, None), ['x²-6x+11', 'x>3'], []),
     ('Jun24 P1 Q8a', form(FUN, 2, '4-3x²', None, 'frac{5}{2x-9}', 'x>frac{9}{2}', None), ['4-'], []),
     ('Jun24 P1 Q8b', form(FUN, 4, 'frac{5}{2x-9}', 'x>frac{9}{2}', None, None, None), ['x>0'], []),
-    ('Jun24 P1 Q15ii', form(PRO, 6, '3x+2Y', '2x-5Y', '28'), ['proved'], ['a contradiction']),
-    ('(x+y)(x-y)=15 has whole-number solutions', form(PRO, 6, 'x+Y', 'x-Y', '15'), ['false'], []),
-    ('Jun22 P1 Q7ii', form(PRO, 7, '(x+Y)²<9x²+Y²', 'Y>4x', None), ['Shown if x<0'], []),
+    ('Jun24 P1 Q15ii', form(PRO, 4, '3x+2Y', '2x-5Y', '28'), ['proved'], ['a contradiction']),
+    ('(x+y)(x-y)=15 has whole-number solutions', form(PRO, 4, 'x+Y', 'x-Y', '15'), ['false'], []),
+    ('Jun22 P1 Q7ii', form(PRO, 5, '(x+Y)²<9x²+Y²', 'Y>4x', None), ['Shown if x<0'], []),
     ('pq even', form(PRO, 0, None, None, None), [], ['p=2m+1', 'a contradiction']),
-    ('Jun23 P2 geometric sum', form(PRO, 5, None, None, None), [], ['S(1-r) = a(1-r']),
-    ('Jun22 P1 Q11a', form(PRO, 8, '2x^{3}+10', '42x-15x²-7', 'frac{1}{2}'), ['((1)÷(2),(41)÷(4))'], ['10+2×((1)÷(2))³=(41)÷(4)', 'the curves meet']),
-    ('y=x² and y=x+3 at x=2: no', form(PRO, 8, 'x²', 'x+3', '2'), ['do not meet'], []),
+    ('Jun23 P2 geometric sum', form(PRO, 3, None, None, None), [], ['S(1-r) = a(1-r']),
+    ('Jun22 P1 Q11a', form(PRO, 6, '2x^{3}+10', '42x-15x²-7', 'frac{1}{2}'), ['((1)÷(2),(41)÷(4))'], ['10+2×((1)÷(2))³=(41)÷(4)', 'the curves meet']),
+    ('y=x² and y=x+3 at x=2: no', form(PRO, 6, 'x²', 'x+3', '2'), ['do not meet'], []),
     ('Jun23 P2 Q2a', form(REC, '35', 'U+7cos(frac{Npi}{2})-5*(-1)^{N}', 0, None, 0), ['40'], ['u₂=35+7cos']),
     ('Jun23 P1 Q11b', form('exponential model', 1, 2, 1, '0', '3', '10', '2.79', None, None, '24', None, None, None, 1), ['a=1000', 'b=0.953', 'y=313'], ['each time x goes up by 1', 'extrapolation']),
     ('ln P line through (0,2) and (5,4), P=Ae^kt', form('exponential model', 0, 2, 0, '0', '2', '5', '4', None, None, None, None, None, None, 1), ['A=7.39', 'k=0.4'], []),
-    ('Jun23 P1 Q10a', form('centre radius', 'x²+Y²+6Kx-2KY+7=0', None, None, None, None, None, None, 0), ['(-3k,k)', '√(10k²-7)'], []),
+    ('Jun23 P1 Q10a', form('centre radius', 'x²+Y²+6Kx-2KY+7=0', None, None, None, None, None, None, 0, None), ['(-3k,k)', '√(10k²-7)'], []),
     ('Jun22 P2 Q7b', form('expansion', 'sqrt{4-9x}', '4', 'frac{1}{9}', None, None, None), ['1.7'], ['Every term after the first is negative', 'an overestimate', '9×(1)÷(9)']),
     ('1/sqrt(4-9x) at 1/9: every term positive', form('expansion', 'frac{1}{sqrt{4-9x}}', '4', 'frac{1}{9}', None, None, None), [], ['Every term is positive', 'an underestimate']),
     ]
@@ -181,4 +181,15 @@ for (c, yes, no), t in zip(Cs, par(lambda q: cas(q[0]), Cs)):
     check(c, all(s in t.replace('(', '').replace(')', '') for s in [y.replace('(', '').replace(')', '') for y in yes]) and not any(s in t for s in no), t[:500])
 t = cas('circle(X^(2)+Y^(2)-10X+16Y=80)', 0)
 check('AQA: circle() as it was', 'Furthest' not in t and '169' in t, t[:300])
+#--- 3. one tool for each job: the words, Edexcel's first row, never listed there, AQA's first row ------------------
+Ws = [('domain', 'Functions f and g', 'Function: Domain', 'Function: Domain'), ('equal roots', 'Range of k', 'Discriminant: How', 'Discriminant: How'),
+      ('parallelogram', 'Vectors: Points A, B, C', 'Points: Parallel', 'Points: Parallel'), ('proof sums', 'Proof: Sums', None, None),
+      ('contradiction', 'Proof, Counter Example', None, 'Proof, Counter Example'), ('image of a point', 'Image of a Point', None, None),
+      ('speed time graph', 'Speed-Time Graph: Stages', None, None), ('velocity time graph', 'Velocity-Time Graph', None, 'Velocity-Time Graph')]
+for q, e, never, a in Ws:
+    for b, want in ((1, e), (0, a)):
+        if not want: continue
+        t = run(PICK + word(q), b)['texts']
+        rows = [x for x in t if any(x.startswith(w) for w in (e, never or e, a or e))]
+        check('%s: %s leads to %s' % ('Edexcel' if b else 'AQA', q, want), rows and rows[0].startswith(want) and not (b and never and any(x.startswith(never) for x in t)), t)
 print('passed %d of %d' % (passed, total))

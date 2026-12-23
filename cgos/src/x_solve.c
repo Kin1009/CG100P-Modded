@@ -2809,6 +2809,8 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
             *(w ? &xl : &xg) = bx;
         }
         if(bends) { fmx = EVX(F, xg); fmn = EVX(F, xl); if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2); }
+        /* (1/(2+3sin x+4cos x): a bottom that gets to 0) */
+        if(bends && board()->edx && fabs(fmx) + fabs(fmn) > 1e8 * (1 + fabs(EVX(F, xmax)) + fabs(EVX(F, xmin)))) return fail("Math ERROR", "It has no greatest or least: it is undefined at some x", 2);
     }
     bool up = fmx >= fmn;
     double eg = EVX(E, xg), el = EVX(E, xl);
@@ -4723,7 +4725,14 @@ static signed char const map_arc[] = { 0, 1, 2, 3, 4, 5, 6 };       /* r theta a
 #include "x_ecalc.inc"
 
 int xs_shown(void) { LATE(solve); return board()->edx ? XS_N : XS_NAPPROX; }
-bool xs_hidden(int t) { LATE(solve); return t == XS_P3LDS && board()->edx; }       /* (the cars are AQA's large data set: Edexcel's is in Database) */
+/* one tool for each job: where Edexcel's own does more of what 9MA0 asks, AQA's is not in its lists (a domain with <, the
+   composite's value and range; two curves that meet, sets of values; AB, BC and AD with their lengths and the perimeter) */
+int xs_kept(int t)
+{
+    LATE(solve);
+    return !board()->edx ? t : t == XS_FUNC ? XS_EFUNC : t == XS_DISC ? XS_CROSS : t == XS_SHAPE ? XS_VECT : t;
+}
+bool xs_hidden(int t) { LATE(solve); return xs_kept(t) != t || (t == XS_P3LDS && board()->edx); }       /* (the cars are AQA's large data set: Edexcel's is in Database) */
 
 /* The Normal approximation to a binomial with a continuity correction (9MA0 specification, Statistics 4.2: "The
    application of a continuity correction is expected"; 9MA0/31 Jun22 Q1b, Jun24 Q1d) */

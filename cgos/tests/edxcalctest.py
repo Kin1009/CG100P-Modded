@@ -103,7 +103,7 @@ F('show that: ... to ln 2', 'Show That', 'show that', ['3xe^{2x}=frac{12}{x}', '
 F('show that: not ln 3', 'Show That', 'show that', ['3xe^{2x}=frac{12}{x}', 'x+ln(x)=ln(3)'], [], ['As required'])
 #--- Trapezium Rule, first principles ------------------------------------------------------------
 F('trapezium: letters in the table', 'Trapezium Rule', 'trapezium', ['-', 'a,16.8,b,20.2,18.7,13.5', '3', '4'], ['h=0.2', 'A+2B', '124.9'])
-F('first principles: sin x', 'Gradient from First', 'gradient from first', ['sin(x)'], ['(sin(h))/(h)', '(cos(h)-1)/(h)', 'cos(x)'])
+F('first principles: sin x', 'Gradient from First', 'gradient from first', ['sin(x)'], ['(cos h-1)/h', 'sin h/h', 'cos(x)'])
 F('first principles: 3cos 2x', 'Gradient from First', 'gradient from first', ['3cos(2x)'], ['-6sin(2x)'])
 K('firstp: As h->0 names dy/dx', 'firstp(2x^(2))', ['dy/dx='])
 F('first principles: the line is dy/dx', 'Gradient from First', 'gradient from first', ['2x^2'], ['dy/dx=', '4x+2h'])
@@ -139,6 +139,8 @@ F('model: |50 sin(0.25t+1.15)|', *W, ['c2', '-', '-', '-', '-', '50', '-', '1', 
 F('model: 31+29cos(9t+180)', *W, ['c1', '-', '29', '9', '-', '60', '-', '2'], ['31', '180'], deg=True)
 F('model: least of 100+70sin(30t+70)', *W, ['-', '100', '70', '30', '70'], ['Least 30 at t=6.67'], deg=True)
 F('R form: A from the greatest', 'R sin(x+', 'r sin', ['140cos(x)-480sin(x)', 'c2', 'A+140cos(x)-480sin(x)', '1500', '30t', 'frac{20}{3}'], ['1000', 'Least=500', '1032.6'], ['Undefined'], deg=True)
+# 2+5sin(..) is 0 at some x: it goes to infinity both ways
+F('R form: no greatest', 'R sin(x+', 'r sin', ['3sin(x)+4cos(x)', '-', 'frac{1}{2+3sin(x)+4cos(x)}'], ['no greatest or least'], ['Max='], deg=True)
 F('exponential model: a starting rate', 'Exponential Model', 'exponential mod', ['c3', 'c3', '-', '0', '85', '-', '-', '-', '-', '10', '50', '30', '7.5'], ['A=55', '0.13636', '44.065', '7.4184'])
 F('sector: r is a division, what is left', 'Arc and Sector', 'arc', ['-', '2.3', '27.6'], ['27.6/2.3 = 12', '0.8415927', '0.4207963'])
 F('sector: ... r=5, arc 8', 'Arc and Sector', 'arc', ['5', '-', '8'], ['8/5 = 1.6', '0.7707963'])

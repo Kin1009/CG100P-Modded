@@ -1613,8 +1613,8 @@ static form_t const eforms[] = {
         { "Integral of a=", F_EXPR, D_NONE, 1, "Integral of a: its given value,\nand its limits", "(empty: not asked)" },
         { "From=", F_NUM, D_NONE, 1, NULL, "(empty: not asked)" },
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: not asked)" } } },
-    [XS_EPROOF] = { "Proof", "Proof", 4, (field_t const[]){
-        { "Prove:", F_CHOICE, D_NONE, 0, "Prove: the statement", "pq even: p or q even|n" SQ " even: n even|" ROOTS "2 is irrational|Infinitely many primes|Sum of arithmetic terms|Sum of geometric terms|No whole-number solutions|One inequality from another|Two curves meet at x=" },
+    [XS_EPROOF] = { "Proof: Sums, No Solutions", "Proof: Sums", 4, (field_t const[]){
+        { "Prove:", F_CHOICE, D_NONE, 0, "Prove: the statement", "pq even: p or q even|n" SQ " even: n even|Sum of arithmetic terms|Sum of geometric terms|No whole-number solutions|One inequality from another|Two curves meet at x=" },
         { "Bracket 1=", F_EXPR, D_NONE, 1, "(3x+2Y)(2x-5Y)=28: its brackets\nand its number", "(not for this one)" },
         { "Bracket 2=", F_EXPR, D_NONE, 1, NULL, "(not for this one)" },
         { "Number=", F_NUM, D_NONE, 1, NULL, "(not for this one)" } } },
@@ -2778,7 +2778,9 @@ static bool carries_letters(void)
     if(which == X_SOLVE && board()->edx && (solve_t == XS_SLOPE || solve_t == XS_PROJ || solve_t == XS_FMA || solve_t == XS_LADDER
         || solve_t == XS_STAGES || solve_t == XS_VLINE)) return true;
     if(which == X_SOLVE) return solve_t == XS_PARTS || solve_t == XS_SUBST || (solve_t == XS_PFRAC && board()->edx) || solve_t == XS_VECT
-        || solve_t == XS_VARACC || solve_t == XS_CONNECT || solve_t == XS_VENN || solve_t == XS_JOINT || solve_t == XS_HCURVE
+        || solve_t == XS_VARACC || solve_t == XS_CONNECT || solve_t == XS_SUVAT || solve_t == XS_SLOPE || solve_t == XS_MOMENTS || solve_t == XS_PROJ
+        || solve_t == XS_FMA || solve_t == XS_VTGRAPH || solve_t == XS_TRANS     /* V110MATHS2: x_mech.h, x_paper2.h */
+        || solve_t == XS_VENN || solve_t == XS_JOINT || solve_t == XS_HCURVE
         /* (Further Maths' own: x_further.h, x_further2.h) */
         || solve_t == XS_FINDSEQ || solve_t == XS_FSUM || solve_t == XS_FCIS || solve_t == XS_FDE || solve_t == XS_FSYS || solve_t == XS_FINT;
     return which == X_VPAR || (which >= X_DIVA && which <= X_RPSQ) || which == X_DE1 || which == X_DESYS || which == X_FPROP

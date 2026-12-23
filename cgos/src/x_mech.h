@@ -418,7 +418,13 @@ static bool t_fma(A, uint8_t const *ch)
     int how = ch[0] < 3 ? ch[0] : 0;        /* 0 i and j, 1 size and bearing, 2 size and angle from i */
     bool ok = true, let = false;
     cx f[13] = { 0 }, F[3][2], R[2] = { c_int(0), c_int(0) }, z = c_int(0);
-    for(int i = 1; i < 13; i++) if(a[i][0]) { f[i] = mfld(a, i, &ok); if(ok && i < AI && cas_has_letter(f[i])) let = true; }
+    for(int i = 1; i < 13; i++) if(a[i][0]) {
+        f[i] = mfld(a, i, &ok);
+        double w;
+        /* (m is found from a; without a, a letter there finds nothing) */
+        if(ok && i == M && cas_has_letter(f[M]) && !a[AI][0] && !a[AJ][0] && (ok = value_of(a[M], &w, M, "A number"))) f[M] = nicen(w);
+        if(ok && i < AI && cas_has_letter(f[i])) let = true;
+    }
     if(!ok) return false;
     int nF = 0;
     char t[220], x[60], y[60], s[60];
@@ -986,7 +992,11 @@ static bool slope_letters(A, uint8_t const *ch)
     enum { T, M, G, Q, P, AC, R, F, B, W };
     bool ok = true;
     cx f[10];
-    for(int i = 0; i < 10; i++) f[i] = mfld(a, i, &ok);
+    double rf;
+    for(int i = 0; i < 10; i++) {
+        if((i == R || i == F) && a[i][0]) ok = ok && value_of(a[i], &rf, i, "A number");       /* (no letter there: nothing below uses it) */
+        else f[i] = mfld(a, i, &ok);
+    }
     if(!ok) return false;
     /* (g stays a letter with the others, as a "show that" has it: the form's own 9.8 is not what was typed) */
     cx g = f[G] && cas_eval(f[G], NULL) != 9.8 ? f[G] : c_sym(GS), z = c_int(0), m = f[M] ? f[M] : f[W] ? c_div(f[W], g) : c_sym(12);
@@ -1031,7 +1041,7 @@ static bool t_surface(A, uint8_t const *ch)
         bool ok = true;
         cx e = a[i][0] ? parse(a[i], i, &ok) : 0;
         if(!ok) return false;
-        if(e && cas_has_letter(e)) return slope_letters(a, ch);
+        if(e && i != RN && i != FN && cas_has_letter(e)) return slope_letters(a, ch);
     }
     char (*b)[200] = malloc(12 * 200);      /* (the fields with a weight as its mass, flat ground as 0) */
     if(!b) return fail("Memory ERROR", NULL, -1);

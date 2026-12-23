@@ -37,6 +37,7 @@ enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_PARTS, XS_S
        /* EDXCALC: x_ecalc.inc */
        XS_WAVE, XS_N };
 int xs_shown(void);     /* how many of them the exam board has */
+int xs_kept(int t);     /* the type that does t's job with this exam board: t itself, or Edexcel's own */
 bool xs_hidden(int t);  /* one below xs_shown() that it has not */
 
 /* where a solution goes (x_eqx.c's Result tab) */
