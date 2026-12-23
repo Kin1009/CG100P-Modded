@@ -29,6 +29,7 @@ SRC = {n: sorted(f for q in p.split(',') for f in glob.glob('../' + q[:-4] + (''
 SRC['python'] += glob.glob('../mpy/py/*.c')
 NONE = {'xf_has_letters', 'mpy_running', 'mpy_heap_size', 'mpy_stop', 'mpy_line', 'mpy_syntax_ok'}    # (the last three: only after mpy_start)
 READ = {('x_solve.c', 'xf_forms')}
+ADDR = {('catalog.c', 'sci_gcse')}        # (its address only, for sci_first)
 SCIENCES = {os.path.basename(f) for n in SHARE if n != 'solve' for f in SRC[n]}       # (they run only inside sci.c, and use its functions freely)
 SUBJ = {('sci.c', os.path.basename(f)[:-2]) for n in SHARE if n != 'solve' for f in SRC[n]}      # (its table of subjects: read after LATE_TAKE, 3. below)
 obj = lambda f: '../sim/build/obj%s/%s.o' % ('py' if '/mpy/' in f else '', os.path.basename(f)[:-2])
@@ -52,7 +53,10 @@ for name, files in SRC.items():
             body = re.search(r'\n[a-z][^\n;]*\b%s\([^;{]*\)(?: */\*[^\n]*?\*/)?\s*\{(.*?\n.*?\n.*?\n)' % s, text, re.S)
             check('%s: %s asks first (%s)' % (name, s, ', '.join(sorted(by))), s in NONE or body and 'LATE(%s);' % name in body.group(1), body and body.group(1))
         elif defined[s] == 'R':
-            check('%s: the table %s only where it is asked for' % (name, s), all((f, s) in READ | SUBJ for f in by), by)
+            check('%s: the table %s only where it is asked for' % (name, s), all((f, s) in READ | SUBJ | ADDR for f in by), by)
+for f, s in sorted(ADDR):
+    code = re.sub(r'/\*.*?\*/', '', open('../src/' + f, encoding='latin1').read(), flags=re.S)
+    check('%s takes only the address of %s' % (f, s), re.findall(r'\b%s\b' % s, code) and len(re.findall(r'\b%s\b' % s, code)) == len(re.findall(r'sci_first\(&%s\)' % s, code)))
 for f, s in sorted(READ):
     code = open('../src/' + f, encoding='latin1').read()
     fn = [b for b in re.split(r'\n}\n', code) if re.search(r'\b%s\b' % s, re.sub(r'/\*.*?\*/', '', b, flags=re.S))]

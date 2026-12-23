@@ -3,6 +3,7 @@
    numeric evaluator; letters in it are symbols, whatever the variables hold. */
 #include "board.h"
 #include "cas.h"
+#include "gcse_on.h"
 #include "math2d.h"
 #include "eval.h"
 #include <string.h>
@@ -1103,7 +1104,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
     cas_reset();
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
+    cas_chain = op == OP_SOLVE;             /* GCSE: -4<2x+1<=9 */
     cx a = cas_parse_arg(&s), r = 0;
+    cas_chain = false;
     int pi_kind = a && op == OP_SOLVE && cas_angle_unit ? cas_pi_in_trig(a) : -1;
     if(pi_kind >= 0) {
         /* NOV4FIX2: π inside sin (a model in t: sin(2π(t+101.75)/365)) is in radians whatever the setting,
@@ -1166,9 +1169,47 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 return true;
             }
             r = cas_factor(a);
+            if(r && !cas_error && unknowns(a) > 1) {        /* GCSE: 3x^2(5x+y), (a-b)(a+b): it came back unchanged */
+                cx t = cas_factor_letters(a);
+                if(t) r = t;
+                if(t && c_type(t) == C_ADD) strcpy(cas_note, "It does not factorise");
+            }
             break; }
         case OP_SOLVE: {
+            if(*s == ',' && c_type(a) == C_REL && c_kind(a) != R_EQ) {     /* GCSE: x^2>49, 5x^2-31x>72 was a "Syntax ERROR" */
+                char const *t = s + 1;
+                int e0 = cas_error;
+                cx b = cas_parse_arg(&t);
+                cas_error = e0;
+                if(b && c_type(b) == C_REL && c_kind(b) != R_EQ) {
+                    *code = EV_MATH;
+                    ev_reason = gcse_on() ? "One inequality at a time here.\nBoth: GCSE Maths > Inequality" : "One inequality at a time:\nkeep where both are true";
+                    return true;
+                }
+            }
             int v = arg_symbol(&s, cas_main_symbol(a));
+            if(v >= 0 && c_type(a) == C_REL && c_type(c_arg(a, 0)) == C_REL) {      /* lo < m v + c < hi */
+                cx f = c_arg(c_arg(a, 0), 1), lo = c_arg(c_arg(a, 0), 0), hi = c_arg(a, 1), c[2];
+                int k0 = c_kind(c_arg(a, 0)), k1 = c_kind(a);
+                bool ok = !cas_error && cas_poly(cas_expand(f), v, c, 1) == 1 && !cas_has_letter(c[1]) && !cas_has_letter(c[0]) && !cas_has_letter(lo) && !cas_has_letter(hi);
+                if(!ok) { if(cas_error) break; *code = EV_MATH; ev_reason = "Solve each side on its own:\nkeep where both are true"; return true; }
+                double m = cas_eval(c[1], NULL);
+                if(!(cas_eval(lo, NULL) < cas_eval(hi, NULL)) && !(cas_eval(lo, NULL) == cas_eval(hi, NULL) && k0 == R_LE && k1 == R_LE)) {
+                    cursor_t w = { out, 0 };
+                    m2_insert_string(&w, "No Solution");
+                    *code = EV_OK;
+                    return true;
+                }
+                if(!c_is(c[0], 0)) {
+                    lo = cas_simplify(c_sub(lo, c[0])); hi = cas_simplify(c_sub(hi, c[0]));
+                    cas_work(cas_eval(c[0], NULL) < 0 ? "Add to all three parts:" : "Subtract from all three parts:", c_rel(k1, c_rel(k0, lo, c_mul(c[1], c_sym(v))), hi));
+                }
+                lo = cas_simplify(c_div(lo, c[1])); hi = cas_simplify(c_div(hi, c[1]));
+                if(m < 0) { cx t = lo; lo = hi; hi = t; int k = k0; k0 = k1; k1 = k; }
+                r = c_rel(k1, c_rel(k0, lo, c_sym(v)), hi);
+                if(!c_is(c[1], 1)) cas_work(m < 0 ? "Divide all three, the signs turn round:" : "Divide all three parts:", r);
+                break;
+            }
             if(!cas_error && !unknowns(a) && (c_type(a) == C_REL || c_is(a, 0))) {      /* 0x = 0, x-x, 1 < 3: no letter left */
                 char const *q = strchr(ascii, '(');
                 int w = v >= 0 ? v : strchr(q, 'x') ? S_X : -1, k = c_type(a) == C_REL ? c_kind(a) : R_EQ;
@@ -2004,6 +2045,11 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     if(ok == 1) snprintf(t, sizeof t, "Identity");
                     else if(ok == 2) { snprintf(t, sizeof t, "Identity"); cas_work("Equal at every value tried (not proved by algebra)", 0); }
                     else snprintf(t, sizeof t, "Not an identity");
+                    if(!ok) {               /* GCSE: letters to find in one side ((a-3)x^2+2b = 5x^2+12) */
+                        cx t = cas_target_letters(a, e[0], v);
+                        if(!t) t = cas_target_letters(e[0], a, v);
+                        if(t) { cas_work_reset(); cas_work("An identity when:", t); r = t; break; }
+                    }
                     if(!ok) { char u[64]; snprintf(u, sizeof u, "They differ at %s", num); cas_work(u, 0); }
                     cursor_t c = { out, 0 };
                     m2_insert_string(&c, t);
