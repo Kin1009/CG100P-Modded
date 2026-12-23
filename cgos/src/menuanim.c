@@ -12,7 +12,11 @@
    other picture's: text changes colour exactly at its edge.
 
    Never slower to use: how far a step is comes from the clock; a key pressed meanwhile (key_fresh_down) ends it at
-   once and is the next key; a held key's repeats are not animated. */
+   once and is the next key.
+
+   V200GLIDE: while an arrow is held the selector (or the list under it) goes on at an even speed, in steps that end before
+   the next repeat is due (hold_*): a row takes as long as from one repeat to the next. It slows down when the key is let go,
+   and on its way to the last row. No time for two steps: the row jumps, as without animations. */
 #include "os.h"
 #include "settings.h"
 #include "theme.h"
@@ -39,6 +43,10 @@ static int16_t theme_was = -1;
 static bool shake, none, cleared, tog_on, tick, going_back;
 static uint16_t *was;                   /* the last frame, as the panel shows it */
 static bool was_ok, full_was;
+static struct { box_t b; uint16_t c; int8_t app; } cell;     /* the box the selector went to last: a table's cell is named by no screen */
+static bool held, all_sent;             /* V200GLIDE: this frame is a held arrow's; its steps have sent all of it */
+static uint16_t const *owed;            /* this frame is still to be kept: there was no time for it between two repeats */
+static int part0, part1 = H - 1;        /* the rows that can differ */
 static uint16_t row_px[W] __attribute__((aligned(4)));
 static int16_t d0[H], d1[H];            /* the columns that differ in each row; d1 < 0: none */
 
@@ -80,7 +88,7 @@ void anim_settle(int y0, int y1) { settle = in_frame(0, FR_Y + y0, W - 1, FR_Y +
 void anim_tick(void) { tick = true; }
 void anim_back(void) { going_back = true; }
 void anim_none(void) { none = true; }
-void anim_forget(void) { was_ok = false; }
+void anim_forget(void) { was_ok = false; owed = NULL; }
 
 bool anim_on(void) { return os_extras && set_v[SI_MENUANIM] && set_v[SI_MENUANIM] < ANIM_STYLES && set_v[SI_POWERMODE] != 0; }
 
@@ -101,7 +109,7 @@ static int ease_fine(int d, int ms, int all)        /* (small distances: rounded
 }
 
 /* ---- the kept frame */
-void anim_free(void) { free(was); was = NULL; was_ok = false; }
+void anim_free(void) { free(was); was = NULL; was_ok = false; owed = NULL; }
 
 __attribute__((optimize("O2")))
 static void copy_row(uint16_t *d, uint16_t const *s, int n)
@@ -117,6 +125,7 @@ static void copy_row(uint16_t *d, uint16_t const *s, int n)
 
 void anim_keep(uint16_t const *f)
 {
+    owed = NULL;
     if(!anim_on()) { if(was) anim_free(); return; }
     if(!was) was = malloc(W * H * 2);
     if(!was) return;
@@ -152,6 +161,7 @@ static box_t diff(uint16_t const *f)
     for(int y = 0; y < H; y++) {
         int l, r;
         d1[y] = -1;
+        if(y < part0 || y > part1) continue;
         if(!row_diff(was + W * y, anim_row(f, y), &l, &r)) continue;
         d0[y] = (int16_t)l; d1[y] = (int16_t)r;
         if(b.y0 < 0) b.y0 = (int16_t)y;
@@ -184,6 +194,78 @@ static void send_rest(uint16_t const *f, int y0, int y1, box_t const *b)
         y = e;
     }
 }
+
+/* V200GLIDE: what differs left and right of the box b, on its own rows */
+static void send_beside(uint16_t const *f, box_t const *b)
+{
+    for(int y = b->y0; y <= b->y1; y++) {
+        if(d1[y] < 0) continue;
+        if(d0[y] < b->x0) send_box(f, d0[y], y, d1[y] < b->x0 ? d1[y] : b->x0 - 1, y);
+        if(d1[y] > b->x1) send_box(f, d0[y] > b->x1 ? d0[y] : b->x1 + 1, y, d1[y], y);
+    }
+}
+
+/* ---- V200GLIDE: the steps of a held key. n of them for a row, the last one there. They are as far apart as the repeats
+   allow (gap / n), so the steps of one row and the next follow evenly, and the last is on the panel before the next repeat is
+   due: with less time (the screen took long to draw) they are fewer or closer. cost: what a step took the last time */
+#define HOLD_ALL 1024
+#define HOLD_STEP 8                     /* ms: no more steps than the panel can show */
+#define HOLD_SPARE 3                    /* ms: the end of the frame, and the key wait */
+static struct { uint32_t t0, o0; int n, dt, gap, last, from; bool out; } hp;
+static int8_t hold_cost[2] = { 2, 6 };  /* the selector's, a list's */
+
+static bool hold_begin(int what)
+{
+    int left = key_repeat_left(), cost = hold_cost[what], dt = cost + 1 > HOLD_STEP ? cost + 1 : HOLD_STEP;
+    hp.gap = key_repeat_gap(key_held_ms(), key_accel);
+    hp.out = false;
+    hp.last = HOLD_ALL;
+    hp.t0 = cg_ms();
+    if(left < 0 || os_list_end) {       /* let go already, or the last row: nothing comes after it */
+        hp.out = true;
+        hp.o0 = hp.t0;
+        hp.from = HOLD_ALL;
+        return true;
+    }
+    int room = left - HOLD_SPARE - cost;
+    for(hp.n = hp.gap / dt; hp.n > 1 && (hp.n - 1) * dt > room; hp.n--) {}
+    if(hp.n < 2) {
+        if(hold_cost[what] > 2) hold_cost[what]--;      /* (one slow step is not for ever) */
+        return false;
+    }
+    hp.dt = hp.gap / hp.n;
+    if((hp.n - 1) * hp.dt > room) hp.dt = room / (hp.n - 1);
+    return true;
+}
+/* what is left of the way now, of HOLD_ALL; 0: it is there */
+static int hold_left(void)
+{
+    uint32_t now = cg_ms();
+    if(!hp.out && key_repeat_left() < 0) {
+        hp.out = true;
+        hp.o0 = now;
+        hp.from = hp.last;
+    }
+    if(hp.out) {                        /* from the speed it had down to none */
+        int all = 2 * hp.from * hp.gap / HOLD_ALL, t = all - (int)(now - hp.o0) - HOLD_STEP;
+        return hp.last = t > 0 ? hp.from * t / all * t / all : 0;
+    }
+    int i = 1 + (int)(now - hp.t0) / hp.dt;
+    return hp.last = i < hp.n ? HOLD_ALL * (hp.n - i) / hp.n : 0;
+}
+static uint32_t hold_next(void)
+{
+    uint32_t now = cg_ms();
+    return hp.out ? now + HOLD_STEP : hp.t0 + ((now - hp.t0) / hp.dt + 1) * hp.dt;
+}
+static void hold_took(int what, uint32_t t)
+{
+    int ms = (int)(cg_ms() - t);
+    if(ms > 60) ms = 60;
+    if(ms > hold_cost[what]) hold_cost[what] = (int8_t)ms;
+    else if(ms < hold_cost[what] - 1) hold_cost[what]--;
+}
+static int part_of(int d, int left) { return (d * left + (d < 0 ? -HOLD_ALL : HOLD_ALL) / 2) / HOLD_ALL; }
 
 /* ---- the selector's glide */
 #define KEEPS 2
@@ -560,6 +642,64 @@ static bool ring_find(uint16_t const *f, sel_t *g)
     return true;
 }
 
+/* a key cut the glide at s: the rows it covers but the new one are kept as they look lit: the next frame does not have them */
+static void gl_cut(sel_t const *g, box_t const *at, box_t const *way)
+{
+    box_t s = *at, u = *way, c[KEEPS + 1];
+    uint16_t *px[KEEPS + 1];
+    int n = 0;
+    if(meets(&s, &g->a)) {
+        int w = g->a.x1 - g->a.x0 + 1, h = g->a.y1 - g->a.y0 + 1;
+        if((px[0] = malloc(w * h * 2))) {
+            for(int y = 0; y < h; y++) memcpy(px[0] + y * w, was + W * (g->a.y0 + y) + g->a.x0, w * 2);
+            c[n++] = g->a;
+        }
+    }
+    for(int i = 0; i < KEEPS; i++) {
+        if(gl.k[i].px && n < KEEPS && meets(&s, &gl.k[i].b)) { c[n] = gl.k[i].b; px[n++] = gl.k[i].px; }
+        else free(gl.k[i].px);
+        gl.k[i].px = NULL;
+    }
+    for(int i = 0; i < n; i++) { gl.k[i].b = c[i]; gl.k[i].px = px[i]; }
+    gl.u = gl.on ? both(gl.u, &u) : u;
+    gl.on = true;
+    gl.s = s;
+}
+/* V200GLIDE: the same while the key is held */
+static bool glide_held(uint16_t const *f, sel_t *g)
+{
+    if(!hold_begin(0)) return false;
+    box_t const a = g->a, b = g->b;
+    box_t s = a, u = both(a, &b);
+    send_rest(f, 0, H - 1, &u);
+    send_beside(f, &u);
+    while(1) {
+        uint32_t t = cg_ms();
+        int left = hold_left();
+        box_t p = s;
+        s.x0 = (int16_t)(b.x0 + part_of(a.x0 - b.x0, left));
+        s.y0 = (int16_t)(b.y0 + part_of(a.y0 - b.y0, left));
+        s.x1 = (int16_t)(b.x1 + part_of(a.x1 - b.x1, left));
+        s.y1 = (int16_t)(b.y1 + part_of(a.y1 - b.y1, left));
+        if(!left) {
+            /* (rows that moved too, or a way across and down: what the selector did not pass is sent as well) */
+            box_t e = g->moved || (a.x0 != b.x0 && a.y0 != b.y0) ? u : both(p, &b);
+            send_box(f, e.x0, e.y0, e.x1, e.y1);
+            anim_until("hold", 0, 0, t);
+            all_sent = true;
+            return false;
+        }
+        g->go = 256 - left / 4;
+        if(memcmp(&p, &s, sizeof p)) {
+            box_t e = both(p, &s);
+            sel_draw(f, g, &s, &e);
+            hold_took(0, t);
+        }
+        anim_until("hold", s.x0 - b.x0, s.y0 - b.y0, hold_next());
+        if(key_fresh_down()) { gl_cut(g, &s, &u); return true; }
+    }
+}
+
 /* the selector goes from g->a (or where a key cut its last glide short) to g->b. True: cut short again */
 static bool glide(uint16_t const *f, sel_t *g)
 {
@@ -571,7 +711,11 @@ static bool glide(uint16_t const *f, sel_t *g)
     int gap = g->b.y0 > g->a.y1 ? g->b.y0 - g->a.y1 : g->a.y0 - g->b.y1, high = g->b.y1 - g->b.y0 + 1;
     bool wrap = gap > high && ((k == K_DOWN && g->b.y0 < g->a.y0) || (k == K_UP && g->b.y0 > g->a.y0) || (k == K_RIGHT && g->b.y1 < g->a.y0) || (k == K_LEFT && g->b.y0 > g->a.y1));
     if(!wrap && (k == K_RIGHT || k == K_LEFT) && g->a.y0 != g->b.y0 && os_cur_app < 0 && !dims) wrap = true;   /* (HOME: the next row's first tile) */
-    if(wrap && on) return false;
+    if(wrap && (on || held)) return false;
+    cell.b = g->b;
+    cell.c = g->fill;
+    cell.app = g->ring ? -1 : (int8_t)os_cur_app;
+    if(held) return glide_held(f, g);
     box_t u = both(g->a, &g->b);
     send_rest(f, 0, H - 1, &u);
     uint32_t t0 = cg_ms();
@@ -598,29 +742,7 @@ static bool glide(uint16_t const *f, sel_t *g)
         anim_step("sel", s.x0 - g->b.x0, s.y0 - g->b.y0);
         if(key_fresh_down()) { cut = true; break; }
     }
-    if(cut) {
-        /* the rows it covers but the new one, as they look lit: the next frame does not have them */
-        box_t c[KEEPS + 1];
-        uint16_t *px[KEEPS + 1];
-        int n = 0;
-        if(meets(&s, &g->a)) {
-            int w = g->a.x1 - g->a.x0 + 1, h = g->a.y1 - g->a.y0 + 1;
-            if((px[0] = malloc(w * h * 2))) {
-                for(int y = 0; y < h; y++) memcpy(px[0] + y * w, was + W * (g->a.y0 + y) + g->a.x0, w * 2);
-                c[n++] = g->a;
-            }
-        }
-        for(int i = 0; i < KEEPS; i++) {
-            if(gl.k[i].px && n < KEEPS && meets(&s, &gl.k[i].b)) { c[n] = gl.k[i].b; px[n++] = gl.k[i].px; }
-            else free(gl.k[i].px);
-            gl.k[i].px = NULL;
-        }
-        for(int i = 0; i < n; i++) { gl.k[i].b = c[i]; gl.k[i].px = px[i]; }
-        gl.u = gl.on ? both(gl.u, &u) : u;
-        gl.on = true;
-        gl.s = s;
-        return true;
-    }
+    if(cut) { gl_cut(g, &s, &u); return true; }
     if(lift) {
         t0 = cg_ms();
         for(int l = 0; ; ) {
@@ -649,26 +771,35 @@ static bool scroll(uint16_t const *f, box_t const *d)
     int k = os_key_last;
     if(k != K_UP && k != K_DOWN) return false;
     bool tiles = os_cur_app < 0 && !dims;
-    box_t s = tiles ? home_box : lit_box;
-    uint16_t c = lit_colour();
+    /* V200GLIDE: a table: its lit cell is where it was, and all the columns move */
+    bool grid = !tiles && !lit_box.x1 && !dims && cell.b.x1 && cell.app == os_cur_app;
+    box_t s = tiles ? home_box : grid ? cell.b : lit_box;
+    uint16_t c = grid ? cell.c : lit_colour();
     if(!s.x1) return false;
     int dir = k == K_DOWN ? 1 : -1, h0 = s.y1 - s.y0 + 1;
-    if(h0 < 12 || h0 > 60 || s.x1 - s.x0 < 60) return false;
+    if(h0 < 12 || h0 > 60 || s.x1 - s.x0 < (grid ? 24 : 60)) return false;
     /* HOME: rows of tiles, all of its width moves */
-    int rx0 = tiles ? PX0 : s.x0, rx1 = tiles ? FR_X + LIST_SB_X - 3 : s.x1;
+    int rx0 = tiles || grid ? PX0 : s.x0, rx1 = tiles || grid ? FR_X + LIST_SB_X - 3 : s.x1;
     int m = (s.y0 + s.y1) / 2;
     if(was[W * m + s.x0 + 2] != c || anim_row(f, m)[s.x0 + 2] != c) return false;
+    if(grid) for(int i = 0; i < 4; i++) {
+        int y = i & 1 ? s.y0 + 1 : s.y1 - 1, x = i & 2 ? s.x0 + 1 : s.x1 - 1;
+        if(was[W * y + x] != c || anim_row(f, y)[x] != c) return false;
+    }
     int y0 = W, y1 = -1, l0 = 0, l1 = 0, h = 0;
     for(int y = d->y0 < PY0 ? PY0 : d->y0; y <= d->y1; y++) if(d1[y] >= 0 && d0[y] < rx1 - 8) { if(y0 == W) y0 = y; y1 = y; }
     /* the rows' pitch: the lit box's height, or a little more or less (their boxes may touch, or stand apart) */
     static int8_t const tries[] = { 0, -1, -2, 1, 2, -3, 3, -4, 4 };
-    for(unsigned i = 0; i < sizeof tries && !h; i++) {
-        int p = (tiles ? 64 + FR_DB / 2 : h0) + tries[i], same = 0, all = 0;
+    /* (under a table is the lit cell's value: a block or two fewer) */
+    for(unsigned i = 0; i < (grid ? 3 : 1) * sizeof tries && !h; i++) {
+        int p = (tiles ? 64 + FR_DB / 2 : h0) + tries[i % sizeof tries], same = 0, all = 0;
         l0 = s.y0; l1 = s.y1;
         while(l0 > y0 && l0 - p >= PY0 - 6) l0 -= p;
         while(l1 < y1 && l1 + p <= PY1 + 1) l1 += p;
         if(l0 < PY0) l0 = PY0;
         if(l1 > PY1) l1 = PY1;
+        l1 -= p * (int)(i / sizeof tries);
+        if(l1 < s.y1) continue;
         if(l1 - l0 + 1 < 2 * p) continue;
         for(int y = l0; y <= l1; y += 3) {
             int o = y + dir * p;
@@ -692,16 +823,25 @@ static bool scroll(uint16_t const *f, box_t const *d)
     int16_t in_s[ROUND];
     corners(f, true, &s, c, in_s);
     int ms_all = small_ms(), last = h + 1;
+    if(held && !hold_begin(1)) return true;
     /* what is beside the list (the scroll bar) and past its ends, at once */
     for(int y = 0; y < H; y++) {
         if(d1[y] < 0) continue;
         if(y < l0 || y > l1) send_box(f, d0[y], y, d1[y], y);
         else if(d1[y] > rx1) send_box(f, d0[y] > rx1 ? d0[y] : rx1 + 1, y, d1[y], y);
+        if(held && y >= l0 && y <= l1 && d0[y] < rx0) send_box(f, d0[y], y, d1[y] < rx0 ? d1[y] : rx0 - 1, y);
     }
     uint32_t t0 = cg_ms();
     while(1) {
-        int ms = (int)(cg_ms() - t0) + 8;
-        int e = ms < ms_all ? ease_fine(h, ms, ms_all) : 0;
+        uint32_t t = cg_ms();
+        int ms = (int)(t - t0) + 8;
+        int e = held ? part_of(h, hold_left()) : ms < ms_all ? ease_fine(h, ms, ms_all) : 0;
+        if(!e && held) {
+            send_box(f, rx0, l0, rx1, l1);
+            hold_took(1, t);
+            anim_until("rows", 0, 0, t);
+            all_sent = true;
+        }
         if(!e) return true;
         if(e != last) {
             last = e;
@@ -731,8 +871,10 @@ static bool scroll(uint16_t const *f, box_t const *d)
                 anim_put(row_px + rx0, rx1 - rx0 + 1);
             }
             anim_end();
+            if(held) hold_took(1, t);
         }
-        anim_step("scroll", 0, dir * e);
+        if(held) anim_until("rows", 0, dir * e, hold_next());
+        else anim_step("scroll", 0, dir * e);
         if(key_fresh_down()) return true;
     }
 }
@@ -1145,6 +1287,7 @@ static bool frame(uint16_t const *f, int r, box_t from, box_t was_lit)
         if(d.y0 < 0) return false;
         bool ok = k == K_OK || k == K_EXE, page = cleared && !dims && os_cur_app && (ok || k == K_BACK || (lit_box.x1 && was_lit.x1 && (k == K_LEFT || k == K_RIGHT)));
         sel_t s;
+        if(held && ((page && new_page()) || settle.x1)) return false;
         if(tick) return draw_tick(f, &d);
         if(settle.x1 && !dims) return settle_in(f, &d);
         if(page && new_page()) {
@@ -1168,7 +1311,7 @@ static bool frame(uint16_t const *f, int r, box_t from, box_t was_lit)
         else if(scroll(f, &d)) return false;
         else if(os_cur_app >= 0 && (k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT || k == K_EXE || k == K_OK)
                 && lit_alone(f, &s, lit_colour(), PY0, FR_Y + at_bottom(193) - 1)) return glide(f, &s);
-        else if((k == K_UP || k == K_DOWN) && d.y1 - d.y0 > 60 && ((lit_box.x1 && was_lit.x1) || (os_cur_app < 0 && !dims))) {
+        else if(!held && (k == K_UP || k == K_DOWN) && d.y1 - d.y0 > 60 && ((lit_box.x1 && was_lit.x1) || (os_cur_app < 0 && !dims))) {
             /* from one end of a long list to the other: a short fade */
             for(uint32_t t0 = cg_ms(), all = small_ms(), last = 0; ; ) {
                 uint32_t n = 2 + (cg_ms() - t0) * 8 / all;
@@ -1244,7 +1387,7 @@ static bool frame(uint16_t const *f, int r, box_t from, box_t was_lit)
     return false;
 }
 
-bool anim_frame(uint16_t const *f)
+int anim_frame(uint16_t const *f, int y0, int y1)
 {
     static box_t lit_was;
     int r = kind();
@@ -1252,7 +1395,17 @@ bool anim_frame(uint16_t const *f)
     bool cut = false;
     /* a popup's list names its own lit row: what it opened from is the screen's */
     if(r == AN_POPDOWN) from = lit_box;
-    if(anim_on() && !none && !key_held_ms() && !key_fresh_down()) cut = frame(f, r, from, before);
+    part0 = y0;
+    part1 = y1;
+    /* (a held arrow: the selector and the list, nothing else; not with a glide that a key cut short, or a repeat due already) */
+    int k = os_key_last, late = key_held_ms() ? key_repeat_left() : -1;
+    held = key_held_ms() > 0;
+    all_sent = false;
+    bool play = !held || (!r && !gl.on && !tick && !tog.x1 && (k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT) && (late < 0 || late > HOLD_STEP + HOLD_SPARE));
+    if(r || dims) cell.b.x1 = 0;
+    if(anim_on() && !none && play && !key_fresh_down()) cut = frame(f, r, from, before);
+    if(all_sent) for(int y = 0; y < H; y++) if(d1[y] >= 0) memcpy(was + W * y + d0[y], anim_row(f, y) + d0[y], (d1[y] - d0[y] + 1) * 2);
+    os_list_end = false;
     if(!cut) gl_drop();
     lit_was = lit_box;
     pan_was = pan;
@@ -1260,14 +1413,21 @@ bool anim_frame(uint16_t const *f)
     if(os_cur_app < 0 && !dims) home_was = home_box; else home_was.x1 = 0;
     none = cleared = shake = tick = going_back = false;
     settle.x1 = lit_box.x1 = tog.x1 = 0;        /* (a popup draws its list again without dimming what is behind it again) */
-    return cut;
+    if(!cut && !all_sent && held && anim_on() && !y0 && y1 == H - 1) {
+        owed = f;
+        was_ok = false;
+        return ANIM_LATER;
+    }
+    return cut ? ANIM_CUT : all_sent ? ANIM_DONE : ANIM_SEND;
 }
 
-/* V200HOLD (theme.c, os_update_rows): may only the rows that changed be sent? A step that would be animated, or one after a
-   glide that a key cut short (the panel is still in the middle of it), is a whole frame */
-bool anim_rows_ok(void) { return !gl.on && (!anim_on() || (was && was_ok && key_held_ms() > 0)); }
+/* V200HOLD (theme.c, os_update_rows): may only the rows that changed be sent? A fresh press's step, which is animated, or one
+   after a glide that a key cut short (the panel is still in the middle of it), is a whole frame */
+bool anim_rows_ok(void) { return !gl.on && (!anim_on() || (((was && was_ok) || owed) && key_held_ms() > 0)); }
 void anim_wait(void)
 {
+    int left = owed ? key_repeat_left() : -1;
+    if(owed && (left < 0 || left > HOLD_STEP)) anim_keep(owed);
     if(!gl.on || key_fresh_down()) return;
     if(was && was_ok) send_box(was, gl.u.x0, gl.u.y0, gl.u.x1, gl.u.y1);
     gl_drop();

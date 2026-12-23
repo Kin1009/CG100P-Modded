@@ -21,9 +21,13 @@ void anim_tick(void);                   /* what this frame adds is a tick: drawn
 void anim_back(void);                   /* OK, but it goes back a page: a choice was made */
 void anim_none(void);                               /* the next frame goes out as it is */
 
-/* before the frame f (as the panel shows it) goes out whole: the short way to it. True: a key ended a glide of
-   the selector on its way: the panel keeps it there and f is not sent (the next frame carries on from there) */
-bool anim_frame(uint16_t const *f);
+/* before the frame f (as the panel shows it) goes out whole: the short way to it. ANIM_CUT: a key ended a glide of
+   the selector on its way: the panel keeps it there and f is not sent (the next frame carries on from there).
+   ANIM_DONE (V200GLIDE, a held arrow's): the panel shows f now, and f is kept: nothing is left to send.
+   ANIM_LATER: f is sent whole, and kept when the key wait has time for it (anim_wait): a held arrow's next repeat comes first.
+   Only rows y0 to y1 can differ from the last frame */
+enum { ANIM_SEND, ANIM_CUT, ANIM_DONE, ANIM_LATER };
+int anim_frame(uint16_t const *f, int y0, int y1);
 /* f is (being) sent: kept, as the frame the next one comes from. x0..y1: only this box of it changed */
 void anim_keep(uint16_t const *f);
 void anim_keep_box(int x0, int y0, int x1, int y1, uint16_t const *px, int stride);
@@ -40,4 +44,5 @@ void anim_put(uint16_t const *px, int n);
 void anim_end(void);
 uint16_t const *anim_row(uint16_t const *f, int y); /* row y of the frame f, to be read */
 void anim_step(char const *what, int dx, int dy);   /* a step is on the panel; small ones: until the next is due */
+void anim_until(char const *what, int dx, int dy, uint32_t t);  /* the same, until cg_ms() is t, a key goes down or the held one goes up */
 bool key_fresh_down(void);                          /* lib/keys.c: a key went down since the last key wait */
