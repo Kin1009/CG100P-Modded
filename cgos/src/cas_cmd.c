@@ -55,6 +55,14 @@ static int arg_symbol(char const **s, int def)
     return def;
 }
 
+/* the letter of an expression: as typed, else its own. x typed (or put there by a form) for something with no x in it:
+   its own too (EDXFIX5: the expansion of (1+3t)^(1/2) "in x" was itself) */
+static int var_in(char const **s, cx a)
+{
+    int m = cas_main_symbol(a), v = arg_symbol(s, m < 0 ? S_X : m);
+    return v == S_X && m >= 0 ? m : v;
+}
+
 /* Ans as the evaluator left it (a number, exact where it was exact) */
 static cx number_ans(void)
 {
@@ -1176,6 +1184,11 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 return true;
             }
             r = cas_factor(a);
+            if(r && !cas_error && unknowns(a) > 1) {        /* GCSE: 3x^2(5x+y), (a-b)(a+b): it came back unchanged */
+                cx t = cas_factor_letters(a);
+                if(t) r = t;
+                if(t && c_type(t) == C_ADD) strcpy(cas_note, "It does not factorise");
+            }
             break; }
         case OP_SOLVE: {
             int v = arg_symbol(&s, cas_main_symbol(a));
@@ -1314,7 +1327,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         case OP_DIFF: {
             /* NOV3FIX2: an equation (x+y)²=4y+2x+8 is not a function: never 0, say where it goes */
             if(c_type(a) == C_REL) { *code = EV_MATH; ev_reason = DIFF_EQ_WHY; return true; }
-            int v = arg_symbol(&s, S_X);
+            bool own = *s != ',' && cas_main_symbol(a) >= 0;     /* EDXFIX5: diff(U^2) was 0 */
+            int v = arg_symbol(&s, own ? cas_main_symbol(a) : S_X);
+            if(own && v != S_X && v < 26) snprintf(cas_note, sizeof cas_note, "d/d%c", 'A' + v);
             int64_t nd = 1;
             if(v >= 0 && *s == ',') {           /* AS2: diff(f, x, 2): the second derivative */
                 s++;
@@ -1336,7 +1351,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_SMALLANGLE: {
             /* PFIX1: smallangle(f[, x]): sin, cos, tan of kx replaced, the mark scheme's lines in the Working */
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             if(v < 0 || cas_error) break;
             r = cas_smallangle(a, v);
             ascending = true;                   /* NOV2FIX2: A+Bx+Cx², as the question asks */
@@ -1344,7 +1359,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_SERIES: case OP_BINOMIAL: {
             /* series(f[, x[, n]]) / binomial(f[, x[, n]]): terms up to x^n (default x^3) */
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             int64_t n = 3;
             if(*s == ',') {
                 s++;
@@ -1665,7 +1680,12 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int kind = 0;
             if(op == OP_VANGLE) {
                 r = cas_vangle(a, e[0]);
-                if(r && cas_vangle_other > 0) snprintf(cas_note, sizeof cas_note, "If a=AB, b=BC: angle ABC=%.2f\x9c", cas_vangle_other);
+                /* EDXFIX5: in the Angle setting, as Casio's Angle( is (a triangle's own form asks for degrees) */
+                double k = cas_vangle_corner || !r || c_type(r) != C_FLT || ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_RAD ? 0.017453292519943295 : 10 / 9.;
+                char const *un = k == 1 ? "\x9c" : k < 1 ? " rad" : " gra";
+                if(k != 1) { r = c_flt(c_float(r) * k); cas_work(k < 1 ? "\xe6\x47 (radians)=" : "\xe6\x47 (gradians)=", r); }
+                if(r && cas_vangle_other > 0) snprintf(cas_note, sizeof cas_note, k < 1 ? "If a=AB, b=BC: angle ABC=%.4f%s" : "If a=AB, b=BC: angle ABC=%.2f%s", cas_vangle_other * k, un);
+                else if(k != 1) snprintf(cas_note, sizeof cas_note, "In%s", un);
             }
             if(op == OP_VMEET) r = cas_vmeet(a, e[0], e[1], e[2], &kind);
             if(op == OP_VPLANE) r = cas_vplane(a, e[0], e[1]);
@@ -1749,7 +1769,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Cannot put f into g"; return true; }
             break; }
         case OP_FIRSTP: {
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             if(v < 0 || cas_error) break;
             r = cas_firstp(a, v);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "No derivative found"; return true; }
@@ -1785,7 +1805,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             *code = EV_OK;
             return true; }
         case OP_STATPTS: {
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             if(v < 0 || cas_error) break;
             if(!c_free_of(a, S_X) && !c_free_of(a, 24) && v == S_X) {
                 /* PFIX4: a curve in x and Y (x^2Y+4Y^3=8x): implicit differentiation */
@@ -1822,6 +1842,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             }
             if(*s != ',') { *code = EV_MATH; ev_reason = "showthat(start, the result to reach)"; return true; }
             s++;
+            char const *to = s;
             cx b = cas_parse_arg(&s);
             if(!b || cas_error) break;
             if(*s == ')') s++;
@@ -1839,6 +1860,14 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 m2_insert_string(&c, "Cannot Reach Form");
                 *code = EV_OK;
                 return true;
+            }
+            /* EDXFIX5: cos x cot x = cos x (cos x/sin x), the step the scheme marks (the CAS has no cot of its own) */
+            for(int i = 0; cas_edx && cas_edx() && c_type(b) == C_MUL && strstr(to, "cot(") && i < c_n(b); i++) {
+                cx d = c_arg(b, i), sn = c_type(d) == C_POW && c_is(c_arg(d, 1), -1) ? c_arg(d, 0) : 0;
+                if(!sn || c_type(sn) != C_FN || c_kind(sn) != F_SIN) continue;
+                cx cs = c_fn(F_COS, c_arg(sn, 0)), rest = cas_simplify(c_div(c_mul(b, sn), cs));
+                if(!cas_error && !c_is(rest, 1)) cas_work_text("The target:", "\x06" "0 cot(\x06" "1) = \x06" "0 \xa9 \x01\x06" "2\x02\x06" "3\x03 = \x06" "4", (cx[]){ rest, c_arg(sn, 0), cs, sn, b }, 5);
+                break;
             }
             int ok = cas_showthat(a, b, v, &w);
             if(ok == 0 && !showthat_no_eq) {
@@ -1888,7 +1917,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = at ? "No limit found" : "limit(f, value) or limit(f, x, value)"; return true; }
             break; }
         case OP_INVERSE: {
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             if(v < 0 || cas_error) break;
             if(*s == ',') {
                 /* EDXALG: inverse(f, 3/2) = f\xe5\xca(3/2); inverse(f, 0<=x<=4): on f's own domain */
@@ -1967,7 +1996,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             *code = EV_OK;
             return true; }
         case OP_COMPSQ: {
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             if(v >= 0 && !cas_error) r = cas_compsq(a, v);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give a quadratic"; return true; }
             break; }
@@ -2037,6 +2066,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             /* implicit(F(x, Y) = 0[, at]): dY/dx; NOV3FIX2: at a point, x=.., or y=0 (meets the x-axis) */
             cx at = 0;
             if(*s == ',') { s++; at = cas_parse_arg(&s); if(!at) break; }
+            if(c_free_of(a, S_X)) a = cas_subst(a, 23, c_sym(S_X));      /* EDXFIX5: X by ALPHA was a constant: 0 */
             if(!cas_error) r = cas_implicit(a, S_X, 24);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Give an equation in x and Y"; return true; }
             if(r && at && !cas_error) {
@@ -2072,7 +2102,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_RFORM: {
             /* rform(a sin x + b cos x[, x[, k]]): k 1 R sin(x+a), 2 R sin(x-a), 3 R cos(x+a), 4 R cos(x-a) */
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             int64_t k = 0;
             if(*s == ',') { s++; cx kk = cas_parse_arg(&s); if(!kk || !c_integer(kk, &k) || k < 1 || k > 4) { *code = EV_MATH; ev_reason = "Form 1 Rsin(x+a), 2 Rsin(x-a), 3 Rcos(x+a), 4 Rcos(x-a)"; return true; } }
             if(v < 0 || cas_error) break;
@@ -2083,7 +2113,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(r && c_type(r) == C_ADD) cas_show_kfirst = true;     /* NOV1FIX3: 7+√17cos(t+α), the constant first as printed */
             break; }
         case OP_PARTFRAC: {
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             if(v < 0 || cas_error) break;
             r = cas_partfrac(a, v);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Not a fraction with a bottom that factorises"; return true; }
@@ -2105,7 +2135,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             break; }
         case OP_TRIGSOLVE: {
             /* trigsolve(eq[, x[, from, to]]): every root in the interval, in the angle unit */
-            int v = arg_symbol(&s, cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X);
+            int v = var_in(&s, a);
             cx half = ev_angle == ANGLE_DEG ? c_int(180) : ev_angle == ANGLE_GRA ? c_int(200) : c_sym(S_PI);
             cx lo = c_int(0), hi = c_mul(c_int(2), half);
             if(*s == ',') { s++; lo = cas_parse_arg(&s); if(*s != ',') break; s++; hi = cas_parse_arg(&s); }

@@ -98,6 +98,8 @@ int cas_main_symbol(cx a);            /* the letter to work in: x, theta, T, X, 
 cx cas_together(cx a);                /* one fraction, common factors cancelled */
 cx cas_simplify(cx a);                /* together + sin^2 + cos^2 = 1 */
 cx cas_factor(cx a);                  /* over the rationals; the result stays factorised */
+cx cas_factor_letters(cx a);          /* GCSE: several letters: common factors, grouping, squares; 0: can't */
+cx cas_exact_div(cx a, cx b);         /* polynomials: a/b, or 0 */
 int cas_factor_list(cx a, int sym, cx *content, cx *fac, int *mult, int max);
 cx cas_solve(cx eq, int sym);         /* list of solutions (0 on failure) */
 bool cas_solve_approx(void);          /* the last solve gave decimals found numerically */
