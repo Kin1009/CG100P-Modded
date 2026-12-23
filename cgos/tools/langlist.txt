@@ -1684,6 +1684,8 @@ message	wraps	114	sci.c:1478 sci.c:1495 sci_chem.c:282 +2	Not a formula
 message	wraps	231	sci.c:1478 sci.c:1495	Check capitals, eg Co or CO
 message	wraps	114	sci.c:1483 sci.c:1500 sci_chem.c:282 +2	Not a formula
 message	wraps	231	sci.c:1483 sci.c:1500	Check capitals, eg Co or CO
+message	wraps	114	sci.c:1513 sci.c:1530 sci_chem.c:282 +2	Not a formula
+message	wraps	231	sci.c:1513 sci.c:1530	Check capitals, eg Co or CO
 message	wraps	118	sheet.c:695	Invalid Range
 message	wraps	240	sysapp.c:405	This OS can't start CG100+:
 message	wraps	244	sysapp.c:405	flash it with Casio Unlocked
@@ -2089,9 +2091,7 @@ row	250	108	calc.c:2822	CG100+ Help
 row	250	132	calc.c:93 solver.c:424 solver.c:426 +2	TOOLS: Working
 row	250	105	calc.c:619 fin_work.c:202 gt_exact.c:262 +2	Working: %s
 row	250	127	calc.c:620	Working: solve
-row	250	69	calc.c:621 sci.c:1112 sci.c:1112 +1	Working
-row	250	69	calc.c:621 sci.c:1126 sci.c:1126 +1	Working
-row	250	69	calc.c:621 sci.c:1131 sci.c:1131 +1	Working
+row	250	69	calc.c:621 sci.c:1161 sci.c:1161 +1	Working
 row	250	105	calc.c:2087 calc.c:2094	Tangent: %s
 row	250	190	calc.c:2147 cas_cmd.c:884	\xe6O inside %s: radians
 row	250	310	calc.c:2269	A \xa910 exponent has at most 2 digits
@@ -3201,10 +3201,32 @@ row	250	79	sci.c:1067 sci.c:1701	Accuracy
 row	250	137	sci.c:1104	[OK]: changes it
 row	250	173	sci.c:1105 x_formula.c:2485	[DEL]: make unknown
 row	250	49	sci.c:1617	Notes
+row	250	52	sci.c:51 sci_chem.c:25 sci_chem.c:654 +3	kJ mol
+row	250	42	sci.c:51 sci_chem.c:25	J mol
+row	250	42	sci.c:503	 rad)
+row	250	189	sci.c:609	must be from 0 to 100
+row	250	170	sci.c:609 sci_bio.c:361 sci_bio.c:1125 +4	must be more than 0
+row	250	151	sci.c:609 sci_bio.c:489	can't be negative
+row	250	285	sci.c:618	is below absolute zero (-273 \x9cC)
+row	250	199	sci.c:621 sci_bio.c:207	must be a whole number
+row	250	133	sci.c:647	%s would be %s
+row	250	198	sci.c:648	%s can't be worked out
+row	250	151	sci.c:649 sci_bio.c:210 sci_bio.c:264 +47	Check the values:
+row	250	249	sci.c:689	Check the unit: %s K is %s \x9cC
+row	250	184	sci.c:778 sci.c:1549	Fill in one more value
+row	250	105	sci.c:788	Also fill in: 
+row	250	154	sci.c:793 sci.c:1549 sci_bio.c:369 +104	Not enough values
+row	250	194	sci.c:843 sci_chem.c:1102	The values don't agree
+row	250	132	sci.c:855 sci_chem.c:165 sci_chem.c:524 +7	Nothing to find
+row	250	256	sci.c:855 sci_chem.c:657 sci_chem.c:831 +3	Clear the one you want ([DEL])
+row	250	79	sci.c:1044 sci.c:1658	Accuracy
+row	250	137	sci.c:1081	[OK]: changes it
+row	250	173	sci.c:1082 x_formula.c:2485	[DEL]: make unknown
+row	250	49	sci.c:1574	Notes
 row	250	56	sci_bio.c:38 sci_bio.c:40	cm min
 row	250	57	sci_bio.c:38 sci_bio.c:40	dm min
-row	250	56	sci_bio.c:43 sci_bio.c:189 sci_bio.c:996	per cm
-row	250	58	sci_bio.c:43 sci_bio.c:996	per mm
+row	250	56	sci_bio.c:43 sci_bio.c:189 sci_bio.c:996 +1	per cm
+row	250	58	sci_bio.c:43 sci_bio.c:996 sci_phys.c:105	per mm
 row	250	57	sci_bio.c:43	per dm
 row	250	58	sci_bio.c:52	mm min
 row	250	92	sci_bio.c:53	impulses s
@@ -3272,7 +3294,7 @@ row	250	302	sci_bio.c:206	must be more than 1 (1 in 10 is 10)
 row	250	315	sci_bio.c:210	It is not a whole number of dilutions
 row	250	142	sci_bio.c:212	After %d: %s %s
 row	250	83	sci_bio.c:234 sci_bio.c:706	Amount in
-row	250	135	sci_bio.c:235	Amount at start
+row	250	135	sci_bio.c:235 sci_phys.c:1304	Amount at start
 row	250	119	sci_bio.c:236	Amount at end
 row	250	93	sci_bio.c:238 sci_bio.c:248 sci_bio.c:467	Time taken
 row	250	73	sci_bio.c:239 sci_bio.c:468	Rate per
@@ -3291,7 +3313,7 @@ row	250	169	sci_bio.c:266 sci_bio.c:502 sci_bio.c:1146 +6	Can't be worked out
 row	250	362	sci_bio.c:266	The rate doesn't change with temperature
 row	250	114	sci_bio.c:273 sci_bio.c:285	Size of image
 row	250	97	sci_bio.c:274 sci_bio.c:286 sci_bio.c:296	Actual size
-row	250	124	sci_bio.c:275 sci_bio.c:284 sci_bio.c:1525	Magnification
+row	250	124	sci_bio.c:275 sci_bio.c:284 sci_bio.c:1525 +2	Magnification
 row	250	164	sci_bio.c:276	Uncertainty, ruler 
 row	250	88	sci_bio.c:276 sci_bio.c:304 sci_bio.c:321	(if asked)
 row	250	156	sci_bio.c:277	Uncertainty, size 
@@ -3352,14 +3374,16 @@ row	250	107	sci_bio.c:380	No change at
 row	250	136	sci_bio.c:392	Energy per area
 row	250	125	sci_bio.c:393 sci_chem.c:38	Concentration
 row	250	51	sci_bio.c:407	Shape
+row	250	125	sci_bio.c:393 sci_chem.c:37	Concentration
+row	250	51	sci_bio.c:407 sci_phys.c:808	Shape
 row	250	394	sci_bio.c:407	Cube|Cuboid|Sphere|Cylinder|Areas are given
 row	250	91	sci_bio.c:408	Lengths in
 row	250	139	sci_bio.c:409	Length of a side
-row	250	78	sci_bio.c:411 sci_bio.c:425 sci_bio.c:1012	Diameter
+row	250	78	sci_bio.c:411 sci_bio.c:425 sci_bio.c:1012 +2	Diameter
 row	250	140	sci_bio.c:413	Height or length
 row	250	115	sci_bio.c:414	Ends counted
 row	250	122	sci_bio.c:414	both|one|none
-row	250	111	sci_bio.c:416	Surface area
+row	250	111	sci_bio.c:416 sci_phys.c:1456	Surface area
 row	250	177	sci_bio.c:418	Surface area:volume
 row	250	127	sci_bio.c:429	Circumference
 row	250	148	sci_bio.c:430	Area of the whole
@@ -3375,7 +3399,7 @@ row	250	128	sci_bio.c:445	Breathing rate
 row	250	109	sci_bio.c:446	Tidal volume
 row	250	193	sci_bio.c:447	Pulmonary ventilation
 row	250	145	sci_bio.c:463	Diameter of tube
-row	250	134	sci_bio.c:464	Distance moved
+row	250	134	sci_bio.c:464 sci_phys.c:798	Distance moved
 row	250	222	sci_bio.c:478	Number of each species, n
 row	250	336	sci_bio.c:487	One number for each species, 2 or more
 row	250	76	sci_bio.c:489 x_mech.c:928 x_mech.c:1272 +30	A number
@@ -3426,7 +3450,7 @@ row	250	114	sci_bio.c:626	(level below)
 row	250	169	sci_bio.c:627	Energy transferred
 row	250	115	sci_bio.c:627	(level above)
 row	250	99	sci_bio.c:628	Energy lost
-row	250	94	sci_bio.c:629	Efficiency
+row	250	94	sci_bio.c:629 sci_phys.c:800 sci_phys.c:1290 +1	Efficiency
 row	250	109	sci_bio.c:629	%sfficiency
 row	250	140	sci_bio.c:635	Starting amount
 row	250	134	sci_bio.c:635	(empty: 100 %)
@@ -3447,6 +3471,8 @@ row	250	331	sci_bio.c:672	Over 1: some respiration is anaerobic
 row	250	119	sci_bio.c:677	(=its mass, g)
 row	250	184	sci_bio.c:678 sci_chem.c:617	Temperature at start
 row	250	168	sci_bio.c:679 sci_chem.c:618	Temperature at end
+row	250	184	sci_bio.c:678 sci_chem.c:593 sci_phys.c:1005	Temperature at start
+row	250	168	sci_bio.c:679 sci_chem.c:594 sci_phys.c:1005	Temperature at end
 row	250	151	sci_bio.c:680	Temperature rise
 row	250	138	sci_bio.c:681	J for 1 cm and 1 
 row	250	120	sci_bio.c:682	Heat released
@@ -3583,7 +3609,7 @@ row	250	96	sci_bio.c:1010	Each one is
 row	250	272	sci_bio.c:1010	a square|a circle|of known area
 row	250	159	sci_bio.c:1011	Side of the square
 row	250	106	sci_bio.c:1014	Area of each
-row	250	67	sci_bio.c:1015	Density
+row	250	67	sci_bio.c:1015 sci_phys.c:811 sci_phys.c:1034 +3	Density
 row	250	166	sci_bio.c:1016	Area of the habitat
 row	250	107	sci_bio.c:1016	(for a total)
 row	250	156	sci_bio.c:1017	Number in all of it
@@ -3839,8 +3865,9 @@ row	250	524	sci_bio.c:1616	ratio share parts volume mixture solvent ethanol wate
 row	250	149	sci_bio.c:1617	Gradient, y=mx+c
 row	250	123	sci_bio.c:1619	Convert a Unit
 row	250	120	sci_bio.c:1620 sci_chem.c:1823	%sncertainty
+row	250	120	sci_bio.c:1620 sci_chem.c:1763 sci_phys.c:1786	%sncertainty
 row	250	180	sci_bio.c:1623	Biological Molecules
-row	250	44	sci_bio.c:1623	Cells
+row	250	44	sci_bio.c:1623 sci_phys.c:914	Cells
 row	250	178	sci_bio.c:1623	Exchange, Transport
 row	250	178	sci_bio.c:1623	Variation, Diversity
 row	250	150	sci_bio.c:1624	Energy Transfers
@@ -4527,9 +4554,7 @@ row	250	56	sci_chem.c:24	dm mol
 row	250	70	sci_chem.c:26 sci_chem.c:27 sci_chem.c:28 +3	mol dm s
 row	250	90	sci_chem.c:27	mol dm\xe5\xc6 s
 row	250	145	sci_chem.c:35	Mr (or a formula)
-row	250	49	sci_chem.c:36 sci_chem.c:1743	Moles
 row	250	49	sci_chem.c:36 sci_chem.c:1743 sci_phys.c:1033 +1	Moles
-row	250	125	sci_chem.c:37	Concentration
 row	250	160	sci_chem.c:38 sci_chem.c:77 sci_chem.c:1440	Volume of solution
 row	250	115	sci_chem.c:39	Conc. in g dm
 row	250	173	sci_chem.c:40	Number of particles
@@ -4736,8 +4761,6 @@ row	250	106	sci_chem.c:588	Mass heated
 row	250	99	sci_chem.c:590	Its density
 row	250	201	sci_chem.c:591 sci_phys.c:1004	Specific heat capacity
 row	250	121	sci_chem.c:592	Heat capacity
-row	250	184	sci_chem.c:593 sci_phys.c:1005	Temperature at start
-row	250	168	sci_chem.c:594 sci_phys.c:1005	Temperature at end
 row	250	163	sci_chem.c:595	Change (a fall is -)
 row	250	102	sci_chem.c:596	Heat gained
 row	250	157	sci_chem.c:597	Mass that reacted
@@ -5083,7 +5106,6 @@ row	250	151	sci_chem.c:1758	Mr from a Formula
 row	250	117	sci_chem.c:1760	Atom Economy
 row	250	531	sci_chem.c:1760	atom economy percentage desired product waste sustainable
 row	250	173	sci_chem.c:1761	Balance an Equation
-row	250	120	sci_chem.c:1763 sci_phys.c:1786	%sncertainty
 row	250	183	sci_chem.c:1766	Relative Atomic Mass
 row	250	121	sci_chem.c:1768	Time of Flight
 row	250	505	sci_chem.c:1768	KE=mv/2 with m in kg, v=d/t.|Mass of one ion=Mr/1000/L.
@@ -5168,8 +5190,6 @@ row	250	73	sci_phys.c:92	km s Mpc
 row	250	42	sci_phys.c:103	bit s
 row	250	52	sci_phys.c:103	kbit s
 row	250	54	sci_phys.c:103	Mbit s
-row	250	58	sci_phys.c:105	per mm
-row	250	56	sci_phys.c:105	per cm
 row	250	75	sci_phys.c:112	Electron
 row	250	58	sci_phys.c:112	Proton
 row	250	68	sci_phys.c:112	Neutron
@@ -5493,19 +5513,14 @@ row	250	172	sci_phys.c:791	It doesn't get there
 row	250	336	sci_phys.c:791	It has too little energy for that height
 row	250	100	sci_phys.c:798	Mass lifted
 row	250	166	sci_phys.c:798	Angle to the motion
-row	250	134	sci_phys.c:798	Distance moved
 row	250	170	sci_phys.c:799	Work, useful energy
 row	250	112	sci_phys.c:799	Useful power
-row	250	94	sci_phys.c:800 sci_phys.c:1290 sci_phys.c:1636	Efficiency
 row	250	107	sci_phys.c:800 sci_phys.c:1289 sci_phys.c:1567	Power put in
 row	250	115	sci_phys.c:800	Energy put in
 row	250	136	sci_phys.c:801	Motor's voltage
 row	250	137	sci_phys.c:801	Motor's current
-row	250	51	sci_phys.c:808	Shape
 row	250	414	sci_phys.c:808	any: volume given|cylinder, wire|sphere|cuboid
-row	250	78	sci_phys.c:809 sci_phys.c:1193	Diameter
 row	250	88	sci_phys.c:810 sci_phys.c:1557	Thickness
-row	250	67	sci_phys.c:811 sci_phys.c:1034 sci_phys.c:1048 +2	Density
 row	250	101	sci_phys.c:817	Pressure of
 row	250	306	sci_phys.c:817	a force on an area|a depth of liquid
 row	250	50	sci_phys.c:818	Depth
@@ -5558,7 +5573,6 @@ row	250	137	sci_phys.c:903	Output across R
 row	250	130	sci_phys.c:904 sci_phys.c:1716 sci_phys.c:1732	Output voltage
 row	250	39	sci_phys.c:904 sci_phys.c:1716	Vout
 row	250	295	sci_phys.c:909	The output is less than the supply
-row	250	44	sci_phys.c:914	Cells
 row	250	464	sci_phys.c:914	one, or the battery|equal, in series|equal, in parallel
 row	250	126	sci_phys.c:914	How many cells
 row	250	98	sci_phys.c:915	Emf of each
@@ -5810,7 +5824,6 @@ row	250	152	sci_phys.c:1297	Power lost in line
 row	250	138	sci_phys.c:1297	Percentage lost
 row	250	44	sci_phys.c:1297	%sst
 row	250	167	sci_phys.c:1297	Voltage lost in line
-row	250	135	sci_phys.c:1304	Amount at start
 row	250	190	sci_phys.c:1304	(nuclei, Bq, mass...)
 row	250	100	sci_phys.c:1304 sci_phys.c:1310	Amount left
 row	250	84	sci_phys.c:1305	Time gone
@@ -5874,7 +5887,6 @@ row	250	188	sci_phys.c:1408	Mass that disappears
 row	250	191	sci_phys.c:1408	Mass lost each second
 row	250	198	sci_phys.c:1415	Objective focal length
 row	250	189	sci_phys.c:1415	Eyepiece focal length
-row	250	124	sci_phys.c:1415 sci_phys.c:1505	Magnification
 row	250	165	sci_phys.c:1415	Between the lenses
 row	250	140	sci_phys.c:1416	Angle without it
 row	250	140	sci_phys.c:1416	Angle through it
@@ -5896,7 +5908,6 @@ row	250	125	sci_phys.c:1452	Brighter one's
 row	250	130	sci_phys.c:1452	Times brighter
 row	250	142	sci_phys.c:1456	Peak wavelength
 row	250	181	sci_phys.c:1456	Surface temperature
-row	250	111	sci_phys.c:1456	Surface area
 row	250	114	sci_phys.c:1456	Power output
 row	250	173	sci_phys.c:1457	Distance from Earth
 row	250	159	sci_phys.c:1457	Intensity at Earth
@@ -8825,10 +8836,10 @@ search words	-	54	sci_bio.c:996	per ha
 search words	-	106	sci_bio.c:1014	area of each
 search words	-	118	sci_bio.c:1023	division time
 search words	-	88	sci_bio.c:1385	this value
-search words	-	101	sci_bio.c:1487	x of point 1
-search words	-	101	sci_bio.c:1488	y of point 1
-search words	-	101	sci_bio.c:1489	x of point 2
-search words	-	101	sci_bio.c:1490	y of point 2
+search words	-	101	sci_bio.c:1487 sci_phys.c:269	x of point 1
+search words	-	101	sci_bio.c:1488 sci_phys.c:269	y of point 1
+search words	-	101	sci_bio.c:1489 sci_phys.c:269	x of point 2
+search words	-	101	sci_bio.c:1490 sci_phys.c:269	y of point 2
 search words	-	157	sci_bio.c:1493	x of another point
 search words	-	157	sci_bio.c:1494	y of another point
 search words	-	111	sci_chem.c:66	molar volume
@@ -8879,10 +8890,6 @@ search words	-	122	sci_chem.c:974	ln k at point 1
 search words	-	122	sci_chem.c:976	ln k at point 2
 search words	-	108	sci_chem.c:1282	to the power
 search words	-	150	sci_chem.c:1284	with its numbers 
-search words	-	101	sci_phys.c:269	x of point 1
-search words	-	101	sci_phys.c:269	y of point 1
-search words	-	101	sci_phys.c:269	x of point 2
-search words	-	101	sci_phys.c:269	y of point 2
 search words	-	139	sci_phys.c:285	specific charge
 search words	-	151	sci_phys.c:408	phase difference
 search words	-	140	sci_phys.c:440	path difference
