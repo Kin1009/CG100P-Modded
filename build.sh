@@ -12,7 +12,7 @@ TC=$(cd "$TC" && pwd -P)
 export PATH=$TC/bin:$PATH
 cd "$(dirname "$0")/${1:?usage: ./build.sh <addin-folder>}"
 shift
-if [ -f build-cg/CMakeCache.txt ] && ! grep -q "$TC/share" build-cg/CMakeCache.txt; then
+if [ -f build-cg/CMakeCache.txt ] && ! grep -q "=$TC/" build-cg/CMakeCache.txt; then
     rm -rf build-cg
 fi
 # RIG1: the build id (branch, commit, time) that lib/remote.c answers "ver" with,
