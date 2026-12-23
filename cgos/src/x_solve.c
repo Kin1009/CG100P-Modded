@@ -2261,10 +2261,17 @@ static bool t_implicit(A, uint8_t const *ch)
     if(!cas_ready()) return false;
     bool ok = true;
     for(char *p = d; *p; p++) if(*p == 'y') *p = 'Y';     /* (the answer as shown: y for the CAS's Y) */
-    cx E = parse(a[0], 0, &ok), D = parse(d, 0, &ok);
+    cx E = parse(a[0], 0, &ok);
     if(!ok) return false;
     if(c_type(E) != C_REL) return fail("Syntax ERROR", "Curve: an equation, with =", 0);
     cx F = c_sub(c_arg(E, 0), c_arg(E, 1));       /* the curve: F(x, y) = 0 */
+    /* (a letter in dy/dx too, x^2+y^2=Ax: the answer shows it small, which reads as another name) */
+    cx Fx = cas_diff(F, S_X), Fy = cas_diff(F, 24), D;
+    bool low = false;
+    for(int s = 0; s < 26 && !low; s++) low = s != 24 && (!c_free_of(Fx, s) || !c_free_of(Fy, s));
+    D = low ? cas_simplify(c_neg(c_div(Fx, Fy))) : parse(d, 0, &ok);
+    if(!ok) return false;
+    if(!D || cas_error) return fail("Math ERROR", NULL, 0);
     /* V110MATHS2: a letter in the curve (7357/1 Jun24 Q19: "a stationary point on the y-axis. Determine the value of k") */
     int K = -1;
     for(int s = 0; s < 26 && K < 0; s++) if(s != 24 && !c_free_of(F, s)) K = s;
@@ -2370,6 +2377,13 @@ static bool t_implicit(A, uint8_t const *ch)
     if(!top || cas_error) return stat_cant(a[1][0], "Can't find the stationary points here");
     head("Stationary points: dy/dx=0");
     cas_work_text("dy/dx = 0 where the top is 0:", "\x06" "0 = 0", (cx[]){ top }, 1);
+    if(K >= 0) {                                   /* (a letter's points are no numbers: never "No stationary points") */
+        take();
+        char l[96];
+        snprintf(l, sizeof l, "The curve has the letter %c: type the x or y the question gives for the point", 'a' + K);
+        line(l, false);
+        return true;
+    }
     int vs[2] = { 24, S_X };
     cx px[8], py[8];
     int np = 0;

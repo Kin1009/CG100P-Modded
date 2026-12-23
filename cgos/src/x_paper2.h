@@ -610,7 +610,7 @@ static bool t_disc(A, uint8_t const *ch)
 
 //--- Proofs -------------------------------------------------------------------------------------------------
 
-enum { IS_EVEN, IS_ODD, IS_MULT, IS_MORE, IS_LEAST, IS_LESS, IS_MOST, IS_DIGIT, IS_DIFSQ };
+enum { IS_EVEN, IS_ODD, IS_MULT, IS_MORE, IS_LEAST, IS_LESS, IS_MOST, IS_DIGIT, IS_DIFSQ, IS_ENDS };
 static bool isprime(int n) { if(n < 2) return false; for(int d = 2; d * d <= n; d++) if(n % d == 0) return false; return true; }
 /* the letters of e, at most max */
 static int letters_of(cx e, int *o, int max)
@@ -633,7 +633,7 @@ static bool rel_true(double v, int is, double q)
     default: return v <= q + 1e-12;
     }
 }
-static char const *const is_txt[9] = { "even", "odd", "a multiple of", "more than", "at least", "less than", "at most", "", "" };
+static char const *const is_txt[10] = { "even", "odd", "a multiple of", "more than", "at least", "less than", "at most", "", "", "" };
 
 /* e as D(...)+r with whole numbers inside; -1: not */
 static int split_by(cx e, int D, int const *L, int nl, cx *in)
@@ -712,7 +712,7 @@ static bool t_proof(A, uint8_t const *ch)
     bool ok = true;
     cx e = parse(a[EX], EX, &ok), q = a[NUM][0] ? parse(a[NUM], NUM, &ok) : 0;
     if(!ok) return false;
-    int is = ch[IS] <= IS_DIFSQ ? ch[IS] : 0, are = ch[ARE], L[3];
+    int is = ch[IS] <= IS_ENDS ? ch[IS] : 0, are = ch[ARE], L[3];
     int nl = letters_of(e, L, 3);
     if(q) { int L2[3], n2 = letters_of(q, L2, 3); for(int i = 0; i < n2 && nl < 3; i++) { int j = 0; while(j < nl && L[j] != L2[i]) j++; if(j == nl) L[nl++] = L2[i]; } }
     if(!nl) return fail("Math ERROR", "Expression: with a letter in it (n, or a and b)", EX);
@@ -747,20 +747,30 @@ static bool t_proof(A, uint8_t const *ch)
         return !cas_error || fail("Math ERROR", NULL, EX);
     }
     if(is >= IS_MULT && !q) return fail("Missing Value", "Number: a multiple of, more than, ... what?", NUM);
-    if(is == IS_DIGIT) {                    /* the last digit, by exhaustion (7357/2 Jun22 Q6c) */
+    if(is == IS_DIGIT || is == IS_ENDS) {   /* the last digit, by exhaustion (7357/2 Jun22 Q6c; always: 7356/1 Jun18 Q7) */
+        bool ends = is == IS_ENDS, prime = ends && are == 5;
         int64_t dg;
         if(nl != 1 || !c_integer(q, &dg) || dg < 0 || dg > 9) return fail("Math ERROR", "One letter; Number: a digit 0 to 9", NUM);
-        head("By exhaustion: every last digit 0 to 9");
+        head(prime ? "By exhaustion: every last digit a prime can have" : are == 1 ? "By exhaustion: every last digit of an odd number" : are == 2 ? "By exhaustion: every last digit of an even number" : "By exhaustion: every last digit 0 to 9");
+        if(prime) {
+            line("A number ending in 0, 2, 4, 6 or 8 is a multiple of 2, one ending in 5 is a multiple of 5", false);
+            line("So a prime greater than 5 ends in 1, 3, 7 or 9", false);
+        }
         line("The last digit of the answer comes only from the last digit put in", false);
         int hit = -1;
         for(int i = 0; i < 10; i++) {
+            if(prime ? i % 2 == 0 || i == 5 : are == 1 ? i % 2 == 0 : are == 2 && i % 2) continue;
             double v = ev_at(e, L[0], i, -1, 0);
             if(!isfinite(v) || v != floor(v)) return fail("Math ERROR", "Whole numbers only", EX);
             int r = (int)fmod(fabs(v), 10);
             sy("%s=%d: %s, last digit %d", lname(L[0]), i, gg(v), r);
-            if(r == (int)dg && hit < 0) hit = i;
+            if((r == (int)dg) != ends && hit < 0) hit = i;
         }
-        if(hit < 0) { sy("%d is never the last digit, so none ends in %d", (int)dg, (int)dg); an("Proved"); }
+        if(ends) {
+            if(hit < 0) { sy("The last digit is %d every time, so it always ends in %d", (int)dg, (int)dg); an("Proved"); }
+            else { sy("It does not end in %d when %s ends in %d", (int)dg, lname(L[0]), hit); an("Not true: %s ends in %d", lname(L[0]), hit); }
+        }
+        else if(hit < 0) { sy("%d is never the last digit, so none ends in %d", (int)dg, (int)dg); an("Proved"); }
         else { sy("It can be %d: at %s=%d", (int)dg, lname(L[0]), hit); an("Not true: %s=%d", lname(L[0]), hit); }
         return true;
     }
@@ -2277,6 +2287,12 @@ static bool t_terms(A, bool geo)
             sy("So %sthey can't be consecutive terms of %s sequence", nl ? "there is no such value: " : "", geo ? "a geometric" : "an arithmetic");
         }
         an(eq ? "Yes" : nl ? "No value of %s" : "No", nl ? lname(L[0]) : "");
+        cx d = eq ? cas_simplify(geo ? c_div(t[1], t[0]) : c_sub(t[1], t[0])) : 0;
+        if(d && !cas_error) {
+            if(geo) fw("Common ratio r = " FRA(R0, R1) " = " R2, t[1], t[0], d); else fw("Common difference d = (" R0 ") - (" R1 ") = " R2, t[1], t[0], d);
+            S->value(plab(geo ? "r=" : "d="), d);
+        }
+        cas_error = 0;
         return true;
     }
     cx pc[7], X = c_pow(c_sym(S_E), c_sym(L[0])), ez = 0;
