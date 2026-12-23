@@ -19,6 +19,8 @@
 #include "website.h"
 #include "mytheme.h"
 #include "country.h"
+#include "menuanim.h"
+#include "offstyle.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -316,7 +318,8 @@ static void theme_keep(int t)
 {
     if(t != set_v[SI_THEME]) {
         set_v[SI_THEME] = (uint8_t)t;
-        calc_save_settings();
+        if(off_style() == ST_THEME || off_style() == ST_NAME) settings_files_later();     /* (the OS hook's picture is in its colours) */
+        else calc_save_settings();
     }
 }
 
@@ -342,6 +345,7 @@ static int theme_page(void)
             if(t != TP_NEW) {
                 theme_keep(t);
                 if(t != theme_cur) theme_set(t);
+                anim_back();
                 return 1;
             }
             edit = tp_cur;
@@ -1040,31 +1044,55 @@ static os_next_t reset_page(void)
    them. Display Settings and CG100+ are drawn here: rows of 24 px as the System Manager's. A switch is
    Casio's toggle (OK flips it); a choice shows its value before the chevron and OK opens Casio's list
    popup (Theme: the picker). */
-enum { CK_PAGE, CK_LINE, CK_TOG, CK_LIST, CK_THEME, CK_FULL };
-enum { PG_DISPLAY, PG_CG };
+enum { CK_PAGE, CK_LINE, CK_TOG, CK_LIST, CK_THEME, CK_FULL, CK_OFF };
+enum { PG_DISPLAY, PG_CG, PG_OFF };
 typedef struct { char const *name; uint8_t page, kind, item; } cgrow_t;
 static cgrow_t const cg_all[] = {
     { "Backlight Level", PG_DISPLAY, CK_PAGE, 0 },      /* Casio's one row: first, its place */
     { "Theme", PG_DISPLAY, CK_THEME, SI_THEME },
     { "Full Screen", PG_DISPLAY, CK_FULL, CG_FULL },
     /* V1IMP: a toggle row fits 18 letters (to x 332); v1imptest checks every row */
-    { "Power-off Effect", PG_DISPLAY, CK_LIST, SI_OFFANIM },     /* V1PWR: CG100+, Casio, Off */
+    { "Power-off", PG_DISPLAY, CK_OFF, SI_OFFANIM },     /* V1PWR: was Power-off Effect; V200ANIM: a page of its own */
+    { "Start-up", PG_DISPLAY, CK_LIST, SI_STARTANIM },          /* V200ANIM */
     /* V110FILES: bigger letters in lists and menus (popup.c), graph colours apart for colour-blind eyes (theme.c) */
     { "Large Text", PG_DISPLAY, CK_TOG, SI_LARGETEXT },
     { "Colour-blind Safe", PG_DISPLAY, CK_TOG, SI_GRAPHCOL },
     { "Question on HOME", PG_DISPLAY, CK_TOG, SI_HOMEQ },       /* V102 */
-    { "Menu Animations", PG_DISPLAY, CK_TOG, SI_MENUANIM },     /* V110MYTHEME (menuanim.c) */
+    { "Menu Animations", PG_DISPLAY, CK_LIST, SI_MENUANIM },    /* V110MYTHEME, V200ANIM (menuanim.c) */
+    { "Animation Speed", PG_DISPLAY, CK_LIST, SI_ANIMSPEED },   /* V200ANIM: only while there are any */
+    { "Style", PG_OFF, CK_LIST, SI_OFFANIM },
+    { "Effect", PG_OFF, CK_LIST, SI_OFFFX },
     { "Level", PG_CG, CK_LIST, SI_LEVEL },
     { NULL, PG_CG, CK_LINE, 0 },        /* what Advanced adds (advanced.c): only when it adds something */
 };
 #define CG_ALL (int)(sizeof cg_all / sizeof *cg_all)
-static char const *const cg_titles[2] = { "Display Settings", "CG100+" };
+static char const *const cg_titles[3] = { "Display Settings", "CG100+", "Power-off" };
 static int cg_pg;
 static char const *const level_names[2] = { "Student", "Advanced" };
-/* V1PWR: Power-off Effect's choices as the list shows them, and their values (SI_OFFANIM) */
-static char const *const pfx_names[3] = { "CG100+", "Casio", "Off" };
-static uint8_t const pfx_values[3] = { 1, 2, 0 };
-static int pfx_pick(void) { int v = set_v[SI_OFFANIM]; return v == 2 ? 1 : v == 0 ? 2 : 0; }
+/* V200ANIM: the choices of a list by their saved numbers, and the order they are shown in (V1PWR: Off last) */
+static char const *const style_names[ST_COUNT] = { "Off", "CG100+", "Casio", "Your Screen", "Theme", "Minimal", "Name", "Your Own" };
+static uint8_t const style_order[ST_COUNT] = { ST_CG, ST_SCREEN, ST_THEME, ST_MINIMAL, ST_NAME, ST_OWN, ST_CASIO, ST_OFF };
+static char const *const fx_names[FX_COUNT] = { "CRT", "Fade", "Shutter", "Dissolve", "Glitch", "Rings" };
+static char const *const anim_names[ANIM_STYLES] = { "Off", "Slide", "Fade", "Zoom", "Push", "CRT" };
+static char const *const speed_names[3] = { "Fast", "Normal", "Relaxed" };
+static char const *const start_names[SU_COUNT] = { "None", "CG100+", "Fade", "CRT", "Your Own" };
+typedef struct { uint8_t item, n; char const *const *names; char const *title; } cglist_t;
+static cglist_t const cg_lists[] = {
+    { SI_OFFANIM, ST_COUNT, style_names, "Power-off Style:" }, { SI_OFFFX, FX_COUNT, fx_names, "Power-off Effect:" },
+    { SI_MENUANIM, ANIM_STYLES, anim_names, "Menu Animations:" }, { SI_ANIMSPEED, 3, speed_names, "Animation Speed:" },
+    { SI_STARTANIM, SU_COUNT, start_names, "Start-up Animation:" }, { SI_LEVEL, 2, level_names, "Level:" },
+};
+static cglist_t const *cg_list(int item)
+{
+    for(unsigned i = 0; i < sizeof cg_lists / sizeof *cg_lists; i++) if(cg_lists[i].item == item) return &cg_lists[i];
+    return &cg_lists[0];
+}
+/* the choice's number shown now: what is done, not what was once saved (no name set: CG100+) */
+static int cg_now(int item)
+{
+    int v = item == SI_OFFANIM ? off_style() : item == SI_OFFFX ? off_fx() : item == SI_LEVEL ? set_v[item] & 1 : set_v[item];
+    return v < cg_list(item)->n ? v : 0;
+}
 static cgrow_t const *cg_rows[CG_ALL];
 static int cg_n, cg_sel, cg_top;
 
@@ -1073,9 +1101,37 @@ static bool cg_lit(int i) { return cg_rows[i]->kind != CK_LINE; }
 static char const *cg_value(cgrow_t const *r)
 {
     if(r->kind == CK_THEME) return theme_pal(theme_cur)->name;
-    if(r->item == SI_LEVEL) return level_names[set_v[SI_LEVEL] & 1];
-    if(r->item == SI_OFFANIM) return pfx_names[pfx_pick()];
-    return NULL;
+    return r->kind == CK_LIST || r->kind == CK_OFF ? cg_list(r->item)->names[cg_now(r->item)] : NULL;
+}
+
+/* V200ANIM: under the Power-off page's rows, what will be shown, half its size, in its own colours */
+static void off_thumb(void)
+{
+    int w = DWIDTH / 2, h = DHEIGHT / 2, x0 = FR_X + (FR_W - w) / 2, y0 = FR_Y + FR_H - h - 5, s = off_style();
+    if(y0 < FR_Y + 98) y0 = FR_Y + 98;
+    if(y0 + h > FR_Y + FR_H - 1) h = FR_Y + FR_H - 1 - y0;
+    if(s == ST_CASIO) {
+        os_text(FR_X + 8, FR_Y + 84, OSF_MENU, OS_BLACK, "The calculator's own screen.");
+        return;
+    }
+    uint16_t const *f = NULL;
+    if(s == ST_SCREEN) { if(theme_make_ready()) f = theme_ready_frame(); }
+    else if(s != ST_OFF) f = off_picture();
+    uint16_t *small = malloc(w * h * 2);
+    if(!small) return;
+    /* (each pixel: four of the picture's, so that thin lines stay) */
+    for(int y = 0; y < h; y++) for(int x = 0; x < w; x++) {
+        uint32_t a = 0;
+        if(f) for(int k = 0; k < 4; k++) { uint32_t c = f[(2 * y + (k >> 1)) * DWIDTH + 2 * x + (k & 1)]; a += (c | c << 16) & 0x07e0f81f; }
+        a = a >> 2 & 0x07e0f81f;
+        small[y * w + x] = (uint16_t)(a | a >> 16);
+    }
+    for(int y = 0; y < h; y++) memcpy(gint_vram + DWIDTH * (y0 + y) + x0, small + y * w, w * 2);
+    free(small);
+    theme_raw_rect(x0, y0, x0 + w - 1, y0 + h - 1);
+    uint16_t edge = 0x8410;
+    for(int x = x0 - 1; x <= x0 + w; x++) { dpixel(x, y0 - 1, edge); if(y0 + h < DHEIGHT) dpixel(x, y0 + h, edge); }
+    for(int y = y0; y < y0 + h; y++) { dpixel(x0 - 1, y, edge); dpixel(x0 + w, y, edge); }
 }
 
 static void draw_cg(void)
@@ -1097,17 +1153,6 @@ static void draw_cg(void)
             popup_toggle(at_right(344), y + 4, r->kind == CK_FULL ? os_full_screen : set_v[r->item] == 1, fg);
             continue;
         }
-        if(r->item == SI_OFFANIM) {
-            /* V1PWR: Power-off Effect's choice where a toggle's switch is, no chevron: after
-               "Power-off Effect" (to x 296) a value and a chevron have 4 letters' room, and
-               "CG100+" and "Casio" are longer (the maths font when it fits, as below) */
-            char const *v = cg_value(r);
-            int vw = os_text_width(OSF_MATH, v);
-            if(FR_X + at_right(378) - vw < FR_X + 8 + os_text_width(OSF_MATH, r->name) + 18)
-                os_text(FR_X + at_right(378) - os_text_width(OSF_MENU, v), FR_Y + y + 3, OSF_MENU, fg, v);
-            else os_text(FR_X + at_right(378) - vw, FR_Y + y, OSF_MATH, fg, v);
-            continue;
-        }
         /* the value before the chevron (a long theme name in the menu font, as it was in Display Settings) */
         char const *v = cg_value(r);
         int vw = os_text_width(OSF_MATH, v);
@@ -1117,6 +1162,7 @@ static void draw_cg(void)
         chevron(y, fg);
     }
     mgr_scrollbar(cg_n, VIS, cg_top);
+    if(cg_pg == PG_OFF) off_thumb();
 }
 
 /* the lit row in view, with Level's line just above it */
@@ -1142,6 +1188,8 @@ static void cg_rows_build(int item)
         /* Level and its line only once the Advanced tube adds something (advanced.c): a
            switch that changes nothing would only confuse */
         if(r->item == SI_LEVEL && r->kind == CK_LIST && !adv_count()) continue;
+        if(r->item == SI_ANIMSPEED && !set_v[SI_MENUANIM]) continue;        /* V200ANIM */
+        if(r->item == SI_OFFFX && !off_pair(off_style(), FX_CRT)) continue; /* (Casio, Off: nothing of ours) */
         if(r->kind != CK_LINE || adv_summary()) cg_rows[cg_n++] = r;
     }
     cg_sel = 0;
@@ -1186,27 +1234,53 @@ static os_next_t cg_page(int page, int item)
             else set_v[r->item] = set_v[r->item] != 1;
             calc_save_settings();
             if(r->item == SI_GRAPHCOL) theme_graph_colours();     /* V110FILES */
-            if(r->item == SI_MENUANIM && set_v[SI_MENUANIM] == 1 && !set_v[SI_POWERMODE])
-                popup_message("Menu Animations are off", "while Power Mode is Battery Saver", draw_cg);
             continue;
         }
-        if(r->item == SI_OFFANIM) {         /* V1PWR */
-            int cur = pfx_pick();
-            int p = popup_choose("Power-off Effect:", pfx_names, 3, cur, draw_cg);
-            if(p >= 0 && p != cur) {
-                set_v[SI_OFFANIM] = pfx_values[p];
-                settings_files_later();     /* V101FIX: CG100P.CFG and CUHOOKS.BIN, written later */
-            }
-            continue;
-        }
-        int cur = set_v[SI_LEVEL] & 1;
-        int p = popup_choose("Level:", level_names, 2, cur, draw_cg);
-        if(p >= 0 && p != cur) {
-            set_v[SI_LEVEL] = (uint8_t)p;
-            calc_save_settings();
-            cg_rows_build(SI_LEVEL);
+        if(r->kind == CK_OFF) {             /* V200ANIM: its page; back here with this row lit */
+            int top = cg_top;
+            if(cg_page(PG_OFF, SI_OFFANIM) == GO_HOME) return GO_HOME;
+            cg_pg = PG_DISPLAY;
+            cg_rows_build(SI_OFFANIM);
+            cg_top = top;
             cg_scroll();
+            continue;
         }
+        int const item = r->item;
+        cglist_t const *l = cg_list(item);
+        char const *names[8];
+        uint8_t val[8];
+        int n = 0, cur = 0;
+        for(int i = 0; i < l->n; i++) {
+            int v = item == SI_OFFANIM ? style_order[i] : i;
+            if(item == SI_OFFANIM && v == ST_NAME && !off_name_set()) continue;
+            if(item == SI_OFFFX && !off_pair(off_style(), v)) continue;
+            if(v == cg_now(item)) cur = n;
+            names[n] = l->names[v];
+            val[n++] = (uint8_t)v;
+        }
+        int p = popup_choose(l->title, names, n, cur, draw_cg);
+        if(p < 0) continue;
+        int v = val[p];
+        /* Your Own: the file is looked at first; not right, it says so and nothing changes */
+        bool own = (item == SI_OFFANIM && v == ST_OWN) || (item == SI_STARTANIM && v == SU_OWN);
+        if(own) {
+            char const *file = item == SI_OFFANIM ? OWN_OFF : OWN_START;
+            int e = own_find(file);
+            if(e) { popup_message(own_error(e), file, draw_cg); continue; }
+        }
+        if(v != set_v[item] || own) {
+            set_v[item] = (uint8_t)v;
+            if(item == SI_OFFANIM) off_styles_changed();
+            if(item == SI_STARTANIM) start_changed();
+            settings_files_later();         /* V101FIX: CG100P.CFG and CUHOOKS.BIN, written later */
+            cg_rows_build(item);
+            cg_scroll();
+            if(item == SI_MENUANIM && v && !set_v[SI_POWERMODE])
+                popup_message("Menu Animations are off", "while Power Mode is Battery Saver", draw_cg);
+        }
+        /* what was picked, as it will be: any key ends it */
+        if(cg_pg == PG_OFF && os_off_anim()) { draw_cg(); dupdate(); off_preview(); anim_none(); }
+        if(item == SI_STARTANIM && v) { draw_cg(); if(theme_make_ready()) start_preview(theme_ready_frame()); anim_none(); }
     }
 }
 

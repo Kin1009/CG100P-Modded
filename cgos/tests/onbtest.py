@@ -408,7 +408,7 @@ def emu(name, keys, g3a):
     if os.path.exists(shot):
         os.remove(shot)
     subprocess.run([CGEMU, '-flash', FLASH, '-states', ESTATES, '--file', MPM + ':mpm.bin', '--g3a', g3a] + keys.split()
-                   + ['panel=' + shot], capture_output=True, timeout=900)
+                   + ['panel=' + shot], capture_output=True, timeout=3600)
     return shot
 
 

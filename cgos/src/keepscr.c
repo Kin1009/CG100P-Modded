@@ -8,6 +8,7 @@
 #include "os.h"
 #include "keepscr.h"
 #include "elog.h"
+#include "offstyle.h"
 #include <string.h>
 
 #define KEEP_ADDR 0x8C7F4000u
@@ -125,6 +126,7 @@ bool keep_show(int *place)
     for(uint32_t i = 0; i < n; i++) s = (s << 1 | s >> 31) ^ k->d[i];
     if(s + k->place != k->sum || !keep_unpack(k->d, (int)n, gint_vram, DWIDTH, DHEIGHT)) return false;
     *place = (int)k->place;
+    if(start_anim_on()) start_play(gint_vram);     /* V200ANIM: out of the black */
     __real_dupdate();                   /* (in the theme's colours already) */
     return true;
 }

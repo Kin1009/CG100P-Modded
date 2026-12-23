@@ -26,7 +26,7 @@ def check(name, ok, why=''):
         print('%s %s %s' % ('ok  ' if ok else 'FAIL', name, why))
 
 
-WORK = os.environ.get('CG_V110_WORK', os.path.expanduser('~/dev/cg100/v110idle/t'))
+WORK = os.environ.get('CG_V110_WORK', os.path.join(HERE, 'out', 'v110idle'))    # a folder a worktree: lanes run at once
 PAGE = ['TAN', 'wait=400'] + ['DOWN', 'wait=300'] * 4 + ['OK', 'wait=600']      # System > Display Settings
 CASES = {       # name: (build, installed how, keys)
     'home': ('n', 'on', []),

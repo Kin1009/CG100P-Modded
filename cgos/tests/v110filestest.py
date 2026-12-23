@@ -197,22 +197,22 @@ _, a = run('TOOLS')
 _, b = run('TOOLS', env={'SIM_LARGE': 1})
 check('Large Text: a question\'s choices too (HOME\'s Exit CG100+?: Cancel 3 px higher)',
       at(a, 'Cancel') and at(b, 'Cancel') and at(b, 'Cancel')[0][1] == at(a, 'Cancel')[0][1] - 3, (at(a, 'Cancel'), at(b, 'Cancel')))
-_, a = run('TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN OK')
-_, b = run('TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN OK', env={'SIM_LARGE': 1})
-check('Large Text: a choice popup too (Power-off Effect: Casio 3 px higher)',
-      at(a, 'Casio') and at(b, 'Casio') and at(b, 'Casio')[0][1] == at(a, 'Casio')[0][1] - 3, (at(a, 'Casio'), at(b, 'Casio')))
+_, a = run('TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN OK OK')
+_, b = run('TAN DOWN DOWN DOWN DOWN OK DOWN DOWN DOWN OK OK', env={'SIM_LARGE': 1})
+check('Large Text: a choice popup too (Power-off Style: Theme 3 px higher)',
+      at(a, 'Theme') and at(b, 'Theme') and at(b, 'Theme')[0][1] == at(a, 'Theme')[0][1] - 3, (at(a, 'Theme'), at(b, 'Theme')))
 
 PAGE = 'TAN DOWN DOWN DOWN DOWN OK DOWN'          # V110FIXES: System > Display Settings, Theme lit; 3 DOWN Large Text, 4 Colour-blind Safe
-_, log = run(PAGE + ' DOWN DOWN DOWN DOWN')
+_, log = run(PAGE + ' DOWN DOWN DOWN DOWN DOWN')
 t = texts(log)
-check('Display Settings: Large Text and Colour-blind Safe together, after Power-off Effect',
-      t[t.index('Power-off Effect') + 2:][:2] == ['Large Text', 'Colour-blind Safe'], t)
+check('Display Settings: Large Text and Colour-blind Safe together, after Power-off and Start-up',
+      t[t.index('Start-up') + 2:][:2] == ['Large Text', 'Colour-blind Safe'], t)
 d = store()
-run(PAGE + ' DOWN DOWN DOWN DOWN OK', env={'SIM_STORE': d})
+run(PAGE + ' DOWN DOWN DOWN DOWN DOWN OK', env={'SIM_STORE': d})
 g = graph({'SIM_STORE': d})
 check('Colour-blind Safe: OK turns it on, kept in CG100P.CFG (the next start draws Light\'s set)',
       sum(c == to565(cb[0][0]) for c in g) > 100 and not any(c in casio for c in g))
-run(PAGE + ' DOWN DOWN DOWN OK', env={'SIM_STORE': d})
+run(PAGE + ' DOWN DOWN DOWN DOWN OK', env={'SIM_STORE': d})
 _, log = run('TOOLS', app='calc', env={'SIM_STORE': d})
 check('Large Text: OK turns it on, kept for the next start', at(log, 'Delete Line') == yb, (at(log, 'Delete Line'), yb))
 shutil.rmtree(d)

@@ -13,7 +13,7 @@ mkdir -p "$B"
 ${TC}gcc -m4-nofpu -mb -Os -ffreestanding -nostdlib -fno-builtin -fno-jump-tables \
     -fno-asynchronous-unwind-tables -ffunction-sections -fdata-sections -Wall -Wextra \
     -Wno-unused-function -I../src -T offhook.ld -Wl,--gc-sections -Wl,--no-warn-rwx-segments \
-    -Wl,-Map="$B/offhook.map" -o "$B/offhook.elf" offhook_start.S offhook.c -lgcc
+    -Wl,-Map="$B/offhook.map" -o "$B/offhook.elf" offhook_start.S offhook.c ../src/fxdraw.c -lgcc
 ${TC}objcopy -O binary -j .text "$B/offhook.elf" "$B/offhook.bin"
 python3 mkbin.py "$B/offhook.bin" "$B/offhook.elf" "${TC}nm" > "$OUT.tmp"
 mv "$OUT.tmp" "$OUT"

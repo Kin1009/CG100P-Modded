@@ -223,9 +223,9 @@ static void draw(void)
         row(0, "{Database}: Periodic Table, Constants,");
         row(1, "and My files: your own notes and PDFs");
         row(2, "{Power Mode}: Battery Saver, Normal, Fast");
-        row(3, "CG100+'s settings are with Casio's own:");
-        row(4, "in {System} and Calculate's {Settings}");
-        row(5, "Search finds any setting by its name");
+        row(3, "CG100+'s settings are with Casio's own,");
+        row(4, "in {System}; search finds them by name");
+        row(5, "{Display Settings}: themes, animations");     /* V200ANIM */
         break;
     case 4:
         row(0, "Casio's apps look and work as Casio's");

@@ -19,7 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 HOMED = os.path.expanduser('~')
 os.environ.setdefault('CG_EMU_GO', os.path.join(HOMED, 'dev/cg100/casio-emu/casio-cg50-v200snap/emu_go'))
-WORK = os.environ.get('CG_V200SNAP_WORK', os.path.join(HOMED, 'dev/cg100/v200snap/t'))
+SIZE = max(0, os.path.getsize('../CGOS.g3a') - 2360000) // 5500 + 1 if os.path.exists('../CGOS.g3a') else 0        # ms: see 'long'
+WORK = os.environ.get('CG_V200SNAP_WORK', os.path.join(HERE, 'out', 'v200snap'))    # a folder a worktree: lanes run at once
 os.environ['CG_V101_WORK'] = WORK + '/base'
 import v101emu as E                                     # noqa: E402
 from onbcfg import seen_cfg                             # noqa: E402
@@ -251,7 +252,7 @@ def build():
 
 
 def drv(*steps):
-    p = subprocess.run([WORK + '/drv', E.FLASH] + [s for s in steps if s], capture_output=True, timeout=1800, cwd=WORK)
+    p = subprocess.run([WORK + '/drv', E.FLASH] + [s for s in steps if s], capture_output=True, timeout=3600, cwd=WORK)
     return p.stdout.decode('latin1') + p.stderr.decode('latin1')
 
 
@@ -325,10 +326,11 @@ def emu():
     J['stop'] = go('amber', *SUMK, 'press=EXE', 'wait=4000', 'seqname=%s/st' % WORK, 't0', 'trace=5:1', 'press=SHIFT', 'wait=400', 'down=AC', 'wait=110', 'up=AC', 'wait=250',
                    't0', 'down=ON', 'trace=5:22', 'up=ON', 'wait=2500', 'press=7', 'wait=400', 'shot=%s/st.png' % WORK)
     for k in ('amber', 'light', 'oled', 'giac'): J['on', k] = go(k, *SUMK, 'press=EXE', 'wait=4000', *OFF, 'onsweep=0:60:20:7')
+    # the loader copies the whole CGOS.g3a at such a start, 5.5 to 6 KB a ms: the times are those of a file of 2,360,000 bytes, and that much later
     J['long'] = go('amber', *SUMK, 'press=EXE', 'wait=3000', *P('5', 'PLUS'), 'shot=%s/l0.png' % WORK, *OFF, 'long=3700', 'seqname=%s/lo' % WORK, 't0', 'down=ON',
                    'trace=5:20', 'up=ON', 'trace=5:500', 'shot=%s/l1.png' % WORK)
     for at in (750, 800, 860, 920): J['longkey', at] = go('amber', *SUMK, 'press=EXE', 'wait=3000', *OFF, 'long=3700', 'down=ON', 'wait=100', 'up=ON',
-                                                         'wait=%d' % (at - 100), 'down=7', 'wait=50', 'up=7', 'wait=2000', 'shot=%s/k%d.png' % (WORK, at))
+                                                         'wait=%d' % (at + SIZE - 100), 'down=7', 'wait=50', 'up=7', 'wait=2000', 'shot=%s/k%d.png' % (WORK, at))
     J['sum'] = go('amber', *LONG, 'shot=%s/s0.png' % WORK, 'seqname=%s/su' % WORK, 'down=EXE', 'wait=110', 'up=EXE', 'wait=400', 'down=SHIFT', 'wait=60', 'up=SHIFT', 'wait=200', 't0',
                   'down=AC', 'trace=5:22', 'up=AC', 'trace=5:300', 'wait=5000', 'press=ON', 'wait=600', 'shot=%s/s1.png' % WORK)
     J['auto'] = go('amber', *SUMK, 'press=EXE', 'wait=5000', 'long=592', 'still=' + MARK, 'untilstill=9000', 'wait=100', 'press=7', 'wait=1500', 'shot=%s/au.png' % WORK)
@@ -363,11 +365,11 @@ def emu():
     dark = next((x[0] for x in lit if x[2] == BLACK), 0)
     kept = [x for x in lit if x[0] > dark]
     check('emu: ON after more than an hour: the last screen at %s ms (0.2 s before Calculate has drawn; was 925)' % (kept and kept[0][0]),
-          kept and kept[0][0] <= 780, t[:12])
+          kept and kept[0][0] <= 780 + SIZE, t[:12])
     def close(a, b): return os.path.exists(a) and os.path.exists(b) and E.diff(a, b) <= 70        # (the cursor)
     check('emu: ... and the sum, and the line that was being typed, are still there', close(WORK + '/l0.png', WORK + '/l1.png'), E.diff(WORK + '/l0.png', WORK + '/l1.png'))
     n = [E.diff(WORK + '/k750.png', WORK + '/k%d.png' % at) for at in (800, 860, 920)]
-    check('emu: ... and 7 pressed 750 to 920 ms after ON, while CG100+ starts, is typed', all(0 <= x <= 70 for x in n)
+    check('emu: ... and 7 pressed %d to %d ms after ON, while CG100+ starts, is typed' % (750 + SIZE, 920 + SIZE), all(0 <= x <= 70 for x in n)
           and E.diff(WORK + '/k750.png', WORK + '/l1.png') > 100, n)
     t = tr(R['sum'])
     off = next((x[0] for x in t if not x[1]), None)

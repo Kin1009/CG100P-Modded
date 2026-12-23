@@ -9,7 +9,7 @@ import hashlib, os, shutil, subprocess
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOMED = os.path.expanduser('~')
-WORK = os.environ.get('CG_V101_WORK', os.path.join(HOMED, 'dev/cg100/v101fix/emu'))
+WORK = os.environ.get('CG_V101_WORK', os.path.join(HERE, 'out', 'v101emu'))    # a folder a worktree: lanes run at once
 FLASH = os.environ.get('CG_V101_FLASH', os.path.join(HOMED, 'dev/cg100/v101fix/p100/flash-100.bin'))
 EMU_GO = os.environ.get('CG_EMU_GO', os.path.join(HOMED, 'dev/cg100/casio-emu/casio-cg50/emu_go'))
 MPM = os.environ.get('CU_MPM', os.path.join(HOMED, 'dev/cu-loader-v1release/build/mpm.bin'))
@@ -62,7 +62,7 @@ def build():
 
 def drv(*steps, flash=None):
     p = subprocess.run([os.path.join(WORK, 'drv'), flash or FLASH] + [s for s in steps if s], capture_output=True,
-                       timeout=900, cwd=WORK)
+                       timeout=3600, cwd=WORK)
     return p.stdout.decode('latin1') + p.stderr.decode('latin1')
 
 

@@ -20,6 +20,7 @@
 #include "memory.h"
 #include "os.h"
 #include "theme.h"
+#include "menuanim.h"
 #include "osfont.h"
 #include "math2d.h"
 #include "catalog.h"
@@ -172,6 +173,7 @@ static void status_bar(void)
 static void tabs(int k)
 {
     os_strip_rows(at_bottom(193), &img_stat_tabs, 23 * k, 23, OS_SPLIT);
+    anim_tabs((char const *)&img_stat_tabs + k);        /* V200ANIM: which tab (never read) */
 }
 
 /* A scroll bar over rows y0..191 (to the bottom): vis of n lines in view from

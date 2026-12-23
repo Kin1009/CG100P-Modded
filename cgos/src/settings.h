@@ -120,6 +120,13 @@ enum {
     /* V200COUNTRY: 1: Language or Country was changed here and the OS has not saved it yet: the next off is its own,
        with its message (os_save_due). Not a row. Appended */
     SI_OSSAVE,
+    /* V200ANIM: SI_MENUANIM is a choice now: 0 Off, 1 Slide (what On was; a new CG100+, or a file from before the
+       setting: this), 2 Fade, 3 Zoom, 4 Push, 5 CRT (menuanim.h). Animation Speed: 0 Fast, 1 Normal, 2 Relaxed. Appended */
+    SI_ANIMSPEED,
+    /* V200ANIM: System > Display Settings > Power-off. SI_OFFANIM is its Style (offfx.h OS_*: 0 Off, 1 CG100+, 2 Casio as
+       before, 3 Your Screen, 4 Theme, 5 Minimal, 6 Name, 7 Your Own), SI_OFFFX its Effect (FX_*: 0 CRT, as before).
+       Start-up Animation: 0 None, the default, 1 CG100+, 2 Fade, 3 CRT, 4 Your Own. Appended */
+    SI_OFFFX, SI_STARTANIM,
     SI_COUNT
 };
 
@@ -217,4 +224,5 @@ int settings_search_geo0(void);             /* the first Geometry row */        
 bool settings_search_open(int i, void (*draw_behind)(void));
 extern uint8_t settings_default_angle;     /* GT5: the angle with no saved settings: 0 Degree */
 extern uint8_t settings_default_full;      /* V110FIXES: Full Screen with no CG100P.CFG: 1 On (the simulator: only SIM_FULLDEF=1) */
+extern uint8_t settings_default_anim;      /* V200ANIM: Menu Animations with no saved value: 1 Slide (the simulator: only SIM_ANIMDEF=1) */
 extern uint8_t settings_default_lower;     /* EZ3: Lowercase Letters with no saved value: 1 On (the suites' SIM_LOWER=0: Off) */

@@ -19,6 +19,7 @@
      status bar; OK pastes and moves on, BACK ends it.
    - Setup: "Select Type" (the Select Type: popup opens on entering the tab). */
 #include "theme.h"
+#include "menuanim.h"
 #include "apps.h"
 #include "sheet.h"
 #include "catalog.h"
@@ -378,7 +379,7 @@ static void draw_grid_at(expr_t const *e, cursor_t const *c)
         int y0 = Y0 + RH * (vr0 - top) - 2, y1 = Y0 + RH * (vr1 - top + 1) - 2 + 2;
         /* SHIFT 0's first cell: black, the cell's own lines in white, black (measured) */
         bool anchor = ranging && ac >= vc0 && ac <= vc1 && ar >= vr0 && ar <= vr1;
-        if(single() && !ranging) frame_box(x0, y0, x1, y1, 3);
+        if(single() && !ranging) { frame_box(x0, y0, x1, y1, 3); anim_ring(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, 3); }
         else {
             if(anchor) double_box(ac, ar, ac, ar);
             /* every other cell its own 3-pixel frame; a whole row, column or the
