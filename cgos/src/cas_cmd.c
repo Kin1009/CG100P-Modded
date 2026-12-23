@@ -889,6 +889,16 @@ static void set_note(cx r, int v)
     cas_work_text("In set notation:", t, ref, c_n(r) + 1);
     answer_note(t, ref, c_n(r) + 1);
 }
+/* cas_solve_scaled's answer is for a constant above 0: said under it, the letter as the screen draws it */
+static void scaled_note(cx a, int v)
+{
+    for(int k = 0; k < 26; k++) {
+        if(k == v || c_free_of(a, k)) continue;
+        char l = m2_shown_letter('A' + k);
+        snprintf(cas_note, sizeof cas_note, "for %c>0", l);
+        for(int d = 0; d < 2; d++) for(char *p = d ? cas_area_note_dec : cas_area_note; *p; p++) if(*p == 'A' + k) *p = l;
+    }
+}
 /* EDXALG: ax\xe5\xc2+bx+c=0 with a letter (4-3x\xe5\xc2=2x\xe5\xc2-6x+k): which k give real roots */
 static void letter_roots(cx eq, int v)
 {
@@ -1104,12 +1114,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(v >= 0 && c_type(a) == C_REL && c_kind(a) != R_EQ) {
                 /* an inequality: the pieces where it holds */
                 bool all = false;
-                if(unknowns(a) > 1) {   /* EDXALG: it said No Solution for x+Y<3 */
+                bool letter = unknowns(a) == 2 && cas_edx && cas_edx() && (r = cas_solve_scaled(a, v, &all)) != 0;
+                if(!letter && unknowns(a) > 1) {   /* EDXALG: it said No Solution for x+Y<3 */
                     *code = EV_MATH;
                     ev_reason = cas_edx && cas_edx() ? "Two letters: can't solve this.\nTo prove one: Show That" : "Can't solve this:\nmore than one unknown";
                     return true;
                 }
-                r = cas_solve_ineq(a, v, &all);
+                if(!letter) r = cas_solve_ineq(a, v, &all);
                 if(r && cas_ineq_note[0]) { strcpy(cas_area_note, cas_ineq_note); strcpy(cas_area_note_dec, cas_ineq_note); }     /* NOV4FIX2 */
                 if(!r) { if(!cas_error) { *code = EV_MATH; ev_reason = "Cannot solve this inequality exactly"; return true; } break; }
                 if(all || c_n(r) == 0) {
@@ -1119,6 +1130,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     return true;
                 }
                 if(!cas_area_note[0]) set_note(r, v);
+                if(letter) scaled_note(a, v);
                 break;
             }
             if(v >= 0 && !cas_error && c_type(a) == C_REL && (r = cas_pf_letters(a, v)) != 0) { work_posfirst = pf_ans = true; break; }     /* NOV1FIX2: find A and B (4-3x as printed) */
@@ -1132,7 +1144,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     if(cas_error) { cas_error = e1; r = 0; cas_work_trim(nw); }
                 }
                 eq_sym = v;
-                bool eqw = false, said_num = false, by_giac = false;
+                bool eqw = false, said_num = false, by_giac = false, every = false;
+                if(!r && !cas_error && !ev_complex && c_type(a) == C_REL && unknowns(a) == 2 && cas_edx && cas_edx() && (r = cas_solve_scaled(a, v, &every)) != 0) { eqw = true; scaled_note(a, v); }
                 if(!r && !cas_error && !ev_complex) {
                     /* V101WORK: logs, exponentials, hidden quadratics, modulus, fractions, nCr as the mark scheme works
                        them, each root checked (cas_eqw.c); its last line is the answer, as log_eq's */

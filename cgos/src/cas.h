@@ -168,6 +168,7 @@ cx cas_one_fraction(cx r);              /* a sum of fractions over one factorise
 /* Part 5 (cas_ineq.c): an inequality as a list of pieces ({x<-2, x>3},
    {-2<x<3}); *all = every real number. 0 if it cannot be solved. */
 cx cas_solve_ineq(cx rel, int sym, bool *all);
+cx cas_solve_scaled(cx rel, int sym, bool *all);      /* one more letter, a positive constant; 0: not of that kind */
 
 /* Part 6 (cas_sim.c): 2 or 3 simultaneous equations; {x=..,y=..} or a list
    of those. *status 1 = infinitely many, 2 = none (empty list). 0 = cannot. */
