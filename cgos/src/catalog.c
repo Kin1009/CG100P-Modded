@@ -1701,7 +1701,12 @@ static void home_add(int (*one)(int, char const *), int id0, int i0, int n, int 
     if(n > cap) n = cap;
     hk[nk].at = (int16_t)hn;
     hk[nk++].id = (uint16_t)(id0 + i0);
-    for(int i = i0; i < n; i++) hsc[hn++] = (uint8_t)words_score(one, i, q);
+    for(int i = i0; i < n; i++) {
+        int s = words_score(one, i, q);
+        /* V200PAPERS: a constant or an element for a sentence only when every word is its ("speed of light"; not "mass of the rod") */
+        if(s >= MISS && wq.n > 2 - (id0 == CONST0) && (id0 == CONST0 || id0 == ELEM0)) s = 255;
+        hsc[hn++] = (uint8_t)s;
+    }
 }
 static int hid(int j)
 {
@@ -1870,9 +1875,97 @@ static void further_after(char const *q, uint16_t *found, int n)
         found[at] = it;
     }
 }
+/* V200PAPERS: a sentence typed as the question prints it, when no row has every word of it: the rows were then the ones
+   with any one of the words ("car velocity": Carbon). Each tool's clues instead: 2 for a word before the |, 1 for one
+   after it; the two tools with the most come first, if they have 2 or more. A word is here when questions of three AQA papers
+   or more have it for this tool, or it is the syllabus's own word for the topic; never one from a single question's story.
+   In the order a tie goes */
+static struct { int8_t type; char const *label, *words; } const clues[] = {
+    { XS_CONNECT, 0, "trailer tow towing towed pulley peg tension|string rope taut inextensible driving resistance released light" },
+    { XS_MOMENTS, 0, "rod plank pivot moments uniform|equilibrium reaction horizontal support" },
+    { XS_SLOPE, 0, "friction rough slope inclined crate|coefficient surface horizontal rope pull plane remains" },
+    { XS_PROJ, 0, "projectile projected|angle horizontal ball height above ground maximum lands" },
+    { XS_FMA, 0, "resultant newtons weight|force forces magnitude acting mass equilibrium resistance particle" },
+    { XS_SUVAT, 0, "speed|velocity acceleration constant displacement distance time travel ball rest seconds straight particle graph" },
+    { XS_VARACC, 0, "displacement|velocity acceleration expression time terms particle moves moving distance speed position seconds" },
+    { XS_MODEL, 0, "model modelled population predict january|year years temperature estimate growth log against plot straight fit constants value minutes likely long context days" },
+    { XS_DE, 0, "differential dt|rate proportional solve equation time terms model" },
+    { XS_RATES, 0, "rate dv dh dr|increasing decreasing change volume radius depth height" },
+    { XS_SECTOR, 0, "sector arc segment|radians minor subtended perimeter angle area centre" },
+    { XS_CIRCLE, 0, "circle centre radius diameter|tangent equation passes through intersect chord" },
+    { XS_TRIANGLE, 0, "triangle|angle obtuse acute length side sides area abc ab ac bc cosine sine" },
+    { XS_VECT, 0, "vector vectors parallelogram quadrilateral collinear rhombus|position vertices points magnitude parallel speed" },
+    { XS_OPT, 0, "calculus|maximum minimum area volume surface height radius rectangle" },
+    { XS_AREA, 0, "shaded region bounded enclosed|area curve axis between" },
+    { -1, "Trapezium Rule", "ordinates strips trapezium underestimate overestimate|rule estimate approxim area rectangles" },
+    { XS_PARAM, 0, "parametric|dt curve terms length" },
+    { XS_CHORD, 0, "principles|differentiation differentiate gradient limit chord" },
+    { XS_STAT, 0, "stationary turning inflection convex concave|nature curve point points coordinates maximum minimum increasing decreasing" },
+    { XS_TANGENT, 0, "tangent normal|curve equation point parallel gradient axis" },
+    { -1, "Lines and Points", "perpendicular bisector midpoint|line parallel equation points coordinates gradient straight" },
+    { XS_BINOM, 0, "expansion ascending|binomial powers coefficient terms valid approxim" },
+    { XS_ROOT, 0, "raphson iterative cobweb staircase|root formula xn newton considering solution fails converge" },
+    { XS_SEQ, 0, "sequence recurrence|un periodic limit defined" },
+    { -1, "transf()", "transformation transformations transformed stretch translation translated maps mapped onto|graph curve scale factor sequence parallel" },
+    { XS_CORR, 0, "correlation|hypothesis test significance level evidence" },
+    { XS_NTEST, 0, "hypothesis|mean normally test level significance claim evidence investigate sample carry" },
+    { XS_BTEST, 0, "hypothesis|proportion test level significance claim evidence investigate carry" },
+    { XS_NORMAL, 0, "normally distributed|mean standard deviation random variable probability" },
+    { -1, "Correlation r", "scatter correlation|diagram outlier relationship" },
+    { -1, "Discrete", "discrete|distribution random variable table value" },
+    { XS_BDIST, 0, "fewer binomial independence|probability least more exactly particular random assumption necessary distribution times" },
+    { -1, "Sampling", "sampling advantage disadvantage|sample method random simple name collect survey" },
+    { -1, "Show That", "prove proof contradiction identity multiple|odd even integer integers prime rational irrational" },
+    { XS_TRIG, 0, "|sin cos tan theta solve solutions interval equation" },
+    { -1, "Small Angles", "|small approxim sin cos tan" },
+    { -1, "Show That", "rearrang|equation form satisfies" },
+    { -1, "solve()", "inequality logarithms|solve equation solution log ln exact values set" },
+};
+#define NCLUES (int)(sizeof clues / sizeof *clues)
+static bool q_whole;                        /* the last search has a row with every word (search_fill) */
+/* a word of q is w[0 .. k-1], or starts with it (4 letters or more: speed, speeds; not car, carry) */
+static bool q_clue(char const *q, char const *w, int k)
+{
+    for(char const *p = q; *p; ) {
+        while(*p == ' ') p++;
+        int n = (int)strcspn(p, " ");
+        if(n >= k && !strncmp(p, w, k) && (n == k || k >= 4)) return true;
+        p += n;
+    }
+    return false;
+}
+static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found, int n)
+{
+    int best[2] = { 0, 0 }, at[2] = { -1, -1 };
+    if(n && found[0] >= CONST0 && found[0] < FILE0) return n;          /* a constant's whole name: "speed of light" */
+    for(int c = 0; c < NCLUES; c++) {
+        int v = 0, worth = 2;
+        for(char const *p = clues[c].words; *p; ) {
+            if(*p == ' ' || *p == '|') { if(*p++ == '|') worth = 1; continue; }
+            int k = (int)strcspn(p, " |");
+            if(q_clue(q, p, k)) v += worth;
+            p += k;
+        }
+        if(v < 2) continue;
+        if(v > best[0]) { best[1] = best[0]; at[1] = at[0]; best[0] = v; at[0] = c; }
+        else if(v > best[1]) { best[1] = v; at[1] = c; }
+    }
+    for(int b = 1; b >= 0; b--) {
+        if(at[b] < 0) continue;
+        int it = clues[at[b]].label ? row_by_label(clues[at[b]].label) : SOLVE0 + clues[at[b]].type, j = 0;
+        if(it < 0) continue;
+        while(j < n && found[j] != it) j++;
+        if(j == n) n++;
+        memmove(found + 1, found, (size_t)j * sizeof *found);
+        found[0] = (uint16_t)it;
+    }
+    return n;
+}
+
 static int means_first(char const *q, uint16_t *found, int n, bool home)
 {
     further_after(q, found, n);
+    if(home && !q_whole && strchr(q, ' ')) n = clues_first(q, found, n);
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
         int it = !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + means[m].type;
         if(it < 0 || (!home && it >= HROW0 && it < SETROW0)) continue;       /* (Calculate's search has no rows of HOME's) */
@@ -2013,6 +2106,7 @@ static int search_fill(char const *q, uint16_t *found)
             break;
         }
     if(home) n = home_tail(q, found, n, whole);
+    q_whole = whole;
     if(*q && !catalog_fields) n = means_first(q, found, n, home);
     /* V110FMPURE: in a form's field |z| is Abs(, not a vector's magnitude */
     for(int j = 0; catalog_fields && !strncmp(q, "modu", 4) && j < n; j++) if(found[j] < CAT_ITEMS && item_label(found[j]) && !strncmp(item_label(found[j]), "Abs", 3)) {
@@ -2507,6 +2601,7 @@ static int solve_fill(char const *q)
     memmove(found + whole, found, (size_t)nh * sizeof *found);
     memcpy(found, t1, (size_t)whole * sizeof *t1);
     n = whole + nh;
+    q_whole |= whole > 0;
     for(int i = whole; i < nt; i++) {
         bool dup = false;
         for(int j = whole; j < whole + nh; j++) dup |= found[j] == t1[i];
