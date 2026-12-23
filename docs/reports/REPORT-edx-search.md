@@ -91,7 +91,7 @@ the table above and are in those reports' totals, so don't add them.
 
 ## Speed
 
-Not measured: costtest reads 0 on this PC. At each key each of the 354 word groups is tested against the search's words; most stop at their
+Not measured: costtest reads 0 on this PC. At each key each of about 355 word groups is tested against the search's words; most stop at their
 first word, after one look at each place where a word starts. An unknown word is also compared with the table's words for misspellings.
 Nothing is added on AQA but one test of the board.
 
