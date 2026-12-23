@@ -1693,7 +1693,7 @@ static form_t const eforms[] = {
         { "From=", F_NUM, D_NONE, 1, "From, To: the limits, in x\n(both empty: no limits, +c)", "(empty: +c)" },
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: +c)" } } },
     [XS_ROOT] = { "Root: Sign Change, Iteration", "Locate a Root", 10, (field_t const[]){
-        { "f(x)=", F_EXPR, D_NONE, 0, "f(x): the root is where f(x)=0,\ne.g. x" "\xe5\xc3" "-2x-5", NULL },
+        { "f(x)=", F_EXPR, D_NONE, 1, "f(x): the root is where f(x)=0,\ne.g. x" "\xe5\xc3" "-2x-5", "(Iteration: g(x) is enough)" },
         { "From=", F_NUM, D_NONE, 1, "From, To: where the root lies\n(empty: no sign change)", "(empty: none)" },
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Root to show=", F_NUM, D_NONE, 1, "Root to show: as printed, 0.432 (to\n3 d.p.); its interval is found", "(empty: none)" },
@@ -1731,7 +1731,7 @@ static form_t const eforms[] = {
         ACCROW } },
     [XS_IMPLICIT] = { "Implicit Curve", "Implicit Curve", 5, (field_t const[]){
         { "Curve:", F_EQ, D_NONE, 0, "Curve: its equation in x and y,\ne.g. x" SQ "+xy+y" SQ "=7 (y: ALPHA Y)", NULL },
-        { "At x=", F_NUM, D_NONE, 1, "At x, y: a point, for its\ntangent and normal (empty: none)", "(empty: none)" },
+        { "At x=", F_NUM, D_NONE, 1, "At x, y: a point, for its\ntangent and normal (one of them\nis enough)", "(empty: none)" },
         { "At y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Stationary:", F_CHOICE, D_NONE, 0, "Stationary: the points where\ndy/dx=0", "Find them|Not asked" },
         { "Meets again:", F_CHOICE, D_NONE, 0, "Meets again: whether the line at the\npoint meets the curve again", "Not asked|The normal|The tangent" } } },

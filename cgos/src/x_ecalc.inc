@@ -2437,9 +2437,10 @@ static bool e_de(A, uint8_t const *ch)
 
 /* the rows of the engine, then two lines it leaves out: r = arc/angle as a division, and what the angle leaves of a
    straight line ("two congruent triangles joined to a sector": each has half of it) */
+static bool p3_sector(A);           /* x_paper3.h: an angle with pi stays exact */
 static bool e_sector(A)
 {
-    if(!t_mech(a, 16, map_arc, 7)) return false;
+    if(!p3_sector(a) && !t_mech(a, 16, map_arc, 7)) return false;
     double th, s, r;
     char t[160], n1[40], n2[40], n3[40];
     bool gt = a[1][0] && lt_value(a[1], &th) == LT_OK, gs = a[2][0] && lt_value(a[2], &s) == LT_OK, gr = a[0][0] && lt_value(a[0], &r) == LT_OK;
