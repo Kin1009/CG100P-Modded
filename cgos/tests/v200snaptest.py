@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 HOMED = os.path.expanduser('~')
 os.environ.setdefault('CG_EMU_GO', os.path.join(HOMED, 'dev/cg100/casio-emu/casio-cg50-v200snap/emu_go'))
-WORK = os.environ.get('CG_V200SNAP_WORK', os.path.join(HOMED, 'dev/cg100/v200snap/t'))
+WORK = os.environ.get('CG_V200SNAP_WORK', os.path.join(HERE, 'out', 'v200snap'))    # a folder a worktree: lanes run at once
 os.environ['CG_V101_WORK'] = WORK + '/base'
 import v101emu as E                                     # noqa: E402
 from onbcfg import seen_cfg                             # noqa: E402
@@ -251,7 +251,7 @@ def build():
 
 
 def drv(*steps):
-    p = subprocess.run([WORK + '/drv', E.FLASH] + [s for s in steps if s], capture_output=True, timeout=1800, cwd=WORK)
+    p = subprocess.run([WORK + '/drv', E.FLASH] + [s for s in steps if s], capture_output=True, timeout=3600, cwd=WORK)
     return p.stdout.decode('latin1') + p.stderr.decode('latin1')
 
 

@@ -83,7 +83,7 @@ def emu(keys, name, mpm=MPM3):
     # V1ONB: the welcome tour counted as shown (tests/onbcfg.py), so a first start is HOME, as before it
     p = subprocess.run([CGEMU, '-flash', FLASH, '-states', STATES, '--file', mpm + ':mpm.bin', '--file', SEEN + ':CG100P.CFG',
                         '--g3a', GIAC] + steps,
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True, timeout=3600)
     mem = None
     m = re.search(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)
     if m: mem = [int(w, 16) for w in m.group(1).split()]
