@@ -905,7 +905,7 @@ static int rest_sign(double f0, double n, double k, int m, int terms, double lo,
     for(int j = 1; j < terms + 9; j++) {
         c *= (n - j + 1) / j * k * pow(x, m);
         if(j < terms) continue;
-        if(c == 0) return 0;
+        if(c == 0) break;           /* (a whole power has ended) */
         if(s && s != (c > 0 ? 1 : -1)) return 0;
         s = c > 0 ? 1 : -1;
     }
@@ -1024,24 +1024,42 @@ static bool t_binom(A)
         }
         else put_answer(lab(""), ex, sizeof ex);
     }
-    snprintf(binom_ex, sizeof binom_ex, "%s", ex);
     cmd_free();
     next_part();
-    if(a[2][0]) {
+    /* V110MATHS3: "hence" with the terms the question gives (7357/3 Jun25 Q6b: 27.47936 from four terms), not every one: the
+       estimate, and the integral too */
+    bool cut = false;
+    if(a[2][0] || a[3][0] || a[5][0]) {
         if(!cas_ready()) return false;
         bool ok = true;
-        cx E = parse(ex, 0, &ok), X0 = parse_num(a[2], 2, &ok), B = parse(a[0], 0, &ok);
+        cx E = parse(ex, 0, &ok);
         if(!ok) return false;
-        /* V110MATHS3: "hence" with the terms the question gives (7357/3 Jun25 Q6b: 27.47936 from four terms), not every one */
         cx pc[40];
         int deg = (int)n * m < 36 ? cas_poly(E, S_X, pc, 36) : -1, top = (int)n * m;
         if(board()->edx) {                          /* (there Terms counts the terms: 6x/(3+x)^2's first 3 go up to x^3) */
             int k = 0;
             for(top = 0; top <= deg && k < (int)n; top++) k += !c_is(pc[top], 0);
         }
-        bool cut = deg >= top && !cas_error;
-        if(cut) { E = c_int(0); for(int i = 0; i < top; i++) if(!c_is(pc[i], 0)) E = c_add(E, c_mul(pc[i], c_powi(c_sym(S_X), i))); }
+        cut = deg >= top && !cas_error;
+        if(cut) {
+            E = c_int(0);
+            for(int i = 0; i < top; i++) if(!c_is(pc[i], 0)) E = c_add(E, c_mul(pc[i], c_powi(c_sym(S_X), i)));
+            expr_t *e = m2_new(NULL, 0, false);
+            bool (*ix)(void) = cas_index_on, low = cas_show_lower;
+            cas_index_on = NULL;
+            cas_show_lower = true;
+            if(e) { cas_show(E, e); m2_to_ascii(e, ex, sizeof ex); m2_free(e); }
+            cas_show_lower = low;
+            cas_index_on = ix;
+        }
         cas_error = 0;
+    }
+    snprintf(binom_ex, sizeof binom_ex, "%s", ex);
+    if(a[2][0]) {
+        if(!cas_ready()) return false;
+        bool ok = true;
+        cx E = parse(ex, 0, &ok), X0 = parse_num(a[2], 2, &ok), B = parse(a[0], 0, &ok);
+        if(!ok) return false;
         double xv = cas_eval(X0, NULL);
         if(!isnan(lim) && !(fabs(xv) <= lim)) return fail("Math ERROR", "Not valid at this x: no estimate", 2);
         cx v = cas_simplify(cas_subst(E, S_X, X0)), w = cas_simplify(cas_subst(B, S_X, X0));
@@ -1090,7 +1108,9 @@ static bool t_binom(A)
     }
     snprintf(c, sizeof c, "integrate(%s,%s,%s)", ex, a[3], a[4]);
     if(!cmd(c, 3)) return false;
-    head("Integrate the expansion, term by term");
+    char it[60];
+    snprintf(it, sizeof it, "Integrate the first %d terms", (int)n);
+    head(cut ? it : "Integrate the expansion, term by term");
     put_rows(0, cmd_n);
     double v = cas_last ? cas_eval(cas_last, NULL) : NAN;
     if(!isfinite(v)) return fail("Math ERROR", NULL, 3);
@@ -2809,8 +2829,11 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
             *(w ? &xl : &xg) = bx;
         }
         if(bends) { fmx = EVX(F, xg); fmn = EVX(F, xl); if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2); }
-        /* (1/(2+3sin x+4cos x): a bottom that gets to 0) */
-        if(bends && board()->edx && fabs(fmx) + fabs(fmn) > 1e8 * (1 + fabs(EVX(F, xmax)) + fabs(EVX(F, xmin)))) return fail("Math ERROR", "It has no greatest or least: it is undefined at some x", 2);
+        /* 1/(2+3sin x+4cos x), a bottom that gets to 0: the nearer to that x, the bigger, without end */
+        for(int w = 0; w < 4; w++) {
+            double x = w & 2 ? xl : xg, h = (w & 1 ? -1e-4 : 1e-4) * turn;
+            if(fabs(EVX(F, x + h / 10)) > 2 * fabs(EVX(F, x + h)) + 1e-9) return fail("Math ERROR", "It has no greatest or least: it is undefined at some x", 2);
+        }
     }
     bool up = fmx >= fmn;
     double eg = EVX(E, xg), el = EVX(E, xl);

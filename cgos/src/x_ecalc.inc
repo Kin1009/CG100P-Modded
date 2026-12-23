@@ -1841,6 +1841,13 @@ static bool e_rform(A, uint8_t const *ch)
     static char b[8][200];
     for(int i = 0; i < 8; i++) b[i][0] = 0;
     snprintf(b[0], 200, "%s", a[0]);
+    if(a[2][0]) {                                   /* the model's own greatest and least; with a letter in it they come below */
+        if(!cas_ready()) return false;
+        bool ok = true;
+        cx F = parse(a[2], 2, &ok);
+        if(!ok) return false;
+        if(e_other(F, S_X) < 0) snprintf(b[2], 200, "%s", a[2]);
+    }
     if(!t_rform((char const (*)[200])b, ch)) return false;
     if(!cas_ready()) return false;
     bool ok = true, deg = ev_angle == ANGLE_DEG;

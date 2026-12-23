@@ -994,7 +994,10 @@ static bool slope_letters(A, uint8_t const *ch)
     cx f[10];
     double rf;
     for(int i = 0; i < 10; i++) {
-        if((i == R || i == F) && a[i][0]) ok = ok && value_of(a[i], &rf, i, "A number");       /* (no letter there: nothing below uses it) */
+        if((i == R || i == F) && a[i][0]) {
+            ok = ok && value_of(a[i], &rf, i, "A number");
+            if(ok) return fail("Math ERROR", "With a letter in the question, R and F are found: leave them empty", i);
+        }
         else f[i] = mfld(a, i, &ok);
     }
     if(!ok) return false;
