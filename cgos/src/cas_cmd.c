@@ -12,6 +12,7 @@
 #include "binomtest.h"
 #include "giac_fb.h"
 #include "advanced.h"
+#include "board.h"
 
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
        OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY,
@@ -986,6 +987,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     if(!cas_init(0, 0, 0)) { *code = EV_MATH; ev_reason = "Not enough memory for symbolic maths"; return true; }
     cas_reset();
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
+    cas_edx = board()->edx;
     cx a = cas_parse_arg(&s), r = 0;
     int pi_kind = a && op == OP_SOLVE && cas_angle_unit ? cas_pi_in_trig(a) : -1;
     if(pi_kind >= 0) {
@@ -1892,7 +1894,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int dep = 0, ind = 0;
             cx formed = cas_de_take(a, &dep, &ind);      /* dsolve(Ans) after deprop, detank, deforce, derates */
             if(formed) a = formed;
-            r = cas_dsolve(a, S_X, 24, x0, y0);
+            /* EDXCALC: dy/dt with t typed as T, and no x: T is the time, not a constant */
+            bool in_t = !formed && c_free_of(a, S_X) && !c_free_of(a, 19);
+            if(in_t) cas_work("T is the variable: dY/dT=", a);
+            r = cas_dsolve(a, in_t ? 19 : S_X, 24, x0, y0);
             if(r && formed && !cas_error) r = cas_de_back(r, dep, ind);
             if(!r && !cas_error) { *code = EV_MATH; ev_reason = "Not separable or linear in Y"; return true; }
             break; }
@@ -1983,7 +1988,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     *code = EV_OK;
                     return true;
                 }
-                if(!r && !cas_error && st != 3 && (cas_has_letter(lo) || cas_has_letter(hi))) {
+                if(!r && !cas_error && st < 3 && (cas_has_letter(lo) || cas_has_letter(hi))) {
                     /* AS2: a letter as a limit (the integral from 1 to k = 18): F(k) - F(1) */
                     cx F = cas_integrate(a, v);
                     if(!F && !cas_error) F = giac_integrate(a, v);      /* GIAC1 */
@@ -2005,7 +2010,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 }
                 if(!r && !cas_error) {
                     *code = EV_MATH;
-                    ev_reason = st == 3 ? "The function is undefined between the limits" : "No exact integral found";
+                    ev_reason = st == 3 ? "The function is undefined between the limits" : st == 4 ? "Undefined between the limits\nfor some values of the letter" : "No exact integral found";
                     return true;
                 }
                 break;
@@ -2043,6 +2048,15 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         return true;
     }
     cas_last = r;
+    if(cas_edx && op == OP_INTEGRATE && !indefinite) {      /* EDXCALC: "in the form ln k": 2 ln 3 is ln 9 */
+        int64_t k = 0, p = 0, q = 1;
+        cx l = c_type(r) == C_MUL && c_n(r) == 2 && c_type(c_arg(r, 1)) == C_FN && c_kind(c_arg(r, 1)) == F_LN ? c_arg(c_arg(r, 1), 0) : 0;
+        if(l && c_integer(c_arg(r, 0), &k) && k > 1 && k < 10 && c_rational(l, &p, &q) && p > 0) {
+            cx w = c_powi(l, (int)k);
+            if(!cas_error && w) cas_work_text("", "= ln(\x06" "0)", &w, 1);
+            cas_error = 0;
+        }
+    }
     if(!cas_keep_ans) cas_set_ans(r);
     work_ascending = ascending;
     cas_show_logb = typed_logs && (op == OP_LOGCOMBINE || op == OP_SIMPLIFY || log_eq_shown);     /* PFIX4: log_3 2, not ln 2/ln 3 */
@@ -2356,6 +2370,7 @@ bool cas_expr_decimal(expr_t const *in, expr_t *out)
     if(!cas_init(0, 0, 0)) return false;
     cas_reset();
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
+    cas_edx = board()->edx;
     if(!strncmp(a, "max", 3) || !strncmp(a, "min", 3) || !strncmp(a, "inflection", 10)) {
         /* statpts' labelled points: each (x, y) in decimals, the words kept */
         m2_clear(out);
