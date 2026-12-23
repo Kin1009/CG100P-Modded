@@ -1634,14 +1634,17 @@ static int typo_dist(char const *a, int n, char const *b, int m, int cap)
         if(near(a, n, b, m, d, sub) || (m > n && near(a, n, b, n, d, sub))) return d;
     return 3;
 }
-static bool typo_whole;                     /* the words read now are Edexcel's questions' (EDX): only one letter out of a whole one counts, so
+/* the boards that have lines in homesearch.c's table, and what those start with */
+static bool board_words(void) { return board()->edx || board_gcse(); }
+static char board_mark(void) { return (char)('0' + (board() - boards)); }
+static bool typo_whole;                     /* the words read now are the board's questions' (homesearch.c): only one letter out of a whole one counts, so
                                                no word of a question is taken for one of them (explain, explanatory) */
 static void typo_text(char const *s)
 {
     int open = 0;                           /* V110FMMECH: every word found in the index: nothing more to look for */
     for(int k = 0; k < typo_n; k++) open += !typo_w[k].hit;
     if(!s || !open) return;
-    for(char const *p = s; *p; ) {
+    for(char const *p = s; *p && *p != '\n'; ) {
         if(!word_char(*p)) { p++; continue; }
         char const *e = p;
         while(*e && word_char(*e)) e++;
@@ -1725,7 +1728,7 @@ static void typo_scan(void)
     for(int h = 0; h < CAT_HELP_N; h++) typo_text(help_keys(h));
     for(unsigned l = 0; l < sizeof leads / sizeof *leads; l++) typo_text(leads[l].words);
     typo_whole = true;
-    if(board()->edx) typo_text(hs_edx_words);
+    if(board_words()) for(char const *p = hs_board_words; *p; p += strcspn(p, "\n") + 1) if(*p == board_mark()) typo_text(p + 1);
     typo_whole = false;
     for(int n = 1, ne = hs_elements(); n <= ne; n++) typo_text(hs_elem_name(n));
     for(int i = 0; i < HS_NCONST; i++) typo_text(hs_const_name(i));
@@ -2313,14 +2316,22 @@ static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found,
     }
     return n;
 }
-/* Edexcel's own words (homesearch.c EDX), over all the others */
-static __attribute__((noinline)) int edx_first(char const *q, uint16_t *found, int n)
+/* a form of GCSE Maths by its name, as a row; -1 with the boards that don't list them */
+static int form_by_name(char const *l)
 {
-    uint8_t const *row = hs_edx_rows[0];
+    for(int i = sci_first(&sci_gcse); i < sci_count(); i++) if(!strcmp(sci_form(i, NULL)->name, l)) return SCI0 + i;
+    return -1;
+}
+/* The board's own words (homesearch.c EDX, GCSE), over all the others */
+static __attribute__((noinline)) int board_first(char const *q, uint16_t *found, int n)
+{
+    uint8_t const *row = hs_board_rows[0];
+    char mark = board_mark();
     words_split(q);                         /* wq: q's words, the fillers out */
-    for(char const *p = hs_edx_words; *p; p += strcspn(p, "\n") + 1, row += 3) {
+    for(char const *p = hs_board_words; *p; p += strcspn(p, "\n") + 1, row += 3) {
         bool ok = false;
-        for(char const *e = p; !ok && *e != '\n'; e += strcspn(e, ";\n"), e += *e == ';') {
+        if(*p != mark) continue;
+        for(char const *e = p + 1; !ok && *e != '\n'; e += strcspn(e, ";\n"), e += *e == ';') {
             bool alone = *e == '=', not = false;
             int words = 0, k;
             ok = true;
@@ -2335,7 +2346,8 @@ static __attribute__((noinline)) int edx_first(char const *q, uint16_t *found, i
             ok = ok && (!alone || words == wq.n);
         }
         for(int r = 2; ok && r >= 0; r--) {
-            int it = row[r] == HS_EDX_NONE ? -1 : row[r] < HS_EDX_LABEL ? SOLVE0 + xs_kept(row[r]) : row_by_label(hs_edx_label[row[r] - HS_EDX_LABEL]);
+            if(row[r] == HS_NONE) continue;
+            int it = row[r] >= HS_LABEL ? row_by_label(hs_board_label[row[r] - HS_LABEL]) : board_gcse() ? form_by_name(hs_board_form[row[r]]) : SOLVE0 + xs_kept(row[r]);
             if(it >= 0) n = put_first(it, found, n);
         }
     }
@@ -2390,6 +2402,7 @@ static bool named_so(int it, char const *q)
     int k = (int)strlen(q);
     if(it < HROW0 || (it >= SOLVE0 && it < SETROW0) || it >= SCREEN0) return false;
     if(it >= SETROW0) snprintf(t, sizeof t, "%s", settings_search_label(it - SETROW0)); else home_label(it, t, sizeof t, 999);
+    for(char *c = t; *c; c++) if(*c == '&') *c = ' ';        /* (Graph&Table) */
     return (int)strlen(t) >= k && same(t, q, k) && (t[k] == 0 || t[k] == ' ');
 }
 static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, int n)
@@ -2416,7 +2429,9 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
     }
     if(low == 255 || low / MISS * 2 > wq.n) return n;
     if(best < 255 && best / MISS * 2 <= wq.n && (best < MISS || !q_whole)) {
-        while(top < n && named_so(found[top], raw)) top++;
+        bool own = false;                   /* (a form of that very name: it is meant, not Statistics' row: Histogram) */
+        for(int i = from; i < forms && !own; i++) { char const *l = sci_name(i, &(char const *){ 0 }); own = strlen(l) == strlen(raw) && same(l, raw, (int)strlen(raw)); }
+        while(!own && top < n && named_so(found[top], raw)) top++;
         for(int s = best / MISS * MISS, e = s + MISS; s < e; s++)
             for(int i = from; i < forms; i++) if(sc[i] == s && at < NSCI) {
                 memmove(found + top + at + 1, found + top + at, (size_t)(n - top - at) * sizeof *found);
@@ -2425,7 +2440,8 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
                 n++;
             }
     }
-    int put = at;
+    int put = at;                           /* (how many are up there: for the log below) */
+    (void)put;
     for(int s = low / MISS * MISS, e = s + MISS; s < e; s++)
         for(int j = 0; j < all; j++) {
             int i = j < forms ? (j + from) % forms : j;
@@ -2614,7 +2630,7 @@ static int search_fill(char const *q, uint16_t *found)
     /* a formula page with every word ("unit circle") is no tool, but it is what was asked for */
     for(int k = 0; *q && !q_whole && k < NSCREENS; k++) if(screens[k].kind == SC_LEARN && ss[k] < MISS) q_whole = true;
     if(*q && !catalog_fields) n = means_first(q, found, n, home);
-    if(home && board()->edx) n = edx_first(q, found, n);
+    if(home && board()->edx) n = board_first(q, found, n);       /* (GCSE: when its forms are in: home_sci) */
     /* V110FMPURE: in a form's field |z| is Abs(, not a vector's magnitude */
     for(int j = 0; catalog_fields && !strncmp(q, "modu", 4) && j < n; j++) if(found[j] < CAT_ITEMS && item_label(found[j]) && !strncmp(item_label(found[j]), "Abs", 3)) {
         uint16_t ab = found[j]; memmove(found + 1, found, (size_t)j * sizeof *found); found[0] = ab; break;
@@ -2909,6 +2925,7 @@ again:
                 for(int s = 0; s < MISS; s++)
                     for(int t = 0; t < xs_shown(); t++) if(words_score(solve_exact1, t, qs) == s) found[n++] = (uint16_t)(SOLVE0 + t);
             if(home && *q) n = home_sci(q, found, n);
+            if(home && *q && board_gcse() && sci_subjects()) n = board_first(qs, found, n);
             if(keep >= 0) { sel = keep < n ? keep : n ? n - 1 : 0; top = keep_top; keep = -1; }    /* V110SEARCH: BACK to HOME's list */
         }
         if(sel < top) top = sel;

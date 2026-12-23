@@ -2,6 +2,7 @@
    and the order are catalog.c's (search_fill); this file is the data and the doors. */
 #include "os.h"
 #include "homesearch.h"
+#include "board.h"
 #include "apps.h"
 #include "distmath.h"
 #include "stattests.h"
@@ -201,13 +202,13 @@ char const *hs_synonym(char const *w)
 //--- Edexcel's questions (9MA0) ---------------------------------------------------------------------------
 
 /* With the board on Edexcel: words its questions use, and the rows that answer them, put first in this order
-   (catalog.c edx_first: after means[] and clues[], so only what those two leave out is here). "words|not", and more after
+   (catalog.c board_first: after means[] and clues[], so only what those two leave out is here). "words|not", and more after
    a ';': each of words starts a word of the search (one letter: that letter alone), none of not does; a leading '=': and
    the search has no other word but fillers. An entry below another wins. Rows: a type of Solve a Question, or a row by its label (L_).
    The misspelling check knows all words here (typo_scan): write them whole. Statistics, pure and mechanics use the same
    words for different things (normal, range, parallel): the rows then hold one of each */
-#define NONE HS_EDX_NONE
-enum { L_SOLVE = HS_EDX_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRANGE, L_INVERSE, L_COMPSQ, L_CIRCLE, L_LIMIT,
+#define NONE HS_NONE
+enum { L_SOLVE = HS_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRANGE, L_INVERSE, L_COMPSQ, L_CIRCLE, L_LIMIT,
     L_DEPROP, L_PCART, L_PDIFF, L_IMPL, L_NPROOF, L_LINES, L_ARITH, L_GEOM, L_TRAP, L_POLY, L_CURVES, L_SMALL, L_GRAPH,
     L_KEYPTS, L_LDS, L_WORDS, L_PMCC, L_REGR, L_DISCRETE, L_VENN, L_SUMS, L_POPN, L_COMPOUND, L_AMORT, L_VRATIO,
     L_PROBSIM, L_COSEC, L_SIMPLIFY, L_QUADTP, L_ANGLE, L_NEWTON, L_EXPAN, L_STDATA, L_SAMPLING, EDX_END };
@@ -499,34 +500,134 @@ enum { L_SOLVE = HS_EDX_LABEL, L_DIFF, L_INT, L_SIMULT, L_FACTOR, L_SHOW, L_FNRA
     E("clean data;=cleaned", L_LDS, NONE, NONE) \
     E("data set", L_LDS, L_STDATA, NONE) \
     E("explain interval", XS_ROOT, NONE, NONE)
-#define E(words, a, b, c) words "\n"
-char const *const hs_edx_words = EDX(E);
+
+//--- GCSE's questions (AQA 8300, Edexcel 1MA1) ------------------------------------------------------------------
+
+/* The same table with the board on GCSE, read the same way, but a row is a form of GCSE Maths (G_: by its
+   name, sci_gcse.c) where Edexcel's is a type of Solve a Question.
+   That board lists the forms before all else by their own words (catalog.c home_sci), so only what those get wrong is here:
+   mostly one word that many forms have. Edexcel's lines are not for GCSE: normal, range and parallel are other questions there */
+enum { G_PCHANGE, G_PAMOUNT, G_REPEAT, G_SHARE, G_SIMPRATIO, G_COMBINE, G_FRACRATIO, G_DIRECT, G_BESTBUY, G_SPEED, G_DENSITY,
+    G_ERRINT, G_ESTROUND, G_FRACDEC, G_ORDER, G_HCF, G_WAYS, G_EXPAND, G_FACTORISE, G_ALGFRAC, G_SUBJECT, G_INEQ, G_REGION, G_IDENT,
+    G_SHAPESX, G_TOTALX, G_ALGPROOF, G_FUNC, G_NTH, G_SEQLET, G_ROOTBET, G_SPECIAL, G_LINE, G_CIRCTAN, G_QUADGR, G_MOVE, G_CURVE, G_GRSHAPE,
+    G_GRMEAN, G_RIGHT, G_SINE, G_TRIAREA, G_CONGR, G_ANGLEX, G_REASONS, G_CTANGLE, G_CTHEOREMS, G_PRISM, G_CYL, G_CONE, G_EDGES, G_PLANS,
+    G_AREA, G_CIRCLE, G_ARC, G_SIMILAR, G_ENLARGE, G_DESCRIBE, G_COLVEC, G_VECAB, G_RATIOLINE, G_PICK, G_TREE, G_PROBTAB, G_RELFREQ,
+    G_AVERAGES, G_GROUPED, G_COMBMEAN, G_CUMFREQ, G_BOX, G_HIST, G_SAMPLES, G_PAIRS, WORDS_END };
+#define GCSE(E) \
+    E("simplify|ratio;simplifies", G_ALGFRAC, G_EXPAND, G_SIMPRATIO) \
+    E("integer|nearest inequality", G_INEQ, L_SHOW, G_ALGPROOF) \
+    E("show that", L_SHOW, G_ALGFRAC, G_EXPAND) \
+    E("show expression", L_SHOW, G_EXPAND, G_SHAPESX) \
+    E("show equation", G_SHAPESX, G_ROOTBET, L_SHOW) \
+    E("=ratio", G_SHARE, G_SIMPRATIO, G_FRACRATIO) \
+    E("show ratio", G_FRACRATIO, G_SIMPRATIO, G_COMBINE) \
+    E("ratio surface", G_EDGES, G_PRISM, NONE) \
+    E("=percentage;=percent", G_PAMOUNT, G_PCHANGE, G_FRACDEC) \
+    E("fraction percentage", G_FRACDEC, G_PAMOUNT, NONE) \
+    E("=profit", G_PCHANGE, G_REPEAT, NONE) \
+    E("smallest number", G_ORDER, G_HCF, G_PAIRS) \
+    E("=product", G_HCF, G_WAYS, G_FACTORISE) \
+    E("choice", G_WAYS, NONE, NONE) \
+    E("even number", G_ALGPROOF, G_PAIRS, G_SPECIAL) \
+    E("=estimate", G_ESTROUND, G_RELFREQ, G_SAMPLES) \
+    E("=constant", G_IDENT, G_DIRECT, G_GRMEAN) \
+    E("=term;term sequence", G_SEQLET, G_NTH, G_SPECIAL) \
+    E("term b", G_VECAB, G_SUBJECT, NONE) \
+    E("find f", G_FUNC, NONE, NONE) \
+    E("=root", G_QUADGR, G_ROOTBET, G_GRMEAN) \
+    E("sketch", G_QUADGR, G_MOVE, G_GRSHAPE) \
+    E("=gradient", G_LINE, G_CURVE, G_GRMEAN) \
+    E("distance time|average speed", G_SPEED, G_GRMEAN, G_CURVE) \
+    E("=straight line", G_LINE, G_VECAB, G_RATIOLINE) \
+    E("=midpoint", G_LINE, G_GROUPED, G_VECAB) \
+    E("=parallel", G_LINE, G_VECAB, G_REASONS) \
+    E("=parallelogram", G_AREA, G_ANGLEX, G_VECAB) \
+    E("=length", G_RIGHT, G_SIMILAR, G_ERRINT) \
+    E("size angle", G_RIGHT, G_SINE, G_ANGLEX) \
+    E("=triangle", G_RIGHT, G_SINE, G_TRIAREA) \
+    E("=reason", G_REASONS, G_CTHEOREMS, G_CONGR) \
+    E("=centre", G_CTANGLE, G_ENLARGE, G_CIRCTAN) \
+    E("=tangent", G_CTANGLE, G_CIRCTAN, G_CURVE) \
+    E("=circle", G_CIRCLE, G_CTHEOREMS, G_CIRCTAN) \
+    E("=radius", G_CIRCLE, G_ARC, G_CIRCTAN) \
+    E("=rectangle", G_AREA, G_SIMILAR, G_SHAPESX) \
+    E("shaded|inequality", G_AREA, G_ARC, G_REGION) \
+    E("=volume", G_PRISM, G_CYL, G_CONE) \
+    E("=mass", G_DENSITY, G_SIMILAR, G_ERRINT) \
+    E("=cube", G_PRISM, G_PLANS, G_SPECIAL) \
+    E("vertices", G_DESCRIBE, G_ENLARGE, NONE) \
+    E("=grid", G_DESCRIBE, G_COLVEC, G_REGION) \
+    E("=counter", G_PICK, G_TOTALX, G_SHARE) \
+    E("=probability", G_PROBTAB, G_RELFREQ, G_TREE) \
+    E("=section", G_PROBTAB, G_RELFREQ, NONE) \
+    E("=mean", G_AVERAGES, G_GROUPED, G_COMBMEAN) \
+    E("=median", G_AVERAGES, G_BOX, G_CUMFREQ) \
+    E("=frequency", G_HIST, G_CUMFREQ, G_AVERAGES) \
+    E("=compare", G_BOX, G_ORDER, G_BESTBUY) \
+    E("missing value", G_AVERAGES, G_PROBTAB, G_ANGLEX)
+
+/* one string and one list of rows: each line starts with its board's number (BOARD_EDEXCEL, BOARD_GCSE) */
+#define E(words, a, b, c) "1" words "\n"
+#define F(words, a, b, c) "2" words "\n"
+_Static_assert(BOARD_EDEXCEL == 1 && BOARD_GCSE == 2, "hs_board_words: the lines' boards");
+char const *const hs_board_words = EDX(E) GCSE(F);
 #undef E
+#undef F
 #define E(words, a, b, c) { a, b, c },
-uint8_t const hs_edx_rows[][3] = { EDX(E) };
+uint8_t const hs_board_rows[][3] = { EDX(E) GCSE(E) };
 #undef E
-char const *const hs_edx_label[] = {
-    [L_SOLVE - HS_EDX_LABEL] = "solve()", [L_DIFF - HS_EDX_LABEL] = "diff()", [L_INT - HS_EDX_LABEL] = "integrate()",
-    [L_SIMULT - HS_EDX_LABEL] = "simult()", [L_FACTOR - HS_EDX_LABEL] = "factorthm()",
-    [L_SHOW - HS_EDX_LABEL] = "Show That", [L_FNRANGE - HS_EDX_LABEL] = "fnrange()",
-    [L_INVERSE - HS_EDX_LABEL] = "inverse()", [L_COMPSQ - HS_EDX_LABEL] = "compsq()",
-    [L_CIRCLE - HS_EDX_LABEL] = "circle()", [L_LIMIT - HS_EDX_LABEL] = "limit()", [L_DEPROP - HS_EDX_LABEL] = "deprop()",
-    [L_PCART - HS_EDX_LABEL] = "pcart()", [L_PDIFF - HS_EDX_LABEL] = "paramdiff()", [L_IMPL - HS_EDX_LABEL] = "implicit()",
-    [L_NPROOF - HS_EDX_LABEL] = "nproof()", [L_LINES - HS_EDX_LABEL] = "Lines and Points",
-    [L_ARITH - HS_EDX_LABEL] = "Arithmetic Series", [L_GEOM - HS_EDX_LABEL] = "Geometric Series",
-    [L_TRAP - HS_EDX_LABEL] = "Trapezium Rule", [L_POLY - HS_EDX_LABEL] = "Polynomial",
-    [L_CURVES - HS_EDX_LABEL] = "Simultaneous (Curves)", [L_SMALL - HS_EDX_LABEL] = "Small Angles",
-    [L_GRAPH - HS_EDX_LABEL] = "Graph&Table", [L_KEYPTS - HS_EDX_LABEL] = "Key Points",
-    [L_LDS - HS_EDX_LABEL] = "Large Data Set", [L_WORDS - HS_EDX_LABEL] = "Statistics in Words",
-    [L_PMCC - HS_EDX_LABEL] = "Correlation r (pmcc)", [L_REGR - HS_EDX_LABEL] = "Regression",
-    [L_DISCRETE - HS_EDX_LABEL] = "Discrete  Distribution", [L_VENN - HS_EDX_LABEL] = "\xe6\xc4 \xe6\xc3 ' |  Venn symbols",
-    [L_SUMS - HS_EDX_LABEL] = "Mean, SD from sums", [L_POPN - HS_EDX_LABEL] = "Population (census",
-    [L_COMPOUND - HS_EDX_LABEL] = "Compound Interest", [L_AMORT - HS_EDX_LABEL] = "Amortization",
-    [L_VRATIO - HS_EDX_LABEL] = "vratio()", [L_PROBSIM - HS_EDX_LABEL] = "Prob Sim", [L_COSEC - HS_EDX_LABEL] = "cosec()",
-    [L_SIMPLIFY - HS_EDX_LABEL] = "simplify()", [L_QUADTP - HS_EDX_LABEL] = "quadtp()", [L_ANGLE - HS_EDX_LABEL] = "Angle",
-    [L_NEWTON - HS_EDX_LABEL] = "Newton-Raphson", [L_EXPAN - HS_EDX_LABEL] = "Binomial  Expansions",
-    [L_STDATA - HS_EDX_LABEL] = "Mean, SD, quartiles", [L_SAMPLING - HS_EDX_LABEL] = "Sampling methods" };
-_Static_assert((int)XS_N <= HS_EDX_LABEL && (int)EDX_END <= HS_EDX_NONE, "hs_edx_rows: codes");
+char const *const hs_board_label[] = {
+    [L_SOLVE - HS_LABEL] = "solve()", [L_DIFF - HS_LABEL] = "diff()", [L_INT - HS_LABEL] = "integrate()",
+    [L_SIMULT - HS_LABEL] = "simult()", [L_FACTOR - HS_LABEL] = "factorthm()",
+    [L_SHOW - HS_LABEL] = "Show That", [L_FNRANGE - HS_LABEL] = "fnrange()",
+    [L_INVERSE - HS_LABEL] = "inverse()", [L_COMPSQ - HS_LABEL] = "compsq()",
+    [L_CIRCLE - HS_LABEL] = "circle()", [L_LIMIT - HS_LABEL] = "limit()", [L_DEPROP - HS_LABEL] = "deprop()",
+    [L_PCART - HS_LABEL] = "pcart()", [L_PDIFF - HS_LABEL] = "paramdiff()", [L_IMPL - HS_LABEL] = "implicit()",
+    [L_NPROOF - HS_LABEL] = "nproof()", [L_LINES - HS_LABEL] = "Lines and Points",
+    [L_ARITH - HS_LABEL] = "Arithmetic Series", [L_GEOM - HS_LABEL] = "Geometric Series",
+    [L_TRAP - HS_LABEL] = "Trapezium Rule", [L_POLY - HS_LABEL] = "Polynomial",
+    [L_CURVES - HS_LABEL] = "Simultaneous (Curves)", [L_SMALL - HS_LABEL] = "Small Angles",
+    [L_GRAPH - HS_LABEL] = "Graph&Table", [L_KEYPTS - HS_LABEL] = "Key Points",
+    [L_LDS - HS_LABEL] = "Large Data Set", [L_WORDS - HS_LABEL] = "Statistics in Words",
+    [L_PMCC - HS_LABEL] = "Correlation r (pmcc)", [L_REGR - HS_LABEL] = "Regression",
+    [L_DISCRETE - HS_LABEL] = "Discrete  Distribution", [L_VENN - HS_LABEL] = "\xe6\xc4 \xe6\xc3 ' |  Venn symbols",
+    [L_SUMS - HS_LABEL] = "Mean, SD from sums", [L_POPN - HS_LABEL] = "Population (census",
+    [L_COMPOUND - HS_LABEL] = "Compound Interest", [L_AMORT - HS_LABEL] = "Amortization",
+    [L_VRATIO - HS_LABEL] = "vratio()", [L_PROBSIM - HS_LABEL] = "Prob Sim", [L_COSEC - HS_LABEL] = "cosec()",
+    [L_SIMPLIFY - HS_LABEL] = "simplify()", [L_QUADTP - HS_LABEL] = "quadtp()", [L_ANGLE - HS_LABEL] = "Angle",
+    [L_NEWTON - HS_LABEL] = "Newton-Raphson", [L_EXPAN - HS_LABEL] = "Binomial  Expansions",
+    [L_STDATA - HS_LABEL] = "Mean, SD, quartiles", [L_SAMPLING - HS_LABEL] = "Sampling methods" };
+char const *const hs_board_form[] = {
+    [G_PCHANGE] = "Percentage Change", [G_PAMOUNT] = "Percentage of Amount",
+    [G_REPEAT] = "Repeated % Change", [G_SHARE] = "Share in a Ratio",
+    [G_SIMPRATIO] = "Simplify a Ratio", [G_COMBINE] = "Combine Two Ratios",
+    [G_FRACRATIO] = "Fractions, then Ratio", [G_DIRECT] = "Direct and Inverse",
+    [G_BESTBUY] = "Best Buy", [G_SPEED] = "Speed, Distance, Time",
+    [G_DENSITY] = "Density, Mass, Volume", [G_ERRINT] = "Error Interval",
+    [G_ESTROUND] = "Estimate by Rounding", [G_FRACDEC] = "Fraction, Decimal, %",
+    [G_ORDER] = "Put in Order", [G_HCF] = "HCF and LCM, Primes", [G_WAYS] = "Product Rule Counting",
+    [G_EXPAND] = "Expand Brackets", [G_FACTORISE] = "Factorise", [G_ALGFRAC] = "Algebraic Fractions",
+    [G_SUBJECT] = "Change the Subject", [G_INEQ] = "Inequality", [G_REGION] = "Inequalities: Region",
+    [G_IDENT] = "Identity: Find a and b", [G_SHAPESX] = "Shapes with x", [G_TOTALX] = "Total with x",
+    [G_ALGPROOF] = "Algebraic Proof", [G_FUNC] = "Functions f, g, fg",
+    [G_NTH] = "nth Term of a Sequence", [G_SEQLET] = "Sequence with Letters",
+    [G_ROOTBET] = "Root Between, Rearrange", [G_SPECIAL] = "Special Sequences",
+    [G_LINE] = "Straight Line", [G_CIRCTAN] = "Circle, Tangent", [G_QUADGR] = "Quadratic Graph",
+    [G_MOVE] = "Move a Graph", [G_CURVE] = "Curve: Gradient, Area", [G_GRSHAPE] = "Graph Shapes",
+    [G_GRMEAN] = "What Graphs Mean", [G_RIGHT] = "Right-Angled Triangle", [G_SINE] = "Sine Rule",
+    [G_TRIAREA] = "Area: 1/2 ab sin C", [G_CONGR] = "Congruent, Similar", [G_ANGLEX] = "Angles with x",
+    [G_REASONS] = "Angle Reasons", [G_CTANGLE] = "Circle Theorem Angle",
+    [G_CTHEOREMS] = "Circle Theorems", [G_PRISM] = "Prism, Cuboid", [G_CYL] = "Cylinder",
+    [G_CONE] = "Cone", [G_EDGES] = "Edges in a Ratio", [G_PLANS] = "Plans, Elevations",
+    [G_AREA] = "Area of a Shape", [G_CIRCLE] = "Circle", [G_ARC] = "Arc, Sector (Degrees)",
+    [G_SIMILAR] = "Similar Shapes", [G_ENLARGE] = "Enlargement", [G_DESCRIBE] = "Describe the Move",
+    [G_COLVEC] = "Column Vectors", [G_VECAB] = "Vectors in a and b", [G_RATIOLINE] = "Ratio on a Line",
+    [G_PICK] = "Picking Counters", [G_TREE] = "Tree Diagram", [G_PROBTAB] = "Probability Table",
+    [G_RELFREQ] = "Relative Frequency", [G_AVERAGES] = "Averages and Range",
+    [G_GROUPED] = "Mean of Grouped Data", [G_COMBMEAN] = "Combined Mean",
+    [G_CUMFREQ] = "Cumulative Frequency", [G_BOX] = "Box Plot", [G_HIST] = "Histogram",
+    [G_SAMPLES] = "Samples and Estimates", [G_PAIRS] = "Pairs of Numbers" };
+_Static_assert((int)XS_N <= HS_LABEL && (int)EDX_END <= HS_NONE && (int)WORDS_END <= HS_LABEL, "hs_board_rows: codes");
 #undef X
 
 //--- Doors ----------------------------------------------------------------------------------------------

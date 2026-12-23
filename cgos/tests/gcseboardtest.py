@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 sys.path.insert(0, HERE)
-from sciplay import LET, num
+from sciplay import LET, load, num
 from PIL import Image
 SIM, UPDATE = HERE + '/../sim/build/sim', '--update' in sys.argv
 AQA, EDX, GCSE = 0, 1, 2
@@ -170,22 +170,40 @@ for w, n in (('kc', 'Kc'), ('histogram', 'Histogram')):  # a row picked in the s
         l = sciences(S_ + word(w), b)
         if not l or not any(x.startswith(n + '  ') for x in l[-1]): check('board %d: no %s listed' % (b, n), n == 'Histogram' and b != GCSE, l[-1:]); continue
         i = next(i for i, x in enumerate(l[-1]) if x.startswith(n + '  '))
-        r = run(S_ + word(w) + ['UP'] * (len(l[-1]) - i) + ['EXE'], b)
+        r = run(S_ + word(w) + (['DOWN'] * i if n == 'Histogram' else ['UP'] * (len(l[-1]) - i)) + ['EXE'], b)      # (GCSE's own are on top)
         check('board %d: search %s, its row opens %s' % (b, w.upper(), n), r['t'][0] == n, j(r))
 
+#--- 3b2. HOME's search with GCSE: the forms over the other rows, and the board's word table (homesearch.c GCSE) -----------
+def listed(w, b=GCSE): return [t.replace('  GCSE Maths', '') for t in run(['HOME', 'CATALOG'] + word(w), b)['t'] if 'Search' not in t]
+src = open(HERE + '/../src/homesearch.c', encoding='latin-1').read()
+named = dict(re.findall(r'\[(G_\w+)\] = "([^"]*)"', src))
+forms = {f['name'] for (s, n), f in load().items() if s == 'GCSE Maths'}
+check('every form that the word table names is there', named and set(named.values()) <= forms, set(named.values()) - forms)
+lines = [(w.split(';')[0], [x.strip() for x in to.split(',')]) for w, to in re.findall(r'^    E\("([^"]*)", ([^)]*)\)', src[src.index('#define GCSE(E)'):src.index('/* one string')], re.M)]
+check('the word table has its lines', len(lines) > 45, len(lines))
+for w, to in lines:
+    w = w.split('|')[0].lstrip('=')
+    l, want = listed(w), [named.get(x, 'Show That') for x in to if x != 'NONE']
+    check('table: %s: its rows first' % w, all(any(t.startswith(x) for t in l[:len(want) + 1]) for x in want), (want, l))
+for w, first in (('exam board', 'Exam Board'), ('statistics', 'Statistics'), ('equation', 'Equation'), ('iron', 'Iron (Fe'), ('speed of light', 'Speed of light'), ('power mode', 'Power Mode'),
+                 ('graph table', 'Graph&Table'), ('standard deviation', 'Mean, SD'), ('sine cosine rule', 'Triangle: Sine'), ('osmosis', 'Osmosis'), ('histogram', 'Histogram'), ('percantage', 'Percentage of Amount')):
+    check('GCSE: %s first for %s' % (first, w), any(t.startswith(first) for t in listed(w)[:1]), listed(w)[:4])
+p = subprocess.run([sys.executable, HERE + '/gcsesearch.py'], capture_output=True, text=True).stdout
+three = [int(x) for x in re.findall(r'in three (\d+)', p)]
+check('the words of gcsesearch_words.txt: no fewer in the first three than when the table was made', len(three) == 3 and all(a >= b for a, b in zip(three, (516, 89, 74))), p)
 #--- 3c. words and rows only GCSE wants in tools for everybody (gcse_on.h) ------------------------------------------------
 LESS = ['SHIFT', 'CATALOG'] + word('less') + ['DOWN', 'EXE']
 def search(w, *k): return ['HOME', 'CATALOG'] + word(w) + [x for y in k for x in (y.split() if isinstance(y, str) else y)]
-TWO = search('inequality', 'EXE XTT SQUARE', LESS, '4 9 COMMA XTT', LESS, '2 EXE')
-VEC = search('transf', 'EXE XTT SQUARE COMMA XTT SQUARE PLUS 3 EXE TOOLS EXE')
+TWO = lambda b: search(*(('solve exact', 'DOWN DOWN DOWN DOWN') if b == GCSE else ('inequality', '')), 'EXE XTT SQUARE', LESS, '4 9 COMMA XTT', LESS, '2 EXE')
+VEC = lambda b: search('transf', 'DOWN DOWN DOWN' if b == GCSE else '', 'EXE XTT SQUARE COMMA XTT SQUARE PLUS 3 EXE TOOLS EXE')
 COMP = search('graph', 'EXE XTT SQUARE PLUS 5 EXE SQRT XTT RIGHT EXE UP UP TOOLS UP EXE NEXTTAB')
-REC = search('nth', 'DOWN DOWN EXE')
+REC = search('recursion', 'EXE')
 SUB0, SUB1 = 'u\xe5\xcd', 'u\xe5\xce'
 for n, b in (('AQA', AQA), ('Edexcel', EDX), ('GCSE', GCSE)):
     g = b == GCSE
-    r = run(TWO, b)
+    r = run(TWO(b), b)
     check('%s: solve( with two inequalities names %s' % (n, 'the form' if g else 'no form'), ('Both: GCSE Maths > Inequality' in j(r), 'keep where both are true' in j(r)) == (g, not g), j(r))
-    r = run(VEC, b)
+    r = run(VEC(b), b)
     check('%s: a translation as a column: %s' % (n, 'said' if g else 'not said'), 'by the vector' in j(r) and ('Write it as a column' in j(r)) == g, j(r))
     r = run(COMP, b)
     check('%s: Composite says what to do for fg(x): %s' % (n, g), 'gf(x) = g(f(x))' in j(r) and ('swap the two' in j(r)) == g, j(r))

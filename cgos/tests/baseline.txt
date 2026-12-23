@@ -171,7 +171,7 @@ edxcalctest 60 60
 stdformtest 16 16
 v200triangletest 76 76
 gcsestattest 44 44
-gcseboardtest 167 167
+gcseboardtest 233 233
 gcsealgtest 52 52
 latetest 372 372
 v110fmpuretest 154 154

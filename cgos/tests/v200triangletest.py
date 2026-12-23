@@ -17,12 +17,13 @@ def check(name, ok, info=''):
     if not ok or VERB: print('%-4s %s %s' % ('ok' if ok else 'FAIL', name, info))
 N = 'abcABCS'
 START = ['HOME', 'CATALOG'] + [LET[c] for c in 'TRIANGLE'] + ['DOWN', 'DOWN', 'EXE']
+START2 = ['HOME', 'CATALOG'] + [LET[c] if c != ' ' else 'DOT' for c in 'SINE COSINE RULE'] + ['EXE']      # (with GCSE: its own forms come first for the word triangle)
 def facts(a, b, c):
     A = math.degrees(math.acos((b * b + c * c - a * a) / 2 / b / c)); B = math.degrees(math.acos((a * a + c * c - b * b) / 2 / a / c))
     return dict(zip(N, (a, b, c, A, B, 180 - A - B, b * c * math.sin(math.radians(A)) / 2)))
 def rows(given, end=('NEXTTAB',)):
-    k = START + [x for n in N for x in (num('%.9g' % given[n]) + ['EXE'] if n in given else ['DOWN'])] + list(end) + ['DOWN'] * 16
     two = set(given) in ({'a', 'b', 'S'}, {'a', 'c', 'S'}, {'b', 'c', 'S'})
+    k = (START2 if two else START) + [x for n in N for x in (num('%.9g' % given[n]) + ['EXE'] if n in given else ['DOWN'])] + list(end) + ['DOWN'] * 16
     log = plain(sim(k, SIM_MATHLOG='1', SIM_BOARD='2' if two else '0')[1])
     out = []
     for part in log[log.rfind('KEY ' + end[-1]):].split('\nKEY '):
