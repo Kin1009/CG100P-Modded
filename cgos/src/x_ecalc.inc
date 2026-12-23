@@ -720,7 +720,7 @@ static bool e_tangent(A, uint8_t const *ch)
     if(!given && a[2][0] && board()->edx) {         /* At y typed as well: a check, no more */
         cx w = parse_num(a[2], 2, &ok);
         if(!ok) return false;
-        if(!(fabs(cas_eval(c_sub(y, w), NULL)) < 1e-9 * (1 + fabs(cas_eval(w, NULL))))) {
+        if(!near(cas_eval(y, NULL), cas_eval(w, NULL))) {
             WK("At y = \x06" "0 is not used: the curve has y = \x06" "1", w, y);
             take();
             answer_text("(the At y typed is not on the curve)");
