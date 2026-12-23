@@ -65,4 +65,9 @@ for form, typed_, want in (('Functions f, g, fg', 'f(x)=#{x-5}; Work out=f(1)', 
     check('%s: %s is refused with %r' % (form, typed_, want), want in e, e)
 w = said('Algebraic Fractions', 'Expression={x+1}/{3}')[1]
 check('one fraction with a number below: nothing over 1', w and not any('/{1}' in x for x in w), w)
+# a value set and used in one call: C leaves the order open, the simulator's compiler goes right to left and the calculator's left to right
+import subprocess
+cg = os.path.dirname(os.path.abspath(__file__)) + '/..'
+r = subprocess.run(['gcc', '-O2', '-Wsequence-point', '-fsyntax-only', '-DM2_HOST', '-DSIM_COST_ON', '-Isim', '-Isrc', '-include', 'sim/fxprintf.h', 'src/sci_gcse.c'], cwd=cg, capture_output=True, text=True)
+check('no call of the GCSE forms depends on the order of its arguments', r.returncode == 0 and 'sequence-point' not in r.stderr, r.stderr[-400:])
 print('passed %d of %d' % (passed, total))

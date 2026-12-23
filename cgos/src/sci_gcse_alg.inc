@@ -834,9 +834,9 @@ static void fac_how(cx p)
         sci_line("Two numbers that multiply to %lld and add to %lld: %lld and %lld", (long long)(a * k), (long long)b, (long long)s, (long long)r);
         if(a != 1) {
             cx x = c_sym(l[0]), t1 = c_add(c_mul(c[2], c_powi(x, 2)), c_mul(c_int(s), x)), t2 = c_add(c_mul(c_int(r), x), c[0]);
-            char const *z = tx(t2);
             al_down = true;
-            al_ln("%t%s%s", t1, *(z = tx(t2)) == '-' ? "" : "+", z);
+            char const *z = tx(t2);         /* (on its own line: the calculator and the simulator take a call's arguments in other orders) */
+            al_ln("%t%s%s", t1, *z == '-' ? "" : "+", z);
             al_down = false;
         }
         return;

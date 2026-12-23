@@ -41,3 +41,11 @@ Still refused, with a plain message: y=6/x in Two Equations (type xy=6), two cur
 
 `sym_search()` in x_formula.c: a value that breaks another equation is followed by "Rejected: does not fit the other values". Working only;
 answers unchanged. Triangle from two angles and a side shows it, and any other formula form that finds a letter this way can. Nothing else in the shared code changed.
+
+## Order of arguments
+
+`fac_how()` set `z` and used it in the same call (Factorise, the line that splits the middle term). Now it is set first. Both compilers had read
+the new value (seen in the SH code), so no screen was wrong. It was the only one -Wsequence-point finds in the sci_gcse files; `gcsealgtest.py` keeps it so.
+That warning can't see order inside called functions, so the simulator was also built with clang, which takes arguments left to right as the
+calculator does: 6449 questions on the GCSE forms, no difference in answers, working or messages.
+Outside the GCSE files: `gt_graph.c` `et_e()`, `(g -= a) == g`. Not changed. In the SH code it does what it means to (is g a number).
