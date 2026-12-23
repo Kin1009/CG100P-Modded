@@ -90,6 +90,38 @@ F('y=ab^x: a at x=0', 'Exponential Model', 'exponential mod', ['c1', '-', '-', '
 SK = 'HOME CATALOG w:sketch EXE EXE ALPHA LPAR MINUS CATALOG DOWN DOWN DOWN EXE EXE 2 XTT MINUS 3 ALPHA LPAR RIGHT EXE DOWN EXE EXE TOOLS DOWN EXE UP * EXE'
 P('Q11a: the key points with k never set', SK, ['(3K/2,K)', '(2K,0)', '(K,0)', '(0,K-3K)', 'Drawn with k=1'])
 
+#--- sectors in letters (Q6) ---------------------------------------------------------------------------
+S = 'Arc and Sector', 'sector'
+F('Q6: middle r=2r, the pair r=r', *S, ['2r', '@', '-', '-', '-', '-', '-', 'r'],
+  ['Each angle beside it= | -(\xe6G)/(2)+(\xe6O)/(2)', 'Area of all three= | (3r^2\xe6G)/(2)+(\xe6Or^2)/(2)', 'Perimeter of all three= | r\xe6G+4r+\xe6Or', 'r^2(3\xe6G+\xe6O)'], ['ERROR'])
+F('in letters: arc, area', *S, ['2r', '@'], ['Arc= | 2r\xe6G', 'Sector= | 2r^2\xe6G'], ['ERROR', 'all three'])
+F('perimeter 20: the angle is (20-2r)/r, the area 10r-r^2', *S, ['r', '-', '-', '-', '-', '-', '20'], ['(-2r+20)/(r)', '-r^2+10r'], ['ERROR'])
+# 6, 1.2 and a pair of 4: 21.6+16(pi-1.2)/2; 12+7.2+4(pi-1.2)
+F('numbers: 6, 1.2 and a pair of 4', *S, ['6', '1.2', '-', '-', '-', '-', '-', '4'], ['37.13274123', '26.96637061'], ['ERROR'])
+F('numbers alone: as before', *S, ['5', '1.2'], ['Arc=6', 'Segment=3.349511425', '0.9707963'])
+
+#--- a curve's letters from its normal or tangent (Q8b) -------------------------------------------------
+M = 'Implicit Curve', 'implicit curve'
+F('Q8b: p=2, q=-5', *M, ['px^{3}+qxy+3y^2=26', '-1', '-4', '-', '-', '19x+26y+123=0'], ['p= | 2 | q= | -5', '4q-p+22 = 0', '57p-102q-624'], ['ERROR'])
+F('from the tangent: x^2+xy+y^2=7 at (2,1)', *M, ['x^2+pxy+qy^2=7', '2', '1', '-', '-', '-', '5x+4y=14'], ['p= | 1 | q=', '2p+q-3 = 0', 'q = 1'], ['ERROR'])
+F('one letter, y from the normal: a=1', *M, ['x^2+axy+y^2=7', '2', '-', '-', '-', '4x-5y=3'], ['x = 2: y = 1', 'Solve | a = 1'], ['ERROR'])
+F('a point that does not fit', *M, ['x^2+axy+y^2=8', '2', '1', '-', '-', '4x-5y=3'], ['No Solution'], ['a= |'])
+
+#--- a positive constant in an equation (Q11b) ----------------------------------------------------------
+MOD = 'CATALOG w:modulus EXE '
+K('Q11b: k<x<5k/3', 'solve(K-abs(2X-3K)>X-K)', ['K<X<(5K)/(3)', 'K is a positive constant'], ['ERROR'])
+K('|x-2a|<=|3x+a|: x<=-3a/2, x>=a/4', 'solve(abs(X-2A)<=abs(3X+A))', ['(-3/2)*A', '(1/4)*A', 'Fails: ((-3/2)*A)<X'], ['ERROR'])
+K('|x-4k|=2x: 4k/3 only', 'solve(abs(X-4K)=2X)', ['((4/3)*K)]', '4K, not in this part'], ['ERROR'])
+K('not alike in x and k: refused', 'solve(X^2+3K*X<4,X)', ['Two letters'])
+P('Q11b from HOME', 'HOME ' + MOD + 'ALPHA LPAR MINUS CATALOG DOWN DOWN DOWN EXE EXE 2 XTT MINUS 3 ALPHA LPAR RIGHT CATALOG' + ' PGDOWN' * 4 + ' EXE' + ' PGDOWN' * 8 + ' EXE' + ' DOWN' * 6 + ' EXE XTT MINUS ALPHA LPAR * EXE', ['(5K)/(3)', 'for k>0'], ['ERROR'])
+
+#--- a substitution with a root (Q12) --------------------------------------------------------------------
+U = 'Integration by Substitution', 'by substitution'
+F('Q12: x/(1+sqrt x), 0 to 16: 104/3-2ln 5', *U, ['frac{x}{1+sqrt{x}}', '-', '1+sqrt{x}', '0', '16'], ['(104-6ln(5))/(3)', '31.44779'], ['ERROR'])
+F('1/(3+sqrt(2x+1)), 0 to 4: 2+3ln(2/3)', *U, ['frac{1}{3+sqrt{2x+1}}', '-', '3+sqrt{2x+1}', '0', '4'], ['0.7836046'], ['ERROR'])
+F('sqrt x/(1+sqrt x), 1 to 4: 1+2ln(3/2)', *U, ['frac{sqrt{x}}{1+sqrt{x}}', '-', '1+sqrt{x}', '1', '4'], ['1.8109302'], ['ERROR'])
+F('says what is wrong: 1/x from -1 to 1', *U, ['frac{1}{x}', '-', 'x+1', '-1', '1'], ['no value somewhere between the limits'], ['Check each field'])
+
 passed = 0
 with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '6'))) as ex: got = list(ex.map(lambda c: c[1](), C))
 for (name, _, want, no), g in zip(C, got):

@@ -163,12 +163,12 @@ v200countrytest 1522 1522
 v110keystest 1484 1484
 v200snaptest 52 52
 edxstatstest 90 90
-lettertest 3182 3182
+lettertest 3180 3180
 edxmechtest 132 132
 scitest 1925 1925
 edxalgebratest 98 98
 edxcalctest 60 60
-edxfix3test 38 38
+edxfix3test 56 56
 latetest 371 371
 v110fmpuretest 154 154
 v110fmstatstest 164 164
