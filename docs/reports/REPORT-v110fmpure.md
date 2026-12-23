@@ -61,7 +61,7 @@ Results: [June 2023](../shots/v110fmpure/june-2023.png), [June 2024](../shots/v1
 - **Solve a Question's search is faster:** each key scored every type 48 times, now once. The slowest key measured went from 22.4 to
   10.2 million instructions, with 23 more types and the same rows.
 - **The start:** the new text first made ON after a long off 25 ms slower (845 ms; the test allows 840). Solve's text is no longer kept
-  packed, and the start is back under the limit. CGOS.g3a is SIZE_G3A B (main 2,359,780 B, limit 3 MiB).
+  packed, and the start is back under the limit. CGOS.g3a is 2,530,108 B (main 2,359,780 B, limit 3 MiB).
 
 ## How it was checked
 
@@ -71,7 +71,8 @@ Results: [June 2023](../shots/v110fmpure/june-2023.png), [June 2024](../shots/v1
 - Speed: all 579 keys of `costtest.py` compared with main's simulator: 172 are over its old baseline on both.
 - Re-recorded, each compared with main first: three frames (homes3test, ux7test) and 15 lines of cqtest, all because of the
   integral's new lines. Three tests that count types from the end of the list, or page through it, now allow for the 23 new ones.
-- Full run, with the giac and test builds: FULL_RESULT
+- Full run, with the giac and test builds: all suites at baseline. v1giactest and v1pwrtest ran out of time while everything ran at once and passed on
+  their own (52 of 52, 46 of 46).
 
 ## What still loses marks, most first
 
