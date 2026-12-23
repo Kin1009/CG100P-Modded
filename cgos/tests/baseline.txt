@@ -168,7 +168,7 @@ v200paperstest 97 97
 v110fmmechtest 195 195
 v110maths3test 80 80
 edxstatstest 74 74
-lettertest 2190 2190
+lettertest 2984 2984
 edxmechtest 132 132
 scitest 1852 1852
 edxalgebratest 85 85

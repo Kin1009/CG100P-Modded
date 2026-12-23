@@ -7,7 +7,8 @@ boards, the keys replayed from HOME. FORMS gives each form a sensible question; 
   K        never stored: refused with the reason, or carried (k is on the screen); never the screen of 0
   K        stored, the question's own value: "K=... (stored)" over the screen that the number itself gives, or carried
 and the question itself, without letters, is the control: its screens are lettertest_expected.txt, recorded with
-origin/main's simulator (--update --sim MAIN/cgos/sim/build/sim), so they are what they were before.
+origin/main's simulator (--update --sim MAIN/cgos/sim/build/sim), so they are what they were before (after the merge of
+the two lines of work: AQA's are main's to the pixel, Edexcel's own forms are those of the pull requests).
 Edexcel's own forms (eforms, NAME/edx below: src/x_mech.c, src/x_alg.c) were recorded with the build that brought them.
 Prints 'passed N of M'."""
 import hashlib, os, re, subprocess, sys
@@ -33,7 +34,7 @@ def word(w): return ['DOT' if c == ' ' else LET[c] for c in w.upper()]
 def tok(s):
     """an expression as keys: capitals and k, t, y are ALPHA letters, x the x key, ^{..} the power template"""
     out, i = [], 0
-    names = {'sin(': 'SIN', 'cos(': 'COS', 'tan(': 'TAN', 'ln(': 'SHIFT EXP', 'pi': 'SHIFT 7'}
+    names = {'sin(': 'SIN', 'cos(': 'COS', 'tan(': 'TAN', 'ln(': 'SHIFT EXP', 'pi': 'SHIFT 7', 'θ': 'SHIFT 2'}
     while i < len(s):
         for n in names:
             if s.startswith(n, i): out += names[n].split(); i += len(n); break
@@ -141,10 +142,39 @@ FORMS = {
  'XS_PERR': ('S', [['3.2', '3.5', '']]),
  'XS_SEQ': ('S', [['', '', '', '3', '7', '15', ''], ['', '2', '3', '5', '', '', ''], ['', '2', '3', '5', '', '', '61']]),
  'XS_BTEST': ('S', [['20', '0.3', '', '5', '2']]),
- 'XS_NTEST': ('S', [['50', '4', '', '5', '16', '52']]),
- 'XS_COND': ('S', [['0.5', '0.4', '0.2'], ['0.5', '0.4', '', '0.7'], ['0.5', '0.4', '', '', '0.3'], ['0.5', '0.4', '', '', '', '0.3']]),
- 'XS_NORMAL': ('S', [['50', '4', '45', '52', '', '0.9'], ['50', '', '', '', '', '', '55', '', '0.8', '']]),
- 'XS_BDIST': ('S', [['20', '0.3', '5', '6', '7', '8', '9', '2', '8', '']]),
+ 'XS_NTEST': ('S', [['50', '4', '', '5', '16', '52'], ['50', '4', '', '5', '16', '', '832']]),
+ 'XS_COND': ('S', [['0.5', '0.4', '0.2'], ['0.5', '0.4', '', '0.7'], ['0.5', '0.4', '', '', '0.3'], ['0.5', '0.4', '', '', '', '0.3'], ['0.4', '', '0.2', '', '', '', '', '0.3', ''], ['', '', '0.1', '0.7', '', '', '', '', '3']]),
+ 'XS_NORMAL': ('S', [['50', '4', '45', '52', '', '0.9'], ['50', '', '', '', '', '', '55', '', '0.8', ''], ['', '', '35', '', '', '', '30', '', '0.1', '32.5', '#1', '0.8']]),
+ 'XS_BDIST': ('S', [['20', '0.3', '5', '6', '7', '8', '9', '2', '8', ''], ['', '', '4', '', '', '', '', '', '', '6', '4.2', '5']]),
+ 'XS_P3PICK': ('S', [['3,4,5', '2', '', '1']]),
+ 'XS_P3VENN': ('S', [['', '', '20', '15', '12', '6', '5', '4', '2', '11', '45']]),
+ 'XS_P3DATA': ('S', [['', '', '10', '50', '290', '', '', '', '#1', '', '', '', '6', '2'], ['', '', '10', '50', '290', '', '', '', '#3', '3', '', '8'], ['', '', '10', '50', '290', '', '', '', '#4', '3', '5', '8'], ['', '', '10', '50', '', '40'], ['', '', '', '', '', '', '5', '2', '', '', '', '', '6', '3']]),
+ 'XS_P3MODEL': ('S', [['y=20+a*2^{-b*t}', '0', '100', '4', '40', '6', '30', '2', '3']]),
+ 'XS_FPGON': ('S', [['6', '2', '']]),
+ 'XS_FPOLAR': ('S', [['2+cos(θ)', '0', '1']]),
+ 'XS_FINDDIV': ('S', [['8^{n}-3^{n}', '5']]),
+ 'XS_FINDSEQ': ('S', [['1', '2u+1', '2^{n}-1']]),
+ 'XS_FSUM': ('S', [['r', '2', 'n']]),
+ 'XS_FCIS': ('S', [['3^{-r}*sin(r*θ)', '1', '']]),
+ 'XS_FMAC': ('S', [['cos(x)', '4', '0.1', ''], ['(1+x)^{0.5}', '2', '', '1.1']]),
+ 'XS_FDE': ('S', [['', '1', '3', '2', '4', '0', '1', '0', '', '2']]),
+ 'XS_FSYS': ('S', [['y', 'x', '1', '0', '2']]),
+ 'XS_FINT': ('S', [['', 'a*x^{2}', '0', '2', '8']]),
+ 'XS_FCI': ('S', [['', '', '40', '', '', '765', '15065', '', '', '95', '', '19.5', '', '', '2'], ['', '', '50', '24.878', '', '', '', '', '', '95', '0.5', '25'], ['', '', '40', '0.586', '2.14', '', '', '', '', '95', '', '0'], ['', '', '40', '', '', '', '', '', '', '95', '', '', '18.9', '21.1']]),
+ 'XS_FMEAN': ('S', [['', '', '12', '0.9', '0.1', '', '', '1', '', '5', '', '0.3', ''], ['', '', '10', '', '', '50', '290', '4', '', '5']]),
+ 'XS_FCHI': ('S', [['12,11', '15,20', '', '', '', '', '5']]),
+ 'XS_FGOF': ('S', [['23,42,46,45,20,15,7,2,0', '#3', '', '0', '8', '0.3', '', '5']]),
+ 'XS_FREG': ('S', [['11', '652.5', '5067', '41987.35', '2456813', '315928.2', '', '', '40', '500', '', '', '5']]),
+ 'XS_FEST': ('S', [['y=-10.26x+1013', '0.5986', '', '5', '0', '10'], ['y=-10.26x+1013', '', '-0.7', '5', '0', '10']]),
+ 'XS_FSPEAR': ('S', [['', '', '0.6', '20', '', '5']]),
+ 'XS_FLIN': ('S', [['', '', '120,0.8', '5', '30,0.9', '5', '50,1.2', '5', '10,1', '2', '', '1000', '1025'], ['', '', '120,0.8', '5', '', '', '', '', '', '', '', '', '', '0.9'], ['', '', '120,0.8', '', '', '', '', '', '', '', '', '119', '121', '', '4'], ['', '', 'b(6,0.4)', '1', 'b(4,0.5)', '1', '', '', '', '', '', '', '', '', '', '5']]),
+ 'XS_FUNIF': ('S', [['', '1', '10', '3', '5', '4', '2', '', '', '', '', '', '5', '2', '1'], ['', '1', '10', '', '', '', '', '100', '5', '6']]),
+ 'XS_FPDF': ('S', [['', 'x^{2}/9', '0', '3', '', '', '', '', '', '2', '1', '2']]),
+ 'XS_FDRV': ('S', [['0,1,2', '0.2,0.3,0.5', '', '', '10', '', '0', '1']]),
+ 'XS_FPOIS': ('S', [['3', '', '', '', '2', '1', '2', '4', '5', '3', '6', '1', '4'], ['3', '1.7', '', '', '', '', '2'], ['', '', '100', '0.02', '', '', '2']]),
+ 'XS_FGEO': ('S', [['0.55', '3', '5', '5', '10', '2', '', ''], ['', '', '2', '', '', '', '0.2496', '']]),
+ 'XS_FGROUP': ('S', [['', '5', '0.4', '', '2', '20', '', '3']]),
+ 'XS_FSIM': ('S', [['20', '50']]),
  'XS_CORR': ('S', [['0.6', '20', '', '5', ''], ['0.6', '', '', '5', '0.378']]),
  'XS_SUVAT': ('S', [['', '3', '', '2', '4'], ['20', '3', '7', '', '']]),
  'XS_SLOPE': ('S', [['30', '2', '9.8', '0.2'], ['30', '2', '', '', '20', '1'], ['30', '', '', '0.2', '', '', '17'], ['30', '2', '', '', '', '', '', '3'], ['30', '2', '', '0.2', '20', '', '', '', '10']]),
@@ -198,9 +228,9 @@ FORMS = {
 }
 # Edexcel's own rows under a form both boards have (x_eqx.c's more_cond, more_aim): asked with Edexcel only
 EDX = {
- 'XS_COND': [['0.6', '', '', '', '', '', '', '0.5', '0.25'], ['', '', '0.2', '', '', '', '', '', '', '0.3', '0.1'], ['', '', '0.2', '', '', '', '', '', '', '0.3', '', '0.4']],
- 'XS_NORMAL': [['50', '4', '45', '52', '', '0.9', '', '', '', '', '95']],
- 'XS_BDIST': [['20', '0.3', '', '6', '', '', '', '', '', '', '95']],
+ 'XS_COND': [['0.6', '', '', '', '', '', '', '', '', '0.5', '0.25'], ['', '', '0.2', '', '', '', '', '', '', '', '', '0.3', '0.1'], ['', '', '0.2', '', '', '', '', '0.4', '', '', '', '0.3']],
+ 'XS_NORMAL': [['50', '4', '45', '52', '', '0.9', '', '', '', '', '', '', '', '95']],
+ 'XS_BDIST': [['20', '0.3', '', '6', '', '', '', '', '', '', '', '', '', '95']],
 }
 # number fields that no question here fills, and why
 NOT = {
@@ -216,7 +246,8 @@ def forms(src):
         st = st.replace(body[0], '')
         st = re.sub(r'\b%s\(("\d"), [^)]*?\)(?=,)' % name, lambda m: body[1].replace('\\\n', '').replace('" n "', m[1].strip('"')), st)
     s = s.replace('\n#include "x_eqx_stats.h"\n', '\n' + st)
-    macro = {m[1]: m[3] for m in re.finditer(r'#define (VECO?|FX|PXY|LIMITS|ACCROW|PT|STAGE|YGIVEN)(\([^)]*\))? ((?:.*\\\n)*.*)\n', s)}
+    macro = {m[1]: m[3] for m in re.finditer(r'#define (VECO?|FX|PXY|LIMITS|ACCROW|PT|STAGE|YGIVEN|SMPL)(\([^)]*\))? ((?:.*\\\n)*.*)\n', s)}
+    s = re.sub(r'#define (?:.*\\\n)*.*\n', '', s)
     one = r'\{ ((?:"(?:[^"\\]|\\.)*"|[A-Z0-9]+| )+), (F_\w+), D_\w+'
     out = {}
     for tab in ('forms', 'sforms', 'eforms'):
@@ -224,7 +255,7 @@ def forms(src):
         part = re.split(r'\n    \[(XS?_\w+)\] = \{ ', re.sub(r'/\*.*?\*/', '', s[i:s.index('\n};', i)], flags=re.S))
         for n, b in zip(part[1::2], part[2::2]):
             f = []
-            for m in re.finditer(r'\b(VECO?)\(|\b(FX|PXY|LIMITS|ACCROW|PT|STAGE|YGIVEN)\b|' + one, b[b.index('field_t const[]){') + 17:]):
+            for m in re.finditer(r'\b(VECO?)\(|\b(FX|PXY|LIMITS|ACCROW|PT|STAGE|YGIVEN|SMPL)\b|' + one, b[b.index('field_t const[]){') + 17:]):
                 if m[1]: f += [('x=', 'F_NUM'), ('y=', 'F_NUM'), ('z=', 'F_NUM')]
                 elif m[2]: f += re.findall(one, macro[m[2]])
                 else: f.append((m[3], m[4]))
@@ -309,7 +340,7 @@ for n, q, i, kind, keys, b, st in jobs:
     lab += ' ' + SRC[n][i][0] + (' K not stored' if kind == 'none' else ' ' + st)
     ask, zero = got[n, q, -1, 'ask', b][0], got[n, q, i, 'zero', b][0]
     L = LETTER.get(n, 'K')
-    if any(re.search(r'\?(?!:)', t) and not any(t in x for x in ask) for t in s): r = 'WRONG: ?'
+    if any(re.search(r'\?(?!:)', t) and t != 'which one?' and not any(t in x for x in ask) for t in s): r = 'WRONG: ?'
     elif refused(s): r = 'says why' if any(WHY in t for t in s) else 'refused: ' + ' / '.join(t for t in s if t not in ask)[-90:]
     elif kind == 'kept' and any('stored)' in t for t in s):
         rest = [t for t in s if 'stored)' not in t]

@@ -5192,12 +5192,14 @@ bool xq_trig_form(void)                 /* NOV3FIX1: from search (solve, trig, i
 char const *xq_solve_name(int t) { return t >= 0 && t < XS_N && sform(t)->menu ? sform(t)->menu : ""; }
 bool xq_solve_form(int t)
 {
+    static bool edx;                        /* the board the fields were filled in with: its rows aren't the other's */
     if(t < 0 || t >= XS_N) return false;
-    if(t != solve_t) {
+    if(t != solve_t || edx != board()->edx) {
         for(int k = 0; k < MAXF; k++) { m2_free(fx[X_SOLVE][k]); fx[X_SOLVE][k] = NULL; }
         memset(ch[X_SOLVE], 0, sizeof ch[X_SOLVE]);
         memset(carried, 0, sizeof carried);
         solve_t = t;
+        edx = board()->edx;
         /* V110EDEXCEL: that board's papers want inexact Statistics and Mechanics answers to 3 s.f. */
         for(int k = 0; board()->edx && t >= XS_BTEST && k < sform(t)->nf; k++)
             if(!strcmp(sform(t)->f[k].name, "Accuracy:")) ch[X_SOLVE][k] = 1;

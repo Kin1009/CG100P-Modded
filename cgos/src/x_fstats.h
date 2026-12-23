@@ -1528,7 +1528,7 @@ static bool t_funif(A, uint8_t const *ch)
             next_part();
         }
         if(!hf && !ht) return true;
-        cx lo = hf ? parse(a[3], 3, &ok) : ca, hi = ht ? parse(a[4], 4, &ok) : cb, q = sm(c_sub(hi, lo));
+        cx lo = hf ? parse_num(a[3], 3, &ok) : ca, hi = ht ? parse_num(a[4], 4, &ok) : cb, q = sm(c_sub(hi, lo));
         if(!ok || !q) return false;
         if(disc) q = sm(c_add(q, c_int(1)));
         head("Probability for X");
@@ -1580,7 +1580,7 @@ static bool t_funif(A, uint8_t const *ch)
         double nv = 2, nb = 1, C = 1;
         if((a[12][0] && !fs_n(a, 12, &nv)) || (a[13][0] && !value_of(a[13], &nb, 13, "How many below it"))) return false;
         if(!(nb >= 0 && nb <= nv && nb == floor(nb) && nv <= 60)) return fail("Range ERROR", "How many below: 0 to how many\nvalues are taken", 13);
-        cx cs = parse(a[5], 5, &ok), p, q;
+        cx cs = parse_num(a[5], 5, &ok), p, q;       /* (a stored letter: its value) */
         if(!ok) return false;
         if(disc) { p = c_rat((int64_t)(ceil(c - 1e-9) - av), (int64_t)N); q = c_rat((int64_t)(bv - floor(c + 1e-9)), (int64_t)N); }
         else { p = sm(c_div(c_sub(cs, ca), w0)); q = p ? sm(c_sub(c_int(1), p)) : 0; }
