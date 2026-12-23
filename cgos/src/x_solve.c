@@ -43,6 +43,13 @@ char part;
 static void pfrac_identity(char const *given, cx ans);
 static void sq_txt(double v, char *out, int size);
 
+/* what cas_solve gave: how many answers, and the i-th without its "x=" */
+static __attribute__((noinline)) int n_roots(cx r) { return c_type(r) == C_LIST ? c_n(r) : 1; }
+static __attribute__((noinline)) cx root_at(cx r, int i)
+{
+    if(c_type(r) == C_LIST) r = c_arg(r, i);
+    return c_type(r) == C_REL ? c_arg(r, 1) : r;
+}
 bool fail(char const *title, char const *why, int field)
 {
     e_title = title;
@@ -2473,9 +2480,8 @@ static bool t_implicit(A, uint8_t const *ch)
             head(X0 ? "Stationary at that x: dy/dx=0" : "Stationary at that y: dy/dx=0");
             cas_work_text("dy/dx = 0 where the top is 0:", "\x06" "0 = 0", (cx[]){ g }, 1);
             cx r = c_free_of(g, o) ? 0 : cas_solve(c_rel(R_EQ, g, c_int(0)), o), v = 0;
-            for(int i = 0; r && !cas_error && i < (c_type(r) == C_LIST ? c_n(r) : 1); i++) {
-                cx e = c_type(r) == C_LIST ? c_arg(r, i) : r;
-                if(c_type(e) == C_REL) e = c_arg(e, 1);
+            for(int i = 0; r && !cas_error && i < n_roots(r); i++) {
+                cx e = root_at(r, i);
                 if(isfinite(cas_eval(e, NULL)) && c_free_of(e, S_I)) { v = e; break; }
             }
             if(!v || cas_error) return fail("Math ERROR", "Can't find the point there", X0 ? 1 : 2);
@@ -2512,9 +2518,8 @@ static bool t_implicit(A, uint8_t const *ch)
         if(!r || cas_error) return fail("Math ERROR", g == 1 ? "Can't find y: fill it in" : "Can't find x: fill it in", 3 - g);
         head(g == 1 ? "y at that x" : "x at that y");
         cas_work_text("", g == 1 ? "x = \x06" "0 in the curve: \x06" "1 = 0" : "y = \x06" "0 in the curve: \x06" "1 = 0", (cx[]){ gv, cas_expand(L) }, 2);
-        for(int i = 0, n = c_type(r) == C_LIST ? c_n(r) : 1; i < n && npt < 6; i++) {
-            cx q = c_type(r) == C_LIST ? c_arg(r, i) : r;
-            if(c_type(q) == C_REL) q = c_arg(q, 1);
+        for(int i = 0, n = n_roots(r); i < n && npt < 6; i++) {
+            cx q = root_at(r, i);
             if(!isfinite(cas_eval(q, NULL)) || !c_free_of(q, S_I)) continue;
             cas_work_text("", g == 1 ? "y = \x06" "0" : "x = \x06" "0", &q, 1);
             P[npt][0] = g == 1 ? gv : q; P[npt++][1] = g == 1 ? q : gv;
@@ -2584,10 +2589,9 @@ static bool t_implicit(A, uint8_t const *ch)
         int v = vs[pass], o = vs[1 - pass];
         cx sol = cas_solve(c_rel(R_EQ, top, c_int(0)), v);
         if(!sol || cas_error) { cas_error = 0; continue; }
-        int ns = c_type(sol) == C_LIST ? c_n(sol) : 1;
+        int ns = n_roots(sol);
         for(int i = 0; i < ns && np < 8; i++) {
-            cx s = c_type(sol) == C_LIST ? c_arg(sol, i) : sol;
-            if(c_type(s) == C_REL) s = c_arg(s, 1);
+            cx s = root_at(sol, i);
             if(!c_free_of(s, v)) continue;
             cas_work_text("So", v == 24 ? "y = \x06" "0" : "x = \x06" "0", (cx[]){ s }, 1);
             cx G = cas_simplify(cas_subst(F, v, s));
@@ -2595,10 +2599,9 @@ static bool t_implicit(A, uint8_t const *ch)
             cas_work_text("Into the curve:", "\x06" "0 = 0", (cx[]){ G }, 1);
             cx r = cas_solve(c_rel(R_EQ, G, c_int(0)), o);
             if(!r || cas_error) { cas_error = 0; continue; }
-            int nr = c_type(r) == C_LIST ? c_n(r) : 1;
+            int nr = n_roots(r);
             for(int j = 0; j < nr && np < 8; j++) {
-                cx q = c_type(r) == C_LIST ? c_arg(r, j) : r;
-                if(c_type(q) == C_REL) q = c_arg(q, 1);
+                cx q = root_at(r, j);
                 cx other = cas_simplify(cas_subst(s, o, q));
                 cx X1 = v == 24 ? q : other, Y1 = v == 24 ? other : q;
                 double xv = cas_eval(X1, NULL), yv = cas_eval(Y1, NULL);

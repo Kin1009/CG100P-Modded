@@ -221,7 +221,7 @@ Q = [
      ["AB=DC", "so ABCD is a parallelogram", "not a rhombus"]),
     ("a stretch, a translation, a point", "0\"transformations\";x²;2;3;-6;1;(2,4);$",
      ["((8)÷(3), 9)", "Translation by (6, 0)", "18x²-72x+73"]),
-    # the question types that lose most marks, on papers this was not made for
+    # the question types that lose most marks: their example parts, from other papers
     ("7357/2 Nov20 Q18a the friction from a pulley's acceleration", "0\"pulley slope friction\";;___;.2;2;543*9.8/625>;_______{SHIFT TAN}7/24>);$",
      ["(17)÷(100)", "T=2.57152 N"]),
     ("7356/1 Nov20 Q15b back at O", "0\"displacement acceleration\";;__;4-3x²;__0;____;239;2;$",

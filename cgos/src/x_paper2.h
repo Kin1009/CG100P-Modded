@@ -511,9 +511,8 @@ static bool two_positive(cx const *c, cx d, int u)
         cx r = cas_solve(c_rel(R_EQ, z[i], c_int(0)), u);
         cas_work_reset();
         if(!r || cas_error) return fail("Math ERROR", "No range found for the letter", 0);
-        for(int j = 0; j < (c_type(r) == C_LIST ? c_n(r) : 1) && n < 16; j++) {
-            cx w = c_type(r) == C_LIST ? c_arg(r, j) : r;
-            if(c_type(w) == C_REL) w = c_arg(w, 1);
+        for(int j = 0; j < n_roots(r) && n < 16; j++) {
+            cx w = root_at(r, j);
             double q = cas_eval(w, NULL);
             int at = 0;
             if(!isfinite(q)) continue;
@@ -750,6 +749,8 @@ static bool proof_std(int k, A)
     an("Copy the lines below");
     return true;
 }
+/* x is of the kind of number the Letters row says */
+static bool is_a(int are, double x) { return are == 6 ? x > 0 : are == 5 ? isprime((int)x) : are == 1 || are == 2 ? fmod(fabs(x), 2) == (are == 1) : true; }
 static bool t_proof(A, uint8_t const *ch)
 {
     enum { EX, IS, NUM, ARE, DO, STD };
@@ -797,7 +798,7 @@ static bool t_proof(A, uint8_t const *ch)
         bool ends = is == IS_ENDS, prime = ends && are == 5;
         int64_t dg;
         if(nl != 1 || !c_integer(q, &dg) || dg < 0 || dg > 9) return fail("Math ERROR", "One letter; Number: a digit 0 to 9", NUM);
-        head(prime ? "By exhaustion: every last digit a prime can have" : are == 1 ? "By exhaustion: every last digit of an odd number" : are == 2 ? "By exhaustion: every last digit of an even number" : "By exhaustion: every last digit 0 to 9");
+        head(are == 1 || are == 2 || prime ? "By exhaustion: every last digit it can have" : "By exhaustion: every last digit 0 to 9");
         if(prime) {
             line("A number ending in 0, 2, 4, 6 or 8 is a multiple of 2, one ending in 5 is a multiple of 5", false);
             line("So a prime greater than 5 ends in 1, 3, 7 or 9", false);
@@ -805,7 +806,7 @@ static bool t_proof(A, uint8_t const *ch)
         line("The last digit of the answer comes only from the last digit put in", false);
         int hit = -1;
         for(int i = 0; i < 10; i++) {
-            if(prime ? i % 2 == 0 || i == 5 : are == 1 ? i % 2 == 0 : are == 2 && i % 2) continue;
+            if(prime ? i % 2 == 0 || i == 5 : are != 5 && are != 6 && !is_a(are, i)) continue;
             double v = ev_at(e, L[0], i, -1, 0);
             if(!isfinite(v) || v != floor(v)) return fail("Math ERROR", "Whole numbers only", EX);
             int r = (int)fmod(fabs(v), 10);
@@ -830,20 +831,13 @@ static bool t_proof(A, uint8_t const *ch)
         for(int w = 0; w < (nl > 1 ? n * n : n); w++) {
             double sv[S_COUNT], x0 = (real ? re : in)[w % n], x1 = (real ? re : in)[w / n];
             for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
-            if(are == 6 && (x0 <= 0 || (nl > 1 && x1 <= 0))) continue;
-            if(are == 5 && (!isprime((int)x0) || (nl > 1 && !isprime((int)x1)))) continue;
-            if(are == 1 && (fmod(fabs(x0), 2) != 1 || (nl > 1 && fmod(fabs(x1), 2) != 1))) continue;
-            if(are == 2 && (fmod(fabs(x0), 2) != 0 || (nl > 1 && fmod(fabs(x1), 2) != 0))) continue;
+            if(!is_a(are, x0) || (nl > 1 && !is_a(are, x1))) continue;
             sv[L[0]] = x0; if(nl > 1) sv[L[1]] = x1;
             double v = cas_eval(e, sv), qv = q ? cas_eval(q, sv) : 0;
             if(!isfinite(v) || !isfinite(qv) || rel_true(v, is, qv)) continue;
             if(nl > 1) sy("Try %s=%s, %s=%s", lname(L[0]), gg(x0), lname(L[1]), gg(x1)); else sy("Try %s=%s", lname(L[0]), gg(x0));
-            cx r = cas_subst_raw(e, L[0], nicen(x0));
-            if(nl > 1) r = cas_subst_raw(r, L[1], nicen(x1));
             fw(R0 " = " R1, e, nicen(v));
-            (void)r;
-            if(is >= IS_MULT) sy("%s is not %s %s, so the statement is false", mt(nicen(v)), is_txt[is], mt(q ? nicen(qv) : 0)); else sy("%s is not %s, so the statement is false", mt(nicen(v)), is_txt[is]);
-            if(is == IS_MULT || is <= IS_ODD) {}
+            sy("%s is not %s%s%s, so the statement is false", mt(nicen(v)), is_txt[is], is >= IS_MULT ? " " : "", is >= IS_MULT ? mt(nicen(qv)) : "");
             if(nl > 1) an("%s=%s, %s=%s", lname(L[0]), gg(x0), lname(L[1]), gg(x1)); else an("%s=%s", lname(L[0]), gg(x0));
             return true;
         }
@@ -939,13 +933,13 @@ static bool t_proof(A, uint8_t const *ch)
         cas_error = 0;
     }
     /* a square times a positive number? */
-    cx root = 0, k1 = c_int(1);
+    cx root = 0;
     int nf = c_type(sq) == C_MUL ? c_n(sq) : 1;
     bool good = true;
     for(int i = 0; i < nf; i++) {
         cx w = c_type(sq) == C_MUL ? c_arg(sq, i) : sq;
         int64_t p1;
-        if(c_type(w) == C_NUM) { if(c_float(w) <= 0) good = false; k1 = w; }
+        if(c_type(w) == C_NUM) { if(c_float(w) <= 0) good = false; }
         else if(c_type(w) == C_POW && c_integer(c_arg(w, 1), &p1) && p1 % 2 == 0 && p1 > 0) root = c_arg(w, 0);
         else good = false;
     }
@@ -978,7 +972,6 @@ static bool t_proof(A, uint8_t const *ch)
         snprintf(t, sizeof t, "Hence " R0 " %s " R1, ys[is]);
         fw(t, e, q);
         an("Proved");
-        (void)k1;
         return true;
     }
     if(nl == 1 && !frac) {                  /* a quadratic: complete the square */
@@ -1102,12 +1095,11 @@ static bool circle_line(char const *s, cx const *C, cx r2, int fld)
         line("It touches the circle (a tangent) when b" SQ "-4ac = 0", false);
         cx r = cas_solve(c_rel(R_EQ, d, c_int(0)), L[0]);
         cas_work_reset();
-        int m = !r || cas_error ? 0 : c_type(r) == C_LIST ? c_n(r) : 1;
+        int m = !r || cas_error ? 0 : n_roots(r);
         cas_error = 0;
         if(!m) { line("No value makes it 0", false); an("Never a tangent"); return true; }
         for(int i = 0; i < m; i++) {
-            cx v = c_type(r) == C_LIST ? c_arg(r, i) : r;
-            if(c_type(v) == C_REL) v = c_arg(v, 1);
+            cx v = root_at(r, i);
             char l[24];
             snprintf(l, sizeof l, "%s = " R0, lname(L[0])); fw(l, v);
             snprintf(l, sizeof l, "Touches: %s=", lname(L[0])); S->value(i ? strchr(l, ' ') + 1 : plab(l), v);
@@ -1122,9 +1114,8 @@ static bool circle_line(char const *s, cx const *C, cx r2, int fld)
     cx r = cas_solve(c_rel(R_EQ, f, c_int(0)), s1);
     cas_work_reset();
     if(!r || cas_error) { cas_error = 0; return true; }
-    for(int i = 0; i < (c_type(r) == C_LIST ? c_n(r) : 1); i++) {
-        cx v = c_type(r) == C_LIST ? c_arg(r, i) : r;
-        if(c_type(v) == C_REL) v = c_arg(v, 1);
+    for(int i = 0; i < n_roots(r); i++) {
+        cx v = root_at(r, i);
         cx o = sm(cas_expand(cas_subst(w, s1, v)));
         cx pt[2] = { up ? o : v, up ? v : o };
         snprintf(t, sizeof t, "%c = " R0 ", %c = " R1, up ? 'y' : 'x', up ? 'x' : 'y');
@@ -1220,11 +1211,10 @@ static bool t_factor(A)
             cx s1 = cas_solve(c_rel(R_EQ, sm(e), c_int(0)), L[k]);
             cas_work_reset();
             if(!s1 || cas_error) return fail("Math ERROR", "No value found for the letter", 0);
-            int ns = c_type(s1) == C_LIST ? c_n(s1) : 1;
+            int ns = n_roots(s1);
             if(ns < 1) return fail("No Solution", "No value makes it a factor", 0);
             for(int j = 0; j < ns; j++) {
-                cx w = c_type(s1) == C_LIST ? c_arg(s1, j) : s1;
-                if(c_type(w) == C_REL) w = c_arg(w, 1);
+                cx w = root_at(s1, j);
                 snprintf(t, sizeof t, "%s = " R0, lname(L[k])); fw(t, w);
                 snprintf(t, sizeof t, "%s=", lname(L[k])); if(nl == 1) S->value(j ? t : plab(t), w);
                 v[k] = w;
@@ -1691,9 +1681,8 @@ static bool t_logs(A)
     if(!z || cas_error) return fail("Math ERROR", "Can't find the letter from this", 0);
     if(dg > 1) fw(R0 " = 0", P);
     bool any = false, first = true;
-    for(int i = 0; i < (c_type(z) == C_LIST ? c_n(z) : 1); i++) {
-        cx v = c_type(z) == C_LIST ? c_arg(z, i) : z;
-        if(c_type(v) == C_REL) v = c_arg(v, 1);
+    for(int i = 0; i < n_roots(z); i++) {
+        cx v = root_at(z, i);
         int bad = -1;
         double x = cas_eval(v, NULL);
         for(int j = 0; j < na && nl == 1; j++) if(!(ev_at(arg[j], s, x, -1, 0) > 0)) bad = j;
@@ -2335,11 +2324,10 @@ static bool t_terms(A, bool geo)
     cas_work_reset();
     char nm[16];
     snprintf(nm, sizeof nm, "%s=", lname(L[0]));
-    int n = c_type(s) == C_LIST ? c_n(s) : 1, shown = 0;
+    int n = n_roots(s), shown = 0;
     cx v[4];
     for(int i = 0; i < n && shown < 4; i++) {
-        cx w = c_type(s) == C_LIST ? c_arg(s, i) : s;
-        if(c_type(w) == C_REL) w = c_arg(w, 1);
+        cx w = root_at(s, i);
         if(isfinite(cas_eval(w, NULL))) v[shown++] = w;
     }
     if(!shown) { line("No real value", false); an("No value of %s", lname(L[0])); return true; }
