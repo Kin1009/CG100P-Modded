@@ -512,7 +512,7 @@ enum { G_PCHANGE, G_PAMOUNT, G_REPEAT, G_SHARE, G_SIMPRATIO, G_COMBINE, G_FRACRA
     G_SHAPESX, G_TOTALX, G_ALGPROOF, G_FUNC, G_NTH, G_SEQLET, G_ROOTBET, G_SPECIAL, G_LINE, G_CIRCTAN, G_QUADGR, G_MOVE, G_CURVE, G_GRSHAPE,
     G_GRMEAN, G_RIGHT, G_SINE, G_TRIAREA, G_CONGR, G_ANGLEX, G_REASONS, G_CTANGLE, G_CTHEOREMS, G_PRISM, G_CYL, G_CONE, G_EDGES, G_PLANS,
     G_AREA, G_CIRCLE, G_ARC, G_SIMILAR, G_ENLARGE, G_DESCRIBE, G_COLVEC, G_VECAB, G_RATIOLINE, G_PICK, G_TREE, G_PROBTAB, G_RELFREQ,
-    G_AVERAGES, G_GROUPED, G_COMBMEAN, G_CUMFREQ, G_BOX, G_HIST, G_SAMPLES, G_PAIRS, WORDS_END };
+    G_AVERAGES, G_GROUPED, G_COMBMEAN, G_CUMFREQ, G_BOX, G_HIST, G_SAMPLES, G_PAIRS, G_JOINED, G_LINEBASE, G_STAGES, WORDS_END };
 #define GCSE(E) \
     E("simplify|ratio;simplifies", G_ALGFRAC, G_EXPAND, G_SIMPRATIO) \
     E("integer|nearest inequality", G_INEQ, L_SHOW, G_ALGPROOF) \
@@ -566,7 +566,15 @@ enum { G_PCHANGE, G_PAMOUNT, G_REPEAT, G_SHARE, G_SIMPRATIO, G_COMBINE, G_FRACRA
     E("=median", G_AVERAGES, G_BOX, G_CUMFREQ) \
     E("=frequency", G_HIST, G_CUMFREQ, G_AVERAGES) \
     E("=compare", G_BOX, G_ORDER, G_BESTBUY) \
-    E("missing value", G_AVERAGES, G_PROBTAB, G_ANGLEX)
+    E("missing value", G_AVERAGES, G_PROBTAB, G_ANGLEX) \
+    E("shaded area;trapezium triangle;perimeter l shape;lshape", G_JOINED, G_AREA, G_ARC) \
+    E("area each face", G_PRISM, G_EDGES, NONE) \
+    E("tank", G_CYL, G_PRISM, NONE) \
+    E("=litre", G_CYL, G_PRISM, G_BESTBUY) \
+    E("diagonal face", G_LINEBASE, G_RIGHT, NONE) \
+    E("shape a b;shape a c", G_DESCRIBE, G_ENLARGE, NONE) \
+    E("area plan", G_PLANS, G_AREA, NONE) \
+    E("=speed time;speed time graph|distance", G_STAGES, G_SPEED, G_GRMEAN)
 
 /* one string and one list of rows: each line starts with its board's number (BOARD_EDEXCEL, BOARD_GCSE) */
 #define E(words, a, b, c) "1" words "\n"
@@ -628,7 +636,8 @@ char const *const hs_board_form[] = {
     [G_RELFREQ] = "Relative Frequency", [G_AVERAGES] = "Averages and Range",
     [G_GROUPED] = "Mean of Grouped Data", [G_COMBMEAN] = "Combined Mean",
     [G_CUMFREQ] = "Cumulative Frequency", [G_BOX] = "Box Plot", [G_HIST] = "Histogram",
-    [G_SAMPLES] = "Samples and Estimates", [G_PAIRS] = "Pairs of Numbers" };
+    [G_SAMPLES] = "Samples and Estimates", [G_PAIRS] = "Pairs of Numbers",
+    [G_JOINED] = "Joined Shapes", [G_LINEBASE] = "3-D: Line and Base", [G_STAGES] = NULL /* Solve a Question's Speed-Time Graph (catalog.c) */ };
 _Static_assert((int)XS_N <= HS_LABEL && (int)EDX_END <= HS_NONE && (int)WORDS_END <= HS_LABEL, "hs_board_rows: codes");
 #undef X
 

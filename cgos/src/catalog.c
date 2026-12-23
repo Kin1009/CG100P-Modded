@@ -2357,7 +2357,7 @@ static __attribute__((noinline)) int board_first(char const *q, uint16_t *found,
         }
         for(int r = 2; ok && r >= 0; r--) {
             if(row[r] == HS_NONE) continue;
-            int it = row[r] >= HS_LABEL ? row_by_label(hs_board_label[row[r] - HS_LABEL]) : board_gcse() ? form_by_name(hs_board_form[row[r]]) : SOLVE0 + xs_kept(row[r]);
+            int it = row[r] >= HS_LABEL ? row_by_label(hs_board_label[row[r] - HS_LABEL]) : board_gcse() && hs_board_form[row[r]] ? form_by_name(hs_board_form[row[r]]) : SOLVE0 + xs_kept(board_gcse() ? XS_VTGRAPH : row[r]);
             if(it < 0) continue;
             bool had = false;                   /* (two of its lines may name one row) */
             for(int j = 0; j < edx_rows; j++) had |= found[j] == it;
@@ -3013,7 +3013,14 @@ again:
                 for(int s = 0; s < MISS; s++)
                     for(int t = 0; t < xs_shown(); t++) if(words_score(solve_exact1, t, qs) == s) found[n++] = (uint16_t)(SOLVE0 + t);
             if(home && *q) n = home_sci(q, found, n);
-            if(home && *q && board_gcse() && sci_subjects()) n = board_first(qs, found, n);
+            if(home && *q && board_gcse() && sci_subjects()) {
+                n = board_first(qs, found, n);
+                for(int i = 0, to = 0; i < n; i++) if(!FURTHER(found[i])) {     /* Further Maths' types under all the rest */
+                    uint16_t it = found[i];
+                    memmove(found + to + 1, found + to, (size_t)(i - to) * sizeof *found);
+                    found[to++] = it;
+                }
+            }
             if(keep >= 0) { sel = keep < n ? keep : n ? n - 1 : 0; top = keep_top; keep = -1; }    /* V110SEARCH: BACK to HOME's list */
         }
         if(sel < top) top = sel;
