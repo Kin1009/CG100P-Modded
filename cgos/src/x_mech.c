@@ -716,7 +716,7 @@ bool em_slope(A, uint8_t const *ch)
     bool mlet = false;
     if(!sl.x[V_M] && !(sl.x[V_R] && isnum(sl.x[V_R])) && !(sl.x[V_F] && isnum(sl.x[V_F])) && !(sl.force != SF_NONE && sl.x[V_P] && isnum(sl.x[V_P]))) sl.x[V_M] = c_sym(L_M);   /* (no mass given: m) */
     if(sl.x[V_M] && letters(sl.x[V_M], -1, NULL)) mlet = true;
-    sl.g = ch[11] == 2 || (mlet && ch[11] != 1) ? c_sym(L_G) : ch[11] == 1 ? c_rat(981, 100) : c_rat(49, 5);
+    sl.g = ch[11] == 3 ? c_int(10) : ch[11] == 2 || (mlet && ch[11] != 1) ? c_sym(L_G) : ch[11] == 1 ? c_rat(981, 100) : c_rat(49, 5);
     if(!sl.th.known && (mo == SM_SLIPDOWN || mo == SM_REST) && sl.force == SF_NONE && sl.x[V_MU]) {
         /* the steepest slope it can rest on */
         double m = val(sl.x[V_MU]);
