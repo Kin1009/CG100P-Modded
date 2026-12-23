@@ -967,9 +967,13 @@ static bool t_binom(A)
         if(!ok) return false;
         /* V110MATHS3: "hence" with the terms the question gives (7357/3 Jun25 Q6b: 27.47936 from four terms), not every one */
         cx pc[40];
-        int deg = (int)n * m < 36 ? cas_poly(E, S_X, pc, 36) : -1;
-        bool cut = deg >= (int)n * m && !cas_error;
-        if(cut) { E = c_int(0); for(int i = 0; i < (int)n * m; i++) if(!c_is(pc[i], 0)) E = c_add(E, c_mul(pc[i], c_powi(c_sym(S_X), i))); }
+        int deg = (int)n * m < 36 ? cas_poly(E, S_X, pc, 36) : -1, top = (int)n * m;
+        if(board()->edx) {                          /* (there Terms counts the terms: 6x/(3+x)^2's first 3 go up to x^3) */
+            int k = 0;
+            for(top = 0; top <= deg && k < (int)n; top++) k += !c_is(pc[top], 0);
+        }
+        bool cut = deg >= top && !cas_error;
+        if(cut) { E = c_int(0); for(int i = 0; i < top; i++) if(!c_is(pc[i], 0)) E = c_add(E, c_mul(pc[i], c_powi(c_sym(S_X), i))); }
         cas_error = 0;
         double xv = cas_eval(X0, NULL);
         if(!isnan(lim) && !(fabs(xv) <= lim)) return fail("Math ERROR", "Not valid at this x: no estimate", 2);
@@ -1522,7 +1526,7 @@ static bool t_cond(A, uint8_t const *ch)
     cx ONE = c_int(1);
     /* V110MATHS3: P(neither) and P(B)=2P(A) given (AQA 7357/3 Nov21 Q14a) */
     if(a[7][0]) {
-        cx nn = parse(a[7], 7, &ok);
+        cx nn = edx ? parse_num(a[7], 7, &ok) : parse(a[7], 7, &ok);
         if(!ok) return false;
         double v = cas_eval(nn, NULL);
         if(!(v >= 0 && v <= 1)) return fail("Range ERROR", "A probability: 0 to 1", 7);
@@ -1530,7 +1534,7 @@ static bool t_cond(A, uint8_t const *ch)
             cas_work_text("P(A" "\xe6\xc3" "B)", "= 1 - P(A'" "\xe6\xc4" "B') = 1 - \x06" "0 = \x06" "1", (cx[]){ nn, P[3] }, 2); }
     }
     if(a[8][0]) {
-        cx k = parse(a[8], 8, &ok);
+        cx k = edx ? parse_num(a[8], 8, &ok) : parse(a[8], 8, &ok);
         if(!ok) return false;
         if(!(cas_eval(k, NULL) > 0)) return fail("Range ERROR", "P(B)" DIV "P(A): above 0", 8);
         cx k1 = cas_simplify(c_add(ONE, k));
@@ -4330,6 +4334,7 @@ static signed char const map_arc[] = { 0, 1, 2, 3, 4, 5, 6 };       /* r theta a
 #include "x_ecalc.inc"
 
 int xs_shown(void) { return board()->edx ? XS_N : XS_NAPPROX; }
+bool xs_hidden(int t) { return t == XS_P3LDS && board()->edx; }       /* (the cars are AQA's large data set: Edexcel's is in Database) */
 
 /* The Normal approximation to a binomial with a continuity correction (9MA0 specification, Statistics 4.2: "The
    application of a continuity correction is expected"; 9MA0/31 Jun22 Q1b, Jun24 Q1d) */
