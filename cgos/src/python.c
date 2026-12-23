@@ -581,6 +581,27 @@ static bool ask_name(char *path, int size, void (*behind)(void))
     snprintf(path, size, "%s.py", nm);
     return true;
 }
+/* PY129: a script has written or deleted files: the one in the Editor may be another now. With changes not saved
+   the Editor's text stays; a file that is gone, or too long for the Editor, is asked about as one not saved */
+static void file_again(void)
+{
+    py_files_changed = false;
+    if(dirty) return;
+    int n = 0;
+    char *t = load_text(fname, &n);
+    if(!t || n < 0) dirty = true;
+    else if(n != ed_n || memcmp(t, ed, n)) {
+        memcpy(ed, t, n);
+        ed_n = n;
+        if(cur > n) cur = n;
+        if(top) top = 0;
+        clip = false;
+        cand = -1;
+        undo_forget();
+        index_lines();
+    }
+    free(t);
+}
 static void editor_named(void) { draw_editor(false); mod_icon(); }     /* (measured: this message keeps the icon) */
 static bool open_file(char const *name)
 {
@@ -864,7 +885,7 @@ static int letter_key(int k)
 }
 
 /* (measured: what a module's list has: math., not math; Symbol's e too) */
-static bool in_all(py_word_t const *w) { return !(w->mask & PW_HIDDEN) && w->mask & (PW_ALL - 1); }
+static bool in_all(py_word_t const *w) { return !(w->mask & PW_HIDDEN) && w->mask & ((PW_ALL - 1) | PW_OS | PW_TIME); }
 
 /* numbers and letters on every row (popup_list has them for 15), and a name too long for the row cut (measured) */
 static void number_art(int i, int y, bool sel) { if(i < 36) catalog_badge(y - 2, i, sel); cut_art(i, y, sel); }
@@ -895,19 +916,21 @@ static void cut_art(int i, int y, bool sel)
 
 static bool catalog(py_word_t *out)
 {
-    static struct { char const *name; int mask; } const groups[8] = { { "Built-in", PW_BUILTIN }, { "math", PW_MATH }, { "random", PW_RANDOM },
-        { "matplotlib.pyplot", PW_PYPLOT }, { "turtle", PW_TURTLE }, { "casioplot", PW_CASIOPLOT }, { "Symbol", PW_SYMBOL }, { "All", 0 } };
+    static struct { char const *name; int mask; } const groups[10] = { { "Built-in", PW_BUILTIN }, { "math", PW_MATH }, { "random", PW_RANDOM },
+        { "matplotlib.pyplot", PW_PYPLOT }, { "turtle", PW_TURTLE }, { "casioplot", PW_CASIOPLOT }, { "Symbol", PW_SYMBOL }, { "All", 0 },
+        { "os", PW_OS }, { "time", PW_TIME } };       /* PY129: the + only */
+    int const n_groups = os_extras ? 10 : 8;
     if(!py_words()) { popup_message("Needs OS 02.20", NULL, screen_behind); return false; }
-    popitem_t root[8], *it = malloc(py_words() * sizeof *it);
+    popitem_t root[10], *it = malloc(py_words() * sizeof *it);
     char low[26][2];
     found = malloc(py_words() * sizeof *found);
     bool ok = false, leave = !it || !found;
     int g = 0, lt = 0;
-    for(int i = 0; i < 8; i++) root[i] = (popitem_t){ groups[i].name, NULL, POP_CHEVRON };
+    for(int i = 0; i < n_groups; i++) root[i] = (popitem_t){ groups[i].name, NULL, POP_CHEVRON };
     popup_exit_also = K_CATALOG;
     popup_whole_frame = true;           /* (the titles' chevrons) */
     while(!leave) {
-        g = popup_list("Catalog", root, 8, g, screen_behind);
+        g = popup_list("Catalog", root, n_groups, g, screen_behind);
         if(g < 0) break;
         lt = 0;
         while(1) {
@@ -1280,6 +1303,7 @@ static void after(int r)
     sh_sel = -1;
     sh_top = 0;
     sh_over = false;
+    if(py_files_changed) file_again();
 }
 static void shell_line(char const *s)
 {
@@ -1302,8 +1326,8 @@ static bool run_script(bool import)
     strip = false;
     alpha = AL_OFF;
     if(!n_rows) {
-        row_text(SK_GREY, "MicroPython v1.9.4");
-        row_text(SK_GREY, "|CASIO COMPUTER CO., LTD.");
+        row_text(SK_GREY, os_extras ? "MicroPython v1.29.0" : "MicroPython v1.9.4");
+        row_text(SK_GREY, os_extras ? "|CG100+" : "|CASIO COMPUTER CO., LTD.");
     }
     else row_text(SK_OUT, "* SHELL Initialized *");
     if(!py_start()) {
