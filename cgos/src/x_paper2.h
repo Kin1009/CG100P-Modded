@@ -133,8 +133,7 @@ static bool t_vtgraph(A)
     }
     sy("Average speed=%E" DIV "%J=%E m/s", dist, T[n - 1] - T[0], dist / (T[n - 1] - T[0]));
     if(nb && !gcse) {
-        next_part();
-        head("Back where it started: areas cancel");
+        part_head("Back where it started: areas cancel");
         for(int j = 0; j < nb && j < 4; j++) { sy("At t=%E s the area so far is 0", back[j]); ans_num("At the start: t=", back[j], "s"); }
     }
     if(!gcse && a[AT][0]) {
@@ -387,9 +386,9 @@ static bool t_func(A, uint8_t const *ch)
         if(cas_error) return fail("Math ERROR", NULL, GF);
         head("Composite functions");
         fw("gf(x) = g(f(x)): f first, then g: " R0, gf);
-        S->value(plab("gf(x)="), gf);
+        val_p("gf(x)=", gf);
         fw("fg(x) = f(g(x)): g first, then f: " R0, fg);
-        S->value(plab("fg(x)="), fg);
+        val_p("fg(x)=", fg);
         next_part();
         if(ch[WHICH] == 1) {
             h = gf; nm = "gf";
@@ -434,7 +433,7 @@ static bool t_func(A, uint8_t const *ch)
             itv_text(D, nd, "x", t, sizeof t);
             line(t, false);
             snprintf(u, sizeof u, "Domain: %s", t);
-            answer_text(plab(u));
+            answer_p(u);
         }
         next_part();
         bool mono = true;
@@ -458,7 +457,7 @@ static bool t_func(A, uint8_t const *ch)
             itv_text(R, nr, u, t, sizeof t);
             line(t, false);
             snprintf(u, sizeof u, "Range: %s", t);
-            answer_text(plab(u));
+            answer_p(u);
             itv_text(R, nr, "A", t, sizeof t);
             if(strncmp(t, "all", 3)) sy("%s(x)=A has real solutions only for %s", nm, t);
             if(trig) { snprintf(u, sizeof u, "Solutions if %s", t); answer_text(u); }
@@ -478,14 +477,14 @@ static bool t_func(A, uint8_t const *ch)
             head("Inverse");
             sy("Two x can give the same value of %s: it is not one-to-one", nm);
             line("so it has no inverse", false);
-            answer_text(plab("No inverse"));
+            answer_p("No inverse");
             return true;
         }
         if(!mono && nd == 1) {
             head("Inverse");
             sy("%s turns at x=%s, so two x give the same value: it has no inverse", nm, endt(vx));
             sy("With only the x from %s it would have one", endt(vx));
-            snprintf(u, sizeof u, "No inverse"); answer_text(plab(u));
+            snprintf(u, sizeof u, "No inverse"); answer_p(u);
             return true;
         }
     }
@@ -523,7 +522,7 @@ static bool t_func(A, uint8_t const *ch)
     snprintf(u, sizeof u, "%s" "\xe5\xca" "(x) = " R0, nm);
     fw(u, inv);
     snprintf(u, sizeof u, "%s" "\xe5\xca" "(x)=", nm);
-    S->value(plab(u), inv);
+    val_p(u, inv);
     if(a[SHOWI][0]) {
         cx w = parse(a[SHOWI], SHOWI, &ok);
         if(!ok) return false;
@@ -555,7 +554,7 @@ static bool disc_pos(cx const *c, cx d, int u)
             cas_work_reset();
             bool none = r ? !all && c_type(r) == C_LIST && !c_n(r) : !in && !(cas_eval(g[i], NULL) > 0);
             snprintf(t, sizeof t, "%s" R0 "%s", say[i], none ? ", never more than 0" : r && !all ? " > 0: " R1 : " > 0");
-            fw(t, g[i], r ? r : g[i]);
+            fw(t, g[i], r);
         }
         /* the letter's values where any of them can change, in order */
         if(in) e = cas_solve(c_rel(R_EQ, g[i], c_int(0)), u);
@@ -573,18 +572,20 @@ static bool disc_pos(cx const *c, cx d, int u)
         int yes = 0;
         if(w < 1e-9) continue;
         for(int j = 0; j < 24; j++) {
-            double k = l + w * (j + 0.37);
-            bool in = true;
-            for(int q = 0; q < 3; q++) in = in && ev_at(g[q], u, k, -1, 0) > 0;
-            yes += in;
+            int q = 0;
+            while(q < 3 && ev_at(g[q], u, l + w * (j + 0.37), -1, 0) > 0) q++;
+            yes += q > 2;
         }
         if(yes % 24) return fail("Math ERROR", "No range found for the letter", 0);
-        if(yes) o[n++] = !nz ? 0 : !i ? c_rel(R_LT, c_sym(u), zv[0]) : c_rel(i == nz ? R_GT : R_LT, i == nz ? c_sym(u) : c_rel(R_LT, zv[i - 1], c_sym(u)), zv[i - (i == nz)]);
+        if(!yes) continue;
+        cx k = c_sym(u);
+        if(i && i < nz) k = c_rel(R_LT, zv[i - 1], k);
+        o[n++] = !nz ? 0 : i < nz ? c_rel(R_LT, k, zv[i]) : c_rel(R_GT, k, zv[i - 1]);
     }
-    if(!n || !nz) { answer_text(plab(n ? "Always" : "Never")); line(n ? "True for every value" : "No value makes all three so", false); return true; }
+    if(!n || !nz) { answer_p(n ? "Always" : "Never"); line(n ? "True for every value" : "No value makes all three so", false); return true; }
     cx r = n == 1 ? o[0] : c_list(o, n);
     fw(R0, r);
-    S->value(plab(""), r);
+    val_p("", r);
     return !cas_error || fail("Math ERROR", NULL, -1);
 }
 static bool t_disc(A, uint8_t const *ch)
@@ -632,7 +633,7 @@ static bool t_disc(A, uint8_t const *ch)
     cx d = sm(cas_expand(c_sub(c_powi(c[1], 2), c_mul(c_int(4), c_mul(c[2], c[0])))));
     if(!d || cas_error) return fail("Math ERROR", NULL, 0);
     fw("= " R0, d);
-    S->value(plab("b" SQ "-4ac="), d);
+    val_p("b" SQ "-4ac=", d);
     next_part();
     int k = ch[1] < 5 ? ch[1] : 0, u = mletter(d, NULL, 0);
     if(has_g(d) && u < 0) u = GS;
@@ -660,16 +661,16 @@ static bool t_disc(A, uint8_t const *ch)
         char nm[8];
         snprintf(nm, sizeof nm, "%c=", 'a' + u);
         int nr = real_roots(r, rx, rl, 6);
-        if(!nr) { answer_text(plab("Never")); line("No real value makes it 0", false); return true; }
+        if(!nr) { answer_p("Never"); line("No real value makes it 0", false); return true; }
         for(int i = 0; i < nr; i++) {
             cx v = rl[i];
             if(c_is(sm(cas_subst(c[2], u, v)), 0)) {         /* (not a quadratic there: 5=0, or 0=0) */
                 snprintf(t, sizeof t, "%c " NE " " R0 ": then there is no x" SQ " term", 'a' + u); fw(t, v);
-                if(nr < 2) answer_text(plab("Never"));
+                if(nr < 2) answer_p("Never");
                 continue;
             }
             char l2[24]; snprintf(l2, sizeof l2, "%c = " R0, 'a' + u); fw(l2, v);
-            S->value(plab(nm), v);
+            val_p(nm, v);
         }
         return true;
     }
@@ -691,10 +692,10 @@ static bool t_disc(A, uint8_t const *ch)
     if(nn < 0 || cas_error) return fail("Math ERROR", "No range found for the letter", 0);
     if(!all) r = r1;
     if(k == 2 && c_type(r) == C_LIST && c_n(r) == 1 && !c_free_of(r, S_INF)) all = true;
-    if(all) { answer_text(plab("Always")); line(nn ? "True for every other value" : "True for every value", false); }
-    else if(c_type(r) == C_LIST && !c_n(r)) { answer_text(plab("Never")); line("No value makes it so", false); }
+    if(all) { answer_p("Always"); line(nn ? "True for every other value" : "True for every value", false); }
+    else if(c_type(r) == C_LIST && !c_n(r)) { answer_p("Never"); line("No value makes it so", false); }
     else {
-        S->value(plab(""), r);
+        val_p("", r);
         fw(R0, r);
     }
     for(int i = 0; i < nn; i++) S->value("but ", c_rel(R_NE, c_sym(u), ne[i]));
@@ -982,7 +983,7 @@ static bool t_proof(A, uint8_t const *ch)
             return true;
         }
         line("None found among small numbers: it may be true", false);
-        answer_text(plab("None found"));
+        answer_p("None found");
         return true;
     }
     if(is <= IS_MULT) {
@@ -1221,8 +1222,7 @@ static bool circle_line(char const *s, cx const *C, cx r2, int fld)
     if(!ok) return false;
     if(c_type(e) != C_REL) e = c_rel(R_EQ, Y, e);
     e = cas_expand(c_sub(c_arg(e, 0), c_arg(e, 1)));
-    next_part();
-    head("The line: put it in the circle's equation");
+    part_head("The line: put it in the circle's equation");
     bool up = c_free_of(e, 24);
     int s0 = up ? S_X : 24, s1 = up ? 24 : S_X;     /* the letter put in, and the one left */
     if(cas_poly(e, s0, c, 2) != 1 || cas_error) return fail("Math ERROR", "Line: like y=2x+1 or x+3y=10", fld);
@@ -1338,7 +1338,7 @@ static bool t_factor(A)
     if(nl > n) {
         cx d = eq[0];
         if(n == 2) return fail("Math ERROR", "Too many letters for two factors", 0);
-        S->value(plab(""), c_rel(R_EQ, d, c_int(0)));
+        val_p("", c_rel(R_EQ, d, c_int(0)));
         return true;
     }
     if(nl) {
@@ -1382,8 +1382,7 @@ static bool t_factor(A)
     cx c[8];
     int dg = cas_poly(cas_expand(p), S_X, c, 7);
     if(cas_error || dg < 2) { cas_error = 0; return true; }
-    next_part();
-    head("Divide by the factor");
+    part_head("Divide by the factor");
     if(nl) fw("p(x) = " R0, p);
     cx X = c_sym(S_X), left = c_int(1);
     for(int i = 0; i < n && dg > 1; i++) {
@@ -1410,9 +1409,8 @@ static bool t_factor(A)
         else if(c_cmp(full, p)) fw(R0 " = " R1, p, full);
     }
     cx all = c_mul(left, full);
-    S->value(plab("p(x)="), all);
-    next_part();
-    head("Roots: p(x) = 0");
+    val_p("p(x)=", all);
+    part_head("Roots: p(x) = 0");
     double xs[8];
     cx vs[8];
     int nr = 0;
@@ -1428,7 +1426,7 @@ static bool t_factor(A)
     for(int i = 1; i < nr; i++) for(int j = i; j > 0 && xs[j] < xs[j - 1]; j--) { double q = xs[j]; xs[j] = xs[j - 1]; xs[j - 1] = q; cx w = vs[j]; vs[j] = vs[j - 1]; vs[j - 1] = w; }
     for(int i = 0; i < nr; i++) fw("x = " R0, vs[i]);
     if(nr == 1) line("Only one real root", false);
-    S->value(plab(nr > 1 ? "Roots " : "Only real root="), nr > 1 ? c_list(vs, nr) : vs[0]);
+    val_p(nr > 1 ? "Roots " : "Only real root=", nr > 1 ? c_list(vs, nr) : vs[0]);
     return !cas_error || fail("Math ERROR", NULL, -1);
 }
 
@@ -1559,8 +1557,7 @@ static bool t_vmove(A)
         ga = true;
     }
     if(gv && !gt && !ga) {                  /* two directions: 7357/2 Jun23 Q18b */
-        next_part();
-        head("Angle between the two velocities");
+        part_head("Angle between the two velocities");
         cx dt = sm(c_add(c_mul(u[0], v[0]), c_mul(u[1], v[1]))), l1 = ij_len(u), l2 = ij_len(v);
         double g = cas_eval(dt, NULL) / (cas_eval(l1, NULL) * cas_eval(l2, NULL)), th = acos(g > 1 ? 1 : g < -1 ? -1 : g) * 180 / DM_PI;
         if(!isfinite(th)) return fail("Math ERROR", "A velocity of 0 has no direction", V);
@@ -1618,7 +1615,7 @@ static bool t_polyint(A)
     if(!I || cas_error) return fail("Math ERROR", NULL, 0);
     if(!a[3][0]) {
         fw("Integral = " R0 " + c", I);
-        S->value(plab("Integral="), c_add(I, c_sym(S_C)));
+        val_p("Integral=", c_add(I, c_sym(S_C)));
         return true;
     }
     cx lo = parse(a[3], 3, &ok), hi = parse(a[4], 4, &ok);
@@ -1628,7 +1625,7 @@ static bool t_polyint(A)
     fw("At " R0 ": " R1 "; at " R2 ": " R3, hi, h, lo, l);
     fw(R0 " - (" R1 ") = " R2, h, l, v);
     if(cas_error) return fail("Math ERROR", NULL, -1);
-    S->value(plab("Integral="), v);
+    val_p("Integral=", v);
     return true;
 }
 /* First principles for sin kx, cos kx (in the specification with x\xe5\xde; 7357/2 Jun22 Q2) */
@@ -1645,13 +1642,12 @@ static bool chord_trig(cx f, cx x0, bool at)
     sy(sn ? "sin(%s+%s)=sin %s cos %s+cos %s sin %s" : "cos(%s+%s)=cos %s cos %s-sin %s sin %s", kx, kh, kx, kh, kx, kh);
     sy(sn ? "Gradient=(sin %s cos %s+cos %s sin %s-sin %s)" DIV "h" : "Gradient=(cos %s cos %s-sin %s sin %s-cos %s)" DIV "h", kx, kh, kx, kh, kx);
     sy(sn ? "=sin %s" MTM "(cos %s-1)" DIV "h+cos %s" MTM "sin %s" DIV "h" : "=cos %s" MTM "(cos %s-1)" DIV "h-sin %s" MTM "sin %s" DIV "h", kx, kh, kx, kh);
-    next_part();
-    head("As h\xe6\x9e" "0");
+    part_head("As h\xe6\x9e" "0");
     sy("(cos %s-1)" DIV "h\xe6\x9e" "0 and sin %s" DIV "h\xe6\x9e%s", kh, kh, ks[0] ? ks : "1");
     cx d = sm(cas_diff(f, S_X)), v = at ? sm(cas_subst(d, S_X, x0)) : d;
     if(cas_error) return fail("Math ERROR", NULL, 0);
     fw(at ? "So the gradient (the limit) is " R0 " = " R1 : "So dy/dx = " R0, at ? cas_subst_raw(d, S_X, x0) : d, v);
-    S->value(plab(at ? "Limit (gradient)=" : "dy/dx="), v);
+    val_p(at ? "Limit (gradient)=" : "dy/dx=", v);
     return true;
 }
 /* the size of a velocity or acceleration in t (7357/2 Jun22 Q17: 2e^t) */
@@ -1848,7 +1844,7 @@ static bool t_logs(A)
         cx r = n > 1 ? pow_each(R, n) : R;
         if(cas_error) return fail("Math ERROR", NULL, 0);
         fw(ln_, r);
-        S->value(plab(nm), r);
+        val_p(nm, r);
         return true;
     }
     cx z = cas_solve(c_rel(R_EQ, P, c_int(0)), s);
@@ -1951,7 +1947,7 @@ static int par_letter(cx *u, cx *v, int d, char const *nu, char const *nv)
             if(!c_is(sm(cas_expand(c_sub(uj, c_mul(k, vj)))), 0)) { fw("but then " R0 " " NE " " R1 " \xa9 " R2, uj, k, vj); return par_never(L); }
         }
         snprintf(nm, sizeof nm, "%s=", lname(L));
-        S->value(plab(nm), z);
+        val_p(nm, z);
         for(int j = 0; j < d; j++) { u[j] = sm(cas_subst(u[j], L, z)); v[j] = sm(cas_subst(v[j], L, z)); }
         return L;
     }
@@ -2071,22 +2067,20 @@ static bool t_trans(A)
         head("Where the point goes");
         fw("bx+c = " R0 ", so x = " R1, p[0], nx[0]);
         fw("y = " R0 " \xa9 " R1 " + " R2 " = " R3, v[0], p[1], v[3], nx[1]);
-        S->value(plab("Point "), c_list(nx, 2));
+        val_p("Point ", c_list(nx, 2));
     }
     if(a[F][0]) {
         cx f = parse(a[F], F, &ok);
         if(!ok) return false;
-        next_part();
-        head("The new equation: bx+c for each x");
+        part_head("The new equation: bx+c for each x");
         cx g = c_add(c_mul(v[0], cas_subst_raw(f, S_X, c_add(c_mul(v[1], c_sym(S_X)), v[2]))), v[3]), h = sm(g);
         fw("y = " R0, g);
         if(cas_error) return fail("Math ERROR", NULL, F);
-        S->value(plab("y="), h);
+        val_p("y=", h);
         /* a power of x: a stretch in y is one in x too (7357/2 Jun22 Q8b: are both correct?) */
         double f1 = ev_at(f, S_X, 1, -1, 0), f2 = ev_at(f, S_X, 2, -1, 0), f3 = ev_at(f, S_X, 3, -1, 0), e = f2 / f1 > 0 ? log2(f2 / f1) : 0;
         if(n == 1 && k > 0 && k != 1 && isfinite(f1) && isfinite(f3) && fabs(e) > 0.1 && fabs(f3 - f1 * pow(3, e)) < 1e-9 * fabs(f3)) {
-            next_part();
-            head("In the x-direction instead");
+            part_head("In the x-direction instead");
             cx kx = sm(c_pow(v[0], c_neg(c_div(c_int(1), nicen(e)))));
             if(kx && !cas_error) {
                 line("The curve is a power of x, so one stretch does it either way:", false);
@@ -2134,8 +2128,7 @@ static bool t_intgiven(A)
     ans_num("Integral=", r, "");
     if(a[K][0] || a[C0][0]) {
         double s = v[K] * r + v[C0] * (v[FB] - v[FA]);
-        next_part();
-        head("Of kf(x)+c: k" MTM "integral + c" MTM "(width)");
+        part_head("Of kf(x)+c: k" MTM "integral + c" MTM "(width)");
         sy("%J" MTM "%B+%B" MTM "(%J-%B)=%J", v[K], r, v[C0], v[FB], v[FA], s);
         ans_num("Integral=", s, "");
     }
@@ -2319,8 +2312,7 @@ static void stat_cot(cx f)
         q = whole && G ? c_div(cas_expand(c_div(t, c_int(G))), cas_expand(c_div(b, c_int(G)))) : c_div(t, b);
     }
     if(!q || cas_error) { cas_error = 0; return; }
-    next_part();
-    head("Points of inflection: d" SQ "y/dx" SQ "=0");
+    part_head("Points of inflection: d" SQ "y/dx" SQ "=0");
     fw("d" SQ "y/dx" SQ " = " R0 " + " R1, c_mul(k[1], g[1]), c_mul(k[0], g[0]));
     fw("= 0, so " R0 " = " R1, c_mul(k[1], g[1]), sm(c_neg(c_mul(k[0], g[0]))));
     fw("Divide by sin(" R0 ") and " R1 ":", u, k[1]);
@@ -2344,9 +2336,8 @@ static bool stat_letters(cx f)
     if(cas_error) { cas_error = 0; return false; }
     head("Differentiate");
     fw("dy/dx = " R0, d);
-    S->value(plab("dy/dx="), d);
-    next_part();
-    head("Stationary points: dy/dx=0");
+    val_p("dy/dx=", d);
+    part_head("Stationary points: dy/dx=0");
     cx w = cas_factor(d);
     if(!w || cas_error) { cas_error = 0; w = d; }
     fw(R0 " = 0", w);
@@ -2359,8 +2350,7 @@ static bool stat_letters(cx f)
         if(c_is(x[i], 0)) line("x=0 is the y-axis: the curve crosses it there", false);
         S->value(i ? "" : plab("Point "), c_list((cx[]){ x[i], y[i] }, 2));
     }
-    next_part();
-    head("Nature: d" SQ "y/dx" SQ);
+    part_head("Nature: d" SQ "y/dx" SQ);
     fw("d" SQ "y/dx" SQ " = " R0, d2);
     for(int i = 0; i < m; i++) {
         cx v = sm(cas_expand(cas_subst(d2, S_X, x[i])));
@@ -2378,8 +2368,7 @@ static bool stat_letters(cx f)
         if(u >= 0 && !cas_error) {
             int hi = cas_eval(y[0], sv) > cas_eval(y[1], sv) ? 0 : 1;
             cx a = sm(c_neg(cas_subst(y[hi], u, c_int(0)))), b = sm(c_neg(cas_subst(y[1 - hi], u, c_int(0))));
-            next_part();
-            head("Three different real roots");
+            part_head("Three different real roots");
             line("The maximum is above the x-axis, the minimum below it:", false);
             fw(R0 " > 0 and " R1 " < 0", y[hi], y[1 - hi]);
             char t[40];
@@ -2454,7 +2443,7 @@ static bool t_statpts(A)
         snprintf(t, sizeof t, "%s = " R0, lname(L[i]));
         fw(t, val[i]);
         snprintf(t, sizeof t, "%s=", lname(L[i]));
-        S->value(plab(t), val[i]);
+        val_p(t, val[i]);
         f = cas_subst(f, L[i], val[i]);
     }
     next_part();
@@ -2506,7 +2495,7 @@ static bool t_terms(A, bool geo)
         cx d = eq ? cas_simplify(geo ? c_div(t[1], t[0]) : c_sub(t[1], t[0])) : 0;
         if(d && !cas_error) {
             if(geo) fw("Common ratio r = " FRA(R0, R1) " = " R2, t[1], t[0], d); else fw("Common difference d = (" R0 ") - (" R1 ") = " R2, t[1], t[0], d);
-            S->value(plab(geo ? "r=" : "d="), d);
+            val_p(geo ? "r=" : "d=", d);
         }
         cas_error = 0;
         return true;
@@ -2557,7 +2546,7 @@ static bool t_terms(A, bool geo)
         fw(h, v[i]);
         fw("Terms: " R0 ", " R1 ", " R2, u[0], u[1], u[2]);
         fw(geo ? "Common ratio r = " R0 : "Common difference d = " R0, d);
-        S->value(plab(geo ? "r=" : "d="), d);
+        val_p(geo ? "r=" : "d=", d);
         if(geo && fabs(dv) < 1 && dv != 0) {
             cx S1_ = sm(c_div(u[0], c_sub(c_int(1), d)));
             if(S1_ && !cas_error) { fw("|r|<1. Sum to infinity = " FRA("a", "1-r") " = " R0, S1_); S->value("Sum to infinity=", S1_); }
