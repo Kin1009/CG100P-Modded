@@ -122,4 +122,4 @@ history, which stops at 30.
 - The Start-up Animation asked for its work area after its picture buffers had taken the free memory, and only just fitted: the 65 bytes of
   row 14 were enough for it not to play at all (found by v200animtest in the full run, before it reached main). It now asks first.
 - Speed (costtest.py): the same as main, 0.015% more over all 579 keys, no key more than 1.4%.
-- With main's binomial work merged in, CGOS.g3a is 3,328,212 bytes (limit 3,563,520), 0 errors.
+- With main's newest merge in (the sciences and Edexcel's forms), CGOS.g3a is 3,610,596 bytes (limit 3,563,520), 0 errors.
