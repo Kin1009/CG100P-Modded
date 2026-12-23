@@ -77,14 +77,14 @@ Also new: the ordinary simulator now stops when a text is added to past its end,
 | Ground | How | Findings left |
 |---|---|---|
 | Every app on HOME, its tabs, menus, TOOLS, forms, pop-ups, settings, Prob Sim's activities | About 150 suites on the memory-checked build; their 46,377 key lists cut to 1,285 that reach the same code: the tour | 0 |
-| Random keys | About 31,000 runs, 86,000 places in the code | 0 |
-| Maths commands and Solve a Question (all types), contents changed: huge, tiny, wrong type, empty, cut off, very long | About 41,000 runs, mostly of 20 lines each; the last 13,700 clean | 0 |
-| Themes (0 to 59 by number, Full Screen on and off) | The tour, one theme a route | 0 |
+| Random keys | About 52,000 runs, 88,000 places in the code | 0 |
+| Maths commands and Solve a Question (all types), contents changed: huge, tiny, wrong type, empty, cut off, very long | About 43,000 runs, mostly of 20 lines each; the last 13,700 clean but for the two long ones under "What this cannot show" | 0 |
+| Every theme, Full Screen on and off | The tour, one theme a route | 0 |
 | Languages: French, Spanish, Portuguese, Italian, Dutch | The tour, one language a route | 0 |
 | HOME, AC, BACK, SHIFT AC and ON, and automatic off, pressed near the end of each route, then on with it | The tour. This found the surds | 0 |
 | Storage: every read, write or call failing; no storage at all | The tour, twice | 0 |
 | Settings and variables saved by older versions | The tour | 0 |
-| Damaged save files | Changed bytes, cut, erased: about 15 minutes in four hunts | 0 |
+| Damaged save files | Changed bytes, cut, erased: about 13 minutes in three hunts, 4,300 runs in the last | 0 |
 | Damaged pictures, notes, tables, lists in My files | 11,000 files | 0 |
 | Too little memory | The tour with less memory than each route needs, 7,710 runs | see below |
 | Power-off and start animations, menu animations, + on and off | In the tour and the random keys; all six power-off effects also in the suite | 0 |
