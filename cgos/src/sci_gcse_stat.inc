@@ -963,7 +963,7 @@ static bool pairs(void)
 
 //--- Averages and the range ----------------------------------------------------------------------------------------
 
-static sci_grid_t const avg_g = { SCI_ROWS, 2, { "Value", "Frequency" }, "nx", .down = 1 };
+static sci_grid_t const avg_g = { SCI_ROWS, 2, { "Value", "Frequency" }, "ny", .down = 1 };
 static sci_field_t const avg_f[] = {
     { 'M', "Mean, if given", NULL, NULL, 0, .ph = "(find it)" },
     { 'N', "Values missing", NULL, NULL, SF_POS | SF_WHOLE, .ph = "(1)", .say = "Values missing: %s, all the same" },
@@ -1130,6 +1130,11 @@ static bool combined(void)
     for(int r = 0; r < used; r++) for(int c = 0; c < 3; c += 2) if(g[3][c] < g[r][c] - 1e-9 && !c) return sci_fail("Together", "has fewer than one of the groups");
     double s0 = 0, s2 = 0;
     for(int r = 0; r < used; r++) { s0 += g[r][0]; s2 += g[r][2]; }
+    for(int r = 0; r < 4; r++) if((r == 3 || r < used) && fabs(g[r][0] * g[r][1] - g[r][2]) > 0.05 * g[r][0] + 1e-6) {        /* (a mean may be rounded) */
+        char t[60];
+        snprintf(t, sizeof t, "%s: how many" S_X "mean is not the total", nm[r]);
+        return sci_fail("These don't go together", t);
+    }
     if(fabs(s0 - g[3][0]) > 1e-6 || fabs(s2 - g[3][2]) > 1e-6 * (fabs(s2) + 1)) return sci_fail("These don't go together", "Together is not the groups added");
     static uint8_t const order[] = { 1, 2, 0 };         /* the means first: what is asked for */
     for(int k = 0; k < 3; k++) for(int i = 0; i < 4; i++) {
@@ -1617,6 +1622,7 @@ static bool pie(void)
     }
     if(!n) return sci_fail("Not enough values", "Fill in the numbers or the angles");
     double T = sci_v('T'), D = sci_v('D');
+    if(!isnan(T) && !isnan(D)) return sci_fail("Too much typed", "The total, or row 1 minus row 2");
     bool rest = false;
     if(sa > 360 + 1e-6) return sci_fail("Angle", "They add up to more than 360 \x9c");
     if(!oa && sa < 360 - 1e-6) {
@@ -1653,6 +1659,10 @@ static bool pie(void)
     if(!k) return sci_fail("Number", "They are all 0");
     double all = k * 360;
     if(!rest && oa && on == 0 && sn < all - 1e-6 && !isnan(T)) { num[n] = all - sn; ang[n] = NAN; rest = true; sci_line("The rest: %s-%s=%s", st_n(all), st_n(sn), st_n(num[n])); n++; }
+    double round_ = 0;
+    for(int i = 0; i < n; i++) round_ += isnan(ang[i]) ? num[i] / k : ang[i];
+    if(round_ > 361) return sci_fail("These don't go together", isnan(T) ? "The angles add up to more than 360\x9c" : "The rows are more than the total");
+    if(round_ < 359) sci_check("The angles add up to %s \x9c, not 360", st_n(round_));
     for(int i = 0; i < n; i++) {
         char nm[24], u[34];
         double a = isnan(ang[i]) ? num[i] / k : ang[i], m = isnan(num[i]) ? ang[i] * k : num[i];

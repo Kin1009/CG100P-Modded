@@ -607,6 +607,18 @@ static int al_solve(cx L, cx R, int s, int how)
     }
     int n = cas_poly(P, s, c, 12);
     if(n < 0) {                             /* a root, or the letter as a power: by its values */
+        static double const at[] = { 0.37, 1.71, 2.9, 5.3, 11.7, -0.61, -3.3 };
+        int same = 0, seen = 0;
+        for(int i = 0; i < 7; i++) {
+            double a = al_at(L0, s, at[i]), b = al_at(R0, s, at[i]);
+            if(!isfinite(a) || !isfinite(b)) continue;
+            seen++;
+            same += fabs(a - b) <= 1e-9 * (1 + fabs(a));
+        }
+        if(seen > 2 && same == seen) {
+            sci_line("Simplified, both sides are the same: true for every %s where they have a value", x);
+            return 2;
+        }
         cx r = cas_solve_numeric(c_rel(R_EQ, L0, R0), s);
         if(!r || cas_error) { cas_error = CAS_OK; sci_fail("Can't solve this one", "Change the Subject may rearrange it"); return -1; }
         for(int i = 0; i < c_n(r); i++) al_root(c_type(c_arg(r, i)) == C_REL ? c_arg(c_arg(r, i), 1) : c_arg(r, i));
@@ -852,6 +864,48 @@ static bool al_shown(cx r, char sym)
 static bool al_need(char sym, char const *what) { return *sci_alg(sym) || sci_fail("Not enough values", what); }
 
 static sci_field_t const exp_f[] = { F_ALG('E', "Expression", NULL), AL_SHOW };
+/* (16x^8y^4)^(1/2): each part to the power (letters are positive here) */
+static void al_frac(cx t, cx *n, cx *d);
+static cx al_each(cx a)
+{
+    int64_t p, q, u, v;
+    if(c_type(a) == C_POW && c_rational(c_arg(a, 1), &p, &q) && q > 1 && (c_type(c_arg(a, 0)) == C_MUL || c_type(c_arg(a, 0)) == C_POW) && cas_has_letter(a)) {
+        cx b = c_arg(a, 0), r = ci(1);
+        for(int i = 0; i < (c_type(b) == C_MUL ? c_n(b) : 1); i++) {
+            cx f = c_type(b) == C_MUL ? c_arg(b, i) : b;
+            if(c_rational(f, &u, &v) && u < 0) return a;
+            r = c_mul(r, c_type(f) == C_POW && c_rational(c_arg(f, 1), &u, &v) ? c_pow(c_arg(f, 0), c_rat(u * p, v * q)) : c_pow(f, c_arg(a, 1)));
+        }
+        return r;
+    }
+    if(c_type(a) != C_MUL && c_type(a) != C_ADD) return a;
+    cx r = al_each(c_arg(a, 0));
+    for(int i = 1; i < c_n(a); i++) r = c_type(a) == C_MUL ? c_mul(r, al_each(c_arg(a, i))) : c_add(r, al_each(c_arg(a, i)));
+    return r;
+}
+/* a root in a bottom of numbers: times the same with its sign turned */
+static cx al_rational(cx e)
+{
+    cx a, b;
+    if(cas_has_letter(e)) return 0;
+    al_frac(e, &a, &b);
+    b = cas_expand(b);
+    int64_t p, q;
+    if(c_type(e) == C_ADD && c_rational(b, &p, &q) && c_cmp(cas_expand(c_div(a, b)), cas_expand(e))) {     /* 1/(2+root 3)+1/(2-root 3) */
+        al_ln("Common denominator: \1%t\2%t\2", cas_expand(a), b);
+        return cas_expand(c_div(a, b));
+    }
+    if(c_type(b) != C_ADD || c_n(b) != 2) return 0;
+    cx o = c_arg(b, 0), s = c_arg(b, 1);
+    if(c_rational(s, &p, &q)) { cx t = o; o = s; s = t; }
+    if(!c_rational(o, &p, &q) && al_val(o) * al_val(o) < al_val(s) * al_val(s)) { cx t = o; o = s; s = t; }        /* a bottom over 0 */
+    cx z = c_sub(o, s), up = x_mul(a, z), dn = x_mul(b, z);
+    if(!c_rational(dn, &p, &q)) return 0;
+    al_ln("Multiply top and bottom by %t:", z);
+    al_ln("=\1%b(%t)\2(%t)(%t)\2", a, z, b, z);
+    al_ln("=\1%t\2%t\2", up, dn);
+    return cas_expand(c_div(up, dn));
+}
 static bool expand_calc(void)
 {
     if(!al_start() || !al_need('E', "Type the expression")) return false;
@@ -861,6 +915,9 @@ static bool expand_calc(void)
     al_ln("%h", sci_alg('E'));
     cx r = al_expand(sci_alg('E'));
     if(!r) return sci_fail("Can't expand this", "Try Algebraic Fractions");
+    cx z = al_rational(e);
+    if(!z && c_cmp(z = al_each(r), r)) al_ln("Each part to the power: %t", z);
+    r = z;
     al_text("Expanded", tx(r));
     return al_shown(r, 'Q');
 }
@@ -1016,6 +1073,8 @@ static bool frac_calc(void)
     if(!e) return false;
     if(c_type(e) == C_REL) return sci_fail("That is an equation", "Use Solve an Equation");
     al_ln("%h", cd);
+    cx sd = al_rational(e);
+    if(sd) { al_text("One fraction", txj(sd)); return al_shown(sd, 'Q'); }
     char was[220] = "";
     cx one = cas_together(e), n, d;
     al_frac(one, &n, &d);
@@ -1919,6 +1978,19 @@ static bool cd_inv(char const **p)          /* the -1 of an inverse */
     if((uint8_t)*q == 0xe5 && (uint8_t)q[1] == 0xcc && (uint8_t)q[2] == 0xe5 && (uint8_t)q[3] == 0xc1) { *p = q + 4; return true; }
     return false;
 }
+/* a cube root as it can be read again: (...)^(1/3); in: 140 */
+static void fn_read(char *in, char const *t)
+{
+    int n = 0, cube[8], d = 0;
+    for(char const *p = t; *p && n < 125; p++) {
+        if((uint8_t)*p == 0xe5 && (uint8_t)p[1] > 0xc2 && (uint8_t)p[1] < 0xca && p[2] == 3) { if(d < 8) cube[d++] = (uint8_t)p[1] - 0xc0; in[n++] = '('; p += 2; continue; }
+        if(*p == 3 || *p == 4) { if(d < 8) cube[d++] = 0; }
+        else if(*p == 1) { if(d < 7) { cube[d++] = 0; cube[d++] = 0; } }
+        else if(*p == 2 && d && cube[--d]) { n += snprintf(in + n, 14, ")\4\1""1\2%d\2\2", cube[d]); continue; }
+        in[n++] = *p;
+    }
+    in[n] = 0;
+}
 static bool fn_invert(int i)                /* its lines, and fn_inv */
 {
     static char keep[4][120], in[4][140];
@@ -1931,16 +2003,7 @@ static bool fn_invert(int i)                /* its lines, and fn_inv */
     if(al_has_sym(r, AL_PM)) { sci_check("The inverse takes the + root"); r = cas_subst(r, AL_PM, ci(1)); }
     if(cas_has_letter(r)) r = cas_subst(r, 'Y' - 'A', c_sym(AL_X));
     snprintf(keep[i], sizeof keep[0], "%s", txj(r));
-    /* a cube root as it can be read again: (...)^(1/3) */
-    int n = 0, cube[8], d = 0;
-    for(char const *p = keep[i]; *p && n < 125; p++) {
-        if((uint8_t)*p == 0xe5 && (uint8_t)p[1] > 0xc2 && (uint8_t)p[1] < 0xca && p[2] == 3) { if(d < 8) cube[d++] = (uint8_t)p[1] - 0xc0; in[i][n++] = '('; p += 2; continue; }
-        if(*p == 3 || *p == 4) { if(d < 8) cube[d++] = 0; }
-        else if(*p == 1) { if(d < 7) { cube[d++] = 0; cube[d++] = 0; } }
-        else if(*p == 2 && d && cube[--d]) { n += snprintf(in[i] + n, 14, ")\4\1""1\2%d\2\2", cube[d]); continue; }
-        in[i][n++] = *p;
-    }
-    in[i][n] = 0;
+    fn_read(in[i], keep[i]);
     fn_inv[i] = in[i];
     al_main = AL_X;
     sci_line(strlen(fn_nm[i]) > 1 ? "x for y: (%s)" S_1 "(x)=%s" : "x for y: %s" S_1 "(x)=%s", fn_nm[i], keep[i]);
@@ -2030,8 +2093,18 @@ static bool fn_open(char const *p, char *out, int size, int deep)
                 if(!v) return sci_fail("No value there", "It would divide by 0, or root a negative");
                 v = cas_simplify(v);
                 if(!cas_has_letter(v) && !isfinite(al_val(v))) return sci_fail("No value there", "It would divide by 0, or root a negative");
+                if(inv[i] && !cas_has_letter(v)) {      /* f(x) may never be that: a root is not negative */
+                    double w2 = al_val(a), w1 = al_at(al_parse(fn_cd[c]), AL_X, al_val(v));
+                    if(!(fabs(w1 - w2) <= 1e-6 * (1 + fabs(w2)))) {
+                        char vt[60];
+                        cas_error = CAS_OK;
+                        snprintf(vt, sizeof vt, "%s(x) is never %s", fn_nm[c], sci_n(w2, -6));
+                        return sci_fail("No value there", vt);
+                    }
+                }
                 al_ln("%s=%s=%t", nm, z, v);
-                snprintf(arg, sizeof arg, "%s", tx(v));
+                fn_read(arg, tx(v));
+                a = v;
             }
             else {
                 if(nc > 1 && i < nc - 1) sci_line("%s first, then put it into %c: %s", inv[i + 1] ? "The inverse" : ch[i + 1] == 0 ? "f(x)" : ch[i + 1] == 1 ? "g(x)" : "h(x)", "fgh"[c], z);
@@ -2051,6 +2124,7 @@ static sci_field_t const fn_f[] = {
     F_ALG('f', "f(x)=", NULL), F_ALG('g', "g(x)=", "(if there is one)"), F_ALG('h', "h(x)=", "(if there is one)"),
     F_ALG('W', "Work out", "(as printed: fg(6), f(x)=g(x))"), AL_SHOW,
 };
+static bool al_same_eq(cx L, cx R, char const *name);
 static bool fn_calc(void)
 {
     char out[220];
@@ -2066,7 +2140,8 @@ static bool fn_calc(void)
     if(c && !*lone) { snprintf(whole, sizeof whole, "%s(x)", cd); cd = whole; }
     if(!fn_ready() || !fn_open(cd, out, sizeof out, 0)) return false;
     if(fn_left(out)) return sci_fail("f, g and h are functions", "Type them as fg(x) or f(x)g(x)");
-    char *nm = (char *)al_sh(cd);
+    static char nm[120];
+    snprintf(nm, sizeof nm, "%s", al_sh(cd));
     for(char *p; (p = strstr(nm, "\4-1\2")); ) memcpy(p, S_1, 4);
     cx r = al_parse(out);
     if(!r) return al_cant("Work out");
@@ -2077,12 +2152,13 @@ static bool fn_calc(void)
         al_ln("%s: %h", nm, out);
         int s = al_one(r);
         if(s < 0) return false;
+        if(!al_same_eq(cas_expand(c_arg(r, 0)), cas_expand(c_arg(r, 1)), "Show that it is")) return false;
         int k = al_solve(c_arg(r, 0), c_arg(r, 1), s, HOW_AUTO);
         return k == 1 ? al_roots(s, false) : al_none(k, s);
     }
     bool lets = false;
     for(char const *p = out; *p; p = cd_next(p)) lets |= cd_let(p);
-    if(!lets) { char const *z = tx(cas_simplify(r)); if(strcmp(z, out)) al_ln("%s=%h=%s", nm, out, z); al_ans(name, cas_simplify(r)); return true; }
+    if(!lets) { char const *z = tx(cas_simplify(r)); if(strcmp(z, out)) al_ln("%s=%h=%s", nm, out, z); al_ans(name, cas_simplify(r)); return al_shown(r, 'Q'); }
     cx d = al_lcd(r, ci(1));
     if(strcmp(out, tx(r)) || fn_nested) al_ln("%s=%h", nm, out);
     cx z;
@@ -2125,6 +2201,7 @@ static bool nth_calc(void)
         int l[6];
         if(al_lets(given, l) != 1) return sci_fail("Or its nth term", "needs one letter, n");
         rule = cas_subst(given, l[0], n);
+        for(int i = 0; i < k; i++) if(!al_zero(c_sub(t[i], cas_subst(rule, AL_N, c_int(i + 1))))) return sci_fail("The terms and the nth term", "do not agree: clear one of them");
         al_ln("nth term=%h", sci_alg('R'));
         cx v[5];
         for(int i = 0; i < 5; i++) v[i] = cas_simplify(cas_subst(rule, AL_N, c_int(i + 1)));
@@ -2141,6 +2218,16 @@ static bool nth_calc(void)
         fib = k > 3;
         for(int i = 2; i < k && fib; i++) fib = !c_cmp(t[i], c_add(t[i - 1], t[i - 2]));
         sci_line("%s", al_commas(t, k));
+        bool powers = true;
+        cx ratio = 0;
+        for(int i = 0; i < k; i++) powers &= !c_cmp(t[i], c_int((i + 1) * (i + 1) * (i + 1)));
+        int64_t tp[9], tq[9];
+        bool even = !all_same(d[0], k - 1) && !geo;         /* 1/2, 2/3, 3/4: the tops and the bottoms */
+        for(int i = 0; i < k && even; i++) even = c_rational(t[i], &tp[i], &tq[i]) && (i < 2 || (tp[i] - tp[i - 1] == tp[1] - tp[0] && tq[i] - tq[i - 1] == tq[1] - tq[0]));
+        if(even && tq[1] != tq[0]) {
+            ratio = c_div(c_add(c_mul(c_int(tp[1] - tp[0]), n), c_int(2 * tp[0] - tp[1])), c_add(c_mul(c_int(tq[1] - tq[0]), n), c_int(2 * tq[0] - tq[1])));
+            for(int i = 0; i < k; i++) { d[1][i] = c_int(tp[i]); d[2][i] = c_int(tq[i]); }
+        }
         if(all_same(d[0], k - 1)) {
             kind = "linear (arithmetic)";
             rule = c_add(c_mul(d[0][0], n), c_sub(t[0], d[0][0]));
@@ -2151,6 +2238,14 @@ static bool nth_calc(void)
             kind = "geometric";
             a = t[0]; r = c_div(t[1], t[0]);
             al_ln("Each term is the one before " S_X "%b: %t\xb9%b=%t", r, t[1], t[0], r);
+        }
+        else if(powers) { kind = "cube numbers"; rule = c_powi(n, 3); al_ln("1\4""3\2, 2\4""3\2, 3\4""3\2 ..."); }
+        else if(ratio) {
+            kind = "fractions";
+            sci_line("The tops: %s", al_commas(d[1], k));
+            sci_line("The bottoms: %s", al_commas(d[2], k));
+            sci_line("Each goes up by the same: find its nth term");
+            rule = ratio;
         }
         else if(k > 3 && all_same(d[1], k - 2)) {
             kind = "quadratic";
@@ -2408,6 +2503,7 @@ static bool it_calc(void)
     bool stop = false;
     xs[0] = al_val(s);
     while(m < top) { xs[m] = al_at(rule, pv, xs[m - 1]); if(!isfinite(xs[m]) || fabs(xs[m]) > 1e12) { stop = true; break; } m++; }
+    for(int i = nu; i < 2; i++) if(g[i] && i + 1 < m && fabs(xs[i + 1] - al_val(g[i])) > 0.01 * (1 + fabs(xs[i + 1]))) return sci_fail(i ? "3rd value" : "2nd value", "The rule does not give that one");
     if(want && stop) return sci_fail("It has no next value", "A root of a negative, a division by 0, or too big");
     /* where they settle: from there on all of them round to the same (two alike in a row are not enough: 5.192, 5.192, 5.193) */
     bool set = !want && !stop && fabs(xs[m - 1] - xs[m - 2]) < 1e-9 * (1 + fabs(xs[m - 1]));
@@ -2615,12 +2711,14 @@ static bool shape_calc(void)
     if(!al_start() || !al_need('P', "Type the 1st shape's lengths")) return false;
     int ka = sci_opt('A'), kb = sci_opt('B') - 1, how = kb >= 0 ? sci_opt('K') : 1, nl = 0;
     cx len[12], a, b = 0, val = al_in('V', "Value"), L, R;
+    if(kb < 0 && *sci_alg('R')) return sci_fail("2nd shape", "Choose what it is");
     static char const *const nm[] = { "Area", "Area", "Area", "Perimeter", "Perimeter", "Volume", "" };
     if(al_bad) return false;
     if(val && c_type(val) == C_REL) return sci_fail("Value", "Only the number, no = sign");
     if(ka == 6) {                           /* Pythagoras */
         cx v[4];
         char const *t[4];
+        if(val) return sci_fail("Not used: Value", "Type all three lengths");
         if(kb >= 0) return sci_fail("Right angle", "One triangle at a time: 2nd shape (none)");
         int n = al_list('P', "Its lengths", v, t, 4);
         if(al_bad) return false;
@@ -2643,7 +2741,7 @@ static bool shape_calc(void)
             if(b) al_ln("Total: %t", r);
             al_text(b ? "Total" : nm[ka], tx(r));
             cx q = al_in('Q', "Show the equation");
-            if(q) return sci_fail("Value", "The number the question gives");
+            if(q || (!al_bad && *sci_alg('W'))) return sci_fail("Value", "The number the question gives");
             return !al_bad;
         }
         L = a; R = how ? val : b;
@@ -2709,6 +2807,7 @@ static bool total_calc(void)
         char const *z = tx(L);
         sci_line(how == 4 ? "Multiplied: %s=%s" : "Total: %s=%s", l, z);
         if(!val) {
+            if(*sci_alg('W')) return sci_fail("Value", "The number the question gives");
             if(how == 1) { cx m = cas_expand(c_div(L, c_int(n))); al_ln("Mean=\1%s\2%i\2=%t", z, n, m); al_text("Mean", tx(m)); return true; }
             al_text(how == 4 ? "Multiplied" : "Total", z);
             cx q = al_in('Q', "Show the equation");
@@ -3056,11 +3155,12 @@ static bool line_calc(void)
         al_ln("Gradient=\1change in y\2change in x\2=\1%t\2%t\2=%t", st[1], st[0], g);
     }
     if(g && cas_has_letter(g)) return sci_fail("Or its gradient", "must be a number");
-    bool eq = *sci_alg('E');
+    bool eq = *sci_alg('E'), through = false;       /* the point typed at "It goes through", with a gradient */
     if(eq && g) return sci_fail("Too much typed", "The equation, or the gradient and a point");
     if(eq && n == 2) return sci_fail("Too much typed", "The equation, or two points");
     if(eq) { if(!ln_eq('E', "Its equation", n ? p[0] : NULL, &l)) return false; }
     else if(g) {
+        if(!n && !k && !ns) { n = al_points('P', "It goes through", p, 1); through = n > 0; if(n < 0) return false; }
         if(n != 1 || !al_num2(p[0])) { if(n || (!k && !ns) || k == 3) return sci_fail("Points on it", "One point, with numbers"); l.m = g; }
         else ln_through(&l, g, p[0], NULL);
     }
@@ -3097,7 +3197,7 @@ static bool line_calc(void)
     }
     int nq = al_points('P', "It goes through", q, 1);
     if(nq < 0) return false;
-    if(nq && !k) return sci_fail("2nd line", "Choose parallel or at right angles");
+    if(nq && !k && !through) return sci_fail("2nd line", "Choose parallel or at right angles");
     if(k == 1 || k == 2) {
         if(!nq) return sci_fail("It goes through", "A point on the 2nd line");
         if(!al_num2(q[0])) return sci_fail("It goes through", "Numbers only");
@@ -3305,6 +3405,7 @@ static bool quad_calc(void)
         if(nr > 1) sci_ans_text("Roots", sci_flat(al_say("x=%t and x=%t", rt[0], r2))); else al_ans("Root", rt[0]);
         sci_line("The roots are where the graph crosses the x-axis");
         al_ln("The turning point is halfway between: x=\1%t+%b\2""2\2=%t", rt[0], r2, h);
+        if(!cy && *sci_alg('S')) return sci_fail("Not enough values", "Type where it crosses the y-axis too");
         if(!cy) { al_ans("Turning point, x", h); return true; }
         cx k = c_mul(rt[0], r2);
         if(cas_has_letter(cy)) return sci_fail("It crosses the y-axis at", "A number");

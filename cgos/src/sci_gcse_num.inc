@@ -272,7 +272,7 @@ static bool growth(void)
 {
     nrow_t w[6];
     int n = 0, open = -1, find = sci_opt('F');
-    bool ones = false;
+    bool ones = false, last = false;
     for(int r = 0; r < 6; r++) {
         if(!sci_cell(r, 1)[0] && !sci_cell(r, 2)[0] && !sci_cell(r, 3)[0]) continue;
         nrow_t *q = &w[n];
@@ -280,7 +280,8 @@ static bool growth(void)
         q->r = sci_num(r, 1);
         q->n = isnan(sci_num(r, 2)) ? 1 : sci_num(r, 2);
         q->add = isnan(sci_num(r, 3)) ? 0 : sci_num(r, 3);
-        if(isnan(sci_num(r, 2)) && find != 3) ones = true;
+        last = !isnan(sci_num(r, 2));
+        if(!last && find != 3) ones = true;
         if(isnan(q->r)) {
             if(find != 2) return sci_fail("by %", "Fill in the percentage of each row");
             if(open >= 0) return sci_fail("Too many unknowns", "Leave one percentage empty");
@@ -288,12 +289,16 @@ static bool growth(void)
         }
         if(q->r < 0) { q->r = -q->r; q->down = !q->down; }
         if(q->n < 1 || q->n != floor(q->n) || q->n > 1000) return sci_fail("Years", "must be 1, 2, 3 ...");
+        if(sci_opt('U') == 2 && !isnan(q->r)) {         /* every row's a multiplier */
+            if(q->r > 10) return sci_fail("by %", "You chose multipliers: 1.2 for 20 % more");
+            if(q->down && q->r > 1) return sci_fail("A decrease", "has a multiplier less than 1");
+            q->down = q->r < 1;
+            q->r = fabs(q->r - 1) * 100;
+        }
         if(q->down && q->r >= 100) return sci_fail("by %", "A decrease must be less than 100 %");
         q->m = q->down ? 1 - q->r / 100 : 1 + q->r / 100;
         if(q->r > .5 && q->r < 2 && q->r != 1) {        /* 1.13: 1.13 %, or 13 % more? */
-            int u = sci_opt('U');
-            if(!u) return sci_fail("Is it a % or a multiplier?", "Choose at: A rate like 1.13 is");
-            if(u == 2) { q->m = q->r; q->down = q->m < 1; q->r = fabs(q->m - 1) * 100; }
+            if(!sci_opt('U')) return sci_fail("Is it a % or a multiplier?", "Choose at: A rate like 1.13 is");
         }
         n++;
     }
@@ -391,6 +396,7 @@ static bool growth(void)
     int year = 0;
     for(int i = 0; i < n - 1; i++) { v = grow_end(&w[i], 1, v, -1, 0); year += (int)w[i].n; }
     nrow_t const *q = &w[n - 1];
+    if(last) sci_check("Not used: the years in the last row");
     bool up = E > v;
     if((up && v >= E) || (!up && v <= E)) return sci_fail("Check the values:", "It is there at the start");
     char text[8][64];
@@ -895,6 +901,12 @@ static bool priced(void)
             }
         }
     }
+    double lot = NAN;                       /* a ratio typed beside every number must be theirs */
+    for(int i = 0; i < n; i++) {
+        if(isnan(r[i]) || isnan(q[i])) continue;
+        if(isnan(lot)) lot = q[i] / r[i];
+        else if(fabs(q[i] - r[i] * lot) > 0.005 * q[i]) return sci_fail("The values don't agree", "The numbers are not in that ratio");
+    }
     double sq = 0, st = 0;
     bool aq = true, at = true, any = false;
     for(int i = 0; i < n; i++) {
@@ -1182,7 +1194,7 @@ static sci_grid_t const buy_g = { 5, 4, { "Price", "How many", "% off", "1 of it
 static sci_field_t const buy_f[] = { { 'N', "How many are needed", NULL, NULL, SF_POS, .ph = "(any)" } };
 static bool best_buy(void)
 {
-    double each[5], unit0 = 0, need = 0;
+    double each[5], unit0 = 0, need[5];
     char at[5];
     int n = 0;
     for(int r = 0; r < 5; r++) {
@@ -1194,7 +1206,7 @@ static bool best_buy(void)
         double pay = p;
         if(!isnan(off) && !isnan(p)) { pay = p * (1 - off / 100); sci_line("%c: %s %% off %s: %s" S_X "%s=%s", at[n], nn(off), nn(p), nn(p), nn(1 - off / 100), nn(pay)); n_low("% off", off); }
         if(!isnan(k) && !isnan(p)) { sci_line("%c: %s" S_X "%s=%s", at[n], nn(pay), nn(k), nn(pay * k)); pay *= k; }
-        if(isnan(p) && !n && sci_has('N')) p = pay = 0;     /* only how many packs */
+        if(isnan(p) && !unit0 && isnan(off) && isnan(k) && sci_has('N')) p = pay = 0;     /* only how many packs */
         if(isnan(p) || isnan(q)) {              /* what makes it the same value as the first */
             if(!n || (isnan(p) && isnan(q))) return sci_fail("Not enough values", "Each row: a price and for how many");
             if(!isnan(off) || !isnan(k)) return sci_fail("Not enough values", "Fill in the price and for how many");
@@ -1211,24 +1223,30 @@ static bool best_buy(void)
                 snprintf(b, sizeof b, "%c: price", at[n]);
                 n_money(b, pay);
             }
-            each[n++] = unit0;
-            continue;
+            each[n] = unit0;
         }
-        each[n] = pay / q;
-        if(!n) unit0 = each[0];
-        if(pay) sci_line("%c: 1 is " SFRAC("%s", "%s") "=%s", at[n], nn(pay), nn(q), nn(each[n]));
+        else {
+            each[n] = pay / q;
+            if(!n) unit0 = each[0];
+            if(pay) sci_line("%c: 1 is " SFRAC("%s", "%s") "=%s", at[n], nn(pay), nn(q), nn(each[n]));
+        }
         if(sci_has('N')) {
             double N = sci_v('N'), packs = ceil(N / q - 1e-9);
             sci_line("%c: %s\xb9%s=%s, so %s packs", at[n], nn(N), nn(q), nn(N / q), nn(packs));
             if(pay) sci_line("%s" S_X "%s=%s", nn(packs), nn(pay), nn(packs * pay));
-            if(!n) need = packs;
+            need[n] = packs;
             if(packs * q > N + 1e-9) sci_check("%c: whole packs, %s in all", at[n], nn(packs * q));
             each[n] = packs * pay;
         }
         n++;
     }
-    if(n == 1 && need) {
-        n_ans("Packs needed", need, "");
+    if(n && sci_has('N') && (n == 1 || !unit0)) {
+        for(int i = 0; i < n; i++) {
+            char b[24];
+            if(each[i] && !each[0]) return sci_fail("Not enough values", "A price for every row, or for none");
+            snprintf(b, sizeof b, n > 1 ? "%c: packs needed" : "Packs needed", at[i]);
+            n_ans(b, need[i], "");
+        }
         if(each[0]) n_money("Total cost", each[0]);
         return true;
     }
@@ -1485,6 +1503,8 @@ static bool triple(void)
     char const *A = kind == NK_DENS ? "Volume" : kind == NK_PRES || kind == NK_POP ? "Area" : "Time";
     char const *R = kind == NK_SPEED ? "Speed" : kind == NK_DENS ? "Density" : kind == NK_PRES ? "Pressure" : kind == NK_POP ? "Population density" : "Rate";
     bool miles = !strcmp(nU->name, "mph") && !km;     /* all in miles: a row left at km answers in miles too */
+    bool km2 = km, mi2 = mi;                /* the units of a speed and of the answers count too */
+    for(int i = 0; i < 3; i++) if(gr[i]) { char const *u = i < 2 ? sci_unit(rs[i]) : ""; mi2 |= !strcmp(u, "mph"); km2 |= *u && strcmp(u, "mph"); }
     for(int k = np - 1; k >= 0; k--) {          /* the last one is what is mostly asked */
         int i = mode == 1 ? k : np - 1 - k;
         char b[44];
@@ -1498,6 +1518,7 @@ static bool triple(void)
             char uu[40];
             snprintf(uu, sizeof uu, "%s%s", kind == NK_FLOW && *nF ? nF_sp() : "", u);
             n_ans(b, v, uu);
+            if(!strcmp(u, "mph")) mi2 = true; else km2 = true;
             char o[90];
             int l = snprintf(o, sizeof o, "%s: %s %s", b, nn(v), u);
             int more = 0;
@@ -1523,6 +1544,7 @@ static bool triple(void)
             double from = kind == NK_FLOW ? nFk : nU->w, v = w[i] * from / wk;
             if(wk != from) sci_line("%s=%s %s=%s %s", b, nn(w[i]), kind == NK_FLOW ? nF : nU->wn, nn(v), u);
             n_ans(b, v, u);
+            if(!strcmp(u, "miles")) mi2 = true; else km2 = true;
             if(kind == NK_FLOW) {
                 char const *u2 = !strcmp(u, "kg") ? "tonnes" : !strcmp(u, "g") ? "kg" : !strcmp(u, "ml") || !strcmp(u, "cm" S3) ? "litres" : !strcmp(u, "litres") ? "m" S3 : NULL;
                 if(u2) { sci_line("%s=" SFRAC("%s", "1000") "=%s %s", b, nn(v), nn(v / 1000), u2); n_ans("that is", v / 1000, u2); }
@@ -1548,7 +1570,7 @@ static bool triple(void)
             sci_ans_text("Arrives at", b);
         }
     }
-    if(km && mi) sci_check("Used 1 mile=1.6 km (5 miles=8 km)");
+    if(kind == NK_SPEED && km2 && mi2) sci_check("Used 1 mile=1.6 km (5 miles=8 km)");
     if(kind == NK_POP && sq) sci_check("Used 1 square mile=2.6 km" S2);
     return true;
 }
@@ -1688,10 +1710,11 @@ static bool n_bounds(char const *who, double v, char acc, double *lo, double *hi
     }
     *lo = cut && v >= 0 ? v : v - step / 2;
     *hi = cut && v >= 0 ? v + step : cut ? v : v + step / 2;
-    if(cut && v < 0) *lo = v - step;
+    bool neg = cut && v < 0;                /* towards 0: the end that is in it is the typed one */
+    if(neg) *lo = v - step;
     if(*u == 's' && fabs(pow(10, round(log10(fabs(v)))) - fabs(v)) < 1e-9 * fabs(v)) { if(v > 0) *lo = v - step / 20; else *hi = v + step / 20; }    /* 100 to 1 s.f.: from 95 */
-    sci_line(cut ? "%s: cut off, so from %s up to %s+%s" : "%s: half of %s is %s", who, nn(cut ? v : step), nn(cut ? v : step / 2), nn(step));
-    sci_line("%s \x10 %s < %s", nn(*lo), who, nn(*hi));
+    sci_line(cut ? "%s: cut off, so from %s up to %s+%s" : "%s: half of %s is %s", who, nn(cut ? neg ? *lo : v : step), nn(cut ? neg ? *lo : v : step / 2), nn(step));
+    sci_line(neg ? "%s < %s \x10 %s" : "%s \x10 %s < %s", nn(*lo), who, nn(*hi));
     return true;
 }
 static sci_field_t const errint_f[] = {
@@ -1705,21 +1728,23 @@ static bool error_interval(void)
     if(!sci_has('X') || !sci_has('R')) return sci_fail("Not enough values", "The value, and how it was rounded");
     if(!n_bounds("x", sci_v('X'), 'R', &lo, &hi)) return false;
     char b[64];
-    snprintf(b, sizeof b, "%s \x10 x < %s", nn(lo), nn(hi));
+    bool neg = hi == sci_v('X');           /* -3.4 cut off */
+    snprintf(b, sizeof b, neg ? "%s < x \x10 %s" : "%s \x10 x < %s", nn(lo), nn(hi));
     if(strlen(b) < 33) sci_ans_text("Error interval", b);
     sci_ans_text("Lower bound (least)", nn(lo));
     sci_ans_text("Upper bound", nn(hi));
     double s = pow(10, floor(log10(hi - lo)) - 2);
-    sci_line("%s is in it, %s is not: x can be as near to it as you like, %s ...", nn(lo), nn(hi), nn(hi - s));
-    sci_line("So x can be more than %s.", nn(hi - s));
+    if(neg) sci_line("%s is in it, %s is not", nn(hi), nn(lo));
+    else sci_line("%s is in it, %s is not: x can be as near to it as you like, %s ...", nn(lo), nn(hi), nn(hi - s));
+    if(!neg) sci_line("So x can be more than %s.", nn(hi - s));
     int k = sci_opt('K');
     if(k) {                                 /* the root rounds to 3: from 2.5 cubed to 3.5 cubed */
         if(k == 1 && lo < 0) return sci_fail("Rounded value", "A square root is not negative");
-        double a = pow(lo, k + 1), z = pow(hi, k + 1), i = ceil(a - 1e-9), j = ceil(z - 1e-9) - 1;
+        double a = pow(lo, k + 1), z = pow(hi, k + 1), i = neg ? floor(a + 1e-9) + 1 : ceil(a - 1e-9), j = neg ? floor(z + 1e-9) : ceil(z - 1e-9) - 1;
         char const *up = k == 1 ? "2" : "3";
         sci_line(k == 1 ? "x is the square root, so square both ends" : "x is the cube root, so cube both ends");
         sci_line(SPOW("%s", "%s") "=%s, " SPOW("%s", "%s") "=%s", nn(lo), up, nn(a), nn(hi), up, nn(z));
-        snprintf(b, sizeof b, "%s \x10 n < %s", nn(a), nn(z));
+        snprintf(b, sizeof b, neg ? "%s < n \x10 %s" : "%s \x10 n < %s", nn(a), nn(z));
         sci_ans_text("Number n", b);
         if(i <= j) { snprintf(b, sizeof b, "%s to %s", nn(i), nn(j)); sci_ans_text("Whole numbers", b); }
     }
@@ -2140,6 +2165,7 @@ static bool hcf_lcm(void)
             return true;
         }
         if(!k) return sci_fail("Not enough values", "The numbers, or their primes in the table");
+        if(k == 1 && (!isnan(H) || !isnan(L))) return sci_fail("Not enough values", "With one number: the HCF and the LCM");
         for(int c = 0; c < k; c++) {
             double x = v[c];
             if(x > 1e9) return sci_fail("The numbers", "At most 1 000 000 000");
@@ -2182,7 +2208,7 @@ static bool hcf_lcm(void)
         t[open].p = m[open].p = a;
         n_ans("The unknown prime a", a, "");
     }
-    else if(table && ((!isnan(H) && H != n_value(m, n, 0)) || (!isnan(L) && L != n_value(m, n, 1)))) return sci_fail("The values don't agree", "Check the HCF or LCM and the table");
+    else if((k > 1 || table) && ((!isnan(H) && H != n_value(m, n, 0)) || (!isnan(L) && L != n_value(m, n, 1)))) return sci_fail("The values don't agree", table ? "Check the HCF or LCM and the table" : "It is not their HCF or LCM");
     if(k > 1) {
         double h = n_value(m, n, 0), q = n_value(m, n, 1);
         if(isnan(H) || !table) { sci_line("HCF=%s=%s", n_product(m, n, 0), nn(h)); n_ans("HCF", h, ""); }

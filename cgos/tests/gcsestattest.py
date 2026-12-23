@@ -85,9 +85,19 @@ for a in (1, 40):
     check('a 27th goes into no other field', 'How many values = 26' in l and '777' not in l, l[:300])
 def graph(times, speeds, *more):                # the search's Speed-Time Graph, filled in
     lst = lambda v: [k for i, n in enumerate(v) for k in ['COMMA'] * (i > 0) + sciplay.num(str(n))] + ['EXE']
-    return plain(sim(['CATALOG'] + ['DOT' if c == ' ' else LET[c] for c in 'SPEED TI'] + ['DOWN', 'EXE'] + lst(times) + lst(speeds) + ['NEXTTAB'] + ['DOWN'] * 12, SIM_BOARD='2')[1])
+    return plain(sim(['CATALOG'] + ['DOT' if c == ' ' else LET[c] for c in 'SPEED TI'] + ['DOWN', 'EXE'] + lst(times) + lst(speeds) + [k for m in more for k in sciplay.num(m) + ['EXE']] + ['NEXTTAB'] + ['DOWN'] * 12, SIM_BOARD='2')[1])
 for t, v, d in (((0, 5, 12), (0, 8, 8), 76), ((0, 4, 10, 15), (0, 12, 12, 0), 126)):
     l = graph(t, v)
     check('speed-time graph %s: the distance %d' % (t, d), '(b) Distance = area under the graph' in l and 'Average speed=%d\xb9' % d in l, l[-600:])
     check('speed-time graph %s: no displacement, no force' % (t,), 'isplacement' not in l and 'force' not in l and 'F=ma' not in l, l[-600:])
+for t, v, d, bad in (((0, 10, 30, 45), (0, 20, 20, 0), 650, 700), ((0, 5, 12), (0, 8, 8), 76, 78)):     # a distance typed too: it must be the graph's
+    check('speed-time graph: %d typed does not fit' % bad, 'The graph does not give that' in graph(t, v, str(bad)), graph(t, v, str(bad))[-300:])
+    check('speed-time graph: %d typed fits' % d, 'Average speed=%d\xb9' % d in graph(t, v, str(d)))
+# a number with a letter in a shape's field: an expression in brackets' place is refused, never 2+3x as 5x
+for name, vals, want in (('Circle', '2+3x', None), ('Circle', '5-2a', None), ('Circle', '3x', '9pix2'), ('Circle', '0.5a', '0.25pia2')):
+    keys = play(name, [('Radius', '1')], subject='GCSE Maths', run=False); keys = keys[:-2]        # (its keys up to the field)
+    ans, err = (lambda r: (r[0], r[2]))(play(name, [('Radius', want and vals or '1')], subject='GCSE Maths')) if want else ({}, last(sim(keys + sciplay.expression(vals) + ['EXE'], SIM_BOARD='2')[1]))
+    check('%s: %s' % (name, vals), ans.get('Area') == want if want else 'Type a number here, not a letter' in err, (ans, err[-300:]))
+l = cells('Averages and Range', typed((1, 2, 3), 'EXE') + ['RIGHT', '4', 'EXE', 'XTT', 'EXE'])
+check('x as a missing frequency: leave it empty', 'Leave it empty: it is found' in l, l[-300:])
 print('passed %d of %d' % (passed, total))

@@ -108,6 +108,11 @@ static bool t_vtgraph(A)
         line("Distance: every area as a plus", false);
     }
     ans_num("Distance=", dist, "m");
+    if(gcse && u < 0 && a[DIST][0]) {       /* typed too: it must be this one */
+        double D;
+        if(!value_of(a[DIST], &D, DIST, "The distance")) return false;
+        if(fabs(D - dist) > 1e-6 * dist) return fail("Range ERROR", "The graph does not give that distance: check it all", DIST);
+    }
     sy("Average speed=%s" DIV "%s=%s m/s", g5(dist), gg(T[n - 1] - T[0]), g5(dist / (T[n - 1] - T[0])));
     if(nb && !gcse) {
         next_part();

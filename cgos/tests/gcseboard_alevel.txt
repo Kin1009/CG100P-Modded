@@ -76,7 +76,7 @@ first:First Law, W=påCV  Physics|Stationary Waves  Physics
 fits:ChiåÂ: Ratio  Biology|Gradient of a Graph  Physics
 fixed point:Moment of Inertia  Physics|Titration Curve  Chemistry|Rate=1/Time  Biology|Glasses for an Eye  Physics|Zero Field Point  Physics|Gradient of a Graph  Physics|Point Charges  Physics
 fmax:AM and FM Bandwidth  Physics
-fmin with a letter:Resistor for an LED  Physics|Sound Level in dB  Physics|Lens Equation  Physics|Energy Levels  Physics
+fmin with a letter:Sound Level in dB  Physics|Resistor for an LED  Physics|Lens Equation  Physics|Energy Levels  Physics
 fmin without one:Two Wires, One Bar  Physics|Star: Wien and Stefan  Physics|Force on a Wire  Physics
 frames:Mole Fraction  Chemistry|Ejection Fraction  Biology|Restriction Fragments  Biology
 friction is negative:Energy Conservation  Physics|Newton's Second Law  Physics|Angular Acceleration  Physics|Engine Power  Physics
@@ -116,7 +116,7 @@ lengths in two letters:Lens Equation  Physics
 less:Energy Levels  Physics|Resistor for an LED  Physics|Lens Equation  Physics|Sound Level in dB  Physics
 letters:Energy Levels  Physics|Resistor for an LED  Physics|Lens Equation  Physics|Sound Level in dB  Physics
 licence:Limiting Reactant  Chemistry|Light, Inverse Square  Biology|Sex-Linked Cross  Biology|Flux and Linkage  Physics|Power Lines  Physics|Half-Life and Decay  Physics|Effective Half-Life  Physics|Speed of Light  Physics
-limitation of the model:Resistor for an LED  Physics|Limiting Reactant  Chemistry|Speed in a Material  Physics|Mean and SD  Biology|Springs: Hooke's Law  Physics
+limitation of the model:Limiting Reactant  Chemistry|Resistor for an LED  Physics|Speed in a Material  Physics|Mean and SD  Biology|Springs: Hooke's Law  Physics
 lines and points:Gradient of a Graph  Physics
 listeditor:Limiting Reactant  Chemistry|Light, Inverse Square  Biology|Sex-Linked Cross  Biology|Flux and Linkage  Physics|Power Lines  Physics|Half-Life and Decay  Physics|Effective Half-Life  Physics|Speed of Light  Physics
 listxtools:Limiting Reactant  Chemistry|Light, Inverse Square  Biology|Sex-Linked Cross  Biology|Flux and Linkage  Physics|Power Lines  Physics|Half-Life and Decay  Physics|Effective Half-Life  Physics|Speed of Light  Physics
@@ -262,7 +262,7 @@ use cot:Hess: Combustion Data  Chemistry|Rotating Coil  Physics|Two Orbits Compa
 used:How Long ATP Lasts  Biology|CxHy from Gas Volumes  Chemistry
 user name:Which Test?  Biology
 user name lit:Which Test?  Biology
-v home right:Light, Inverse Square  Biology|Resistor for an LED  Physics|Black Hole  Physics|Colour: åCE=hf  Chemistry|Speed in a Material  Physics|Speed of Light  Physics|Inverse Square Law  Physics|Potential Divider  Physics|Magnitude, Distance  Physics|% of a % of a %  Biology|Photons  Physics
+v home right:Light, Inverse Square  Biology|Black Hole  Physics|Resistor for an LED  Physics|Colour: åCE=hf  Chemistry|Speed in a Material  Physics|Speed of Light  Physics|Inverse Square Law  Physics|Potential Divider  Physics|Magnitude, Distance  Physics|% of a % of a %  Biology|Photons  Physics
 vandb:Rf Value  Chemistry|Rf Value  Biology|Critical Values  Biology
 vandown:Rf Value  Chemistry|Rf Value  Biology|Critical Values  Biology
 vanygt:Rf Value  Chemistry|Rf Value  Biology|Critical Values  Biology

@@ -1892,7 +1892,7 @@ static int enter_number(char *txt, double *v, uint8_t *sf, int first)
             if(!a[0]) strcpy(a, "1");
         }
         lt_begin();
-        if(lt_value(a, &lv) == LT_LETTER) { eq_error(LT_TITLE, LT_WHY, draw_form); continue; }      /* never a 0 in silence */
+        if(lt_value(a, &lv) == LT_LETTER) { eq_error(LT_TITLE, it[line].t == I_GRID && F->grid->kind[col] == 'y' ? "Leave it empty: it is found" : LT_WHY, draw_form); continue; }      /* never a 0 in silence */
         value_t keep = ev_ans;
         expr_t *res = m2_new(NULL, 0, false);
         int r = ev_line(a, res);

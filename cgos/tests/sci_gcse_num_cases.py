@@ -155,4 +155,17 @@ CASES = [
  ('Best Buy', 'How many=53', {'Packs needed': '4', 'Total cost': '34'}, dict(table=[['8.5', '14', '', '']], work=['=3.785714, so 4 packs', '4x8.5=34'])),
  ('Best Buy', 'How many=42', {'Packs needed': '3'}, dict(table=[['', '14', '', '']])),
  ('Product Rule Counting', '1st: how=7; 2nd: how=5', {'Number of ways': '35'}, dict(work=['Work out each case, then add them'])),
+ # --- The hunt after gcse-fix2: a filled-in value is used, checked or refused; the end that is in an interval; the mile said
+ (REP, 'Start value=500; A rate like=the multiplier', {'End value': '80', 'Decrease in total': '420'}, dict(table=[['P', '0.4', '2']], work=['500x0.4^{2}=80'], bad=[['P', '1.13', '2']])),
+ (REP, 'Start value=500; A rate like=the multiplier', {'End value': '3125'}, dict(table=[['R', '2.5', '2']], work=['500x2.5^{2}=3125'], bad=[['R', '20', '2']])),
+ (REP, 'Start value=800; A rate like=the multiplier', {'End value': '1296'}, dict(table=[['R', '3', '1'], ['P', '0.54', '1']])),
+ (REP, 'Find=How many; Start=500; End=600', {'Years': '5'}, dict(table=[['R', '4', '7']], work=['Not used: the years in the last row'])),
+ ('Best Buy', 'How many=20', {'B: price': '8', 'Cheapest': 'B', 'A costs': '42', 'B costs': '40', 'Difference': '2'}, dict(table=[['6', '3', '', ''], ['', '4', '', '']], work=['5x8=40'])),
+ ('Best Buy', 'How many=20', {'B: for how many': '2', 'B costs': '40', 'Difference': '2'}, dict(table=[['6', '3', '', ''], ['4', '', '', '']], work=['10x4=40'])),
+ ('Best Buy', 'How many=20', {'A: packs needed': '7', 'B: packs needed': '5'}, dict(table=[['', '3', '', ''], ['', '4', '', '']], bad=[['', '3', '', ''], ['5', '4', '', '']])),
+ ('Error Interval', 'Rounded value=-3.4; Rounded to=1 d.p. cut off', {'Error interval': '-3.5 < x ≤ -3.4'}, dict(work=['from -3.5 up to -3.5+0.1', '-3.4 is in it, -3.5 is not'])),
+ ('Error Interval', 'Rounded value=-7; Rounded to=1 (nearest)', {'Error interval': '-7.5 ≤ x < -6.5'}, {}),
+ (SDT, 'Distance=258 miles; Time=12 min; Speed= m/s', {'Speed': '573.33 m/s'}, dict(work=['Used 1 mile=1.6 km'])),
+ ('HCF and LCM, Primes', 'or 1st=63; 2nd number=105; HCF, if given=21', {'HCF': '21', 'LCM': '315'}, dict(bad='or 1st=63; 2nd number=105; HCF, if given=7')),
+ ('Ratio, Price, Total', '', {'How many altogether': '50', 'Price of everything': '1.90'}, dict(table=[['2', '20', '0.02', ''], ['3', '30', '0.05', '']], bad=[['2', '20', '0.02', ''], ['3', '31', '0.05', '']])),
 ]

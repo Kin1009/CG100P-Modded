@@ -99,4 +99,8 @@ CASES = [
  c('Relative Frequency', 'Out=300; Or its=0.49; Of these=128; Before=250', {'Times it happens': '147', 'After that, ratio': '19 : 31'}, work=['300-250=50 trials']),
  c('Relative Frequency', 'Times it=36; Out=60', {'Happened : did not': '3 : 2'}),
  c('Box Plot', '', {'Interquartile range': '22', 'Range': '72'}, '24,;42,;54,;64,;96,'),
+ # --- The hunt after gcse-fix2: values that contradict each other
+ c('Combined Mean', '', {'Together: mean': '56'}, '12,60,720;8,50,;,,;,,', bad='[12,60,700;8,50,;,,;,,]'),
+ c('Pie Chart', 'Total=36', {'Row 1': '12 (120 °, 33.3 %)'}, '12,;,150;9,', bad='[12,;,150;15,]'),
+ c('Pie Chart', 'Total=60', {'The rest': '10 (60 °, 16.7 %)'}, '40,;10,', bad='[70,;10,]'),
 ]
