@@ -457,7 +457,33 @@ static bool t_fma(A, uint8_t const *ch)
     sy("R=%s N", rt);
     bool ag = f[AI] || f[AJ];
     if(let || (ag && !f[M])) {              /* letters: F=ma, the i parts and the j parts */
-        if(!ag) { answer_text(plab("R=")); answer_text(rt); line("Fill in a (0 and 0: constant speed, at rest) to find the letters", false); return true; }
+        if(!ag) {
+            answer_text(plab("R="));
+            answer_text(rt);
+            if(f[M]) {                      /* a letter for m, or in a force: a=R/m keeps it, and v=u+at */
+                cx al[2], u[2] = { f[UI] ? f[UI] : z, f[UJ] ? f[UJ] : z };
+                next_part();
+                head("F=ma: a=R" DIV "m");
+                for(int c = 0; c < 2; c++) al[c] = sm(c_div(R[c], f[M]));
+                sy("a=(%s)" DIV "%s", rt, mt(f[M]));
+                mij(al[0], al[1], t, sizeof t);
+                line(t, false);
+                answer_text(plab("a="));
+                answer_text(t);
+                if(f[TT]) {
+                    next_part();
+                    head("v=u+at");
+                    for(int c = 0; c < 2; c++) al[c] = sm(c_add(u[c], c_mul(al[c], f[TT])));
+                    mij(al[0], al[1], t, sizeof t);
+                    line(t, false);
+                    answer_text(plab("v="));
+                    answer_text(t);
+                }
+                if(cas_error) return fail("Syntax ERROR", "Check each field", -1);
+            }
+            line("Fill in a (0 and 0: constant speed, at rest) to find the letters", false);
+            return true;
+        }
         cx ai = f[AI] ? f[AI] : z, aj = f[AJ] ? f[AJ] : z, m = f[M] ? f[M] : c_sym(12);
         bool still = c_is(ai, 0) && c_is(aj, 0);
         an("R=%s", rt);
@@ -999,6 +1025,7 @@ static bool slope_letters(A, uint8_t const *ch)
     cx s = f[T] ? trd(F_SIN, f[T]) : z, c = f[T] ? trd(F_COS, f[T]) : c_int(1), sb = f[B] ? trd(F_SIN, f[B]) : z, cb = f[B] ? trd(F_COS, f[B]) : c_int(1);
     int x = -1;
     cx p = f[P], ac = f[AC], mu = f[Q];
+    if(f[R] || f[F]) return fail("Missing Value", "R, F: only with numbers in the\nother rows (no letters there)", f[R] ? R : F);
     if(!f[M] && !f[W]) x = 12;
     if(!p) { if(x < 0) { x = S_K1; p = c_sym(S_K1); } else p = z; }
     if(!ac) { if(x < 0) { x = S_K2; ac = c_sym(S_K2); } else ac = z; }
@@ -1036,7 +1063,7 @@ static bool t_surface(A, uint8_t const *ch)
         bool ok = true;
         cx e = a[i][0] ? parse(a[i], i, &ok) : 0;
         if(!ok) return false;
-        if(e && cas_has_letter(e)) return slope_letters(a, ch);
+        if(e && i != RN && i != FN && cas_has_letter(e)) return slope_letters(a, ch);     /* (R, F: a stored letter's value, below) */
     }
     char (*b)[200] = malloc(12 * 200);      /* (the fields with a weight as its mass, flat ground as 0) */
     if(!b) return fail("Memory ERROR", NULL, -1);

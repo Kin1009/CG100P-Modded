@@ -20,7 +20,7 @@ jobs:
       - name: Size and printf checks
         run: |
           s=$(stat -c %s cgos/CGOS.g3a); echo "CGOS.g3a $s bytes"
-          [ "$s" -lt 3145728 ] || { echo "::error::CGOS.g3a is over 3 MiB"; exit 1; }
+          [ "$s" -lt 3604480 ] || { echo "::error::CGOS.g3a is over 3,604,480 bytes (0x370000), the most the loader copies to RAM"; exit 1; }
           if grep -rnE 'printf *\([^;]*"[^"]*%[-+ #0]*([0-9]*\.)?\*' lib cgos/src --include=*.c --include=*.h; then
             echo "::error::starred printf width/precision: fxlibc doesn't support it"; exit 1; fi
       - uses: actions/upload-artifact@v4

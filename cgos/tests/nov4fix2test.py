@@ -149,7 +149,7 @@ check('Q8b Working: the equation H = 14 (M1)', any(l.startswith('Equation:') and
 # --- Q4b
 r = rows(L['s:inequality'])
 check('"inequality" lists solve() first', bool(r) and r[0][0].startswith('solve()'), r[:3])
-check('Q4b hint names |x| once typing', has(L['q4b_hint'], '|x|: Numeric Calc'))
+check('Q4b hint names |x| once typing', has(L['q4b_hint'], '|x|: SHIFT CATALOG'))
 check('Q4b hint: the example while empty', has(L['q4b_empty'], 'equation: like 2ln'))
 check('Q4b answer {2<x<4}', has(L['q4b'], '{2&lt;' + X + '&lt;4}') or has(L['q4b'], '{2<' + X + '<4}'), strings(L['q4b'])[-3:])
 w = [l.replace('&lt;', '<').replace('&gt;', '>') for l in work(L['q4b_w'])]

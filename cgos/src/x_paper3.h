@@ -958,7 +958,7 @@ static bool t_p3model(A)
     if(a[5][0]) {
         if(!value_of(a[5], &tv, 5, "A number")) return false;
         snprintf(t, sizeof t, "%s when %s=%s", Yb, Vb, gg(tv)); head(t);
-        cx at = cas_subst(f, v, parse(a[5], 5, &ok));
+        cx at = cas_subst(f, v, parse_num(a[5], 5, &ok));
         fv = cas_eval(p3_k(at), NULL);
         if(!isfinite(fv)) return fail("Math ERROR", NULL, 5);
         cas_error = 0;
@@ -971,7 +971,7 @@ static bool t_p3model(A)
     }
     for(int j = 6; j <= 7; j++) {
         if(!a[j][0]) continue;
-        cx to = parse(a[j], j, &ok), r[6];
+        cx to = parse_num(a[j], j, &ok), r[6];
         if(!ok || !value_of(a[j], &wv, j, "A number")) return false;
         if(j == 7) {
             if(!lim) return fail("Math ERROR", "It has no limit to be close to", 7);

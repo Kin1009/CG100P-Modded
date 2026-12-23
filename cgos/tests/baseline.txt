@@ -116,7 +116,7 @@ v101darktest 18 18
 v101worktest 543 543
 v101phototest 190 190
 v101indextest 553 553
-v101tlbtest 42 42
+v101tlbtest 44 44
 v101mergetest 453 453
 v101sheettest 407 410
 v101probsimtest 361 366
@@ -169,8 +169,17 @@ v200paperstest 97 97
 v200aqamathstest 75 75
 v110fmmechtest 195 195
 v110maths3test 80 80
+edxstatstest 74 74
+lettertest 3186 3186
+edxmechtest 132 132
+scitest 1852 1852
+edxalgebratest 85 85
+edxcalctest 59 59
 v110maths2test 119 119
-v200holdtest 170 170
+imp2test 280 280
+sertest 16 16
+latetest 31 31
+v200holdtest 190 190
 py129test 130 130
 pycmptest 797 797
 py129libtest 88 88

@@ -131,9 +131,9 @@ z = bytes(int(x) for x in packed[packed.index('= {') + 3:packed.index('};')].spl
 raw = mksheets.raw()
 check('sheets_packed.c is tools/sheets.c (python3 tools/mksheets.py)', zlib.decompress(z) == raw)
 DB = dict(SIM_APP='db')
-FORM = 'UP EXE'
+FORM = 'DOWN DOWN DOWN EXE'          # (the sciences are below it)
 r = run(FORM, 1, **DB)
-check('Formulae with Edexcel', r['texts'][-7:] == ['Formulae: Edexcel', 'A-level: Booklet', 'A-level: Must Know', 'GCSE: Formulae', 'Unit Circle', 'Exact Values', 'Statistical Tables'], r['texts'])
+check('Formulae with Edexcel', r['texts'][-8:] == ['Formulae: Edexcel', 'A-level: Booklet', 'A-level: Must Know', 'GCSE: Formulae', 'Unit Circle', 'Exact Values', 'Statistical Tables', 'Statistics Help'], r['texts'])
 r = run(FORM, 0, **DB)
 check('Formulae with AQA', r['texts'][-6:] == ['Formulae', 'A-level: Booklet', 'A-level: Must Know', 'GCSE: Formulae', 'Unit Circle', 'Exact Values'], r['texts'])
 def pieces(keys, board):
@@ -186,7 +186,7 @@ def rows(f, y0):
     for x, y, t in f:
         if y - (23 if 0 else 0) >= y0: d.setdefault(y, []).append((x, t))
     return [[t for x, t in sorted(v)] for y, v in sorted(d.items())]
-TAB = FORM + ' UP EXE'
+TAB = FORM + ' UP UP EXE'
 base = min(y for x, y, t in run(TAB + ' EXE', 1, **DB)['last'] if t == '0')      # the first row's y
 NS = [5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50]
 def bino(j):
@@ -249,33 +249,33 @@ Qs = [  # (paper and question, keys, the answers the scheme wants, its method in
     ('Jun22 P31 Q2ab', form('normally distributed', '8', None, '7.94', '8.09', 0, None, '7.902', 0, '0.025', None, 0, None, 0), ['σ=0.0500', '=0.849'], ['z=-1.96']),
     ('Jun22 P31 Q2d', form('binomial distribution', '200', '0.015', None, None, '6', None, None, None, None, None, None, None, 0), ['P(X<6)=0.918'], ['P(X≤5)']),
     ('Jun22 P31 Q4', form('binomial hypothesis', '50', '0.1', 2, '5', '15'), ['H0: p=0.1', 'X≤0 or X≥10'], ['0.0051538', '0.024538', '0.029692']),
-    ('Jun22 P31 Q6c', form('exponential model', 2, 1, 1, '-0.05', '1.92', None, None, None, 1), ['a=83.2', 'n=-0.05'], []),
+    ('Jun22 P31 Q6c', form('exponential model', 2, 1, 1, '-0.05', '1.92', None, None, None, None, 1), ['a=83.2', 'n=-0.05'], []),
     ('Jun23 P31 Q2d', form('binomial hypothesis', '110', 'frac{1}{7}', 0, '5', '9'), ['H0: p=', '(1)÷(7)', 'Reject H0'], ['0.038292', 'X~B(110,(1)÷(7))']),
     ('Jun23 P31 Q4bc', form('normal hypothesis', '175.4', '6.8', 2, '5', '52', '177.2', None), ['H1: μ≠175.4', '0.02814', 'p-value=0.05628', 'x̄≥177.25', 'Do not reject H0'], ['p-value=2×0.02814', '0.02814 ≥ 0.025']),
     ('Jun24 P31 Q1d', form('normal approximation', '600', 'frac{1}{6}', 3, '95', 0), ['Y~N(100, 83.3333)', 'P(Y>95.5)=0.689'], ['1÷6', '=-0.493']),
     ('Jun24 P31 Q2b', form('correlation', '-0.51', '10', 0, '5', None), ['Do not reject H0'], ['0.5494']),
-    ('Jun22 P32 Q3', form('forces as vectors', 0, '4', '-1', '2', '3', None, None, '4', None, None, None, None, '4', 0), ['a=1.5i+0.5j'], []),
-    ('Jun22 P32 Q1', form('variable acceleration', 1, '3x²', '-6x^{frac{1}{2}}', '4', None, None, '1', '-4', '1', 0, None, None, 0), ['s=-62i+24j m'], ['c = -63', 'c = 28']),
-    ('Jun22 P32 Q2', form('inclined', 'atan(frac{3}{4})', '5', None, '0.5', '0', None, None, None, None, 2, 0), ['a=-1.96', 'R=39.2'], ['mg cos θ']),
-    ('Jun22 P32 Q4', form('ladder', 1, 2, 'frac{3}{5}', '2', None, '2', '1.5', None, 0), ['(6)÷(5)Mg', '(57)÷(25)Mg', '(8)÷(19)'], ['Moments about A']),
+    ('Jun22 P32 Q3', form('forces as vectors', '4', '-1', '2', '3', None, None, 0, None, None, '4', None, None, '4', 0), ['a=1.5i+0.5j'], []),
+    ('Jun22 P32 Q1', form('variable acceleration', 1, '3x²', '-6x^{frac{1}{2}}', '4', None, None, '1', '-4', '1', 0, 0, None, None, 0), ['s=-62i+24j m'], ['c=-63', 'c=28']),
+    ('Jun22 P32 Q2', form('inclined', 3, 'frac{3}{4}', '5', 3, 0, None, None, '0.5', None, None, None, 0, 0), ['a=1.96', '(down the slope)', 'R=39.2'], ['mg cos θ']),
+    ('Jun22 P32 Q4', form('ladder', 1, 2, 'frac{3}{5}', '2', None, None, None, '2', '1.5', None, 0), ['(6)÷(5)', '(57)÷(25)', '(8)÷(19)'], ['Moments about A']),
     ('Jun23 P32 Q1', form('suvat', None, '0', None, '3.2', '5', 0), ['v=16 m/s', 's=40 m'], ['v = u + at']),
-    ('Jun23 P32 Q4a', form('forces as vectors', 0, '2.4', '1', None, None, None, None, '1', None, None, '-16', '-3', '5', 0), ['v=-4i+2j'], []),
-    ('Jun23 P32 Q6', form('ladder', 0, 3, 'frac{3}{4}', '2', None, None, None, None, 0), ['(2)÷(3)Mg', '(2)÷(3)', '(√(13))÷(3)Mg'], ['S×2 sin θ=Mg×2÷2×cos θ']),
-    ('Jun24 P32 Q5', form('projectile', '35', 'atan(frac{3}{4})', None, None, None, None, None, None, None, None, None, None, None, None, 0), ['R=120 m', 'H=22.5 m'], []),
-    ('Jun24 P32 Q6', form('ladder', 1, 3, 'frac{4}{3}', '2', '1.5', None, None, None, 0), ['(2)÷(5)Mg', '(8)÷(19)'], ['T×1.5=Mg×2÷2×cos θ']),
-    ('Jun23 P2 Q7', form('implicit', 'x^{3}+2xy+3y²=47', '-2', '5', 1), ['-(11)÷(13)', '13x-11y+81=0'], ['2y + 2x dy/dx']),
-    ('Jun24 P1 Q10', form('tangent', '8x-x^{frac{5}{2}}', '4'), ['12x+y-48=0'], []),
-    ('Jun23 P2 Q13c', form('partial', 'frac{6x}{(3+x)²}', 1, '0.2', '0.4', None), ['6ln((17)÷(16))-(45)÷(136)'], []),
+    ('Jun23 P32 Q4a', form('forces as vectors', '2.4', '1', None, None, None, None, 0, None, None, '1', '-16', '-3', '5', 0), ['v=-4i+2j'], []),
+    ('Jun23 P32 Q6', form('ladder', 0, 3, 'frac{3}{4}', '2', None, None, None, None, None, None, 0), ['(2)÷(3)Mg', '(2)÷(3)', '(√(13))÷(3)Mg'], ['S×2 sin θ=Mg×1 cos θ']),
+    ('Jun24 P32 Q5', form('projectile', '35', 3, 'frac{3}{4}', None, None, None, None, None, None, None, None, None, None, None, 0), ['R=120 m', 'H=22.5 m'], []),
+    ('Jun24 P32 Q6', form('ladder', 1, 3, 'frac{4}{3}', '2', '1.5', None, None, None, None, None, 0), ['(2)÷(5)', '(8)÷(19)'], ['T×1.5=Mg×1 cos θ']),
+    ('Jun23 P2 Q7', form('implicit', 'x^{3}+2xy+3y²=47', '-2', '5', 1, 0), ['-(11)÷(13)', '13x-11y+81=0'], ['2y + 2x dy/dx']),
+    ('Jun24 P1 Q10', form('tangent', '8x-x^{frac{5}{2}}', '4', None, 0), ['12x+y-48=0'], []),
+    ('Jun23 P2 Q13c', form('partial', 'frac{6x}{(3+x)²}', 1, '0.2', '0.4', None, None), ['6ln((17)÷(16))-(45)÷(136)'], []),
 ]
 res = par(lambda q: every(q[1], 1), Qs)
 for (n, k, ans, wk), (a, w) in zip(Qs, res):
     check(n + ': the answers', all(s in a for s in ans), ([s for s in ans if s not in a], a[:300]))
     if wk: check(n + ': the method', all(s in w for s in wk), ([s for s in wk if s not in w], w[:300]))
 # (a ladder's numbers: the weight and load in newtons, an angle in degrees; what cannot be)
-a, w = every(form('ladder', 0, 0, '60', '6', None, '700', '4', '200', 0), 1)
-check('ladder in newtons, by hand: S=(200×3+700×4)cos60°/(6sin60°)=327', 'S=327 N' in a and 'R=900 N' in a and 'μ=0.364' in a, a[:200])
-for n, f, why in (('sin θ=2', (0, 1, '2', '6', None, None, None, None, 0), 'between 0'), ('a load, not where', (0, 0, '60', '6', None, '700', None, '200', 0), 'Load from A'),
-                  ('a peg off the rod', (1, 0, '60', '2', '3', None, None, None, 0), 'on the rod')):
+a, w = every(form('ladder', 0, 0, '60', '6', None, '200', None, '700', '4', None, 0), 1)
+check('ladder in newtons, by hand: S=(200×3+700×4)cos60°/(6sin60°)=327', 'S=327 N' in a and 'R=900 N' in a and '(17√(3))÷(81)' in a, a[:200])
+for n, f, why in (('sin θ=2', (0, 1, '2', '6', None, None, None, None, None, None, 0), 'from 0'), ('a load, not where', (0, 0, '60', '6', None, '200', None, '700', None, None, 0), 'Load from A'),
+                  ('a peg off the rod', (1, 0, '60', '2', '3', None, None, None, None, None, 0), 'on the rod')):
     r = run(form('ladder', *f), 1)
     check('ladder, %s: says why' % n, why in joined(r), joined(r))
 r = run(form('normal approximation', '250', '1.2', 3, '110', 0), 1)

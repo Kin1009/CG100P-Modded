@@ -14,6 +14,7 @@
 #include "owner.h"
 #include "offfx.h"
 #include "offstyle.h"
+#include "coldstr.h"
 #include "theme.h"
 #include <stdlib.h>
 #include <string.h>
@@ -77,6 +78,8 @@ static uint16_t *frame_get(void **block)
 static bool get_first(void)
 {
     static void *block;
+    /* (imp2: in the add-in's own packed text once that is unpacked, so the frames drawn ahead below have a buffer more) */
+    if(!first) first = packed_ram(FRAME);
     if(!first) first = frame_get(&block);
     return first != NULL;
 }

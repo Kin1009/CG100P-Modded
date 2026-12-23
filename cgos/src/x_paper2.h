@@ -495,6 +495,56 @@ static bool t_func(A, uint8_t const *ch)
 
 //--- The discriminant --------------------------------------------------------------------------------------
 
+/* two different positive roots when the letter is in the sum of the roots too (x^2+kx+9=0: k<-6, not k>6): every number where one
+   of b^2-4ac, the product c/a, the sum -b/a or a changes sign, and a value tried in each gap between them */
+static bool two_positive(cx const *c, cx d, int u)
+{
+    cx f[3] = { d, sm(c_div(c[0], c[2])), sm(c_neg(c_div(c[1], c[2]))) }, z[4] = { d, c[0], c[1], c[2] }, p[16];
+    double v[16];
+    int n = 0;
+    line("Both positive: they multiply to c" DIV "a and add to " MMN "b" DIV "a, so both of those are more than 0 too", false);
+    fw("c" DIV "a = " R0 " > 0", f[1]);
+    fw(MMN "b" DIV "a = " R0 " > 0", f[2]);
+    for(int i = 0; i < 4; i++) {
+        if(c_free_of(z[i], u)) continue;
+        cas_work_reset();
+        cx r = cas_solve(c_rel(R_EQ, z[i], c_int(0)), u);
+        cas_work_reset();
+        if(!r || cas_error) return fail("Math ERROR", "No range found for the letter", 0);
+        for(int j = 0; j < n_roots(r) && n < 16; j++) {
+            cx w = root_at(r, j);
+            double q = cas_eval(w, NULL);
+            int at = 0;
+            if(!isfinite(q)) continue;
+            while(at < n && v[at] < q - 1e-9) at++;
+            if(at < n && fabs(v[at] - q) <= 1e-9) continue;
+            for(int k = n++; k > at; k--) { v[k] = v[k - 1]; p[k] = p[k - 1]; }
+            v[at] = q; p[at] = w;
+        }
+    }
+    cas_error = 0;
+    bool any = false;
+    for(int i = 0; i <= n; i++) {
+        double t = !n ? 0 : !i ? v[0] - 1 : i == n ? v[n - 1] + 1 : (v[i - 1] + v[i]) / 2;
+        bool ok = true;
+        for(int j = 0; j < 3; j++) ok &= ev_at(f[j], u, t, -1, 0) > 0;
+        if(!ok) continue;
+        char s[40];
+        if(!n) { answer_text(plab("Always")); return true; }
+        any = true;
+        if(!i || i == n) {
+            cx r = c_rel(i ? R_GT : R_LT, c_sym(u), p[i ? n - 1 : 0]);
+            fw(R0, r);
+            S->value(plab(""), r);
+            continue;
+        }
+        snprintf(s, sizeof s, R0 " < %c < " R1, 'a' + u);
+        fw(s, p[i - 1], p[i]);
+        fa(plab(""), s, p[i - 1], p[i]);
+    }
+    if(!any) { answer_text(plab("Never")); line("No value makes all three true", false); }
+    return true;
+}
 static bool t_disc(A, uint8_t const *ch)
 {
     bool ok = true;
@@ -575,6 +625,7 @@ static bool t_disc(A, uint8_t const *ch)
         }
         return true;
     }
+    if(k == 4 && !(c_free_of(c[1], u) && c_free_of(c[2], u))) return two_positive(c, d, u);
     cx fa_ = cas_factor(d);
     if(fa_ && !cas_error && c_cmp(fa_, d)) { snprintf(t, sizeof t, R0 " %s 0", rs[k]); fw(t, fa_); } else cas_error = 0;
     bool all = false;
@@ -1458,29 +1509,6 @@ static bool t_polyint(A)
     fw(R0 " - (" R1 ") = " R2, h, l, v);
     if(cas_error) return fail("Math ERROR", NULL, -1);
     S->value(plab("Integral="), v);
-    return true;
-}
-/* First principles for sin kx, cos kx (in the specification with x\xe5\xde; 7357/2 Jun22 Q2) */
-static bool chord_trig(cx f, cx x0, bool at)
-{
-    bool sn = c_kind(f) == F_SIN;
-    cx u = c_arg(f, 0), k = sm(c_div(u, c_sym(S_X)));
-    if(cas_error || !c_free_of(k, S_X) || !isfinite(cas_eval(k, NULL))) { cas_error = 0; return fail("Math ERROR", "Here: sin or cos of x, 2x, 3x", 0); }
-    char kh[40] = "h", kx[60] = "x", ks[40] = "";
-    if(!c_is(k, 1)) { snprintf(ks, sizeof ks, "%s", mt(k)); snprintf(kh, sizeof kh, "%sh", ks); snprintf(kx, sizeof kx, "%sx", ks); }
-    if(at) snprintf(kx, sizeof kx, "%sa", ks);
-    head("Gradient of the line AB (radians)");
-    if(at) fw("a = " R0 " at A, a+h at B", x0);
-    sy(sn ? "sin(%s+%s)=sin %s cos %s+cos %s sin %s" : "cos(%s+%s)=cos %s cos %s-sin %s sin %s", kx, kh, kx, kh, kx, kh);
-    sy(sn ? "Gradient=(sin %s cos %s+cos %s sin %s-sin %s)" DIV "h" : "Gradient=(cos %s cos %s-sin %s sin %s-cos %s)" DIV "h", kx, kh, kx, kh, kx);
-    sy(sn ? "=sin %s" MTM "(cos %s-1)" DIV "h+cos %s" MTM "sin %s" DIV "h" : "=cos %s" MTM "(cos %s-1)" DIV "h-sin %s" MTM "sin %s" DIV "h", kx, kh, kx, kh);
-    next_part();
-    head("As h\xe6\x9e" "0");
-    sy("(cos %s-1)" DIV "h\xe6\x9e" "0 and sin %s" DIV "h\xe6\x9e%s", kh, kh, ks[0] ? ks : "1");
-    cx d = sm(cas_diff(f, S_X)), v = at ? sm(cas_subst(d, S_X, x0)) : d;
-    if(cas_error) return fail("Math ERROR", NULL, 0);
-    fw(at ? "So the gradient (the limit) is " R0 " = " R1 : "So dy/dx = " R0, at ? cas_subst_raw(d, S_X, x0) : d, v);
-    S->value(plab(at ? "Limit (gradient)=" : "dy/dx="), v);
     return true;
 }
 /* the size of a velocity or acceleration in t (7357/2 Jun22 Q17: 2e^t) */

@@ -137,7 +137,7 @@ Q = [
 # My files (SIM_STORE): a file by its name
 FILES = [('mechanics notes', None, 'Mechanics notes  My files', ['Mechanics notes']),
          ('vectors', None, 'Vectors  My files', ['Vectors'])]
-NONE = ['stopwatch', 'strong']                    # No Match (STRONG is no STRING: a wrong letter only from 7 letters)
+NONE = ['stopwatch', 'matrox']                    # No Match (MATROX is no MATRIX: a wrong letter only from 7 letters)
 
 store = tempfile.mkdtemp()
 os.makedirs(os.path.join(store, 'My files'))
