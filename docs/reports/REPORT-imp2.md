@@ -27,7 +27,7 @@ The note says to raise the limit and keep everything, so there is no build switc
 most the released loader copies to RAM; the file has 28,672 bytes of header and icons before that, so it may be 3,633,152. It was 3 MiB.
 
 **With MicroPython 1.29 merged it was 3,783,584 bytes and ran from flash.** That way was tested, as the note asks: start, HOME, a
-calculation, off and on, a restart, on the released loader and two later ones, with 15 MB and 4.7 MB of storage (v101tlbtest, 44 of 44). It works. But after
+calculation, off and on, a restart, on the released loader and two others, with 15 MB and 4.7 MB of storage (v101tlbtest, 44 of 44). It works. But after
 every write to storage the loader looks up again where the file lies, so **every save and switching off takes about 0.4 s longer**
 (v200animtest: SHIFT AC dark after 1.3 s, 1.0 allowed; 161 of 167). So it was brought back under the limit, with nothing dropped:
 
