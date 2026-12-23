@@ -220,7 +220,7 @@ check('a table opened from the booklet, BACK: the booklet', 'Edexcel: Booklet' i
 #--- 5. the words ----------------------------------------------------------------------------------------------------
 def all_text(keys, board, **env): return ' '.join(t for f in run(keys, board, **env)['frames'] for x, y, t in f)
 SWEEP = [('Formulae', FORM + ' EXE' + ' RIGHT' * 18 + ' BACK DOWN EXE BACK DOWN EXE BACK DOWN EXE BACK DOWN EXE BACK DOWN EXE', DB),
-         ('Help', 'EXE SHIFT TOOLS' + ' PGDOWN' * 40, {}), ('the types', ' '.join(['HOME', 'CATALOG'] + word('question') + ['EXE'] + ['PGDOWN'] * 22), {}),
+         ('Help', 'EXE SHIFT TOOLS' + ' PGDOWN' * 40, {}), ('the types', ' '.join(['HOME', 'CATALOG'] + word('question') + ['EXE'] + ['PGDOWN'] * 32), {}),
          ('search', ' '.join(['HOME', 'CATALOG'] + word('formulae')), {})]
 for n, k, env in SWEEP:
     e, q = all_text(k, 1, **env), all_text(k, 0, **env)
@@ -237,7 +237,7 @@ def form(t, *f):
     """a type by its words, its fields: None empty, a number: that many DOWN in a choice, else typed"""
     ks = PICK + word(t) + ['EXE']
     for v in f: ks += ['EXE'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
-    return ks + ['EXE']
+    return ks + ['NEXTTAB']
 def every(ks, board):
     """the answers (all of them: the Result tab scrolled) and the Working"""
     r = run(ks + ['DOWN'] * 14, board)
@@ -254,14 +254,14 @@ Qs = [  # (paper and question, keys, the answers the scheme wants, its method in
     ('Jun23 P31 Q4bc', form('normal hypothesis', '175.4', '6.8', 2, '5', '52', '177.2', None), ['H1: μ≠175.4', '0.02814', 'p-value=0.05628', 'x̄≥177.25', 'Do not reject H0'], ['p-value=2×0.02814', '0.02814 ≥ 0.025']),
     ('Jun24 P31 Q1d', form('normal approximation', '600', 'frac{1}{6}', 3, '95', 0), ['Y~N(100, 83.3333)', 'P(Y>95.5)=0.689'], ['1÷6', '=-0.493']),
     ('Jun24 P31 Q2b', form('correlation', '-0.51', '10', 0, '5', None), ['Do not reject H0'], ['0.5494']),
-    ('Jun22 P32 Q3', form('forces as vectors', '4', '-1', '2', '3', None, None, '4', None, None, '4', 0), ['a=1.5i+0.5j'], []),
-    ('Jun22 P32 Q1', form('variable acceleration', 1, '3x²', '-6x^{frac{1}{2}}', '4', None, None, '1', '-4', '1', 0), ['s=-62i+24j m'], ['c = -63', 'c = 28']),
+    ('Jun22 P32 Q3', form('forces as vectors', 0, '4', '-1', '2', '3', None, None, '4', None, None, None, None, '4', 0), ['a=1.5i+0.5j'], []),
+    ('Jun22 P32 Q1', form('variable acceleration', 1, '3x²', '-6x^{frac{1}{2}}', '4', None, None, '1', '-4', '1', 0, None, None, 0), ['s=-62i+24j m'], ['c = -63', 'c = 28']),
     ('Jun22 P32 Q2', form('inclined', 'atan(frac{3}{4})', '5', None, '0.5', '0', None, None, None, None, 2, 0), ['a=-1.96', 'R=39.2'], ['mg cos θ']),
     ('Jun22 P32 Q4', form('ladder', 1, 2, 'frac{3}{5}', '2', None, '2', '1.5', None, 0), ['(6)÷(5)Mg', '(57)÷(25)Mg', '(8)÷(19)'], ['Moments about A']),
     ('Jun23 P32 Q1', form('suvat', None, '0', None, '3.2', '5', 0), ['v=16 m/s', 's=40 m'], ['v = u + at']),
-    ('Jun23 P32 Q4a', form('forces as vectors', '2.4', '1', None, None, None, None, '1', '-16', '-3', '5', 0), ['v=-4i+2j'], []),
+    ('Jun23 P32 Q4a', form('forces as vectors', 0, '2.4', '1', None, None, None, None, '1', None, None, '-16', '-3', '5', 0), ['v=-4i+2j'], []),
     ('Jun23 P32 Q6', form('ladder', 0, 3, 'frac{3}{4}', '2', None, None, None, None, 0), ['(2)÷(3)Mg', '(2)÷(3)', '(√(13))÷(3)Mg'], ['S×2 sin θ=Mg×2÷2×cos θ']),
-    ('Jun24 P32 Q5', form('projectile', '35', 'atan(frac{3}{4})', None, None, None, None, None, None, None, None, 0), ['R=120 m', 'H=22.5 m'], []),
+    ('Jun24 P32 Q5', form('projectile', '35', 'atan(frac{3}{4})', None, None, None, None, None, None, None, None, None, None, None, None, 0), ['R=120 m', 'H=22.5 m'], []),
     ('Jun24 P32 Q6', form('ladder', 1, 3, 'frac{4}{3}', '2', '1.5', None, None, None, 0), ['(2)÷(5)Mg', '(8)÷(19)'], ['T×1.5=Mg×2÷2×cos θ']),
     ('Jun23 P2 Q7', form('implicit', 'x^{3}+2xy+3y²=47', '-2', '5', 1), ['-(11)÷(13)', '13x-11y+81=0'], ['2y + 2x dy/dx']),
     ('Jun24 P1 Q10', form('tangent', '8x-x^{frac{5}{2}}', '4'), ['12x+y-48=0'], []),
@@ -286,7 +286,7 @@ a, w = every(form('binomial hypothesis', '110', 'frac{1}{7}', 0, '5', '9'), 0)
 check('AQA: p in decimals, as before', 'p=0.142857' in a and '(1)÷(7)' not in a + w, a[:200])
 a, w = every(form('normal hypothesis', '175.4', '6.8', 2, '5', '52', '177.2', None), 0)
 check('AQA: no p-value, no critical region', 'p-value' not in a + w and 'CR:' not in a, a[:200])
-a, w = every(form('projectile', '35', 'atan(frac{3}{4})', None, None, None, None, None, None, None, None, 0), 0)
+a, w = every(form('projectile', '35', 'atan(frac{3}{4})', None, None, None, None, None, None, None, None, None, None, None, None, 0), 0)
 check('AQA: all digits until Accuracy is set', 't=4.285714286' in a, a[:200])
 a, w = every(form('tangent', '8x-x^{frac{5}{2}}', '4'), 0)
 check('AQA: ax+by=c', '12x+y=48' in w and '=0' not in a, a[:200])

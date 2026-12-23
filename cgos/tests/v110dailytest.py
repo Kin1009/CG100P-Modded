@@ -50,7 +50,7 @@ ST = '4 1 EXE 2 EXE 4 EXE 7 EXE NEXTTAB NEXTTAB'                 # 1-Variable of
 RC = '7 1 FRAC 3 EXE NEXTTAB'                                    # u(n+1) = 1/3: the table
 SP = 'FRAC 5 EXE 1 FRAC 4 EXE 7 EXE UP UP UP'                    # A1..A3 = 5, 1/4, 7; A1 lit
 PS = 'SIN OK NEXTTAB NEXTTAB'                                    # one coin tossed
-QK = 'HOME CATALOG 5 1 SQUARE MUL DIV COS 9 8 EXE MUL DIV XTT DIV COS 9 8 XTT 6 MINUS EXE XTT POW 3 RIGHT MINUS 3 XTT SQUARE MINUS 9 XTT PLUS 5 EXE EXE'   # Stationary Points of x^3-3x^2-9x+5
+QK = 'HOME CATALOG 5 1 SQUARE MUL DIV COS 9 8 EXE MUL DIV XTT DIV COS 9 8 XTT 6 MINUS EXE XTT POW 3 RIGHT MINUS 3 XTT SQUARE MINUS 9 XTT PLUS 5 EXE NEXTTAB'   # Stationary Points of x^3-3x^2-9x+5
 PASTE = ' HOME 1 SHIFT DOT EXE'
 MT = 'HOME 1 NEXTTAB NEXTTAB OK 2 EXE 2 EXE EXE'                  # Calculate's Matrix tab: Mat A, 2x2
 QF = 'HOME CATALOG 5 1 SQUARE MUL DIV COS 9 8 EXE MUL DIV XTT DIV COS 9 8 XTT 6 MINUS EXE'   # Stationary Points' form
