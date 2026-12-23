@@ -833,9 +833,9 @@ static form_t const sforms[XS_N] = {
         { "Impulse=", F_EXPR, D_NONE, 1, "Impulse: on B, in N s", FNONE },
         ACCROW } },
     [XS_MOBL] = { "Further: Oblique Collision", "Oblique Collision", 12, (field_t const[]){
-        { "Mass of A=", F_EXPR, D_NONE, 0, "Two spheres; the line of\ncentres is along \x7f\x50", NULL },
+        { "Mass of A=", F_EXPR, D_NONE, 0, "Two spheres. Line of centres:\nalong \x7f\x50, or choose along j", NULL },
         { "Mass of B=", F_EXPR, D_NONE, 0, NULL, NULL },
-        { "Velocities:", F_CHOICE, D_NONE, 0, "Velocities: how the question\ngives them", "(\x7f\x50 part, j part)|(speed, angle to the line)" },
+        { "Velocities:", F_CHOICE, D_NONE, 0, "Velocities: how the question\ngives them", "(\x7f\x50 part, j part)|(speed, angle to the line)|(\x7f\x50 part, j part), line along j" },
         { "A before:", F_EXPR, D_NONE, 1, "(3,-2) or 3\x7f\x50-2J; or\n(speed, angle to line of centres)", FIND },
         { "B before:", F_EXPR, D_NONE, 1, "At rest: 0", FIND },
         { "A after:", F_EXPR, D_NONE, 1, NULL, FIND },
@@ -893,7 +893,7 @@ static form_t const sforms[XS_N] = {
         { MU "=", F_EXPR, D_NONE, 1, MU ": coefficient of friction\n(smooth: 0)", FNONE },
         { "Resistance=", F_EXPR, D_NONE, 1, "Resistance: a constant force, N", FNONE },
         { "Pull=", F_EXPR, D_NONE, 1, "Pull: a force in the direction\nit moves, or at an angle to it", FNONE },
-        { "Pull's angle=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
+        { "Pull's angle=", F_EXPR, D_NONE, 1, "Pull's angle: to the way it moves\n(to find it: " THETA ")", "(empty: 0)" },
         { "Other work done=", F_EXPR, D_NONE, 1, "Work done on it (against it: -)", FNONE },
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
         ACCROW } },
@@ -909,7 +909,7 @@ static form_t const sforms[XS_N] = {
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
         ACCROW } },
     [XS_MHC] = { "Further: Horizontal Circle", "Horizontal Circle", 14, (field_t const[]){
-        { "Held by:", F_CHOICE, D_NONE, 0, "What keeps it in the circle", "String or strings|Inside a smooth bowl, cone|Banked track or road|Outside a cone, string from its top|On a smooth table" },
+        { "Held by:", F_CHOICE, D_NONE, 0, "What keeps it in the circle", "String or strings|Inside a smooth bowl, cone|Banked track or road|Outside a cone, string from its top|On a smooth table|Ring, threaded on a string" },
         { "Mass=", F_EXPR, D_NONE, 1, NULL, "(empty: m)" },
         { "String length=", F_EXPR, D_NONE, 1, "String: from the fixed point.\nBowl: its radius", FIND },
         { "Angle, vertical=", F_EXPR, D_NONE, 1, "The angle with the vertical:\n30, " THETA " or tan(" THETA ")=3/4", FIND },
@@ -920,10 +920,10 @@ static form_t const sforms[XS_N] = {
         { "2nd string angle=", F_EXPR, D_NONE, 1, "A second string: its angle with\nthe vertical (level: 90)", FNONE },
         { "Its tension=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
-        { "Depth below top=", F_EXPR, D_NONE, 1, "Outside a cone: how far below\nits top; a letter too", FNONE },
+        { "Depth below top=", F_EXPR, D_NONE, 1, "How far the circle is below a\ncone's top (a ring: below A)", FNONE },
         { "Hanging mass=", F_EXPR, D_NONE, 1, "The string goes through a hole\nto this mass, hanging at rest", FNONE },
         ACCROW } },
-    [XS_MVC] = { "Further: Vertical Circle", "Vertical Circle", 13, (field_t const[]){
+    [XS_MVC] = { "Further: Vertical Circle", "Vertical Circle", 14, (field_t const[]){
         { "It moves:", F_CHOICE, D_NONE, 0, NULL, "On a string, or inside a surface|On a rod or a wire|Outside a smooth surface" },
         { "Mass=", F_EXPR, D_NONE, 1, NULL, "(empty: m)" },
         { "Radius=", F_EXPR, D_NONE, 1, "Radius: or the string's length", "(empty: r)" },
@@ -934,8 +934,9 @@ static form_t const sforms[XS_N] = {
         { "Force there=", F_EXPR, D_NONE, 1, "Tension or contact force there,\nto find u (leaves it: 0)", FNONE },
         { "Difference=", F_EXPR, D_NONE, 1, "How much more the force at P is\nthan the force where it starts", FNONE },
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
-        { "Angle is from:", F_CHOICE, D_NONE, 0, "Which line At angle= is\nmeasured from", "The downward vertical|The horizontal, below the centre|The horizontal, above the centre" },
+        { "Angle is from:", F_CHOICE, D_NONE, 0, "Which line At angle= is\nmeasured from", "The downward vertical|The horizontal, below the centre|The horizontal, above the centre|The upward vertical" },
         { "O above floor=", F_EXPR, D_NONE, 1, "The string breaks (at that force\nor angle): the centre's height", FNONE },
+        { "Also find:", F_CHOICE, D_NONE, 0, NULL, "Nothing more|Vertical part of its acceleration" },
         ACCROW } },
 #define COMSH "Mass|Polygon, by corners|Rod, by its ends|Semicircle, curved side up|Semicircle, curved side down|Semicircle, curved side right|Semicircle, curved side left|Circle|Cylinder|Cone|Hemisphere, solid|Hemisphere, hollow|Hollow cylinder, open|Sphere"
     [XS_MCOMP] = { "Further: Centre of Mass, Parts", "Centre of Mass", 16, (field_t const[]){
@@ -1032,8 +1033,8 @@ static form_t const sforms[XS_N] = {
         { "Extension=", F_EXPR, D_NONE, 1, "Extension: length minus natural\nlength", FIND },
         { "Tension=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "Elastic energy=", F_EXPR, D_NONE, 1, NULL, FIND },
-        { "Then:", F_CHOICE, D_NONE, 0, "What happens to the mass", "It stays at rest|Set moving from rest position|Its top end is moved|Dropped from the top end" },
-        { "Start speed=", F_EXPR, D_NONE, 1, "Set moving: downwards", FNONE },
+        { "Then:", F_CHOICE, D_NONE, 0, "What happens to the mass", "It stays at rest|Set moving from rest position|Its top end is moved|Dropped or thrown from the top end" },
+        { "Start speed=", F_EXPR, D_NONE, 1, "Downwards, at the start", FNONE },
         { "Resistance \xb9 v=", F_EXPR, D_NONE, 1, "Resistance 3v: 3", FNONE },
         { "Top's accel.=", F_EXPR, D_NONE, 1, "Top end moved: its acceleration\nupwards, in T, e.g. KT", FNONE },
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
@@ -1041,7 +1042,7 @@ static form_t const sforms[XS_N] = {
         { "Slope's angle=", F_EXPR, D_NONE, 1, "It rests on a smooth slope", FNONE },
         { "Pulled further=", F_EXPR, D_NONE, 1, "Set moving: let go from this far\nbeyond its rest position", FNONE },
         ACCROW } },
-    [XS_MSHM] = { "Further: Simple Harmonic Motion", "Simple Harmonic", 10, (field_t const[]){
+    [XS_MSHM] = { "Further: Simple Harmonic Motion", "Simple Harmonic", 11, (field_t const[]){
         { "Amplitude a=", F_EXPR, D_NONE, 1, "Fill in what is given; the rest\nis found", FIND },
         { "Period=", F_EXPR, D_NONE, 1, NULL, FIND },
         { OMEGA "=", F_EXPR, D_NONE, 1, NULL, FIND },
@@ -1051,8 +1052,9 @@ static form_t const sforms[XS_N] = {
         { "Greatest accel.=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "Starts from:", F_CHOICE, D_NONE, 0, "Where it is when t=0", "The centre|One end" },
         { "At t=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Mass on it=", F_EXPR, D_NONE, 1, "A platform moving up and down:\nthe mass of the box on it", FNONE },
         ACCROW } },
-    [XS_MVEC] = { "Further: Motion with Vectors", "Motion with Vectors", 13, (field_t const[]){
+    [XS_MVEC] = { "Further: Motion with Vectors", "Motion with Vectors", 14, (field_t const[]){
         { "Given:", F_CHOICE, D_NONE, 0, "What the question gives, in t", "Position r|Velocity v|Acceleration a|Force F" },
         { "\x7f\x50 part=", F_TEXPR, D_NONE, 0, "In t, e.g. 3t" SQ "-2t", NULL },
         { "j part=", F_TEXPR, D_NONE, 0, NULL, NULL },
@@ -1065,6 +1067,7 @@ static form_t const sforms[XS_N] = {
         { "When size of a=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Start is at t=", F_EXPR, D_NONE, 1, "When it has the start velocity\nand position", "(empty: 0)" },
         { "At right angle to", F_EXPR, D_NONE, 1, "When it moves at right angles\nto this: \x7f\x50+J or (1,1)", FNONE },
+        { "k part=", F_TEXPR, D_NONE, 1, "In 3D: vectors are (3,-2,1)", FNONE },
         ACCROW } },
     [XS_MVF] = { "Further: Variable Force", "Variable Force", 12, (field_t const[]){
         { "Mass=", F_EXPR, D_NONE, 1, NULL, "(empty: m)" },

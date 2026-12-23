@@ -61,8 +61,9 @@ static bool t_mpeg(A, uint8_t const *ch)
     fw(t, dn(T_), gd(R));
     av(hinge ? "X (across)=" : "Friction F=", F, "N");
     av(hinge ? "Y (up)=" : "Normal force R=", R, "N");
+    cx S_ = rt(xp(c_add(c_mul(F, F), c_mul(R, R))));
+    if(!hinge && !c_is(F, 0)) { fw("Total force at A = " RT("F" SQ "+R" SQ) " = " R0, gd(S_)); av("Total force at A=", S_, "N"); }
     if(hinge) {
-        cx S_ = rt(xp(c_add(c_mul(F, F), c_mul(R, R))));
         fw("Size = " RT("X" SQ "+Y" SQ) " = " R0, gd(S_));
         av("Force at the hinge=", S_, "N");
         double x = fval(gf(F)), y = fval(gf(R));
@@ -241,4 +242,113 @@ static bool mvc_fall(cx r, cx H, double cth, double v2, bool down)
     fw(under ? "Nearly the same: it lands almost straight below O" : "It lands " R0 " from straight below O", dn(c_flt(fabs(d))));
     ans_num("From straight below O=", fabs(d), "m");
     return true;
+}
+
+/* A smooth ring on one string tied at A and at B below it: the same tension in both parts. g the upper part's angle, b the lower one's (empty: level), h = AB */
+static bool mhc_ring(cx m, ang_t *g, ang_t *b, cx w, cx r, cx h, cx T)
+{
+    char t[160];
+    bool lev = !b || c_is(b->c, 0) || (isnumv(b->c) && fabs(fval(b->c)) < 1e-9);
+    ang_t f;
+    cx G = G_(), one = c_int(1), mg = c_mul(m, G);
+    if(!g || (!g->num && c_type(g->th) == C_SYM)) {
+        if(!lev) return fail("Missing Value", "Fill in the upper part's angle", 3);
+        if(r && h) {                        /* both lengths: tan of the angle */
+            memset(&f, 0, sizeof f);
+            cx H = rt(xp(c_add(c_mul(r, r), c_mul(h, h))));
+            f.s = sm(c_div(r, H)); f.c = sm(c_div(h, H)); f.t = sm(c_div(r, h));
+            strcpy(f.txt, THETA);
+            head("The angle");
+            fw("tan " THETA " = r\xb9" "AB = " R0, dn(f.t));
+            next_part();
+            g = &f;
+        }
+    }
+    if(!g) { g = &f; memset(&f, 0, sizeof f); f.th = c_sym(S_THETA); f.s = c_fn(F_SIN, f.th); f.c = c_fn(F_COS, f.th); f.t = c_fn(F_TAN, f.th); strcpy(f.txt, THETA); }
+    bool sym = !isnumv(g->s);
+    head("Forces on the ring");
+    fl("The ring is smooth: the same tension T in both parts");
+    if(lev) {
+        snprintf(t, sizeof t, "Vertically: T cos %s = mg", g->txt); fl(t);
+        snprintf(t, sizeof t, "Towards the centre: T sin %s+T = mr" OMEGA SQ, g->txt); fl(t);
+    }
+    else {
+        snprintf(t, sizeof t, "Vertically: T cos %s-T cos %s = mg", g->txt, b->txt); fl(t);
+        snprintf(t, sizeof t, "Towards the centre: T sin %s+T sin %s = mr" OMEGA SQ, g->txt, b->txt); fl(t);
+    }
+    cx up = lev ? g->c : c_sub(g->c, b->c), in = lev ? c_add(g->s, one) : c_add(g->s, b->s);
+    if(isnumv(up) && fval(up) <= 0) return fail("Math ERROR", "The upper part must be nearer to\nthe vertical than the lower one", 3);
+    if(!r && h) {
+        if(lev) { snprintf(t, sizeof t, "r = AB tan %s = " R0 " tan %s", g->txt, g->txt); fw(t, dn(h)); r = sm(c_mul(h, c_div(g->s, g->c))); }
+        else { r = sm(c_div(h, c_add(c_div(g->c, g->s), c_div(b->c, b->s)))); snprintf(t, sizeof t, "AB = r\xb9tan %s+r\xb9tan %s, r = " R0, g->txt, b->txt); fw(t, dn(r)); }
+        if(!sym) av("r=", r, "m");
+    }
+    if(!r && w) r = sm(c_div(c_mul(G, in), c_mul(up, c_mul(w, w))));
+    if(!r) return fail("Missing Value", "Fill in how far B is below A,\nor the circle's radius", 11);
+    if(sym && lev && h) {                   /* w^2 = g(1+sin)/(AB sin), and what w gives */
+        cx k = sm(c_div(G, h)), u = c_sym(S_F0);
+        static char const *const sn[] = { "sin " THETA };
+        slots(sn, 1);
+        fw("Divide: (1+sin " THETA ")\xb9" "cos " THETA " = r" OMEGA SQ "\xb9g, with r = " R0 TMS FRA("sin " THETA, "cos " THETA), dn(h));
+        cx w2 = sm(c_div(c_mul(G, c_add(one, u)), c_mul(h, u)));
+        fw(OMEGA SQ " = " R0, w2);
+        fa(plab(OMEGA "\xe5\xc2="), R0, w2);
+        next_part();
+        head("What " OMEGA " can be");
+        fw(OMEGA SQ " = " R0 "(" FRA("1", "sin " THETA) "+1)", k);
+        fw("sin " THETA " < 1, so " OMEGA SQ " > " R0, sm(c_mul(c_int(2), k)));
+        fa(plab(""), OMEGA SQ " > " R0, sm(c_mul(c_int(2), k)));
+        if(!w || (c_type(w) == C_SYM && c_kind(w) != SG)) return !cas_error;
+        next_part();
+        head("With that " OMEGA);
+        cx s_ = sm(c_div(G, c_sub(c_mul(h, c_mul(w, w)), G)));
+        double d = fval(gf(s_));
+        fw("sin " THETA " = " R0, dn(s_));
+        if(!(d > 0 && d < 1)) return fail("Math ERROR", "Too slow for the lower part to\nbe level", 4);
+        ans_num(THETA "=", dg(asin(d)), DEG);
+        cx c_ = rt(sm(c_sub(one, c_mul(s_, s_)))), TT = sm(c_div(mg, c_));
+        fw("cos " THETA " = " R0 ", T = mg\xb9" "cos " THETA " = " R1, c_, TT);
+        fa(plab("Tension="), R0 " N", TT);
+        if(isnumv(gf(TT))) av("Tension=", c_flt(fval(gf(TT))), "N");
+        return !cas_error;
+    }
+    if(!T) { T = sm(c_div(mg, up)); fw("T = " R0, gd(T)); av("Tension=", T, "N"); }
+    cx w2 = sm(c_div(c_mul(G, in), c_mul(up, r)));
+    fw("Divide: " OMEGA SQ " = " R0, gd(w2));
+    if(sym) { sv(plab(OMEGA "\xe5\xc2="), w2); return !cas_error; }
+    av(OMEGA "=", rt(w2), "rad/s"); av("v=", c_mul(r, rt(w2)), "m/s");
+    return !cas_error;
+}
+
+/* A box on a platform in SHM: R-mg = ma, a = -w^2 x upwards */
+static bool mshm_box(cx m, cx A_, cx w, cx P)
+{
+    cx G = G_(), w2 = sm(c_mul(w, w)), k = sm(c_mul(A_, w2)), lo = sm(c_mul(m, c_sub(G, k))), hi = sm(c_mul(m, c_add(G, k)));
+    next_part();
+    head("The box on it: contact force R");
+    fl("Upwards: R-mg = ma = -m" OMEGA SQ "x, so R = m(g-" OMEGA SQ "x)");
+    fw("R = " R0 "(g-" R1 "x)", dn(m), dn(w2));
+    fl("Least at the top (x = a), greatest at the bottom (x = -a)");
+    fw("Least: R = " R0, gd(lo)); fw("Greatest: R = " R0, gd(hi));
+    if(isnumv(gf(lo))) av("Least R=", lo, "N"); else sv(plab("Least R="), lo);
+    if(isnumv(gf(hi))) av("Greatest R=", hi, "N"); else sv(plab("Greatest R="), hi);
+    cx q = sm(c_div(c_add(G, k), c_sub(G, k)));
+    int64_t n, d;
+    if(c_rational(q, &n, &d) && n > 0 && d > 0) {
+        char t[80];
+        snprintf(t, sizeof t, "%d:%d", (int)n, (int)d);
+        fl("Greatest : least ="); fl(t);
+        answer_text(plab("Greatest:least = ")); answer_text(plab(t));
+    }
+    next_part();
+    head("It stays on when R " GE " 0 at the top");
+    fl("g " GE " a" OMEGA SQ ", and " OMEGA " = 2" PIC "\xb9T");
+    cx T2 = sm(c_div(c_mul(c_int(4), c_mul(c_mul(Pi(), Pi()), A_)), G));
+    fw("T" SQ " " GE " " R0, T2);
+    cx Tm = isnumv(gf(T2)) ? c_flt(2 * M_PI * sqrt(fval(A_) / fval(m_g))) : 0;
+    if(Tm) { fw("T " GE " " R0, dn(Tm)); av("Least period=", Tm, "s"); }
+    else { fw("T " GE " 2" PIC RT(FRA(R0, "g")), dn(A_)); fa(plab(""), "T " GE " 2" PIC RT(FRA(R0, "g")), dn(A_)); }
+    double lv = fval(gf(lo));
+    if(isfinite(lv) && P) { fl(lv >= 0 ? "Here R is never below 0, so it stays on" : "Here R would be below 0, so it leaves the platform"); answer_text(plab(lv >= 0 ? "It stays on the platform" : "It leaves the platform")); }
+    return !cas_error;
 }

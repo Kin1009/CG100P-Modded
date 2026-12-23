@@ -423,7 +423,7 @@ static double sval(cx v)
 {
     double sv[S_COUNT];
     for(int i = 0; i < S_COUNT; i++) sv[i] = i < 26 ? 1.31 + 0.071 * i : NAN;
-    sv[S_X] = 1.17; sv[S_THETA] = 0.52; sv[S_R] = 1.61; sv[S_PI] = M_PI; sv[S_E] = M_E; sv[SEL] = 0.6; sv[SG] = 9.8;
+    sv[S_X] = 1.17; sv[S_THETA] = 0.52; sv[S_R] = 1.61; sv[S_PI] = M_PI; sv[S_E] = M_E; sv[SEL] = 0.6; sv[SG] = 9.8; sv[S_F0 + 14] = 2.2;     /* (a period T) */
     return cas_eval(v, sv);
 }
 /* the only letter in v (g not counted); -1: none or more */
@@ -536,17 +536,20 @@ static bool ang_of(A, int f, char const *nm, ang_t *o, bool *ok)
 static double dg(double r) { return r * 180 / M_PI; }
 
 /* a vector typed in i and j (3i-2J), as (3,-2), or a number (along i): its two parts */
+static bool vswap;                          /* v[0] is the j part (a line of centres along j) */
+static int vdim = 2;                        /* 3: with a k part */
 static bool vec2(A, int f, cx *o, bool *ok)
 {
     o[0] = o[1] = 0;
     cx e = fe(a, f, ok);
     if(!e) return false;
     if(c_type(e) == C_LIST) {
-        if(c_n(e) != 2) { *ok = fail("Syntax ERROR", "Type it as 3" IU "-2J or (3,-2)", f); return false; }
-        o[0] = c_arg(e, 0); o[1] = c_arg(e, 1);
+        if(c_n(e) != vdim) { *ok = fail("Syntax ERROR", vdim == 3 ? "Type it as 3" IU "-2J+K or (3,-2,1)" : "Type it as 3" IU "-2J or (3,-2)", f); return false; }
+        for(int i = 0; i < vdim; i++) o[i] = c_arg(e, i);
         return true;
     }
     e = cas_expand(cas_subst(e, 8, Ii()));
+    if(vdim == 3) { o[2] = sm(cas_diff(e, 10)); e = cas_subst(e, 10, c_int(0)); }
     if(c_free_of(e, S_I) && c_free_of(e, SJ)) { o[0] = e; o[1] = c_int(0); return true; }
     o[0] = sm(cas_diff(e, S_I)); o[1] = sm(cas_diff(e, SJ));
     cx rest = sm(cas_subst(cas_subst(e, S_I, c_int(0)), SJ, c_int(0)));
@@ -554,7 +557,12 @@ static bool vec2(A, int f, cx *o, bool *ok)
     return true;
 }
 static cx vcx(cx const *v) { return sm(c_add(c_mul(v[0], Ii()), c_mul(v[1], c_sym(SJ)))); }
-static cx vmagn(cx const *v) { return rt((xp((c_add(c_mul(v[0], v[0]), c_mul(v[1], v[1])))))); }
+static cx vmagn(cx const *v)
+{
+    cx q = c_add(c_mul(v[0], v[0]), c_mul(v[1], v[1]));
+    if(vdim == 3) q = c_add(q, c_mul(v[2], v[2]));
+    return rt(xp(q));
+}
 /* rows with vectors in them: V0, V1, V2 in the text are vs[0], ... written (4t-12)i+(3t^2-8)j; R0.. the values after */
 #define V0 "\x07" "0"
 #define V1 "\x07" "1"
@@ -573,14 +581,17 @@ static void vrow(char const *lab, char const *t, cx const *const *vs, ...)
         if(*p != 7) { o[k++] = *p; continue; }
         cx const *v = vs[*++p - '0'];
         bool any = false;
-        for(int i = 0; i < 2; i++) {
+        for(int j = 0; j < vdim; j++) {
+            int i = vswap ? 1 - j : j;
             cx c = dn(v[i]);
             if(c_is(c, 0)) continue;
-            bool sum = c_type(c) == C_ADD, neg = !sum && sval(c) < 0;
+            bool sum = c_type(c) == C_ADD;
+            cx k0 = c_type(c) == C_MUL ? c_arg(c, 0) : c;       /* (its sign in front, not its value: sin(2t) is both) */
+            bool neg = !sum && isnumv(k0) && fval(k0) < 0;
             if(neg) c = dn(c_neg(c));
             if(neg) o[k++] = '-'; else if(any) o[k++] = '+';
             if(!c_is(c, 1) && n < 10) { k += snprintf(o + k, sizeof o - k, sum ? "(\x06%d)" : "\x06%d", n); r[n++] = c; }
-            k += snprintf(o + k, sizeof o - k, i ? "j" : IU);
+            k += snprintf(o + k, sizeof o - k, j == 2 ? "k" : j ? "j" : IU);
             any = true;
         }
         if(!any) o[k++] = '0';
@@ -790,7 +801,9 @@ static bool t_mdim(A)
             if(p && tp < 0) tp = i;
             if(!p && tk < 0) tk = i;
         }
-        if(tk < 0 || !dims(T[tk], d0) || !dims(T[tp], dp)) return fail("Math ERROR", "One term without unknown powers\nis needed", 0);
+        bool allp = tk < 0;                 /* unknown powers on both sides: M^A V^B = P^C */
+        if(allp && nt > 1) { tk = 0; tp = 1; }
+        if(tk < 0 || !dims(T[tk], d0) || !dims(T[tp], dp)) return fail("Math ERROR", "Formula: type both sides", 0);
         head("Powers: match M, L and T");
         fw("[" R0 "] = [" R1 "]", T[tk], T[tp]);
         dimtxt(d0, u, sizeof u);
@@ -807,7 +820,7 @@ static bool t_mdim(A)
             else n += snprintf(t + n, sizeof t - n, "(%s)", u);
         }
         while(nr < 8) rf[nr++] = c_int(0);
-        fw(t, rf[0], rf[1], rf[2], rf[3], rf[4], rf[5], rf[6], rf[7]);
+        if(!allp) fw(t, rf[0], rf[1], rf[2], rf[3], rf[4], rf[5], rf[6], rf[7]);
         for(int i = tp; i < nt; i++) {
             if(!dims(T[i], dp)) continue;
             for(int k = 0; k < 3; k++) {
@@ -1048,14 +1061,14 @@ static void ang_ans(char const *l, char const *w, cx const *v)
         double d = dg(atan2(fabs(fval(v[1])), fabs(fval(v[0]))));
         if(c_is(v[1], 0)) return;
         char t[90];
-        snprintf(t, sizeof t, "%s: tan = " R0 "\xb9" R1 ", angle with " IU " = " R2 DEG, w);
+        snprintf(t, sizeof t, "%s: tan = " R0 "\xb9" R1 ", angle with %s = " R2 DEG, w, vswap ? "j" : IU);
         fw(t, dn(c_flt(fabs(fval(v[1])))), dn(c_flt(fabs(fval(v[0])))), dn(c_flt(d)));
         ans_num(l, d, DEG);
     }
     else if(!c_is(v[1], 0) && !c_is(v[0], 0)) {
         cx t = sm(c_div(v[1], v[0]));
         char b[60];
-        snprintf(b, sizeof b, "%s: tan(angle with " IU ") = " R0, w);
+        snprintf(b, sizeof b, "%s: tan(angle with %s) = " R0, w, vswap ? "j" : IU);
         fw(b, t);
         snprintf(b, sizeof b, "%s: tan of its angle=", w);
         sv(plab(b), t);
@@ -1064,15 +1077,21 @@ static void ang_ans(char const *l, char const *w, cx const *v)
 static bool t_mobl(A, uint8_t const *ch)
 {
     bool ok = true, pol = ch[2] == 1;
+    vswap = ch[2] == 2;                     /* the line of centres is along j: its part first in here */
+    char const *li = vswap ? "j" : IU, *lo = vswap ? IU : "j";
+    char tx[120];
     cx m[2] = { fe(a, 0, &ok), fe(a, 1, &ok) }, u[2][2], v[2][2], e = fe(a, 7, &ok), loss = fe(a, 8, &ok);
     bool hu[2], hv[2];
     for(int k = 0; k < 2; k++) { hu[k] = vec_pol(a, 3 + k, pol, u[k], &ok); hv[k] = vec_pol(a, 5 + k, pol, v[k], &ok); }
+    if(vswap) for(int k = 0; k < 2; k++) { cx w = u[k][0]; u[k][0] = u[k][1]; u[k][1] = w; w = v[k][0]; v[k][0] = v[k][1]; v[k][1] = w; }
     ang_t af[2];
     bool ha[2] = { ang_of(a, 9, THETA, &af[0], &ok), ang_of(a, 10, THETA, &af[1], &ok) };
     if(!ok) return false;
     if(!m[0] || !m[1]) return fail("Missing Value", "Fill in the masses", m[0] ? 1 : 0);
-    head("Along the line of centres (" IU ")");
-    fl("Smooth spheres: the impulse is along the line of centres, so only the " IU " parts change");
+    snprintf(tx, sizeof tx, "Along the line of centres (%s)", li);
+    head(tx);
+    snprintf(tx, sizeof tx, "Smooth spheres: the impulse is along the line of centres, so only the %s parts change", li);
+    fl(tx);
     if(!hu[0] && !hu[1] && !(hv[0] && hv[1])) return fail("Missing Value", "Fill in the velocities before,\nor both after", 3);
     int miss = -1;                          /* the one whose velocity before is to find: its j part is as after */
     for(int k = 0; k < 2; k++) if(hu[1 - k] && !hu[k]) {
@@ -1082,7 +1101,7 @@ static bool t_mobl(A, uint8_t const *ch)
     if(hu[0] || hu[1]) hu[0] = hu[1] = true;
     if(miss >= 0) {
         char t[120];
-        snprintf(t, sizeof t, c_is(v[miss][1], 0) ? "At right angles to the line the speed does not change: %c has 0 after, so it had 0 before: it moved along the line" : "At right angles to the line the speed does not change: %c had the same j part before", 'A' + miss);
+        snprintf(t, sizeof t, c_is(v[miss][1], 0) ? "At right angles to the line the speed does not change: %c has 0 after, so it had 0 before: it moved along the line" : "At right angles to the line the speed does not change: %c had the same %s part before", 'A' + miss, lo);
         fl(t);
     }
     col_t c = { { m[0], m[1] }, { u[0][0] ? u[0][0] : 0, u[1][0] ? u[1][0] : 0 }, { hv[0] ? v[0][0] : 0, hv[1] ? v[1][0] : 0 }, e };
@@ -1115,7 +1134,8 @@ static bool t_mobl(A, uint8_t const *ch)
     for(int k = 0; k < 2; k++) { u[k][0] = c.u[k]; v[k][0] = c.v[k]; }
     if(back) for(int k = 0; k < 2; k++) av_vec(k ? "uB=" : "uA=", u[k], "m/s");
     else {
-        fl("The j parts do not change");
+        snprintf(tx, sizeof tx, "The %s parts do not change", lo);
+        fl(tx);
         if(miss >= 0) { av_vec(miss ? "uB=" : "uA=", u[miss], "m/s"); av(miss ? "Speed of B before=" : "Speed of A before=", vmagn(u[miss]), "m/s"); }
         for(int k = 0; k < 2; k++) {
             av_vec(k ? "vB=" : "vA=", v[k], "m/s");
@@ -1123,7 +1143,7 @@ static bool t_mobl(A, uint8_t const *ch)
         }
         next_part();
         head("Directions");
-        for(int k = 0; k < 2; k++) ang_ans(k ? "B, angle with " IU "=" : "A, angle with " IU "=", k ? "B" : "A", v[k]);
+        for(int k = 0; k < 2; k++) { snprintf(tx, sizeof tx, "%c, angle with %s=", 'A' + k, li); ang_ans(tx, k ? "B" : "A", v[k]); }
         if(!c_is(u[1][1], 0) && isnumv(vmagn(u[1])) && isnumv(vmagn(v[1])) && fval(vmagn(v[1])) > 0) {      /* B turned through */
             double b0 = dg(atan2(fval(u[1][1]), fval(u[1][0]))), b1 = dg(atan2(fval(v[1][1]), fval(v[1][0]))), d = fabs(b1 - b0);
             if(d > 180) d = 360 - d;
@@ -1156,17 +1176,21 @@ static bool t_mobl(A, uint8_t const *ch)
         }
     }
     next_part();
-    head("Impulse of A on B, along " IU);
+    snprintf(tx, sizeof tx, "Impulse of A on B, along %s", li);
+    head(tx);
     cx I = sm(c_mul(m[1], c_sub(v[1][0], u[1][0]))), If = ff(I);
     fw("= " R0 TMS R1 "-" R0 TMS R2, dn(m[1]), dn(v[1][0]), dn(u[1][0]));
     if(!If || cas_error) { cas_error = 0; If = I; }
-    fw("= " R0 "  in the direction of " IU, isnumv(I) ? dn(I) : If);
-    if(isnumv(I)) av("Impulse=", I, "N s"); else sv(plab("Impulse (along " IU ")="), If);
+    snprintf(tx, sizeof tx, "= " R0 "  in the direction of %s", li);
+    fw(tx, isnumv(I) ? dn(I) : If);
+    snprintf(tx, sizeof tx, "Impulse (along %s)=", li);
+    if(isnumv(I)) av("Impulse=", I, "N s"); else sv(plab(tx), If);
     if(!loss) {
         next_part();
         head("Kinetic energy lost");
         cx L = xp((c_sub(c_add(kin(m[0], u[0][0]), kin(m[1], u[1][0])), c_add(kin(m[0], v[0][0]), kin(m[1], v[1][0])))));
-        fl("Only the " IU " parts change:");
+        snprintf(tx, sizeof tx, "Only the %s parts change:", li);
+        fl(tx);
         fw("before: " HALF TMS R0 TMS R1 "+" HALF TMS R2 TMS R3, dn(m[0]), sq(u[0][0]), dn(m[1]), sq(u[1][0]));
         fw("after: " HALF TMS R0 TMS R1 "+" HALF TMS R2 TMS R3, dn(m[0]), sq(v[0][0]), dn(m[1]), sq(v[1][0]));
         cx f = isnumv(L) ? L : ff(L);
@@ -1484,6 +1508,42 @@ static bool t_mpow(A, uint8_t const *ch)
 }
 
 /* Work-energy for one body: field 0 m, 1 u, 2 v, 3 d, 4 slope, 5 which way, 6 mu, 7 resistance, 8 pull, 9 its angle, 10 other work, 11 g */
+/* The angle of the pull P (typed as a letter), from both speeds and the distance: P cos b d + mu P sin b d = C */
+static bool mwe_angle(cx m, cx u, cx v, cx d, ang_t *g, int way, cx mu, cx rs, cx P, cx wk)
+{
+    cx mg = c_mul(m, G_()), pe = c_mul(c_mul(mg, d), g->s), z = c_int(0);
+    if(!mu || way >= 3) mu = z;
+    if(!rs) rs = z;
+    if(!wk) wk = z;
+    if(way == 2 || way == 4) pe = c_neg(pe);
+    cx ke = sm(c_sub(kin(m, v), kin(m, u))), lose = sm(c_mul(c_add(rs, c_mul(mu, c_mul(mg, g->c))), d));
+    cx C = sm(c_add(c_add(ke, c_sub(pe, wk)), lose)), Pd = sm(c_mul(P, d));
+    head("Work-energy principle");
+    fl("Work done by the pull = Pd cos " AL ", " AL " its angle");
+    fw("Change in KE = " HALF TMS R0 "(" R1 "-" R2 ") = " R3, dn(m), sq(v), sq(u), dn(ke));
+    if(way) fw("Change in PE = " R0, gd(pe));
+    if(!c_is(rs, 0)) fw("Work against the resistance = " R0 TMS R1 " = " R2, dn(rs), dn(d), dn(sm(c_mul(rs, d))));
+    double A_ = fval(gf(Pd)), k = fval(mu), c = fval(gf(C)), al;
+    if(!isfinite(A_) || !isfinite(k) || !isfinite(c)) return fail("Missing Value", "Numbers are needed to find the\npull's angle", 9);
+    if(k == 0) {
+        fw(R0 TMS R1 " cos " AL " = " R2, dn(P), dn(d), gd(C));
+        fw("cos " AL " = " R0, gd(sm(c_div(C, Pd))));
+        if(fabs(c) > fabs(A_)) return fail("Math ERROR", "The pull is too small for that:\ncheck the values", 8);
+        al = dg(acos(c / A_));
+    }
+    else {
+        double h = A_ * sqrt(1 + k * k), f = dg(atan(k));
+        fl("R = mg cos " THETA "-P sin " AL ", friction = " MU "R");
+        fw(R0 "(cos " AL "+" R1 " sin " AL ") = " R2, gd(Pd), dn(mu), gd(C));
+        fw(R0 " cos(" AL "-" R1 DEG ") = " R2, dn(c_flt(h)), dn(c_flt(f)), gd(C));
+        if(fabs(c) > h) return fail("Math ERROR", "The pull is too small for that:\ncheck the values", 8);
+        al = f + dg(acos(c / h));
+    }
+    fw(AL " = " R0 DEG, dn(c_flt(al)));
+    ans_num("Pull's angle=", al, DEG);
+    return !cas_error;
+}
+
 static bool t_mwe(A, uint8_t const *ch)
 {
     static char const *const nm[] = { "m", "u", "v", "d", MU, "R", "P", "W" };
@@ -1518,6 +1578,7 @@ static bool t_mwe(A, uint8_t const *ch)
     for(int i = 0; i < 8; i++) { if(!q[i] && i != s) q[i] = i == V ? 0 : c_int(0); if(!q[i] && i != s) miss = nm[i]; x[i] = q[i] ? q[i] : c_sym(S_F0 + i); }
     if(miss || !n) return fail("Missing Value", n ? "Fill in the speeds or the distance" : "Leave empty what to find", 1);
     cx ca = hal ? al.c : c_int(1), sa = hal ? al.s : c_int(0), mg = c_mul(x[M], G_());
+    if(hal && !al.num && c_type(al.th) == C_SYM && q[P] && q[V] && q[U] && q[D]) return mwe_angle(q[M], q[U], q[V], q[D], &g, way, q[Q], q[RS], q[P], q[WK]);
     cx N = way >= 3 ? c_int(0) : c_sub(c_mul(mg, g.c), c_mul(x[P], sa)), Fr = c_mul(x[Q], N);
     cx pe = c_mul(c_mul(mg, x[D]), g.s);
     bool down = way == 2 || way == 4, fric = q[Q] ? !c_is(q[Q], 0) : true, pull = q[P] ? !c_is(q[P], 0) : true, res = q[RS] ? !c_is(q[RS], 0) : true, oth = !c_is(q[WK] ? q[WK] : c_int(1), 0);
@@ -1629,15 +1690,16 @@ static bool t_mblk(A, uint8_t const *ch)
 /* the horizontal circle: 0 held by, 1 m, 2 length, 3 angle, 4 omega, 5 speed, 6 radius, 7 T, 8 lower string's angle, 9 its tension, 10 g */
 static bool mhc_cone(cx m, ang_t const *g, cx w, cx r, cx l, cx h, cx T, char const *al);     /* x_fmech3.h */
 static bool mhc_table(cx m, cx r, cx w, cx v, cx T);
+static bool mhc_ring(cx m, ang_t *g, ang_t *b, cx w, cx r, cx h, cx T);
 static bool mvc_fall(cx r, cx H, double cth, double v2, bool down);
 static bool t_mhc(A, uint8_t const *ch)
 {
     static char const *const nm[] = { "m", "l", OMEGA, "v", "r", "T", "S" };
     static int8_t const fld[] = { 1, 2, 4, 5, 6, 7, 9 };
     enum { M, L, W, V, R, T, T2 };
-    static char const *const who[] = { "T", "N", "N", "T", "T" };
+    static char const *const who[] = { "T", "N", "N", "T", "T", "T" };
     bool ok = true, str = ch[0] == 0;
-    char const *F1 = who[ch[0] < 5 ? ch[0] : 0];
+    char const *F1 = who[ch[0] < 6 ? ch[0] : 0];
     cx q[7];
     ang_t g, b;
     for(int i = 0; i < 7; i++) q[i] = fe(a, fld[i], &ok);
@@ -1655,6 +1717,10 @@ static bool t_mhc(A, uint8_t const *ch)
         return mhc_cone(q[M], &g, q[W], q[R], q[L], dep, q[T], g.txt);
     }
     if(ch[0] == 4) return mhc_table(q[M], q[R] ? q[R] : q[L], q[W], q[V], q[T]);
+    if(ch[0] == 5) {
+        if(!q[W] && q[V] && q[R]) q[W] = sm(c_div(q[V], q[R]));
+        return mhc_ring(q[M], hg ? &g : NULL, hb ? &b : NULL, q[W], q[R], dep, q[T]);
+    }
     if(ch[0] == 2) q[L] = 0;
     if(hb && !hg) return fail("Missing Value", "Fill in the first string's angle", 3);
     cx mg = c_mul(q[M], G_());
@@ -1756,7 +1822,8 @@ static bool t_mvc(A, uint8_t const *ch)
     char t[200], nm[8];
     bool hs = false, hth = ang_of(a, 6, THETA, &th, &ok);
     cx fH = fe(a, 11, &ok);
-    if(hth && ch[10]) {                     /* asked from the horizontal: its sin and cos change places */
+    bool top = kind == 2 || ch[10] == 3;    /* the angle is from the upward vertical */
+    if(hth && ch[10] && ch[10] < 3) {                     /* asked from the horizontal: its sin and cos change places */
         cx s_ = th.s;
         th.s = th.c; th.c = ch[10] == 2 ? c_neg(s_) : s_;
         th.t = 0;
@@ -1773,15 +1840,15 @@ static bool t_mvc(A, uint8_t const *ch)
     /* cos of the start's angle from the downward vertical */
     cx c0 = st == 0 ? c_int(1) : st == 1 ? s0.c : st == 2 ? s0.s : st == 3 ? c_neg(s0.s) : st == 4 ? c_int(-1) : st == 6 ? c_int(0) : 0;
     cx g_ = G_(), h0 = h ? h : sm(c_mul(r, c_sub(c_int(1), c0))), C = c_sym(S_F0);
-    if(kind == 2) C = c_neg(C);             /* on a sphere the angle is from the top */
+    if(top) C = c_neg(C);
     cx hP = c_mul(r, c_sub(c_int(1), C));
     static char const *const sn[] = { "cos " THETA };
     slots(sn, 1);
     cx v2 = xp((c_add(c_mul(u, u), c_mul(c_mul(c_int(2), g_), c_sub(h0, hP)))));
     head("Speed at P: energy is conserved");
-    fl(kind == 2 ? THETA ": between OP and the upward vertical" : THETA ": between OP and the downward vertical");
+    fl(top ? THETA ": between OP and the upward vertical" : THETA ": between OP and the downward vertical");
     fw("At the start: height above the lowest point = " R0 ", PE = mg" TMS R0, h0);
-    fl(kind == 2 ? "At P: height = r(1+cos " THETA ")" : "At P: height = r(1-cos " THETA ")");
+    fl(top ? "At P: height = r(1+cos " THETA ")" : "At P: height = r(1-cos " THETA ")");
     fw(HALF TMS R0 TMS R1 "+" R0 "g" TMS R2 " = " HALF TMS R0 "v" SQ "+" R0 "g" TMS R3, dn(m), sq(u), dn(h0), c_mul(r, c_sub(c_int(1), C)));
     fw("v" SQ " = " R0, v2);
     fa(plab("v\xe5\xc2="), R0, v2);
@@ -1790,10 +1857,35 @@ static bool t_mvc(A, uint8_t const *ch)
     cx cen = c_div(c_mul(m, v2), r), Rf = xp((kind == 2 ? c_sub(c_neg(c_mul(c_mul(m, g_), C)), cen) : c_add(c_mul(c_mul(m, g_), C), cen)));
     head(kind == 0 ? "Force on P: towards the centre" : kind == 2 ? "Force on P from the surface" : "Force on P from the wire: towards the centre");
     if(kind == 2) { fl("Towards the centre: weight's part-R = mv" SQ "\xb9r"); fw(R0 "g cos " THETA "-R = " FRA(R0 "v" SQ, R1), dn(m), dn(r)); }
-    else { fl("F=ma towards O: R-mg cos " THETA " = mv" SQ "\xb9r"); fw("R-" R0 "g cos " THETA " = " FRA(R0, R1) "(" R2 ")", dn(m), dn(r), v2); }
+    else { fl(top ? "F=ma towards O: R+mg cos " THETA " = mv" SQ "\xb9r" : "F=ma towards O: R-mg cos " THETA " = mv" SQ "\xb9r"); fw(top ? "R+" R0 "g cos " THETA " = " FRA(R0, R1) "(" R2 ")" : "R-" R0 "g cos " THETA " = " FRA(R0, R1) "(" R2 ")", dn(m), dn(r), v2); }
     fw("R = " R0, Rf);
     fa(plab("R (or T)="), R0, Rf);
     cx cP = 0;
+    if(ch[12]) {                            /* the vertical part of its acceleration: v^2/r inwards, g sin along the circle */
+        next_part();
+        head("Acceleration, downwards");
+        cx y = c_sym(S_F0), s2_ = c_sub(c_int(1), c_mul(y, y)), ai = c_div(v2, r), dw = xp(c_add(c_mul(top ? ai : c_neg(ai), y), c_mul(g_, s2_)));
+        fw("Towards O: v" SQ "\xb9r = " R0, xp(ai));
+        fl("Along the circle: mg sin " THETA " = ma, so g sin " THETA);
+        fl(top ? "Down: (v" SQ "\xb9r)cos " THETA "+g sin " THETA TMS "sin " THETA : "Down: g sin " THETA TMS "sin " THETA "-(v" SQ "\xb9r)cos " THETA);
+        fl("sin" SQ THETA " = 1-cos" SQ THETA);
+        fw("a = " R0, dw);
+        fa(plab("Down: a="), R0, dw);
+        cx dd = cas_diff(dw, S_F0), c1 = dd ? lin1(dd, S_F0) : 0;
+        double cd = c1 ? fval(gf(c1)) : NAN;
+        if(isfinite(cd) && fabs(cd) <= 1) {
+            next_part();
+            head("When that is greatest");
+            fw("Differentiate by cos " THETA ": " R0 " = 0", xp(dd));
+            fw("cos " THETA " = " R0, c1);
+            cx am = sm(cas_subst(dw, S_F0, c1)), Rm = sm(cas_subst(Rf, S_F0, c1));
+            fw("a = " R0 ", R = " R1, am, Rm);
+            fa(plab("cos " THETA "="), R0 " there", c1);
+            sv(plab("Greatest a="), am);
+            fa(plab("Force there="), R0 " N", Rm);
+        }
+        cas_error = 0;
+    }
     if(hth) {
         next_part();
         snprintf(t, sizeof t, "When " THETA " = %s", th.txt);
@@ -1809,7 +1901,7 @@ static bool t_mvc(A, uint8_t const *ch)
         cx om = rt(c_div(vv, c_mul(r, r)));
         fw("Angular speed = v\xb9r = " R0, gd(om));
         av("Angular speed=", om, "rad/s");
-        if(fH && !R1_ && isnumv(gf(vv)) && isnumv(th.c)) return mvc_fall(r, fH, fval(th.c), fval(gf(vv)), isnumv(h0) && fval(h0) > fval(r) * (1 - fval(th.c)));
+        if(fH && !R1_ && isnumv(gf(vv)) && isnumv(th.c)) { double cc = top ? -fval(th.c) : fval(th.c); return mvc_fall(r, fH, cc, fval(gf(vv)), isnumv(h0) && fval(h0) > fval(r) * (1 - cc)); }
     }
     if(R1_ || df) {
         next_part();
@@ -1830,35 +1922,36 @@ static bool t_mvc(A, uint8_t const *ch)
         sv(plab("cos " THETA "="), cP);
         if(isfinite(d)) {
             double q = dg(acos(d));
-            fw(kind == 2 ? THETA " = " R0 DEG : THETA " = " R0 DEG ", and " R1 DEG " to the horizontal", dn(c_flt(q)), dn(c_flt(fabs(90 - q))));
+            fw(top ? THETA " = " R0 DEG : THETA " = " R0 DEG ", and " R1 DEG " to the horizontal", dn(c_flt(q)), dn(c_flt(fabs(90 - q))));
             ans_num(THETA "=", q, DEG);
-            if(kind != 2) ans_num("to the horizontal=", fabs(90 - q), DEG);
+            if(!top) ans_num("to the horizontal=", fabs(90 - q), DEG);
         }
-        cx hh = sm(c_mul(r, c_sub(c_int(1), cP)));
-        fw("Height above the lowest point = r-r" TMS R0 " = " R1, cP, hh);
+        cx hh = sm(c_mul(r, top ? c_add(c_int(1), cP) : c_sub(c_int(1), cP)));
+        fw(top ? "Height above the lowest point = r+r" TMS R0 " = " R1 : "Height above the lowest point = r-r" TMS R0 " = " R1, cP, hh);
         sv(plab("Height above the lowest="), hh);
         if(fH && isfinite(d)) {
             double v2n = fval(gf(cas_subst(v2, S_F0, cP)));
             if(!(v2n >= 0)) return fail("Missing Value", "Numbers are needed after it\nbreaks", 11);
-            return mvc_fall(r, fH, d, v2n, isnumv(h0) && fval(h0) > fval(r) * (1 - d));
+            return mvc_fall(r, fH, top ? -d : d, v2n, isnumv(h0) && fval(h0) > fval(r) * (top ? 1 + d : 1 - d));
         }
     }
     /* round the whole circle; leaving it */
-    if(kind < 2 && !(st == 3 && kind == 0)) {
+    if(kind < 2 && !(st == 3 && kind == 0) && !ch[12]) {
         next_part();
         head("To go right round");
-        cx top = sm(cas_subst(kind == 0 ? Rf : v2, S_F0, c_int(-1)));
-        fl(kind == 0 ? "At the top cos " THETA " = -1, and R " GE " 0" : "At the top cos " THETA " = -1, and v" SQ " > 0");
-        fw(R0 " " GE " 0", top);
+        cx c_top = c_int(top ? 1 : -1), tp = sm(cas_subst(kind == 0 ? Rf : v2, S_F0, c_top));
+        snprintf(t, sizeof t, "At the top cos " THETA " = %d, and %s", top ? 1 : -1, kind == 0 ? "R " GE " 0" : "v" SQ " > 0");
+        fl(t);
+        fw(R0 " " GE " 0", tp);
         int s = h && c_type(h) == C_SYM ? c_kind(h) : c_type(u) == C_SYM ? c_kind(u) : -1;
         if(s >= 0) {
-            cx k = h ? lin1(top, s) : 0;
-            if(!h) { cx W = cas_subst(top, s, c_sqrt(c_sym(S_F0 + 1))); k = lin1(W, S_F0 + 1); }
+            cx k = h ? lin1(tp, s) : 0;
+            if(!h) { cx W = cas_subst(tp, s, c_sqrt(c_sym(S_F0 + 1))); k = lin1(W, S_F0 + 1); }
             if(k && !cas_error) { fw(h ? R0 " " GE " " R1 : R0 SQ " " GE " " R1, c_sym(s), k); fa(plab("Right round: "), h ? R0 " " GE " " R1 : R0 SQ " " GE " " R1, c_sym(s), k); }
             cas_error = 0;
         }
         else {
-            double tv = fval(gf(top)), vt = fval(gf(sm(cas_subst(v2, S_F0, c_int(-1)))));
+            double tv = fval(gf(tp)), vt = fval(gf(sm(cas_subst(v2, S_F0, c_top))));
             if(isfinite(tv)) {
                 bool all = tv >= -1e-9 && vt >= -1e-9;
                 fl(all ? "It is, so it goes right round" : "It is not, so it does not go right round");
@@ -1868,13 +1961,13 @@ static bool t_mvc(A, uint8_t const *ch)
         if(kind == 0 && !cas_error) {
             cx cl = lin1(Rf, S_F0);
             double d = cl ? fval(gf(cl)) : NAN;
-            if(isfinite(d) && d > -1 && d < 0) {
+            if(isfinite(d) && fabs(d) < 1 && (top ? d > 0 : d < 0)) {
                 next_part();
                 head("It leaves the circle when R=0");
                 fw("cos " THETA " = " R0, gd((cl)));
-                fw("Height = " R0, gd((c_mul(r, c_sub(c_int(1), cl)))));
+                fw("Height = " R0, gd(c_mul(r, c_sub(c_int(1), top ? c_neg(cl) : cl))));
                 ans_num("Leaves at " THETA "=", dg(acos(d)), DEG);
-                av("at height=", c_mul(r, c_sub(c_int(1), cl)), "m");
+                av("at height=", c_mul(r, c_sub(c_int(1), top ? c_neg(cl) : cl)), "m");
             }
             cas_error = 0;
         }
