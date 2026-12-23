@@ -60,6 +60,7 @@ for f, s in sorted(READ):
 
 #--- 2. a simulator that faults
 HOOK = '''#define _GNU_SOURCE
+#include <malloc.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -69,14 +70,18 @@ HOOK = '''#define _GNU_SOURCE
 #include "coldstr.h"
 %s
 static void fault(int s, siginfo_t *i, void *c) { fprintf(stderr, "LATE fault at %%p\\n", i->si_addr); _exit(99); }
+static void look(late_t const *p, int start);
 __attribute__((constructor)) static void hide(void)
 {
     struct sigaction a = { .sa_sigaction = fault, .sa_flags = SA_SIGINFO };
     sigaction(SIGSEGV, &a, NULL);
+    if(getenv("LATE_LOOK")) mallopt(M_PERTURB, 0xa5);       /* (what is freed is overwritten: only what is in use is looked at) */
     %s
 }
 static char const *name(late_t const *p) { return %s; }
-static void look(late_t const *p)           /* pointers into it, in everything writable but the stack */
+static struct { unsigned long *q, v; } was[64];      /* the C library's own numbers that look like one, there before main */
+static int nwas;
+static void look(late_t const *p, int start)           /* pointers into it, in everything writable but the stack */
 {
     FILE *f = fopen("/proc/self/maps", "r");
     char l[400], r[8], w[300];
@@ -84,14 +89,20 @@ static void look(late_t const *p)           /* pointers into it, in everything w
     while(fgets(l, sizeof l, f)) {
         w[0] = 0;
         if(sscanf(l, "%%lx-%%lx %%7s %%*s %%*s %%*s %%299s", &a, &b, r, w) < 3 || r[1] != 'w' || r[0] != 'r' || (w[0] == '[' && strcmp(w, "[heap]")) || strstr(w, ".so")) continue;
+        if(start && a < 1UL << 32) continue;
         for(unsigned long *q = (unsigned long *)a; (unsigned long)q < b; q++)
-            if(*q >= (unsigned long)p->ram && *q < (unsigned long)p->ram + p->len && q != (unsigned long *)&p->ram) fprintf(stderr, "LATE pointer %%s %%lx %%s %%lx\\n", name(p), (unsigned long)q, w[0] == '[' ? "heap" : "static", *q);
+            if(*q >= (unsigned long)p->ram && *q < (unsigned long)p->ram + p->len && q != (unsigned long *)&p->ram) {
+                int i = 0;
+                if(start) { if(nwas < 64) { was[nwas].q = q; was[nwas++].v = ~*q; } continue; }
+                while(i < nwas && (was[i].q != q || was[i].v != ~*q)) i++;
+                if(i == nwas) fprintf(stderr, "LATE pointer %%s %%lx %%s %%lx\\n", name(p), (unsigned long)q, w[0] == '[' ? "heap" : "static", *q);
+            }
     }
     fclose(f);
 }
 void late_unpack(late_t const *p, late_t const *over)
 {
-    if(over) { if(getenv("LATE_LOOK")) look(over); *over->done = 0; mprotect(over->ram, over->len, PROT_NONE); fprintf(stderr, "LATE gone %%s\\n", name(over)); }
+    if(over) { if(getenv("LATE_LOOK")) look(over, 0); *over->done = 0; mprotect(over->ram, over->len, PROT_NONE); fprintf(stderr, "LATE gone %%s\\n", name(over)); }
     *p->done = 1; mprotect(p->ram, p->len, PROT_READ); fprintf(stderr, "LATE unpacked %%s\\n", name(p));
 }
 uint8_t *late_copy(late_t const *p)
@@ -107,7 +118,7 @@ try:
     open(tmp + '/head.c', 'w').write(''.join(PAD % (n, n, 'head') for n in SRC))
     open(tmp + '/tail.c', 'w').write(''.join(PAD % (n, n, 'tail') for n in SRC))
     decl = ''.join('extern char const late_%s_head[], late_%s_tail[]; static int32_t done_%s; late_t late_%s = { 0 };\n' % (n, n, n, n) for n in SRC)
-    init = ''.join('late_{0}.ram = (uint8_t *)late_{0}_head; late_{0}.done = &done_{0}; late_{0}.len = late_{0}_tail - late_{0}_head; late_{0}.share = {1}; mprotect(late_{0}.ram, late_{0}.len, PROT_NONE); '.format(n, int(n in SHARE)) for n in SRC)
+    init = ''.join('late_{0}.ram = (uint8_t *)late_{0}_head; late_{0}.done = &done_{0}; late_{0}.len = late_{0}_tail - late_{0}_head; late_{0}.share = {1}; if({1} && getenv("LATE_LOOK")) look(&late_{0}, 1); mprotect(late_{0}.ram, late_{0}.len, PROT_NONE); '.format(n, int(n in SHARE)) for n in SRC)
     open(tmp + '/hook.c', 'w').write(HOOK % (decl, init, ' : '.join('p == &late_%s ? "%s"' % (n, n) for n in SRC) + ' : "?"'))
     base = 'gcc -w -O1 -fno-pie -fno-merge-constants -DM2_HOST -DCG_LATE_TEST'.split()
     def cc(a):
@@ -163,10 +174,12 @@ try:
         a, b = shot('../sim/build/sim', ('',), SIM_THEME=th), shot(tmp + '/sim', ('',), SIM_THEME=th)
         check('the start in theme %s unpacks nothing' % th, a[0][1] == b[0][1] and not b[0][2], b[0][2])
     #--- 3. the shared area
-    sciences = [n for n in SHARE if n != 'solve' and any('SCI_FORM' in open(f, encoding='latin1').read() for f in SRC[n])]
+    sciences = [n for n in SHARE if n != 'solve' and any(os.path.getsize(obj(f)) > 20000 for f in SRC[n])]      # (not one still without forms)
     CHEM, BIO = 'SQRT DOWN DOWN DOWN DOWN OK', 'SQRT DOWN DOWN DOWN DOWN DOWN OK'
     A = [W('TANGENT') + ' OK', W('PROJECTILE') + ' OK 2 0 EXE 3 0 EXE NEXTTAB', W('SOLVE') + ' OK', '2 TOOLS OK', '4 1 EXE 2 EXE 5 EXE TOOLS', '1 1 PLUS 2 EXE TOOLS DOWN OK']
     B = [CHEM, CHEM + ' OK OK 1 EXE 2 EXE 3 EXE NEXTTAB', CHEM + ' DOWN OK DOWN OK', BIO + ' OK OK 5 EXE', W('TITRATION') + ' OK 1 EXE NEXTTAB TOOLS', W('PHOTOSYNTHESIS') + ' OK TOOLS OK', 'SQRT DOWN DOWN DOWN DOWN']
+    # (Physics and GCSE Maths, once their files have forms; that one with its exam board only)
+    MORE = {'phys': (W('RESISTIVITY') + ' OK 1 EXE', {}), 'gcse': (W('PYRAMID') + ' DOWN OK 1 EXE', {'SIM_BOARD': '2'})}
     IN = ['CATALOG', 'OK CATALOG', '1 CATALOG', 'VARIABLE', 'TOOLS', 'SETTINGS', 'OK SHIFT CATALOG']         # (keys that open something over a screen)
     trips = ['%s HOME %s HOME %s' % (a, b, a) for a in A for b in B] + ['%s HOME %s HOME %s' % (b, a, b) for a in A for b in B]
     trips += ['%s HOME %s' % (a, b) for a in B for b in B if a != b]
@@ -177,6 +190,8 @@ try:
         more = dict(j[1], SIM_TEXTLOG='1')
         return shot('../sim/build/sim', j[0], **more), shot(tmp + '/sim', j[0], LATE_LOOK='1', **more)
     trips = [((t,), {}) for t in trips] + [((t,), {'SIM_LANG': '3'}) for t in trips[::9]] + [((a + ' PAUSE=3000', b + ' HOME ' + a), {}) for x, y in ((A, B), (B, A)) for a in x for b in y[:3]]
+    for n in sciences:
+        if n in MORE: trips += [((t,), MORE[n][1]) for a in A + B for m in [MORE[n][0]] for t in ('%s HOME %s HOME %s' % (a, m, a), '%s HOME %s HOME %s' % (m, a, m))]
     # whose memory an address is: the object file, from the linker's map
     where_ = sorted((int(a, 16), int(n, 16), os.path.basename(o)[:-2]) for a, n, o in re.findall(r'^ (?:\.data|\.bss|COMMON)\S*\s+0x(\w+)\s+0x(\w+) (\S+\.o)$', open(tmp + '/map').read(), re.M) if int(n, 16))
     def owner(a):
@@ -195,7 +210,7 @@ try:
                 if who not in mine[n]: kept.setdefault((n, who), runs)
     check('area: no pointer into a pack that goes is kept outside its files', not kept, kept)
     check('area: each took the place of the others', {(a, b) for n in sciences for a, b in ((n, 'solve'), ('solve', n))} <= turns, turns)
-    seen = set().union(*(b[2] for A, B in res for b in B))
+    seen = set().union(*(b[2] for A, B in res + res3 for b in B))
     check('every pack was used by some of these', seen >= {n for n in SRC if n not in SHARE or n == 'solve' or n in sciences}, seen)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)

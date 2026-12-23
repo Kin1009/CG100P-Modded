@@ -43,6 +43,7 @@
    HOW TO ADD A SUBJECT
    Fill the subject's own file (sci_bio.c, sci_phys.c have an empty one ready): groups of forms in a sci_subject_t.
    Its Database row, its lists and its search rows appear as soon as it has a group; no other source file changes.
+   (A subject in a new file: a pack of its own under LATE and SHARE in CMakeLists.txt, and its row in sci.c's subj[].)
    Then: tools/langlist.py (the new texts, for the translation job), scitest's line in tests/baseline.txt, and the pictures of
    Database's menu with + on, whose scrollbar is shorter (v1dbtest.py --update my_, v110polishtest.py --update; look at the diff).
 
