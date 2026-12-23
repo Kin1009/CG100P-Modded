@@ -183,7 +183,7 @@ static void out_(char const *name, cx v, char const *unit, bool exact)
         ls(&b, n);
         lunit(&b, unit);
         le(&b);
-        if(unit && !strcmp(unit, DEG)) { char t[80]; snprintf(t, sizeof t, "%s%s" DEG, name, n); answer_text(plab(t)); return; }
+        if(unit && !strcmp(unit, DEG)) { char t[80]; snprintf(t, sizeof t, "%s%s" DEG, name, n); answer_p(t); return; }
         ans_num(name, d, unit);
         return;
     }
@@ -191,7 +191,7 @@ static void out_(char const *name, cx v, char const *unit, bool exact)
     lcx(&b, v);
     if(isfinite(d)) lunit(&b, unit);
     le(&b);
-    if(isfinite(d)) S->value(plab(name), v);
+    if(isfinite(d)) val_p(name, v);
     else { lb r; lb0(&r, ""); lcx(&r, v); lanswer(&r, name); }
 }
 static void out(char const *name, cx v, char const *unit) { out_(name, v, unit, false); }
@@ -385,10 +385,10 @@ static void direction_lines(double x, double y, char const *what)
         snprintf(t, sizeof t, "%s: %s" DEG " %s %si", what, n, y > 0 ? "above" : "below", x < 0 ? MINUS : "");
     }
     line(t, false);
-    answer_text(plab(t));
+    answer_p(t);
     snprintf(t, sizeof t, "Bearing (j is north)=%s%s" DEG, brg0(bn), bn);
     line(t, false);
-    answer_text(plab(t));
+    answer_p(t);
 }
 /* a condition on the vector (x, y): 1 in the direction of p i + q j, 2 parallel to it, 3 perpendicular, 4 on a bearing
    of p degrees. Its lines; the equation (= 0), 0 when it can't be made */
@@ -780,7 +780,7 @@ bool em_slope(A, uint8_t const *ch)
         if(val1(size) <= val1(top) + 1e-9) {
             line("Not more than the greatest friction,", false);
             line("so it stays at rest", false);
-            answer_text(plab("It stays at rest: a=0"));
+            answer_p("It stays at rest: a=0");
             sl.x[V_R] = R;
             sl.x[V_F] = size;
             out("F=", size, "N");
@@ -789,7 +789,7 @@ bool em_slope(A, uint8_t const *ch)
         }
         line("More than the greatest friction,", false);
         line(sl.level ? "so it slides" : down ? "so it slides down" : "so it slides up", false);
-        answer_text(plab(sl.level ? "It slides" : down ? "It slides down the slope" : "It slides up the slope"));
+        answer_p(sl.level ? "It slides" : down ? "It slides down the slope" : "It slides up the slope");
         next_part();
         sl.moving = sl.side = true;
         sl.dir = down ? -1 : 1;
@@ -809,10 +809,10 @@ bool em_slope(A, uint8_t const *ch)
         double n = val(need);
         head("At rest: F" LE MU "R");
         W(MU GE "\x01" "F\x02" "R\x03 = \x06" "0", need);
-        if(!sl.th.known && sl.force == SF_NONE) { line("so " MU GE "tan " THETA, false); answer_text(plab(MU GE "tan " THETA)); }
+        if(!sl.th.known && sl.force == SF_NONE) { line("so " MU GE "tan " THETA, false); answer_p(MU GE "tan " THETA); }
         else if(mu && isnum(mu) && isfinite(n) && val(mu) < n - 1e-9) {
             line("But " MU " is less than this: it can't rest", false);
-            answer_text(plab("It can't stay at rest: " MU " is too small"));
+            answer_p("It can't stay at rest: " MU " is too small");
         }
         else if(!mu) { lb b; lb0(&b, ""); lcx(&b, shown(need)); lanswer(&b, MU GE); }
         next_part();
@@ -854,7 +854,7 @@ static void pj_path(void)
     ls(&b, "(\x01x\x02"); b.last = 0; pj_across(&b); ls(&b, "\x03)" SQ);
     le(&b);
     if(pj_th.known || pj_col) {
-        cx k1 = simp(c_div(pj_uy(), ux)), k2 = simp(c_div(pj_g, c_mul(c_int(2), c_mul(ux, ux))));
+        cx k1 = simp(c_div(pj_uy(), ux)), k2 = simp(c_div(pj_g, c_times(2, c_mul(ux, ux))));
         if(cas_error) { cas_error = 0; return; }
         lb0(&b, "y = ");
         bool flat = c_is(k1, 0);
@@ -908,7 +908,7 @@ static bool pj_all(A, bool found)
             fmt_acc(atan2(fabs(y), ux) * 180 / DM_PI, n, sizeof n);
             snprintf(s, sizeof s, "Direction: %s" DEG " %s the horizontal", n, y < 0 ? "below" : "above");
             line(s, false);
-            answer_text(plab(s));
+            answer_p(s);
         }
         next_part();
     }
@@ -931,7 +931,7 @@ static bool pj_all(A, bool found)
         double D = uy * uy - 2 * g * y;
         head("At that height");
         lb0(&b, ""); lcx(&b, shown(c_flt(y))); ls(&b, "="); pj_up(&b); ls(&b, TIMES "t" MINUS); pj_half_g(&b); ls(&b, TIMES "t" SQ); le(&b);
-        if(D < 0) { line("No root: it never gets that high", false); answer_text(plab("It never gets that high")); }
+        if(D < 0) { line("No root: it never gets that high", false); answer_p("It never gets that high"); }
         else {
             double t1 = (uy - sqrt(D)) / g, t2 = (uy + sqrt(D)) / g;
             if(t1 > 1e-12) out("Going up: t=", c_flt(t1), "s");
@@ -1009,7 +1009,7 @@ static void pj_angles(double const *T, int n, double x0)
         fmt_acc(atan(T[i]) * 180 / DM_PI, n1, sizeof n1);
         snprintf(t, sizeof t, THETA "=%s" DEG, n1);
         line(t, false);
-        answer_text(plab(t));
+        answer_p(t);
     }
     next_part();
     if(!isfinite(U)) return;
@@ -1038,8 +1038,7 @@ static bool pj_point(A, cx x0, cx y0, bool lands)
     if(cas_error) return fail("Math ERROR", NULL, 7);
     lb0(&b, "t = "); lcx(&b, shown(T0)); le(&b);
     lanswer(&b, "");
-    next_part();
-    head("Up, with that t");
+    part_head("Up, with that t");
     lb0(&b, "Up: "); lcx(&b, shown(y0)); ls(&b, "="); pj_up(&b); ls(&b, TIMES "t" MINUS); pj_half_g(&b); ls(&b, TIMES "t" SQ); le(&b);
     if(pj_th.known && pj_uk) {                          /* nothing to find: is it on the path? */
         cx y = simp(c_sub(c_mul(pj_uy(), T0), c_div(c_mul(pj_g, c_mul(T0, T0)), two)));
@@ -1091,18 +1090,18 @@ static bool pj_point(A, cx x0, cx y0, bool lands)
         }
         double D = B2 * B2 - 4 * A2 * c2;
         head("Solve for tan " THETA);
-        if(D < -1e-9) { line("No real root: it can't reach that point", false); answer_text(plab("It can't reach that point")); return true; }
+        if(D < -1e-9) { line("No real root: it can't reach that point", false); answer_p("It can't reach that point"); return true; }
         if(D < 0) D = 0;
         double r[2] = { (-B2 - sqrt(D)) / (2 * A2), (-B2 + sqrt(D)) / (2 * A2) };
         int n = 0;
         char s[90], n1[40], n2[40];
         double keep[2];
         for(int i = 0; i < (D > 0 ? 2 : 1); i++) if(r[i] > 0) keep[n++] = r[i];
-        if(!n) { line("No angle above the horizontal", false); answer_text(plab("No angle above the horizontal")); return true; }
+        if(!n) { line("No angle above the horizontal", false); answer_p("No angle above the horizontal"); return true; }
         nb(keep[0], 6, n1);
         if(n > 1) { nb(keep[1], 6, n2); snprintf(s, sizeof s, "tan " THETA "=%s or %s", n1, n2); } else snprintf(s, sizeof s, "tan " THETA "=%s", n1);
         line(s, false);
-        answer_text(plab(s));
+        answer_p(s);
         pj_angles(keep, n, lands ? NAN : val(x0));
         return !cas_error;
     }
@@ -1197,7 +1196,7 @@ static bool pj_solve(A)
             head("The angle");
             line("2 sin " THETA " cos " THETA "=sin 2" THETA ":", false);
             W("sin 2" THETA "=\x06" "0", c_flt(s));
-            if(s > 1 + 1e-12) { line("More than 1: it can't go that far", false); answer_text(plab("It can't go that far")); return true; }
+            if(s > 1 + 1e-12) { line("More than 1: it can't go that far", false); answer_p("It can't go that far"); return true; }
             double d = asin(s > 1 ? 1 : s) * 90 / DM_PI, T[2] = { tan(d * DM_PI / 180), tan((90 - d) * DM_PI / 180) };
             pj_angles(T, fabs(d - 45) < 1e-6 ? 1 : 2, NAN);
             return !cas_error;
@@ -1225,7 +1224,7 @@ static bool pj_solve(A)
         cx s2 = simp(c_div(M, c_mul(pj_U, pj_U)));
         W("sin" SQ THETA "=\x06" "0", s2);
         if(isnum(s2)) {
-            if(val(s2) > 1 + 1e-12) { line("More than 1: it can't go that high", false); answer_text(plab("It can't go that high")); return true; }
+            if(val(s2) > 1 + 1e-12) { line("More than 1: it can't go that high", false); answer_p("It can't go that high"); return true; }
             out(THETA "=", c_flt(asin(sqrt(fmin(1, val(s2)))) * 180 / DM_PI), DEG);
         }
         return !cas_error;
@@ -1388,14 +1387,13 @@ bool em_ladder(A, uint8_t const *ch)
         ld_out("R=", R);
         lb0(&b, "Across: S=F=" MU "R="); lv(&b, mu); ls(&b, TIMES); b.last = 0; ld_force(&b, R); le(&b);
         ld_out("S=", F);
-        next_part();
-        head("Moments about A (the foot)");
+        part_head("Moments about A (the foot)");
         trig_line(&th, ch[1]);
         lb0(&b, "S"); ld_len(&b, a[3], L); ltrig(&b, "sin " THETA); ls(&b, "="); ld_force(&b, W0); ld_len(&b, a[6], simp(G0)); ltrig(&b, "cos " THETA);
         ls(&b, "+"); ld_force(&b, w); ls(&b, TIMES "d"); b.last = 'l'; ltrig(&b, "cos " THETA); le(&b);
         cx dd = linear_root(c_sub(c_mul(F, c_mul(L, th.t)), c_add(c_mul(W0, G0), c_mul(w, D))), S_F0 + 8);
         if(!dd || cas_error) return fail("Math ERROR", NULL, -1);
-        if(val1(dd) < 0) { line("d is negative: it slips with no load", false); answer_text(plab("It slips even with no load")); return true; }
+        if(val1(dd) < 0) { line("d is negative: it slips with no load", false); answer_p("It slips even with no load"); return true; }
         out_("d=", dd, "from A", true);
         if(val1(dd) >= Lv) { line("More than the length: safe to the top", false); answer_text("(more than the length: safe to the top)"); }
         return !cas_error;
@@ -1431,8 +1429,7 @@ bool em_ladder(A, uint8_t const *ch)
         snprintf(t, sizeof t, "%s=", P);
         ld_out(t, T);
     }
-    next_part();
-    head("Vertically: up = down");
+    part_head("Vertically: up = down");
     lb0(&b, up); if(!wall) ls(&b, "+T cos " THETA);
     ls(&b, "="); ld_force(&b, W0); if(load) { ls(&b, "+"); b.last = 0; ld_force(&b, w); }
     le(&b);
@@ -1443,7 +1440,7 @@ bool em_ladder(A, uint8_t const *ch)
     }
     else { lb0(&b, "R="); ld_force(&b, tot); ls(&b, MINUS); b.last = 0; ld_force(&b, cf); ls(&b, " cos" SQ THETA); le(&b); lanswer(&b, ""); }
     next_part();
-    if(R && val1(R) <= 1e-12) { line("R is not more than 0: it lifts off", false); answer_text(plab("R" LE "0: it lifts off the ground")); return !cas_error; }
+    if(R && val1(R) <= 1e-12) { line("R is not more than 0: it lifts off", false); answer_p("R" LE "0: it lifts off the ground"); return !cas_error; }
     head("Across: the friction F");
     lb0(&b, wall ? "Across: F=S" : "Across: F=T sin " THETA); le(&b);
     if(th.known) {
@@ -1485,8 +1482,7 @@ bool em_ladder(A, uint8_t const *ch)
             line(s, false);
             answer_text(s);
         }
-        next_part();
-        head("Resultant force at A");
+        part_head("Resultant force at A");
         lb0(&b, ROOT "(R" SQ "+F" SQ ")"); le(&b);
         lb0(&b, "="); ls(&b, ROOT "(("); ld_force(&b, R); ls(&b, ")" SQ "+("); b.last = 0; ld_force(&b, F); ls(&b, ")" SQ ")"); le(&b);
         ld_out("Resultant=", simp(c_pow(c_add(c_mul(R, R), c_mul(F, F)), c_rat(1, 2))));
@@ -1544,7 +1540,7 @@ static void va_answer(int k, cx const *q, bool two)
     char l[8];
     snprintf(l, sizeof l, "%s=", va_nm[k]);
     if(two) { lb b; lb0(&b, ""); lijk(&b, q, 2); lanswer(&b, l); }
-    else S->value(plab(l), q[0]);
+    else val_p(l, q[0]);
 }
 /* s, v, a at time t1 */
 static void va_at(cx q[3][2], bool two, cx t1)
@@ -1675,7 +1671,7 @@ bool em_varacc(A, uint8_t const *ch)
             if(why) { snprintf(t, sizeof t, "Not %s=\x06" "0: %s", sym == L_T ? "t" : "\x06" "1", why); W(t, root[i], c_sym(sym)); }
             else good[kept++] = root[i];
         }
-        if(!kept) { line("No value fits", false); answer_text(plab("It never happens")); return true; }
+        if(!kept) { line("No value fits", false); answer_p("It never happens"); return true; }
         for(int i = 0; i < kept; i++) {
             char nm[4] = { (char)(sym < 26 ? 'a' + sym : 'x'), '=', 0 };
             out_(nm, good[i], sym == L_T ? "s" : "", sym != L_T);
@@ -1754,8 +1750,8 @@ bool em_fma(A, uint8_t const *ch)
             int n = letters(eq[c], -1, &l1);
             if(!n) {
                 double d = val(eq[c]);
-                if(ne == 1 && ((isfinite(d) && fabs(d) > 1e-9) || !same_way(kind, val(R[0]), val(R[1]), p, q))) { line("Not true for this R", false); answer_text(plab("R does not act that way")); }
-                else if(ne == 1) { line("True for this R", false); answer_text(plab("R does act that way")); }
+                if(ne == 1 && ((isfinite(d) && fabs(d) > 1e-9) || !same_way(kind, val(R[0]), val(R[1]), p, q))) { line("Not true for this R", false); answer_p("R does not act that way"); }
+                else if(ne == 1) { line("True for this R", false); answer_p("R does act that way"); }
                 else if(fabs(d) > 1e-9) return fail("Math ERROR", "These forces can't balance", 1);
                 continue;
             }
@@ -1822,8 +1818,7 @@ bool em_fma(A, uint8_t const *ch)
     lb0(&b, "v="); lijk(&b, v, 2); ls(&b, " m/s"); le(&b);
     lb0(&b, ""); lijk(&b, v, 2); ls(&b, " m/s"); lanswer(&b, "v=");
     if(isnum(v[0]) && isnum(v[1])) out("Speed=", c_flt(hypot(val(v[0]), val(v[1]))), "m/s");
-    next_part();
-    head("s=ut+at" SQ DIV "2");
+    part_head("s=ut+at" SQ DIV "2");
     lb0(&b, "s=("); lijk(&b, u, 2); ls(&b, ")" TIMES); lcx(&b, shown(t)); ls(&b, "+" HALF "("); lijk(&b, ac, 2); ls(&b, ")" TIMES); lcx(&b, shown(t)); ls(&b, SQ); le(&b);
     lb0(&b, "s="); lijk(&b, s, 2); ls(&b, " m"); le(&b);
     lb0(&b, ""); lijk(&b, s, 2); ls(&b, " m"); lanswer(&b, "s=");
@@ -2095,7 +2090,7 @@ static void vc_given(char const *nm, cx const *d, cx const *u, cx const *v, int 
 /* cos of the angle at X from the sides beside it (b, c squared) and the one opposite (a squared), the cosine rule */
 static bool vc_angle(char const *nm, cx b2, cx c2, cx a2)
 {
-    cx root = simp(c_pow(c_mul(b2, c2), c_rat(1, 2))), cs = simp(c_div(c_sub(c_add(b2, c2), a2), c_mul(c_int(2), root)));
+    cx root = simp(c_pow(c_mul(b2, c2), c_rat(1, 2))), cs = simp(c_div(c_sub(c_add(b2, c2), a2), c_times(2, root)));
     if(cas_error) return false;
     char t[80], n[40];
     snprintf(t, sizeof t, "Angle %s: the cosine rule", nm);
@@ -2104,9 +2099,9 @@ static bool vc_angle(char const *nm, cx b2, cx c2, cx a2)
     cas_work_text("", t, (cx[]){ c2, b2, a2, root, cs }, 5);         /* (cs exact: "show that cos ABC = 9/10") */
     take();
     snprintf(t, sizeof t, "cos %s=", nm);
-    S->value(plab(t), cs);
+    val_p(t, cs);
     nb(acos(fmax(-1, fmin(1, val(cs)))) * 180 / DM_PI, 6, n);
-    snprintf(t, sizeof t, "Angle %s=%s" DEG, nm, n); line(t, false); answer_text(plab(t));
+    snprintf(t, sizeof t, "Angle %s=%s" DEG, nm, n); line(t, false); answer_p(t);
     next_part();
     return true;
 }
@@ -2164,7 +2159,7 @@ bool em_vect(A, uint8_t const *ch)
             if((isnum(e) && fabs(val(e)) > 1e-9) || (v && found && fabs(val(found) - val(v)) > 1e-9)) {
                 line("The other parts need another k:", false);
                 line("they are never in a straight line", false);
-                answer_text(plab("Never in a straight line"));
+                answer_p("Never in a straight line");
                 return !cas_error;
             }
             if(v) found = v;
@@ -2196,7 +2191,7 @@ bool em_vect(A, uint8_t const *ch)
         head("Is it a triangle?");
         W("AC=\x06" "0 AB: parallel, and both from A", k);
         line("so A, B, C are in a straight line", false);
-        answer_text(plab("A, B, C are in a straight line"));
+        answer_p("A, B, C are in a straight line");
         next_part();
         if(!have[3]) return !cas_error;
     }
@@ -2208,7 +2203,7 @@ bool em_vect(A, uint8_t const *ch)
         char t[80];
         head("The triangle by its sides");
         line(same == 3 ? "All three sides the same length" : same ? "Two sides the same length" : "All three sides different lengths", false);
-        snprintf(t, sizeof t, "ABC is %s", kind); line(t, false); answer_text(plab(t));
+        snprintf(t, sizeof t, "ABC is %s", kind); line(t, false); answer_p(t);
         double g = fmax(s[0], fmax(s[1], s[2]));
         if(fabs(s[0] + s[1] + s[2] - 2 * g) < 1e-9 * g) {
             line("The two shorter sides squared add up to", false);
@@ -2220,7 +2215,7 @@ bool em_vect(A, uint8_t const *ch)
     if(!isfinite(r)) {
         /* cos A from the cosine rule (9MA0 has no scalar product), then 1/2 bc sin A */
         cx b2 = vc_len2(AC), c2 = vc_len2(AB), a2 = vc_len2(BC);
-        cx cs = simp(c_div(c_sub(c_add(b2, c2), a2), c_mul(c_int(2), simp(c_pow(c_mul(b2, c2), c_rat(1, 2))))));
+        cx cs = simp(c_div(c_sub(c_add(b2, c2), a2), c_times(2, simp(c_pow(c_mul(b2, c2), c_rat(1, 2))))));
         cx area = simp(c_mul(c_rat(1, 2), c_pow(simp(c_sub(c_mul(b2, c2), c_powi(c_div(c_sub(c_add(b2, c2), a2), c_int(2)), 2))), c_rat(1, 2))));
         if(cas_error) return fail("Math ERROR", NULL, -1);
         /* EDXFIX2: every angle, the one between the two sides given first (AB and BC meet at B) */
@@ -2233,7 +2228,7 @@ bool em_vect(A, uint8_t const *ch)
         W("sin A = " ROOT "(1" MINUS "cos" SQ "A) = \x06" "0", simp(c_pow(c_sub(c_int(1), c_mul(cs, cs)), c_rat(1, 2))));
         out_("Triangle ABC=", area, "", true);
         line("Parallelogram with sides AB, AC: twice it", false);
-        out_("Parallelogram (sides AB, AC)=", simp(c_mul(c_int(2), area)), "", true);
+        out_("Parallelogram (sides AB, AC)=", simp(c_times(2, area)), "", true);
         next_part();
     }
     if(have[3]) {
@@ -2262,14 +2257,13 @@ bool em_vect(A, uint8_t const *ch)
         double p = isfinite(p1) ? p1 : p2;
         if(isfinite(p) && p < 0 && !strchr(kind, ',')) {                  /* (opposite ways: the other two sides cross) */
             line("They go opposite ways, so two sides cross", false);
-            answer_text(plab("ABCD crosses itself"));
+            answer_p("ABCD crosses itself");
             od = isfinite(p1) ? "ABDC" : "ACBD";
             if(fabs(p + 1) < 1e-9) kind = "a parallelogram";
         }
         char t[80];
         snprintf(t, sizeof t, "%s: %s", od, kind); line(t, false); answer_text(od[1] == 'B' && od[2] == 'C' ? plab(t) : t);
-        next_part();
-        head("All the way round");
+        part_head("All the way round");
         for(int i = 0; i < 4; i++) per = c_add(per, simp(c_pow(len[i], half)));
         line("|AB|+|BC|+|CD|+|DA|", false);
         out_("Perimeter=", simp(per), "", true);
@@ -2314,10 +2308,10 @@ bool em_vline(A)
         int w = fabs(val(P[3][c])) > 1e-12 ? c : j;
         mv = simp(c_div(cas_subst(e[w], S_F0, kv), P[3][w]));
     }
-    if(!kv || cas_error) { answer_text(plab("CD is never parallel to it")); line("The line has that direction itself:", false); line("no single D", false); return true; }
+    if(!kv || cas_error) { answer_p("CD is never parallel to it"); line("The line has that direction itself:", false); line("no single D", false); return true; }
     for(int c = 0; c < n; c++) if(fabs(val(cas_subst(e[c], S_F0, kv)) - val(mv) * val(P[3][c])) > 1e-9) {
         line("The parts don't agree: no such D", false);
-        answer_text(plab("No such point D"));
+        answer_p("No such point D");
         return true;
     }
     (void)mu;
