@@ -201,6 +201,7 @@ cx cas_implicit(cx F, int xs, int ys);                /* dy/dx from F(x,y)=0 */
 cx cas_paramdiff(cx x, cx y, int ts);                 /* dy/dx from x(t), y(t) */
 cx cas_implicit_at(cx F, cx d, cx at, int xs, int ys, char const **why);   /* NOV3FIX2: dy/dx at a point, x=.., y=0 */
 cx cas_paramdiff_at(cx x, cx y, cx at, int ts, char const **why);           /* NOV3FIX2: at T=.., y=0, a point */
+int cas_always(cx l, cx r, int sym);        /* l = r for: 0 not every sym, 1 every one, 2 every one tried (no proof), 3 a whole range of them, not all */
 int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal where tried, 0 not */
 cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
 cx cas_inverse_on(cx f, int sym, cx a, cx b, int open);     /* EDXALG: on f's domain a..b */

@@ -1,69 +1,72 @@
 # Texts of CG100+ the OS has no words for (tools/langlist.py): what, room in pixels, width in English, where, the text
 Working	wraps	55	cas.c:957	Sum to
-Working	wraps	57	cas_alg.c:1011 cas_cmd.c:338 cas_eqw.c:656 +1	Let U =
-Working	wraps	145	cas_alg.c:1012 cas_cmd.c:339 cas_eqw.c:678 +1	A quadratic in U:
-Working	wraps	93	cas_alg.c:1014 cas_cmd.c:341 cas_cmd.c:368 +8	Factorise:
+Working	wraps	57	cas_alg.c:1011 cas_cmd.c:339 cas_eqw.c:656 +1	Let U =
+Working	wraps	145	cas_alg.c:1012 cas_cmd.c:340 cas_eqw.c:678 +1	A quadratic in U:
+Working	wraps	93	cas_alg.c:1014 cas_cmd.c:342 cas_cmd.c:369 +8	Factorise:
 Working	wraps	112	cas_alg.c:1017	Then each U =
-Working	wraps	233	cas_alg.c:1347 cas_tools.c:505 cas_tools.c:1750	Multiply top and bottom by
-Working	wraps	119	cas_cmd.c:260 cas_cmd.c:316	Chain rule: u=
-Working	wraps	234	cas_cmd.c:276	Differentiate term by term
-Working	wraps	148	cas_cmd.c:292	Quotient rule: u=
-Working	wraps	140	cas_cmd.c:300	Product rule: u=
-Working	wraps	139	cas_cmd.c:322	Standard result
-Working	wraps	188	cas_cmd.c:332 cas_eqw.c:564 cas_eqw.c:569 +1	Take ln of both sides:
-Working	wraps	112	cas_cmd.c:359 cas_eqw.c:442	Undo the log:
-Working	wraps	159	cas_cmd.c:370 cas_cmd.c:464 cas_eqw.c:147 +2	Quadratic formula
-Working	wraps	172	cas_cmd.c:452	Power and add laws:
-Working	wraps	200	cas_cmd.c:454 cas_eqw.c:435	Same log both sides, so
-Working	wraps	98	cas_cmd.c:489 cas_eqw.c:202 cas_eqw.c:839	No solution
-Working	wraps	102	cas_cmd.c:745 cas_tools.c:1229 cas_tools.c:1264 +10	As required
-Working	wraps	244	cas_cmd.c:747	The derivative is \x060, not \x061
-Working	wraps	222	cas_cmd.c:747	The integral is \x060, not \x061
-Working	wraps	357	cas_cmd.c:767	True only for some x: solve Start = Target
-Working	wraps	138	cas_cmd.c:841 x_alg.c:199	In set notation:
-Working	wraps	246	cas_cmd.c:861	for every value of the letter
-Working	wraps	249	cas_cmd.c:870	(where the x\xe5\xc2 term is not 0)
-Working	wraps	195	cas_cmd.c:1088	Add to all three parts:
-Working	wraps	262	cas_cmd.c:1088	Subtract from all three parts:
-Working	wraps	331	cas_cmd.c:1093	Divide all three, the signs turn round:
-Working	wraps	197	cas_cmd.c:1093	Divide all three parts:
-Working	wraps	515	cas_cmd.c:1142 cas_cmd.c:1175	No exact method: found numerically by a sign change search
-Working	wraps	307	cas_cmd.c:1165	No exact method: found numerically
-Working	wraps	469	cas_cmd.c:1166	Found exactly by computer algebra, each root checked
-Working	wraps	285	cas_cmd.c:1224	Differentiate again: d\xe5\xc2y/dx\xe5\xc2=
-Working	wraps	180	cas_cmd.c:1224	Differentiate again:
-Working	wraps	293	cas_cmd.c:1320	In the critical region: reject H0.
-Working	wraps	384	cas_cmd.c:1320	Not in the critical region: do not reject H0.
-Working	wraps	514	cas_cmd.c:1427	If the y-axis is log y (base 10), the points are on that line:
-Working	wraps	260	cas_cmd.c:1431	intercept, so a=10^intercept
-Working	wraps	113	cas_cmd.c:1470	From O(0, 0):
-Working	wraps	442	cas_cmd.c:1470	to the centre \x060; furthest \x060 + \x061 = \x062, nearest \x063
-Working	wraps	420	cas_cmd.c:1723	The target has letters to find: type their values
-Working	wraps	228	cas_cmd.c:1763	From the values as x grows
-Working	wraps	351	cas_cmd.c:1770	From the values close to it on both sides
-Working	wraps	186	cas_cmd.c:1797	The inverse undoes f:
-Working	wraps	232	cas_cmd.c:1797	x = f\xe5\xca(\x060) means f(x) = \x060
-Working	wraps	47	cas_cmd.c:1798 cas_trig.c:895 cas_trig.c:1173 +1	Solve
-Working	wraps	293	cas_cmd.c:1804	More than one: f's domain decides
-Working	wraps	223	cas_cmd.c:1816	No surd left in the bottom
-Working	wraps	416	cas_cmd.c:1846	f is not continuous between them: no conclusion
-Working	wraps	459	cas_cmd.c:1847	Continuous and the sign changes: a root lies between
-Working	wraps	476	cas_cmd.c:1848	Same sign: no root shown (there may be an even number)
-Working	wraps	436	cas_cmd.c:1906	Equal at every value tried (not proved by algebra)
-Working	wraps	152	cas_cmd.c:1911	An identity when:
-Working	wraps	216	cas_cmd.c:1944	T is the variable: dY/dT=
+Working	wraps	233	cas_alg.c:1347 cas_tools.c:540 cas_tools.c:1785	Multiply top and bottom by
+Working	wraps	119	cas_cmd.c:261 cas_cmd.c:317	Chain rule: u=
+Working	wraps	234	cas_cmd.c:277	Differentiate term by term
+Working	wraps	148	cas_cmd.c:293	Quotient rule: u=
+Working	wraps	140	cas_cmd.c:301	Product rule: u=
+Working	wraps	139	cas_cmd.c:323	Standard result
+Working	wraps	188	cas_cmd.c:333 cas_eqw.c:564 cas_eqw.c:569 +1	Take ln of both sides:
+Working	wraps	112	cas_cmd.c:360 cas_eqw.c:442	Undo the log:
+Working	wraps	159	cas_cmd.c:371 cas_cmd.c:465 cas_eqw.c:147 +2	Quadratic formula
+Working	wraps	172	cas_cmd.c:453	Power and add laws:
+Working	wraps	200	cas_cmd.c:455 cas_eqw.c:435	Same log both sides, so
+Working	wraps	98	cas_cmd.c:490 cas_eqw.c:202 cas_eqw.c:839	No solution
+Working	wraps	102	cas_cmd.c:746 cas_tools.c:1264 cas_tools.c:1299 +10	As required
+Working	wraps	244	cas_cmd.c:748	The derivative is \x060, not \x061
+Working	wraps	222	cas_cmd.c:748	The integral is \x060, not \x061
+Working	wraps	357	cas_cmd.c:768	True only for some x: solve Start = Target
+Working	wraps	138	cas_cmd.c:842 x_alg.c:199	In set notation:
+Working	wraps	246	cas_cmd.c:862	for every value of the letter
+Working	wraps	249	cas_cmd.c:871	(where the x\xe5\xc2 term is not 0)
+Working	wraps	436	cas_cmd.c:986 cas_cmd.c:1991	Equal at every value tried (not proved by algebra)
+Working	wraps	404	cas_cmd.c:989	Every value that both sides have an answer for
+Working	wraps	125	cas_cmd.c:1007	Both sides are
+Working	wraps	289	cas_cmd.c:1014	The letter cancels out. Left with
+Working	wraps	195	cas_cmd.c:1156	Add to all three parts:
+Working	wraps	262	cas_cmd.c:1156	Subtract from all three parts:
+Working	wraps	331	cas_cmd.c:1161	Divide all three, the signs turn round:
+Working	wraps	197	cas_cmd.c:1161	Divide all three parts:
+Working	wraps	515	cas_cmd.c:1227 cas_cmd.c:1260	No exact method: found numerically by a sign change search
+Working	wraps	307	cas_cmd.c:1250	No exact method: found numerically
+Working	wraps	469	cas_cmd.c:1251	Found exactly by computer algebra, each root checked
+Working	wraps	285	cas_cmd.c:1309	Differentiate again: d\xe5\xc2y/dx\xe5\xc2=
+Working	wraps	180	cas_cmd.c:1309	Differentiate again:
+Working	wraps	293	cas_cmd.c:1405	In the critical region: reject H0.
+Working	wraps	384	cas_cmd.c:1405	Not in the critical region: do not reject H0.
+Working	wraps	514	cas_cmd.c:1512	If the y-axis is log y (base 10), the points are on that line:
+Working	wraps	260	cas_cmd.c:1516	intercept, so a=10^intercept
+Working	wraps	113	cas_cmd.c:1555	From O(0, 0):
+Working	wraps	442	cas_cmd.c:1555	to the centre \x060; furthest \x060 + \x061 = \x062, nearest \x063
+Working	wraps	420	cas_cmd.c:1808	The target has letters to find: type their values
+Working	wraps	228	cas_cmd.c:1848	From the values as x grows
+Working	wraps	351	cas_cmd.c:1855	From the values close to it on both sides
+Working	wraps	186	cas_cmd.c:1882	The inverse undoes f:
+Working	wraps	232	cas_cmd.c:1882	x = f\xe5\xca(\x060) means f(x) = \x060
+Working	wraps	47	cas_cmd.c:1883 cas_trig.c:895 cas_trig.c:1173 +1	Solve
+Working	wraps	293	cas_cmd.c:1889	More than one: f's domain decides
+Working	wraps	223	cas_cmd.c:1901	No surd left in the bottom
+Working	wraps	416	cas_cmd.c:1931	f is not continuous between them: no conclusion
+Working	wraps	459	cas_cmd.c:1932	Continuous and the sign changes: a root lies between
+Working	wraps	476	cas_cmd.c:1933	Same sign: no root shown (there may be an even number)
+Working	wraps	152	cas_cmd.c:1996	An identity when:
+Working	wraps	216	cas_cmd.c:2029	T is the variable: dY/dT=
 Working	wraps	217	cas_eqw.c:162	b\xe5\xc2-4ac<0: no real roots
 Working	wraps	112	cas_eqw.c:202 cas_sim.c:79	No real roots
 Working	wraps	135	cas_eqw.c:384	Change of base:
 Working	wraps	148	cas_eqw.c:402	Logs on one side:
 Working	wraps	144	cas_eqw.c:413	Collect the logs:
-Working	wraps	82	cas_eqw.c:416 cas_tools.c:1304 cas_tools.c:1307 +4	Divide by
+Working	wraps	82	cas_eqw.c:416 cas_tools.c:1339 cas_tools.c:1342 +4	Divide by
 Working	wraps	91	cas_eqw.c:421	Power law:
 Working	wraps	165	cas_eqw.c:447	Clear the fraction:
 Working	wraps	64	cas_eqw.c:543	Divide:
 Working	wraps	171	cas_eqw.c:605	Collect the x terms:
 Working	wraps	40	cas_eqw.c:667 sci_gcse_alg.inc:1160 sci_gcse_alg.inc:2404 +5	Then
-Working	wraps	99	cas_eqw.c:668 cas_tools.c:1287 cas_tools.c:1287 +4	Multiply by
+Working	wraps	99	cas_eqw.c:668 cas_tools.c:1322 cas_tools.c:1322 +4	Multiply by
 Working	wraps	106	cas_eqw.c:678 cas_eqw.c:787	A cubic in U:
 Working	wraps	124	cas_eqw.c:678 cas_eqw.c:787	A quartic in U:
 Working	wraps	158	cas_eqw.c:793	No real values of U
@@ -75,7 +78,7 @@ Working	wraps	149	cas_eqw.c:1050	Power on its own:
 Working	wraps	111	cas_eqw.c:1112	Write in e^x:
 Working	wraps	204	cas_eqw.c:1115	Multiply by the bottom:
 Working	wraps	123	cas_ineq.c:196	Repeats every
-Working	wraps	56	cas_ineq.c:197 cas_tools.c:4872	Roots:
+Working	wraps	56	cas_ineq.c:197 cas_tools.c:4907	Roots:
 Working	wraps	55	cas_ineq.c:205 cas_ineq.c:298	Holds:
 Working	wraps	52	cas_ineq.c:205 cas_ineq.c:298	Fails:
 Working	wraps	158	cas_ineq.c:213	Lasts \x060 - \x061 = \x062
@@ -85,7 +88,7 @@ Working	wraps	145	cas_int.c:252 cas_int.c:287 cas_int.c:954	Substitution: U=
 Working	wraps	116	cas_int.c:254 cas_int.c:288 cas_int.c:956	Integral in U:
 Working	wraps	103	cas_int.c:255 cas_int.c:289 cas_int.c:957	Integrated:
 Working	wraps	212	cas_int.c:488	Then match coefficients
-Working	wraps	159	cas_int.c:512 cas_tools.c:5110	Partial fractions:
+Working	wraps	159	cas_int.c:512 cas_tools.c:5145	Partial fractions:
 Working	wraps	104	cas_int.c:579 cas_int.c:599 cas_int.c:932	By parts: u=
 Working	wraps	296	cas_int.c:600 cas_int.c:933	uv - \xe6\xbbv(du/dx)dx, with v(du/dx)=
 Working	wraps	157	cas_int.c:630	Standard integral
@@ -113,29 +116,29 @@ Working	wraps	141	cas_int.c:2039	Line: y = \x060 = \x061
 Working	wraps	199	cas_int.c:2112 cas_int.c:2151	[\x060] from \x061 to \x062 = \x063
 Working	wraps	343	cas_int.c:2171	No exact integral: the area as a decimal
 Working	wraps	178	cas_ode.c:63	Using the condition:
-Working	wraps	92	cas_ode.c:96 cas_tools.c:6052 cas_tools.c:6053 +3	Integrate:
+Working	wraps	92	cas_ode.c:96 cas_tools.c:6087 cas_tools.c:6088 +3	Integrate:
 Working	wraps	86	cas_ode.c:100	Separate:
 Working	wraps	189	cas_ode.c:103	Integrate both sides:
 Working	wraps	269	cas_ode.c:111	Take e of both sides (A = \xb1e^C):
 Working	wraps	237	cas_ode.c:124	Linear: dY/dx+PY=Q with P=
 Working	wraps	249	cas_ode.c:128	Integrating factor e^\xe6\xbbPdx=
-Working	wraps	121	cas_ode.c:277 cas_tools.c:29 cas_tools.c:5374	Discriminant:
-Working	wraps	149	cas_ode.c:280 cas_tools.c:5378	Repeated root m=
-Working	wraps	75	cas_ode.c:285 cas_tools.c:5388	Roots m=
-Working	wraps	146	cas_ode.c:290 cas_tools.c:5391	Roots m=p\xb1qi, p=
+Working	wraps	121	cas_ode.c:277 cas_tools.c:29 cas_tools.c:5409	Discriminant:
+Working	wraps	149	cas_ode.c:280 cas_tools.c:5413	Repeated root m=
+Working	wraps	75	cas_ode.c:285 cas_tools.c:5423	Roots m=
+Working	wraps	146	cas_ode.c:290 cas_tools.c:5426	Roots m=p\xb1qi, p=
 Working	wraps	180	cas_ode.c:311	Using Y(0) and Y'(0):
 Working	wraps	252	cas_series.c:72	Multiply the factors' series:
 Working	wraps	62	cas_series.c:126 x_solve.c:840 x_solve.c:884	Expand
 Working	wraps	311	cas_series.c:126	(a+bx)\x04n\x03 with a = \x060, b = \x061, n = \x062
 Working	wraps	72	cas_series.c:132 x_eqx.c:280	Write as
 Working	wraps	97	cas_series.c:133	Valid while
-Working	wraps	69	cas_series.c:376 cas_series.c:420 cas_tools.c:1790 +3	Expand:
+Working	wraps	69	cas_series.c:376 cas_series.c:420 cas_tools.c:1825 +3	Expand:
 Working	wraps	114	cas_series.c:397 cas_series.c:398 x_eqx.c:863	Small angles:
 Working	wraps	103	cas_series.c:405 cas_series.c:406 cas_sim.c:274 +3	Substitute:
-Working	wraps	117	cas_series.c:415 cas_tools.c:1790	One fraction:
+Working	wraps	117	cas_series.c:415 cas_tools.c:1825	One fraction:
 Working	wraps	129	cas_series.c:436	To first order:
 Working	wraps	145	cas_series.c:437	To second order:
-Working	wraps	54	cas_sim.c:86 cas_tools.c:4825	Solve:
+Working	wraps	54	cas_sim.c:86 cas_tools.c:4860	Solve:
 Working	wraps	227	cas_sim.c:149	Equation 2 has one letter:
 Working	wraps	227	cas_sim.c:149	Equation 1 has one letter:
 Working	wraps	79	cas_sim.c:159	Put it in:
@@ -163,317 +166,317 @@ Working	wraps	154	cas_tools.c:278	\x060 = \x061\xa9Area - \x062
 Working	wraps	95	cas_tools.c:318	Ordinates:
 Working	wraps	327	cas_tools.c:329	Curve convex (f''>0): an overestimate
 Working	wraps	348	cas_tools.c:330	Curve concave (f''<0): an underestimate
-Working	wraps	231	cas_tools.c:402	Substituting gives a value
-Working	wraps	393	cas_tools.c:410	Top is not 0 but the bottom is: no finite limit
-Working	wraps	263	cas_tools.c:411	Still 0/0: differentiate again
-Working	wraps	300	cas_tools.c:411	0/0: differentiate top and bottom
-Working	wraps	38	cas_tools.c:414 cas_tools.c:4717	Top:
-Working	wraps	67	cas_tools.c:415 cas_tools.c:4716	Bottom:
-Working	wraps	308	cas_tools.c:591	k ln a = ln a^k, then ln a + ln b = ln ab
-Working	wraps	413	cas_tools.c:591	Same base: k log a = log a^k, log a + log b = log ab
-Working	wraps	381	cas_tools.c:810	Differentiate each term (y terms get dy/dx)
-Working	wraps	164	cas_tools.c:859	Stationary points:
-Working	wraps	337	cas_tools.c:1059	dx/dt = 0 there: the tangent is upright
-Working	wraps	179	cas_tools.c:1109	T = \x060 gives (\x061, \x062)
-Working	wraps	95	cas_tools.c:1176 cas_tools.c:1225 cas_tools.c:1226 +5	Rearrange:
-Working	wraps	80	cas_tools.c:1202	Log laws:
-Working	wraps	130	cas_tools.c:1202	Log of a power:
-Working	wraps	307	cas_tools.c:1258	Take 10 to the power of both sides:
-Working	wraps	293	cas_tools.c:1258	Take e to the power of both sides:
-Working	wraps	204	cas_tools.c:1297 cas_tools.c:1597	Expand, all on one side:
-Working	wraps	71	cas_tools.c:1300 cas_tools.c:1324 cas_tools.c:1346 +1	Isolate:
-Working	wraps	109	cas_tools.c:1308	Square root:
-Working	wraps	90	cas_tools.c:1308	Cube root:
-Working	wraps	122	cas_tools.c:1308	Take the root:
-Working	wraps	68	cas_tools.c:1325	Take ln:
-Working	wraps	239	cas_tools.c:1348	e to the power of each side:
-Working	wraps	162	cas_tools.c:1400	Assume it is false:
-Working	wraps	164	cas_tools.c:1401	there is an \x060 with
-Working	wraps	178	cas_tools.c:1402	there is a value with
-Working	wraps	229	cas_tools.c:1405	Multiply by \x060 (positive):
-Working	wraps	283	cas_tools.c:1405	Multiply by \x060 (never negative):
-Working	wraps	132	cas_tools.c:1408 cas_tools.c:1521 cas_tools.c:1522 +1	All on one side:
-Working	wraps	270	cas_tools.c:1410	But a square is never negative:
-Working	wraps	434	cas_tools.c:1410	But a square is never negative, so this is above 0:
-Working	wraps	377	cas_tools.c:1411	a contradiction, so the assumption is false
-Working	wraps	159	cas_tools.c:1412	So \x060 for every \x061
-Working	wraps	156	cas_tools.c:1413	So for every value
-Working	wraps	175	cas_tools.c:1461	Bring it to one side:
-Working	wraps	151	cas_tools.c:1462	Take ln (ln 1 = 0):
-Working	wraps	121	cas_tools.c:1519 cas_tools.c:1731	tan = sin/cos:
-Working	wraps	171	cas_tools.c:1523	Use cos\xe5\xc2=1-sin\xe5\xc2:
-Working	wraps	171	cas_tools.c:1523 cas_tools.c:1789	Use sin\xe5\xc2=1-cos\xe5\xc2:
-Working	wraps	401	cas_tools.c:1603	Divide by \x060 (negative: the sign turns round):
-Working	wraps	212	cas_tools.c:1603	Divide by \x060 (positive):
-Working	wraps	458	cas_tools.c:1608	\x060<0 (given), so \x061<0: dividing turns the sign round
-Working	wraps	305	cas_tools.c:1608	\x060<0 (given), so \x061>0: divide by it
-Working	wraps	458	cas_tools.c:1609	\x060>0 (given), so \x061<0: dividing turns the sign round
-Working	wraps	305	cas_tools.c:1609	\x060>0 (given), so \x061>0: divide by it
-Working	wraps	372	cas_tools.c:1614	True only when \x060<0: check that it is given
-Working	wraps	372	cas_tools.c:1614	True only when \x060>0: check that it is given
-Working	wraps	136	cas_tools.c:1754	Expand the top:
-Working	wraps	368	cas_tools.c:1779	sin(\x060+\x061) = sin \x060 cos \x061 + cos \x060 sin \x061
-Working	wraps	370	cas_tools.c:1780	cos(\x060+\x061) = cos \x060 cos \x061 - sin \x060 sin \x061
-Working	wraps	132	cas_tools.c:1781	Put -\x060 for \x060:
-Working	wraps	308	cas_tools.c:1782	= sin \x060 cos(-\x061) + cos \x060 sin(-\x061)
-Working	wraps	308	cas_tools.c:1783	= cos \x060 cos(-\x061) - sin \x060 sin(-\x061)
-Working	wraps	324	cas_tools.c:1784	cos(-\x060) = cos \x060, sin(-\x060) = -sin \x060
-Working	wraps	281	cas_tools.c:1805	Double angle form of the answer:
-Working	wraps	70	cas_tools.c:1815 cas_tools.c:4129	Log law:
-Working	wraps	436	cas_tools.c:1824	Not reached by algebra: equal at every value tried
-Working	wraps	266	cas_tools.c:1848	Multiply top and bottom by -1:
-Working	wraps	375	cas_tools.c:1948	Calculus in radians, x in degrees at the end
-Working	wraps	79	cas_tools.c:1970	In grads:
-Working	wraps	99	cas_tools.c:1970	In degrees:
-Working	wraps	423	cas_tools.c:2092	dy/dx = 0 has no real roots: no stationary points
-Working	wraps	310	cas_tools.c:2124	It changes sign: point of inflection
-Working	wraps	271	cas_tools.c:2124	It keeps its sign: no inflection
-Working	wraps	334	cas_tools.c:2168	dy/dx is never 0: no stationary points
-Working	wraps	163	cas_tools.c:2190	Put into the curve:
-Working	wraps	379	cas_tools.c:2194	This holds for every point: no single points
-Working	wraps	399	cas_tools.c:2195	This has no solution: no stationary point here
-Working	wraps	337	cas_tools.c:2234	No real roots: no stationary point here
-Working	wraps	143	cas_tools.c:2248	Or put x = \x060: \x061
-Working	wraps	481	cas_tools.c:2278	dy/dx = 0 at no point of the curve: no stationary points
-Working	wraps	314	cas_tools.c:2279	Differentiate again, with dy/dx = 0:
-Working	wraps	152	cas_tools.c:2331	Combine the logs:
-Working	wraps	69	cas_tools.c:2332	Undo ln:
-Working	wraps	137	cas_tools.c:2348	Root on its own:
-Working	wraps	164	cas_tools.c:2350 cas_tools.c:4914 sci_gcse_alg.inc:1028 +1	Square both sides:
-Working	wraps	507	cas_tools.c:2372	Rejected (outside the domain: a log or root of a negative):
-Working	wraps	401	cas_tools.c:2373	Rejected (does not fit the original equation):
-Working	wraps	151	cas_tools.c:2403	Angles in radians
-Working	wraps	144	cas_tools.c:2419	So the gradient=
-Working	wraps	103	cas_tools.c:2434	Divide by h:
-Working	wraps	164	cas_tools.c:2437	As h\xe6\x9e0: gradient=
-Working	wraps	186	cas_tools.c:2480	It is a factor, so f=0:
-Working	wraps	204	cas_tools.c:2501	No real value makes it 0
-Working	wraps	53	cas_tools.c:2528	Put x=
-Working	wraps	399	cas_tools.c:2602	f=0, so by the factor theorem this is a factor:
-Working	wraps	344	cas_tools.c:2609	Not 0, so not a factor. The remainder is
-Working	wraps	131	cas_tools.c:2656	n=1: left side=
-Working	wraps	99	cas_tools.c:2657	right side=
-Working	wraps	206	cas_tools.c:2658	Not equal: false for n=1
-Working	wraps	173	cas_tools.c:2659	So it is true for n=1
-Working	wraps	305	cas_tools.c:2661	Assume true for n=k: the sum to k is
-Working	wraps	302	cas_tools.c:2664	Sum to k+1 = (sum to k) + term k+1 =
-Working	wraps	207	cas_tools.c:2676	The formula with n=k+1:
-Working	wraps	213	cas_tools.c:2678	Not equal: the step fails
-Working	wraps	285	cas_tools.c:2679	They are equal, so true for n=k+1
-Working	wraps	517	cas_tools.c:2680	True for n=1; n=k gives n=k+1: true for all n\x121 by induction
-Working	wraps	142	cas_tools.c:3088	Stationary at x=
-Working	wraps	57	cas_tools.c:3206 cas_tools.c:3301	Let Y =
-Working	wraps	169	cas_tools.c:3215 cas_tools.c:3314	Make x the subject:
-Working	wraps	295	cas_tools.c:3226	The domain of f\xe5\xca is the range of f
-Working	wraps	276	cas_tools.c:3264	So f has no inverse for all real x
-Working	wraps	388	cas_tools.c:3285	More than one: restrict the domain to choose
-Working	wraps	298	cas_tools.c:3313	f is not one-to-one on that domain
-Working	wraps	222	cas_tools.c:3335	Put f(x) in place of x in g:
-Working	wraps	191	cas_tools.c:3385 cas_tools.c:3483 cas_tools.c:3486	Total probability = 1:
-Working	wraps	398	cas_tools.c:3491	Two letters: set this equal to the value given,
-Working	wraps	362	cas_tools.c:3491	Two letters: a second equation is needed,
-Working	wraps	254	cas_tools.c:3493	then Equation > Simultaneous
-Working	wraps	296	cas_tools.c:3517	The probabilities do not add to 1:
-Working	wraps	274	cas_tools.c:3520	A probability is outside 0 to 1:
-Working	wraps	157	cas_tools.c:3566	The total is not 1:
-Working	wraps	160	cas_tools.c:3581	Median: F(m)=1/2:
-Working	wraps	215	cas_tools.c:3631	Expand along the top row
-Working	wraps	40	cas_tools.c:3633 cas_tools.c:3656 x_eqx.c:3560	det=
-Working	wraps	294	cas_tools.c:3640	Singular (no inverse) when det=0:
-Working	wraps	239	cas_tools.c:3641	Otherwise it has an inverse
-Working	wraps	238	cas_tools.c:3645 cas_tools.c:3657	det=0: singular, no inverse
-Working	wraps	219	cas_tools.c:3645	det\xe6\x930: it has an inverse
-Working	wraps	466	cas_tools.c:3672	Inverse = (1/det) \xa9 adjugate (cofactors, transposed)
-Working	wraps	192	cas_tools.c:3710	a.b=0: perpendicular
-Working	wraps	120	cas_tools.c:3710	\xe6G (degrees)=
-Working	wraps	332	cas_tools.c:3724	The directions are multiples: parallel
-Working	wraps	153	cas_tools.c:3732	Equate the parts:
-Working	wraps	340	cas_tools.c:3744	No L, M fit: the lines do not meet (skew)
-Working	wraps	157	cas_tools.c:3755	Solve two of them:
-Working	wraps	286	cas_tools.c:3758	The other part does not fit: skew
-Working	wraps	250	cas_tools.c:3762	Every part fits: they meet at
-Working	wraps	183	cas_tools.c:3796	distance=|AP\xa9d|/|d|=
-Working	wraps	167	cas_tools.c:3824	Put z=x+iy, z*=x-iy
-Working	wraps	97	cas_tools.c:3828	Real parts:
-Working	wraps	147	cas_tools.c:3829	Imaginary parts:
-Working	wraps	275	cas_tools.c:3833	The parts cannot both be 0: no z
-Working	wraps	608	cas_tools.c:3967	\x060 = \x061 (the positive root; the range of T decides: give For T from, to)
-Working	wraps	506	cas_tools.c:3973	Two values of t: the first is taken (the range of T decides)
-Working	wraps	212	cas_tools.c:3988	The root that gives T for
-Working	wraps	358	cas_tools.c:3990	Two values of t: the range of T needs both
-Working	wraps	52	cas_tools.c:4015	tan t=
-Working	wraps	183	cas_tools.c:4016	Use sec\xe5\xc2t=1+tan\xe5\xc2t
-Working	wraps	51	cas_tools.c:4043 cas_tools.c:4044	sin t=
-Working	wraps	53	cas_tools.c:4043 cas_tools.c:4044	cos t=
-Working	wraps	138	cas_tools.c:4053	Square and add:
-Working	wraps	206	cas_tools.c:4053	\x060(sin\xe5\xc2t+cos\xe5\xc2t) = \x060
-Working	wraps	308	cas_tools.c:4054	A circle: centre (\x060, \x061), radius \x062
-Working	wraps	182	cas_tools.c:4057	Use sin\xe5\xc2t+cos\xe5\xc2t=1
-Working	wraps	81	cas_tools.c:4072	Multiply:
-Working	wraps	104	cas_tools.c:4089	Powers of t:
-Working	wraps	168	cas_tools.c:4099 cas_tools.c:4116	Make t the subject:
-Working	wraps	112	cas_tools.c:4101	Put it into x:
-Working	wraps	112	cas_tools.c:4118	Put it into y:
-Working	wraps	183	cas_tools.c:4126 cas_tools.c:4462 cas_tools.c:6554	Complete the square:
-Working	wraps	257	cas_tools.c:4144	Area=\xe6\xbby (dx/dt) dt, y dx/dt=
-Working	wraps	80	cas_tools.c:4149 cas_tools.c:6115 cas_tools.c:6116	Integral:
-Working	wraps	169	cas_tools.c:4151	Between the limits:
-Working	wraps	72	cas_tools.c:4170	Iterate:
-Working	wraps	343	cas_tools.c:4177	g has no value here: the iteration stops
-Working	wraps	173	cas_tools.c:4191	g' at the last value=
-Working	wraps	222	cas_tools.c:4192	|g'|<1 there: it converges
-Working	wraps	463	cas_tools.c:4192	|g'|>1 there: it diverges (try another rearrangement)
-Working	wraps	222	cas_tools.c:4193	g'>0: a staircase diagram
-Working	wraps	200	cas_tools.c:4193	g'<0: a cobweb diagram
-Working	wraps	434	cas_tools.c:4197	The values have settled: the root to this accuracy
-Working	wraps	157	cas_tools.c:4277	a f(x+c)+d with c=
-Working	wraps	378	cas_tools.c:4278 cas_tools.c:4372 cas_tools.c:4437	Stretch parallel to the y-axis, scale factor
-Working	wraps	223	cas_tools.c:4279 cas_tools.c:4364 cas_tools.c:4413 +1	Translation by the vector
-Working	wraps	265	cas_tools.c:4279 cas_tools.c:4438	then translation by the vector
-Working	wraps	503	cas_tools.c:4313	f(|x|): the part for x\x120, and its mirror image in the y-axis
-Working	wraps	170	cas_tools.c:4316 cas_tools.c:4321	Inside the bracket:
-Working	wraps	329	cas_tools.c:4316	translation of \x060 to the right (x + \x060)
-Working	wraps	318	cas_tools.c:4316	translation of \x060 to the left (x - \x060)
-Working	wraps	425	cas_tools.c:4321	stretch parallel to the x-axis, factor \x060 (x \xa9 \x060)
-Working	wraps	335	cas_tools.c:4324	f(-x): reflection in the y-axis (x \xa9 -1)
-Working	wraps	434	cas_tools.c:4325	|f(x)|: any part below the x-axis is reflected in it
-Working	wraps	76	cas_tools.c:4327 cas_tools.c:4333	Outside:
-Working	wraps	425	cas_tools.c:4327	stretch parallel to the y-axis, factor \x060 (y \xa9 \x060)
-Working	wraps	335	cas_tools.c:4330	-f(x): reflection in the x-axis (y \xa9 -1)
-Working	wraps	270	cas_tools.c:4333	translation of \x060 down (y - \x060)
-Working	wraps	248	cas_tools.c:4333	translation of \x060 up (y + \x060)
-Working	wraps	368	cas_tools.c:4357	Write it as a column, the 1st number on top
-Working	wraps	220	cas_tools.c:4362	g(x)=f(x): the same curve
-Working	wraps	210	cas_tools.c:4371	Reflection in the x-axis
-Working	wraps	311	cas_tools.c:4376	g(x)=f(-x): reflection in the y-axis
-Working	wraps	189	cas_tools.c:4411	g(x)=f(x+c)+d with c=
-Working	wraps	378	cas_tools.c:4419	Stretch parallel to the x-axis, scale factor
-Working	wraps	435	cas_tools.c:4443	No single translation, stretch or reflection found
-Working	wraps	65	cas_tools.c:4463 x_solve.c:3444	Centre:
-Working	wraps	276	cas_tools.c:4464	r\xe5\xc2 is not positive: not a circle
-Working	wraps	347	cas_tools.c:4484	x\xe5\xc2+y\xe5\xc2+Dx+Ey+F=0 through each point:
-Working	wraps	291	cas_tools.c:4487 x_solve.c:3452	The points are on a line: no circle
-Working	wraps	487	cas_tools.c:4516	The first n-1 trials hold r-1 successes, then a success:
-Working	wraps	219	cas_tools.c:4550	AB.AC=0: right angle at A
-Working	wraps	219	cas_tools.c:4551	BA.BC=0: right angle at B
-Working	wraps	219	cas_tools.c:4552	CA.CB=0: right angle at C
-Working	wraps	241	cas_tools.c:4554	All sides equal: equilateral
-Working	wraps	233	cas_tools.c:4554	Two sides equal: isosceles
-Working	wraps	112	cas_tools.c:4567 cas_wk1.c:546	Power model:
-Working	wraps	229	cas_tools.c:4568	A straight line, gradient n
-Working	wraps	303	cas_tools.c:4570	n=(log y2-log y1)/(log x2-log x1)=
-Working	wraps	166	cas_tools.c:4574 cas_wk1.c:553	Exponential model:
-Working	wraps	261	cas_tools.c:4575	A straight line, gradient log b
-Working	wraps	294	cas_tools.c:4577	log b=(log y2-log y1)/(x2-x1), b=
-Working	wraps	256	cas_tools.c:4589	P(at least one)=1-(1-p)^n > t
-Working	wraps	455	cas_tools.c:4590	(1-p)^n < 1-t, take logs (log(1-p)<0 flips the sign):
-Working	wraps	196	cas_tools.c:4592	n > log(1-t)/log(1-p)=
-Working	wraps	93	cas_tools.c:4594	Check n-1:
-Working	wraps	71	cas_tools.c:4595	Check n:
-Working	wraps	134	cas_tools.c:4660	Binomial: C+iS=
-Working	wraps	30	cas_tools.c:4661 cas_tools.c:4683 cas_trig.c:383	Use
-Working	wraps	154	cas_tools.c:4669	C+iS, first terms:
-Working	wraps	119	cas_tools.c:4670	Geometric: a=
-Working	wraps	160	cas_tools.c:4678	r^n=1, so the sum=
-Working	wraps	179	cas_tools.c:4682	Sum a(r^n-1)/(r-1)=
-Working	wraps	138	cas_tools.c:4694	Needs |r|<1, |r|=
-Working	wraps	157	cas_tools.c:4696	|r|<1 fails: no sum
-Working	wraps	179	cas_tools.c:4700	Sum a(1-r^n)/(1-r)=
-Working	wraps	155	cas_tools.c:4703	Top, bottom times
-Working	wraps	56	cas_tools.c:4704	and by
-Working	wraps	176	cas_tools.c:4796	Rejected, sums fail:
-Working	wraps	175	cas_tools.c:4828	Fails the condition:
-Working	wraps	40	cas_tools.c:4841	Case
-Working	wraps	172	cas_tools.c:4843	The same roots from
-Working	wraps	29	cas_tools.c:4890 cas_tools.c:4898 cas_tools.c:4911 +3	Let
-Working	wraps	140	cas_tools.c:4893	Put it in f(x)=0:
-Working	wraps	192	cas_tools.c:4900	Put it in f(x)=0, times
-Working	wraps	214	cas_tools.c:4913	Even powers on one side:
-Working	wraps	193	cas_tools.c:4937	So the new equation is
-Working	wraps	153	cas_tools.c:5000	Valid for -1<u\x101:
-Working	wraps	132	cas_tools.c:5000	Valid for |u|<1:
-Working	wraps	160	cas_tools.c:5032	Series of e\x04u\x03=\x060
-Working	wraps	63	cas_tools.c:5034	with u=
-Working	wraps	55	cas_tools.c:5035	Gives:
-Working	wraps	116	cas_tools.c:5057 x_ecalc.inc:1033	Double angle:
-Working	wraps	174	cas_tools.c:5066	Take out the factor:
-Working	wraps	171	cas_tools.c:5092	By differentiating:
-Working	wraps	102	cas_tools.c:5114	So valid for
-Working	wraps	140	cas_tools.c:5129	Choose x so that
-Working	wraps	160	cas_tools.c:5137	NOT valid: outside
-Working	wraps	157	cas_tools.c:5139	Valid: it is inside
-Working	wraps	143	cas_tools.c:5141	The series gives
-Working	wraps	379	cas_tools.c:5155	Next terms are positive: an under-estimate
-Working	wraps	369	cas_tools.c:5156	Next terms are negative: an over-estimate
-Working	wraps	140	cas_tools.c:5157	= the surd times
-Working	wraps	85	cas_tools.c:5157	Estimate:
-Working	wraps	147	cas_tools.c:5185	Term r: nCr times
-Working	wraps	95	cas_tools.c:5186	Power of x:
-Working	wraps	170	cas_tools.c:5188	No term: r not whole
-Working	wraps	48	cas_tools.c:5190	Term:
-Working	wraps	155	cas_tools.c:5262	Times the bottom:
-Working	wraps	171	cas_tools.c:5372 x_eqx.c:3056	Auxiliary equation:
-Working	wraps	145	cas_tools.c:5377	Sign is not fixed
-Working	wraps	161	cas_tools.c:5445	PI (a constant): Y=
-Working	wraps	175	cas_tools.c:5447	General solution: Y=
-Working	wraps	115	cas_tools.c:5461	Grows with x:
-Working	wraps	151	cas_tools.c:5462	Y stays finite, so
-Working	wraps	131	cas_tools.c:5471	Then Y tends to
-Working	wraps	105	cas_tools.c:5472	which is not
-Working	wraps	102	cas_tools.c:5493	Y=0 when x=
-Working	wraps	175	cas_tools.c:5521	General solution: x=
-Working	wraps	219	cas_tools.c:5717	arsinh x=ln(x+\x86(x\xe5\xc2+1)):
-Working	wraps	221	cas_tools.c:5717	arcosh x=ln(x+\x86(x\xe5\xc2-1)):
-Working	wraps	276	cas_tools.c:5717	artanh x=(1/2)ln((1+x)/(1-x)):
-Working	wraps	222	cas_tools.c:5721	sinh, cosh as powers of e:
-Working	wraps	204	cas_tools.c:5748	One logarithm, ln(a): a=
-Working	wraps	218	cas_tools.c:5748	One logarithm, k ln(a): a=
-Working	wraps	127	cas_tools.c:5749	One logarithm:
-Working	wraps	109	cas_tools.c:5752	Rationalise:
-Working	wraps	113	cas_tools.c:5771	As a decimal:
-Working	wraps	162	cas_tools.c:5784	At the upper limit:
-Working	wraps	159	cas_tools.c:5785	At the lower limit:
-Working	wraps	124	cas_tools.c:5787 cas_tools.c:6233	Upper - lower:
-Working	wraps	271	cas_tools.c:6032	Compare with the printed form:
-Working	wraps	185	cas_tools.c:6036 cas_tools.c:6038	Not the printed form:
-Working	wraps	216	cas_tools.c:6038	This is the printed form:
-Working	wraps	299	cas_tools.c:6050	cosh 2u=1+2sinh\xe5\xc2u=2cosh\xe5\xc2u-1:
-Working	wraps	185	cas_tools.c:6075	= \x060+k, where k=c-\x061
-Working	wraps	185	cas_tools.c:6075	= \x060+k, where k=c+\x061
-Working	wraps	107	cas_tools.c:6135	Exact value:
-Working	wraps	118	cas_tools.c:6136	Printed form:
-Working	wraps	307	cas_tools.c:6174	The value has a part the form lacks:
-Working	wraps	118	cas_tools.c:6185	No values fit:
-Working	wraps	132	cas_tools.c:6186	Compare parts:
-Working	wraps	227	cas_tools.c:6215	Equal to the printed form:
-Working	wraps	187	cas_tools.c:6215 cas_tools.c:6316	NOT the printed form:
-Working	wraps	370	cas_tools.c:6225	RMS=\x86(mean of f\xe5\xc2), mean=(\xe6\xbbf\xe5\xc2dx)/(b-a)
-Working	wraps	178	cas_tools.c:6225	Mean=(\xe6\xbbf dx)/(b-a)
-Working	wraps	108	cas_tools.c:6238	Mean of f\xe5\xc2=
-Working	wraps	267	cas_tools.c:6316	Rearrange to the printed form:
-Working	wraps	258	cas_tools.c:6317	The printed form, as required
-Working	wraps	207	cas_tools.c:6326	To solve it: dsolve(Ans)
-Working	wraps	152	cas_tools.c:6378	Put in the values:
-Working	wraps	107	cas_tools.c:6389 cas_tools.c:6501	In decimals:
-Working	wraps	146	cas_tools.c:6404	Volume at time T:
-Working	wraps	228	cas_tools.c:6405	Concentration = x/volume:
-Working	wraps	307	cas_tools.c:6407	Rate out = outflow \xa9 concentration:
-Working	wraps	68	cas_tools.c:6408	Rate in:
-Working	wraps	293	cas_tools.c:6410	Rate of change = rate in - rate out
-Working	wraps	144	cas_tools.c:6439	Resultant force:
-Working	wraps	168	cas_tools.c:6442	Divide by the mass:
-Working	wraps	55	cas_tools.c:6476 x_eqx.c:585 x_eqx.c:625 +8	Given:
-Working	wraps	95	cas_tools.c:6494	In general:
-Working	wraps	93	cas_tools.c:6670	Write it as
-Working	wraps	195	cas_tools.c:6671	w=0: the only root is 0
-Working	wraps	108	cas_tools.c:6673	Modulus |w|=
-Working	wraps	139	cas_tools.c:6677	Argument arg w=
-Working	wraps	190	cas_tools.c:6682	Each root has modulus
-Working	wraps	245	cas_tools.c:6705	Arguments (arg w + 360k)/n:
-Working	wraps	242	cas_tools.c:6705	Arguments (arg w + 2\xe6Ok)/n:
-Working	wraps	226	cas_tools.c:6707	Root (modulus, argument):
-Working	wraps	446	cas_tools.c:6745	Every root found numerically, then checked exactly
-Working	wraps	308	cas_tools.c:6745	Roots found numerically (decimals)
+Working	wraps	231	cas_tools.c:437	Substituting gives a value
+Working	wraps	393	cas_tools.c:445	Top is not 0 but the bottom is: no finite limit
+Working	wraps	263	cas_tools.c:446	Still 0/0: differentiate again
+Working	wraps	300	cas_tools.c:446	0/0: differentiate top and bottom
+Working	wraps	38	cas_tools.c:449 cas_tools.c:4752	Top:
+Working	wraps	67	cas_tools.c:450 cas_tools.c:4751	Bottom:
+Working	wraps	308	cas_tools.c:626	k ln a = ln a^k, then ln a + ln b = ln ab
+Working	wraps	413	cas_tools.c:626	Same base: k log a = log a^k, log a + log b = log ab
+Working	wraps	381	cas_tools.c:845	Differentiate each term (y terms get dy/dx)
+Working	wraps	164	cas_tools.c:894	Stationary points:
+Working	wraps	337	cas_tools.c:1094	dx/dt = 0 there: the tangent is upright
+Working	wraps	179	cas_tools.c:1144	T = \x060 gives (\x061, \x062)
+Working	wraps	95	cas_tools.c:1211 cas_tools.c:1260 cas_tools.c:1261 +5	Rearrange:
+Working	wraps	80	cas_tools.c:1237	Log laws:
+Working	wraps	130	cas_tools.c:1237	Log of a power:
+Working	wraps	307	cas_tools.c:1293	Take 10 to the power of both sides:
+Working	wraps	293	cas_tools.c:1293	Take e to the power of both sides:
+Working	wraps	204	cas_tools.c:1332 cas_tools.c:1632	Expand, all on one side:
+Working	wraps	71	cas_tools.c:1335 cas_tools.c:1359 cas_tools.c:1381 +1	Isolate:
+Working	wraps	109	cas_tools.c:1343	Square root:
+Working	wraps	90	cas_tools.c:1343	Cube root:
+Working	wraps	122	cas_tools.c:1343	Take the root:
+Working	wraps	68	cas_tools.c:1360	Take ln:
+Working	wraps	239	cas_tools.c:1383	e to the power of each side:
+Working	wraps	162	cas_tools.c:1435	Assume it is false:
+Working	wraps	164	cas_tools.c:1436	there is an \x060 with
+Working	wraps	178	cas_tools.c:1437	there is a value with
+Working	wraps	229	cas_tools.c:1440	Multiply by \x060 (positive):
+Working	wraps	283	cas_tools.c:1440	Multiply by \x060 (never negative):
+Working	wraps	132	cas_tools.c:1443 cas_tools.c:1556 cas_tools.c:1557 +1	All on one side:
+Working	wraps	270	cas_tools.c:1445	But a square is never negative:
+Working	wraps	434	cas_tools.c:1445	But a square is never negative, so this is above 0:
+Working	wraps	377	cas_tools.c:1446	a contradiction, so the assumption is false
+Working	wraps	159	cas_tools.c:1447	So \x060 for every \x061
+Working	wraps	156	cas_tools.c:1448	So for every value
+Working	wraps	175	cas_tools.c:1496	Bring it to one side:
+Working	wraps	151	cas_tools.c:1497	Take ln (ln 1 = 0):
+Working	wraps	121	cas_tools.c:1554 cas_tools.c:1766	tan = sin/cos:
+Working	wraps	171	cas_tools.c:1558	Use cos\xe5\xc2=1-sin\xe5\xc2:
+Working	wraps	171	cas_tools.c:1558 cas_tools.c:1824	Use sin\xe5\xc2=1-cos\xe5\xc2:
+Working	wraps	401	cas_tools.c:1638	Divide by \x060 (negative: the sign turns round):
+Working	wraps	212	cas_tools.c:1638	Divide by \x060 (positive):
+Working	wraps	458	cas_tools.c:1643	\x060<0 (given), so \x061<0: dividing turns the sign round
+Working	wraps	305	cas_tools.c:1643	\x060<0 (given), so \x061>0: divide by it
+Working	wraps	458	cas_tools.c:1644	\x060>0 (given), so \x061<0: dividing turns the sign round
+Working	wraps	305	cas_tools.c:1644	\x060>0 (given), so \x061>0: divide by it
+Working	wraps	372	cas_tools.c:1649	True only when \x060<0: check that it is given
+Working	wraps	372	cas_tools.c:1649	True only when \x060>0: check that it is given
+Working	wraps	136	cas_tools.c:1789	Expand the top:
+Working	wraps	368	cas_tools.c:1814	sin(\x060+\x061) = sin \x060 cos \x061 + cos \x060 sin \x061
+Working	wraps	370	cas_tools.c:1815	cos(\x060+\x061) = cos \x060 cos \x061 - sin \x060 sin \x061
+Working	wraps	132	cas_tools.c:1816	Put -\x060 for \x060:
+Working	wraps	308	cas_tools.c:1817	= sin \x060 cos(-\x061) + cos \x060 sin(-\x061)
+Working	wraps	308	cas_tools.c:1818	= cos \x060 cos(-\x061) - sin \x060 sin(-\x061)
+Working	wraps	324	cas_tools.c:1819	cos(-\x060) = cos \x060, sin(-\x060) = -sin \x060
+Working	wraps	281	cas_tools.c:1840	Double angle form of the answer:
+Working	wraps	70	cas_tools.c:1850 cas_tools.c:4164	Log law:
+Working	wraps	436	cas_tools.c:1859	Not reached by algebra: equal at every value tried
+Working	wraps	266	cas_tools.c:1883	Multiply top and bottom by -1:
+Working	wraps	375	cas_tools.c:1983	Calculus in radians, x in degrees at the end
+Working	wraps	79	cas_tools.c:2005	In grads:
+Working	wraps	99	cas_tools.c:2005	In degrees:
+Working	wraps	423	cas_tools.c:2127	dy/dx = 0 has no real roots: no stationary points
+Working	wraps	310	cas_tools.c:2159	It changes sign: point of inflection
+Working	wraps	271	cas_tools.c:2159	It keeps its sign: no inflection
+Working	wraps	334	cas_tools.c:2203	dy/dx is never 0: no stationary points
+Working	wraps	163	cas_tools.c:2225	Put into the curve:
+Working	wraps	379	cas_tools.c:2229	This holds for every point: no single points
+Working	wraps	399	cas_tools.c:2230	This has no solution: no stationary point here
+Working	wraps	337	cas_tools.c:2269	No real roots: no stationary point here
+Working	wraps	143	cas_tools.c:2283	Or put x = \x060: \x061
+Working	wraps	481	cas_tools.c:2313	dy/dx = 0 at no point of the curve: no stationary points
+Working	wraps	314	cas_tools.c:2314	Differentiate again, with dy/dx = 0:
+Working	wraps	152	cas_tools.c:2366	Combine the logs:
+Working	wraps	69	cas_tools.c:2367	Undo ln:
+Working	wraps	137	cas_tools.c:2383	Root on its own:
+Working	wraps	164	cas_tools.c:2385 cas_tools.c:4949 sci_gcse_alg.inc:1028 +1	Square both sides:
+Working	wraps	507	cas_tools.c:2407	Rejected (outside the domain: a log or root of a negative):
+Working	wraps	401	cas_tools.c:2408	Rejected (does not fit the original equation):
+Working	wraps	151	cas_tools.c:2438	Angles in radians
+Working	wraps	144	cas_tools.c:2454	So the gradient=
+Working	wraps	103	cas_tools.c:2469	Divide by h:
+Working	wraps	164	cas_tools.c:2472	As h\xe6\x9e0: gradient=
+Working	wraps	186	cas_tools.c:2515	It is a factor, so f=0:
+Working	wraps	204	cas_tools.c:2536	No real value makes it 0
+Working	wraps	53	cas_tools.c:2563	Put x=
+Working	wraps	399	cas_tools.c:2637	f=0, so by the factor theorem this is a factor:
+Working	wraps	344	cas_tools.c:2644	Not 0, so not a factor. The remainder is
+Working	wraps	131	cas_tools.c:2691	n=1: left side=
+Working	wraps	99	cas_tools.c:2692	right side=
+Working	wraps	206	cas_tools.c:2693	Not equal: false for n=1
+Working	wraps	173	cas_tools.c:2694	So it is true for n=1
+Working	wraps	305	cas_tools.c:2696	Assume true for n=k: the sum to k is
+Working	wraps	302	cas_tools.c:2699	Sum to k+1 = (sum to k) + term k+1 =
+Working	wraps	207	cas_tools.c:2711	The formula with n=k+1:
+Working	wraps	213	cas_tools.c:2713	Not equal: the step fails
+Working	wraps	285	cas_tools.c:2714	They are equal, so true for n=k+1
+Working	wraps	517	cas_tools.c:2715	True for n=1; n=k gives n=k+1: true for all n\x121 by induction
+Working	wraps	142	cas_tools.c:3123	Stationary at x=
+Working	wraps	57	cas_tools.c:3241 cas_tools.c:3336	Let Y =
+Working	wraps	169	cas_tools.c:3250 cas_tools.c:3349	Make x the subject:
+Working	wraps	295	cas_tools.c:3261	The domain of f\xe5\xca is the range of f
+Working	wraps	276	cas_tools.c:3299	So f has no inverse for all real x
+Working	wraps	388	cas_tools.c:3320	More than one: restrict the domain to choose
+Working	wraps	298	cas_tools.c:3348	f is not one-to-one on that domain
+Working	wraps	222	cas_tools.c:3370	Put f(x) in place of x in g:
+Working	wraps	191	cas_tools.c:3420 cas_tools.c:3518 cas_tools.c:3521	Total probability = 1:
+Working	wraps	398	cas_tools.c:3526	Two letters: set this equal to the value given,
+Working	wraps	362	cas_tools.c:3526	Two letters: a second equation is needed,
+Working	wraps	254	cas_tools.c:3528	then Equation > Simultaneous
+Working	wraps	296	cas_tools.c:3552	The probabilities do not add to 1:
+Working	wraps	274	cas_tools.c:3555	A probability is outside 0 to 1:
+Working	wraps	157	cas_tools.c:3601	The total is not 1:
+Working	wraps	160	cas_tools.c:3616	Median: F(m)=1/2:
+Working	wraps	215	cas_tools.c:3666	Expand along the top row
+Working	wraps	40	cas_tools.c:3668 cas_tools.c:3691 x_eqx.c:3560	det=
+Working	wraps	294	cas_tools.c:3675	Singular (no inverse) when det=0:
+Working	wraps	239	cas_tools.c:3676	Otherwise it has an inverse
+Working	wraps	238	cas_tools.c:3680 cas_tools.c:3692	det=0: singular, no inverse
+Working	wraps	219	cas_tools.c:3680	det\xe6\x930: it has an inverse
+Working	wraps	466	cas_tools.c:3707	Inverse = (1/det) \xa9 adjugate (cofactors, transposed)
+Working	wraps	192	cas_tools.c:3745	a.b=0: perpendicular
+Working	wraps	120	cas_tools.c:3745	\xe6G (degrees)=
+Working	wraps	332	cas_tools.c:3759	The directions are multiples: parallel
+Working	wraps	153	cas_tools.c:3767	Equate the parts:
+Working	wraps	340	cas_tools.c:3779	No L, M fit: the lines do not meet (skew)
+Working	wraps	157	cas_tools.c:3790	Solve two of them:
+Working	wraps	286	cas_tools.c:3793	The other part does not fit: skew
+Working	wraps	250	cas_tools.c:3797	Every part fits: they meet at
+Working	wraps	183	cas_tools.c:3831	distance=|AP\xa9d|/|d|=
+Working	wraps	167	cas_tools.c:3859	Put z=x+iy, z*=x-iy
+Working	wraps	97	cas_tools.c:3863	Real parts:
+Working	wraps	147	cas_tools.c:3864	Imaginary parts:
+Working	wraps	275	cas_tools.c:3868	The parts cannot both be 0: no z
+Working	wraps	608	cas_tools.c:4002	\x060 = \x061 (the positive root; the range of T decides: give For T from, to)
+Working	wraps	506	cas_tools.c:4008	Two values of t: the first is taken (the range of T decides)
+Working	wraps	212	cas_tools.c:4023	The root that gives T for
+Working	wraps	358	cas_tools.c:4025	Two values of t: the range of T needs both
+Working	wraps	52	cas_tools.c:4050	tan t=
+Working	wraps	183	cas_tools.c:4051	Use sec\xe5\xc2t=1+tan\xe5\xc2t
+Working	wraps	51	cas_tools.c:4078 cas_tools.c:4079	sin t=
+Working	wraps	53	cas_tools.c:4078 cas_tools.c:4079	cos t=
+Working	wraps	138	cas_tools.c:4088	Square and add:
+Working	wraps	206	cas_tools.c:4088	\x060(sin\xe5\xc2t+cos\xe5\xc2t) = \x060
+Working	wraps	308	cas_tools.c:4089	A circle: centre (\x060, \x061), radius \x062
+Working	wraps	182	cas_tools.c:4092	Use sin\xe5\xc2t+cos\xe5\xc2t=1
+Working	wraps	81	cas_tools.c:4107	Multiply:
+Working	wraps	104	cas_tools.c:4124	Powers of t:
+Working	wraps	168	cas_tools.c:4134 cas_tools.c:4151	Make t the subject:
+Working	wraps	112	cas_tools.c:4136	Put it into x:
+Working	wraps	112	cas_tools.c:4153	Put it into y:
+Working	wraps	183	cas_tools.c:4161 cas_tools.c:4497 cas_tools.c:6589	Complete the square:
+Working	wraps	257	cas_tools.c:4179	Area=\xe6\xbby (dx/dt) dt, y dx/dt=
+Working	wraps	80	cas_tools.c:4184 cas_tools.c:6150 cas_tools.c:6151	Integral:
+Working	wraps	169	cas_tools.c:4186	Between the limits:
+Working	wraps	72	cas_tools.c:4205	Iterate:
+Working	wraps	343	cas_tools.c:4212	g has no value here: the iteration stops
+Working	wraps	173	cas_tools.c:4226	g' at the last value=
+Working	wraps	222	cas_tools.c:4227	|g'|<1 there: it converges
+Working	wraps	463	cas_tools.c:4227	|g'|>1 there: it diverges (try another rearrangement)
+Working	wraps	222	cas_tools.c:4228	g'>0: a staircase diagram
+Working	wraps	200	cas_tools.c:4228	g'<0: a cobweb diagram
+Working	wraps	434	cas_tools.c:4232	The values have settled: the root to this accuracy
+Working	wraps	157	cas_tools.c:4312	a f(x+c)+d with c=
+Working	wraps	378	cas_tools.c:4313 cas_tools.c:4407 cas_tools.c:4472	Stretch parallel to the y-axis, scale factor
+Working	wraps	223	cas_tools.c:4314 cas_tools.c:4399 cas_tools.c:4448 +1	Translation by the vector
+Working	wraps	265	cas_tools.c:4314 cas_tools.c:4473	then translation by the vector
+Working	wraps	503	cas_tools.c:4348	f(|x|): the part for x\x120, and its mirror image in the y-axis
+Working	wraps	170	cas_tools.c:4351 cas_tools.c:4356	Inside the bracket:
+Working	wraps	329	cas_tools.c:4351	translation of \x060 to the right (x + \x060)
+Working	wraps	318	cas_tools.c:4351	translation of \x060 to the left (x - \x060)
+Working	wraps	425	cas_tools.c:4356	stretch parallel to the x-axis, factor \x060 (x \xa9 \x060)
+Working	wraps	335	cas_tools.c:4359	f(-x): reflection in the y-axis (x \xa9 -1)
+Working	wraps	434	cas_tools.c:4360	|f(x)|: any part below the x-axis is reflected in it
+Working	wraps	76	cas_tools.c:4362 cas_tools.c:4368	Outside:
+Working	wraps	425	cas_tools.c:4362	stretch parallel to the y-axis, factor \x060 (y \xa9 \x060)
+Working	wraps	335	cas_tools.c:4365	-f(x): reflection in the x-axis (y \xa9 -1)
+Working	wraps	270	cas_tools.c:4368	translation of \x060 down (y - \x060)
+Working	wraps	248	cas_tools.c:4368	translation of \x060 up (y + \x060)
+Working	wraps	368	cas_tools.c:4392	Write it as a column, the 1st number on top
+Working	wraps	220	cas_tools.c:4397	g(x)=f(x): the same curve
+Working	wraps	210	cas_tools.c:4406	Reflection in the x-axis
+Working	wraps	311	cas_tools.c:4411	g(x)=f(-x): reflection in the y-axis
+Working	wraps	189	cas_tools.c:4446	g(x)=f(x+c)+d with c=
+Working	wraps	378	cas_tools.c:4454	Stretch parallel to the x-axis, scale factor
+Working	wraps	435	cas_tools.c:4478	No single translation, stretch or reflection found
+Working	wraps	65	cas_tools.c:4498 x_solve.c:3444	Centre:
+Working	wraps	276	cas_tools.c:4499	r\xe5\xc2 is not positive: not a circle
+Working	wraps	347	cas_tools.c:4519	x\xe5\xc2+y\xe5\xc2+Dx+Ey+F=0 through each point:
+Working	wraps	291	cas_tools.c:4522 x_solve.c:3452	The points are on a line: no circle
+Working	wraps	487	cas_tools.c:4551	The first n-1 trials hold r-1 successes, then a success:
+Working	wraps	219	cas_tools.c:4585	AB.AC=0: right angle at A
+Working	wraps	219	cas_tools.c:4586	BA.BC=0: right angle at B
+Working	wraps	219	cas_tools.c:4587	CA.CB=0: right angle at C
+Working	wraps	241	cas_tools.c:4589	All sides equal: equilateral
+Working	wraps	233	cas_tools.c:4589	Two sides equal: isosceles
+Working	wraps	112	cas_tools.c:4602 cas_wk1.c:546	Power model:
+Working	wraps	229	cas_tools.c:4603	A straight line, gradient n
+Working	wraps	303	cas_tools.c:4605	n=(log y2-log y1)/(log x2-log x1)=
+Working	wraps	166	cas_tools.c:4609 cas_wk1.c:553	Exponential model:
+Working	wraps	261	cas_tools.c:4610	A straight line, gradient log b
+Working	wraps	294	cas_tools.c:4612	log b=(log y2-log y1)/(x2-x1), b=
+Working	wraps	256	cas_tools.c:4624	P(at least one)=1-(1-p)^n > t
+Working	wraps	455	cas_tools.c:4625	(1-p)^n < 1-t, take logs (log(1-p)<0 flips the sign):
+Working	wraps	196	cas_tools.c:4627	n > log(1-t)/log(1-p)=
+Working	wraps	93	cas_tools.c:4629	Check n-1:
+Working	wraps	71	cas_tools.c:4630	Check n:
+Working	wraps	134	cas_tools.c:4695	Binomial: C+iS=
+Working	wraps	30	cas_tools.c:4696 cas_tools.c:4718 cas_trig.c:383	Use
+Working	wraps	154	cas_tools.c:4704	C+iS, first terms:
+Working	wraps	119	cas_tools.c:4705	Geometric: a=
+Working	wraps	160	cas_tools.c:4713	r^n=1, so the sum=
+Working	wraps	179	cas_tools.c:4717	Sum a(r^n-1)/(r-1)=
+Working	wraps	138	cas_tools.c:4729	Needs |r|<1, |r|=
+Working	wraps	157	cas_tools.c:4731	|r|<1 fails: no sum
+Working	wraps	179	cas_tools.c:4735	Sum a(1-r^n)/(1-r)=
+Working	wraps	155	cas_tools.c:4738	Top, bottom times
+Working	wraps	56	cas_tools.c:4739	and by
+Working	wraps	176	cas_tools.c:4831	Rejected, sums fail:
+Working	wraps	175	cas_tools.c:4863	Fails the condition:
+Working	wraps	40	cas_tools.c:4876	Case
+Working	wraps	172	cas_tools.c:4878	The same roots from
+Working	wraps	29	cas_tools.c:4925 cas_tools.c:4933 cas_tools.c:4946 +3	Let
+Working	wraps	140	cas_tools.c:4928	Put it in f(x)=0:
+Working	wraps	192	cas_tools.c:4935	Put it in f(x)=0, times
+Working	wraps	214	cas_tools.c:4948	Even powers on one side:
+Working	wraps	193	cas_tools.c:4972	So the new equation is
+Working	wraps	153	cas_tools.c:5035	Valid for -1<u\x101:
+Working	wraps	132	cas_tools.c:5035	Valid for |u|<1:
+Working	wraps	160	cas_tools.c:5067	Series of e\x04u\x03=\x060
+Working	wraps	63	cas_tools.c:5069	with u=
+Working	wraps	55	cas_tools.c:5070	Gives:
+Working	wraps	116	cas_tools.c:5092 x_ecalc.inc:1033	Double angle:
+Working	wraps	174	cas_tools.c:5101	Take out the factor:
+Working	wraps	171	cas_tools.c:5127	By differentiating:
+Working	wraps	102	cas_tools.c:5149	So valid for
+Working	wraps	140	cas_tools.c:5164	Choose x so that
+Working	wraps	160	cas_tools.c:5172	NOT valid: outside
+Working	wraps	157	cas_tools.c:5174	Valid: it is inside
+Working	wraps	143	cas_tools.c:5176	The series gives
+Working	wraps	379	cas_tools.c:5190	Next terms are positive: an under-estimate
+Working	wraps	369	cas_tools.c:5191	Next terms are negative: an over-estimate
+Working	wraps	140	cas_tools.c:5192	= the surd times
+Working	wraps	85	cas_tools.c:5192	Estimate:
+Working	wraps	147	cas_tools.c:5220	Term r: nCr times
+Working	wraps	95	cas_tools.c:5221	Power of x:
+Working	wraps	170	cas_tools.c:5223	No term: r not whole
+Working	wraps	48	cas_tools.c:5225	Term:
+Working	wraps	155	cas_tools.c:5297	Times the bottom:
+Working	wraps	171	cas_tools.c:5407 x_eqx.c:3056	Auxiliary equation:
+Working	wraps	145	cas_tools.c:5412	Sign is not fixed
+Working	wraps	161	cas_tools.c:5480	PI (a constant): Y=
+Working	wraps	175	cas_tools.c:5482	General solution: Y=
+Working	wraps	115	cas_tools.c:5496	Grows with x:
+Working	wraps	151	cas_tools.c:5497	Y stays finite, so
+Working	wraps	131	cas_tools.c:5506	Then Y tends to
+Working	wraps	105	cas_tools.c:5507	which is not
+Working	wraps	102	cas_tools.c:5528	Y=0 when x=
+Working	wraps	175	cas_tools.c:5556	General solution: x=
+Working	wraps	219	cas_tools.c:5752	arsinh x=ln(x+\x86(x\xe5\xc2+1)):
+Working	wraps	221	cas_tools.c:5752	arcosh x=ln(x+\x86(x\xe5\xc2-1)):
+Working	wraps	276	cas_tools.c:5752	artanh x=(1/2)ln((1+x)/(1-x)):
+Working	wraps	222	cas_tools.c:5756	sinh, cosh as powers of e:
+Working	wraps	204	cas_tools.c:5783	One logarithm, ln(a): a=
+Working	wraps	218	cas_tools.c:5783	One logarithm, k ln(a): a=
+Working	wraps	127	cas_tools.c:5784	One logarithm:
+Working	wraps	109	cas_tools.c:5787	Rationalise:
+Working	wraps	113	cas_tools.c:5806	As a decimal:
+Working	wraps	162	cas_tools.c:5819	At the upper limit:
+Working	wraps	159	cas_tools.c:5820	At the lower limit:
+Working	wraps	124	cas_tools.c:5822 cas_tools.c:6268	Upper - lower:
+Working	wraps	271	cas_tools.c:6067	Compare with the printed form:
+Working	wraps	185	cas_tools.c:6071 cas_tools.c:6073	Not the printed form:
+Working	wraps	216	cas_tools.c:6073	This is the printed form:
+Working	wraps	299	cas_tools.c:6085	cosh 2u=1+2sinh\xe5\xc2u=2cosh\xe5\xc2u-1:
+Working	wraps	185	cas_tools.c:6110	= \x060+k, where k=c-\x061
+Working	wraps	185	cas_tools.c:6110	= \x060+k, where k=c+\x061
+Working	wraps	107	cas_tools.c:6170	Exact value:
+Working	wraps	118	cas_tools.c:6171	Printed form:
+Working	wraps	307	cas_tools.c:6209	The value has a part the form lacks:
+Working	wraps	118	cas_tools.c:6220	No values fit:
+Working	wraps	132	cas_tools.c:6221	Compare parts:
+Working	wraps	227	cas_tools.c:6250	Equal to the printed form:
+Working	wraps	187	cas_tools.c:6250 cas_tools.c:6351	NOT the printed form:
+Working	wraps	370	cas_tools.c:6260	RMS=\x86(mean of f\xe5\xc2), mean=(\xe6\xbbf\xe5\xc2dx)/(b-a)
+Working	wraps	178	cas_tools.c:6260	Mean=(\xe6\xbbf dx)/(b-a)
+Working	wraps	108	cas_tools.c:6273	Mean of f\xe5\xc2=
+Working	wraps	267	cas_tools.c:6351	Rearrange to the printed form:
+Working	wraps	258	cas_tools.c:6352	The printed form, as required
+Working	wraps	207	cas_tools.c:6361	To solve it: dsolve(Ans)
+Working	wraps	152	cas_tools.c:6413	Put in the values:
+Working	wraps	107	cas_tools.c:6424 cas_tools.c:6536	In decimals:
+Working	wraps	146	cas_tools.c:6439	Volume at time T:
+Working	wraps	228	cas_tools.c:6440	Concentration = x/volume:
+Working	wraps	307	cas_tools.c:6442	Rate out = outflow \xa9 concentration:
+Working	wraps	68	cas_tools.c:6443	Rate in:
+Working	wraps	293	cas_tools.c:6445	Rate of change = rate in - rate out
+Working	wraps	144	cas_tools.c:6474	Resultant force:
+Working	wraps	168	cas_tools.c:6477	Divide by the mass:
+Working	wraps	55	cas_tools.c:6511 x_eqx.c:585 x_eqx.c:625 +8	Given:
+Working	wraps	95	cas_tools.c:6529	In general:
+Working	wraps	93	cas_tools.c:6705	Write it as
+Working	wraps	195	cas_tools.c:6706	w=0: the only root is 0
+Working	wraps	108	cas_tools.c:6708	Modulus |w|=
+Working	wraps	139	cas_tools.c:6712	Argument arg w=
+Working	wraps	190	cas_tools.c:6717	Each root has modulus
+Working	wraps	245	cas_tools.c:6740	Arguments (arg w + 360k)/n:
+Working	wraps	242	cas_tools.c:6740	Arguments (arg w + 2\xe6Ok)/n:
+Working	wraps	226	cas_tools.c:6742	Root (modulus, argument):
+Working	wraps	446	cas_tools.c:6780	Every root found numerically, then checked exactly
+Working	wraps	308	cas_tools.c:6780	Roots found numerically (decimals)
 Working	wraps	195	cas_trig.c:240	Rejected (undefined):
 Working	wraps	92	cas_trig.c:567	New range:
 Working	wraps	266	cas_trig.c:609	sec\xe5\xc2(\x060) = 1 + tan\xe5\xc2(\x060) = \x061
@@ -934,14 +937,15 @@ Working	wraps	294	x_solve_stats.h:1040	Write ___ in the question's words
 help	wraps	1327	board.c:6	, a unit circle and the exact values. OK on a row with an arrow opens the screen that works it out. Exam Board in Calculate's SETTINGS changes the board.
 help	wraps	681	board.c:9	Formulae: AQA's formulae booklet, what you must learn by heart, the GCSE sheet
 help	wraps	949	board.c:13	Formulae: Edexcel's formulae booklet and its statistical tables, what you must learn by heart, the GCSE sheet
-help	wraps	547	cas_cmd.c:686 cas_cmd.c:2072	No exact integral. A decimal:\nCATALOG > Function Analysis > \xe6\xbb
-help	wraps	542	cas_cmd.c:1520	zsolve does z and z* equations.\nFor z to a power = w: EXE, a+bi
-help	wraps	544	cas_cmd.c:1585	At most 2 letters. For x times p constant, use Solve a Question
-help	wraps	535	cas_tools.c:2086	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx keeps its sign: inflection
-help	wraps	539	cas_tools.c:4110	Tried t from x or y, powers of t and sin\xe5\xc2+cos\xe5\xc2=1; none works
-help	wraps	567	cas_tools.c:6522	deprop(Q, expression, 1 or 2 (- falls)[, Q=value, rate[, printed]])
-help	wraps	594	cas_tools.c:6524	deforce(mass, forces, 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx[, printed])
-help	wraps	546	cas_tools.c:6525	derates(V=g(H), V or H (rate known), rate[, H=value or printed])
+help	wraps	547	cas_cmd.c:687 cas_cmd.c:2158	No exact integral. A decimal:\nCATALOG > Function Analysis > \xe6\xbb
+help	wraps	535	cas_cmd.c:1016	The unknown cancels out: this is\nonly about the other letters
+help	wraps	542	cas_cmd.c:1605	zsolve does z and z* equations.\nFor z to a power = w: EXE, a+bi
+help	wraps	544	cas_cmd.c:1670	At most 2 letters. For x times p constant, use Solve a Question
+help	wraps	535	cas_tools.c:2121	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx keeps its sign: inflection
+help	wraps	539	cas_tools.c:4145	Tried t from x or y, powers of t and sin\xe5\xc2+cos\xe5\xc2=1; none works
+help	wraps	567	cas_tools.c:6557	deprop(Q, expression, 1 or 2 (- falls)[, Q=value, rate[, printed]])
+help	wraps	594	cas_tools.c:6559	deforce(mass, forces, 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx[, printed])
+help	wraps	546	cas_tools.c:6560	derates(V=g(H), V or H (rate known), rate[, H=value or printed])
 help	wraps	680	catalog.c:1234	must learn memorise memorize remember|know heart formula formulae formulas
 help	wraps	1317	catalog.c:1245	tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution
 help	wraps	720	catalog.c:1342	trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve
@@ -2366,8 +2370,8 @@ row	250	320	binomtest.c:71	%s evidence at the %svel to suggest
 row	250	93	binomtest.c:71 x_solve.c:2976	Sufficient
 row	250	111	binomtest.c:71 x_solve.c:2976	Insufficient
 row	250	326	binomtest.c:74	a %scorrelation between ___ and ___
-row	250	81	binomtest.c:74 cas_tools.c:975	negative 
-row	250	80	binomtest.c:74 cas_tools.c:975	positive 
+row	250	81	binomtest.c:74 cas_tools.c:1010	negative 
+row	250	80	binomtest.c:74 cas_tools.c:1010	positive 
 row	250	200	binomtest.c:75	that the %s ___ has %s
 row	250	120	binomtest.c:75	proportion of
 row	250	78	board.c:8 database.c:124	Formulae
@@ -2376,12 +2380,12 @@ row	250	157	board.c:11	Formulae: Edexcel
 row	250	145	board.c:11	Edexcel: Booklet
 row	250	166	board.c:11	Edexcel: Must Know
 row	250	119	board.c:11	Edexcel: GCSE
-row	250	132	calc.c:94 solver.c:424 solver.c:426 +2	TOOLS: Working
+row	250	132	calc.c:94 solver.c:430 solver.c:432 +2	TOOLS: Working
 row	250	105	calc.c:620 fin_work.c:203 gt_exact.c:262 +2	Working: %s
 row	250	127	calc.c:621	Working: solve
 row	250	69	calc.c:622 sci.c:1358 sci.c:1358 +1	Working
 row	250	105	calc.c:2127 calc.c:2134	Tangent: %s
-row	250	190	calc.c:2187 cas_cmd.c:998	\xe6O inside %s: radians
+row	250	190	calc.c:2187 cas_cmd.c:1066	\xe6O inside %s: radians
 row	250	310	calc.c:2309	A \xa910 exponent has at most 2 digits
 row	250	115	calc.c:2850 calc.c:2995 fin.c:474 +6	Show Working
 row	250	179	calc.c:2854 x_eqx.c:4580	Integration Methods
@@ -2401,185 +2405,189 @@ row	250	249	cas.c:437 eval.c:348	0 to the power 0 has no value
 row	250	284	cas.c:616	tan is undefined there (cos is 0)
 row	250	240	cas.c:649	ln of 0 or a negative number
 row	250	31	cas.c:723	Abs
-row	250	451	cas_cmd.c:127	An equation in x and y:\nimplicit() differentiates it
-row	250	294	cas_cmd.c:203	Quotient rule: u=sin(@), v=cos(@)
-row	250	294	cas_cmd.c:203	Quotient rule: u=cos(@), v=sin(@)
-row	250	249	cas_cmd.c:204	Quotient rule: u=1, v=cos(@)
-row	250	247	cas_cmd.c:204	Quotient rule: u=1, v=sin(@)
-row	250	264	cas_cmd.c:205	du/d@=cos(@), dv/d@=-sin(@)
-row	250	264	cas_cmd.c:205	du/d@=-sin(@), dv/d@=cos(@)
-row	250	217	cas_cmd.c:206	du/d@=0, dv/d@=-sin(@)
-row	250	209	cas_cmd.c:206	du/d@=0, dv/d@=cos(@)
-row	250	222	cas_cmd.c:255	y=tan(u), dy/du=sec\xe5\xc2(u)
-row	250	252	cas_cmd.c:255	y=cot(u), dy/du=-cosec\xe5\xc2(u)
-row	250	258	cas_cmd.c:256	y=sec(u), dy/du=sec(u)tan(u)
-row	250	308	cas_cmd.c:256	y=cosec(u), dy/du=-cosec(u)cot(u)
-row	250	452	cas_cmd.c:486	%s(\x060) has no real value, so %s=\x061 is not a solution
-row	250	189	cas_cmd.c:490 cas_eqw.c:203	Exactly one solution: 
-row	250	95	cas_cmd.c:490 cas_cmd.c:776 cas_eqw.c:203	Solutions: 
-row	250	282	cas_cmd.c:624	%s needs %d or more values:\n%s
-row	250	193	cas_cmd.c:625	%s needs %d value%s:
-row	250	237	cas_cmd.c:626	%s needs %d %s %d values:
-row	250	155	cas_cmd.c:635	%s: %s is missing
-row	250	186	cas_cmd.c:651	not a list in brackets
-row	250	131	cas_cmd.c:653	%s: %s must be
-row	250	484	cas_cmd.c:682	It has i: set Complex Mode\nto a+bi in SETTINGS, then EXE
-row	250	214	cas_cmd.c:683	Can't solve this exactly:
-row	250	194	cas_cmd.c:683 cas_cmd.c:1101	more than one unknown
-row	250	433	cas_cmd.c:684 cas_cmd.c:685	Can't solve exactly. A decimal:\nEquation > Solver
-row	250	410	cas_cmd.c:687	Can't solve this differential\nequation exactly
-row	250	501	cas_cmd.c:688	Can't solve dy/dx=0 exactly:\nGraph Solve: turning points
-row	250	234	cas_cmd.c:690	Can't work this out exactly
-row	250	52	cas_cmd.c:748 cas_cmd.c:1705 cas_cmd.c:1744 +3	Shown
-row	250	81	cas_cmd.c:748 cas_cmd.c:1744	Not Equal
-row	250	85	cas_cmd.c:776	Solution: 
-row	250	132	cas_cmd.c:783	Not an Identity
-row	250	229	cas_cmd.c:853	Two real roots: b\xe5\xc2-4ac>0
-row	250	206	cas_cmd.c:853	Equal roots: b\xe5\xc2-4ac=0
-row	250	217	cas_cmd.c:853	No real roots: b\xe5\xc2-4ac<0
-row	250	185	cas_cmd.c:871	No real roots when \x060
-row	250	491	cas_cmd.c:882	giac() is in the Advanced level:\nSystem > CG100+ > Level
-row	250	293	cas_cmd.c:887	This CG100+ is built without giac
-row	250	112	cas_cmd.c:892	Stopped (AC)
-row	250	74	cas_cmd.c:895	giac: %s
-row	250	85	cas_cmd.c:895	no answer
-row	250	329	cas_cmd.c:900 cas_cmd.c:987	Not enough memory for symbolic maths
-row	250	280	cas_cmd.c:946 x_eqx.c:2010	Type a number, not the letter %s
-row	250	204	cas_cmd.c:1007	Type it like 3F(x-2)+1:
-row	250	231	cas_cmd.c:1007	F(...) once, then numbers
-row	250	128	cas_cmd.c:1008	Reflected Part
-row	250	97	cas_cmd.c:1008 cas_cmd.c:1495	Stretch (y)
-row	250	97	cas_cmd.c:1008 cas_cmd.c:1495	Stretch (x)
-row	250	171	cas_cmd.c:1008 cas_cmd.c:1496	Reflection (x-axis)
-row	250	171	cas_cmd.c:1008 cas_cmd.c:1496	Reflection (y-axis)
-row	250	95	cas_cmd.c:1008 cas_cmd.c:1008 cas_cmd.c:1496	Same Curve
-row	250	148	cas_cmd.c:1008	Several, in Order
-row	250	111	cas_cmd.c:1048	%sd is Prime
-row	250	184	cas_cmd.c:1058 sci_gcse_alg.inc:873	It does not factorise
-row	250	529	cas_cmd.c:1069	One inequality at a time here.\nBoth: GCSE Maths > Inequality
-row	250	215	cas_cmd.c:1069	One inequality at a time:
-row	250	215	cas_cmd.c:1069	keep where both are true
-row	250	458	cas_cmd.c:1078	Solve each side on its own:\nkeep where both are true
-row	250	475	cas_cmd.c:1101	Two letters: can't solve this.\nTo prove one: Show That
-row	250	144	cas_cmd.c:1101	Can't solve this:
-row	250	318	cas_cmd.c:1106	Cannot solve this inequality exactly
-row	250	141	cas_cmd.c:1109	All Real Numbers
-row	250	364	cas_cmd.c:1153 cas_cmd.c:1196	+%d complex root%s (Complex Mode: a+bi)
-row	250	200	cas_cmd.c:1215	diff(f, x, n): n is 1 to 5
-row	250	313	cas_cmd.c:1234 cas_series.c:387	Small angles: sin, cos, tan of kx only
-row	250	262	cas_cmd.c:1243	The number of terms is 1 to 12
-row	250	385	cas_cmd.c:1250	No Maclaurin series (a value at 0 is missing)
-row	250	220	cas_cmd.c:1250	Not of the form c(a+bx)^n
-row	250	314	cas_cmd.c:1265	binomtest needs x, n, p, level and H1
-row	250	348	cas_cmd.c:1266	n must be a whole number from 1 to 2000
-row	250	310	cas_cmd.c:1267	x must be a whole number from 0 to n
-row	250	180	cas_cmd.c:1268	p must be from 0 to 1
-row	250	388	cas_cmd.c:1269	The level must be between 0 and 1, like 0.05
-row	250	351	cas_cmd.c:1270	H1: 1 changed, 2 decreased, 3 increased
-row	250	247	cas_cmd.c:1272	Not enough memory for this n
-row	250	351	cas_cmd.c:1275	These values do not make a binomial test
-row	250	272	cas_cmd.c:1298	Compare with half the level: %s
-row	250	232	cas_cmd.c:1298	Compare with the level: %s
-row	250	168	cas_cmd.c:1315 x_solve.c:1238	Critical region: %s
-row	250	257	cas_cmd.c:1318	Actual significance level: %s
-row	250	150	cas_cmd.c:1347	leastn(p, target)
-row	250	353	cas_cmd.c:1352	p and the target must be between 0 and 1
-row	250	336	cas_cmd.c:1366	dsolvec(a, b, c[, f][, L=0][, Y=1][, D=0])
-row	250	459	cas_cmd.c:1366	dsolvesys(p, q, r, s[, x(0), y(0)]): x'=px+qy, y'=rx+sy
-row	250	313	cas_cmd.c:1378	binterm((ax^m+bx^k)^n, power of x)
-row	250	392	cas_cmd.c:1378	seriesx(f[, highest power 1-8[, x or a surd]])
-row	250	263	cas_cmd.c:1390	rootmap(polynomial, 1 to 4, k)
-row	250	423	cas_cmd.c:1394	cis(term, letter, from[, to]): a^k cos or sin, |r|<1
-row	250	197	cas_cmd.c:1394	cisbin(term, letter, n)
-row	250	363	cas_cmd.c:1394	rootpat(cubic or quartic, A, 1/A, B[, A>0])
-row	250	291	cas_cmd.c:1425	Axis log\xe5\xd1\xe5\xd0y? Then a=%s, %s=%s
-row	250	165	cas_cmd.c:1429	gradient %s, so %s
-row	250	132	cas_cmd.c:1429	b=10^gradient
-row	250	97	cas_cmd.c:1429	n=gradient
-row	250	389	cas_cmd.c:1434	linmodel(1: y=ax^n or 2: y=ab^x, (x,y), (x,y))
-row	250	280	cas_cmd.c:1461	rth(r, n, p): whole numbers r <= n
-row	250	222	cas_cmd.c:1471	Furthest point from O: \x060
-row	250	186	cas_cmd.c:1475	Not a circle in X and Y
-row	250	202	cas_cmd.c:1484	The points are on a line
-row	250	102	cas_cmd.c:1488	transf(f, g)
-row	250	210	cas_cmd.c:1496	Stretch (y), Translation
-row	250	301	cas_cmd.c:1508 cas_cmd.c:1512	fixedpt(g, start[, steps up to 30])
-row	250	360	cas_cmd.c:1519	Use Z for z and W for z* (X and Y are taken)
-row	250	167	cas_cmd.c:1538	pcart(x in T, y in T)
-row	250	247	cas_cmd.c:1538	parea(x in T, y in T, from, to)
-row	250	315	cas_cmd.c:1543	Cannot take t out / no exact integral
-row	250	297	cas_cmd.c:1551	vmeet(point1, dir1, point2, dir2)
-row	250	125	cas_cmd.c:1552	vplane(P, Q, R)
-row	250	343	cas_cmd.c:1552	vdist(point, line point, line direction)
-row	250	70	cas_cmd.c:1563 x_eqx.c:2926	Parallel
-row	250	160	cas_cmd.c:1563	Skew (Do Not Meet)
-row	250	360	cas_cmd.c:1570	Give ((row),(row)): a square of up to 4 x 4
-row	250	280	cas_cmd.c:1574	Give ((row),(row)): 2 x 2 or 3 x 3
-row	250	154	cas_cmd.c:1575 x_eqx.c:2858	det=0: no inverse
-row	250	309	cas_cmd.c:1579	dtable((x values), (probabilities))
-row	250	401	cas_cmd.c:1585	Two lists of the same length; at most 2 letters
-row	250	145	cas_cmd.c:1593	cpdf(f, from, to)
-row	250	413	cas_cmd.c:1596	No exact integral, or no k that makes the total 1
-row	250	255	cas_cmd.c:1619 cas_cmd.c:1807 x_alg.c:238 +2	The domain: like x>2 or 0<x<4
-row	250	127	cas_cmd.c:1625 x_alg.c:263	No range found
-row	250	221	cas_cmd.c:1629	compose(outer g, inner f)
-row	250	161	cas_cmd.c:1635	Cannot put f into g
-row	250	173	cas_cmd.c:1641 cas_tools.c:2851	No derivative found
-row	250	256	cas_cmd.c:1645	factorthm(polynomial, value)
-row	250	105	cas_cmd.c:1656	Not a Factor
-row	250	228	cas_cmd.c:1661	induct(term in r, sum to n)
-row	250	433	cas_cmd.c:1667	The term needs a letter (r) and the formula one (n)
-row	250	60	cas_cmd.c:1670 sci_gcse_alg.inc:2652	Proved
-row	250	89	cas_cmd.c:1670	Step Fails
-row	250	115	cas_cmd.c:1670	False for n=1
-row	250	411	cas_cmd.c:1679	dy/dx=0 cannot be solved exactly on this curve
-row	250	293	cas_cmd.c:1682	dy/dx=0 cannot be solved exactly
-row	250	180	cas_cmd.c:1685	No Stationary Points
-row	250	317	cas_cmd.c:1709	showthat(start, the result to reach)
-row	250	158	cas_cmd.c:1725 cas_cmd.c:1744	Cannot Reach Form
-row	250	152	cas_cmd.c:1742 cas_cmd.c:1913	They differ at %s
-row	250	143	cas_cmd.c:1744	Equal, Not Shown
-row	250	126	cas_cmd.c:1760 cas_cmd.c:1773	No finite limit
-row	250	122	cas_cmd.c:1762 cas_cmd.c:1774	No limit found
-row	250	299	cas_cmd.c:1774	limit(f, value) or limit(f, x, value)
-row	250	247	cas_cmd.c:1788	A value, or f's domain: 0<x<4
-row	250	208	cas_cmd.c:1796 x_alg.c:350	f never takes that value
-row	250	225	cas_cmd.c:1811	Cannot make x the subject
-row	250	296	cas_cmd.c:1820	No two logs of one base to combine
-row	250	193	cas_cmd.c:1820	No ln terms to combine
-row	250	164	cas_cmd.c:1828	signchange(f, a, b)
-row	250	193	cas_cmd.c:1837	f has no value at a or b
-row	250	130	cas_cmd.c:1850	Not Continuous
-row	250	102	cas_cmd.c:1850 x_eqx.c:159 x_eqx.c:159 +1	Sign Change
-row	250	126	cas_cmd.c:1850	No Sign Change
-row	250	144	cas_cmd.c:1856	Give a quadratic
-row	250	254	cas_cmd.c:1871	polydiv(polynomial, divisor)
-row	250	250	cas_cmd.c:1874	paramdiff(x in T, y in T[, at])
-row	250	288	cas_cmd.c:1884	sumseries(term, letter, from, to)
-row	250	293	cas_cmd.c:1889	newton(f, start[, steps up to 20])
-row	250	464	cas_cmd.c:1894	trap(f, from, to, strips); {y values}: strips one fewer
-row	250	249	cas_cmd.c:1897	verify(left side, right side)
-row	250	75	cas_cmd.c:1905 cas_cmd.c:1906	Identity
-row	250	132	cas_cmd.c:1907	Not an identity
-row	250	229	cas_cmd.c:1927	Give an equation in x and Y
-row	250	196	cas_cmd.c:1931	implicit(equation, at)
-row	250	238	cas_cmd.c:1947	Not separable or linear in Y
-row	250	451	cas_cmd.c:1957	a, b, c must be numbers; f: polynomial, e^kx, sin, cos
-row	250	479	cas_cmd.c:1963	Form 1 Rsin(x+a), 2 Rsin(x-a), 3 Rcos(x+a), 4 Rcos(x-a)
-row	250	199	cas_cmd.c:1967	Give a sin(x) + b cos(x)
-row	250	385	cas_cmd.c:1975	Not a fraction with a bottom that factorises
-row	250	363	cas_cmd.c:1984	Give 2 or 3 equations in as many unknowns
-row	250	223	cas_cmd.c:1987	Infinitely Many Solutions
-row	250	184	cas_cmd.c:2007	Can't solve: %s of %s
-row	250	77	cas_cmd.c:2032	Diverges
-row	250	392	cas_cmd.c:2058 cas_cmd.c:2080	The function is undefined between the limits
-row	250	204	cas_cmd.c:2058 x_ecalc.inc:741 x_ecalc.inc:1038 +8	No exact integral found
-row	250	329	cas_cmd.c:2092	The expression is too large to work on
-row	250	36	cas_cmd.c:2133	max 
-row	250	95	cas_cmd.c:2133	inflection 
-row	250	241	cas_cmd.c:2340	Area (crosses the x-axis) = 
-row	250	147	cas_cmd.c:2340	Area (crosses at 
-row	250	312	cas_cmd.c:2591	Check the brackets and commas:\n%s
+row	250	451	cas_cmd.c:128	An equation in x and y:\nimplicit() differentiates it
+row	250	294	cas_cmd.c:204	Quotient rule: u=sin(@), v=cos(@)
+row	250	294	cas_cmd.c:204	Quotient rule: u=cos(@), v=sin(@)
+row	250	249	cas_cmd.c:205	Quotient rule: u=1, v=cos(@)
+row	250	247	cas_cmd.c:205	Quotient rule: u=1, v=sin(@)
+row	250	264	cas_cmd.c:206	du/d@=cos(@), dv/d@=-sin(@)
+row	250	264	cas_cmd.c:206	du/d@=-sin(@), dv/d@=cos(@)
+row	250	217	cas_cmd.c:207	du/d@=0, dv/d@=-sin(@)
+row	250	209	cas_cmd.c:207	du/d@=0, dv/d@=cos(@)
+row	250	222	cas_cmd.c:256	y=tan(u), dy/du=sec\xe5\xc2(u)
+row	250	252	cas_cmd.c:256	y=cot(u), dy/du=-cosec\xe5\xc2(u)
+row	250	258	cas_cmd.c:257	y=sec(u), dy/du=sec(u)tan(u)
+row	250	308	cas_cmd.c:257	y=cosec(u), dy/du=-cosec(u)cot(u)
+row	250	452	cas_cmd.c:487	%s(\x060) has no real value, so %s=\x061 is not a solution
+row	250	189	cas_cmd.c:491 cas_eqw.c:203	Exactly one solution: 
+row	250	95	cas_cmd.c:491 cas_cmd.c:777 cas_eqw.c:203	Solutions: 
+row	250	282	cas_cmd.c:625	%s needs %d or more values:\n%s
+row	250	193	cas_cmd.c:626	%s needs %d value%s:
+row	250	237	cas_cmd.c:627	%s needs %d %s %d values:
+row	250	155	cas_cmd.c:636	%s: %s is missing
+row	250	186	cas_cmd.c:652	not a list in brackets
+row	250	131	cas_cmd.c:654	%s: %s must be
+row	250	484	cas_cmd.c:683	It has i: set Complex Mode\nto a+bi in SETTINGS, then EXE
+row	250	214	cas_cmd.c:684	Can't solve this exactly:
+row	250	194	cas_cmd.c:684 cas_cmd.c:1185	more than one unknown
+row	250	433	cas_cmd.c:685 cas_cmd.c:686	Can't solve exactly. A decimal:\nEquation > Solver
+row	250	410	cas_cmd.c:688	Can't solve this differential\nequation exactly
+row	250	501	cas_cmd.c:689	Can't solve dy/dx=0 exactly:\nGraph Solve: turning points
+row	250	234	cas_cmd.c:691	Can't work this out exactly
+row	250	52	cas_cmd.c:749 cas_cmd.c:1790 cas_cmd.c:1829 +3	Shown
+row	250	81	cas_cmd.c:749 cas_cmd.c:1829	Not Equal
+row	250	85	cas_cmd.c:777	Solution: 
+row	250	132	cas_cmd.c:784	Not an Identity
+row	250	229	cas_cmd.c:854	Two real roots: b\xe5\xc2-4ac>0
+row	250	206	cas_cmd.c:854	Equal roots: b\xe5\xc2-4ac=0
+row	250	217	cas_cmd.c:854	No real roots: b\xe5\xc2-4ac<0
+row	250	185	cas_cmd.c:872	No real roots when \x060
+row	250	491	cas_cmd.c:883	giac() is in the Advanced level:\nSystem > CG100+ > Level
+row	250	293	cas_cmd.c:888	This CG100+ is built without giac
+row	250	112	cas_cmd.c:893	Stopped (AC)
+row	250	74	cas_cmd.c:896	giac: %s
+row	250	85	cas_cmd.c:896	no answer
+row	250	329	cas_cmd.c:901 cas_cmd.c:1055	Not enough memory for symbolic maths
+row	250	280	cas_cmd.c:947 x_eqx.c:2010	Type a number, not the letter %s
+row	250	153	cas_cmd.c:985	True for every %s
+row	250	257	cas_cmd.c:988 cas_cmd.c:1194	Where both sides have a value
+row	250	470	cas_cmd.c:1010	True for a range of x, not for\nevery x: draw both sides
+row	250	204	cas_cmd.c:1075	Type it like 3F(x-2)+1:
+row	250	231	cas_cmd.c:1075	F(...) once, then numbers
+row	250	128	cas_cmd.c:1076	Reflected Part
+row	250	97	cas_cmd.c:1076 cas_cmd.c:1580	Stretch (y)
+row	250	97	cas_cmd.c:1076 cas_cmd.c:1580	Stretch (x)
+row	250	171	cas_cmd.c:1076 cas_cmd.c:1581	Reflection (x-axis)
+row	250	171	cas_cmd.c:1076 cas_cmd.c:1581	Reflection (y-axis)
+row	250	95	cas_cmd.c:1076 cas_cmd.c:1076 cas_cmd.c:1581	Same Curve
+row	250	148	cas_cmd.c:1076	Several, in Order
+row	250	111	cas_cmd.c:1116	%sd is Prime
+row	250	184	cas_cmd.c:1126 sci_gcse_alg.inc:873	It does not factorise
+row	250	529	cas_cmd.c:1137	One inequality at a time here.\nBoth: GCSE Maths > Inequality
+row	250	215	cas_cmd.c:1137	One inequality at a time:
+row	250	215	cas_cmd.c:1137	keep where both are true
+row	250	458	cas_cmd.c:1146	Solve each side on its own:\nkeep where both are true
+row	250	102	cas_cmd.c:1174	Always True
+row	250	475	cas_cmd.c:1185	Two letters: can't solve this.\nTo prove one: Show That
+row	250	144	cas_cmd.c:1185	Can't solve this:
+row	250	318	cas_cmd.c:1190	Cannot solve this inequality exactly
+row	250	141	cas_cmd.c:1193	All Real Numbers
+row	250	364	cas_cmd.c:1238 cas_cmd.c:1281	+%d complex root%s (Complex Mode: a+bi)
+row	250	200	cas_cmd.c:1300	diff(f, x, n): n is 1 to 5
+row	250	313	cas_cmd.c:1319 cas_series.c:387	Small angles: sin, cos, tan of kx only
+row	250	262	cas_cmd.c:1328	The number of terms is 1 to 12
+row	250	385	cas_cmd.c:1335	No Maclaurin series (a value at 0 is missing)
+row	250	220	cas_cmd.c:1335	Not of the form c(a+bx)^n
+row	250	314	cas_cmd.c:1350	binomtest needs x, n, p, level and H1
+row	250	348	cas_cmd.c:1351	n must be a whole number from 1 to 2000
+row	250	310	cas_cmd.c:1352	x must be a whole number from 0 to n
+row	250	180	cas_cmd.c:1353	p must be from 0 to 1
+row	250	388	cas_cmd.c:1354	The level must be between 0 and 1, like 0.05
+row	250	351	cas_cmd.c:1355	H1: 1 changed, 2 decreased, 3 increased
+row	250	247	cas_cmd.c:1357	Not enough memory for this n
+row	250	351	cas_cmd.c:1360	These values do not make a binomial test
+row	250	272	cas_cmd.c:1383	Compare with half the level: %s
+row	250	232	cas_cmd.c:1383	Compare with the level: %s
+row	250	168	cas_cmd.c:1400 x_solve.c:1238	Critical region: %s
+row	250	257	cas_cmd.c:1403	Actual significance level: %s
+row	250	150	cas_cmd.c:1432	leastn(p, target)
+row	250	353	cas_cmd.c:1437	p and the target must be between 0 and 1
+row	250	336	cas_cmd.c:1451	dsolvec(a, b, c[, f][, L=0][, Y=1][, D=0])
+row	250	459	cas_cmd.c:1451	dsolvesys(p, q, r, s[, x(0), y(0)]): x'=px+qy, y'=rx+sy
+row	250	313	cas_cmd.c:1463	binterm((ax^m+bx^k)^n, power of x)
+row	250	392	cas_cmd.c:1463	seriesx(f[, highest power 1-8[, x or a surd]])
+row	250	263	cas_cmd.c:1475	rootmap(polynomial, 1 to 4, k)
+row	250	423	cas_cmd.c:1479	cis(term, letter, from[, to]): a^k cos or sin, |r|<1
+row	250	197	cas_cmd.c:1479	cisbin(term, letter, n)
+row	250	363	cas_cmd.c:1479	rootpat(cubic or quartic, A, 1/A, B[, A>0])
+row	250	291	cas_cmd.c:1510	Axis log\xe5\xd1\xe5\xd0y? Then a=%s, %s=%s
+row	250	165	cas_cmd.c:1514	gradient %s, so %s
+row	250	132	cas_cmd.c:1514	b=10^gradient
+row	250	97	cas_cmd.c:1514	n=gradient
+row	250	389	cas_cmd.c:1519	linmodel(1: y=ax^n or 2: y=ab^x, (x,y), (x,y))
+row	250	280	cas_cmd.c:1546	rth(r, n, p): whole numbers r <= n
+row	250	222	cas_cmd.c:1556	Furthest point from O: \x060
+row	250	186	cas_cmd.c:1560	Not a circle in X and Y
+row	250	202	cas_cmd.c:1569	The points are on a line
+row	250	102	cas_cmd.c:1573	transf(f, g)
+row	250	210	cas_cmd.c:1581	Stretch (y), Translation
+row	250	301	cas_cmd.c:1593 cas_cmd.c:1597	fixedpt(g, start[, steps up to 30])
+row	250	360	cas_cmd.c:1604	Use Z for z and W for z* (X and Y are taken)
+row	250	167	cas_cmd.c:1623	pcart(x in T, y in T)
+row	250	247	cas_cmd.c:1623	parea(x in T, y in T, from, to)
+row	250	315	cas_cmd.c:1628	Cannot take t out / no exact integral
+row	250	297	cas_cmd.c:1636	vmeet(point1, dir1, point2, dir2)
+row	250	125	cas_cmd.c:1637	vplane(P, Q, R)
+row	250	343	cas_cmd.c:1637	vdist(point, line point, line direction)
+row	250	70	cas_cmd.c:1648 x_eqx.c:2926	Parallel
+row	250	160	cas_cmd.c:1648	Skew (Do Not Meet)
+row	250	360	cas_cmd.c:1655	Give ((row),(row)): a square of up to 4 x 4
+row	250	280	cas_cmd.c:1659	Give ((row),(row)): 2 x 2 or 3 x 3
+row	250	154	cas_cmd.c:1660 x_eqx.c:2858	det=0: no inverse
+row	250	309	cas_cmd.c:1664	dtable((x values), (probabilities))
+row	250	401	cas_cmd.c:1670	Two lists of the same length; at most 2 letters
+row	250	145	cas_cmd.c:1678	cpdf(f, from, to)
+row	250	413	cas_cmd.c:1681	No exact integral, or no k that makes the total 1
+row	250	255	cas_cmd.c:1704 cas_cmd.c:1892 x_alg.c:238 +2	The domain: like x>2 or 0<x<4
+row	250	127	cas_cmd.c:1710 x_alg.c:263	No range found
+row	250	221	cas_cmd.c:1714	compose(outer g, inner f)
+row	250	161	cas_cmd.c:1720	Cannot put f into g
+row	250	173	cas_cmd.c:1726 cas_tools.c:2886	No derivative found
+row	250	256	cas_cmd.c:1730	factorthm(polynomial, value)
+row	250	105	cas_cmd.c:1741	Not a Factor
+row	250	228	cas_cmd.c:1746	induct(term in r, sum to n)
+row	250	433	cas_cmd.c:1752	The term needs a letter (r) and the formula one (n)
+row	250	60	cas_cmd.c:1755 sci_gcse_alg.inc:2652	Proved
+row	250	89	cas_cmd.c:1755	Step Fails
+row	250	115	cas_cmd.c:1755	False for n=1
+row	250	411	cas_cmd.c:1764	dy/dx=0 cannot be solved exactly on this curve
+row	250	293	cas_cmd.c:1767	dy/dx=0 cannot be solved exactly
+row	250	180	cas_cmd.c:1770	No Stationary Points
+row	250	317	cas_cmd.c:1794	showthat(start, the result to reach)
+row	250	158	cas_cmd.c:1810 cas_cmd.c:1829	Cannot Reach Form
+row	250	152	cas_cmd.c:1827 cas_cmd.c:1998	They differ at %s
+row	250	143	cas_cmd.c:1829	Equal, Not Shown
+row	250	126	cas_cmd.c:1845 cas_cmd.c:1858	No finite limit
+row	250	122	cas_cmd.c:1847 cas_cmd.c:1859	No limit found
+row	250	299	cas_cmd.c:1859	limit(f, value) or limit(f, x, value)
+row	250	247	cas_cmd.c:1873	A value, or f's domain: 0<x<4
+row	250	208	cas_cmd.c:1881 x_alg.c:350	f never takes that value
+row	250	225	cas_cmd.c:1896	Cannot make x the subject
+row	250	296	cas_cmd.c:1905	No two logs of one base to combine
+row	250	193	cas_cmd.c:1905	No ln terms to combine
+row	250	164	cas_cmd.c:1913	signchange(f, a, b)
+row	250	193	cas_cmd.c:1922	f has no value at a or b
+row	250	130	cas_cmd.c:1935	Not Continuous
+row	250	102	cas_cmd.c:1935 x_eqx.c:159 x_eqx.c:159 +1	Sign Change
+row	250	126	cas_cmd.c:1935	No Sign Change
+row	250	144	cas_cmd.c:1941	Give a quadratic
+row	250	254	cas_cmd.c:1956	polydiv(polynomial, divisor)
+row	250	250	cas_cmd.c:1959	paramdiff(x in T, y in T[, at])
+row	250	288	cas_cmd.c:1969	sumseries(term, letter, from, to)
+row	250	293	cas_cmd.c:1974	newton(f, start[, steps up to 20])
+row	250	464	cas_cmd.c:1979	trap(f, from, to, strips); {y values}: strips one fewer
+row	250	249	cas_cmd.c:1982	verify(left side, right side)
+row	250	75	cas_cmd.c:1990 cas_cmd.c:1991	Identity
+row	250	132	cas_cmd.c:1992	Not an identity
+row	250	229	cas_cmd.c:2012	Give an equation in x and Y
+row	250	196	cas_cmd.c:2016	implicit(equation, at)
+row	250	238	cas_cmd.c:2032	Not separable or linear in Y
+row	250	451	cas_cmd.c:2042	a, b, c must be numbers; f: polynomial, e^kx, sin, cos
+row	250	479	cas_cmd.c:2048	Form 1 Rsin(x+a), 2 Rsin(x-a), 3 Rcos(x+a), 4 Rcos(x-a)
+row	250	199	cas_cmd.c:2052	Give a sin(x) + b cos(x)
+row	250	385	cas_cmd.c:2060	Not a fraction with a bottom that factorises
+row	250	363	cas_cmd.c:2069	Give 2 or 3 equations in as many unknowns
+row	250	223	cas_cmd.c:2072	Infinitely Many Solutions
+row	250	184	cas_cmd.c:2092	Can't solve: %s of %s
+row	250	77	cas_cmd.c:2118	Diverges
+row	250	392	cas_cmd.c:2144 cas_cmd.c:2166	The function is undefined between the limits
+row	250	204	cas_cmd.c:2144 x_ecalc.inc:741 x_ecalc.inc:1038 +8	No exact integral found
+row	250	329	cas_cmd.c:2178	The expression is too large to work on
+row	250	36	cas_cmd.c:2219	max 
+row	250	95	cas_cmd.c:2219	inflection 
+row	250	241	cas_cmd.c:2426	Area (crosses the x-axis) = 
+row	250	147	cas_cmd.c:2426	Area (crosses at 
+row	250	312	cas_cmd.c:2677	Check the brackets and commas:\n%s
 row	250	160	cas_eqw.c:199	a root does not fit
 row	250	161	cas_eqw.c:200	numeric disagrees
 row	250	272	cas_eqw.c:430	Addition and subtraction laws:
@@ -2699,129 +2707,129 @@ row	250	282	cas_lines.c:383	With a line: numbers in the point
 row	250	54	cas_lines.c:387 cas_lines.c:391	Line 1
 row	250	279	cas_series.c:384	No sin, cos or tan of x to replace
 row	250	238	cas_tools.c:253	Rectangles, %s heights: %s
-row	250	349	cas_tools.c:959	: 0 on the bottom, the tangent is upright
-row	250	88	cas_tools.c:976	the origin
-row	250	58	cas_tools.c:976 sci_gcse_alg.inc:3156 x_eqx.c:140 +3	x-axis
-row	250	58	cas_tools.c:976 sci_gcse_alg.inc:3155 x_eqx.c:616	y-axis
-row	250	256	cas_tools.c:990 x_solve.c:2180	That point is not on the curve
-row	250	304	cas_tools.c:1003	Can't solve the curve there exactly
-row	250	326	cas_tools.c:1004	The curve never has this y\n(no real x)
-row	250	326	cas_tools.c:1004	The curve never has this x\n(no real y)
-row	250	187	cas_tools.c:1009	at: a point like (4,0),
-row	250	184	cas_tools.c:1018	Positive x-axis: P = (
-row	250	184	cas_tools.c:1018	Positive y-axis: P = (
-row	250	487	cas_tools.c:1025 cas_tools.c:1041	dy/dx has 0 on the bottom there:\nthe tangent is upright
-row	250	150	cas_tools.c:1033	: upright tangent
-row	250	139	cas_tools.c:1059	dx/dt = 0 there:
-row	250	194	cas_tools.c:1059	the tangent is upright
-row	250	212	cas_tools.c:1082	Can't solve for T exactly
-row	250	181	cas_tools.c:1083	No real T gives this x
-row	250	181	cas_tools.c:1083	No real T gives this y
-row	250	96	cas_tools.c:1095	 (positive)
-row	250	254	cas_tools.c:1108	No value of T gives that point
-row	250	461	cas_tools.c:1111	at: like y=0 (meets the x-axis),\nT=2, or a point (4,0)
-row	250	196	cas_tools.c:1178	Take %s of both sides:
-row	250	31	cas_tools.c:1208 cas_tools.c:1223	log 
-row	250	294	cas_tools.c:1366	Not a square, or a square and more
-row	250	342	cas_tools.c:1382	Type its condition in Target,\ne.g. x>0
-row	250	207	cas_tools.c:1393	Not true for every value
-row	250	114	cas_tools.c:1615	Shown if %s0
-row	250	250	cas_tools.c:1772	Compound and double angles:
-row	250	409	cas_tools.c:2076	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = \x062: its sign decides
-row	250	369	cas_tools.c:2077	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = \x062 < 0: maximum
-row	250	367	cas_tools.c:2078	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = \x062 > 0: minimum
-row	250	461	cas_tools.c:2084	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx + then -: maximum
-row	250	459	cas_tools.c:2085	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx - then +: minimum
-row	250	194	cas_tools.c:2093	Increasing for every x
-row	250	196	cas_tools.c:2093	Decreasing for every x
-row	250	202	cas_tools.c:2093	Increasing (dy/dx > 0):
-row	250	204	cas_tools.c:2093	Decreasing (dy/dx < 0):
-row	250	299	cas_tools.c:2127	Convex for every x (d\xe5\xc2y/dx\xe5\xc2 > 0)
-row	250	309	cas_tools.c:2127	Concave for every x (d\xe5\xc2y/dx\xe5\xc2 < 0)
-row	250	207	cas_tools.c:2127	Convex (d\xe5\xc2y/dx\xe5\xc2 > 0):
-row	250	217	cas_tools.c:2127	Concave (d\xe5\xc2y/dx\xe5\xc2 < 0):
-row	250	464	cas_tools.c:2286	(\x060, \x061): d\xe5\xc2y/dx\xe5\xc2 = \x062: its sign decides the nature
-row	250	329	cas_tools.c:2287	(\x060, \x061): d\xe5\xc2y/dx\xe5\xc2 = \x062 < 0: maximum
-row	250	327	cas_tools.c:2288	(\x060, \x061): d\xe5\xc2y/dx\xe5\xc2 = \x062 > 0: minimum
-row	250	479	cas_tools.c:2289	(\x060, \x061): d\xe5\xc2y/dx\xe5\xc2 = 0: the nature is not decided here
-row	250	475	cas_tools.c:2598	=0 for every \x060, so (\x061) is a factor for all values of \x060
-row	250	268	cas_tools.c:2844	From and To: numbers, or empty
-row	250	219	cas_tools.c:2845 x_ecalc.inc:304	From must be less than To
-row	250	217	cas_tools.c:2847	f has a letter as well as x
-row	250	208	cas_tools.c:2910	f is undefined in places
-row	250	321	cas_tools.c:2913	f has no limit at an end: give From, To
-row	250	279	cas_tools.c:2921	f turns where it cannot be found
-row	250	260	cas_tools.c:2932	f is undefined from From to To
-row	250	223	cas_tools.c:2932	f is undefined for every x
-row	250	125	cas_tools.c:2950	 any real value
-row	250	131	cas_tools.c:2994	No upper bound
-row	250	128	cas_tools.c:2994	No lower bound
-row	250	163	cas_tools.c:2996	No greatest value: 
-row	250	132	cas_tools.c:2996	No least value: 
-row	250	130	cas_tools.c:2996	 never reaches 
-row	250	183	cas_tools.c:3003	Greatest value at x = 
-row	250	155	cas_tools.c:3003	Least value at x = 
-row	250	135	cas_tools.c:3033	y any real value
-row	250	116	cas_tools.c:3037	Set notation:
-row	250	188	cas_tools.c:3051	Not in the domain: x = 
-row	250	179	cas_tools.c:3051	f is undefined at x = 
-row	250	67	cas_tools.c:3052	 and x = 
-row	250	141	cas_tools.c:3055	The range is for 
-row	250	125	cas_tools.c:3068	Undefined for 
-row	250	67	cas_tools.c:3090 cas_tools.c:3351	Domain:
-row	250	256	cas_tools.c:3113	The same value of k for many x
-row	250	63	cas_tools.c:3133	End x = 
-row	250	104	cas_tools.c:3133	Turns at x = 
-row	250	78	cas_tools.c:3164	all real x
-row	250	125	cas_tools.c:3171	all real values
-row	250	174	cas_tools.c:3263 x_alg.c:369	f is not one-to-one:
-row	250	226	cas_tools.c:3321	Domain of f\xe5\xca = range of f:
-row	250	228	cas_tools.c:3324	Range of f\xe5\xca = domain of f:
-row	250	401	cas_tools.c:3961	\x060 = \x061 (positive root: \x060 \x12 0 for %s \x10 T \x10 %s)
-row	250	402	cas_tools.c:3962	\x060 = \x061 (negative root: \x060 \x10 0 for %s \x10 T \x10 %s)
-row	250	460	cas_tools.c:3963	\x060 = \x061: both roots (\x060 changes sign for %s \x10 T \x10 %s)
-row	250	519	cas_tools.c:4046	Tried sin\xe5\xc2+cos\xe5\xc2=1; x and y must be a+b cos t and c+d sin t
-row	250	290	cas_tools.c:4092	Powers %d and %d: both are T^%d
-row	250	437	cas_tools.c:4204	Not settled yet: more steps go to \x060 = %s (3 d.p.)
-row	250	157	cas_tools.c:4227	: root in %s\x10x\x10%s
-row	250	179	cas_tools.c:4652	Take the imag. part:
-row	250	163	cas_tools.c:4652	Take the real part:
-row	250	114	cas_tools.c:4946	Sum of roots:
-row	250	114	cas_tools.c:4946	Sum of pairs:
-row	250	130	cas_tools.c:4946	Sum of triples:
-row	250	151	cas_tools.c:4946	Product of roots:
-row	250	157	cas_tools.c:5008	Binomial (1+u)^n=
-row	250	124	cas_tools.c:5008	Series of e^u=
-row	250	136	cas_tools.c:5008	Series of sin u=
-row	250	138	cas_tools.c:5008	Series of cos u=
-row	250	157	cas_tools.c:5008	Series of tan\xe5\xc1 u=
-row	250	146	cas_tools.c:5009	Series of sinh u=
-row	250	148	cas_tools.c:5009	Series of cosh u=
-row	250	159	cas_tools.c:5009	Series of ln(1+u)=
-row	250	177	cas_tools.c:5639	1+sinh\xe5\xc2u=cosh\xe5\xc2u:
-row	250	177	cas_tools.c:5639	cosh\xe5\xc2u-1=sinh\xe5\xc2u:
-row	250	157	cas_tools.c:5639	1-sin\xe5\xc2u=cos\xe5\xc2u:
-row	250	157	cas_tools.c:5639	1-cos\xe5\xc2u=sin\xe5\xc2u:
-row	250	158	cas_tools.c:5656	1+tan\xe5\xc2u=sec\xe5\xc2u:
-row	250	68	cas_tools.c:5935 cas_tools.c:5940	Let %s=
-row	250	162	cas_tools.c:5976	Put in %s and d%s:
-row	250	160	cas_tools.c:6019	Integral in %s, of:
-row	250	145	cas_tools.c:6021	Lower limit: %s=
-row	250	145	cas_tools.c:6022	Upper limit: %s=
-row	250	175	cas_tools.c:6062	(%s is not put back)
-row	250	98	cas_tools.c:6066	Back in %s:
-row	250	246	cas_tools.c:6339 x_eqx.c:3083	Solve with Y for %s, x for %s
-row	250	113	cas_tools.c:6363 x_eqx.c:264 x_eqx.c:266 +1	Proportional
-row	250	202	cas_tools.c:6363 x_eqx.c:266	Inversely proportional
-row	250	87	cas_tools.c:6480	Put in %s:
-row	250	340	cas_tools.c:6485	Chain rule: d%s/dT=d%s/d%s \xa9 d%s/dT
-row	250	90	cas_tools.c:6495	Put in %s=
-row	250	417	cas_tools.c:6517	intsub(f, U=g(x) or x=g(U)[, from, to][, k sin(U)])
-row	250	228	cas_tools.c:6518	intparts(f[, u][, from, to])
-row	250	487	cas_tools.c:6519	intform(f, from, to[, K ln(A)]) or intform(value, A+B\x86(2))
-row	250	265	cas_tools.c:6520	meanval(f, from, to[, printed])
-row	250	254	cas_tools.c:6521	rmsval(f, from, to[, printed])
-row	250	466	cas_tools.c:6523	detank(volume, flow in, flow out, solute in[, printed])
+row	250	349	cas_tools.c:994	: 0 on the bottom, the tangent is upright
+row	250	88	cas_tools.c:1011	the origin
+row	250	58	cas_tools.c:1011 sci_gcse_alg.inc:3156 x_eqx.c:140 +3	x-axis
+row	250	58	cas_tools.c:1011 sci_gcse_alg.inc:3155 x_eqx.c:616	y-axis
+row	250	256	cas_tools.c:1025 x_solve.c:2180	That point is not on the curve
+row	250	304	cas_tools.c:1038	Can't solve the curve there exactly
+row	250	326	cas_tools.c:1039	The curve never has this y\n(no real x)
+row	250	326	cas_tools.c:1039	The curve never has this x\n(no real y)
+row	250	187	cas_tools.c:1044	at: a point like (4,0),
+row	250	184	cas_tools.c:1053	Positive x-axis: P = (
+row	250	184	cas_tools.c:1053	Positive y-axis: P = (
+row	250	487	cas_tools.c:1060 cas_tools.c:1076	dy/dx has 0 on the bottom there:\nthe tangent is upright
+row	250	150	cas_tools.c:1068	: upright tangent
+row	250	139	cas_tools.c:1094	dx/dt = 0 there:
+row	250	194	cas_tools.c:1094	the tangent is upright
+row	250	212	cas_tools.c:1117	Can't solve for T exactly
+row	250	181	cas_tools.c:1118	No real T gives this x
+row	250	181	cas_tools.c:1118	No real T gives this y
+row	250	96	cas_tools.c:1130	 (positive)
+row	250	254	cas_tools.c:1143	No value of T gives that point
+row	250	461	cas_tools.c:1146	at: like y=0 (meets the x-axis),\nT=2, or a point (4,0)
+row	250	196	cas_tools.c:1213	Take %s of both sides:
+row	250	31	cas_tools.c:1243 cas_tools.c:1258	log 
+row	250	294	cas_tools.c:1401	Not a square, or a square and more
+row	250	342	cas_tools.c:1417	Type its condition in Target,\ne.g. x>0
+row	250	207	cas_tools.c:1428	Not true for every value
+row	250	114	cas_tools.c:1650	Shown if %s0
+row	250	250	cas_tools.c:1807	Compound and double angles:
+row	250	409	cas_tools.c:2111	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = \x062: its sign decides
+row	250	369	cas_tools.c:2112	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = \x062 < 0: maximum
+row	250	367	cas_tools.c:2113	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = \x062 > 0: minimum
+row	250	461	cas_tools.c:2119	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx + then -: maximum
+row	250	459	cas_tools.c:2120	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx - then +: minimum
+row	250	194	cas_tools.c:2128	Increasing for every x
+row	250	196	cas_tools.c:2128	Decreasing for every x
+row	250	202	cas_tools.c:2128	Increasing (dy/dx > 0):
+row	250	204	cas_tools.c:2128	Decreasing (dy/dx < 0):
+row	250	299	cas_tools.c:2162	Convex for every x (d\xe5\xc2y/dx\xe5\xc2 > 0)
+row	250	309	cas_tools.c:2162	Concave for every x (d\xe5\xc2y/dx\xe5\xc2 < 0)
+row	250	207	cas_tools.c:2162	Convex (d\xe5\xc2y/dx\xe5\xc2 > 0):
+row	250	217	cas_tools.c:2162	Concave (d\xe5\xc2y/dx\xe5\xc2 < 0):
+row	250	464	cas_tools.c:2321	(\x060, \x061): d\xe5\xc2y/dx\xe5\xc2 = \x062: its sign decides the nature
+row	250	329	cas_tools.c:2322	(\x060, \x061): d\xe5\xc2y/dx\xe5\xc2 = \x062 < 0: maximum
+row	250	327	cas_tools.c:2323	(\x060, \x061): d\xe5\xc2y/dx\xe5\xc2 = \x062 > 0: minimum
+row	250	479	cas_tools.c:2324	(\x060, \x061): d\xe5\xc2y/dx\xe5\xc2 = 0: the nature is not decided here
+row	250	475	cas_tools.c:2633	=0 for every \x060, so (\x061) is a factor for all values of \x060
+row	250	268	cas_tools.c:2879	From and To: numbers, or empty
+row	250	219	cas_tools.c:2880 x_ecalc.inc:304	From must be less than To
+row	250	217	cas_tools.c:2882	f has a letter as well as x
+row	250	208	cas_tools.c:2945	f is undefined in places
+row	250	321	cas_tools.c:2948	f has no limit at an end: give From, To
+row	250	279	cas_tools.c:2956	f turns where it cannot be found
+row	250	260	cas_tools.c:2967	f is undefined from From to To
+row	250	223	cas_tools.c:2967	f is undefined for every x
+row	250	125	cas_tools.c:2985	 any real value
+row	250	131	cas_tools.c:3029	No upper bound
+row	250	128	cas_tools.c:3029	No lower bound
+row	250	163	cas_tools.c:3031	No greatest value: 
+row	250	132	cas_tools.c:3031	No least value: 
+row	250	130	cas_tools.c:3031	 never reaches 
+row	250	183	cas_tools.c:3038	Greatest value at x = 
+row	250	155	cas_tools.c:3038	Least value at x = 
+row	250	135	cas_tools.c:3068	y any real value
+row	250	116	cas_tools.c:3072	Set notation:
+row	250	188	cas_tools.c:3086	Not in the domain: x = 
+row	250	179	cas_tools.c:3086	f is undefined at x = 
+row	250	67	cas_tools.c:3087	 and x = 
+row	250	141	cas_tools.c:3090	The range is for 
+row	250	125	cas_tools.c:3103	Undefined for 
+row	250	67	cas_tools.c:3125 cas_tools.c:3386	Domain:
+row	250	256	cas_tools.c:3148	The same value of k for many x
+row	250	63	cas_tools.c:3168	End x = 
+row	250	104	cas_tools.c:3168	Turns at x = 
+row	250	78	cas_tools.c:3199	all real x
+row	250	125	cas_tools.c:3206	all real values
+row	250	174	cas_tools.c:3298 x_alg.c:369	f is not one-to-one:
+row	250	226	cas_tools.c:3356	Domain of f\xe5\xca = range of f:
+row	250	228	cas_tools.c:3359	Range of f\xe5\xca = domain of f:
+row	250	401	cas_tools.c:3996	\x060 = \x061 (positive root: \x060 \x12 0 for %s \x10 T \x10 %s)
+row	250	402	cas_tools.c:3997	\x060 = \x061 (negative root: \x060 \x10 0 for %s \x10 T \x10 %s)
+row	250	460	cas_tools.c:3998	\x060 = \x061: both roots (\x060 changes sign for %s \x10 T \x10 %s)
+row	250	519	cas_tools.c:4081	Tried sin\xe5\xc2+cos\xe5\xc2=1; x and y must be a+b cos t and c+d sin t
+row	250	290	cas_tools.c:4127	Powers %d and %d: both are T^%d
+row	250	437	cas_tools.c:4239	Not settled yet: more steps go to \x060 = %s (3 d.p.)
+row	250	157	cas_tools.c:4262	: root in %s\x10x\x10%s
+row	250	179	cas_tools.c:4687	Take the imag. part:
+row	250	163	cas_tools.c:4687	Take the real part:
+row	250	114	cas_tools.c:4981	Sum of roots:
+row	250	114	cas_tools.c:4981	Sum of pairs:
+row	250	130	cas_tools.c:4981	Sum of triples:
+row	250	151	cas_tools.c:4981	Product of roots:
+row	250	157	cas_tools.c:5043	Binomial (1+u)^n=
+row	250	124	cas_tools.c:5043	Series of e^u=
+row	250	136	cas_tools.c:5043	Series of sin u=
+row	250	138	cas_tools.c:5043	Series of cos u=
+row	250	157	cas_tools.c:5043	Series of tan\xe5\xc1 u=
+row	250	146	cas_tools.c:5044	Series of sinh u=
+row	250	148	cas_tools.c:5044	Series of cosh u=
+row	250	159	cas_tools.c:5044	Series of ln(1+u)=
+row	250	177	cas_tools.c:5674	1+sinh\xe5\xc2u=cosh\xe5\xc2u:
+row	250	177	cas_tools.c:5674	cosh\xe5\xc2u-1=sinh\xe5\xc2u:
+row	250	157	cas_tools.c:5674	1-sin\xe5\xc2u=cos\xe5\xc2u:
+row	250	157	cas_tools.c:5674	1-cos\xe5\xc2u=sin\xe5\xc2u:
+row	250	158	cas_tools.c:5691	1+tan\xe5\xc2u=sec\xe5\xc2u:
+row	250	68	cas_tools.c:5970 cas_tools.c:5975	Let %s=
+row	250	162	cas_tools.c:6011	Put in %s and d%s:
+row	250	160	cas_tools.c:6054	Integral in %s, of:
+row	250	145	cas_tools.c:6056	Lower limit: %s=
+row	250	145	cas_tools.c:6057	Upper limit: %s=
+row	250	175	cas_tools.c:6097	(%s is not put back)
+row	250	98	cas_tools.c:6101	Back in %s:
+row	250	246	cas_tools.c:6374 x_eqx.c:3083	Solve with Y for %s, x for %s
+row	250	113	cas_tools.c:6398 x_eqx.c:264 x_eqx.c:266 +1	Proportional
+row	250	202	cas_tools.c:6398 x_eqx.c:266	Inversely proportional
+row	250	87	cas_tools.c:6515	Put in %s:
+row	250	340	cas_tools.c:6520	Chain rule: d%s/dT=d%s/d%s \xa9 d%s/dT
+row	250	90	cas_tools.c:6530	Put in %s=
+row	250	417	cas_tools.c:6552	intsub(f, U=g(x) or x=g(U)[, from, to][, k sin(U)])
+row	250	228	cas_tools.c:6553	intparts(f[, u][, from, to])
+row	250	487	cas_tools.c:6554	intform(f, from, to[, K ln(A)]) or intform(value, A+B\x86(2))
+row	250	265	cas_tools.c:6555	meanval(f, from, to[, printed])
+row	250	254	cas_tools.c:6556	rmsval(f, from, to[, printed])
+row	250	466	cas_tools.c:6558	detank(volume, flow in, flow out, solute in[, printed])
 row	250	220	cas_trig.c:233	A denominator is 0 there:
 row	250	203	cas_trig.c:233	tan is undefined there:
 row	250	293	cas_trig.c:234	A square root of a negative there:
@@ -7559,8 +7567,9 @@ row	250	198	solver.c:349	Check: Lft=%s, Rgt=%s
 row	250	101	solver.c:349	, so Lft=Rgt
 row	250	300	solver.c:363	%s=%s: Lft=%s, Rgt=%s, Lft%sRgt
 row	250	330	solver.c:366	So Lft=Rgt between %s=%s and %s=%s
-row	250	112	solver.c:375	Other roots: 
-row	250	136	solver.c:814	Working: Solver
+row	250	308	solver.c:375	True for every %s, not only this one
+row	250	112	solver.c:381	Other roots: 
+row	250	136	solver.c:820	Working: Solver
 row	250	78	stat.c:848 stat.c:857	Sampling
 row	250	199	stat.c:958	Exp Regression(ae^b\x90)
 row	250	189	stat.c:958	Exp Regression(ab^\x90)
