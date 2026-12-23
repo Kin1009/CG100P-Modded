@@ -61,7 +61,7 @@ CASES = [
     ('grouped and coded, y=(x-20)/10', ask('percentile', 'Mean, SD, Outliers', 14, [N, '4,10,16,5'], ('0,10,20,30,50', N, 'y=frac{x-20}{10}', N)), ['Mean(y)=22', 'Mean(x)=240', 'Median(x)=241.87'], []),
     #--- the other types of the specification's list: a histogram's bars on paper, a critical region for the mean
     # by hand: 5 wide 2 cm, density 3.6 is 6 cm: 10 wide 4 cm, 1.2 is 2 cm; 2.5 wide 1 cm, 4 is 20/3 cm
-    ('histogram from a table, in cm', ask('histogram', 'Histogram', 19, ['10', '18', '15', '12', '25', '10', '27.5', N, N, N, N, N, N, N, 2, N, N, '2', '6']), ['10 to 15: fd=3.6', 'Bar 2 width=4 cm', 'Bar 2 height=2 cm', 'Bar 3 width=1 cm', 'Bar 3 height=6.66667 cm'], ['frequency density 12÷10=1.2']),
+    ('histogram from a table, in cm', ask('histogram', 'Histogram', 19, ['10', '18', '15', '12', '25', '10', '27.5', N, N, N, N, N, N, N, 2, N, N, '2', '6']), ['10 to 15: fd=3.6', 'Bar 2 width=4 cm', 'Bar 2 height=2 cm', 'Bar 3 width=1 cm', 'Bar 3 height=6.667 cm'], ['frequency density 12÷10=1.2']),
     ('histogram from densities, in cm', ask('histogram', 'Histogram', 19, ['0', '4', '5', '2', '15'] + [N] * 12 + ['2.5', '8']), ['Bar 2 width=5 cm', 'Bar 2 height=4 cm'], []),
     # SciPy: 50+1.6449*4/4; 100-1.96*15/6, 100+1.96*15/6
     ('Normal test, the critical region', ask('normal hypothesis', 'Normal Hypothesis', 7, ['50', '4', 1, '5', '16']), ['CR: x̄≥51.645'], ['The tail has the level, 0.05', '50+1.6449×4÷√16']),

@@ -995,7 +995,7 @@ static bool t_hist(A, uint8_t const *ch)
         for(int i = 1; i < n; i++) {
             char f[30], g[30];
             num(e[i + 1] - e[i], 10, f, sizeof f); num(h[i], 6, g, sizeof g);
-            num(cw * (e[i + 1] - e[i]), 6, w, sizeof w); num(chh * h[i], 6, x, sizeof x);
+            num(cw * (e[i + 1] - e[i]), 4, w, sizeof w); num(chh * h[i], 4, x, sizeof x);
             snprintf(t, sizeof t, "Bar %d: width %s" TIMES "%s=%s cm, height %s" TIMES "%s=%s cm", i + 1, f, u, w, g, v, x); line(t, false);
             snprintf(t, sizeof t, "Bar %d width=%s cm", i + 1, w); answer_text(i == 1 ? plab(t) : t);
             snprintf(t, sizeof t, "Bar %d height=%s cm", i + 1, x); answer_text(t);

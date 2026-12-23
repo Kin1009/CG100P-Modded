@@ -710,7 +710,7 @@ static bool t_mrod(A, uint8_t const *ch)
     if(!L) return fail("Missing Value", "Fill in the length from the\nfloor to the wall", 1);
     if(ld && !lx) return fail("Missing Value", "Fill in where the load is", 8);
     /* with a push either can happen, and friction's way decides the answer (9MA0/32 Oct21 Q3b: 9/10, not -1/10) */
-    if(P && !ch[12] && (m1 || m2)) return fail("Missing Value", "About to: move up the wall for the\ngreatest push, slip down for the\nleast", 12);
+    if(P && !ch[12] && (m1 || m2)) return fail("Missing Value", "About to: move up the wall for\nthe greatest push, slip down\nfor the least", 12);
     if(!Wt) Wt = c_sym(22);
     if(!m2) m2 = c_int(0);
     slots(nm, 7);
