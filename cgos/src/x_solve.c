@@ -2806,6 +2806,7 @@ static bool stat_cant(bool point, char const *why)
 /* Implicit curve: dy/dx by differentiating each term; the tangent and normal at a point; stationary points
    (dy/dx = 0: its top = 0, put into the curve) (AQA 7357/2 Jun18 Q6: (x+y-2)²=e^y-1, the point (2, 0)) */
 static bool e_point(cx F, cx m, cx x0, cx y0, int again);       /* EDXCALC: x_ecalc.inc */
+static bool e_given_line(A, cx F, cx D);
 static bool t_implicit(A, uint8_t const *ch)
 {
     char c[400], d[400];
@@ -2831,6 +2832,7 @@ static bool t_implicit(A, uint8_t const *ch)
     D = low ? cas_simplify(c_neg(c_div(Fx, Fy))) : parse(d, 0, &ok);
     if(!ok) return false;
     if(!D || cas_error) return fail("Math ERROR", NULL, 0);
+    if(board()->edx && (a[5][0] || a[6][0])) return e_given_line(a, F, D);
     /* V110MATHS2: a letter in the curve (7357/1 Jun24 Q19: "a stationary point on the y-axis. Determine the value of k") */
     int K = -1;
     for(int s = 0; s < 26 && K < 0; s++) if(s != 24 && !c_free_of(F, s)) K = s;
