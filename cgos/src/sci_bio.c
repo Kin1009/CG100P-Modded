@@ -149,7 +149,7 @@ static char const *const bases_e[] = { "X0:T=A", "X0:G=C", "X0:C=(100-2*A)/2",
     "X1:u=a", "X1:b=t", "X1:h=c", "X1:d=g", "X1:g=100-a-t-c", "X1:h=100-b-u-d", 0 };
 
 static sci_field_t const gene_f[] = {
-    { 'B', "DNA, base pairs", "DNA bases", U_BP, SF_POS | SF_CNT },
+    { 'B', "DNA, base pairs", "DNA bases", U_BP, SF_POS | SF_CNT, .say = "DNA: %s counted as pairs. Bases of both strands: halve them first" },
     { 'I', "Bases in introns", "introns", U_BP, SF_GE0 | SF_SOFT, .ph = "(none)" },
     { 'M', "Bases in mRNA", "mRNA bases", U_BP, SF_POS | SF_CNT },
     { 'S', "Stop codon in it", NULL, NULL, 0, .opts = "not counted|yes: 1 codon less" },
@@ -162,8 +162,10 @@ static char const *const gene_e[] = { "M=B-I", "S0:N=M/3", "S1:N=M/3-1", "L=B/K*
 static bool gene(void)
 {
     bool given = sci_has('B') || sci_has('M');          /* (from a measured length it is only about) */
+    bool N = sci_has('N');
     if(!sci_solve_eqs()) return false;
     double n = sci_v('N');
+    if(!N && !isnan(n) && !sci_opt('S')) sci_check("The stop codon is not taken off");
     if(given && !isnan(n) && fabs(n - floor(n + 0.5)) > 1e-6) return sci_fail("Not whole codons", "3 bases code for each amino acid");
     return true;
 }
@@ -192,7 +194,7 @@ static void series_sync(void) { UN(0, "%s", any_conc(sci_opt('U'))); }
 static sci_field_t const series_f[] = {
     { 'U', "Concentrations in", NULL, NULL, 0, .opts = ANY_CONC },
     { 'C', "Conc. at the start", "c(start)", uA, SF_POS },
-    { 'f', "Dilution each time", "dilution", NULL, SF_POS | SF_EXACT, .ph = "(1 in 10: 10)" },
+    { 'f', "Dilution each time", "dilution", NULL, SF_POS | SF_EXACT, .ph = "(1 in 10: 10)", .say = "Each dilution: 1 in %s in all (1 part and 9 of water is 1 in 10)" },
     { 'n', "Number of dilutions", "n", NULL, SF_POS | SF_EXACT | SF_CNT },
     { 'E', "Conc. after them all", "c(end)", uA, SF_POS },
     { 'V', "Volume in each tube", "V(tube)", U_VOLC, SF_POS | SF_EXACT },
@@ -295,7 +297,7 @@ static sci_field_t const bar_f[] = {
 static char const *const bar_e[] = { "M=b/L", "A=I/M", 0 };
 
 static sci_field_t const eye_f[] = {
-    { 's', "One stage division", "stage division", U_MIC, SF_DEF | SF_EXACT | SF_POS, .def = 0.01 },
+    { 's', "One stage division", "stage division", U_MIC, SF_DEF | SF_EXACT | SF_POS, .def = 0.01, .say = "One stage division: %s in the unit on its row" },
     { 'a', "Stage divisions", "stage divisions", NULL, SF_POS | SF_EXACT, .ph = "(that line up)" },
     { 'b', "Same, in eyepiece", "eyepiece divisions", NULL, SF_POS | SF_EXACT },
     { 'C', "One eyepiece division", "1 eyepiece division", U_MIC, SF_POS, 1 },
@@ -481,6 +483,7 @@ static void tube_sync(void)
 }
 static sci_field_t const tube_f[] = {
     { 'd', "Diameter of tube", "d", U_MM, SF_POS },
+    { 'r', "or its radius", "r", U_MM, SF_POS | SF_IN },
     { 'l', "Distance moved", "l", U_MM, SF_POS },
     PIFIELD(),
     { 'V', "Volume", "V", U_MM3, SF_POS },
@@ -491,7 +494,7 @@ static sci_field_t const tube_f[] = {
     { 'm', "Mass or area", "mass or area", uA, SF_POS, .when = 'X', .on = 30 },
     { 'S', "Rate for each", "rate for each", uW, SF_POS, .when = 'X', .on = 30 },
 };
-static char const *const tube_e[] = { "V=p*(d/2)^2*l", "R=V/t", "S=R/m", 0 };
+static char const *const tube_e[] = { "d=2*r", "V=p*(d/2)^2*l", "R=V/t", "S=R/m", 0 };
 
 //=== Variation and biodiversity (3.4) ====================================================================
 
@@ -809,14 +812,14 @@ static char const *const last_e[] = { "t=a/r", 0 };
 //=== Genetics and populations (3.7) ========================================================================
 
 static sci_field_t const hw_f[] = {
-    { 'Q', "aa, recessive: q" S2, "q" S2, U_GEN, SF_PCT },
-    { 'D', "Dominant phenotype", "dominant", U_GEN, SF_PCT },
+    { 'Q', "aa, recessive: q" S2, "q" S2, U_GEN, SF_PCT, .say = "%s taken as those who show the recessive feature, aa" },
+    { 'D', "Dominant phenotype", "dominant", U_GEN, SF_PCT, .say = "%s taken as those who show the dominant feature, AA and Aa" },
     { 'H', "Aa, carriers: 2pq", "2pq", U_GEN, SF_PCT },
     { 'P', "AA, homozygous: p" S2, "p" S2, U_GEN, SF_PCT },
     { 'q', "Allele a (recessive), q", "q", U_ALL, SF_GE0 },
     { 'p', "Allele A (dominant), p", "p", U_ALL, SF_GE0 },
     { 'N', "Number in population", "N", NULL, SF_POS | SF_EXACT | SF_CNT, .ph = "(if given)" },
-    { 'r', "Number with aa", "number of aa", NULL, SF_GE0 | SF_EXACT | SF_CNT },
+    { 'r', "Number with aa", "number of aa", NULL, SF_GE0 | SF_EXACT | SF_CNT, .say = "%s taken as those who show the recessive feature, aa" },
     { 'd', "Number dominant", "number dominant", NULL, SF_GE0 | SF_EXACT | SF_CNT },
     { 'h', "Number with Aa", "number of Aa", NULL, SF_GE0 | SF_EXACT | SF_CNT },
     { 'g', "Number with AA", "number of AA", NULL, SF_GE0 | SF_EXACT | SF_CNT },
@@ -902,6 +905,7 @@ static sci_field_t const cross_f[] = {
     { 'X', "Second gene", NULL, NULL, 0, .opts = "none|yes, not linked" },
     { 'c', "Parent 1, gene B", NULL, NULL, 0, .opts = GB, .def = 1, .when = 'X', .on = 2 },
     { 'd', "Parent 2, gene B", NULL, NULL, 0, .opts = GB, .def = 1, .when = 'X', .on = 2 },
+    { 'E', "One gene hides other", NULL, NULL, 0, .opts = "no|bb hides A and a|B hides A and a|aa hides B and b|A hides B and b|A and B both needed", .when = 'X', .on = 2 },
     { 'W', "Alleles", NULL, NULL, 0, .opts = "one is dominant|codominant" },
     { 'L', "Offspring that live", NULL, NULL, 0, .opts = "all of them|not AA|not aa" },
     { 'N', "Number that live", NULL, NULL, SF_GE0 | SF_WHOLE | SF_EXACT, .ph = "(if given)" },
@@ -947,6 +951,16 @@ static bool cross(void)
         nm[n] = name[n];
         n++;
     }
+    if(two && !co) {
+        /* c: AB Ab aB ab. The ones that look the same are added up */
+        static char const *const same[6][4] = { { 0 }, { "A-B-", "bb", "aaB-", 0 }, { "B-", "A-bb", 0, "aabb" }, { "A-B-", "A-bb", "aa", 0 }, { "A-", 0, "aaB-", "aabb" }, { "A-B-", "all others", 0, 0 } };
+        static uint8_t const to[6][4] = { { 0, 1, 2, 3 }, { 0, 1, 2, 1 }, { 0, 1, 0, 3 }, { 0, 1, 2, 2 }, { 0, 0, 2, 3 }, { 0, 1, 1, 1 } };
+        int hide = sci_opt('E'), s[4] = { 0 };
+        for(int i = 0; i < 4; i++) s[to[hide][i]] += c[i];
+        for(int i = 0; i < 4; i++) { c[i] = s[i]; if(hide && same[hide][i]) nm[i] = same[hide][i]; }
+        sci_check(hide ? "Those that look the same are added together" : "Taken: neither gene hides the other");
+    }
+    else if(two && sci_opt('E')) return sci_fail("One gene hides the other:", "only with dominant alleles");
     for(int i = 0; i < n; i++) whole += c[i];
     ratio_text(t, sizeof t, nm, c, n, false);
     if(co) sci_line("Codominant: each genotype is a phenotype of its own");
@@ -1145,16 +1159,22 @@ static char const *const dens_e[] = { "M=T/n", "X0:a=s^2", "X1:a=p*(d/2)^2", "D=
 static sci_field_t const grow_f[] = {
     { 'A', "Number at the start", "N(start)", NULL, SF_POS | SF_CNT },
     { 'g', "Time for 1 division", "division time", U_MIN, SF_POS | SF_EXACT },
+    { 'f', "1st division takes", "1st division", U_MIN, SF_POS | SF_EXACT | SF_IN, .ph = "(if not the same)" },
     { 't', "Time", "t", U_MIN, SF_POS | SF_EXACT, 1 },
     { 'n', "Number of divisions", "n", NULL, SF_POS | SF_EXACT },
     { 'N', "Number at the end", "N", NULL, SF_POS | SF_CNT },
+    { 'W', "Volume of them all", "total volume", U_VOLC, SF_POS | SF_IN, 2, .ph = "(if given)" },
+    { 'w', "Mean volume of one", "volume of one", U_VOLC, SF_POS, 2 },
 };
-static char const *const grow_e[] = { "n=t/g", "N=A*2^n", 0 };
+static char const *const grow_e[] = { "n=(t-f)/g+1", "?f:n=t/g", "N=A*2^n", "w=W/N", 0 };
 static bool doubling(void)                  /* divisions or cycles worked out from the numbers: whole ones, for "at least" */
 {
     bool asked = !sci_has('n') && !(sci_has('t') && sci_has('g'));
+    if(sci_has('n') && sci_v('n') != floor(sci_v('n'))) return sci_fail("The number of times", "must be a whole number");
+    if(sci_has('f') && sci_has('t') && sci_v('t') < sci_v('f')) return sci_fail("Check the times:", "It ends before the first division");
     if(!sci_solve_eqs()) return false;
     double n = sci_v('n');
+    if(sci_has('t') && sci_has('g') && !sci_has('f')) sci_check("Every division is taken to last as long, the first too");
     if(asked && n > 0 && fabs(n - floor(n + 0.5)) > 0.02) {
         sci_line("%s is not enough, so %s whole ones are needed", sci_n(floor(n), -7), sci_n(ceil(n), -7));
         sci_ans_text("Whole ones, at least", sci_n(ceil(n), -7));
@@ -1815,7 +1835,7 @@ static sci_form_t const gene_l[] = {
     SCI_FORM("Allele Frequencies", "allele frequency count genotypes numbers aa gene pool expected codominant observed", allele_f, NULL, .calc = alleles, .note = "When all three genotypes were counted."),
     SCI_FORM("Three Alleles, ABO", "three alleles blood group abo frequency population multiple hardy weinberg", abo_f, abo_e),
     SCI_FORM("Genetic Cross", "genetic cross monohybrid dihybrid punnett ratio phenotype genotype offspring probability codominant heterozygous test diagram lethal survive die embryo expected", cross_f, NULL, .calc = cross,
-        .note = "A and B stand for any dominant alleles, a and b for the recessive ones.|Only genes that are not linked. Linked genes and epistasis are not worked out here.|A genotype that dies before birth: Offspring that live."),
+        .note = "A and B stand for any dominant alleles, a and b for the recessive ones.|Only genes that are not linked. Linked genes are not worked out here.|One gene hides other (epistasis): read which genotype it is that hides the first gene's colour.|A genotype that dies before birth: Offspring that live."),
     SCI_FORM("Sex-Linked Cross", "sex linked linkage x chromosome cross haemophilia colour blind carrier mother father son daughter codominant epistasis diagram genotype phenotype cat tortoiseshell offspring", sex_f, NULL, .calc = sexlink,
         .note = "X(A) is an X chromosome with the dominant allele, X(a) with the recessive.|Of all children: sons and daughters together.|Two colours: codominant, A one and a the other. A second gene that stops the colour: F."),
     SCI_FORM("Blood Group Cross", "blood group abo rhesus cross probability child son daughter ia ib io codominant", blood_f, NULL, .calc = blood),

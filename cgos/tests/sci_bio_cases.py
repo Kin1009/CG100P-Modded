@@ -253,6 +253,22 @@ CASES = [
  ('Total=RatexAreaxTime', 'Amount in=mg; Rate for=g; and per=week; Rate=2.0; Mass=3.0; Time=14 days', {'Total': '12 mg'}, {}),
  ('Dose for Body Mass', 'Dose=5.0; Body mass in=kg; Body mass=82', {'Mass of drug': '0.41 g'}, {}),
  ('Sex-Linked Cross', 'Mother=X(a)X(a); Father=X(a)Y; Second gene=F-; Mother, gene F=ff; Father, gene F=ff', {'Phenotype ratio': '1 : 1', 'Son, with it': '1/2, 50 %'}, {}),
+ # --- The third round: June 2017 and 2018, and two others worked by hand for each
+ ('Population Growth', 'Number at the start=1; Time for=8 h; 1st division=24 h; Time=3 days; Volume of them=4.2e-3 mm3', {'Number at the end': '128', 'Mean volume of one': '3.3x10-5 mm3'}, dict(paper='Jun17 P1 02.4', marks=2)),        # 1+48/8=7
+ ('Population Growth', 'Number at the start=1; Time for=8 h; Time=3 days', {'Number at the end': '512'}, dict(work=['the first too'])),
+ ('Population Growth', 'Number at the start=10; Time for=20; 1st division=60; Time=3', {'Number at the end': '1280'}, dict(bad='Number at the start=10; Time for=20; 1st division=300; Time=3')),        # 1+120/20=7
+ ('Population Growth', 'Number at the start=1; Time for=12 h; 1st division=30 h; Time=54 h', {'Number at the end': '8'}, {}),         # 1+24/12=3
+ ('Genetic Cross', 'Parent 1, gene A=aa; Parent 2, gene A=Aa; Second gene=yes; Parent 1, gene B=bb; Parent 2, gene B=Bb; One gene=bb hides', {'Phenotype ratio': '1 : 2 : 1', 'Phenotype bb': '1/2, 50 %'}, dict(paper='Jun17 P2 07.4', marks=3)),
+ ('Genetic Cross', 'Second gene=yes; One gene=bb hides', {'Phenotype ratio': '9 : 4 : 3'}, dict(work=['added together'])),
+ ('Genetic Cross', 'Second gene=yes; One gene=B hides', {'Phenotype ratio': '12 : 3 : 1'}, {}),
+ ('Genetic Cross', 'Second gene=yes; One gene=aa hides', {'Phenotype ratio': '9 : 3 : 4'}, {}),
+ ('Genetic Cross', 'Second gene=yes; One gene=A hides', {'Phenotype ratio': '12 : 3 : 1'}, {}),
+ ('Genetic Cross', 'Second gene=yes; One gene=A and B', {'Phenotype ratio': '9 : 7'}, dict(bad='Second gene=yes; One gene=A and B; Alleles=codominant')),
+ ('Genetic Cross', 'Second gene=yes', {'Phenotype ratio': '9 : 3 : 3 : 1'}, dict(work=['neither gene hides the other'])),
+ ('Hardy-Weinberg', 'Dominant=36', {'Aa, carriers: 2pq': '32 %'}, dict(paper='Jun17 P2 07.5', marks=2, work=['show the dominant feature'])),        # q=.8
+ ('Hardy-Weinberg', 'aa, recessive=36', {'Aa, carriers: 2pq': '48 %'}, dict(work=['36 taken as those who show the recessive feature'])),
+ ('Hardy-Weinberg', 'Dominant=75', {'Aa, carriers: 2pq': '50 %'}, {}),
+ ('Potometer, Bubble', 'or its radius=0.50; Distance=50; Time=5', {'Volume': '39 mm3'}, {}),       # pi*.25*50
 ]
 # a question's words, and a form that they must find
 WORDS = {'pcr': 'PCR: Copies of DNA', 'amplified': 'PCR: Copies of DNA', 'polymerase chain reaction': 'PCR: Copies of DNA', 'cycles': 'PCR: Copies of DNA', 'copies': 'PCR: Copies of DNA',
