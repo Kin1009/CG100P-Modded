@@ -194,13 +194,14 @@ class Hunt:
             elif what < .7: keys[at:at] = keys[max(0, at - r.randrange(1, 12)):at] * r.choice([1, 2, 5, 25])
             elif what < .8:
                 keys[at:at] = r.choice([['HOME'], ['AC'], ['SHIFT', 'AC', 'ON'], ['PAUSE=100'], ['PAUSE=700'], ['PAUSE=5000'], ['!AC'], ['!EXE'], ['!HOME'],
-                                        ['PAUSE=700000', 'ON'], ['DOWN:1500'], ['UP:1500'], ['RIGHT:1500'], ['DEL:1500'], ['RESTART'], ['IDLE'], ['BLINK'],
+                                        ['PAUSE=700000', 'ON'], ['DOWN:1500'], ['UP:1500'], ['RIGHT:1500'], ['DEL:1500'], ['IDLE'], ['BLINK'],
                                         ['SHIFT', 'SETTINGS'], ['SHIFT', 'CATALOG'], ['SHIFT', '7'], ['SHIFT', '8'], ['SHIFT', '9'], ['TRIAL=1']])
             elif what < .9:
                 with self.lock: other = r.choice([k for e, k in r.choices(self.known, k=30) if e.get('SIM_APP') == env.get('SIM_APP')] or [keys])
                 keys = keys[:at] + other[r.randrange(len(other) + 1):]
             elif keys: keys[min(at, len(keys) - 1)] = r.choices(KEYS, WEIGHT)[0]
-        return env, keys[:400]
+        # (the simulator's RESTART leaves an app from anywhere with its memory as it was; the calculator's starts it all again)
+        return env, [k for k in keys if k != 'RESTART'][:400]
 
     def damaged(self, r):
         """what a route saved, damaged, and a route on it: a file cut short, zeroed, 0xff (erased flash) or with bytes changed"""
