@@ -1958,25 +1958,29 @@ static void r_middle(cx F, cx W);
 static bool e_rform1(A, uint8_t const *ch);
 static bool e_rform(A, uint8_t const *ch)
 {
-    static char b[8][200];
-    memcpy(b, a, sizeof b);
-    char w[2][200] = { "", "" };
+    char (*b)[200] = malloc(8 * sizeof *b), w[2][200] = { "", "" };       /* (the heap: static memory is nearly full) */
+    if(!b) return fail("Memory ERROR", NULL, -1);
+    memcpy(b, a, 8 * sizeof *b);
     bool e = angle_out(a[0], b[0], w[0], 200), m = a[2][0] && angle_out(a[2], b[2], w[1], 200);
     if(e || m) {
-        if(e && m && strcmp(w[0], w[1])) return fail("Math ERROR", "The two angles are not the same", 2);
+        if(e && m && strcmp(w[0], w[1])) { free(b); return fail("Math ERROR", "The two angles are not the same", 2); }
         if(!a[4][0]) snprintf(b[4], 200, "%s", w[m]);
     }
-    return e_rform1((char const (*)[200])b, ch);
+    bool ok = e_rform1((char const (*)[200])b, ch);
+    free(b);
+    return ok;
 }
 /* AQA's three rows, the angle typed as printed too */
 static bool a_rform(A, uint8_t const *ch)
 {
-    static char b[3][200];
-    memcpy(b, a, sizeof b);
-    char w[2][200] = { "", "" };
+    char (*b)[200] = malloc(3 * sizeof *b), w[2][200] = { "", "" };
+    if(!b) return fail("Memory ERROR", NULL, -1);
+    memcpy(b, a, 3 * sizeof *b);
     bool e = angle_out(a[0], b[0], w[0], 200), m = a[2][0] && angle_out(a[2], b[2], w[1], 200);
-    if(e && m && strcmp(w[0], w[1])) return fail("Math ERROR", "The two angles are not the same", 2);
-    if(!t_rform((char const (*)[200])b, ch)) return false;
+    bool same = !(e && m && strcmp(w[0], w[1])), done = same && t_rform((char const (*)[200])b, ch);
+    free(b);
+    if(!same) return fail("Math ERROR", "The two angles are not the same", 2);
+    if(!done) return false;
     bool ok = cas_ready();
     if(!e && !m) return ok;
     cx W = parse(w[m], 2, &ok);
