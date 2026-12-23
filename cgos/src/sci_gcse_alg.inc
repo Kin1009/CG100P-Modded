@@ -650,7 +650,10 @@ static cx al_expand(char const *cd)
             v = cas_expand(v);
             if(sg[i] < 0) v = cas_expand(c_neg(v));
         }
-        else if(!k) v = sg[i] < 0 ? c_neg(m) : m;
+        else if(!k) {
+            v = sg[i] < 0 ? c_neg(m) : m;
+            if(strchr(t[i], '(')) { v = cas_expand(v); sci_line("%s%s=%s", sg[i] < 0 ? "-" : "", t[i], txj(v)); busy++; }
+        }
         else {
             v = b[0];
             for(int j = 1; j < k; j++) {
@@ -669,13 +672,14 @@ static cx al_expand(char const *cd)
             busy++;
         }
         sum = c_add(sum, v);
-        char const *z = tx(v);
+        char const *z = txj(v);
         int o = (int)strlen(all);
         snprintf(all + o, sizeof all - o, "%s%s", o && *z != '-' ? "+" : "", z);
     }
     sum = cas_expand(sum);
     if(cas_error) return 0;
-    if(n > 1) { sci_line("Together: %s", all); if(strcmp(all, tx(sum))) sci_line("=%s", tx(sum)); }
+    if(n > 1 && !busy) { if(strcmp(all, tx(sum))) sci_line("=%s", tx(sum)); }
+    else if(n > 1) { sci_line("Together: %s", all); if(strcmp(all, tx(sum))) sci_line("=%s", tx(sum)); }
     return sum;
 }
 /* the answer beside the one the question prints (field Q) */
@@ -2098,29 +2102,1269 @@ static bool root_calc(void)
         dq = cas_poly(Q, s, c, 12);
         if(cas_error || !lead || dq != dp || !al_zero(c_sub(c_mul(P, c[dq]), c_mul(Q, lead)))) return sci_fail("Not a rearrangement of it", "Check the equation and the form");
         sci_line("%s", al_sh(sci_alg('E')));
-        for(int i = n - 1; i >= 0; i--) sci_line("%s", i ? ln[i] : al_put(sci_alg('X'), 0, "")[0] ? ln[0] : ln[0]);
+        for(int i = n - 1; i >= 0; i--) sci_line("%s", ln[i]);
         sci_line("The next value uses the one before: x\xe5\xde\xe5\xdb\xe5\xd1=%s, in Iteration", al_put(sci_alg('X'), x, "x\xe5\xde"));
         sci_ans_text("Rearranged", "yes, line by line");
     }
     return true;
 }
 
+static char const *al_say(char const *f, ...) { char *u = al_new(); va_list v; va_start(v, f); vsnprintf(u, 218, f, v); va_end(v); return u; }
+//--- Equations from words ---------------------------------------------------------------------------------------------
+
+/* the equation the question prints (field Q) beside L = R; false: not readable */
+static bool al_same_eq(cx L, cx R, char const *name)
+{
+    cx q = al_in('Q', name);
+    if(al_bad) return false;
+    if(!q) return true;
+    if(!al_eqn(q, name)) return false;
+    cx P = al_times(c_sub(L, R), al_lcd(c_sub(L, R), c_int(1))), Z = c_sub(c_arg(q, 0), c_arg(q, 1));
+    cx Q = al_times(Z, al_lcd(Z, c_int(1))), a[7], b[7];
+    int l[6];
+    if(al_lets(P, l) != 1) return true;
+    int n = cas_poly(P, l[0], a, 6), m = cas_poly(Q, l[0], b, 6);
+    bool same = n > 0 && n == m && al_zero(c_sub(c_mul(P, b[m]), c_mul(Q, a[n])));
+    if(same) {
+        double k = al_val(c_div(a[n], b[m]));
+        if(fabs(k - 1) > 1e-9) sci_line("Divide by %s:", tx(c_div(a[n], b[m])));
+        sci_line("%s, as required", al_sh(sci_alg('Q')));
+    }
+    sci_ans_text("The printed equation", same ? "yes" : "no, not the same");
+    return true;
+}
+/* one = two in one letter: solved, only the roots where every length is more than 0 when len; false: sci_fail */
+static bool al_finish(cx L, cx R, int s, cx const *len, int nlen, bool pos)
+{
+    int k = al_solve(L, R, s, HOW_AUTO);
+    if(k != 1) return al_none(k, s);
+    int n = al_nr;
+    for(int i = 0; i < al_nr; ) {
+        int j = 0;
+        while(j < nlen && al_at(len[j], s, al_val(al_r[i])) > 1e-12) j++;
+        bool neg = pos && al_val(al_r[i]) <= 0;
+        if(j == nlen && !neg) { i++; continue; }
+        char const *v = al_dec || c_type(al_r[i]) == C_ADD ? sci_n(al_val(al_r[i]), -6) : tx(al_r[i]);
+        if(neg) sci_line("%c=%s can't be: it must be more than 0", al_ch(s), v);
+        else sci_line("%c=%s can't be: %s would be %s", al_ch(s), v, tx(len[j]), sci_n(al_at(len[j], s, al_val(al_r[i])), -6));
+        for(int z = i; z + 1 < al_nr; z++) al_r[z] = al_r[z + 1];
+        al_nr--;
+    }
+    if(!al_nr) return sci_fail("No possible answer", n > 1 ? "Both make a length 0 or negative" : "It makes a length 0 or negative");
+    return al_roots(s, false);
+}
+
+#define SHAPES "Area: rectangle|Area: triangle|Area: trapezium|Perimeter: rectangle|Perimeter: all sides|Volume: cuboid|Right angle: a, b, hyp"
+static sci_field_t const shp_f[] = {
+    { 'A', "1st shape", .opts = SHAPES }, F_ALG('P', "Its lengths", "(5x, x+3)"),
+    { 'B', "2nd shape", .opts = "(none)|" SHAPES }, F_ALG('R', "Its lengths ", "(with commas)"),
+    { 'K', "They", .opts = "Are equal|Add up to|1st is more by|1st is ... times 2nd", .when = 'B', .on = 0xfe },
+    F_ALG('V', "Value", "(the number given)"), F_ALG('Q', "Show the equation", "(if printed)"), F_ALG('W', "Then work out", "(empty: nothing)"),
+};
+/* a shape's area, perimeter or volume with its line; 0: sci_fail was called */
+static cx al_shape(int kind, char sym, cx *len, int *nl, char const *what)
+{
+    cx v[9], r;
+    char const *t[9];
+    int n = al_list(sym, "Its lengths", v, t, 9);
+    if(al_bad) return 0;
+    static int8_t const need[] = { 2, 2, 3, 2, 0, 3, 3 };
+    static char const *const say[] = { "Length and width, with a comma", "Base and height, with a comma", "The 2 parallel sides, then the height", "Length and width, with a comma",
+        "Every side, with commas", "Length, width and height", "The 2 short sides, then the hypotenuse" };
+    if((kind == 0 || kind == 3) && n == 1) { v[1] = v[0]; t[1] = t[0]; n = 2; }
+    if(need[kind] ? n != need[kind] : n < 3) { sci_fail("Lengths missing", say[kind]); return 0; }
+    for(int i = 0; i < n && *nl < 12; i++) len[(*nl)++] = v[i];
+    char s[4][64];
+    for(int i = 0; i < 4 && i < n; i++) snprintf(s[i], sizeof s[0], "%s", al_br(al_sh(t[i])));
+    char l[220] = "";
+    switch(kind) {
+    case 0: r = c_mul(v[0], v[1]); snprintf(l, sizeof l, "%s" S_X "%s", s[0], s[1]); break;
+    case 1: r = c_div(c_mul(v[0], v[1]), c_int(2)); snprintf(l, sizeof l, "\1""1\2""2\2" S_X "%s" S_X "%s", s[0], s[1]); break;
+    case 2: r = c_div(c_mul(c_add(v[0], v[1]), v[2]), c_int(2)); snprintf(l, sizeof l, "\1""1\2""2\2(%s+%s)" S_X "%s", al_sh(t[0]), al_sh(t[1]), s[2]); break;
+    case 3: r = c_mul(c_int(2), c_add(v[0], v[1])); snprintf(l, sizeof l, "2(%s+%s)", al_sh(t[0]), al_sh(t[1])); break;
+    case 5: r = c_mul(v[0], c_mul(v[1], v[2])); snprintf(l, sizeof l, "%s" S_X "%s" S_X "%s", s[0], s[1], s[2]); break;
+    default:
+        r = c_int(0);
+        for(int i = 0; i < n; i++) { r = c_add(r, v[i]); int k = (int)strlen(l); snprintf(l + k, sizeof l - k, "%s%s", i ? "+" : "", i ? al_br(al_sh(t[i])) : al_sh(t[i])); }
+    }
+    r = cas_expand(r);
+    sci_line("%s: %s=%s", what, l, tx(r));
+    return r;
+}
+static bool shape_calc(void)
+{
+    if(!al_start() || !al_need('P', "Type the 1st shape's lengths")) return false;
+    int ka = sci_opt('A'), kb = sci_opt('B') - 1, how = kb >= 0 ? sci_opt('K') : 1, nl = 0;
+    cx len[12], a, b = 0, val = al_in('V', "Value"), L, R;
+    static char const *const nm[] = { "Area", "Area", "Area", "Perimeter", "Perimeter", "Volume", "" };
+    if(al_bad) return false;
+    if(val && c_type(val) == C_REL) return sci_fail("Value", "Only the number, no = sign");
+    if(ka == 6) {                           /* Pythagoras */
+        cx v[4];
+        char const *t[4];
+        if(kb >= 0) return sci_fail("Right angle", "One triangle at a time: 2nd shape (none)");
+        int n = al_list('P', "Its lengths", v, t, 4);
+        if(al_bad) return false;
+        if(n != 3) return sci_fail("Lengths missing", "The 2 short sides, then the hypotenuse");
+        for(int i = 0; i < 3; i++) len[nl++] = v[i];
+        L = c_add(c_powi(v[0], 2), c_powi(v[1], 2)); R = c_powi(v[2], 2);
+        sci_line("Pythagoras: a\4""2\2+b\4""2\2=hyp\4""2\2");
+        sci_line("%s\4""2\2+%s\4""2\2=%s\4""2\2", al_br(al_sh(t[0])), al_br(al_sh(t[1])), al_br(al_sh(t[2])));
+    }
+    else {
+        if(kb == 6) return sci_fail("Right angle", "Choose it as the 1st shape");
+        char w1[30], w2[30];
+        snprintf(w1, sizeof w1, kb >= 0 ? "%s, 1st" : "%s", nm[ka]);
+        if(!(a = al_shape(ka, 'P', len, &nl, w1))) return false;
+        if(kb >= 0) { snprintf(w2, sizeof w2, "%s, 2nd", nm[kb]); if(!al_need('R', "Type the 2nd shape's lengths") || !(b = al_shape(kb, 'R', len, &nl, w2))) return false; }
+        if(!how && val) return sci_fail("Not used: Value", "They are equal, or choose another row");
+        if(how && !val) {
+            if(how != 1) return sci_fail("Value", "The number the question gives");
+            cx r = b ? cas_expand(c_add(a, b)) : a;
+            if(b) sci_line("Total: %s", tx(r));
+            al_text(b ? "Total" : nm[ka], tx(r));
+            cx q = al_in('Q', "Show the equation");
+            if(q) return sci_fail("Value", "The number the question gives");
+            return !al_bad;
+        }
+        L = a; R = how ? val : b;
+        if(how == 1 && b) L = c_add(a, b);
+        if(how == 2) L = c_sub(a, b);
+        if(how == 3) R = cas_expand(c_mul(val, b));
+        if(how == 1 && b) sci_line("%s+%s=%s", tx(a), al_br(tx(b)), tx(val));
+        else if(how == 2) sci_line("%s-%s=%s", tx(a), al_br(tx(b)), tx(val));
+        else if(how == 3) sci_line("%s=%s" S_X "%s", tx(a), tx(val), al_br(tx(b)));
+        else sci_line("%s=%s", tx(a), tx(R));
+    }
+    int s = al_one(c_rel(R_EQ, L, R));
+    if(s < 0 || !al_same_eq(cas_expand(L), cas_expand(R), "Show the equation")) return false;
+    if(!al_finish(cas_expand(L), cas_expand(R), s, len, nl, false)) return false;
+    if(al_nr != 1) return true;
+    if(!al_then('W', s, al_r[0], "Then") && !al_bad && ka != 6) {
+        char t[30];
+        snprintf(t, sizeof t, kb >= 0 ? "%s, 1st" : "%s", nm[ka]);
+        al_ans(t, cas_simplify(cas_subst(a, s, al_r[0])));
+        if(b) { snprintf(t, sizeof t, "%s, 2nd", nm[kb]); al_ans(t, cas_simplify(cas_subst(b, s, al_r[0]))); }
+    }
+    return !al_bad;
+}
+
+static sci_field_t const tot_f[] = {
+    F_ALG('T', "Each one, with x", "(x, 2x, 2x-6)"),
+    { 'K', "They", .opts = "Add up to|Have the mean|Are equal|1st is more than 2nd by|Multiply to|1st is ... times 2nd" },
+    F_ALG('V', "Value", "(the number given)"), F_ALG('Q', "Show the equation", "(if printed)"),
+    { 'P', "x is", .opts = "Any number|Positive" }, F_ALG('W', "Then work out", "(empty: nothing)"),
+};
+static bool total_calc(void)
+{
+    if(!al_start() || !al_need('T', "Type each one, with commas")) return false;
+    cx v[9], L = c_int(0), R, val;
+    char const *t[9];
+    int n = al_list('T', "Each one, with x", v, t, 9), how = sci_opt('K');
+    if(al_bad) return false;
+    val = al_in('V', "Value");
+    if(al_bad) return false;
+    if(val && c_type(val) == C_REL) return sci_fail("Value", "Only the number, no = sign");
+    if(n < 2) return sci_fail("Only one part", "Type each one, with commas between");
+    if((how == 2 || how == 3 || how == 5) && n != 2) return sci_fail("Two parts only", "for this choice of They");
+    char l[220] = "";
+    for(int i = 0; i < n; i++) {
+        L = how == 4 ? (i ? c_mul(L, v[i]) : v[i]) : c_add(L, v[i]);
+        int k = (int)strlen(l);
+        char const *u = al_sh(t[i]);
+        snprintf(l + k, sizeof l - k, "%s%s", i && how != 4 ? "+" : "", how == 4 || (i && *u == '-') ? (strchr(u, '+') || strchr(u, '-') ? al_br(u) : u) : u);
+        if(how == 4 && i + 1 < n && strlen(l) < 200 && isdigit((unsigned char)*al_sh(t[i + 1]))) strcat(l, S_X);
+    }
+    L = cas_expand(L);
+    if(how == 2) {
+        if(val) return sci_fail("Not used: Value", "They are equal, or choose another row");
+        L = v[0]; R = v[1];
+        sci_line("%s=%s", al_sh(t[0]), al_sh(t[1]));
+    }
+    else if(how == 3 || how == 5) {
+        if(!val) return sci_fail("Value", "The number the question gives");
+        if(how == 3) { L = c_sub(v[0], v[1]); R = val; sci_line("%s-%s=%s", al_sh(t[0]), al_br(al_sh(t[1])), tx(val)); }
+        else { L = v[0]; R = cas_expand(c_mul(val, v[1])); sci_line("%s=%s%s", al_sh(t[0]), tx(val), c_type(v[1]) == C_NUM ? tx(c_mul(c_int(1), v[1])) : c_type(v[1]) == C_SYM ? tx(v[1]) : al_br(al_sh(t[1]))); }
+    }
+    else {
+        char const *z = tx(L);
+        sci_line(how == 4 ? "Multiplied: %s=%s" : "Total: %s=%s", l, z);
+        if(!val) {
+            if(how == 1) { cx m = cas_expand(c_div(L, c_int(n))); sci_line("Mean=\1%s\2%d\2=%s", z, n, tx(m)); al_text("Mean", tx(m)); return true; }
+            al_text(how == 4 ? "Multiplied" : "Total", z);
+            cx q = al_in('Q', "Show the equation");
+            if(al_bad) return false;
+            if(q) { if(c_type(q) == C_REL) return sci_fail("Value", "The number the question gives"); bool same = al_zero(c_sub(L, q)); sci_ans_text("As printed", same ? "yes" : "no"); if(same) sci_line("=%s, as required", al_sh(sci_alg('Q'))); }
+            return true;
+        }
+        R = val;
+        if(how == 1) { sci_line("Mean: \1%s\2%d\2=%s", z, n, tx(val)); R = c_mul(val, c_int(n)); sci_line("%s=%s" S_X "%d=%s", z, tx(val), n, tx(R)); }
+        else sci_line("%s=%s", z, tx(val));
+    }
+    int s = al_one(c_rel(R_EQ, L, R));
+    if(s < 0 || !al_same_eq(L, R, "Show the equation") || !al_finish(L, R, s, NULL, 0, sci_opt('P'))) return false;
+    for(int j = 0; j < al_nr; j++) {
+        cx x = al_r[j], w1[9];
+        int64_t p, q;
+        bool rat = true, one = true;
+        if(al_then('W', s, x, "Then")) continue;
+        if(al_bad) return false;
+        for(int i = 0; i < n; i++) { w1[i] = cas_simplify(cas_subst(v[i], s, x)); rat &= c_rational(w1[i], &p, &q); one &= rat && p > 0; }
+        if(!rat) continue;
+        al_text("Each one", al_commas(w1, n));
+        if(one && al_nr == 1) {
+            char u[120] = "1";
+            for(int i = 1; i < n; i++) { cx z = c_div(w1[i], w1[0]); double d = al_val(z), k = d * 1e4; int o = (int)strlen(u); snprintf(u + o, sizeof u - o, " : %s", fabs(k - round(k)) < 1e-7 ? sci_n(d, -8) : sci_flat(tx(z))); }
+            sci_ans_text("Ratio 1 : n", u);
+        }
+    }
+    return true;
+}
+
+//--- Proof ------------------------------------------------------------------------------------------------------------------------
+
+static sci_field_t const prf_f[] = {
+    { 'K', "The numbers are", .opts = "(choose)|Consecutive|Consecutive even|Consecutive odd|A gap apart|Consecutive triangular|Any two even|Any two odd|One even, one odd|In n already", .flags = SF_ASK },
+    { 'G', "Gap", .flags = SF_ASK | SF_EXACT | SF_WHOLE | SF_POS, .when = 'K', .on = 1 << 4 },
+    F_ALG('E', "Expression", "(a is the 1st, b the 2nd)"),
+    { 'C', "Prove it is", .opts = "A multiple of|Even|Odd|A square number|Always positive" },
+    { 'M', "Multiple of", .flags = SF_ASK | SF_EXACT | SF_WHOLE | SF_POS, .when = 'C', .on = 1 },
+};
+#define PF_N AL_N
+#define PF_M ('M' - 'A')
+#define PF_K ('K' - 'A')
+/* every coefficient of an expanded sum divides by m */
+static bool pf_div(cx P, int64_t m)
+{
+    cx t[AL_NT];
+    int n = al_tl(P, t);
+    for(int i = 0; i < n; i++) {
+        int64_t p = 1, q = 1;
+        cx f = c_type(t[i]) == C_MUL ? c_arg(t[i], 0) : t[i];
+        if(!c_rational(f, &p, &q)) p = q = 1;
+        if(q != 1 || p % m) return false;
+    }
+    return true;
+}
+static double pf_at(cx P, int n, int m) { double v[S_COUNT]; for(int i = 0; i < S_COUNT; i++) v[i] = NAN; v[PF_N] = n; v[PF_M] = m; return cas_eval(P, v); }
+static bool pf_ok(double v, int want, double m)     /* the statement for one number */
+{
+    if(want == 4) return v > 0;
+    if(fabs(v) > 1e15 || fabs(v - round(v)) > 1e-6) return false;
+    v = round(v);
+    if(want == 3) { if(v < 0) return false; double r = round(sqrt(v)); return r * r == v; }
+    return want == 2 ? fmod(fabs(v), 2) == 1 : fmod(fabs(v), m) == 0;
+}
+static bool prove_calc(void)
+{
+    if(!al_start() || !al_need('E', "Type the expression")) return false;
+    int kind = sci_opt('K'), want = sci_opt('C');
+    if(!kind) return sci_fail("The numbers are", "Choose what the question says");
+    double M = want == 0 ? sci_v('M') : 2, gap = kind == 4 ? sci_v('G') : 1;
+    if(isnan(M)) return sci_fail("Multiple of", "Type the number");
+    if(isnan(gap)) return sci_fail("Gap", "Type how far apart they are");
+    if(M < 2 || M > 1000) return sci_fail("Multiple of", "Whole numbers from 2 to 1000");
+    char const *cd = al_sh(sci_alg('E'));
+    cx e = al_in('E', "Expression");
+    if(!e) return false;
+    if(c_type(e) == C_REL) return sci_fail("Only the expression", "No = sign: choose what to prove below");
+    cx n = c_sym(PF_N);
+    int l[6], nl = al_lets(e, l), most = kind >= 6 && kind <= 8 ? 2 : kind == 9 ? 1 : 6;
+    bool two = kind >= 6 && kind <= 8;
+    char line[220], all[160] = "";
+    snprintf(line, sizeof line, "%s", cd);
+    if(kind == 9) {
+        if(nl != 1) return sci_fail("One letter", "n is any whole number");
+        if(l[0] != PF_N) { snprintf(line, sizeof line, "%s", al_put(cd, al_ch(l[0]), "n")); e = cas_subst(e, l[0], n); sci_line("Call it n: %s", line); }
+        else sci_line("%s, n any whole number", line);
+    }
+    else {
+        int last = 0;
+        for(int i = 0; i < nl; i++) { if(l[i] > 5) return sci_fail("Letters in the expression", "a is the 1st number, b the 2nd, c the 3rd"); if(l[i] > last) last = l[i]; }
+        if(last + 1 > most) return sci_fail("Two numbers only", "a and b");
+        if(!nl) return sci_fail("Letters in the expression", "a is the 1st number, b the 2nd, c the 3rd");
+        if(last < 1) last = 1;
+        /* from the last letter back: what replaces a letter has only n and m */
+        cx v[6];
+        for(int i = 0; i <= last; i++) {
+            cx N = two && i ? c_sym(PF_M) : n;
+            v[i] = kind == 1 ? c_add(n, c_int(i)) : kind == 2 ? c_add(c_mul(c_int(2), n), c_int(2 * i)) : kind == 3 ? c_add(c_mul(c_int(2), n), c_int(2 * i + 1)) :
+                kind == 4 ? c_add(n, c_int((int64_t)gap * i)) : kind == 5 ? c_div(c_mul(c_add(n, c_int(i)), c_add(n, c_int(i + 1))), c_int(2)) :
+                kind == 6 || (kind == 8 && !i) ? c_mul(c_int(2), N) : c_add(c_mul(c_int(2), N), c_int(1));
+            char tr[40];
+            if(kind == 5) { if(i) snprintf(tr, sizeof tr, "\1(n+%d)(n+%d)\2""2\2", i, i + 1); else snprintf(tr, sizeof tr, "\1n(n+1)\2""2\2"); }
+            else snprintf(tr, sizeof tr, "%s", tx(v[i]));
+            int k = (int)strlen(all);
+            snprintf(all + k, sizeof all - k, "%s%s", i ? ", " : "", tr);
+            char up[2] = { (char)('a' + i), 0 };
+            snprintf(line, sizeof line, "%s", al_put(line, up[0], kind == 5 ? tr : al_br(tr)));
+            e = cas_subst(e, i, v[i]);
+        }
+        sci_line("Let the numbers be %s", all);
+        sci_line(two ? "(n and m are any whole numbers)" : "(n is a whole number)");
+        sci_line("%s", line);
+    }
+    if(!strcmp(line, "")) return sci_fail("Type the expression", NULL);
+    cx P = cas_expand(e), Q = 0;
+    if(cas_error || !P) return sci_fail("Can't expand this", "Only brackets, powers and + - " S_X);
+    {   /* only whole powers of the letters */
+        cx c[13], z[13];
+        int d = cas_poly(P, PF_N, c, 12);
+        for(int i = 0; i <= d; i++) if(two ? cas_poly(c[i], PF_M, z, 12) < 0 : cas_has_letter(c[i])) d = -1;
+        if(d < 0) return sci_fail("Can't prove this one", "Only brackets, powers and + - " S_X);
+        if(d > 8) return sci_fail("Can't prove this one", "The power is too high");
+    }
+    if(!al_expand(line)) return sci_fail("Can't expand this", "Only brackets, powers and + - " S_X);
+    static char const *const claim[] = { "a multiple of", "even", "odd", "a square number", "positive" };
+    char say[40];
+    snprintf(say, sizeof say, want ? "%s" : "%s %d", claim[want], (int)M);
+    /* a number that breaks it, first */
+    bool neg = kind == 9 || kind == 1 || kind == 4;
+    for(int i = neg ? 1 : 0; i < 60; i++) for(int j = 0; j < (two ? 30 : 1); j++) {
+        double x = pf_at(P, i, j);
+        if(pf_ok(x, want, M)) continue;
+        char w1[40];
+        snprintf(w1, sizeof w1, two ? "n=%d, m=%d" : "n=%d", i, j);
+        sci_line("%s gives %s, which is not %s", w1, sci_n(x, -9), say);
+        sci_ans_text("Always true", "no");
+        sci_ans_text("One that breaks it", w1);
+        return true;
+    }
+    cx k[13];
+    bool done = false;
+    if(want <= 2) {
+        int64_t m = (int64_t)M;
+        cx S = want == 2 ? cas_expand(c_sub(P, c_int(1))) : P;
+        if(pf_div(S, m)) {
+            Q = cas_expand(c_div(S, c_int(m)));
+            if(want == 2) sci_line("=2(%s)+1", tx(Q)); else if(!cas_has_letter(Q)) sci_line("=%lld" S_X "%s", (long long)m, tx(Q)); else sci_line("=%lld(%s)", (long long)m, tx(Q));
+            if(cas_has_letter(Q)) sci_line("%s is a whole number", tx(Q));
+            sci_line(want == 2 ? "2" S_X "a whole number, add 1, is odd" : want == 1 ? "2" S_X "a whole number is even" : "%lld" S_X "a whole number is a multiple of %lld", (long long)m, (long long)m);
+            done = true;
+        }
+        else if(!two) for(int c = 2; c < 13 && !done; c++) {        /* n=2k, n=2k+1, ... */
+            cx f[12];
+            int r;
+            for(r = 0; r < c; r++) { f[r] = cas_expand(cas_subst(S, PF_N, c_add(c_mul(c_int(c), c_sym(PF_K)), c_int(r)))); if(!pf_div(f[r], m)) break; }
+            if(r < c) continue;
+            if(c == 2) sci_line("n is even or odd:");
+            else sci_line("n divided by %d leaves 0 to %d:", c, c - 1);
+            for(r = 0; r < c; r++) {
+                Q = cas_expand(c_div(f[r], c_int(m)));
+                sci_line("n=%s: %s=%lld(%s)%s", tx(c_add(c_mul(c_int(c), c_sym(PF_K)), c_int(r))), tx(want == 2 ? c_add(f[r], c_int(1)) : f[r]), (long long)m, tx(Q), want == 2 ? "+1" : "");
+            }
+            sci_line("Every time it is %s", say);
+            done = true;
+        }
+    }
+    else if(!two) {
+        int d = cas_poly(P, PF_N, k, 12);
+        if(want == 3 && (d == 2 || d == 4 || d == 0)) {
+            /* its root, from the highest power down */
+            cx r = c_int(0), a = c_sqrt(k[d]), rest;
+            int h = d / 2;
+            r = c_mul(a, c_powi(n, h));
+            for(int i = h - 1; i >= 0; i--) {
+                cx z[13];
+                rest = cas_expand(c_sub(P, c_powi(r, 2)));
+                int g = cas_poly(rest, PF_N, z, 12);
+                if(g >= h + i && !c_is(rest, 0)) r = c_add(r, c_mul(c_div(z[h + i], c_mul(c_int(2), a)), c_powi(n, i)));
+            }
+            if(al_zero(c_sub(P, c_powi(r, 2)))) {
+                sci_line(cas_has_letter(r) ? "=(%s)\4""2\2" : "=%s\4""2\2", tx(r));
+                sci_line("%s is a whole number, so it is a square number", tx(r));
+                done = true;
+            }
+        }
+        if(want == 4 && d == 2) {
+            cx h = c_div(k[1], c_mul(c_int(2), k[2])), c0 = cas_expand(c_sub(k[0], c_mul(k[2], c_powi(h, 2))));
+            if(al_val(k[2]) > 0 && al_val(c0) > 0) {
+                sci_line("=%s(%s)\4""2\2+%s", c_is(k[2], 1) ? "" : tx(k[2]), txd(c_add(n, h)), tx(c0));
+                sci_line("A square is 0 or more, so this is at least %s: always positive", tx(c0));
+                done = true;
+            }
+        }
+        if(want == 4 && d == 0) { sci_line("%s is more than 0", tx(P)); done = true; }
+    }
+    if(!done) return sci_fail("Can't prove this one", "True for every number tried. No proof found");
+    sci_ans_text("Proved", say);
+    return true;
+}
+
+//--- Lines and curves ----------------------------------------------------------------------------------------------------------
+
+#define AL_Y ('Y' - 'A')
+/* points (3,27),(2,p), with or without the outer brackets for one; how many, -1: sci_fail was called */
+static int al_points(char sym, char const *name, cx (*p)[2], int max)
+{
+    char const *cd = sci_alg(sym);
+    int n = 0, k = 0, d = 0;
+    char t[100];
+    cx half = 0;
+    if(!*cd) return 0;
+    if(strchr(cd, '.')) al_dec = true;
+    bool in = false;
+    for(char const *c = cd; ; ) {
+        if(*c == '(' && !d && !in && !k) { in = true; c++; continue; }
+        if(*c == ')' && !d && in && half) { in = false; c++; if(*c && *c != ',') break; if(!*c) goto end; goto comma; }
+        if((*c == ',' && !d) || !*c) {
+            comma:
+            t[k] = 0; k = 0;
+            cx v = al_parse(t);
+            if(!v || c_type(v) == C_REL) break;
+            if(half) { if(n == max) { sci_fail(name, "Too many points"); return -1; } p[n][0] = half; p[n++][1] = v; half = 0; } else half = v;
+            if(!*c) { if(half || in) break; return n; }
+            c++;
+            continue;
+            end:
+            t[k] = 0;
+            v = al_parse(t);
+            if(!v || !half || n == max) break;
+            p[n][0] = half; p[n++][1] = v;
+            return n;
+        }
+        d += *c == '(' || *c == 3 || *c == 4 ? 1 : *c == 1 ? 2 : *c == ')' || *c == 2 ? -1 : 0;
+        char const *e = cd_next(c);
+        while(c < e && k < 98) t[k++] = *c++;
+    }
+    sci_fail(name, "Type it as (3,7)");
+    return -1;
+}
+static bool al_num2(cx const *p) { return !cas_has_letter(p[0]) && !cas_has_letter(p[1]); }
+static char const *al_pt(cx x, cx y) { char *o = al_new(); snprintf(o, 218, "(%s, %s)", tx(x), tx(y)); return o; }
+typedef struct { cx m, c, up; } ln_t;       /* y=mx+c, or x=up */
+static char const *ln_text(ln_t const *l)
+{
+    char *o = al_new();
+    if(l->up) snprintf(o, 218, "x=%s", tx(l->up));
+    else { al_main = AL_X; snprintf(o, 218, "y=%s", txd(c_add(c_mul(l->m, c_sym(AL_X)), l->c))); }
+    return o;
+}
+/* a x + b y = c with whole numbers */
+static char const *ln_whole(ln_t const *l)
+{
+    cx D = al_lcd(l->c, al_lcd(l->m, c_int(1)));
+    cx a = cas_expand(c_mul(l->m, D)), c = cas_expand(c_mul(l->c, D));
+    char *o = al_new();
+    bool neg = al_val(a) > 0;               /* a x - b y = -c */
+    cx L = neg ? c_sub(c_mul(a, c_sym(AL_X)), c_mul(D, c_sym(AL_Y))) : c_add(c_mul(c_neg(a), c_sym(AL_X)), c_mul(D, c_sym(AL_Y)));
+    snprintf(o, 218, "%s=%s", tx(L), tx(neg ? c_neg(c) : c));
+    return o;
+}
+/* a line from its equation as typed, one more letter in it found from a point (f, 0: none) */
+static bool ln_eq(char sym, char const *name, cx const *pt, ln_t *l)
+{
+    cx e = al_in(sym, name), c[2], z[2];
+    if(!e) return false;
+    if(c_type(e) != C_REL) { e = c_rel(R_EQ, c_sym(AL_Y), e); sci_line("y=%s", al_sh(sci_alg(sym))); }
+    else if(!al_eqn(e, name)) return false;
+    else sci_line("%s", al_sh(sci_alg(sym)));
+    int a = -1;
+    for(int s = 0; s < S_PI; s++) if(s != AL_X && s != AL_Y && al_has_sym(e, s)) { if(a >= 0) return sci_fail(name, "Too many letters: x, y and one more"); a = s; }
+    if(a >= 0) {
+        if(!pt) { char t[60]; snprintf(t, sizeof t, "A point on it finds %c", al_ch(a)); return sci_fail(name, t); }
+        cx L = cas_subst(cas_subst(c_arg(e, 0), AL_X, pt[0]), AL_Y, pt[1]), R = cas_subst(cas_subst(c_arg(e, 1), AL_X, pt[0]), AL_Y, pt[1]);
+        sci_line("Through %s: %s", al_pt(pt[0], pt[1]), al_put(al_put(c_type(al_in(sym, name)) == C_REL ? sci_alg(sym) : tx(c_arg(e, 1)), 'x', al_br(tx(pt[0]))), 'y', al_br(tx(pt[1]))));
+        int k = al_solve(L, R, a, HOW_AUTO);
+        if(k < 0) return false;
+        if(k != 1 || al_nr != 1) return sci_fail(name, "The point does not give its letter");
+        cx v = al_r[0];
+        char t[2] = { al_ch(a), 0 };
+        al_ans(t, v);
+        e = c_rel(R_EQ, cas_subst(c_arg(e, 0), a, v), cas_subst(c_arg(e, 1), a, v));
+    }
+    cx P = cas_expand(c_sub(c_arg(e, 0), c_arg(e, 1)));
+    int dx = cas_poly(P, AL_X, c, 1), dy = dx < 0 ? -1 : cas_poly(c[0], AL_Y, z, 1);
+    if(dx < 0 || dy < 0 || (dx == 1 && cas_has_letter(c[1])) || cas_has_letter(z[0]) || (dy == 1 && cas_has_letter(z[1])) || dx + dy == 0) return sci_fail(name, "Not a straight line in x and y");
+    cx m = dx == 1 ? c[1] : c_int(0);
+    l->up = l->m = l->c = 0;
+    if(!dy) { l->up = cas_expand(c_neg(c_div(z[0], m))); }
+    else {
+        l->m = cas_expand(c_neg(c_div(m, z[1]))); l->c = cas_expand(c_neg(c_div(z[0], z[1])));
+        bool as = c_type(c_arg(e, 0)) == C_SYM && c_kind(c_arg(e, 0)) == AL_Y;
+        al_main = AL_X;
+        if(!as) {
+            cx s = c_int(al_val(z[1]) < 0 ? -1 : 1), by = c_mul(c_mul(s, z[1]), c_sym(AL_Y)), rs = cas_expand(c_mul(s, c_neg(c_add(c_mul(m, c_sym(AL_X)), z[0]))));
+            if(!c_is(c_mul(s, z[1]), 1)) sci_line("%s=%s", tx(by), txd(rs));
+            sci_line("%s", ln_text(l));
+        }
+    }
+    if(pt && a < 0 && al_num2(pt)) {
+        bool on = l->up ? !c_cmp(l->up, pt[0]) : al_zero(c_sub(c_add(c_mul(l->m, pt[0]), l->c), pt[1]));
+        char t[60];
+        sci_line("%s: %s", al_pt(pt[0], pt[1]), l->up ? tx(pt[0]) : "");
+        if(!l->up) sci_line("y=%s=%s", al_put(ln_text(l) + 2, 'x', al_br(tx(pt[0]))), tx(cas_expand(c_add(c_mul(l->m, pt[0]), l->c))));
+        snprintf(t, sizeof t, "Is %s on it", sci_flat(al_pt(pt[0], pt[1])));
+        sci_ans_text(t, on ? "yes" : "no");
+    }
+    return true;
+}
+static bool ln_through(ln_t *l, cx m, cx const *p, char const *what)
+{
+    l->up = 0; l->m = m; l->c = cas_expand(c_sub(p[1], c_mul(m, p[0])));
+    cx mx = cas_expand(c_mul(m, p[0]));
+    if(what) sci_line("%s, through %s:", what, al_pt(p[0], p[1]));
+    sci_line("y=mx+c: %s=%s" S_X "%s+c", tx(p[1]), al_br(tx(m)), al_br(tx(p[0])));
+    sci_line("c=%s-%s=%s", tx(p[1]), al_br(tx(mx)), tx(l->c));
+    sci_line("%s", ln_text(l));
+    return true;
+}
+static sci_field_t const line_f[] = {
+    F_ALG('E', "Its equation", "(or two points)"), F_ALG('A', "Points on it", "((1,3),(4,9))"), F_ALG('G', "Or its gradient", "(and one point)"),
+    { 'K', "2nd line", .opts = "(none)|Parallel to it|At right angles to it|Another, compare them" },
+    F_ALG('P', "It goes through", "((2,5))"), { 'F', "Its equation ", NULL, NULL, SF_ALG | SF_EXACT, .ph = "(as printed)", .when = 'K', .on = 8 },
+    F_ALG('W', "On the line, when", "(x=4, or y=0)"),
+};
+static bool line_calc(void)
+{
+    if(!al_start()) return false;
+    cx p[2][2], q[1][2];
+    ln_t l = { 0 }, o = { 0 };
+    int n = al_points('A', "Points on it", p, 2), k = sci_opt('K');
+    if(n < 0) return false;
+    cx g = al_in('G', "Or its gradient");
+    if(al_bad) return false;
+    if(g && cas_has_letter(g)) return sci_fail("Or its gradient", "must be a number");
+    bool eq = *sci_alg('E');
+    if(eq && g) return sci_fail("Too much typed", "The equation, or the gradient and a point");
+    if(eq && n == 2) return sci_fail("Too much typed", "The equation, or two points");
+    if(eq) { if(!ln_eq('E', "Its equation", n ? p[0] : NULL, &l)) return false; }
+    else if(g) {
+        if(n != 1 || !al_num2(p[0])) { if(n || !k || k == 3) return sci_fail("Points on it", "One point, with numbers"); l.m = g; }
+        else ln_through(&l, g, p[0], NULL);
+    }
+    else {
+        if(n < 2) return sci_fail("Not enough values", n ? "A 2nd point, the gradient or the equation" : "The equation, or two points on it");
+        cx dx = cas_expand(c_sub(p[1][0], p[0][0])), dy = cas_expand(c_sub(p[1][1], p[0][1]));
+        if(!al_num2(p[0]) || !al_num2(p[1])) return sci_fail("Points on it", "Numbers only, without an equation");
+        if(c_is(dx, 0) && c_is(dy, 0)) return sci_fail("Points on it", "They are the same point");
+        if(c_is(dx, 0)) { l.up = p[0][0]; sci_line("The x is the same: the line is upright, x=%s", tx(l.up)); }
+        else {
+            l.m = c_div(dy, dx);
+            char const *u = al_fr(dy, dx);
+            sci_line("Gradient=\1%s-%s\2%s-%s\2=%s", tx(p[1][1]), al_br(tx(p[0][1])), tx(p[1][0]), al_br(tx(p[0][0])), u);
+            if(strcmp(u, tx(l.m))) sci_line("=%s", tx(l.m));
+            ln_through(&l, l.m, p[0], NULL);
+        }
+    }
+    if(l.up || l.c) al_text("Equation", ln_text(&l));
+    if(l.up) sci_ans_text("Gradient", "none, it is upright");
+    else {
+        al_ans("Gradient", l.m);
+        if(l.c && !k) {
+            al_ans("Crosses the y-axis at", l.c);
+            if(!c_is(l.m, 0)) { cx x0 = c_neg(c_div(l.c, l.m)); sci_line("y=0: %s", al_put("x=z", 'z', tx(x0))); al_ans("Crosses the x-axis at", x0); }
+        }
+    }
+    if(!eq && n == 2 && !k) {
+        cx mx = c_div(c_add(p[0][0], p[1][0]), c_int(2)), my = c_div(c_add(p[0][1], p[1][1]), c_int(2));
+        cx d2 = cas_expand(c_add(c_powi(c_sub(p[1][0], p[0][0]), 2), c_powi(c_sub(p[1][1], p[0][1]), 2)));
+        sci_line("Middle: add the points, halve each");
+        al_text("Midpoint", al_pt(mx, my));
+        sci_line("Length=\3%s\4""2\2+%s\4""2\2\2=\3%s\2", al_br(tx(cas_expand(c_sub(p[1][0], p[0][0])))), al_br(tx(cas_expand(c_sub(p[1][1], p[0][1])))), tx(d2));
+        al_ans("Length between them", c_sqrt(d2));
+    }
+    int nq = al_points('P', "It goes through", q, 1);
+    if(nq < 0) return false;
+    if(nq && !k) return sci_fail("2nd line", "Choose parallel or at right angles");
+    if(k == 1 || k == 2) {
+        if(!nq) return sci_fail("It goes through", "A point on the 2nd line");
+        if(!al_num2(q[0])) return sci_fail("It goes through", "Numbers only");
+        bool up = k == 1 ? l.up != 0 : !l.up && c_is(l.m, 0);
+        if(up) { o.up = q[0][0]; sci_line("It is upright: x=%s", tx(o.up)); }
+        else if(k == 1) { sci_line("Parallel: the same gradient, %s", tx(l.m)); ln_through(&o, l.m, q[0], "2nd line"); }
+        else if(l.up) { sci_line("At right angles to an upright line: it is level"); ln_through(&o, c_int(0), q[0], NULL); }
+        else {
+            cx m = c_neg(c_div(c_int(1), l.m));
+            sci_line("At right angles: gradient=-1\xb9%s=%s", al_br(tx(l.m)), tx(m));
+            ln_through(&o, m, q[0], "2nd line");
+        }
+        al_text("2nd line", ln_text(&o));
+        if(!o.up && !c_is(o.m, 0)) al_text("2nd line, no fractions", ln_whole(&o));
+        if(k == 1 && l.c && !o.up && al_zero(c_sub(l.c, o.c))) sci_check("That point is on the 1st line: they are the same line");
+    }
+    if(k == 3) {
+        if(!*sci_alg('F')) return sci_fail("Its equation", "The 2nd line's, as printed");
+        if(!ln_eq('F', "Its equation ", nq ? q[0] : NULL, &o)) return false;
+        if(!l.up && !l.c) return sci_fail("Not enough values", "The 1st line needs its equation");
+        if(o.up) sci_ans_text("Gradient, 2nd line", "none, it is upright"); else al_ans("Gradient, 2nd line", o.m);
+        char const *say = "not parallel, not at 90\xe6\xc0";
+        if(l.up || o.up) say = l.up && o.up ? (c_cmp(l.up, o.up) ? "parallel" : "the same line") : !al_val(l.up ? o.m : l.m) ? "at right angles" : "not parallel, not at 90\xe6\xc0";
+        else if(al_zero(c_sub(l.m, o.m))) {
+            bool same = al_zero(c_sub(l.c, o.c));
+            sci_line("The gradients are equal: %s", same ? "it is the same line" : "the lines are parallel");
+            say = same ? "the same line" : "parallel";
+        }
+        else {
+            cx z = c_mul(l.m, o.m);
+            sci_line("%s" S_X "%s=%s", tx(l.m), al_br(tx(o.m)), tx(z));
+            if(c_is(z, -1)) { sci_line("The gradients multiply to -1: at right angles"); say = "at right angles"; }
+            else sci_line("The gradients are not equal and do not multiply to -1");
+            double a = al_val(l.m), b = al_val(o.m);
+            sci_line("%s%s%s: the %s line has the greater gradient", tx(l.m), a > b ? ">" : "<", tx(o.m), a > b ? "1st" : "2nd");
+            sci_ans_text("Greater gradient", a > b ? "1st line" : "2nd line");
+        }
+        sci_ans_text("The two lines are", say);
+    }
+    cx w1 = al_in('W', "On the line, when");
+    if(al_bad) return false;
+    if(w1) {
+        int s = c_type(w1) == C_REL && c_kind(w1) == R_EQ && c_type(c_arg(w1, 0)) == C_SYM ? c_kind(c_arg(w1, 0)) : -1;
+        if((s != AL_X && s != AL_Y) || cas_has_letter(c_arg(w1, 1))) return sci_fail("On the line, when", "Type it as x=4 or y=0");
+        ln_t *u = o.up || o.c ? &o : &l;
+        cx v = c_arg(w1, 1);
+        if(u->up || (!u->c) || (s == AL_Y && c_is(u->m, 0))) return sci_fail("On the line, when", "Not on this line");
+        cx r = s == AL_X ? c_add(c_mul(u->m, v), u->c) : c_div(c_sub(v, u->c), u->m);
+        r = cas_expand(r);
+        sci_line(u == &o ? "On the 2nd line, %c=%s: %c=%s" : "%c=%s: %c=%s", al_ch(s), tx(v), s == AL_X ? 'y' : 'x', tx(r));
+        char t[40];
+        snprintf(t, sizeof t, "%c when %s", s == AL_X ? 'y' : 'x', sci_flat(al_sh(sci_alg('W'))));
+        al_ans(t, r);
+    }
+    return true;
+}
+
+static sci_field_t const circ_f[] = {
+    F_ALG('E', "Circle's equation", "(x\4""2\2+y\4""2\2=25)"), F_ALG('R', "Or its radius", "(centre (0, 0))"),
+    F_ALG('P', "Point on the circle", "((3,4))"), F_ALG('X', "Tangent goes through", "(a point to check)"),
+};
+static bool circ_calc(void)
+{
+    if(!al_start()) return false;
+    cx r2 = 0, e = al_in('E', "Circle's equation"), r = al_in('R', "Or its radius"), p[1][2], x[1][2];
+    int np = al_points('P', "Point on the circle", p, 1), nx = np < 0 ? -1 : al_points('X', "Tangent goes through", x, 1);
+    if(al_bad || nx < 0) return false;
+    if(e && r) return sci_fail("Too much typed", "The equation, or the radius");
+    if(e) {
+        cx c[3], z[3];
+        if(!al_eqn(e, "Circle's equation")) return false;
+        cx P = cas_expand(c_sub(c_arg(e, 0), c_arg(e, 1)));
+        bool ok = cas_poly(P, AL_X, c, 2) == 2 && c_is(c[1], 0) && !cas_has_letter(c[2]) && cas_poly(c[0], AL_Y, z, 2) == 2 && c_is(z[1], 0) && !cas_has_letter(z[0]) && !c_cmp(c[2], z[2]);
+        if(!ok) return sci_fail("Circle's equation", "x\xe5\xc2+y\xe5\xc2=r\xe5\xc2, its centre at (0, 0)");
+        r2 = cas_expand(c_neg(c_div(z[0], c[2])));
+        if(!(al_val(r2) > 0)) return sci_fail("Not a circle", "r\xe5\xc2 must be more than 0");
+        sci_line("%s: centre (0, 0)", al_sh(sci_alg('E')));
+        sci_line("r\4""2\2=%s, r=%s", tx(r2), tx(c_sqrt(r2)));
+    }
+    else if(r) {
+        if(cas_has_letter(r) || !(al_val(r) > 0)) return sci_fail("Or its radius", "A number more than 0");
+        r2 = cas_expand(c_powi(r, 2));
+        sci_line("x\4""2\2+y\4""2\2=%s\4""2\2=%s", al_br(tx(r)), tx(r2));
+    }
+    else if(np) {
+        if(!al_num2(p[0])) return sci_fail("Point on the circle", "Numbers, without the equation");
+        r2 = cas_expand(c_add(c_powi(p[0][0], 2), c_powi(p[0][1], 2)));
+        sci_line("The centre is (0, 0): r\4""2\2=%s\4""2\2+%s\4""2\2=%s", al_br(tx(p[0][0])), al_br(tx(p[0][1])), tx(r2));
+        if(c_is(r2, 0)) return sci_fail("Point on the circle", "That is the centre");
+    }
+    else return sci_fail("Not enough values", "The equation, the radius or a point");
+    char t[80];
+    snprintf(t, sizeof t, "x\xe5\xc2+y\xe5\xc2=%s", sci_flat(tx(r2)));
+    sci_ans_text("Equation", t);
+    al_ans("Radius", c_sqrt(r2));
+    if(!np) return nx ? sci_fail("Point on the circle", "Where the tangent touches it") : true;
+    int l[6];
+    cx s2 = c_add(c_powi(p[0][0], 2), c_powi(p[0][1], 2));
+    if(!al_num2(p[0])) {
+        if(al_lets(s2, l) != 1) return sci_fail("Point on the circle", "One letter only");
+        sci_line("%s\4""2\2+%s\4""2\2=%s", al_br(tx(p[0][0])), al_br(tx(p[0][1])), tx(r2));
+        int k = al_solve(s2, r2, l[0], HOW_AUTO);
+        if(k != 1) return al_none(k, l[0]);
+        if(al_nr > 1) sci_check("Two points fit: choose the one the question shows");
+        return al_roots(l[0], false);
+    }
+    cx d = cas_expand(c_sub(s2, r2));
+    sci_line("%s: %s\4""2\2+%s\4""2\2=%s", al_pt(p[0][0], p[0][1]), al_br(tx(p[0][0])), al_br(tx(p[0][1])), tx(cas_expand(s2)));
+    if(!al_zero(d)) {
+        bool in = al_val(d) < 0;
+        sci_line("%s than %s: %s the circle", in ? "Less" : "More", tx(r2), in ? "inside" : "outside");
+        sci_ans_text("The point is", in ? "inside the circle" : "outside the circle");
+        return nx ? sci_fail("Point on the circle", "It is not on the circle: no tangent there") : true;
+    }
+    sci_ans_text("The point is", "on the circle");
+    ln_t o = { 0 };
+    if(c_is(p[0][1], 0)) { o.up = p[0][0]; sci_line("The radius is level, so the tangent is upright: x=%s", tx(o.up)); }
+    else {
+        cx m = c_neg(c_div(p[0][0], p[0][1]));
+        if(c_is(p[0][0], 0)) sci_line("The radius is upright, so the tangent is level");
+        else {
+            cx g = c_div(p[0][1], p[0][0]);
+            sci_line("Gradient of the radius: \1%s\2%s\2%s%s", tx(p[0][1]), tx(p[0][0]), strcmp(tx(g), al_fr(p[0][1], p[0][0])) ? "=" : "", strcmp(tx(g), al_fr(p[0][1], p[0][0])) ? tx(g) : "");
+            sci_line("The tangent is at right angles to it: gradient=-1\xb9%s=%s", al_br(tx(g)), tx(m));
+        }
+        ln_through(&o, m, p[0], "Tangent");
+        al_ans("Gradient of tangent", m);
+    }
+    al_text("Tangent", ln_text(&o));
+    if(!o.up && !c_is(o.m, 0)) {
+        al_text("Tangent, no fractions", ln_whole(&o));
+        cx x0 = c_neg(c_div(o.c, o.m));
+        sci_line("y=0: x=%s", tx(x0));
+        al_text("It crosses the axes at", al_say("(%s, 0), (0, %s)", tx(x0), tx(o.c)));
+    }
+    if(nx) {
+        if(!al_num2(x[0])) return sci_fail("Tangent goes through", "Numbers only");
+        bool on = o.up ? al_zero(c_sub(o.up, x[0][0])) : al_zero(c_sub(c_add(c_mul(o.m, x[0][0]), o.c), x[0][1]));
+        if(!o.up) sci_line("x=%s: y=%s, %s", tx(x[0][0]), tx(cas_expand(c_add(c_mul(o.m, x[0][0]), o.c))), on ? "so it does" : "so it does not");
+        snprintf(t, sizeof t, "Through %s", sci_flat(al_pt(x[0][0], x[0][1])));
+        sci_ans_text(t, on ? "yes" : "no");
+    }
+    return true;
+}
+
+/* a quadratic from its equation, or from what its sketch shows */
+static cx qg_y;                             /* for the graph */
+static double qg_x[2];
+static sci_field_t const quad_f[] = {
+    F_ALG('E', "y=", "(x\4""2\2-6x+4, or the sketch)"), F_ALG('R', "It crosses the x-axis at", "(from a sketch: -2, 8)"),
+    F_ALG('C', "It crosses the y-axis at", "(from a sketch)"), F_ALG('T', "Turning point", "(from a sketch: (3,-4))"),
+    F_ALG('S', "Solve with the graph", "(an equation to solve)"),
+};
+static bool quad_calc(void)
+{
+    if(!al_start()) return false;
+    cx y = al_in('E', "y="), rt[9], tp[1][2], ci, c[5], x = c_sym(AL_X);
+    int nr = al_bad ? 0 : al_list('R', "It crosses the x-axis at", rt, NULL, 9), nt = al_bad ? -1 : al_points('T', "Turning point", tp, 1);
+    if(al_bad || nt < 0) return false;
+    if((ci = al_in('C', "It crosses the y-axis at")) == 0 && al_bad) return false;
+    al_main = AL_X;
+    qg_y = 0;
+    if(y) {
+        if(c_type(y) == C_REL) { if(!al_eqn(y, "y=") || c_type(c_arg(y, 0)) != C_SYM || c_kind(c_arg(y, 0)) != AL_Y) return sci_fail("y=", "Only what comes after y="); y = c_arg(y, 1); }
+        if(nr || nt || ci) return sci_fail("Too much typed", "The equation, or what the sketch shows");
+        y = cas_expand(y);
+        sci_line("y=%s", al_sh(sci_alg('E')));
+    }
+    else if(nr) {
+        if(nr > 2) return sci_fail("It crosses the x-axis at", "One or two numbers");
+        cx r2 = nr > 1 ? rt[1] : rt[0], h = c_div(c_add(rt[0], r2), c_int(2));
+        if(cas_has_letter(h)) return sci_fail("It crosses the x-axis at", "Numbers only");
+        if(nt) return sci_fail("Too much typed", "The turning point comes from the others");
+        if(nr > 1) sci_ans_text("Roots", sci_flat(al_say("x=%s and x=%s", tx(rt[0]), tx(r2)))); else al_ans("Root", rt[0]);
+        sci_line("The roots are where the graph crosses the x-axis");
+        sci_line("The turning point is halfway between: x=\1%s+%s\2""2\2=%s", tx(rt[0]), al_br(tx(r2)), tx(h));
+        if(!ci) { al_ans("Turning point, x", h); return true; }
+        cx k = c_mul(rt[0], r2);
+        if(cas_has_letter(ci)) return sci_fail("It crosses the y-axis at", "A number");
+        if(c_is(k, 0)) return sci_fail("It crosses the y-axis at", "It goes through (0, 0): this gives nothing more");
+        cx a = c_div(ci, k), f = c_mul(c_sub(x, rt[0]), c_sub(x, r2));
+        if(c_is(a, 0)) return sci_fail("It crosses the y-axis at", "Not 0 with these roots");
+        sci_line("y=a%s%s, and x=0 gives a" S_X "%s=%s, so a=%s", al_br(tx(c_sub(x, rt[0]))), al_br(tx(c_sub(x, r2))), al_br(tx(k)), tx(ci), tx(a));
+        y = cas_expand(c_mul(a, f));
+        al_text("Equation", al_say("y=%s", tx(y)));
+    }
+    else if(nt) {
+        if(!al_num2(tp[0]) || (ci && cas_has_letter(ci))) return sci_fail("Turning point", "Numbers only");
+        cx s = c_powi(c_sub(x, tp[0][0]), 2), a = c_int(1);
+        if(ci) {
+            if(c_is(tp[0][0], 0)) return sci_fail("It crosses the y-axis at", "That is the turning point itself");
+            a = c_div(c_sub(ci, tp[0][1]), c_powi(tp[0][0], 2));
+            if(c_is(a, 0)) return sci_fail("Check the values", "The turning point is not the only one at that height");
+            sci_line("y=a(%s)\4""2\2%s%s, and x=0 gives %s, so a=%s", txd(c_sub(x, tp[0][0])), al_val(tp[0][1]) < 0 ? "" : "+", tx(tp[0][1]), tx(ci), tx(a));
+        }
+        else sci_check("For y=x\4""2\2+bx+c. If it starts with another number, type the y-axis crossing too");
+        y = cas_expand(c_add(c_mul(a, s), tp[0][1]));
+        al_text("Equation", al_say("y=%s", tx(y)));
+    }
+    else return sci_fail("Not enough values", "The equation, or what the sketch shows");
+    int d = cas_poly(y, AL_X, c, 4);
+    for(int i = 0; i <= d; i++) if(cas_has_letter(c[i])) d = -1;
+    if(d < 1 || cas_error) return sci_fail("y=", "Powers of x and numbers only");
+    cx eq = al_in('S', "Solve with the graph");
+    if(al_bad) return false;
+    qg_y = y; qg_x[0] = -6; qg_x[1] = 6;
+    if(eq) {                                /* y=f is drawn, g=0 is wanted: the line y=f-k g */
+        if(!al_eqn(eq, "Solve with the graph")) return false;
+        cx g = cas_expand(c_sub(c_arg(eq, 0), c_arg(eq, 1))), z[5];
+        int m = cas_poly(g, AL_X, z, 4);
+        for(int i = 0; i <= m; i++) if(cas_has_letter(z[i])) m = -1;
+        if(m != d || d < 2) return sci_fail("Solve with the graph", "Its highest power must be the graph's");
+        cx k = c_div(c[d], z[d]), r = cas_expand(c_sub(y, c_mul(k, g))), w1[2];
+        if(cas_poly(r, AL_X, w1, 1) < 0) return sci_fail("Solve with the graph", "No straight line does this");
+        sci_line("%s", al_sh(sci_alg('S')));
+        sci_line("Make one side the graph's %s:", tx(y));
+        sci_line("%s=%s", tx(y), txd(r));
+        char t[80];
+        snprintf(t, sizeof t, "y=%s", sci_flat(txd(r)));
+        sci_ans_text("Line to draw", t);
+        sci_line("Read x where the line crosses the curve");
+        if(d == 2) { cx q[3]; cas_poly(g, AL_X, q, 2); sci_line("To check:"); al_nr = 0; if(al_quad(q, AL_X, HOW_AUTO)) for(int i = 0; i < al_nr; i++) { al_name(t, sizeof t, AL_X, i, al_nr); al_ans(t, al_r[i]); } else sci_ans_text("Solutions", "none, they do not meet"); }
+        return true;
+    }
+    if(d != 2) return sci_fail(d == 1 ? "That is a straight line" : "Not a quadratic", d == 1 ? "Use Straight Line" : "Only x\xe5\xc2, x and numbers");
+    cx h = c_div(c[1], c_mul(c_int(2), c[2])), k = cas_expand(c_sub(c[0], c_mul(c[2], c_powi(h, 2))));
+    bool up = al_val(c[2]) > 0;
+    char const *tk = tx(k);
+    if(!c_is(h, 0)) {
+        cx hh = c_powi(h, 2);
+        if(c_is(c[2], 1)) sci_line("Half of %s is %s: (%s)\4""2\2-%s\4""2\2%s%s", tx(c[1]), tx(h), txd(c_add(x, h)), al_br(tx(al_val(h) < 0 ? c_neg(h) : h)), al_val(c[0]) < 0 ? "" : "+", tx(c[0]));
+        else {
+            cx in = c_add(c_powi(x, 2), c_mul(c_div(c[1], c[2]), x));
+            sci_line("=%s(%s)%s%s", c_is(c[2], -1) ? "-" : tx(c[2]), tx(in), al_val(c[0]) < 0 ? "" : "+", tx(c[0]));
+            sci_line("=%s((%s)\4""2\2-%s)%s%s", c_is(c[2], -1) ? "-" : tx(c[2]), txd(c_add(x, h)), tx(hh), al_val(c[0]) < 0 ? "" : "+", tx(c[0]));
+        }
+    }
+    char sq[120];
+    snprintf(sq, sizeof sq, c_is(h, 0) ? "%s%s\4""2\2%s%s" : "%s(%s)\4""2\2%s%s", c_is(c[2], 1) ? "" : c_is(c[2], -1) ? "-" : tx(c[2]), txd(c_add(x, h)), c_is(k, 0) || *tk == '-' ? "" : "+", c_is(k, 0) ? "" : tk);
+    if(!c_is(h, 0)) sci_line("y=%s", sq);
+    sci_line("The square is 0 when x=%s: the turning point", tx(c_neg(h)));
+    al_text("Turning point", al_pt(c_neg(h), k));
+    sci_ans_text("It is a", up ? "minimum" : "maximum");
+    al_text("Completed square", sq);
+    al_ans("Crosses the y-axis at", c[0]);
+    if(!nr) {
+        sci_line("Roots, y=0: %s=0", tx(y));
+        al_nr = 0;
+        if(!al_quad(c, AL_X, HOW_AUTO)) sci_ans_text("Roots", "none: it misses the x-axis");
+        else for(int i = 0; i < al_nr; i++) al_ans(al_nr == 1 ? "Root" : i ? "2nd root" : "1st root", al_r[i]);
+    }
+    sci_ans_text("Line of symmetry", sci_flat(al_say("x=%s", tx(c_neg(h)))));
+    double x0 = -al_val(h), w1 = 3, D = al_val(c[1]) * al_val(c[1]) - 4 * al_val(c[2]) * al_val(c[0]);
+    if(D > 0) w1 = fmax(1, sqrt(D) / fabs(al_val(c[2])) / 2 * 1.5);
+    w1 = fmax(w1, fabs(x0) * 1.2);
+    qg_x[0] = x0 - w1; qg_x[1] = x0 + w1;
+    return true;
+}
+static void quad_graph(void)
+{
+    double a = qg_x[0], b = qg_x[1], lo = 0, hi = 0, py = 0;
+    if(!qg_y) return;
+    for(int i = 0; i <= 60; i++) { double y = al_at(qg_y, AL_X, a + (b - a) * i / 60); lo = fmin(lo, y); hi = fmax(hi, y); }
+    double m = (hi - lo) * 0.06;
+    sci_axes(a, b, lo - m, hi + m, NULL, NULL);
+    if(a < 0 && b > 0) { sci_plot(0, lo - m, 0, hi + m, 0); }
+    sci_plot(a, 0, b, 0, 0);
+    for(int i = 0; i <= 90; i++) { double x = a + (b - a) * i / 90, y = al_at(qg_y, AL_X, x); if(i) for(int k = 0; k < 2; k++) sci_plot(x - (b - a) / 90, py, x, y, 0x001f); py = y; }
+    cx c[3];
+    if(cas_poly(qg_y, AL_X, c, 2) != 2) return;
+    double A = al_val(c[2]), B = al_val(c[1]), C = al_val(c[0]), h = -B / 2 / A, D = B * B - 4 * A * C, up = (hi - lo) * 0.05;
+    char t[40];
+    snprintf(t, sizeof t, "(%s, %s)", sci_n(h, -5), sci_n(al_at(qg_y, AL_X, h), -5));
+    sci_dot(h, al_at(qg_y, AL_X, h), 0); sci_note_at(h + (b - a) * 0.02, al_at(qg_y, AL_X, h) + (A > 0 ? -0.2 * up : 2 * up), t);
+    if(D > 0) for(int s = -1; s < 2; s += 2) { double r = h + s * sqrt(D) / 2 / fabs(A); sci_dot(r, 0, 0); sci_note_at(r + (b - a) * 0.015, 2 * up, sci_n(r, -4)); }
+    if(a < 0 && b > 0) sci_dot(0, C, 0);
+}
+
+//--- Moving a graph -------------------------------------------------------------------------------------------------------------
+
+static void mv_say(cx a, cx b)              /* a to the right, b up, in words and as a vector */
+{
+    char t[100] = "";
+    if(!c_is(a, 0)) snprintf(t, sizeof t, "%s %s", sci_flat(tx(al_val(a) < 0 ? c_neg(a) : a)), al_val(a) < 0 ? "left" : "right");
+    if(!c_is(b, 0)) { int k = (int)strlen(t); snprintf(t + k, sizeof t - k, "%s%s %s", k ? ", " : "", sci_flat(tx(al_val(b) < 0 ? c_neg(b) : b)), al_val(b) < 0 ? "down" : "up"); }
+    sci_ans_text("Translation", t);
+    sci_ans_text("Vector, top (x)", sci_flat(tx(a)));
+    sci_ans_text("Vector, bottom (y)", sci_flat(tx(b)));
+}
+static sci_field_t const mov_f[] = {
+    F_ALG('F', "New graph is y=", "(f(-x)+2)"), F_ALG('P', "Point on y=f(x)", "((2,5), empty: none)"), F_ALG('M', "It moves to", "(only if the question says)"),
+    F_ALG('G', "Or: y= before", "(x\4""2\2)"), F_ALG('N', "Or: y= after", "((x+3)\4""2\2)"),
+};
+/* new(x) = s f(t x + a) + b, done in order */
+static void mv_do(int s, int t, cx a, cx b, bool both)
+{
+    bool tr = !c_is(a, 0) || !c_is(b, 0);
+    if(!c_is(a, 0)) sci_line("x%s%s in place of x: %s to the %s", al_val(a) < 0 ? "" : "+", tx(a), tx(al_val(a) < 0 ? c_neg(a) : a), al_val(a) < 0 ? "right" : "left");
+    if(t < 0) sci_line("-x in place of x: reflection in the y-axis");
+    if(s < 0) sci_line("- in front of f: reflection in the x-axis");
+    if(!c_is(b, 0)) sci_line("%s%s after it: %s %s", al_val(b) < 0 ? "" : "+", tx(b), tx(al_val(b) < 0 ? c_neg(b) : b), al_val(b) < 0 ? "down" : "up");
+    if(t < 0) sci_ans_text("Reflection in the", "y-axis");
+    if(s < 0) sci_ans_text("Reflection in the", "x-axis");
+    if(tr) {
+        if((s < 0 || t < 0) && (!c_is(a, 0) && both)) sci_check("Move across first, then reflect, then move up or down");
+        else if(s < 0 || t < 0) sci_check("Reflect first, then translate");
+        mv_say(c_neg(a), b);
+    }
+    if(!tr && s > 0 && t > 0) sci_ans_text("Change", "none, the same graph");
+}
+static bool move_calc(void)
+{
+    if(!al_start()) return false;
+    char const *cd = sci_alg('F');
+    cx p[4][2], m[1][2], g = al_in('G', "Or: y= before"), nw = al_in('N', "Or: y= after"), x = c_sym(AL_X);
+    int np = al_points('P', "Point on y=f(x)", p, 4), nm = np < 0 ? -1 : al_points('M', "It moves to", m, 1);
+    if(al_bad || nm < 0) return false;
+    al_main = AL_X;
+    if(nm) {                                /* a translation from one point: the new equation */
+        if(np != 1 || !al_num2(p[0]) || !al_num2(m[0])) return sci_fail("Point on y=f(x)", "One point, and where it moves to");
+        if(*cd || nw) return sci_fail("Too much typed", "Two points say how it moves");
+        cx a = cas_expand(c_sub(m[0][0], p[0][0])), b = cas_expand(c_sub(m[0][1], p[0][1])), in = c_sub(x, a);
+        if(c_is(a, 0) && c_is(b, 0)) return sci_fail("It moves to", "The same point");
+        sci_line("From %s to %s: a translation", al_pt(p[0][0], p[0][1]), al_pt(m[0][0], m[0][1]));
+        sci_line("x: %s-%s=%s, y: %s-%s=%s", tx(m[0][0]), al_br(tx(p[0][0])), tx(a), tx(m[0][1]), al_br(tx(p[0][1])), tx(b));
+        mv_say(a, b);
+        char t[80];
+        snprintf(t, sizeof t, "f(%s)%s%s", sci_flat(txd(in)), c_is(b, 0) || al_val(b) < 0 ? "" : "+", c_is(b, 0) ? "" : sci_flat(tx(b)));
+        sci_line("%s to the %s: %s in place of x", tx(al_val(a) < 0 ? c_neg(a) : a), al_val(a) < 0 ? "left" : "right", txd(in));
+        sci_ans_text("New graph, y", t);
+        if(g) { cx r = c_add(cas_subst(g, AL_X, in), b); sci_line("y=%s", al_put(sci_alg('G'), 'x', al_br(txd(in)))); al_text("New equation, y", tx(cas_expand(r))); }
+        else sci_check("f is the graph before: for tan x write tan, for sin x sin");
+        return true;
+    }
+    if(!*cd) {
+        if(!g || !nw) return sci_fail("Not enough values", "The new graph, or y= before and after");
+        for(int i = 0; i < 2; i++) { cx z = i ? nw : g; if(c_type(z) == C_REL) return sci_fail(i ? "Or: y= after" : "Or: y= before", "Only what comes after y="); }
+        cx c[7], z[7];
+        cx G = cas_expand(g), N = cas_expand(nw);
+        int d = cas_poly(G, AL_X, c, 6), e = cas_poly(N, AL_X, z, 6);
+        for(int i = 0; i <= d; i++) if(cas_has_letter(c[i])) d = -1;
+        for(int i = 0; i <= e; i++) if(cas_has_letter(z[i])) e = -1;
+        if(d < 1 || e < 1) return sci_fail("Can't compare these", "Only powers of x and numbers");
+        sci_line("Before: y=%s", al_sh(sci_alg('G')));
+        sci_line("After: y=%s", al_sh(sci_alg('N')));
+        if(al_zero(c_sub(G, N))) { mv_do(1, 1, c_int(0), c_int(0), false); return true; }
+        /* a reflection alone comes before a translation, that before both */
+        for(int k = 0; k < 6; k++) {
+            int s = k == 0 || k == 3 ? -1 : 1, t = k == 1 || k == 4 ? -1 : 1;
+            cx f = cas_expand(c_mul(c_int(s), cas_subst(G, AL_X, c_mul(c_int(t), x)))), a = c_int(0), b = c_int(0), q[7];
+            if(k == 5) break;
+            if(k >= 2) {
+                if(cas_poly(f, AL_X, q, 6) != e || c_cmp(q[e], z[e])) continue;
+                if(d > 1) a = c_div(c_sub(z[e - 1], q[e - 1]), c_mul(c_int(e), q[e]));      /* f(x+a) */
+                f = cas_expand(cas_subst(f, AL_X, c_add(x, a)));
+                b = cas_expand(c_sub(cas_subst(N, AL_X, c_int(0)), cas_subst(f, AL_X, c_int(0))));
+                f = cas_expand(c_add(f, b));
+            }
+            if(!al_zero(c_sub(f, N))) continue;
+            if(t < 0) a = c_neg(a);
+            if(d == 1 && !c_is(b, 0)) sci_check("A line can move in many ways: this is one");
+            mv_do(s, t, a, b, true);
+            return true;
+        }
+        return sci_fail("Not a move or a reflection", "GCSE graphs only slide or reflect");
+    }
+    /* s f(t x + a) + b, as typed */
+    char const *t[10];
+    int sg[10], n = al_split(cd, t, sg, 10), s = 0, dir = 1;
+    cx b = c_int(0), a = c_int(0), c[2];
+    for(int i = 0; i < n; i++) {
+        char const *u = t[i];
+        if(isalpha((unsigned char)*u) && u[1] == '(' && u[strlen(u) - 1] == ')') {
+            char in[100];
+            if(s) return sci_fail("New graph is y=", "f only once: f(-x)+2");
+            snprintf(in, sizeof in, "%s", u + 2);
+            in[strlen(in) - 1] = 0;
+            cx v = al_parse(in);
+            if(!v || cas_poly(cas_expand(v), AL_X, c, 1) != 1 || cas_has_letter(c[0])) return sci_fail("New graph is y=", "Type it as f(x+3) or f(-x)+2");
+            if(!c_is(c[1], 1) && !c_is(c[1], -1)) return sci_fail("A stretch", "Not in GCSE: only moves and reflections");
+            s = sg[i]; dir = c_is(c[1], 1) ? 1 : -1; a = c[0];
+        }
+        else if(strchr(u, '(')) return sci_fail("New graph is y=", "f(x+3), -f(x), f(-x)+2: no number before f");
+        else { cx v = al_parse(u); if(!v || cas_has_letter(v)) return sci_fail("New graph is y=", "Type it as f(x+3) or f(-x)+2"); b = sg[i] < 0 ? c_sub(b, v) : c_add(b, v); }
+    }
+    if(!s) return sci_fail("New graph is y=", "Type it as f(x+3) or f(-x)+2");
+    if(nw) return sci_fail("Too much typed", "The new graph with f, or y= before and after");
+    b = cas_expand(b);
+    sci_line("y=%s", al_sh(cd));
+    mv_do(s, dir, a, b, true);
+    for(int i = 0; i < np; i++) {
+        if(!al_num2(p[i])) return sci_fail("Point on y=f(x)", "Numbers only");
+        cx X = cas_expand(c_mul(c_int(dir), c_sub(p[i][0], a))), Y = cas_expand(c_add(c_mul(c_int(s), p[i][1]), b));
+        char nm[60];
+        sci_line("%s goes to %s", al_pt(p[i][0], p[i][1]), al_pt(X, Y));
+        snprintf(nm, sizeof nm, "%s goes to", sci_flat(al_pt(p[i][0], p[i][1])));
+        al_text(nm, al_pt(X, Y));
+    }
+    if(g) {
+        if(c_type(g) == C_REL) return sci_fail("Or: y= before", "Only what comes after y=");
+        cx in = c_add(c_mul(c_int(dir), x), a), r = c_add(c_mul(c_int(s), cas_subst(g, AL_X, in)), b);
+        char const *u = al_put(sci_alg('G'), 'x', al_br(txd(in)));
+        sci_line(s < 0 ? "y=-(%s)%s%s" : "y=%s%s%s", u, c_is(b, 0) || al_val(b) < 0 ? "" : "+", c_is(b, 0) ? "" : tx(b));
+        cx z = cas_expand(r);
+        al_text("New equation, y", tx(cas_error || !z ? r : z));
+    }
+    return true;
+}
+
+//--- A drawn curve ----------------------------------------------------------------------------------------------------------------
+
+static sci_field_t const cur_f[] = {
+    { 'K', "The graph is", .opts = "Distance and time|Speed and time|Another graph" },
+    { 'M', "Work out", .opts = "Gradient at a point|Average rate of change|Area under it" },
+    { 'A', "1st point", NULL, NULL, SF_ALG | SF_EXACT, .ph = "((1,4))", .when = 'M', .on = 3 }, { 'B', "2nd point", NULL, NULL, SF_ALG | SF_EXACT, .ph = "((5,12))", .when = 'M', .on = 3 },
+    { 'S', "Width of each strip", NULL, NULL, SF_ALG | SF_EXACT, .ph = "(in x)", .when = 'M', .on = 4 }, { 'H', "Heights at the strips", NULL, NULL, SF_ALG | SF_EXACT, .ph = "(0, 5, 8, 9)", .when = 'M', .on = 4 },
+    { 'C', "The curve bends", .opts = "(not asked)|Over, like a hill|Up, like a cup", .when = 'M', .on = 4 },
+};
+static bool curve_calc(void)
+{
+    if(!al_start()) return false;
+    int k = sci_opt('K'), how = sci_opt('M');
+    if(how == 2) {
+        cx h[9], w1 = al_in('S', "Width of each strip");
+        int n = al_bad ? 0 : al_list('H', "Heights at the strips", h, NULL, 9);
+        if(al_bad) return false;
+        if(!w1 || !(al_val(w1) > 0)) return sci_fail("Width of each strip", "A number more than 0");
+        if(n < 2) return sci_fail("Heights at the strips", "Read y at each strip's edge, with commas");
+        cx sum = c_int(0);
+        for(int i = 0; i < n; i++) if(cas_has_letter(h[i]) || al_val(h[i]) < 0) return sci_fail("Heights at the strips", "Numbers, 0 or more");
+        for(int i = 1; i < n; i++) {
+            cx a = cas_simplify(c_div(c_mul(c_add(h[i - 1], h[i]), w1), c_int(2)));
+            sum = c_add(sum, a);
+            if(c_is(h[i - 1], 0) || c_is(h[i], 0)) sci_line("Strip %d, triangle: \1""1\2""2\2" S_X "%s" S_X "%s=%s", i, tx(w1), tx(c_is(h[i], 0) ? h[i - 1] : h[i]), sci_n(al_val(a), -8));
+            else sci_line("Strip %d, trapezium: \1""1\2""2\2(%s+%s)" S_X "%s=%s", i, tx(h[i - 1]), tx(h[i]), tx(w1), sci_n(al_val(a), -8));
+        }
+        sci_line("Total=%s", sci_n(al_val(sum), -8));
+        sci_ans("Area, estimate", al_val(sum), "", SCI_PLAIN);
+        sci_ans_text("It represents", k == 0 ? "nothing on this graph" : k == 1 ? "distance travelled" : "unit of y \xa9 unit of x");
+        if(k == 0) sci_check("Distance is the area under a speed and time graph");
+        int c = sci_opt('C');
+        if(c == 1) { sci_line("The strips' tops are under the curve"); sci_ans_text("It is an", "underestimate"); }
+        if(c == 2) { sci_line("The strips' tops are above the curve"); sci_ans_text("It is an", "overestimate"); }
+        return true;
+    }
+    cx a[1][2], b[1][2];
+    int na = al_points('A', "1st point", a, 1), nb = na < 0 ? -1 : al_points('B', "2nd point", b, 1);
+    if(nb < 0) return false;
+    if(!na || !nb) return sci_fail("Not enough values", how ? "The curve's points at both ends" : "Draw the tangent, read two points on it");
+    if(!al_num2(a[0]) || !al_num2(b[0])) return sci_fail("Points", "Numbers only");
+    cx dx = cas_expand(c_sub(b[0][0], a[0][0])), dy = cas_expand(c_sub(b[0][1], a[0][1]));
+    if(c_is(dx, 0)) return sci_fail("Points", "They need different x values");
+    double m = al_val(dy) / al_val(dx);
+    sci_line(how ? "Join the two points on the curve" : "Draw a tangent at the point: a ruler that just touches the curve");
+    if(!how) sci_line("Two points on the tangent, far apart: %s, %s", al_pt(a[0][0], a[0][1]), al_pt(b[0][0], b[0][1]));
+    sci_line("Gradient=\1%s-%s\2%s-%s\2=\1%s\2%s\2", tx(b[0][1]), al_br(tx(a[0][1])), tx(b[0][0]), al_br(tx(a[0][0])), tx(dy), tx(dx));
+    sci_line("=%s", sci_n(m, -5));
+    sci_ans(how ? "Average rate of change" : "Gradient, estimate", m, "", 0);
+    sci_ans_text("It represents", k == 0 ? (how ? "average speed" : "speed at that time") : k == 1 ? (how ? "average acceleration" : "acceleration at that time") : "change in y for each 1 of x");
+    if(k == 0 && m < 0) sci_check("Negative: moving back, at a speed of %s", sci_n(-m, -5));
+    if(k == 1 && m < 0) sci_check("Negative: slowing down");
+    if(!how) sci_check("Your tangent gives a value near this: mark schemes accept a range");
+    return true;
+}
+
+/* equations with letters, found from points on their graphs, one after the other */
+static sci_field_t const pts_f[] = {
+    F_ALG('E', "Equation", "(y=k\4x\2)"), F_ALG('P', "Points on it", "((3,27),(2,p))"),
+    F_ALG('F', "2nd equation", "(empty: none)"), F_ALG('Q', "Points on it ", "((2,p),(1,r))"), { 'S', "The letters are", .opts = "Any number|Positive" }, F_ALG('W', "Then work out", "(empty: nothing)"),
+};
+static bool points_calc(void)
+{
+    if(!al_start() || !al_need('E', "Type the equation") || !al_need('P', "Type a point on it")) return false;
+    cx e[2] = { al_in('E', "Equation"), 0 }, p[8][2], known[6];
+    int of[8], n, ks[6], nk = 0;
+    if(!e[0] || !al_eqn(e[0], "The equation")) return false;
+    e[1] = al_in('F', "2nd equation");
+    if(al_bad || (e[1] && !al_eqn(e[1], "2nd equation"))) return false;
+    if((n = al_points('P', "Points on it", p, 4)) < 0) return false;
+    int xs[2] = { AL_X, AL_X }, ys[2] = { AL_Y, AL_Y };
+    for(int i = 0; i < 2 && e[i]; i++) {
+        int l[6], m = al_lets(e[i], l), u = -1, only = 0;
+        cx L = c_arg(e[i], 0);
+        if(al_has_sym(e[i], AL_X) || al_has_sym(e[i], AL_Y)) continue;
+        for(int j = 0; j < m; j++) if(l[j] != 'K' - 'A' && (c_type(L) != C_SYM || l[j] != c_kind(L))) { u = l[j]; only++; }
+        if(c_type(L) != C_SYM || only != 1) return sci_fail("Equation", "Which letter goes across? Use x and y");
+        ys[i] = c_kind(L); xs[i] = u;
+        sci_check("Points are (%c, %c)", al_ch(u), al_ch(ys[i]));
+    }
+    int n2 = al_points('Q', "Points on it ", p + n, 4);
+    if(n2 < 0) return false;
+    if(n2 && !e[1]) return sci_fail("2nd equation", "Its points need it");
+    for(int i = 0; i < n + n2; i++) of[i] = i >= n;
+    n += n2;
+    bool used[8] = { false };
+    int left = n;
+    for(bool go = true; go && left; ) {
+        go = false;
+        for(int i = 0; i < n; i++) {
+            if(used[i]) continue;
+            cx z = e[of[i]], X = p[i][0], Y = p[i][1];
+            char const *cd = sci_alg(of[i] ? 'F' : 'E');
+            for(int j = 0; j < nk; j++) { X = cas_subst(X, ks[j], known[j]); Y = cas_subst(Y, ks[j], known[j]); }
+            char const *w1 = al_sh(cd);
+            for(int j = 0; j < nk; j++) if(!c_free_of(z, ks[j])) { w1 = al_put(w1, al_ch(ks[j]), al_br(tx(known[j]))); }
+            /* y first: x may be put where a letter y stands */
+            w1 = al_put(w1, al_ch(ys[of[i]]), al_br(tx(Y))); w1 = al_put(w1, al_ch(xs[of[i]]), al_br(tx(X)));
+            cx L = c_arg(z, 0), R = c_arg(z, 1);
+            for(int j = 0; j < nk; j++) { L = cas_subst(L, ks[j], known[j]); R = cas_subst(R, ks[j], known[j]); }
+            L = cas_subst(cas_subst(L, ys[of[i]], Y), xs[of[i]], X); R = cas_subst(cas_subst(R, ys[of[i]], Y), xs[of[i]], X);
+            int l[6], nl = al_lets(c_rel(R_EQ, L, R), l);
+            if(nl > 1) continue;
+            sci_line("%s: %s", al_pt(X, Y), w1);
+            used[i] = go = true; left--;
+            if(!nl) {
+                double a = al_val(L), b = al_val(R);
+                bool on = isfinite(a) && isfinite(b) && fabs(a - b) <= 1e-9 * (1 + fabs(a));
+                sci_line("%s=%s: %s", sci_n(a, -7), sci_n(b, -7), on ? "true, the point fits" : "not true, the point does not fit");
+                char t[60];
+                snprintf(t, sizeof t, "Is %s on it", sci_flat(al_pt(p[i][0], p[i][1])));
+                sci_ans_text(t, on ? "yes" : "no");
+                continue;
+            }
+            int k = al_solve(cas_simplify(L), cas_simplify(R), l[0], HOW_AUTO);
+            if(k < 0) return false;
+            if(k == 2) continue;
+            if(!k) return sci_fail("No value fits", "Check the equation and the points");
+            for(int j = 0; sci_opt('S') && j < al_nr; ) if(al_val(al_r[j]) <= 0) { for(int y = j; y + 1 < al_nr; y++) al_r[y] = al_r[y + 1]; al_nr--; } else j++;
+            if(!al_nr) return sci_fail("No positive value", "Check the points, or choose any number");
+            if(al_nr > 1) {
+                if(left) return sci_fail("Two values fit", "Choose Positive if the question says so");
+                al_roots(l[0], false);
+                return true;
+            }
+            char t[2] = { al_ch(l[0]), 0 };
+            if(c_type(L) == C_SYM && c_type(R) != C_NUM) sci_line("%s=%s", t, tx(al_r[0]));
+            al_ans(t, al_r[0]);
+            if(nk < 6) { ks[nk] = l[0]; known[nk++] = al_r[0]; }
+        }
+        if(go || !left) continue;
+        /* two of them with the same two letters, both lines: together */
+        for(int i = 0; i < n && !go; i++) for(int j = i + 1; j < n && !go; j++) {
+            if(used[i] || used[j]) continue;
+            cx q[2], v1, v2;
+            int l[2][6], m[2];
+            char ty[2][120];
+            for(int o = 0; o < 2; o++) {
+                int at = o ? j : i;
+                cx L = c_arg(e[of[at]], 0), R = c_arg(e[of[at]], 1), X = p[at][0], Y = p[at][1];
+                for(int y = 0; y < nk; y++) { L = cas_subst(L, ks[y], known[y]); R = cas_subst(R, ks[y], known[y]); X = cas_subst(X, ks[y], known[y]); Y = cas_subst(Y, ks[y], known[y]); }
+                L = cas_simplify(cas_subst(cas_subst(L, ys[of[at]], Y), xs[of[at]], X)); R = cas_simplify(cas_subst(cas_subst(R, ys[of[at]], Y), xs[of[at]], X));
+                q[o] = c_rel(R_EQ, L, R);
+                m[o] = al_lets(q[o], l[o]);
+                snprintf(ty[o], sizeof ty[0], "%s=%s", tx(L), tx(R));
+            }
+            if(m[0] != 2 || m[1] != 2 || l[0][0] != l[1][0] || l[0][1] != l[1][1]) continue;
+            if(al_deg2(q[0], l[0][0], l[0][1]) != 1 || al_deg2(q[1], l[0][0], l[0][1]) != 1) {
+                int a = l[0][0], b = l[0][1];
+                cx c[2], P = c_sub(c_arg(q[0], 1), c_arg(q[0], 0));
+                if(cas_poly(P, a, c, 1) != 1 || c_is(c[1], 0)) continue;
+                cx ex = cas_simplify(c_neg(c_div(c[0], c[1])));
+                sci_line("(1) %s: %s", al_pt(p[i][0], p[i][1]), ty[0]);
+                sci_line("(2) %s: %s", al_pt(p[j][0], p[j][1]), ty[1]);
+                sci_line("From (1): %c=%s", al_ch(a), tx(ex));
+                cx L = cas_simplify(cas_subst(c_arg(q[1], 0), a, ex)), R = cas_simplify(cas_subst(c_arg(q[1], 1), a, ex));
+                sci_line("Put it into (2): %s=%s", tx(L), tx(R));
+                int k = al_solve(L, R, b, HOW_AUTO);
+                if(k < 0) return false;
+                if(!k) return sci_fail("No value fits", "Check the equation and the points");
+                for(int y = 0; sci_opt('S') && y < al_nr; ) if(al_val(al_r[y]) <= 0) { for(int z = y; z + 1 < al_nr; z++) al_r[z] = al_r[z + 1]; al_nr--; } else y++;
+                if(!al_nr) return sci_fail("No positive value", "Check the points, or choose any number");
+                if(k != 1 || al_nr > 1) return sci_fail("Two values fit", "Choose Positive if the question says so");
+                v2 = al_r[0]; v1 = cas_simplify(cas_subst(ex, b, v2));
+                sci_line("%c=%s, so %c=%s", al_ch(b), tx(v2), al_ch(a), tx(v1));
+                char t[2] = { al_ch(a), 0 };
+                al_ans(t, v1);
+                t[0] = al_ch(b);
+                al_ans(t, v2);
+                if(nk < 5) { ks[nk] = a; known[nk++] = v1; ks[nk] = b; known[nk++] = v2; }
+                used[i] = used[j] = go = true; left -= 2;
+                continue;
+            }
+            sci_line("(1) %s: %s", al_pt(p[i][0], p[i][1]), ty[0]);
+            sci_line("(2) %s: %s", al_pt(p[j][0], p[j][1]), ty[1]);
+            if(!lin2(q, l[0][0], l[0][1], &v1, &v2, "(1)", "(2)", (char const *[]){ ty[0], ty[1] })) return sci_failed() ? false : sci_fail("Can't solve these", NULL);
+            char t[2] = { al_ch(l[0][0]), 0 };
+            al_ans(t, v1);
+            t[0] = al_ch(l[0][1]);
+            al_ans(t, v2);
+            if(nk < 5) { ks[nk] = l[0][0]; known[nk++] = v1; ks[nk] = l[0][1]; known[nk++] = v2; }
+            used[i] = used[j] = go = true; left -= 2;
+        }
+        if(!go) return sci_fail("Not enough points", "Two letters are still unknown");
+    }
+    cx w1 = al_in('W', "Then work out");
+    if(al_bad) return false;
+    if(w1) {
+        char const *u = al_sh(sci_alg('W'));
+        for(int j = 0; j < nk; j++) { if(!c_free_of(w1, ks[j])) u = al_put(u, al_ch(ks[j]), al_br(tx(known[j]))); w1 = cas_subst(w1, ks[j], known[j]); }
+        if(cas_has_letter(w1)) return sci_fail("Then work out", "It has a letter that was not found");
+        cx z = cas_simplify(w1);
+        sci_line("%s=%s=%s", al_sh(sci_alg('W')), u, tx(z));
+        al_ans("Then", z);
+    }
+    return true;
+}
+
+//--- To read -------------------------------------------------------------------------------------------------------------------------
+
+static char const *const say_p[] = {
+    "#Words", "3 more than x\tx+3", "3 less than x\tx-3", "twice x, double x\t2x", "half of x\t\1x\2""2\2", "x shared between 5\t\1x\2""5\2",
+    "3 less than twice x\t2x-3", "x% of 80\t\1x\2""100\2" S_X "80", "the product\tmultiply them", "the sum\tadd them", "the difference\ttake away",
+    "#Ages and money", "x in 5 years\tx+5", "x, 5 years ago\tx-5", "x tickets, 7 each\t7x", "x pence in pounds\t\1x\2""100\2",
+    "#Time", "x an hour, each minute\t\1x\2""60\2", "x a minute, each hour\t60x",
+    "#Ratio a : b = 3 : 5", "a is x, so b is\t\1""5x\2""3\2", "all of it\t\1""8x\2""3\2", "or say a=3k, b=5k",
+    "#Number kinds", "Whole number\tn", "Even\t2n", "Odd\t2n+1", "Next even\t2n+2", "Next odd\t2n+3", "Multiple of 5\t5n", "Consecutive\tn, n+1, n+2", "Square number\tn\4""2\2", 0 };
+static char const *const gsh_p[] = {
+    "#Shape of y=...", "y=3\tlevel line", "x=3\tupright line", "y=2x+1\tstraight, going up", "y=-2x+1\tstraight, going down",
+    "y=x\4""2\2\tU, a parabola", "y=-x\4""2\2\tupside-down U", "y=x\4""3\2\tup, flat at 0, up again", "y=-x\4""3\2\tdown, flat at 0, down",
+    "y=\1""1\2x\2\ttwo curves, never", "\ttouch the axes", "y=2\4x\2\tclimbs faster and faster,", "\tthrough (0, 1)", "y=0.5\4x\2\tfalls to 0, through (0, 1)",
+    "x\4""2\2+y\4""2\2=25\tcircle, centre (0, 0),", "\tradius 5",
+    "#sin, cos, tan (degrees)", "y=sin x\twave from 0, top at 90", "y=cos x\twave from 1, 0 at 90", "\tboth repeat every 360", "y=tan x\t0 at 0, 180, 360;", "\tnever at 90, 270",
+    "#Proportion", "y=kx\tline through (0, 0)", "y=\1k\2x\2\tfalls, never touches 0", 0 };
+static char const *const mea_p[] = {
+    "#Gradient: y for each 1 of x", "Distance and time\tspeed", "Speed and time\tacceleration", "Cost and number\tcost of one more", "Cost and time\tcost of each hour,", "\tday or minute", "Volume and time\trate of flow",
+    "Steeper\tfaster", "Level\tstopped, or steady", "Going down\tgetting less",
+    "#Where it meets the y-axis", "Cost\tfixed charge: cost at 0", "Volume, distance\tamount at the start",
+    "#Area under the graph", "Speed and time\tdistance",
+    "#A letter in a formula", "D=\1k\2""b\2\tk=D" S_X "b, the total", "\tshared out", "y=kx\tk is y for each 1 of x", "In y=mx+c\tm gradient, c start",
+    "#Reading a graph", "Roots of f(x)=0\tx where it crosses", "\tthe x-axis", "Turning point\tlowest or highest point", "Solve f(x)=3\tx where the height is 3", "Two graphs cross\tboth equations true", "Another curve or line\tother values between", 0 };
+static char const *const nl_p[] = {
+    "#On a number line", "Open circle\tnot included: < or >", "Filled circle\tincluded: \x10 or \x12", "Arrow to the left\tless than", "Arrow to the right\tmore than", "Between two circles\t-4\x10x<1",
+    "#In words", "x>3\tmore than 3, not 3", "x\x12""3\t3 or more, at least 3", "x\x10""3\t3 or less, at most 3", "x<3\tless than 3, not 3",
+    "#Whole numbers (integers)", "-2\x10n<5\t-2, -1, 0, 1, 2, 3, 4", "greatest n\t4, as 5 is not in",
+    "#Regions", "< or >\tdashed line", "\x10 or \x12\tsolid line", "y>...\tabove the line", "y<...\tbelow the line", "x>3\tright of x=3", 0 };
+static char const *const spec_p[] = {
+    "#Know these", "Square\t1, 4, 9, 16, 25, 36", "Cube\t1, 8, 27, 64, 125", "Triangular\t1, 3, 6, 10, 15, 21, 28", "nth triangular\t\1n(n+1)\2""2\2", "Fibonacci\t1, 1, 2, 3, 5, 8, 13", "Prime\t2, 3, 5, 7, 11, 13, 17", "Powers of 2\t1, 2, 4, 8, 16, 32",
+    "#Rules", "Arithmetic (linear)\tadd the same", "nth term\tdn+(1st-d)", "Geometric\tmultiply by the same", "nth term\ta" S_X "r\4n-1\2", "Quadratic\t2nd differences same", "Term-to-term\thow to get the next", "Position-to-term\tnth term, uses n",
+    "#Patterns of shapes", "Count each picture, find", "the nth term, check picture 1", 0 };
+
+
 static sci_form_t const alg_forms[] = {
-    SCI_FORM("Expand Brackets", "expand", exp_f, NULL, .calc = expand_calc, .exact = true),
-    SCI_FORM("Factorise", "factorise", fac_f, NULL, .calc = factor_calc, .exact = true),
-    SCI_FORM("Algebraic Fractions", "simplify", frac_f, NULL, .calc = frac_calc, .exact = true),
-    SCI_FORM("Change the Subject", "subject", subj_f, NULL, .calc = subject_calc, .exact = true),
-    SCI_FORM("Solve an Equation", "solve", eq_f, NULL, .calc = eq_calc),
-    SCI_FORM("Two Equations", "simult", sim_f, NULL, .calc = sim_calc),
-    SCI_FORM("Inequality", "ineq", in_f, NULL, .calc = in_calc, .exact = true, .graph = in_graph),
-    SCI_FORM("Region of Inequalities", "region", reg_f, NULL, .calc = reg_calc, .exact = true, .graph = reg_graph),
-    SCI_FORM("Identity: Find a and b", "identity", id_f, NULL, .calc = id_calc),
+    SCI_FORM("Expand Brackets", "expand and simplify multiply out brackets bracket double triple three product cubic show that", exp_f, NULL, .calc = expand_calc, .exact = true,
+        .note = "Two brackets first, then the answer times the third.|Show that it is: type the printed answer, and the last line says so."),
+    SCI_FORM("Factorise", "factorise factorize fully common factor brackets difference of two squares quadratic letters", fac_f, NULL, .calc = factor_calc, .exact = true,
+        .note = "Fully: take out every common factor first.|a\xe5\xc2-b\xe5\xc2=(a-b)(a+b)."),
+    SCI_FORM("Algebraic Fractions", "algebraic fraction fractions simplify simplest form single fraction write as add subtract divide show that common denominator", frac_f, NULL, .calc = frac_calc, .exact = true,
+        .note = "Factorise the top and the bottom, then cancel.|To add: the same denominator first."),
+    SCI_FORM("Change the Subject", "make the subject of the formula rearrange change formula in terms of", subj_f, NULL, .calc = subject_calc, .exact = true,
+        .note = "When the letter comes twice: get both on one side, then take it out as a factor."),
+    SCI_FORM("Solve an Equation", "solve equation quadratic factorising factorise formula completing the square decimal places x= unknown both sides fraction", eq_f, NULL, .calc = eq_calc,
+        .note = "Accuracy sets decimal places: Give your answers to 2 decimal places.|Positive drops an answer that can't be a length."),
+    SCI_FORM("Two Equations", "simultaneous equations two equations linear quadratic circle line intersect meet cross elimination substitution solve algebraically", sim_f, NULL, .calc = sim_calc,
+        .note = "Letters other than x and y are fine.|Both true at x: when the question says two graphs meet at x=5."),
+    SCI_FORM("Inequality", "inequality inequalities number line integer integers whole numbers satisfy satisfies greatest least set of values both solve show", in_f, NULL, .calc = in_calc, .exact = true, .graph = in_graph,
+        .note = "TOOLS in a row has < \x10 > \x12.|TOOLS > Graph draws the number line.|\xa9 or \xb9 by a negative number turns the sign round."),
+    SCI_FORM("Region of Inequalities", "region shade shaded inequalities inequality graph satisfy satisfies label r lines grid dashed solid", reg_f, NULL, .calc = reg_calc, .exact = true, .graph = reg_graph,
+        .note = "R is where every inequality is true.|< and > dashed, \x10 and \x12 solid."),
+    SCI_FORM("Identity: Find a and b", "identity equivalent find a and b values of constants integers written in the form always true equal", id_f, NULL, .calc = id_calc,
+        .note = "Multiply both sides out. The numbers in front of x\xe5\xc2, x and on their own must match."),
+};
+static sci_form_t const word_forms[] = {
+    SCI_FORM("Shapes with x", "area perimeter rectangle triangle square trapezium cuboid volume l-shape sides lengths centimetres expression in terms of x show that form equation find x work out greater than pythagoras right-angled",
+        shp_f, NULL, .calc = shape_calc, .note = "An L-shape is two rectangles that add up to the area.|A shape cut out: 1st is more by the area left.|A length can't be negative: that x is dropped."),
+    SCI_FORM("Total with x", "counters sweets ages age years old money cost total altogether in total each twice as many more than less than mean form equation ratio 1:n 1:p work out value p number has",
+        tot_f, NULL, .calc = total_calc, .note = "Call one of them x and write the others with x: see Words to Algebra.|No value: the total with x."),
+    SCI_FORM("Algebraic Proof", "prove proof algebraically consecutive integers even odd multiple square number always difference sum product triangular numbers whole number counterexample show",
+        prf_f, NULL, .calc = prove_calc, .exact = true, .note = "a is the 1st number, b the 2nd, c the 3rd. The sum of the squares of two numbers is a\xe5\xc2+b\xe5\xc2.|6 apart: A gap apart, 6."),
+    { .name = "Words to Algebra", .keys = "words expression in terms of x write an expression more than less than twice half shared per hour minute ratio consecutive even odd algebra form", .page = say_p },
 };
 static sci_form_t const seq_forms[] = {
-    SCI_FORM("Functions f, g, fg", "f g", fn_f, NULL, .calc = fn_calc),
-    SCI_FORM("nth Term of a Sequence", "nth", nth_f, NULL, .calc = nth_calc),
-    SCI_FORM("Sequence with Letters", "letters", let_f, NULL, .calc = let_calc),
-    SCI_FORM("Iteration, Next Term", "iteration", it_f, NULL, .calc = it_calc),
-    SCI_FORM("Root Between, Rearrange", "root", rt_eq_f, NULL, .calc = root_calc),
+    SCI_FORM("Functions f, g, fg", "function functions f(x) g(x) fg gf fg(x) gf(x) composite inverse f-1 f\xe5\xcc\xe5\xc1 solve show that", fn_f, NULL, .calc = fn_calc,
+        .note = "fg(x) is g first, then f.|Type what the question prints: fg(6), gf(x), f\xe5\xcc\xe5\xc1(4), or an equation."),
+    SCI_FORM("nth Term of a Sequence", "nth term sequence quadratic linear arithmetic geometric fibonacci next term rule expression term of pattern triangular", nth_f, NULL, .calc = nth_calc,
+        .note = "Quadratic: half of the second difference is the number in front of n\xe5\xc2."),
+    SCI_FORM("Sequence with Letters", "sequence terms consecutive arithmetic geometric fibonacci type letters x y a b progression common ratio difference find", let_f, NULL, .calc = let_calc,
+        .note = "Geometric: next\xb9this is always the same. Arithmetic: next-this is always the same."),
+    SCI_FORM("Iteration, Next Term", "iteration iterative formula starting with x1 x0 x2 x3 u1 u2 next value term-to-term rule recurrence estimate solution decimal places bounce each year", it_f, NULL, .calc = it_calc,
+        .note = "Type the rule with x for the value before.|The first value is x\xe5\xd1, as GCSE writes it."),
+    SCI_FORM("Root Between, Rearrange", "show solution between root change of sign rearranged rearrange arranged give form iteration equation has a", rt_eq_f, NULL, .calc = root_calc,
+        .note = "Two numbers with values of different signs: say change of sign."),
+    { .name = "Special Sequences", .keys = "triangular square cube prime fibonacci numbers sequence special pattern term-to-term position-to-term list", .page = spec_p },
 };
-#define GCSE_ALG SCI_GROUP("Algebra", alg_forms), SCI_GROUP("Functions, Sequences", seq_forms),
+static sci_form_t const gra_forms[] = {
+    SCI_FORM("Straight Line", "straight line equation gradient y=mx+c intercept parallel perpendicular right angles passes through points greater gradient midpoint length coordinates", line_f, NULL, .calc = line_calc, .exact = true,
+        .note = "Two points: both in one row, (1,3),(4,9).|Parallel: equal gradients. At right angles: they multiply to -1."),
+    SCI_FORM("Circle, Tangent", "circle tangent equation radius centre origin x\xe5\xc2+y\xe5\xc2 point on crosses axis gradient at", circ_f, NULL, .calc = circ_calc,
+        .note = "The tangent is at right angles to the radius."),
+    SCI_FORM("Quadratic Graph", "quadratic graph curve turning point completing the square minimum maximum roots crosses axis intercept line of symmetry sketch parabola estimate solutions draw suitable line", quad_f, NULL, .calc = quad_calc, .graph = quad_graph,
+        .note = "From a sketch: where it crosses the axes is enough.|Solve with the graph: an equation, and the line to draw."),
+    SCI_FORM("Move a Graph", "transformation transform graph reflect reflected reflection translate translated translation vector y=f(x) f(-x) -f(x) f(x)+a f(x+a) sketch describe new equation x-axis y-axis point moves", mov_f, NULL, .calc = move_calc, .exact = true,
+        .note = "f(x+3) goes 3 to the LEFT.|Write the vector as a column, 3 over 4, with no fraction line."),
+    SCI_FORM("Curve: Gradient, Area", "estimate gradient of the graph at time tangent curve area under strips trapezium trapeziums speed acceleration distance velocity average rate of change underestimate overestimate", cur_f, NULL, .calc = curve_calc,
+        .note = "Speed is the gradient of distance and time. Acceleration is the gradient, and distance the area, of speed and time."),
+    SCI_FORM("Letters from Points", "passes through point points find value of k a b c p r w exponential graph sketch y=ab\4x\2 k\4x\2 x\xe5\xc2+c equation form constants lies on check substitute", pts_f, NULL, .calc = points_calc,
+        .note = "A point can have a letter: (2,p).|Letters found are used for the points after."),
+    { .name = "Graph Shapes", .keys = "graph shapes recognise which match sketch cubic reciprocal exponential quadratic linear parabola sin cos tan circle type of", .page = gsh_p },
+    { .name = "What Graphs Mean", .keys = "represent represents meaning interpret what does mean gradient intercept distance-time velocity-time speed-time graph constant k roots straight line cost fixed charge read", .page = mea_p },
+    { .name = "Inequality Signs", .keys = "inequality signs number line open closed filled circle diagram represented at least at most integer greatest less than more than dashed solid", .page = nl_p },
+};
+#define GCSE_ALG SCI_GROUP("Algebra", alg_forms), SCI_GROUP("Equations, Proof", word_forms), SCI_GROUP("Functions, Sequences", seq_forms), SCI_GROUP("Graphs", gra_forms),

@@ -66,7 +66,7 @@ def formula(s):
         else: k.append({'(': 'LPAR', ')': 'RPAR', '.': 'DOT', '^': 'POW', '+': 'PLUS', '-': 'MINUS'}.get(c, c))
     return k
 def expression(s):
-    """a formula's keys: 2a^2-b^2, {2e}/{f} a fraction, #{s} a root, ^{12} a power, 5.3e-4 is x10 to a power"""
+    """a formula's keys: 2a^2-b^2, {2e}/{f} a fraction, #{s} a root, #4{s} a fourth root, ^{12} a power, 5.3e-4 is x10 to a power"""
     k, ends = [], []
     i = 0
     while i < len(s):
@@ -75,6 +75,7 @@ def expression(s):
         elif c == '}':
             if ends[-1] == 'top': k.append('DOWN'); ends[-1] = 'bottom'; i += 2         # }/{
             else: k.append('RIGHT'); ends.pop()
+        elif c == '#' and s[i + 1].isdigit(): k += ['SHIFT', 'SQRT', s[i + 1], 'RIGHT']; ends.append('open'); i += 1
         elif c == '#': k.append('SQRT'); ends.append('open')
         elif c == '^' and s[i + 1] == '{': k.append('POW'); ends.append('open')
         elif c == '^': k += ['POW', s[i + 1], 'RIGHT']; i += 1

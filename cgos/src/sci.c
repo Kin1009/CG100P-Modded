@@ -1031,6 +1031,14 @@ static bool to_coded(expr_t const *e, char *o, int *n, int size)
             o[(*n)++] = (char)t->code;
             continue;
         }
+        if(t->kind == IT_NROOT) {           /* (b)^(1/a) */
+            o[(*n)++] = '(';
+            if(!to_coded(t->b, o, n, size - 8)) return false;
+            memcpy(o + *n, ")\4\1""1\2", 5); *n += 5;
+            if(!to_coded(t->a, o, n, size - 2)) return false;
+            o[(*n)++] = 2; o[(*n)++] = 2;
+            continue;
+        }
         if(t->kind != IT_FRAC && t->kind != IT_SQRT && t->kind != IT_POW) return false;
         o[(*n)++] = t->kind == IT_FRAC ? 1 : t->kind == IT_SQRT ? 3 : 4;
         if(!to_coded(t->a, o, n, size)) return false;
