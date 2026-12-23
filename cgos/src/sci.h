@@ -108,7 +108,7 @@ typedef struct {
 } sci_field_t;
 
 /* a table's column: 'n' a measured number, 'x' an exact number (a count), 'f' a formula, 's' one of two sides (names
-   "Reactant|Product") that OK changes, 't' any text */
+   "Reactant|Product") that OK changes, 't' any text, 'v' capital letters (a diagram's: OA) */
 typedef struct {
     uint8_t rows, cols;
     char const *head[SCI_COLS];
@@ -154,6 +154,7 @@ bool sci_rf(void);
 /* --- for a calc --------------------------------------------------------------------- */
 bool sci_has(char sym);                     /* given (typed, or a starting value) */
 double sci_v(char sym);                     /* its value in the equations' unit; NAN: not given (nor worked out) */
+double sci_peek(char sym);                  /* the same, not counted as used */
 void sci_set(char sym, double v);           /* worked out: sci_solve_eqs goes on from it */
 int sci_opt(char sym);                      /* a choice */
 int sci_sf(char sym);                       /* the significant figures it was typed with (0: empty) */

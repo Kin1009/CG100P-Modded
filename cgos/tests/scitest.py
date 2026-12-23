@@ -120,5 +120,5 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
             if not f['page']: continue
             p, log = sim(sciplay.path(f))
             last = plain(log[log.rfind('\nKEY '):])
-            check('%s > %s opens' % (s, n), p.returncode == 0 and re.search(r'\d-\d', last))
+            check('%s > %s opens' % (s, n), p.returncode == 0 and len(re.findall(r'TEXT ', last)) > 5)
 print('passed %d of %d' % (passed, total))

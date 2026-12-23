@@ -168,3 +168,4 @@ scitest 1568 1568
 edxalgebratest 85 85
 edxcalctest 59 59
 stdformtest 16 16
+v200triangletest 74 74

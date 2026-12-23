@@ -605,6 +605,7 @@ static void load(void)
 }
 bool sci_has(char sym) { int i = field_of(sym); return i >= 0 && !isnan(val[i]); }
 double sci_v(char sym) { int i = field_of(sym); if(i < 0) return NAN; seen |= 1u << i; return val[i]; }
+double sci_peek(char sym) { int i = field_of(sym); return i < 0 ? NAN : val[i]; }
 void sci_set(char sym, double v) { int i = field_of(sym); if(i >= 0) { val[i] = v; real |= 1u << i; } }
 int sci_opt(char sym) { int i = field_of(sym); return i < 0 ? 0 : (int)S->v[i]; }
 char const *sci_unit(char sym) { int i = field_of(sym); return i < 0 || !F->f[i].units ? "" : F->f[i].units[S->unit[i]].name; }
@@ -1106,7 +1107,7 @@ static expr_t *te;
 static cursor_t *tc;
 static char fs[SCI_TXT];
 static int fp;
-static bool typing_f;
+static bool typing_f, caps;             /* caps: letters of a diagram, always capitals (a table's column 'v') */
 static bool editing(void) { return te || typing_f; }
 static int edit_extra(void)
 {
@@ -1240,7 +1241,7 @@ static void draw_form(void)
         text_fit(x, y, room - x, fg, t);
     }
     if(ex >= 0) draw_edit(ex, ex1, ey, 24 + extra);
-    if(typing_f && fp && isalpha((unsigned char)fs[fp - 1])) status_hint("[\xe6\x92][\xe6\x93]: Co or CO");
+    if(typing_f && !caps && fp && isalpha((unsigned char)fs[fp - 1])) status_hint("[\xe6\x92][\xe6\x93]: Co or CO");
     else if(!editing() && it[line].t == I_GRID && F->grid->kind[col] == 's') status_hint("[OK]: changes it");
     else if(!editing() && it[line].t == I_FIELD && !F->f[it[line].i].opts && !isnan(S->v[it[line].i])) status_hint("[DEL]: make unknown");
     if(sb) {
@@ -1601,8 +1602,8 @@ static int enter_formula(char *txt, int first, bool sum)
         else if(k == K_DEL) { if(fp) { memmove(fs + fp - 1, fs + fp, n - fp + 1); fp--; } }
         else if(k == K_LEFT) { if(fp) fp--; }
         else if(k == K_RIGHT) { if(fp < n) fp++; }
-        else if(k == K_UP || k == K_DOWN) { if(fp && isalpha((unsigned char)fs[fp - 1])) fs[fp - 1] ^= 32; }
-        else if(c) l2[0] = sci_auto_case(fs, fp, c);
+        else if(k == K_UP || k == K_DOWN) { if(!caps && fp && isalpha((unsigned char)fs[fp - 1])) fs[fp - 1] ^= 32; }
+        else if(c) l2[0] = caps ? c : sci_auto_case(fs, fp, c);
         else if(is_digit_key(k)) l2[0] = k == K_0 ? '0' : k == K_1 ? '1' : k == K_2 ? '2' : k == K_3 ? '3' : k == K_4 ? '4' : k == K_5 ? '5' : k == K_6 ? '6' : k == K_7 ? '7' : k == K_8 ? '8' : '9';
         else if(k == K_LPAR) l2[0] = '(';
         else if(k == K_RPAR) l2[0] = ')';
@@ -1753,10 +1754,12 @@ static int enter(int first)
         int r = it[line].i;
         char kd = F->grid->kind[col], *t = S->cell[r][col];
         int rc;
-        if(kd == 'f' || kd == 't') {
+        if(kd == 'f' || kd == 't' || kd == 'v') {
             char was[SCI_TXT];
             strcpy(was, t);
+            caps = kd == 'v';
             rc = enter_formula(t, first, false);
+            caps = false;
             sci_mol_t m;
             if(rc == E_DONE && t[0] && kd == 'f' && !sci_formula(t, &m)) { eq_error("Not a formula", "Check capitals, eg Co or CO", draw_form); strcpy(t, was); return E_BACK; }
         }
