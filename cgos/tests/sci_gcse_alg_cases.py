@@ -32,6 +32,7 @@ CASES = [
  (SOL, 'Equation=x^2+6x+4=0; Method=Completing', {'x, 1st': '-0.764', 'x, 2nd': '-5.24'}, dict(work=['(x+3)^{2}=5'])),
  (SOL, 'Equation={x}/{3}+{x-1}/{2}=7', {'x': '9'}, {}),                                             # 2x+3x-3=42
  (SOL, 'Equation=x^2+4=0', {'Solutions': 'none'}, {}),
+ (SOL, 'Equation=x^2+4=0; Then work out=x+1', {'Solutions': 'none'}, dict(work=['Not used: Then work out'])),
  (SOL, 'Equation=3(x+2)=3x+6', {'Solutions': 'True for every x'}, dict(work=['Both sides are the same: true for every x'])),
  (SOL, 'Equation=2(y+1)=2y+2', {'Solutions': 'True for every y'}, {}),
  (SOL, 'Equation={1}/{x}={1}/{x}', {'Solutions': 'True for every x'}, dict(work=['But not where you would divide by 0'])),
@@ -74,6 +75,7 @@ CASES = [
  (FUN, 'f(x)=x^2+6x; g(x)=2x+4; Work out=fg(x); Show that=4x^2+28x+40', {'fg(x)': '4x2+28x+40', 'As printed': 'yes'}, q('aqa-jun23-3H 18a', work=['(2x+4)^{2}+6(2x+4)'])),
  (FUN, 'f(x)=2x+5; Work out=3f(x)-12f^{-1}(x)', {'3f(x)-12f-1(x)': '45'}, q('aqa-jun22-2H 25')),
  (FUN, 'f(x)=3x-1; g(x)=x^2; Work out=gf(2)', {'gf(2)': '25'}, {}),
+ (FUN, 'f(x)=3x-1; g(x)=x^2; h(x)=x+4; Work out=gf(2)', {'gf(2)': '25'}, dict(work=['Not used: h(x)'])),
  (FUN, 'f(x)={x+1}/{x-2}; Work out=f^{-1}(x)', {'f-1(x)': '(2x+1)/(x-1)'}, {}),
  (NTH, 'First terms=3,20,47,84', {'Sequence': 'quadratic', 'nth term': '5n2+2n-4'}, q('aqa-jun23-2H 19', work=['Second differences: 10, 10'], miss='First terms=3,20', bad='First terms=1,2,4,9')),
  (NTH, 'First terms=3,9,17,27; Find=10', {'nth term': 'n2+3n-1', 'Term 10': '129'}, q('edx-jun23-2H 15')),
