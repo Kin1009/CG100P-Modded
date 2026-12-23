@@ -1302,6 +1302,7 @@ char const *ev_message(int code)
     case EV_NEEDLIST: return "Input value must be a list";
     case EV_POLAR:   return "Invalid Polar Form";                   /* CX1 */
     case EV_STACK:   return "Stack ERROR";                          /* GT4 */
+    case EV_STOP:    return "Break";                                /* V200STOP */
     default:         return "Math ERROR";
     }
 }

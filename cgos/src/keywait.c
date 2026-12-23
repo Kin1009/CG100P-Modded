@@ -705,7 +705,7 @@ int os_home_forced(void)
     if(++home_due > HOME_TRIES) { home_due = 0; return -1; }
     return K_HOME;
 }
-void os_home_clear(void) { home_due = 0; }
+void os_home_clear(void) { home_due = 0; work_left(); }
 /* a screen HOME opens over itself (Solve a Question, the search): HOME there comes back to HOME too */
 void os_home_nest(bool on) { home_nest = on; home_due = 0; }
 
@@ -1058,7 +1058,7 @@ static int wait_done(int k)
 #define BLINK_MS 500
 int os_key_wait(void)
 {
-    { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY */
+    { int h = os_home_forced(); if(h < 0) h = work_back(); if(h >= 0) return h; }     /* V110DAILY, V200STOP */
     if(wait_start()) return wait_leave(K_SHIFT);
     uint32_t bt = cg_ms();
     while(1) {
@@ -1086,7 +1086,7 @@ int os_key_wait(void)
 
 int os_key_wait_timeout(int ms)
 {
-    { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY */
+    { int h = os_home_forced(); if(h < 0) h = work_back(); if(h >= 0) return h; }     /* V110DAILY, V200STOP */
     if(wait_start()) return wait_leave(K_SHIFT);
     uint32_t t0 = cg_ms();
     while(1) {

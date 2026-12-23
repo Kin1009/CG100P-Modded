@@ -670,7 +670,9 @@ static char const *compute_list(void)
         if((why = check_data(a[i], range ? b[i] : 0))) return why;
     double *p = malloc(n * sizeof *p);
     if(!p) return "Memory ERROR";
-    for(int i = 0; i < n; i++) p[i] = prob_of(a[i], range ? b[i] : 0);
+    work_begin();
+    for(int i = 0; i < n && !work_stop(); i++) p[i] = prob_of(a[i], range ? b[i] : 0);
+    if(work_end()) { free(p); return "Break"; }      /* V200STOP */
     free(lres);
     lres = p;
     ln = n;
@@ -924,7 +926,7 @@ static void draw_graph(void)
     /* the samples of a curve, and the area under it */
     static int ys[DWIDTH];
     if(!disc) {
-        for(int c = cl; c <= cr; c++) {
+        for(int c = cl; c <= cr && !work_stop(); c++) {
             double x = w.cmin + (c - WX0) * (w.cmax - w.cmin) / 378;
             if(fabs(x) < 1e-9 * (w.xmax - w.xmin)) x = 0;
             double v = dm_pdf(&D, x);
@@ -1020,7 +1022,7 @@ static void draw_graph(void)
             k0 -= floor((k0 - lo) / step) * step;
             k1 = hi > s1 ? s1 : hi;
         }
-        for(double k = k0; k <= k1; k += step)
+        for(double k = k0; k <= k1 && !work_stop(); k += step)
             draw_bar(&w, gcol(&w, k), grow(&w, dm_pdf(&D, k)), chosen(k), colour);
     }
     else {
@@ -1793,7 +1795,12 @@ os_next_t dist_run(void)
     while(1) {
         if(screen == 0) draw_select();
         else if(screen == 1) draw_setup(NULL, NULL);
-        else draw_results();
+        else {
+            work_begin();
+            draw_results();
+            work_leave(work_end());
+            if(work_left()) { screen = 1; continue; }       /* V200STOP (measured): Break over the graph, then Setup, Execute lit */
+        }
         dupdate();
         if(screen == 2) dist_offer();
         int k = hs_key();           /* V110SEARCH: the search row's facts first (homesearch.c) */

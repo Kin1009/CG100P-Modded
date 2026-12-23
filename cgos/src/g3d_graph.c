@@ -13,7 +13,6 @@
 #define NEXTBACK "\xE6\xE3: Next, \xE6\xE4: Back"
 #define MOVE_CS "\xE6\xE3/\xE6\xE4: Move cross section"
 
-extern uint32_t const psa_busy[4][22];
 void gt_full_peek(void);
 
 static bool tabs = true;                /* the tab bar is shown */
@@ -137,7 +136,9 @@ static void picture(void)
         g3_axes = set_v[SI_3DAXES]; g3_box = set_v[SI_BOX]; g3_label = set_v[SI_3DLABEL];
         drect(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + FR_H - 1, g3_page);
         g3_frame_only = !raw;
+        work_begin();       /* V200STOP: the icon; AC does not stop a turn or a zoom (measured: it is drawn to its end) */
         g3_render();
+        work_end();
         g3_frame_only = false;
         labels();
         uint16_t c = popup_colours[set_v[SI_PLOTCOL] % POPUP_COLOURS];
@@ -274,9 +275,7 @@ static void spin(int way)
         stale();
         picture();
         g3_status();
-        for(int r = 0; r < 22; r++) for(int i = 0; i < 30; i++)
-            if(psa_busy[n >> 1 & 3][r] >> (31 - i) & 1) dpixel(FR_X + 354 + i, FR_Y + 1 + r, OS_WHITE);
-        n++;
+        busy_draw(n++ >> 1);
         dupdate();
     }
 }

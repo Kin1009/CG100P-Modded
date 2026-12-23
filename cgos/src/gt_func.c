@@ -1216,10 +1216,20 @@ os_next_t gt_run(void)
         fnmem_stack_hit = false;
         gt_dim_hit = false;
         gt_syntax_hit = false;
+        if(work_left()) {                   /* V200STOP (measured): AC while a graph is worked out: the Function tab, the cursor where it was */
+stopped:    gt_pan_quick = false;
+            gt_points_mode = 0;
+            gt_graph_full = false;
+            gt_nmark = 0;
+            gt_sketch_clear();
+            fresh = 0;
+            gt_tab = 0;
+        }
         gt_graph_keep(gt_tab == 1);
         if(gt_tab == 0) gt_draw_functions(NULL, -1);
         else if(gt_tab == 1) gt_graph_screen();
         else gt_draw_table();
+        if(work_left()) goto stopped;
         if(gt_tab == 1 && fnmem_stack_hit) {         /* GT4: y1 inside itself: the OS's popup over what was drawn, then the Function tab (measured) */
             fnmem_stack_hit = false;
             popup_message("Stack ERROR", NULL, gt_draw_bare);

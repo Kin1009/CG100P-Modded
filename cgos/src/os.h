@@ -249,12 +249,21 @@ extern uint8_t volatile work_halt;
 extern uint8_t work_on;
 extern bool volatile work_in_giac;     /* giac works: the tick turns the icon, nothing else asks (keywait.c) */
 void work_tick(void);
+void work_icon_now(void);       /* the icon now, not after WORK_SHOW_MS (a panel that says it takes long) */
 void work_begin(void);
 bool work_look(void);
 int work_end(void);
 void work_break(int how, void (*behind)(void));
+bool work_no_message(char const *t);   /* popup.c */
 void work_key_used(void);       /* keywait.c */
 static inline bool work_stop(void) { return work_on && work_look(); }
+static inline bool work_halted(void) { return work_on && work_halt; }     /* (nothing worked out now may be kept) */
+/* Deep inside an app: work_leave(work_end()): the message, over the screen as it is, then every wait gets BACK, nothing
+   is worked out, drawn or said, until the app's own loop asks work_left() (true once) and shows what it goes back to */
+extern bool work_leaving;
+void work_leave(int how);
+bool work_left(void);
+int work_back(void);            /* the waits: K_BACK while work_leaving, else -1 */
 #ifdef M2_HOST
 void sim_work_begin(void);      /* sim.c: SIM_STOPAT, SIM_LOOKMS */
 void sim_work_look(void);

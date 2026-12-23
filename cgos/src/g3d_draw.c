@@ -1022,7 +1022,7 @@ void g3_render(void)
     head = calloc(BAND * bw, sizeof *head);
     if(!inv && (inv = malloc(NINV * sizeof *inv))) for(int k = 1; k < NINV; k++) inv[k] = (1u << 24) / k;
     for(capnode = 32000; capnode >= 4000 && !(node = malloc(capnode * sizeof *node)); capnode /= 2) ;
-    if(head && node && rules && inv) for(int y = PY0; y <= PY1; y += BAND) bands(y, y + BAND - 1 > PY1 ? PY1 : y + BAND - 1);
+    if(head && node && rules && inv) for(int y = PY0; y <= PY1; y += BAND) { bands(y, y + BAND - 1 > PY1 ? PY1 : y + BAND - 1); work_stop(); }
     free(head); free(node); free(rules);
     head = NULL; node = NULL;
     npa = all;

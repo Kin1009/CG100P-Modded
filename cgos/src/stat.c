@@ -2959,7 +2959,7 @@ os_next_t stat_run(void)
         else draw_form();
         dupdate();
         stat_offer();
-        int k = hs_key();           /* V110SEARCH: the search row's facts first (homesearch.c) */
+        int k = work_left() ? K_BACK : hs_key();           /* V110SEARCH: the search row's facts first (homesearch.c) */
         if(k < 0) continue;
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK && os_from_search && (screen == SC_LIST || screen == SC_SETUP)) return GO_HOME;     /* V110SEARCH */

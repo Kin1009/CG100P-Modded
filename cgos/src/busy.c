@@ -66,6 +66,7 @@ uint8_t volatile work_halt;
 uint8_t work_on;
 static uint8_t looks, work_phase;
 static bool work_bar, work_shown;
+static bool work_quiet;                 /* SHIFT AC stopped the last one: the calculator goes off, "Break" is not said */
 static uint32_t work_next;
 
 static void work_icon(void)
@@ -83,6 +84,7 @@ void work_begin(void)
 {
     if(work_on++) return;
     work_halt = 0;
+    work_quiet = false;
     looks = work_phase = 0;
     work_shown = false;
     work_bar = theme_status_bar();
@@ -99,6 +101,8 @@ static void work_turn(void)
     work_next = now + WORK_TURN_MS;
     if(work_bar) work_icon();
 }
+/* the screen has just been drawn and says that it will take a while: the icon at once */
+void work_icon_now(void) { work_next = cg_ms(); work_turn(); }
 /* from the tick's interrupt while giac works: the program itself draws nothing then */
 bool volatile work_in_giac;
 void work_tick(void) { if(work_on && work_in_giac && !work_halt) work_turn(); }
@@ -128,8 +132,42 @@ int work_end(void)
         if(theme_status_bar()) cg_update_rect(x, y, x + 29, y + 21);
     }
     if(how == WORK_BREAK) work_key_used();
+    work_quiet = how == WORK_OFF;
     return how;
 }
+
+/* Leaving goes on as work that is stopped: the evaluators, the popups and the drawing know already. A loop that takes no
+   BACK gets it LEAVE_TRIES times, then the keys are its own */
+#define LEAVE_TRIES 40
+bool work_leaving;
+static uint8_t left_tries;
+void work_leave(int how)
+{
+    if(!how || work_on) return;
+    work_break(how, NULL);
+    work_halt = (uint8_t)how;
+    work_on = 1;
+    work_shown = false;
+    work_leaving = true;
+    left_tries = 0;
+}
+bool work_left(void)
+{
+    if(!work_leaving) return false;
+    work_leaving = false;
+    work_on = 0;
+    work_halt = 0;
+    return true;
+}
+int work_back(void)
+{
+    if(!work_leaving) return -1;
+    if(++left_tries <= LEAVE_TRIES) return K_BACK;
+    work_left();
+    return -1;
+}
+
+bool work_no_message(char const *t) { return (work_on && work_halt) || (work_quiet && t && !strcmp(t, "Break")); }
 
 /* the message, over what behind() draws */
 void work_break(int how, void (*behind)(void)) { if(how == WORK_BREAK && !work_on) popup_message("Break", NULL, behind); }

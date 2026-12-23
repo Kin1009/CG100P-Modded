@@ -495,7 +495,8 @@ static void sim_anim(void)
 }
 static uint16_t row_sent[DWIDTH * DHEIGHT];     /* V200HOLD: Light's panel (SIM_ROWCHECK) */
 static bool row_check(void) { static int on = -1; if(on < 0) on = getenv("SIM_ROWCHECK") != NULL; return on; }
-void dupdate(void) { static int ll = -1; if(ll < 0) ll = getenv("SIM_LANGLOG") != NULL; if(row_check()) memcpy(row_sent, gint_vram, sizeof row_sent); if(ll) fprintf(stderr, "LANGFRAME\n"); if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ if(anim_frame) sim_anim(); }
+extern bool work_leaving __attribute__((weak));
+void dupdate(void) { static int ll = -1; if(&work_leaving && work_leaving) return; if(ll < 0) ll = getenv("SIM_LANGLOG") != NULL; if(row_check()) memcpy(row_sent, gint_vram, sizeof row_sent); if(ll) fprintf(stderr, "LANGFRAME\n"); if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ if(anim_frame) sim_anim(); }
 /* V200HOLD (os.h): the rows sent. SIM_ROWCHECK=1: a line on stderr for each ("ROWS y0 y1"), and "ROWS MISSED y" when a row
    outside them (or in them, a column outside x0-x1) is not what the panel had */
 void os_update_rows(int y0, int y1, int x0, int x1)
@@ -1289,12 +1290,13 @@ static int sim_key(void);
 extern void os_wait_begin(void) __attribute__((weak));
 extern int os_home_forced(void) __attribute__((weak));
 extern int os_key_handed(void) __attribute__((weak));
+extern int work_back(void) __attribute__((weak));
 extern void home_opened(int app) __attribute__((weak));     /* V110DAILY (home.c: the harnesses build without it) */
 #define sim_home_opened home_opened
 extern void os_home_clear(void) __attribute__((weak));
 int key_wait(void)
 {
-    if(os_home_forced) { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY: HOME from anywhere (keywait.c) */
+    if(os_home_forced) { int h = os_home_forced(); if(h < 0 && work_back) h = work_back(); if(h >= 0) return h; }     /* V110DAILY: HOME from anywhere (keywait.c) */
     if(os_wait_begin) os_wait_begin();      /* KEYS1: a capture asked for (keywait.c) */
     while(1) {
         /* INP2: time passing blinks a cursor as keywait.c's os_key_wait does */
