@@ -38,6 +38,12 @@
 #define S1 "\xe5\xd1"
 #define S2 "\xe5\xd2"
 
+/* shorter calls, as shortcall.h's: L=R, x squared, where nearly every one is so */
+static __attribute__((noinline)) cx eq2(cx a, cx b) { return c_rel(R_EQ, a, b); }
+static __attribute__((noinline)) cx sqr(cx a) { return c_powi(a, 2); }
+#define c_rel(k, a, b) (SC_IS(k, R_EQ) ? eq2(a, b) : (c_rel)(k, a, b))
+#define c_powi(a, n) (SC_IS(n, 2) ? sqr(a) : (c_powi)(a, n))
+
 static xs_sink_t const *sink;
 void xsi_value(char const *lab, cx v) { sink->value(lab, v); }
 void xsi_shown(char const *lab, expr_t *e) { sink->shown(lab, e); }
@@ -464,36 +470,34 @@ static bool tangent_at_gradient(A, cx F, cx D)
     }
     return true;
 }
+/* the same number, but for rounding */
+static __attribute__((noinline)) bool near(double a, double b) { return fabs(a - b) < 1e-9 * (1 + fabs(b)); }
+
 /* sqrt(x) at 0: a point, and the gradient grows without end both ways it can be reached: the tangent is upright.
-   1: said; 0: no point there; -1: a point, and no tangent (|x| at 0) */
-static int upright(cx F, cx D, int v, cx x0)
+   Else why not: no point there, or a point and no tangent (|x| at 0) */
+static bool no_gradient(cx F, cx D, int v, cx x0)
 {
     cas_error = 0;
     cx y = cas_simplify(cas_subst(F, v, x0));
     double X = cas_eval(x0, NULL), way = 0;
-    if(cas_error || !isfinite(cas_eval(y, NULL))) { cas_error = 0; return 0; }
+    if(cas_error || !isfinite(cas_eval(y, NULL))) return fail("Math ERROR", "The curve has no point at this x", 1);
     for(int s = -1; s < 2; s += 2) {
-        double p = ev_at(D, v, X + s * 1e-4, -1, 0), q = ev_at(D, v, X + s * 1e-8, -1, 0);
-        if(!isfinite(p) || !isfinite(q)) continue;
-        if(fabs(q) < 2 * fabs(p) || way * q < 0) return -1;
+        double q = ev_at(D, v, X + s * 1e-8, -1, 0);
+        if(!isfinite(q)) continue;
+        if(!(fabs(q) > 2 * fabs(ev_at(D, v, X + s * 1e-4, -1, 0))) || way * q < 0) { way = 0; break; }
         way = q;
     }
-    if(!way) return -1;
+    if(!way) return fail("Math ERROR", "dy/dx is undefined at this x", 1);
     head("Gradient and point");
     cas_work_text("", "x = \x06" "0: y = \x06" "1", (cx[]){ x0, y }, 2);
     cas_work("dy/dx has no value: the curve is upright there", 0);
     take();
-    S->value(lab("Point "), c_list((cx[]){ x0, y }, 2));
-    part++;
-    S->value(lab("Tangent: "), c_rel(R_EQ, c_sym(v), x0));
-    part++;
-    S->value(lab("Normal: "), c_rel(R_EQ, c_sym(24), y));
-    return 1;
-}
-static bool no_gradient(cx F, cx D, int v, cx x0)
-{
-    int u = upright(F, D, v, x0);
-    return u > 0 || fail("Math ERROR", u ? "dy/dx is undefined at this x" : "The curve has no point at this x", 1);
+    static char const *const nm[3] = { "Point ", "Tangent: ", "Normal: " };
+    for(int i = 0; i < 3; i++) {
+        if(i) part++;
+        S->value(lab(nm[i]), i ? c_rel(R_EQ, c_sym(i < 2 ? v : 24), i < 2 ? x0 : y) : c_list((cx[]){ x0, y }, 2));
+    }
+    return true;
 }
 static bool e_tangent(A, uint8_t const *ch);
 static bool t_tangent(A)
@@ -3213,9 +3217,10 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
     char c[440], vt[12] = "x";
     int k = ch[1] < 4 ? ch[1] : 0, v = S_X;
     double wk = 1, wp = 0;                          /* the angle is wk v+wp */
+    cx W = 0;
     if(rf_w) {
         bool ok = cas_ready();
-        cx W = parse(rf_w, 0, &ok);
+        W = parse(rf_w, 0, &ok);
         if(!ok) return false;
         v = e_var(W); wp = ev_at(W, v, 0, -1, 0); wk = ev_at(W, v, 1, -1, 0) - wp;
         if(!ascii_of(c_sym(v), vt, sizeof vt) || !isfinite(wp) || !isfinite(wk) || wk == 0) return fail("Math ERROR", "The angle: like 2x or 2x+30", 0);
@@ -3245,7 +3250,7 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
     double R = hypot(s, b), phi = atan2(s, b) / rad;
     for(int i = 1; i <= 7; i++) {               /* it is a sin x + b cos x (checked) */
         double x = turn * i / 7.3;
-        if(fabs(rf_ev(E, x) - R * cos((x - phi) * rad)) > 1e-9 * (1 + R)) return fail("Math ERROR", "Give a sin x + b cos x", 0);
+        if(!near(rf_ev(E, x), R * cos((x - phi) * rad))) return fail("Math ERROR", "Give a sin x + b cos x", 0);
     }
     double xmax = fmod(phi + turn, turn), xmin = fmod(phi + turn * 1.5, turn);
     double fmx = rf_ev(F, xmax), fmn = rf_ev(F, xmin);
@@ -3287,9 +3292,9 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
     }
     bool up = fmx >= fmn;
     for(int i = 0; i < 8; i++) {                    /* its mirror image, and both half a turn on, when the value is the same */
-        double x = i < 4 == up ? xg : xl, c = i & 1 ? 2 * xmax - x : x, y = rf_ev(F, x);
+        double x = (i < 4) == up ? xg : xl, c = i & 1 ? 2 * xmax - x : x, y = rf_ev(F, x);
         if(i & 2) c += turn / 2;
-        rf_at[i / 4][i & 3] = fabs(rf_ev(F, c) - y) < 1e-9 * (1 + fabs(y)) ? c : x;
+        rf_at[i / 4][i & 3] = near(rf_ev(F, c), y) ? c : x;
     }
     double eg = rf_ev(E, xg), el = rf_ev(E, xl);
     static char const *const fn[4] = { "sin(x+" AL ")", "sin(x-" AL ")", "cos(x+" AL ")", "cos(x-" AL ")" };
@@ -3301,7 +3306,6 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
     /* (-5cos(2x+36.87): the cosine is least where the expression is greatest) */
     char const *w1 = cas_rform_neg ? "least (-1)" : "greatest (1)", *w2 = cas_rform_neg ? "greatest (1)" : "least (-1)";
     if(wk != 1 || wp != 0) {                        /* 2x=36.87, so x=18.43 */
-        cx W = parse(rf_w, 0, &ok);
         snprintf(t, sizeof t, "%.4s\x06" "0%s is %s when", fn[k], fn[k] + 5, w1);
         cas_work_text("", t, (cx[]){ W }, 1);
         for(int i = 0; i < 2; i++) {
@@ -4694,6 +4698,8 @@ static bool pt_of(char const *s, cx *o, int f)
    inside the circle, on the circle or outside the circle") */
 void x_to_X(char *s);                                       /* x_eqx.c */
 static bool circle_line(char const *s, cx const *C, cx r2, int fld);        /* x_paper2.h */
+static cx dist2(cx const *p, cx const *q) { return cas_simplify(c_add(c_powi(c_sub(p[0], q[0]), 2), c_powi(c_sub(p[1], q[1]), 2))); }
+static cx root_of(cx a) { return cas_simplify(c_sqrt(a)); }
 static bool t_circle(A, uint8_t const *ch)
 {
     cx X = c_sym(S_X), Y = c_sym(24), C[2], P[3][2], r2 = 0;
@@ -4734,10 +4740,10 @@ static bool t_circle(A, uint8_t const *ch)
                 head("The equation: (x-a)" SQ "+(y-b)" SQ "=r" SQ);
             }
             else if(np) {
-                r2 = cas_simplify(c_add(c_powi(c_sub(P[0][0], C[0]), 2), c_powi(c_sub(P[0][1], C[1]), 2)));
+                r2 = dist2(P[0], C);
                 head("Radius: the centre to a point on it");
                 cas_work_text("", "r = \x05(\x06" "0 - \x06" "1)\x04" "2\x03 + (\x06" "2 - \x06" "3)\x04" "2\x03\x03 = \x06" "4",
-                              (cx[]){ P[0][0], C[0], P[0][1], C[1], cas_simplify(c_sqrt(r2)) }, 5);
+                              (cx[]){ P[0][0], C[0], P[0][1], C[1], root_of(r2) }, 5);
             }
             else return fail("Missing Value", "Fill in the radius or a point on it", 2);
         }
@@ -4746,17 +4752,17 @@ static bool t_circle(A, uint8_t const *ch)
             for(int i = 0; i < 2; i++) C[i] = cas_simplify(c_div(c_add(P[0][i], P[1][i]), c_int(2)));
             cas_work_text("", "(\x01\x06" "0 + \x06" "1\x02" "2\x03, \x01\x06" "2 + \x06" "3\x02" "2\x03) = (\x06" "4, \x06" "5)",
                           (cx[]){ P[0][0], P[1][0], P[0][1], P[1][1], C[0], C[1] }, 6);
-            r2 = cas_simplify(c_add(c_powi(c_sub(P[0][0], C[0]), 2), c_powi(c_sub(P[0][1], C[1]), 2)));
+            r2 = dist2(P[0], C);
             cas_work_text("", "Diameter = \x05(\x06" "0 - \x06" "1)\x04" "2\x03 + (\x06" "2 - \x06" "3)\x04" "2\x03\x03 = \x06" "4",
                           (cx[]){ P[1][0], P[0][0], P[1][1], P[0][1], cas_simplify(c_mul(c_int(2), c_sqrt(r2))) }, 5);
-            cas_work_text("", "Radius = \x06" "0", (cx[]){ cas_simplify(c_sqrt(r2)) }, 1);
+            cas_work_text("", "Radius = \x06" "0", (cx[]){ root_of(r2) }, 1);
         }
         else if(np == 3) {
             /* a right angle: the side facing it is a diameter; else through the three points (circle3's lines) */
             cx s[3];                                    /* the squared side facing each point */
             for(int i = 0; i < 3; i++) {
                 cx const *u = P[(i + 1) % 3], *w = P[(i + 2) % 3];
-                s[i] = cas_simplify(c_add(c_powi(c_sub(w[0], u[0]), 2), c_powi(c_sub(w[1], u[1]), 2)));
+                s[i] = dist2(w, u);
             }
             int right = -1;
             for(int i = 0; i < 3; i++) if(c_is(cas_simplify(c_sub(s[i], c_add(s[(i + 1) % 3], s[(i + 2) % 3]))), 0)) right = i;
@@ -4776,7 +4782,7 @@ static bool t_circle(A, uint8_t const *ch)
                 cas_work_text("Centre:", "(\x01\x06" "0 + \x06" "1\x02" "2\x03, \x01\x06" "2 + \x06" "3\x02" "2\x03) = (\x06" "4, \x06" "5)",
                               (cx[]){ P[u][0], P[w][0], P[u][1], P[w][1], C[0], C[1] }, 6);
                 r2 = cas_simplify(c_div(s[i], c_int(4)));
-                cas_work_text("Radius:", "\x05\x06" "0\x03 \xb9 2 = \x06" "1", (cx[]){ s[i], cas_simplify(c_sqrt(r2)) }, 2);
+                cas_work_text("Radius:", "\x05\x06" "0\x03 \xb9 2 = \x06" "1", (cx[]){ s[i], root_of(r2) }, 2);
             }
             else {
                 head("The circle through A, B and C");
@@ -4794,7 +4800,7 @@ static bool t_circle(A, uint8_t const *ch)
         else return fail("Missing Value", "Fill in the equation, or the centre and radius, or points on it", 0);
     }
     if(cas_error || !(cas_eval(r2, NULL) > 0)) return fail("Math ERROR", "Not a circle", -1);
-    cx r = cas_simplify(c_sqrt(r2)), eq = c_rel(R_EQ, c_add(c_powi(c_sub(X, C[0]), 2), c_powi(c_sub(Y, C[1]), 2)), r2);
+    cx r = root_of(r2), eq = c_rel(R_EQ, c_add(c_powi(c_sub(X, C[0]), 2), c_powi(c_sub(Y, C[1]), 2)), r2);
     if(!a[0][0]) cas_work("Equation:", eq);
     take();
     S->value(lab("Centre "), c_list(C, 2));
@@ -4804,7 +4810,7 @@ static bool t_circle(A, uint8_t const *ch)
         if(!a[i][0]) continue;
         cx q[2];
         if(!pt_of(a[i], q, i)) return false;
-        cx d2 = cas_simplify(c_add(c_powi(c_sub(q[0], C[0]), 2), c_powi(c_sub(q[1], C[1]), 2)));
+        cx d2 = dist2(q, C);
         double dv = cas_eval(d2, NULL), rv = cas_eval(r2, NULL);
         if(cas_error || !(fabs(dv - rv) > 1e-9 * rv)) { cas_error = 0; continue; }
         char w[60];
@@ -4822,7 +4828,7 @@ static bool t_circle(A, uint8_t const *ch)
         cx k2 = cas_simplify(c_powi(C[o], 2)), h2 = cas_simplify(c_sub(r2, k2));
         head(o ? "Where it cuts the x-axis: y=0" : "Where it cuts the y-axis: x=0");
         if(cas_error || !(cas_eval(h2, NULL) > 0)) return fail("No Solution", o ? "It does not cut the x-axis" : "It does not cut the y-axis", 7);
-        cx hc = cas_simplify(c_sqrt(h2)), W = o ? X : Y, lo = cas_simplify(c_sub(C[1 - o], hc)), hi = cas_simplify(c_add(C[1 - o], hc)), len = cas_simplify(c_mul(c_int(2), hc));
+        cx hc = root_of(h2), W = o ? X : Y, lo = cas_simplify(c_sub(C[1 - o], hc)), hi = cas_simplify(c_add(C[1 - o], hc)), len = cas_simplify(c_mul(c_int(2), hc));
         cas_work_text("", "(\x06" "0)\x04" "2\x03 + \x06" "1 = \x06" "2", (cx[]){ c_sub(W, C[1 - o]), k2, r2 }, 3);
         cas_work_text("", "(\x06" "0)\x04" "2\x03 = \x06" "1", (cx[]){ c_sub(W, C[1 - o]), h2 }, 2);
         cas_work_text("", o ? "x = \x06" "0 or x = \x06" "1" : "y = \x06" "0 or y = \x06" "1", (cx[]){ lo, hi }, 2);
@@ -4855,13 +4861,13 @@ static bool t_circle(A, uint8_t const *ch)
     next_part();
     cx Q[2];
     if(!pt_of(a[6], Q, 6)) return false;
-    cx d2 = cas_simplify(c_add(c_powi(c_sub(Q[0], C[0]), 2), c_powi(c_sub(Q[1], C[1]), 2)));
+    cx d2 = dist2(Q, C);
     double dv = cas_eval(d2, NULL), rv = cas_eval(r2, NULL);
     if(cas_error || !isfinite(dv)) return fail("Math ERROR", NULL, 6);
     int side = c_is(cas_simplify(c_sub(d2, r2)), 0) ? 0 : dv < rv ? -1 : 1;
     head("The point: its distance from the centre");
     cas_work_text("", "d = \x05(\x06" "0 - \x06" "1)\x04" "2\x03 + (\x06" "2 - \x06" "3)\x04" "2\x03\x03 = \x06" "4",
-                  (cx[]){ Q[0], C[0], Q[1], C[1], cas_simplify(c_sqrt(d2)) }, 5);
+                  (cx[]){ Q[0], C[0], Q[1], C[1], root_of(d2) }, 5);
     char t[80];
     snprintf(t, sizeof t, "d" SQ " = \x06" "0 %s r" SQ " = \x06" "1", side < 0 ? "<" : side ? ">" : "=");
     cas_work_text("", t, (cx[]){ d2, r2 }, 2);
@@ -4874,7 +4880,7 @@ static bool t_circle(A, uint8_t const *ch)
         /* V110MATHS3: "The lines PQ and PR are tangents to the circle: find angle QPR" (AQA 7357/3 Jun24 Q9d) */
         next_part();
         head("Tangents from the point touch at 90" DEG " to the radius");
-        cx tl2 = cas_simplify(c_sub(d2, r2)), tl = cas_simplify(c_sqrt(tl2)), sn = cas_simplify(c_div(cas_simplify(c_sqrt(r2)), cas_simplify(c_sqrt(d2))));
+        cx tl2 = cas_simplify(c_sub(d2, r2)), tl = root_of(tl2), sn = cas_simplify(c_div(root_of(r2), root_of(d2)));
         cas_work_text("", "Tangent" SQ " = d" SQ "-r" SQ " = \x06" "0-\x06" "1 = \x06" "2", (cx[]){ d2, r2, tl2 }, 3);
         cas_work_text("", "Length of each tangent = \x06" "0", (cx[]){ tl }, 1);
         S->value(plab("Tangent="), tl);

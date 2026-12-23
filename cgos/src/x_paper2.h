@@ -546,7 +546,7 @@ static bool disc_pos(cx const *c, cx d, int u)
             cas_work_reset();
             bool none = r ? !all && c_type(r) == C_LIST && !c_n(r) : !in && !(cas_eval(g[i], NULL) > 0);
             snprintf(t, sizeof t, "%s" R0 "%s", say[i], none ? ", never more than 0" : r && !all ? " > 0: " R1 : " > 0");
-            fw(t, g[i], r ? r : g[i]);
+            fw(t, g[i], r);
         }
         /* the letter's values where any of them can change, in order */
         if(in) e = cas_solve(c_rel(R_EQ, g[i], c_int(0)), u);
@@ -564,13 +564,15 @@ static bool disc_pos(cx const *c, cx d, int u)
         int yes = 0;
         if(w < 1e-9) continue;
         for(int j = 0; j < 24; j++) {
-            double k = l + w * (j + 0.37);
-            bool in = true;
-            for(int q = 0; q < 3; q++) in = in && ev_at(g[q], u, k, -1, 0) > 0;
-            yes += in;
+            int q = 0;
+            while(q < 3 && ev_at(g[q], u, l + w * (j + 0.37), -1, 0) > 0) q++;
+            yes += q > 2;
         }
         if(yes % 24) return fail("Math ERROR", "No range found for the letter", 0);
-        if(yes) o[n++] = !nz ? 0 : !i ? c_rel(R_LT, c_sym(u), zv[0]) : c_rel(i == nz ? R_GT : R_LT, i == nz ? c_sym(u) : c_rel(R_LT, zv[i - 1], c_sym(u)), zv[i - (i == nz)]);
+        if(!yes) continue;
+        cx k = c_sym(u);
+        if(i && i < nz) k = c_rel(R_LT, zv[i - 1], k);
+        o[n++] = !nz ? 0 : i < nz ? c_rel(R_LT, k, zv[i]) : c_rel(R_GT, k, zv[i - 1]);
     }
     if(!n || !nz) { answer_text(plab(n ? "Always" : "Never")); line(n ? "True for every value" : "No value makes all three so", false); return true; }
     cx r = n == 1 ? o[0] : c_list(o, n);

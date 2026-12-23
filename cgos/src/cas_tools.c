@@ -4523,16 +4523,15 @@ cx cas_parea(cx x, cx y, int t, cx t1, cx t2)
        keeps one sign (an ellipse once round too) */
     if(A && !cas_error && cas_eval(A, NULL) < 0) {
         double l = cas_eval(t1, NULL), w = (cas_eval(t2, NULL) - l) / 200, sv[S_COUNT];
-        int up = 0, back = 0;
+        bool up = false;
         for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
         for(int i = 1; i < 200; i++) {
             sv[t] = l + w * i;
-            up += cas_eval(f, sv) * w > 1e-9;
-            back += cas_eval(dx, sv) * w < 0;
+            if(cas_eval(f, sv) * w > 1e-9) up = true;
         }
         if(up) cas_work("Part counts as + and part as -: not one area", 0);
         else {
-            cas_work(back == 199 ? "x goes right to left from the first limit to the second, so it is minus" : back ? "The way round the curve makes it minus" : "The curve is below the x-axis, so it is minus", 0);
+            cas_work("It is minus: x goes right to left, or the curve is below the x-axis", 0);
             cas_work("Area=", A = cas_simplify(c_neg(A)));
         }
     }
