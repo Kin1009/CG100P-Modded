@@ -40,12 +40,16 @@ static bool os_set(int w)
 
 bool country_os200(void)
 {
+    static int8_t is = -1;      /* (asked once: HOME asks for every cell's place) */
+    if(is < 0) {
 #ifdef M2_HOST
-    char const *v = getenv("SIM_OSVER");
+        char const *v = getenv("SIM_OSVER");
 #else
-    char const *v = cg_os_version();
+        char const *v = cg_os_version();
 #endif
-    return v && !memcmp(v, "02.00", 5);
+        is = v && !memcmp(v, "02.00", 5);
+    }
+    return is;
 }
 
 void country_choose(int c)

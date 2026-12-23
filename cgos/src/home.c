@@ -133,7 +133,11 @@ static void cell_text(int x, int y, bool selected, char const *t)
 static void draw_link(int x, int y, bool selected)
 {
     assets_unpack_rest();
-    dsubimage(x, y, &img_home_link, 0, selected ? CELL_H : 0, CELL_W, CELL_H, DIMAGE_NONE);
+    if(selected) dsubimage(x, y, &img_home_link, 0, CELL_H, CELL_W, CELL_H, DIMAGE_NONE);
+    else {      /* (speed: the picture is only here, the rest is the page) */
+        os_fill(x, y, x + CELL_W - 1, y + CELL_H - 1, OS_WHITE);
+        dsubimage(x + 14, y + 8, &img_home_link, 14, 8, 64, 32, DIMAGE_NONE);
+    }
     if(selected) lit_tile(x, y);
     cell_text(x, y, false, "Link");
 }
@@ -217,6 +221,7 @@ static void draw_cell(int i, int x, int y, bool selected)
     else if(os_extras && !apps[i].run)
         for(int r = 5; r < 43; r++)
             for(uint16_t *v = gint_vram + DWIDTH * (y + r) + x, *e = v + 69; v < e; v++) {
+                if(*v == OS_WHITE) continue;
                 int g = (*v >> 5 & 63) * 2 + (*v >> 11) + (*v & 31);
                 if(g < 180) *v = g < 60 ? 0x8410 : 0xc618;
             }
