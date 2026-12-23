@@ -2244,6 +2244,38 @@ static void fmin_working(entry_t *h, char const *ascii)
     cas_work_nrows = 0;
 }
 
+/* CG100+: SolveN(3x≥7) and Solve(x²<4,0): Casio's SolveN and Solve find where a function is 0, so an
+   inequality is "No Solution" or an error there. Its whole solution set comes from the CAS's solve(,
+   as an inequality typed alone on the line would ("{x≥7/3}"). fn_prep put the first argument aside:
+   the line is "(`sn(slot,26))" or "(`so(slot,...))" and nothing else. Writes "solve(...)" to cmd. */
+static bool ineq_solve_cmd(char const *ascii, char *cmd, int size)
+{
+    bool n = !strncmp(ascii, "(`sn(", 5);
+    if(!n && strncmp(ascii, "(`so(", 5)) return false;
+    int depth = 0;
+    for(char const *p = ascii; *p; p++) {           /* the command is the whole line */
+        if(*p == '(') depth++;
+        else if(*p == ')' && --depth == 0 && p[1]) return false;
+    }
+    char *end;
+    long slot = strtol(ascii + 5, &end, 10);
+    if(end == ascii + 5 || *end != ',' || (n && strncmp(end, ",26)", 4))) return false;    /* (SolveN: in x) */
+    char const *f = fn_slot_text((int)slot);
+    if(!f || (int)strlen(f) + 10 > size) return false;
+    bool rel = false;
+    depth = 0;
+    for(char const *p = f; *p; p++) {
+        if(*p == '(' || *p == '{' || *p == '[') depth++;
+        else if(*p == ')' || *p == '}' || *p == ']') depth--;
+        else if(*p == '`' && p[1]) p++;                 /* "`>" is the store, not "greater than" */
+        else if(depth == 0 && *p == '=') return false;     /* an equation: Casio's own SolveN */
+        else if(depth == 0 && (*p == '<' || *p == '>')) { if(p[1] == '>') return false; rel = true; if(p[1] == '=') p++; }
+    }
+    if(!rel) return false;
+    snprintf(cmd, size, "solve(%s)", f);
+    return true;
+}
+
 static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *matwin)
 {
     char ascii[256];
@@ -2269,6 +2301,10 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
     ev_reason = NULL;
     dist_warn.pending = false;
     bool symbolic = !long_exp && cas_line(ascii, res, &e);     /* expand(, factor(, solve(, diff( ...: cas_cmd.c */
+    if(!long_exp && !symbolic && os_extras) {
+        char cmd[sizeof ascii + 16];
+        if(ineq_solve_cmd(ascii, cmd, sizeof cmd)) { m2_clear(res); symbolic = cas_line(cmd, res, &e); }
+    }
     if(!long_exp && !symbolic && os_extras && solvable_line(ascii)) {
         /* CG100+: an equation with EXE alone is solved, as solve( would */
         char eq[sizeof ascii + 8];
