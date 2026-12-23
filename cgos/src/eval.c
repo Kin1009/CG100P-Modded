@@ -664,6 +664,7 @@ static double integrate(char const *f, double a, double b)
    Settings > Angle says (A-level calculus is radian calculus; the CAS screens work that way). It applies when
    the text takes sin, cos or tan (or an inverse) of something with the variable in it. ev_calc_note is set
    when the rule changed the value under Deg / Gra (Calculate shows "Calculus: x in radians" under it). */
+extern char const fn_why_integer[], fn_why_range[], fn_why_big[];       /* fn_prob.c: the OS's own words for them */
 bool os_extras __attribute__((weak)) = false;     /* apps.c's own wins; host harnesses: Casio's rule */
 bool ev_calc_note;
 static bool name_at(char const *s, char const *f, int var)
@@ -801,14 +802,23 @@ static value_t fn_apply(int fn, value_t const *a)
         return a[0].d < 0 ? v_neg(a[0]) : a[0]; }
     case 14: case 15: {
         int64_t x1, d1, x2, d2;
-        if(!is_rational(a[0], &x1, &d1) || !is_rational(a[1], &x2, &d2) || d1 != 1 || d2 != 1) { err = EV_MATH, ev_reason = "GCD/LCM need whole numbers"; return inexact(0); }
+        /* KINBIG (measured, OS 02.20): ten digits at most, in the answer too; the extras go as far as they can */
+        bool r1 = is_rational(a[0], &x1, &d1), r2 = is_rational(a[1], &x2, &d2);
+        for(int i = 0; i < 2; i++)
+            if(fabs(a[i].d) >= 1e10 && !(os_extras && (i ? r2 : r1))) return ev_fail(EV_MATH, fn_why_range);
+        if(!r1 || !r2 || d1 != 1 || d2 != 1) return ev_fail(EV_MATH, fn_why_integer);
         int64_t g = gcd64(x1, x2);
         if(fn == 14) return rational(g, 1);
         if(g == 0) return rational(0, 1);
+        double m = fabs((double)(x1 / g) * (double)x2);         /* (past 2^63 the product went round) */
+        if(m >= 1e10 && !os_extras) return ev_fail(EV_MATH, fn_why_big);
+        if(m >= 1e18) return inexact(m);
         return rational((x1 < 0 ? -x1 : x1) / g * (x2 < 0 ? -x2 : x2), 1); }
-    case 16: return rational((int64_t)trunc(a[0].d), 1);
-    case 17: return v_sub(a[0], rational((int64_t)trunc(a[0].d), 1));
-    case 18: return rational((int64_t)floor(a[0].d), 1);
+    case 16: case 17: case 18:
+        if(fabs(a[0].d) >= 1e18) return fn == 17 ? rational(0, 1) : a[0];       /* KINBIG: Int(10^50) was -9.2x10^18 */
+        if(fn == 16) return rational((int64_t)trunc(a[0].d), 1);
+        if(fn == 17) return v_sub(a[0], rational((int64_t)trunc(a[0].d), 1));
+        return rational((int64_t)floor(a[0].d), 1);
     case 19: return inexact(sinh(a[0].d));
     case 20: return inexact(cosh(a[0].d));
     case 21: return inexact(tanh(a[0].d));
@@ -943,7 +953,8 @@ static value_t primary(void)
         p += n;
         char const *fn_at = p - n;              /* LST1 */
         value_t a[3];
-        if(args(a, 3) != fns[i].nargs) { err = EV_SYNTAX, ev_reason = "Wrong number of values for this function"; return inexact(0); }
+        int got = args(a, 3);               /* KINBIG (measured): GCD(1/0,3) is Math ERROR, not Syntax ERROR */
+        if(!err && got != fns[i].nargs) { err = EV_SYNTAX, ev_reason = "Wrong number of values for this function"; return inexact(0); }
         if(err) return inexact(0);              /* CX1: the first error stands (OS: ln(√(-2)) is Non-Real ERROR) */
         if(!err && lst_any(a, fns[i].nargs)) return lst_each(fn_at, a, fns[i].nargs, ev_again);    /* LST1 */
         if(fns[i].fn == 13 && a[0].kind) return mat_abs(a[0]);
@@ -999,7 +1010,8 @@ uint32_t ev_letters_in(char const *s)
 static value_t fact_of(value_t v)
 {
     int64_t n, d;
-    if(!is_rational(v, &n, &d) || d != 1 || n < 0 || n > 69) { err = EV_MATH, ev_reason = "n! needs a whole number from 0 to 69"; return inexact(0); }
+    if(!is_rational(v, &n, &d) || d != 1 || n < 0 || n > 69) /* KINBIG (measured, OS 02.20): the OS's words for a decimal and for a negative; 70! is Math ERROR */
+        return ev_fail(EV_MATH, v.d != floor(v.d) ? fn_why_integer : v.d < 0 ? fn_why_range : "n! needs a whole number from 0 to 69");
     value_t r = rational(1, 1);
     double f = 1;
     for(int64_t k = 2; k <= n; k++) { r = v_mul(r, rational(k, 1)); f *= (double)k; }
@@ -1017,15 +1029,7 @@ static value_t postfix(void)
     while(*p == '!') {                          /* WA1: always n! ("3! = 4"); not-equal is "<>" (math2d.c) */
         p++;
         if(v.kind == EVK_LIST) { v = lst_postfix(fact_of, v); continue; }      /* LST1 */
-        int64_t n, d;
-        if(!is_rational(v, &n, &d) || d != 1 || n < 0 || n > 69) { err = EV_MATH, ev_reason = "n! needs a whole number from 0 to 69"; return inexact(0); }
-        value_t r = rational(1, 1);
-        for(int64_t k = 2; k <= n; k++) r = v_mul(r, rational(k, 1));
-        double f = 1;
-        for(int64_t k = 2; k <= n; k++) f *= (double)k;
-        if(!r.exact) r = inexact(f);
-        r.d = f;
-        v = r;
+        v = fact_of(v);
     }
     for(int xi; !err && (xi = ext_find(X_POSTFIX, 0)) >= 0; ) {
         p += ext[xi].len;

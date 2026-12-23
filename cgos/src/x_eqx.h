@@ -57,6 +57,7 @@ bool xq_solve_form(int t);
 bool xq_solve_at(int t, void (*behind)(void));     /* V1SOLVE2: one type, from HOME's search */
 bool xq_solve_only(int t);     /* V110SEARCH: the type's setup, no types list after it */
 char const *xq_solve_name(int t);
+char const *xq_solve_title(int t);          /* V200KINBIG: the shorter one, over its form */
 /* set when a form's HOME could not be passed back (the caller's tools return nothing): go HOME */
 extern bool xq_home;
 extern struct expr *xq_draw_e;     /* PFIX2: Inverse / Composite > Draw: the y= row to add (the caller takes it) */
