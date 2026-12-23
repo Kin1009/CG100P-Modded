@@ -7,7 +7,7 @@ import os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 exec(open('edxcalctest.py').read().split("\nC = []")[0].split('"""', 2)[2].replace("if deg: e['SIM_DEG'] = '1'", "e['SIM_DEG' if deg else 'SIM_RAD'] = '1'"))   # its keys(), form(), cas(); Radian unless deg
-ONE.update({'<': 'SHIFT SQRT', '\n': ''})
+ONE.update({'@': 'SHIFT 2'})      # theta
 
 C = []
 def F(name, title, search, fields, want, no=(), **kw): C.append((name, lambda: form(title, search, fields, **kw), want, no))

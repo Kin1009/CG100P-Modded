@@ -2673,6 +2673,79 @@ then:
     return de_out(true);
 }
 
+static bool is_zero(cx e)
+{
+    double d = cas_has_letter(e) ? NAN : cas_eval(e, NULL);
+    return c_is(e, 0) || fabs(d) < 1e-9;
+}
+/* "The normal at (-1,-4) is 19x+26y+123=0. Find p and q" (9MA0/02 Oct21 Q8b): the point in the curve and the gradient
+   there are an equation each; one letter: the gradient's, and the point has to fit. F = 0 the curve, D its dy/dx */
+static bool e_given_line(A, cx F, cx D)
+{
+    bool ok = true, nor = a[5][0];
+    int fl = nor ? 5 : 6, K[3], nk = 0;
+    if(a[5][0] && a[6][0]) return fail("Math ERROR", "The normal or the tangent, not both", 6);
+    cx L = parse(a[fl], fl, &ok), P[2] = { 0, 0 };
+    for(int i = 0; i < 2; i++) if(ok && a[1 + i][0]) P[i] = parse(a[1 + i], 1 + i, &ok);
+    if(!ok) return false;
+    if(c_type(L) != C_REL) return fail("Syntax ERROR", "An equation, with =", fl);
+    if(!P[0] && !P[1]) return fail("Missing Value", "Fill in the point's x or y", 1);
+    L = c_sub(c_arg(L, 0), c_arg(L, 1));
+    cx lx = cas_simplify(cas_diff(L, S_X)), ly = cas_simplify(cas_diff(L, 24));
+    if(cas_error || cas_has_letter(lx) || cas_has_letter(ly) || cas_has_letter(cas_subst(cas_subst(L, S_X, c_int(0)), 24, c_int(0)))) { cas_error = 0; return fail("Math ERROR", "A straight line in x and y", fl); }
+    for(int s = 0; s < 26; s++) if(s != 24 && s != S_X && !c_free_of(F, s)) { if(nk < 3) K[nk] = s; nk++; }
+    if(nk < 1 || nk > 2) return fail("Math ERROR", nk ? "At most two letters to find" : "No letter to find in the curve", 0);
+    for(int i = 0; i < 2; i++) if(!P[i]) {          /* the point's other coordinate is on the line */
+        cx l = cas_subst(L, i ? S_X : 24, P[!i]), c = i ? ly : lx;
+        if(c_is(c, 0)) return fail("Missing Value", "Fill in both x and y", 1 + i);
+        P[i] = cas_simplify(c_neg(c_div(cas_subst(l, i ? 24 : S_X, c_int(0)), c)));
+        head("The point is on the line");
+        WK(i ? "x = \x06" "0: y = \x06" "1" : "y = \x06" "0: x = \x06" "1", P[!i], P[i]); take();
+        S->value(lab(i ? "y=" : "x="), P[i]);
+        next_part();
+    }
+#define THERE(e) cas_simplify(cas_subst(cas_subst(e, S_X, P[0]), 24, P[1]))
+    if(!is_zero(THERE(L))) return fail("Math ERROR", "That point is not on the line", fl);
+    cx fx = THERE(cas_diff(F, S_X)), fy = THERE(cas_diff(F, 24)), G = cas_expand(THERE(F));
+    cx H = cas_expand(nor ? c_add(c_mul(lx, fx), c_mul(ly, fy)) : c_sub(c_mul(ly, fx), c_mul(lx, fy)));
+    head("The point is on the curve");
+    WK("At (\x06" "0, \x06" "1): \x06" "2 = 0", P[0], P[1], G); take();
+    head(nor ? "The gradient there, from the normal" : "The gradient there, from the tangent");
+    cx tm = nor ? (c_is(lx, 0) ? 0 : cas_simplify(c_div(ly, lx))) : c_is(ly, 0) ? 0 : cas_simplify(c_neg(c_div(lx, ly)));
+    if(nor && !c_is(ly, 0) && tm) WK("Normal's gradient \x06" "0, so the tangent's is \x06" "1", cas_simplify(c_neg(c_div(lx, ly))), tm);
+    else if(tm) WK("Tangent's gradient \x06" "0", tm);
+    if(tm) WK("dy/dx = \x06" "0 = \x06" "1", THERE(D), tm);
+    WK("so \x06" "0 = 0", H); take();
+    cx v[2] = { 0, 0 };
+    if(cas_error) return fail("Math ERROR", NULL, 0);
+    if(nk == 2) {           /* both linear in the two letters, as every such question has them */
+        cx c[2][3], e[2] = { G, H }, z = c_int(0);
+        for(int i = 0; i < 2; i++) {
+            for(int j = 0; j < 2; j++) { c[i][j] = cas_simplify(cas_diff(e[i], K[j])); if(cas_has_letter(c[i][j])) return cas_error = 0, fail("Math ERROR", "Can't find the letters here", 0); }
+            c[i][2] = cas_simplify(cas_subst(cas_subst(e[i], K[0], z), K[1], z));
+        }
+        cx det = cas_simplify(c_sub(c_mul(c[0][0], c[1][1]), c_mul(c[0][1], c[1][0])));
+        if(cas_error || c_is(det, 0)) { cas_error = 0; return fail("Math ERROR", "The line does not fix both letters", fl); }
+        v[0] = cas_simplify(c_div(c_sub(c_mul(c[0][1], c[1][2]), c_mul(c[1][1], c[0][2])), det));
+        v[1] = cas_simplify(c_div(c_sub(c_mul(c[1][0], c[0][2]), c_mul(c[0][0], c[1][2])), det));
+    }
+    else {
+        bool use = !c_free_of(H, K[0]);
+        cx r = cas_solve(c_rel(R_EQ, use ? H : G, c_int(0)), K[0]);
+        if(!r || cas_error || n_roots(r) != 1) { cas_error = 0; return fail("Math ERROR", "Can't find the letter here", 0); }
+        v[0] = root_at(r, 0);
+    }
+    for(int i = 0; i < nk; i++) { G = cas_subst(G, K[i], v[i]); H = cas_subst(H, K[i], v[i]); fx = cas_subst(fx, K[i], v[i]); fy = cas_subst(fy, K[i], v[i]); }
+    if(cas_error || !is_zero(cas_simplify(G)) || !is_zero(cas_simplify(H)) || (is_zero(cas_simplify(fx)) && is_zero(cas_simplify(fy)))) { cas_error = 0; return fail("No Solution", "The point and the line do not both fit", fl); }
+#undef THERE
+    head(nk == 2 ? "Solve the two together" : "Solve");
+    char l[24];
+    for(int i = 0; i < nk; i++) { snprintf(l, sizeof l, "%s = \x06" "0", vname(K[i])); WK(l, v[i]); }
+    take();
+    for(int i = 0; i < nk; i++) { snprintf(l, sizeof l, "%s=", vname(K[i])); S->value(i ? l : plab(l), v[i]); }
+    return !cas_error;
+}
+
 //--- Arc and Sector ---------------------------------------------------------------------------
 
 /* the rows of the engine, then two lines it leaves out: r = arc/angle as a division, and what the angle leaves of a
