@@ -3371,45 +3371,6 @@ static void gp_rows(void)
     work_rows = rows;
     work_n = n;
 }
-/* EDXFIX2: n in a geometric series is a power: its lines with logs (9MA0/01 Oct21 Q5b, "No Working" before) */
-static void gp_log_work(void)
-{
-    enum { N = 4, U, Sn };
-    if(!nsols || !isnan(asked[N]) || isnan(asked[GP_A]) || isnan(asked[GP_R]) || isnan(asked[U]) == isnan(asked[Sn])) return;
-    bool sum = !isnan(asked[Sn]);
-    double a = gp_v(GP_A), r = gp_v(GP_R), w = gp_v(sum ? Sn : U), n = sols[sol_at][N];
-    double v = sum ? 1 - w * (1 - r) / a : w / a;
-    if(!isfinite(n) || !(r > 0) || r == 1 || !(v > 0) || fabs(log(v) / log(r) + !sum - n) > 1e-6 * (1 + fabs(n))) return;
-    if(work_n && fabs(n - round(n)) < 1e-9) return;     /* (a whole n: its lines are there) */
-    cas_work_reset();
-    if(!cas_init(0, 0, 0)) return;
-    cas_reset();
-    for(int i = 0; i < work_n; i++) m2_free(work_rows[i]);      /* (they put the n that is not whole into the other formula) */
-    free(work_rows);
-    work_rows = NULL;
-    work_n = 0;
-    nw_n = nw_r = 0;
-    if(sum) {
-        nw_s(r > 1 ? "\x01" "a(r\x04" "n\x03" "-1)\x02" "r-1\x03 = " : "\x01" "a(1-r\x04" "n\x03)\x02" "1-r\x03 = "); nw_v(w);
-        nw_line("Sum of n terms:");
-        nw_s("\x01"); nw_v(a);
-        if(r > 1) { nw_s("("); nw_v(r); nw_s("\x04" "n\x03" "-1)\x02"); nw_v(r - 1); }
-        else { nw_s("(1-"); nw_v(r); nw_s("\x04" "n\x03)\x02"); nw_v(1 - r); }
-        nw_s("\x03 = "); nw_v(w);
-    }
-    else {
-        nw_s("ar\x04" "n-1\x03 = "); nw_v(w);
-        nw_line("The nth term:");
-        nw_v(a); nw_s("\xa9"); nw_v(r); nw_s("\x04" "n-1\x03 = "); nw_v(w);
-    }
-    nw_line("");
-    nw_v(r); nw_s(sum ? "\x04" "n\x03 = " : "\x04" "n-1\x03 = "); nw_v(v); nw_line("");
-    nw_s(sum ? "n log " : "(n-1) log "); nw_v(r); nw_s(" = log "); nw_v(v); nw_line("Take logs:");
-    nw_s(sum ? "n = \x01log " : "n-1 = \x01log "); nw_v(v); nw_s("\x02log "); nw_v(r); nw_s("\x03 = "); nw_v(log(v) / log(r)); nw_line("");
-    if(!sum) { nw_s("n = "); nw_v(n); nw_line(""); }
-    if(r < 1) { nw_s("\x01" "a\x02" "1-r\x03 = \x01"); nw_v(a); nw_s("\x02" "1-"); nw_v(r); nw_s("\x03 = "); nw_v(a / (1 - r)); nw_line("Sum to infinity:"); }
-    take_work();
-}
 static void join_extra(void)
 {
     if(form->f == gp_f) { if(work_n) gp_rows(); return; }
@@ -3457,7 +3418,10 @@ static void join_extra(void)
 }
 
 static expr_t *sig_row;                 /* "cos(180n)=(-1)^n", for the Working */
-static void gp_ratios_work(double const *v, int m);
+static bool gw_num;                     /* EDXFIX3: a geometric series all in numbers */
+static void gp_search_work(int m);
+static void gp_n_work(double n);
+static bool gp_logs(void);
 static void show_work(void)
 {
     int fi = form - xf_forms;
@@ -3472,9 +3436,10 @@ static void show_work(void)
         if(out && xf_solve_sym(form - xf_forms, asked, NULL, out, &n) == XF_OK) take_work();
         free(out);
     }
-    if(form->f == gp_f && !sym_result && !work_n && isnan(asked[GP_R]) && isnan(asked[GP_INF]) && !isnan(asked[GP_INF - 1]) && isnan(asked[GP_A]) != isnan(asked[GP_INF - 2])
-       && !isnan(asked[GP_R + 1])) gp_ratios_work(asked, nsols);     /* (its powers too long for the exact search) */
-    if(form->f == gp_f && !sym_result) gp_log_work();
+    if(form->f == gp_f && !work_n && gw_num) {      /* (powers too long for the exact search) */
+        if(gp_logs()) gp_n_work(sols[0][GP_R + 1]);
+        else gp_search_work(nsols);
+    }
     join_extra();
     if(work_n) {
         make_question();
@@ -4746,253 +4711,141 @@ done:
 //--- EDXFIX3: Geometric Series: a whole n, and what the equations alone let through ------------------
 /* a r^(n-1) with r<0 has values at whole n only, so the solver (which tries every n) finds none; and its
    S(1-r) = a(1-r^n), S∞(1-r) = a also hold where they mean nothing (r=1; S∞ with r=-2). Here: n by logs of the
-   sizes, then the sign; and a check of each solution. */
-enum { GW_N = 4, GW_U, GW_S };
-static double gw_a, gw_r;               /* a and r, given or found from the others */
-static int gw_from;                     /* how: 0 both given, else a line of the Working */
-static double gp_sum(double a, double r, double n) { return fabs(r - 1) < 1e-9 ? a * n : a * (1 - pow(r, n)) / (1 - r); }
-static bool gp_eq(double x, double y) { return fabs(x - y) <= 1e-9 * (fabs(x) + fabs(y)) + 1e-13; }
-static int gp_say(char const *t, char const *l2, char const *l3) { popup_message3(t, l2, l3, draw_form); return -1; }
-static void gp_num(double v, char *t) { if(fabs(v) < 1e-13) v = 0; ev_num_text(v, 6, '\x87', t, 32); }
-static char const gw_none[] = "No Solution", gw_many[] = "Infinitely Many Solutions";
-
-static int gp_diverges(char const *how, double r)
+   sizes, then the sign; every r; a check of each solution; and the Working of these, one table for all. */
+enum { GW_N = 4, GW_U, GW_S, KA = 1 << GP_A, KR = 1 << GP_R, KN = 1 << GW_N, KU = 1 << GW_U, KS = 1 << GW_S, KT = 1 << GP_INF };
+#define HAS(m) ((gw_k & (m)) == (m))
+static double gw_v[XF_MAXF];            /* the values as numbers; a and r found from the others too */
+static double gw_x[6];                  /* the numbers of a message ($0 to $5) */
+static uint16_t gw_k;                   /* which were given (bits) */
+static int8_t gw_kind;                  /* how every r is looked for (gp_kind), -1: no need */
+static uint32_t gw_from;                /* the Working's lines for a, r found from the others */
+#define A_ gw_v[GP_A]
+#define R_ gw_v[GP_R]
+#define N_ gw_v[GW_N]
+#define U_ gw_v[GW_U]
+#define S_ gw_v[GW_S]
+#define T_ gw_v[GP_INF]
+static bool gp_numbers(void)            /* false: a letter in a field */
 {
-    char l2[96], v[32];
-    gp_num(r, v);
-    snprintf(l2, sizeof l2, *how ? "%s%s" : "%sr=%s: no sum to infinity", how, v);
-    return gp_say(gw_none, l2, "S\x7f\x53 needs -1<r<1");
-}
-/* The whole n for the term U, the sum S (NAN: not given). >0: n; 0: not one for here; -1: said why not */
-static int gp_whole(double const *v)
-{
-    double a = v[GP_A], r = v[GP_R], U = v[GW_U], S = v[GW_S], T = v[GP_INF];
-    gw_from = 0;
-    if(!isnan(T)) {
-        if(!isnan(r) && fabs(r) >= 1) return gp_diverges("", r);
-        if(isnan(r) && !isnan(a) && (a != 0 || T != 0)) {
-            if(T == 0) return gp_say(gw_none, "a/(1-r) is not 0", "Check a, S\x7f\x53");
-            r = 1 - a / T; gw_from = 1;
-            if(fabs(r) >= 1) return gp_diverges("r=1-a/S\x7f\x53=", r);
-        }
-        else if(isnan(a) && !isnan(r)) { a = T * (1 - r); gw_from = 2; }
-        else if(isnan(a) && !isnan(U) && !isnan(S) && S - T - U != 0) { r = (S - T) / (S - T - U); a = T * (1 - r); gw_from = 5; }
+    gw_k = 0;
+    for(int i = GP_A; i <= GP_INF; i++) {
+        gw_v[i] = cv[i];
+        if(!isnan(cv[i])) gw_k |= 1u << i;
+        else if(cs[i]) return false;
     }
-    if(!isnan(v[GW_N]) || (isnan(U) && isnan(S))) return 0;
-    if(!isnan(U) && !isnan(S)) {
-        if(!isnan(a) && isnan(r) && S != U) { r = (S - a) / (S - U); gw_from = 3; }
-        else if(isnan(a) && !isnan(r)) { a = S * (1 - r) + r * U; gw_from = 4; }
-    }
-    if(!isfinite(a) || !isfinite(r)) return 0;
-    if(fabs(r - round(r)) < 1e-12) r = round(r);
-    gw_a = a; gw_r = r;
-    bool sum = isnan(U);
-    double w = sum ? S : U;
-    char l2[96], l3[96], t1[32], t2[32], tw[32];
-    gp_num(a, t1); gp_num(-a, t2); gp_num(w, tw);
-    if(a == 0) {
-        if(w == 0 && (isnan(S) || S == 0)) return gp_say(gw_many, "Every n fits", "a=0: every term and sum is 0");
-        return gp_say(gw_none, "a=0: every term and sum is 0", "Check a");
-    }
-    if(r == 0) {
-        if(sum && gp_eq(w, a)) return gp_say(gw_many, "Every n fits", "r=0: every term after term 1 is 0");
-        if(!sum && gp_eq(w, a)) return isnan(S) || gp_eq(S, a) ? 1 : gp_say(gw_none, "r=0: every sum is a", "Check Sum n");
-        if(!sum && w == 0) return gp_say(gw_many, "Every n from 2 fits", "r=0: every term after term 1 is 0");
-        snprintf(l2, sizeof l2, "r=0: term 1=%s, the others 0", t1);
-        return gp_say(gw_none, l2, "Check a, r");
-    }
-    if(r == 1) {
-        if(!isnan(U) && !gp_eq(U, a)) { snprintf(l2, sizeof l2, "r=1: every term is %s", t1); return gp_say(gw_none, l2, "Check a, r, Term n"); }
-        if(isnan(S)) { snprintf(l2, sizeof l2, "r=1: every term is %s", t1); return gp_say(gw_many, "Every n fits", l2); }
-        double n = S / a;
-        if(n > 0.5 && n < 1e9 && fabs(n - round(n)) < 1e-9 * n) return (int)round(n);
-        double k = n < 1 ? 1 : floor(n);
-        gp_num(a * k, t1); gp_num(a * (k + 1), t2);
-        snprintf(l2, sizeof l2, "Sum %.0f=%s, sum %.0f=%s", k, t1, k + 1, t2);
-        return gp_say(gw_none, l2, "No whole n gives this sum");
-    }
-    if(r == -1) {
-        bool odd = gp_eq(w, a), even = gp_eq(w, sum ? 0 : -a);
-        if(!sum && !isnan(S) && !gp_eq(S, odd ? a : 0)) odd = even = false;
-        snprintf(l3, sizeof l3, "r=\x87" "1: %s %s, %s, %s, ...", sum ? "sums" : "terms", t1, sum ? "0" : t2, t1);
-        if(odd || even) return gp_say(gw_many, odd ? "Every odd n fits: 1, 3, 5, ..." : "Every even n fits: 2, 4, 6, ...", l3);
-        return gp_say(gw_none, l3, sum ? "No n gives this sum" : "No n gives this term");
-    }
-    double q = sum ? 1 - w * (1 - r) / a : w / a, big = sum ? 1 + fabs(w * (1 - r) / a) : 0;
-    if(fabs(q) <= 1e-14 * big || q == 0) {
-        if(r > 0) return 0;
-        if(!sum) return gp_say(gw_none, "ar\xe5\xde\xe5\xcb\xe5\xc1 is never 0", "Check Term n");
-        if(fabs(r) < 1) { snprintf(l2, sizeof l2, "The sums tend to %s,", tw); return gp_say(gw_none, l2, "but no sum is equal to it"); }
-        q = 1e-300;
-    }
-    double x = log(fabs(q)) / log(fabs(r)) + !sum, n = round(x);        /* n by the sizes */
-    if(n >= 1 && n < 1e6 && fabs(q) > 1e-10 * big) {
-        double p = pow(r, sum ? n : n - 1);
-        if(fabs(p - q) <= 1e-9 * fabs(p) + 1e-14 * big) return (int)n;
-    }
-    if(r > 0) return 0;                 /* (an n that is not whole: the solver's, with the first past it) */
-    char const *nm = sum ? "Sum" : "Term";
-    if(!sum && n >= 1 && fabs(x - n) < 1e-9 * n) {
-        gp_num(-w, t1);
-        snprintf(l2, sizeof l2, "Term %.0f=%s, not %s", n, t1, tw);
-        return gp_say(gw_none, l2, "Check the signs");
-    }
-    double k = x < 1 ? 1 : x > 1e6 ? 1e6 : floor(x + 1e-9);
-    gp_num(sum ? gp_sum(a, r, k) : a * pow(r, k - 1), t1);
-    gp_num(sum ? gp_sum(a, r, k + 1) : a * pow(r, k), t2);
-    snprintf(l2, sizeof l2, "%s %.0f=%s, %s %.0f=%s", nm, k, t1, sum ? "sum" : "term", k + 1, t2);
-    if(os_text_width(OSF_MENU, l2) > 278) {
-        snprintf(l2, sizeof l2, "%s %.0f=%s,", nm, k, t1);
-        snprintf(l3, sizeof l3, "%s %.0f=%s", sum ? "sum" : "term", k + 1, t2);
-        return gp_say(gw_none, l2, l3);
-    }
-    return gp_say(gw_none, l2, sum ? "No whole n gives this sum" : "No whole n gives this term");
-}
-
-/* n and the sum with a, or with the term: each r, r=1 too. S/a = 1+r+...+r^(n-1), and S/U the same with 1/r:
-   one r when n is even, up to two when n is odd (the solver has a false r=1 here, and can miss one beside it) */
-static double gw_g(double r, int n, double q) { double s = 0; for(int i = 0; i < n; i++) s = s * r + 1; return s - q; }
-static int gp_ratios(double const *v, double sol[XF_SOLS][XF_MAXF])
-{
-    bool last = isnan(v[GP_A]);
-    double e = last ? v[GW_U] : v[GP_A], S = v[GW_S], q = S / e, R = 2 + 2 * fabs(q);
-    int n = (int)v[GW_N], m = 0;
-    double lo[2] = { -R, 0 }, hi[2] = { R, R };
-    int parts = 1;
-    if(n % 2) {                         /* the least value, between -1 and 0 */
-        double a = -1, b = 0;
-        for(int k = 0; k < 100; k++) {
-            double c = a + (b - a) / 3, d = b - (b - a) / 3;
-            if(gw_g(c, n, q) < gw_g(d, n, q)) b = d; else a = c;
-        }
-        double at = (a + b) / 2, y = gw_g(at, n, q);
-        if(y > 1e-12 * (1 + fabs(q))) return 0;
-        hi[0] = lo[1] = at;
-        parts = fabs(y) <= 1e-12 * (1 + fabs(q)) ? 1 : 2;
-        if(parts == 1) lo[0] = at;
-    }
-    for(int j = 0; j < parts; j++) {
-        double a = lo[j], b = hi[j], ya = gw_g(a, n, q);
-        for(int k = 0; k < 200 && a != b; k++) {
-            double c = (a + b) / 2;
-            if((gw_g(c, n, q) < 0) == (ya < 0)) a = c; else b = c;
-        }
-        double r = (a + b) / 2;
-        int64_t t, u;
-        if(fabs(r) < 1e-12 && last) continue;
-        if(last) r = 1 / r;
-        if(small_frac(r, &t, &u) && fabs(gw_g(last ? (double)u / t : (double)t / u, n, q)) <= 1e-12 * (1 + fabs(q))) r = (double)t / u;
-        for(int k = 0; k < XF_MAXF; k++) sol[m][k] = 0;
-        sol[m][GP_R] = r; sol[m][GW_N] = n; sol[m][GW_S] = S;
-        sol[m][GP_A] = last ? v[GW_U] / pow(r, n - 1) : v[GP_A];
-        sol[m][GW_U] = last ? v[GW_U] : v[GP_A] * pow(r, n - 1);
-        sol[m++][GP_INF] = fabs(r) < 1 ? sol[m][GP_A] / (1 - r) : NAN;
-    }
-    return m;
-}
-
-/* n and S∞ with the term or the sum: each r between -1 and 1 (the solver's own search strays outside) */
-static double gw_f(double r, double n, double U, double S, double T)
-{
-    return isnan(U) ? T * (1 - pow(r, n)) - S : T * (1 - r) * pow(r, n - 1) - U;
-}
-static void gw_set(double *s, double a, double r, double n, double const *v)
-{
-    for(int k = 0; k < XF_MAXF; k++) s[k] = 0;
-    s[GP_A] = a; s[GP_R] = r; s[GW_N] = n;
-    s[GW_U] = isnan(v[GW_U]) ? a * pow(r, n - 1) : v[GW_U];
-    s[GW_S] = isnan(v[GW_S]) ? gp_sum(a, r, n) : v[GW_S];
-    s[GP_INF] = !isnan(v[GP_INF]) ? v[GP_INF] : fabs(r) < 1 ? a / (1 - r) : NAN;
-}
-static double gw_snap(double x) { int64_t p, q; return small_frac(x, &p, &q) && fabs(x - (double)p / q) < 1e-13 * fabs(x) ? (double)p / q : x; }
-/* every r with r^k = q */
-static int gw_roots(double q, int k, double *r)
-{
-    if(fabs(q) < 1e-14) { r[0] = 0; return 1; }
-    double x = gw_snap(pow(fabs(q), 1.0 / k));
-    if(k % 2) { r[0] = q < 0 ? -x : x; return 1; }
-    if(q < 0) return 0;
-    r[0] = x; r[1] = -x;
-    return 2;
-}
-static int gp_inside(double const *v, double sol[XF_SOLS][XF_MAXF])
-{
-    double n = v[GW_N], U = v[GW_U], S = v[GW_S], T = v[GP_INF];
-    int m = 0, G = 4000;
-    if(T == 0) return 0;
-    if(isnan(U) && n == floor(n) && n < 1e6) {          /* S = S∞(1-r^n) */
-        double r[2];
-        int c = gw_roots(1 - S / T, (int)n, r);
-        for(int k = 0; k < c; k++) if(fabs(r[k]) < 1 - 1e-9) gw_set(sol[m++], T * (1 - r[k]), r[k], n, v);
-        return m;
-    }
-    if(U == 0) { if(n < 2) return 0; gw_set(sol[0], T, 0, n, v); return 1; }
-    double x0 = -1, y0 = gw_f(x0, n, U, S, T), ym = NAN, tol = 1e-12 * (fabs(T) + fabs(isnan(U) ? S : U));
-    for(int i = 1; i <= G && m < XF_SOLS; i++) {
-        double x = -1 + 2.0 * i / G, y = gw_f(x, n, U, S, T), at = NAN;
-        if(y0 == 0 && i > 1) at = x0;
-        else if((y0 < 0 && y > 0) || (y0 > 0 && y < 0)) {
-            double lo = x0, hi = x;
-            for(int k = 0; k < 60; k++) {
-                double c = (lo + hi) / 2;
-                if((gw_f(c, n, U, S, T) < 0) == (y0 < 0)) lo = c; else hi = c;
-            }
-            at = (lo + hi) / 2;
-        }
-        else if(i > 1 && fabs(y0) <= fabs(ym) && fabs(y0) <= fabs(y) && ym * y > 0) {     /* it may only touch 0 */
-            double lo = x0 - 2.0 / G, hi = x;
-            for(int k = 0; k < 80; k++) {
-                double c = lo + (hi - lo) / 3, d = hi - (hi - lo) / 3;
-                if(fabs(gw_f(c, n, U, S, T)) < fabs(gw_f(d, n, U, S, T))) hi = d; else lo = c;
-            }
-            if(fabs(gw_f((lo + hi) / 2, n, U, S, T)) <= tol) at = (lo + hi) / 2;
-        }
-        ym = y0; x0 = x; y0 = y;
-        if(isnan(at) || fabs(at) > 1 - 1e-9) continue;
-        int64_t p, q;
-        if(small_frac(at, &p, &q) && fabs(gw_f((double)p / q, n, U, S, T)) <= tol) at = (double)p / q;
-        if(m && fabs(sol[m - 1][GP_R] - at) < 1e-7) continue;
-        gw_set(sol[m++], T * (1 - at), at, n, v);
-    }
-    return m;
-}
-
-/* A solution that only the multiplied-out equations let through: false. r=1's sum is na */
-static bool gp_true(double const *v, double *s)
-{
-#define GW(i) (isnan(v[i]) ? s[i] : v[i])
-    double a = GW(GP_A), r = GW(GP_R), n = GW(GW_N), U = GW(GW_U), S = GW(GW_S);
-    if(!isnan(v[GP_INF]) && isfinite(r) && fabs(r) >= 1 - 1e-9) return false;
-    if(!isfinite(r) || fabs(r - 1) > 1e-6 || !isnan(v[GP_R])) {
-        if(r == 1 && isfinite(a) && isfinite(n) && isnan(v[GW_S])) s[GW_S] = a * n;
-        return true;
-    }
-    if(!isfinite(a)) a = U;
-    if(isnan(v[GW_S]) && fabs(r - 1) < 1e-9 && isfinite(a) && isfinite(n)) { s[GP_R] = 1; s[GW_S] = a * n; return true; }
-    if(isnan(v[GW_S]) || !isfinite(a) || !isfinite(n)) return true;
-    if(fabs(S - a * n) > 1e-5 * fabs(S)) return false;
-    s[GP_R] = 1;
     return true;
-#undef GW
 }
-
-/* The Working for n: the sizes by logs, then the sign (a, r and the value exact when they were typed so) */
-static cx gw_cx(int i, double v, bool exact)
+/* term n, or the sum of n */
+static double gp_val(bool sum, double a, double r, double n)
+{
+    return !sum ? a * pow(r, n - 1) : fabs(r - 1) < 1e-9 ? a * n : a * (1 - pow(r, n)) / (1 - r);
+}
+static bool gp_eq(double x, double y) { return fabs(x - y) <= 1e-9 * (fabs(x) + fabs(y)) + 1e-13; }
+static int gp_say(bool many, char const *l2, char const *l3)
+{
+    char t[2][96];
+    for(int j = 0; j < 2; j++) {
+        char *o = t[j];
+        for(char const *p = j ? l3 : l2; *p; p++) {
+            if(*p != '$') { *o++ = *p; continue; }
+            double x = gw_x[*++p - '0'];
+            ev_num_text(fabs(x) < 1e-13 ? 0 : x, 6, '\x87', o, 24);
+            o += strlen(o);
+        }
+        *o = 0;
+    }
+    popup_message3(many ? "Infinitely Many Solutions" : "No Solution", t[0], t[1], draw_form);
+    return -1;
+}
+/* the Working's lines: each for the cases of its bits. Its values: 0 a, 1 r, 2 the term or sum given, 3 r^(n-1) or r^n,
+   4 and 5 the sizes of 3 and r, 6 n, 7 n-1, 8 the sum, 9 the term, : the sum to infinity, ; |1-r| */
+enum { WS = 1, WTM = 2, WNEG = 4, WPOS = 8, WVN = 16, WVP = 32, WGEN = 64, WR1 = 128, WR0 = 256, WWHOLE = 512, WINF = 1024, WNK = 2048, WNU = 4096,
+       WF1 = 1 << 13, WF2 = 1 << 14, WF3 = 1 << 15, WF4 = 1 << 16, WF5 = 1 << 17, WF34 = 1 << 18, WBIG = 1 << 19, WSML = 1 << 20,
+       WK0 = 1 << 21, WK1 = 1 << 22, WK2 = 1 << 23, WK3 = 1 << 24, WKT = 1 << 25, WKU = 1 << 26, WSOL = 1 << 27, WONE = 1 << 28 };
+#define SF "S\x7f\x53"
+#define PN "\x04" "n\x03"
+#define PM "\x04" "n-1\x03"
+#define SUMF "\x01" "a(1-r" PN ")\x02" "1-r\x03 = "
+static struct { uint32_t need; char const *lab, *t; } const gw_rows[] = {
+    { WF34, "Term u, sum S:", "S(1-r) = a - ru" },
+    { WF5, "Term u, sum S:", "S(1-r) = a - ru, " SF "(1-r) = a" },
+    { WF1, "", "r = 1 - a/" SF " = \x06" "1" },
+    { WF3, "", "r = \x01S-a\x02S-u\x03 = \x06" "1" },
+    { WF5, "", "r = \x01S-" SF "\x02S-" SF "-u\x03 = \x06" "1" },
+    { WF2, "", "a = " SF "(1-r) = \x06" "0" },
+    { WF4, "", "a = S(1-r) + ru = \x06" "0" },
+    { WR1, "r=1, so every term is a:", "a = \x06" "0" },
+    { WR1 | WNK, "Sum of n terms:", "na = \x06" "6\xa9\x06" "0 = \x06" "8" },
+    { WR1 | WNU, "Sum of n terms:", "na = \x06" "8, n = \x06" "6" },
+    { WR0, "r=0, so only term 1 is not 0:", "n = 1" },
+    { WGEN | WS | WSML, "Sum of n terms:", SUMF "\x06" "2" },
+    { WGEN | WS | WBIG, "Sum of n terms:", "\x01" "a(r" PN "-1)\x02" "r-1\x03 = \x06" "2" },
+    { WPOS | WS | WSML, "", "\x01\x06" "0(1-\x06" "1" PN ")\x02\x06;\x03 = \x06" "2" },
+    { WPOS | WS | WBIG, "", "\x01\x06" "0(\x06" "1" PN "-1)\x02\x06;\x03 = \x06" "2" },
+    { WPOS | WS, "", "\x06" "1" PN " = \x06" "3" },
+    { WNEG | WS, "", "r" PN " = 1 - \x01S(1-r)\x02" "a\x03 = \x06" "3" },
+    { WGEN | WTM, "The nth term:", "ar" PM " = \x06" "2" },
+    { WPOS | WTM, "", "\x06" "0\xa9\x06" "1" PM " = \x06" "2" },
+    { WPOS | WTM, "", "\x06" "1" PM " = \x06" "3" },
+    { WNEG | WTM, "", "r" PM " = \x01\x06" "2\x02\x06" "0\x03 = \x06" "3" },
+    { WNEG | WS, "The sizes:", "|r|" PN " = \x06" "4" },
+    { WNEG | WTM, "The sizes:", "|r|" PM " = \x06" "4" },
+    { WPOS | WS, "Take logs:", "n log \x06" "1 = log \x06" "3" },
+    { WPOS | WTM, "Take logs:", "(n-1) log \x06" "1 = log \x06" "3" },
+    { WPOS | WS, "", "n = \x01log \x06" "3\x02log \x06" "1\x03 = \x06" "6" },
+    { WPOS | WTM, "", "n-1 = \x01log \x06" "3\x02log \x06" "1\x03 = \x06" "7" },
+    { WNEG | WS, "Take logs:", "n = \x01log(\x06" "4)\x02log(\x06" "5)\x03 = \x06" "6" },
+    { WNEG | WTM, "Take logs:", "n-1 = \x01log(\x06" "4)\x02log(\x06" "5)\x03 = \x06" "7" },
+    { WGEN | WTM, "", "n = \x06" "6" },
+    { WNEG | WS | WVN, "The sign:", "r" PN " is negative, so n is odd: \x06" "6 fits" },
+    { WNEG | WS | WVP, "The sign:", "r" PN " is positive, so n is even: \x06" "6 fits" },
+    { WNEG | WTM | WVN, "The sign:", "r" PM " is negative, so n-1 is odd: \x06" "7 fits" },
+    { WNEG | WTM | WVP, "The sign:", "r" PM " is positive, so n-1 is even: \x06" "7 fits" },
+    { WGEN | WTM | WWHOLE, "Sum of n terms:", SUMF "\x06" "8" },
+    { WGEN | WS | WWHOLE, "The nth term:", "ar" PM " = \x06" "9" },
+    { WGEN | WINF, "Sum to infinity:", "\x01" "a\x02" "1-r\x03 = \x01\x06" "0\x02" "1-\x06" "1\x03 = \x06:" },
+    { WKT, "Sum to infinity:", "a = " SF "(1-r)" },
+    { WK0, "The nth term:", SF "(1-r)r" PM " = \x06" "9" },
+    { WK1, "Sum of n terms:", SF "(1-r" PN ") = \x06" "8" },
+    { WK2, "The nth term:", "ar" PM " = \x06" "9" },
+    { WK2, "", "r\x04\x06" "7\x03 = \x06" "3" },
+    { WKU, "Term u:", "a = \x01u\x02r" PM "\x03, u = \x06" "9" },
+    { WK3, "Sum of n terms:", SUMF "\x06" "8" },
+    { WSOL, "By numbers:", "r = \x06" "1, a = \x06" "0" },
+    { WONE, "If r=1, the sum is na:", "na = \x06" "8: it fits too" },
+};
+static void gw_emit(uint32_t have, cx const *x)
+{
+    int err = cas_error;
+    cx y[12];
+    for(int i = 0; i < 12; i++) y[i] = x[i] ? round_flt(x[i]) : c_int(0);
+    cas_error = err;
+    for(unsigned i = 0; i < sizeof gw_rows / sizeof *gw_rows; i++) if(!(gw_rows[i].need & ~have)) cas_work_text(gw_rows[i].lab, gw_rows[i].t, y, 12);
+}
+static void work_clear(void)
+{
+    for(int i = 0; i < work_n; i++) m2_free(work_rows[i]);
+    free(work_rows);
+    work_rows = NULL;
+    work_n = 0;
+}
+static bool gw_begin(void)
+{
+    cas_work_reset();
+    if(!cas_init(0, 0, 0)) return false;
+    cas_reset();
+    work_clear();
+    return true;
+}
+/* a value as it was typed: exact when something was typed so */
+static cx gw_cx(int i, bool exact)
 {
     int64_t p, q;
-    if(!exact) return c_flt(v);
-    cx c = cs[i] || !isnan(cv[i]) ? field_cx(i) : 0;
-    if(c) return c;
+    double v = gw_v[i];
+    if(!exact || isnan(v)) return isnan(v) ? 0 : c_flt(v);
+    cx c = gw_k >> i & 1 ? field_cx(i) : small_frac(v, &p, &q) ? c_rat(p, q) : 0;
     cas_error = 0;
-    return small_frac(v, &p, &q) ? c_rat(p, q) : c_flt(v);
-}
-static void nw_c(cx v)
-{
-    if(nw_r >= CAS_WORK_REFS || nw_n > (int)sizeof nw_t - 4) return;
-    nw_t[nw_n++] = 6; nw_t[nw_n++] = (char)('0' + nw_r); nw_t[nw_n] = 0;
-    int err = cas_error;
-    nw_ref[nw_r++] = round_flt(v);
-    cas_error = err;
+    return c ? c : c_flt(v);
 }
 static cx gw_do(cx v)                   /* worked out: exact if that is short */
 {
@@ -5003,108 +4856,200 @@ static cx gw_do(cx v)                   /* worked out: exact if that is short */
     cas_error = 0;
     return ok || !isfinite(x) ? v : c_flt(x);
 }
-static void gp_n_work(int n, double const *v)
+/* n (whole, or not when r>0) from the term or the sum */
+static void gp_n_work(double n)
 {
-    cas_work_reset();
-    if(!cas_init(0, 0, 0)) return;
-    cas_reset();
-    for(int i = 0; i < work_n; i++) m2_free(work_rows[i]);
-    free(work_rows);
-    work_rows = NULL;
-    work_n = 0;
-    bool exact = false, sum = isnan(v[GW_U]);
+    if(!gw_begin()) return;
+    bool exact = false, sum = !HAS(KU), whole = n == round(n);
     for(int i = GP_A; i <= GP_INF; i++) if(cs[i]) exact = true;
-    double a = gw_a, r = gw_r;
-    cx A = gw_cx(GP_A, a, exact), R = gw_cx(GP_R, r, exact), W = gw_cx(sum ? GW_S : GW_U, v[sum ? GW_S : GW_U], exact), one = c_int(1);
-    nw_n = nw_r = 0;
-    static char const *const from[] = { "r = 1 - a/S\x7f\x53 = ", "a = S\x7f\x53(1-r) = ", "r = \x01S-a\x02S-u\x03 = ", "a = S(1-r) + ru = ", "r = \x01S-S\x7f\x53\x02S-S\x7f\x53-u\x03 = " };
-    if(gw_from) {
-        if(gw_from == 3 || gw_from == 4) { nw_s("S(1-r) = a - ru"); nw_line("Term u, sum S:"); }
-        if(gw_from == 5) { nw_s("S(1-r) = a - ru, S\x7f\x53(1-r) = a"); nw_line("Term u, sum S:"); }
-        nw_s(from[gw_from - 1]); nw_c(gw_from == 2 || gw_from == 4 ? A : R); nw_line("");
-        if(gw_from == 5) { nw_s(from[1]); nw_c(A); nw_line(""); }
-    }
-    if(r == 1) {
-        nw_s("a = "); nw_c(A); nw_line("r=1, so every term is a:");
-        if(!isnan(v[GW_N])) { nw_s("na = "); nw_v(n); nw_s("\xa9"); nw_c(A); nw_s(" = "); nw_c(gw_do(c_mul(c_int(n), A))); }
-        else { nw_s("na = "); nw_c(gw_cx(GW_S, v[GW_S], exact)); nw_s(", n = "); nw_v(n); }
-        nw_line("Sum of n terms:");
-    }
-    else if(r == 0) { nw_s("n = 1"); nw_line("r=0, so only term 1 is not 0:"); }
+    double r = R_;
+    cx x[12] = { gw_cx(GP_A, exact), gw_cx(GP_R, exact), gw_cx(sum ? GW_S : GW_U, exact), 0, 0, 0, whole ? c_int(n) : c_flt(n), whole ? c_int(n - 1) : c_flt(n - 1) };
+    cx one = c_int(1), d = c_sub(one, x[1]);
+    uint32_t have = gw_from | (HAS(KN) ? WNK : WNU);
+    if(r == 0) have |= WR0;
+    else if(r == 1) { have |= WR1; x[8] = gw_do(c_mul(x[6], x[0])); }
     else {
-        cx V = sum ? gw_do(c_sub(one, c_div(c_mul(W, c_sub(one, R)), A))) : gw_do(c_div(W, A));
-        bool neg = cas_eval(V, NULL) < 0;
-        cas_error = 0;
-        char const *e = sum ? "\x04" "n\x03" : "\x04" "n-1\x03";
-        if(sum) { nw_s("\x01" "a(1-r\x04" "n\x03)\x02" "1-r\x03 = "); nw_c(W); nw_line("Sum of n terms:"); nw_s("r\x04" "n\x03 = 1 - \x01S(1-r)\x02" "a\x03 = "); nw_c(V); nw_line(""); }
-        else { nw_s("ar\x04" "n-1\x03 = "); nw_c(W); nw_line("The nth term:"); nw_s("r\x04" "n-1\x03 = \x01"); nw_c(W); nw_s("\x02"); nw_c(A); nw_s("\x03 = "); nw_c(V); nw_line(""); }
-        cx P = r < 0 ? gw_do(c_neg(R)) : R, Q = neg ? gw_do(c_neg(V)) : V;
-        double x = cas_eval(P, NULL), y = cas_eval(Q, NULL);
-        if(r < 0) { nw_s("|r|"); nw_s(e); nw_s(" = "); nw_c(Q); nw_line("The sizes:"); }
-        nw_s(sum ? "n = \x01log(" : "n-1 = \x01log("); nw_c(Q); nw_s(")\x02log("); nw_c(P); nw_s(")\x03 = "); nw_v(round(log(y) / log(x))); nw_line("Take logs:");
-        if(!sum) { nw_s("n = "); nw_v(n); nw_line(""); }
-        if(r < 0) {
-            nw_s("r"); nw_s(e); nw_s(neg ? " is negative, so " : " is positive, so "); nw_s(sum ? "n" : "n-1"); nw_s(neg ? " is odd: " : " is even: ");
-            nw_v(sum ? n : n - 1); nw_s(" fits"); nw_line("The sign:");
+        cx v = x[3] = gw_do(sum ? c_sub(one, c_div(c_mul(x[2], d), x[0])) : c_div(x[2], x[0]));
+        bool neg = cas_eval(v, NULL) < 0;
+        have |= WGEN | (sum ? WS : WTM) | (r > 1 ? WBIG : WSML) | (r > 0 ? WPOS : WNEG) | (neg ? WVN : WVP) | (whole ? WWHOLE : 0);
+        x[4] = neg ? gw_do(c_neg(v)) : v;
+        x[5] = gw_do(c_neg(x[1]));
+        x[11] = gw_do(r > 1 ? c_neg(d) : d);
+        if(whole) {
+            x[8] = gw_do(c_div(c_mul(x[0], c_sub(one, c_pow(x[1], x[6]))), d));
+            x[9] = gw_do(c_mul(x[0], c_pow(x[1], x[7])));
         }
-        if(isnan(v[GW_S])) {
-            nw_s("\x01" "a(1-r\x04" "n\x03)\x02" "1-r\x03 = "); nw_c(gw_do(c_div(c_mul(A, c_sub(one, c_pow(R, c_int(n)))), c_sub(one, R)))); nw_line("Sum of n terms:");
-        }
-        if(sum) { nw_s("ar\x04" "n-1\x03 = "); nw_c(gw_do(c_mul(A, c_pow(R, c_int(n - 1))))); nw_line("The nth term:"); }
-        if(fabs(r) < 1 && isnan(v[GP_INF])) { nw_s("\x01" "a\x02" "1-r\x03 = "); nw_c(gw_do(c_div(A, c_sub(one, R)))); nw_line("Sum to infinity:"); }
+        if(fabs(r) < 1 && !HAS(KT)) { have |= WINF; x[10] = gw_do(c_div(x[0], d)); }
     }
+    gw_emit(have, x);
     take_work();
 }
-static void gp_ratios_work(double const *v, int m)
+/* its r, m of them (gp_search) */
+static void gp_search_work(int m)
 {
-    cas_work_reset();
-    if(!cas_init(0, 0, 0)) return;
-    cas_reset();
-    for(int i = 0; i < work_n; i++) m2_free(work_rows[i]);
-    free(work_rows);
-    work_rows = NULL;
-    work_n = 0;
-    nw_n = nw_r = 0;
-    bool last = isnan(v[GP_A]), one = false;
-    double e = last ? v[GW_U] : v[GP_A];
-    int n = (int)v[GW_N];
-    if(isnan(v[GW_S])) {
-        nw_s("ar\x04" "n-1\x03 = "); nw_v(v[GW_U]); nw_line("The nth term:");
-        nw_s("r\x04"); nw_v(n - 1); nw_s("\x03 = "); nw_v(v[GW_U] / e); nw_line("");
-        for(int k = 0; k < m; k++) { nw_s("r = "); nw_v(sols[k][GP_R]); nw_s(", sum = "); nw_v(sols[k][GW_S]); nw_line(""); }
-        take_work();
-        return;
-    }
-    if(last) { nw_s("a = \x01u\x02r\x04" "n-1\x03\x03, u = "); nw_v(e); nw_line("Term u:"); }
-    nw_s("\x01" "a(1-r\x04" "n\x03)\x02" "1-r\x03 = "); nw_v(v[GW_S]); nw_line("Sum of n terms:");
+    if(gw_kind < 0 || !gw_begin()) return;
+    cx x[12] = { 0 };
+    for(int i = GW_N; i <= GW_S; i++) x[i == GW_N ? 6 : i == GW_U ? 9 : 8] = gw_cx(i, false);
+    x[7] = c_int(N_ - 1);
+    if(gw_kind == 2) x[3] = c_flt(U_ / A_);
+    gw_emit(WK0 << gw_kind | (gw_kind < 2 ? WKT : 0) | (gw_kind == 3 && !HAS(KA) ? WKU : 0), x);
     for(int k = 0; k < m; k++) {
-        if(sols[k][GP_R] == 1) { one = true; continue; }
-        nw_s("r = "); nw_v(sols[k][GP_R]); nw_s(last ? ", a = " : ", term n = "); nw_v(sols[k][last ? GP_A : GW_U]); nw_line("By numbers:");
+        x[0] = c_flt(sols[k][GP_A]); x[1] = c_flt(sols[k][GP_R]);
+        gw_emit(gw_kind == 3 && sols[k][GP_R] == 1 ? WONE : WSOL, x);
     }
-    if(one) { nw_s("na = "); nw_v(n * e); nw_s(": it fits too"); nw_line("If r=1, the sum is na:"); }
     take_work();
 }
-static void gp_inside_work(double const *v, int m)
+/* a, r, and the whole n for the term or the sum. >0: n; 0: not one for here; -1: said why not */
+static int gp_whole(void)
 {
-    cas_work_reset();
-    if(!cas_init(0, 0, 0)) return;
-    cas_reset();
-    nw_n = nw_r = 0;
-    nw_s("a = S\x7f\x53(1-r)"); nw_line("Sum to infinity:");
-    if(isnan(v[GW_U])) { nw_s("S\x7f\x53(1-r\x04" "n\x03) = "); nw_v(v[GW_S]); nw_line("Sum of n terms:"); }
-    else { nw_s("S\x7f\x53(1-r)r\x04" "n-1\x03 = "); nw_v(v[GW_U]); nw_line("The nth term:"); }
-    for(int k = 0; k < m; k++) { nw_s("r = "); nw_v(sols[k][GP_R]); nw_s(", a = "); nw_v(sols[k][GP_A]); nw_line(k ? "" : "By numbers, for -1<r<1:"); }
-    take_work();
-}
-/* round the solver, all in execute(): the values as numbers (NAN: unknown or in letters) */
-static bool gp_numbers(double *v)
-{
-    for(int i = 0; i < form->nf; i++) {
-        v[i] = form->f[i].range == XF_IN ? 0 : cv[i];
-        if(cs[i] && form->f[i].range != XF_IN && isnan(cv[i])) return false;
+    double a = A_, r = R_, U = U_, S = S_, T = T_;
+    gw_from = 0;
+    if(HAS(KT)) {
+        if(HAS(KA) && !HAS(KR) && (a != 0 || T != 0)) { r = 1 - a / T; gw_from = WF1; }
+        if(fabs(r) >= 1) {              /* (T=0: an infinite one) */
+            gw_x[0] = r;
+            return gp_say(false, T == 0 ? "a/(1-r) is not 0" : gw_from ? "r=1-a/" SF "=$0" : "r=$0: no sum to infinity", SF " needs -1<r<1");
+        }
+        if(HAS(KR) && !HAS(KA)) { a = T * (1 - r); gw_from = WF2; }
+        if(HAS(KU | KS) && !(gw_k & (KA | KR))) { r = (S - T) / (S - T - U); a = T * (1 - r); gw_from = WF5 | WF2; }
     }
+    if(HAS(KN) || !(gw_k & (KU | KS))) return 0;
+    if(HAS(KU | KS)) {
+        if(!isnan(a) && isnan(r)) { r = (S - a) / (S - U); gw_from = WF3 | WF34; }
+        if(isnan(a) && !isnan(r)) { a = S * (1 - r) + r * U; gw_from = WF4 | WF34; }
+    }
+    if(!isfinite(a) || !isfinite(r)) return 0;
+    if(fabs(r - round(r)) < 1e-12) r = round(r);
+    A_ = a; R_ = r;
+    bool sum = !HAS(KU);
+    double w = gw_x[3] = sum ? S : U, q = 0, big = 0, x;
+    if(a == 0 || r == 0 || r == -1 || (r == 1 && !HAS(KS))) {       /* the same ones again and again: which n fit */
+        int fits = 0;
+        gw_x[4] = r;
+        for(int i = 3; i >= 0; i--) {
+            double y = gp_val(sum, a, r, i + 1);
+            if(i < 3) gw_x[i] = y;
+            if(gp_eq(y, w) && (sum || !HAS(KS) || gp_eq(gp_val(true, a, r, i + 1), S))) fits |= 1 << i;
+        }
+        if(fits == 1) return 1;
+        return gp_say(fits, fits == 15 ? "Every n fits" : fits == 14 ? "Every n from 2 fits" : fits == 5 ? "Every odd n fits: 1, 3, 5, ..."
+                      : fits ? "Every even n fits: 2, 4, 6, ..." : "No n fits", sum ? "r=$4: sums $0, $1, $2, ..." : "r=$4: terms $0, $1, $2, ...");
+    }
+    if(r == 1) x = S / a;
+    else {
+        q = sum ? 1 - w * (1 - r) / a : w / a;
+        if(sum) big = 2 + fabs(q);
+        if(fabs(q) <= 1e-14 * big) {
+            if(r > 0) return 0;
+            if(!sum) return gp_say(false, "No term is 0", "Check Term n");
+            if(fabs(r) < 1) return gp_say(false, "The sums tend to $3,", "but no sum is equal to it");
+            q = 1e-300;
+        }
+        x = log(fabs(q)) / log(fabs(r)) + !sum;        /* n by the sizes */
+    }
+    double n = round(x), k = x < 1 ? 1 : x > 1e9 ? 1e9 : floor(x + 1e-9);
+    bool near = n >= 1 && n < 1e9 && fabs(x - n) < 1e-9 * n;
+    if(r == 1 ? near : n >= 1 && n < 1e9 && fabs(q) > 1e-10 * big && fabs(pow(r, n - !sum) - q) <= 1e-9 * fabs(q) + 1e-14 * big) return (int)n;
+    if(r > 0 && r != 1) return 0;       /* (an n that is not whole: the solver's, with the first past it) */
+    gw_x[4] = k; gw_x[5] = k + 1;
+    gw_x[0] = gp_val(sum, a, r, k); gw_x[1] = gp_val(sum, a, r, k + 1);
+    if(sum) return gp_say(false, "Sum $4=$0, sum $5=$1", "No whole n gives this sum");
+    return gp_say(false, near ? "Term $4=$0, not $3" : "Term $4=$0, term $5=$1", near ? "Check the signs" : "No whole n gives this term");
+}
+
+/* Every r, from n and: 0 the term and S∞, 1 the sum and S∞ (r between -1 and 1), 2 a and the term, 3 the sum and a, or the
+   sum and the term (S/a = 1+r+...+r^(n-1); S/U is the same with 1/r). Each is one way up or down between a few points */
+static int gp_kind(void)
+{
+    static uint8_t const kind[] = { (KT | KU) >> 2, (KT | KS) >> 2, (KA | KU) >> 2, (KA | KS) >> 2, (KU | KS) >> 2 };
+    if(HAS(KR) || !HAS(KN) || N_ != floor(N_) || N_ < (HAS(KT) ? 1 : 2) || N_ > 1000 || A_ == 0 || (HAS(KU | KS) && U_ == 0)) return -1;
+    for(int i = 0; i < 5; i++) if((gw_k & ~KN) >> 2 == kind[i]) return i < 4 ? i : 3;
+    return -1;
+}
+static double gw_f(double r)
+{
+    double n = N_, s = 0;
+    if(gw_kind == 0) return T_ * (1 - r) * pow(r, n - 1) - U_;
+    if(gw_kind == 1) return T_ * (1 - pow(r, n)) - S_;
+    if(gw_kind == 2) return A_ * pow(r, n - 1) - U_;
+    for(int i = 0; i < n; i++) s = s * r + 1;
+    return s - gw_x[0];
+}
+static int gw_sign(double r)
+{
+    double y = gw_f(r);
+    return fabs(y) <= gw_x[1] ? 0 : y < 0 ? -1 : 1;
+}
+/* how many; put: into sols */
+static int gp_search(bool put)
+{
+    int m = 0, np = 3, n = N_;
+    bool last = !HAS(KA), odd = n & 1;
+    double c[4] = { -1, 0, 1, 1 }, q = gw_kind == 2 ? U_ / A_ : S_ / (last ? U_ : A_), z = 2 + 2 * fabs(q);
+    gw_x[0] = q;
+    gw_x[1] = gw_kind == 3 ? 1e-12 * z : 1e-13 * fabs(gw_kind == 1 ? S_ : U_);
+    if(gw_kind == 0) { c[2] = (n - 1) / (double)n; np = 4; }
+    if(gw_kind >= 2) { c[0] = -z; c[2] = z; }
+    if(gw_kind == 3) {
+        if(!odd) { c[1] = z; np = 2; }
+        else {                          /* the least value, between -1 and 0 */
+            double a = -1, b = 0;
+            for(int k = 0; k < 90; k++) {
+                double d = (b - a) / 3;
+                if(gw_f(a + d) < gw_f(b - d)) b -= d; else a += d;
+            }
+            c[1] = a;
+        }
+    }
+    double was = NAN;
+    for(int i = 0; i + 1 < np; i++) {
+        double a = c[i], b = c[i + 1], r;
+        int sa = gw_sign(a), sb = gw_sign(b);
+        if(sa && sa == sb) continue;
+        if(!sa || !sb) r = sa ? b : a;
+        else {
+            for(int k = 0; k < 100; k++) {
+                r = (a + b) / 2;
+                if(gw_sign(r) == sa) a = r; else b = r;
+            }
+            int64_t t, u;
+            if(small_frac(r, &t, &u) && !gw_sign((double)t / u)) r = (double)t / u;
+        }
+        if(fabs(r - was) < 1e-7 || (gw_kind < 2 ? fabs(r) > 1 - 1e-9 : gw_kind == 3 && last && r == 0)) continue;
+        was = r;
+        if(put) {
+            double *s = sols[m], T;
+            if(gw_kind == 3 && last) r = 1 / r;
+            memcpy(s, gw_v, sizeof sols[0]);
+            s[GP_R] = r;
+            double a1 = s[GP_A] = gw_kind < 2 ? T_ * (1 - r) : last ? U_ / pow(r, n - 1) : A_;
+            if(!HAS(KU)) s[GW_U] = gp_val(false, a1, r, n);
+            if(!HAS(KS)) s[GW_S] = gp_val(true, a1, r, n);
+            T = a1 / (1 - r);
+            if(!HAS(KT)) s[GP_INF] = fabs(r) < 1 ? T : NAN;
+        }
+        m++;
+    }
+    return m;
+}
+/* A solution that only the multiplied-out equations let through: false. r=1's sum is na */
+static bool gp_true(double *s)
+{
+    double r = HAS(KR) ? R_ : s[GP_R], a = HAS(KA) ? A_ : s[GP_A], n = HAS(KN) ? N_ : s[GW_N];
+    if(HAS(KT) && fabs(r) >= 1 - 1e-9) return false;
+    if(!(fabs(r - 1) < 1e-6) || isnan(n)) return true;
+    if(isnan(a)) a = U_;
+    if(HAS(KS) ? !(fabs(S_ - a * n) <= 1e-5 * fabs(S_)) : fabs(r - 1) > 1e-9) return !HAS(KS) || HAS(KR);
+    s[GP_R] = 1;
+    if(!HAS(KS)) s[GW_S] = a * n;
     return true;
 }
+static void res_drop(int k)
+{
+    for(int i = 0; i < XF_MAXF; i++) { m2_free(res_e[k][i]); m2_free(res_d[k][i]); res_e[k][i] = res_d[k][i] = NULL; }
+}
+/* n by logs for r>0: a line each (the exact search has none) */
+static bool gp_logs(void) { return HAS(KA | KR) && !(gw_k & (KN | KT)) && R_ > 0 && R_ != 1 && A_ != 0 && HAS(KU) != HAS(KS); }
 
 static bool execute(void)
 {
@@ -5115,10 +5060,7 @@ static bool execute(void)
     letter_res = false;
     letter_mid = 0;
     free_results();
-    for(int i = 0; i < work_n; i++) m2_free(work_rows[i]);
-    free(work_rows);
-    work_rows = NULL;
-    work_n = 0;
+    work_clear();
     work_joined = false;
     terms_only = false;
     if(form->f == ap_f) {               /* NOV2FIX2: the terms fill a and d first */
@@ -5163,31 +5105,19 @@ static bool execute(void)
     double kn[XF_MAXF];
     memcpy(kn, kv, sizeof kn[0] * form->nf);
     for(int i = 0; i < form->nf; i++) if(is_gt(i) && !isnan(kn[i])) kn[i] = 1 - kn[i];
-    double gv[XF_MAXF];                 /* EDXFIX3: a geometric series' values, a whole n, r inside -1..1 */
-    bool gnum = form->f == gp_f && gp_numbers(gv), fed = false;
-    int gn = gnum ? gp_whole(gv) : 0;
+    bool fed = false;                   /* EDXFIX3: a geometric series: a whole n, every r */
+    gw_num = form->f == gp_f && gp_numbers();
+    int gn = gw_num ? gp_whole() : 0;
     if(gn < 0) return false;
-    if(gn > 0 && !(gw_r > 0 && gw_r != 1)) { kn[GW_N] = gn; fed = true; }
-    if(gnum && !gn && !isnan(gv[GP_INF]) && !isnan(gv[GW_N]) && isnan(gv[GP_A]) && isnan(gv[GP_R]) && isnan(gv[GW_U]) != isnan(gv[GW_S])) {
-        n = gp_inside(gv, sols);
-        rc = n ? XF_OK : XF_NO_SOLUTION;
-        if(!n) { gp_say(gw_none, "No r between -1 and 1 fits", isnan(gv[GW_U]) ? "Check n, Sum n, S\x7f\x53" : "Check n, Term n, S\x7f\x53"); return false; }
-        sym_result = false;
-        gp_inside_work(gv, n);
-        goto solved;
-    }
-    double gr = gn > 0 ? gw_r : gnum ? gv[GP_R] : NAN;
-    if(gnum && gr == 1 && isnan(gv[GP_INF])) {          /* (the solver looks for an S∞ that r=1 does not have) */
-        double c = gn > 0 ? gn : gv[GW_N], a = gn > 0 ? gw_a : gv[GP_A];
-        if(isnan(a)) a = !isnan(gv[GW_U]) ? gv[GW_U] : gv[GW_S] / c;
+    gw_kind = gw_num ? gp_kind() : -1;
+    if(gn > 0 && !(R_ > 0 && R_ != 1)) { kn[GW_N] = gn; fed = true; }
+    if(gw_num && R_ == 1 && !HAS(KT)) {                 /* (the solver looks for an S∞ that r=1 does not have) */
+        double c = gn > 0 ? gn : N_, a = HAS(KA) || gn > 0 ? A_ : HAS(KU) ? U_ : S_ / c;
         if(isfinite(a) && isfinite(c)) {
-            if((!isnan(gv[GW_U]) && !gp_eq(gv[GW_U], a)) || (!isnan(gv[GW_S]) && !gp_eq(gv[GW_S], a * c))) {
-                gp_say(gw_none, "r=1: every term is a, sum=na", "Check a, n");
-                return false;
-            }
-            gw_set(sols[0], a, 1, c, gv);
-            gw_a = a; gw_r = 1;
-            gp_n_work((int)c, gv);
+            if((HAS(KU) && !gp_eq(U_, a)) || (HAS(KS) && !gp_eq(S_, a * c))) { gp_say(false, "r=1: every term is a, sum=na", "Check a, n"); return false; }
+            A_ = sols[0][GP_A] = sols[0][GW_U] = a;
+            sols[0][GP_R] = 1; sols[0][GW_N] = c; sols[0][GW_S] = a * c;
+            gp_n_work(c);
             sym_result = false;
             rc = XF_OK;
             n = 1;
@@ -5248,26 +5178,20 @@ again:
 solved:
     if(gn > 0 && !fed && rc == XF_NOT_ENOUGH) { kn[GW_N] = gn; fed = true; sym_result = letters; goto again; }
     if(fed) {
-        if(rc == XF_NOTHING) { rc = XF_OK; n = 1; memcpy(sols[0], gv, sizeof sols[0]); }
-        if(rc == XF_OK) {
-            for(int k = 0; k < n; k++) {
-                sols[k][GW_N] = gn;
-                m2_free(res_e[k][GW_N]); m2_free(res_d[k][GW_N]);
-                res_e[k][GW_N] = res_d[k][GW_N] = NULL;
-            }
-            gp_n_work(gn, gv);
+        if(rc == XF_NOTHING) { rc = XF_OK; n = 1; memcpy(sols[0], gw_v, sizeof sols[0]); }
+        for(int k = 0; rc == XF_OK && k < n; k++) {
+            sols[k][GW_N] = gn;
+            m2_free(res_e[k][GW_N]); m2_free(res_d[k][GW_N]);
+            res_e[k][GW_N] = res_d[k][GW_N] = NULL;
         }
+        if(rc == XF_OK) gp_n_work(gn);
     }
-    bool gfix = gnum && isnan(gv[GP_R]) && isnan(gv[GP_INF]) && gv[GW_N] >= 2 && gv[GW_N] <= 1000 && gv[GW_N] == floor(gv[GW_N]);
-    if(gnum && (rc == XF_OK || (gfix && rc == XF_NO_SOLUTION))) {
-        if(rc != XF_OK) n = 0;
-        rc = XF_OK;
+    else if(gw_num && rc == XF_OK && gp_logs() && fabs(sols[0][GW_N] - round(sols[0][GW_N])) > 1e-9) gp_n_work(sols[0][GW_N]);
+    if(gw_num && (rc == XF_OK || gw_kind >= 0)) {
         int m = 0;
+        if(rc != XF_OK) n = 0;
         for(int k = 0; k < n; k++) {
-            if(!gp_true(gv, sols[k])) {
-                for(int i = 0; i < XF_MAXF; i++) { m2_free(res_e[k][i]); m2_free(res_d[k][i]); res_e[k][i] = res_d[k][i] = NULL; }
-                continue;
-            }
+            if(!gp_true(sols[k])) { res_drop(k); continue; }
             if(m < k) {
                 memcpy(sols[m], sols[k], sizeof sols[0]);
                 memcpy(res_e[m], res_e[k], sizeof res_e[0]); memset(res_e[k], 0, sizeof res_e[0]);
@@ -5275,26 +5199,17 @@ solved:
             }
             m++;
         }
-        bool g_an = gfix && !isnan(gv[GP_A]) && gv[GP_A] != 0 && !isnan(gv[GW_U]) && isnan(gv[GW_S]);      /* a, n, the term */
-        if(g_an || (gfix && !isnan(gv[GW_S]) && isnan(gv[GP_A]) != isnan(gv[GW_U]) && (isnan(gv[GP_A]) ? gv[GW_U] : gv[GP_A]) != 0)) {
-            double (*s)[XF_MAXF] = malloc(XF_SOLS * sizeof *s);
-            int all = 0;
-            if(s && g_an) {
-                double r[2];
-                all = gw_roots(gv[GW_U] / gv[GP_A], (int)gv[GW_N] - 1, r);
-                for(int k = 0; k < all; k++) gw_set(s[k], gv[GP_A], r[k], gv[GW_N], gv);
-            }
-            else if(s) all = gp_ratios(gv, s);
-            if(all > m) {
-                for(int k = 0; k < XF_SOLS; k++) for(int i = 0; i < XF_MAXF; i++) { m2_free(res_e[k][i]); m2_free(res_d[k][i]); res_e[k][i] = res_d[k][i] = NULL; }
-                memcpy(sols, s, XF_SOLS * sizeof *s);
+        if(gw_kind >= 0) {
+            int all = gp_search(false);
+            if(all > m || gw_kind < 2) {
+                for(int k = 0; k < XF_SOLS; k++) res_drop(k);
+                m = gp_search(true);
                 sym_result = false;
-                m = all;
-                gp_ratios_work(gv, m);
+                gp_search_work(m);
             }
-            free(s);
         }
-        if(!m) { gp_say(gw_none, "No r fits every value", isnan(gv[GP_INF]) ? "(r=1 only if the sum is na)" : "S\x7f\x53 needs -1<r<1"); return false; }
+        if(!m) { gp_say(false, "No r fits every value", HAS(KT) ? SF " needs -1<r<1" : "(r=1 only if the sum is na)"); return false; }
+        rc = XF_OK;
         n = m;
     }
     res_dec = false;
