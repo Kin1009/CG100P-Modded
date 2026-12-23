@@ -56,6 +56,9 @@
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 #include <stdbool.h>
 #include <stdint.h>
+#ifndef M_PI
+#define M_PI 3.14159265358979323846     /* the add-in's math.h is strict C: it has none */
+#endif
 
 #define SCI_NF 26           /* fields of a form */
 #define SCI_ROWS 15         /* rows and columns of a form's table */
