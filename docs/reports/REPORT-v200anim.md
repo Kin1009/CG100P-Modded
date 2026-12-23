@@ -85,13 +85,14 @@ icons (across and down), lists, settings, menus, Catalog and search results, tab
 
 ![the small places](../shots/v200anim/places.png)
 
-An answer in Calculate settles by a few pixels, an error shakes once, a switch slides, a ticked choice pops in, a changed value
-rolls, and a new theme melts into the old one.
+An answer in Calculate and its Working settle by a few pixels, an error shakes once, a switch slides, a changed value rolls, the
+tick of a finished save or copy is drawn, and a new theme melts into the old one.
 
 **Left out, because they got in the way:**
 
 - Search results settling as they come in: they come with every letter typed, so the list kept moving while you read it.
 - A second blend when HOME scrolls: the rows had already moved.
+- A dot popping in at a ticked choice: a list closes as soon as you choose, so nobody would see it.
 - Shutter for Minimal and Name: on a nearly black picture it is only stripes.
 
 ## 4. Power-off
