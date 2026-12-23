@@ -159,5 +159,5 @@ None: every form is found by its name and by the words tried by hand (water pote
 - Database's menu has a row more: 11 of our own pictures recorded again (`v110polish_ref/database*`, `v1db_ref/own/my_*`); only the scrollbar differs (columns 381 to
   383). None is Casio's. `tools/langlist.txt` has the new texts; on a calculator in another language Biology is in English until they are translated.
 - Looked at in Light (every form's setup) and OLED (six forms' results and working). Speed was not measured, and nothing ran on a real calculator.
-- `CGOS.g3a`: 2,458,544 bytes on `sci-chem`, @@SIZE@@ with Biology (the limit is 3,145,728).
-- All suites: @@SUITES@@
+- `CGOS.g3a`: 2,458,544 bytes on `sci-chem`, 2,514,760 with Biology (the limit is 3,145,728).
+- All suites: `NO SUITE WORSE THAN MAIN` (165 suites, on `sci-chem` 51685d7d). 31 of them are short of the baseline on this PC with main too: they need files or counters it does not have.
