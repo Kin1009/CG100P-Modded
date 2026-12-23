@@ -166,8 +166,8 @@ v200snaptest 52 52
 edxstatstest 90 90
 lettertest 3220 3220
 edxmechtest 132 132
-scitest 11177 11177
-scitabletest 1760 1760
+scitest 11311 11311
+scitabletest 1808 1808
 edxalgebratest 98 98
 edxcalctest 60 60
 edxfix3test 74 74
@@ -176,9 +176,9 @@ inflate64test 22 22
 stdformtest 16 16
 v200triangletest 76 76
 gcsestattest 65 65
-gcseboardtest 273 273
+gcseboardtest 280 280
 gcsealgtest 54 54
-gcsecardtest 118 118
+gcsecardtest 121 121
 v110fmpuretest 154 154
 v110fmstatstest 164 164
 v200paperstest 97 97

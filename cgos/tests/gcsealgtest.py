@@ -18,7 +18,7 @@ def last(log): return plain(log[log.rfind('\nKEY '):])
 WORDS = {'expand and simplify': 'Expand Brackets', 'factorise fully': 'Factorise', 'algebraic fraction': 'Algebraic Fractions', 'make the subject': 'Change the Subject', 'subject of the formula': 'Change the Subject',
     'simultaneous equations': 'Two Equations', 'integer': 'Inequality', 'number line': 'Inequality', 'shade': 'Inequalities: Region', 'counters': 'Total with x', 'ages': 'Total with x', 'perimeter': 'Shapes with x',
     'prove algebraically': 'Algebraic Proof', 'consecutive': 'Algebraic Proof', 'triangular': 'Algebraic Proof', 'fg': 'Functions f, g, fg', 'inverse function': 'Functions f, g, fg', 'quadratic sequence': 'nth Term of a Sequence',
-    'nth term': 'nth Term of a Sequence', 'geometric sequence': 'Sequence with Letters', 'iteration': 'Iteration, Next Term', 'change of sign': 'Root Between, Rearrange', 'perpendicular': 'Straight Line', 'tangent to circle': 'Circle, Tangent',
+    'nth term': 'nth Term of a Sequence', 'geometric sequence': 'Sequence with Letters', 'iteration': 'Iteration, Next Term', 'change of sign': 'Root and Rearrange', 'perpendicular': 'Straight Line', 'tangent to circle': 'Circle, Tangent',
     'turning point': 'Quadratic Graph', 'translation': 'Move a Graph', 'reflection': 'Move a Graph', 'acceleration': 'Curve: Gradient, Area', 'exponential': 'Letters from Points', 'represent': 'What Graphs Mean', 'cubic': 'Graph Shapes'}
 for w, f in WORDS.items():
     log = sim(['CATALOG'] + ['DOT' if c == ' ' else LET[c] for c in w.upper()], SIM_SEARCHLOG='1', SIM_BOARD='2')[1]

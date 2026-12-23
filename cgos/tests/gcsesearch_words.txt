@@ -54,7 +54,7 @@ a24-2 5(b) | turning point; quadratic | Quadratic Graph
 a24-3 1(a) | pattern; sequence; next pattern | Special Sequences|nth Term
 e22-2 22 | set of values; both | ^Inequality
 e22-3 8(b) | gradient; represent; gradient represent | What Graphs Mean
-e23-2 17(a) | show equation; solution | Root Between
+e23-2 17(a) | show equation; solution | Root and Rearrange
 e23-3 17(b) | represent; distance time; gradient represents | What Graphs Mean
 e24-3 18 | area triangle; triangle | Area: 1/2 ab|Triangle
 a22-2 11 | rectangle; triangle; right angled triangle | Right-Angled Triangle|Area of a Shape
@@ -237,7 +237,7 @@ o e24-3 10 | ratio; ages | Total with x|Share in a Ratio
 o a22-2 25 | inverse; function; inverse function | Functions f, g, fg
 o a24-2 5(b) | roots | Quadratic Graph
 o e22-2 22 | inequality | ^Inequality
-o e23-2 17(a) | rearranged | Root Between
+o e23-2 17(a) | rearranged | Root and Rearrange
 o e24-3 18 | angle | Area: 1/2 ab|Triangle
 o a23-2 17 | trigonometry | Right-Angled|Two Right Triangles
 o a22-3 4 | right angled triangle | Right-Angled Triangle
@@ -340,3 +340,7 @@ r sta | histogram | ^Histogram
 r sta | grouped | Mean of Grouped Data
 r sta | choose; characters; how many different | Product Rule Counting
 r sta | cumulative frequency | ^Cumulative Frequency
+an23-2 14 | locus; compasses; equidistant; construction; closer to | Loci, Constructions
+an23-3 21(a) | container; filled with water | Filling a Container
+an23-3 23 | hexagonal prism; hexagon | Prism, Cuboid
+en23-3 18(b) | rotation; invariant; anticlockwise | Rotate a Shape

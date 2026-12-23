@@ -5,7 +5,7 @@ SUBJECT = 'GCSE Maths'
 def q(paper, **k): return dict(k, paper=paper)
 EXP, FAC, FRA, SUB, SOL, TWO, INE, REG, IDE = 'Expand Brackets', 'Factorise', 'Algebraic Fractions', 'Change the Subject', 'Solve an Equation', 'Two Equations', 'Inequality', 'Inequalities: Region', 'Identity: Find a and b'
 SHP, TOT, PRF = 'Shapes with x', 'Total with x', 'Algebraic Proof'
-FUN, NTH, LET, ITE, ROO = 'Functions f, g, fg', 'nth Term of a Sequence', 'Sequence with Letters', 'Iteration, Next Term', 'Root Between, Rearrange'
+FUN, NTH, LET, ITE, ROO = 'Functions f, g, fg', 'nth Term of a Sequence', 'Sequence with Letters', 'Iteration, Next Term', 'Root and Rearrange'
 LIN, CIR, QUA, MOV, CUR, PTS = 'Straight Line', 'Circle, Tangent', 'Quadratic Graph', 'Move a Graph', 'Curve: Gradient, Area', 'Letters from Points'
 CASES = [
  # --- Expand, factorise, fractions

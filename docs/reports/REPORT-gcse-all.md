@@ -219,3 +219,20 @@ Pictures: docs/shots/gcse/geo-*.png, Light and OLED. Size: 3,650,232 bytes, 6,62
     They need gln with their own number format (nn: 7 figures, st_n: 5). First triple (7.2 KB), counters (8.4 KB), growth, averages, bounds, priced.
   - One nn/st_n/gn, one n_frac/st_ratio/ge_ratio, one n_gcd/st_gcd: about 1,000 bytes, an estimate; the figures shown must stay each area's own.
   - sci_gcse_alg.inc has its own marks for trees (al_ln); its 140 sci_line calls could go through them.
+
+## November 2023, geometry (branch gcse-slim, on 887e6ca9)
+
+What the four papers sat blind lost or misread in geometry. CGOS.g3a 3655972 bytes, 5148 more (ROM_K 3700, not committed); not measured joined with size3.
+
+- **3-D: Line and Base** (Edexcel 3H Q24, was a wrong angle): a third solid, "Prism (tent shape)". It takes the whole width and halves it; P on the edge as AP : PB. Every result says from which point to which its angle is measured.
+- **Circle Theorem Angle** (3H Q21): letters are now an angle's name with the corner in the middle (semicircle ADC: D faces the diameter), and the result says which angle it took as yours. "Cyclic, sides meet" asks where the angle is;
+  with a diameter it goes on to BDC. **This changes what three letters mean**: before, ABC had C at the edge.
+- **Prism**: regular polygon as its end, surface area from the end's perimeter. In every form that takes 3x, an area or volume typed as a number now gives x, and the largest whole x for "less than" (AQA 3H Q23).
+- **Frustum**: a pyramid too (AQA 3H Q14a). A hemisphere that is too large says so (Edexcel 3H Q19).
+- **Working that adds up as printed** (g_sums): where a sum of rounded numbers did not, all get the same decimal places. Some can't be mended that way (102328.1-24982.4=77345.6): left as they are.
+- **Similar Shapes**: scale factor by name, price by volume, price by area; which sides were paired, and the other pairing when that one fits (Edexcel 3H Q15).
+- **Sine Rule, Area, Two Right Triangles, Journey**: all angles of the triangle. Sine Rule reminds of alternate angles (Edexcel 2H Q16); it does not know the figure.
+- **Vectors**: a parallelogram's four letters as the last row, nothing else wanted, is shown to be one or not.
+- **New**: Rotate a Shape (Edexcel 3H Q18b), Loci, Constructions (AQA 2H Q14), Filling a Container (AQA 3H Q21a). Pages to read, no drawings.
+- **Check**: 40,000 random fillings a form against 887e6ca9: the same answers, but where the change is meant (new pairing, parallelogram, mixed letters refused in a prism). Boards 0 and 1: 1,336 searches and Database screens, 0 differ.
+- **For sci_gcse_num.inc**: Map Scale turns an area into a length (Edexcel 3H Q11): it should send an area to Scale Drawing, Map. **For sci_gcse_alg.inc**: the title "Root Between, Rearrange" is cut off.

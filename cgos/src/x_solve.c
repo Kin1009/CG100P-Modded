@@ -1593,8 +1593,7 @@ static bool t_bregion(A, int h, double lv, bool near)
     head("Hypotheses");
     sa("H0: p=%s", ps);
     sa("H1: p%s%s", h == 0 ? "<" : h == 1 ? ">" : NE, ps);
-    next_part();
-    head("Critical region");
+    part_head("Critical region");
     sy("X~B(%s, %s)", ns, ps);
     sy(near ? h == 2 ? "As close as possible to %s%% in each tail" : "As close as possible to %s%%" : h == 2 ? "At most %s%% in each tail" : "At most %s%%", ls);
     bool lo = h != 1 && r.lo_c >= 0, hi = h != 0 && r.hi_c <= (int)n;
@@ -1967,8 +1966,7 @@ static bool t_cond(A, uint8_t const *ch)
             line("Least: P(A)+P(B)-1, or 0", false);
             val_answer("Max P(A" "\xe6\xc4" "B)=", hi[2]);
             val_answer("Min P(A" "\xe6\xc4" "B)=", lo[2]);
-            next_part();
-            head("P(A" "\xe6\xc3" "B)=P(A)+P(B)-P(A" "\xe6\xc4" "B)");
+            part_head("P(A" "\xe6\xc3" "B)=P(A)+P(B)-P(A" "\xe6\xc4" "B)");
             sy("Greatest: %s+%s-%s", u[0], u[1], u[2]);
             sy("Least: %s+%s-%s", u[0], u[1], u[3]);
             val_answer("Max P(A" "\xe6\xc3" "B)=", lo[0] + lo[1] - lo[2]);
@@ -2462,8 +2460,7 @@ static bool t_proj(A)
     nb(t, 10, st);
     snprintf(l, sizeof l, "t=%s s (the root more than 0)", st); line(l, false);
     ans_num("t=", t, "s");
-    next_part();
-    head("Range: across" "\xa9" "t");
+    part_head("Range: across" "\xa9" "t");
     fmt_acc(R, sv, sizeof sv);
     snprintf(l, sizeof l, "R=%s" "\xa9" "%s=%s m", sx, st, sv); line(l, false);
     ans_num("R=", R, "m");
@@ -2548,6 +2545,8 @@ char const *plab(char const *t)
     return b[k];
 }
 void next_part(void) { part++; np_used = false; }
+void part_head(char const *t) { next_part(); head(t); }
+void pval(char const *l, cx v) { S->value(plab(l), v); }       /* an answer row, "(c) " before a part's first */
 /* an answer row "(b) a=1.2 m/s²" to the accuracy asked; and the Working's "= 1.91322 (5 d.p.)" */
 void ans_num(char const *name, double v, char const *unit)
 {
@@ -2860,7 +2859,7 @@ static bool t_implicit(A, uint8_t const *ch)
             if(!v || cas_error) return fail("Math ERROR", "Can't find the point there", X0 ? 1 : 2);
             cas_work_text("So", X0 ? "y = \x06" "0" : "x = \x06" "0", (cx[]){ v }, 1);
             take();
-            S->value(plab(X0 ? "y=" : "x="), v);
+            pval(X0 ? "y=" : "x=", v);
             if(X0) Y0 = v; else X0 = v;
             next_part();
         }
@@ -2876,7 +2875,7 @@ static bool t_implicit(A, uint8_t const *ch)
         cas_work_text("", l, (cx[]){ r }, 1);
         take();
         snprintf(l, sizeof l, "%c=", 'a' + K);
-        S->value(plab(l), r);
+        pval(l, r);
         return true;
     }
     /* V110MATHS3: only x or only y given (7357/3 Jun19 Q9b(iii), "when y = 1"): the curve gives the other */
@@ -3394,7 +3393,7 @@ static void de_at(A, int k, cx H, cx G, cx C, cx best, double y0, cx s, cx f, cx
         cas_work_text("", l, (cx[]){ X1, c_flt(g) }, 2);
         take_mapped();
         snprintf(l, sizeof l, "%s=", de_dep[k]);
-        if(v) S->value(plab(l), v); else S->value(plab(l), c_flt(g));
+        if(v) pval(l, v); else pval(l, c_flt(g));
     }
 when:
     if(a[5][0]) {
@@ -3494,8 +3493,7 @@ static bool t_de(A, uint8_t const *ch)
         cas_work_text("So", "(\x06" "0) dy = dx", (cx[]){ pf }, 1);
     }
     take_mapped();
-    next_part();
-    head("Integrate both sides");
+    part_head("Integrate both sides");
     cas_work_text("", "\x06" "0 = \x06" "1 + c", (cx[]){ H, G }, 2);
     take_mapped();
     next_part();
@@ -3649,8 +3647,7 @@ static bool t_modelc(A, uint8_t const *ch)
         double xv;
         if(!value_of(a[9], &xv, 9, "A number")) return false;
         double yv = c + Av * exp(-k * xv);
-        next_part();
-        head("Use the model");
+        part_head("Use the model");
         num(xv, 10, n[0], 40); fmt_acc(yv, n[1], 40);
         sy("y=%s+%se^(-%s" "\xa9" "%s)=%s", cs, As, ks, n[0], n[1]);
         ans_num("y=", yv, "");
@@ -3660,8 +3657,7 @@ static bool t_modelc(A, uint8_t const *ch)
         if(!value_of(a[10], &yv, 10, "A number")) return false;
         double w = (yv - c) / Av, xv = -log(w) / k;
         if(!(w > 0) || !isfinite(xv)) return fail("Math ERROR", "The model never reaches this y", 10);
-        next_part();
-        head("Solve the model for x");
+        part_head("Solve the model for x");
         num(yv, 10, n[0], 40); fmt_acc(xv, n[1], 40); num(yv - c, 10, n[3], 40);
         sy("%s=%s+%se^(-%sx)", n[0], cs, As, ks);
         sy("x=-ln(%s" DIV "%s)" DIV "%s=%s", n[3], As, ks, n[1]);
@@ -3805,8 +3801,7 @@ have_line:
         double f = m == 1 ? Bv : exp(grad), pc = (f - 1) * 100;
         char fs[40], ps[40];
         nb(f, 6, fs); nb(fabs(pc), 4, ps);
-        next_part();
-        head("Percentage change for each 1 of x");
+        part_head("Percentage change for each 1 of x");
         if(m == 0) { sy("e^%s=%s", g1, fs); }
         sy("Each time x goes up by 1, y is multiplied by %s: %s%% %s", fs, ps, pc >= 0 ? "increase" : "decrease");
         an("%s=%s%%", pc >= 0 ? "Increase" : "Decrease", ps);
@@ -3818,8 +3813,7 @@ have_line:
         if(!value_of(a[9], &xv, 9, "A number")) return false;
         yv = m == 0 ? Av * exp(grad * xv) : m == 1 ? Av * pow(Bv, xv) : Av * pow(xv, grad);
         if(!isfinite(yv)) return fail("Math ERROR", NULL, 9);
-        next_part();
-        head("Use the model");
+        part_head("Use the model");
         char xs[40], ys[40];
         nb(xv, 10, xs); fmt_acc(yv, ys, sizeof ys);
         if(m == 0) sy("y=%se^(%s" "\xa9" "%s)=%s", A1, g1, xs, ys);
@@ -3833,8 +3827,7 @@ have_line:
         if(!(yv > 0)) return fail("Math ERROR", "y must be above 0", 10);
         xv = m == 0 ? log(yv / Av) / grad : m == 1 ? log(yv / Av) / log(Bv) : pow(yv / Av, 1 / grad);
         if(!isfinite(xv)) return fail("Math ERROR", NULL, 10);
-        next_part();
-        head("Solve the model for x");
+        part_head("Solve the model for x");
         char xs[40], ys[40];
         nb(yv, 10, ys); fmt_acc(xv, xs, sizeof xs);
         if(m == 0) sy("%s=%se^(%sx): x=ln(%s" DIV "%s)" DIV "%s=%s", ys, A1, g1, ys, A1, g1, xs);
@@ -3860,8 +3853,7 @@ have_line:
         for(int q = 0; q < S_PI; q++) if(q != 10 && !c_free_of(K2, q)) return fail("Math ERROR", "A number, or with K for the first\nmodel's k: 1.4K", 14);
         k2 = ev_at(K2, 10, grad, -1, 0);
         if(!(A2 > 0) || !isfinite(k2)) return fail("Range ERROR", "More than 0", 13);
-        next_part();
-        head("When the two models are equal");
+        part_head("When the two models are equal");
         char A2s[40], ks[40], ds[40], rs[40], xs[40];
         nb(A2, 10, A2s); nb(k2, 10, ks); nb(k2 - grad, 10, ds); nb(Av / A2, 10, rs);
         if(!c_free_of(K2, 10)) { snprintf(t, sizeof t, "The second k=\x06" "0=%s", ks); cas_work_reset(); cas_work_text("", t, &K2, 1); take(); }
@@ -4160,8 +4152,7 @@ static bool t_corr(A, uint8_t const *ch)
     snprintf(t, sizeof t, "H1: " "\xe6\x50" "%s0", h == 0 ? "<" : h == 1 ? ">" : NE); line(t, false);
     answer_text(t);
     line("(" "\xe6\x50" ": the population's correlation)", false);
-    next_part();
-    head("Compare with the critical value");
+    part_head("Compare with the critical value");
     if(a[4][0]) {
         if(!value_of(a[4], &cv, 4, "A number")) return false;
         cv = fabs(cv);
@@ -4196,8 +4187,7 @@ static bool t_corr(A, uint8_t const *ch)
     char tb[170];
     snprintf(tb, sizeof tb, "(%c) %s", part, t);
     answer_text(tb);
-    next_part();
-    head("Conclusion");
+    part_head("Conclusion");
     line(reject ? "Reject H0." : "Do not reject H0.", false);
     sy("%s evidence to suggest", reject ? "Sufficient" : "Insufficient");
     sy("%s correlation between", h == 0 ? "a negative" : h == 1 ? "a positive" : "a");
@@ -4246,7 +4236,7 @@ static bool va_fact(A, cx f, char const *q, int T, cx (*all)[2], bool two)
         if(!got) return fail("Math ERROR", "Never, for t" GE "0", 10);
         take();
         if(got < n) line("t" GE "0, so not the others", false);
-        for(int i = 0; i < got; i++) S->value(plab("t="), keep[i]);
+        for(int i = 0; i < got; i++) pval("t=", keep[i]);
         next_part();
         return true;
     }
@@ -4257,7 +4247,7 @@ static bool va_fact(A, cx f, char const *q, int T, cx (*all)[2], bool two)
         snprintf(l, sizeof l, "%s = \x06" "0", q);
         cas_work_text("", l, (cx[]){ v }, 1);
         take();
-        S->value(plab("Value="), v);
+        pval("Value=", v);
         next_part();
         return true;
     }
@@ -4285,7 +4275,7 @@ static bool va_fact(A, cx f, char const *q, int T, cx (*all)[2], bool two)
     cas_work_text("", l, (cx[]){ r }, 1);
     take();
     snprintf(l, sizeof l, "%c=", 'a' + K);
-    S->value(plab(l), r);
+    pval(l, r);
     next_part();
     for(int k = 0; k < 3; k++) for(int c = 0; c < (two ? 2 : 1); c++) if(all[k][c]) all[k][c] = cas_simplify(cas_subst(all[k][c], K, r));
     return !cas_error || fail("Math ERROR", NULL, -1);
@@ -4319,7 +4309,7 @@ static bool va_ugly(cx v)
 }
 static void va_put(char const *l, cx v, char const *unit)
 {
-    if(!va_ugly(v)) { S->value(plab(l), v); return; }
+    if(!va_ugly(v)) { pval(l, v); return; }
     double d = cas_eval(v, NULL);
     sy("%s%F %s", l, d, unit);
     ans_num(l, d, unit);
@@ -4471,7 +4461,7 @@ static bool t_varacc(A, uint8_t const *ch)
             cas_work_text("", "\x06" "0 + c = \x06" "1 when t = \x06" "2: c = \x06" "3", (cx[]){ I0, vv, tv, C1 }, 4);
             cas_work_text("", k == 2 ? "v = \x06" "0" : "s = \x06" "0", (cx[]){ q[k - 1][0] }, 1);
             take();
-            S->value(plab(t), q[k - 1][0]);
+            pval(t, q[k - 1][0]);
             next_part();
             fact = -1;
             continue;
@@ -4491,7 +4481,7 @@ static bool t_varacc(A, uint8_t const *ch)
         if(!Tc) return fail("No Solution", "It is never that value", 10);
         cas_work_text("", "t = \x06" "0", (cx[]){ Tc }, 1);
         take();
-        S->value(plab("t="), Tc);
+        pval("t=", Tc);
         next_part();
     }
     if(a[8][0] || Tc) {
@@ -4718,8 +4708,7 @@ static bool t_circle(A, uint8_t const *ch)
         snprintf(tt, sizeof tt, THETA "=2sin\xe5\xca(%.6g)=%s", hv / rv, n0); cas_work(tt, 0);
         take();
         snprintf(tt, sizeof tt, "Angle=%s", n0); answer_text(plab(tt));
-        next_part();
-        head("Segment = sector - triangle");
+        part_head("Segment = sector - triangle");
         double sec = rv * rv * th / 2, tri = rv * rv * sin(th) / 2;
         nb(sec, 6, n1); nb(tri, 6, n2);
         cas_work_text("", "Sector = \x01" "1\x02" "2\x03r" SQ THETA, NULL, 0);
@@ -4751,12 +4740,11 @@ static bool t_circle(A, uint8_t const *ch)
     answer_text(plab(side < 0 ? "Inside circle" : side ? "Outside circle" : "On the circle"));
     if(side > 0) {
         /* V110MATHS3: "The lines PQ and PR are tangents to the circle: find angle QPR" (AQA 7357/3 Jun24 Q9d) */
-        next_part();
-        head("Tangents from the point touch at 90" DEG " to the radius");
+        part_head("Tangents from the point touch at 90" DEG " to the radius");
         cx tl2 = cas_simplify(c_sub(d2, r2)), tl = cas_simplify(c_sqrt(tl2)), sn = cas_simplify(c_div(cas_simplify(c_sqrt(r2)), cas_simplify(c_sqrt(d2))));
         cas_work_text("", "Tangent" SQ " = d" SQ "-r" SQ " = \x06" "0-\x06" "1 = \x06" "2", (cx[]){ d2, r2, tl2 }, 3);
         cas_work_text("", "Length of each tangent = \x06" "0", (cx[]){ tl }, 1);
-        S->value(plab("Tangent="), tl);
+        pval("Tangent=", tl);
         double hf = asin(cas_eval(sn, NULL)), dg = hf * 180 / 3.14159265358979323846;
         char v2[32];
         nb(2 * dg, 6, v2);
@@ -4771,8 +4759,7 @@ static bool t_circle(A, uint8_t const *ch)
         return true;
     }
     if(side) return true;
-    next_part();
-    head("Tangent there: at 90" DEG " to the radius");
+    part_head("Tangent there: at 90" DEG " to the radius");
     cx dx = cas_simplify(c_sub(Q[0], C[0])), dy = cas_simplify(c_sub(Q[1], C[1])), ln;
     if(c_is(dy, 0)) { cas_work("The radius is flat: the tangent is upright", 0); ln = c_rel(R_EQ, X, Q[0]); }
     else {
@@ -4839,8 +4826,7 @@ static bool t_chord(A)
     cas_work_text("", "= \x01\x06" "0\x02h\x03 = \x06" "1", (cx[]){ d, q }, 2);
     take();
     S->value(lab("Gradient of AB="), q);
-    next_part();
-    head("As h" "\xe6\x91" "0");
+    part_head("As h" "\xe6\x91" "0");
     line("B moves to A, and the line AB becomes the tangent at A", false);
     cas_work_text("", "\x06" "0 " "\xe6\x91" " \x06" "1", (cx[]){ q, m }, 2);
     /* V110MATHS3: the limit written as the scheme's last mark has it ("f'(x) = lim as h tends to 0 of ... = ...": 7357/3 Jun24 Q10) */
@@ -5046,8 +5032,7 @@ static bool t_seq(A, uint8_t const *ch)
         if(!nu && !m) continue;
         answer_text(i || said ? t : plab(t));
     }
-    next_part();
-    head("Limit L: u" SUBN "\xe5\xdb" S1 " and u" SUBN " are both L");
+    part_head("Limit L: u" SUBN "\xe5\xdb" S1 " and u" SUBN " are both L");
     for(int i = 0; i < shown; i++) {
         double p = cas_eval(pv[i], NULL);
         char pt[32], lt[32];

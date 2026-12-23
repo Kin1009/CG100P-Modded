@@ -629,7 +629,7 @@ char const *const hs_board_form[] = {
     [G_IDENT] = "Identity: Find a and b", [G_SHAPESX] = "Shapes with x", [G_TOTALX] = "Total with x",
     [G_ALGPROOF] = "Algebraic Proof", [G_FUNC] = "Functions f, g, fg",
     [G_NTH] = "nth Term of a Sequence", [G_SEQLET] = "Sequence with Letters",
-    [G_ROOTBET] = "Root Between, Rearrange", [G_SPECIAL] = "Special Sequences",
+    [G_ROOTBET] = "Root and Rearrange", [G_SPECIAL] = "Special Sequences",
     [G_LINE] = "Straight Line", [G_CIRCTAN] = "Circle, Tangent", [G_QUADGR] = "Quadratic Graph",
     [G_MOVE] = "Move a Graph", [G_CURVE] = "Curve: Gradient, Area", [G_GRSHAPE] = "Graph Shapes",
     [G_GRMEAN] = "What Graphs Mean", [G_RIGHT] = "Right-Angled Triangle", [G_SINE] = "Sine Rule",

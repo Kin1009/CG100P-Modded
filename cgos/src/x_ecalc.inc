@@ -1219,7 +1219,7 @@ static bool e_binom(A)
     take();
     cas_show_ascending = asc;
     sy("Estimate = %s (4 s.f.)", n1);
-    S->value(plab("Estimate="), c_flt(d));
+    pval("Estimate=", c_flt(d));
     snprintf(t, sizeof t, "=%s (4 s.f.)", n1);
     answer_text(t);
     return true;
@@ -2058,8 +2058,7 @@ static bool e_rform1(A, uint8_t const *ch)
         if(!isfinite(top) || !isfinite(bot) || fabs(k) < 1e-12 || fabs(at(F1, S_X, x2) - bot - k) > 1e-9 * (1 + fabs(k)) || fabs(at(cas_subst(Fr, L, c_int(3)), S_X, xb) - top - 3 * k) > 1e-7 * (1 + fabs(top)))
             return fail("Math ERROR", "Max, min of: the letter must be added on, as A+...", 2);
         double hi = top > bot ? top : bot, v = (cas_eval(M, NULL) - hi) / k;
-        next_part();
-        head("The constant from the greatest value");
+        part_head("The constant from the greatest value");
         num(R, 10, n1, sizeof n1); num(hi, 10, n2, sizeof n2); num(v, 10, n3, sizeof n3);
         sy("The R form is at most %s", n1);
         char ln[3] = { (char)(L < 26 ? 'A' + L : 'n'), 0 };
@@ -2295,8 +2294,7 @@ static bool t_wave(A, uint8_t const *ch)
     fmt_acc(per, n[4], 40);
     sy("and again every %s", n[4]);
     if(HAS(WY)) {
-        next_part();
-        head("Its value then");
+        part_head("Its value then");
         double s = v[WK_] * v[WY] + v[WP], y = v[WA] + v[WB] * (m == 1 ? cos(s * rad) : sin(s * rad));
         if(mod) y = fabs(y);
         fmt_acc(y, n[5], 40);
@@ -2340,8 +2338,7 @@ static bool e_model(A, uint8_t const *ch)
     head("The start value");
     if(plus) sy("x=0: %s = %s+A, so A = %s", ys, cs, As); else sy("x=0: %s = A", ys);
     snprintf(t, sizeof t, "A=%s", As); answer_text(lab(t));
-    next_part();
-    head("The starting rate: differentiate");
+    part_head("The starting rate: differentiate");
     line(plus ? "dy/dx = -kA e^(-kx)" : "dy/dx = kA e^(kx)", false);
     sy("x=0: %s = %s%sk, so k = %s", rs, plus ? "\x87" : "", As, ks);
     if(plus && r < 0) line("(falling: the rate is negative)", false);
@@ -2353,7 +2350,7 @@ static bool e_model(A, uint8_t const *ch)
     if(a[9][0]) {
         double xv;
         if(!value_of(a[9], &xv, 9, "A number")) return false;
-        next_part(); head("Use the model");
+        part_head("Use the model");
         double yv = c + Av * exp(kk * xv);
         fmt_acc(yv, n1, sizeof n1); num(xv, 10, ys, sizeof ys);
         sy("x=%s: y=%s", ys, n1);
@@ -2364,7 +2361,7 @@ static bool e_model(A, uint8_t const *ch)
         if(!value_of(a[10], &yv, 10, "A number")) return false;
         double w = (yv - c) / Av, xv = log(w) / kk;
         if(!(w > 0) || !isfinite(xv)) return fail("Math ERROR", "The model never reaches this y", 10);
-        next_part(); head("Solve the model for x");
+        part_head("Solve the model for x");
         num(w, 10, n1, sizeof n1);
         sy("e^(%s%sx) = %s", kk < 0 ? "-" : "", ks, n1);
         fmt_acc(xv, ys, sizeof ys);
@@ -2488,8 +2485,7 @@ static bool e_de(A, uint8_t const *ch)
     if(P) WK("Partial fractions: \x06" "0 = \x01" "1\x02\x06" "3\x03(\x06" "1 + \x06" "2)", c_div(c_int(1), c_mul(y, pq)), c_div(c_int(1), y), c_div(c_neg(Q), pq), P);
     if(parts) WK("Partial fractions: \x06" "0 = \x06" "1", gx, parts);
     take_mapped();
-    next_part();
-    head("Integrate both sides");
+    part_head("Integrate both sides");
     if(P) WK("\x01" "1\x02\x06" "0\x03(ln|y| - ln|\x06" "1|) = \x06" "2 + c", P, pq, G);
     else WK("\x06" "0 = \x06" "1 + c", H, G);
     take_mapped();
@@ -2629,7 +2625,7 @@ static bool e_de(A, uint8_t const *ch)
         take_mapped();
         snprintf(t, sizeof t, "%s=", il);
         cx b2 = short_of(best);
-        S->value(plab(t), b2);
+        pval(t, b2);
         if(!c_rational(b2, &p, &q) || q > 1) { snprintf(t, sizeof t, "=%s", d1); answer_text(t); }
     }
 then:
@@ -2665,8 +2661,7 @@ then:
         int n = e_roots(sol, S_X, 0, x0, r, 4, &dec, &turn);
         double z = n ? cas_eval(r[n - 1], NULL) : 0;
         if(z > 1e-9 && z < x0 - 1e-9) {
-            next_part();
-            head("The time delay");
+            part_head("The time delay");
             WK("y = 0 when \x06" "0 = 0: x = \x06" "1", sol, r[n - 1]);
             if(is == 19) { fmt_acc(z * 60, d1, sizeof d1); snprintf(t, sizeof t, "(t in hours: \xa9 60 = %s minutes)", d1); WK(t, y); }
             take_mapped();
@@ -2676,8 +2671,7 @@ then:
     }
     double xe, ye;
     if(lim && !de_stops(sol, f, gx, x0, x0 + 900, &xe, &ye)) {
-        next_part();
-        head("After a long time");
+        part_head("After a long time");
         WK(power ? "As x gets large the power of e tends to 0, so y \xe6\x9e \x06" "0" : "As x gets large, y \xe6\x9e \x06" "0", lim);
         WK(cas_eval(lim, NULL) >= y0 ? "y gets closer to \x06" "0 and never passes it: its upper limit" : "y gets closer to \x06" "0 and never passes it: its lower limit", lim);
         if(k == 3 && cas_eval(lim, NULL) > y0) {    /* (h: a depth) */
@@ -2795,48 +2789,42 @@ static bool sector_letters(cx *v)
     if(cas_error || !(rv > 0) || !(tv > 0) || tv > 2 * DM_PI) return fail("Range ERROR", rv > 0 ? THETA ": radians, 0 to 2" PI : "r: more than 0", rv > 0);
     cx arc = cas_simplify(c_mul(r, th)), sec = cas_simplify(c_mul(half, c_mul(c_mul(r, r), th))), tri = cas_simplify(c_mul(half, c_mul(c_mul(r, r), c_fn(F_SIN, th))));
     WK("Arc = r" THETA " = \x06" "0", arc); take();
-    S->value(plab("Arc="), arc);
-    next_part();
-    head("Sector's area");
+    pval("Arc=", arc);
+    part_head("Sector's area");
     WK("Sector = \x01" "1\x02" "2\x03r" SQ THETA " = \x06" "0", sec); take();
-    S->value(plab("Sector="), sec);
-    next_part();
-    head("Segment = sector - triangle");
+    pval("Sector=", sec);
+    part_head("Segment = sector - triangle");
     WK("Triangle = \x01" "1\x02" "2\x03r" SQ "sin " THETA " = \x06" "0", tri); take();
-    S->value(plab("Segment="), cas_simplify(c_sub(sec, tri)));
-    next_part();
-    head("Chord, and the sector's perimeter");
+    pval("Segment=", cas_simplify(c_sub(sec, tri)));
+    part_head("Chord, and the sector's perimeter");
     cx ch = cas_simplify(c_mul(c_mul(two, r), c_fn(F_SIN, c_mul(half, th)))), per = cas_simplify(c_add(c_mul(two, r), arc));
     WK("Chord = 2r sin \x01" THETA "\x02" "2\x03 = \x06" "0", ch);
     WK("Perimeter = 2r+r" THETA " = \x06" "0", per); take();
-    S->value(plab("Chord="), ch);
-    S->value(plab("Perimeter="), per);
+    pval("Chord=", ch);
+    pval("Perimeter=", per);
     if(cas_error || tv >= DM_PI) return cas_error ? fail("Math ERROR", NULL, 0) : v[7] ? fail("Math ERROR", "Beside it: the angle must be less than " PI, 1) : true;
-    next_part();
-    head("Left over on a straight line");
+    part_head("Left over on a straight line");
     cx left = cas_simplify(c_mul(half, c_sub(pi, th)));
     WK("Two equal angles beside it: \x01" PI "-" THETA "\x02" "2\x03 = \x06" "0", left); take();
-    S->value(plab("Each angle beside it="), left);
+    pval("Each angle beside it=", left);
     if(!v[7]) return !cas_error;
     cx s = v[7], each = cas_simplify(c_mul(half, c_mul(c_mul(s, s), left))), all = cas_simplify(c_add(sec, c_mul(two, each))), q = cas_simplify(c_div(c_mul(two, all), c_mul(s, s)));
     cx ratio = cas_simplify(c_div(r, s)), arc2 = cas_simplify(c_mul(s, left));
     if(!cas_has_letter(s) && !(cas_eval(s, NULL) > 0)) return fail("Range ERROR", "r: more than 0", 7);
-    next_part();
-    head("The three sectors together");
+    part_head("The three sectors together");
     WK("Each beside it: \x01" "1\x02" "2\x03" "\xa9" "(\x06" "0)" SQ "\xa9" "(\x06" "1) = \x06" "2", s, left, each);
     WK("Area = \x06" "0 + 2" "\xa9" "(\x06" "1) = \x06" "2", sec, each, all);
     if(c_type(s) == C_SYM) WK("= \x01" "1\x02" "2\x03\x06" "0" SQ "(\x06" "1)", s, q);
     take();
-    S->value(plab("Area of all three="), all);
+    pval("Area of all three=", all);
     if(!cas_has_letter(all)) { num(cas_eval(all, NULL), 10, n, sizeof n); sy("= %s", n); }
     if(cas_has_letter(ratio) || cas_error) { cas_error = 0; line("Perimeter: only when one r is a number times the other", false); return true; }
     cx edge = cas_simplify(c_mul(two, cas_eval(ratio, NULL) >= 1 ? r : c_sub(c_mul(two, s), r))), P = cas_simplify(c_add(edge, c_add(arc, c_mul(two, arc2))));
-    next_part();
-    head("Perimeter of the three together");
+    part_head("Perimeter of the three together");
     WK("Arcs: \x06" "0 and 2" "\xa9" "(\x06" "1)", arc, arc2);
     WK("Straight edges: the line 2" "\xa9" "(\x06" "0) and what is left of each side of the middle one: \x06" "1 in all", s, edge);
     WK("Perimeter = \x06" "0", P); take();
-    S->value(plab("Perimeter of all three="), P);
+    pval("Perimeter of all three=", P);
     if(!cas_has_letter(P)) { num(cas_eval(P, NULL), 10, n, sizeof n); sy("= %s", n); }
     return !cas_error || fail("Math ERROR", NULL, 0);
 }
