@@ -1781,7 +1781,7 @@ static bool t_shape(A)
         cx k = par_k(AB, BC, d);
         if(k) { fw("AB = " R0 " BC: parallel, and B is on both,", k); line("so A, B and C are in one line (collinear)", false); if(r < 0) an("In one line"); }
         else { line("AB is not a number times BC: not in one line", false); an("Not in one line");
-            if(r < 0) { cx D[3]; for(int i = 0; i < d; i++) D[i] = sm(c_sub(p[PC][i], AB[i])); sy("If ABCD is a parallelogram: D=c-AB=%s", vtx(D, d)); an("ABCD a parallelogram: D=%s", vtx(D, d)); } }
+            if(r < 0) { cx D[3]; for(int i = 0; i < d; i++) D[i] = sm(c_sub(p[PC][i], AB[i])); line("If ABCD is a parallelogram, DC=AB:", false); sy("D=c-AB=%s", vtx(D, d)); an("Corner D=%s", vtx(D, d)); } }
         cx l1 = vlen3(AB, d), l2 = vlen3(BC, d);
         fw("|AB| = " R0 ", |BC| = " R1, l1, l2);
         S->value("|AB|=", l1); S->value("|BC|=", l2);
@@ -1789,7 +1789,7 @@ static bool t_shape(A)
     }
     cx DC[3], AD[3];
     vsub3(p[PC], p[PD], DC); vsub3(p[PD], p[PA], AD);
-    sy("DC=%s, BC=%s, AD=%s", vtx(DC, d), vtx(BC, d), vtx(AD, d));
+    sy("DC=%s", vtx(DC, d)); sy("BC=%s, AD=%s", vtx(BC, d), vtx(AD, d));
     bool any = false;
     for(int i = 0; i < d; i++) { int l[1]; any |= letters_of(AB[i], l, 1) || letters_of(BC[i], l, 1) || letters_of(DC[i], l, 1) || letters_of(AD[i], l, 1); }
     if(any) return fail("Math ERROR", "ABCD: numbers only", PD);
