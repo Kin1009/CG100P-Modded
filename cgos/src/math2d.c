@@ -1020,7 +1020,27 @@ static int logb_sub(expr_t const *e, expr_t const *base, int up)
     return (char_small(e) == 2 ? 5 : e->small ? LOGB_SUB_S : LOGB_SUB) + (char_small(base) == 2 ? up : 0);
 }
 
+/* V200CRASH: what is inside is measured again at every level (pow_rise, bracket_span, the drawing), so each e^ or bracket
+   with a power round the one before doubled the work or worse: ten levels froze the calculator. Within one outermost
+   call nothing changes, so each item's size is kept for as long as that call runs. */
+#define MEAS_N 128
+static struct { item_t const *it; unsigned run; int w, up, down; } meas[MEAS_N];
+static unsigned meas_run;
+static int meas_depth;              /* > 0 inside an outermost measure or draw */
+static void measure_item_(item_t const *it, expr_t const *ce, int *w, int *up, int *down);
 static void measure_item(item_t const *it, expr_t const *ce, int *w, int *up, int *down)
+{
+    if(it->kind == IT_CHAR) { measure_item_(it, ce, w, up, down); return; }
+    if(!meas_depth) meas_run++;
+    unsigned h = ((uintptr_t)it / sizeof *it) % MEAS_N;
+    if(meas[h].it == it && meas[h].run == meas_run) { *w = meas[h].w; *up = meas[h].up; *down = meas[h].down; return; }
+    meas_depth++;
+    measure_item_(it, ce, w, up, down);
+    meas_depth--;
+    meas[h].it = it; meas[h].run = meas_run;
+    meas[h].w = *w; meas[h].up = *up; meas[h].down = *down;
+}
+static void measure_item_(item_t const *it, expr_t const *ce, int *w, int *up, int *down)
 {
     bool small = ce->small;
     int aw, au, ad, bw, bu, bd;
@@ -1407,7 +1427,10 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
 {
     if(!draw_depth) blink_fresh = sel_lit = false;
     draw_depth++;
+    if(!meas_depth) meas_run++;     /* V200CRASH: sizes are kept through the drawing */
+    meas_depth++;
     draw_expr(e, x, L, c);
+    meas_depth--;
     draw_depth--;
     if(draw_depth || !blink_fresh) return;
     blink_fresh = false;
