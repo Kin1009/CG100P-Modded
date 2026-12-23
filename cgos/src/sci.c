@@ -5,6 +5,7 @@
    needs units, significant figures and a chain of steps written out. This one keeps each equation as a tree, turns it
    round for the one unknown in it and writes what a student writes: the formula, the numbers, the value. */
 #include "sci.h"
+#include "coldstr.h"
 #include "os.h"
 #include "osfont.h"
 #include "theme.h"
@@ -66,6 +67,7 @@ typedef struct {
 } state_t;
 
 static sci_form_t const *F;
+static sci_subject_t const *ls;             /* its subject */
 static state_t *S;
 int sci_arg;
 
@@ -288,13 +290,7 @@ void sci_ans_text(char const *name, char const *text)
     nans++;
 }
 /* the figures of a value as typed; a whole number has 3 at least where the subject says so (73.4 from 4700/64, not 73) */
-static bool whole3(void)
-{
-    sci_subject_t const *s;
-    for(int k = 0; (s = sci_subject(k)); k++) if(s->whole3)
-        for(int g = 0; g < s->ngroups; g++) if(F >= s->groups[g].forms && F < s->groups[g].forms + s->groups[g].n) return true;
-    return false;
-}
+static bool whole3(void) { return ls->whole3; }
 static int typed_sf(int n, double v, char const *txt)
 {
     return !n || n >= 3 || v != floor(v) || strpbrk(txt, ".E") || !whole3() ? n : 3;
@@ -1835,15 +1831,13 @@ static void next_cell(void)
 
 static int left_line, left_col;            /* where HOME left a form, and that it showed its result (database.h, db_resume) */
 static bool left_result, back_in;
-static bool run_form(sci_form_t const *f)
+static bool run_form(sci_form_t const *f, int id)       /* id: its number in the index */
 {
     static state_t *kept[SCI_MAX];
-    int id = -1;
-    for(int i = 0, n = sci_count(); i < n && i < SCI_MAX; i++) if(sci_form(i, NULL) == f) id = i;
     F = f;
     if(f->page) back_in = false;
     if(f->page) return read_page(f->name, f->page, NULL);
-    if(id < 0) return false;
+    if(id < 0 || id >= SCI_MAX) return false;
     if(!kept[id]) {
         kept[id] = malloc(sizeof(state_t));
         if(!kept[id]) { eq_error("Memory ERROR", NULL, NULL); return false; }
@@ -1955,22 +1949,97 @@ static bool run_form(sci_form_t const *f)
 
 //--- The lists ---------------------------------------------------------------------------------------------------
 
-static sci_subject_t const *const subj[3] = { &sci_chem, &sci_bio, &sci_phys };
-int sci_subjects(void) { int n = 0; for(int i = 0; i < 3; i++) n += subj[i]->ngroups > 0; return n; }
-sci_subject_t const *sci_subject(int k) { for(int i = 0; i < 3; i++) if(subj[i]->ngroups && !k--) return subj[i]; return NULL; }
+/* The subjects and the late pack that has each one's constants (CMakeLists.txt; a new subject's file goes under LATE and
+   SHARE there). Those packs and Solve a Question's take turns in one area: a subject's tables can be read only after
+   LATE_TAKE(subj[i].pack), and nothing outside this file may keep a pointer into them (coldstr.h) */
+#if defined CG_COLD || defined CG_LATE_TEST
+extern late_t const late_lab, late_phys;
+#endif
+static struct { sci_subject_t const *s; late_t const *pack; } const subj[] = {
+    { &sci_chem, LATE_PACK(lab) }, { &sci_bio, LATE_PACK(lab) }, { &sci_phys, LATE_PACK(phys) } };
+#define NSUBJ ((int)(sizeof subj / sizeof *subj))
+
+/* The index: what Database and HOME's search need of the subjects while the area may hold something else, as copies on the
+   heap: each one's name and picture, its forms' names and key words. Made once, from a copy of each pack, so that nothing
+   in the area is lost while a word is being typed */
+static struct { sci_subject_t head; char name[24]; sci_row_t *row; int n; } ix[NSUBJ];
+
+/* at: where the pack's bytes are now (their pointers are for their own place) */
+static bool index_one(int i, uint8_t const *at)
+{
+    late_t const *p = subj[i].pack;
+    #define AT(x) ((__typeof__(x))(at && (uint8_t const *)(x) >= p->ram && (uint8_t const *)(x) < p->ram + p->len ? at + ((uint8_t const *)(x) - p->ram) : (uint8_t const *)(x)))
+    sci_subject_t const *s = AT(subj[i].s);
+    ix[i].head = *s;
+    ix[i].head.groups = NULL;
+    snprintf(ix[i].name, sizeof ix[i].name, "%s", AT(s->name));
+    ix[i].head.name = ix[i].name;
+    char *t = NULL;
+    for(int pass = 0; pass < 2; pass++) {               /* how much, then the copies */
+        size_t len = 0;
+        int n = 0;
+        for(int g = 0; g < s->ngroups; g++) {
+            sci_group_t const *G = AT(s->groups) + g;
+            for(int j = 0; j < G->n; j++, n++) {
+                sci_form_t const *f = AT(G->forms) + j;
+                char const *w[2] = { AT(f->name), AT(f->keys) };
+                for(int k = 0; k < 2; k++) {
+                    size_t l = strlen(w[k]) + 1;
+                    if(pass) { memcpy(t + len, w[k], l); if(k) ix[i].row[n].keys = t + len; else ix[i].row[n].name = t + len; }
+                    len += l;
+                }
+            }
+        }
+        if(!pass) {
+            ix[i].n = n;                    /* (known without the rows too: a form's number never changes) */
+            if(!n) return true;
+            ix[i].row = malloc((size_t)n * sizeof(sci_row_t) + len);
+#ifdef M2_HOST
+            static int refuse = -1;         /* SIM_NOINDEX=n: as if the first n of these found no memory (tests/scitest.py) */
+            if(refuse < 0) refuse = getenv("SIM_NOINDEX") ? atoi(getenv("SIM_NOINDEX")) : 0;
+            if(refuse && refuse--) { free(ix[i].row); ix[i].row = NULL; }
+#endif
+            if(!ix[i].row) return false;
+            t = (char *)(ix[i].row + n);
+        }
+    }
+    #undef AT
+    return true;
+}
+/* again: with no memory for it before, try once more (as Database opens or a word is searched, not for each row: it unpacks) */
+static bool made;                       /* the index has every name */
+static void index_make(bool again)
+{
+    static bool tried;
+    if(made || (tried && !again)) return;
+    made = tried = true;
+    uint8_t *m = NULL;
+    for(int i = 0; i < NSUBJ; i++) {
+        if(!i || subj[i].pack != subj[i - 1].pack) { free(m); m = subj[i].pack ? late_copy(subj[i].pack) : NULL; }
+        if(ix[i].row) continue;
+        if(m) made &= index_one(i, m);
+        else { LATE_TAKE(subj[i].pack); made &= index_one(i, NULL); }       /* (no memory for the copy: in its place) */
+    }
+    free(m);
+}
+/* the i'th subject that has forms, as a place in subj[]; -1: none */
+static int subject_at(int k) { index_make(false); for(int i = 0; i < NSUBJ; i++) if(ix[i].head.ngroups && !k--) return i; return -1; }
+static int first_id(int s) { int n = 0; while(s--) n += ix[s].n; return n; }
+int sci_subjects(void) { LATE(sci); index_make(true); int n = 0; while(subject_at(n) >= 0) n++; return n; }
+sci_subject_t const *sci_subject(int k) { LATE(sci); int i = subject_at(k); return i < 0 ? NULL : &ix[i].head; }
+bool sci_named(void) { LATE(sci); index_make(false); return made; }
 int sci_count(void)
 {
-    static int n = -1;
-    if(n < 0) { n = 0; for(int i = 0; i < 3; i++) for(int g = 0; g < subj[i]->ngroups; g++) n += subj[i]->groups[g].n; }
-    return n;
+    LATE(sci);      /* (every way in from other files asks: coldstr.h) */
+    index_make(false);
+    return first_id(NSUBJ);
 }
-sci_form_t const *sci_form(int k, sci_subject_t const **s)
+sci_row_t const *sci_form(int k, sci_subject_t const **s)
 {
-    for(int i = 0; i < 3; i++) for(int g = 0; g < subj[i]->ngroups; g++) {
-        sci_group_t const *G = &subj[i]->groups[g];
-        if(k < G->n) { if(s) *s = subj[i]; return &G->forms[k]; }
-        k -= G->n;
-    }
+    static sci_row_t const none = { "", "" };       /* (no memory for the names: no word finds it) */
+    LATE(sci);
+    index_make(false);
+    for(int i = 0; i < NSUBJ; k -= ix[i++].n) if(k < ix[i].n) { if(s) *s = &ix[i].head; return ix[i].row ? &ix[i].row[k] : &none; }
     return NULL;
 }
 
@@ -2011,7 +2080,6 @@ static int list(char const *title, char const *(*name)(int), int n, int *lit_at,
         if(k == K_OK || k == K_RIGHT || k == K_EXE) return *lit_at = at;
     }
 }
-static sci_subject_t const *ls;
 static sci_group_t const *lg;
 static char const *group_name(int i) { return ls->groups[i].name; }
 static char const *form_name(int i) { return lg->forms[i].name; }
@@ -2020,9 +2088,9 @@ static char const *form_name(int i) { return lg->forms[i].name; }
 static void dump(void)
 {
     sci_subject_t const *s;
-    for(int k = 0; k < 3; k++) for(int g = 0; g < subj[k]->ngroups; g++) for(int j = 0; j < subj[k]->groups[g].n; j++) {
-        sci_form_t const *f = &subj[k]->groups[g].forms[j];
-        s = subj[k];
+    for(int k = 0; k < NSUBJ; k++) for(int g = 0; g < subj[k].s->ngroups; g++) for(int j = 0; j < subj[k].s->groups[g].n; j++) {
+        s = subj[k].s;
+        sci_form_t const *f = &s->groups[g].forms[j];
         fprintf(stderr, "SCI\t%s\t%d\t%d\t%s\t%s\t%d\n", s->name, g, j, f->name, f->keys, f->page != NULL);
         if(f->grid) fprintf(stderr, "SCIG\t%d\t%s\t%d\t%s\t%c\n", f->grid->rows, f->grid->kind, f->grid->names != NULL, f->grid->sides ? f->grid->sides : "", f->grid->more ? f->grid->more : '-');
         for(int i = 0; i < f->nf; i++) {
@@ -2037,8 +2105,11 @@ static void dump(void)
     }
 }
 #endif
+/* a subject's screens are closed: its pack may go from the area now, so nothing here points into it any more */
+static bool closed(bool home) { F = NULL; ls = NULL; lg = NULL; ps = NULL; return home; }
 bool sci_run(int i)
 {
+    LATE(sci);
 #ifdef M2_HOST
     if(getenv("SIM_SCIDUMP")) dump();
 #endif
@@ -2048,33 +2119,45 @@ bool sci_run(int i)
     if(!db_resume || was_i != i) g = gt = at = top = 0;
     db_resume = false;
     was_i = i;
+    int s = subject_at(i);
+    if(s < 0) return false;
+    LATE_TAKE(subj[s].pack);
+    ls = subj[s].s;
     while(1) {
-        ls = sci_subject(i);
-        if(!ls) return false;
         if(!in) {
             int p = list(ls->name, group_name, ls->ngroups, &g, &gt);
             deep = 0;
-            if(p < 0) return p == -2;
+            if(p < 0) return closed(p == -2);
             at = top = 0;
         }
         while(1) {
-            lg = &sci_subject(i)->groups[g];
+            lg = &ls->groups[g];
             if(in < 2) {
                 int p = list(lg->name, form_name, lg->n, &at, &top);
                 deep = 1;
-                if(p == -2) return true;
+                if(p == -2) return closed(true);
                 if(p < 0) break;
             }
             back_in = in == 2;
             in = 0;
             deep = 2;
-            if(run_form(&lg->forms[at])) return true;
+            int id = first_id(s) + at;
+            for(int j = 0; j < g; j++) id += ls->groups[j].n;
+            if(run_form(&lg->forms[at], id)) return closed(true);
         }
         in = 0;
     }
 }
 bool sci_open(int i)
 {
-    sci_form_t const *f = sci_form(i, NULL);
-    return f && run_form(f);
+    LATE(sci);
+    index_make(false);
+    int s = 0, k = i;
+    while(s < NSUBJ && k >= ix[s].n) k -= ix[s++].n;
+    if(s == NSUBJ) return false;
+    LATE_TAKE(subj[s].pack);
+    ls = subj[s].s;
+    sci_group_t const *G = ls->groups;
+    while(k >= G->n) k -= G++->n;
+    return closed(run_form(&G->forms[k], i));
 }

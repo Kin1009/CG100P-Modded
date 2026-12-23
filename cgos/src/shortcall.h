@@ -12,7 +12,6 @@ SC_SN(24); SC_SN(40); SC_SN(64); SC_SN(80); SC_SN(96); SC_SN(120); SC_SN(160); S
 cx c_i(int n);
 bool c_isi(cx a, int n);
 double cas_val(cx a);
-void xsi_num_k(double v, char *out, int k);             /* k: the size/8, then the figures in 4 bits */
 void xsi_line0(char const *t);
 cx c_times(int n, cx a), simp_div(cx a, cx b), simp_sub(cx a, int s, cx v), c_ratn(int p, int q);      /* n a; a/b, a at s = v, simplified */
 bool fail_m(char const *why, int field), fail_v(char const *why, int field), fail_r(char const *why, int field), fail_s(char const *why, int field);
@@ -20,7 +19,7 @@ void work_t(char const *t, cx const *ref, int n);
 
 #pragma GCC diagnostic ignored "-Waddress"              /* (cas_eval(a, sv): sv is an array) */
 #define SC_IS(n, k) (__builtin_constant_p(n) && (n) == (k))
-#define SC_SMALL(n) (__builtin_constant_p(n) && (n) >= -128 && (n) <= 127)
+#define SC_SMALL(n) (__builtin_constant_p(n) && (n) + 128ull < 256)       /* -128 to 127 */
 #define snprintf(d, n, ...) \
     (SC_IS(n, 200) ? sn200(d, __VA_ARGS__) : SC_IS(n, 80) ? sn80(d, __VA_ARGS__) : SC_IS(n, 120) ? sn120(d, __VA_ARGS__) \
      : SC_IS(n, 160) ? sn160(d, __VA_ARGS__) : SC_IS(n, 40) ? sn40(d, __VA_ARGS__) : SC_IS(n, 24) ? sn24(d, __VA_ARGS__) \
@@ -31,9 +30,7 @@ void work_t(char const *t, cx const *ref, int n);
 #define c_rat(p, q) (SC_SMALL(p) && SC_SMALL(q) ? c_ratn((int)(p), (int)(q)) : (c_rat)(p, q))
 #undef num
 #undef line
-#define num(v, s, o, n) \
-    (__builtin_constant_p(n) && __builtin_constant_p(s) && (n) % 8 == 0 && (n) <= 56 && (s) >= 0 && (s) < 16 ? xsi_num_k(v, o, (n) * 2 + (s)) \
-     : xsi_num(v, s, o, n))
+#define num(v, s, o, n) (__builtin_constant_p(n) && (n) >= 24 ? nb(v, s, o) : xsi_num(v, s, o, n))     /* (no number is longer than nb's 24) */
 #define line(t, b) (SC_IS(b, 0) ? xsi_line0(t) : xsi_line(t, b))
 #define SC_STR(a, b) (__builtin_constant_p(__builtin_strcmp(a, b)) && !__builtin_strcmp(a, b))
 #undef fail

@@ -402,6 +402,13 @@ s | assume | ^Proof, Counter
 s | meaning | Statistics in Words
 s | twice the distance; twice the length | ^vratio
 s | recurrence relation; recurrence | ^Sequence
+oct21-p1 5(b) | first year; first year when; first year above | Geometric Series
+oct21-p1 5(b) | first year; first year when; first year above | Exponential Model
+oct21-p1 6 | ab bc; angle abc; cos abc; ab and bc | Vectors: Points
+oct21-p1 8(c) | the same number; number was the same; two populations; populations equal; find the value of t; models equal; equal number | Exponential Model
+oct21-p1 12(b) | hits the ground; lands; greatest height; maximum height | Model: Find
+oct21-p1 13 | curve is a circle; circle parametric; show circle | ^pcart
+oct21-p1 15 | exhaustion; by exhaustion; given that odd; prove even; contradiction | Proof, Counter
 oct21-p2 10(c) | interpret constant; value of constant; meaning of constant | Exponential Model
 oct21-p2 14(a) | tank; flows into; flow | Rates of Change
 oct21-p2 15(c) | under water; below water; water level | R sin

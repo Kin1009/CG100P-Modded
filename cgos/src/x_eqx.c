@@ -538,7 +538,7 @@ static form_t const sforms[XS_N] = {
         { "Load 2 at=", F_NUM, D_NONE, 1, NULL, "(m from left)" },
         { "Reaction 1=", F_NUM, D_NONE, 1, "Reactions (or tensions) in N;\nabout to tilt: 0 at the other\nsupport", "N" },
         { "Reaction 2=", F_NUM, D_NONE, 1, NULL, "N" },
-        { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g" },
+        { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g|10" },
         ACCROW } },
     [XS_PROJ] = { "Projectiles", "Projectile", 15, (field_t const[]){
         { "U=", F_NUM, D_NONE, 1, "Fill in what is given; the\nrest are found. U: the speed", "m/s" },
@@ -704,14 +704,14 @@ static form_t const sforms[XS_N] = {
     [XS_CONNECT] = { "Connected Particles: Pulley", "Connected Particles", 14, (field_t const[]){
         { "Set-up:", F_CHOICE, D_NONE, 0, "Set-up: as in the diagram", "Pulley: both hang|Pulley: one on a table|Tow bar: in a line|Pulley: one on a slope" },
         { "m" S1 "=", F_EXPR, D_NONE, 0, "m1: falls, is on the table (or\nslope), or is in front; a letter\nif not given", NULL },
-        { "m" S2 "=", F_EXPR, D_NONE, 1, NULL, "(empty: one hangs)" },
+        { "m" S2 "=", F_EXPR, D_NONE, 1, NULL, "(0: only m" S1 " hangs)" },
         { "a=", F_NUM, D_NONE, 1, "a, T: empty to find them", "(empty: found)" },
         { "T=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { MU "=", F_NUM, D_NONE, 1, MU ": friction on the table, slope", "(empty: smooth)" },
         { "Driving force=", F_NUM, D_NONE, 1, "Tow bar: the driving force or\npull, the resistance on each", "(tow bar only)" },
         { "Resistance m" S1 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Resistance m" S2 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
-        { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g" },
+        { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g|10" },
         { "Pull's angle=", F_NUM, D_NONE, 1, "Pull's angle: above the\nhorizontal (empty: 0)", DEG },
         { "Slope angle=", F_NUM, D_NONE, 1, NULL, "(slope only)" },
         { "Breaks at v=", F_NUM, D_NONE, 1, "Breaks: the speed when a\nstring breaks or is let go", "(empty: none)" },
@@ -1354,7 +1354,7 @@ static form_t const sforms[XS_N] = {
         { "Push or pull=", F_EXPR, D_NONE, 1, "Another force: P to find it", FNONE },
         { "Push acts:", F_CHOICE, D_NONE, 0, NULL, ROAT },
         { "Push is:", F_CHOICE, D_NONE, 0, NULL, "Towards the wall|Away from the wall|Up|Down|At right angles to it" },
-        { "About to:", F_CHOICE, D_NONE, 0, "Which way it would move next", "Slip down|Move up the wall" },
+        { "About to:", F_CHOICE, D_NONE, 0, "Which way it would move next: with\na push, choose it", "Not said|Slip down|Move up the wall" },
         ACCROW } },
     [XS_MIPL] = { "Further: Projectile on a Slope", "Projectile, Slope", 8, (field_t const[]){
         { "Speed U=", F_EXPR, D_NONE, 1, "Letters too: U", "(empty: U)" },
@@ -1485,11 +1485,13 @@ static form_t const eforms[] = {
         { "Other circle r=", F_EXPR, D_NONE, 1, "Other circle: two circles that\ncross, for the perimeter of both\ntogether (give r, not " THETA ")", "(empty: none)" },
         { "Centres apart=", F_EXPR, D_NONE, 1, "Centres apart: from one centre to\nthe other", "(empty: none)" },
         ACCROW } },
-    [XS_VECT] = { "Vectors: Points A, B, C, D", "Vectors A, B, C, D", 16, (field_t const[]){
-        PT("A (empty: O)", "A", "A, B, C, D: position vectors (a\nletter if not given)", "(empty: 0)"),
-        PT("B", "B", "Two side vectors AB, AC: leave\nA empty, type them as B and C", "(empty: 0)"),
-        PT("C (empty: none)", "C", "Straight line, triangle, areas", "(empty: 0)"),
-        PT("D (empty: none)", "D", "D: for a four-sided shape ABCD", "(empty: 0)") } },
+    [XS_VECT] = { "Vectors: Points A, B, C, D", "Vectors A, B, C, D", 17, (field_t const[]){
+        /* EDXFIX2: AB and BC typed as the points B and C gave a false AC (9MA0/01 Oct21 Q6a) */
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: points (their position\nvectors), or two sides of the\ntriangle", "Points A, B, C, D|Vectors AB and BC|Vectors AB and AC" },
+        PT("Point A (empty: O)", "A", "A, B, C, D: position vectors (a\nletter if not given)", "(empty: 0)"),
+        PT("Point B", "B", NULL, "(empty: 0)"),
+        PT("Point C (empty: none)", "C", "Straight line, triangle, areas", "(empty: 0)"),
+        PT("Point D (empty: none)", "D", "D: for a four-sided shape ABCD", "(empty: 0)") } },
     [XS_SLOPE] = { "Forces on a Slope", "Forces on a Slope", 13, (field_t const[]){
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the slope's angle, as\nthe question has it", ANGLE_IS },
         { "Its value=", F_NUM, D_NONE, 1, "0: level ground (empty: the\nletter " THETA ")", "(0: level)" },
@@ -1502,7 +1504,7 @@ static form_t const eforms[] = {
         { "a=", F_NUM, D_NONE, 1, "a: the way it moves (negative:\nslowing down)", "(empty: found)" },
         { "R=", F_NUM, D_NONE, 1, "R: the normal reaction\nF: the friction", "(empty: found)" },
         { "F=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
-        { "g:", F_CHOICE, D_NONE, 0, "g: a letter too when m is one", "9.8 (g if m is a letter)|9.81|The letter g" },
+        { "g:", F_CHOICE, D_NONE, 0, "g: a letter too when m is one", "9.8 (g if m is a letter)|9.81|The letter g|10" },
         ACCROW } },
     [XS_PROJ] = { "Projectiles", "Projectile", 15, (field_t const[]){
         { "U=", F_NUM, D_NONE, 1, "Fill in what is given; a letter\nstays one. U: the first speed", "(empty: the letter U)" },
@@ -1612,12 +1614,13 @@ static form_t const eforms[] = {
         { "3rd term=", F_EXPR, D_NONE, 0, NULL, NULL },
         { "Letter's value=", F_NUM, D_NONE, 1, "Letter's value: when the question\ngives or picks one", "(empty: every one)" },
         { "Add n terms: n=", F_EXPR, D_NONE, 1, "n: for the sum of n terms", "(empty: no sum)" } } },
-    [XS_RECUR] = { "Sequence u(n+1): Find k", "Recurrence", 5, (field_t const[]){
+    [XS_RECUR] = { "Sequence u(n+1): Find k", "Recurrence", 6, (field_t const[]){
         { "u" S1 "=", F_EXPR, D_NONE, 0, "u1: the first term", NULL },
         { "Next term=", F_EXPR, D_NONE, 0, "Next term: from the term U before\nit (U is ALPHA 1), e.g. KU-5", NULL },
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the term, or the sum from\nu1, that the question tells", "u" S2 "|u" S3 "|u\xe5\xd4|Sum of 2 terms|Sum of 3 terms|Sum of 4 terms" },
         { "Its value=", F_NUM, D_NONE, 1, NULL, "(empty: just the terms)" },
-        { "The letter is:", F_CHOICE, D_NONE, 0, "The letter is: if the question\nsays positive or negative", "Any number|Positive|Negative" } } },
+        { "The letter is:", F_CHOICE, D_NONE, 0, "The letter is: if the question\nsays so", "Any number|Positive|Negative|A whole number" },
+        { "Equation:", F_EXPR, D_NONE, 1, "Equation: in place of Given, e.g.\nU1+2U2+U3=0 (U is ALPHA 1)", "(empty: Given)" } } },
     [XS_ELOGS] = { "Logs in Terms of a and b", "Logs in a and b", 7, (field_t const[]){
         { "Base=", F_EXPR, D_NONE, 0, "Base: of the logs, 2, 3, 10 or e", NULL },
         { "a=log of", F_EXPR, D_NONE, 0, "a=log of: what is inside the log\ncalled a (or the known integral's)", NULL },
@@ -1696,7 +1699,7 @@ static form_t const eforms[] = {
         { "Start=", F_NUM, D_NONE, 1, "Start: the first value\n(empty: no iterations)", "(empty: none)" },
         { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values,\n1 to 20", NULL },
         ACCROW } },
-    [XS_MODEL] = { "Exponential Model", "Exponential Model", 14, (field_t const[]){
+    [XS_MODEL] = { "Exponential Model", "Exponential Model", 16, (field_t const[]){
         { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes\nit (P=Ae^(kt): y is P, x is t)", "y=Ae^(kx)|y=ab^x|y=ax^n|y=c+Ae^(-kx)" },
         { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept|Points on the log graph|Start value and rate|Half-life|Time to double|Start and % change" },
         { "Logs:", F_CHOICE, D_NONE, 0, "Logs: ln, or log (base 10)", "ln|log" },
@@ -1710,6 +1713,8 @@ static form_t const eforms[] = {
         { "Find x for y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "c=", F_NUM, D_NONE, 1, "c: the number added in the\nquestion's model, e.g. 21 in\n21+Ae^(-kt)", "(for y=c+Ae^(-kx))" },
         { "Rate at x=0:", F_NUM, D_NONE, 1, "Rate at x=0: how fast y changes at\nthe start, e.g. cooling at 7.5", "(Start value, rate)" },
+        { "2nd model A=", F_NUM, D_NONE, 1, "2nd model: when the two are equal,\ne.g. y=500e^(1.4kx): A is 500 and\nk is 1.4K (K: the first one's k)", "(empty: only one)" },
+        { "2nd model k=", F_EXPR, D_NONE, 1, NULL, "(1.4K, or a number)" },
         ACCROW } },
     [XS_DE] = { "Differential Equation", "Differential Equation", 11, (field_t const[]){
         { "Rate:", F_CHOICE, D_NONE, 0, "Rate: the question's d?/d?", XS_DE_RATES },
@@ -1748,6 +1753,13 @@ static form_t const eforms[] = {
         ACCROW } },
     [XS_ASSUME] = { "Assumptions, Comment on a Model", "Assumptions, Comments", 1, (field_t const[]){
         { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks\nabout. ___: its own thing", "Refine, improve a model|What a constant means|String, rope, cable, wire|Rod, tow bar|Beam, plank, uniform rod|Ball thrown or falling|Pulley, smooth surface|Friction at rest, " MU "|Constant acceleration, speed|A better mechanics model|Predicting outside the data|Growth for a long time|Decay or cooling|Model gives a negative|Savings, interest, prices|Mistake: an expansion|Mistake: small angles|Trapezium rule: over, under|Crate, box, car|Proof from a few cases|Velocity graph: straight lines" } } },
+    [XS_VTGRAPH] = { "Velocity-Time Graph", "Velocity-Time Graph", 6, (field_t const[]){
+        { "Times=", F_EXPR, D_NONE, 1, "Each corner of the graph, commas\nbetween: its times, 0,5,12; its\nvelocities, 0,8,8", "(empty: how to sketch)" },
+        { "Velocity=", F_EXPR, D_NONE, 1, NULL, "(empty: how to sketch)" },
+        { "Distance=", F_NUM, D_NONE, 1, "The area, if given: finds a\nletter in the lists above", "(empty: none)" },
+        { "Displacement=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        { "At t=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        ACCROW } },
     [XS_WAVE] = { "Sine or Cosine Model", "Sine, Cosine Model", 12, (field_t const[]){
         { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes it;\nits letters are y, a, b, k, " AL " here", "y=a+b sin(kt+" AL ")|y=a+b cos(kt+" AL ")|y=|b sin(kt+" AL ")|" },
         { "a=", F_NUM, D_NONE, 1, "Fill in what is printed or given;\nthe rest is found", "(empty: found)" },
@@ -1768,30 +1780,84 @@ static field_t const more_cond[] = {
     { "P(B given not A)=", F_NUM, D_NONE, 1, NULL, "" },
     { "Only A=", F_NUM, D_NONE, 1, "Only A: in A and not in B", "(empty: found)" },
     { "Only B=", F_NUM, D_NONE, 1, NULL, "(empty: found)" } };           /* (neither: a row of both boards) */
-static field_t const more_aim[] = {
-    { "Aim %=", F_NUM, D_NONE, 1, "Aim: a percentage to compare\nwith, e.g. 95% to be accepted", "(empty: none)" } };
+#define AIM { "Aim %=", F_NUM, D_NONE, 1, "Aim: a percentage to compare\nwith, e.g. 95% to be accepted", "(empty: none)" }
+static field_t const more_normal[] = {
+    { "Given X from=", F_NUM, D_NONE, 1, "\"Given that\" X is between these:\nof those only, how likely is\nFrom<X<To (or x) above", "(empty: none)" },
+    { "Given X to=", F_NUM, D_NONE, 1, NULL, "(empty: none)" }, AIM };
+static field_t const more_binom[] = {
+    { "Given X from=", F_WHOLE, D_NONE, 1, "\"Given that\" X is one of these,\nboth ends included: given more\nthan 2 is from 3", "(empty: none)" },
+    { "Given X to=", F_WHOLE, D_NONE, 1, NULL, "(empty: none)" }, AIM };
+/* the two events an independence question names (x_solve_stats.h's ev_of, the same order) */
+#define EVENTS(A, B, C) "Whole circles|" A "|" B "|" C "|not " A "|not " B "|not " C "|" A " and " B "|" A " and " C "|" B " and " C \
+    "|" A " and not " B "|" A " and not " C "|" B " and not " A "|" B " and not " C "|" C " and not " A "|" C " and not " B \
+    "|" A " or " B "|" A " or " C "|" B " or " C "|neither " A " nor " B "|neither " A " nor " C "|neither " B " nor " C
+#define EVENT1 "Independent? The two events the\nquestion names: \"B and not A\"\nwith C (or test whole circles)"
+static field_t const more_venn[] = {
+    { "Test event 1:", F_CHOICE, D_NONE, 0, EVENT1, EVENTS("A", "B", "C") },
+    { "Test event 2:", F_CHOICE, D_NONE, 0, NULL, EVENTS("A", "B", "C") } };
+static field_t const more_p3venn[] = {
+    { "Test event 1:", F_CHOICE, D_NONE, 0, "Independent? The two events the\nquestion names: \"2nd and not 1st\"\nwith 3rd (or test whole circles)", EVENTS("1st", "2nd", "3rd") },
+    { "Test event 2:", F_CHOICE, D_NONE, 0, NULL, EVENTS("1st", "2nd", "3rd") } };
+static field_t const more_data[] = {
+    { "Class ends:", F_EXPR, D_NONE, 1, "Grouped data: 0,5,10 for 0-5 and\n5-10 (0-4, 5-9 rounded: type\n-0.5,4.5,9.5), and Frequency", "(not grouped)" },
+    { "Percentile=", F_NUM, D_NONE, 1, "Percentile: 90 for the 90th\n(grouped data)", "(empty: none)" },
+    { "Coding:", F_EQ, D_NONE, 1, "Coding: as printed, e.g.\ny=(x-1000)/10. The mean and SD of\nboth are found", "(empty: none)" },
+    { "Typed are:", F_CHOICE, D_NONE, 0, "Typed are: the numbers above are\nof y (the coded one) or of x", "The coded (y)|The original (x)" } };
+static field_t const more_fdrv[] = {
+    { "Letters are:", F_CHOICE, D_NONE, 0, "Letters are: if the question says\nthey are integers, or distinct", "Any numbers|Whole numbers|Whole, different" },
+    { "Total of two X=", F_NUM, D_NONE, 1, "Total: X is taken twice,\nindependently: P(their total)", "(empty: none)" } };
+static field_t const more_conn[] = {
+    { "m" S1 " moves:", F_CHOICE, D_NONE, 0, "One on a slope: which way m" S1 "\ngoes, when the question says", "Found from the masses|Up the slope|Down the slope" },
+    { "Slope given as:", F_CHOICE, D_NONE, 0, "Slope: for tan " THETA "=3/4, set tan " THETA "\nand type 3/4 at Slope angle", "Degrees|sin " THETA "|cos " THETA "|tan " THETA } };
+/* EDXFIX2: 9MA0/01 Oct21 Q15: every case up to n=4, and "given m^3+5 is odd, prove that m is even" */
+static field_t const more_proof[] = {
+    { "Letter from=", F_WHOLE, D_NONE, 1, "Letter from, to: when the question\nsays e.g. n\x10" "4 (each case is tried)", "(empty: 1)" },
+    { "Letter to=", F_WHOLE, D_NONE, 1, NULL, "(empty: no end)" } };
+static field_t const proof_do = { "Do:", F_CHOICE, D_NONE, 0, "Given it: for \"given m" CUBE "+5 is odd,\nshow m is even\" choose Is: odd, then\nDo: Given it, letter even",
+    "Prove it|Counter example|Prove by contradiction|Given it, letter even|Given it, letter odd|Given it, letter a multiple" };
 static field_t const btest_x = { "x=", F_WHOLE, D_NONE, 1, "x: how many in the sample have\nit (empty: the critical region)", "(empty: critical region)" };
+static field_t const more_btest[] = {
+    { "Each tail:", F_CHOICE, D_NONE, 0, "Critical region: the rule, or \"as\nclose as possible to\" the level\n(\x11: to half of it in each tail)", "Not over the level|Closest to the level" } };
+/* X(type, its rows, 1: AQA has them too, a row in place of the form's row 4) */
+#define MORES(X) X(XS_COND, more_cond, 0, NULL) X(XS_NORMAL, more_normal, 0, NULL) X(XS_BDIST, more_binom, 0, NULL) X(XS_VENN, more_venn, 0, NULL) \
+    X(XS_P3VENN, more_p3venn, 1, NULL) X(XS_P3DATA, more_data, 0, NULL) X(XS_FDRV, more_fdrv, 0, NULL) X(XS_CONNECT, more_conn, 0, NULL) \
+    X(XS_BTEST, more_btest, 0, &btest_x) X(XS_PROOF, more_proof, 0, &proof_do)
+#define MORE(t, m, both, r) { t, sizeof m / sizeof *m, both, m, r },
+static struct { uint8_t t, n, both; field_t const *f, *r4; } const more[] = { MORES(MORE) };
+#define NMORE (int)(sizeof more / sizeof *more)
+#define NEFORMS (int)(sizeof eforms / sizeof *eforms)
+/* how many rows ef[] has to hold, and whether a type has a form of its own in eforms[] too (its rows here would never show):
+   both are known when it is built, and a wrong one stops the build */
+#define MORE_ROWS(t, m, both, r) + sforms[t].nf + (int)(sizeof m / sizeof *m)
+#define MORE_TWICE(t, m, both, r) || ((t) < NEFORMS && eforms[(t) < NEFORMS ? (t) : 0].f)
+extern void more_rows_dont_fit_ef(void) __attribute__((error("ef[] in sform() is too small for the rows of MORES")));
+extern void more_type_in_eforms(void) __attribute__((error("a type of MORES has a form in eforms[]: put its rows there")));
 static int more_at = -1;            /* where they start: EXE goes past them to Execute, as in the form without them (UP reaches them) */
-static int more_rows(int t, field_t const **m)      /* how many rows type t gets with Edexcel; -1: it keeps its form */
+static int more_of(int t)           /* type t's place in more[]; -1: it keeps its form */
 {
-    *m = t == XS_COND ? more_cond : more_aim;
-    if(!board()->edx || (t != XS_COND && t != XS_BDIST && t != XS_NORMAL && t != XS_BTEST)) return -1;
-    return t == XS_COND ? (int)(sizeof more_cond / sizeof *more_cond) : t == XS_BTEST ? 0 : 1;
+    for(int i = 0; i < NMORE; i++) if(more[i].t == t) return more[i].both || board()->edx ? i : -1;
+    return -1;
 }
 static form_t const *sform(int t)      /* type t's form, with the exam board (the ladder and the types after it: Edexcel's only) */
 {
-    static field_t ef[4][MAXF];         /* (one for each type: a form in use stays while another is asked about) */
-    static form_t eform[4];
-    field_t const *m;
-    int n = more_rows(t, &m), i = t == XS_COND ? 0 : t == XS_BDIST ? 1 : t == XS_NORMAL ? 2 : 3;
+    static form_t eform[NMORE];         /* (one for each type: a form in use stays while another is asked about) */
+    static field_t ef[135];             /* their rows, one type after the other (here, not on the heap: they point into the pack) */
+    static int used;
+    if((0 MORES(MORE_ROWS)) > (int)(sizeof ef / sizeof *ef)) more_rows_dont_fit_ef();
+    if(0 MORES(MORE_TWICE)) more_type_in_eforms();
     if(board()->edx && t < (int)(sizeof eforms / sizeof *eforms) && eforms[t].f) return &eforms[t];
-    if(n < 0) return &sforms[t];
-    eform[i] = sforms[t];
-    memcpy(ef[i], sforms[t].f, sforms[t].nf * sizeof *ef[i]);
-    memcpy(ef[i] + sforms[t].nf, m, n * sizeof *ef[i]);
-    eform[i].nf += n;
-    if(t == XS_BTEST) ef[i][4] = btest_x;
-    eform[i].f = ef[i];
+    int i = more_of(t), n = sforms[t].nf;
+    if(i < 0) return &sforms[t];
+    if(!eform[i].f) {
+        field_t *f = ef + used;
+        used += n + more[i].n;
+        memcpy(f, sforms[t].f, n * sizeof *f);
+        memcpy(f + n, more[i].f, more[i].n * sizeof *f);
+        if(more[i].r4) f[4] = *more[i].r4;
+        eform[i] = sforms[t];
+        eform[i].f = f;
+        eform[i].nf = (uint8_t)(n + more[i].n);
+    }
     return &eform[i];
 }
 static int solve_t;                     /* V1SOLVE: the question type on X_SOLVE */
@@ -1820,7 +1886,7 @@ static int tmap[20];                    /* option -> Graph&Table row */
 static char const *const type_name[XQ_NTYPES] = { "Trig Solve", "Simultaneous (Curves)", "Circle", "Numerical Methods",
     "Lines and Points", "Area", "Differential Equation" };     /* NOV3FIX3: Area */     /* NOV2FIX3: Lines and Points before DE (DE stays last: UP from Simultaneous) */
 
-char const *xq_type_name(int k) { LATE(solve); return type_name[k]; }
+char const *xq_type_name(int k) { LATE(solve); return late_text(type_name[k]); }
 
 /* V110POLISH: their pictures, drawn as Casio's next to them (tools/mkxqicons.py: its letters, its blues, its
    2 px axes and filled shapes): 84 x 48, Equation's seven, then Distribution's two (72 wide). A lit row's are the
@@ -2155,7 +2221,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
             continue;
         }
         field_t const *f = &form->f[i];
-        if(f->kind == F_HEAD) { if(strchr(f->name, '^')) head_maths(f->name, 6, y); else eq_put(6, y + 3, OSF_MENU, EQ_BLUE, f->name); continue; }
+        if(f->kind == F_HEAD) { if(strchr(f->name, '^')) head_maths(f->name, 6, y); else eq_put(6, y + 3, OSF_MENU, EQ_BLUE, which == X_SOLVE && solve_t == XS_VECT ? fname(f) : f->name); continue; }
         if(f->kind == F_GIVEN) {
             int gx = put_label(18, y, f->name, OS_BLACK);
             if(given) {
@@ -4308,6 +4374,14 @@ static bool run_cmd(char const *cmd)
         add_row("Angle=", v);
         res_unit = "";
         if(c) add_row("cos(Angle)=", c);
+        cx o = work_find("Angle ABC=");             /* EDXFIX2 */
+        if(o) {
+            add_text("If a=AB and b=BC, angle ABC is the other one:", true);
+            res_unit = DEG;
+            add_row("Angle ABC=", o);
+            res_unit = "";
+            if((o = work_find("cos ABC"))) add_row("cos ABC=", o);
+        }
         static char const *const w[1] = { "perpendicular" };
         work_notes(w, 1);
         break; }
@@ -5038,8 +5112,7 @@ static void enter_form(int w)
     which = w;
     if(w == X_AREA) area_rows();
     form = w == X_SOLVE ? sform(solve_t) : w == X_AREA ? &aform : w == X_DE1F ? &fform : w == X_TRANSF || w == X_RANGE || w == X_INVERSE || w == X_COMPOSE ? &tform : &forms[w];
-    field_t const *more;
-    more_at = w == X_SOLVE && more_rows(solve_t, &more) > 0 ? sforms[solve_t].nf : -1;
+    more_at = w == X_SOLVE && more_of(solve_t) >= 0 && form->nf > sforms[solve_t].nf ? sforms[solve_t].nf : -1;
     fv = fx[w];
     shared_load();                          /* UX8 */
     int fam = family(w);
@@ -5054,10 +5127,10 @@ static void enter_form(int w)
 static bool pick_choice(int fi)
 {
     field_t const *f = &form->f[fi];
-    popitem_t it[20];
-    char t[20][40], title[40];
+    popitem_t it[24];
+    char t[24][40], title[40];
     int n = choice_count(f);
-    if(n > 20) n = 20;
+    if(n > 24) n = 24;
     for(int i = 0; i < n; i++) { choice_text(f, i, t[i], sizeof t[i]); it[i] = (popitem_t){ t[i], NULL, 0 }; }
     snprintf(title, sizeof title, "%s", f->name);
     size_t l = strlen(title);
@@ -5200,7 +5273,7 @@ bool xq_run(int k, void (*behind)(void))
 
 //--- HOMES3: Distribution's extra types and Binomial / Geometric tools ---------------------
 
-char const *xq_dist_name(int k) { LATE(solve); return k ? "Continuous pdf" : "Discrete (Table)"; }
+char const *xq_dist_name(int k) { LATE(solve); return late_text(k ? "Continuous pdf" : "Discrete (Table)"); }
 
 void xq_dist_icon(int k, int x, int y, bool lit) { LATE(solve); xq_icon(XQ_NTYPES + k, x, y, 72, lit); }
 
@@ -5346,7 +5419,7 @@ bool xq_trig_form(void)                 /* NOV3FIX1: from search (solve, trig, i
 
 /* V1SOLVE: Solve a Question. Its type picked by the question's words (catalog_solve_pick), then its setup;
    BACK from the setup goes back to the types. A new type starts with its fields empty. True: HOME */
-char const *xq_solve_name(int t) { LATE(solve); return t >= 0 && t < XS_N && sform(t)->menu ? sform(t)->menu : ""; }
+char const *xq_solve_name(int t) { LATE(solve); return late_text(t >= 0 && t < XS_N && sform(t)->menu ? sform(t)->menu : ""); }
 bool xq_solve_form(int t)
 {
     if(t < 0 || t >= XS_N) return false;

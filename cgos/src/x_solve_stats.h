@@ -389,7 +389,7 @@ static bool t_venn(A, uint8_t const *ch)
             lin_t left = s;
             double kv = vT - left.c[VMAX];
             left.c[VMAX] = 0;
-            if(!l_const(&s)) { l_txt(&left, x1, sizeof x1); prob_txt(kv, x2, sizeof x2); if(strlen(x1) > 1) { snprintf(t, sizeof t, "%s=%s", x1, x2); line(t, false); } }
+            if(!l_const(&s)) { l_txt(&left, x1, sizeof x1); prob_txt(kv, x2, sizeof x2); if(strlen(x1) > 1) { sy("%s=%s", x1, x2); } }
             say_found(was);
             continue;
         }
@@ -684,8 +684,7 @@ static bool t_table(A, uint8_t const *ch)
             if(in == 2 && three) strncat(nm, " only", sizeof nm - strlen(nm) - 1);
         }
         char full[320];
-        snprintf(full, sizeof full, "%s: %s=%s", nm, t[0] ? t : "0", v);
-        line(full, false);
+        sy("%s: %s=%s", nm, t[0] ? t : "0", v);
         if(k == 7) snprintf(nm, sizeof nm, "All three");
         else if(inH + inF + inA == 2 && three) snprintf(nm, sizeof nm, "%s%s%s only", inH ? "H, " : "", inF ? R : "A", inF && inA ? ", A" : "");
         snprintf(full, sizeof full, "%s: %s", nm, v);
@@ -922,8 +921,7 @@ static bool t_both(A)
     line("Assume the two are independent", false);
     answer_p("X, Y independent");
     num(p[0] * p[1], 5, t, 40);
-    char u[160];
-    snprintf(u, sizeof u, "P(both)=%s" TIMES "%s=%s", ps[0], ps[1], t); line(u, false);
+    sy("P(both)=%s" TIMES "%s=%s", ps[0], ps[1], t);
     ans_num("P(both)=", p[0] * p[1], "");
     return true;
 }

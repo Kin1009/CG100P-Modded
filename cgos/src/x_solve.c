@@ -165,10 +165,8 @@ void xsi_num(double v, int sig, char *out, int size)
     ev_num_text(v, sig, '\x87', out, size);
 }
 /* (shortcall.h) */
-void xsi_num_k(double v, char *out, int k) { xsi_num(v, k & 15, out, k >> 4 << 3); }
 void xsi_line0(char const *t) { xsi_line(t, false); }
-
-void nb(double v, int sig, char *out) { num(v, sig, out, 24); }         /* (no number is longer: "-" "1.234567891x10^-308") */
+void nb(double v, int sig, char *out) { xsi_num(v, sig, out, 24); }         /* (no number is longer: "-" "1.234567891x10^-308") */
 
 //--- Commands ------------------------------------------------------------------------------
 
@@ -2509,10 +2507,10 @@ static bool t_slope(A, uint8_t const *ch)
     fmt_acc(w[R], r, sizeof r); fmt_acc(w[Q] * w[R], q, sizeof q); fmt_acc(fabs(net), f, sizeof f);
     bool pull = w[P] != 0, tilt = pull && w[B] != 0;
     head("Does it move?");
-    snprintf(l, sizeof l, "R = mg cos " THETA "%s = %s N", tilt ? " - P sin " AL : "", r); line(l, false);
-    snprintf(l, sizeof l, "Friction can be up to " MU "R = %s N", q); line(l, false);
-    snprintf(l, sizeof l, "At rest: F = %s = %s N", !pull ? "mg sin " THETA : net > 0 ? (tilt ? "P cos " AL " - mg sin " THETA : "P - mg sin " THETA)
-             : tilt ? "mg sin " THETA " - P cos " AL : "mg sin " THETA " - P", f); line(l, false);
+    sy("R = mg cos " THETA "%s = %s N", tilt ? " - P sin " AL : "", r);
+    sy("Friction can be up to " MU "R = %s N", q);
+    sy("At rest: F = %s = %s N", !pull ? "mg sin " THETA : net > 0 ? (tilt ? "P cos " AL " - mg sin " THETA : "P - mg sin " THETA)
+             : tilt ? "mg sin " THETA " - P cos " AL : "mg sin " THETA " - P", f);
     line("Friction can hold it: it stays at rest", false);
     answer_text("(a) At rest: a=0");
     snprintf(l, sizeof l, "R=%s N", r); answer_text(l);
@@ -3069,9 +3067,7 @@ static bool t_implicit(A, uint8_t const *ch)
     cas_work_text("dy/dx = 0 where the top is 0:", "\x06" "0 = 0", (cx[]){ top }, 1);
     if(K >= 0) {                                   /* (a letter's points are no numbers: never "No stationary points") */
         take();
-        char l[96];
-        snprintf(l, sizeof l, "The curve has the letter %c: type the x or y the question gives for the point", 'a' + K);
-        line(l, false);
+        sy("The curve has the letter %c: type the x or y the question gives for the point", 'a' + K);
         return true;
     }
     int vs[2] = { 24, S_X };
@@ -4039,8 +4035,8 @@ have_line:
     }
     if(board()->edx) {              /* 9MA0/02 Oct21 Q10c: "interpret the constant a" */
         line("What the constants mean", true);
-        snprintf(t, sizeof t, "%s is the value of y when x=%d: %s", m ? "a" : "A", m == 2, A1); line(t, false);
-        if(m == 1) { snprintf(t, sizeof t, "b: y is multiplied by %s each time x goes up by 1", B1); line(t, false); }
+        sy("%s is the value of y when x=%d: %s", m ? "a" : "A", m == 2, A1);
+        if(m == 1) { sy("b: y is multiplied by %s each time x goes up by 1", B1); }
     }
     if(board()->edx && m < 2) {     /* EDXALG: how far to trust it (9MA0/02 Jun24 Q13d) */
         line("Is an estimate reliable?", true);
@@ -5041,14 +5037,12 @@ static bool t_perr(A)
     nb(pv, 10, n[0]);
     nb(tv, 10, n[1]);
     nb(pv - tv, 6, n[2]);
-    snprintf(b, sizeof b, "Error=%s-%s%s%s=%s", n[0], tv < 0 ? "(" : "", n[1], tv < 0 ? ")" : "", n[2]);
-    line(b, false);
+    sy("Error=%s-%s%s%s=%s", n[0], tv < 0 ? "(" : "", n[1], tv < 0 ? ")" : "", n[2]);
     double e = fabs((pv - tv) / tv) * 100;
     fmt_acc(e, n[3], sizeof n[3]);
     nb(fabs(pv - tv), 6, n[2]);
     nb(fabs(tv), 10, n[1]);
-    snprintf(b, sizeof b, "%s" DIV "%s" "\xa9" "100=%s%%", n[2], n[1], n[3]);
-    line(b, false);
+    sy("%s" DIV "%s" "\xa9" "100=%s%%", n[2], n[1], n[3]);
     line(pv > tv ? "The approximation is too big" : pv < tv ? "The approximation is too small" : "They are the same", false);
     snprintf(b, sizeof b, "%s%%", n[3]);       /* its name is the title: with it, the number ran off the row */
     answer_p(b);

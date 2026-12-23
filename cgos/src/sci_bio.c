@@ -1913,7 +1913,7 @@ static sci_form_t const maths[] = {
     SCI_FORM("In Proportion", "proportional directly proportion control subtract take away scale reading percentage direct directly proportional", prop_f, prop_e, .calc = proportion,
         .note = "The control's reading is taken away from both, then the amounts are in proportion."),
     SCI_FORM("Share in a Ratio", "ratio share parts volume mixture solvent ethanol water acid", share_f, NULL, .calc = share),
-    SCI_FORM("Gradient, y=mx+c", "gradient straight line linear equation intercept calibration curve slope tangent rate read off graph relationship", line_f, line_e, .calc = line_calc,
+    SCI_FORM("Gradient, y=mx+c", "gradient straight line linear equation intercept calibration curve slope tangent rate read off graph", line_f, line_e, .calc = line_calc,
         .note = "Two points give the gradient and the intercept; then an x gives its y, or a y its x.|Is it linear? Work out the gradient of each part and compare."),
     SCI_FORM("Convert a Unit", "convert unit units length area volume mass micrometre nanometre hectare milligram conversion standard form unit conversion", conv_f, conv_e, .note = "Choose the unit you want on the second row with LEFT and RIGHT."),
     SCI_FORM("% Uncertainty", "percentage uncertainty error measurement ruler balance reading apparatus", sci_unc_f, sci_unc_e, .calc = sci_uncertain, .note = UNC_NOTE),

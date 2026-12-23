@@ -1,4 +1,4 @@
-/* The twins of shortcall.h (not a LATE file; xsi_num_k and xsi_line0 are in x_solve.c, whose pack they read) */
+/* The twins of shortcall.h (not a LATE file; xsi_line0 is in x_solve.c, whose pack it reads) */
 #include <stdarg.h>
 #include "shortcall.h"
 #undef c_int
