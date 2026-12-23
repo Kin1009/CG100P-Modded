@@ -428,8 +428,8 @@ static bool form(char const *title, char const *const *labels, int n, value_t *v
             }
         }
         bool from_confirm = pick >= 0 && pick < n;
-        if(k == K_UP) f.sel = (f.sel + n) % (n + 1);
-        else if(k == K_DOWN) f.sel = (f.sel + 1) % (n + 1);
+        if(k == K_UP) f.sel = list_step(k, f.sel, n + 1);
+        else if(k == K_DOWN) f.sel = list_step(k, f.sel, n + 1);
         else if(k == K_BACK || k == K_AC) break;
         else if(k == K_SHIFT) keypad_type(&(cursor_t){ NULL, 0 }, k);
         else if(from_confirm || (f.sel < n && (digit || k == K_EXE || k == K_OK || k == K_RIGHT || k == K_MINUS || k == K_DOT))) {
@@ -516,8 +516,8 @@ bool mat_ui_date(int *v, void (*behind)(void))
         dupdate();
         int k = key_wait(), row = f.sel;
         bool digit = k == K_0 || (k >= K_1 && k <= K_3) || (k >= K_4 && k <= K_6) || (k >= K_7 && k <= K_9);
-        if(k == K_UP) f.sel = (f.sel + 3) % 4;
-        else if(k == K_DOWN) f.sel = (f.sel + 1) % 4;
+        if(k == K_UP) f.sel = list_step(k, f.sel, 4);
+        else if(k == K_DOWN) f.sel = list_step(k, f.sel, 4);
         else if(k == K_BACK || k == K_AC || k == K_HOME) return false;
         else if(row == 3) {
             if(k == K_OK || k == K_EXE || k == K_4) return true;
@@ -795,8 +795,8 @@ static bool letters_run(int slot)
             continue;
         }
         if(k == K_BACK) break;
-        if(k == K_UP) w.r = (w.r + n - 1) % n;
-        else if(k == K_DOWN) w.r = (w.r + 1) % n;
+        if(k == K_UP) w.r = list_step(k, w.r, n);
+        else if(k == K_DOWN) w.r = list_step(k, w.r, n);
         else if(k == K_LEFT || k == K_RIGHT) {
             at = (at + (k == K_RIGHT ? 1 : n * n - 1)) % (n * n);
             w.r = at / n;
@@ -853,8 +853,8 @@ static bool window_run(int slot, value_t const *ans)
         int rows, cols;
         if(!dims(&w, &rows, &cols)) break;
         if(k == K_BACK || k == K_OK || k == K_EXE) break;
-        if(k == K_UP) w.r = (w.r + rows - 1) % rows;
-        else if(k == K_DOWN) w.r = (w.r + 1) % rows;
+        if(k == K_UP) w.r = list_step(k, w.r, rows);
+        else if(k == K_DOWN) w.r = list_step(k, w.r, rows);
         else if(k == K_LEFT || k == K_RIGHT) {         /* on to the next row */
             int n = rows * cols, at = w.r * cols + w.c;
             at = (at + (k == K_RIGHT ? 1 : n - 1)) % n;

@@ -2619,6 +2619,8 @@ void gt_graph_key(int k)
         hx = k == K_PLUS ? hx / gt_zfx : hx * gt_zfx;
         hy = k == K_PLUS ? hy / gt_zfy : hy * gt_zfy;
         gt_xmin = cx - hx; gt_xmax = cx + hx; gt_ymin = cy - hy; gt_ymax = cy + hy;
+        /* V200HOLD: held, it zooms on, to where a window still makes sense */
+        if(hx < 1e8 && hy < 1e8 && hx > 1e-6 + 1e-9 * fabs(cx) && hy > 1e-6 + 1e-9 * fabs(cy)) key_hold_on();
     }
 }
 
@@ -4289,8 +4291,8 @@ int gt_range_warning(char const *const *labels, int n, void (*under)(void))
         }
         dupdate();
         int k = key_wait();
-        if(k == K_UP) sel = (sel + n - 1) % n;
-        if(k == K_DOWN) sel = (sel + 1) % n;
+        if(k == K_UP) sel = list_step(k, sel, n);
+        if(k == K_DOWN) sel = list_step(k, sel, n);
         if(k == K_1 || k == K_2 || (k == K_3 && n > 2)) return k == K_1 ? 0 : k == K_2 ? 1 : 2;
         if(k == K_OK || k == K_EXE) return sel;
         if(k == K_BACK || k == K_AC || k == K_HOME) return n - 1;

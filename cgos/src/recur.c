@@ -1332,8 +1332,8 @@ static void table_key(int k)
     uint8_t seq[6];
     bool sum[6];
     int nv = value_cols(seq, sum);
-    if(k == K_DOWN && rc_rows) trow = (trow + 1) % rc_rows;
-    if(k == K_UP && rc_rows) trow = (trow + rc_rows - 1) % rc_rows;
+    if(k == K_DOWN && rc_rows) trow = list_step(k, trow, rc_rows);
+    if(k == K_UP && rc_rows) trow = list_step(k, trow, rc_rows);
     if(k == K_RIGHT && tcol < nv) tcol++;
     if(k == K_LEFT && tcol > 0) tcol--;
     /* PGDOWN: to the last row on show, then a screen at a time */
@@ -1347,6 +1347,7 @@ static void table_key(int k)
         else { trow -= 4; ttop -= 4; }
         if(trow < 0) trow = 0;
     }
+    page_on(k, trow, rc_rows);  /* V200HOLD */
     table_view();
 }
 
@@ -1480,8 +1481,7 @@ os_next_t recur_run(void)
         }
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(NULL, k); continue; }              /* V110KEYS (measured): a letter, or Ans, starts the row */
         if(k == K_PGUP || k == K_PGDOWN) { fsel = k == K_PGUP ? -1 : nr; continue; }      /* (V110KEYS, measured) */
-        if(k == K_DOWN) { fsel = fsel >= nr ? -1 : fsel + 1; continue; }
-        if(k == K_UP) { fsel = fsel <= -1 ? nr : fsel - 1; continue; }
+        if(k == K_DOWN || k == K_UP) { fsel = list_step(k, fsel + 1, nr + 2) - 1; continue; }      /* V200HOLD: -1 to nr */
         if(k == K_TOOLS) {
             sequence_tools(fsel >= 0 && fsel < nr && !r[fsel].part && !m2_empty(rc_seq[r[fsel].seq].f) ? r[fsel].seq : -1);
             if(xq_home) { xq_home = false; popup_whole_frame = false; return GO_HOME; }     /* HOMES4 */

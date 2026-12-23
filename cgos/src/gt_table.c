@@ -667,8 +667,8 @@ picked:
 void gt_table_key(int k)
 {
     int f[NCOLS], nf = table_funcs(f);
-    if(k == K_DOWN && gt_ntx) gt_trow = (gt_trow + 1) % gt_ntx;
-    if(k == K_UP && gt_ntx) gt_trow = (gt_trow + gt_ntx - 1) % gt_ntx;
+    if(k == K_DOWN && gt_ntx) gt_trow = list_step(k, gt_trow, gt_ntx);
+    if(k == K_UP && gt_ntx) gt_trow = list_step(k, gt_trow, gt_ntx);
     if(k == K_RIGHT && gt_tcol < nf) gt_tcol++;
     if(k == K_LEFT && gt_tcol > 0) gt_tcol--;
     /* PGDOWN: to the last row on show, then a screen at a time */
@@ -682,6 +682,7 @@ void gt_table_key(int k)
         else { gt_trow -= 4; gt_ttop -= 4; }
         if(gt_trow < 0) gt_trow = 0;
     }
+    page_on(k, gt_trow, gt_ntx);        /* V200HOLD */
     /* V110AUDITGRAPH (measured): EXE and OK open the View Window with [Draw] (the points), AC asks to delete the
        table, DEL deletes the row; on an x every key that types starts a new one */
     if(!linking && (k == K_EXE || k == K_OK)) {
