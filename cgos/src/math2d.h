@@ -51,6 +51,7 @@ struct expr {
 
 typedef struct { expr_t *e; int pos; } cursor_t;
 
+extern bool m2_value_line;      /* V110KEYS (measured): the line edited is a value written out: its ×10 is the thin one */
 expr_t *m2_new(expr_t *parent, int parent_item, bool small);
 void m2_free(expr_t *e);
 void m2_clear(expr_t *e);
@@ -83,9 +84,6 @@ bool m2_down(cursor_t *c);
 void m2_measure(expr_t const *e, int *w, int *up, int *down);
 /* Rows really drawn above L (a fraction with a flat numerator: one less) */
 int m2_ink_up(expr_t const *e);
-/* Rows a result is stacked by below its measured size: 1 under a one-row
-   matrix, whose [ ] reach a row below the line */
-int m2_ink_extra(expr_t const *e);
 int m2_operand_start(expr_t const *e, int i);   /* start of the operand ending before item i */
 /* Draw with the main line's top at L. With a cursor (the input line), the
    cursor is drawn and brackets are blue, as Calculate does. */
@@ -109,6 +107,7 @@ extern bool m2_cursor_off;              /* the cursor's place is worked out (m2_
 bool m2_blink_live(void);               /* a cursor drawn since the last key, still on the screen */
 void m2_blink_set(bool off);            /* hide (off) or show it, and send the box to the display */
 void m2_blink_key(void);                /* a key goes to the app: the cursor is shown again */
+extern bool m2_line_live;
 void m2_blink_drop(void);
 void m2_blink_mark(int x0, int y0, int x1, int y1);   /* V1APPS: a cursor drawn by hand */
 void m2_blink_drawn(void);

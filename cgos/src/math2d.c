@@ -211,13 +211,25 @@ static int small_cell(uint16_t code, int *dx)       /* its advance, and where it
     return SMALL_ADV;
 }
 
+/* V110KEYS (measured): a bracket scrolled out of view still counts for the colours of the others */
+static void bracket_skip(uint16_t code)
+{
+    if(!blue_brackets) return;
+    if(code == '(') bracket_depth++;
+    if(code == ')' && bracket_depth > 0) bracket_depth--;
+}
+
+bool m2_value_line;                     /* V110KEYS: math2d.h */
+bool set_x10_sci(void) __attribute__((weak));   /* (harnesses build without settings.c) */
 /* A character or token; brackets turn blue in the input line */
 static int glyph(int x, int y, uint16_t code, int small)
 {
     int adv = small ? SMALL_ADV : BIG_ADV, dx = 0;
     if(code == 0x0F) {                  /* EZ1: the ᴇ mark is drawn as the small ×10 (×10 Key: Sci Notation) */
-        glyph1(x, y, 0xE6FB, small);
-        glyph1(x + adv, y, 0xB5, small);
+        bool typed = !small && blue_brackets && !m2_value_line && !(set_x10_sci && set_x10_sci());
+        /* V110KEYS (measured): in a typed line it is the ×10 of 2×10□; with ×10 Key on (2) Sci Notation the thin one */
+        glyph1(x, y, typed ? 0xE6F4 : 0xE6FB, small);
+        glyph1(x + adv, y, typed ? 0xE6F5 : 0xB5, small);
         return 2 * adv;
     }
     if(code == 0xB8 && !small) {        /* V110AUDITMATHS: the x-th root sign of a one-line field: a raised x, then the root (measured) */
@@ -232,7 +244,9 @@ static int glyph(int x, int y, uint16_t code, int small)
             math_cell(t, &len);
             uint16_t ch = len == 2 ? (t[0] << 8 | t[1]) : t[0];
             if(small == 2) adv = small_cell(ch, &dx);
-            glyph1(x + dx, y, ch, small);
+            /* V110KEYS (measured): of a name partly out of view the letters in view are drawn */
+            if(!m2_whole_chars || (x >= clipx0 && x + adv - 1 <= clipx1 && x <= m2_last_start)) glyph1(x + dx, y, ch, small);
+            else bracket_skip(ch);
             x += adv;
             t += len;
         }
@@ -1131,19 +1145,6 @@ int m2_ink_up(expr_t const *e)
     return U;
 }
 
-int m2_ink_extra(expr_t const *e)
-{
-    int w, up, down, l0;
-    bool flat;
-    for(int i = 0; i < e->n; i++)
-        if(e->it[i].kind == IT_GRID) {
-            grid_size(&e->it[i], &w, &up, &down, &flat, &l0);
-            m2_measure(e, &w, &up, &l0);
-            return flat && l0 == down;
-        }
-    return 0;
-}
-
 /* The cursor is as tall as the item to its left (or, at the start, the item
    to its right): a plain character gives L..L+21, a fraction its whole
    height, a root or power its raised top. Measured on the emulator. */
@@ -1224,8 +1225,10 @@ void m2_blink_set(bool off)
 }
 
 void theme_key(void) __attribute__((weak));     /* (harnesses build without theme.c) */
+bool m2_line_live;              /* V110KEYS: the key found a cursor on the screen: a line is being typed */
 void m2_blink_key(void)
 {
+    m2_line_live = m2_blink_live();
     if(m2_blink_live() && m2_blink.off) m2_blink_set(false);
     key_gen++;
     if(theme_key) theme_key();          /* FEMBOY: a key: the splash line goes (theme.c) */
@@ -1518,8 +1521,9 @@ static void draw_expr(expr_t const *e, int x, int L, cursor_t const *c)
                     break;
                 }
             }
-            if((!m2_whole_chars || (x >= clipx0 && x + w - 1 <= clipx1 && x <= m2_last_start)) && !(ins_here && !is_token(it->code)))
+            if((!m2_whole_chars || is_token(it->code) || (x >= clipx0 && x + w - 1 <= clipx1 && x <= m2_last_start)) && !(ins_here && !is_token(it->code)))
                 glyph(x, L, m2_shown_code(e, i), char_small(e));     /* EZ3 */
+            else bracket_skip(it->code);
             stretch_top = -1000;
             break; }
         case IT_FRAC:
@@ -1790,6 +1794,9 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
             if(it->code == 0xB8 && m2_frac_mark) s = "`v";     /* V110AUDITMATHS: the x-th root sign of a one-line field */
             /* V110AUDITMATHS: 3² with 5 after it is no 3^25 (a Syntax ERROR, as on the OS) */
             if(it->code == 0xE5C2 && i + 1 < e->n && e->it[i + 1].kind == IT_CHAR && ((e->it[i + 1].code >= '0' && e->it[i + 1].code <= '9') || e->it[i + 1].code == '.')) s = "^(2)";
+            if(m2_frac_mark && it->code == 0xE5C2) s = "^(+2)";     /* V110KEYS: a one-line field: before the ^ to its left (sheet_calc.c) */
+            if(m2_frac_mark && it->code == 0xE5CA) s = "^(+-1)";
+            if(m2_frac_mark && it->code == TOK_FEXP) s = "`e(";
             if(s) n = put(out, n, size, s);
             else if(it->code < 0x80) { char t[2] = { (char)it->code, 0 }; n = put(out, n, size, t); }
             else n = put(out, n, size, "?");
@@ -2048,6 +2055,14 @@ void m2_as_stored(expr_t *e)
                 i = j + 2 + !in;                /* (on its last item) */
                 continue;
             }
+        }
+        if(it->code == 0xE6F4 && e10_box(e, i) && !(i > 0 && e->it[i - 1].kind == IT_CHAR && e->it[i - 1].code == '(')) {      /* V110KEYS (measured): with no number before it too */
+            cursor_t c = { e, i + 3 };
+            m2_insert_char(&c, ')');
+            c.pos = i;
+            m2_insert_char(&c, '(');
+            i += 4;
+            continue;
         }
         int b = bracket_of(it);
         if(b > 0) { if(++depth >= DEEP) return; from[depth] = i + 1; continue; }

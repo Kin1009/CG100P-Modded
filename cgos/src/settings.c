@@ -157,10 +157,12 @@ static uint8_t const l_geom[] = { SI_GEO_ANGLE, SI_ANGLEUNIT, SI_LENUNIT, SI_GEO
     SI_GEO_AXES, SI_X10, SI_OPTNUM };
 static uint8_t const l_probsim[] = { SI_MAXSCALE, SI_ANIM, SI_OPTNUM, SI_FMTKEY };
 
+static uint8_t const l_matrix[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_X10, SI_OPTNUM, SI_FMTKEY };     /* V110KEYS (measured) */
+
 static struct { uint8_t const *items; uint8_t n; } const lists[SA_APPS] = {
 #define L(a) { a, sizeof a }
     { l_calc, CALC_CASIO }, L(l_eq), L(l_dist), L(l_stat), L(l_gt), L(l_numineq), L(l_recur), L(l_conic),
-    L(l_3d), L(l_dyna), L(l_sheet), L(l_fin), L(l_geom), L(l_probsim),
+    L(l_3d), L(l_dyna), L(l_sheet), L(l_fin), L(l_geom), L(l_probsim), L(l_matrix),
 #undef L
 };
 
@@ -356,6 +358,7 @@ void settings_angle_toggle(void)
 }
 
 extern uint8_t settings_default_angle, settings_default_lower;
+bool set_x10_sci(void) { return set_x10() == 1; }
 void settings_reset_setup(void)
 {
     for(int a = 0; a < SA_APPS; a++)
@@ -486,7 +489,7 @@ static void stroke_box(int x, int y, int k, bool sel)
 
 static void badge_fk_at(int x, int y, int k, bool sel)
 {
-    if(k < 15 || k >= 21) return;
+    if(k < 15 || k >= 21 || !set_v[SI_OPTNUM]) return;
     for(int r = 0; r < 22; r++)
         for(int i = 0; i < 24; i++) {
             bool on = (badge_fk[k - 15][r] >> (23 - i)) & 1;
@@ -503,6 +506,7 @@ static int art_sub = -1;             /* a sub list: its item */
 static void art(int i, int y, bool sel)
 {
     uint16_t fg = sel ? OS_WHITE : OS_BLACK;
+    int num = popup_num_dx();       /* V110KEYS (measured): no badges: the pictures move left with the text */
     if(i >= 15) badge_fk_at(40, y - 2, i, sel);
     if(art_items) {
         int it = art_items[i];
@@ -513,20 +517,20 @@ static void art(int i, int y, bool sel)
     }
     switch(art_sub) {
     case SI_FRAC:
-        pbits(86, y + 1, i ? mixed_art : frac_icon_bits, 16, i ? 27 : 17, fg);
+        pbits(86 + num, y + 1, i ? mixed_art : frac_icon_bits, 16, i ? 27 : 17, fg);
         break;
     case SI_FMTKEY:
         if(i) break;
-        pbits(86, y + 1, frac_icon_bits, 16, 17, fg);
-        ptext(104, y, fg, "\xe6\x4f");     /* pi, root, <-> */
-        ptext(115, y, fg, "\x86");
-        ptext(130, y, fg, "\xe6\x94");
-        ptext(150, y, fg, lang_decimal());
+        pbits(86 + num, y + 1, frac_icon_bits, 16, 17, fg);
+        ptext(104 + num, y, fg, "\xe6\x4f");     /* pi, root, <-> */
+        ptext(115 + num, y, fg, "\x86");
+        ptext(130 + num, y, fg, "\xe6\x94");
+        ptext(150 + num, y, fg, lang_decimal());
         break;
     case SI_SKETCH: {
         static char const *const names[5] = { "Normal", "Thick", "Broken", "Dot", "Thin" };
-        stroke_box(85, y, i, sel);
-        ptext(119, y, fg, names[i]);
+        stroke_box(85 + num, y, i, sel);
+        ptext(119 + num, y, fg, names[i]);
         break;
     }
     }
@@ -713,6 +717,13 @@ void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void)
     if(memcmp(before, set_v, SI_COUNT) || gs != set_gridspace) calc_save_settings();
 }
 
+void settings_app(int app, void (*behind)(void))
+{
+    int n;
+    uint8_t const *items = settings_items(app, &n);
+    settings_run(items, n, behind);
+}
+
 void settings_menu(void (*draw_behind)(void))
 {
 #ifdef M2_HOST
@@ -739,7 +750,7 @@ static uint8_t const app_order[] = { SA_CALC, SA_GT, SA_STAT, SA_RECUR, SA_DIST,
 static char const *const app_where[SA_APPS] = { "Calculate Settings", "Equation Settings", "Distribution Settings",
     "Statistics Settings", "Graph&Table Settings", "Num Ineq Settings", "Recursion Settings", "Conic Graphs Settings",
     "3D Graph Settings", "Dyna Graph Settings", "Spreadsheet Settings", "Financial Settings", "Geometry Settings",
-    "Prob Sim Settings" };
+    "Prob Sim Settings", "Calculate Settings" };
 /* the words a student may type for a setting besides its name */
 static struct { uint8_t item; char const *keys; } const app_keys[] = {
     { SI_ANGLE, "degree degrees radian radians gradian gradians deg rad unit units" },
@@ -1011,10 +1022,14 @@ static void status_text(int x, char const *s)
     }
 }
 
+extern bopti_image_t const img_dist_status, img_stat_status, img_status_list;
 void settings_status_art(bopti_image_t const *img)
 {
-    if(img != &img_calc_status && img != &img_calc_status_deg && img != &img_calc_status_gra) return;
-    if(!set_pirt()) status_clear(37, 75);               /* the √π box goes */
+    /* V110KEYS (measured): every app's bar that has them; no √π box off Calculate, Distribution has no complex word */
+    bool calc = img == &img_calc_status || img == &img_calc_status_deg || img == &img_calc_status_gra;
+    bool dist = img == &img_dist_status;
+    if(!calc && !dist && img != &img_stat_status && img != &img_status_list) return;
+    if(calc && !set_pirt()) status_clear(37, 75);               /* the √π box goes */
     if(set_display != SD_NORM1 || set_v[SI_ENG]) {
         char name[12];
         display_name(name);
@@ -1027,7 +1042,7 @@ void settings_status_art(bopti_image_t const *img)
             for(int i = 0; i < 27; i++)
                 if((status_mixed[r] >> (31 - i)) & 1) dpixel(FR_X + 166 + i, FR_Y + 4 + r, OS_WHITE);
     }
-    if(ev_complex) {
+    if(ev_complex && !dist) {
         status_clear(196, 232);
         status_text(ev_complex == 1 ? 198 : 201, ev_complex == 1 ? "a+bI" : "r<Tt");
     }

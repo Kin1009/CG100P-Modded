@@ -18,6 +18,15 @@ enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_PARTS, XS_S
        XS_OPT, XS_CIRCLE, XS_CHORD, XS_PERR, XS_SEQ,         /* V110MATHS1 */
        XS_BTEST, XS_NTEST, XS_COND, XS_NORMAL, XS_BDIST, XS_CORR,
        XS_SUVAT, XS_SLOPE, XS_MOMENTS, XS_PROJ, XS_VARACC, XS_FMA, XS_CONNECT,
+       XS_P3TABLE, XS_P3PICK, XS_P3VENN, XS_P3DATA, XS_P3MODEL, XS_P3LDS,    /* V110MATHS3 (x_paper3.h) */
+       /* V110FMPURE: Further Maths, after every A-level type (x_further.h, x_further2.h) */
+       XS_FZ, XS_FZEQ, XS_FPGON, XS_FLOCI, XS_FMAT, XS_FPLANES, XS_FVEC, XS_FCROSS, XS_FPOLAR, XS_FINDDIV, XS_FINDSUM, XS_FINDMAT, XS_FINDSEQ, XS_FINDDER,
+       XS_FSUM, XS_FCIS, XS_FMAC, XS_FROOTS, XS_FDE, XS_FSYS, XS_FINT, XS_FDM, XS_FHYP,
+       /* V110FMSTATS: Further Maths statistics (x_fstats.h) */
+       XS_FCI, XS_FMEAN, XS_FCHI, XS_FGOF, XS_FREG, XS_FEST, XS_FSPEAR, XS_FLIN, XS_FUNIF, XS_FPDF, XS_FDRV, XS_FPOIS, XS_FGEO, XS_FGROUP, XS_FSIM, XS_FSAY,
+       /* V110FMMECH: Further Maths mechanics (x_fmech.h, x_fmech2.h) */
+       XS_MDIM, XS_MCOL, XS_MOBL, XS_MWALL, XS_MIMP, XS_MPOW, XS_MWE, XS_MBLK, XS_MHC, XS_MVC, XS_MCOMP, XS_MCOMC, XS_MTOP, XS_MPT, XS_MCPL, XS_MROD, XS_MIPL, XS_MTRJ,
+       XS_MSPR, XS_MSHM, XS_MVEC, XS_MVF, XS_MPEG, XS_MAIR, XS_MSAY,
        /* V110EDEXCEL: only Edexcel's specification asks these: listed and found with that board only (xs_shown) */
        XS_NAPPROX, XS_LADDER, XS_STAGES, XS_VLINE,
        /* its statistics (x_solve_stats.h, x_eqx_stats.h) */

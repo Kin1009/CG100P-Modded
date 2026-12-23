@@ -14,6 +14,7 @@ typedef struct {
     double d;
     double im;          /* imaginary part (never exact) */
     bool exact;
+    uint8_t dec;        /* V110KEYS: a cell typed without the fraction mark (1÷3): with + off it is written as a decimal, as the OS keeps it */
     uint8_t kind;       /* 0: a number. Other kinds (list, matrix, vector, symbolic) put their data in obj */
     int n;
     ev_term_t t[EV_TERMS];
