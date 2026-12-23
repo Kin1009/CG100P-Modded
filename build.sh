@@ -15,6 +15,12 @@ shift
 if [ -f build-cg/CMakeCache.txt ] && ! grep -q "=$TC/" build-cg/CMakeCache.txt; then
     rm -rf build-cg
 fi
+# A new gint in the toolchain, or CG_CLEAN=1 (the chain's merges): everything is made again (build-cg/lto can stay: GCC compares
+# the code itself before it uses a part again)
+gint=$TC/share/fxsdk/sysroot/sh3eb-elf/lib/libgint-cg.a
+if [ -d build-cg ] && { [ -n "${CG_CLEAN:-}" ] || { [ -f "$gint" ] && [ "$gint" -nt build-cg/CMakeCache.txt ]; }; }; then
+    find build-cg -mindepth 1 -maxdepth 1 ! -name lto -exec rm -rf {} +
+fi
 # RIG1: the build id (branch, commit, time) that lib/remote.c answers "ver" with,
 # and that the rig finds in the file as CGBUILD:<id>
 # ccache (22 Dec): a rebuild after an edit takes seconds; every worktree and the giac / cmtest copies share the cache.
