@@ -701,7 +701,7 @@ static bool t_mcpl(A, uint8_t const *ch)
 static bool t_mrod(A, uint8_t const *ch)
 {
     static char const *const nm[] = { "R", "S", "F", MU, "P", "sin " THETA, "cos " THETA };
-    bool ok = true, up = ch[12] == 1;
+    bool ok = true, up = ch[12] == 2;
     cx L = fe(a, 1, &ok), k = fe(a, 2, &ok), Wt = fe(a, 3, &ok), gA = fe(a, 4, &ok), m1 = fe(a, 5, &ok), m2 = fe(a, 6, &ok), ld = fe(a, 7, &ok), lx = fe(a, 8, &ok), P = fe(a, 9, &ok);
     ang_t g;
     bool hg = ang_of(a, 0, THETA, &g, &ok);
@@ -709,6 +709,8 @@ static bool t_mrod(A, uint8_t const *ch)
     if(hg && !strchr(a[0], '=') && c_type(g.th) == C_SYM && (m1 || P)) hg = false;       /* its letter: the angle is to find */
     if(!L) return fail("Missing Value", "Fill in the length from the\nfloor to the wall", 1);
     if(ld && !lx) return fail("Missing Value", "Fill in where the load is", 8);
+    /* with a push either can happen, and friction's way decides the answer (9MA0/32 Oct21 Q3b: 9/10, not -1/10) */
+    if(P && !ch[12] && (m1 || m2)) return fail("Missing Value", "About to: move up the wall for the\ngreatest push, slip down for the\nleast", 12);
     if(!Wt) Wt = c_sym(22);
     if(!m2) m2 = c_int(0);
     slots(nm, 7);
@@ -765,6 +767,10 @@ static bool t_mrod(A, uint8_t const *ch)
             fw("From the first two: S = " R0, ({ cx q[2]; int u2[2] = { S_F0, S_F0 + 1 }; cx e2[2] = { ex, ey }; lsolve(e2, 2, u2, 2, q) ? q[1] : z; }));
             cx pv = whole_frac(o[2]), d = z;
             double ds = 1;
+            if(hg && g.num) {                   /* a push below 0: not that way */
+                double v = sval(sm(cas_subst(cas_subst(o[2], SS_, g.s), CC_, g.c)));
+                if(isfinite(v) && v < 0) return fail("Math ERROR", up ? "The push comes out below 0: check\nPush is and About to" : "The push comes out below 0: it\nstays up without one. About to:\nmove up the wall?", 12);
+            }
             if(hg && g.num) { pv = sm(cas_subst(cas_subst(o[2], SS_, g.s), CC_, g.c)); fw(R0 " = " R1, P, dn(pv)); av("Push=", pv, "N"); return true; }
             fw(R0 " = " R1, P, pv);
             fa(plab(""), R0 "=" R1, P, pv);
@@ -1712,6 +1718,7 @@ static bool t_mshm(A, uint8_t const *ch)
 static bool t_fmech1(int t, A, uint8_t const *ch)
 {
     m_exp = t == XS_MVEC || t == XS_MVF || t == XS_MCOMC || t == XS_MIMP;
+    m_gt = false; m_g = c_rat(49, 5);       /* (a type that has no g field: not 0, or 0.9mg read "0 N") */
     switch(t) {
     case XS_MDIM: return t_mdim(a);
     case XS_MCOL: return t_mcol(a);

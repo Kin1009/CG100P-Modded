@@ -59,6 +59,13 @@ CASES = [
     # by hand: 6, 14, 20 in 1.5-4.5-7.5-12.5: median at 20 of 40, 7.5; Q1 at 10: 4.5+4/14*3; Q3 at 30: 7.5+10/20*5
     ('grouped, gaps closed', ask('grouped', 'Mean, SD, Outliers', 14, [N, '6,14,20'], ('1.5,4.5,7.5,12.5', N, N, N)), ['Median=7.5', '5.3571', '=10'], []),
     ('grouped and coded, y=(x-20)/10', ask('percentile', 'Mean, SD, Outliers', 14, [N, '4,10,16,5'], ('0,10,20,30,50', N, 'y=frac{x-20}{10}', N)), ['Mean(y)=22', 'Mean(x)=240', 'Median(x)=241.87'], []),
+    #--- the other types of the specification's list: a histogram's bars on paper, a critical region for the mean
+    # by hand: 5 wide 2 cm, density 3.6 is 6 cm: 10 wide 4 cm, 1.2 is 2 cm; 2.5 wide 1 cm, 4 is 20/3 cm
+    ('histogram from a table, in cm', ask('histogram', 'Histogram', 19, ['10', '18', '15', '12', '25', '10', '27.5', N, N, N, N, N, N, N, 2, N, N, '2', '6']), ['10 to 15: fd=3.6', 'Bar 2 width=4 cm', 'Bar 2 height=2 cm', 'Bar 3 width=1 cm', 'Bar 3 height=6.66667 cm'], ['frequency density 12÷10=1.2']),
+    ('histogram from densities, in cm', ask('histogram', 'Histogram', 19, ['0', '4', '5', '2', '15'] + [N] * 12 + ['2.5', '8']), ['Bar 2 width=5 cm', 'Bar 2 height=4 cm'], []),
+    # SciPy: 50+1.6449*4/4; 100-1.96*15/6, 100+1.96*15/6
+    ('Normal test, the critical region', ask('normal hypothesis', 'Normal Hypothesis', 7, ['50', '4', 1, '5', '16']), ['CR: x̄≥51.645'], ['The tail has the level, 0.05', '50+1.6449×4÷√16']),
+    ('Normal test, two tails', ask('normal hypothesis', 'Normal Hypothesis', 7, ['100', '15', 2, '5', '36']), ['CR: x̄≤95.1 or x̄≥104.9'], ['0.025 in each tail']),
     #--- a probability table with letters
     ('Oct21 Q6a: logs to base 36', ask(*DX, ['a,b,c', L36], (2, N)), ['abc=36', 'a>1, b>1, c>1', 'a=2, b=3, c=6', '0.3814'], ['log(abc) = 1, base 36', '36 = 2×2×3×3']),
     ('... the letters not said to be whole', ask(*DX, ['a,b,c', L36], (N, N)), ['abc=36', 'Set Letters are'], []),
@@ -88,6 +95,9 @@ for (n, k, why), r in zip(BAD, par(lambda c: run(c[1], 1), BAD)): check('refused
 for q, w in (('coding', 'Mean, SD, Outliers'), ('interpolation', 'Mean, SD, Outliers'), ('grouped', 'Mean, SD, Outliers'), ('conditional normal', 'Normal Distribution')):
     t = rows(q)
     check('HOME, "%s"' % q, any(x.startswith(w) for x in t[:2]), t)
+#--- the Large Data Set page: wind (Oct21 Q3d)
+t = ' '.join(x for f in run('DOWN DOWN DOWN EXE UP EXE EXE'.split() + ['DOWN'] * 60, 1, SIM_APP='db')['frames'] for _, _, x in f)
+for s in ('where it blows from', 'Round high pressure it goes', 'Dorset, south coast'): check('Large Data Set: ' + s, s in t, t[-300:])
 #--- AQA: only the named events are new
 t = ' '.join(x for f in run(ask('venn diagram', 'Venn Diagram', 11, ['s,e,g', 1, '0.36', '0.09', '0.08', '0.1', '0.12', '0.05', '0', '0.2'], (10, 3), 0) + ['DOWN'] * 20, 0)['frames'] for _, _, x in f)
 check('AQA Venn: S and not E with G', "S∩E' and G: independent" in t, t[-300:])

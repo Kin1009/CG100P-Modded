@@ -195,6 +195,21 @@ static char const *mtyp(char const *s)
 /* 7356/1 Jun25 Q21 (buckets over a pulley), Jun19 Q15 (tractor and trailer, a letter for the mass); 7357/2 Jun18 Q17 (the
    skater's resistance, then the rope let go), Jun23 Q19 (pulled at 40 degrees; the string breaks), Nov20 Q18 and Jun24
    Q21 (one on a rough slope, in terms of g). Too few things empty: the resistance or mu is what to find */
+/* the sign of e with every letter above 0: 0 when it depends on their values */
+static int msign(cx e)
+{
+    int r = 9;
+    for(int k = 0; k < 4; k++) {
+        double v[S_COUNT];
+        for(int i = 0; i < S_COUNT; i++) v[i] = i < 26 || i == S_X ? k == 0 ? 1.3 + 0.17 * i : k == 1 ? 9 - 0.29 * i : k == 2 ? 0.2 + (i * 7 % 26) : 1 + (i * 11 % 5) : NAN;
+        v[GS] = 9.8;
+        double d = cas_eval(e, v);
+        int s = !isfinite(d) ? 0 : fabs(d) < 1e-9 ? 0 : d > 0 ? 1 : -1;
+        if(r != 9 && r != s) return 0;
+        r = s;
+    }
+    return r;
+}
 static bool t_connect(A, uint8_t const *ch)
 {
     enum { M1 = 1, M2, AC, TN, MF, DR, F1, F2, GG, PA, SA, BV };
@@ -223,6 +238,20 @@ static bool t_connect(A, uint8_t const *ch)
         }
         return !cas_error || fail("Math ERROR", NULL, -1);
     }
+    int as = board()->edx && set == 3 ? ch[15] : 0;                    /* the slope as sin, cos or tan of theta */
+    cx snA = trd(F_SIN, f[SA]), csA = trd(F_COS, f[SA]);
+    if(set == 3 && f[SA]) {
+        double v = cas_eval(f[SA], NULL);
+        if(as) {
+            cx q = f[SA], q2 = c_mul(q, q), one = c_int(1), hf = c_rat(1, 2);
+            if(!(v > 0 && (as == 3 || v < 1))) return fail("Range ERROR", as == 3 ? "tan " THETA ": more than 0" : "sin " THETA ", cos " THETA ": between 0 and 1", SA);
+            #define RT_(e) sm(c_pow(sm(e), hf))
+            snA = as == 1 ? q : as == 2 ? RT_(c_sub(one, q2)) : sm(c_div(q, RT_(c_add(one, q2))));
+            csA = as == 2 ? q : as == 1 ? RT_(c_sub(one, q2)) : sm(c_div(one, RT_(c_add(one, q2))));
+            #undef RT_
+        }
+        else if(v > 0 && v < 1) return fail("Range ERROR", board()->edx ? "Under 1" DEG "? For tan " THETA "=3/4\nset Slope given as (last row)" : "Under 1" DEG "? In degrees: when\ntan " THETA "=3/4 it is tan\xe5\xca" "(3/4)=36.87", SA);
+    }
     if(!f[M1] || !f[M2]) return fail("Missing Value", "Fill in both masses (a letter if not given)", f[M1] ? 2 : 1);
     if(set == 3 && !f[SA]) return fail("Missing Value", "Slope angle: from the diagram", SA);
     bool ing = ch[GG] == 2;
@@ -235,6 +264,8 @@ static bool t_connect(A, uint8_t const *ch)
     if(!f[TN]) UN(S_K2, TN);
     bool nodrive = false;
     if(set == 2 && !f[DR]) { if(nu == 2) nodrive = true; else UN(S_K3, DR); }
+    /* 3m and m with a given: m cancels, so mu is what is asked (it said m=0 kg, T=0 N) */
+    if(nu < 2 && slides && !f[MF] && f[AC] && mletter(f[M1], un, nu) >= 0 && mletter(f[M1], un, nu) == mletter(f[M2], un, nu)) { f[MF] = c_sym(S_F0); UN(S_F0, MF); }
     for(int i = 1; i < 9 && nu < 2; ) { int s = i == GG ? -1 : mletter(f[i], un, nu); if(s < 0) i++; else UN(s, i); }
     if(nu < 2 && set == 2 && !f[F1] && !f[F2] && nu == 1) return fail("Missing Value", "Fill in one resistance (0: none)", F1);
     if(nu < 2 && set == 2 && !f[F2]) { f[F2] = c_sym(S_F0); UN(S_F0, F2); }
@@ -244,10 +275,21 @@ static bool t_connect(A, uint8_t const *ch)
     if(nu != 2) return fail("Math ERROR", "Leave two things to find empty", 3);
     cx acc = f[AC] ? f[AC] : c_sym(S_K1), T = f[TN] ? f[TN] : c_sym(S_K2), D = nodrive ? c_int(0) : f[DR] ? f[DR] : c_sym(S_K3);
     cx m1 = f[M1], m2 = f[M2], mu = f[MF] ? f[MF] : c_int(0), z = c_int(0);
-    cx N1 = c_mul(c_mul(m1, G), set == 3 ? trd(F_COS, f[SA]) : c_int(1)), Wp = set == 3 ? c_mul(c_mul(m1, G), trd(F_SIN, f[SA])) : z;
+    cx N1 = c_mul(c_mul(m1, G), set == 3 ? csA : c_int(1)), Wp = set == 3 ? c_mul(c_mul(m1, G), snA) : z;
+    bool down = false;                      /* the one on the slope goes down it (Edexcel; else m1 up only, and it says so) */
     cx Dc = c_mul(D, trd(F_COS, f[PA])), r1 = f[F1] ? f[F1] : z, r2 = f[F2] ? f[F2] : z;
+    if(board()->edx && set == 3) {
+        cx pull = c_sub(Wp, c_mul(m2, G));              /* what moves it, before friction */
+        int s = msign(pull);
+        bool free_ = f[AC] && msign(f[AC]) > 0;         /* a>0 given: it moves the way it is pulled */
+        if(ch[14]) down = ch[14] == 2;
+        else if(s > 0) down = !f[MF] || free_ || !isfinite(cas_eval(mu, NULL)) || msign(c_sub(pull, c_mul(mu, N1))) > 0;
+        else if(!s && !c_is(sm(pull), 0)) return fail("Missing Value", "m" S1 " moves: up or down the slope?\nThe masses don't settle it", 14);
+        if(down && f[BV]) return fail("Can't Solve", "Breaks at v: only with m" S1 " going up", BV);
+    }
     cx L1, L2;
-    if(set == 0) { L1 = c_sub(c_mul(m1, G), T); L2 = c_sub(T, c_mul(m2, G)); }
+    if(down) { L1 = c_sub(c_sub(Wp, c_mul(mu, N1)), T); L2 = c_sub(T, c_mul(m2, G)); }
+    else if(set == 0) { L1 = c_sub(c_mul(m1, G), T); L2 = c_sub(T, c_mul(m2, G)); }
     else if(set == 2) { L1 = c_sub(c_sub(Dc, r1), T); L2 = c_sub(T, r2); }
     else { L1 = c_sub(c_sub(T, c_mul(mu, N1)), Wp); L2 = c_sub(c_mul(m2, G), T); }
     if(cas_error) return fail("Syntax ERROR", "Check each field", -1);
@@ -269,10 +311,14 @@ static bool t_connect(A, uint8_t const *ch)
         else if(letters) snprintf(ma[k], 90, "%s%s", as_, ms[k]);
         else snprintf(ma[k], 90, "%s" MTM "%s", ms[k], as_);
     }
+    if(as) snprintf(sa, sizeof sa, THETA);
+    char const *dg_ = as ? "" : DEG;
     char const *mus = !a[MF][0] ? MU : mtyp(a[MF]), *r1s = a[F1][0] ? mtyp(a[F1]) : "R" S1, *r2s = a[F2][0] ? mtyp(a[F2]) : "R" S2;
     if(nodrive) line("No driving force: the string broke, or the engine is off", false);
     if(f[PA] && !nodrive && f[DR]) sy("The pull along the ground: %s = %s N", ds, mt(Dc));
-    if(set == 3) sy("R = %s%s%s cos %s" DEG " = %s N", ms[0], mul, gs, sa, mt(N1));
+    if(as) sy("%s " THETA "=%s: sin " THETA "=%s, cos " THETA "=%s", as == 1 ? "sin" : as == 2 ? "cos" : "tan", mt(f[SA]), mt(snA), mt(csA));
+    if(set == 3) sy("R = %s%s%s cos %s%s = %s N", ms[0], mul, gs, sa, dg_, mt(N1));
+    if(down) line("m" S1 " goes down the slope: friction acts up it", false);
     if(slides && f[MF]) {
         if(set == 1) line("Friction F=" MU "R=" MU "m" S1 "g", false);
         else sy("Friction F=" MU "R=%s" MTM "%s", mus, mt(N1));
@@ -286,12 +332,13 @@ static bool t_connect(A, uint8_t const *ch)
         char fr[80] = "", wp[80] = "";
         if(f[MF] && set == 1) snprintf(fr, sizeof fr, "-%s" MTM "%s%s%s", mus, ms[0], mul, gs);
         else if(f[MF]) snprintf(fr, sizeof fr, "-%s" MTM "%s", mus, mt(N1));
-        if(set == 3) snprintf(wp, sizeof wp, "-%s%s%s sin %s" DEG, ms[0], mul, gs, sa);
-        snprintf(e1, sizeof e1, "%s%s%s=%s", ts, fr, wp, ma[0]);
-        snprintf(e2, sizeof e2, "%s%s%s-%s=%s", ms[1], mul, gs, ts, ma[1]);
+        if(set == 3) snprintf(wp, sizeof wp, "%s%s%s%s sin %s%s", down ? "" : "-", ms[0], mul, gs, sa, dg_);
+        if(down) { snprintf(e1, sizeof e1, "%s%s-%s=%s", wp, fr, ts, ma[0]); snprintf(e2, sizeof e2, "%s-%s%s%s=%s", ts, ms[1], mul, gs, ma[1]); }
+        else snprintf(e1, sizeof e1, "%s%s%s=%s", ts, fr, wp, ma[0]);
+        if(!down) snprintf(e2, sizeof e2, "%s%s%s-%s=%s", ms[1], mul, gs, ts, ma[1]);
     }
     sy("%s %s", who[set][0], e1);
-    sy("%s %s", who[set][1], e2);
+    sy("%s %s", down ? "Rising, m" S2 ":" : who[set][1], e2);
     if(set == 2 && !f[TN]) {
         cx mm = sm(c_add(m1, m2));
         sy("Both together: %s%s%s%s%s=%s%s%s", ds, f[F1] ? "-" : "", f[F1] ? r1s : "", f[F2] ? "-" : "", f[F2] ? r2s : "", mb(mm), f[AC] ? MTM : "", as_);
@@ -305,6 +352,9 @@ static bool t_connect(A, uint8_t const *ch)
     }
     cx val[2];
     if(!mpair(c_sub(L1, c_mul(m1, acc)), c_sub(L2, c_mul(m2, acc)), un, val)) return fail("Math ERROR", "Can't solve these two together", -1);
+    for(int i = 0; i < 2; i++) if((uf[i] == M1 || uf[i] == M2) && c_is(val[i], 0)) return fail("Math ERROR", "The masses' letter cancels: it can't\nbe found from these", M1);
+    if(slides) for(int i = 0; i < 2; i++) if(uf[i] == MF && msign(val[i]) < 0)
+        return fail("Math ERROR", set == 1 ? MU " comes out below 0: check a" : board()->edx ? MU " comes out below 0: check a,\nand which way m" S1 " moves" : MU " comes out below 0: this set-up\nis for m" S1 " going up the slope", AC);
     if(un[0] == S_K2 && un[1] != S_K2) {    /* a (or what else was asked) first, then T */
         cx v = val[0]; int u = un[0], w = uf[0];
         val[0] = val[1]; un[0] = un[1]; uf[0] = uf[1]; val[1] = v; un[1] = u; uf[1] = w;
@@ -342,6 +392,7 @@ static bool t_connect(A, uint8_t const *ch)
     for(int i = 0; i < 2; i++) mans(nm[i], val[i], ut[i]);
     if(isfinite(ad)) carry_num("a=", ad);
     if(isfinite(ad) && ad < 0) line(nodrive ? "a<0: it slows down (decelerates)" : "a<0: it slows down, or moves the other way", false);
+    if(board()->edx && set != 2 && !cas_error) line("Velocity-time graph from rest: a straight line from the origin, because a is constant (until one stops)", false);
     if(!f[BV]) return !cas_error || fail("Math ERROR", NULL, -1);
 
     /* the string breaks (or is let go) at that speed: T=0 */

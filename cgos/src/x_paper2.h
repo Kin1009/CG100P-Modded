@@ -31,6 +31,18 @@ static bool t_vtgraph(A)
 {
     enum { TT, VV, DIST, DISP, AT };
     cx t[VTN], v[VTN];
+    if(board()->edx && !a[TT][0] && !a[VV][0]) {        /* "sketch a velocity-time graph" with no numbers (9MA0/32 Oct21 Q2c) */
+        head("To sketch it: the acceleration is the gradient");
+        sy("Constant acceleration (constant forces): a straight line, because the acceleration is constant");
+        an("a constant: straight line");
+        sy("From rest it starts at the origin (0,0); else at the starting speed");
+        an("From rest: from (0,0)");
+        sy("Constant speed: level. Slowing steadily: a straight line down");
+        sy("Air resistance growing with speed: a curve, less and less steep, towards the terminal speed");
+        sy("Label t across, v up, and each speed and time given");
+        sy("With the numbers of each corner, fill in Times and Velocity");
+        return true;
+    }
     int n = cx_list(a[TT], TT, t, VTN), m = n < 0 ? -1 : cx_list(a[VV], VV, v, VTN);
     if(n < 0 || m < 0) return false;
     if(n < 2 || m != n) return fail("Missing Value", "One velocity for each time, at each corner of the graph", VV);
@@ -75,6 +87,12 @@ static bool t_vtgraph(A)
     ans_num("Greatest=", fabs(big), "m/s" SQ);
     sy("Resultant force then: F=ma, so mass" MTM "%s N", g5(fabs(big)));
     next_part();
+    if(board()->edx) {
+        char c[200];
+        int k = 0;
+        for(int i = 0; i < n && k < 160; i++) k += snprintf(c + k, sizeof c - k, "%s(%s, %s)", i ? " to " : "", gg(T[i]), gg(V[i]));
+        sy("Sketch: straight lines from %s", c);
+    }
     head("Displacement = area (below the axis: minus)");
     for(int i = 0; i + 1 < n; i++) {
         double w = T[i + 1] - T[i], p = V[i], q = V[i + 1], z = p * q < 0 ? T[i] + w * p / (p - q) : NAN;
