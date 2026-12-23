@@ -49,7 +49,7 @@ solve it: working 97afd78655508ac2
 solve it: K kept 58c02f2d65ddcb22
 tank setup f9338781cd8a391b
 tank descriptions 2479ab281a0bbbf9
-tank result 4e2c230200db9e22
+tank result e30f49d27d601fb4
 tank solved from 0 532e54ad795ca512
 forces setup 04d94cc2b852396e
 forces descriptions 11ee39b10283599b

@@ -734,7 +734,7 @@ static form_t const sforms[XS_N] = {
     [XS_FINDDIV] = { "Further: Induction, Divisible", "Proof: Divisible By", 2, (field_t const[]){
         { "Expression:", F_EXPR, D_NONE, 0, "Expression: in N (ALPHA 8),\ne.g. 8^N-3^N", NULL },
         { "Divisible by:", F_WHOLE, D_NONE, 0, NULL, NULL } } },
-    [XS_FINDSUM] = { "Further: Induction, Sum", "Proof: Sum of a Series", 2, (field_t const[]){
+    [XS_FINDSUM] = { "Further: Induction, Sum", "Proof: Sum to n", 2, (field_t const[]){
         { "Term:", F_EXPR, D_NONE, 0, "Term: what is added up, in R\n(ALPHA 6), e.g. R(R+1)", NULL },
         { "Sum to n=", F_EXPR, D_NONE, 0, "Sum to n: the formula to\nprove, in N (ALPHA 8)", NULL } } },
     [XS_FINDMAT] = { "Further: Induction, Matrix", "Proof: Matrix Power", 8, (field_t const[]){

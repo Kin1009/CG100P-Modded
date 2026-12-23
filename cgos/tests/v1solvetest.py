@@ -193,7 +193,7 @@ NAMES = ['Stationary Points', 'Tangent and Normal', 'Area Between', 'Trig Equati
          'Variable Acceleration', 'Forces as Vectors: F=ma', 'Connected Particles: Pulley']   # (V1SOLVE2: 13 types more)
 check('types: the title', 'Question: type its words' in res['picker']['texts'], res['picker']['texts'][:2])
 check('types: the first five in order', rows(res['picker']) == NAMES[:5], rows(res['picker']))
-check('types: UP wraps to the last', rows(res['picker end'])[-1:] == NAMES[-1:], rows(res['picker end']))
+check('types: UP wraps to the last (V110FMPURE: the Further types are after these)', rows(res['picker end'])[-1:] == ['Further: Hyperbolic Equation'], rows(res['picker end']))
 for w, t in TYPE_WORDS:
     r = rows(res['word ' + w])
     check('types: %s finds %s first' % (w, t), r[:1] == [t], r)
