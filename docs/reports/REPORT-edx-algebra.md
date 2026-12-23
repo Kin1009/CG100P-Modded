@@ -149,7 +149,8 @@ Not done from the list: a composite typed without brackets in Graph&Table. Lette
 - lettertest has a case for each number field of the new types: stored letters are used and shown, others refused.
   Six older controls were recorded again. AQA and Edexcel Tangent, and AQA and Edexcel Binomial Expansion: the missing × above.
   Edexcel's Exponential Model, two questions: the new lines on what the constants mean.
-- Suites: SUITES
+- 49 suites (the six named by the lead and those that cover the engine): NO SUITE WORSE THAN MAIN. v200langtest, fndisttest, nov3fix1test and
+  ez2test are short of the baseline here as main is. castest, which has no baseline line, passes. The full run is the lead's.
 - Add-in: 2,462,288 bytes for edx-mech, 2,517,656 now (+55,368). No new compiler warnings.
 - cgos/tools/langlist.txt was made again: the new texts are not translated yet.
 - Not checked: a real calculator, and speed.
