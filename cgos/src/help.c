@@ -103,7 +103,7 @@ static char const *const help_page[] = {
     "A wrong argument gives Argument ERROR with what was expected.",
     "#Settings: Calculate's and System's",
     "In Calculate, SETTINGS:",
-    "Unlimited Integers: whole numbers of any length (2^200).",
+    "Unlimited Integers: whole numbers up to 2700 digits (1000!), with GCD, LCM, nCr and Ans. AC stops a long one.",
     "Exact ln and e: answers like ln(2) and e^2 stay exact.",
     "Error Reasons: a line under Math ERROR that says why.",
     "Lowercase Letters: ALPHA letters show as a, b, c. They are the same memories A, B, C.",

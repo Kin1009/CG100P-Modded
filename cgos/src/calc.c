@@ -85,6 +85,7 @@ typedef struct {
     int rscroll;        /* LST1: px a wide list result is scrolled to the left */
     char note[48];      /* UX3: one line under the result ("+2 complex roots (Complex Mode: a+bi)"), or "" */
     bool note_blue;     /* UX7: the note is "Calculus: x in radians" (blue) */
+    bool big;           /* KINBIG: the answer is a long whole number, all its digits (res, or exact while res has ten of them) */
     char area[48];      /* PFIX3: a row under the note: "Area (crosses at π/2) = 4π" when the curve crosses the x-axis, or "" */
     char area_dec[48];  /* ... with decimals (FORMAT shows it) */
     bool area_alt;      /* FORMAT was pressed an odd number of times: area_dec is shown */
@@ -321,8 +322,8 @@ static expr_t row_part(expr_t const *e, int const *start, int r)
 static int line_h_(expr_t const *e, bool result)
 {
     int w, u, d;
+    if(result && (w = wrap_rows(e)) > 1) return w * (21 + GAP);
     m2_measure(e, &w, &u, &d);
-    if(result && wrap_rows(e) > 1) return wrap_rows(e) * (21 + GAP);
     int start[MAXROWS + 1];
     int rows = result ? term_rows(e, start) : 1;
     if(rows > 1) {
@@ -413,9 +414,17 @@ static bool tall_step(int dir)
     return false;
 }
 
-static void scrollbar(void)
+/* KINBIG: the page keys in such a line: a page of it (they stood still on it) */
+static bool tall_page(int dir)
 {
-    int H = total_height(), y0 = 24, y1 = BOTTOM - 2, track = y1 - y0 + 1;
+    int at = scroll;
+    for(int i = 0; i < VIEW / TALL_STEP; i++) if(!tall_step(dir)) break;
+    return scroll != at;
+}
+
+static void scrollbar(int H)          /* H: total_height() */
+{
+    int y0 = 24, y1 = BOTTOM - 2, track = y1 - y0 + 1;
     if(H > VIEW) {
         /* HIST1 (measured): with the empty input line at the bottom the thumb is as long as for 2 rows fewer */
         int len = track * VIEW / (H - (sel < 0 && edit < 0 && m2_empty(line) ? 2 : 0));
@@ -973,12 +982,12 @@ static void draw_screen(void)
     for(int i = 0; i < nhist; i++) {
         for(int j = 0; j < 2; j++) {
             expr_t *e = j ? hist[i].res : hist[i].expr;
-            m2_measure(e, &w, &up, &down);
-            up = stack_up(e, j);
-            if(j && wrap_rows(e) > 1) {
-                int rows = wrap_rows(e);
+            int long_rows = j ? wrap_rows(e) : 1;
+            if(long_rows > 1) {
+                int rows = long_rows;
                 int first = e->n % WRAP ? e->n % WRAP : WRAP;   /* the short row goes first */
                 for(int r = 0; r < rows; r++) {
+                    if(y + 21 + GAP <= 23 || y > BOTTOM) { y += 21 + GAP; continue; }      /* KINBIG: 135 rows, 7 of them shown */
                     int a = r ? first + (r - 1) * WRAP : 0, b = r ? a + WRAP : first;
                     expr_t part = *e;
                     part.it = e->it + a;
@@ -995,6 +1004,8 @@ static void draw_screen(void)
                 }
                 continue;
             }
+            m2_measure(e, &w, &up, &down);
+            up = stack_up(e, j);
             int start[MAXROWS + 1];
             int rows = j ? term_rows(e, start) : 1;
             if(rows > 1) {
@@ -1065,6 +1076,7 @@ static void draw_screen(void)
             y += NOTE_H;
         }
     }
+    int H = y + scroll - TOP + line_h(line, false) - GAP + 1;       /* KINBIG: total_height(), as just drawn */
     m2_measure(line, &w, &up, &down);
     if(sel == 2 * nhist && sel >= 0 && !m2_empty(line)) {        /* the input line, highlighted */
         int y0 = y, y1 = y + up + down + 2;
@@ -1076,7 +1088,7 @@ static void draw_screen(void)
     else draw_typing(line, y + up, w, sel < 0 && edit < 0);
     m2_clip(0, FR_H - 1);
 
-    scrollbar();
+    scrollbar(H);
     if(hint_help >= 0) cat_hint_draw(hint_help, hint_arg, FR_X, FR_Y + BOTTOM + 1, FR_W);
     os_tabs(&img_calc_tabs);
 }
@@ -2245,6 +2257,75 @@ static void fmin_working(entry_t *h, char const *ascii)
     cas_work_nrows = 0;
 }
 
+//--- KINBIG: Settings > Unlimited Integers (bigint.c, after Kin1009's pull request) ---
+
+static bool big_stop(void)
+{
+#ifdef M2_HOST
+    static int left;                    /* SIM_BIGSTOP=n: AC comes at the nth look */
+    if(!left) left = getenv("SIM_BIGSTOP") ? atoi(getenv("SIM_BIGSTOP")) : -1;
+    return left > 0 && !--left;
+#else
+    static uint32_t last;
+    uint32_t now = cg_ms();
+    if(now - last < 10) return false;
+    last = now;
+    keys_update();
+    return key_down(K_AC) || os_off_asked();
+#endif
+}
+
+/* the digits of a long answer (malloc'd) */
+static char *big_digits(entry_t const *h)
+{
+    expr_t const *e = h->exact ? h->exact : h->res;
+    char *t = malloc(e->n + 1);
+    for(int i = 0; t && i < e->n; i++) t[i] = (char)e->it[i].code;
+    if(t) t[e->n] = 0;
+    return t;
+}
+static expr_t *big_expr(char const *s)
+{
+    expr_t *e = m2_new(NULL, 0, false);
+    cursor_t c = { e, 0 };
+    if(e) m2_insert_string(&c, s);
+    return e;
+}
+static void big_note(entry_t *h)
+{
+    int n = h->res->n - (h->res->it[0].code == 0x87);
+    if(n > 20) snprintf(h->note, sizeof h->note, "%d digits", n);
+}
+/* FORMAT: all the digits <-> Casio's ten and a power of ten */
+static void big_format(entry_t *h)
+{
+    if(h->exact) {
+        m2_free(h->res);
+        h->res = h->exact;
+        h->exact = NULL;
+        h->decimal = false;
+        return;
+    }
+    char *t = big_digits(h), sci[48];
+    if(!t) return;
+    bi_sci(t, sci, sizeof sci);
+    free(t);
+    expr_t *d = big_expr(sci);
+    if(!d) return;
+    h->exact = h->res;
+    h->res = d;
+    h->decimal = true;
+}
+/* Ans is this entry's answer again, all its digits */
+static void ans_of(entry_t const *h)
+{
+    ev_ans = h->val;
+    char *t = h->big ? big_digits(h) : NULL;
+    if(t) bi_set_ans(t);
+    else bi_drop();
+    free(t);
+}
+
 static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *matwin)
 {
     char ascii[256];
@@ -2265,6 +2346,8 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         m2_to_ascii(e_line, ascii, sizeof ascii);
         if(strcmp(was, ascii) && active) { cur.e = e_line; cur.pos = e_line->n; }
     }
+    bool cut = m2_ascii_cut;                /* KINBIG: a line past 255 characters was worked out as far as it went */
+    if(cut) long_exp = true;                /* (nothing below reads it) */
     expr_t *res = m2_new(NULL, 0, false);
     int e = EV_SYNTAX;
     ev_reason = NULL;
@@ -2277,11 +2360,23 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         m2_clear(res);
         symbolic = cas_line(eq, res, &e);
     }
+    bi_out_t big = { 0 };
+    bool big_ok = false;
+    if(set_bigint && os_extras && (!long_exp || cut) && !symbolic) {
+        /* before the evaluator: Ans is still the last answer. A long answer copied into the line is read whole */
+        enum { LONG = 3 * BI_DIGITS };
+        char *a = cut ? malloc(LONG) : ascii;
+        if(a && cut) m2_to_ascii(e_line, a, LONG);
+        bi_stop = big_stop;
+        big_ok = a && !(cut && m2_ascii_cut) && bi_line(a, &big);
+        if(cut) { free(a); if(big_ok) e = EV_MATH; }
+        if(bi_stopped) { m2_free(res); return EV_STOP; }        /* AC: the line is there, as typed */
+    }
     if(!long_exp && !symbolic) {
         ev_can_stop = true;
         e = ev_line(ascii, res);
         ev_can_stop = false;
-        if(e == EV_STOP) { m2_free(res); return e; }        /* V200SNAP: the line is there at ON, to run again */
+        if(e == EV_STOP) { bi_free(&big); m2_free(res); return e; }        /* V200SNAP: the line is there at ON, to run again */
     }
     {   /* NOV4FIX2: FMin(f,0,350,,) says why (+ on) */
         extern char const fn_commas_why[];
@@ -2290,20 +2385,21 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
     bool by_ev = !long_exp && !symbolic;        /* HIST1: the error, if any, is ev_line's own */
     value_t matval;                         /* a matrix, list or "Done" answer */
     bool matres = !long_exp && !symbolic && !e && mat_take_result(&matval);
-    if(set_bigint && !symbolic && !matres && (e == EV_OK || e == EV_MATH)) {
-        /* Settings > Unlimited Integers: whole-number answers exactly, with no size limit */
-        char *big = bi_eval(ascii);
-        if(big) {
-            int digits = (int)strlen(big) - ((unsigned char)big[0] == 0x87);
-            if(e == EV_MATH || digits > 10) {
-                m2_clear(res);
-                cursor_t rc = { res, 0 };
-                m2_insert_string(&rc, big);
-                e = EV_OK;
-            }
-            free(big);
-        }
+    bool big_shown = false;                 /* the answer is big.num */
+    if(set_bigint && os_extras && !symbolic && !matres && (e == EV_OK || e == EV_MATH)) {
+        /* as Casio's answer, unless that is an error, a rounded one or off */
+        bool off = big_ok && (e == EV_MATH || fabs(big.d - ev_ans.d) > 1e-12 * fabs(big.d));
+        big_shown = big_ok && big.num && (off || big.digits > 10);
+        if(off) { ev_ans = big.num && big.digits <= 15 ? ev_frac((int64_t)big.d, 1) : ev_real(big.d); e = EV_OK; }
+        if(big_shown || off) m2_clear(res);
+        if(big_shown) { cursor_t rc = { res, 0 }; m2_insert_string(&rc, big.num); }
+        else if(off) ev_show(ev_ans, 2, res);
+        if(big_shown) bi_set_ans(big.num);
+        else if(!e) bi_drop();
+        else if(bi_too_long) { ev_reason = "A number here has over 2700 digits"; cas_reason_show = true; }
+        else if(fabs(ev_ans.d) >= 1e100 && strstr(ascii, "Ans")) { ev_reason = "Ans is 10^100 or more"; cas_reason_show = true; }
     }
+    bi_free(&big);
     if(e) {
         m2_free(res);
         if(hist_quiet) return e;
@@ -2313,12 +2409,14 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
             hist_err_cur.e = NULL;
             if(off >= 0 && !m2_ascii_cursor(e_line, ascii, off, inner && e != EV_SYNTAX, &hist_err_cur)) hist_err_cur.e = NULL;
         }
-        if(long_exp) {
+        if(cut) { if(!bi_too_long || !set_bigint) ev_reason = "The line is too long"; cas_reason_show = true; }
+        else if(long_exp) {
             ev_reason = "A \xa9" "10 exponent has at most 2 digits";
             cursor_t fc;
             if(exp10_fault(e_line, &fc)) hist_err_cur = fc;     /* NB1: the cursor where the OS puts it */
         }
         char const *own = dist_error_name(ev_reason);
+        if(!own) own = fn_error_name(ev_reason);           /* KINBIG: GCD, LCM */
         error_popup(own ? own : ev_message(e));
         if(active && hist_err_cur.e) cur = hist_err_cur;
         return e;
@@ -2343,8 +2441,10 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         for(int k = 0; k < res->n; k++)
             if(res->it[k].kind != IT_CHAR || res->it[k].code == 0xE64F) dec = false;
         h->exact = NULL;
+        h->big = big_shown;
         double xv;
-        if(!symbolic && !matres && !h->val.kind && exact_calc(ascii, res, ev_ans.d, &xv)) {
+        if(big_shown) dec = false;
+        else if(!symbolic && !matres && !h->val.kind && exact_calc(ascii, res, ev_ans.d, &xv)) {
             /* EX1: ∫, d/dx, d²/dx² worked exactly by the CAS; FORMAT: the decimal of the exact value */
             h->exact = m2_copy(res, NULL, 0);
             h->val.d = ev_ans.d = xv;
@@ -2366,6 +2466,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         h->note_blue = !symbolic && os_extras && ev_calc_note;
         if(h->note_blue) strcpy(h->note, EV_CALC_NOTE);
         if(symbolic && !strcmp(h->note, EV_CALC_NOTE)) h->note_blue = true;       /* UX7: ∫, d/dx, Σ worked in radians under Deg / Gra */
+        if(big_shown) big_note(h);
         h->area[0] = h->area_dec[0] = 0;          /* PFIX3 */
         h->area_alt = false;
         if(symbolic && os_extras) { strcpy(h->area, cas_area_note); strcpy(h->area_dec, cas_area_note_dec); }
@@ -2459,7 +2560,7 @@ static void rerun(int from)
     for(int i = from; i < nhist; i++) {
         entry_t *h = &hist[i];
         if(m2_empty(h->expr)) continue;
-        if(i > 0 && hist[i - 1].val.kind == 0) ev_ans = hist[i - 1].val;
+        if(i > 0 && hist[i - 1].val.kind == 0) ans_of(&hist[i - 1]);
         if(i > from) sel = 2 * i - 1;       /* HIST1 (measured): behind an error popup the answer above the failing line is lit */
         if(evaluate(h->expr, h, false, i == edit, NULL)) {
             sel = -1;
@@ -2568,7 +2669,8 @@ static void hist_postfix_ans(bool was_fresh)
 /* The history is kept when CG100+ closes: one record of the shared store (vars.c, T_HIST),
    written by hist_save() when Calculate is left and read by hist_load() the first time it opens.
      u8 version, u8 count, u16 sizeof(value_t), then per line:
-     u8 flags (1 decimal, 2 mixed, 4 answer stored, 8 symbolic, 16 has an exact form), u8 angle unit,
+     u8 flags (1 decimal, 2 mixed, 4 answer stored, 8 symbolic, 16 has an exact form, 32 a long whole
+     number: the answer is its digits, a byte each), u8 angle unit,
      u16 length of the packed calculation line, u16 length of the packed answer,
      the calculation line, then (answer stored) the answer line and its value_t.
    A number's or a symbolic answer's text and value are stored as shown. A matrix or vector
@@ -2606,13 +2708,19 @@ static bool hist_pack(entry_t const *h, uint8_t *b, int *at)
     if(el <= 0 || el > 0xffff) return false;
     int rl = 0;
     if(stored) {
-        rl = vars_pack_expr(h->res, b + n + 6 + el, HIST_CAP - n - 6 - el);
+        if(h->big) {
+            char *t = big_digits(h);
+            rl = t ? (int)strlen(t) : 0;
+            if(rl && n + 6 + el + rl <= HIST_CAP) memcpy(b + n + 6 + el, t, rl);
+            free(t);
+        }
+        else rl = vars_pack_expr(h->res, b + n + 6 + el, HIST_CAP - n - 6 - el);
         if(rl <= 0 || rl > 0xffff || n + 6 + el + rl + (int)sizeof(value_t) > HIST_CAP) return false;
         value_t v = h->val;
         v.obj = NULL;
         memcpy(b + n + 6 + el + rl, &v, sizeof v);
     }
-    b[n] = (h->decimal ? 1 : 0) | (h->mixed ? 2 : 0) | (stored ? 4 : 0) | (h->symbolic ? 8 : 0)
+    b[n] = h->big ? 4 | 32 : (h->decimal ? 1 : 0) | (h->mixed ? 2 : 0) | (stored ? 4 : 0) | (h->symbolic ? 8 : 0)
          | (h->exact && !h->decimal ? 16 : 0);
     b[n + 1] = (uint8_t)ev_angle;
     b[n + 2] = el & 255; b[n + 3] = el >> 8;
@@ -2673,7 +2781,20 @@ static void hist_load(void)
         entry_t t;
         memset(&t, 0, sizeof t);
         if(stored) {
-            expr_t *r = vars_unpack_expr(d + at + el, rl);
+            expr_t *r;
+            if(flags & 32) {
+                char *s = malloc(rl + 1);
+                bool ok = s && rl <= BI_DIGITS + 1;
+                for(uint32_t i = 0; ok && i < rl; i++) {
+                    uint8_t c = s[i] = d[at + el + i];
+                    ok = (c >= '0' && c <= '9') || (!i && c == 0x87 && rl > 1);
+                }
+                if(s) s[rl] = 0;
+                r = ok ? big_expr(s) : NULL;
+                free(s);
+                t.big = true;
+            }
+            else r = vars_unpack_expr(d + at + el, rl);
             if(r && !hist_expr_ok(r, false)) { m2_free(r); r = NULL; }
             if(!r) { m2_free(e); break; }
             uint8_t raw[sizeof(value_t)];
@@ -2691,6 +2812,7 @@ static void hist_load(void)
             t.mixed = (flags & 2) != 0;
             t.symbolic = (flags & 8) != 0;
             if(flags & 16) t.exact = m2_copy(r, NULL, 0);
+            if(t.big) big_note(&t);
         }
         else {
             ev_angle = angle <= ANGLE_GRA ? angle : angle0;
@@ -2704,6 +2826,7 @@ static void hist_load(void)
         hist[nhist++] = t;
         if(k == count - 1) whole = true;
     }
+    if(nhist && hist[nhist - 1].big && ev_ans.d == hist[nhist - 1].val.d) ans_of(&hist[nhist - 1]);     /* KINBIG: Ans, all its digits */
     if(!whole || at + 5 > len || d[at] != 'L' || !m2_empty(line)) return;
     uint32_t n = d[at + 1] | d[at + 2] << 8;
     int pos = d[at + 3] | d[at + 4] << 8;
@@ -3001,7 +3124,8 @@ os_next_t calc_run(void)
                 /* UX3: a symbolic answer (an equation solved by EXE, a CG100+ command) was replaced by
                    the number in h->val, which is not its value (5^(x-2)=71570 showed 0): its numbers
                    as decimals instead */
-                if(!h->symbolic) ev_show(h->val, 2, h->res);
+                if(h->big) big_format(h);
+                else if(!h->symbolic) ev_show(h->val, 2, h->res);
                 else {
                     expr_t *keep = m2_copy(h->res, NULL, 0);        /* UX4: FORMAT goes back to it */
                     if(!cas_line_decimal(h->res)) { h->decimal = false; if(keep) m2_free(keep); }
@@ -3047,6 +3171,7 @@ os_next_t calc_run(void)
                 }
                 continue;
             }
+            if(h->big) { big_format(h); continue; }
             if(h->exact) {                         /* Exact ln and e: exact <-> decimal */
                 h->decimal = !h->decimal;
                 h->area_alt = h->decimal;           /* EX1: the area line's decimals with the answer's (PFIX3) */
@@ -3084,6 +3209,7 @@ os_next_t calc_run(void)
         if(k == K_PGUP && (nhist > 0 || edit >= 0)) {
             if(edit >= 0) leave_edit();
             int i = 0, t, h;
+            if(tall_page(-1)) continue;
             while(i < 2 * nhist && (line_span(i, &t, &h), t < scroll)) i++;
             sel = i > 0 ? i - 1 : 0;
             line_span(sel, &t, &h);
@@ -3092,6 +3218,7 @@ os_next_t calc_run(void)
             continue;
         }
         if(k == K_PGDOWN && sel >= 0) {
+            if(tall_page(1)) continue;
             int i = sel, t, h, last = m2_empty(line) ? 2 * nhist - 1 : 2 * nhist;
             while(i < 2 * nhist && (line_span(i, &t, &h), t + h <= scroll + VIEW)) i++;
             if(i > last) sel = last < 2 * nhist ? -1 : last;
