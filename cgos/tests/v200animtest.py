@@ -199,7 +199,7 @@ if want('menus'):
     R7 = par(pill, J)
     check('a row to a round button and back: the selector changes shape, nothing of the button breaks it', all(n >= 5 and not b for n, b in R7), list(zip(J, R7)))
     # a form's rows and its Execute: the lit button stands a pixel off the unlit one, or the rows scroll as it is reached
-    FORMS = [BINOM, '3 OK', '3 DOWN OK', '2 DOWN DOWN OK XTT SHIFT LPAR 2 EXE', '7', '3 OK TOOLS 4', '3 OK TOOLS 3', '9 1',
+    FORMS = [BINOM, '3 OK', '3 DOWN OK', '2 DOWN DOWN OK XTT SHIFT LPAR 2 EXE', '7', '3 OK TOOLS 5', '3 OK TOOLS 4', '9 1',
              '4 NEXTTAB', 'XTT', '2 1 TOOLS 1 OK', '2 DOWN DOWN DOWN DOWN DOWN DOWN EXE EXE', 'SIN OK']
     def form(j):
         k, full = j

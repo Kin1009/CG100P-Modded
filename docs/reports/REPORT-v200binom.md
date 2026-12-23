@@ -130,7 +130,7 @@ Large Text changes the TOOLS menu; the Working pages keep their size, as before 
 New: `tests/v200binomtest.py`, 735 checks, in `run.sh` and `baseline.txt`; `--maths` runs the SymPy part only.
 Raised: homes3test 340 (was 335), ux6test 973 (971), uxtest 516 (515), notestest 97 (91), v101indextest 553 (549).
 
-Older tests with changed keys or pictures: those that count rows in Binomial Expansion or in Distribution's TOOLS, and those that show the old
+Older tests with changed keys or pictures: those that count rows in Binomial Expansion or in Distribution's TOOLS (v200animtest too), and those that show the old
 steps or the Conditions page. Each changed picture was compared with main's. In `opt1_screens.txt` 8 of the lines changed, all of them
 key lists that go through Binomial Expansion. A few of those lists press EXE for the old number of rows, so they now
 end one row earlier.
