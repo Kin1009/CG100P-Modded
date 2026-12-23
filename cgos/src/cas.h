@@ -98,6 +98,8 @@ int cas_main_symbol(cx a);            /* the letter to work in: x, theta, T, X, 
 cx cas_together(cx a);                /* one fraction, common factors cancelled */
 cx cas_simplify(cx a);                /* together + sin^2 + cos^2 = 1 */
 cx cas_factor(cx a);                  /* over the rationals; the result stays factorised */
+cx cas_factor_letters(cx a);          /* GCSE: several letters: common factors, grouping, squares; 0: can't */
+cx cas_exact_div(cx a, cx b);         /* polynomials: a/b, or 0 */
 int cas_factor_list(cx a, int sym, cx *content, cx *fac, int *mult, int max);
 cx cas_solve(cx eq, int sym);         /* list of solutions (0 on failure) */
 bool cas_solve_approx(void);          /* the last solve gave decimals found numerically */
@@ -297,6 +299,7 @@ extern bool cas_show_logb;            /* PFIX4: ln a / ln b (b whole) shown as l
 extern int cas_log_groups;
 extern bool cas_show_lower;           /* UX4: letters A-Z (not X, R) shown lowercase (the Formula Solver's results) */      /* UX4: cas_statpts' points: 'M' max, 'm' min, 'i' inflection, '?' */
 cx cas_tidy_surd(cx v);                               /* UX4: 15(1+sqrt(2))/32, not -30sqrt(2)/(-128+64sqrt(2)) */                             /* a surd bottom made rational */
+extern bool cas_log_one;                /* logcombine(: ln(49/36) as it is, not 2ln(7/6) */
 cx cas_logcombine(cx f);                              /* one logarithm */
 int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump);
 int cas_signchange_in(cx f, int sym, cx *a, cx *b, double *fa, double *fb, bool *jump);   /* V110MATHS1: an end where f has no value moved in */

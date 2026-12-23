@@ -464,7 +464,7 @@ static bool t_venn(A, uint8_t const *ch)
         memcpy(E, save, sizeof save);
         vne = ns;
         if(nroot == 2) {
-            answer_text(plab(both[0]));
+            answer_p(both[0]);
             snprintf(t, sizeof t, "or %s", both[1]); answer_text(t);
             quad = true;
         }
@@ -488,7 +488,7 @@ static bool t_venn(A, uint8_t const *ch)
             s.c[VMAX] = 0;
             l_txt(&s, x1, sizeof x1);
             snprintf(t, sizeof t, "%s=%s", x1, x2);
-            answer_text(plab(t));
+            answer_p(t);
         }
         next_part();
     }
@@ -688,11 +688,10 @@ static bool t_table(A, uint8_t const *ch)
         if(k == 7) snprintf(nm, sizeof nm, "All three");
         else if(inH + inF + inA == 2 && three) snprintf(nm, sizeof nm, "%s%s%s only", inH ? "H, " : "", inF ? R : "A", inF && inA ? ", A" : "");
         snprintf(full, sizeof full, "%s: %s", nm, v);
-        answer_text(plab(full));
+        answer_p(full);
     }
     for(int k = 0; k < 8; k++) if(fabs(reg8[k] - round(reg8[k])) > 1e-6) { line("(Not whole numbers: check the table)", false); break; }
-    next_part();
-    head("Probabilities from the regions");
+    part_head("Probabilities from the regions");
     snprintf(w, sizeof w, "P(%s" CAP "A')", R); PROB(w, n[f][1], tot);
     snprintf(w, sizeof w, "P(A" CAP "%s')", R); PROB(w, colA - n[f][0], tot);
     snprintf(w, sizeof w, "P(A'" CAP "%s')", R); PROB(w, tot - colA - nf + n[f][0], tot);
@@ -773,8 +772,7 @@ static bool t_joint(A)
         }
         else { nb(k, 10, u); sa("%s%s%s", pre, k == 1 ? "" : u, pos); }
     }
-    next_part();
-    head("The probabilities add to 1");
+    part_head("The probabilities add to 1");
     int len = 0;
     for(int i = 0; i < n; i++) { prob_txt(g[0] / g[i], u, sizeof u); len += snprintf(t + len, sizeof t - len, "%s%sa", i ? "+" : "", i ? u : ""); }
     strncat(t, "=1", sizeof t - strlen(t) - 1);
@@ -854,8 +852,7 @@ static bool t_profit(A)
         else if(L && H) sa("P(%s<X<%s)=%s", ls, hs, n1);
         else sa(L ? "P(X>%s)=%s" : "P(X<%s)=%s", L ? ls : hs, n1);
     }
-    next_part();
-    head("Profit on each: sold for - costs");
+    part_head("Profit on each: sold for - costs");
     double pr[3] = { 0 }, ex = 0;
     int len = 0;
     char sum[200] = "";
@@ -917,12 +914,12 @@ static bool t_both(A)
         if(L && H) snprintf(t, sizeof t, "P(%s<%s<%s)=%s", a1, V, b1, ps[k]);
         else if(L) snprintf(t, sizeof t, "P(%s>%s)=%s", V, a1, ps[k]);
         else snprintf(t, sizeof t, "P(%s<%s)=%s", V, b1, ps[k]);
-        line(t, false); answer_text(plab(t));
+        line(t, false); answer_p(t);
         next_part();
     }
     head("Both: multiply");
     line("Assume the two are independent", false);
-    answer_text(plab("X, Y independent"));
+    answer_p("X, Y independent");
     num(p[0] * p[1], 5, t, 40);
     sy("P(both)=%s" TIMES "%s=%s", ps[0], ps[1], t);
     ans_num("P(both)=", p[0] * p[1], "");
@@ -1071,7 +1068,7 @@ static bool t_hcurve(A)
         line("Area under the curve=how many there are", false);
         sy("Integral of y from %s to %s=%s", ls, hs, ts);
         int st = 1;
-        cx one = cas_simplify(cas_subst(f, ks, c_int(1))), l0 = cas_parse(a[1]), h0 = cas_parse(a[2]);
+        cx one = simp_sub(f, ks, c_int(1)), l0 = cas_parse(a[1]), h0 = cas_parse(a[2]);
         cx ex = cas_error ? 0 : cas_defint(one, S_X, l0, h0, &st);
         if(ex && !cas_error && !st && fabs(cas_eval(ex, NULL) - A1) < 1e-6 * (1 + A1)) {
             cas_work_reset();
@@ -1127,7 +1124,7 @@ static bool aim_line(A, int f, double p)
     snprintf(t, sizeof t, "%s%s%s: %s to meet the aim", u, p > g ? ">" : p < g ? "<" : "=", v, ok ? "likely" : "unlikely");
     line(t, false);
     *strchr(t, ':') = 0;
-    answer_text(plab(t));
+    answer_p(t);
     answer_text(ok ? "likely to meet it" : "unlikely to meet it");
     return true;
 }

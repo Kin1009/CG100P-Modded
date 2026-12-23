@@ -123,7 +123,7 @@ ef1dac77d7437325 | aqa XS_PARAM q0
 8691dabfada524cf | aqa XS_SECTOR q0
 ed5fdd951082f8ca | aqa XS_SECTOR q1
 369e4580e60885f3 | aqa XS_SECTOR q2
-4204ffa186acbae6 | aqa XS_SECTOR q3
+8c304a39158296d4 | aqa XS_SECTOR q3
 a9acb48054923c0a | aqa XS_SECTOR q4
 1b95b28802eb5d03 | aqa XS_SECTOR q5
 3d4e0f6c388c141b | aqa XS_DE q0
@@ -387,7 +387,7 @@ fc38ce6fd3b63b0f | edx XS_TERMS/edx q0
 ba01ebec177d91de | edx XS_ELOGS/edx q0
 3e3caf67a780273f | edx XS_EPROOF/edx q0
 f78920433b4fa04e | edx XS_EPROOF/edx q1
-e9ecfe41c87aa2b2 | edx XS_STAT/edx q0
+a306085fd4653ed7 | edx XS_STAT/edx q0
 c50b46abd556fbff | edx XS_STAT/edx q1
 2ab2f2224f28e511 | edx XS_TANGENT/edx q0
 ee5dbdac9758508c | edx XS_TANGENT/edx q1
@@ -416,10 +416,10 @@ d04df22c65d7d9c9 | edx XS_IMPLICIT/edx q0
 eab0e8318b33a4c1 | edx XS_SECTOR/edx q0
 af01819243144b84 | edx XS_SECTOR/edx q1
 369e4580e60885f3 | edx XS_SECTOR/edx q2
-4204ffa186acbae6 | edx XS_SECTOR/edx q3
+8c304a39158296d4 | edx XS_SECTOR/edx q3
 a9acb48054923c0a | edx XS_SECTOR/edx q4
 1b95b28802eb5d03 | edx XS_SECTOR/edx q5
-91ff13e39042d243 | edx XS_SECTOR/edx q6
+256fccaa888b7d87 | edx XS_SECTOR/edx q6
 8f7a87bc218ece76 | edx XS_RFORM/edx q0
 b4b196fbf896e637 | edx XS_RFORM/edx q1
 e88e72054133b04f | edx XS_RFORM/edx q2
