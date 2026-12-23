@@ -188,10 +188,11 @@ extern sci_unit_t const SU_MASS[], SU_KG[], SU_VOL[], SU_VOLCM[], SU_M3[], SU_CO
     SU_KJ[], SU_TIME[], SU_LEN[], SU_MOL[], SU_DENS[], SU_PC[], SU_KJMOL[], SU_VOLT[], SU_HZ[], SU_SPEED[];
 
 /* --- the screens ----------------------------------------------------------------------- */
+typedef struct { char const *name, *keys; } sci_row_t;      /* a form as HOME's search needs it (sci.c, the index: copies) */
 int sci_subjects(void);                     /* how many have forms */
-sci_subject_t const *sci_subject(int i);    /* the i'th of them */
+sci_subject_t const *sci_subject(int i);    /* the i'th of them: its name and its picture (its groups only inside sci.c) */
 bool sci_run(int i);                        /* its lists; true: HOME was pressed */
 int sci_count(void);                        /* every form, for HOME's search */
-sci_form_t const *sci_form(int i, sci_subject_t const **s);
+sci_row_t const *sci_form(int i, sci_subject_t const **s);
 bool sci_open(int i);                       /* form i of that list; true: HOME */
 #endif
