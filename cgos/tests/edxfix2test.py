@@ -97,6 +97,7 @@ def vangle(a, b): return search('vangle') + tok('(%s),(%s)' % (a, b)) + ['EXE']
 def model(y0, pct, y): return search('first year when') + ['DOWN', 'EXE', 'UP', 'EXE', 'DOWN', 'DOWN'] + tok(y0) + ['EXE'] + tok(pct) + ['EXE'] + ['DOWN'] * 4 + tok(y) + ['EXE', 'NEXTTAB']
 FIT = 'find its constants'
 def show(a, b): return search('show that') + tok(a) + ['EXE'] + tok(b) + ['EXE', 'NEXTTAB']
+def trig(e, to): return search('hence solve', 1) + tok(e) + ['EXE'] + tok('0') + ['EXE'] + tok(to) + ['EXE', 'NEXTTAB']
 Qs = [  # (question, keys, answers, lines of the Working, what must not be there); Oct21: 9MA0/01 October 2021, the rest by hand
     # the angle at B, and AC from AB and BC
     ('Oct21 Q6', form(VEC, 1, '-3', '-4', '-5', '1', '1', '4'), ['AC=-2i-3j-k', 'cos ABC= | (9)÷(10)', 'Angle ABC=25.8419°'], ['AC=AB+BC', 'cos B = (50+18-14)÷(2×30) = (9)÷(10)'], ['-(9)÷(10)']),
@@ -157,6 +158,10 @@ Qs = [  # (question, keys, answers, lines of the Working, what must not be there
     ('Oct21 Q12', form(FIT, 1, None, '0,3', '120,27', None, '90'), ['y=30', 'x=90+30√(10)'], ['x = 90+30√(10) = 184.868'], []),
     ('-x²+6x+2', form(FIT, 1, None, '0,2', '4,10', None, '3'), ['Greatest', 'y=11', 'x=3+√(11)'], [], ['Least']),
     ('x²-4x+3', form(FIT, 1, None, '0,3', '1,0', None, '2'), ['Least', 'y=-1', 'x=1', 'x=3'], [], ['Greatest']),
+    # "hence solve": the identity first
+    ('Oct21 Q10b', trig('frac{1-cos(4x)+sin(4x)}{1+cos(4x)+sin(4x)}=3sin(2x)', '180'), ['35.26438968°', '90°', '144.7356103°'], ['= tan(2x)', 'So tan(2x)=3sin(2x)', 'sin(2x)(1-3cos(2x))=0'], []),
+    ('hence, = 1', trig('frac{1-cos(2x)+sin(2x)}{1+cos(2x)+sin(2x)}=1', '360'), ['45°', '225°'], ['So tan(x)=1'], ['135°']),
+    ('hence, = -1 has no root (0/0 there)', trig('frac{1-cos(2x)+sin(2x)}{1+cos(2x)+sin(2x)}=-1', '360'), [], [], ['135°', '315°', 'So tan(x)=']),
 ]
 got = {}
 def go(q): got[q[0]] = every(q[1])

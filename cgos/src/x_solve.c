@@ -3637,7 +3637,7 @@ have_line:
         else if(xv > 0 && xv < 1000 && fabs(xv - round(xv)) > 0.004) {       /* V110MATHS1: "to the nearest minute" */
             long mn = lround(xv * 60);
             snprintf(t, sizeof t, "(if x is in hours: %ld h %ld min)", mn / 60, mn % 60); line(t, false);
-            if(m == 0) answer_text(t);
+            if(m == 0) { snprintf(t, sizeof t, "If hours: %ld h %ld min", mn / 60, mn % 60); answer_text(t); }
         }
     }
     if(board()->edx && (a[13][0] || a[14][0])) {        /* EDXFIX2: when two models are equal (9MA0/01 Oct21 Q8c) */

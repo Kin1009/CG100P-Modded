@@ -1852,6 +1852,37 @@ static cx root_map(cx a, int s, int T, bool *ok)
     for(int i = 0; i < c_n(a); i++) { cx t = root_map(c_arg(a, i), s, T, ok); r = c_type(a) == C_ADD ? c_add(r, t) : c_mul(r, t); }
     return r;
 }
+/* a side that is tan u that way (its lines are written): how many tan u the cancelled bracket is 0 at (bad[]), where the
+   side has no value; -1: it is not one */
+int cas_ratio_tan(cx a, cx *u, double *bad, int max)
+{
+    int e0 = cas_error, w0 = cas_work_n(), m, n = 0, S = spare_sym(a, a, -1), C = spare_sym(a, a, S);
+    cx q[2], P, l;
+    *u = 0;
+    if(S < 0 || C < 0) return -1;
+    frac_split(a, &q[0], &q[1]);
+    if(c_is(q[1], 1)) return -1;
+    for(int k = 0; k < 2; k++) for(int i = 0; i < 2; i++) if(!ratio_angle(q[i], u)) return -1;
+    if(!*u) return -1;
+    cx hf = cas_simplify(c_div(*u, c_int(2))), dbl = c_mul(c_int(2), hf);
+    if(cas_error || c_cmp(dbl, *u)) goto no;
+    int x_ = cas_main_symbol(a);
+    if(x_ >= 0 && c_free_of(subst_expr(subst_expr(q[1], c_fn(F_SIN, dbl), ONE), c_fn(F_COS, dbl), ONE), x_)) *u = hf;      /* (4x alone: tan 2x) */
+    if(!(P = ratio_poly(ratio_map(q[1], *u, c_sym(S), c_sym(C)), S, C, &m)) || cas_error) goto no;
+    l = cas_solve(P, S);
+    cas_work_trim(w0);
+    if(cas_error || !l || c_type(l) != C_LIST) goto no;
+    for(int i = 0; i < c_n(l); i++) {
+        double x = cas_eval(c_arg(l, i), NULL);
+        if(!isfinite(x)) continue;                          /* (not real) */
+        if(n == max) goto no;
+        bad[n++] = x;
+    }
+    if(showthat_ratio(a, c_fn(F_TAN, *u)) == 1) return n;
+no: cas_error = e0;
+    cas_work_trim(w0);
+    return -1;
+}
 static bool root_in(cx a, int s)
 {
     int64_t p, q;
