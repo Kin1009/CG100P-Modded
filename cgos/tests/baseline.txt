@@ -119,7 +119,7 @@ v101indextest 549 549
 v101tlbtest 42 42
 v101mergetest 453 453
 v101sheettest 407 410
-v101probsimtest 360 365
+v101probsimtest 361 366
 v101filestest 110 110
 v101insttest 40 40
 v101crashtest 54 54
@@ -154,7 +154,7 @@ v110audituitest 59 59
 v1g3dtest 465 465
 v110maths1test 118 118
 v101pythontest 1719 1719
-v110auditgraphtest 428 428
+v110auditgraphtest 434 434
 v110auditmathstest 61 61
 v200langtest 9797 9797
 v200timetest 90 90
@@ -162,7 +162,7 @@ v200boottest 137 137
 v200countrytest 1522 1522
 v110keystest 1484 1484
 v200snaptest 52 52
-v200animtest 161 161
+v200animtest 167 167
 v110fmpuretest 154 154
 v110fmstatstest 164 164
 v200paperstest 97 97

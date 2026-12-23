@@ -501,7 +501,7 @@ def emit(data, out):
           '    return true;', '}', '',
           'void psa_close(void)', '{', '    free(psa_buf);', '    psa_buf = NULL;', '    psa_rle = NULL;', '}']
     c = data['coin']
-    L.append('psa_put_t const psa_coin_fly[%d] = { %s };' % (len(c['fly']), ', '.join('{ %d, %d, %d, %d }' % f for f in c['fly'])))
+    L.append('psa_put_t const psa_coin_fly[%d] = { %s, { -1 } };' % (len(c['fly']) + 1, ', '.join('{ %d, %d, %d, %d }' % f for f in c['fly'])))
     L.append('psa_coin_t const psa_coin = { %d, %d, %d, %d, %d, { %s } };' % (c['face_ms'], c['end_ms'], c['heads'], c['tails'], c['x'],
              ', '.join('{ %s }' % ', '.join(str(v) for v in (c['ys'][n] + [0, 0, 0])[:3]) for n in (1, 2, 3))))
     dd = data['dice']
