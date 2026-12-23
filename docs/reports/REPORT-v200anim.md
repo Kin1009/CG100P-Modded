@@ -212,4 +212,6 @@ row's picture sideways instead of scrolling.
   with the tile, slides now as the others do.
 - When the lit row is where it was, the list scrolled: that is tried first.
 - The line under a list's title stays while the rows move under it.
-- Tests: four more checks, all failing before this; "every theme" in the suite was five themes, now it is all 29.
+- Between a row and a round button (Draw Graph) the selector's corners change shape on the way (`ca`, `cb`, `go`); the button's
+  outline and corners were dashes inside it, and it became round only at the end.
+- Tests: five more checks, all failing before this; "every theme" in the suite was five themes, now it is all 29.
