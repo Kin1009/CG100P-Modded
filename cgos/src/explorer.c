@@ -27,6 +27,7 @@
 #define DEPTH   3                       /* folders in folders (lib/files.c's limit) */
 #define NAME_IN 20                      /* letters typed for a name */
 #define CHUNK   32768
+#define NAME_W  216                     /* Casio's room for a name: 12 of its letters, "Formulae.txt" */
 #define BLUE    0x001f
 #define TMP     ".cgt"                  /* NAME.cgt: the new NAME until it is whole */
 
@@ -207,7 +208,7 @@ static void read_dir(void)
     for(int i = 0; i < n_ent && !small; i++) {
         char s[2 * FILE_NAME_MAX + 2];
         fx_shown(ent[i].name, s, sizeof s);
-        small = os_text_raw_width(OSF_MATH, s) > (ent[i].folder ? at_right(350) - 36 : 212);
+        small = os_text_raw_width(OSF_MATH, s) > (ent[i].folder ? at_right(350) - 36 : NAME_W);
     }
     mem_count_free();
 }
@@ -277,7 +278,7 @@ static void draw(void)
         bool lit = i == sel;
         mem_row(y, e->name, e->folder ? -1 : (int)e->size, e->folder, lit, n_ent > VIS);
         fx_shown(e->name, s, sizeof s);
-        int room = e->folder ? at_right(350) - 36 : 212;
+        int room = e->folder ? at_right(350) - 36 : NAME_W;
         put_cut(36, y + (small ? 3 : 0), small ? OSF_MENU : OSF_MATH, lit ? OS_WHITE : OS_BLACK, s, room);
     }
     mem_scrollbar(n_ent, top);

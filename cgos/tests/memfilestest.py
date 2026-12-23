@@ -312,8 +312,17 @@ def fuzz(seed):
     return seed, ok, same, got, ''.join(t)
 
 
+def as_casio():
+    """names as short as Casio's: the list is Casio's own (the + off), pixel for pixel; a lit row, a folder, an empty one"""
+    s = Store({'Formulae.txt': b'x' * 123, 'data.csv': b'1', 'Notes/B.TXT': b'2', 'Empty/': None})
+    for name, keys in (('root', ''), ('lit', 'DOWN DOWN DOWN'), ('folder', 'DOWN OK'), ('empty', 'OK'), ('back', 'DOWN OK BACK')):
+        a = s.run(keys).frame
+        case('as-casio/' + name, a == s.run(keys, SIM_VANILLA='1').frame)
+    s.end()
+
+
 def main():
-    todo = [(check, x, k) for x, k in explorer() + protected() + editor()] + [(drafts, (), {}), (cuts, (), {})]
+    todo = [(check, x, k) for x, k in explorer() + protected() + editor()] + [(drafts, (), {}), (cuts, (), {}), (as_casio, (), {})]
     if ONLY:
         todo = [t for t in todo if any(o in (t[1][0] if t[1] else t[0].__name__) for o in ONLY)]
     with ThreadPoolExecutor(6) as ex:
