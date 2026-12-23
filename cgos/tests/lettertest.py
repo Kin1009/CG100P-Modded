@@ -329,13 +329,13 @@ EXTRA = [
  ('Sign change of x^2-K', way('X_SIGN') + tok('x^{2}-k') + K('EXE 1 EXE 3 EXE NEXTTAB'), '', NO, r'no value'),
  ('2sin(x)=K', way('X_TRIG') + tok('2sin(x)=k') + K('EXE 0 EXE 3 6 0 EXE NEXTTAB'), '', NO, r'No Solution'),
  ('x=Kt^2 at a t', way('XS_PARAM') + fill(['k*t^{2}'] + FORMS['XS_PARAM'][1][0][1:]) + ['NEXTTAB'], '', NO, r'No point'),
- ('FMin with a letter', search('minimum') + tok('k+140cos(30x)-480sin(30x)') + K('RIGHT 0 RIGHT 1 2 EXE'), '', r'K=0 \(nothing stored\)', None),
- ('FMin with a stored letter', search('minimum') + tok('k+140cos(30x)-480sin(30x)') + K('RIGHT 0 RIGHT 1 2 EXE'), 'K=510', r'K=510 \(stored\)', None),
+ ('FMin with a letter', search('fmin') + tok('k+140cos(30x)-480sin(30x)') + K('RIGHT 0 RIGHT 1 2 EXE'), '', r'K=0 \(nothing stored\)', None),
+ ('FMin with a stored letter', search('fmin') + tok('k+140cos(30x)-480sin(30x)') + K('RIGHT 0 RIGHT 1 2 EXE'), 'K=510', r'K=510 \(stored\)', None),
  ('Unit Circle, the angle', search('unit circle') + K('3 AC ALPHA LPAR EXE'), '', WHY, None),
  ('Unit Circle, a stored angle', search('unit circle') + K('3 AC ALPHA LPAR EXE'), 'K=60', r'60°=', WHY),
  ('Sampling, On the list', K('HOME 4 TOOLS UP OK OK ALPHA LPAR EXE'), '', WHY, None),
  ('Sampling, a stored number', K('HOME 4 TOOLS UP OK OK ALPHA LPAR EXE 2 EXE'), 'K=60', r'N=60, n=2', WHY),
- ('FMin without one', search('minimum') + tok('140cos(30x)-480sin(30x)') + K('RIGHT 0 RIGHT 1 2 EXE'), '', r'500', r'stored\)'),
+ ('FMin without one', search('fmin') + tok('140cos(30x)-480sin(30x)') + K('RIGHT 0 RIGHT 1 2 EXE'), '', r'500', r'stored\)'),
 ]
 if not ONLY:
     for nm, keys, st, want, never in EXTRA:

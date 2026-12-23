@@ -1,0 +1,150 @@
+mapped
+centre radius	Circle: Centre, Radius, Points	circle()  Circle: Centre, Radius	circle3()  Circle Through 3 Points
+express integral	integrate()  Integral \xe6\xbb	Partial Fractions  Question
+evaluate the model	linmodel()  Linearise a Model	Exponential Model  Question
+contradiction	Show That  (Start, Target)
+maximum occurs	FMax(,,)  Function Maximum	maxX  X-Data Maximum	maxY  Y-Data Maximum	statpts()  Stationary Points	Stationary Points  Question
+area rhombus	Area  Equation	vtri()  Triangle From Vectors	Area Between  Solve a Question	Vectors: Points A, B, C  Question	Triangle: Sine, Cosine Rule
+rate	derates()  Form DE: Linked Rates	Connected Rates of Change	Conversion  Financial
+verify intersect	verify()  Verify Identity	Lines and Points  Equation	Simultaneous (Curves)  Equation
+first term common difference	Arithmetic Series  Formula Solver
+solve sin	Trig Solve  Equation	Trig Equation  Solve a Question
+minimum surface area	Largest or Smallest: Area, Volume
+coordinate axes	Lines and Points  Equation
+sequence of terms	Arithmetic Series  Formula Solver	Geometric Series  Formula Solver	Sequence Behaviour  Recursion	Recursion
+log	logcombine()  Combine Logs	log()	logab(,)	linmodel()  Linearise a Model	vpgram()  Parallelogram Corner
+lie interval	Sign Change  Equation	Root: Sign Change, Iteration
+expansion	Binomial  Expansions	Binomial Expansion  Question
+wheel
+function defined	inverse()  Inverse Function	F Result  Function Table Result	FMax(,,)  Function Maximum	FMin(,,)  Function Minimum	compose()  Composite gf(x)
+find range	fnrange()  Domain and Range	inverse()  Inverse Function	compose()  Composite gf(x)	pcart()  Parametric to Cartesian	Range  Graph Solve
+at least one stationary	leastn()  Least n (At Least One)	At least 1 = 1 - P(none); same type	statpts()  Stationary Points	Remainder Exponentiation	Atomic mass constant  Constants
+parallel vector	vpar()  Parallel Vectors: Find k	vmeet()  Lines Meet?	Lines and Points  Equation	vangle()  Angle Between Vectors	vtri()  Triangle From Vectors
+limit volume	limit()  Limit	Molar volume of ideal gas	Lower  Confidence Int Lower Limit	Upper  Confidence Int Upper Limit	firstp()  First Principles
+angle radians	Angle  Calculate Settings	Arc and Sector  Solve a Question
+points satisfy	Lines and Points  Equation	Fixed-Point Iteration  Equation	statpts()  Stationary Points	vplane()  Plane Through 3 Points	circle3()  Circle Through 3 Points
+solutions
+equation of tangent	Tangent to y=f(x)	Tangent: parametric curve	Tangent and Normal  Question	Circle: Centre, Radius, Points
+composite	compose()  Composite gf(x)	Composite gf(x)  Function tab
+three terms geometric	Geometric Series  Formula Solver
+linear relationship	linmodel()  Linearise a Model	simult()  Simultaneous Equations	Simultaneous  Equation	Regression  Statistics
+use model	linmodel()  Linearise a Model	Integration by Substitution	Exponential Model  Question
+prove odd	Show That  (Start, Target)	nproof()  Proof: Odd, Even	verify()  Verify Identity
+suitable interval	Trig Solve  Equation	Sign Change  Equation	fnrange()  Domain and Range	Trig Equation  Solve a Question	Root: Sign Change, Iteration
+roots of equation	solve()  Solve Exact	pcart()  Parametric to Cartesian	SolveN()  Solve Equation (SolveN)	Tangent to y=f(x)	Equation
+passes through	vplane()  Plane Through 3 Points	circle3()  Circle Through 3 Points
+dy dx	diff()  dy/dx: Differentiate	dsolve()  Solve dy/dx = ...	implicit()  Implicit dy/dx	paramdiff()  Parametric dy/dx	gradpt()  Point With Gradient k
+maximum sum	Mean, SD from sums	sumseries()  Series Sum	Arithmetic Series  Formula Solver	Geometric Series  Formula Solver	FMax(,,)  Function Maximum
+inversely proportional	inverse()  Inverse Function	minv()  Inverse (Letters)	deprop()  Form DE: Proportional	Inverse Binomial Cumulative Dist	Inverse \xe6V\xe5\xc2 Cumulative Dist
+range of values	fnrange()  Domain and Range	inverse()  Inverse Function	compose()  Composite gf(x)	pcart()  Parametric to Cartesian	Range  Graph Solve
+integration	integrate()  Integral \xe6\xbb	By Parts  Integration	By Substitution  Integration	\xe6\xbb(,,)  Integration (\xe6\xbb)	parea()  Parametric Area
+factor constant	factor()  Factorize	factorthm()  Factor Theorem	Magnetic constant  Constants	Electric constant  Constants
+decreasing	Stationary Points  Question	Sequence Behaviour  Recursion	Connected Rates of Change
+intersects distinct	Lines and Points  Equation
+functions defined	inverse()  Inverse Function	F Result  Function Table Result	FMax(,,)  Function Maximum	FMin(,,)  Function Minimum	compose()  Composite gf(x)
+infinity geometric	Geometric Series  Formula Solver
+maximum number	FMax(,,)  Function Maximum	maxX  X-Data Maximum	maxY  Y-Data Maximum	Ran#  Random Number (0 to 1)	Random Number (Binomial)
+positive	Vectors: Points A, B, C  Question
+month repay	Compound Interest  Financial	Amortization  Financial
+approximate value	Small Angles  Expansions	Binomial Expansion  Question	Root: Sign Change, Iteration	Percentage Error  Solve a Question
+prove that	Show That  (Start, Target)	verify()  Verify Identity
+limitation	Exponential Model  Question	limit()  Limit	Lower  Confidence Int Lower Limit	Upper  Confidence Int Upper Limit	firstp()  First Principles
+greatest height	fnrange()  Domain and Range	R sin(x+\xe6@), Max and Min  Question	Largest or Smallest: Area, Volume	Projectiles  Solve a Question
+straight line graph	Lines and Points  Equation	linmodel()  Linearise a Model	Graph&Table	Conic Graphs	3D Graph
+estimate population	Mean, SD from sums	Population (census: all of it)	Trapezium Rule  Equation	\x7f\xc7  Estimated Sample Proportion	\x7f\xc71  Estim Sample 1 Proportion
+random variable	dtable()  Discrete Table E, Var	cpdf()  Continuous pdf E, Var	Discrete  Distribution
+mean standard deviation	Mean, SD, quartiles  1-Variable	Mean, SD from sums	Normal Distribution  Question	Normal: Find x, P, \xe6K or \xe6Q	Normal: Find \xe6K and \xe6Q
+accepted
+statistics calculate	Calculate	Statistics	Days Calculation  Financial	Bond Calculation  Financial
+hypothesis	Hypothesis Test	binomtest()  Binomial Test	Binomial Hypothesis Test	Normal Hypothesis Test  Question	Correlation Hypothesis Test
+level of significance	Hypothesis Test	Binomial Hypothesis Test	Normal Hypothesis Test  Question
+complete venn	\xe6\xc4 \xe6\xc3 ' |  Venn symbols	compsq()  Complete Square	circle()  Circle: Centre, Radius	Conditional Probability  Question
+scatter diagram	Correlation r (pmcc)	Statistics	Free Body  Formula Solver
+associated probabilities	\xe6\xc4 \xe6\xc3 ' |  Venn symbols
+condition needed	Conditional: P(A given B)	Conditional Probability  Question
+cleaned
+claim mean	Normal Hypothesis Test  Question
+spinner distribution	Normal  Distribution	Binomial  Distribution	Distribution	Discrete  Distribution	\xe6V\xe5\xc2 Cumulative Distribution
+use integration	Integration by Substitution
+number of days	Days Calculation  Financial	Ran#  Random Number (0 to 1)	Random Number (Binomial)	Random Number (Normal)	Histogram: number from a to b
+interpret gradient	Lines and Points  Equation	gradpt()  Point With Gradient k	diff()  dy/dx: Differentiate	paramdiff()  Parametric dy/dx	linmodel()  Linearise a Model
+incorrect variable	Mean, SD, quartiles  1-Variable	1-Variable: frequencies in List 2	dtable()  Discrete Table E, Var	cpdf()  Continuous pdf E, Var	Discrete  Distribution
+height distributed	Normal  Distribution	Binomial  Distribution	Distribution	\xe6V\xe5\xc2 Cumulative Distribution	F Cumulative Distribution
+random variable normal	Random Number (Normal)	dtable()  Discrete Table E, Var	cpdf()  Continuous pdf E, Var	Normal  Distribution	Probability from counts (table)
+particle velocity	Constant Acceleration  Question	Variable Acceleration  Question
+particle position	Vectors: Points A, B, C  Question	Constant Acceleration  Question	Variable Acceleration  Question	Connected Particles: Pulley
+down plane	3D Plane  3D Graph	vplane()  Plane Through 3 Points	Forces on a Slope  Solve a Question
+uniform rod	Moments  Solve a Question
+rod ground	CellProd()	Prod()  List Product	CrossP(,)  Cross Product	DotP(,)  Dot Product	\xe5Qxy  xy-Data Products Sum
+gravity	Standard gravity  Constants
+constant acceleration	Constant Acceleration  Question
+perpendicular	Lines and Points  Equation	Geometry
+height ball	Projectiles  Solve a Question
+resultant rod	CellProd()	Prod()  List Product	CrossP(,)  Cross Product	DotP(,)  Dot Product	\xe5Qxy  xy-Data Products Sum
+race
+direction	Forces as Vectors: F=ma  Question
+peg	Connected Particles: Pulley
+carbon dating	Carbon (C, 6)  Periodic Table	Days Calculation  Financial
+reflection	transf()  Name a Transformation	Geometry
+equation of circle	Circle: Centre, Radius, Points	circle3()  Circle Through 3 Points	Circle, Inequality  Function tab	Tangent to y=f(x)
+oscillates	Sequence Behaviour  Recursion
+light inextensible string	Speed of light  Constants	Connected Particles: Pulley
+quota sample	Sampling methods
+box plot	Box plot: min, Q1, Med, Q3, max
+discriminant	Polynomial  Equation
+gradient of curve	implicit()  Implicit dy/dx	Tangent to y=f(x)	Tangent: parametric curve	Stationary Points  Question	Tangent and Normal  Question
+area between curves	Tangent to y=f(x)	Tangent: parametric curve	Area Between  Solve a Question
+converges to root	Fixed-Point Iteration  Equation
+area segment	Arc and Sector  Solve a Question
+harmonic form	rform()  Harmonic Form: Rcos, Rsin	R sin(x+\xe6@), Max and Min  Question	R Form  Calculate TOOLS
+first term ratio	Geometric Series  Formula Solver
+counter example	cexample()  Counter-Example
+suvat	Constant Acceleration  Question
+stationary train	statpts()  Stationary Points	vtri()  Triangle From Vectors	trisin()  Half ab sin C	Stationary Points  Question	Triangle: Sine, Cosine Rule
+displacement	Constant Acceleration  Question	Variable Acceleration  Question
+about to slip
+about to tilt
+resultant of forces	Forces as Vectors: F=ma  Question	Free Body  Formula Solver
+cliff
+reject
+without replacement	2+ picks without replacement
+continuity correction	Correlation r (pmcc)	r  Correlation Coefficient	Correlation Hypothesis Test	Statistics
+heathrow
+extrapolation
+take logs	log()	logcombine()  Combine Logs	linmodel()  Linearise a Model	Exponential Model  Question
+separate variables	Differential Equation  Question	Differential Equation  Equation
+binomial series	Binomial  Expansions	Binomial  Distribution	seriesx()  Series: Known Results	Binomial Cumulative Dist	Binomial Probability
+solve inequality	solve()  Solve Exact	Solve(,)	SolveN()  Solve Equation (SolveN)	Solver  Equation	Formula Solver  Equation TOOLS
+parachutist
+up the plane	Upper  Confidence Int Upper Limit	3D Plane  3D Graph	tUp  t Cumulative Dist Upper	zUp  Normal Cumulative Dist Upper	vplane()  Plane Through 3 Points
+ladder against wall
+kicked
+caravan
+bias
+probability success	rth()  r-th Success on Trial n	Probability from counts (table)	\xe6\xc4 \xe6\xc3 ' |  Venn symbols	1 = P(A) + P(A')	Binomial Probability
+suspects
+circles overlap	Circle: Centre, Radius, Points	circle()  Circle: Centre, Radius	circle3()  Circle Through 3 Points	Circle, Inequality  Function tab	Arc and Sector  Solve a Question
+cloud cover
+radioactive decay	deprop()  Form DE: Proportional	Exponential Model  Question	Compound Interest  Financial
+rate of cooling	derates()  Form DE: Linked Rates	Connected Rates of Change	Python	Conversion  Financial
+open top box	Box plot: min, Q1, Med, Q3, max	Open a CSV  My files	Binomial  Distribution	Largest or Smallest: Area, Volume
+line touches circle	Circle: Centre, Radius, Points	Lines and Points  Equation	circle()  Circle: Centre, Radius	circle3()  Circle Through 3 Points	3D Line  3D Graph
+show root lies	Sign Change  Equation	Root: Sign Change, Iteration
+point where gradient zero	Lines and Points  Equation	gradpt()  Point With Gradient k	Fixed-Point Iteration  Equation	statpts()  Stationary Points	vplane()  Plane Through 3 Points
+prize money
+multiple of	expand()  Expand	vpar()  Parallel Vectors: Find k	nproof()  Proof: Odd, Even	LCM(,)  LCM
+exact values	solve()  Solve Exact	trigexact()  Exact sin, cos, tan	meanval()  Mean Value of f	rmsval()  RMS Value of f
+ratio of lengths	rationalise()  Rationalise	Geometric Series  Formula Solver	Planck length  Constants	vmag()  Magnitude, Unit Vector	vratio()  Divide AB in m:n
+strong
+rhombus
+normal	Normal  Distribution	Norm()  Vector Norm	Normal: Find x, P, \xe6K or \xe6Q	Normal: Find \xe6K and \xe6Q	=, \x11: Normal TOOLS
+month
+explain
+model	linmodel()  Linearise a Model	Exponential Model  Question
+solve	solve()  Solve Exact	Solve(,)	SolveN()  Solve Equation (SolveN)	Solver  Equation	Formula Solver  Equation TOOLS
+range	fnrange()  Domain and Range	inverse()  Inverse Function	compose()  Composite gf(x)	pcart()  Parametric to Cartesian	Range  Graph Solve
+parallel	Lines and Points  Equation
+speed	Speed of light  Constants	Power Mode  Power Properties	Constant Acceleration  Question
+maximum	FMax(,,)  Function Maximum	maxX  X-Data Maximum	maxY  Y-Data Maximum	statpts()  Stationary Points	Stationary Points  Question
+test	Hypothesis Test	Binomial Test  Statistics	1-Sample Z Test  Statistics	binomtest()  Binomial Test	Binomial Hypothesis Test
+assumption	Binomial  Distribution
