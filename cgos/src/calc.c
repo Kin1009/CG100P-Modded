@@ -26,6 +26,7 @@
 #include "osfont.h"
 #include "math2d.h"
 #include "catalog.h"
+#include "conic.h"
 #include "homesearch.h"     /* V110SEARCH: home_open_app */
 #include "err_assets.h"
 #include "eval.h"
@@ -920,6 +921,41 @@ void field_line(expr_t const *e, cursor_t const *c, int x0, int x1, int L, int y
     mk_lo = 23; mk_hi = -1;
 }
 
+/* V110KEYS (measured): a line that is no maths line (Distribution's fields, a list's, a sheet's or a
+   matrix's entry): whole items from the first one shown, no ◀ ▶; the cursor stays left of the last
+   column, and moving or deleting left keeps one item in view before it */
+void field_flat(expr_t const *e, cursor_t const *c, int x0, int x1, int L)
+{
+    static expr_t const *last;
+    static int first;
+    if(c && c->e != e) { field_line(e, c, x0, x1, L, -1000, 1000); return; }     /* inside a template */
+    if(e != last) { last = e; first = 0; }
+    int hs, w, up, down, ox0, ox1, oy0, oy1;
+    if(first > e->n) first = 0;
+    int pos = c ? c->pos : first;               /* no cursor (behind an error): as it was last shown */
+    if(c && first >= pos) first = pos > 0 ? pos - 1 : 0;
+    expr_t part = *e;
+    part.n = pos;
+    m2_measure(&part, &w, &up, &down);
+    for(;; first++) {
+        part.n = first;
+        if(first) m2_measure(&part, &hs, &up, &down);
+        else hs = 0;                            /* (an empty line measures as its box) */
+        if(first >= pos || w - hs <= x1 - x0 - 17) break;
+    }
+    m2_clip_get(&oy0, &oy1, &ox0, &ox1);
+    m2_clip_x(x0, x1);
+    m2_whole_chars = true;
+    m2_no_box = true;
+    cursor_t const none = { NULL, 0 };          /* (the brackets keep their colours) */
+    m2_value_line = e == conic_value_of;
+    m2_draw(e, x0 - hs, L, c ? c : &none);
+    m2_value_line = false;
+    m2_no_box = false;
+    m2_whole_chars = false;
+    m2_clip_x(ox0, ox1);
+}
+
 static void draw_screen(void)
 {
     os_clear();
@@ -1578,12 +1614,11 @@ static void do_action(action_t const *a)
     if(a->kind == A_PASTE) { clip_paste(&cur); return; }
     /* NB1 (measured, OS 02.20): MINUS first in a ×10 exponent is its sign (2 EXP10 MINUS 3 is 2×10⁻³;
        CG100+ dropped it and answered 2000) */
-    static action_t const exp_sign = { K_MINUS, A_TEXT, "\x87" };
-    if(in_exp10() && cur.pos == 0 && a->kind == A_TEXT && !strcmp(a->text, "-")) a = &exp_sign;
-    if(in_exp10() && !(a->kind == A_TEXT && ((a->text[0] >= '0' && a->text[0] <= '9' && !a->text[1])
+    bool exp_sign = in_exp10() && cur.pos == 0 && a->kind == A_TEXT && !strcmp(a->text, "-");       /* (V110KEYS, measured: drawn as the minus of 2^-3) */
+    if(in_exp10() && !exp_sign && !(a->kind == A_TEXT && ((a->text[0] >= '0' && a->text[0] <= '9' && !a->text[1])
                                              || (unsigned char)a->text[0] == 0x87)))
         return;
-    auto_ans(a);
+    if(!exp_sign) auto_ans(a);
     if((a->kind == A_POW2 || a->kind == IT_POW) && cur.pos > 0 && cur.e->it[cur.pos - 1].kind == IT_POW) {
         /* A power straight after a power. Casio's OS ignores the key (3 x² x²
            stays 3²). CG100+ raises the whole power, written with the brackets
@@ -1727,7 +1762,7 @@ static bool exp10_too_long(expr_t const *e)
         if(i >= 1 && it->kind == IT_POW && e->it[i - 1].kind == IT_CHAR && e->it[i - 1].code == 0xE6F5) {
             int digits = 0;
             for(int k = 0; k < it->a->n; k++)
-                if(it->a->it[k].code != 0x87) digits++;
+                if(it->a->it[k].code != 0x87 && it->a->it[k].code != '-') digits++;
             if(digits > 2) return true;
         }
         /* NB1: inside fractions, roots and the other templates too */
@@ -1752,7 +1787,7 @@ static bool exp10_fault(expr_t *e, cursor_t *c)
             if(!mant) { c->e = e; c->pos = i - 2; return true; }
             int digits = 0;
             for(int k = 0; k < it->a->n; k++)
-                if(it->a->it[k].code != 0x87 && ++digits == 2 && k + 1 < it->a->n) { c->e = it->a; c->pos = k + 1; return true; }
+                if(it->a->it[k].code != 0x87 && it->a->it[k].code != '-' && ++digits == 2 && k + 1 < it->a->n) { c->e = it->a; c->pos = k + 1; return true; }
         }
         if((it->a && exp10_fault(it->a, c)) || (it->b && exp10_fault(it->b, c))
            || (it->c && exp10_fault(it->c, c)) || (it->d && exp10_fault(it->d, c))) return true;
@@ -3162,6 +3197,14 @@ os_next_t calc_run(void)
    status-bar indicator state is shared (keypad_mod). */
 bool keypad_flat;
 bool keypad_line;               /* V110AUDITGRAPH (measured): a number's box on the OS is all one line: 1⌟2, √(2, e^(1, 2×10 3 too (+ off) */
+bool keypad_num;                /* V110KEYS (measured): the number boxes of Distribution, Conic and Financial leave out what no number has (+ off) */
+bool keypad_num_out(int k)
+{
+    if(!keypad_num || os_extras) return false;
+    if(mod == MOD_SHIFT || mod == MOD_ALOCK_SHIFT) return k == K_XTT || k == K_POW || k == K_COMMA || k == K_LPAR || k == K_4 || k == K_5 || k == K_PLUS;
+    if(mod == MOD_ALPHA || mod == MOD_ALOCK) return k == K_DOT || k == K_EXP10;
+    return k == K_COMMA;
+}
 bool keypad_type(cursor_t *c, int k)
 {
     if(k >= 0 && (k & K_CLIPKEY)) { clip_key(c, k & ~K_CLIPKEY, NULL); return true; }     /* KEYS1 */
@@ -3184,6 +3227,10 @@ bool keypad_type(cursor_t *c, int k)
         settings_angle_toggle();
         return true;
     }
+    if(keypad_num_out(k) || (!os_extras && k == K_XTT && (m == MOD_SHIFT || m == MOD_ALOCK_SHIFT))) {     /* V110KEYS (measured): → is Calculate's alone */
+        mod = m == MOD_ALOCK || m == MOD_ALOCK_SHIFT ? MOD_ALOCK : MOD_NONE;
+        return true;
+    }
     if(keypad_flat && m == MOD_NONE && (k == K_SQUARE || k == K_POW || k == K_FRAC || k == K_SQRT || k == K_EXP)) {
         /* V101SHEET2: a linear line (the Spreadsheet's Sequence form): x² is the ² character, ^ the caret (measured);
            V110AUDITMATHS: its cells too, and the fraction mark, √( and e^( */
@@ -3201,7 +3248,8 @@ bool keypad_type(cursor_t *c, int k)
         else m2_insert_string(c, "\xb8");
         return true;
     }
-    if(keypad_line && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_FRAC || k == K_SQRT || k == K_EXP || k == K_EXP10)) {
+    if((keypad_line && (m == MOD_NONE || m == MOD_ALOCK) && (k == K_FRAC || k == K_SQRT || k == K_EXP || k == K_EXP10))
+        || (keypad_flat && m == MOD_NONE && k == K_EXP10)) {      /* (V110KEYS, measured: x10 is a character on every flat line) */
         mod = m == MOD_ALOCK ? MOD_ALOCK : MOD_NONE;
         m2_insert_string(c, k == K_FRAC ? "\xbb" : k == K_SQRT ? "\x86(" : k == K_EXP ? "e^(" : "\x0f");
         return true;
@@ -3233,6 +3281,7 @@ bool keypad_type(cursor_t *c, int k)
 bool flat_type(cursor_t *c, int k, void (*behind)(void))
 {
     bool was = keypad_flat;
+    if(m2_empty(c->e)) conic_value_of = NULL;
     keypad_flat = true;
     bool used = behind ? field_type(c, k, behind) : keypad_type(c, k);
     keypad_flat = was;

@@ -24,6 +24,7 @@
 #include "equation.h"
 #include "theme.h"
 #include "catalog.h"
+#include "conic.h"
 #include "vars.h"
 #include "eqapp.h"
 #include "x_eqx.h"
@@ -191,7 +192,7 @@ static void cell_text(double v, int len, char *out, int size)
     double m = v / pow(10, e);
     if(fabs(m) >= 9.9999999995) { e++; m /= 10; }
     char ex[12];
-    snprintf(ex, sizeof ex, "E%s%d", e < 0 ? "-" : "+", e < 0 ? -e : e);
+    snprintf(ex, sizeof ex, "\x0f%s%d", e < 0 ? "\x87" : os_extras ? "+" : "", e < 0 ? -e : e);
     int room = len - (int)strlen(ex);
     ev_num_text(m, 10, NEG[0], t, sizeof t);
     if(room < 1) room = 1;
@@ -457,6 +458,7 @@ static void bracket(int x, int y0, int y1, int dir, bool top, bool end)
 /* A coefficient at the bottom. The OS writes 1⌟3 and a root as a decimal; CG100+ the fraction and the root themselves */
 static void show_cell(value_t v, expr_t *e)
 {
+    if(!os_extras) { conic_cell_show(v, false, e); return; }
     bool frac = v.exact && v.n == 1 && v.t[0].s == 1 && !v.t[0].pi;
     show_real(v, !root_pi || (!os_extras && v.n && !frac), e);
     if(os_extras || plain(e)) return;
@@ -519,7 +521,7 @@ static void draw_editor_with(expr_t const *typed, cursor_t const *cur)
         eq_bar(0, at_bottom(189) - down - up - 1, FR_W - 1, at_bottom(192), OS_WHITE);
         /* (V110AUDITMATHS: with its cursor, as on the OS: it blinks, and the first look caught it off) */
         m2_no_box = true;               /* V110KEYS (measured): empty, the cursor alone */
-        field_line(typed, cur, 0, at_right(377), at_bottom(189) - down, at_bottom(189) - down - up - 1, at_bottom(192));   /* PERF2: scrolls sideways */
+        field_flat(typed, cur, 0, at_right(377), at_bottom(189) - down);
         m2_no_box = false;
     }
     else {
@@ -554,6 +556,7 @@ static int evaluate(expr_t const *e, value_t *out)
     m2_free(res);
     if(rc == EV_OK) {
         *out = ev_ans;
+        out->dec = sh_decimal(e);
         if(out->im) rc = EV_NONREAL;
     }
     ev_ans = keep;
@@ -593,9 +596,13 @@ static void edit_cell(int first)
         field_type(&c, first, draw_editor);
         if(m2_empty(e)) { m2_free(e); return; }
     }
-    else if(first >= 0) cell_type(&c, first, NULL);
+    else if(first >= 0) {
+        cell_type(&c, first, NULL);
+        if(!os_extras && m2_empty(e)) { m2_free(e); return; }       /* V110KEYS (measured): a key that types nothing starts nothing */
+    }
     else {                                  /* (V110AUDITMATHS, measured: 0 too, the cursor before the value) */
-        show_cell(*v, e);
+        if(!os_extras) conic_cell_show(*v, true, e);
+        else show_cell(*v, e);
         c.pos = 0;
         sh_ascii(e, before, sizeof before);
     }
@@ -604,7 +611,12 @@ static void edit_cell(int first)
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK || ((k == K_UP || k == K_DOWN) && !cell_type(&c, k, NULL))) {
-            if(m2_empty(e)) break;
+            if(m2_empty(e)) {           /* V110KEYS (measured): EXE leaves the cell as it is and goes on; UP and DOWN stay */
+                if(os_extras) break;
+                if(k == K_UP || k == K_DOWN) continue;
+                editor_next();
+                break;
+            }
             char now[200];
             sh_ascii(e, now, sizeof now);
             if(!before[0] || strcmp(now, before)) {

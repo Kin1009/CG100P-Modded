@@ -99,7 +99,7 @@ static bool norm(int64_t pp, int64_t qq, int64_t *p_, int64_t *q_)
 
 static value_t inexact(double d)
 {
-    value_t v;
+    value_t v; v.dec = 0;
     memset(&v, 0, sizeof v);
     v.d = d;
     return v;
@@ -442,7 +442,7 @@ static value_t atrig(int fn, value_t x)
     if(fn < 2 && (x.d < -1 || x.d > 1)) { err = EV_NONREAL, ev_reason = "sin\xe5\xca/cos\xe5\xca need a value from -1 to 1"; return inexact(0); }
     double r = fn == 0 ? asin(x.d) : fn == 1 ? acos(x.d) : atan(x.d);
     double k = r / M_PI * 12;
-    value_t out;
+    value_t out; out.dec = 0;
     if(x.exact && fabs(k - round(k)) < 1e-9) {
         int64_t kk = llround(k);
         if(ev_angle == ANGLE_RAD) { out = v_mul(rational(kk, 12), pi_value()); }
@@ -1890,7 +1890,7 @@ bool ev_value(char const *ascii, double *out)
     ec_line_t const *l = ec_find(ascii);      /* OPT1: read once (above) */
     if(!ev_busy) mat_begin();
     ev_busy++;
-    value_t v;
+    value_t v; v.dec = 0;
     char const *sr = ev_reason;
     if(!l || !ec_run(l, &v)) {
         if(l) { ovf = false; err = EV_OK; saw_decimal = saw_exact = false; ev_reason = sr; }   /* an error: the reading's own */

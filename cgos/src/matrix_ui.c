@@ -18,6 +18,8 @@
 #include "err_assets.h"
 #include "x_eqx.h"
 #include "csvio.h"
+#include "catalog.h"
+#include "conic.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -160,7 +162,7 @@ static void window_draw(win_t *w)
         }
     }
     /* the line under the entries: what is being typed, or the lit entry in full */
-    if(w->entry) { m2_no_box = true; m2_draw(w->entry, 0, ENTRY_Y, &w->cur); m2_no_box = false; }
+    if(w->entry) field_flat(w->entry, &w->cur, 0, at_right(377), ENTRY_Y);
     else if(rows && w->sym) {
         os_text(FR_X, FR_Y + ENTRY_Y + 3, OSF_MENU, 0x001f, "With Letters");
         expr_t const *ce = w->sym[w->r * cols + w->c];
@@ -173,7 +175,8 @@ static void window_draw(win_t *w)
     else if(rows) {
         expr_t *e = m2_new(NULL, 0, false);
         value_t v = entry_at(w, w->r, w->c);
-        ev_show(v, v.exact ? 1 : 2, e);
+        if(!os_extras) conic_cell_show(v, false, e);
+        else ev_show(v, v.exact ? 1 : 2, e);
         int ew, up, down;
         m2_measure(e, &ew, &up, &down);
         /* a stacked fraction stands higher */
@@ -211,12 +214,12 @@ static bool confirm(char const *title, void (*behind)(void))
 static int typed_value(expr_t const *e, value_t *out)
 {
     char ascii[200];
-    m2_to_ascii(e, ascii, sizeof ascii);
+    sh_ascii(e, ascii, sizeof ascii);
     value_t keep = ev_ans, other;
     expr_t *res = m2_new(NULL, 0, false);
     int rc = ev_line(ascii, res);
     if(!rc && mat_take_result(&other)) { mat_drop(&other); rc = EV_SYNTAX; }
-    if(!rc) *out = ev_ans;
+    if(!rc) { *out = ev_ans; out->dec = sh_decimal(e); }
     ev_ans = keep;
     m2_free(res);
     return rc;
@@ -386,7 +389,8 @@ static bool form_value(char const *label, expr_t *e, int first)
         if(k == K_EXE || k == K_OK) { key_wait_release(); return true; }
         if(k == K_BACK) { key_wait_release(); return false; }
         if(k == K_AC) { m2_clear(e); c = (cursor_t){ e, 0 }; continue; }
-        if(value_digits && !(k == K_LEFT || k == K_RIGHT || k == K_DEL || (e->n < size_digits && digit_key(k)))) continue;
+        if(value_digits && !(k == K_LEFT || k == K_RIGHT || k == K_DEL || k == K_SHIFT || k == K_ALPHA || (e->n < size_digits && digit_key(k)))) continue;
+        if(value_digits && !os_extras && keypad_mod() && digit_key(k)) { keypad_mod_clear(); continue; }     /* V110KEYS (measured) */
         keypad_type(&c, k);
     }
 }
@@ -433,7 +437,7 @@ static bool form(char const *title, char const *const *labels, int n, value_t *v
             int row = from_confirm ? pick : f.sel;
             bool size = whole >> row & 1, old = from_confirm || k == K_EXE || k == K_OK || k == K_RIGHT;
             if(old) ev_show(v[row], 1, e);
-            else if(size && !digit) { m2_free(e); keypad_mod_clear(); continue; }
+            else if(size && (!digit || (!os_extras && keypad_mod()))) { m2_free(e); keypad_mod_clear(); continue; }
             value_digits = size;
             bool typed = form_value(labels[row], e, old ? -1 : k);
             value_digits = false;
@@ -646,7 +650,8 @@ static void start_entry(win_t *w, bool with_value)
     w->cur = (cursor_t){ w->entry, 0 };
     if(with_value) {
         value_t v = entry_at(w, w->r, w->c);
-        ev_show(v, v.exact ? 1 : 2, w->entry);
+        if(!os_extras) conic_cell_show(v, true, w->entry);
+        else ev_show(v, v.exact ? 1 : 2, w->entry);
     }                                   /* V110KEYS: the cursor before the value */
 }
 
@@ -660,13 +665,14 @@ static void end_entry(win_t *w)
 static bool type(win_t *w, int k)
 {
     if(k == K_FRAC && keypad_mod() == 0) { m2_insert_char(&w->cur, CH_FRAC_LINE); return true; }
-    return keypad_type(&w->cur, k);
+    return os_extras ? keypad_type(&w->cur, k) : flat_type(&w->cur, k, NULL);      /* V110KEYS (measured): √(, 2^3 as characters too */
 }
 
 /* EXE on a typed entry: stores it and moves along the row, then down */
 static void commit(win_t *w)
 {
     value_t v;
+    if(!os_extras && m2_empty(w->entry)) { end_entry(w); return; }       /* V110KEYS (measured): it stays on the cell */
     if(!m2_empty(w->entry)) {
         int rc = typed_value(w->entry, &v);
         if(!rc && v.im) rc = EV_NONREAL;
@@ -857,7 +863,7 @@ static bool window_run(int slot, value_t const *ans)
         else if(slot < 0) continue;
         else if(k == K_TOOLS) { if(tools(&w)) { home = true; break; } }
         else if(k == K_UNDO || k == K_REDO) undo_grid(&mat_undo, k);        /* V110DAILY */
-        else if(k != K_AC && k != K_DEL && k != K_FORMAT && k != K_SETTINGS
+        else if(k != K_AC && k != K_DEL && (k != K_FORMAT || (!os_extras && keypad_mod() == 2)) && k != K_SETTINGS
                 && k != K_VARIABLE && k != K_CATALOG) {
             start_entry(&w, false);
             if(!type(&w, k) || m2_empty(w.entry)) end_entry(&w);

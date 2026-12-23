@@ -23,6 +23,7 @@
 #include "osfont.h"
 #include "math2d.h"
 #include "catalog.h"
+#include "conic.h"
 #include "eval.h"
 #include "statmath.h"
 #include "vars.h"
@@ -477,14 +478,24 @@ static void draw_list_at(expr_t const *e, cursor_t const *c)
     }
     bool nb = m2_no_box;
     m2_no_box = true;               /* V110KEYS (measured): an empty entry is the cursor alone */
-    if(e && c) field_line(e, c, 0, at_right(377), at_bottom(168), -1000, 1000);     /* PERF2: scrolls sideways */
+    if(e && c) field_flat(e, c, 0, at_right(377), at_bottom(168));
     else if(e) m2_draw(e, 0, at_bottom(168), c);
     m2_no_box = nb;
     if(e) ;
     else if(lrow >= 1 && lrow <= vars_list_len(lcol)) {
         char t[48];
         double v = vars_list_get(lcol, lrow - 1);
-        if(set_display != SD_NORM1 || set_v[SI_ENG]) {      /* V110KEYS (measured): as Settings > Display writes it */
+        if(!os_extras && set_display == SD_NORM1 && !set_v[SI_ENG] && conic_value_sci(v)) {      /* V110KEYS (measured) */
+            expr_t *x = m2_new(NULL, 0, false);
+            int w, up, down;
+            value_t s = { 0 };
+            s.d = v;
+            ev_show(s, 2, x);
+            m2_measure(x, &w, &up, &down);
+            m2_draw(x, at_right(OS_W - 6) - w, at_bottom(168), NULL);
+            m2_free(x);
+        }
+        else if(set_display != SD_NORM1 || set_v[SI_ENG]) {      /* V110KEYS (measured): as Settings > Display writes it */
             expr_t *x = m2_new(NULL, 0, false);
             cursor_t xc = { x, 0 };
             int w, up, down;
@@ -587,7 +598,8 @@ static void enter_cell(int first)
     else if(first == -1) {
         char t[32];
         fit_text(vars_list_get(lcol, lrow - 1), 20, t, sizeof t);
-        m2_insert_string(&c, t);
+        if(os_extras) m2_insert_string(&c, t);
+        else conic_value_edit(e, vars_list_get(lcol, lrow - 1));
         c.pos = 0;                              /* V110KEYS (measured): the cursor before it */
     }
     edit_e = e;
@@ -597,7 +609,10 @@ static void enter_cell(int first)
         dupdate();
         int k = key_wait();
         if(k == K_EXE || k == K_OK) {
-            if(m2_empty(e)) break;
+            if(m2_empty(e)) {
+                if(!os_extras && lrow > 0 && lrow <= vars_list_len(lcol)) lrow++;      /* V110KEYS (measured): past a value left as it is */
+                break;
+            }
             char ascii[160];
             double v;
             sh_ascii(e, ascii, sizeof ascii);
@@ -616,7 +631,8 @@ static void enter_cell(int first)
             break;
         }
         if(k == K_HOME) go_home = true;
-        if(k == K_BACK || k == K_HOME || k == K_AC) break;     /* (V110KEYS, measured: AC ends it too) */
+        if(k == K_AC && !os_extras) { m2_clear(e); c = (cursor_t){ e, 0 }; continue; }       /* V110KEYS (measured): the line emptied, typed on */
+        if(k == K_BACK || k == K_HOME || k == K_AC) break;
         flat_type(&c, k, draw_list_edit);       /* V110AUDITMATHS: one line; CATALOG and VARIABLE too, as on the OS */
     }
     m2_free(e);

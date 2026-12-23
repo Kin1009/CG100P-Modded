@@ -738,6 +738,7 @@ static void edit_row_in(int i, int first)
             else if(picked[0]) m2_insert_string(&c, picked);
             else if(first == K_XTT && !keypad_mod()) m2_insert_string(&c, (char const *[]){ "\x90", "\xE6\x47", "T", "Y", "\x90" }[gt_fn[i].type]);
             else keypad_type(&c, first);
+            if(!os_extras && first != K_DOT && m2_empty(*ep)) { m2_free(*ep); *ep = saved; cancelled = true; break; }      /* V110KEYS (measured): → types nothing: the row stays lit */
         }
         while(1) {
             gt_draw_functions(&c, i);

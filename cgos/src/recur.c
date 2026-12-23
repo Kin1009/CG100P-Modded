@@ -797,25 +797,6 @@ static void letter_n(expr_t *e)
     }
 }
 
-/* V110KEYS (measured): a first term is kept as its value: 1/2 is 0.5, 1/300 is edited as 3.33333333333333x10-03 */
-static void first_expr(expr_t *e, double v)
-{
-    char t[40], *p;
-    double a = fabs(v);
-    m2_clear(e);
-    if(a > 0 && (a < 0.01 || a >= 1e10)) {
-        snprintf(t, sizeof t, "%.14e", v);
-        int ex = 0;
-        if((p = strchr(t, 'e'))) { ex = atoi(p + 1); *p = 0; }
-        for(p = t + strlen(t); p[-1] == '0'; ) *--p = 0;
-        if(p[-1] == '.') *--p = 0;
-        snprintf(p, 8, "\x0f%c%02d", ex < 0 ? 0x87 : '+', abs(ex));
-    }
-    else snprintf(t, sizeof t, "%.15g", v);
-    if(t[0] == '-') t[0] = (char)0x87;
-    m2_insert_string(&(cursor_t){ e, 0 }, t);
-}
-
 static void edit_row(int i, int first, expr_t const *with)
 {
     row_t r[9];
@@ -833,6 +814,7 @@ static void edit_row(int i, int first, expr_t const *with)
     }
     editing = i;
     edit_cursor = &c;
+    m2_value_line = first < 0;
     int k = first;
     bool cancel = false, fresh = first >= 0;
     double first_v = 0;
@@ -853,7 +835,9 @@ static void edit_row(int i, int first, expr_t const *with)
             sh_err_cursor(&c, e);
             continue;
         }
+        if((k == K_EXE || k == K_OK) && !os_extras && m2_empty(e)) continue;      /* V110KEYS (measured) */
         if(k == K_EXE) break;
+        if(k == K_AC && !os_extras) { m2_clear(e); c = (cursor_t){ e, 0 }; continue; }      /* V110KEYS (measured): the line emptied */
         if(k == K_BACK || k == K_AC || k == K_HOME) { cancel = true; break; }
         if(k == K_OK) break;
         bool outer = !c.e->parent && c.e->n > 0;            /* V110KEYS (measured): it wraps round, as Calculate's line */
@@ -864,10 +848,15 @@ static void edit_row(int i, int first, expr_t const *with)
         else if(k == K_DEL && !keypad_mod()) m2_delete(&c);
         else if(k == K_CATALOG) { catalog_behind = behind_edit; catalog_run(&c, 6); }
         else if(k == K_VARIABLE) { varmenu_whole_frame = true; varmenu_run(&c, behind_edit); varmenu_whole_frame = false; }
-        else keypad_type(&c, k);
+        else {
+            bool opens = k == first && m2_empty(e);
+            keypad_type(&c, k);
+            if(opens && !os_extras && k != K_DOT && m2_empty(e)) { cancel = true; break; }      /* V110KEYS (measured): a key that types nothing starts nothing */
+        }
     }
     editing = edit_new = -1;
     edit_cursor = NULL;
+    m2_value_line = false;
     if(cancel) {
         m2_free(*pe);
         *pe = keep;
@@ -876,7 +865,7 @@ static void edit_row(int i, int first, expr_t const *with)
     m2_free(keep);
     gt_close_brackets(*pe);             /* (V110KEYS, measured: kept as Graph&Table keeps a row, ÷ as a fraction) */
     m2_as_stored(*pe);
-    if(!os_extras && r[i].part && !m2_empty(*pe)) first_expr(*pe, first_v);
+    if(!os_extras && r[i].part && !m2_empty(*pe)) conic_value_edit(*pe, first_v);
     if(os_extras && !r[i].part) letter_n(*pe);
     have_table = false;
     rg_reset();

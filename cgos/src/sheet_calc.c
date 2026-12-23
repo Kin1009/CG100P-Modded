@@ -245,8 +245,35 @@ void sh_err_cursor(cursor_t *c, expr_t *e)
     else if(off >= 0 && !m2_ascii_cursor(e, a, off, inner && rc != EV_SYNTAX, c)) *c = (cursor_t){ e, 0 };
 }
 
+/* V110KEYS (measured): what the OS writes as a fraction in a cell: a line with the fraction mark, no decimal point,
+   and no ÷ of two plain numbers (1⌟3 and 1⌟3÷2, not 1÷3, 6÷4 or 1⌟3+1÷7) */
+bool sh_decimal(expr_t const *e)
+{
+    bool mark = false;
+    for(int i = 0; i < e->n; i++) {
+        item_t const *it = &e->it[i];
+        if(it->kind == IT_FRAC || it->kind == IT_MIXED || (it->kind == IT_CHAR && it->code == 0xBB)) { mark = true; continue; }
+        if(it->kind != IT_CHAR) continue;
+        if(it->code == '.') return true;
+        if(it->code != 0xB9) continue;
+        int a = i - 1, b = i + 1;
+        while(a >= 0 && e->it[a].kind == IT_CHAR && e->it[a].code >= '0' && e->it[a].code <= '9') a--;
+        while(b < e->n && e->it[b].kind == IT_CHAR && e->it[b].code >= '0' && e->it[b].code <= '9') b++;
+        bool l = a >= 0 && a < i && (e->it[a].kind == IT_FRAC || (e->it[a].kind == IT_CHAR && (e->it[a].code == 0xBB || e->it[a].code == ')')));
+        bool r = b < e->n && (e->it[b].kind == IT_FRAC || (e->it[b].kind == IT_CHAR && (e->it[b].code == 0xBB || e->it[b].code == '(')));
+        if(!l && !r) return true;
+    }
+    return !mark;
+}
+
 void sh_ascii(expr_t const *e, char *out, int size)
 {
+    /* V110KEYS (measured): ×10 with no number before it is a Syntax ERROR */
+    for(int i = 0; i < e->n && !os_extras; i++) {
+        if(e->it[i].kind != IT_CHAR || e->it[i].code != 0x0F) continue;
+        int p = i ? e->it[i - 1].code : 0;
+        if(!i || e->it[i - 1].kind != IT_CHAR || !((p >= '0' && p <= '9') || p == '.')) { snprintf(out, size, ")"); return; }
+    }
     m2_frac_mark = true;
     m2_to_ascii(e, out, size);
     m2_frac_mark = false;

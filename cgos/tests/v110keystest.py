@@ -2,7 +2,8 @@
 """V110KEYS: Casio's keys and screens, one table (docs/reports/KEYS-STATUS.md has the rules).
 1. v110keys_ref/keys.txt: a frame of the real OS 02.20 (cgemu --os), the simulator's keys from HOME, and the rule it
    checks (L and the line in KEYS.md, or the group it was measured in: mod SHIFT and ALPHA before every kind of key,
-   modp the same over popups, modg on graphs, uo Recursion's first terms, o1 long lines ...). Every line that CG100+
+   modp the same over popups, modg on graphs, uo Recursion's first terms, o1 long lines, fkeys every key in every typed field, fline its one-line maths, flong its
+   scrolling, fempty the line emptied, fvalue how a value is shown and edited ...). Every line that CG100+
    had wrong before the job is here, and one for every other rule. + off, the same pixels (the cursor and the scroll
    bar's columns are left out, as in conform.py; up to 12 pixels: a curve's dot).
 2. With the + on: what CG100+ keeps of its own there, read from the text the screen draws."""
@@ -51,6 +52,9 @@ text('+ on: a first term stays exact', '7 DOWN 1 FRAC 3 EXE UP OK', [], ['0.3333
 text('a first term that is no number says so', '7 DOWN 1 DIV 0 EXE', ['Math ERROR'])
 text('+ on: Statistics Setup keeps its Tools', '4 1 EXE NEXTTAB TOOLS', ['Input Descriptions'])
 text('+ off: it has none', '4 1 EXE NEXTTAB TOOLS', [], ['Input Descriptions'], SIM_VANILLA='1')
+text('+ on: x10 on a one-line field is worked out', '3 OK DOWN DOWN 2 EXP10 3 EXE', ['2000'])
+text('+ on: a comma still goes into a number box', '3 OK DOWN DOWN SHIFT POW 2 COMMA 8 RPAR EXE UP', ['3'], ['Syntax ERROR'])
+text('+ on: a cell keeps its exact root', '1 PREVTAB OK 2 EXE 2 EXE OK SQRT 2 EXE LEFT TOOLS 4', [], ['1.41421356237'])
 text('Matrix: Settings', '1 NEXTTAB NEXTTAB SETTINGS', ['Angle', 'Complex'])
 
 def words(c):

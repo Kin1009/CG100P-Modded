@@ -219,13 +219,15 @@ static void bracket_skip(uint16_t code)
     if(code == ')' && bracket_depth > 0) bracket_depth--;
 }
 
+bool m2_value_line;                     /* V110KEYS: math2d.h */
 /* A character or token; brackets turn blue in the input line */
 static int glyph(int x, int y, uint16_t code, int small)
 {
     int adv = small ? SMALL_ADV : BIG_ADV, dx = 0;
     if(code == 0x0F) {                  /* EZ1: the ᴇ mark is drawn as the small ×10 (×10 Key: Sci Notation) */
-        glyph1(x, y, 0xE6FB, small);
-        glyph1(x + adv, y, 0xB5, small);
+        bool typed = !small && blue_brackets && !m2_value_line;       /* V110KEYS (measured): in a typed line it is the ×10 of 2×10□ */
+        glyph1(x, y, typed ? 0xE6F4 : 0xE6FB, small);
+        glyph1(x + adv, y, typed ? 0xE6F5 : 0xB5, small);
         return 2 * adv;
     }
     if(code == 0xB8 && !small) {        /* V110AUDITMATHS: the x-th root sign of a one-line field: a raised x, then the root (measured) */
@@ -2048,6 +2050,14 @@ void m2_as_stored(expr_t *e)
                 i = j + 2 + !in;                /* (on its last item) */
                 continue;
             }
+        }
+        if(it->code == 0xE6F4 && e10_box(e, i) && !(i > 0 && e->it[i - 1].kind == IT_CHAR && e->it[i - 1].code == '(')) {      /* V110KEYS (measured): with no number before it too */
+            cursor_t c = { e, i + 3 };
+            m2_insert_char(&c, ')');
+            c.pos = i;
+            m2_insert_char(&c, '(');
+            i += 4;
+            continue;
         }
         int b = bracket_of(it);
         if(b > 0) { if(++depth >= DEEP) return; from[depth] = i + 1; continue; }

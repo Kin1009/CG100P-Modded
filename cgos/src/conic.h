@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include "conic_art.h"
 #include "math2d.h"
+#include "eval.h"
 
 /* conic_art.c: one zlib blob (the list pictures as palette indices, then the 1-bit masks
    row by row, each row padded to a byte), inflated while the app is open */
@@ -40,6 +41,12 @@ void conic_close(void);
 void conic_tabs2(int lit, char const *a, char const *b);     /* two tabs: these names, or the bar as it is */
 void conic_pill(int x, int y, int w, char const *t, bool lit);
 void conic_value_draw(double v, int x, int y, uint16_t fg);
+void conic_cell_show(value_t v, bool edit, expr_t *e);
+extern expr_t const *conic_value_of;
+void conic_value_edit(expr_t *e, double v);     /* V110KEYS: v written out, to be edited */
+/* a cell with + off: v as a decimal, not 1⌟3 (needs eval.h) */
+#define cell_decimal(v) (!os_extras && ((v).dec || !(v).exact || (v).n != 1 || (v).t[0].s != 1 || (v).t[0].pi))
+static inline bool conic_value_sci(double v) { return v != 0 && !(v <= -0.01 && v > -1e10) && !(v >= 0.01 && v < 1e10); }     /* shown with ×10 */
 bool conic_edit(double *val, int first, void (*draw)(void));
 void conic_value_expr(expr_t *e, double val);
 void conic_edit_draw(int x, int y);                          /* what is being typed, for draw */

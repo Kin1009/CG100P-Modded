@@ -30,6 +30,7 @@
 #include "catalog.h"
 #include "eval.h"
 #include "distmath.h"
+#include "conic.h"
 #include "vars.h"
 #include "x_formula.h"
 #include "x_statnotes.h"
@@ -413,16 +414,14 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
         else if(k == R_COLOUR)
             popup_swatch(180, y + 3, popup_colours[st[dsel].colour], fg);
         else if(editing) {
-            m2_clip_x(180, at_right(377));
-            m2_no_box = true;           /* V110KEYS (measured): empty, the cursor alone */
-            m2_draw(e, 180, y, edit);
-            m2_no_box = false;
-            m2_clip_x(0, FR_W - 1);
+            field_flat(e, edit, 180, at_right(377), y);      /* (empty: the cursor alone) */
         }
         else {
             char t[48];
-            cut10(*value_of(k), t, sizeof t);
-            put_text(180, y, OSF_MATH, fg, t);
+            double v = *value_of(k);
+            cut10(v, t, sizeof t);
+            if(!os_extras && set_display == SD_NORM1 && conic_value_sci(v)) conic_value_draw(v, 180, y, fg);     /* V110KEYS (measured): 2×10⁻⁰³ */
+            else put_text(180, y, OSF_MATH, fg, t);
         }
         if(inv) {
             if(k == R_TAIL || k == R_DATA || k == R_DZ || k == R_COLOUR || k >= R_LIST)
@@ -465,16 +464,32 @@ static void view_window(void);
 /* Type on a value line; first: the key already pressed, or -1 to edit the
    present value. Returns how far the selection moves: 1 after EXE, OK or
    DOWN, -1 after UP, 0 when the entry was dropped. */
+extern bool keypad_num;         /* calc.c */
+bool keypad_num_out(int k);
+static int edit_line_(int kind, int first);
 static int edit_line(int kind, int first)
+{
+    int move = 0;
+    keypad_num = true;
+    if(first >= 0 && keypad_num_out(first)) keypad_mod_clear();
+    else move = edit_line_(kind, first);
+    keypad_num = false;
+    return move;
+}
+static int edit_line_(int kind, int first)
 {
     double *v = value_of(kind);
     expr_t *e = m2_new(NULL, 0, false);
     cursor_t c = { e, 0 };
-    if(first >= 0) flat_type(&c, first, NULL);
+    if(first >= 0) {
+        flat_type(&c, first, NULL);
+        if(!os_extras && m2_empty(e)) { m2_free(e); return 0; }      /* V110KEYS (measured): nothing typed, the row stays lit */
+    }
     else {
         char t[32];
         num(*v, t, sizeof t);
-        m2_insert_string(&c, t);
+        if(os_extras) m2_insert_string(&c, t);
+        else conic_value_edit(e, *v);
         if(!os_extras) c = (cursor_t){ e, 0 };      /* V110KEYS (measured): the cursor before the value */
     }
     int move = 0;
@@ -489,6 +504,7 @@ static int edit_line(int kind, int first)
             sh_ascii(e, ascii, sizeof ascii);
             double r;
             int step = k == K_UP ? -1 : 1;
+            if(m2_empty(e) && !os_extras) continue;         /* V110KEYS (measured) */
             if(m2_empty(e)) { if(k == K_UP || k == K_DOWN) move = step; break; }
             if(!ev_value(ascii, &r)) {
                 line_e = e;
@@ -1268,7 +1284,7 @@ static void draw_editor(void)
         put_text(38 - os_text_width(OSF_MENU, t), 75 + down + rh * r, OSF_MENU, OS_BLACK, t);
     }
     double const *v;
-    if(ed_e) { m2_no_box = true; m2_draw(ed_e, 0, at_bottom(168), ed_c); m2_no_box = false; }
+    if(ed_e) field_flat(ed_e, ed_c, 0, at_right(377), at_bottom(168));
     else if(erow < list_read(ecol, &v)) big_value(v[erow]);
     os_tabs(&img_dist_tabs_setup);
 }

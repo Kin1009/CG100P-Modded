@@ -51,6 +51,7 @@ struct expr {
 
 typedef struct { expr_t *e; int pos; } cursor_t;
 
+extern bool m2_value_line;      /* V110KEYS (measured): the line edited is a value written out: its ×10 is the thin one */
 expr_t *m2_new(expr_t *parent, int parent_item, bool small);
 void m2_free(expr_t *e);
 void m2_clear(expr_t *e);
