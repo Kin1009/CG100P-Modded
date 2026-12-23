@@ -234,7 +234,7 @@ static bool zoom_key(int k)
 {
     if(k != K_PLUS && k != K_MINUS) return false;
     int n = g3_zoom + (k == K_PLUS ? -1 : 1);
-    if(n >= 1 && n <= 31) { g3_zoom = n; moved(); }
+    if(n >= 1 && n <= 31) { g3_zoom = n; moved(); key_hold_on(); }      /* V200HOLD */
     return true;
 }
 /* 0, 1, 2: from the positive x, y, z direction (measured) */

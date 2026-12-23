@@ -224,8 +224,7 @@ void help_run(void)
         int k = key_wait();
         if(k == K_UP) top--;
         else if(k == K_DOWN) top++;
-        else if(k == K_PGUP) top -= shown - 1;
-        else if(k == K_PGDOWN) top += shown - 1;
+        else if(k == K_PGUP || k == K_PGDOWN) { top += k == K_PGUP ? 1 - shown : shown - 1; page_on(k, top, max + 1); }     /* V200HOLD */
         else if(k == K_RIGHT) {
             for(int i = top + 1; i < nrows; i++) if(rows[i].style == H_HEAD) { top = i; break; }
         }

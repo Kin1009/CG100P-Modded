@@ -72,6 +72,27 @@ int os_key_wait_timeout(int ms);
 #define key_wait_timeout(ms) os_key_wait_timeout(ms)
 #endif
 
+/* V200HOLD: keys held down in a list. list_step: UP or DOWN (LEFT or RIGHT) by one, round to the other end on a fresh
+   press only: a held key stops at the end (extras; Casio's own goes round). page_on: call it after PAGE UP or
+   PAGE DOWN has moved to row at of n: the key goes on while held until the end is reached (cg.h, key_hold_on).
+   A screen where a page key is a switch, or goes to the first / last field, does not call it */
+extern bool os_extras;
+static inline int list_step(int k, int sel, int n)
+{
+    if(n <= 0) return sel;
+    bool stay = os_extras && key_held_ms() > 0;
+    if(k == K_UP || k == K_LEFT) return sel > 0 ? sel - 1 : stay ? sel : n - 1;
+    if(k == K_DOWN || k == K_RIGHT) return sel < n - 1 ? sel + 1 : stay ? sel : 0;
+    return sel;
+}
+static inline void page_on(int k, int at, int n)
+{
+    if((k == K_PGUP && at > 0) || (k == K_PGDOWN && at < n - 1)) key_hold_on();
+}
+/* ... and only the panel's rows y0 to y1 (of the 224) sent, when nothing else has changed since the last frame */
+void os_update_rows(int y0, int y1);
+void os_fill(int x0, int y0, int x1, int y1, uint16_t c);      /* (popup.c) */
+
 /* INP1 (keywait.c): SHIFT then AC = OFF from any screen. os_key_filter() takes
    every key (the simulator's too); os_cur_app is set by main.c's loop */
 extern int os_cur_app;

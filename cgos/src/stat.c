@@ -347,9 +347,9 @@ static int pick(char const *title, char const *const *items, int n, int cur,
         }
         dupdate();
         int k = key_wait();
-        if(k == K_UP) sel = (sel + n - 1) % n;
+        if(k == K_UP) sel = list_step(k, sel, n);
         if(k == K_PGUP || k == K_PGDOWN) sel = k == K_PGUP ? 0 : n - 1;       /* V110AUDITMATHS (measured) */
-        if(k == K_DOWN) sel = (sel + 1) % n;
+        if(k == K_DOWN) sel = list_step(k, sel, n);
         if(k == K_OK || k == K_EXE) break;
         if(k == K_TOOLS || k == K_LEFT || k == K_RIGHT) continue;       /* V101SHEET2, V110AUDITMATHS (measured) */
         static int const direct[15] = { K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_0,
@@ -836,8 +836,8 @@ static int ask(char const *title, char const *const *items, int n, void (*behind
         }
         dupdate();
         int k = key_wait();
-        if(k == K_UP) sel = (sel + n - 1) % n;
-        if(k == K_DOWN) sel = (sel + 1) % n;
+        if(k == K_UP) sel = list_step(k, sel, n);
+        if(k == K_DOWN) sel = list_step(k, sel, n);
         if(k == K_OK || k == K_EXE) break;
         if(k == K_1) { sel = 0; break; }
         if(k == K_2 && n >= 2) { sel = 1; break; }
@@ -2711,6 +2711,7 @@ static void key_list(int k)
     if(k == K_PGUP && lrow > 1) lrow = lrow > 4 ? lrow - 4 : 1;
     if(k == K_PGDOWN && lrow >= 1) lrow = lrow + 4 <= n + 1 ? lrow + 4 : n + 1;
     if(lrow > LROWS) lrow = LROWS;
+    if(lrow >= 1) page_on(k, lrow - 1, n + 1 < LROWS ? n + 1 : LROWS);     /* V200HOLD */
     if(k == K_NEXTTAB) to_setup();
     if(k == K_TOOLS) list_tools();
     if(k == K_VARIABLE) {
@@ -2743,10 +2744,11 @@ static void key_form(int k)
     }
     if(k == K_PREVTAB) { screen = SC_LIST; return; }
     if(k == K_NEXTTAB) { execute(); return; }
-    if(k == K_UP) row = (row + n - 1) % n;
-    if(k == K_DOWN) row = (row + 1) % n;
+    if(k == K_UP) row = list_step(k, row, n);
+    if(k == K_DOWN) row = list_step(k, row, n);
     if(k == K_PGUP) row = row > 5 ? row - 5 : 0;
     if(k == K_PGDOWN) row = row + 5 < n ? row + 5 : n - 1;
+    page_on(k, row, n);         /* V200HOLD */
     if(k == K_TOOLS) {
         if(!os_extras || sheet_mode || screen == SC_SUB || stype == ST_GRAPH || stype == ST_INTERVAL) return;    /* V110KEYS (measured): the OS has none here */
         /* CG100+ (STW1): Which Test?; (UX6) Binomial Test: CG100+'s own test, here so it is not
@@ -2896,6 +2898,7 @@ static void key_out(int k)
     if(k == K_DOWN && otop + 6 < nrl) otop++;
     if(k == K_PGUP) otop = otop > 6 ? otop - 6 : 0;
     if(k == K_PGDOWN) otop = otop + 12 < nrl ? otop + 6 : nrl > 6 ? nrl - 6 : 0;
+    page_on(k, otop, nrl - 5);  /* V200HOLD */
 }
 
 static void stat_pack(void), stat_unpack(void);     /* SAVE1: at the end of this file */

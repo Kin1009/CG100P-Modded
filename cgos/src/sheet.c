@@ -919,8 +919,8 @@ static bool form_run(char const *title, fline_t *l, int n)
         int k = key_wait();
         if(k == K_HOME) { go_home = true; return false; }
         if(k == K_BACK || k == K_AC) return false;
-        if(k == K_UP) { f_sel = (f_sel + n) % (n + 1); f_moved = true; continue; }
-        if(k == K_DOWN) { f_sel = (f_sel + 1) % (n + 1); f_moved = true; continue; }
+        if(k == K_UP) { f_sel = list_step(k, f_sel, n + 1); f_moved = true; continue; }
+        if(k == K_DOWN) { f_sel = list_step(k, f_sel, n + 1); f_moved = true; continue; }
         if(f_sel == n) { if(k == K_OK || k == K_EXE) return true; continue; }
         if(l[f_sel].ask) {
             /* the dialog; the cursor stays on the line (measured) */
@@ -1693,10 +1693,12 @@ static void key_grid(int k)
     case K_PGDOWN:
         keypad_mod_clear();
         if(cr >= 0) cr = cr < top + VROWS - 1 ? top + VROWS - 1 : cr + VROWS < SH_ROWS ? cr + VROWS : SH_ROWS - 1;
+        page_on(k, cr, SH_ROWS);                /* V200HOLD */
         return;
     case K_PGUP:
         keypad_mod_clear();
         if(cr >= 0) cr = cr > top ? top : cr > VROWS ? cr - VROWS : 0;
+        page_on(k, cr, SH_ROWS);
         return;
     case K_BACK:
         ranging = false;                        /* (V110AUDITMATHS, measured: a whole row or column stays lit) */

@@ -33,7 +33,7 @@ def esc(s):
     return ''.join(c if ord(c) < 0x80 else '\\x%02x' % ord(c) for c in s)
 
 def run(keys, vanilla=False, rad=False):
-    e = dict(os.environ, SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_FIELDLOG='1')
+    e = dict(os.environ, SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_FIELDLOG='1', SIM_SLOW='1')     # (V200HOLD: SLOW: every row's words are logged)
     for k in ('SIM_VANILLA', 'SIM_RAD', 'SIM_DEG', 'SIM_LOWER'): e.pop(k, None)
     if vanilla: e['SIM_VANILLA'] = '1'
     if rad: e['SIM_RAD'] = '1'

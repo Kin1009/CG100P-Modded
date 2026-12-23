@@ -1462,8 +1462,8 @@ static void store_screen(void)
         int k = key_wait();
         int n = st_n + 1;
         if(k == K_HOME) { go_home = true; return; }
-        if(k == K_UP) st_row = (st_row + n - 1) % n;
-        else if(k == K_DOWN) st_row = (st_row + 1) % n;
+        if(k == K_UP) st_row = list_step(k, st_row, n);
+        else if(k == K_DOWN) st_row = list_step(k, st_row, n);
         else if(k == K_BACK || k == K_PREVTAB) return;
         else if(k == K_OK || k == K_EXE) {
             if(st_row == st_n) { st_execute(); return; }
@@ -1634,8 +1634,8 @@ static void bias_screen(void)
             continue;
         }
         if(d >= 0 || dot) { bi_buf[0] = dot ? '.' : '0' + d; bi_len = bi_cur = 1; }
-        else if(k == K_UP) bi_row = (bi_row + n - 1) % n;
-        else if(k == K_DOWN) bi_row = (bi_row + 1) % n;
+        else if(k == K_UP) bi_row = list_step(k, bi_row, n);
+        else if(k == K_DOWN) bi_row = list_step(k, bi_row, n);
         else if(k == K_RIGHT || k == K_LEFT) {
             int c = bi_row * cols + bi_col + (k == K_RIGHT ? 1 : -1);
             c = (c + n * cols) % (n * cols);
@@ -1749,8 +1749,8 @@ static void list_tab(void)
         dupdate();
         int k = tab_key();
         if(k == K_HOME || (k == K_BACK && os_from_search)) { go_home = true; return; }     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
-        if(k == K_UP) act = (act + A_N - 1) % A_N;
-        else if(k == K_DOWN) act = (act + 1) % A_N;
+        if(k == K_UP) act = list_step(k, act, A_N);
+        else if(k == K_DOWN) act = list_step(k, act, A_N);
         else if(k == K_OK || k == K_EXE || k == K_NEXTTAB) { tab = 1; row[act] = rtop[act] = 0; }
         else if(k == K_SETTINGS) settings(draw_list);
     }
@@ -1771,8 +1771,8 @@ static void setup_tab(void)
         int k = tab_key();
         int n = nfields(act), f = act_fields[act][row[act]];
         if(k == K_HOME) { go_home = true; return; }
-        if(k == K_UP) row[act] = (row[act] + n - 1) % n;
-        else if(k == K_DOWN) row[act] = (row[act] + 1) % n;
+        if(k == K_UP) row[act] = list_step(k, row[act], n);
+        else if(k == K_DOWN) row[act] = list_step(k, row[act], n);
         else if(k == K_BACK || k == K_PREVTAB) tab = 0;
         else if(k == K_NEXTTAB) { if(!results_there()) execute(); else tab = 2; }
         else if(k == K_OK || k == K_EXE) { if(f == F_EXEC) execute(); else edit_field(f, -1); }

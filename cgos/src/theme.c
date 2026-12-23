@@ -2005,6 +2005,20 @@ void __wrap_dupdate(void)
     off_panel_give();
 }
 
+/* V200HOLD: os.h: whole blocks of 8 rows (the DMA sends 32 bytes at a time: 4 rows are 99 of them) */
+__attribute__((optimize("O2")))
+void os_update_rows(int y0, int y1)
+{
+    if(theme_cur && !get_fbuf()) { dupdate(); return; }
+    y0 = y0 < 0 ? 0 : y0 & ~7;
+    y1 = y1 > DHEIGHT - 1 ? DHEIGHT - 1 : y1 | 7;
+    if(y1 < y0) return;
+    if(theme_cur) theme_present(fbuf);
+    if(!off_panel_take()) return;
+    r61524_display(theme_cur ? fbuf : gint_vram, y0, y1 - y0 + 1, theme_cur ? R61524_DMA_WAIT : R61524_DMA);
+    off_panel_give();
+}
+
 /* V110FIXES: a row of the panel as it is, for cg100-remote's screenshot (lib/remote.c): it sent VRAM, so
    a dark theme came out as Casio's light page */
 void cg_remote_row(uint16_t *dst, int y)

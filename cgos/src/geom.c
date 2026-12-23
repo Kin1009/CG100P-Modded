@@ -3896,8 +3896,8 @@ static void mbox_key(int k)
     int s[MSEL], ns, kk[8], nk, ki, m = m_now(s, &ns, kk, &nk, &ki);
     if(mmenu >= 0) {
         int n = mmenu_n();
-        if(k == K_UP) mmenu = (mmenu + n - 1) % n;
-        else if(k == K_DOWN) mmenu = (mmenu + 1) % n;
+        if(k == K_UP) mmenu = list_step(k, mmenu, n);
+        else if(k == K_DOWN) mmenu = list_step(k, mmenu, n);
         else if(k == K_OK || k == K_EXE) { int i = mmenu; mmenu = -1; mmenu_pick(s, ns, m, i); }
         else if(k == K_BACK || k == K_AC) mmenu = -1;
         return;
@@ -4124,8 +4124,12 @@ static void canvas_key(int k)
     case K_DEL: delete_sel(); break;
     case K_ALPHA: os_alpha_off(); if(tool) set_tool(T_NONE); select_figure(); qlev = 0; break;
     case K_MUL: case K_UNDO: case K_REDO: undo(); break;
-    case K_PLUS: zoom(2, MIDX, MIDY); break;
-    case K_MINUS: zoom(0.5, MIDX, MIDY); break;
+    case K_PLUS: case K_MINUS: {
+        double was = vs;
+        zoom(k == K_PLUS ? 2 : 0.5, MIDX, MIDY);
+        if(vs != was) key_hold_on();            /* V200HOLD */
+        break;
+    }
     case K_FORMAT: zoom_fit(); break;
     case K_DOT: set_tool(T_SCROLL); break;
     case K_0: key_help(); break;

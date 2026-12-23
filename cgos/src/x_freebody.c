@@ -2428,8 +2428,8 @@ bool x_freebody(void)
         }
         int i, kind = row_kind(lit, &i), total = rows();
         if(k == K_BACK || k == K_PREVTAB) return false;
-        if(k == K_UP) { lit = (lit + total - 1) % total; shift = 0; }
-        else if(k == K_DOWN) { lit = (lit + 1) % total; shift = 0; }
+        if(k == K_UP) { lit = list_step(k, lit, total); shift = 0; }
+        else if(k == K_DOWN) { lit = list_step(k, lit, total); shift = 0; }
         else if(k == K_LEFT) shift = shift > 6 ? shift - 6 : 0;
         else if(k == K_RIGHT) { char const *t = rowtxt ? rowtxt[lit] : ""; if(os_text_width(OSF_MENU, t) > at_right(374) - 24 && shift + 6 < (int)strlen(t)) shift += 6; }
         else if(k == K_TOOLS) { tools_menu(); refresh(); }

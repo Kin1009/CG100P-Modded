@@ -399,15 +399,14 @@ static int home_pick(void)
         if(asked) { was = -1; continue; }
 
         int row = sel / COLS, col = sel % COLS;
-        if(k == K_RIGHT) sel = (sel + 1) % CELLS;
-        if(k == K_LEFT)  sel = (sel + CELLS - 1) % CELLS;
+        if(k == K_RIGHT || k == K_LEFT) sel = list_step(k, sel, CELLS);     /* V200HOLD */
         if(k == K_DOWN) {
-            row = (row + 1) % TOTAL_ROWS;
+            row = list_step(k, row, TOTAL_ROWS);
             sel = row * COLS + col;
             if(sel >= CELLS) sel = CELLS - 1;
         }
         if(k == K_UP) {
-            row = (row + TOTAL_ROWS - 1) % TOTAL_ROWS;
+            row = list_step(k, row, TOTAL_ROWS);
             sel = row * COLS + col;
             if(sel >= CELLS) sel = CELLS - 1;
         }
@@ -429,6 +428,7 @@ static int home_pick(void)
             }
             sel = last;
         }
+        page_on(k, sel, CELLS);
         keep_visible();
     }
 }

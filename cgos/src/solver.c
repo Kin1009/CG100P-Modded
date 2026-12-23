@@ -826,8 +826,8 @@ int solver_key(int k)
         else if(eq_types_something(k) || field_popup_key(k)) enter(L_EQ, k);
         return SV_STAY;
     }
-    if(k == K_UP) line = (line + line_count() - 1) % line_count();
-    if(k == K_DOWN) line = (line + 1) % line_count();
+    if(k == K_UP) line = list_step(k, line, line_count());
+    if(k == K_DOWN) line = list_step(k, line, line_count());
     int kd = kind_of(line);
     if(k == K_TOOLS) tools();
     else if(k == K_NEXTTAB) execute();

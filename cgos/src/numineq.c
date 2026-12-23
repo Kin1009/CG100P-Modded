@@ -655,8 +655,8 @@ static bool forward(int k) { return k == K_OK || k == K_EXE || k == K_NEXTTAB; }
 
 static void key_degree(int k)
 {
-    if(k == K_UP) dsel = (dsel + 2) % 3;
-    if(k == K_DOWN) dsel = (dsel + 1) % 3;
+    if(k == K_UP) dsel = list_step(k, dsel, 3);
+    if(k == K_DOWN) dsel = list_step(k, dsel, 3);
     if(forward(k)) {
         /* a new degree starts again: no type, all zeros */
         if(degree != dsel + 2) {
@@ -672,8 +672,8 @@ static void key_degree(int k)
 
 static void key_type(int k)
 {
-    if(k == K_UP) tsel = (tsel + 3) % 4;
-    if(k == K_DOWN) tsel = (tsel + 1) % 4;
+    if(k == K_UP) tsel = list_step(k, tsel, 4);
+    if(k == K_DOWN) tsel = list_step(k, tsel, 4);
     /* leaving the tab either way takes the row lit (measured) */
     if(k == K_BACK || k == K_PREVTAB) {
         rel = tsel;
@@ -775,8 +775,7 @@ static void key_result(int k)
     }
     if(res.kind != NI_LIST) return;
     int old = res_sel;
-    if(k == K_UP || k == K_LEFT) res_sel = (res_sel + res.n - 1) % res.n;
-    if(k == K_DOWN || k == K_RIGHT) res_sel = (res_sel + 1) % res.n;
+    if(k == K_UP || k == K_LEFT || k == K_DOWN || k == K_RIGHT) res_sel = list_step(k, res_sel, res.n);     /* V200HOLD */
     if(res_sel != old) res_decimal = false;
     if(k == K_FORMAT) res_decimal = !res_decimal;
 }

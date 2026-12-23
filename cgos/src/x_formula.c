@@ -2853,6 +2853,7 @@ static void input_descriptions(void)
         if(k == K_DOWN && top + 5 < n) top++;
         if(k == K_PGUP) top = top > 5 ? top - 5 : 0;
         if(k == K_PGDOWN) top = top + 10 <= n ? top + 5 : n > 5 ? n - 5 : 0;
+        page_on(k, top, n - 4);     /* V200HOLD */
         if(k == K_OK || k == K_EXE || k == K_1 || k == K_BACK || k == K_AC || k == K_HOME) break;
     }
     key_wait_release();
@@ -4940,8 +4941,7 @@ static bool run_form(int which)
         if(k == K_BACK || k == K_PREVTAB) return false;
         if(k == K_TOOLS) { tools_menu(false); continue; }
         int top = TOP_ROW;
-        if(k == K_UP) line = line == top ? form->nf : line - 1;
-        else if(k == K_DOWN) line = line == form->nf ? top : line + 1;
+        if(k == K_UP || k == K_DOWN) line = top + list_step(k, line - top, form->nf - top + 1);     /* V200HOLD */
         else if(k == K_NEXTTAB) result = execute();
         else if(line == form->nf) {
             if(k == K_EXE || k == K_OK) result = execute();
