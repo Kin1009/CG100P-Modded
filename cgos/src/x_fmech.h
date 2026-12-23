@@ -299,6 +299,7 @@ static cx tidy1(cx e)
     if(t == C_ADD) return c_sum(v, n);
     if(t == C_MUL) return c_prod(v, n);
     if(c_cmp(v[1], c_rat(1, 2)) == 0) return rt1(v[0]);
+    if(c_cmp(v[1], c_rat(-1, 2)) == 0) return rt1(c_div(c_int(1), v[0]));
     if(c_type(v[0]) == C_SYM && c_kind(v[0]) == S_E && c_type(v[1]) == C_ADD) {
         cx f = c_int(1), r = c_int(0);
         for(int i = 0; i < c_n(v[1]); i++) {
@@ -360,6 +361,12 @@ static cx dn(cx v)
 }
 /* the same with g as a number, unless other letters are left: then g stays */
 static cx gd(cx v) { cx w = gf(v); return isnumv(w) || m_gt ? dn(w) : dn(v); }
+static bool has_sum(cx v)
+{
+    if(c_type(v) == C_ADD) return true;
+    for(int i = 0; c_type(v) >= C_FN && i < c_n(v); i++) if(has_sum(c_arg(v, i))) return true;
+    return false;
+}
 /* g under a root: "in terms of g" helps nobody */
 static bool g_root(cx v)
 {
@@ -400,9 +407,9 @@ static void av(char const *l, cx v, char const *unit)
     v = sm(v);
     if(!v || cas_error) return;
     double d = fval(gf(v));
-    if(!isfinite(d)) { sv(plab(l), coeff(m_gt ? gf(v) : v)); return; }
+    if(!isfinite(d)) { sv(plab(l), coeff(tidy(m_gt ? gf(v) : v))); return; }
     ans_num(l, d, unit);
-    if(!c_free_of(v, SG) && !has_fn(v) && !g_root(v)) fa("", "= " R0 "   (in terms of g)", v);
+    if(!c_free_of(v, SG) && !has_fn(v) && !g_root(v) && !has_sum(nice(v))) fa("", "= " R0 "   (in terms of g)", v);
 }
 /* the letters at sample values: which sign an expression has */
 static double sval(cx v)
@@ -1621,6 +1628,8 @@ static bool t_mhc(A, uint8_t const *ch)
         if(!lsolve(e, 2, sl, 2, o)) return fail("Math ERROR", "The strings can't be in one line", 8);
         fw("T = " R0, gd((o[0]))); fw("S = " R0, gd((o[1])));
         av("T (upper)=", o[0], "N"); av("S (lower)=", o[1], "N");
+        double so = fval(gf(o[1]));
+        if(isfinite(so)) { fl(so > 0 ? "S > 0, so both strings are taut" : "S is not more than 0: the lower string would be slack"); if(so <= 0) answer_text(plab("The lower string is slack")); return true; }
         fl("Both strings are taut when S > 0");
         cx k = root1(o[1], c_type(q[W]) == C_SYM ? c_kind(q[W]) : 22);
         if(k && c_type(q[W]) == C_SYM) { fw("S > 0 when " OMEGA SQ " > " R0, sm(c_mul(k, k))); sv(plab("Taut: " OMEGA "\xe5\xc2>"), sm(c_mul(k, k))); }
@@ -1669,22 +1678,24 @@ static bool t_mvc(A, uint8_t const *ch)
     strcpy(nm, kind == 0 ? "R" : "R");
     /* cos of the start's angle from the downward vertical */
     cx c0 = st == 0 ? c_int(1) : st == 1 ? s0.c : st == 2 ? s0.s : st == 3 ? c_neg(s0.s) : st == 4 ? c_int(-1) : 0;
-    cx g_ = G_(), h0 = h ? h : sm(c_mul(r, c_sub(c_int(1), c0))), C = c_sym(S_F0), hP = c_mul(r, c_sub(c_int(1), C));
+    cx g_ = G_(), h0 = h ? h : sm(c_mul(r, c_sub(c_int(1), c0))), C = c_sym(S_F0);
+    if(kind == 2) C = c_neg(C);             /* on a sphere the angle is from the top */
+    cx hP = c_mul(r, c_sub(c_int(1), C));
     static char const *const sn[] = { "cos " THETA };
     slots(sn, 1);
     cx v2 = xp((c_add(c_mul(u, u), c_mul(c_mul(c_int(2), g_), c_sub(h0, hP)))));
     head("Speed at P: energy is conserved");
-    fl(kind == 2 ? THETA ": angle with the downward vertical at the centre" : THETA ": between OP and the downward vertical");
+    fl(kind == 2 ? THETA ": between OP and the upward vertical" : THETA ": between OP and the downward vertical");
     fw("At the start: height above the lowest point = " R0 ", PE = mg" TMS R0, h0);
-    fl("At P: height = r(1-cos " THETA ")");
+    fl(kind == 2 ? "At P: height = r(1+cos " THETA ")" : "At P: height = r(1-cos " THETA ")");
     fw(HALF TMS R0 TMS R1 "+" R0 "g" TMS R2 " = " HALF TMS R0 "v" SQ "+" R0 "g" TMS R3, dn(m), sq(u), dn(h0), c_mul(r, c_sub(c_int(1), C)));
     fw("v" SQ " = " R0, v2);
     fa(plab("v\xe5\xc2="), R0, v2);
     next_part();
     /* towards O: R - mg cos = m v^2 / r (outside: mg cos up - R ...) */
     cx cen = c_div(c_mul(m, v2), r), Rf = xp((kind == 2 ? c_sub(c_neg(c_mul(c_mul(m, g_), C)), cen) : c_add(c_mul(c_mul(m, g_), C), cen)));
-    head(kind == 0 ? "Force on P: towards the centre" : "Force on P from the wire: towards the centre");
-    if(kind == 2) { fl("Towards the centre: weight's part-R = mv" SQ "\xb9r"); fw("-" R0 "g cos " THETA "-R = " FRA(R0 "v" SQ, R1), dn(m), dn(r)); }
+    head(kind == 0 ? "Force on P: towards the centre" : kind == 2 ? "Force on P from the surface" : "Force on P from the wire: towards the centre");
+    if(kind == 2) { fl("Towards the centre: weight's part-R = mv" SQ "\xb9r"); fw(R0 "g cos " THETA "-R = " FRA(R0 "v" SQ, R1), dn(m), dn(r)); }
     else { fl("F=ma towards O: R-mg cos " THETA " = mv" SQ "\xb9r"); fw("R-" R0 "g cos " THETA " = " FRA(R0, R1) "(" R2 ")", dn(m), dn(r), v2); }
     fw("R = " R0, Rf);
     fa(plab("R (or T)="), R0, Rf);
@@ -1761,7 +1772,7 @@ static bool t_mvc(A, uint8_t const *ch)
         next_part();
         head("It leaves the surface when R=0");
         cx cl = lin1(Rf, S_F0);
-        if(cl) { cx up = sm(c_neg(cl)); fw("cos(angle with the upward vertical) = " R0, up); sv(plab("Leaves: cos(angle from the top)="), up); double d = fval(gf(up)); if(isfinite(d) && fabs(d) <= 1) ans_num("angle from the top=", dg(acos(d)), DEG); }
+        if(cl) { cx up = cl; fw("cos " THETA " = " R0, up); sv(plab("Leaves: cos " THETA "="), up); double d = fval(gf(up)); if(isfinite(d) && fabs(d) <= 1) ans_num(THETA " (from the top)=", dg(acos(d)), DEG); }
         cas_error = 0;
     }
     if(st == 3 && kind == 0 && !cas_error) {   /* a bowl with its rim above the centre: it comes out and must not fall back in */

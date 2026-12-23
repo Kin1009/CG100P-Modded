@@ -301,38 +301,66 @@ static bool t_mtop(A)
 }
 
 /* Forces at a point in equilibrium: size and direction (degrees from the right, anticlockwise) of up to 4; what is empty is found */
+/* a force in terms of one letter (a weight W, 2mg): answers come out as multiples of it */
+static bool mpt_weight(cx f, int *W)
+{
+    if(c_type(f) != C_SYM && c_type(f) != C_MUL) return false;
+    int s = c_type(f) == C_SYM ? c_kind(f) : -1;
+    for(int i = 0; s < 0 && i < c_n(f); i++) if(c_type(c_arg(f, i)) == C_SYM) s = c_kind(c_arg(f, i));
+    if(s < 0 || (*W >= 0 && *W != s)) return false;
+    *W = s;
+    return true;
+}
 static bool t_mpt(A)
 {
+    int W = -1;
     bool ok = true;
     double F[4], D[4], sx = 0, sy = 0;
-    int n = 0, us = 0, ud = 0, is[4], id[4], tot = 0;
+    int n = 0, us = 0, ud = 0, is[4], id[4], tot = 0, em = 0;
+    for(int i = 0; i < 8; i++) em += !a[i][0] && (i < 6 || a[i ^ 1][0]);   /* two empty: a letter is a given size */
     for(int i = 0; i < 4; i++) {
         F[i] = D[i] = NAN;
         if(!a[2 * i][0] && !a[2 * i + 1][0]) { if(i < 3) { us++; ud++; is[us - 1] = id[ud - 1] = i; } else F[i] = D[i] = 0; continue; }
         cx f = fe(a, 2 * i, &ok), d = fe(a, 2 * i + 1, &ok);
         if(!ok) return false;
-        if(f) { F[i] = fval(f); if(!isfinite(F[i])) { if(c_type(f) == C_SYM) F[i] = NAN; else return fail("Syntax ERROR", "A number, or empty to find it", 2 * i); } }
+        if(f) { F[i] = fval(f); if(!isfinite(F[i])) { if(em >= 2 && mpt_weight(f, &W)) { F[i] = fval(cas_subst(f, W, c_int(1))); if(c_type(f) != C_SYM && !isfinite(F[i])) return fail("Syntax ERROR", "A number, or empty to find it", 2 * i); } else if(c_type(f) == C_SYM) F[i] = NAN; else return fail("Syntax ERROR", "A number, or empty to find it", 2 * i); } }
         if(d) { D[i] = fval(d); if(!isfinite(D[i])) { if(c_type(d) == C_SYM) D[i] = NAN; else return fail("Syntax ERROR", "A number, or empty to find it", 2 * i + 1); } }
         if(isnan(F[i])) is[us++] = i;
         if(isnan(D[i])) id[ud++] = i;
         n++;
     }
     tot = us + ud;
-    if(tot != 2) return fail("Missing Value", "Leave two empty: the sizes or\ndirections to find", 0);
+    if(tot && tot != 2) return fail("Missing Value", "Leave two empty: the sizes or\ndirections to find", 0);
     double k = M_PI / 180;
+    char wl[12] = "", un[14] = " N";
+    if(W >= 0) { sym_name(W, wl); snprintf(un, sizeof un, "%s", wl); }
     for(int i = 0; i < 4; i++) if(!isnan(F[i]) && !isnan(D[i])) { sx += F[i] * cos(D[i] * k); sy += F[i] * sin(D[i] * k); }
-    head("In equilibrium: resolve both ways");
-    char t[200], b1[24], b2[24];
+    head(tot ? "In equilibrium: resolve both ways" : "Resultant: resolve both ways");
+    char t[200], b1[40], b2[24];
     for(int j = 0; j < 2; j++) {
         int m = snprintf(t, sizeof t, j ? "Up: " : "Right: ");
         for(int i = 0, q = 0; i < 4; i++) {
             if(F[i] == 0 && D[i] == 0) continue;
-            if(isnan(F[i])) snprintf(b1, sizeof b1, "F%d", i + 1); else num(F[i], 5, b1, sizeof b1);
+            if(isnan(F[i])) snprintf(b1, sizeof b1, "F%d", i + 1); else if(W >= 0 && F[i] == 1) snprintf(b1, sizeof b1, "%s", wl);
+            else { num(F[i], 5, b1, sizeof b1); if(W >= 0) strcat(b1, wl); }
             if(isnan(D[i])) snprintf(b2, sizeof b2, THETA); else { num(D[i], 5, b2, sizeof b2); strcat(b2, DEG); }
             m += snprintf(t + m, sizeof t - m, "%s%s %s %s", q++ ? "+" : "", b1, j ? "sin" : "cos", b2);
         }
-        snprintf(t + m, sizeof t - m, " = 0");
+        if(tot) snprintf(t + m, sizeof t - m, " = 0");
+        else { num(j ? sy : sx, 5, b1, sizeof b1); snprintf(t + m, sizeof t - m, " = %s", b1); }
         fl(t);
+    }
+    if(!tot) {
+        double R = hypot(sx, sy), an = fmod(atan2(sy, sx) / k + 360, 360), ac = fmod(an, 90);
+        num(R, 6, b1, sizeof b1);
+        snprintf(t, sizeof t, "Resultant = " RT("across" SQ "+up" SQ) " = %s N", b1); fw(t);
+        if(R < 1e-9) { answer_text("They are in equilibrium"); return true; }
+        ans_num("Resultant=", R, "N");
+        ans_num("Its direction=", an, DEG);
+        ans_num("to the horizontal=", fmod(an, 180) < 90 ? ac : 90 - ac, DEG);
+        fl("To keep it in equilibrium: the same size, the opposite way");
+        ans_num("Balanced by the same force at ", fmod(an + 180, 360), DEG);
+        return true;
     }
     double r1[2] = { NAN, NAN }, r2[2] = { NAN, NAN };
     int ns = 0;
@@ -372,10 +400,16 @@ static bool t_mpt(A)
             double v = *o[q];
             if(!sz) { v = fmod(v, 360); if(v < -1e-9) v += 360; }
             snprintf(t, sizeof t, sz ? "F%d=" : "F%d's direction=", w[q] + 1);
-            ans_num(t, v, sz ? "N" : DEG);
+            if(sz && W >= 0) {              /* sin 30, cos 45 and so on squared are tidy: W/2, not 0.5W */
+                cx z = c_flt(v);
+                double z2 = v * v * 144;
+                if(fabs(z2 - round(z2)) < 1e-9 && round(z2) < 1e6) z = c_mul(c_int(v < 0 ? -1 : 1), rt(c_rat((int)round(z2), 144)));
+                sv(t, sm(c_mul(z, c_sym(W))));
+            }
+            else ans_num(t, v, sz ? "N" : DEG);
             num(v, 6, b1, sizeof b1);
-            char l[80];
-            snprintf(l, sizeof l, "%s%s%s", t, b1, sz ? " N" : DEG);
+            char l[100];
+            snprintf(l, sizeof l, "%s%s%s", t, b1, sz ? un : DEG);
             fl(l);
             if(!sz) { double ac = fmod(v, 90); ans_num("to the horizontal=", fmod(v, 180) < 90 ? ac : 90 - ac, DEG); }
         }
@@ -680,7 +714,21 @@ static bool t_mipl(A, uint8_t const *ch)
         ans_num("or " THETA "=", (180 - w + sg * ad) / 2, DEG);
         return true;
     }
-    if(!ht) return fail("Missing Value", "Fill in the angle it is\nprojected at", 1);
+    if(!ht) {                               /* neither angle nor range: the greatest range */
+        if(!U) U = c_sym(20);
+        head("Greatest range as the angle changes");
+        fl(THETA ": the angle from the slope");
+        fl(dn_ ? "Range = 2U" SQ "sin " THETA " cos(" THETA "-" AL ")\xb9(g cos" SQ AL ")" : "Range = 2U" SQ "sin " THETA " cos(" THETA "+" AL ")\xb9(g cos" SQ AL ")");
+        fl(dn_ ? "2 sin " THETA " cos(" THETA "-" AL ") = sin(2" THETA "-" AL ")+sin " AL : "2 sin " THETA " cos(" THETA "+" AL ") = sin(2" THETA "+" AL ")-sin " AL);
+        fl(dn_ ? "Greatest when 2" THETA "-" AL " = 90" DEG : "Greatest when 2" THETA "+" AL " = 90" DEG);
+        cx mx = sm(c_div(c_mul(U, U), c_mul(g, dn_ ? c_sub(one, al.s) : c_add(one, al.s))));
+        fw(dn_ ? "Greatest = U" SQ "\xb9(g(1-sin " AL ")) = " R0 : "Greatest = U" SQ "\xb9(g(1+sin " AL ")) = " R0, isnumv(gf(mx)) ? dn(gf(mx)) : mx);
+        double ad = fval(al.th);
+        if(isfinite(ad)) ans_num(THETA " (from the slope)=", dn_ ? 45 + ad / 2 : 45 - ad / 2, DEG);
+        else { snprintf(t, sizeof t, dn_ ? "45" DEG "+%s\xb9" "2" : "45" DEG "-%s\xb9" "2", n2); fa(THETA " (from the slope)=", t); }
+        av("Greatest range=", isnumv(gf(mx)) ? gf(mx) : mx, "m");
+        return !cas_error;
+    }
     cx s = th.s, c = th.c;
     snprintf(n1, sizeof n1, "%s", th.txt);
     if(ch[2] == 1) {                        /* from the horizontal: take the slope off (add it, down) */
@@ -1148,19 +1196,19 @@ static bool t_msay(uint8_t const *ch)
 {
     static struct { char const *h, *l[3]; } const say[] = {
         { "Improve the model", { "Give the rope (string) a mass, or let it stretch", "Give the blocks or the ball their real size, not a particle", "Include friction at the pulley, or use a more accurate g" } },
-        { "Smooth spheres: why along the line of centres", { "The spheres are smooth, so there is no friction between them", "so the impulse acts at right angles to the surfaces that touch,", "which is along the line of centres" } },
+        { "Smooth spheres: why along the line of centres", { "The spheres are smooth, so there is no friction between them: the impulse is at right angles to the surfaces that touch, along the line of centres", NULL, NULL } },
         { "Particle", { "Its size is ignored, so all its weight acts at one point", "It does not turn or spin, and there is no air resistance", NULL } },
         { "Light string or rod", { "It has no mass, so the tension is the same all along it", NULL, NULL } },
-        { "Inextensible string", { "It does not stretch, so both ends have the same speed", "and the same size of acceleration", NULL } },
+        { "Inextensible string", { "It does not stretch, so both ends have the same speed and the same size of acceleration", NULL, NULL } },
         { "Smooth pulley, peg or ring", { "There is no friction, so the tension is the same on both sides", NULL, NULL } },
-        { "Constant resistance", { "Not realistic: air resistance and friction depend on the speed,", "so the resistance should get bigger as the speed does", NULL } },
-        { "Perfectly elastic (e=1)", { "Not realistic: some kinetic energy is always lost in an impact,", "as heat and sound, so e is less than 1", NULL } },
-        { "Spring or elastic: a bigger load", { "It may be past its elastic limit, so Hooke's law", "does not hold any more and the extension is not in proportion", NULL } },
+        { "Constant resistance", { "Not realistic: air resistance depends on the speed, so the resistance should get bigger as the speed does", NULL, NULL } },
+        { "Perfectly elastic (e=1)", { "Not realistic: some kinetic energy is always lost in an impact, as heat and sound, so e is less than 1", NULL, NULL } },
+        { "Spring or elastic: a bigger load", { "It may be past its elastic limit, so Hooke's law may not hold: the extension would not be in proportion", NULL, NULL } },
         { "Uniform", { "Its weight acts at its middle (its centre of symmetry)", NULL, NULL } },
         { "Rigid or lamina", { "Rigid: it does not bend. Lamina: it is flat, with no thickness", NULL, NULL } },
-        { "Triangle of forces", { "Only three forces act and it is in equilibrium,", "so their total is 0: drawn end to end they make a closed triangle", NULL } },
-        { "Friction not needed to know", { "It topples or not by where its weight acts: moments about the edge", "where friction acts have no friction in them", NULL } },
-        { "No energy lost", { "The surface is smooth and there is no air resistance,", "so only gravity does work and mechanical energy is conserved", NULL } },
+        { "Triangle of forces", { "Only three forces act and it is in equilibrium, so their total is 0: drawn end to end they make a closed triangle", NULL, NULL } },
+        { "Friction not needed to know", { "Moments are taken about the edge where the friction acts, so friction has no moment: only where the weight acts matters", NULL, NULL } },
+        { "No energy lost", { "The surface is smooth and there is no air resistance, so only gravity does work and mechanical energy is conserved", NULL, NULL } },
     };
     int k = ch[0] < (int)(sizeof say / sizeof *say) ? ch[0] : 0;
     head(say[k].h);
@@ -1169,7 +1217,65 @@ static bool t_msay(uint8_t const *ch)
     return true;
 }
 
-static signed char const map_shm[] = { 2, 1, 0, 3, 4, 5, 6 };        /* a, period, omega, x, v, vmax, amax */
+/* Simple harmonic motion: 0 a, 1 period, 2 omega, 3 x, 4 v, 5 greatest speed, 6 greatest acceleration, 7 starts, 8 at t */
+static bool t_mshm(A, uint8_t const *ch)
+{
+    enum { AM, PE, OM, X, V, VM, AC };
+    static char const *const nm[] = { "a", "T", OMEGA, "x", "v", "vmax", "amax" };
+    static char const *const lb[] = { "Amplitude a=", "Period=", OMEGA "=", "x=", "v=", "Greatest speed=", "Greatest accel.=" };
+    static char const *const un[] = { "m", "s", "rad/s", "m", "m/s", "m/s", "m/s\xe5\xc2" };
+    bool ok = true;
+    cx q[7], x[7], T = fe(a, 8, &ok);
+    for(int i = 0; i < 7; i++) { q[i] = fe(a, i, &ok); x[i] = q[i] ? q[i] : c_sym(S_F0 + i); }
+    if(!ok) return false;
+    slots(nm, 7);
+    cx two = c_int(2), e[4] = {
+        c_sub(c_mul(x[PE], x[OM]), c_mul(two, Pi())), c_sub(x[VM], c_mul(x[AM], x[OM])), c_sub(x[AC], c_mul(x[AM], c_mul(x[OM], x[OM]))),
+        c_sub(c_mul(x[V], x[V]), c_mul(c_mul(x[OM], x[OM]), c_sub(c_mul(x[AM], x[AM]), c_mul(x[X], x[X])))) };
+    static char const *const law[4] = { "Period: T = 2" PIC "\xb9" OMEGA, "Greatest speed (at the centre): vmax = a" OMEGA, "Greatest acceleration (at the ends): amax = a" OMEGA SQ, "Speed at x: v" SQ " = " OMEGA SQ "(a" SQ "-x" SQ ")" };
+    char t[60];
+    int did = 0;
+    head("Simple harmonic motion");
+    fl("Acceleration = -" OMEGA SQ "x, x from the centre");
+    if(q[VM] && q[AC] && !q[OM]) {          /* amax/vmax = omega */
+        q[OM] = x[OM] = sm(c_div(q[AC], q[VM]));
+        fw("amax\xb9vmax = " OMEGA " = " R0, dn(q[OM]));
+        av(OMEGA "=", q[OM], un[OM]); did++;
+        for(int k = 0; k < 4; k++) e[k] = cas_subst(e[k], S_F0 + OM, q[OM]);
+    }
+    for(int pass = 0; pass < 5; pass++) for(int k = 0; k < 4; k++) {
+        int s = -1, c = 0;
+        for(int i = 0; i < 7; i++) if(!q[i] && !c_free_of(e[k], S_F0 + i)) { s = i; c++; }
+        if(c != 1) continue;
+        cx r = root1(e[k], S_F0 + s);
+        if(!r || (isnumv(r) && fval(r) < -1e-12) || (!isnumv(r) && !isfinite(sval(r)))) return fail("Math ERROR", "No answer: x is at most a, and v\nat most a" OMEGA, s);
+        fl(law[k]);
+        snprintf(t, sizeof t, "%s = " R0, nm[s]);
+        fw(t, dn(r));
+        av(lb[s], r, un[s]);
+        q[s] = x[s] = r; did++;
+        for(int j = 0; j < 4; j++) e[j] = cas_subst(e[j], S_F0 + s, r);
+    }
+    if(!did && !T) return fail("Missing Value", "Fill in two of them", 0);
+    if(!q[AM] || !q[OM]) return !T || fail("Missing Value", "The amplitude and the period\nare needed", 0);
+    next_part();
+    head(ch[7] ? "Starting from one end" : "Starting from the centre");
+    cx w = c_mul(q[OM], c_sym(19)), X_ = c_mul(q[AM], c_fn(ch[7] ? F_COS : F_SIN, w)), V_ = sm(cas_diff(X_, 19));
+    fw(ch[7] ? "x = a cos " OMEGA "t = " R0 : "x = a sin " OMEGA "t = " R0, X_);
+    fw("v = " FRA("dx", "dt") " = " R0, dn(V_));
+    if(T) {
+        cx a0 = sm(cas_subst(X_, 19, T)), a1 = sm(cas_subst(V_, 19, T));
+        fw("At t = " R0 ": x = " R1 ", v = " R2, dn(T), dn(a0), dn(a1));
+        av("x then=", a0, "m"); av("v then=", a1, "m/s");
+    }
+    double xv = q[X] ? fval(q[X]) : NAN, av_ = fval(q[AM]), ov = fval(q[OM]);
+    if(isfinite(xv) && isfinite(av_) && isfinite(ov) && fabs(xv) < av_ && fabs(xv) > 0) {
+        double tt = (ch[7] ? acos(xv / av_) : asin(xv / av_)) / ov;
+        fw("First at x = " R0 " when t = " R1, dn(q[X]), dn(c_flt(tt)));
+        ans_num(ch[7] ? "Time from the end to x=" : "Time from centre to x=", tt, "s");
+    }
+    return !cas_error;
+}
 static bool t_fmech1(int t, A, uint8_t const *ch)
 {
     switch(t) {
@@ -1191,7 +1297,7 @@ static bool t_fmech1(int t, A, uint8_t const *ch)
     case XS_MROD: return t_mrod(a, ch);
     case XS_MIPL: return t_mipl(a, ch);
     case XS_MSPR: return t_mspr(a, ch);
-    case XS_MSHM: return t_mech(a, 10, map_shm, 7);
+    case XS_MSHM: return t_mshm(a, ch);
     case XS_MVEC: return t_mvec(a, ch);
     case XS_MVF: return t_mvf(a, ch);
     case XS_MSAY: return t_msay(ch);
