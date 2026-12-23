@@ -17,7 +17,7 @@ recurtest 2668 2669
 cleartest 28 28
 titletest 40 40
 toktest 547 547
-uxtest 515 515
+uxtest 516 516
 ux2test 134 134
 cqtest 398 398
 listtest 632 632
@@ -27,10 +27,10 @@ worktest 87 87
 tpl1test 144 144
 gt5test 28 28
 statvartest 84 84
-notestest 91 91
-ux6test 971 971
+notestest 97 97
+ux6test 973 973
 homes2test 248 248
-homes3test 335 335
+homes3test 340 340
 homes4test 368 368
 wa1test 614 614
 ux7test 109 109
@@ -115,7 +115,7 @@ v101settest 96 96
 v101darktest 18 18
 v101worktest 543 543
 v101phototest 190 190
-v101indextest 549 549
+v101indextest 553 553
 v101tlbtest 42 42
 v101mergetest 453 453
 v101sheettest 407 410
@@ -175,3 +175,4 @@ py129test 130 130
 pycmptest 797 797
 py129libtest 88 88
 py129safetest 64 64
+v200binomtest 735 735

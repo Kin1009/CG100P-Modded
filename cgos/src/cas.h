@@ -175,6 +175,14 @@ cx cas_simult(cx const *eqs, int n, int *status);
    c(a+b sym)^p up to sym^n (all terms for a whole p), *valid = |x|<.. or 0 */
 cx cas_series(cx f, int sym, int n);
 cx cas_binomial(cx f, int sym, int n, cx *valid);
+extern cx cas_binom_first;              /* V200BINOM: the terms asked for, when a whole power has more of them (else 0) */
+extern cx cas_binom_t[13];              /* ... one by one by rising power (some 0), cas_binom_n of them (0: not one bracket to a power) */
+extern int cas_binom_n;
+extern bool cas_binom_more;             /* ... and there are more after them */
+void cas_binom_factor(cx a, cx v, cx p, cx u);          /* ... (a+v)^p = a^p(1+u)^p, and a^p's value */
+cx cas_bincoef(cx f, int sym, cx w, cx val);            /* the term in x^w of a bracket (or none) times (a+bx)^n; val: the letter that makes its coefficient val */
+extern char const *cas_coef_why;
+void cas_binom_general(cx p, cx u, int terms);          /* the Working line (1+u)^p = 1+pu+p(p-1)/2!u^2+..., the numbers put in */
 /* PFIX1: small angles: sin u ~ u, tan u ~ u, cos u ~ 1-u^2/2 (u = k sym), the mark scheme's lines in the Working;
    a polynomial after cancelling, else its series to first order (0: cas_small_why says why) */
 cx cas_smallangle(cx f, int sym);
@@ -304,6 +312,7 @@ cx cas_de_back(cx r, int dep, int ind);                 /* its solution in the e
    and an expression (or 0). cas_line turns them into rows for the viewer. */
 #define CAS_WORK_MAX 48
 #define CAS_WORK_REFS 12
+#define CAS_CONT "\x07"                 /* V200BINOM: as a label: the text goes on in the row before */
 /* UX4: a Working line written as taught. txt is Casio text with marks: \x01 a fraction (numerator next),
    \x02 to its denominator, \x03 out of a fraction, power or root, \x04 a power (its exponent next),
    \x05 a square root, \x06 k the value ref[k] (bracketed where it must be) */

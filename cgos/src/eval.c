@@ -962,6 +962,27 @@ static value_t primary(void)
     return number();
 }
 
+/* V200BINOM: the letters the line s reads from memory (bit 0-25 A-Z, 26 x, 27 theta, 28 r), its names read as primary() reads them */
+uint32_t ev_letters(char const *s)
+{
+    char const *save = p;
+    uint32_t seen = 0;
+    for(p = s; *p; ) {
+        int len = 0, vi;
+        for(unsigned i = 0; i < sizeof fns / sizeof *fns && !len; i++)
+            if(!strncmp(p, fns[i].name, strlen(fns[i].name))) len = (int)strlen(fns[i].name);
+        for(int i = 0; i < next_ext; i++)
+            if(ext[i].len > len && !strncmp(p, ext[i].name, ext[i].len)) len = ext[i].len;
+        static char const *const own[] = { "sigma(", "deriv(", "integ(", "pi", "Ans", "deg" };
+        for(unsigned i = 0; i < sizeof own / sizeof *own && !len; i++)
+            if(!strncmp(p, own[i], strlen(own[i]))) len = (int)strlen(own[i]);
+        if(!len && (vi = var_index(p, &len)) >= 0) seen |= 1u << vi;
+        p += len > 0 ? len : 1;
+    }
+    p = save;
+    return seen;
+}
+
 /* Postfix: the sexagesimal mark, a°b°c° = a + b/60 + c/3600; n! */
 /* LST1: n! of one element of a list (as the loop in postfix() works it out) */
 static value_t fact_of(value_t v)

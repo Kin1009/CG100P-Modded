@@ -215,7 +215,7 @@ HELP = {
  'cisbin': ('r-th term:e,counting letter:s,n:v', 'complex cos sin de moivre'),
  'rootpat': ('polynomial:e:a cubic or quartic,roots:x:like A then 1/A then B,*', 'sum product roots cubic roots'),
  'seriesx': ('function:e,?up to:n:highest power (1 to 8),?x value:v:a value to put in', 'maclaurin standard validity'),
- 'binterm': ('bracket:e:like (2x+3/x)' + P6 + ',power:v:the power of x wanted', 'coefficient independent constant term'),
+ 'binterm': ('bracket:e:like (2x+3/x)' + P6 + ',power:v:the power of x wanted,?coefficient:x:the one given to find k', 'coefficient independent constant term'),
  'dsolvec': ("a:v:the number in front of y'',b:v:the number in front of y',c:v:the number in front of y,*", 'second order boundary differential ode'),
  'dsolvesys': ("p:v:dx/dt=px+qy,q:v:dx/dt=px+qy,r:v:dy/dt=rx+sy,s:v:dy/dt=rx+sy,?x(0):v:x when T=0,?y(0):v:y when T=0", 'coupled simultaneous differential ode'),
  'intsub': ('function:e,substitution:q:like U=1+x' + SQ + ' or x=sin U,*', 'integration'),
