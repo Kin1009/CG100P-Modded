@@ -82,13 +82,13 @@ the search.
 4. The flag of step 3 for the link-time optimised files: 10,000 to 25,000 (guess), but it reaches the CAS and the evaluator, so speed
    must be measured.
 
-## Packs that take turns (addin-ram2, on origin/main 561f78b1)
+## Packs that take turns (addin-ram2, on origin/main c56d7613)
 
-Fixed RAM, from the linked file: **993,040 to 859,392 bytes** (limit 1,043,456). The file: 3,231,100 to 3,233,484.
-Trial merge with sci-phys 9e8a2081, gcse-all 977a5ff7 and gcse-fix ac6dad87: **891,248 bytes**, 152,208 free. Its file is 3,611,508
-bytes, 27,508 over the limit of 3,584,000: that is still to be found.
+Fixed RAM, from the linked files: **1,000,672 to 867,008 bytes** (limit 1,043,456). The file: 3,245,476 to 3,247,976.
+Trial merge with sci-phys 9e8a2081, gcse-all 977a5ff7 and gcse-fix ac6dad87: **898,864 bytes**, 144,592 free. Its file is 3,625,936
+bytes, 41,936 over the limit of 3,584,000: that is still to be found. The index is then about 52 KB for 376 forms.
 
-- One area, as large as `solve` (289,320), holds one of: `solve`, `lab` (Chemistry and Biology), `phys`, and later `gcse`.
+- One area, as large as `solve` (290,964), holds one of: `solve`, `lab` (Chemistry and Biology), `phys`, and later `gcse`.
 - A pack has one address and the same bytes each time, so its own files' pointers are good whenever their code runs. `LATE(name)` lasts
   until its function returns, and then puts back the pack that was at work outside. Equation names that go to other files are copies.
 - Database and HOME's search read an index on the heap: 16 KB for 136 forms (counted from the texts), kept once made. Making it takes
