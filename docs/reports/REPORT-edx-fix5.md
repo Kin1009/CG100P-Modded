@@ -43,9 +43,13 @@ most of the t against x comparisons fail on main bffa0b66.
 In the suite (SEED= for other questions): 48 questions in t against the same in x, text for text; 30 products of brackets in two
 letters multiplied out and factorised; 40 equations f(ax+b)=f(cx+d) with every root worked out separately. Seven seeds: no fault.
 
+118 suites: none worse than main. The keys of oct20-p1 and the four oct21 papers were run on main and on this branch (136 parts):
+16 differ, all in oct20-p1 (11) and oct21-p2 (5). In the parts looked at that are not in the tables above, the differences are more lines further down the
+Result or Working, and Edexcel's new row "Points of inflection". The paper was open while this was written: not a blind mark.
+
 ## Room
 
-With main 7c69c13c merged in: CGOS.g3a 3,350,540 bytes, 3,220 over it (3,347,320); fixed memory 582,288, 568 over it; 53 compiler
+With main 7c69c13c merged in: CGOS.g3a 3,350,536 bytes, 3,216 over it (3,347,320); fixed memory 582,288, 568 over it; 53 compiler
 warnings, as main.
 New code is about 10 KB (3.6 of it the GCSE branch's factor code, which that branch has too). Paid for in Solve a Question's files:
 `part_head`, `val_p`, `val_l`, `answer_p`, `sm_div`, `sm_ex` for pairs of calls that go together, twins in shortcall.h for the four
