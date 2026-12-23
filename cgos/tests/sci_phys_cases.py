@@ -465,6 +465,9 @@ p('23-P1 2.3', 'Gradient of a Graph', 'x of point 1=0; y of point 1=0; x of poin
 c('Stationary Waves', 'Node to next=0.0150; Frequency=1.00e10', {'Wave speed': '3.00e8 m s-1'})
 c('Test a Relationship', '', {}, table=[['1.00', '2.00'], ['2.00', '4.10']], work=['within 10 % of each'])
 c('Transformer', 'Primary turns=1000; Secondary turns=50; Primary voltage=230; Secondary current=4.00', {}, work=['(100 %)'])
+c('Work and Efficiency', 'Force=50.0; Distance=4.00', {'Work, useful energy': '200 J'}, work=['to the motion'])
+c('Annihilation, Pairs', '', {}, work=['taken at rest'])
+c('Inverse Square Law', 'Intensity (or count) 1=100; Distance 1=1.00; Distance 2=2.00', {'Intensity (or count) 2': '25.0'}, work=['Background taken off: 0'])
 WORDS = {'mev': 'Kinetic Energy', 'kilowatt hour': 'Current, V, R, Power', 'mica': 'Capacitor: Q, V, E', 'core cladding': 'Refraction, Critical', 'spacecraft': 'Moving in a Field', 'oven': 'Speed of Molecules', 'deceleration': 'Constant Acceleration',
  'electrostatic': 'Point Charges', 'efficient': 'Work and Efficiency', 'tritium': 'Activity', 'pellet': 'E=mc2', 'supernova': 'Magnitude, Distance', 'mosfet': 'Current, V, R, Power', 'protractor': '% Uncertainty', 'moment of inertia': 'Rotational Energy',
  'stationary waves': 'Stationary Waves', 'de broglie': 'de Broglie Wavelength', 'duty cycle': 'Pulses: Rate, Duty', 'parallax': 'Parallax', 'light intensity': 'Inverse Square Law', 'count rate': 'Count Rate, Dead Time', 'dead time': 'Count Rate, Dead Time',
