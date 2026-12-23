@@ -140,6 +140,11 @@ CASES = [
  (FRA, 'Expression={x+1}/{3}', {'One fraction': '(x+1)/3'}, dict(work=['={x+1}/{3}'])),
  (SOL, 'Equation=2^{x}={1}/{8}', {'x': '-3'}, dict(work=['8x2^{x}=1'])),
  (SOL, 'Equation=x^2-2#{2}x+2=0', {'x': '1.41', 'x exactly': '\x86(2)'}, dict(work=['Formula'])),              # the working said 1=0
+ # the algebra hunt of 23 December: each failed before
+ (EXP, 'Expression=(x+y)^5', {'Expanded': 'the last line below'}, dict(work=['Expanded=x^{5}+5x^{4}y+10x^{3}y^{2}+10x^{2}y^{3}+5xy^{4}+y^{5}'], bad='Expression=(a+b+c)^4')),
+ (EXP, 'Expression=(2x+3)^5', {'Expanded': 'the last line below'}, dict(work=['Expanded=32x^{5}+240x^{4}+720x^{3}+1080x^{2}+810x+243'])),
+ (EXP, 'Expression=(a+b+c)^3', {'Expanded': 'the last line below'}, dict(work=['Expanded=a^{3}+3a^{2}b+3a^{2}c+3ab^{2}+6abc+3ac^{2}+b^{3}+3b^{2}c+3bc^{2}+c^{3}'])),
+ (EXP, 'Expression=(x-1)^9', {'Expanded': 'the last line below'}, dict(work=['Expanded=x^{9}-9x^{8}+36x^{7}-84x^{6}+126x^{5}-126x^{4}+84x^{3}-36x^{2}+9x-1'])),
  (SOL, 'Equation=x^3-#{2}x=0', {'x, 1st': '0', 'x, 2nd': '1.19', 'x, 3rd': '-1.19'}, dict(bad='Equation=x^3-#{2}x+1=0')),     # was: no solutions
  (IDE, 'Left side=a(x-3)+b(2x+1); Right side=x-10', {'a': '3', 'b': '-1'}, dict(work=['(1) a+2b=1'])),
  (FUN, 'f(x)=x^3+1; Work out=f^{-1}(-26)', {'f-1(-26)': '-3'}, {}),

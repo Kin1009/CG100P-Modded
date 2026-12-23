@@ -15,7 +15,7 @@ static char *wo;
 static int wn;
 static bool al_dec, al_join;                /* decimals were typed; (y-5)/2 as one fraction */
 static char *al_new(void) { static char b[14][220]; static int k; k = (k + 1) % 14; b[k][0] = 0; return b[k]; }
-static void w(char const *s) { while(*s && wn < 212) wo[wn++] = *s++; wo[wn] = 0; }
+static void w(char const *s) { while(*s && wn < 212) wo[wn++] = *s++; wo[wn] = 0; if(*s) sci_over = true; }
 static char al_ch(int s) { return s == AL_X ? 'x' : s < 26 ? (char)m2_shown_letter('A' + s) : s == S_E ? 'e' : s == S_R ? 'r' : s == S_N ? 'n' : '?'; }
 static int al_sym(char c) { return c == 'x' || (uint8_t)c == 0x90 ? AL_X : toupper((unsigned char)c) - 'A'; }
 static void w_num(int64_t p, int64_t q)
@@ -171,6 +171,7 @@ static int t_cmp(cx a, cx b, int m)
 static int al_tl(cx a, cx *v)
 {
     if(c_type(a) != C_ADD) { v[0] = a; return 1; }
+    if(c_n(a) > AL_NT) sci_over = true;
     int n = c_n(a) < AL_NT ? c_n(a) : AL_NT, m = al_main >= 0 && !c_free_of(a, al_main) ? al_main : cas_main_symbol(a);
     if(al_main < 0 && c_free_of(a, AL_X)) for(m = 0; m < S_PI && c_free_of(a, m); m++) ;
     for(int i = 0; i < n; i++) { cx t = c_arg(a, i); int j = i; for(; j && t_cmp(t, v[j - 1], m) < 0; j--) v[j] = v[j - 1]; v[j] = t; }
@@ -250,7 +251,9 @@ static char const *al_fmt(char const *f, va_list v)
         default: one[0] = *f; t = one;
         }
         while(*t && n < 216) o[n++] = *t++;
+        if(*t) sci_over = true;
     }
+    if(*f) sci_over = true;
     o[n] = 0;
     return o;
 }
@@ -264,7 +267,7 @@ static char const *al_br(char const *t)
     if(strspn(t, "0123456789.") == strlen(t) || (strlen(t) == 1 && isalpha((unsigned char)*t))) return t;
     if(*t == 1) { int d = 0; char const *p = t; do { d += *p == 1 ? 2 : *p == 3 || *p == 4 ? 1 : *p == 2 ? -1 : 0; p++; } while(d && *p); if(!*p) return t; }
     char *o = al_new();
-    snprintf(o, 218, "(%s)", t);
+    if(snprintf(o, 218, "(%s)", t) >= 218) sci_over = true;
     return o;
 }
 
@@ -289,7 +292,7 @@ static char const *al_put(char const *cd, char let, char const *with)
                 bool num = isdigit((unsigned char)*with) || (*with == 1 && isdigit((unsigned char)with[1]));
                 if(num && was && (isalnum((unsigned char)*was) || *was == ')' || *was == 2 || (uint8_t)*was == 0x90)) o[n++] = '\xa9';
                 n += snprintf(o + n, 216 - n, "%s", with);
-                if(n > 215) n = 215;
+                if(n > 215) { n = 215; sci_over = true; }
                 was = num ? "0" : p;
             }
             else o[n++] = c, was = p;
@@ -301,6 +304,7 @@ static char const *al_put(char const *cd, char let, char const *with)
             was = p;
         }
         p = e;
+        if(n >= 214 && *p) sci_over = true;
     }
     o[n] = 0;
     return o;
@@ -377,7 +381,8 @@ static bool al_zero(cx a) { return is0(a) || is0(cas_expand(a)) || is0(cas_simpl
 static void al_text(char const *name, char const *cd)
 {
     char const *f = sci_flat(cd);
-    if(strlen(f) < 58) sci_ans_text(name, f); else { sci_ans_text(name, "the last line below"); sci_line("%s=%s", name, cd); }
+    if(strlen(f) < 58 && os_text_width(OSF_MENU, f) < 350) sci_ans_text(name, f);        /* (the answer's row is one line) */
+    else { sci_ans_text(name, "the last line below"); sci_line("%s=%s", name, cd); }
 }
 /* a value: whole, a short decimal, or rounded with the exact one under it */
 static void al_ans(char const *name, cx v)
@@ -398,7 +403,7 @@ static void al_ans(char const *name, cx v)
     al_dec = dec;
 }
 
-static char const *al_fr(cx a, cx b) { char *o = al_new(); snprintf(o, 218, "\1%s\2%s\2", tx(a), tx(b)); return o; }
+static char const *al_fr(cx a, cx b) { char const *t = tx(a), *u = tx(b); char *o = al_new(); if(snprintf(o, 218, "\1%s\2%s\2", t, u) >= 218) sci_over = true; return o; }
 
 //--- Solving with its lines ------------------------------------------------------------------------------------
 
@@ -679,8 +684,9 @@ static int al_brackets(char const *t, cx *b, cx *m, int max)
             cx v = al_parse(in);
             if(!v) return -1;
             v = cas_expand(v);
-            if(c_type(v) != C_ADD) { while(in < in + j && q > p) q--; for(int i = 0; i < e; i++) k += snprintf(o + k, 216 - k, "%s", in); continue; }
-            while(e-- && n < max) b[n++] = v;
+            if(c_type(v) != C_ADD) { while(in < in + j && q > p) q--; for(int i = 0; i < e; i++) { if(k + (int)strlen(in) > 200) return -1; k += snprintf(o + k, 216 - k, "%s", in); } continue; }
+            if(n + e > max) return -1;
+            while(e--) b[n++] = v;
             apart = true;
             continue;
         }
@@ -747,7 +753,7 @@ static cx al_expand(char const *cd)
         sum = c_add(sum, v);
         char const *z = txj(v);
         int o = (int)strlen(all);
-        snprintf(all + o, sizeof all - o, "%s%s", o && *z != '-' ? "+" : "", z);
+        if(snprintf(all + o, sizeof all - o, "%s%s", o && *z != '-' ? "+" : "", z) >= (int)sizeof all - o) sci_over = true;
     }
     sum = cas_expand(sum);
     if(cas_error) return 0;
@@ -954,7 +960,7 @@ static bool frac_calc(void)
             if(minus && !neg) nx = cas_expand(c_neg(nx));
             char const *a1 = is1(nx) && !is1(mf) ? "" : c_type(nx) == C_ADD ? al_br(tx(nx)) : tx(nx), *a2 = is1(mf) ? "" : c_type(mf) == C_ADD ? al_br(tx(mf)) : tx(mf);
             bool first = !cas_has_letter(mf) || (c_type(mf) != C_ADD && c_type(mf) != C_MUL && c_type(nx) == C_ADD);     /* 4(x-1), x(x-1) */
-            snprintf(up + o, sizeof up - o, "%s%s%s%s", minus ? "-" : o ? "+" : "", first ? a2 : a1, first && isdigit((unsigned char)*a1) && *a2 ? S_X : "", first ? a1 : a2);
+            if(snprintf(up + o, sizeof up - o, "%s%s%s%s", minus ? "-" : o ? "+" : "", first ? a2 : a1, first && isdigit((unsigned char)*a1) && *a2 ? S_X : "", first ? a1 : a2) >= (int)sizeof up - o) sci_over = true;
             top = c_add(top, c_mul(nn[i], m));
         }
         al_ln("=\1%s\2%t\2", up, D);

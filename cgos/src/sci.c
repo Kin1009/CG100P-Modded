@@ -253,19 +253,20 @@ static char *ln_t[NLINE];
 static int nln, nck;                         /* the first nck lines are sci_check's */
 static char fail1[64], fail2[80];
 static bool failed;
+bool sci_over;
 
 static void out_clear(void)
 {
     for(int i = 0; i < nln; i++) free(ln_t[i]);
     nln = nck = nans = 0;
-    failed = false;
+    failed = sci_over = false;
 }
 void sci_line(char const *fmt, ...)
 {
     char t[240];
     va_list a;
     va_start(a, fmt);
-    vsnprintf(t, sizeof t, fmt, a);
+    if(vsnprintf(t, sizeof t, fmt, a) >= (int)sizeof t || nln == NLINE) sci_over = true;
     va_end(a);
     if(nln == NLINE) return;
     char *p = malloc(strlen(t) + 1);
@@ -319,9 +320,9 @@ static void ans_text(double v, int sf, char *t, int size)
 }
 void sci_ans_text(char const *name, char const *text)
 {
-    if(nans == NANS) return;
+    if(nans == NANS) { sci_over = true; return; }
     snprintf(ans[nans].name, sizeof ans[0].name, "%s", name);
-    snprintf(ans[nans].val, sizeof ans[0].val, "%s", text);
+    if(snprintf(ans[nans].val, sizeof ans[0].val, "%s", text) >= (int)sizeof ans[0].val) sci_over = true;
     ans[nans].unit[0] = ans[nans].raw[0] = 0;
     nans++;
 }
@@ -1357,7 +1358,7 @@ static void draw_rows(int y1)
         rrow_t const *r = &rr[i];
         if(r->a == -2) { eq_put(4, y + 1, OSF_MENU, EQ_BLUE, "Working"); eq_bar(4 + os_text_width(OSF_MENU, "Working") + 8, y + 10, list_end(true) - 4, y + 10, GREY); continue; }
         if(r->a < 0) { wv_draw_at(&r->w, 4, y, OS_BLACK, VALUE_Y, y1); continue; }
-        char t[34];
+        char t[sizeof ans[0].val];
         bool two = r->h > 30;
         strcpy(t, ans[r->a].val);
         neg(t);
@@ -1859,6 +1860,7 @@ static bool execute(void)
     load();
     sci_arg = F->arg;
     bool ok = check_given(&at) && (F->calc ? F->calc() : sci_solve_eqs()) && !failed;
+    if(ok && sci_over) ok = sci_fail("Too long to show here", "Do it in parts, or a smaller power");
     if(ok && !nans) ok = sci_fail("Not enough values", "Fill in one more value");
     if(ok) { checks(); rows_build(); return true; }
     for(int k = 0; k < nit; k++) if(at >= 0 && it[k].t == I_FIELD && it[k].i == at) line = k;
