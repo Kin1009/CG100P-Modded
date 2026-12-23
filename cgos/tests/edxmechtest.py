@@ -116,7 +116,7 @@ PAPERS = [
     ('Jun22 P32 Q2b', form(SL, 3, 'frac{3}{4}', '5', 3, 0, N, N, '0.5'), ['a=1.96 m/s²', '(down the slope)'], ['F=0.5×39.2', 'mg sin θ-F=ma']),
     ('Jun22 P32 Q3a', form(FM, '4', '-1', 'l', 'm', N, N, 1, '3', '1'), ['l-3m+7=0'], ['R=(l+4)i+(m-1)j N', '(l+4)÷(3) = (m-1)÷(1)']),
     ('Jun22 P32 Q3b', form(FM, '4', '-1', '2', 'm', N, N, 1, '3', '1', '4', N, N, '4'), ['m=3', 'Distance from the start=12.6 m'], ['a=1.5i+0.5j m/s²', 's=12i+4j m']),
-    ('Jun22 P32 Q4', form(LD, 1, 2, 'frac{3}{5}', '2a', N, N, N, '2m', '1.5a'), ['T=', '(6)÷(5)', '(57)÷(25)', '(8)÷(19)'], ['T×2a=Mg×a cos θ+2Mg×1.5a cos θ', 'T=2Mg cos θ', 'Up: R+T cos θ=Mg+2Mg', 'F=T sin θ', 'T=(6)÷(5)Mg', 'R=(57)÷(25)Mg', '(24)÷(25)Mg=μ×(57)÷(25)Mg']),
+    ('Jun22 P32 Q4', form(LD, 1, 2, 'frac{3}{5}', '2a', N, N, N, '2m', '1.5a'), ['T=', '(6)÷(5)', '(57)÷(25)', '(8)÷(19)'], ['T×2a=Mg×a cos θ+2Mg×1.5a cos θ', 'T=2Mg cos θ', 'Up: R+T cos θ=Mg+2Mg', 'F=T sin θ', 'T=(6)÷(5)Mg', 'R=(57)÷(25)Mg', '(24)÷(25)Mg≤μ×(57)÷(25)Mg']),
     ('Jun22 P32 Q5a', form(PJ, N, 0, N, N, N, N, N, N, N, N, N, '120'), ['U² sin θ cos θ=588'], ['120=U cos θ×t', '0=U sin θ×t']),
     ('Jun22 P32 Q5bc', form(PJ, N, 0, N, N, N, N, N, N, N, N, N, '120', '10'), ['U²=1960', 'U=44.3 m/s'], ['U² sin²θ=196', 'air resistance']),
     ('Jun23 P32 Q2', form(SL, 0, '0', '5', 4, 1, '28', N, N, '1.4'), ['R=49 N', 'F=21 N', '(3)÷(7)'], ['28-F=5×1.4', '21=μ×49']),
