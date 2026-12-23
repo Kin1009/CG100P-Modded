@@ -407,7 +407,7 @@ static bool t_p3venn(A, uint8_t const *ch)
         bool ind = p3_eq(p * q, b);
         sy("P(%s)" TM "P(%s) = %s" TM "%s = %s", N[i], N[j], gn(p, 4), gn(q, 4), gn(p * q, 4));
         sy("P(%s" P3AND "%s) = %s: %s, so %s and %s are %sindependent.", N[i], N[j], gn(b, 4), ind ? "equal" : "not equal", N[i], N[j], ind ? "" : "not ");
-        an("%s, %s: %s", N[i], N[j], ind ? "independent" : "not independent");
+        an("%s,%s %s", N[i], N[j], ind ? "independent" : "not independent");
     }
     #undef SUM
     #undef CNT
@@ -418,7 +418,16 @@ static bool t_p3venn(A, uint8_t const *ch)
 //--- Mean, SD, outliers, comparing -----------------------------------------------------------------------
 
 static int p3_cmp(void const *x, void const *y) { double d = *(double const *)x - *(double const *)y; return d < 0 ? -1 : d > 0; }
-static double p3_med(double const *x, int n) { return n % 2 ? x[n / 2] : (x[n / 2 - 1] + x[n / 2]) / 2; }
+static double p3_at(double (*x)[2], double r)       /* the value in place r (0 first) of values and frequencies in order */
+{
+    int i = 0;
+    while(r >= x[i][1]) r -= x[i++][1];
+    return x[i][0];
+}
+static double p3_med(double (*x)[2], double from, double n)
+{
+    return (p3_at(x, from + floor((n - 1) / 2)) + p3_at(x, from + floor(n / 2))) / 2;
+}
 /* 0 data, 1 frequencies, 2 n, 3 sum x, 4 sum x2, 5 sum (x-xbar)2, 6 mean, 7 SD, 8 outlier rule, 9 Q1, 10 median, 11 Q3,
    12 other group's mean, 13 its SD */
 static bool t_p3data(A, uint8_t const *ch)
@@ -469,7 +478,22 @@ static bool t_p3data(A, uint8_t const *ch)
         sy("SD = " ROOT "%s = %s", gg(v), g5(s));
         an("SD=%s", gn(s, 6));
         an("Variance=%s", gn(v, 6));
-        if(n > 1 && !isnan(v)) { double e = v * n / (n - 1); sy("(an estimate for the whole population from a sample, " DIV "(n-1): s = %s)", g5(sqrt(e))); an("(s=%s)", g5(sqrt(e))); }
+        if(n > 1 && !isnan(v)) { double e = v * n / (n - 1); sy("(an estimate for the whole population from a sample, " DIV "(n-1): s = %s)", g5(sqrt(e))); }
+        next_part();
+    }
+    /* the data's quartiles, as Statistics' 1-Variable: each half's median */
+    double Q[3] = { NAN, NAN, NAN };
+    if(data && n >= 2 && n == floor(n)) {
+        double (*x)[2] = ML(M_C);
+        for(int i = 0; i < d.n; i++) { x[i][0] = d.x[i]; x[i][1] = w.n ? w.x[i] : 1; }
+        qsort(x, d.n, sizeof *x, p3_cmp);
+        double hf = floor(n / 2);
+        Q[0] = p3_med(x, 0, hf); Q[1] = p3_med(x, 0, n); Q[2] = p3_med(x, n - hf, hf);
+        head("Median and quartiles");
+        sy("In order: median=%s, lower quartile=%s, upper quartile=%s", gg(Q[1]), gg(Q[0]), gg(Q[2]));
+        sy("IQR = %s-%s = %s", gg(Q[2]), gb(Q[0]), gg(Q[2] - Q[0]));
+        an("Median=%s", gg(Q[1]));
+        an("IQR=%s", gg(Q[2] - Q[0]));
         next_part();
     }
     if(ch[8]) {
@@ -484,17 +508,9 @@ static bool t_p3data(A, uint8_t const *ch)
         }
         else {
             if(!fs_num(a, 9, &q1, &h) || !fs_num(a, 10, &md, &h) || !fs_num(a, 11, &q3, &h)) return false;
-            if((isnan(q1) || isnan(q3) || (rule == 4 && isnan(md))) && data && !w.n) {      /* from the data, as Statistics' */
-                double *x = ML(M_C);
-                memcpy(x, d.x, d.n * sizeof *x);
-                qsort(x, d.n, sizeof *x, p3_cmp);
-                int hf = d.n / 2;
-                if(hf < 1) return fail("Range ERROR", "Two values or more", 0);
-                if(isnan(md)) md = p3_med(x, d.n);
-                if(isnan(q1)) q1 = p3_med(x, hf);
-                if(isnan(q3)) q3 = p3_med(x + d.n - hf, hf);
-                sy("In order: Q1=%s, median=%s, Q3=%s", gg(q1), gg(md), gg(q3));
-            }
+            if(isnan(q1)) q1 = Q[0];
+            if(isnan(md)) md = Q[1];
+            if(isnan(q3)) q3 = Q[2];
             if(isnan(q1)) return fail("Missing Value", "Fill in the lower quartile", 9);
             if(isnan(q3)) return fail("Missing Value", "Fill in the upper quartile", 11);
             if(rule == 4 && isnan(md)) return fail("Missing Value", "Fill in the median", 10);
@@ -502,7 +518,7 @@ static bool t_p3data(A, uint8_t const *ch)
             if(iq < 0) return fail("Range ERROR", "Q1 is below Q3", 9);
             lo = (rule == 4 ? md : q1) - 1.5 * iq; hi = (rule == 4 ? md : q3) + 1.5 * iq;
             sy("IQR = %s-%s = %s", gg(q3), gb(q1), gg(iq));
-            an("IQR=%s", gg(iq));
+            if(!data) an("IQR=%s", gg(iq));
             sy("%s-1.5" TM "%s = %s", gg(rule == 4 ? md : q1), gg(iq), gg(lo));
             sy("%s+1.5" TM "%s = %s", gg(rule == 4 ? md : q3), gg(iq), gg(hi));
         }
@@ -547,16 +563,14 @@ static bool t_p3data(A, uint8_t const *ch)
         sy("Say what ___ and the groups are, in the question's words.");
         next_part();
     }
-    if(!isnan(m) && s > 0) {
+    if(!isnan(m) && s > 0 && !w.n) {
         head("Is a Normal distribution suitable?");
         double a2 = m - 2 * s, b2 = m + 2 * s, a3 = m - 3 * s, b3 = m + 3 * s;
         sy("Mean" PM "2SD: %s to %s, which holds about 95%% of a Normal distribution", gn(a2, 4), gn(b2, 4));
         sy("Mean" PM "3SD: %s to %s, nearly all of it", gn(a3, 4), gn(b3, 4));
         if(a3 < 0 && m > 0) {
             sy("If ___ can't be negative: %s is below 0, so not suitable: it would give negative values.", gn(a3 < 0 && a2 >= 0 ? a3 : a2, 4));
-            an("Not if it can't be <0");
         }
-        else an("95%%: %s to %s", gn(a2, 4), gn(b2, 4));
         sy("If the question's 95%% (or nearly all) limits are close to these and ___ is continuous (measured): suitable.");
     }
     return true;

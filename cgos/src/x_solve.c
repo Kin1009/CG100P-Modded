@@ -2853,9 +2853,20 @@ static bool t_bdist(A)
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
+        next_part();
         any = true;
     }
     (void)any;
+    /* V110MATHS3: "comment on whether X is appropriate" (7357/3 Jun24 Q15f): the scheme's reasons, two are enough */
+    head("Is X a suitable model? Give two");
+    line("Yes, because:", false);
+    snprintf(t, sizeof t, "n=%s and p=%s match the question's numbers", ns, ps); line(t, false);
+    line("each one is ___ or not: two outcomes", false);
+    line("one doesn't affect the next", false);
+    line("No, because:", false);
+    snprintf(t, sizeof t, "n: not always %s of them (not full)", ns); line(t, false);
+    snprintf(t, sizeof t, "p: not always %s, e.g. busy times", ps); line(t, false);
+    line("groups together: not independent", false);
     return true;
 }
 

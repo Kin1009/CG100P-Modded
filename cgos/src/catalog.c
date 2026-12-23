@@ -1238,6 +1238,9 @@ static cat_screen_t const screens[] = {
       "Lists, matrices, sheets, tables:", "TOOLS > CSV > Save As > My files" },
     { "Open a CSV  My files", "csv open load import file files computer", SC_SAY, 0, 0,
       "Database > My files opens it;", "TOOLS > CSV > Load reads it in" },
+    /* V110MATHS3: "shade the region that satisfies" (7357/3 Jun24 Q7a): the overlap alone is a setting of the OS */
+    { "Inequalities Drawn  Graph", "satisfies satisfied inequalities inequality", SC_SAY, 0, 0,
+      "Graph&Table: type y<2x+1", "(< CATALOG), SETTINGS 4 Intersection" },
     /* V110EDEXCEL: the booklet's tables: last, only with a board that prints them (NSCREENS) */
     { "Statistical Tables  Formulae", "tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution",
       SC_LEARN, 6, 0, 0, 0 },
@@ -1808,6 +1811,8 @@ static __attribute__((noinline)) int home_tail(char const *home_q, uint16_t *fou
 static struct { char const *words, *not, *label; int16_t type; } const means[] = {
     /* V110MATHS3: AQA 7357/3's own words */
     { "large data", "", 0, XS_P3LDS },
+    { "region inequalities", "argand complex locus loci", "Inequalities Drawn", 0 },
+    { "shade label", "argand complex locus loci area", "Inequalities Drawn", 0 },
     { "two way", "", 0, XS_P3TABLE },
     { "table probabilities", "discrete distribution variable binomial", 0, XS_P3TABLE },
     { "probability table", "discrete distribution variable binomial", 0, XS_P3TABLE },
@@ -2065,7 +2070,7 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
     /* V200PAPERS: a note that says where a screen is opens nothing: after the first row that does ("trig equation") */
     int at = 0;
 #define NOTE(it) ((it) >= SCREEN0 && (it) < SCREEN0 + NSCREENS && screens[(it) - SCREEN0].kind == SC_SAY)
-    while(at < n && NOTE(found[at])) at++;
+    while(at < n && (NOTE(found[at]) || (at && FURTHER(found[at])))) at++;
     /* and a type of Solve a Question whose whole name was typed comes before a command to type ("stationary points": not statpts()) */
     for(int t = 0; n && found[0] < CAT_ITEMS && t < xs_shown(); t++) {
         char const *l = xq_solve_name(t);
@@ -2629,7 +2634,7 @@ static char const *const solve_keys[XS_N] = {
     /* V110MATHS3 */
     [XS_P3TABLE] = "two way table probability probabilities events event selected chosen random given not both either neither independent independence row column totals conditional",
     [XS_P3PICK] = "picked pick selected chosen taken random two three coins counters balls sweets bag box replacement replaced puts back without same type colour different tree diagram at least one given probability",
-    [XS_P3VENN] = "venn diagram sets events regions only at least two none given not probability independent independence circles intersection union survey own",
+    [XS_P3VENN] = "venn diagram sets events regions only at least two none given not probability independent independence circles survey own",
     [XS_P3DATA] = "mean standard deviation variance outlier outliers sum sigma x summarised data compare comparison spread average interquartile range quartile quartiles median suitable normal frequency sample",
     [XS_P3MODEL] = "model modelled equation formula given initial initially time temperature maximum limit long run constant k value within rate exponential population height mass predicted",
     [XS_P3LDS] = "large data set cars car make region emissions co2 knowledge claim error extract missing",
