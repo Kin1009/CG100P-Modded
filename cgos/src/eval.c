@@ -659,7 +659,7 @@ static double integrate(char const *f, double a, double b)
     return gk_adapt(f, a, b, k, g, 1e-11 * (fabs(k) > 1e-3 ? fabs(k) : 1e-3), 0);
 }
 
-/* UX7: with + on, the variable of Casio's numeric calculus (∫, d/dx, d²/dx²) is in radians whatever
+/* UX7: with + on, the variable of Casio's numeric calculus (∫, d/dx, d²/dx², Σ) is in radians whatever
    Settings > Angle says (A-level calculus is radian calculus; the CAS screens work that way). It applies when
    the text takes sin, cos or tan (or an inverse) of something with the variable in it. ev_calc_note is set
    when the rule changed the value under Deg / Gra (Calculate shows "Calculus: x in radians" under it). */
@@ -686,21 +686,6 @@ bool ev_trig_of_var(char const *f, char const *end, int var)
         }
     }
     return false;
-}
-/* Σ is a sum, not calculus: the setting, as Casio's (cos(180n) in Deg), but cos(nπ) in radians */
-int ev_sum_rad_begin(char const *f, char const *end, int var)
-{
-    if(!end) end = f + strlen(f);
-    for(char const *s = f; s + 6 <= end; s++) {
-        if(strncmp(s, "sin(", 4) && strncmp(s, "cos(", 4) && strncmp(s, "tan(", 4)) continue;
-        int depth = 0;
-        for(char const *q = s + 3; q < end && *q; q++) {
-            if(*q == '(') depth++;
-            else if(*q == ')') { if(!--depth) break; }
-            else if(!strncmp(q, "pi", 2)) return ev_calc_rad_begin(f, end, var);
-        }
-    }
-    return ev_angle;
 }
 int ev_calc_rad_begin(char const *f, char const *end, int var)
 {
@@ -869,7 +854,7 @@ static value_t primary(void)
         value_t old = ev_vars[vi], sum = rational(0, 1);
         uint32_t bound = ev_bind(vi);
         char const *save = p;
-        int was = ev_sum_rad_begin(f, f_end, vi);
+        int was = ev_calc_rad_begin(f, f_end, vi);  /* UX7 */
         for(int64_t k = (int64_t)lo.d; k <= (int64_t)hi.d && !err; k++) {
             ev_vars[vi] = rational(k, 1);
             p = f;
