@@ -353,4 +353,4 @@ static mp_rom_map_elem_t const os_table[] = {
 };
 static MP_DEFINE_CONST_DICT(os_dict, os_table);
 mp_obj_module_t const mpy129_module_os = { .base = { &mp_type_module }, .globals = (mp_obj_dict_t *)&os_dict };
-MP_REGISTER_MODULE(MP_QSTR_os, mpy129_module_os);
+MP_REGISTER_EXTENSIBLE_MODULE(MP_QSTR_os, mpy129_module_os);

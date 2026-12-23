@@ -378,7 +378,8 @@ int mp_print_float(const mp_print_t *print, mp_float_t f, char fmt, unsigned int
         sign = ' ';
     }
 
-    int len = mp_format_float(f, buf, sizeof(buf) - 3, fmt, prec, sign);
+    /* (CG100+: 1.9.4's own mp_format_float, cgos/mpy: every decimal is printed as the OS prints it, 16 digits) */
+    int len = mp_format_float(f, buf, sizeof(buf) - 3, fmt, prec == MP_FLOAT_REPR_PREC ? 16 : prec, sign);
 
     char *s = buf;
 

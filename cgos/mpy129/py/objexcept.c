@@ -503,7 +503,7 @@ mp_obj_t mp_obj_new_exception_msg_vlist(const mp_obj_type_t *exc_type, mp_rom_er
     }
     #endif
 
-    if (o_str == NULL) {
+    if (o_str == NULL || (o_str_buf == NULL && strchr((const char *)fmt, '%') != NULL)) {     // (CG100+: not with its %u)
         // No memory for the string object so create the exception with no args.
         // The exception will only have a type and no message (compression is irrelevant).
         return mp_obj_exception_make_new(exc_type, 0, 0, NULL);

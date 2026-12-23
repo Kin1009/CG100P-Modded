@@ -27,6 +27,8 @@
 #define MICROPY_PERSISTENT_CODE_LOAD (0)
 #define MICROPY_ALLOC_PATH_MAX      (256)
 #define MICROPY_ALLOC_PARSE_CHUNK_INIT (16)
+#define MICROPY_COMP_CONST          (0)         /* (const and any other name stay the script's own) */
+#define MICROPY_COMP_MODULE_CONST   (0)
 #define MICROPY_ERROR_REPORTING     (MICROPY_ERROR_REPORTING_DETAILED)
 #define MICROPY_WARNINGS            (0)
 #define MICROPY_LONGINT_IMPL        (MICROPY_LONGINT_IMPL_MPZ)
@@ -72,6 +74,8 @@
 #define MICROPY_PY_BINASCII_CRC32   (0)
 #define MICROPY_PY_JSON             (1)
 #define MICROPY_PY_RE               (1)
+#define MICROPY_PY_RE_MATCH_GROUPS  (1)
+#define MICROPY_PY_RE_MATCH_SPAN_START_END (1)
 #define MICROPY_PY_HEAPQ            (1)
 #define MICROPY_PY_RANDOM           (1)
 #define MICROPY_PY_RANDOM_EXTRA_FUNCS (1)

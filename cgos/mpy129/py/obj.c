@@ -144,7 +144,7 @@ void mp_obj_print_exception(const mp_print_t *print, mp_obj_t exc) {
         if (n > 0) {
             assert(n % 3 == 0);
             for (int i = n - 3; i >= 0; i -= 3) {
-                if (values[i] == MP_QSTR__lt_stdin_gt_) continue;     /* (CG100+: as the OS: not the Shell's own line) */
+                if (values[i] == MP_QSTR__lt_stdin_gt_ || qstr_str(values[i])[0] == '@') continue;     /* (CG100+: as the OS: not the Shell's own line; nor one in a module of ours, port.c) */
                 #if MICROPY_ENABLE_SOURCE_LINE
                 mp_printf(print, "File \"%q\", line %d", values[i], (int)values[i + 1]);
                 #else
@@ -459,7 +459,7 @@ void mp_obj_get_array(mp_obj_t o, size_t *len, mp_obj_t **items) {
         mp_raise_TypeError(MP_ERROR_TEXT("expected tuple/list"));
         #else
         mp_raise_msg_varg(&mp_type_TypeError,
-            MP_ERROR_TEXT("object '%s' isn't a tuple or list"), mp_obj_get_type_str(o));
+            MP_ERROR_TEXT("object '%s' is not a tuple or list"), mp_obj_get_type_str(o));
         #endif
     }
 }
@@ -580,24 +580,24 @@ mp_obj_t mp_obj_subscr(mp_obj_t base, mp_obj_t index, mp_obj_t value) {
     }
     if (value == MP_OBJ_NULL) {
         #if MICROPY_ERROR_REPORTING <= MICROPY_ERROR_REPORTING_TERSE
-        mp_raise_TypeError(MP_ERROR_TEXT("object doesn't support item deletion"));
+        mp_raise_TypeError(MP_ERROR_TEXT("object does not support item deletion"));
         #else
         mp_raise_msg_varg(&mp_type_TypeError,
-            MP_ERROR_TEXT("'%s' object doesn't support item deletion"), mp_obj_get_type_str(base));
+            MP_ERROR_TEXT("'%s' object does not support item deletion"), mp_obj_get_type_str(base));
         #endif
     } else if (value == MP_OBJ_SENTINEL) {
         #if MICROPY_ERROR_REPORTING <= MICROPY_ERROR_REPORTING_TERSE
-        mp_raise_TypeError(MP_ERROR_TEXT("object isn't subscriptable"));
+        mp_raise_TypeError(MP_ERROR_TEXT("object is not subscriptable"));
         #else
         mp_raise_msg_varg(&mp_type_TypeError,
-            MP_ERROR_TEXT("'%s' object isn't subscriptable"), mp_obj_get_type_str(base));
+            MP_ERROR_TEXT("'%s' object is not subscriptable"), mp_obj_get_type_str(base));
         #endif
     } else {
         #if MICROPY_ERROR_REPORTING <= MICROPY_ERROR_REPORTING_TERSE
-        mp_raise_TypeError(MP_ERROR_TEXT("object doesn't support item assignment"));
+        mp_raise_TypeError(MP_ERROR_TEXT("object does not support item assignment"));
         #else
         mp_raise_msg_varg(&mp_type_TypeError,
-            MP_ERROR_TEXT("'%s' object doesn't support item assignment"), mp_obj_get_type_str(base));
+            MP_ERROR_TEXT("'%s' object does not support item assignment"), mp_obj_get_type_str(base));
         #endif
     }
 }

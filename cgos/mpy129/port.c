@@ -13,6 +13,8 @@
 #include "py/mphal.h"
 #include "py/stream.h"
 #include "mpy129.h"
+#include "pylib.h"
+#include "../src/inflate.h"
 
 #define HEAP_MAX (1024 * 1024 * (sizeof(void *) / 4))
 #define HEAP_MIN (64 * 1024)
@@ -226,17 +228,36 @@ std_obj_t const mp_sys_stdin_obj = { { &std_type } }, mp_sys_stdout_obj = { { &s
 
 //--- import ----------------------------------------------------------------------------------------
 
+/* a module of pylib/, "statistics.py"; a file of the user's with the name goes before it */
+static pylib_t const *own_module(char const *path)
+{
+    int k = (int)strlen(path) - 3;
+    if(k > 0 && !strcmp(path + k, ".py")) for(int i = 0; i < mpy129_pylib_n; i++)
+        if((int)strlen(mpy129_pylib[i].name) == k && !memcmp(mpy129_pylib[i].name, path, k)) return mpy129_pylib + i;
+    return NULL;
+}
 mp_import_stat_t mp_import_stat(char const *path)
 {
     int size;
     mpy129_files_settle(path);
     int r = mpy_fs_stat(path, &size);
+    if(r != PYFS_FILE && r != PYFS_FOLDER && own_module(path)) return MP_IMPORT_STAT_FILE;
     return r == PYFS_FILE ? MP_IMPORT_STAT_FILE : r == PYFS_FOLDER ? MP_IMPORT_STAT_DIR : MP_IMPORT_STAT_NO_EXIST;
 }
 
 mp_lexer_t *mp_lexer_new_from_file(qstr name)
 {
     int n;
+    pylib_t const *own = own_module(qstr_str(name));
+    if(own) {
+        int r = mpy_fs_stat(qstr_str(name), &n);
+        if(r != PYFS_FILE) {
+            char *m = m_new(char, own->len + 1), as[24] = "@";      /* (@: an error's lines in it are not told: py/obj.c) */
+            strcat(as, own->name);
+            if(zinflate_packed((uint8_t *)m, own->len, own->z, own->zlen) != own->len) m_malloc_fail(own->len);
+            return mp_lexer_new_from_str_len(qstr_from_str(as), m, own->len, own->len + 1);
+        }
+    }
     char *t = mpy_app_file(qstr_str(name), &n);
     if(!t) mp_raise_OSError(MP_ENOENT);
     char *m = m_new_maybe(char, n + 1);     /* into the scripts' heap: an error on the way leaves nothing behind */

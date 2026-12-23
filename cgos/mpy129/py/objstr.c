@@ -363,7 +363,7 @@ static mp_obj_t bytes_make_new(const mp_obj_type_t *type_in, size_t n_args, size
             #if MICROPY_ERROR_REPORTING <= MICROPY_ERROR_REPORTING_TERSE
             goto wrong_args;
             #else
-            mp_raise_TypeError(MP_ERROR_TEXT("string argument without an encoding"));
+            mp_raise_TypeError(MP_ERROR_TEXT("wrong number of arguments"));
             #endif
         }
 
@@ -1308,7 +1308,7 @@ static vstr_t mp_obj_str_format_helper(const char *str, const char *top, int *ar
                 arg = key_elem->value;
             }
             if (field_name < field_name_top) {
-                mp_raise_NotImplementedError(MP_ERROR_TEXT("attributes not supported"));
+                mp_raise_NotImplementedError(MP_ERROR_TEXT("attributes not supported yet"));
             }
         } else {
             if (*arg_i < 0) {
@@ -1660,7 +1660,7 @@ static mp_obj_t str_modulo_format(mp_obj_t pattern, size_t n_args, const mp_obj_
         // Dictionary value lookup
         if (*str == '(') {
             if (dict == MP_OBJ_NULL) {
-                mp_raise_TypeError(MP_ERROR_TEXT("format needs a dict"));
+                mp_raise_TypeError(MP_ERROR_TEXT("format requires a dict"));
             }
             arg_i = 1; // we used up the single dict argument
             const byte *key = ++str;
@@ -1741,7 +1741,7 @@ static mp_obj_t str_modulo_format(mp_obj_t pattern, size_t n_args, const mp_obj_
         if (arg == MP_OBJ_NULL) {
             if (arg_i >= n_args) {
             not_enough_args:
-                mp_raise_TypeError(MP_ERROR_TEXT("format string needs more arguments"));
+                mp_raise_TypeError(MP_ERROR_TEXT("not enough arguments for format string"));
             }
             arg = args[arg_i++];
         }
@@ -1751,13 +1751,13 @@ static mp_obj_t str_modulo_format(mp_obj_t pattern, size_t n_args, const mp_obj_
                     size_t slen;
                     const char *s = mp_obj_str_get_data(arg, &slen);
                     if (slen != 1) {
-                        mp_raise_TypeError(MP_ERROR_TEXT("%c needs int or char"));
+                        mp_raise_TypeError(MP_ERROR_TEXT("%%c requires int or char"));
                     }
                     mp_print_strn(&print, s, 1, flags, ' ', width);
                 } else if (arg_looks_integer(arg)) {
                     mp_print_char(&print, arg, flags, ' ', width);
                 } else {
-                    mp_raise_TypeError(MP_ERROR_TEXT("integer needed"));
+                    mp_raise_TypeError(MP_ERROR_TEXT("integer required"));
                 }
                 break;
 
@@ -1828,7 +1828,7 @@ static mp_obj_t str_modulo_format(mp_obj_t pattern, size_t n_args, const mp_obj_
     if (dict == MP_OBJ_NULL && arg_i != n_args) {
         // NOTE: if `dict` exists, then `n_args` is 1 and the dict is always consumed; either
         // positionally, or as a map of named args, even if none were actually referenced.
-        mp_raise_TypeError(MP_ERROR_TEXT("format string didn't convert all arguments"));
+        mp_raise_TypeError(MP_ERROR_TEXT("not all arguments converted during string formatting"));
     }
 
     return mp_obj_new_str_type_from_vstr(is_bytes ? &mp_type_bytes : &mp_type_str, &vstr);
@@ -2515,6 +2515,8 @@ bool mp_obj_str_equal(mp_obj_t s1, mp_obj_t s2) {
     }
 }
 
+/* (CG100+: runtime.c says it too, of "a" + 1) */
+MP_NORETURN void mp_obj_str_no_conversion(mp_obj_t o) { bad_implicit_conversion(o); }
 static MP_NORETURN void bad_implicit_conversion(mp_obj_t self_in) {
     #if MICROPY_ERROR_REPORTING <= MICROPY_ERROR_REPORTING_TERSE
     mp_raise_TypeError(MP_ERROR_TEXT("can't convert to str implicitly"));

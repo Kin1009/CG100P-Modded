@@ -37,7 +37,11 @@
 #define m_malloc_maybe p29_m_malloc_maybe
 #define m_realloc p29_m_realloc
 #define m_realloc_maybe p29_m_realloc_maybe
+#define match_end_obj p29_match_end_obj
 #define match_group_obj p29_match_group_obj
+#define match_groups_obj p29_match_groups_obj
+#define match_span_obj p29_match_span_obj
+#define match_start_obj p29_match_start_obj
 #define mod_re_compile_obj p29_mod_re_compile_obj
 #define mp_arg_check_num_sig p29_mp_arg_check_num_sig
 #define mp_arg_error_terse_mismatch p29_mp_arg_error_terse_mismatch
@@ -123,7 +127,6 @@
 #define mp_cstack_check p29_mp_cstack_check
 #define mp_cstack_init_with_sp_here p29_mp_cstack_init_with_sp_here
 #define mp_cstack_usage p29_mp_cstack_usage
-#define mp_decimal_exp p29_mp_decimal_exp
 #define mp_decode_uint p29_mp_decode_uint
 #define mp_decode_uint_skip p29_mp_decode_uint_skip
 #define mp_decode_uint_value p29_mp_decode_uint_value
@@ -197,7 +200,6 @@
 #define mp_event_wait_indefinite p29_mp_event_wait_indefinite
 #define mp_event_wait_ms p29_mp_event_wait_ms
 #define mp_execute_bytecode p29_mp_execute_bytecode
-#define mp_format_float p29_mp_format_float
 #define mp_get_buffer p29_mp_get_buffer
 #define mp_get_index p29_mp_get_index
 #define mp_get_stream_raise p29_mp_get_stream_raise
@@ -398,6 +400,7 @@
 #define mp_obj_str_intern_checked p29_mp_obj_str_intern_checked
 #define mp_obj_str_locals_dict p29_mp_obj_str_locals_dict
 #define mp_obj_str_make_new p29_mp_obj_str_make_new
+#define mp_obj_str_no_conversion p29_mp_obj_str_no_conversion
 #define mp_obj_str_set_data p29_mp_obj_str_set_data
 #define mp_obj_str_split p29_mp_obj_str_split
 #define mp_obj_subscr p29_mp_obj_subscr

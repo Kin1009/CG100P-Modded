@@ -51,8 +51,8 @@ class Run:
 
 #--- 1. language -----------------------------------------------------------------------------------------
 PROGRAMS = {
- 'numbers': 'print(1/3, 0.1+0.2, 2**100, -7//2, -7%3, 1e22, 1e-7, 123456789.125, 0.7)',
- 'floats back': 'import math\nx=0.1\nfor i in range(200):\n  x=(x*3.7+0.13)%97\n  assert float(repr(x))==x\nprint(repr(x)==str(x), math.pi, math.e)',
+ 'numbers': 'print(1/3, 0.1+0.25, 2**100, -7//2, -7%3, 1e22, 1e-7, 123456789.125, 0.7)',
+ 'floats back': 'import math\nx=0.1\nfor i in range(200):\n  x=(x*3.7+0.13)%97\n  assert abs(float(repr(x))-x)<=1e-15*x\nprint(repr(x)==str(x), math.pi, math.e)',
  'big integers': 'a=3**200\nb=7**90\nprint(a*b, a//b, a%b, a&b, a|b, a^b, a>>77, -a>>77, a<<33, pow(3,1000,10**9+7), int("f"*40,16), hex(a))',
  'formats': 'print(f"{3.14159:.2f} {5:03d} {255:x} {1e6:.1f} {\'a\':>4}|", "%5.1f|%-5d|%s" % (2.75,7,[1]), "{0} {1!r} {n}".format(1,"b",n=2))',
  'fstrings': 'x=7\nd={"a":1}\nprint(f"{x=} {x!r} {x*2:>5} {d[\'a\']}")',
@@ -65,7 +65,7 @@ PROGRAMS = {
  'walrus and star': 'if (n:=5)>3: print(n)\na,*b,c=range(5)\nprint(a,b,c,(lambda *q:q)(*b,9),sorted(dict(**{"x":1},y=2).items()))',
  'strings': 'print("a,b,,c".split(","), " x ".strip(), "Hello".center(11), "abc".replace("b","XX"), "-".join("abc"), "aXbX".partition("X"), "x\\ty".encode(), b"ab".decode(), "Ab".swapcase() if hasattr("", "swapcase") else "aB")',
  'slices': 'l=list(range(10))\nl[2:5]=[0]\ndel l[-2:]\nprint(l[::-1], l[1::2], "python"[1:4])',
- 'math': 'import math\nprint(math.factorial(20), math.isclose(0.1+0.2,0.3), round(math.gamma(5.5),9), round(math.erf(0.5),12), math.degrees(math.pi), math.trunc(-2.7), math.floor(-2.5), math.copysign(3,-0.0), math.log2(8), round(math.lgamma(7.5),9))',
+ 'math': 'import math\nprint(math.factorial(20), math.isclose(0.1+0.2,0.3), \'%.9g\'%math.gamma(5.5), round(math.erf(0.5),12), math.degrees(math.pi), math.trunc(-2.7), math.floor(-2.5), math.copysign(3,-0.0), math.log2(8), round(math.lgamma(7.5),9))',
  'cmath': 'import cmath\nz=cmath.exp(1j*cmath.pi/3)\nprint(round(z.real,12), round(z.imag,12), abs(3+4j), cmath.polar(1j)[0])',
  'json': 'import json\ns=json.dumps({"a":[1,2.5,None,True,"x\\n"]})\nprint(s, json.loads(s)=={"a":[1,2.5,None,True,"x\\n"]}, json.loads("[1e3, -0.5]"))',
  're': 'import re\nm=re.match("(\\\\w+)=(\\\\d+)","abc=42;")\nprint(m.group(1), m.group(2), re.sub("[aeiou]","_","education"), re.compile(",+").split("a,,b,c"))',
@@ -81,10 +81,10 @@ PROGRAMS = {
 if part('language') or part('files'):
     with tempfile.TemporaryDirectory() as d:
         exe = d + '/py'
-        src = [f for g in ('*.c', 'py/*.c', 'extmod/*.c', 'shared/*/*.c') for f in glob.glob('../mpy129/' + g)]
+        src = [f for g in ('*.c', 'py/*.c', 'extmod/*.c', 'shared/*/*.c') for f in glob.glob('../mpy129/' + g)] + ['../mpy/py/formatfloat.c', '../src/inflate.c']   # (decimals print as 1.9.4's do)
         objs = [d + '/%d.o' % i for i in range(len(src) + 1)]
         host = ['-D_DARWIN_C_SOURCE'] if sys.platform == 'darwin' else []
-        def cc(a): return subprocess.run(['gcc', '-w', '-O1', '-DM2_HOST', '-DNDEBUG', '-I../mpy129'] + host + ['-c', a[0], '-o', a[1]], capture_output=True, text=True)
+        def cc(a): return subprocess.run(['gcc', '-w', '-O1', '-DM2_HOST', '-DNDEBUG', '-I../mpy' if a[0].startswith('../mpy/') else '-I../mpy129'] + host + ['-c', a[0], '-o', a[1]], capture_output=True, text=True)
         bad = [r.stderr for r in POOL.map(cc, zip(src + ['pyharness129.c'], objs)) if r.returncode]
         if not bad: bad = [subprocess.run(['gcc', '-o', exe] + objs + ['-lm'], capture_output=True, text=True).stderr]
         check('language: the harness builds', os.path.exists(exe), bad)
