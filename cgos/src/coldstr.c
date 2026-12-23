@@ -33,11 +33,20 @@ static void late_unpack(late_t const *p, late_t const *over)
 {
     if(over) *over->done = 0;
     *p->done = zinflate_late(p->ram, p->len, p->z, p->zlen) == p->len;      /* (coldlink.py checked the stream) */
+    /* code: out of the data cache to the memory, then what the instruction cache has of the pack before it is dropped */
+    uint8_t *end = p->ram + p->len;
+    if(p->code == end) return;
+    for(uint8_t *a = (uint8_t *)((uintptr_t)p->code & ~31u); a < end; a += 32) __asm__ volatile("ocbwb @%0" :: "r"(a) : "memory");
+    __asm__ volatile("synco" ::: "memory");
+    for(uint8_t *a = (uint8_t *)((uintptr_t)p->code & ~31u); a < end; a += 32) __asm__ volatile("icbi @%0" :: "r"(a) : "memory");
 }
 uint8_t *late_copy(late_t const *p)
 {
-    uint8_t *m = malloc((size_t)p->len);
-    if(m) zinflate_late(m, p->len, p->z, p->zlen);
+    int n = p->code - p->ram;               /* the constants only; the decoder stops up to a whole match before its end */
+    if(n < p->len) n += 258;
+    if(n > p->len) n = p->len;
+    uint8_t *m = malloc((size_t)n);
+    if(m) zinflate_late(m, n, p->z, p->zlen);
     return m;
 }
 #endif
