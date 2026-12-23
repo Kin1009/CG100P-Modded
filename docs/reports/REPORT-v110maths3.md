@@ -75,16 +75,16 @@ All new screens: [new-forms.png](../shots/v110maths3/new-forms.png). Dark, a col
 | Area Between | "found numerically" for (x²-8x)ln x=0 | each factor set to 0 |
 | transf() | one transformation only | two, in order |
 
-**Wrong answers put right:** the sum to infinity above; the expansion estimate; "Not all" of a table's rows counted when its totals
-overlap; and Working lines that printed 3×(1/50) as "31/50" or lost the brackets round a negative number.
+**Wrong answers put right:** the sum to infinity above; the expansion estimate; and Working lines that printed 3×(1/50) as "31/50" or lost the brackets round a negative number.
 
 ### Finding the tool
 
 - Paper 3's own words ("two way table", "venn", "without replacement", "outlier", "temperature", "large data set", "region
   inequalities") find the right row, usually first. Rows that were first before stay first unless the new one answers the question.
 - Shading a region was already possible but its setting could not be found: a note in the search now says where it is.
-- Measured on 338 parts of the earlier papers with an automatic script: parts found by any of three natural searches went from 205 to
-  241 (501 to 567 of 800 marks). That was before the two unseen papers; it was not measured again.
+- Measured with a script on 345 parts of eight 7357/3 papers, main against this branch: parts whose tool is in the first three rows for any
+  of three natural searches went from 205 to 240 (501 to 565 of 800 marks). One part is no longer found: "state two assumptions in context
+  for ... to be modelled as" a binomial.
 
 ## 4. How it was checked
 
@@ -93,9 +93,10 @@ overlap; and Working lines that printed 3×(1/50) as "31/50" or lost the bracket
 - **v110maths3_check.py** works out 48 of those answers again with SymPy and mpmath. All agree.
 - The first screen of every saved part was looked at, before and after, and every new form in Light, Dark, a colour theme and Full Screen.
 - Jun19 Q8, the two-constant model, was run on the calculator build in the emulator: same answers as the simulator.
-- `tests/run.sh`: @@SUITES@@
-- costtest: @@COST@@
-- `./build.sh cgos`: 0 errors, @@SIZE@@ bytes (limit 3 MiB). The giac build also builds.
+- `tests/run.sh`: all 169 suites at baseline with main merged in, with the giac, HwBig and code map builds made here. In the full run three emulator
+  suites timed out on a busy machine and one test still had its old search word; those four passed when run again.
+- costtest: the same as main. Both have 172 keys over its old baseline, and no key costs more than 1.3% above main's.
+- `./build.sh cgos`: 0 errors, 2,926,200 bytes (limit 3 MiB). The giac build also builds.
 
 ### Tests and screens changed
 
