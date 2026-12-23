@@ -1793,6 +1793,8 @@ static struct { char const *words, *not, *label; int8_t type; } const means[] = 
     /* V110FMPURE: Further Maths, by words no A-level question has */
     { "polar", "form complex argument modulus", 0, XS_FPOLAR },
     { "argand", "form modulus", 0, XS_FLOCI },
+    { "complex", "equation solve root roots argand locus loci moivre conjugate series", 0, XS_FZ },
+    { "form bi", "", 0, XS_FZ },
     { "argument form", "", 0, XS_FZ },
     { "form complex", "", 0, XS_FZ },
     { "moivre", "series infinite", 0, XS_FDM },
@@ -1805,6 +1807,8 @@ static struct { char const *words, *not, *label; int8_t type; } const means[] = 
     { "coupled", "", 0, XS_FSYS },
     { "species", "", 0, XS_FSYS },
     { "equidistant", "argand complex", 0, XS_FVEC },
+    { "vector product", "", 0, XS_FCROSS },
+    { "cross product", "", 0, XS_FCROSS },
 };
 /* V110FMPURE: the words that make a search a Further Maths one (each word of words in it, none of not) */
 static struct { char const *words, *not; } const further_words[] = {
@@ -2419,6 +2423,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_FLOCI] = "argand diagram loci locus region shade shaded inequality inequalities circle half line perpendicular bisector equidistant complex represented satisfied",
     [XS_FMAT] = "matrix matrices transformation transformations determinant inverse singular invariant line lines points commute commutative rotation reflection stretch shear enlargement represent represented associated image scale factor product",
     [XS_FPLANES] = "three planes plane intersect intersection meet point unique inverse matrix sheaf prism consistent simultaneous equations",
+    [XS_FCROSS] = "vector cross product u v perpendicular angle acute sin area triangle parallelogram parallel find a and b 3d vectors",
     [XS_FVEC] = "equidistant plane planes line lines acute angle between distance shortest perpendicular normal skew intersect point vector vectors scalar cross product 3d",
     [XS_FPOLAR] = "polar curve equation area enclosed loop inner pole initial line sketch cartesian cardioid furthest",
     [XS_FINDDIV] = "induction prove proof divisible multiple positive integers",

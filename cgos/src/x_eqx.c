@@ -719,6 +719,10 @@ static form_t const sforms[XS_N] = {
         { "Line 2:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Plane 1:", F_EQ, D_NONE, 1, "Plane: in x, Y, Z, e.g.\n2x-Y+3Z=4", FNONE },
         { "Plane 2:", F_EQ, D_NONE, 1, NULL, FNONE } } },
+    [XS_FCROSS] = { "Further: Vector Product u\xa9v", "Vector Product", 3, (field_t const[]){
+        { "u=", F_EXPR, D_NONE, 0, "u, v: with commas, letters\ntoo: (-2,1,2) or (A,0,1)", NULL },
+        { "v=", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "u\xa9v=", F_EXPR, D_NONE, 1, "u\xa9v: when the question gives\nit, to find the letters", FNONE } } },
     [XS_FPOLAR] = { "Further: Polar Curve", "Polar Curve", 3, (field_t const[]){
         { "r=", F_EXPR, D_NONE, 0, "r: in " THETA " (SHIFT 2), e.g.\n1+cos " THETA "; or r" SQ "=... whole", NULL },
         { "From " THETA "=", F_NUM, D_NONE, 1, "From, To: the angles, in\nradians (empty: once round)", "(empty: 0)" },
@@ -752,16 +756,16 @@ static form_t const sforms[XS_N] = {
         { "To r=", F_EXPR, D_NONE, 1, "To r: the last term, e.g. N\n(empty: goes on for ever)", "(empty: infinity)" } } },
     [XS_FMAC] = { "Further: Maclaurin Series", "Maclaurin Series", 4, (field_t const[]){
         { "f(x)=", F_EXPR, D_NONE, 0, NULL, NULL },
-        { "Up to power=", F_WHOLE, D_NONE, 1, "Up to power: 2 for x" SQ, "(empty: 2)" },
+        { "Up to power=", F_WHOLE, D_NONE, 1, "Up to power: 2 for x" SQ "\n(empty: the first 3 terms)", "(empty: 3 terms)" },
         { "Estimate at x=", F_NUM, D_NONE, 1, "Estimate at x: its value there\nand the percentage error", FNONE },
-        { "To estimate:", F_NUM, D_NONE, 1, "To estimate: a root such as\n\xe6\x7f" "5: finds the x to use", FNONE } } },
+        { "To estimate:", F_NUM, D_NONE, 1, "To estimate: \xe6\x7f" "5 or ln(1.1):\nfinds the x to use", FNONE } } },
     [XS_FROOTS] = { "Further: Roots of Polynomials", "Roots of Polynomials", 5, (field_t const[]){
         { "Equation:", F_EQ, D_NONE, 0, "Equation: in x or Z, letters\ntoo: x" CUBE "-4x" SQ "+7x+C=0", NULL },
         { "Its roots:", F_EXPR, D_NONE, 1, "Its roots: as the question\nwrites them: A,B,A+B", FNONE },
         { "New root:", F_EXPR, D_NONE, 1, "New root: one of the new\nequation's, e.g. 2A-1", FNONE },
         { "Find:", F_EXPR, D_NONE, 1, "Find: a sum over the roots A,\nB, C, e.g. 1/A+1/B+1/C", FNONE },
         { "Another fact:", F_EQ, D_NONE, 1, "Another fact: about the roots,\ne.g. A+B=4", FNONE } } },
-    [XS_FDE] = { "Further: Differential Equation", "Differential Equation", 8, (field_t const[]){
+    [XS_FDE] = { "Further: Differential Equation", "Differential Equation", 9, (field_t const[]){
         { "Letters:", F_CHOICE, D_NONE, 0, "Letters: the question's d?/d?", XS_DE_RATES },
         { "d" SQ "y/dx" SQ " \xa9", F_EXPR, D_NONE, 1, "What stands in front of each\nterm (1 for the term alone)", "(empty: not there)" },
         { "dy/dx \xa9", F_EXPR, D_NONE, 1, NULL, "(empty: not there)" },
@@ -769,18 +773,20 @@ static form_t const sforms[XS_N] = {
         { "Right side=", F_EXPR, D_NONE, 1, "Right side: the terms without\nthem", "(empty: 0)" },
         { "When x=", F_NUM, D_NONE, 1, "The start values given\n(empty: general solution)", FNONE },
         { "y=", F_NUM, D_NONE, 1, NULL, FNONE },
-        { "dy/dx=", F_NUM, D_NONE, 1, NULL, FNONE } } },
+        { "dy/dx=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "For large x:", F_CHOICE, D_NONE, 0, "For large x: if it says what y\ndoes as x tends to infinity", "Not said|y goes to 0|y stays finite" } } },
     [XS_FSYS] = { "Further: dx/dt and dy/dt", "dx/dt and dy/dt", 5, (field_t const[]){
         { "dx/dt=", F_EXPR, D_NONE, 0, "In x and Y, e.g. 3x-2Y\n(letters too: Kx-AY)", NULL },
         { "dy/dt=", F_EXPR, D_NONE, 0, NULL, NULL },
         { "At t=0, x=", F_NUM, D_NONE, 1, "The start values given\n(empty: general solution)", FNONE },
         { "At t=0, y=", F_NUM, D_NONE, 1, NULL, FNONE },
         { "Values at t=", F_NUM, D_NONE, 1, "Values at t: x and y then", FNONE } } },
-    [XS_FINT] = { "Further: Integral, Mean, Volume", "Integrals", 4, (field_t const[]){
+    [XS_FINT] = { "Further: Integral, Mean, Volume", "Integrals", 5, (field_t const[]){
         { "Find:", F_CHOICE, D_NONE, 0, "Find: what the question asks", "Integral|Mean value|Root mean square|Volume about x-axis|Volume about y-axis" },
         { "Function:", F_EXPR, D_NONE, 0, "Function: in x (about the\ny-axis: x" "= in Y)", NULL },
         { "From=", F_NUM, D_NONE, 1, "From, To: the limits (To\nempty: infinity)", "(empty: +c)" },
-        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: infinity)" } } },
+        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: infinity)" },
+        { "Its value:", F_NUM, D_NONE, 1, "Its value: when the question\ngives it, to find a letter", FNONE } } },
     [XS_FDM] = { "Further: de Moivre, sin 5" THETA, "de Moivre", 1, (field_t const[]){
         { "Express:", F_EXPR, D_NONE, 0, "Express: sin" CUBE THETA " (in multiple\nangles) or sin 5" THETA " (in powers)", NULL } } },
     [XS_FHYP] = { "Further: Hyperbolic Equation", "Hyperbolic Equation", 1, (field_t const[]){

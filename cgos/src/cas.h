@@ -255,6 +255,7 @@ cx cas_solve_more(cx eq, int sym);                      /* cas_solve + logs/root
    typed: the line as typed (its log bases), or 0 */
 cx cas_eqwork(cx eq, int sym, char const *typed);
 extern bool cas_eqw_logs, cas_eqw_noreal;                                /* its lines show logs (as log_b) */
+cx cas_log_tidy(cx e, int sym);                        /* a + b ln(u), a and b cancelled down (V110FMPURE) */
 cx cas_statpts(cx f, int sym);                          /* stationary points {x, y}, nature + intervals in the Working */
 extern bool (*cas_float_text)(double v, char *out, int size);
 struct expr;

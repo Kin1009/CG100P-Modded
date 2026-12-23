@@ -1865,6 +1865,7 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
         else if(i == 5) snprintf(b, sizeof b, "When %s=", v);
         else if(i == 6) snprintf(b, sizeof b, "%s=", d);
         else if(i == 7) snprintf(b, sizeof b, "d%s/d%s=", d, v);
+        else if(i == 8) snprintf(b, sizeof b, "For large %s:", v);
         return i == 4 ? NULL : b;
     }
     if(t == XS_OPT && i == 1) {
@@ -2295,7 +2296,7 @@ static bool t_de(A, uint8_t const *ch)
         cx q = c_type(f) == C_MUL ? c_arg(f, i) : f;
         if(c_free_of(q, 24)) gx = c_mul(gx, q);
         else if(c_free_of(q, S_X)) hy = c_mul(hy, q);
-        else { map_dep = NULL; return fail("Math ERROR", "Not separable: not (x part)(y part)", 1); }
+        else { map_dep = NULL; return fail("Math ERROR", "Not separable: see Further: Differential Equation", 1); }
     }
     gx = cas_simplify(gx);
     cx inv = cas_simplify(c_div(c_int(1), hy));

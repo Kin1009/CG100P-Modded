@@ -1782,10 +1782,40 @@ static cx zero_roots(cx d1, int s)
     if(!sol && !cas_error) sol = cas_solve_turn(g, s);          /* CQ1: a trig dy/dx: every root in one turn (WA1: Degree too, see cas_statpts) */
     return sol;
 }
+/* V110FMPURE: e with one ln(u): a + b ln(u) with a and b cancelled down (10(200-x) ln(200/(200-x)): dy/dx = 10 ln(..) - 10
+   came out over (200-x)^2, and its zero wasn't found) */
+static cx find_ln(cx e, int s)
+{
+    if(c_type(e) == C_FN && c_kind(e) == F_LN && !c_free_of(e, s)) return e;
+    for(int i = 0; i < c_n(e); i++) { cx r = find_ln(c_arg(e, i), s); if(r) return r; }
+    return 0;
+}
+static cx put_ln(cx e, cx ln, cx L)
+{
+    if(!c_cmp(e, ln)) return L;
+    if(!c_n(e)) return e;
+    if(c_type(e) == C_ADD || c_type(e) == C_MUL) { cx r = c_int(c_type(e) == C_ADD ? 0 : 1); for(int i = 0; i < c_n(e); i++) r = c_type(e) == C_ADD ? c_add(r, put_ln(c_arg(e, i), ln, L)) : c_mul(r, put_ln(c_arg(e, i), ln, L)); return r; }
+    if(c_type(e) == C_POW) return c_pow(put_ln(c_arg(e, 0), ln, L), put_ln(c_arg(e, 1), ln, L));
+    if(c_type(e) == C_FN) return c_fn(c_kind(e), put_ln(c_arg(e, 0), ln, L));
+    return e;
+}
+static int tree_size(cx e) { int n = 1; for(int i = 0; i < c_n(e); i++) n += tree_size(c_arg(e, i)); return n; }
+cx cas_log_tidy(cx e, int s)
+{
+    cx ln = cas_error ? 0 : find_ln(e, s), k[2];
+    if(!ln || !c_free_of(e, 20)) return e;
+    cx L = c_sym(20), g = put_ln(e, ln, L), t = cas_together(g), top = t ? cas_top(t) : 0;
+    if(!top || cas_error || find_ln(g, s)) { cas_error = 0; return e; }
+    cx bot = cas_simplify(c_div(top, t));
+    if(cas_poly(top, 20, k, 1) != 1 || cas_error) { cas_error = 0; return e; }
+    cx a = cas_quot_tidy(cas_simplify(c_div(k[0], bot)), s), b = cas_quot_tidy(cas_simplify(c_div(k[1], bot)), s), r = c_add(a, c_mul(b, ln));
+    if(cas_error) { cas_error = 0; return e; }
+    return tree_size(r) < tree_size(e) ? r : e;
+}
 static cx statpts_(cx f, int s)
 {
     /* UX4: written as a mark scheme has it: dy/dx, where it is 0, each point with y and its nature */
-    cx d1 = cas_simplify(cas_diff(f, s));
+    cx d1 = cas_log_tidy(cas_simplify(cas_diff(f, s)), s);
     if(cas_error) return 0;
     cas_work("dy/dx =", d1);
     cx sol = zero_roots(d1, s);
@@ -5829,6 +5859,7 @@ static cx cas_detank(cx v0, cx fin, cx fout, cx sin, cx target)
     cas_work("Rate in:", sin);
     cx res = c_sub(sin, out);
     cas_work("Rate of change = rate in - rate out", 0);
+    cas_work("Assumed: it mixes evenly at once (really it takes time)", 0);     /* V110FMPURE: the usual last part */
     k2_check(target, D, res);
     k2_hand(S_X, T, 0, res);
     return c_rel(R_EQ, D, res);

@@ -73,6 +73,13 @@ static cx ln_abs(cx u) { return c_fn(F_LN, c_fn(F_ABS, u)); }
 
 /* V110FMPURE: Working for the inverse trig and hyperbolic results: b with its square completed (b = p X^2 + K),
    the standard result, its a and u */
+/* sqrt(k^2) as k: a letter here is a positive length */
+static cx plain_root(cx e)
+{
+    if(c_type(e) == C_MUL) { cx r = c_int(1); for(int i = 0; i < c_n(e); i++) r = c_mul(r, plain_root(c_arg(e, i))); return r; }
+    if(c_type(e) == C_POW && !c_cmp(c_arg(e, 1), c_rat(1, 2)) && c_type(c_arg(e, 0)) == C_POW && c_is(c_arg(c_arg(e, 0), 1), 2)) return c_arg(c_arg(e, 0), 0);
+    return e;
+}
 void cas_square_rows(cx b, cx p, cx X, cx K, bool root)
 {
     double pv = c_float(p), kv = c_float(K);
@@ -89,7 +96,7 @@ void cas_square_rows(cx b, cx p, cx X, cx K, bool root)
                       : neg ? "\xe6\xbb\x01" "1\x02\x05" "a\xe5\xc2-u\xe5\xc2\x03\x03" "du = arcsin(\x01u\x02" "a\x03)"
                       : kv > 0 ? "\xe6\xbb\x01" "1\x02\x05" "u\xe5\xc2+a\xe5\xc2\x03\x03" "du = arsinh(\x01u\x02" "a\x03)"
                       : "\xe6\xbb\x01" "1\x02\x05" "u\xe5\xc2-a\xe5\xc2\x03\x03" "du = arcosh(\x01u\x02" "a\x03)", NULL, 0);
-    cas_work_text("", "a = \x06" "0, u = \x06" "1", (cx[]){ cas_simplify(c_sqrt(aa)), X }, 2);
+    cas_work_text("", "a = \x06" "0, u = \x06" "1", (cx[]){ plain_root(cas_simplify(c_sqrt(aa))), X }, 2);
 }
 static cx sq_Q, sq_p, sq_X, sq_K;           /* what quad_table used, for them */
 static bool sq_root;
