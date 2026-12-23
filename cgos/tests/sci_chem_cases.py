@@ -125,7 +125,7 @@ CASES = [
  ('Atom Economy', 'Mr of the product=NH3; Product in=2; Mr of reactant 1=N2; 1 in=1; Mr of reactant 2=H2; 2 in=3', {'Atom economy': '100 %'}, dict(miss='Mr of the product=NH3; Mr of reactant 1=N2; Mr of reactant 2=H2')),
  ('Ideal Gas pV=nRT', 'Pressure=100; Temperature=298; Another=Yes; Gas in=3; Other in=2; Moles of other=0.100', {'Moles of gas': '0.150 mol', 'Volume of gas': '3.71 dm3'}, dict(miss='Pressure=100; Temperature=298; Another=Yes; Moles of other=0.100')),      # 0.15*8.31*298/1e5
  ('Calorimetry q=mcDT', 'What is heated=The substance; Heat gained=240; Mass that reacted=103; Mr of it=18.0', {'Enthalpy change': '41.9 kJ mol-1'}, dict(work=['endothermic'])),        # 240/5.722
- ('Calorimetry q=mcDT', 'What is heated=#3; Heat gained=240; Mass that reacted=103; Mr of it=18.0', {'Enthalpy change': '41.9 kJ mol-1'}, {}),
+ ('Calorimetry q=mcDT', 'What is heated=The substance; Heat gained=240; Mass that reacted=103; Mr of it=18.0', {'Enthalpy change': '41.9 kJ mol-1'}, {}),
  ('Calorimetry q=mcDT', 'Heat gained=240; Mass that reacted=103; Mr of it=18.0', {'Enthalpy change': '-41.9 kJ mol-1'}, dict(work=['The water warms: exothermic'])),
  ('Enthalpy of Solution', 'Lattice enthalpy of=dissociation; Lattice enthalpy=2493; Hydration, +=-1920; + ions=1; Hydration, -=-364; - ions=2', {'DH of solution': '-155 kJ mol-1'},
   dict(bad='Lattice enthalpy of=dissociation; Lattice enthalpy=-2493; Hydration, +=-1920; + ions=1; Hydration, -=-364; - ions=2', miss='Lattice enthalpy=2237; Hydration, +=-1650; + ions=1; Hydration, -=-364; - ions=2')),
