@@ -466,9 +466,46 @@ static bool tangent_at_gradient(A, cx F, cx D)
     }
     return true;
 }
+/* sqrt(x) at 0: a point, and the gradient grows without end both ways it can be reached: the tangent is upright.
+   1: said; 0: no point there; -1: a point, and no tangent (|x| at 0) */
+static int upright(cx F, cx D, int v, cx x0)
+{
+    cas_error = 0;
+    cx y = cas_simplify(cas_subst(F, v, x0));
+    double X = cas_eval(x0, NULL), way = 0;
+    if(cas_error || !isfinite(cas_eval(y, NULL))) { cas_error = 0; return 0; }
+    for(int s = -1; s < 2; s += 2) {
+        double p = ev_at(D, v, X + s * 1e-4, -1, 0), q = ev_at(D, v, X + s * 1e-8, -1, 0);
+        if(!isfinite(p) || !isfinite(q)) continue;
+        if(fabs(q) < 2 * fabs(p) || way * q < 0) return -1;
+        way = q;
+    }
+    if(!way) return -1;
+    head("Gradient and point");
+    cas_work_text("", "x = \x06" "0: y = \x06" "1", (cx[]){ x0, y }, 2);
+    cas_work("dy/dx has no value: the curve is upright there", 0);
+    take();
+    S->value(lab("Point "), c_list((cx[]){ x0, y }, 2));
+    part++;
+    S->value(lab("Tangent: "), c_rel(R_EQ, c_sym(v), x0));
+    part++;
+    S->value(lab("Normal: "), c_rel(R_EQ, c_sym(24), y));
+    return 1;
+}
+static bool no_gradient(cx F, cx D, int v, cx x0)
+{
+    int u = upright(F, D, v, x0);
+    return u > 0 || fail("Math ERROR", u ? "dy/dx is undefined at this x" : "The curve has no point at this x", 1);
+}
+static bool e_tangent(A, uint8_t const *ch);
 static bool t_tangent(A)
 {
     char c[300], d[300];
+    if(a[1][0] && cas_ready()) {                    /* T^2+1: in its own letter */
+        cx e = cas_parse(a[0]);
+        if(e && !cas_error && c_free_of(e, S_X) && cas_main_symbol(e) >= 0) return e_tangent(a, (uint8_t const[9]){ 0 });
+        cas_error = 0;
+    }
     if(!a[1][0] && !a[2][0]) return fail("Missing Value", "Fill in At x=, or the gradient", 1);
     snprintf(c, sizeof c, "diff(%s)", a[0]);
     if(!cmd(c, 0)) return false;
@@ -487,8 +524,7 @@ static bool t_tangent(A)
     if(!ok) return false;
     cx m = cas_simplify(cas_subst(D, S_X, X0)), y = cas_simplify(cas_subst(F, S_X, X0));
     double mv = cas_eval(m, NULL), yv = cas_eval(y, NULL);
-    if(cas_error || !isfinite(yv)) return fail("Math ERROR", "The curve has no point at this x", 1);
-    if(!isfinite(mv)) return fail("Math ERROR", "dy/dx is undefined at this x", 1);
+    if(cas_error || !isfinite(mv) || !isfinite(yv)) return no_gradient(F, D, S_X, X0);
     head("Gradient and point");
     cas_work_text("When x =", "\x06" "0: dy/dx = \x06" "1 = \x06" "2", (cx[]){ X0, cas_subst_raw(D, S_X, X0), m }, 3);
     cas_work_text("", "y = \x06" "0 = \x06" "1", (cx[]){ cas_subst_raw(F, S_X, X0), y }, 2);
@@ -639,6 +675,24 @@ static void roots_row(char const *l, char const *x, cx r)
     S->shown(NULL, e);
 }
 
+/* 0 to 360 with Angle on Radian, or 0 to 2pi on Degree: the roots are right for the setting, not for the question.
+   A model such as 5sin(pi x/180) or 3sin(30x) says its own unit */
+static void range_unit(A)
+{
+    double m = 0;
+    bool rad = ev_angle == ANGLE_RAD, two = false;          /* two: a number of two digits */
+    for(int i = 0; i < 3; i++) if(strstr(a[i], "pi")) return;           /* (the form itself goes to radians for 2pi) */
+    for(int i = 1; i < 3; i++) {
+        cx e = cas_parse(a[i]);
+        if(e && !cas_error) m = fmax(m, fabs(cas_eval(e, NULL)));
+        cas_error = 0;
+    }
+    for(char const *p = a[0]; *p; p++) two |= isdigit((uint8_t)*p) && isdigit((uint8_t)p[1]);
+    if(rad ? m < 45 : ev_angle != ANGLE_DEG || m > 6.3 || two) return;
+    line(rad ? "Worked in radians, not degrees" : "Worked in degrees, not radians", true);
+    line(rad ? "For a range in degrees: Settings > Angle > Degree" : "For a range in radians: Settings > Angle > Radian", false);
+    answer_text(rad ? "In radians. For degrees set Angle to Degree" : "In degrees. For radians set Angle to Radian");
+}
 /* A trig equation in a range: (a) "show that it can be written as" when asked, (b) every root */
 static bool t_trig(A)
 {
@@ -1439,6 +1493,16 @@ static bool t_vect(A)
             s2[2] += (v[2][i] - v[1][i]) * (v[2][i] - v[1][i]);
         }
         if(s2[0] < 1e-12 || s2[1] < 1e-12 || s2[2] < 1e-12) return fail("Math ERROR", "Two of the points are the same", -1);
+        double dot = (s2[0] + s2[1] - s2[2]) / 2;
+        if(s2[0] * s2[1] - dot * dot < 1e-9 * s2[0] * s2[1]) {
+            cx k = parse(gn(dot / s2[0], 10), -1, &(bool){ true });
+            head("Is it a triangle?");
+            cas_work_text("", "AC = \x06" "0 AB: parallel, and both from A", &k, 1);
+            cas_work("so A, B and C are in a straight line", 0);
+            take();
+            answer_text(plab("A, B, C are in a straight line"));
+            return true;
+        }
         int same = 0;
         for(int i = 0; i < 3; i++) same += fabs(s2[i] - s2[(i + 1) % 3]) < 1e-9 * (s2[i] + s2[(i + 1) % 3]);
         char const *kind = same == 3 ? "equilateral" : same ? "isosceles" : "scalene";
@@ -4742,6 +4806,20 @@ static bool t_circle(A, uint8_t const *ch)
     S->value(lab("Centre "), c_list(C, 2));
     S->value("Radius=", r);
     if(!a[0][0]) S->value("", eq);
+    for(int i = 3; i < 6; i++) {                    /* a point typed that is not on it: said */
+        if(!a[i][0]) continue;
+        cx q[2];
+        if(!pt_of(a[i], q, i)) return false;
+        cx d2 = cas_simplify(c_add(c_powi(c_sub(q[0], C[0]), 2), c_powi(c_sub(q[1], C[1]), 2)));
+        double dv = cas_eval(d2, NULL), rv = cas_eval(r2, NULL);
+        if(cas_error || !(fabs(dv - rv) > 1e-9 * rv)) { cas_error = 0; continue; }
+        char w[60];
+        snprintf(w, sizeof w, "%c is not on the circle:", 'A' + i - 3);
+        cas_work_text(w, "distance\xe5\xc2 to the centre = \x06" "0, r\xe5\xc2 = \x06" "1", (cx[]){ d2, r2 }, 2);
+        take();
+        w[strlen(w) - 1] = 0;
+        answer_text(w);
+    }
     if(ch[7]) {
         /* V110MATHS1: "C cuts the x-axis at A and B: the length of the chord AB, the angle at the centre, the area of the
            segment" (AQA practice set 2 Paper 1 Q11b) */
@@ -5103,6 +5181,14 @@ static bool t_seq(A, uint8_t const *ch)
         double p = cas_eval(pv[i], NULL);
         char pt[32], lt[32];
         val_txt(pv[i], pt, sizeof pt);
+        if(fabs(p + 1) < 1e-12 && i < 4) {          /* 3, 5, 3, 5 */
+            cx o = uu[i][first], w = uu[i][first + 1];
+            if(first < 5 && w && fabs(cas_eval(c_sub(o, w), NULL)) > 1e-12) {
+                cas_work_text("p=-1:", "\x06" "0, \x06" "1, \x06" "0, \x06" "1, ... it repeats every 2 terms", (cx[]){ o, w }, 2);
+                answer_text(plab("Periodic, order 2: no limit"));
+                continue;
+            }
+        }
         if(!(fabs(p) < 1)) { snprintf(t, sizeof t, "p=%s: no limit (not between -1 and 1)", pt); cas_work(t, 0); continue; }
         cx L = cas_simplify(c_div(qv[i], c_sub(c_int(1), pv[i])));
         cas_work_text("", "L = \x06" "0L + \x06" "1", (cx[]){ pv[i], qv[i] }, 2);
@@ -5439,6 +5525,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     if(!cas_ready()) { *title = e_title; *why = e_why; *field = e_field; return false; }   /* (c_flt and the rest need the CAS's store) */
     e_deg_note = false;
     if(xs_radians(t) && xs_was_deg) for(int i = 0; i < 9; i++) if(strstr(a[i], "sin(") || strstr(a[i], "cos(") || strstr(a[i], "tan(")) e_deg_note = true;
+    if(t == XS_TRIG) range_unit(a);
     if(!board()->edx || !e_solve(t, a, ch, &ok)) switch(t) {      /* EDXCALC: Edexcel's calculus types (x_ecalc.inc) */
     case XS_STAT: ok = t_statpts(a); break;
     case XS_TANGENT: ok = t_tangent(a); break;
