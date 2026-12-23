@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Calculate's FORMAT menu (SHIFT FORMAT): CG100+'s Standard Form and Ordinary Number under Casio's five, for the number on the
-line; + off, or a complex or list answer, only Casio's five. Expected: written out by hand. Prints 'passed N of M'."""
+line, with Exam Board: GCSE (gcseboardtest: not with the others); + off, or a complex or list answer, only Casio's five. Expected: written out by hand. Prints 'passed N of M'."""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sciplay import sim, num
@@ -10,7 +10,7 @@ def check(name, ok, info=''):
     total += 1; passed += bool(ok)
     if not ok: print('FAIL', name, info)
 def last(keys, **env):
-    p, log = sim(keys, SIM_MATHLOG='1', **env)
+    p, log = sim(keys, SIM_MATHLOG='1', SIM_BOARD='2', **env)
     raw = re.sub(r'\\x([0-9a-f]{2})', lambda g: chr(int(g.group(1), 16)), log)
     return p, [l.split(' ', 3)[3] for l in raw[raw.rfind('\nKEY '):].split('\n') if re.match('(TEXT|MATH) ', l)]
 CA = ['HOME', 'OK']
