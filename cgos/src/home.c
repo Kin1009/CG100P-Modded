@@ -35,7 +35,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern bopti_image_t img_home_u0, img_home_u1, img_home_u2, img_home_sel, img_statusbar_home, img_home_solve;
+extern bopti_image_t img_home_u0, img_home_u1, img_home_u2, img_home_sel, img_home_lit, img_statusbar_home, img_home_solve;
 #include "x_eqx.h"
 
 
@@ -163,7 +163,11 @@ static void keep_visible(void)
    colours): unselected cells 0-7, 8-15 and 16-21, and the selected row. */
 static void cell_part(int i, int x, int y, bool selected, int dx, int dy, int w, int h)
 {
-    if(selected) { dsubimage(x + dx, y + dy, &img_home_sel, CELL_W * i + dx, dy, w, h, DIMAGE_NONE); return; }
+    if(selected) {
+        if(i) assets_unpack_rest();         /* V110FMMECH: the start unpacks only Calculate's lit cell, the one HOME opens on */
+        dsubimage(x + dx, y + dy, i ? &img_home_sel : &img_home_lit, CELL_W * i + dx, dy, w, h, DIMAGE_NONE);
+        return;
+    }
     bopti_image_t const *img = i < 8 ? &img_home_u0 : i < 16 ? &img_home_u1 : &img_home_u2;
     if(i >= 16) assets_unpack_rest();        /* V110CONIC: the last cells on HOME's first frame */
     int first = i < 8 ? 0 : i < 16 ? 8 : 16;

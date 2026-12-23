@@ -61,6 +61,7 @@ ZSET = sorted(ZSET + ['calc_status', 'calc_status_deg', 'calc_status_gra', 'calc
                       'gt_status_trace', 'gt_tabs_func', 'gt_tabs_graph', 'gt_tabs_table', 'home_solve', 'home_u0', 'home_u1', 'home_u2',
                       'recur_execute', 'status_list', 'tabs_mat', 'tabs_vec'])
 ZSET = sorted(ZSET + ['xq_icons'])      # V110POLISH: + the pictures of the rows added to Equation's and Distribution's lists
+ZSET = sorted(ZSET + ['home_lit'])      # V110FMMECH: + Calculate's lit cell, for HOME's first frame
 check('inflate: the packed images kept as zlib are the ones of mkpacked.py\'s ZLIB (%s)' % sorted(p[0] for p in packed),
       sorted(p[0] for p in packed) == ZSET and all(len(p[1]) == p[3] for p in packed))
 for name, raw, z, rlen in packed: streams.append((raw, z))
