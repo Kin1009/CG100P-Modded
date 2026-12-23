@@ -75,6 +75,14 @@ static void g_ans(char const *name, double v, char const *unit)
     if(!n) n = e > 5 && e <= 9 ? e : 3;
     sci_ans(name, v, unit, n);
 }
+static char const *gnb(double v)            /* after a sign: a negative in brackets */
+{
+    static char t[8][28];
+    static int k;
+    k = (k + 1) & 7;
+    snprintf(t[k], sizeof t[0], v < 0 ? "(%s)" : "%s", gn(v));
+    return t[k];
+}
 /* n/m of pi: "288pi"; NULL when it is not a tidy one */
 static char const *ge_pi(double v, bool frac)
 {
@@ -372,6 +380,9 @@ static bool ge_answers(void)
     if(!any) {
         bool full = true;
         for(int i = 0; i < G->nf; i++) full &= G->f[i].opts || (G->f[i].flags & (SF_HIDE | SF_SOFT)) || gt[(int)G->f[i].sym];
+        int two = 0;
+        for(int i = 0; i < G->nf; i++) two += !G->f[i].opts && gt[(int)G->f[i].sym];
+        if(!full && two > 1 && !strncmp(G->need, "Two of", 6)) return sci_fail("These two don't give the rest", "Type the radius too");
         return full ? sci_fail("Nothing to find", "Clear the one you want ([DEL])") : sci_fail("Not enough values", G->need);
     }
     for(int i = 0; i < G->nf; i++) {
@@ -529,6 +540,13 @@ static bool rt_calc(void)
     return true;
 }
 
+/* (to 2 decimal places first: 180-27.04=152.96, not 153.0) */
+static void ge_obtuse(char const *when, double v)
+{
+    v = floor(v * 100 + .5) / 100;
+    sci_check("%s: 180-%s=%s" G_DEG, when, gn(v), gn(180 - v));
+}
+
 static sci_field_t const sr_f[] = {
     { 'a', "Side a", "a", 0, SF_POS }, { 'A', "Angle A, facing a", "A", G_ANG, SF_POS }, { 'b', "Side b", "b", 0, SF_POS },
     { 'B', "Angle B, facing b", "B", G_ANG, SF_POS }, { 'C', "Third angle C", "C", G_ANG, SF_POS },
@@ -573,12 +591,13 @@ static bool sr_calc(void)
     if(s > 1) s = 1;
     double ac = asin(s) / G_RAD, ob = 180 - ac, r = sci_opt('Q') ? ob : ac;
     sci_line("%s=sin" S_1 "(%s)=%s" G_DEG, Y, gn(s), gn(ac));
-    bool two = ob + A < 180 - 1e-9 && ob - ac > 1e-6;
+    if(ac + A >= 180 - 1e-9) return sci_fail("No triangle has these values", "The two angles would add up to 180" G_DEG " or more");
+    bool two = ob + A < 180 - 1e-9 && ob - ac > 1e-5;
     if(sci_opt('Q')) {
         if(!two) return sci_fail("It can't be obtuse here", "The angles would add up to more than 180" G_DEG);
         sci_line("Obtuse: 180-%s=%s" G_DEG, gn(ac), gn(ob));
     }
-    else if(two) sci_check("If the question says it is obtuse: 180-%s=%s" G_DEG, sci_n(ac, 4), sci_n(ob, 4));
+    else if(two) ge_obtuse("If the question says it is obtuse", ac);
     char nm[12];
     snprintf(nm, sizeof nm, "Angle %s", Y);
     g_ans(nm, r, G_DEG);
@@ -592,11 +611,11 @@ static sci_field_t const at_f[] = {
 };
 static char const *const at_r[] = {
     "R=1/2*a*b*s(C)|Area=\1""1\2""2\2ab sin C, C is between a and b", "a=2*R/(b*s(C))|Area=\1""1\2""2\2ab sin C, turned round", "b=2*R/(a*s(C))|Area=\1""1\2""2\2ab sin C, turned round",
-    "C=S(2*R/(a*b))|Area=\1""1\2""2\2ab sin C, turned round", 0 };
+    "C?:C=S(2*R/(a*b))|Area=\1""1\2""2\2ab sin C, turned round", 0 };      /* (a typed C can be obtuse: this one would not agree) */
 static bool at_post(void)
 {
     if(gt['C'] && gv['C'] >= 180) return sci_fail("Check the angle", "It is less than 180" G_DEG " in a triangle");
-    if(!gt['C'] && !isnan(gv['C']) && gv['C'] < 90 - 1e-6) sci_check("If the angle is obtuse: 180-%s=%s" G_DEG, sci_n(gv['C'], 4), sci_n(180 - gv['C'], 4));
+    if(!gt['C'] && !isnan(gv['C']) && gv['C'] < 90 - 1e-6) ge_obtuse("If the angle is obtuse", gv['C']);
     return true;
 }
 static ge_set_t const at_set = { at_f, 4, at_r, "Fill in three of the four", "No triangle has them", true, at_post };
@@ -1035,7 +1054,7 @@ static char const *const pe_p[] = {
     "Plan\twhat you see from above", "Front elevation\tfrom the front", "Side elevation\tfrom the side", "Every edge you can see is a line", "A slope seen from the side: a rectangle", "    as high as the solid, not as the slope",
     "#Solid\tplan; elevation", "Cuboid\trectangle; rectangle", "Cylinder\tcircle; rectangle", "Cone\tcircle with a dot; triangle", "Sphere\tcircle; circle", "Hemisphere\tcircle; half circle", "Pyramid\tsquare, diagonals; triangle", "Triangular prism\trectangle(s); triangle",
     "#Widths", "Front elevation\twidth " S_X " height", "Side elevation\tdepth " S_X " height", "Plan\twidth " S_X " depth", "Depth of a cuboid\tvolume \xb9 front area",
-    "#Cubes from two elevations", "Most\tfill each place both views allow", "Fewest\tboth views 1 cube thick, as an L:", "    front area + side area - shared tower", 0 };
+    "#Cubes from two elevations", "Most\tfill each place both views allow", "Fewest\tif cubes must share a face, an L:", "    front area + side area - shared tower", "    fewer if cubes may touch at an edge only", 0 };
 
 //--- Shapes, scales -----------------------------------------------------------------------------------------------
 
@@ -1163,6 +1182,8 @@ static bool sc_calc(void)
         g_ans("1 cm represents", s, u);
         if(q) g_ans("Scale 1 :", s * 100, "");
     }
+    if(q && !isnan(R)) sci_check("Real length: %s is counted in metres", gn(R));      /* (its row shows no unit) */
+    if(q && !isnan(B)) sci_check("Real area: %s is counted in m" S2, gn(B));
     bool any = isnan(sci_v(q ? 'N' : 'S'));
     if(!isnan(L) != !isnan(R)) {
         any = true;
@@ -1313,6 +1334,46 @@ more:
 static char const *const cv_n[] = { "Vector a", "Vector b", "Result" };
 static sci_grid_t const cv_g = { 3, 3, { "How many", "Top", "Bottom" }, "nnn", cv_n, NULL };
 static sci_field_t const cv_f[] = { { 'Q', "The result is", .opts = "Equal to it|Only parallel" } };
+/* "3m-n=5": k0 of m, k1 of n */
+static char const *cv_eq(double k0, double k1, double r)
+{
+    static char t[4][72];
+    static int k;
+    char *o = t[k = (k + 1) & 3], a[28] = "", b[28] = "";
+    if(k0) snprintf(a, sizeof a, "%sm", k0 == 1 ? "" : k0 == -1 ? "-" : gn(k0));
+    if(k1) snprintf(b, sizeof b, "%s%sn", k0 && k1 > 0 ? "+" : "", k1 == 1 ? "" : k1 == -1 ? "-" : gn(k1));
+    snprintf(o, sizeof t[0], "%s%s=%s", a, b, gn(r));
+    return o;
+}
+/* ma+nb=result by elimination, each step a line: x of m, y of n in the top and the bottom row */
+static void cv_steps(double const *x, double const *y, double const *r, double m, double n)
+{
+    static char const *const T[] = { "Top", "Bottom" };
+    for(int c = 0; c < 2; c++) sci_line("%s: %s", T[c], cv_eq(x[c], y[c], r[c]));
+    int c = !y[0] ? 0 : !y[1] ? 1 : -1;             /* a row with m alone */
+    int e = !x[0] ? 0 : !x[1] ? 1 : -1;             /* a row with n alone */
+    if(c < 0 && e >= 0) {
+        sci_line("%s: n=%s\xb9%s=%s", T[e], gn(r[e]), gnb(y[e]), gf(n, true));
+        double k = x[1 - e];
+        sci_line(k == 1 ? "Put it into the other: %sm=%s" : "Put it into the other: %sm=%s, m=%s", k == 1 ? "" : k == -1 ? "-" : gn(k), gf(r[1 - e] - y[1 - e] * n, true), gf(m, true));
+        return;
+    }
+    if(c >= 0) sci_line("%s: m=%s\xb9%s=%s", T[c], gn(r[c]), gnb(x[c]), gf(m, true));
+    else {
+        double p = y[1], q = y[0];
+        bool add = p == -q;
+        if(fabs(p) == fabs(q)) p = q = 1;           /* already the same size: add or subtract */
+        if(p != 1) sci_line("Top " S_X "%s: %s", gnb(p), cv_eq(x[0] * p, y[0] * p, r[0] * p));
+        if(q != 1) sci_line("Bottom " S_X "%s: %s", gnb(q), cv_eq(x[1] * q, y[1] * q, r[1] * q));
+        if(add) q = -1;
+        double k = x[0] * p - x[1] * q, w = r[0] * p - r[1] * q;
+        sci_line(k == 1 ? "%s: %s" : "%s: %s, m=%s", add ? "Add" : "Subtract", cv_eq(k, 0, w), gf(m, true));
+        c = 1;
+    }
+    int o = 1 - c;                                  /* n from a row that has it */
+    if(!x[o]) { sci_line("%s: n=%s\xb9%s=%s", T[o], gn(r[o]), gnb(y[o]), gf(n, true)); return; }
+    sci_line(y[o] == 1 ? "Put it into the %s one: %sn=%s" : "Put it into the %s one: %sn=%s, n=%s", o ? "bottom" : "top", y[o] == 1 ? "" : y[o] == -1 ? "-" : gn(y[o]), gf(r[o] - x[o] * m, true), gf(n, true));
+}
 static bool cv_calc(void)
 {
     double v[3][3];
@@ -1345,8 +1406,7 @@ static bool cv_calc(void)
         double d = v[0][1] * v[1][2] - v[0][2] * v[1][1];
         if(G_NEAR(d, 0, 1e-12)) return sci_fail("a and b are parallel", "There is no single answer");
         double m = (v[2][1] * v[1][2] - v[2][2] * v[1][1]) / d, n = (v[0][1] * v[2][2] - v[0][2] * v[2][1]) / d;
-        for(int c = 1; c < 3; c++) sci_line("%s: %sm%s%sn=%s", c == 1 ? "Top" : "Bottom", gn(v[0][c]), v[1][c] < 0 ? "" : "+", gn(v[1][c]), gn(v[2][c]));
-        sci_line("Simultaneous equations: m=%s, n=%s", gf(m, true), gf(n, true));
+        cv_steps(&v[0][1], &v[1][1], &v[2][1], m, n);
         sci_ans_text("How many of a", gf(m, false));
         sci_ans_text("How many of b", gf(n, false));
         return true;
@@ -1366,7 +1426,7 @@ static bool cv_calc(void)
         double x;
         if(u == 2) {
             x = v[0][0] * v[0][c] + v[1][0] * v[1][c];
-            if(only) sci_line("%s: %s" S_X "%s=%s", T, gn(v[0][0]), gn(v[0][c]), gn(x));
+            if(only) sci_line("%s: %s" S_X "%s=%s", T, gn(v[0][0]), gnb(v[0][c]), gn(x));
             else sci_line("%s: %s" S_X "%s%s%s%s%s" S_X "%s%s%s=%s", T, gn(v[0][0]), v[0][c] < 0 ? "(" : "", gn(v[0][c]), v[0][c] < 0 ? ")" : "", v[1][0] < 0 ? "" : "+", gn(v[1][0]), v[1][c] < 0 ? "(" : "", gn(v[1][c]), v[1][c] < 0 ? ")" : "", gn(x));
             v[2][c] = x;
         }
@@ -1374,7 +1434,7 @@ static bool cv_calc(void)
             int o = 1 - u;
             if(v[u][0] == 0) return sci_fail("Check the values", "How many of it can't be 0");
             x = (v[2][c] - v[o][0] * v[o][c]) / v[u][0];
-            sci_line("%s: %s%s=%s-%s" S_X "%s%s%s=%s, %s=%s", T, v[u][0] == 1 ? "" : v[u][0] == -1 ? "-" : gn(v[u][0]), L[u], gn(v[2][c]), gn(v[o][0]), v[o][c] < 0 ? "(" : "", gn(v[o][c]), v[o][c] < 0 ? ")" : "", gn(v[2][c] - v[o][0] * v[o][c]), L[u], gf(x, true));
+            sci_line("%s: %s%s=%s-%s" S_X "%s%s%s=%s, %s=%s", T, v[u][0] == 1 ? "" : v[u][0] == -1 ? "-" : gn(v[u][0]), L[u], gn(v[2][c]), gnb(v[o][0]), v[o][c] < 0 ? "(" : "", gn(v[o][c]), v[o][c] < 0 ? ")" : "", gn(v[2][c] - v[o][0] * v[o][c]), L[u], gf(x, true));
         }
         res[c] = x;
         snprintf(nm, sizeof nm, "%s, %s", u == 2 ? "Result" : cv_n[u], C[c]);

@@ -131,4 +131,24 @@ CASES = [
  (LIN, 'Points on it=(-5,9),(3,-7); 2nd line=At right; It goes through=(3,-7)', {'2nd line, no fractions': 'x-2y=17'}, q('aqa-jun24-3H 15b')),
  (FUN, 'f(x)={12}/{x+1}; g(x)=5-3x; Work out=f(-3)', {'f(-3)': '-6'}, q('edx-jun24-3H 16a')),
  (FAC, 'Expression=2^{40}-1', {'Factorised': '(2^20-1)(2^20+1)'}, q('edx-jun23-3H 15b', work=['consecutive odd numbers'])),
+ # --- Our own hunt of 489, December 2026: each failed before (SymPy)
+ (EXP, 'Expression=4*4x', {'Expanded': '16x'}, {}),
+ (EXP, 'Expression=x+2*3x', {'Expanded': '7x'}, {}),
+ (EXP, 'Expression=4*4x-3(x-2)', {'Expanded': '13x+6'}, dict(work=['16x+6-3x'])),
+ (FRA, 'Expression={4x}/{3}-{x-2}/{4}', {'One fraction': '(13x+6)/12'}, {}),
+ (FRA, 'Expression={x-2}/{4}+{4x}/{3}', {'One fraction': '(19x-6)/12'}, {}),
+ (FRA, 'Expression={x+1}/{3}', {'One fraction': '(x+1)/3'}, dict(work=['={x+1}/{3}'])),
+ (SOL, 'Equation=2^{x}={1}/{8}', {'x': '-3'}, dict(work=['8x2^{x}=1'])),
+ (SOL, 'Equation=x^2-2#{2}x+2=0', {'x': '1.41', 'x exactly': '\x86(2)'}, dict(work=['Formula'])),              # the working said 1=0
+ (SOL, 'Equation=x^3-#{2}x=0', {'x, 1st': '0', 'x, 2nd': '1.19', 'x, 3rd': '-1.19'}, dict(bad='Equation=x^3-#{2}x+1=0')),     # was: no solutions
+ (IDE, 'Left side=a(x-3)+b(2x+1); Right side=x-10', {'a': '3', 'b': '-1'}, dict(work=['(1) a+2b=1'])),
+ (FUN, 'f(x)=x^3+1; Work out=f^{-1}(-26)', {'f-1(-26)': '-3'}, {}),
+ (FUN, 'f(x)=5-x^3; Work out=f^{-1}(13)', {'f-1(13)': '-2'}, {}),
+ (ROO, 'Equation=x^3-2x^2=5; Rearranged=#{{5}/{x-2}}', {'Rearranged': 'yes, line by line'}, dict(bad='Equation=x^3-2x^2=5; Rearranged=#{{5}/{x+2}}')),
+ (PTS, 'Equation=y=(x-a)^2+b; Points on it=(1,5),(3,5)', {'a': '2', 'b': '4'}, {}),
+ (REG, '1st=x+y>6; 2nd=x<1; 3rd=y<2', {'Region R': 'none: no point fits them all'}, {}),
+ (REG, '1st=x>3; 2nd=x<1', {'Region R': 'none: no point fits them all'}, {}),
+ (REG, '1st=x<3; 2nd=x>1', {'Region R': 'no corners'}, {}),
+ (QUA, 'Turning point=(2,-3); It crosses the x=5', {'Turning point': '(2, -3)', 'Completed square': '1/3(x-2)2-3', 'Crosses the y-axis at': '-1.67'}, {}),      # 9a=3
+ (ITE, 'First=0; Next={3}/{x}', {'They settle': 'no'}, dict(work=['x2 has no value'])),
 ]

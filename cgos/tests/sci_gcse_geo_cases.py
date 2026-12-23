@@ -20,12 +20,12 @@ CASES = [
  ('Two Right Triangles', 'Shared side in 1st=Opp; 1st: Hyp=9; 1st: Angle=50; Shared side in 2nd=Opp; 2nd: Angle=33', {'Shared side': '6.89', '2nd: Adjacent': '10.6', '2nd: Hypotenuse': '12.7'}, {}),
  ('Right-Angled Triangle', 'Opp=30; Adj=16', {'Hypotenuse': '34', 'Area': '240'}, dict(paper='aqa-jun22-2H 11')),
  ('Two Right Triangles', 'Shared side in 1st=Adj; 1st: Hyp=4; 1st: Angle=37; Shared side in 2nd=Opp; 2nd: Hyp=9.3', {'2nd: Angle': '20.1 ' + deg}, dict(paper='aqa-jun23-2H 17')),
- ('Sine Rule', 'Side a=7; Angle A=35; Side b=11', {'Angle B': '64.3 ' + deg}, dict(paper='aqa-jun24-3H 18', work=['{sin B}/{11}={sin 35' + deg + '}/{7}', '115.7'], zero='Side a', miss='Side a=7; Angle A=35', bad='Side a=2; Angle A=35; Side b=11')),
+ ('Sine Rule', 'Side a=7; Angle A=35; Side b=11', {'Angle B': '64.3 ' + deg}, dict(paper='aqa-jun24-3H 18', work=['{sin B}/{11}={sin 35' + deg + '}/{7}', '115.67'], zero='Side a', miss='Side a=7; Angle A=35', bad='Side a=2; Angle A=35; Side b=11')),
  ('Sine Rule', 'Side a=6; Angle A=30; Side b=9; Angle to=Ob', {'Angle B': '131 ' + deg, 'Angle C': '18.6 ' + deg}, {}),                 # sin B=.75
  ('Sine Rule', 'Side a=12; Angle A=40; Angle B=65', {'Side b': '16.9', 'Angle C': '75 ' + deg}, {}),
  ('Area: 1/2 ab sin C', 'Side a=17; Angle b=35; Area=54', {'Side b': '11.1'}, dict(paper='edx-jun24-3H 18', work=['11.076'], zero='Side a', miss='Side a=17', bad='Side a=8; Side b=11; Area=60')),
  ('Area: 1/2 ab sin C', 'Side a=8; Side b=11; Angle b=37', {'Area': '26.5'}, {}),
- ('Area: 1/2 ab sin C', 'Side a=8; Side b=11; Area=20', {'Angle between them': '27.0 ' + deg}, dict(work=['153.0'])),                  # or 152.96
+ ('Area: 1/2 ab sin C', 'Side a=8; Side b=11; Area=20', {'Angle between them': '27.0 ' + deg}, dict(work=['152.96'])),                  # or 152.96
  ('3-D: Line and Base', 'Length=14; Width=6; Height=9', {'Angle with the base': '30.6 ' + deg}, dict(paper='edx-jun22-3H 18', work=['15.23'], zero='Length', miss='Length=14', bad='Length=14; Width=6; Corner to=10')),
  ('3-D: Line and Base', 'Length=3; Width=4; Height=12', {'Diagonal of base': '5', 'Corner to corner': '13', 'Angle with the base': '67.4 ' + deg}, {}),
  ('3-D: Line and Base', 'Solid=Py; Length=6; Width=6; Slop=9', {'Height': '7.94', 'Angle with the base': '61.9 ' + deg}, {}),           # root 63
@@ -117,4 +117,11 @@ CASES = [
  ('Ratio on a Line', 'AB : BC=2; 2nd=1', {'C (beyond B)': '(32, 8)'}, dict(paper='aqa-jun22-2H 19', table=[['5', '26'], ['23', '14'], ['', '']])),
  ('Line at Right Angles', '', {'New line': 'y=(1/2)x-17/2'}, dict(paper='aqa-jun24-3H 15', table=[['-5', '9'], ['3', '-7'], ['3', '-7'], ['', '']], miss=[['1', '2'], ['', ''], ['', ''], ['', '']], bad=[['1', '2'], ['1', '2'], ['3', '4'], ['', '']])),
  ('Line at Right Angles', '', {'Missing x': '-14'}, dict(paper='aqa-jun22-2H 24', table=[['2', '8'], ['6', '15'], ['0', '9'], ['', '17']])),
+ # --- An independent checker's hunt, December 2026: each failed before (worked by hand or with SymPy)
+ ('Area: 1/2 ab sin C', 'Side a=8.3; Side b=11.7; Angle b=116', {'Area': '43.6'}, {}),                      # 48.555 sin 116
+ ('Area: 1/2 ab sin C', 'Side a=8.3; Angle b=125; Area=40', {'Side b': '11.8'}, {}),                        # 80/(8.3 sin 125)
+ ('Area: 1/2 ab sin C', 'Side a=8.3; Side b=11.7; Area=30', {'Angle between them': '38.2 ' + deg}, dict(work=['180-38.16=141.84' + deg])),
+ ('Sine Rule', 'Side a=9.4; Angle A=47; Side b=11.8', {'Angle B': '66.6 ' + deg}, dict(work=['180-66.65=113.35' + deg], bad='Side a=9.4; Angle A=110; Side b=9.4')),  # isosceles with 110 twice over: none
+ ('Column Vectors', '', {'How many of a': '3', 'How many of b': '2'}, dict(table=[['', '2', '1'], ['', '1', '3'], ['', '8', '9']], work=['6m+3n=24', '5m=15, m=3'])),
+ ('Scale Drawing, Map', 'Scale=1 :; 1 :=25000; Real a=2', {'Area on drawing': '3.2x10-5 cm2'}, dict(work=['2 is counted in m2'])),   # 20000/25000^2
 ]

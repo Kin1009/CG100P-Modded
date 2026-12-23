@@ -2,7 +2,8 @@
 """Triangle: Sine, Cosine Rule (Solve a Question, + on), every set of three facts of a b c A B C Area, replayed from HOME.
     tests/v200triangletest.py [-v]
 Two triangles, each from every three facts: the four others are on the answers (worked here by the cosine rule), or, from the
-three angles, it says that they fix the shape only. Two sides and the area: both triangles, named acute and obtuse. Prints 'passed N of M'."""
+three angles, it says that they fix the shape only. Two sides and the area: both triangles, named acute and obtuse
+(with GCSE, which goes on to every side and angle; the A-level boards' own form of it is in v110maths2test.py). Prints 'passed N of M'."""
 import itertools, math, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -19,11 +20,12 @@ START = ['HOME', 'CATALOG'] + [LET[c] for c in 'TRIANGLE'] + ['DOWN', 'DOWN', 'E
 def facts(a, b, c):
     A = math.degrees(math.acos((b * b + c * c - a * a) / 2 / b / c)); B = math.degrees(math.acos((a * a + c * c - b * b) / 2 / a / c))
     return dict(zip(N, (a, b, c, A, B, 180 - A - B, b * c * math.sin(math.radians(A)) / 2)))
-def rows(given):
-    k = START + [x for n in N for x in (num('%.9g' % given[n]) + ['EXE'] if n in given else ['DOWN'])] + ['NEXTTAB'] + ['DOWN'] * 16
-    log = plain(sim(k, SIM_MATHLOG='1')[1])
+def rows(given, end=('NEXTTAB',)):
+    k = START + [x for n in N for x in (num('%.9g' % given[n]) + ['EXE'] if n in given else ['DOWN'])] + list(end) + ['DOWN'] * 16
+    two = set(given) in ({'a', 'b', 'S'}, {'a', 'c', 'S'}, {'b', 'c', 'S'})
+    log = plain(sim(k, SIM_MATHLOG='1', SIM_BOARD='2' if two else '0')[1])
     out = []
-    for part in log[log.rfind('KEY NEXTTAB'):].split('\nKEY '):
+    for part in log[log.rfind('KEY ' + end[-1]):].split('\nKEY '):
         out += [m.group(1).strip() for m in re.finditer(r'(?:TEXT|MATH) \d+ -?\d+ (.*)', part)]
     return out
 def shows(r, v):
@@ -47,4 +49,9 @@ r = rows(dict(a=5, b=6, S=16))
 check('area over 1/2 ab: no triangle', any('No triangle' in x or 'too large' in x for x in r), r)
 r = rows(dict(a=5, b=6))
 check('two facts: not enough', any('Not enough' in x for x in r), r)
+f = facts(7.3, 9.8, 12.1)
+for t in ('aAB', 'aBC'):                        # the cosine rule gives the 3rd side twice: the one that fits is not the only one shown, so the other is said to be out
+    r = rows({n: float('%.7g' % f[n]) for n in t}, ('NEXTTAB', 'TOOLS', 'EXE'))
+    two = [x for x in r if re.match(r'^[abc] ?= ?[\d.]+$', x)]
+    check('the working from %s rejects the side that does not fit' % t, two and any('Rejected' in x for x in r), r)
 print('passed %d of %d' % (passed, total))

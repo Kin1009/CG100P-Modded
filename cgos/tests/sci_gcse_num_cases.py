@@ -115,4 +115,23 @@ CASES = [
  ('Convert Units', 'Kind=Area; Area=300 cm2', {'in m2': '0.03 m2'}, dict(miss='Kind=Area')),
  ('Convert Units', 'Kind=Volume; Volume=2.5', {'in cm3': '2500000 cm3', 'in litres': '2500 litres'}, {}),
  ('Convert Units', 'Kind=Speed; Speed=54', {'in m/s': '15 m/s'}, {}),
+ # --- An independent checker's hunt, December 2026: each failed before (worked by hand)
+ (RATE, 'Amount=1.5 litres; Time=20 s; And then=another, same rate; 2nd amount=6000 ml', {'2nd time': '1.33 min', '2nd: that is': '1 min 20 s'}, dict(work=['6000 ml=6 litres'])),     # 4*20 s
+ (RATE, 'Amount=1.5 litres; Time=20 s; And then=a 2nd; 2nd amount=500 ml; 2nd time=10 s', {'Total amount': '2 litres', 'Rate of it all': '4 litres per min'}, {}),
+ (RATE, 'Amount=2 m3; Time=40 min; And then=another, same rate; 2nd amount=500 litres', {'2nd time': '10 min'}, {}),
+ (RATE, 'Amount=3 kg; Time=1 h; And then=another, same time; 2nd amount=500 g', {'2nd rate': '0.00833 kg per min'}, dict(bad='Amount=3 kg; Time=1 h; And then=another, same time; 2nd amount=500 ml')),
+ (RATE, 'Amount=750 g; Time=5 min; And then=another, same rate; 2nd amount=1.2 kg', {'2nd time': '8 min'}, {}),
+ ('Recurring Decimal', 'Digits before=0.2; Digits that=7', {'Fraction': '5/18'}, dict(bad='Digits before=2; Digits that=7')),
+ ('Recurring Decimal', 'Digits before=0; Digits that=81', {'Fraction': '9/11'}, dict(work=['For 0.081... type 0.0'])),
+ ('Recurring Decimal', 'Digits before=0.0; Digits that=81', {'Fraction': '9/110'}, dict(bad='Digits before=04; Digits that=5')),
+ ('Standard Form', 'Number=4783000; Rounded=2', {'Standard form': '4.8x106'}, dict(work=['To 2 s.f.: 4783000 becomes 4800000'])),
+ ('Ratio, Price, Total', 'Price of=30.60', {'1st: how many': '30', '2nd: how many': '18', '3rd: how many': '12'}, dict(table=[['5', '', '0.1', ''], ['3', '', '0.2', ''], ['2', '', '2', '']], work=['{30.6}/{5.1}=6'])),
+ ('Percentage Change', 'Original=1250; Percentage=0.05', {'Amount added': '0.63'}, dict(work=['Type 5 for 5 %'])),
+ ('Percentage of Amount', 'Whole=0.8; Percentage=0.05', {'Part': '4x10-4'}, dict(work=['Type 5 for 5 %'])),
+ ('Percentage Change', 'It is=A decrease; Original=1.15; Percentage=10', {'New amount': '1.04'}, dict(work=['they are 1.035 and 0.115'])),
+ (REP, 'Find=Percentage; Start=6000; End=7049.4', {'Increase each year': '4.11 %'}, dict(table=[['R', '', '4', '']], work=['Only if it must be at least 7049.4: 4.2 %'])),
+ ('Powers of One Base', 'Base=5; Top: power=7; Top, times=-3; Bottom: power=2', {'As one power': '52'}, dict(work=['7+(-3)'])),
+ ('Income Tax', 'Salary=30000; Tax: 0=12570; Tax: %=0.2', {'Tax paid': '34.86'}, dict(work=['Type 20 for 20 %'])),
+ ('Share in a Ratio', 'Ratio: 1st=1; 2nd part=3; Only %=0.2; That amount=1000', {'1st share': '0.50'}, dict(work=['Type 20 for 20 %'])),
+ ('Best Buy', '', {'Best buy (least for 1)': 'B'}, dict(table=[['4.80', '6', '0.25', ''], ['3.90', '6', '', '']], work=['Type 25 for 25 %', '4.8x0.9975=4.788'])),
 ]
