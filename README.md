@@ -63,6 +63,7 @@ New in 2.0.0 so far:
 - Edexcel beside AQA: its formula booklet, tables and wording.
 - Implicit graphs and inequalities, sliders for letters in graphs, and a Trace that stops at the points that matter.
 - The unit circle, formula booklet and exact values in Database.
+- Python is MicroPython 1.29, with files, statistics, fractions, json and more: [what it can do](docs/PYTHON.md).
 - Undo and redo, use any answer in another app, and carry on where you left off.
 - Your own themes, made on the calculator or [as a file](docs/THEMES.md).
 - Menu, power-off and start-up animations in several styles, or [your own](docs/ANIMATIONS.md).

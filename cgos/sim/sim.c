@@ -684,6 +684,21 @@ int file_mkdir(char const *n)
     mkdir(path, 0777);
     return 0;
 }
+/* V200SNAP: lib/files.c's two for save.c. SIM_CUT=N: the power goes in the middle of the Nth of them (half of it
+   done, as a flash write cut short), the program ends at once: savetest.py */
+static bool sim_cut_n(void)
+{
+    static int left = -1;
+    if(left < 0) { char const *s = getenv("SIM_CUT"); left = s ? atoi(s) : 0; }
+    return left > 0 && --left == 0;
+}
+/* PY129: SIM_CUTIN=NAME: SIM_CUT counts every write, delete and rename of the files that start so, and only those */
+static bool sim_cut_in(char const *n)
+{
+    char const *in = getenv("SIM_CUTIN");
+    return in && !strncmp(n, in, strlen(in)) && sim_cut_n();
+}
+static bool sim_cut(void) { return !getenv("SIM_CUTIN") && sim_cut_n(); }
 int file_read(char const *n, void *b, int m)
 {
     int bad = file_fail(0, "read", n, m);
@@ -811,6 +826,7 @@ int file_write_exact(char const *n, void const *d, int s) { return file_write(n,
 
 int file_delete(char const *n)
 {
+    if(sim_cut_in(n)) _exit(0);
     char path[512];
     cg_clock_os();          /* CLK1: as lib/files.c's os_call */
     FILE_BUSY(1); FILE_BUSY(-1);
@@ -824,6 +840,7 @@ int file_delete(char const *n)
 /* V1APPS2: Storage Memory's Rename Folder (SIM_FILELOG=1: a line) */
 int file_rename(char const *from, char const *to)
 {
+    if(sim_cut_in(from)) _exit(0);
     char a[512], b[512];
     if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE RENAME %s %s\n", from, to);
     if(!getenv("SIM_STORE")) return -1;
@@ -848,6 +865,7 @@ int file_write_part_exact(char const *n, int offset, void const *d, int size, in
 {
     if(size < 0 || offset < 0 || total < offset + size) return -102;
     if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE PART %s %d %d %d\n", n, offset, size, total);
+    if(sim_cut_in(n)) { file_write_part(n, offset, d, size / 2, total); _exit(0); }
     int rc = file_write_part(n, offset, d, size, total);
     if(rc < 0) return rc;
     if(offset + size == total) {
@@ -856,14 +874,7 @@ int file_write_part_exact(char const *n, int offset, void const *d, int size, in
     }
     return 0;
 }
-/* V200SNAP: lib/files.c's two for save.c. SIM_CUT=N: the power goes in the middle of the Nth of them (half of it
-   done, as a flash write cut short), the program ends at once: savetest.py */
-static bool sim_cut(void)
-{
-    static int left = -1;
-    if(left < 0) { char const *s = getenv("SIM_CUT"); left = s ? atoi(s) : 0; }
-    return left > 0 && --left == 0;
-}
+/* V200SNAP: lib/files.c's two for save.c */
 int file_create(char const *n)
 {
     int bad = file_fail(10, "write", n, 0);

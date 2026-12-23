@@ -1,0 +1,786 @@
+### quadratic
+from math import *
+a,b,c=1,-3,2
+d=b*b-4*a*c
+print((-b+sqrt(d))/(2*a),(-b-sqrt(d))/(2*a))
+### quadratic: no real roots
+from math import *
+def roots(a,b,c):
+  d=b**2-4*a*c
+  if d<0:
+    return "no real roots"
+  return (-b+sqrt(d))/(2*a),(-b-sqrt(d))/(2*a)
+for q in ((1,2,5),(1,-5,6),(2,4,2),(3,7,1)):
+  print(q,roots(*q))
+### decimals
+print(1/3,0.1+0.2,2/3,1e22,1e-7,100/7,3.0,1e16,123456.789,2**0.5)
+### decimals from maths
+import math
+print(math.pi*3,math.e**2,math.sin(1),math.log(10),7.1*3,1.1*1.1,5e-324,1/7)
+### decimals: str, repr, lists, tuples, dicts
+x=0.1+0.2
+print(str(x),repr(x),[x,1/3],(x,),{"a":x},{x})
+### decimals: complex
+print((0.1+0.2)*(1+1j),complex(1/3,-2/3),1j/3,-1j,2.5+0j)
+### decimals: big and small
+for i in range(-25,30,5): print(1.2345*10.0**i, 7*10.0**i)
+### decimals: whole ones
+print(1.0,100.0,1e5,1e15,1e17,123456789012.0,-0.0,0.0)
+### decimals: a table of tenths
+for i in range(12): print(i/10,i*0.1,i*1.1)
+### decimals: format
+print("{} {:f} {:g} {:.10f} {:.3e} {:8.2f}|{:<8.2f}|{:^8.1f}|{:+.1f}".format(1/3,1/3,1/3,1/3,1234.5678,2.5,2.5,2.5,3.14))
+### decimals: percent
+print("%f %g %e %.3f %8.3f %-8.2f| %05.1f %+.2f %s %r" % (1/3,1/3,1/3,2/3,2/3,2/3,2.5,2.5,1/3,1/3))
+### decimals: percent of a percent
+print("{:.1%} {:.0%} %.1f%%".format(0.256,0.5) % 12.34)
+### round
+print(round(2.675,2),round(3.14159,3),round(0.5),round(1.5),round(12.5),round(-2.5),round(7.0),round(1234.567,1))
+### percent
+print("%.2f %d %s %5.1f"%(3.14159,7,"a",2.5))
+### format
+print("{:.3f} {:>5} {:e}".format(2.5,3,12345.678))
+### format: whole numbers
+print("{:d} {:5d}|{:<5d}|{:05d} {:x} {:X} {:o} {:b} {:+d} {:c}".format(42,42,42,42,255,255,8,5,7,65))
+### format: names and places
+print("{1} {0} {n} {n!r}".format("a","b",n="c"),"{{}}".format())
+### percent: whole numbers and words
+print("%d %5d|%-5d|%05d %x %o %c %s %10s|%-10s|"%(42,42,42,42,255,8,"z",None,"ab","ab"))
+### factorial
+def f(n):
+  return 1 if n<2 else n*f(n-1)
+print(f(30))
+### recursion: 40
+def f(n):
+  return 0 if n==0 else 1+f(n-1)
+print(f(40))
+### recursion: 150 | new
+def f(n):
+  return 0 if n==0 else 1+f(n-1)
+print(f(150))
+### recursion: Fibonacci
+def fib(n):
+  if n<2: return n
+  return fib(n-1)+fib(n-2)
+print([fib(i) for i in range(16)])
+### recursion: Ackermann
+def a(m,n):
+  if m==0: return n+1
+  if n==0: return a(m-1,1)
+  return a(m-1,a(m,n-1))
+print(a(2,5))
+### recursion: Hanoi
+def h(n,a,b,c):
+  global k
+  if n==0: return
+  h(n-1,a,c,b)
+  k+=1
+  h(n-1,c,b,a)
+k=0
+h(8,"A","B","C")
+print(k)
+### primes
+print([p for p in range(2,60) if all(p%i for i in range(2,p))])
+### primes: a sieve
+n=200
+s=[True]*(n+1)
+for i in range(2,int(n**0.5)+1):
+  if s[i]:
+    for j in range(i*i,n+1,i): s[j]=False
+print([i for i in range(2,n+1) if s[i]])
+### factors
+def factors(n):
+  r=[]
+  p=2
+  while n>1:
+    while n%p==0:
+      r.append(p)
+      n//=p
+    p+=1
+  return r
+for n in (12,97,360,9999,123456): print(n,factors(n))
+### hcf and lcm
+def hcf(a,b):
+  while b: a,b=b,a%b
+  return a
+print(hcf(84,36),84*36//hcf(84,36),hcf(17,5))
+### dictionary
+d={"b":1,"a":2,"c":3}
+print(d)
+for k in d: print(k,d[k])
+### dictionary: methods
+d={1:"x",2:"y"}
+d[3]="z"
+print(d.get(1),d.get(9),d.get(9,0),len(d),3 in d,sorted(d.keys()),sorted(d.values()))
+print(d.pop(1),sorted(d.items()))
+d.update({5:"w"})
+del d[2]
+print(sorted(d.items()))
+d.clear()
+print(d)
+### dictionary: twenty names
+d={}
+for i,w in zip(range(20),"one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split()):
+  d[w]=i
+print(d)
+### dictionary: numbers
+d={}
+for i in range(15): d[i*i%31]=i
+print(d,list(d),list(d.items()))
+### dictionary: counting letters
+c={}
+for x in "mississippi": c[x]=c.get(x,0)+1
+print(c)
+### sets
+print({3,1,2})
+### sets: twenty numbers
+s=set()
+for i in range(20): s.add(i*7%23)
+print(s,len(s))
+### sets: methods
+a={1,2,3,4}
+b={3,4,5}
+print(sorted(a|b),sorted(a&b),sorted(a-b),sorted(a^b),a<=b,{3}<=b,a.isdisjoint({9}))
+a.discard(1)
+a.remove(2)
+a.update([8,9])
+print(sorted(a),sorted(a.union(b)),sorted(a.intersection(b)),sorted(a.difference(b)))
+### sets: of words
+print(sorted({"red","green","blue","red"}),{"x"},set("a"),set())
+### random: seeded
+import random
+random.seed(5)
+print([random.randint(1,6) for i in range(20)])
+### random: seeded, every function
+import random
+random.seed(42)
+print(random.random(),random.uniform(2,5),random.randrange(10),random.randrange(5,50,5),random.choice("abcdef"),random.getrandbits(8))
+### random: seeds
+from random import *
+for s in (0,1,2,99,12345):
+  seed(s)
+  print(s,randint(1,100),randint(1,100),random())
+### random: in range
+from random import *
+x=randint(1,6)
+print(1<=x<=6,0<=random()<1,choice([4])==4)
+### random: dice, seeded
+import random
+random.seed(7)
+c=[0]*7
+for i in range(600): c[random.randint(1,6)]+=1
+print(c[1:],sum(c))
+### random: pi by darts, seeded
+import random
+random.seed(3)
+n=0
+for i in range(2000):
+  if random.random()**2+random.random()**2<1: n+=1
+print(4*n/2000)
+### error: division by zero
+print(1/0)
+### error: a name
+print(x)
+### error: a bracket left open
+print(1
+x=
+### error: a colon forgotten | line
+x=3
+if x==3
+  print("yes")
+### error: indentation
+def f():
+print(1)
+### error: indentation does not match | line
+if 1:
+    print(1)
+  print(2)
+### error: a string not closed
+print("abc)
+### error: str and int
+print("a"+1)
+### error: int and str
+print(1+"a")
+### error: list index
+a=[1]
+print(a[3])
+### error: string index
+print("abc"[5])
+### error: dictionary key
+d={"a":1}
+print(d["b"])
+### error: int of letters
+int("z")
+### error: int of a decimal
+int("2.5")
+### error: float of letters
+float("abc")
+### error: too few arguments
+def f(a,b): return a+b
+f(1)
+### error: too many arguments
+def f(a,b): return a+b
+f(1,2,3)
+### error: an argument twice
+def f(a,b): return a+b
+f(1,a=2)
+### error: an unknown argument
+def f(a): return a
+f(b=2)
+### error: an argument missing, named
+def f(a,*,b): return a
+f(1)
+### error: no such attribute
+[].push(1)
+### error: no such attribute of a module
+import math
+print(math.cosine(1))
+### error: no such name in a module
+from math import cosine
+### error: no such module
+import maths
+### error: calling a number
+x=5
+x(2)
+### error: indexing a number
+x=5
+print(x[0])
+### error: changing a tuple
+t=(1,2)
+t[0]=5
+### error: changing a string
+s="abc"
+s[0]="x"
+### error: iterating a number
+for i in 5: print(i)
+### error: unpacking
+a,b=1,2,3
+### error: unpacking too few
+a,b,c=1,2
+### error: len of a number
+len(5)
+### error: a root of a negative
+from math import *
+print(sqrt(-1))
+### error: a log of 0
+from math import *
+print(log(0))
+### error: exp too large
+from math import *
+print(exp(1000))
+### error: comparing
+print(1<"a")
+### error: sorting mixed
+print(sorted([3,"a",1]))
+### error: remove what is not there
+[1,2].remove(3)
+### error: an empty list popped
+[].pop()
+### error: max of nothing
+max([])
+### error: raise
+raise ValueError("my own words")
+### error: raise with no words
+raise ValueError
+### error: a class of one's own
+class Oops(Exception):
+  pass
+raise Oops("oh")
+### error: assert
+assert 1==2,"not equal"
+### error: assert with no words
+assert 1==2
+### error: in a function in a function
+def f(x): return 1/x
+def g(x):
+  return f(x)+1
+print(g(1))
+g(0)
+### error: caught, its words
+for f in (lambda:1/0,lambda:[][1],lambda:{}[5],lambda:int("q"),lambda:"a"*"b",lambda:None.x,lambda:undefined):
+  try: f()
+  except Exception as e: print(type(e),e,repr(e),e.args)
+### error: try, except, else, finally
+def t(x):
+  try:
+    r=10/x
+  except ZeroDivisionError:
+    print("zero")
+  except TypeError as e:
+    print("type",e)
+  else:
+    print("fine",r)
+  finally:
+    print("done")
+t(2);t(0);t("a")
+### error: break outside
+break
+### error: continue outside
+continue
+### error: return outside
+return 5
+### error: assigning to a call
+f(x)=3
+### error: a reserved word
+class=3
+### error: chr
+print(chr(-1))
+### error: ord
+print(ord("ab"))
+### error: a keyword before a place
+print(max(key=1,2))
+### error: local before it is set
+x=1
+def f():
+  print(x)
+  x=2
+f()
+### error: range
+print(range(1,5,0))
+### error: a slice of 0
+print([1,2,3][::0])
+### async as a name
+async=1
+print(async)
+### await as a name
+await=2
+print(await)
+### time, os, json, re, sys as names
+time=3
+os=4
+json=5
+re=6
+sys=7
+print(time+os+json+re+sys)
+### const as a function
+def const(x): return x+1
+a=const(5)
+print(a)
+_b=const(6)
+print(_b)
+### open as one's own function
+def open(x):
+  return x
+print(open(3))
+### names of new built-ins as one's own
+enumerate=1
+filter=2
+reversed=3
+print(enumerate+filter+reversed)
+def enumerate(l): return [(0,x) for x in l]
+print(enumerate("ab"))
+### print: sep and end
+print(1,2,3,sep="-",end="!\n")
+print()
+print("a",end="")
+print("b")
+### print: what None is
+print(print(5),None)
+### print: many kinds
+print(True,False,None,1,1.5,"s",'q"q',[1,"a",None],(1,),(),{},[],2+3j,b"by")
+### repr: quotes and signs
+print(repr("a'b"),repr('a"b'),repr("a\nb\tc\\d"),["it's"],repr("\x01\xe9"))
+### repr: functions and classes
+class P: pass
+def f(): pass
+print(P,int,str,type(f),type(P()),type(None),type(1),type(1.5),type([]))
+print(f,len)
+### types compared
+print(type(1)==int,isinstance(1,int),isinstance(True,int),isinstance(1.5,(int,float)),type("a") is str)
+### whole numbers: big
+print(2**200,-7//2,-7%3,7//-2,7%-3,-(2**100)//3,2**100%97)
+### whole numbers: big and back
+a=3**150
+b=7**60
+print(a*b,a//b,a%b,a-b,a+b,a>b,a==a+0,-a)
+print(str(a)[:5],len(str(a)),int(str(a))==a)
+### whole numbers: bits
+print(5&3,5|3,5^3,~5,1<<40,2**70>>60,-5>>1,bin(10),hex(255),oct(8))
+### whole numbers: bases
+print(int("ff",16),int("101",2),int("77",8),int("0x1f",16),int(" 12 "),0b101,0x1F,0o17)
+### int and float
+print(int("12"),int(3.9),float("2.5"),bool([]),str(1.0),int(-3.9),float(3),int(1e10))
+### powers
+print(2**10,2**-1,2**0.5,(-8)**2,4**0.5,0**0,10**20,1.5**3,pow(2,5),pow(2.0,3))
+### divmod
+print(divmod(17,5),divmod(-17,5),divmod(17.5,5),7.5//2,7.5%2,-7.5%2)
+### not a number
+print(float("inf"),float("nan"),-0.0,-float("inf"),float("inf")>10**9)
+### the math module
+import math
+print(sorted([n for n in dir(math) if n in ("sin","cos","tan","sqrt","pi","e","log","exp")]))
+### math: every function of Casio's
+from math import *
+for f in (sqrt,exp,sin,cos,tan,asin,acos,atan,ceil,floor,fabs):
+  print(f(0.5))
+print(log(2),log(8,2),pow(2,3),atan2(1,2),fmod(7,3),frexp(10),ldexp(0.5,4),modf(2.75),pi,e)
+### math: exact angles
+from math import *
+for d in range(0,361,45): print(d,round(sin(d*pi/180),6),round(cos(d*pi/180),6),sin(d*pi/180))
+### math: log10
+from math import *
+print(log10(1000),log10(2),log10(0.001))
+### lists: slices
+a=[1,2,3,4]
+print(a[1:3],a[:2],a[-2:],a[:],a[::2],a[::-1],"hello"[1:3],a[5:])
+### strings: slices
+s="calculator"
+print(s[0],s[-1],s[2:5],s[:3],s[5:],len(s),"cal" in s,s[1:-1])
+### strings: turned round
+print("hello"[::-1])
+### lists: methods
+l=[3,1,2]
+l.append(5)
+l.insert(0,9)
+l.extend([7,7])
+print(l,l.index(5),l.count(7),l.pop(),l.pop(0))
+l.remove(1)
+l.reverse()
+print(l)
+l.sort()
+print(l)
+l.sort(reverse=True)
+print(l,l.copy(),min(l),max(l),sum(l),len(l))
+l.clear()
+print(l)
+### lists: sums
+print(sum([0.1]*10),max(1,5),min([4,2]),sorted([3,1,2]),sum(range(101)),sum([1,2],10))
+### lists: sorted by a key
+w=["pear","fig","banana","kiwi"]
+print(sorted(w),sorted(w,key=len),sorted(w,key=lambda s:s[-1]),sorted([3,-5,1],key=abs,reverse=True))
+### lists: in lists
+m=[[0]*3 for i in range(2)]
+m[1][2]=5
+print(m,[r[2] for r in m],[x for r in m for x in r])
+### lists: joined and repeated
+print([1,2]+[3],[0]*4,(1,2)+(3,),"ab"*3,3*"-",[1,2]==[1,2],[1,2]<[1,3])
+### lists: changed by slices
+l=[1,2,3,4,5]
+l[1:3]=[9]
+del l[0]
+l[0]+=1
+print(l,4 in l,4 not in l)
+### tuples
+t=1,2,3
+a,b,c=t
+a,b=b,a
+print(t,a,b,c,t.index(2),t.count(3),len(t),t[1:])
+### unpacking with a star
+a,*b,c=1,2,3,4
+print(a,b,c)
+def f(*a,**k): return a,sorted(k.items())
+print(f(1,2,x=3),f(*[1,2],**{"y":4}))
+### strings: methods
+s=" Hello World "
+print(s.strip(),s.lower(),s.upper(),s.replace("l","L"),s.split(),s.find("o"),s.rfind("o"),s.count("l"))
+print("a,b".split(","),"-".join(["a","b"]),"abc".startswith("ab"),"abc".endswith("c"),"12".isdigit(),"ab".isalpha()," ".isspace(),"AB".isupper(),"ab".islower())
+print("xxaxx".strip("x"),"  a ".lstrip()+"|","  a ".rstrip()+"|","abcabc".index("c"),"a b  c".split(" "),"a-b-c".rsplit("-",1))
+### strings: codes
+print(ord("A"),chr(66),[ord(c) for c in "abc"],"".join(chr(ord(c)+1) for c in "HAL"))
+### strings: compared
+print("a"<"b","A"<"a","abc"=="abc","abc"!="abd","10"<"9",max("hello"),min("hello"))
+### strings: three quotes
+s="""a
+  b
+c"""
+print(s,len(s))
+### strings: a Caesar shift
+def c(s,k):
+  r=""
+  for x in s:
+    if x.isalpha(): r+=chr((ord(x.lower())-97+k)%26+97)
+    else: r+=x
+  return r
+print(c("Hello, World",3),c(c("Hello, World",3),-3))
+### strings: a palindrome
+def p(s):
+  s=[c for c in s.lower() if c.isalpha()]
+  return s==list(reversed_(s))
+def reversed_(l):
+  return [l[i] for i in range(len(l)-1,-1,-1)]
+print(p("Never odd or even"),p("no"))
+### bytes
+print(b"ab"[0],bytes([65,66]),chr(65),ord("a"),b"ab"+b"c",len(b"abc"),bytes(3))
+### lambda, map
+print(list(map(lambda x:x*x,range(5))),list(map(lambda a,b:a+b,[1,2],[3,4])),(lambda:7)())
+### zip
+print(list(zip([1,2,3],"ab")),dict(zip("ab",[1,2])))
+### any, all, abs
+print(any([0,1]),all([1,0]),all([]),any([]),abs(-3),abs(-2.5),abs(3+4j))
+### range
+print(list(range(5)),list(range(2,10,3)),list(range(5,0,-2)),range(3),len(range(10)),3 in range(5),range(10)[2:5])
+### if, elif, else
+for m in (85,65,45,20):
+  if m>=80: g="A"
+  elif m>=60: g="B"
+  elif m>=40: g="C"
+  else: g="U"
+  print(m,g)
+### while, break, continue, else
+i=0
+while True:
+  i+=1
+  if i%2: continue
+  if i>8: break
+  print(i,end=" ")
+else: print("never")
+for j in range(3): pass
+else: print("end",j)
+### logic
+print(1 and 2,0 or 3,not 1,1<2<3,1==1.0,None is None,[] or "x",0 and 1/0,True+True)
+### one line of many
+a=1;b=2;print(a+b)
+### comprehensions
+print([x*y for x in range(3) for y in range(3) if x!=y],{x:x*x for x in range(4)},sorted({x%3 for x in range(9)}))
+### generators
+def g(n):
+  a,b=0,1
+  for i in range(n):
+    yield a
+    a,b=b,a+b
+print(list(g(12)),sum(x*x for x in range(10)),next(g(3)))
+def h():
+  yield from g(4)
+print([*h()] if 0 else list(h()))
+### global and nonlocal
+n=0
+def f():
+  global n
+  n+=1
+def c():
+  k=0
+  def i():
+    nonlocal k
+    k+=2
+    return k
+  return i
+f();f()
+x=c()
+x()
+print(n,x())
+### default arguments
+def f(a,b=2,*c,d=4): return a+b+d+sum(c)
+print(f(1),f(1,3),f(1,3,5),f(1,d=0),f(b=1,a=1))
+### classes
+class P:
+  def __init__(s,x):
+    s.x=x
+  def __str__(s):
+    return "P"+str(s.x)
+print(P(3))
+### classes: a child
+class A:
+  kind="animal"
+  def __init__(self,name): self.name=name
+  def say(self): return self.name+" makes a noise"
+class D(A):
+  def say(self): return self.name+" barks"
+  def up(self): return super().say()
+d=D("Rex")
+print(d.say(),d.up(),d.kind,isinstance(d,A),issubclass(D,A),hasattr(d,"name"),getattr(d,"name"))
+### classes: operators
+class V:
+  def __init__(s,x,y): s.x=x;s.y=y
+  def __add__(s,o): return V(s.x+o.x,s.y+o.y)
+  def __sub__(s,o): return V(s.x-o.x,s.y-o.y)
+  def __eq__(s,o): return s.x==o.x and s.y==o.y
+  def __lt__(s,o): return s.x<o.x
+  def __repr__(s): return "V(%d,%d)"%(s.x,s.y)
+  def __len__(s): return 2
+  def __getitem__(s,i): return (s.x,s.y)[i]
+print(V(1,2)+V(3,4),V(1,2)-V(3,4),V(1,1)==V(1,1),V(0,1)<V(1,0),len(V(1,1)),V(5,6)[1],[V(1,2)])
+### classes: called, looped, held
+class C:
+  def __init__(s,n): s.n=n
+  def __call__(s,x): return x*s.n
+  def __iter__(s): s.i=0; return s
+  def __next__(s):
+    s.i+=1
+    if s.i>s.n: raise StopIteration
+    return s.i
+  def __contains__(s,x): return x==1
+print(C(3)(5),list(C(3)),1 in C(3),2 in C(3))
+### a stack and a queue
+s=[]
+for i in range(4): s.append(i)
+print(s.pop(),s.pop())
+q=[1,2,3]
+print(q.pop(0),q)
+### bubble sort
+l=[5,2,9,1,7,3]
+n=len(l)
+for i in range(n):
+  for j in range(n-1-i):
+    if l[j]>l[j+1]: l[j],l[j+1]=l[j+1],l[j]
+  print(l)
+### binary search
+def b(l,x):
+  a,z=0,len(l)-1
+  while a<=z:
+    m=(a+z)//2
+    if l[m]==x: return m
+    if l[m]<x: a=m+1
+    else: z=m-1
+  return -1
+print(b([1,3,5,7,9,11],7),b([1,3,5],4))
+### Heron's root
+x=1
+for i in range(6):
+  x=(x+2/x)/2
+  print(x)
+### Newton's method
+f=lambda x:x**3-2*x-5
+g=lambda x:3*x*x-2
+x=2
+for i in range(6):
+  x=x-f(x)/g(x)
+  print(i+1,x)
+### trapezium rule
+def f(x): return x*x+1
+def t(a,b,n):
+  h=(b-a)/n
+  return h/2*(f(a)+f(b)+2*sum([f(a+i*h) for i in range(1,n)]))
+for n in (1,2,4,8,100): print(n,t(0,3,n))
+### simultaneous equations
+def s(a,b,c,d,e,f):
+  k=a*e-b*d
+  return (c*e-b*f)/k,(a*f-c*d)/k
+print(s(2,3,8,1,-1,-1),s(3,2,1,1,7,2))
+### compound interest
+p=1000
+for y in range(1,8):
+  p*=1.035
+  print(y,round(p,2),p)
+### mean and standard deviation
+from math import sqrt
+d=[2.5,3.7,4.1,5.5,6.2,3.3]
+m=sum(d)/len(d)
+print(m,sqrt(sum([(x-m)**2 for x in d])/len(d)))
+### Pascal's triangle
+r=[1]
+for i in range(8):
+  print(r)
+  r=[1]+[r[j]+r[j+1] for j in range(len(r)-1)]+[1]
+### Collatz
+n=27
+k=0
+while n!=1:
+  n=n//2 if n%2==0 else 3*n+1
+  k+=1
+print(k)
+### temperature table
+for c in range(-10,41,10): print(c,c*9/5+32)
+### Pythagorean triples
+print([(a,b,c) for a in range(1,20) for b in range(a,20) for c in range(b,30) if a*a+b*b==c*c])
+### a projectile
+from math import *
+v,a=20,35*pi/180
+t=0
+while t<2.6:
+  print("%.1f %.3f %.3f"%(t,v*cos(a)*t,v*sin(a)*t-4.9*t*t),v*sin(a)*t)
+  t+=0.5
+### base conversion
+def b(n,k):
+  s=""
+  while n: s="0123456789ABCDEF"[n%k]+s;n//=k
+  return s or "0"
+print(b(255,2),b(255,16),b(0,2),b(1000,7))
+### matrices
+def mul(a,b): return [[sum([a[i][k]*b[k][j] for k in range(len(b))]) for j in range(len(b[0]))] for i in range(len(a))]
+print(mul([[1,2],[3,4]],[[5,6],[7,8]]),mul([[0.1,0.2]],[[3],[4]]))
+### e by a series
+e=t=1
+for i in range(1,20):
+  t/=i
+  e+=t
+print(e)
+### pi by Leibniz
+s=0
+for k in range(1000): s+=(-1)**k/(2*k+1)
+print(4*s)
+### eval and exec
+x=5
+print(eval("x*2+1"),eval("[1,2][0]"))
+exec("y=x+1")
+print(y)
+### variables: dir, id, hash
+x=1
+print(id(x)==id(x),hash("a")==hash("a"),callable(len),callable(5))
+### variables: globals
+a=5
+print("a" in globals(),"zz" in globals())
+### a comment, a pass, an empty line
+
+# only this
+def f():
+  """words"""
+  pass
+
+print(f())
+### long lines
+print("x"*200)
+print(list(range(60)))
+### a semicolon and a backslash
+x=1+\
+2
+print(x)
+### umath
+import umath
+print(umath.sqrt(4))
+### input's words are the Shell's
+print("n"+"?")
+### a decimal read as text
+print(float("3.14"),float("1e3"),float("-.5"),float("007.50"),eval("1.10"),float(" 2.5 "))
+### sums of money
+print(0.1*3,1.15*100,19.99*3,4.35*100,1.005*1000,0.07*100,2.51*3)
+### conversions of long decimals
+print(3.141592653589793,2.718281828459045,1.23456789012345678,0.000012345678901234,98765.4321012345)
+### is and ==
+a=[1]
+b=a
+print(a is b,a==[1],a is [1])
+### star print
+print(*[1,2,3])
+print(*"abc",sep="")
+### nested functions and lists of functions
+fs=[lambda x:x+1,lambda x:x*2]
+print([f(3) for f in fs])
+### f with words | new
+x=7
+print(f"{x} {x*2} {1/4:.2f}")
+### the walrus | new
+if (n:=5)>3: print(n)
+### enumerate, reversed, filter | new
+print(list(enumerate("ab")),list(reversed([1,2])),list(filter(None,[0,1])))
+### center, partition, splitlines | new
+print("a".center(5),"a=b".partition("="),"a\nb".splitlines())
+### deeper than Casio's | new
+def f(n):
+  return 0 if n==0 else 1+f(n-1)
+print(f(120))
+### math: degrees, radians, log10 of Python 3 | new
+from math import *
+print(degrees(pi),radians(180),log10(100))
+### properties | new
+class A:
+  @property
+  def x(s): return 5
+print(A().x)
+### cmath | new
+import cmath
+print(cmath.sqrt(-4))
+### sys | new
+import sys
+print(sys.version_info[0])
+### os | new
+import os
+print(os.getcwd())
+### with | new
+import io
+with io.StringIO("ab") as f: print(f.read())
+### collections | new
+from collections import namedtuple
+P=namedtuple("P","x y")
+print(P(1,2))
+### 1_000 | new
+print(1_000)

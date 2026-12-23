@@ -10,6 +10,8 @@ source as built: [khicas-cg100](https://github.com/PointOfPressure/khicas-cg100)
 
 Exceptions:
 - `cgos/mpy/` is MicroPython 1.9.4 (MIT, `cgos/mpy/LICENSE`) with changes (`cgos/mpy/CHANGES`), the interpreter of the Python app.
+- `cgos/mpy129/` is MicroPython 1.29.0 (MIT, `cgos/mpy129/LICENSE`) with changes (`cgos/mpy129/CHANGES`), the interpreter of the Python app
+  with the + on; the port to CG100+ (its files, clock and `open()`) is by Kin1009.
 - `cgos/src/namefont.c` holds letters of Inter by Rasmus Andersson (SIL Open Font License 1.1, `docs/licences/Inter-OFL.txt`),
   used by the power-off picture with the User Name.
 - `cgos/assets/` holds reproductions of CASIO's OS artwork (HOME icons, tabs, status bar pieces), and many files under

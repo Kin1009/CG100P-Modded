@@ -173,3 +173,7 @@ v200kinfixtest 105 105
 memfilestest 257 257
 v200usbtest 32 32
 v200holdtest 169 169
+py129test 130 130
+pycmptest 797 797
+py129libtest 88 88
+py129safetest 64 64
