@@ -5,6 +5,12 @@
 #include <stdarg.h>
 #include "matrix.h"
 
+#ifndef M_PI                                /* (the calculator's math.h has neither) */
+#define M_PI 3.14159265358979323846
+#endif
+#ifndef M_E
+#define M_E 2.71828182845904523536
+#endif
 #define R0 "\x06" "0"
 #define R1 "\x06" "1"
 #define R2 "\x06" "2"
