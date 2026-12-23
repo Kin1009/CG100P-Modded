@@ -1473,6 +1473,16 @@ static form_t const sforms[XS_N] = {
     { "End speed=", F_NUM, D_NONE, 1, NULL, "(empty: found)" }, { "a=", F_NUM, D_NONE, 1, NULL, "(0: constant speed)" }
 #define YGIVEN { "Typed is:", F_CHOICE, D_NONE, 0, "Typed is: the curve's y, or its\ndy/dx when only that is given", "y|dy/dx" }
 static form_t const eforms[] = {
+    [XS_SECTOR] = { "Arc and Sector", "Arc and Sector", 9, (field_t const[]){       /* (r, theta in letters) */
+        { "r=", F_EXPR, D_NONE, 1, "Fill in what is given (letters\ntoo); the rest are found", "" },
+        { THETA "=", F_EXPR, D_NONE, 1, THETA ": in radians", "rad" },
+        { "Arc=", F_EXPR, D_NONE, 1, NULL, "" },
+        { "Sector=", F_EXPR, D_NONE, 1, "Sector: its area", "" },
+        { "Segment=", F_EXPR, D_NONE, 1, "Segment: its area", "" },
+        { "Chord=", F_EXPR, D_NONE, 1, NULL, "" },
+        { "Perimeter=", F_EXPR, D_NONE, 1, "Perimeter: the sector's", "" },
+        { "Pair beside=", F_EXPR, D_NONE, 1, "Pair beside: two equal sectors\nthat fill the straight line with\nit: their r", "(empty: none)" },
+        ACCROW } },
     [XS_VECT] = { "Vectors: Points A, B, C, D", "Vectors A, B, C, D", 16, (field_t const[]){
         PT("A (empty: O)", "A", "A, B, C, D: position vectors (a\nletter if not given)", "(empty: 0)"),
         PT("B", "B", "Two side vectors AB, AC: leave\nA empty, type them as B and C", "(empty: 0)"),
