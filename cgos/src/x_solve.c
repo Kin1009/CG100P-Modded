@@ -344,6 +344,8 @@ cx parse_num(char const *s, int f, bool *ok)
 
 static bool put_expansion(char const *l);
 static double ev_at(cx f, int s1, double v1, int s2, double v2);
+static double ev1(cx f, int v, double x);
+#define ev_at(f, s1, v1, s2, v2) (SC_IS(s2, -1) ? ev1(f, s1, v1) : (ev_at)(f, s1, v1, s2, v2))      /* (one letter: a shorter call) */
 static void tree_row(char const *l, cx v, bool asc, bool head_row);
 
 static void none_why(char const *s);
@@ -503,7 +505,7 @@ static bool no_gradient(cx F, cx D, int v, cx x0)
     static char const *const nm[3] = { "Point ", "Tangent: ", "Normal: " };
     for(int i = 0; i < 3; i++) {
         if(i) part++;
-        S->value(lab(nm[i]), i ? c_rel(R_EQ, c_sym(i < 2 ? v : 24), i < 2 ? x0 : y) : c_list((cx[]){ x0, y }, 2));
+        val_l(nm[i], i ? c_rel(R_EQ, c_sym(i < 2 ? v : 24), i < 2 ? x0 : y) : c_list((cx[]){ x0, y }, 2));
     }
     return true;
 }
@@ -701,7 +703,7 @@ static void range_unit(A)
     if(rad ? m < 45 : ev_angle != ANGLE_DEG || m > 6.3 || two) return;
     line(rad ? "Worked in radians, not degrees" : "Worked in degrees, not radians", true);
     line(rad ? "For a range in degrees: Settings > Angle > Degree" : "For a range in radians: Settings > Angle > Radian", false);
-    answer_text(rad ? "In radians. For degrees set Angle to Degree" : "In degrees. For radians set Angle to Radian");
+    answer_text(rad ? "Worked in radians" : "Worked in degrees");
 }
 /* A trig equation in a range: (a) "show that it can be written as" when asked, (b) every root */
 static bool t_trig(A)
@@ -1524,7 +1526,7 @@ static bool t_vect(A)
             cas_work_text("", "AC = \x06" "0 AB: parallel, and both from A", &k, 1);
             cas_work("so A, B and C are in a straight line", 0);
             take();
-            answer_text(plab("A, B, C are in a straight line"));
+            answer_p("A, B, C are in a straight line");
             return true;
         }
         int same = 0;
@@ -2835,7 +2837,7 @@ static void value_mapped(char const *l, cx v)
     if(r) { cursor_t c = { r, r->n }; m2_insert_expr(&c, e); S->shown(NULL, r); }
     m2_free(e);
 }
-static double ev_at(cx f, int s1, double v1, int s2, double v2)
+static double (ev_at)(cx f, int s1, double v1, int s2, double v2)
 {
     double sv[S_COUNT];
     for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
@@ -3270,10 +3272,9 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
     char c[440], vt[12] = "x";
     int k = ch[1] < 4 ? ch[1] : 0, v = S_X;
     double wk = 1, wp = 0;                          /* the angle is wk v+wp */
-    cx W = 0;
     if(rf_w) {
         bool ok = cas_ready();
-        W = parse(rf_w, 0, &ok);
+        cx W = parse(rf_w, 0, &ok);
         if(!ok) return false;
         v = e_var(W); wp = ev_at(W, v, 0, -1, 0); wk = ev_at(W, v, 1, -1, 0) - wp;
         if(!ascii_of(c_sym(v), vt, sizeof vt) || !isfinite(wp) || !isfinite(wk) || wk == 0) return fail("Math ERROR", "The angle: like 2x or 2x+30", 0);
@@ -3359,6 +3360,7 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
     /* (-5cos(2x+36.87): the cosine is least where the expression is greatest) */
     char const *w1 = cas_rform_neg ? "least (-1)" : "greatest (1)", *w2 = cas_rform_neg ? "greatest (1)" : "least (-1)";
     if(wk != 1 || wp != 0) {                        /* 2x=36.87, so x=18.43 */
+        cx W = parse(rf_w, 0, &ok);                 /* (again: cmd() has emptied the CAS) */
         snprintf(t, sizeof t, "%.4s\x06" "0%s is %s when", fn[k], fn[k] + 5, w1);
         cas_work_text("", t, (cx[]){ W }, 1);
         for(int i = 0; i < 2; i++) {
@@ -3507,7 +3509,7 @@ static bool de_past(cx s, cx f, cx gx, double x0, double x1, char const *dl, cha
         sy(!isinf(ye) ? "The solution stops at %s=%s: the equation is undefined there" : "The solution stops at %s=%s: %s gets infinitely big there", il, n1, dl);
         snprintf(t, sizeof t, "No value: it stops at %s=%s", il, n1);
     }
-    answer_text(plab(t));
+    answer_p(t);
     return true;
 }
 /* H=r as y=, when H is a number times e^(my) */
@@ -3558,7 +3560,7 @@ static void de_at(A, int k, cx H, cx G, cx C, cx best, double y0, cx s, cx f, cx
         cas_work_text("", l, (cx[]){ X1, c_flt(g) }, 2);
         take_mapped();
         snprintf(l, sizeof l, "%s=", de_dep[k]);
-        if(v) S->value(plab(l), v); else S->value(plab(l), c_flt(g));
+        if(v) val_p(l, v); else val_p(l, c_flt(g));
     }
 when:
     if(a[5][0]) {
@@ -3658,8 +3660,7 @@ static bool t_de(A, uint8_t const *ch)
         cas_work_text("So", "(\x06" "0) dy = dx", (cx[]){ pf }, 1);
     }
     take_mapped();
-    next_part();
-    head("Integrate both sides");
+    part_head("Integrate both sides");
     cas_work_text("", "\x06" "0 = \x06" "1 + c", (cx[]){ H, G }, 2);
     take_mapped();
     next_part();
@@ -4763,7 +4764,7 @@ static bool t_circle(A, uint8_t const *ch)
         if(cas_has_letter(cas_last)) {          /* EDXALG: x\xe5\xc2+y\xe5\xc2+6kx-2ky+7=0 (9MA0/01 Jun23 Q10a): the centre and radius in k, no more */
             bool par = cas_show_paren;
             cas_show_paren = true;
-            S->value(lab("Centre= "), ce);
+            val_l("Centre= ", ce);
             S->value("Radius= ", r);
             cas_show_paren = par;
             cmd_free();
@@ -4848,7 +4849,7 @@ static bool t_circle(A, uint8_t const *ch)
     cx r = root_of(r2), eq = c_rel(R_EQ, c_add(c_powi(c_sub(X, C[0]), 2), c_powi(c_sub(Y, C[1]), 2)), r2);
     if(!a[0][0]) cas_work("Equation:", eq);
     take();
-    S->value(lab("Centre "), c_list(C, 2));
+    val_l("Centre ", c_list(C, 2));
     S->value("Radius=", r);
     if(!a[0][0]) S->value("", eq);
     for(int i = 3; i < 6; i++) {                    /* a point typed that is not on it: said */
@@ -4859,7 +4860,7 @@ static bool t_circle(A, uint8_t const *ch)
         double dv = cas_eval(d2, NULL), rv = cas_eval(r2, NULL);
         if(cas_error || !(fabs(dv - rv) > 1e-9 * rv)) { cas_error = 0; continue; }
         char w[60];
-        snprintf(w, sizeof w, "%c is not on the circle:", 'A' + i - 3);
+        snprintf(w, sizeof w, "%c is off the circle:", 'A' + i - 3);
         cas_work_text(w, "distance\xe5\xc2 to the centre = \x06" "0, r\xe5\xc2 = \x06" "1", (cx[]){ d2, r2 }, 2);
         take();
         w[strlen(w) - 1] = 0;
@@ -4879,7 +4880,7 @@ static bool t_circle(A, uint8_t const *ch)
         cas_work_text("", o ? "x = \x06" "0 or x = \x06" "1" : "y = \x06" "0 or y = \x06" "1", (cx[]){ lo, hi }, 2);
         cas_work_text("", "Chord = \x06" "0", &len, 1);
         take();
-        S->value(lab(o ? "x=" : "y="), c_list((cx[]){ lo, hi }, 2));
+        val_l(o ? "x=" : "y=", c_list((cx[]){ lo, hi }, 2));
         S->value("Chord=", len);
         next_part();
         double rv = cas_eval(r, NULL), hv = cas_eval(hc, NULL), th = 2 * asin(hv / rv);
@@ -4889,9 +4890,8 @@ static bool t_circle(A, uint8_t const *ch)
         nb(th, 6, n0);
         snprintf(tt, sizeof tt, THETA "=2sin\xe5\xca(%.6g)=%s", hv / rv, n0); cas_work(tt, 0);
         take();
-        snprintf(tt, sizeof tt, "Angle=%s", n0); answer_text(plab(tt));
-        next_part();
-        head("Segment = sector - triangle");
+        snprintf(tt, sizeof tt, "Angle=%s", n0); answer_p(tt);
+        part_head("Segment = sector - triangle");
         double sec = rv * rv * th / 2, tri = rv * rv * sin(th) / 2;
         nb(sec, 6, n1); nb(tri, 6, n2);
         cas_work_text("", "Sector = \x01" "1\x02" "2\x03r" SQ THETA, NULL, 0);
@@ -4899,7 +4899,7 @@ static bool t_circle(A, uint8_t const *ch)
         cas_work_text("", "Triangle = \x01" "1\x02" "2\x03r" SQ "sin " THETA, NULL, 0);
         snprintf(tt, sizeof tt, "= %s", n2); cas_work(tt, 0);
         take();
-        snprintf(tt, sizeof tt, "Segment=%s", gn(sec - tri, 6)); answer_text(plab(tt));
+        snprintf(tt, sizeof tt, "Segment=%s", gn(sec - tri, 6)); answer_p(tt);
     }
     if(a[8][0] && !circle_line(a[8], C, r2, 8)) return false;
     if(!a[6][0]) return true;
@@ -4920,15 +4920,14 @@ static bool t_circle(A, uint8_t const *ch)
     snprintf(t, sizeof t, "So %c%s", 't', says + 1);
     cas_work(t, 0);
     take();
-    answer_text(plab(side < 0 ? "Inside circle" : side ? "Outside circle" : "On the circle"));
+    answer_p(side < 0 ? "Inside circle" : side ? "Outside circle" : "On the circle");
     if(side > 0) {
         /* V110MATHS3: "The lines PQ and PR are tangents to the circle: find angle QPR" (AQA 7357/3 Jun24 Q9d) */
-        next_part();
-        head("Tangents from the point touch at 90" DEG " to the radius");
+        part_head("Tangents from the point touch at 90" DEG " to the radius");
         cx tl2 = cas_simplify(c_sub(d2, r2)), tl = root_of(tl2), sn = cas_simplify(c_div(root_of(r2), root_of(d2)));
         cas_work_text("", "Tangent" SQ " = d" SQ "-r" SQ " = \x06" "0-\x06" "1 = \x06" "2", (cx[]){ d2, r2, tl2 }, 3);
         cas_work_text("", "Length of each tangent = \x06" "0", (cx[]){ tl }, 1);
-        S->value(plab("Tangent="), tl);
+        val_p("Tangent=", tl);
         double hf = asin(cas_eval(sn, NULL)), dg = hf * 180 / 3.14159265358979323846;
         char v2[32];
         nb(2 * dg, 6, v2);
@@ -4943,8 +4942,7 @@ static bool t_circle(A, uint8_t const *ch)
         return true;
     }
     if(side) return true;
-    next_part();
-    head("Tangent there: at 90" DEG " to the radius");
+    part_head("Tangent there: at 90" DEG " to the radius");
     cx dx = cas_simplify(c_sub(Q[0], C[0])), dy = cas_simplify(c_sub(Q[1], C[1])), ln;
     if(c_is(dy, 0)) { cas_work("The radius is flat: the tangent is upright", 0); ln = c_rel(R_EQ, X, Q[0]); }
     else {
@@ -5092,7 +5090,7 @@ static bool t_seqsum(A)
     cas_work("A sum less the sum before is one term,", 0);
     cas_work("not the difference between two terms", 0);
     take();
-    S->value(lab("u" SUBN "="), U);
+    val_l("u" SUBN "=", U);
     S->value("u" S1 "=", u1);
     next_part();
     cx U1 = cas_subst(U, n, c_add(N, one)), D = cas_simplify(cas_expand(c_sub(U1, U))), R = cas_simplify(c_div(U1, U));
@@ -5102,7 +5100,7 @@ static bool t_seqsum(A)
     if(c_free_of(D, n)) {
         cas_work("The same for every n: arithmetic", 0);
         take();
-        answer_text(plab("Arithmetic"));
+        answer_p("Arithmetic");
         S->value("d=", D);
         return true;
     }
@@ -5111,12 +5109,12 @@ static bool t_seqsum(A)
         cas_work_text("", "Next term \xb9 this term = \x06" "0", &R, 1);
         cas_work("The same for every n: geometric", 0);
         take();
-        answer_text(plab("Geometric"));
+        answer_p("Geometric");
         S->value("r=", R);
         return true;
     }
     take();
-    answer_text(plab("Not arithmetic"));
+    answer_p("Not arithmetic");
     return true;
 }
 static bool t_terms(A, bool geo);          /* x_paper2.h */
@@ -5206,7 +5204,7 @@ static bool t_seq(A, uint8_t const *ch)
         for(int i = 0; i < shown; i++) v[i] = uu[i][mid];
         u_name('u', mid, n0, sizeof n0);
         snprintf(t, sizeof t, "%s=", n0);
-        S->value(lab(t), c_list(v, shown));
+        val_l(t, c_list(v, shown));
     }
     for(int i = 0; i < shown; i++) {
         char pt[32], qt[32], ut[32];
@@ -5219,17 +5217,22 @@ static bool t_seq(A, uint8_t const *ch)
         if(!nu && !m) continue;
         answer_text(i || said ? t : plab(t));
     }
-    next_part();
-    head("Limit L: u" SUBN "\xe5\xdb" S1 " and u" SUBN " are both L");
+    part_head("Limit L: u" SUBN "\xe5\xdb" S1 " and u" SUBN " are both L");
     for(int i = 0; i < shown; i++) {
         double p = cas_eval(pv[i], NULL);
         char pt[32], lt[32];
         val_txt(pv[i], pt, sizeof pt);
-        if(fabs(p + 1) < 1e-12 && i < 4) {          /* 3, 5, 3, 5 */
-            cx o = uu[i][first], w = uu[i][first + 1];
-            if(first < 5 && w && fabs(cas_eval(c_sub(o, w), NULL)) > 1e-12) {
-                cas_work_text("p=-1:", "\x06" "0, \x06" "1, \x06" "0, \x06" "1, ... it repeats every 2 terms", (cx[]){ o, w }, 2);
-                answer_text(plab("Periodic, order 2: no limit"));
+        cx o = first < 5 ? uu[i][first] : 0, w = o ? uu[i][first + 1] : 0;
+        if(w && !(fabs(p) < 1)) {
+            if(near(cas_eval(o, NULL), cas_eval(w, NULL))) {                               /* it starts on its limit: 4, 4, 4 */
+                cas_work("Every term is the same:", o);
+                take();
+                val_l("Limit L=", o);
+                continue;
+            }
+            if(fabs(p + 1) < 1e-12) {               /* 3, 5, 3, 5 */
+                cas_work_text("p=-1:", "\x06" "0, \x06" "1, \x06" "0, \x06" "1, ... it repeats every 2 terms, no limit", (cx[]){ o, w }, 2);
+                answer_p("Periodic order 2");
                 continue;
             }
         }
@@ -5242,7 +5245,7 @@ static bool t_seq(A, uint8_t const *ch)
         snprintf(t, sizeof t, p > 0 && u0 > lv ? "L=%s: the terms decrease to it" : p > 0 && u0 < lv ? "L=%s: the terms increase to it" : "L=%s", lt);
         cas_work(t, 0);
         take();
-        S->value(lab("Limit L="), L);
+        val_l("Limit L=", L);
     }
     take();
     return true;
