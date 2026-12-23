@@ -564,6 +564,7 @@ static int symbols(char const *e, uint32_t *all)         /* how many unknowns, *
 }
 
 static uint32_t seen;                                   /* the fields an answer used */
+static uint32_t soft_used;                      /* the empty fields taken as their usual value */
 static uint32_t real, gdep[SCI_NF], sdep[SCI_NF];        /* bit i: a typed value (or worked out from one); what each came from: values, steps */
 static struct { uint8_t eq, f; double v; } step[30];
 static int nstep;
@@ -572,7 +573,7 @@ static uint32_t conv_done;                              /* the values whose conv
 
 static void load(void)
 {
-    real = seen = conv_done = three = 0;
+    real = seen = conv_done = three = soft_used = 0;
     nstep = 0;
     for(int i = 0; i < F->nf; i++) {
         sci_field_t const *f = &F->f[i];
@@ -655,7 +656,6 @@ static bool check_given(int *at)
     return true;
 }
 
-static uint32_t soft_used;                      /* the empty fields taken as their usual value */
 static uint32_t absent;                         /* what a "?F:" equation says is not there: a flask when not diluted */
 static bool do_eq(int e, char const *body, uint32_t all)
 {
@@ -747,6 +747,7 @@ static int ans_sf(int u)                                /* the figures field u i
     double v = fabs(in_unit(u));
     if(F->f[u].flags & SF_DP2) return -2;
     if((F->f[u].flags & SF_CNT) && v >= 0.5 && v < 9999999) return lead(floor(v + 0.5));
+    if(F->f[u].flags & SF_LOG) return out_sf(u) < 3 ? 3 : out_sf(u);
     bool any = false;                                   /* counts only, and it comes out whole: 16, not 16.0 */
     for(int i = 0; i < F->nf; i++) any |= (gdep[u] >> i & 1) && fsf[i];
     if(!any && v >= 1 && v < 1e5 && v == floor(v)) return lead(v);
@@ -856,7 +857,7 @@ static void checks(void)
         if(typed(i) && !(seen >> i & 1)) snprintf(un + strlen(un), sizeof un - strlen(un), "%s%s", un[0] ? ", " : "", f->name);
     }
     if(un[0]) sci_check("Not used: %s", un);
-    for(int i = 0; i < F->nf; i++) if(F->f[i].say && shown(i) && given(i) && (seen >> i & 1)) sci_check(F->f[i].say, S->txt[i]);
+    for(int i = 0; i < F->nf; i++) if(F->f[i].say && shown(i) && (F->f[i].flags & SF_SOFT ? soft_used >> i & 1 : given(i)) && (seen >> i & 1)) sci_check(F->f[i].say, S->txt[i]);
 }
 
 bool sci_solve_eqs(void)

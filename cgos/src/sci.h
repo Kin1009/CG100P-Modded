@@ -29,7 +29,8 @@
    options in the bit mask .on; a hidden row counts as its .def.
    A number that the question must give (a ratio) starts empty with SF_ASK; a choice with SF_ASK has "(choose)" first and is asked for.
    A % that may be given as a proportion has the units { "%", 1 }, { "(0 to 1)", 100 }: 1/4 is refused as a %, 0.74 % is questioned.
-   A start the student may not notice has a .say.
+   A start the student may not notice has a .say; so has an SF_SOFT row whose usual value may be wrong ("One wire takes the whole load"):
+   it is said only when the row was left empty and an answer used it.
    A value typed that no answer used is listed ("Not used"); a calc uses one by reading it with sci_v.
    Starting values: SF_DEF with .def (a constant or a usual ratio: SF_EXACT, not counted in the significant figures);
    SF_SOFT with .def and .ph: left empty it counts as .def ("(empty: none)"), used last, never an answer.
@@ -91,7 +92,8 @@ enum {  SF_POS = 1,         /* more than 0 */
         SF_ASK = 16384,     /* a number from the question's equation: no answer until it is filled in, nothing is assumed */
         SF_IN = 2048,       /* only given, never an answer (the volume that a mass was worked out from) */
         SF_CNT = 4096,      /* a number of things: answered as a whole number (up to 7 figures) */
-        SF_3 = 8192 };      /* a constant of 3 figures: what comes from it has no more (6.63e-34) */
+        SF_3 = 8192,        /* a constant of 3 figures: what comes from it has no more (6.63e-34) */
+        SF_LOG = 32768 };   /* a logarithm (dB): answered with 3 figures or more, 106 not 110 */
 
 typedef struct {
     char sym;
