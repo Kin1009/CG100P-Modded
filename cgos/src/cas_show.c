@@ -370,6 +370,19 @@ static void put_product_rt(int64_t k, cx *f, int n, recip_t const *rt, int nrt)
 {
     int64_t p, q, bp, bq;
     if(k != 1 || (n == 0 && nrt == 0)) put_int(k);
+    /* EDXALG: a number put in for a letter (as is): 9 x 1/9 and 3 x (-5), not 91 (its bottom lost) and 3-5 */
+    for(int i = 0, any = k != 1; i < n; i++) {
+        if(c_type(f[i]) != C_NUM || !c_rational(f[i], &p, &q)) continue;
+        if(!any && p == 1 && q == 1 && n > 1) { for(int j = i; j + 1 < n; j++) f[j] = f[j + 1]; n--; i--; any = 0; continue; }     /* cos(pi /2), not cos(1pi /2) */
+        if(any) str("\xa9");
+        any = 1;
+        if(p < 0) str("(\x87");
+        if(q != 1) { m2_insert_frac(C); put_int(p < 0 ? -p : p); m2_right(C); put_int(q); m2_right(C); }
+        else put_int(p < 0 ? -p : p);
+        if(p < 0) str(")");
+        for(int j = i; j + 1 < n; j++) f[j] = f[j + 1];
+        n--; i--;
+    }
     /* NOV0FIX3: 2×9^(5/2), not 29^(5/2); V1SOLVE2: always (3×2^(2t) read as 32^(2t), Parametric Curve's
        dy/dx), but not before a root of a number (3√2) */
     if(k != 1 && (n || nrt))
