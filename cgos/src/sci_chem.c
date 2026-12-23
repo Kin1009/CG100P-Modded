@@ -1245,12 +1245,12 @@ static sci_field_t const bh_f[] = {
     { 'I', "1st ionisation energy", "IE1", SU_KJMOL, SF_POS, .lo = -20000, .hi = 20000 },
     { 'J', "2nd ionisation energy", "IE2", SU_KJMOL, SF_POS | SF_SOFT, .ph = "(none)", .lo = -20000, .hi = 20000 },
     { 'K', "3rd ionisation energy", "IE3", SU_KJMOL, SF_POS | SF_SOFT, .ph = "(none)", .lo = -20000, .hi = 20000 },
-    { 'm', "Metal ions in formula", "metal ions", NULL, RATIO, .ph = "(1, 2, 3...)" },
-    { 'B', "Atomisation non-metal", S_DELTA "atH(X)", SU_KJMOL, SF_POS, .ph = "(1 mol of atoms)", .say = "Atomisation non-metal: %s is for 1 atom, not for the bond of X\xe5\xd2", .lo = -20000, .hi = 20000 },
+    { 'm', "Metal ions in formula", "metal ions", NULL, RATIO, .ph = "(from the formula)" },
+    { 'B', "Atomisation non-metal", S_DELTA "atH(X)", SU_KJMOL, SF_POS, .ph = "(1 mol of atoms)", .lo = -20000, .hi = 20000 },
     { 'D', "or bond dissociation", "bond", SU_KJMOL, SF_POS | SF_IN, .ph = "(X\xe5\xd2, 2 atoms)", .lo = -20000, .hi = 20000 },
     { 'E', "1st electron affinity", "EA1", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
     { 'G', "2nd electron affinity", "EA2", SU_KJMOL, SF_SOFT, .ph = "(none)", .lo = -20000, .hi = 20000 },
-    { 'x', "Non-metal ions in it", "X ions", NULL, RATIO, .ph = "(1, 2, 3...)" },
+    { 'x', "Non-metal ions in it", "X ions", NULL, RATIO, .ph = "(from the formula)" },
     { 'T', "Lattice enthalpy of", NULL, NULL, 0, .opts = "formation (-)|dissociation (+)" },
     { 'L', "Lattice enthalpy", S_DELTA "latH", SU_KJMOL, 0, .lo = -20000, .hi = 20000 },
 };
@@ -1279,6 +1279,7 @@ static bool ion_signs(bool all)
 static bool ionic(void)                         /* arg 0 Born-Haber, 1 solution */
 {
     bool L = sci_has('L');
+    if(sci_has('B')) sci_check("Atomisation %s: taken for 1 atom. If it is the bond of X\xe5\xd2, use its own row", sci_n(sci_v('B'), 0));
     if(!ion_signs(false) || !sci_solve_eqs() || !ion_signs(true)) return false;
     if(!L && sci_has('L')) sci_check(sci_opt('T') ? "Lattice enthalpy of dissociation" : "Lattice enthalpy of formation. Dissociation: the same, +");
     if(!sci_arg && sci_v('m') * (1 + (sci_v('J') > 0) + (sci_v('K') > 0)) != sci_v('x') * (sci_has('G') && sci_v('G') ? 2 : 1))
