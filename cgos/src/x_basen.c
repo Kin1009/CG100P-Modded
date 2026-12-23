@@ -906,7 +906,7 @@ static bool run_float(void)
         dyadic(mi, mb - 1, mv);
         i64_text(ei, ev);
         /* the mantissa's place values */
-        char s[200] = "", pv[24];
+        char s[200] = "", pv[40];              /* (V200CRASH: 0. and up to 23 places) */
         int k = 0;
         for(int i = 0; i < mb; i++) {
             if(!((m >> (mb - 1 - i)) & 1)) continue;
@@ -1048,7 +1048,7 @@ static bool run_fixed(void)
         for(int i = 0; i < n; i++) {
             if(!((v >> (n - 1 - i)) & 1)) continue;
             int p = n - after - 1 - i;
-            char pv[32];
+            char pv[40];                /* (V200CRASH: 0. and up to 32 places) */
             if(p >= 0) i64_text((int64_t)1 << p, pv); else dyadic(1, -p, pv);
             bool neg = i == 0 && sign == 0;
             APP(row1, r, "%s%s", r ? (neg ? " - " : " + ") : (neg ? "-" : ""), pv);
@@ -1105,7 +1105,7 @@ static bool run_fixed(void)
         for(int i = 0; i < n; i++) {
             if(!((v >> (n - 1 - i)) & 1)) continue;
             int p = n - f - 1 - i;
-            char pv[32];
+            char pv[40];                /* (V200CRASH: 0. and up to 32 places) */
             if(p >= 0) i64_text((int64_t)1 << p, pv); else dyadic(1, -p, pv);
             APP(row1, r, "%s%s", r ? " + " : "", pv);
         }
