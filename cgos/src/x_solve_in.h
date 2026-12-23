@@ -6,7 +6,6 @@
 #define S xsi_S
 #define part xsi_part
 #define np_used xsi_np_used
-#define fail xsi_fail
 #define text_row xsi_text_row
 #define line xsi_line
 #define head xsi_head
@@ -19,7 +18,9 @@
 #define value_of xsi_value_of
 #define parse_num xsi_parse_num
 #define fmt_acc xsi_fmt_acc
+#define fail xsi_fail
 #define brg0 xsi_brg0
+#define nb xsi_nb
 #define plab xsi_plab
 #define next_part xsi_next_part
 #define ans_num xsi_ans_num
@@ -38,6 +39,7 @@ extern xs_sink_t const *S;
 extern char part;                       /* the part's letter */
 extern bool np_used;
 bool fail(char const *title, char const *why, int field);
+
 expr_t *text_row(char const *t);
 void line(char const *t, bool blue);                    /* a Working row */
 void head(char const *t);                               /* a part's blue heading */
@@ -51,6 +53,7 @@ cx parse(char const *s, int f, bool *ok);
 bool value_of(char const *s, double *v, int f, char const *what);
 cx parse_num(char const *s, int f, bool *ok);          /* a number field, exact; a letter as value_of() takes it */
 char const *brg0(char const *s);
+void nb(double v, int sig, char *out);                 /* num into 24 characters or more */
 void fmt_acc(double v, char *out, int size);            /* to the form's Accuracy: */
 void next_part(void);
 void ans_num(char const *name, double v, char const *unit);

@@ -60,7 +60,7 @@ static void val_answer(char const *name, double v)
 {
     char n[40], pre[80], ns[24], ds[24], post[40];
     int64_t p, q;
-    num(v, 10, n, sizeof n);
+    nb(v, 10, n);
     snprintf(pre, sizeof pre, "%s", plab(name));
     if(fabs(v * 1e6 - round(v * 1e6)) < 1e-6 || !as_frac(v, &p, &q)) {
         char t[120];
@@ -68,8 +68,8 @@ static void val_answer(char const *name, double v)
         answer_text(t);
         return;
     }
-    num((double)p, 12, ns, sizeof ns); num((double)q, 12, ds, sizeof ds); num(v, 4, n, sizeof n);
-    snprintf(post, sizeof post, "=%s", n);
+    nb((double)p, 12, ns); nb((double)q, 12, ds); 
+    snprintf(post, sizeof post, "=%s", gn(v, 4));
     frac_answer(pre, ns, ds, post);
 }
 /* v as text: a decimal that ends, or p/q */
@@ -77,9 +77,7 @@ static void prob_txt(double v, char *out, int size)
 {
     int64_t p, q;
     if(fabs(v * 1e6 - round(v * 1e6)) < 1e-6 || !as_frac(v, &p, &q)) { num(v, 10, out, size); return; }
-    char a[24], b[24];
-    num((double)p, 12, a, sizeof a); num((double)q, 12, b, sizeof b);
-    snprintf(out, size, "%s/%s", a, b);
+    snprintf(out, size, "%s/%s", gn((double)p, 12), gn((double)q, 12));
 }
 
 //--- Venn diagrams: each region a number or a letter ------------------------------------------------
@@ -272,12 +270,11 @@ static void say_found(bool *was)
 {
     for(int i = 0; i < vnu; i++) {
         double v;
-        char t[80], n[40];
+        char n[40];
         if(was[i] || !letter_is(i, &v)) continue;
         was[i] = true;
         prob_txt(v, n, sizeof n);
-        snprintf(t, sizeof t, "so %s=%s", sym_name(vsym[i]), n);
-        line(t, false);
+        sy("so %s=%s", sym_name(vsym[i]), n);
     }
 }
 static bool venn_clash(int f)
@@ -300,28 +297,28 @@ static int ev_of(int k, char const *a, char const *b, char const *c, char *name,
 }
 static bool ev_has_c(int k) { return k == 3 || k == 6 || k == 8 || k == 9 || k == 11 || (k > 12 && k < 16) || k == 17 || k == 18 || k > 19; }
 /* are the two named events independent? r: the eight regions as probabilities. The names are in every line: which two were tested */
-static void ev_test(double const *r, int sx, char const *nx, int sy, char const *ny)
+static void ev_test(double const *r, int sx, char const *nx, int yr, char const *ny)
 {
     double px = 0, py = 0, pb = 0;
     char t[200], b1[40], b2[40], b3[40], b[48];
     bool bx = strstr(nx, CAP) || strstr(nx, CUP), by = strstr(ny, CAP) || strstr(ny, CUP);
-    for(int i = 0; i < 8; i++) { if(sx >> i & 1) px += r[i]; if(sy >> i & 1) py += r[i]; if((sx & sy) >> i & 1) pb += r[i]; }
+    for(int i = 0; i < 8; i++) { if(sx >> i & 1) px += r[i]; if(yr >> i & 1) py += r[i]; if((sx & yr) >> i & 1) pb += r[i]; }
     snprintf(t, sizeof t, "Independent? %s, %s", nx, ny); head(t);
     for(int k = 0; k < 2; k++) {                    /* each from its regions: P(B and not A)=0.12+0.36=0.48 */
-        int s = k ? sy : sx, n = snprintf(t, sizeof t, "P(%s)=", k ? ny : nx), m = 0;
+        int s = k ? yr : sx, n = snprintf(t, sizeof t, "P(%s)=", k ? ny : nx), m = 0;
         double p = k ? py : px;
         for(int i = 0; i < 8; i++) if((s >> i & 1) && r[i] > 1e-12) { prob_txt(r[i], b1, sizeof b1); n += snprintf(t + n, sizeof t - n, "%s%s", m++ ? "+" : "", b1); if(n > 150) break; }
         prob_txt(p, b1, sizeof b1);
         if(m > 1) snprintf(t + n, sizeof t - n, "=%s", b1); else if(!m) snprintf(t + n, sizeof t - n, "0");
         line(t, false);
-        snprintf(t, sizeof t, "P(%s)=%s", k ? ny : nx, b1); answer_text(plab(t));
+        an("P(%s)=%s", k ? ny : nx, b1);
     }
     prob_txt(px, b1, sizeof b1); prob_txt(py, b2, sizeof b2); prob_txt(px * py, b3, sizeof b3);
-    snprintf(t, sizeof t, "P(%s)" TIMES "P(%s)=%s" TIMES "%s=%s", nx, ny, b1, b2, b3); line(t, false);
+    sy("P(%s)" TIMES "P(%s)=%s" TIMES "%s=%s", nx, ny, b1, b2, b3);
     snprintf(b, sizeof b, "P(%s%s%s" CAP "%s%s%s)", bx ? "(" : "", nx, bx ? ")" : "", by ? "(" : "", ny, by ? ")" : "");
     prob_txt(pb, b1, sizeof b1);
     bool is = fabs(px * py - pb) < 1e-9;
-    snprintf(t, sizeof t, "%s=%s: %s", b, b1, is ? "equal, so independent" : "not equal, so not independent"); line(t, false);
+    sy("%s=%s: %s", b, b1, is ? "equal, so independent" : "not equal, so not independent");
     snprintf(t, sizeof t, "%s=%s", b, b1); answer_text(t);
     if(pb < 1e-12) line("No overlap: they are mutually exclusive", false);
     snprintf(t, sizeof t, "%s and %s:", nx, ny); answer_text(t);          /* (two rows: the verdict stays on the screen) */
@@ -371,12 +368,12 @@ static bool t_venn(A, uint8_t const *ch)
         char pre[24];
         snprintf(pre, sizeof pre, "%s=", vq[k].t);
         if(vT != 1) { frac_line(pre, x1, Ts, ""); char pl[30]; snprintf(pl, sizeof pl, "%s", plab(pre)); frac_answer(pl, x1, Ts, ""); }
-        else { snprintf(t, sizeof t, "%s%s", pre, x1); line(t, false); answer_text(plab(t)); }
+        else { sa("%s%s", pre, x1); }
     }
     for(int k = 1; k <= (C ? 3 : 1); k++) {
         bool apart = true;
         for(int i = 0; i < 8; i++) if((ind[k].x & ind[k].y) >> i & 1) { lin_t z = reg[i]; if(!l_const(&z) || fabs(z.c[VMAX]) > VEPS) apart = false; }
-        if(apart) { snprintf(t, sizeof t, "%s: no overlap, mutually exclusive", ind[k].t); line(t, false); }
+        if(apart) { sy("%s: no overlap, mutually exclusive", ind[k].t); }
     }
     next_part();
     /* the equations: independence as soon as it is linear, the total, the two givens, then again */
@@ -387,7 +384,7 @@ static bool t_venn(A, uint8_t const *ch)
     for(int step = 0; step < 6 && vnu; step++) {
         if(step == 1) {
             lin_t s = put_in(all, false);
-            if(!l_const(&s)) { l_txt(&s, x1, sizeof x1); snprintf(t, sizeof t, "All add to %s: %s=%s", Ts, x1, Ts); line(t, false); }
+            if(!l_const(&s)) { l_txt(&s, x1, sizeof x1); sy("All add to %s: %s=%s", Ts, x1, Ts); }
             if(!add_eq(all, vT)) return venn_clash(-1);
             lin_t left = s;
             double kv = vT - left.c[VMAX];
@@ -405,7 +402,7 @@ static bool t_venn(A, uint8_t const *ch)
             char pre[24], post[60];
             snprintf(pre, sizeof pre, "%s=", vq[g[k]].t); snprintf(post, sizeof post, "=%s", x3);
             if(vq[g[k]].y != 0xff) frac_line(pre, vq[g[k]].joint, vq[g[k]].given, "");
-            if(vq[g[k]].y == 0xff && vT == 1) { snprintf(t, sizeof t, "%s%s%s", pre, x1, post); line(t, false); }
+            if(vq[g[k]].y == 0xff && vT == 1) { sy("%s%s%s", pre, x1, post); }
             else frac_line(pre, x1, x2, post);
             e = l_add(n, &d, -gv[k]);
             if(!add_eq(e, 0)) return venn_clash(11 + 2 * k);
@@ -419,11 +416,10 @@ static bool t_venn(A, uint8_t const *ch)
         if(!cn && step < 5) continue;
         lin_t Xs = put_in(X, false), Ys = put_in(Y, false), Js = put_in(J, false);
         if(!cn && vnu - vne != 1) return fail("Can't Solve", "Not enough given to use Independent", 9);
-        snprintf(t, sizeof t, "%s independent: %s" TIMES "%s=%s", ind[in].t, ind[in].x1, ind[in].y1, ind[in].b); line(t, false);
+        sy("%s independent: %s" TIMES "%s=%s", ind[in].t, ind[in].x1, ind[in].y1, ind[in].b);
         l_txt(&Xs, x1, sizeof x1); l_txt(&Ys, x2, sizeof x2); l_txt(&Js, x3, sizeof x3);
-        if(vT == 1) snprintf(t, sizeof t, "(%s)" TIMES "(%s)=%s", x1, x2, x3);
-        else snprintf(t, sizeof t, "(%s)/%s" TIMES "(%s)/%s=(%s)/%s", x1, Ts, x2, Ts, x3, Ts);
-        line(t, false);
+        if(vT == 1) sy("(%s)" TIMES "(%s)=%s", x1, x2, x3);
+        else sy("(%s)/%s" TIMES "(%s)/%s=(%s)/%s", x1, Ts, x2, Ts, x3, Ts);
         ind_done = true;
         if(cn) {
             lin_t *o = cn == &Xa ? &Y : &X, e = l_zero();
@@ -460,7 +456,7 @@ static bool t_venn(A, uint8_t const *ch)
                 if(len < 40) len += snprintf(x2 + len, sizeof x2 - len, "%s%s=%s", len ? ", " : "", sym_name(vsym[i]), x1);
             }
             if(fits) { snprintf(both[nroot], sizeof both[0], "%s", x2); root[nroot++] = v; }
-            snprintf(t, sizeof t, "%s%s", x2, fits ? "" : ": not possible"); line(t, false);
+            sy("%s%s", x2, fits ? "" : ": not possible");
         }
         if(!nroot) return venn_clash(9);
         lin_t one = l_zero();
@@ -512,14 +508,14 @@ static bool t_venn(A, uint8_t const *ch)
         if(!l_const(&d1) && l_const(&d2)) {
             prob_txt(d2.c[VMAX], x3, sizeof x3);
             frac_line(pre, x1, x2, "");
-            snprintf(t, sizeof t, "%s=%s", x2, x3); line(t, false);
+            sy("%s=%s", x2, x3);
             snprintf(x2, sizeof x2, "%s", x3);
         }
         if(x.hi - x.lo < 1e-10) {
             prob_txt(x.hi, x3, sizeof x3);
             snprintf(post, sizeof post, "=%s", x3);
             if(cond || vT != 1) frac_line(pre, x1, x2, post);
-            else { snprintf(t, sizeof t, "%s%s", pre, x1); line(t, false); }
+            else { sy("%s%s", pre, x1); }
             val_answer(pre, x.hi);
         }
         else {
@@ -527,7 +523,7 @@ static bool t_venn(A, uint8_t const *ch)
             for(int k = 0; k < 2; k++) {
                 at_txt(k ? x.ulo : x.uhi, x1, sizeof x1);
                 prob_txt(k ? x.lo : x.hi, x2, sizeof x2);
-                snprintf(t, sizeof t, "%s when %s: %s", k ? "Least" : "Greatest", x1, x2); line(t, false);
+                sy("%s when %s: %s", k ? "Least" : "Greatest", x1, x2);
                 snprintf(t, sizeof t, "%s %s", k ? "Min" : "Max", pre);      /* (short: the answer fits the screen) */
                 val_answer(t, k ? x.lo : x.hi);
             }
@@ -550,10 +546,10 @@ static bool t_venn(A, uint8_t const *ch)
             double p = X.c[VMAX] / vT * Y.c[VMAX] / vT, j = J.c[VMAX] / vT;
             bool is = fabs(p - j) < 1e-9;
             prob_txt(X.c[VMAX] / vT, x1, sizeof x1); prob_txt(Y.c[VMAX] / vT, x2, sizeof x2); prob_txt(p, x3, sizeof x3);
-            snprintf(t, sizeof t, "%s" TIMES "%s=%s" TIMES "%s=%s", ind[k].x1, ind[k].y1, x1, x2, x3); line(t, false);
+            sy("%s" TIMES "%s=%s" TIMES "%s=%s", ind[k].x1, ind[k].y1, x1, x2, x3);
             prob_txt(j, x1, sizeof x1);
-            snprintf(t, sizeof t, "%s=%s: %s", ind[k].b, x1, is ? "equal, independent" : "not equal, not independent"); line(t, false);
-            snprintf(t, sizeof t, "%s %sindependent", ind[k].t, is ? "" : "not "); answer_text(plab(t));
+            sy("%s=%s: %s", ind[k].b, x1, is ? "equal, independent" : "not equal, not independent");
+            an("%s %sindependent", ind[k].t, is ? "" : "not ");
         }
         line(EV_PART, false);
         answer_text("A part? Test event 1");
@@ -614,13 +610,12 @@ static void two_lines(double const *P, double const *X, double const *v)
         double g = k < 6 ? P[k] : X[k - 6];
         if(isnan(g)) continue;
         prob_txt(g, n, sizeof n);
-        if(strchr(eq[k], '%')) snprintf(t, sizeof t, eq[k], n);
-        else snprintf(t, sizeof t, "%s%s", eq[k], n);
-        line(t, false);
+        if(strchr(eq[k], '%')) sy(eq[k], n);
+        else sy("%s%s", eq[k], n);
     }
     line("a+b+c+d=1", false);
     for(int i = 0; i < 3; i++) prob_txt(v[i], m[i], sizeof m[i]);
-    snprintf(t, sizeof t, "Solved: P(A)=%s, P(B)=%s, P(A" CAP "B)=%s", m[0], m[1], m[2]); line(t, false);
+    sy("Solved: P(A)=%s, P(B)=%s, P(A" CAP "B)=%s", m[0], m[1], m[2]);
 }
 
 //--- A two-way table, and a percentage of each row as a third circle ---------------------------------
@@ -650,13 +645,13 @@ static bool t_table(A, uint8_t const *ch)
     for(int r = 0; r < 4; r++) if(three && (rows >> r & 1) && pc[r] < 0) return fail("Missing Value", "Fill in every row's %, or none", 3 * r + 2);
     char t[240], u[60], v[60], w[60], Ts[30], R[8];
     snprintf(R, sizeof R, "Row %d", f + 1);
-    num(tot, 10, Ts, sizeof Ts);
+    nb(tot, 10, Ts);
     head("Totals");
     snprintf(t, sizeof t, "Everyone: %s", Ts); line(t, false);
     double nf = n[f][0] + n[f][1];
     char pre[40], post[30];
-#define PROB(name, cnt, of) do { char c_[30], o_[30]; num(cnt, 10, c_, sizeof c_); num(of, 10, o_, sizeof o_); \
-        num((cnt) / (of), 4, u, sizeof u); snprintf(post, sizeof post, "=%s", u); \
+#define PROB(name, cnt, of) do { char c_[30], o_[30]; nb(cnt, 10, c_); nb(of, 10, o_); \
+        nb((cnt) / (of), 4, u); snprintf(post, sizeof post, "=%s", u); \
         snprintf(pre, sizeof pre, "%s=", name); frac_line(pre, c_, o_, post); \
         char l_[60]; snprintf(l_, sizeof l_, "%s", plab(pre)); frac_answer(l_, c_, o_, post); } while(0)
     snprintf(w, sizeof w, "P(%s)", R); PROB(w, nf, tot);
@@ -675,11 +670,11 @@ static bool t_table(A, uint8_t const *ch)
             if(!(rows >> r & 1) || (r == f) != inF) continue;
             double c = n[r][inA ? 0 : 1], p = three ? (inH ? pc[r] : 100 - pc[r]) : 100;
             s += c * p / 100;
-            num(c, 10, u, sizeof u); num(p / 100, 10, v, sizeof v);
+            nb(c, 10, u); nb(p / 100, 10, v);
             if(len < (int)sizeof t - 40) len += three ? snprintf(t + len, sizeof t - len, "%s%s" TIMES "%s", len ? "+" : "", u, v) : snprintf(t + len, sizeof t - len, "%s%s", len ? "+" : "", u);
         }
         reg8[k] = s;
-        num(s, 10, v, sizeof v);
+        nb(s, 10, v);
         char nm[60];
         if(k == 7) snprintf(nm, sizeof nm, "H, %s and A", R);
         else if(!k) snprintf(nm, sizeof nm, "Outside");
@@ -725,7 +720,7 @@ static void rule_txt(double g, char const *K, char *out, int size)
 {
     double d = round(1 / g);
     char n[40];
-    if(d >= 1 && fabs(g * d - 1) < 1e-12) { num(d, 10, n, sizeof n); snprintf(out, size, d > 1 ? "%s/%s" : "%s", K, n); }
+    if(d >= 1 && fabs(g * d - 1) < 1e-12) { nb(d, 10, n); snprintf(out, size, d > 1 ? "%s/%s" : "%s", K, n); }
     else { prob_txt(g, n, sizeof n); snprintf(out, size, "%s" TIMES "%s", K, n); }
 }
 
@@ -761,23 +756,23 @@ static bool t_joint(A)
     static char const *const nm = "abcdef";
     head("The same product for every x");
     line("P(S" CAP "X=x)=P(S|X=x)" TIMES "P(X=x)", false);
-    snprintf(t, sizeof t, "a, b, c%s: P(X=x) in the table's order", n > 3 ? ", ..." : ""); line(t, false);
+    sy("a, b, c%s: P(X=x) in the table's order", n > 3 ? ", ..." : "");
     for(int i = 1; i < n; i++) {                        /* b k/50 = c k/80, so c = 8/5 b */
         char p1[40], p2[40];
         rule_txt(g[i - 1], K, u, sizeof u); rule_txt(g[i], K, v, sizeof v);
         snprintf(p1, sizeof p1, "%c" TIMES "%s", nm[i - 1], u); snprintf(p2, sizeof p2, "%c" TIMES "%s", nm[i], v);
-        snprintf(t, sizeof t, "%s=%s", p1, p2); line(t, false);
+        sy("%s=%s", p1, p2);
         int64_t p, q;
         double k = g[i - 1] / g[i];
         char pre[8], ns[24], ds[24], pos[8];
         snprintf(pre, sizeof pre, "%c=", nm[i]); snprintf(pos, sizeof pos, "%c", nm[i - 1]);
         if(as_frac(k, &p, &q) && q > 1) {
-            num((double)p, 12, ns, sizeof ns); num((double)q, 12, ds, sizeof ds);
+            nb((double)p, 12, ns); nb((double)q, 12, ds);
             frac_line(pre, ns, ds, pos);
             char pl[20]; snprintf(pl, sizeof pl, "%s", plab(pre));
             frac_answer(pl, ns, ds, pos);
         }
-        else { num(k, 10, u, sizeof u); snprintf(t, sizeof t, "%s%s%s", pre, k == 1 ? "" : u, pos); line(t, false); answer_text(plab(t)); }
+        else { nb(k, 10, u); sa("%s%s%s", pre, k == 1 ? "" : u, pos); }
     }
     next_part();
     head("The probabilities add to 1");
@@ -786,12 +781,12 @@ static bool t_joint(A)
     strncat(t, "=1", sizeof t - strlen(t) - 1);
     line(t, false);
     prob_txt(g[0] * sum, u, sizeof u);
-    snprintf(t, sizeof t, "%s" TIMES "a=1", u); line(t, false);
+    sy("%s" TIMES "a=1", u);
     for(int i = 0; i < n; i++) {
         double p = 1 / g[i] / sum;
-        num(x[i], 10, v, sizeof v); prob_txt(p, u, sizeof u);
+        nb(x[i], 10, v); prob_txt(p, u, sizeof u);
         snprintf(pr, sizeof pr, "%c=P(X=%s)=", nm[i], v);
-        snprintf(t, sizeof t, "%s%s", pr, u); line(t, false);
+        sy("%s%s", pr, u);
         val_answer(pr, p);
     }
     next_part();
@@ -799,17 +794,14 @@ static bool t_joint(A)
     head("Does the model work for every x?");
     int m = 0;
     for(int i = 1; i < n; i++) if(g[i] > g[m]) m = i;
-    num(x[m], 10, v, sizeof v); prob_txt(1 / g[m], u, sizeof u);
-    snprintf(t, sizeof t, "P(S|X=%s) is at most 1, so %s" LE "%s", v, K, u); line(t, false);
-    if(!a[7][0]) { snprintf(t, sizeof t, "%s" LE "%s", K, u); answer_text(plab(t)); return true; }
+    nb(x[m], 10, v); prob_txt(1 / g[m], u, sizeof u);
+    sy("P(S|X=%s) is at most 1, so %s" LE "%s", v, K, u);
+    if(!a[7][0]) { an("%s" LE "%s", K, u); return true; }
     double gt = ev_at(r, S_X, tx, ks, 1);
     if(!(gt > 0) || !isfinite(gt)) return fail("Math ERROR", NULL, 7);
     double k = tp / gt, worst = k * g[m];
-    char kx[40], tpx[40], txx[40];
-    num(k, 10, kx, sizeof kx); num(tp, 10, tpx, sizeof tpx); num(tx, 10, txx, sizeof txx);
-    snprintf(t, sizeof t, "P(S|X=%s)=%s gives %s=%s", txx, tpx, K, kx); line(t, false); answer_text(plab(t));
-    num(worst, 6, u, sizeof u);
-    snprintf(post, sizeof post, "P(S|X=%s)=%s%s", v, u, worst > 1 + 1e-12 ? ">1, not possible" : ", not over 1");
+    sa("P(S|X=%s)=%s gives %s=%s", gg(tx), gg(tp), K, gg(k));
+    snprintf(post, sizeof post, "P(S|X=%s)=%s%s", v, gn(worst, 6), worst > 1 + 1e-12 ? ">1, not possible" : ", not over 1");
     line(post, false); answer_text(post);
     snprintf(t, sizeof t, "The model is %s for all x", worst > 1 + 1e-12 ? "not suitable" : "possible");
     line(t, false); answer_text(t);
@@ -833,8 +825,8 @@ static bool t_profit(A)
     else {
         if(!snum(a, 0, &mu) || !snum(a, 1, &sg)) return false;
         if(!(sg > 0)) return fail("Range ERROR", "SD: more than 0", 1);
-        if(a[2][0]) { if(!snum(a, 2, &lo)) return false; L = true; num(lo, 10, ls, sizeof ls); }
-        if(a[3][0]) { if(!snum(a, 3, &hi)) return false; H = true; num(hi, 10, hs, sizeof hs); }
+        if(a[2][0]) { if(!snum(a, 2, &lo)) return false; L = true; nb(lo, 10, ls); }
+        if(a[3][0]) { if(!snum(a, 3, &hi)) return false; H = true; nb(hi, 10, hs); }
         if(!L && !H) return fail("Missing Value", "Fill in Below x or Above x", 2);
         if(L && H && lo > hi) return fail("Range ERROR", "Below x must be under Above x", 2);
         double q;
@@ -856,13 +848,12 @@ static bool t_profit(A)
     if(!(many > 0)) return fail("Range ERROR", "How many: more than 0", 13);
     head("Probabilities");
     for(int i = 0; i < 3; i++) if(use[i]) {
-        num(p[i], 4, n1, sizeof n1);
-        if(given) snprintf(t, sizeof t, "P(%s)=%s", i == 1 && !(L && H) ? "the rest" : i == 0 ? "below" : i == 2 ? "above" : "between", n1);
-        else if(i == 0) snprintf(t, sizeof t, "P(X<%s)=%s", ls, n1);
-        else if(i == 2) snprintf(t, sizeof t, "P(X>%s)=%s", hs, n1);
-        else if(L && H) snprintf(t, sizeof t, "P(%s<X<%s)=%s", ls, hs, n1);
-        else snprintf(t, sizeof t, L ? "P(X>%s)=%s" : "P(X<%s)=%s", L ? ls : hs, n1);
-        line(t, false); answer_text(plab(t));
+        nb(p[i], 4, n1);
+        if(given) sa("P(%s)=%s", i == 1 && !(L && H) ? "the rest" : i == 0 ? "below" : i == 2 ? "above" : "between", n1);
+        else if(i == 0) sa("P(X<%s)=%s", ls, n1);
+        else if(i == 2) sa("P(X>%s)=%s", hs, n1);
+        else if(L && H) sa("P(%s<X<%s)=%s", ls, hs, n1);
+        else sa(L ? "P(X>%s)=%s" : "P(X<%s)=%s", L ? ls : hs, n1);
     }
     next_part();
     head("Profit on each: sold for - costs");
@@ -872,25 +863,25 @@ static bool t_profit(A)
     for(int i = 0; i < 3; i++) if(use[i]) {
         pr[i] = s[i] - cost - x[i];
         ex += pr[i] * p[i];
-        num(s[i], 10, n1, sizeof n1); num(cost, 10, n2, sizeof n2); num(x[i], 10, n3, sizeof n3);
+        nb(s[i], 10, n1); nb(cost, 10, n2); nb(x[i], 10, n3);
         len = snprintf(t, sizeof t, "%s: %s", nm[i], n1);
         if(cost != 0) len += snprintf(t + len, sizeof t - len, "-%s", n2);
         if(x[i] != 0) len += snprintf(t + len, sizeof t - len, "-%s", n3);
-        num(pr[i], 10, n1, sizeof n1);
+        nb(pr[i], 10, n1);
         snprintf(t + len, sizeof t - len, "=%s", n1); line(t, false);
-        num(p[i], 4, n2, sizeof n2);
+        nb(p[i], 4, n2);
         int k = (int)strlen(sum);
         snprintf(sum + k, sizeof sum - k, "%s%s" TIMES "%s", k ? "+" : "", n1, n2);
     }
-    snprintf(t, sizeof t, "Expected profit on one=%s", sum); line(t, false);
-    num(ex, 5, n1, sizeof n1);
-    snprintf(t, sizeof t, "=%s", n1); line(t, false);
+    sy("Expected profit on one=%s", sum);
+    nb(ex, 5, n1);
+    sy("=%s", n1);
     ans_num("Each=", ex, "");
     if(many != 1) {
         next_part();
-        num(many, 10, n2, sizeof n2); num(ex * many, 6, n3, sizeof n3);
+        nb(many, 10, n2); nb(ex * many, 6, n3);
         snprintf(t, sizeof t, "Expected profit on %s", n2); head(t);
-        snprintf(t, sizeof t, "%s" TIMES "%s=%s", n2, n1, n3); line(t, false);
+        sy("%s" TIMES "%s=%s", n2, n1, n3);
         snprintf(t, sizeof t, "For %s=", n2);
         ans_num(t, ex * many, "");
     }
@@ -918,12 +909,12 @@ static bool t_both(A)
         p[k] = L && H ? l2 - l1 : L ? h1 : l2;
         char const *V = k ? "Y" : "X";
         char ms[30], ss[30], a1[30], b1[30];
-        num(mu, 10, ms, sizeof ms); num(sg, 10, ss, sizeof ss);
-        if(L) num(lo, 10, a1, sizeof a1);
-        if(H) num(hi, 10, b1, sizeof b1);
-        num(p[k], 4, ps[k], sizeof ps[k]);
+        nb(mu, 10, ms); nb(sg, 10, ss);
+        if(L) nb(lo, 10, a1);
+        if(H) nb(hi, 10, b1);
+        nb(p[k], 4, ps[k]);
         head(k ? "The second" : "The first");
-        snprintf(t, sizeof t, "%s~N(%s, %s" SQ ")", V, ms, ss); line(t, false);
+        sy("%s~N(%s, %s" SQ ")", V, ms, ss);
         if(L && H) snprintf(t, sizeof t, "P(%s<%s<%s)=%s", a1, V, b1, ps[k]);
         else if(L) snprintf(t, sizeof t, "P(%s>%s)=%s", V, a1, ps[k]);
         else snprintf(t, sizeof t, "P(%s<%s)=%s", V, b1, ps[k]);
@@ -965,27 +956,26 @@ static bool t_hist(A, uint8_t const *ch)
     head("Frequency=area of the bar");
     if(sq) {
         k = tot / area;
-        num(area, 10, u, sizeof u); num(tot, 10, v, sizeof v); num(k, 6, w, sizeof w);
-        snprintf(t, sizeof t, "All the bars' areas: %s", u); line(t, false);
-        snprintf(t, sizeof t, "%s for %s, so 1 of area is %s" DIV "%s=%s", v, u, v, u, w); line(t, false);
+        nb(area, 10, u); nb(tot, 10, v); nb(k, 6, w);
+        sy("All the bars' areas: %s", u);
+        sy("%s for %s, so 1 of area is %s" DIV "%s=%s", v, u, v, u, w);
     }
     for(int i = 0; i < n; i++) {
         double f = k * h[i] * (e[i + 1] - e[i]);
-        num(e[i + 1] - e[i], 10, u, sizeof u); num(h[i], 10, v, sizeof v); num(f, 8, w, sizeof w); num(k, 6, x, sizeof x);
+        nb(e[i + 1] - e[i], 10, u); nb(h[i], 10, v); nb(f, 8, w); nb(k, 6, x);
         char a1[30], b1[30];
-        num(e[i], 10, a1, sizeof a1); num(e[i + 1], 10, b1, sizeof b1);
-        if(sq) snprintf(t, sizeof t, "%s to %s: %s" TIMES "%s" TIMES "%s=%s", a1, b1, u, v, x, w);
-        else if(ch[14] == 2) snprintf(t, sizeof t, "%s to %s: frequency density %s" DIV "%s=%s", a1, b1, w, u, v);
-        else snprintf(t, sizeof t, "%s to %s: %s" TIMES "%s=%s", a1, b1, u, v, w);
-        line(t, false);
-        snprintf(t, sizeof t, ch[14] == 2 ? "%s to %s: fd=%s" : "%s to %s: %s", a1, b1, ch[14] == 2 ? v : w); answer_text(plab(t));
+        nb(e[i], 10, a1); nb(e[i + 1], 10, b1);
+        if(sq) sy("%s to %s: %s" TIMES "%s" TIMES "%s=%s", a1, b1, u, v, x, w);
+        else if(ch[14] == 2) sy("%s to %s: frequency density %s" DIV "%s=%s", a1, b1, w, u, v);
+        else sy("%s to %s: %s" TIMES "%s=%s", a1, b1, u, v, w);
+        an(ch[14] == 2 ? "%s to %s: fd=%s" : "%s to %s: %s", a1, b1, ch[14] == 2 ? v : w);
     }
     if(!sq && tot && area < tot * (1 - 1e-6)) {     /* (a histogram may be given in part: 9MA0/31 Jun23 Q6) */
-        num(area, 8, u, sizeof u); num(tot, 10, v, sizeof v);
+        nb(area, 8, u); nb(tot, 10, v);
         snprintf(t, sizeof t, "Bars: %s, Total: %s", u, v); answer_text(t);
-        snprintf(t, sizeof t, "The bars hold %s and the Total is %s: right only if some bars are left out", u, v); line(t, false);
+        sy("The bars hold %s and the Total is %s: right only if some bars are left out", u, v);
     }
-    if(!tot) { tot = area; num(tot, 10, u, sizeof u); snprintf(t, sizeof t, "Total: %s", u); line(t, false); answer_text(t); }
+    if(!tot) { tot = area; nb(tot, 10, u); snprintf(t, sizeof t, "Total: %s", u); line(t, false); answer_text(t); }
     next_part();
     if(a[17][0] || a[18][0]) {                  /* the bars on paper: widths as the classes', heights as the densities */
         double cw, chh;
@@ -995,13 +985,12 @@ static bool t_hist(A, uint8_t const *ch)
         if(n < 2) return fail("Missing Value", "Fill in the other bars too", 3);
         head("The bars in cm");
         cw /= e[1] - e[0]; chh /= h[0];
-        num(cw, 6, u, sizeof u); num(chh, 6, v, sizeof v);
-        snprintf(t, sizeof t, "Bar 1: 1 of class width is %s cm, 1 of frequency density is %s cm", u, v); line(t, false);
+        nb(cw, 6, u); nb(chh, 6, v);
+        sy("Bar 1: 1 of class width is %s cm, 1 of frequency density is %s cm", u, v);
         for(int i = 1; i < n; i++) {
-            char f[30], g[30];
-            num(e[i + 1] - e[i], 10, f, sizeof f); num(h[i], 6, g, sizeof g);
-            num(cw * (e[i + 1] - e[i]), 4, w, sizeof w); num(chh * h[i], 4, x, sizeof x);
-            snprintf(t, sizeof t, "Bar %d: width %s" TIMES "%s=%s cm, height %s" TIMES "%s=%s cm", i + 1, f, u, w, g, v, x); line(t, false);
+            char f[30];
+            nb(cw * (e[i + 1] - e[i]), 4, w); nb(chh * h[i], 4, x);
+            sy("Bar %d: width %s" TIMES "%s=%s cm, height %s" TIMES "%s=%s cm", i + 1, gg(e[i + 1] - e[i]), u, w, gn(h[i], 6), v, x);
             snprintf(t, sizeof t, "Bar %d width=%s cm", i + 1, w); answer_text(i == 1 ? plab(t) : t);
             snprintf(t, sizeof t, "Bar %d height=%s cm", i + 1, x); answer_text(t);
         }
@@ -1013,20 +1002,20 @@ static bool t_hist(A, uint8_t const *ch)
     if(lo < e[0] - 1e-9 || hi > e[n] + 1e-9) return fail("Range ERROR", "From, To: inside the bars filled in", lo < e[0] ? 15 : 16);
     double c = 0;
     char ls[30], hs[30];
-    num(lo, 10, ls, sizeof ls); num(hi, 10, hs, sizeof hs);
+    nb(lo, 10, ls); nb(hi, 10, hs);
     snprintf(t, sizeof t, "From %s to %s", ls, hs); head(t);
     int len = 0;
     for(int i = 0; i < n; i++) {
         double l = fmax(lo, e[i]), r = fmin(hi, e[i + 1]);
         if(r <= l) continue;
         c += k * h[i] * (r - l);
-        num(r - l, 10, u, sizeof u); num(h[i] * k, 6, v, sizeof v);
+        nb(r - l, 10, u); nb(h[i] * k, 6, v);
         if(len < (int)sizeof t - 60) len += snprintf(t + len, sizeof t - len, "%s%s" TIMES "%s", len ? "+" : "", u, v);
     }
-    num(c, 8, u, sizeof u); num(tot, 10, v, sizeof v); num(c / tot, 4, w, sizeof w);
+    nb(c, 8, u); nb(tot, 10, v); nb(c / tot, 4, w);
     snprintf(t + len, sizeof t - len, "=%s", u);
     line(t, false);
-    snprintf(t, sizeof t, "How many: %s", u); answer_text(plab(t));
+    an("How many: %s", u);
     char pre[60], post[40];
     snprintf(pre, sizeof pre, "P(%s<X<%s)=", ls, hs); snprintf(post, sizeof post, "=%s", w);
     frac_line(pre, u, v, post);
@@ -1072,7 +1061,7 @@ static bool t_hcurve(A)
     }
     if(ks >= 0 && *sym_name(ks) == '?') return fail("Can't Solve", "Use k for the letter", 0);
     char ls[30], hs[30], ts[30];
-    num(lo, 10, ls, sizeof ls); num(hi, 10, hs, sizeof hs); num(tot, 10, ts, sizeof ts);
+    nb(lo, 10, ls); nb(hi, 10, hs); nb(tot, 10, ts);
     double A1 = area_of(f, ks, 1, lo, hi);
     if(!isfinite(A1)) return fail("Can't Solve", "No area found for this curve", 0);
     if(ks >= 0) {
@@ -1083,7 +1072,7 @@ static bool t_hcurve(A)
         kv = tot / A1;
         snprintf(t, sizeof t, "Find %s: area=total", K); head(t);
         line("Area under the curve=how many there are", false);
-        snprintf(t, sizeof t, "Integral of y from %s to %s=%s", ls, hs, ts); line(t, false);
+        sy("Integral of y from %s to %s=%s", ls, hs, ts);
         int st = 1;
         cx one = cas_simplify(cas_subst(f, ks, c_int(1))), l0 = cas_parse(a[1]), h0 = cas_parse(a[2]);
         cx ex = cas_error ? 0 : cas_defint(one, S_X, l0, h0, &st);
@@ -1095,11 +1084,11 @@ static bool t_hcurve(A)
             take();
         }
         cas_error = 0;
-        num(A1, 6, u, sizeof u); num(kv, 6, v, sizeof v);
-        snprintf(t, sizeof t, "%s" TIMES "%s=%s", K, u, ts); line(t, false);
-        snprintf(t, sizeof t, "%s=%s", K, v); line(t, false); answer_text(plab(t));
-        num(round(kv), 10, w, sizeof w);
-        if(kv > 2) { snprintf(t, sizeof t, "%s=%s to the nearest whole number", K, w); line(t, false); }
+        nb(A1, 6, u); nb(kv, 6, v);
+        sy("%s" TIMES "%s=%s", K, u, ts);
+        sa("%s=%s", K, v);
+        nb(round(kv), 10, w);
+        if(kv > 2) { sy("%s=%s to the nearest whole number", K, w); }
         next_part();
     }
     if(pr) {
@@ -1109,21 +1098,21 @@ static bool t_hcurve(A)
         double B = area_of(f, ks, kv, x1, x2);
         if(!isfinite(B)) return fail("Can't Solve", NULL, 5);
         char ps[30], qs[30], a1[30], b1[30];
-        num(p, 10, ps, sizeof ps); num(q, 10, qs, sizeof qs); num(x1, 10, a1, sizeof a1); num(x2, 10, b1, sizeof b1);
+        nb(p, 10, ps); nb(q, 10, qs); nb(x1, 10, a1); nb(x2, 10, b1);
         snprintf(t, sizeof t, "Between %s and %s", ps, qs); head(t);
-        if(unit != 1) { num(unit, 10, u, sizeof u); snprintf(t, sizeof t, "x: %s" DIV "%s=%s and %s" DIV "%s=%s", ps, u, a1, qs, u, b1); line(t, false); }
-        num(B, 5, u, sizeof u); num(B / tot, 4, v, sizeof v);
-        snprintf(t, sizeof t, "Integral of y from %s to %s=%s", a1, b1, u); line(t, false);
-        snprintf(t, sizeof t, "Divide by the total: %s" DIV "%s=%s", u, ts, v); line(t, false);
-        snprintf(t, sizeof t, "How many=%s", u); answer_text(plab(t));
+        if(unit != 1) { nb(unit, 10, u); sy("x: %s" DIV "%s=%s and %s" DIV "%s=%s", ps, u, a1, qs, u, b1); }
+        nb(B, 5, u); nb(B / tot, 4, v);
+        sy("Integral of y from %s to %s=%s", a1, b1, u);
+        sy("Divide by the total: %s" DIV "%s=%s", u, ts, v);
+        an("How many=%s", u);
         snprintf(t, sizeof t, "P(%s<T<%s)=", ps, qs); ans_num(t, B / tot, "");
         next_part();
     }
     head("A limitation of the model");
-    num(hi * unit, 10, u, sizeof u);
-    snprintf(t, sizeof t, "Nothing over %s: ___ could be more", u); line(t, false);
-    snprintf(t, sizeof t, "None over %s", u); answer_text(plab(t));
-    if(lo * unit > 0) { num(lo * unit, 10, u, sizeof u); snprintf(t, sizeof t, "Nothing under %s: ___ could be less", u); line(t, false); }
+    nb(hi * unit, 10, u);
+    sy("Nothing over %s: ___ could be more", u);
+    an("None over %s", u);
+    if(lo * unit > 0) { sy("Nothing under %s: ___ could be less", gg(lo * unit)); }
     line("Write ___ in the question's words", false);
     return true;
 }
@@ -1136,7 +1125,7 @@ static bool aim_line(A, int f, double p)
     if(!snum(a, f, &g)) return false;
     if(!(g >= 1 && g < 100)) return fail("Range ERROR", "Aim: in %, 95 and not 0.95", f);
     g /= 100;
-    num(p, 4, u, sizeof u); num(g, 6, v, sizeof v);
+    nb(p, 4, u); nb(g, 6, v);
     bool ok = p >= g;
     snprintf(t, sizeof t, "%s%s%s: %s to meet the aim", u, p > g ? ">" : p < g ? "<" : "=", v, ok ? "likely" : "unlikely");
     line(t, false);
