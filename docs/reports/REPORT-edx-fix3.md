@@ -8,7 +8,6 @@ or through the command line; 52 of them fail on 1d009d25.
 | Question | Fault | Now |
 |---|---|---|
 | 9 | Geometric Series called (3/4)^n cos(180n) "Not geometric" | sin, cos and tan of whole half-turns of n are a sign or a constant: ratio -3/4, sum 9/28. 180n in Radian says which setting to change |
-| 9 | The sum template took cos in radians under Deg: 0.0378 | the add-in's own rule (UX7), **not Casio's**. A sum keeps the angle setting unless pi is inside sin, cos or tan. Integrals and d/dx as before |
 | 14(b), (c) | 1200 dh/dt = 24-5h lost the 1200; the long-time section could vanish | a box "Times dh/dt="; the limit is found for slow exponentials too; "h never reaches 5" |
 | 2(b) | no gf(value) | gf(value) and gf(x) |
 | 5(b) | an x in "Show it is at" gave Math ERROR | it is put in and shown to be stationary, or not |
@@ -35,12 +34,11 @@ AQA's recorded lists are the same (edxsearchtest).
 ## AQA screens that change
 
 1. Geometric Series: terms with sin, cos or tan of half-turns.
-2. The sum template under Deg or Gra, + on.
-3. Differential Equation: the box "Times", and its limit.
-4. R Form: the model typed with its own angle.
-5. Key Points: a letter that holds 0.
-6. Further: Explain, Mechanics: the choice "Improve the model (pulleys)".
-7. By Substitution (and Integration Methods): u with a root works; a message that names the fault.
+2. Differential Equation: the box "Times", and its limit.
+3. R Form: the model typed with its own angle.
+4. Key Points: a letter that holds 0.
+5. Further: Explain, Mechanics: the choice "Improve the model (pulleys)".
+6. By Substitution (and Integration Methods): u with a root works; a message that names the fault.
 
 ## The paper again (not blind: the fixes were made with it open)
 
@@ -54,7 +52,7 @@ and the rate in minus out from the question; in 6 he has to see which sector is 
 CGOS.g3a 3269408 bytes (main 3,248,264). Fixed memory +6176 bytes (.gint_bss and .bss).
 
 Tests whose keys moved because a form has a new row: edxcalctest, edxalgebratest, wronganstest, lettertest, v110maths2test,
-v1solve2test. ux7test's rows for the sum template expect the setting's value now. lettertest's recorded frames change for
+v1solve2test. lettertest's recorded frames change for
 Edexcel's Exponential Model (new lines) and are new for the added questions; its count is 3180, was 3182: Edexcel's Arc and Sector
 takes letters, so the checks that it refuses them are gone.
 
@@ -64,4 +62,13 @@ takes letters, so the checks that it refuses them are gone.
 - x=(u-1)^2 typed as "x=..." with a root in f is refused; u=1+root x works.
 - "Pair beside" gives a perimeter only when one radius is a number times the other.
 - Not measured: speed on the calculator.
-- main has moved since 1d009d25; this branch is not merged with it.
+- The sum template with + on still takes x in radians, as main does on purpose (0f41e097): under Deg, Q9 typed there gives 0.0378 with
+  "Calculus: x in radians". The Geometric Series form gives 9/28. A change to it was taken out of this branch.
+- Geometric Series with a negative ratio typed, looking for n: "No Solution" though a term fits (a=r=-1/2, term 0.0625 is n=4).
+  Older than this branch.
+
+## Joined with edx-fix2
+
+edx-fix2 (97eacc0f, with main 815472da) is merged in. Exponential Model has both sides' new lines (two models equal; what the constants
+mean): four of lettertest's frames were recorded again for that. The words REPORT-edx-fix2.md asks for are in homesearch.c, Edexcel's
+table only, with cases in edxsearch_words.txt; "n up to" alone is too general and was left out.

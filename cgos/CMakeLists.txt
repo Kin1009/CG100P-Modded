@@ -16,7 +16,9 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3472
   COLD conic.c x_basen.c cas_cmd.c help.c settings.c homesearch.c DEFLATE tools/deflate.py
   # all the constants of these files, tables too, deflated: each pack is unpacked the first time its app (or for the
   # science forms, HOME's search too) is opened (src/coldstr.h)
-  LATE sci=src/sci*.c.obj solve=src/x_solve.c.obj,src/x_eqx.c.obj,src/x_alg.c.obj,src/x_mech.c.obj catalog=src/catalog.c.obj formula=src/x_formula.c.obj,src/x_freebody.c.obj notes=src/x_statnotes.c.obj python=mpy/*.obj
+  LATE sci=src/sci.c.obj,src/sci_mr.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj solve=src/x_solve.c.obj,src/x_eqx.c.obj,src/x_alg.c.obj,src/x_mech.c.obj catalog=src/catalog.c.obj formula=src/x_formula.c.obj,src/x_freebody.c.obj notes=src/x_statnotes.c.obj python=mpy/*.obj
+  # the largest of them take turns in one area of static RAM (src/coldstr.h: what that asks of the code)
+  SHARE solve lab phys
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)

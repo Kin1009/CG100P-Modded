@@ -184,6 +184,61 @@ static cx neat(cx e, int s)
     return cas_expand(c_div(e, c_int(c_float(c[d]) < 0 ? -g : g)));
 }
 
+/* EDXFIX2: e = 0 with one bottom b in s (2x+(4x-4)/(2x^2-4x+5), k-24/(k-12)): "2x(2x^2-4x+5)+(4x-4) = 0", the step a
+   "show that" is marked on. Nothing when there is no bottom, or more than one */
+void xa_clear(cx e, int s)
+{
+    if(!e || c_type(e) != C_ADD) return;
+    int e0 = cas_error, m = 0;
+    cx b = 0, P = ZERO, top[12];
+    int pw[12], nt = 0;
+    for(int i = 0; i < c_n(e); i++) {
+        cx t = c_arg(e, i), num = ONE, d = 0;
+        int64_t k = 0, q;
+        for(int j = 0, n = c_type(t) == C_MUL ? c_n(t) : 1; j < n; j++) {
+            cx w = c_type(t) == C_MUL ? c_arg(t, j) : t;
+            if(c_type(w) == C_POW && c_integer(c_arg(w, 1), &q) && q < 0 && !c_free_of(w, s)) { if(d) return; d = c_arg(w, 0); k = -q; }
+            else num = c_mul(num, w);
+        }
+        if(!d) { P = c_add(P, t); continue; }
+        if((b && c_cmp(b, d)) || k > 3 || nt == 12) return;
+        b = d; top[nt] = num; pw[nt++] = (int)k;
+        if(k > m) m = (int)k;
+    }
+    if(!b || c_is(P, 0)) return;
+    cx rest = ZERO, B = m > 1 ? c_raw(C_POW, (cx[]){ b, c_int(m) }, 2) : b;
+    for(int i = 0; i < nt; i++) rest = c_add(rest, c_mul(top[i], c_powi(b, m - pw[i])));
+    if(cas_error) { cas_error = e0; return; }
+    cx lead = c_type(rest) == C_MUL ? c_arg(rest, 0) : rest;
+    bool neg = c_type(lead) == C_NUM && c_float(lead) < 0;
+    cas_work_text("Multiply by the bottom:", neg ? "\x06" "0 - \x06" "1 = 0" : "\x06" "0 + \x06" "1 = 0", (cx[]){ c_raw(C_MUL, (cx[]){ P, B }, 2), neg ? c_neg(rest) : rest }, 2);
+}
+
+/* EDXFIX2: "U1+2U2+U3=0" with its terms as letters nothing else uses (slot[1..5]); hi: the last one. 0: refused */
+static cx terms_eq(char const (*a)[200], int f, int *slot, int *hi)
+{
+    char t[260];
+    int n = 0;
+    *hi = 0;
+    for(int i = 1, c = 'P'; i <= 5; i++, c++) {
+        while(c <= 'Z' && (c == 'U' || c == 'X' || strchr(a[0], c) || strchr(a[1], c) || strchr(a[f], c))) c++;
+        if(c > 'Z') { no("Too many letters", f); return 0; }
+        slot[i] = c - 'A';
+    }
+    for(char const *s = a[f]; *s && n < 250; s++) {
+        if(*s != 'U') { t[n++] = *s; continue; }
+        if(s[1] == '*') s++;
+        if(s[1] < '1' || s[1] > '5' || (s[2] >= '0' && s[2] <= '9')) { no("Equation: U1, U2 up to U5\nare the terms", f); return 0; }
+        s++;
+        t[n++] = '('; t[n++] = (char)('A' + slot[*s - '0']); t[n++] = ')';
+        if(*s - '0' > *hi) *hi = *s - '0';
+    }
+    t[n] = 0;
+    cx e = rd(t, f);
+    if(e && (!is_eq(e) || *hi < 2)) { no("Equation: e.g. U1+2U2+U3=0", f); return 0; }
+    return e;
+}
+
 /* the set of values r (relations in K) as an answer and as its last line, in set notation */
 static void set_answer(cx r, int K, char const *lab)
 {
@@ -593,6 +648,29 @@ static bool t_fit(char const (*a)[200], uint8_t const *ch)
         cx fa = cas_factor(mf);
         if(fa && !cas_error && c_cmp(fa, mf) && c_type(fa) == C_MUL) { cas_work("Factorised:", eq_of(c_sym(dep), fa)); }
         cas_error = e0;
+    }
+    cx qc[3];
+    if(mf && cas_poly(mf, ind, qc, 2) == 2 && number(qc[0]) && number(qc[1]) && number(qc[2])) {
+        /* EDXFIX2: a height's or a path's greatest value, and where it is 0: the ground (9MA0/01 Oct21 Q12b) */
+        bool mx = val(qc[2]) < 0, fl = dec || c_has_float(mf);
+        cx x0 = cas_simplify(c_div(c_neg(qc[1]), c_mul(c_int(2), qc[2]))), y0 = cas_simplify(cas_subst(mf, ind, x0)), z[4];
+        if(fl) { x0 = c_flt(val(x0)); y0 = c_flt(val(y0)); }
+        xa_head(mx ? "Its greatest value, and where it is 0" : "Its least value, and where it is 0");
+        W("At the turning point", FR "d" R0 DN "d" R1 OUT " = " R2 " = 0", c_sym(dep), c_sym(ind), cas_simplify(cas_diff(mf, ind)));
+        W("", R0 " = " R1 ", " R2 " = " R3, c_sym(ind), x0, c_sym(dep), y0);
+        W(mx ? "Greatest: " : "Least: ", R0 " = " R1, c_sym(dep), y0);
+        xa_ans(mx ? "Greatest: " : "Least: ", eq_of(c_sym(dep), y0));
+        xa_ans("at ", eq_of(c_sym(ind), x0));
+        int nz = cas_error ? 0 : roots_of(mf, ind, z, 4);
+        W("On the ground, or on the axis:", R0 " = 0: " R1 " = 0", c_sym(dep), mf);
+        if(nz < 1) T("No real roots: it is never 0");
+        for(int i = 0; i < nz; i++) {
+            char h[60], dt[40];
+            num(val(z[i]), 6, dt, sizeof dt);
+            snprintf(h, sizeof h, R0 " = " R1 "%s%s", number(z[i]) && !c_has_float(z[i]) && val(z[i]) != round(val(z[i])) ? " = " : "", number(z[i]) && !c_has_float(z[i]) && val(z[i]) != round(val(z[i])) ? dt : "");
+            W("", h, c_sym(ind), z[i]);
+            xa_ans(i ? "or " : "It is 0 at ", eq_of(c_sym(ind), z[i]));
+        }
     }
     if(type == 2 && ntp == 2) {
         /* its sketch: f'(x)<0 between the maximum and the minimum; y=k meets it once outside their y values */
@@ -1101,8 +1179,16 @@ static bool t_recur(char const (*a)[200], uint8_t const *ch)
     if(is_eq(f)) f = c_arg(f, 1);
     if(c_free_of(f, U)) return no("Next term: in U, e.g. KU-5\n(U: ALPHA and 1)", 1);
     if(a[3][0] && !(g = nd(a[3], 3))) return false;
-    int skip[2] = { U, N }, K = only_letter(c_list((cx[]){ u1, f }, 2), skip, 2);
+    int skip[7] = { U, N }, slot[6], hi = 0;
+    cx eq = 0;
+    if(a[5][0]) {                           /* EDXFIX2: u1+2u2+u3=0 (9MA0/01 Oct21 Q3) */
+        if(!(eq = terms_eq(a, 5, slot, &hi))) return false;
+        for(int i = 1; i <= 5; i++) skip[i + 1] = slot[i];
+        m = hi; tot = 0; g = ZERO;
+    }
+    int K = only_letter(c_list((cx[]){ u1, f, eq ? eq : ONE }, 3), skip, eq ? 7 : 2);
     if(K == -2) return no("One letter to find, not more", 1);
+    if(K == -1 && eq) return no("No letter to find: leave this empty", 5);
     if(K == -1 && g) g = 0;
     u[1] = u1;
     xa_head("Each term from the one before");
@@ -1110,9 +1196,10 @@ static bool t_recur(char const (*a)[200], uint8_t const *ch)
     cx S = u1;
     W("", "u\xe5\xd1 = " R0, u1);
     cx E = 0;
-    for(int i = 2; i <= 5; i++) {
+    for(int i = 2; i <= (g ? m : 4); i++) {
         cx fn = cas_subst(f, N, c_int(i - 1));
         u[i] = cas_expand(cas_subst(fn, U, u[i - 1]));
+        if((cas_error || !u[i]) && !g && K >= 0 && i == 4) { cas_error = 0; break; }     /* EDXFIX2: (too long in the letter: u2 and u3 are there) */
         if(cas_error || !u[i]) return no("Check each field", 1);
         snprintf(l, sizeof l, "u\xe5%c = ", 0xd0 + i);
         char t[40];
@@ -1123,23 +1210,34 @@ static bool t_recur(char const (*a)[200], uint8_t const *ch)
             else W("", t, cas_subst_raw(fn, U, u[i - 1]), u[i]);
         }
         S = cas_expand(c_add(S, u[i]));
+        if(g && i == m && eq) {
+            cx l_ = c_arg(eq, 0), r_ = c_arg(eq, 1), lr = l_, rr = r_;
+            for(int j = 1; j <= m; j++) {
+                lr = cas_subst_raw(lr, slot[j], u[j]); rr = cas_subst_raw(rr, slot[j], u[j]);
+                l_ = cas_subst(l_, slot[j], u[j]); r_ = cas_subst(r_, slot[j], u[j]);
+            }
+            if(cas_error) return no("Check each field", 5);
+            W("Put them in:", R0 " = " R1, lr, rr);
+            E = cas_expand(c_sub(l_, r_));
+            break;
+        }
         if(g && i == m) { E = tot ? S : u[i]; break; }
         if(!g && i <= 4) { snprintf(t, sizeof t, "%s", l); xa_ans(t, u[i]); }
     }
-    if(!g) {
-        if(K >= 0) return no("Fill in what the question gives", 3);
-        return true;
-    }
-    if(tot) W("Their sum:", R0 " = " R1, E, g); else W("", R0 " = " R1, E, g);
+    if(!g) return true;                     /* EDXFIX2: "(empty: just the terms)", in the letter too */
+    if(eq) W("", R0 " = 0", E);
+    else if(tot) W("Their sum:", R0 " = " R1, E, g); else W("", R0 " = " R1, E, g);
+    xa_clear(cas_expand(c_sub(E, g)), K);
     cx q = neat(c_sub(E, g), K), r[8];
     cas_work("So", eq_of(q, ZERO));
     xa_ans("", eq_of(q, ZERO));
     int n = roots_of(q, K, r, 8), k = 0;
     if(n < 1) return no("No real value of the letter", 3);
     or_roots("", K, r, n);
-    for(int i = 0; i < n; i++) if(ch[4] == 0 || (ch[4] == 1 ? val(r[i]) > 0 : val(r[i]) < 0)) r[k++] = r[i];
-    if(!k) return no("No value with that sign", 4);
-    if(k < n) W(ch[4] == 1 ? "It is positive:" : "It is negative:", R0 " = " R1, c_sym(K), r[0]);
+    int64_t whole;
+    for(int i = 0; i < n; i++) if(ch[4] == 0 || (ch[4] == 3 ? c_integer(r[i], &whole) : ch[4] == 1 ? val(r[i]) > 0 : val(r[i]) < 0)) r[k++] = r[i];
+    if(!k) return no(ch[4] == 3 ? "No whole number does it" : "No value with that sign", 4);
+    if(k < n) W(ch[4] == 3 ? "It is a whole number:" : ch[4] == 1 ? "It is positive:" : "It is negative:", R0 " = " R1, c_sym(K), r[0]);
     for(int i = 0; i < k; i++) {
         xa_head("The terms and their sums");
         xa_ans("", eq_of(c_sym(K), r[i]));
@@ -1150,6 +1248,7 @@ static bool t_recur(char const (*a)[200], uint8_t const *ch)
             s = cas_simplify(c_add(s, v[j]));
             snprintf(t, sizeof t, "u\xe5%c = " R0 ", sum so far " R1, 0xd1 + j);
             W("", t, v[j], s);
+            if(j == 1 || j == 2) { snprintf(t, sizeof t, "u\xe5%c = ", 0xd1 + j); xa_ans(t, v[j]); }       /* EDXFIX2: "find u3" once k is known */
             if(j == 2) xa_ans("u\xe5\xd1+u\xe5\xd2+u\xe5\xd3= ", s);
         }
     }

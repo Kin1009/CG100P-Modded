@@ -2273,8 +2273,35 @@ static int sub_num(char *out, int size, int n)
     for(char const *p = dg; *p && sl < size - 3; p++) sl += snprintf(out + sl, size - sl, *p == '1' ? "\xe5\xd1" : "\xe7%c", *p);
     return sl;
 }
+/* EDXFIX2: a given value of a geometric series' field, typed as a fraction or a root too (asked holds 0 for those) */
+static double gp_v(int i) { return cs[i] ? cv[i] : nw_val(i); }
+/* an n that is not whole was found: the nth term or the sum "for" it means nothing */
+static bool no_such_n(int i)
+{
+    enum { N = 4 };
+    if(form->f != gp_f || (i != N + 1 && i != N + 2) || !isnan(asked[N])) return false;
+    double n = sols[sol_at][N];
+    return isfinite(n) && fabs(n - round(n)) > 1e-9;
+}
 static bool ap_n_line(char *t, int size)
 {
+    if(form->f == gp_f) {                   /* EDXFIX2: the first whole n past the term, or the sum, asked for */
+        enum { N = 4, U, Sn };
+        bool sum = !isnan(asked[Sn]);
+        if(!nsols || !isnan(asked[N]) || sum == !isnan(asked[U])) return false;
+        double a = gp_v(GP_A), r = gp_v(GP_R), n = sols[sol_at][N], w = gp_v(sum ? Sn : U);
+        if(!isfinite(a) || !isfinite(r) || !isfinite(n) || !(r > 0) || r == 1 || n < 1 || n > 1e6 || fabs(n - round(n)) < 1e-9) return false;
+        double k = floor(n), y0 = a * pow(r, k - 1), y1 = a * pow(r, k);
+        if(sum) { y0 = a * (pow(r, k) - 1) / (r - 1); y1 = a * (pow(r, k + 1) - 1) / (r - 1); }
+        if(!((y0 < w && w < y1) || (y0 > w && w > y1))) return false;
+        char v0[32], v1[32], vw[32];
+        ev_num_text(y0, 8, '\x87', v0, sizeof v0);
+        ev_num_text(y1, 8, '\x87', v1, sizeof v1);
+        ev_num_text(w, 10, '\x87', vw, sizeof vw);
+        if(size <= 64) snprintf(t, size, "First past %s: n=%.0f", vw, k + 1);       /* (the Result: short) */
+        else snprintf(t, size, "%s %.0f=%s, %s %.0f=%s, so the first past %s is n=%.0f", sum ? "Sum" : "Term", k, v0, sum ? "sum" : "term", k + 1, v1, vw, k + 1);
+        return true;
+    }
     if(form->f == ap_f && nsols && !isnan(asked[AP_U]) && isnan(asked[AP_N]) && isnan(asked[AP_S])) {      /* V110MATHS2: a term to reach: the first n past it */
         double a = nw_val(AP_A), d = nw_val(AP_D), n = sols[sol_at][AP_N];
         if(!isfinite(a) || !isfinite(d) || !isfinite(n) || n < 1 || n > 1e9 || fabs(n - round(n)) < 1e-9) return false;
@@ -2576,7 +2603,7 @@ static void draw_result(void)
         return;
     }
     for(int i = 0; i < form->nf; i++) {
-        if(!isnan(asked[i])) continue;
+        if(!isnan(asked[i]) || no_such_n(i)) continue;
         if(count++ < res_first) continue;
         if(top >= VALUE_Y + WINDOW) { res_more = true; continue; }
         if(sym_result && res_e[sol_at][i] && !(res_dec && isfinite(sols[sol_at][i]))) {
@@ -2630,7 +2657,7 @@ static void draw_result(void)
         top += 24;
     }
     char nl[96];
-    if(top < VALUE_Y + WINDOW && ap_n_line(nl, sizeof nl)) {        /* NOV2FIX2 */
+    if(top < VALUE_Y + WINDOW && ap_n_line(nl, form->f == gp_f ? 64 : sizeof nl)) {        /* NOV2FIX2 */
         expr_t *r = m2_new(NULL, 0, false);
         cursor_t c = { r, 0 };
         m2_insert_string(&c, nl);
@@ -3322,11 +3349,16 @@ static void gp_rows(void)
     char t[120];
     int k = work_n;
     for(int i = 0; i < work_n && k == work_n; i++) { m2_to_linear(work_rows[i], t, sizeof t); if(strstr(t, "Sum to infinity")) k = i; }
-    expr_t **rows = malloc((work_n + 3) * sizeof *rows);
+    expr_t **rows = malloc((work_n + 4) * sizeof *rows);
     if(!rows) return;
     memcpy(rows, work_rows, work_n * sizeof *rows);
     int n = work_n;
     if(gp_conv < 0) { for(int i = k; i < n; i++) m2_free(rows[i]); n = k; }
+    if(ap_n_line(t, sizeof t)) {            /* EDXFIX2 */
+        expr_t *r = m2_new(NULL, 0, false);
+        cursor_t c = { r, 0 };
+        if(r) { m2_insert_string(&c, t); rows[n++] = r; }
+    }
     char const *why = gp_conv < 0 ? "r is not between -1 and 1," : "-1<r<1, so the series converges";
     for(int j = 0; j < (gp_conv < 0 ? 2 : 1); j++) {
         expr_t *r = m2_new(NULL, 0, false);
@@ -3338,6 +3370,45 @@ static void gp_rows(void)
     free(work_rows);
     work_rows = rows;
     work_n = n;
+}
+/* EDXFIX2: n in a geometric series is a power: its lines with logs (9MA0/01 Oct21 Q5b, "No Working" before) */
+static void gp_log_work(void)
+{
+    enum { N = 4, U, Sn };
+    if(!nsols || !isnan(asked[N]) || isnan(asked[GP_A]) || isnan(asked[GP_R]) || isnan(asked[U]) == isnan(asked[Sn])) return;
+    bool sum = !isnan(asked[Sn]);
+    double a = gp_v(GP_A), r = gp_v(GP_R), w = gp_v(sum ? Sn : U), n = sols[sol_at][N];
+    double v = sum ? 1 - w * (1 - r) / a : w / a;
+    if(!isfinite(n) || !(r > 0) || r == 1 || !(v > 0) || fabs(log(v) / log(r) + !sum - n) > 1e-6 * (1 + fabs(n))) return;
+    if(work_n && fabs(n - round(n)) < 1e-9) return;     /* (a whole n: its lines are there) */
+    cas_work_reset();
+    if(!cas_init(0, 0, 0)) return;
+    cas_reset();
+    for(int i = 0; i < work_n; i++) m2_free(work_rows[i]);      /* (they put the n that is not whole into the other formula) */
+    free(work_rows);
+    work_rows = NULL;
+    work_n = 0;
+    nw_n = nw_r = 0;
+    if(sum) {
+        nw_s(r > 1 ? "\x01" "a(r\x04" "n\x03" "-1)\x02" "r-1\x03 = " : "\x01" "a(1-r\x04" "n\x03)\x02" "1-r\x03 = "); nw_v(w);
+        nw_line("Sum of n terms:");
+        nw_s("\x01"); nw_v(a);
+        if(r > 1) { nw_s("("); nw_v(r); nw_s("\x04" "n\x03" "-1)\x02"); nw_v(r - 1); }
+        else { nw_s("(1-"); nw_v(r); nw_s("\x04" "n\x03)\x02"); nw_v(1 - r); }
+        nw_s("\x03 = "); nw_v(w);
+    }
+    else {
+        nw_s("ar\x04" "n-1\x03 = "); nw_v(w);
+        nw_line("The nth term:");
+        nw_v(a); nw_s("\xa9"); nw_v(r); nw_s("\x04" "n-1\x03 = "); nw_v(w);
+    }
+    nw_line("");
+    nw_v(r); nw_s(sum ? "\x04" "n\x03 = " : "\x04" "n-1\x03 = "); nw_v(v); nw_line("");
+    nw_s(sum ? "n log " : "(n-1) log "); nw_v(r); nw_s(" = log "); nw_v(v); nw_line("Take logs:");
+    nw_s(sum ? "n = \x01log " : "n-1 = \x01log "); nw_v(v); nw_s("\x02log "); nw_v(r); nw_s("\x03 = "); nw_v(log(v) / log(r)); nw_line("");
+    if(!sum) { nw_s("n = "); nw_v(n); nw_line(""); }
+    if(r < 1) { nw_s("\x01" "a\x02" "1-r\x03 = \x01"); nw_v(a); nw_s("\x02" "1-"); nw_v(r); nw_s("\x03 = "); nw_v(a / (1 - r)); nw_line("Sum to infinity:"); }
+    take_work();
 }
 static void join_extra(void)
 {
@@ -3400,6 +3471,7 @@ static void show_work(void)
         if(out && xf_solve_sym(form - xf_forms, asked, NULL, out, &n) == XF_OK) take_work();
         free(out);
     }
+    if(form->f == gp_f && !sym_result) gp_log_work();
     join_extra();
     if(work_n) {
         make_question();
