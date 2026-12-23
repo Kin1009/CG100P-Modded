@@ -33,7 +33,7 @@ The file is under the limit, so running the normal build from flash was not need
 - New suite latetest, 19 of 19: the calculator's own build in the emulator, through the search and through Database, is the simulator's
   picture pixel for pixel.
 
-- **For the SDK:** `lib/cg100.cmake` and `lib/coldlink.py` changed. Packing the text (COLD) is now off only in a build with giac, not above
+- **For the SDK:** `lib/codemap.c` (the pages mapped again at Exit, section 5), `lib/cg100.cmake` and `lib/coldlink.py` changed. Packing the text (COLD) is now off only in a build with giac, not above
   ROM 3, and LATE is new. The SDK's copies need the same changes.
 - The loader copies the whole file at a start: 5.5 to 6 KB a ms in the emulator, so 476 KB more is about 80 ms more. The start-up limits in
   v103powertest and v200boottest already count the file's size (from the pull requests).
@@ -90,6 +90,10 @@ Before and after: [before-after.png](../shots/imp2/before-after.png). Dark and O
 
 - **Memory, wider:** 21 suites that open every form and every science page were also run in a simulator built with AddressSanitizer:
   no report. That is the simulator, not the calculator build.
+- **Leaving a large build:** quitting maps the add-in's pages again as the loader had them, but only 54 of the 55 a build may have now. Above
+  3,538,944 bytes the last 64 KB stayed unmapped, and the calculator could stop with a TLB error at Exit or at the next start.
+  `lib/codemap.c` maps all 55. In the emulator the test build crashed at five sizes out of five before, and starts again at all of them now
+  (v101tlbtest, with a new check of the number).
 - **Letters:** every number row of the new forms of the 23 December jobs has its case in lettertest: 3174 of 3174. The answers for AQA's
   and the shared forms' numbers are the same as before the merge.
 
@@ -116,6 +120,8 @@ The lists it finds are the same (opt1test).
   for a probability, as the guard now reads the other one.
 - **Frames changed, from the pull requests:** Database's list (v110polish_ref, v1db_ref) has the sciences; v110edexcel_frames has the new
   Ladder form and longer list; one line of opt1_screens.txt.
+- The emulator driver (`v101boot_emu`) went on with half a file when the OS's own write failed, which it does for some file lengths right after
+  System saves a setting. It tries again now. Seen as v200countrytest's five wrong frames.
 - run.sh does the emulator's long suites after the others, four at a time: together they ran out of time.
 
 ## 8. For Criftal

@@ -71,6 +71,10 @@ check('source: no lib or cgos code names lib/tlb (gtlb_*, tlb/tlb.h)', not names
 gpl2 = [f for f in os.listdir(os.path.join(ROOT, 'lib')) if f.endswith(('.c', '.h', '.S'))
         and re.search(r'GPL-2\.0|GPL v2|version 2 of the License', read('lib', f))]
 check('source: no lib file says GPL-2.0', not gpl2, ' '.join(gpl2))
+# (the loader maps a build of up to 0x370000 bytes with 64 KiB entries: quitting must put every one of them back)
+cap = re.search(r'if\(n64 > (\d+)\) n64 = (\d+);', read('lib', 'codemap.c'))
+check('source: quitting maps all of the largest build the loader copies again (0x370000 bytes)',
+      bool(cap) and cap.group(1) == cap.group(2) and int(cap.group(1)) * 0x10000 == 0x370000, cap and cap.group(0))
 cm = read('lib', 'cg100.cmake')
 check('source: cg100.cmake builds lib/*.c and lib/*.S, no tlb folder', '"${CG_LIB_DIR}/*.S"' in cm and '/tlb/' not in cm)
 check('source: cg100.cmake refuses a gint without GINT_CU_FLASH, for every add-in',

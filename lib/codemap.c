@@ -105,7 +105,7 @@ bool cg_codemap_init(bool safe, uint32_t image_size)
     d[D_MISSES] = 0;
     /* at exit: the image's 64 KiB pages as the loader maps them (only if it put them on 64 KiB) */
     uint32_t n64 = (image_size + 0xFFFF) >> 16;
-    if(n64 > 54) n64 = 54;
+    if(n64 > 55) n64 = 55;      /* (the loader's entries 0..54; 55 to 62 are the user RAM's) */
     d[D_PTEL64] = (phys & PPN_MASK) | PTEL_64K;
     d[D_N64] = (phys & 0xFFFF) ? 0 : n64;
     g_blob = (uint8_t *)(((uintptr_t)p1 & 0x1FFFFFFFu) | 0xA0000000u);
