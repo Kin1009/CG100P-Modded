@@ -1578,7 +1578,7 @@ static bool t_logs(A)
             if(fabs(cv - (double)c) > 1e-9 || !c || na >= 8) return fail("Math ERROR", "Logs of one base, and numbers", 0);
             arg[na++] = E;
             cx Ep = c < -1 || c > 1 ? c_powi(E, (int)(c < 0 ? -c : c)) : E;
-            if(c < -1 || c > 1) { if(!pw) head("Power law: n log A = log A\xe5\xce"); pw = 1; char t[60]; snprintf(t, sizeof t, "%d%s(" R0 ") = %s(" R1 ")", (int)(c < 0 ? -c : c), lg, lg); fw(t, E, Ep); }
+            if(c < -1 || c > 1) { if(!pw) head("Power law: n log A = log(A^n)"); pw = 1; char t[60]; snprintf(t, sizeof t, "%d%s(" R0 ") = %s(" R1 ")", (int)(c < 0 ? -c : c), lg, lg); fw(t, E, Ep); }
             if(c > 0) up = c_mul(up, Ep); else dn = c_mul(dn, Ep);
         }
     }
@@ -1891,7 +1891,7 @@ static bool t_assume(uint8_t const *ch)
         { "A decay or cooling model", "The model never reaches 0 (or goes below the room's temperature), but ___ does.", "The conditions change: the room's temperature, someone opens it, more is added.", "For large times the model's value is too small to measure.", NULL },
         { "A model that gives a negative", "Put the value in: the model gives a negative ___, which is impossible, so it can't be used there.", "Say for which values it is valid: where it is 0 or more.", NULL },
         { "Savings, interest, prices", "The interest rate may change.", "Money may be paid in or taken out.", "Prices may go up or down for another reason (inflation, demand).", NULL },
-        { "Mistake with an expansion", "The expansion of (1+x)\xe5\xce is valid only for |x|<1 (n not a positive integer).", "The value put in is not in this range (|x|" GE "1), so the expansion is not valid.", NULL },
+        { "Mistake with an expansion", "The expansion of (1+x)^n is valid only for |x|<1 (n not a positive integer).", "The value put in is not in this range (|x|" GE "1), so the expansion is not valid.", NULL },
         { "Mistake with small angles", "sin x" "\xe6\x91" "x and cos x" "\xe6\x91" "1-x" SQ DIV "2 are valid only for small x, in radians.", "The value used is not small (or is in degrees), so the approximation is not valid.", NULL },
         { "Trapezium rule: too big, small?", "Convex curve (like a cup, d" SQ "y/dx" SQ ">0): the tops of the trapezia are above it: an overestimate.", "Concave curve (like a cap, d" SQ "y/dx" SQ "<0): they are below it: an underestimate.", "More strips (ordinates) give a better estimate.", NULL },
     };
