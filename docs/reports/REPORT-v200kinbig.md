@@ -10,7 +10,7 @@ our style, and everything the pull request says was checked again.
 - **Every question type has a picture in Question's list**, 136 now, and a plain one waits for types still to come. Five rows stay on the
   screen and "type its words" stays on top.
 - An ordinary calculation got a little quicker, not slower. Moving through Question's list still takes 2 to 3 ms (emulator).
-- It costs **21 KB** of CGOS.g3a: 9 KB the numbers, 12 KB the pictures.
+- It costs **21 KB** of CGOS.g3a: 9 KB the numbers, 12 KB the pictures. Packing some text that was not packed gave 4.5 KB back.
 - **None of it was run on a real calculator**, only in the simulator and in the emulator with Casio's OS 02.20. Nothing was flashed,
   copied to a calculator, pushed or published.
 
@@ -81,6 +81,10 @@ Eight search tests now look for these rows' words 29 pixels further right; four 
 | whole numbers | 8.6 KB |
 | pictures: the drawings | 11.4 KB |
 | pictures: code | 0.7 KB |
+| the statistics sentences, now packed like the add-in's other text | -4.5 KB |
+
+The add-in is 964 bytes under what the loader copies to RAM. Without the last line of the table it was 3.6 KB over: 9 KB of the statistics
+sentences had been left unpacked by chance, next to the start code that has to be.
 
 While the list is open the pictures take 51 KB of memory, given back when it closes.
 
