@@ -500,7 +500,8 @@ if want('emu'):
         J = [(1, 0), (2, 0), (3, 0), (1, 1), (3, 1)]
         for j, (t, w) in zip(J, par(start, J)):
             lit = [x[0] for x in t if x[1]] or [9999]
+            # (with a key: after it only the 7 it typed and the cursor)
             check('emu: ON, %s%s: light after %.0f ms, the last change at %.0f, no white' % (['', 'CG100+', 'Fade', 'CRT'][j[0]], ', a key' if j[1] else '', lit[0], t[-1][0] if t else -1),
-                  t and lit[0] <= 200 and w < .2 and (len([x for x in t if x[0] > 260]) <= 8 if j[1] else t[-1][0] <= 1000),       # (then only the 7 and the cursor) (t[:3], t[-3:], w))
+                  t and lit[0] <= 200 and w < .2 and (len([x for x in t if x[0] > 260]) <= 8 if j[1] else t[-1][0] <= 1000), (t[:3], t[-3:], w))
 shutil.rmtree(TMP, True)
 print('passed %d of %d' % (passed, total))

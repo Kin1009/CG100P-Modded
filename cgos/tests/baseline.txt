@@ -90,7 +90,7 @@ opt1test 401 401
 batlogtest 105 105
 giac1test 131 131
 nb1test 57 57
-v1imptest 80 80
+v1imptest 88 88
 v1giactest 52 52
 v1smalltest 47 47
 v1pwrtest 46 46
@@ -161,3 +161,4 @@ v200timetest 90 90
 v200boottest 137 137
 v200countrytest 1522 1522
 v200snaptest 52 52
+v200animtest 161 161
