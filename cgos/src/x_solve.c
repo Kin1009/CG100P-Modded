@@ -152,6 +152,9 @@ void xsi_num(double v, int sig, char *out, int size)
     if(fabs(v) < 1e-12) v = 0;
     ev_num_text(v, sig, '\x87', out, size);
 }
+/* (shortcall.h) */
+void xsi_num_k(double v, char *out, int k) { xsi_num(v, k & 15, out, k >> 4 << 3); }
+void xsi_line0(char const *t) { xsi_line(t, false); }
 
 void nb(double v, int sig, char *out) { num(v, sig, out, 24); }         /* (no number is longer: "-" "1.234567891x10^-308") */
 

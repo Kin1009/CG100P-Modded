@@ -5010,7 +5010,7 @@ static int gp_search(bool put)
         else {
             for(int k = 0; k < 100; k++) {
                 r = (a + b) / 2;
-                if(gw_sign(r) == sa) a = r; else b = r;
+                if((gw_f(r) < 0) == (sa < 0)) a = r; else b = r;
             }
             int64_t t, u;
             if(small_frac(r, &t, &u) && !gw_sign((double)t / u)) r = (double)t / u;

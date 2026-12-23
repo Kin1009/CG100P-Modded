@@ -64,7 +64,6 @@ takes letters, so the checks that it refuses them are gone.
 - Not measured: speed on the calculator.
 - The sum template with + on still takes x in radians, as main does on purpose (0f41e097): under Deg, Q9 typed there gives 0.0378 with
   "Calculus: x in radians". The Geometric Series form gives 9/28. A change to it was taken out of this branch.
-- Geometric Series: r=1 with n and the sum only (a unknown) says "Not enough values", though a = sum/n.
 
 ## Joined with edx-fix2
 
@@ -79,7 +78,7 @@ the changes: none worse than main. The lost parts of 9MA0/01 give the same answe
 ## Geometric Series against plain Python
 
 tests/seriestest.py finds each of a, r, n, term, sum and sum to infinity from the others on the simulator and checks every value shown:
-371 fixed cases (287 geometric, 84 arithmetic), 5 seconds; `-s seed` makes about 290 more by chance (25 seeds run). Arithmetic
+372 fixed cases (288 geometric, 84 arithmetic), 5 seconds; `-s seed` makes about 290 more by chance (25 seeds run). Arithmetic
 Series had no wrong answer. Geometric Series did (AQA and Edexcel alike: these are the AQA screens that change):
 
 - n with a negative ratio: "No Solution", or n=? when typed as fractions. Now n by logs of the sizes, then the sign. No whole n:
@@ -91,4 +90,20 @@ Series had no wrong answer. Geometric Series did (AQA and Edexcel alike: these a
 - n and the sum to infinity with a term: r=1.04 for -1/3. Now every r between -1 and 1.
 - Fractions, r>0, a whole n: 5ln(2/3)/(ln(2)-ln(3)) is now 5, and its Working has the log lines.
 
-CGOS.g3a 3,397,132 bytes; fixed memory +4,016 bytes over 815472da.
+## Slimmer
+
+b169f447 was 3,397,132 bytes, 35,812 over main b72221cc (3,361,320). Now 3,379,760: 17,372 less, 18,440 over main; fixed memory +4,720 bytes over 815472da. All of the difference was code: the LATE files' code is
+stored as it is (their texts are deflated).
+
+- Solve a Question, Mechanics, the algebra types: 10,208. shortcall.h sends calls with a usual constant (a buffer's size, a small
+  whole number, false) to twins with fewer arguments, no call rewritten; x_solve.c's inliner left to itself chose 9 KB worse
+  (-fno-ipa-sra); -fno-guess-branch-probability for the LATE files. Outside x_solve.c's own files the twins save nothing.
+- Geometric Series: 7,164. The Working's lines of term and sum, r>0 and r<0, numbers and exact are one table; the messages one
+  formatter; every r one bisection between the points where the sum turns. One line more in one Working (a/(1-r) with its numbers).
+
+Could go next (not done):
+
+- "next_part(); head(...)" and "S->value(plab(...))" as one call each: 3,054 bytes, nothing lost, but 370 lines of x_*.h that other
+  branches change too: after they are in.
+- "Below a level for how long in each turn" (r_below) and "Refine the model" (r_middle), 9MA0/02 Oct21 Q15c, d: 3,352 bytes.
+- The normal's equation given, find p and q (e_given_line), Q8b: 2,204. Sectors in letters (sector_letters), Q6: 2,096.
