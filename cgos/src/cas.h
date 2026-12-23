@@ -314,6 +314,7 @@ cx cas_dsolvesys(cx p, cx q, cx r, cx s, cx x0, cx y0); /* x' = px + qy, y' = rx
    *indefinite: the result wants + C. cas_k2_usage: the argument list of each */
 cx cas_k2(int which, cx const *e, int n, bool *indefinite);
 extern char const *const cas_k2_usage[9];
+extern char const *cas_k2_why;       /* what was wrong, in words, or 0: the argument list */
 cx cas_de_take(cx a, int *dep, int *ind);               /* dsolve(Ans) after a formed equation: f(x, Y), or 0 */
 cx cas_de_back(cx r, int dep, int ind);                 /* its solution in the equation's own letters */
 

@@ -1447,9 +1447,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             int ne = 1;
             while(*s == ',' && ne < 7) { s++; e[ne] = cas_parse_arg(&s); if(!e[ne]) break; ne++; }
             if(cas_error) break;
+            cas_k2_why = NULL;
             r = cas_k2(op - OP_INTSUB, e, ne, &indefinite);
             ascending = op == OP_DETANK || op == OP_DERATES;            /* 200-T, 4/25-9V\xe5\xc2/100: constants first, as printed */
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_k2_usage[op - OP_INTSUB]; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_k2_why ? cas_k2_why : cas_k2_usage[op - OP_INTSUB]; return true; }
             break; }
         case OP_LEASTN: {
             /* leastn(p, t): least n with P(at least one success) > t */
