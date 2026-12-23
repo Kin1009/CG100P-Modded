@@ -41,6 +41,11 @@ CASES = [
   dict(paper='Jun19 P1 01.3', marks=2, unit='Size of image=0.45 cm; Magnification=500; Uncertainty, ruler=1', zero='Magnification', miss='Size of image=4.5', bad='Size of image=-4.5; Magnification=500')),
  ('Magnification', 'Size of image=50; Actual size=2.5', {'Magnification': '20000'}, {}),
  ('Magnification', 'Size of image=4.5; Actual size=30 mm', {}, dict(work=['Check the value: Magnification=0.15'])),
+ ('Water Potential', 'Solute=-1.1 MPa; Pressure=0.4 MPa; psi of the=-0.7 MPa', {'Water moves': 'no net movement'}, {}),
+ ('Water Potential', 'Solute=-0.9 MPa; Pressure=0.6 MPa; psi of the=-0.3 MPa', {'Water moves': 'no net movement'}, {}),
+ ('Water Potential', 'Solute=-1200; Pressure=500; psi of the=-0.7 MPa', {'Water moves': 'no net movement'}, {}),
+ ('Do SD Bars Overlap?', 'The question=2 SD; Mean of A=3.3; SD, 2 SD or SE of A=0.6; Mean of B=4.2; SD, 2 SD or SE of B=0.3', {'The bars': 'overlap'}, dict(work=['just touch'])),
+ ('Do SD Bars Overlap?', 'The question=2 SD; Mean of A=12; SD, 2 SD or SE of A=1.5; Mean of B=15; SD, 2 SD or SE of B=1.5', {'The bars': 'overlap'}, dict(work=['just touch'])),
  ('Water Potential', 'Solute=-0.42; Pressure=0.20', {}, dict(work=['Check the unit: Solute', 'Is it in MPa?'])),
  ('Scale Bar', 'Scale bar, m=20; Scale bar, its=10; Size of image=50', {'Magnification': '2000', 'Actual size': '25 \xb5m'}, dict(unit='Scale bar, m=2.0 cm; Scale bar, its=0.010 mm; Size of image=50', zero='Scale bar, its', miss='Scale bar, m=20', bad='Scale bar, m=-20; Scale bar, its=10')),
  ('Eyepiece Graticule', 'Stage divisions=10; Same=40; Object=24', {'One eyepiece division': '2.5 \xb5m', 'Actual size': '60 \xb5m'}, dict(unit='One stage=10 \xb5m; Stage divisions=10; Same=40; Object=24', zero='Same', miss='Object=24', bad='Stage divisions=-10; Same=40')),
@@ -116,6 +121,10 @@ CASES = [
  ('Hardy-Weinberg', 'Recessive feature=9.0', {'Aa, carriers: 2pq': '42 %'}, dict(paper='Jun20 P2 06.4', marks=2)),
  ('Hardy-Weinberg', 'Number in population=400; Number with aa=36', {'Allele a (recessive), q': '0.300', 'Number with Aa': '168', 'Number with AA': '196'}, {}),    # q2 = .09; .42*400, .49*400
  ('Hardy-Weinberg', 'Aa, carriers=32', {'One allele': '0.8', 'The other allele': '0.2'}, dict(bad='Aa, carriers=60')),      # 2*.8*.2
+ ('Hardy-Weinberg', 'Recessive=0.04', {'Dominant feature': '99.96 %'}, {}),
+ ('Hardy-Weinberg', 'Number with aa=1; Number in=2500', {'Dominant feature': '99.96 %'}, {}),
+ ('Hardy-Weinberg', 'Number with AA=20; Number with Aa=50; Number with aa=30', {'Allele A, p': '0.45', 'Expected Aa': '49.5'}, dict(bad='Number with AA=20; Number with Aa=50; Number with aa=30; Number in=110')),
+ ('Growth Rate Constant', 'Number at the start=100; Number at the end=800; Time between=3', {'Growth rate constant': '0.693 h-1'}, dict(work=['k=(ln N-ln N0)/t'])),
  ('Allele Frequencies', 'Number with AA=20; Number with Aa=50; Number with aa=30', {'Allele A, p': '0.45', 'Allele a, q': '0.55', 'Expected AA': '20.25', 'Expected Aa': '49.5', 'Expected aa': '30.25'}, dict(zero='Number with AA=0; Number with Aa=0; Number with aa=0', miss='Number with AA=20', bad='Number with AA=2.5; Number with Aa=5; Number with aa=3')),
  ('Three Alleles, ABO', 'Allele I(A)=0.15; Allele I(O)=0.65', {'Allele I(B), q': '0.20', 'Group O': '42 %'}, dict(paper='Jun22 P2 06.4', marks=1, miss='Allele I(A)=0.15', bad='Allele I(A)=0.75; Allele I(O)=0.65')),
  ('Three Alleles, ABO', 'Group A=45; Group O=36', {'Allele I(O), r': '0.60', 'Allele I(A), p': '0.30', 'Allele I(B), q': '0.10'}, {}),      # sqrt .81 - .6
