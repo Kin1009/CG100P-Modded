@@ -1129,11 +1129,7 @@ static void play_anim(uint8_t const *t)
     switch(run_act) {
     case A_COIN: {
         psa_coin_t const *c = &psa_coin;
-        for(int k = 0; psa_coin_fly[k].ms < c->face_ms; k++) {
-            an_frame(psa_coin_fly[k].ms);
-            an_spr(psa_coin_fly[k].spr, psa_coin_fly[k].x, psa_coin_fly[k].y);
-            dupdate();
-        }
+        an_puts(psa_coin_fly, c->face_ms);  /* (up to its { -1 }: without one the toss read on past the table and hung) */
         an_frame(c->face_ms);
         for(int i = 0; i < run_su.coins; i++) an_spr(t[i] ? c->tails : c->heads, c->x, c->ys[run_su.coins - 1][i]);
         dupdate();
