@@ -136,7 +136,7 @@ static cx exact_root(cx f, int s, double r, cx const *ks, int nk, bool radians, 
     double unit = radians ? M_PI : 1;
     for(int i = 0; i < nk; i++) {
         cx K = ks[i], A = c_arg(K, 0), a, b;
-        linear(A, s, &a, &b);
+        if(!linear(A, s, &a, &b)) continue;     /* V200CRASH: (its memory full after many roots) a and b were never set */
         double vA = cas_eval(cas_subst(A, s, c_flt(r)), NULL), v = F(K, s, r);
         if(!isfinite(v) || fabs(v) > 1e6) continue;     /* UX3: tan at its asymptote (1/tan x = 0): no kernel value */
         /* the kernel's exact value: from the equation in that kernel alone, else by its look */
