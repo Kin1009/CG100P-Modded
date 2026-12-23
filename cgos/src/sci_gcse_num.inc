@@ -447,7 +447,6 @@ static bool tax(void)
     }
     if(isnan(Y)) return sci_fail("Not enough values", "Salary, or all three of one tax");
     double all = 0;
-    int n = 0;
     for(int k = 0; k < 2; k++) {
         bool ha = sci_has(s[k][0]), hp = sci_has(s[k][1]), ht = sci_has(s[k][2]);
         if(k && !ha && !hp && !ht) continue;
@@ -478,7 +477,6 @@ static bool tax(void)
             any = true;
         }
         all += t;
-        n++;
     }
     if(!any) return sci_fail("Nothing to find", "Clear the one you want ([DEL])");
     sci_line("Left to take home=%s-%s=%s", nn(Y), nn(all), nn(Y - all));
@@ -488,7 +486,7 @@ static bool tax(void)
 
 static sci_form_t const percent_forms[] = {
     SCI_FORM("Percentage Change", "percentage percent change increase increased increases decrease decreased decreases reduce reduced reduction reverse original price cost before after sale discount off profit loss vat value new amount rise fall more less",
-        pch_f, NULL, .calc = percent_change, .note = "Original price: leave it empty, fill in the percentage and the new amount.|Profit: original is the cost price, new is the selling price.|A quantity can be typed as a sum: 5+9.|More than one change: Repeated % Change."),
+        pch_f, NULL, .calc = percent_change, .note = "The same money for less in the box: fill in the old and the new price; To go back is how much less.|Original price: leave it empty, fill in the percentage and the new amount.|Profit: original is the cost price, new is the selling price.|A quantity can be typed as a sum: 5+9.|More than one change: Repeated % Change."),
     SCI_FORM("Percentage of Amount", "percentage percent of an amount whole part total out of people as a percentage score mark assumes assumption needed what percentage",
         pof_f, NULL, .calc = percent_of, .note = "68 % of 800 people, 2 cups each, 10.6 g a cup: whole 800, percentage 68, then multiply by 2" S_X "10.6.|80 % of the 70 % who said yes: whole 100, percentage 70, then 80 %.|To write 12 out of 50 as a percentage: part 12, whole 50."),
     SCI_FORM("Repeated % Change", "loses value compound interest percentage increase increases decrease decreases reduce reduced each every per year years annual rate growth grow decay depreciation depreciates value worth population expected number predicted after end invest invested investment investing account savings saves house car bank bonus withdraw withdrew took withdrawal start",
@@ -2178,8 +2176,8 @@ static sci_form_t const num_forms[] = {
         hcf_f, NULL, .calc = hcf_lcm, .exact = true, .grid = &hcf_g, .note = "Numbers: type them below the table.|In prime form: one row for each prime, with its power in each number.|A prime you don't know (a): leave Prime empty and fill in the HCF or the LCM."),
     SCI_FORM("Product Rule Counting", "how many different ways combinations outfits outfit choose chooses choosing codes code digit digits product rule counting menu meals pairs teams plays handshakes characters possible no repeated odd even",
         count_f, NULL, .calc = product_rule, .exact = true, .note = "A 4-digit code of odd digits, none repeated: 5 to choose from, 4 chosen.|A place with fewer choices (first digit not 0): of a different kind, with the choices of each place.|Two teams or people out of a group: a pair, any order."),
-    SCI_FORM("Powers of One Base", "power powers indices index laws as a power of 10 single power of simplify express root wrong square divide multiply",
-        powers_f, NULL, .calc = powers, .exact = true, .note = "2" S3 S_X "2\xe5\xc5 has base 2 and powers 3 and 5.|Too big for Calculate? The powers are enough here."),
+    SCI_FORM("Powers of One Base", "reciprocal power powers indices index laws as a power of 10 single power of simplify express root wrong square divide multiply",
+        powers_f, NULL, .calc = powers, .exact = true, .note = "The reciprocal is the power -1: 8\xe5\xc5 has 8\xe5\xcc\xe5\xc5.|2" S3 S_X "2\xe5\xc5 has base 2 and powers 3 and 5.|Too big for Calculate? The powers are enough here."),
     SCI_FORM("Convert Units", "convert units unit change metric cm2 m2 cm3 m3 litres ml km metres centimetres grams kilograms tonnes hours minutes seconds days same as wrong method",
         conv_f, NULL, .calc = convert, .note = "Speeds, densities and pressures change their unit on their own forms.|An area changes twice, a volume three times: 1 m" S2 "=10000 cm" S2 "."),
 };
