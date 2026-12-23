@@ -51,6 +51,7 @@ def c_text(lit):
 def literals(path):
     """(line, text, calls it is in from the innermost out, the tokens just before) of each string; neighbours joined"""
     src = open(path, encoding='latin-1').read()
+    src = re.sub(r'(?s)hs_edx_t const hs_edx\[\] = \{.*?\n\};', lambda m: '\n' * m[0].count('\n'), src)     # words to search by, never drawn
     line, stack, prev, found, last, pre = 1, [], '', [], None, False
     for m in TOKEN.finditer(src):
         t = m[0]
