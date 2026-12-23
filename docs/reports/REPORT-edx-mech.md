@@ -2,7 +2,7 @@
 
 Edexcel's forms for eight types of Solve a Question, worked with the CAS so that a letter stays a letter
 (`cgos/src/x_mech.c`; the forms are `eforms[]` in `x_eqx.c`). Only with Exam Board: Edexcel. AQA keeps its own
-forms and answers: 32 screens and workings compared with main's simulator, all the same.
+forms and answers: 32 screens and workings compared with letter-guard's simulator, all the same.
 
 ## What changed
 
@@ -17,8 +17,10 @@ forms and answers: 32 screens and workings compared with main's simulator, all t
 | Speed-Time Graph: Stages (new) | up to three stages, areas, any unknown the totals decide |
 | Vectors: Point on a Line (new) | D on a line with CD parallel to a vector |
 
-With Edexcel, a field of any other type that needs a number refuses a letter. That check is `has_letter()` in
-`x_solve.c`, one call in `value_of()`: branch letter-guard's shared one replaces it.
+Letters follow letter-guard's rule (`cgos/src/letters.h`). These forms carry a letter exactly, stored or not, and are listed
+in `carries_letters()` in `x_eqx.c`, with Edexcel only. Where a part can only take a number, the letter is refused, or its
+stored value is used and shown. `lettertest` has a case for every number field of these forms; writing them found two
+places where a letter was dropped from the answer (a start height, a total distance), now carried.
 
 Main's own fix of Forces on a Slope (v110auditmaths, `t_slope`) is kept as it is for AQA. The Edexcel form has the same
 "does it move?" and also takes letters, a horizontal push and the angle as a ratio.
@@ -84,13 +86,15 @@ Connected particles, moments of a beam and constant acceleration are as they wer
 
 ## Tests
 
-- New: `edxmechtest` 128 of 128: 26 paper questions, 30 worked by hand (the sum is beside each where it is short), 14
+- New: `edxmechtest` 132 of 132: 26 paper questions, 32 worked by hand (the sum is beside each where it is short), 14
   refusals, search, AQA.
 - `v110edexceltest` 149 of 149. Its Edexcel mechanics rows have the new forms' keys. Two frames recorded again, `ladder_form`
   and `ladder`: the ladder's form and answers are the new ones. No other frame changed.
-- Full `bin/suites` on d418fde3: NO SUITE WORSE THAN MAIN (163 suites). 30 of them are short of baseline here as main is, for files or
-  counters this PC lacks; `bin/suites` names them.
-- Size of `CGOS.g3a`: 2,348,212 bytes on main (d418fde3), 2,406,408 here.
+- `lettertest` 1894 of 1894 (1812 before): the Edexcel forms' own cases. Their control screens were recorded with this build;
+  the 16 of the forms they replace are gone, no other control changed.
+- Full `bin/suites` on letter-guard (21bb8a81): NO SUITE WORSE THAN MAIN (165 suites). 31 are short of baseline here as main is,
+  for files or counters this PC lacks.
+- Size of `CGOS.g3a`: 2,362,632 bytes on letter-guard, 2,420,896 here (+58,264).
 - Not measured: speed (costtest measures nothing on this PC). Not checked: a real calculator.
 
 Pictures: `docs/shots/edx-mech/` (Light and OLED).
