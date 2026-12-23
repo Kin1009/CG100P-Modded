@@ -14,6 +14,14 @@ static char const *st_n(double v)           /* whole numbers in full, others to 
     else snprintf(t[k], sizeof t[0], "%s", sci_n(v, 0));
     return t[k];
 }
+static char const *st_b(double v)           /* after a sign: a negative in brackets */
+{
+    static char t[8][36];
+    static int k;
+    k = (k + 1) & 7;
+    snprintf(t[k], sizeof t[0], v < 0 ? "(%s)" : "%s", st_n(v));
+    return t[k];
+}
 static bool st_whole(double v) { return fabs(v - round(v)) < 1e-9 * (fabs(v) + 1); }
 static int64_t st_gcd(int64_t a, int64_t b) { while(b) { int64_t t = a % b; a = b; b = t; } return a < 0 ? -a : a; }
 /* v as p/q, q up to a million; false: none */
@@ -460,7 +468,7 @@ static bool sum_one(void)
         a[n] = isnan(p) ? 0 : p;
         b[n] = isnan(q) ? 0 : q;
         if(!b[n] && st_bad_p(a[n])) return st_p_fail("Probability");
-        if(n && (a[n] >= 0 || !a[n])) st_add("+");
+        if(n && (b[n] ? b[n] > 0 : a[n] >= 0)) st_add("+");         /* (the sign of what is written first) */
         if(b[n]) { if(b[n] != 1) st_add(b[n] == -1 ? "-" : st_p(b[n])); st_add("x"); if(a[n]) { if(a[n] > 0) st_add("+"); st_add(st_p(a[n])); } }
         else st_add(st_p(a[n]));
         S += a[n]; X += b[n];
@@ -485,8 +493,9 @@ static bool sum_one(void)
     else {
         x = (1 - S) / X;
         sci_line("All of them add up to 1: %s=1", st_l);
-        if(S) sci_line("%sx%s%s=1", X == 1 ? "" : st_n(X), S < 0 ? "" : "+", st_n(S)); else sci_line("%sx=1", st_n(X));
-        if(X == 1) sci_line("x=1-%s=%s", st_n(S), st_p(x)); else sci_line("x=" SFRAC("%s", "%s") "=%s", st_n(1 - S), st_n(X), st_p(x));
+        char const *xs = X == 1 ? "" : X == -1 ? "-" : st_n(X);
+        if(S) sci_line("%sx%s%s=1", xs, S < 0 ? "" : "+", st_n(S)); else sci_line("%sx=1", xs);
+        if(X == 1) sci_line("x=1%s%s=%s", S < 0 ? "+" : "-", st_n(fabs(S)), st_p(x)); else sci_line("x=" SFRAC("%s", "%s") "=%s", st_n(1 - S), st_n(X), st_p(x));
         for(int i = 0; i < n; i++) if(a[i] + b[i] * x < -1e-9 || a[i] + b[i] * x > 1 + 1e-9) return sci_fail("x does not fit", "A probability would be below 0 or above 1");
         st_prob("x", x);
     }
@@ -966,8 +975,8 @@ static bool averages(void)
     for(int i = 0; i < k; i++) {
         if(i == nov || i == nof) continue;
         if(S || n) st_add("+");
-        if(freq) { st_add(st_n(v[i])); st_add(S_X); st_add(st_n(f[i])); }
-        else { if(v[i] < 0) st_add("("); st_add(st_n(v[i])); if(v[i] < 0) st_add(")"); }
+        st_add(S || n ? st_b(v[i]) : st_n(v[i]));
+        if(freq) { st_add(S_X); st_add(st_n(f[i])); }
         S += v[i] * f[i]; n += f[i];
     }
     if(sci_has('M')) {
@@ -979,18 +988,19 @@ static bool averages(void)
             if(q < -1e-9 || !st_whole(q)) return sci_fail("No whole frequency fits", "Check the mean and the table");
             sci_line("Call the missing frequency x");
             sci_line("Sum=%s=%s, and %sx", st_l, st_n(S), st_n(v[nof]));
-            sci_line(SFRAC("%s+%sx", "%s+x") "=%s", st_n(S), st_n(v[nof]), st_n(n), st_n(M));
-            sci_line("%s+%sx=%s+%sx", st_n(S), st_n(v[nof]), st_n(M * n), st_n(M));
+            char const *p1 = v[nof] < 0 ? "" : "+", *p2 = M < 0 ? "" : "+";
+            sci_line(SFRAC("%s%s%sx", "%s+x") "=%s", st_n(S), p1, st_n(v[nof]), st_n(n), st_n(M));
+            sci_line("%s%s%sx=%s%s%sx", st_n(S), p1, st_n(v[nof]), st_n(M * n), p2, st_n(M));
             sci_line("%sx=%s, x=%s", st_n(M - v[nof]), st_n(S - M * n), st_n(q));
             st_ans("Missing frequency", fabs(q), "");
             return true;
         }
         double m = nov >= 0 ? f[nov] : sci_has('N') ? sci_v('N') : 1, all = n + m;
         if(!m) return sci_fail("Frequency", "of the missing value is 0");
-        sci_line("%s values, so the total must be %s" S_X "%s=%s", st_n(all), st_n(M), st_n(all), st_n(M * all));
+        sci_line("%s values, so the total must be %s" S_X "%s=%s", st_n(all), st_b(M), st_n(all), st_n(M * all));
         sci_line("The ones given: %s=%s", st_l, st_n(S));
         double left = M * all - S;
-        sci_line("Missing: %s-%s=%s", st_n(M * all), st_n(S), st_n(left));
+        sci_line("Missing: %s-%s=%s", st_n(M * all), st_b(S), st_n(left));
         if(m > 1) { sci_line(SFRAC("%s", "%s") "=%s each", st_n(left), st_n(m), st_n(left / m)); st_ans("Missing, together", left, ""); st_ans("Each, if equal", left / m, ""); }
         else st_ans("Missing value", left, "");
         if(nov < 0 && !sci_has('N')) sci_check("One value is missing, so the mean is of %s values", st_n(all));
@@ -1014,7 +1024,7 @@ static bool averages(void)
     sci_line("Mean=" SFRAC("%s", "%s") "=%s", st_n(S), st_n(n), st_n(S / n));
     sci_line("Median: the middle one in order, number " SFRAC("%s+1", "2") "=%s", st_n(n), st_n((n + 1) / 2));
     if(md[0] != md[1]) sci_line("between %s and %s: %s", st_n(md[0]), st_n(md[1]), st_n((md[0] + md[1]) / 2));
-    sci_line("Range=%s-%s=%s", st_n(hi), st_n(lo), st_n(hi - lo));
+    sci_line("Range=%s-%s=%s", st_n(hi), st_b(lo), st_n(hi - lo));
     st_ans("Mean", S / n, "");
     st_ans("Median", (md[0] + md[1]) / 2, "");
     char mode[34] = "";
@@ -1053,7 +1063,7 @@ static bool combined(void)
         go = false;
         for(int r = 0; r < 4; r++) {
             if(r < 3 && r >= used) continue;
-            if(isnan(g[r][2]) && !isnan(g[r][0]) && !isnan(g[r][1])) { g[r][2] = g[r][0] * g[r][1]; sci_line("%s: total=%s" S_X "%s=%s", nm[r], st_n(g[r][0]), st_n(g[r][1]), st_n(g[r][2])); go = true; }
+            if(isnan(g[r][2]) && !isnan(g[r][0]) && !isnan(g[r][1])) { g[r][2] = g[r][0] * g[r][1]; sci_line("%s: total=%s" S_X "%s=%s", nm[r], st_n(g[r][0]), st_b(g[r][1]), st_n(g[r][2])); go = true; }
             if(isnan(g[r][1]) && g[r][0] > 0 && !isnan(g[r][2])) { g[r][1] = g[r][2] / g[r][0]; sci_line("%s: mean=" SFRAC("%s", "%s") "=%s", nm[r], st_n(g[r][2]), st_n(g[r][0]), st_n(g[r][1])); go = true; }
             if(isnan(g[r][0]) && g[r][1] && !isnan(g[r][1]) && !isnan(g[r][2])) { g[r][0] = g[r][2] / g[r][1]; sci_line("%s: how many=" SFRAC("%s", "%s") "=%s", nm[r], st_n(g[r][2]), st_n(g[r][1]), st_n(g[r][0])); go = true; }
         }
@@ -1065,10 +1075,10 @@ static bool combined(void)
             if(!open && isnan(g[3][c])) {
                 g[3][c] = s; go = true;
                 st_s("");
-                for(int r = 0; r < used; r++) { if(r) st_add("+"); st_add(st_n(g[r][c])); }
+                for(int r = 0; r < used; r++) { if(r) st_add("+"); st_add(r ? st_b(g[r][c]) : st_n(g[r][c])); }
                 sci_line("Together: %s=%s=%s", what, st_l, st_n(s));
             }
-            else if(open == 1 && !isnan(g[3][c])) { g[at][c] = g[3][c] - s; go = true; sci_line("%s: %s=%s-%s=%s", nm[at], what, st_n(g[3][c]), st_n(s), st_n(g[at][c])); }
+            else if(open == 1 && !isnan(g[3][c])) { g[at][c] = g[3][c] - s; go = true; sci_line("%s: %s=%s-%s=%s", nm[at], what, st_n(g[3][c]), st_b(s), st_n(g[at][c])); }
         }
     }
     /* one number of people unknown, every mean known: how many x mean is an equation */
@@ -1080,7 +1090,7 @@ static bool combined(void)
         for(int r = 0; r < used; r++) if(r != open) { ok &= !isnan(g[r][0]) && !isnan(g[r][2]); n += g[r][0]; s += g[r][2]; }
         if(ok && g[3][1] != g[open][1]) {
             double x = (s - g[3][1] * n) / (g[3][1] - g[open][1]);
-            sci_line("%s has x: %s+%sx=%s(%s+x)", nm[open], st_n(s), st_n(g[open][1]), st_n(g[3][1]), st_n(n));
+            sci_line("%s has x: %s%s%sx=%s(%s+x)", nm[open], st_n(s), g[open][1] < 0 ? "" : "+", st_n(g[open][1]), st_n(g[3][1]), st_n(n));
             sci_line("x=" SFRAC("%s", "%s") "=%s", st_n(s - g[3][1] * n), st_n(g[3][1] - g[open][1]), st_n(x));
             g[open][0] = x; g[3][0] = n + x; g[open][2] = x * g[open][1]; g[3][2] = s + g[open][2];
         }
@@ -1216,7 +1226,7 @@ static bool grouped_mean(void)
         double m = (cl[i].lo + cl[i].hi) / 2;
         sci_line("%s: midpoint %s, %s" S_X "%s=%s", cl_name(i), st_n(m), st_n(m), st_n(cl[i].f), st_n(m * cl[i].f));
         if(i) st_add("+");
-        st_add(st_n(m * cl[i].f));
+        st_add(i ? st_b(m * cl[i].f) : st_n(m * cl[i].f));
         fx += m * cl[i].f;
         nb += cl[i].f == best;
     }
@@ -1308,7 +1318,7 @@ static bool cumulative(void)
     sci_line("%s, and join them", st_l);
     double q1 = cl_at(c / 4, "Lower quartile"), m = cl_at(c / 2, "Median"), q3 = cl_at(3 * c / 4, "Upper quartile");
     sci_line("On the graph: read across at %s, %s and %s", st_n(c / 4), st_n(c / 2), st_n(3 * c / 4));
-    sci_line("Interquartile range=%s-%s=%s", st_n(q3), st_n(q1), st_n(q3 - q1));
+    sci_line("Interquartile range=%s-%s=%s", st_n(q3), st_b(q1), st_n(q3 - q1));
     st_ans("Median", m, "");
     st_ans("Lower quartile", q1, "");
     st_ans("Upper quartile", q3, "");
@@ -1478,9 +1488,9 @@ static bool box_find(int g, char const *who)
     for(int k = 0; k < 2; k++) {
         int a = rule[k].a, b = rule[k].b, c = rule[k].c, at = -1;
         if(isnan(v[a]) + isnan(v[b]) + isnan(v[c]) != 1) continue;
-        if(isnan(v[a])) { at = a; v[a] = v[b] + v[c]; sci_line("%s%s=%s+%s=%s", who, box_n[a], st_n(v[b]), st_n(v[c]), st_n(v[a])); }
-        else if(isnan(v[b])) { at = b; v[b] = v[a] - v[c]; sci_line("%s%s=%s-%s=%s", who, box_n[b], st_n(v[a]), st_n(v[c]), st_n(v[b])); }
-        else { at = c; v[c] = v[a] - v[b]; sci_line("%s%s=%s-%s=%s", who, box_n[c], st_n(v[a]), st_n(v[b]), st_n(v[c])); }
+        if(isnan(v[a])) { at = a; v[a] = v[b] + v[c]; sci_line("%s%s=%s+%s=%s", who, box_n[a], st_n(v[b]), st_b(v[c]), st_n(v[a])); }
+        else if(isnan(v[b])) { at = b; v[b] = v[a] - v[c]; sci_line("%s%s=%s-%s=%s", who, box_n[b], st_n(v[a]), st_b(v[c]), st_n(v[b])); }
+        else { at = c; v[c] = v[a] - v[b]; sci_line("%s%s=%s-%s=%s", who, box_n[c], st_n(v[a]), st_b(v[b]), st_n(v[c])); }
         snprintf(nm, sizeof nm, "%s%s", who, box_n[at]);
         st_ans(nm, v[at], "");
     }
@@ -1639,6 +1649,11 @@ static sci_field_t const cap_f[] = {
     { 'R', "Marked among those", NULL, NULL, SF_POS },
     { 'N', "Total number there", NULL, NULL, SF_POS },
 };
+static void cap_ans(char const *name, double v)     /* animals are whole */
+{
+    if(!st_whole(v)) sci_line("To the nearest whole one: %s", st_n(round(v)));
+    st_ans(name, round(v), "");
+}
 static bool capture(void)
 {
     double M = sci_v('M'), C = sci_v('C'), R = sci_v('R'), N = sci_v('N');
@@ -1649,10 +1664,10 @@ static bool capture(void)
     if(C > N || M > N) return sci_fail("Total number there", "is less than were caught");
     sci_line("The marked fraction is the same in the sample and in all of them:");
     sci_line(SFRAC("%s", "%s") "=" SFRAC("%s", "%s"), isnan(M) ? "M" : st_n(M), isnan(N) ? "N" : st_n(N), isnan(R) ? "m" : st_n(R), isnan(C) ? "n" : st_n(C));
-    if(isnan(N)) { sci_line("N=" SFRAC("%s" S_X "%s", "%s") "=%s", st_n(M), st_n(C), st_n(R), st_n(M * C / R)); st_ans("Total number there", M * C / R, ""); }
-    else if(isnan(M)) { sci_line("M=" SFRAC("%s", "%s") S_X "%s=%s", st_n(R), st_n(C), st_n(N), st_n(R * N / C)); st_ans("Marked the first time", R * N / C, ""); }
-    else if(isnan(C)) { sci_line("n=" SFRAC("%s" S_X "%s", "%s") "=%s", st_n(R), st_n(N), st_n(M), st_n(R * N / M)); st_ans("Caught 2nd time", R * N / M, ""); }
-    else { sci_line("m=" SFRAC("%s", "%s") S_X "%s=%s", st_n(M), st_n(N), st_n(C), st_n(M * C / N)); st_ans("Marked among those", M * C / N, ""); }
+    if(isnan(N)) { sci_line("N=" SFRAC("%s" S_X "%s", "%s") "=%s", st_n(M), st_n(C), st_n(R), st_n(M * C / R)); cap_ans("Total number there", M * C / R); }
+    else if(isnan(M)) { sci_line("M=" SFRAC("%s", "%s") S_X "%s=%s", st_n(R), st_n(C), st_n(N), st_n(R * N / C)); cap_ans("Marked the first time", R * N / C); }
+    else if(isnan(C)) { sci_line("n=" SFRAC("%s" S_X "%s", "%s") "=%s", st_n(R), st_n(N), st_n(M), st_n(R * N / M)); cap_ans("Caught 2nd time", R * N / M); }
+    else { sci_line("m=" SFRAC("%s", "%s") S_X "%s=%s", st_n(M), st_n(N), st_n(C), st_n(M * C / N)); cap_ans("Marked among those", M * C / N); }
     sci_check("An estimate. Assumed: none born, died, came or left in between");
     sci_check("Assumed: the marks stay on, and the marked ones have mixed in with the rest");
     return true;
