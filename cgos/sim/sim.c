@@ -503,6 +503,7 @@ bool os_full_screen;
 int os_backlight;
 void os_present(void) { dupdate(); }
 void key_wait_release(void) {}
+uint32_t key_last_at;       /* (lib/keys.c's: here every key comes at once) */
 bool cg_remote_connected(void) { return false; }
 /* V200BOOT: SIM_LINKBUSY=<ms>: a computer talks over the cable until then */
 bool cg_remote_busy(void) { char const *b = getenv("SIM_LINKBUSY"); return b && (int)sim_now < atoi(b); }
@@ -764,6 +765,45 @@ int file_write_part_exact(char const *n, int offset, void const *d, int size, in
         FILE *f = store_open(n, "r+b");
         if(f) { fflush(f); if(ftruncate(fileno(f), total)) {} fclose(f); }
     }
+    return 0;
+}
+/* V200SNAP: lib/files.c's two for save.c. SIM_CUT=N: the power goes in the middle of the Nth of them (half of it
+   done, as a flash write cut short), the program ends at once: savetest.py */
+static bool sim_cut(void)
+{
+    static int left = -1;
+    if(left < 0) { char const *s = getenv("SIM_CUT"); left = s ? atoi(s) : 0; }
+    return left > 0 && --left == 0;
+}
+int file_create(char const *n)
+{
+    int bad = file_fail(10, "write", n, 0);
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE CREATE %s\n", n);
+    if(bad) return bad;
+    cg_clock_os();
+    FILE_BUSY(1); FILE_BUSY(-1);
+    if(sim_cut()) { file_delete(n); _exit(9); }
+    FILE *f = store_open(n, "wb");
+    if(f) fclose(f);
+    return 0;
+}
+int file_write_at(char const *n, int offset, void const *d, int size)
+{
+    int bad = file_fail(11, "write", n, size);
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE WRITE AT %s %d %d\n", n, offset, size);
+    if(bad) return bad;
+    cg_clock_os();
+    FILE_BUSY(1); FILE_BUSY(-1);
+    if(clocklog_on()) fprintf(stderr, "FILE WRITE %s at %u\n", n, sim_now);
+    cost_write += size;
+    bool cut = sim_cut();
+    FILE *f = store_open(n, "r+b");
+    if(f) {
+        fseek(f, offset, SEEK_SET);
+        fwrite(d, 1, cut ? size / 2 : size, f);
+        fclose(f);
+    }
+    if(cut) _exit(9);
     return 0;
 }
 int file_write_part(char const *n, int offset, void const *d, int size, int total)
@@ -1300,6 +1340,13 @@ void sim_frame_shown(char const *what)
     else sim_frame(what, gint_vram);
 }
 /* BOOT2: a key written "!KEY" next in the script: pressed while the power-off plays */
+/* V200SNAP: "!ON" next: pressed while SHIFT AC's off plays (taken here: the screen after does not get it) */
+bool sim_off_key_on(void)
+{
+    if(ki >= nkeys || strcmp(keys[ki], "!ON")) return false;
+    ki++;
+    return true;
+}
 bool sim_off_key_next(void)
 {
     for(int i = ki; i < nkeys; i++) {
@@ -1324,11 +1371,13 @@ bool sim_off_key_next(void)
    - r4 = 0 only: Bdisp_PutDisp_DD (0x8007B4DE) at the end: its screen, which
      lib/power.c filled from gint_vram's middle 384 x 216.
    Then it returns: os_hw_wake (lib's cg_power_wake). */
+extern bool sim_power_black __attribute__((weak));  /* keywait.c: lib/power.c's cg_power_black */
 void os_hw_off(void)
 {
     static uint16_t pic[DWIDTH * DHEIGHT], osv[384 * 216];
     for(int y = 0; y < 216; y++)        /* lib/power.c: the OS's screen from ours */
         memcpy(osv + 384 * y, gint_vram + DWIDTH * (y + (DHEIGHT - 216) / 2) + (DWIDTH - 384) / 2, 384 * 2);
+    if(&sim_power_black && sim_power_black) memset(osv, 0, sizeof osv);
     bool quiet = os_off_quiet && os_off_quiet();     /* BAT2: dead batteries (PowerOff(0)) */
     bool message = os_power_off_message ? os_power_off_message() : !quiet;
     if(getenv("SIM_FRAMELOG")) {
@@ -1424,7 +1473,7 @@ static int sim_key(void)
         cost_key = k;
         if(textlog) fprintf(stderr, "KEY %s\n", k);
         if(*k == '!') k++;
-        if(!strcmp(k, "IDLE")) { vars_idle(); settings_flush(); ELOG(elog_flush); continue; }     /* SAVE1: a pause in the keys (keywait.c) */
+        if(!strcmp(k, "IDLE")) { os_save_now(); continue; }     /* SAVE1: a pause in the keys (keywait.c) */
         if(!strncmp(k, "PAUSE=", 6)) { pause_tok = atol(k + 6); return SIM_PAUSE; }   /* BAT1 */
         if(!strcmp(k, "BLINK")) {               /* INP2: the shared blink (math2d.h); nothing blinks: nothing happens */
             if(m2_blink_live()) m2_blink_set(!m2_blink.off);

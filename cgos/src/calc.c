@@ -2232,7 +2232,12 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         m2_clear(res);
         symbolic = cas_line(eq, res, &e);
     }
-    if(!long_exp && !symbolic) e = ev_line(ascii, res);
+    if(!long_exp && !symbolic) {
+        ev_can_stop = true;
+        e = ev_line(ascii, res);
+        ev_can_stop = false;
+        if(e == EV_STOP) { m2_free(res); return e; }        /* V200SNAP: the line is there at ON, to run again */
+    }
     {   /* NOV4FIX2: FMin(f,0,350,,) says why (+ on) */
         extern char const fn_commas_why[];
         if(!symbolic && e == EV_SYNTAX && ev_reason == fn_commas_why) cas_reason_show = true;
@@ -2574,18 +2579,28 @@ static void hist_save(void)
 {
     uint8_t *b = malloc(HIST_CAP);
     if(!b) return;
-    int at = 4, first = 0;
-    for(; first <= nhist; first++) {            /* if it does not all fit, the oldest lines go */
-        bool ok = true;
-        at = 4;
-        for(int i = first; i < nhist && ok; i++) ok = hist_pack(&hist[i], b, &at);
-        if(ok) break;
+    int at = 4, first = nhist, room = HIST_CAP - 4;
+    for(; first > 0; first--) {                 /* if it does not all fit, the oldest lines go */
+        int one = 0;
+        if(!hist_pack(&hist[first - 1], b, &one) || one > room) break;
+        room -= one;
     }
-    if(first > nhist) first = nhist;
+    for(int i = first; i < nhist; i++) hist_pack(&hist[i], b, &at);
     b[0] = HIST_VER;
     b[1] = (uint8_t)(nhist - first);
     b[2] = sizeof(value_t) & 255; b[3] = sizeof(value_t) >> 8;
-    if(nhist - first > 0) vars_set_hist(b, at);
+    /* V200SNAP: the line being typed, after the lines (a start after a long off has it again): 'L', length, cursor, and
+       it (a reader of before ends at the last line) */
+    if(vars_off && !m2_empty(line) && at + 8 < HIST_CAP) {
+        int n = vars_pack_expr(line, b + at + 5, HIST_CAP - at - 5), pos = cur.e == line ? cur.pos : line->n;
+        if(n > 0 && n <= 0xffff) {
+            b[at] = 'L';
+            b[at + 1] = n & 255; b[at + 2] = n >> 8;
+            b[at + 3] = pos & 255; b[at + 4] = pos >> 8;
+            at += 5 + n;
+        }
+    }
+    if(at > 4) vars_set_hist(b, at);
     else vars_set_hist(NULL, 0);            /* no history: no record */
     free(b);
 }
@@ -2597,6 +2612,7 @@ static void hist_load(void)
     if(!d || len < 4 || d[0] != HIST_VER || (d[2] | d[3] << 8) != (int)sizeof(value_t)) return;
     int count = d[1], angle0 = ev_angle;
     uint32_t at = 4;
+    bool whole = !count;                /* every line was read */
     for(int k = 0; k < count && nhist < MAXHIST; k++) {
         if(at + 6 > len) break;
         int flags = d[at], angle = d[at + 1];
@@ -2636,11 +2652,23 @@ static void hist_load(void)
             int err = evaluate(e, &t, true, false, NULL);
             hist_quiet = false;
             ev_angle = angle0;
-            if(err) { m2_free(e); at += need; continue; }
+            if(err) { m2_free(e); at += need; whole = k == count - 1; continue; }
         }
         at += need;
         hist[nhist++] = t;
+        if(k == count - 1) whole = true;
     }
+    if(!whole || at + 5 > len || d[at] != 'L' || !m2_empty(line)) return;
+    uint32_t n = d[at + 1] | d[at + 2] << 8;
+    int pos = d[at + 3] | d[at + 4] << 8;
+    if(!n || n > len - at - 5) return;
+    expr_t *e = vars_unpack_expr(d + at + 5, n);
+    if(!e) return;
+    if(!hist_expr_ok(e, false)) { m2_free(e); return; }
+    m2_free(line);
+    line = e;
+    cur.e = line;
+    cur.pos = pos <= line->n ? pos : line->n;
 }
 
 /* Wait for a key. INP2: the cursor blinks in the shared key wait (math2d.h,
@@ -2713,6 +2741,7 @@ os_next_t calc_run(void)
         cur.pos = 0;
         hist_load();                    /* HIST1: the history CG100+ was closed with */
     }
+    vars_app_hook(hist_save);           /* V200SNAP: kept by a pause and an off too: it was gone after a long one */
     key_wait_release();
     while(1) {
         if(!m2_empty(line) || sel >= 0 || edit >= 0) ans_fresh = false;     /* HIST1 */

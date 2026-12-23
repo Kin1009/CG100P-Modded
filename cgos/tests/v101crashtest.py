@@ -14,6 +14,7 @@
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -167,7 +168,7 @@ def sim_cases(d):
     code, out, log = sim(SUM + ['IDLE', '3', 'EXE', 'IDLE', '4', 'EXE', 'IDLE'], s, SIM_FILEFAIL='write:-11')
     w = what(read(s))
     case('file error: one record for one that keeps failing', w is not None and len(w) == 1
-         and re.match(r'file write failed: -11, \d+ bytes, CG100P\.VAR$', w[0]), read(s))
+         and re.match(r'file (write|create) failed: -11, \d+ bytes, CG100P\.VAR$', w[0]), read(s))
     case('file error: one write', len(writes(log)) == 1, writes(log))
     s = store('logfail')
     code, out, log = sim(SUM + ['CRASH', 'RESTART', 'IDLE', 'OK', '1', 'EXE', 'IDLE', '2', 'EXE', 'IDLE'], s, SIM_FILEFAIL='log:-11')
@@ -227,6 +228,7 @@ def sim_cases(d):
     good = store('good')
     sim(SUM + ['HOME', 'IDLE'], good)
     var = read(good, 'CG100P.VAR')
+    var = var[:16 + struct.unpack('<I', var[8:12])[0]]          # (V200SNAP: then zeros up to a flash block)
     for name, b, want in [('rubbish', b'garbage ' * 100, 'bad header'), ('a byte flipped', var[:-3] + bytes([var[-3] ^ 1]) + var[-2:], 'bad checksum'),
                           ('cut short', var[:len(var) // 2], 'cut short'), ('a wrong size', var[:8] + b'\xff\xff\xff\x7f' + var[12:], 'bad size')]:
         s = store('var ' + name, VAR=b)
@@ -319,7 +321,7 @@ def emu_cases(d):
         b, say = got[k, 'fail']
         w = what(b)
         case('cgemu %s: a storage call that fails: one record' % k, w and len(w) == 1
-             and re.match(r'file write failed: -11, \d+ bytes, CG100P\.VAR$', w[0]), (b, say[-300:]))
+             and re.match(r'file (write|create) failed: -11, \d+ bytes, CG100P\.VAR$', w[0]), (b, say[-300:]))
         b, say = got[k, 'lost']
         case('cgemu %s: RAM lost: no record, no harm' % k, b is None, (b, say[-300:]))
 

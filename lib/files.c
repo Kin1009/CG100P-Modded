@@ -25,7 +25,8 @@
 
 #define WRITE_CHUNK (32 << 10)
 
-enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE, OP_WRITE_PART, OP_READ_PART, OP_FIND, OP_MKDIR, OP_FINDALL, OP_RENAME };
+enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE, OP_WRITE_PART, OP_READ_PART, OP_FIND, OP_MKDIR, OP_FINDALL, OP_RENAME,
+    OP_CREATE, OP_WRITE_AT };
 #define PATH_MAX_U16 100        /* V1APPS2: "\\fls0\" + three folders + a long name */
 
 typedef struct {
@@ -254,6 +255,23 @@ static int os_job(void *arg)
         break;
     }
 
+    case OP_CREATE: {       /* V200SNAP: a new file, empty: OP_WRITE_AT makes it longer */
+        rc = BFile_Remove(j->path);
+        if(rc < 0 && rc != BFile_EntryNotFound) { j->result = rc; break; }
+        int total = 0;
+        rc = BFile_Create(j->path, BFile_File, &total);
+        j->result = rc < 0 ? rc : 0;
+        break;
+    }
+    case OP_WRITE_AT:       /* V200SNAP: in place; at the end the file grows */
+        fd = BFile_Open(j->path, BFile_WriteOnly);
+        if(fd < 0) { j->result = fd; break; }
+        if(j->offset) BFile_Seek(fd, j->offset);
+        rc = write_all(fd, j->buf, j->size);
+        BFile_Close(fd);
+        j->result = (rc < 0) ? rc : 0;
+        break;
+
     case OP_FIND: {
         /* MPM's own filter and order (FindAddins), so list positions agree */
         int h = -1, n = 0;
@@ -333,7 +351,8 @@ static void os_call(job_t *job)
 #ifdef CG_CODEMAP_TEST
     cg_codemap_test();      /* tests only: the OS call runs with none of the code mapped */
 #endif
-    bool writes = job->op == OP_WRITE || job->op == OP_WRITE_PART || job->op == OP_DELETE || job->op == OP_MKDIR || job->op == OP_RENAME;
+    bool writes = job->op == OP_WRITE || job->op == OP_WRITE_PART || job->op == OP_DELETE || job->op == OP_MKDIR || job->op == OP_RENAME
+        || job->op == OP_CREATE || job->op == OP_WRITE_AT;
     uint32_t volatile *hg = cg_file_busy && cg_file_busy(writes) ? os_hourglass() : NULL;
     uint32_t hg_was = 0;
     if(hg) { hg_was = *hg; *hg = 0; }
@@ -358,7 +377,8 @@ static int run(int op, char const *name, uint8_t *p1buf, int size)
 {
     if(!valid_name(name))
         return ERR_NAME;
-    if(cg_files_sandbox && (op == OP_WRITE || op == OP_WRITE_PART || op == OP_DELETE || op == OP_MKDIR || op == OP_RENAME))
+    if(cg_files_sandbox && (op == OP_WRITE || op == OP_WRITE_PART || op == OP_DELETE || op == OP_MKDIR || op == OP_RENAME
+        || op == OP_CREATE || op == OP_WRITE_AT))
         return 0;
     if(!g_job && !(g_job = p1_alloc(sizeof *g_job)))
         return ERR_MEMORY;
@@ -492,6 +512,25 @@ int file_write_part(char const *name, int offset, void const *data, int size, in
     g_job->offset = offset;
     g_job->total = (total + 1) & ~1;
     int rc = run(OP_WRITE_PART, name, bounce, even);
+    kfree(bounce);
+    return rc;
+}
+
+/* V200SNAP: save.c's two: a file of a size (even) made, and part of one written where it is. */
+int file_create(char const *name)
+{
+    return run(OP_CREATE, name, NULL, 0);
+}
+
+int file_write_at(char const *name, int offset, void const *data, int size)
+{
+    if(size <= 0 || (size & 1) || offset < 0 || (offset & 1) || !data) return ERR_ARG;
+    uint8_t *bounce = p1_alloc(size);
+    if(!bounce) return ERR_MEMORY;
+    memcpy(bounce, data, size);
+    if(!g_job && !(g_job = p1_alloc(sizeof *g_job))) { kfree(bounce); return ERR_MEMORY; }
+    g_job->offset = offset;
+    int rc = run(OP_WRITE_AT, name, bounce, size);
     kfree(bounce);
     return rc;
 }

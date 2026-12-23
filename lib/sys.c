@@ -105,10 +105,12 @@ static void chord_step(int ms)
     }
 }
 
+void (*cg_tick_hook)(void);
 static int tick(void)
 {
     g_ms += g_tick;
     chord_step(g_tick);
+    if(cg_tick_hook) cg_tick_hook();
     return TIMER_CONTINUE;
 }
 

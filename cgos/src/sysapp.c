@@ -905,6 +905,7 @@ static void user_load(void)
 static void user_save(void)
 {
     owner_write(uname[0], uname[1]);
+    owner_changed();
     oshook_sync();                      /* (the power-off picture outside CG100+ carries it) */
 }
 

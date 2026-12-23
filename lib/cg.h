@@ -46,6 +46,9 @@ uint32_t cg_slept_ms(void);
    tick wakes the CPU, so an add-in that waits for keys most of the time can
    slow it: CG100+ uses 16. 0 = back to 4. */
 void cg_tick_ms(int ms);
+/* V200SNAP: called at every tick, in its interrupt: only while the program works or sleeps in sleep(); the key waits'
+   long sleeps have no tick. NULL: none */
+extern void (*cg_tick_hook)(void);
 /* BAT1: sleep until the clock's next tick (the CPU sleeps in between).
    key_wait() and key_wait_timeout() wait this way, one key scan per tick.
    It also looks after the remote link (closed while no cable is in). */
@@ -173,6 +176,11 @@ extern uint32_t key_last_at;     /* V110FIXES: cg_ms() of the last press (0: non
 /* Code of a key that was just pressed, or -1. */
 int key_any_pressed(void);
 bool key_any_down(void);
+/* V200SNAP: the matrix this moment (12 rows; from an interrupt too), a key in it, and: these were down already, any
+   other key down at the next scan is a new press */
+void keys_raw(uint8_t rows[12]);
+bool key_in(uint8_t const rows[12], int code);
+void keys_known(uint8_t const rows[12]);
 bool key_fresh_down(void);       /* V110MYTHEME: a key went down since the last key wait; it stays the next key */
 /* Wait for the next key press (with repeat) and return its code. */
 int key_wait(void);
@@ -303,6 +311,12 @@ int file_write(char const *name, void const *data, int size);
 /* A big file in parts: offset 0 first (creates it with size total), then the
    rest in order; even part sizes except the last. Use for files over ~64 KB. */
 int file_write_part(char const *name, int offset, void const *data, int size, int total);
+/* V200SNAP: an empty file made anew; and size bytes (even, at an even place, its end at most) written into a file as
+   it stands: at its end it grows. Each is one short storage call: storage is written 4 KB at a time, so a whole
+   4 KB at a multiple of 4096 costs least (a file made with its size costs that for every 512 bytes: the OS fills
+   it with zeros in steps of 512). 0 or an error. */
+int file_create(char const *name);
+int file_write_at(char const *name, int offset, void const *data, int size);
 /* V1APPS2: the same with exactly total bytes (no pad byte; parts even but the last),
    for a big file read by other programs (CSV) */
 int file_write_part_exact(char const *name, int offset, void const *data, int size, int total);

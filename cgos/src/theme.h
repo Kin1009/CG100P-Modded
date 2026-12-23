@@ -88,6 +88,10 @@ bool theme_tab_at(int x, int y);
    then only the rows that changed since the last call are mapped (the others are
    fb's already). Returns how many were. The calculator sends fb by one DMA. */
 int theme_present(uint16_t *fb);
+bool theme_make_ready(void);        /* V200SNAP: the frame mapped, not sent; and sent, with one transfer (calculator) */
+void theme_show_ready(void);
+uint16_t const *theme_ready_frame(void);    /* that frame (after theme_make_ready() said true) */
+void theme_show_last(void);
 /* ... rows y0..y1 mapped again at the next theme_present (sent another way) */
 void theme_dirty(int y0, int y1);
 
