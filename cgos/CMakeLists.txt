@@ -18,7 +18,12 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3520
   # science forms, HOME's search too) is opened (src/coldstr.h)
   LATE sci=src/sci.c.obj,src/sci_mr.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj solve=src/x_solve.c.obj,src/x_eqx.c.obj,src/x_alg.c.obj,src/x_mech.c.obj catalog=src/catalog.c.obj formula=src/x_formula.c.obj,src/x_freebody.c.obj notes=src/x_statnotes.c.obj python=mpy/*.obj
   # the largest of them take turns in one area of static RAM (src/coldstr.h: what that asks of the code)
+  # the area may have SHARE_ROOM bytes: it is RAM the heap for giac and Python doesn't get. A pack that needs more ends the build: make
+  # it smaller, or give the area more if the heap can spare it
   SHARE solve lab phys
+  SHARE_ROOM 311296
+  # and in the packs of these their code (src/coldstr.h)
+  LATE_CODE lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)
