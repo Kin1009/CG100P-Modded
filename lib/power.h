@@ -40,4 +40,8 @@ int cg_power_dark_build(uint8_t *dst, uint32_t at, uint8_t const *rom);
    an add-in whose next picture is dark can put it up here at once. NULL: none. */
 extern void (*cg_power_wake)(void);
 
+/* V200SNAP: the OS's screen black through a PowerOff(0) (it is on the panel for a moment at ON), not a copy of
+   gint_vram: the add-in's screen can stay there for ON */
+extern bool cg_power_black;
+
 #endif

@@ -129,14 +129,21 @@ def cfg_tests():
         screen('1 AC SETTINGS 3 1 DOWN DOWN DOWN OK BACK BACK'.split(), env)
         saved = os.path.exists(f) and open(f, 'rb').read(4) == struct.pack('<I', 0x43473133)
         out.append(('new file written', saved))
-        out.append(('kept over a restart', same(screen(popup, env),
+        kept = screen(popup, env)
+        out.append(('kept over a restart', same(kept,
                     screen('1 AC SETTINGS 3 1 DOWN DOWN DOWN OK BACK BACK SETTINGS'.split()))))
         data = bytearray(open(f, 'rb').read()) if os.path.exists(f) else bytearray(100)
         for what, bad in (('flipped byte ignored', data[:20] + bytes([data[20] ^ 1]) + data[21:]),
                           ('short file ignored', data[:30]), ('empty file ignored', b''),
                           ('noise ignored', bytes(range(100)))):
+            # V200SNAP: the settings' second copy (CG100P.CF2) is read then; with both like that, the factory's
+            f2 = os.path.join(d, 'CG100P.CF2')
             open(f, 'wb').write(bytes(bad))
-            out.append((what, same(screen(popup, env), factory)))
+            open(f2, 'wb').write(data)
+            back = same(screen(popup, env), kept)
+            open(f, 'wb').write(bytes(bad))
+            open(f2, 'wb').write(bytes(bad))
+            out.append((what, back and same(screen(popup, env), factory)))
     return out
 
 def numfmt_tests():

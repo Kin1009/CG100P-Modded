@@ -50,8 +50,11 @@ static void say(char const *l1, char const *l2) { popup_message(l1, l2, NULL); }
 //--- Files ---------------------------------------------------------------------------
 
 /* V101FILES: a file's path: "CUDB\\TRIG.MD", "My files\\Photo 3.jpg" */
+#define LONG_PATH 100                       /* (three folders deep, lib/files.c's longest) */
+static char const *own_path;                /* cudb_open_path: the file shown is this one */
 static void path_of(int where, char const *name, char *out, int size)
 {
+    if(own_path) { snprintf(out, size, "%s", own_path); return; }
     snprintf(out, size, "%s\\%s", where ? MYF_DIR : CUDB_DIR, name);
 }
 
@@ -252,7 +255,8 @@ static void draw_list(void)
     scrollbar(nshown, top, ROWS, 48, 168 + FR_DB);
 }
 
-static void redraw_list(void) { draw_list(); }
+static void (*own_behind)(void);             /* ... and what is under its messages */
+static void redraw_list(void) { if(own_behind) own_behind(); else draw_list(); }
 
 static char key_letter(int k)
 {
@@ -275,7 +279,7 @@ static void search(char first)
 
 static bool delete_entry(cudb_entry_t const *e)
 {
-    char path[64];
+    char path[LONG_PATH];
     if(e->line >= 0) {
         /* named by its folder's INDEX.TXT: the line goes too */
         path_of(e->where, "INDEX.TXT", path, sizeof path);
@@ -380,6 +384,28 @@ bool cudb_run(void)
     return go_home;
 }
 bool cudb_open_title(char const *title) { open_title = title; return cudb_run(); }
+
+/* Memory's file explorer: a file of any folder in its viewer (name: as file_find_all gives it). true: HOME */
+bool cudb_open_path(char const *path, char const *name, void (*behind)(void))
+{
+    cudb_entry_t e;
+    int raw, type = cudb_kind_of(name, true, &raw);
+    if(type < 0) return false;
+    memset(&e, 0, sizeof e);
+    e.type = (uint8_t)type;
+    e.raw = (uint8_t)raw;
+    e.line = -1;
+    snprintf(e.file, sizeof e.file, "%s", name);
+    cudb_title_of(name, e.title, sizeof e.title);
+    own_path = path;
+    own_behind = behind;
+    go_home = false;
+    view(&e);
+    pic_cache_free();
+    own_path = NULL;
+    own_behind = NULL;
+    return go_home;
+}
 
 /* V110SEARCH: HOME's search: every title on My files' list (Casio text), in one malloc'd block (the pointers,
    then the titles); the count */
@@ -652,7 +678,7 @@ static void draw_note(int scroll, bool cut)
 static void view_note(cudb_entry_t const *e)
 {
     int whole;
-    char path[64];
+    char path[LONG_PATH];
     path_of(e->where, e->file, path, sizeof path);
     nb = load(path, CUDB_NOTE_MAX, &nn, &whole);
     if(!nb) { say("File missing", NULL); return; }
@@ -740,7 +766,7 @@ static bool send_column(char const *b, int n, cudb_csv_t const *t, int c)
 static void view_table(cudb_entry_t const *e)
 {
     int n, whole;
-    char path[64];
+    char path[LONG_PATH];
     path_of(e->where, e->file, path, sizeof path);
     char *b = load(path, CUDB_CSV_MAX, &n, &whole);
     if(!b) { say("File missing", NULL); return; }
@@ -828,7 +854,7 @@ static void view_table(cudb_entry_t const *e)
 //--- pictures ------------------------------------------------------------------------
 
 typedef struct {
-    char path[64];
+    char path[LONG_PATH];
     uint32_t size;
     int pages;
     uint32_t *off;
@@ -997,7 +1023,7 @@ static void pic_loop(pic_t *pp, bool pdf, cimg_t const *raw)
 //--- V101FILES: picture files (PNG, JPEG, BMP) -----------------------------------------
 
 /* the last picture decoded, kept while My files is open: BACK and OK again is instant */
-typedef struct { char path[64]; uint32_t size; cimg_t img; } pic_cache_t;
+typedef struct { char path[LONG_PATH]; uint32_t size; cimg_t img; } pic_cache_t;
 static pic_cache_t *pcache;
 static void pic_cache_free(void)
 {
@@ -1019,7 +1045,7 @@ static bool pic_tick(void *ctx)
     if(now - s->last >= 200) { s->last = now; s->phase++; busy_turn(s); }
 #ifndef M2_HOST
     keys_update();
-    if(key_down(K_AC)) return true;        /* AC stops a long one */
+    if(key_down(K_AC) || os_off_asked()) return true;       /* AC stops a long one */
 #endif
     return false;
 }
@@ -1114,7 +1140,7 @@ uint8_t *cudb_picture(char const *path, uint32_t *len, char *why, int wsize)
 
 static void view_raw_pic(cudb_entry_t const *e)
 {
-    char path[64];
+    char path[LONG_PATH];
     path_of(e->where, e->file, path, sizeof path);
     int size = file_size(path);
     if(size < 0) { say("File missing", NULL); return; }

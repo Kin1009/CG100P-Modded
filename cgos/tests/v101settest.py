@@ -130,7 +130,10 @@ s, k, m = src('settings.c'), src('keywait.c'), src('main.c')
 body = s.split('void calc_save_settings(')[1].split('\n}')[0] if 'void calc_save_settings(' in s else ''
 check('src: calc_save_settings only marks (no file call)', body and 'cfg_dirty' in body
       and not any(w in body for w in ('Bfile_', 'file_write', 'cfg_write(', 'hooks_write')))
-check('src: the pause save and the power-off flush the settings', k.count('settings_flush()') >= 2)
+piece = k.split('static bool save_piece(void)\n{')[1].split('\n}')[0] if 'static bool save_piece(void)\n{' in k else ''
+off = k.split('static void power_off(bool autooff)\n{')[1].split('\n}')[0] if 'static void power_off(bool autooff)\n{' in k else ''
+check('src: the pause save and the power-off flush the settings (V200SNAP: a piece at a time)', 'settings_flush_step()' in piece
+      and 'save_start(true);' in off and off.index('while(save_piece())') < off.index('os_hw_off();'))
 check('src: leaving CG100+ flushes the settings', 'settings_flush()' in m)
 
 #--- 2-3. cgemu ------------------------------------------------------------------------------------------------

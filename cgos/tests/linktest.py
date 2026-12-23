@@ -25,7 +25,7 @@ rem = remote[remote.index('static bool g_open;'):stop] + cut(remote, usb1, '/* T
 i = rem.index('static bool link_open(void)\n{'); j = rem.index('\n}\n', i) + 3
 rem = rem[:i] + 'static bool link_open(void) { if(!g_open) { t_opens++; g_open = true; g_since = cg_ms(); t_host_at = cg_ms() + 400; } return true; }\n' + rem[j:]
 kw = src('cgos/src/keywait.c')
-idle = cut(kw, 'int os_idle_next(void)', '/* The pause save') + cut(kw, 'void os_idle_step(void)', '/* the app to open at start')
+idle = cut(kw, 'int os_idle_next(void)', '/* One thing at a time') + cut(kw, 'void os_idle_step(void)', '/* the app to open at start')
 waits = cut(kw, 'static bool held;', '/* KEYS1: the capture box')
 link = re.sub(r'#include "[^"]*"\n', '', src('cgos/src/usblink.c'))
 C = r'''
@@ -111,6 +111,19 @@ static int batt_next(void) { return -1; }
 static int batlog_next(void) { return -1; }
 static void batt_step(void) {} static void batlog_step(void) {}
 static void pause_save(void) { t_saves++; cg_remote_hold(); cg_remote_release();     /* (a file: lib/files.c) */ printf("%u save\n", t_now); }
+/* V200SNAP's: the save in pieces is one here, no power-off picture, no times kept */
+static uint8_t by_now; static bool off_ran;
+static bool watch_take(void) { return false; } static void watch_from(uint8_t const r[12]) { (void)r; }
+static uint32_t on_at, step_t0, step_end; static uint8_t save_at, step_by, on_wait; static bool on_note, shift_on; static int idle_ms = IDLE_MS;
+static struct { uint16_t v[8]; } on_log;
+enum { TR_BATT = 1, TR_SAVE, TR_APP, TR_WAIT };
+static int tlog_ms(int32_t m) { return m; }
+static void on_log_end(void) {} static void on_note_now(void) {}
+static bool off_prep_due(void) { return false; } static void off_prep_step(void) {}
+static int calm_left(void) { int l = 1000 - (int)(cg_ms() - last); return l > 0 ? l : 0; }
+static int save_gap(void) { return 0; }
+static void save_start(bool o) { (void)o; save_at = 1; }
+static bool save_piece(void) { pause_save(); save_at = 0; return false; }
 static void power_off(bool a) { (void)a; t_offs++; printf("%u OFF\n", t_now); key_at = t_now; dimmed = false; }
 static void os_hw_dim(bool d) { if(d) t_dims++; else t_undims++; printf("%u %s\n", t_now, d ? "DIM" : "UNDIM"); }
 enum { K_SWALLOWED = -3 };

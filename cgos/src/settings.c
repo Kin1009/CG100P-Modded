@@ -14,11 +14,13 @@
 #include "theme.h"
 #include "advanced.h"
 #include "oshook.h"
+#include "save.h"
 #include "cas.h"
 #include "elog.h"
 #include "lock.h"
 #include <stddef.h>
 #include <string.h>
+#include <stdlib.h>
 #ifdef M2_HOST
 #include <stdlib.h>
 #include <stdio.h>
@@ -30,7 +32,7 @@
     [SI_SHOWEQ] = 1, [SI_PLOTCOL] = 4, [SI_SUBNAME] = 1, [SI_AUTOCALC] = 1, [SI_PAYMENT] = 1, \
     [SI_ANIM] = 1, [SI_SPEED] = 1, [SI_3DAXES] = 1, [SI_BOX] = 1, [SI_3DLABEL] = 1, \
     [SI_ANGLEUNIT] = 1, [SI_LENUNIT] = 8, [SI_GEO_GRID] = 1, [SI_GEO_AXES] = 1, [SI_POWERMODE] = 1, [SI_LOWER] = 1, \
-    [SI_OFFANIM] = 1, [SI_BATTWARN] = 1, [SI_COUNTRY] = 2,\
+    [SI_OFFANIM] = 1, [SI_BATTWARN] = 1,\
     [SI_HOMEQ] = 1 }
 uint8_t set_v[SI_COUNT] = FACTORY;
 static uint8_t const factory[SI_COUNT] = FACTORY;
@@ -117,10 +119,11 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_MENUANIM]   = { "Menu Animations", NULL, T_TOG },          /* V110MYTHEME */
     [SI_BOARD]      = { "Exam Board", BOARD_LIST, T_LIST },        /* V110EDEXCEL */
     [SI_LANG]       = { "Language", NULL, T_VALUE },             /* V200LANG: not a row (lang.c) */
+    [SI_REGION]    = { "Country", NULL, T_VALUE },              /* V200COUNTRY: not a row (country.c) */
+    [SI_OSSAVE]     = { "Saved by the OS", NULL, T_VALUE },
     [SI_OFFTIME]    = { "Auto Power Off", NULL, T_VALUE },         /* V200BOOT: not rows (powertime.c) */
     [SI_DIMTIME]    = { "Backlight", NULL, T_VALUE },
     [SI_CASIOTIMES] = { "Casio's times", NULL, T_VALUE },
-    [SI_COUNTRY]    = { "Country", "International\nPortugal\nUnited Kingdom\nUnited States", T_LIST },
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -250,7 +253,9 @@ static uint32_t checksum(cfg_t const *c)
    CG100+'s exit; the simulator at the end of its keys), so a toggle's row is drawn again at once.
    Each write of CG100P.CFG took about 0.2 s before the row came back (cgemu, OS 02.20), Start in
    CG100+ 1 s (its two files too: settings_files_later). */
-static bool cfg_dirty, files_dirty;
+static bool cfg_dirty, files_dirty, hook_due;
+/* V200SNAP: a piece at a time, a second copy first (save.c) */
+static savefile_t cfg_file = { .name = "CG100P.CFG", .copy = "CG100P.CF2", .exact = true };
 void calc_save_settings(void)
 {
     cfg_dirty = true;
@@ -262,9 +267,21 @@ void settings_files_later(void)
     cfg_dirty = files_dirty = true;
 }
 
+/* V200SNAP: only the files, only if they differ: at the start */
+void settings_files_check(void) { files_dirty = true; }
+
+/* V200COUNTRY: the OS writes its language and country (all of its Main Memory) to flash only while its off message
+   shows (02.20 0x803080A4, called by PowerOff(1)'s 0x8030753E alone). CG100+'s offs are PowerOff(0): a language or
+   country chosen here was lost with the RAM (a battery change). So the first off after a change is Casio's own */
+void os_save_due(void)
+{
+    set_v[SI_OSSAVE] = 1;
+    settings_files_later();
+}
+
 bool settings_unsaved(void)
 {
-    return cfg_dirty || files_dirty;
+    return cfg_dirty || files_dirty || hook_due || save_busy(&cfg_file) || oshook_busy();
 }
 
 static void cfg_write(void)
@@ -280,16 +297,30 @@ static void cfg_write(void)
     c.gridspace = set_gridspace;
     memcpy(c.v, set_v, SI_COUNT);
     c.sum = checksum(&c);
-    /* the OS call needs the USB link closed (lib/linkplan.h) */
-    cg_remote_hold();
-    file_write("CG100P.CFG", &c, sizeof c);
-    cg_remote_release();
+    uint8_t *p = malloc(SAVE_CAP(sizeof c));
+    if(!p) return;
+    memcpy(p, &c, sizeof c);
+    save_begin(&cfg_file, p, sizeof c);
 }
 
+/* One piece: one storage call at most. True while there is more */
+bool settings_flush_step(void)
+{
+    if(save_busy(&cfg_file)) save_step(&cfg_file);
+    else if(cfg_dirty) { cfg_dirty = false; cfg_write(); }
+    else if(files_dirty) { files_dirty = false; hook_due = true; settings_start_sync(); }
+    else if(hook_due) { hook_due = false; oshook_begin(); }
+    else return oshook_step();
+    return true;
+}
+
+/* all of it now (CG100+ is left) */
 void settings_flush(void)
 {
-    if(cfg_dirty) { cfg_dirty = false; cfg_write(); }
-    if(files_dirty) { files_dirty = false; settings_start_sync(); oshook_sync(); }
+    if(!settings_unsaved()) return;
+    cg_remote_hold();           /* the OS calls need the USB link closed (lib/linkplan.h): once for all */
+    while(settings_flush_step()) {}
+    cg_remote_release();
 }
 
 /* BOOT1: "Start in CG100+" (System > Power Properties). The loader (cu-loader)
@@ -359,6 +390,12 @@ uint8_t settings_default_lower = 1;    /* EZ3: Lowercase Letters On for a fresh 
 static bool index_form_on(void) { return os_extras && set_v[SI_ANSFORM] == 1; }
 
 bool settings_fresh;
+/* V200SNAP: whole, by its sum */
+static bool cfg_whole(cfg_t const *c, int got)
+{
+    return got == (int)sizeof(cfg_t) && c->magic == CFG_MAGIC && c->version == CFG_VERSION && c->sum == checksum(c);
+}
+
 void calc_load_settings(void)
 {
     cas_index_on = index_form_on;
@@ -369,6 +406,15 @@ void calc_load_settings(void)
     push();
     union { cfg0_t old; cfg_t c; } u;
     int got = file_read("CG100P.CFG", &u, sizeof u);
+    if(!cfg_whole(&u.c, got) && !(got >= 4 && u.old.magic == CFG0_MAGIC)) {
+        /* V200SNAP: the power went while it was written: its second copy is whole */
+        cfg_t c2;
+        if(cfg_whole(&c2, file_read(cfg_file.copy, &c2, sizeof c2))) {
+            u.c = c2;
+            got = sizeof c2;
+            cfg_file.torn = cfg_dirty = true;
+        }
+    }
     settings_fresh = got < 0;
     if(got < 0) os_full_screen = settings_default_full;
     if(got == (int)sizeof(cfg0_t) && u.old.magic == CFG0_MAGIC) {
@@ -396,7 +442,7 @@ void calc_load_settings(void)
        || c->gridspace < 1 || c->gridspace > 100000)
         return;                     /* corrupt or foreign: factory settings */
     /* Country had Question on HOME's number in test builds before 1.1: 2 or 3 there is a country */
-    if(c->count == SI_HOMEQ + 1 && c->v[SI_HOMEQ] > 1) { set_v[SI_COUNTRY] = c->v[SI_HOMEQ] & 3; c->v[SI_HOMEQ] = 1; }
+    if(c->count == SI_HOMEQ + 1 && c->v[SI_HOMEQ] > 1) { set_v[SI_REGION] = 2 + (c->v[SI_HOMEQ] & 3); c->v[SI_HOMEQ] = 1; }
     for(int i = 0; i < c->count; i++)
         if(c->v[i] >= count_opts(i) && !(i == SI_THEME && c->v[i] >= TH_CUSTOM && c->v[i] < TH_EDIT)) return;     /* (V110MYTHEME: a custom theme) */
     memcpy(set_v, c->v, c->count);
@@ -758,7 +804,7 @@ static srow_t const sys_rows[] = {
     { "Battery Warning", "System > Battery", "low battery batteries flat replace alert power", SP_BATTERY, SI_BATTWARN },   /* V1HOOKS */
     { "Battery Log", "System > Battery", "battery batteries history voltage", SP_BATTERY, CGI_LOG },
     { "Language", "System", "english", SP_MENU, CGI_LANG },
-    { "Country", "System", "uk region", SP_MENU, SI_COUNTRY },
+    { "Country", "System", "uk us usa portugal region", SP_MENU, CGI_COUNTRY },
     { "Capture Format", "System", "screenshot screen capture bitmap bmp", SP_MENU, SI_CAPTURE },
     { "Separator", "System > CSV Format", "csv comma semicolon", SP_CSV, 0 },
     { "Decimal Separator", "System > CSV Format", "csv comma period point", SP_CSV, 1 },

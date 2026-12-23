@@ -187,6 +187,7 @@ bool cg_power_off(void)
 }
 
 void (*cg_power_wake)(void);
+bool cg_power_black;
 
 #define CABLE_IN    ((uint8_t volatile *)0xA4050162)
 #define CABLE_SENSE ((uint16_t volatile *)0xA414001C)    /* bits 13-12 */
@@ -230,8 +231,10 @@ bool cg_power_off_with(int message)
        again until the add-in redraws: make it this add-in's (the middle
        384 x 216 of the panel), as the OS has it over one of its own apps. */
     uint16_t const *src = gint_vram + DWIDTH * ((DHEIGHT - 216) / 2) + (DWIDTH - 384) / 2;
-    for(int y = 0; y < 216; y++)
-        memcpy(OS_VRAM + 384 * y, src + DWIDTH * y, 384 * 2);
+    if(cg_power_black) memset(OS_VRAM, 0, 384 * 216 * 2);
+    else
+        for(int y = 0; y < 216; y++)
+            memcpy(OS_VRAM + 384 * y, src + DWIDTH * y, 384 * 2);
 
     /* BOOT2: PowerOff(0) begins with "user level = applied level" (02.20
        0x80306FFC..0x80307006; the off message path does not). The applied

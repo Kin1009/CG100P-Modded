@@ -63,6 +63,7 @@ bool lock_passed(void);         /* (lock_start) was it called? It is used up */
 bool lock_showing(void);        /* the lock screen is up: nothing else may open */
 /* keywait.c: round the off. before: the USB link closed and the lock screen drawn
    into gint_vram (so nothing of the work is shown at ON); false: no lock. */
+bool lock_draws(void);          /* ... will it? (the screen under it must not be kept or shown) */
 bool lock_before_off(void);
 void lock_draw_wake(void);      /* the moment ON is pressed */
 void lock_after_on(void);       /* asks; returns once it is open */

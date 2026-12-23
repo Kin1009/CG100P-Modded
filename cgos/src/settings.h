@@ -114,9 +114,12 @@ enum {
        0 Casio's own (an older file: what the calculator has now); and Casio's two values as CG100+ left them.
        Not rows. Appended */
     SI_OFFTIME, SI_DIMTIME, SI_CASIOTIMES,
-    /* HOME/System country: 0 International, 2 United Kingdom.  Appended so
-       older CG100P.CFG files keep their values. */
-    SI_COUNTRY,
+    /* V200COUNTRY: System > Country: 0 United Kingdom (an older file: nothing moves for its owner), 1 as the OS,
+       2 + n: country n, on an OS whose own cannot be read (country.c). Not a row. Appended */
+    SI_REGION,
+    /* V200COUNTRY: 1: Language or Country was changed here and the OS has not saved it yet: the next off is its own,
+       with its message (os_save_due). Not a row. Appended */
+    SI_OSSAVE,
     SI_COUNT
 };
 
@@ -181,9 +184,12 @@ uint8_t const *settings_items(int app, int *n);
    os_status calls it */
 void settings_status_art(bopti_image_t const *img);
 
+void os_save_due(void);             /* V200COUNTRY: settings.c */
 void calc_save_settings(void);     /* V101FIX: marks the change; settings_flush() writes it */
 void settings_files_later(void);   /* V101FIX: and CUSTART.BIN / CUHOOKS.BIN (Start in CG100+, Power-off Effect) */
-void settings_flush(void);         /* V101FIX: what changed, written now (pause save, power-off, exit) */
+void settings_files_check(void);
+void settings_flush(void);         /* V101FIX: what changed, written now (CG100+ is left) */
+bool settings_flush_step(void);    /* V200SNAP: ... one piece of it (the pause save, the off): true while there is more */
 bool settings_unsaved(void);
 void calc_load_settings(void);
 void settings_angle_toggle(void);     /* GT5: SHIFT SETTINGS */
@@ -201,7 +207,7 @@ void settings_run_at(uint8_t const *items, int n, int sel, void (*draw_behind)(v
 enum { SP_MENU, SP_DISPLAY, SP_POWER, SP_BATTERY, SP_CSV, SP_USER, SP_VERSION, SP_RESET, SP_CG };    /* SYS3: System's pages (SP_MENU: its list) */
 /* System's rows that are not in set_v: the OS's own values, and Full Screen (os_full_screen) */
 bool sys_item_shown(int item);      /* sysapp.c: whether a row does something on this OS */
-enum { CGI_LEVEL = 247, CGI_DIM, CGI_OFF, CGI_BATT, CGI_LOG, CGI_LANG, CG_FULL };
+enum { CGI_LEVEL = 246, CGI_DIM, CGI_OFF, CGI_BATT, CGI_LOG, CGI_LANG, CGI_COUNTRY, CG_FULL };
 /* what System > Version says CG100+ is (the build's date follows it) */
 #define CG_VERSION "1.1.0"
 int settings_search_count(void);

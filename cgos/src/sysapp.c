@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "lock.h"
+#include "country.h"
 #include <string.h>
 
 #define BATT_ASK_H 159          /* measured (bat2_ref/bat_confirm.png) */
@@ -199,6 +200,7 @@ static void draw_manager(void)
            Language's, 14: the rule below is 15 pixels off for it, measured) */
         if(icon_of[i] >= 8 && hl) icon_lit(icon_of[i] + 3, y);
         else if(icon_of[i] == 2 && hl) icon_lit(14, y);
+        else if(icon_of[i] == 3 && hl) icon_lit(15, y);     /* V200COUNTRY: Country's globe, as cut */
         else if(icon_of[i] >= 0) icon(icon_of[i], y, hl);
         os_text(FR_X + 36, FR_Y + y, OSF_MATH, fg, names[i]);
         chevron(y, fg);
@@ -701,8 +703,7 @@ static os_next_t battery_page(void)
 
 //--- APPS1: Reset, Version, Language, Country, CSV Format, Capture Format, User Name -------------
 /* Each page as OS 02.20 draws it (emulator frames, tests/apps1_ref/sys_*.png). CG100+
-   runs in English for the United Kingdom only: picking another language or country,
-   or a Reset of storage, says so plainly instead of pretending. */
+   says so plainly where it cannot do what the OS does (a Reset of storage). */
 void calc_reset_memory(void);
 extern bopti_image_t img_sys_lang_art, img_sys_country_art, img_sys_country_art2, img_mod_alock;
 
@@ -840,7 +841,7 @@ static void draw_language(void)
 static void draw_country(void)
 {
     title("Country");
-    value_row(48, country_names[set_v[SI_COUNTRY] < 4 ? set_v[SI_COUNTRY] : 2], true);
+    value_row(48, country_names[country_cur], true);
     /* (in two halves: the globe has more colours than one picture holds) */
     assets_unpack_img(&img_sys_country_art); assets_unpack_img(&img_sys_country_art2);
     dimage(FR_X + at_mid_x(79), FR_Y + at_mid_y(104), &img_sys_country_art);
@@ -852,20 +853,14 @@ static int cur_language(void)
     while(l < 5 && lang_order[l] != lang_cur) l++;
     return l;
 }
-static int cur_country(void) { return set_v[SI_COUNTRY] < 4 ? set_v[SI_COUNTRY] : 2; }
+static int cur_country(void) { return country_cur; }
 static void pick_language(int p)
 {
     /* V200LANG: an OS whose texts are not where they are known to be (lang.c) */
     if(!lang_known()) { if(p > 0) popup_message("English only: the texts of", "this OS version are not known", os_extras ? draw_menu2 : draw_language); }
     else if(p >= 0) lang_choose(lang_order[p]);
 }
-static void pick_country(int p)
-{
-    if(p >= 0 && p < 4 && p != set_v[SI_COUNTRY]) {
-        set_v[SI_COUNTRY] = (uint8_t)p;
-        calc_save_settings();
-    }
-}
+static void pick_country(int p) { if(p >= 0 && p != country_cur) country_choose(p); }
 
 /* CSV Format: three rows of two lines (as Power Properties), saved with the settings */
 static int csel;
@@ -1000,7 +995,8 @@ void sys_names_reload(void) { uloaded = false; }     /* LOCK: changed by lockui.
 static void user_save(void)
 {
     if(!owner_write(uname[0], uname[1])) popup_message("The name could not be saved", NULL, draw_user);
-    oshook_sync();
+    owner_changed();
+    oshook_sync();                      /* (the power-off picture outside CG100+ carries it) */
 }
 
 /* Password & Username (lockui.c): its rows, then where ALPHA is (abc: 0 ABC, 1 abc, 2 123; -1: not said).
@@ -1182,7 +1178,7 @@ static cgrow_t const cg_all[] = {
     { "Battery Warning", CK_TOG, SI_BATTWARN, SP_BATTERY },     /* V1HOOKS: CG100+'s low-battery warning (batt.c) */
     { "Battery Log", CK_LIST, CGI_LOG, SP_BATTERY },
     { "Language", CK_LIST, CGI_LANG, SP_MENU },
-    { "Country", CK_LIST, SI_COUNTRY, SP_MENU },
+    { "Country", CK_LIST, CGI_COUNTRY, SP_MENU },
     { "Capture Format", CK_LIST, SI_CAPTURE, SP_MENU },
     { "Level", CK_LIST, SI_LEVEL, SP_CG },
     { NULL, CK_LINE, 0, SP_CG },        /* what Advanced adds (advanced.c): only when it adds something */
@@ -1200,7 +1196,7 @@ static int pfx_pick(void) { int v = set_v[SI_OFFANIM]; return v == 2 ? 1 : v == 
 /* the menu: the item's picture (tools/mksyspics.py), and the page it opens or (SP_MENU) the setting it is */
 static struct { char const *name; uint8_t pic, page, item; } const menu3[ROWS_ALL] = {
     { "Display", 4, SP_DISPLAY, 0 }, { "Power", 5, SP_POWER, 0 }, { "Battery", 6, SP_BATTERY, 0 },
-    { "Language", 2, SP_MENU, CGI_LANG }, { "Country", 3, SP_MENU, SI_COUNTRY }, { "Capture Format", 8, SP_MENU, SI_CAPTURE },
+    { "Language", 2, SP_MENU, CGI_LANG }, { "Country", 3, SP_MENU, CGI_COUNTRY }, { "Capture Format", 8, SP_MENU, SI_CAPTURE },
     { "CSV Format", 7, SP_CSV, 0 }, { "Password & Username", 9, SP_USER, 0 }, { "Version", 1, SP_VERSION, 0 },
     { "Reset", 0, SP_RESET, 0 },
     { "CG100+", 10, SP_CG, 0 } };       /* the tube's (Level, giac Digits): only when there is one to show */
@@ -1225,7 +1221,7 @@ static char const *cg_value(cgrow_t const *r)
     if(r->item == CGI_OFF) return pt_off_names[pt_off()];
     if(r->item == CGI_BATT) return batt_names[os_batt_type() == 2];
     if(r->item == CGI_LANG) return lang_names[cur_language()];
-    if(r->item == SI_COUNTRY) return country_names[cur_country()];
+    if(r->item == CGI_COUNTRY) return country_names[cur_country()];
     if(r->item == SI_CAPTURE) return capture_names[cur_capture()];
     if(r->item == SI_LEVEL) return level_names[set_v[SI_LEVEL] & 1];
     if(r->item == SI_GIACDIGITS) return adv_digits_names[set_v[SI_GIACDIGITS] % 5];
@@ -1285,7 +1281,7 @@ static bool cg_change(cgrow_t const *r, void (*behind)(void))
     static struct { uint8_t item, n; char const *ask; char const *const *names; } const lists[] = {
         { CGI_DIM, PT_DIMS, "Backlight Duration:", pt_dim_names }, { CGI_OFF, PT_OFFS, "Auto Power Off:", pt_off_names },
         { SI_OFFANIM, 3, "Power-off Effect:", pfx_names }, { SI_POWERMODE, 3, "Power Mode:", pm_names },
-        { CGI_LANG, 6, "Language:", lang_names }, { SI_COUNTRY, 4, "Country:", country_names },
+        { CGI_LANG, 6, "Language:", lang_names }, { CGI_COUNTRY, CTRY_COUNT, "Country:", country_names },
         { SI_CAPTURE, 2, "Capture Format:", capture_names }, { SI_LEVEL, 2, "Level:", level_names },
         { SI_GIACDIGITS, 5, "giac Digits:", adv_digits_names } };
     if(r->kind == CK_THEME) return !theme_page();
@@ -1318,10 +1314,11 @@ static bool cg_change(cgrow_t const *r, void (*behind)(void))
     while(l < sizeof lists / sizeof *lists && lists[l].item != r->item) l++;
     if(l == sizeof lists / sizeof *lists) return false;
     int it = r->item, cur = it == CGI_DIM ? pt_dim() : it == CGI_OFF ? pt_off()
-        : it == SI_OFFANIM ? pfx_pick() : it == CGI_LANG ? cur_language() : it == SI_COUNTRY ? cur_country() : set_v[it] % lists[l].n;
+        : it == SI_OFFANIM ? pfx_pick() : it == CGI_LANG ? cur_language() : it == CGI_COUNTRY ? cur_country() : set_v[it] % lists[l].n;
     int p = (it == CGI_DIM || it == CGI_OFF ? popup_choose_at : popup_choose)(lists[l].ask, lists[l].names, lists[l].n, cur, behind);
     if(p < 0) return false;
     if(it == CGI_LANG) pick_language(p);
+    else if(it == CGI_COUNTRY) pick_country(p);
     else if(it == CGI_DIM) power_cut(pt_set_dim(p), behind);
     else if(it == CGI_OFF) power_cut(pt_set_off(p), behind);
     else if(p == cur) ;
@@ -1429,7 +1426,7 @@ static os_next_t sys_page(bool again)
     case 0: return reset_page();
     case 1: return version_page();
     case 2: return one_value_page(draw_language, "Language:", lang_names, 6, cur_language, pick_language);
-    case 3: return one_value_page(draw_country, "Country:", country_names, 4, cur_country, pick_country);
+    case 3: return one_value_page(draw_country, "Country:", country_names, CTRY_COUNT, cur_country, pick_country);
     case 4: return display_page();
     case 5: return power_page(again ? wsel : 0);
     case 6: return battery_page();

@@ -102,6 +102,27 @@ void keys_update(void)
     }
 }
 
+/* V200SNAP: the matrix as it is this moment, 12 rows (no remote keys): from an interrupt too */
+void keys_raw(uint8_t rows[12])
+{
+    for(int i = 0; i < 6; i++) {
+        uint16_t w = KEYSC[i];
+        rows[2 * i] = w & 0xff;
+        rows[2 * i + 1] = w >> 8;
+    }
+}
+
+/* V200SNAP: as the next scan finds it: these keys were down already, any other down then is a new press */
+void keys_known(uint8_t const rows[12])
+{
+    memcpy(g_now, rows, sizeof g_now);
+    memcpy(g_prev, rows, sizeof g_prev);
+    g_rep_code = -1;
+    g_last_scan = cg_ms();
+}
+
+bool key_in(uint8_t const rows[12], int code) { return in(rows, code); }
+
 bool key_down(int code)
 {
     return in(g_now, code);

@@ -58,6 +58,7 @@ static area_t *area(void)
 }
 /* text in the program itself: never something typed or read */
 static bool is_fixed(char const *s) { return (uintptr_t)s - 0x00300000u < 0x00800000u; }
+bool elog_ram(void) { return area() != NULL; }
 #define LOG_LINE cu_log
 static int log_tail(char *out, int size, int lines) { return cu_log_tail(out, size, lines); }
 #else
@@ -222,11 +223,13 @@ void elog_message(char const *l1, char const *l2)
 void elog_file(int op, int rc, int size, char const *name)
 {
     static char const *const ops[] = { "read", "write", "size", "delete", "write part", "read part", "list", "new folder",
-        "list", "rename" };
+        "list", "rename", "create", "write part" };
+    /* V200SNAP: a second copy that can't be written (a full storage) is no loss: the file itself is, and says so */
+    if(name && (!strcmp(name, "CG100P.VA2") || !strcmp(name, "CG100P.CF2"))) return;
     if(writing || (rc == -1 && (op == 0 || op == 2 || op == 3 || op == 5))) return;
     char t[96];
     bool own = name && !strncmp(name, "CG100P.", 7) && strlen(name) <= 12;
-    if(op < 0 || op > 9) snprintf(t, sizeof t, "no memory for a file transfer: %d bytes", size);
+    if(op < 0 || op > 11) snprintf(t, sizeof t, "no memory for a file transfer: %d bytes", size);
     else snprintf(t, sizeof t, "file %s failed: %d, %d bytes%s%s", ops[op], rc, size, own ? ", " : "", own ? name : "");
     record(t);
 }

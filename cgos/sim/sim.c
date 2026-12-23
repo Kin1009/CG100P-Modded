@@ -67,6 +67,7 @@ void sim_lang_miss(char const *s)
 #include "cas.h"
 #include "vars.h"
 #include "settings.h"
+#include "country.h"
 #include "theme.h"
 #include "onboard.h"
 #include "bigint.h"
@@ -541,6 +542,7 @@ static int sim_usb(void)
     return st;
 }
 bool cg_remote_connected(void) { return sim_usb() == 2; }
+uint32_t key_last_at;       /* (lib/keys.c's: here every key comes at once) */
 /* V200BOOT: SIM_LINKBUSY=<ms>: a computer talks over the cable until then */
 bool cg_remote_busy(void) { char const *b = getenv("SIM_LINKBUSY"); return b && (int)sim_now < atoi(b); }
 bool cg_remote_open(void) { return false; }     /* CLK1 (lib/remote.c): no USB link in the simulator */
@@ -789,7 +791,8 @@ static bool cut_here(char const *n)
 {
     static int left = -1;
     if(left < 0) left = getenv("SIM_CUT") ? atoi(getenv("SIM_CUT")) : 0;
-    return left && !strncmp(n, "EACT", 4) && !--left;
+    char const *in = getenv("SIM_CUTIN") ? getenv("SIM_CUTIN") : "EACT";       /* (Memory's editor: "" any file) */
+    return left && !strncmp(n, in, strlen(in)) && !--left;
 }
 
 int file_delete(char const *n)
@@ -839,6 +842,45 @@ int file_write_part_exact(char const *n, int offset, void const *d, int size, in
         FILE *f = store_open(n, "r+b");
         if(f) { fflush(f); if(ftruncate(fileno(f), total)) {} fclose(f); }
     }
+    return 0;
+}
+/* V200SNAP: lib/files.c's two for save.c. SIM_CUT=N: the power goes in the middle of the Nth of them (half of it
+   done, as a flash write cut short), the program ends at once: savetest.py */
+static bool sim_cut(void)
+{
+    static int left = -1;
+    if(left < 0) { char const *s = getenv("SIM_CUT"); left = s ? atoi(s) : 0; }
+    return left > 0 && --left == 0;
+}
+int file_create(char const *n)
+{
+    int bad = file_fail(10, "write", n, 0);
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE CREATE %s\n", n);
+    if(bad) return bad;
+    cg_clock_os();
+    FILE_BUSY(1); FILE_BUSY(-1);
+    if(sim_cut()) { file_delete(n); _exit(9); }
+    FILE *f = store_open(n, "wb");
+    if(f) fclose(f);
+    return 0;
+}
+int file_write_at(char const *n, int offset, void const *d, int size)
+{
+    int bad = file_fail(11, "write", n, size);
+    if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE WRITE AT %s %d %d\n", n, offset, size);
+    if(bad) return bad;
+    cg_clock_os();
+    FILE_BUSY(1); FILE_BUSY(-1);
+    if(clocklog_on()) fprintf(stderr, "FILE WRITE %s at %u\n", n, sim_now);
+    cost_write += size;
+    bool cut = sim_cut();
+    FILE *f = store_open(n, "r+b");
+    if(f) {
+        fseek(f, offset, SEEK_SET);
+        fwrite(d, 1, cut ? size / 2 : size, f);
+        fclose(f);
+    }
+    if(cut) _exit(9);
     return 0;
 }
 int file_write_part(char const *n, int offset, void const *d, int size, int total)
@@ -1375,6 +1417,13 @@ void sim_frame_shown(char const *what)
     else sim_frame(what, gint_vram);
 }
 /* BOOT2: a key written "!KEY" next in the script: pressed while the power-off plays */
+/* V200SNAP: "!ON" next: pressed while SHIFT AC's off plays (taken here: the screen after does not get it) */
+bool sim_off_key_on(void)
+{
+    if(ki >= nkeys || strcmp(keys[ki], "!ON")) return false;
+    ki++;
+    return true;
+}
 bool sim_off_key_next(void)
 {
     for(int i = ki; i < nkeys; i++) {
@@ -1399,11 +1448,13 @@ bool sim_off_key_next(void)
    - r4 = 0 only: Bdisp_PutDisp_DD (0x8007B4DE) at the end: its screen, which
      lib/power.c filled from gint_vram's middle 384 x 216.
    Then it returns: os_hw_wake (lib's cg_power_wake). */
+extern bool sim_power_black __attribute__((weak));  /* keywait.c: lib/power.c's cg_power_black */
 void os_hw_off(void)
 {
     static uint16_t pic[DWIDTH * DHEIGHT], osv[384 * 216];
     for(int y = 0; y < 216; y++)        /* lib/power.c: the OS's screen from ours */
         memcpy(osv + 384 * y, gint_vram + DWIDTH * (y + (DHEIGHT - 216) / 2) + (DWIDTH - 384) / 2, 384 * 2);
+    if(&sim_power_black && sim_power_black) memset(osv, 0, sizeof osv);
     bool quiet = os_off_quiet && os_off_quiet();     /* BAT2: dead batteries (PowerOff(0)) */
     bool message = os_power_off_message ? os_power_off_message() : !quiet;
     if(getenv("SIM_FRAMELOG")) {
@@ -1499,7 +1550,7 @@ static int sim_key(void)
         cost_key = k;
         if(textlog) fprintf(stderr, "KEY %s\n", k);
         if(*k == '!') k++;
-        if(!strcmp(k, "IDLE")) { vars_idle(); settings_flush(); ELOG(elog_flush); continue; }     /* SAVE1: a pause in the keys (keywait.c) */
+        if(!strcmp(k, "IDLE")) { os_save_now(); continue; }     /* SAVE1: a pause in the keys (keywait.c) */
         if(!strncmp(k, "PAUSE=", 6)) { pause_tok = atol(k + 6); return SIM_PAUSE; }   /* BAT1 */
         if(!strcmp(k, "BLINK")) {               /* INP2: the shared blink (math2d.h); nothing blinks: nothing happens */
             if(m2_blink_live()) m2_blink_set(!m2_blink.off);
@@ -1562,6 +1613,13 @@ int main(int argc, char **argv)
     calc_load_settings();
     if(getenv("SIM_LANG")) set_v[SI_LANG] = 1;
     lang_start(settings_fresh);
+    /* V200COUNTRY: SIM_COUNTRY=int|pt|uk|us: the OS's country, CG100+'s too; SIM_OSCOUNTRY=: only the OS's. Without them
+       it is the United Kingdom, as every suite was recorded; SIM_OSCOUNTRY=none: an OS that is not known */
+    { extern int sim_os_country;
+      char const *sc = getenv("SIM_COUNTRY") ? getenv("SIM_COUNTRY") : getenv("SIM_OSCOUNTRY");
+      if(sc) sim_os_country = !strcmp(sc, "int") ? 0 : !strcmp(sc, "pt") ? 7 : !strcmp(sc, "us") ? 4 : !strcmp(sc, "uk") ? 2 : atoi(sc) ? atoi(sc) : -1;
+      if(getenv("SIM_COUNTRY")) set_v[SI_REGION] = 1;
+      country_start(settings_fresh); }
     { void rawpack_init(void); rawpack_init(); }
     textlog = getenv("SIM_TEXTLOG") != NULL;
     pauselog = getenv("SIM_PAUSELOG") != NULL;
@@ -1606,7 +1664,6 @@ int main(int argc, char **argv)
     if(getenv("SIM_DEG")) { ev_angle = ANGLE_DEG; set_v[SI_ANGLE] = 0; }
     if(getenv("SIM_BIGINT")) set_bigint = 1;        /* Unlimited Integers on */
     if(getenv("SIM_ADVANCED")) set_v[SI_LEVEL] = 1;
-    if(getenv("SIM_COUNTRY")) set_v[SI_COUNTRY] = (uint8_t)atoi(getenv("SIM_COUNTRY"));  /* 0 International .. 3 United States */
     if(getenv("SIM_INDEX")) set_v[SI_ANSFORM] = 1;      /* V101INDEX: Answer Form Index (v101indextest.py) */     /* GIAC1: the Advanced tube (giac1test.py) */
     if(getenv("SIM_GIACDIGITS")) set_v[SI_GIACDIGITS] = (uint8_t)atoi(getenv("SIM_GIACDIGITS"));  /* GIAC2: 0..4 */
     for(char const *sv = getenv("SIM_VARS"); sv && sv[0] >= 'A' && sv[0] <= 'Z' && sv[1] == '='; ) {     /* SIM_VARS=A=2,B=0.5 */

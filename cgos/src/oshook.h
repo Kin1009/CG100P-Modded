@@ -21,6 +21,9 @@ int oshook_present(void);
    Written or deleted only when it differs (the header and its sum), and only
    when the image has the hook. At start and when the setting changes. */
 void oshook_sync(void);
+void oshook_begin(void);        /* V200SNAP: the same, a piece at a time */
+bool oshook_step(void);         /* true while there is more */
+bool oshook_busy(void);
 
 /* V103POWER: why Start in CG100+ can't work here: 0 it can, 1 the OS image has
    no start hook (id 2), 2 the loader is older than it (the simulator: SIM_NOSTART=1

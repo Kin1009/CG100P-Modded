@@ -345,8 +345,10 @@ static bool os_lang_set(int l)
 void lang_choose(int l)
 {
     if(!lang_load(l)) return;
+    int before = lang_os();
     set_v[SI_LANG] = os_lang_set(l) ? 1 : 2 + l;
     calc_save_settings();
+    if(lang_os() != before) os_save_due();      /* V200COUNTRY */
 }
 
 void lang_start(bool fresh)

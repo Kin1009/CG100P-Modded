@@ -331,7 +331,7 @@ static void draw_locus(void)
         last = cg_ms();
 #ifndef M2_HOST
         keys_update();
-        stopped = key_down(K_AC);
+        stopped = key_down(K_AC) || os_off_asked();
 #endif
     }
     gt_nfn = 0;

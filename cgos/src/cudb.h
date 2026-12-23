@@ -143,6 +143,7 @@ void cudb_row(cudb_page_t const *p, int y, int x0, int w, uint16_t *out);
 
 //--- for eActivity's pages (cudb.c, EACT1) ---------------------------------------
 bool cudb_run(void);                    /* the My Files list; true: HOME */
+bool cudb_open_path(char const *path, char const *name, void (*behind)(void));   /* explorer.c */
 void cudb_icon(int type, int x, int y, bool lit);
 #define CUDB_PATH 64
 int cudb_pictures(char (*title)[2 * CUDB_TITLE + 1], char (*path)[CUDB_PATH], int max);

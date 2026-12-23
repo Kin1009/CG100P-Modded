@@ -5,6 +5,7 @@ damaged files; every theme and Full Screen draw. Run it after sim/build.sh, with
 EACT_ASAN=<a sim built with -fsanitize=address,undefined>: the fuzz test too."""
 import os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
+for v in ('SIM_VANILLA', 'SIM_RAD', 'SIM_LOWER'): os.environ.pop(v, None)      # (run.sh's: eActivity is the extras')
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')
 G4E = os.path.join(HERE, '..', 'tools', 'g4e.py')
@@ -302,7 +303,7 @@ def t_addin():
     a = run(st, 'ALPHA 9 HOME', app='os').stdout
     b = run(st, '', app='os').stdout                # (a new start: what eActivity left in the file)
     check('back lit', a == b, 'HOME after eActivity is not the next start\'s')
-    c = run(st, 'RIGHT IDLE', app='os').stdout
+    c = run(st, 'RIGHT SHIFT AC IDLE', app='os').stdout          # (V200SNAP: a pause alone does not write it)
     d = run(st, '', app='os').stdout
     check('once', d != a and d != c, 'the cell is lit again a start later')
     run(st, 'ALPHA 9 SHIFT AC', app='os')

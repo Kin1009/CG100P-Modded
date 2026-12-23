@@ -48,7 +48,8 @@ CASES = [
     ("tour-choices", {"SIM_APP":"os","SIM_ONBOARD":"1"}, "EXE EXE EXE EXE EXE EXE UP"),
 ]
 # + on: the constants are in the Catalog (Sci Constants, the row over All), not in Database
-PLUS = {'db-const': ({'SIM_APP': 'calc'}, 'CATALOG UP UP EXE EXE')}
+PLUS = {'db-const': ({'SIM_APP': 'calc'}, 'CATALOG UP UP EXE EXE'),
+        'memory': ({'SIM_APP': 'memory'}, 'NEXTTAB')}       # (it opens on Storage Memory: explorer.c)
 # ... and Database is the Periodic Table alone (My files is eActivity on HOME): it has no list with + on
 NO_LIST = {'db-menu', 'db-myfiles-lit'}
 FULL = {'home', 'home-scrolled', 'sys-cg100', 'db-const', 'db-myfiles-lit', 'calc-catalog'}

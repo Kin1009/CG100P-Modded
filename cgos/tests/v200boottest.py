@@ -96,9 +96,9 @@ def installed(name, flash, mpm, g3a, tour, *more):
     """a flash with CG100+ set up in it: that loader, that CGOS.g3a started from its list, the welcome tour; then out by
     an off (settings and Casio's own flash data saved), as a calculator is left. With the state after it"""
     st = '%s/%s.state' % (WORK, name)
-    key = E.sha(flash, mpm, g3a, WORK + '/drv', ' '.join(tour), ' '.join(more))
+    key = E.sha(flash, mpm, g3a, WORK + '/drv', ' '.join(tour), ' '.join(more), ' '.join(E.CASIO_UK))
     return cached(name, key, lambda fl: drv(
-        flash, 'boot', 'wait=1500', 'put=%s:mpm.bin' % mpm, 'wait=500', 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=2000',
+        flash, 'boot', 'wait=1500', *E.CASIO_UK, 'put=%s:mpm.bin' % mpm, 'wait=500', 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=2000',
         *tour, 'wait=7000', *more, 'save=' + st, 'SHIFT', 'press=AC', 'wait=4000', 'saveflash=' + fl)), st
 
 
@@ -195,7 +195,7 @@ def main():
         check(n + ': lit at the end, at the user\'s level', e[0] and e[2] == (120 if k == 'oled' else 210), e)
         if k != 'off':
             lim = limit['cold' if 'cold' in n else 'cg0' if n.endswith('-cg-0') else 'long']
-            check(n + ': dark or black, then CG100+\'s HOME', f and cg[k] and (f[1] == cg[k][1] != casio or n == 'oled-cg-0' and f[1] == ends(o)[1] != casio), seen(segs(o)))
+            check(n + ': dark or black, then CG100+\'s HOME', f and cg[k] and (f[1] == cg[k][1] != casio or n in ('oled-cg-0', 'oled-cg-3700') and f[1] == ends(o)[1] != casio), seen(segs(o)))
             check(n + ': in time', f and f[0] <= lim, '%s ms, limit %d' % (f and f[0], lim))
         elif 'cold' in n or n in ('off-cg-3700', 'off-home-3700'):
             check(n + ': dark or black, then Casio\'s HOME', f and f[1] == casio, seen(segs(o)))

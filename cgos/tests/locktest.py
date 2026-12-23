@@ -179,6 +179,11 @@ def screens(base):
     r = lock(un + '1 1 PLUS 2 SHIFT AC ON ' + un + 'EXE', 'off2')
     q = lock(un + '1 1 PLUS 2 EXE', 'off3')
     case('off/same-work-back', r.ppm == q.ppm and r.rc == 0 and 'LINK open' in r.err.split('POWER ON')[-1], r.last())
+    # the app's own SHIFT is off again: the next key is itself (7 would be SHIFT 7, pi) and the arrow is gone
+    r, q = lock(un + '1 1 PLUS 2 SHIFT AC ON ' + un, 'offs1'), lock(un + '1 1 PLUS 2', 'offs2')
+    case('off/no-shift-arrow-in-an-app', r.open() and r.ppm == q.ppm, 'Calculate after unlocking differs')
+    r, q = lock(un + '1 1 PLUS SHIFT AC ON ' + un + '7 EXE', 'offs3'), lock(un + '1 1 PLUS 7 EXE', 'offs4')
+    case('off/next-key-is-not-shifted', r.open() and r.ppm == q.ppm, r.last())
     r, q = lock(un + 'SHIFT AC ON ' + un, 'off8'), lock(un, 'off9')
     case('off/no-shift-arrow-left', r.open() and r.ppm == q.ppm, 'HOME after unlocking differs')
     r = lock(un + '1 1 PLUS 2 SHIFT AC ON 1 2 SHIFT AC ON ' + un, 'off4')
@@ -354,8 +359,15 @@ def screens(base):
     # --- the Memory app leaves the two files alone
     names = sorted(f for f in os.listdir(s))
     for f, stays in (('CG100P.LCK', True), ('CG100P.LC2', True), ('CUSTART.BIN', True), ('CG100P.CFG', False)):
-        r = lock('NEXTTAB ' + 'DOWN ' * names.index(f) + 'TOOLS 4 1', 'mem ' + f, app='memory')
-        case('memory/' + f, r.rc == 0 and os.path.exists(os.path.join(base, 'mem ' + f, f)) == stays, r.last())
+        r = lock('NEXTTAB ' + 'DOWN ' * names.index(f) + 'TOOLS 4 1', 'mem ' + f, app='memory', SIM_VANILLA='1')
+        case('memory/extras-off/' + f, r.rc == 0 and os.path.exists(os.path.join(base, 'mem ' + f, f)) == stays, r.last())
+        # with the + on it is explorer.c's list, which leaves every file of CG100+'s own alone (memfilestest.py)
+        r = lock('DOWN ' * sorted(names, key=str.lower).index(f) + 'TOOLS 8', 'memx ' + f, app='memory')
+        case('memory/' + f, r.rc == 0 and os.path.exists(os.path.join(base, 'memx ' + f, f)) and r.has('Protected file'), r.last())
+    # --- the last screen kept for a start at ON (keepscr.c; not in the simulator): never with a password
+    kw = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/keywait.c')).read()
+    case('off/no-picture-kept', kw.count('keep_screen(') == 1 and '!lock_exists()) keep_screen(' in kw
+         and 'os_hw_wake = locked ? lock_wake :' in kw and 'wake_ready = !locked && ' in kw, 'keywait.c')
     # --- a test build's way out (LOCK_TEST_BUILD) is not in this one
     r = lock('TOOLS 2', 'tb0')
     case('no-way-out/at-a-start', 'LEAVE picked' not in r.err and 'Casio HOME' not in r.err and r.has('Recovery Code'), r.err)

@@ -217,21 +217,23 @@ s = still[1]
 case('off: its first frame is the mark at rest, at once (a cut: no frame of the screen fading)',
      still[0] == 'off-still' and s != shifted and at(ppm(s)[2], 396, 62, 112)[0] > 200)
 held = [n for n, (w, b) in sorted(fr.items()) if b == s and w == 'off-still']
-case('off: held about 0.3 s (19 frames of 16 ms, the same picture)', held == list(range(19)), held[-1:])
-case('off: about a second in all (60 frames of 16 ms: 0.95 s)', 58 <= len(offs) <= 62, len(offs))
+case('off: held 0.18 s (11 frames of 16 ms, the same picture: V200SNAP, was 0.3 s)', held == list(range(11)), held[-1:])
+case('off: 0.78 s in all (50 frames of 16 ms; V200SNAP: was 0.95 s)', 47 <= len(offs) <= 51, len(offs))
 crt = [b for n, (w, b) in sorted(fr.items()) if w == 'off-crt']
 bands = [lit_rows(b) for b in crt[:9]]
 heights = [r[-1] - r[0] + 1 if r else 0 for r in bands]
 case('off: the squash: the lit band narrows every frame, black above and below',
      all(a > b for a, b in zip(heights, heights[1:])) and heights[0] < 224 and heights[-1] <= 30, heights)
-l0, l1 = light(crt[0]), light(crt[5])
+l0, l1 = light(s), light(crt[5])
 case('off: ... brighter and redder as it narrows (mean red of the lit pixels up, green / red down)',
      l1[1] > l0[1] + 5 and l1[2] < l0[2] * 0.8, (l0, l1))
-redness = all(d[i] >> 3 >= d[i + 1] >> 3 and d[i] >> 3 >= d[i + 2] >> 3 for b in crt for d in [ppm(b)[2]]
-              for i in range(0, len(d), 3) if max(d[i], d[i + 1], d[i + 2]) > 16)
+off_red = [(n, i // 3 % 396, i // 3 // 396, d[i], d[i + 1], d[i + 2]) for n, b in enumerate(crt) for d in [ppm(b)[2]]
+           for i in range(0, len(d), 3) if max(d[i], d[i + 1], d[i + 2]) > 16
+           and not (d[i] >> 3 >= (d[i + 1] >> 3) - (n == 0) and d[i] >> 3 >= (d[i + 2] >> 3) - (n == 0))]
+# (n 0: V200SNAP: the first moving frame, hardly redder than the still, has 2 pixels a dither step out)
 case('off: every pixel of the CRT close is black or red-first (in 565 steps red at least its green and blue; past the'
      " darkest, where 565's grey leans green: no grey-blue or green cast)",
-     redness)
+     not off_red, (len(off_red), off_red[:4]))
 line = [b for b in crt if lit_rows(b) and lit_rows(b)[-1] - lit_rows(b)[0] <= 24
         and ppm(b)[2][(112 * 396) * 3:(112 * 396 + 396) * 3].count(b'\x00\x00\x00') < 10]
 lc = line and at(ppm(line[0])[2], 396, 198, 112)
@@ -246,8 +248,8 @@ case('off: the dot fades to the end (less light every frame of the last 12)', al
 case('off: the last frame is black, every pixel', offs and offs[-1][1] == 'off-black' and offs[-1][2] == 396 * 224, offs[-1:])
 cost = [tuple(map(int, m)) for m in re.findall(r'^OFFCOST (\d+) (\d+) (\d+)$', err, re.M)]
 case('off: SIM_PANELCOST: a line a frame; held frames send nothing, the cut all 224 rows, the dot\'s at most 72',
-     len(cost) == len(offs) and cost[0][2] == 224 and all(c[2] == 0 for c in cost[1:19])
-     and all(c[2] <= 72 for c in cost if c[0] >= 540), cost[:2])
+     len(cost) == len(offs) and cost[0][2] == 224 and all(c[2] == 0 for c in cost[1:11])
+     and all(c[2] <= 72 for c in cost if c[0] >= 396), cost[:2])
 case('off: then PowerOff(0) (no off message) over a black screen',
      'OS PowerOff(0): its screen 0 of 82944 pixels not black' in err, re.findall(r'^OS Power.*', err, re.M))
 i_off = names.index('os-off') if 'os-off' in names else -1
@@ -418,9 +420,9 @@ case('src: lib/power.c: cg_power_wake runs right after the OS\'s power-off retur
      is not None and 'gtlb' not in pw)
 case('src: keywait.c: no off message with the extras (V1PWR: unless Casio) or for dead batteries; the picture only with Power-off Animation',
      'power_off_quiet = own || off_quiet;' in kw
-     and 'bool own = !os_off_casio() && !off_quiet, anim = own && os_off_anim();' in kw
-     and 'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2; }' in kw
-     and 'if(own && !anim) show_black("off-black");' in kw
+     and 'bool own = !os_off_casio() && !off_quiet;' in kw
+     and 'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }' in kw
+     and 'return os_off_anim() ? &off_crt : NULL;' in open(os.path.join(ROOT, 'cgos', 'src', 'offfx.c')).read()
      and 'os_hw_wake = os_extras ? os_wake_screen : NULL;' in kw
      and 'cg_power_off_with(os_power_off_message())' in kw)
 

@@ -214,7 +214,7 @@ bool mpy_app_ac(void)
     if(now - last >= 10) {
         last = now;
         keys_update();
-        if(key_down(K_AC)) stopped = true;
+        if(key_down(K_AC) || os_off_asked()) stopped = true;
     }
 #endif
     if((int)(now - busy_at) >= 200) {

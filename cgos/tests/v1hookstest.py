@@ -373,7 +373,7 @@ ohc = open('../src/oshook.c').read()
 # CUSTART.BIN first
 check('src: Start in CG100+\'s switch: the files at once, CUSTART.BIN and then the hook file',
       re.search(r'if\(r->item == SI_BOOTSTART\) \{\s*(/\*.*?\*/)?\s*settings_files_later\(\);\s*settings_flush\(\);', sysc, re.S) is not None
-      and re.search(r'settings_start_sync\(\);\s*oshook_sync\(\);', open('../src/settings.c').read()) is not None)
+      and re.search(r'hook_due = true; settings_start_sync\(\);.*?oshook_begin\(\);', open('../src/settings.c').read(), re.S) is not None)
 check('src: batt.c warns only with Battery Warning On (and the extras)',
       re.search(r'if\(low && !warned && os_extras && set_v\[SI_BATTWARN\] == 1\)', batc) is not None)
 check('src: oshook.c writes id 2 only when the image\'s table has it (bit 1 << 2) and Start in CG100+ is On with the extras, or a password set (LOCK)',

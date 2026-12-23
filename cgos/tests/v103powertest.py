@@ -52,8 +52,8 @@ kw = open('../src/keywait.c').read()
 po = kw[kw.index('static void power_off('):]
 po = po[:po.index('\n}\n')]
 check('src: keywait.c: the backlight dark (os_hw_dark) after the screen is black and before the save',
-      po.index('memset(gint_vram, 0, n)') < po.index('os_hw_dark()') < po.index('vars_idle()') < po.index('os_hw_off()'))
-check('src: keywait.c: the frame kept for ON without SHIFT\'s indicator (os_mod_unpatch)', 'os_mod_unpatch(keep)' in po)
+      po.index('off_play(autooff)') < po.index('os_hw_dark()') < po.index('while(save_piece())') < po.index('os_hw_off()'))
+check('src: keywait.c: the frame kept for ON without SHIFT\'s indicator (os_mod_unpatch)', 'os_mod_unpatch(gint_vram)' in po)
 check('src: keywait.c: an editor\'s own icon under ours: the status bar\'s colour (mod_drawn compared)',
       'memcmp(mod_under, mod_drawn' in kw)
 oh = open('../hook/offhook.c').read()
@@ -258,8 +258,8 @@ def cached(name, key, make):
 
 
 def base():
-    return cached('base', E.sha(E.FLASH, LOADER, os.path.join(WORK, 'drv')),
-                  lambda st: drv('boot', 'wait=1500', 'put=%s:mpm.bin' % LOADER, 'wait=500', 'save=' + st))
+    return cached('base', E.sha(E.FLASH, LOADER, os.path.join(WORK, 'drv'), ' '.join(E.CASIO_UK)),
+                  lambda st: drv('boot', 'wait=1500', *E.CASIO_UK, 'put=%s:mpm.bin' % LOADER, 'wait=500', 'save=' + st))
 
 
 def installed(name, tour, flash=None):

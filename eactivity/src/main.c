@@ -10,6 +10,7 @@
 #include "elog.h"
 #include "homesearch.h"
 #include "mytheme.h"
+#include "country.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -21,6 +22,7 @@ bool ea_run(void);              /* eact.c */
 
 /* HOME's (home.c is not in this add-in): usblink.c reads the add-ins again after USB Flash */
 void home_addins_load(void) { }
+int home_place(void) { return 0; }       /* (keywait.c: HOME's lit tile over a long off) */
 /* ... and HOME's search and New Theme's preview, which only HOME and System open */
 int home_open_app(int a) { (void)a; return 0; }
 void home_preview(void) { }
@@ -34,6 +36,7 @@ int main(void)
     elog_start();
     calc_load_settings();
     lang_start(settings_fresh);
+    country_start(settings_fresh);  /* CATALOG in the country's order */
     settings_power_apply();
     assets_unpack();
     rawpack_init();

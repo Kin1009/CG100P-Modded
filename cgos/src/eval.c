@@ -1118,7 +1118,13 @@ static value_t sum(void)
 
 static value_t level13(void) { return infix_level(13, sum); }        /* relations */
 static value_t level14(void) { return infix_level(14, level13); }    /* And */
-static value_t expr(void)    { return infix_level(15, level14); }    /* Or, Xor */
+bool ev_can_stop;
+bool os_off_asked(void) __attribute__((weak));      /* keywait.c's; not in the host harnesses */
+static value_t expr(void)                                           /* Or, Xor */
+{
+    if(ev_can_stop && os_off_asked && os_off_asked()) return ev_fail(EV_STOP, NULL);
+    return infix_level(15, level14);
+}
 
 //--- Display -------------------------------------------------------------------------
 #include "numfmt.h"
