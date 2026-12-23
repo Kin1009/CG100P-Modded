@@ -178,7 +178,7 @@ static char const *const unc_e[] = { "P=100*u/abs(x)", "D=100*abs(x-A)/abs(A)", 
 static bool uncertainty(void)
 {
     if(!sci_solve_eqs()) return false;
-    if(sci_has('P') && sci_has('D')) sci_line(sci_v('D') <= sci_v('P') ? "The difference is within the uncertainty: they agree" : "The difference is more than the uncertainty: they don't agree");
+    if(sci_has('P') && sci_has('D')) sci_line(sci_v('D') <= sci_v('P') * (1 + 1e-9) ? "The difference is within the uncertainty: they agree" : "The difference is more than the uncertainty: they don't agree");
     return true;
 }
 
@@ -317,7 +317,7 @@ static char const *const grad_e[] = { "m=(v-y)/(u-x)", "c=y-m*x", "U=abs(w-m)", 
 static sci_field_t const chan_f[] = {
     { 'a', "First, or true value", "first" }, { 'b', "Second value", "second" }, { 'D', "Change, difference", "change" }, { 'P', "Percentage change", "% change", U_PC }, { 'R', "Second / first (times)", "ratio" },
 };
-static char const *const chan_e[] = { "D=b-a", "P=100*D/a", "R=b/a", 0 };
+static char const *const chan_e[] = { "D=b-a", "P=100*D/a", "R=b/a", "P=100*(R-1)", "D=a*(R-1)", 0 };
 
 /* y goes as a power of x: how many times bigger, without the constant */
 static sci_field_t const prop_f[] = {
@@ -878,8 +878,8 @@ static bool beam(void)
 /* constant acceleration, in a line (arg 0) or turning (arg 1). Two unknowns with a square in them have two answers: both are
    worked out here, the rest is the engine's */
 static sci_field_t const suvat_f[] = {
-    { 's', "Displacement s", "s", SU_LEN }, { 'u', "Initial velocity u", "u", U_V }, { 'v', "Final velocity v", "v", U_V },
-    { 'a', "Acceleration a", "a", U_a, .ph = "(constant)" }, { 't', "Time t", "t", U_T, SF_GE0 }, { 'm', "Mass", "m", SU_KG, SF_POS }, { 'F', "Resultant force", "F", U_F },
+    { 's', "Displacement s", "s", SU_LEN }, { 'u', "Initial velocity u", "u", U_V, .ph = "(other way: -)" }, { 'v', "Final velocity v", "v", U_V, .ph = "(other way: -)" },
+    { 'a', "Acceleration a", "a", U_a, .ph = "(slowing down: -)" }, { 't', "Time t", "t", U_T, SF_GE0 }, { 'm', "Mass", "m", SU_KG, SF_POS }, { 'F', "Resultant force", "F", U_F },
     { 'D', "or: driving force", "driving", U_F, SF_GE0 | SF_IN }, { 'k', "and braking force, drag", "braking", U_F, SF_GE0 | SF_IN }, { 'b', "Average speed", "average", U_V, SF_STEP },
 };
 static sci_field_t const spin_f[] = {
@@ -1024,10 +1024,19 @@ static bool projectile(void)
 
 static sci_field_t const newt_f[] = {
     { 'X', "It moves", NULL, NULL, SF_ASK, .opts = "(choose)|on the level|up (a up)|down (a down)|up a slope|down a slope" },
-    { 'T', "Pull, thrust or lift", "T", U_F, 0 }, { 'R', "Friction and drag", "R", U_F, SF_SOFT | SF_GE0, .def = 0, .ph = "(empty: 0)", .say = "No friction or drag taken" },
+    { 'D', "The pull acts", NULL, NULL, 0, .opts = "(choose)|the way it moves|against it, holding back", .when = 'X', .on = 40 }, { 'T', "Pull, thrust or lift", "T", U_F, 0 }, { 'R', "Friction and drag", "R", U_F, SF_SOFT | SF_GE0, .def = 0, .ph = "(empty: 0)", .say = "No friction or drag taken" },
     { 'm', "Mass", "m", SU_KG, SF_POS }, { 'a', "Acceleration", "a", U_a, 0, .ph = "(steady speed: 0)" }, { 'A', "Slope's angle", th_, U_DEG, SF_GE0, .when = 'X', .on = 48 }, C_g,
 };
-static char const *const newt_e[] = { "X1:T-R=m*a", "X2:T-R=m*(g+a)", "X3:T+R=m*(g-a)", "X4:T-R=m*(a+g*sin(A))", "X5:T+R=m*(g*sin(A)-a)", 0 };
+static char const *const newt_e[] = { "X1:T-R=m*a", "X2:T-R=m*(g+a)", "X3:D1:T-R=m*(a-g)", "X3:D2:T+R=m*(g-a)", "X3:D0:R=m*(g-a)", "X4:T-R=m*(a+g*sin(A))", "X5:D1:T-R=m*(a-g*sin(A))", "X5:D2:T+R=m*(g*sin(A)-a)", "X5:D0:R=m*(g*sin(A)-a)", 0 };
+static bool newton(void)
+{
+    int x = sci_opt('X');
+    bool down = x == 3 || x == 5;
+    if(down && !sci_opt('D') && sci_v('T') != 0) return sci_fail("Choose first:", "The pull acts the way it moves, or against it");
+    if(!down) sci_check("The pull acts the way it moves");
+    return sci_solve_eqs();
+}
+
 
 static sci_field_t const coll_f[] = {
     { 'X', "After it they", NULL, NULL, 0, .opts = "separate|move together" },
@@ -1153,13 +1162,21 @@ static bool springs(void)
 
 static sci_field_t const young_f[] = {
     { 'd', "Diameter of wire", "d", SU_LEN, SF_POS, 2, .lo = 1e-6f, .hi = 0.5f }, { 'A', "Cross-section area", "A", U_AR, SF_POS, .lo = 1e-13f, .hi = 1 }, { 'M', "Mass hung on it", "m", SU_KG, SF_POS | SF_IN }, { 'F', "Force (load)", "load", U_F, SF_POS },
-    { 'n', "Wires that share it", "n", NULL, COUNT, .def = 1, .ph = "(empty: 1)", .say = "One wire takes the whole load" }, { 'T', "Force in each", "F", U_F, SF_POS | SF_STEP },
+    { 'n', "Wires that share it", "n", NULL, COUNT | SF_CNT, .def = 1, .ph = "(empty: 1)", .say = "One wire takes the whole load" }, { 'T', "Force in each", "F", U_F, SF_POS | SF_STEP },
     { 'L', "Length at first", "L", SU_LEN, SF_POS }, { 'x', "Extension", D_ "L", SU_LEN, SF_POS, 2, .hi = 5 }, { 'k', "Gradient, F against " D_ "L", "F/" D_ "L", U_KM, SF_POS | SF_IN },
     { 'p', "Peg it winds on: diameter", "D", SU_LEN, SF_POS | SF_IN, 2 }, { 'q', "Peg turned by", th_, U_RAD, SF_POS | SF_IN, 1, .say = "The peg's turn gives the extra extension: add any there was before" },
     { 's', "Stress", "stress", U_GP, SF_POS, .lo = 1, .hi = 2e11f }, { 'B', "Breaking stress", "breaking", U_GP, SF_POS | SF_IN, 2 }, { 'f', "Safety factor", "safety factor", NULL, SF_POS | SF_EXACT | SF_IN | SF_ASK, .ph = "(2: half of it)" },
     { 'e', "Strain", "strain", NULL, SF_POS, .hi = 10 }, { 'E', "Young modulus", "E", U_GP, SF_POS, .lo = 1e4f, .hi = 2e12f }, { 'W', "Energy stored", "energy", U_J, SF_POS, .ph = "(in each)" },
     { 'u', "Energy per m" S3, "energy per m" S3, NULL, SF_POS }, C_g,
 };
+static bool young(void)
+{
+    if(!sci_solve_eqs()) return false;
+    double n = sci_v('n');
+    char t[60];
+    snprintf(t, sizeof t, "Together they would need %s wires", sci_n(n, 3));
+    return fabs(n - round(n)) > fmin(0.05 * n, 0.3) ? sci_fail("The values don't agree", t) : true;
+}
 static char const *const young_e[] = { "x=q*p/2", "A=pi*d^2/4", "F=M*g", "T=F/n", "s=B/f", "s=T/A", "e=x/L", "E=s/e", "E=k*L/A", "k=T/x", "W=T*x/2", "u=s*e/2", 0 };
 
 /* two wires of different metal hold a level bar: the same extension, so the stiffer one has more of the load */
@@ -1232,7 +1249,9 @@ static bool resistors(void)
         T = par ? 1 / inv : sum;
         if(par) sci_line(SFRAC("1", "R") "=%s=%s, R=%s " OM_, t, sci_n(inv, 0), sci_n(T, 0));
         else sci_line("R=%s=%s " OM_, t, sci_n(T, 0));
+        sci_table_sf = true;                /* (not the voltage's) */
         sci_ans_in('T', NULL, T);
+        sci_table_sf = false;
     }
     if(sci_has('V')) {
         double V = sci_v('V');
@@ -1450,6 +1469,15 @@ static bool with_body(void)
             return true;
         }
     }
+    if(sci_arg && sci_has('g') && sci_has('R') && (sci_has('M') || sci_opt('X')) && !sci_has('r') && !sci_has('h')) {
+        /* g as well as the mass and radius: the g at the surface, or a height is to be found from it */
+        double s = 6.67e-11 * sci_v('M') / pow(sci_v('R'), 2), q = sci_v('g') / s;
+        char t[80];
+        snprintf(t, sizeof t, "The mass and radius give g=%s at the surface", sci_n(s, 3));
+        if(q > 1.02) return sci_fail("The values don't agree", t);
+        if(q >= 0.98) { sci_line("%s: it agrees", t); sci_set('r', sci_v('R')); }
+        else sci_check("!%s: this g is higher up", t);
+    }
     if(!sci_solve_eqs()) return false;
     if(!sci_arg && sci_v('h') > 0) sci_doubt('h', 5e4, 1e13);
     if(sci_has('h') && sci_has('r') && sci_v('r') < sci_v('R') * 0.999) return sci_fail("Check the values:", "That is inside the planet: below its surface");
@@ -1470,12 +1498,12 @@ static sci_field_t const move_f[] = {
     { 'b', "Speed at start", "v" s1_, U_V, SF_GE0, .when = 'X', .on = 1, .ph = "(coasting, no engine)" }, { 'e', "Speed at end", "v" s2_, U_V, SF_GE0, .when = 'X', .on = 1 },
     { 'V', "Potential at start", "V" s1_, U_VG, .when = 'X', .on = 3 }, { 'U', "Potential at end", "V" s2_, U_VG, .when = 'X', .on = 3 },
     { 'v', "Potential at start", "V" s1_, U_VT, .when = 'X', .on = 12 }, { 'u', "Potential at end", "V" s2_, U_VT, .when = 'X', .on = 12 },
-    { 'a', "Potential, line to line", D_ "V(lines)", U_VG, .when = 'X', .on = 16 }, { 'A', "Potential, line to line", D_ "V(lines)", U_VT, .when = 'X', .on = 32 },
-    { 'y', "Those lines apart", "d", SU_LEN, SF_POS, .when = 'X', .on = 48 }, { 'x', "Moved along the field", "x", SU_LEN, 0, .when = 'X', .on = 48, .ph = "(only across it: 0)" },
+    { 'a', "Potential, line to line", D_ "V(lines)", U_VG, SF_POS, .when = 'X', .on = 16 }, { 'A', "Potential, line to line", D_ "V(lines)", U_VT, SF_POS, .when = 'X', .on = 32 },
+    { 'y', "Those lines apart", "d", SU_LEN, SF_POS, .when = 'X', .on = 48 }, { 'x', "Moved along the field", "x", SU_LEN, 0, .when = 'X', .on = 48, .ph = "(against it: -)" },
     { 'D', "Change of potential", D_ "V", U_VG, .when = 'X', .on = 19 }, { 'd', "Change of potential", D_ "V", U_VT, .when = 'X', .on = 44 },
     { 'm', "Mass moved", "m", U_MS, SF_POS, .when = 'X', .on = 19 }, { 'q', "Charge moved", "q", U_Q, .when = 'X', .on = 44 }, { 'W', "Work done on it", "W", U_J }, C_G, C_Z,
 };
-static char const *const move_e[] = { "X0:V=-(G*M/r)", "X0:U=-(G*M/s)", "X2:v=Q/(4*pi*z*r)", "X2:u=Q/(4*pi*z*s)", "X0:D=U-V", "X1:D=U-V", "X2:d=u-v", "X3:d=u-v", "X4:D=a*x/y", "X5:d=A*x/y", "X0:W=m*D", "X1:W=m*D", "X4:W=m*D", "X2:W=q*d", "X3:W=q*d", "X5:W=q*d",
+static char const *const move_e[] = { "X0:V=-(G*M/r)", "X0:U=-(G*M/s)", "X2:v=Q/(4*pi*z*r)", "X2:u=Q/(4*pi*z*s)", "X0:D=U-V", "X1:D=U-V", "X2:d=u-v", "X3:d=u-v", "X4:D=-(a*x/y)", "X5:d=-(A*x/y)", "X0:W=m*D", "X1:W=m*D", "X4:W=m*D", "X2:W=q*d", "X3:W=q*d", "X5:W=q*d",
     "X0:e^2-b^2=2*G*M*(1/s-1/r)", 0 };
 
 static bool move(void)
@@ -1484,7 +1512,7 @@ static bool move(void)
     if(!sci_solve_eqs()) return false;
     if(!x) { sci_doubt('r', 5e4, 1e28); sci_doubt('s', 5e4, 1e28); }
     if(x == 1 || x == 3) sci_check("Only its two ends count. If the energy is higher between them, use that point as the end");
-    if(x > 3) sci_check("Uniform field: only the distance along it counts");
+    if(x > 3) sci_check(x == 4 ? "!Along the field (down) the potential falls. Moved up: type -" : "!Along the field (+ to -) the potential falls. Moved against it: type -");
     return true;
 }
 
@@ -1626,7 +1654,7 @@ static bool rc_curve(void)
 //--- Magnetic fields (3.7.5) --------------------------------------------------------------------------------
 
 static sci_field_t const bil_f[] = {
-    { 'B', "Flux density", "B", U_B, SF_POS, .hi = 50 }, { 'I', "Current", "I", U_A, SF_POS }, { 'L', "Length in the field", "l", SU_LEN, SF_POS }, { 'A', "Angle wire to field", th_, U_DEG, SF_SOFT | SF_POS, .def = 90, .ph = "(empty: 90" DG ")", .say = "The wire taken at 90" DG " to the field" }, { 'n', "Turns of wire", "N", NULL, SF_SOFT | SF_EXACT | SF_POS, .def = 1, .ph = "(empty: 1)", .say = "One wire taken" },
+    { 'B', "Flux density", "B", U_B, SF_POS, .hi = 50 }, { 'I', "Current", "I", U_A, SF_POS }, { 'L', "Length in the field", "l", SU_LEN, SF_POS }, { 'A', "Angle wire to field", th_, U_DEG, SF_SOFT | SF_POS, .def = 90, .ph = "(empty: 90" DG ")", .say = "The wire taken at 90" DG " to the field" }, { 'n', "Turns of wire", "N", NULL, COUNT | SF_CNT, .def = 1, .ph = "(empty: 1)", .say = "One wire taken" },
     { 'F', "Force", "F", U_F, SF_POS }, { 'M', "Mass it holds up", "m", SU_KG, SF_POS | SF_IN }, C_g,
 };
 static char const *const bil_e[] = { "F=M*g", "F=n*B*I*L*sin(A)", 0 };
@@ -1650,7 +1678,7 @@ static char const *const sel_e[] = { "E=V/d", "v=E/B", 0 };
 static bool selector(void) { return sci_solve_eqs() && !too_fast('v'); }
 
 static sci_field_t const flux_f[] = {
-    { 'B', "Flux density", "B", U_B, SF_POS, .hi = 50 }, { 'a', "Side of coil", "a", SU_LEN, SF_POS | SF_IN }, { 'b', "Other side", "b", SU_LEN, SF_POS | SF_IN }, { 'A', "Area of coil", "A", U_AR, SF_POS }, { 'N', "Number of turns", "N", NULL, SF_SOFT | SF_EXACT | SF_POS, .def = 1, .ph = "(empty: 1)", .say = "One turn taken" },
+    { 'B', "Flux density", "B", U_B, SF_POS, .hi = 50 }, { 'a', "Side of coil", "a", SU_LEN, SF_POS | SF_IN }, { 'b', "Other side", "b", SU_LEN, SF_POS | SF_IN }, { 'A', "Area of coil", "A", U_AR, SF_POS }, { 'N', "Number of turns", "N", NULL, COUNT | SF_CNT, .def = 1, .ph = "(empty: 1)", .say = "One turn taken" },
     { 'C', "Angle normal to field", th_, U_DEG, SF_DEF | SF_EXACT | SF_GE0, .def = 0, .say = "Field at %s" DG " to the normal of the coil" }, { 'f', "Flux", ph_, U_WB, SF_GE0 }, { 'L', "Flux linkage", "N" ph_, U_NWB, SF_GE0 },
 };
 static char const *const flux_e[] = { "A=a*b", "f=B*A*cos(C)", "L=N*f", 0 };
@@ -1662,7 +1690,7 @@ static bool flux(void)
 
 static sci_field_t const far_f[] = {
     { 'X', "The emf is from", NULL, NULL, 0, .opts = "flux that changes|a wire that moves|a rod that falls|a coil going along" },
-    { 'N', "Number of turns", "N", NULL, SF_SOFT | SF_EXACT | SF_POS, .def = 1, .ph = "(empty: 1)", .when = 'X', .on = 9, .say = "One turn taken" }, { 'D', "Diameter of coil", "d", SU_LEN, SF_POS | SF_IN, .when = 'X', .on = 9 }, { 'A', "Area", "A", U_AR, SF_POS, .when = 'X', .on = 9 }, { 'B', "Flux density at start", "B" s1_, U_B, .when = 'X', .on = 1 }, { 'C', "Flux density at end", "B" s2_, U_B, .when = 'X', .on = 1 },
+    { 'N', "Number of turns", "N", NULL, COUNT | SF_CNT, .def = 1, .ph = "(empty: 1)", .when = 'X', .on = 9, .say = "One turn taken" }, { 'D', "Diameter of coil", "d", SU_LEN, SF_POS | SF_IN, .when = 'X', .on = 9 }, { 'A', "Area", "A", U_AR, SF_POS, .when = 'X', .on = 9 }, { 'B', "Flux density at start", "B" s1_, U_B, .when = 'X', .on = 1 }, { 'C', "Flux density at end", "B" s2_, U_B, .when = 'X', .on = 1 },
     { 'f', "Change of flux", D_ ph_, U_WB, SF_POS, .when = 'X', .on = 1 },
     { 'G', "Gradient of B, distance", D_ "B/" D_ "x", U_TM, SF_POS, .when = 'X', .on = 8 },
     { 'b', "Flux density", "B", U_B, SF_POS, .when = 'X', .on = 6, .hi = 50 }, { 'a', "Field to the motion", th_, U_DEG, SF_SOFT | SF_POS, .def = 90, .ph = "(empty: 90" DG ")", .when = 'X', .on = 6, .say = "The field taken at 90" DG " to the motion" }, { 'l', "Length of wire", "l", SU_LEN, SF_POS, .when = 'X', .on = 6 }, { 'v', "Its speed", "v", U_V, SF_POS, .when = 'X', .on = 10 },
@@ -1684,7 +1712,7 @@ static bool induced(void)
 }
 
 static sci_field_t const coil_f[] = {
-    { 'B', "Flux density", "B", U_B, SF_POS, .hi = 50 }, { 'A', "Area of coil", "A", U_AR, SF_POS }, { 'N', "Number of turns", "N", NULL, SF_POS | SF_EXACT }, { 'L', "Most flux linkage", "BAN", U_NWB, SF_POS },
+    { 'B', "Flux density", "B", U_B, SF_POS, .hi = 50 }, { 'A', "Area of coil", "A", U_AR, SF_POS }, { 'N', "Number of turns", "N", NULL, SF_POS | SF_EXACT | SF_WHOLE | SF_CNT }, { 'L', "Most flux linkage", "BAN", U_NWB, SF_POS },
     { 'T', "Time for one turn", "T", U_T, SF_POS }, { 'f', "Frequency", "f", U_F_, SF_POS }, { 'w', "Angular speed", om_, U_OM, SF_POS }, { 'E', "Peak emf", ep_ s0_, U_VT, SF_POS }, { 'R', "rms emf", ep_ "(rms)", U_VT, SF_POS },
     { 't', "Time from most flux", "t", U_T, SF_GE0 }, { 'e', "Emf then", ep_, U_VT }, { 'l', "Flux linkage then", "N" ph_, U_NWB },
 };
@@ -1709,7 +1737,7 @@ static bool ac(void)
 }
 
 static sci_field_t const tran_f[] = {
-    { 'N', "Primary turns", "Np", NULL, SF_POS | SF_EXACT }, { 'n', "Secondary turns", "Ns", NULL, SF_POS | SF_EXACT }, { 'V', "Primary voltage", "Vp", U_VT, SF_POS }, { 'v', "Secondary voltage", "Vs", U_VT, SF_POS },
+    { 'N', "Primary turns", "Np", NULL, SF_POS | SF_EXACT | SF_WHOLE | SF_CNT }, { 'n', "Secondary turns", "Ns", NULL, SF_POS | SF_EXACT | SF_WHOLE | SF_CNT }, { 'V', "Primary voltage", "Vp", U_VT, SF_POS }, { 'v', "Secondary voltage", "Vs", U_VT, SF_POS },
     { 'I', "Primary current", "Ip", U_A, SF_POS }, { 'i', "Secondary current", "Is", U_A, SF_POS }, { 'P', "Power put in", "P(in)", U_W, SF_POS }, { 'p', "Power given out", "P(out)", U_W, SF_POS },
     { 'e', "Efficiency", "efficiency", U_PC, SF_PCT | SF_SOFT | SF_POS, .def = 100, .ph = "(find, or 100)", .say = "No losses taken (100 %%)" },
 };
@@ -1717,10 +1745,30 @@ static char const *const tran_e[] = { "n/N=v/V", "P=V*I", "p=v*i", "e=100*p/P", 
 
 static sci_field_t const line_f[] = {
     { 'O', "Power delivered", "P(out)", U_W, SF_POS }, { 'a', "Efficiency 1", "e" s1_, U_PC, SF_DEF | SF_EXACT | SF_PCT | SF_POS, .def = 100 }, { 'b', "Efficiency 2", "e" s2_, U_PC, SF_DEF | SF_EXACT | SF_PCT | SF_POS, .def = 100 }, { 'c', "Efficiency 3", "e\xe5\xd3", U_PC, SF_DEF | SF_EXACT | SF_PCT | SF_POS, .def = 100 },
-    { 'P', "Power sent", "P", U_W, SF_POS }, { 'V', "Voltage sent at", "V", U_VT, SF_POS, 2 }, { 'I', "Current in the line", "I", U_A, SF_POS }, { 'R', "Resistance of line", "R", U_O, SF_POS },
+    { 'P', "Power sent into line", "P", U_W, SF_POS }, { 'V', "Voltage sent at", "V", U_VT, SF_POS, 2 }, { 'I', "Current in the line", "I", U_A, SF_POS }, { 'R', "Resistance of line", "R", U_O, SF_POS },
     { 'L', "Power lost in line", "P(lost)", U_W, SF_POS }, { 'q', "Percentage lost", "% lost", U_PC, SF_PCT }, { 'd', "Voltage lost in line", "IR", U_VT, SF_POS },
+    { 'k', "Loss", "loss", NULL, SF_HIDE },
 };
-static char const *const line_e[] = { "O=P*(a/100)*(b/100)*(c/100)", "P=V*I", "L=I^2*R", "q=100*L/P", "d=I*R", 0 };
+static char const *const line_e[] = { "P=V*I", "L=I^2*R", "q=100*L/P", "d=I*R", "O=(P-L)*(a/100)*(b/100)*(c/100)", "O=P*(1-q/100)*(a/100)*(b/100)*(c/100)", "?L:O=(P-k)*(a/100)*(b/100)*(c/100)", 0 };
+static bool power_line(void)
+{
+    double e = 1, O = sci_v('O'), V = sci_v('V'), R = sci_v('R');
+    for(char const *p = "abc"; *p; p++) if(sci_has(*p)) e *= sci_v(*p) / 100;
+    if(!isnan(O * V * R * e) && !sci_has('P') && !sci_has('I') && !sci_has('L') && !sci_has('q') && !sci_has('d')) {
+        /* what is sent, less its own loss, is what arrives: P-RP2/V2=O */
+        double d = sci_z(1 - 4 * O / e * R / V / V, 1), P = 2 * O / e / (1 + sqrt(d));
+        if(d < 0) return sci_fail("Check the values:", "This line can't deliver so much at that voltage");
+        sci_conv("OVR");
+        sci_line("P-(" SFRAC("P", "V") ")\4" "2\2R=%s, P=%s W", sci_n(O / e, 0), sci_n(P, 0));
+        sci_ans_in('P', NULL, P);
+        sci_set('P', P);
+    }
+    else if(e != 1 && !sci_has('R') && !sci_has('L') && !sci_has('q') && !sci_has('d') && !(sci_has('P') && sci_has('O'))) {
+        sci_set('k', 0);
+        sci_check("No loss in the line but what the efficiencies say");
+    }
+    return sci_solve_eqs();
+}
 
 //--- Nuclear physics (3.8) ----------------------------------------------------------------------------------
 
@@ -2365,7 +2413,7 @@ static sci_form_t const mechan[] = {
     SCI_FORM("Beam on Two Supports", "beam plank bridge supports pillars reaction tips tip uniform weight moment moments person walks trestles", beam_f, beam_e, .calc = beam, .note = "Distances are from the left end.|About to tip: leave out where the load is."),
     SCI_FORM("Constant Acceleration", "velocity acceleration displacement equations motion free fall due to gravity deceleration decelerates braking average speed runs car suvat constant acceleration velocity displacement time falls dropped thrown stopping distance braking force uniform motion instantaneous uniform acceleration", suvat_f, suvat_e, .calc = suvat, .arg = 0, .note = "Any three of the five. Choose one direction as +.|Falling: a is 9.81, with down as +."),
     SCI_FORM("Projectile Motion", "projectile projectiles launched thrown horizontally range height angle trajectory lands horizontal horizontal velocity", proj_f, proj_e, .calc = projectile, .note = "Time to the top is half the flight only when it lands level.|At a height: fill in Its height; it is there twice.|Horizontal and vertical are separate: only the vertical one has g.|No air resistance."),
-    SCI_FORM("Newton's Second Law", "newton second law force mass acceleration resultant tension lift thrust friction drag rope towing slope weight truck lorry rocket terminal speed", newt_f, newt_e, .note = "The pull is up, or up the slope, except on the level. None: 0.|A tow rope: use the towed car by itself."),
+    SCI_FORM("Newton's Second Law", "newton second law force mass acceleration resultant tension lift thrust friction drag rope towing slope weight truck lorry rocket terminal speed", newt_f, newt_e, .calc = newton, .note = "No pull: 0. Friction and drag act against the motion.|A tow rope: use the towed car by itself."),
     SCI_FORM("Momentum, Collisions", "linear momentum share glider neutron fraction percentage momentum collision collide conservation explosion elastic inelastic recoil trolleys before after conservation momentum", coll_f, coll_e, .calc = collision, .note = "The other way is negative."),
     SCI_FORM("Impulse and Force", "area golf impulse force change momentum time contact ball bounce rebound bounces impact contact time rate change momentum", imp_f, imp_e, .calc = impulse, .note = "Force=change of momentum/time: the area under a force-time graph is the impulse."),
     SCI_FORM("Kinetic Energy", "mev ev nucleus proton alpha electron emitted kinetic energy momentum speed mass vehicle", ke_f, ke_e, .calc = moving),
@@ -2376,7 +2424,7 @@ static sci_form_t const mater[] = {
     SCI_FORM("Density", "volume density mass volume cylinder wire sphere cuboid weight length", dens_f, dens_e),
     SCI_FORM("Pressure", "pressure force area depth liquid column", pres_f, pres_e),
     SCI_FORM("Springs: Hooke's Law", "elastic limit proportionality hooke law spring stiffness constant extension elastic strain energy stored force series parallel spring constant", hook_f, hook_e, .calc = springs, .note = "Up to the limit of proportionality."),
-    SCI_FORM("Young Modulus", "young modulus stress strain tensile extension wire breaking elastic energy cross section sectional area brittle tuning peg stress strain graph", young_f, young_e, .note = "E=stress/strain; the gradient of stress against strain."),
+    SCI_FORM("Young Modulus", "young modulus stress strain tensile extension wire breaking elastic energy cross section sectional area brittle tuning peg stress strain graph", young_f, young_e, .calc = young, .note = "E=stress/strain; the gradient of stress against strain."),
     SCI_FORM("Two Wires, One Bar", "two wires different metal steel aluminium brass bar beam level horizontal young modulus same extension share", bar_f, bar_e, .calc = bar, .note = "The two wires are equally long at first.|A load in kg is its mass."),
 };
 static sci_form_t const elect[] = {
@@ -2427,7 +2475,7 @@ static sci_form_t const magnet[] = {
     SCI_FORM("Rotating Coil", "rotating coil generator alternator emf peak frequency flux linkage dynamo", coil_f, coil_e, .calc = coil, .note = ep_ "=BAN" om_ " sin " om_ "t. The emf is 0 when the linkage is greatest."),
     SCI_FORM("AC: rms, Oscilloscope", "mains phase difference two signals ac alternating rms root mean square peak voltage current oscilloscope time base gain division trace power", ac_f, ac_e, .calc = ac),
     SCI_FORM("Transformer", "turns ratio eddy mains transformer turns primary secondary voltage current efficiency step step up transformer", tran_f, tran_e),
-    SCI_FORM("Power Lines", "transmission power line grid cable loss efficiency transformers current power loss transmission electrical power", line_f, line_e, .note = "One efficiency for each part it goes through."),
+    SCI_FORM("Power Lines", "transmission power line grid cable loss efficiency transformers current power loss transmission electrical power", line_f, line_e, .calc = power_line, .note = "What arrives is what is sent, less the loss in the line, times each efficiency."),
 };
 static sci_form_t const nuclear[] = {
     SCI_FORM("Half-Life and Decay", "carbon dating tritium count particles gradient percent radioactive decay half life constant exponential nuclei remaining activity mass time dating radioactive dating", half_f, half_e, .calc = half_life, .note = "Take the background off a count rate first."),
