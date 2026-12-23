@@ -245,3 +245,7 @@ None: every form is found by its name and by the words tried by hand (water pote
 - After the blind check: 54 of the 57 new cases fail on the build before it (the other 3 are there for their refusals, which are new). Run then: scitest, v1dbtest, v110polishtest, v110audituitest, v200langtest, searchtest, homesearchtest, v110searchtest, eqtest, titletest and v103themetest:
   none worse than main. After them only the empty and half-typed power box in `sci.c` changed, and scitest was run again. Not the full run.
 - All suites, before the blind check: `NO SUITE WORSE THAN MAIN` (165 suites, on `sci-chem` 51685d7d). 31 of them are short of the baseline on this PC with main too: they need files or counters it does not have.
+
+## Third round
+
+With Chemistry's: REPORT-sci-chem.md, "Third round".

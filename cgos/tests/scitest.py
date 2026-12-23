@@ -40,6 +40,7 @@ def one(job):
     tag = '%s%s: %s' % (more['paper'] + ' ' if 'paper' in more else '', form, vals or t)
     out.append((tag, all(alike(got.get(k), v) for k, v in want.items()), '-> %s %s' % (got, err)))
     for w in more.get('work', []): out.append((tag + ' shows ' + w, any(w in l for l in work), '-> %s' % work))
+    if got and not any('Check the' in w for w in more.get('work', [])): out.append((tag + ': nothing to check', not any(l.startswith(('Check the unit', 'Check the value:')) for l in work), '-> %s' % work))
     if 'unit' in more:
         g, _, e, _ = run(subj, form, more['unit'], t)
         out.append((form + ' in other units: ' + more['unit'], all(alike(g.get(k), v, .006) for k, v in want.items()), '-> %s %s' % (g, e)))
@@ -107,7 +108,7 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
         for k in (path(f)[:5], path(f)[:-1], path(f), path(f) + ['DOWN', '2', 'EXE']):
             check('HOME and Database again: where it was (%d keys)' % len(k), sim(k)[0].stdout == sim(k + ['HOME', 'SQRT'])[0].stdout)
         # a digit that names no choice, a point, a digit on a Side: said, or done; never ignored
-        for n, down, k, ok in (('Rate Equation', 3, '5', True), ('Rate Equation', 3, 'DOT', True), ('Rate Equation', 3, '2', False), ('Titration', 3, '3', True), ('Titration', 3, '2', False), ('EMF, Internal R', 0, '2', True), ('Springs: Hooke\'s Law', 0, '3', True), ('Uniform Field', 0, '1', True), ('Rate Equation', 8, '9', True)):
+        for n, down, k, ok in (('Rate Equation', 3, '5', True), ('Rate Equation', 3, 'DOT', True), ('Rate Equation', 3, '2', False), ('Titration', 3, '3', True), ('Titration', 3, '2', False), ('EMF, Internal R', 0, '2', True), ('Springs: Hooke\'s Law', 0, '3', True), ('Uniform Field', 0, '1', True), ('Rate Equation', 9, '9', True)):
             log = plain(sim(path(form(n)) + ['DOWN'] * down + [k])[1])
             check('%s: %s typed on row %d %s' % (n, k, down + 1, 'is refused' if ok else 'picks'), ('not a choice' in log[log.rfind('\nKEY '):]) == ok)
         # after the box of the x10 key: a point or another x10 is refused, any other sign leaves the box; no key is lost
@@ -121,6 +122,12 @@ with ThreadPoolExecutor(int(os.environ.get('SIM_JOBS', '4'))) as ex:
         side = path(form('Hess: Formation Data')) + ['LEFT']
         check('Hess: 2 typed on Side is Product', sim(side + ['2'])[0].stdout == sim(side + ['OK'])[0].stdout)
         check('+ off: Database has its two rows only', a == b and len(a) > 1000)
+        # what a number was taken as, when it could be the wrong kind: above the first answer, with no scroll
+        for n, v, w, q in (('Hardy-Weinberg', 'Dominant=36', 'taken as: dominant', 'Recessive feature'), ('Genetic Cross', 'Second gene=yes', 'neither gene hides', 'Phenotype ratio'), ('Allele Frequencies', 'Number with AA=50; Number with Aa=10; Number with aa=40', 'The counts', 'Allele A'), ('Cardiac Output', 'Time of one beat=800', 'Check the unit', 'Heart rate')):
+            log = plain(sim(sciplay.play(n, values(v), run=False) + ['NEXTTAB'])[1])
+            at = [(int(m.group(2)), m.group(3)) for m in re.finditer(r'TEXT (\d+) (\d+) (.*)', log[log.rfind('\nKEY '):]) if m.group(1) != '900']
+            y = [min([k for k, t in at if x in t] or [999]) for x in (w, q)]
+            check('%s: %r above the answers' % (n, w), y[0] < y[1] < 999, '-> %s %s' % (y, at))
         # the tables, and every form's picture in Light and OLED has nothing past the screen's edge (sim's own clip test is v103themetest's)
         for (s, n), f in forms.items():
             if not f['page']: continue

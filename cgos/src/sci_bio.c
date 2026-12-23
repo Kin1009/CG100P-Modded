@@ -223,13 +223,13 @@ static sci_field_t const sol_f[] = {
 static char const *const sol_e[] = { "m=(c-a)*V", 0 };
 
 /* a rate: any amount, per any time, and per gram or area too */
-#define AMOUNTS "cm" S3 "|mm" S3 "|g|mg|mm|" MU "m|" MU "mol|%|km" S2 "|(units)"
+#define AMOUNTS "cm" S3 "|mm" S3 "|g|mg|mm|" MU "m|" MU "mol|%|km" S2 "|" MU "g|(units)"
 static char const *amount_of(int o)
 {
-    static char const *const n[] = { "cm" S3, "mm" S3, "g", "mg", "mm", MU "m", MU "mol", "%", "km" S2, "" };
+    static char const *const n[] = { "cm" S3, "mm" S3, "g", "mg", "mm", MU "m", MU "mol", "%", "km" S2, MU "g", "" };
     return n[o];
 }
-static char const *const per_size[] = { "", " g" S_1, " kg" S_1, " cm" S_2, " m" S_2 }, *const size_of[] = { "", "g", "kg", "cm" S2, "m" S2 };
+static char const *const per_size[] = { "", " g" S_1, " kg" S_1, " cm" S_2, " m" S_2, " mm" S_2 }, *const size_of[] = { "", "g", "kg", "cm" S2, "m" S2, "mm" S2 };
 static void rate_sync(void)
 {
     char const *a = amount_of(sci_opt('U')), *t = per_time(sci_opt('W'));
@@ -247,9 +247,9 @@ static sci_field_t const rate_f[] = {
     { 't', "Time taken", "t", uT, SF_POS, 1 },
     { 'W', "Rate per", NULL, NULL, 0, .opts = RATE_PER },
     { 'R', "Rate", "rate", uB },
-    { 'X', "Also for each", NULL, NULL, 0, .opts = "nothing else|g|kg|cm" S2 "|m" S2 },
-    { 'm', "Mass or area", "mass or area", uC, SF_POS, .when = 'X', .on = 30 },
-    { 'S', "Rate for each", "rate for each", uR, .when = 'X', .on = 30 },
+    { 'X', "Also for each", NULL, NULL, 0, .opts = "nothing else|g|kg|cm" S2 "|m" S2 "|mm" S2 },
+    { 'm', "Mass or area", "mass or area", uC, SF_POS, .when = 'X', .on = 62 },
+    { 'S', "Rate for each", "rate for each", uR, .when = 'X', .on = 62 },
 };
 static char const *const rate_e[] = { "c=b-a", "R=c/t", "S=R/m", 0 };
 
@@ -281,7 +281,7 @@ static bool q10(void)
 static sci_field_t const mag_f[] = {
     { 'I', "Size of image", "image size", U_MIC, SF_POS },
     { 'A', "Actual size", "actual size", U_MIC, SF_POS, 1 },
-    { 'M', "Magnification", "magnification", NULL, SF_POS },
+    { 'M', "Magnification", "magnification", NULL, SF_POS, .lo = 0.01, .hi = 1e7 },
     { 'u', "Uncertainty, ruler " PM, "uncertainty of image", U_MIC, SF_POS | SF_IN, .ph = "(if asked)" },
     { 'U', "Uncertainty, size " PM, "uncertainty of size", U_MIC, SF_POS, 1 },
 };
@@ -290,7 +290,7 @@ static char const *const mag_e[] = { "M=I/A", "U=u/M", 0 };
 static sci_field_t const bar_f[] = {
     { 'b', "Scale bar, measured", "bar measured", U_MIC, SF_POS },
     { 'L', "Scale bar, its label", "bar's label", U_MIC, SF_POS, 1 },
-    { 'M', "Magnification", "magnification", NULL, SF_POS },
+    { 'M', "Magnification", "magnification", NULL, SF_POS, .lo = 0.01, .hi = 1e7 },
     { 'I', "Size of image", "image size", U_MIC, SF_POS },
     { 'A', "Actual size", "actual size", U_MIC, SF_POS, 1 },
 };
@@ -443,16 +443,16 @@ static sci_field_t const circ_f[] = {
 static char const *const circ_e[] = { "r=d/2", "A=p*r^2", "C=2*p*r", "P=100*A/W", 0 };
 
 static sci_field_t const co_f[] = {
-    { 'T', "Time of one beat", "t", U_SEC, SF_POS | SF_EXACT, .ph = "(from a graph)" },
-    { 'H', "Heart rate", "heart rate", U_PERMIN, SF_POS },
-    { 'V', "Stroke volume", "stroke volume", U_VOLC, SF_POS },
-    { 'C', "Cardiac output", "cardiac output", U_FLOW, SF_POS },
+    { 'T', "Time of one beat", "t", U_SEC, SF_POS | SF_EXACT, .ph = "(from a graph)", .lo = 0.04, .hi = 6 },
+    { 'H', "Heart rate", "heart rate", U_PERMIN, SF_POS, .lo = 10, .hi = 1500 },
+    { 'V', "Stroke volume", "stroke volume", U_VOLC, SF_POS, .lo = 1, .hi = 3000 },
+    { 'C', "Cardiac output", "cardiac output", U_FLOW, SF_POS, .lo = 100, .hi = 1e6 },
 };
 static char const *const co_e[] = { "H=60/T", "C=V*H", 0 };
 /* the fraction of a full ventricle that is pumped out, from 0 to 1; two hearts compared */
 static sci_unit_t const U_EF[] = { { "(0 to 1)", 100, 0 }, { "%", 1, 0 }, { 0 } };
 static sci_field_t const ef_f[] = {
-    { 'B', "Volume when full", "full volume", U_VOLC, SF_POS },
+    { 'B', "Volume when full", "full volume", U_VOLC, SF_POS, .lo = 1, .hi = 5000 },
     { 'E', "Ejection fraction, EF", "EF", U_EF, SF_PCT },
     { 'S', "Stroke volume", "stroke volume", U_VOLC, SF_POS },
     { 'b', "Compared: full", "full volume(2)", U_VOLC, SF_POS, .ph = "(healthy heart)" },
@@ -463,10 +463,10 @@ static sci_field_t const ef_f[] = {
 static char const *const ef_e[] = { "S=B*E/100", "s=b*e/100", "P=100*(S-s)/s", 0 };
 
 static sci_field_t const pv_f[] = {
-    { 'T', "Time of one breath", "t", U_SEC, SF_POS | SF_EXACT, .ph = "(from a graph)" },
-    { 'B', "Breathing rate", "breathing rate", U_PERMIN, SF_POS },
-    { 'V', "Tidal volume", "tidal volume", U_VOLD, SF_POS },
-    { 'P', "Pulmonary ventilation", "ventilation rate", U_FLOWD, SF_POS },
+    { 'T', "Time of one breath", "t", U_SEC, SF_POS | SF_EXACT, .ph = "(from a graph)", .lo = 0.1, .hi = 60 },
+    { 'B', "Breathing rate", "breathing rate", U_PERMIN, SF_POS, .lo = 1, .hi = 600 },
+    { 'V', "Tidal volume", "tidal volume", U_VOLD, SF_POS, .lo = 1e-3, .hi = 30 },
+    { 'P', "Pulmonary ventilation", "ventilation rate", U_FLOWD, SF_POS, .lo = 0.01, .hi = 2000 },
 };
 static char const *const pv_e[] = { "B=60/T", "P=V*B", 0 };
 
@@ -490,9 +490,9 @@ static sci_field_t const tube_f[] = {
     { 't', "Time taken", "t", uT, SF_POS, 1 },
     { 'W', "Rate per", NULL, NULL, 0, .opts = RATE_PER },
     { 'R', "Rate", "rate", uV, SF_POS },
-    { 'X', "Also for each", NULL, NULL, 0, .opts = "nothing else|g|kg|cm" S2 "|m" S2 },
-    { 'm', "Mass or area", "mass or area", uA, SF_POS, .when = 'X', .on = 30 },
-    { 'S', "Rate for each", "rate for each", uW, SF_POS, .when = 'X', .on = 30 },
+    { 'X', "Also for each", NULL, NULL, 0, .opts = "nothing else|g|kg|cm" S2 "|m" S2 "|mm" S2 },
+    { 'm', "Mass or area", "mass or area", uA, SF_POS, .when = 'X', .on = 62 },
+    { 'S', "Rate for each", "rate for each", uW, SF_POS, .when = 'X', .on = 62 },
 };
 static char const *const tube_e[] = { "d=2*r", "V=p*(d/2)^2*l", "R=V/t", "S=R/m", 0 };
 
@@ -777,7 +777,7 @@ static sci_field_t const speed_f[] = {
 };
 static char const *const speed_e[] = { "v=d/t", 0 };
 static sci_field_t const refr_f[] = {
-    { 'T', "Refractory period", "refractory period", U_SEC, SF_POS, 1 },
+    { 'T', "Refractory period", "refractory period", U_SEC, SF_POS, 1, .lo = 1e-4, .hi = 1 },
     { 'f', "Maximum frequency", "frequency", U_IMP, SF_POS },
 };
 static char const *const refr_e[] = { "f=1/T", 0 };
@@ -812,14 +812,14 @@ static char const *const last_e[] = { "t=a/r", 0 };
 //=== Genetics and populations (3.7) ========================================================================
 
 static sci_field_t const hw_f[] = {
-    { 'Q', "Recessive feature, aa", "q" S2, U_GEN, SF_PCT, .say = "%s taken as those who show the recessive feature, aa" },
-    { 'D', "Dominant feature", "dominant", U_GEN, SF_PCT, .say = "%s taken as those who show the dominant feature, AA and Aa" },
+    { 'Q', "Recessive feature, aa", "q" S2, U_GEN, SF_PCT, .say = "!%s taken as: recessive feature, aa" },
+    { 'D', "Dominant feature", "dominant", U_GEN, SF_PCT, .say = "!%s taken as: dominant feature, AA or Aa" },
     { 'H', "Aa, carriers: 2pq", "2pq", U_GEN, SF_PCT },
     { 'P', "AA, homozygous: p" S2, "p" S2, U_GEN, SF_PCT },
     { 'q', "Allele a (recessive), q", "q", U_ALL, SF_GE0 },
     { 'p', "Allele A (dominant), p", "p", U_ALL, SF_GE0 },
     { 'N', "Number in population", "N", NULL, SF_POS | SF_EXACT | SF_CNT, .ph = "(if given)" },
-    { 'r', "Number with aa", "number of aa", NULL, SF_GE0 | SF_EXACT | SF_CNT, .say = "%s taken as those who show the recessive feature, aa" },
+    { 'r', "Number with aa", "number of aa", NULL, SF_GE0 | SF_EXACT | SF_CNT, .say = "!%s taken as: recessive feature, aa" },
     { 'd', "Number dominant", "number dominant", NULL, SF_GE0 | SF_EXACT | SF_CNT },
     { 'h', "Number with Aa", "number of Aa", NULL, SF_GE0 | SF_EXACT | SF_CNT },
     { 'g', "Number with AA", "number of AA", NULL, SF_GE0 | SF_EXACT | SF_CNT },
@@ -857,6 +857,9 @@ static bool alleles(void)
     sci_line("p=" SFRAC("2" S_X "%s+%s", "%s") "=%s", sci_n(g, -7), sci_n(h, -7), sci_n(2 * n, -7), sci_n(p, 0));
     sci_line("q=" SFRAC("2" S_X "%s+%s", "%s") "=%s", sci_n(r, -7), sci_n(h, -7), sci_n(2 * n, -7), sci_n(q, 0));
     sci_line("Expected by Hardy-Weinberg (N=%s):", sci_n(n, -7));
+    double chi = p > 0 && q > 0 ? pow(h - 2 * p * q * n, 2) / (n * pow(2 * p * q, 2)) : 0;    /* (all three terms together) */
+    if(chi > 3.84) sci_check("!The counts don't fit Hardy-Weinberg (chi" S2 " %s, over 3.84)", sci_n(chi, 3));
+    else sci_check("The numbers counted fit those expected (chi" S2 " is under 3.84)");
     sci_line("AA: p" S2 "N=%s, Aa: 2pqN=%s, aa: q" S2 "N=%s", sci_n(p * p * n, 4), sci_n(2 * p * q * n, 4), sci_n(q * q * n, 4));
     sci_ans("Allele A, p", p, "", 3);
     sci_ans("Allele a, q", q, "", 3);
@@ -958,7 +961,7 @@ static bool cross(void)
         int hide = sci_opt('E'), s[4] = { 0 };
         for(int i = 0; i < 4; i++) s[to[hide][i]] += c[i];
         for(int i = 0; i < 4; i++) { c[i] = s[i]; if(hide && same[hide][i]) nm[i] = same[hide][i]; }
-        sci_check(hide ? "Those that look the same are added together" : "Taken: neither gene hides the other");
+        sci_check(hide ? "Those that look the same are added together" : "!Taken: neither gene hides the other");
     }
     else if(two && sci_opt('E')) return sci_fail("One gene hides the other:", "only with dominant alleles");
     for(int i = 0; i < n; i++) whole += c[i];
@@ -1615,11 +1618,20 @@ static sci_field_t const chg_f[] = {
     { 'n', "New value", "new", NULL, SF_GE0 },
     { 'c', "Change", "change", NULL },
     { 'P', "Percentage change", "% change", U_GEN },
+    { 'e', "One more every", "time for one", U_SEC, SF_POS | SF_EXACT | SF_IN, .ph = "(% in a year)" },
+    { 't', "Years it took", "years", NULL, SF_POS | SF_EXACT | SF_IN, .ph = "(if asked)" },
+    { 'y', "Mean % each year", "% each year", U_GEN },
 };
-static char const *const chg_e[] = { "c=n-o", "P=100*c/o", "n=o*(1+P/100)", 0 };
+static char const *const chg_e[] = { "c=n-o", "P=100*c/o", "n=o*(1+P/100)", "y=P/t", 0 };
 static bool change(void)
 {
     if(sci_has('P') && sci_v('P') < -100) return sci_fail("Percentage change", "A fall is 100 % at most");
+    if(sci_has('e')) {
+        double c = 31536000 / sci_v('e');
+        if(sci_has('c') || sci_has('n')) return sci_fail("Too many values", "One more every: leave New value and Change empty");
+        sci_line("In a year: " SFRAC("365" S_X "24" S_X "60" S_X "60", "%s") "=%s more", sci_n(sci_v('e'), 0), sci_n(c, -7));
+        sci_set('c', c);
+    }
     if(!sci_solve_eqs()) return false;
     double p = sci_v('P');
     if(p < 0) sci_line("Negative: a decrease of %s %%", sci_n(-p, 0)); else if(p > 0) sci_line("Positive: an increase");
@@ -1765,7 +1777,7 @@ static sci_form_t const mols[] = {
         .note = "A 1 in 10 (tenfold) dilution is 10, a half (doubling) dilution is 2.|Volume moved on: from each tube to the next."),
     SCI_FORM("Mass in a Solution", "mass solution concentration volume dissolved added antibody increase mg micrograms g dm3", sol_f, sol_e,
         .note = "mass=concentration" S_X "volume.|A change of concentration: type the greater one, then the one before."),
-    SCI_FORM("Rate", "rate reaction initial enzyme uptake growth transpiration photosynthesis respiration per minute hour gram decrease increase mean change day year loss oxygen product week month per", rate_f, rate_e, .sync = rate_sync,
+    SCI_FORM("Rate", "rate kg body mass rate reaction initial enzyme uptake growth transpiration photosynthesis respiration per minute hour gram decrease increase mean change day year loss oxygen product week month per", rate_f, rate_e, .sync = rate_sync,
         .note = "Fill in the start and the end, or only the change.|The time is changed into the unit of the rate.|A tangent: its rise is the change, its run the time.|A minus: the amount falls."),
     SCI_FORM("Rate=1/Time", "rate time taken reciprocal enzyme starch disappear colour end point 1000 decolourise", inv_f, inv_e, .note = "Some questions use 1000/t: type 1000 in Divide into."),
     SCI_FORM("Temperature, Q\xe5\xd1\xe5\xd0", "q10 temperature coefficient rate enzyme increase 10 degrees", q10_f, q10_e, .calc = q10, .note = "How many times faster for a rise of 10 " DEG ".|The two rates are in the same unit."),
@@ -1773,24 +1785,24 @@ static sci_form_t const mols[] = {
     SCI_FORM("Rf Value", "rf chromatography pigment amino acid spot origin solvent front distance moved", sci_rf_f, sci_rf_e, .calc = sci_rf, .note = "Both distances from the origin, to the middle of the spot."),
     SCI_FORM("DNA: % of Bases", "dna base bases percentage adenine thymine cytosine guanine complementary strand pairing nucleotide", bases_f, bases_e,
         .note = "A pairs with T, C with G.|In double-stranded DNA A=T and C=G. In one strand they need not be."),
-    SCI_FORM("DNA to Amino Acids", "dna gene bases base pairs mrna codon codons triplet amino acids polypeptide length kilobases intron introns turn helix nucleotides", gene_f, gene_e, .calc = gene,
+    SCI_FORM("DNA to Amino Acids", "dna number bases gene base pairs mrna codon codons triplet amino acids polypeptide length kilobases intron introns turn helix nucleotides", gene_f, gene_e, .calc = gene,
         .note = "3 bases code for 1 amino acid.|Introns are cut out of the pre-mRNA.|10 base pairs are one turn of the helix, 3.4 nm."),
 };
 static sci_form_t const cells[] = {
-    SCI_FORM("Magnification", "magnification image actual size real microscope length diameter organelle cell photograph drawing ruler uncertainty micrometres", mag_f, mag_e,
+    SCI_FORM("Magnification", "magnification image actual size real microscope length diameter organelle cell photograph drawing ruler uncertainty micrometres electron micrograph", mag_f, mag_e,
         .note = "Measure the image in mm.|Magnification=size of image/actual size.|Uncertainty: that of the ruler, divided by the magnification."),
     SCI_FORM("Scale Bar", "scale bar magnification actual size image microscope photograph electron micrograph", bar_f, bar_e, .note = "Measure the bar and the image with the same ruler."),
     SCI_FORM("Eyepiece Graticule", "eyepiece graticule stage micrometer divisions calibrate microscope epu units", eye_f, eye_e),
     SCI_FORM("Mitotic Index", "mitotic index mitosis cells dividing root tip squash cell cycle time stage prophase metaphase anaphase", mit_f, mit_e, .calc = mitotic,
         .note = "The mitotic index is a decimal: mark schemes reject a percentage.|Time in a stage: the same fraction of the cell cycle."),
-    SCI_FORM("Counting Cells", "haemocytometer cells per cm3 colonies colony agar plate bacteria yeast count dilution factor culture original depth well undiluted", count_f, count_e,
+    SCI_FORM("Counting Cells", "haemocytometer number bacteria cells per cm3 colonies colony agar plate yeast count dilution factor culture original depth well undiluted", count_f, count_e,
         .note = "Dilution factor: 100 for 1 in 100, 10000 for 10\xe5\xcc\xe5\xc4."),
     SCI_FORM("Water Potential", "water potential solute pressure osmosis turgid plasmolysis kpa mpa which way", wp_f, wp_e, .calc = water, .note = PSI "=" PSI "s+" PSI "p.|Pure water is 0; every solution is negative."),
     SCI_FORM("Osmosis: Mass Change", "osmosis percentage change mass potato tissue sucrose solution water potential no change intercept isotonic", osm_f, NULL, .calc = osmosis, .grid = &osm_g,
         .note = "A row for each solution, the lowest concentration first.|No change: a straight line between the two points either side of 0. A graph drawn by hand may read a little differently."),
 };
 static sci_form_t const exch[] = {
-    SCI_FORM("Surface Area: Volume", "surface area to volume ratio cube sphere cylinder cuboid cell organism size sav", sav_f, sav_e, .sync = sav_sync,
+    SCI_FORM("Surface Area: Volume", "surface area to volume ratio cube sphere cylinder cuboid cell organism size sav spherical", sav_f, sav_e, .sync = sav_sync,
         .note = "A diameter or a radius, not both.|Areas are given: fill in two of surface area, volume and ratio.|The ratio depends on the unit of the lengths: compare in the same unit.|" PI_ ": type 3.14 if the question says so."),
     SCI_FORM("Circle: Area", "circle area cross-sectional circular diameter radius circumference field of view clear zone inhibition colony artery vessel channel depth well", circ_f, circ_e,
         .note = PI_ ": type 3.14 if the question says so.|An inside width: type the subtraction, eg 4.0-2.2."),
@@ -1806,7 +1818,7 @@ static sci_form_t const vari[] = {
         .note = "One row for each species: how many there were.|Use the formula that the question gives. AQA's own is the first."),
     SCI_FORM("Meiosis: Combinations", "meiosis chromosome chromosomes combinations independent segregation gametes homologous pairs diploid haploid fertilisation", chrom_f, chrom_e, .calc = chromosomes,
         .note = "Without crossing over: 2\xe5\xde different gametes, n the number of pairs.|After random fertilisation: (2\xe5\xde)" S2 "."),
-    SCI_FORM("Mean and SD", "mean standard deviation sd average median mode range sample variation spread error frequency", mean_f, NULL, .calc = mean_sd, .grid = &mean_g,
+    SCI_FORM("Mean and SD", "mean standard deviation sd average median mode range sample variation spread error frequency normal distribution", mean_f, NULL, .calc = mean_sd, .grid = &mean_g,
         .note = "Type each value, then EXE.|A value that comes more than once: type it again, or choose Frequencies.|SD is that of a sample (n-1)."),
     SCI_FORM("Do SD Bars Overlap?", "standard deviation error bars overlap significant difference means two sd", over_f, NULL, .calc = overlap,
         .note = "Look at what the table or the graph says: " PM "1 SD or " PM "2 SD.|1 SD is given: " PM "2 SD has over 95 % of the data."),
@@ -1815,35 +1827,35 @@ static sci_form_t const enrg[] = {
     SCI_FORM("Production: NPP=GPP-R", "net gross primary production productivity npp gpp respiration respiratory losses plant biomass", npp_f, npp_e, .calc = production, .sync = prod_sync),
     SCI_FORM("Consumers: N=I-(F+R)", "net production consumer consumers ingested food faeces urine respiration secondary productivity energy animal", cons_f, cons_e, .calc = production, .sync = prod_sync),
     SCI_FORM("Transfer Efficiency", "efficiency energy transfer trophic level percentage biomass food chain transferred lost", eff_f, eff_e, .note = "Any unit, the same for all: kJ stands for kJ m" S_2 " year" S_1 " too."),
-    SCI_FORM("% of a % of a %", "percentage of percentage energy sunlight transferred faeces tissue chain population deaths times fewer flow rest left over remaining outside cases malaria surviving", chain_f, NULL, .calc = chain,
+    SCI_FORM("% of a % of a %", "percentage of percentage energy sunlight transferred faeces tissue chain population deaths times fewer flow rest left over remaining outside cases malaria surviving light", chain_f, NULL, .calc = chain,
         .note = "Follow the arrows of the diagram: each % in turn.|Times fewer: divide by it. A month's share of a year: divide by 12."),
     SCI_FORM("Respiratory Quotient", "respiratory quotient rq carbon dioxide oxygen respiration substrate", rq_f, rq_e, .calc = rq),
-    SCI_FORM("Calorimeter: Energy", "calorimeter calorimetry energy heat released biomass burned combusted water temperature kj per g joules", cal_f, cal_e),
+    SCI_FORM("Calorimeter: Energy", "calorimeter calorimetry energy heat released biomass burned combusted water temperature kj per g joules chemical dry mass", cal_f, cal_e),
     SCI_FORM("Total=RatexAreaxTime", "total uptake carbon dioxide forest area hours rate time photosynthesis per m2 second", total_f, total_e, .sync = total_sync, .note = "Minutes and hours are changed into the time of the rate."),
     SCI_FORM("Light, Inverse Square", "light intensity distance lamp inverse square law photosynthesis", light_f, light_e, .note = "Light intensity is proportional to 1/distance" S2 "."),
 };
 static sci_form_t const resp[] = {
-    SCI_FORM("Speed (Impulse)", "speed distance time nerve impulse transmission conduction velocity reaction move", speed_f, speed_e),
+    SCI_FORM("Speed (Impulse)", "speed distance time nerve impulse transmission conduction velocity reaction move conductance saltatory", speed_f, speed_e),
     SCI_FORM("Refractory Period", "refractory period maximum frequency impulses action potential per second", refr_f, refr_e),
     SCI_FORM("Dose for Body Mass", "dose drug injected body mass mg kg per kilogram rat patient tablet volume inject injected antibody mouse solution concentration", dose_f, dose_e, .sync = dose_sync, .note = "Accuracy has Standard form, if the question asks for it."),
-    SCI_FORM("How Long ATP Lasts", "atp last lasts how long time used up exercise resynthesised resynthesized concentration rate muscle mmol", last_f, last_e,
+    SCI_FORM("How Long ATP Lasts", "atp last lasts how long time used up exercise resynthesised resynthesized concentration rate muscle mmol phosphocreatine", last_f, last_e,
         .note = "time=amount/rate. Per g and per kg are changed into the same unit."),
 };
 static sci_form_t const gene_l[] = {
-    SCI_FORM("Hardy-Weinberg", "hardy weinberg allele frequency heterozygous homozygous recessive dominant carriers population percentage genotype p2 2pq q2 proportion", hw_f, hw_e, .calc = hardy,
+    SCI_FORM("Hardy-Weinberg", "hardy weinberg recessive phenotype allele frequency heterozygous homozygous dominant carriers population percentage genotype p2 2pq q2 proportion", hw_f, hw_e, .calc = hardy,
         .note = "p" S2 "+2pq+q" S2 "=1 and p+q=1.|Start from the recessive phenotype: it is q" S2 ".|Only the dominant phenotype is given: q" S2 " is the rest.|Codominant: A and a are the two alleles."),
     SCI_FORM("Allele Frequencies", "allele frequency count genotypes numbers aa gene pool expected codominant observed", allele_f, NULL, .calc = alleles, .note = "When all three genotypes were counted."),
     SCI_FORM("Three Alleles, ABO", "three alleles blood group abo frequency population multiple hardy weinberg", abo_f, abo_e),
-    SCI_FORM("Genetic Cross", "genetic cross monohybrid dihybrid punnett ratio phenotype genotype offspring probability codominant heterozygous test diagram lethal survive die embryo expected", cross_f, NULL, .calc = cross,
+    SCI_FORM("Genetic Cross", "genetic cross monohybrid dihybrid punnett ratio phenotype genotype offspring probability codominant heterozygous test diagram lethal survive die embryo expected epistasis square epistatic", cross_f, NULL, .calc = cross,
         .note = "A and B stand for any dominant alleles, a and b for the recessive ones.|Only genes that are not linked. Linked genes are not worked out here.|One gene hides other (epistasis): read which genotype it is that hides the first gene's colour.|A genotype that dies before birth: Offspring that live."),
     SCI_FORM("Sex-Linked Cross", "sex linked linkage x chromosome cross haemophilia colour blind carrier mother father son daughter codominant epistasis diagram genotype phenotype cat tortoiseshell offspring", sex_f, NULL, .calc = sexlink,
         .note = "X(A) is an X chromosome with the dominant allele, X(a) with the recessive.|Of all children: sons and daughters together.|Two colours: codominant, A one and a the other. A second gene that stops the colour: F."),
     SCI_FORM("Blood Group Cross", "blood group abo rhesus cross probability child son daughter ia ib io codominant", blood_f, NULL, .calc = blood),
     SCI_FORM("Probability: Multiply", "probability chance independent and son daughter genetic multiply both events", prob_f, NULL, .calc = probability),
     SCI_FORM("Mark and Recapture", "mark release recapture population size estimate marked sample second caught lincoln", mrr_f, mrr_e, .calc = recapture),
-    SCI_FORM("Quadrats, Density", "quadrat quadrats density population estimate area field view stomata stomatal per mm2 m2 mean number random sampling transect", dens_f, dens_e, .sync = dens_sync,
+    SCI_FORM("Quadrats, Density", "quadrat quadrats density population estimate area field view stomata stomatal per mm2 m2 mean number random sampling transect percentage cover", dens_f, dens_e, .sync = dens_sync,
         .note = "Total counted in all the quadrats, or the mean in each.|Choose the unit of the density first: areas are changed into it."),
-    SCI_FORM("Population Growth", "population growth bacteria divide division doubling generation time cells culture number exponential binary fission amplified cycles least copies", grow_f, grow_e, .calc = doubling,
+    SCI_FORM("Population Growth", "population growth cell divides how many times bacteria divide division doubling generation time cells culture number exponential binary fission amplified cycles least copies", grow_f, grow_e, .calc = doubling,
         .note = "Each division doubles the number: N=N(start)" S_X "2\xe5\xde.|Standard form: Accuracy has it."),
     SCI_FORM("Generations, x Number", "generation generations each offspring produces female females multiply multiplied factor population flies fifth immigration", gen_f, gen_e, .calc = generations,
         .note = "The first generation is the number at the start.|Half the offspring are female: 1/2 in Fraction that breed."),
@@ -1853,11 +1865,11 @@ static sci_form_t const gene_l[] = {
 static sci_form_t const gtech[] = {
     SCI_FORM("PCR: Copies of DNA", "pcr polymerase chain reaction amplified amplify amplification cycles cycle copies dna molecules base pairs str doubling", pcr_f, pcr_e, .calc = doubling,
         .note = "Each cycle doubles the DNA: copies=start" S_X "2\xe5\xde.|Choose Standard form in Accuracy if the question asks for it."),
-    SCI_FORM("Restriction Fragments", "restriction endonuclease enzyme fragments cut cuts sites recognition plasmid circular linear dna gel", cut_f, cut_e,
+    SCI_FORM("Restriction Fragments", "restriction endonuclease enzyme fragments cut cuts sites recognition plasmid circular linear dna gel vntr probe electrophoresis", cut_f, cut_e,
         .note = "A circle that is cut once is one piece; a line that is cut once is two."),
 };
 static sci_form_t const stats[] = {
-    SCI_FORM("Which Test?", "statistical test choose which name suitable null hypothesis chi squared student t correlation coefficient degrees freedom", which_f, NULL, .calc = which),
+    SCI_FORM("Which Test?", "which test statistical choose name suitable null hypothesis chi squared student t correlation coefficient degrees freedom", which_f, NULL, .calc = which),
     SCI_FORM("Chi" S2 ": Ratio", "chi squared chi2 observed expected ratio phenotype 3:1 9:3:3:1 goodness fit significant offspring critical value", chir_f, NULL, .calc = chi_ratio, .grid = &chir_g,
         .note = "A row for each category.|Observed: the numbers counted, never percentages.|Hardy-Weinberg: work out the expected numbers, then choose expected numbers."),
     SCI_FORM("Chi" S2 ": Table", "chi squared chi2 association contingency table two categories frequencies significant critical value", level_f, NULL, .calc = chi_table, .grid = &chit_g,
@@ -1876,8 +1888,8 @@ static sci_form_t const stats[] = {
 };
 static sci_form_t const maths[] = {
     SCI_FORM("Percentage", "percentage percent part whole proportion of total frequency cover", pc_f, pc_e),
-    SCI_FORM("Percentage Change", "percentage change increase decrease difference original new mass volume growth before after greater surviving", chg_f, chg_e, .calc = change,
-        .note = "The change divided by the original value.|A decrease is a minus: 25 % less is -25."),
+    SCI_FORM("Percentage Change", "percentage change difference increase each year per mean decrease original new mass volume growth before after greater surviving", chg_f, chg_e, .calc = change,
+        .note = "The change divided by the original value.|A decrease is a minus: 25 % less is -25.|One new case every 30 s: One more every, for a year of 365 days (31536000 s).|Mean % each year: the whole change shared between the years."),
     SCI_FORM("Compare % of Totals", "compare percentage totals difference number increase between groups herd population proportion surviving", cmp_f, NULL, .calc = compare),
     SCI_FORM("How Many Times", "how many times greater faster bigger larger ratio compare to 1 proportion scale expression", times_f, times_e, .calc = times,
         .note = "Each row takes a whole expression: 63" S_X "23^(-0.27).|Percentages of amounts that are not the same (a control of 9:1): fill in the amounts, 9 and 1."),
@@ -1888,8 +1900,8 @@ static sci_form_t const maths[] = {
     SCI_FORM("Share in a Ratio", "ratio share parts volume mixture solvent ethanol water acid", share_f, NULL, .calc = share),
     SCI_FORM("Gradient, y=mx+c", "gradient straight line linear equation intercept calibration curve slope tangent rate read off graph relationship", line_f, line_e, .calc = line_calc,
         .note = "Two points give the gradient and the intercept; then an x gives its y, or a y its x.|Is it linear? Work out the gradient of each part and compare."),
-    SCI_FORM("Convert a Unit", "convert unit units length area volume mass micrometre nanometre hectare milligram", conv_f, conv_e, .note = "Choose the unit you want on the second row with LEFT and RIGHT."),
-    SCI_FORM("% Uncertainty", "percentage uncertainty error measurement ruler balance reading apparatus", sci_unc_f, sci_unc_e, .note = UNC_NOTE),
+    SCI_FORM("Convert a Unit", "convert unit units length area volume mass micrometre nanometre hectare milligram conversion standard form", conv_f, conv_e, .note = "Choose the unit you want on the second row with LEFT and RIGHT."),
+    SCI_FORM("% Uncertainty", "percentage uncertainty error measurement ruler balance reading apparatus", sci_unc_f, sci_unc_e, .calc = sci_uncertain, .note = UNC_NOTE),
 };
 static sci_group_t const groups[] = {
     SCI_GROUP("Biological Molecules", mols), SCI_GROUP("Cells", cells), SCI_GROUP("Exchange, Transport", exch), SCI_GROUP("Variation, Diversity", vari),
