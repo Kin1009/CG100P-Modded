@@ -146,11 +146,11 @@ F('sector: r is a division, what is left', 'Arc and Sector', 'arc', ['-', '2.3',
 F('sector: ... r=5, arc 8', 'Arc and Sector', 'arc', ['5', '-', '8'], ['8/5 = 1.6', '0.7707963'])
 #--- differential equations, implicit ---------------------------------------------------------------
 D = 'Differential Equation', 'differential eq'
-F('DE: V in the form 100/(e^(-kt)+4)', *D, ['c5', 'frac{1}{10}v(25-v)', '0', '20', '-', '-', '-', '24'], ['+4)', '0.7167', '43.00'])
-F('DE: delay and limit', *D, ['c5', 'frac{3v}{(2t-1)(t+1)}', '2', '3'], ['V=(3(2t-1))/(t+1)', '30 minutes', 'upper limit'])
-F('DE: k from a rate', *D, ['c9', 'frac{k}{sqrt{r}}', '10', '16', '0.9', '-', '-', '-', '20'], ['=5.4t+10', '24.0577'])
-F('DE: k from a second point', *D, ['c3', 'frac{k}{sqrt{h}}', '0', '1.44', '-', '8', '3.24', '5'], ['0.513t+1.728', '18.4256'])
-F('DE: cooling', *D, ['c1', 'k(20-y)', '0', '80', '-', '5', '60', '30'], ['22.095'])
+F('DE: V in the form 100/(e^(-kt)+4)', *D, ['c5', '-', 'frac{1}{10}v(25-v)', '0', '20', '-', '-', '-', '24'], ['+4)', '0.7167', '43.00'])
+F('DE: delay and limit', *D, ['c5', '-', 'frac{3v}{(2t-1)(t+1)}', '2', '3'], ['V=(3(2t-1))/(t+1)', '30 minutes', 'upper limit'])
+F('DE: k from a rate', *D, ['c9', '-', 'frac{k}{sqrt{r}}', '10', '16', '0.9', '-', '-', '-', '20'], ['=5.4t+10', '24.0577'])
+F('DE: k from a second point', *D, ['c3', '-', 'frac{k}{sqrt{h}}', '0', '1.44', '-', '8', '3.24', '5'], ['0.513t+1.728', '18.4256'])
+F('DE: cooling', *D, ['c1', '-', 'k(20-y)', '0', '80', '-', '5', '60', '30'], ['22.095'])
 F('implicit: the normal does not meet it again', 'Implicit Curve', 'implicit curve', ['(x+y)^{3}=3x^2-3y-2', '1', '0', '-', 'c1'], ['y=-2(x-1)', '+60) = 0', 'no real roots', 'does not meet the curve'])
 F('implicit: ... an ellipse it does meet', 'Implicit Curve', 'implicit curve', ['x^2+xy+y^2=7', '2', '1', '-', 'c1'], ['61)'], ['does not meet'])
 

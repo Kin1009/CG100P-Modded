@@ -168,6 +168,7 @@ cx cas_one_fraction(cx r);              /* a sum of fractions over one factorise
 /* Part 5 (cas_ineq.c): an inequality as a list of pieces ({x<-2, x>3},
    {-2<x<3}); *all = every real number. 0 if it cannot be solved. */
 cx cas_solve_ineq(cx rel, int sym, bool *all);
+cx cas_solve_scaled(cx rel, int sym, bool *all);      /* one more letter, a positive constant; 0: not of that kind */
 
 /* Part 6 (cas_sim.c): 2 or 3 simultaneous equations; {x=..,y=..} or a list
    of those. *status 1 = infinitely many, 2 = none (empty list). 0 = cannot. */
@@ -313,6 +314,7 @@ cx cas_dsolvesys(cx p, cx q, cx r, cx s, cx x0, cx y0); /* x' = px + qy, y' = rx
    *indefinite: the result wants + C. cas_k2_usage: the argument list of each */
 cx cas_k2(int which, cx const *e, int n, bool *indefinite);
 extern char const *const cas_k2_usage[9];
+extern char const *cas_k2_why;       /* what was wrong, in words, or 0: the argument list */
 cx cas_de_take(cx a, int *dep, int *ind);               /* dsolve(Ans) after a formed equation: f(x, Y), or 0 */
 cx cas_de_back(cx r, int dep, int ind);                 /* its solution in the equation's own letters */
 
