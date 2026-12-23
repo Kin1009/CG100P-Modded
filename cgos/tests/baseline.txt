@@ -188,4 +188,4 @@ edxfix2test 165 165
 solveidtest 88 88
 seriestest 372 372
 edxfix5test 175 175
-purehunttest 190 190
+purehunttest 342 342

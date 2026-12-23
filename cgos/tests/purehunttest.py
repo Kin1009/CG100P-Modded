@@ -3,7 +3,7 @@
 discriminant's positive and equal roots, a trig range in the other unit, false lines, fields typed and not used.
 tests/purehunttest.py [-v] [-k WORD] [--show]
 Keys from HOME; the answers were worked by hand, never the program's own.  Prints 'passed N of M'."""
-import os, re, subprocess, sys
+import math, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -92,8 +92,12 @@ def cmd(w, *args): return ['HOME', 'CATALOG'] + word(w) + ['EXE'] + sum((tok(v) 
 R, DISC, TRIG, TAN, CIR, SEQ = 'r sin', 'discriminant', 'trig eq', 'tangent and', 'circle c', 'sequence p'
 Qs = [  # (question, board 0 AQA, 1 Edexcel, 2 both; keys, answers, lines of the Working, what must not be there[, Radian])
     ('3sin 2x+4cos 2x', 2, form(R, '3sin(2x)+4cos(2x)', 0, *[None] * 7), ['5sin(2x+53.13', 'Max=5 at x=18.43', 'Min=-5 at x=108.43'], ['2x=36.86989765°, so x=18.43494882°'], ['at x=36.8', 'at x=216.8', 'where x=2x']),
+    ('plain x', 2, form(R, '3sin(x)-4cos(x)', 0, *[None] * 7), ['Max=5 at x=143.1301024', 'Min=-5 at x=323.1301024'], ['sin(x+α) is greatest (1) when\nx=143.1301024°; least (-1) when x=323.1301024°'], []),
+    ('plain x, the minus in front', 2, form(R, '-3sin(x)-4cos(x)', 0, *[None] * 7), ['Max=5 at x=216.8698976', 'Min=-5 at x=36.86989765'], ['sin(x+α) is least (-1) when'], []),
+    ('plain t', 2, form(R, '3cos(T)+4sin(T)', 3, *[None] * 7), ['Max=5 at t=53.13010235'], ['cos(t-α) is greatest (1) when'], []),
     ('3sin 2x+4cos 2x, radians', 2, form(R, '3sin(2x)+4cos(2x)', 0, *[None] * 7), ['Max=5 at x=0.3217505544', 'Min=-5 at x=1.892546881'], [], ['at x=0.6435'], 1),
     ('x/2', 2, form(R, '3sin(frac{x}{2})+4cos(frac{x}{2})', 0, *[None] * 7), ['Max=5 at x=73.739', 'Min=-5 at x=433.739'], [], ['x=36.8']),
+    ('(a) in x, the model in 0.5t', 2, form(R, '2cos(x)-sin(x)', 2, '5+2cos(0.5T)-sin(0.5T)', *[None] * 6), ['cos(x+', 'where x= | (t)÷(2)', 'at t='], [], ['at x=']),
     ('2x+30', 2, form(R, '3sin(2x+30)+4cos(2x+30)', 0, *[None] * 7), ['Max=5 at x=3.4349', 'Min=-5 at x=93.4349'], [], []),
     ('a cos form in T', 2, form(R, '3sin(2T)-4cos(2T)', 3, *[None] * 7), ['Max=5 at t=71.56', 'Min=-5 at t=161.56'], [], ['at x=']),
     ('the square: least at two places', 2, form(R, '-2sin(4x)-8cos(4x)', 0, '(-2sin(4x)-8cos(4x))²', *[None] * 6), ['Max=68', 'Min=0 at x=26.00906087'], [], ['x=71.0090']),
@@ -152,4 +156,61 @@ for q in qs:
     for t in ans: check('%s: %s' % (n, t), norm(t) in a, a)
     for t in lines: check('%s: Working %s' % (n, t), norm(t) in w, w)
     for t in never: check('%s: no %s' % (n, t), norm(t) not in a and norm(t) not in w, 'found')
+#--- R Form's Working, every line and nothing else: plain x, 2x, x/2, a phase; the four forms; all signs; both boards
+def g10(v):
+    s = '%.10g' % v
+    return '0' if s in ('-0', '0') else s
+def rform_lines(a, b, k, ang, board):
+    typed, u, wk, wp = ang
+    fn = 'sin' if k < 2 else 'cos'
+    sg = '+-+-'[k]
+    fx = lambda i, x=None: ('sin' if i < 2 else 'cos') + '(' + (x or u) + '+-+-'[i] + 'α)'
+    in2 = '(%s)' % u if '+' in u else u                     # sin (2x+30)
+    PQ = [(a, b), (a, -b), (b, -a), (b, a)]
+    P, Q = PQ[k]
+    neg = P < 0
+    signed = (P < 0) != (Q < 0)
+    Pa, Qa = (-P, -Q) if neg else (P, Q)
+    al = math.degrees(math.atan2(Qa, Pa))
+    n = lambda v: '(%d)' % v if v < 0 else '%d' % v
+    L = ['(a) R form: compare coefficients']
+    if neg: L.append(('No R>0 fits: write it as -(R form)', -a, -b))
+    L.append('R %s=R cosα %s %s%sR sinα %s %s' % (fx(k), fn, in2, '+--+'[k], 'cos' if k < 2 else 'sin', in2))
+    L += ['R cosα=%d' % Pa, 'R sinα=%d' % Qa, 'R=√(%s²+%s²)' % (n(Pa), n(Qa)), 'R=5', 'tanα=%s(%d)÷(%d)' % ('-' if signed else '', abs(Qa), abs(Pa)), 'α=' + g10(al)]
+    if signed:
+        j = k ^ 1
+        L.append('a%s0, b%s0: %sR %s fits' % ('<>'[a > 0], '<>'[b > 0], '' if min(PQ[j]) > 0 else '-', fx(j)))
+    L.append('(b) Greatest and least values')
+    top = math.degrees(math.atan2(a, b)) % 360               # a sin u + b cos u = 5 cos(u - top)
+    low = (top + 180) % 360
+    w1, w2 = ('least (-1)', 'greatest (1)') if neg else ('greatest (1)', 'least (-1)')
+    L.append('%s is %s when' % (fx(k), w1))
+    x = [((v - wp) / wk) % (360 / wk) for v in (top, low)]
+    if wk == 1: L.append('x=%s°; %s when x=%s°' % (g10(top), w2, g10(low)))
+    else:
+        L += ['%s=%s°, so x=%s°' % (u, g10(top), g10(x[0])), '%s when %s=%s°, so x=%s°' % (w2, in2, g10(low), g10(x[1]))]
+        if not board: L.append('and again every %s°' % g10(360 / wk))
+    L.append('Expression: from -5 to 5')
+    if wk != 1 and board:
+        q = lambda v: '%.4f' % v
+        L += ['When it is greatest and least', 'Greatest: %s = %s°, x = %s' % (u, '%.7g' % top, g10(x[0])), 'Least: %s = %s°, x = %s' % (u, '%.7g' % low, g10(x[1])),
+              'and again every 360°÷%s = %s' % ('(1)÷(2)' if wk == 0.5 else '%g' % wk, g10(360 / wk))]
+    return L
+ANG = [('x', 'x', 1, 0), ('2x', '2x', 2, 0), ('frac{x}{2}', '(x)÷(2)', 0.5, 0), ('2x+30', '2x+30', 2, 30)]
+def go_r(q):
+    a, b, k, ang, board = q
+    return every(form(R, '%dsin(%s)%+dcos(%s)' % (a, ang[0], b, ang[0]), k, *[None] * 7), board)[1].split('\n')
+rq = [(a, b, k, g, bd) for g in ANG for k in range(4) for a in (3, -3) for b in (4, -4) for bd in (0, 1)] if ONLY in 'every line of R Form' else []
+with ThreadPoolExecutor(4) as ex: rw = list(ex.map(go_r, rq))
+for q, w in zip(rq, rw):
+    want = rform_lines(*q)
+    bad = '' if len(w) == len(want) else '%d lines, not %d' % (len(w), len(want))
+    for h, l in zip(want, w):
+        if isinstance(h, tuple):                             # -(3sin(x)-4cos(x)), its terms in either order
+            t, a, b = h; x = q[3][1]
+            s = '%+dsin(%s)' % (a, x), '%+dcos(%s)' % (b, x)
+            ok = l in [t + ' ' + (m + n).lstrip('+') for m, n in (s, s[::-1])]
+        else: ok = l == h
+        if not ok and not bad: bad = '%r, not %r' % (l, h)
+    check('every line of R Form %s' % (q,), not bad, bad)
 print('passed %d of %d' % (passed, total))

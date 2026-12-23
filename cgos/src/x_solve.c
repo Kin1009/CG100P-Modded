@@ -3287,6 +3287,7 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
     next_part();
     if(!cas_ready()) return false;
     bool ok = true;
+    if(rf_w && !rf_e) S->value("where x=", parse(rf_w, 2, &ok));       /* (a) in x as it was typed, the model in 0.5t */
     cx E = parse(a[0], 0, &ok), F = a[2][0] ? parse(a[2], 2, &ok) : E;
     if(!ok) return false;
     bool deg = ev_angle == ANGLE_DEG;
@@ -3367,7 +3368,7 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
         take();
         if(!board()->edx) sy("and again every %J%s", per, u);
     }
-    else sy("%.4s%s%s is %s when", fn[k], vn, fn[k] + 5, w1);
+    else { snprintf(t, sizeof t, "%.4s%s%s is %s when", fn[k], vn, fn[k] + 5, w1); line(t, false); }      /* (sy has no %.4s) */
     fmt_acc(xf[0], x1, sizeof x1); fmt_acc(xf[1], x2, sizeof x2);
     if(wk == 1 && wp == 0) sy("%s=%s%s; %s when %s=%s%s", vn, x1, u, w2, vn, x2, u);
     snprintf(t, sizeof t, "Expression: from %s" "\x87" "%s to %s", "", r1, r1); line(t, false);
