@@ -1472,7 +1472,7 @@ static form_t const sforms[XS_N] = {
     { "End speed=", F_NUM, D_NONE, 1, NULL, "(empty: found)" }, { "a=", F_NUM, D_NONE, 1, NULL, "(0: constant speed)" }
 #define YGIVEN { "Typed is:", F_CHOICE, D_NONE, 0, "Typed is: the curve's y, or its\ndy/dx when only that is given", "y|dy/dx" }
 static form_t const eforms[] = {
-    [XS_VECT] = { "Vectors: Points A, B, C", "Vectors A, B, C, D", 16, (field_t const[]){
+    [XS_VECT] = { "Vectors: Points A, B, C, D", "Vectors A, B, C, D", 16, (field_t const[]){
         PT("A (empty: O)", "A", "A, B, C, D: position vectors (a\nletter if not given)", "(empty: 0)"),
         PT("B", "B", "Two side vectors AB, AC: leave\nA empty, type them as B and C", "(empty: 0)"),
         PT("C (empty: none)", "C", "Straight line, triangle, areas", "(empty: 0)"),
@@ -1586,7 +1586,7 @@ static form_t const eforms[] = {
         { "Then find at=", F_EXPR, D_NONE, 1, "Then find at: x (or T) to use the\nmodel for", "(empty: no)" },
         { "Real value=", F_NUM, D_NONE, 1, "Real value: to judge the model", "(empty: none)" },
         ACCROW } },
-    [XS_CROSS] = { "Range of k: Crossings", "Range of k", 5, (field_t const[]){
+    [XS_CROSS] = { "Range of k: Meets, Roots", "Range of k", 5, (field_t const[]){
         { "Equation 1:", F_EXPR, D_NONE, 0, "Equations: of the two curves (or\none equation to have roots),\nthe unknown letter as K", NULL },
         { "Equation 2:", F_EXPR, D_NONE, 1, NULL, "(empty: roots of 1)" },
         { "They meet:", F_CHOICE, D_NONE, 0, "They meet: two points or roots,\none (a tangent), none ...", "Twice|Once|Never|At least once" },
@@ -1599,7 +1599,7 @@ static form_t const eforms[] = {
         { "3rd term=", F_EXPR, D_NONE, 0, NULL, NULL },
         { "Letter's value=", F_NUM, D_NONE, 1, "Letter's value: when the question\ngives or picks one", "(empty: every one)" },
         { "Add n terms: n=", F_EXPR, D_NONE, 1, "n: for the sum of n terms", "(empty: no sum)" } } },
-    [XS_RECUR] = { "Recurrence: Find k", "Recurrence", 5, (field_t const[]){
+    [XS_RECUR] = { "Sequence u(n+1): Find k", "Recurrence", 5, (field_t const[]){
         { "u" S1 "=", F_EXPR, D_NONE, 0, "u1: the first term", NULL },
         { "Next term=", F_EXPR, D_NONE, 0, "Next term: from the term U before\nit (U is ALPHA 1), e.g. KU-5", NULL },
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the term, or the sum from\nu1, that the question tells", "u" S2 "|u" S3 "|u\xe5\xd4|Sum of 2 terms|Sum of 3 terms|Sum of 4 terms" },
@@ -4250,8 +4250,15 @@ static bool run_cmd(char const *cmd)
         cx h = work_find("h=");
         add_fit("Estimate=", v);
         if((c_type(v) == C_NUM || c_type(v) == C_FLT) && c_float(v) < 0) {
-            add_text("Below the x-axis: Area=|Estimate|", true);
-            add_fit("Area=", c_flt(-c_float(v)));
+            /* (all of it below, or the curve crosses the axis and |estimate| is no area) */
+            cx o = work_find("Ordinates:");
+            bool up = false;
+            for(int i = 0; o && i < c_n(o); i++) if(cas_eval(c_arg(o, i), NULL) > 1e-9) up = true;
+            if(up) add_text("The curve crosses the x-axis: this is not the area", true);
+            else {
+                add_text("Below the x-axis: Area=|Estimate|", true);
+                add_fit("Area=", c_flt(-c_float(v)));
+            }
         }
         res_head = nrows;
         if(trap_strips > 0) {
@@ -4426,7 +4433,7 @@ static bool run_cmd(char const *cmd)
     }
     for(int i = 0; i < cas_work_n() && (which == X_TRAP || which == X_FIXED || which == X_NEWTON); i++) {
         char const *l = cas_work_label(i);
-        if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram"))) add_text(l, true);
+        if(l && (strstr(l, "estimate") || strstr(l, "onverge") || strstr(l, "diagram") || strstr(l, "in radians"))) add_text(l, true);
     }
     /* NOV0FIX3: no "OK: put it in the Calculate line" (nov0: nobody needs it); Small Angles without
        "Calculus: x in radians" (its approximations are radian ones by nature) */

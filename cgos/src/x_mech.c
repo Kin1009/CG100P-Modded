@@ -2175,14 +2175,24 @@ bool em_vect(A)
         char const *kind;
         if(isfinite(p1)) W("DC=\x06" "0 AB: parallel", k1);
         if(isfinite(p2)) W("AD=\x06" "0 BC: parallel", k2);
-        if(isfinite(p1) && isfinite(p2)) {
+        cx kl;
+        if(isfinite(vc_ratio(AB, BC, &kl)) && isfinite(p1)) kind = "all in one line, no shape";
+        else if(isfinite(p1) && isfinite(p2)) {
             line(eqs ? "both pairs parallel, sides equal" : "both pairs parallel", false);
             bool rt = fabs(dot) < 1e-9 * val(len[0]);
             kind = eqs ? rt ? "a square" : "a rhombus" : rt ? "a rectangle" : "a parallelogram";
         }
         else kind = isfinite(p1) || isfinite(p2) ? "a trapezium (one pair parallel)" : "no sides parallel";
+        char const *od = "ABCD";
+        double p = isfinite(p1) ? p1 : p2;
+        if(isfinite(p) && p < 0 && !strchr(kind, ',')) {                  /* (opposite ways: the other two sides cross) */
+            line("They go opposite ways, so two sides cross", false);
+            answer_text(plab("ABCD crosses itself"));
+            od = isfinite(p1) ? "ABDC" : "ACBD";
+            if(fabs(p + 1) < 1e-9) kind = "a parallelogram";
+        }
         char t[80];
-        snprintf(t, sizeof t, "ABCD: %s", kind); line(t, false); answer_text(plab(t));
+        snprintf(t, sizeof t, "%s: %s", od, kind); line(t, false); answer_text(od[1] == 'B' && od[2] == 'C' ? plab(t) : t);
         next_part();
         head("All the way round");
         for(int i = 0; i < 4; i++) per = c_add(per, simp(c_pow(len[i], half)));
@@ -2201,7 +2211,7 @@ bool em_vline(A)
     if(!cas_ready() || !vc_points(a, 4, P, &three, have)) return false;
     if(!have[1]) return fail("Missing Value", "Fill in the line's 2nd point", 5);
     if(!have[3]) return fail("Missing Value", "Fill in the direction", 13);
-    for(int i = 0; i < 4; i++) if(!vc_nums(P[i])) return fail("Math ERROR", "Numbers only: find the letter first\n(Vectors: Points A, B, C)", 4 * i + 1);
+    for(int i = 0; i < 4; i++) if(!vc_nums(P[i])) return fail("Math ERROR", "Numbers only: find the letter first\n(Vectors: Points A, B, C, D)", 4 * i + 1);
     int n = three ? 3 : 2;
     vc_sub(P[0], P[1], d);
     if(val(vc_len2(d)) < 1e-18 || val(vc_len2(P[3])) < 1e-18) return fail("Math ERROR", "The two points are the same, or the\ndirection is 0", -1);

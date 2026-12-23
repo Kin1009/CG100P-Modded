@@ -1267,9 +1267,13 @@ static cat_screen_t const screens[] = {
     /* V110EDEXCEL: the booklet's tables: last, only with a board that prints them (NSCREENS) */
     { "Statistical Tables  Formulae", "tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution",
       SC_LEARN, 6, 0, 0, 0 },
+    /* its large data set, and the sentences its statistics marks want */
+    { "Large Data Set  Formulae", "large rainfall sunshine windspeed gust humidity cloud oktas knots beaufort visibility pressure weather trace tr hemisphere "
+      "leuchars leeming heathrow hurn camborne beijing jacksonville perth|data set station cover speed daily mean total maximum relative wind direction", SC_LEARN, 8, 0, 0, 0 },
+    { "Statistics in Words  Formulae", "interpret interpretation extrapolation extrapolate improved|words sentence sentences context gradient linear statistics", SC_LEARN, 9, 0, 0, 0 },
 };
 #define SCREENS_ALL (int)(sizeof screens / sizeof *screens)
-#define NSCREENS (SCREENS_ALL - !screens_tables)
+#define NSCREENS (SCREENS_ALL - (screens_tables ? 0 : 3))
 static bool screens_tables;                 /* (board()->tables, set where a search starts: read for every row) */
 #define SCREEN0 0xF000                      /* found[] holds SCREEN0 + s for a screen */
 #define SETROW0 0xE000                      /* SET2: ... and SETROW0 + i for a setting (settings_search_*) */
@@ -1630,6 +1634,8 @@ static int typo_dist(char const *a, int n, char const *b, int m, int cap)
         if(near(a, n, b, m, d, sub) || (m > n && near(a, n, b, n, d, sub))) return d;
     return 3;
 }
+static bool typo_whole;                     /* the words read now are Edexcel's questions' (EDX): only one letter out of a whole one counts, so
+                                               no word of a question is taken for one of them (explain, explanatory) */
 static void typo_text(char const *s)
 {
     int open = 0;                           /* V110FMMECH: every word found in the index: nothing more to look for */
@@ -1645,8 +1651,8 @@ static void typo_text(char const *s)
             if(t->hit || lower(*p) != lower(t->w[0])) continue;
             int qs = t->stem;
             if((dl >= t->n && same(p, t->w, t->n)) || (dl >= qs && same(p, t->w, qs) && stem_len(p, dl) == qs)) { t->hit = true; continue; }
-            int cap = t->n >= 7 ? 2 : 1;
-            int d = typo_dist(t->w, t->n, p, dl, cap);     /* (a word typed so far: against the start of a longer one too) */
+            int cap = t->n >= 7 && !typo_whole ? 2 : 1;
+            int d = typo_whole && dl > t->n + 1 ? 3 : typo_dist(t->w, t->n, p, dl, cap);     /* (a word typed so far: against the start of a longer one too) */
             if(d <= cap && d < t->best && dl < 32) { t->best = d; memcpy(t->to, p, dl); t->to[dl] = 0; for(char *c = t->to; *c; c++) *c = (char)lower(*c); }
         }
         p = e;
@@ -1718,6 +1724,9 @@ static void typo_scan(void)
     for(int i = 0; i < CAT_ITEMS; i++) if(searchable(i)) typo_text(item_name(i));
     for(int h = 0; h < CAT_HELP_N; h++) typo_text(help_keys(h));
     for(unsigned l = 0; l < sizeof leads / sizeof *leads; l++) typo_text(leads[l].words);
+    typo_whole = true;
+    if(board()->edx) typo_text(hs_edx_words);
+    typo_whole = false;
     for(int n = 1, ne = hs_elements(); n <= ne; n++) typo_text(hs_elem_name(n));
     for(int i = 0; i < HS_NCONST; i++) typo_text(hs_const_name(i));
     if(lang_cur) {                          /* V200LANG: the names in the language: a word of theirs is no slip */
@@ -1780,11 +1789,12 @@ static void home_query(char const *q, char *out, int size)
     if(typo_n) typo_scan();
     out[0] = 0;
     static char const filler[] = "possible satisfies satisfy determine deduce obtain suitable stay stays remain remains";     /* V110MATHS1: a question's, beside what it is about */
+    bool fit = board()->edx && strstr(t, "suitable") && strstr(t, "model");     /* (Edexcel asks whether a model is suitable) */
     int named = 0;
     for(char const *p = t; next_word(&p, w); ) named += !stop_word(w) && find_in(filler, sizeof filler - 1, w, true) < 3 - 1;
     for(char const *p = t; next_word(&p, w); ) {
         char const *say = w;
-        if(named && strlen(w) > 3 && find_in(filler, sizeof filler - 1, w, true) >= 2) continue;
+        if(named && strlen(w) > 3 && !(fit && !strcmp(w, "suitable")) && find_in(filler, sizeof filler - 1, w, true) >= 2) continue;
         for(int i = 0; i < typo_n; i++) if(!tw[i].hit && tw[i].best <= 2 && !strcmp(tw[i].w, w)) say = tw[i].to;
         add_word(out, size, say);
     }
@@ -2270,6 +2280,15 @@ static bool may_lead(int t)
 {
     return board()->edx ? t != XS_P3VENN && t != XS_P3TABLE && t != XS_P3LDS && t != XS_MPEG : t < XS_NAPPROX;
 }
+static int put_first(int it, uint16_t *found, int n)        /* row it moved, or added, to the top */
+{
+    int j = 0;
+    while(j < n && found[j] != it) j++;
+    if(j == n) n++;
+    memmove(found + 1, found, (size_t)j * sizeof *found);
+    found[0] = (uint16_t)it;
+    return n;
+}
 static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found, int n)
 {
     int best[2] = { 0, 0 }, at[2] = { -1, -1 };
@@ -2288,12 +2307,37 @@ static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found,
     }
     for(int b = 1; b >= 0; b--) {
         if(at[b] < 0 || (!clues[at[b]].label && !may_lead(clues[at[b]].type))) continue;
-        int it = clues[at[b]].label ? row_by_label(clues[at[b]].label) : SOLVE0 + xs_kept(clues[at[b]].type), j = 0;
+        int it = clues[at[b]].label ? row_by_label(clues[at[b]].label) : SOLVE0 + xs_kept(clues[at[b]].type);
         if(it < 0) continue;
-        while(j < n && found[j] != it) j++;
-        if(j == n) n++;
-        memmove(found + 1, found, (size_t)j * sizeof *found);
-        found[0] = (uint16_t)it;
+        n = put_first(it, found, n);
+    }
+    return n;
+}
+/* Edexcel's own words (homesearch.c EDX), over all the others */
+static __attribute__((noinline)) int edx_first(char const *q, uint16_t *found, int n)
+{
+    uint8_t const *row = hs_edx_rows[0];
+    words_split(q);                         /* wq: q's words, the fillers out */
+    for(char const *p = hs_edx_words; *p; p += strcspn(p, "\n") + 1, row += 3) {
+        bool ok = false;
+        for(char const *e = p; !ok && *e != '\n'; e += strcspn(e, ";\n"), e += *e == ';') {
+            bool alone = *e == '=', not = false;
+            int words = 0, k;
+            ok = true;
+            for(char const *s = e + alone; ok && *s != '\n' && *s != ';'; s += k) {
+                char w[32] = { 0 };
+                k = (int)strcspn(s, " |;\n");
+                memcpy(w, s, k);
+                ok = (k > 1 ? q_word(q, w) : q_clue(q, w, k)) != not;
+                words += !not;
+                if(s[k] == ' ' || s[k] == '|') not |= s[k++] == '|';
+            }
+            ok = ok && (!alone || words == wq.n);
+        }
+        for(int r = 2; ok && r >= 0; r--) {
+            int it = row[r] == HS_EDX_NONE ? -1 : row[r] < HS_EDX_LABEL ? SOLVE0 + xs_kept(row[r]) : row_by_label(hs_edx_label[row[r] - HS_EDX_LABEL]);
+            if(it >= 0) n = put_first(it, found, n);
+        }
     }
     return n;
 }
@@ -2393,12 +2437,8 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
         bool dx = !strcmp(means[m].words, "dx") && !strchr(q, ' ');      /* (dx alone: dy/dx first, the integral second) */
         int it = ((means[m].type & AT_HOME) && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + xs_kept(means[m].type & ~AT_HOME);
         if(it < 0 || (!home && it >= HROW0 && it < SETROW0)) continue;       /* (Calculate's search has no rows of HOME's) */
-        int j = 0;
-        while(j < n && found[j] != it) j++;
-        if(j == n) n++;
-        dx = dx && j > 1;
-        memmove(found + 1 + dx, found + dx, (size_t)(j - dx) * sizeof *found);
-        found[dx] = (uint16_t)it;
+        dx = dx && n > 1 && found[0] != it && found[1] != it;
+        n = put_first(it, found + dx, n - dx) + dx;
     }
     if(!home || !strchr(q, ' ')) return n;
     /* V200PAPERS: a note that says where a screen is opens nothing: after the first row that does ("trig equation") */
@@ -2411,12 +2451,7 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
         if(strlen(l) != strlen(q) || !same(l, q, (int)strlen(q))) continue;
         for(at = 0; at < n && found[at] != SOLVE0 + t; ) at++;
     }
-    if(at && at < n) {
-        uint16_t it = found[at];
-        memmove(found + 1, found, (size_t)at * sizeof *found);
-        found[0] = it;
-    }
-    return n;
+    return at < n ? put_first(found[at], found, n) : n;
 }
 
 /* The items that answer q, best first; equally good: CG100+'s commands, then All's lists in their order */
@@ -2551,6 +2586,7 @@ static int search_fill(char const *q, uint16_t *found)
     /* a formula page with every word ("unit circle") is no tool, but it is what was asked for */
     for(int k = 0; *q && !q_whole && k < NSCREENS; k++) if(screens[k].kind == SC_LEARN && ss[k] < MISS) q_whole = true;
     if(*q && !catalog_fields) n = means_first(q, found, n, home);
+    if(home && board()->edx) n = edx_first(q, found, n);
     /* V110FMPURE: in a form's field |z| is Abs(, not a vector's magnitude */
     for(int j = 0; catalog_fields && !strncmp(q, "modu", 4) && j < n; j++) if(found[j] < CAT_ITEMS && item_label(found[j]) && !strncmp(item_label(found[j]), "Abs", 3)) {
         uint16_t ab = found[j]; memmove(found + 1, found, (size_t)j * sizeof *found); found[0] = ab; break;
@@ -3073,7 +3109,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_IMAGE] = "image point coordinates lies curve maps mapped sketch",
     [XS_EFUNC] = "function functions composite inverse domain range fg gf",
     [XS_FIT] = "model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable",
-    [XS_CROSS] = "range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation",
+    [XS_CROSS] = "range values k discriminant intersect intersects intersection meets crosses crossings twice real roots distinct tangent circles set notation",
     [XS_TERMS] = "geometric arithmetic sequence series terms k common ratio difference sum infinity converges",
     [XS_RECUR] = "recurrence relation sequence next term periodic k u defined",
     [XS_ELOGS] = "logs log logarithm logarithms laws terms base simplify",

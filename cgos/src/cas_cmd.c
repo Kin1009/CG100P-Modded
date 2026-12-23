@@ -1019,11 +1019,11 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
        which nothing simplifies (cas_transf_name) */
     static char named[420];
     bool fnamed = false;
-    if(op == OP_TRANSF && s[0] >= 'A' && s[0] <= 'Z' && !strncmp(s + 1, "(x),", 4)) {
-        int k = 0;
+    if(op == OP_TRANSF && s[0] >= 'A' && s[0] <= 'Z' && s[1] == '(' && !strncmp(s + 3, "),", 2) && (s[2] == 'x' || (s[2] >= 'A' && s[2] <= 'Z' && s[2] != s[0]))) {
+        int k = 0;                      /* (F(X) with ALPHA X, F(T): that letter is the variable) */
         for(char const *p = s + 5; *p && k < (int)sizeof named - 10; p++) {
             if(*p == s[0] && p[1] == '(') { memcpy(named + k, "acosh", 5); k += 5; fnamed = true; }
-            else named[k++] = *p;
+            else named[k++] = *p == s[2] ? 'x' : *p;
         }
         named[k] = 0;
         if(fnamed) s = named;
@@ -1901,7 +1901,10 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             }
             if(op == OP_TRAP) {
                 if(ne == 3 && c_type(a) == C_LIST) { if(c_integer(e[2], &k) && k == c_n(a) - 1) r = cas_trap_list(a, e[0], e[1]); }  /* NOV0FIX2: a table's y values */
-                else if(ne == 3 && c_integer(e[2], &k) && k >= 1 && k <= 200) r = cas_trap(a, v, e[0], e[1], (int)k);
+                else if(ne == 3 && c_integer(e[2], &k) && k >= 1 && k <= 200) {
+                    r = cas_trap(a, v, e[0], e[1], (int)k);
+                    if(r && ev_angle != ANGLE_RAD && cas_has_trig(a, v)) cas_work("x is in radians, as in all calculus: 90\x9c is \xe6\x4f/2", 0);
+                }
                 usage = "trap(f, from, to, strips); {y values}: strips one fewer";
             }
             if(op == OP_VERIFY) {

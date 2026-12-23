@@ -905,7 +905,7 @@ static int rest_sign(double f0, double n, double k, int m, int terms, double lo,
     for(int j = 1; j < terms + 9; j++) {
         c *= (n - j + 1) / j * k * pow(x, m);
         if(j < terms) continue;
-        if(c == 0) return 0;
+        if(c == 0) break;           /* (a whole power has ended) */
         if(s && s != (c > 0 ? 1 : -1)) return 0;
         s = c > 0 ? 1 : -1;
     }
@@ -1024,24 +1024,42 @@ static bool t_binom(A)
         }
         else put_answer(lab(""), ex, sizeof ex);
     }
-    snprintf(binom_ex, sizeof binom_ex, "%s", ex);
     cmd_free();
     next_part();
-    if(a[2][0]) {
+    /* V110MATHS3: "hence" with the terms the question gives (7357/3 Jun25 Q6b: 27.47936 from four terms), not every one: the
+       estimate, and the integral too */
+    bool cut = false;
+    if(a[2][0] || a[3][0] || a[5][0]) {
         if(!cas_ready()) return false;
         bool ok = true;
-        cx E = parse(ex, 0, &ok), X0 = parse_num(a[2], 2, &ok), B = parse(a[0], 0, &ok);
+        cx E = parse(ex, 0, &ok);
         if(!ok) return false;
-        /* V110MATHS3: "hence" with the terms the question gives (7357/3 Jun25 Q6b: 27.47936 from four terms), not every one */
         cx pc[40];
         int deg = (int)n * m < 36 ? cas_poly(E, S_X, pc, 36) : -1, top = (int)n * m;
         if(board()->edx) {                          /* (there Terms counts the terms: 6x/(3+x)^2's first 3 go up to x^3) */
             int k = 0;
             for(top = 0; top <= deg && k < (int)n; top++) k += !c_is(pc[top], 0);
         }
-        bool cut = deg >= top && !cas_error;
-        if(cut) { E = c_int(0); for(int i = 0; i < top; i++) if(!c_is(pc[i], 0)) E = c_add(E, c_mul(pc[i], c_powi(c_sym(S_X), i))); }
+        cut = deg >= top && !cas_error;
+        if(cut) {
+            E = c_int(0);
+            for(int i = 0; i < top; i++) if(!c_is(pc[i], 0)) E = c_add(E, c_mul(pc[i], c_powi(c_sym(S_X), i)));
+            expr_t *e = m2_new(NULL, 0, false);
+            bool (*ix)(void) = cas_index_on, low = cas_show_lower;
+            cas_index_on = NULL;
+            cas_show_lower = true;
+            if(e) { cas_show(E, e); m2_to_ascii(e, ex, sizeof ex); m2_free(e); }
+            cas_show_lower = low;
+            cas_index_on = ix;
+        }
         cas_error = 0;
+    }
+    snprintf(binom_ex, sizeof binom_ex, "%s", ex);
+    if(a[2][0]) {
+        if(!cas_ready()) return false;
+        bool ok = true;
+        cx E = parse(ex, 0, &ok), X0 = parse_num(a[2], 2, &ok), B = parse(a[0], 0, &ok);
+        if(!ok) return false;
         double xv = cas_eval(X0, NULL);
         if(!isnan(lim) && !(fabs(xv) <= lim)) return fail("Math ERROR", "Not valid at this x: no estimate", 2);
         cx v = cas_simplify(cas_subst(E, S_X, X0)), w = cas_simplify(cas_subst(B, S_X, X0));
@@ -1090,7 +1108,9 @@ static bool t_binom(A)
     }
     snprintf(c, sizeof c, "integrate(%s,%s,%s)", ex, a[3], a[4]);
     if(!cmd(c, 3)) return false;
-    head("Integrate the expansion, term by term");
+    char it[60];
+    snprintf(it, sizeof it, "Integrate the first %d terms", (int)n);
+    head(cut ? it : "Integrate the expansion, term by term");
     put_rows(0, cmd_n);
     double v = cas_last ? cas_eval(cas_last, NULL) : NAN;
     if(!isfinite(v)) return fail("Math ERROR", NULL, 3);
@@ -2809,8 +2829,11 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
             *(w ? &xl : &xg) = bx;
         }
         if(bends) { fmx = EVX(F, xg); fmn = EVX(F, xl); if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2); }
-        /* (1/(2+3sin x+4cos x): a bottom that gets to 0) */
-        if(bends && board()->edx && fabs(fmx) + fabs(fmn) > 1e8 * (1 + fabs(EVX(F, xmax)) + fabs(EVX(F, xmin)))) return fail("Math ERROR", "It has no greatest or least: it is undefined at some x", 2);
+        /* 1/(2+3sin x+4cos x), a bottom that gets to 0: the nearer to that x, the bigger, without end */
+        for(int w = 0; w < 4; w++) {
+            double x = w & 2 ? xl : xg, h = (w & 1 ? -1e-4 : 1e-4) * turn;
+            if(fabs(EVX(F, x + h / 10)) > 2 * fabs(EVX(F, x + h)) + 1e-9) return fail("Math ERROR", "It has no greatest or least: it is undefined at some x", 2);
+        }
     }
     bool up = fmx >= fmn;
     double eg = EVX(E, xg), el = EVX(E, xl);
@@ -2882,13 +2905,118 @@ static cx de_partial(cx inv, cx gx, double y0, cx *inv2, cx *Hp)
     return sh;
 }
 /* y at a given x, and the x when y is a given number (H(y)=G(x)+c) */
-static void de_at(A, int k, cx H, cx G, cx C, cx best, double y0)
+/* q as (x part)(y part), into gx and hy: e^(x-y) is e^x e^-y, \x86(xy) is \x86x \x86y; false: it isn't one */
+static bool de_split(cx q, cx *gx, cx *hy)
+{
+    if(c_free_of(q, 24)) { *gx = c_mul(*gx, q); return true; }
+    if(c_type(q) != C_MUL && c_free_of(q, S_X)) { *hy = c_mul(*hy, q); return true; }      /* (-0.2\x86y: the number goes with x) */
+    if(c_type(q) == C_ADD) { cx w = cas_factor(q); if(!w || cas_error || c_type(w) != C_MUL) { cas_error = 0; return false; } q = w; }
+    if(c_type(q) == C_MUL) {
+        for(int i = 0; i < c_n(q); i++) if(!de_split(c_arg(q, i), gx, hy)) return false;
+        return true;
+    }
+    if(c_type(q) != C_POW) return false;
+    cx b = c_arg(q, 0), e = c_arg(q, 1);
+    if(c_type(e) == C_NUM) {
+        cx g = c_int(1), h = c_int(1);
+        if(!de_split(b, &g, &h)) return false;
+        *gx = c_mul(*gx, c_pow(g, e)); *hy = c_mul(*hy, c_pow(h, e));
+        return true;
+    }
+    if(!c_free_of(b, 24) || !c_free_of(b, S_X)) return false;
+    e = cas_expand(e);
+    if(c_type(e) != C_ADD) return false;
+    for(int i = 0; i < c_n(e); i++) if(!de_split(c_pow(b, c_arg(e, i)), gx, hy)) return false;
+    return !cas_error;
+}
+/* y=s, the solution of dy/dx=f from x0, on the way to x1: where it stops (y infinite, no real y, or the other root of a
+   \x86: a tank is empty), its y there in ye (INFINITY, or NAN at a pole of gx). gx: f's x part. false: it gets to x1 */
+static bool de_stops(cx s, cx f, cx gx, double x0, double x1, double *xe, double *ye)
+{
+    cx d = cas_diff(s, S_X), g = cas_subst(f, 24, s);
+    double lo = x0, hi = NAN, p;
+    if(cas_error || x0 == x1) { cas_error = 0; return false; }
+    #define FOLLOWS(x, tol) (dv = ev_at(d, S_X, x, -1, 0), gv = ev_at(g, S_X, x, -1, 0), isfinite(ev_at(s, S_X, x, -1, 0)) && fabs(dv - gv) <= tol * (1 + fabs(dv) + fabs(gv)))
+    double dv, gv;
+    for(int i = 1; i <= 400 && isnan(hi); i++) {
+        double x = x0 + (x1 - x0) * i / 400;
+        if(FOLLOWS(x, 1e-6)) lo = x; else hi = x;
+    }
+    if(!isnan(hi)) {
+        for(int i = 0; i < 50; i++) { double m = (lo + hi) / 2; if(FOLLOWS(m, 1e-11)) lo = m; else hi = m; }
+        *xe = lo;
+        *ye = ev_at(s, S_X, lo, -1, 0);
+        if(fabs(*ye) < 1e-5) {                      /* (a \x86's end, not quite reached: where y is nearest 0) */
+            double l = lo - fabs(x1 - x0) * 1e-4, h = lo + fabs(x1 - x0) * 1e-4;
+            *ye = 0;
+            if(isfinite(ev_at(s, S_X, l, -1, 0)) && isfinite(ev_at(s, S_X, h, -1, 0))) {
+                for(int i = 0; i < 60; i++) { double p1 = l + (h - l) / 3, p2 = h - (h - l) / 3; if(fabs(ev_at(s, S_X, p1, -1, 0)) < fabs(ev_at(s, S_X, p2, -1, 0))) h = p2; else l = p1; }
+                *xe = lo = (l + h) / 2;
+            }
+        }
+        if(fabs(lo - x1) < 1e-9 * (1 + fabs(x1)) && fabs(*ye) < 1e8) hi = NAN;
+    }
+    for(int i = 0; i < 2; i++) if(cas_pole(i ? gx : s, S_X, x0, x1, &p) && fabs(p - x0) > 1e-9 && (isnan(hi) || fabs(p - x0) <= fabs(*xe - x0) + 1e-6)) {
+        *xe = hi = p;
+        *ye = i ? NAN : INFINITY;
+        if(!i) break;
+    }
+    if(isnan(hi)) return false;
+    double z = round(*xe * 1e6) / 1e6;
+    if(fabs(z - *xe) < 2e-8 * (1 + fabs(z))) *xe = z;
+    return true;
+}
+/* y asked at x1 when the solution stops before it: says so (or that y stays 0). False: it doesn't stop */
+static bool de_past(cx s, cx f, cx gx, double x0, double x1, char const *dl, char const *il)
+{
+    double xe, ye;
+    char t[120], n1[40], n2[40];
+    if(!s || !de_stops(s, f, gx, x0, x1, &xe, &ye)) return false;
+    num(xe, 7, n1, sizeof n1); num(ye, 7, n2, sizeof n2);
+    bool stay = isfinite(ye);                       /* y=ye solves it too */
+    for(int i = 0; i < 4 && stay; i++) stay = fabs(ev_at(cas_subst(f, 24, c_flt(ye)), S_X, xe + (x1 - xe) * (i + 1) / 4, -1, 0)) < 1e-9;
+    if(stay) {
+        snprintf(t, sizeof t, "%s=%s at %s=%s, and d%s/d%s is 0 from then on: it stays %s", dl, n2, il, n1, dl, il, n2); line(t, false);
+        snprintf(t, sizeof t, "%s=%s (from %s=%s)", dl, n2, il, n1);
+    }
+    else {
+        snprintf(t, sizeof t, !isinf(ye) ? "The solution stops at %s=%s: the equation is undefined there" : "The solution stops at %s=%s: %s gets infinitely big there", il, n1, dl); line(t, false);
+        snprintf(t, sizeof t, "No value: it stops at %s=%s", il, n1);
+    }
+    answer_text(plab(t));
+    return true;
+}
+/* H=r as y=, when H is a number times e^(my) */
+static cx de_log(cx H, cx r)
+{
+    cx m = cas_simplify(c_div(cas_diff(H, 24), H));
+    if(!cas_error && c_type(m) == C_NUM && !c_is(m, 0)) {
+        cx s = c_div(c_fn(F_LN, cas_simplify(c_div(r, cas_subst(H, 24, c_int(0))))), m);
+        if(!cas_error) return s;
+    }
+    cas_error = 0;
+    return 0;
+}
+/* y^n=r as y=: the root of y0's sign */
+static cx de_root(cx r, cx n, double y0)
+{
+    int64_t p = 1, q;
+    c_rational(n, &p, &q);
+    cx e = c_div(c_int(1), n);
+    return y0 < 0 ? c_neg(c_pow(p % 2 ? c_neg(r) : r, e)) : c_pow(r, e);
+}
+/* s: the solution as y=, for where it stops (f its rate, gx that one's x part) */
+static void de_at(A, int k, cx H, cx G, cx C, cx best, double y0, cx s, cx f, cx gx, double x0)
 {
     char l[32];
     bool ok = true;
     if(a[4][0]) {
         cx X1 = parse(a[4], 4, &ok);
         if(!ok) return;
+        next_part();
+        snprintf(l, sizeof l, "Put in %s", de_ind[k]);
+        head(l);
+        if(de_past(s, f, gx, x0, cas_eval(X1, NULL), de_dep[k], de_ind[k])) goto when;
         cx v = best ? cas_simplify(cas_subst(best, S_X, X1)) : 0;
         double g = v ? cas_eval(v, NULL) : NAN;
         if(cas_error || !isfinite(g)) {             /* no y=...: the y nearest the start that fits */
@@ -2902,15 +3030,13 @@ static void de_at(A, int k, cx H, cx G, cx C, cx best, double y0)
             }
         }
         if(!isfinite(g)) { fail("Math ERROR", "No value found there", 4); return; }
-        next_part();
-        snprintf(l, sizeof l, "Put in %s", de_ind[k]);
-        head(l);
         snprintf(l, sizeof l, "%s = \x06" "0: %s = \x06" "1", de_ind[k], de_dep[k]);
         cas_work_text("", l, (cx[]){ X1, c_flt(g) }, 2);
         take_mapped();
         snprintf(l, sizeof l, "%s=", de_dep[k]);
         if(v) S->value(plab(l), v); else S->value(plab(l), c_flt(g));
     }
+when:
     if(a[5][0]) {
         cx Y1 = parse(a[5], 5, &ok);
         if(!ok) return;
@@ -2926,6 +3052,8 @@ static void de_at(A, int k, cx H, cx G, cx C, cx best, double y0)
             if(c_type(v) == C_REL) v = c_arg(v, 1);
             double g = cas_eval(v, NULL);
             if(!isfinite(g)) continue;
+            double xe, ye, y1 = cas_eval(Y1, NULL);
+            if(s && (fabs(ev_at(s, S_X, g, -1, 0) - y1) > 1e-6 * (1 + fabs(y1)) || de_stops(s, f, gx, x0, g, &xe, &ye))) continue;     /* (the other root's, or past an end) */
             snprintf(l, sizeof l, "%s = \x06" "0: %s = \x06" "1 = \x06" "2", de_dep[k], de_ind[k]);
             cas_work_text("", l, (cx[]){ Y1, v, c_flt(g) }, 3);
             take_mapped();
@@ -2954,14 +3082,9 @@ static bool t_de(A, uint8_t const *ch)
     /* f as (x part)(y part), from its factors (-0.012(h-5): a sum factorised first) */
     if(c_type(f) == C_ADD) { cx ff = cas_factor(f); if(ff && !cas_error) f = ff; cas_error = 0; }
     cx gx = c_int(1), hy = c_int(1);
-    int nf = c_type(f) == C_MUL ? c_n(f) : 1;
-    for(int i = 0; i < nf; i++) {
-        cx q = c_type(f) == C_MUL ? c_arg(f, i) : f;
-        if(c_free_of(q, 24)) gx = c_mul(gx, q);
-        else if(c_free_of(q, S_X)) hy = c_mul(hy, q);
-        else { map_dep = NULL; return fail("Math ERROR", "Not separable: see Further: Differential Equation", 1); }
-    }
+    if(!de_split(f, &gx, &hy)) { map_dep = NULL; cas_error = 0; return fail("Math ERROR", "Not separable: see Further: Differential Equation", 1); }
     gx = cas_simplify(gx);
+    cx gx0 = gx;
     cx inv = cas_simplify(c_div(c_int(1), hy));
     cx H = integ(inv, 24), G = integ(gx, S_X);
     cas_work_reset();                               /* (the integrators' own lines: the steps below say it) */
@@ -3013,11 +3136,11 @@ static bool t_de(A, uint8_t const *ch)
         }
         double x0 = cas_eval(X0, NULL), y0 = cas_eval(Y0, NULL);
         head("Rearrange");
-        cx sol = 0, best = 0, pw = 0;
+        cx sol = 0, best = 0, pw = 0, br = 0;
         for(int n = 2; n <= 3 && !pw; n++) {         /* H = k y^n: y^n = rhs / k (AQA 7357/2 Jun19 Q5: "t² = f(x)") */
             cx kk = cas_simplify(c_div(H, c_pow(c_sym(24), c_int(n))));
             if(cas_error) { cas_error = 0; break; }
-            if(c_free_of(kk, 24) && !c_is(kk, 0)) pw = c_rel(R_EQ, c_pow(c_sym(24), c_int(n)), cas_simplify(cas_expand(c_div(rhs, kk))));
+            if(c_free_of(kk, 24) && !c_is(kk, 0)) { pw = c_rel(R_EQ, c_pow(c_sym(24), c_int(n)), cas_simplify(cas_expand(c_div(rhs, kk)))); br = de_root(c_arg(pw, 1), c_int(n), y0); }
         }
         if(!pw) sol = cas_solve(c_rel(R_EQ, H, rhs), 24);
         if(cas_error) { cas_error = 0; sol = 0; }
@@ -3035,13 +3158,14 @@ static bool t_de(A, uint8_t const *ch)
             if(good && ns == 1) best = s;
             else if(good && ns > 1) best = s;
         }
+        if(!pw && !best) best = de_log(H, rhs);
         cx ans = pw ? pw : best ? c_rel(R_EQ, c_sym(24), tidy_exp(best)) : c_rel(R_EQ, H, rhs);
         if(cas_error) { map_dep = NULL; return fail("Math ERROR", NULL, -1); }
         cas_work("", ans);
         take_mapped();
         value_mapped(plab(""), ans);
         carry("de", ans);
-        de_at(a, k, Hb, Gb, Cb, best, y0);
+        de_at(a, k, Hb, Gb, Cb, best, y0, br ? br : best, f, gx0, x0);
         if(e_why) { map_dep = NULL; return false; }
     }
     else if(a[4][0] || a[5][0]) { map_dep = NULL; return fail("Missing Value", "The start values first: they give c", 2); }
@@ -3590,7 +3714,15 @@ static bool t_corr(A, uint8_t const *ch)
         snprintf(t, sizeof t, "Critical value (n=%s, %s%%, %s): %s", nn, ls, h == 2 ? "2-tailed" : "1-tailed", cs);
         line(t, false);
     }
-    bool reject = h == 0 ? r < -cv : h == 1 ? r > cv : fabs(r) > cv;
+    double sr = h == 0 ? -r : h == 1 ? r : fabs(r);
+    bool same = fabs(sr - cv) < 1e-9, reject = !same && sr > cv;     /* (0.9, n=4, 10%: the critical value is 0.9 exactly) */
+    char c4[32];
+    num(fabs(r), 10, c4, sizeof c4);
+    if(same) line("r is the critical value, not beyond it: do not reject", false);
+    else if(!strcmp(c4, cs)) {                      /* (equal only as rounded: more figures) */
+        num(cv, 7, cs, sizeof cs);
+        snprintf(t, sizeof t, "They round to the same: more exactly it is %s. With the tables' 4 decimals it is a tie", cs); line(t, false);
+    }
     if(h == 0) snprintf(t, sizeof t, "%s %s " "\x87" "%s", rs, reject ? "<" : GE, cs);
     else if(h == 1) snprintf(t, sizeof t, "%s %s %s", rs, reject ? ">" : LE, cs);
     else snprintf(t, sizeof t, "|%s| %s %s", rs, reject ? ">" : LE, cs);
