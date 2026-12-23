@@ -178,9 +178,9 @@ static void draw_board(void)
     }
     int y = CH_Y0 + 24 * NBOARDS + 5;           /* (three lines: a fourth would touch the foot) */
     bool gcse = set_v[SI_BOARD] == BOARD_GCSE;
-    rich(8, y, gcse ? "Higher, with any board: its formulae sheet" : "For its formulae booklet, in {Database}, and", true);
-    rich(8, y + PITCH, gcse ? "and {GCSE Maths}, first in {Database}" : "answers the way its mark schemes want", true);
-    rich(8, y + 2 * PITCH, "Change it later in Calculate's {Settings}", true);
+    rich(8, y, gcse ? "Higher, with any board: its formulae sheet" : "For its formulae booklet and mark schemes", true);
+    rich(8, y + PITCH, gcse ? "and {GCSE Maths}, first in {Database}" : "Not sure? Leave it as it is", true);
+    rich(8, y + 2 * PITCH, "Change it in Calculate's {Settings}", true);
 }
 
 static char const *const titles[NPAGES] = {

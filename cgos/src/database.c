@@ -148,8 +148,8 @@ static void row_words(int i, int y, bool lit)
 }
 
 /* the part row i opens: 0 the Periodic Table, 1 Constants, 2 My files, 3 Formulae, 4 on the sciences (sci_subject). With GCSE
-   chosen GCSE Maths, the first of those, is the first row */
-static int part_at(int i) { return !board_gcse() || i > 4 ? i : i ? i - 1 : 4; }
+   chosen GCSE Maths, the last of those (listed with no other board), is the first row */
+static int part_at(int i) { return !board_gcse() ? i : i ? i - 1 : 3 + sci_subjects(); }
 
 static void draw_menu(void)
 {

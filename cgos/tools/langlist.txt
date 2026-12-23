@@ -941,51 +941,51 @@ help	wraps	1317	catalog.c:1245	tables table percentage cumulative|statistical st
 help	wraps	720	catalog.c:1342	trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve
 help	wraps	1474	catalog.c:1417	closest nearest perpendicular bisector distance line lines intersect intersects intersection meet meets parallel point points midpoint mid axis intercept coordinates
 help	wraps	767	catalog.c:1687	possible satisfies satisfy determine deduce obtain suitable stay stays remain remains
-help	wraps	1147	catalog.c:2411	stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing
-help	wraps	782	catalog.c:2413	area areas shaded region enclosed bounded between curve curves line axis under integral
-help	wraps	924	catalog.c:2414	trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity
-help	wraps	789	catalog.c:2416	binomial expansion expand ascending powers terms valid validity estimate approximation
-help	wraps	574	catalog.c:2418	integrate integration substitution substitute use integral exact
-help	wraps	921	catalog.c:2419	root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies
-help	wraps	669	catalog.c:2420	vector vectors points magnitude distance angle triangle area position right
-help	wraps	756	catalog.c:2421	hypothesis test binomial significance level evidence claim proportion critical region
-help	wraps	611	catalog.c:2422	hypothesis test normal mean significance level evidence claim sample
-help	wraps	588	catalog.c:2423	conditional probability given independent events venn both either
-help	wraps	692	catalog.c:2424	normal normally distributed distribution mean standard deviation probability
-help	wraps	707	catalog.c:2425	constant acceleration suvat velocity speed displacement distance time particle
-help	wraps	609	catalog.c:2426	slope inclined plane rough smooth friction coefficient forces incline
-help	wraps	743	catalog.c:2427	moments moment rod beam plank pivot support supports reaction equilibrium uniform
-help	wraps	646	catalog.c:2428	projectile projected ball launched angle horizontal range maximum height
-help	wraps	660	catalog.c:2430	implicit implicitly curve dy dx gradient tangent normal stationary point xy
-help	wraps	797	catalog.c:2431	parametric parametrically parameter curve dy dx gradient tangent normal stationary point
-help	wraps	735	catalog.c:2432	form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha
-help	wraps	531	catalog.c:2433	triangle sine cosine rule angle side length area obtuse acute
-help	wraps	658	catalog.c:2434	sector arc circle radians radius segment chord perimeter length area angle
-help	wraps	934	catalog.c:2435	differential equation equations solve separable separating separation variables separate given initially
-help	wraps	666	catalog.c:2436	connected rate rates change increasing decreasing chain rule volume radius
-help	wraps	752	catalog.c:2437	exponential model ln log plot straight line gradient intercept growth decay constants
-help	wraps	1587	catalog.c:2439	largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions
-help	wraps	1056	catalog.c:2440	circle centre center radius diameter points inside outside lies tangent equation circumference chord segment cuts axis
-help	wraps	709	catalog.c:2441	first principles gradient chord line ab limit tends curve h derivative stationary
-help	wraps	643	catalog.c:2443	sequence sequences defined recurrence relation limit limiting constants
-help	wraps	726	catalog.c:2445	correlation coefficient pmcc hypothesis test critical value significance evidence
-help	wraps	728	catalog.c:2446	variable acceleration velocity displacement time differentiate integrate particle
-help	wraps	861	catalog.c:2447	force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass
-help	wraps	751	catalog.c:2448	connected particles pulley string tow bar trailer tension car towing inextensible peg
-help	wraps	581	catalog.c:2450	normal approximation approximate binomial continuity correction
-help	wraps	904	catalog.c:2451	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
-help	wraps	905	catalog.c:2453	venn diagram circles region regions letters events independent conditional probability greatest least
-help	wraps	691	catalog.c:2454	two way table venn diagram complete percentage percent events classification
-help	wraps	606	catalog.c:2455	two normals both normal independent assumption proportion multiply
-help	wraps	580	catalog.c:2459	histogram curve model area limitation frequency polygon constant
-help	wraps	962	catalog.c:2460	speed velocity time graph stages accelerates decelerates constant speed deceleration distance race journey
-help	wraps	581	catalog.c:2461	vector vectors point line parallel extended produced segment lies
-help	wraps	772	catalog.c:2463	transformation transformations image point coordinates lies curve maps mapped sketch
-help	wraps	999	catalog.c:2465	model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable
-help	wraps	1153	catalog.c:2466	range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation
-help	wraps	824	catalog.c:2467	geometric arithmetic sequence series terms k common ratio difference sum infinity converges
-help	wraps	642	catalog.c:2470	prove proof contradiction even odd irrational primes infinitely integers
-help	wraps	1080	catalog.c:2471	sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight
+help	wraps	1147	catalog.c:2415	stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing
+help	wraps	782	catalog.c:2417	area areas shaded region enclosed bounded between curve curves line axis under integral
+help	wraps	924	catalog.c:2418	trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity
+help	wraps	789	catalog.c:2420	binomial expansion expand ascending powers terms valid validity estimate approximation
+help	wraps	574	catalog.c:2422	integrate integration substitution substitute use integral exact
+help	wraps	921	catalog.c:2423	root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies
+help	wraps	669	catalog.c:2424	vector vectors points magnitude distance angle triangle area position right
+help	wraps	756	catalog.c:2425	hypothesis test binomial significance level evidence claim proportion critical region
+help	wraps	611	catalog.c:2426	hypothesis test normal mean significance level evidence claim sample
+help	wraps	588	catalog.c:2427	conditional probability given independent events venn both either
+help	wraps	692	catalog.c:2428	normal normally distributed distribution mean standard deviation probability
+help	wraps	707	catalog.c:2429	constant acceleration suvat velocity speed displacement distance time particle
+help	wraps	609	catalog.c:2430	slope inclined plane rough smooth friction coefficient forces incline
+help	wraps	743	catalog.c:2431	moments moment rod beam plank pivot support supports reaction equilibrium uniform
+help	wraps	646	catalog.c:2432	projectile projected ball launched angle horizontal range maximum height
+help	wraps	660	catalog.c:2434	implicit implicitly curve dy dx gradient tangent normal stationary point xy
+help	wraps	797	catalog.c:2435	parametric parametrically parameter curve dy dx gradient tangent normal stationary point
+help	wraps	735	catalog.c:2436	form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha
+help	wraps	531	catalog.c:2437	triangle sine cosine rule angle side length area obtuse acute
+help	wraps	658	catalog.c:2438	sector arc circle radians radius segment chord perimeter length area angle
+help	wraps	934	catalog.c:2439	differential equation equations solve separable separating separation variables separate given initially
+help	wraps	666	catalog.c:2440	connected rate rates change increasing decreasing chain rule volume radius
+help	wraps	752	catalog.c:2441	exponential model ln log plot straight line gradient intercept growth decay constants
+help	wraps	1587	catalog.c:2443	largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions
+help	wraps	1056	catalog.c:2444	circle centre center radius diameter points inside outside lies tangent equation circumference chord segment cuts axis
+help	wraps	709	catalog.c:2445	first principles gradient chord line ab limit tends curve h derivative stationary
+help	wraps	643	catalog.c:2447	sequence sequences defined recurrence relation limit limiting constants
+help	wraps	726	catalog.c:2449	correlation coefficient pmcc hypothesis test critical value significance evidence
+help	wraps	728	catalog.c:2450	variable acceleration velocity displacement time differentiate integrate particle
+help	wraps	861	catalog.c:2451	force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass
+help	wraps	751	catalog.c:2452	connected particles pulley string tow bar trailer tension car towing inextensible peg
+help	wraps	581	catalog.c:2454	normal approximation approximate binomial continuity correction
+help	wraps	904	catalog.c:2455	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
+help	wraps	905	catalog.c:2457	venn diagram circles region regions letters events independent conditional probability greatest least
+help	wraps	691	catalog.c:2458	two way table venn diagram complete percentage percent events classification
+help	wraps	606	catalog.c:2459	two normals both normal independent assumption proportion multiply
+help	wraps	580	catalog.c:2463	histogram curve model area limitation frequency polygon constant
+help	wraps	962	catalog.c:2464	speed velocity time graph stages accelerates decelerates constant speed deceleration distance race journey
+help	wraps	581	catalog.c:2465	vector vectors point line parallel extended produced segment lies
+help	wraps	772	catalog.c:2467	transformation transformations image point coordinates lies curve maps mapped sketch
+help	wraps	999	catalog.c:2469	model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable
+help	wraps	1153	catalog.c:2470	range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation
+help	wraps	824	catalog.c:2471	geometric arithmetic sequence series terms k common ratio difference sum infinity converges
+help	wraps	642	catalog.c:2474	prove proof contradiction even odd irrational primes infinitely integers
+help	wraps	1080	catalog.c:2475	sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight
 help	wraps	2294	cudb.c:1440	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
 help	wraps	837	cudb.c:1443	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
 help	wraps	629	cudb_parse.c:52	AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
@@ -1054,7 +1054,7 @@ help	wraps	384	onboard.c:232	Plain Casio: [HOME] [TOOLS] [OK], then [HOME]
 help	wraps	353	onboard.c:233	Back: [TOOLS] on Casio's HOME, then [EXE]
 help	wraps	337	onboard.c:234	Leave CG100+, start it on Casio's HOME
 help	wraps	250	onboard.c:235	Practise on Casio's own apps
-help	wraps	896	sci.c:74	As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.|3 d.p.|Whole number|Standard form|Std form, 2 s.f.
+help	wraps	896	sci.c:75	As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.|3 d.p.|Whole number|Standard form|Std form, 2 s.f.
 help	wraps	731	sci_bio.c:349	Water moves by osmosis from the higher (less negative) water potential to the lower
 help	wraps	630	sci_bio.c:380	For the point of no change: put the concentrations in order, lowest first
 help	wraps	664	sci_bio.c:387	No change in mass: the solution and the tissue have the same water potential
@@ -1870,21 +1870,21 @@ message	wraps	217	mytheme.c:546	6 custom themes at most:
 message	wraps	140	mytheme.c:546	delete one first
 message	wraps	184	mytheme.c:600	Can't save the theme:
 message	wraps	140	python.c:900	Needs OS 02.20
-message	wraps	164	sci.c:1668	The power is empty
-message	wraps	251	sci.c:1668	Type it first: a whole number
-message	wraps	241	sci.c:1669	The power is a whole number
-message	wraps	130	sci.c:1669	RIGHT leaves it
-message	wraps	163	sci.c:1740	Can't use this here
-message	wraps	243	sci.c:1740	Only + -  \xb9, powers and roots
-message	wraps	144	sci.c:1748 x_alg.c:526 x_alg.c:1126 +2	Too many letters
-message	wraps	131	sci.c:1748	No letters here
-message	wraps	80	sci.c:1748	At most 5
-message	wraps	150	sci.c:1748	Type the numbers
-message	wraps	114	sci.c:1778 sci.c:1796 sci_chem.c:390 +2	Not a formula
-message	wraps	231	sci.c:1778 sci.c:1796	Check capitals, eg Co or CO
-message	wraps	170	sci.c:1933 sci.c:1954	That is not a choice
-message	wraps	180	sci.c:1933	Use LEFT, RIGHT or OK
-message	wraps	171	sci.c:1954	OK changes the side
+message	wraps	164	sci.c:1669	The power is empty
+message	wraps	251	sci.c:1669	Type it first: a whole number
+message	wraps	241	sci.c:1670	The power is a whole number
+message	wraps	130	sci.c:1670	RIGHT leaves it
+message	wraps	163	sci.c:1741	Can't use this here
+message	wraps	243	sci.c:1741	Only + -  \xb9, powers and roots
+message	wraps	144	sci.c:1749 x_alg.c:526 x_alg.c:1126 +2	Too many letters
+message	wraps	131	sci.c:1749	No letters here
+message	wraps	80	sci.c:1749	At most 5
+message	wraps	150	sci.c:1749	Type the numbers
+message	wraps	114	sci.c:1779 sci.c:1797 sci_chem.c:390 +2	Not a formula
+message	wraps	231	sci.c:1779 sci.c:1797	Check capitals, eg Co or CO
+message	wraps	170	sci.c:1934 sci.c:1955	That is not a choice
+message	wraps	180	sci.c:1934	Use LEFT, RIGHT or OK
+message	wraps	171	sci.c:1955	OK changes the side
 message	wraps	118	sheet.c:695	Invalid Range
 message	wraps	192	stat.c:2364	Unequal class widths?
 message	wraps	278	stat.c:2364	Then use GCSE Maths > Histogram
@@ -2343,7 +2343,7 @@ row	250	87	board.c:16	Must Know
 row	250	132	calc.c:94 solver.c:424 solver.c:426 +2	TOOLS: Working
 row	250	105	calc.c:620 fin_work.c:204 gt_exact.c:262 +2	Working: %s
 row	250	127	calc.c:621	Working: solve
-row	250	69	calc.c:622 sci.c:1328 sci.c:1328 +1	Working
+row	250	69	calc.c:622 sci.c:1329 sci.c:1329 +1	Working
 row	250	105	calc.c:2127 calc.c:2134	Tangent: %s
 row	250	190	calc.c:2187 cas_cmd.c:995	\xe6O inside %s: radians
 row	250	310	calc.c:2309	A \xa910 exponent has at most 2 digits
@@ -3049,37 +3049,37 @@ row	250	93	catalog.c:1791	area under
 row	250	152	catalog.c:1792	modulus equation
 row	250	129	catalog.c:1793	solve equation
 row	250	73	catalog.c:1794	be equal
-row	250	91	catalog.c:1954	least most
-row	250	133	catalog.c:2018	3d dimensional
-row	250	88	catalog.c:2069	Constants
-row	250	242	catalog.c:2072	%s (%s, %d)  Periodic Table
-row	250	70	catalog.c:2075 cudb.c:212 database.c:125	My files
-row	250	60	catalog.c:2076	Add-in
-row	250	89	catalog.c:2101	Question: 
-row	250	127	catalog.c:2110	type its words
-row	250	183	catalog.c:2110	type a name or a word
-row	250	75	catalog.c:2118	No Match
-row	250	176	catalog.c:2131	%s  Solve a Question
-row	250	111	catalog.c:2133	%s  Question
-row	250	61	catalog.c:2246	\xe5Q  sum
-row	250	100	catalog.c:2246	|\x90|  modulus
-row	250	127	catalog.c:2246	>  greater than
-row	250	97	catalog.c:2246	<  less than
-row	250	204	catalog.c:2247	\x12  greater than or equal
-row	250	174	catalog.c:2247	\x10  less than or equal
-row	250	210	catalog.c:2248	f\xe5\xca(\x90)  inverse function
-row	250	101	catalog.c:2248	\xe6\xbb  integral
-row	250	492	catalog.c:2412	tangent normal gradient line equation curve point meets
-row	250	493	catalog.c:2415	partial fractions fraction express form hence integrate
-row	250	375	catalog.c:2417	integrate integration parts integral exact
-row	250	530	catalog.c:2442	percentage percent error approximation estimate true value
-row	250	527	catalog.c:2444	binomial distribution probability find mean variance trials
-row	250	342	catalog.c:2456	expected profit income cost sold price
-row	250	494	catalog.c:2457	discrete distribution spinner same constant model show
-row	250	456	catalog.c:2458	histogram frequency density bar bars area estimate
-row	250	495	catalog.c:2464	function functions composite inverse domain range fg gf
-row	250	528	catalog.c:2468	recurrence relation sequence next term periodic k u defined
-row	250	477	catalog.c:2469	logs log logarithm logarithms laws terms base simplify
+row	250	91	catalog.c:1958	least most
+row	250	133	catalog.c:2022	3d dimensional
+row	250	88	catalog.c:2073	Constants
+row	250	242	catalog.c:2076	%s (%s, %d)  Periodic Table
+row	250	70	catalog.c:2079 cudb.c:212 database.c:125	My files
+row	250	60	catalog.c:2080	Add-in
+row	250	89	catalog.c:2105	Question: 
+row	250	127	catalog.c:2114	type its words
+row	250	183	catalog.c:2114	type a name or a word
+row	250	75	catalog.c:2122	No Match
+row	250	176	catalog.c:2135	%s  Solve a Question
+row	250	111	catalog.c:2137	%s  Question
+row	250	61	catalog.c:2250	\xe5Q  sum
+row	250	100	catalog.c:2250	|\x90|  modulus
+row	250	127	catalog.c:2250	>  greater than
+row	250	97	catalog.c:2250	<  less than
+row	250	204	catalog.c:2251	\x12  greater than or equal
+row	250	174	catalog.c:2251	\x10  less than or equal
+row	250	210	catalog.c:2252	f\xe5\xca(\x90)  inverse function
+row	250	101	catalog.c:2252	\xe6\xbb  integral
+row	250	492	catalog.c:2416	tangent normal gradient line equation curve point meets
+row	250	493	catalog.c:2419	partial fractions fraction express form hence integrate
+row	250	375	catalog.c:2421	integrate integration parts integral exact
+row	250	530	catalog.c:2446	percentage percent error approximation estimate true value
+row	250	527	catalog.c:2448	binomial distribution probability find mean variance trials
+row	250	342	catalog.c:2460	expected profit income cost sold price
+row	250	494	catalog.c:2461	discrete distribution spinner same constant model show
+row	250	456	catalog.c:2462	histogram frequency density bar bars area estimate
+row	250	495	catalog.c:2468	function functions composite inverse domain range fg gf
+row	250	528	catalog.c:2472	recurrence relation sequence next term periodic k u defined
+row	250	477	catalog.c:2473	logs log logarithm logarithms laws terms base simplify
 row	250	90	conic_graph.c:735	Rcos (-)=P
 row	250	64	conic_graph.c:735	Rcos =P
 row	250	140	conic_graph.c:736	Rcos (-(3)\xbb2)=P
@@ -3374,10 +3374,10 @@ row	250	356	onboard.c:124	On: the calculator switches on in CG100+
 row	250	316	onboard.c:125	On: Solve a Question on HOME, key [0]
 row	250	277	onboard.c:126	Change these any time in System
 row	250	367	onboard.c:181	Higher, with any board: its formulae sheet
-row	250	381	onboard.c:181	For its formulae booklet, in {Database}, and
+row	250	368	onboard.c:181	For its formulae booklet and mark schemes
 row	250	323	onboard.c:182	and {GCSE Maths}, first in {Database}
-row	250	337	onboard.c:182	answers the way its mark schemes want
-row	250	351	onboard.c:183	Change it later in Calculate's {Settings}
+row	250	223	onboard.c:182	Not sure? Leave it as it is
+row	250	302	onboard.c:183	Change it in Calculate's {Settings}
 row	250	164	onboard.c:187	Welcome to CG100+
 row	250	145	onboard.c:187	Keys that matter
 row	250	159	onboard.c:187	Also new in 2.0.0
@@ -3457,37 +3457,37 @@ row	250	263	recur.c:1104	Oscillating (either side of it)
 row	250	146	recur.c:1122	Behaviour of %s:
 row	250	96	recur.c:1123	Cannot tell
 row	250	87	recur.c:1144	Behaviour
-row	250	56	sci.c:41 sci_bio.c:188 sci_chem.c:1391 +9	mol dm
-row	250	68	sci.c:41	mmol dm
-row	250	55	sci.c:41	mol cm
-row	250	52	sci.c:52 sci_chem.c:26 sci_chem.c:1162 +3	kJ mol
-row	250	42	sci.c:52 sci_chem.c:26	J mol
-row	250	165	sci.c:638	must be from 0 to 1
-row	250	189	sci.c:639	must be from 0 to 100
-row	250	170	sci.c:639 sci_bio.c:369 sci_bio.c:1300 +6	must be more than 0
-row	250	151	sci.c:639 sci_bio.c:522 sci_gcse_stat.inc:234 +6	can't be negative
-row	250	116	sci.c:651	Choose first:
-row	250	206	sci.c:655	is in %. Choose (0 to 1)
-row	250	285	sci.c:659	is below absolute zero (-273 \x9cC)
-row	250	199	sci.c:662 sci_bio.c:206 sci_gcse_stat.inc:244 +1	must be a whole number
-row	250	133	sci.c:689	%s would be %s
-row	250	198	sci.c:690	%s can't be worked out
-row	250	151	sci.c:691 sci_bio.c:209 sci_bio.c:271 +51	Check the values:
-row	250	249	sci.c:725	Check the unit: %s K is %s \x9cC
-row	250	184	sci.c:804 sci.c:1815	Fill in one more value
-row	250	105	sci.c:814	Also fill in: 
-row	250	65	sci.c:821 sci.c:937	Fill in: 
-row	250	154	sci.c:827 sci.c:940 sci.c:1815 +203	Not enough values
-row	250	212	sci.c:847	Check the %s: %s=%s %s
-row	250	351	sci.c:848	%s: %s %. A proportion? Choose (0 to 1)
-row	250	110	sci.c:851	Not used: %s
-row	250	194	sci.c:903 sci_chem.c:116 sci_chem.c:502 +20	The values don't agree
-row	250	132	sci.c:915 sci_chem.c:176 sci_chem.c:1002 +23	Nothing to find
-row	250	256	sci.c:915 sci_chem.c:1165 sci_chem.c:1385 +16	Clear the one you want ([DEL])
-row	250	79	sci.c:1209 sci.c:1925	Accuracy
-row	250	137	sci.c:1247	[OK]: changes it
-row	250	173	sci.c:1248 x_formula.c:2486	[DEL]: make unknown
-row	250	49	sci.c:1840	Notes
+row	250	56	sci.c:42 sci_bio.c:188 sci_chem.c:1391 +9	mol dm
+row	250	68	sci.c:42	mmol dm
+row	250	55	sci.c:42	mol cm
+row	250	52	sci.c:53 sci_chem.c:26 sci_chem.c:1162 +3	kJ mol
+row	250	42	sci.c:53 sci_chem.c:26	J mol
+row	250	165	sci.c:639	must be from 0 to 1
+row	250	189	sci.c:640	must be from 0 to 100
+row	250	170	sci.c:640 sci_bio.c:369 sci_bio.c:1300 +6	must be more than 0
+row	250	151	sci.c:640 sci_bio.c:522 sci_gcse_stat.inc:234 +6	can't be negative
+row	250	116	sci.c:652	Choose first:
+row	250	206	sci.c:656	is in %. Choose (0 to 1)
+row	250	285	sci.c:660	is below absolute zero (-273 \x9cC)
+row	250	199	sci.c:663 sci_bio.c:206 sci_gcse_stat.inc:244 +1	must be a whole number
+row	250	133	sci.c:690	%s would be %s
+row	250	198	sci.c:691	%s can't be worked out
+row	250	151	sci.c:692 sci_bio.c:209 sci_bio.c:271 +51	Check the values:
+row	250	249	sci.c:726	Check the unit: %s K is %s \x9cC
+row	250	184	sci.c:805 sci.c:1816	Fill in one more value
+row	250	105	sci.c:815	Also fill in: 
+row	250	65	sci.c:822 sci.c:938	Fill in: 
+row	250	154	sci.c:828 sci.c:941 sci.c:1816 +203	Not enough values
+row	250	212	sci.c:848	Check the %s: %s=%s %s
+row	250	351	sci.c:849	%s: %s %. A proportion? Choose (0 to 1)
+row	250	110	sci.c:852	Not used: %s
+row	250	194	sci.c:904 sci_chem.c:116 sci_chem.c:502 +20	The values don't agree
+row	250	132	sci.c:916 sci_chem.c:176 sci_chem.c:1002 +23	Nothing to find
+row	250	256	sci.c:916 sci_chem.c:1165 sci_chem.c:1385 +16	Clear the one you want ([DEL])
+row	250	79	sci.c:1210 sci.c:1926	Accuracy
+row	250	137	sci.c:1248	[OK]: changes it
+row	250	173	sci.c:1249 x_formula.c:2486	[DEL]: make unknown
+row	250	49	sci.c:1841	Notes
 row	250	56	sci_bio.c:37 sci_bio.c:39	cm min
 row	250	57	sci_bio.c:37 sci_bio.c:39	dm min
 row	250	56	sci_bio.c:42 sci_bio.c:188 sci_bio.c:1120	per cm
@@ -9580,7 +9580,7 @@ search words	-	167	catalog.c:1789 catalog.c:1790	sequence term rate
 search words	-	204	catalog.c:1792	vector vectors complex
 search words	-	917	catalog.c:1793	trig trigonometric interval simultaneous differential quadratic cubic sin cos tan theta degrees radians
 search words	-	300	catalog.c:1797	gradient derivative dy stationary
-search words	-	154	catalog.c:2248	dy/dx  derivative
+search words	-	154	catalog.c:2252	dy/dx  derivative
 search words	-	32	dblearn.c:525 x_eqx.c:701 x_mech.c:1392 +1	sin 
 search words	-	34	dblearn.c:525 x_eqx.c:701 x_mech.c:1392 +4	cos 
 search words	-	33	dblearn.c:525 x_eqx.c:701 x_mech.c:810	tan 
@@ -9833,7 +9833,7 @@ search words	-	122	settings.c:804	home icon cell
 search words	-	877	settings.c:806	big bigger larger font size text letters read reading see eyesight vision zoom magnify accessibility
 search words	-	1374	settings.c:808	colour color colours colors blind colourblind colorblind blindness graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility
 search words	-	548	settings.c:810	animation animate slide transition transitions motion effects
-search words	-	612	settings.c:811	exam board aqa edexcel pearson specification gcse higher 8300 1ma1
+search words	-	551	settings.c:811	exam board aqa edexcel pearson specification gcse 8300 1ma1
 search words	-	62	settings.c:813	cg plus
 search words	-	379	settings.c:814	student advanced university research tube
 search words	-	405	settings.c:816	giac digits decimal places precision accuracy

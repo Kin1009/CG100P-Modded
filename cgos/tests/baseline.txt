@@ -170,4 +170,4 @@ edxcalctest 59 59
 stdformtest 16 16
 v200triangletest 74 74
 gcsestattest 44 44
-gcseboardtest 93 93
+gcseboardtest 151 151

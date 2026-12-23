@@ -21,7 +21,7 @@ WORDS = {'box plot': 'Box Plot', 'quartile': 'Box Plot', 'histogram': 'Histogram
     'midpoint': 'Mean of Grouped Data', 'frequency polygon': 'Charts and Averages', 'cumulative frequency graph': 'Cumulative Frequency', 'fish': 'Capture, Recapture', 'tagged': 'Capture, Recapture',
     'venn': 'Venn Diagram', 'given that': 'Venn Diagram', 'mean': 'Averages and Range', 'best fit': 'Scatter Graphs', 'outlier': 'Scatter Graphs', 'best estimate': 'Samples and Estimates'}
 for w, f in WORDS.items():
-    log = sim(['CATALOG'] + ['DOT' if c == ' ' else LET[c] for c in w.upper()], SIM_SEARCHLOG='1')[1]
+    log = sim(['CATALOG'] + ['DOT' if c == ' ' else LET[c] for c in w.upper()], SIM_SEARCHLOG='1', SIM_BOARD='2')[1]
     m = re.search(r'\nSCIENCE\|(.*)', plain(log[log.rfind('\nSCIENCE'):]))
     check('%r leads to %s' % (w, f), m and any(x.startswith(f + '  ') for x in m.group(1).split('|')), m and m.group(1))
 

@@ -23,6 +23,7 @@ def plain(s):
 
 def sim(keys, **env):
     e = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
+    if list(keys[:2]) == GCSE: e['SIM_BOARD'] = '2'
     e.update(SIM_APP='os', SIM_TEXTLOG='1', **env)
     p = subprocess.run([SIM] + keys, capture_output=True, timeout=120, env=e, cwd='/tmp')
     return p, p.stderr.decode('latin-1')
@@ -47,7 +48,8 @@ def form(name, subject=None):
     if not c: sys.exit('no form called %r' % name)
     return c[0]
 
-def path(f): return 'SQRT DOWN DOWN DOWN DOWN'.split() + ['DOWN'] * f['si'] + ['OK'] + ['DOWN'] * f['g'] + ['OK'] + ['DOWN'] * f['j'] + ['OK']
+GCSE = ['SQRT', 'OK']                           # GCSE Maths is Database's first row with Exam Board: GCSE, and nowhere with the others: sim() sets it
+def path(f): return (GCSE if f['subject'] == 'GCSE Maths' else 'SQRT DOWN DOWN DOWN DOWN'.split() + ['DOWN'] * f['si'] + ['OK']) + ['DOWN'] * f['g'] + ['OK'] + ['DOWN'] * f['j'] + ['OK']
 def num(s): return [k for c in s.lower() for k in {'-': 'MINUS', '.': 'DOT', 'e': 'EXP10', '/': 'DIV', '*': 'MUL', '+': 'PLUS', '(': 'LPAR', ')': 'RPAR', '^': 'POW', '\u03c0': 'SHIFT 7'}.get(c, c).split()]
 def auto(s, c):                                 # sci_auto_case's rule: what the key alone gives
     p = s[-1:]

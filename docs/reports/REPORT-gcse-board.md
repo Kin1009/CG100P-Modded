@@ -9,10 +9,12 @@ To ask in code (`board.h`): `bool board_gcse(void)`; `bool board_fixes(void)` is
 
 ## What GCSE brings
 
-- Database: GCSE Maths is the first row. The others follow in their order. If the board is changed, Database starts at its first row again.
+- Database: GCSE Maths is the first row, **with GCSE only**. The others follow in their order. With AQA and Edexcel the rows are main's. When GCSE is
+  chosen or left, Database starts at its first row again; between AQA and Edexcel it opens where it was left, as on main.
+- HOME's search: GCSE Maths' forms, before the sciences', **with GCSE only**.
 - Database > Formulae ("Formulae: GCSE"): Formulae Sheet, Must Know, Exact Values (degrees only). Unit Circle and the A-level pages are not listed.
 - FORMAT's Standard Form and Ordinary Number, Compound Interest's line, "Unequal class widths?".
-- The tour's question has the third row, with its own two lines when lit. Help's line about Formulae has GCSE's words.
+- The tour's question has the third row, with its own two lines when lit (AQA and Edexcel: "Not sure? Leave it as it is", as on main). Help's line about Formulae has GCSE's words.
 - Saved settings keep their meaning. A saved board that does not exist gives AQA and **the other settings stay** (before, the whole file was refused).
   An older CG100+ that reads a file with GCSE in it still refuses the file: factory settings there.
 
@@ -69,27 +71,43 @@ With AQA and Edexcel all three are gone (gcseboardtest).
 
 ## What an A-level student sees that main does not have
 
-How it was compared: 28 suites' plays were logged on main, then 10,913 of them (boards 0 and 1, + on) were played on both builds, every key's text and the last
-picture. Plays that use saved files were left out. With the + off, 4,293 plays: **no difference at all**.
+1. The third option, in SETTINGS and in the tour. The tour's page keeps "Not sure? Leave it as it is" and "Change it in Calculate's Settings" word for word.
+   To make the room, the two lines before them are one: "For its formulae booklet and mark schemes".
+2. HOME search "gcse", "8300": the row Exam Board as well, so the option can be found. ("Higher" was one of its words for a while: it put the row in
+   the list of "highest". Taken out.)
+3. **AQA difference, kept for everybody: Triangle from two sides and the area gives both triangles.** a=5, b=6, Area=12: main gives the one with C=53.13 only.
+   Other sets with the area said "Not enough given", which was not true; they are worked out, and an area of 0 says "It must be more than 0" and not "Math ERROR".
+4. **AQA difference, kept for everybody: a letter typed in a number box of Chemistry and Biology is refused** (Syntax ERROR). Main takes it and counts it as 0:
+   Moles with Mass=2Q answers "Mass must be more than 0".
 
-1. The third option, in SETTINGS and in the tour. The tour's page lost "Not sure? Leave it as it is": four lines no longer fit.
-2. **Database has the row GCSE Maths, fifth, above Chemistry** (left where it is, as asked). Chemistry and Biology are one row lower.
-3. **HOME's search lists GCSE forms, and this can take science rows away.** The list of science rows stops at 24, and only the best matches are kept: "volume" had 18
-   science rows, now 13 and 11 of GCSE. "Sector", "profit", "midpoint" and others lost their weaker science matches. Not touched: search is another branch's. With
-   `board_gcse()` false, `home_sci()` (catalog.c) should skip the subject `sci_gcse`. Exam Board is found by "gcse" and "higher" now, too.
-4. Solve a Question > Triangle with the area given. **Kept for all, because main is wrong there**: a=5, b=6, Area=12 gives one triangle (C=53.13) on main and not
-   the obtuse one; both are given now. Other sets said "Not enough given", which was not true (gcse-geometry's report).
-5. Chemistry and Biology: a letter typed in a number box is refused (gcse-stats). **Kept for all**: it could be read as 0. This is from that branch's report;
-   I did not find a screen on main that shows the 0.
+Nothing else was found. How it was looked for, this branch against main 9522766b, every key's text and the last picture:
 
-So it is not the option alone: 2 and 3 stay until you decide, 4 and 5 are corrections.
+| | plays | different |
+|---|---|---|
+| HOME search, boards 0 and 1: each word the suites search for and each key word of the sciences and of the search's screens, letter by letter | 8,198 | 6: "gcse ..." only (2) |
+| Solve a Question's search, 500 of those words, boards 0 and 1 | 1,000 | 0 |
+| Database, every row, into it, back, HOME and again, boards 0 and 1 | 128 | 0 |
+| 42 suites' plays logged on main, played with boards 0 and 1 | 25,936 | 22: the tour (8), "gcse" in the search (4), the board list (2), Triangle (6), a test's own dump (2) |
+| the plays with the + off | 7,007 | **0** |
+
+"Volume" has its 18 science rows. Left out: 4,205 plays that read or write saved files.
+
+## What is kept by number
+
+A form's number and a subject's are the same with every board: GCSE Maths is last in the list (sci.c) and drawn first (database.c `part_at`, catalog.c
+`home_sci`). So what was typed in a form is there again after other boards were chosen, and a search row opens the form it names. Nothing of a form is
+saved in a file. The search's list is made again each time it is shown. Recent Apps holds apps, not forms. A GCSE form left with HOME is not opened again
+with AQA or Edexcel: Database starts at its top.
 
 ## Tests
 
-- New: `gcseboardtest` (93), from HOME; its frames in Light and OLED. All were looked at.
+- New: `gcseboardtest` (151), from HOME; its frames in Light and OLED. All were looked at. It has the Database rows of the three boards, 279 searches whose
+  science rows are main's (`gcseboard_alevel.txt`, written with main's build), "volume" with its 18, and the board changed back and forth.
+- `sciplay.py` opens GCSE Maths' forms with SIM_BOARD=2; the search checks of `scitest` and `gcsestattest` for them do too.
 - `stdformtest` and `gcsestattest` play their GCSE parts with SIM_BOARD=2. `v1fintest` is main's again.
+- Main's own again: `v110polish_ref`, `v1db_ref`, `v110audituitest`.
 - Recorded again, for the third row: `v110edexcel_frames` board_list, tour, tour_full; `onb_ref/page6`.
-- 45 suites run: no suite worse than main. The full run is yours. baseline: scitest 2780 (both branches' forms together), gcseboardtest 93.
+- 35 suites run: no suite worse than main. The full run is yours. baseline: scitest 2780 (both branches' forms together), gcseboardtest 151.
 - `langlist.txt` written again. No new compiler warnings. Speed not measured; nothing was added to a loop over keys or frames but one comparison.
 
 ## Size of CGOS.g3a
@@ -99,10 +117,10 @@ So it is not the option alone: 2 and 3 stay until you decide, 4 and 5 are correc
 | main 9522766b | 2,796,096 |
 | gcse 08f832fd | 2,992,904 |
 | gcse with main merged | 3,023,884 |
-| this branch | 3,025,204 (1,320 of it the board; 120,524 under 3 MiB) |
+| this branch | 3,024,732 (120,996 under 3 MiB) |
 
 ## Left
 
-- HOME's search (3 above). "1MA1" is among the setting's words, but HOME's search reads letters with digits as a sum (`home_query`): it needs an exception there.
+- "1MA1" is among the setting's words, but HOME's search reads letters with digits as a sum (`home_query`): it needs an exception there.
 - `bin/play`'s help: add "-b 2 GCSE".
 - Must Know against Pearson's own specification; Pearson's Exam Aid for 2027.

@@ -1859,10 +1859,10 @@ static bool one_out(char const *a, int n, char const *q)        /* one letter ch
 }
 static bool sci_near(char *w)                               /* w as the science word it nearly is */
 {
-    int n = sci_count();
-    for(int i = 0; i < n; i++) {
+    int n = sci_count(), from = board_gcse() ? sci_first(&sci_gcse) : 0;
+    for(int j = 0; j < n; j++) {
         char const *k;
-        sci_name(i, &k);
+        sci_name((j + from) % n, &k);
         while(*k) {
             int l = 0;
             while(k[l] && k[l] != ' ') l++;
@@ -1891,8 +1891,12 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
         if(sc[i] < low) low = sc[i];
     }
     if(low == 255 || low / MISS * 2 > wq.n) return n;
+    int from = board_gcse() ? sci_first(&sci_gcse) : 0;         /* (GCSE Maths, last in the numbers, is listed first) */
     for(int s = low / MISS * MISS, e = s + MISS; s < e; s++)
-        for(int i = 0; i < all; i++) if(sc[i] == s && at < NSCI) { found[n++] = (uint16_t)(SCI0 + (i < sci_count() ? i : SCISUB + i - sci_count())); at++; }
+        for(int j = 0; j < all; j++) {
+            int i = j < sci_count() ? (j + from) % sci_count() : j;
+            if(sc[i] == s && at < NSCI) { found[n++] = (uint16_t)(SCI0 + (i < sci_count() ? i : SCISUB + i - sci_count())); at++; }
+        }
 #ifdef M2_HOST
     extern char *getenv(char const *);
     if(getenv("SIM_SEARCHLOG")) {
