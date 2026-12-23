@@ -1066,7 +1066,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 cas_error = e0;
                 if(b && c_type(b) == C_REL && c_kind(b) != R_EQ) {
                     *code = EV_MATH;
-                    ev_reason = gcse_on() ? "One inequality at a time here.\nBoth: GCSE Maths > Inequality" : "Solve one inequality at a time:\nboth are true where they overlap";
+                    ev_reason = gcse_on() ? "One inequality at a time here.\nBoth: GCSE Maths > Inequality" : "One inequality at a time:\nkeep where both are true";
                     return true;
                 }
             }
@@ -1075,7 +1075,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 cx f = c_arg(c_arg(a, 0), 1), lo = c_arg(c_arg(a, 0), 0), hi = c_arg(a, 1), c[2];
                 int k0 = c_kind(c_arg(a, 0)), k1 = c_kind(a);
                 bool ok = !cas_error && cas_poly(cas_expand(f), v, c, 1) == 1 && !cas_has_letter(c[1]) && !cas_has_letter(c[0]) && !cas_has_letter(lo) && !cas_has_letter(hi);
-                if(!ok) { if(cas_error) break; *code = EV_MATH; ev_reason = "Solve each side on its own:\nboth are true where they overlap"; return true; }
+                if(!ok) { if(cas_error) break; *code = EV_MATH; ev_reason = "Solve each side on its own:\nkeep where both are true"; return true; }
                 double m = cas_eval(c[1], NULL);
                 if(!(cas_eval(lo, NULL) < cas_eval(hi, NULL)) && !(cas_eval(lo, NULL) == cas_eval(hi, NULL) && k0 == R_LE && k1 == R_LE)) {
                     cursor_t w = { out, 0 };

@@ -934,7 +934,6 @@ help	wraps	1327	board.c:6	, a unit circle and the exact values. OK on a row with
 help	wraps	681	board.c:9	Formulae: AQA's formulae booklet, what you must learn by heart, the GCSE sheet
 help	wraps	949	board.c:13	Formulae: Edexcel's formulae booklet and its statistical tables, what you must learn by heart, the GCSE sheet
 help	wraps	547	cas_cmd.c:686 cas_cmd.c:2072	No exact integral. A decimal:\nCATALOG > Function Analysis > \xe6\xbb
-help	wraps	560	cas_cmd.c:1069	Solve one inequality at a time:\nboth are true where they overlap
 help	wraps	542	cas_cmd.c:1520	zsolve does z and z* equations.\nFor z to a power = w: EXE, a+bi
 help	wraps	544	cas_cmd.c:1585	At most 2 letters. For x times p constant, use Solve a Question
 help	wraps	535	cas_tools.c:2086	x = \x060: y = \x061, d\xe5\xc2y/dx\xe5\xc2 = 0, dy/dx keeps its sign: inflection
@@ -2457,7 +2456,9 @@ row	250	148	cas_cmd.c:1008	Several, in Order
 row	250	111	cas_cmd.c:1048	%sd is Prime
 row	250	184	cas_cmd.c:1058 sci_gcse_alg.inc:847	It does not factorise
 row	250	529	cas_cmd.c:1069	One inequality at a time here.\nBoth: GCSE Maths > Inequality
-row	250	527	cas_cmd.c:1078	Solve each side on its own:\nboth are true where they overlap
+row	250	215	cas_cmd.c:1069	One inequality at a time:
+row	250	215	cas_cmd.c:1069	keep where both are true
+row	250	458	cas_cmd.c:1078	Solve each side on its own:\nkeep where both are true
 row	250	475	cas_cmd.c:1101	Two letters: can't solve this.\nTo prove one: Show That
 row	250	144	cas_cmd.c:1101	Can't solve this:
 row	250	318	cas_cmd.c:1106	Cannot solve this inequality exactly
