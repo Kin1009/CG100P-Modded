@@ -1589,78 +1589,78 @@ help	wraps	970	sci_gcse_geo.inc:2268	point points line ratio beyond extend exten
 help	wraps	1012	sci_gcse_geo.inc:2269	A, B and C in order along the line. Leave empty the point you want: C is beyond B.|Equal steps: each step is one part.
 help	wraps	703	sci_gcse_geo.inc:2270	line perpendicular right angles parallel equation gradient through point passes
 help	wraps	1335	sci_gcse_geo.inc:2271	Two points of the first line (or its gradient), then the point the new line goes through.|In the last row type an x or a y of the new line: the other is found.
-help	wraps	740	sci_gcse_num.inc:342	No start value: it starts as 1, so the end value is how many times as much (2: doubled)
-help	wraps	887	sci_gcse_num.inc:445	A bigger multiplier would get there in the same time or sooner, a smaller one in the same time or later.
-help	wraps	1965	sci_gcse_num.inc:565	percentage percent change increase increased increases decrease decreased decreases reduce reduced reduction reverse original price cost before after sale discount off profit loss vat value new amount rise fall more less
-help	wraps	2717	sci_gcse_num.inc:566	The same money for less in the box: fill in the old and the new price; To go back is how much less.|Original price: leave it empty, fill in the percentage and the new amount.|Profit: original is the cost price, new is the selling price.|A quantity can be typed as a sum: 5+9.|More than one change: Repeated %shange.
-help	wraps	1505	sci_gcse_num.inc:567	percentage percent of an amount whole part difference between two percentages total out of people as a percentage score mark assumes assumption needed what percentage
-help	wraps	2337	sci_gcse_num.inc:568	68 %sf 800 people, 2 cups each, 10.6 g a cup: whole 800, percentage 68, then multiply by 210.6.|80 %sf the 70 %sho said yes: whole 100, percentage 70, then 80 %.|To write 12 out of 50 as a percentage: part 12, whole 50.|x is 200 %sf y: y is the whole, x the part.
-help	wraps	3436	sci_gcse_num.inc:569	loses value compound interest percentage increase increases decrease decreases reduce reduced each every per year years annual rate growth grow decay depreciation depreciates value worth population expected number predicted after end invest invested investment investing account savings saves house car bank bonus withdraw withdrew took withdrawal start double doubled multiplier
-help	wraps	3164	sci_gcse_num.inc:570	One row for each rate, in the order they happen: 12.5 %sor 1 year, then 10 %sor 2 years.|A fall: OK on Increase makes it Decrease.|Then + or -: money put in (+) or taken out (-) after each year's change.|How many years: the last row goes on until the end value is reached. To double: no start value, end value 2.|A multiplier may be typed as it is: 1.13 is 13 %sore.
-help	wraps	813	sci_gcse_num.inc:571	simple interest invest invested investment savings account rate per year years total amount
-help	wraps	978	sci_gcse_num.inc:573	tax income salary national insurance annual wage pay paid earn earns earnings allowance rest of first take home
-help	wraps	924	sci_gcse_num.inc:574	0 %sf the first 12570, 20 %sf the rest: tax-free 12570, 20 %.|National Insurance goes in the 2nd rows.
-help	wraps	1220	sci_gcse_num.inc:602	The total|The 1st share|The 2nd share|The 3rd share|The 4th share|Difference, 1st and 2nd|Difference, 1st and 3rd|Difference, 2nd and 3rd
-help	wraps	587	sci_gcse_num.inc:957	How many is not a whole number: check the values if it counts things
-help	wraps	2147	sci_gcse_num.inc:1068	ratio share shares shared sharing divide divided split money sweets in the ratio total parts difference more than how much each get gets receives given gives rest saved capacity counters beads bag paint mix mixture ingredients recycled weight
-help	wraps	1856	sci_gcse_num.inc:1069	The question gives: the total, one person's share, or how much more one gets than another.|57 %sf 800 kg shared: total 800, only 57 %sf it shared.|Four brothers share the 2nd part equally: each share split by 4.
-help	wraps	1061	sci_gcse_num.inc:1070	ratio simplify simplest form 1:n n:1 1 n unitary fraction percentage of write as proportion equivalent statement correct
-help	wraps	788	sci_gcse_num.inc:1071	Both in the same unit first: 2 m : 40 cm is 200 : 40.|4y=5x: y : x is 5 : 4, so y is 125 %sf x.
-help	wraps	659	sci_gcse_num.inc:1072	combine combined two ratios ratio a:b b:c a b c find given that show letters
-help	wraps	1934	sci_gcse_num.inc:1073	One ratio in each row, each number under its letter: a : b=2 : 3 is 2 under a and 3 under b.|2a : 5c=6 : 25 means a : c=6/2 : 25/5: type 6\xb92 under a and 25\xb95 under c.|No letter in both: a+b is twice c+d: 1st total=2nd total 2.
-help	wraps	1213	sci_gcse_num.inc:1074	ratio after before change changes changed increase added removed leaves join spends hourly pay both get now new ratio age years ago time
-help	wraps	908	sci_gcse_num.inc:1075	Each gets 1.50 more: 1.50 in both rows.|6 are taken from the 2nd: -6.|Ages in 5 years: 5 in both rows.
-help	wraps	1577	sci_gcse_num.inc:1076	fraction fractions of the total rest remaining remainder ratio probability people stand counters discs bag number how many percentage quarter third angles quadrilateral triangle
-help	wraps	2035	sci_gcse_num.inc:1077	A probability is a fraction of the total: P(yellow)=0.16 is 0.16.|One number is enough: the total, a fraction's number or a part's.|Angles: total 360 (quadrilateral) or 180 (triangle), the known ones as numbers, the rest in the ratio.
-help	wraps	1237	sci_gcse_num.inc:1078	ratio price prices cost total coins coin 2p 5p 10p 20p 50p value money tickets adult child sold sells sandwiches how many each pence pounds
-help	wraps	1250	sci_gcse_num.inc:1079	One row for each kind; leave empty what you don't know.|Coins: price each is the coin, 0.02 for 2p.|In ratio is the ratio of how many there are.
-help	wraps	844	sci_gcse_num.inc:1080	ratio gives give gave share sweets some of same number correct to rest fraction percentage then
-help	wraps	1051	sci_gcse_num.inc:1081	Tina (3rd) gives 3/7 of hers to Andy (1st), then 12.5 %sf the rest to Luke (2nd): 3/7 to the 1st, then 0.125 to the 2nd.
-help	wraps	899	sci_gcse_num.inc:1082	map scale drawing model plan 1:n represents real actual distance length cm km kilometres metres apart
-help	wraps	700	sci_gcse_num.inc:1083	1 : 20000 means 1 cm on the map is 20000 cm really.|100 cm=1 m, 1000 m=1 km.
-help	wraps	562	sci_gcse_num.inc:1285	!Offers: 3 for 2 is price2 for 3, 2nd half price is price1.5 for 2
-help	wraps	1504	sci_gcse_num.inc:1302	direct directly inverse inversely proportion proportional proportionality square squared cube root constant k equation for in terms of linked times bigger halved doubled
-help	wraps	2326	sci_gcse_num.inc:1303	y is the first letter of the question, x the second: f is inversely proportional to d: y is f, x is d.|Is y=36/x right for a point: constant k 36, and the point's x and y.|Two rules in a chain: find x with the first, then use it in the second.|G : H=3 : 2 when H=16: G is 163/2.
-help	wraps	1541	sci_gcse_num.inc:1304	workers people men machines pumps taps builders painters job task days hours take takes long how many inverse proportion fill tank finish complete same rate enough identical
-help	wraps	2156	sci_gcse_num.inc:1306	best buy how many needed tins bags packs tanks cover value for money cheaper cheapest cheaply price prices compare shop shops pack packs offer deal rolls litres gallon petrol euros exchange per kg each area per person greater cost cost per unit
-help	wraps	3431	sci_gcse_num.inc:1307	The rows are A, B, C in their order: price, and for how many, how much or how many grams.|Euros: 1 of it=0.85 turns the price into pounds.|Same unit in both: 8 gallons of 4.5 litres is 84.5.|How many tins or bags are needed: one row, and how many are needed (it rounds up).|Area per person: area in the first column, people in the second.|A row with one empty: what makes it the same value as A.
-help	wraps	2161	sci_gcse_num.inc:1691	speed distance time average speed mph km/h metres per second kilometres per hour miles hours minutes journey travels travel drive drives driving run runs race swim swims cycle train car constant wins faster slower arrive home leaves total whole
-help	wraps	2502	sci_gcse_num.inc:1692	Two of the three give the third; each row has its own unit (LEFT, RIGHT).|45 minutes is 45 min, or 45/60 h; 2 hours 30 minutes is 2.5 h.|Two-part trip: And then=2nd part of the trip. Its average speed is total distance\xb9total time.|A slower speed over the same distance takes more time.
-help	wraps	1013	sci_gcse_num.inc:1693	density mass volume g/cm3 kg/m3 metal solid cuboid liquid mixture mixed alloy tin salt block weigh grams kilograms
-help	wraps	2273	sci_gcse_num.inc:1694	Two of the three give the third; each row has its own unit (LEFT, RIGHT).|A volume can be typed as a sum: 1000-700, 436.|Two things mixed: And then=mixed with a 2nd. The mix's density is total mass\xb9total volume.|Less mass or more volume: the density is less.
-help	wraps	715	sci_gcse_num.inc:1695	pressure force area newtons n/m2 box floor exerts exert face width length ground
-help	wraps	791	sci_gcse_num.inc:1696	A rectangular face: its length and width instead of the area; leave the one you want empty.
-help	wraps	736	sci_gcse_num.inc:1697	population density people per square km kilometre mile miles town city area greater
-help	wraps	1227	sci_gcse_num.inc:1698	Two towns: compare them in the same unit, per km.|If the question gives another size for a square mile, type the area as 72.59 and leave km.
-help	wraps	1656	sci_gcse_num.inc:1699	rate per second minute hour day constant flow flows water tank fill leak poured concrete litres tonnes words types typing pay paid earns wage hourly how long how many days minutes seconds
-help	wraps	1437	sci_gcse_num.inc:1700	416 words in 8 minutes, then 1534 words: And then=another, same rate.|Pay: the amount is the money, the rate is per h.|Hours and minutes: 2 h 15 min is 2+15/60 h.
-help	wraps	593	sci_gcse_num.inc:1703	density mass volume ratio ratios two objects solids metals compare
-help	wraps	543	sci_gcse_num.inc:1772	%s is in it, %s is not: x can be as near to it as you like, %s ...
-help	wraps	636	sci_gcse_num.inc:1926	Both bounds are %s to %d s.f., so that is a suitable degree of accuracy.
-help	wraps	680	sci_gcse_num.inc:2263	of a different kind|same kind, repeats|same kind, no repeats|a pair, any order
-help	wraps	603	sci_gcse_num.inc:2302	More than one case (this OR that)? Work out each case, then add them.
-help	wraps	605	sci_gcse_num.inc:2338	A power of a power: multiply the powers (not the power of the power).
-help	wraps	2062	sci_gcse_num.inc:2394	error interval bounds upper lower bound least greatest possible value rounded correct to nearest significant figures decimal places truncated truncation number mass length whole metre 1 dp first two digits cut off cube root rounds to
-help	wraps	2673	sci_gcse_num.inc:2395	To the nearest 10: type 10 and choose (nearest). To the nearest metre, in metres: 1 (nearest).|Truncated to 1 d.p.: d.p. cut off.|Wrote down only the first two digits: 2 first digits.|A cube root that rounds to 3: value 3, 1 (nearest), its cube root.|A calculation with rounded values: Bounds of a Formula.
-help	wraps	1745	sci_gcse_num.inc:2396	upper lower bound bounds calculate work out formula rounded correct to nearest significant figures decimal places suitable degree of accuracy greatest least possible value area at least give reason
-help	wraps	2206	sci_gcse_num.inc:2397	Type the formula with the question's letters: ALPHA, then the key with the letter. Each letter gets two rows.|A story with no letters: use your own, ab for a rectangle's area.|A bound that decides (must be at least 6.51): compare the lower bound with it.
-help	wraps	1237	sci_gcse_num.inc:2398	estimate estimating estimation approximate round rounds rounding each number to 1 significant figure one more less than exact value reason
-help	wraps	798	sci_gcse_num.inc:2399	Powers and roots stay as they are.|Dividing by a number that was rounded down gives more.
-help	wraps	851	sci_gcse_num.inc:2400	standard form ordinary number write as in power of 10 scientific notation calculate add numbers
-help	wraps	793	sci_gcse_num.inc:2401	Type 5.310 to a power with the 10 key.|In Calculate: SHIFT FORMAT has Standard Form too.
-help	wraps	765	sci_gcse_num.inc:2402	fraction decimal percentage percent convert write as reciprocal equal to mixed number
-help	wraps	1091	sci_gcse_num.inc:2404	order smallest largest biggest greatest least compare fractions decimals percentages numbers ascending descending circle
-help	wraps	776	sci_gcse_num.inc:2405	4.3 with a dot over the 3 is 4.3333333, or 4+1/3.|OK on Number makes it a percentage.
-help	wraps	727	sci_gcse_num.inc:2406	recurring decimal fraction prove algebraically show that as dot dots write convert
-help	wraps	964	sci_gcse_num.inc:2407	0.12323...: the 23 recurs. Before the dots 0.1, recurring 23.|0.777...: before the dots 0, recurring 7.
-help	wraps	1919	sci_gcse_num.inc:2408	hcf lcm highest common factor lowest common multiple product of prime factors prime factor decomposition index form a b power powers buses bells lights together packs boxes same number of each exactly least smallest
-help	wraps	1586	sci_gcse_num.inc:2409	Numbers: type them below the table.|In prime form: one row for each prime, with its power in each number.|A prime you don't know (a): leave Prime empty and fill in the HCF or the LCM.
-help	wraps	1821	sci_gcse_num.inc:2410	how many different ways combinations outfits outfit choose chooses choosing codes code digit digits product rule counting menu meals pairs teams plays handshakes characters possible no repeated odd even
-help	wraps	1965	sci_gcse_num.inc:2411	A 4-digit code of odd digits, none repeated: 5 to choose from, 4 chosen.|A place with fewer choices (first digit not 0): of a different kind, with the choices of each place.|Two teams or people out of a group: a pair, any order.
-help	wraps	1120	sci_gcse_num.inc:2412	reciprocal power powers indices index laws as a power of 10 single power of simplify express root wrong square divide multiply
-help	wraps	1184	sci_gcse_num.inc:2413	The reciprocal is the power -1: 8\xe5\xc5 has 8\xe5\xcc\xe5\xc5.|22\xe5\xc5 has base 2 and powers 3 and 5.|Too big for Calculate? The powers are enough here.
-help	wraps	1344	sci_gcse_num.inc:2414	convert units unit change metric cm2 m2 cm3 m3 litres ml km metres centimetres grams kilograms tonnes hours minutes seconds days same as wrong method
-help	wraps	1148	sci_gcse_num.inc:2415	Speeds, densities and pressures change their unit on their own forms.|An area changes twice, a volume three times: 1 m=10000 cm.
+help	wraps	740	sci_gcse_num.inc:352	No start value: it starts as 1, so the end value is how many times as much (2: doubled)
+help	wraps	887	sci_gcse_num.inc:455	A bigger multiplier would get there in the same time or sooner, a smaller one in the same time or later.
+help	wraps	1965	sci_gcse_num.inc:579	percentage percent change increase increased increases decrease decreased decreases reduce reduced reduction reverse original price cost before after sale discount off profit loss vat value new amount rise fall more less
+help	wraps	2717	sci_gcse_num.inc:580	The same money for less in the box: fill in the old and the new price; To go back is how much less.|Original price: leave it empty, fill in the percentage and the new amount.|Profit: original is the cost price, new is the selling price.|A quantity can be typed as a sum: 5+9.|More than one change: Repeated %shange.
+help	wraps	1505	sci_gcse_num.inc:581	percentage percent of an amount whole part difference between two percentages total out of people as a percentage score mark assumes assumption needed what percentage
+help	wraps	2337	sci_gcse_num.inc:582	68 %sf 800 people, 2 cups each, 10.6 g a cup: whole 800, percentage 68, then multiply by 210.6.|80 %sf the 70 %sho said yes: whole 100, percentage 70, then 80 %.|To write 12 out of 50 as a percentage: part 12, whole 50.|x is 200 %sf y: y is the whole, x the part.
+help	wraps	3436	sci_gcse_num.inc:583	loses value compound interest percentage increase increases decrease decreases reduce reduced each every per year years annual rate growth grow decay depreciation depreciates value worth population expected number predicted after end invest invested investment investing account savings saves house car bank bonus withdraw withdrew took withdrawal start double doubled multiplier
+help	wraps	3164	sci_gcse_num.inc:584	One row for each rate, in the order they happen: 12.5 %sor 1 year, then 10 %sor 2 years.|A fall: OK on Increase makes it Decrease.|Then + or -: money put in (+) or taken out (-) after each year's change.|How many years: the last row goes on until the end value is reached. To double: no start value, end value 2.|A multiplier may be typed as it is: 1.13 is 13 %sore.
+help	wraps	813	sci_gcse_num.inc:585	simple interest invest invested investment savings account rate per year years total amount
+help	wraps	978	sci_gcse_num.inc:587	tax income salary national insurance annual wage pay paid earn earns earnings allowance rest of first take home
+help	wraps	924	sci_gcse_num.inc:588	0 %sf the first 12570, 20 %sf the rest: tax-free 12570, 20 %.|National Insurance goes in the 2nd rows.
+help	wraps	1220	sci_gcse_num.inc:616	The total|The 1st share|The 2nd share|The 3rd share|The 4th share|Difference, 1st and 2nd|Difference, 1st and 3rd|Difference, 2nd and 3rd
+help	wraps	587	sci_gcse_num.inc:988	How many is not a whole number: check the values if it counts things
+help	wraps	2147	sci_gcse_num.inc:1101	ratio share shares shared sharing divide divided split money sweets in the ratio total parts difference more than how much each get gets receives given gives rest saved capacity counters beads bag paint mix mixture ingredients recycled weight
+help	wraps	1856	sci_gcse_num.inc:1102	The question gives: the total, one person's share, or how much more one gets than another.|57 %sf 800 kg shared: total 800, only 57 %sf it shared.|Four brothers share the 2nd part equally: each share split by 4.
+help	wraps	1061	sci_gcse_num.inc:1103	ratio simplify simplest form 1:n n:1 1 n unitary fraction percentage of write as proportion equivalent statement correct
+help	wraps	788	sci_gcse_num.inc:1104	Both in the same unit first: 2 m : 40 cm is 200 : 40.|4y=5x: y : x is 5 : 4, so y is 125 %sf x.
+help	wraps	659	sci_gcse_num.inc:1105	combine combined two ratios ratio a:b b:c a b c find given that show letters
+help	wraps	1934	sci_gcse_num.inc:1106	One ratio in each row, each number under its letter: a : b=2 : 3 is 2 under a and 3 under b.|2a : 5c=6 : 25 means a : c=6/2 : 25/5: type 6\xb92 under a and 25\xb95 under c.|No letter in both: a+b is twice c+d: 1st total=2nd total 2.
+help	wraps	1213	sci_gcse_num.inc:1107	ratio after before change changes changed increase added removed leaves join spends hourly pay both get now new ratio age years ago time
+help	wraps	908	sci_gcse_num.inc:1108	Each gets 1.50 more: 1.50 in both rows.|6 are taken from the 2nd: -6.|Ages in 5 years: 5 in both rows.
+help	wraps	1577	sci_gcse_num.inc:1109	fraction fractions of the total rest remaining remainder ratio probability people stand counters discs bag number how many percentage quarter third angles quadrilateral triangle
+help	wraps	2035	sci_gcse_num.inc:1110	A probability is a fraction of the total: P(yellow)=0.16 is 0.16.|One number is enough: the total, a fraction's number or a part's.|Angles: total 360 (quadrilateral) or 180 (triangle), the known ones as numbers, the rest in the ratio.
+help	wraps	1237	sci_gcse_num.inc:1111	ratio price prices cost total coins coin 2p 5p 10p 20p 50p value money tickets adult child sold sells sandwiches how many each pence pounds
+help	wraps	1250	sci_gcse_num.inc:1112	One row for each kind; leave empty what you don't know.|Coins: price each is the coin, 0.02 for 2p.|In ratio is the ratio of how many there are.
+help	wraps	844	sci_gcse_num.inc:1113	ratio gives give gave share sweets some of same number correct to rest fraction percentage then
+help	wraps	1051	sci_gcse_num.inc:1114	Tina (3rd) gives 3/7 of hers to Andy (1st), then 12.5 %sf the rest to Luke (2nd): 3/7 to the 1st, then 0.125 to the 2nd.
+help	wraps	899	sci_gcse_num.inc:1115	map scale drawing model plan 1:n represents real actual distance length cm km kilometres metres apart
+help	wraps	700	sci_gcse_num.inc:1116	1 : 20000 means 1 cm on the map is 20000 cm really.|100 cm=1 m, 1000 m=1 km.
+help	wraps	562	sci_gcse_num.inc:1321	!Offers: 3 for 2 is price2 for 3, 2nd half price is price1.5 for 2
+help	wraps	1504	sci_gcse_num.inc:1338	direct directly inverse inversely proportion proportional proportionality square squared cube root constant k equation for in terms of linked times bigger halved doubled
+help	wraps	2326	sci_gcse_num.inc:1339	y is the first letter of the question, x the second: f is inversely proportional to d: y is f, x is d.|Is y=36/x right for a point: constant k 36, and the point's x and y.|Two rules in a chain: find x with the first, then use it in the second.|G : H=3 : 2 when H=16: G is 163/2.
+help	wraps	1541	sci_gcse_num.inc:1340	workers people men machines pumps taps builders painters job task days hours take takes long how many inverse proportion fill tank finish complete same rate enough identical
+help	wraps	2156	sci_gcse_num.inc:1342	best buy how many needed tins bags packs tanks cover value for money cheaper cheapest cheaply price prices compare shop shops pack packs offer deal rolls litres gallon petrol euros exchange per kg each area per person greater cost cost per unit
+help	wraps	3431	sci_gcse_num.inc:1343	The rows are A, B, C in their order: price, and for how many, how much or how many grams.|Euros: 1 of it=0.85 turns the price into pounds.|Same unit in both: 8 gallons of 4.5 litres is 84.5.|How many tins or bags are needed: one row, and how many are needed (it rounds up).|Area per person: area in the first column, people in the second.|A row with one empty: what makes it the same value as A.
+help	wraps	2161	sci_gcse_num.inc:1719	speed distance time average speed mph km/h metres per second kilometres per hour miles hours minutes journey travels travel drive drives driving run runs race swim swims cycle train car constant wins faster slower arrive home leaves total whole
+help	wraps	2502	sci_gcse_num.inc:1720	Two of the three give the third; each row has its own unit (LEFT, RIGHT).|45 minutes is 45 min, or 45/60 h; 2 hours 30 minutes is 2.5 h.|Two-part trip: And then=2nd part of the trip. Its average speed is total distance\xb9total time.|A slower speed over the same distance takes more time.
+help	wraps	1013	sci_gcse_num.inc:1721	density mass volume g/cm3 kg/m3 metal solid cuboid liquid mixture mixed alloy tin salt block weigh grams kilograms
+help	wraps	2273	sci_gcse_num.inc:1722	Two of the three give the third; each row has its own unit (LEFT, RIGHT).|A volume can be typed as a sum: 1000-700, 436.|Two things mixed: And then=mixed with a 2nd. The mix's density is total mass\xb9total volume.|Less mass or more volume: the density is less.
+help	wraps	715	sci_gcse_num.inc:1723	pressure force area newtons n/m2 box floor exerts exert face width length ground
+help	wraps	791	sci_gcse_num.inc:1724	A rectangular face: its length and width instead of the area; leave the one you want empty.
+help	wraps	736	sci_gcse_num.inc:1725	population density people per square km kilometre mile miles town city area greater
+help	wraps	1227	sci_gcse_num.inc:1726	Two towns: compare them in the same unit, per km.|If the question gives another size for a square mile, type the area as 72.59 and leave km.
+help	wraps	1656	sci_gcse_num.inc:1727	rate per second minute hour day constant flow flows water tank fill leak poured concrete litres tonnes words types typing pay paid earns wage hourly how long how many days minutes seconds
+help	wraps	1437	sci_gcse_num.inc:1728	416 words in 8 minutes, then 1534 words: And then=another, same rate.|Pay: the amount is the money, the rate is per h.|Hours and minutes: 2 h 15 min is 2+15/60 h.
+help	wraps	593	sci_gcse_num.inc:1731	density mass volume ratio ratios two objects solids metals compare
+help	wraps	543	sci_gcse_num.inc:1800	%s is in it, %s is not: x can be as near to it as you like, %s ...
+help	wraps	636	sci_gcse_num.inc:1954	Both bounds are %s to %d s.f., so that is a suitable degree of accuracy.
+help	wraps	680	sci_gcse_num.inc:2291	of a different kind|same kind, repeats|same kind, no repeats|a pair, any order
+help	wraps	603	sci_gcse_num.inc:2330	More than one case (this OR that)? Work out each case, then add them.
+help	wraps	605	sci_gcse_num.inc:2366	A power of a power: multiply the powers (not the power of the power).
+help	wraps	2062	sci_gcse_num.inc:2422	error interval bounds upper lower bound least greatest possible value rounded correct to nearest significant figures decimal places truncated truncation number mass length whole metre 1 dp first two digits cut off cube root rounds to
+help	wraps	2673	sci_gcse_num.inc:2423	To the nearest 10: type 10 and choose (nearest). To the nearest metre, in metres: 1 (nearest).|Truncated to 1 d.p.: d.p. cut off.|Wrote down only the first two digits: 2 first digits.|A cube root that rounds to 3: value 3, 1 (nearest), its cube root.|A calculation with rounded values: Bounds of a Formula.
+help	wraps	1745	sci_gcse_num.inc:2424	upper lower bound bounds calculate work out formula rounded correct to nearest significant figures decimal places suitable degree of accuracy greatest least possible value area at least give reason
+help	wraps	2206	sci_gcse_num.inc:2425	Type the formula with the question's letters: ALPHA, then the key with the letter. Each letter gets two rows.|A story with no letters: use your own, ab for a rectangle's area.|A bound that decides (must be at least 6.51): compare the lower bound with it.
+help	wraps	1237	sci_gcse_num.inc:2426	estimate estimating estimation approximate round rounds rounding each number to 1 significant figure one more less than exact value reason
+help	wraps	798	sci_gcse_num.inc:2427	Powers and roots stay as they are.|Dividing by a number that was rounded down gives more.
+help	wraps	851	sci_gcse_num.inc:2428	standard form ordinary number write as in power of 10 scientific notation calculate add numbers
+help	wraps	793	sci_gcse_num.inc:2429	Type 5.310 to a power with the 10 key.|In Calculate: SHIFT FORMAT has Standard Form too.
+help	wraps	765	sci_gcse_num.inc:2430	fraction decimal percentage percent convert write as reciprocal equal to mixed number
+help	wraps	1091	sci_gcse_num.inc:2432	order smallest largest biggest greatest least compare fractions decimals percentages numbers ascending descending circle
+help	wraps	776	sci_gcse_num.inc:2433	4.3 with a dot over the 3 is 4.3333333, or 4+1/3.|OK on Number makes it a percentage.
+help	wraps	727	sci_gcse_num.inc:2434	recurring decimal fraction prove algebraically show that as dot dots write convert
+help	wraps	964	sci_gcse_num.inc:2435	0.12323...: the 23 recurs. Before the dots 0.1, recurring 23.|0.777...: before the dots 0, recurring 7.
+help	wraps	1919	sci_gcse_num.inc:2436	hcf lcm highest common factor lowest common multiple product of prime factors prime factor decomposition index form a b power powers buses bells lights together packs boxes same number of each exactly least smallest
+help	wraps	1586	sci_gcse_num.inc:2437	Numbers: type them below the table.|In prime form: one row for each prime, with its power in each number.|A prime you don't know (a): leave Prime empty and fill in the HCF or the LCM.
+help	wraps	1821	sci_gcse_num.inc:2438	how many different ways combinations outfits outfit choose chooses choosing codes code digit digits product rule counting menu meals pairs teams plays handshakes characters possible no repeated odd even
+help	wraps	1965	sci_gcse_num.inc:2439	A 4-digit code of odd digits, none repeated: 5 to choose from, 4 chosen.|A place with fewer choices (first digit not 0): of a different kind, with the choices of each place.|Two teams or people out of a group: a pair, any order.
+help	wraps	1120	sci_gcse_num.inc:2440	reciprocal power powers indices index laws as a power of 10 single power of simplify express root wrong square divide multiply
+help	wraps	1184	sci_gcse_num.inc:2441	The reciprocal is the power -1: 8\xe5\xc5 has 8\xe5\xcc\xe5\xc5.|22\xe5\xc5 has base 2 and powers 3 and 5.|Too big for Calculate? The powers are enough here.
+help	wraps	1344	sci_gcse_num.inc:2442	convert units unit change metric cm2 m2 cm3 m3 litres ml km metres centimetres grams kilograms tonnes hours minutes seconds days same as wrong method
+help	wraps	1148	sci_gcse_num.inc:2443	Speeds, densities and pressures change their unit on their own forms.|An area changes twice, a volume three times: 1 m=10000 cm.
 help	wraps	1245	sci_gcse_stat.inc:115	All the same type|All of type A|All different types|At least one A|The Wanted column|At least one of each|Fewer A than B left|Even total (B is odd)
 help	wraps	623	sci_gcse_stat.inc:180	Only: at least one A, or two types and all the same or at least one of each
 help	wraps	619	sci_gcse_stat.inc:221	x counts things: a whole number more than 0 that leaves no type below 0
@@ -2407,6 +2407,7 @@ line, maths font	19 characters	110	x_formula.c:2338 x_formula.c:2461	First terms
 line, maths font	19 characters	147	x_formula.c:2593	Solution %d / %d
 line, maths font	19 characters	162	x_formula.c:2631 x_formula.c:4144	No sum to infinity:
 line, maths font	19 characters	99	x_formula.c:2633	it diverges
+message	wraps	283	catalog.c:2893	Bigger IQR or range: more spread
 message	wraps	209	cudb.c:1038	Can't open this picture:
 message	wraps	266	cudb.c:1038	convert it with Casio Unlocked
 message	wraps	192	cudb.c:1122	PDFs need converting:
@@ -3001,7 +3002,7 @@ row	250	55	calc.c:2933 x_eqx.c:348 x_eqx.c:348	R Form
 row	250	85	calc.c:2933 catalog.c:1713 catalog.c:1716 +6	Show That
 row	250	131	calc.c:2933 x_eqx.c:359 x_eqx.c:5534	Complex Series
 row	250	108	calc.c:2933	CG100+ Help
-row	250	125	calc.c:3103 sci_gcse_num.inc:2400	Standard Form
+row	250	125	calc.c:3103 sci_gcse_num.inc:2428	Standard Form
 row	250	144	calc.c:3103	Ordinary Number
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
@@ -3546,7 +3547,7 @@ row	250	122	catalog.c:239	an expression
 row	250	102	catalog.c:240	an equation
 row	250	68	catalog.c:241	a letter
 row	250	129	catalog.c:242	a whole number
-row	250	76	catalog.c:243 sci_gcse_num.inc:2039	a number
+row	250	76	catalog.c:243 sci_gcse_num.inc:2067	a number
 row	250	210	catalog.c:244	a value or an expression
 row	250	101	catalog.c:261	if you like: 
 row	250	160	catalog.c:261	, then, if you like: 
@@ -4072,11 +4073,11 @@ row	250	273	eval.c:1327 eval.c:1984	Something is in the wrong place
 row	250	124	eval.c:1499	%sd\x9c%sd'%sd
 row	250	97	fin.c:77	Dirty Price
 row	250	134	fin.c:405	Iteration Limit
-row	250	75	fin_work.c:155 sci_gcse_num.inc:459 sci_gcse_num.inc:492	Interest
+row	250	75	fin_work.c:155 sci_gcse_num.inc:469 sci_gcse_num.inc:501	Interest
 row	250	39	fin_work.c:175	Cost
 row	250	34	fin_work.c:176	Sell
 row	250	59	fin_work.c:177	Margin
-row	250	83	fin_work.c:183 sci_gcse_num.inc:278	Each year
+row	250	83	fin_work.c:183 sci_gcse_num.inc:288	Each year
 row	250	55	fin_work.c:184	Year 1
 row	250	407	fn_cplx.c:29	r and the angle of r<theta must be real numbers
 row	250	75	fn_cplx.c:243	?r?theta
@@ -4182,23 +4183,23 @@ row	250	195	homesearch.c:607 x_eqx.c:147 x_eqx.c:1892	Simultaneous (Curves)
 row	250	167	homesearch.c:612	Population (census
 row	250	142	homesearch.c:616 x_eqx.c:168 x_eqx.c:168 +4	Newton-Raphson
 row	250	166	homesearch.c:617	Mean, SD, quartiles
-row	250	162	homesearch.c:619 sci_bio.c:1906 sci_gcse_num.inc:565	Percentage Change
-row	250	186	homesearch.c:619 sci_gcse_num.inc:567	Percentage of Amount
-row	250	160	homesearch.c:620 sci_gcse_num.inc:569	Repeated %shange
-row	250	136	homesearch.c:620 sci_bio.c:1915 sci_gcse_num.inc:1068	Share in a Ratio
-row	250	140	homesearch.c:621 sci_gcse_num.inc:1070	Simplify a Ratio
-row	250	168	homesearch.c:621 sci_gcse_num.inc:1072	Combine Two Ratios
-row	250	186	homesearch.c:622 sci_gcse_num.inc:1076	Fractions, then Ratio
-row	250	162	homesearch.c:622 sci_gcse_num.inc:1302	Direct and Inverse
-row	250	73	homesearch.c:623 sci_gcse_num.inc:1306	Best Buy
-row	250	189	homesearch.c:623 sci_gcse_num.inc:1691	Speed, Distance, Time
-row	250	188	homesearch.c:624 sci_gcse_num.inc:1693	Density, Mass, Volume
-row	250	124	homesearch.c:624 sci_gcse_num.inc:2394	Error Interval
-row	250	186	homesearch.c:625 sci_gcse_num.inc:2398	Estimate by Rounding
-row	250	178	homesearch.c:625 sci_gcse_num.inc:2402	Fraction, Decimal, %
-row	250	105	homesearch.c:626 sci_gcse_num.inc:2404	Put in Order
-row	250	170	homesearch.c:626 sci_gcse_num.inc:2408	HCF and LCM, Primes
-row	250	191	homesearch.c:626 sci_gcse_num.inc:2410	Product Rule Counting
+row	250	162	homesearch.c:619 sci_bio.c:1906 sci_gcse_num.inc:579	Percentage Change
+row	250	186	homesearch.c:619 sci_gcse_num.inc:581	Percentage of Amount
+row	250	160	homesearch.c:620 sci_gcse_num.inc:583	Repeated %shange
+row	250	136	homesearch.c:620 sci_bio.c:1915 sci_gcse_num.inc:1101	Share in a Ratio
+row	250	140	homesearch.c:621 sci_gcse_num.inc:1103	Simplify a Ratio
+row	250	168	homesearch.c:621 sci_gcse_num.inc:1105	Combine Two Ratios
+row	250	186	homesearch.c:622 sci_gcse_num.inc:1109	Fractions, then Ratio
+row	250	162	homesearch.c:622 sci_gcse_num.inc:1338	Direct and Inverse
+row	250	73	homesearch.c:623 sci_gcse_num.inc:1342	Best Buy
+row	250	189	homesearch.c:623 sci_gcse_num.inc:1719	Speed, Distance, Time
+row	250	188	homesearch.c:624 sci_gcse_num.inc:1721	Density, Mass, Volume
+row	250	124	homesearch.c:624 sci_gcse_num.inc:2422	Error Interval
+row	250	186	homesearch.c:625 sci_gcse_num.inc:2426	Estimate by Rounding
+row	250	178	homesearch.c:625 sci_gcse_num.inc:2430	Fraction, Decimal, %
+row	250	105	homesearch.c:626 sci_gcse_num.inc:2432	Put in Order
+row	250	170	homesearch.c:626 sci_gcse_num.inc:2436	HCF and LCM, Primes
+row	250	191	homesearch.c:626 sci_gcse_num.inc:2438	Product Rule Counting
 row	250	144	homesearch.c:627 sci_gcse_alg.inc:3881	Expand Brackets
 row	250	86	homesearch.c:627 sci_gcse_alg.inc:3883 x_ecalc.inc:1944	Factorise
 row	250	175	homesearch.c:627 sci_gcse_alg.inc:3885	Algebraic Fractions
@@ -4306,7 +4307,7 @@ row	250	37	mytheme.c:518	Exit
 row	250	98	mytheme.c:571	Theme Name
 row	250	89	mytheme.c:592	Don't Save
 row	250	105	mytheme.c:593	Save Theme?
-row	250	39	numineq.c:234 numineq.c:239 sci_gcse_num.inc:1659 +8	 and 
+row	250	39	numineq.c:234 numineq.c:239 sci_gcse_num.inc:1690 +8	 and 
 row	250	227	numineq.c:552	A coefficient must be real
 row	250	224	numineq.c:694 x_eqx.c:5324	The first coefficient is 0
 row	250	222	numineq.c:694	The numbers are too large
@@ -4637,7 +4638,7 @@ row	250	193	sci_bio.c:470	Pulmonary ventilation
 row	250	145	sci_bio.c:486	Diameter of tube
 row	250	134	sci_bio.c:488 sci_phys.c:1124	Distance moved
 row	250	222	sci_bio.c:502	Number of each species, n
-row	250	164	sci_bio.c:505 sci_bio.c:612 sci_gcse_num.inc:602	The question gives
+row	250	164	sci_bio.c:505 sci_bio.c:612 sci_gcse_num.inc:616	The question gives
 row	250	226	sci_bio.c:505	each species|N and n(n-1)
 row	250	137	sci_bio.c:506	All organisms, N
 row	250	165	sci_bio.c:515	Fill in N and n(n-1)
@@ -4909,7 +4910,7 @@ row	250	96	sci_bio.c:1161	Each one is
 row	250	272	sci_bio.c:1161	a square|a circle|of known area
 row	250	159	sci_bio.c:1162	Side of the square
 row	250	106	sci_bio.c:1165	Area of each
-row	250	67	sci_bio.c:1166 sci_gcse_geo.inc:1146 sci_gcse_num.inc:1354 +6	Density
+row	250	67	sci_bio.c:1166 sci_gcse_geo.inc:1146 sci_gcse_num.inc:1390 +6	Density
 row	250	166	sci_bio.c:1167	Area of the habitat
 row	250	107	sci_bio.c:1167	(for a total)
 row	250	156	sci_bio.c:1168	Number in all of it
@@ -5006,7 +5007,7 @@ row	250	279	sci_bio.c:1342	2 categories or more, a row each
 row	250	268	sci_bio.c:1343	The observed numbers are all 0
 row	250	281	sci_bio.c:1346	Observed %s, expected %s in all
 row	250	238	sci_bio.c:1347	The totals must be the same
-row	250	159	sci_bio.c:1360 sci_gcse_num.inc:736	Check the numbers
+row	250	159	sci_bio.c:1360 sci_gcse_num.inc:752	Check the numbers
 row	250	353	sci_bio.c:1364	Degrees of freedom=categories-1=%d-1
 row	250	377	sci_bio.c:1368	difference between observed and expected
 row	250	75	sci_bio.c:1372	Column 1
@@ -5088,9 +5089,9 @@ row	250	283	sci_bio.c:1615	This is %s than a %s probability
 row	250	74	sci_bio.c:1615	not more
 row	250	428	sci_bio.c:1616	The %s is significant: reject the null hypothesis
 row	250	464	sci_bio.c:1616	The %s is not significant: accept the null hypothesis
-row	250	38	sci_bio.c:1625 sci_gcse_num.inc:220 sci_gcse_num.inc:232 +1	Part
-row	250	49	sci_bio.c:1626 sci_gcse_num.inc:231	Whole
-row	250	98	sci_bio.c:1627 sci_bio.c:1905 sci_gcse_num.inc:163 +7	Percentage
+row	250	38	sci_bio.c:1625 sci_gcse_num.inc:228 sci_gcse_num.inc:240 +1	Part
+row	250	49	sci_bio.c:1626 sci_gcse_num.inc:239	Whole
+row	250	98	sci_bio.c:1627 sci_bio.c:1905 sci_gcse_num.inc:172 +7	Percentage
 row	250	124	sci_bio.c:1632	Original value
 row	250	83	sci_bio.c:1633	New value
 row	250	60	sci_bio.c:1634 sci_gcse_alg.inc:3538	Change
@@ -5101,7 +5102,7 @@ row	250	113	sci_bio.c:1637	Years it took
 row	250	144	sci_bio.c:1638	Mean %sach year
 row	250	98	sci_bio.c:1638	%sach year
 row	250	192	sci_bio.c:1643	A fall is 100 %st most
-row	250	137	sci_bio.c:1646 sci_gcse_num.inc:833 sci_gcse_num.inc:1460 +4	Too many values
+row	250	137	sci_bio.c:1646 sci_gcse_num.inc:855 sci_gcse_num.inc:1496 +4	Too many values
 row	250	429	sci_bio.c:1646	One more every: leave New value and Change empty
 row	250	86	sci_bio.c:1647	In a year: 
 row	250	80	sci_bio.c:1647	=%s more
@@ -5114,7 +5115,7 @@ row	250	111	sci_bio.c:1661	Totals are in
 row	250	214	sci_bio.c:1661	ones|thousands|millions
 row	250	290	sci_bio.c:1665	Both totals and both percentages
 row	250	130	sci_bio.c:1671	Difference=%s
-row	250	95	sci_bio.c:1674 sci_gcse_num.inc:257 sci_gcse_num.inc:1296	Difference
+row	250	95	sci_bio.c:1674 sci_gcse_num.inc:267 sci_gcse_num.inc:1332	Difference
 row	250	63	sci_bio.c:1675	More in
 row	250	152	sci_bio.c:1675	neither: the same
 row	250	135	sci_bio.c:1680	The greater one
@@ -5455,7 +5456,7 @@ row	250	121	sci_chem.c:456 sci_chem.c:486 sci_chem.c:577	Mr doesn't fit
 row	250	398	sci_chem.c:456 sci_chem.c:486 sci_chem.c:577	It is not a whole number of empirical formulae
 row	250	156	sci_chem.c:460 sci_chem.c:490 sci_chem.c:542 +2	Molecular formula
 row	250	185	sci_chem.c:468	Mr, or m/z of the peak
-row	250	103	sci_chem.c:469 sci_gcse_num.inc:1757	The value is
+row	250	103	sci_chem.c:469 sci_gcse_num.inc:1785	The value is
 row	250	383	sci_chem.c:469	Mr, or m/z of M\xe5\xcb|m/z of MH\xe5\xcb (electrospray)
 row	250	307	sci_chem.c:473	Fill in the empirical formula and Mr
 row	250	311	sci_chem.c:476	Type the empirical formula, eg CH2O
@@ -5753,7 +5754,7 @@ row	250	288	sci_chem.c:1293	Lattice enthalpy of dissociation
 row	250	496	sci_chem.c:1293	Lattice enthalpy of formation. Dissociation: the same, +
 row	250	373	sci_chem.c:1296	Check the sign: a 1st electron affinity is -
 row	250	375	sci_chem.c:1297	Check the sign: a 2nd electron affinity is +
-row	250	39	sci_chem.c:1302 sci_gcse_geo.inc:1361 sci_gcse_num.inc:280 +8	Find
+row	250	39	sci_chem.c:1302 sci_gcse_geo.inc:1361 sci_gcse_num.inc:290 +8	Find
 row	250	380	sci_chem.c:1302	\xe5CG, or any other|T where it is just feasible
 row	250	155	sci_chem.c:1303	Enthalpy change H
 row	250	147	sci_chem.c:1304	Entropy change S
@@ -6332,7 +6333,7 @@ row	250	380	sci_gcse_alg.inc:1649	For x and y together: Region of Inequalities
 row	250	125	sci_gcse_alg.inc:1671 sci_gcse_alg.inc:1678 sci_gcse_alg.inc:1687 +3	Whole numbers
 row	250	132	sci_gcse_alg.inc:1671	no first or last
 row	250	204	sci_gcse_alg.inc:1680	%s, %s, %s, ... (down)
-row	250	75	sci_gcse_alg.inc:1688 sci_gcse_num.inc:2089	Smallest
+row	250	75	sci_gcse_alg.inc:1688 sci_gcse_num.inc:2117	Smallest
 row	250	77	sci_gcse_alg.inc:1689 x_ecalc.inc:2097 x_ecalc.inc:2099 +4	Greatest
 row	250	416	sci_gcse_alg.inc:1697	Number line: %s circle at %s, an arrow to the %s
 row	250	128	sci_gcse_alg.inc:1724	1st inequality
@@ -6452,7 +6453,7 @@ row	250	109	sci_gcse_alg.inc:2330	yes, term %s
 row	250	126	sci_gcse_alg.inc:2338 sci_gcse_alg.inc:2354	Terms in order
 row	250	107	sci_gcse_alg.inc:2339 sci_gcse_alg.inc:2379 sci_gcse_alg.inc:2384	Term number
 row	250	186	sci_gcse_alg.inc:2339	(if one more is given)
-row	250	78	sci_gcse_alg.inc:2339 sci_gcse_alg.inc:2379 sci_gcse_num.inc:2349	Its value
+row	250	78	sci_gcse_alg.inc:2339 sci_gcse_alg.inc:2379 sci_gcse_num.inc:2377	Its value
 row	250	82	sci_gcse_alg.inc:2340	Its value 
 row	250	239	sci_gcse_alg.inc:2352	Type the terms with commas
 row	250	247	sci_gcse_alg.inc:2356	Type at least 2, with commas
@@ -6486,8 +6487,8 @@ row	250	84	sci_gcse_alg.inc:2442 sci_gcse_alg.inc:2469 sci_gcse_alg.inc:2502	2nd
 row	250	149	sci_gcse_alg.inc:2442 x_eqx.c:1642 x_eqx.c:1664	(to find a letter)
 row	250	83	sci_gcse_alg.inc:2442 sci_gcse_alg.inc:2469 sci_gcse_alg.inc:2502	3rd value
 row	250	112	sci_gcse_alg.inc:2442	(to find two)
-row	250	150	sci_gcse_alg.inc:2443 sci_gcse_alg.inc:2495	How many after it
-row	250	225	sci_gcse_alg.inc:2443	(empty: until they settle)
+row	250	129	sci_gcse_alg.inc:2443 sci_gcse_alg.inc:2495	Values after it
+row	250	162	sci_gcse_alg.inc:2443	(until they settle)
 row	250	146	sci_gcse_alg.inc:2444	Until the same to
 row	250	174	sci_gcse_alg.inc:2457	Type the first value
 row	250	273	sci_gcse_alg.inc:2457	Type the rule for the next value
@@ -6989,9 +6990,9 @@ row	250	67	sci_gcse_alg.inc:3939	Algebra
 row	250	146	sci_gcse_alg.inc:3939	Equations, Proof
 row	250	188	sci_gcse_alg.inc:3939	Functions, Sequences
 row	250	60	sci_gcse_alg.inc:3939	Graphs
-row	250	44	sci_gcse_geo.inc:20 sci_gcse_num.inc:1333 sci_gcse_num.inc:1334	per s
-row	250	64	sci_gcse_geo.inc:20 sci_gcse_num.inc:1333 sci_gcse_num.inc:1334	per min
-row	250	44	sci_gcse_geo.inc:20 sci_gcse_num.inc:1333 sci_gcse_num.inc:1334	per h
+row	250	44	sci_gcse_geo.inc:20 sci_gcse_num.inc:1369 sci_gcse_num.inc:1370	per s
+row	250	64	sci_gcse_geo.inc:20 sci_gcse_num.inc:1369 sci_gcse_num.inc:1370	per min
+row	250	44	sci_gcse_geo.inc:20 sci_gcse_num.inc:1369 sci_gcse_num.inc:1370	per h
 row	250	101	sci_gcse_geo.inc:20	litres per s
 row	250	121	sci_gcse_geo.inc:20	litres per min
 row	250	101	sci_gcse_geo.inc:20	litres per h
@@ -7395,7 +7396,7 @@ row	250	321	sci_gcse_geo.inc:1213	Q0:H=U/4-A-L|4 edges of each length
 row	250	321	sci_gcse_geo.inc:1213	Q0:A=U/4-H-L|4 edges of each length
 row	250	338	sci_gcse_geo.inc:1213	Q0:U=4*(A+H+L)|4 edges of each length
 row	250	375	sci_gcse_geo.inc:1214	The end's sides (or its area) and the length
-row	250	40	sci_gcse_geo.inc:1219 sci_gcse_num.inc:2309	Base
+row	250	40	sci_gcse_geo.inc:1219 sci_gcse_num.inc:2337	Base
 row	250	253	sci_gcse_geo.inc:1219	Square|Rectangle|Area known
 row	250	107	sci_gcse_geo.inc:1219	Side of base
 row	250	92	sci_gcse_geo.inc:1219 sci_phys.c:1673	Other side
@@ -7548,7 +7549,7 @@ row	250	185	sci_gcse_geo.inc:1453	Nothing would be left
 row	250	181	sci_gcse_geo.inc:1458	%s=%s, round up: %s
 row	250	136	sci_gcse_geo.inc:1459	How many to buy
 row	250	109	sci_gcse_geo.inc:1461	Cost=%s=%s
-row	250	89	sci_gcse_geo.inc:1461 sci_gcse_num.inc:1281	Total cost
+row	250	89	sci_gcse_geo.inc:1461 sci_gcse_num.inc:1317	Total cost
 row	250	70	sci_gcse_geo.inc:1465	A length
 row	250	128	sci_gcse_geo.inc:1465	Another length
 row	250	65	sci_gcse_geo.inc:1466	Shape A
@@ -7575,7 +7576,7 @@ row	250	239	sci_gcse_geo.inc:1537	Volumes (cube them) %s=%s
 row	250	252	sci_gcse_geo.inc:1551	%s, shape %s: %s(%s)%s=%s
 row	250	115	sci_gcse_geo.inc:1552	%s, shape %s
 row	250	199	sci_gcse_geo.inc:1562	Length on drawing (cm)
-row	250	97	sci_gcse_geo.inc:1562 sci_gcse_geo.inc:1589 sci_gcse_num.inc:1025 +1	Real length
+row	250	97	sci_gcse_geo.inc:1562 sci_gcse_geo.inc:1589 sci_gcse_num.inc:1056 +1	Real length
 row	250	179	sci_gcse_geo.inc:1562	Area on drawing (cm)
 row	250	80	sci_gcse_geo.inc:1562 sci_gcse_geo.inc:1595	Real area
 row	250	268	sci_gcse_geo.inc:1574	1 cm represents %s\xb9%s=%s %s
@@ -7635,7 +7636,7 @@ row	250	165	sci_gcse_geo.inc:1759	Give a third corner
 row	250	328	sci_gcse_geo.inc:1759	Two can't tell a turn from a reflection
 row	250	72	sci_gcse_geo.inc:1762 x_eqx.c:188 x_eqx.c:209	Vector a
 row	250	73	sci_gcse_geo.inc:1762 x_eqx.c:189	Vector b
-row	250	78	sci_gcse_geo.inc:1763 sci_gcse_num.inc:873 sci_gcse_num.inc:1223 +8	How many
+row	250	78	sci_gcse_geo.inc:1763 sci_gcse_num.inc:904 sci_gcse_num.inc:1259 +8	How many
 row	250	31	sci_gcse_geo.inc:1763 sci_gcse_geo.inc:1776 sci_gcse_geo.inc:1840	Top
 row	250	60	sci_gcse_geo.inc:1763 sci_gcse_geo.inc:1776 sci_gcse_geo.inc:1840 +1	Bottom
 row	250	111	sci_gcse_geo.inc:1764	The result is
@@ -7750,636 +7751,635 @@ row	250	206	sci_gcse_geo.inc:2273	Angles, Circle Theorems
 row	250	175	sci_gcse_geo.inc:2273	Solids: Volume, Area
 row	250	147	sci_gcse_geo.inc:2274	Shapes and Scale
 row	250	159	sci_gcse_geo.inc:2274	Moves and Vectors
-row	250	386	sci_gcse_num.inc:96	%s: %s %ds less than 1 %. Type %s for %s %
-row	250	201	sci_gcse_num.inc:161	An increase|A decrease
-row	250	138	sci_gcse_num.inc:162 sci_gcse_num.inc:174 sci_gcse_num.inc:205	Original amount
-row	250	97	sci_gcse_num.inc:164 sci_gcse_num.inc:175 sci_gcse_num.inc:199 +1	New amount
-row	250	197	sci_gcse_num.inc:169 sci_gcse_stat.inc:1790 sci_phys.c:1914	Fill in two of the three
-row	250	159	sci_gcse_num.inc:179	There is no change
-row	250	252	sci_gcse_num.inc:179	The two amounts are the same
-row	250	165	sci_gcse_num.inc:182	Change=%s-%s=%s
-row	250	137	sci_gcse_num.inc:183	Percentage %s=
-row	250	182	sci_gcse_num.inc:185	Percentage decrease
-row	250	179	sci_gcse_num.inc:185	Percentage increase
-row	250	146	sci_gcse_num.inc:186 sci_gcse_num.inc:207	Amount taken off
-row	250	118	sci_gcse_num.inc:186 sci_gcse_num.inc:207	Amount added
-row	250	124	sci_gcse_num.inc:188	To go back (%)
-row	250	54	sci_gcse_num.inc:188	%sore
-row	250	45	sci_gcse_num.inc:188	%sss
-row	250	103	sci_gcse_num.inc:189	Back to %s: 
-row	250	243	sci_gcse_num.inc:189	100=%s %sf the new amount
-row	250	307	sci_gcse_num.inc:193 sci_gcse_num.inc:328	A decrease must be less than 100 %
-row	250	315	sci_gcse_num.inc:195	100 %%s %=%s %, so multiply by %s
-row	250	167	sci_gcse_num.inc:198	New amount=%s=%s
-row	250	133	sci_gcse_num.inc:203	Original%s=%s
-row	250	83	sci_gcse_num.inc:204	Original=
-row	250	382	sci_gcse_num.inc:210	Each rounded on its own: they are %s and %s
-row	250	194	sci_gcse_num.inc:211	Counted as %s of %s %
-row	250	94	sci_gcse_num.inc:211 sci_gcse_num.inc:410	a decrease
-row	250	101	sci_gcse_num.inc:211 sci_gcse_num.inc:410	an increase
-row	250	182	sci_gcse_num.inc:213	In standard form: %s
-row	250	189	sci_gcse_num.inc:218 sci_gcse_num.inc:249	Whole amount (100 %)
-row	250	106	sci_gcse_num.inc:218	(after "of")
-row	250	192	sci_gcse_num.inc:221	Another %sf the whole
-row	250	163	sci_gcse_num.inc:222	Then %sf that part
-row	250	143	sci_gcse_num.inc:223	Then multiply by
-row	250	330	sci_gcse_num.inc:228	Fill in two of: whole, percentage, part
-row	250	108	sci_gcse_num.inc:241	Percentage=
-row	250	87	sci_gcse_num.inc:253	Another %
-row	250	201	sci_gcse_num.inc:255	Difference: %s-%s=%s
-row	250	125	sci_gcse_num.inc:256	The other part
-row	250	59	sci_gcse_num.inc:262	Then %
-row	250	347	sci_gcse_num.inc:264	As a %sf the whole: %s=%s, that is %s %
-row	250	207	sci_gcse_num.inc:266	Percentage of the whole
-row	250	86	sci_gcse_num.inc:273	In the end
-row	250	49	sci_gcse_num.inc:278 sci_gcse_num.inc:321 sci_gcse_num.inc:444 +2	Years
-row	250	91	sci_gcse_num.inc:278	Then + or -
-row	250	162	sci_gcse_num.inc:278	Increase|Decrease
-row	250	469	sci_gcse_num.inc:280	End value|Start value|Percentage rate|How many years
-row	250	98	sci_gcse_num.inc:281 sci_gcse_num.inc:388	Start value
-row	250	82	sci_gcse_num.inc:282 sci_gcse_num.inc:361	End value
-row	250	151	sci_gcse_num.inc:283	And after (years)
-row	250	165	sci_gcse_num.inc:284	A rate like 1.13 is
-row	250	472	sci_gcse_num.inc:284	(choose)|a percentage: 1.13 %|the multiplier: x1.13
-row	250	292	sci_gcse_num.inc:316	Fill in the percentage of each row
-row	250	162	sci_gcse_num.inc:317 sci_gcse_num.inc:2175	Too many unknowns
-row	250	243	sci_gcse_num.inc:317	Leave one percentage empty
-row	250	166	sci_gcse_num.inc:321 sci_gcse_num.inc:1735	must be 1, 2, 3 ...
-row	250	354	sci_gcse_num.inc:323	You chose multipliers: 1.2 for 20 %sore
-row	250	94	sci_gcse_num.inc:324	A decrease
-row	250	239	sci_gcse_num.inc:324	has a multiplier less than 1
-row	250	209	sci_gcse_num.inc:331	Is it a %sr a multiplier?
-row	250	259	sci_gcse_num.inc:331	Choose at: A rate like 1.13 is
-row	250	311	sci_gcse_num.inc:336	Fill in the percentage and the years
-row	250	189	sci_gcse_num.inc:339 x_solve.c:3727	Fill in the start value
-row	250	173	sci_gcse_num.inc:340	Fill in the end value
-row	250	237	sci_gcse_num.inc:343	Years left empty count as 1
-row	250	334	sci_gcse_num.inc:344	%s after each year, not only at the end
-row	250	247	sci_gcse_num.inc:348	%s of %s %: multiply by 1%s
-row	250	79	sci_gcse_num.inc:348 x_solve.c:3812	Decrease
-row	250	77	sci_gcse_num.inc:348 x_solve.c:3812	Increase
-row	250	150	sci_gcse_num.inc:362	Decrease in total
-row	250	148	sci_gcse_num.inc:362	Increase in total
-row	250	302	sci_gcse_num.inc:363	The amount runs out before the end
-row	250	166	sci_gcse_num.inc:369	Work back from %s:
-row	250	291	sci_gcse_num.inc:387	The start value would be 0 or less
-row	250	233	sci_gcse_num.inc:392	Leave the %sou want empty
-row	250	302	sci_gcse_num.inc:392	The percentage typed was not used
-row	250	101	sci_gcse_num.inc:396	Multiplier=
-row	250	303	sci_gcse_num.inc:405	No percentage gives that end value
-row	250	504	sci_gcse_num.inc:408	Found by trial: with a multiplier of %s the end value is %s
-row	250	166	sci_gcse_num.inc:411	Decrease each year
-row	250	164	sci_gcse_num.inc:411	Increase each year
-row	250	402	sci_gcse_num.inc:414	Only if it must be at least %s: %s %, to 1 d.p.
-row	250	129	sci_gcse_num.inc:419	After %s years
-row	250	297	sci_gcse_num.inc:429	Not used: the years in the last row
-row	250	198	sci_gcse_num.inc:431	It is there at the start
-row	250	140	sci_gcse_num.inc:437	Year %d: %s=%s
-row	250	162	sci_gcse_num.inc:441	Go on year by year:
-row	250	406	sci_gcse_num.inc:443	After %d years it is %s %s, after %d it is not.
-row	250	69	sci_gcse_num.inc:443 sci_gcse_stat.inc:923 x_eqx.c:741 +2	at least
-row	250	64	sci_gcse_num.inc:443 sci_gcse_stat.inc:923 x_eqx.c:741 +3	at most
-row	250	90	sci_gcse_num.inc:446	Value then
-row	250	116	sci_gcse_num.inc:447	A year before
-row	250	165	sci_gcse_num.inc:452 sci_phys.c:919 sci_phys.c:929 +1	It never gets there
-row	250	301	sci_gcse_num.inc:452	Check the change and the end value
-row	250	143	sci_gcse_num.inc:456 sci_gcse_num.inc:494	Amount invested
-row	250	126	sci_gcse_num.inc:457 sci_gcse_num.inc:495	Rate each year
-row	250	137	sci_gcse_num.inc:460 sci_gcse_num.inc:469 sci_gcse_num.inc:470 +1	Total at the end
-row	250	284	sci_gcse_num.inc:468	Total=amount invested+interest
-row	250	180	sci_gcse_num.inc:469	Interest=%s-%s=%s
-row	250	334	sci_gcse_num.inc:469	must be more than the amount invested
-row	250	248	sci_gcse_num.inc:470	Amount invested=%s-%s=%s
-row	250	266	sci_gcse_num.inc:470	must be more than the interest
-row	250	233	sci_gcse_num.inc:473	Interest=amountrateyears
-row	250	166	sci_gcse_num.inc:475 sci_gcse_num.inc:480 sci_gcse_num.inc:481	Interest in 1 year=
-row	250	145	sci_gcse_num.inc:476	Interest=%s=%s
-row	250	49	sci_gcse_num.inc:480 x_ecalc.inc:1601 x_eqx.c:272 +2	Rate=
-row	250	59	sci_gcse_num.inc:481	Years=
-row	250	297	sci_gcse_num.inc:482	Interest is %s=%s %sf the amount
-row	250	153	sci_gcse_num.inc:482 sci_gcse_num.inc:488	Amount invested=
-row	250	396	sci_gcse_num.inc:487	Total is 100+%s=%s %sf the amount invested
-row	250	297	sci_gcse_num.inc:490	Fill in three (or the total and two)
-row	250	151	sci_gcse_num.inc:491	Total=%s+%s=%s
-row	250	375	sci_gcse_num.inc:497	Simple interest: the same amount each year
-row	250	136	sci_gcse_num.inc:502	Salary (income)
-row	250	56	sci_gcse_num.inc:502 sci_gcse_num.inc:521	Salary
-row	250	173	sci_gcse_num.inc:503 sci_gcse_num.inc:553	Tax: 0 %sf the first
-row	250	150	sci_gcse_num.inc:504 sci_gcse_num.inc:536 sci_gcse_num.inc:546	Tax: %sf the rest
-row	250	74	sci_gcse_num.inc:505 sci_gcse_num.inc:531 sci_gcse_num.inc:540	Tax paid
-row	250	176	sci_gcse_num.inc:506 sci_gcse_num.inc:553	2nd: 0 %sf the first
-row	250	153	sci_gcse_num.inc:507 sci_gcse_num.inc:536 sci_gcse_num.inc:546	2nd: %sf the rest
-row	250	84	sci_gcse_num.inc:508 sci_gcse_num.inc:531 sci_gcse_num.inc:540	2nd: paid
-row	250	104	sci_gcse_num.inc:518 sci_gcse_num.inc:550	Taxed part=
-row	250	161	sci_gcse_num.inc:520	Salary=%s+%s=%s
-row	250	255	sci_gcse_num.inc:524	Salary, or all three of one tax
-row	250	283	sci_gcse_num.inc:530	2nd: fill in two of its three rows
-row	250	280	sci_gcse_num.inc:530	Tax: fill in two of its three rows
-row	250	266	sci_gcse_num.inc:531	%s is below %s: nothing to pay
-row	250	323	sci_gcse_num.inc:531	The salary is below the tax-free part
-row	250	153	sci_gcse_num.inc:533	Check the 2nd tax
-row	250	160	sci_gcse_num.inc:533	Check the tax paid
-row	250	143	sci_gcse_num.inc:544	Nothing is taxed
-row	250	226	sci_gcse_num.inc:551	Tax-free part=%s-%s=%s
-row	250	253	sci_gcse_num.inc:552	More is taxed than the salary
-row	250	255	sci_gcse_num.inc:559	Left to take home=%s-%s=%s
-row	250	130	sci_gcse_num.inc:560	Left after this
-row	250	94	sci_gcse_num.inc:573	Income Tax
-row	250	80	sci_gcse_num.inc:588 sci_gcse_num.inc:631 sci_gcse_num.inc:638 +2	The ratio
-row	250	288	sci_gcse_num.inc:588	Fill in its parts from the first on
-row	250	305	sci_gcse_num.inc:591	Fill in the ratio: at least two parts
-row	250	132	sci_gcse_num.inc:598 sci_gcse_num.inc:971	Ratio: 1st part
-row	250	76	sci_gcse_num.inc:599 sci_gcse_num.inc:815 sci_gcse_num.inc:972	2nd part
-row	250	75	sci_gcse_num.inc:600 sci_gcse_num.inc:816 sci_gcse_num.inc:973	3rd part
-row	250	74	sci_gcse_num.inc:601	4th part
-row	250	104	sci_gcse_num.inc:603	That amount
-row	250	161	sci_gcse_num.inc:604 sci_gcse_num.inc:621	Only %sf it shared
-row	250	84	sci_gcse_num.inc:604	(all of it)
-row	250	167	sci_gcse_num.inc:605	Each share split by
-row	250	94	sci_gcse_num.inc:605	(not split)
-row	250	319	sci_gcse_num.inc:612	Fill in the amount the question gives
-row	250	136	sci_gcse_num.inc:612	Fill in the total
-row	250	61	sci_gcse_num.inc:614 sci_gcse_num.inc:1366 sci_gcse_num.inc:1533	Amount
-row	250	125	sci_gcse_num.inc:620	Amount shared
-row	250	189	sci_gcse_num.inc:628	Parts in total=%s=%s
-row	250	162	sci_gcse_num.inc:631 sci_gcse_num.inc:833	It has no such part
-row	250	216	sci_gcse_num.inc:633	The %s share is %s parts
-row	250	154	sci_gcse_num.inc:638 sci_gcse_num.inc:1003	It has no 3rd part
-row	250	203	sci_gcse_num.inc:640	The two parts are equal
-row	250	185	sci_gcse_num.inc:640	Their difference is 0
-row	250	253	sci_gcse_num.inc:641	Difference=%s-%s=%s parts
-row	250	65	sci_gcse_num.inc:644 sci_gcse_num.inc:842 sci_gcse_num.inc:860 +3	1 part=
-row	250	148	sci_gcse_num.inc:647	%s share=%s=%s
-row	250	78	sci_gcse_num.inc:648	%s share
-row	250	116	sci_gcse_num.inc:651 sci_gcse_stat.inc:1474	Total=%s=%s
-row	250	138	sci_gcse_num.inc:655	%s share split: 
-row	250	121	sci_gcse_num.inc:656	%s share \xb9 %s
-row	250	97	sci_gcse_num.inc:663	1st number
-row	250	98	sci_gcse_num.inc:665 sci_gcse_num.inc:2138	3rd number
-row	250	97	sci_gcse_num.inc:666	4th number
-row	250	121	sci_gcse_num.inc:674	Simplest form
-row	250	187	sci_gcse_num.inc:683	1st as a %sf the 2nd=
-row	250	187	sci_gcse_num.inc:684	2nd as a %sf the 1st=
-row	250	177	sci_gcse_num.inc:685	1st as a %sf the 2nd
-row	250	177	sci_gcse_num.inc:686	2nd as a %sf the 1st
-row	250	173	sci_gcse_num.inc:689	%s out of the total=
-row	250	183	sci_gcse_num.inc:691	%s as a %sf the total
-row	250	176	sci_gcse_num.inc:698 sci_gcse_num.inc:757	1st total=2nd total 
-row	250	90	sci_gcse_num.inc:707	The ratios
-row	250	347	sci_gcse_num.inc:709	Each row is a ratio: two numbers or more
-row	250	277	sci_gcse_num.inc:723	Type two ratios, one in each row
-row	250	342	sci_gcse_num.inc:733	%s is in both: make its number the same
-row	250	193	sci_gcse_num.inc:736	The ratios don't agree
-row	250	306	sci_gcse_num.inc:743	The ratios have no letter in common
-row	250	293	sci_gcse_num.inc:743	Fill in how the two totals compare
-row	250	236	sci_gcse_num.inc:752	%s=%s parts, %s=%s parts
-row	250	234	sci_gcse_num.inc:753	%s=%s(%s), so %s must be 
-row	250	193	sci_gcse_num.inc:753	=%s of the first parts
-row	250	251	sci_gcse_num.inc:754	Multiply the second ratio by 
-row	250	345	sci_gcse_num.inc:757	Only for ratios with no letter in common
-row	250	143	sci_gcse_num.inc:777	Before: 1st part
-row	250	145	sci_gcse_num.inc:778	Before: 2nd part
-row	250	132	sci_gcse_num.inc:781	After: 1st part
-row	250	134	sci_gcse_num.inc:782	After: 2nd part
-row	250	312	sci_gcse_num.inc:786	Fill in both ratios and what changes
-row	250	314	sci_gcse_num.inc:787	Fill in what is added (+) or taken (-)
-row	250	201	sci_gcse_num.inc:789	The %s does not change
-row	250	237	sci_gcse_num.inc:792	The two ratios are the same
-row	250	178	sci_gcse_num.inc:793	Before: %sx and %sx
-row	250	244	sci_gcse_num.inc:799	An amount would be 0 or less
-row	250	94	sci_gcse_num.inc:801	1st before
-row	250	96	sci_gcse_num.inc:802	2nd before
-row	250	82	sci_gcse_num.inc:803	1st after
-row	250	84	sci_gcse_num.inc:804	2nd after
-row	250	189	sci_gcse_num.inc:810	1st: fraction of total
-row	250	191	sci_gcse_num.inc:812	2nd: fraction of total
-row	250	153	sci_gcse_num.inc:814	Rest in ratio: 1st
-row	250	86	sci_gcse_num.inc:814 sci_gcse_num.inc:815	(no ratio)
-row	250	156	sci_gcse_num.inc:818	1st part's number
-row	250	158	sci_gcse_num.inc:819	2nd part's number
-row	250	157	sci_gcse_num.inc:820	3rd part's number
-row	250	373	sci_gcse_num.inc:825	1st: its fraction of the total or its number
-row	250	224	sci_gcse_num.inc:828	The fractions of the total
-row	250	247	sci_gcse_num.inc:828	must be less than 1 together
-row	250	242	sci_gcse_num.inc:833	One part's number is enough
-row	250	342	sci_gcse_num.inc:837 sci_gcse_num.inc:838	%s of the total is %s: total=%s\xb9%s=%s
-row	250	198	sci_gcse_num.inc:841	Rest: %s+%s=%s parts
-row	250	153	sci_gcse_num.inc:842	=%s, rest=%s=%s
-row	250	285	sci_gcse_num.inc:843	The rest is 1-%s=%s of the total
-row	250	235	sci_gcse_num.inc:845	%s of the total=%s+%s=%s
-row	250	151	sci_gcse_num.inc:846	Total=%s\xb9%s=%s
-row	250	370	sci_gcse_num.inc:848	One number is needed: the total or a part's
-row	250	283	sci_gcse_num.inc:852	Check the fractions and numbers
-row	250	189	sci_gcse_num.inc:854	1st as a %sf the total
-row	250	286	sci_gcse_num.inc:857 sci_gcse_num.inc:928	The parts are more than the total
-row	250	179	sci_gcse_num.inc:858	Rest=%s-%s-%s=%s
-row	250	144	sci_gcse_num.inc:858	Rest=%s-%s=%s
-row	250	72	sci_gcse_num.inc:859 sci_gcse_stat.inc:1676 sci_gcse_stat.inc:1695	The rest
-row	250	215	sci_gcse_num.inc:864	Check the ratio's number
-row	250	201	sci_gcse_num.inc:865	%s of the ratio=%s=%s
-row	250	135	sci_gcse_num.inc:866	Ratio's %s part
-row	250	68	sci_gcse_num.inc:873	In ratio
-row	250	91	sci_gcse_num.inc:873	Price each
-row	250	176	sci_gcse_num.inc:875 sci_gcse_num.inc:925 sci_gcse_num.inc:953	How many altogether
-row	250	170	sci_gcse_num.inc:876 sci_gcse_num.inc:925 sci_gcse_num.inc:954	Price of everything
-row	250	81	sci_gcse_num.inc:886 sci_gcse_num.inc:1233 sci_gcse_num.inc:2176 +1	The table
-row	250	213	sci_gcse_num.inc:886	can't have a 0 or a - here
-row	250	279	sci_gcse_num.inc:889	A row for each kind: at least two
-row	250	284	sci_gcse_num.inc:910	One lot of the ratio costs %s=%s
-row	250	129	sci_gcse_num.inc:911	How many lots: 
-row	250	144	sci_gcse_num.inc:916	%s total=%s=%s
-row	250	131	sci_gcse_num.inc:917	%s price each=
-row	250	117	sci_gcse_num.inc:918	%s how many=
-row	250	78	sci_gcse_num.inc:929 sci_gcse_stat.inc:1064 sci_gcse_stat.inc:1125	how many
-row	250	286	sci_gcse_num.inc:938	The numbers are not in that ratio
-row	250	277	sci_gcse_num.inc:946	How manyprice each=total price
-row	250	128	sci_gcse_num.inc:947	%s: price each
-row	250	114	sci_gcse_num.inc:948	%s: how many
-row	250	133	sci_gcse_num.inc:949	%s: total price
-row	250	301	sci_gcse_num.inc:952	The rows don't add up to the totals
-row	250	322	sci_gcse_num.inc:955	Fill in another number, price or total
-row	250	369	sci_gcse_num.inc:956	Not everything could be found: fill in more
-row	250	152	sci_gcse_num.inc:958	Ratio of how many
-row	250	181	sci_gcse_num.inc:960	Ratio of total prices
-row	250	218	sci_gcse_num.inc:963	Total prices, %s : %s=%s
-row	250	97	sci_gcse_num.inc:974 sci_gcse_num.inc:1182 sci_gcse_num.inc:1614 +36	(not given)
-row	250	84	sci_gcse_num.inc:975 sci_gcse_num.inc:1002	Who gives
-row	250	167	sci_gcse_num.inc:976	What part of theirs
-row	250	181	sci_gcse_num.inc:978	Then part of the rest
-row	250	262	sci_gcse_num.inc:986	Fill in what part is given away
-row	250	107	sci_gcse_num.inc:995	In parts: %s
-row	250	125	sci_gcse_num.inc:1001	The part given
-row	250	399	sci_gcse_num.inc:1001	must be a fraction: 1/4, or 0.125 for 12.5 %
-row	250	307	sci_gcse_num.inc:1002	can't give to themselves: change To
-row	250	226	sci_gcse_num.inc:1005	%s gives %s=%s to the %s
-row	250	138	sci_gcse_num.inc:1012	Ratio at the end
-row	250	88	sci_gcse_num.inc:1013	%s has %s
-row	250	227	sci_gcse_num.inc:1014	They all have the same now
-row	250	221	sci_gcse_num.inc:1014	They do not have the same
-row	250	179	sci_gcse_num.inc:1021	The scale is given as
-row	250	130	sci_gcse_num.inc:1022	Scale 1 : n, n is
-row	250	181	sci_gcse_num.inc:1024	On the map (drawing)
-row	250	319	sci_gcse_num.inc:1041	Fill in two of: scale, map, real length
-row	250	159	sci_gcse_num.inc:1044	Map: %s %s=%s cm
-row	250	163	sci_gcse_num.inc:1045	Real: %s %s=%s cm
-row	250	183	sci_gcse_num.inc:1046	1 cm on the map is %s
-row	250	107	sci_gcse_num.inc:1049	Real=%s=%s
-row	250	43	sci_gcse_num.inc:1054	Map=
-row	250	91	sci_gcse_num.inc:1055	On the map
-row	250	158	sci_gcse_num.inc:1059	1 cm on the map is 
-row	250	176	sci_gcse_num.inc:1074	Ratio after a Change
-row	250	160	sci_gcse_num.inc:1078	Ratio, Price, Total
-row	250	183	sci_gcse_num.inc:1080	Ratio, then One Gives
-row	250	84	sci_gcse_num.inc:1082	Map Scale
-row	250	278	sci_gcse_num.inc:1089	directly prop.|inversely prop.
-row	250	507	sci_gcse_num.inc:1090	x|x (x squared)|x (x cubed)|\x86x (square root)|cube root of x
-row	250	92	sci_gcse_num.inc:1093	Constant k
-row	250	46	sci_gcse_num.inc:1094 sci_gcse_num.inc:1170	New x
-row	250	151	sci_gcse_num.inc:1096	or x changes by %
-row	250	135	sci_gcse_num.inc:1105	cube root of %s
-row	250	102	sci_gcse_num.inc:1119	square root
-row	250	83	sci_gcse_num.inc:1119	cube root
-row	250	157	sci_gcse_num.inc:1119	square both sides
-row	250	138	sci_gcse_num.inc:1119	cube both sides
-row	250	128	sci_gcse_num.inc:1135	x changes by %
-row	250	223	sci_gcse_num.inc:1135	must be more than -100 %
-row	250	183	sci_gcse_num.inc:1136	x is multiplied by %s
-row	250	242	sci_gcse_num.inc:1137	so y is multiplied by %s=%s
-row	250	154	sci_gcse_num.inc:1138	y is multiplied by
-row	250	129	sci_gcse_num.inc:1139	y decreases by
-row	250	126	sci_gcse_num.inc:1139	y increases by
-row	250	105	sci_gcse_num.inc:1142	Fill in x or y
-row	250	148	sci_gcse_num.inc:1142	Fill in x and its y
-row	250	380	sci_gcse_num.inc:1154	y is %s: the equation is right for this point
-row	250	413	sci_gcse_num.inc:1154	y is %s: the equation is not right for this point
-row	250	172	sci_gcse_num.inc:1155	Right for this point
-row	250	136	sci_gcse_num.inc:1161	(cube root of x)
-row	250	299	sci_gcse_num.inc:1166	Clear the new x or the new y ([DEL])
-row	250	46	sci_gcse_num.inc:1169	New y
-row	250	236	sci_gcse_num.inc:1171	Difference in y=%s-%s=%s
-row	250	131	sci_gcse_num.inc:1172	Difference in y
-row	250	107	sci_gcse_num.inc:1174	New y : new x
-row	250	181	sci_gcse_num.inc:1180	People (or machines)
-row	250	126	sci_gcse_num.inc:1181	Time they take
-row	250	128	sci_gcse_num.inc:1182	Hours each day
-row	250	129	sci_gcse_num.inc:1183	Amount they do
-row	250	62	sci_gcse_num.inc:1183	(1 job)
-row	250	184	sci_gcse_num.inc:1184	New number of people
-row	250	164	sci_gcse_num.inc:1186	New hours each day
-row	250	91	sci_gcse_num.inc:1186 sci_gcse_num.inc:1187 sci_gcse_stat.inc:376 +1	(the same)
-row	250	347	sci_gcse_num.inc:1191	Fill in the people and the time they take
-row	250	308	sci_gcse_num.inc:1193	Clear the new people or time ([DEL])
-row	250	347	sci_gcse_num.inc:1193	Fill in the new number of people, or time
-row	250	291	sci_gcse_num.inc:1194	Fill in the hours each day at first
-row	250	292	sci_gcse_num.inc:1195	Fill in the amount they do at first
-row	250	58	sci_gcse_num.inc:1199	People
-row	250	111	sci_gcse_num.inc:1201	Work=%s=%s
-row	250	296	sci_gcse_num.inc:1202	Work=%s=%s: 1 alone takes %s %s
-row	250	87	sci_gcse_num.inc:1203	New work=
-row	250	50	sci_gcse_num.inc:1207 x_eqx.c:762 x_eqx.c:1208 +3	Time=
-row	250	68	sci_gcse_num.inc:1207	People=
-row	250	75	sci_gcse_num.inc:1209	New time
-row	250	84	sci_gcse_num.inc:1210	Longer by
-row	250	92	sci_gcse_num.inc:1210	Shorter by
-row	250	104	sci_gcse_num.inc:1211	%d h %d min
-row	250	110	sci_gcse_num.inc:1211	New time=%s
-row	250	391	sci_gcse_num.inc:1212	More people take less time, fewer take more.
-row	250	124	sci_gcse_num.inc:1216	People needed
-row	250	469	sci_gcse_num.inc:1217	%s is not enough people for that time, so round up: %s
-row	250	366	sci_gcse_num.inc:1219	Everyone is taken to work at the same rate
-row	250	47	sci_gcse_num.inc:1223	Price
-row	250	43	sci_gcse_num.inc:1223 sci_gcse_num.inc:1234	%sff
-row	250	177	sci_gcse_num.inc:1224	How many are needed
-row	250	177	sci_gcse_num.inc:1234	must be from 0 to 99
-row	250	204	sci_gcse_num.inc:1237	%s: %sff taken as %s %
-row	250	208	sci_gcse_num.inc:1238	%s: %s %sff %s: %s=%s
-row	250	297	sci_gcse_num.inc:1242	Each row: a price and for how many
-row	250	288	sci_gcse_num.inc:1243	Fill in the price and for how many
-row	250	251	sci_gcse_num.inc:1247	%s: the same for each as %s: 
-row	250	146	sci_gcse_num.inc:1248	%s: for how many
-row	250	311	sci_gcse_num.inc:1253	%s: the same for each as %s: %s=%s
-row	250	84	sci_gcse_num.inc:1254	%s: price
-row	250	245	sci_gcse_num.inc:1266	%s: %s\xb9%s=%s, so %s packs
-row	250	225	sci_gcse_num.inc:1269	%s: whole packs, %s in all
-row	250	287	sci_gcse_num.inc:1277	A price for every row, or for none
-row	250	153	sci_gcse_num.inc:1278	%s: packs needed
-row	250	116	sci_gcse_num.inc:1278	Packs needed
-row	250	207	sci_gcse_num.inc:1284	Fill in at least two rows
-row	250	74	sci_gcse_num.inc:1291	Best buy
-row	250	103	sci_gcse_num.inc:1291	all the same
-row	250	80	sci_gcse_num.inc:1292	Cheapest
-row	250	188	sci_gcse_num.inc:1292	Best buy (least for 1)
-row	250	78	sci_gcse_num.inc:1293	%s costs
-row	250	80	sci_gcse_num.inc:1293	%s: for 1
-row	250	149	sci_gcse_num.inc:1304	Workers and Time
-row	250	447	sci_gcse_num.inc:1305	More people, less time: peopletime stays the same.
-row	250	51	sci_gcse_num.inc:1316 sci_gcse_num.inc:1317	m/min
-row	250	84	sci_gcse_num.inc:1327 sci_gcse_num.inc:1329	sq. miles
-row	250	56	sci_gcse_num.inc:1328 sci_gcse_num.inc:1329	per km
-row	250	108	sci_gcse_num.inc:1328 sci_gcse_num.inc:1329	per sq. mile
-row	250	65	sci_gcse_num.inc:1333 sci_gcse_num.inc:1334	per day
-row	250	125	sci_gcse_num.inc:1337 sci_gcse_num.inc:1350 sci_phys.c:883 +1	Average speed
-row	250	139	sci_gcse_num.inc:1337 sci_gcse_num.inc:1338	Density of it all
-row	250	150	sci_gcse_num.inc:1338	Pressure of it all
-row	250	111	sci_gcse_num.inc:1339	Rate of it all
-row	250	74	sci_gcse_num.inc:1344	And then
-row	250	114	sci_gcse_num.inc:1344	nothing else|
-row	250	173	sci_gcse_num.inc:1349	2nd part of the trip
-row	250	176	sci_gcse_num.inc:1349	another, same speed
-row	250	202	sci_gcse_num.inc:1349	another, same distance
-row	250	163	sci_gcse_num.inc:1349 sci_gcse_num.inc:1366	another, same time
-row	250	141	sci_gcse_num.inc:1351	Leaves at (24 h)
-row	250	145	sci_gcse_num.inc:1354	mixed with a 2nd
-row	250	192	sci_gcse_num.inc:1354 sci_gcse_num.inc:1363	another, same density
-row	250	166	sci_gcse_num.inc:1354	another, same mass
-row	250	183	sci_gcse_num.inc:1354	another, same volume
-row	250	157	sci_gcse_num.inc:1355	Density of the mix
-row	250	138	sci_gcse_num.inc:1358	a 2nd one added
-row	250	203	sci_gcse_num.inc:1358	another, same pressure
-row	250	172	sci_gcse_num.inc:1358	another, same force
-row	250	163	sci_gcse_num.inc:1358	another, same area
-row	250	107	sci_gcse_num.inc:1359 sci_gcse_num.inc:1593	Face: length
-row	250	101	sci_gcse_num.inc:1360 sci_gcse_num.inc:1593	Face: width
-row	250	95	sci_gcse_num.inc:1363 sci_gcse_num.inc:1533	Population
-row	250	167	sci_gcse_num.inc:1363 sci_gcse_num.inc:1535	Population density
-row	250	186	sci_gcse_num.inc:1363	a 2nd place, together
-row	250	220	sci_gcse_num.inc:1363	another, same population
-row	250	173	sci_gcse_num.inc:1363	the same area, later
-row	250	90	sci_gcse_num.inc:1366	a 2nd part
-row	250	162	sci_gcse_num.inc:1366	another, same rate
-row	250	185	sci_gcse_num.inc:1366	another, same amount
-row	250	64	sci_gcse_num.inc:1386	 %d min
-row	250	60	sci_gcse_num.inc:1389	%d min
-row	250	209	sci_gcse_num.inc:1417	Total %s=%s+%s=%s %s
-row	250	266	sci_gcse_num.inc:1444 sci_gcse_stat.inc:761 sci_gcse_stat.inc:1565 +1	Fill in what the question gives
-row	250	149	sci_gcse_num.inc:1451	Two kinds of unit
-row	250	383	sci_gcse_num.inc:1451	Litres and kg can't be mixed: check the rows
-row	250	294	sci_gcse_num.inc:1452	%s: no unit chosen, counted as %s
-row	250	225	sci_gcse_num.inc:1454	!The rate is counted in %s
-row	250	284	sci_gcse_num.inc:1460	The area, or the length and width
-row	250	125	sci_gcse_num.inc:1462	Area=%s=%s m
-row	250	429	sci_gcse_num.inc:1489	!%s h is %s. For hours and minutes type 5+20/60
-row	250	136	sci_gcse_num.inc:1516	Same %s: %s %s
-row	250	262	sci_gcse_num.inc:1522	The total is less than one part
-row	250	334	sci_gcse_num.inc:1526	The two parts don't add up to the total
-row	250	218	sci_gcse_num.inc:1530	Fill in two of: %s, %s, %s
-row	250	60	sci_gcse_num.inc:1554 sci_gcse_num.inc:1570 sci_gcse_num.inc:1584 +1	that is
-row	250	83	sci_gcse_num.inc:1597	Leaves at
-row	250	333	sci_gcse_num.inc:1597	Type 9.30 for 9:30, 14.05 for 14:05
-row	250	94	sci_gcse_num.inc:1602	 (next day)
-row	250	241	sci_gcse_num.inc:1603	Leaves %s:%s, %s later: %s
-row	250	89	sci_gcse_num.inc:1604	Arrives at
-row	250	301	sci_gcse_num.inc:1607	Used 1 mile=1.6 km (5 miles=8 km)
-row	250	234	sci_gcse_num.inc:1608	Used 1 square mile=2.6 km
-row	250	92	sci_gcse_num.inc:1614 sci_gcse_num.inc:1615 sci_gcse_num.inc:1616	 ratio: 1st
-row	250	94	sci_gcse_num.inc:1614 sci_gcse_num.inc:1615 sci_gcse_num.inc:1616	 ratio: 2nd
-row	250	266	sci_gcse_num.inc:1633	A ratio needs both its numbers
-row	250	257	sci_gcse_num.inc:1640	Fill in two of the three ratios
-row	250	297	sci_gcse_num.inc:1641	Two of the three ratios are enough
-row	250	154	sci_gcse_num.inc:1649 sci_gcse_num.inc:1655 sci_gcse_num.inc:1661	Ratio of the third
-row	250	160	sci_gcse_num.inc:1653	%s=%s: %s and %s
-row	250	221	sci_gcse_num.inc:1663	The third is %s, 1st : 2nd
-row	250	229	sci_gcse_num.inc:1665	Check the 1st one's values
-row	250	186	sci_gcse_num.inc:1695	Pressure, Force, Area
-row	250	166	sci_gcse_num.inc:1697	Population Density
-row	250	180	sci_gcse_num.inc:1699	Rate: Flow, Pay, Work
-row	250	191	sci_gcse_num.inc:1701	Two Pressures, Ratios
-row	250	468	sci_gcse_num.inc:1701	pressure force area ratio ratios two objects compare
-row	250	188	sci_gcse_num.inc:1703	Two Densities, Ratios
-row	250	165	sci_gcse_num.inc:1705	Two Speeds, Ratios
-row	250	513	sci_gcse_num.inc:1705	speed distance time ratio ratios two cars runners compare
-row	250	111	sci_gcse_num.inc:1712	d.p. cut off
-row	250	105	sci_gcse_num.inc:1712	first digits
-row	250	201	sci_gcse_num.inc:1732	Rounded to: which way?
-row	250	307	sci_gcse_num.inc:1732	s.f., d.p., nearest, cut off: RIGHT
-row	250	95	sci_gcse_num.inc:1733 sci_gcse_num.inc:1735 sci_gcse_num.inc:1756	Rounded to
-row	250	275	sci_gcse_num.inc:1733	the nearest must be more than 0
-row	250	246	sci_gcse_num.inc:1737	0 has no significant figures
-row	250	236	sci_gcse_num.inc:1742	%s is not rounded to %s %s
-row	250	172	sci_gcse_num.inc:1743	Check the rounding:
-row	250	312	sci_gcse_num.inc:1750	%s: cut off, so from %s up to %s+%s
-row	250	175	sci_gcse_num.inc:1750	%s: half of %s is %s
-row	250	123	sci_gcse_num.inc:1755 sci_gcse_num.inc:1776	Rounded value
-row	250	411	sci_gcse_num.inc:1757	the number itself|its square root|its cube root
-row	250	290	sci_gcse_num.inc:1762	The value, and how it was rounded
-row	250	124	sci_gcse_num.inc:1767	Error interval
-row	250	173	sci_gcse_num.inc:1768	Lower bound (least)
-row	250	107	sci_gcse_num.inc:1769 sci_gcse_num.inc:1916	Upper bound
-row	250	180	sci_gcse_num.inc:1771	%s is in it, %s is not
-row	250	222	sci_gcse_num.inc:1773	So x can be more than %s.
-row	250	252	sci_gcse_num.inc:1776	A square root is not negative
-row	250	354	sci_gcse_num.inc:1779	x is the square root, so square both ends
-row	250	316	sci_gcse_num.inc:1779	x is the cube root, so cube both ends
-row	250	76	sci_gcse_num.inc:1782	Number n
-row	250	123	sci_gcse_num.inc:1798	%s rounded to
-row	250	166	sci_gcse_num.inc:1800	(ALPHA for letters)
-row	250	83	sci_gcse_num.inc:1802 sci_gcse_num.inc:1864	Answer in
-row	250	558	sci_gcse_num.inc:1802	(as typed)|km|m|cm|m|cm|m|cm|km/h|m/s|mph|g/cm|kg/m|N/m|N/cm
-row	250	293	sci_gcse_num.inc:1849	Type the formula, with its letters
-row	250	286	sci_gcse_num.inc:1853	Fill in %s and how it was rounded
-row	250	190	sci_gcse_num.inc:1858	%s=%s taken as exact
-row	250	296	sci_gcse_num.inc:1861	Fill in how each value was rounded
-row	250	255	sci_gcse_num.inc:1864	Choose the unit of the answer
-row	250	212	sci_gcse_num.inc:1865	Choose each value's unit
-row	250	225	sci_gcse_num.inc:1865	On its row: LEFT and RIGHT
-row	250	318	sci_gcse_num.inc:1866	!The answer is in the units you typed
-row	250	337	sci_gcse_num.inc:1875 sci_gcse_num.inc:1900	between these bounds (dividing by 0?)
-row	250	230	sci_gcse_num.inc:1879	These units do not give %s
-row	250	202	sci_gcse_num.inc:1880	Check each value's unit
-row	250	182	sci_gcse_num.inc:1909	Can't do this formula
-row	250	322	sci_gcse_num.inc:1909	Its most or least is not at the bounds
-row	250	238	sci_gcse_num.inc:1913	%s bound of the answer: %s
-row	250	107	sci_gcse_num.inc:1917	Lower bound
-row	250	282	sci_gcse_num.inc:1918	Error interval: %s \x10 answer < %s
-row	250	337	sci_gcse_num.inc:1920	The bounds do not agree even to 1 s.f.
-row	250	158	sci_gcse_num.inc:1925	Suitable accuracy
-row	250	184	sci_gcse_num.inc:1934	Round each number to
-row	250	350	sci_gcse_num.inc:1934	1 s.f.|2 s.f.|the nearest whole number
-row	250	318	sci_gcse_num.inc:1972	Type the calculation as it is printed
-row	250	188	sci_gcse_num.inc:1974	Check the calculation
-row	250	155	sci_gcse_num.inc:1975	Rounded down: %s
-row	250	133	sci_gcse_num.inc:1976	Rounded up: %s
-row	250	144	sci_gcse_num.inc:1977	Nothing to round
-row	250	148	sci_gcse_num.inc:1978	Estimate=%s=%s
-row	250	78	sci_gcse_num.inc:1979 x_eqx.c:4359	Estimate
-row	250	134	sci_gcse_num.inc:1981	The estimate is
-row	250	62	sci_gcse_num.inc:1981 x_solve.c:1579	too big
-row	250	79	sci_gcse_num.inc:1981	too small
-row	250	136	sci_gcse_num.inc:1982	Exact value: %s
-row	250	172	sci_gcse_num.inc:1987	Why: %s rounded %s
-row	250	178	sci_gcse_num.inc:1987	the numbers were all
-row	250	131	sci_gcse_num.inc:1987	the number was
-row	250	430	sci_gcse_num.inc:1988	, and dividing by (or taking away) less gives more
-row	250	430	sci_gcse_num.inc:1988	, and dividing by (or taking away) more gives less
-row	250	190	sci_gcse_num.inc:2009	Number or calculation
-row	250	158	sci_gcse_num.inc:2010 sci_gcse_num.inc:2019	Rounded to (s.f.)
-row	250	120	sci_gcse_num.inc:2010	(not rounded)
-row	250	301	sci_gcse_num.inc:2016	Type the number or the calculation
-row	250	213	sci_gcse_num.inc:2017	Too big, or dividing by 0
-row	250	121	sci_gcse_num.inc:2019	must be 1 to 9
-row	250	238	sci_gcse_num.inc:2021	To %s s.f.: %s becomes %s
-row	250	144	sci_gcse_num.inc:2023 sci_gcse_num.inc:2033	Ordinary number
-row	250	149	sci_gcse_num.inc:2029	Check the number
-row	250	124	sci_gcse_num.inc:2032	Standard form
-row	250	474	sci_gcse_num.inc:2034	Standard form: one digit from 1 to 9 before the point.
-row	250	415	sci_gcse_num.inc:2035	The point moves %d place%s to the %s: 10\x04%d\x02
-row	250	179	sci_gcse_num.inc:2040	Fraction, decimal, %
-row	250	282	sci_gcse_num.inc:2043	Type a fraction, a decimal or a %
-row	250	76	sci_gcse_num.inc:2050 sci_gcse_num.inc:2130	Fraction
-row	250	151	sci_gcse_num.inc:2051	%s%d and %d/%d
-row	250	117	sci_gcse_num.inc:2051	Mixed number
-row	250	67	sci_gcse_num.inc:2052	Decimal
-row	250	224	sci_gcse_num.inc:2055	Percentage: %s100=%s %
-row	250	162	sci_gcse_num.inc:2057 sci_gcse_num.inc:2058	Reciprocal (1 \xb9 it)
-row	250	360	sci_gcse_num.inc:2059	Reciprocal: the fraction upside down, %s
-row	250	166	sci_gcse_num.inc:2064	Number|Percentage
-row	250	225	sci_gcse_num.inc:2081	Type at least two numbers
-row	250	106	sci_gcse_num.inc:2088	%s (row %d)
-row	250	67	sci_gcse_num.inc:2089	Biggest
-row	250	195	sci_gcse_num.inc:2095	Digits before the dots
-row	250	208	sci_gcse_num.inc:2095	(0.1 for 0.12323...)
-row	250	149	sci_gcse_num.inc:2096 sci_gcse_num.inc:2115	Digits that recur
-row	250	196	sci_gcse_num.inc:2096	(23 for 0.12323...)
-row	250	241	sci_gcse_num.inc:2103	Fill in the digits that recur
-row	250	188	sci_gcse_num.inc:2106	Type it with its point
-row	250	346	sci_gcse_num.inc:2106	0.2 for 0.2777..., 2. for 2.777...
-row	250	372	sci_gcse_num.inc:2107	Read as 0.%s... For 0.0%s... type 0.0
-row	250	141	sci_gcse_num.inc:2109	Only digits here
-row	250	245	sci_gcse_num.inc:2109	0.12323... is 0.1 and 23
-row	250	136	sci_gcse_num.inc:2112	Too many digits
-row	250	216	sci_gcse_num.inc:2112	At most 9 after the point
-row	250	114	sci_gcse_num.inc:2115	can't all be 0
-row	250	393	sci_gcse_num.inc:2124	%sx-%sx=%s-%s: the recurring parts cancel
-row	250	49	sci_gcse_num.inc:2134 x_eqx.c:743	Prime
-row	250	109	sci_gcse_num.inc:2139	HCF, if given
-row	250	111	sci_gcse_num.inc:2140	LCM, if given
-row	250	223	sci_gcse_num.inc:2172	Fill in the prime's powers
-row	250	261	sci_gcse_num.inc:2175	Only one prime can be unknown
-row	250	214	sci_gcse_num.inc:2176	%s is not a prime number
-row	250	185	sci_gcse_num.inc:2177	Each prime in one row
-row	250	96	sci_gcse_num.inc:2180	The powers
-row	250	166	sci_gcse_num.inc:2180 sci_gcse_stat.inc:240	must be 0, 1, 2 ...
-row	250	219	sci_gcse_num.inc:2186	The table, or the numbers
-row	250	136	sci_gcse_num.inc:2195	1st2nd=HCFLCM
-row	250	267	sci_gcse_num.inc:2197	No number has that HCF and LCM
-row	250	148	sci_gcse_num.inc:2198	The other number
-row	250	355	sci_gcse_num.inc:2201	The numbers, or their primes in the table
-row	250	317	sci_gcse_num.inc:2202	With one number: the HCF and the LCM
-row	250	106	sci_gcse_num.inc:2205	The numbers
-row	250	200	sci_gcse_num.inc:2205	At most 1 000 000 000
-row	250	140	sci_gcse_num.inc:2210	Too many primes
-row	250	126	sci_gcse_num.inc:2228	%s number=%s
-row	250	459	sci_gcse_num.inc:2230	HCF: the lowest power of each prime that is in all: %s
-row	250	356	sci_gcse_num.inc:2231	LCM: the highest power of each prime: %s
-row	250	213	sci_gcse_num.inc:2235	Fill in the HCF or the LCM
-row	250	288	sci_gcse_num.inc:2235	Fill in the LCM: a is not in the HCF
-row	250	286	sci_gcse_num.inc:2240	The unknown would not be a prime
-row	250	303	sci_gcse_num.inc:2241	The unknown is a prime of the table
-row	250	174	sci_gcse_num.inc:2243	The unknown prime a
-row	250	295	sci_gcse_num.inc:2245	Check the HCF or LCM and the table
-row	250	215	sci_gcse_num.inc:2245	It is not their HCF or LCM
-row	250	315	sci_gcse_num.inc:2249	The same number of each: %s\xb9%s=%s
-row	250	91	sci_gcse_num.inc:2250	%s number
-row	250	82	sci_gcse_num.inc:2255	In primes
-row	250	96	sci_gcse_num.inc:2256	The number
-row	250	173	sci_gcse_num.inc:2257	It is a prime number
-row	250	124	sci_gcse_num.inc:2263	Each choice is
-row	250	120	sci_gcse_num.inc:2264	1st: how many
-row	250	122	sci_gcse_num.inc:2265	2nd: how many
-row	250	121	sci_gcse_num.inc:2266	3rd: how many
-row	250	120	sci_gcse_num.inc:2267	4th: how many
-row	250	120	sci_gcse_num.inc:2268	5th: how many
-row	250	209	sci_gcse_num.inc:2269	How many to choose from
-row	250	175	sci_gcse_num.inc:2270 sci_gcse_num.inc:2287	How many are chosen
-row	250	100	sci_gcse_num.inc:2271 sci_gcse_num.inc:2297	Not allowed
-row	250	111	sci_gcse_num.inc:2271	(taken away)
-row	250	364	sci_gcse_num.inc:2281	Fill in how many of each kind, from the 1st
-row	250	361	sci_gcse_num.inc:2285	How many to choose from, how many chosen
-row	250	92	sci_gcse_num.inc:2287	At most 20
-row	250	266	sci_gcse_num.inc:2288	More are chosen than there are
-row	250	290	sci_gcse_num.inc:2290	One less to choose from each time
-row	250	76	sci_gcse_num.inc:2292	Too many
-row	250	216	sci_gcse_num.inc:2292	Over 1 000 000 000 000
-row	250	145	sci_gcse_num.inc:2293	Multiply: %s=%s
-row	250	242	sci_gcse_num.inc:2294	Each pair is counted twice: 
-row	250	191	sci_gcse_num.inc:2297	More than all the ways
-row	250	373	sci_gcse_num.inc:2298	Take away the ones not allowed: %s-%s=%s
-row	250	131	sci_gcse_num.inc:2301	Number of ways
-row	250	413	sci_gcse_num.inc:2303	Chance that two picked at random are the same: 
-row	250	141	sci_gcse_num.inc:2304	Repeats allowed
-row	250	259	sci_gcse_num.inc:2304	No repeats; the order matters
-row	250	224	sci_gcse_num.inc:2304	The order does not matter
-row	250	100	sci_gcse_num.inc:2309	(10 for 10)
-row	250	94	sci_gcse_num.inc:2310	Top: power
-row	250	153	sci_gcse_num.inc:2311	Top, times: power
-row	250	123	sci_gcse_num.inc:2312	Bottom: power
-row	250	182	sci_gcse_num.inc:2313	Bottom, times: power
-row	250	112	sci_gcse_num.inc:2314	Then all of it
-row	250	374	sci_gcse_num.inc:2314	as it is|square root|cube root|to the power
-row	250	123	sci_gcse_num.inc:2315	Power outside
-row	250	237	sci_gcse_num.inc:2319	Fill in the base and a power
-row	250	215	sci_gcse_num.inc:2324	Fill in the power outside
-row	250	190	sci_gcse_num.inc:2326	Fill in its first power
-row	250	249	sci_gcse_num.inc:2335	%s: divide the power by %d: 
-row	250	102	sci_gcse_num.inc:2335	Square root
-row	250	83	sci_gcse_num.inc:2335	Cube root
-row	250	110	sci_gcse_num.inc:2347	As one power
-row	250	233	sci_gcse_num.inc:2349	A minus power is 1 over it: 
-row	250	39	sci_gcse_num.inc:2360	Kind
-row	250	321	sci_gcse_num.inc:2360	Length|Area|Volume|Mass|Time|Speed
-row	250	399	sci_gcse_num.inc:2373	Type the value; LEFT and RIGHT change its unit
-row	250	419	sci_gcse_num.inc:2377	1 m=100 cm, so 1 m=100100=10000 cm, not 100
-row	250	554	sci_gcse_num.inc:2378	1 m=100 cm, so 1 m=100100100=1000000 cm; 1 litre=1000 cm
-row	250	170	sci_gcse_num.inc:2396	Bounds of a Formula
-row	250	387	sci_gcse_num.inc:2403	RIGHT makes the number typed a percentage.
-row	250	157	sci_gcse_num.inc:2406	Recurring Decimal
-row	250	163	sci_gcse_num.inc:2412	Powers of One Base
-row	250	119	sci_gcse_num.inc:2414 x_basen.c:70	Convert Units
-row	250	108	sci_gcse_num.inc:2418	Percentages
-row	250	47	sci_gcse_num.inc:2418 stattests.c:105	Ratio
-row	250	179	sci_gcse_num.inc:2418	Proportion, Best Buy
-row	250	188	sci_gcse_num.inc:2419	Speed, Density, Rates
-row	250	172	sci_gcse_num.inc:2419	Numbers and Bounds
+row	250	386	sci_gcse_num.inc:105	%s: %s %ds less than 1 %. Type %s for %s %
+row	250	201	sci_gcse_num.inc:170	An increase|A decrease
+row	250	138	sci_gcse_num.inc:171 sci_gcse_num.inc:183 sci_gcse_num.inc:213	Original amount
+row	250	97	sci_gcse_num.inc:173 sci_gcse_num.inc:184 sci_gcse_num.inc:207 +1	New amount
+row	250	197	sci_gcse_num.inc:179 sci_gcse_stat.inc:1790 sci_phys.c:1914	Fill in two of the three
+row	250	159	sci_gcse_num.inc:187	There is no change
+row	250	252	sci_gcse_num.inc:187	The two amounts are the same
+row	250	165	sci_gcse_num.inc:189 sci_gcse_num.inc:189	Change=%s-%s=%s
+row	250	137	sci_gcse_num.inc:190	Percentage %s=
+row	250	182	sci_gcse_num.inc:192	Percentage decrease
+row	250	179	sci_gcse_num.inc:192	Percentage increase
+row	250	146	sci_gcse_num.inc:193 sci_gcse_num.inc:216	Amount taken off
+row	250	118	sci_gcse_num.inc:193 sci_gcse_num.inc:216	Amount added
+row	250	124	sci_gcse_num.inc:195	To go back (%)
+row	250	54	sci_gcse_num.inc:195	%sore
+row	250	45	sci_gcse_num.inc:195	%sss
+row	250	103	sci_gcse_num.inc:196	Back to %s: 
+row	250	243	sci_gcse_num.inc:196	100=%s %sf the new amount
+row	250	307	sci_gcse_num.inc:201 sci_gcse_num.inc:338	A decrease must be less than 100 %
+row	250	315	sci_gcse_num.inc:203	100 %%s %=%s %, so multiply by %s
+row	250	167	sci_gcse_num.inc:206	New amount=%s=%s
+row	250	133	sci_gcse_num.inc:211	Original%s=%s
+row	250	83	sci_gcse_num.inc:212	Original=
+row	250	382	sci_gcse_num.inc:219	Each rounded on its own: they are %s and %s
+row	250	194	sci_gcse_num.inc:220	Counted as %s of %s %
+row	250	94	sci_gcse_num.inc:220 sci_gcse_num.inc:420	a decrease
+row	250	101	sci_gcse_num.inc:220 sci_gcse_num.inc:420	an increase
+row	250	182	sci_gcse_num.inc:221	In standard form: %s
+row	250	189	sci_gcse_num.inc:226 sci_gcse_num.inc:257	Whole amount (100 %)
+row	250	106	sci_gcse_num.inc:226	(after "of")
+row	250	192	sci_gcse_num.inc:229	Another %sf the whole
+row	250	163	sci_gcse_num.inc:230	Then %sf that part
+row	250	143	sci_gcse_num.inc:231	Then multiply by
+row	250	330	sci_gcse_num.inc:237	Fill in two of: whole, percentage, part
+row	250	108	sci_gcse_num.inc:249	Percentage=
+row	250	87	sci_gcse_num.inc:263	Another %
+row	250	201	sci_gcse_num.inc:265 sci_gcse_num.inc:265	Difference: %s-%s=%s
+row	250	125	sci_gcse_num.inc:266	The other part
+row	250	59	sci_gcse_num.inc:271	Then %
+row	250	347	sci_gcse_num.inc:273	As a %sf the whole: %s=%s, that is %s %
+row	250	207	sci_gcse_num.inc:275	Percentage of the whole
+row	250	86	sci_gcse_num.inc:283	In the end
+row	250	49	sci_gcse_num.inc:288 sci_gcse_num.inc:331 sci_gcse_num.inc:454 +2	Years
+row	250	91	sci_gcse_num.inc:288	Then + or -
+row	250	162	sci_gcse_num.inc:288	Increase|Decrease
+row	250	469	sci_gcse_num.inc:290	End value|Start value|Percentage rate|How many years
+row	250	98	sci_gcse_num.inc:291 sci_gcse_num.inc:398	Start value
+row	250	82	sci_gcse_num.inc:292 sci_gcse_num.inc:371	End value
+row	250	151	sci_gcse_num.inc:293	And after (years)
+row	250	165	sci_gcse_num.inc:294	A rate like 1.13 is
+row	250	472	sci_gcse_num.inc:294	(choose)|a percentage: 1.13 %|the multiplier: x1.13
+row	250	292	sci_gcse_num.inc:326	Fill in the percentage of each row
+row	250	162	sci_gcse_num.inc:327 sci_gcse_num.inc:2203	Too many unknowns
+row	250	243	sci_gcse_num.inc:327	Leave one percentage empty
+row	250	166	sci_gcse_num.inc:331 sci_gcse_num.inc:1763	must be 1, 2, 3 ...
+row	250	354	sci_gcse_num.inc:333	You chose multipliers: 1.2 for 20 %sore
+row	250	94	sci_gcse_num.inc:334	A decrease
+row	250	239	sci_gcse_num.inc:334	has a multiplier less than 1
+row	250	209	sci_gcse_num.inc:341	Is it a %sr a multiplier?
+row	250	259	sci_gcse_num.inc:341	Choose at: A rate like 1.13 is
+row	250	311	sci_gcse_num.inc:346	Fill in the percentage and the years
+row	250	189	sci_gcse_num.inc:349 x_solve.c:3727	Fill in the start value
+row	250	173	sci_gcse_num.inc:350	Fill in the end value
+row	250	237	sci_gcse_num.inc:353	Years left empty count as 1
+row	250	334	sci_gcse_num.inc:354	%s after each year, not only at the end
+row	250	247	sci_gcse_num.inc:358	%s of %s %: multiply by 1%s
+row	250	79	sci_gcse_num.inc:358 x_solve.c:3812	Decrease
+row	250	77	sci_gcse_num.inc:358 x_solve.c:3812	Increase
+row	250	150	sci_gcse_num.inc:372	Decrease in total
+row	250	148	sci_gcse_num.inc:372	Increase in total
+row	250	302	sci_gcse_num.inc:373	The amount runs out before the end
+row	250	166	sci_gcse_num.inc:379	Work back from %s:
+row	250	291	sci_gcse_num.inc:397	The start value would be 0 or less
+row	250	233	sci_gcse_num.inc:402	Leave the %sou want empty
+row	250	302	sci_gcse_num.inc:402	The percentage typed was not used
+row	250	101	sci_gcse_num.inc:406	Multiplier=
+row	250	303	sci_gcse_num.inc:415	No percentage gives that end value
+row	250	504	sci_gcse_num.inc:418	Found by trial: with a multiplier of %s the end value is %s
+row	250	166	sci_gcse_num.inc:421	Decrease each year
+row	250	164	sci_gcse_num.inc:421	Increase each year
+row	250	402	sci_gcse_num.inc:424	Only if it must be at least %s: %s %, to 1 d.p.
+row	250	129	sci_gcse_num.inc:429	After %s years
+row	250	297	sci_gcse_num.inc:439	Not used: the years in the last row
+row	250	198	sci_gcse_num.inc:441	It is there at the start
+row	250	140	sci_gcse_num.inc:447	Year %d: %s=%s
+row	250	162	sci_gcse_num.inc:451	Go on year by year:
+row	250	406	sci_gcse_num.inc:453	After %d years it is %s %s, after %d it is not.
+row	250	69	sci_gcse_num.inc:453 sci_gcse_stat.inc:923 x_eqx.c:741 +2	at least
+row	250	64	sci_gcse_num.inc:453 sci_gcse_stat.inc:923 x_eqx.c:741 +3	at most
+row	250	90	sci_gcse_num.inc:456	Value then
+row	250	116	sci_gcse_num.inc:457	A year before
+row	250	165	sci_gcse_num.inc:462 sci_phys.c:919 sci_phys.c:929 +1	It never gets there
+row	250	301	sci_gcse_num.inc:462	Check the change and the end value
+row	250	143	sci_gcse_num.inc:466 sci_gcse_num.inc:503	Amount invested
+row	250	126	sci_gcse_num.inc:467 sci_gcse_num.inc:504	Rate each year
+row	250	137	sci_gcse_num.inc:470 sci_gcse_num.inc:480 sci_gcse_num.inc:481 +1	Total at the end
+row	250	166	sci_gcse_num.inc:474 sci_gcse_num.inc:474	Interest in 1 year=
+row	250	284	sci_gcse_num.inc:479	Total=amount invested+interest
+row	250	180	sci_gcse_num.inc:480	Interest=%s-%s=%s
+row	250	334	sci_gcse_num.inc:480	must be more than the amount invested
+row	250	248	sci_gcse_num.inc:481	Amount invested=%s-%s=%s
+row	250	266	sci_gcse_num.inc:481	must be more than the interest
+row	250	233	sci_gcse_num.inc:484	Interest=amountrateyears
+row	250	145	sci_gcse_num.inc:487	Interest=%s=%s
+row	250	49	sci_gcse_num.inc:491 x_ecalc.inc:1601 x_eqx.c:272 +2	Rate=
+row	250	59	sci_gcse_num.inc:492	Years=
+row	250	297	sci_gcse_num.inc:493	Interest is %s=%s %sf the amount
+row	250	153	sci_gcse_num.inc:493 sci_gcse_num.inc:497	Amount invested=
+row	250	396	sci_gcse_num.inc:496	Total is 100+%s=%s %sf the amount invested
+row	250	297	sci_gcse_num.inc:499	Fill in three (or the total and two)
+row	250	151	sci_gcse_num.inc:500	Total=%s+%s=%s
+row	250	375	sci_gcse_num.inc:506	Simple interest: the same amount each year
+row	250	136	sci_gcse_num.inc:511	Salary (income)
+row	250	56	sci_gcse_num.inc:511 sci_gcse_num.inc:531	Salary
+row	250	173	sci_gcse_num.inc:512 sci_gcse_num.inc:567	Tax: 0 %sf the first
+row	250	150	sci_gcse_num.inc:513 sci_gcse_num.inc:551 sci_gcse_num.inc:560	Tax: %sf the rest
+row	250	74	sci_gcse_num.inc:514 sci_gcse_num.inc:544 sci_gcse_num.inc:555	Tax paid
+row	250	176	sci_gcse_num.inc:515 sci_gcse_num.inc:567	2nd: 0 %sf the first
+row	250	153	sci_gcse_num.inc:516 sci_gcse_num.inc:551 sci_gcse_num.inc:560	2nd: %sf the rest
+row	250	84	sci_gcse_num.inc:517 sci_gcse_num.inc:544 sci_gcse_num.inc:555	2nd: paid
+row	250	104	sci_gcse_num.inc:522	Taxed part=
+row	250	161	sci_gcse_num.inc:530	Salary=%s+%s=%s
+row	250	255	sci_gcse_num.inc:535	Salary, or all three of one tax
+row	250	283	sci_gcse_num.inc:543	2nd: fill in two of its three rows
+row	250	280	sci_gcse_num.inc:543	Tax: fill in two of its three rows
+row	250	266	sci_gcse_num.inc:544	%s is below %s: nothing to pay
+row	250	323	sci_gcse_num.inc:544	The salary is below the tax-free part
+row	250	153	sci_gcse_num.inc:546	Check the 2nd tax
+row	250	160	sci_gcse_num.inc:546	Check the tax paid
+row	250	143	sci_gcse_num.inc:558	Nothing is taxed
+row	250	226	sci_gcse_num.inc:565	Tax-free part=%s-%s=%s
+row	250	253	sci_gcse_num.inc:566	More is taxed than the salary
+row	250	255	sci_gcse_num.inc:573	Left to take home=%s-%s=%s
+row	250	130	sci_gcse_num.inc:574	Left after this
+row	250	94	sci_gcse_num.inc:587	Income Tax
+row	250	80	sci_gcse_num.inc:602 sci_gcse_num.inc:644 sci_gcse_num.inc:651 +2	The ratio
+row	250	288	sci_gcse_num.inc:602	Fill in its parts from the first on
+row	250	305	sci_gcse_num.inc:605	Fill in the ratio: at least two parts
+row	250	132	sci_gcse_num.inc:612 sci_gcse_num.inc:1002	Ratio: 1st part
+row	250	76	sci_gcse_num.inc:613 sci_gcse_num.inc:833 sci_gcse_num.inc:1003	2nd part
+row	250	75	sci_gcse_num.inc:614 sci_gcse_num.inc:834 sci_gcse_num.inc:1004	3rd part
+row	250	74	sci_gcse_num.inc:615	4th part
+row	250	104	sci_gcse_num.inc:617	That amount
+row	250	161	sci_gcse_num.inc:618 sci_gcse_num.inc:638	Only %sf it shared
+row	250	84	sci_gcse_num.inc:618	(all of it)
+row	250	167	sci_gcse_num.inc:619	Each share split by
+row	250	94	sci_gcse_num.inc:619	(not split)
+row	250	319	sci_gcse_num.inc:626	Fill in the amount the question gives
+row	250	136	sci_gcse_num.inc:626	Fill in the total
+row	250	61	sci_gcse_num.inc:628 sci_gcse_num.inc:1402 sci_gcse_num.inc:1569	Amount
+row	250	125	sci_gcse_num.inc:637	Amount shared
+row	250	189	sci_gcse_num.inc:641	Parts in total=%s=%s
+row	250	162	sci_gcse_num.inc:644 sci_gcse_num.inc:855	It has no such part
+row	250	216	sci_gcse_num.inc:646	The %s share is %s parts
+row	250	154	sci_gcse_num.inc:651 sci_gcse_num.inc:1034	It has no 3rd part
+row	250	203	sci_gcse_num.inc:656	The two parts are equal
+row	250	185	sci_gcse_num.inc:656	Their difference is 0
+row	250	253	sci_gcse_num.inc:657	Difference=%s-%s=%s parts
+row	250	65	sci_gcse_num.inc:660 sci_gcse_num.inc:871 sci_gcse_num.inc:890 +3	1 part=
+row	250	148	sci_gcse_num.inc:664	%s share=%s=%s
+row	250	78	sci_gcse_num.inc:665	%s share
+row	250	116	sci_gcse_num.inc:668 sci_gcse_stat.inc:1474	Total=%s=%s
+row	250	138	sci_gcse_num.inc:671	%s share split: 
+row	250	121	sci_gcse_num.inc:672	%s share \xb9 %s
+row	250	97	sci_gcse_num.inc:679	1st number
+row	250	98	sci_gcse_num.inc:681 sci_gcse_num.inc:2166	3rd number
+row	250	97	sci_gcse_num.inc:682	4th number
+row	250	121	sci_gcse_num.inc:690	Simplest form
+row	250	187	sci_gcse_num.inc:699	1st as a %sf the 2nd=
+row	250	187	sci_gcse_num.inc:700	2nd as a %sf the 1st=
+row	250	177	sci_gcse_num.inc:701	1st as a %sf the 2nd
+row	250	177	sci_gcse_num.inc:702	2nd as a %sf the 1st
+row	250	173	sci_gcse_num.inc:705	%s out of the total=
+row	250	183	sci_gcse_num.inc:707	%s as a %sf the total
+row	250	176	sci_gcse_num.inc:714 sci_gcse_num.inc:773	1st total=2nd total 
+row	250	90	sci_gcse_num.inc:723	The ratios
+row	250	347	sci_gcse_num.inc:725	Each row is a ratio: two numbers or more
+row	250	277	sci_gcse_num.inc:739	Type two ratios, one in each row
+row	250	342	sci_gcse_num.inc:749	%s is in both: make its number the same
+row	250	193	sci_gcse_num.inc:752	The ratios don't agree
+row	250	306	sci_gcse_num.inc:759	The ratios have no letter in common
+row	250	293	sci_gcse_num.inc:759	Fill in how the two totals compare
+row	250	236	sci_gcse_num.inc:768	%s=%s parts, %s=%s parts
+row	250	234	sci_gcse_num.inc:769	%s=%s(%s), so %s must be 
+row	250	193	sci_gcse_num.inc:769	=%s of the first parts
+row	250	251	sci_gcse_num.inc:770	Multiply the second ratio by 
+row	250	345	sci_gcse_num.inc:773	Only for ratios with no letter in common
+row	250	143	sci_gcse_num.inc:793	Before: 1st part
+row	250	145	sci_gcse_num.inc:794	Before: 2nd part
+row	250	132	sci_gcse_num.inc:797	After: 1st part
+row	250	134	sci_gcse_num.inc:798	After: 2nd part
+row	250	312	sci_gcse_num.inc:803	Fill in both ratios and what changes
+row	250	314	sci_gcse_num.inc:805	Fill in what is added (+) or taken (-)
+row	250	201	sci_gcse_num.inc:807	The %s does not change
+row	250	237	sci_gcse_num.inc:810	The two ratios are the same
+row	250	178	sci_gcse_num.inc:811	Before: %sx and %sx
+row	250	244	sci_gcse_num.inc:817	An amount would be 0 or less
+row	250	94	sci_gcse_num.inc:819	1st before
+row	250	96	sci_gcse_num.inc:820	2nd before
+row	250	82	sci_gcse_num.inc:821	1st after
+row	250	84	sci_gcse_num.inc:822	2nd after
+row	250	189	sci_gcse_num.inc:828	1st: fraction of total
+row	250	191	sci_gcse_num.inc:830	2nd: fraction of total
+row	250	153	sci_gcse_num.inc:832	Rest in ratio: 1st
+row	250	86	sci_gcse_num.inc:832 sci_gcse_num.inc:833	(no ratio)
+row	250	156	sci_gcse_num.inc:836	1st part's number
+row	250	158	sci_gcse_num.inc:837	2nd part's number
+row	250	157	sci_gcse_num.inc:838	3rd part's number
+row	250	373	sci_gcse_num.inc:844	1st: its fraction of the total or its number
+row	250	224	sci_gcse_num.inc:850	The fractions of the total
+row	250	247	sci_gcse_num.inc:850	must be less than 1 together
+row	250	242	sci_gcse_num.inc:855	One part's number is enough
+row	250	342	sci_gcse_num.inc:864 sci_gcse_num.inc:864	%s of the total is %s: total=%s\xb9%s=%s
+row	250	198	sci_gcse_num.inc:870	Rest: %s+%s=%s parts
+row	250	153	sci_gcse_num.inc:871	=%s, rest=%s=%s
+row	250	285	sci_gcse_num.inc:872	The rest is 1-%s=%s of the total
+row	250	235	sci_gcse_num.inc:874	%s of the total=%s+%s=%s
+row	250	151	sci_gcse_num.inc:875	Total=%s\xb9%s=%s
+row	250	370	sci_gcse_num.inc:877	One number is needed: the total or a part's
+row	250	283	sci_gcse_num.inc:882	Check the fractions and numbers
+row	250	189	sci_gcse_num.inc:884	1st as a %sf the total
+row	250	286	sci_gcse_num.inc:887 sci_gcse_num.inc:959	The parts are more than the total
+row	250	179	sci_gcse_num.inc:888	Rest=%s-%s-%s=%s
+row	250	144	sci_gcse_num.inc:888	Rest=%s-%s=%s
+row	250	72	sci_gcse_num.inc:889 sci_gcse_stat.inc:1676 sci_gcse_stat.inc:1695	The rest
+row	250	215	sci_gcse_num.inc:895	Check the ratio's number
+row	250	201	sci_gcse_num.inc:896	%s of the ratio=%s=%s
+row	250	135	sci_gcse_num.inc:897	Ratio's %s part
+row	250	68	sci_gcse_num.inc:904	In ratio
+row	250	91	sci_gcse_num.inc:904	Price each
+row	250	176	sci_gcse_num.inc:906 sci_gcse_num.inc:956 sci_gcse_num.inc:984	How many altogether
+row	250	170	sci_gcse_num.inc:907 sci_gcse_num.inc:956 sci_gcse_num.inc:985	Price of everything
+row	250	81	sci_gcse_num.inc:917 sci_gcse_num.inc:1269 sci_gcse_num.inc:2204 +1	The table
+row	250	213	sci_gcse_num.inc:917	can't have a 0 or a - here
+row	250	279	sci_gcse_num.inc:920	A row for each kind: at least two
+row	250	284	sci_gcse_num.inc:941	One lot of the ratio costs %s=%s
+row	250	129	sci_gcse_num.inc:942	How many lots: 
+row	250	144	sci_gcse_num.inc:947	%s total=%s=%s
+row	250	131	sci_gcse_num.inc:948	%s price each=
+row	250	117	sci_gcse_num.inc:949	%s how many=
+row	250	78	sci_gcse_num.inc:960 sci_gcse_stat.inc:1064 sci_gcse_stat.inc:1125	how many
+row	250	286	sci_gcse_num.inc:969	The numbers are not in that ratio
+row	250	277	sci_gcse_num.inc:977	How manyprice each=total price
+row	250	128	sci_gcse_num.inc:978	%s: price each
+row	250	114	sci_gcse_num.inc:979	%s: how many
+row	250	133	sci_gcse_num.inc:980	%s: total price
+row	250	301	sci_gcse_num.inc:983	The rows don't add up to the totals
+row	250	322	sci_gcse_num.inc:986	Fill in another number, price or total
+row	250	369	sci_gcse_num.inc:987	Not everything could be found: fill in more
+row	250	152	sci_gcse_num.inc:989	Ratio of how many
+row	250	181	sci_gcse_num.inc:991	Ratio of total prices
+row	250	218	sci_gcse_num.inc:994	Total prices, %s : %s=%s
+row	250	97	sci_gcse_num.inc:1005 sci_gcse_num.inc:1215 sci_gcse_num.inc:1650 +36	(not given)
+row	250	84	sci_gcse_num.inc:1006 sci_gcse_num.inc:1033	Who gives
+row	250	167	sci_gcse_num.inc:1007	What part of theirs
+row	250	181	sci_gcse_num.inc:1009	Then part of the rest
+row	250	262	sci_gcse_num.inc:1017	Fill in what part is given away
+row	250	107	sci_gcse_num.inc:1026	In parts: %s
+row	250	125	sci_gcse_num.inc:1032	The part given
+row	250	399	sci_gcse_num.inc:1032	must be a fraction: 1/4, or 0.125 for 12.5 %
+row	250	307	sci_gcse_num.inc:1033	can't give to themselves: change To
+row	250	226	sci_gcse_num.inc:1036	%s gives %s=%s to the %s
+row	250	138	sci_gcse_num.inc:1043	Ratio at the end
+row	250	88	sci_gcse_num.inc:1044	%s has %s
+row	250	227	sci_gcse_num.inc:1045	They all have the same now
+row	250	221	sci_gcse_num.inc:1045	They do not have the same
+row	250	179	sci_gcse_num.inc:1052	The scale is given as
+row	250	130	sci_gcse_num.inc:1053	Scale 1 : n, n is
+row	250	181	sci_gcse_num.inc:1055	On the map (drawing)
+row	250	319	sci_gcse_num.inc:1073	Fill in two of: scale, map, real length
+row	250	159	sci_gcse_num.inc:1077	Map: %s %s=%s cm
+row	250	163	sci_gcse_num.inc:1078	Real: %s %s=%s cm
+row	250	183	sci_gcse_num.inc:1079	1 cm on the map is %s
+row	250	107	sci_gcse_num.inc:1082	Real=%s=%s
+row	250	43	sci_gcse_num.inc:1087	Map=
+row	250	91	sci_gcse_num.inc:1088	On the map
+row	250	158	sci_gcse_num.inc:1092	1 cm on the map is 
+row	250	176	sci_gcse_num.inc:1107	Ratio after a Change
+row	250	160	sci_gcse_num.inc:1111	Ratio, Price, Total
+row	250	183	sci_gcse_num.inc:1113	Ratio, then One Gives
+row	250	84	sci_gcse_num.inc:1115	Map Scale
+row	250	278	sci_gcse_num.inc:1122	directly prop.|inversely prop.
+row	250	507	sci_gcse_num.inc:1123	x|x (x squared)|x (x cubed)|\x86x (square root)|cube root of x
+row	250	92	sci_gcse_num.inc:1126	Constant k
+row	250	46	sci_gcse_num.inc:1127 sci_gcse_num.inc:1203	New x
+row	250	151	sci_gcse_num.inc:1129	or x changes by %
+row	250	135	sci_gcse_num.inc:1138	cube root of %s
+row	250	102	sci_gcse_num.inc:1152	square root
+row	250	83	sci_gcse_num.inc:1152	cube root
+row	250	157	sci_gcse_num.inc:1152	square both sides
+row	250	138	sci_gcse_num.inc:1152	cube both sides
+row	250	128	sci_gcse_num.inc:1168	x changes by %
+row	250	223	sci_gcse_num.inc:1168	must be more than -100 %
+row	250	183	sci_gcse_num.inc:1169	x is multiplied by %s
+row	250	242	sci_gcse_num.inc:1170	so y is multiplied by %s=%s
+row	250	154	sci_gcse_num.inc:1171	y is multiplied by
+row	250	129	sci_gcse_num.inc:1172	y decreases by
+row	250	126	sci_gcse_num.inc:1172	y increases by
+row	250	105	sci_gcse_num.inc:1175	Fill in x or y
+row	250	148	sci_gcse_num.inc:1175	Fill in x and its y
+row	250	380	sci_gcse_num.inc:1187	y is %s: the equation is right for this point
+row	250	413	sci_gcse_num.inc:1187	y is %s: the equation is not right for this point
+row	250	172	sci_gcse_num.inc:1188	Right for this point
+row	250	136	sci_gcse_num.inc:1194	(cube root of x)
+row	250	299	sci_gcse_num.inc:1199	Clear the new x or the new y ([DEL])
+row	250	46	sci_gcse_num.inc:1202	New y
+row	250	236	sci_gcse_num.inc:1204	Difference in y=%s-%s=%s
+row	250	131	sci_gcse_num.inc:1205	Difference in y
+row	250	107	sci_gcse_num.inc:1207	New y : new x
+row	250	181	sci_gcse_num.inc:1213	People (or machines)
+row	250	126	sci_gcse_num.inc:1214	Time they take
+row	250	128	sci_gcse_num.inc:1215	Hours each day
+row	250	129	sci_gcse_num.inc:1216	Amount they do
+row	250	62	sci_gcse_num.inc:1216	(1 job)
+row	250	184	sci_gcse_num.inc:1217	New number of people
+row	250	164	sci_gcse_num.inc:1219	New hours each day
+row	250	91	sci_gcse_num.inc:1219 sci_gcse_num.inc:1220 sci_gcse_stat.inc:376 +1	(the same)
+row	250	347	sci_gcse_num.inc:1225	Fill in the people and the time they take
+row	250	347	sci_gcse_num.inc:1227	Fill in the new number of people, or time
+row	250	308	sci_gcse_num.inc:1227	Clear the new people or time ([DEL])
+row	250	291	sci_gcse_num.inc:1229	Fill in the hours each day at first
+row	250	292	sci_gcse_num.inc:1230	Fill in the amount they do at first
+row	250	58	sci_gcse_num.inc:1234	People
+row	250	111	sci_gcse_num.inc:1237	Work=%s=%s
+row	250	296	sci_gcse_num.inc:1238	Work=%s=%s: 1 alone takes %s %s
+row	250	87	sci_gcse_num.inc:1239	New work=
+row	250	50	sci_gcse_num.inc:1243 x_eqx.c:762 x_eqx.c:1208 +3	Time=
+row	250	68	sci_gcse_num.inc:1243	People=
+row	250	75	sci_gcse_num.inc:1245	New time
+row	250	84	sci_gcse_num.inc:1246	Longer by
+row	250	92	sci_gcse_num.inc:1246	Shorter by
+row	250	189	sci_gcse_num.inc:1247	New time=%d h %d min
+row	250	391	sci_gcse_num.inc:1248	More people take less time, fewer take more.
+row	250	124	sci_gcse_num.inc:1252	People needed
+row	250	469	sci_gcse_num.inc:1253	%s is not enough people for that time, so round up: %s
+row	250	366	sci_gcse_num.inc:1255	Everyone is taken to work at the same rate
+row	250	47	sci_gcse_num.inc:1259	Price
+row	250	43	sci_gcse_num.inc:1259 sci_gcse_num.inc:1270	%sff
+row	250	177	sci_gcse_num.inc:1260	How many are needed
+row	250	177	sci_gcse_num.inc:1270	must be from 0 to 99
+row	250	204	sci_gcse_num.inc:1273	%s: %sff taken as %s %
+row	250	208	sci_gcse_num.inc:1274	%s: %s %sff %s: %s=%s
+row	250	297	sci_gcse_num.inc:1278	Each row: a price and for how many
+row	250	288	sci_gcse_num.inc:1279	Fill in the price and for how many
+row	250	251	sci_gcse_num.inc:1283	%s: the same for each as %s: 
+row	250	146	sci_gcse_num.inc:1284	%s: for how many
+row	250	311	sci_gcse_num.inc:1289	%s: the same for each as %s: %s=%s
+row	250	84	sci_gcse_num.inc:1290	%s: price
+row	250	245	sci_gcse_num.inc:1302	%s: %s\xb9%s=%s, so %s packs
+row	250	225	sci_gcse_num.inc:1305	%s: whole packs, %s in all
+row	250	287	sci_gcse_num.inc:1313	A price for every row, or for none
+row	250	153	sci_gcse_num.inc:1314	%s: packs needed
+row	250	116	sci_gcse_num.inc:1314	Packs needed
+row	250	207	sci_gcse_num.inc:1320	Fill in at least two rows
+row	250	74	sci_gcse_num.inc:1327	Best buy
+row	250	103	sci_gcse_num.inc:1327	all the same
+row	250	80	sci_gcse_num.inc:1328	Cheapest
+row	250	188	sci_gcse_num.inc:1328	Best buy (least for 1)
+row	250	78	sci_gcse_num.inc:1329	%s costs
+row	250	80	sci_gcse_num.inc:1329	%s: for 1
+row	250	149	sci_gcse_num.inc:1340	Workers and Time
+row	250	447	sci_gcse_num.inc:1341	More people, less time: peopletime stays the same.
+row	250	51	sci_gcse_num.inc:1352 sci_gcse_num.inc:1353	m/min
+row	250	84	sci_gcse_num.inc:1363 sci_gcse_num.inc:1365	sq. miles
+row	250	56	sci_gcse_num.inc:1364 sci_gcse_num.inc:1365	per km
+row	250	108	sci_gcse_num.inc:1364 sci_gcse_num.inc:1365	per sq. mile
+row	250	65	sci_gcse_num.inc:1369 sci_gcse_num.inc:1370	per day
+row	250	125	sci_gcse_num.inc:1373 sci_gcse_num.inc:1386 sci_phys.c:883 +1	Average speed
+row	250	139	sci_gcse_num.inc:1373 sci_gcse_num.inc:1374	Density of it all
+row	250	150	sci_gcse_num.inc:1374	Pressure of it all
+row	250	111	sci_gcse_num.inc:1375	Rate of it all
+row	250	74	sci_gcse_num.inc:1380	And then
+row	250	114	sci_gcse_num.inc:1380	nothing else|
+row	250	173	sci_gcse_num.inc:1385	2nd part of the trip
+row	250	176	sci_gcse_num.inc:1385	another, same speed
+row	250	202	sci_gcse_num.inc:1385	another, same distance
+row	250	163	sci_gcse_num.inc:1385 sci_gcse_num.inc:1402	another, same time
+row	250	141	sci_gcse_num.inc:1387	Leaves at (24 h)
+row	250	145	sci_gcse_num.inc:1390	mixed with a 2nd
+row	250	192	sci_gcse_num.inc:1390 sci_gcse_num.inc:1399	another, same density
+row	250	166	sci_gcse_num.inc:1390	another, same mass
+row	250	183	sci_gcse_num.inc:1390	another, same volume
+row	250	157	sci_gcse_num.inc:1391	Density of the mix
+row	250	138	sci_gcse_num.inc:1394	a 2nd one added
+row	250	203	sci_gcse_num.inc:1394	another, same pressure
+row	250	172	sci_gcse_num.inc:1394	another, same force
+row	250	163	sci_gcse_num.inc:1394	another, same area
+row	250	107	sci_gcse_num.inc:1395 sci_gcse_num.inc:1629	Face: length
+row	250	101	sci_gcse_num.inc:1396 sci_gcse_num.inc:1629	Face: width
+row	250	95	sci_gcse_num.inc:1399 sci_gcse_num.inc:1569	Population
+row	250	167	sci_gcse_num.inc:1399 sci_gcse_num.inc:1571	Population density
+row	250	186	sci_gcse_num.inc:1399	a 2nd place, together
+row	250	220	sci_gcse_num.inc:1399	another, same population
+row	250	173	sci_gcse_num.inc:1399	the same area, later
+row	250	90	sci_gcse_num.inc:1402	a 2nd part
+row	250	162	sci_gcse_num.inc:1402	another, same rate
+row	250	185	sci_gcse_num.inc:1402	another, same amount
+row	250	64	sci_gcse_num.inc:1422	 %d min
+row	250	60	sci_gcse_num.inc:1425	%d min
+row	250	209	sci_gcse_num.inc:1453	Total %s=%s+%s=%s %s
+row	250	266	sci_gcse_num.inc:1480 sci_gcse_stat.inc:761 sci_gcse_stat.inc:1565 +1	Fill in what the question gives
+row	250	149	sci_gcse_num.inc:1487	Two kinds of unit
+row	250	383	sci_gcse_num.inc:1487	Litres and kg can't be mixed: check the rows
+row	250	294	sci_gcse_num.inc:1488	%s: no unit chosen, counted as %s
+row	250	225	sci_gcse_num.inc:1490	!The rate is counted in %s
+row	250	284	sci_gcse_num.inc:1496	The area, or the length and width
+row	250	125	sci_gcse_num.inc:1498	Area=%s=%s m
+row	250	429	sci_gcse_num.inc:1525	!%s h is %s. For hours and minutes type 5+20/60
+row	250	136	sci_gcse_num.inc:1552	Same %s: %s %s
+row	250	262	sci_gcse_num.inc:1558	The total is less than one part
+row	250	334	sci_gcse_num.inc:1562	The two parts don't add up to the total
+row	250	218	sci_gcse_num.inc:1566	Fill in two of: %s, %s, %s
+row	250	60	sci_gcse_num.inc:1590 sci_gcse_num.inc:1606 sci_gcse_num.inc:1620 +1	that is
+row	250	83	sci_gcse_num.inc:1633	Leaves at
+row	250	333	sci_gcse_num.inc:1633	Type 9.30 for 9:30, 14.05 for 14:05
+row	250	94	sci_gcse_num.inc:1638	 (next day)
+row	250	241	sci_gcse_num.inc:1639	Leaves %s:%s, %s later: %s
+row	250	89	sci_gcse_num.inc:1640	Arrives at
+row	250	301	sci_gcse_num.inc:1643	Used 1 mile=1.6 km (5 miles=8 km)
+row	250	234	sci_gcse_num.inc:1644	Used 1 square mile=2.6 km
+row	250	92	sci_gcse_num.inc:1650 sci_gcse_num.inc:1651 sci_gcse_num.inc:1652	 ratio: 1st
+row	250	94	sci_gcse_num.inc:1650 sci_gcse_num.inc:1651 sci_gcse_num.inc:1652	 ratio: 2nd
+row	250	266	sci_gcse_num.inc:1670	A ratio needs both its numbers
+row	250	257	sci_gcse_num.inc:1676	Fill in two of the three ratios
+row	250	297	sci_gcse_num.inc:1677	Two of the three ratios are enough
+row	250	160	sci_gcse_num.inc:1686	%s=%s: %s and %s
+row	250	154	sci_gcse_num.inc:1693	Ratio of the third
+row	250	221	sci_gcse_num.inc:1694	The third is %s, 1st : 2nd
+row	250	229	sci_gcse_num.inc:1695	Check the 1st one's values
+row	250	186	sci_gcse_num.inc:1723	Pressure, Force, Area
+row	250	166	sci_gcse_num.inc:1725	Population Density
+row	250	180	sci_gcse_num.inc:1727	Rate: Flow, Pay, Work
+row	250	191	sci_gcse_num.inc:1729	Two Pressures, Ratios
+row	250	468	sci_gcse_num.inc:1729	pressure force area ratio ratios two objects compare
+row	250	188	sci_gcse_num.inc:1731	Two Densities, Ratios
+row	250	165	sci_gcse_num.inc:1733	Two Speeds, Ratios
+row	250	513	sci_gcse_num.inc:1733	speed distance time ratio ratios two cars runners compare
+row	250	111	sci_gcse_num.inc:1740	d.p. cut off
+row	250	105	sci_gcse_num.inc:1740	first digits
+row	250	201	sci_gcse_num.inc:1760	Rounded to: which way?
+row	250	307	sci_gcse_num.inc:1760	s.f., d.p., nearest, cut off: RIGHT
+row	250	95	sci_gcse_num.inc:1761 sci_gcse_num.inc:1763 sci_gcse_num.inc:1784	Rounded to
+row	250	275	sci_gcse_num.inc:1761	the nearest must be more than 0
+row	250	246	sci_gcse_num.inc:1765	0 has no significant figures
+row	250	236	sci_gcse_num.inc:1770	%s is not rounded to %s %s
+row	250	172	sci_gcse_num.inc:1771	Check the rounding:
+row	250	312	sci_gcse_num.inc:1778	%s: cut off, so from %s up to %s+%s
+row	250	175	sci_gcse_num.inc:1778	%s: half of %s is %s
+row	250	123	sci_gcse_num.inc:1783 sci_gcse_num.inc:1804	Rounded value
+row	250	411	sci_gcse_num.inc:1785	the number itself|its square root|its cube root
+row	250	290	sci_gcse_num.inc:1790	The value, and how it was rounded
+row	250	124	sci_gcse_num.inc:1795	Error interval
+row	250	173	sci_gcse_num.inc:1796	Lower bound (least)
+row	250	107	sci_gcse_num.inc:1797 sci_gcse_num.inc:1944	Upper bound
+row	250	180	sci_gcse_num.inc:1799	%s is in it, %s is not
+row	250	222	sci_gcse_num.inc:1801	So x can be more than %s.
+row	250	252	sci_gcse_num.inc:1804	A square root is not negative
+row	250	354	sci_gcse_num.inc:1807	x is the square root, so square both ends
+row	250	316	sci_gcse_num.inc:1807	x is the cube root, so cube both ends
+row	250	76	sci_gcse_num.inc:1810	Number n
+row	250	123	sci_gcse_num.inc:1826	%s rounded to
+row	250	166	sci_gcse_num.inc:1828	(ALPHA for letters)
+row	250	83	sci_gcse_num.inc:1830 sci_gcse_num.inc:1892	Answer in
+row	250	558	sci_gcse_num.inc:1830	(as typed)|km|m|cm|m|cm|m|cm|km/h|m/s|mph|g/cm|kg/m|N/m|N/cm
+row	250	293	sci_gcse_num.inc:1877	Type the formula, with its letters
+row	250	286	sci_gcse_num.inc:1881	Fill in %s and how it was rounded
+row	250	190	sci_gcse_num.inc:1886	%s=%s taken as exact
+row	250	296	sci_gcse_num.inc:1889	Fill in how each value was rounded
+row	250	255	sci_gcse_num.inc:1892	Choose the unit of the answer
+row	250	212	sci_gcse_num.inc:1893	Choose each value's unit
+row	250	225	sci_gcse_num.inc:1893	On its row: LEFT and RIGHT
+row	250	318	sci_gcse_num.inc:1894	!The answer is in the units you typed
+row	250	337	sci_gcse_num.inc:1903 sci_gcse_num.inc:1928	between these bounds (dividing by 0?)
+row	250	230	sci_gcse_num.inc:1907	These units do not give %s
+row	250	202	sci_gcse_num.inc:1908	Check each value's unit
+row	250	182	sci_gcse_num.inc:1937	Can't do this formula
+row	250	322	sci_gcse_num.inc:1937	Its most or least is not at the bounds
+row	250	238	sci_gcse_num.inc:1941	%s bound of the answer: %s
+row	250	107	sci_gcse_num.inc:1945	Lower bound
+row	250	282	sci_gcse_num.inc:1946	Error interval: %s \x10 answer < %s
+row	250	337	sci_gcse_num.inc:1948	The bounds do not agree even to 1 s.f.
+row	250	158	sci_gcse_num.inc:1953	Suitable accuracy
+row	250	184	sci_gcse_num.inc:1962	Round each number to
+row	250	350	sci_gcse_num.inc:1962	1 s.f.|2 s.f.|the nearest whole number
+row	250	318	sci_gcse_num.inc:2000	Type the calculation as it is printed
+row	250	188	sci_gcse_num.inc:2002	Check the calculation
+row	250	155	sci_gcse_num.inc:2003	Rounded down: %s
+row	250	133	sci_gcse_num.inc:2004	Rounded up: %s
+row	250	144	sci_gcse_num.inc:2005	Nothing to round
+row	250	148	sci_gcse_num.inc:2006	Estimate=%s=%s
+row	250	78	sci_gcse_num.inc:2007 x_eqx.c:4359	Estimate
+row	250	134	sci_gcse_num.inc:2009	The estimate is
+row	250	62	sci_gcse_num.inc:2009 x_solve.c:1579	too big
+row	250	79	sci_gcse_num.inc:2009	too small
+row	250	136	sci_gcse_num.inc:2010	Exact value: %s
+row	250	172	sci_gcse_num.inc:2015	Why: %s rounded %s
+row	250	178	sci_gcse_num.inc:2015	the numbers were all
+row	250	131	sci_gcse_num.inc:2015	the number was
+row	250	430	sci_gcse_num.inc:2016	, and dividing by (or taking away) less gives more
+row	250	430	sci_gcse_num.inc:2016	, and dividing by (or taking away) more gives less
+row	250	190	sci_gcse_num.inc:2037	Number or calculation
+row	250	158	sci_gcse_num.inc:2038 sci_gcse_num.inc:2047	Rounded to (s.f.)
+row	250	120	sci_gcse_num.inc:2038	(not rounded)
+row	250	301	sci_gcse_num.inc:2044	Type the number or the calculation
+row	250	213	sci_gcse_num.inc:2045	Too big, or dividing by 0
+row	250	121	sci_gcse_num.inc:2047	must be 1 to 9
+row	250	238	sci_gcse_num.inc:2049	To %s s.f.: %s becomes %s
+row	250	144	sci_gcse_num.inc:2051 sci_gcse_num.inc:2061	Ordinary number
+row	250	149	sci_gcse_num.inc:2057	Check the number
+row	250	124	sci_gcse_num.inc:2060	Standard form
+row	250	474	sci_gcse_num.inc:2062	Standard form: one digit from 1 to 9 before the point.
+row	250	415	sci_gcse_num.inc:2063	The point moves %d place%s to the %s: 10\x04%d\x02
+row	250	179	sci_gcse_num.inc:2068	Fraction, decimal, %
+row	250	282	sci_gcse_num.inc:2071	Type a fraction, a decimal or a %
+row	250	76	sci_gcse_num.inc:2078 sci_gcse_num.inc:2158	Fraction
+row	250	151	sci_gcse_num.inc:2079	%s%d and %d/%d
+row	250	117	sci_gcse_num.inc:2079	Mixed number
+row	250	67	sci_gcse_num.inc:2080	Decimal
+row	250	224	sci_gcse_num.inc:2083	Percentage: %s100=%s %
+row	250	162	sci_gcse_num.inc:2085 sci_gcse_num.inc:2086	Reciprocal (1 \xb9 it)
+row	250	360	sci_gcse_num.inc:2087	Reciprocal: the fraction upside down, %s
+row	250	166	sci_gcse_num.inc:2092	Number|Percentage
+row	250	225	sci_gcse_num.inc:2109	Type at least two numbers
+row	250	106	sci_gcse_num.inc:2116	%s (row %d)
+row	250	67	sci_gcse_num.inc:2117	Biggest
+row	250	195	sci_gcse_num.inc:2123	Digits before the dots
+row	250	208	sci_gcse_num.inc:2123	(0.1 for 0.12323...)
+row	250	149	sci_gcse_num.inc:2124 sci_gcse_num.inc:2143	Digits that recur
+row	250	196	sci_gcse_num.inc:2124	(23 for 0.12323...)
+row	250	241	sci_gcse_num.inc:2131	Fill in the digits that recur
+row	250	188	sci_gcse_num.inc:2134	Type it with its point
+row	250	346	sci_gcse_num.inc:2134	0.2 for 0.2777..., 2. for 2.777...
+row	250	372	sci_gcse_num.inc:2135	Read as 0.%s... For 0.0%s... type 0.0
+row	250	141	sci_gcse_num.inc:2137	Only digits here
+row	250	245	sci_gcse_num.inc:2137	0.12323... is 0.1 and 23
+row	250	136	sci_gcse_num.inc:2140	Too many digits
+row	250	216	sci_gcse_num.inc:2140	At most 9 after the point
+row	250	114	sci_gcse_num.inc:2143	can't all be 0
+row	250	393	sci_gcse_num.inc:2152	%sx-%sx=%s-%s: the recurring parts cancel
+row	250	49	sci_gcse_num.inc:2162 x_eqx.c:743	Prime
+row	250	109	sci_gcse_num.inc:2167	HCF, if given
+row	250	111	sci_gcse_num.inc:2168	LCM, if given
+row	250	223	sci_gcse_num.inc:2200	Fill in the prime's powers
+row	250	261	sci_gcse_num.inc:2203	Only one prime can be unknown
+row	250	214	sci_gcse_num.inc:2204	%s is not a prime number
+row	250	185	sci_gcse_num.inc:2205	Each prime in one row
+row	250	96	sci_gcse_num.inc:2208	The powers
+row	250	166	sci_gcse_num.inc:2208 sci_gcse_stat.inc:240	must be 0, 1, 2 ...
+row	250	219	sci_gcse_num.inc:2214	The table, or the numbers
+row	250	136	sci_gcse_num.inc:2223	1st2nd=HCFLCM
+row	250	267	sci_gcse_num.inc:2225	No number has that HCF and LCM
+row	250	148	sci_gcse_num.inc:2226	The other number
+row	250	355	sci_gcse_num.inc:2229	The numbers, or their primes in the table
+row	250	317	sci_gcse_num.inc:2230	With one number: the HCF and the LCM
+row	250	106	sci_gcse_num.inc:2233	The numbers
+row	250	200	sci_gcse_num.inc:2233	At most 1 000 000 000
+row	250	140	sci_gcse_num.inc:2238	Too many primes
+row	250	126	sci_gcse_num.inc:2256	%s number=%s
+row	250	459	sci_gcse_num.inc:2258	HCF: the lowest power of each prime that is in all: %s
+row	250	356	sci_gcse_num.inc:2259	LCM: the highest power of each prime: %s
+row	250	213	sci_gcse_num.inc:2263	Fill in the HCF or the LCM
+row	250	288	sci_gcse_num.inc:2263	Fill in the LCM: a is not in the HCF
+row	250	286	sci_gcse_num.inc:2268	The unknown would not be a prime
+row	250	303	sci_gcse_num.inc:2269	The unknown is a prime of the table
+row	250	174	sci_gcse_num.inc:2271	The unknown prime a
+row	250	295	sci_gcse_num.inc:2273	Check the HCF or LCM and the table
+row	250	215	sci_gcse_num.inc:2273	It is not their HCF or LCM
+row	250	315	sci_gcse_num.inc:2277	The same number of each: %s\xb9%s=%s
+row	250	91	sci_gcse_num.inc:2278	%s number
+row	250	82	sci_gcse_num.inc:2283	In primes
+row	250	96	sci_gcse_num.inc:2284	The number
+row	250	173	sci_gcse_num.inc:2285	It is a prime number
+row	250	124	sci_gcse_num.inc:2291	Each choice is
+row	250	120	sci_gcse_num.inc:2292	1st: how many
+row	250	122	sci_gcse_num.inc:2293	2nd: how many
+row	250	121	sci_gcse_num.inc:2294	3rd: how many
+row	250	120	sci_gcse_num.inc:2295	4th: how many
+row	250	120	sci_gcse_num.inc:2296	5th: how many
+row	250	209	sci_gcse_num.inc:2297	How many to choose from
+row	250	175	sci_gcse_num.inc:2298 sci_gcse_num.inc:2315	How many are chosen
+row	250	100	sci_gcse_num.inc:2299 sci_gcse_num.inc:2325	Not allowed
+row	250	111	sci_gcse_num.inc:2299	(taken away)
+row	250	364	sci_gcse_num.inc:2309	Fill in how many of each kind, from the 1st
+row	250	361	sci_gcse_num.inc:2313	How many to choose from, how many chosen
+row	250	92	sci_gcse_num.inc:2315	At most 20
+row	250	266	sci_gcse_num.inc:2316	More are chosen than there are
+row	250	290	sci_gcse_num.inc:2318	One less to choose from each time
+row	250	76	sci_gcse_num.inc:2320	Too many
+row	250	216	sci_gcse_num.inc:2320	Over 1 000 000 000 000
+row	250	145	sci_gcse_num.inc:2321	Multiply: %s=%s
+row	250	242	sci_gcse_num.inc:2322	Each pair is counted twice: 
+row	250	191	sci_gcse_num.inc:2325	More than all the ways
+row	250	373	sci_gcse_num.inc:2326	Take away the ones not allowed: %s-%s=%s
+row	250	131	sci_gcse_num.inc:2329	Number of ways
+row	250	413	sci_gcse_num.inc:2331	Chance that two picked at random are the same: 
+row	250	141	sci_gcse_num.inc:2332	Repeats allowed
+row	250	259	sci_gcse_num.inc:2332	No repeats; the order matters
+row	250	224	sci_gcse_num.inc:2332	The order does not matter
+row	250	100	sci_gcse_num.inc:2337	(10 for 10)
+row	250	94	sci_gcse_num.inc:2338	Top: power
+row	250	153	sci_gcse_num.inc:2339	Top, times: power
+row	250	123	sci_gcse_num.inc:2340	Bottom: power
+row	250	182	sci_gcse_num.inc:2341	Bottom, times: power
+row	250	112	sci_gcse_num.inc:2342	Then all of it
+row	250	374	sci_gcse_num.inc:2342	as it is|square root|cube root|to the power
+row	250	123	sci_gcse_num.inc:2343	Power outside
+row	250	237	sci_gcse_num.inc:2347	Fill in the base and a power
+row	250	215	sci_gcse_num.inc:2352	Fill in the power outside
+row	250	190	sci_gcse_num.inc:2354	Fill in its first power
+row	250	249	sci_gcse_num.inc:2363	%s: divide the power by %d: 
+row	250	102	sci_gcse_num.inc:2363	Square root
+row	250	83	sci_gcse_num.inc:2363	Cube root
+row	250	110	sci_gcse_num.inc:2375	As one power
+row	250	233	sci_gcse_num.inc:2377	A minus power is 1 over it: 
+row	250	39	sci_gcse_num.inc:2388	Kind
+row	250	321	sci_gcse_num.inc:2388	Length|Area|Volume|Mass|Time|Speed
+row	250	399	sci_gcse_num.inc:2401	Type the value; LEFT and RIGHT change its unit
+row	250	419	sci_gcse_num.inc:2405	1 m=100 cm, so 1 m=100100=10000 cm, not 100
+row	250	554	sci_gcse_num.inc:2406	1 m=100 cm, so 1 m=100100100=1000000 cm; 1 litre=1000 cm
+row	250	170	sci_gcse_num.inc:2424	Bounds of a Formula
+row	250	387	sci_gcse_num.inc:2431	RIGHT makes the number typed a percentage.
+row	250	157	sci_gcse_num.inc:2434	Recurring Decimal
+row	250	163	sci_gcse_num.inc:2440	Powers of One Base
+row	250	119	sci_gcse_num.inc:2442 x_basen.c:70	Convert Units
+row	250	108	sci_gcse_num.inc:2446	Percentages
+row	250	47	sci_gcse_num.inc:2446 stattests.c:105	Ratio
+row	250	179	sci_gcse_num.inc:2446	Proportion, Best Buy
+row	250	188	sci_gcse_num.inc:2447	Speed, Density, Rates
+row	250	172	sci_gcse_num.inc:2447	Numbers and Bounds
 row	250	363	sci_gcse_stat.inc:72	A probability is from 0 to 1 (30 %ds 0.3)
 row	250	55	sci_gcse_stat.inc:107	Type A
 row	250	55	sci_gcse_stat.inc:107	Type B
@@ -14743,20 +14743,20 @@ search words	-	140	sci_gcse_geo.inc:1560 sci_gcse_geo.inc:1577	1 cm represents
 search words	-	73	sci_gcse_geo.inc:1874	a / ratio
 search words	-	74	sci_gcse_geo.inc:1874	b / ratio
 search words	-	117	sci_gcse_geo.inc:1875	3rd column is
-search words	-	99	sci_gcse_geo.inc:2097 sci_gcse_num.inc:664 sci_gcse_num.inc:2137	2nd number
+search words	-	99	sci_gcse_geo.inc:2097 sci_gcse_num.inc:680 sci_gcse_num.inc:2165	2nd number
 search words	-	66	sci_gcse_geo.inc:2140 sci_gcse_geo.inc:2140	   and at
-search words	-	120	sci_gcse_num.inc:503	tax-free part
-search words	-	130	sci_gcse_num.inc:779	1st changes by
-search words	-	132	sci_gcse_num.inc:780	2nd changes by
-search words	-	116	sci_gcse_num.inc:811 sci_gcse_num.inc:813	or its number
-search words	-	98	sci_gcse_num.inc:1092	y for that x
-search words	-	69	sci_gcse_num.inc:1095	or new y
-search words	-	98	sci_gcse_num.inc:1185	or new time
-search words	-	168	sci_gcse_num.inc:1338	population density
-search words	-	87	sci_gcse_num.inc:2134	1st power
-search words	-	89	sci_gcse_num.inc:2134	2nd power
-search words	-	88	sci_gcse_num.inc:2134	3rd power
-search words	-	120	sci_gcse_num.inc:2136	or 1st number
+search words	-	120	sci_gcse_num.inc:512	tax-free part
+search words	-	130	sci_gcse_num.inc:795	1st changes by
+search words	-	132	sci_gcse_num.inc:796	2nd changes by
+search words	-	116	sci_gcse_num.inc:829 sci_gcse_num.inc:831	or its number
+search words	-	98	sci_gcse_num.inc:1125	y for that x
+search words	-	69	sci_gcse_num.inc:1128	or new y
+search words	-	98	sci_gcse_num.inc:1218	or new time
+search words	-	168	sci_gcse_num.inc:1374	population density
+search words	-	87	sci_gcse_num.inc:2162	1st power
+search words	-	89	sci_gcse_num.inc:2162	2nd power
+search words	-	88	sci_gcse_num.inc:2162	3rd power
+search words	-	120	sci_gcse_num.inc:2164	or 1st number
 search words	-	64	sci_gcse_stat.inc:108 sci_gcse_stat.inc:462	+ x lots
 search words	-	135	sci_gcse_stat.inc:112	+ x lots in total
 search words	-	90	sci_gcse_stat.inc:722 sci_gcse_stat.inc:724 sci_gcse_stat.inc:789 +1	given that

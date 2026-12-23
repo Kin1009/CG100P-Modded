@@ -17,6 +17,11 @@ static char const *nn(double v)             /* whole numbers in full, others up 
 static bool g_fail(char const *two) { return sci_fail(two, two + strlen(two) + 1); }
 static char const *st_n(double v);
 /* sci_line with numbers in it: %N a double as nn writes it, %S as st_n does; %s %c %d %ld as they are */
+/* %N a number, %S one as the statistics write it, %{a*s(B)} a sum worked out from the values by letter (g_e, sci_gcse_geo.inc) */
+static double gv[128], g_e(char const *);
+static char const *gp;
+static void g_get(char const *), g_let(char const *);
+static int g_un(char const *);
 static void g_ln(char const *f, ...)
 {
     char t[240], b[24];
@@ -27,6 +32,7 @@ static void g_ln(char const *f, ...)
         char const *s = b;
         b[0] = *f; b[1] = 0;
         if(*f == '%') switch(*++f) {
+            case '{': s = nn(g_e(f + 1)); f = gp; break;
             case 'N': s = nn(va_arg(a, double)); break;
             case 'S': s = st_n(va_arg(a, double)); break;
             case 's': s = va_arg(a, char const *); break;
@@ -85,6 +91,9 @@ static void n_answer(char const *name, double v, char const *unit, bool money)
 static void n_ans(char const *name, double v, char const *unit) { n_answer(name, v, unit, false); }
 static void n_ans0(char const *name, double v) { n_ans(name, v, ""); }
 static void n_money(char const *name, double v) { n_answer(name, v, "", true); }
+static void n_m(char const *name, char const *e) { n_money(name, g_e(e)); }
+static void n_a(char const *name, char const *e) { n_ans0(name, g_e(e)); }
+static void n_pc(char const *name, char const *e) { n_ans(name, g_e(e), "%"); }
 
 /* a sum typed in a field is a step: "Volume=1000-700=300" */
 static void n_sum_k(char sym, char const *name, double k) { char const *t = sci_sum(sym); if(t) g_ln("%s=%s=%N", name, t, sci_v(sym) / k); }   /* (k: its unit) */
@@ -165,52 +174,51 @@ static sci_field_t const pch_f[] = {
 };
 static bool percent_change(void)
 {
-    bool s = sci_has('S'), p = sci_has('P'), e = sci_has('E');
-    if(s + p + e < 2) return g_fail("Not enough values\0" "Fill in two of the three");
-    if(s + p + e == 3) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
-    double S = sci_v('S'), P = sci_v('P'), E = sci_v('E');
-    bool down = sci_opt('C') == 1;
-    char const *how = down ? "decrease" : "increase";
+    g_get("SPE");
+    int un = g_un("SPE");
+    if(un > 1) return g_fail("Not enough values\0" "Fill in two of the three");
+    if(!un) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
+    double P = gv['P'];
+    bool down = sci_opt('C') == 1, s = !isnan(gv['S']);
     n_sum('S', "Original amount");
     n_sum('E', "New amount");
-    if(p) n_low("Percentage", P);
-    if(!p) {
-        double d = E - S;
-        if(d == 0) return g_fail("There is no change\0" "The two amounts are the same");
-        down = d < 0;
-        how = down ? "decrease" : "increase";
-        g_ln("Change=%N-%N=%N", down ? S : E, down ? E : S, fabs(d));
-        sci_line("Percentage %s=" SFRAC("change", "original") S_X "100", how);
-        g_ln("  =" SFRAC("%N", "%N") S_X "100=%N %%", fabs(d), S, fabs(d) / S * 100);
-        n_ans(down ? "Percentage decrease" : "Percentage increase", fabs(d) / S * 100, "%");
-        n_money(down ? "Amount taken off" : "Amount added", fabs(d));
-        if(E > 0) {                             /* the way back is another percentage (as is less in the box for the same price) */
-            sci_ans("To go back (%)", fabs(d) / E * 100, down ? "% more" : "% less", -2);
-            g_ln("Back to %N: " SFRAC("%N", "%N") S_X "100=%N %% of the new amount", S, fabs(d), E, fabs(d) / E * 100);
+    if(isnan(P)) {
+        g_let("d=E-S;b=a(d)");
+        if(gv['d'] == 0) return g_fail("There is no change\0" "The two amounts are the same");
+        down = gv['d'] < 0;
+        g_ln(down ? "Change=%{S}-%{E}=%{b}" : "Change=%{E}-%{S}=%{b}");
+        g_ln("Percentage %s=" SFRAC("change", "original") S_X "100", down ? "decrease" : "increase");
+        g_ln("  =" SFRAC("%{b}", "%{S}") S_X "100=%{b/S*100} %%");
+        n_pc(down ? "Percentage decrease" : "Percentage increase", "b/S*100");
+        n_m(down ? "Amount taken off" : "Amount added", "b");
+        if(gv['E'] > 0) {                       /* the way back is another percentage (as is less in the box for the same price) */
+            sci_ans("To go back (%)", g_e("b/E*100"), down ? "% more" : "% less", -2);
+            g_ln("Back to %{S}: " SFRAC("%{b}", "%{E}") S_X "100=%{b/E*100} %% of the new amount");
         }
         return true;
     }
+    n_low("Percentage", P);
     if(down && P >= 100) return g_fail("Percentage\0" "A decrease must be less than 100 %");
-    double m = down ? 1 - P / 100 : 1 + P / 100;
-    g_ln("100 %%%s%N %%=%N %%, so multiply by %N", down ? "-" : "+", P, 100 * m, m);
+    g_let(down ? "m=1-P/100" : "m=1+P/100");
+    g_ln("100 %%%s%{P} %%=%{100*m} %%, so multiply by %{m}", down ? "-" : "+");
     if(s) {
-        E = S * m;
-        g_ln("New amount=%N" S_X "%N=%N", S, m, E);
-        n_money("New amount", E);
+        g_let("E=S*m");
+        g_ln("New amount=%{S}" S_X "%{m}=%{E}");
+        n_m("New amount", "E");
     }
     else {
-        S = E / m;
-        g_ln("Original" S_X "%N=%N", m, E);
-        g_ln("Original=" SFRAC("%N", "%N") "=%N", E, m, S);
-        n_money("Original amount", S);
+        g_let("S=E/m");
+        g_ln("Original" S_X "%{m}=%{E}");
+        g_ln("Original=" SFRAC("%{E}", "%{m}") "=%{S}");
+        n_m("Original amount", "S");
     }
-    n_money(down ? "Amount taken off" : "Amount added", fabs(E - S));
-    double d = fabs(E - S), found = s ? E : S;
-    if(fabs(round(100 * E) - round(100 * S)) != round(100 * d) && fabs(d - round(d)) > 1e-9 && d >= 0.01 && found >= 0.01)
+    g_let("d=a(E-S)");
+    n_m(down ? "Amount taken off" : "Amount added", "d");
+    double d = gv['d'], found = gv[s ? 'E' : 'S'];
+    if(fabs(round(100 * gv['E']) - round(100 * gv['S'])) != round(100 * d) && fabs(d - round(d)) > 1e-9 && d >= 0.01 && found >= 0.01)
         sci_check("Each rounded on its own: they are %s and %s", nn(found), nn(d));
     sci_check("Counted as %s of %s %%", down ? "a decrease" : "an increase", nn(P));
-    double big = s ? E : S;
-    if(big >= 1e5) sci_check("In standard form: %s", n_std(big));
+    if(found >= 1e5) sci_check("In standard form: %s", n_std(found));
     return true;
 }
 
@@ -224,53 +232,55 @@ static sci_field_t const pof_f[] = {
 };
 static bool percent_of(void)
 {
-    bool w = sci_has('W'), p = sci_has('P'), m = sci_has('M');
-    if(w + p + m < 2) return g_fail("Not enough values\0" "Fill in two of: whole, percentage, part");
-    if(w + p + m == 3) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
-    double W = sci_v('W'), P = sci_v('P'), M = sci_v('M');
+    g_get("WPM");
+    int un = g_un("WPM");
+    if(un > 1) return g_fail("Not enough values\0" "Fill in two of: whole, percentage, part");
+    if(!un) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
     n_sum('W', "Whole");
     n_sum('M', "Part");
-    if(p) n_low("Percentage", P);
-    if(!m) {
-        M = W * P / 100;
-        g_ln("%N %% of %N=" SFRAC("%N", "100") S_X "%N=%N", P, W, P, W, M);
-        n_ans0("Part", M);
+    n_low("Percentage", gv['P']);
+    if(isnan(gv['M'])) {
+        g_let("M=W*P/100");
+        g_ln("%{P} %% of %{W}=" SFRAC("%{P}", "100") S_X "%{W}=%{M}");
+        n_a("Part", "M");
     }
-    else if(!p) {
-        P = M / W * 100;
-        g_ln("Percentage=" SFRAC("part", "whole") S_X "100=" SFRAC("%N", "%N") S_X "100=%N %%", M, W, P);
-        n_ans("Percentage", P, "%");
+    else if(isnan(gv['P'])) {
+        g_let("P=M/W*100");
+        g_ln("Percentage=" SFRAC("part", "whole") S_X "100=" SFRAC("%{M}", "%{W}") S_X "100=%{P} %%");
+        n_pc("Percentage", "P");
     }
     else {
-        if(!P) return g_fail("Percentage\0" "must be more than 0");
-        W = M / P * 100;
-        g_ln("%N %% is %N, so 1 %% is " SFRAC("%N", "%N") "=%N", P, M, M, P, M / P);
-        g_ln("100 %% is %N" S_X "100=%N", M / P, W);
-        n_ans0("Whole amount (100 %)", W);
+        if(!gv['P']) return g_fail("Percentage\0" "must be more than 0");
+        g_let("W=M/P*100");
+        g_ln("%{P} %% is %{M}, so 1 %% is " SFRAC("%{M}", "%{P}") "=%{M/P}");
+        g_ln("100 %% is %{M/P}" S_X "100=%{W}");
+        n_a("Whole amount (100 %)", "W");
     }
+    g_let("r=M");
     if(sci_has('D')) {
-        double d = sci_v('D'), o = W * d / 100;
-        n_low("Another %", d);
-        g_ln("%N %% of %N=" SFRAC("%N", "100") S_X "%N=%N", d, W, d, W, o);
-        g_ln("Difference: %N-%N=%N", fmax(M, o), fmin(M, o), fabs(M - o));
-        n_ans0("The other part", o);
-        n_ans0("Difference", fabs(M - o));
+        gv['D'] = sci_v('D');
+        g_let("o=W*D/100;d=a(M-o)");
+        n_low("Another %", gv['D']);
+        g_ln("%{D} %% of %{W}=" SFRAC("%{D}", "100") S_X "%{W}=%{o}");
+        g_ln(gv['M'] > gv['o'] ? "Difference: %{M}-%{o}=%{d}" : "Difference: %{o}-%{M}=%{d}");
+        n_a("The other part", "o");
+        n_a("Difference", "d");
     }
-    double r = M;
     if(sci_has('Q')) {
-        double q = sci_v('Q');
-        n_low("Then %", q);
-        g_ln("%N %% of %N=" SFRAC("%N", "100") S_X "%N=%N", q, r, q, r, r * q / 100);
-        g_ln("As a %% of the whole: %N" S_X "%N=%N, that is %N %%", P / 100, q / 100, P * q / 1e4, P * q / 100);
-        r *= q / 100;
-        n_ans("Percentage of the whole", P * q / 100, "%");
+        gv['Q'] = sci_v('Q');
+        n_low("Then %", gv['Q']);
+        g_ln("%{Q} %% of %{r}=" SFRAC("%{Q}", "100") S_X "%{r}=%{r*Q/100}");
+        g_ln("As a %% of the whole: %{P/100}" S_X "%{Q/100}=%{P*Q/10000}, that is %{P*Q/100} %%");
+        g_let("r=r*(Q/100)");
+        n_pc("Percentage of the whole", "P*Q/100");
     }
     if(sci_has('K')) {
+        gv['K'] = sci_v('K');
         n_sum('K', "Multiply by");
-        g_ln("%N" S_X "%N=%N", r, sci_v('K'), r * sci_v('K'));
-        r *= sci_v('K');
+        g_ln("%{r}" S_X "%{K}=%{r*K}");
+        g_let("r=r*K");
     }
-    if(r != M) n_ans0("In the end", r);
+    if(gv['r'] != gv['M']) n_a("In the end", "r");
     return true;
 }
 
@@ -461,39 +471,38 @@ static sci_field_t const simp_f[] = {
 };
 static bool simple_interest(void)
 {
-    double P = sci_v('P'), R = sci_v('R'), T = sci_v('T'), I = sci_v('I'), A = sci_v('A');
-    int given = !isnan(P) + !isnan(R) + !isnan(T) + !isnan(I) + !isnan(A);
-    if(given == 5) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
-    bool hp = !isnan(P), hr = !isnan(R), ht = !isnan(T), hi = !isnan(I), ha = !isnan(A);
-    if(ha && hp && hi && fabs(P + I - A) > 0.01) return g_fail("The values don't agree\0" "Total=amount invested+interest");
-    if(ha && hp && !hi) { I = A - P; g_ln("Interest=%N-%N=%N", A, P, I); if(I <= 0) return g_fail("Total at the end\0" "must be more than the amount invested"); }
-    if(ha && hi && !hp) { P = A - I; g_ln("Amount invested=%N-%N=%N", A, I, P); if(P <= 0) return g_fail("Total at the end\0" "must be more than the interest"); }
-    if(!isnan(P) && !isnan(R) && !isnan(T)) {
-        double i = P * R * T / 100;
-        if(!isnan(I) && fabs(i - I) > 0.01) return g_fail("The values don't agree\0" "Interest=amount" S_X "rate" S_X "years");
-        if(isnan(I)) {
-            g_ln("Interest in 1 year=" SFRAC("%N", "100") S_X "%N=%N", R, P, P * R / 100);
-            g_ln("Interest=%N" S_X "%N=%N", P * R / 100, T, i);
-            I = i;
+    static char const l[] = "PRTIA", year[] = "Interest in 1 year=" SFRAC("%{R}", "100") S_X "%{P}=%{P*R/100}", yearly[] = "Interest in 1 year=" SFRAC("%{I}", "%{T}") "=%{I/T}";
+    g_get(l);
+    bool un[5];                             /* P R T I A: not given */
+    for(int i = 0; i < 5; i++) un[i] = isnan(gv[(int)l[i]]);
+    if(!g_un(l)) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
+    if(fabs(g_e("P+I-A")) > 0.01) return g_fail("The values don't agree\0" "Total=amount invested+interest");
+    if(!un[4] && !un[0] && un[3]) { g_let("I=A-P"); g_ln("Interest=%{A}-%{P}=%{I}"); if(gv['I'] <= 0) return g_fail("Total at the end\0" "must be more than the amount invested"); }
+    if(!un[4] && !un[3] && un[0]) { g_let("P=A-I"); g_ln("Amount invested=%{A}-%{I}=%{P}"); if(gv['P'] <= 0) return g_fail("Total at the end\0" "must be more than the interest"); }
+    if(!g_un("PRT")) {
+        g_let("i=P*R*T/100");
+        if(fabs(g_e("i-I")) > 0.01) return g_fail("The values don't agree\0" "Interest=amount" S_X "rate" S_X "years");
+        if(isnan(gv['I'])) {
+            g_ln(year);
+            g_ln("Interest=%{P*R/100}" S_X "%{T}=%{i}");
+            g_let("I=i");
         }
     }
-    else if(!isnan(P) && !isnan(I) && !isnan(T)) { R = I / P / T * 100; g_ln("Interest in 1 year=" SFRAC("%N", "%N") "=%N", I, T, I / T); g_ln("Rate=" SFRAC("%N", "%N") S_X "100=%N %%", I / T, P, R); }
-    else if(!isnan(P) && !isnan(I) && !isnan(R)) { T = I / (P * R / 100); g_ln("Interest in 1 year=" SFRAC("%N", "100") S_X "%N=%N", R, P, P * R / 100); g_ln("Years=" SFRAC("%N", "%N") "=%N", I, P * R / 100, T); }
-    else if(!isnan(R) && !isnan(T) && !isnan(I)) { P = I / (R * T / 100); g_ln("Interest is %N" S_X "%N=%N %% of the amount", R, T, R * T); g_ln("Amount invested=" SFRAC("%N", "%N") S_X "100=%N", I, R * T, P); }
-    else if(!isnan(R) && !isnan(T) && !isnan(A)) {
-        double m = 100 + R * T;
-        P = A / m * 100;
-        I = A - P;
-        g_ln("Total is 100+%N" S_X "%N=%N %% of the amount invested", R, T, m);
-        g_ln("Amount invested=" SFRAC("%N", "%N") S_X "100=%N", A, m, P);
+    else if(!g_un("PIT")) { g_let("R=I/P/T*100"); g_ln(yearly); g_ln("Rate=" SFRAC("%{I/T}", "%{P}") S_X "100=%{R} %%"); }
+    else if(!g_un("PIR")) { g_let("T=I/(P*R/100)"); g_ln(year); g_ln("Years=" SFRAC("%{I}", "%{P*R/100}") "=%{T}"); }
+    else if(!g_un("RTI")) { g_let("P=I/(R*T/100)"); g_ln("Interest is %{R}" S_X "%{T}=%{R*T} %% of the amount"); g_ln("Amount invested=" SFRAC("%{I}", "%{R*T}") S_X "100=%{P}"); }
+    else if(!g_un("RTA")) {
+        g_let("m=100+R*T;P=A/m*100;I=A-P");
+        g_ln("Total is 100+%{R}" S_X "%{T}=%{m} %% of the amount invested");
+        g_ln("Amount invested=" SFRAC("%{A}", "%{m}") S_X "100=%{P}");
     }
     else return g_fail("Not enough values\0" "Fill in three (or the total and two)");
-    if(isnan(A)) { A = P + I; g_ln("Total=%N+%N=%N", P, I, A); }
-    if(!hi) n_money("Interest", I);
-    if(!ha) n_money("Total at the end", A);
-    if(!hp) n_money("Amount invested", P);
-    if(!hr) n_ans("Rate each year", R, "%");
-    if(!ht) n_ans0("Years", T);
+    if(isnan(gv['A'])) { g_let("A=P+I"); g_ln("Total=%{P}+%{I}=%{A}"); }
+    if(un[3]) n_m("Interest", "I");
+    if(un[4]) n_m("Total at the end", "A");
+    if(un[0]) n_m("Amount invested", "P");
+    if(un[1]) n_pc("Rate each year", "R");
+    if(un[2]) n_a("Years", "T");
     sci_check("Simple interest: the same amount each year");
     return true;
 }
@@ -509,55 +518,60 @@ static sci_field_t const tax_f[] = {
 };
 static bool tax(void)
 {
-    double Y = sci_v('Y');
-    static char const s[2][3] = { { 'A', 'P', 'T' }, { 'B', 'Q', 'U' } };
+    static char const s[2][4] = { "APT", "BQU" };
+    static char const part[] = "Taxed part=" SFRAC("%{t}", "%{r}") S_X "100=%{t/r*100}";
     bool any = false;
-    for(int k = 0; k < 2 && isnan(Y); k++) {
-        if(!sci_has(s[k][0]) || !sci_has(s[k][1]) || !sci_has(s[k][2])) continue;
-        double a = sci_v(s[k][0]), p = sci_v(s[k][1]), t = sci_v(s[k][2]);
-        g_ln("Taxed part=" SFRAC("%N", "%N") S_X "100=%N", t, p, t / p * 100);
-        Y = a + t / p * 100;
-        g_ln("Salary=%N+%N=%N", a, t / p * 100, Y);
-        n_money("Salary", Y);
+    g_get("YAPTBQU");
+    for(int k = 0; k < 2 && isnan(gv['Y']); k++) {
+        if(g_un(s[k])) continue;
+        g_let(k ? "b=B;r=Q;t=U" : "b=A;r=P;t=T");
+        g_ln(part);
+        g_let("Y=b+t/r*100");
+        g_ln("Salary=%{b}+%{t/r*100}=%{Y}");
+        n_m("Salary", "Y");
         any = true;
     }
+    double Y = gv['Y'];
     if(isnan(Y)) return g_fail("Not enough values\0" "Salary, or all three of one tax");
-    double all = 0;
+    g_let("z=0");
     for(int k = 0; k < 2; k++) {
-        bool ha = sci_has(s[k][0]), hp = sci_has(s[k][1]), ht = sci_has(s[k][2]);
-        if(k && !ha && !hp && !ht) continue;
-        double a = sci_v(s[k][0]), p = sci_v(s[k][1]), t = sci_v(s[k][2]);
-        if(ha + hp + ht < 2) return sci_fail("Not enough values", k ? "2nd: fill in two of its three rows" : "Tax: fill in two of its three rows");
-        if(ha && a > Y) { if(hp && !ht) { g_ln("%N is below %N: nothing to pay", Y, a); n_money(k ? "2nd: paid" : "Tax paid", 0); any = true; continue; } return g_fail("Check the values:\0" "The salary is below the tax-free part"); }
-        if(ha && hp && ht) {
-            if(fabs((Y - a) * p / 100 - t) > 0.011) return sci_fail("The values don't agree", k ? "Check the 2nd tax" : "Check the tax paid");
-        }
-        else if(!ht) {
-            n_low(k ? "2nd: % of the rest" : "Tax: % of the rest", p);
-            t = (Y - a) * p / 100;
-            g_ln("%N-%N=%N", Y, a, Y - a);
-            g_ln("%N %% of %N=" SFRAC("%N", "100") S_X "%N=%N", p, Y - a, p, Y - a, t);
-            n_money(k ? "2nd: paid" : "Tax paid", t);
-            any = true;
-        }
-        else if(!hp) {
-            if(Y <= a) return g_fail("Check the values:\0" "Nothing is taxed");
-            g_ln(SFRAC("%N", "%N-%N") S_X "100=%N %%", t, Y, a, t / (Y - a) * 100);
-            n_ans(k ? "2nd: % of the rest" : "Tax: % of the rest", t / (Y - a) * 100, "%");
-            any = true;
+        int un = g_un(s[k]);
+        if(k && un == 3) continue;
+        g_let(k ? "b=B;r=Q;t=U;e=Y-B" : "b=A;r=P;t=T;e=Y-A");
+        double b = gv['b'];
+        bool hp = !isnan(gv['r']), ht = !isnan(gv['t']);
+        if(un > 1) return sci_fail("Not enough values", k ? "2nd: fill in two of its three rows" : "Tax: fill in two of its three rows");
+        if(b > Y) { if(hp && !ht) { g_ln("%{Y} is below %{b}: nothing to pay"); n_money(k ? "2nd: paid" : "Tax paid", 0); any = true; continue; } return g_fail("Check the values:\0" "The salary is below the tax-free part"); }
+        if(!un) {
+            if(fabs(g_e("e*r/100-t")) > 0.011) return sci_fail("The values don't agree", k ? "Check the 2nd tax" : "Check the tax paid");
         }
         else {
-            g_ln("Taxed part=" SFRAC("%N", "%N") S_X "100=%N", t, p, t / p * 100);
-            g_ln("Tax-free part=%N-%N=%N", Y, t / p * 100, Y - t / p * 100);
-            if(Y - t / p * 100 < -0.01) return g_fail("Check the values:\0" "More is taxed than the salary");
-            n_money(k ? "2nd: 0 % of the first" : "Tax: 0 % of the first", Y - t / p * 100);
             any = true;
+            if(!ht) {
+                n_low(k ? "2nd: % of the rest" : "Tax: % of the rest", gv['r']);
+                g_let("t=e*r/100");
+                g_ln("%{Y}-%{b}=%{e}");
+                g_ln("%{r} %% of %{e}=" SFRAC("%{r}", "100") S_X "%{e}=%{t}");
+                n_m(k ? "2nd: paid" : "Tax paid", "t");
+            }
+            else if(!hp) {
+                if(Y <= b) return g_fail("Check the values:\0" "Nothing is taxed");
+                g_ln(SFRAC("%{t}", "%{Y}-%{b}") S_X "100=%{t/e*100} %%");
+                n_pc(k ? "2nd: % of the rest" : "Tax: % of the rest", "t/e*100");
+            }
+            else {
+                g_ln(part);
+                g_let("f=Y-t/r*100");
+                g_ln("Tax-free part=%{Y}-%{t/r*100}=%{f}");
+                if(gv['f'] < -0.01) return g_fail("Check the values:\0" "More is taxed than the salary");
+                n_m(k ? "2nd: 0 % of the first" : "Tax: 0 % of the first", "f");
+            }
         }
-        all += t;
+        g_let("z=z+t");
     }
     if(!any) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
-    g_ln("Left to take home=%N-%N=%N", Y, all, Y - all);
-    n_money("Left after this", Y - all);
+    g_ln("Left to take home=%{Y}-%{z}=%{Y-z}");
+    n_m("Left after this", "Y-z");
     return true;
 }
 
@@ -606,55 +620,57 @@ static sci_field_t const share_f[] = {
 };
 static bool share(void)
 {
-    double r[4], sum = 0;
+    double r[4];
     int n = n_parts(r, "ABCD"), g = sci_opt('G');
     if(!n) return false;
     if(!sci_has('V')) return sci_fail("Not enough values", g ? "Fill in the amount the question gives" : "Fill in the total");
-    double V = sci_v('V'), one, parts;
+    g_get("VN");
     n_sum('V', "Amount");
-    for(int i = 0; i < n; i++) sum += r[i];
-    if(!g && sci_has('P')) {
-        double p = sci_v('P');
-        g_ln("%N %% of %N=" SFRAC("%N", "100") S_X "%N=%N", p, V, p, V, V * p / 100);
-        V *= p / 100;
-        n_ans0("Amount shared", V);
-        n_low("Only % of it shared", p);
-    }
+    char t[80] = "";
+    gv['s'] = 0;
+    for(int i = 0; i < n; i++) { gv['s'] += r[i]; snprintf(t + strlen(t), sizeof t - strlen(t), "%s%s", i ? "+" : "", nn(r[i])); }
     if(!g) {
-        parts = sum;
-        char t[80];
-        int o = 0;
-        for(int i = 0; i < n; i++) o += snprintf(t + o, sizeof t - o, "%s%s", i ? "+" : "", nn(r[i]));
-        g_ln("Parts in total=%s=%N", t, sum);
+        if(sci_has('P')) {
+            gv['P'] = sci_v('P');
+            g_ln("%{P} %% of %{V}=" SFRAC("%{P}", "100") S_X "%{V}=%{V*P/100}");
+            g_let("V=V*(P/100)");
+            n_a("Amount shared", "V");
+            n_low("Only % of it shared", gv['P']);
+        }
+        g_let("q=s");
+        g_ln("Parts in total=%s=%{q}", t);
     }
     else if(g <= 4) {
         if(g > n) return g_fail("The ratio\0" "It has no such part");
-        parts = r[g - 1];
-        g_ln("The %s share is %N parts", n_th[g - 1], parts);
+        gv['q'] = r[g - 1];
+        g_ln("The %s share is %{q} parts", n_th[g - 1]);
     }
     else {
         static uint8_t const d[3][2] = { { 1, 0 }, { 2, 0 }, { 2, 1 } };
         int a = d[g - 5][0], b = d[g - 5][1];
         if(a >= n) return g_fail("The ratio\0" "It has no 3rd part");
-        parts = fabs(r[a] - r[b]);
-        if(!parts) return g_fail("The two parts are equal\0" "Their difference is 0");
-        g_ln("Difference=%N-%N=%N parts", r[a] > r[b] ? r[a] : r[b], r[a] > r[b] ? r[b] : r[a], parts);
+        bool up = r[a] > r[b];
+        gv['a'] = r[up ? a : b];
+        gv['b'] = r[up ? b : a];
+        g_let("q=a-b");
+        if(!gv['q']) return g_fail("The two parts are equal\0" "Their difference is 0");
+        g_ln("Difference=%{a}-%{b}=%{q} parts");
     }
-    one = V / parts;
-    g_ln("1 part=" SFRAC("%N", "%N") "=%N", V, parts, one);
+    g_let("o=V/q");
+    g_ln("1 part=" SFRAC("%{V}", "%{q}") "=%{o}");
+    char b[40];
     for(int i = 0; i < n; i++) {
-        char b[24];
-        g_ln("%s share=%N" S_X "%N=%N", n_th[i], r[i], one, r[i] * one);
+        gv['r'] = r[i];
+        g_ln("%s share=%{r}" S_X "%{o}=%{r*o}", n_th[i]);
         snprintf(b, sizeof b, "%s share", n_th[i]);
-        n_money(b, r[i] * one);
+        n_m(b, "r*o");
     }
-    if(g) { g_ln("Total=%N" S_X "%N=%N", sum, one, sum * one); n_money("Total", sum * one); }
+    if(g) { g_ln("Total=%{s}" S_X "%{o}=%{s*o}"); n_m("Total", "s*o"); }
     if(sci_has('N')) for(int i = 0; i < n; i++) {
-        char b[40];
-        double k = sci_v('N');
-        g_ln("%s share split: " SFRAC("%N", "%N") "=%N", n_th[i], r[i] * one, k, r[i] * one / k);
-        snprintf(b, sizeof b, "%s share \xb9 %s", n_th[i], nn(k));
-        n_money(b, r[i] * one / k);
+        gv['r'] = r[i];
+        g_ln("%s share split: " SFRAC("%{r*o}", "%{N}") "=%{r*o/N}", n_th[i]);
+        snprintf(b, sizeof b, "%s share \xb9 %s", n_th[i], nn(gv['N']));
+        n_m(b, "r*o/N");
     }
     return true;
 }
@@ -783,25 +799,27 @@ static sci_field_t const after_f[] = {
 };
 static bool ratio_after(void)
 {
-    if(!sci_has('A') || !sci_has('B') || !sci_has('E') || !sci_has('F')) return g_fail("Not enough values\0" "Fill in both ratios and what changes");
-    if(!sci_has('C') && !sci_has('D')) return g_fail("Not enough values\0" "Fill in what is added (+) or taken (-)");
-    double a = sci_v('A'), b = sci_v('B'), e = sci_v('E'), f = sci_v('F'), c = sci_has('C') ? sci_v('C') : 0, d = sci_has('D') ? sci_v('D') : 0;
-    if(!sci_has('C') || !sci_has('D')) sci_check("The %s does not change", sci_has('C') ? "2nd" : "1st");
-    double k = a * f - b * e, m = d * e - c * f, x = m / k;
-    char const *sc = c < 0 ? "-" : "+", *sd = d < 0 ? "-" : "+";
-    if(!k) return g_fail("Can't be worked out\0" "The two ratios are the same");
-    g_ln("Before: %Nx and %Nx", a, b);
-    g_ln(SFRAC("%Nx%s%N", "%Nx%s%N") "=" SFRAC("%N", "%N"), a, sc, fabs(c), b, sd, fabs(d), e, f);
-    g_ln("%N(%Nx%s%N)=%N(%Nx%s%N)", f, a, sc, fabs(c), e, b, sd, fabs(d));
-    g_ln("%Nx%s%N=%Nx%s%N", a * f, sc, fabs(c * f), b * e, sd, fabs(d * e));
-    g_ln("%Nx-%Nx=%N%s%N", a * f, b * e, d * e, c < 0 ? "+" : "-", fabs(c * f));
-    if(k == 1) g_ln("x=%N", x); else g_ln("%Nx=%N, x=%N", k, m, x);
-    if(!(x > 0) || a * x + c < 0 || b * x + d < 0) return g_fail("Check the values:\0" "An amount would be 0 or less");
-    g_ln("1st=%N" S_X "%N=%N, 2nd=%N" S_X "%N=%N", a, x, a * x, b, x, b * x);
-    n_money("1st before", a * x);
-    n_money("2nd before", b * x);
-    n_money("1st after", a * x + c);
-    n_money("2nd after", b * x + d);
+    g_get("ABEFCD");
+    if(g_un("ABEF")) return g_fail("Not enough values\0" "Fill in both ratios and what changes");
+    int un = g_un("CD");
+    if(un > 1) return g_fail("Not enough values\0" "Fill in what is added (+) or taken (-)");
+    bool hc = !isnan(gv['C']);
+    if(un) { gv[hc ? 'D' : 'C'] = 0; sci_check("The %s does not change", hc ? "2nd" : "1st"); }
+    g_let("k=A*F-B*E;m=D*E-C*F;x=m/k;c=a(C);d=a(D)");
+    char const *sc = gv['C'] < 0 ? "-" : "+", *sd = gv['D'] < 0 ? "-" : "+";
+    if(!gv['k']) return g_fail("Can't be worked out\0" "The two ratios are the same");
+    g_ln("Before: %{A}x and %{B}x");
+    g_ln(SFRAC("%{A}x%s%{c}", "%{B}x%s%{d}") "=" SFRAC("%{E}", "%{F}"), sc, sd);
+    g_ln("%{F}(%{A}x%s%{c})=%{E}(%{B}x%s%{d})", sc, sd);
+    g_ln("%{A*F}x%s%{a(C*F)}=%{B*E}x%s%{a(D*E)}", sc, sd);
+    g_ln("%{A*F}x-%{B*E}x=%{D*E}%s%{a(C*F)}", gv['C'] < 0 ? "+" : "-");
+    g_ln(gv['k'] == 1 ? "x=%{x}" : "%{k}x=%{m}, x=%{x}");
+    if(!(gv['x'] > 0) || g_e("A*x+C") < 0 || g_e("B*x+D") < 0) return g_fail("Check the values:\0" "An amount would be 0 or less");
+    g_ln("1st=%{A}" S_X "%{x}=%{A*x}, 2nd=%{B}" S_X "%{x}=%{B*x}");
+    n_m("1st before", "A*x");
+    n_m("2nd before", "B*x");
+    n_m("1st after", "A*x+C");
+    n_m("2nd after", "B*x+D");
     return true;
 }
 
@@ -821,50 +839,63 @@ static sci_field_t const rest_f[] = {
 };
 static bool rest(void)
 {
-    bool f = sci_has('F'), m = sci_has('M'), g = sci_has('G'), h = sci_has('N');
+    g_get("FMGNT");
+    bool f = !isnan(gv['F']), m = !isnan(gv['M']), g = !isnan(gv['G']), h = !isnan(gv['N']);
     if(!f && !m) return g_fail("Not enough values\0" "1st: its fraction of the total or its number");
-    double F = f ? sci_v('F') : 0, G = g ? sci_v('G') : 0, M = sci_v('M'), N = sci_v('N'), T = sci_v('T'), r[3], sum = 0;
+    if(!f) gv['F'] = 0;
+    if(!g) gv['G'] = 0;
+    g_let("l=1-F-G;s=0;e=0");
+    double r[3] = { 0 }, F = gv['F'], G = gv['G'], left = gv['l'];
     int n = 0;
     if(F >= 1 || G >= 1 || F + G >= 1) return g_fail("The fractions of the total\0" "must be less than 1 together");
     if(sci_has('A') || sci_has('B') || sci_has('C')) { n = n_parts(r, "ABC"); if(!n) return false; }
-    for(int i = 0; i < n; i++) sum += r[i];
+    for(int i = 0; i < n; i++) gv['s'] += r[i];
     static char const xs[] = "XYZ";
     int gx = -1;
     for(int i = 0; i < 3; i++) if(sci_has(xs[i])) { if(i >= n) return g_fail("The ratio\0" "It has no such part"); if(gx >= 0) return g_fail("Too many values\0" "One part's number is enough"); gx = i; }
     /* the total: from a fraction with its number, else from a part of the ratio */
-    double left = 1 - F - G, fixed = (!f && m ? M : 0) + (!g && h ? N : 0);     /* the rest as a fraction of the total, less the fixed numbers */
-    if(isnan(T)) {
-        if(f && m) { T = M / F; g_ln("%s of the total is %N: total=%N\xb9%s=%N", n_fr(F), M, M, n_fr(F), T); }
-        else if(g && h) { T = N / G; g_ln("%s of the total is %N: total=%N\xb9%s=%N", n_fr(G), N, N, n_fr(G), T); }
+    if(!f && m) g_let("e=e+M");             /* e: the fixed numbers, of the rest as a fraction of the total */
+    if(!g && h) g_let("e=e+N");
+    if(isnan(gv['T'])) {
+        if((f && m) || (g && h)) {
+            bool one = f && m;
+            char const *q = n_fr(one ? F : G);
+            g_let(one ? "T=M/F" : "T=N/G");
+            g_ln(one ? "%s of the total is %{M}: total=%{M}\xb9%s=%{T}" : "%s of the total is %{N}: total=%{N}\xb9%s=%{T}", q, q);
+        }
         else if(gx >= 0) {
-            double x = sci_v(xs[gx]), k = r[gx] / sum, all = x / k;
-            g_ln("Rest: %N+%N%s%s=%N parts", r[0], r[1], n > 2 ? "+" : "", n > 2 ? nn(r[2]) : "", sum);
-            g_ln("1 part=" SFRAC("%N", "%N") "=%N, rest=%N" S_X "%N=%N", x, r[gx], x / r[gx], sum, x / r[gx], all);
+            gv['x'] = sci_v(xs[gx]);
+            gv['q'] = r[gx];
+            g_let("c=x/(q/s);d=c+e");
+            g_ln("Rest: %N+%N%s%s=%{s} parts", r[0], r[1], n > 2 ? "+" : "", n > 2 ? nn(r[2]) : "");
+            g_ln("1 part=" SFRAC("%{x}", "%{q}") "=%{x/q}, rest=%{s}" S_X "%{x/q}=%{c}");
             if(f || g) sci_line("The rest is 1-%s%s%s=%s of the total", n_fr(f ? F : G), f && g ? "-" : "", f && g ? n_fr(G) : "", n_fr(left));
-            T = (all + fixed) / left;
-            if(fixed) g_ln("%s of the total=%N+%N=%N", n_fr(left), all, fixed, all + fixed);
-            g_ln("Total=%N\xb9%s=%N", all + fixed, n_fr(left), T);
+            g_let("T=d/l");
+            if(gv['e']) g_ln("%s of the total=%{c}+%{e}=%{d}", n_fr(left));
+            g_ln("Total=%{d}\xb9%s=%{T}", n_fr(left));
         }
         else return g_fail("Not enough values\0" "One number is needed: the total or a part's");
-        n_ans0("Total", T);
+        n_a("Total", "T");
     }
-    double a = f ? F * T : M, b = g ? G * T : h ? N : 0;
-    if((f && m && fabs(a - M) > 1e-6 * T) || (g && h && fabs(b - N) > 1e-6 * T)) return g_fail("The values don't agree\0" "Check the fractions and numbers");
-    if(f && !m) { g_ln("1st=%s" S_X "%N=%N", n_fr(F), T, a); n_ans0("1st", a); }
-    if(!f) n_ans("1st as a % of the total", a / T * 100, "%");
-    if(g && !h) { g_ln("2nd=%s" S_X "%N=%N", n_fr(G), T, b); n_ans0("2nd", b); }
-    double R = T - a - b;
-    if(R < -1e-9 * T) return g_fail("Check the values:\0" "The parts are more than the total");
-    if(b) g_ln("Rest=%N-%N-%N=%N", T, a, b, R); else g_ln("Rest=%N-%N=%N", T, a, R);
-    n_ans0("The rest", R);
-    if(n) g_ln("1 part=" SFRAC("%N", "%N") "=%N", R, sum, R / sum);
+    g_let(f ? "a=F*T" : "a=M");
+    g_let(g ? "b=G*T" : h ? "b=N" : "b=0");
+    if((f && m && g_e("a(a-M)-T/1000000") > 0) || (g && h && g_e("a(b-N)-T/1000000") > 0)) return g_fail("The values don't agree\0" "Check the fractions and numbers");
+    if(f && !m) { g_ln("1st=%s" S_X "%{T}=%{a}", n_fr(F)); n_a("1st", "a"); }
+    if(!f) n_pc("1st as a % of the total", "a/T*100");
+    if(g && !h) { g_ln("2nd=%s" S_X "%{T}=%{b}", n_fr(G)); n_a("2nd", "b"); }
+    g_let("R=T-a-b");
+    if(gv['R'] < -1e-9 * gv['T']) return g_fail("Check the values:\0" "The parts are more than the total");
+    g_ln(gv['b'] ? "Rest=%{T}-%{a}-%{b}=%{R}" : "Rest=%{T}-%{a}=%{R}");
+    n_a("The rest", "R");
+    if(n) g_ln("1 part=" SFRAC("%{R}", "%{s}") "=%{R/s}");
     for(int i = 0; i < n; i++) {
         char t[24];
-        double x = R * r[i] / sum;
-        if(i == gx) { if(fabs(x - sci_v(xs[i])) > 1e-6 * T) return g_fail("The values don't agree\0" "Check the ratio's number"); continue; }
-        g_ln("%s of the ratio=%N" S_X "%N=%N", n_th[i], r[i], R / sum, x);
+        gv['q'] = r[i];
+        g_let("x=R*q/s");
+        if(i == gx) { if(fabs(gv['x'] - sci_v(xs[i])) > 1e-6 * gv['T']) return g_fail("The values don't agree\0" "Check the ratio's number"); continue; }
+        g_ln("%s of the ratio=%{q}" S_X "%{R/s}=%{x}", n_th[i]);
         snprintf(t, sizeof t, "Ratio's %s part", n_th[i]);
-        n_ans0(t, x);
+        n_a(t, "x");
     }
     return true;
 }
@@ -1035,30 +1066,32 @@ static char const *n_len(double cm)         /* both ways round: "300000 cm=3000 
 }
 static bool map_scale(void)
 {
-    bool g = sci_opt('G') == 1;
-    double N = sci_v(g ? 'K' : 'N'), M = sci_v('M'), R = sci_v('R');
-    if(isnan(N) + isnan(M) + isnan(R) == 0) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
-    if(isnan(N) + isnan(M) + isnan(R) > 1) return g_fail("Not enough values\0" "Fill in two of: scale, map, real length");
+    g_get("MR");
+    gv['N'] = sci_v(sci_opt('G') == 1 ? 'K' : 'N');
+    int un = g_un("NMR");
+    if(!un) return g_fail("Nothing to find\0" "Clear the one you want ([DEL])");
+    if(un > 1) return g_fail("Not enough values\0" "Fill in two of: scale, map, real length");
     char const *um = sci_unit('M'), *ur = sci_unit('R');
-    double km = !strcmp(um, "mm") ? 0.1 : !strcmp(um, "m") ? 100 : 1, kr = !strcmp(ur, "km") ? 1e5 : !strcmp(ur, "m") ? 100 : 1;
-    if(!isnan(M) && km != 1) g_ln("Map: %N %s=%N cm", M / km, um, M);
-    if(!isnan(R) && kr != 1) g_ln("Real: %N %s=%N cm", R / kr, ur, R);
-    if(!isnan(N)) sci_line("1 cm on the map is %s", n_len(N));
-    if(isnan(R)) {
-        R = M * N;
-        g_ln("Real=%N" S_X "%N=%s", M, N, n_len(R));
-        n_ans("Real length", R / kr, ur);
+    gv['m'] = !strcmp(um, "mm") ? 0.1 : !strcmp(um, "m") ? 100 : 1;
+    gv['r'] = !strcmp(ur, "km") ? 1e5 : !strcmp(ur, "m") ? 100 : 1;
+    if(!isnan(gv['M']) && gv['m'] != 1) g_ln("Map: %{M/m} %s=%{M} cm", um);
+    if(!isnan(gv['R']) && gv['r'] != 1) g_ln("Real: %{R/r} %s=%{R} cm", ur);
+    if(!isnan(gv['N'])) sci_line("1 cm on the map is %s", n_len(gv['N']));
+    if(isnan(gv['R'])) {
+        g_let("R=M*N");
+        g_ln("Real=%{M}" S_X "%{N}=%s", n_len(gv['R']));
+        n_ans("Real length", g_e("R/r"), ur);
     }
-    else if(isnan(M)) {
-        M = R / N;
-        g_ln("Map=" SFRAC("%N", "%N") "=%N cm", R, N, M);
-        n_ans("On the map", M / km, um);
+    else if(isnan(gv['M'])) {
+        g_let("M=R/N");
+        g_ln("Map=" SFRAC("%{R}", "%{N}") "=%{M} cm");
+        n_ans("On the map", g_e("M/m"), um);
     }
     else {
-        N = R / M;
-        g_ln("1 cm on the map is " SFRAC("%N", "%N") "=%s", R, M, n_len(N));
+        g_let("N=R/M");
+        g_ln("1 cm on the map is " SFRAC("%{R}", "%{M}") "=%s", n_len(gv['N']));
         char b[32];
-        snprintf(b, sizeof b, "1 : %s", nn(N));
+        snprintf(b, sizeof b, "1 : %s", nn(gv['N']));
         sci_ans_text("Scale", b);
     }
     return true;
@@ -1188,27 +1221,30 @@ static sci_field_t const work_f[] = {
 };
 static bool workers(void)
 {
-    if(!sci_has('A') || !sci_has('T')) return g_fail("Not enough values\0" "Fill in the people and the time they take");
-    bool b = sci_has('B'), u = sci_has('U');
-    if(b == u) return sci_fail(b ? "Nothing to find" : "Not enough values", b ? "Clear the new people or time ([DEL])" : "Fill in the new number of people, or time");
-    if(sci_has('G') && !sci_has('H')) return g_fail("Not enough values\0" "Fill in the hours each day at first");
-    if(sci_has('M') && !sci_has('J')) return g_fail("Not enough values\0" "Fill in the amount they do at first");
-    double A = sci_v('A'), T = sci_v('T'), H = sci_has('H') && sci_has('G') ? sci_v('H') : 1, J = sci_has('J') && sci_has('M') ? sci_v('J') : 1;
-    double G = H == 1 && !sci_has('G') ? 1 : sci_v('G'), M = J == 1 && !sci_has('M') ? 1 : sci_v('M'), w;
+    g_get("ATBU");
+    if(g_un("AT")) return g_fail("Not enough values\0" "Fill in the people and the time they take");
+    int un = g_un("BU");
+    if(un != 1) return sci_fail(un ? "Not enough values" : "Nothing to find", un ? "Fill in the new number of people, or time" : "Clear the new people or time ([DEL])");
+    bool b = isnan(gv['U']), g = sci_has('G'), m = sci_has('M');
+    if(g && !sci_has('H')) return g_fail("Not enough values\0" "Fill in the hours each day at first");
+    if(m && !sci_has('J')) return g_fail("Not enough values\0" "Fill in the amount they do at first");
+    g_let("H=1;G=1");
+    if(g) { gv['H'] = sci_v('H'); gv['G'] = sci_v('G'); }
     char const *ut = sci_unit('T');
     n_sum('A', "People");
     n_sum('T', "Time");
-    if(sci_has('G')) { w = A * T * H; g_ln("Work=%N" S_X "%N" S_X "%N=%N", A, T, H, w); }
-    else { w = A * T; g_ln("Work=%N" S_X "%N=%N: 1 alone takes %N %s", A, T, w, w, ut); }
-    if(sci_has('M')) { g_ln("New work=" SFRAC("%N", "%N") S_X "%N=%N", w, J, M, w * M / J); w *= M / J; }
-    double d = b ? sci_v('B') : sci_v('U');
-    if(sci_has('G')) { g_ln("%N" S_X "%N=%N", d, G, d * G); }
-    double r = w / (d * G);
-    g_ln(b ? "Time=" SFRAC("%N", "%N") "=%N %s" : "People=" SFRAC("%N", "%N") "=%N", w, d * G, r, ut);
+    g_let(b ? "w=A*T*H;d=B" : "w=A*T*H;d=U");
+    if(g) g_ln("Work=%{A}" S_X "%{T}" S_X "%{H}=%{w}");
+    else g_ln("Work=%{A}" S_X "%{T}=%{w}: 1 alone takes %{w} %s", ut);
+    if(m) { gv['M'] = sci_v('M'); gv['J'] = sci_v('J'); g_ln("New work=" SFRAC("%{w}", "%{J}") S_X "%{M}=%{w*M/J}"); g_let("w=w*(M/J)"); }
+    if(g) g_ln("%{d}" S_X "%{G}=%{d*G}");
+    g_let("r=w/(d*G)");
+    double r = gv['r'];
+    g_ln(b ? "Time=" SFRAC("%{w}", "%{d*G}") "=%{r} %s" : "People=" SFRAC("%{w}", "%{d*G}") "=%{r}", ut);
     if(b) {
         n_ans("New time", r, ut);
-        n_ans(r > T ? "Longer by" : "Shorter by", fabs(r - T), ut);
-        if(!strcmp(ut, "hours") && r != floor(r)) { char t[40]; long m = lround(r * 60); snprintf(t, sizeof t, "%ld h %ld min", m / 60, m % 60); sci_check("New time=%s", t); }
+        n_ans(r > gv['T'] ? "Longer by" : "Shorter by", g_e("a(r-T)"), ut);
+        if(!strcmp(ut, "hours") && r != floor(r)) { long m = lround(r * 60); sci_check("New time=%ld h %ld min", m / 60, m % 60); }
         sci_line("More people take less time, fewer take more.");
     }
     else {
@@ -1624,65 +1660,57 @@ static bool two_objects(void)
 {
     nK = &nkind[sci_arg];
     char const *nm[3] = { nK->w, nK->a, nK->r };
-    static char const p[3][3] = { "AB", "CD", "EF" }, v1[] = "XYZ";
-    double q[3], v[3];                          /* 2nd / 1st; the 1st one's */
-    int have = 0;
-    bool given[3], gv[3];
+    static char const p[] = "ABCDEF", v1[] = "XYZ", ql[] = "uvw";
+    g_get("ABCDEFXYZ");
+    bool given[3], gx[3];
+    int have = 0, nv = 0;
     for(int i = 0; i < 3; i++) {
-        bool x = sci_has(p[i][0]), y = sci_has(p[i][1]);
-        if(x != y) return g_fail("Not enough values\0" "A ratio needs both its numbers");
-        q[i] = x ? sci_v(p[i][1]) / sci_v(p[i][0]) : NAN;
-        v[i] = sci_v(v1[i]);
+        char const *q = p + 2 * i;
+        bool x = !isnan(gv[(int)q[0]]);
+        if(x == isnan(gv[(int)q[1]])) return g_fail("Not enough values\0" "A ratio needs both its numbers");
         given[i] = x;
-        gv[i] = !isnan(v[i]);
+        gx[i] = !isnan(gv[(int)v1[i]]);
         have += x;
+        nv += gx[i];
     }
     if(have < 2) return g_fail("Not enough values\0" "Fill in two of the three ratios");
     if(have == 3) return g_fail("Too many values\0" "Two of the three ratios are enough");
-    sci_line("%s=" SFRAC("%s", "%s"), nm[2], nm[0], nm[1]);
+    g_let("u=B/A;v=D/C;w=F/E");
+    g_ln("%s=" SFRAC("%s", "%s"), nm[2], nm[0], nm[1]);
     if(!given[2]) {
-        double z[2] = { sci_v('A') / sci_v('C'), sci_v('B') / sci_v('D') };
-        g_ln("1st: " SFRAC("%N", "%N") ", 2nd: " SFRAC("%N", "%N"), sci_v('A'), sci_v('C'), sci_v('B'), sci_v('D'));
-        q[2] = z[1] / z[0];
-        z[0] = sci_v('A') * sci_v('D'); z[1] = sci_v('B') * sci_v('C');
-        sci_line("%s 1st : 2nd=%s", nm[2], n_ratio(z, 2));
-        n_ratio_ans("Ratio of the third", z, 2);
+        g_ln("1st: " SFRAC("%{A}", "%{C}") ", 2nd: " SFRAC("%{B}", "%{D}"));
+        g_let("w=(B/D)/(A/C);l=A*D;r=B*C");
+        sci_line("%s 1st : 2nd=%s", nm[2], n_ratio((double[]){ gv['l'], gv['r'] }, 2));
     }
     else if(!given[0]) {
-        double z[2] = { sci_v('E') * sci_v('C'), sci_v('F') * sci_v('D') };
-        g_ln("%s=%s" S_X "%s: %N" S_X "%N and %N" S_X "%N", nm[0], nm[2], nm[1], sci_v('E'), sci_v('C'), sci_v('F'), sci_v('D'));
-        q[0] = z[1] / z[0];
-        n_ratio_ans("Ratio of the third", z, 2);
+        g_ln("%s=%s" S_X "%s: %{E}" S_X "%{C} and %{F}" S_X "%{D}", nm[0], nm[2], nm[1]);
+        g_let("l=E*C;r=F*D;u=r/l");
     }
     else {
-        double z[2] = { sci_v('A') * sci_v('F'), sci_v('B') * sci_v('E') };
-        g_ln("%s=" SFRAC("%s", "%s") ": " SFRAC("%N", "%N") " and " SFRAC("%N", "%N"), nm[1], nm[0], nm[2], sci_v('A'), sci_v('E'), sci_v('B'), sci_v('F'));
-        q[1] = z[1] / z[0];
-        n_ratio_ans("Ratio of the third", z, 2);
+        g_ln("%s=" SFRAC("%s", "%s") ": " SFRAC("%{A}", "%{E}") " and " SFRAC("%{B}", "%{F}"), nm[1], nm[0], nm[2]);
+        g_let("l=A*F;r=B*E;v=r/l");
     }
+    n_ratio_ans("Ratio of the third", (double[]){ gv['l'], gv['r'] }, 2);
     sci_check("The third is %s, 1st : 2nd", nm[!given[0] ? 0 : !given[1] ? 1 : 2]);
-    int nv = gv[0] + gv[1] + gv[2];
-    if(nv == 3 && fabs(v[0] - v[1] * v[2]) > 0.01 * v[0]) return g_fail("The values don't agree\0" "Check the 1st one's values");
+    if(nv == 3 && fabs(g_e("X-Y*Z")) > 0.01 * gv['X']) return g_fail("The values don't agree\0" "Check the 1st one's values");
     if(nv == 2) {
-        if(!gv[2]) { v[2] = v[0] / v[1]; g_ln("1st: %s=" SFRAC("%N", "%N") "=%N", nm[2], v[0], v[1], v[2]); }
-        else if(!gv[0]) { v[0] = v[2] * v[1]; g_ln("1st: %s=%N" S_X "%N=%N", nm[0], v[2], v[1], v[0]); }
-        else { v[1] = v[0] / v[2]; g_ln("1st: %s=" SFRAC("%N", "%N") "=%N", nm[1], v[0], v[2], v[1]); }
+        if(!gx[2]) { g_let("Z=X/Y"); g_ln("1st: %s=" SFRAC("%{X}", "%{Y}") "=%{Z}", nm[2]); }
+        else if(!gx[0]) { g_let("X=Z*Y"); g_ln("1st: %s=%{Z}" S_X "%{Y}=%{X}", nm[0]); }
+        else { g_let("Y=X/Z"); g_ln("1st: %s=" SFRAC("%{X}", "%{Z}") "=%{Y}", nm[1]); }
     }
-    for(int i = 0; i < 3; i++) if(!isnan(v[i])) {
+    for(int k = 0; k < 5; k++) {            /* k 3, 4: its line after the two it comes from */
+        int i = k % 3;
         char b[40];
-        if(given[i]) g_ln("2nd: %s=" SFRAC("%N", "%N") S_X "%N=%N", nm[i], v[i], sci_v(p[i][0]), sci_v(p[i][1]), v[i] * q[i]);
-        else if(nv < 2) g_ln("2nd: %s=%N" S_X "%s=%N", nm[i], v[i], n_fr(q[i]), v[i] * q[i]);
-        else if(i == 2) g_ln("2nd: %s=" SFRAC("%N", "%N") "=%N", nm[2], v[0] * q[0], v[1] * q[1], v[2] * q[2]);
+        gv['m'] = gv[(int)v1[i]];
+        gv['n'] = gv[(int)ql[i]];
+        if(k > 2 ? given[i] || nv < 2 : isnan(gv['m'])) continue;
+        if(k > 2) g_ln(i ? "2nd: %s=" SFRAC("%{X*u}", "%{Z*w}") "=%{Y*v}" : "2nd: %s=%{Z*w}" S_X "%{Y*v}=%{X*u}", nm[i]);
+        else if(given[i]) { gv['l'] = gv[(int)p[2 * i]]; gv['r'] = gv[(int)p[2 * i + 1]]; g_ln("2nd: %s=" SFRAC("%{m}", "%{l}") S_X "%{r}=%{m*n}", nm[i]); }
+        else if(nv < 2) g_ln("2nd: %s=%{m}" S_X "%s=%{m*n}", nm[i], n_fr(gv['n']));
+        else if(i == 2) g_ln("2nd: %s=" SFRAC("%{X*u}", "%{Y*v}") "=%{Z*w}", nm[2]);
         else continue;
         snprintf(b, sizeof b, "2nd: %s", nm[i]);
-        n_ans(b, v[i] * q[i], sci_unit(v1[i]));
-    }
-    for(int i = 0; i < 2; i++) if(!given[i] && nv >= 2) {      /* its line after the two it comes from */
-        char b[40];
-        if(i) g_ln("2nd: %s=" SFRAC("%N", "%N") "=%N", nm[1], v[0] * q[0], v[2] * q[2], v[1] * q[1]);
-        else g_ln("2nd: %s=%N" S_X "%N=%N", nm[0], v[2] * q[2], v[1] * q[1], v[0] * q[0]);
-        snprintf(b, sizeof b, "2nd: %s", nm[i]);
-        n_ans(b, v[i] * q[i], sci_unit(v1[i]));
+        n_ans(b, g_e("m*n"), sci_unit(v1[i]));
     }
     return true;
 }

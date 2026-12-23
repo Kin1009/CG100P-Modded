@@ -2890,7 +2890,7 @@ static bool screen_open(cat_screen_t const *sc, cursor_t *c, bool *typed)
     case SC_TOUR: return onb_run();                             /* V1ONB */
     case SC_LEARN: return sc->a ? learn_open(sc->a - 1) : learn_run();     /* V110LEARN */
     }
-    popup_message3(sc->label, sc->l2, sc->l3, catalog_behind);
+    popup_message3(sc->label, sc->l2, board_gcse() && !strncmp(sc->l3, "Bigger SD", 9) ? "Bigger IQR or range: more spread" : sc->l3, catalog_behind);
     return false;
 }
 
