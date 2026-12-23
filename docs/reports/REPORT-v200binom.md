@@ -137,6 +137,8 @@ end one row earlier.
 
 Costs (`costtest.py`) are main's. New English texts are in `tools/langlist.txt`; they are not translated yet, so in the other five languages they show in English.
 
+Size: CGOS.g3a is 3,327,260 B with main merged in (main: 3,310,308), under the limit of 3,563,520. The normal, giac and test builds have 0 errors.
+
 ## Not done
 
 - FORMAT's decimals of a long expansion still run on to the right with ▷ (RIGHT scrolls), as on main.
