@@ -49,7 +49,7 @@
         { "Cost of each=", F_NUM, D_NONE, 1, "Cost of each: to make one", "(empty: 0)" },
         { "How many=", F_NUM, D_NONE, 1, "How many: 'per 500'", "(empty: 1)" },
         ACCROW } },
-    [XS_JOINT] = { "P(X=x) as Letters a, b, c", "Same P(S and X=x)", 9, (field_t const[]){
+    [XS_JOINT] = { "Same P(S and X=x) for Every x", "Same P(S and X=x)", 9, (field_t const[]){
         { "1st x=", F_NUM, D_NONE, 0, "P(S and X=x) is the same for\nevery x. The x values of the\ntable, in order", NULL },
         { "2nd x=", F_NUM, D_NONE, 0, NULL, NULL },
         { "3rd x=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
@@ -60,13 +60,15 @@
         { "Tried at x=", F_NUM, D_NONE, 1, "Tried at x: an experiment's x\nand the probability it found", "(empty: none)" },
         { "gave P=", F_NUM, D_NONE, 1, NULL, "(empty: none)" } } },
 #define BAR(n, o) { "Bar " n " height=", F_NUM, D_NONE, o, NULL, o ? "(no bar)" : NULL }, { "Bar " n " ends at=", F_NUM, D_NONE, o, NULL, o ? "(no bar)" : NULL }
-    [XS_HIST] = { "Histogram", "Histogram", 17, (field_t const[]){
+    [XS_HIST] = { "Histogram", "Histogram", 19, (field_t const[]){
         { "Starts at=", F_NUM, D_NONE, 0, "Starts at: the first bar's left\nedge, then each bar's height\nand right edge", NULL },
         BAR("1", 0), BAR("2", 1), BAR("3", 1), BAR("4", 1), BAR("5", 1), BAR("6", 1),
         { "Total=", F_NUM, D_NONE, 1, "Total: how many there are\n(empty: all the bars' areas)", "(empty: added up)" },
-        { "Heights:", F_CHOICE, D_NONE, 0, "Heights: read off the frequency\ndensity, or squares counted\n(then fill in every bar)", "Frequency density|Squares" },
+        { "Heights:", F_CHOICE, D_NONE, 0, "Heights: read off the frequency\ndensity, squares counted (fill in\nevery bar), or a table's f", "Frequency density|Squares|Frequencies" },
         { "From=", F_NUM, D_NONE, 1, "From, To: how many, and the\nprobability, between them", "(empty: none)" },
-        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: none)" } } },
+        { "To=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        { "Bar 1 wide, cm=", F_NUM, D_NONE, 1, "Drawn on paper: bar 1's width\nand height in cm, for the other\nbars' widths and heights", "(empty: none)" },
+        { "Bar 1 high, cm=", F_NUM, D_NONE, 1, NULL, "(empty: none)" } } },
     [XS_HCURVE] = { "Curve on a Histogram", "Curve on a Histogram", 8, (field_t const[]){
         { "Curve y=", F_EXPR, D_NONE, 0, "Curve: the model as printed,\nwith its letter k or its number", NULL },
         { "From x=", F_NUM, D_NONE, 0, "From, To: the curve's own x\nvalues, e.g. 0 to 4", NULL },

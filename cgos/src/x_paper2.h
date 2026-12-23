@@ -31,6 +31,18 @@ static bool t_vtgraph(A)
 {
     enum { TT, VV, DIST, DISP, AT };
     cx t[VTN], v[VTN];
+    if(board()->edx && !a[TT][0] && !a[VV][0]) {        /* "sketch a velocity-time graph" with no numbers (9MA0/32 Oct21 Q2c) */
+        head("To sketch it: the acceleration is the gradient");
+        sy("Constant acceleration (constant forces): a straight line, because the acceleration is constant");
+        an("A straight line");
+        sy("From rest it starts at the origin (0,0); else at the starting speed");
+        an("Starts at (0,0)");
+        sy("Constant speed: level. Slowing steadily: a straight line down");
+        sy("Air resistance growing with speed: a curve, less and less steep, towards the terminal speed");
+        sy("Label t across, v up, and each speed and time given");
+        sy("With the numbers of each corner, fill in Times and Velocity");
+        return true;
+    }
     int n = cx_list(a[TT], TT, t, VTN), m = n < 0 ? -1 : cx_list(a[VV], VV, v, VTN);
     if(n < 0 || m < 0) return false;
     if(n < 2 || m != n) return fail("Missing Value", "One velocity for each time, at each corner of the graph", VV);
@@ -68,21 +80,27 @@ static bool t_vtgraph(A)
     head("Acceleration = gradient");
     for(int i = 0; i + 1 < n; i++) {
         double w = T[i + 1] - T[i], g = (V[i + 1] - V[i]) / w;
-        sy("%s to %s s: (%s-%s)" DIV "%s=%s m/s" SQ "%s", gg(T[i]), gg(T[i + 1]), gg(V[i + 1]), gb(V[i]), gg(w), g5(g), fabs(g) < 1e-12 ? " (constant speed)" : "");
+        sy("%J to %J s: (%J-%B)" DIV "%J=%E m/s" SQ "%s", T[i], T[i + 1], V[i + 1], V[i], w, g, fabs(g) < 1e-12 ? " (constant speed)" : "");
         if(n <= 5) { char nm[60]; snprintf(nm, sizeof nm, "%s-%ss: a=", gg(T[i]), gg(T[i + 1])); ans_num(nm, g, "m/s" SQ); }
         if(fabs(g) > fabs(big)) big = g;
     }
     ans_num("Greatest=", fabs(big), "m/s" SQ);
-    sy("Resultant force then: F=ma, so mass" MTM "%s N", g5(fabs(big)));
+    sy("Resultant force then: F=ma, so mass" MTM "%E N", fabs(big));
     next_part();
+    if(board()->edx) {
+        char c[200];
+        int k = 0;
+        for(int i = 0; i < n && k < 160; i++) k += snprintf(c + k, sizeof c - k, "%s(%s, %s)", i ? " to " : "", gg(T[i]), gg(V[i]));
+        sy("Sketch: straight lines from %s", c);
+    }
     head("Displacement = area (below the axis: minus)");
     for(int i = 0; i + 1 < n; i++) {
         double w = T[i + 1] - T[i], p = V[i], q = V[i + 1], z = p * q < 0 ? T[i] + w * p / (p - q) : NAN;
         S0[i] = s;
         if(p * q < 0) {
             double a1 = p * (z - T[i]) / 2, a2 = q * (T[i + 1] - z) / 2;
-            sy("%s to %s: triangle %s" MTM "%s" DIV "2=%s", gg(T[i]), g5(z), g5(z - T[i]), gb(p), g5(a1));
-            sy("%s to %s: triangle %s" MTM "%s" DIV "2=%s", g5(z), gg(T[i + 1]), g5(T[i + 1] - z), gb(q), g5(a2));
+            sy("%J to %E: triangle %E" MTM "%B" DIV "2=%E", T[i], z, z - T[i], p, a1);
+            sy("%E to %J: triangle %E" MTM "%B" DIV "2=%E", z, T[i + 1], T[i + 1] - z, q, a2);
             dist += fabs(a1) + fabs(a2);
         }
         else {
@@ -104,11 +122,11 @@ static bool t_vtgraph(A)
     ans_num("Displacement=", s, "m");
     line("Distance: every area as a plus", false);
     ans_num("Distance=", dist, "m");
-    sy("Average speed=%s" DIV "%s=%s m/s", g5(dist), gg(T[n - 1] - T[0]), g5(dist / (T[n - 1] - T[0])));
+    sy("Average speed=%E" DIV "%J=%E m/s", dist, T[n - 1] - T[0], dist / (T[n - 1] - T[0]));
     if(nb) {
         next_part();
         head("Back where it started: areas cancel");
-        for(int j = 0; j < nb && j < 4; j++) { sy("At t=%s s the area so far is 0", g5(back[j])); ans_num("At the start: t=", back[j], "s"); }
+        for(int j = 0; j < nb && j < 4; j++) { sy("At t=%E s the area so far is 0", back[j]); ans_num("At the start: t=", back[j], "s"); }
     }
     if(a[AT][0]) {
         double q;
@@ -700,13 +718,13 @@ static bool proof_std(int k, A)
     if(k == 8) {                            /* a prime: no prime up to its root divides it */
         if(p < 2 || p != floor(p) || p > 100000) return fail("Range ERROR", "A whole number from 2 to 100000", 0);
         head("Is it prime? Divide by each prime up to its root");
-        sy(ROOT "%s=%s, so only the primes up to %d are needed", gg(p), g5(sqrt(p)), (int)floor(sqrt(p)));
+        sy(ROOT "%J=%E, so only the primes up to %d are needed", p, sqrt(p), (int)floor(sqrt(p)));
         for(int d = 2; d * d <= p; d++) if(isprime(d)) {
-            sy("%s" DIV "%d=%s%s", gg(p), d, g5(p / d), fmod(p, d) == 0 ? "" : ": not whole");
-            if(fmod(p, d) == 0) { sy("%d is a factor: %s is not prime", d, gg(p)); an("Not prime: %d" MTM "%s", d, gg(p / d)); return true; }
+            sy("%J" DIV "%d=%E%s", p, d, p / d, fmod(p, d) == 0 ? "" : ": not whole");
+            if(fmod(p, d) == 0) { sy("%d is a factor: %J is not prime", d, p); an("Not prime: %d" MTM "%J", d, p / d); return true; }
         }
-        sy("No prime up to its root is a factor, so %s is prime", gg(p));
-        an("%s is prime", gg(p));
+        sy("No prime up to its root is a factor, so %J is prime", p);
+        an("%J is prime", p);
         return true;
     }
     if(!a[2][0]) return fail("Missing Value", "Expression, Number: the interval's two ends", 2);
@@ -714,11 +732,11 @@ static bool proof_std(int k, A)
     double lo = p < q ? p : q, hi = p < q ? q : p;
     bool big = k == 6;
     head("Proof by contradiction");
-    sy("Assume there is a %s number in %s<x<%s: call it x.", big ? "largest" : "smallest", gg(lo), gg(hi));
-    sy("Let y=(x+%s)" DIV "2, halfway from x to %s.", gg(big ? hi : lo), gg(big ? hi : lo));
-    if(big) sy("Then x<y<%s, so y is in the interval and is larger than x.", gg(hi)); else sy("Then %s<y<x, so y is in the interval and is smaller than x.", gg(lo));
+    sy("Assume there is a %s number in %J<x<%J: call it x.", big ? "largest" : "smallest", lo, hi);
+    sy("Let y=(x+%J)" DIV "2, halfway from x to %J.", big ? hi : lo, big ? hi : lo);
+    if(big) sy("Then x<y<%J, so y is in the interval and is larger than x.", hi); else sy("Then %J<y<x, so y is in the interval and is smaller than x.", lo);
     sy("This is a contradiction: x was the %s.", big ? "largest" : "smallest");
-    sy("Hence there is no %s number in %s<x<%s.", big ? "largest" : "smallest", gg(lo), gg(hi));
+    sy("Hence there is no %s number in %J<x<%J.", big ? "largest" : "smallest", lo, hi);
     an("Copy the lines below");
     return true;
 }
@@ -802,14 +820,14 @@ static bool proof_cases(cx e, cx q, int const *L, int nl, int is, int are, A)
         k++;
         if(is >= IS_MORE) {
             snprintf(proof_t, sizeof proof_t, "%s=%s: " R0 "=%s, " R1 "=%s", n, gg(x), g5(v), g5(w)); fw(proof_t, e, q);
-            sy("%s%s%s: %s", g5(v), rel[is], g5(w), t ? "true" : "false");
+            sy("%E%s%E: %s", v, rel[is], w, t ? "true" : "false");
         }
-        else sy("%s=%s: %s is %s%s%s", n, gg(x), gg(v), t ? "" : "not ", is_txt[is], is == IS_MULT ? mb(q) : "");
+        else sy("%s=%J: %J is %s%s%s", n, x, v, t ? "" : "not ", is_txt[is], is == IS_MULT ? mb(q) : "");
         if(!t && isnan(bad)) bad = x;
     }
     if(!k) return fail("Range ERROR", "No such number from there to there", 6);
-    if(isfinite(bad)) { sy("It is false for %s=%s, so the statement is not true", n, gg(bad)); an("Not true: %s=%s", n, gg(bad)); return true; }
-    sy("It is true in every case, so it is true for %s=%s to %s", n, gg(lo), gg(hi));
+    if(isfinite(bad)) { sy("It is false for %s=%J, so the statement is not true", n, bad); an("Not true: %s=%J", n, bad); return true; }
+    sy("It is true in every case, so it is true for %s=%J to %J", n, lo, hi);
     an("Proved");
     return true;
 }
@@ -875,7 +893,7 @@ static bool t_proof(A, uint8_t const *ch)
             double v = ev_at(e, L[0], i, -1, 0);
             if(!isfinite(v) || v != floor(v)) return fail("Math ERROR", "Whole numbers only", EX);
             int r = (int)fmod(fabs(v), 10);
-            sy("%s=%d: %s, last digit %d", lname(L[0]), i, gg(v), r);
+            sy("%s=%d: %J, last digit %d", lname(L[0]), i, v, r);
             if((r == (int)dg) != ends && hit < 0) hit = i;
         }
         if(ends) {
@@ -900,10 +918,10 @@ static bool t_proof(A, uint8_t const *ch)
             sv[L[0]] = x0; if(nl > 1) sv[L[1]] = x1;
             double v = cas_eval(e, sv), qv = q ? cas_eval(q, sv) : 0;
             if(!isfinite(v) || !isfinite(qv) || rel_true(v, is, qv)) continue;
-            if(nl > 1) sy("Try %s=%s, %s=%s", lname(L[0]), gg(x0), lname(L[1]), gg(x1)); else sy("Try %s=%s", lname(L[0]), gg(x0));
+            if(nl > 1) sy("Try %s=%J, %s=%J", lname(L[0]), x0, lname(L[1]), x1); else sy("Try %s=%J", lname(L[0]), x0);
             fw(R0 " = " R1, e, nicen(v));
             sy("%s is not %s%s%s, so the statement is false", mt(nicen(v)), is_txt[is], is >= IS_MULT ? " " : "", is >= IS_MULT ? mt(nicen(qv)) : "");
-            if(nl > 1) an("%s=%s, %s=%s", lname(L[0]), gg(x0), lname(L[1]), gg(x1)); else an("%s=%s", lname(L[0]), gg(x0));
+            if(nl > 1) an("%s=%J, %s=%J", lname(L[0]), x0, lname(L[1]), x1); else an("%s=%J", lname(L[0]), x0);
             return true;
         }
         line("None found among small numbers: it may be true", false);
@@ -1116,11 +1134,11 @@ static bool t_triarea(A)
     if(sn > 1) sn = 1;
     char U = 'A' + u;
     head("Area = ab sin C" DIV "2");
-    sy("%s=%s" MTM "%s" MTM "sin %c" DIV "2", gg(ar), gg(v[p]), gg(v[q]), U);
-    sy("sin %c=2" MTM "%s" DIV "(%s" MTM "%s)=%s", U, gg(ar), gg(v[p]), gg(v[q]), gg(sn));
+    sy("%J=%J" MTM "%J" MTM "sin %c" DIV "2", ar, v[p], v[q], U);
+    sy("sin %c=2" MTM "%J" DIV "(%J" MTM "%J)=%J", U, ar, v[p], v[q], sn);
     double A1 = asin(sn) * 180 / DM_PI;
     int n = sn < 1 - 1e-12 ? 2 : 1;
-    if(n == 2) sy("%c=%s" DEG " (acute) or 180" DEG "-%s" DEG "=%s" DEG " (obtuse)", U, g5(A1), g5(A1), g5(180 - A1)); else sy("%c=90" DEG, U);
+    if(n == 2) sy("%c=%E" DEG " (acute) or 180" DEG "-%E" DEG "=%E" DEG " (obtuse)", U, A1, A1, 180 - A1); else sy("%c=90" DEG, U);
     char l[24], t[40];
     snprintf(l, sizeof l, "%c acute=", U); if(n == 1) l[1] = '=', l[2] = 0;
     ans_num(l, A1, DEG);
@@ -1131,7 +1149,7 @@ static bool t_triarea(A)
     for(int i = 0; i < n; i++) {
         double g = i ? 180 - A1 : A1, c2 = v[p] * v[p] + v[q] * v[q] - 2 * v[p] * v[q] * cos(g * DM_PI / 180);
         if(n == 2) sy(i ? "If %c is obtuse:" : "If %c is acute:", U);
-        sy("%c" SQ "=%s" SQ "+%s" SQ "-2" MTM "%s" MTM "%s" MTM "cos %s" DEG "=%s", 'a' + u, gg(v[p]), gg(v[q]), gg(v[p]), gg(v[q]), g5(g), gg(c2));
+        sy("%c" SQ "=%J" SQ "+%J" SQ "-2" MTM "%J" MTM "%J" MTM "cos %E" DEG "=%J", 'a' + u, v[p], v[q], v[p], v[q], g, c2);
         snprintf(l, sizeof l, n == 1 ? "%c=" : i ? "%c (obtuse)=" : "%c (acute)=", 'a' + u);
         ans_num(l, sqrt(c2), "");
     }
@@ -1413,8 +1431,8 @@ static void vdirect(cx const *v)
     double x = cas_eval(v[0], NULL), y = cas_eval(v[1], NULL);
     if(!(hypot(x, y) > 0)) return;
     double an1 = atan2(y, x) * 180 / DM_PI, b = fmod(450 - an1, 360);
-    if(x != 0 && y != 0) sy("Angle with %si: tan\xe5\xca(%s" DIV "%s)=%s" DEG " %s", x < 0 ? "-" : "", g5(fabs(y)), g5(fabs(x)), g5(atan2(fabs(y), fabs(x)) * 180 / DM_PI), y > 0 ? "above" : "below");
-    sy("Bearing (i east, j north): %s%s" DEG, b < 9.95 ? "00" : b < 99.95 ? "0" : "", g5(b));
+    if(x != 0 && y != 0) sy("Angle with %si: tan\xe5\xca(%E" DIV "%E)=%E" DEG " %s", x < 0 ? "-" : "", fabs(y), fabs(x), atan2(fabs(y), fabs(x)) * 180 / DM_PI, y > 0 ? "above" : "below");
+    sy("Bearing (i east, j north): %s%E" DEG, brg0(g5(b)), b);
 }
 static bool t_vmove(A)
 {
@@ -1490,9 +1508,9 @@ static bool t_vmove(A)
         double g = cas_eval(dt, NULL) / (cas_eval(l1, NULL) * cas_eval(l2, NULL)), th = acos(g > 1 ? 1 : g < -1 ? -1 : g) * 180 / DM_PI;
         if(!isfinite(th)) return fail("Math ERROR", "A velocity of 0 has no direction", V);
         fw("cos " THETA " = " "\x01" R0 " \xa9 " R1 " + " R2 " \xa9 " R3 "\x02" R4 " \xa9 " R5 "\x03", u[0], v[0], u[1], v[1], l1, l2);
-        sy(THETA "=%s" DEG ": the direction turns by this", g5(th));
+        sy(THETA "=%E" DEG ": the direction turns by this", th);
         ans_num("Turns by=", th, DEG);
-        sy("Angle between the two paths, where it turns: 180" DEG "-%s" DEG "=%s" DEG, g5(th), g5(180 - th));
+        sy("Angle between the two paths, where it turns: 180" DEG "-%E" DEG "=%E" DEG, th, 180 - th);
         ans_num("Angle of the paths=", 180 - th, DEG);
         vspeed("The other speed", "Other speed=", v);
         if(!a[R][0]) return !cas_error || fail("Math ERROR", NULL, -1);
@@ -1623,7 +1641,7 @@ static bool t_strings(A, uint8_t const *ch)
         head("The angles, from the lengths");
         for(int i = 0; i < 2; i++) {
             th[i] = asin(d / s[i]) * 180 / DM_PI;
-            sy("String %d: sin " THETA "=%s" DIV "%s, " THETA "=%s" DEG " to the ceiling", i + 1, gg(d), gg(s[i]), g5(th[i]));
+            sy("String %d: sin " THETA "=%J" DIV "%J, " THETA "=%E" DEG " to the ceiling", i + 1, d, s[i], th[i]);
         }
     }
     else for(int i = 0; i < 2; i++) {
@@ -1634,10 +1652,10 @@ static bool t_strings(A, uint8_t const *ch)
     double c1 = cos(th[0] * DM_PI / 180), c2 = cos(th[1] * DM_PI / 180), s1 = sin(th[0] * DM_PI / 180), s2 = sin(th[1] * DM_PI / 180), k = c2 / c1;
     head("Across: the two pulls balance");
     if(m == 1) line("(angles from the vertical taken from 90" DEG ")", false);
-    sy("T" S1 "cos %s" DEG "=T" S2 "cos %s" DEG, g5(th[0]), g5(th[1]));
-    sy("T" S1 "=(cos %s" DEG DIV "cos %s" DEG ")T" S2 "=%sT" S2, g5(th[1]), g5(th[0]), g5(k));
-    if(fabs(k - 1) > 1e-9) sy("T" S1 " is %s%% %s than T" S2, g5(fabs(k - 1) * 100), k > 1 ? "more" : "less"); else line("The tensions are equal", false);
-    an("T" S1 "=%sT" S2, g5(k));
+    sy("T" S1 "cos %E" DEG "=T" S2 "cos %E" DEG, th[0], th[1]);
+    sy("T" S1 "=(cos %E" DEG DIV "cos %E" DEG ")T" S2 "=%ET" S2, th[1], th[0], k);
+    if(fabs(k - 1) > 1e-9) sy("T" S1 " is %E%% %s than T" S2, fabs(k - 1) * 100, k > 1 ? "more" : "less"); else line("The tensions are equal", false);
+    an("T" S1 "=%ET" S2, k);
     /* one of m, W, T1, T2: 2g with g 9.8 */
     int got = -1;
     for(int i = 0; i < 4; i++) if(a[MS + i][0]) {
@@ -1652,20 +1670,22 @@ static bool t_strings(A, uint8_t const *ch)
     if(got < 0) return true;
     next_part();
     double T2 = got == 3 ? v[3] : got == 2 ? v[2] / k : (got == 1 ? v[1] : v[0] * 9.8) / (k * s1 + s2), T1 = k * T2, W = T1 * s1 + T2 * s2;
+    static char const nm[4][8] = { "Mass", "Weight", "T" S1, "T" S2 };
+    for(int i = got + 1; i < 4; i++) if(a[MS + i][0] && !agree(a, MS + i, nm[i], v[i], i == 1 ? W : i == 2 ? T1 : T2)) return false;
     head("Up: the pulls hold the weight");
-    sy("T" S1 "sin %s" DEG "+T" S2 "sin %s" DEG "=mg", g5(th[0]), g5(th[1]));
+    sy("T" S1 "sin %E" DEG "+T" S2 "sin %E" DEG "=mg", th[0], th[1]);
     if(got >= 2) {
-        if(got == 3) sy("T" S1 "=%s" MTM "%s=%s N", g5(k), gg(T2), g5(T1)); else sy("T" S2 "=%s" DIV "%s=%s N", gg(T1), g5(k), g5(T2));
-        sy("mg=%s" MTM "%s+%s" MTM "%s=%s N", g5(T1), g5(s1), g5(T2), g5(s2), g5(W));
-        sy("m=%s" DIV "9.8=%s kg", g5(W), g5(W / 9.8));
+        if(got == 3) sy("T" S1 "=%E" MTM "%J=%E N", k, T2, T1); else sy("T" S2 "=%J" DIV "%E=%E N", T1, k, T2);
+        sy("mg=%E" MTM "%E+%E" MTM "%E=%E N", T1, s1, T2, s2, W);
+        sy("m=%E" DIV "9.8=%E kg", W, W / 9.8);
         ans_num(got == 3 ? "T" S1 "=" : "T" S2 "=", got == 3 ? T1 : T2, "N");
         ans_num("W=", W, "N"); ans_num("m=", W / 9.8, "kg");
     }
     else {
         snprintf(t, sizeof t, "%s", got == 1 ? gg(W) : g5(W));
-        sy("%s" MTM "T" S2 MTM "%s+T" S2 MTM "%s=%s", g5(k), g5(s1), g5(s2), t);
-        sy("T" S2 "=%s" DIV "%s=%s N", t, g5(k * s1 + s2), g5(T2));
-        sy("T" S1 "=%s" MTM "%s=%s N", g5(k), g5(T2), g5(T1));
+        sy("%E" MTM "T" S2 MTM "%E+T" S2 MTM "%E=%s", k, s1, s2, t);
+        sy("T" S2 "=%s" DIV "%E=%E N", t, k * s1 + s2, T2);
+        sy("T" S1 "=%E" MTM "%E=%E N", k, T2, T1);
         ans_num("T" S1 "=", T1, "N"); ans_num("T" S2 "=", T2, "N");
     }
     return true;
@@ -2051,15 +2071,15 @@ static bool t_intgiven(A)
     if(!got) return fail("Math ERROR", "These don't join up to give it", FA);
     double r = c1 * v[V1] + c2 * v[V2];
     head("Join or take away the integrals");
-    if(c1 && c2) sy("From %s to %s: %s%s%s%s=%s", gg(v[FA]), gg(v[FB]), c1 < 0 ? MMN : "", gb(v[V1]), c2 < 0 ? MMN : "+", gb(v[V2]), gg(r));
-    else sy("From %s to %s: %s", gg(v[FA]), gg(v[FB]), gg(r));
+    if(c1 && c2) sy("From %J to %J: %s%B%s%B=%J", v[FA], v[FB], c1 < 0 ? MMN : "", v[V1], c2 < 0 ? MMN : "+", v[V2], r);
+    else sy("From %J to %J: %J", v[FA], v[FB], r);
     if(c1 < 0 && !c2) line("The other way round: a minus", false);
     ans_num("Integral=", r, "");
     if(a[K][0] || a[C0][0]) {
         double s = v[K] * r + v[C0] * (v[FB] - v[FA]);
         next_part();
         head("Of kf(x)+c: k" MTM "integral + c" MTM "(width)");
-        sy("%s" MTM "%s+%s" MTM "(%s-%s)=%s", gg(v[K]), gb(r), gb(v[C0]), gg(v[FB]), gb(v[FA]), gg(s));
+        sy("%J" MTM "%B+%B" MTM "(%J-%B)=%J", v[K], r, v[C0], v[FB], v[FA], s);
         ans_num("Integral=", s, "");
     }
     return true;

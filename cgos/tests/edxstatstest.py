@@ -83,6 +83,7 @@ def form(t, *f):
     # (V110MATHS3's rows, both boards': Two Events' neither (last here) and ratio, a second known x, the mean and variance given)
     if t == 'conditional': f = f[:7] + (f[11], N) + f[7:11]
     elif t in ('binomial distribution', 'normally distributed'): f = f[:9] + (N, N if t[0] == 'b' else 0, N) + f[9:]
+    elif t == 'histogram': f += (N, N)
     own = {'conditional': 9, 'binomial distribution': 13, 'normally distributed': 13}.get(t, 99)      # Edexcel's extra rows: UP from Execute
     if len(f) > own: f, more = f[:own], f[own:]
     else: more = ()
