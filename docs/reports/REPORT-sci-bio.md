@@ -17,26 +17,29 @@ take two forms). Every answer shown agrees with the mark scheme. **How far to tr
 - Two rows are only a first step: P3 June 2019 6.2 then needs a point read from the graph, and P3 June 2022 1.3 a sum done by hand (2 x (141+146)=574).
 - Values read from a figure (image length, beat, times, graph points) were typed as the mark scheme reads them. Reading them is still the student's.
 - For "Which Test?" and "What P Means" the words are general. The mark scheme also wants the question's own subject ("the difference in mean mass ...").
-- Two need the Accuracy row to match the scheme's form: 2022 P2 8.1 (Standard form) and 2022 P3 2.2 (3 s.f.; the data alone give 1.3 %).
-- Some answers have fewer figures than the scheme prints (73 for 73.4, 6.0x10⁸ for 6.02x10⁸, 32000 for 32016): the fuller value is beside them and in the working.
+- Two need the Accuracy row to give the form the question asks for: P2 June 2022 8.1 (Standard form) and P3 June 2019 5.4 (Whole number: "to the nearest
+  hour"; 3.09 would get 1 of the 2 marks).
+- Checking the mark schemes for figures found a lost mark: 73 for 73.4 (P3 June 2019 3.5: "any correct rounding except 73"). Whole numbers typed in
+  Biology now count as at least 3 figures. Two answers are still rounder than the full value (6.0x10⁸, which the scheme accepts, and 32000 for 32016 in the
+  two-step part, where it accepts 3.20x10⁴); the unrounded value is beside each.
 
 | Paper, question | Marks | Form and what is typed | Keys | Got |
 |---|---|---|---|---|
-| Jun19 P1 01.3 | 2 | Magnification: Size of image=4.5, Magnification=500, Uncertainty, ruler=1 | 22 | Actual size 9.0 µm, Uncertainty, size ± 2.0 µm |
+| Jun19 P1 01.3 | 2 | Magnification: Size of image=4.5, Magnification=500, Uncertainty, ruler=1 | 22 | Actual size 9.0 µm, Uncertainty, size ± 2.00 µm |
 | Jun19 P1 04.3 | 1 | Which Test?: The data=numbers, Compared=expected | 18 | Statistical test Chi-squared |
 | Jun19 P1 04.4 | 3 | What P Means: this=0.03 | 31 | Result significant, Null hypothesis reject |
-| Jun19 P1 08.1 | 2 | Dilution, Stock: Conc. of stock=1, Conc. wanted=0.04, Total=20 | 21 | Volume of stock 0.80 cm3, Volume of water 19.2 cm3, Dilution factor 25 |
+| Jun19 P1 08.1 | 2 | Dilution, Stock: Conc. of stock=1, Conc. wanted=0.04, Total=20 | 21 | Volume of stock 0.80 cm3, Volume of water 19.20 cm3, Dilution factor 25 |
 | Jun19 P1 08.2 | 2 | Gradient, y=mx+c: x of point 1=0.04, y of point 1=-1.95, x of point 2=0.12, y of point 2=-5.84, y of another=-3.41 | 54 | x of another point 0.0700 |
-| Jun19 P1 08.3 | 2 | Percentage: Whole=60, Percentage=15 | 25 | Part 9.00 |
+| Jun19 P1 08.3 | 2 | Percentage: Whole=60, Percentage=15 | 25 | Part 9.000 |
 | Jun19 P1 09.2 | 2 | How Many Times: The greater=63*23^-0.27, The other=63*550000^-0.27 | 49 | Times greater (ratio) 15.2 : 1 |
 | Jun19 P2 01.2 | 1 | % of a % of a %: First=2.1, then this % of that=12.7*58.2/100 | 36 | Answer 0.155 % |
 | Jun19 P2 01.3 | 2 | % of a % of a %: Starting=24525, First=12.7, then this % of that=5.7 | 32 | Answer 178 |
 | Jun19 P2 03.5 | 1 | Dilution, Stock: Concentrations=g dm, Conc. of stock=1000 ppm, Conc. wanted=10 ppm, Total=40 | 27 | Volume of stock 0.400 cm3, Volume of water 39.600 cm3 |
 | Jun19 P2 05.2 | 2 | DNA to Amino Acids: DNA, base=9.531 kilobases | 25 | Length of the DNA 3.241 µm |
-| Jun19 P2 06.5 | 2 | Hardy-Weinberg: Dominant=64 | 20 | Aa, carriers: 2pq 48 %, Allele a (recessive), q 0.60 |
+| Jun19 P2 06.5 | 2 | Hardy-Weinberg: Dominant=64 | 20 | Aa, carriers: 2pq 48.0 %, Allele a (recessive), q 0.600 |
 | Jun19 P3 01.3 | 1 | Gradient, y=mx+c: Gradient=0.72, Intercept=4, y of another=16.56 | 41 | x of another point 17.44 |
-| Jun19 P3 03.5 | 1 | Cardiac Output: Heart rate=64, Cardiac=4700 | 24 | Stroke volume 73 cm3 |
-| Jun19 P3 05.4 | 2 | Speed (Impulse): Distance=48, Time=? h, Speed=259 mm min-1 | 28 | Time 3.1 h |
+| Jun19 P3 03.5 | 1 | Cardiac Output: Heart rate=64, Cardiac=4700 | 24 | Stroke volume 73.4 cm3 |
+| Jun19 P3 05.4 | 2 | Speed (Impulse): Distance=48, Time=? h, Speed=259 mm min-1, Accuracy=Whole number | 35 | Time 3 h |
 | Jun19 P3 06.1 | 1 | Log Scale: log10 of it=9, log10 of that=12 | 34 | First, % of second 0.100 % |
 | Jun19 P3 06.2 (first step) | 1 | Log Scale: Number=3.98e11 | 35 | log10 of it 11.6 |
 | Jun19 P3 06.5 (first step) | 1 | Surface Area: Volume: Shape=Sphere, Lengths in=mm, Diameter=35.8, pi=3.14 | 28 | Volume 24000 mm3 |
@@ -48,7 +51,7 @@ take two forms). Every answer shown agrees with the mark scheme. **How far to tr
 | Jun20 P1 06.2 (second line) | 1 | Gradient, y=mx+c: x of point 1=5, y of point 1=15, x of point 2=100, y of point 2=42 | 35 | Gradient m (rate) 0.284 |
 | Jun20 P1 09.1 | 2 | Quadrats, Density: Total=32, Quadrats=3, Density wanted=per mm, Side=250 µm | 40 | Density 171 per mm2 |
 | Jun20 P1 09.2 | 2 | Which Test?: The data=2 measured, The link=a straight | 20 | Statistical test Correlation coefficient (r) |
-| Jun20 P1 09.3 | 2 | Rate: Amount in=(units), or the change=-24.5, Time=90 years, Rate per=10 years | 39 | Rate -2.7 per 10 years |
+| Jun20 P1 09.3 | 2 | Rate: Amount in=(units), or the change=-24.5, Time=90 years, Rate per=10 years | 39 | Rate -2.72 per 10 years |
 | Jun20 P2 01.3 | 2 | Circle: Area: Diameter=3e3 µm, Area of the whole=1.094e3 | 31 | % of the whole 0.65 % |
 | Jun20 P2 03.2 | 2 | Calorimeter: Energy: Volume=100, Temperature rise=15.7, Mass burned=2 | 34 | Energy in 1 g 3.28 kJ g-1 |
 | Jun20 P2 03.5 | 2 | Population Growth: Number at the start=2000, Time for=90, Time=24 | 36 | Number at the end 1.31x108, Number of divisions 16 |
@@ -69,9 +72,9 @@ take two forms). Every answer shown agrees with the mark scheme. **How far to tr
 | Jun22 P2 06.3 | 2 | Blood Group Cross: Parent 1=I(A)I(O), Parent 2=I(A)I(B), Rhesus=yes, Parent 1, Rh=Rr, Parent 2, Rh=rr, The child=a son | 32 | Group A positive, son 1/8=0.125 |
 | Jun22 P2 06.4 | 1 | Three Alleles, ABO: Allele I(A)=0.15, Allele I(O)=0.65 | 29 | Allele I(B), q 0.20, Group O 42 % |
 | Jun22 P2 06.5 | 2 | Which Test?: The data=numbers, Compared=expected, Categories=4 | 21 | Statistical test Chi-squared, Degrees of freedom 3 |
-| Jun22 P2 08.1 | 2 | Dose for Body Mass: Dose=35, Body mass=230.45, Accuracy=Standard form | 34 | Mass of drug 8.1x10-3 g |
+| Jun22 P2 08.1 | 2 | Dose for Body Mass: Dose=35, Body mass=230.45, Accuracy=Standard form | 34 | Mass of drug 8.07x10-3 g |
 | Jun22 P3 01.3 (first step) | 1 | Percentage Change: Original=141, Percentage=3.546 | 31 | New value 146 |
-| Jun22 P3 02.2 | 1 | % Uncertainty: Uncertainty=1, Number=1, Value=79, Accuracy=3 s.f. | 35 | Percentage uncertainty 1.27 % |
+| Jun22 P3 02.2 | 1 | % Uncertainty: Uncertainty=1, Number=1, Value=79 | 32 | Percentage uncertainty 1.27 % |
 | Jun22 P3 02.4 | 2 | Speed (Impulse): Distance=1.75, Time=136 ms | 25 | Speed 12.9 m s-1 |
 | Jun22 P3 03.4 | 1 | How Many Times: The greater=5, The other=39 | 26 | Times greater (ratio) 0.128 : 1 |
 | Jun22 P3 05.1 | 3 | Total=RatexAreaxTime: Rate=8.8, Mass or=12000, Time=95 min | 36 | Total 6.0x108 µmol |
@@ -141,7 +144,8 @@ None: every form is found by its name and by the words tried by hand (water pote
 
 - `sci.h`, `sci.c`: tables up to 15 rows (were 9); `SF_CNT` (a number of things: whole, up to 7 figures); `.sync` (a choice names the form's units, "per hour");
   an Accuracy option **Standard form**; a count that was typed can start a chain of equations (before, exact values alone did nothing); a whole result from counts
-  only has no ".0"; a fraction that is raised to a power has brackets. Chemistry's 512 checks pass unchanged.
+  only has no ".0"; a fraction that is raised to a power has brackets; `whole3` of a subject (a whole number typed has 3 figures at least; Biology only);
+  an Accuracy option **Whole number**. Chemistry's 512 checks pass unchanged.
 - `sci_chem.c`: the parts of Rf and % Uncertainty are no longer `static`, so Biology uses the same ones.
 - `sciplay.py`: the power key, more Greek letters, an option's exact name goes first. `scitest.py`: a subject with `OPTIONS = True` must try every option of
   every choice; a form with choices only needs no refusal.
@@ -149,4 +153,11 @@ None: every form is found by its name and by the words tried by hand (water pote
 
 ## Tests
 
-@@TESTS@@
+- `scitest`: 1310 of 1310 (Chemistry's 512 and Biology's 798): each form with a mark scheme's or a hand-worked value, the same in other units, a zero, a missing
+  and an impossible value, every option of every choice, and the search. Beside that, once and not kept as a test, each answer was typed back in to find each value given:
+  this showed four unknowns that were refused and are now found.
+- Database's menu has a row more: 11 of our own pictures recorded again (`v110polish_ref/database*`, `v1db_ref/own/my_*`); only the scrollbar differs (columns 381 to
+  383). None is Casio's. `tools/langlist.txt` has the new texts; on a calculator in another language Biology is in English until they are translated.
+- Looked at in Light (every form's setup) and OLED (six forms' results and working). Speed was not measured, and nothing ran on a real calculator.
+- `CGOS.g3a`: 2,458,544 bytes on `sci-chem`, @@SIZE@@ with Biology (the limit is 3,145,728).
+- All suites: @@SUITES@@
