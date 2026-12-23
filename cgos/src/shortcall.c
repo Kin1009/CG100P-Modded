@@ -1,4 +1,4 @@
-/* The twins of shortcall.h (not a LATE file; xsi_line0 is in x_solve.c, whose pack it reads) */
+/* The twins of shortcall.h (not a LATE file; xsi_line0, linef and headf are in x_solve.c, whose pack they read) */
 #include <stdarg.h>
 #include "shortcall.h"
 #undef c_int
@@ -22,8 +22,6 @@ cx mul_sub(cx a, cx b, cx c) { return c_sub(c_mul(a, b), c); }
 cx mul_add(cx a, cx b, cx c) { return c_add(c_mul(a, b), c); }
 cx mul_div(cx a, cx b, cx c) { return c_div(c_mul(a, b), c); }
 cx mul_mul(cx a, cx b, cx c) { return c_mul(c_mul(a, b), c); }
-void linef(char const *f, ...) { char t[200]; va_list a; va_start(a, f); vsnprintf(t, sizeof t, f, a); va_end(a); line(t, false); }
-void headf(char const *f, ...) { char t[200]; va_list a; va_start(a, f); vsnprintf(t, sizeof t, f, a); va_end(a); head(t); }
 cx c_0(void) { return (c_int)(0); }
 cx c_1(void) { return (c_int)(1); }
 cx zeros_of(cx e, int s) { return cas_solve(c_rel(R_EQ, e, (c_int)(0)), s); }

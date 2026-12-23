@@ -168,6 +168,8 @@ void xsi_num(double v, int sig, char *out, int size)
 }
 /* (shortcall.h) */
 void xsi_line0(char const *t) { xsi_line(t, false); }
+void linef(char const *f, ...) { char t[200]; va_list a; va_start(a, f); vsnprintf(t, sizeof t, f, a); va_end(a); line(t, false); }
+void headf(char const *f, ...) { char t[200]; va_list a; va_start(a, f); vsnprintf(t, sizeof t, f, a); va_end(a); head(t); }
 void nb(double v, int sig, char *out) { xsi_num(v, sig, out, 24); }         /* (no number is longer: "-" "1.234567891x10^-308") */
 
 //--- Commands ------------------------------------------------------------------------------

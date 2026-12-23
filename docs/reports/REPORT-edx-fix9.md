@@ -29,4 +29,3 @@ Branch `edx-fix9`, from 926859ae, with edx-fix8 (c6e8dc3e, R Form) and edx-fix7 
 - Logs in a and b with numbers (log₂3=a, log₂5=b, find log₂45): written and working, taken out for its 520 bytes.
 - f⁻¹ of a cubic such as 2(x+1)³+1: "No inverse found", a refusal and not a wrong answer.
 - `fbtest.py` (not in the baseline) did not compile before this branch either: `fb_model_t` has no `g98`.
-- `latetest.py`: 2 checks fail on edx-fix7 (51999aed) as well: its `linef` and `headf` in shortcall.c call into the solve pack.
