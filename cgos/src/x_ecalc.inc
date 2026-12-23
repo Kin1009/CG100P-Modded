@@ -706,11 +706,8 @@ static bool e_tangent(A, uint8_t const *ch)
     if(k >= 0 && !given && !isfinite(cas_eval(cas_simplify(cas_subst(D, v, X0)), NULL))) k = k;       /* (letters are kept) */
     cx m = cas_simplify(cas_subst(D, v, X0));
     if(!given) y = cas_simplify(cas_subst(F, v, X0));
-    if(cas_error) return fail("Math ERROR", "The curve has no point at this x", 1);
-    if(k < 0) {
-        if(!isfinite(cas_eval(y, NULL))) return fail("Math ERROR", "The curve has no point at this x", 1);
-        if(!isfinite(cas_eval(m, NULL))) return fail("Math ERROR", "dy/dx is undefined at this x", 1);
-    }
+    if(!given && k < 0 && (cas_error || !isfinite(cas_eval(y, NULL)) || !isfinite(cas_eval(m, NULL)))) return no_gradient(F, D, v, X0);
+    if(cas_error || (k < 0 && !isfinite(cas_eval(m, NULL)))) return fail("Math ERROR", "dy/dx is undefined at this x", 1);
     head("Gradient and point");
     char t[60];
     snprintf(t, sizeof t, "%s = \x06" "0: m = \x06" "1 = \x06" "2", vname(v));
@@ -720,6 +717,15 @@ static bool e_tangent(A, uint8_t const *ch)
     take();
     S->value(lab("Gradient="), m);
     S->value("Point ", c_list((cx[]){ X0, y }, 2));
+    if(!given && a[2][0] && board()->edx) {         /* At y typed as well: a check, no more */
+        cx w = parse_num(a[2], 2, &ok);
+        if(!ok) return false;
+        if(!(fabs(cas_eval(c_sub(y, w), NULL)) < 1e-9 * (1 + fabs(cas_eval(w, NULL))))) {
+            WK("At y = \x06" "0 is not used: the curve has y = \x06" "1", w, y);
+            take();
+            answer_text("(the At y typed is not on the curve)");
+        }
+    }
     part++;
     return e_lines(m, X0, y);
 }
@@ -2304,7 +2310,7 @@ static bool t_wave(A, uint8_t const *ch)
         double s = v[WK_] * v[WY] + v[WP], y = v[WA] + v[WB] * (m == 1 ? cos(s * rad) : sin(s * rad));
         if(mod) y = fabs(y);
         fmt_acc(y, n[5], 40);
-        sy("t=%s: y=%s", N1(4, v[WY]), n[5]);
+        sy("t=%s: y=%s", N1(7, v[WY]), n[5]);
         ans_num("y=", y, "");
     }
     line("Why this model", true);
@@ -2663,18 +2669,18 @@ then:
         for(; den < 60; den++) { w = round(a2 * den) / den; if(fabs(a2 - w) < 1e-7) break; }
         if(isfinite(a1) && den < 60 && fabs(a1 - a2) < 1e-4 && fabs(a1 - w) > 20 * fabs(a2 - w)) lim = c_rat((int64_t)round(w * den), den);
     }
-    if(!P && sol && x0 > 0 && y0 != 0) {        /* it starts later: y is 0 first at some x after 0 */
+    if(!P && sol && is == 19 && x0 > 0 && y0 != 0) {    /* it starts later: 0 first at some time after 0 (a time only) */
         cx r[4];
         bool dec, turn;
         int n = e_roots(sol, S_X, 0, x0, r, 4, &dec, &turn);
         double z = n ? cas_eval(r[n - 1], NULL) : 0;
         if(z > 1e-9 && z < x0 - 1e-9) {
             next_part();
-            head("The time delay");
+            head("When it was 0 (the time delay, if it starts there)");
             WK("y = 0 when \x06" "0 = 0: x = \x06" "1", sol, r[n - 1]);
             if(is == 19) { fmt_acc(z * 60, d1, sizeof d1); snprintf(t, sizeof t, "(t in hours: \xa9 60 = %s minutes)", d1); WK(t, y); }
             take_mapped();
-            snprintf(t, sizeof t, "%s=0 until %s=", dl, il);
+            snprintf(t, sizeof t, "%s=0 at %s=", dl, il);
             S->value(lab(t), r[n - 1]);
         }
     }

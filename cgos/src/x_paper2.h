@@ -456,6 +456,22 @@ static bool t_func(A, uint8_t const *ch)
             next_part();
         }
         if(trig) return true;
+        /* 1/x: each piece of the domain has its own values; x/(x-1) of a square: the same ones twice */
+        bool two = !mono && isfinite(vx);
+        for(int i = 0; nr && i < nd && !two; i++) for(int j = 0; j < i && !two; j++) {
+            itv_t r1[10], r2[10];
+            bool m0;
+            double x0, y0;
+            two = fn_range(h, D + i, 1, r1, &m0, &x0, &y0) == 1 && fn_range(h, D + j, 1, r2, &m0, &x0, &y0) == 1
+                  && fmin(r1[0].hi, r2[0].hi) - fmax(r1[0].lo, r2[0].lo) > 1e-6;
+        }
+        if(nd > 1 && two) {
+            head("Inverse");
+            sy("Two x can give the same value of %s: it is not one-to-one", nm);
+            line("so it has no inverse", false);
+            answer_text(plab("No inverse"));
+            return true;
+        }
         if(!mono && nd == 1) {
             head("Inverse");
             sy("%s turns at x=%s, so two x give the same value: it has no inverse", nm, endt(vx));
