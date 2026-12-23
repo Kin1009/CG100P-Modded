@@ -207,6 +207,7 @@ typedef struct {
     int go;                             /* how far it is from a's shape to b's, of 256 */
     int lift;                           /* the tile's picture this much higher */
     int ring;                           /* a frame this thick, not a filled box */
+    bool moved;                         /* the rows moved as well: what was there before is no use */
 } sel_t;
 
 /* n pixels of src from column x into row_px, cut to [l, r] */
@@ -217,6 +218,7 @@ static inline void over(uint16_t const *src, int x0, int x1, int l, int r)
     if(x1 >= x0) memcpy(row_px + x0, src + x0, (x1 - x0 + 1) * 2);
 }
 
+static uint16_t page_colour(void) { return theme_cur ? theme_pal(theme_cur)->bg : OS_WHITE; }
 static inline int edge_row(box_t const *b, int y) { return y - b->y0 < b->y1 - y ? y - b->y0 : b->y1 - y; }
 /* a lit tile's row y from src (its column 0), without the tile's own rounded corners (c): they show the page, and in the
    middle of the selector they were notches between two of HOME's apps, and a button's were dashes (Sayer, 23 Dec) */
@@ -250,7 +252,10 @@ static void sel_draw(uint16_t const *f, sel_t const *g, box_t const *s, box_t co
             anim_put(row_px + u->x0, u->x1 - u->x0 + 1);
             continue;
         }
-        if(y >= g->b.y0 && y <= g->b.y1) over(o, g->b.x0, g->b.x1, u->x0, u->x1);
+        if(y >= g->b.y0 && y <= g->b.y1) {
+            if(!g->moved) over(o, g->b.x0, g->b.x1, u->x0, u->x1);
+            else for(int x = g->b.x0; x <= g->b.x1; x++) if(x >= u->x0 && x <= u->x1) row_px[x] = page_colour();
+        }
         if(y >= s->y0 && y <= s->y1) {
             int c = sel_in(g, edge_row(s, y));
             int l = s->x0 + c, r = s->x1 - c;
@@ -262,7 +267,7 @@ static void sel_draw(uint16_t const *f, sel_t const *g, box_t const *s, box_t co
                 if(gl.k[i].px && y >= k->y0 && y <= k->y1)
                     over_tile(g->ca, gl.k[i].px + (y - k->y0) * (k->x1 - k->x0 + 1) - k->x0, k, y, l, r);
             }
-            if(y >= g->a.y0 && y <= g->a.y1) over_tile(g->ca, o, &g->a, y, l, r);
+            if(!g->moved && y >= g->a.y0 && y <= g->a.y1) over_tile(g->ca, o, &g->a, y, l, r);
             int yb = y + g->lift;
             if(yb >= g->b.y0 && yb <= g->b.y1) over_tile(g->cb, g->lift ? anim_row(f, yb) : n, &g->b, yb, l, r);
         }
@@ -350,7 +355,6 @@ static void sel_step(uint16_t const *f, sel_t *g, box_t const *s0, box_t *s, int
    this frame (now) or the last one, and not in the other. Which colour that is, the rows say: the one most of them have
    at both ends (Casio's lists light a row in black, a few in blue, a theme in its own). False: there is none, or it
    is no selector's shape */
-static uint16_t page_colour(void) { return theme_cur ? theme_pal(theme_cur)->bg : OS_WHITE; }
 static uint16_t lit_colour(void) { return theme_cur ? theme_pal(theme_cur)->sel : OS_BLACK; }
 static bool ends(uint16_t const *p, uint16_t const *q, int y, uint16_t c)
 {
@@ -483,6 +487,7 @@ static bool sel_find(uint16_t const *f, uint16_t c, uint16_t page, int y0, int y
     uint16_t ca = c;
     g->fill = c;
     g->lift = g->ring = g->go = 0;
+    g->moved = false;
     if(home_tiles(f, g, y0, y1)) return true;
     if(!lit_beside(f, c, y0, y1, &g->a, &g->b)
        && !(lit_rows(f, true, page, y0, y1, &g->b, &g->fill) && lit_rows(f, false, page, y0, y1, &g->a, &ca))) return false;
@@ -490,6 +495,55 @@ static bool sel_find(uint16_t const *f, uint16_t c, uint16_t page, int y0, int y
     if(meets(&in, &g->b)) return false;             /* (cells side by side have a line in common) */
     corners(f, true, &g->b, g->fill, g->cb);
     corners(f, false, &g->a, ca, g->ca);
+    return true;
+}
+/* The lit row or button of one frame by itself, when the two frames' difference doesn't tell: Casio's lit Execute stands a pixel
+   left of the unlit one, and a form's rows can scroll as the selector goes on (Sayer, 23 Dec: "the morph doesnt happen on
+   everything"). It is the only block of rows with a long run of the selector's colour */
+static bool lit_seen(uint16_t const *f, bool now, uint16_t c, int y0, int y1, box_t *b)
+{
+    box_t r = { W, 0, -1, 0 };
+    int found = 0, n = 0;
+    for(int y = y0; y <= y1 + 1; y++) {
+        uint16_t const *p = y > y1 ? NULL : now ? anim_row(f, y) : was + W * y;
+        int l = -1, e = -1;
+        for(int x = PX0; p && x + 39 <= PX1; ) {        /* (a run of 40: looked for from its far end, so most pixels are skipped) */
+            int k = 39;
+            while(k >= 0 && p[x + k] == c) k--;
+            if(k >= 0) { x += k + 1; continue; }
+            if(l < 0) { l = x; while(l > PX0 && p[l - 1] == c) l--; }
+            for(e = x + 39; e < PX1 && p[e + 1] == c; e++) {}
+            x = e + 2;
+        }
+        if(l >= 0) {
+            /* (an unlit button's outline touches the row next to it: far narrower, not its edge) */
+            if(!n || e - l > r.x1 - r.x0 + 2 * ROUND) { r = (box_t){ (int16_t)l, (int16_t)y, (int16_t)e, 0 }; n = 0; }
+            n++;
+            if(l < r.x0) r.x0 = (int16_t)l;
+            if(e > r.x1) r.x1 = (int16_t)e;
+            if(e - l >= r.x1 - r.x0 - 2 * ROUND) r.y1 = (int16_t)y;
+            continue;
+        }
+        if(n && p && p[r.x0 + 6] == c && p[r.x1 - 6] == c) { n++; continue; }   /* (its words leave no long run: its two sides are lit) */
+        if(n >= 12) { if(n > 60 || found++) return false; *b = r; }
+        n = 0;
+    }
+    return found == 1;
+}
+static bool lit_alone(uint16_t const *f, sel_t *g, uint16_t c, int y0, int y1)
+{
+    box_t a, b;
+    if(dims || c == page_colour() || !lit_seen(f, true, c, y0, y1, &b) || !lit_seen(f, false, c, y0, y1, &a) || !memcmp(&a, &b, sizeof a)) return false;
+    memset(g, 0, sizeof *g);
+    box_t in = { (int16_t)(a.x0 + 1), (int16_t)(a.y0 + 1), (int16_t)(a.x1 - 1), (int16_t)(a.y1 - 1) };
+    g->moved = meets(&in, &b);                      /* (a row above a button shares a line with it) */
+    g->a = a;
+    g->b = b;
+    g->fill = c;
+    for(int y = y0; y <= y1 && !g->moved; y++)
+        g->moved = d1[y] >= 0 && !(y >= a.y0 - 2 && y <= a.y1 + 2) && !(y >= b.y0 - 2 && y <= b.y1 + 2);
+    corners(f, true, &g->b, c, g->cb);
+    corners(f, false, &g->a, c, g->ca);
     return true;
 }
 /* a selector that is a frame round its cell (Spreadsheet, the Periodic Table), named by its screen */
@@ -1112,6 +1166,8 @@ static bool frame(uint16_t const *f, int r, box_t from, box_t was_lit)
         else if(lit_box.x1 && !memcmp(&lit_box, &was_lit, sizeof lit_box) && scroll(f, &d)) return false;
         else if(ring_find(f, &s) || sel_find(f, lit_colour(), page_colour(), FR_Y, PY1, &s)) return glide(f, &s);
         else if(scroll(f, &d)) return false;
+        else if(os_cur_app >= 0 && (k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT || k == K_EXE || k == K_OK)
+                && lit_alone(f, &s, lit_colour(), PY0, FR_Y + at_bottom(193) - 1)) return glide(f, &s);
         else if((k == K_UP || k == K_DOWN) && d.y1 - d.y0 > 60 && ((lit_box.x1 && was_lit.x1) || (os_cur_app < 0 && !dims))) {
             /* from one end of a long list to the other: a short fade */
             for(uint32_t t0 = cg_ms(), all = small_ms(), last = 0; ; ) {

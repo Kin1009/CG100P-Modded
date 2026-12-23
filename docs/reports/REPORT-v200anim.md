@@ -215,3 +215,6 @@ row's picture sideways instead of scrolling.
 - Between a row and a round button (Draw Graph) the selector's corners change shape on the way (`ca`, `cb`, `go`); the button's
   outline and corners were dashes inside it, and it became round only at the end.
 - Tests: five more checks, all failing before this; "every theme" in the suite was five themes, now it is all 29.
+- In forms (Binomial Expansion, Distribution, Solver, Recursion, Hypothesis Test, 3D Graph and others) the way to Execute and back had no
+  animation: Casio's lit Execute stands one pixel left of the unlit one, and in some forms the rows scroll as it is reached. The
+  only lit row or button of each frame is now looked for by itself (`lit_seen`, `lit_alone`). Test: 13 forms, Full Screen and not.
