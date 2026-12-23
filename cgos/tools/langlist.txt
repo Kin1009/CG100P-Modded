@@ -70,14 +70,14 @@ Working	wraps	145	cas_int.c:274 cas_int.c:309 cas_int.c:966	Substitution: U=
 Working	wraps	116	cas_int.c:276 cas_int.c:310 cas_int.c:968	Integral in U:
 Working	wraps	103	cas_int.c:277 cas_int.c:311 cas_int.c:969	Integrated:
 Working	wraps	212	cas_int.c:510	Then match coefficients
-Working	wraps	159	cas_int.c:534 cas_tools.c:4658 x_solve.c:2884	Partial fractions:
+Working	wraps	159	cas_int.c:534 cas_tools.c:4658 x_solve.c:2893	Partial fractions:
 Working	wraps	104	cas_int.c:601 cas_int.c:621 cas_int.c:944	By parts: u=
 Working	wraps	296	cas_int.c:622 cas_int.c:945	uv - \xe6\xbbv(du/dx)dx, with v(du/dx)=
 Working	wraps	157	cas_int.c:654	Standard integral
 Working	wraps	198	cas_int.c:672	Integrate term by term
 Working	wraps	179	cas_int.c:688	Take out \x060: \xe6\xbb\x061 dx
 Working	wraps	353	cas_int.c:695	By parts twice (the integral comes back)
-Working	wraps	82	cas_int.c:713 cas_int.c:921 x_solve.c:803	Identity:
+Working	wraps	82	cas_int.c:713 cas_int.c:921 x_solve.c:812	Identity:
 Working	wraps	372	cas_int.c:901	Standard result (from x = a sec u or a sin u)
 Working	wraps	269	cas_int.c:909	Top rewritten with the bottom:
 Working	wraps	326	cas_int.c:1322	Split where the inside of |..| is 0: x=
@@ -117,7 +117,7 @@ Working	wraps	129	cas_series.c:385	To first order:
 Working	wraps	145	cas_series.c:386	To second order:
 Working	wraps	174	cas_series.c:531	Take out the factor:
 Working	wraps	245	cas_series.c:611	\x060 (higher powers left out):
-Working	wraps	62	cas_series.c:665 x_solve.c:999 x_solve.c:1039	Expand
+Working	wraps	62	cas_series.c:665 x_solve.c:1008 x_solve.c:1048	Expand
 Working	wraps	483	cas_series.c:694	n is not a positive whole number, so the terms never end
 Working	wraps	97	cas_series.c:695	Valid while
 Working	wraps	110	cas_series.c:813 cas_series.c:872 cas_series.c:873 +1	Coefficient:
@@ -304,10 +304,10 @@ Working	wraps	220	cas_tools.c:3907	g(x)=f(x): the same curve
 Working	wraps	311	cas_tools.c:3920	g(x)=f(-x): reflection in the y-axis
 Working	wraps	189	cas_tools.c:3955	g(x)=f(x+c)+d with c=
 Working	wraps	435	cas_tools.c:3988	No single translation, stretch or reflection found
-Working	wraps	65	cas_tools.c:4008 x_solve.c:3978	Centre:
+Working	wraps	65	cas_tools.c:4008 x_solve.c:3987	Centre:
 Working	wraps	276	cas_tools.c:4009	r\xe5\xc2 is not positive: not a circle
 Working	wraps	347	cas_tools.c:4029	x\xe5\xc2+y\xe5\xc2+Dx+Ey+F=0 through each point:
-Working	wraps	291	cas_tools.c:4032 x_solve.c:3986	The points are on a line: no circle
+Working	wraps	291	cas_tools.c:4032 x_solve.c:3995	The points are on a line: no circle
 Working	wraps	487	cas_tools.c:4061	The first n-1 trials hold r-1 successes, then a success:
 Working	wraps	219	cas_tools.c:4095	AB.AC=0: right angle at A
 Working	wraps	219	cas_tools.c:4096	BA.BC=0: right angle at B
@@ -511,8 +511,8 @@ Working	wraps	272	gt_sketch.c:533	Tangent gradient = -1 \xb9 \x060 = \x061
 Working	wraps	260	gt_sketch.c:534	The normal is along the radius
 Working	wraps	300	gt_sketch.c:541	At (\x060, \x061): the tangent is upright
 Working	wraps	261	gt_sketch.c:561	Normal gradient = -1 \xb9 \x060 = \x061
-Working	wraps	84	stat.c:1732 stattests.c:547 x_solve.c:1463 +2	Reject H0
-Working	wraps	140	stat.c:1732 stattests.c:547 x_solve.c:1463 +2	Do not reject H0
+Working	wraps	84	stat.c:1732 stattests.c:547 x_solve.c:1472 +2	Reject H0
+Working	wraps	140	stat.c:1732 stattests.c:547 x_solve.c:1472 +2	Do not reject H0
 Working	wraps	258	x_basen.c:514	Range of %d-bit %s: %s to %s
 Working	wraps	382	x_basen.c:549	Sign bit 1: negative. Magnitude = %s, so %s
 Working	wraps	257	x_basen.c:550	Sign bit 0: positive. %s = %s
@@ -622,10 +622,10 @@ Working	wraps	259	x_eqx.c:3374	(there may be an even number)
 Working	wraps	42	x_eqx.c:3380	Skew
 Working	wraps	182	x_eqx.c:3381	The lines do not meet
 Working	wraps	270	x_eqx.c:3449	The two sides agree for every x
-Working	wraps	201	x_eqx.c:3528 x_solve.c:2881	Separate the variables
+Working	wraps	201	x_eqx.c:3528 x_solve.c:2890	Separate the variables
 Working	wraps	287	x_eqx.c:3531	Linear: the integrating factor is
 Working	wraps	290	x_eqx.c:3531	Linear: use an integrating factor
-Working	wraps	182	x_eqx.c:3534 x_solve.c:2889	Integrate both sides
+Working	wraps	182	x_eqx.c:3534 x_solve.c:2898	Integrate both sides
 Working	wraps	233	x_eqx.c:3570	To solve it: TOOLS, Solve It
 Working	wraps	274	x_eqx.c:3571	Second order: use Second Order
 Working	wraps	236	x_eqx.c:3651	dx/dt=0 there: no gradient
@@ -671,107 +671,107 @@ Working	wraps	108	x_formula.c:4276	and nth term
 Working	wraps	130	x_formula.c:4277	fill in nth term
 Working	wraps	134	x_formula.c:4564	a=\x060 with d=\x061
 Working	wraps	122	x_formula.c:4575	Smallest a=\x060
-Working	wraps	215	x_solve.c:412	The line's gradient is \x060
-Working	wraps	70	x_solve.c:473 x_solve.c:496	When x =
-Working	wraps	266	x_solve.c:506	Gradient 0: the tangent is flat
-Working	wraps	288	x_solve.c:516	Gradient 0: the normal is upright
-Working	wraps	77	x_solve.c:523	Gradient
-Working	wraps	126	x_solve.c:563	x is in radians
-Working	wraps	193	x_solve.c:708	One ln (n ln a = ln a^n):
-Working	wraps	74	x_solve.c:1014	Put back
-Working	wraps	78	x_solve.c:1022	Valid for
-Working	wraps	56	x_solve.c:1098	Exact:
-Working	wraps	415	x_solve.c:1118	So the expansion can't be used for this integral
-Working	wraps	273	x_solve.c:1134	Every term left out is positive,
-Working	wraps	274	x_solve.c:1134	Every term left out is negative,
-Working	wraps	239	x_solve.c:1135	so this is an underestimate
-Working	wraps	228	x_solve.c:1135	so this is an overestimate
-Working	wraps	268	x_solve.c:1261	All three sides the same length
-Working	wraps	224	x_solve.c:1261	Two sides the same length
-Working	wraps	288	x_solve.c:1261	All three sides different lengths
-Working	wraps	348	x_solve.c:1278	diameter of the circle through A, B and C
-Working	wraps	238	x_solve.c:1331	Write ___ in the question's
-Working	wraps	174	x_solve.c:1334	the mark needs them
-Working	wraps	96	x_solve.c:1534 x_solve.c:3501	Reject H0.
-Working	wraps	152	x_solve.c:1534 x_solve.c:3501	Do not reject H0.
-Working	wraps	174	x_solve.c:1590	With P(A)=x: \x060 = \x061
-Working	wraps	80	x_solve.c:1632	Not both:
-Working	wraps	73	x_solve.c:1642	Neither:
-Working	wraps	201	x_solve.c:1668	= P(A\xe6\xc4B): independent
-Working	wraps	271	x_solve.c:1669	P(A\xe6\xc4B) = 0: mutually exclusive
-Working	wraps	437	x_solve.c:1807	P(X=a)=0 for one value a, P(Xa)=1: X is continuous,
-Working	wraps	193	x_solve.c:1808	so  and < give the same
-Working	wraps	275	x_solve.c:1862	No steps for these numbers: the
-Working	wraps	271	x_solve.c:1863	values are the Formula Solver's
-Working	wraps	317	x_solve.c:1967	Friction can hold it: it stays at rest
-Working	wraps	178	x_solve.c:1995	Across and up, apart
-Working	wraps	248	x_solve.c:2385 x_solve.c:2476	dy/dx = 0 where the top is 0:
-Working	wraps	223	x_solve.c:2424	x = \x060 in the curve: \x061 = 0
-Working	wraps	223	x_solve.c:2424	y = \x060 in the curve: \x061 = 0
-Working	wraps	280	x_solve.c:2465	Put y = 0: \x060 = \x061, which is false
-Working	wraps	280	x_solve.c:2465	Put x = 0: \x060 = \x061, which is false
-Working	wraps	259	x_solve.c:2467	so it does not meet the x-axis
-Working	wraps	259	x_solve.c:2467	so it does not meet the y-axis
-Working	wraps	130	x_solve.c:2498	Into the curve:
-Working	wraps	285	x_solve.c:2624	\x060: dx/dt = 0 too, not stationary
-Working	wraps	335	x_solve.c:2634	No exact t found: the graph shows them
-Working	wraps	333	x_solve.c:2637	dy/dt is never 0: no stationary points
-Working	wraps	167	x_solve.c:2999	Limits of the model
-Working	wraps	788	x_solve.c:3000	It grows for ever (exponentially). In reality there is a limit: only so many, or so much room
-Working	wraps	552	x_solve.c:3001	It never reaches 0. In reality it does, or the conditions change
-Working	wraps	340	x_solve.c:3002	Its constants are averages: a real case
-Working	wraps	328	x_solve.c:3003	differs, and other causes are left out
-Working	wraps	353	x_solve.c:3069	after a long time (a hot drink: the room's
-Working	wraps	117	x_solve.c:3070	temperature)
-Working	wraps	292	x_solve.c:3115	Start as 100 (%), so y is the %sft
-Working	wraps	353	x_solve.c:3357	n is not a whole number: check the values
-Working	wraps	118	x_solve.c:3437	Yes, because:
-Working	wraps	316	x_solve.c:3439	each one is ___ or not: two outcomes
-Working	wraps	237	x_solve.c:3440	one doesn't affect the next
-Working	wraps	108	x_solve.c:3441	No, because:
-Working	wraps	295	x_solve.c:3444	groups together: not independent
-Working	wraps	298	x_solve.c:3466	(\xe6P: the population's correlation)
-Working	wraps	105	x_solve.c:3504	___ and ___
-Working	wraps	179	x_solve.c:3544	t0, so not the others
-Working	wraps	348	x_solve.c:3650	a goes from + to \x87 there, so v is greatest
-Working	wraps	317	x_solve.c:3650	a goes from \x87 to + there, so v is least
-Working	wraps	254	x_solve.c:3768 x_solve.c:3789	\x060 + c = \x061 when t = \x062: c = \x063
-Working	wraps	100	x_solve.c:3954	Radius = \x060
-Working	wraps	91	x_solve.c:4017	Chord = \x060
-Working	wraps	232	x_solve.c:4067	Tangent = d-r = \x060-\x061 = \x062
-Working	wraps	239	x_solve.c:4068	Length of each tangent = \x060
-Working	wraps	358	x_solve.c:4088	The radius is flat: the tangent is upright
-Working	wraps	358	x_solve.c:4091	The radius is upright: the tangent is flat
-Working	wraps	118	x_solve.c:4094	gradient = \x060
-Working	wraps	459	x_solve.c:4146	B moves to A, and the line AB becomes the tangent at A
-Working	wraps	268	x_solve.c:4149	Gradient = lim (h\xe6\x910) (\x060) = \x061
-Working	wraps	232	x_solve.c:4149	f'(x) = lim (h\xe6\x910) (\x060) = \x061
-Working	wraps	486	x_solve.c:4154	The curve's gradient at A is 0, so A is a stationary point
-Working	wraps	250	x_solve.c:4184	The approximation is too big
-Working	wraps	267	x_solve.c:4184	The approximation is too small
-Working	wraps	152	x_solve.c:4184	They are the same
-Working	wraps	260	x_solve.c:4222	(the formula is true from n=2)
-Working	wraps	325	x_solve.c:4223	A sum less the sum before is one term,
-Working	wraps	327	x_solve.c:4224	not the difference between two terms
-Working	wraps	281	x_solve.c:4234	The same for every n: arithmetic
-Working	wraps	308	x_solve.c:4240	This changes with n: not arithmetic
-Working	wraps	223	x_solve.c:4242	Next term \xb9 this term = \x060
-Working	wraps	274	x_solve.c:4243	The same for every n: geometric
-Working	wraps	164	x_solve.c:4300	Put it in the other:
-Working	wraps	262	x_solve.c:4583	Negative, so this is a maximum
-Working	wraps	258	x_solve.c:4583	Positive, so this is a minimum
-Working	wraps	319	x_solve.c:4599	In the length's unit cubed (cm: cm\xe5\xc3)
-Working	wraps	318	x_solve.c:4599	In the length's unit squared (cm: cm)
-Working	wraps	310	x_solve.c:4641	(np or n(1-p) is under 5: a poor fit)
-Working	wraps	343	x_solve.c:4642	(valid: n is large, np and n(1-p) over 5)
-Working	wraps	158	x_solve.c:4726	sin  = \x060, cos  = \x061
-Working	wraps	151	x_solve.c:4727	S: the wall's push
-Working	wraps	252	x_solve.c:4727	T: the string's or peg's force
-Working	wraps	154	x_solve.c:4735	Up: R=the weights
-Working	wraps	212	x_solve.c:4735	Up: R+T cos =the weights
-Working	wraps	254	x_solve.c:4737	Across: F=S, towards the wall
-Working	wraps	136	x_solve.c:4737	Across: F=T sin 
-Working	wraps	268	x_solve.c:4743	(not limiting:  is at least this)
+Working	wraps	215	x_solve.c:421	The line's gradient is \x060
+Working	wraps	70	x_solve.c:482 x_solve.c:505	When x =
+Working	wraps	266	x_solve.c:515	Gradient 0: the tangent is flat
+Working	wraps	288	x_solve.c:525	Gradient 0: the normal is upright
+Working	wraps	77	x_solve.c:532	Gradient
+Working	wraps	126	x_solve.c:572	x is in radians
+Working	wraps	193	x_solve.c:717	One ln (n ln a = ln a^n):
+Working	wraps	74	x_solve.c:1023	Put back
+Working	wraps	78	x_solve.c:1031	Valid for
+Working	wraps	56	x_solve.c:1107	Exact:
+Working	wraps	415	x_solve.c:1127	So the expansion can't be used for this integral
+Working	wraps	273	x_solve.c:1143	Every term left out is positive,
+Working	wraps	274	x_solve.c:1143	Every term left out is negative,
+Working	wraps	239	x_solve.c:1144	so this is an underestimate
+Working	wraps	228	x_solve.c:1144	so this is an overestimate
+Working	wraps	268	x_solve.c:1270	All three sides the same length
+Working	wraps	224	x_solve.c:1270	Two sides the same length
+Working	wraps	288	x_solve.c:1270	All three sides different lengths
+Working	wraps	348	x_solve.c:1287	diameter of the circle through A, B and C
+Working	wraps	238	x_solve.c:1340	Write ___ in the question's
+Working	wraps	174	x_solve.c:1343	the mark needs them
+Working	wraps	96	x_solve.c:1543 x_solve.c:3510	Reject H0.
+Working	wraps	152	x_solve.c:1543 x_solve.c:3510	Do not reject H0.
+Working	wraps	174	x_solve.c:1599	With P(A)=x: \x060 = \x061
+Working	wraps	80	x_solve.c:1641	Not both:
+Working	wraps	73	x_solve.c:1651	Neither:
+Working	wraps	201	x_solve.c:1677	= P(A\xe6\xc4B): independent
+Working	wraps	271	x_solve.c:1678	P(A\xe6\xc4B) = 0: mutually exclusive
+Working	wraps	437	x_solve.c:1816	P(X=a)=0 for one value a, P(Xa)=1: X is continuous,
+Working	wraps	193	x_solve.c:1817	so  and < give the same
+Working	wraps	275	x_solve.c:1871	No steps for these numbers: the
+Working	wraps	271	x_solve.c:1872	values are the Formula Solver's
+Working	wraps	317	x_solve.c:1976	Friction can hold it: it stays at rest
+Working	wraps	178	x_solve.c:2004	Across and up, apart
+Working	wraps	248	x_solve.c:2394 x_solve.c:2485	dy/dx = 0 where the top is 0:
+Working	wraps	223	x_solve.c:2433	x = \x060 in the curve: \x061 = 0
+Working	wraps	223	x_solve.c:2433	y = \x060 in the curve: \x061 = 0
+Working	wraps	280	x_solve.c:2474	Put y = 0: \x060 = \x061, which is false
+Working	wraps	280	x_solve.c:2474	Put x = 0: \x060 = \x061, which is false
+Working	wraps	259	x_solve.c:2476	so it does not meet the x-axis
+Working	wraps	259	x_solve.c:2476	so it does not meet the y-axis
+Working	wraps	130	x_solve.c:2507	Into the curve:
+Working	wraps	285	x_solve.c:2633	\x060: dx/dt = 0 too, not stationary
+Working	wraps	335	x_solve.c:2643	No exact t found: the graph shows them
+Working	wraps	333	x_solve.c:2646	dy/dt is never 0: no stationary points
+Working	wraps	167	x_solve.c:3008	Limits of the model
+Working	wraps	788	x_solve.c:3009	It grows for ever (exponentially). In reality there is a limit: only so many, or so much room
+Working	wraps	552	x_solve.c:3010	It never reaches 0. In reality it does, or the conditions change
+Working	wraps	340	x_solve.c:3011	Its constants are averages: a real case
+Working	wraps	328	x_solve.c:3012	differs, and other causes are left out
+Working	wraps	353	x_solve.c:3078	after a long time (a hot drink: the room's
+Working	wraps	117	x_solve.c:3079	temperature)
+Working	wraps	292	x_solve.c:3124	Start as 100 (%), so y is the %sft
+Working	wraps	353	x_solve.c:3366	n is not a whole number: check the values
+Working	wraps	118	x_solve.c:3446	Yes, because:
+Working	wraps	316	x_solve.c:3448	each one is ___ or not: two outcomes
+Working	wraps	237	x_solve.c:3449	one doesn't affect the next
+Working	wraps	108	x_solve.c:3450	No, because:
+Working	wraps	295	x_solve.c:3453	groups together: not independent
+Working	wraps	298	x_solve.c:3475	(\xe6P: the population's correlation)
+Working	wraps	105	x_solve.c:3513	___ and ___
+Working	wraps	179	x_solve.c:3553	t0, so not the others
+Working	wraps	348	x_solve.c:3659	a goes from + to \x87 there, so v is greatest
+Working	wraps	317	x_solve.c:3659	a goes from \x87 to + there, so v is least
+Working	wraps	254	x_solve.c:3777 x_solve.c:3798	\x060 + c = \x061 when t = \x062: c = \x063
+Working	wraps	100	x_solve.c:3963	Radius = \x060
+Working	wraps	91	x_solve.c:4026	Chord = \x060
+Working	wraps	232	x_solve.c:4076	Tangent = d-r = \x060-\x061 = \x062
+Working	wraps	239	x_solve.c:4077	Length of each tangent = \x060
+Working	wraps	358	x_solve.c:4097	The radius is flat: the tangent is upright
+Working	wraps	358	x_solve.c:4100	The radius is upright: the tangent is flat
+Working	wraps	118	x_solve.c:4103	gradient = \x060
+Working	wraps	459	x_solve.c:4155	B moves to A, and the line AB becomes the tangent at A
+Working	wraps	268	x_solve.c:4158	Gradient = lim (h\xe6\x910) (\x060) = \x061
+Working	wraps	232	x_solve.c:4158	f'(x) = lim (h\xe6\x910) (\x060) = \x061
+Working	wraps	486	x_solve.c:4163	The curve's gradient at A is 0, so A is a stationary point
+Working	wraps	250	x_solve.c:4193	The approximation is too big
+Working	wraps	267	x_solve.c:4193	The approximation is too small
+Working	wraps	152	x_solve.c:4193	They are the same
+Working	wraps	260	x_solve.c:4231	(the formula is true from n=2)
+Working	wraps	325	x_solve.c:4232	A sum less the sum before is one term,
+Working	wraps	327	x_solve.c:4233	not the difference between two terms
+Working	wraps	281	x_solve.c:4243	The same for every n: arithmetic
+Working	wraps	308	x_solve.c:4249	This changes with n: not arithmetic
+Working	wraps	223	x_solve.c:4251	Next term \xb9 this term = \x060
+Working	wraps	274	x_solve.c:4252	The same for every n: geometric
+Working	wraps	164	x_solve.c:4309	Put it in the other:
+Working	wraps	262	x_solve.c:4592	Negative, so this is a maximum
+Working	wraps	258	x_solve.c:4592	Positive, so this is a minimum
+Working	wraps	319	x_solve.c:4608	In the length's unit cubed (cm: cm\xe5\xc3)
+Working	wraps	318	x_solve.c:4608	In the length's unit squared (cm: cm)
+Working	wraps	310	x_solve.c:4650	(np or n(1-p) is under 5: a poor fit)
+Working	wraps	343	x_solve.c:4651	(valid: n is large, np and n(1-p) over 5)
+Working	wraps	158	x_solve.c:4735	sin  = \x060, cos  = \x061
+Working	wraps	151	x_solve.c:4736	S: the wall's push
+Working	wraps	252	x_solve.c:4736	T: the string's or peg's force
+Working	wraps	154	x_solve.c:4744	Up: R=the weights
+Working	wraps	212	x_solve.c:4744	Up: R+T cos =the weights
+Working	wraps	254	x_solve.c:4746	Across: F=S, towards the wall
+Working	wraps	136	x_solve.c:4746	Across: F=T sin 
+Working	wraps	268	x_solve.c:4752	(not limiting:  is at least this)
 help	wraps	1327	board.c:6	, a unit circle and the exact values. OK on a row with an arrow opens the screen that works it out. Exam Board in Calculate's SETTINGS changes the board.
 help	wraps	681	board.c:9	Formulae: AQA's formulae booklet, what you must learn by heart, the GCSE sheet
 help	wraps	949	board.c:13	Formulae: Edexcel's formulae booklet and its statistical tables, what you must learn by heart, the GCSE sheet
@@ -1145,122 +1145,122 @@ help	wraps	103	x_freebody.c:1396	As printed:
 help	wraps	204	x_freebody.c:1397	Not the printed result: 
 help	wraps	172	x_freebody.c:1422	It topples first if >
 help	wraps	169	x_freebody.c:1514	No exact root found
-help	wraps	241	x_solve.c:323 x_solve.c:2475	Stationary points: dy/dx=0
-help	wraps	120	x_solve.c:328	Nature: dy/dx
-help	wraps	202	x_solve.c:345	Convex, concave: dy/dx
-help	wraps	237	x_solve.c:411	Parallel: the same gradient
-help	wraps	294	x_solve.c:414	Where dy/dx is the gradient given
-help	wraps	223	x_solve.c:464	Where y is the value given
-help	wraps	164	x_solve.c:495	Gradient and point
-help	wraps	218	x_solve.c:505	Tangent: y-y\xe5\xd1=m(x-x\xe5\xd1)
-help	wraps	184	x_solve.c:514	Normal: gradient -1m
-help	wraps	194	x_solve.c:533	Triangle with the axes
-help	wraps	252	x_solve.c:578	Where they meet: curve = line
-help	wraps	265	x_solve.c:578	Where it meets the x-axis: y=0
-help	wraps	135	x_solve.c:603	Area: integrate
-help	wraps	84	x_solve.c:653	Show that
-help	wraps	155	x_solve.c:662	Solve in the range
-help	wraps	290	x_solve.c:1115	The integral's limits: is it valid?
-help	wraps	330	x_solve.c:1125	Integrate the expansion, term by term
-help	wraps	295	x_solve.c:1148	Coefficient given: find the letter
-help	wraps	137	x_solve.c:1148	The coefficient
-help	wraps	125	x_solve.c:1198	Iterate x=g(x)
-help	wraps	216	x_solve.c:1260	The triangle by its sides
-help	wraps	637	x_solve.c:1343	(It may still be wrong: there is a %shance of rejecting H0 when it is true)
-help	wraps	100	x_solve.c:1403 x_solve.c:1486 x_solve.c:3460	Hypotheses
-help	wraps	72	x_solve.c:1419 x_solve.c:1493	The test
-help	wraps	95	x_solve.c:1445 x_solve.c:1533 x_solve.c:3500	Conclusion
-help	wraps	142	x_solve.c:1646	Conditional: P(A
-help	wraps	290	x_solve.c:1666	Independent? P(A)\xa9P(B)=P(A\xe6\xc4B)?
-help	wraps	199	x_solve.c:1703	Two equations for  and 
-help	wraps	118	x_solve.c:1728	Find the mean
-help	wraps	96	x_solve.c:1728	Find the SD
-help	wraps	222	x_solve.c:1764	Probability: standardise
-help	wraps	164	x_solve.c:1792	x with P(X>x) given
-help	wraps	164	x_solve.c:1792	x with P(X<x) given
-help	wraps	83	x_solve.c:1802	The curve
-help	wraps	158	x_solve.c:1860	Find the unknowns
-help	wraps	116	x_solve.c:1962	Does it move?
-help	wraps	217	x_solve.c:1998	Time in the air: s=ut+at2
-help	wraps	139	x_solve.c:2005	Range: across\xa9t
-help	wraps	258	x_solve.c:2012	Greatest height: v=0 going up
-help	wraps	208	x_solve.c:2021	Landing speed: v=u+2as
-help	wraps	272	x_solve.c:2354	dy/dx: differentiate each term
-help	wraps	258	x_solve.c:2384	Stationary at that x: dy/dx=0
-help	wraps	258	x_solve.c:2384	Stationary at that y: dy/dx=0
-help	wraps	214	x_solve.c:2398	The point is on the curve
-help	wraps	89	x_solve.c:2423	y at that x
-help	wraps	89	x_solve.c:2423	x at that y
-help	wraps	252	x_solve.c:2442	Gradient, tangent and normal
-help	wraps	204	x_solve.c:2463	Where it meets the axes
-help	wraps	656	x_solve.c:2480	The curve has the letter %s: type the x or y the question gives for the point
-help	wraps	274	x_solve.c:2550	Cartesian equation: t taken out
-help	wraps	338	x_solve.c:2594	At the point: gradient, tangent, normal
-help	wraps	240	x_solve.c:2610	Stationary points: dy/dt=0
-help	wraps	254	x_solve.c:2663	R form: compare coefficients
-help	wraps	223	x_solve.c:2730	Greatest and least values
-help	wraps	854	x_solve.c:2743	A square is never negative: (expression) goes from 0 (expression 0) to %s (expression %s or \x87%s)
-help	wraps	175	x_solve.c:2900	Use the start values
-help	wraps	88	x_solve.c:2923	Rearrange
-help	wraps	292	x_solve.c:2977	Chain rule: dx/dt=(dy/dt)(dy/dx)
-help	wraps	302	x_solve.c:2977	Chain rule: dy/dt=(dy/dx)\xa9(dx/dt)
-help	wraps	266	x_solve.c:3022	Put the points in y=c+Ae^(-kx)
-help	wraps	117	x_solve.c:3043 x_solve.c:3192	Use the model
-help	wraps	180	x_solve.c:3054 x_solve.c:3208	Solve the model for x
-help	wraps	372	x_solve.c:3087	The start, times the same number each time
-help	wraps	230	x_solve.c:3087	y=ab^x: log y=log a+x log b
-help	wraps	228	x_solve.c:3087	y=ax^n: log y=log a+n log x
-help	wraps	291	x_solve.c:3179	Percentage change for each 1 of x
-help	wraps	342	x_solve.c:3323	Find n or p: mean=np, variance=np(1-p)
-help	wraps	158	x_solve.c:3364	Mean and variance
-help	wraps	265	x_solve.c:3436	Is X a suitable model? Give two
-help	wraps	274	x_solve.c:3468	Compare with the critical value
-help	wraps	186	x_solve.c:3551	Check the value given
-help	wraps	104	x_solve.c:3634	At rest: v=0
-help	wraps	134	x_solve.c:3646	Greatest v: a=0
-help	wraps	106	x_solve.c:3646	Least v: a=0
-help	wraps	164	x_solve.c:3696	Distance travelled
-help	wraps	203	x_solve.c:3735	v=ds/dt: differentiate
-help	wraps	203	x_solve.c:3735	a=dv/dt: differentiate
-help	wraps	170	x_solve.c:3754	v=\xe6\xbba dt: integrate
-help	wraps	170	x_solve.c:3754	s=\xe6\xbbv dt: integrate
-help	wraps	196	x_solve.c:3782	c, from the value given
-help	wraps	195	x_solve.c:3804	When the j part is that
-help	wraps	194	x_solve.c:3804	When the i part is that
-help	wraps	147	x_solve.c:3819	At the time given
-help	wraps	314	x_solve.c:3919	Centre and radius from the equation
-help	wraps	245	x_solve.c:3936	The equation: (x-a)+(y-b)=r
-help	wraps	295	x_solve.c:3940	Radius: the centre to a point on it
-help	wraps	300	x_solve.c:3947	Centre: the middle of the diameter
-help	wraps	243	x_solve.c:3984	The circle through A, B and C
-help	wraps	253	x_solve.c:4011	Where it cuts the x-axis: y=0
-help	wraps	253	x_solve.c:4011	Where it cuts the y-axis: x=0
-help	wraps	253	x_solve.c:4024	Angle at the centre (radians)
-help	wraps	238	x_solve.c:4031	Segment = sector - triangle
-help	wraps	341	x_solve.c:4051	The point: its distance from the centre
-help	wraps	430	x_solve.c:4065	Tangents from the point touch at 90 to the radius
-help	wraps	297	x_solve.c:4086	Tangent there: at 90 to the radius
-help	wraps	196	x_solve.c:4129	Gradient of the line AB
-help	wraps	182	x_solve.c:4172	Errortrue value\xa9100
-help	wraps	322	x_solve.c:4217	nth term: the sum less the sum before
-help	wraps	355	x_solve.c:4230	Not arithmetic: the 1st term does not fit
-help	wraps	209	x_solve.c:4231	Next term less this term
-help	wraps	224	x_solve.c:4271	Put the terms in u\xe5\xdb=pu+q
-help	wraps	258	x_solve.c:4271	Each term from the one before
-help	wraps	242	x_solve.c:4354	Limit L: u\xe5\xdb and u are both L
-help	wraps	122	x_solve.c:4511	One letter out
-help	wraps	248	x_solve.c:4511	The model: area in one letter
-help	wraps	268	x_solve.c:4511	The model: volume in one letter
-help	wraps	320	x_solve.c:4511	The model: surface area in one letter
-help	wraps	296	x_solve.c:4559	Turning point: the derivative is 0
-help	wraps	150	x_solve.c:4596	The largest value
-help	wraps	160	x_solve.c:4596	The smallest value
-help	wraps	190	x_solve.c:4638	Normal approximation
-help	wraps	193	x_solve.c:4647	Continuity correction
-help	wraps	232	x_solve.c:4725	Moments about A (the foot)
-help	wraps	262	x_solve.c:4734	Resolve: vertical R, friction F
-help	wraps	224	x_solve.c:4741	Limiting equilibrium: F=R
-help	wraps	231	x_solve.c:4745	Resultant force at A: (R+F)
+help	wraps	241	x_solve.c:332 x_solve.c:2484	Stationary points: dy/dx=0
+help	wraps	120	x_solve.c:337	Nature: dy/dx
+help	wraps	202	x_solve.c:354	Convex, concave: dy/dx
+help	wraps	237	x_solve.c:420	Parallel: the same gradient
+help	wraps	294	x_solve.c:423	Where dy/dx is the gradient given
+help	wraps	223	x_solve.c:473	Where y is the value given
+help	wraps	164	x_solve.c:504	Gradient and point
+help	wraps	218	x_solve.c:514	Tangent: y-y\xe5\xd1=m(x-x\xe5\xd1)
+help	wraps	184	x_solve.c:523	Normal: gradient -1m
+help	wraps	194	x_solve.c:542	Triangle with the axes
+help	wraps	252	x_solve.c:587	Where they meet: curve = line
+help	wraps	265	x_solve.c:587	Where it meets the x-axis: y=0
+help	wraps	135	x_solve.c:612	Area: integrate
+help	wraps	84	x_solve.c:662	Show that
+help	wraps	155	x_solve.c:671	Solve in the range
+help	wraps	290	x_solve.c:1124	The integral's limits: is it valid?
+help	wraps	330	x_solve.c:1134	Integrate the expansion, term by term
+help	wraps	295	x_solve.c:1157	Coefficient given: find the letter
+help	wraps	137	x_solve.c:1157	The coefficient
+help	wraps	125	x_solve.c:1207	Iterate x=g(x)
+help	wraps	216	x_solve.c:1269	The triangle by its sides
+help	wraps	637	x_solve.c:1352	(It may still be wrong: there is a %shance of rejecting H0 when it is true)
+help	wraps	100	x_solve.c:1412 x_solve.c:1495 x_solve.c:3469	Hypotheses
+help	wraps	72	x_solve.c:1428 x_solve.c:1502	The test
+help	wraps	95	x_solve.c:1454 x_solve.c:1542 x_solve.c:3509	Conclusion
+help	wraps	142	x_solve.c:1655	Conditional: P(A
+help	wraps	290	x_solve.c:1675	Independent? P(A)\xa9P(B)=P(A\xe6\xc4B)?
+help	wraps	199	x_solve.c:1712	Two equations for  and 
+help	wraps	118	x_solve.c:1737	Find the mean
+help	wraps	96	x_solve.c:1737	Find the SD
+help	wraps	222	x_solve.c:1773	Probability: standardise
+help	wraps	164	x_solve.c:1801	x with P(X>x) given
+help	wraps	164	x_solve.c:1801	x with P(X<x) given
+help	wraps	83	x_solve.c:1811	The curve
+help	wraps	158	x_solve.c:1869	Find the unknowns
+help	wraps	116	x_solve.c:1971	Does it move?
+help	wraps	217	x_solve.c:2007	Time in the air: s=ut+at2
+help	wraps	139	x_solve.c:2014	Range: across\xa9t
+help	wraps	258	x_solve.c:2021	Greatest height: v=0 going up
+help	wraps	208	x_solve.c:2030	Landing speed: v=u+2as
+help	wraps	272	x_solve.c:2363	dy/dx: differentiate each term
+help	wraps	258	x_solve.c:2393	Stationary at that x: dy/dx=0
+help	wraps	258	x_solve.c:2393	Stationary at that y: dy/dx=0
+help	wraps	214	x_solve.c:2407	The point is on the curve
+help	wraps	89	x_solve.c:2432	y at that x
+help	wraps	89	x_solve.c:2432	x at that y
+help	wraps	252	x_solve.c:2451	Gradient, tangent and normal
+help	wraps	204	x_solve.c:2472	Where it meets the axes
+help	wraps	656	x_solve.c:2489	The curve has the letter %s: type the x or y the question gives for the point
+help	wraps	274	x_solve.c:2559	Cartesian equation: t taken out
+help	wraps	338	x_solve.c:2603	At the point: gradient, tangent, normal
+help	wraps	240	x_solve.c:2619	Stationary points: dy/dt=0
+help	wraps	254	x_solve.c:2672	R form: compare coefficients
+help	wraps	223	x_solve.c:2739	Greatest and least values
+help	wraps	854	x_solve.c:2752	A square is never negative: (expression) goes from 0 (expression 0) to %s (expression %s or \x87%s)
+help	wraps	175	x_solve.c:2909	Use the start values
+help	wraps	88	x_solve.c:2932	Rearrange
+help	wraps	292	x_solve.c:2986	Chain rule: dx/dt=(dy/dt)(dy/dx)
+help	wraps	302	x_solve.c:2986	Chain rule: dy/dt=(dy/dx)\xa9(dx/dt)
+help	wraps	266	x_solve.c:3031	Put the points in y=c+Ae^(-kx)
+help	wraps	117	x_solve.c:3052 x_solve.c:3201	Use the model
+help	wraps	180	x_solve.c:3063 x_solve.c:3217	Solve the model for x
+help	wraps	372	x_solve.c:3096	The start, times the same number each time
+help	wraps	230	x_solve.c:3096	y=ab^x: log y=log a+x log b
+help	wraps	228	x_solve.c:3096	y=ax^n: log y=log a+n log x
+help	wraps	291	x_solve.c:3188	Percentage change for each 1 of x
+help	wraps	342	x_solve.c:3332	Find n or p: mean=np, variance=np(1-p)
+help	wraps	158	x_solve.c:3373	Mean and variance
+help	wraps	265	x_solve.c:3445	Is X a suitable model? Give two
+help	wraps	274	x_solve.c:3477	Compare with the critical value
+help	wraps	186	x_solve.c:3560	Check the value given
+help	wraps	104	x_solve.c:3643	At rest: v=0
+help	wraps	134	x_solve.c:3655	Greatest v: a=0
+help	wraps	106	x_solve.c:3655	Least v: a=0
+help	wraps	164	x_solve.c:3705	Distance travelled
+help	wraps	203	x_solve.c:3744	v=ds/dt: differentiate
+help	wraps	203	x_solve.c:3744	a=dv/dt: differentiate
+help	wraps	170	x_solve.c:3763	v=\xe6\xbba dt: integrate
+help	wraps	170	x_solve.c:3763	s=\xe6\xbbv dt: integrate
+help	wraps	196	x_solve.c:3791	c, from the value given
+help	wraps	195	x_solve.c:3813	When the j part is that
+help	wraps	194	x_solve.c:3813	When the i part is that
+help	wraps	147	x_solve.c:3828	At the time given
+help	wraps	314	x_solve.c:3928	Centre and radius from the equation
+help	wraps	245	x_solve.c:3945	The equation: (x-a)+(y-b)=r
+help	wraps	295	x_solve.c:3949	Radius: the centre to a point on it
+help	wraps	300	x_solve.c:3956	Centre: the middle of the diameter
+help	wraps	243	x_solve.c:3993	The circle through A, B and C
+help	wraps	253	x_solve.c:4020	Where it cuts the x-axis: y=0
+help	wraps	253	x_solve.c:4020	Where it cuts the y-axis: x=0
+help	wraps	253	x_solve.c:4033	Angle at the centre (radians)
+help	wraps	238	x_solve.c:4040	Segment = sector - triangle
+help	wraps	341	x_solve.c:4060	The point: its distance from the centre
+help	wraps	430	x_solve.c:4074	Tangents from the point touch at 90 to the radius
+help	wraps	297	x_solve.c:4095	Tangent there: at 90 to the radius
+help	wraps	196	x_solve.c:4138	Gradient of the line AB
+help	wraps	182	x_solve.c:4181	Errortrue value\xa9100
+help	wraps	322	x_solve.c:4226	nth term: the sum less the sum before
+help	wraps	355	x_solve.c:4239	Not arithmetic: the 1st term does not fit
+help	wraps	209	x_solve.c:4240	Next term less this term
+help	wraps	224	x_solve.c:4280	Put the terms in u\xe5\xdb=pu+q
+help	wraps	258	x_solve.c:4280	Each term from the one before
+help	wraps	242	x_solve.c:4363	Limit L: u\xe5\xdb and u are both L
+help	wraps	122	x_solve.c:4520	One letter out
+help	wraps	248	x_solve.c:4520	The model: area in one letter
+help	wraps	268	x_solve.c:4520	The model: volume in one letter
+help	wraps	320	x_solve.c:4520	The model: surface area in one letter
+help	wraps	296	x_solve.c:4568	Turning point: the derivative is 0
+help	wraps	150	x_solve.c:4605	The largest value
+help	wraps	160	x_solve.c:4605	The smallest value
+help	wraps	190	x_solve.c:4647	Normal approximation
+help	wraps	193	x_solve.c:4656	Continuity correction
+help	wraps	232	x_solve.c:4734	Moments about A (the foot)
+help	wraps	262	x_solve.c:4743	Resolve: vertical R, friction F
+help	wraps	224	x_solve.c:4750	Limiting equilibrium: F=R
+help	wraps	231	x_solve.c:4754	Resultant force at A: (R+F)
 help	wraps	576	x_statnotes.c:63	~Points of inflection: %1 and %2, at - and + (the steepest points)
 help	wraps	716	x_statnotes.c:87	~Continuity correction: P(Xa) becomes P(Y<a+0.5), and P(Xa) becomes P(Y>a-0.5)
 help	wraps	586	x_statnotes.c:92	X counts how many times something happens in a fixed time or space
@@ -1468,142 +1468,142 @@ reason	wraps	235	sheet_calc.c:547 sheet_calc.c:553 sheet_calc.c:568	The range ho
 reason	wraps	532	stattests.c:393	A value is out of range: check n, x, the s.d., p0, df or C-Level
 reason	wraps	458	stattests.c:395	The lists (or the matrix) are not the sizes this needs
 reason	wraps	459	stattests.c:397	The data give no answer: too few values, or no spread
-reason	wraps	294	x_solve.c:409	A number, or a line such as y=3x+1
-reason	wraps	292	x_solve.c:420	The curve never has this gradient
-reason	wraps	244	x_solve.c:440	Fill in At x=, or the gradient
-reason	wraps	225	x_solve.c:463	The curve never has this y
-reason	wraps	271	x_solve.c:493	The curve has no point at this x
-reason	wraps	244	x_solve.c:494	dy/dx is undefined at this x
-reason	wraps	301	x_solve.c:566 x_solve.c:1181	Fill in both From and To, or neither
-reason	wraps	297	x_solve.c:577	They meet once: fill in From and To
-reason	wraps	306	x_solve.c:577	They never meet: fill in From and To
-reason	wraps	246	x_solve.c:739	Terms: a whole number 1 to 8
-reason	wraps	270	x_solve.c:1090	Not valid at this x: no estimate
-reason	wraps	76	x_solve.c:1109 x_solve.c:1246 x_solve.c:1836 +25	A number
-reason	wraps	78	x_solve.c:1168 x_solve.c:4266	Fill in u=
-reason	wraps	93	x_solve.c:1180	Fill in f(x)
-reason	wraps	238	x_solve.c:1182	Fill in From and To, or Start
-reason	wraps	94	x_solve.c:1189	Fill in g(x)
-reason	wraps	147	x_solve.c:1226	Fill in B's x and y
-reason	wraps	147	x_solve.c:1226	Fill in A's x and y
-reason	wraps	220	x_solve.c:1228	Fill in C's x and y, or none
-reason	wraps	262	x_solve.c:1255	Two of the points are the same
-reason	wraps	265	x_solve.c:1477	The sample's mean, or its total
-reason	wraps	131	x_solve.c:1479 x_solve.c:1682	SD: more than 0
-reason	wraps	180	x_solve.c:1558 x_solve.c:1567 x_solve.c:1693 +2	A probability: 0 to 1
-reason	wraps	150	x_solve.c:1574	P(B)P(A): above 0
-reason	wraps	337	x_solve.c:1588 x_solve.c:1627	These probabilities don't fit together
-reason	wraps	238	x_solve.c:1621	Give P(A), P(B) and one more
-reason	wraps	595	x_solve.c:1692	Mean and SD both empty: fill in\ntwo known x and their\nprobabilities
-reason	wraps	268	x_solve.c:1694 x_solve.c:1724 x_solve.c:1785	A probability: between 0 and 1
-reason	wraps	406	x_solve.c:1699	Two different x, with different\nprobabilities
-reason	wraps	371	x_solve.c:1701	That gives an SD of 0 or less:\ncheck < and >
-reason	wraps	420	x_solve.c:1722	Mean empty: fill in a known x and its probability
-reason	wraps	398	x_solve.c:1722	SD empty: fill in a known x and its probability
-reason	wraps	277	x_solve.c:1742	P=0.5 is the mean: no SD from it
-reason	wraps	242	x_solve.c:1745	That gives an SD of 0 or less
-reason	wraps	189	x_solve.c:1759	From must be below To
-reason	wraps	231	x_solve.c:1856	Not enough given to find it
-reason	wraps	253	x_solve.c:1856	No solution: check the values
-reason	wraps	200	x_solve.c:1856	No exact working found
-reason	wraps	137	x_solve.c:1981 x_solve.c:1982	Too Many Values
-reason	wraps	208	x_solve.c:1981	U and , or Across and Up:
-reason	wraps	73	x_solve.c:1981	not both
-reason	wraps	506	x_solve.c:1982	With Across and Up, leave t,\nR, H and V empty: all are found
-reason	wraps	247	x_solve.c:1990	It never comes down that far
-reason	wraps	304	x_solve.c:1992	No time in the air: check the values
-reason	wraps	225	x_solve.c:2365	Curve: an equation, with =
-reason	wraps	161	x_solve.c:2383	Fill in both x and y
-reason	wraps	224	x_solve.c:2391	Can't find the point there
-reason	wraps	225	x_solve.c:2404 x_solve.c:3579	No value of the letter fits
-reason	wraps	186	x_solve.c:2422	Can't find y: fill it in
-reason	wraps	186	x_solve.c:2422	Can't find x: fill it in
-reason	wraps	245	x_solve.c:2431	The curve has no point there
-reason	wraps	218	x_solve.c:2441	dy/dx is undefined there
-reason	wraps	149	x_solve.c:2591	No point at this t
-reason	wraps	320	x_solve.c:2592	dx/dt=0 here: the tangent is upright
-reason	wraps	175	x_solve.c:2688	Give a sin x + b cos x
-reason	wraps	299	x_solve.c:2692 x_solve.c:2721	Undefined at the greatest or least
-reason	wraps	361	x_solve.c:2703	Max, min of: not made from the expression
-reason	wraps	177	x_solve.c:2812	No value found there
-reason	wraps	185	x_solve.c:2827 x_solve.c:2844 x_solve.c:3809	It is never that value
-reason	wraps	309	x_solve.c:2851	Fill in both start values, or neither
-reason	wraps	435	x_solve.c:2870	Not separable: see Further: Differential Equation
-reason	wraps	257	x_solve.c:2899	Undefined at the start values
-reason	wraps	297	x_solve.c:2955	The start values first: they give c
-reason	wraps	167	x_solve.c:2985	Undefined at this x
-reason	wraps	78	x_solve.c:3011	Fill in c=
-reason	wraps	279	x_solve.c:3013	From: Two points, for this model
-reason	wraps	160	x_solve.c:3014 x_solve.c:3124	Fill in both points
-reason	wraps	275	x_solve.c:3017 x_solve.c:3129	The two points need different x
-reason	wraps	236	x_solve.c:3018	y must stay on one side of c
-reason	wraps	265	x_solve.c:3052	The model never reaches this y
-reason	wraps	278	x_solve.c:3086	A percentage: y=ab^x or Ae^(kx)
-reason	wraps	220	x_solve.c:3092	y=Ae^(kx): its line is ln y
-reason	wraps	190	x_solve.c:3095	Fill in the percentage
-reason	wraps	189	x_solve.c:3095	Fill in the start value
-reason	wraps	154	x_solve.c:3097	Up: 32, down: -32
-reason	wraps	100	x_solve.c:3097 x_solve.c:3109	More than 0
-reason	wraps	259	x_solve.c:3106	A half-life: y=Ae^(kx) or ab^x
-reason	wraps	171	x_solve.c:3107	Fill in the half-life
-reason	wraps	293	x_solve.c:3120	Fill in the gradient and intercept
-reason	wraps	217	x_solve.c:3127	Logs need values above 0
-reason	wraps	151	x_solve.c:3204	y must be above 0
-reason	wraps	219	x_solve.c:3303	A whole number, 1 or more
-reason	wraps	67	x_solve.c:3322	Above 0
-reason	wraps	186	x_solve.c:3338	np(1-p) is at most n4
-reason	wraps	213	x_solve.c:3348	Not enough given, or no p
-reason	wraps	179	x_solve.c:3348	between 0 and 1 fits
-reason	wraps	162	x_solve.c:3414	Fill in both a and b
-reason	wraps	208	x_solve.c:3416	Whole numbers, a up to b
-reason	wraps	256	x_solve.c:3476	Fill in n, or the critical value
-reason	wraps	240	x_solve.c:3478	n: a whole number, 4 or more
-reason	wraps	228	x_solve.c:3526	When t=: to find the letter
-reason	wraps	117	x_solve.c:3533	No time found
-reason	wraps	112	x_solve.c:3542	Never, for t0
-reason	wraps	121	x_solve.c:3727	Its value then
-reason	wraps	167	x_solve.c:3729	j part: for a vector
-reason	wraps	300	x_solve.c:3730	With i and j: the i or the j part of s
-reason	wraps	174	x_solve.c:3756	Fill in its j part too
-reason	wraps	196	x_solve.c:3781	Start v: to find c first
-reason	wraps	196	x_solve.c:3781 x_solve.c:3803	Start s: to find c first
-reason	wraps	267	x_solve.c:3848	Start v, Start s: to find c first
-reason	wraps	199	x_solve.c:3918	Not a circle's equation
-reason	wraps	137	x_solve.c:3934	Radius: above 0
-reason	wraps	283	x_solve.c:3944	Fill in the radius or a point on it
-reason	wraps	526	x_solve.c:3996	Fill in the equation, or the centre and radius, or points on it
-reason	wraps	101	x_solve.c:3998	Not a circle
-reason	wraps	223	x_solve.c:4012	It does not cut the x-axis
-reason	wraps	223	x_solve.c:4012	It does not cut the y-axis
-reason	wraps	223	x_solve.c:4119	Type the curve without y=
-reason	wraps	355	x_solve.c:4120	h is the small step here: no h in the curve
-reason	wraps	375	x_solve.c:4127	Here: powers of x with number coefficients
-reason	wraps	346	x_solve.c:4170	The true value is 0: no percentage error
-reason	wraps	78	x_solve.c:4208	Fill in S=
-reason	wraps	216	x_solve.c:4213	S: in terms of n (ALPHA 8)
-reason	wraps	160	x_solve.c:4267	Fill in three terms
-reason	wraps	143	x_solve.c:4267	Fill in two terms
-reason	wraps	208	x_solve.c:4289	Two of the terms next to
-reason	wraps	191	x_solve.c:4289	each other are needed
-reason	wraps	287	x_solve.c:4296	The terms give the same equation
-reason	wraps	222	x_solve.c:4304 x_solve.c:4322	No p and q fit these terms
-reason	wraps	246	x_solve.c:4459	Fill in Quantity= (in x and y)
-reason	wraps	261	x_solve.c:4460	Fill in Rule: what joins x and y
-reason	wraps	266	x_solve.c:4461	Fill in what the question gives
-reason	wraps	267	x_solve.c:4478	One letter only, such as R or 2a
-reason	wraps	283	x_solve.c:4482	A length, area or volume: above 0
-reason	wraps	235	x_solve.c:4485 x_solve.c:4487	Rule: an equation in x and y
-reason	wraps	307	x_solve.c:4499	Can't make y the subject of the rule
-reason	wraps	273	x_solve.c:4509	No positive lengths fit the rule
-reason	wraps	297	x_solve.c:4539	It has no largest or smallest value
-reason	wraps	441	x_solve.c:4554	More than one turning point: use Stationary Points
-reason	wraps	335	x_solve.c:4558	No turning point with positive lengths
-reason	wraps	351	x_solve.c:4577	Can't tell a maximum from a minimum here
-reason	wraps	161	x_solve.c:4623	p: between 0 and 1
-reason	wraps	258	x_solve.c:4701	Load from A: where the load is
-reason	wraps	162	x_solve.c:4706	: between 0 and 90
-reason	wraps	170	x_solve.c:4707	Length: more than 0
-reason	wraps	153	x_solve.c:4708 x_solve.c:4709	From A: on the rod
+reason	wraps	294	x_solve.c:418	A number, or a line such as y=3x+1
+reason	wraps	292	x_solve.c:429	The curve never has this gradient
+reason	wraps	244	x_solve.c:449	Fill in At x=, or the gradient
+reason	wraps	225	x_solve.c:472	The curve never has this y
+reason	wraps	271	x_solve.c:502	The curve has no point at this x
+reason	wraps	244	x_solve.c:503	dy/dx is undefined at this x
+reason	wraps	301	x_solve.c:575 x_solve.c:1190	Fill in both From and To, or neither
+reason	wraps	297	x_solve.c:586	They meet once: fill in From and To
+reason	wraps	306	x_solve.c:586	They never meet: fill in From and To
+reason	wraps	246	x_solve.c:748	Terms: a whole number 1 to 8
+reason	wraps	270	x_solve.c:1099	Not valid at this x: no estimate
+reason	wraps	76	x_solve.c:1118 x_solve.c:1255 x_solve.c:1845 +25	A number
+reason	wraps	78	x_solve.c:1177 x_solve.c:4275	Fill in u=
+reason	wraps	93	x_solve.c:1189	Fill in f(x)
+reason	wraps	238	x_solve.c:1191	Fill in From and To, or Start
+reason	wraps	94	x_solve.c:1198	Fill in g(x)
+reason	wraps	147	x_solve.c:1235	Fill in B's x and y
+reason	wraps	147	x_solve.c:1235	Fill in A's x and y
+reason	wraps	220	x_solve.c:1237	Fill in C's x and y, or none
+reason	wraps	262	x_solve.c:1264	Two of the points are the same
+reason	wraps	265	x_solve.c:1486	The sample's mean, or its total
+reason	wraps	131	x_solve.c:1488 x_solve.c:1691	SD: more than 0
+reason	wraps	180	x_solve.c:1567 x_solve.c:1576 x_solve.c:1702 +2	A probability: 0 to 1
+reason	wraps	150	x_solve.c:1583	P(B)P(A): above 0
+reason	wraps	337	x_solve.c:1597 x_solve.c:1636	These probabilities don't fit together
+reason	wraps	238	x_solve.c:1630	Give P(A), P(B) and one more
+reason	wraps	595	x_solve.c:1701	Mean and SD both empty: fill in\ntwo known x and their\nprobabilities
+reason	wraps	268	x_solve.c:1703 x_solve.c:1733 x_solve.c:1794	A probability: between 0 and 1
+reason	wraps	406	x_solve.c:1708	Two different x, with different\nprobabilities
+reason	wraps	371	x_solve.c:1710	That gives an SD of 0 or less:\ncheck < and >
+reason	wraps	420	x_solve.c:1731	Mean empty: fill in a known x and its probability
+reason	wraps	398	x_solve.c:1731	SD empty: fill in a known x and its probability
+reason	wraps	277	x_solve.c:1751	P=0.5 is the mean: no SD from it
+reason	wraps	242	x_solve.c:1754	That gives an SD of 0 or less
+reason	wraps	189	x_solve.c:1768	From must be below To
+reason	wraps	231	x_solve.c:1865	Not enough given to find it
+reason	wraps	253	x_solve.c:1865	No solution: check the values
+reason	wraps	200	x_solve.c:1865	No exact working found
+reason	wraps	137	x_solve.c:1990 x_solve.c:1991	Too Many Values
+reason	wraps	208	x_solve.c:1990	U and , or Across and Up:
+reason	wraps	73	x_solve.c:1990	not both
+reason	wraps	506	x_solve.c:1991	With Across and Up, leave t,\nR, H and V empty: all are found
+reason	wraps	247	x_solve.c:1999	It never comes down that far
+reason	wraps	304	x_solve.c:2001	No time in the air: check the values
+reason	wraps	225	x_solve.c:2374	Curve: an equation, with =
+reason	wraps	161	x_solve.c:2392	Fill in both x and y
+reason	wraps	224	x_solve.c:2400	Can't find the point there
+reason	wraps	225	x_solve.c:2413 x_solve.c:3588	No value of the letter fits
+reason	wraps	186	x_solve.c:2431	Can't find y: fill it in
+reason	wraps	186	x_solve.c:2431	Can't find x: fill it in
+reason	wraps	245	x_solve.c:2440	The curve has no point there
+reason	wraps	218	x_solve.c:2450	dy/dx is undefined there
+reason	wraps	149	x_solve.c:2600	No point at this t
+reason	wraps	320	x_solve.c:2601	dx/dt=0 here: the tangent is upright
+reason	wraps	175	x_solve.c:2697	Give a sin x + b cos x
+reason	wraps	299	x_solve.c:2701 x_solve.c:2730	Undefined at the greatest or least
+reason	wraps	361	x_solve.c:2712	Max, min of: not made from the expression
+reason	wraps	177	x_solve.c:2821	No value found there
+reason	wraps	185	x_solve.c:2836 x_solve.c:2853 x_solve.c:3818	It is never that value
+reason	wraps	309	x_solve.c:2860	Fill in both start values, or neither
+reason	wraps	435	x_solve.c:2879	Not separable: see Further: Differential Equation
+reason	wraps	257	x_solve.c:2908	Undefined at the start values
+reason	wraps	297	x_solve.c:2964	The start values first: they give c
+reason	wraps	167	x_solve.c:2994	Undefined at this x
+reason	wraps	78	x_solve.c:3020	Fill in c=
+reason	wraps	279	x_solve.c:3022	From: Two points, for this model
+reason	wraps	160	x_solve.c:3023 x_solve.c:3133	Fill in both points
+reason	wraps	275	x_solve.c:3026 x_solve.c:3138	The two points need different x
+reason	wraps	236	x_solve.c:3027	y must stay on one side of c
+reason	wraps	265	x_solve.c:3061	The model never reaches this y
+reason	wraps	278	x_solve.c:3095	A percentage: y=ab^x or Ae^(kx)
+reason	wraps	220	x_solve.c:3101	y=Ae^(kx): its line is ln y
+reason	wraps	190	x_solve.c:3104	Fill in the percentage
+reason	wraps	189	x_solve.c:3104	Fill in the start value
+reason	wraps	154	x_solve.c:3106	Up: 32, down: -32
+reason	wraps	100	x_solve.c:3106 x_solve.c:3118	More than 0
+reason	wraps	259	x_solve.c:3115	A half-life: y=Ae^(kx) or ab^x
+reason	wraps	171	x_solve.c:3116	Fill in the half-life
+reason	wraps	293	x_solve.c:3129	Fill in the gradient and intercept
+reason	wraps	217	x_solve.c:3136	Logs need values above 0
+reason	wraps	151	x_solve.c:3213	y must be above 0
+reason	wraps	219	x_solve.c:3312	A whole number, 1 or more
+reason	wraps	67	x_solve.c:3331	Above 0
+reason	wraps	186	x_solve.c:3347	np(1-p) is at most n4
+reason	wraps	213	x_solve.c:3357	Not enough given, or no p
+reason	wraps	179	x_solve.c:3357	between 0 and 1 fits
+reason	wraps	162	x_solve.c:3423	Fill in both a and b
+reason	wraps	208	x_solve.c:3425	Whole numbers, a up to b
+reason	wraps	256	x_solve.c:3485	Fill in n, or the critical value
+reason	wraps	240	x_solve.c:3487	n: a whole number, 4 or more
+reason	wraps	228	x_solve.c:3535	When t=: to find the letter
+reason	wraps	117	x_solve.c:3542	No time found
+reason	wraps	112	x_solve.c:3551	Never, for t0
+reason	wraps	121	x_solve.c:3736	Its value then
+reason	wraps	167	x_solve.c:3738	j part: for a vector
+reason	wraps	300	x_solve.c:3739	With i and j: the i or the j part of s
+reason	wraps	174	x_solve.c:3765	Fill in its j part too
+reason	wraps	196	x_solve.c:3790	Start v: to find c first
+reason	wraps	196	x_solve.c:3790 x_solve.c:3812	Start s: to find c first
+reason	wraps	267	x_solve.c:3857	Start v, Start s: to find c first
+reason	wraps	199	x_solve.c:3927	Not a circle's equation
+reason	wraps	137	x_solve.c:3943	Radius: above 0
+reason	wraps	283	x_solve.c:3953	Fill in the radius or a point on it
+reason	wraps	526	x_solve.c:4005	Fill in the equation, or the centre and radius, or points on it
+reason	wraps	101	x_solve.c:4007	Not a circle
+reason	wraps	223	x_solve.c:4021	It does not cut the x-axis
+reason	wraps	223	x_solve.c:4021	It does not cut the y-axis
+reason	wraps	223	x_solve.c:4128	Type the curve without y=
+reason	wraps	355	x_solve.c:4129	h is the small step here: no h in the curve
+reason	wraps	375	x_solve.c:4136	Here: powers of x with number coefficients
+reason	wraps	346	x_solve.c:4179	The true value is 0: no percentage error
+reason	wraps	78	x_solve.c:4217	Fill in S=
+reason	wraps	216	x_solve.c:4222	S: in terms of n (ALPHA 8)
+reason	wraps	160	x_solve.c:4276	Fill in three terms
+reason	wraps	143	x_solve.c:4276	Fill in two terms
+reason	wraps	208	x_solve.c:4298	Two of the terms next to
+reason	wraps	191	x_solve.c:4298	each other are needed
+reason	wraps	287	x_solve.c:4305	The terms give the same equation
+reason	wraps	222	x_solve.c:4313 x_solve.c:4331	No p and q fit these terms
+reason	wraps	246	x_solve.c:4468	Fill in Quantity= (in x and y)
+reason	wraps	261	x_solve.c:4469	Fill in Rule: what joins x and y
+reason	wraps	266	x_solve.c:4470	Fill in what the question gives
+reason	wraps	267	x_solve.c:4487	One letter only, such as R or 2a
+reason	wraps	283	x_solve.c:4491	A length, area or volume: above 0
+reason	wraps	235	x_solve.c:4494 x_solve.c:4496	Rule: an equation in x and y
+reason	wraps	307	x_solve.c:4508	Can't make y the subject of the rule
+reason	wraps	273	x_solve.c:4518	No positive lengths fit the rule
+reason	wraps	297	x_solve.c:4548	It has no largest or smallest value
+reason	wraps	441	x_solve.c:4563	More than one turning point: use Stationary Points
+reason	wraps	335	x_solve.c:4567	No turning point with positive lengths
+reason	wraps	351	x_solve.c:4586	Can't tell a maximum from a minimum here
+reason	wraps	161	x_solve.c:4632	p: between 0 and 1
+reason	wraps	258	x_solve.c:4710	Load from A: where the load is
+reason	wraps	162	x_solve.c:4715	: between 0 and 90
+reason	wraps	170	x_solve.c:4716	Length: more than 0
+reason	wraps	153	x_solve.c:4717 x_solve.c:4718	From A: on the rod
 row	250	127	advanced.c:20	giac commands
 row	250	91	advanced.c:27	Test entry
 row	250	139	advanced.c:50	Advanced adds: 
@@ -1611,8 +1611,8 @@ row	250	320	apps.c:40	Not built yet. HOME or BACK returns.
 row	250	234	apps.c:45	Coming in a future update.
 row	250	193	apps.c:45	HOME or BACK returns.
 row	250	320	binomtest.c:71	%s evidence at the %svel to suggest 
-row	250	93	binomtest.c:71 x_solve.c:3502	Sufficient
-row	250	111	binomtest.c:71 x_solve.c:3502	Insufficient
+row	250	93	binomtest.c:71 x_solve.c:3511	Sufficient
+row	250	111	binomtest.c:71 x_solve.c:3511	Insufficient
 row	250	326	binomtest.c:74	a %scorrelation between ___ and ___
 row	250	81	binomtest.c:74 cas_tools.c:975	negative 
 row	250	80	binomtest.c:74 cas_tools.c:975	positive 
@@ -1805,7 +1805,7 @@ row	250	223	cas_cmd.c:1754	Infinitely Many Solutions
 row	250	184	cas_cmd.c:1774	Can't solve: %s of %s
 row	250	77	cas_cmd.c:1798	Diverges
 row	250	392	cas_cmd.c:1824 cas_cmd.c:1846	The function is undefined between the limits
-row	250	204	cas_cmd.c:1824 x_eqx.c:3100 x_solve.c:602 +2	No exact integral found
+row	250	204	cas_cmd.c:1824 x_eqx.c:3100 x_solve.c:611 +2	No exact integral found
 row	250	329	cas_cmd.c:1858	The expression is too large to work on
 row	250	36	cas_cmd.c:1890	max 
 row	250	95	cas_cmd.c:1890	inflection 
@@ -1836,7 +1836,7 @@ row	250	228	cas_eqw.c:1068	Take the root, both signs:
 row	250	126	cas_eqw.c:1072	Take the root: 
 row	250	141	cas_eqw.c:1072	Undo the power: 
 row	250	119	cas_ineq.c:215	Each lasts %s
-row	250	152	cas_int.c:476 x_solve.c:720	Partial fractions
+row	250	152	cas_int.c:476 x_solve.c:729	Partial fractions
 row	250	107	cas_int.c:695	Parts, twice
 row	250	114	cas_int.c:696 cas_int.c:721 cas_int.c:971	Substitution
 row	250	48	cas_int.c:699 cas_int.c:719 cas_int.c:947	Parts
@@ -1957,7 +1957,7 @@ row	250	349	cas_tools.c:959	: 0 on the bottom, the tangent is upright
 row	250	88	cas_tools.c:976	the origin
 row	250	58	cas_tools.c:976 x_eqx.c:138 x_eqx.c:427 +1	x-axis
 row	250	58	cas_tools.c:976 x_eqx.c:638	y-axis
-row	250	256	cas_tools.c:990 x_solve.c:2439	That point is not on the curve
+row	250	256	cas_tools.c:990 x_solve.c:2448	That point is not on the curve
 row	250	304	cas_tools.c:1003	Can't solve the curve there exactly
 row	250	326	cas_tools.c:1004	The curve never has this y\n(no real x)
 row	250	326	cas_tools.c:1004	The curve never has this x\n(no real y)
@@ -1975,7 +1975,7 @@ row	250	96	cas_tools.c:1095	 (positive)
 row	250	254	cas_tools.c:1108	No value of T gives that point
 row	250	461	cas_tools.c:1111	at: like y=0 (meets the x-axis),\nT=2, or a point (4,0)
 row	250	196	cas_tools.c:1178	Take %s of both sides:
-row	250	31	cas_tools.c:1208 cas_tools.c:1223 x_solve.c:2216 +1	log 
+row	250	31	cas_tools.c:1208 cas_tools.c:1223 x_solve.c:2225 +1	log 
 row	250	294	cas_tools.c:1366	Not a square, or a square and more
 row	250	342	cas_tools.c:1382	Type its condition in Target,\ne.g. x>0
 row	250	207	cas_tools.c:1393	Not true for every value
@@ -3675,8 +3675,8 @@ row	250	185	x_eqx.c:437	Fraction: as printed,
 row	250	47	x_eqx.c:438 x_eqx.c:1386	Then:
 row	250	210	x_eqx.c:438	Then: what part (b) asks
 row	250	112	x_eqx.c:438 x_eqx.c:1281	Nothing more
-row	250	85	x_eqx.c:438 x_eqx.c:3534 x_solve.c:732	Integrate
-row	250	168	x_eqx.c:438 x_solve.c:742	Binomial expansion
+row	250	85	x_eqx.c:438 x_eqx.c:3534 x_solve.c:741	Integrate
+row	250	168	x_eqx.c:438 x_solve.c:751	Binomial expansion
 row	250	201	x_eqx.c:439	From, To: the limits for
 row	250	188	x_eqx.c:439	Integrate (empty: +c)
 row	250	99	x_eqx.c:439 x_eqx.c:440 x_eqx.c:601 +6	(empty: +c)
@@ -3736,7 +3736,7 @@ row	250	129	x_eqx.c:490 x_eqx.c:491 x_eqx.c:492 +27	(empty: found)
 row	250	112	x_eqx.c:494	P(A given B)=
 row	250	115	x_eqx.c:494	A given B: P(A
 row	250	112	x_eqx.c:495	P(B given A)=
-row	250	117	x_eqx.c:496 x_solve.c:1598 x_solve.c:1600 +1	Independent:
+row	250	117	x_eqx.c:496 x_solve.c:1607 x_solve.c:1609 +1	Independent:
 row	250	230	x_eqx.c:496	Independent: Yes when the
 row	250	218	x_eqx.c:496	question says A and B are
 row	250	81	x_eqx.c:496	Not given
@@ -3840,8 +3840,8 @@ row	250	68	x_eqx.c:593	Sector=
 row	250	139	x_eqx.c:593	Sector: its area
 row	250	81	x_eqx.c:594	Segment=
 row	250	152	x_eqx.c:594	Segment: its area
-row	250	60	x_eqx.c:595 x_solve.c:4020	Chord=
-row	250	97	x_eqx.c:596 x_solve.c:2211	Perimeter=
+row	250	60	x_eqx.c:595 x_solve.c:4029	Chord=
+row	250	97	x_eqx.c:596 x_solve.c:2220	Perimeter=
 row	250	205	x_eqx.c:596	Perimeter: the sector's
 row	250	191	x_eqx.c:598 x_eqx.c:598 x_eqx.c:944 +2	Differential Equation
 row	250	230	x_eqx.c:599	Rate: the question's d?/d?
@@ -3871,7 +3871,7 @@ row	250	221	x_eqx.c:612	Two points on the log line
 row	250	47	x_eqx.c:613	Logs:
 row	250	217	x_eqx.c:613	Logs: ln, or log (base 10)
 row	250	110	x_eqx.c:614 x_eqx.c:615 x_eqx.c:616 +1	(Two points)
-row	250	87	x_eqx.c:618 x_solve.c:478 x_solve.c:499 +2	Gradient=
+row	250	87	x_eqx.c:618 x_solve.c:487 x_solve.c:508 +2	Gradient=
 row	250	458	x_eqx.c:618	Gradient, intercept: of the\nstraight line of the logs
 row	250	96	x_eqx.c:619	Intercept=
 row	250	100	x_eqx.c:620	Find y at x=
@@ -3894,7 +3894,7 @@ row	250	202	x_eqx.c:626	Open box, volume known
 row	250	215	x_eqx.c:626	Cylinder in a hemisphere
 row	250	175	x_eqx.c:626	Cylinder in a sphere
 row	250	119	x_eqx.c:626	Other: x and y
-row	250	58	x_eqx.c:627 x_solve.c:2212	Given=
+row	250	58	x_eqx.c:627 x_solve.c:2221	Given=
 row	250	403	x_eqx.c:627	What the question gives: a\nnumber, or a letter
 row	250	77	x_eqx.c:627	(a value)
 row	250	87	x_eqx.c:628	Quantity=
@@ -4646,7 +4646,7 @@ row	250	126	x_eqx.c:1226	Force's angle=
 row	250	396	x_eqx.c:1226	The driving force or pull, to the\nway it moves
 row	250	217	x_eqx.c:1228	Further: Work and Energy
 row	250	139	x_eqx.c:1228	Work and Energy
-row	250	216	x_eqx.c:1229 x_solve.c:1842	Leave empty what to find
+row	250	216	x_eqx.c:1229 x_solve.c:1851	Leave empty what to find
 row	250	113	x_eqx.c:1230 x_eqx.c:1247 x_eqx.c:1274 +2	Start speed=
 row	250	106	x_eqx.c:1230 x_eqx.c:1274	From rest: 0
 row	250	140	x_eqx.c:1231	Comes to rest: 0
@@ -5029,9 +5029,9 @@ row	250	228	x_eqx.c:2576	Amount: one letter, e.g. N
 row	250	197	x_eqx.c:2577	Fill in both, or neither
 row	250	138	x_eqx.c:2590	Fill in the table
 row	250	119	x_eqx.c:2595	Fill in row %d
-row	250	107	x_eqx.c:2610 x_solve.c:1758	To: a number
-row	250	128	x_eqx.c:2610 x_solve.c:1757	From: a number
-row	250	255	x_eqx.c:2623 x_solve.c:729 x_solve.c:972 +1	Fill in both limits, or neither
+row	250	107	x_eqx.c:2610 x_solve.c:1767	To: a number
+row	250	128	x_eqx.c:2610 x_solve.c:1766	From: a number
+row	250	255	x_eqx.c:2623 x_solve.c:738 x_solve.c:981 +1	Fill in both limits, or neither
 row	250	146	x_eqx.c:2635	Fill in Power of x
 row	250	123	x_eqx.c:2656	Fill in Target:
 row	250	171	x_eqx.c:2671	That graph is empty
@@ -5039,17 +5039,17 @@ row	250	444	x_eqx.c:2679	y%d to y%d: Not Found. The other way, y%d to y%d:
 row	250	279	x_eqx.c:2689	Fill in both ends of T, or neither
 row	250	191	x_eqx.c:2715	Fill in f(x) or y values
 row	250	264	x_eqx.c:2723	Strips: a whole number 1 to 50
-row	250	257	x_eqx.c:2723 x_solve.c:1192	Steps: a whole number 1 to 20
-row	250	258	x_eqx.c:2733 x_solve.c:971	Terms: a whole number 1 to 12
+row	250	257	x_eqx.c:2723 x_solve.c:1201	Steps: a whole number 1 to 20
+row	250	258	x_eqx.c:2733 x_solve.c:980	Terms: a whole number 1 to 12
 row	250	295	x_eqx.c:2733	Up to power: a whole number 1 to 8
 row	250	307	x_eqx.c:2733	Up to power: a whole number 1 to 12
 row	250	34	x_eqx.c:2990	The 
 row	250	49	x_eqx.c:2990	Least
 row	250	77	x_eqx.c:2990	Greatest
-row	250	120	x_eqx.c:3081 x_solve.c:565	Fill in Line y=
+row	250	120	x_eqx.c:3081 x_solve.c:574	Fill in Line y=
 row	250	223	x_eqx.c:3092	Type the curve as printed
 row	250	209	x_eqx.c:3092 x_eqx.c:3128	Type the line as printed
-row	250	196	x_eqx.c:3128 x_solve.c:3887 x_solve.c:3901	Type the point as (x,y)
+row	250	196	x_eqx.c:3128 x_solve.c:3896 x_solve.c:3910	Type the point as (x,y)
 row	250	45	x_eqx.c:3195	/%sd
 row	250	79	x_eqx.c:3231	 (%s rad)
 row	250	79	x_eqx.c:3231	 rad (%s)
@@ -5066,17 +5066,17 @@ row	250	79	x_eqx.c:3528	Separate
 row	250	164	x_eqx.c:3530	Integrating factor
 row	250	103	x_eqx.c:3578	Mean value=
 row	250	93	x_eqx.c:3578	RMS value=
-row	250	83	x_eqx.c:3578 x_solve.c:732	Integral=
+row	250	83	x_eqx.c:3578 x_solve.c:741	Integral=
 row	250	196	x_eqx.c:3592	%sthe answer given%s
-row	250	82	x_eqx.c:3632 x_solve.c:872 x_solve.c:1024	Valid for 
-row	250	88	x_eqx.c:3633 x_eqx.c:3905 x_solve.c:1100	Estimate=
+row	250	82	x_eqx.c:3632 x_solve.c:881 x_solve.c:1033	Valid for 
+row	250	88	x_eqx.c:3633 x_eqx.c:3905 x_solve.c:1109	Estimate=
 row	250	42	x_eqx.c:3638	Sum=
 row	250	510	x_eqx.c:3691	Positive root taken: the range of T decides (For T from, to)
 row	250	77	x_eqx.c:3692	Negative
 row	250	361	x_eqx.c:3694	Both roots: %s changes sign for %s\x10T\x10%s
 row	250	105	x_eqx.c:3716	Best fit: %s
-row	250	32	x_eqx.c:3727 x_solve.c:2665 x_solve.c:4601	Max
-row	250	30	x_eqx.c:3727 x_solve.c:4601	Min
+row	250	32	x_eqx.c:3727 x_solve.c:2674 x_solve.c:4610	Max
+row	250	30	x_eqx.c:3727 x_solve.c:4610	Min
 row	250	209	x_eqx.c:3753	P(at least one)>%s when
 row	250	233	x_eqx.c:3759	%d%s success on trial %d:
 row	250	221	x_eqx.c:3772	Every root in %s\x10%s\x10%s:
@@ -5285,7 +5285,7 @@ row	250	131	x_formula.c:4167	%s is less than
 row	250	122	x_formula.c:4169	Sum S: n is not
 row	250	172	x_formula.c:4169	the number of terms
 row	250	102	x_formula.c:4174	has %s in it
-row	250	128	x_formula.c:4174 x_solve.c:4250	Not arithmetic
+row	250	128	x_formula.c:4174 x_solve.c:4259	Not arithmetic
 row	250	144	x_formula.c:4177	Too many letters
 row	250	200	x_formula.c:4177	Two unknown constants
 row	250	100	x_formula.c:4200 x_formula.c:4462	Check Sum S
@@ -5422,238 +5422,239 @@ row	250	87	x_freebody.c:2353	Couple %s
 row	250	95	x_freebody.c:2397	Two Bodies
 row	250	105	x_freebody.c:2397	New Problem
 row	250	252	x_solve.c:290	%s is a letter: type its value
-row	250	121	x_solve.c:314 x_solve.c:443	Differentiate
-row	250	181	x_solve.c:324	no stationary points
-row	250	95	x_solve.c:347	Inflection 
-row	250	81	x_solve.c:431	Point %d 
-row	250	152	x_solve.c:641	 none in the range
-row	250	191	x_solve.c:738	Terms: a whole number
-row	250	236	x_solve.c:970	Terms: a number, or up to: x
-row	250	46	x_solve.c:1006 x_solve.c:1040	Valid
-row	250	67	x_solve.c:1041	with a =
-row	250	287	x_solve.c:1094	Estimate: x in the first %d terms
-row	250	155	x_solve.c:1094	Estimate: put x in
-row	250	231	x_solve.c:1116	The expansion is valid for 
-row	250	75	x_solve.c:1116	<%s only
-row	250	192	x_solve.c:1117	x=%s is outside that: 
-row	250	90	x_solve.c:1119	Not valid: 
-row	250	93	x_solve.c:1131	Integral\xe6\xb1
-row	250	152	x_solve.c:1136	An underestimate
-row	250	141	x_solve.c:1136	An overestimate
-row	250	228	x_solve.c:1173	Integrate by substitution
-row	250	163	x_solve.c:1173	Integrate by parts
-row	250	213	x_solve.c:1185	Show a root lies between
-row	250	190	x_solve.c:1191	Steps: a whole number
-row	250	108	x_solve.c:1210	It fails here
-row	250	182	x_solve.c:1210	It fails here: f'(x)=0
-row	250	150	x_solve.c:1233	AB and its length 
-row	250	150	x_solve.c:1237	AC and its length 
-row	250	150	x_solve.c:1240	BC and its length 
-row	250	182	x_solve.c:1262	So triangle ABC is %s
-row	250	126	x_solve.c:1264	(%s) ABC is %s
-row	250	252	x_solve.c:1274	So angle %s=90 (Pythagoras)
-row	250	110	x_solve.c:1275	Angle %s=90
-row	250	337	x_solve.c:1277	The angle in a semicircle is 90: %s is a
-row	250	259	x_solve.c:1279	%s is a diameter of circle ABC
-row	250	212	x_solve.c:1293	Angle BAC: cos\xe6G=AB.AC(
-row	250	91	x_solve.c:1293	Angle BAC=
-row	250	173	x_solve.c:1302	Area of triangle ABC
-row	250	241	x_solve.c:1320 x_solve.c:1322	Level: a percentage, e.g. 5
-row	250	152	x_solve.c:1332	words (e.g. %s):
-row	250	129	x_solve.c:1421	ritical region:
-row	250	196	x_solve.c:1456	 (half the level: H1 is )
-row	250	137	x_solve.c:1460	faulty chargers
-row	250	129	x_solve.c:1474 x_solve.c:1680 x_solve.c:3321	Mean: a number
-row	250	107	x_solve.c:1474 x_solve.c:1681	SD: a number
-row	250	150	x_solve.c:1475 x_solve.c:1480 x_solve.c:3314 +5	n: a whole number
-row	250	193	x_solve.c:1478	Sample mean: a number
-row	250	133	x_solve.c:1478	Total: a number
-row	250	180	x_solve.c:1498	Sample mean =%s=%s
-row	250	184	x_solve.c:1499	Under H0: ~N(%s, %s)
-row	250	379	x_solve.c:1506	Two-tailed: compare with half the level, %s
-row	250	231	x_solve.c:1507	Compare with the level, %s
-row	250	160	x_solve.c:1518	p-value=2\xa9%s=%s
-row	250	103	x_solve.c:1519	p-value=%s
-row	250	218	x_solve.c:1525	Critical value%s: %s\xa9%s
-row	250	122	x_solve.c:1539	working hours
-row	250	141	x_solve.c:1671	(d) Independent
-row	250	174	x_solve.c:1671	(d) Not independent
-row	250	97	x_solve.c:1693 x_solve.c:1723	x: a number
-row	250	159	x_solve.c:1711	Subtract: %s=-%s
-row	250	149	x_solve.c:1712	Subtract: %s=%s
-row	250	283	x_solve.c:1731 x_solve.c:1794	Inverse normal: P(Z<z)=%s, z=%s
-row	250	215	x_solve.c:1804	Highest at the mean: =%s
-row	250	414	x_solve.c:1805	Changes its bend (inflection) at -=%s and +=%s
-row	250	279	x_solve.c:1811	About 95%ds within 2: %s to %s
-row	250	387	x_solve.c:1813	Quartiles (z=-0.6745, 0.6745): %s and %s
-row	250	278	x_solve.c:1814	Interquartile range=%s-%s=%s
-row	250	95	x_solve.c:1816	Middle: %s
-row	250	162	x_solve.c:1816	Inflection: %s, %s
-row	250	111	x_solve.c:1865 x_solve.c:1893	Solution %d:
-row	250	43	x_solve.c:1882	Find 
-row	250	424	x_solve.c:1949	About to move up the slope: friction acts down it
-row	250	424	x_solve.c:1949	About to move down the slope: friction acts up it
-row	250	378	x_solve.c:1950	It moves up the slope: friction acts down it
-row	250	378	x_solve.c:1950	It moves down the slope: friction acts up it
-row	250	170	x_solve.c:1963	R = mg cos %s = %s N
-row	250	64	x_solve.c:1963	 - P sin 
-row	250	252	x_solve.c:1964	Friction can be up to R = %s N
-row	250	182	x_solve.c:1965	At rest: F = %s = %s N
-row	250	58	x_solve.c:1965	mg sin 
-row	250	124	x_solve.c:1965	P cos  - mg sin 
-row	250	86	x_solve.c:1965	P - mg sin 
-row	250	124	x_solve.c:1966	mg sin  - P cos 
-row	250	86	x_solve.c:1966	mg sin  - P
-row	250	134	x_solve.c:1968	(a) At rest: a=0
-row	250	121	x_solve.c:1987 x_solve.c:1988	g: more than 0
-row	250	319	x_solve.c:1996	Across: %s m/s all the way (no force)
-row	250	290	x_solve.c:1997	Up: u=%s, a=\x87%s, s=%s at landing
-row	250	253	x_solve.c:2002	t=%s s (the root more than 0)
-row	250	200	x_solve.c:2015	s=%s m above the start
-row	250	244	x_solve.c:2017	H=%s m above where it lands
-row	250	208	x_solve.c:2028	Speed=(%s+%s)=%s m/s
-row	250	110	x_solve.c:2187	%s when %s=
-row	250	81	x_solve.c:2193 x_solve.c:2203	When %s=
-row	250	115	x_solve.c:2206	For large %s:
-row	250	109	x_solve.c:2207	Value at %s=
-row	250	121	x_solve.c:2211 x_solve.c:2212	Surface area=
-row	250	69	x_solve.c:2211 x_solve.c:2212 x_solve.c:2212 +1	Volume=
-row	250	124	x_solve.c:2212	Area of metal=
-row	250	116	x_solve.c:2212	Area of card=
-row	250	71	x_solve.c:2219	Start y=
-row	250	85	x_solve.c:2219	%shange=
-row	250	90	x_solve.c:2219	Half-life=
-row	250	100	x_solve.c:2219	Doubles in=
-row	250	131	x_solve.c:2221	Beam's weight=
-row	250	130	x_solve.c:2221	Load 1 weight=
-row	250	130	x_solve.c:2221	Load 2 weight=
-row	250	85	x_solve.c:2228	1st term=
-row	250	87	x_solve.c:2228	2nd term=
-row	250	86	x_solve.c:2228	3rd term=
-row	250	90	x_solve.c:2235 x_solve.c:2236 x_solve.c:2237 +2	(not used)
-row	250	130	x_solve.c:2236	(empty: 100%)
-row	250	132	x_solve.c:2236	(up 5, down -5)
-row	250	69	x_solve.c:2236	(a time)
-row	250	155	x_solve.c:2468	Misses the x-axis
-row	250	155	x_solve.c:2468	Misses the y-axis
-row	250	324	x_solve.c:2474 x_solve.c:2521	Can't find the stationary points here
-row	250	181	x_solve.c:2523 x_solve.c:2639	No stationary points
-row	250	169	x_solve.c:2634	dy/dt=0: no exact t
-row	250	206	x_solve.c:2731	%s is greatest (1) when
-row	250	239	x_solve.c:2733	x=%s; least (-1) when x=%s
-row	250	265	x_solve.c:2734	Expression: from %s\x87%s to %s
-row	250	303	x_solve.c:2746	So the greatest is %s, the least %s
-row	250	139	x_solve.c:2747 x_solve.c:2757	Max=%s at x=%s
-row	250	137	x_solve.c:2748 x_solve.c:2759	Min=%s at x=%s
-row	250	232	x_solve.c:2754	Put %s for the expression:
-row	250	130	x_solve.c:2755	Max %s, min %s
-row	250	80	x_solve.c:2814 x_solve.c:2829	Put in %s
-row	250	153	x_solve.c:2910	%s in terms of %s
-row	250	184	x_solve.c:3033	Divide: e^(-%sk)=%s
-row	250	310	x_solve.c:3061	Between y=%s and y=%s: %s-%s=%s
-row	250	149	x_solve.c:3062	From y=%s to %s:
-row	250	74	x_solve.c:3063	%s later
-row	250	126	x_solve.c:3067	What %s means
-row	250	349	x_solve.c:3068	y gets closer and closer to %s: its value
-row	250	263	x_solve.c:3089 x_solve.c:3090	%s y against x: a straight line
-row	250	292	x_solve.c:3091	%s y against %s x: a straight line
-row	250	291	x_solve.c:3099	%s% %s: multiply by 1%s100=%s
-row	250	193	x_solve.c:3116	After %s: %s=e^(%sk)
-row	250	168	x_solve.c:3116	After %s: %s=b^%s
-row	250	143	x_solve.c:3117	log b=log %s=%s
-row	250	226	x_solve.c:3138	Intercept=%s-%s\xa9%s=%s
-row	250	402	x_solve.c:3143	Gradient=(%s y\xe5\xd2-%s y\xe5\xd1)(%sx\xe5\xd2-%sx\xe5\xd1)=%s
-row	250	342	x_solve.c:3146	Intercept=%s y\xe5\xd1-gradient\xa9%sx\xe5\xd1=%s
-row	250	132	x_solve.c:3160	k=gradient=%s
-row	250	132	x_solve.c:3170	n=gradient=%s
-row	250	480	x_solve.c:3181	Each time x goes up by 1, y is multiplied by %s: %s% %s
-row	250	77	x_solve.c:3182	Increase
-row	250	79	x_solve.c:3182	Decrease
-row	250	188	x_solve.c:3183	Also: y=%s\xa910^(%sx)
-row	250	201	x_solve.c:3184	At the start, x=0: y=%s
-row	250	216	x_solve.c:3218	(x in hours: %d h %d min)
-row	250	186	x_solve.c:3219	In hours: %d h %d min
-row	250	129	x_solve.c:3302 x_solve.c:3382 x_solve.c:3383 +2	A whole number
-row	250	243	x_solve.c:3305	All of %s days: (%s)^%s=%s
-row	250	88	x_solve.c:3306	On all %s=
-row	250	164	x_solve.c:3321	Variance: a number
-row	250	143	x_solve.c:3327	p=meann=%s=%s
-row	250	232	x_solve.c:3330	1-p=variancemean=%s=%s
-row	250	143	x_solve.c:3352	n=meanp=%s=%s
-row	250	178	x_solve.c:3369	Mean=np=%s\xa9%s=%s
-row	250	77	x_solve.c:3371	Mean=%s
-row	250	112	x_solve.c:3372	Variance=%s
-row	250	142	x_solve.c:3375	SD=variance=%s
-row	250	392	x_solve.c:3438	n=%s and p=%s match the question's numbers
-row	250	296	x_solve.c:3442	n: not always %s of them (not full)
-row	250	295	x_solve.c:3443	p: not always %s, e.g. busy times
-row	250	515	x_solve.c:3445	a sample's mean isn't near %s, or its variance isn't near %s
-row	250	226	x_solve.c:3473	Critical value (given): %s
-row	250	288	x_solve.c:3486	Critical value, n=%s, %s%%s: %s
-row	250	100	x_solve.c:3486	 two-tailed
-row	250	99	x_solve.c:3486	 one-tailed
-row	250	308	x_solve.c:3488	Critical value (n=%s, %s%, %s): %s
-row	250	77	x_solve.c:3488	2-tailed
-row	250	77	x_solve.c:3488	1-tailed
-row	250	204	x_solve.c:3502	%s evidence to suggest
-row	250	207	x_solve.c:3503	%s correlation between
-row	250	91	x_solve.c:3503	a negative
-row	250	90	x_solve.c:3503	a positive
-row	250	138	x_solve.c:3505	height and mass
-row	250	106	x_solve.c:3527	When %s=%s
-row	250	154	x_solve.c:3560	%s=%s when t=%s
-row	250	91	x_solve.c:3638	At rest: t=
-row	250	121	x_solve.c:3653	Greatest v: t=
-row	250	93	x_solve.c:3653	Least v: t=
-row	250	168	x_solve.c:3683	s %s 0 for %s<t<%s
-row	250	134	x_solve.c:3684	s %s 0 for t>%s
-row	250	218	x_solve.c:3702	From t=%s to %s: %s m%s
-row	250	274	x_solve.c:3702	 (backwards: count it as a plus)
-row	250	144	x_solve.c:3969	%s is a diameter
-row	250	303	x_solve.c:3973	So angle %s = 90, and the angle in a
-row	250	299	x_solve.c:3975	semicircle is 90: %s is a diameter
-row	250	62	x_solve.c:4002	Centre 
-row	250	82	x_solve.c:4029 x_solve.c:4081	Angle=%s
-row	250	106	x_solve.c:4040	Segment=%s
-row	250	256	x_solve.c:4057	The point is inside the circle
-row	250	267	x_solve.c:4057	The point is outside the circle
-row	250	219	x_solve.c:4057	The point is on the circle
-row	250	115	x_solve.c:4061	Inside circle
-row	250	127	x_solve.c:4061	Outside circle
-row	250	112	x_solve.c:4061	On the circle
-row	250	79	x_solve.c:4069	Tangent=
-row	250	365	x_solve.c:4073	sin(half the angle) = \x01r\x02d\x03 = \x060, half = %s
-row	250	281	x_solve.c:4075	Angle between the tangents = %s
-row	250	113	x_solve.c:4078	(%s radians)
-row	250	134	x_solve.c:4143	Gradient of AB=
-row	250	200	x_solve.c:4152	Gradient of curve at A=
-row	250	131	x_solve.c:4155	A is stationary
-row	250	152	x_solve.c:4176	Error=%s-%s=%s
-row	250	95	x_solve.c:4236	Arithmetic
-row	250	327	x_solve.c:4359	p=%s: no limit (not between -1 and 1)
-row	250	267	x_solve.c:4365	L=%s: the terms decrease to it
-row	250	264	x_solve.c:4365	L=%s: the terms increase to it
-row	250	71	x_solve.c:4368	Limit L=
-row	250	307	x_solve.c:4382	Its centre at O: width 2x, height 2y
-row	250	400	x_solve.c:4383	Width 2x, height y (its top corners on the arc)
-row	250	145	x_solve.c:4384	Width x, height y
-row	250	153	x_solve.c:4385 x_solve.c:4386	Radius r, height h
-row	250	213	x_solve.c:4387 x_solve.c:4388	Radius r, height h, no lid
-row	250	174	x_solve.c:4389 x_solve.c:4390	Base x by x, height h
-row	250	234	x_solve.c:4391 x_solve.c:4392	Base x by x, height h, no lid
-row	250	432	x_solve.c:4394	Cylinder: radius r, height h; hemisphere: radius R
-row	250	392	x_solve.c:4395	Cylinder: radius r, height h; sphere: radius R
-row	250	77	x_solve.c:4513	The rule:
-row	250	105	x_solve.c:4513	Pythagoras:
-row	250	118	x_solve.c:4513	Surface area:
-row	250	325	x_solve.c:4562	At a maximum or minimum d%s/d%s = 0
-row	250	150	x_solve.c:4621 x_solve.c:4624	x: a whole number
-row	250	310	x_solve.c:4640	Mean=np=%s, variance=np(1-p)=%s
-row	250	186	x_solve.c:4728	%s\xa9%s=%s\xa9%s2\xa9cos 
-row	250	36	x_solve.c:4729	 sin 
-row	250	114	x_solve.c:4731	+%s\xa9%s\xa9cos 
-row	250	226	x_solve.c:4740	R0: it lifts off the ground
-row	250	95	x_solve.c:4746	Resultant=
+row	250	54	x_solve.c:317	,theta
+row	250	121	x_solve.c:323 x_solve.c:452	Differentiate
+row	250	181	x_solve.c:333	no stationary points
+row	250	95	x_solve.c:356	Inflection 
+row	250	81	x_solve.c:440	Point %d 
+row	250	152	x_solve.c:650	 none in the range
+row	250	191	x_solve.c:747	Terms: a whole number
+row	250	236	x_solve.c:979	Terms: a number, or up to: x
+row	250	46	x_solve.c:1015 x_solve.c:1049	Valid
+row	250	67	x_solve.c:1050	with a =
+row	250	287	x_solve.c:1103	Estimate: x in the first %d terms
+row	250	155	x_solve.c:1103	Estimate: put x in
+row	250	231	x_solve.c:1125	The expansion is valid for 
+row	250	75	x_solve.c:1125	<%s only
+row	250	192	x_solve.c:1126	x=%s is outside that: 
+row	250	90	x_solve.c:1128	Not valid: 
+row	250	93	x_solve.c:1140	Integral\xe6\xb1
+row	250	152	x_solve.c:1145	An underestimate
+row	250	141	x_solve.c:1145	An overestimate
+row	250	228	x_solve.c:1182	Integrate by substitution
+row	250	163	x_solve.c:1182	Integrate by parts
+row	250	213	x_solve.c:1194	Show a root lies between
+row	250	190	x_solve.c:1200	Steps: a whole number
+row	250	108	x_solve.c:1219	It fails here
+row	250	182	x_solve.c:1219	It fails here: f'(x)=0
+row	250	150	x_solve.c:1242	AB and its length 
+row	250	150	x_solve.c:1246	AC and its length 
+row	250	150	x_solve.c:1249	BC and its length 
+row	250	182	x_solve.c:1271	So triangle ABC is %s
+row	250	126	x_solve.c:1273	(%s) ABC is %s
+row	250	252	x_solve.c:1283	So angle %s=90 (Pythagoras)
+row	250	110	x_solve.c:1284	Angle %s=90
+row	250	337	x_solve.c:1286	The angle in a semicircle is 90: %s is a
+row	250	259	x_solve.c:1288	%s is a diameter of circle ABC
+row	250	212	x_solve.c:1302	Angle BAC: cos\xe6G=AB.AC(
+row	250	91	x_solve.c:1302	Angle BAC=
+row	250	173	x_solve.c:1311	Area of triangle ABC
+row	250	241	x_solve.c:1329 x_solve.c:1331	Level: a percentage, e.g. 5
+row	250	152	x_solve.c:1341	words (e.g. %s):
+row	250	129	x_solve.c:1430	ritical region:
+row	250	196	x_solve.c:1465	 (half the level: H1 is )
+row	250	137	x_solve.c:1469	faulty chargers
+row	250	129	x_solve.c:1483 x_solve.c:1689 x_solve.c:3330	Mean: a number
+row	250	107	x_solve.c:1483 x_solve.c:1690	SD: a number
+row	250	150	x_solve.c:1484 x_solve.c:1489 x_solve.c:3323 +5	n: a whole number
+row	250	193	x_solve.c:1487	Sample mean: a number
+row	250	133	x_solve.c:1487	Total: a number
+row	250	180	x_solve.c:1507	Sample mean =%s=%s
+row	250	184	x_solve.c:1508	Under H0: ~N(%s, %s)
+row	250	379	x_solve.c:1515	Two-tailed: compare with half the level, %s
+row	250	231	x_solve.c:1516	Compare with the level, %s
+row	250	160	x_solve.c:1527	p-value=2\xa9%s=%s
+row	250	103	x_solve.c:1528	p-value=%s
+row	250	218	x_solve.c:1534	Critical value%s: %s\xa9%s
+row	250	122	x_solve.c:1548	working hours
+row	250	141	x_solve.c:1680	(d) Independent
+row	250	174	x_solve.c:1680	(d) Not independent
+row	250	97	x_solve.c:1702 x_solve.c:1732	x: a number
+row	250	159	x_solve.c:1720	Subtract: %s=-%s
+row	250	149	x_solve.c:1721	Subtract: %s=%s
+row	250	283	x_solve.c:1740 x_solve.c:1803	Inverse normal: P(Z<z)=%s, z=%s
+row	250	215	x_solve.c:1813	Highest at the mean: =%s
+row	250	414	x_solve.c:1814	Changes its bend (inflection) at -=%s and +=%s
+row	250	279	x_solve.c:1820	About 95%ds within 2: %s to %s
+row	250	387	x_solve.c:1822	Quartiles (z=-0.6745, 0.6745): %s and %s
+row	250	278	x_solve.c:1823	Interquartile range=%s-%s=%s
+row	250	95	x_solve.c:1825	Middle: %s
+row	250	162	x_solve.c:1825	Inflection: %s, %s
+row	250	111	x_solve.c:1874 x_solve.c:1902	Solution %d:
+row	250	43	x_solve.c:1891	Find 
+row	250	424	x_solve.c:1958	About to move up the slope: friction acts down it
+row	250	424	x_solve.c:1958	About to move down the slope: friction acts up it
+row	250	378	x_solve.c:1959	It moves up the slope: friction acts down it
+row	250	378	x_solve.c:1959	It moves down the slope: friction acts up it
+row	250	170	x_solve.c:1972	R = mg cos %s = %s N
+row	250	64	x_solve.c:1972	 - P sin 
+row	250	252	x_solve.c:1973	Friction can be up to R = %s N
+row	250	182	x_solve.c:1974	At rest: F = %s = %s N
+row	250	58	x_solve.c:1974	mg sin 
+row	250	124	x_solve.c:1974	P cos  - mg sin 
+row	250	86	x_solve.c:1974	P - mg sin 
+row	250	124	x_solve.c:1975	mg sin  - P cos 
+row	250	86	x_solve.c:1975	mg sin  - P
+row	250	134	x_solve.c:1977	(a) At rest: a=0
+row	250	121	x_solve.c:1996 x_solve.c:1997	g: more than 0
+row	250	319	x_solve.c:2005	Across: %s m/s all the way (no force)
+row	250	290	x_solve.c:2006	Up: u=%s, a=\x87%s, s=%s at landing
+row	250	253	x_solve.c:2011	t=%s s (the root more than 0)
+row	250	200	x_solve.c:2024	s=%s m above the start
+row	250	244	x_solve.c:2026	H=%s m above where it lands
+row	250	208	x_solve.c:2037	Speed=(%s+%s)=%s m/s
+row	250	110	x_solve.c:2196	%s when %s=
+row	250	81	x_solve.c:2202 x_solve.c:2212	When %s=
+row	250	115	x_solve.c:2215	For large %s:
+row	250	109	x_solve.c:2216	Value at %s=
+row	250	121	x_solve.c:2220 x_solve.c:2221	Surface area=
+row	250	69	x_solve.c:2220 x_solve.c:2221 x_solve.c:2221 +1	Volume=
+row	250	124	x_solve.c:2221	Area of metal=
+row	250	116	x_solve.c:2221	Area of card=
+row	250	71	x_solve.c:2228	Start y=
+row	250	85	x_solve.c:2228	%shange=
+row	250	90	x_solve.c:2228	Half-life=
+row	250	100	x_solve.c:2228	Doubles in=
+row	250	131	x_solve.c:2230	Beam's weight=
+row	250	130	x_solve.c:2230	Load 1 weight=
+row	250	130	x_solve.c:2230	Load 2 weight=
+row	250	85	x_solve.c:2237	1st term=
+row	250	87	x_solve.c:2237	2nd term=
+row	250	86	x_solve.c:2237	3rd term=
+row	250	90	x_solve.c:2244 x_solve.c:2245 x_solve.c:2246 +2	(not used)
+row	250	130	x_solve.c:2245	(empty: 100%)
+row	250	132	x_solve.c:2245	(up 5, down -5)
+row	250	69	x_solve.c:2245	(a time)
+row	250	155	x_solve.c:2477	Misses the x-axis
+row	250	155	x_solve.c:2477	Misses the y-axis
+row	250	324	x_solve.c:2483 x_solve.c:2530	Can't find the stationary points here
+row	250	181	x_solve.c:2532 x_solve.c:2648	No stationary points
+row	250	169	x_solve.c:2643	dy/dt=0: no exact t
+row	250	206	x_solve.c:2740	%s is greatest (1) when
+row	250	239	x_solve.c:2742	x=%s; least (-1) when x=%s
+row	250	265	x_solve.c:2743	Expression: from %s\x87%s to %s
+row	250	303	x_solve.c:2755	So the greatest is %s, the least %s
+row	250	139	x_solve.c:2756 x_solve.c:2766	Max=%s at x=%s
+row	250	137	x_solve.c:2757 x_solve.c:2768	Min=%s at x=%s
+row	250	232	x_solve.c:2763	Put %s for the expression:
+row	250	130	x_solve.c:2764	Max %s, min %s
+row	250	80	x_solve.c:2823 x_solve.c:2838	Put in %s
+row	250	153	x_solve.c:2919	%s in terms of %s
+row	250	184	x_solve.c:3042	Divide: e^(-%sk)=%s
+row	250	310	x_solve.c:3070	Between y=%s and y=%s: %s-%s=%s
+row	250	149	x_solve.c:3071	From y=%s to %s:
+row	250	74	x_solve.c:3072	%s later
+row	250	126	x_solve.c:3076	What %s means
+row	250	349	x_solve.c:3077	y gets closer and closer to %s: its value
+row	250	263	x_solve.c:3098 x_solve.c:3099	%s y against x: a straight line
+row	250	292	x_solve.c:3100	%s y against %s x: a straight line
+row	250	291	x_solve.c:3108	%s% %s: multiply by 1%s100=%s
+row	250	193	x_solve.c:3125	After %s: %s=e^(%sk)
+row	250	168	x_solve.c:3125	After %s: %s=b^%s
+row	250	143	x_solve.c:3126	log b=log %s=%s
+row	250	226	x_solve.c:3147	Intercept=%s-%s\xa9%s=%s
+row	250	402	x_solve.c:3152	Gradient=(%s y\xe5\xd2-%s y\xe5\xd1)(%sx\xe5\xd2-%sx\xe5\xd1)=%s
+row	250	342	x_solve.c:3155	Intercept=%s y\xe5\xd1-gradient\xa9%sx\xe5\xd1=%s
+row	250	132	x_solve.c:3169	k=gradient=%s
+row	250	132	x_solve.c:3179	n=gradient=%s
+row	250	480	x_solve.c:3190	Each time x goes up by 1, y is multiplied by %s: %s% %s
+row	250	77	x_solve.c:3191	Increase
+row	250	79	x_solve.c:3191	Decrease
+row	250	188	x_solve.c:3192	Also: y=%s\xa910^(%sx)
+row	250	201	x_solve.c:3193	At the start, x=0: y=%s
+row	250	216	x_solve.c:3227	(x in hours: %d h %d min)
+row	250	186	x_solve.c:3228	In hours: %d h %d min
+row	250	129	x_solve.c:3311 x_solve.c:3391 x_solve.c:3392 +2	A whole number
+row	250	243	x_solve.c:3314	All of %s days: (%s)^%s=%s
+row	250	88	x_solve.c:3315	On all %s=
+row	250	164	x_solve.c:3330	Variance: a number
+row	250	143	x_solve.c:3336	p=meann=%s=%s
+row	250	232	x_solve.c:3339	1-p=variancemean=%s=%s
+row	250	143	x_solve.c:3361	n=meanp=%s=%s
+row	250	178	x_solve.c:3378	Mean=np=%s\xa9%s=%s
+row	250	77	x_solve.c:3380	Mean=%s
+row	250	112	x_solve.c:3381	Variance=%s
+row	250	142	x_solve.c:3384	SD=variance=%s
+row	250	392	x_solve.c:3447	n=%s and p=%s match the question's numbers
+row	250	296	x_solve.c:3451	n: not always %s of them (not full)
+row	250	295	x_solve.c:3452	p: not always %s, e.g. busy times
+row	250	515	x_solve.c:3454	a sample's mean isn't near %s, or its variance isn't near %s
+row	250	226	x_solve.c:3482	Critical value (given): %s
+row	250	288	x_solve.c:3495	Critical value, n=%s, %s%%s: %s
+row	250	100	x_solve.c:3495	 two-tailed
+row	250	99	x_solve.c:3495	 one-tailed
+row	250	308	x_solve.c:3497	Critical value (n=%s, %s%, %s): %s
+row	250	77	x_solve.c:3497	2-tailed
+row	250	77	x_solve.c:3497	1-tailed
+row	250	204	x_solve.c:3511	%s evidence to suggest
+row	250	207	x_solve.c:3512	%s correlation between
+row	250	91	x_solve.c:3512	a negative
+row	250	90	x_solve.c:3512	a positive
+row	250	138	x_solve.c:3514	height and mass
+row	250	106	x_solve.c:3536	When %s=%s
+row	250	154	x_solve.c:3569	%s=%s when t=%s
+row	250	91	x_solve.c:3647	At rest: t=
+row	250	121	x_solve.c:3662	Greatest v: t=
+row	250	93	x_solve.c:3662	Least v: t=
+row	250	168	x_solve.c:3692	s %s 0 for %s<t<%s
+row	250	134	x_solve.c:3693	s %s 0 for t>%s
+row	250	218	x_solve.c:3711	From t=%s to %s: %s m%s
+row	250	274	x_solve.c:3711	 (backwards: count it as a plus)
+row	250	144	x_solve.c:3978	%s is a diameter
+row	250	303	x_solve.c:3982	So angle %s = 90, and the angle in a
+row	250	299	x_solve.c:3984	semicircle is 90: %s is a diameter
+row	250	62	x_solve.c:4011	Centre 
+row	250	82	x_solve.c:4038 x_solve.c:4090	Angle=%s
+row	250	106	x_solve.c:4049	Segment=%s
+row	250	256	x_solve.c:4066	The point is inside the circle
+row	250	267	x_solve.c:4066	The point is outside the circle
+row	250	219	x_solve.c:4066	The point is on the circle
+row	250	115	x_solve.c:4070	Inside circle
+row	250	127	x_solve.c:4070	Outside circle
+row	250	112	x_solve.c:4070	On the circle
+row	250	79	x_solve.c:4078	Tangent=
+row	250	365	x_solve.c:4082	sin(half the angle) = \x01r\x02d\x03 = \x060, half = %s
+row	250	281	x_solve.c:4084	Angle between the tangents = %s
+row	250	113	x_solve.c:4087	(%s radians)
+row	250	134	x_solve.c:4152	Gradient of AB=
+row	250	200	x_solve.c:4161	Gradient of curve at A=
+row	250	131	x_solve.c:4164	A is stationary
+row	250	152	x_solve.c:4185	Error=%s-%s=%s
+row	250	95	x_solve.c:4245	Arithmetic
+row	250	327	x_solve.c:4368	p=%s: no limit (not between -1 and 1)
+row	250	267	x_solve.c:4374	L=%s: the terms decrease to it
+row	250	264	x_solve.c:4374	L=%s: the terms increase to it
+row	250	71	x_solve.c:4377	Limit L=
+row	250	307	x_solve.c:4391	Its centre at O: width 2x, height 2y
+row	250	400	x_solve.c:4392	Width 2x, height y (its top corners on the arc)
+row	250	145	x_solve.c:4393	Width x, height y
+row	250	153	x_solve.c:4394 x_solve.c:4395	Radius r, height h
+row	250	213	x_solve.c:4396 x_solve.c:4397	Radius r, height h, no lid
+row	250	174	x_solve.c:4398 x_solve.c:4399	Base x by x, height h
+row	250	234	x_solve.c:4400 x_solve.c:4401	Base x by x, height h, no lid
+row	250	432	x_solve.c:4403	Cylinder: radius r, height h; hemisphere: radius R
+row	250	392	x_solve.c:4404	Cylinder: radius r, height h; sphere: radius R
+row	250	77	x_solve.c:4522	The rule:
+row	250	105	x_solve.c:4522	Pythagoras:
+row	250	118	x_solve.c:4522	Surface area:
+row	250	325	x_solve.c:4571	At a maximum or minimum d%s/d%s = 0
+row	250	150	x_solve.c:4630 x_solve.c:4633	x: a whole number
+row	250	310	x_solve.c:4649	Mean=np=%s, variance=np(1-p)=%s
+row	250	186	x_solve.c:4737	%s\xa9%s=%s\xa9%s2\xa9cos 
+row	250	36	x_solve.c:4738	 sin 
+row	250	114	x_solve.c:4740	+%s\xa9%s\xa9cos 
+row	250	226	x_solve.c:4749	R0: it lifts off the ground
+row	250	95	x_solve.c:4755	Resultant=
 row	250	245	x_statnotes.c:45	#Assume (say it in context):
 row	250	201	x_statnotes.c:46	#Statistics' last data:
 row	250	179	x_statnotes.c:47	#Significance level:

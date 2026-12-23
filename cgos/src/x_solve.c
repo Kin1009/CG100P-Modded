@@ -309,8 +309,17 @@ static void stat_cot(cx f);
 /* Stationary points and their nature: dy/dx; dy/dx = 0; d2y/dx2 (statpts) */
 static bool t_stat(A)
 {
-    char c[300];
-    snprintf(c, sizeof c, "diff(%s)", a[0]);
+    char c[300], by[8] = "";
+    if(cas_ready()) {               /* a curve in theta or t: by that letter, as statpts( does (by x dy/dx came out as 0) */
+        bool k = true;
+        cx f = parse(a[0], 0, &k);
+        int s = k && f && !cas_error && c_type(f) != C_REL && c_free_of(f, S_X) ? cas_main_symbol(f) : -1;
+        if(s == S_THETA) strcpy(by, ",theta");
+        else if(s >= 0 && s < 26) snprintf(by, sizeof by, ",%c", 'A' + s);
+        cas_error = 0;
+        if(!k) return false;
+    }
+    snprintf(c, sizeof c, "diff(%s%s)", a[0], by);
     if(!part_cmd("Differentiate", c, "dy/dx=", NULL, 0, 0)) return false;
     stat_collect(a[0]);
     snprintf(c, sizeof c, "statpts(%s)", a[0]);

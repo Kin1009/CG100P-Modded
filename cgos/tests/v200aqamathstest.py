@@ -102,6 +102,8 @@ FIXES = [
     ('> from that list', '0"solve the inequality";(x+1)(x-5){SHIFT CATALOG}__;0;', ['{x<-1,x>5}'], []),
     ('a letter in the curve: where it meets the axes', '0"stationary points";x²(x+3\'A);;$', ['Touches x-axis: | (0, 0)', 'Crosses x-axis: | (-3a, 0)'], []),
     ('e^(k ln 3) with k a number is 9', '0"solve the equation";x-e2l3)>=0;', ['{9}'], []),
+    ('a curve in theta: dy/dx by theta', '0"stationary points";2sθ)-θ;;$', ['dy/dx=2cos(θ)-1'], ['(a) Differentiate | dy/dx=0']),
+    ('a curve in t: dy/dx by t', "0\"stationary points\";'T²-6'T;$", ['dy/dx=2t-6'], []),
     ('displacement: when s > 0', '0"displacement of particle";_x^3>-6x²+9x;$', ['s > 0 for 0<t<3', 's > 0 for t>3'], []),
 ]
 with ThreadPoolExecutor(12) as ex:

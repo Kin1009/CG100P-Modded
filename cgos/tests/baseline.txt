@@ -166,7 +166,7 @@ v200animtest 203 203
 v110fmpuretest 154 154
 v110fmstatstest 164 164
 v200paperstest 97 97
-v200aqamathstest 73 73
+v200aqamathstest 75 75
 v110fmmechtest 195 195
 v110maths3test 80 80
 v110maths2test 119 119
