@@ -44,17 +44,18 @@ typedef struct {
     /* V101GEOM3: the driver's own "the key is up": no arguments, no stack, RAM only. It forgets the key and sets the state
        (02.20 0x8C0788C8: 2 = held) to let go; the pending word alone left it at 2, and the next key pressed was lost */
     uint32_t key_up;
+    uint32_t warm_pool;             /* where the "started before" word's address is, 0xFD8017C4 in both: 1 = a restart */
     uint32_t open, close, block;    /* BFile_Open, _Close, and the block a file's bytes are in (usbguard.S) */
 } usb_os_t;
 static usb_os_t const usb_os[] = {
     { "02.20.0000", 3, 0x800E9310, 0x58dded22, 0x800E9674, 0x153051aa, 0x8029434C, 0x80294528,
-      0x8C0788C4, 0x8029AFB0, 0x8029C12C, 0x8029B1A2, 0x803985FC, 0x8039877A, 0x80398A1E },
+      0x8C0788C4, 0x8029AFB0, 0x8029C12C, 0x8029B1A2, 0x80293FD8, 0x803985FC, 0x8039877A, 0x80398A1E },
     { "02.00.0000", 2, 0x800E7988, 0x305a3248, 0x800E7CA0, 0x031c5b9c, 0x80230690, 0x8023086C,
-      0x8C0773E4, 0x802372F4, 0x80238470, 0x802374E6, 0x803338D0, 0x80333A4E, 0x80333CF2 },
+      0x8C0773E4, 0x802372F4, 0x80238470, 0x802374E6, 0x8023031C, 0x803338D0, 0x80333A4E, 0x80333CF2 },
 };
-/* the start-up block's own restart (caches and MMU off, then the reset vector), 0x44 bytes, the same in both */
-#define RESTART     0x80000BD6u
-#define RESTART_FNV 0x88001fb7u
+/* the OS's own restart: notes that it is one, caches and MMU off, and in at its start (0x54 bytes, the same in both) */
+#define RESTART     0x80020766u
+#define RESTART_FNV 0xecd2da98u
 #define PORT        0xA4050162u
 #define W32(a)      (*(uint32_t const *)(uintptr_t)(a))
 
@@ -119,7 +120,8 @@ static uint32_t guard_make(usb_os_t const *o, int (*call)(int), int arg)
 #if defined(GINT_CU_FLASH)
     static char const *const arenas[] = { "_ld1", "_ld2", "_ostk" };
     int code = (int)(cg_usbguard_end - cg_usbguard_code), len = (int)strlen(cg_app_file);
-    if(!len || len > 31 || fnv1a(RESTART, 0x44) != RESTART_FNV || fnv1a(o->open, 0x40) != 0x5e2c2f98u
+    if(!len || len > 31 || W32(o->warm_pool) != 0xFD8017C4u || fnv1a(RESTART, 0x54) != RESTART_FNV
+       || fnv1a(o->open, 0x40) != 0x5e2c2f98u
        || fnv1a(o->block, 0x40) != 0x1f955619u) return 0;
     static uint32_t at;                         /* (kept: there is one, for every session) */
     for(unsigned i = 0; !at && i < sizeof arenas / sizeof *arenas; i++) {

@@ -34,7 +34,10 @@
             if(g->block(fd, 0x7000 + (i << 12), &p) < 0 || ((p ^ g->table[i]) & 0x1FFFF000)) ok = 0;
         }
         if(fd >= 0) g->close(fd);
-        if(!ok || sum(g) != g->sum) g->restart();
+        if(!ok || sum(g) != g->sum) {
+            *(uint32_t volatile *)0xFD8017C4 = 1;       // "a restart": without it the OS opens on its first-use setup
+            g->restart();
+        }
         return r;
     } */
 
@@ -174,6 +177,9 @@ _cg_usbguard_code:
 .L12:
 	mov.l	@(32,r8),r1
 .L41:
+	mov.l	.L43,r0
+	mov	#1,r2
+	mov.l	r2,@r0
 	jsr	@r1
 	nop
 	bra	.L40
@@ -210,5 +216,7 @@ _cg_usbguard_code:
 	.long	536866816
 .L37:
 	.long	-1610612736
+.L43:
+	.long	0xfd8017c4
 	.balign 4
 _cg_usbguard_end:
