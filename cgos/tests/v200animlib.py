@@ -15,6 +15,7 @@ def run(keys, style=1, theme='Light', full=True, shots=False, store=None, files=
     e = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
     st = store or tempfile.mkdtemp()
     for n, b in (files or {}).items():
+        os.makedirs(os.path.dirname(st + '/' + n), exist_ok=True)
         open(st + '/' + n, 'wb').write(b)
     e.update(SIM_APP='os', SIM_RAD='1', SIM_HOMEQ='0', SIM_STORE=st, SIM_ANIMLOG='1', SIM_TEXTLOG='1', SIM_THEME=theme)
     if style:
@@ -51,6 +52,27 @@ def run(keys, style=1, theme='Light', full=True, shots=False, store=None, files=
     if not store:
         shutil.rmtree(st, True)
     return r
+
+
+OFF_STYLES = ['Off', 'CG100+', 'Casio', 'Your Screen', 'Theme', 'Minimal', 'Name', 'Your Own']
+EFFECTS = ['CRT', 'Fade', 'Shutter', 'Dissolve', 'Glitch', 'Rings']
+STARTS = ['None', 'CG100+', 'Fade', 'CRT', 'Your Own']
+
+
+def owner(name='Alex Morgan', org=''):
+    """the simulator's User Name file"""
+    return {'CG100P.USR': name.encode().ljust(20, b'\0') + org.encode().ljust(20, b'\0')}
+
+
+def frames(keys, theme='Light', style=1, effect=0, start=0, files=None, **env):
+    """the frames the simulator shows of an off or a start: [(what, P6 bytes)], its stderr"""
+    d = tempfile.mkdtemp()
+    fs = dict(owner() if style == 6 else {}, **(files or {}))
+    r = run(keys, 0, theme, files=fs, SIM_FRAMEDIR=d, SIM_OFFSTYLE=str(style), SIM_OFFFX=str(effect), SIM_STARTANIM=str(start),
+            SIM_BOOTLOG='1', **env)
+    out = [(os.path.basename(f)[4:-4], open(f, 'rb').read()) for f in sorted(glob.glob(d + '/*.ppm'))]
+    shutil.rmtree(d, True)
+    return out, r
 
 
 def par(f, jobs, n=16):

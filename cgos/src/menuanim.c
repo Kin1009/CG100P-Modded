@@ -293,6 +293,7 @@ static void mix_row(uint16_t *d, uint16_t const *a, uint16_t const *b, int x0, i
     default: mix_loop(o, p, q, n, 7);
     }
 }
+void anim_mix(uint16_t *d, uint16_t const *a, uint16_t const *b, int k) { mix_row(d, a, b, 0, W - 1, k); }
 static void mix_box(uint16_t const *f, int x0, int y0, int x1, int y1, int k)
 {
     anim_begin(x0, y0, x1, y1);

@@ -8,6 +8,7 @@
 #include "osfont.h"
 #include "settings.h"
 #include "menuanim.h"
+#include "offstyle.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -2002,6 +2003,7 @@ void __wrap_dupdate(void)
     if(!theme_cur || get_fbuf()) {
         uint16_t const *f = theme_cur ? fbuf : gint_vram;
         if(theme_cur) theme_present(fbuf);
+        if(start_due) start_play(f);        /* V200ANIM: Start-up Animation: the first screen out of the black */
         /* V110MYTHEME, V200ANIM: menuanim.c. A key cut the selector's glide short: the panel keeps it there */
         if(anim_frame(f)) anim_keep(f);
         else if(anim_on()) send_keep(f);

@@ -25,6 +25,7 @@
 #include "batlog.h"
 #include "tlog.h"
 #include "offfx.h"
+#include "offstyle.h"
 #include "elog.h"
 #include "keepscr.h"
 #include <stdlib.h>
@@ -274,7 +275,7 @@ void os_power_on_black(void)
     if(!os_extras || !cg_power_on_start()) return;
     int place;
     bool kept = keep_show(&place);    /* V200SNAP: after a long off, the screen as it was: the app is behind it in 0.2 s */
-    if(!kept) show_black("cg-start");
+    if(!kept) { show_black("cg-start"); start_due = start_anim_on(); }     /* V200ANIM: dupdate's first frame comes out of it */
 #ifndef M2_HOST                         /* (the tests' own harness has no HOME) */
     else home_place_set(place);
 #endif
@@ -287,10 +288,12 @@ static uint32_t on_at;
 static void os_wake_screen(void)
 {
 #ifdef M2_HOST
+    if(start_anim_on()) { theme_make_ready(); start_play(theme_ready_frame()); }      /* V200ANIM */
     sim_frame_shown("cg-wake");
 #else
     on_at = cg_ms();
     off_done();
+    if(start_anim_on() && wake_ready) start_play(theme_ready_frame());     /* V200ANIM */
     if(wake_ready) theme_show_ready();
     else dupdate();
 #endif
@@ -302,7 +305,7 @@ bool os_power_off_message(void) { return !power_off_quiet; }
 
 /* BOOT3: System > Display Settings > Power-off Effect (with the extras): 1 CG100+, 0 Off,
    2 Casio (V1PWR) */
-bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] == 1; }
+bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] && set_v[SI_OFFANIM] != 2; }    /* V200ANIM: any of ours (offstyle.h) */
 static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }   /* V200COUNTRY */
 
 /* V200SNAP: when the keys that asked for an off went down, and what ran then (tlog.h) */

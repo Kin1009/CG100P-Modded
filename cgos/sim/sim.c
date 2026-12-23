@@ -454,9 +454,16 @@ bool key_fresh_down(void)
     char const *n = getenv("SIM_ANIMKEY");
     return sim_next_early() || (n && anim_steps >= atoi(n));
 }
+#include "offstyle.h"
+extern bool start_due __attribute__((weak));
+extern void start_play(uint16_t const *f) __attribute__((weak));
+/* V200ANIM: the screen in the panel's colours, as theme.c's */
+bool theme_make_ready(void) { if(batt_frame) batt_frame(); if(theme_cur) panel_frame(); return true; }
+uint16_t const *theme_ready_frame(void) { return theme_cur ? sim_panel : gint_vram; }
 static void sim_anim(void)
 {
     uint16_t const *f = theme_cur ? sim_panel : gint_vram;
+    if(&start_due && start_due) start_play(f);
     anim_steps = 0;
     bool cut = anim_frame(f);
     if(anim_keep) anim_keep(f);
@@ -1597,7 +1604,6 @@ int main(int argc, char **argv)
     if(!getenv("SIM_ONBOARD") && !(getenv("SIM_HOMEQ") && getenv("SIM_HOMEQ")[0] == '0')) set_v[SI_HOMEQ] = 1;
     cg_clock_init();            /* CLK1: as lib's cg_init (the fake registers: the OS's clock) */
     settings_power_apply();     /* ... and main.c's Power Mode */
-    { void oshook_sync(void); oshook_sync(); }  /* V1PWR: ... and the OS hook's file (with SIM_OSHOOK) */
     if(getenv("SIM_THEME")) {
         /* THEME1: SIM_THEME=<number or name> ("dark", "solarized-light"): as if chosen in
            System > Display Settings > Theme */
@@ -1621,6 +1627,11 @@ int main(int argc, char **argv)
     if(getenv("SIM_LARGE")) set_v[SI_LARGETEXT] = 1;
     if(getenv("SIM_MENUANIM")) set_v[SI_MENUANIM] = atoi(getenv("SIM_MENUANIM"));
     if(getenv("SIM_ANIMSPEED")) set_v[SI_ANIMSPEED] = atoi(getenv("SIM_ANIMSPEED"));
+    /* V200ANIM: SIM_OFFSTYLE, SIM_OFFFX, SIM_STARTANIM: the Power-off page's Style and Effect, Start-up Animation */
+    if(getenv("SIM_OFFSTYLE")) set_v[SI_OFFANIM] = atoi(getenv("SIM_OFFSTYLE"));
+    if(getenv("SIM_OFFFX")) set_v[SI_OFFFX] = atoi(getenv("SIM_OFFFX"));
+    if(getenv("SIM_STARTANIM")) set_v[SI_STARTANIM] = atoi(getenv("SIM_STARTANIM"));
+    { void oshook_sync(void); oshook_sync(); }  /* V1PWR: ... and the OS hook's file (with SIM_OSHOOK) */
     if(getenv("SIM_BOARD")) set_v[SI_BOARD] = (uint8_t)atoi(getenv("SIM_BOARD"));     /* V110EDEXCEL: 1 Edexcel */
     theme_graph_colours();
     if(getenv("SIM_FBPLAIN")) theme_fb_plain = true;    /* FEMBOY: the extras over the frame left out (tests) */
