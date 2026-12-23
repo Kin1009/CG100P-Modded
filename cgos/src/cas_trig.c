@@ -832,6 +832,7 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
             if(!isfinite(bv) || !isfinite(av) || av == 0) continue;
             double A1 = av * lv + b0, A2 = av * hv + b0;
             if(A1 > A2) { double t = A1; A1 = A2; A2 = t; }
+            if((A2 - A1) / per > 4 * MAXR) continue;    /* V200CRASH: 0 to 99999999999 went through every turn: a freeze */
             double c2[2] = { bv, fk == F_SIN ? H - bv : -bv };
             cx inr[MAXR], rj[MAXR], why = 0;
             int ni = 0, nj = 0, wr = 0;
