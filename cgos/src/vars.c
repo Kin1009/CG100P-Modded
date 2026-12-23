@@ -14,6 +14,8 @@
    T_EXACT, the exact form of a stored list, matrix or vector. */
 #include "os.h"
 #include "vars.h"
+#include "save.h"
+#include "tlog.h"
 #include "batlog.h"
 #include "elog.h"
 #include <stdlib.h>
@@ -21,7 +23,8 @@
 
 enum { T_ALPHA = 1, T_LIST, T_VCT, T_MAT, T_FN, T_META, T_HIST,     /* T_HIST (HIST1): Calculate's history, as calc.c packs it */
        T_APP, T_EXACT, T_SYMANS,
-       T_BATLOG };      /* BATLOG1: the battery diary (batlog.c); never makes the file count as changed */                                  /* SAVE1 */
+       T_BATLOG,
+       T_TLOG };        /* V200SNAP: the timing record (tlog.c): with the diary, as it */     /* BATLOG1: the battery diary (batlog.c); never makes the file count as changed */                                  /* SAVE1 */
 int cas_ans_export(uint8_t *out, int size);         /* cas.c: the symbolic Ans (SAVE1) */
 void cas_ans_import(uint8_t const *d, int n);
 #define VERSION 2
@@ -37,6 +40,8 @@ static vfn_t *fns[VARS_FUNCS];
 int vars_list_file;
 static bool loaded;
 static uint32_t saved_sum, saved_size;
+static int saved_resume = -1;   /* V200SNAP: the app to open again, as the file has it: not a change of its own in a pause */
+static savefile_t vfile = { .name = VARS_FILE, .copy = "CG100P.VA2" };
 
 static uint32_t adler(uint8_t const *p, uint32_t n)
 {
@@ -534,6 +539,7 @@ uint8_t const *vars_hist(uint32_t *len)
     return hist_blob;
 }
 
+static uint32_t resume_at;      /* where image() put META's app to open again */
 static void image(buf_t *b)
 {
     for(int i = 0; i < VA_COUNT; i++) {
@@ -545,6 +551,7 @@ static void image(buf_t *b)
     /* META's own layout (2: INP1 added the app to resume, +1; layout 1 had 2 bytes); the header has the file's version */
     uint8_t meta[3] = { 2, vars_list_file, (uint8_t)(vars_resume >= 0 && vars_resume < 255 ? vars_resume + 1 : 0) };
     record(b, T_META, 0, meta, 3, NULL, 0);
+    resume_at = b->n - 1;
     for(int f = 0; f < VARS_FILES; f++)
         for(int l = 0; l <= VARS_LISTS; l++) {
             vlist_t *x = lists[f][l];
@@ -623,29 +630,31 @@ static void take(int tag, int idx, uint8_t const *d, uint32_t len)
     else if(tag == T_HIST && idx == 0 && len <= HIST_MAX) vars_set_hist(d, len);
 }
 
-static void load(void)
+/* V200SNAP: name's bytes into the store. False: nothing there, or not whole: *why says so (NULL: no file) */
+static bool load_file(char const *name, char const **why)
 {
     uint8_t h[HEAD];
-    int got = file_read(VARS_FILE, h, HEAD);
-    if(got <= 0) return;
-    if(got < HEAD || memcmp(h, "CGVR", 4)) { ELOG(elog_error, "CG100P.VAR damaged: bad header"); return; }   /* V101CRASH */
+    *why = NULL;
+    int got = file_read(name, h, HEAD);
+    if(got <= 0) return false;
+    if(got < HEAD || memcmp(h, "CGVR", 4)) { *why = "CG100P.VAR damaged: bad header"; return false; }   /* V101CRASH */
     /* version 2 on: little-endian (bytes 02 00); version 1: this machine's order */
     uint16_t v1;
     memcpy(&v1, h + 4, 2);
     rd_le = h[4] >= 2 && h[5] == 0;
-    if(!rd_le) { if(v1 != 1) return; rd_le = host_le(); }
+    if(!rd_le) { if(v1 != 1) { rd_le = true; *why = "CG100P.VAR damaged: bad header"; return false; } rd_le = host_le(); }
     uint32_t hsize = r16(h + 6), size = r32(h + 8), sum = r32(h + 12);
-    if(hsize < HEAD || size > (8u << 20)) { rd_le = true; ELOG(elog_error, "CG100P.VAR damaged: bad size"); return; }
+    if(hsize < HEAD || size > (8u << 20)) { rd_le = true; *why = "CG100P.VAR damaged: bad size"; return false; }
     uint8_t *p = malloc(size ? size : 1);
-    if(!p) { ELOG(elog_error, "no memory to load CG100P.VAR"); return; }
+    if(!p) { rd_le = true; *why = "no memory to load CG100P.VAR"; return false; }
     for(uint32_t at = 0; at < size; ) {
         uint32_t k = size - at < CHUNK ? size - at : CHUNK;
-        if(file_read_part(VARS_FILE, hsize + at, p + at, k) != (int)k) {
-            free(p); rd_le = true; ELOG(elog_error, "CG100P.VAR damaged: cut short"); return;
+        if(file_read_part(name, hsize + at, p + at, k) != (int)k) {
+            free(p); rd_le = true; *why = "CG100P.VAR damaged: cut short"; return false;
         }
         at += k;
     }
-    if(adler(p, size) != sum) { free(p); rd_le = true; ELOG(elog_error, "CG100P.VAR damaged: bad checksum"); return; }
+    if(adler(p, size) != sum) { free(p); rd_le = true; *why = "CG100P.VAR damaged: bad checksum"; return false; }
     for(uint32_t at = 0; at + 6 <= size; ) {
         uint32_t len = r32(p + at + 2);
         if(len > size - at - 6) break;
@@ -654,6 +663,17 @@ static void load(void)
     }
     free(p);
     rd_le = true;       /* everything read from now on (app records) is little-endian */
+    return true;
+}
+
+/* the file, or if the power went while it was written its second copy, which is whole then (save.c) */
+static void load(void)
+{
+    char const *why, *why2;
+    if(load_file(vfile.name, &why)) return;
+    vfile.torn = load_file(vfile.copy, &why2);          /* (its next save must not start with the copy) */
+    if(vfile.torn) return;
+    if(why) ELOG(elog_error, why);
 }
 
 void vars_init(void)
@@ -666,6 +686,8 @@ void vars_init(void)
     /* what is in storage now: nothing to write until something changes */
     buf_t b = { 0 };
     image(&b);
+    saved_resume = vars_resume;
+    if(!b.fail) b.p[resume_at] = 0;
     saved_sum = b.fail ? 0 : adler(b.p, b.n);
     saved_size = b.n;
     free(b.p);
@@ -673,46 +695,71 @@ void vars_init(void)
 
 /* BATLOG1: the battery log rides with every write, last, and is left out of
    the sums that say whether anything changed: it never causes a write of its
-   own (force: it does, when it has entries the file has not: vars_save_log) */
+   own (force: it does, when it has entries the file has not: vars_save_log).
+   V200SNAP: tlog.c's record rides the same way; and the app to open again is no change of its own in a pause
+   (quiet): switched off and on again, nothing is written. */
 static bool strip_on;           /* EACT1: a strip's app is open: the variables are the strip's, nothing is written */
-static void save(bool force)
+static uint32_t job_sum, job_size;      /* what is being written */
+static int job_logged, job_resume;
+static bool begin(bool force, bool quiet)
 {
-    if(strip_on) return;
-    if(!loaded) { vars_init(); if(!force) return; }
+    if(strip_on) return false;
+    if(!loaded) { vars_init(); if(!force) return false; }
     buf_t b = { 0 };
     uint8_t h[HEAD] = { 'C', 'G', 'V', 'R' };
     put(&b, h, HEAD);
     image(&b);
-    if(b.fail) { free(b.p); return; }
+    if(b.fail) { free(b.p); return false; }
+    uint8_t resume = b.p[resume_at];
+    b.p[resume_at] = 0;
     uint32_t size = b.n - HEAD, sum = adler(b.p + HEAD, size);
-    if(sum == saved_sum && size == saved_size && !(force && batlog_unsaved())) { free(b.p); return; }
-    uint32_t state_sum = sum, state_size = size;
-    int logged = batlog_unsaved();
+    b.p[resume_at] = resume;
+    if(sum == saved_sum && size == saved_size && (quiet || vars_resume == saved_resume)
+       && !(force && batlog_unsaved())) { free(b.p); return false; }
+    if(save_busy(&vfile) && sum == job_sum && size == job_size && vars_resume == job_resume && !force) {
+        free(b.p);              /* the one under way is this one */
+        return true;
+    }
+    job_sum = sum; job_size = size; job_resume = vars_resume;
+    job_logged = batlog_unsaved();
     if(batlog_count()) {
         uint8_t *lg = malloc(BATLOG_MAX);
         int n = lg ? batlog_pack(lg, BATLOG_MAX) : -1;
         if(n > 0) record(&b, T_BATLOG, 0, lg, n, NULL, 0);
         free(lg);
-        if(b.fail) { free(b.p); return; }
-        size = b.n - HEAD;
-        sum = adler(b.p + HEAD, size);
     }
+    uint8_t tl[TLOG_MAX];
+    int tn = tlog_pack(tl, sizeof tl);
+    if(tn > 0) record(&b, T_TLOG, 0, tl, tn, NULL, 0);
+    if(b.fail) { free(b.p); return false; }
+    size = b.n - HEAD;
+    sum = adler(b.p + HEAD, size);
     w16(b.p + 4, VERSION); w16(b.p + 6, HEAD);
     w32(b.p + 8, size); w32(b.p + 12, sum);
-    cg_remote_hold();          /* one closing of the USB link for all the calls (lib/linkplan.h) */
-    int rc = 0;
-    if(b.n <= CHUNK) rc = file_write(VARS_FILE, b.p, b.n);
-    else
-        for(uint32_t at = 0; at < b.n && rc >= 0; at += CHUNK) {
-            uint32_t k = b.n - at < CHUNK ? b.n - at : CHUNK;
-            rc = file_write_part(VARS_FILE, at, b.p + at, k, b.n);
-        }
-    cg_remote_release();
-    if(rc >= 0) {
-        saved_sum = state_sum; saved_size = state_size;
-        if(logged == batlog_unsaved()) batlog_saved();
+    uint8_t *p = realloc(b.p, SAVE_CAP(b.n));
+    if(!p) { free(b.p); return false; }
+    save_begin(&vfile, p, (int)b.n);
+    return true;
+}
+
+/* one storage call of it: true while there is more */
+static bool step(void)
+{
+    int r = save_step(&vfile);
+    if(r > 0) return true;
+    if(r == 0) {
+        saved_sum = job_sum; saved_size = job_size; saved_resume = job_resume;
+        if(job_logged == batlog_unsaved()) batlog_saved();
     }
-    free(b.p);
+    return false;
+}
+
+static void save(bool force)
+{
+    if(!begin(force, false)) return;
+    cg_remote_hold();          /* one closing of the USB link for all the calls (lib/linkplan.h) */
+    while(step()) {}
+    cg_remote_release();
 }
 
 void vars_save_if_dirty(void) { save(false); }
@@ -864,6 +911,10 @@ static bool take_extra(int tag, int idx, uint8_t const *d, uint32_t len)
         if(!idx) batlog_unpack(d, len);
         return true;
     }
+    if(tag == T_TLOG) {
+        if(!idx) tlog_unpack(d, len);
+        return true;
+    }
     if(tag == T_APP) {
         if(idx < VA_APPS) vars_set_app(idx, d, len);
         return true;
@@ -904,12 +955,27 @@ void vars_app_leave(void)
     app_pack = NULL;
 }
 static void (*strip_idle)(void);
-void vars_idle(void)
+/* V200SNAP: what the pause save has to write: true while there is a piece (vars_idle_step). A save a key cut short
+   is finished first, as it was begun: it is a whole state too, and a student who types on after every pause still
+   gets one written. force: for the off, what there is now, the app to open again with it */
+bool vars_off;
+bool vars_idle_begin(bool force)
 {
-    if(!loaded) return;
+    if(!loaded) return false;
+    if(!force && save_busy(&vfile)) return true;
+    vars_off = force;
     if(app_pack) app_pack();
-    if(strip_on) { if(strip_idle) strip_idle(); return; }
-    vars_save_if_dirty();
+    vars_off = false;
+    if(strip_on) { if(strip_idle) strip_idle(); return false; }
+    return begin(false, !force);
+}
+bool vars_idle_step(void) { return step(); }
+bool vars_idle_busy(void) { return save_busy(&vfile); }
+/* EACT1: all of it at once (a strip closes) */
+void vars_idle_now(void)
+{
+    while(vars_idle_busy() && step()) {}
+    if(vars_idle_begin(false)) while(step()) {}
 }
 
 //--- EACT1: an eActivity strip's own variables -----------------------------------------

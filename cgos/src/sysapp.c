@@ -995,7 +995,8 @@ void sys_names_reload(void) { uloaded = false; }     /* LOCK: changed by lockui.
 static void user_save(void)
 {
     if(!owner_write(uname[0], uname[1])) popup_message("The name could not be saved", NULL, draw_user);
-    oshook_sync();
+    owner_changed();
+    oshook_sync();                      /* (the power-off picture outside CG100+ carries it) */
 }
 
 /* Password & Username (lockui.c): its rows, then where ALPHA is (abc: 0 ABC, 1 abc, 2 123; -1: not said).

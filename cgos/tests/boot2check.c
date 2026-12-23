@@ -168,8 +168,8 @@ int main(void)
     /* 7. brighter and redder as it squashes; the band narrows */
     long sr0, sg0, l0, sr1, sg1, l1;
     int b0[4], b1[4];
-    light(T_SQUASH + 16, &sr0, &sg0, &l0, b0);
-    light(T_SQUASH + 84, &sr1, &sg1, &l1, b1);          /* (before the line's beam comes in) */
+    light(T_SQUASH, &sr0, &sg0, &l0, b0);
+    light(T_SQUASH + 68, &sr1, &sg1, &l1, b1);          /* (before the line's beam comes in) */
     double red0 = (double)sr0 / l0, red1 = (double)sr1 / l1, gr0 = (double)sg0 / (2.0 * sr0), gr1 = (double)sg1 / (2.0 * sr1);
     double row0 = (double)sr0 / (b0[3] - b0[1] + 1), row1 = (double)sr1 / (b1[3] - b1[1] + 1);
     sprintf(msg, "the squash: narrower (rows %d-%d to %d-%d), brighter (red %.1f to %.1f a lit pixel, %.0f to %.0f a row), redder (green/red %.2f to %.2f)",
@@ -179,7 +179,7 @@ int main(void)
     /* 8. the line: one across the panel, a red-white core */
     long sr, sg, l;
     int bx[4];
-    light(T_BEAT + 16, &sr, &sg, &l, bx);
+    light(T_BEAT - 8, &sr, &sg, &l, bx);
     uint16_t c = fresh[(H / 2) * W + W / 2], e = fresh[(H / 2 - 6) * W + W / 2];
     sprintf(msg, "the line: rows %d-%d, columns %d-%d; core %04x (red-white), 6 rows off it %04x (red glow)",
             bx[1], bx[3], bx[0], bx[2], c, e);
@@ -196,7 +196,7 @@ int main(void)
     long prev = -1;
     bool falls = true;
     int frames = 0;
-    for(int t = T_DOT + DOT_HOLD; t < OFF_MS; t += 16) {
+    for(int t = T_DOT + 0; t < OFF_MS; t += 16) {
         light(t, &sr, &sg, &l, bx);
         long s = sr * 2 + sg;
         if(prev >= 0 && s > prev) falls = false;

@@ -5,6 +5,7 @@
 #include "boot.h"
 
 #define OWNER_MAX 20
+void owner_changed(void);
 void owner_read(char name[OWNER_MAX], char org[OWNER_MAX]);
 /* false: neither the OS nor CG100P.USR has them now */
 bool owner_write(char const *name, char const *org);

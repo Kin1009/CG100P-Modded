@@ -583,6 +583,9 @@ int home_eact(void)
     return -1;
 }
 bool home_is_eact(int app) { return eact_index >= 0 && app == HOME_ADDIN + eact_index; }
+/* V200SNAP: which tile is lit and how far the page has scrolled, kept over a long off (keepscr.c) */
+int home_place(void) { return scroll << 8 | sel; }
+void home_place_set(int p) { if((p & 255) < CELLS && p >> 8 < CELLS) { sel = p & 255; scroll = p >> 8; } }
 
 static int home_pick(void)
 {

@@ -480,10 +480,10 @@ lock_start_t lock_start(void)
 }
 
 bool lock_showing(void) { return showing; }
-static bool draws(void) { return lock_exists() && !exam_on(); }
+bool lock_draws(void) { return lock_exists() && !exam_on(); }
 bool lock_before_off(void)
 {
-    if(!draws()) return false;
+    if(!lock_draws()) return false;
     cg_remote_stop();
     return true;
 }
@@ -506,7 +506,7 @@ void lock_draw_wake(void)
 }
 void lock_after_on(void)
 {
-    if(!draws()) return;
+    if(!lock_draws()) return;
     lock_screen(false);
     if(lock_link && !showing) cg_remote_start();
 }
@@ -534,6 +534,7 @@ static bool names_write(uint8_t const *key)
     if(lock_exists() && (strcmp(name[0], lock_name(0)) || strcmp(name[1], lock_name(1))))
         ok = key && lock_set_names(key, (char const (*)[LOCK_NAME + 1])name);
     if(ok) ok = owner_write(name[0], name[1]);
+    owner_changed();
     oshook_sync();                  /* (the power-off picture has the name) */
     sys_names_reload();
     return ok;

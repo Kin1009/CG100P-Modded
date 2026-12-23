@@ -187,7 +187,9 @@ void settings_status_art(bopti_image_t const *img);
 void os_save_due(void);             /* V200COUNTRY: settings.c */
 void calc_save_settings(void);     /* V101FIX: marks the change; settings_flush() writes it */
 void settings_files_later(void);   /* V101FIX: and CUSTART.BIN / CUHOOKS.BIN (Start in CG100+, Power-off Effect) */
-void settings_flush(void);         /* V101FIX: what changed, written now (pause save, power-off, exit) */
+void settings_files_check(void);
+void settings_flush(void);         /* V101FIX: what changed, written now (CG100+ is left) */
+bool settings_flush_step(void);    /* V200SNAP: ... one piece of it (the pause save, the off): true while there is more */
 bool settings_unsaved(void);
 void calc_load_settings(void);
 void settings_angle_toggle(void);     /* GT5: SHIFT SETTINGS */

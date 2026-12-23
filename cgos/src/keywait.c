@@ -23,8 +23,11 @@
 #include "batt.h"
 #include "settings.h"
 #include "batlog.h"
+#include "tlog.h"
+#include "offfx.h"
 #include "elog.h"
 #include "lock.h"
+#include "keepscr.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -84,10 +87,28 @@ void os_hw_dark(void);          /* V103POWER: the backlight dark before the OS's
    "random lag". 5 s is a real stop (reading the paper, writing). Leaving
    CG100+, SHIFT+AC and a load still save at once. */
 #define IDLE_MS 5000
+/* V200SNAP: on a calculator whose storage is slow (a piece of the save took longer than SLOW_MS) the save waits for a
+   longer rest: a key tapped wholly inside a piece is lost, whatever comes after it */
+#define SLOW_MS 60
+#define IDLE_SLOW_MS 15000
+static int idle_ms = IDLE_MS;
 static bool since;              /* keys since the last save check */
 static uint32_t last;           /* when the last key came */
 static uint32_t key_at;         /* BAT1: the idle time counts from here */
 static bool dimmed;
+
+/* V200SNAP: nothing of our own while a student is typing. What asks the OS for something (the pause save, the battery's
+   reading, the battery log) holds the keys while the OS is at it, so it waits until no key has come for CALM_MS, and
+   after SHIFT or ALPHA until the key they are for has come (MOD_MS at most: left on and put down, the state is still
+   saved). calm_left(): ms until then */
+#define CALM_MS 1000
+#define MOD_MS 60000
+static bool alpha_on;           /* ALPHA was the last key */
+static int calm_left(void)
+{
+    int left = (shift_on || alpha_on || shift_held || keypad_mod() ? MOD_MS : CALM_MS) - (int)(cg_ms() - last);
+    return left > 0 ? left : 0;
+}
 /* BATLOG1: how long the backlight has been dimmed, for the battery log */
 static uint32_t dim_at, dim_total;
 bool os_dimmed(void) { return dimmed; }
@@ -98,9 +119,99 @@ static void undim_count(void)
     dim_at = cg_ms();
 }
 
+/* V200SNAP: the pause save, a piece at a time: each step is one storage call at most (save.c), and the key waits look
+   at the keys between two of them. A key: the rest stays marked and is written in the next pause. save_at: what is
+   being written: 1 the shared store and the open app's state (vars.c), 2 the settings and their files, 3 the error
+   log; 0 nothing. The cable's link is closed once for all the pieces */
+static uint8_t save_at;
+static bool save_old, save_held, save_drew;     /* finishing an earlier pause's; the link held; the OS was at the panel */
+static uint32_t save_ms, save_t0, save_next;     /* save_next: cg_ms() before which the next piece does not start */
+static tlog_t save_log;
+static uint8_t slow_pieces;     /* one now and then is the OS clearing a block: three in a row are slow storage */
+static int save_gap(void)
+{
+    int g = (int)(save_next - cg_ms());
+    return g > 0 && g <= 200 ? g : 0;
+}
+
+static int os_calls(void)
+{
+#ifdef M2_HOST
+    return 0;
+#else
+    return cg_protect_info().os_calls;
+#endif
+}
+
+static void save_let_go(void)
+{
+    if(save_held) { save_held = false; cg_remote_release(); }
+    /* A file the OS writes puts its busy spinner on the panel's status bar, past VRAM: after an OS call the frame
+       goes to the panel again (VRAM and the theme's mapped frame are still the screen's) */
+    if(save_drew) { save_drew = false; dupdate(); }
+}
+
+static void save_start(bool off)
+{
+    if(!save_at || off) {
+        memset(&save_log, 0, sizeof save_log);
+        save_log.a = off;
+        save_ms = 0;
+    }
+    save_old = !off && vars_idle_busy();
+    save_at = vars_idle_begin(off) ? 1 : 2;
+}
+
+/* one piece: true while there is more */
+static bool save_piece(void)
+{
+    if(!save_at) return false;
+    if(!save_held) { save_held = true; cg_remote_hold(); }
+    int calls = os_calls();
+    save_t0 = cg_ms();
+    busy_quiet = true;          /* V110POLISH: a save of our own, in a pause: no busy icon */
+    bool more = false;
+    if(save_at == 1) {
+        more = vars_idle_step();
+        /* what a key cut short is written: and what changed since */
+        if(!more && save_old) { save_old = false; more = vars_idle_begin(false); }
+    }
+    else if(save_at == 2) more = settings_flush_step();
+    else ELOG(elog_flush);      /* V101CRASH: CG100P.LOG, if an error was caught */
+    busy_quiet = false;
+    if(!more) save_at = save_at < 3 ? save_at + 1 : 0;
+    uint32_t took = cg_ms() - save_t0;
+    if(os_calls() != calls) {
+        save_drew = true;
+        save_ms += took;
+        save_log.v[0] = tlog_ms(save_ms);
+        save_log.v[2]++;
+        if(took > save_log.v[1]) save_log.v[1] = tlog_ms(took);
+        if(took > 200) took = 200;      /* (as long a gap after it for the keys) */
+        if(took > SLOW_MS) { if(slow_pieces < 3) slow_pieces++; }
+        else if(slow_pieces) slow_pieces--;
+        idle_ms = slow_pieces >= 3 ? IDLE_SLOW_MS : IDLE_MS;
+    }
+    save_next = cg_ms() + took;
+    if(!save_at) {
+        if(save_log.v[2]) tlog_add(TL_SAVE, &save_log);
+        save_let_go();
+    }
+    return save_at != 0;
+}
+
+/* all of it at once (the simulator's IDLE) */
+void os_save_now(void)
+{
+    save_start(false);
+    while(save_piece()) {}
+    since = false;
+}
+
 static void activity(void)
 {
     uint32_t now = cg_ms();
+    if(save_at) { save_log.v[3]++; save_let_go(); }     /* V200SNAP: the key first */
     since = true;
     last = key_at = now;
     if(dimmed) { undim_count(); dimmed = false; os_hw_dim(false); }
@@ -114,8 +225,8 @@ bool os_off_quiet(void) { return off_quiet; }
    without its message, over black (Sayer, 9 Dec: "remove our power on screen
    and only have a power off one"):
    - System > Display Settings > Power-off Effect On (the default; was Power-off Animation):
-     boot_off_play (boot.c): the screen cuts to the mark at rest, then a red
-     CRT close, to black. SHIFT AC: keys do not stop it (off means off). Auto
+     off_play (offfx.c): the screen cuts to the mark at rest, then a red
+     CRT close, to black. SHIFT AC: only ON stops it (V200SNAP). Auto
      Power Off: any key stops it, the screen comes back and the key does what
      it does, as if the OS's Auto Power Off had not come yet. Off ("power-off
      can also be disabled ... just instant"): the panel black at once. Casio
@@ -126,8 +237,7 @@ bool os_off_quiet(void) { return off_quiet; }
    - the off is PowerOff(0), the OS's off without its message (BAT2's off for
      dead batteries): its message (PowerOff(1)) clears the OS's screen to white
      and shows its picture for about a second;
-   - gint_vram black, so the OS's screen that lib/power.c fills from it is
-     black (PowerOff(0) puts it on the panel as it wakes);
+   - the OS's own screen black (lib/power.c: PowerOff(0) puts it on the panel as it wakes);
    - os_wake_screen: the moment PowerOff returns (lib's cg_power_wake), the
      screen is put back, before anything else: that is CG100+'s first frame.
      On ON the OS's own wake paints its area white and lights the backlight
@@ -137,13 +247,14 @@ bool os_off_quiet(void) { return off_quiet; }
    With the extras off (Casio's own screens) the off is exactly the OS's:
    PowerOff(1) over a copy of the screen, nothing at ON. */
 #ifdef M2_HOST
+bool sim_power_black;           /* (lib/power.c's cg_power_black) */
 void sim_frame(char const *what, uint16_t const *fb);
 void sim_frame_shown(char const *what);
 #else
 void __real_dupdate(void);
 #endif
 
-/* gint_vram, black, to the panel past the theme (black is black) */
+/* gint_vram, black, to the panel past the theme (black is black): only the start's */
 static void show_black(char const *what)
 {
     memset(gint_vram, 0, (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram);
@@ -158,24 +269,44 @@ static void show_black(char const *what)
 /* BOOT3: started by the loader at power-on ("Start in CG100+"): the OS's wake
    has just painted its area white (as at ON): black at once, before the
    settings' files, the pictures and the rest of the start (main.c) */
+static void start_watch(bool kept);
 void os_power_on_black(void)
 {
-    if(os_extras && cg_power_on_start()) show_black("cg-start");
+    if(!os_extras || !cg_power_on_start()) return;
+    int place;
+    bool kept = keep_show(&place);    /* V200SNAP: after a long off, the screen as it was: the app is behind it in 0.2 s */
+    if(!kept) show_black("cg-start");
+#ifndef M2_HOST                         /* (the tests' own harness has no HOME) */
+    else home_place_set(place);
+#endif
+    start_watch(kept);
 }
 
 /* LOCK: the app to open again when the lock screen itself is turned off (main.c) */
 int os_resume_keep = -1;
 
-static uint16_t const *wake_keep;
-static bool wake_shown;
+/* V200SNAP: the screen is still in gint_vram, and mapped to the theme's colours before the off: one transfer */
+static bool wake_shown, wake_ready;
+static uint32_t on_at;
 static void os_wake_screen(void)
 {
-    if(wake_keep) memcpy(gint_vram, wake_keep, (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram);
 #ifdef M2_HOST
     sim_frame_shown("cg-wake");
 #else
-    dupdate();                  /* (the theme's) */
+    on_at = cg_ms();
+    off_done();
+    if(wake_ready) theme_show_ready();
+    else dupdate();
 #endif
+    wake_shown = true;
+}
+
+/* LOCK: the same moment with a password: its screen, never the app's */
+static void lock_wake(void)
+{
+    on_at = cg_ms();
+    off_done();
+    lock_draw_wake();
     wake_shown = true;
 }
 
@@ -187,80 +318,300 @@ bool os_power_off_message(void) { return !power_off_quiet; }
 bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] == 1; }
 static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }   /* V200COUNTRY */
 
+/* V200SNAP: when the keys that asked for an off went down, and what ran then (tlog.h) */
+static uint32_t shift_took, ac_at;
+static uint8_t shift_by, ac_by;
+static bool off_ran;            /* power_off has run to ON */
+static volatile bool off_due;   /* SHIFT AC came while the program worked (watch) */
+static bool off_dark;           /* the backlight went dark while a calculation went on (watch) */
+static tlog_t on_log;
+static uint8_t on_wait;         /* ON's entry still waits for: 1 the first key, 2 its answer, 4 nothing left to do */
+static bool on_note;            /* the battery log's entry for ON is still to be made */
+
+static void on_log_end(void)
+{
+    if(on_wait) tlog_add(TL_ON, &on_log);
+    on_wait = 0;
+}
+static void on_note_now(void)
+{
+    if(on_note) { on_note = false; batlog_on(); }
+}
+
+/* V200SNAP: a key pressed the moment after ON, ON itself still down or not, is a key: at ON only ON and what was held
+   as the calculator went off count as seen already */
+static uint8_t off_rows[12];
+static void keys_at_off(void)
+{
+#ifndef M2_HOST
+    keys_raw(off_rows);
+#endif
+}
+static void watch_from(uint8_t const rows[12]);
+static void keys_at_on(void)
+{
+#ifndef M2_HOST
+    uint8_t now[12];
+    keys_raw(now);
+    for(int i = 0; i < 12; i++) now[i] &= off_rows[i];
+    now[K_ON >> 4] |= 1 << (7 - (K_ON & 15));
+    keys_known(now);
+    off_due = false;
+    watch_from(now);
+    key_last_at = cg_ms();      /* (the cable's link waits for a quiet moment too: lib/remote.c) */
+#endif
+}
+
+/* ON while an off is under way: the calculator stays on */
+static bool on_pressed(void)
+{
+#ifdef M2_HOST
+    return false;
+#else
+    keys_update();
+    return key_pressed(K_ON);
+#endif
+}
+
+/* The off is called off: the screen back as it was. What was not saved yet is still marked */
+static void stay_on(bool dark)
+{
+    off_done();
+    if(dark) os_hw_dim(false);
+    dupdate();
+    vars_resume = -1;
+    activity();                 /* (the idle time starts again; the backlight back; the rest saved in the next pause) */
+    key_wait_release();
+}
+
+/* V200SNAP, in this order: the picture (ready since before the key: offfx.c), the backlight dark, and only then what
+   takes time: the battery log's reading and the save, a piece at a time. ON ends it at any point up to the OS's own
+   off. gint_vram is not touched, so the screen after ON is one transfer. */
 static void power_off(bool autooff)
 {
+    uint32_t t0 = ac_at ? ac_at : cg_ms();
+    ac_at = 0;
     shift_on = false;
-    size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
-    theme_marks_t marks;
-    theme_marks(&marks, false);
-    uint16_t *keep = malloc(n);
-    if(keep) {
-        memcpy(keep, gint_vram, n);
-        os_mod_unpatch(keep);   /* V103POWER: ON shows the screen without SHIFT's indicator (cgemu: 10 ms of it at ON) */
-    }
-    bool own = !os_off_casio() && !off_quiet, anim = own && os_off_anim();
-    if(anim) {
-        boot_owner_t *who = owner_picture(false);      /* V110FIXES: the User Name, as Casio's message has it */
-        boot_owner = who;
-        int k = boot_off_play(autooff);
-        boot_owner = NULL;
-        free(who);
-        if(k != -1) {           /* Auto Power Off, stopped by a key */
-            if(keep) { memcpy(gint_vram, keep, n); free(keep); }
-            dupdate();
+    os_mod_unpatch(gint_vram);  /* V103POWER: ON shows the screen without SHIFT's indicator (cgemu: 10 ms of it at ON) */
+    bool own = !os_off_casio() && !off_quiet, locked = lock_draws();
+    tlog_t e = { 0, { 0xFFFF, 0xFFFF, 0xFFFF, tlog_ms((int32_t)shift_took), tlog_ms((int32_t)(cg_ms() - t0)) }, shift_by, ac_by };
+    if(own) {
+        int k = off_dark ? -1 : off_play(autooff);      /* (dark already: a long calculation is over) */
+        e.v[0] = tlog_ms((int32_t)(off_shown_at() - t0));
+        if(k != -1) {           /* a key stopped it: Auto Power Off any, SHIFT AC ON */
+            stay_on(off_dark);
+            off_dark = false;
             if(k >= 0) boot_key = k;
-            activity();         /* (the idle time starts again; the backlight back) */
             return;
         }
+        /* V103POWER: the panel is black now: the backlight goes dark here, before the save, not
+           when the OS gets to it. The save's file writes put the OS's busy circle on the panel
+           (top right), and PowerOff itself paints its work area white (02.20 0x80307040:
+           0x8007B9A4, the colour a constant) about 20 ms before its own backlight off
+           (0x8030746A): cgemu showed both over the black, a white blink at the end of every off.
+           The OS's wake sets the backlight again (its LCD init, then the user's level). */
+        os_hw_dark();
+        off_dark = false;
+        e.v[1] = tlog_ms((int32_t)(cg_ms() - t0));
     }
+    on_note_now();
+    on_log_end();
     batlog_off();               /* BATLOG1: the reading just before the off (in the file if it is written now) */
     undim_count();              /* (the off is not dimmed time) */
-    bool locked = lock_before_off();    /* LOCK: the cable's link is closed; ON shows the lock screen first */
-    if(locked && keep) os_mod_unpatch(keep);    /* (SHIFT's arrow: the lock screen's keys forget it is drawn) */
-    if(own && !anim) show_black("off-black");   /* the animation off: black at once */
-    else if(own || (off_quiet && os_extras)) memset(gint_vram, 0, n);
-    else if(locked) dclear(OS_BLACK);   /* LOCK: (the OS puts this screen back at ON, before ours) */
-    /* V103POWER: the panel is black now: the backlight goes dark here, before the save, not
-       when the OS gets to it. The save's file writes put the OS's busy circle on the panel
-       (top right), and PowerOff itself paints its work area white (02.20 0x80307040:
-       0x8007B9A4, the colour a constant) about 20 ms before its own backlight off
-       (0x8030746A): cgemu showed both over the black, a white blink at the end of every off.
-       The OS's wake sets the backlight again (its LCD init, then the user's level). */
-    if(own) os_hw_dark();
-    busy_quiet = true;
     if(locked) clip_offer_drop();       /* LOCK: SHIFT 0 on the lock screen offers nothing of the app's */
     vars_resume = os_cur_app >= 0 ? os_cur_app : os_resume_keep;
-    vars_idle();                /* the open app's state, then the file if it changed */
     pt_settled();               /* V200BOOT: the OS keeps its two times in flash as it powers off */
     if(set_v[SI_OSSAVE] && !own && !off_quiet) {    /* V200COUNTRY: the OS saves its own in this off (os_save_due) */
         set_v[SI_OSSAVE] = 0;
         settings_files_later();
     }
-    settings_flush();           /* V101FIX: a setting changed since the last pause */
-    ELOG(elog_flush);           /* V101CRASH: CG100P.LOG, if an error was caught */
+    save_start(true);           /* the open app's state, the files that changed, the settings, the error log */
+    while(save_piece())
+        if(own && on_pressed()) { save_let_go(); stay_on(true); batlog_on(); return; }
+    busy_quiet = true;
     if(off_quiet) vars_save_log();      /* BATLOG1: dead batteries: the log too, before the RAM may go */
     since = busy_quiet = false;
     power_off_quiet = own || off_quiet;    /* (V1PWR: Casio's is the OS's message) */
-    wake_keep = keep;
     wake_shown = false;
-    os_hw_wake = locked ? lock_draw_wake : os_extras ? os_wake_screen : NULL;
+    os_hw_wake = locked ? lock_wake : os_extras ? os_wake_screen : NULL;
+    bool black = own || (off_quiet && os_extras) || locked;     /* (LOCK: the OS puts its screen back at ON, before ours) */
+#ifdef M2_HOST
+    wake_ready = true;
+    sim_power_black = black;
+#else
+    wake_ready = !locked && theme_make_ready();
+    cg_power_black = black;
+    /* (a long off starts CG100+ again. LOCK: with a password nothing of the screen stays behind to be shown) */
+    if(wake_ready && os_extras && !lock_exists()) keep_screen(theme_ready_frame(), home_place());
+    if(own && on_pressed()) { keep_forget(); stay_on(true); batlog_on(); return; }
+#endif
+    uint16_t *keep = NULL;
+    theme_marks_t marks;
+    if(locked) {                /* LOCK: the lock screen draws over the app's: that is kept; the cable's link is closed */
+        size_t n = (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram;
+        theme_marks(&marks, false);
+        if((keep = malloc(n))) memcpy(keep, gint_vram, n);
+        lock_before_off();
+    }
+    e.v[2] = tlog_ms((int32_t)(cg_ms() - t0));
+    tlog_add(TL_OFF, &e);
+    uint32_t off_s = os_rtc_s();
+    on_at = 0;
+    keys_at_off();
     os_hw_off();                /* PWR1: off until ON (the screen while off is its business) */
+    keys_at_on();
+    off_ran = true;
+    if(!on_at) on_at = cg_ms();
     os_hw_wake = NULL;
-    wake_keep = NULL;
     power_off_quiet = false;
-    batt_after_on();            /* BAT2: the level again at the next key wait */
-    if(locked) { key_wait_release(); lock_after_on(); os_home_clear(); }     /* LOCK: back only once it is open (HOME pressed there is not the app's) */
-    if(keep) { memcpy(gint_vram, keep, n); free(keep); }
-    if(locked) theme_marks(&marks, true);
-    theme_dirty(0, DHEIGHT - 1);    /* V101FIX: after an off the theme's whole frame is mapped again */
+    batt_after_on();            /* BAT2: the level again once the keys are quiet */
+    off_done();
+    uint32_t on_s = os_rtc_s(), on_ms = cg_ms() - on_at;
+    if(locked) {                /* LOCK: back only once it is open (HOME pressed there is not the app's) */
+        key_wait_release();
+        lock_after_on();
+        os_home_clear();
+        if(keep) memcpy(gint_vram, keep, (size_t)DWIDTH * DHEIGHT * sizeof *gint_vram);
+        free(keep);
+        theme_marks(&marks, true);
+        theme_dirty(0, DHEIGHT - 1);
+        shift_on = false;
+        wake_shown = false;
+        on_ms = 0xffff;
+    }
     if(!wake_shown) dupdate();
+    keep_forget();
+    memset(&on_log, 0xff, sizeof on_log);
+    on_log.a = on_log.b = 0;
+    on_log.v[0] = tlog_ms((int32_t)on_ms);
+    uint32_t mins = on_s > off_s ? (on_s - off_s) / 60 : 0;
+    on_log.v[4] = mins > 65534 ? 65534 : (uint16_t)mins;
+    on_wait = 7;
     vars_resume = -1;           /* written with the next save: a normal start opens HOME */
     key_wait_release();         /* ON is held now: it must not count as a key */
     dimmed = false;             /* os_hw_off put the backlight back */
-    key_at = cg_ms();
+    last = key_at = cg_ms();    /* V200SNAP: (last: nothing of our own for a second) */
     dim_at = key_at;
-    batlog_on();                /* BATLOG1: the reading just after ON, and the minutes off */
+    shift_took = 0;
+    on_note = true;             /* BATLOG1: the reading just after ON, and the minutes off: when the keys are quiet */
+#ifdef M2_HOST
+    on_note_now();              /* (time stands still here) */
+#endif
 }
+
+/* V200SNAP: SHIFT and AC while the program works (a calculation, a plot, a redraw): nothing scans the keys then, so an off
+   asked for did nothing until the work was done, and a tap was lost. The tick's interrupt looks (lib: cg_tick_hook, every
+   16 ms): SHIFT AC puts the power-off's first picture up at once, and what the program draws from then on does not reach
+   the panel; a calculation AC can stop, stops (os_off_asked()); at the next key wait the off goes on from there. One that
+   goes on for BUSY_OFF_MS: black, the backlight dark. ON takes it all back */
+#define BUSY_OFF_MS 2500
+#define TAP_MS 1000             /* a tap nothing saw is handed on, this old at most */
+static uint8_t by_now = TR_APP; /* TR_*: what the program does (0 in the key waits) */
+static uint32_t step_t0, step_end;      /* the last idle step, and what it was */
+static uint8_t step_by;
+#ifdef M2_HOST
+static void watch_from(uint8_t const rows[12]) { (void)rows; }
+static void start_watch(bool kept) { (void)kept; }
+bool os_off_asked(void) { return false; }
+#else
+static volatile bool tap_shift;
+static bool busy_shift;         /* SHIFT is on, as the next key will find it */
+static volatile uint32_t tap_at;
+static volatile int tap_key = -1;
+static uint8_t seen[12];
+
+bool os_off_asked(void) { return off_due; }
+
+static void watch_from(uint8_t const rows[12])
+{
+    memcpy(seen, rows, sizeof seen);
+    busy_shift = shift_on;
+    tap_shift = false;
+    tap_key = -1;
+}
+
+static void watch(void)
+{
+    uint8_t now[12];
+    int fresh = -1;
+    keys_raw(now);
+    for(int r = 0; r < 12 && fresh < 0; r++)
+        for(int c = 0; c < 8; c++) if((now[r] & ~seen[r]) >> c & 1) { fresh = r << 4 | (7 - c); break; }
+    memcpy(seen, now, sizeof seen);
+    if(by_now == TR_WAIT) return;       /* (the key wait sees them itself) */
+    if(off_due) {
+        if(fresh == K_ON) {
+            off_due = false;
+            busy_shift = tap_shift = false;
+            off_done();
+            if(off_dark) { off_dark = false; os_hw_dim(false); }
+            theme_show_last();
+        }
+        else if(os_off_casio()) ;
+        else if(!off_showing()) off_show_first();
+        else if(!off_dark && (int)(cg_ms() - off_shown_at()) > BUSY_OFF_MS) { off_dark = true; off_black(); os_hw_dark(); }
+        return;
+    }
+    if(fresh < 0) return;
+    if(fresh == K_SHIFT) { busy_shift = !busy_shift; tap_shift = !tap_shift; tap_at = cg_ms(); return; }
+    if(fresh == K_AC && busy_shift) {
+        off_due = true;
+        ac_at = cg_ms();
+        ac_by = by_now;
+        if(!os_off_casio()) off_show_first();
+        return;
+    }
+    busy_shift = tap_shift = false;
+    if((on_wait & 1) && fresh != K_ON) { tap_key = fresh; tap_at = cg_ms(); }    /* the first key after ON */
+}
+
+/* a key wait begins: what was tapped while nobody looked (a key still down, the wait finds itself). True: an off, and
+   the app had taken the SHIFT before it (it gets a second one, as in os_key_filter) */
+/* V200SNAP: started by the loader at ON: a key pressed while CG100+ starts is a key too, and ON's times are logged */
+static bool starting;           /* until the first key wait of a start at ON */
+static void start_watch(bool kept)
+{
+    starting = true;
+    uint8_t on[12] = { 0 };
+    on[K_ON >> 4] = 1 << (7 - (K_ON & 15));
+    watch_from(on);
+    memset(&on_log, 0xff, sizeof on_log);
+    on_at = 0;
+    on_log.v[0] = tlog_ms((int32_t)cg_ms());
+    on_log.a = 1;
+    on_log.b = kept;
+    on_wait = 7;
+    key_last_at = cg_ms();
+    cg_tick_hook = watch;
+}
+
+static bool watch_take(void)
+{
+    if(!cg_tick_hook) cg_tick_hook = watch;
+    by_now = TR_WAIT;
+    if(off_due) {
+        bool had = shift_on;
+        off_due = false;
+        if(tap_shift) { shift_by = TR_APP; shift_took = ac_at - tap_at; }
+        tap_shift = false;
+        power_off(false);
+        return had;
+    }
+    uint8_t now[12];
+    keys_raw(now);
+    bool old = (int)(cg_ms() - tap_at) > TAP_MS;
+    if(tap_shift && !old && !key_in(now, K_SHIFT) && handed < 0) handed = K_SHIFT;
+    if(tap_key >= 0 && !old && !key_in(now, tap_key) && boot_key < 0) boot_key = tap_key;
+    if(starting && tap_key >= 0 && !old && key_in(now, tap_key)) {     /* still down: a new press for the scan */
+        now[tap_key >> 4] &= ~(1 << (7 - (tap_key & 15)));
+        keys_known(now);
+    }
+    starting = false;
+    tap_shift = false;
+    tap_key = -1;
+    return false;
+}
+#endif
 
 void os_power_off(void) { power_off(false); }
 
@@ -278,7 +629,6 @@ static bool capt_due;
    Window, Graph&Table's list and tabs). An editor's line keeps its own
    (keypad_mod_icon); here it is drawn when a key wait starts, over whatever
    the screen drew, and taken off again if the screen is not drawn again. */
-static bool alpha_on;           /* ALPHA was the last key */
 static bool alpha_lock_key;     /* ... after SHIFT (A-LOCK) */
 static int mod_before;          /* keypad_mod() when SHIFT or ALPHA came */
 static bool mod_shown;
@@ -402,7 +752,15 @@ int os_key_filter(int k)
         return k == K_BACK ? K_UNDO : K_REDO;
     }
     ELOG(elog_key);             /* V101CRASH: an error from here on is another event */
+    /* V200SNAP: how long this key waited, and for what (tlog.h): right after a step of our own it may have come at any
+       point of it */
+    bool behind = (int)(cg_ms() - step_end) < 5;
+    uint32_t down = behind ? step_t0 : key_last_at;
+    uint8_t by = behind ? step_by : TR_WAIT;
+    if(k == K_SHIFT) { shift_took = cg_ms() - down; shift_by = by; }
     if(k == K_AC && shift_on) {
+        ac_at = down;
+        ac_by = by;
         os_power_off();
         return K_SHIFT;
     }
@@ -435,50 +793,68 @@ int os_key_filter(int k)
 int os_idle_next(void)
 {
     uint32_t now = cg_ms();
-    int idle = (int)(now - key_at), dim = os_dim_ms(), off = os_off_ms(), left;
+    int idle = (int)(now - key_at), dim = os_dim_ms(), off = os_off_ms(), left, calm = calm_left();
     if(!dimmed && dim > 0 && dim < off) left = dim - idle;
     else left = off - idle;
     if(since) {
-        int s = IDLE_MS - (int)(now - last);
+        int s = idle_ms - (int)(now - last);
+        if(s < calm) s = calm;
         if(s < left) left = s;
     }
     int b = batt_next();        /* BAT2: the battery's next reading */
+    if(b >= 0 && b < calm) b = calm;
     if(b >= 0 && b < left) left = b;
     b = batlog_next();          /* BATLOG1: the log's next entry */
+    if(b >= 0 && b < calm) b = calm;
     if(b >= 0 && b < left) left = b;
     b = usb_idle_next();        /* USB1: the next look at the cable (usblink.c) */
     if(b >= 0 && b < left) left = b;
+    if(save_at) {               /* V200SNAP: the save's next piece */
+        int s = save_gap();
+        if(s < calm) s = calm;
+        if(s < left) left = s;
+    }
+#ifndef M2_HOST
+    if(on_note && calm < left) left = calm;
+    /* the power-off's picture: before SHIFT AC comes, so after SHIFT at once */
+    if(off_prep_due()) { if(shift_on) left = 0; else if(calm < left) left = calm; }
+    if((on_wait & 4) && !since && !save_at && !on_note) { on_log.v[3] = tlog_ms((int32_t)(now - on_at)); on_wait &= ~4; if(!on_wait) { on_wait = 1; on_log_end(); } }
+#endif
     return left > 0 ? left : 0;
 }
 
-/* The pause save (SAVE1), settings too (V101FIX). A file the OS writes puts its busy
-   spinner on the panel's status bar, past VRAM, and nothing took it away again (1.0.0
-   left it there after Calculate's pause save; V101FIX's later settings save would leave it
-   after every toggle): after an OS call the frame goes to the panel again (VRAM and the
-   theme's mapped frame are still the screen's). The simulator has no spinner. */
-static void pause_save(void)
-{
-#ifndef M2_HOST
-    int calls = cg_protect_info().os_calls;
-#endif
-    busy_quiet = true;          /* V110POLISH: a save of our own, in a pause: no busy icon */
-    vars_idle();
-    settings_flush();
-    ELOG(elog_flush);           /* V101CRASH: CG100P.LOG, if an error was caught */
-    busy_quiet = false;
-#ifndef M2_HOST
-    if(cg_protect_info().os_calls != calls) dupdate();
-#endif
-}
-
+/* One thing at a time, and the waits look at the keys between two: the battery's reading, the log's entry, a piece of
+   the pause save (SAVE1; settings too, V101FIX). The simulator's time stands still meanwhile: there all of the save */
 void os_idle_step(void)
 {
-    batt_step();                /* BAT2: (it may turn the calculator off: dead batteries) */
 #ifndef M2_HOST
     cg_mark(CG_MARK_IDLE);      /* V110FIXES: a hang from here on is named at the next start (elog.c) */
 #endif
-    batlog_step();              /* BATLOG1: every 5 minutes */
-    if(since && (int)(cg_ms() - last) >= IDLE_MS) { since = false; pause_save(); }
+#ifndef M2_HOST
+    if(off_prep_due() && (shift_on || !calm_left())) {
+        uint32_t t0 = cg_ms();
+        while(off_prep_due() && (int)(cg_ms() - t0) < 6) off_prep_step();
+        cg_mark(0);
+        return;
+    }
+#endif
+    step_t0 = cg_ms();
+    step_by = TR_BATT;
+    if(!calm_left()) {
+        on_note_now();
+        if(since && (int)(cg_ms() - last) >= idle_ms) { since = false; save_start(false); }
+        if(batt_next() == 0) batt_step();       /* BAT2: (it may turn the calculator off: dead batteries) */
+        batlog_step();          /* BATLOG1: every 5 minutes */
+        if(save_at) {
+#ifdef M2_HOST
+            while(save_piece()) {}
+#else
+            step_by = TR_SAVE;
+            if(!save_gap()) save_piece();
+#endif
+        }
+    }
+    step_end = cg_ms();
 #ifndef M2_HOST
     cg_mark(0);
 #endif
@@ -553,15 +929,13 @@ void os_hw_dim(bool dim)
 
 /* PWR1: the OS's PowerOff (lib/power.c). It comes back with the OS's backlight
    level on, as at start: CG100+'s own on top (main.c). No key was scanned while
-   the OS had the calculator: one scan now takes in ON (still held, or not), so
-   lib's keys are as the old loop below left them (ON's press already seen). */
+   the OS had the calculator: keys_at_on() above says which are not new. */
 void os_hw_off(void)
 {
     cg_power_wake = os_hw_wake;
     bool ok = cg_power_off_with(os_power_off_message());
     cg_power_wake = NULL;
     if(ok) {
-        keys_update();
         if(backlight_init() && os_backlight > 0) backlight_set(os_backlight);
         return;
     }
@@ -608,18 +982,45 @@ static int taken(int k)
    follows a long step: the idle time starts again from now */
 #define BUSY_MS 1000
 static uint32_t wait_end;
-static void wait_start(void)
+static bool wait_start(void)    /* true: an off the app had taken the SHIFT of */
 {
     key_del_repeats = key_accel = os_extras;        /* KEYS1 (lib/keys.c) */
     os_wait_begin();
     uint32_t now = cg_ms();
     if((int)(now - wait_end) > BUSY_MS) key_at = now;
+    if((on_wait & 3) == 2) {    /* V200SNAP: the first key after ON has its answer */
+        on_log.v[2] = tlog_ms((int32_t)(now - on_at));
+        on_wait &= ~2;
+        if(!on_wait) { on_wait = 1; on_log_end(); }
+    }
+    return watch_take();
+}
+/* out of the wait with k past the filter */
+static int wait_leave(int k)
+{
+    uint8_t now[12];
+    by_now = TR_APP;
+    wait_end = cg_ms();
+    keys_raw(now);
+    watch_from(now);
+    return k;
 }
 static int wait_done(int k)
 {
     wait_end = cg_ms();
     if(k >= 0) m2_blink_key();          /* INP2: the cursor is shown again */
-    return os_key_filter(k);
+    if(k >= 0 && (on_wait & 1)) { on_log.v[1] = tlog_ms((int32_t)(key_last_at - on_at)); on_wait &= ~1; }
+    uint8_t now[12];
+    keys_raw(now);
+    watch_from(now);            /* (no tick came while the wait slept: this key is not new to watch()) */
+    by_now = TR_APP;
+    off_ran = false;
+    k = os_key_filter(k);
+    if(!off_ran) {              /* (after an off keys_at_on() has said what is new) */
+        keys_raw(now);
+        watch_from(now);
+    }
+    return k;
 }
 
 /* INP2: the cursor of any input line blinks here (math2d.h, m2_blink), 0.5 s
@@ -629,9 +1030,10 @@ static int wait_done(int k)
 int os_key_wait(void)
 {
     { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY */
-    wait_start();
+    if(wait_start()) return wait_leave(K_SHIFT);
     uint32_t bt = cg_ms();
     while(1) {
+        by_now = TR_WAIT;
         if(boot_key >= 0) { int b = boot_key; boot_key = -1; if((b = wait_done(b)) != K_SWALLOWED) return b; }
         if(handed >= 0) { int h = wait_done(os_key_handed()); if(h != K_SWALLOWED) return h; }
         int next = os_idle_next(), t = next;
@@ -648,7 +1050,7 @@ int os_key_wait(void)
         }
         if(k == -1) { os_idle_step(); continue; }
         if(k == -2) continue;
-        if((k = wait_done(k)) == K_SWALLOWED) { wait_start(); continue; }    /* V110DAILY */
+        if((k = wait_done(k)) == K_SWALLOWED) { if(wait_start()) return wait_leave(K_SHIFT); continue; }    /* V110DAILY */
         return k;
     }
 }
@@ -656,9 +1058,10 @@ int os_key_wait(void)
 int os_key_wait_timeout(int ms)
 {
     { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY */
-    wait_start();
+    if(wait_start()) return wait_leave(K_SHIFT);
     uint32_t t0 = cg_ms();
     while(1) {
+        by_now = TR_WAIT;
         if(boot_key >= 0) { int b = boot_key; boot_key = -1; if((b = wait_done(b)) != K_SWALLOWED) return b; }
         if(handed >= 0) { int h = wait_done(os_key_handed()); if(h != K_SWALLOWED) return h; }
         int left = ms - (int)(cg_ms() - t0), next = os_idle_next();
@@ -669,7 +1072,7 @@ int os_key_wait_timeout(int ms)
             if(os_idle_next() == 0) os_idle_step();
             if((int)(cg_ms() - t0) < ms) continue;
         }
-        if((k = wait_done(k)) == K_SWALLOWED) { wait_start(); continue; }    /* V110DAILY */
+        if((k = wait_done(k)) == K_SWALLOWED) { if(wait_start()) return wait_leave(K_SHIFT); continue; }    /* V110DAILY */
         return k;
     }
 }

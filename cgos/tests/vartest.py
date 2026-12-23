@@ -735,12 +735,13 @@ if len(kept) == len(KEEP):
             check('damaged state, defaults: ' + name, False, str(e))
     full_ = kept['eq polynomial result'][3]
     cut = []
-    for at in range(0, len(full_), 64):
+    real = 16 + struct.unpack('<I', full_[8:12])[0]     # (V200SNAP: then zeros up to a flash block, which no one reads)
+    for at in range(0, real, 64):
         try:
             if app_default('eq polynomial result', full_[:at], SAN): cut.append(at)
         except Exception as e:
             cut.append((at, str(e)[:80]))
-    check('file cut at every 64th byte (%d files): defaults, no crash' % len(range(0, len(full_), 64)), not cut, str(cut[:4]))
+    check('file cut at every 64th byte (%d files): defaults, no crash' % len(range(0, real, 64)), not cut, str(cut[:4]))
     rng = random.Random(2)
     names = list(kept)
     crashed = []

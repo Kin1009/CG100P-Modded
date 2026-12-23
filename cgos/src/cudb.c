@@ -1045,7 +1045,7 @@ static bool pic_tick(void *ctx)
     if(now - s->last >= 200) { s->last = now; s->phase++; busy_turn(s); }
 #ifndef M2_HOST
     keys_update();
-    if(key_down(K_AC)) return true;        /* AC stops a long one */
+    if(key_down(K_AC) || os_off_asked()) return true;       /* AC stops a long one */
 #endif
     return false;
 }

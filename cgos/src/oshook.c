@@ -39,6 +39,7 @@
 #include "owner.h"
 #include "inflate.h"
 #include "lock.h"
+#include "save.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -153,7 +154,14 @@ int oshook_start_no(void)
 #endif
 }
 
-void oshook_sync(void)
+/* V200SNAP: written a piece at a time (save.c): 20 KB in one call held the keys for half a second. The old file goes
+   first, and the header is written last: one cut short has none, so the hook leaves it alone and the next start
+   makes it again. Under way from oshook_begin() until oshook_step() says false */
+static savefile_t hook_file = { .name = HOOK_FILE, .exact = true };
+bool oshook_busy(void) { return save_busy(&hook_file); }
+bool oshook_step(void) { return save_step(&hook_file) > 0; }
+
+void oshook_begin(void)
 {
     if(!oshook_present()) return;
     int ids = oshook_present();
@@ -174,14 +182,33 @@ void oshook_sync(void)
     int n = file_read(HOOK_FILE, got, want ? cmp : (int)sizeof got);
     if(want) head(is, mode, start, own);
     if(want && mode >= 0 && n == cmp) memcpy(is + 36, got + 36, 4);
-    if(want ? n != cmp || memcmp(got, is, cmp) : n >= 0) {
-        int size = oshook_size(mode, start);
-        uint8_t *buf = want ? malloc(size) : NULL;
-        cg_remote_hold();
-        if(!want) file_delete(HOOK_FILE);
-        else if(buf && oshook_build(buf, mode, start, own)) file_write(HOOK_FILE, buf, size);
-        cg_remote_release();
-        free(buf);
+    int size = oshook_size(mode, start);
+    bool redo = want ? n != cmp || memcmp(got, is, cmp) : n >= 0;
+    uint8_t *buf = want ? malloc(SAVE_CAP(size)) : NULL;
+    if(!redo && mode >= 0 && buf) {         /* the power went in its last write: the sum in the header tells (the hook looks too) */
+        uint32_t h = 0x811C9DC5;
+        int all = file_read(HOOK_FILE, buf, size);
+        for(int i = size - (int)offhook_len; i < all; i++) h = (h ^ buf[i]) * 0x01000193;
+        put32(is + 36, h);
+        redo = all != size || memcmp(got, is, cmp);
     }
+    if(redo) {
+        if(!want || (buf && oshook_build(buf, mode, start, own))) {
+            cg_remote_hold();
+            if(n >= 0) file_delete(HOOK_FILE);
+            cg_remote_release();
+            save_forget(&hook_file);
+            if(want) { save_begin(&hook_file, buf, size); buf = NULL; }
+        }
+    }
+    free(buf);
     free(own);
+}
+
+void oshook_sync(void)
+{
+    cg_remote_hold();
+    oshook_begin();
+    while(oshook_step()) {}
+    cg_remote_release();
 }

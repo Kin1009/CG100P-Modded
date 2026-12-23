@@ -22,6 +22,7 @@ bool ea_run(void);              /* eact.c */
 
 /* HOME's (home.c is not in this add-in): usblink.c reads the add-ins again after USB Flash */
 void home_addins_load(void) { }
+int home_place(void) { return 0; }       /* (keywait.c: HOME's lit tile over a long off) */
 /* ... and HOME's search and New Theme's preview, which only HOME and System open */
 int home_open_app(int a) { (void)a; return 0; }
 void home_preview(void) { }

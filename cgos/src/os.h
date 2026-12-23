@@ -148,6 +148,8 @@ void pt_settled(void);          /* an off, or CG100+ left: before settings_flush
 /* ms until the next idle step (the pause save, the dim, the off) is due; does it */
 int os_idle_next(void);
 void os_idle_step(void);
+bool os_off_asked(void);        /* V200SNAP: SHIFT AC while the program works: what AC stops, stops (keywait.c) */
+void os_save_now(void);         /* V200SNAP: the pause save, all of it at once (the simulator's IDLE) */
 void os_power_off(void);
 int os_resume_app(void);
 /* BOOT3: started by the loader at power-on: the panel black at once (keywait.c) */
@@ -156,6 +158,8 @@ void os_power_on_black(void);
    Properties > Power-off Animation, now System > CG100+ > Power-off Effect) */
 bool os_off_anim(void);
 void home_select(int app);
+int home_place(void);
+void home_place_set(int p);
 void home_opened(int app);      /* V110DAILY: HOME's Recent list (home.c) */
 int home_eact(void);            /* HOME_ADDIN + n for EACT.g3a, or -1: not in storage (it says so) */
 bool home_is_eact(int app);      /* what home_run() gave back is EACT.g3a */

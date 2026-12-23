@@ -927,7 +927,7 @@ static void strip_open(g4line_t *l)
     s->run();
     undo_grid_reset();
     os_home_clear();                        /* HOME in a strip comes back to the page, no further (keywait.c) */
-    if(calc) vars_idle();                   /* (its history, as on a pause) */
+    if(calc) vars_idle_now();                   /* (its history, as on a pause) */
     vars_app_leave();
     strip_keep();
     open_strip = NULL;

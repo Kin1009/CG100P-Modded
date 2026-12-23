@@ -180,11 +180,15 @@ void vp_bytes(vpack_t *w, void const *d, uint32_t n);   /* raw bytes (only for s
 bool vr_bytes(vread_t *r, void *out, uint32_t n);
 
 /* The app open now: its pack function runs when it is left (main.c calls
-   vars_app_leave) and on a pause in the keys (keywait.c calls vars_idle, which
+   vars_app_leave) and on a pause in the keys (keywait.c calls vars_idle_begin, which
    then writes the file if anything changed: one write per burst of keys). */
 void vars_app_hook(void (*pack)(void));
 void vars_app_leave(void);
-void vars_idle(void);
+bool vars_idle_begin(bool force);       /* V200SNAP: a piece at a time (vars.c) */
+extern bool vars_off;                   /* an app is packed for an off: with what is half typed (calc.c) */
+bool vars_idle_step(void);
+bool vars_idle_busy(void);              /* one is half done */
+void vars_idle_now(void);        /* EACT1: all of it at once */
 /* INP1: the app that was open when SHIFT+AC turned CG100+ off (-1: none), kept
    in the file's META record; main.c opens it at start (keywait.c os_resume_app) */
 extern int vars_resume;
