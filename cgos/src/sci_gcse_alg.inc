@@ -891,10 +891,6 @@ static cx al_rational(cx e)
     al_frac(e, &a, &b);
     b = cas_expand(b);
     int64_t p, q;
-    if(c_type(e) == C_ADD && c_rational(b, &p, &q) && c_cmp(cas_expand(c_div(a, b)), cas_expand(e))) {     /* 1/(2+root 3)+1/(2-root 3) */
-        al_ln("Common denominator: \1%t\2%t\2", cas_expand(a), b);
-        return cas_expand(c_div(a, b));
-    }
     if(c_type(b) != C_ADD || c_n(b) != 2) return 0;
     cx o = c_arg(b, 0), s = c_arg(b, 1);
     if(c_rational(s, &p, &q)) { cx t = o; o = s; s = t; }
@@ -2219,15 +2215,7 @@ static bool nth_calc(void)
         for(int i = 2; i < k && fib; i++) fib = !c_cmp(t[i], c_add(t[i - 1], t[i - 2]));
         sci_line("%s", al_commas(t, k));
         bool powers = true;
-        cx ratio = 0;
         for(int i = 0; i < k; i++) powers &= !c_cmp(t[i], c_int((i + 1) * (i + 1) * (i + 1)));
-        int64_t tp[9], tq[9];
-        bool even = !all_same(d[0], k - 1) && !geo;         /* 1/2, 2/3, 3/4: the tops and the bottoms */
-        for(int i = 0; i < k && even; i++) even = c_rational(t[i], &tp[i], &tq[i]) && (i < 2 || (tp[i] - tp[i - 1] == tp[1] - tp[0] && tq[i] - tq[i - 1] == tq[1] - tq[0]));
-        if(even && tq[1] != tq[0]) {
-            ratio = c_div(c_add(c_mul(c_int(tp[1] - tp[0]), n), c_int(2 * tp[0] - tp[1])), c_add(c_mul(c_int(tq[1] - tq[0]), n), c_int(2 * tq[0] - tq[1])));
-            for(int i = 0; i < k; i++) { d[1][i] = c_int(tp[i]); d[2][i] = c_int(tq[i]); }
-        }
         if(all_same(d[0], k - 1)) {
             kind = "linear (arithmetic)";
             rule = c_add(c_mul(d[0][0], n), c_sub(t[0], d[0][0]));
@@ -2240,13 +2228,6 @@ static bool nth_calc(void)
             al_ln("Each term is the one before " S_X "%b: %t\xb9%b=%t", r, t[1], t[0], r);
         }
         else if(powers) { kind = "cube numbers"; rule = c_powi(n, 3); al_ln("1\4""3\2, 2\4""3\2, 3\4""3\2 ..."); }
-        else if(ratio) {
-            kind = "fractions";
-            sci_line("The tops: %s", al_commas(d[1], k));
-            sci_line("The bottoms: %s", al_commas(d[2], k));
-            sci_line("Each goes up by the same: find its nth term");
-            rule = ratio;
-        }
         else if(k > 3 && all_same(d[1], k - 2)) {
             kind = "quadratic";
             cx h = c_div(d[1][0], ci(2)), z[9];
