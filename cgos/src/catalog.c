@@ -1863,6 +1863,7 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "table probabilities", "discrete distribution variable binomial", 0, XS_P3TABLE },
     { "probability table", "discrete distribution variable binomial", 0, XS_P3TABLE },
     { "venn", "", 0, XS_P3VENN },
+    { "venn", "", 0, XS_VENN },                 /* (Edexcel's) */
     { "venn", "", "\xe6\xc4 \xe6\xc3 ' |", 0 },
     { "same type", "", 0, XS_P3PICK },
     { "same colour", "", 0, XS_P3PICK },
@@ -1870,6 +1871,7 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "put back", "", 0, XS_P3PICK },
     { "put back", "", "At least 1 =", 0 },
     { "diagram", "tree box scatter histogram force forces argand cumulative", 0, XS_P3VENN },
+    { "diagram", "tree box scatter histogram force forces argand cumulative", 0, XS_VENN },
     { "outlier", "scatter correlation regression", 0, XS_P3DATA },
     { "summarised data", "", 0, XS_P3DATA },
     { "compare mean", "", 0, XS_P3DATA },
@@ -1895,6 +1897,8 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "radioactive", "", 0, XS_MODEL },
     { "temperature", "correlation normal standard hypothesis", 0, XS_P3MODEL },
     { "modelled equation", "distribution differential", 0, XS_P3MODEL },
+    { "sine model", "", 0, XS_WAVE },           /* (Edexcel's) */
+    { "cosine model", "", 0, XS_WAVE },
     { "model", "modelled formula equation temperature normal binomial distribution probability", 0, XS_MODEL },
     { "circle", "unit sector arc segment theorem quadrant horizontal vertical", 0, XS_CIRCLE },
     { "chord", "sector arc gradient", 0, XS_CIRCLE },
@@ -2162,6 +2166,11 @@ static bool q_clue(char const *q, char const *w, int k)
     }
     return false;
 }
+/* the searches may put type t first: with Edexcel's board not the types that board has one of its own for (own_first) */
+static bool may_lead(int t)
+{
+    return board()->edx ? t != XS_P3VENN && t != XS_P3TABLE && t != XS_P3LDS && t != XS_MPEG : t < XS_NAPPROX;
+}
 static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found, int n)
 {
     int best[2] = { 0, 0 }, at[2] = { -1, -1 };
@@ -2179,7 +2188,7 @@ static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found,
         else if(v > best[1]) { best[1] = v; at[1] = c; }
     }
     for(int b = 1; b >= 0; b--) {
-        if(at[b] < 0) continue;
+        if(at[b] < 0 || (!clues[at[b]].label && !may_lead(clues[at[b]].type))) continue;
         int it = clues[at[b]].label ? row_by_label(clues[at[b]].label) : SOLVE0 + clues[at[b]].type, j = 0;
         if(it < 0) continue;
         while(j < n && found[j] != it) j++;
@@ -2262,11 +2271,26 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
     return n;
 }
 
+/* Edexcel's own Venn diagram and two-way table before the ones both boards have, when they have every word */
+static void own_first(char const *q, uint16_t *found, int n)
+{
+    static uint8_t const own[][2] = { { XS_VENN, XS_P3VENN }, { XS_TABLE, XS_P3TABLE } };
+    for(int k = 0; k < 2 && board()->edx; k++) {
+        int a = 0, b = 0;
+        while(a < n && found[a] != SOLVE0 + own[k][0]) a++;
+        while(b < n && found[b] != SOLVE0 + own[k][1]) b++;
+        if(b >= a || a == n || words_score(solve_score1, own[k][0], q) >= MISS) continue;
+        memmove(found + b + 1, found + b, (size_t)(a - b) * sizeof *found);
+        found[b] = (uint16_t)(SOLVE0 + own[k][0]);
+    }
+}
 static int means_first(char const *q, uint16_t *found, int n, bool home)
 {
+    own_first(q, found, n);
     further_after(q, found, n);
     if(home && !q_whole && strchr(q, ' ')) n = clues_first(q, found, n);
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
+        if(!means[m].label && !may_lead(means[m].type & ~AT_HOME)) continue;
         bool dx = !strcmp(means[m].words, "dx") && !strchr(q, ' ');      /* (dx alone: dy/dx first, the integral second) */
         int it = ((means[m].type & AT_HOME) && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + (means[m].type & ~AT_HOME);
         if(it < 0 || (!home && it >= HROW0 && it < SETROW0)) continue;       /* (Calculate's search has no rows of HOME's) */
@@ -2948,6 +2972,7 @@ static int solve_score1(int t, char const *q)
 {
     static uint32_t first[XS_N][2];         /* (worked out once: the names and the key words stay as they are) */
     char const *l = xq_solve_name(t), *k = solve_keys[t];
+    if(xs_hidden(t)) return 255;
     if(!first[t][1]) { first[t][0] = firsts(k); first[t][1] = firsts(l); }
     uint32_t b = 1u << (*q & 31);
     int v = first[t][0] & b ? find_in(k, (int)strlen(k), q, true) : 0;
@@ -2960,7 +2985,7 @@ static int solve_exact1(int t, char const *q)
 {
     char const *k[2] = { solve_keys[t], xq_solve_name(t) };
     int ql = (int)strlen(q);
-    for(int m = 0; m < 2; m++)
+    for(int m = 0; m < 2 && !xs_hidden(t); m++)
         for(char const *s = k[m]; *s; ) {
             if(!word_char(*s)) { s++; continue; }
             char const *e = s;
@@ -2976,7 +3001,7 @@ static int solve_fill(char const *q)
 {
     uint16_t t1[2 * XS_N];
     int n = 0, whole = 0, nt = 0;
-    if(!*q) { for(int t = 0; t < xs_shown(); t++) found[n++] = (uint16_t)(SOLVE0 + t); return n; }
+    if(!*q) { for(int t = 0; t < xs_shown(); t++) if(!xs_hidden(t)) found[n++] = (uint16_t)(SOLVE0 + t); return n; }
     char hq[160];
     if(catalog_solve_home) { home_query(q, hq, sizeof hq); q = hq; }     /* (filler words out, misspelt ones read) */
     uint8_t sc[XS_N];                      /* (V110FMPURE: scored once, not once for each step: a key took 20 million instructions) */
@@ -3021,7 +3046,7 @@ int catalog_solve_pick(void (*behind)(void), int last)
         if(fresh) {
             sel = top = 0;
             n = solve_fill(q);
-            if(!*q) sel = last >= 0 && last < xs_shown() ? last : 0;
+            for(int i = 0; !*q && i < n; i++) if(found[i] == SOLVE0 + last) sel = i;
             fresh = false;
         }
         if(sel < top) top = sel;

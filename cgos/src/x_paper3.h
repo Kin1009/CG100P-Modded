@@ -336,7 +336,7 @@ static bool t_p3venn(A, uint8_t const *ch)
     for(int i = 0; i < 8; i++) {
         if(a[2 + i][0]) {
             bool ok = true;
-            f[i] = parse(a[2 + i], 2 + i, &ok);
+            f[i] = parse_num(a[2 + i], 2 + i, &ok);
             if(!ok) return false;
             double v = p3_v(f[i]);
             if(!isfinite(v) || v < 0) return fail("Range ERROR", "0 or more", 2 + i);
@@ -346,7 +346,7 @@ static bool t_p3venn(A, uint8_t const *ch)
     }
     if(a[10][0]) {
         bool ok = true;
-        T = parse(a[10], 10, &ok);
+        T = parse_num(a[10], 10, &ok);
         if(!ok) return false;
         if(!(p3_v(T) > 0)) return fail("Range ERROR", "Total: above 0", 10);
     }
@@ -752,7 +752,7 @@ static bool t_p3model(A)
         int s[2] = { -1, -1 }, c = 0;
         for(int q = 0; q <= S_N; q++) if((q <= S_R || q == S_N) && q != v && q != Y && !c_free_of(f, q) && c < 2) s[c++] = q;
         for(int i = 1; i < 5; i++) if(!a[i][0]) return fail("Missing Value", "Two letters to find: fill in\nboth facts (the start: time 0)", i);
-        cx T[2] = { parse(a[1], 1, &ok), parse(a[3], 3, &ok) }, V0[2] = { parse(a[2], 2, &ok), parse(a[4], 4, &ok) }, r[6];
+        cx T[2] = { parse_num(a[1], 1, &ok), parse_num(a[3], 3, &ok) }, V0[2] = { parse_num(a[2], 2, &ok), parse_num(a[4], 4, &ok) }, r[6];
         if(!ok) return false;
         int fi = -1, li = 0;
         cx g[2];
@@ -808,7 +808,7 @@ static bool t_p3model(A)
     if((a[1][0] != 0) != (a[2][0] != 0)) return fail("Missing Value", "The fact: both numbers", a[1][0] ? 2 : 1);
     if(a[1][0]) {
         if(nk != 1) return fail("Math ERROR", nk ? "One letter to find: put the\nothers in as numbers" : "No other letter to find", 0);
-        cx t0 = parse(fact[0], 1, &ok), y0 = parse(fact[1], 2, &ok), r[6];
+        cx t0 = parse_num(fact[0], 1, &ok), y0 = parse_num(fact[1], 2, &ok), r[6];
         if(!ok) return false;
         snprintf(t, sizeof t, "Find %s: %s=%s, %s=%s", Kb, Vb, gg(cas_eval(t0, NULL)), Yb, gg(cas_eval(y0, NULL))); head(t);
         int n = p3_solve(cas_subst(f, v, t0), k, y0, Yb, r, 6);
@@ -872,7 +872,7 @@ static bool t_p3model(A)
     if(a[5][0]) {
         if(!value_of(a[5], &tv, 5, "A number")) return false;
         snprintf(t, sizeof t, "%s when %s=%s", Yb, Vb, gg(tv)); head(t);
-        cx at = cas_subst(f, v, parse(a[5], 5, &ok));
+        cx at = cas_subst(f, v, parse_num(a[5], 5, &ok));
         fv = cas_eval(p3_k(at), NULL);
         if(!isfinite(fv)) return fail("Math ERROR", NULL, 5);
         cas_error = 0;
@@ -885,7 +885,7 @@ static bool t_p3model(A)
     }
     for(int j = 6; j <= 7; j++) {
         if(!a[j][0]) continue;
-        cx to = parse(a[j], j, &ok), r[6];
+        cx to = parse_num(a[j], j, &ok), r[6];
         if(!ok || !value_of(a[j], &wv, j, "A number")) return false;
         if(j == 7) {
             if(!lim) return fail("Math ERROR", "It has no limit to be close to", 7);

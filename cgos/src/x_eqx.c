@@ -2095,6 +2095,11 @@ static void move_line(int d)
     int lines = form->nf + 1;
     do line = (line + lines + d) % lines; while(!selectable(line));
 }
+static void next_line(void)         /* EXE: the next row to fill in, past Edexcel's extra ones to Execute */
+{
+    do line++; while(!selectable(line));
+    if(which == X_SOLVE && line == more_at) line = form->nf;
+}
 static bool is_vector_form(void) { return which >= X_VANGLE && which <= X_VPGRAM; }
 
 /* HOMES2: VARIABLE on a point's rows: a vector stored in the Vector tab fills its x, y, z */
@@ -2228,7 +2233,7 @@ static bool enter(int first)
             shared_put(line);
             if(which == X_TRAP && (line == 4 || line == 5)) trap_sync(line);
             if(which == X_TRAP && line == 4) line = 5;      /* (Strips follows it: EXE goes on to Execute) */
-            if(line < form->nf) do line++; while(!selectable(line));
+            if(line < form->nf) next_line();
             break;
         }
         if(k == K_HOME) home = true;
@@ -2675,7 +2680,9 @@ static bool carries_letters(void)
     if(which == X_SOLVE && board()->edx && (solve_t == XS_SLOPE || solve_t == XS_PROJ || solve_t == XS_FMA || solve_t == XS_LADDER
         || solve_t == XS_STAGES || solve_t == XS_VLINE)) return true;
     if(which == X_SOLVE) return solve_t == XS_PARTS || solve_t == XS_SUBST || (solve_t == XS_PFRAC && board()->edx) || solve_t == XS_VECT
-        || solve_t == XS_VARACC || solve_t == XS_CONNECT || solve_t == XS_VENN || solve_t == XS_JOINT || solve_t == XS_HCURVE;
+        || solve_t == XS_VARACC || solve_t == XS_CONNECT || solve_t == XS_VENN || solve_t == XS_JOINT || solve_t == XS_HCURVE
+        /* (Further Maths' own: x_further.h, x_further2.h) */
+        || solve_t == XS_FINDSEQ || solve_t == XS_FSUM || solve_t == XS_FCIS || solve_t == XS_FDE || solve_t == XS_FSYS || solve_t == XS_FINT;
     return which == X_VPAR || (which >= X_DIVA && which <= X_RPSQ) || which == X_DE1 || which == X_DESYS || which == X_FPROP
         || which == X_CPDF || which == X_DTABLE || which == X_CIS || which == X_CISBIN || which == X_SUMS;
 }
@@ -5011,8 +5018,8 @@ static bool run_form(int w)
         /* UX8: one EXE flow: EXE confirms what the lit field shows and moves down (the last
            field to Execute, where EXE runs); OK or RIGHT opens the field with its value */
         /* NOV1FIX2: Start as: EXE opens its list (as Casio's selection rows), a pick moves on to the value */
-        else if(k == K_EXE && (which == X_NEWTON || which == X_FIXED || which == X_AREA || which == X_SOLVE) && form->f[line].kind == F_CHOICE) { if(pick_choice(line)) { do line++; while(!selectable(line)); if(which == X_SOLVE && line == more_at) line = form->nf; } }
-        else if(k == K_EXE) { if(which == X_TRAP && line == 4) line = 5; do line++; while(!selectable(line)); }    /* NOV2FIX1: Ordinates, then Execute */
+        else if(k == K_EXE && (which == X_NEWTON || which == X_FIXED || which == X_AREA || which == X_SOLVE) && form->f[line].kind == F_CHOICE) { if(pick_choice(line)) next_line(); }
+        else if(k == K_EXE) { if(which == X_TRAP && line == 4) line = 5; next_line(); }    /* NOV2FIX1: Ordinates, then Execute */
         else if(form->f[line].kind == F_CHOICE) { if(k == K_OK || k == K_RIGHT) pick_choice(line); }
         else if(k == K_DEL || k == K_AC) { m2_free(fv[line]); fv[line] = NULL; shared_put(line); }
         else if(k == K_OK || k == K_RIGHT) { if(enter(-1)) return true; }
