@@ -8,7 +8,7 @@ boards, the keys replayed from HOME. FORMS gives each form a sensible question; 
   K        stored, the question's own value: "K=... (stored)" over the screen that the number itself gives, or carried
 and the question itself, without letters, is the control: its screens are lettertest_expected.txt, recorded with
 origin/main's simulator (--update --sim MAIN/cgos/sim/build/sim), so they are what they were before.
-Edexcel's own forms (eforms, NAME/edx below: src/x_mech.c) were recorded with the build that brought them.
+Edexcel's own forms (eforms, NAME/edx below: src/x_mech.c, src/x_alg.c) were recorded with the build that brought them.
 Prints 'passed N of M'."""
 import hashlib, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -171,9 +171,18 @@ FORMS = {
  'XS_LADDER/edx': ('S', [['', '', '60', '4', '', '200', '2', '100', '3'], ['#1', '', '60', '4', '3', '200'], ['', '', '60', '6', '', '200', '', '800', '', '0.3']]),
  'XS_STAGES/edx': ('S', [['2', '4', '10', '', '14', '', '', '6', '', '', '', '200'], ['2', '4', '', '2', '5', '', '0', '3', '', '-1'], ['0', '4', '10', '', '14', '12', '', '6', '3', '', '24']]),
  'XS_VLINE/edx': ('S', [['1', '2', '1', '3', '8', '1', '7', '1', '1', '-1', '2', '0']]),
+ # Edexcel's algebra (eforms[], src/x_alg.c)
+ 'XS_FUNC/edx': ('S', [['', 'x^{2}+1', '', '', '', '3'], ['#5', '(x+1)/2', '', '', '', '3']]),
+ 'XS_FIT/edx': ('S', [['', 'Y=A*x+B', '(1,5)', '(3,9)', '', '', '', '4', '12', '']]),
+ 'XS_CROSS/edx': ('S', [['Y=x^{2}-x', 'Y=C', '', '-1', '3']]),
+ 'XS_TERMS/edx': ('S', [['', 'C', 'C+2', 'C+6', '2', '']]),
+ 'XS_RECUR/edx': ('S', [['2', 'C*U+3', '#1', '9', '']]),
+ 'XS_LOGS/edx': ('S', [['10', 'x', '', '100*x^{3}', '2.76', '3', '9']]),
+ 'XS_PROOF/edx': ('S', [['#6', '3x+2Y', '2x-5Y', '28'], ['#8', 'x^{2}', 'x+2', '2']]),
 }
 # Edexcel's own rows under a form both boards have (x_eqx.c's more_cond, more_aim): asked with Edexcel only
 EDX = {
+ 'XS_MODEL': [['#1', '#2', '#1', '0', '3', '10', '2.79', '', '', '24', '313', '']],
  'XS_COND': [['0.6', '', '', '', '', '', '', '0.5', '0.25'], ['', '', '0.2', '', '', '', '', '', '', '0.3', '0.1'], ['', '', '0.2', '', '', '', '', '', '', '0.3', '', '0.4']],
  'XS_NORMAL': [['50', '4', '45', '52', '', '0.9', '', '', '', '', '95']],
  'XS_BDIST': [['20', '0.3', '', '6', '', '', '', '', '', '', '95']],

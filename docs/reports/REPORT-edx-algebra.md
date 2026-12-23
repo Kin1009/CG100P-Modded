@@ -1,7 +1,7 @@
 # REPORT edx-algebra: Edexcel A-level algebra, functions, sequences, lines and circles, models, proof
 
-Branch edx-algebra, on main f22d3dd1. Nothing pushed or put on a calculator. Papers: Edexcel Jun22, Jun23, Jun24, Pure 1 and 2.
-These parts lost 144 marks when the papers were sat. Marked again by the same schemes they lose 12: **132 marks won**.
+Branch edx-algebra, on edx-mech 90d3dbba (letter-guard, statistics and mechanics are under it). Nothing pushed or put on a calculator. Papers: Edexcel Jun22, Jun23, Jun24, Pure 1 and 2.
+These parts lost 144 marks when the papers were sat. Marked again by the same schemes they lose 10: **134 marks won**.
 I marked my own work, on questions I had seen. oct20 and oct21 were not opened: they are the fair test.
 
 ## Wrong answers put right (both boards)
@@ -15,6 +15,31 @@ I marked my own work, on questions I had seen. oct20 and oct21 were not opened: 
 - **simult(**: no more a=3.55e-15 for 0; a one-letter equation is solved first; equal models work.
 - **Numbers put in for x** lost their fraction or sign: √(4-91) is now √(4-9×1/9).
 - **rootpat( with a cubic** read an equation that was never set: it crashed here, and could on main. Now set.
+
+## What an AQA user sees differently
+
+No new types, rows or notes: those are Edexcel only. 89 typed commands were compared with the edx-mech build, AQA set; 23 differ.
+
+| Where | Before | Now |
+|---|---|---|
+| Tangent and Normal, Binomial Expansion, Working | "3+22=7", "1+91", "Exact: (1+31)³" | "3+2×2=7", "1+9×(1/10)", "(1+3×(1/10))³" |
+| Circle form with 6kx | centre (0, k) | (-3k, k) |
+| circle( with the x key | refused | answers |
+| factorthm( with a letter | "Not a Factor" | the letter's value |
+| fnrange(5/(2X-9)) | refused | answers |
+| fnrange( with x>2 or 0≤x<3 | refused | answers, the end left out |
+| inverse( with a domain or a value | Syntax ERROR | answers |
+| transf( with F(x) | wrong moves | the right ones |
+| solve( of an inequality with two letters | "No Solution" | says it can't |
+| simult( with an equation in one letter | rows with 3.55e-15 | exact, that equation first |
+| simult( with two equal exponential models | refused | answers |
+| pcart( with tan and sec² | y=4sec(tan⁻¹(x/3))² | y=4x²/9+4 |
+| Show That, one inequality from another | refused | shown, "if x<0" when needed |
+| Show That with letters to find in the target | "Not an Identity" | A=3, B=-2 |
+| Show That with COSEC, COT typed as letters | read as letters multiplied | read as the functions |
+| rootpat( of a cubic | could crash | does not |
+
+The first row changes any Working that puts a number in for x.
 
 ## New in Solve a Question (Edexcel only)
 
@@ -82,7 +107,7 @@ Before and after are marks LOST. The keys for each new type are in cgos/tests/ed
 | jun23-p2 | 12(c) | 1 | 0 | solve( |
 | jun23-p2 | 12(d) | 1 | 1 | Lost: nothing says when the model goes below 0 |
 | jun23-p2 | 2(a) | 1 | 0 | Recurrence: Find k, no letter |
-| jun23-p2 | 8(b) | 3 | 3 | Lost: Terms in k now gives d=sin x; nothing makes the sum of 9 terms and its largest value in one go |
+| jun23-p2 | 8(b) | 3 | 1 | Sequence: Terms in k with n=9. Lost: x is in degrees unless the calculator is in Radian |
 | jun23-p2 | 9(a) | 2 | 0 | pcart( |
 | jun24-p1 | 1 | 3 | 0 | factorthm( |
 | jun24-p1 | 15(ii) | 4 | 0 | Proof, No whole-number solutions |
@@ -104,7 +129,7 @@ Before and after are marks LOST. The keys for each new type are in cgos/tests/ed
 
 1. Jun22 P1 15(a), 4 marks: surface area of a sector prism with letters.
 2. Jun23 P1 5(b), 3 marks: a list with letters and its total.
-3. Jun23 P2 8(b), 3 marks: sum of 9 terms in x, then its largest value (Arithmetic Series and R Form do it if the student links them).
+3. Jun23 P2 8(b), 1 mark: the angle comes in degrees unless the calculator is in Radian.
 4. Jun23 P1 11(c), 1 mark, and Jun23 P2 12(d), 1 mark: a judgement about the model.
 
 Not done from the list: a composite typed without brackets in Graph&Table. Letters read as 0 in number fields are left to letter-guard.
@@ -121,10 +146,11 @@ Not done from the list: a composite typed without brackets in Graph&Table. Lette
 ## Checks
 
 - edxalgebratest: 85 of 85. Answers from the mark schemes or by hand, plus other numbers of the same types.
-- All 164 suites on main f22d3dd1: bin/suites says **VERDICT: FAIL**, for one suite only, v200snaptest (26 of 52, new on main). Its
-  26 failures are all the emulator part, "not run": this PC lacks go, casio-cg50-v200snap, flash-100.bin and CGOS-giac.g3a. The
-  other 26 pass. bin/here.txt has no entry for it yet. Another 30 suites are short of the baseline as main is on this PC.
-- Add-in: 2,359,776 bytes on main, 2,422,420 now (+62,644). No new compiler warnings.
+- lettertest has a case for each number field of the new types: stored letters are used and shown, others refused.
+  Six older controls were recorded again. AQA and Edexcel Tangent, and AQA and Edexcel Binomial Expansion: the missing × above.
+  Edexcel's Exponential Model, two questions: the new lines on what the constants mean.
+- Suites: SUITES
+- Add-in: 2,462,288 bytes for edx-mech, 2,517,656 now (+55,368). No new compiler warnings.
 - cgos/tools/langlist.txt was made again: the new texts are not translated yet.
 - Not checked: a real calculator, and speed.
 
