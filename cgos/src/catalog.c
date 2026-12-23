@@ -1791,6 +1791,38 @@ static struct { char const *words, *not, *label; int8_t type; } const means[] = 
     { "zero", "gradient derivative dy stationary", "solve()", 0 },
     { "tide", "", "solve()", 0 },
     { "tidal", "", "solve()", 0 },
+    /* V110FMPURE: Further Maths, by words no A-level question has */
+    { "polar", "form complex argument modulus", 0, XS_FPOLAR },
+    { "argand", "form modulus", 0, XS_FLOCI },
+    { "complex", "equation solve root roots argand locus loci moivre conjugate series", 0, XS_FZ },
+    { "form bi", "", 0, XS_FZ },
+    { "argument form", "", 0, XS_FZ },
+    { "form complex", "", 0, XS_FZ },
+    { "moivre", "series infinite", 0, XS_FDM },
+    { "alpha beta", "", 0, XS_FROOTS },
+    { "harmonic motion", "", 0, XS_FDE },
+    { "three planes", "", 0, XS_FPLANES },
+    { "commut", "", 0, XS_FMAT },
+    { "unit square", "", 0, XS_FMAT },
+    { "hyperbolic", "integral integrate integrating volume mean", 0, XS_FHYP },
+    { "mean value", "distribution normal binomial sample", 0, XS_FINT },
+    { "root mean square", "", 0, XS_FINT },
+    { "coupled", "", 0, XS_FSYS },
+    { "species", "", 0, XS_FSYS },
+    { "equidistant", "argand complex", 0, XS_FVEC },
+    { "vector product", "", 0, XS_FCROSS },
+    { "cross product", "", 0, XS_FCROSS },
+};
+/* V110FMPURE: the words that make a search a Further Maths one (each word of words in it, none of not) */
+static struct { char const *words, *not; } const further_words[] = {
+    { "complex", "" }, { "argand", "" }, { "conjugat", "" }, { "imaginary", "" }, { "modulus argument", "" }, { "locus", "" }, { "loci", "" },
+    { "unity", "" }, { "hexagon", "" }, { "pentagon", "" }, { "octagon", "" }, { "polygon", "" }, { "rhombus", "" }, { "unit square", "" }, { "matri", "" }, { "determinant", "" }, { "singular", "" }, { "invariant", "" }, { "commut", "" },
+    { "plane", "slope rough smooth inclined particle friction horizontal" }, { "planes", "" }, { "skew", "" }, { "shortest", "" },
+    { "polar", "" }, { "pole", "" }, { "initial line", "" }, { "loop", "" }, { "induct", "" }, { "divisib", "" }, { "difference method", "" },
+    { "telescop", "" }, { "maclaurin", "" }, { "beta", "" }, { "integrating", "" }, { "auxiliar", "" }, { "second order", "" }, { "damp", "" },
+    { "harmonic motion", "" }, { "oscillat", "" }, { "coupled", "" }, { "species", "" }, { "equidistant", "" }, { "hyperbolic", "" }, { "cosh", "" }, { "sinh", "" }, { "tanh", "" },
+    { "arsinh", "" }, { "arcosh", "" }, { "artanh", "" }, { "arcsin integ", "" }, { "arctan integ", "" }, { "improper", "" }, { "revolution", "" }, { "rms", "" },
+    { "root mean", "" }, { "moivre", "" }, { "multiple angle", "" },
 };
 /* a word of q starts with w (solutions: solution; not by stems: "limit" is not "limitation") */
 static bool q_word(char const *q, char const *w)
@@ -1808,14 +1840,41 @@ static int row_by_label(char const *l)
     for(int i = 0; i < settings_search_count() && i < NSETROWS; i++) if(!strcmp(settings_search_label(i), l)) return SETROW0 + i;
     return -1;
 }
+static bool has_words(char const *q, char const *words, char const *not)
+{
+    char w[72];
+    for(char const *p = words; next_word(&p, w); ) if(!q_word(q, w)) return false;
+    for(char const *p = not; next_word(&p, w); ) if(q_word(q, w)) return false;
+    return true;
+}
+#define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_FHYP)
+/* V110FMPURE: without such a word the Further types come after the first three A-level rows */
+static void further_after(char const *q, uint16_t *found, int n)
+{
+    for(int k = 0; k < (int)(sizeof further_words / sizeof *further_words); k++) if(has_words(q, further_words[k].words, further_words[k].not)) {
+        for(int j = 1; j < n && strchr(q, ' '); j++) if(FURTHER(found[j]) && words_score(solve_score1, found[j] - SOLVE0, q) < MISS) {
+            uint16_t it = found[j];         /* a type with every word: before HOME's rows that have one ("invariant lines") */
+            if(FURTHER(found[0])) break;
+            memmove(found + 1, found, (size_t)j * sizeof *found);
+            found[0] = it;
+            break;
+        }
+        return;
+    }
+    for(int at = 0; at < 3 && at < n; at++) {
+        int j = at;
+        while(j < n && FURTHER(found[j])) j++;
+        if(j == n) return;
+        uint16_t it = found[j];
+        memmove(found + at + 1, found + at, (size_t)(j - at) * sizeof *found);
+        found[at] = it;
+    }
+}
 static int means_first(char const *q, uint16_t *found, int n, bool home)
 {
+    further_after(q, found, n);
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
-        bool all = true;
-        char w[72];
-        for(char const *p = means[m].words; all && next_word(&p, w); ) all = q_word(q, w);
-        for(char const *p = means[m].not; all && next_word(&p, w); ) all = !q_word(q, w);
-        int it = !all ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + means[m].type;
+        int it = !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + means[m].type;
         if(it < 0 || (!home && it >= HROW0 && it < SETROW0)) continue;       /* (Calculate's search has no rows of HOME's) */
         int j = 0;
         while(j < n && found[j] != it) j++;
@@ -1955,6 +2014,10 @@ static int search_fill(char const *q, uint16_t *found)
         }
     if(home) n = home_tail(q, found, n, whole);
     if(*q && !catalog_fields) n = means_first(q, found, n, home);
+    /* V110FMPURE: in a form's field |z| is Abs(, not a vector's magnitude */
+    for(int j = 0; catalog_fields && !strncmp(q, "modu", 4) && j < n; j++) if(found[j] < CAT_ITEMS && item_label(found[j]) && !strncmp(item_label(found[j]), "Abs", 3)) {
+        uint16_t ab = found[j]; memmove(found + 1, found, (size_t)j * sizeof *found); found[0] = ab; break;
+    }
     return n;
 }
 
@@ -2365,6 +2428,30 @@ static char const *const solve_keys[XS_N] = {
     [XS_VARACC] = "variable acceleration velocity displacement time differentiate integrate particle",
     [XS_FMA] = "force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass",
     [XS_CONNECT] = "connected particles pulley string tow bar trailer tension car towing inextensible peg",
+    /* V110FMPURE */
+    [XS_FZ] = "complex number numbers modulus argument conjugate real imaginary part form polar exponential express argand",
+    [XS_FZEQ] = "complex equation root roots solve conjugate sixth fifth fourth cube unity modulus argument exponential form quartic cubic argand",
+    [XS_FLOCI] = "argand diagram loci locus region shade shaded inequality inequalities circle half line perpendicular bisector equidistant complex represented satisfied",
+    [XS_FMAT] = "unit square rhombus parallelogram images vertices matrix matrices rule product transformation transformations determinant inverse singular invariant line lines points commute commutative rotation reflection stretch shear enlargement represent represented associated image scale factor",
+    [XS_FPLANES] = "three planes plane intersect intersection meet point unique inverse matrix sheaf prism consistent simultaneous equations",
+    [XS_FCROSS] = "vector cross product u v perpendicular angle acute sin area triangle parallelogram parallel find a and b 3d vectors",
+    [XS_FVEC] = "equidistant plane planes line lines two parallel right angles acute angle between distance shortest perpendicular normal skew intersect point vector vectors scalar cross product 3d",
+    [XS_FPOLAR] = "polar curve equation area enclosed loop inner pole initial line sketch cartesian cardioid furthest",
+    [XS_FINDDIV] = "induction prove proof divisible multiple integers",
+    [XS_FINDSUM] = "induction prove proof sum series sigma integers",
+    [XS_FINDMAT] = "induction prove proof matrix power integers",
+    [XS_FINDDER] = "induction prove proof mathematical nth derivative derivatives differentiate integers",
+    [XS_FINDSEQ] = "induction prove proof sequence defined recurrence term integers",
+    [XS_FSUM] = "sum series method differences partial fractions telescoping infinity standard summation formulae sigma express",
+    [XS_FCIS] = "series infinite sum cos sin complex geometric de moivre",
+    [XS_FMAC] = "maclaurin series expansion first terms derivatives estimate percentage error suitable value",
+    [XS_FROOTS] = "roots polynomial cubic quartic quadratic equation sum product new alpha beta gamma coefficients related",
+    [XS_FPGON] = "regular polygon vertices vertex corners equilateral triangle pentagon hexagon octagon argand unity",
+    [XS_FDE] = "differential equation integrating factor general particular solution second order auxiliary damped damping oscillation harmonic motion linear",
+    [XS_FSYS] = "simultaneous coupled linked differential equations rate rates population populations species predator prey",
+    [XS_FINT] = "integral integrate exact value mean root square rms volume revolution rotated inverse arcsin arctan arsinh arcosh hyperbolic improper completing square",
+    [XS_FDM] = "de moivre theorem powers multiple angles express sin cos tan",
+    [XS_FHYP] = "hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove",
     /* V110EDEXCEL */
     [XS_NAPPROX] = "normal approximation approximate binomial continuity correction",
     [XS_LADDER] = "ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning",
@@ -2400,9 +2487,11 @@ static int solve_fill(char const *q)
     if(!*q) { for(int t = 0; t < xs_shown(); t++) found[n++] = (uint16_t)(SOLVE0 + t); return n; }
     char hq[160];
     if(catalog_solve_home) { home_query(q, hq, sizeof hq); q = hq; }     /* (filler words out, misspelt ones read) */
+    uint8_t sc[XS_N];                      /* (V110FMPURE: scored once, not once for each step: a key took 20 million instructions) */
+    for(int t = 0; t < xs_shown(); t++) sc[t] = (uint8_t)words_score(solve_score1, t, q);
     for(int s = 0; s < MISSES * MISS; s++) {
         if(s == MISS) whole = nt;
-        for(int t = 0; t < xs_shown(); t++) if(words_score(solve_score1, t, q) == s) t1[nt++] = (uint16_t)(SOLVE0 + t);
+        for(int t = 0; t < xs_shown(); t++) if(sc[t] == s) t1[nt++] = (uint16_t)(SOLVE0 + t);
     }
     if(!catalog_solve_home) { memcpy(found, t1, (size_t)nt * sizeof *t1); return means_first(q, found, nt, true); }
     catalog_home = true;

@@ -100,6 +100,7 @@ cx cas_solve(cx eq, int sym);         /* list of solutions (0 on failure) */
 bool cas_solve_approx(void);          /* the last solve gave decimals found numerically */
 
 /* Part 3 (cas_int.c) */
+void cas_square_rows(cx b, cx p, cx X, cx K, bool root);    /* V110FMPURE: b = pX^2+K, its lines in the Working */
 cx cas_integrate(cx f, int sym);      /* an antiderivative (no +C), checked by differentiating; 0 if none found */
 char const *cas_int_method(void);     /* the first method it used, or NULL */
 cx cas_partfrac(cx f, int sym);       /* partial fractions (checked), or 0 */
@@ -254,6 +255,7 @@ cx cas_solve_more(cx eq, int sym);                      /* cas_solve + logs/root
    typed: the line as typed (its log bases), or 0 */
 cx cas_eqwork(cx eq, int sym, char const *typed);
 extern bool cas_eqw_logs, cas_eqw_noreal;                                /* its lines show logs (as log_b) */
+cx cas_log_tidy(cx e, int sym);                        /* a + b ln(u), a and b cancelled down (V110FMPURE) */
 cx cas_statpts(cx f, int sym);                          /* stationary points {x, y}, nature + intervals in the Working */
 extern bool (*cas_float_text)(double v, char *out, int size);
 struct expr;

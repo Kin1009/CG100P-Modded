@@ -1856,6 +1856,19 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
         else snprintf(b, sizeof b, "%s=", de_dep[k]);
         return b;
     }
+    if(t == XS_FDE && i) {                  /* V110FMPURE */
+        int k = ch[0] < 12 ? ch[0] : 0;
+        char const *d = de_dep[k], *v = de_ind[k];
+        if(i == 1) snprintf(b, sizeof b, "d" SQ "%s/d%s" SQ " \xa9", d, v);
+        else if(i == 2) snprintf(b, sizeof b, "d%s/d%s \xa9", d, v);
+        else if(i == 3) snprintf(b, sizeof b, "%s \xa9", d);
+        else if(i == 5) snprintf(b, sizeof b, "When %s=", v);
+        else if(i == 6) snprintf(b, sizeof b, "%s=", d);
+        else if(i == 7) snprintf(b, sizeof b, "d%s/d%s=", d, v);
+        else if(i == 8) snprintf(b, sizeof b, "For large %s:", v);
+        else if(i == 9) snprintf(b, sizeof b, "Value at %s=", v);
+        return i == 4 ? NULL : b;
+    }
     if(t == XS_OPT && i == 1) {
         static char const *const nm[] = { "Radius=", "Radius=", "Perimeter=", "Surface area=", "Volume=",
             "Area of metal=", "Volume=", "Surface area=", "Volume=", "Area of card=", "Volume=", "Given=" };
@@ -2284,7 +2297,7 @@ static bool t_de(A, uint8_t const *ch)
         cx q = c_type(f) == C_MUL ? c_arg(f, i) : f;
         if(c_free_of(q, 24)) gx = c_mul(gx, q);
         else if(c_free_of(q, S_X)) hy = c_mul(hy, q);
-        else { map_dep = NULL; return fail("Math ERROR", "Not separable: not (x part)(y part)", 1); }
+        else { map_dep = NULL; return fail("Math ERROR", "Not separable: see Further: Differential Equation", 1); }
     }
     gx = cas_simplify(gx);
     cx inv = cas_simplify(c_div(c_int(1), hy));
@@ -3906,6 +3919,9 @@ static bool t_ladder(A, uint8_t const *ch)
     return true;
 }
 
+#include "x_further.h"              /* V110FMPURE */
+#include "x_further2.h"
+
 bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s,
               char const **title, char const **why, int *field)
 {
@@ -3958,6 +3974,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_CONNECT: ok = t_connect(a, ch); break;
     case XS_NAPPROX: ok = t_napprox(a, ch); break;      /* V110EDEXCEL */
     case XS_LADDER: ok = t_ladder(a, ch); break;
+    default: ok = t_further(t, a, ch);                  /* V110FMPURE */
     }
     map_dep = NULL;
     if(!ok) xs_carry_clear();
