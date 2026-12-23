@@ -61,6 +61,7 @@
 #define M_PI 3.14159265358979323846     /* the add-in's math.h is strict C: it has none */
 #endif
 
+#define SCI_MAX 512         /* forms of all the subjects together: what was typed is kept for each, HOME's search has a score for each */
 #define SCI_NF 26           /* fields of a form */
 #define SCI_ROWS 15         /* rows and columns of a form's table */
 #define SCI_COLS 4

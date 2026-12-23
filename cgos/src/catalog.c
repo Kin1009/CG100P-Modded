@@ -2385,11 +2385,11 @@ static bool sci_near(char *w)                               /* w as the science 
 }
 static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *found, int n)
 {
-    uint8_t sc[400];
+    uint8_t sc[SCI_MAX + 4];
     char q[80] = "", w[72];
     int all = sci_count() + sci_subjects(), at = 0, low = 255;
     if(!os_extras || !sci_subjects()) return n;
-    if(all > 400) all = 400;
+    if(all > SCI_MAX + 4) all = SCI_MAX + 4;
     for(char const *p = raw; next_word(&p, w); ) {
         bool known = strlen(w) < 5 || stop_word(w);
         for(int i = 0; i < all && !known; i++) known = sci_score1(i, w) != 255;
