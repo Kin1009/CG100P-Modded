@@ -592,8 +592,9 @@ static bool no_letters(cx a)
     for(int q = 0; q < S_PI; q++) if(!c_free_of(a, q)) return false;
     return true;
 }
-/* EDXFIX5: ln(49/36) stays one ln (c_fn writes it 2ln(7/6)) */
-static cx one_log(cx a) { return c_type(a) == C_NUM && !c_is(a, 1) ? c_fn_raw(F_LN, a) : c_fn(F_LN, a); }
+/* EDXFIX5: for logcombine( itself ln(49/36) stays one ln (c_fn writes it 2ln(7/6)) */
+bool cas_log_one;
+static cx one_log(cx a) { return cas_log_one && c_type(a) == C_NUM && !c_is(a, 1) ? c_fn_raw(F_LN, a) : c_fn(F_LN, a); }
 int cas_log_groups;                     /* PFIX4: set by cas_logcombine: how many bases (groups) it made */
 cx cas_logcombine(cx f)
 {

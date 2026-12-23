@@ -3725,7 +3725,10 @@ static bool run_cmd(char const *cmd)
     cas_keep_ans = true;
     cas_show_paren = which >= X_VANGLE;     /* HOMES2: (1, 2, 3), not braces, in the Working */
     cas_show_lower = which >= X_DIVA && !caps() && which != X_IFORM;    /* ... and its letters as on the Result (w, k; the lines' L, M stay) */
+    int ang = ev_angle;
+    if(which == X_VANGLE) ev_angle = ANGLE_DEG;      /* EDXFIX5: its rows and its Working are in degrees (the command follows Angle) */
     bool ok = which == X_LINES ? lines_line(&code) : which == X_AREA ? area_line(&code) : cas_line(cmd, out, &code);
+    ev_angle = ang;
     transf_reversed = false;
     if(ok && code == EV_OK && which == X_TRANSF) {
         /* UX7: not found this way: try the other way and say so */
