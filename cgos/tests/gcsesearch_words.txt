@@ -340,3 +340,7 @@ r sta | histogram | ^Histogram
 r sta | grouped | Mean of Grouped Data
 r sta | choose; characters; how many different | Product Rule Counting
 r sta | cumulative frequency | ^Cumulative Frequency
+an23-2 14 | locus; compasses; equidistant; construction; closer to | Loci, Constructions
+an23-3 21(a) | container; filled with water | Filling a Container
+an23-3 23 | hexagonal prism; hexagon | Prism, Cuboid
+en23-3 18(b) | rotation; invariant; anticlockwise | Rotate a Shape
