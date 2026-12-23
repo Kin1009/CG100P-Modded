@@ -47,7 +47,6 @@ value_t ev_vars[29];
    own variable (\xe5\x51, Seq(, \xe6\xbb, d/dx, FMin() is bound and is not one of them */
 static bool lt_on;
 static uint32_t lt_read, lt_bound;
-__attribute__((noinline, cold)) static void lt_saw(int v) { if(!(lt_bound >> v & 1)) lt_read |= 1u << v; }
 uint32_t ev_bind(int var) { uint32_t was = lt_bound; if(var >= 0) lt_bound |= 1u << var; return was; }
 void ev_unbind(uint32_t was) { lt_bound = was; }
 value_t ev_ans;
@@ -969,7 +968,7 @@ static value_t primary(void)
     if(!strncmp(p, "Ans", 3)) { p += 3; return ev_ans; }
     if(*p == 'e') { p++; return inexact(M_E); }
     int len, vi = var_index(p, &len);
-    if(vi >= 0) { p += len; if(__builtin_expect(lt_on, 0)) lt_saw(vi); return ev_vars[vi]; }
+    if(vi >= 0) { p += len; if(lt_on && !(lt_bound >> vi & 1)) lt_read |= 1u << vi; return ev_vars[vi]; }
     return number();
 }
 

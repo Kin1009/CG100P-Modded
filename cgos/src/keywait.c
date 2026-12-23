@@ -1037,6 +1037,7 @@ static int wait_done(int k)
    off, 0.5 s on, as on the OS; with no cursor drawn since the last key
    (a list, a popup, a result) there is no timer at all */
 #define BLINK_MS 500
+#define LATE_MS 60          /* no key for so long: time to unpack a pack (up to 30 ms) before the next */
 int os_key_wait(void)
 {
     { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY */
@@ -1052,8 +1053,9 @@ int os_key_wait(void)
         if(left < 0) left = 0;
         if(blink && left < next) t = left;
         else blink = false;
-        int k = taken(key_wait_timeout(late_done ? t : 0));
-        if(k == -1 && !late_done) { late_step(); continue; }       /* (coldstr.h: the forms' text, in the first quiet moment) */
+        if(!late_quiet && t > LATE_MS) t = LATE_MS;
+        int k = taken(key_wait_timeout(t));
+        if(k == -1 && !late_quiet) { late_step(); continue; }       /* (coldstr.h: the search's and the formulas' tables) */
         if(k == -1 && blink) {
             m2_blink_set(!m2_blink.off);
             bt = cg_ms();

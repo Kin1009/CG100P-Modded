@@ -141,7 +141,11 @@ check('builds: build-giac.sh copies cgos/mpy', re.search(r'for d in .*mpy', open
       and re.search(r'for d in .*mpy', open('../../tools/build-codemap-test.sh').read()))
 if os.path.exists('../CGOS.g3a'):
     b = open('../CGOS.g3a', 'rb').read()
-    check('builds: CGOS.g3a in what the loader copies to RAM, with the interpreter', len(b) <= 0x377000 and b'pystack exhausted' in b, len(b))
+    def packed(z):                      # (its text is in one of the late packs, src/coldstr.h)
+        try: return zlib.decompressobj().decompress(z)
+        except zlib.error: return b''
+    check('builds: CGOS.g3a in what the loader copies to RAM, with the interpreter', len(b) <= 0x377000
+          and any(b'pystack exhausted' in packed(b[m.start():]) for m in re.finditer(b'\x78\xda', b)), len(b))
 if os.path.exists('../CGOS-giac.g3a'):
     check('builds: CGOS-giac.g3a has it', b'pystack exhausted' in open('../CGOS-giac.g3a', 'rb').read())
 src = ''.join(open(f, encoding='latin1').read() for f in glob.glob('../src/py*.c') + glob.glob('../mpy/*.c'))

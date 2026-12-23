@@ -224,7 +224,7 @@ for q in [q for q, r in WORDS] + ALEVEL:
     jobs['HOME ' + q] = ('SHIFT CATALOG ' + WORD(q), False)
     jobs['Question ' + q] = ('0 ' + WORD(q), False)
 # a letter where only a number will do: said so, at once (it never came back, or showed "?")
-BAD = [('C+iS from r=K', '0 ' + WORD('sum to infinity') + ' DOWN DOWN DOWN EXE FRAC 1 DOWN 3 RIGHT POW ALPHA 6 RIGHT SIN ALPHA 6 SHIFT 2 RPAR EXE ALPHA LPAR EXE EXE EXE', 'a number'),
+BAD = [('C+iS from r=K', '0 ' + WORD('sum to infinity') + ' DOWN DOWN DOWN EXE FRAC 1 DOWN 3 RIGHT POW ALPHA 6 RIGHT SIN ALPHA 6 SHIFT 2 RPAR EXE ALPHA LPAR EXE EXE EXE', 'whole number'),
        ('dx/dt at t=K', '0 ' + WORD('coupled') + ' EXE ALPHA MINUS EXE XTT EXE 1 EXE 2 EXE ALPHA LPAR EXE EXE', 'a number'),
        ('y at x=K', '0 ' + WORD('integrating factor') + ' EXE DOWN DOWN 1 EXE 2 EXE 4 EXE 0 EXE 1 EXE EXE DOWN ALPHA LPAR EXE EXE', 'a number')]
 for n, k, want in BAD: jobs[n] = (k, False)

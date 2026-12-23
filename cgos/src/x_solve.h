@@ -32,17 +32,13 @@ enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_COEF, XS_PA
        XS_NAPPROX, XS_LADDER, XS_STAGES, XS_VLINE,
        /* its statistics (x_solve_stats.h, x_eqx_stats.h) */
        XS_VENN, XS_TABLE, XS_BOTH, XS_PROFIT, XS_JOINT, XS_HIST, XS_HCURVE,
-       /* EDXALG: x_alg.c's; its Functions, Crossings and proofs are XS_FUNC, XS_DISC and XS_PROOF with that board (one row
-          for one task) */
-       XS_IMAGE, XS_FIT, XS_TERMS, XS_RECUR, XS_LOGAB,
+       /* EDXALG: x_alg.c's, in its own order (XA_IMAGE first); E: V110MATHS2 has its own XS_FUNC, XS_LOGS, XS_PROOF */
+       XS_IMAGE, XS_EFUNC, XS_FIT, XS_CROSS, XS_TERMS, XS_RECUR, XS_ELOGS, XS_EPROOF,
        /* EDXCALC: x_ecalc.inc */
        XS_WAVE, XS_N };
 int xs_shown(void);     /* how many of them the exam board has */
-bool xs_here(int t);    /* ... and whether it has this one (AQA's large data set is AQA's) */
-
-/* how many rows type t's form has with every board: Edexcel's own rows (x_eqx.c: more_rows) come after them, so x_solve.c
-   finds those here and never by a number of its own: a shared row added later moves them (x_eqx.c) */
-int xs_own_rows(int t);
+int xs_kept(int t);     /* the type that does t's job with this exam board: t itself, or Edexcel's own */
+bool xs_hidden(int t);  /* one below xs_shown() that it has not */
 
 /* where a solution goes (x_eqx.c's Result tab) */
 typedef struct {

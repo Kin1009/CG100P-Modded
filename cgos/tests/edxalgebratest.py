@@ -84,18 +84,14 @@ PICK = ['HOME', 'CATALOG'] + word('question') + ['EXE']
 def form(t, *f):
     """a type by its words, its fields: None empty, a number: that many DOWN in a choice, else typed"""
     ks = PICK + word(t) + ['EXE']
-    for v in f: ks += ['DOWN'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
-    return ks + ['NEXTTAB']
-def proof(k, *f):
-    """Proof's own statements with Edexcel: option 9+ of Standard:; their brackets are the last two rows, their number is Number="""
-    b1, b2, n = f
-    return form(PRO, None, None, n, None, None, 9 + k, b1, b2)
+    for v in f: ks += ['EXE'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
+    return ks + ['EXE']
 def every(ks, board=1):
     """the answers (all of them: the Result tab scrolled) and the Working"""
     r = run(ks + ['DOWN'] * 16, board)
     a = ' | '.join(t for f in r['frames'][len(ks):] for t in f)
     return a, '\n'.join(run(ks + ['TOOLS', 'EXE'], board)['work'])
-IMG, FUN, FIT, CRO, TER, REC, LOG, PRO = 'image of a point', 'functions f and', 'find its constants', 'crossings', 'sequence terms', 'next term', 'logs in terms', 'proof'
+IMG, FUN, FIT, CRO, TER, REC, LOG, PRO = 'image of a point', 'functions f and', 'find its constants', 'crossings', 'sequence terms', 'next term', 'logs in terms', 'proof sums'
 Qs = [  # (question, keys, the answers the scheme wants, its method in the Working)
     ('Jun22 P1 Q1a', form(IMG, '(-2,-5)', 'F(x-2)'), ['(0,-5)'], []),
     ('Jun22 P1 Q1b', form(IMG, '(-2,-5)', 'abs{F(x)}'), ['(-2,5)'], []),
@@ -121,32 +117,32 @@ Qs = [  # (question, keys, the answers the scheme wants, its method in the Worki
     ('Jun22 P2 Q15', form(TER, 0, '12cos(theta)', '5+2sin(theta)', '6tan(theta)', 'frac{5pi}{6}', None), ['4sin(θ)²-52sin(θ)+25=0', '9(1-√(3))'], []),
     ('Jun24 P1 Q9', form(TER, 0, '3^{4K-5}', '9^{7-2K}', '3^{2(K-1)}', None, None), ['(5)÷(2)', '(729)÷(2)'], []),
     ('arithmetic k, 2k+1, k²', form(TER, 1, 'K', '2K+1', 'K²', None, None), ['k²-3k-2=0'], []),
-    ('Jun24 P2 Q4', form(REC, '6', 'K U-5', 1, '-1', 1), ['6K²-5K-4=0', '(4)÷(3)', '|8|'], ['K = ']),
-    ('u1=2, u(n+1)=kU+3, sum of 3 = 26', form(REC, '2', 'K U+3', 4, '26', 1), ['2k²+5k-18=0', 'k=2'], []),
+    ('Jun24 P2 Q4', form(REC, '6', 'K U-5', 1, '-1', 1, None), ['6K²-5K-4=0', '(4)÷(3)', '|8|'], ['K = ']),
+    ('u1=2, u(n+1)=kU+3, sum of 3 = 26', form(REC, '2', 'K U+3', 4, '26', 1, None), ['2k²+5k-18=0', 'k=2'], []),
     ('Jun23 P1 Q6a', form(LOG, '2', 'x+3', 'x+4', '(x+3)²'.replace('(x+3)²','sqrt{x+3}'), None, None, None), ['(A)÷(2)'], ['log₂']),
     ('Jun23 P1 Q6b', form(LOG, '2', 'x+3', 'x+4', '(x+3)(x+4)', None, None, None), ['A+B'], ['add']),
     ('Jun23 P1 Q6c', form(LOG, '2', 'x+3', 'x+4', 'frac{8x+32}{x+3}', None, None, None), ['b-a+3'], []),
     ('Jun22 P2 Q5bi', form(LOG, '10', 'x', None, 'sqrt{x}', '2.76', '3', '9'), ['1.38'], []),
     ('Jun22 P2 Q5bii', form(LOG, '10', 'x', None, '100x^{3}', '2.76', '3', '9'), ['20.28'], []),
-    ('Jun22 P2 Q10a', form(FUN, 5, 'frac{8x+5}{2x+3}', 'x>-frac{3}{2}', None, None, 'frac{3}{2}'), ['-(1)÷(10)'], []),
-    ('Jun22 P2 Q10c', form(FUN, 6, '16-x²', '0≤x≤4', None, None, None), ['0≤f⁻¹(x)≤4'], []),
-    ('Jun22 P2 Q10d', form(FUN, 8, 'frac{8x+5}{2x+3}', 'x>-frac{3}{2}', '16-x²', '0≤x≤4', None), ['(5)÷(3)', '(37)÷(11)'], []),
-    ('Jun23 P1 Q7a', form(FUN, 3, '3+sqrt{x-2}', 'x>2', None, None, None), ['f(x)>3'], []),
+    ('Jun22 P2 Q10a', form(FUN, 7, 'frac{8x+5}{2x+3}', 'x>-frac{3}{2}', None, None, 'frac{3}{2}'), ['-(1)÷(10)'], []),
+    ('Jun22 P2 Q10c', form(FUN, 8, '16-x²', '0≤x≤4', None, None, None), ['0≤f⁻¹(x)≤4'], []),
+    ('Jun22 P2 Q10d', form(FUN, 10, 'frac{8x+5}{2x+3}', 'x>-frac{3}{2}', '16-x²', '0≤x≤4', None), ['(5)÷(3)', '(37)÷(11)'], []),
+    ('Jun23 P1 Q7a', form(FUN, 5, '3+sqrt{x-2}', 'x>2', None, None, None), ['f(x)>3'], []),
     ('Jun23 P1 Q7c', form(FUN, 1, '3+sqrt{x-2}', 'x>2', 'frac{15}{x-3}', 'x≠3', '6'), ['3+√(3)'], ['g(6) = ']),
-    ('Jun23 P1 Q7b', form(FUN, 4, '3+sqrt{x-2}', 'x>2', None, None, None), ['x²-6x+11', 'x>3'], []),
-    ('Jun24 P1 Q8a', form(FUN, 2, '4-3x²', None, 'frac{5}{2x-9}', 'x>frac{9}{2}', None), ['4-'], []),
-    ('Jun24 P1 Q8b', form(FUN, 4, 'frac{5}{2x-9}', 'x>frac{9}{2}', None, None, None), ['x>0'], []),
-    ('Jun24 P1 Q15ii', proof(4, '3x+2Y', '2x-5Y', '28'), ['proved'], ['a contradiction']),
-    ('(x+y)(x-y)=15 has whole-number solutions', proof(4, 'x+Y', 'x-Y', '15'), ['false'], []),
-    ('Jun22 P1 Q7ii', proof(5, '(x+Y)²<9x²+Y²', 'Y>4x', None), ['Shown if x<0'], []),
-    ('pq even', proof(0, None, None, None), [], ['p=2m+1', 'a contradiction']),
-    ('Jun23 P2 geometric sum', proof(3, None, None, None), [], ['S(1-r) = a(1-r']),
-    ('Jun22 P1 Q11a', proof(6, '2x^{3}+10', '42x-15x²-7', 'frac{1}{2}'), ['((1)÷(2),(41)÷(4))'], ['10+2×((1)÷(2))³=(41)÷(4)', 'the curves meet']),
-    ('y=x² and y=x+3 at x=2: no', proof(6, 'x²', 'x+3', '2'), ['do not meet'], []),
-    ('Jun23 P2 Q2a', form(REC, '35', 'U+7cos(frac{Npi}{2})-5*(-1)^{N}', 0, None, 0), ['40'], ['u₂=35+7cos']),
-    ('Jun23 P1 Q11b', form('exponential model', 1, 5, 1, '0', '3', '10', '2.79', None, None, '24', None, None, None, 1), ['a=1000', 'b=0.953', 'y=313'], ['each time x goes up by 1', 'extrapolation']),
-    ('ln P line through (0,2) and (5,4), P=Ae^kt', form('exponential model', 0, 5, 0, '0', '2', '5', '4', None, None, None, None, None, None, 1), ['A=7.39', 'k=0.4'], []),
-    ('Jun23 P1 Q10a', form('centre radius', 'x²+Y²+6Kx-2KY+7=0', None, None, None, None, None, None, 0), ['(-3k,k)', '√(10k²-7)'], []),
+    ('Jun23 P1 Q7b', form(FUN, 6, '3+sqrt{x-2}', 'x>2', None, None, None), ['x²-6x+11', 'x>3'], []),
+    ('Jun24 P1 Q8a', form(FUN, 3, '4-3x²', None, 'frac{5}{2x-9}', 'x>frac{9}{2}', None), ['4-'], []),
+    ('Jun24 P1 Q8b', form(FUN, 6, 'frac{5}{2x-9}', 'x>frac{9}{2}', None, None, None), ['x>0'], []),
+    ('Jun24 P1 Q15ii', form(PRO, 4, '3x+2Y', '2x-5Y', '28'), ['proved'], ['a contradiction']),
+    ('(x+y)(x-y)=15 has whole-number solutions', form(PRO, 4, 'x+Y', 'x-Y', '15'), ['false'], []),
+    ('Jun22 P1 Q7ii', form(PRO, 5, '(x+Y)²<9x²+Y²', 'Y>4x', None), ['Shown if x<0'], []),
+    ('pq even', form(PRO, 0, None, None, None), [], ['p=2m+1', 'a contradiction']),
+    ('Jun23 P2 geometric sum', form(PRO, 3, None, None, None), [], ['S(1-r) = a(1-r']),
+    ('Jun22 P1 Q11a', form(PRO, 6, '2x^{3}+10', '42x-15x²-7', 'frac{1}{2}'), ['((1)÷(2),(41)÷(4))'], ['10+2×((1)÷(2))³=(41)÷(4)', 'the curves meet']),
+    ('y=x² and y=x+3 at x=2: no', form(PRO, 6, 'x²', 'x+3', '2'), ['do not meet'], []),
+    ('Jun23 P2 Q2a', form(REC, '35', 'U+7cos(frac{Npi}{2})-5*(-1)^{N}', 0, None, 0, None), ['40'], ['u₂=35+7cos']),
+    ('Jun23 P1 Q11b', form('exponential model', 1, 2, 1, '0', '3', '10', '2.79', None, None, '24', None, None, None, None, None, 1), ['a=1000', 'b=0.953', 'y=313'], ['each time x goes up by 1', 'extrapolation']),
+    ('ln P line through (0,2) and (5,4), P=Ae^kt', form('exponential model', 0, 2, 0, '0', '2', '5', '4', None, None, None, None, None, None, None, None, 1), ['A=7.39', 'k=0.4'], []),
+    ('Jun23 P1 Q10a', form('centre radius', 'x²+Y²+6Kx-2KY+7=0', None, None, None, None, None, None, 0, None), ['(-3k,k)', '√(10k²-7)'], []),
     ('Jun22 P2 Q7b', form('expansion', 'sqrt{4-9x}', '4', 'frac{1}{9}', None, None, None), ['1.7'], ['Every term after the first is negative', 'an overestimate', '9×(1)÷(9)']),
     ('1/sqrt(4-9x) at 1/9: every term positive', form('expansion', 'frac{1}{sqrt{4-9x}}', '4', 'frac{1}{9}', None, None, None), [], ['Every term is positive', 'an underestimate']),
     ]
@@ -185,4 +181,15 @@ for (c, yes, no), t in zip(Cs, par(lambda q: cas(q[0]), Cs)):
     check(c, all(s in t.replace('(', '').replace(')', '') for s in [y.replace('(', '').replace(')', '') for y in yes]) and not any(s in t for s in no), t[:500])
 t = cas('circle(X^(2)+Y^(2)-10X+16Y=80)', 0)
 check('AQA: circle() as it was', 'Furthest' not in t and '169' in t, t[:300])
+#--- 3. one tool for each job: the words, Edexcel's first row, never listed there, AQA's first row ------------------
+Ws = [('domain', 'Functions f and g', 'Function: Domain', 'Function: Domain'), ('equal roots', 'Range of k', 'Discriminant: How', 'Discriminant: How'),
+      ('parallelogram', 'Vectors: Points A, B, C', 'Points: Parallel', 'Points: Parallel'), ('proof sums', 'Proof: Sums', None, None),
+      ('contradiction', 'Proof, Counter Example', None, 'Proof, Counter Example'), ('image of a point', 'Image of a Point', None, None),
+      ('speed time graph', 'Speed-Time Graph: Stages', None, None), ('velocity time graph', 'Velocity-Time Graph', None, 'Velocity-Time Graph')]
+for q, e, never, a in Ws:
+    for b, want in ((1, e), (0, a)):
+        if not want: continue
+        t = run(PICK + word(q), b)['texts']
+        rows = [x for x in t if any(x.startswith(w) for w in (e, never or e, a or e))]
+        check('%s: %s leads to %s' % ('Edexcel' if b else 'AQA', q, want), rows and rows[0].startswith(want) and not (b and never and any(x.startswith(never) for x in t)), t)
 print('passed %d of %d' % (passed, total))

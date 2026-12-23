@@ -1,120 +1,224 @@
 #!/usr/bin/env python3
-"""latetest: the text of the forms, the search and the sciences is packed in the add-in and unpacked after the first screen, or at
-its first use when that comes sooner (src/coldstr.h), REPORT-imp2.md.
+"""The late packs (src/coldstr.h): the constants of the files that CMakeLists.txt lists as LATE are not there until
+LATE(name) has unpacked them, and the simulator, where they are always there, would not notice a way in that forgets it.
     tests/latetest.py [-v]
-1. source    the files that are LATE in CMakeLists.txt; every function of theirs that another file calls says late_text() first
-             (the simulator's objects tell which those are); no other file reads their tables
-2. build     cgos/build-cg: the unpacked text is past the largest image and not in the file, 15 KB of static RAM are left,
-             the loader copies the add-in to RAM, and the packed text is as large as a picture (offfx.c puts one there)
-3. emulator  the calculator's own build (cgos/CGOS.g3a) on Casio's OS in cgemu: the first use through HOME's search, through
-             Database without a search before, and with the keys pressed at once after the start (nothing unpacked by then);
-             every frame is the simulator's, where the text is never packed. Without the
-             emulator, the OS or the build these cases fail (v101emu.py says what it needs)"""
-import os, re, subprocess, sys
+1. ways in   what other files use of a pack: only functions that ask LATE() first, or that read no constant (NONE), and
+             the tables in READ, by files that ask themselves.
+2. the start a simulator whose packs can't be read until LATE() asks for them: it starts, and shows the same screens as the
+             ordinary one in the apps that use them; no pack is asked for by the start itself.
+3. the shared area (SHARE)  the packs that take turns: one that another has taken the place of can't be read again until it is
+             asked for (on the calculator that would be the other's bytes). From every screen of one to every screen of
+             another and back, all the text drawn on the way is the ordinary simulator's; and at each change all of the
+             memory is searched for pointers into the pack that goes: only its own files may keep one.
+             The functions of the files under LATE_CODE are in their pack here too: called while it is not there, they fault.
+Prints 'passed N of M'."""
+import bisect, glob, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
-HERE = os.path.dirname(os.path.abspath(__file__))
-os.chdir(HERE)
-V = '-v' in sys.argv
+from sciplay import LET
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+VERB = '-v' in sys.argv
 passed = total = 0
 def check(name, ok, info=''):
     global passed, total
     total += 1
     passed += bool(ok)
-    if not ok or V: print('ok  ' if ok else 'FAIL', name, info if not ok else '')
-def read(p):
-    try: return open(p, encoding='latin-1').read()
-    except OSError: return ''
-code = lambda s: re.sub(r'/\*.*?\*/|//[^\n]*', '', s, flags=re.S)
+    if not ok or VERB: print('%-4s %s %s' % ('ok' if ok else 'FAIL', name, info))
 
-# --- 1. source
-cm, sci = read('../CMakeLists.txt'), code(read('../src/sci.c'))
-m = re.search(r'^\s*LATE (.*)$', cm, re.M)
-late = m[1].split() if m else []
-check('CMakeLists: the forms, the search and the sciences are LATE', late == [f + '.c' for f in 'catalog x_solve x_eqx x_formula x_mech x_alg sci sci_mr sci_chem sci_bio sci_phys'.split()], late)
-own = re.search(r'NOT n MATCHES "\^\((boot\|main[^)]*)\)', cm)
-check('CMakeLists: none of them is link-time optimised (its text would be unpacked at the start)', own and all(f[:-2] in own[1].split('|') for f in late))
-# what the other files take from these, by the simulator's objects (calculator-only main.c takes nothing: its source is looked at)
-OBJ = '../sim/build/obj/'
-def nm(o, *a): return [l.split() for l in subprocess.run(['nm', *a, OBJ + o], capture_output=True, text=True).stdout.splitlines()]
-lf = [f[:-2] for f in late]
-given = {l[2]: (f, l[1]) for f in lf for l in nm(f + '.o', '-g') if len(l) == 3}
-used = {l[-1] for o in sorted(os.listdir(OBJ)) if o.endswith('.o') and o[:-2] not in lf + ['sim'] for l in nm(o, '-u')}
-taken = {n: given[n] for n in used if n in given}
-funcs, data = sorted(n for n in taken if taken[n][1] == 'T'), sorted(n for n in taken if taken[n][1] != 'T')
-# they use no text of these files themselves: cat_hint_find reads a name through cat_token_text only, sci_subjects counts
-FREE = ['cat_hint_find', 'sci_subjects']
-src = {f: code(read('../src/%s.c' % f)) for f in lf}
-bare = [n for n in funcs if n not in FREE and not re.search(r'^(?!static)[a-z][^\n;=]*[ *]%s\([^;{]*\)\s*\{\s*late_text\(\);' % n, src[taken[n][0]], re.M)]
-check('every function of theirs that another file calls says late_text() first (%d of them)' % (len(funcs) - len(FREE)), len(funcs) > 30 and not bare, bare)
-check('the two that do not are there and are small', all(n in funcs for n in FREE), funcs)
-# (flags, numbers and hooks; a table of names would be read with no late_text() before it)
-HOOKS = 'catalog_area_pick catalog_behind catalog_fields catalog_go_home catalog_home catalog_home_calc catalog_home_exit catalog_solid_edge catalog_solve_home xq_draw_e xq_home'.split()
-check('no other file reads a table of theirs', data == HOOKS, data)
-for f in ('main.c', 'packed_assets.c'):
-    t = code(read('../src/' + f))
-    check('%s, which is not in the simulator, takes nothing from them' % f, t and not [n for n in given if re.search(r'\b%s\b' % n, t) and n not in ('main',)], [n for n in given if re.search(r'\b%s\b' % n, t)])
-for fn in ('sci_subject', 'sci_form'):
-    check('sci.c: %s() unpacks first' % fn, re.search(r'\*%s\([^)]*\)\s*\{\s*late_text\(\);' % fn, sci))
-kw = code(read('../src/keywait.c'))
-check('keywait.c: a piece at a time while no key is down', re.search(r'if\(k == -1 && !late_done\) \{ late_step\(\); continue; \}', kw))
+LATE = dict(x.split('=') for x in re.search(r'\n  LATE (.*)', open('../CMakeLists.txt').read()).group(1).replace('${CGOS_PYPLUS}', 'pyplus=mpy129/*.obj').split())
+SHARE = re.search(r'\n  SHARE (.*)', open('../CMakeLists.txt').read()).group(1).split()
+CODE = [q.split('.obj/')[0].removesuffix('.obj') + '.obj' for x in re.search(r'\n  LATE_CODE (.*)', open('../CMakeLists.txt').read()).group(1).split() for q in x.split('=')[1].split(',')]      # (their functions are in the pack too)
+SRC = {n: sorted(f for q in p.split(',') for f in glob.glob('../' + q[:-4] + ('' if q.endswith('.c.obj') else '.c'))) for n, p in LATE.items()}
+SRC['python'] += glob.glob('../mpy/py/*.c')
+SRC['pyplus'] = sorted(glob.glob('../mpy129/*.c') + glob.glob('../mpy129/py/*.c') + glob.glob('../mpy129/extmod/*.c') + glob.glob('../mpy129/shared/*/*.c'))
+objpath = lambda f: ('py129_' + f[len('../mpy129/'):].replace('/', '_')) if '/mpy129/' in f else ('py_' if '/mpy/' in f else '') + os.path.basename(f)
+NONE = {'xf_has_letters', 'mpy_running', 'mpy_heap_size', 'mpy_stop', 'mpy_line', 'mpy_syntax_ok',
+        'mpy129_running', 'mpy129_stop', 'mpy129_line', 'mpy129_syntax_ok', 'mpy129_work', 'mpy129_poll', 'mpy129_ticks'}    # (all but the first two and mpy129_running: only after mpy_start, mpy129_start)
+READ = {('x_solve.c', 'xf_forms')}
+SCIENCES = {os.path.basename(f) for n in SHARE if n != 'solve' for f in SRC[n]}       # (they run only inside sci.c, and use its functions freely)
+SUBJ = {('sci.c', os.path.basename(f)[:-2]) for n in SHARE if n != 'solve' for f in SRC[n]}      # (its table of subjects: read after LATE_TAKE, 3. below)
+obj = lambda f: '../sim/build/obj%s/%s.o' % ('py129', objpath(f)[6:-2]) if '/mpy129/' in f else '../sim/build/obj%s/%s.o' % ('py' if '/mpy/' in f else '', os.path.basename(f)[:-2])
 
-# --- 2. build
-mp = read('../build-cg/cgos.map')
-at = {n if n in ('_late_ram', '_euram') else n.strip('_'): int(a, 16) for a, n in re.findall(r'^\s+0x0*([0-9a-f]+)\s+(_late_ram|_euram|_?cold_z|_?late_z|_?late_piece)\b', mp, re.M)}
-check('build: the unpacked text is past the largest image, its packed bytes in the file', at.get('_late_ram') == 0x00680000 and 0x00300000 < at.get('late_z', 0) < 0x00670000, at)
-g = os.path.getsize('../CGOS.g3a') if os.path.exists('../CGOS.g3a') else 0
-check('build: the loader copies the add-in to RAM (%d B of code, %d at most)' % (g - 0x7000, 0x370000), 0 < g - 0x7000 <= 0x370000)
-check('build: 15 KB of static RAM are left', 0 < at.get('_euram', 0) <= 0x08180000 - 15 * 1024, hex(at.get('_euram', 0)))
-check('build: the packed text has room for the first picture of the power-off once it is unpacked (coldstr.c)', at.get('late_piece', 0) - at.get('cold_z', 1 << 30) >= 396 * 224 * 2 + 64, at)
-elf = '../build-cg/cgos'
-b = open(elf, 'rb').read() if os.path.exists(elf) else b''
-check('build: the section is out of the linked file', b and b'.gint_late\0' not in b)
+#--- 1. ways in
+def nm(o): return [l.split() for l in subprocess.run(['nm', o], capture_output=True, text=True).stdout.splitlines()]
+every = sorted(glob.glob('../sim/build/obj/*.o') + glob.glob('../sim/build/objpy/*.o') + glob.glob('../sim/build/objpy129/*.o'))
+for name, files in SRC.items():
+    own = {os.path.normpath(obj(f)) for f in files}
+    check('%s: its files' % name, files and all(os.path.exists(o) for o in own), own)
+    defined = {s[2]: s[1] for o in own for s in nm(o) if len(s) == 3 and s[1] in 'TRDB'}
+    text = '\n'.join(open(f, encoding='latin1').read() for f in files)
+    used = {}
+    for o in every:
+        if os.path.normpath(o) in own: continue
+        for s in nm(o):
+            if s[0] == 'U' and s[1] in defined and not (name == 'sci' and os.path.basename(o)[:-2] + '.c' in SCIENCES): used.setdefault(s[1], set()).add(os.path.basename(o)[:-2] + '.c')
+    check('%s: used by other files' % name, used)
+    for s, by in sorted(used.items()):
+        if defined[s] == 'T':
+            body = re.search(r'\n[a-z][^\n;]*\b%s\([^;{]*\)(?: */\*[^\n]*?\*/)?\s*\{(.*?\n.*?\n.*?\n)' % s, text, re.S)
+            check('%s: %s asks first (%s)' % (name, s, ', '.join(sorted(by))), s in NONE or body and 'LATE(%s);' % name in body.group(1), body and body.group(1))
+        elif defined[s] == 'R':
+            check('%s: the table %s only where it is asked for' % (name, s), all((f, s) in READ | SUBJ for f in by), by)
+for f, s in sorted(READ):
+    code = open('../src/' + f, encoding='latin1').read()
+    fn = [b for b in re.split(r'\n}\n', code) if re.search(r'\b%s\b' % s, re.sub(r'/\*.*?\*/', '', b, flags=re.S))]
+    check('%s asks before it reads %s' % (f, s), fn and all(0 <= b.find('LATE(') < re.search(r'= *&?%s\b' % s, b).start() for b in fn))
 
-# --- 3. emulator
-import v101emu as E
-LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
-word = lambda w: [LET[c] for c in w]
-# name: the keys to each frame
-RUNS = {
-    'search': [('TITRATION in the search', ['CATALOG'] + word('TITRATION')), ('its form', ['EXE'])],
-    'search-bio': [('MITOTIC in the search', ['CATALOG'] + word('MITOTIC')), ('its form', ['EXE'])],
-    'database': [('the subjects', ['SQRT', 'DOWN', 'DOWN', 'DOWN', 'DOWN']), ('Chemistry', ['OK']), ('its first topic', ['OK']), ('its first form', ['OK'])],
-    # a form of every file, from a start with nothing unpacked: the keys come while the text still is
-    'at once: question': [('PULLEY typed at once in the search', ['CATALOG'] + word('PULLEY')), ('its form', ['EXE'])],
-    'at once: search': [('MASS typed at once in the search', ['CATALOG'] + word('MASS')), ('the first found', ['EXE'])],
-    'at once: calculate': [('1+2 typed at once', ['1', '1', 'PLUS', '2', 'EXE'])],
-    'database-bio': [('Biology lit', ['SQRT', 'DOWN', 'DOWN', 'DOWN', 'DOWN', 'DOWN']), ('Biology', ['OK']), ('its first topic', ['OK'])],
+#--- 2. a simulator that faults
+HOOK = '''#define _GNU_SOURCE
+#include <malloc.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <unistd.h>
+#include "coldstr.h"
+%s
+static void fault(int s, siginfo_t *i, void *c) { fprintf(stderr, "LATE fault at %%p\\n", i->si_addr); _exit(99); }
+static void look(late_t const *p, int start);
+__attribute__((constructor)) static void hide(void)
+{
+    struct sigaction a = { .sa_sigaction = fault, .sa_flags = SA_SIGINFO };
+    sigaction(SIGSEGV, &a, NULL);
+    if(getenv("LATE_LOOK")) mallopt(M_PERTURB, 0xa5);       /* (what is freed is overwritten: only what is in use is looked at) */
+    %s
 }
-START = 450        # ms from the loader's EXE to the first key: HOME has just come up
-SIMENV = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
-def ppm(keys):
-    from PIL import Image
-    import io
-    return Image.open(io.BytesIO(subprocess.run(['../sim/build/sim'] + keys, capture_output=True, env=dict(SIMENV, SIM_APP='os')).stdout)).convert('RGB')
-def frames(name):
-    # ('at once': CG100+ left and started again from the loader's list, the first key as soon as HOME is there)
-    steps = ['HOME', 'wait=300', 'TOOLS', 'wait=500', 'OK', 'wait=3000', 'press=EXE', 'wait=%d' % START] if name.startswith('at once') else []
-    for i, (_, k) in enumerate(RUNS[name]):
-        for q in k: steps += ['press=' + q, 'wait=80'] if name.startswith('at once') else [q, 'wait=250']
-        steps += ['wait=1200', 'shot=' + E.shot('late-%s-%d' % (name, i))]
-    E.drv('load=' + st, *steps)
-if E.missing() or not os.path.exists(E.NORMAL):
-    for n in RUNS:
-        for w, _ in RUNS[n]: check('emulator: %s: %s' % (n, w), False, 'not here: %s' % (E.missing() or E.NORMAL))
-else:
-    from PIL import Image, ImageChops
-    E.build()
-    os.makedirs(os.path.join(E.WORK, 'shots'), exist_ok=True)
-    st = E.installed(E.NORMAL, 'late', E.TOUR_START_OFF)
-    with ThreadPoolExecutor(4) as ex: list(ex.map(frames, RUNS))
-    for n in RUNS:
-        keys = []
-        for i, (w, k) in enumerate(RUNS[n]):
-            keys += k
-            p = E.shot('late-%s-%d' % (n, i))
-            a = Image.open(p).convert('RGB') if os.path.exists(p) else None
-            s = ppm(keys)       # (the driver's picture starts 4 rows above the simulator's; 5 bits a colour on both)
-            five = lambda im: im.point(lambda q: q >> 3).crop((33, 38, 350, 196) if 'search' in w else (0, 0, 384, 66 if 'calculate' in n else 212))      # (HOME's cells behind the box are a setting's; Calculate's cursor blinks)
-            box = ImageChops.difference(five(a.crop((0, 4, 384, 216))), five(s.crop((0, 0, 384, 212)))).getbbox() if a and a.size == s.size == (384, 216) else 'no frame'
-            check('emulator: %s: %s' % (n, w), box is None, box)
-print('passed %d of %d' % (passed, total))
+static char const *name(late_t const *p) { return %s; }
+static struct { unsigned long *q, v; } was[64];      /* the C library's own numbers that look like one, there before main */
+static int nwas;
+static void look(late_t const *p, int start)           /* pointers into it, in everything writable but the stack */
+{
+    FILE *f = fopen("/proc/self/maps", "r");
+    char l[400], r[8], w[300];
+    unsigned long a, b;
+    while(fgets(l, sizeof l, f)) {
+        w[0] = 0;
+        if(sscanf(l, "%%lx-%%lx %%7s %%*s %%*s %%*s %%299s", &a, &b, r, w) < 3 || r[1] != 'w' || r[0] != 'r' || (w[0] == '[' && strcmp(w, "[heap]")) || strstr(w, ".so")) continue;
+        if(start && a < 1UL << 32) continue;
+        for(unsigned long *q = (unsigned long *)a; (unsigned long)q < b; q++)
+            if(*q >= (unsigned long)p->ram && *q < (unsigned long)p->ram + p->len && q != (unsigned long *)&p->ram) {
+                int i = 0;
+                if(start) { if(nwas < 64) { was[nwas].q = q; was[nwas++].v = ~*q; } continue; }
+                while(i < nwas && (was[i].q != q || was[i].v != ~*q)) i++;
+                if(i == nwas) fprintf(stderr, "LATE pointer %%s %%lx %%s %%lx\\n", name(p), (unsigned long)q, w[0] == '[' ? "heap" : "static", *q);
+            }
+    }
+    fclose(f);
+}
+void late_unpack(late_t const *p, late_t const *over)
+{
+    if(over) { if(getenv("LATE_LOOK")) look(over, 0); *over->done = 0; mprotect(over->ram, over->len, PROT_NONE); fprintf(stderr, "LATE gone %%s\\n", name(over)); }
+    *p->done = 1; mprotect(p->ram, p->len, PROT_READ | PROT_EXEC); fprintf(stderr, "LATE unpacked %%s\\n", name(p));
+}
+uint8_t *late_copy(late_t const *p)
+{
+    uint8_t *m = malloc(p->len);
+    mprotect(p->ram, p->len, PROT_READ | PROT_EXEC); memcpy(m, p->ram, p->len); if(!*p->done) mprotect(p->ram, p->len, PROT_NONE);
+    return m;
+}
+'''
+# the shared packs at addresses that no number in memory looks like by chance (near 0x777777 every grey of a picture did)
+AT = ['-Wl,--section-start=late_%s=%#x' % (n, 0x5b6d1000 + 0x400000 * i) for i, n in enumerate(SHARE)]
+PAD = '__attribute__((section("late_%s"), aligned(4096))) char const late_%s_%s[4096] = { 1 };\n'
+tmp = tempfile.mkdtemp()
+try:
+    open(tmp + '/head.c', 'w').write(''.join(PAD % (n, n, 'head') for n in SRC))
+    open(tmp + '/tail.c', 'w').write(''.join(PAD % (n, n, 'tail') for n in SRC))
+    decl = ''.join('extern char const late_%s_head[], late_%s_tail[]; static int32_t done_%s; late_t late_%s = { 0 };\n' % (n, n, n, n) for n in SRC)
+    init = ''.join('late_{0}.ram = (uint8_t *)late_{0}_head; late_{0}.done = &done_{0}; late_{0}.len = late_{0}_tail - late_{0}_head; late_{0}.share = {1}; if({1} && getenv("LATE_LOOK")) look(&late_{0}, 1); mprotect(late_{0}.ram, late_{0}.len, PROT_NONE); '.format(n, int(n in SHARE)) for n in SRC)
+    open(tmp + '/hook.c', 'w').write(HOOK % (decl, init, ' : '.join('p == &late_%s ? "%s"' % (n, n) for n in SRC) + ' : "?"'))
+    base = 'gcc -w -O1 -fno-pie -fno-merge-constants -DM2_HOST -DCG_LATE_TEST'.split()
+    def cc(a):
+        n, f = a
+        o = '%s/%s.o' % (tmp, objpath(f)[:-2])
+        fl = ['-DNDEBUG', '-I../mpy129'] if '/mpy129/' in f else ['-DNDEBUG', '-I../mpy'] if '/mpy/' in f else '-DSIM_COST_ON -I../sim -I../src -include fxprintf.h -DSIM_WRAP_TEXT'.split()
+        rc = subprocess.run(base + fl + ['-c', f, '-o', o]).returncode
+        if n: rc |= subprocess.run(['objcopy', '--rename-section', '.rodata=late_' + n] + (['--rename-section', '.text=late_' + n] if f[3:] + '.obj' in CODE else []) + [o]).returncode
+        return rc, o
+    jobs = [(n, f) for n, fs in SRC.items() for f in fs] + [('', '../src/coldstr.c')]
+    with ThreadPoolExecutor(int(os.environ.get("SIM_JOBS", "6"))) as ex: made = list(ex.map(cc, jobs))
+    mine = {os.path.normpath(obj(f)) for _, f in jobs}
+    rest = [o for o in every if os.path.normpath(o) not in mine]
+    pads = []
+    for f in ('head', 'hook', 'tail'):
+        pads.append('%s/%s_.o' % (tmp, f))
+        made.append((subprocess.run(['gcc', '-w', '-fno-pie', '-DCG_LATE_TEST', '-I../src', '-c', '%s/%s.c' % (tmp, f), '-o', pads[-1]]).returncode, ''))
+    rc = subprocess.run(['gcc', '-w', '-no-pie', '-Wl,--wrap=os_text', '-Wl,--wrap=m2_draw', '-Wl,--wrap=m2_draw_color', '-Wl,-Map=' + tmp + '/map', *AT, '-o', tmp + '/sim', pads[0], pads[1]]
+                        + [o for _, o in made if o] + rest + ['../sim/build/assets.o', pads[2], '-lm']).returncode
+    check('the simulator with hidden packs builds', not any(r for r, _ in made) and not rc)
+    env = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
+    def shot(exe, runs, **more):        # (runs: keys, then keys after the next start, on the same storage)
+        st = tempfile.mkdtemp(dir=tmp)
+        got = []
+        for keys in runs:
+            r = subprocess.run([exe] + keys.split(), capture_output=True, env=dict(env, SIM_APP='os', SIM_STORE=st, **more))
+            err = r.stderr.decode('latin1')
+            got.append((r.returncode, r.stdout, set(re.findall('LATE unpacked (\\w+)', err)), err[-200:], err))
+        return got
+    W = lambda s: 'CATALOG ' + ' '.join(LET[c] for c in s)
+    SEARCH = {'catalog', 'solve', 'sci'}        # (the sciences' own packs only as copies, for the index)
+    # keys from HOME, and the packs they need; ('a', 'b'): b after the next start
+    WAYS = [('', set()), ('1 1 PLUS 2 EXE', None), ('SETTINGS', None), ('CATALOG', None), (W('MASS'), SEARCH), (W('MASS') + ' OK', SEARCH),
+            (W('NORMAL') + ' OK', SEARCH), ('SQRT', {'sci'}), ('SQRT DOWN DOWN DOWN DOWN OK', {'sci', 'lab'}),
+            ('SQRT DOWN DOWN DOWN DOWN DOWN OK OK OK', {'sci', 'lab'}), ('2 TOOLS', None), ('2 TOOLS 1 1 2 0 EXE NEXTTAB', None),
+            ('POW', set()), ('POW CATALOG', set()), ('POW NEXTTAB 2 POW 1 0 EXE', {'pyplus'}), ('1 CATALOG', {'catalog'}), ('1 CATALOG 1 OK', {'catalog'})]
+    WAYS += [('HOME ' + k + e, None) for k in ('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'XTT', 'FRAC', 'SQUARE', 'EXP', 'COMMA', 'SIN', 'COS')
+             for e in ('', ' OK', ' TOOLS', ' TOOLS OK', ' TOOLS DOWN DOWN OK', ' CATALOG', ' VARIABLE', ' OK 2 EXE 3 EXE')]
+    WAYS += [('%s %s' % (app, t), None) for app in ('4', '4 1 EXE 2 EXE 5 EXE', '3', '3 OK') for t in ('TOOLS', 'TOOLS 1', 'TOOLS 2', 'TOOLS 3', 'TOOLS 4', 'TOOLS 5', 'NEXTTAB TOOLS', 'NEXTTAB TOOLS 1', 'NEXTTAB TOOLS 2', 'NEXTTAB TOOLS 3')]
+    jobs = [(k, n, {}) for k, n in WAYS] + [('POW NEXTTAB 2 POW 1 0 EXE', {'python'}, {'SIM_VANILLA': '1'})]
+    for k in (W('MASS') + ' OK', 'SQRT DOWN DOWN DOWN DOWN OK OK OK', '2 TOOLS 1 1 2 0 EXE', '0', '0 OK', '1 CATALOG', 'POW NEXTTAB', '2 DOWN OK'):
+        for lang in ('0', '3'): jobs.append((k, None, {'SIM_LANG': lang}))
+        for then in ('', 'HOME', '1 1 PLUS 2 EXE', 'SQRT', 'SHIFT BACK'): jobs.append(((k + ' PAUSE=3000', then), None, {}))
+    def pair(j):
+        runs = j[0] if isinstance(j[0], tuple) else (j[0],)
+        return shot('../sim/build/sim', runs, **j[2]), shot(tmp + '/sim', runs, **j[2])
+    with ThreadPoolExecutor(int(os.environ.get("SIM_JOBS", "6"))) as ex: res = list(ex.map(pair, jobs))
+    for (keys, need, more), (A, B) in zip(jobs, res):
+        for a, b in zip(A, B):
+            check('[%s]%s: the same screen%s' % (keys, more or '', '' if need is None else ', unpacks ' + str(sorted(need))),
+                  a[0] == b[0] == 0 and a[1] and a[1] == b[1] and need in (None, b[2]), (a[0], b[0], a[1] == b[1], sorted(b[2]), b[3] if b[0] else ''))
+    for th in ('1', '6'):
+        a, b = shot('../sim/build/sim', ('',), SIM_THEME=th), shot(tmp + '/sim', ('',), SIM_THEME=th)
+        check('the start in theme %s unpacks nothing' % th, a[0][1] == b[0][1] and not b[0][2], b[0][2])
+    #--- 3. the shared area
+    sciences = [n for n in SHARE if n != 'solve' and any(os.path.getsize(obj(f)) > 20000 for f in SRC[n])]      # (not one still without forms)
+    CHEM, BIO = 'SQRT DOWN DOWN DOWN DOWN OK', 'SQRT DOWN DOWN DOWN DOWN DOWN OK'
+    A = [W('TANGENT') + ' OK', W('PROJECTILE') + ' OK 2 0 EXE 3 0 EXE NEXTTAB', W('SOLVE') + ' OK', '2 TOOLS OK', '4 1 EXE 2 EXE 5 EXE TOOLS', '1 1 PLUS 2 EXE TOOLS DOWN OK']
+    B = [CHEM, CHEM + ' OK OK 1 EXE 2 EXE 3 EXE NEXTTAB', CHEM + ' DOWN OK DOWN OK', BIO + ' OK OK 5 EXE', W('TITRATION') + ' OK 1 EXE NEXTTAB TOOLS', W('PHOTOSYNTHESIS') + ' OK TOOLS OK', 'SQRT DOWN DOWN DOWN DOWN']
+    # (Physics and GCSE Maths, once their files have forms; that one with its exam board only)
+    MORE = {'phys': (W('RESISTIVITY') + ' OK 1 EXE', {}), 'gcse': (W('PYRAMID') + ' DOWN OK 1 EXE', {'SIM_BOARD': '2'})}
+    IN = ['CATALOG', 'OK CATALOG', '1 CATALOG', 'VARIABLE', 'TOOLS', 'SETTINGS', 'OK SHIFT CATALOG']         # (keys that open something over a screen)
+    trips = ['%s HOME %s HOME %s' % (a, b, a) for a in A for b in B] + ['%s HOME %s HOME %s' % (b, a, b) for a in A for b in B]
+    trips += ['%s HOME %s' % (a, b) for a in B for b in B if a != b]
+    trips += ['%s %s HOME %s' % (a, i, b) for i in IN for x, y in ((A, B), (B, A)) for a in x for b in y[1:3]]
+    trips += ['%s BACK BACK BACK BACK HOME %s BACK BACK BACK %s' % (a, b, W('TANGENT')) for x, y in ((A, B), (B, A)) for a in x for b in y]
+    def text(e): return [l for l in e.split('\n') if not l.startswith('LATE ')]
+    def both(j):
+        more = dict(j[1], SIM_TEXTLOG='1')
+        return shot('../sim/build/sim', j[0], **more), shot(tmp + '/sim', j[0], LATE_LOOK='1', **more)
+    trips = [((t,), {}) for t in trips] + [((t,), {'SIM_LANG': '3'}) for t in trips[::9]] + [((a + ' PAUSE=3000', b + ' HOME ' + a), {}) for x, y in ((A, B), (B, A)) for a in x for b in y[:3]]
+    for n in sciences:
+        if n in MORE: trips += [((t,), MORE[n][1]) for a in A + B for m in [MORE[n][0]] for t in ('%s HOME %s HOME %s' % (a, m, a), '%s HOME %s HOME %s' % (m, a, m))]
+    # whose memory an address is: the object file, from the linker's map
+    where_ = sorted((int(a, 16), int(n, 16), os.path.basename(o)[:-2]) for a, n, o in re.findall(r'^ (?:\.data|\.bss|COMMON)\S*\s+0x(\w+)\s+0x(\w+) (\S+\.o)$', open(tmp + '/map').read(), re.M) if int(n, 16))
+    def owner(a):
+        i = bisect.bisect_right(where_, (a, 1 << 60)) - 1
+        return where_[i][2] if i >= 0 and a < where_[i][0] + where_[i][1] else 'somewhere'
+    mine = {n: {os.path.basename(f)[:-2] for f in SRC[n]} | {'sim'} for n in SHARE}      # (and the simulator's own: what it notes of the text drawn)
+    kept, turns = {}, set()
+    with ThreadPoolExecutor(int(os.environ.get("SIM_JOBS", "6"))) as ex: res3 = list(ex.map(both, trips))
+    for (runs, more), (A_, B_) in zip(trips, res3):
+        ok = all(a[0] == b[0] == 0 and a[1] == b[1] and text(a[4]) == text(b[4]) for a, b in zip(A_, B_))
+        check('area: %s %s: the same text and screens' % (runs, more or ''), ok, [(a[0], b[0], a[1] == b[1], b[3][-90:]) for a, b in zip(A_, B_)])
+        for b in B_:
+            turns |= set(re.findall(r'LATE gone (\w+)\nLATE unpacked (\w+)', b[4]))
+            for n, at, where, to in re.findall(r'LATE pointer (\w+) (\w+) (\w+) (\w+)', b[4]):
+                who = owner(int(at, 16)) if where == 'static' else 'heap'
+                if who not in mine[n]: kept.setdefault((n, who), runs)
+    check('area: no pointer into a pack that goes is kept outside its files', not kept, kept)
+    check('area: each took the place of the others', {(a, b) for n in sciences for a, b in ((n, 'solve'), ('solve', n))} <= turns, turns)
+    seen = set().union(*(b[2] for A, B in res + res3 for b in B))
+    check('every pack was used by some of these', seen >= {n for n in SRC if n not in SHARE or n == 'solve' or n in sciences}, seen)
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+print('latetest: passed %d of %d' % (passed, total))

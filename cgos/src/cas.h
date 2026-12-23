@@ -98,6 +98,8 @@ int cas_main_symbol(cx a);            /* the letter to work in: x, theta, T, X, 
 cx cas_together(cx a);                /* one fraction, common factors cancelled */
 cx cas_simplify(cx a);                /* together + sin^2 + cos^2 = 1 */
 cx cas_factor(cx a);                  /* over the rationals; the result stays factorised */
+cx cas_factor_letters(cx a);          /* GCSE: several letters: common factors, grouping, squares; 0: can't */
+cx cas_exact_div(cx a, cx b);         /* polynomials: a/b, or 0 */
 int cas_factor_list(cx a, int sym, cx *content, cx *fac, int *mult, int max);
 cx cas_solve(cx eq, int sym);         /* list of solutions (0 on failure) */
 bool cas_solve_approx(void);          /* the last solve gave decimals found numerically */
@@ -109,6 +111,8 @@ char const *cas_int_method(void);     /* the first method it used, or NULL */
 cx cas_partfrac(cx f, int sym);       /* partial fractions (checked), or 0 */
 /* CQ1: f from lo to hi (S_INF for an infinite end; |..| split at its zeros). *status 0 value, 1 diverges, 2 none found, 3 undefined between */
 cx cas_defint(cx f, int sym, cx lo, cx hi, int *status);
+/* f is infinite somewhere from a to b, at a bottom's 0 or a tan's: its integral there has no value (1/sqrt(x) from 0 has) */
+bool cas_pole(cx f, int s, double a, double b, double *at);
 /* PFIX3: the area between y = f and the x-axis from lo to hi when f crosses it (Working lines; F: f's integral
    or 0). cas_area_n: the crossings (0: none), at cas_area_x[]; cas_area_val: the area. Reset by cas_line. */
 #define CAS_AREA_MAX 8
@@ -166,6 +170,7 @@ cx cas_one_fraction(cx r);              /* a sum of fractions over one factorise
 /* Part 5 (cas_ineq.c): an inequality as a list of pieces ({x<-2, x>3},
    {-2<x<3}); *all = every real number. 0 if it cannot be solved. */
 cx cas_solve_ineq(cx rel, int sym, bool *all);
+cx cas_solve_scaled(cx rel, int sym, bool *all);      /* one more letter, a positive constant; 0: not of that kind */
 
 /* Part 6 (cas_sim.c): 2 or 3 simultaneous equations; {x=..,y=..} or a list
    of those. *status 1 = infinitely many, 2 = none (empty list). 0 = cannot. */
@@ -212,6 +217,7 @@ cx cas_implicit(cx F, int xs, int ys);                /* dy/dx from F(x,y)=0 */
 cx cas_paramdiff(cx x, cx y, int ts);                 /* dy/dx from x(t), y(t) */
 cx cas_implicit_at(cx F, cx d, cx at, int xs, int ys, char const **why);   /* NOV3FIX2: dy/dx at a point, x=.., y=0 */
 cx cas_paramdiff_at(cx x, cx y, cx at, int ts, char const **why);           /* NOV3FIX2: at T=.., y=0, a point */
+int cas_always(cx l, cx r, int sym);        /* l = r for: 0 not every sym, 1 every one, 2 every one tried (no proof), 3 a whole range of them, not all */
 int cas_verify(cx l, cx r, int sym, double *where);   /* 1 identity, 2 equal where tried, 0 not */
 cx cas_limit(cx f, int sym, cx a);                    /* limit at a finite a (substitution, L'Hopital) */
 cx cas_inverse_on(cx f, int sym, cx a, cx b, int open);     /* EDXALG: on f's domain a..b */
@@ -250,6 +256,8 @@ extern cx cas_pcart_u, cas_pcart_w;                    /* PFIX4: the root taken,
 extern int cas_pcart_sign;                             /* PFIX4: 1 positive for the range, -1 negative, 0 both, 2 no range */                  /* PFIX4: the T range for cas_pcart (0: none): it decides a square root's sign */
 cx cas_parea(cx x, cx y, int t, cx t1, cx t2);         /* area: integral of y dx/dt */
 cx cas_vangle(cx u, cx v);                              /* angle between vectors (degrees), cos in the Working */
+extern double cas_vangle_other;                         /* EDXFIX2: 180 minus it, for the note; 0: none */
+extern bool cas_vangle_corner;                          /* EDXFIX2: u and v leave the same corner (AB, AC): the angle asked, no other one to tell of */
 cx cas_vmeet(cx a1, cx d1, cx a2, cx d2, int *kind);   /* lines: point (kind 0), parallel 1, skew 2 */
 cx cas_vplane(cx p, cx q, cx r);                       /* plane through 3 points: n.r = d */
 cx cas_vdist(cx p, cx a, cx d);                        /* point to line a + t d */
@@ -299,6 +307,7 @@ extern bool cas_show_logb;            /* PFIX4: ln a / ln b (b whole) shown as l
 extern int cas_log_groups;
 extern bool cas_show_lower;           /* UX4: letters A-Z (not X, R) shown lowercase (the Formula Solver's results) */      /* UX4: cas_statpts' points: 'M' max, 'm' min, 'i' inflection, '?' */
 cx cas_tidy_surd(cx v);                               /* UX4: 15(1+sqrt(2))/32, not -30sqrt(2)/(-128+64sqrt(2)) */                             /* a surd bottom made rational */
+extern bool cas_log_one;                /* logcombine(: ln(49/36) as it is, not 2ln(7/6) */
 cx cas_logcombine(cx f);                              /* one logarithm */
 int cas_signchange(cx f, int sym, cx a, cx b, double *fa, double *fb, bool *jump);
 int cas_signchange_in(cx f, int sym, cx *a, cx *b, double *fa, double *fb, bool *jump);   /* V110MATHS1: an end where f has no value moved in */
@@ -316,6 +325,7 @@ cx cas_dsolvesys(cx p, cx q, cx r, cx s, cx x0, cx y0); /* x' = px + qy, y' = rx
    *indefinite: the result wants + C. cas_k2_usage: the argument list of each */
 cx cas_k2(int which, cx const *e, int n, bool *indefinite);
 extern char const *const cas_k2_usage[9];
+extern char const *cas_k2_why;       /* what was wrong, in words, or 0: the argument list */
 cx cas_de_take(cx a, int *dep, int *ind);               /* dsolve(Ans) after a formed equation: f(x, Y), or 0 */
 cx cas_de_back(cx r, int dep, int ind);                 /* its solution in the equation's own letters */
 
@@ -336,6 +346,9 @@ void cas_work_reset(void);
 void cas_work(char const *label, cx a);
 int cas_work_n(void);
 void cas_work_trim(int n);              /* forget the lines after the first n */
+void cas_work_drop(int at, int n);
+int cas_ratio_tan(cx a, cx *u, double *bad, int max);      /* EDXFIX2: (1-cos 2u+sin 2u)/(1+cos 2u+sin 2u) is tan u */
+cx cas_root_cancel(cx r, int s);               /* EDXFIX2: a bracket in root x cancelled top and bottom */
 char const *cas_work_label(int i);
 cx cas_work_expr(int i);
 extern struct expr **cas_work_rows;    /* set by cas_line on success: the rows (caller frees) */

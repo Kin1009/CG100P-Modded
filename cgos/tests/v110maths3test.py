@@ -126,7 +126,7 @@ Q = [
     ("Jun25 q17c binomial suitable?", "CATALOG 7 SQUARE XTT 8 DOT 2 XTT 6 COS XTT 8 SQRT SQUARE DOT FRAC COS 8 9 7 COS XTT RPAR OK 3 0 EXE 0 DOT 1 EXE NEXTTAB",
      ["Mean=np=30×0.1=3", "Variance=np(1-p)=30×0.1×(1-0.1)=2.7", "a sample's mean isn't near 3, or its variance isn't near 2.7"]),
     ("Jun25 q18a quartiles of a Normal", "CATALOG 8 9 6 7 XTT RPAR DOT POW COS MUL DIV 6 COS FRAC 1 DIV COS 9 8 OK 5 DOT 7 EXE 1 DOT 2 EXE NEXTTAB",
-     ["0.6745): 4.891 and 6.509", "Interquartile range=6.509-4.891=1.619"]),
+     ["0.6745): 4.891 and 6.509", "Interquartile range=6.50939-4.89061=1.619"]),
     ("Jun25 q18b test of a mean", "CATALOG SIN MINUS 4 9 DIV SIN SQUARE MUL COS MUL DOT DIV SQUARE MUL DIV DOT 7 SQUARE XTT 8 OK 5 DOT 7 EXE 1 DOT 2 EXE DOWN 5 EXE 1 6 0 EXE 5 DOT 6 EXE NEXTTAB",
      ["H1: μ<5.7", "P(x̄≤5.6)=0.1459", "0.1459 ≥ 0.05", "Do not reject H0.", "the mean ___ has decreased"]),
     ("Jun25 q19 a Venn diagram with one number missing", "CATALOG 2 SQUARE 8 8 DOT POW COS XTT COMMA 6 XTT 7 OK ALPHA PLUS COMMA ALPHA MINUS COMMA ALPHA 0 EXE DOWN 0 DOT 3 8 EXE 0 DOT 3 8 EXE 0 DOT 1 2 EXE 0 DOT 1 1 EXE 0 EXE DOWN DOWN 0 DOT 3 EXE NEXTTAB",
