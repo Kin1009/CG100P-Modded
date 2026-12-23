@@ -1,6 +1,6 @@
 # EDXFIX5: what lost marks in Edexcel 9MA0/01 October 2020, and x taken for granted
 
-Branch `edx-fix5`. The blind sitting scored 72 of 100. Suite: `cgos/tests/edxfix5test.py`, 168 cases; 39 of its 54 fixed cases and
+Branch `edx-fix5`. The blind sitting scored 72 of 100. Suite: `cgos/tests/edxfix5test.py`, 175 cases; 39 of its 54 fixed cases and
 most of the t against x comparisons fail on main bffa0b66.
 
 ## A. Wrong or misleading
@@ -14,7 +14,7 @@ most of the t against x comparisons fail on main bffa0b66.
 | 10(b) | "k ln(a): a=7/6, k=2" for ln a | 2ln(7/6) and ln(49/36), in both integration forms and Partial Fractions; logcombine( gives one ln |
 | 16 | factor(4p^2-q^2) came back unchanged | the GCSE branch's `cas_factor_letters`, word for word; "It does not factorise" |
 | 11(b) | "Perimeter=26.35" was one sector's | "26.35 (one sector)" |
-| 14(a) | derates( said NOT for -k/R^2 | "As required, with a new constant K for K/(4pi)"; -k/R^3 is still NOT |
+| 14(a) | derates( said NOT for -k/R^2 | "As required if K is a new constant, not the K above, for K/(4pi)"; +k/R^2 says that the sign differs; a known 3 in -3/R^2 is NOT it |
 | vangle( | degrees with Angle on Radian | the typed command follows Angle; the Working has both, the note has the unit. Angle Between Vectors in Calculate stays in degrees, as its rows say |
 | 12(b) | "The expression is too large to work on" | f(A)=f(B), with a common factor: that factor is 0, or the angles are equal but for the turns, exact and checked against the number search |
 

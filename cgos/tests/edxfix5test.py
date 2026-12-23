@@ -35,7 +35,14 @@ for c, w in (('4P^2-Q^2', '(2P-Q)(2P+Q)'), ('P^2+2P*Q+Q^2', '(P+Q)^2'), ('9A^2+6
 #--- the labels say of what (Q11b), a constant is any constant (Q14a), the unit --------------------------------
 SEC = 'Arc and Sector', 'sector'
 for b in '10': F('one sector\'s perimeter, board ' + b, *SEC, ['10', '0.635'], ['Perimeter=26.35 (one sector)'], board=b)
-K('Q14a: -k/R^2', 'derates(V=4/3*pi*R^3,V,-K,-K/R^2)', ['As required, with a new constant K'], ['NOT'])
+K('Q14a: -k/R^2', 'derates(V=4/3*pi*R^3,V,-K,-K/R^2)', ['As required if K is a new constant, not the K above'], ['NOT'])
+K('+k/R^2: the sign differs', 'derates(V=4/3*pi*R^3,V,-K,K/R^2)', ['NOT the printed form, the sign differs', 'With K>0 it is wrong'], ['As required'])
+K('the same with a growing sphere', 'derates(V=4/3*pi*R^3,V,K,-C/R^2)', ['NOT the printed form, the sign differs'], ['As required'])
+K('-c/R^2, another letter', 'derates(V=4/3*pi*R^3,V,-K,-C/R^2)', ['As required, with a new constant C for'], ['NOT'])
+K('the rate known, 3: k is new', 'derates(V=4/3*pi*R^3,V,-3,-K/R^2)', ['As required, with a new constant K for'], ['NOT'])
+K('the rate known, 3: +k/R^2', 'derates(V=4/3*pi*R^3,V,-3,K/R^2)', ['the sign differs'], ['As required'])
+K('k known, 3, in the printed form', 'derates(V=4/3*pi*R^3,V,-3,-3/R^2)', ['NOT the printed form'], ['As required'])
+K('a rate of either sign', 'derates(V=4/3*pi*R^3,V,A-B,K/R^2)', ['As required only if this is positive'], ['NOT'])
 K('-k/R^3 is still not it', 'derates(V=4/3*pi*R^3,V,-K,-K/R^3)', ['NOT the printed form'])
 K('vangle( in Radian', 'vangle((1,2,2),(4,1,3))', ['0.66896', 'rad'], [], deg=False)
 K('vangle( in Degree', 'vangle((1,2,2),(4,1,3))', ['38.'], ['rad'], deg=True)
