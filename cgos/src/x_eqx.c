@@ -2808,6 +2808,35 @@ static void sv_line(expr_t *e, bool blue)
     work_rows[work_n++] = e;
 }
 static bool work_is_blue(int i) { return which == X_SOLVE && i < 128 && (work_blue[i >> 3] >> (i & 7) & 1); }
+/* V200AQAMATHS: a point as decimals, (0.27, 0.39): each part on its own (cas_expr_decimal takes one number); 0: none */
+static expr_t *point_decimal(expr_t const *x)
+{
+    int n = x->n, from = 1, any = 0;
+    if(n < 5 || x->it[0].kind != IT_CHAR || x->it[0].code != '(' || x->it[n - 1].kind != IT_CHAR || x->it[n - 1].code != ')') return NULL;
+    expr_t *o = m2_new(NULL, 0, false);
+    if(!o) return NULL;
+    cursor_t c = { o, 0 };
+    m2_insert_char(&c, '(');
+    int dep = 0, parts = 0;
+    for(int i = 1; i < n; i++) {
+        item_t const *t = &x->it[i];
+        if(t->kind == IT_CHAR && t->code == '(') dep++;
+        if(t->kind == IT_CHAR && t->code == ')' && i < n - 1) dep--;
+        if(!(i == n - 1 || (!dep && t->kind == IT_CHAR && t->code == ','))) continue;
+        while(from < i && x->it[from].kind == IT_CHAR && x->it[from].code == ' ') from++;
+        expr_t *p = m2_copy_range(x, from, i), *d = m2_new(NULL, 0, false);
+        bool ok = p && d && cas_expr_decimal(p, d);
+        cas_error = 0;
+        if(parts++) m2_insert_string(&c, ", ");
+        if(p) m2_insert_expr(&c, ok ? d : p);
+        any += ok;
+        m2_free(p); m2_free(d);
+        from = i + 1;
+    }
+    m2_insert_char(&c, ')');
+    if(!any || parts < 2) { m2_free(o); return NULL; }
+    return o;
+}
 static bool solve_execute(void)
 {
     static xs_sink_t const sink = { sv_value, sv_shown, sv_line };
@@ -2832,9 +2861,11 @@ static bool solve_execute(void)
     }
     for(int i = 0; i < nrows && i < 64; i++) {     /* FORMAT: the shown answers' decimals */
         if(!(solve_shown >> i & 1) || !rows[i].x) continue;
-        expr_t *d = m2_new(NULL, 0, false);
+        expr_t *d = point_decimal(rows[i].x);
         char t1[200], t2[200];
-        if(d && cas_expr_decimal(rows[i].x, d)) {
+        bool pt = d != NULL;
+        if(!d) d = m2_new(NULL, 0, false);
+        if(d && (pt || cas_expr_decimal(rows[i].x, d))) {
             m2_to_linear(rows[i].x, t1, sizeof t1);
             m2_to_linear(d, t2, sizeof t2);
             if(strcmp(t1, t2)) { rows[i].d = d; any_dec = true; d = NULL; }
@@ -4212,6 +4243,42 @@ static void round_braces(expr_t *e)
     }
 }
 
+/* V200AQAMATHS: an exact answer's decimal beside it, small ("2+1570ln 7/ln 5  \xe6\xb1 1900.247"): the question says "to 2 decimal
+   places", and only FORMAT, which nothing on the screen speaks of, showed it. A number or a point; "=" when the decimal is
+   all of it. Returns its width, 0: none */
+static int approx_text(row_t const *r, char *t, int size)
+{
+    if(which != X_SOLVE || res_dec || !r->d || !r->x || r->blue || r->unit[0]) return 0;
+    char s[120];
+    m2_to_linear(r->d, s, sizeof s);
+    bool list = strchr(s, ',') != NULL, exact = true;
+    int k = 0;
+    if(strlen(s) > 100) return 0;
+    for(char const *p = s; *p; ) {
+        if((*p >= '0' && *p <= '9') || *p == '.') {
+            char *q, b[24];
+            double v = strtod(p, &q);
+            int dg = 0;
+            for(char const *c = p; c < q; c++) dg += *c >= '0' && *c <= '9';
+            if(q == p || *q == 'e' || *q == 'E' || v > 1e7) return 0;
+            if(dg > (list ? 5 : 7)) exact = false;
+            ev_num_text(v, list ? 5 : 7, '\x87', b, sizeof b);
+            if(strchr(b, '\xa9') || k + strlen(b) + 2 >= (size_t)size - 3) return 0;
+            strcpy(t + 2 + k, b);
+            k += (int)strlen(b);
+            p = q;
+        }
+        else if(strchr("(), -\x87", *p)) { if(k > size - 6) return 0; t[2 + k++] = *p++; }
+        else return 0;
+    }
+    if(!k) return 0;
+    t[2 + k] = 0;
+    if(exact) { memmove(t + 1, t + 2, k + 1); t[0] = '='; }
+    else { t[0] = '\xe6'; t[1] = '\xb1'; }
+    return os_text_width(OSF_MENU, t);
+}
+static bool approx_beside(int tw, int aw) { return RES_X + tw + 14 + aw <= at_right(372); }
+
 static void result_layout(void)
 {
     for(int i = 0; i < rl_npool; i++) m2_free(rl_pool[i]);
@@ -4234,7 +4301,12 @@ static void result_layout(void)
                 if(up < 0) up = 0;
                 int h = up + (down > 24 ? down : r->blue ? down + 4 : 24);
                 int uw = r->unit[0] && !r->blue ? unit_w(r->unit, res_dec && r->d) : 0, tw = label_w(r->lab) + w + uw;
-                if(RES_X + tw <= at_right(r->unit[0] ? 364 : 379)) {      /* (a glyph's last 2 columns are its gap: Integral=18.23333333 fits) */ rl[rl_n++] = (rline_t){ i, 0, h, up, w, { 0 }, fg }; continue; }
+                if(RES_X + tw <= at_right(r->unit[0] ? 364 : 379)) {      /* (a glyph's last 2 columns are its gap: Integral=18.23333333 fits) */ rl[rl_n++] = (rline_t){ i, 0, h, up, w, { 0 }, fg };
+                    char at[48];
+                    int aw = approx_text(r, at, sizeof at);
+                    if(aw && !approx_beside(tw, aw) && rl_n < RL_MAX) rl[rl_n++] = (rline_t){ i, 4, 20, 0, aw, { 0 }, fg };
+                    continue;
+                }
                 /* wider than the screen: label, value and unit as one row that LEFT/RIGHT scroll */
                 expr_t *s = rl_npool < MAXR ? row_expr(r, e) : NULL;
                 if(s) {
@@ -4245,6 +4317,9 @@ static void result_layout(void)
                     over = (over + 23) / 24 * 24;
                     if(over > res_hmax) res_hmax = over;
                     rl[rl_n++] = (rline_t){ i, 3, up + (down > 24 ? down : 24), up, w, { s, 0, 0, 0, 0, 0, false }, fg };
+                    char at[48];
+                    int aw = approx_text(r, at, sizeof at);
+                    if(aw && rl_n < RL_MAX) rl[rl_n++] = (rline_t){ i, 4, 20, 0, aw, { 0 }, fg };
                     continue;
                 }
             }
@@ -4315,7 +4390,7 @@ static void draw_result_(void)
             res_more = true;
             /* V1SOLVE2: a tall row that only partly fits is drawn cut at the bottom, as Calculate's history cuts
                a row at its edge, not left as a gap that looks like the end (Conditional Probability's (c)) */
-            if(which == X_SOLVE && bottom - top >= 8 && l->kind != 1) {
+            if(which == X_SOLVE && bottom - top >= 8 && l->kind != 1 && l->kind != 4) {
                 int c0, c1, x0, x1;
                 m2_clip_get(&c0, &c1, &x0, &x1);
                 m2_clip(top, bottom - 1);
@@ -4333,6 +4408,7 @@ static void draw_result_(void)
             break;
         }
         if(l->kind == 1) eq_put(RES_X, top + 3, OSF_MENU, l->fg, r->lab);
+        else if(l->kind == 4) { char at[48]; if(approx_text(r, at, sizeof at)) eq_put(at_right(372) - l->w, top, OSF_MENU, OS_BLACK, at); }
         else if(l->kind == 2) wv_draw_at(&l->l, RES_X, top, l->fg, VALUE_Y, bottom);
         else if(l->kind == 3) {
             int s = res_hx, L = top + l->up;
@@ -4353,6 +4429,9 @@ static void draw_result_(void)
             else m2_draw(e, x, top + l->up, NULL);
             m2_clip_x(-1000, 1000);
             if(r->unit[0] && !r->blue) unit_put(x + l->w, top + l->up, r->unit, res_dec && r->d);      /* x=30 then the degree sign, as written */
+            char at[48];
+            int aw = i < rl_n && approx_text(r, at, sizeof at) ? os_text_width(OSF_MENU, at) : 0;
+            if(aw && approx_beside(x + l->w - RES_X, aw)) eq_put(at_right(372) - aw, top + l->up + 4, OSF_MENU, OS_BLACK, at);
         }
         if(i + 1 < rl_n && l->row < head && rl[i + 1].row >= head)          /* the rule under the headline */
             for(int x = RES_X; x < at_right(372); x += 2) eq_bar(x, top + l->h - 1, x, top + l->h - 1, OS_BLACK);     /* (its last row of pixels: no height added) */

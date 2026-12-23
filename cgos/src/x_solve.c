@@ -207,12 +207,24 @@ static void put_split(char const *l)
         int to = i;
         while(to > from && e->it[to - 1].kind == IT_CHAR && e->it[to - 1].code == ' ') to--;
         if(to > from) {
+            /* V200AQAMATHS: "max (2-\x86" "3, ...)": the word is the row's label and the point its value, so it has a decimal too */
+            char w[40];
+            int m = 0, at = from;
+            while(at < to && m < 12 && e->it[at].kind == IT_CHAR && isalpha(e->it[at].code & 0xff) && e->it[at].code < 128) w[m++] = (char)e->it[at++].code;
+            if(m && at + 1 < to && e->it[at].kind == IT_CHAR && e->it[at].code == ' ' && e->it[at + 1].kind == IT_CHAR && e->it[at + 1].code == '(') {
+                expr_t *q = m2_copy_range(e, at + 1, to);
+                char lb[60];
+                w[m] = 0;
+                snprintf(lb, sizeof lb, "%s%s ", k++ ? "" : l, w);
+                if(q) S->shown(lb, q);
+                goto next;
+            }
             expr_t *r = text_row(k++ ? "" : l), *p = m2_copy_range(e, from, to);
             if(r && p) { cursor_t c = { r, r->n }; m2_insert_expr(&c, p); S->shown(NULL, r); r = NULL; }   /* (NULL: a text row, no decimal) */
-            { }
             m2_free(r);
             m2_free(p);
         }
+    next:
         while(i < e->n && e->it[i].kind == IT_CHAR && e->it[i].code == ' ') i++;
         from = i;
         if(i < e->n) i--;
