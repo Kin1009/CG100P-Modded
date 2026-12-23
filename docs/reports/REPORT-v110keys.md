@@ -16,6 +16,9 @@ screens were compared pixel by pixel. Nothing was flashed, copied to a calculato
 | the same, pixel for pixel, before | 1,593 |
 | ... now | **3,383** |
 | still different (listed under "Left") | 22 |
+| Random one-line sums compared with the OS | 840 |
+| the same before | 504 |
+| ... now | **837** |
 
 Status of all 627 rules: [KEYS-STATUS.md](KEYS-STATUS.md). In the pictures: before, after, OS 02.20.
 
@@ -24,6 +27,23 @@ Status of all 627 rules: [KEYS-STATUS.md](KEYS-STATUS.md). In the pictures: befo
 ![number fields: before, after and the OS](../shots/v110keys/before-after-3.png)
 
 ## What was wrong, and is now as on the OS
+
+**0. Wrong answers on one-line fields, with + on too.** No rule names these; they came up while checking the ×10 key. A
+number typed in Spreadsheet, Distribution, a list, Matrix, Equation or Num Ineq was read in the wrong order:
+
+| typed | before | now, and OS 02.20 |
+|---|---|---|
+| 2^-3 | Syntax ERROR | 0.125 |
+| 2^3^2 | 512 | 64 (left to right) |
+| 4⌟3² | 1.777 | 0.444 (the power first) |
+| e^(1)² | 2.718 | 7.389 |
+| 1⌟2π | 0.159 | 1.571 (half of π) |
+| 5⌟-2 | Syntax ERROR | -2.5 |
+| 1⌟2⌟3⌟4 | 0.4167 | Syntax ERROR |
+
+840 random lines were then typed into Spreadsheet on both. 837 give the same screen. The three left: a fraction with a sign inside a
+mixed number, one sum that shows 0.9999 for 1, and one line with two mistakes in it that names the other error. A quarter of
+the lines are in the suite.
 
 **1. SHIFT and ALPHA.** *Was:* SHIFT and a key with nothing printed above it typed the plain key, or left SHIFT waiting; this
 differed from app to app. *Now:* one rule everywhere: SHIFT with such a key does nothing, ALPHA with a key without a letter is the
@@ -35,7 +55,8 @@ Graph&Table, SHIFT with an unused key hides the graph's tab bar.
   one is for + on too.
 - *Was:* Matrix and Num Ineq drew roots, powers and fractions in two dimensions. *Now, + off:* one line: √(, 2^3, 1⌟2. With + on,
   Matrix keeps its drawn root.
-- ×10 is one character, for typing and deleting. ×10 with no number before it is a Syntax ERROR.
+- ×10 is one character, for typing and deleting. ×10 with no number before it is a Syntax ERROR. The ×10 Key setting's other two
+  choices (Power, Sci Notation) type what the OS types.
 - Number boxes refuse the keys the OS refuses (comma, =, brackets, → and others). → is typed in Calculate only.
 - A small or large value shows as 3.333333333×10⁻⁰³, and opens for editing with its 15 digits. 1÷3 shows as 0.3333333333; only the
   fraction key gives 1⌟3.
@@ -51,7 +72,8 @@ graphs use Graph&Table's plane, and the settings are shared by every app.
 78 of 88 cases tried.
 
 **6. Calculate.** CATALOG and VARIABLE do nothing with a history line lit. Vector and Matrix have their own SETTINGS list, and
-ALPHA with a letter jumps in it. The minus first in a ×10 power is the wide one.
+ALPHA with a letter jumps in it. The minus first in a ×10 power is the wide one, and 2×10^3 can
+be raised to a power (EXE writes the brackets).
 
 **7. System, Equation, messages.** System's slider, the keys that close a message, and an empty line that shows only the cursor.
 
@@ -69,11 +91,15 @@ ALPHA with a letter jumps in it. The minus first in a ×10 power is the wide one
 
 ## The suite
 
-`cgos/tests/v110keystest.py` reads one table, `v110keys_ref/`: 1,169 key sequences with the OS's own screens, and 9 checks of
-text: 1,178. Every sequence that was wrong is in it, and at least one for every other rule. Baselines raised as well:
+`cgos/tests/v110keystest.py` reads one table, `v110keys_ref/`: 1,475 key sequences with the OS's own screens, and 9 checks of
+text: 1,484. Every sequence that was wrong is in it, and at least one for every other rule. Baselines raised as well:
 calctest, stattest2, v101conictest, apps1test.
 
-@@RESULTS@@
+**Results** (23 Dec 2026): `tests/run.sh` ALL AT BASELINE; baselines only went up, and two older test files were corrected to what the
+OS shows (the minus in a ×10 power, and the keys of one Num Ineq case). The calculator, giac and test builds build without
+errors or new warnings; CGOS.g3a is 2,361,088 bytes (limit 3 MiB). costtest: 172 keys over its old baseline, as many as on main; one
+of them is new, a BACK in Statistics' graph menu that now goes back one list, and so draws it. A Statistics graph's zoom keys cost up to 40% more instructions than on main (they draw on Graph&Table's plane now),
+still under their baselines.
 
 ## Left
 
@@ -91,7 +117,10 @@ calctest, stattest2, v101conictest, apps1test.
 
 ## Other
 
-- **Inbox:** one note (23 Dec, 01:00). @@INBOX@@
+- **Inbox:** one note (23 Dec, 01:00). The three pull requests it names were not in main when this
+finished, so there was nothing of theirs to merge. A trial merge
+with the branch that holds them clashes in `langlist.txt` only: write it again with its tool. `langlist.txt` was written with its tool. No form with number fields was added, so
+`lettertest.py` needs no new case.
 - **For Criftal:** nothing found in those parts.
 - **Other repos:** none touched.
 - **Real calculator:** six checks, in the device list.
