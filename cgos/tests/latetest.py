@@ -10,6 +10,7 @@ LATE(name) has unpacked them, and the simulator, where they are always there, wo
              asked for (on the calculator that would be the other's bytes). From every screen of one to every screen of
              another and back, all the text drawn on the way is the ordinary simulator's; and at each change all of the
              memory is searched for pointers into the pack that goes: only its own files may keep one.
+             The functions of the files under LATE_CODE are in their pack here too: called while it is not there, they fault.
 Prints 'passed N of M'."""
 import bisect, glob, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -25,6 +26,7 @@ def check(name, ok, info=''):
 
 LATE = dict(x.split('=') for x in re.search(r'\n  LATE (.*)', open('../CMakeLists.txt').read()).group(1).split())
 SHARE = re.search(r'\n  SHARE (.*)', open('../CMakeLists.txt').read()).group(1).split()
+CODE = [q.split('.obj/')[0].removesuffix('.obj') + '.obj' for x in re.search(r'\n  LATE_CODE (.*)', open('../CMakeLists.txt').read()).group(1).split() for q in x.split('=')[1].split(',')]      # (their functions are in the pack too)
 SRC = {n: sorted(f for q in p.split(',') for f in glob.glob('../' + q[:-4] + ('' if q.endswith('.c.obj') else '.c'))) for n, p in LATE.items()}
 SRC['python'] += glob.glob('../mpy/py/*.c')
 NONE = {'xf_has_letters', 'mpy_running', 'mpy_heap_size', 'mpy_stop', 'mpy_line', 'mpy_syntax_ok'}    # (the last three: only after mpy_start)
@@ -103,15 +105,17 @@ static void look(late_t const *p, int start)           /* pointers into it, in e
 void late_unpack(late_t const *p, late_t const *over)
 {
     if(over) { if(getenv("LATE_LOOK")) look(over, 0); *over->done = 0; mprotect(over->ram, over->len, PROT_NONE); fprintf(stderr, "LATE gone %%s\\n", name(over)); }
-    *p->done = 1; mprotect(p->ram, p->len, PROT_READ); fprintf(stderr, "LATE unpacked %%s\\n", name(p));
+    *p->done = 1; mprotect(p->ram, p->len, PROT_READ | PROT_EXEC); fprintf(stderr, "LATE unpacked %%s\\n", name(p));
 }
 uint8_t *late_copy(late_t const *p)
 {
     uint8_t *m = malloc(p->len);
-    mprotect(p->ram, p->len, PROT_READ); memcpy(m, p->ram, p->len); if(!*p->done) mprotect(p->ram, p->len, PROT_NONE);
+    mprotect(p->ram, p->len, PROT_READ | PROT_EXEC); memcpy(m, p->ram, p->len); if(!*p->done) mprotect(p->ram, p->len, PROT_NONE);
     return m;
 }
 '''
+# the shared packs at addresses that no number in memory looks like by chance (near 0x777777 every grey of a picture did)
+AT = ['-Wl,--section-start=late_%s=%#x' % (n, 0x5b6d1000 + 0x400000 * i) for i, n in enumerate(SHARE)]
 PAD = '__attribute__((section("late_%s"), aligned(4096))) char const late_%s_%s[4096] = { 1 };\n'
 tmp = tempfile.mkdtemp()
 try:
@@ -126,7 +130,7 @@ try:
         o = '%s/%s%s.o' % (tmp, 'py_' if '/mpy/' in f else '', os.path.basename(f)[:-2])
         fl = ['-DNDEBUG', '-I../mpy'] if '/mpy/' in f else '-DSIM_COST_ON -I../sim -I../src -include fxprintf.h -DSIM_WRAP_TEXT'.split()
         rc = subprocess.run(base + fl + ['-c', f, '-o', o]).returncode
-        if n: rc |= subprocess.run(['objcopy', '--rename-section', '.rodata=late_' + n, o]).returncode
+        if n: rc |= subprocess.run(['objcopy', '--rename-section', '.rodata=late_' + n] + (['--rename-section', '.text=late_' + n] if f[3:] + '.obj' in CODE else []) + [o]).returncode
         return rc, o
     jobs = [(n, f) for n, fs in SRC.items() for f in fs] + [('', '../src/coldstr.c')]
     with ThreadPoolExecutor(int(os.environ.get("SIM_JOBS", "6"))) as ex: made = list(ex.map(cc, jobs))
@@ -136,7 +140,7 @@ try:
     for f in ('head', 'hook', 'tail'):
         pads.append('%s/%s_.o' % (tmp, f))
         made.append((subprocess.run(['gcc', '-w', '-fno-pie', '-DCG_LATE_TEST', '-I../src', '-c', '%s/%s.c' % (tmp, f), '-o', pads[-1]]).returncode, ''))
-    rc = subprocess.run(['gcc', '-w', '-no-pie', '-Wl,--wrap=os_text', '-Wl,--wrap=m2_draw', '-Wl,--wrap=m2_draw_color', '-Wl,-Map=' + tmp + '/map', '-o', tmp + '/sim', pads[0], pads[1]]
+    rc = subprocess.run(['gcc', '-w', '-no-pie', '-Wl,--wrap=os_text', '-Wl,--wrap=m2_draw', '-Wl,--wrap=m2_draw_color', '-Wl,-Map=' + tmp + '/map', *AT, '-o', tmp + '/sim', pads[0], pads[1]]
                         + [o for _, o in made if o] + rest + ['../sim/build/assets.o', pads[2], '-lm']).returncode
     check('the simulator with hidden packs builds', not any(r for r, _ in made) and not rc)
     env = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}

@@ -11,12 +11,18 @@
      whatever a screen of one pack opens, its own constants are there when it goes on.
    - Nothing outside a pack's files may keep a pointer into it. What they need for longer is a copy: late_text(), and
      the names and search words of the science forms (sci.c, the index). tests/latetest.py looks for such pointers in
-     all the memory at each change, and the pack that is not there can't be read. */
+     all the memory at each change, and the pack that is not there can't be read.
+
+   LATE_CODE: the machine code of a file may be in its pack too, behind the constants (30 % smaller there). The same rules make
+   that safe, for a function is then one more thing in the pack: it is only called through a table of the pack (a form's calc,
+   graph, sync), by a function that is always there and has said LATE. So: no function of such a file is named in another file, none
+   is given to anyone who keeps it, and none runs from an interrupt. lib/coldlink.py ends the build if anything outside the pack holds
+   the address of a function in it; tests/latetest.py has it can't run until it is asked for. */
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct { uint8_t *ram; int32_t *done; int32_t len, zlen, share; uint8_t const *z; } late_t;     /* (made by lib/coldlink.py) */
+typedef struct { uint8_t *ram; int32_t *done; int32_t len, zlen, share; uint8_t const *z; uint8_t *code; } late_t;     /* (made by lib/coldlink.py) */
 #if defined CG_COLD || defined CG_LATE_TEST
 late_t const *late_enter(late_t const *p);              /* (NULL: nothing to do); what was at work */
 void late_leave(late_t const **was);

@@ -26,7 +26,7 @@ typedef struct {
     uint8_t const *in, *in_end;
     uint32_t bitbuf;
     int bitcnt;
-    bool bad;
+    bool bad, wide;            /* wide: Deflate64 (distances up to 64 KB), only in our own packs */
     uint8_t *out, *op, *out_end;
     huff_t lit, dist;
     uint8_t lens[288 + 32];
@@ -57,23 +57,23 @@ static uint16_t const len_base[29] = { 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 
     35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258 };
 static uint8_t const len_extra[29] = { 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
     3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0 };
-static uint16_t const dist_base[30] = { 1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129,
-    193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577 };
-static uint8_t const dist_extra[30] = { 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
-    7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13 };
+static uint16_t const dist_base[32] = { 1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129,
+    193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577, 32769, 49153 };
+static uint8_t const dist_extra[32] = { 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
+    7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14 };
 
 /* one symbol as codes() wants it, but for its code's length */
-static uint32_t entry(int sym, bool dist)
+static uint32_t entry(int sym, bool dist, bool wide)
 {
-    if(dist) return sym < 30 ? (uint32_t)dist_base[sym] << 16 | dist_extra[sym] << 8 : (uint32_t)sym << 16 | ODD << 8;
+    if(dist) return sym < (wide ? 32 : 30) ? (uint32_t)dist_base[sym] << 16 | dist_extra[sym] << 8 : (uint32_t)sym << 16 | ODD << 8;
     if(sym < 256) return (uint32_t)sym << 16 | LITERAL << 8;
-    if(sym == 256 || sym > 285) return (uint32_t)sym << 16 | ODD << 8;
+    if(sym == 256 || sym > 285 || (wide && sym == 285)) return (uint32_t)sym << 16 | ODD << 8;
     return (uint32_t)len_base[sym - 257] << 16 | len_extra[sym - 257] << 8;
 }
 
 /* the code from lengths len[0..n); false if it is over-subscribed */
 __attribute__((optimize("O2")))
-static bool build(huff_t *h, uint8_t const *len, int n, bool dist)
+static bool build(huff_t *h, uint8_t const *len, int n, bool dist, bool wide)
 {
     uint16_t next[16];
     memset(h->count, 0, sizeof h->count);
@@ -93,7 +93,7 @@ static bool build(huff_t *h, uint8_t const *len, int n, bool dist)
     unsigned r = 0;                  /* the code, reversed: a longer one starts the same, so it stays from length to length */
     for(int l = 1, k = 0; l <= FASTB; l++)
         for(int j = 0; j < h->count[l]; j++, k++) {
-            uint32_t e = entry(h->sym[k], dist) | (uint8_t)-l;
+            uint32_t e = entry(h->sym[k], dist, wide) | (uint8_t)-l;
             for(unsigned x = r; x < (1u << FASTB); x += 1u << l) h->fast[x] = e;
             unsigned m = 1u << (l - 1);
             while(r & m) { r ^= m; m >>= 1; }
@@ -158,11 +158,11 @@ static bool codes(zs_t *s)
             if(x) { len += (int)(b2 & ((1u << x) - 1)); b2 >>= x; c2 -= x; }        /* (15 bits: 10 + 5 at most) */
             uint8_t const *in2 = in;
             if(c2 <= 16) { b2 |= (uint32_t)(in2[0] | in2[1] << 8) << c2; in2 += 2; c2 += 16; }
-            if(c2 < 23) { b2 |= (uint32_t)*in2++ << c2; c2 += 8; }
+            if(c2 < 24) { b2 |= (uint32_t)*in2++ << c2; c2 += 8; }
             e = dst[b2 & ((1u << FASTB) - 1)];
             n = (int8_t)e; x = (uint8_t)(e >> 8);
             if(!e || x == ODD) break;
-            b2 >>= -n; c2 += n;                                                       /* (23 bits: 10 + 13 at most) */
+            b2 >>= -n; c2 += n;                                                       /* (24 bits: 10 + 14 at most) */
             int dist = (int)(e >> 16) + (int)(b2 & ((1u << x) - 1));
             if(dist > op - out) return false;
             buf = b2 >> x; cnt = c2 - x; in = in2;
@@ -187,9 +187,9 @@ static bool codes(zs_t *s)
         if(sym == 256) return true;
         sym -= 257;
         if(sym >= 29) return false;
-        int len = len_base[sym] + (int)getbits(s, len_extra[sym]);
+        int len = s->wide && sym == 28 ? 3 + (int)getbits(s, 16) : len_base[sym] + (int)getbits(s, len_extra[sym]);
         int d = decode(s, &s->dist);
-        if(s->bad || d < 0 || d >= 30) return false;
+        if(s->bad || d < 0 || d >= (s->wide ? 32 : 30)) return false;
         int dist = dist_base[d] + (int)getbits(s, dist_extra[d]);
         if(s->bad || dist > s->op - s->out || len > s->out_end - s->op) return false;
         uint8_t *from = s->op - dist;
@@ -206,9 +206,10 @@ static bool fixed(zs_t *s)
     for(; i < 256; i++) s->lens[i] = 9;
     for(; i < 280; i++) s->lens[i] = 7;
     for(; i < 288; i++) s->lens[i] = 8;
-    build(&s->lit, s->lens, 288, false);
-    for(i = 0; i < 30; i++) s->lens[i] = 5;
-    build(&s->dist, s->lens, 30, true);
+    build(&s->lit, s->lens, 288, false, s->wide);
+    int nd = s->wide ? 32 : 30;
+    for(i = 0; i < nd; i++) s->lens[i] = 5;
+    build(&s->dist, s->lens, nd, true, s->wide);
     return codes(s);
 }
 
@@ -216,10 +217,10 @@ static bool dynamic(zs_t *s)
 {
     static uint8_t const order[19] = { 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15 };
     int nlen = (int)getbits(s, 5) + 257, ndist = (int)getbits(s, 5) + 1, ncode = (int)getbits(s, 4) + 4;
-    if(nlen > 286 || ndist > 30) return false;
+    if(nlen > 286 || ndist > (s->wide ? 32 : 30)) return false;
     memset(s->lens, 0, 19);
     for(int i = 0; i < ncode; i++) s->lens[order[i]] = (uint8_t)getbits(s, 3);
-    if(s->bad || !build(&s->lit, s->lens, 19, false)) return false;
+    if(s->bad || !build(&s->lit, s->lens, 19, false, false)) return false;
     int i = 0;
     while(i < nlen + ndist) {
         int sym = decode(s, &s->lit);
@@ -237,7 +238,7 @@ static bool dynamic(zs_t *s)
         while(rep--) s->lens[i++] = (uint8_t)val;
     }
     if(s->bad || !s->lens[256]) return false;
-    if(!build(&s->lit, s->lens, nlen, false) || !build(&s->dist, s->lens + nlen, ndist, true)) return false;
+    if(!build(&s->lit, s->lens, nlen, false, s->wide) || !build(&s->dist, s->lens + nlen, ndist, true, s->wide)) return false;
     return codes(s);
 }
 
@@ -255,11 +256,14 @@ static bool stored(zs_t *s)
     return true;
 }
 
-static int inflate_with(zs_t *s, uint8_t *out, int outmax, uint8_t const *in, int inlen, bool check)
+/* own: the stream may be Deflate64 (tools/deflate.py pack64: 9 in the header's first byte, not 8) */
+static int inflate_with(zs_t *s, uint8_t *out, int outmax, uint8_t const *in, int inlen, bool check, bool own)
 {
-    if(inlen < 6 || (in[0] & 0x0F) != 8 || (in[0] >> 4) > 7 || (in[1] & 0x20) || ((in[0] << 8) | in[1]) % 31)
+    bool wide = own && inlen > 0 && (in[0] & 0x0F) == 9;
+    if(inlen < 6 || (in[0] & 0x0F) != 8 + wide || (in[0] >> 4) > 7 || (in[1] & 0x20) || ((in[0] << 8) | in[1]) % 31)
         return -1;
     memset(s, 0, sizeof *s);
+    s->wide = wide;
     s->in = in + 2;
     s->in_end = in + inlen - 4;            /* the Adler-32 at the end */
     s->out = s->op = out;
@@ -294,7 +298,7 @@ static int inflate_z(uint8_t *out, int outmax, uint8_t const *in, int inlen, boo
 {
     zs_t *s = malloc(sizeof *s);
     if(!s) return -1;
-    int n = inflate_with(s, out, outmax, in, inlen, check);
+    int n = inflate_with(s, out, outmax, in, inlen, check, false);
     free(s);
     return n;
 }
@@ -303,7 +307,7 @@ static int inflate_z(uint8_t *out, int outmax, uint8_t const *in, int inlen, boo
 int zinflate_late(uint8_t *out, int outmax, uint8_t const *in, int inlen)
 {
     static zs_t s;
-    return inflate_with(&s, out, outmax, in, inlen, false);
+    return inflate_with(&s, out, outmax, in, inlen, false, true);
 }
 #endif
 
