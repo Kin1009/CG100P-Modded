@@ -1485,7 +1485,7 @@ static void sig_line(double lv, bool reject)
 {
     char t[120], s[24];
     if(!reject) return;
-    num(lv * 100, 6, s, sizeof s);
+    num(lv * 100, 4, s, sizeof s);
     snprintf(t, sizeof t, "(It may still be wrong: there is a %s%% chance of rejecting H0 when it is true)", s);
     line(t, false);
 }
@@ -1629,7 +1629,9 @@ static bool t_btest(A, uint8_t const *ch)
     part++;
     head("The test");
     /* (b)'s answer: the probability of x or further out, and the critical region, as the Working writes them */
-    int pr = row_with("P(X", 0), cr = row_with("ritical region:", 0);
+    int pr = row_with("P(X", 0), cr = row_with("ritical region:", 0), al = row_with("ctual sig", 0);
+    double act = lv;
+    if(al < cmd_n && cmd_rows[al]) { row_text(cmd_rows[al], t, sizeof t); act = strtod(strrchr(t, ' '), NULL); }
     char pv[40] = "";
     if(pr < concl) {
         row_text(cmd_rows[pr], t, sizeof t);
@@ -1669,7 +1671,7 @@ static bool t_btest(A, uint8_t const *ch)
     }
     put_rows(concl, cmd_n);
     ctx_hint("faulty chargers");
-    sig_line(lv, reject);
+    sig_line(act, reject);
     char ct[40];
     snprintf(ct, sizeof ct, "(%c) %s", part, reject ? "Reject H0" : "Do not reject H0");
     answer_text(ct);
@@ -1677,6 +1679,18 @@ static bool t_btest(A, uint8_t const *ch)
     return true;
 }
 
+/* v, typed in field f, against c, which the other values give (its last figure may be rounded): false, and it says so */
+static bool agree(A, int f, char const *nm, double v, double c)
+{
+    static char w[90];
+    char u[20], x[20];
+    char const *d = strchr(a[f], '.');
+    if(isnan(v) || isnan(c) || fabs(v - c) <= fmin(strchr(a[f], '/') ? 0 : 0.5 * pow(10, d ? -(double)strlen(d + 1) : 0), 0.01 * fabs(c)) + 1e-7) return true;
+    num(v, 6, u, sizeof u); num(c, 4, x, sizeof x);
+    snprintf(w, sizeof w, "%s=%s typed, but the\nother values give %s", nm, u, x);
+    cas_work_reset();
+    return fail("Math ERROR", w, f);
+}
 /* Normal hypothesis test for a mean: X-bar ~ N(mu, sigma^2/n), the probability of the sample mean or
    one further out, compared with the level (half each side for "not equal"), as AQA's mark schemes */
 static bool t_ntest(A, uint8_t const *ch)
@@ -1688,10 +1702,14 @@ static bool t_ntest(A, uint8_t const *ch)
     bool cr = board()->edx && !a[5][0] && !a[6][0];     /* no sample yet: the critical region is the answer (as the binomial's) */
     if(!cr && !a[5][0] && !a[6][0]) return fail("Missing Value", "The sample's mean, or its total", 5);
     if(cr) xb = NAN;
-    else if(a[5][0] ? !value_of(a[5], &xb, 5, "Sample mean: a number") : !value_of(a[6], &tot, 6, "Total: a number")) return false;
+    else if(!a[5][0]) xb = NAN;
+    else if(!value_of(a[5], &xb, 5, "Sample mean: a number")) return false;
     if(!(sg > 0)) return fail("Range ERROR", "SD: more than 0", 1);
     if(!(n >= 1 && n == floor(n))) return fail("Range ERROR", "n: a whole number", 4);
-    if(!cr && !a[5][0]) xb = tot / n;
+    if(!cr && a[6][0]) {
+        if(!value_of(a[6], &tot, 6, "Total: a number") || !agree(a, 5, "Mean", xb, tot / n)) return false;
+        if(!a[5][0]) xb = tot / n;
+    }
     int h = ch[2] < 3 ? ch[2] : 0;                 /* 0 <, 1 >, 2 not equal */
     char m[32], s[32], ns[32], x[32], t[160], pv[32], cv[32], z[32], lvs[32];
     num(mu, 10, m, sizeof m); num(sg, 10, s, sizeof s); num(n, 10, ns, sizeof ns); num(xb, 10, x, sizeof x);
@@ -1710,8 +1728,8 @@ static bool t_ntest(A, uint8_t const *ch)
     double p = upper ? hi : lo, cmp = h == 2 ? lv / 2 : lv;
     if(!cr && !a[5][0]) { num(tot, 10, z, sizeof z); snprintf(t, sizeof t, "Sample mean " XBAR "=%s" DIV "%s=%s", z, ns, x); line(t, false); }
     snprintf(t, sizeof t, "Under H0: " XBAR "~N(%s, %s" SQ DIV "%s)", m, s, ns); line(t, false);
-    num(p, 4, pv, sizeof pv);
     num(cmp, 10, cv, sizeof cv);
+    for(int d = 4; d == 4 || (d < 10 && !strcmp(pv, cv)); d++) num(p, d, pv, sizeof pv);     /* (0.025 < 0.025) */
     bool reject = p < cmp;
     if(cr) {
         snprintf(t, sizeof t, h == 2 ? "Two-tailed: %s in each tail" : "The tail has the level, %s", cv); line(t, false);
@@ -1720,12 +1738,15 @@ static bool t_ntest(A, uint8_t const *ch)
     snprintf(t, sizeof t, "P(" XBAR "%s%s)=%s", upper ? GE : LE, x, pv); line(t, false);
     num(zz, 4, z, sizeof z);
     snprintf(t, sizeof t, "(z=(%s-%s)" DIV "(%s" DIV ROOT "%s)=%s)", x, m, s, ns, z); line(t, false);
+    bool far = fabs(zz) > 8;
+    if(far) { snprintf(t, sizeof t, "z=%s is very far out: check it is the sample's mean, not its total", z); line(t, false); }
     if(h == 2) snprintf(t, sizeof t, "Two-tailed: compare with half the level, %s", cv);
     else snprintf(t, sizeof t, "Compare with the level, %s", cv);
     line(t, false);
     snprintf(t, sizeof t, "%s %s %s", pv, reject ? "<" : GE, cv); line(t, false);
     snprintf(t, sizeof t, "(%c) P(" XBAR "%s%s)=%s", part, upper ? GE : LE, x, pv);
     answer_text(t);
+    if(far) { snprintf(t, sizeof t, "z=%s? Check mean", z); answer_text(t); }
 region:
     if(board()->edx) {                              /* V110EDEXCEL: the p-value and the critical region, which Pearson asks for
                                                        (9MA0/31 Jun23 Q4c; the scheme's other method for Q4b) */
@@ -1790,7 +1811,7 @@ static bool t_cond(A, uint8_t const *ch)
         double v = cas_eval(P[i], NULL);
         if(!(v >= 0 && v <= 1)) return fail("Range ERROR", "A probability: 0 to 1", i);
     }
-    double gP[6], gX[5];                            /* (as given: two_solve) */
+    double gP[6], gX[5], kr = NAN;                            /* (as given: two_solve) */
     bool more = false;
     for(int i = 0; i < 6; i++) gP[i] = P[i] ? cas_eval(P[i], NULL) : NAN;
     for(int i = 0; i < 5; i++) {
@@ -1811,16 +1832,22 @@ static bool t_cond(A, uint8_t const *ch)
         if(!ok) return false;
         double v = cas_eval(nn, NULL);
         if(!(v >= 0 && v <= 1)) return fail("Range ERROR", "A probability: 0 to 1", 7);
+        gX[4] = v;
         if(!P[3]) { P[3] = cas_simplify(c_sub(ONE, nn));
             cas_work_text("P(A" "\xe6\xc3" "B)", "= 1 - P(A'" "\xe6\xc4" "B') = 1 - \x06" "0 = \x06" "1", (cx[]){ nn, P[3] }, 2); }
     }
     if(a[8][0]) {
         cx k = edx ? parse_num(a[8], 8, &ok) : parse(a[8], 8, &ok);
         if(!ok) return false;
-        if(!(cas_eval(k, NULL) > 0)) return fail("Range ERROR", "P(B)" DIV "P(A): above 0", 8);
+        if(!((kr = cas_eval(k, NULL)) > 0)) return fail("Range ERROR", "P(B)" DIV "P(A): above 0", 8);
         cx k1 = cas_simplify(c_add(ONE, k));
         if(P[0] && !P[1]) P[1] = cas_simplify(c_mul(k, P[0]));
         else if(P[1] && !P[0]) P[0] = cas_simplify(c_div(P[1], k));
+        else if(!P[0] && P[2] && given_ind) {           /* kx^2 = P(A and B) */
+            P[0] = cas_simplify(c_pow(c_div(P[2], k), c_rat(1, 2)));
+            P[1] = cas_simplify(c_mul(k, P[0]));
+            cas_work_text("Independent:", "P(A" "\xe6\xc4" "B) = P(A)\xa9P(B) = \x06" "0P(A)" SQ ": P(A) = \x06" "1", (cx[]){ k, P[0] }, 2);
+        }
         else if(!P[0] && P[3] && (P[2] || given_ind)) {
             if(P[2]) {
                 P[0] = cas_simplify(c_div(c_add(P[3], P[2]), k1));
@@ -1839,7 +1866,15 @@ static bool t_cond(A, uint8_t const *ch)
             cas_work_text("P(A)", "= \x06" "0, P(B) = \x06" "1", (cx[]){ P[0], P[1] }, 2);
         }
     }
-    if(a[8][0]) for(int i = 0; i < 2; i++) if(P[i]) gP[i] = cas_eval(P[i], NULL);       /* (two_solve does not know the ratio) */
+    bool either = given_ind && !P[0] && !P[1] && P[2] && P[3];
+    if(either) {                                    /* the sum and the product: a quadratic, its roots either way round */
+        cx s = cas_simplify(c_add(P[3], P[2])), r = cas_simplify(c_pow(c_sub(c_mul(s, s), c_mul(c_int(4), P[2])), c_rat(1, 2)));
+        if(!isfinite(cas_eval(r, NULL))) { cas_work_reset(); return fail("No Solution", "Not independent with these values", 6); }
+        P[0] = cas_simplify(c_div(c_sub(s, r), c_int(2))); P[1] = cas_simplify(c_sub(s, P[0]));
+        cas_work_text("Independent:", "P(A)+P(B) = \x06" "0, P(A)\xa9P(B) = \x06" "1", (cx[]){ s, P[2] }, 2);
+        cas_work_text("", "x" SQ "-\x06" "0x+\x06" "1 = 0: x = \x06" "2 or \x06" "3", (cx[]){ s, P[2], P[0], P[1] }, 4);
+    }
+    if(a[8][0] || either) for(int i = 0; i < 2; i++) if(P[i]) gP[i] = cas_eval(P[i], NULL);       /* (two_solve does not know the ratio) */
     for(int pass = 0; pass < 3; pass++) {
         if(!P[2] && given_ind && P[0] && P[1]) { P[2] = cas_simplify(c_mul(P[0], P[1]));
             cas_work_text("Independent:", "P(A" "\xe6\xc4" "B) = P(A)\xa9P(B) = \x06" "0\xa9\x06" "1 = \x06" "2", (cx[]){ P[0], P[1], P[2] }, 3); }
@@ -1863,6 +1898,13 @@ static bool t_cond(A, uint8_t const *ch)
             cas_work_text("P(B)", "= P(A" "\xe6\xc3" "B) - P(A) + P(A" "\xe6\xc4" "B) = \x06" "0", (cx[]){ P[1] }, 1); }
     }
     if(cas_error) return fail("Math ERROR", NULL, -1);
+    if(P[0] && P[1] && P[2]) {                      /* every other value typed must be what these give */
+        static struct { uint8_t f; char nm[12]; } const o[9] = { { 3, "P(A" "\xe6\xc3" "B)" }, { 4, "P(A|B)" }, { 5, "P(B|A)" }, { 9, "P(A|B')" }, { 10, "P(B|A')" },
+                                                                 { 11, "Only A" }, { 12, "Only B" }, { 7, "Neither" }, { 8, "P(B)" DIV "P(A)" } };
+        double A_ = cas_eval(P[0], NULL), B_ = cas_eval(P[1], NULL), C_ = cas_eval(P[2], NULL), u = A_ + B_ - C_;
+        double const v[9] = { u, C_ / B_, C_ / A_, (A_ - C_) / (1 - B_), (B_ - C_) / (1 - A_), A_ - C_, B_ - C_, 1 - u, B_ / A_ };
+        for(int i = 0; i < 9; i++) if(!agree(a, o[i].f, o[i].nm, i < 3 ? gP[3 + i] : i < 8 ? gX[i - 3] : kr, v[i])) return false;
+    }
     if(edx && (more || !P[0] || !P[1] || !P[2])) {
         /* Edexcel: from the regions. Independent joins once P(A) or P(B) is known */
         bool clash = false, all = two_solve(gP, gX, &clash);
@@ -1921,6 +1963,7 @@ static bool t_cond(A, uint8_t const *ch)
     take();
     if(!a[0][0]) { S->value(lab("P(A)="), P[0]); if(!a[1][0]) S->value("P(B)=", P[1]); }
     else if(!a[1][0]) S->value(lab("P(B)="), P[1]);
+    if(either) answer_text("or A and B swapped");
     S->value(a[0][0] && a[1][0] ? lab("P(A" "\xe6\xc4" "B)=") : "P(A" "\xe6\xc4" "B)=", P[2]);
     part++;
     head("P(A" "\xe6\xc3" "B)");
@@ -2195,6 +2238,7 @@ asked:
     snprintf(t, sizeof t, "About 95%% is within 2" SIG ": %s to %s", C1, D1); line(t, false);
     num(mu - 0.6744897502 * sg, 4, C1, sizeof C1); num(mu + 0.6744897502 * sg, 4, D1, sizeof D1); num(2 * 0.6744897502 * sg, 4, A1, sizeof A1);
     snprintf(t, sizeof t, "Quartiles (z=-0.6745, 0.6745): %s and %s", C1, D1); line(t, false);
+    num(mu - 0.6744897502 * sg, 6, C1, sizeof C1); num(mu + 0.6744897502 * sg, 6, D1, sizeof D1);
     snprintf(t, sizeof t, "Interquartile range=%s-%s=%s", D1, C1, A1); line(t, false);
     num(mu, 5, A1, sizeof A1); num(mu - sg, 5, C1, sizeof C1); num(mu + sg, 5, D1, sizeof D1);
     if(!any && part == 'a') { snprintf(t, sizeof t, "Middle: %s", A1); answer_text(lab(t)); snprintf(t, sizeof t, "Inflection: %s, %s", C1, D1); answer_text(t); }
@@ -4061,6 +4105,7 @@ static bool t_corr(A, uint8_t const *ch)
     if(a[4][0]) {
         if(!value_of(a[4], &cv, 4, "A number")) return false;
         cv = fabs(cv);
+        if(cv > 1) return fail("Range ERROR", "Critical value: 0 to 1", 4);
         num(cv, 10, cs, sizeof cs);
         snprintf(t, sizeof t, "Critical value (given): %s", cs); line(t, false);
     }
@@ -5257,8 +5302,8 @@ static bool t_napprox(A, uint8_t const *ch)
     head("Normal approximation");
     snprintf(t, sizeof t, "X~B(%s, %s)", ns, ps); line(t, false);
     snprintf(t, sizeof t, "Mean=np=%s, variance=np(1-p)=%s", ms, vs); line(t, false);
-    if(mu < 5 || n - mu < 5) line("(np or n(1-p) is under 5: a poor fit)", false);
-    else line("(valid: n is large, np and n(1-p) over 5)", false);
+    if(mu <= 5 || n - mu <= 5) line("(np or n(1-p) is not over 5: a poor fit)", false);
+    else line(n < 30 ? "(np and n(1-p) are over 5)" : "(valid: n is large, np and n(1-p) over 5)", false);
     snprintf(t, sizeof t, "Y~N(%s, %s)", ms, vs); line(t, false);
     char q[180];
     snprintf(q, sizeof q, "(%c) %s", part, t); answer_text(q);

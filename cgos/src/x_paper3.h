@@ -549,25 +549,28 @@ static void p3_undo(code_t const *o, char const *v, bool dev, char *t, int size)
     if(!o->ofx && !dv && o->k != 1) snprintf(t, size, "(%s%s%s)" DIV "%s", v, cc < 0 ? "-" : "+", gg(fabs(cc)), k);
     else snprintf(t, size, "%s%s%s", m, cc < 0 ? "-" : "+", gg(fabs(cc)));
 }
+/* an answer row: Mean(x)=1017.13 */
+static void p3_an(char const *nm, char const *of, double v, int d) { an("%s%s=%s", nm, of, gn(v, d)); }
 /* the other letter's mean and SD (NAN: not known) */
 static void p3_uncode(code_t const *o, double m, double s)
 {
     char const *f = o->ofx ? o->x : o->y, *g = o->ofx ? o->y : o->x;
-    char t[160], v[60], n[60];
+    char t[160], v[60], n[60], gof[16];
     if(isnan(m) && isnan(s)) return;
+    snprintf(gof, sizeof gof, "(%s)", g);
     snprintf(t, sizeof t, "Mean and SD of %s, from %s", g, f);
     head(t);
     if(!isnan(m)) {
         p3_undo(o, gb(m), false, n, sizeof n); p3_undo(o, f, false, v, sizeof v);
         sy("%s = %s, so mean of %s = %s = %s", g, v, g, n, gg(p3_other(o, m, false)));
-        an("Mean(%s)=%s", g, gn(p3_other(o, m, false), 7));
+        p3_an("Mean", gof, p3_other(o, m, false), 7);
     }
     if(!isnan(s)) {
         double u = p3_other(o, s, true);
         if(fabs(o->k) == 1) sy("Adding or subtracting a number doesn't change the spread: SD of %s = SD of %s = %s", g, f, g5(s));
         else { p3_undo(o, g5(s), true, n, sizeof n); sy("Only the multiplying changes the spread: SD of %s = %s = %s", g, n, g5(u)); }
-        an("SD(%s)=%s", g, gn(u, 6));
-        an("Var(%s)=%s", g, gn(u * u, 6));
+        p3_an("SD", gof, u, 6);
+        p3_an("Var", gof, u * u, 6);
     }
     next_part();
 }
@@ -625,8 +628,9 @@ static bool t_p3data(A, uint8_t const *ch)
         if(!fs_num(a, 2, &n, &h) || !fs_num(a, 3, &sx, &h) || !fs_num(a, 4, &sxx, &h) || !fs_num(a, 5, &dev, &h) || !fs_num(a, 6, &m, &h) || !fs_num(a, 7, &s, &h)) return false;
         if(!isnan(n) && !(n >= 1 && n == floor(n))) return fail("Range ERROR", "n: a whole number", 2);
         if((!isnan(sx) || !isnan(sxx) || !isnan(dev)) && isnan(n)) return fail("Missing Value", "n: how many values", 2);
-        if(isnan(sx) && isnan(m)) return fail("Missing Value", "The data, or its sums, or its\nmean and SD", 0);
+        if(isnan(sx) && isnan(m) && (co.on || ch[8] < 3 || !a[9][0] || !a[11][0])) return fail("Missing Value", "The data, or its sums, or its\nmean and SD", 0);
     }
+    if(s <= 0) return fail("Range ERROR", "SD: more than 0", 7);
     if(!isnan(sx)) {
         m = sx / n;
         head("Mean");
@@ -639,7 +643,7 @@ static bool t_p3data(A, uint8_t const *ch)
         else if(data) sy("n=%s, " SGMA "x=%s, " SGMA "x" SQ "=%s", gg(n), gg(sx), gg(sxx));
         if(co.on) sy("Mean of %s = " SGMA "%s" DIV "n = %s" DIV "%s = %s", lt, lt, gg(sx), gg(n), g5(m));
         else sy(XBAR " = " SGMA "x" DIV "n = %s" DIV "%s = %s", gg(sx), gg(n), gg(m));
-        an("Mean%s=%s", of, gn(m, 6));
+        p3_an("Mean", of, m, 6);
         next_part();
     }
     if(!isnan(dev) || !isnan(sxx)) {
@@ -659,8 +663,8 @@ static bool t_p3data(A, uint8_t const *ch)
         }
         s = sqrt(v);
         sy("SD = " ROOT "%s = %s", gg(v), g5(s));
-        an("SD%s=%s", of, gn(s, 6));
-        an(co.on ? "Var%s=%s" : "Variance%s=%s", of, gn(v, 6));
+        p3_an("SD", of, s, 6);
+        p3_an(co.on ? "Var" : "Variance", of, v, 6);
         if(grp) sy("(an estimate: the values themselves are not known)");
         if(n > 1 && !isnan(v)) { double e = v * n / (n - 1); sy("(an estimate for the whole population from a sample, " DIV "(n-1): s = %s)", g5(sqrt(e))); }
         next_part();
@@ -674,14 +678,14 @@ static bool t_p3data(A, uint8_t const *ch)
         for(int i = 0; i < w.n; i++) if(w.x[i] == 0 && (i == 0 || i == w.n - 1)) return fail("Range ERROR", "Leave out an empty first or last\nclass", 1);
         if(a[15][0]) {
             if(!fs_num(a, 15, &pc, &h)) return false;
-            if(!(pc > 0 && pc < 100)) return fail("Range ERROR", "Percentile: between 0 and 100", 15);
+            if(!(pc >= 1 && pc < 100)) return fail("Range ERROR", "Percentile: 1 to 99", 15);
         }
         head("Linear interpolation");
         snprintf(nm, sizeof nm, "Median%s", of); Q[1] = p3_interp(e.x, w.x, w.n, n / 2, nm, "n" DIV "2");
         snprintf(nm, sizeof nm, "Q\xe5\xd1%s", of); Q[0] = p3_interp(e.x, w.x, w.n, n / 4, nm, "n" DIV "4");
         snprintf(nm, sizeof nm, "Q\xe5\xd3%s", of); Q[2] = p3_interp(e.x, w.x, w.n, 3 * n / 4, nm, "3n" DIV "4");
         sy("IQR = %s-%s = %s", g5(Q[2]), gb(Q[0]), g5(Q[2] - Q[0]));
-        an("IQR%s=%s", of, gn(Q[2] - Q[0], 5));
+        p3_an("IQR", of, Q[2] - Q[0], 5);
         if(a[15][0]) {
             char k[40];
             snprintf(nm, sizeof nm, "Percentile %s%s", gg(pc), of); snprintf(k, sizeof k, "%s" DIV "100" TM "n", gg(pc));
@@ -705,8 +709,10 @@ static bool t_p3data(A, uint8_t const *ch)
     if(co.on && !isnan(Q[1])) {
         char const *g = co.ofx ? co.y : co.x;
         sy("Undo the coding on each: median of %s = %s, IQR of %s = %s", g, g5(p3_other(&co, Q[1], false)), g, g5(p3_other(&co, Q[2] - Q[0], true)));
-        an("Median(%s)=%s", g, gn(p3_other(&co, Q[1], false), 7));
-        an("IQR(%s)=%s", g, gn(p3_other(&co, Q[2] - Q[0], true), 5));
+        char gof[16];
+        snprintf(gof, sizeof gof, "(%s)", g);
+        p3_an("Median", gof, p3_other(&co, Q[1], false), 7);
+        p3_an("IQR", gof, p3_other(&co, Q[2] - Q[0], true), 5);
         next_part();
     }
     if(ch[8]) {
@@ -716,8 +722,7 @@ static bool t_p3data(A, uint8_t const *ch)
         if(rule <= 2) {
             if(isnan(m) || isnan(s)) return fail("Missing Value", "Fill in the mean and the SD", 7);
             lo = m - (rule + 1) * s; hi = m + (rule + 1) * s;
-            sy(XBAR "-%d" TM "SD = %s-%d" TM "%s = %s", rule + 1, g5(m), rule + 1, g5(s), g5(lo));
-            sy(XBAR "+%d" TM "SD = %s+%d" TM "%s = %s", rule + 1, g5(m), rule + 1, g5(s), g5(hi));
+            for(int i = 0; i < 2; i++) sy(XBAR "%c%d" TM "SD = %s%c%d" TM "%s = %s", "-+"[i], rule + 1, g5(m), "-+"[i], rule + 1, g5(s), g5(i ? hi : lo));
         }
         else {
             if(!fs_num(a, 9, &q1, &h) || !fs_num(a, 10, &md, &h) || !fs_num(a, 11, &q3, &h)) return false;
@@ -729,14 +734,14 @@ static bool t_p3data(A, uint8_t const *ch)
             if(rule == 4 && isnan(md)) return fail("Missing Value", "Fill in the median", 10);
             double iq = q3 - q1;
             if(iq < 0) return fail("Range ERROR", "Q1 is below Q3", 9);
-            lo = (rule == 4 ? md : q1) - 1.5 * iq; hi = (rule == 4 ? md : q3) + 1.5 * iq;
             sy("IQR = %s-%s = %s", gg(q3), gb(q1), gg(iq));
             if(!data) an("IQR=%s", gg(iq));
-            sy("%s-1.5" TM "%s = %s", gg(rule == 4 ? md : q1), gg(iq), gg(lo));
-            sy("%s+1.5" TM "%s = %s", gg(rule == 4 ? md : q3), gg(iq), gg(hi));
+            if(rule == 4) q1 = q3 = md;                 /* (what they are measured from) */
+            lo = q1 - 1.5 * iq; hi = q3 + 1.5 * iq;
+            for(int i = 0; i < 2; i++) sy("%s%c1.5" TM "%s = %s", gg(i ? q3 : q1), "-+"[i], gg(iq), gg(i ? hi : lo));
         }
-        an(co.on ? "Lower%s=%s" : "Lower limit%s=%s", of, gn(lo, 5));
-        an(co.on ? "Upper%s=%s" : "Upper limit%s=%s", of, gn(hi, 5));
+        p3_an(co.on ? "Lower" : "Lower limit", of, lo, 5);
+        p3_an(co.on ? "Upper" : "Upper limit", of, hi, 5);
         if(co.on) {
             double u = p3_other(&co, co.k > 0 ? lo : hi, false), v2 = p3_other(&co, co.k > 0 ? hi : lo, false);
             char const *g = co.ofx ? co.y : co.x;
@@ -765,6 +770,7 @@ static bool t_p3data(A, uint8_t const *ch)
         double m2, s2;
         bool h2, hs;
         if(!fs_num(a, 12, &m2, &h2) || !fs_num(a, 13, &s2, &hs)) return false;
+        if(s2 < 0) return fail("Range ERROR", "SD: 0 or more", 13);
         head("Compare the two groups");
         if(h2 && !isnan(m)) {
             if(p3_eq(m, m2)) sy("On average ___ is the same in both: mean %s.", gn(m, 6));

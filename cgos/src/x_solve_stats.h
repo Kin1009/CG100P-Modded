@@ -638,7 +638,7 @@ static bool t_table(A, uint8_t const *ch)
         pc[r] = -1;
         if(a[k + 2][0]) {
             if(!snum(a, k + 2, &pc[r])) return false;
-            if(!(pc[r] >= 0 && pc[r] <= 100)) return fail("Range ERROR", "A percentage: 0 to 100", k + 2);
+            if(!(pc[r] == 0 || (pc[r] >= 1 && pc[r] <= 100))) return fail("Range ERROR", "In %: 30 and not 0.3", k + 2);
             three = true;
         }
         rows |= 1 << r;
@@ -980,6 +980,11 @@ static bool t_hist(A, uint8_t const *ch)
         line(t, false);
         snprintf(t, sizeof t, ch[14] == 2 ? "%s to %s: fd=%s" : "%s to %s: %s", a1, b1, ch[14] == 2 ? v : w); answer_text(plab(t));
     }
+    if(!sq && tot && area < tot * (1 - 1e-6)) {     /* (a histogram may be given in part: 9MA0/31 Jun23 Q6) */
+        num(area, 8, u, sizeof u); num(tot, 10, v, sizeof v);
+        snprintf(t, sizeof t, "Bars: %s, Total: %s", u, v); answer_text(t);
+        snprintf(t, sizeof t, "The bars hold %s and the Total is %s: right only if some bars are left out", u, v); line(t, false);
+    }
     if(!tot) { tot = area; num(tot, 10, u, sizeof u); snprintf(t, sizeof t, "Total: %s", u); line(t, false); answer_text(t); }
     next_part();
     if(a[17][0] || a[18][0]) {                  /* the bars on paper: widths as the classes', heights as the densities */
@@ -1129,7 +1134,7 @@ static bool aim_line(A, int f, double p)
     double g;
     char t[120], u[30], v[30];
     if(!snum(a, f, &g)) return false;
-    if(!(g > 0 && g < 100)) return fail("Range ERROR", "Aim: a percentage, e.g. 95", f);
+    if(!(g >= 1 && g < 100)) return fail("Range ERROR", "Aim: in %, 95 and not 0.95", f);
     g /= 100;
     num(p, 4, u, sizeof u); num(g, 6, v, sizeof v);
     bool ok = p >= g;

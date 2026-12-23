@@ -1347,6 +1347,21 @@ static bool fs_twice(cx const *x, cx const *p, int n, A)
     return true;
 }
 
+/* a new variable's answers */
+static void fs_ey(cx E, cx V)
+{
+    double s = sqrt(fval(V));
+    S->value(plab("E(Y)="), E);
+    S->value(plab("Var(Y)="), V);
+    if(isfinite(s)) { sy("SD of Y = " ROOT "Var(Y) = %s", g5(s)); an("SD of Y=%s", g5(s)); }
+    next_part();
+}
+/* every probability that is a number is from 0 to 1 */
+static bool fs_pok(cx const *p, int n, int f)
+{
+    for(int i = 0; i < n; i++) { double u = fval(p[i]); if(u < -1e-9 || u > 1 + 1e-9) return fail("Range ERROR", "A probability below 0 or\nabove 1: check P and E(X)", f); }
+    return true;
+}
 /* 0 x values, 1 P, 2 E(X) given, 3 New variable, 4 How many added, 5 the letter's value, 6 from, 7 to */
 static bool t_fdrv(A, uint8_t const *ch)
 {
@@ -1447,11 +1462,13 @@ static bool t_fdrv(A, uint8_t const *ch)
     else if(fabs(fval(T) - 1) > 1e-6) return fail("Range ERROR", "The probabilities must add\nup to 1", 1);
     cx Q = c_int(0);
     M = c_int(0);
+    if(!fs_pok(p, n, 1)) return false;
     head("E(X)");
     for(int i = 0; i < n; i++) { M = c_add(M, c_mul(x[i], p[i])); Q = c_add(Q, c_mul(c_mul(x[i], x[i]), p[i])); }
     M = sm(cas_expand(M)); Q = sm(cas_expand(Q));
     cx V = M && Q ? sm(cas_expand(c_sub(Q, c_mul(M, M)))) : 0;
     if(!V || cas_error) return fail("Math ERROR", NULL, 1);
+    if(EX && !agree(a, 2, "E(X)", fval(EX), fval(M))) return false;
     if(n <= 6) {
         if(n == 2) fw("E(X) = " SGMA "xP(X=x) = " R0 TM R1 "+" R2 TM R3, x[0], p[0], x[1], p[1]);
         else if(n == 3) fw("E(X) = " R0 TM R1 "+" R2 TM R3 "+" R4 TM R5, x[0], p[0], x[1], p[1], x[2], p[2]);
@@ -1481,6 +1498,7 @@ static bool t_fdrv(A, uint8_t const *ch)
         next_part();
         M = M2; V = V2;
         for(int i = 0; i < n; i++) p[i] = sm(cas_subst(p[i], l1, w));
+        if(!fs_pok(p, n, 5)) return false;
         l1 = -1;
     }
     if(a[3][0]) {
@@ -1504,10 +1522,7 @@ static bool t_fdrv(A, uint8_t const *ch)
             fw("Var(Y) = " R0 "-(" R1 ")" SQ " = " R2, e2, EY, VY);
         }
         if(!EY || !VY || cas_error) return fail("Math ERROR", NULL, 3);
-        S->value(plab("E(Y)="), EY);
-        S->value(plab("Var(Y)="), VY);
-        if(isfinite(fval(VY))) { sy("SD of Y = " ROOT "Var(Y) = %s", g5(sqrt(fval(VY)))); an("SD of Y=%s", g5(sqrt(fval(VY)))); }
-        next_part();
+        fs_ey(EY, VY);
     }
     if(a[4][0]) {
         double k;
@@ -1520,10 +1535,7 @@ static bool t_fdrv(A, uint8_t const *ch)
         sy("Var(Y) = Var(X" S1 ")+Var(X" S2 ")+...+Var(X%s)", gg(k));
         fw("= " R0 "Var(X) = " R0 TM R1 " = " R2, K, V, VY);
         sy("(variances add because they are independent)");
-        S->value(plab("E(Y)="), EY);
-        S->value(plab("Var(Y)="), VY);
-        if(isfinite(fval(VY))) { sy("SD of Y = " ROOT "Var(Y) = %s", g5(sqrt(fval(VY)))); an("SD of Y=%s", g5(sqrt(fval(VY)))); }
-        next_part();
+        fs_ey(EY, VY);
     }
     if(a[6][0] || a[7][0]) {
         double lo = -INFINITY, hi = INFINITY;
