@@ -1,5 +1,5 @@
 """Biology's cases for scitest.py (sci_chem_cases.py says how they are written). paper= is a part of a real AQA A-level Biology
-paper (7402, June 2019, 2020, 2022) and what its mark scheme accepts; the other values are worked by hand, the sum beside them.
+paper (7402, June 2019 to 2024) and what its mark scheme accepts; the other values are worked by hand, the sum beside them.
 OPTIONS: scitest checks that every option of every choice is tried."""
 SUBJECT = 'Biology'
 OPTIONS = True
@@ -77,11 +77,11 @@ CASES = [
  ('Index of Diversity', 'Formula=d=1', {'Index of diversity': '0.707'}, dict(paper='Jun22 P1 01.4', marks=2, table=[['2'], ['4'], ['5'], ['7'], ['15'], ['36'], ['51']])),
  ('Index of Diversity', 'Formula=d=N', {'Index of diversity': '3.22'}, dict(table=[['10'], ['5'], ['3'], ['2']], work=['118'], zero=[['0'], ['0']], miss=[['5']], bad=[['-5'], ['3']])),     # 20*19/(90+20+6+2)
  ('Meiosis: Combinations', 'Diploid=46', {'Homologous pairs, n': '23', 'Different gametes': '8388608', 'After fertilisation': '7.04x1013'}, dict(zero='Diploid', miss='', bad='Diploid=7')),
- ('Mean and SD', '', {'Mean': '4', 'Standard deviation': '1.63', 'Standard error': '0.816', 'Median': '4', 'Mode': '4', 'Range': '4'}, dict(table=[['2', ''], ['4', ''], ['4', ''], ['6', '']], zero=[['2', '0'], ['4', '0']], miss=[['2', '']], bad=[['2', '1'], ['4', '']])),       # sqrt(8/3)
- ('Mean and SD', '', {'Mean': '4', 'Standard deviation': '1.63'}, dict(table=[['2', '1'], ['4', '2'], ['6', '1']])),
- ('Do SD Bars Overlap?', 'Mean of A=10; SD (or SE) of A=1; Mean of B=15; SD (or SE) of B=1', {'The bars': 'do not overlap', 'A': '8 to 12', 'B': '13 to 17'}, dict(miss='Mean of A=10', bad='Mean of A=10; SD (or SE) of A=-1; Mean of B=15; SD (or SE) of B=1')),
- ('Do SD Bars Overlap?', 'The bars=\xb11 SD; Mean of A=10; SD (or SE) of A=3; Mean of B=15; SD (or SE) of B=2', {'The bars': 'overlap', 'A': '7 to 13'}, {}),
- ('Do SD Bars Overlap?', 'The bars=\xb11 standard; Mean of A=10; SD (or SE) of A=2; Mean of B=15; SD (or SE) of B=2', {'The bars': 'do not overlap'}, {}),
+ ('Mean and SD', '', {'Mean': '4', 'Standard deviation': '1.63', 'Standard error': '0.816', 'Median': '4', 'Mode': '4', 'Range': '4'}, dict(table=[['2'], ['4'], ['4'], ['6']], miss=[['2']])),       # sqrt(8/3)
+ ('Mean and SD', 'Frequencies=in a second', {'Mean': '4', 'Standard deviation': '1.63'}, dict(table=[['2', '1'], ['4', '2'], ['6', '1']], zero=[['2', '0'], ['4', '0']], miss=[['2', '1']], bad=[['2', '1'], ['4', '']])),
+ ('Do SD Bars Overlap?', 'The question=1 SD, bars; Mean of A=10; SD, 2 SD or SE of A=1; Mean of B=15; SD, 2 SD or SE of B=1', {'The bars': 'do not overlap', 'A': '8 to 12', 'B': '13 to 17'}, dict(miss='Mean of A=10; SD, 2 SD or SE of A=1; Mean of B=15; SD, 2 SD or SE of B=1', bad='The question=2 SD; Mean of A=10; SD, 2 SD or SE of A=-1; Mean of B=15; SD, 2 SD or SE of B=1')),
+ ('Do SD Bars Overlap?', 'The question=2 SD; Mean of A=10; SD, 2 SD or SE of A=3; Mean of B=15; SD, 2 SD or SE of B=2', {'The bars': 'overlap', 'A': '7 to 13'}, {}),
+ ('Do SD Bars Overlap?', 'The question=1 SD or SE; Mean of A=10; SD, 2 SD or SE of A=2; Mean of B=15; SD, 2 SD or SE of B=2', {'The bars': 'do not overlap'}, {}),
  # --- Energy Transfers
  *[(f, 'All in=%s; %s' % (u, v), {k: a + w for k, a in want}, m if not i else {}) for f, v, want, m in (
    ('Production: NPP=GPP-R', 'Gross=20000; Respiration=12000', (('Net production, NPP', '8000'), ), dict(miss='Gross=20000', bad='Gross=-2; Respiration=1')),
@@ -92,11 +92,11 @@ CASES = [
  ('Production: NPP=GPP-R', 'Respiration=12000; NPP as=40', {'Gross production, GPP': '20000 kJ m-2 year-1', 'Net production, NPP': '8000 kJ m-2 year-1'}, {}),
  ('Consumers: N=I-(F+R)', 'Faeces=1500; Respiration=800; Efficiency=8.0', {'Ingested food, I': '2500 kJ m-2 year-1'}, {}),
  ('Transfer Efficiency', 'Energy available=8000; Energy transferred=900', {'Efficiency': '11.3 %', 'Energy lost': '7100 kJ'}, dict(unit='Energy available=8.000 MJ; Energy transferred=900', zero='Energy available', miss='Energy available=8000', bad='Energy available=800; Energy transferred=900')),
- ('% of a % of a %', 'First=2.1; then this % of that=12.7*58.2/100', {'Answer': '0.155 %'}, dict(paper='Jun19 P2 01.2', marks=1)),
- ('% of a % of a %', 'Starting=24525; First=12.7; then this % of that=5.7', {'Answer': '178'}, dict(paper='Jun19 P2 01.3', marks=2, work=['177.5'], zero='Starting', miss='Starting=24525', bad='Starting=24525; First=-3')),
+ ('% of a % of a %', 'First=2.1; then this % of it=12.7*58.2/100', {'Answer': '0.155 %'}, dict(paper='Jun19 P2 01.2', marks=1)),
+ ('% of a % of a %', 'Starting=24525; First=12.7; then this % of it=5.7', {'Answer': '178'}, dict(paper='Jun19 P2 01.3', marks=2, work=['177.5'], zero='Starting', miss='Starting=24525', bad='Starting=24525; First=-3')),
  ('% of a % of a %', 'Starting=1292337; First=4.73; then divide=7.18; The answer=a number', {'Answer': '8514'}, dict(paper='Jun20 P3 04.3', marks=2)),
- ('% of a % of a %', 'Starting=525048; First=30.4; then this % of that=5; then divide=12; The answer=a number', {'Answer': '665'}, dict(paper='Jun20 P3 05.1', marks=2)),
- ('% of a % of a %', 'First=45; then this % of that=48; The answer=a meas', {'Answer': '21.6 %'}, dict(paper='Jun22 P2 02.2', marks=1)),
+ ('% of a % of a %', 'Starting=525048; First=30.4; then this % of it=5; then divide=12; The answer=a number', {'Answer': '665'}, dict(paper='Jun20 P3 05.1', marks=2)),
+ ('% of a % of a %', 'First=45; then this % of it=48; The answer=a meas', {'Answer': '21.6 %'}, dict(paper='Jun22 P2 02.2', marks=1)),
  ('Respiratory Quotient', 'CO2=18; O2=26', {'RQ': '0.692'}, dict(work=['lipid about 0.7'], zero='O2', miss='CO2=18', bad='CO2=-1; O2=2')),
  ('Calorimeter: Energy', 'Volume=100; Temperature rise=15.7; Mass burned=2', {'Energy in 1 g': '3.28 kJ g-1'}, dict(paper='Jun20 P2 03.2', marks=2, unit='Volume=0.100 dm3; Temperature rise=15.7; Mass burned=2000 mg', zero='Mass burned', miss='Volume=100', bad='Volume=100; Temperature at start=30; Temperature at end=20')),
  ('Calorimeter: Energy', 'Volume=50; Temperature at start=20.0; Temperature at end=30.0', {'Heat released': '2.09 kJ'}, {}),          # 50*4.18*10
@@ -108,7 +108,7 @@ CASES = [
  ('Speed (Impulse)', 'Distance=48; Time=? h; Speed=259 mm min-1', {'Time': '3 h'}, dict(paper='Jun19 P3 05.4', marks=2, acc=7)),
  ('Speed (Impulse)', 'Distance=1.75; Time=136 ms', {'Speed': '12.9 m s-1'}, dict(paper='Jun22 P3 02.4', marks=2, unit='Distance=175 cm; Time=0.136 s', zero='Time', miss='Distance=1.75', bad='Distance=-1; Time=2')),
  ('Refractory Period', 'Refractory=2.0', {'Maximum frequency': '500 impulses s-1'}, dict(unit='Refractory=0.0020 s', zero='Refractory', miss='', bad='Refractory=-2')),
- ('Dose for Body Mass', 'Dose=35; Body mass=230.45', {'Mass of drug': '8.07x10-3 g'}, dict(paper='Jun22 P2 08.1', marks=2, acc=6, unit='Dose=35; Body mass=0.23045 kg', zero='Body mass', miss='Dose=35', bad='Dose=-35; Body mass=2')),
+ ('Dose for Body Mass', 'Dose=35; Body mass in=g; Body mass=230.45', {'Mass of drug': '8.07x10-3 g'}, dict(paper='Jun22 P2 08.1', marks=2, acc=8, unit='Dose=35; Body mass in=kg; Body mass=0.23045', zero='Body mass', miss='Dose=35', bad='Dose=-35; Body mass in=g; Body mass=2')),
  # --- Genetics, Populations
  ('Hardy-Weinberg', 'Dominant=64', {'Aa, carriers: 2pq': '48 %', 'Allele a (recessive), q': '0.60'}, dict(paper='Jun19 P2 06.5', marks=2, unit='Dominant=0.64 (0 to 1)', miss='', bad='Dominant=164', zero='Number in population=0')),
  ('Hardy-Weinberg', 'aa, recessive=9.0', {'Aa, carriers: 2pq': '42 %'}, dict(paper='Jun20 P2 06.4', marks=2)),
@@ -117,8 +117,8 @@ CASES = [
  ('Allele Frequencies', 'Number with AA=20; Number with Aa=50; Number with aa=30', {'Allele A, p': '0.45', 'Allele a, q': '0.55', 'Expected AA': '20.25', 'Expected Aa': '49.5', 'Expected aa': '30.25'}, dict(zero='Number with AA=0; Number with Aa=0; Number with aa=0', miss='Number with AA=20', bad='Number with AA=2.5; Number with Aa=5; Number with aa=3')),
  ('Three Alleles, ABO', 'Allele I(A)=0.15; Allele I(O)=0.65', {'Allele I(B), q': '0.20', 'Group O': '42 %'}, dict(paper='Jun22 P2 06.4', marks=1, miss='Allele I(A)=0.15', bad='Allele I(A)=0.75; Allele I(O)=0.65')),
  ('Three Alleles, ABO', 'Group A=45; Group O=36', {'Allele I(O), r': '0.60', 'Allele I(A), p': '0.30', 'Allele I(B), q': '0.10'}, {}),      # sqrt .81 - .6
- ('Genetic Cross', 'Number of=160', {'Genotypes': '1 AA : 2 Aa : 1 aa', 'Phenotype ratio': '3 : 1', 'Phenotype aa': '1/4, 25 %'}, dict(work=['=120'], bad='Number of=2.5')),
- ('Genetic Cross', 'Second gene=yes; Number of=160', {'Phenotype ratio': '9 : 3 : 3 : 1', 'Phenotype aabb': '1/16, 6.25 %'}, dict(work=['=90'])),
+ ('Genetic Cross', 'Number that=160', {'Genotypes': '1 AA : 2 Aa : 1 aa', 'Phenotype ratio': '3 : 1', 'Phenotype aa': '1/4, 25 %'}, dict(work=['=120'], bad='Number that=2.5')),
+ ('Genetic Cross', 'Second gene=yes; Number that=160', {'Phenotype ratio': '9 : 3 : 3 : 1', 'Phenotype aabb': '1/16, 6.25 %'}, dict(work=['=90'])),
  ('Genetic Cross', 'Alleles=codominant', {'Phenotype ratio': '1 : 2 : 1'}, {}),
  *[('Genetic Cross', 'Parent 1, gene A=%s; Parent 2, gene A=%s; Second gene=yes; Parent 1, gene B=%s; Parent 2, gene B=%s' % (a, b, a.replace('A', 'B').replace('a', 'b'), b.replace('A', 'B').replace('a', 'b')), {'Phenotype ratio': r}, {}) for a, b, r in
    (('AA', 'aa', '1'), ('Aa', 'aa', '1 : 1 : 1 : 1'), ('aa', 'AA', '1'), ('aa', 'Aa', '1 : 1 : 1 : 1'))],
@@ -140,11 +140,11 @@ CASES = [
  ('Quadrats, Density', 'Mean=3.0; Density wanted=per hec; Each=of known; Area of each=0.25 m2', {'Density': '120000 per ha'}, {}),
  ('Population Growth', 'Number at the start=2000; Time for=90; Time=24', {'Number at the end': '1.31x108', 'Number of divisions': '16'}, dict(paper='Jun20 P2 03.5', marks=2, unit='Number at the start=2000; Time for=1.5 h; Time=1 days', zero='Time for', miss='Time for=90', bad='Number at the start=-2; Time for=90; Time=24')),
  ('Population Growth', 'Number at the start=100; Time for=20; Time=2', {'Number at the end': '6400'}, {}),
- ('Growth Rate Constant', 'Number at the start=100; Number at the end=800; Time=3.00', {'Growth rate constant': '0.693 h-1'}, dict(unit='Number at the start=100; Number at the end=800; Time=180 min', zero='Time', miss='Time=3', bad='Number at the start=-1; Number at the end=8; Time=3')),
+ ('Growth Rate Constant', 'Number at the start=100; Number at the end=800; Time between=3.00', {'Growth rate constant': '0.693 h-1'}, dict(zero='Time between', miss='Time between=3', bad='Number at the start=-1; Number at the end=8; Time between=3')),
  ('Log Scale', 'log10 of it=9; log10 of that=12', {'First, % of second': '0.1 %'}, dict(paper='Jun19 P3 06.1', marks=1, miss='', bad='Number=-3', zero='Number=0')),
  ('Log Scale', 'Number=3.98e11', {'log10 of it': '11.6'}, dict(paper='Jun19 P3 06.2 (first step)', marks=1)),
  # --- Statistical Tests
- ('Which Test?', 'The data=numbers; Compared=expected', {'Statistical test': 'Chi-squared'}, dict(paper='Jun19 P1 04.3', marks=1, bad='Categories=1')),
+ ('Which Test?', 'The data=numbers; Compared=expected', {'Statistical test': 'Chi-squared'}, dict(paper='Jun19 P1 04.3', marks=1, bad='The data=numbers; Compared=expected; Categories=1')),
  ('Which Test?', 'The data=2 measured; The link=a straight', {'Statistical test': 'Correlation coefficient (r)'}, dict(paper='Jun20 P1 09.2', marks=2, work=['relationship between two'])),
  ('Which Test?', 'The data=numbers; Compared=expected; Categories=4', {'Statistical test': 'Chi-squared', 'Degrees of freedom': '3'}, dict(paper='Jun22 P2 06.5', marks=2)),
  ('Which Test?', 'The data=numbers; Compared=another', {'Statistical test': 'Chi-squared'}, dict(work=['no association'])),
@@ -196,4 +196,67 @@ CASES = [
  ('Gradient, y=mx+c', 'x of point 1=0; y of point 1=6; x of point 2=5; y of point 2=15', {'Gradient m (rate)': '1.8'}, dict(paper='Jun20 P1 06.2 (first line)', marks=1, bad='x of point 1=5; y of point 1=6; x of point 2=5; y of point 2=15')),
  ('Gradient, y=mx+c', 'x of point 1=5; y of point 1=15; x of point 2=100; y of point 2=42', {'Gradient m (rate)': '0.284'}, dict(paper='Jun20 P1 06.2 (second line)', marks=1)),
  ('% Uncertainty', 'Uncertainty=1; Number=1; Value=79', {'Percentage uncertainty': '1.27 %'}, dict(paper='Jun22 P3 02.2', marks=1, zero='Value', miss='Uncertainty=1')),
+ # --- After the check on June 2021, 2023 and 2024 (each failed, or had no form, before)
+ *[('Growth Rate Constant', 'Number at the start=119; Number at the end=387; Time counted=%s; Growth rate=0.097' % o, {'Time between': '12 ' + u}, dict(paper='Jun21 P3 04.4', marks=2) if o == 'days' else {}) for o, u in   # ln(387/119)/.097=12.158
+   (('days', 'days'), ('minutes', 'min'), ('weeks', 'weeks'), ('years', 'years'))],
+ ('Rate', 'Amount in=km; or the change=-14112; Time=26 years; Rate per=week', {'Rate': '-10.4 km2 week-1'}, dict(paper='Jun21 P2 10.2', marks=2)),       # 14112/(26*365/7)
+ ('Rate', 'Amount in=\xb5m; Amount at start=19; Amount at end=4; Time=700 s; Rate per=min', {'Rate': '-1.286 \xb5m min-1'}, dict(paper='Jun21 P1 06.1', marks=2, acc=6)),
+ ('Rate', 'Amount in=mm; or the change=38; Time=25 min; Rate per=s', {'Rate': '2.5x10-2 mm s-1'}, dict(paper='Jun23 P3 02.2', marks=2, acc=9)),
+ ('Rate', 'Amount in=mm; or the change=5e3*2; Time=10 s; Rate per=s', {'Rate': '1000 mm s-1'}, {}),        # x leaves the x10 box: it was 5x10^32
+ ('Rate', 'Amount in=mm; or the change=8e-3/2; Time=4 s; Rate per=s', {'Rate': '1x10-3 mm s-1'}, {}),
+ ('Rate', 'Amount in=mm; or the change=(2e3+1e3)*2; Time=6 s; Rate per=s', {'Rate': '1000 mm s-1'}, {}),
+ ('Compare % of Totals', 'Total of A=180; % of it=0.74 (0 to 1); Total of B=180; % of that=0.58 (0 to 1)', {'Difference': '28.8'}, dict(paper='Jun21 P2 06.4', marks=2)),
+ ('Compare % of Totals', 'Total of A=180; % of it=0.74; Total of B=180; % of that=0.58', {'Difference': '0.288'}, dict(work=['% of it: 0.74 %. A proportion?', '% of that: 0.58 %. A proportion?'])),
+ ('Hardy-Weinberg', 'aa, recessive=2/34 (0 to 1)', {'Aa, carriers: 2pq': '36.7 %'}, dict(bad='aa, recessive=2/34')),       # q=.2425, 2pq=.3674
+ ('Hardy-Weinberg', 'aa, recessive=0.05', {'Allele a (recessive), q': '0.022'}, dict(work=['A proportion? Choose (0 to 1)'])),        # sqrt(.0005)
+ ('% of a % of a %', 'Starting=229e6; First %=94; Of the start=the rest; then this % of it=61', {'Answer': '8.38x106'}, dict(paper='Jun23 P1 03.4', marks=1, work=['The rest: 100-94=6 %'])),
+ ('% of a % of a %', 'Starting=229e6; First %=94; then this % of it=61', {'Answer': '1.31x108'}, dict(work=['of the first part, not of the rest'])),
+ ('% of a % of a %', 'Starting=800; First %=97+0.5; Of the start=the rest', {'Answer': '20'}, dict(paper='Jun24 P1 09.1', marks=1, bad='Starting=800; First %=120; Of the start=the rest', miss='Starting=800; First %=20; Of that=the rest')),
+ ('% of a % of a %', 'Starting=200; First %=50; then this % of it=20; Of that=the rest', {'Answer': '80'}, {}),       # 100, less 20 %
+ ('How Many Times', 'The greater one=40; The other one=10; First: a %=9; Second: a %=1', {'Times greater (ratio)': '36 : 1'}, dict(paper='Jun21 P1 05.3', marks=1, miss='The greater one=40; The other one=10; First: a %=9', zero='Second: a %')),
+ ('How Many Times', 'The greater one=40; The other one=10', {'Times greater (ratio)': '4 : 1'}, dict(work=['% of the same amount?'])),
+ ('How Many Times', 'The greater one=12.48/0.096; The other one=0.72/0.024', {'to 2 s.f., as the data': '4.3 : 1'}, dict(paper='Jun21 P1 02.5', marks=2)),
+ ('How Long ATP Lasts', 'Amount there is=5e-3; Rate it is used at=3.7', {'Time it lasts': '1.4 s'}, dict(paper='Jun23 P2 10.2', marks=1, unit='Amount there is=5 mmol kg-1; Rate it is used at=3.7', zero='Rate it is used at', miss='Rate it is used at=3.7', bad='Amount there is=-5; Rate it is used at=1')),       # 1.351
+ ('Population Growth', 'Number at the start=1; Number at the end=9.144e8', {'Whole ones, at least': '30'}, dict(paper='Jun23 P3 03.3', marks=1)),        # 29.77
+ ('Population Growth', 'Number at the start=1; Number at the end=6e8', {'Whole ones, at least': '30'}, dict(acc=7)),       # 29.16, not 29
+ ('Generations, x Number', 'Number in the first=50; Each one produces=400; Fraction that breed=1/2; Which generation=5', {'Number in it': '8x1010'}, dict(paper='Jun21 P2 04.4', marks=3, acc=8, zero='Each one produces', miss='Number in the first=50', bad='Number in the first=50; Each one produces=400; Fraction that breed=2; Which generation=5')),
+ ('Generations, x Number', 'Number in the first=50; Each one produces=3; Which generation=3', {'Number in it': '450'}, dict(work=['All the offspring were counted', 'multiplied 2 times'], bad='Number in the first=50; Each one produces=3; Which generation=2.5')),
+ ('PCR: Copies of DNA', 'Number of cycles=50; Base pairs in each=12', {'Base pairs in all': '1.35x1016'}, dict(paper='Jun23 P2 09.3', marks=2, work=['Molecules at the start: 1'], zero='Number of cycles', miss='', bad='Number of cycles=-3')),
+ ('PCR: Copies of DNA', 'Molecules at start=5; Copies at the end=4000', {'Number of cycles': '9.64', 'Whole ones, at least': '10'}, {}),      # ln 800/ln 2=9.644
+ ('Restriction Fragments', 'The DNA=circular; Times it is cut=4', {'Fragments': '4'}, dict(paper='Jun24 P2 07.3', marks=1, zero='Times it is cut', miss='Times it is cut=4', bad='The DNA=circular; Times it is cut=1.5')),
+ ('Restriction Fragments', 'The DNA=linear; Times it is cut=4', {'Fragments': '5'}, {}),
+ ('Mass in a Solution', 'Concentration=2000 \xb5g dm-3; less the one=70 \xb5g dm-3; Volume=0.01; Mass in it=? \xb5g', {'Mass in it': '19.3 \xb5g'}, dict(paper='Jun23 P1 08.4', marks=2, zero='Volume', miss='Volume=0.01', bad='Concentration=-2; Volume=1')),
+ ('Dose for Body Mass', 'Dose=2; Body mass in=g; Body mass=23; Conc. of solution=500', {'Volume to inject': '9.20x10-5 dm3'}, dict(paper='Jun21 P1 07.3', marks=2, acc=8, miss='Dose=2; Body mass=23')),
+ ('Ejection Fraction', 'Volume when full=100; Ejection=0.45; Compared: full=120; Compared: EF=0.58', {'Stroke volume': '45 cm3', 'Compared: stroke vol.': '70 cm3', 'Change from that': '-35 %'}, dict(paper='Jun24 P1 08.3', marks=3, zero='Volume when full', miss='Ejection=0.45', bad='Volume when full=100; Ejection=45')),
+ ('Ejection Fraction', 'Volume when full=100; Ejection=45 %; Compared: full=120; Compared: EF=58 %', {'Change from that': '-35.3 %'}, {}),
+ ('Total of Many', 'Each has a=length; Number of them=34; Length of one=2; Each changes=-20', {'Total length': '5.44x10-2 mm'}, dict(paper='Jun24 P2 02.1', marks=2, acc=8)),
+ ('Total of Many', 'Number of them=550; Number from each=20000; Mass of one=0.77; % that count=79; Total mass=? kg', {'Total mass': '6.7 kg'}, dict(paper='Jun24 P2 05.3', marks=2, zero='Mass of one', miss='Number of them=550', bad='Number of them=550; Mass of one=1; Each changes=-120')),      # 6.691
+ ('In Proportion', "Control's reading=0.7; Reading that is known=2.7; Its amount=68; The other reading=1.7", {'Amount or % for it': '34'}, dict(paper='Jun23 P3 04.3', marks=2, miss='Reading that is known=2.7', bad="Control's reading=2.7; Reading that is known=2.7; Its amount=68; The other reading=1.7")),
+ ('In Proportion', 'Reading that is known=4.0; Its amount=60; The other reading=2.0', {'Amount or % for it': '30'}, dict(work=['No control was taken away'])),
+ ('Index of Diversity', 'The question=N and; All organisms=624; Sn(n-1)=64792', {'Index of diversity': '6'}, dict(paper='Jun23 P3 05.1', marks=1, bad='The question=N and; All organisms=10; Sn(n-1)=200', miss='The question=N and; All organisms=10')),       # 624*623/64792=6.0000
+ ('Genetic Cross', 'Parent 1, gene A=Aa; Parent 2, gene A=Aa; Second gene=yes; Parent 1, gene B=BB; Parent 2, gene B=bb; Offspring=not AA', {'Genotypes': '2 AaBb : 1 aaBb', 'Phenotype ratio': '2 : 1'}, dict(paper='Jun24 P2 04.4', marks=3, work=['AA does not live'])),
+ ('Genetic Cross', 'Parent 1, gene A=Aa; Parent 2, gene A=Aa; Offspring=not aa; Number that live=90', {'Genotypes': '1 AA : 2 Aa', 'Phenotype ratio': '1'}, dict(bad='Parent 1, gene A=aa; Offspring=not aa')),
+ ('Sex-Linked Cross', 'Mother=X(A)X(A); Father=X(a)Y; The condition=codominant; Second gene=F-; Mother, gene F=Ff; Father, gene F=ff', {'Phenotype ratio': '1 : 1 : 1 : 1', 'Daughter, hidden': '1/4, 25 %', 'Daughter, A and a show': '1/4, 25 %', 'Son, hidden': '1/4, 25 %', 'Son, A shows': '1/4, 25 %'},
+  dict(paper='Jun23 P2 04.3', marks=3, work=['X(A)X(a)Ff: 1/4', 'X(A)X(a)ff: 1/4', 'X(A)YFf: 1/4', 'X(A)Yff: 1/4'])),
+ ('Sex-Linked Cross', 'Mother=X(A)X(a); Father=X(A)Y; The condition=codominant', {'Phenotype ratio': '1 : 1 : 1 : 1', 'Daughter, A shows': '1/4, 25 %', 'Son, a shows': '1/4, 25 %'}, {}),
+ ('Sex-Linked Cross', 'Mother=X(A)X(a); Father=X(A)Y; Second gene=ff; Mother, gene F=FF; Father, gene F=FF', {'Phenotype ratio': '2 : 1 : 1', 'Son, with it': '1/4, 25 %'}, {}),
+ ('Sex-Linked Cross', 'Mother=X(A)X(a); Father=X(A)Y; Second gene=ff; Mother, gene F=Ff; Father, gene F=Ff', {'Phenotype ratio': '6 : 2 : 3 : 2 : 3'}, {}),       # daughters 6 show nothing, 2 hidden; sons 3, 2 hidden, 3
+ ('Do SD Bars Overlap?', 'The question=1 SD, bars; Mean of A=16.6; SD, 2 SD or SE of A=2.4; Mean of B=13.4; SD, 2 SD or SE of B=2.2', {'The bars': 'overlap', 'A': '11.8 to 21.4', 'B': '9 to 17.8'}, dict(paper='Jun23 P1 05.5', marks=2, work=['twice the SD'])),
+ ('Water Potential', 'Solute potential=-300; Pressure=100', {'Water potential psi': '-200 kPa'}, dict(bad='Water potential=200; Pressure=100')),
+ ('Production: NPP=GPP-R', 'Gross=100; Respiration=150', {'Net production, NPP': '-50 kJ m-2 year-1'}, dict(work=['more is lost than there is'])),
+ ('Consumers: N=I-(F+R)', 'Ingested=100; Faeces=60; Respiration=50', {'Net production, N': '-10 kJ m-2 year-1'}, dict(work=['more is lost than there is'])),
+ ('Which Test?', 'The data=numbers; Compared=expected', {'Statistical test': 'Chi-squared'}, dict(miss='', bad='The data=numbers')),
+ ('Chi2: Ratio', 'Second=a ratio', {'Chi-squared': '2.000'}, dict(table=[['20', '30'], ['30', '30']], work=['taken as a ratio and scaled: 60 became 50'])),       # 25 each: 1+1
+ ('Counting Cells', 'Cells or colonies=50; Volume counted=0.1', {'Cells in the original': '500 per cm3'}, dict(work=['Dilution factor counted: 1'])),
+ ('% Uncertainty', 'Uncertainty=1; Value=4', {'Percentage uncertainty': '25 %'}, dict(paper='Jun24 P1 03.5', marks=2)),
+ ('Potometer, Bubble', 'Diameter=2; Distance=10; Time=2 weeks; Rate per=week', {'Rate': '15.7 mm3 week-1'}, {}),       # pi*10/2
+ ('Total=RatexAreaxTime', 'Amount in=mg; Rate for=g; and per=week; Rate=2.0; Mass=3.0; Time=14 days', {'Total': '12 mg'}, {}),
+ ('Dose for Body Mass', 'Dose=5.0; Body mass in=kg; Body mass=82', {'Mass of drug': '0.41 g'}, {}),
+ ('Sex-Linked Cross', 'Mother=X(a)X(a); Father=X(a)Y; Second gene=F-; Mother, gene F=ff; Father, gene F=ff', {'Phenotype ratio': '1 : 1', 'Son, with it': '1/2, 50 %'}, {}),
 ]
+# a question's words, and a form that they must find
+WORDS = {'pcr': 'PCR: Copies of DNA', 'amplified': 'PCR: Copies of DNA', 'polymerase chain reaction': 'PCR: Copies of DNA', 'cycles': 'PCR: Copies of DNA', 'copies': 'PCR: Copies of DNA',
+ 'sarcomere': 'Total of Many', 'myofibril': 'Total of Many', 'viable': 'Total of Many', 'seeds': 'Total of Many', 'total mass': 'Total of Many', 'ejection': 'Ejection Fraction',
+ 'proportional': 'In Proportion', 'restriction': 'Restriction Fragments', 'fragments': 'Restriction Fragments', 'plasmid': 'Restriction Fragments', 'surviving': '% of a % of a %',
+ 'malaria': '% of a % of a %', 'undiluted': 'Dilution, Stock', 'depth of the well': 'Counting Cells', 'genetic diagram': 'Genetic Cross', 'lethal': 'Genetic Cross', 'offspring phenotypes': 'Sex-Linked Cross',
+ 'epistasis': 'Sex-Linked Cross', 'each generation': 'Generations, x Number', 'atp': 'How Long ATP Lasts', 'per week': 'Rate'}
