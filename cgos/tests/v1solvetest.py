@@ -113,8 +113,8 @@ TYPE_WORDS = [('STATIONARY', 'Stationary Points'), ('TURNING', 'Stationary Point
     ('NEWTON', 'Root: Sign Change, Iteration'), ('SIGN CHANGE', 'Root: Sign Change, Iteration'), ('VECTOR', 'Vectors: Points A, B, C'),
     ('BINOMIAL HYPOTHESIS', 'Binomial Hypothesis Test'), ('NORMAL HYPOTHESIS', 'Normal Hypothesis Test'),
     ('CONDITIONAL', 'Conditional Probability'), ('INDEPENDENT', 'Conditional Probability'), ('NORMALLY DISTRIBUTED', 'Normal Distribution'),
-    ('SUVAT', 'Constant Acceleration'), ('ACCELERATION', 'Constant Acceleration'), ('INCLINED', 'Forces on a Slope'),
-    ('FRICTION', 'Forces on a Slope'), ('MOMENTS', 'Moments'), ('PLANK', 'Moments'), ('PROJECTILE', 'Projectiles'), ('PROJECTED', 'Projectiles')]
+    ('SUVAT', 'Constant Acceleration'), ('ACCELERATION', 'Constant Acceleration'), ('INCLINED', 'Forces on a Slope, or Flat'),
+    ('FRICTION', 'Forces on a Slope, or Flat'), ('MOMENTS', 'Moments'), ('PLANK', 'Moments'), ('PROJECTILE', 'Projectiles'), ('PROJECTED', 'Projectiles')]
 for w, t in TYPE_WORDS: job('word ' + w, PICK + word(w))
 job('tools', ['HOME', 'OK', 'TOOLS'])
 job('tools down', ['HOME', 'OK', 'TOOLS'] + ['DOWN'] * 8)
@@ -126,10 +126,10 @@ job('tools vanilla', ['HOME', 'OK', 'TOOLS'], vanilla=True)
 
 # 2. AQA questions (key sequences: each field typed, EXE to the next; EXE on a choice opens its list)
 Q = {}
-Q['stat 7357/1 Jun19 Q13'] = solve('stationary', '{frac{e^{3x-5}}{x²}}', 'EXE EXE')
-Q['stat cubic'] = solve('stationary', '{x^{3}-3x²-9x+5}', 'EXE EXE')
-Q['tangent 7357/1 Jun22 Q5'] = solve('tangent', '{(x-2)^{4}}', 'EXE 0 EXE EXE')
-Q['normal 7356/1 Jun19 Q9b'] = solve('tangent', '{frac{-12}{x²}+3}', 'EXE 2 EXE EXE')
+Q['stat 7357/1 Jun19 Q13'] = solve('stationary', '{frac{e^{3x-5}}{x²}}', 'EXE NEXTTAB')
+Q['stat cubic'] = solve('stationary', '{x^{3}-3x²-9x+5}', 'EXE NEXTTAB')
+Q['tangent 7357/1 Jun22 Q5'] = solve('tangent', '{(x-2)^{4}}', 'EXE 0 EXE NEXTTAB')
+Q['normal 7356/1 Jun19 Q9b'] = solve('tangent', '{frac{-12}{x²}+3}', 'EXE 2 EXE NEXTTAB')
 Q['area 7356/2 Nov20 Q9c'] = solve('shaded', '{4x-x^{3}}', 'EXE EXE EXE EXE EXE EXE EXE')
 Q['trig 7356/2 Jun18 Q4'] = solve('trig', '{(tan(2θ))²-3=0}', 'EXE EXE EXE EXE EXE')
 Q['pfrac 7357/1 Nov20 Q9b'] = solve('partial', '{frac{2x²+x}{(x+1)(x+2)²}}', 'EXE EXE EXE EXE EXE EXE EXE EXE')
@@ -148,10 +148,10 @@ Q['cond 7357/3 Jun22 Q16c'] = solve('conditional', '{frac{153}{240}}', 'EXE', '{
 Q['normal 7357/3 Jun22 Q18bii'] = solve('normally distributed', '1.78 EXE 0.23 EXE 1.7 EXE 1.9 EXE EXE EXE EXE EXE EXE EXE EXE EXE EXE EXE')
 Q['normal 7357/3 Jun18 Q16d'] = solve('normally distributed', 'EXE 0.21 EXE EXE EXE EXE EXE EXE 0.75 EXE EXE DOWN EXE 0.1 EXE EXE EXE EXE')
 Q['suvat 7356/1 Jun22 Q16b'] = solve('suvat', 'EXE 1.2 EXE 7.8 EXE 2 EXE EXE EXE EXE EXE')
-Q['slope 7357/2 Jun22 Q19a'] = solve('inclined', '25 EXE 20 EXE EXE EXE 230 EXE 1.2 EXE EXE EXE EXE EXE EXE EXE EXE EXE')
-Q['moments 7357/2 Jun25 Q18a'] = solve('moments', '2.5 EXE 400 EXE 0 EXE 1.9 EXE 294.3 EXE 2.3 EXE EXE EXE EXE EXE EXE EXE EXE')
-Q['projectile 7357/2 Jun22 Q13b'] = solve('projectile', '7 EXE 60 EXE EXE EXE EXE EXE EXE EXE EXE EXE EXE EXE EXE')
-Q['projectile 7357/2 Jun25 Q14'] = solve('projectile', '{sqrt{40²+25²}}', 'EXE SHIFT TAN', '{frac{25}{40}}', 'RPAR EXE EXE EXE 2.5 EXE EXE EXE EXE EXE EXE EXE EXE EXE')
+Q['slope 7357/2 Jun22 Q19a'] = solve('inclined', '25 EXE 20 EXE EXE EXE 230 EXE 1.2 EXE NEXTTAB')
+Q['moments 7357/2 Jun25 Q18a'] = solve('moments', 'EXE DOWN EXE 2.5 EXE 400 EXE 0 EXE 1.9 EXE 294.3 EXE 2.3 EXE NEXTTAB')
+Q['projectile 7357/2 Jun22 Q13b'] = solve('projectile', '7 EXE 60 EXE NEXTTAB')
+Q['projectile 7357/2 Jun25 Q14'] = solve('projectile', '{sqrt{40²+25²}}', 'EXE SHIFT TAN', '{frac{25}{40}}', 'RPAR EXE EXE EXE 2.5 EXE NEXTTAB')
 for n, ks in Q.items():
     job(n, ks)
     job(n + ' working', ks + ['TOOLS', 'EXE'])
@@ -162,7 +162,7 @@ job('back to home', PICK + ['BACK'])
 job('home from setup', solve('stationary', 'HOME'))
 job('new type empty', solve('stationary', '{x²}', 'EXE BACK DOWN EXE'))
 job('same type kept', solve('stationary', '{x²}', 'EXE BACK EXE'))
-job('empty field', solve('tangent', '{x²}', 'EXE EXE EXE'))
+job('empty field', solve('tangent', '{x²}', 'EXE NEXTTAB'))
 job('picker no match', PICK + word('qqq'))
 
 with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
@@ -189,7 +189,7 @@ NAMES = ['Stationary Points', 'Tangent and Normal', 'Area Between', 'Trig Equati
          'Differential Equation', 'Connected Rates of Change', 'Exponential Model',
          'Binomial Hypothesis Test', 'Normal Hypothesis Test', 'Conditional Probability', 'Normal Distribution',
          'Binomial Distribution', 'Correlation Hypothesis Test',
-         'Constant Acceleration', 'Forces on a Slope', 'Moments', 'Projectiles',
+         'Constant Acceleration', 'Forces on a Slope, or Flat', 'Moments', 'Projectiles',
          'Variable Acceleration', 'Forces as Vectors: F=ma', 'Connected Particles: Pulley']   # (V1SOLVE2: 13 types more)
 check('types: the title', 'Question: type its words' in res['picker']['texts'], res['picker']['texts'][:2])
 check('types: the first five in order', rows(res['picker']) == NAMES[:5], rows(res['picker']))
@@ -234,7 +234,7 @@ EXPECT = {
     'normal 7357/3 Jun18 Q16d': (['(a) μ=', '0.4808741712'], ['z=1.2816', 'μ=0.75-1.2816×0.21=0.48087']),
     'suvat 7356/1 Jun22 Q16b': (['s=14.85 m', 't=3.3 s'], ['7.8 = 1.2 + 2t', 's = 14.85 m']),
     'slope 7357/2 Jun22 Q19a': (['μ=0.6933650526', 'R=177.6363263 N', 'F=123.1668207 N'], ['R = mg cos θ', 'P - F - mg sin θ = ma', 'μ = 0.69337']),
-    'moments 7357/2 Jun25 Q18a': (['R₂=1961.483333 N'], ['R₂ = 1961.5 N']),
+    'moments 7357/2 Jun25 Q18a': (['R₂=1961.483333 N'], ['R₂=1961.5 N']),
     'projectile 7357/2 Jun22 Q13b': (['H=1.875 m'], ['H = 1.875 m']),
     'projectile 7357/2 Jun25 Q14': (['V=47.68647607 m/s'], ['No steps for these numbers', 'V=47.68647607 m/s']),
 }

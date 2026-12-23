@@ -207,7 +207,7 @@ static char const *endt(double v)
     static char b[4][24]; static int k;
     if(fabs(w - round(w)) < 1e-6 && w < 1000) { k = (k + 1) & 3; snprintf(b[k], sizeof b[k], "%s" ROOT "%d", v < 0 ? MMN : "", (int)round(w)); return b[k]; }
     double e = v / 2.71828182845904523536;
-    if(fabs(e - round(e)) < 1e-7 && round(e) != 0) { k = (k + 1) & 3; snprintf(b[k], sizeof b[k], "%de", (int)round(e)); return b[k]; }
+    if(fabs(e - round(e)) < 1e-7 && round(e) != 0) { k = (k + 1) & 3; if(fabs(round(e)) == 1) snprintf(b[k], sizeof b[k], "%se", e < 0 ? MMN : ""); else snprintf(b[k], sizeof b[k], "%de", (int)round(e)); return b[k]; }
     e = v / 3.14159265358979323846;
     for(int q = 1; q <= 6 && !endt_deg; q++) if(fabs(e * q - round(e * q)) < 1e-7 && round(e * q) != 0) {
         int p = (int)round(e * q);
@@ -1780,7 +1780,8 @@ static bool t_shape(A)
         if(r == -2) return fail("Math ERROR", "One letter, in one part", PC);
         cx k = par_k(AB, BC, d);
         if(k) { fw("AB = " R0 " BC: parallel, and B is on both,", k); line("so A, B and C are in one line (collinear)", false); if(r < 0) an("In one line"); }
-        else { line("AB is not a number times BC: not in one line", false); an("Not in one line"); }
+        else { line("AB is not a number times BC: not in one line", false); an("Not in one line");
+            if(r < 0) { cx D[3]; for(int i = 0; i < d; i++) D[i] = sm(c_sub(p[PC][i], AB[i])); sy("If ABCD is a parallelogram: D=c-AB=%s", vtx(D, d)); an("ABCD a parallelogram: D=%s", vtx(D, d)); } }
         cx l1 = vlen3(AB, d), l2 = vlen3(BC, d);
         fw("|AB| = " R0 ", |BC| = " R1, l1, l2);
         S->value("|AB|=", l1); S->value("|BC|=", l2);

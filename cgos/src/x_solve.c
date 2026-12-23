@@ -1070,6 +1070,7 @@ static bool t_root(A, uint8_t const *ch)
         if(xs_acc && isfinite(dv)) { acc_line(l, dv, ""); ans_num(l, dv, ""); }     /* V1SOLVE2: "to 5 decimal places" */
         else S->value(lab(l), c_arg(r, c_n(r) - 1));
     }
+    else if(r && c_type(r) == C_LIST && c_n(r) == 1) answer_text(plab(iter ? "It fails here" : "It fails here: f'(x)=0"));      /* V110MATHS2: no next value (the line above says why) */
     else put_answer(lab(""), NULL, 0);
     cmd_free();
     return true;
@@ -1717,7 +1718,6 @@ static bool t_slope(A, uint8_t const *ch)
     carry_num("a=", 0);
     return true;
 }
-static signed char const map_moments[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
 static signed char const map_proj[] = { 0, 1, -1, -1, 2, 3, 4, 5, 6, 7 };   /* (Across, Up: t_proj) */
 
 /* A projectile whose velocity is given as a column (AQA 7357/2 Jun25 Q14: (40, 25) m/s from 2.5 m up):

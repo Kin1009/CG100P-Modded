@@ -215,6 +215,8 @@ Q = [
      ["a+b-5 = 0", "4a-2b-14 = 0", "(x-1)(x+2)(x+3)", "(-3, -2, 1)"]),
     ("a trapezium from four points", "0\"quadrilateral trapezium\";(0,0);(4,0);(3,2);(1,2);$",
      ["A trapezium"]),
+    ("the fourth corner of a parallelogram", "0\"parallelogram\";(1,2,3);(2,4,1);(5,5,5);$",
+     ["Not in one line", "D=c-AB=(4, 3, 7)", "ABCD a parallelogram: D=(4, 3, 7)"]),
     ("a parallelogram in 3D (7357/2 Jun18 Q14)", "0\"parallelogram\";(3,5,1);(-1,2,7);(0,7,6);(4,10,0);$",
      ["AB=DC", "so ABCD is a parallelogram", "not a rhombus"]),
     ("a stretch, a translation, a point", "0\"transformations\";x²;2;3;-6;1;(2,4);$",
