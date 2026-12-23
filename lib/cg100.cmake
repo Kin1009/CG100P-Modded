@@ -128,8 +128,8 @@ function(cg100_addin)
     # V110G3D: and of every file that is link-time optimised (their literals come out of GCC's own units, so the listed
     # files may be too; the add-in unpacks before anything of theirs runs)
     string(APPEND cold "\t\t*.ltrans.o(.rodata.str1.4 .rodata.*.str1.4)\n")
-    # LATE name=pattern ...: all the constants (tables and text) of the object files that match are packed on their own and
-    # unpacked by the add-in when it first needs them (LATE_READY(name), cgos/src/coldstr.h). Those files must not be
+    # LATE name=pattern[,pattern] ...: all the constants (tables and text) of the object files that match are packed on their own and
+    # unpacked by the add-in when it first needs them (LATE(name), cgos/src/coldstr.h). Those files must not be
     # link-time optimised (their constants would come out of GCC's units) and take -fno-merge-constants (ld would move
     # their text to the first file that has the same)
     set(late_names "")
@@ -139,7 +139,12 @@ function(cg100_addin)
         message(FATAL_ERROR "LATE: name=pattern, not ${l}")
       endif()
       set(n "${CMAKE_MATCH_1}")
-      string(APPEND cold "\t\t. = ALIGN(16);\n\t\t_late_${n}_ram = . ;\n\t\t*/${A_TARGET}.dir/${CMAKE_MATCH_2}(.rodata .rodata.*)\n\t\t_late_${n}_end = . ;\n")
+      string(REPLACE "," ";" files "${CMAKE_MATCH_2}")
+      string(APPEND cold "\t\t. = ALIGN(16);\n\t\t_late_${n}_ram = . ;\n")
+      foreach(p ${files})
+        string(APPEND cold "\t\t*/${A_TARGET}.dir/${p}(.rodata .rodata.*)\n")
+      endforeach()
+      string(APPEND cold "\t\t_late_${n}_end = . ;\n")
     endforeach()
     # (first, so that .rodata's own pattern does not take them; ". > ram" puts .bss after it)
     string(REPLACE "\t.rodata : SUBALIGN(4) {" "\t.gint_bss ORIGIN(ram) : ALIGN(16) {\n\t\t_cold_ram = . ;\n${cold}\t\t. = ALIGN(16);\n\t} > ram :NONE\n\n\t.rodata : SUBALIGN(4) {" ld2 "${ld}")

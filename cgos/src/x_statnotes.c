@@ -5,6 +5,7 @@
    follows the AQA 7357 and OCR H645 mark schemes, including what they refuse:
    never "the data are Normal" (always the population), never "reduces bias" alone. */
 #include "os.h"
+#include "coldstr.h"
 #include "letters.h"
 #include "math2d.h"
 #include "eval.h"
@@ -328,6 +329,7 @@ static bool have_data(void)
 
 void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range)
 {
+    LATE(notes);
     char top[64], title[40];
     reset();
     if(d == D_BINOMIAL) {
@@ -467,6 +469,7 @@ static void binom_np(double n, double p)
 
 void sn_test_assumptions(sn_test_t const *t)
 {
+    LATE(notes);
     int k = t->kind;
     bool iv = k >= SK_IZ1;
     reset();
@@ -732,6 +735,7 @@ static void correlation(data_t *d, int type, bool reg)
 
 void sn_comment(int ctype, int xl, int yl, int fl, void (*behind)(void))
 {
+    LATE(notes);
     data_t d;
     sm_one_t *o = malloc(2 * sizeof *o);
     if(!o) return;
@@ -954,6 +958,7 @@ static void design(void)
 
 void sn_sampling(int col, void (*behind)(void))
 {
+    LATE(notes);
     popitem_t const it[5] = { { "Simple Random", NULL, 0 }, { "Systematic", NULL, 0 },
         { "Stratified", NULL, 0 }, { "Other Methods", NULL, 0 }, { "Design", NULL, 0 } };
     reset();
@@ -973,6 +978,7 @@ void sn_sampling(int col, void (*behind)(void))
    critical value or p are given, calculating r is excluded, so there is nothing to run) */
 void sn_which_test(void (*behind)(void))
 {
+    LATE(notes);
     popitem_t const it[3] = { { "Proportion or probability", NULL, 0 }, { "Mean (Normal)", NULL, 0 },
         { "Correlation (pmcc)", NULL, 0 } };
     reset();

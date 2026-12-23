@@ -991,7 +991,7 @@ bool xf_partial;
 
 int xf_solve(int form, double const *known_, double sol[XF_SOLS][XF_MAXF], int *n)
 {
-    if(!LATE_READY(formula)) return XF_MEMORY;
+    LATE(formula);
     xf_form_t const *F = &xf_forms[form];
     double known[XF_MAXF];              /* NOV2FIX1: an input row (XF_IN) is a known 0 here */
     for(int i = 0; i < F->nf; i++) known[i] = F->f[i].range == XF_IN ? 0 : known_[i];
@@ -1893,7 +1893,7 @@ static int sym_run(int form, double const *known, char const *const *text, uint1
    numbers; then, with xf_partial, whatever could be found */
 int xf_solve_any(int form, double const *known, double sol[XF_SOLS][XF_MAXF], int *n)
 {
-    if(!LATE_READY(formula)) return XF_MEMORY;
+    LATE(formula);
     xf_form_t const *F = &xf_forms[form];
     bool part = xf_partial;
     xf_partial = false;
@@ -1921,7 +1921,7 @@ int xf_solve_any(int form, double const *known, double sol[XF_SOLS][XF_MAXF], in
    letter (e first): v1 and v2 in terms of e, then the energy equation in e */
 int xf_solve_sym(int form, double const *known_, char const *const *text_, uint16_t out[XF_SOLS][XF_MAXF], int *n)
 {
-    if(!LATE_READY(formula)) return XF_MEMORY;
+    LATE(formula);
     double known[XF_MAXF];              /* NOV2FIX1: an input row (XF_IN) is a known 0 here */
     char const *txt_[XF_MAXF];
     for(int i = 0; i < xf_forms[form].nf; i++) {
@@ -4969,7 +4969,7 @@ static bool run_form(int which)
 
 bool x_formula_form(int which)
 {
-    if(!LATE_READY(formula)) return false;
+    LATE(formula);
     xform_load();                   /* SAVE1 */
     bool home = run_form(which);
     xform_save();
@@ -4978,7 +4978,7 @@ bool x_formula_form(int which)
 
 bool x_formula_menu(void (*behind)(void))
 {
-    if(!LATE_READY(formula)) return false;
+    LATE(formula);
     /* two lists: Mechanics, Normal Distribution; BACK in one returns to them */
     /* (PG09's forms are a list of their own: the earlier lists and their keys stay as they were) */
     static popitem_t const cats[4] = { { "Mechanics", NULL, POP_CHEVRON },

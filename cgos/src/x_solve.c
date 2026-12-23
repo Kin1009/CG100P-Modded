@@ -1839,7 +1839,7 @@ static int mech_none = -1;              /* V110AUDITMATHS: a field left empty th
 static char const *mech_note;           /* ... and a line under the first heading */
 bool t_mech(A, int form, signed char const *map, int nmap)
 {
-    if(!LATE_READY(formula)) return fail("Memory ERROR", NULL, -1);      /* (xf_forms is in that pack: coldstr.h) */
+    LATE(formula);      /* (xf_forms is in that pack: coldstr.h) */
     xf_form_t const *F = &xf_forms[form];
     double kn[XF_MAXF];
     for(int i = 0; i < F->nf; i++) kn[i] = F->f[i].def == XF_ZERO ? 0 : F->f[i].def == XF_NINE8 ? 9.8 : NAN;
@@ -1936,7 +1936,7 @@ static bool t_slope(A, uint8_t const *ch)
 {
     enum { T, M, G, Q, P, AC, R, F, B };
     double kn[XF_MAXF];
-    if(!LATE_READY(formula)) return fail("Memory ERROR", NULL, -1);
+    LATE(formula);
     xf_form_t const *fm = &xf_forms[2];
     for(int i = 0; i < fm->nf; i++) kn[i] = fm->f[i].def == XF_ZERO ? 0 : fm->f[i].def == XF_NINE8 ? 9.8 : NAN;
     for(int i = 0; i < 9; i++) if(a[i][0] && !value_of(a[i], &kn[i], i, "A number")) return false;
@@ -4332,7 +4332,7 @@ static signed char const map_arc[] = { 0, 1, 2, 3, 4, 5, 6 };       /* r theta a
 
 #include "x_ecalc.inc"
 
-int xs_shown(void) { return board()->edx ? XS_N : XS_NAPPROX; }
+int xs_shown(void) { LATE(solve); return board()->edx ? XS_N : XS_NAPPROX; }
 
 /* The Normal approximation to a binomial with a continuity correction (9MA0 specification, Statistics 4.2: "The
    application of a continuity correction is expected"; 9MA0/31 Jun22 Q1b, Jun24 Q1d) */
@@ -4389,6 +4389,7 @@ static bool t_napprox(A, uint8_t const *ch)
 bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s,
               char const **title, char const **why, int *field)
 {
+    LATE(solve);
     S = s;
     part = 'a';
     np_used = false;

@@ -46,6 +46,7 @@ void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.
 #include "working.h"
 #include "homesearch.h"
 #include "numfmt.h"
+#include "coldstr.h"
 extern char working_title[48];
 
 #define VALUE_Y 48
@@ -1705,7 +1706,7 @@ static int tmap[20];                    /* option -> Graph&Table row */
 static char const *const type_name[XQ_NTYPES] = { "Trig Solve", "Simultaneous (Curves)", "Circle", "Numerical Methods",
     "Lines and Points", "Area", "Differential Equation" };     /* NOV3FIX3: Area */     /* NOV2FIX3: Lines and Points before DE (DE stays last: UP from Simultaneous) */
 
-char const *xq_type_name(int k) { return type_name[k]; }
+char const *xq_type_name(int k) { LATE(solve); return type_name[k]; }
 
 /* V110POLISH: their pictures, drawn as Casio's next to them (tools/mkxqicons.py: its letters, its blues, its
    2 px axes and filled shapes): 84 x 48, Equation's seven, then Distribution's two (72 wide). A lit row's are the
@@ -1723,7 +1724,7 @@ static void xq_icon(int row, int x, int y, int w, bool lit)
         *p = xq_lit[k][1];
     }
 }
-void xq_type_icon(int k, int x, int y, bool lit) { xq_icon(k, x, y, 84, lit); }
+void xq_type_icon(int k, int x, int y, bool lit) { LATE(solve); xq_icon(k, x, y, 84, lit); }
 
 //--- State ------------------------------------------------------------------------------
 
@@ -5021,6 +5022,7 @@ static bool run_form(int w)
 
 bool xq_run(int k, void (*behind)(void))
 {
+    LATE(solve);
     static int last_c, last_n, last_d;
     if(k == 0) return run_form(X_TRIG);
     if(k == 4) return run_form(X_LINES);           /* NOV2FIX3 */
@@ -5051,12 +5053,13 @@ bool xq_run(int k, void (*behind)(void))
 
 //--- HOMES3: Distribution's extra types and Binomial / Geometric tools ---------------------
 
-char const *xq_dist_name(int k) { return k ? "Continuous pdf" : "Discrete (Table)"; }
+char const *xq_dist_name(int k) { LATE(solve); return k ? "Continuous pdf" : "Discrete (Table)"; }
 
-void xq_dist_icon(int k, int x, int y, bool lit) { xq_icon(XQ_NTYPES + k, x, y, 72, lit); }
+void xq_dist_icon(int k, int x, int y, bool lit) { LATE(solve); xq_icon(XQ_NTYPES + k, x, y, 72, lit); }
 
 bool xq_dist(int k, void (*behind)(void))
 {
+    LATE(solve);
     (void)behind;
     in_dist = true;
     bool home = run_form(k ? X_CPDF : X_DTABLE);
@@ -5066,6 +5069,7 @@ bool xq_dist(int k, void (*behind)(void))
 
 bool xq_dist_tool(int k, double p, void (*behind)(void))
 {
+    LATE(solve);
     (void)behind;
     int w = k ? X_RTH : X_LEASTN, i = k ? 2 : 0;
     if(p >= 1e-4 && p <= 1) { m2_free(fx[w][i]); fx[w][i] = num_expr(p); }      /* the Setup's p */
@@ -5079,6 +5083,7 @@ bool xq_dist_tool(int k, double p, void (*behind)(void))
 
 bool xq_vectors(void (*behind)(void))
 {
+    LATE(solve);
     static int last;
     static popitem_t const it[10] = { { "Angle Between Vectors", NULL, 0 }, { "Lines Meet?", NULL, 0 },
         { "Plane Through 3 Points", NULL, 0 }, { "Point to Line Distance", NULL, 0 }, { "Triangle From Vectors", NULL, 0 },
@@ -5092,6 +5097,7 @@ bool xq_vectors(void (*behind)(void))
 
 bool xq_poly(int tool, value_t const *c, int deg, void (*behind)(void))
 {
+    LATE(solve);
     static int last_d, last_r;
     if(deg < 1 || deg > 8) return false;
     if(c[0].d == 0) { eq_error("Math ERROR", "The first coefficient is 0", behind); return false; }
@@ -5131,6 +5137,7 @@ bool xq_poly(int tool, value_t const *c, int deg, void (*behind)(void))
 
 bool xq_matrix(bool inverse, char name, char const *cells, expr_t const *grid, void (*behind)(void))
 {
+    LATE(solve);
     err_behind = behind;
     static char cmd[1200];
     which = inverse ? X_MINV : X_MDET;
@@ -5152,6 +5159,7 @@ bool xq_matrix(bool inverse, char name, char const *cells, expr_t const *grid, v
 /* PFIX4: one of Calculate's TOOLS forms opened directly (SHIFT CATALOG search by topic): tool as xq_calc, item its row */
 bool xq_calc_form(int tool, int item, expr_t **paste)
 {
+    LATE(solve);
     *paste = NULL;
     int w = tool == 2 ? X_SHOW + item : (tool == 0 ? X_ISUB : X_BINOM) + item;
     pasted = NULL;
@@ -5164,6 +5172,7 @@ bool xq_calc_form(int tool, int item, expr_t **paste)
 /* NOV0FIX2: one of Equation > Numerical Methods' screens opened directly (search by topic): r as in its list */
 bool xq_lines_form(void)                /* NOV2FIX3: from search (closest, midpoint, y axis ...) */
 {
+    LATE(solve);
     pasted = NULL;
     bool home = run_form(X_LINES);
     pasted = NULL;
@@ -5172,6 +5181,7 @@ bool xq_lines_form(void)                /* NOV2FIX3: from search (closest, midpo
 
 bool xq_area_form(void)                 /* NOV3FIX3: from search (area, shaded, region, enclosed) */
 {
+    LATE(solve);
     pasted = NULL;
     bool home = run_form(X_AREA);
     pasted = NULL;
@@ -5180,6 +5190,7 @@ bool xq_area_form(void)                 /* NOV3FIX3: from search (area, shaded, 
 
 bool xq_trig_form(void)                 /* NOV3FIX1: from search (solve, trig, interval, sin ...) */
 {
+    LATE(solve);
     pasted = NULL;
     bool home = run_form(X_TRIG);
     pasted = NULL;
@@ -5188,7 +5199,7 @@ bool xq_trig_form(void)                 /* NOV3FIX1: from search (solve, trig, i
 
 /* V1SOLVE: Solve a Question. Its type picked by the question's words (catalog_solve_pick), then its setup;
    BACK from the setup goes back to the types. A new type starts with its fields empty. True: HOME */
-char const *xq_solve_name(int t) { return t >= 0 && t < XS_N && sform(t)->menu ? sform(t)->menu : ""; }
+char const *xq_solve_name(int t) { LATE(solve); return t >= 0 && t < XS_N && sform(t)->menu ? sform(t)->menu : ""; }
 bool xq_solve_form(int t)
 {
     if(t < 0 || t >= XS_N) return false;
@@ -5221,6 +5232,7 @@ bool xq_solve_form(int t)
 }
 bool xq_solve(void (*behind)(void))
 {
+    LATE(solve);
     bool home = false;
     while(1) {
         int t = catalog_solve_pick(behind, solve_t);
@@ -5236,6 +5248,7 @@ bool xq_solve(void (*behind)(void))
 /* V1SOLVE2: one type, from HOME's search (PULLEY); BACK from its setup goes to the types, as Solve a Question */
 bool xq_solve_at(int t, void (*behind)(void))
 {
+    LATE(solve);
     if(t < 0 || t >= XS_N) return false;
     if(xq_solve_form(t)) { carry_live = false; xs_carry_clear(); return true; }
     return xq_solve(behind);
@@ -5244,6 +5257,7 @@ bool xq_solve_at(int t, void (*behind)(void))
 /* V110SEARCH: a type's setup alone (HOME's search: BACK is its results, not the types) */
 bool xq_solve_only(int t)
 {
+    LATE(solve);
     if(t < 0 || t >= XS_N) return false;
     if(xq_solve_form(t)) { carry_live = false; xs_carry_clear(); return true; }
     return false;
@@ -5251,6 +5265,7 @@ bool xq_solve_only(int t)
 
 bool xq_num_form(int r)
 {
+    LATE(solve);
     pasted = NULL;
     bool home = run_form(X_SIGN + r);
     pasted = NULL;
@@ -5259,6 +5274,7 @@ bool xq_num_form(int r)
 
 bool xq_calc(int tool, expr_t **paste, void (*behind)(void))
 {
+    LATE(solve);
     static int last[4];
     static popitem_t const im[5] = { { "By Substitution", NULL, 0 }, { "By Parts", NULL, 0 }, { "Match a Form", NULL, 0 },
         { "Mean Value", NULL, 0 }, { "RMS Value", NULL, 0 } };
@@ -5290,6 +5306,7 @@ bool xq_home;
 
 bool xq_cplx(expr_t **paste, void (*behind)(void))
 {
+    LATE(solve);
     static int last;
     static popitem_t const it[2] = { { "Geometric", NULL, 0 }, { "With nCr", NULL, 0 } };
     *paste = NULL;
@@ -5305,12 +5322,14 @@ bool xq_cplx(expr_t **paste, void (*behind)(void))
 
 bool xq_recur(int k, void (*behind)(void))
 {
+    LATE(solve);
     (void)behind;
     return run_form(k ? X_INDUCT : X_SUMS);
 }
 
 bool xq_linmodel(void (*behind)(void))
 {
+    LATE(solve);
     (void)behind;
     return run_form(X_LINMOD);
 }
@@ -5334,6 +5353,7 @@ static int graph_options(int f)
 
 bool xq_gt(int tool, int f, void (*behind)(void))
 {
+    LATE(solve);
     (void)behind;
     int w = X_TRANSF + tool;
     if(tool <= 1 || w == X_INVERSE || w == X_COMPOSE) {

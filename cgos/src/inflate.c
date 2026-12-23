@@ -255,12 +255,10 @@ static bool stored(zs_t *s)
     return true;
 }
 
-static int inflate_z(uint8_t *out, int outmax, uint8_t const *in, int inlen, bool check)
+static int inflate_with(zs_t *s, uint8_t *out, int outmax, uint8_t const *in, int inlen, bool check)
 {
     if(inlen < 6 || (in[0] & 0x0F) != 8 || (in[0] >> 4) > 7 || (in[1] & 0x20) || ((in[0] << 8) | in[1]) % 31)
         return -1;
-    zs_t *s = malloc(sizeof *s);
-    if(!s) return -1;
     memset(s, 0, sizeof *s);
     s->in = in + 2;
     s->in_end = in + inlen - 4;            /* the Adler-32 at the end */
@@ -278,7 +276,6 @@ static int inflate_z(uint8_t *out, int outmax, uint8_t const *in, int inlen, boo
     }
     int n = (int)(s->op - out);
     ok = ok && !s->bad;
-    free(s);
     if(!ok) return -1;
     if(!check) return n;
     uint32_t a = 1, b = 0;
@@ -292,6 +289,23 @@ static int inflate_z(uint8_t *out, int outmax, uint8_t const *in, int inlen, boo
     uint32_t want = (uint32_t)t[0] << 24 | (uint32_t)t[1] << 16 | (uint32_t)t[2] << 8 | t[3];
     return (b << 16 | a) == want ? n : -1;
 }
+
+static int inflate_z(uint8_t *out, int outmax, uint8_t const *in, int inlen, bool check)
+{
+    zs_t *s = malloc(sizeof *s);
+    if(!s) return -1;
+    int n = inflate_with(s, out, outmax, in, inlen, check);
+    free(s);
+    return n;
+}
+
+#ifdef CG_COLD
+int zinflate_late(uint8_t *out, int outmax, uint8_t const *in, int inlen)
+{
+    static zs_t s;
+    return inflate_with(&s, out, outmax, in, inlen, false);
+}
+#endif
 
 int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen)
 {
