@@ -1,0 +1,67 @@
+# EDXFIX3: what lost marks in Edexcel 9MA0/02 October 2021
+
+Branch `edx-fix3`, from 1d009d25. The blind sitting scored 63 of 100. Suite: `cgos/tests/edxfix3test.py`, 56 cases from HOME
+or through the command line; 52 of them fail on 1d009d25.
+
+## A. Wrong or misleading
+
+| Question | Fault | Now |
+|---|---|---|
+| 9 | Geometric Series called (3/4)^n cos(180n) "Not geometric" | sin, cos and tan of whole half-turns of n are a sign or a constant: ratio -3/4, sum 9/28. 180n in Radian says which setting to change |
+| 9 | The sum template took cos in radians under Deg: 0.0378 | the add-in's own rule (UX7), **not Casio's**. A sum keeps the angle setting unless pi is inside sin, cos or tan. Integrals and d/dx as before |
+| 14(b), (c) | 1200 dh/dt = 24-5h lost the 1200; the long-time section could vanish | a box "Times dh/dt="; the limit is found for slow exponentials too; "h never reaches 5" |
+| 2(b) | no gf(value) | gf(value) and gf(x) |
+| 5(b) | an x in "Show it is at" gave Math ERROR | it is put in and shown to be stationary, or not |
+| 11(a) | Key Points drew k = 0, a peak on the origin | a letter that holds 0 is drawn with 1, "Drawn with k=1" at the bottom; the stored value is not changed |
+| 11(c) | Image of a Point refused (3k/2, k) | letters are taken |
+| 15(b) | the model with 0.5t "not made from the expression" | the common angle is found |
+| 15(d) | "improve the model" gave advice about ropes | Assumptions opens on "Refine, improve a model"; the mechanics choice is named "(pulleys)" |
+
+## B. No tool, or not far enough
+
+| Question | Now |
+|---|---|
+| 6 | Arc and Sector takes r, the angle, arc, sector area or perimeter in letters. "Pair beside" adds two equal sectors that fill the straight line: total area and perimeter |
+| 8(b) | Implicit Curve: "Its normal", "Its tangent" find one or two letters in the curve |
+| 10(c) | Exponential Model says what its constants mean |
+| 11(b) | solve( with one positive constant, when x and the constant scale together. The answer says "for k>0"; any other two-letter case is still refused |
+| 12 | u = a (root of a straight line) + b, with the lines of the change of variable; a failure says what is wrong |
+| 14(a) | Rates of Change takes V=24h and forms 1200dh/dt = 24-5h |
+| 15(c) | R Form: "Time below" a level, both times and the difference |
+
+Words for HOME's search on Edexcel: refine/improve model, below or under water, water level, flow, value or meaning of a constant.
+AQA's recorded lists are the same (edxsearchtest).
+
+## AQA screens that change
+
+1. Geometric Series: terms with sin, cos or tan of half-turns.
+2. The sum template under Deg or Gra, + on.
+3. Differential Equation: the box "Times", and its limit.
+4. R Form: the model typed with its own angle.
+5. Key Points: a letter that holds 0.
+6. Further: Explain, Mechanics: the choice "Improve the model (pulleys)".
+7. By Substitution (and Integration Methods): u with a root works; a message that names the fault.
+
+## The paper again (not blind: the fixes were made with it open)
+
+The keys of every part were run on both builds. Parts that had full marks show the same text, but for 2(a), 2(c): the Find list
+of Functions f and g has two more rows, so those keys pick another row; the answers are still there (edxalgebratest). The 37 lost
+marks are answered with the lines the scheme asks for: 100 of 100 by my own marking. In 14(a) the student still has to read V=24h
+and the rate in minus out from the question; in 6 he has to see which sector is the middle one.
+
+## Size, tests
+
+CGOS.g3a 3269408 bytes (main 3,248,264). Fixed memory +6176 bytes (.gint_bss and .bss).
+
+Tests whose keys moved because a form has a new row: edxcalctest, edxalgebratest, wronganstest, lettertest, v110maths2test,
+v1solve2test. ux7test's rows for the sum template expect the setting's value now. lettertest's recorded frames change for
+Edexcel's Exponential Model (new lines) and are new for the added questions; its count is 3180, was 3182: Edexcel's Arc and Sector
+takes letters, so the checks that it refuses them are gone.
+
+## Left
+
+- solve( with a constant that does not scale with x, such as |x-2k|<3, is refused.
+- x=(u-1)^2 typed as "x=..." with a root in f is refused; u=1+root x works.
+- "Pair beside" gives a perimeter only when one radius is a number times the other.
+- Not measured: speed on the calculator.
+- main has moved since 1d009d25; this branch is not merged with it.
