@@ -125,7 +125,7 @@ CASES = [
  ('Atom Economy', 'Mr of the product=NH3; Product in=2; Mr of reactant 1=N2; 1 in=1; Mr of reactant 2=H2; 2 in=3', {'Atom economy': '100 %'}, dict(miss='Mr of the product=NH3; Mr of reactant 1=N2; Mr of reactant 2=H2')),
  ('Ideal Gas pV=nRT', 'Pressure=100; Temperature=298; Another=Yes; Gas in=3; Other in=2; Moles of other=0.100', {'Moles of gas': '0.150 mol', 'Volume of gas': '3.71 dm3'}, dict(miss='Pressure=100; Temperature=298; Another=Yes; Moles of other=0.100')),      # 0.15*8.31*298/1e5
  ('Calorimetry q=mcDT', 'What is heated=The substance; Heat gained=240; Mass that reacted=103; Mr of it=18.0', {'Enthalpy change': '41.9 kJ mol-1'}, dict(work=['endothermic'])),        # 240/5.722
- ('Calorimetry q=mcDT', 'What is heated=#3; Heat gained=240; Mass that reacted=103; Mr of it=18.0', {'Enthalpy change': '41.9 kJ mol-1'}, {}),
+ ('Calorimetry q=mcDT', 'What is heated=The substance; Heat gained=240; Mass that reacted=103; Mr of it=18.0', {'Enthalpy change': '41.9 kJ mol-1'}, {}),
  ('Calorimetry q=mcDT', 'Heat gained=240; Mass that reacted=103; Mr of it=18.0', {'Enthalpy change': '-41.9 kJ mol-1'}, dict(work=['The water warms: exothermic'])),
  ('Enthalpy of Solution', 'Lattice enthalpy of=dissociation; Lattice enthalpy=2493; Hydration, +=-1920; + ions=1; Hydration, -=-364; - ions=2', {'DH of solution': '-155 kJ mol-1'},
   dict(bad='Lattice enthalpy of=dissociation; Lattice enthalpy=-2493; Hydration, +=-1920; + ions=1; Hydration, -=-364; - ions=2', miss='Lattice enthalpy=2237; Hydration, +=-1650; + ions=1; Hydration, -=-364; - ions=2')),
@@ -351,7 +351,7 @@ CASES = [
  ('Calorimetry q=mcDT', 'What=A cal; Heat capacity=0.500; Change=2.00; Moles that=0.0100; DH is for=water; Water from=2', {'Enthalpy change': '-50.0 kJ mol-1'}, {}),
  ('Calorimetry q=mcDT', 'Mass heated=25.0; Change=6.50; or volume of sol=25.0; and its conc=1.00', {'Enthalpy change': '-27.2 kJ mol-1'}, dict(work=['two solutions mixed count together', 'not of water formed'])),
  ('Titration', 'Conc. in burette=0.0200; Titre=26.50; Equations=One, less; Burette in=2; Sample in equation=5; Moles of the other=5.225e-4; Volume of sample=25.0; Made up to=250; Mr=Na2C2O4; Mass of whole=1.90', {'Percentage by mass': '56.6 %'}, dict(paper='Jun17 P1 11.1', marks=8)),
- ('Titration', 'Conc. in burette=0.0200; Titre=26.50; Burette in=2; Sample in equation=5; Volume of sample=25.0; Made up to=250; Mr=Na2C2O4; Mass of whole=1.90', {'Percentage by mass': '93.4 %'}, dict(work=['nothing else in the sample reacts'])),
+ ('Titration', 'Conc. in burette=0.0200; Titre=26.50; Burette in=2; Sample in equation=5; Volume of sample=25.0; Made up to=250; Mr=Na2C2O4; Mass of whole=1.90', {'Percentage by mass': '93.4 %'}, dict(work=['nothing else in it reacts'])),
  ('Titration', 'Conc. in burette=0.100; Titre=20.0; Equations=One, less; Burette in=1; Sample in equation=1; Moles of the other=5.00e-4; Volume of sample=25.0', {'Conc. of sample': '0.0600 mol dm-3'}, dict(miss='Conc. in burette=0.100; Titre=20.0; Equations=One, less; Burette in=1; Sample in equation=1; Volume of sample=25.0', bad='Conc. in burette=0.100; Titre=20.0; Equations=One, less; Burette in=1; Sample in equation=1; Moles of the other=5.00e-3; Volume of sample=25.0')),
  ('Titration', 'Conc. in burette=0.0100; Titre=30.0; Equations=One, less; Burette in=1; Sample in equation=5; Moles of the other=5.00e-4; Volume of sample=25.0', {'Conc. of sample': '0.0400 mol dm-3'}, {}),
  ('Arrhenius Equation', 'Rate constant=0.028; or ln A=16.9; Temperature=25 \xb0C', {'Activation energy Ea': '51 kJ mol-1'}, dict(paper='Jun17 P2 3.2', marks=4)),        # (16.9+3.576)*8.31*298
@@ -368,9 +368,82 @@ CASES = [
  ('Moles', 'Moles=0.0200; Such ions=3', {'Moles of the ion': '0.0600 mol'}, {}),
  ('Ideal Gas pV=nRT', 'Pressure=101; Volume=? cm3; Temperature=25 \xb0C; Another=Yes; Gas in=1; Other in=2; Mass of other=250 mg; Mr of other=Na', {'Volume of gas': '133 cm3'}, dict(paper='Jun18 P1 8.2', marks=6)),
  ('Ideal Gas pV=nRT', 'Pressure=101; Volume=? cm3; Temperature=25 \xb0C; Another=Yes; Gas in=1; Other in=1; Mass of other=250 mg; Mr of other=Na', {'Volume of gas': '267 cm3'}, dict(work=['Taken as 1 : 1'])),
- ('Reacting Mass, Yield', 'Moles of reactant=0.100; Reactant in=1; Product in=1; Mr of product=44.0', {'Mass of product': '4.40 g'}, dict(work=['Taken as 1 : 1'])),
+ ('Reacting Mass, Yield', 'Moles of reactant=0.100; Reactant in=1; Product in=1; Mr of product=44.0', {'Mass of product': '4.40 g'}, dict(work=['Taken as 1 : 1', '100 % is taken'])),
+ # --- what was taken without a word
+ ('Titration Curve', 'Acid=Strong; Conc. of acid=0.0500; Volume of acid=25.0; H+ per=2; Conc. of base=0.100; Volume added=25.0', {'pH': '7.00'}, {}),      # H2SO4
+ ('Titration Curve', 'Acid=Strong; Conc. of acid=0.0500; Volume of acid=25.0; Conc. of base=0.100; Volume added=25.0', {'pH': '12.40'}, dict(work=['H+ from each acid: 1', 'Kw taken'])),
+ ('Titration Curve', 'Acid=Strong; Conc. of acid=0.100; Volume of acid=20.0; H+ per=2; Conc. of base=0.200', {'Volume at equivalence': '20.0 cm3', 'pH at the start': '0.70'}, {}),
+ ('Titration Curve', 'Acid=Strong; Conc. of acid=0.100; Volume of acid=25.0; Conc. of base=0.0500; OH- per=2', {'Volume at equivalence': '25.0 cm3'}, {}),
+ ('Gas Volume (24 dm3)', 'Volume=480', {'Moles of gas': '20.0 mol'}, dict(work=['Check the unit: Volume of gas=480 dm3'])),
+ ('Molecular Formula', 'Empirical=CH2O; Mr, or=181', {'Molecular formula': 'C6H12O6'}, dict(work=['6.03 is taken as 6'])),
+ ('Buffer', 'Ka=1.74e-5; Conc. of salt=0.136; pH=3.87', {'Conc. of weak acid': '1.05 mol dm-3'}, dict(paper='Jun17 P1 2.1', marks=3, acc=2, work=['No volumes'])),
+ ('Buffer', 'pKa=4.76; Conc. of weak acid=0.200; Conc. of salt=0.100', {'pH': '4.46'}, {}),       # 4.76-log 2
+ ('Buffer', 'pKa=4.76; Conc. of weak acid=0.100; Conc. of salt=0.300', {'pH': '5.24'}, {}),
+ # --- rows added to forms
+ ('Mole Fraction', 'Total pressure=150; Mole fraction of A=0.80', {'Partial pressure of A': '120 kPa', 'Partial pressure of B': '7.50 kPa', 'Partial pressure of C': '22.5 kPa'}, dict(paper='Jun18 P1 2.1', marks=3, table=[['', '', ''], ['1', '', ''], ['3', '', '']], bad=[['2', '', ''], ['1', '', '']])),
+ ('Mole Fraction', 'Total pressure=200; Mole fraction of A=0.40', {'Mole fraction of B': '0.400', 'Partial pressure of B': '80.0 kPa', 'Partial pressure of C': '40.0 kPa'}, dict(table=[['', '', ''], ['2', '', ''], ['1', '', '']])),
+ ('Mole Fraction', 'Mole fraction of A=0.25', {'Mole fraction of B': '0.750'}, dict(table=[['', '', ''], ['1', '', '']])),
+ ('Rate Equation', 'Concentration of A=0.50; Order for A=2; New rate=1.7', {'New concentration of A': '0.65 mol dm-3'}, dict(paper='Jun17 P2 2.3', marks=2)),
+ ('Rate Equation', 'Concentration of A=0.100; Order for A=1; New rate=0.250', {'New concentration of A': '0.0250 mol dm-3'}, dict(bad='Concentration of A=0.100; Order for A=0; New rate=0.250')),
+ ('Rate Equation', 'Concentration of A=0.200; Order for A=2; New rate=4.00', {'New concentration of A': '0.400 mol dm-3'}, dict(miss='Order for A=2; New rate=4.00')),
 ]
 WORDS = {'vaporisation': 'Calorimetry', 'solubility': 'Moles', 'heater': 'Calorimetry', 'hydrolysed': 'Back Titration', 'anhydrous': 'n or M', 'back titration': 'Back Titration', 'excess': 'Back Titration', 'gas volumes': 'Reacting Gas',
  'combustion analysis': 'Combustion Analysis', 'hydrocarbon': 'CxHy', 'mole fraction': 'Mole Fraction', 'overall yield': 'Overall Yield', 'cell representation': 'Cell from', 'ligand': 'Oxidation State', 'atomisation': 'Bond Enthalpies', 'isotopes': 'Relative Atomic Mass',
  'colorimeter': 'Conc. from', 'mean titre': 'Mean Titre', 'relative atomic mass': 'Relative Atomic', 'limiting reagent': 'Limiting', 'percentage by mass': 'Mr from', 'equilibrium constant': 'Kc', 'rate constant': 'Rate Equation', 'minimum temperature': 'Gibbs', 'ph': 'pH',
  'ph of water': 'Kw', 'standard electrode potential': 'Cell EMF', 'mean bond enthalpy': 'Bond', 'enthalpies of formation': 'Hess', 'relative molecular mass': 'Mr from', 'gradient': 'Rate from', 'ionic product': 'Kw', 'mass number': 'Protons'}
+# the specification's calculation terms: each is among the first three science rows of HOME's search
+TERMS = '''Moles: mole, amount of substance, avogadro constant, concentration, number of particles, solubility, moles of ions, number of atoms, number of molecules, molar mass, mass of solute, mol dm
+Reacting Mass, Yield: percentage yield, reacting mass, theoretical yield, mass of product, theoretical mass, stoichiometry, yield
+Limiting Reactant: limiting reactant, limiting reagent, excess reagent, in excess
+Titration: titration, titre, burette, pipette, volumetric flask, redox titration, manganate, thiosulfate, iodine, purity, percentage purity, second titration, neutralisation, potassium manganate, standard solution, iron tablets
+Back Titration: back titration, aspirin, unreacted acid, excess acid, hydrolysed, saponification
+Mean Titre: mean titre, concordant, concordant titres, average titre, rough titration
+Dilution: dilution, dilute solution, water added
+Ideal Gas pV=nRT: ideal gas, ideal gas equation, gas constant, volatile liquid, gas syringe
+Gas Volume: molar gas volume, gas volume
+Reacting Gas Volumes: reacting gas volumes, volume of oxygen, gas left
+CxHy from Gas Volumes: hydrocarbon formula, hydrocarbon
+Combustion Analysis: combustion analysis, complete combustion
+Empirical Formula: empirical formula, water of crystallisation, percentage composition, percentage by mass composition, hydrated salt, simplest ratio
+Molecular Formula: molecular formula, molecular ion, molecular ion peak
+n or M in a Formula: identify metal, homologous series, alkane, alkene
+Mr from a Formula: relative molecular mass, relative formula mass, mr
+Overall Yield: overall yield, multi step synthesis, synthesis
+Mole Fraction: mole fraction, partial pressure of a gas, mixture of gases
+Atom Economy: atom economy, desired product
+Balance an Equation: balance, balance equation, half equation, ionic equation, redox equation
+% Uncertainty: percentage uncertainty, uncertainty, apparatus error, percentage error
+Relative Atomic Mass: relative atomic mass, isotope abundance, isotopic abundance, isotopes, relative abundance
+Time of Flight: time of flight, tof, mass spectrometer, kinetic energy of ion, flight tube
+Protons and Electrons: protons, neutrons, electrons, mass number, atomic number
+Precise Mr: precise mr, high resolution mass spectrometry
+Calorimetry: calorimetry, specific heat capacity, heat change, temperature change, enthalpy of combustion, enthalpy of neutralisation, calorimeter, heat capacity, spirit burner, molar enthalpy change
+Hess: hess, hess law, enthalpy of formation, enthalpy change, standard enthalpy, standard enthalpy of formation, enthalpy cycle, heat of reaction
+Bond Enthalpies: bond enthalpy, mean bond enthalpy, bond energy, bonds broken
+Stability of Benzene: benzene, hydrogenation, delocalisation, cyclohexene, kekule
+Born-Haber Cycle: born haber, lattice enthalpy, lattice formation, lattice dissociation, electron affinity, ionisation energy, atomisation, enthalpy of atomisation, bond dissociation, lattice enthalpy of formation, second electron affinity
+Enthalpy of Solution: enthalpy of solution, enthalpy of hydration, hydration, dissolving
+Entropy Change: entropy, entropy change, standard entropy
+Gibbs Free Energy: gibbs, free energy, feasible, feasibility, gibbs free energy, temperature at which feasible, spontaneous
+Rate Equation: rate equation, rate constant, units of k, overall order, order of reaction, new concentration
+Orders from Rates: orders, initial rates, order with respect, initial rate method, deduce order
+Rate from a Graph: rate from graph, tangent, initial rate of reaction, concentration time graph
+Arrhenius: arrhenius, activation energy, arrhenius constant, pre exponential factor
+Kc: kc, equilibrium constant, equilibrium mixture, equilibrium, equilibrium moles, homogeneous equilibrium
+Kp: kp, partial pressure, total pressure
+K of Another Equation: reverse equation, reversed reaction
+pH and : ph, hydrogen ion concentration, h concentration
+pH of a Strong Acid: strong acid, diprotic acid, ph of hydrochloric acid, ph of sulfuric acid
+pH of a Strong Base: strong base, strong alkali, ph of sodium hydroxide, barium hydroxide
+Kw of Pure Water: kw, ionic product, ionic product of water, pure water, neutral
+Weak Acid: weak acid, ka, pka, acid dissociation constant, ethanoic acid
+Buffer: buffer, buffer solution, acidic buffer, ph of buffer
+Strong Acid + Base: mixing acid and base, excess alkali, ph of mixture
+Titration Curve: titration curve, ph curve, indicator, equivalence point, half equivalence, end point
+Cell EMF: emf, standard electrode potential, electrode potential, electrochemical cell, cell potential
+Cell from Half-Cells: cell representation, half cell, oxidising agent, reducing agent, conventional representation, fuel cell
+Oxidation State: oxidation state, oxidation number, complex ion, ligand
+Colour: energy of light absorbed, d electron transition, visible light, wavelength absorbed
+Conc. from Absorbance: colorimeter, colorimetry, absorbance, calibration curve, calibration graph
+Rf Value: rf value, chromatography, tlc, thin layer chromatography, solvent front, retention
+ln k Graph: arrhenius plot, ln k, ln a'''
