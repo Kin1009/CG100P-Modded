@@ -2157,6 +2157,35 @@ static void stat_cot(cx f)
     fa(plab("Inflection: "), "cot(" R0 ")=" R1, u, q);
     cas_error = 0;
 }
+/* V200AQAMATHS: "sketch y = (x-k)^2(x+2k), k > 0": no graph can draw it, so where it meets the axes, from its factors */
+static void letter_axes(cx f)
+{
+    cx g = c_type(f) == C_MUL || c_type(f) == C_POW ? f : cas_factor(cas_expand(f)), r[6];
+    int n = 0, e[6], k = !g || cas_error ? 0 : c_type(g) == C_MUL ? c_n(g) : 1;
+    for(int i = 0; i < k && n < 6; i++) {
+        cx t = c_type(g) == C_MUL ? c_arg(g, i) : g, c[2];
+        int64_t p = 1;
+        if(c_type(t) == C_POW && c_integer(c_arg(t, 1), &p) && p > 0) t = c_arg(t, 0);
+        else p = 1;
+        if(c_free_of(t, S_X)) continue;
+        if(cas_poly(cas_expand(t), S_X, c, 1) != 1 || cas_error) { n = 0; break; }     /* a factor with no exact root: not this part */
+        e[n] = (int)p;
+        r[n++] = sm(c_neg(c_div(c[0], c[1])));
+    }
+    cx y0 = sm(cas_expand(cas_subst(f, S_X, c_int(0))));
+    if(!n || cas_error) { cas_error = 0; return; }
+    next_part();
+    head("To sketch it: where it meets the axes");
+    fw("x = 0: y = " R0, y0);
+    fw("y = 0: " R0 " = 0", g);
+    if(!c_is(y0, 0)) S->value(plab("Crosses y-axis: "), c_list((cx[]){ c_int(0), y0 }, 2));
+    for(int i = 0; i < n; i++) {
+        fw(e[i] % 2 ? "x = " R0 ": it crosses the x-axis" : "x = " R0 ": from a squared factor, so it only touches the x-axis", r[i]);
+        char const *l = e[i] % 2 ? "Crosses x-axis: " : "Touches x-axis: ";
+        S->value(i || !c_is(y0, 0) ? l : plab(l), c_list((cx[]){ r[i], c_int(0) }, 2));
+    }
+    cas_error = 0;
+}
 /* a curve with letters, no conditions: x^3+3px^2+q (7357/2 Jun19 Q7) */
 static bool stat_letters(cx f)
 {
@@ -2218,6 +2247,7 @@ static bool stat_letters(cx f)
         }
     }
     cas_error = 0;
+    letter_axes(f);
     return true;
 }
 /* V200AQAMATHS: a curve with no letter to find and the x of one point: is it stationary there, and what kind ("show that the

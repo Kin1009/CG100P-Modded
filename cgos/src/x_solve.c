@@ -3656,6 +3656,20 @@ static void va_motion(cx s, cx v, cx ac, int T, double t0, double t1)
                 acc_line("t=", d, "s");
                 ans_num("At O: t=", d, "s");
             }
+            /* V200AQAMATHS: "find when the displacement is positive": the times between, by s at one time in each */
+            double from = lo;
+            for(int i = 0; i <= k; i++) {
+                double d = i < k ? cas_eval(y[i], NULL) : INFINITY;
+                if(!(d > from + 1e-9)) continue;
+                double sv = ev_at(s, T, isfinite(d) ? (from + d) / 2 : from + 1, -1, 0);
+                num(from, 8, q, sizeof q);
+                if(isfinite(d)) { num(d, 8, w, sizeof w); snprintf(t, sizeof t, "s %s 0 for %s<t<%s", sv > 0 ? ">" : "<", q, w); }
+                else snprintf(t, sizeof t, "s %s 0 for t>%s", sv > 0 ? ">" : "<", q);
+                if(!isfinite(sv)) break;
+                line(t, false);
+                if(sv > 0) answer_text(t);
+                from = d;
+            }
             next_part();
         }
     }

@@ -2098,34 +2098,49 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "approximation", "normal root newton area percentage error trapezium integral sin cos tan angle", 0, XS_BINOM | AT_HOME },
     { "hypothesis mean", "correlation", 0, XS_NTEST | AT_HOME },       /* the two tests with their lines, before Statistics' Z Test */
     { "significance mean", "correlation", 0, XS_NTEST | AT_HOME },
-    { "hypothesis", "correlation mean", 0, XS_BTEST | AT_HOME },
-    { "significance", "correlation mean", 0, XS_BTEST | AT_HOME },
+    { "hypothesis", "correlation mean normal", 0, XS_BTEST | AT_HOME },
+    { "significance", "correlation mean normal", 0, XS_BTEST | AT_HOME },
     { "hypothesis", "correlation mean", 0, XS_NTEST | AT_HOME },
     { "significance", "correlation mean", 0, XS_NTEST | AT_HOME },
-    { "hypothesis mean", "correlation", 0, XS_BTEST | AT_HOME },
-    { "significance mean", "correlation", 0, XS_BTEST | AT_HOME },
+    { "hypothesis", "correlation", 0, XS_BTEST | AT_HOME },
+    { "significance", "correlation", 0, XS_BTEST | AT_HOME },
+    { "mean changed", "", 0, XS_NTEST | AT_HOME },              /* "...test whether the mean has changed" */
+    { "mean increased", "", 0, XS_NTEST | AT_HOME },
+    { "mean decreased", "", 0, XS_NTEST | AT_HOME },
+    { "mean reduced", "", 0, XS_NTEST | AT_HOME },
+    { "mean different", "", 0, XS_NTEST | AT_HOME },
+    { "proportion changed", "", 0, XS_BTEST | AT_HOME },
+    { "proportion increased", "", 0, XS_BTEST | AT_HOME },
+    { "proportion decreased", "", 0, XS_BTEST | AT_HOME },
+    { "displacement", "constant uniform vector resultant bearing", 0, XS_VARACC | AT_HOME },
     { "expression velocity", "vector", 0, XS_VARACC | AT_HOME },
     { "velocity terms", "vector", 0, XS_VARACC | AT_HOME },
     { "force terms", "vector", 0, XS_VARACC | AT_HOME },
-    { "velocity graph", "", 0, XS_VTGRAPH | AT_HOME },
+    { "velocity graph", "formula", 0, XS_VTGRAPH | AT_HOME },
     { "particle under", "gravity", 0, XS_FMA | AT_HOME },
     { "defined function", "random probability inverse composite", 0, XS_FUNC | AT_HOME },
     { "necessary", "", 0, XS_BDIST | AT_HOME },
     { "assumption distribution", "sample normal", 0, XS_BDIST | AT_HOME },
     { "mean number", "sample normal data", 0, XS_BDIST | AT_HOME },
-    { "variance", "discrete table density continuous data sample normal unbiased", 0, XS_BDIST | AT_HOME },
     { "collect", "like together", "Sampling", AT_HOME },
     { "discrete random", "", "Discrete", AT_HOME },
     { "discrete variable", "", "Discrete", AT_HOME },
     { "discrete table", "", "Discrete", AT_HOME },
+    { "probability distribution", "normal binomial normally", "Discrete", AT_HOME },
     { "diagrams graph", "", "Graph&Table", AT_HOME },
+    { "probability more", "normal", 0, XS_BDIST | AT_HOME },
+    { "probability fewer", "normal", 0, XS_BDIST | AT_HOME },
+    { "probability less", "", 0, XS_NORMAL | AT_HOME },
+    { "probability greater", "", 0, XS_NORMAL | AT_HOME },
+    { "gradient curve", "stationary given passes implicit parametric tangent normal zero", 0, XS_TANGENT | AT_HOME },
+    { "lines parallel", "vector vectors shape trapezium", "Lines and Points", AT_HOME },
+    { "line parallel", "vector vectors shape trapezium tangent", "Lines and Points", AT_HOME },
     { "probability most", "normal", 0, XS_BDIST | AT_HOME },
     { "probability least", "normal one", 0, XS_BDIST | AT_HOME },
     { "probability exactly", "normal", 0, XS_BDIST | AT_HOME },
     { "series", "binomial expansion maclaurin arithmetic taylor sum difference", "Geometric Series", AT_HOME },
     { "trapezium", "velocity speed parallel sides quadrilateral", "Trapezium Rule", AT_HOME },
-    { "savings", "", "Geometric Series", AT_HOME },         /* (and the syllabus's own words, which fewer questions have) */
-    { "compound interest", "", "Geometric Series", AT_HOME },
+    { "savings", "", "Geometric Series", AT_HOME },
     { "vertically upwards", "slope", 0, XS_SUVAT | AT_HOME },
     { "freely gravity", "projectile projected angle", 0, XS_SUVAT | AT_HOME },
     { "maximum height", "projectile projected angle vertically", 0, XS_PROJ | AT_HOME },
@@ -2303,9 +2318,12 @@ static struct { char const *words, *not; } const further_words[] = {
 /* a word of q starts with w (solutions: solution; not by stems: "limit" is not "limitation") */
 static bool q_word(char const *q, char const *w)
 {
-    size_t k = strlen(w);
     /* V200AQAMATHS: a letter only as a word of its own ("terms t" found Variable Acceleration for "first three terms") */
-    for(char const *p = q; *p; p++) if((p == q || p[-1] == ' ') && !strncmp(p, w, k) && (k > 1 || !p[1] || p[1] == ' ')) return true;
+    for(char const *p = q; *p; p++) if(*p == *w && (p == q || p[-1] == ' ')) {
+        int k = 1;
+        while(w[k] && p[k] == w[k]) k++;
+        if(!w[k] && (k > 1 || !p[1] || p[1] == ' ')) return true;
+    }
     return false;
 }
 static int row_by_label(char const *l)
@@ -2391,7 +2409,10 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
 {
     further_after(q, found, n);
     if(home && !q_whole && strchr(q, ' ')) n = clues_first(q, found, n);
+    uint32_t first = 0;                     /* V200AQAMATHS: the letters q's words start with: most rules stop there */
+    for(char const *p = q; *p; p++) if(p == q || p[-1] == ' ') first |= 1u << (*p & 31);
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
+        if(!(first >> (means[m].words[0] & 31) & 1)) continue;
         bool dx = !strcmp(means[m].words, "dx") && !strchr(q, ' ');      /* (dx alone: dy/dx first, the integral second) */
         int it = ((means[m].type & AT_HOME) && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + (means[m].type & ~AT_HOME);
         if(it < 0 || (!home && it >= HROW0 && it < SETROW0)) continue;       /* (Calculate's search has no rows of HOME's) */

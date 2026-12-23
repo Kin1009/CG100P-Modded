@@ -1886,7 +1886,16 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
 static void draw_setup(void) { draw_setup_with(NULL, NULL); }
 
 /* HOMES2: a row the lit bar can stop on (headings and f(x) are not fields) */
-static bool selectable(int i) { return i >= form->nf || (form->f[i].kind != F_HEAD && form->f[i].kind != F_GIVEN); }
+/* V200AQAMATHS: a row the choice above it makes idle ("(not used)", g(x) with Newton-Raphson, Line y= with the x-axis):
+   EXE, UP and DOWN go past it while it is empty */
+static bool idle_row(int i)
+{
+    if(which != X_SOLVE || fv[i]) return false;
+    char const *t = xs_field_tag(solve_t, i, ch[which]);
+    return (t && !strcmp(t, "(not used)")) || (solve_t == XS_ROOT && i == 4 && !ch[which][3]) || (solve_t == XS_AREA && i == 2 && !ch[which][1])
+        || (solve_t == XS_CONNECT && ((i == 6 && ch[which][0] != 2) || (i == 11 && ch[which][0] != 3)));
+}
+static bool selectable(int i) { return i >= form->nf || (form->f[i].kind != F_HEAD && form->f[i].kind != F_GIVEN && !idle_row(i)); }
 static void move_line(int d)
 {
     int lines = form->nf + 1;
