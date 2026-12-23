@@ -4,6 +4,7 @@
 #include "osfont.h"
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef M2_HOST
@@ -156,7 +157,125 @@ void py_char(int x, int y, uint16_t c, unsigned ch)
 static uint32_t rd32(uint32_t a) { uint8_t const *p = OS_AT(a); return (uint32_t)p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3]; }
 static char const *rd_str(uint32_t a) { return a >= 0x80000000u && a < 0x81ff0000u ? (char const *)OS_AT(a) : ""; }
 
+/* PY129: what the + 's Python has and Casio's list has not: a module, and its words as the list shows them: "name(,)"
+   types "name(" before the cursor and ",)" after it. (open() and what an open file does are with os. Those of math and
+   random are in Casio's lists of these, and with os's and time's among the suggestions while one types; the others are
+   suggested only after a . or from here: "st" stays str.) */
+static struct { uint32_t mask; char const *module, *words; } const own[] = {
+    { PW_MATH | PW_ALL, NULL, "cbrt() comb(,) degrees() dist(,) factorial() fsum() gcd(,) hypot(,) isclose(,) lcm(,) log10() log2() perm(,) prod() radians() trunc()" },
+    { PW_RANDOM | PW_ALL, NULL, "choices() gauss(,) sample(,) shuffle()" },
+    { PW_OS | PW_ALL, "os", ".close() listdir() mkdir() open(,) .read() .readline() .readlines() remove() rename(,) rmdir() .write()" },
+    { PW_TIME | PW_ALL, "time", "localtime() sleep() sleep_ms() ticks_diff(,) ticks_ms() time()" },
+    { PW_ARRAY, "array", "array(,)" },
+    { PW_BINASCII, "binascii", "a2b_base64() b2a_base64() hexlify() unhexlify()" },
+    { PW_CMATH, "cmath", "cos() exp() log() phase() polar() rect(,) sin() sqrt()" },
+    { PW_COLLECTIONS, "collections", ".appendleft() deque(,) namedtuple(,) OrderedDict() .popleft()" },
+    { PW_DATETIME, "datetime", "date(,,) date.today() datetime(,,) datetime.now() .days .isoformat() .strftime() timedelta() .total_seconds() .weekday()" },
+    { PW_ERRNO, "errno", "EEXIST ENOENT ENOSPC errorcode" },
+    { PW_FRACTIONS, "fractions", ".denominator Fraction(,) .limit_denominator() .numerator" },
+    { PW_FUNCTOOLS, "functools", "cache cmp_to_key() lru_cache() partial(,) reduce(,)" },
+    { PW_GC, "gc", "collect() mem_alloc() mem_free()" },
+    { PW_HEAPQ, "heapq", "heapify() heappop() heappush(,)" },
+    { PW_IO, "io", "BytesIO() .getvalue() .seek() StringIO()" },
+    { PW_ITERTOOLS, "itertools", "accumulate() chain(,) combinations(,) count() cycle() groupby() islice(,) pairwise() permutations() product(,) repeat() takewhile(,) zip_longest(,)" },
+    { PW_JSON, "json", "dump(,) dumps() load() loads()" },
+    { PW_RE, "re", "compile() findall(,) .group() .groups() match(,) search(,) split(,) sub(,,)" },
+    { PW_STATISTICS, "statistics", ".cdf() correlation(,) .inv_cdf() linear_regression(,) mean() median() mode() multimode() NormalDist(,) .pdf() pstdev() pvariance() quantiles() stdev() variance()" },
+    { PW_STRING, "string", "ascii_letters ascii_lowercase ascii_uppercase capwords() digits punctuation" },
+    { PW_STRUCT, "struct", "calcsize() pack(,) unpack(,)" },
+    { PW_SYS, "sys", "exit() maxsize path stdout version" },
+};
+#define OWN_MAX 190
+static int words_n(void);
+static bool rom_word(int i, py_word_t *w);
+static py_word_t *mine;                 /* own[]'s words, on the heap from the first look on */
+static short *place;                    /* the row of both lists as one: Casio's i, or -1 - mine's */
+static int n_mine;
+/* by letter; Casio's word first where they are alike */
+static int order_of(char const *a, char const *b)
+{
+    if(*a == '.') a++;
+    if(*b == '.') b++;
+    for(; ; a++, b++) {
+        int x = tolower((unsigned char)*a), y = tolower((unsigned char)*b);
+        if(x != y || !x) return x - y;
+    }
+}
+static void add_mine(uint32_t mask, char const *all, int n, char const *pre, int np)
+{
+    char *t = n_mine < OWN_MAX ? malloc(n + np + 2) : NULL;
+    if(!t) return;
+    memcpy(t, all, n);
+    t[n] = 0;
+    memcpy(t + n + 1, pre, np);
+    t[n + 1 + np] = 0;
+    py_word_t w = { t + n + 1, np < n ? t + np : t + n, *t == '.' ? t + 1 : t, t, mask };
+    int k = n_mine++;
+    for(; k > 0 && order_of(mine[k - 1].all, t) > 0; k--) mine[k] = mine[k - 1];
+    mine[k] = w;
+}
+static void make_mine(void)
+{
+    int n = words_n(), r = 0, k = 0;
+    mine = malloc(OWN_MAX * sizeof *mine);
+    place = malloc((n + OWN_MAX) * sizeof *place);
+    if(!mine || !place) { free(mine); free(place); mine = NULL; place = NULL; return; }
+    for(unsigned i = 0; i < sizeof own / sizeof *own; i++) {
+        uint32_t m = own[i].mask;
+        char t[40];
+        if(own[i].module) {
+            uint32_t q = m & ~PW_ALL;
+            snprintf(t, sizeof t, "from %s import *", own[i].module);
+            add_mine(q, t, strlen(t), t, strlen(t));
+            snprintf(t, sizeof t, "import %s", own[i].module);
+            add_mine(q, t, strlen(t), t, strlen(t));
+            snprintf(t, sizeof t, "%s.", own[i].module);
+            add_mine(q, t, strlen(t), t, strlen(t));
+            if(m & PW_OS) add_mine(q, "with open:", 10, "with open(", 10);
+        }
+        for(char const *s = own[i].words; *s; s += *s == ' ') {
+            int len = (int)strcspn(s, " "), b = (int)strcspn(s, "( ");
+            bool had = false;
+            py_word_t w;
+            if(m & (PW_MATH | PW_RANDOM)) for(int j = 0; j < n && !had; j++)
+                had = rom_word(j, &w) && w.mask & m & ~PW_ALL && !strncmp(w.pre, s, b < len ? b + 1 : len);
+            if(!had) add_mine(m, s, len, s, b < len ? b + 1 : len);
+            s += len;
+        }
+    }
+    py_word_t w;
+    for(int i = 0; i < n + n_mine; i++) {
+        /* (Casio's letters end with the row before the signs: +) */
+        bool rom = r < n && (k >= n_mine || (rom_word(r, &w) && *w.all && *w.all != '+' && order_of(w.all, mine[k].all) <= 0));
+        place[i] = (short)(rom ? r++ : -1 - k++);
+    }
+}
+void py_words_free(void)
+{
+    while(n_mine) free((char *)mine[--n_mine].all);
+    free(mine);
+    free(place);
+    mine = NULL;
+    place = NULL;
+}
 int py_words(void)
+{
+    int n = words_n();
+    if(n && os_extras && !place) make_mine();
+    return n && os_extras && place ? n + n_mine : n;
+}
+bool py_word(int i, py_word_t *w)
+{
+    int n = py_words();
+    if(i < 0 || i >= n) return false;
+    if(!os_extras || !place) return rom_word(i, w);
+    if(place[i] >= 0) return rom_word(place[i], w);
+    *w = mine[-1 - place[i]];
+    if(!strcmp(w->all, "with open:")) w->post = ") as f:\r";
+    return true;
+}
+
+static int words_n(void)
 {
     static int n = -1;
     if(n < 0) {
@@ -165,9 +284,9 @@ int py_words(void)
     }
     return n;
 }
-bool py_word(int i, py_word_t *w)
+static bool rom_word(int i, py_word_t *w)
 {
-    if(i < 0 || i >= py_words()) return false;
+    if(i < 0 || i >= words_n()) return false;
     uint32_t a = WORDS + 20 * i;
     *w = (py_word_t){ rd_str(rd32(a)), rd_str(rd32(a + 4)), rd_str(rd32(a + 12)), rd_str(rd32(a + 16)), rd32(a + 8) };
     return true;
@@ -175,7 +294,7 @@ bool py_word(int i, py_word_t *w)
 
 char const *py_rom_file(char const *name, int *n)
 {
-    uint32_t a = !strcmp(name, "turtle.py") ? 0x80701d8cu : !strcmp(name, "matplotlib\\pyplot.py") ? 0x807042a3u : 0;
+    uint32_t a = !strcmp(name, "turtle.py") ? 0x80701d8cu : !strcmp(name, "matplotlib\\pyplot.py") || !strcmp(name, "matplotlib/pyplot.py") ? 0x807042a3u : 0;
     if(!a || !py_words() || memcmp(OS_AT(a), "import casioplot", 16)) return NULL;
     *n = (int)strlen((char const *)OS_AT(a));
     return (char const *)OS_AT(a);

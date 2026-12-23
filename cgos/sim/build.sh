@@ -31,12 +31,16 @@ compile build/obj -w -O1 -g -DM2_HOST -DSIM_COST_ON "$@" -I. -I$SRC -include fxp
 rm -rf build/objpy; mkdir -p build/objpy
 for f in ../mpy/port.c ../mpy/mod*.c ../mpy/py/*.c; do echo "$f"; done | xargs -P "$J" -I{} sh -c '
     f=$1; shift; exec "$@" -c "$f" -o "build/objpy/$(basename "$f" .c).o"' sh {} $CC -w -O1 -g -DM2_HOST -DNDEBUG "$@" -I../mpy
-gcc -g "$@" $WRAP -o build/sim build/obj/*.o build/objpy/*.o build/assets.o -lm
+# PY129: ... and the + 's, 1.29 (its folders' names in the objects' names)
+rm -rf build/objpy129; mkdir -p build/objpy129
+(cd ../mpy129; ls *.c py/*.c extmod/*.c shared/*/*.c) | xargs -P "$J" -I{} sh -c '
+    f=$1; shift; exec "$@" -c "../mpy129/$f" -o "build/objpy129/$(echo "$f" | tr / _ | sed "s/c$/o/")"' sh {} $CC -w -O1 -g -DM2_HOST -DNDEBUG "$@" -I../mpy129
+gcc -g "$@" $WRAP -o build/sim build/obj/*.o build/objpy/*.o build/objpy129/*.o build/assets.o -lm
 # GIAC1: with SIM_GIAC=<khicas-cg100's build/<variant>/giaccore> (its giac_cg.h) and the host's giac
 # (libgiac-dev), also build/sim-giac: CG100+ with giac behind its CAS (CG_GIAC), giac being the host's
 # through giac_host.cc. build/sim stays without giac. tests/giac1test.py runs sim-giac.
 if [ -n "$SIM_GIAC" ]; then
     $CXX -O1 -g -c giac_host.cc -I"$SIM_GIAC" -o build/giac_host.o
     compile build/objg -w -O1 -g -DM2_HOST -DSIM_COST_ON -DCG_GIAC=1 "$@" -I. -I$SRC -I"$SIM_GIAC" -include fxprintf.h -DSIM_WRAP_TEXT
-    gcc -g "$@" $WRAP -o build/sim-giac build/objg/*.o build/objpy/*.o build/assets.o build/giac_host.o -lgiac -lgmp -lstdc++ -lm
+    gcc -g "$@" $WRAP -o build/sim-giac build/objg/*.o build/objpy/*.o build/objpy129/*.o build/assets.o build/giac_host.o -lgiac -lgmp -lstdc++ -lm
 fi
