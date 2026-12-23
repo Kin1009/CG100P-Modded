@@ -55,7 +55,7 @@ class Scr:
 LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
 Y = 'ALPHA MINUS '
 def Q(n): return '0 ' + ('DOWN ' * n if n >= 0 else 'UP ' * -n) + 'OK '        # the n-th Question
-FUR = 23         # (V110FMPURE: the Further types, after all of these)
+FUR = 47         # (V110FMPURE, V110FMMECH: the Further types, after all of these)
 CIRCLE = 'SQRT DOWN DOWN DOWN OK DOWN DOWN DOWN OK '
 MAT = '1 NEXTTAB NEXTTAB OK OK '
 

@@ -219,3 +219,11 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
 - A case with a 'pre' part runs Statistics first in the same SIM_STORE folder, then `IDLE` (the pause that saves), so
   Distribution's Conditions sees Statistics' last data (fn_stat.c's variables).
 - RanInt# in the simulator starts from the same seed every run, so the random lists are repeatable.
+
+## Further mechanics: Solve a Question's "Further: ..." mechanics types
+
+    python3 cgos/tests/v110fmmechtest.py [word]    the keys of parts of real MEI mechanics papers (Y421, Y431), typed from
+                                             HOME, against the mark scheme's answers and lines; the search words that find
+                                             each type; A-level first where both match; messages for values that can't be;
+                                             nothing of it with SIM_VANILLA=1
+    <venv with sympy>/python cgos/tests/v110fmmech_check.py   the same answers worked out again with SymPy

@@ -819,7 +819,7 @@ static form_t const sforms[XS_N] = {
         { "Area:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Angular speed:", F_EXPR, D_NONE, 1, "Angular speed or frequency", FNONE },
         { "Stiffness:", F_EXPR, D_NONE, 1, "Of a spring: force for each metre", FNONE },
-        { "Mass per length:", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Mass\xb9" "length:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "No dimensions:", F_EXPR, D_NONE, 1, "No dimensions: letters that are\nnumbers (one left out is found)", FNONE } } },
     [XS_MCOL] = { "Further: Collision in a Line", "Collision in a Line", 10, (field_t const[]){
         { "Mass of A=", F_EXPR, D_NONE, 1, "Letters too: M, 2M. Not given:\nleave both empty", FIND },
@@ -835,21 +835,21 @@ static form_t const sforms[XS_N] = {
     [XS_MOBL] = { "Further: Oblique Collision", "Oblique Collision", 12, (field_t const[]){
         { "Mass of A=", F_EXPR, D_NONE, 0, "Two spheres. Line of centres:\nalong \x7f\x50, or choose along j", NULL },
         { "Mass of B=", F_EXPR, D_NONE, 0, NULL, NULL },
-        { "Velocities:", F_CHOICE, D_NONE, 0, "Velocities: how the question\ngives them", "(\x7f\x50 part, j part)|(speed, angle to the line)|(\x7f\x50 part, j part), line along j" },
+        { "Given as:", F_CHOICE, D_NONE, 0, "Velocities: how the question\ngives them", "(\x7f\x50, j)|(speed, angle)|(\x7f\x50, j), line along j" },
         { "A before:", F_EXPR, D_NONE, 1, "(3,-2) or 3\x7f\x50-2J; or\n(speed, angle to line of centres)", FIND },
         { "B before:", F_EXPR, D_NONE, 1, "At rest: 0", FIND },
         { "A after:", F_EXPR, D_NONE, 1, NULL, FIND },
         { "B after:", F_EXPR, D_NONE, 1, NULL, FIND },
         { "e=", F_EXPR, D_NONE, 1, "e: coefficient of restitution", FIND },
         { "Energy lost=", F_EXPR, D_NONE, 1, NULL, FNONE },
-        { "A's angle after=", F_EXPR, D_NONE, 1, "To the line of centres", FNONE },
-        { "B's angle after=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "A's angle=", F_EXPR, D_NONE, 1, "After, to the line of centres", FNONE },
+        { "B's angle=", F_EXPR, D_NONE, 1, NULL, FNONE },
         ACCROW } },
     [XS_MWALL] = { "Further: Bounce, Wall or Floor", "Bounce", 14, (field_t const[]){
         { "Surface:", F_CHOICE, D_NONE, 0, "Which way the wall or floor\nlies", "Along \x7f\x50 (a floor)|Along j (a wall)" },
-        { "Velocity before:", F_EXPR, D_NONE, 1, "A speed, or 3\x7f\x50-4J or (3,-4)", FIND },
-        { "Angle to surface=", F_EXPR, D_NONE, 1, "With a speed: the angle between\nits path and the surface", "(empty: at 90" DEG ")" },
-        { "Velocity after:", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Before: u=", F_EXPR, D_NONE, 1, "A speed, or 3\x7f\x50-4J or (3,-4)", FIND },
+        { "Angle, surface=", F_EXPR, D_NONE, 1, "With a speed: the angle between\nits path and the surface", "(empty: at 90" DEG ")" },
+        { "After: v=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "e=", F_EXPR, D_NONE, 1, "e: coefficient of restitution", FIND },
         { "Mass=", F_EXPR, D_NONE, 1, "For the impulse and the energy", FNONE },
         { "Impulse=", F_EXPR, D_NONE, 1, NULL, FNONE },
@@ -858,12 +858,12 @@ static form_t const sforms[XS_N] = {
         { "Falls from h=", F_EXPR, D_NONE, 1, "Dropped from this height", FNONE },
         { "Rises to h=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Energy kept, %=", F_EXPR, D_NONE, 1, "Its kinetic energy after, as a %\nof before", FNONE },
-        { "Stops after (s)=", F_EXPR, D_NONE, 1, "Dropped, bouncing until it\nstops: the whole time", FNONE },
+        { "Stops after=", F_EXPR, D_NONE, 1, "Dropped, bouncing until it\nstops: the whole time", FNONE },
         ACCROW } },
     [XS_MIMP] = { "Further: Impulse and Momentum", "Impulse", 7, (field_t const[]){
         { "Mass=", F_EXPR, D_NONE, 1, "One particle: impulse =\nchange in momentum", FIND },
-        { "Velocity before:", F_EXPR, D_NONE, 1, "A number (one way +, the other\n-) or 3\x7f\x50-2J", FIND },
-        { "Velocity after:", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Before: u=", F_EXPR, D_NONE, 1, "A number (one way +, the other\n-) or 3\x7f\x50-2J", FIND },
+        { "After: v=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "Impulse=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "Force=", F_EXPR, D_NONE, 1, "Force: constant, or in T\n(ALPHA" " + key), e.g. 3T^2", FIND },
         { "Time=", F_EXPR, D_NONE, 1, NULL, FNONE },
@@ -880,7 +880,7 @@ static form_t const sforms[XS_N] = {
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
         { "Distance=", F_EXPR, D_NONE, 1, "For the work done over a time:\nenergy to the end speed", FNONE },
         { "Time=", F_EXPR, D_NONE, 1, NULL, FNONE },
-        { "Speed at the end=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "End speed=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Work against R=", F_EXPR, D_NONE, 1, "Work done against the resistance\n(when it is not constant), in J", FNONE },
         { "Force's angle=", F_EXPR, D_NONE, 1, "The driving force or pull, to the\nway it moves", "(empty: 0)" },
         ACCROW } },
@@ -895,7 +895,7 @@ static form_t const sforms[XS_N] = {
         { "Resistance=", F_EXPR, D_NONE, 1, "Resistance: a constant force, N", FNONE },
         { "Pull=", F_EXPR, D_NONE, 1, "Pull: a force in the direction\nit moves, or at an angle to it", FNONE },
         { "Pull's angle=", F_EXPR, D_NONE, 1, "Pull's angle: to the way it moves\n(to find it: " THETA ")", "(empty: 0)" },
-        { "Other work done=", F_EXPR, D_NONE, 1, "Work done on it (against it: -)", FNONE },
+        { "Other work=", F_EXPR, D_NONE, 1, "Work done on it (against it: -)", FNONE },
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
         ACCROW } },
     [XS_MBLK] = { "Further: Blocks, String and Pulley", "Blocks and Pulley", 10, (field_t const[]){
@@ -906,40 +906,40 @@ static form_t const sforms[XS_N] = {
         { "Start speed=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
         { "End speed=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "Distance=", F_EXPR, D_NONE, 1, "How far each one moves", FIND },
-        { "A moves:", F_CHOICE, D_NONE, 0, NULL, "Up the ramp, towards the pulley|Down the ramp" },
+        { "A moves:", F_CHOICE, D_NONE, 0, NULL, "Up the ramp|Down the ramp" },
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
         ACCROW } },
     [XS_MHC] = { "Further: Horizontal Circle", "Horizontal Circle", 14, (field_t const[]){
-        { "Held by:", F_CHOICE, D_NONE, 0, "What keeps it in the circle", "String or strings|Inside a smooth bowl, cone|Banked track or road|Outside a cone, string from its top|On a smooth table|Ring, threaded on a string" },
+        { "Held by:", F_CHOICE, D_NONE, 0, "Outside a cone: a string from its\ntop. Ring: threaded on a string", "String or strings|Inside a bowl or cone|Banked track or road|Outside a cone|On a smooth table|Ring on a string" },
         { "Mass=", F_EXPR, D_NONE, 1, NULL, "(empty: m)" },
         { "String length=", F_EXPR, D_NONE, 1, "String: from the fixed point.\nBowl: its radius", FIND },
-        { "Angle, vertical=", F_EXPR, D_NONE, 1, "The angle with the vertical:\n30, " THETA " or tan(" THETA ")=3/4", FIND },
+        { "Angle " THETA "=", F_EXPR, D_NONE, 1, "The angle with the vertical:\n30, " THETA " or tan(" THETA ")=3/4", FIND },
         { "Angular speed=", F_EXPR, D_NONE, 1, "In rad/s (turns a second \xa9 2\xe6\x4f)", FIND },
         { "Speed=", F_EXPR, D_NONE, 1, NULL, FIND },
-        { "Circle's radius=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Radius=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "Tension=", F_EXPR, D_NONE, 1, "Tension, or the bowl's or\ntrack's force", FIND },
-        { "2nd string angle=", F_EXPR, D_NONE, 1, "A second string: its angle with\nthe vertical (level: 90)", FNONE },
+        { "2nd angle=", F_EXPR, D_NONE, 1, "A second string: its angle with\nthe vertical (level: 90)", FNONE },
         { "Its tension=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
         { "Depth below top=", F_EXPR, D_NONE, 1, "How far the circle is below a\ncone's top (a ring: below A)", FNONE },
         { "Hanging mass=", F_EXPR, D_NONE, 1, "The string goes through a hole\nto this mass, hanging at rest", FNONE },
         ACCROW } },
     [XS_MVC] = { "Further: Vertical Circle", "Vertical Circle", 14, (field_t const[]){
-        { "It moves:", F_CHOICE, D_NONE, 0, NULL, "On a string, or inside a surface|On a rod or a wire|Outside a smooth surface" },
+        { "It moves:", F_CHOICE, D_NONE, 0, "Inside: a bowl or track. Outside:\non top of a sphere", "String, or inside|On a rod or a wire|Outside, on top" },
         { "Mass=", F_EXPR, D_NONE, 1, NULL, "(empty: m)" },
         { "Radius=", F_EXPR, D_NONE, 1, "Radius: or the string's length", "(empty: r)" },
-        { "It starts:", F_CHOICE, D_NONE, 0, NULL, "At the lowest point|At this angle from the lowest|This angle below the centre|This angle above the centre|At the highest point|At this height above the lowest|Level with the centre" },
-        { "Its value=", F_EXPR, D_NONE, 1, ANGH, "(empty: not needed)" },
+        { "Starts:", F_CHOICE, D_NONE, 0, NULL, "At the lowest point|Angle from the lowest|Angle below the centre|Angle above the centre|At the highest point|Height above the lowest|Level with the centre" },
+        { "Value=", F_EXPR, D_NONE, 1, ANGH, "(empty: not needed)" },
         { "Start speed=", F_EXPR, D_NONE, 1, "From rest: 0", "(empty: u)" },
         { "At angle=", F_EXPR, D_NONE, 1, "At angle: from the downward\nvertical, where it is asked", "(empty: " THETA ")" },
         { "Force there=", F_EXPR, D_NONE, 1, "Tension or contact force there,\nto find u (leaves it: 0)", FNONE },
         { "Difference=", F_EXPR, D_NONE, 1, "How much more the force at P is\nthan the force where it starts", FNONE },
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
-        { "Angle is from:", F_CHOICE, D_NONE, 0, "Which line At angle= is\nmeasured from", "The downward vertical|The horizontal, below the centre|The horizontal, above the centre|The upward vertical" },
+        { "From the:", F_CHOICE, D_NONE, 0, "Which line At angle= is\nmeasured from", "Downward vertical|Horizontal, below|Horizontal, above|Upward vertical" },
         { "O above floor=", F_EXPR, D_NONE, 1, "The string breaks (at that force\nor angle): the centre's height", FNONE },
-        { "Also find:", F_CHOICE, D_NONE, 0, NULL, "Nothing more|Vertical part of its acceleration" },
+        { "Also find:", F_CHOICE, D_NONE, 0, NULL, "Nothing more|Vertical accel." },
         ACCROW } },
-#define COMSH "Mass|Polygon, by corners|Rod, by its ends|Semicircle, curved side up|Semicircle, curved side down|Semicircle, curved side right|Semicircle, curved side left|Circle|Cylinder|Cone|Hemisphere, solid|Hemisphere, hollow|Hollow cylinder, open|Sphere"
+#define COMSH "Mass|Polygon, by corners|Rod, by its ends|Semicircle, curve up|Semicircle, curve down|Semicircle, curve right|Semicircle, curve left|Circle|Cylinder|Cone|Hemisphere, solid|Hemisphere, hollow|Hollow cylinder, open|Sphere"
     [XS_MCOMP] = { "Further: Centre of Mass, Parts", "Centre of Mass", 16, (field_t const[]){
         { "Part 1:", F_CHOICE, D_NONE, 0, "Sit solids along the x-axis,\nflat end at Position", COMSH },
         { "Size=", F_EXPR, D_NONE, 0, "A mass; a radius; radius,height;\nor corners (0,0),(4,0),(4,3)", NULL },
@@ -958,7 +958,7 @@ static form_t const sforms[XS_N] = {
         { "G is at:", F_EXPR, D_NONE, 1, "Where the question says the\ncentre of mass is: finds a letter", FNONE },
         ACCROW } },
     [XS_MCOMC] = { "Further: Centre of Mass, Curve", "Centre of Mass", 11, (field_t const[]){
-        { "Shape:", F_CHOICE, D_NONE, 0, "A flat region (lamina), or a\nsolid of revolution", "Lamina, under a curve|Solid, turned about x-axis|Solid, turned about y-axis" },
+        { "Shape:", F_CHOICE, D_NONE, 0, "A flat region (lamina), or a\nsolid of revolution", "Lamina, under a curve|Solid about the x-axis|Solid about the y-axis" },
         { "Curve y=", F_EXPR, D_NONE, 0, "In x, e.g. 4-x" SQ ". About the\ny-axis: x= in Y", NULL },
         { "From=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
         { "To=", F_EXPR, D_NONE, 1, "Letters too: K", "(empty: meets the axis)" },
@@ -974,7 +974,7 @@ static form_t const sforms[XS_N] = {
         { "Height=", F_EXPR, D_NONE, 1, NULL, "(empty: G is given)" },
         { MU "=", F_EXPR, D_NONE, 1, MU ": coefficient of friction", FNONE },
         { "G above base=", F_EXPR, D_NONE, 1, "G: the centre of mass", "(empty: half-way)" },
-        { "G to lower edge=", F_EXPR, D_NONE, 1, "Along the base", "(empty: half-way)" },
+        { "G to edge=", F_EXPR, D_NONE, 1, "Along the base", "(empty: half-way)" },
         { "Slope's angle=", F_EXPR, D_NONE, 1, ANGH, FNONE },
         ACCROW } },
     [XS_MPT] = { "Further: Forces at a Point", "Forces at a Point", 9, (field_t const[]){
@@ -1002,11 +1002,11 @@ static form_t const sforms[XS_N] = {
         { "Force at D:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Extra force F:", F_CHOICE, D_NONE, 0, "Another force, that keeps it in\nequilibrium: where it acts", "None|At A|At B|At C|At D" },
         ACCROW } },
-#define ROAT "At the prism's 3rd corner|At the top|Where the load is"
+#define ROAT "At the 3rd corner|At the top|Where the load is"
     [XS_MROD] = { "Further: Rod or Prism, Rough Wall", "Rod or Prism", 14, (field_t const[]){
-        { "Angle with floor=", F_EXPR, D_NONE, 1, THETA ", 30 or tan(" THETA ")=3/4: the\nside from the floor to the wall", "(empty: to find)" },
+        { "Floor angle=", F_EXPR, D_NONE, 1, THETA ", 30 or tan(" THETA ")=3/4: the\nside from the floor to the wall", "(empty: to find)" },
         { "Floor to wall=", F_EXPR, D_NONE, 0, "Its length from A on the floor to\nwhere it touches the wall", NULL },
-        { "Prism: 2nd side=", F_EXPR, D_NONE, 1, "A triangle, right angle on the\nfloor: its other side there", "(empty: a rod)" },
+        { "2nd side=", F_EXPR, D_NONE, 1, "A triangle, right angle on the\nfloor: its other side there", "(empty: a rod)" },
         { "Weight=", F_EXPR, D_NONE, 1, NULL, "(empty: W)" },
         { "G from A=", F_EXPR, D_NONE, 1, "Not uniform: where its centre\nof mass is", "(empty: uniform)" },
         { MU " at the floor=", F_EXPR, D_NONE, 1, NULL, FIND },
@@ -1015,13 +1015,13 @@ static form_t const sforms[XS_N] = {
         { "Load from A=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Push or pull=", F_EXPR, D_NONE, 1, "Another force: P to find it", FNONE },
         { "Push acts:", F_CHOICE, D_NONE, 0, NULL, ROAT },
-        { "Push is:", F_CHOICE, D_NONE, 0, NULL, "Across, to the wall|Across, away from the wall|Up|Down|At right angles to it" },
+        { "Push is:", F_CHOICE, D_NONE, 0, NULL, "Towards the wall|Away from the wall|Up|Down|At right angles to it" },
         { "About to:", F_CHOICE, D_NONE, 0, "Which way it would move next", "Slip down|Move up the wall" },
         ACCROW } },
     [XS_MIPL] = { "Further: Projectile on a Slope", "Projectile, Slope", 8, (field_t const[]){
         { "Speed U=", F_EXPR, D_NONE, 1, "Letters too: U", "(empty: U)" },
         { "Angle=", F_EXPR, D_NONE, 1, ANGH, FIND },
-        { "Angle is from:", F_CHOICE, D_NONE, 0, NULL, "The slope|The horizontal" },
+        { "From the:", F_CHOICE, D_NONE, 0, NULL, "Slope|Horizontal" },
         { "Slope's angle=", F_EXPR, D_NONE, 1, "Slope's angle: 20, " AL " or\ntan(" AL ")=5/12", FIND },
         { "Projected:", F_CHOICE, D_NONE, 0, NULL, "Up the slope|Down the slope" },
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
@@ -1034,7 +1034,7 @@ static form_t const sforms[XS_N] = {
         { "Extension=", F_EXPR, D_NONE, 1, "Extension: length minus natural\nlength", FIND },
         { "Tension=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "Elastic energy=", F_EXPR, D_NONE, 1, NULL, FIND },
-        { "Then:", F_CHOICE, D_NONE, 0, "What happens to the mass", "It stays at rest|Set moving from rest position|Its top end is moved|Dropped or thrown from the top end" },
+        { "Then:", F_CHOICE, D_NONE, 0, "What happens to the mass", "It stays at rest|Set moving from rest|Its top end is moved|Dropped from the top" },
         { "Start speed=", F_EXPR, D_NONE, 1, "Downwards, at the start", FNONE },
         { "Resistance \xb9 v=", F_EXPR, D_NONE, 1, "Resistance 3v: 3", FNONE },
         { "Top's accel.=", F_EXPR, D_NONE, 1, "Top end moved: its acceleration\nupwards, in T, e.g. KT", FNONE },
@@ -1050,7 +1050,7 @@ static form_t const sforms[XS_N] = {
         { "x=", F_EXPR, D_NONE, 1, "x: distance from the centre,\nv: speed there", FIND },
         { "v=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "Greatest speed=", F_EXPR, D_NONE, 1, NULL, FIND },
-        { "Greatest accel.=", F_EXPR, D_NONE, 1, NULL, FIND },
+        { "Greatest a=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "Starts from:", F_CHOICE, D_NONE, 0, "Where it is when t=0", "The centre|One end" },
         { "At t=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Mass on it=", F_EXPR, D_NONE, 1, "A platform moving up and down:\nthe mass of the box on it", FNONE },
@@ -1067,7 +1067,7 @@ static form_t const sforms[XS_N] = {
         { "When speed=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "When size of a=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Start is at t=", F_EXPR, D_NONE, 1, "When it has the start velocity\nand position", "(empty: 0)" },
-        { "At right angle to", F_EXPR, D_NONE, 1, "When it moves at right angles\nto this: \x7f\x50+J or (1,1)", FNONE },
+        { "At 90" DEG " to:", F_EXPR, D_NONE, 1, "When it moves at right angles\nto this: \x7f\x50+J or (1,1)", FNONE },
         { "k part=", F_TEXPR, D_NONE, 1, "In 3D: vectors are (3,-2,1)", FNONE },
         ACCROW } },
     [XS_MVF] = { "Further: Variable Force", "Variable Force", 12, (field_t const[]){
@@ -1084,16 +1084,16 @@ static form_t const sforms[XS_N] = {
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
         ACCROW } },
     [XS_MPEG] = { "Further: Rod, Peg or Hinge", "Rod, Peg or Hinge", 13, (field_t const[]){
-        { "End A is on:", F_CHOICE, D_NONE, 0, "What the rod's lower or fixed\nend is on", "Rough ground|A smooth hinge" },
-        { "Angle, level=", F_EXPR, D_NONE, 1, "The rod's angle with the\nhorizontal: 25 or tan(" THETA ")=3/4", NULL },
-        { "Rod's length=", F_EXPR, D_NONE, 1, NULL, NULL },
+        { "End A on:", F_CHOICE, D_NONE, 0, "What the rod's lower or fixed\nend is on", "Rough ground|A smooth hinge" },
+        { "Angle, level=", F_EXPR, D_NONE, 0, "The rod's angle with the\nhorizontal: 25 or tan(" THETA ")=3/4", NULL },
+        { "Rod's length=", F_EXPR, D_NONE, 1, "Not given: fill in G and where\nthe peg is", "(none)" },
         { "Weight=", F_EXPR, D_NONE, 1, "In N; a mass of 3 kg: 3G", "(empty: W)" },
         { "G from A=", F_EXPR, D_NONE, 1, NULL, "(empty: uniform)" },
         { "Load=", F_EXPR, D_NONE, 1, "A weight hung on it, in N or 2G", FNONE },
         { "Load from A=", F_EXPR, D_NONE, 1, NULL, "(empty: at B)" },
-        { "Held up by:", F_CHOICE, D_NONE, 0, NULL, "A smooth peg|A string at an angle to it|A level string|A vertical string" },
+        { "Held up by:", F_CHOICE, D_NONE, 0, NULL, "A smooth peg|Angled string|Level string|Vertical string" },
         { "String to rod=", F_EXPR, D_NONE, 1, "The angle between the string\nand the rod", "(empty: 90" DEG ")" },
-        { "Held at, from A=", F_EXPR, D_NONE, 1, "How far along the rod the peg\nor string is", "(empty: at B)" },
+        { "Held, from A=", F_EXPR, D_NONE, 1, "How far along the rod the peg\nor string is", "(empty: at B)" },
         { "Peg above A=", F_EXPR, D_NONE, 1, "Or how high the peg is", FNONE },
         { MU "=", F_EXPR, D_NONE, 1, MU ": to check that it is enough", FIND },
         ACCROW } },
@@ -1220,6 +1220,17 @@ static bool calcx(void) { return which >= X_ISUB && which <= X_CISBIN; }
 static expr_t *paste_x, *paste_d;       /* what OK puts in the Calculate line (NULL: the first row) */
 static expr_t *pasted;                  /* set by OK: for xq_calc's caller */
 static bool show_asc;                   /* a series: rising powers, 1+3x+3x² (as Calculate) */
+
+/* V110FMMECH: after a long label "(empty: to find)" would run under the pencil: "(to find)" there */
+static char const *solve_tag(field_t const *f, int x)
+{
+    static char const *const s[][2] = { { "(empty: to find)", "(to find)" }, { "(empty: none)", "(none)" }, { "(empty: 0)", "(0)" }, { "(empty: uniform)", "(uniform)" }, { "(empty: smooth)", "(smooth)" },
+        { "(empty: a rod)", "(a rod)" }, { "(empty: half-way)", "(half-way)" }, { "(empty: at 90" DEG ")", "(90" DEG ")" }, { "(empty: the x-axis)", "(x-axis)" }, { "(empty: at B)", "(at B)" }, { "(empty: not needed)", "(not needed)" },
+        { "(empty: all the same)", "(the same)" }, { "(empty: a table)", "(a table)" }, { "(empty: " THETA ")", "(" THETA ")" }, { "(empty: 90" DEG ")", "(90" DEG ")" } };
+    if(solve_t < XS_MDIM || solve_t > XS_MSAY || x + os_text_width(OSF_MENU, f->tag) <= 354) return f->tag;
+    for(int i = 0; i < (int)(sizeof s / sizeof *s); i++) if(!strcmp(f->tag, s[i][0])) return s[i][1];
+    return f->tag;
+}
 
 /* F_CHOICE: option k of tag */
 static void choice_text(field_t const *f, int k, char *out, int size)
@@ -1507,7 +1518,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
             m2_clip_x(-1000, 1000);
         }
         else if(default_shown(f)) eq_put(x, y, OSF_MATH, fg, default_shown(f));
-        else if(solve_ph(f)) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, f->tag);      /* V1SOLVE */
+        else if(solve_ph(f)) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, solve_tag(f, x));      /* V1SOLVE */
         else if(f->def == D_ALLX) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, "(empty: all real x)");      /* PFIX2 */
         else if(which == X_AREA && ch[X_AREA][3] == 1 && (i == 1 || i == 2)) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, "(empty: where they meet)");     /* NOV4FIX1 */
         else if(!f->optional) eq_put(x, y, OSF_MATH, fg, "?");
