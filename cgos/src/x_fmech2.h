@@ -210,7 +210,7 @@ static bool t_mcomp(A, uint8_t const *ch)
             if(d <= 1e-9 || mv <= 1e-9) { fw(R0 " = " R1 ": not possible", c_sym(s), dn(z)); continue; }
             fw(R0 " = " R1, c_sym(s), dn(z));
             char nm[8], l[12];
-            sym_name(s, nm);
+            fm_sym_name(s, nm);
             snprintf(l, sizeof l, "%s=", nm);
             av(l, z, ""); k++;
             if(!twod) continue;
@@ -220,7 +220,7 @@ static bool t_mcomp(A, uint8_t const *ch)
             cx y = root1(cas_top(o_), s1);
             if(!y || cas_error) { cas_error = 0; continue; }
             fw(R0 " = " R1 ": " R2 " = " R3, at_[1 - j], sm(cas_subst(G[1 - j], s, z)), c_sym(s1), dn(y));
-            sym_name(s1, nm);
+            fm_sym_name(s1, nm);
             snprintf(l, sizeof l, "%s=", nm);
             av(l, y, "");
         }
@@ -485,7 +485,7 @@ static bool t_mpt(A)
         if(wm == is[0]) {
             m_g = c_rat(49, 5);
             char nm[8];
-            sym_name(wl_, nm);
+            fm_sym_name(wl_, nm);
             fw(R0 "g = " R1 ", so " R0 " = " R1 "\xb9" R2 " = " R3, c_sym(wl_), dn(c_flt(-al)), dn(m_g), dn(c_flt(-al / 9.8)));
             snprintf(t, sizeof t, "%s=", nm);
             ans_num(t, -al / 9.8, "kg");
@@ -495,7 +495,7 @@ static bool t_mpt(A)
     if(tot && tot != 2) return fail("Missing Value", "Leave two empty: the sizes or\ndirections to find", 0);
     double k = M_PI / 180;
     char wl[12] = "", un[14] = " N";
-    if(W >= 0) { sym_name(W, wl); snprintf(un, sizeof un, "%s", wl); }
+    if(W >= 0) { fm_sym_name(W, wl); snprintf(un, sizeof un, "%s", wl); }
     for(int i = 0; i < 4; i++) if(!isnan(F[i]) && !isnan(D[i])) { sx += F[i] * cos(D[i] * k); sy += F[i] * sin(D[i] * k); }
     head(tot ? "In equilibrium: resolve both ways" : "Resultant: resolve both ways");
     char t[200], b1[40], b2[24];
@@ -640,7 +640,7 @@ static bool t_mcpl(A, uint8_t const *ch)
             if(!r) return fail("Math ERROR", "They can't be a couple", 8);
             fw("A couple: the total force is 0, so " R0 " = " R1, c_sym(l), r);
             char nm[8], b[16];
-            sym_name(l, nm);
+            fm_sym_name(l, nm);
             snprintf(b, sizeof b, "%s=", nm);
             sv(plab(b), r);
             sx = sm(cas_subst(sx, l, r)); sy = sm(cas_subst(sy, l, r)); mo = cas_subst(mo, l, r);
@@ -844,7 +844,7 @@ static bool t_mrod(A, uint8_t const *ch)
     cx r = root1(q, l);
     if(!r) return fail("Math ERROR", "It can't be in equilibrium", 0);
     char nm1[8], b[16];
-    sym_name(l, nm1);
+    fm_sym_name(l, nm1);
     snprintf(b, sizeof b, "%s=", nm1);
     fw(R0 " = " R1, c_sym(l), dn(r));
     av(b, r, "");

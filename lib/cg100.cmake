@@ -50,7 +50,7 @@ cg_font(font_l    25x23 23)
 cg_font(font_mono 13x14 14)
 
 function(cg100_addin)
-  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE;ROM" "SOURCES;ASSETS;COLD" ${ARGN})
+  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE;ROM;ROM_K" "SOURCES;ASSETS;COLD;LATE" ${ARGN})
   # V101TLB: lib/tlb (CGDoom's, GPL-2.0 only) is gone; lib/codemap.c and codemap.S do its job
   file(GLOB CG_LIB_SOURCES CONFIGURE_DEPENDS "${CG_LIB_DIR}/*.c" "${CG_LIB_DIR}/*.S")
   if(A_ASSETS)
@@ -69,8 +69,9 @@ function(cg100_addin)
   # Such a build is GPL-3.0-or-later as a whole, since giac is (REPORT-khicas1.md 1.1); without
   # CG_GIAC nothing changes (CG_GIAC is 0, giac_cg_*() are not called). giac makes the image larger
   # than the loader's RAM limit: CG_ROM_MIB defaults to 8 then, and the add-in runs from flash.
-  # ROM n: the add-in may be n MiB (CG100+: 3, 22 Dec). The Casio Unlocked loader copies up to 0x370000 bytes
-  # (3.4 MiB) to RAM; keep under 3 so there is room to spare. What the image takes, the heap loses.
+  # ROM n: the add-in may be n MiB. ROM_K k: k KiB instead, when n MiB is too little and n + 1 too much (CG100+: 3472,
+  # 23 Dec: with the file's 28 KiB header 3500 KiB). The Casio Unlocked loader copies up to 0x370000 bytes (3520 KiB)
+  # to RAM: stay under that. What the image takes, the heap loses.
   set(giac "$ENV{CG_GIAC}")
   set(rom "$ENV{CG_ROM_MIB}")
   if(A_GIAC AND giac)
@@ -105,7 +106,11 @@ function(cg100_addin)
   if(rom AND rom GREATER 2)
     execute_process(COMMAND fxsdk path sysroot OUTPUT_VARIABLE sysroot OUTPUT_STRIP_TRAILING_WHITESPACE)
     file(READ "${sysroot}/sh3eb-elf/lib/fxcg50.ld" ld)
-    string(REPLACE "o = 0x00300000, l = 2M" "o = 0x00300000, l = ${rom}M" ld3 "${ld}")
+    set(rom_l "${rom}M")
+    if(A_ROM_K AND "${rom}" STREQUAL "${A_ROM}")
+      set(rom_l "${A_ROM_K}K")
+    endif()
+    string(REPLACE "o = 0x00300000, l = 2M" "o = 0x00300000, l = ${rom_l}" ld3 "${ld}")
     if(ld3 STREQUAL ld)
       message(FATAL_ERROR "ROM: fxcg50.ld has changed")
     endif()
@@ -128,9 +133,33 @@ function(cg100_addin)
     # V110G3D: and of every file that is link-time optimised (their literals come out of GCC's own units, so the listed
     # files may be too; the add-in unpacks before anything of theirs runs)
     string(APPEND cold "\t\t*.ltrans.o(.rodata.str1.4 .rodata.*.str1.4)\n")
+    # LATE name=pattern[,pattern] ...: all the constants (tables and text) of the object files that match are packed on their own and
+    # unpacked by the add-in when it first needs them (LATE(name), cgos/src/coldstr.h). Those files must not be
+    # link-time optimised (their constants would come out of GCC's units) and take -fno-merge-constants (ld would move
+    # their text to the first file that has the same)
+    set(late_names "")
+    foreach(l ${A_LATE})
+      string(REGEX MATCH "^([a-z]+)=(.+)$" ok "${l}")
+      if(NOT ok)
+        message(FATAL_ERROR "LATE: name=pattern, not ${l}")
+      endif()
+      set(n "${CMAKE_MATCH_1}")
+      string(REPLACE "," ";" files "${CMAKE_MATCH_2}")
+      string(APPEND cold "\t\t. = ALIGN(16);\n\t\t_late_${n}_ram = . ;\n")
+      foreach(p ${files})
+        string(APPEND cold "\t\t*/${A_TARGET}.dir/${p}(.rodata .rodata.*)\n")
+      endforeach()
+      string(APPEND cold "\t\t_late_${n}_end = . ;\n")
+    endforeach()
     # (first, so that .rodata's own pattern does not take them; ". > ram" puts .bss after it)
     string(REPLACE "\t.rodata : SUBALIGN(4) {" "\t.gint_bss ORIGIN(ram) : ALIGN(16) {\n\t\t_cold_ram = . ;\n${cold}\t\t. = ALIGN(16);\n\t} > ram :NONE\n\n\t.rodata : SUBALIGN(4) {" ld2 "${ld}")
     string(REPLACE "\t. = ORIGIN(ram);\n" "" ld2 "${ld2}")
+    # (the packed bytes last: how long they are moves nothing that the packed tables point to)
+    string(REPLACE "\t\t*(.rodata .rodata.*)\n" "\t\t*(EXCLUDE_FILE(*cold_z.o) .rodata EXCLUDE_FILE(*cold_z.o) .rodata.*)\n\t\t*cold_z.o(.rodata.cold_z)\n" ld3 "${ld2}")
+    if(ld3 STREQUAL ld2)
+      message(FATAL_ERROR "COLD: fxcg50.ld has changed")
+    endif()
+    set(ld2 "${ld3}")
     if(ld2 STREQUAL ld)
       message(FATAL_ERROR "COLD: fxcg50.ld has changed")
     endif()

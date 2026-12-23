@@ -10,6 +10,7 @@
    around it; labels, sketches and pointers go there too. G-Solve, Zoom and
    the View Window still work on the window alone. */
 #include "gt.h"
+#include "letters.h"
 #include "theme.h"
 
 
@@ -2995,7 +2996,8 @@ static bool ask_number(char const *label, double *v, int first, void (*under)(vo
         if(m2_empty(e)) { first = -1; continue; }       /* V110AUDITGRAPH (measured): EXE on nothing does nothing */
         char ascii[128];
         m2_to_ascii(e, ascii, sizeof ascii);
-        char const *no = !ev_value(ascii, v) ? ev_message(ev_value_err) : inside && (*v < gt_xmin || *v > gt_xmax) ? "Out of Domain" : NULL;
+        int lt = lt_ask ? lt_value(ascii, v) : ev_value(ascii, v) ? LT_OK : LT_BAD;     /* (an extra's: letters.h) */
+        char const *no = lt == LT_LETTER ? LT_WHY : lt != LT_OK ? ev_message(ev_value_err) : inside && (*v < gt_xmin || *v > gt_xmax) ? "Out of Domain" : NULL;
         if(!no) break;
         popup_message(no, NULL, under);
         first = -2;                         /* (measured) back to what was typed, the cursor before it */

@@ -5,10 +5,13 @@
    Solver's engine (xf_solve_sym, its taught lines), the statistics are distmath's and the binomial
    test's. A part that can't be done stops the solution with the tool's own reason: a wrong answer is
    worse than none. */
-#include "x_solve.h"
+#include "x_solve_in.h"
+#include "x_alg.h"
 #include "x_formula.h"
+#include "coldstr.h"
 #include "board.h"
 #include "eval.h"
+#include "letters.h"
 #include "distmath.h"
 #include "binomtest.h"
 
@@ -33,20 +36,13 @@
 #define S1 "\xe5\xd1"
 #define S2 "\xe5\xd2"
 
-static xs_sink_t const *S;
+xs_sink_t const *S;
 static char const *e_title, *e_why;
 static int e_field;
-static char part;
+char part;
 /* V1SOLVE2 (below) */
 static void pfrac_identity(char const *given, cx ans);
-static void fmt_acc(double v, char *out, int size);
-static void acc_line(char const *name, double v, char const *unit);
-static void ans_num(char const *name, double v, char const *unit);
-static void carry(char const *key, cx v);
-static void carry_num(char const *key, double v);
-static bool np_used;
 static void sq_txt(double v, char *out, int size);
-static void next_part(void);
 
 /* what cas_solve gave: how many answers, and the i-th without its "x=" */
 static __attribute__((noinline)) int n_roots(cx r) { return c_type(r) == C_LIST ? c_n(r) : 1; }
@@ -55,7 +51,7 @@ static __attribute__((noinline)) cx root_at(cx r, int i)
     if(c_type(r) == C_LIST) r = c_arg(r, i);
     return c_type(r) == C_REL ? c_arg(r, 1) : r;
 }
-static bool fail(char const *title, char const *why, int field)
+bool fail(char const *title, char const *why, int field)
 {
     e_title = title;
     e_why = why;
@@ -65,7 +61,7 @@ static bool fail(char const *title, char const *why, int field)
 
 //--- Rows ----------------------------------------------------------------------------------
 
-static expr_t *text_row(char const *t)
+expr_t *text_row(char const *t)
 {
     expr_t *e = m2_new(NULL, 0, false);
     if(!e) return NULL;
@@ -73,29 +69,29 @@ static expr_t *text_row(char const *t)
     m2_insert_string(&c, t);
     return e;
 }
-static void line(char const *t, bool blue)
+void line(char const *t, bool blue)
 {
     expr_t *e = text_row(t);
     if(e) S->line(e, blue);
 }
 /* a part's heading in the Working: "(b) Gradient at x=2"; the next part's letter after it */
-static void head(char const *t)
+void head(char const *t)
 {
     char b[80];
     snprintf(b, sizeof b, "(%c) %s", part, t);
     line(b, true);
 }
-static char const *lab(char const *t)               /* an answer's label: "(b) Area=" */
+char const *lab(char const *t)               /* an answer's label: "(b) Area=" */
 {
     static char b[64];
     snprintf(b, sizeof b, "(%c) %s", part, t);
     return b;
 }
-static void answer_text(char const *t) { S->shown(t, NULL); }
+void answer_text(char const *t) { S->shown(t, NULL); }
 
 /* the CAS's logged lines (cas_work, cas_work_text) as Working rows */
 static bool map_big;            /* V110MATHS1: cas_pcart's X as the question's x */
-static void take(void)
+void take(void)
 {
     bool low = cas_show_lower;
     cas_show_lower = true;                          /* y, not the letter Y (as the Formula Solver's) */
@@ -111,7 +107,7 @@ static void take(void)
 static void row_text(expr_t const *e, char *out, int size) { m2_to_linear(e, out, size); }
 
 /* a number as the Working writes it: sig significant figures, Casio's minus */
-static void num(double v, int sig, char *out, int size)
+void num(double v, int sig, char *out, int size)
 {
     if(fabs(v) < 1e-12) v = 0;
     ev_num_text(v, sig, '\x87', out, size);
@@ -237,7 +233,7 @@ static int row_with(char const *s, int from)
     return cmd_n;
 }
 /* one part: heading h, then command c's Working and answer (label l) */
-static bool part_cmd(char const *h, char const *c, char const *l, char *ascii, int size, int f)
+bool part_cmd(char const *h, char const *c, char const *l, char *ascii, int size, int f)
 {
     if(!cmd(c, f)) return false;
     head(h);
@@ -250,7 +246,7 @@ static bool part_cmd(char const *h, char const *c, char const *l, char *ascii, i
 }
 
 /* the CAS ready for a part worked here */
-static bool cas_ready(void)
+bool cas_ready(void)
 {
     if(!cas_init(0, 0, 0)) return fail("Memory ERROR", NULL, -1);
     cas_reset();
@@ -258,37 +254,40 @@ static bool cas_ready(void)
     cas_angle_unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
     return true;
 }
-static cx parse(char const *s, int f, bool *ok)
+cx parse(char const *s, int f, bool *ok)
 {
     if(!*ok) return 0;
     cx e = cas_parse(s);
     if(!e || cas_error) { *ok = fail("Syntax ERROR", "Check each field", f); return 0; }
     return e;
 }
-static bool value_of(char const *s, double *v, int f, char const *what)
+bool value_of(char const *s, double *v, int f, char const *what)
 {
-    if(!ev_value(s, v) || !isfinite(*v)) return fail("Syntax ERROR", what, f);
-    /* V110MATHS2: a letter (4g, ki+5kj) is not a number: read as 0 it gave a wrong answer without a word */
-    static char why[48];
-    for(char const *p = s; *p; p++) if((*p >= 'A' && *p <= 'Z') && !(p > s && isalpha((unsigned char)p[-1])) && !isalpha((unsigned char)p[1])) {
-        bool e10 = *p == 'E' && p > s && (isdigit((unsigned char)p[-1]) || p[-1] == '.');
-        double w;
-        char one[2] = { *p, 0 };
-        if(e10 || (ev_value(one, &w) && w != 0)) continue;     /* (a value stored in it) */
-        snprintf(why, sizeof why, "%c is a letter: type its value", *p | 32);
-        return fail("Missing Value", why, f);
-    }
+    int r = lt_value(s, v);             /* (a letter: refused, or its stored value, which the form shows: letters.h) */
+    if(r == LT_LETTER) return fail(LT_TITLE, LT_WHY, f);
+    if(r != LT_OK || !isfinite(*v)) return fail("Syntax ERROR", what, f);
     return true;
+}
+
+/* a field worked with as a number by a part that uses the CAS: exact as typed, or a letter as value_of() takes it */
+cx parse_num(char const *s, int f, bool *ok)
+{
+    if(!*ok) return 0;
+    cx e = parse(s, f, ok);
+    double v;
+    if(!*ok || !cas_has_letter(e)) return e;
+    if(!value_of(s, &v, f, "A number")) { *ok = false; return 0; }
+    char t[40];
+    ev_num_text(v, 15, '-', t, sizeof t);           /* (as if it had been typed) */
+    return parse(t, f, ok);
 }
 
 //--- Pure ----------------------------------------------------------------------------------
 
-#define A char const (*a)[200]
 
 static bool put_expansion(char const *l);
 static double ev_at(cx f, int s1, double v1, int s2, double v2);
 static void tree_row(char const *l, cx v, bool asc, bool head_row);
-static char const *plab(char const *t);
 
 static void none_why(char const *s);
 static bool stat_collect(char const *s);
@@ -438,7 +437,7 @@ static bool t_tangent(A)
     cx F = parse(a[0], 0, &ok), D = parse(d, 0, &ok);
     if(!ok) return false;
     if(!a[1][0]) return tangent_at_gradient(a, F, D);
-    cx X0 = parse(a[1], 1, &ok);
+    cx X0 = parse_num(a[1], 1, &ok);
     if(!ok) return false;
     cx m = cas_simplify(cas_subst(D, S_X, X0)), y = cas_simplify(cas_subst(F, S_X, X0));
     double mv = cas_eval(m, NULL), yv = cas_eval(y, NULL);
@@ -914,6 +913,7 @@ static int rest_sign(double f0, double n, double k, int m, int terms, double lo,
 }
 /* Binomial expansion: the terms and where it is valid, then an estimate at a small x, then its integral
    (AQA 7357/1 Jun18 Q6: 1/\x86(4+x), "hence" 1/\x86(4-x\xe5\xc3) and where it is valid, \xe6\xbb from 0 to 1, why not from -2) */
+static char binom_ex[400];              /* EDXCALC: the expansion, for e_binom's integral of it */
 static bool t_binom(A)
 {
     double n = 4;
@@ -983,8 +983,12 @@ static bool t_binom(A)
         }
     }
     if(m == 1) {
-        snprintf(c, sizeof c, "binomial(%s,x,%d)", a[0], (int)n);
-        if(!cmd(c, 0)) return false;
+        for(int up = 0; up < 6; up++) {             /* EDXCALC: Terms counts the terms: 6x/(3+x)^2 has no constant */
+            snprintf(c, sizeof c, "binomial(%s,x,%d)", a[0], (int)n + up);
+            if(!cmd(c, 0)) return false;
+            cx e = cas_last && c_type(cas_last) == C_LIST && c_n(cas_last) ? c_arg(cas_last, 0) : cas_last;
+            if(!board()->edx || !e || (c_type(e) == C_ADD ? c_n(e) : 1) >= (int)n) break;
+        }
         head("Expand");
         int vw = row_with("Valid", 0);
         put_rows(0, vw);
@@ -1020,18 +1024,23 @@ static bool t_binom(A)
         }
         else put_answer(lab(""), ex, sizeof ex);
     }
+    snprintf(binom_ex, sizeof binom_ex, "%s", ex);
     cmd_free();
     next_part();
     if(a[2][0]) {
         if(!cas_ready()) return false;
         bool ok = true;
-        cx E = parse(ex, 0, &ok), X0 = parse(a[2], 2, &ok), B = parse(a[0], 0, &ok);
+        cx E = parse(ex, 0, &ok), X0 = parse_num(a[2], 2, &ok), B = parse(a[0], 0, &ok);
         if(!ok) return false;
         /* V110MATHS3: "hence" with the terms the question gives (7357/3 Jun25 Q6b: 27.47936 from four terms), not every one */
         cx pc[40];
-        int deg = (int)n * m < 36 ? cas_poly(E, S_X, pc, 36) : -1;
-        bool cut = deg >= (int)n * m && !cas_error;
-        if(cut) { E = c_int(0); for(int i = 0; i < (int)n * m; i++) if(!c_is(pc[i], 0)) E = c_add(E, c_mul(pc[i], c_powi(c_sym(S_X), i))); }
+        int deg = (int)n * m < 36 ? cas_poly(E, S_X, pc, 36) : -1, top = (int)n * m;
+        if(board()->edx) {                          /* (there Terms counts the terms: 6x/(3+x)^2's first 3 go up to x^3) */
+            int k = 0;
+            for(top = 0; top <= deg && k < (int)n; top++) k += !c_is(pc[top], 0);
+        }
+        bool cut = deg >= top && !cas_error;
+        if(cut) { E = c_int(0); for(int i = 0; i < top; i++) if(!c_is(pc[i], 0)) E = c_add(E, c_mul(pc[i], c_powi(c_sym(S_X), i))); }
         cas_error = 0;
         double xv = cas_eval(X0, NULL);
         if(!isnan(lim) && !(fabs(xv) <= lim)) return fail("Math ERROR", "Not valid at this x: no estimate", 2);
@@ -1043,6 +1052,18 @@ static bool t_binom(A)
         cas_work_text("x =", "\x06" "0: \x06" "1", (cx[]){ X0, cas_subst_raw(E, S_X, X0) }, 2);
         cas_work_text("", "= \x06" "0", (cx[]){ c_flt(cas_eval(v, NULL)) }, 1);
         cas_work_text("Exact:", "\x06" "0 = \x06" "1", (cx[]){ cas_subst_raw(B, S_X, X0), c_flt(cas_eval(w, NULL)) }, 2);
+        /* EDXALG: too big or too small, with no decimals (9MA0/02 Jun22 Q7b): (a+bx)^p with p<1 and bx/a<0 has every
+           term after the first of one sign, p's sign turned round */
+        int64_t pn, pd;
+        if(board()->edx && c_type(B) == C_POW && c_rational(c_arg(B, 1), &pn, &pd) && pn < pd && pn != 0) {
+            cx L = c_arg(B, 0), c0 = cas_simplify(cas_subst(L, S_X, c_int(0))), c1 = cas_simplify(cas_diff(L, S_X));
+            double z = cas_eval(c1, NULL) * xv / cas_eval(c0, NULL);
+            if(!cas_error && c_free_of(c1, S_X) && z < 0 && z > -1 && cas_eval(c0, NULL) > 0) {
+                cas_work_text("", pn > 0 ? "Every term after the first is negative here, the ones left out too:" : "Every term is positive here, the ones left out too:", NULL, 0);
+                cas_work_text("", pn > 0 ? "so the estimate is too big (an overestimate)" : "so the estimate is too small (an underestimate)", NULL, 0);
+            }
+            cas_error = 0;
+        }
         take();
         S->value(lab("Estimate="), c_flt(cas_eval(v, NULL)));
         next_part();
@@ -1050,7 +1071,7 @@ static bool t_binom(A)
     if(!a[3][0]) return true;
     if(!cas_ready()) return false;
     bool ok = true;
-    cx Lo = parse(a[3], 3, &ok), Hi = parse(a[4], 4, &ok);
+    cx Lo = parse_num(a[3], 3, &ok), Hi = parse_num(a[4], 4, &ok);
     if(!ok) return false;
     double lo = cas_eval(Lo, NULL), hi = cas_eval(Hi, NULL);
     if(!isfinite(lo) || !isfinite(hi)) return fail("Syntax ERROR", "A number", isfinite(lo) ? 4 : 3);
@@ -1164,6 +1185,7 @@ static bool t_vect(A)
     bool okb = part_cmd("BC and its length |BC|", c, "|BC|=", NULL, 0, 9);
     vmag_names = NULL;
     if(!okb) return false;
+    for(int i = 1; i < 12; i++) if(ev_letters(a[i])) return true;     /* (letters.h: the lengths carry a letter, the triangle's kind can't) */
     double v[3][3] = { { 0 } };
     for(int k = 0; k < 3; k++)
         for(int i = 0; i < (three ? 3 : 2); i++)
@@ -1305,12 +1327,77 @@ static void keep_fraction(char const *p)
     }
 }
 
+/* no x: the critical region alone, before a sample is seen (9MA0/31 Jun22 Q4, Jun24 Q4: hypotheses, each tail's
+   probability, the actual significance level) */
+static bool t_bregion(A, int h, double lv)
+{
+    double n, p, *work;
+    if(!value_of(a[0], &n, 0, "n: a whole number") || !value_of(a[1], &p, 1, "p: 0 to 1")) return false;
+    if(!(n >= 1 && n == floor(n) && n <= BINOM_MAXN)) return fail("Range ERROR", "n: a whole number, up to 2000", 0);
+    if(!(p > 0 && p < 1)) return fail("Range ERROR", "p: between 0 and 1", 1);
+    static int const tail[3] = { -1, 1, 2 };
+    binom_result_t r;
+    work = malloc(((int)n + 1) * sizeof *work);
+    if(!work) return fail("Memory ERROR", NULL, -1);
+    int bad = binom_test(0, (int)n, p, lv, tail[h], &r, work);
+    free(work);
+    if(!bad) return fail("Math ERROR", NULL, -1);
+    char t[160], ps[40], ns[24], v[40], ls[24], cr[60] = "";
+    num(n, 10, ns, sizeof ns); num(p, 10, ps, sizeof ps);
+    if(strchr(a[1], '/') && strlen(a[1]) < sizeof ps) {
+        int j = 0;
+        for(char const *s = a[1]; *s; s++) if(*s != '(' && *s != ')') ps[j++] = *s;
+        ps[j] = 0;
+    }
+    num(lv * (h == 2 ? 50 : 100), 6, ls, sizeof ls);
+    head("Hypotheses");
+    snprintf(t, sizeof t, "H0: p=%s", ps); line(t, false); answer_text(plab(t));
+    snprintf(t, sizeof t, "H1: p%s%s", h == 0 ? "<" : h == 1 ? ">" : NE, ps); line(t, false); answer_text(plab(t));
+    next_part();
+    head("Critical region");
+    snprintf(t, sizeof t, "X~B(%s, %s)", ns, ps); line(t, false);
+    snprintf(t, sizeof t, h == 2 ? "At most %s%% in each tail" : "At most %s%%", ls); line(t, false);
+    bool lo = h != 1 && r.lo_c >= 0, hi = h != 0 && r.hi_c <= (int)n;
+    if(h != 1) {
+        if(lo) { num(r.lo_sig, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" LE "%d)=%s", r.lo_c, v); line(t, false); answer_text(plab(t)); }
+        num(r.lo_next, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" LE "%d)=%s, too big", r.lo_c + 1, v); line(t, false);
+    }
+    if(h != 0) {
+        if(hi) { num(r.hi_sig, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" GE "%d)=%s", r.hi_c, v); line(t, false); answer_text(plab(t)); }
+        num(r.hi_next, 4, v, sizeof v); snprintf(t, sizeof t, "P(X" GE "%d)=%s, too big", r.hi_c - 1, v); line(t, false);
+    }
+    if(!lo && !hi) snprintf(cr, sizeof cr, "none: no x is rare enough");
+    else {
+        if(lo) { if(r.lo_c) snprintf(cr, sizeof cr, "X" LE "%d", r.lo_c); else snprintf(cr, sizeof cr, "X=0"); }
+        if(hi) snprintf(cr + strlen(cr), sizeof cr - strlen(cr), "%sX" GE "%d", lo ? " or " : "", r.hi_c);
+    }
+    snprintf(t, sizeof t, "Critical region: %s", cr); line(t, false);
+    snprintf(t, sizeof t, "CR: %s", cr); answer_text(plab(t));
+    next_part();
+    if(!lo && !hi) return true;
+    head("Actual significance level");
+    double act = (lo ? r.lo_sig : 0) + (hi ? r.hi_sig : 0);
+    if(lo && hi) { char u[40], w[40]; num(r.lo_sig, 4, u, sizeof u); num(r.hi_sig, 4, w, sizeof w); num(act, 4, v, sizeof v); snprintf(t, sizeof t, "%s+%s=%s", u, w, v); }
+    else { num(act, 4, v, sizeof v); snprintf(t, sizeof t, "The tail's probability: %s", v); }
+    line(t, false);
+    snprintf(t, sizeof t, "Level=%s", v); answer_text(plab(t));
+    line("x in the critical region: reject H0,", false);
+    line("evidence that ___ (the claim)", false);
+    line("x not in it: do not reject H0", false);
+    return true;
+}
+
 /* Binomial hypothesis test (binomtest: hypotheses, the probability or critical region, the conclusion) */
 static bool t_btest(A, uint8_t const *ch)
 {
     double lv;
     if(!level_of(a[3], &lv, 3)) return false;
     static int const h1[3] = { 2, 3, 1 };          /* H1 p<, p>, p not equal: binomtest's 2, 3, 1 */
+    if(board()->edx) {
+        double v;
+        for(int i = 0; i < 5; i++) if(i != 2 && a[i][0] && !value_of(a[i], &v, i, "A number")) return false;
+        if(!a[4][0]) return t_bregion(a, ch[2] < 3 ? ch[2] : 0, lv);
+    }
     char c[400], l[32];
     snprintf(l, sizeof l, "%.10g", lv);
     snprintf(c, sizeof c, "binomtest(%s,%s,%s,%s,%d)", a[4], a[0], a[1], l, h1[ch[2] < 3 ? ch[2] : 0]);
@@ -1469,23 +1556,45 @@ static bool t_ntest(A, uint8_t const *ch)
 }
 
 /* Two events A, B: from the probabilities given, P(A and B), P(A or B), P(A|B), P(B|A), independence */
+static bool two_solve(double const *P, double const *X, bool *clash);
+static bool aim_line(A, int f, double p);
+static int corner_range(double *lo, double *hi);
+static void two_lines(double const *P, double const *X, double const *v);
+static cx val_cx(double v);
+static void prob_txt(double v, char *out, int size);
+static void val_answer(char const *name, double v);
 static bool t_cond(A, uint8_t const *ch)
 {
+    bool edx = board()->edx;
+    cx X[5] = { 0 };                                /* Edexcel's rows: A given B', B given A', only A, only B (9-12), and neither (7, both boards') */
     bool given_ind = ch[6] == 1;                    /* "A" "\xe6\xc4" "B are independent" (AQA 7356/2 Jun25 Q14) */
     if(!cas_ready()) return false;
     cx P[6] = { 0 };                                /* A, B, A" "\xe6\xc4" "B, A" "\xe6\xc3" "B, A given B, B given A */
     bool ok = true;
     for(int i = 0; i < 6; i++) if(a[i][0]) {
-        P[i] = parse(a[i], i, &ok);
+        P[i] = edx ? parse_num(a[i], i, &ok) : parse(a[i], i, &ok);
         if(!ok) return false;
         double v = cas_eval(P[i], NULL);
         if(!(v >= 0 && v <= 1)) return fail("Range ERROR", "A probability: 0 to 1", i);
+    }
+    double gP[6], gX[5];                            /* (as given: two_solve) */
+    bool more = false;
+    for(int i = 0; i < 6; i++) gP[i] = P[i] ? cas_eval(P[i], NULL) : NAN;
+    for(int i = 0; i < 5; i++) {
+        int f = i < 4 ? 9 + i : 7;
+        gX[i] = NAN;
+        if(!edx || !a[f][0]) continue;
+        X[i] = parse_num(a[f], f, &ok);
+        if(!ok) return false;
+        gX[i] = cas_eval(X[i], NULL);
+        if(!(gX[i] >= 0 && gX[i] <= 1)) return fail("Range ERROR", "A probability: 0 to 1", f);
+        more = true;
     }
     /* what the givens give, in the order a student finds them */
     cx ONE = c_int(1);
     /* V110MATHS3: P(neither) and P(B)=2P(A) given (AQA 7357/3 Nov21 Q14a) */
     if(a[7][0]) {
-        cx nn = parse(a[7], 7, &ok);
+        cx nn = edx ? parse_num(a[7], 7, &ok) : parse(a[7], 7, &ok);
         if(!ok) return false;
         double v = cas_eval(nn, NULL);
         if(!(v >= 0 && v <= 1)) return fail("Range ERROR", "A probability: 0 to 1", 7);
@@ -1493,7 +1602,7 @@ static bool t_cond(A, uint8_t const *ch)
             cas_work_text("P(A" "\xe6\xc3" "B)", "= 1 - P(A'" "\xe6\xc4" "B') = 1 - \x06" "0 = \x06" "1", (cx[]){ nn, P[3] }, 2); }
     }
     if(a[8][0]) {
-        cx k = parse(a[8], 8, &ok);
+        cx k = edx ? parse_num(a[8], 8, &ok) : parse(a[8], 8, &ok);
         if(!ok) return false;
         if(!(cas_eval(k, NULL) > 0)) return fail("Range ERROR", "P(B)" DIV "P(A): above 0", 8);
         cx k1 = cas_simplify(c_add(ONE, k));
@@ -1517,6 +1626,7 @@ static bool t_cond(A, uint8_t const *ch)
             cas_work_text("P(A)", "= \x06" "0, P(B) = \x06" "1", (cx[]){ P[0], P[1] }, 2);
         }
     }
+    if(a[8][0]) for(int i = 0; i < 2; i++) if(P[i]) gP[i] = cas_eval(P[i], NULL);       /* (two_solve does not know the ratio) */
     for(int pass = 0; pass < 3; pass++) {
         if(!P[2] && given_ind && P[0] && P[1]) { P[2] = cas_simplify(c_mul(P[0], P[1]));
             cas_work_text("Independent:", "P(A" "\xe6\xc4" "B) = P(A)\xa9P(B) = \x06" "0\xa9\x06" "1 = \x06" "2", (cx[]){ P[0], P[1], P[2] }, 3); }
@@ -1540,6 +1650,47 @@ static bool t_cond(A, uint8_t const *ch)
             cas_work_text("P(B)", "= P(A" "\xe6\xc3" "B) - P(A) + P(A" "\xe6\xc4" "B) = \x06" "0", (cx[]){ P[1] }, 1); }
     }
     if(cas_error) return fail("Math ERROR", NULL, -1);
+    if(edx && (more || !P[0] || !P[1] || !P[2])) {
+        /* Edexcel: from the regions. Independent joins once P(A) or P(B) is known */
+        bool clash = false, all = two_solve(gP, gX, &clash);
+        double lo[4], hi[4];
+        if(!clash && !all && given_ind) {
+            corner_range(lo, hi);
+            for(int i = 0; i < 2 && !all && !clash; i++) {          /* P(A) = k: P(A and B) = k P(B), so P(A|B) = k */
+                if(hi[i] - lo[i] > 1e-9 || !(hi[i] > 1e-9)) continue;
+                gP[4 + i] = i ? hi[1] : hi[0];
+                all = two_solve(gP, gX, &clash);
+            }
+        }
+        if(clash) { cas_work_reset(); return fail("Math ERROR", "These probabilities don't fit together", -1); }
+        int k = corner_range(lo, hi);
+        if(!all) {
+            cas_work_reset();
+            bool ab = k && hi[0] - lo[0] < 1e-9 && hi[1] - lo[1] < 1e-9;
+            if(!ab || given_ind) return fail("Missing Value", given_ind ? "Independent: give one more probability" : "Give one more, or Independent: Yes", !P[0] ? 0 : !P[1] ? 1 : 2);
+            char t[160], u[4][40];
+            prob_txt(lo[0], u[0], 40); prob_txt(lo[1], u[1], 40); prob_txt(lo[2], u[2], 40); prob_txt(hi[2], u[3], 40);
+            head("P(A" "\xe6\xc4" "B): greatest and least");
+            line("The overlap is not fixed by what is given", false);
+            snprintf(t, sizeof t, "Greatest: the smaller of P(A)=%s, P(B)=%s", u[0], u[1]); line(t, false);
+            line("Least: P(A)+P(B)-1, or 0", false);
+            val_answer("Max P(A" "\xe6\xc4" "B)=", hi[2]);
+            val_answer("Min P(A" "\xe6\xc4" "B)=", lo[2]);
+            next_part();
+            head("P(A" "\xe6\xc3" "B)=P(A)+P(B)-P(A" "\xe6\xc4" "B)");
+            snprintf(t, sizeof t, "Greatest: %s+%s-%s", u[0], u[1], u[2]); line(t, false);
+            snprintf(t, sizeof t, "Least: %s+%s-%s", u[0], u[1], u[3]); line(t, false);
+            val_answer("Max P(A" "\xe6\xc3" "B)=", lo[0] + lo[1] - lo[2]);
+            val_answer("Min P(A" "\xe6\xc3" "B)=", lo[0] + lo[1] - hi[2]);
+            line("Give one more probability for the rest", false);
+            return true;
+        }
+        if(!P[0] || !P[1] || !P[2]) {
+            two_lines(gP, gX, lo);
+            for(int i = 0; i < 3; i++) if(!P[i]) P[i] = val_cx(lo[i]);
+        }
+        else for(int i = 0; i < 3; i++) if(fabs(cas_eval(P[i], NULL) - lo[i]) > 1e-7) { cas_work_reset(); return fail("Math ERROR", "These probabilities don't fit together", -1); }
+    }
     if(!P[0] || !P[1] || !P[2]) {
         cas_work_reset();
         return fail("Missing Value", "Give P(A), P(B) and one more", !P[0] ? 0 : !P[1] ? 1 : 2);
@@ -1582,6 +1733,15 @@ static bool t_cond(A, uint8_t const *ch)
     if(bga) S->value("P(B|A)=", bga);
     if(agn) S->value("P(A|B')=", agn);
     if(bgn) S->value("P(B|A')=", bgn);
+    if(edx) {                                       /* given not B, not A, and the regions (9MA0/31 Jun23 Q1c) */
+        cx oa = cas_simplify(c_sub(P[0], P[2])), ob = cas_simplify(c_sub(P[1], P[2]));
+        cas_work_text("Only A:", "P(A" "\xe6\xc4" "B') = P(A) - P(A" "\xe6\xc4" "B) = \x06" "0 - \x06" "1 = \x06" "2", (cx[]){ P[0], P[2], oa }, 3);
+        cas_work_text("Only B:", "P(B" "\xe6\xc4" "A') = P(B) - P(A" "\xe6\xc4" "B) = \x06" "0 - \x06" "1 = \x06" "2", (cx[]){ P[1], P[2], ob }, 3);
+        take();
+        S->value("Only A=", oa);
+        S->value("Only B=", ob);
+        S->value("Neither=", nei);
+    }
     part++;
     cx prod = cas_simplify(c_mul(P[0], P[1]));
     bool ind = fabs(cas_eval(prod, NULL) - pab) < 1e-9;
@@ -1675,6 +1835,7 @@ static bool t_normal(A, uint8_t const *ch)
     }
 known:;
     bool any = false;
+    if(board()->edx && a[13][0] && !a[2][0] && !a[3][0]) return fail("Missing Value", "Aim: fill in From or To", 2);
     num(mu, 10, A1, sizeof A1); num(sg, 10, B1, sizeof B1);
     if(a[2][0] || a[3][0]) {
         double lo = -INFINITY, hi = INFINITY;
@@ -1700,6 +1861,7 @@ known:;
         line(t, false);
         strncat(P1, "=", sizeof P1 - strlen(P1) - 1);
         dec_answer(lab(P1), P1, p);
+        if(board()->edx && a[13][0]) { np_used = true; if(!aim_line(a, 13, p)) return false; np_used = false; }
         part++;
         any = true;
     }
@@ -1746,8 +1908,9 @@ known:;
 /* map[i]: the Formula Solver field that this form's field i is (-1: none) */
 static int mech_none = -1;              /* V110AUDITMATHS: a field left empty that is taken as 0 (t_slope's P) */
 static char const *mech_note;           /* ... and a line under the first heading */
-static bool t_mech(A, int form, signed char const *map, int nmap)
+bool t_mech(A, int form, signed char const *map, int nmap)
 {
+    LATE(formula);      /* (xf_forms is in that pack: coldstr.h) */
     xf_form_t const *F = &xf_forms[form];
     double kn[XF_MAXF];
     for(int i = 0; i < F->nf; i++) kn[i] = F->f[i].def == XF_ZERO ? 0 : F->f[i].def == XF_NINE8 ? 9.8 : NAN;
@@ -1844,6 +2007,7 @@ static bool t_slope(A, uint8_t const *ch)
 {
     enum { T, M, G, Q, P, AC, R, F, B };
     double kn[XF_MAXF];
+    LATE(formula);
     xf_form_t const *fm = &xf_forms[2];
     for(int i = 0; i < fm->nf; i++) kn[i] = fm->f[i].def == XF_ZERO ? 0 : fm->f[i].def == XF_NINE8 ? 9.8 : NAN;
     for(int i = 0; i < 9; i++) if(a[i][0] && !value_of(a[i], &kn[i], i, "A number")) return false;
@@ -1970,7 +2134,7 @@ static bool acc_exact(double v)
     double k = v * (fabs(v) < 1 ? 1000 : fabs(v) < 10 ? 100 : fabs(v) < 100 ? 10 : 1);
     return fabs(k - round(k)) < 1e-9 * (1 + fabs(k));
 }
-static void fmt_acc(double v, char *out, int size)
+void fmt_acc(double v, char *out, int size)
 {
     if(xs_acc <= 0 || xs_acc > 9 || !isfinite(v) || acc_exact(v)) { num(v, 10, out, size); return; }
     int d;
@@ -1996,8 +2160,8 @@ static void fmt_acc(double v, char *out, int size)
     for(char *p = out; *p; p++) if(*p == '-') *p = '\x87';
 }
 /* "(c) " before a part's first answer only */
-static bool np_used;
-static char const *plab(char const *t)
+bool np_used;
+char const *plab(char const *t)
 {
     static char b[2][100];
     static int k;
@@ -2007,16 +2171,16 @@ static char const *plab(char const *t)
     np_used = true;
     return b[k];
 }
-static void next_part(void) { part++; np_used = false; }
+void next_part(void) { part++; np_used = false; }
 /* an answer row "(b) a=1.2 m/s²" to the accuracy asked; and the Working's "= 1.91322 (5 d.p.)" */
-static void ans_num(char const *name, double v, char const *unit)
+void ans_num(char const *name, double v, char const *unit)
 {
     char t[120], n[40];
     fmt_acc(v, n, sizeof n);
     snprintf(t, sizeof t, "%s%s%s%s", name, n, unit && *unit ? " " : "", unit ? unit : "");
     answer_text(plab(t));
 }
-static void acc_line(char const *name, double v, char const *unit)
+void acc_line(char const *name, double v, char const *unit)
 {
     if(xs_acc <= 0 || xs_acc > 9 || acc_exact(v)) return;
     char t[120], n[40];
@@ -2039,7 +2203,7 @@ static void carry_e(char const *key, expr_t *e, bool given)      /* (takes e) */
     snprintf(cy[i].key, sizeof cy[i].key, "%s", key);
     cy[i].e = e;
 }
-static void carry(char const *key, cx v)
+void carry(char const *key, cx v)
 {
     expr_t *e = v ? m2_new(NULL, 0, false) : NULL;
     if(!e) return;
@@ -2049,7 +2213,7 @@ static void carry(char const *key, cx v)
     cas_show_lower = low;
     carry_e(key, e, false);
 }
-static void carry_num(char const *key, double v)
+void carry_num(char const *key, double v)
 {
     char t[40];
     num(v, 10, t, sizeof t);
@@ -2092,12 +2256,21 @@ static int de_sym(char const *l)
     char c = l[0];
     return c >= 'a' && c <= 'z' ? c - 'a' : c - 'A';
 }
+/* Exponential Model's From: 0 two points, 1 the line, 2 half-life, 3 doubling, 4 a % change; Edexcel's 5 points on the
+   log graph, 6 a start and a rate */
+static int model_from(uint8_t const *ch)
+{
+    static uint8_t const e[] = { 0, 1, 5, 6, 2, 3, 4 };
+    return board()->edx ? e[ch[1] < 7 ? ch[1] : 0] : ch[1];
+}
 char const *xs_field_name(int t, int i, uint8_t const *ch)
 {
     static char b[24];
-    if(t == XS_DE && i >= 4) {              /* V110MATHS2 */
+    if(t == XS_DE && i >= 5 - !board()->edx && i <= 8) {
         int k = ch[0] < 12 ? ch[0] : 0;
-        snprintf(b, sizeof b, "%s when %s=", i == 4 ? de_dep[k] : de_ind[k], i == 4 ? de_ind[k] : de_dep[k]);
+        if(!board()->edx) snprintf(b, sizeof b, "%s when %s=", i == 4 ? de_dep[k] : de_ind[k], i == 4 ? de_ind[k] : de_dep[k]);     /* V110MATHS2 */
+        else if(i == 6) snprintf(b, sizeof b, "%s=", de_dep[k]);
+        else snprintf(b, sizeof b, i == 5 ? "and when %s=" : i == 7 ? "Find %s when %s=" : "Find %s when %s=", i == 8 ? de_dep[k] : de_ind[k], i == 8 ? de_ind[k] : de_dep[k]);
         return b;
     }
     if(t == XS_DE && i >= 1 && i <= 3) {
@@ -2125,12 +2298,15 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
             "Area of metal=", "Volume=", "Surface area=", "Volume=", "Area of card=", "Volume=", "Radius=", "Radius=", "Given=" };
         return nm[ch[0] < 14 ? ch[0] : 13];
     }
-    if(t == XS_MODEL && ch[1] >= 2 && (i == 4 || i == 5)) return i == 4 ? "Start y=" : ch[1] == 4 ? "% change=" : ch[1] == 2 ? "Half-life=" : "Doubles in=";      /* V110MATHS2 */
+    if(t >= XS_IMAGE && t <= XS_EPROOF) return xa_field_name(t - XS_IMAGE, i, ch);
+    if((t == XS_STAT || t == XS_TANGENT) && !i && board()->edx) return ch[t == XS_STAT ? 1 : 3] == 1 ? "dy/dx=" : NULL;      /* EDXCALC */
+    if(t == XS_SUBST && i == 2 && board()->edx) return ch[1] == 1 ? "x=" : "u=";
+    if(t == XS_MODEL && model_from(ch) >= 2 && model_from(ch) <= 4 && (i == 4 || i == 5)) return i == 4 ? "Start y=" : model_from(ch) == 4 ? "% change=" : model_from(ch) == 2 ? "Half-life=" : "Doubles in=";      /* V110MATHS2 */
     if(t == XS_MOMENTS && ch[0] == 1) {     /* V110MATHS2: given as weights */
         static char const *const nm[] = { "Beam's weight=", "Load 1 weight=", "Load 2 weight=" };
         return i == 2 ? nm[0] : i == 5 ? nm[1] : i == 7 ? nm[2] : NULL;
     }
-    if(t == XS_FMA && ch[0] && i >= 1 && i <= 6) {
+    if(t == XS_FMA && !board()->edx && ch[0] && i >= 1 && i <= 6) {
         snprintf(b, sizeof b, "F%s %s=", i <= 2 ? S1 : i <= 4 ? S2 : "\xe5\xd3", i & 1 ? "size" : ch[0] == 1 ? "bearing" : "angle");
         return b;
     }
@@ -2141,9 +2317,9 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
 /* V110MATHS2: what field i's empty box says where that depends on a choice; NULL: its own */
 char const *xs_field_tag(int t, int i, uint8_t const *ch)
 {
-    if(t == XS_MODEL && ch[1] >= 2 && i >= 3 && i <= 8) return i == 4 ? (ch[1] == 4 ? "?" : "(empty: 100%)") : i == 5 ? (ch[1] == 4 ? "(up 5, down -5)" : "(a time)") : "(not used)";
+    if(t == XS_MODEL && model_from(ch) >= 2 && model_from(ch) <= 4 && i >= 3 && i <= 8) return i == 4 ? (model_from(ch) == 4 ? "?" : "(empty: 100%)") : i == 5 ? (model_from(ch) == 4 ? "(up 5, down -5)" : "(a time)") : "(not used)";
     if(t == XS_MODEL && ch[1] == 1 && i >= 3 && i <= 6) return "(not used)";
-    if(t == XS_FMA && ch[0] && i >= 1 && i <= 6) return i & 1 ? "(empty: none)" : "(degrees)";
+    if(t == XS_FMA && !board()->edx && ch[0] && i >= 1 && i <= 6) return i & 1 ? "(empty: none)" : "(degrees)";
     if(t == XS_SEQ && ch[0] >= 2) return i >= 3 && i <= 5 ? "?" : "(not used)";
     if(t == XS_SEQ && ch[0] == 1 && i < 7) return "(not used)";
     return NULL;
@@ -2254,6 +2430,7 @@ static bool stat_cant(bool point, char const *why)
 
 /* Implicit curve: dy/dx by differentiating each term; the tangent and normal at a point; stationary points
    (dy/dx = 0: its top = 0, put into the curve) (AQA 7357/2 Jun18 Q6: (x+y-2)²=e^y-1, the point (2, 0)) */
+static bool e_point(cx F, cx m, cx x0, cx y0, int again);       /* EDXCALC: x_ecalc.inc */
 static bool t_implicit(A, uint8_t const *ch)
 {
     char c[400], d[400];
@@ -2347,6 +2524,10 @@ static bool t_implicit(A, uint8_t const *ch)
         if(!isfinite(fx) || fabs(fx) > 1e-9 * fmax(1, fabs(cas_eval(X0, NULL)))) return fail("Math ERROR", "That point is not on the curve", 1);
         cx m = cas_simplify(cas_subst(cas_subst(D, S_X, X0), 24, Y0));
         if(cas_error || !isfinite(cas_eval(m, NULL))) { if(npt > 1) { cas_error = 0; continue; } return fail("Math ERROR", "dy/dx is undefined there", 1); }
+        if(board()->edx) {
+            if(!e_point(F, m, X0, Y0, ch[4])) return false;
+        }
+        else {
         head("Gradient, tangent and normal");
         cas_work_text("At", "(\x06" "0, \x06" "1): dy/dx = \x06" "2", (cx[]){ X0, Y0, m }, 3);
         cx ln[4];
@@ -2360,6 +2541,7 @@ static bool t_implicit(A, uint8_t const *ch)
         value0("Tangent: ", c_is(m, 0) ? ln[0] : ln[1]);
         if(n > 2) value0("Normal: ", n > 3 ? ln[3] : ln[2]);
         next_part();
+        }
     }
     /* V110MATHS3: "prove that the curve does not intersect the axes" (7357/3 Jun19 Q9a): x = 0 or y = 0 gives a false line */
     bool axes = false;
@@ -2627,6 +2809,8 @@ static bool t_rform(char const (*a0)[200], uint8_t const *ch)
             *(w ? &xl : &xg) = bx;
         }
         if(bends) { fmx = EVX(F, xg); fmn = EVX(F, xl); if(!isfinite(fmx) || !isfinite(fmn)) return fail("Math ERROR", "Undefined at the greatest or least", 2); }
+        /* (1/(2+3sin x+4cos x): a bottom that gets to 0) */
+        if(bends && board()->edx && fabs(fmx) + fabs(fmn) > 1e8 * (1 + fabs(EVX(F, xmax)) + fabs(EVX(F, xmin)))) return fail("Math ERROR", "It has no greatest or least: it is undefined at some x", 2);
     }
     bool up = fmx >= fmn;
     double eg = EVX(E, xg), el = EVX(E, xl);
@@ -2800,7 +2984,7 @@ static bool t_de(A, uint8_t const *ch)
     next_part();
     cx Cc = c_sym(S_C);
     if(a[2][0]) {
-        cx X0 = parse(a[2], 2, &ok), Y0 = parse(a[3], 3, &ok);
+        cx X0 = parse_num(a[2], 2, &ok), Y0 = parse_num(a[3], 3, &ok);
         if(!ok) { map_dep = NULL; return false; }
         cx h0 = cas_simplify(cas_subst(H, 24, Y0)), g0 = cas_simplify(cas_subst(G, S_X, X0));
         Cc = cas_simplify(c_sub(h0, g0));
@@ -2982,15 +3166,17 @@ static bool t_modelc(A, uint8_t const *ch)
 }
 static bool t_model(A, uint8_t const *ch)
 {
+    int from = model_from(ch);
     int m = ch[0] < 3 ? ch[0] : 0;
     bool plus = ch[0] == 3;         /* V110MATHS1: y=c+Ae^(-kx) */
     if(plus) return t_modelc(a, ch);
-    bool line_given = ch[1] == 1, ten = ch[2] == 1;
+    bool line_given = from == 1, ten = ch[2] == 1;
+    bool logy = from == 5;         /* EDXALG: the points are read off the graph of the logs (9MA0/01 Jun23 Q11) */
     double grad, icpt, x1 = 0, y1 = 0, x2 = 0, y2 = 0;
     char const *L = ten ? "log" : "ln";
     double (*lg)(double) = ten ? log10 : log;
     char t[160], g1[40], i1[40], A1[40], B1[40];
-    bool pct = ch[1] == 4;              /* V110MATHS2: a start and a percentage each time (7357/2 Jun22 Q10a) */
+    bool pct = from == 4;              /* V110MATHS2: a start and a percentage each time (7357/2 Jun22 Q10a) */
     if(pct && m == 2) return fail("Math ERROR", "A percentage: y=ab^x or Ae^(kx)", 0);
     head(pct ? "The start, times the same number each time" : m == 0 ? "y=Ae^(kx): ln y=ln A+kx" : m == 1 ? "y=ab^x: log y=log a+x log b" : "y=ax^n: log y=log a+n log x");
     if(pct) {}
@@ -3008,9 +3194,9 @@ static bool t_model(A, uint8_t const *ch)
         snprintf(t, sizeof t, "y=%s" "\xa9" "%s^x", A1, B1); line(t, false);
         grad = lg(1 + p / 100); icpt = lg(y0);
     }
-    else if(ch[1] >= 2) {                    /* V110MATHS2: a half-life (or the time to double) (7357/3 Nov20 Q5a) */
+    else if(from >= 2 && !logy) {                    /* V110MATHS2: a half-life (or the time to double) (7357/3 Nov20 Q5a) */
         double h, y0 = 100;
-        bool dbl = ch[1] == 3;
+        bool dbl = from == 3;
         if(m == 2) return fail("Math ERROR", "A half-life: y=Ae^(kx) or ab^x", 0);
         if(!a[5][0]) return fail("Missing Value", "Fill in the half-life", 5);
         if(!value_of(a[5], &h, 5, "A number") || (a[4][0] && !value_of(a[4], &y0, 4, "A number"))) return false;
@@ -3031,6 +3217,17 @@ static bool t_model(A, uint8_t const *ch)
     else {
         for(int i = 3; i <= 6; i++) if(!a[i][0]) return fail("Missing Value", "Fill in both points", i);
         if(!value_of(a[3], &x1, 3, "A number") || !value_of(a[4], &y1, 4, "A number") || !value_of(a[5], &x2, 5, "A number") || !value_of(a[6], &y2, 6, "A number")) return false;
+        if(logy) {
+            if(x1 == x2) return fail("Math ERROR", "The two points need different x", 5);
+            grad = (y2 - y1) / (x2 - x1);
+            icpt = y1 - grad * x1;
+            char p[4][40];
+            num(x1, 10, p[0], 40); num(y1, 10, p[1], 40); num(x2, 10, p[2], 40); num(y2, 10, p[3], 40); num(grad, 10, g1, sizeof g1); num(icpt, 10, i1, sizeof i1);
+            snprintf(t, sizeof t, "On the line: (%s, %s) and (%s, %s)", p[0], p[1], p[2], p[3]); line(t, false);
+            snprintf(t, sizeof t, "Gradient=(%s-%s%s%s)" DIV "(%s-%s%s%s)=%s", p[3], y1 < 0 ? "(" : "", p[1], y1 < 0 ? ")" : "", p[2], x1 < 0 ? "(" : "", p[0], x1 < 0 ? ")" : "", g1); line(t, false);
+            snprintf(t, sizeof t, "Intercept=%s", i1); line(t, false);
+            goto have_line;
+        }
         if(!(y1 > 0 && y2 > 0) || (m == 2 && !(x1 > 0 && x2 > 0))) return fail("Math ERROR", "Logs need values above 0", 4);
         double X1 = m == 2 ? lg(x1) : x1, X2 = m == 2 ? lg(x2) : x2;
         if(X1 == X2) return fail("Math ERROR", "The two points need different x", 5);
@@ -3043,6 +3240,7 @@ static bool t_model(A, uint8_t const *ch)
         snprintf(t, sizeof t, "Intercept=%s y" "\xe5\xd1" "-gradient" "\xa9" "%sx" "\xe5\xd1" "=%s", L, m == 2 ? L : "", i1);
         line(t, false);
     }
+have_line:
     num(grad, 10, g1, sizeof g1);
     num(icpt, 10, i1, sizeof i1);
     double Av = ten ? pow(10, icpt) : exp(icpt), Bv = m == 1 ? (ten ? pow(10, grad) : exp(grad)) : grad;
@@ -3114,6 +3312,12 @@ static bool t_model(A, uint8_t const *ch)
             snprintf(t, sizeof t, "(x in hours: %ld h %ld min)", mn / 60, mn % 60); line(t, false);
             if(m == 0) { snprintf(t, sizeof t, "In hours: %ld h %ld min", mn / 60, mn % 60); answer_text(t); }
         }
+    }
+    if(board()->edx && m < 2) {     /* EDXALG: how far to trust it (9MA0/02 Jun24 Q13d) */
+        line("Is an estimate reliable?", true);
+        line("Inside the x values of the data: yes.", false);
+        line("Far outside them (extrapolation): no, the", false);
+        line("trend may not go on", false);
     }
     model_limits(m == 2 || grad == 0 ? 0 : grad > 0 ? 1 : -1);
     return true;
@@ -3301,6 +3505,7 @@ static bool t_bdist(A)
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
+        if(board()->edx && a[15][0] && !aim_line(a, 15, r)) return false;
         if(!bd_days(a, r)) return false;
         next_part();
         any = true;
@@ -3323,11 +3528,12 @@ static bool t_bdist(A)
         strncat(P, "=", sizeof P - strlen(P) - 1);
         acc_line(P, r, "");
         ans_num(P, r, "");
+        if(board()->edx && a[15][0] && !aim_line(a, 15, r)) return false;
         if(!bd_days(a, r)) return false;
         next_part();
         any = true;
     }
-    (void)any;
+    if(board()->edx && a[15][0] && !any) return fail("Missing Value", "Aim: fill in the x to compare", 3);
     /* V110MATHS3: "comment on whether X is appropriate" (7357/3 Jun24 Q15f): the scheme's reasons, two are enough */
     head("Is X a suitable model? Give two");
     line("Yes, because:", false);
@@ -3402,6 +3608,10 @@ static bool t_corr(A, uint8_t const *ch)
     sig_line(lv, reject);
     snprintf(t, sizeof t, "(%c) %s", part, reject ? "Reject H0" : "Do not reject H0");
     answer_text(t);
+    if(board()->edx && r) {                         /* "describe the relationship" (9MA0/31 Jun22 Q6a) */
+        line("In words, from the sign of r:", false);
+        line(r < 0 ? "as ___ increases, ___ decreases" : "as ___ increases, ___ increases", false);
+    }
     return true;
 }
 
@@ -3680,7 +3890,7 @@ static bool t_varacc(A, uint8_t const *ch)
     }
     cx Tc = 0;
     if(comp >= 0) {
-        cx vv = parse(a[10], 10, &ok), z[6], sc = q[0][comp];
+        cx vv = parse_num(a[10], 10, &ok), z[6], sc = q[0][comp];
         if(!ok) return false;
         if(!sc || !c_free_of(sc, S_C)) return fail("Missing Value", "Start s: to find c first", 6);
         head(comp ? "When the j part is that" : "When the i part is that");
@@ -3695,7 +3905,7 @@ static bool t_varacc(A, uint8_t const *ch)
         next_part();
     }
     if(a[8][0] || Tc) {
-        cx T1 = a[8][0] ? parse(a[8], 8, &ok) : Tc;
+        cx T1 = a[8][0] ? parse_num(a[8], 8, &ok) : Tc;
         if(!ok) return false;
         double tv = cas_eval(T1, NULL);
         head("At the time given");
@@ -3786,6 +3996,7 @@ static bool pt_of(char const *s, cx *o, int f)
 /* Circle: from its equation, its centre and radius, three points on it or the ends of a diameter; then a point:
    inside, on (the tangent there) or outside (AQA 7357/1 Jun18 Q7b: "Determine whether the point D (-8, -2) lies
    inside the circle, on the circle or outside the circle") */
+void x_to_X(char *s);                                       /* x_eqx.c */
 static bool circle_line(char const *s, cx const *C, cx r2, int fld);        /* x_paper2.h */
 static bool t_circle(A, uint8_t const *ch)
 {
@@ -3795,13 +4006,22 @@ static bool t_circle(A, uint8_t const *ch)
     if(a[0][0]) {
         char c[260];
         snprintf(c, sizeof c, "circle(%s)", a[0]);
-        for(char *p = c + 7; *p; p++) if(*p == 'x' && !isalpha((unsigned char)p[-1]) && !isalpha((unsigned char)p[1])) *p = 'X';
+        x_to_X(c + 7);
         if(!cmd(c, 0)) return false;
         if(!cas_last || c_type(cas_last) != C_LIST || c_n(cas_last) != 2) return fail("Math ERROR", "Not a circle's equation", 0);
         head("Centre and radius from the equation");
         put_rows(0, cmd_n);
         cx ce = c_arg(cas_last, 0), r = c_arg(cas_last, 1);
         C[0] = c_arg(ce, 0); C[1] = c_arg(ce, 1);
+        if(cas_has_letter(cas_last)) {          /* EDXALG: x\xe5\xc2+y\xe5\xc2+6kx-2ky+7=0 (9MA0/01 Jun23 Q10a): the centre and radius in k, no more */
+            bool par = cas_show_paren;
+            cas_show_paren = true;
+            S->value(lab("Centre= "), ce);
+            S->value("Radius= ", r);
+            cas_show_paren = par;
+            cmd_free();
+            return true;
+        }
         r2 = cas_simplify(c_mul(r, r));
         X = c_sym(S_X); Y = c_sym(24);          /* V110MATHS3: (circle( emptied the CAS: the ones above were other trees, "(x^2-6)^2") */
     }
@@ -4001,6 +4221,15 @@ static bool t_chord(A)
     if(c_type(f) == C_REL) return fail("Syntax ERROR", "Type the curve without y=", 0);
     if(!c_free_of(f, H)) return fail("Math ERROR", "h is the small step here: no h in the curve", 0);
     if(c_type(f) == C_FN && (c_kind(f) == F_SIN || c_kind(f) == F_COS)) return chord_trig(f, x0, a[1][0]);
+    if(cas_has_trig(f, S_X)) {                      /* EDXCALC: sin x, cos x: the compound angle formula, then the two limits */
+        cx r = cas_firstp(f, S_X);
+        if(!r || cas_error) return fail("Math ERROR", "Here: powers of x, or one sin or cos", 0);
+        head("From first principles");
+        take();
+        S->value(lab("dy/dx="), r);
+        if(a[1][0]) { next_part(); S->value(lab("Gradient of curve at A="), cas_simplify(cas_subst(r, S_X, x0))); }
+        return true;
+    }
     cx xb = c_add(x0, h), y0 = cas_simplify(cas_subst(f, S_X, x0)), yb = cas_expand(cas_subst(f, S_X, xb));
     cx d = cas_expand(c_sub(yb, y0)), q = cas_expand(cas_together(c_div(d, h)));
     cx m = cas_simplify(cas_subst(q, H, c_int(0)));
@@ -4140,9 +4369,9 @@ static bool t_seq(A, uint8_t const *ch)
     enum { PS = 15, QS = 16 };
     bool ok = true;
     if(!cas_ready()) return false;
-    cx pg = a[1][0] ? parse(a[1], 1, &ok) : 0, qg = a[2][0] ? parse(a[2], 2, &ok) : 0, u[5] = { 0 };
+    cx pg = a[1][0] ? parse_num(a[1], 1, &ok) : 0, qg = a[2][0] ? parse_num(a[2], 2, &ok) : 0, u[5] = { 0 };
     int first = 0, last = 0, nk = 0;
-    for(int k = 1; k <= 4; k++) if(a[2 + k][0]) { u[k] = parse(a[2 + k], 2 + k, &ok); if(!first) first = k; last = k; nk++; }
+    for(int k = 1; k <= 4; k++) if(a[2 + k][0]) { u[k] = parse_num(a[2 + k], 2 + k, &ok); if(!first) first = k; last = k; nk++; }
     if(!ok) return false;
     int nu = !pg + !qg;
     if(!first) return fail("Missing Value", "Fill in u" S1 "=", 3);
@@ -4493,7 +4722,17 @@ static signed char const map_arc[] = { 0, 1, 2, 3, 4, 5, 6 };       /* r theta a
 
 //--- V110EDEXCEL: types only Edexcel's specification has ---------------------------------------------
 
-int xs_shown(void) { return board()->edx ? XS_N : XS_NAPPROX; }
+#include "x_ecalc.inc"
+
+int xs_shown(void) { LATE(solve); return board()->edx ? XS_N : XS_NAPPROX; }
+/* one tool for each job: where Edexcel's own does more of what 9MA0 asks, AQA's is not in its lists (a domain with <, the
+   composite's value and range; two curves that meet, sets of values; AB, BC and AD with their lengths and the perimeter) */
+int xs_kept(int t)
+{
+    LATE(solve);
+    return !board()->edx ? t : t == XS_FUNC ? XS_EFUNC : t == XS_DISC ? XS_CROSS : t == XS_SHAPE ? XS_VECT : t;
+}
+bool xs_hidden(int t) { LATE(solve); return xs_kept(t) != t || (t == XS_P3LDS && board()->edx); }       /* (the cars are AQA's large data set: Edexcel's is in Database) */
 
 /* The Normal approximation to a binomial with a continuity correction (9MA0 specification, Statistics 4.2: "The
    application of a continuity correction is expected"; 9MA0/31 Jun22 Q1b, Jun24 Q1d) */
@@ -4537,98 +4776,7 @@ static bool t_napprox(A, uint8_t const *ch)
     return true;
 }
 
-/* A rod or ladder at rest on rough ground: against a smooth wall, or held by a string or peg at right angles to it
-   (9MA0 specification, Mechanics 9.1 "ladder problems"; 9MA0/32 Jun22 Q4, Jun23 Q6, Jun24 Q6). Exact, in terms of
-   the rod's weight Mg unless the weight is given in newtons */
-static bool lad_mg, lad_dec;            /* (lad_dec: the angle in degrees: decimals, to the accuracy asked) */
-static void lad_put(char const *l, cx v, bool force)
-{
-    if(lad_dec || (force && !lad_mg)) {
-        char t[120], n[40];
-        char const *u = !force ? "" : lad_mg ? "Mg" : "N";
-        double d = cas_eval(v, NULL);
-        num(d, 6, n, sizeof n);
-        snprintf(t, sizeof t, "%s%s %s", l, n, u); line(t, false);
-        ans_num(l, d, u);
-    }
-    else {
-        expr_t *e = m2_new(NULL, 0, false), *w = text_row(l);
-        if(e && w) {
-            if(!force || !c_is(v, 1)) cas_show(v, e);        /* (Mg, not 1Mg) */
-            cursor_t c = { w, w->n };
-            m2_insert_expr(&c, e);
-            if(force) m2_insert_string(&c, "Mg");
-            S->line(w, false);
-            w = NULL;
-            if(!force) S->value(plab(l), v);
-            else {
-                cursor_t d = { e, e->n };
-                m2_insert_string(&d, "Mg");
-                S->shown(plab(l), e);
-                e = NULL;
-            }
-        }
-        m2_free(e);
-        m2_free(w);
-    }
-}
-static bool t_ladder(A, uint8_t const *ch)
-{
-    bool ok = true, wall = !ch[0];
-    cx one = c_int(1), half = c_div(one, c_int(2));
-    cx g = parse(a[2], 2, &ok), L = parse(a[3], 3, &ok), c = a[4][0] && !wall ? parse(a[4], 4, &ok) : L;
-    cx w = a[5][0] ? parse(a[5], 5, &ok) : c_int(0), d = a[6][0] ? parse(a[6], 6, &ok) : L;
-    cx W = a[7][0] ? parse(a[7], 7, &ok) : one;
-    if(!ok) return false;
-    if(a[5][0] && !a[6][0]) return fail("Missing Value", "Load from A: where the load is", 6);
-    lad_mg = !a[7][0];
-    lad_dec = !ch[1];
-    double gv = cas_eval(g, NULL), Lv = cas_eval(L, NULL), cv = cas_eval(c, NULL), dv = cas_eval(d, NULL);
-    double th = ch[1] == 0 ? gv * DM_PI / 180 : ch[1] == 1 ? asin(gv) : ch[1] == 2 ? acos(gv) : atan(gv);
-    if(!(th > 1e-9 && th < DM_PI / 2 - 1e-9)) return fail("Range ERROR", THETA ": between 0" DEG " and 90" DEG, 2);
-    if(!(Lv > 0)) return fail("Range ERROR", "Length: more than 0", 3);
-    if(!(cv > 0 && cv <= Lv)) return fail("Range ERROR", "From A: on the rod", 4);
-    if(!(dv >= 0 && dv <= Lv)) return fail("Range ERROR", "From A: on the rod", 6);
-    /* sin and cos exactly from the one given */
-    #define SQ1(e) cas_simplify(c_pow(e, half))
-    cx s, k, g2 = c_mul(g, g);
-    if(ch[1] == 0) { s = c_flt(sin(th)); k = c_flt(cos(th)); }
-    else if(ch[1] == 1) { s = g; k = SQ1(c_sub(one, g2)); }
-    else if(ch[1] == 2) { k = g; s = SQ1(c_sub(one, g2)); }
-    else { k = cas_simplify(c_div(one, SQ1(c_add(one, g2)))); s = cas_simplify(c_mul(g, k)); }
-    /* moments about A: the weight at the middle, the load */
-    cx m = cas_simplify(c_mul(c_add(c_mul(W, c_mul(L, half)), c_mul(w, d)), k));
-    cx T = cas_simplify(c_div(m, wall ? c_mul(L, s) : c));
-    cx R = cas_simplify(c_sub(c_add(W, w), wall ? c_int(0) : c_mul(T, k))), F = wall ? T : cas_simplify(c_mul(T, s));
-    double Rv = cas_eval(R, NULL);
-    if(cas_error || !isfinite(Rv)) return fail("Math ERROR", NULL, -1);
-    char const *t1 = wall ? "S=" : "T=";
-    char t[160];
-    head("Moments about A (the foot)");
-    if(ch[1]) { cas_work_text("", "sin " THETA " = \x06" "0, cos " THETA " = \x06" "1", (cx[]){ s, k }, 2); take(); }
-    line(wall ? "S: the wall's push" : "T: the string's or peg's force", false);
-    snprintf(t, sizeof t, "%s" "\xa9" "%s%s=%s" "\xa9" "%s" DIV "2" "\xa9" "cos " THETA, wall ? "S" : "T",
-             wall || !a[4][0] ? a[3] : a[4], wall ? " sin " THETA : "", lad_mg ? "Mg" : a[7], a[3]);
-    line(t, false);
-    if(a[5][0]) { snprintf(t, sizeof t, "+%s%s" "\xa9" "%s" "\xa9" "cos " THETA, a[5], lad_mg ? "Mg" : "", a[6]); line(t, false); }
-    lad_put(t1, T, true);
-    next_part();
-    head("Resolve: vertical R, friction F");
-    line(wall ? "Up: R=the weights" : "Up: R+T cos " THETA "=the weights", false);
-    lad_put("R=", R, true);
-    line(wall ? "Across: F=S, towards the wall" : "Across: F=T sin " THETA, false);
-    lad_put("F=", F, true);
-    next_part();
-    if(Rv <= 1e-12) { answer_text(plab("R" LE "0: it lifts off the ground")); return true; }
-    head("Limiting equilibrium: F=" MU "R");
-    lad_put(MU "=", cas_simplify(c_div(F, R)), false);
-    line("(not limiting: " MU " is at least this)", false);
-    next_part();
-    head("Resultant force at A: " ROOT "(R" SQ "+F" SQ ")");
-    lad_put("Resultant=", SQ1(c_add(c_mul(R, R), c_mul(F, F))), true);
-    if(cas_error) return fail("Math ERROR", NULL, -1);
-    return true;
-}
+#include "x_solve_stats.h"
 
 #include "x_further.h"              /* V110FMPURE */
 #include "x_further2.h"
@@ -4643,6 +4791,7 @@ static bool t_ladder(A, uint8_t const *ch)
 bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s,
               char const **title, char const **why, int *field)
 {
+    LATE(solve);
     S = s;
     part = 'a';
     np_used = false;
@@ -4652,7 +4801,9 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     e_field = -1;
     bool ok = false;
     if(!cas_ready()) { *title = e_title; *why = e_why; *field = e_field; return false; }   /* (c_flt and the rest need the CAS's store) */
-    switch(t) {
+    e_deg_note = false;
+    if(xs_radians(t) && xs_was_deg) for(int i = 0; i < 9; i++) if(strstr(a[i], "sin(") || strstr(a[i], "cos(") || strstr(a[i], "tan(")) e_deg_note = true;
+    if(!board()->edx || !e_solve(t, a, ch, &ok)) switch(t) {      /* EDXCALC: Edexcel's calculus types (x_ecalc.inc) */
     case XS_STAT: ok = t_statpts(a); break;
     case XS_TANGENT: ok = t_tangent(a); break;
     case XS_AREA: ok = t_area(a, ch); break;
@@ -4662,15 +4813,15 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_PARTS: ok = !a[1][0] && poly_sum(a[0]) ? t_polyint(a) : t_int(a, false); break;
     case XS_SUBST: ok = t_int(a, true); break;
     case XS_ROOT: ok = t_root(a, ch); break;
-    case XS_VECT: ok = t_vect(a); break;
+    case XS_VECT: ok = board()->edx ? em_vect(a) : t_vect(a); break;
     case XS_BTEST: ok = t_btest(a, ch); break;
     case XS_NTEST: ok = t_ntest(a, ch); break;
     case XS_COND: ok = t_cond(a, ch); break;
     case XS_NORMAL: ok = t_normal(a, ch); break;
     case XS_SUVAT: ok = t_suvat(a); break;
-    case XS_SLOPE: ok = t_surface(a, ch); break;
+    case XS_SLOPE: ok = board()->edx ? em_slope(a, ch) : t_surface(a, ch); break;
     case XS_MOMENTS: ok = t_moments(a, ch); break;
-    case XS_PROJ: ok = t_projectile(a); break;
+    case XS_PROJ: ok = board()->edx ? em_proj(a, ch) : t_projectile(a); break;
     /* V1SOLVE2 */
     case XS_IMPLICIT: ok = t_implicit(a, ch); break;
     case XS_PARAM: ok = t_param(a, ch); break;
@@ -4687,8 +4838,8 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_SEQ: ok = t_seq(a, ch); break;
     case XS_BDIST: ok = t_bdist(a); break;
     case XS_CORR: ok = t_corr(a, ch); break;
-    case XS_VARACC: ok = t_varacc(a, ch); break;
-    case XS_FMA: ok = t_fma(a, ch); break;
+    case XS_VARACC: ok = board()->edx ? em_varacc(a, ch) : t_varacc(a, ch); break;
+    case XS_FMA: ok = board()->edx ? em_fma(a, ch) : t_fma(a, ch); break;
     case XS_CONNECT: ok = t_connect(a, ch); break;
     case XS_VTGRAPH: ok = t_vtgraph(a); break;          /* V110MATHS2 */
     case XS_FUNC: ok = t_func(a, ch); break;
@@ -4704,7 +4855,18 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_TRANS: ok = t_trans(a); break;
     case XS_P3TABLE: case XS_P3PICK: case XS_P3VENN: case XS_P3DATA: case XS_P3MODEL: case XS_P3LDS: ok = t_paper3(t, a, ch); break;     /* V110MATHS3 */
     case XS_NAPPROX: ok = t_napprox(a, ch); break;      /* V110EDEXCEL */
-    case XS_LADDER: ok = t_ladder(a, ch); break;
+    case XS_LADDER: ok = em_ladder(a, ch); break;           /* x_mech.c */
+    case XS_STAGES: ok = em_stages(a); break;
+    case XS_VLINE: ok = em_vline(a); break;
+    case XS_VENN: ok = t_venn(a, ch); break;
+    case XS_TABLE: ok = t_table(a, ch); break;
+    case XS_BOTH: ok = t_both(a); break;
+    case XS_PROFIT: ok = t_profit(a); break;
+    case XS_JOINT: ok = t_joint(a); break;
+    case XS_HIST: ok = t_hist(a, ch); break;
+    case XS_HCURVE: ok = t_hcurve(a); break;
+    case XS_IMAGE: case XS_EFUNC: case XS_FIT: case XS_CROSS: case XS_TERMS: case XS_RECUR: case XS_ELOGS: case XS_EPROOF:     /* EDXALG */
+        ok = xa_solve(a, ch, t - XS_IMAGE); break;       /* x_alg.c */
     default: ok = t >= XS_FCI && t <= XS_FSAY ? t_fstats_ready(t, a, ch) : t >= XS_MDIM && t <= XS_MSAY ? t_fmech(t, a, ch) : t_further(t, a, ch);     /* V110FMPURE, V110FMSTATS, V110FMMECH */
     }
     map_dep = NULL;

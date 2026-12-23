@@ -696,7 +696,7 @@ static void pow_letters(cx e, bool in, bool *pw)
     if(c_type(e) < C_FN) return;
     for(int i = 0; i < c_n(e); i++) pow_letters(c_arg(e, i), in || (c_type(e) == C_POW && i == 1 && !(c_type(c_arg(e, 0)) == C_SYM && c_kind(c_arg(e, 0)) == S_E)), pw);
 }
-static void sym_name(int s, char *o) { if(s < 26) { o[0] = (char)(s == 23 ? 'x' : 'a' + s); o[1] = 0; } else strcpy(o, s == S_THETA ? THETA : s == S_X ? "x" : s == S_R ? "r" : "?"); }
+static void fm_sym_name(int s, char *o) { if(s < 26) { o[0] = (char)(s == 23 ? 'x' : 'a' + s); o[1] = 0; } else strcpy(o, s == S_THETA ? THETA : s == S_X ? "x" : s == S_R ? "r" : "?"); }
 static bool t_mdim(A)
 {
     bool ok = true;
@@ -779,7 +779,7 @@ static bool t_mdim(A)
             for(int k = 0; k < 3; k++) e[k] = c_sub(di[k], dm[k]);
             if(slot_in(dm) || !lsolve(e, 3, sl, 3, v) || slot_in(v)) { cas_error = 0; continue; }
             char nm[8], h[60], r[64];
-            sym_name(s, nm);
+            fm_sym_name(s, nm);
             snprintf(h, sizeof h, "Dimensions of %s", nm);
             head(h);
             fl("Terms that are equal or added have the same dimensions:");
@@ -808,7 +808,7 @@ static bool t_mdim(A)
         for(int j = 0; j < nu; j++) if(!said[un[j]]) {
             static char ms[72];
             char nm[8];
-            sym_name(un[j], nm);
+            fm_sym_name(un[j], nm);
             snprintf(ms, sizeof ms, "Say what %s is. Its dimensions\nfound before: at Mass\xb9length", nm);
             return fail("Missing Value", ms, 14);
         }
@@ -853,7 +853,7 @@ static bool t_mdim(A)
         for(int q = 0; q < np; q++) {
             fw(R0 " = " R1, c_sym(ps[q]), v[q]);
             char nm[8], l[12];
-            sym_name(ps[q], nm);
+            fm_sym_name(ps[q], nm);
             snprintf(l, sizeof l, "%s=", nm);
             sv(plab(l), v[q]);
         }
