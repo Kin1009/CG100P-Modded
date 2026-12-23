@@ -718,9 +718,9 @@ static bool tools(win_t *w)
 /* The matrix's own window, its cells typed as letters (k, x, 2a...) and kept as typed;
    TOOLS: Determinant, Inverse (x_eqx.c's Result tab: 2D, FORMAT, Show Working).
    A cell not typed here follows the matrix's number. Kept while CG100+ runs. */
-static expr_t *let_cell[26][16];
-static bool let_typed[26][16];
-static int let_size[26];
+static expr_t *let_cell[27][16];        /* (V200CRASH: A to Z and the Answer; it was 26) */
+static bool let_typed[27][16];
+static int let_size[27];
 
 static void letters_cells(expr_t **cell, int n, char *out, int size, expr_t *grid)
 {
