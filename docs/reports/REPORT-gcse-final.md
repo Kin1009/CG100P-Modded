@@ -77,3 +77,21 @@ Bounds and growth had forms or options built after November 2022 (gcse-fix2, gcs
 - **Drawing, reasons in words and reading a value off a printed graph** stay the student's.
 - **Working with rounded numbers** can miss by one in the last digit. Geometry evens out most sums (g_sums); number and statistics do not. A common rule would have to know which
   numbers of a line belong to a sum, and that is not cheap. Known, not mended.
+
+## After the second hunt by hand
+
+Eight faults that random questions did not find; each has a case that failed before.
+
+- **Best Buy**: an offer with a number needed: full offers, and the rest at the price of one (3 for 2 at 2, 7 needed: 10). Played 3,198 times against an independent count (11 kinds of offer, 6 prices,
+  1 to 12 and 17 needed). Where 2.5x2 for 3 may be a price of 2.5 or of 2 and it matters, it asks: price first, then +0. 13 differ: 3 for the price of 1
+  typed with the price second, 1x2.5, reads as a price of 1. "1 alone is .." shows how the offer was read.
+- **Solids**: litres are chosen with the lengths' unit, (cm) or (m), and the unit stands by the answer and over it; with several of them it says that time and rate are for one.
+- **Rate**: the rate's amount can be in another unit (litres with m3, g with kg).
+- **1/6 for a percentage** is 16.67 %, and said. For a sixth of one per cent, type 0.1667.
+- **Circle theorems**: reflex AOC and AOC; in a semicircle the letters are the angle typed.
+- **Frustum** with a hollow: the hollow is in the surface. **Prism**: the end's perimeter from the surface. **3-D**: the side face is named.
+- **Stratified Sample**: says how many must go down or up.
+- `a` in shape_calc is set at its start: every way to it had a value (a right angle has its own guard), the compiler could not see it.
+
+To pay for it Best Buy, Stratified Sample, Repeated % Change, Pie Chart, Histogram, Combined Mean and Ratio, Price, Total work their numbers out in letters (g_let, g_rule, %{..}): old against new
+on the PC, the same answers and working on 2,600 random fillings, but for Stratified's new line. Joined into size3-gcse (8a5cceac) the add-in grows by 892 bytes, 3,620,012 to 3,620,904.

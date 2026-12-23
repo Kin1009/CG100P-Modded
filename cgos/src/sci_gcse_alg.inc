@@ -2706,7 +2706,7 @@ static bool shape_calc(void)
 {
     if(!al_start() || !al_need('P', "Type the 1st shape's lengths")) return false;
     int ka = sci_opt('A'), kb = sci_opt('B') - 1, how = kb >= 0 ? sci_opt('K') : 1, nl = 0;
-    cx len[12], a, b = 0, val = al_in('V', "Value"), L, R;
+    cx len[12], a = 0, b = 0, val = al_in('V', "Value"), L, R;
     if(kb < 0 && *sci_alg('R')) return g_fail("2nd shape\0" "Choose what it is");
     static char const *const nm[] = { "Area", "Area", "Area", "Perimeter", "Perimeter", "Volume", "" };
     if(al_bad) return false;

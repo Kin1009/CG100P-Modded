@@ -55,7 +55,7 @@ CASES = [
  ('Prism, Cuboid', 'Width=2; Height of=3; Total=52', {'Length of the prism': '4', 'Volume': '24'}, dict(zero='Width', miss='Width=2', bad='Width=2; Height of=3; Total=10')),    # 12+10l=52
  ('Prism, Cuboid', 'End=Trap; Width=5; Its parallel=9; Height of=4; Length=20; Then=Mass; Density=2.5', {'Area of the end': '28', 'Volume': '560', 'Mass': '1400'}, {}),
  ('Prism, Cuboid', 'End=Tri; Width=6; Height of=4; Volume=180', {'Length of the prism': '15'}, {}),
- ('Prism, Cuboid', 'End=Area; Area=35; Length=12; Then=Lit', {'Volume': '420', 'Litres (lengths in cm)': '0.42'}, {}),
+ ('Prism, Cuboid', 'End=Area; Area=35; Length=12; Then=Lit', {'Volume': '420', 'Litres': '0.42 (lengths in cm)'}, {}),
  ('Cylinder', 'Radius=100; Height=30; Then=Time; Rate=250', {'Time': '3770 s'}, dict(paper='edx-jun24-3H 7', work=['62.8319'], zero='Radius', miss='', bad='Radius=-2; Height=3')),
  ('Cylinder', 'Radius=5; Height=12', {'Volume': '942', 'Volume in terms of ' + PI: '300' + PI, 'Total surface area in terms of ' + PI: '170' + PI}, {}),
  ('Cylinder', 'Height=10; Volume=500', {'Radius': '3.99'}, {}),                                                                          # root(50/pi)
@@ -132,7 +132,7 @@ CASES = [
  ('Prism, Cuboid', 'Width=3a; Height of the end=3a; Length=3a', {'Volume': '27a3', 'Total surface area': '54a2'}, dict(work=['=54a^{2}'], bad='Width=3a; Height of the end=3a; Length=3')),
  ('Prism, Cuboid', 'Width=x; Height of the end=2x; Length=5x', {'Volume': '10x3', 'Total surface area': '34x2'}, {}),
  ('Cone', 'Radius=3x; Vertical=4x', {'Slant height': '5x', 'Volume': '12pix3', 'Total surface area': '24pix2'}, dict(work=['(3x)^{2}+(4x)^{2}'])),
- ('Cylinder', 'Radius=80; Height=160; Then=Litres; How many=4', {'Litres in all': '12900', 'Litres (lengths in cm)': '3220'}, dict(work=['4x3216990.9=12867963.5'])),
+ ('Cylinder', 'Radius=80; Height=160; Then=Litres; How many=4', {'Litres in all': '12900', 'Litres': '3220 (lengths in cm)'}, dict(work=['4x3216990.9=12867963.5'])),
  # --- The geometry gaps of the four November 2022 papers, sat blind: each failed before
  ('Area: 1/2 ab sin C', 'Angle b=128.571; Area=30; Sides a and=Equal', {'Side a': '8.76', 'Third side, facing C': '15.8'}, dict(paper='edx-nov22-3H 26', work=['Equal sides', '76.7424', 'Cosine rule'], bad='Side a=6; Side b=7; Angle b=108; Sides a and=Equal')),
  ('Area: 1/2 ab sin C', 'Angle b=108; Side a=6; Sides a and=Equal', {'Side b': '6', 'Area': '17.1', 'Third side, facing C': '9.71'}, {}),     # 18 sin 108; 12 sin 54
@@ -167,9 +167,9 @@ CASES = [
  ('Frustum', 'Large=9; Small=6; Height of=6; Volume left=622.035', {'Hemisphere cut out: r': '6'}, dict(bad='Large=9; Small=6; Height of=6; Volume left=1')),
  ('3-D: Line and Base', 'Length=6; Height=8; Diagonal of side=10; Angle in=60', {'Diagonal of base': '12'}, dict(bad='Length=14; Width=6; Height=9; Diagonal of side=7')),
  ('Circle Theorem Angle', 'Angle=100; Letters=ACB', {'Angle ACB': '50 ' + deg}, dict(bad='Angle=100; Letters=7')),
- ('Cylinder', 'Radius=15; Height=43; Then=Time; Rate=0.47 litres per min; Time=? min', {'Time': '64.7 min'}, dict(paper='edx-nov23-2H 7', work=['1 litre=1000 cm'])),
+ ('Cylinder', 'Radius=15; Height=43; Then=Time; Rate=0.47 litres per min (cm); Time=? min', {'Time': '64.7 min'}, dict(paper='edx-nov23-2H 7', work=['1 litre=1000 cm3'])),
  ('Cylinder', 'Radius=15; Height=43; Then=Time; Rate=0.47 per min; Time=? min', {'Time': '64700 min'}, dict(work=['In litres? Choose litres per min'])),
- ('Prism, Cuboid', 'Width=50; Height=40; Length=30; Then=Time; Time=10 min; Rate=? litres per min', {'Rate': '6.00 litres per min'}, dict(work=['1 litre=1000 cm'])),
+ ('Prism, Cuboid', 'Width=50; Height=40; Length=30; Then=Time; Time=10 min; Rate=? litres per min (cm)', {'Rate': '6.00 litres per min (cm)'}, dict(work=['1 litre=1000 cm3'])),
  ('Sphere, Hemisphere', 'Radius=5; Then=Time; Rate=20; Time=60', {'Percentage full': '229'}, dict(work=['Over 100%'])),
  ('Prism, Cuboid', 'Width=5; Volume=60; Total=94', {'Length of the prism': '4', 'Height of the end': '3'}, dict(work=['a quadratic'], bad='Width=5; Volume=60; Total=50')),
  ('Prism, Cuboid', 'Length=7; Volume=210; Total=214', {'Width, base or side': '6', 'Height of the end': '5'}, {}),
@@ -232,11 +232,22 @@ CASES = [
  ('3-D: Line and Base', 'Solid=Prism; Length=14.7; Width=3.8; Height=2.3; AP : PB, 1=5; AP : PB, 2=2', {'Angle with the base': '12.2 ' + deg, 'Length of the line': '10.9'}, dict(paper='edx-nov23-3H 24', work=['=10.5', '=1.9'], miss='Solid=Prism; Length=14.7; Width=3.8; Height=2.3; AP : PB, 1=5')),
  ('3-D: Line and Base', 'Solid=Prism; Length=12; Width=10; Height=13', {'Along the base': '13', 'Angle with the base': '45 ' + deg}, {}),     # 5, 12, 13
  ('Circle Theorem Angle', 'You=Cyclic, s; Angle=35; Angle where=28; The angle is=To', {'Angle ADC': '90 ' + deg, 'Angle ACE': '117 ' + deg, 'Angle BDC': '27 ' + deg}, dict(paper='edx-nov23-3H 21', work=['same segment'], miss='You=Cyclic, s; Angle=35; The angle is=To', bad='You=Cyclic, s; Angle=65; Angle where=28; The angle is=To')),
- ('Circle Theorem Angle', 'You=Angle in s; Angle=35; Letters=ADC', {'Angle ADC': '90 ' + deg, 'Angle ACD': '55 ' + deg}, dict(work=['DAC=35'])),
- ('Circle Theorem Angle', 'You=Angle in s; Angle=35; Letters=CDA', {'Angle CDA': '90 ' + deg, 'Angle CAD': '55 ' + deg}, dict(work=['DCA=35'])),
+ ('Circle Theorem Angle', 'You=Angle in s; Angle=35; Letters=DAC', {'Angle facing the diameter': '90 ' + deg, 'Third angle': '55 ' + deg}, dict(work=['DAC=35'])),
+ ('Circle Theorem Angle', 'You=Angle in s; Angle=35; Letters=DCA', {'Third angle': '55 ' + deg}, dict(work=['DCA=35'])),
  ('Circle Theorem Angle', 'You=Angle at the; Angle=41; Letters=QRP', {'Angle QOP': '82 ' + deg}, dict(work=['QRP=41'])),
  ('Circle Theorem Angle', 'You=Two; Angle=48; Letters=APB', {'Angle AOB': '132 ' + deg, 'Angle PAB': '66 ' + deg}, dict(work=['APB=48'])),
  ('Rotate a Shape', 'Centre: x=0; Centre: y=0', {'(-8, 5) goes to': '(-5, -8)', 'Vector back to (-8, 5)': '-3 top, 13 bottom'}, dict(paper='edx-nov23-3H 18', table=[['-8', '5'], ['-8', '1'], ['-6', '1']], miss=[['', '']])),
  ('Rotate a Shape', 'Turn=90' + deg + ' c; Centre: x=1; Centre: y=2', {'(3, 5) goes to': '(4, 0)'}, dict(table=[['3', '5']])),
  ('Rotate a Shape', 'Turn=180; Centre: x=1; Centre: y=2', {'(3, 5) goes to': '(-1, -1)'}, dict(table=[['3', '5']])),
+# --- the second hunt by hand (sit/hunt-gcse2): F2, F6 to F11
+ ('Cylinder', 'Radius=1.5; Height=2; Then=Time; Rate=40 litres per min (m); Time=? min', {'Time': '353 min'}, dict(work=['Lengths as in litres per min (m)'])),
+ ('Cylinder', 'Radius=1.5; Height=2; Then=Time; Rate=? litres per min (m); Time=353.43 min', {'Rate': '40.0 litres per min (m)'}, {}),
+ ('Prism, Cuboid', 'Width=1.2; Height of=0.5; Length=2; Then=Lit; Litres=? (lengths in m)', {'Litres': '1200 (lengths in m)'}, {}),
+ ('Cone', 'Radius=1; Then=Lit; Litres=1000 (lengths in m)', {'Volume': '1', 'Vertical height': '0.955'}, {}),
+ ('Prism, Cuboid', 'Width=50; Height of=40; Length=80; Then=Time; Rate=2 litres per min (cm); How many=3', {'Time': '4800 s'}, dict(work=['for one of them'])),
+ ('Circle Theorem Angle', 'You=Angle at the edge; Angle=130; Letters=ABC', {'Angle reflex AOC': '260 ' + deg, 'Angle AOC': '100 ' + deg}, dict(work=['360-260=100'])),
+ ('Circle Theorem Angle', 'You=Angle at the edge; Angle=130', {'Reflex, at the centre': '260 ' + deg, 'At the centre': '100 ' + deg}, {}),
+ ('Circle Theorem Angle', 'You=Angle in s; Angle=50; Letters=BAC', {'Angle facing the diameter': '90 ' + deg, 'Third angle': '40 ' + deg}, dict(work=['BAC=50'])),
+ ('Frustum', 'Large=10; Small=6; Height of=8; Hemi=5', {'Total surface area': '955'}, dict(work=['With the hollow'])),
+ ('Prism, Cuboid', 'End=Area; Area=24; Length=10; Total=248', {'Volume': '240', 'Perimeter of the end': '20'}, {}),
 ]
