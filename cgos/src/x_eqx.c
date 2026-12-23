@@ -1801,7 +1801,7 @@ static int tmap[20];                    /* option -> Graph&Table row */
 static char const *const type_name[XQ_NTYPES] = { "Trig Solve", "Simultaneous (Curves)", "Circle", "Numerical Methods",
     "Lines and Points", "Area", "Differential Equation" };     /* NOV3FIX3: Area */     /* NOV2FIX3: Lines and Points before DE (DE stays last: UP from Simultaneous) */
 
-char const *xq_type_name(int k) { LATE(solve); return type_name[k]; }
+char const *xq_type_name(int k) { LATE(solve); return late_text(type_name[k]); }
 
 /* V110POLISH: their pictures, drawn as Casio's next to them (tools/mkxqicons.py: its letters, its blues, its
    2 px axes and filled shapes): 84 x 48, Equation's seven, then Distribution's two (72 wide). A lit row's are the
@@ -5167,7 +5167,7 @@ bool xq_run(int k, void (*behind)(void))
 
 //--- HOMES3: Distribution's extra types and Binomial / Geometric tools ---------------------
 
-char const *xq_dist_name(int k) { LATE(solve); return k ? "Continuous pdf" : "Discrete (Table)"; }
+char const *xq_dist_name(int k) { LATE(solve); return late_text(k ? "Continuous pdf" : "Discrete (Table)"); }
 
 void xq_dist_icon(int k, int x, int y, bool lit) { LATE(solve); xq_icon(XQ_NTYPES + k, x, y, 72, lit); }
 
@@ -5313,7 +5313,7 @@ bool xq_trig_form(void)                 /* NOV3FIX1: from search (solve, trig, i
 
 /* V1SOLVE: Solve a Question. Its type picked by the question's words (catalog_solve_pick), then its setup;
    BACK from the setup goes back to the types. A new type starts with its fields empty. True: HOME */
-char const *xq_solve_name(int t) { LATE(solve); return t >= 0 && t < XS_N && sform(t)->menu ? sform(t)->menu : ""; }
+char const *xq_solve_name(int t) { LATE(solve); return late_text(t >= 0 && t < XS_N && sform(t)->menu ? sform(t)->menu : ""); }
 bool xq_solve_form(int t)
 {
     if(t < 0 || t >= XS_N) return false;
