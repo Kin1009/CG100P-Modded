@@ -776,6 +776,28 @@ static cx term(cx a, int i) { return c_type(a) == C_ADD ? c_arg(a, i) : a; }
    and where dy/dx = 0 (its top = 0, made y = .. or x = ..) */
 static cx implicit_top;                     /* PFIX4: dy/dx's top (8 - 2xy), set by cas_implicit */
 static bool implicit_stat;                  /* NOV3FIX2: the stationary points' line only when they are asked for (statpts) */
+/* V110MATHS3: a letter every term of the top and the bottom has, cancelled: AQA prints dy/dx that way ("show that
+   dy/dx = -(2xy+y^3)/(2x^2+4xy^2)", 7357/3 Jun19 Q9b(i)) */
+static cx implicit_cancel(cx d, int xs, int ys)
+{
+    cx t, b;
+    frac_split(d, &t, &b);
+    bool any = false;
+    int e0 = cas_error;
+    if(c_is(b, 1) || c_is(t, 0)) return d;
+    for(int k = 0; k < 2; k++) for(int s = k ? xs : ys, i = 0; i < 6; i++) {
+        if(!c_is(cas_simplify(cas_subst(t, s, ZERO)), 0) || !c_is(cas_simplify(cas_subst(b, s, ZERO)), 0) || cas_error) break;
+        cx t1 = cas_expand(c_div(t, c_sym(s))), b1 = cas_expand(c_div(b, c_sym(s)));
+        cx t0 = cas_subst(cas_subst(t1, s, ZERO), s == xs ? ys : xs, c_rat(7, 5)), b0 = cas_subst(cas_subst(b1, s, ZERO), s == xs ? ys : xs, c_rat(7, 5));
+        if(cas_error || !isfinite(cas_eval(t0, NULL)) || !isfinite(cas_eval(b0, NULL))) break;
+        t = t1; b = b1; any = true;
+    }
+    cx r = any && !cas_error ? cas_simplify(c_div(t, b)) : d;
+    if(cas_error || !r) r = d;
+    cas_error = e0;
+    return r;
+}
+
 cx cas_implicit(cx F, int xs, int ys)
 {
     cx L = c_type(F) == C_REL ? c_arg(F, 0) : F, Rt = c_type(F) == C_REL ? c_arg(F, 1) : ZERO;
@@ -812,6 +834,8 @@ cx cas_implicit(cx F, int xs, int ys)
     cx d = cas_simplify(c_neg(c_div(fx, fy)));
     if(cas_error) return 0;
     cas_work("dy/dx =", x_lead(d, xs));
+    cx dc = implicit_cancel(d, xs, ys);
+    if(c_cmp(dc, d)) { d = dc; cas_work("Cancel: dy/dx =", x_lead(d, xs)); }
     /* the stationary points' line: dy/dx = 0 when its top is 0 */
     int e0 = cas_error;
     cx top = cas_top(d);

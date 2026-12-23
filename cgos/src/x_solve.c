@@ -2210,7 +2210,7 @@ static bool t_implicit(A, uint8_t const *ch)
         cas_work_text("", g ? "Put y = 0: \x06" "0 = \x06" "1, which is false" : "Put x = 0: \x06" "0 = \x06" "1, which is false", (cx[]){ l, r }, 2);
         take();
         line(g ? "so it does not meet the x-axis" : "so it does not meet the y-axis", false);
-        answer_text(plab(g ? "Never meets x-axis" : "Never meets y-axis"));
+        answer_text(plab(g ? "Misses the x-axis" : "Misses the y-axis"));
     }
     if(axes) next_part();
     if(ch[3] == 1) return true;                    /* Stationary points: Not asked */
