@@ -43,6 +43,7 @@
    HOW TO ADD A SUBJECT
    Fill the subject's own file (sci_bio.c, sci_phys.c have an empty one ready): groups of forms in a sci_subject_t.
    Its Database row, its lists and its search rows appear as soon as it has a group; no other source file changes.
+   (A subject in a new file: a pack of its own under LATE and SHARE in CMakeLists.txt, and its row in sci.c's subj[].)
    Then: tools/langlist.py (the new texts, for the translation job), scitest's line in tests/baseline.txt, and the pictures of
    Database's menu with + on, whose scrollbar is shorter (v1dbtest.py --update my_, v110polishtest.py --update; look at the diff).
 
@@ -188,10 +189,12 @@ extern sci_unit_t const SU_MASS[], SU_KG[], SU_VOL[], SU_VOLCM[], SU_M3[], SU_CO
     SU_KJ[], SU_TIME[], SU_LEN[], SU_MOL[], SU_DENS[], SU_PC[], SU_KJMOL[], SU_VOLT[], SU_HZ[], SU_SPEED[];
 
 /* --- the screens ----------------------------------------------------------------------- */
+typedef struct { char const *name, *keys; } sci_row_t;      /* a form as HOME's search needs it (sci.c, the index: copies) */
 int sci_subjects(void);                     /* how many have forms */
-sci_subject_t const *sci_subject(int i);    /* the i'th of them */
+sci_subject_t const *sci_subject(int i);    /* the i'th of them: its name and its picture (its groups only inside sci.c) */
 bool sci_run(int i);                        /* its lists; true: HOME was pressed */
 int sci_count(void);                        /* every form, for HOME's search */
-sci_form_t const *sci_form(int i, sci_subject_t const **s);
+sci_row_t const *sci_form(int i, sci_subject_t const **s);
+bool sci_named(void);                       /* false: no memory for the forms' names, so the search can't find them all */
 bool sci_open(int i);                       /* form i of that list; true: HOME */
 #endif
