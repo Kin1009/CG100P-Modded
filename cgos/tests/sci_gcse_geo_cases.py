@@ -1,0 +1,114 @@
+"""GCSE Maths, geometry: the cases for scitest.py (sci_chem_cases.py says how they are written). Expected values are from the
+mark schemes (paper=) or worked by hand beside them, never from the forms."""
+SUBJECT = 'GCSE Maths'
+PI = '\xe6O'
+deg = '\xb0'
+CASES = [
+ # --- Triangles
+ ('Right-Angled Triangle', 'Hyp=8.5; Opp=4', {'Adjacent': '7.5'}, dict(paper='edx-jun22-3H 1', work=['Pythagoras', '56.25'], zero='Opp', miss='Hyp=8.5', bad='Hyp=4; Opp=8.5')),
+ ('Right-Angled Triangle', 'Opp=24; Adj=31', {'Hypotenuse': '39.2'}, dict(paper='aqa-jun24-3H 2', work=['1537', '39.2046'])),
+ ('Right-Angled Triangle', 'Hyp=23.7; Angle=52', {'Adjacent': '14.6', 'Opposite': '18.7'}, dict(paper='aqa-jun24-2H 18', work=['cos x={adj}/{hyp}'])),
+ ('Right-Angled Triangle', 'Hyp=10; Adj=4', {'Angle': '66.4 ' + deg}, dict(paper='aqa-jun22-3H 4', work=['cos-1({4}/{10})'])),
+ ('Right-Angled Triangle', 'Opp=7; Adj=24', {'Hypotenuse': '25', 'Angle': '16.3 ' + deg, 'Other angle': '73.7 ' + deg, 'Area': '84'}, {}),
+ ('Right-Angled Triangle', 'Hyp=15; Angle=28', {'Opposite': '7.04', 'Adjacent': '13.2'}, dict(bad='Hyp=15; Angle=95')),              # 15 sin 28, 15 cos 28
+ ('Right-Angled Triangle', 'Hyp=20; Opp=16', {'Adjacent': '12', 'Area': '96'}, dict(paper='aqa-jun23-3H 16')),
+ ('Right-Angled Triangle', 'Hyp=12.6; Opp=9.3; Sides=0.1', {'Lower bound of angle': '47.0 ' + deg}, dict(paper='edx-jun23-2H 19', work=['{9.25}/{12.65}'])),
+ ('Right-Angled Triangle', 'Hyp=15.0; Adj=8.0; Sides=0.1', {'Lower bound of angle': '57.4 ' + deg, 'Upper bound of angle': '58.1 ' + deg}, dict(work=['{8.05}/{14.95}'])),   # 57.421, 58.113
+ ('Two Right Triangles', 'Shared side in 1st=Hyp; 1st: Opp=8; 1st: Angle=45; Shared side in 2nd=Opp; 2nd: Angle=20', {'2nd: Hypotenuse': '33.1'}, dict(zero='1st: Opp', miss='Shared side in 1st=Hyp; 1st: Opp=8')),  # 8/sin45/sin20
+ ('Two Right Triangles', 'Shared side in 1st=Opp; 1st: Adj=8; 1st: Angle=45; Shared side in 2nd=Opp; 2nd: Angle=20', {'2nd: Hypotenuse': '23.4'}, dict(paper='edx-jun22-3H 12')),
+ ('Two Right Triangles', 'Shared side in 1st=Opp; 1st: Hyp=6.8; 1st: Angle=41; Shared side in 2nd=Opp; 2nd: Angle=55; ', {'2nd: Adjacent': '3.12'}, dict(paper='edx-jun23-3H 10', work=['4.46'])),
+ ('Two Right Triangles', 'Shared side in 1st=Opp; 1st: Hyp=9; 1st: Angle=50; Shared side in 2nd=Opp; 2nd: Angle=33', {'Shared side': '6.89', '2nd: Adjacent': '10.6', '2nd: Hypotenuse': '12.7'}, {}),
+ ('Sine Rule', 'Side a=7; Angle A=35; Side b=11', {'Angle B': '64.3 ' + deg}, dict(paper='aqa-jun24-3H 18', work=['{sin B}/{11}={sin 35' + deg + '}/{7}', '115.7'], zero='Side a', miss='Side a=7; Angle A=35', bad='Side a=2; Angle A=35; Side b=11')),
+ ('Sine Rule', 'Side a=6; Angle A=30; Side b=9; Angle to=Ob', {'Angle B': '131 ' + deg, 'Angle C': '18.6 ' + deg}, {}),                 # sin B=.75
+ ('Sine Rule', 'Side a=12; Angle A=40; Angle B=65', {'Side b': '16.9', 'Angle C': '75 ' + deg}, {}),
+ ('Area: 1/2 ab sin C', 'Side a=17; Angle b=35; Area=54', {'Side b': '11.1'}, dict(paper='edx-jun24-3H 18', work=['11.076'], zero='Side a', miss='Side a=17', bad='Side a=8; Side b=11; Area=60')),
+ ('Area: 1/2 ab sin C', 'Side a=8; Side b=11; Angle b=37', {'Area': '26.5'}, {}),
+ ('Area: 1/2 ab sin C', 'Side a=8; Side b=11; Area=20', {'Angle between them': '27.0 ' + deg}, dict(work=['153.0'])),                  # or 152.96
+ ('3-D: Line and Base', 'Length=14; Width=6; Height=12', {'Angle with the base': '38.2 ' + deg}, dict(paper='edx-jun22-3H 18', work=['15.23'], zero='Length', miss='Length=14', bad='Length=14; Width=6; Corner to=10')),
+ ('3-D: Line and Base', 'Length=3; Width=4; Height=12', {'Diagonal of base': '5', 'Corner to corner': '13', 'Angle with the base': '67.4 ' + deg}, {}),
+ ('3-D: Line and Base', 'Solid=Py; Length=6; Width=6; Slop=9', {'Height': '7.94', 'Angle with the base': '61.9 ' + deg}, {}),           # root 63
+ # --- Angles
+ ('Angles with x', 'They are=In a q', {'x': '25', 'Shape': 'trapezium'}, dict(paper='edx-jun24-2H 7', table=[['4', '15'], ['4', '8'], ['3', '-3'], ['2', '15']], work=['add up to 360'], miss=[['', '40']], bad=[['1', '400'], ['1', '10'], ['1', '10'], ['1', '10']])),
+ ('Angles with x', 'They are=In a q', {'Shape': 'trapezium'}, dict(paper='aqa-jun22-3H 11', table=[['', '70'], ['', '110'], ['', '130'], ['', '50']])),
+ ('Angles with x', 'They are=On', {'x': '30', 'Angle 1': '50 ' + deg, 'Angle 3': '60 ' + deg}, dict(table=[['1', '20'], ['1', '40'], ['2', '0']])),
+ ('Angles with x', 'They are=Eq', {'x': '20', 'Angle 1': '70 ' + deg}, dict(table=[['3', '10'], ['5', '-30']])),
+ ('Angles with x', '', {'x': '35', 'Angle 2': '70 ' + deg}, dict(table=[['1', ''], ['2', ''], ['', '75']])),                            # 3x=105
+ ('Regular Polygon', 'Number=8', {'Exterior angle': '45 ' + deg, 'Interior angle': '135 ' + deg}, dict(paper='aqa-jun23-2H 6', zero='Number', miss='', bad='Interior=161')),
+ ('Regular Polygon', 'Number=12', {'Exterior angle': '30 ' + deg, 'Interior angle': '150 ' + deg}, dict(paper='aqa-jun22-2H 28')),
+ ('Regular Polygon', 'Interior=162', {'Number of sides': '20'}, {}),
+ ('Regular Polygon', 'Sum=1260', {'Number of sides': '9', 'Interior angle': '140 ' + deg}, {}),
+ ('Circle Theorem Angle', 'Angle=130', {'At the circumference': '65 ' + deg}, dict(paper='aqa-jun23-2H 20', zero='Angle', miss='', bad='Angle=400')),
+ ('Circle Theorem Angle', 'Angle=132', {'At the circumference': '66 ' + deg, 'Opposite that, on the circle': '114 ' + deg}, dict(paper='edx-jun22-2H 20', work=['twice the angle at the circumference', 'cyclic quadrilateral add up to 180'])),
+ ('Circle Theorem Angle', 'You=Angle at the; Angle=41', {'At the centre': '82 ' + deg}, {}),
+ ('Circle Theorem Angle', 'You=Two; Angle=48', {'Between the radii, at the centre': '132 ' + deg, 'Between tangent and chord': '66 ' + deg}, {}),
+ ('Circle Theorem Angle', 'You=Tangent, c; Angle=64', {'In the alternate segment': '64 ' + deg, 'Between radius and chord': '26 ' + deg}, dict(work=['Alternate segment theorem'])),
+ ('Bearings', 'Given=How; North=North; Distance=6; East=East; Its=6', {'Bearing': '045' + deg}, dict(zero='Its', miss='Given=How; Distance=6')),
+ ('Bearings', 'Given=B from; B from A=South; Distance A=6; B from C=West; Distance C=6', {'Bearing of A from C': '315' + deg}, dict(paper='aqa-jun22-3H 12')),
+ ('Bearings', 'Bearing=68', {'Bearing of A from B (back)': '248' + deg}, dict(bad='Bearing=400')),
+ ('Bearings', 'Given=How; North=North; Distance=7; East=West; Its=4', {'Bearing': '330.3' + deg, 'Distance': '8.06'}, {}),                # 360-atan(4/7)
+ ('Journey, Two Bearings', 'A to B: d=35; A to B: b=0; B to C: d=65; B to C: b=80', {'Distance C to A': '79.0', 'Bearing of A from C': '234.1' + deg}, dict(paper='aqa-jun23-3H 23', work=['180-80=100', '78.99'], zero='A to B: d', miss='A to B: d=35; A to B: b=0; B to C: d=65', bad='A to B: d=35; A to B: b=0; B to C: d=65; B to C: b=400')),
+ ('Journey, Two Bearings', 'A to B: d=12; A to B: b=70; B to C: d=9; B to C: b=155', {'Distance C to A': '15.6', 'Bearing of A from C': '285.0' + deg, 'Bearing of C from A': '105.0' + deg}, {}),
+ ('Journey, Two Bearings', 'A to B: d=12; A to B: b=70; B to C: d=9; B to C: b=300', {'Distance C to A': '9.28', 'Bearing of C from A': '022.0' + deg}, {}),
+ # --- Solids
+ ('Prism, Cuboid', 'Width=2; Height of=3; Total=52', {'Length of the prism': '4', 'Volume': '24'}, dict(zero='Width', miss='Width=2', bad='Width=2; Height of=3; Total=10')),    # 12+10l=52
+ ('Prism, Cuboid', 'End=Trap; Width=5; Its parallel=9; Height of=4; Length=20; Then=Mass; Density=2.5', {'Area of the end': '28', 'Volume': '560', 'Mass': '1400'}, {}),
+ ('Prism, Cuboid', 'End=Tri; Width=6; Height of=4; Volume=180', {'Length of the prism': '15'}, {}),
+ ('Prism, Cuboid', 'End=Area; Area=35; Length=12; Then=Lit', {'Volume': '420', 'Litres (lengths in cm)': '0.42'}, {}),
+ ('Cylinder', 'Radius=100; Height=30; Then=Time; Rate=250', {'Time': '3770 s'}, dict(paper='edx-jun24-3H 7', work=['62.8'], zero='Radius', miss='', bad='Radius=-2; Height=3')),
+ ('Cylinder', 'Radius=5; Height=12', {'Volume': '942', 'Volume in terms of ' + PI: '300' + PI, 'Total surface area in terms of ' + PI: '170' + PI}, {}),
+ ('Cylinder', 'Height=10; Volume=500', {'Radius': '3.99'}, {}),                                                                          # root(50/pi)
+ ('Cylinder', 'Radius=1; Volume=4/3*\u03c0', {'Height or length': '1.33'}, dict(paper='aqa-jun24-3H 21')),
+ ('Cylinder', 'Radius=1500; Height=17', {'Volume': '120165919'}, dict(paper='aqa-jun22-3H 16')),
+ ('Cone', 'Radius=24; Vert=117', {'Volume': '70600'}, dict(paper='aqa-jun22-2H 13', work=['22464' + PI], zero='Radius', miss='', bad='Radius=5; Slant=4')),
+ ('Cone', 'Radius=5; Vert=12', {'Slant height': '13', 'Volume in terms of ' + PI: '100' + PI, 'Curved surface area in terms of ' + PI: '65' + PI, 'Total surface area in terms of ' + PI: '90' + PI}, {}),
+ ('Cone', 'Radius=4; Curved=60', {'Slant height': '4.77', 'Vertical height': '2.61'}, {}),                                                # 15/pi
+ ('Sphere, Hemisphere', 'Solid=Hemi; Radius=12; Then=Time; Rate=325; Time=8', {'Percentage full': '71.8'}, dict(paper='aqa-jun23-2H 11', work=['2600'], zero='Radius', miss='Solid=Hemi', bad='Radius=-3')),
+ ('Sphere, Hemisphere', 'Volume=500', {'Radius': '4.92', 'Total surface area': '305'}, {}),
+ ('Sphere, Hemisphere', 'Solid=Hemi; Radius=6', {'Volume in terms of ' + PI: '144' + PI, 'Total surface area in terms of ' + PI: '108' + PI}, {}),
+ ('Pyramid', 'Side of base=8; Volume=216', {'Vertical height': '10.125'}, dict(paper='edx-jun24-3H 9', acc=0, zero='Volume', miss='', bad='Side of base=-8; Volume=216')),
+ ('Pyramid', 'Side of base=10; Vert=12', {'Volume': '400', 'Height of a side face': '13', 'Total surface area': '360'}, {}),
+ ('Frustum', 'Large=3; Slant, large=10; Slant, small=6', {'Total surface area': '98.8'}, dict(paper='edx-jun23-3H 18', work=['1.8'], zero='Large', miss='Large=3', bad='Large=3; Small=5; Height of=4')),
+ ('Frustum', 'Large=6; Small=3; Height of=8', {'Volume of frustum': '528', 'Volume of frustum in terms of ' + PI: '168' + PI}, {}),       # pi/3*8*(36+18+9)
+ ('Two Solids Joined', 'Diameter=7; Total volume=120*\u03c0', {'Total height': '25.9'}, dict(paper='edx-jun22-2H 17', zero='Diameter', miss='', bad='Diameter=7; Total volume=20')),
+ ('Two Solids Joined', 'Radius=24; Height of the cone=117', {'Total volume': '99500'}, dict(paper='aqa-jun22-2H 13', work=['99525'])),
+ ('Two Solids Joined', 'Solids=Cylinder, h; Radius=3; Height of the cyl=10', {'Total volume in terms of ' + PI: '108' + PI, 'Total surface area in terms of ' + PI: '87' + PI}, {}),
+ ('Two Solids Joined', 'Solids=Cylinder, c; Radius=4; Height of the cyl=6; Height of the cone=3', {'Total volume in terms of ' + PI: '112' + PI, 'Total surface area in terms of ' + PI: '84' + PI}, {}),
+ ('Edges in a Ratio', 'Solid=Tri; Ratio=3; Edge b=4; Edge c=5; Length=12; Volume=1125', {'All edges together': '150'}, dict(paper='aqa-jun24-2H 25', zero='Volume', miss='Solid=Tri; Ratio=3; Edge b=4; Edge c=5; Length=12')),
+ ('Edges in a Ratio', 'Ratio=1; Edge b=2; Length=3; Volume=162', {'All edges together': '72', 'Surface area': '198'}, {}),                # k=3: 3, 6, 9
+ ('Cylinder', 'Radius=5; Height=6; Then=Mass', {'Volume': '471', 'For the rest': 'type one more value'}, {}),
+ # --- Shapes and Scale
+ ('Area of a Shape', 'Shape=Tri; Base=40; Area=700', {'Height or width': '35'}, dict(paper='edx-jun24-2H 8', zero='Base', miss='Shape=Tri; Base=40', bad='Shape=Tri; Base=40; Area=-7')),
+ ('Area of a Shape', 'Shape=Trap; Base=5; Its=9; Area=35', {'Height or width': '5'}, {}),
+ ('Area of a Shape', 'Base=8; Perimeter=26', {'Height or width': '5', 'Area': '40'}, {}),
+ ('Circle', 'Diameter=12.806', {'Circumference': '40.2'}, dict(paper='edx-jun23-2H 12', zero='Diameter', miss='', bad='Radius=-1')),
+ ('Circle', 'Area=50', {'Radius': '3.99', 'Circumference': '25.1'}, {}),
+ ('Arc, Sector (Degrees)', 'Radius=5.3415; Angle=80', {'Area of sector': '19.9'}, dict(paper='edx-jun23-3H 14', zero='Radius', miss='Radius=5', bad='Radius=5; Angle=400')),
+ ('Arc, Sector (Degrees)', 'Radius=9; Angle=80', {'Arc length in terms of ' + PI: '4' + PI, 'Area of sector in terms of ' + PI: '18' + PI, 'Area of segment': '16.7'}, {}),
+ ('Arc, Sector (Degrees)', 'Radius=6; Area of sec=50', {'Angle at the centre': '159 ' + deg}, {}),                                        # 18000/36pi
+ ('Arc, Sector (Degrees)', 'Radius=5; Peri=22', {'Arc length': '12', 'Area of sector': '30'}, {}),
+ ('Similar Shapes', '', {'Lengths A:B:C': '12 : 15 : 5'}, dict(paper='edx-jun24-2H 17', table=[['', '', ''], ['', '', ''], ['', '144', '16'], ['', '', ''], ['64', '125', '']], zero=[['0', '5', '']], miss=[['3', '', '']], bad=[['-3', '5', '']])),
+ ('Similar Shapes', '', {'Volumes A:B': '1728 : 1'}, dict(paper='aqa-jun22-2H 13', table=[['24', '2', '']])),
+ ('Similar Shapes', '', {'Areas A:B:C': '1 : 9 : 36'}, dict(paper='edx-jun23-2H 23', table=[['1', '3', '6']], work=['1 : 8 : 27'])),
+ ('Scale Drawing, Map', '1 cm rep=5; Area on=28', {'Real area': '700 m2'}, dict(paper='edx-jun24-2H 8', zero='1 cm rep', miss='1 cm rep=5', bad='1 cm rep=-5; Area on=28')),
+ ('Scale Drawing, Map', '1 cm rep=500; Length on=3', {'Real length': '1500 m'}, dict(paper='aqa-jun22-3H 16')),
+ # --- Moves and Vectors
+ ('Enlargement', 'Scale=-2; Centre: x=0; Centre: y=0', {'(2, 1) goes to': '(-4, -2)', '(4, 1) goes to': '(-8, -2)'}, dict(table=[['2', '1'], ['4', '1']], zero='Scale', miss='Centre: x=0; Centre: y=0')),
+ ('Enlargement', 'Scale=-2; Centre: x=-2; Centre: y=-2', {'(-4, -3) goes to': '(2, 0)', '(-2, -5) goes to': '(-2, 4)'}, dict(table=[['-4', '-3'], ['-2', '-5']])),
+ ('Enlargement', 'Scale=1/3; Centre: x=0; Centre: y=0', {'(3, 6) goes to': '(1, 2)'}, dict(table=[['3', '6']])),
+ ('Describe the Move', '', {'Transformation': 'Enlargement', 'Scale factor': '-1/2', 'Centre': '(7, 4)'}, dict(paper='aqa-jun23-3H 22', table=[['1', '2', '10', '5'], ['5', '2', '8', '5'], ['1', '6', '10', '3']], miss=[['1', '2', '', '']], bad=[['0', '0', '1', '1'], ['1', '0', '5', '9'], ['0', '1', '2', '2']])),
+ ('Describe the Move', '', {'Transformation': 'Translation'}, dict(paper='edx-jun22-2H 2', table=[['1', '-4', '-4', '2'], ['3', '-4', '-2', '2'], ['1', '-1', '-4', '5']])),
+ ('Column Vectors', '', {'Result, top': '-7', 'Result, bottom': '10'}, dict(paper='aqa-jun22-3H 2', table=[['1', '-4', '5'], ['-1', '3', '-5'], ['1', '', '']], miss=[['1', '2', '']])),
+ ('Column Vectors', '', {'Vector b, top': '-1', 'Vector b, bottom': '4'}, dict(paper='edx-jun22-3H 13', table=[['3', '2', '-3'], ['-2', '', ''], ['1', '8', '-17']])),
+ ('Column Vectors', '', {'Result, top': '7', 'Result, bottom': '8'}, dict(paper='edx-jun24-3H 8', table=[['2', '3', '2'], ['1', '1', '4'], ['1', '', '']], work=['7 right, 8 up'])),
+ ('Column Vectors', 'The result=Only', {'b in terms of a': '3a'}, dict(paper='edx-jun23-3H 22', table=[['', '2', '6'], ['', '8', '2'], ['', '13', '6']])),
+ ('Vectors in a and b', '', {'MT': '1/5(3a+2b)'}, dict(paper='edx-jun23-2H 20', table=[['OT', '1', '0', ''], ['RT', '0', '1', ''], ['OMR', '2', '3', ''], ['MT', '', '', '']], miss=[['OA', '1', '0', ''], ['AB', '0', '1', '']])),
+ ('Vectors in a and b', '3rd=kb', {'MN': '1/18(-a+10b+8kb)'}, dict(paper='edx-jun24-2H 19', table=[['OA', '1', '0', ''], ['OB', '0', '1', ''], ['AC', '', '', '1'], ['OMA', '1', '1', ''], ['BNC', '4', '5', ''], ['MN', '', '', '']], work=['not parallel to OB'])),
+ # P is 2/3 of OA, Q the middle of AB, OR=2b: PQ=-a/6+b/2, QR=-a/2+3b/2
+ ('Vectors in a and b', '', {'In a straight line': 'yes, PQ=1/3QR', 'PQ : QR': '1 : 3'}, dict(table=[['OA', '1', '0', ''], ['OB', '0', '1', ''], ['OPA', '2', '1', ''], ['AQB', '1', '1', ''], ['OBR', '1', '1', ''], ['PQR', '', '', '']], work=['PQ and QR are parallel'])),
+ ('Ratio on a Line', 'AB : BC=2; 2nd=3', {'C (beyond B)': '(14.5, 21)'}, dict(paper='edx-jun22-2H 5', table=[['-3', '1'], ['4', '9'], ['', '']], zero='AB : BC', miss='AB : BC=2')),
+ ('Ratio on a Line', 'AB : BC=1; 2nd=3', {'B (between)': '(-3, 5)'}, dict(paper='aqa-jun24-3H 15', table=[['-5', '9'], ['', ''], ['3', '-7']])),
+ ('Ratio on a Line', 'AB : BC=1; 2nd=2', {'C (beyond B)': '(23, 14)'}, dict(paper='aqa-jun22-2H 19', table=[['5', '26'], ['11', '22'], ['', '']])),
+ ('Ratio on a Line', 'AB : BC=2; 2nd=1', {'C (beyond B)': '(32, 8)'}, dict(paper='aqa-jun22-2H 19', table=[['5', '26'], ['23', '14'], ['', '']])),
+ ('Line at Right Angles', '', {'New line': 'y=(1/2)x-17/2'}, dict(paper='aqa-jun24-3H 15', table=[['-5', '9'], ['3', '-7'], ['3', '-7'], ['', '']], miss=[['1', '2'], ['', ''], ['', ''], ['', '']], bad=[['1', '2'], ['1', '2'], ['3', '4'], ['', '']])),
+ ('Line at Right Angles', '', {'Missing x': '-14'}, dict(paper='aqa-jun22-2H 24', table=[['2', '8'], ['6', '15'], ['0', '9'], ['', '17']])),
+]

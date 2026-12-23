@@ -383,6 +383,13 @@ static bool ge_answers(void)
         snprintf(nm, sizeof nm, "%s in terms of " G_PI, f->name);
         sci_ans_text(nm, t);
     }
+    /* one value of a solid gives only its diameter: say that the rest is still open, not nothing */
+    for(int i = 0; i < G->nf; i++) {
+        sci_field_t const *f = &G->f[i];
+        if(f->opts || !isnan(gv[(int)f->sym]) || (f->flags & (SF_HIDE | SF_SOFT | SF_IN)) || (f->when && !(f->on >> sci_opt(f->when) & 1))) continue;
+        sci_ans_text("For the rest", "type one more value");
+        break;
+    }
     return true;
 }
 static ge_set_t const *const ge_sets[13];
@@ -1519,8 +1526,8 @@ static bool vp_calc(void)
                 v_add(M, R, v, k / (m + k));
                 sci_line("%c%c=\1%s\2%s\2%c%c=%s", P, M, gn(m), gn(m + k), P, R, vt(vs[nvs - 2].v));
             }
-            else if(v_path(P, M, v, false)) { v_path(P, M, v, true); v_add(M, R, v, k / m); sci_line("%c%c=%s%c%c=%s", M, R, gf(k / m, true), P, M, vt(vs[nvs - 1].v)); }
-            else if(v_path(M, R, v, false)) { v_path(M, R, v, true); v_add(P, M, v, m / k); sci_line("%c%c=%s%c%c=%s", P, M, gf(m / k, true), M, R, vt(vs[nvs - 1].v)); }
+            else if(v_path(P, M, v, false)) { v_path(P, M, v, true); v_add(M, R, v, k / m); sci_line("%c%c=%s%c%c=%s", M, R, k == m ? "" : gf(k / m, true), P, M, vt(vs[nvs - 1].v)); }
+            else if(v_path(M, R, v, false)) { v_path(M, R, v, true); v_add(P, M, v, m / k); sci_line("%c%c=%s%c%c=%s", P, M, k == m ? "" : gf(m / k, true), M, R, vt(vs[nvs - 1].v)); }
             else continue;
             done[r] = did = true;
         }
