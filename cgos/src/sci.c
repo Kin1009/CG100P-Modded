@@ -5,6 +5,7 @@
    needs units, significant figures and a chain of steps written out. This one keeps each equation as a tree, turns it
    round for the one unknown in it and writes what a student writes: the formula, the numbers, the value. */
 #include "sci.h"
+#include "coldstr.h"
 #include "os.h"
 #include "osfont.h"
 #include "theme.h"
@@ -1787,16 +1788,18 @@ static bool run_form(sci_form_t const *f)
 //--- The lists ---------------------------------------------------------------------------------------------------
 
 static sci_subject_t const *const subj[3] = { &sci_chem, &sci_bio, &sci_phys };
-int sci_subjects(void) { int n = 0; for(int i = 0; i < 3; i++) n += subj[i]->ngroups > 0; return n; }
-sci_subject_t const *sci_subject(int k) { for(int i = 0; i < 3; i++) if(subj[i]->ngroups && !k--) return subj[i]; return NULL; }
+int sci_subjects(void) { int n = 0; if(LATE_READY(sci)) for(int i = 0; i < 3; i++) n += subj[i]->ngroups > 0; return n; }
+sci_subject_t const *sci_subject(int k) { if(LATE_READY(sci)) for(int i = 0; i < 3; i++) if(subj[i]->ngroups && !k--) return subj[i]; return NULL; }
 int sci_count(void)
 {
+    if(!LATE_READY(sci)) return 0;      /* (every way in from other files asks: coldstr.h) */
     static int n = -1;
     if(n < 0) { n = 0; for(int i = 0; i < 3; i++) for(int g = 0; g < subj[i]->ngroups; g++) n += subj[i]->groups[g].n; }
     return n;
 }
 sci_form_t const *sci_form(int k, sci_subject_t const **s)
 {
+    if(!LATE_READY(sci)) return NULL;
     for(int i = 0; i < 3; i++) for(int g = 0; g < subj[i]->ngroups; g++) {
         sci_group_t const *G = &subj[i]->groups[g];
         if(k < G->n) { if(s) *s = subj[i]; return &G->forms[k]; }
@@ -1870,6 +1873,7 @@ static void dump(void)
 #endif
 bool sci_run(int i)
 {
+    if(!LATE_READY(sci)) return false;
 #ifdef M2_HOST
     if(getenv("SIM_SCIDUMP")) dump();
 #endif
@@ -1906,6 +1910,7 @@ bool sci_run(int i)
 }
 bool sci_open(int i)
 {
+    if(!LATE_READY(sci)) return false;
     sci_form_t const *f = sci_form(i, NULL);
     return f && run_form(f);
 }

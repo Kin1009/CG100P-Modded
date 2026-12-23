@@ -11,6 +11,7 @@
 #include "py/lexer.h"
 #include "py/builtin.h"
 #include "mpy.h"
+#include "../src/coldstr.h"
 
 /* Casio's heap is 1 MB; on the calculator the largest piece there is, up to that */
 #define HEAP_MAX (1024 * 1024 * (sizeof(void *) / 4))
@@ -34,6 +35,7 @@ bool mpy_running(void) { return heap != NULL; }
 bool mpy_start(void)
 {
     if(heap) return true;
+    if(!LATE_READY(python)) return false;       /* the interpreter's own constants (coldstr.h) */
     pystack = malloc(PYSTACK);
     if(!pystack) return false;
     for(heap_n = HEAP_MAX; heap_n >= HEAP_MIN; heap_n -= 32 * 1024)

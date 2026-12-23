@@ -8,6 +8,7 @@
 #include "x_solve_in.h"
 #include "x_alg.h"
 #include "x_formula.h"
+#include "coldstr.h"
 #include "board.h"
 #include "eval.h"
 #include "letters.h"
@@ -1673,6 +1674,7 @@ static int mech_none = -1;              /* V110AUDITMATHS: a field left empty th
 static char const *mech_note;           /* ... and a line under the first heading */
 bool t_mech(A, int form, signed char const *map, int nmap)
 {
+    if(!LATE_READY(formula)) return fail("Memory ERROR", NULL, -1);      /* (xf_forms is in that pack: coldstr.h) */
     xf_form_t const *F = &xf_forms[form];
     double kn[XF_MAXF];
     for(int i = 0; i < F->nf; i++) kn[i] = F->f[i].def == XF_ZERO ? 0 : F->f[i].def == XF_NINE8 ? 9.8 : NAN;
@@ -1769,6 +1771,7 @@ static bool t_slope(A, uint8_t const *ch)
 {
     enum { T, M, G, Q, P, AC, R, F, B };
     double kn[XF_MAXF];
+    if(!LATE_READY(formula)) return fail("Memory ERROR", NULL, -1);
     xf_form_t const *fm = &xf_forms[2];
     for(int i = 0; i < fm->nf; i++) kn[i] = fm->f[i].def == XF_ZERO ? 0 : fm->f[i].def == XF_NINE8 ? 9.8 : NAN;
     for(int i = 0; i < 9; i++) if(a[i][0] && !value_of(a[i], &kn[i], i, "A number")) return false;
