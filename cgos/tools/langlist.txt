@@ -2034,15 +2034,17 @@ message	wraps	217	mytheme.c:546	6 custom themes at most:
 message	wraps	140	mytheme.c:546	delete one first
 message	wraps	184	mytheme.c:600	Can't save the theme:
 message	wraps	140	python.c:900	Needs OS 02.20
-message	wraps	164	sci.c:1635	The power is empty
-message	wraps	251	sci.c:1635	Type it first: a whole number
-message	wraps	241	sci.c:1636	The power is a whole number
-message	wraps	130	sci.c:1636	RIGHT leaves it
-message	wraps	114	sci.c:1686 sci.c:1703 sci_chem.c:398 +2	Not a formula
-message	wraps	231	sci.c:1686 sci.c:1703	Check capitals, eg Co or CO
-message	wraps	170	sci.c:1838 sci.c:1859	That is not a choice
-message	wraps	343	sci.c:1838	Not a row for numbers: LEFT, RIGHT or OK
-message	wraps	171	sci.c:1859	OK changes the side
+message	wraps	164	sci.c:1649	The power is empty
+message	wraps	251	sci.c:1649	Type it first: a whole number
+message	wraps	241	sci.c:1650	The power is a whole number
+message	wraps	130	sci.c:1650	RIGHT leaves it
+message	wraps	114	sci.c:1700 sci.c:1717 sci_chem.c:398 +2	Not a formula
+message	wraps	231	sci.c:1700 sci.c:1717	Check capitals, eg Co or CO
+message	wraps	140	sci.c:1857	The table is full
+message	wraps	165	sci.c:1857	It has no more rows
+message	wraps	170	sci.c:1875 sci.c:1896	That is not a choice
+message	wraps	343	sci.c:1875	Not a row for numbers: LEFT, RIGHT or OK
+message	wraps	171	sci.c:1896	OK changes the side
 message	wraps	118	sheet.c:697	Invalid Range
 message	wraps	240	sysapp.c:421	This OS can't start CG100+:
 message	wraps	244	sysapp.c:421	flash it with Casio Unlocked
@@ -3819,10 +3821,10 @@ row	250	133	sci.c:694	%s would be %s
 row	250	198	sci.c:695	%s can't be worked out
 row	250	151	sci.c:696 sci_bio.c:211 sci_bio.c:273 +63	Check the values:
 row	250	249	sci.c:736	Check the unit: %s K is %s \x9cC
-row	250	184	sci.c:826 sci.c:1722	Fill in one more value
+row	250	184	sci.c:826 sci.c:1764	Fill in one more value
 row	250	105	sci.c:836	Also fill in: 
 row	250	65	sci.c:843 sci.c:992	Fill in: 
-row	250	154	sci.c:849 sci.c:995 sci.c:1722 +143	Not enough values
+row	250	154	sci.c:849 sci.c:995 sci.c:1764 +143	Not enough values
 row	250	218	sci.c:872	!Check the %s: %s=%s %s
 row	250	364	sci.c:891	!Taken as 1 : 1. Is the equation balanced?
 row	250	351	sci.c:902	%s: %s %. A proportion? Choose (0 to 1)
@@ -3830,10 +3832,10 @@ row	250	110	sci.c:905	Not used: %s
 row	250	194	sci.c:958 sci_chem.c:127 sci_chem.c:511 +6	The values don't agree
 row	250	132	sci.c:970 sci_chem.c:187 sci_chem.c:1026 +8	Nothing to find
 row	250	256	sci.c:970 sci_chem.c:1195 sci_chem.c:1436 +3	Clear the one you want ([DEL])
-row	250	79	sci.c:1181 sci.c:1830	Accuracy
+row	250	79	sci.c:1181 sci.c:1867	Accuracy
 row	250	137	sci.c:1218	[OK]: changes it
 row	250	173	sci.c:1219 x_formula.c:2534	[DEL]: make unknown
-row	250	49	sci.c:1747	Notes
+row	250	49	sci.c:1776	Notes
 row	250	56	sci_bio.c:37 sci_bio.c:39	cm min
 row	250	57	sci_bio.c:37 sci_bio.c:39	dm min
 row	250	56	sci_bio.c:42 sci_bio.c:190 sci_bio.c:1137 +1	per cm
