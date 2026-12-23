@@ -23,8 +23,6 @@
 #define nb xsi_nb
 #define plab xsi_plab
 #define next_part xsi_next_part
-#define part_head xsi_part_head
-#define pval xsi_pval
 #define ans_num xsi_ans_num
 #define acc_line xsi_acc_line
 #define carry xsi_carry
@@ -63,8 +61,6 @@ char const *brg0(char const *s);
 void nb(double v, int sig, char *out);                 /* num into 24 characters or more */
 void fmt_acc(double v, char *out, int size);            /* to the form's Accuracy: */
 void next_part(void);
-void part_head(char const *t);                          /* next_part() and head() */
-void pval(char const *l, cx v);                         /* S->value(plab(l), v) */
 void ans_num(char const *name, double v, char const *unit);
 void acc_line(char const *name, double v, char const *unit);
 void carry(char const *key, cx v);

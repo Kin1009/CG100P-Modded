@@ -191,7 +191,7 @@ static void out_(char const *name, cx v, char const *unit, bool exact)
     lcx(&b, v);
     if(isfinite(d)) lunit(&b, unit);
     le(&b);
-    if(isfinite(d)) pval(name, v);
+    if(isfinite(d)) S->value(plab(name), v);
     else { lb r; lb0(&r, ""); lcx(&r, v); lanswer(&r, name); }
 }
 static void out(char const *name, cx v, char const *unit) { out_(name, v, unit, false); }
@@ -1038,7 +1038,8 @@ static bool pj_point(A, cx x0, cx y0, bool lands)
     if(cas_error) return fail("Math ERROR", NULL, 7);
     lb0(&b, "t = "); lcx(&b, shown(T0)); le(&b);
     lanswer(&b, "");
-    part_head("Up, with that t");
+    next_part();
+    head("Up, with that t");
     lb0(&b, "Up: "); lcx(&b, shown(y0)); ls(&b, "="); pj_up(&b); ls(&b, TIMES "t" MINUS); pj_half_g(&b); ls(&b, TIMES "t" SQ); le(&b);
     if(pj_th.known && pj_uk) {                          /* nothing to find: is it on the path? */
         cx y = simp(c_sub(c_mul(pj_uy(), T0), c_div(c_mul(pj_g, c_mul(T0, T0)), two)));
@@ -1387,7 +1388,8 @@ bool em_ladder(A, uint8_t const *ch)
         ld_out("R=", R);
         lb0(&b, "Across: S=F=" MU "R="); lv(&b, mu); ls(&b, TIMES); b.last = 0; ld_force(&b, R); le(&b);
         ld_out("S=", F);
-        part_head("Moments about A (the foot)");
+        next_part();
+        head("Moments about A (the foot)");
         trig_line(&th, ch[1]);
         lb0(&b, "S"); ld_len(&b, a[3], L); ltrig(&b, "sin " THETA); ls(&b, "="); ld_force(&b, W0); ld_len(&b, a[6], simp(G0)); ltrig(&b, "cos " THETA);
         ls(&b, "+"); ld_force(&b, w); ls(&b, TIMES "d"); b.last = 'l'; ltrig(&b, "cos " THETA); le(&b);
@@ -1429,7 +1431,8 @@ bool em_ladder(A, uint8_t const *ch)
         snprintf(t, sizeof t, "%s=", P);
         ld_out(t, T);
     }
-    part_head("Vertically: up = down");
+    next_part();
+    head("Vertically: up = down");
     lb0(&b, up); if(!wall) ls(&b, "+T cos " THETA);
     ls(&b, "="); ld_force(&b, W0); if(load) { ls(&b, "+"); b.last = 0; ld_force(&b, w); }
     le(&b);
@@ -1482,7 +1485,8 @@ bool em_ladder(A, uint8_t const *ch)
             line(s, false);
             answer_text(s);
         }
-        part_head("Resultant force at A");
+        next_part();
+        head("Resultant force at A");
         lb0(&b, ROOT "(R" SQ "+F" SQ ")"); le(&b);
         lb0(&b, "="); ls(&b, ROOT "(("); ld_force(&b, R); ls(&b, ")" SQ "+("); b.last = 0; ld_force(&b, F); ls(&b, ")" SQ ")"); le(&b);
         ld_out("Resultant=", simp(c_pow(c_add(c_mul(R, R), c_mul(F, F)), c_rat(1, 2))));
@@ -1540,7 +1544,7 @@ static void va_answer(int k, cx const *q, bool two)
     char l[8];
     snprintf(l, sizeof l, "%s=", va_nm[k]);
     if(two) { lb b; lb0(&b, ""); lijk(&b, q, 2); lanswer(&b, l); }
-    else pval(l, q[0]);
+    else S->value(plab(l), q[0]);
 }
 /* s, v, a at time t1 */
 static void va_at(cx q[3][2], bool two, cx t1)
@@ -1818,7 +1822,8 @@ bool em_fma(A, uint8_t const *ch)
     lb0(&b, "v="); lijk(&b, v, 2); ls(&b, " m/s"); le(&b);
     lb0(&b, ""); lijk(&b, v, 2); ls(&b, " m/s"); lanswer(&b, "v=");
     if(isnum(v[0]) && isnum(v[1])) out("Speed=", c_flt(hypot(val(v[0]), val(v[1]))), "m/s");
-    part_head("s=ut+at" SQ DIV "2");
+    next_part();
+    head("s=ut+at" SQ DIV "2");
     lb0(&b, "s=("); lijk(&b, u, 2); ls(&b, ")" TIMES); lcx(&b, shown(t)); ls(&b, "+" HALF "("); lijk(&b, ac, 2); ls(&b, ")" TIMES); lcx(&b, shown(t)); ls(&b, SQ); le(&b);
     lb0(&b, "s="); lijk(&b, s, 2); ls(&b, " m"); le(&b);
     lb0(&b, ""); lijk(&b, s, 2); ls(&b, " m"); lanswer(&b, "s=");
@@ -2099,7 +2104,7 @@ static bool vc_angle(char const *nm, cx b2, cx c2, cx a2)
     cas_work_text("", t, (cx[]){ c2, b2, a2, root, cs }, 5);         /* (cs exact: "show that cos ABC = 9/10") */
     take();
     snprintf(t, sizeof t, "cos %s=", nm);
-    pval(t, cs);
+    S->value(plab(t), cs);
     nb(acos(fmax(-1, fmin(1, val(cs)))) * 180 / DM_PI, 6, n);
     snprintf(t, sizeof t, "Angle %s=%s" DEG, nm, n); line(t, false); answer_text(plab(t));
     next_part();
@@ -2263,7 +2268,8 @@ bool em_vect(A, uint8_t const *ch)
         }
         char t[80];
         snprintf(t, sizeof t, "%s: %s", od, kind); line(t, false); answer_text(od[1] == 'B' && od[2] == 'C' ? plab(t) : t);
-        part_head("All the way round");
+        next_part();
+        head("All the way round");
         for(int i = 0; i < 4; i++) per = c_add(per, simp(c_pow(len[i], half)));
         line("|AB|+|BC|+|CD|+|DA|", false);
         out_("Perimeter=", simp(per), "", true);

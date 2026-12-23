@@ -1219,7 +1219,7 @@ static bool e_binom(A)
     take();
     cas_show_ascending = asc;
     sy("Estimate = %s (4 s.f.)", n1);
-    pval("Estimate=", c_flt(d));
+    S->value(plab("Estimate="), c_flt(d));
     snprintf(t, sizeof t, "=%s (4 s.f.)", n1);
     answer_text(t);
     return true;
@@ -2058,7 +2058,8 @@ static bool e_rform1(A, uint8_t const *ch)
         if(!isfinite(top) || !isfinite(bot) || fabs(k) < 1e-12 || fabs(at(F1, S_X, x2) - bot - k) > 1e-9 * (1 + fabs(k)) || fabs(at(cas_subst(Fr, L, c_int(3)), S_X, xb) - top - 3 * k) > 1e-7 * (1 + fabs(top)))
             return fail("Math ERROR", "Max, min of: the letter must be added on, as A+...", 2);
         double hi = top > bot ? top : bot, v = (cas_eval(M, NULL) - hi) / k;
-        part_head("The constant from the greatest value");
+        next_part();
+        head("The constant from the greatest value");
         num(R, 10, n1, sizeof n1); num(hi, 10, n2, sizeof n2); num(v, 10, n3, sizeof n3);
         sy("The R form is at most %s", n1);
         char ln[3] = { (char)(L < 26 ? 'A' + L : 'n'), 0 };
@@ -2294,7 +2295,8 @@ static bool t_wave(A, uint8_t const *ch)
     fmt_acc(per, n[4], 40);
     sy("and again every %s", n[4]);
     if(HAS(WY)) {
-        part_head("Its value then");
+        next_part();
+        head("Its value then");
         double s = v[WK_] * v[WY] + v[WP], y = v[WA] + v[WB] * (m == 1 ? cos(s * rad) : sin(s * rad));
         if(mod) y = fabs(y);
         fmt_acc(y, n[5], 40);
@@ -2338,7 +2340,8 @@ static bool e_model(A, uint8_t const *ch)
     head("The start value");
     if(plus) sy("x=0: %s = %s+A, so A = %s", ys, cs, As); else sy("x=0: %s = A", ys);
     snprintf(t, sizeof t, "A=%s", As); answer_text(lab(t));
-    part_head("The starting rate: differentiate");
+    next_part();
+    head("The starting rate: differentiate");
     line(plus ? "dy/dx = -kA e^(-kx)" : "dy/dx = kA e^(kx)", false);
     sy("x=0: %s = %s%sk, so k = %s", rs, plus ? "\x87" : "", As, ks);
     if(plus && r < 0) line("(falling: the rate is negative)", false);
@@ -2350,7 +2353,7 @@ static bool e_model(A, uint8_t const *ch)
     if(a[9][0]) {
         double xv;
         if(!value_of(a[9], &xv, 9, "A number")) return false;
-        part_head("Use the model");
+        next_part(); head("Use the model");
         double yv = c + Av * exp(kk * xv);
         fmt_acc(yv, n1, sizeof n1); num(xv, 10, ys, sizeof ys);
         sy("x=%s: y=%s", ys, n1);
@@ -2361,7 +2364,7 @@ static bool e_model(A, uint8_t const *ch)
         if(!value_of(a[10], &yv, 10, "A number")) return false;
         double w = (yv - c) / Av, xv = log(w) / kk;
         if(!(w > 0) || !isfinite(xv)) return fail("Math ERROR", "The model never reaches this y", 10);
-        part_head("Solve the model for x");
+        next_part(); head("Solve the model for x");
         num(w, 10, n1, sizeof n1);
         sy("e^(%s%sx) = %s", kk < 0 ? "-" : "", ks, n1);
         fmt_acc(xv, ys, sizeof ys);
@@ -2485,7 +2488,8 @@ static bool e_de(A, uint8_t const *ch)
     if(P) WK("Partial fractions: \x06" "0 = \x01" "1\x02\x06" "3\x03(\x06" "1 + \x06" "2)", c_div(c_int(1), c_mul(y, pq)), c_div(c_int(1), y), c_div(c_neg(Q), pq), P);
     if(parts) WK("Partial fractions: \x06" "0 = \x06" "1", gx, parts);
     take_mapped();
-    part_head("Integrate both sides");
+    next_part();
+    head("Integrate both sides");
     if(P) WK("\x01" "1\x02\x06" "0\x03(ln|y| - ln|\x06" "1|) = \x06" "2 + c", P, pq, G);
     else WK("\x06" "0 = \x06" "1 + c", H, G);
     take_mapped();
@@ -2625,7 +2629,7 @@ static bool e_de(A, uint8_t const *ch)
         take_mapped();
         snprintf(t, sizeof t, "%s=", il);
         cx b2 = short_of(best);
-        pval(t, b2);
+        S->value(plab(t), b2);
         if(!c_rational(b2, &p, &q) || q > 1) { snprintf(t, sizeof t, "=%s", d1); answer_text(t); }
     }
 then:
@@ -2661,7 +2665,8 @@ then:
         int n = e_roots(sol, S_X, 0, x0, r, 4, &dec, &turn);
         double z = n ? cas_eval(r[n - 1], NULL) : 0;
         if(z > 1e-9 && z < x0 - 1e-9) {
-            part_head("The time delay");
+            next_part();
+            head("The time delay");
             WK("y = 0 when \x06" "0 = 0: x = \x06" "1", sol, r[n - 1]);
             if(is == 19) { fmt_acc(z * 60, d1, sizeof d1); snprintf(t, sizeof t, "(t in hours: \xa9 60 = %s minutes)", d1); WK(t, y); }
             take_mapped();
@@ -2671,7 +2676,8 @@ then:
     }
     double xe, ye;
     if(lim && !de_stops(sol, f, gx, x0, x0 + 900, &xe, &ye)) {
-        part_head("After a long time");
+        next_part();
+        head("After a long time");
         WK(power ? "As x gets large the power of e tends to 0, so y \xe6\x9e \x06" "0" : "As x gets large, y \xe6\x9e \x06" "0", lim);
         WK(cas_eval(lim, NULL) >= y0 ? "y gets closer to \x06" "0 and never passes it: its upper limit" : "y gets closer to \x06" "0 and never passes it: its lower limit", lim);
         if(k == 3 && cas_eval(lim, NULL) > y0) {    /* (h: a depth) */

@@ -691,7 +691,8 @@ static bool t_table(A, uint8_t const *ch)
         answer_text(plab(full));
     }
     for(int k = 0; k < 8; k++) if(fabs(reg8[k] - round(reg8[k])) > 1e-6) { line("(Not whole numbers: check the table)", false); break; }
-    part_head("Probabilities from the regions");
+    next_part();
+    head("Probabilities from the regions");
     snprintf(w, sizeof w, "P(%s" CAP "A')", R); PROB(w, n[f][1], tot);
     snprintf(w, sizeof w, "P(A" CAP "%s')", R); PROB(w, colA - n[f][0], tot);
     snprintf(w, sizeof w, "P(A'" CAP "%s')", R); PROB(w, tot - colA - nf + n[f][0], tot);
@@ -772,7 +773,8 @@ static bool t_joint(A)
         }
         else { nb(k, 10, u); sa("%s%s%s", pre, k == 1 ? "" : u, pos); }
     }
-    part_head("The probabilities add to 1");
+    next_part();
+    head("The probabilities add to 1");
     int len = 0;
     for(int i = 0; i < n; i++) { prob_txt(g[0] / g[i], u, sizeof u); len += snprintf(t + len, sizeof t - len, "%s%sa", i ? "+" : "", i ? u : ""); }
     strncat(t, "=1", sizeof t - strlen(t) - 1);
@@ -852,7 +854,8 @@ static bool t_profit(A)
         else if(L && H) sa("P(%s<X<%s)=%s", ls, hs, n1);
         else sa(L ? "P(X>%s)=%s" : "P(X<%s)=%s", L ? ls : hs, n1);
     }
-    part_head("Profit on each: sold for - costs");
+    next_part();
+    head("Profit on each: sold for - costs");
     double pr[3] = { 0 }, ex = 0;
     int len = 0;
     char sum[200] = "";

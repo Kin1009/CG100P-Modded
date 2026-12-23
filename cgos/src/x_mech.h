@@ -123,7 +123,7 @@ static void mans(char const *name, cx v, char const *unit)
     char const *s = has_g(v) ? mt(v) : "";
     int n = (int)strlen(s);
     if(n && s[n - 1] == 'g' && !strpbrk(s, "(+")) { an("%s%s %s", name, s, unit); return; }
-    pval(name, v);
+    S->value(plab(name), v);
 }
 /* the root of e=0 for s: linear, else the solver's (the positive one of two); 0: none */
 static cx mroot(cx e, int s)
@@ -363,7 +363,8 @@ static bool t_connect(A, uint8_t const *ch)
         cx mm = sm(c_add(m1, m2));
         sy("Both together: %s%s%s%s%s=%s%s%s", ds, f[F1] ? "-" : "", f[F1] ? r1s : "", f[F2] ? "-" : "", f[F2] ? r2s : "", mb(mm), f[AC] ? MTM : "", as_);
     }
-    part_head("Solve them together");
+    next_part();
+    head("Solve them together");
     if(!f[AC] && !f[TN]) {                  /* add them: T cancels */
         cx l = cas_simplify(c_add(L1, L2)), r = cas_simplify(c_add(m1, m2));
         if(!cas_error) cas_work_text("Add (T cancels):", "\x06" "0 = \x06" "1a", (cx[]){ l, r }, 2);
@@ -425,7 +426,8 @@ static bool t_connect(A, uint8_t const *ch)
         for(int i = 0; i < 2; i++) sv[un[i]] = cas_eval(val[i], sv);
         double A1 = cas_eval(m1, sv), A2 = cas_eval(m2, sv), q1 = cas_eval(r1, sv), q2 = cas_eval(r2, sv), dc = (q1 + q2) / (A1 + A2);
         if(isfinite(dc) && dc > 0) {
-            part_head("The pull ends (its string breaks): D=0");
+            next_part();
+            head("The pull ends (its string breaks): D=0");
             sy("Front, m" S1 ": " MMN "%E" MMN "T=%Ea", q1, A1);
             sy("Behind, m" S2 ": T" MMN "%E=%Ea", q2, A2);
             sy("Add: " MMN "%E=%Ea, a=" MMN "%E m/s" SQ, q1 + q2, A1 + A2, dc);
@@ -438,7 +440,8 @@ static bool t_connect(A, uint8_t const *ch)
         }
         if(nodrive) return true;
     }
-    part_head(set == 2 ? "The bar between them breaks: T=0" : "The string breaks: T=0");
+    next_part();
+    head(set == 2 ? "The bar between them breaks: T=0" : "The string breaks: T=0");
     if(!(v > 0)) return fail("Range ERROR", "Breaks at v: its speed then, more than 0", BV);
     double sv[S_COUNT];
     for(int i = 0; i < S_COUNT; i++) sv[i] = NAN;
@@ -537,7 +540,8 @@ static bool t_fma(A, uint8_t const *ch)
         cx ai = f[AI] ? f[AI] : z, aj = f[AJ] ? f[AJ] : z, m = f[M] ? f[M] : c_sym(12);
         bool still = c_is(ai, 0) && c_is(aj, 0);
         an("R=%s", rt);
-        part_head(still ? "Constant speed or at rest: R=0" : "F=ma: the i parts, the j parts");
+        next_part();
+        head(still ? "Constant speed or at rest: R=0" : "F=ma: the i parts, the j parts");
         char const *mw = f[M] ? mt(m) : "m";
         for(int c = 0; c < 2; c++) {
             cx w = c ? aj : ai;
@@ -589,7 +593,8 @@ static bool t_fma(A, uint8_t const *ch)
         if(how == 1) { fmt_acc(brg, s, sizeof s); sy("Bearing of R (clockwise from North): %s%s" DEG, brg0(s), s); an("Bearing=%s%s" DEG, brg0(s), s); }
     }
     carry_num("Ri", r0); carry_num("Rj", r1);
-    part_head("Equilibrium: the force that balances");
+    next_part();
+    head("Equilibrium: the force that balances");
     ij_txt(-r0 + 0.0, -r1 + 0.0, false, x, sizeof x);
     sa("F=" MMN "R=%s N", x);
     if(how == 1 && mag > 1e-9) {
@@ -914,26 +919,29 @@ static bool proj_letters(A)
     head("Time in the air: up and down, s=0");
     fw("0 = " R0 "t - " FRA("1", "2") "gt" SQ, c_mul(U, s));
     fw("t = 0 or t = " R0, t);
-    pval("t=", t);
-    part_head("Range: across, no force: R=U cos " THETA MTM "t");
+    S->value(plab("t="), t);
+    next_part();
+    head("Range: across, no force: R=U cos " THETA MTM "t");
     fw("R = " R0 MTM R1, c_mul(U, c), t);
     line("2 sin " THETA " cos " THETA " = sin 2" THETA, false);
     cx R = c_div(c_mul(c_powi(U, 2), s2), g);
     fw("R = " R0, R);
-    pval("R=", R);
+    S->value(plab("R="), R);
     if(d) {
-        part_head("Lands at least that far: R" GE "d");
+        next_part();
+        head("Lands at least that far: R" GE "d");
         fw(R0 " " GE " " R1, R, d);
         fw(R0 " " GE " " R1, c_powi(U, 2), c_div(c_mul(d, g), s2));
         line("Square root: both sides are positive", false);
         fw(R0 " " GE " " RT(R1), U, c_div(c_mul(d, g), s2));
         fa(plab(""), R0 " " GE " " RT(R1), U, c_div(c_mul(d, g), s2));
     }
-    part_head("Greatest height: v=0 going up");
+    next_part();
+    head("Greatest height: v=0 going up");
     fw("0 = " SUP("") "(" R0 ")" SQ " - 2gH", c_mul(U, s));
     cx H = c_div(c_mul(c_powi(U, 2), c_powi(s, 2)), c_mul(c_int(2), g));
     fw("H = " R0, H);
-    pval("H=", H);
+    S->value(plab("H="), H);
     line("Assume: a particle, no air resistance", false);
     return !cas_error || fail("Math ERROR", NULL, -1);
 }
@@ -977,7 +985,8 @@ static bool t_projectile(A)
         sy("Up: %J sin %J" DEG " = %s m/s at the start", U, th, mt(nicen(uy)));
     }
     double t = NAN, R = NAN;
-    part_head("Time: up, s=ut+at" SQ DIV "2");
+    next_part();
+    head("Time: up, s=ut+at" SQ DIV "2");
     double D = uy * uy + 2 * g * (h - y);
     if(!(D >= 0)) return fail("Math ERROR", "It never gets to that height", LAND);
     t = (uy + sqrt(D)) / g;
@@ -995,12 +1004,14 @@ static bool t_projectile(A)
     sy("R=%E" MTM "%E=%E m", ux, t, R);
     ans_num("R=", R, "m");
     if(uy > 0) {
-        part_head("Greatest height: v=0 going up");
+        next_part();
+        head("Greatest height: v=0 going up");
         sy("0=%E" SQ "+2(" MMN "%J)s, s=%E m above the start", uy, g, uy * uy / (2 * g));
         sy("Its speed there is the speed across: %E m/s", ux);
         ans_num("H=", h + uy * uy / (2 * g), "m");
     }
-    part_head("Speed there: v" SQ "=u" SQ "+2as up, the same across");
+    next_part();
+    head("Speed there: v" SQ "=u" SQ "+2as up, the same across");
     double vy = -sqrt(D), V = hypot(ux, vy);
     sy("Up: v" SQ "=%E" SQ "+2(" MMN "%J)(%J)=%E", uy, g, y - h, D);
     sy("Speed=" ROOT "(%E" SQ "+%E)=%E m/s", ux, D, V);
@@ -1044,7 +1055,8 @@ static bool t_projectile(A)
         double w;
         if(!value_of(a[CATCH], &w, CATCH, "A time in s")) return false;
         if(!(w >= 0) || !(t - w > 0)) return fail("Range ERROR", "It sets off before the ball lands", CATCH);
-        part_head("Who catches it: from rest, constant a");
+        next_part();
+        head("Who catches it: from rest, constant a");
         double q = t - w, acc = 2 * R / (q * q);
         sy("Same place, same time: s=%E m", R);
         sy("t=%E-%J=%E s, u=0", t, w, q);
