@@ -41,7 +41,7 @@
 #define C_g { 'g', "g", "g", U_g, GIVEN | SF_3, .def = 9.81, SAY_g }
 
 static sci_unit_t const U_T[] = { { "s", 1, 0 }, { "ms", 1e-3, 0 }, { mu_ "s", 1e-6, 0 }, { "ns", 1e-9, 0 }, { "min", 60, 0 }, { "h", 3600, 0 }, { "days", 86400, 0 }, { "years", 31557600, 0 }, { 0 } };
-static sci_unit_t const U_V[] = { { "m s" S_1, 1, 0 }, { "km h" S_1, 1 / 3.6, 0 }, { "km s" S_1, 1e3, 0 }, { "mm s" S_1, 1e-3, 0 }, { "c", 3e8, 0 }, { 0 } };
+static sci_unit_t const U_V[] = { { "m s" S_1, 1, 0 }, { "km h" S_1, 1 / 3.6, 0 }, { "km s" S_1, 1e3, 0 }, { "mm s" S_1, 1e-3, 0 }, { "c", 3e8, 0 }, { "cm s" S_1, 1e-2, 0 }, { 0 } };
 static sci_unit_t const U_a[] = { { "m s" S_2, 1, 0 }, { 0 } };
 static sci_unit_t const U_g[] = { { "N kg" S_1, 1, 0 }, { 0 } };
 static sci_unit_t const U_JS[] = { { "J s", 1, 0 }, { 0 } };
@@ -60,7 +60,7 @@ static sci_unit_t const U_RS[] = { { "rev s" S_1, 1, 0 }, { "rev min" S_1, 1 / 6
 static sci_unit_t const U_PH[] = { { DG, 1, 0 }, { "rad", 180 / 3.14159265358979324, 0 }, { pi_ " rad", 180, 0 }, { 0 } };
 static sci_unit_t const U_W_[] = { { "N", 1, 0 }, { "kN", 1e3, 0 }, { "kg", 9.81, 0 }, { 0 } };         /* a weight, or the mass that has it */
 static sci_unit_t const U_CR[] = { { "s" S_1, 1, 0 }, { "min" S_1, 1 / 60.0, 0 }, { "h" S_1, 1 / 3600.0, 0 }, { 0 } };
-static sci_unit_t const U_W[] = { { "W", 1, 0 }, { "mW", 1e-3, 0 }, { "kW", 1e3, 0 }, { "MW", 1e6, 0 }, { "GW", 1e9, 0 }, { 0 } };
+static sci_unit_t const U_W[] = { { "W", 1, 0 }, { "mW", 1e-3, 0 }, { "kW", 1e3, 0 }, { "MW", 1e6, 0 }, { "GW", 1e9, 0 }, { mu_ "W", 1e-6, 0 }, { 0 } };
 static sci_unit_t const U_DEG[] = { { DG, 1, 0 }, { "rad", 180 / 3.14159265358979324, 0 }, { 0 } };
 static sci_unit_t const U_RAD[] = { { "rad", 1, 0 }, { DG, 3.14159265358979324 / 180, 0 }, { "rev", 6.28318530717958648, 0 }, { 0 } };
 static sci_unit_t const U_OM[] = { { "rad s" S_1, 1, 0 }, { "rev s" S_1, 6.28318530717958648, 0 }, { "rev min" S_1, 6.28318530717958648 / 60, 0 }, { 0 } };
@@ -120,6 +120,17 @@ static sci_unit_t const U_LI[] = { { "m" S_1, 1, 0 }, { "per mm", 1e3, 0 }, { "p
 /* energies or powers of an engine: the efficiencies are the same with either */
 static sci_unit_t const U_JW[] = { { "J or W", 1, 0 }, { "kJ or kW", 1e3, 0 }, { "MJ or MW", 1e6, 0 }, { 0 } };
 
+/* a charge typed with its -: these equations take its size */
+static bool charge_size(char f)
+{
+    double q = sci_v(f);
+    if(!sci_has(f) || q > 0) return true;
+    if(q == 0) return sci_fail("Charge", "is 0: no force acts on it");
+    sci_conv((char const []){ f, 0 });
+    sci_check("Its size is used: a - charge goes the other way");
+    sci_set(f, -q);
+    return true;
+}
 /* the particle's charge and mass, unless it is "Another" (then its rows are on the form) */
 static void particle(void)
 {
@@ -134,13 +145,13 @@ static void particle(void)
 #define PARTICLE "Electron|Proton|Alpha particle|Another"
 #define PARTICLE_N "Electron|Proton|Alpha particle|Neutron|Another"
 #define P_M { 'm', "Mass", "m", U_MK, SF_POS, .when = 'X', .on = 8 }
-#define P_Q { 'q', "Charge", "Q", U_Q, SF_POS, 5, .when = 'X', .on = 8 }
+#define P_Q { 'q', "Charge", "Q", U_Q, 0, 5, .lo = -1e-6f, .hi = 1e-6f, .when = 'X', .on = 8 }
 #define LIGHT 3e8
 static bool too_fast(char v)                /* sci_fail when a speed worked out without relativity is impossible */
 {
     double x = sci_v(v);
     if(!sci_has(v) || x < LIGHT) return false;
-    sci_fail("Faster than light", "These equations don't work near the speed of light: use Relativity");
+    sci_fail("Faster than light", "Check the units (J or eV?). Near the speed of light use Relativity");
     return true;
 }
 /* a wave's speed: that of light is the most (measured values may come out a little over it) */
@@ -148,7 +159,7 @@ static bool wave_ok(void) { return !sci_has('v') || sci_v('v') < 1.04 * LIGHT ||
 static bool slow_eqs(void)                  /* a particle's equations, not relativity's */
 {
     particle();
-    if(!sci_solve_eqs()) return false;
+    if(!charge_size('q') || !sci_solve_eqs()) return false;
     if(too_fast('v')) return false;
     if(sci_has('v') && sci_v('v') > 0.1 * LIGHT) sci_line("(The speed is over 0.1c: relativity would change it a little)");
     return true;
@@ -323,10 +334,10 @@ static char const *const expo_e[] = { "X0:c=ln(A)", "X1:c=log(A)", "X0:y=A*exp(k
 
 /* do the readings fit? the constant of the law from each of them */
 static sci_grid_t const test_g = { 8, 2, { "x", "y" }, "nn" };
-static sci_field_t const test_f[] = { { 'X', "Is it", NULL, NULL, 0, .opts = "y=kx|y=k/x|y=k/x\xe5\xc2|y=kx\xe5\xc2|exponential, y=Ae^(kx)" } };
+static sci_field_t const test_f[] = { { 'X', "Is it", NULL, NULL, 0, .opts = "y=kx|y=k/x|y=k/x\xe5\xc2|y=kx\xe5\xc2|exponential, y=Ae^(kx)|y^2=kx (y goes as root x)" } };
 static bool test_law(void)
 {
-    static char const *const w[] = { SFRAC("y", "x"), "xy", "x\4" "2\2y", SFRAC("y", "x\4" "2\2"), SFRAC("ln(y" s2_ "/y" s1_ ")", "x" s2_ "-x" s1_) };
+    static char const *const w[] = { SFRAC("y", "x"), "xy", "x\4" "2\2y", SFRAC("y", "x\4" "2\2"), SFRAC("ln(y" s2_ "/y" s1_ ")", "x" s2_ "-x" s1_), SFRAC("y\4" "2\2", "x") };
     int o = sci_opt('X'), n = 0;
     double lo = INFINITY, hi = -INFINITY, px = NAN, py = NAN;
     sci_line("The constant: k=%s", w[o]);
@@ -334,7 +345,7 @@ static bool test_law(void)
         double x = sci_num(r, 0), y = sci_num(r, 1), k;
         if(isnan(x) && isnan(y)) continue;
         if(isnan(x) || isnan(y)) return sci_fail("Not enough values", "Each row needs x and y");
-        if(x == 0 && o < 4) return sci_fail("Check the table:", "x can't be 0 for this law");
+        if(x == 0 && o != 4) return sci_fail("Check the table:", "x can't be 0 for this law");
         if(o == 4) {
             if(y <= 0) return sci_fail("Check the table:", "y must be more than 0 for this law");
             bool first = isnan(px);
@@ -345,7 +356,7 @@ static bool test_law(void)
             if(first) continue;
         }
         else {
-            k = o == 0 ? y / x : o == 1 ? x * y : o == 2 ? x * x * y : y / x / x;
+            k = o == 0 ? y / x : o == 1 ? x * y : o == 2 ? x * x * y : o == 3 ? y / x / x : y * y / x;
             sci_line("%s, %s: k=%s", sci_n(x, 0), sci_n(y, 0), sci_n(k, 3));
         }
         lo = fmin(lo, k); hi = fmax(hi, k); n++;
@@ -420,9 +431,9 @@ static sci_field_t const spec_f[] = {
     { 'X', "It is", NULL, NULL, 0, .opts = "a nucleus|an ion|another particle" },
     { 'Z', "Protons Z", "Z", NULL, SF_POS | SF_WHOLE | SF_EXACT, .when = 'X', .on = 1 },
     { 'N', "Neutrons N", "N", NULL, SF_GE0 | SF_WHOLE | SF_EXACT | SF_IN, .when = 'X', .on = 1 },
-    { 'n', "Charge of ion, in e", "n", NULL, SF_POS | SF_WHOLE | SF_EXACT, .when = 'X', .on = 2 },
+    { 'n', "Charge of ion, in e", "n", NULL, SF_WHOLE | SF_EXACT, .when = 'X', .on = 2, .ph = "(such as 2 or -3)" },
     { 'A', "Nucleons A", "A", NULL, SF_POS | SF_WHOLE | SF_EXACT, .when = 'X', .on = 3 },
-    { 'Q', "Charge", "Q", U_Q, SF_POS },
+    { 'Q', "Charge", "Q", U_Q, 0, .lo = -1e-6f, .hi = 1e-6f },
     { 'm', "Mass", "m", U_MK, SF_POS, .lo = 1e-31f, .hi = 1e-20f },
     { 'S', "Specific charge", "specific charge", U_SC },
     { 'F', "Field that holds it up", "E", U_EF, SF_POS, .when = 'X', .on = 6 }, { 'g', "g", "g", U_g, CONST, .def = 9.81 },
@@ -441,6 +452,8 @@ static bool specific(void)                  /* counts alone are values too here 
         sci_line("Z=A-N=%.0f", sci_v('Z'));
     }
     if(x < 2 && sci_has('Z') && sci_has('A') && x == 0 && sci_v('Z') > sci_v('A')) return sci_fail("Check the values:", "Z can't be more than A");
+    for(char const *p = "nQS"; *p; p++) if(sci_has(*p) && (sci_v(*p) == 0 || (!x && sci_v(*p) < 0))) return sci_fail("Check the charge:", "It can't be 0 here; a nucleus is +");
+    if(x == 1 && sci_has('n') && sci_v('n') > 0) sci_check("!Taken as a positive ion. For a negative one type -%s", sci_n(sci_v('n'), 0));
     if(x < 2 && !sci_has('Q') && !sci_has('m') && !sci_has('S')) {
         char k = x ? 'n' : 'Z';
         if(!sci_has(k) || !sci_has('A')) return sci_fail("Not enough values", x ? "Fill in the charge and A" : "Fill in Z and A");
@@ -455,9 +468,8 @@ static bool specific(void)                  /* counts alone are values too here 
         if(!x && !nn) sci_ans_text("Neutrons N", sci_n(sci_v('A') - sci_v('Z'), 0));
         return true;
     }
-    if(x < 2 && sci_has('S') && sci_v('S') < 0) return sci_fail("Specific charge", "must be more than 0 here: its size");
     if(!sci_solve_eqs()) return false;
-    if(x && sci_has('S')) sci_check(x == 2 && sci_v('S') < 0 ? "Negative charge: a field that holds it up points down" : "Positive charge: a field that holds it up points up (negative: down)");
+    if(x && sci_has('S')) sci_check(sci_v('S') < 0 ? "Negative charge: a field that holds it up points down" : "Positive charge: a field that holds it up points up (negative: down)");
     if(!x && !nn && sci_has('Z') && sci_has('A')) {
         double Z = round(sci_v('Z')), A = round(sci_v('A'));
         sci_line("Whole numbers: Z=%.0f, A=%.0f; neutrons=A-Z=%.0f", Z, A, A - Z);
@@ -511,16 +523,16 @@ static bool decays(void)
 
 static sci_field_t const phot_f[] = {
     { 'L', "Wavelength", la_, SU_LEN, SF_POS, 4 }, { 'f', "Frequency", "f", U_F_, SF_POS },
-    { 'E', "Photon energy", "E", U_EV, SF_POS }, { 'V', "Voltage of an LED", "V", U_VT, SF_POS | SF_STEP, .ph = "(that just lights it)" }, { 'p', "Photon momentum", "p", U_P, SF_POS },
+    { 'E', "Photon energy", "E", U_EV, SF_POS, .hi = 1e-8f }, { 'V', "Voltage of an LED", "V", U_VT, SF_POS | SF_STEP, .ph = "(that just lights it)" }, { 'p', "Photon momentum", "p", U_P, SF_POS, .hi = 1e-15f },
     { 'P', "Power of the light", "P", U_W, SF_POS }, { 'n', "Photons per second", "n", U_PS, SF_POS },
     { 'h', "Planck constant h", "h", U_JS, GIVEN | SF_3, .def = 6.63e-34, .lo = 5e-34f, .hi = 8e-34f }, C_C, C_E,
 };
 static char const *const phot_e[] = { "f=c/L", "E=e*V", "E=h*f", "p=h/L", "n=P/E", 0 };
 
 static sci_field_t const pe_f[] = {
-    { 'L', "Wavelength of light", la_, SU_LEN, SF_POS, 4, .lo = 1e-9f, .hi = 1e-5f }, { 'f', "Frequency of light", "f", U_F_, SF_POS }, { 'E', "Photon energy", "hf", U_EV, SF_POS },
+    { 'L', "Wavelength of light", la_, SU_LEN, SF_POS, 4, .lo = 1e-9f, .hi = 1e-5f }, { 'f', "Frequency of light", "f", U_F_, SF_POS }, { 'E', "Photon energy", "hf", U_EV, SF_POS, .hi = 1e-15f },
     { 'W', "Work function " ph_, ph_, U_EV, SF_POS, 1, .lo = 1e-19f, .hi = 2e-18f }, { 'F', "Threshold frequency", "f" s0_, U_F_, SF_POS },
-    { 'K', "Maximum KE", "Ek(max)", U_EV, SF_GE0 }, { 'V', "Stopping potential", "Vs", U_VT, SF_GE0 }, { 'v', "Maximum speed", "v", U_V, SF_GE0 },
+    { 'K', "Maximum KE", "Ek(max)", U_EV, SF_GE0, .hi = 1e-15f }, { 'V', "Stopping potential", "Vs", U_VT, SF_GE0 }, { 'v', "Maximum speed", "v", U_V, SF_GE0 },
     { 'I', "Photocurrent", "I", U_A, SF_POS, 2 }, { 'n', "Electrons per second", "n", U_PS, SF_POS },
     C_H, C_C, C_E, { 'm', "Electron mass", "m", U_MK, CONST, .def = 9.11e-31 },
 };
@@ -542,13 +554,14 @@ static bool photoelectric(void)
 
 static sci_field_t const level_f[] = {
     { 'A', "Higher level", "E" s1_, U_EV, 0, 1, .lo = -1e-11f, .hi = 1e-11f }, { 'B', "Lower level", "E" s2_, U_EV, 0, 1, .lo = -1e-11f, .hi = 1e-11f }, { 'E', "Energy of the photon", "E", U_EV, SF_POS, 1 },
-    { 'f', "Frequency", "f", U_F_, SF_POS }, { 'L', "Wavelength", la_, SU_LEN, SF_POS, 4 }, C_H, C_C,
+    { 'f', "Frequency", "f", U_F_, SF_POS }, { 'L', "Wavelength", la_, SU_LEN, SF_POS, 4 },
+    { 'n', "Levels, how many", "n", NULL, SF_POS | SF_WHOLE | SF_EXACT | SF_IN, .ph = "(to count the lines)" }, { 'N', "Different photons", "N", NULL, SF_GE0 | SF_EXACT }, C_H, C_C,
 };
-static char const *const level_e[] = { "E=A-B", "E=h*f", "f=c/L", 0 };
+static char const *const level_e[] = { "N=n*(n-1)/2", "E=A-B", "E=h*f", "f=c/L", 0 };
 
 static sci_field_t const dbr_f[] = {
     { 'X', "Particle", NULL, NULL, 0, .opts = PARTICLE_N },
-    { 'm', "Mass", "m", U_MK, SF_POS, .when = 'X', .on = 16 }, { 'q', "Charge", "Q", U_Q, SF_POS, 5, .when = 'X', .on = 16 },
+    { 'm', "Mass", "m", U_MK, SF_POS, .when = 'X', .on = 16 }, { 'q', "Charge", "Q", U_Q, 0, 5, .lo = -1e-6f, .hi = 1e-6f, .when = 'X', .on = 16 },
     { 'V', "Accelerated through", "V", U_VT, SF_POS, .lo = 0.001f, .hi = 1e7f, .when = 'X', .on = 23 }, { 'K', "Kinetic energy", "Ek", U_EV, SF_POS }, { 'v', "Speed", "v", U_V, SF_POS },
     { 'p', "Momentum", "p", U_P, SF_POS }, { 'L', "de Broglie wavelength", la_, SU_LEN, SF_POS }, { 'h', "Planck constant", "h", U_JS, GIVEN | SF_3, .def = 6.63e-34 },
 };
@@ -587,7 +600,7 @@ static bool wave(void)
 static sci_field_t const stat_f[] = {
     { 'n', "Harmonic", "n", NULL, COUNT, .def = 1, .ph = "(empty: 1, the first)", .say = "Harmonic taken: the first (n=1)" }, { 'l', "Length between ends", "l", SU_LEN, SF_POS }, { 'L', "Wavelength", la_, SU_LEN, SF_POS }, { 'a', "Node to next node", "node to node", SU_LEN, SF_POS },
     { 'f', "Frequency", "f", U_F_, SF_POS }, { 'v', "Wave speed", "v", U_V, SF_POS }, { 'h', "Mass hung on it", "m", SU_KG, SF_POS }, { 'T', "Tension", "T", U_F, SF_POS },
-    { 'M', "Mass of the string", "M", SU_KG, SF_POS, 1 }, { 'Y', "Its whole length", "L", SU_LEN, SF_POS }, { 'u', "Mass per unit length", mu_, U_MU, SF_POS }, C_g,
+    { 'M', "Mass of the string", "M", SU_KG, SF_POS, 1, .hi = 5 }, { 'Y', "Its whole length", "L", SU_LEN, SF_POS }, { 'u', "Mass per unit length", mu_, U_MU, SF_POS, .hi = 10 }, C_g,
 };
 static char const *const stat_e[] = { "T=h*g", "u=M/Y", "L=2*l/n", "v=f*L", "v=sqrt(T/u)", "a=L/2", 0 };
 
@@ -649,7 +662,7 @@ static bool grating(void)
 
 static sci_field_t const refr_f[] = {
     { 'X', "Find", NULL, NULL, 0, .opts = "Refraction|Critical angle|Way into a fibre" },
-    { 'n', "n of where it starts", "n" s1_, NULL, SF_POS }, { 'm', "n of the other side", "n" s2_, NULL, SF_POS | SF_SOFT, .def = 1, .ph = "(empty: 1, air)", .say = "The other side taken: air (n=1)" },
+    { 'n', "n of where it starts", "n" s1_, NULL, SF_POS, .hi = 5 }, { 'm', "n of the other side", "n" s2_, NULL, SF_POS | SF_SOFT, .def = 1, .ph = "(empty: 1, air)", .say = "The other side taken: air (n=1)", .hi = 5 },
     { 'A', "Angle of incidence", th_ s1_, U_DEG, SF_GE0, .when = 'X', .on = 1 }, { 'B', "Angle of refraction", th_ s2_, U_DEG, SF_GE0, .when = 'X', .on = 1 },
     { 'C', "Critical angle", th_ "c", U_DEG, SF_POS, .when = 'X', .on = 6 },
     { 'P', "Between the two faces", "A", U_DEG, SF_DEF | SF_EXACT | SF_POS, .def = 90, .when = 'X', .on = 4, .say = "Faces at %s" DG " (a fibre: 90" DG ")" }, { 'r', "Refracted going in", "r", U_DEG, SF_GE0, .when = 'X', .on = 4 }, { 'i', "Angle going in, air", "i", U_DEG, SF_GE0, .when = 'X', .on = 4 },
@@ -665,7 +678,7 @@ static bool refraction(void)
     if(sci_opt('X') && sci_has('n') && (sci_opt('X') == 2 || !sci_has('C')) && n <= m) return sci_fail("No critical angle", "Light must start in the larger refractive index");
     if(sci_opt('X') == 2 && sci_has('n') && sci_has('P') && !sci_has('i')) {
         double c = sci_has('C') ? sci_v('C') : asin(fmin(1, m / n)) / RAD, r = sci_v('P') - c;
-        if(r < 0) return sci_fail("Check the angle:", "The critical angle is more than the angle between the faces");
+        if(r < -1e-9) return sci_fail("Check the angle:", "The critical angle is more than the angle between the faces");
         if(n * sin(r * RAD) > 1 + 1e-9) return sci_fail("Every angle works", "Whatever the angle going in, it is totally reflected");
     }
     if(!sci_opt('X') && sci_has('n') && sci_has('A') && !sci_has('B')) {
@@ -690,7 +703,7 @@ static bool refraction(void)
 }
 
 static sci_field_t const med_f[] = {
-    { 'n', "Refractive index", "n", NULL, SF_POS }, { 'v', "Speed in it", "v", U_V, SF_POS }, { 'L', "Wavelength in air", la_, SU_LEN, SF_POS, 4 },
+    { 'n', "Refractive index", "n", NULL, SF_POS, .hi = 5 }, { 'v', "Speed in it", "v", U_V, SF_POS }, { 'L', "Wavelength in air", la_, SU_LEN, SF_POS, 4 },
     { 'M', "Wavelength in it", la_ "(in it)", SU_LEN, SF_POS, 4 }, { 'f', "Frequency", "f", U_F_, SF_POS },
     { 'd', "Length of it", "d", SU_LEN, SF_POS }, { 't', "Time through it", "t", U_T, SF_POS }, C_C,
 };
@@ -753,7 +766,7 @@ static bool resultant(void)
     if(fabs(Y) < 1e-9 * t) Y = 0;
     sci_line("Total: right %s, up %s", sci_n(X, 0), sci_n(Y, 0));
     sci_line("Resultant=\3%s\4" "2\2+%s\4" "2\2\2=%s", X < 0 ? sci_n(-X, 0) : sci_n(X, 0), Y < 0 ? sci_n(-Y, 0) : sci_n(Y, 0), sci_n(R, 0));
-    if(R == 0) { sci_ans_text("Resultant", "0: in equilibrium"); return true; }
+    if(R == 0) { sci_ans_text("Resultant", "0: they balance"); sci_check("!In equilibrium if they act at one point: else the moments must balance too"); return true; }
     double a = atan2(Y, X) / RAD;
     if(a < 0) a += 360;
     sci_ans("Resultant", R, "", 0);
@@ -765,7 +778,7 @@ static bool resultant(void)
 }
 
 static sci_grid_t const mom_g = { 8, 4, { "Turns", "Force/N", "Distance", "Angle/" DG }, "snnn", .sides = "Clockwise|Anticlock" };
-static sci_field_t const mom_f[] = { { 'X', "Distances are in", NULL, NULL, 0, .opts = "m|cm|mm" } };
+static sci_field_t const mom_f[] = { { 'X', "Distances are in", NULL, NULL, 0, .opts = "m|cm|mm" }, { 'U', "All forces up, N", NULL, NULL, SF_GE0, .ph = "(such as 4+6)" }, { 'D', "All forces down, N", NULL, NULL, SF_GE0, .ph = "(or empty)" } };
 static bool moments(void)
 {
     static char const *const u[] = { "m", "cm", "mm" };
@@ -795,7 +808,17 @@ static bool moments(void)
         double m = tot[0] - tot[1];
         if(n == 1) { sci_ans("Moment", fabs(m), "N m", 0); return true; }
         sci_line("Clockwise: %s N m, anticlockwise: %s N m", sci_n(tot[0], 0), sci_n(tot[1], 0));
-        if(fabs(m) < 1e-9 * (tot[0] + tot[1])) { sci_ans_text("Resultant moment", "0: in equilibrium"); return true; }
+        if(sci_has('U') != sci_has('D')) return sci_fail("Not enough values", "Fill in the forces up and down, or neither");
+        double up = sci_v('U') - sci_v('D');
+        bool turn = fabs(m) >= 1e-9 * (tot[0] + tot[1]), push = sci_has('U') && sci_z(up, sci_v('U')) != 0;
+        if(sci_has('U')) sci_line("Forces: %s up, %s down", sci_n(sci_v('U'), 0), sci_n(sci_v('D'), 0));
+        if(push) { sci_ans(up > 0 ? "Resultant force, up" : "Resultant force, down", fabs(up), "N", 0); sci_check("!Not in equilibrium: the forces don't balance"); }
+        if(!turn) {
+            sci_ans_text("Resultant moment", "0: they balance");
+            if(!sci_has('U')) sci_check("!Only the moments balance. In equilibrium the forces must too");
+            else if(!push) sci_check("!In equilibrium, if the forces left and right balance too");
+            return true;
+        }
         sci_ans("Resultant moment", fabs(m), "N m", 0);
         sci_ans_text("It turns", m > 0 ? "clockwise" : "anticlockwise");
         return true;
@@ -970,7 +993,7 @@ static bool projectile(void)
     if(sci_opt('X') == 2 && sci_has('U') && sci_has('R') && !sci_has('A') && !sci_has('t') && !sci_has('H') && !sci_has('T') && !sci_has('x') && !sci_has('y')) {     /* the angle for a range: two of them */
         double U = sci_v('U'), R = sci_v('R'), h = sci_has('k') ? sci_v('k') : 0, g = sci_v('g');
         if(!sci_has('g')) return sci_fail("Not enough values", "Fill in g");
-        double q = g * R * R / (2 * U * U), d = R * R - 4 * q * (q - h);
+        double q = g * R * R / (2 * U * U), d = sci_z(R * R - 4 * q * (q - h), R * R);
         sci_conv("URk");
         sci_line("R tan " th_ "-" SFRAC("gR\4" "2\2", "2u\4" "2\2") "(1+tan\4" "2\2" th_ ")+h=0");
         if(d < 0) return sci_fail("It can't reach that far", "At any angle it lands sooner at this speed");
@@ -986,7 +1009,7 @@ static bool projectile(void)
     if(!sci_solve_eqs()) return false;
     if(sci_opt('X') == 2 && sci_has('x')) sci_line("Slowest at the top: no vertical velocity, only %s m s" S_1 " along", sci_n(sci_v('x'), 3));
     if(at) {                                /* at that height on the way up and on the way down */
-        double Y = sci_v('Y'), y = sci_v('y'), g = sci_v('g'), d = y * y - 2 * g * Y;
+        double Y = sci_v('Y'), y = sci_v('y'), g = sci_v('g'), d = sci_z(y * y - 2 * g * Y, y * y);
         if(isnan(d)) return sci_fail("Not enough values", "Fill in the launch speed and the angle");
         if(d < 0) return sci_fail("It never gets there", "That is above the greatest height");
         double r = sqrt(d), T[2] = { (y - r) / g, (y + r) / g };
@@ -1081,6 +1104,7 @@ static bool conserve(void)
     char f = sci_has('u') ? 'v' : 'u';
     double q = f == 'v' ? u * u + 2 * g * h : v * v - 2 * g * h;
     sci_line(f == 'v' ? "v\4" "2\2=u\4" "2\2+2gh=%s" : "u\4" "2\2=v\4" "2\2-2gh=%s", sci_n(q, 0));
+    q = sci_z(q, v * v);
     if(q < 0) return sci_fail("It doesn't get there", "It has too little energy for that height");
     sci_line("%c=%s m s" S_1, f, sci_n(sqrt(q), 0));
     sci_ans_in(f, NULL, sqrt(q));
@@ -1108,7 +1132,7 @@ static char const *const dens_e[] = { "W=m*g", "X1:V=pi*d^2*l/4", "X2:V=pi*d^3/6
 
 static sci_field_t const pres_f[] = {
     { 'X', "Pressure of", NULL, NULL, 0, .opts = "a force on an area|a depth of liquid" }, { 'p', "Pressure", "p", U_GP, SF_POS },
-    { 'F', "Force", "F", U_F, SF_POS }, { 'A', "Area", "A", U_AR, SF_POS }, { 'D', "Density of liquid", rh_, U_D, SF_POS, .when = 'X', .on = 2 }, { 'h', "Depth", "h", SU_LEN, SF_POS, .when = 'X', .on = 2 },
+    { 'F', "Force", "F", U_F, SF_POS }, { 'A', "Area", "A", U_AR, SF_POS }, { 'D', "Density of liquid", rh_, U_D, SF_POS, .when = 'X', .on = 2, .lo = 100, .hi = 3e4f }, { 'h', "Depth", "h", SU_LEN, SF_POS, .when = 'X', .on = 2 },
     { 'g', "g", "g", U_g, GIVEN | SF_3, .def = 9.81, .when = 'X', .on = 2, SAY_g },
 };
 static char const *const pres_e[] = { "p=F/A", "X1:p=h*D*g", 0 };
@@ -1116,7 +1140,7 @@ static char const *const pres_e[] = { "p=F/A", "X1:p=h*D*g", 0 };
 static sci_field_t const hook_f[] = {
     { 'X', "Springs", NULL, NULL, 0, .opts = "one|equal, in series|equal, in parallel" }, { 'n', "How many springs", "n", NULL, COUNT, .def = 2, .ph = "(empty: 2)", .say = "Springs taken: 2", .when = 'X', .on = 6 }, { 'j', "Stiffness of each", "k(each)", U_KM, SF_POS, .when = 'X', .on = 6 },
     { 'M', "Mass hung on it", "m", SU_KG, SF_POS | SF_IN }, { 'F', "Force (load)", "F", U_F, SF_POS }, { 'a', "Length at first", "L" s1_, SU_LEN, SF_POS | SF_IN }, { 'b', "Length stretched", "L" s2_, SU_LEN, SF_POS | SF_IN },
-    { 'x', "Extension", D_ "L", SU_LEN, SF_POS }, { 'k', "Stiffness k", "k", U_KM, SF_POS, .lo = 0.01f, .hi = 1e9f }, { 'E', "Energy stored", "E", U_J, SF_POS }, C_g,
+    { 'x', "Extension", D_ "L", SU_LEN, SF_POS, .hi = 50 }, { 'k', "Stiffness k", "k", U_KM, SF_POS, .lo = 0.01f, .hi = 1e9f }, { 'E', "Energy stored", "E", U_J, SF_POS }, C_g,
 };
 static char const *const hook_e[] = { "X1:k=j/n", "X2:k=n*j", "F=M*g", "x=b-a", "F=k*x", "E=F*x/2", "E=k*x^2/2", 0 };
 
@@ -1130,7 +1154,7 @@ static bool springs(void)
 static sci_field_t const young_f[] = {
     { 'd', "Diameter of wire", "d", SU_LEN, SF_POS, 2, .lo = 1e-6f, .hi = 0.5f }, { 'A', "Cross-section area", "A", U_AR, SF_POS, .lo = 1e-13f, .hi = 1 }, { 'M', "Mass hung on it", "m", SU_KG, SF_POS | SF_IN }, { 'F', "Force (load)", "load", U_F, SF_POS },
     { 'n', "Wires that share it", "n", NULL, COUNT, .def = 1, .ph = "(empty: 1)", .say = "One wire takes the whole load" }, { 'T', "Force in each", "F", U_F, SF_POS | SF_STEP },
-    { 'L', "Length at first", "L", SU_LEN, SF_POS }, { 'x', "Extension", D_ "L", SU_LEN, SF_POS, 2 }, { 'k', "Gradient, F against " D_ "L", "F/" D_ "L", U_KM, SF_POS | SF_IN },
+    { 'L', "Length at first", "L", SU_LEN, SF_POS }, { 'x', "Extension", D_ "L", SU_LEN, SF_POS, 2, .hi = 5 }, { 'k', "Gradient, F against " D_ "L", "F/" D_ "L", U_KM, SF_POS | SF_IN },
     { 'p', "Peg it winds on: diameter", "D", SU_LEN, SF_POS | SF_IN, 2 }, { 'q', "Peg turned by", th_, U_RAD, SF_POS | SF_IN, 1, .say = "The peg's turn gives the extra extension: add any there was before" },
     { 's', "Stress", "stress", U_GP, SF_POS, .lo = 1, .hi = 2e11f }, { 'B', "Breaking stress", "breaking", U_GP, SF_POS | SF_IN, 2 }, { 'f', "Safety factor", "safety factor", NULL, SF_POS | SF_EXACT | SF_IN | SF_ASK, .ph = "(2: half of it)" },
     { 'e', "Strain", "strain", NULL, SF_POS, .hi = 10 }, { 'E', "Young modulus", "E", U_GP, SF_POS, .lo = 1e4f, .hi = 2e12f }, { 'W', "Energy stored", "energy", U_J, SF_POS, .ph = "(in each)" },
@@ -1259,10 +1283,17 @@ static sci_field_t const emf2_f[] = {
 static char const *const emf2_e[] = { "V=I*R", "W=J*S", "r=(V-W)/(J-I)", "r=(I*R-J*S)/(J-I)", "E=V+I*r", 0 };
 
 static sci_field_t const serr_f[] = {
-    { 'S', "Supply voltage", "Vs", U_VT, SF_POS }, { 'V', "LED or Zener voltage", "V", U_VT, SF_POS }, { 'I', "Current", "I", U_A, SF_POS, 1 }, { 'U', "Voltage across R", "V(R)", U_VT, SF_POS | SF_STEP },
+    { 'S', "Supply voltage", "Vs", U_VT, SF_POS }, { 'V', "LED or Zener voltage", "V", U_VT, SF_POS }, { 'I', "Current", "I", U_A, SF_POS, 1, .hi = 5 }, { 'U', "Voltage across R", "V(R)", U_VT, SF_POS | SF_STEP },
     { 'R', "Series resistor R", "R", U_O, SF_POS }, { 'P', "Power in R", "P", U_W, SF_POS },
+    { 'r', "Resistance there already", "r", U_O, SF_GE0, .ph = "(inside the cell...)" },
 };
-static char const *const serr_e[] = { "U=S-V", "R=U/I", "P=U*I", "P=U^2/R", 0 };
+static char const *const serr_e[] = { "U=S-V-I*r", "I=(S-V)/(R+r)", "?r:U=S-V", "R=U/I", "P=U*I", "P=U^2/R", 0 };
+
+static bool led(void)
+{
+    if(!sci_has('r')) sci_check("!No other resistance taken: none inside the cell");
+    return sci_solve_eqs();
+}
 
 static sci_field_t const therm_f[] = {
     { 'V', "Voltage across it", "V", U_VT, SF_POS | SF_IN }, { 'I', "Current in it", "I", U_A, SF_POS | SF_IN },
@@ -1328,7 +1359,7 @@ static bool shm(void)
 static sci_field_t const pend_f[] = {
     { 'X', "It is", NULL, NULL, 0, .opts = "a simple pendulum|a mass on a spring" },
     { 'l', "Length of pendulum", "l", SU_LEN, SF_POS, .when = 'X', .on = 1 }, { 'm', "Mass", "m", SU_KG, SF_POS, .when = 'X', .on = 2 }, { 'k', "Stiffness k", "k", U_KM, SF_POS, .when = 'X', .on = 2 },
-    { 'x', "Its extension at rest", D_ "L", SU_LEN, SF_POS, .when = 'X', .on = 2 }, { 'T', "Period", "T", U_T, SF_POS }, { 'f', "Frequency", "f", U_F_, SF_POS }, { 'A', "Amplitude", "A", SU_LEN, SF_POS | SF_IN }, { 'w', "Angular frequency", om_, U_OM, SF_POS | SF_STEP }, { 'v', "Maximum speed", "v(max)", U_V, SF_POS }, { 'a', "Maximum acceleration", "a(max)", U_a, SF_POS },
+    { 'x', "Its extension at rest", D_ "L", SU_LEN, SF_POS, .when = 'X', .on = 2, .hi = 10 }, { 'T', "Period", "T", U_T, SF_POS }, { 'f', "Frequency", "f", U_F_, SF_POS }, { 'A', "Amplitude", "A", SU_LEN, SF_POS | SF_IN }, { 'w', "Angular frequency", om_, U_OM, SF_POS | SF_STEP }, { 'v', "Maximum speed", "v(max)", U_V, SF_POS }, { 'a', "Maximum acceleration", "a(max)", U_a, SF_POS },
     { 'n', "Oscillations timed", "n", NULL, SF_POS | SF_EXACT | SF_IN }, { 't', "in time", "t", U_T, SF_POS | SF_IN }, { 'g', "g", "g", U_g, SF_SOFT | SF_POS | SF_EXACT | SF_3, .def = 9.81, .ph = "(Earth: 9.81)", .say = "g taken: 9.81 N kg" S_1 " (Earth)" },
 };
 static char const *const pend_e[] = { "T=t/n", "f=1/T", "X0:T=2*pi*sqrt(l/g)", "X1:k*x=m*g", "X1:T=2*pi*sqrt(m/k)", "X1:T=2*pi*sqrt(x/g)", "w=2*pi/T", "v=w*A", "a=w^2*A", 0 };
@@ -1367,7 +1398,7 @@ static bool mix_heat(void)
 }
 
 static sci_field_t const gas_f[] = {
-    { 'p', "Pressure", "p", SU_PRES, SF_POS }, { 'V', "Volume", "V", U_VO, SF_POS }, { 'T', "Temperature", "T", SU_TEMP, SF_POS }, { 'n', "Moles", "n", SU_MOL, SF_POS },
+    { 'p', "Pressure", "p", SU_PRES, SF_POS, .lo = 200, .hi = 1e10f }, { 'V', "Volume", "V", U_VO, SF_POS, .hi = 200 }, { 'T', "Temperature", "T", SU_TEMP, SF_POS }, { 'n', "Moles", "n", SU_MOL, SF_POS },
     { 'N', "Number of molecules", "N", NULL, SF_POS }, { 'm', "Mass of gas", "m", SU_KG, SF_POS }, { 'M', "Molar mass", "M", U_MM, SF_POS, .lo = 9e-4f, .hi = 1 }, { 'D', "Density", rh_, U_D, SF_POS }, { 'P', "Then p changes to", "p" s2_, SU_PRES, SF_POS | SF_IN }, { 'l', "Moles let in or out", D_ "n", SU_MOL, SF_POS }, { 'k', "Mass let in or out", D_ "m", SU_KG, SF_POS },
     { 'R', "Gas constant", "R", NULL, CONST, .def = 8.31 }, { 'A', "Avogadro constant", "NA", NULL, CONST, .def = 6.02e23 },
 };
@@ -1377,8 +1408,9 @@ static sci_field_t const gas2_f[] = {
     { 'X', "The same", NULL, NULL, 0, .opts = "mass of gas only|temperature|pressure|volume" },
     { 'p', "Pressure before", "p" s1_, SU_PRES, SF_POS, .when = 'X', .on = 11 }, { 'V', "Volume before", "V" s1_, U_VO, SF_POS, .when = 'X', .on = 7 }, { 'T', "Temperature before", "T" s1_, SU_TEMP, SF_POS, .when = 'X', .on = 13 },
     { 'P', "Pressure after", "p" s2_, SU_PRES, SF_POS, .when = 'X', .on = 11 }, { 'W', "Volume after", "V" s2_, U_VO, SF_POS, .when = 'X', .on = 7 }, { 'U', "Temperature after", "T" s2_, SU_TEMP, SF_POS, .when = 'X', .on = 13 },
+    { 'D', "Change of temperature", D_ "T", U_DT, .when = 'X', .on = 13 },
 };
-static char const *const gas2_e[] = { "X0:p*V/T=P*W/U", "X1:p*V=P*W", "X2:V/T=W/U", "X3:p/T=P/U", 0 };
+static char const *const gas2_e[] = { "X0:p*V/T=P*W/U", "X1:p*V=P*W", "X2:V/T=W/U", "X3:p/T=P/U", "X0:D=U-T", "X2:D=U-T", "X3:D=U-T", 0 };
 
 static sci_field_t const kin_f[] = {
     { 'T', "Temperature", "T", SU_TEMP, SF_POS }, { 'E', "Mean KE of a molecule", "Ek", U_EV, SF_POS }, { 'M', "Molar mass", "M", U_MM, SF_POS, .lo = 9e-4f, .hi = 1 }, { 'm', "Mass of a molecule", "m", U_MK, SF_POS },
@@ -1419,13 +1451,14 @@ static bool with_body(void)
         }
     }
     if(!sci_solve_eqs()) return false;
+    if(!sci_arg && sci_v('h') > 0) sci_doubt('h', 5e4, 1e13);
     if(sci_has('h') && sci_has('r') && sci_v('r') < sci_v('R') * 0.999) return sci_fail("Check the values:", "That is inside the planet: below its surface");
     return true;
 }
-#define BODY { 'X', "Planet or star", NULL, NULL, 0, .opts = "another|the Earth|the Sun" }, { 'M', "Its mass", "M", U_MS, SF_POS, .when = 'X', .on = 1 }, { 'R', "Its radius", "R", U_AS, SF_POS, .when = 'X', .on = 1 }, \
+#define BODY { 'X', "Planet or star", NULL, NULL, 0, .opts = "another|the Earth|the Sun" }, { 'M', "Its mass", "M", U_MS, SF_POS, .when = 'X', .on = 1 }, { 'R', "Its radius", "R", U_AS, SF_POS, .when = 'X', .on = 1, .lo = 5e4f, .hi = 1e13f }, \
     { 'h', "Height above surface", "h", U_AS, SF_GE0, .ph = "(or empty)" }
 static sci_field_t const grav_f[] = {
-    BODY, { 'r', "Distance from centre", "r", U_AS, SF_POS }, { 'g', "Field strength g", "g", U_g, SF_POS }, { 'V', "Potential V", "V", U_VG },
+    BODY, { 'r', "Distance from centre", "r", U_AS, SF_POS, .lo = 5e4f, .hi = 1e28f }, { 'g', "Field strength g", "g", U_g, SF_POS }, { 'V', "Potential V", "V", U_VG },
     { 'm', "Mass there", "m", U_MS, SF_POS }, { 'F', "Force on it", "F", U_F, SF_POS }, { 'E', "Its potential energy", "Ep", U_J }, { 'v', "Escape velocity", "v", U_V, SF_POS }, C_G,
 };
 static char const *const grav_e[] = { "r=R+h", "g=G*M/r^2", "V=-(G*M/r)", "F=m*g", "F=G*M*m/r^2", "E=m*V", "v=sqrt(-(2*V))", 0 };
@@ -1449,19 +1482,20 @@ static bool move(void)
 {
     int x = sci_opt('X');
     if(!sci_solve_eqs()) return false;
+    if(!x) { sci_doubt('r', 5e4, 1e28); sci_doubt('s', 5e4, 1e28); }
     if(x == 1 || x == 3) sci_check("Only its two ends count. If the energy is higher between them, use that point as the end");
     if(x > 3) sci_check("Uniform field: only the distance along it counts");
     return true;
 }
 
 static sci_field_t const orb_f[] = {
-    BODY, { 'r', "Radius of the orbit", "r", U_AS, SF_POS }, { 'T', "Period", "T", U_T, SF_POS, 5 }, { 'v', "Speed", "v", U_V, SF_POS }, { 'w', "Angular speed", om_, U_OM, SF_POS },
+    BODY, { 'r', "Radius of the orbit", "r", U_AS, SF_POS, .lo = 1e5f, .hi = 1e28f }, { 'T', "Period", "T", U_T, SF_POS, 5 }, { 'v', "Speed", "v", U_V, SF_POS }, { 'w', "Angular speed", om_, U_OM, SF_POS },
     { 'm', "Mass in orbit", "m", U_MS, SF_POS }, { 'K', "Its kinetic energy", "Ek", U_J, SF_POS }, { 'P', "Its potential energy", "Ep", U_J }, { 'E', "Its total energy", "E", U_J }, C_G,
 };
 static char const *const orb_e[] = { "r=R+h", "w=2*pi/T", "T^2=4*pi^2*r^3/(G*M)", "v=w*r", "v^2=G*M/r", "K=m*v^2/2", "P=-(G*M*m/r)", "E=P+K", 0 };
 
 static sci_field_t const kep_f[] = {
-    { 'T', "Period of 1", "T" s1_, U_T, SF_POS, 6 }, { 'r', "Orbit radius of 1", "r" s1_, U_AS, SF_POS }, { 'U', "Period of 2", "T" s2_, U_T, SF_POS, 6 }, { 's', "Orbit radius of 2", "r" s2_, U_AS, SF_POS },
+    { 'T', "Period of 1", "T" s1_, U_T, SF_POS, 6 }, { 'r', "Orbit radius of 1", "r" s1_, U_AS, SF_POS, .lo = 1e5f, .hi = 1e28f }, { 'U', "Period of 2", "T" s2_, U_T, SF_POS, 6 }, { 's', "Orbit radius of 2", "r" s2_, U_AS, SF_POS, .lo = 1e5f, .hi = 1e28f },
     { 'M', "Mass they orbit", "M", U_MS, SF_POS }, C_G,
 };
 static char const *const kep_e[] = { "T^2/r^3=U^2/s^3", "T^2=4*pi^2*r^3/(G*M)", "U^2=4*pi^2*s^3/(G*M)", 0 };
@@ -1510,7 +1544,7 @@ static bool null_point(void)
 }
 
 static sci_field_t const coul_f[] = {
-    { 'Q', "Charge 1", "Q" s1_, U_Q, 0, 3 }, { 'q', "Charge 2", "Q" s2_, U_Q, 0, 3, .ph = "(or empty)" }, { 'r', "Distance between", "r", SU_LEN, SF_POS },
+    { 'Q', "Charge 1", "Q" s1_, U_Q, 0, 3, .lo = -1, .hi = 1 }, { 'q', "Charge 2", "Q" s2_, U_Q, 0, 3, .ph = "(or empty)", .lo = -1, .hi = 1 }, { 'r', "Distance between", "r", SU_LEN, SF_POS },
     { 'F', "Force", "F", U_F }, { 'E', "Field of charge 1", "E", U_EF }, { 'V', "Potential of charge 1", "V", U_VT }, { 'W', "Potential energy", "Ep", U_EV }, { 'C', "Capacitance, sphere", "C", U_C, SF_POS, .ph = "(r: its radius)" },
     { 'm', "Mass of 1", "m" s1_, U_MK, SF_POS | SF_IN, 1, .ph = "(for gravity too)" }, { 'M', "Mass of 2", "m" s2_, U_MK, SF_POS | SF_IN, 1 }, { 'f', "Gravity between them", "F(grav)", U_F, SF_POS }, { 'R', "Electric / gravity", "ratio", NULL, SF_POS }, C_G, C_Z,
 };
@@ -1524,7 +1558,7 @@ static bool coulomb(void)
 }
 
 static sci_field_t const near_f[] = {
-    { 'Z', "Protons in nucleus", "Z", NULL, SF_POS | SF_WHOLE | SF_EXACT }, { 'Y', "Protons in it (alpha: 2)", "z", NULL, GIVEN | SF_WHOLE, .def = 2, .say = "Protons in the particle: %s (an alpha has 2)" }, { 'K', "Its kinetic energy", "Ek", U_EV, SF_POS, 3 },
+    { 'Z', "Protons in nucleus", "Z", NULL, SF_POS | SF_WHOLE | SF_EXACT }, { 'Y', "Protons in it (alpha: 2)", "z", NULL, GIVEN | SF_WHOLE, .def = 2, .say = "Protons in the particle: %s (an alpha has 2)" }, { 'K', "Its kinetic energy", "Ek", U_EV, SF_POS, 3, .hi = 1e-10f },
     { 'm', "Its mass (alpha: 4 u)", "m", U_MK, SF_DEF | SF_EXACT | SF_POS, 1, .def = 4, .say = "Mass of the particle taken: %s (an alpha is 4 u)" }, { 'v', "Its speed, far away", "v", U_V, SF_POS }, { 'r', "Closest approach", "r", U_FM, SF_POS, .lo = 1e-16f, .hi = 1e-11f }, C_E, C_Z,
 };
 static char const *const near_e[] = { "K=m*v^2/2", "K=Z*Y*e^2/(4*pi*z*r)", 0 };
@@ -1610,13 +1644,13 @@ static sci_field_t const bqv_f[] = {
 static char const *const bqv_e[] = { "d=2*r", "K=q*V", "K=m*v^2/2", "F=B*q*v", "r=m*v/(B*q)", "f=1/T", "f=B*q/(2*pi*m)", "N=K/(q*G)", 0 };
 
 static sci_field_t const sel_f[] = {
-    { 'E', "Electric field", "E", U_EF, SF_POS }, { 'V', "Voltage across plates", "V", U_VT, SF_POS }, { 'd', "Plates apart", "d", SU_LEN, SF_POS }, { 'B', "Magnetic flux density", "B", U_B, SF_POS }, { 'v', "Speed that goes straight", "v", U_V, SF_POS },
+    { 'E', "Electric field", "E", U_EF, SF_POS }, { 'V', "Voltage across plates", "V", U_VT, SF_POS }, { 'd', "Plates apart", "d", SU_LEN, SF_POS }, { 'B', "Magnetic flux density", "B", U_B, SF_POS, .hi = 50 }, { 'v', "Speed that goes straight", "v", U_V, SF_POS },
 };
 static char const *const sel_e[] = { "E=V/d", "v=E/B", 0 };
 static bool selector(void) { return sci_solve_eqs() && !too_fast('v'); }
 
 static sci_field_t const flux_f[] = {
-    { 'B', "Flux density", "B", U_B, SF_POS }, { 'a', "Side of coil", "a", SU_LEN, SF_POS | SF_IN }, { 'b', "Other side", "b", SU_LEN, SF_POS | SF_IN }, { 'A', "Area of coil", "A", U_AR, SF_POS }, { 'N', "Number of turns", "N", NULL, SF_SOFT | SF_EXACT | SF_POS, .def = 1, .ph = "(empty: 1)", .say = "One turn taken" },
+    { 'B', "Flux density", "B", U_B, SF_POS, .hi = 50 }, { 'a', "Side of coil", "a", SU_LEN, SF_POS | SF_IN }, { 'b', "Other side", "b", SU_LEN, SF_POS | SF_IN }, { 'A', "Area of coil", "A", U_AR, SF_POS }, { 'N', "Number of turns", "N", NULL, SF_SOFT | SF_EXACT | SF_POS, .def = 1, .ph = "(empty: 1)", .say = "One turn taken" },
     { 'C', "Angle normal to field", th_, U_DEG, SF_DEF | SF_EXACT | SF_GE0, .def = 0, .say = "Field at %s" DG " to the normal of the coil" }, { 'f', "Flux", ph_, U_WB, SF_GE0 }, { 'L', "Flux linkage", "N" ph_, U_NWB, SF_GE0 },
 };
 static char const *const flux_e[] = { "A=a*b", "f=B*A*cos(C)", "L=N*f", 0 };
@@ -1628,18 +1662,18 @@ static bool flux(void)
 
 static sci_field_t const far_f[] = {
     { 'X', "The emf is from", NULL, NULL, 0, .opts = "flux that changes|a wire that moves|a rod that falls|a coil going along" },
-    { 'N', "Number of turns", "N", NULL, SF_SOFT | SF_EXACT | SF_POS, .def = 1, .ph = "(empty: 1)", .when = 'X', .on = 9, .say = "One turn taken" }, { 'A', "Area", "A", U_AR, SF_POS, .when = 'X', .on = 9 }, { 'B', "Flux density at start", "B" s1_, U_B, .when = 'X', .on = 1 }, { 'C', "Flux density at end", "B" s2_, U_B, .when = 'X', .on = 1 },
+    { 'N', "Number of turns", "N", NULL, SF_SOFT | SF_EXACT | SF_POS, .def = 1, .ph = "(empty: 1)", .when = 'X', .on = 9, .say = "One turn taken" }, { 'D', "Diameter of coil", "d", SU_LEN, SF_POS | SF_IN, .when = 'X', .on = 9 }, { 'A', "Area", "A", U_AR, SF_POS, .when = 'X', .on = 9 }, { 'B', "Flux density at start", "B" s1_, U_B, .when = 'X', .on = 1 }, { 'C', "Flux density at end", "B" s2_, U_B, .when = 'X', .on = 1 },
     { 'f', "Change of flux", D_ ph_, U_WB, SF_POS, .when = 'X', .on = 1 },
     { 'G', "Gradient of B, distance", D_ "B/" D_ "x", U_TM, SF_POS, .when = 'X', .on = 8 },
-    { 'b', "Flux density", "B", U_B, SF_POS, .when = 'X', .on = 6 }, { 'a', "Field to the motion", th_, U_DEG, SF_SOFT | SF_POS, .def = 90, .ph = "(empty: 90" DG ")", .when = 'X', .on = 6, .say = "The field taken at 90" DG " to the motion" }, { 'l', "Length of wire", "l", SU_LEN, SF_POS, .when = 'X', .on = 6 }, { 'v', "Its speed", "v", U_V, SF_POS, .when = 'X', .on = 10 },
+    { 'b', "Flux density", "B", U_B, SF_POS, .when = 'X', .on = 6, .hi = 50 }, { 'a', "Field to the motion", th_, U_DEG, SF_SOFT | SF_POS, .def = 90, .ph = "(empty: 90" DG ")", .when = 'X', .on = 6, .say = "The field taken at 90" DG " to the motion" }, { 'l', "Length of wire", "l", SU_LEN, SF_POS, .when = 'X', .on = 6 }, { 'v', "Its speed", "v", U_V, SF_POS, .when = 'X', .on = 10 },
     { 'h', "Height it falls", "h", SU_LEN, SF_POS, .when = 'X', .on = 4 }, { 't', "Time it takes", D_ "t", U_T, SF_POS, .when = 'X', .on = 5 },
     { 'E', "Induced emf", ep_, U_VT, SF_POS }, { 'R', "Resistance", "R", U_O, SF_POS, .ph = "(of the circuit)" }, { 'I', "Induced current", "I", U_A, SF_POS }, { 'g', "g", "g", U_g, GIVEN | SF_3, .def = 9.81, .when = 'X', .on = 4, SAY_g },
 };
-static char const *const far_e[] = { "X0:f=A*abs(C-B)", "X0:E=N*f/t", "X1:E=b*l*v*sin(a)", "X2:t=sqrt(2*h/g)", "X2:E=b*l*h*sin(a)/t", "X3:E=N*A*G*v", "E=I*R", "X0:?B:B=C+f/A", "X0:?C:C=B-f/A", 0 };
+static char const *const far_e[] = { "X0:A=pi*D^2/4", "X3:A=pi*D^2/4", "X0:f=A*abs(C-B)", "X0:E=N*f/t", "X1:E=b*l*v*sin(a)", "X2:t=sqrt(2*h/g)", "X2:E=b*l*h*sin(a)/t", "X3:E=N*A*G*v", "E=I*R", "X0:?B:B=C+f/A", "X0:?C:C=B-f/A", 0 };
 static bool induced(void)
 {
     /* from a change alone: only when it goes to 0 or comes from 0 is the direction known */
-    if(!sci_opt('X') && sci_has('A') && sci_has('B') != sci_has('C') && sci_v(sci_has('B') ? 'B' : 'C') != 0)
+    if(!sci_opt('X') && (sci_has('A') || sci_has('D')) && sci_has('B') != sci_has('C') && sci_v(sci_has('B') ? 'B' : 'C') != 0)
         return sci_fail("Not enough values", "Fill in the flux density at the start and at the end: it may rise or fall");
     bool c0 = !sci_opt('X') && sci_has('B') && !sci_has('C');
     if(!sci_solve_eqs()) return false;
@@ -1650,7 +1684,7 @@ static bool induced(void)
 }
 
 static sci_field_t const coil_f[] = {
-    { 'B', "Flux density", "B", U_B, SF_POS }, { 'A', "Area of coil", "A", U_AR, SF_POS }, { 'N', "Number of turns", "N", NULL, SF_POS | SF_EXACT }, { 'L', "Most flux linkage", "BAN", U_NWB, SF_POS },
+    { 'B', "Flux density", "B", U_B, SF_POS, .hi = 50 }, { 'A', "Area of coil", "A", U_AR, SF_POS }, { 'N', "Number of turns", "N", NULL, SF_POS | SF_EXACT }, { 'L', "Most flux linkage", "BAN", U_NWB, SF_POS },
     { 'T', "Time for one turn", "T", U_T, SF_POS }, { 'f', "Frequency", "f", U_F_, SF_POS }, { 'w', "Angular speed", om_, U_OM, SF_POS }, { 'E', "Peak emf", ep_ s0_, U_VT, SF_POS }, { 'R', "rms emf", ep_ "(rms)", U_VT, SF_POS },
     { 't', "Time from most flux", "t", U_T, SF_GE0 }, { 'e', "Emf then", ep_, U_VT }, { 'l', "Flux linkage then", "N" ph_, U_NWB },
 };
@@ -1663,14 +1697,14 @@ static bool coil(void)
 
 static sci_field_t const ac_f[] = {
     { 'y', "Peak, in divisions", "divisions", NULL, SF_POS | SF_IN }, { 'g', "Volts per division", "V/div", U_VT, SF_POS }, { 'A', "Peak to peak voltage", "Vpp", U_VT, SF_POS }, { 'V', "Peak voltage", "V" s0_, U_VT, SF_POS }, { 'v', "rms voltage", "V(rms)", U_VT, SF_POS, .ph = "(of a sine wave)" },
-    { 'J', "Peak current", "I" s0_, U_A, SF_POS }, { 'I', "rms current", "I(rms)", U_A, SF_POS }, { 'R', "Resistance", "R", U_O, SF_POS }, { 'P', "Mean power", "P", U_W, SF_POS },
+    { 'J', "Peak current", "I" s0_, U_A, SF_POS }, { 'I', "rms current", "I(rms)", U_A, SF_POS }, { 'R', "Resistance", "R", U_O, SF_POS }, { 'P', "Mean power", "P", U_W, SF_POS }, { 'Q', "Peak power", "P" s0_, U_W, SF_POS },
     { 'x', "One cycle, divisions", "divisions", NULL, SF_POS | SF_IN }, { 's', "Shift, in divisions", "shift", NULL, SF_POS | SF_IN, .ph = "(of two traces)" }, { 'q', "Phase difference", "phase", U_PH, SF_POS, 1 }, { 'b', "Time base, per div", "time/div", U_T, SF_POS, 1 }, { 'T', "Period", "T", U_T, SF_POS }, { 'f', "Frequency", "f", U_F_, SF_POS },
 };
-static char const *const ac_e[] = { "V=y*g", "A=2*V", "v=V/sqrt(2)", "I=J/sqrt(2)", "R=v/I", "P=v*I", "P=I^2*R", "P=v^2/R", "T=x*b", "f=1/T", "q=360*s/x", 0 };
+static char const *const ac_e[] = { "V=y*g", "A=2*V", "v=V/sqrt(2)", "I=J/sqrt(2)", "R=v/I", "P=v*I", "P=I^2*R", "P=v^2/R", "Q=2*P", "T=x*b", "f=1/T", "q=360*s/x", 0 };
 static bool ac(void)
 {
     if(!sci_solve_eqs()) return false;
-    if((sci_has('V') && sci_has('v')) || (sci_has('J') && sci_has('I'))) sci_check("A sine wave taken: rms=0.707" S_X "peak. Not for another shape");
+    if((sci_has('V') && sci_has('v')) || (sci_has('J') && sci_has('I')) || sci_has('Q')) sci_check("A sine wave taken: rms=0.707" S_X "peak. Not for another shape");
     return true;
 }
 
@@ -1703,7 +1737,7 @@ static bool half_life(void)
 
 static sci_field_t const act_f[] = {
     { 'A', "Activity", "A", U_BQ, SF_POS }, { 'N', "Number of nuclei", "N", NULL, SF_POS }, { 'l', "Decay constant", la_, U_PS, SF_POS }, { 'T', "Half-life", "T\xe5\xc1/\xe5\xd2", U_T, SF_POS },
-    { 'm', "Mass of the isotope", "m", SU_KG, SF_POS, 1 }, { 'M', "Its molar mass", "M", U_MM, SF_POS, 1, .lo = 9e-4f, .hi = 0.4f }, { 'E', "Energy of a decay", "E", U_EV, SF_POS, 3 }, { 'P', "Power of the source", "P", U_W, SF_POS }, { 'L', "Avogadro constant", "NA", NULL, CONST, .def = 6.02e23 },
+    { 'm', "Mass of the isotope", "m", SU_KG, SF_POS, 1 }, { 'M', "Its molar mass", "M", U_MM, SF_POS, 1, .lo = 9e-4f, .hi = 0.4f }, { 'E', "Energy of a decay", "E", U_EV, SF_POS, 3, .hi = 1e-10f }, { 'P', "Power of the source", "P", U_W, SF_POS }, { 'L', "Avogadro constant", "NA", NULL, CONST, .def = 6.02e23 },
 };
 static char const *const act_e[] = { "T=ln(2)/l", "N=m*L/M", "A=l*N", "P=A*E", 0 };
 
@@ -1859,19 +1893,19 @@ static sci_field_t const brig_f[] = { { 'a', "Dimmer star's magnitude", "m" s1_ 
 static char const *const brig_e[] = { "R=2.51^(a-b)", 0 };
 
 static sci_field_t const star_f[] = {
-    { 'L', "Peak wavelength", la_ "(max)", SU_LEN, SF_POS, 4 }, { 'T', "Surface temperature", "T", SU_TEMP, SF_POS, .lo = 100, .hi = 1e9f }, { 'r', "Radius", "r", U_AS, SF_POS }, { 'A', "Surface area", "A", U_AR, SF_POS | SF_STEP }, { 'P', "Power output", "P", U_W, SF_POS },
-    { 'd', "Distance from Earth", "d", U_AS, SF_POS }, { 'I', "Intensity at Earth", "I", U_IN, SF_POS }, { 's', "Stefan constant", si_, NULL, CONST, .def = 5.67e-8 }, { 'w', "Wien constant", "0.0029", NULL, CONST, .def = 2.9e-3 },
+    { 'L', "Peak wavelength", la_ "(max)", SU_LEN, SF_POS, 4, .lo = 1e-12f, .hi = 1 }, { 'T', "Surface temperature", "T", SU_TEMP, SF_POS, .lo = 100, .hi = 1e9f }, { 'r', "Radius", "r", U_AS, SF_POS, .lo = 5e3f, .hi = 1e13f }, { 'A', "Surface area", "A", U_AR, SF_POS | SF_STEP }, { 'P', "Power output", "P", U_W, SF_POS },
+    { 'd', "Distance from Earth", "d", U_AS, SF_POS, .lo = 1e7f, .hi = 1e28f }, { 'I', "Intensity at Earth", "I", U_IN, SF_POS }, { 's', "Stefan constant", si_, NULL, CONST, .def = 5.67e-8 }, { 'w', "Wien constant", "0.0029", NULL, CONST, .def = 2.9e-3 },
 };
 static char const *const star_e[] = { "L*T=w", "A=4*pi*r^2", "P=s*A*T^4", "I=P/(4*pi*d^2)", 0 };
 static sci_field_t const star2_f[] = {
-    { 'r', "Radius of star 1", "r" s1_, U_AS, SF_POS }, { 'T', "Temperature of star 1", "T" s1_, SU_TEMP, SF_POS }, { 's', "Radius of star 2", "r" s2_, U_AS, SF_POS }, { 'U', "Temperature of star 2", "T" s2_, SU_TEMP, SF_POS },
+    { 'r', "Radius of star 1", "r" s1_, U_AS, SF_POS, .lo = 5e3f, .hi = 1e13f }, { 'T', "Temperature of star 1", "T" s1_, SU_TEMP, SF_POS }, { 's', "Radius of star 2", "r" s2_, U_AS, SF_POS, .lo = 5e3f, .hi = 1e13f }, { 'U', "Temperature of star 2", "T" s2_, SU_TEMP, SF_POS },
     { 'R', "Radius 1 / radius 2", "r" s1_ "/r" s2_, NULL, SF_POS }, { 'P', "Power 1 / power 2", "P" s1_ "/P" s2_, NULL, SF_POS },
     { 'd', "Distance from star 2", "d" s2_, U_AS, SF_POS, 2, .ph = "(Earth: 1 AU)" }, { 'D', "As bright from 1 at", "d" s1_, U_AS, SF_POS },
 };
 static char const *const star2_e[] = { "R=r/s", "P=R^2*(T/U)^4", "D=d*sqrt(P)", 0 };
 
 static sci_field_t const dopp_f[] = {
-    { 'X', "Measured", NULL, NULL, 0, .opts = "wavelength|frequency" }, { 'L', "Wavelength in the lab", la_, SU_LEN, SF_POS, 4, .when = 'X', .on = 1 }, { 'O', "Wavelength seen", la_ "(seen)", SU_LEN, SF_POS, 4, .when = 'X', .on = 1 }, { 'D', "Change of wavelength", D_ la_, SU_LEN, 0, 4, .when = 'X', .on = 1 },
+    { 'X', "Measured", NULL, NULL, 0, .opts = "wavelength|frequency" }, { 'L', "Wavelength in the lab", la_, SU_LEN, SF_POS, 4, .when = 'X', .on = 1, .hi = 100 }, { 'O', "Wavelength seen", la_ "(seen)", SU_LEN, SF_POS, 4, .when = 'X', .on = 1, .hi = 100 }, { 'D', "Change of wavelength", D_ la_, SU_LEN, 0, 4, .when = 'X', .on = 1 },
     { 'f', "Frequency sent out", "f", U_F_, SF_POS, .when = 'X', .on = 2 }, { 'F', "Frequency seen", "f(seen)", U_F_, SF_POS, .when = 'X', .on = 2 }, { 'z', "Red shift z", "z" }, { 'v', "Speed away", "v", U_V }, C_C,
 };
 static char const *const dopp_e[] = { "X0:D=O-L", "X0:z=D/L", "X1:z=(f-F)/f", "v=z*c", 0 };
@@ -1885,7 +1919,7 @@ static bool doppler(void)
     return true;
 }
 static sci_field_t const hubb_f[] = {
-    { 'z', "Red shift z", "z", NULL, SF_POS | SF_IN }, { 'v', "Speed away", "v", U_V, SF_POS, 2 }, { 'd', "Distance", "d", U_AS, SF_POS, 5 }, { 'H', "Hubble constant H", "H", U_HU, SF_DEF | SF_POS, .def = 65, .say = "Hubble constant used: %s" }, { 't', "Age of the Universe", "1/H", U_T, SF_POS, 7 }, C_C,
+    { 'z', "Red shift z", "z", NULL, SF_POS | SF_IN }, { 'v', "Speed away", "v", U_V, SF_POS, 2, .lo = 1e3f, .hi = 1e9f }, { 'd', "Distance", "d", U_AS, SF_POS, 5, .lo = 1e16f, .hi = 1e28f }, { 'H', "Hubble constant H", "H", U_HU, SF_DEF | SF_POS, .def = 65, .say = "Hubble constant used: %s" }, { 't', "Age of the Universe", "1/H", U_T, SF_POS, 7 }, C_C,
 };
 static char const *const hubb_e[] = { "v=z*c", "v=H*d", "t=1/H", 0 };
 static bool hubble(void)
@@ -1896,7 +1930,7 @@ static bool hubble(void)
 }
 
 static sci_field_t const bina_f[] = {
-    { 'L', "Wavelength in the lab", la_, SU_LEN, SF_POS, 4, .ph = "(empty: the mean)" }, { 'M', "Longest seen", la_ "(max)", SU_LEN, SF_POS, 4 }, { 'm', "Shortest seen", la_ "(min)", SU_LEN, SF_POS, 4 }, { 'D', "Greatest shift", D_ la_, SU_LEN, SF_POS, 4 },
+    { 'L', "Wavelength in the lab", la_, SU_LEN, SF_POS, 4, .ph = "(empty: the mean)", .hi = 100 }, { 'M', "Longest seen", la_ "(max)", SU_LEN, SF_POS, 4 }, { 'm', "Shortest seen", la_ "(min)", SU_LEN, SF_POS, 4 }, { 'D', "Greatest shift", D_ la_, SU_LEN, SF_POS, 4 },
     { 'v', "Speed in the orbit", "v", U_V, SF_POS, 2 }, { 'T', "Period of the orbit", "T", U_T, SF_POS, 6 }, { 'r', "Radius of the orbit", "r", U_AS, SF_POS }, C_C,
 };
 static char const *const bina_e[] = { "D=(M-m)/2", "D/L=v/c", "v=2*pi*r/T", "?L:v=c*D/((M+m)/2)", 0 };
@@ -1914,7 +1948,7 @@ static char const *const hole_e[] = { "R=2*G*M/c^2", "D=3*M/(4*pi*R^3)", 0 };
 //--- Option: medical physics (3.10) ------------------------------------------------------------------------------
 
 static sci_field_t const lens_f[] = {
-    { 'P', "Power (diverging: -)", "P", U_DI, .lo = -500, .hi = 500 }, { 'f', "Focal length", "f", SU_LEN }, { 'u', "Lens to object", "u", SU_LEN, SF_POS }, { 'v', "Lens to image", "v", SU_LEN, 0, .ph = "(virtual image: -)" }, { 'm', "Magnification", "m" },
+    { 'P', "Power (diverging: -)", "P", U_DI, .lo = -500, .hi = 500 }, { 'f', "Focal length", "f", SU_LEN, .lo = -10, .hi = 10 }, { 'u', "Lens to object", "u", SU_LEN, SF_POS }, { 'v', "Lens to image", "v", SU_LEN, 0, .ph = "(virtual image: -)" }, { 'm', "Magnification", "m" },
     { 'h', "Height of object", "h" s1_, SU_LEN, SF_POS }, { 'H', "Height of image", "h" s2_, SU_LEN },
 };
 static char const *const lens_e[] = { "P=1/f", "m=v/u", "m=H/h", "1/f=1/u+1/v", 0 };
@@ -1950,24 +1984,39 @@ static sci_field_t const db_f[] = {
 static char const *const db_e[] = { "L=10*log(I/z)", "M=10*log(J/z)", "D=L-M", "R=I/J", "D=10*log(R)", 0 };
 
 static sci_field_t const refl_f[] = {
-    { 'a', "Density 1", rh_ s1_, U_D, SF_POS }, { 'b', "Speed of sound in 1", "c" s1_, U_V, SF_POS }, { 'Y', "Impedance Z" s1_, "Z" s1_, U_ZA, SF_POS }, { 'c', "Density 2", rh_ s2_, U_D, SF_POS }, { 'd', "Speed of sound in 2", "c" s2_, U_V, SF_POS }, { 'Z', "Impedance Z" s2_, "Z" s2_, U_ZA, SF_POS },
+    { 'a', "Density 1", rh_ s1_, U_D, SF_POS, .lo = 0.05f, .hi = 3e4f }, { 'b', "Speed of sound in 1", "c" s1_, U_V, SF_POS, .lo = 50, .hi = 2e4f }, { 'Y', "Impedance Z" s1_, "Z" s1_, U_ZA, SF_POS, .lo = 50, .hi = 1e9f }, { 'c', "Density 2", rh_ s2_, U_D, SF_POS, .lo = 0.05f, .hi = 3e4f }, { 'd', "Speed of sound in 2", "c" s2_, U_V, SF_POS, .lo = 50, .hi = 2e4f }, { 'Z', "Impedance Z" s2_, "Z" s2_, U_ZA, SF_POS, .lo = 50, .hi = 1e9f },
     { 'R', "Percentage reflected", "% reflected", U_PC, SF_PCT }, { 'T', "Percentage transmitted", "% transmitted", U_PC, SF_PCT },
 };
 static char const *const refl_e[] = { "Y=a*b", "Z=c*d", "R=100*((Z-Y)/(Z+Y))^2", "T=100-R", 0 };
 static bool reflect(void)
 {
     bool z1 = sci_has('Y') || (sci_has('a') && sci_has('b')), z2 = sci_has('Z') || (sci_has('c') && sci_has('d'));
-    if((sci_has('R') || sci_has('T')) && z1 != z2) return sci_fail("Not from a percentage", "Two impedances have the same reflection: this form can't choose");
-    return sci_solve_eqs();
+    if((!sci_has('R') && !sci_has('T')) || z1 == z2) return sci_solve_eqs();
+    if(sci_has('R') && sci_has('T') && fabs(sci_v('R') + sci_v('T') - 100) > 0.5) return sci_fail("The values don't agree", "Reflected and transmitted add up to 100 %");
+    /* two impedances have the same reflection: Z(1+r)/(1-r) and Z(1-r)/(1+r) */
+    char const *k = z1 ? "abY1" : "cdZ2";
+    char o = z1 ? '2' : '1', t[24];
+    sci_conv(k);
+    double z = sci_has(k[2]) ? sci_v(k[2]) : sci_v(k[0]) * sci_v(k[1]), p = sci_has('R') ? sci_v('R') : 100 - sci_v('T'), q = sqrt(p / 100);
+    if(p <= 0 || p >= 100) return sci_fail("Percentage reflected", "must be more than 0 and less than 100 here");
+    sci_line("Z%c=%s, %s %% reflected", k[3], sci_n(z, 0), sci_n(p, -7));
+    sci_line("r=\3" SFRAC("%s", "100") "\2=%s", sci_n(p, -7), sci_n(q, 0));
+    sci_line("Z%c=Z%c" S_X SFRAC("1+r", "1-r") " or Z%c" S_X SFRAC("1-r", "1+r"), o, k[3], k[3]);
+    sci_check("!Two impedances reflect this much: choose the one the question means");
+    for(int i = 0; i < 2; i++, q = -q) {
+        snprintf(t, sizeof t, i ? "or Z%c, the smaller" : "Z%c, the larger", o);
+        sci_ans_in(z1 ? 'Z' : 'Y', t, z * (1 + q) / (1 - q));
+    }
+    return true;
 }
 static sci_field_t const scan_f[] = {
-    { 'v', "Speed of sound", "c", U_V, SF_POS, .lo = 100, .hi = 1e4f }, { 't', "Time there and back", "t", U_T, SF_POS, 2 }, { 'd', "Depth or thickness", "d", SU_LEN, SF_POS }, { 'f', "Frequency", "f", U_F_, SF_POS, 2 }, { 'L', "Wavelength", la_, SU_LEN, SF_POS, 2 },
+    { 'v', "Speed of sound", "c", U_V, SF_POS, .lo = 100, .hi = 1e4f }, { 't', "Time there and back", "t", U_T, SF_POS, 2 }, { 'd', "Depth or thickness", "d", SU_LEN, SF_POS }, { 'f', "Frequency", "f", U_F_, SF_POS, 2, .lo = 1e4f, .hi = 5e8f }, { 'L', "Wavelength", la_, SU_LEN, SF_POS, 2 },
 };
 static char const *const scan_e[] = { "d=v*t/2", "v=f*L", 0 };
 
 static sci_field_t const xatt_f[] = {
     { 'S', "Intensity going in", "I" s0_, NULL, SF_POS }, { 'I', "Intensity coming out", "I", NULL, SF_POS }, { 'P', "Percentage through", "% through", U_PC, SF_PCT | SF_POS }, { 'A', "Percentage absorbed", "% absorbed", U_PC, SF_PCT }, { 'x', "Thickness", "x", SU_LEN, SF_POS },
-    { 'u', "Attenuation coeff. " mu_, mu_, U_IM, SF_POS }, { 'H', "Half-value thickness", "x\xe5\xc1/\xe5\xd2", SU_LEN, SF_POS }, { 'D', "Density", rh_, U_D, SF_POS }, { 'M', "Mass attenuation coeff.", mu_ "m", U_MA, SF_POS },
+    { 'u', "Attenuation coeff. " mu_, mu_, U_IM, SF_POS }, { 'H', "Half-value thickness", "x\xe5\xc1/\xe5\xd2", SU_LEN, SF_POS }, { 'D', "Density", rh_, U_D, SF_POS, .lo = 0.05f, .hi = 3e4f }, { 'M', "Mass attenuation coeff.", mu_ "m", U_MA, SF_POS },
 };
 static char const *const xatt_e[] = { "H=ln(2)/u", "M=u/D", "P=100*I/S", "P=100*exp(-(u*x))", "I=S*exp(-(u*x))", "A=100-P", 0 };
 static bool attenuate(void)
@@ -1976,7 +2025,7 @@ static bool attenuate(void)
     return sci_solve_eqs();
 }
 static sci_field_t const tube_f[] = {
-    { 'V', "Tube voltage", "V", U_VT, SF_POS, 2, .lo = 1e3f, .hi = 1e7f }, { 'E', "Greatest photon energy", "E", U_EV, SF_POS }, { 'f', "Greatest frequency", "f", U_F_, SF_POS }, { 'L', "Shortest wavelength", la_, SU_LEN, SF_POS }, { 'I', "Tube current", "I", U_A, SF_POS | SF_IN, 1 }, { 'P', "Power put in", "P", U_W, SF_POS }, C_E, C_H, C_C,
+    { 'V', "Tube voltage", "V", U_VT, SF_POS, 2, .lo = 1e3f, .hi = 1e7f }, { 'E', "Greatest photon energy", "E", U_EV, SF_POS, .hi = 1e-8f }, { 'f', "Greatest frequency", "f", U_F_, SF_POS }, { 'L', "Shortest wavelength", la_, SU_LEN, SF_POS }, { 'I', "Tube current", "I", U_A, SF_POS | SF_IN, 1 }, { 'P', "Power put in", "P", U_W, SF_POS }, C_E, C_H, C_C,
 };
 static char const *const tube_e[] = { "E=e*V", "E=h*f", "f=c/L", "P=V*I", 0 };
 static sci_field_t const teff_f[] = { { 'P', "Physical half-life", "Tp", U_T, SF_POS, 6 }, { 'B', "Biological half-life", "Tb", U_T, SF_POS, 6 }, { 'E', "Effective half-life", "Te", U_T, SF_POS, 6 } };
@@ -2098,19 +2147,20 @@ static bool efficiency(void)
 //--- Option: turning points in physics (3.12) -------------------------------------------------------------------------
 
 static sci_field_t const em_f[] = {
-    { 'X', "Method", NULL, NULL, 0, .opts = "gun V, circle|gun V, crossed fields|speed, circle" }, { 'V', "Gun voltage", "V", U_VT, SF_POS, .when = 'X', .on = 3 }, { 'B', "Flux density", "B", U_B, SF_POS, 1 }, { 'r', "Radius of the path", "r", SU_LEN, SF_POS, .when = 'X', .on = 5 },
+    { 'X', "Method", NULL, NULL, 0, .opts = "gun V, circle|gun V, crossed fields|speed, circle" }, { 'V', "Gun voltage", "V", U_VT, SF_POS, .when = 'X', .on = 3 }, { 'B', "Flux density", "B", U_B, SF_POS, 1, .hi = 50 }, { 'r', "Radius of the path", "r", SU_LEN, SF_POS, .when = 'X', .on = 5 },
     { 'U', "Voltage across plates", "Vp", U_VT, SF_POS, .when = 'X', .on = 2 }, { 'd', "Plates apart", "d", SU_LEN, SF_POS, .when = 'X', .on = 2 }, { 'E', "Field for straight path", "E", U_EF, SF_POS, .when = 'X', .on = 2 }, { 'v', "Speed", "v", U_V, SF_POS }, { 's', "Specific charge e/m", "e/m", U_SC, SF_POS },
 };
 static char const *const em_e[] = { "X1:E=U/d", "X1:v=E/B", "X0:s=2*V/(B^2*r^2)", "X0:v=s*B*r", "X2:v=s*B*r", "X1:s=v^2/(2*V)", 0 };
 static bool e_over_m(void) { return sci_solve_eqs() && !too_fast('v'); }
 
 static sci_field_t const mill_f[] = {
-    { 'v', "Speed falling, no field", "v" s1_, U_V, SF_POS }, { 'n', "Viscosity of air", et_, U_VI, SF_POS }, { 'D', "Density of oil", rh_, U_D, SF_POS }, { 'r', "Radius of the drop", "r", SU_LEN, SF_POS, .lo = 1e-9f, .hi = 1e-3f }, { 'm', "Mass of the drop", "m", SU_KG, SF_POS },
-    { 'V', "Voltage across plates", "V", U_VT, SF_POS }, { 'd', "Plates apart", "d", SU_LEN, SF_POS, 2 }, { 'w', "Speed rising", "v" s2_, U_V, SF_GE0 | SF_SOFT, .def = 0, .ph = "(empty: held still)", .say = "Held still by the voltage" }, { 'Q', "Charge on it", "Q", U_Q, SF_POS }, { 'N', "Charge in e", "Q/e", NULL, SF_POS }, C_g, C_E,
+    { 'v', "Speed falling, no field", "v" s1_, U_V, SF_POS }, { 'n', "Viscosity of air", et_, U_VI, SF_POS }, { 'D', "Density of oil", rh_, U_D, SF_POS, .lo = 100, .hi = 3e4f }, { 'r', "Radius of the drop", "r", SU_LEN, SF_POS, .lo = 1e-9f, .hi = 1e-3f }, { 'm', "Mass of the drop", "m", SU_KG, SF_POS },
+    { 'V', "Voltage across plates", "V", U_VT, SF_POS }, { 'd', "Plates apart", "d", SU_LEN, SF_POS, 2 }, { 'w', "Speed rising", "v" s2_, U_V, SF_GE0 | SF_SOFT, .def = 0, .ph = "(empty: held still)", .say = "Held still by the voltage" }, { 'Q', "Charge on it", "Q", U_Q, 0, .ph = "(its size)", .hi = 1e-14f }, { 'N', "Charge in e", "Q/e", NULL, SF_POS }, C_g, C_E,
 };
 static char const *const mill_e[] = { "r^2=9*n*v/(2*D*g)", "m=4*pi*r^3*D/3", "Q*V/d=m*g+6*pi*n*r*w", "N=Q/e", 0 };
 static bool millikan(void)
 {
+    if(!charge_size('Q')) return false;
     if(sci_has('w') && sci_v('w') > 0 && !sci_has('n')) return sci_fail("Not enough values", "A drop that rises needs the viscosity too");
     if((!sci_has('w') || sci_v('w') == 0) && sci_has('g')) {             /* held still: no drag, no viscosity */
         double g = sci_v('g'), m = sci_v('m'), d = sci_v('d'), V = sci_v('V'), Q = sci_v('Q');
@@ -2149,7 +2199,13 @@ static bool relativity(void)
         sci_line("Rest mass m" s0_ "=%s kg", sci_n(m, 0));
     }
     bool fv = sci_has('v');
+    if(sci_opt('X') && fv && sci_v('v') > 0 && sci_v('v') < 1e4 && !sci_has('K')) return sci_fail("Too slow for relativity", "Use Kinetic Energy");
     if(!sci_solve_eqs()) return false;
+    double b = sci_v('v') / LIGHT;
+    b = b * b / (1 + sqrt(1 - b * b));      /* 1-1/g, for slow ones too */
+    if(sci_has('t') && sci_has('s')) { sci_line("Difference=t-t" s0_); sci_ans_in('t', "The clocks differ by", sci_v('t') * b); }
+    if(sci_has('L') && sci_has('l')) { sci_line("Shorter by l" s0_ "-l"); sci_ans_in('l', "It is shorter by", sci_v('L') * b); }
+    if(sci_opt('X') == 1 || sci_opt('X') == 2) { sci_doubt('K', 0, 1e-5); sci_doubt('E', 0, 1e-5); }
     if(!fv && sci_has('v') && sci_v('v') > .995 * LIGHT) sci_line("v=%sc: it is always less than c", sci_n(fmin(sci_v('v') / LIGHT, .999999), -7));
     return true;
 }
@@ -2160,7 +2216,12 @@ static sci_field_t const fize_f[] = {
 static char const *const fize_e[] = { "c=4*d*n*f", 0 };
 static bool light(void)
 {
-    if(!sci_opt('X')) return sci_solve_eqs();
+    if(!sci_opt('X')) {
+        if(!sci_solve_eqs()) return false;
+        sci_line("Bright at 2f" s0_ ", dark again at 3f" s0_);
+        sci_ans_in('f', "Dark again at", 3 * sci_v('f'));
+        return true;
+    }
     double c = 1 / sqrt(4e-7 * M_PI * 8.85e-12);
     sci_line("c=" SFRAC("1", "\3" mu_ s0_ ep_ s0_ "\2"));
     sci_line("=" SFRAC("1", "\3" "4" pi_ S_X "10\xe5\xcc\xe5\xc7" S_X "8.85" S_X "10\xe5\xcc\xe5\xc1\xe5\xc2" "\2") "=%s m s" S_1, sci_n(c, 5));
@@ -2174,30 +2235,31 @@ static bool light(void)
 static sci_field_t const amp_f[] = {
     { 'X', "Amplifier", NULL, NULL, 0, .opts = "inverting|non-inverting|summing|difference|open loop, comparator|a current (photodiode)" }, { 'R', "Feedback Rf", "Rf", U_O, SF_POS, 1, .when = 'X', .on = 47 }, { 'i', "Current going in", "I", U_A, 0, 2, .when = 'X', .on = 32 }, { 'r', "Input Rin (or R" s1_ ")", "R" s1_, U_O, SF_POS, 1, .when = 'X', .on = 15 },
     { 'V', "Input voltage", "Vin", U_VT, 0, .when = 'X', .on = 3 }, { 'a', "Input V" s1_, "V" s1_, U_VT, 0, .when = 'X', .on = 4 }, { 's', "Resistor R" s2_, "R" s2_, U_O, SF_POS, 1, .when = 'X', .on = 4 }, { 'b', "Input V" s2_, "V" s2_, U_VT, 0, .when = 'X', .on = 4 }, { 'q', "Resistor R\xe5\xd3", "R\xe5\xd3", U_O, SF_POS, 1, .ph = "(or none)", .when = 'X', .on = 4 }, { 'd', "Input V\xe5\xd3", "V\xe5\xd3", U_VT, 0, .ph = "(or none)", .when = 'X', .on = 4 },
-    { 'P', "V+ input", "V\xe5\xcb", U_VT, 0, .when = 'X', .on = 24 }, { 'N', "V- input", "V\xe5\xcc", U_VT, 0, .when = 'X', .on = 24 }, { 'G', "Gain", "gain", NULL, 0, .when = 'X', .on = 11 }, { 'A', "Open-loop gain", "A", NULL, SF_POS, .when = 'X', .on = 16 }, { 'O', "Output voltage", "Vout", U_VT }, { 'Y', "Gain " S_X " bandwidth", "GB", U_F_, SF_POS, 2, .when = 'X', .on = 11 }, { 'Z', "Bandwidth", "bandwidth", U_F_, SF_POS, 1, .when = 'X', .on = 11 }, { 'S', "Supply (\xe5\xbe)", "Vs", U_VT, SF_POS | SF_IN, .ph = "(or empty)" },
+    { 'P', "V+ input", "V\xe5\xcb", U_VT, 0, .when = 'X', .on = 24 }, { 'N', "V- input", "V\xe5\xcc", U_VT, 0, .when = 'X', .on = 24 }, { 'G', "Gain", "gain", NULL, 0, .when = 'X', .on = 11 }, { 'A', "Open-loop gain", "A", NULL, SF_POS, .when = 'X', .on = 16 }, { 'O', "Output voltage", "Vout", U_VT }, { 'Y', "Gain " S_X " bandwidth", "GB", U_F_, SF_POS, 2, .when = 'X', .on = 11 }, { 'Z', "Bandwidth", "bandwidth", U_F_, SF_POS, 1, .when = 'X', .on = 11 }, { 'S', "Supply voltage", "Vs", U_VT, SF_POS | SF_IN, .ph = "(or empty)" }, { 'K', "The supply is", NULL, NULL, 0, .opts = "(choose)|+V and -V|+V and 0 V" },
 };
 static char const *const amp_e[] = { "X0:G=-(R/r)", "X1:G=1+R/r", "X3:G=R/r", "X0:O=G*V", "X1:O=G*V", "X2:O=-(R*(a/r+b/s+d/q))", "X2:?d:O=-(R*(a/r+b/s))", "X3:O=G*(P-N)", "X4:O=A*(P-N)", "X5:O=-(i*R)", "X0:Y=-(G*Z)", "X1:Y=G*Z", "X3:Y=G*Z", 0 };
 static bool op_amp(void)
 {
-    if(sci_opt('X') == 4 && !sci_has('A') && sci_has('S') && sci_has('P') && sci_has('N') && !sci_has('O')) {       /* a comparator */
-        double d = sci_v('P') - sci_v('N');
+    double S = sci_v('S'), O, least = sci_opt('K') == 2 ? 0 : -S;
+    if(sci_has('S') && !sci_opt('K')) return sci_fail("Choose first:", "The supply is +V and -V, or +V and 0 V");
+    bool given = sci_has('O');
+    if(given && (sci_v('O') > S * 1.0001 || sci_v('O') < least * 1.0001)) return sci_fail("Output voltage", "can't be past the supply");
+    if(sci_opt('X') == 4 && !sci_has('A') && sci_has('S') && sci_has('P') && sci_has('N') && !given) {       /* a comparator */
+        double d = sci_z(sci_v('P') - sci_v('N'), sci_v('P'));
         sci_conv("PNS");
         if(d == 0) return sci_fail("V+ is equal to V-", "The output is at neither supply");
-        sci_line(d > 0 ? "V\xe5\xcb is more than V\xe5\xcc: the output is at the + supply" : "V\xe5\xcb is less than V\xe5\xcc: the output is at the - supply");
-        sci_ans_in('O', NULL, d > 0 ? sci_v('S') : -sci_v('S'));
+        sci_line(d > 0 ? "V\xe5\xcb is more than V\xe5\xcc: the output is at the higher supply" : "V\xe5\xcb is less than V\xe5\xcc: the output is at the lower supply");
+        sci_ans_in('O', NULL, d > 0 ? S : least);
         return true;
     }
-    bool given = sci_has('O');
     if(sci_opt('X') == 2 && sci_has('q') && !sci_has('d')) return sci_fail("Not enough values", "Fill in V\xe5\xd3 too, or clear R\xe5\xd3");
-    double S = sci_has('S') ? sci_v('S') : INFINITY, O;
-    if(given && fabs(sci_v('O')) > S * 1.0001) return sci_fail("Output voltage", "can't be more than the supply");
     if(!sci_solve_eqs()) return false;
     O = sci_v('O');
     if(sci_opt('X') == 5) sci_check("-: for a current that flows in, towards V\xe5\xcc. If it flows out, +");
     if(!given && sci_has('O') && !sci_has('S')) sci_check("No supply given: a real output can't pass it");
-    if(!given && sci_has('O') && fabs(O) > S) {
-        sci_line("That is more than the supply: the output saturates at %s V", sci_n(O > 0 ? S : -S, 0));
-        sci_ans_in('O', "It saturates at", O > 0 ? S : -S);
+    if(!given && (O > S || O < least)) {
+        sci_line("That is past the supply: the output saturates at %s V", sci_n(O > 0 ? S : least, 0));
+        sci_ans_in('O', "It saturates at", O > 0 ? S : least);
     }
     return true;
 }
@@ -2325,7 +2387,7 @@ static sci_form_t const elect[] = {
     SCI_FORM("Thermistor: B, R, T", "thermistor constant resistance temperature exponential ntc initial", therm_f, therm_e, .note = "R=R" s0_ "e^(B(1/T-1/T" s0_ ")), T in kelvin."),
     SCI_FORM("EMF, Internal R", "emf internal resistance terminal pd lost volts battery cell cells electromotive force cells parallel", emf_f, emf_e, .calc = emf, .note = "V against I: the gradient is -r, the intercept is the emf."),
     SCI_FORM("EMF: Two Readings", "emf internal resistance two readings voltmeter ammeter switch", emf2_f, emf2_e),
-    SCI_FORM("Resistor for an LED", "led zener diode series protective resistor limit current light emitting", serr_f, serr_e),
+    SCI_FORM("Resistor for an LED", "led zener diode series protective resistor limit current light emitting internal resistance", serr_f, serr_e, .calc = led),
 };
 static sci_form_t const circular[] = {
     SCI_FORM("Circular Motion", "drum wheel rotates rotating satellite circular motion centripetal force acceleration angular speed revolution turntable radius radian", circ_f, circ_e, .note = "a=v\xe5\xc2/r=" om_ "\xe5\xc2r, towards the centre."),

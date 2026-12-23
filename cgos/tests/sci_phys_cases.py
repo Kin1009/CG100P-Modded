@@ -66,7 +66,7 @@ c('Components', 'Find=The resultant; Along=3.00; At 90=4.00', {'Size (force, vel
 p('J22-P1 22', 'Components', 'Size=150; Angle=60', {'Along direction 1': '75'})
 p('J22-P2 4.6', 'Components', 'Find=The resultant; Along=1.8e13; At 90=6.4e12', {'Size (force, velocity)': '1.9e13'})
 c('Resultant of Forces', '', {'Resultant': '5.00', 'Its direction': '143 \xb0'}, table=[['3.00', '90'], ['4.00', '180']], miss=[['3', '90']], bad=[['3', ''], ['4', '10']], zero=[['0', '90']])
-c('Resultant of Forces', '', {'Resultant': '0: in equilibrium'}, table=[['5', '0'], ['5', '120'], ['5', '240']])
+c('Resultant of Forces', '', {'Resultant': '0: they balance'}, work=['act at one point'], table=[['5', '0'], ['5', '120'], ['5', '240']])
 p('J22-P1 3.4', 'Moments', '', {'Moment': '8.1 N m'}, table=[['R', '41', '0.95', '12']], miss=[['R', '41', '', '']], bad=[['R', '41', '-1', '']], zero=[['R', '4', '2', '0']])
 c('Moments', 'Distances=cm', {'Distance': '30 cm'}, table=[['R', '4.0', '15', ''], ['P', '2.0', '', '']])
 c('Moments', 'Distances=mm', {'Force': '12 N'}, table=[['R', '6.0', '200', ''], ['P', '', '100', '90']])
@@ -267,7 +267,7 @@ p('J19-3BB 1.3', 'Glasses for an Eye', 'Its far point=0.55; Object=20.5', {'Powe
 c('Glasses for an Eye', 'The eye has=hypermetropia; Its near point=1.20', {'Power of the lens': a(4-1/1.2, 4, 'D')}, bad='The eye has=hypermetropia; Its near point=0.2')
 p('J22-3BB 3.3', 'Sound Level in dB', 'Intensity level=30', {'Intensity': '1.0e-9 W m-2'}, zero='Intensity=0', miss='', bad='Intensity=-1')
 p('J19-3BB 2.2', 'Sound Level in dB', 'Intensity level=65; Its level=42', {'Intensity / other one': '200', 'Difference of levels': '23 dB'})
-p('J20-3BB 4.3', 'Ultrasound Reflection', 'Impedance Z1=1.70e6; Impedance Z2=429', {'Percentage reflected': '99.9 %', 'Percentage transmitted': '0.101 %'}, zero='Impedance Z1', miss='Impedance Z1=5', bad='Impedance Z1=5; Percentage reflected=20')
+p('J20-3BB 4.3', 'Ultrasound Reflection', 'Impedance Z1=1.70e6; Impedance Z2=429', {'Percentage reflected': '99.9 %', 'Percentage transmitted': '0.101 %'}, zero='Impedance Z1', miss='Impedance Z1=5', bad='Impedance Z1=5; Percentage reflected=100')
 c('Ultrasound Reflection', 'Density 1=1000; Speed of sound in 1=1500; Density 2=1900; Speed of sound in 2=4000', {'Percentage reflected': a(100*((7.6-1.5)/(7.6+1.5))**2, 3, '%')}, unit='Density 1=1.000 g cm-3; Speed of sound in 1=1.500 km s-1; Density 2=1.900 g cm-3; Speed of sound in 2=4.000 km s-1')
 c('Ultrasound Scan', 'Speed=1540; Time=65.0; Frequency=3.50', {'Depth or thickness': '0.0501 m', 'Wavelength': a(1540/3.5e6*1e3, 3, 'mm')}, unit='Speed=1.540 km s-1; Time=0.0650 ms; Frequency=3500 kHz', zero='Time', miss='Speed=1540', bad='Speed=1540; Time=-1')
 p('J20-3BB 3.1', 'X-ray Absorption', 'Attenuation=0.15 cm-1; Thickness=11 cm', {'Percentage through': '19 %', 'Half-value thickness': '0.046 m'}, unit='Attenuation=15 m-1; Thickness=110 mm', zero='Attenuation', miss='Thickness=2', bad='Intensity going=1; Intensity coming=2; Thickness=1')
@@ -313,11 +313,11 @@ p('J22-3BD 3.2', "Speed of Light", 'Wheel=8500; Teeth=720; Turns=620 rev min-1',
 
 # --- Electronics
 c('Op-Amp', 'Feedback=100; Input Rin=10.0; Input voltage=0.200', {'Gain': '-10.0', 'Output voltage': '-2.00 V'}, unit='Feedback=100000 ohm; Input Rin=10000 ohm; Input voltage=200 mV', zero='Input Rin', miss='Feedback=100', bad='Feedback=-1; Input Rin=1; Input voltage=1')
-p('J22-3BE 1.3', 'Op-Amp', 'Feedback=20; Input Rin=1; Input voltage=0.50; Supply=6.0', {'It saturates at': '-6.0 V'}, work=['saturates'])
+p('J22-3BE 1.3', 'Op-Amp', 'Feedback=20; Input Rin=1; Input voltage=0.50; Supply=6.0; The supply is=+V and -V', {'It saturates at': '-6.0 V'}, work=['saturates'])
 c('Op-Amp', 'Amplifier=non-inverting; Feedback=90.0; Input Rin=10.0; Input voltage=0.300', {'Gain': '10.0', 'Output voltage': '3.00 V'})
 p('J22-3BE 1.4', 'Op-Amp', 'Amplifier=summing; Feedback=27; Input Rin=18; Input V1=1.0; Resistor R2=36; Input V2=1.0', {'Output voltage': '-2.3 V'})
 c('Op-Amp', 'Amplifier=difference; Feedback=50.0; Input Rin=10.0; V+=0.600; V-=0.200', {'Output voltage': '2.00 V'})
-c('Op-Amp', 'Amplifier=open; V+=2.10; V-=2.00; Supply=9.0', {'Output voltage': '9.0 V'})
+c('Op-Amp', 'Amplifier=open; V+=2.10; V-=2.00; Supply=9.0; The supply is=+V and -V', {'Output voltage': '9.0 V'})
 c('LC Filter, Q Factor', 'Inductance=2.00; Capacitance=100; Bandwidth=10.0', {'Resonant frequency': a(1/(2*pi*sqrt(2e-13))/1e3, 3, 'kHz'), 'Q factor': a(1/(2*pi*sqrt(2e-13))/1e4, 3)}, unit='Inductance=0.00200 H; Capacitance=0.100 nF; Bandwidth=10000 Hz', zero='Inductance', miss='Inductance=2', bad='Inductance=-2; Capacitance=1')
 p('J20-3BE 2.1', 'LC Filter, Q Factor', 'Inductance=3.3; Resonant=1053', {'Capacitance C': '6.9 pF'})
 p('J20-3BE 3.2', 'Digital Sampling', 'Bits=16', {'Levels': '65536'}, miss='', zero='Bits', bad='Bits=2.5')
@@ -503,6 +503,53 @@ c('E=mc2', 'It is=one event; Energy=200 MeV; Useful=500', {'Events each second':
 p('18-P2 2.2', 'Zero Field Point', 'Mass or charge 1=46; Distance=120 mm; or this=66 mm', {'Mass or charge 2': '69'}, work=['In the unit you typed'])
 c('Zero Field Point', 'Mass or charge 2=9.00; Distance=1.00; It is 0=0.250', {'Mass or charge 1': '1.00'}, bad='Mass or charge 2=9; Distance=1; It is 0=1.5', miss='Mass or charge 2=9; It is 0=0.25')
 c('Zero Field Point', 'Find=the potential; Mass or charge 1=4.00; Distance=0.500; It is 0=0.200', {'Mass or charge 2': '-6.00'})
+
+# --- the second blind check (June 2017), each fault with other numbers
+c('Specific Charge', 'It is=an ion; Charge of ion=-3; Nucleons=16', {'Specific charge': a(-3*e/(16*1.67e-27), 3, 'C kg-1'), 'Charge': '-4.80e-19 C'}, zero='Charge of ion', miss='It is=an ion; Charge of ion=-3', bad='It is=an ion; Charge of ion=-1.5; Nucleons=16')
+c('Specific Charge', 'It is=an ion; Charge of ion=-1; Nucleons=35', {'Specific charge': a(-e/(35*1.67e-27), 3, 'C kg-1')})
+c('Specific Charge', 'It is=an ion; Charge of ion=2; Nucleons=24', {}, work=['Taken as a positive ion'])
+c('Specific Charge', 'It is=another; Charge=-1.60e-19; Mass=9.11e-31', {'Specific charge': a(-e/Me, 3, 'C kg-1')}, unit='It is=another; Charge=-1.00 e; Mass=9.11e-28 g', zero='Charge', bad='Charge=-3 e; Mass=1e-26', work=['points down'])
+c('Specific Charge', 'It is=an ion; Specific charge=-5.99e6; Nucleons=16', {'Charge': a(-5.99e6*16*1.67e-27, 3, 'C')})
+c('Uniform Field', 'Particle=Another; Mass=2.00e-26; Charge=-2 e; Voltage=500; Plates=0.0200', {'Force on it': a(2*e*25000, 3, 'N')}, work=['Its size is used'], zero='Charge', unit='Particle=Another; Mass=2.00e-23 g; Charge=-3.20e-19 C; Voltage=0.500 kV; Plates=2.00 cm')
+c('Uniform Field', 'Particle=Another; Mass=3.00e-26; Charge=-1.60e-19 C; Voltage=200; Plates=0.0100', {'Its acceleration': a(e*2e4/3e-26, 3, 'm s-2')})
+c("Millikan's Oil Drop", 'Mass=9.80e-16; Charge on it=-4.80e-19; Plates=10.0', {'Voltage across plates': a(9.8e-16*g*.01/4.8e-19, 3, 'V')}, zero='Charge on it')
+c('Moments', 'Distances=cm', {'Resultant moment': '0: they balance'}, table=[['R', '6.0', '20', ''], ['P', '4.0', '30', '']], work=['forces must too'])
+c('Moments', 'All forces up=10; All forces down=10', {'Resultant moment': '0: they balance'}, table=[['R', '6.0', '0.20', ''], ['P', '4.0', '0.30', '']], work=['left and right balance'])
+c('Moments', 'All forces up=12.0; All forces down=9.0', {'Resultant moment': '0: they balance', 'Resultant force, up': '3.0 N'}, table=[['R', '5.0', '0.40', ''], ['P', '8.0', '0.25', '']], work=['Not in equilibrium'])
+c('Resistor for an LED', 'Supply=5.0; LED=1.8; Current=20 mA; Resistance there=10', {'Series resistor R': '150 ohm'}, unit='Supply=5000 mV; LED=1800 mV; Current=0.020 A; Resistance there=0.010 kohm', zero='Current', miss='Supply=5; Resistance there=10', bad='Supply=5; LED=4.9; Current=20 mA; Resistance there=10')
+c('Resistor for an LED', 'Supply=9.00; LED=2.00; Series=330; Resistance there=20.0; Current= mA', {'Current': '20.0 mA'})
+c('Resistor for an LED', 'Supply=5.0; LED=1.8; Current=20 mA; Resistance there=0', {'Series resistor R': '160 ohm'})
+c('Resistor for an LED', 'Supply=5.0; LED=1.8; Current=20 mA', {'Series resistor R': '160 ohm'}, work=['No other resistance taken'])
+_g = lambda v: 1/sqrt(1-(v/C)**2)
+c('Relativity', 'Speed=1.2e7 m s-1; Proper time=1.0 years; Time seen= days', {'Time seen (dilated)': '370 days', 'The clocks differ by': a(365.25*(_g(1.2e7)-1), 2, 'days')}, work=['(365.54'])
+c('Relativity', 'Speed=3.0e6 m s-1; Proper time=30 days; Time seen= days', {'Time seen (dilated)': '30 days', 'The clocks differ by': a(30*(_g(3e6)-1), 2, 'days')}, work=['(30.00'])
+c('Relativity', 'Speed=6.0e7 m s-1; Proper length=120', {'Length (contracted)': '120 m', 'It is shorter by': a(120*(1-1/_g(6e7)), 2, 'm')}, work=['(117.5'])
+c('Relativity', 'Particle=electron; Speed=2.0e8 m s-1', {}, bad='Particle=electron; Speed=30 m s-1')
+c('Op-Amp', 'Amplifier=open; V+=1.75; V-=2.00; Supply=5.0; The supply is=+V and 0', {'Output voltage': '0 V'}, bad='Amplifier=open; V+=1.75; V-=2; Supply=5', zero='Supply', miss='Amplifier=open; V+=1.75; V-=2')
+c('Op-Amp', 'Amplifier=open; V+=1.75; V-=2.00; Supply=5.0; The supply is=+V and -V', {'Output voltage': '-5.0 V'})
+c('Op-Amp', 'Amplifier=open; V+=3.10; V-=2.40; Supply=12.0; The supply is=+V and 0', {'Output voltage': '12.0 V'})
+c('Op-Amp', 'Feedback=20; Input Rin=1; Input voltage=0.50; Supply=6.0; The supply is=+V and 0', {'It saturates at': '0 V'}, work=['past the supply'])
+c('SHM', 'Amplitude=0.025; Frequency=2.0; Displacement=0; Kinetic energy=54 mJ', {'Potential energy': '0 J', 'Speed there': a(4*pi*.025, 2, 'm s-1')})
+c('SHM', 'Amplitude=0.050; Frequency=2.0; Displacement=0; Kinetic energy=62 mJ', {'Potential energy': '0 J', 'Speed there': a(4*pi*.05, 2, 'm s-1')})
+c('Potential Divider', 'Supply=12.0; Other=3.00; Output across=1.00', {'Output voltage': '3.00 V', 'Current': '3.00 A'}, work=['I={V}/{R1+R2'])
+c('Potential Divider', 'Supply=6.0; Other=2.0; Output across=1.0', {'Output voltage': '2.0 V', 'Current': '2.0 A'}, work=['I={V}/{R1+R2'])
+def _z(z, q): return z*(1+sqrt(q/100))/(1-sqrt(q/100)), z*(1-sqrt(q/100))/(1+sqrt(q/100))
+c('Ultrasound Reflection', 'Impedance Z1=1.64e6; Percentage reflected=0.0625', {'Z2, the larger': a(_z(1.64e6, .0625)[0], 3, 'kg m-2 s-1'), 'or Z2, the smaller': a(_z(1.64e6, .0625)[1], 3, 'kg m-2 s-1')})
+c('Ultrasound Reflection', 'Impedance Z1=1.50e6; Percentage reflected=4.00', {'Z2, the larger': a(_z(1.5e6, 4)[0], 3, 'kg m-2 s-1'), 'or Z2, the smaller': a(_z(1.5e6, 4)[1], 3, 'kg m-2 s-1')}, work=['choose the one'], zero='Impedance Z1', miss='Impedance Z1=1.5e6', bad='Impedance Z1=1.5e6; Percentage reflected=4; Percentage transmitted=90')
+c('Ultrasound Reflection', 'Density 2=1060; Speed of sound in 2=1580; Percentage transmitted=99.0', {'Z1, the larger': a(_z(1060*1580, 1)[0], 3, 'kg m-2 s-1'), 'or Z1, the smaller': a(_z(1060*1580, 1)[1], 3, 'kg m-2 s-1')})
+for _f, _v, _w in (('Refraction, Critical', 'n of where=58; Angle of incidence=1.5', 'Check the value: n of where it starts=58'), ('Speed in a Material', 'Refractive index=42', 'Check the value: Refractive index=42'),
+                   ('Photons', 'Photon energy=1.46', 'Is it in eV, keV, MeV, GeV?'), ('Photons', 'Photon energy=0.511', 'Is it in eV, keV, MeV, GeV?'),
+                   ('Gravity: Force, g, V', 'Its mass=1.31e22; Its radius=1190; Height=0', 'Its radius=1190 m. Is it in km'), ('Gravity: Force, g, V', 'Its mass=6.42e23; Its radius=3390; Height=0', 'Is it in km'),
+                   ('Orbits, Satellites', 'Planet=the Earth; Height=400', 'Is it in km'), ('Springs: Hooke\'s Law', 'Force=5.0; Extension=125', 'Is it in cm, mm'),
+                   ('Lens Equation', 'Focal=15; Lens to object=40', 'Is it in cm'), ('Point Charges', 'Charge 1=5 C; Distance=0.2', 'Is it in mC, \xb5C, nC, pC'),
+                   ('Ultrasound Scan', 'Speed=1540; Frequency=3.5 Hz', 'Is it in MHz?')):
+    c(_f, _v, {}, work=[_w, 'Check the'])
+c('AC: rms, Oscilloscope', 'Mean power=24', {'Peak power': '48 W'}, work=['sine wave'])
+c('AC: rms, Oscilloscope', 'Peak voltage=10.0; Resistance=5.00', {'Peak power': '20.0 W'})
+c('Test a Relationship', 'Is it=y^2', {'The readings': 'fit', 'Least k': '4.00'}, table=[['1.00', '2.00'], ['4.00', '4.00'], ['9.00', '6.00']], bad=[['0', '1'], ['2', '3']])
+c('Gas Before and After', 'The same=volume; Pressure before=1.50e5; Temperature before=300; Pressure after=1.07e5', {'Change of temperature': '-86 K'})
+c('Energy Levels', 'Levels=4', {'Different photons': '6'}, zero='Levels', bad='Levels=2.5')
+c('Induced EMF', 'Number of turns=50; Diameter=0.040; Flux density at start=0.30; Flux density at end=0; Time=0.20', {'Induced emf': a(50*pi*.02**2*.3/.2, 2, 'V')}, zero='Diameter', miss='Diameter=0.04; Flux density at start=0.3; Time=0.2')
 WORDS = {'mev': 'Kinetic Energy', 'kilowatt hour': 'Current, V, R, Power', 'mica': 'Capacitor: Q, V, E', 'core cladding': 'Refraction, Critical', 'spacecraft': 'Moving in a Field', 'oven': 'Speed of Molecules', 'deceleration': 'Constant Acceleration',
  'electrostatic': 'Point Charges', 'efficient': 'Work and Efficiency', 'tritium': 'Activity', 'pellet': 'E=mc2', 'supernova': 'Magnitude, Distance', 'mosfet': 'Current, V, R, Power', 'protractor': '% Uncertainty', 'moment of inertia': 'Rotational Energy',
  'stationary waves': 'Stationary Waves', 'de broglie': 'de Broglie Wavelength', 'duty cycle': 'Pulses: Rate, Duty', 'parallax': 'Parallax', 'light intensity': 'Inverse Square Law', 'count rate': 'Count Rate, Dead Time', 'dead time': 'Count Rate, Dead Time',

@@ -902,7 +902,7 @@ static bool two_way(void)
 
 //--- All the pairs: two sets of cards, dice, a spinner ------------------------------------------------------------
 
-static sci_grid_t const pair_g = { 9, 2, { "Set 1", "Set 2" }, "xx" };
+static sci_grid_t const pair_g = { 9, 2, { "Set 1", "Set 2" }, "xx", .down = 1 };
 static sci_field_t const pair_f[] = {
     { 'H', "Pick", NULL, NULL, 0, .opts = "One from each set|Two from set 1|Two, put back" },
     { 'O', "Then", NULL, NULL, 0, .opts = "Add|Multiply|Bigger minus smaller|Just the pair" },
@@ -963,7 +963,7 @@ static bool pairs(void)
 
 //--- Averages and the range ----------------------------------------------------------------------------------------
 
-static sci_grid_t const avg_g = { SCI_ROWS, 2, { "Value", "Frequency" }, "nx" };
+static sci_grid_t const avg_g = { SCI_ROWS, 2, { "Value", "Frequency" }, "nx", .down = 1 };
 static sci_field_t const avg_f[] = {
     { 'M', "Mean, if given", NULL, NULL, 0, .ph = "(find it)" },
     { 'N', "Values missing", NULL, NULL, SF_POS | SF_WHOLE, .ph = "(1)", .say = "Values missing: %s, all the same" },

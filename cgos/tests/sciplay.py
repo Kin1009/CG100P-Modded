@@ -116,6 +116,14 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
             else: kind = kind[:-1]
         first = min([i for i, c in enumerate(kind) if c != 's'])
         r = 0
+        if G['down'] and not G['names']:        # its lists one after the other: EXE goes down, RIGHT to the top of the next one
+            t = [list(row) + [''] * (len(kind) - len(row)) for row in grid or []]
+            for c in sorted((c for c in range(len(kind)) if any(row[c] for row in t)), key=lambda c: sum(not row[c] for row in t)):      # (the one without a gap first)
+                keys += ['PGUP'] * 7 + ['LEFT'] * 3 + ['RIGHT'] * c
+                line = max(q for q, row in enumerate(t) if row[c]) + 1
+                for row in t[:line]: keys += num(row[c]) + ['EXE'] if row[c] else ['DOWN']
+            grid, r = None, len(t)
+            gr = min(G['rows'], r + 1)
         for row in grid or []:
             if 's' in kind:
                 if row[0] != side: keys += ['LEFT'] * first + ['OK'] + ['RIGHT'] * first
@@ -140,8 +148,8 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
                 at = at + 1 if at < len(kind) - 1 else 99
             r += 1
             if not G['names']: gr = min(G['rows'], r + 1)
-        line = r if r < gr else gr              # (past the last row: the first field)
-        if f['subject'] == 'GCSE Maths' and not G['names'] and r >= G['rows'] > 7: keys += ['EXE', 'DOWN']; line = 0      # ("The table is full", then Execute is lit)
+        if not (G['down'] and not G['names']): line = r if r < gr else gr              # (past the last row: the first field)
+        if not G['names'] and r >= G['rows'] and (not G['down'] or line >= G['rows']): keys += ['DOWN']; line = 0      # (a full table: Execute is lit)
     show = lambda: [i for i, x in enumerate(f['f']) if not x['flags'] & HIDE and (x['when'] < 0 or x['on'] >> opt[x['when']] & 1) and (not x['flags'] & LETTER or x['on'] < len(let))]
     called = lambda i: f['f'][i]['name'].replace('%c', let[f['f'][i]['on']]) if f['f'][i]['flags'] & LETTER else f['f'][i]['name']
     def go(to):
@@ -195,6 +203,8 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
         else:
             m = re.match(r'TEXT 72 \d+ (.*)', l)
             if m: err.append(m.group(1))
+            m = re.match(r'TEXT \d+ \d+ (\(-?\d[^ ]*\))$', l)
+            if m: work.append(m.group(1))       # (the value before rounding, in grey, as drawn)
     play.png = p.stdout
     return ans, work, ' '.join(err), keys
 

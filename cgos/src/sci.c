@@ -252,7 +252,7 @@ char const *sci_unit_pow(char const *u, int p)
 
 #define NANS 14
 #define NLINE 60
-static struct { char name[44], val[64], unit[28], raw[28]; } ans[NANS];
+static struct { char name[44], val[64], unit[28]; double v; } ans[NANS];       /* v: before rounding; NAN: a text */
 static int nans;
 static char *ln_t[NLINE];
 static int nup;                              /* and of those the first nup go above the answers */
@@ -332,7 +332,8 @@ void sci_ans_text(char const *name, char const *text)
     if(nans == NANS) { sci_over = true; return; }
     snprintf(ans[nans].name, sizeof ans[0].name, "%s", name);
     if(snprintf(ans[nans].val, sizeof ans[0].val, "%s", text) >= (int)sizeof ans[0].val) sci_over = true;
-    ans[nans].unit[0] = ans[nans].raw[0] = 0;
+    ans[nans].unit[0] = 0;
+    ans[nans].v = NAN;
     nans++;
 }
 /* the figures of a value as typed; a whole number has 3 at least where the subject says so (73.4 from 4700/64, not 73) */
@@ -358,8 +359,19 @@ void sci_ans(char const *name, double v, char const *unit, int sf)
     int i = nans;
     sci_ans_text(name, t);
     snprintf(ans[i].unit, sizeof ans[0].unit, "%s", unit ? unit : "");
-    num_text(v, -8, ans[i].raw, sizeof ans[0].raw);
-    if(!strcmp(ans[i].raw, t) || (!strstr(t, S_X) && strtod(t, NULL) == strtod(ans[i].raw, NULL))) ans[i].raw[0] = 0;
+    ans[i].v = v;
+}
+/* the answer before rounding, to sf figures, in brackets; false: it says no more than the answer */
+static bool fuller(int i, int sf, char *u, int size)
+{
+    char r[30], *t = ans[i].val;
+    if(!isfinite(ans[i].v)) return false;
+    num_text(ans[i].v, -sf, r, sizeof r);
+    snprintf(u, size, "(%s)", r);
+    char const *q = r;                      /* 4.80 says what 4.8 does */
+    while(*q && *q == *t) q++, t++;
+    while(*t == '0' || *t == '.') t++;
+    return strcmp(q, t) != 0;
 }
 
 //--- Equations ------------------------------------------------------------------------------------
@@ -425,6 +437,8 @@ static bool in_abs(int n, char s)
    inverses in radians, 1 2 3 those in degrees, always the first angle: a form with a second one says so itself */
 #define DEG (M_PI / 180)
 static double val[SCI_NF];              /* in the equations' units; NAN: not known */
+/* what is left of terms that cancel: 0.054-0.054 is 0, not -6.94e-18 */
+__attribute__((noinline)) double sci_z(double v, double of) { return fabs(v) < 1e-12 * of ? 0 : v; }
 static double value(int n)
 {
     nd_t const *p = &nd[n];
@@ -432,8 +446,8 @@ static double value(int n)
     if(p->op == 's') { int i = field_of(p->s); return i < 0 ? NAN : val[i]; }
     double a = value(p->a), b = kids(p->op) > 1 ? value(p->b) : 0;
     switch(p->op) {
-    case '+': return a + b;
-    case '-': return a - b;
+    case '+': return sci_z(a + b, fabs(a) + fabs(b));
+    case '-': return sci_z(a - b, fabs(a) + fabs(b));
     case '*': return a * b;
     case '/': return a / b;
     case '^': return pow(a, b);
@@ -442,11 +456,11 @@ static double value(int n)
     case 'l': return log10(a);
     case 'L': return log(a);
     case 'e': return exp(a);
-    case 'S': return sin(a * DEG);
-    case 'C': return cos(a * DEG);
+    case 'S': return sci_z(sin(a * DEG), 1);
+    case 'C': return sci_z(cos(a * DEG), 1);
     case 'T': return tan(a * DEG);
-    case 'i': return sin(a);
-    case 'c': return cos(a);
+    case 'i': return sci_z(sin(a), 1);
+    case 'c': return sci_z(cos(a), 1);
     case '1': return asin(a) / DEG;
     case '2': return acos(a) / DEG;
     case '3': return atan(a) / DEG;
@@ -832,7 +846,7 @@ static void step_lines(int k, bool final)
     while(b && b->name && (b->k != 1 || b->a)) b++;
     char const *bn = b && b->name ? b->name : "";
     if(all & soft_used)                                 /* a 100 % or a 0 nobody typed changes nothing: only a copy */
-        for(int i = 0; i < F->nf; i++) if((all >> i & 1) && !(soft_used >> i & 1) && i != u && val[i] == keep) { t = mk('s', 0, 0); nd[t].s = F->f[i].sym; break; }
+        for(int i = 0; i < F->nf; i++) if((all >> i & 1) && !(soft_used >> i & 1) && i != u && val[i] == keep && F->f[i].units == F->f[u].units) { t = mk('s', 0, 0); nd[t].s = F->f[i].sym; break; }
     if(nd[t].op == 's' && !final) return;
     tn = 0;
     tree(t, false, 0);
@@ -898,13 +912,35 @@ static bool typed(int i)                                /* a value the student g
 }
 /* what a quantity of these units can be in a question, for a row with no .lo and .hi of its own */
 static struct { sci_unit_t const *u; float lo, hi; } const usual[] = {
-    { SU_CONC, 0, 60 }, { SU_DENS, 1e-5, 25 }, { SU_GDM, 0, 5000 }, { SU_KJMOL, -20000, 20000 }, { SU_VOL, 1e-7, 1e5 }, { SU_MOL, 0, 1e7 } };
+    { SU_CONC, 0, 60 }, { SU_DENS, 1e-5, 25 }, { SU_GDM, 0, 5000 }, { SU_KJMOL, -20000, 20000 }, { SU_VOL, 5e-5, 1e5 }, { SU_VOLCM, 0.05, 1e12 }, { SU_MOL, 0, 1e7 } };
+
+static bool doubt(int i, double lo, double hi)
+{
+    sci_field_t const *f = &F->f[i];
+    if(lo == hi || (val[i] >= lo && val[i] <= hi)) return false;
+    char t[40], w[44] = "";
+    typed_text(S->txt[i], t, sizeof t);
+    if(!given(i) || strspn(S->txt[i], "0123456789.E-") != strlen(S->txt[i])) snprintf(t, sizeof t, "%s", sci_n(in_unit(i), 3));
+    /* the units that would make it usual */
+    if(given(i) && f->units) for(int k = 0, n = 0; f->units[k].name && n < 4; k++) {
+        double x = S->v[i] * f->units[k].k + f->units[k].a;
+        if(k != S->unit[i] && x >= lo && x <= hi) { snprintf(w + strlen(w), sizeof w - strlen(w), "%s%s", n ? ", " : ". Is it in ", f->units[k].name); n++; }
+    }
+    sci_check("!Check the %s: %s=%s %s%s%s", f->units ? "unit" : "value", f->name, t, f->units ? f->units[S->unit[i]].name : "", w, w[0] ? "?" : "");
+    return true;
+}
+void sci_doubt(char sym, double lo, double hi)
+{
+    int i = field_of(sym);
+    if(i >= 0 && shown(i) && !isnan(val[i])) doubt(i, lo, hi);
+}
 
 /* by the answers: values far from what is usual, values not used, what was counted */
 static void checks(void)
 {
     char un[60] = "";
     int ones = 0;
+    bool odd = false;
     for(int i = 0; i < F->nf; i++) {                    /* the numbers of an equation, each 1: perhaps nobody balanced it */
         sci_field_t const *f = &F->f[i];
         if((f->flags & SF_ASK) && f->ph && !strncmp(f->ph, "(1, 2", 5) && shown(i) && given(i) && (seen >> i & 1)) ones = val[i] == 1 && ones >= 0 ? ones + 1 : -1;
@@ -919,8 +955,7 @@ static void checks(void)
         if(!given(i) && !(seen >> i & 1)) continue;
         char t[40];
         typed_text(S->txt[i], t, sizeof t);
-        if(!given(i) || strspn(S->txt[i], "0123456789.E-") != strlen(S->txt[i])) snprintf(t, sizeof t, "%s", sci_n(in_unit(i), 3));
-        if(lo != hi && (val[i] < lo || val[i] > hi)) sci_check("!Check the %s: %s=%s %s", f->units ? "unit" : "value", f->name, t, f->units ? f->units[S->unit[i]].name : "");
+        if(given(i) || !odd) odd |= doubt(i, lo, hi);       /* (what comes from an odd value is odd too: said once) */
         if(given(i) && low_percent(i)) sci_check("%s: %s %%. A proportion? Choose (0 to 1)", f->name, t);
         if(typed(i) && !(seen >> i & 1)) snprintf(un + strlen(un), sizeof un - strlen(un), "%s%s", un[0] ? ", " : "", fname(i));
     }
@@ -1414,7 +1449,9 @@ static void rows_free(void)
 static bool two_rows(int i)
 {
     int w = 6 + os_text_width(OSF_MENU, ans[i].name) + 12 + maths_width(OSF_MATH, ans[i].val) + 6 + os_text_width(OSF_MENU, ans[i].unit);
-    return w > at_right(372);
+    if(w > at_right(372)) return true;
+    char u[36];                             /* 370 for 365.5: two figures lose so much that the fuller value gets its room */
+    return fuller(i, 3, u, sizeof u) && fuller(i, 4, u, sizeof u) && w + 10 + os_text_width(OSF_MENU, u) > at_right(372);
 }
 static void lines_to_rows(int from, int to)
 {
@@ -1478,14 +1515,15 @@ static void draw_rows(int y1)
         int uw = os_text_width(OSF_MENU, ans[r->a].unit), vw = maths_width(OSF_MATH, t);
         bool big = vw + uw + 20 < at_right(372);
         if(!big) vw = maths_width(OSF_MENU, t);
-        int x = two ? at_right(370) - uw - 6 - vw : nx + 12, vy = two ? y + 19 : y;
+        int x = two ? at_right(370) - uw - 6 - vw : nx + 12, vy = two ? y + 19 : y, x0 = x;
         x = put_maths(x, big ? vy : vy + 3, big ? OSF_MATH : OSF_MENU, EQ_BLUE, t, true) + 6;
         x = eq_put(x, vy + 4, OSF_MENU, EQ_BLUE, ans[r->a].unit);
-        if(ans[r->a].raw[0] && !two) {      /* what it was before rounding */
-            char u[36];
-            snprintf(u, sizeof u, "(%s)", ans[r->a].raw);
+        char u[36];                         /* what it was before rounding: at the right, or left of the value on a second row */
+        for(int sf = 8; sf > 3 && fuller(r->a, sf, u, sizeof u); sf--) {
             int w = os_text_width(OSF_MENU, u);
-            if(x + 10 + w <= at_right(372)) eq_put(at_right(372) - w, vy + 4, OSF_MENU, GREY, u);
+            if((two ? 16 + w + 10 : x + 10 + w) > (two ? x0 : at_right(372))) continue;
+            eq_put(two ? 16 : at_right(372) - w, vy + 4, OSF_MENU, GREY, u);
+            break;
         }
     }
     m2_lower = lw;
@@ -1746,12 +1784,16 @@ static int typed_choice(char const *o, int k, bool side)
 static bool types(int k) { return is_digit_key(k) || eq_types_something(k) || field_starts(k); }
 
 enum { E_BACK, E_DONE, E_HOME };
+/* DOWN (UP) with nothing below (above) it in the entry ends it and goes there, as in Statistics' lists: 24 DOWN 42 is two numbers.
+   gone: +1, -1; 0: another key ended it */
+static int gone;
 static int enter_formula(char *txt, int first, bool sum)
 {
     int k = first;
     snprintf(fs, sizeof fs, "%s", first >= 0 ? "" : txt);
     fp = (int)strlen(fs);
     typing_f = true;
+    gone = 0;
     int rc = E_BACK;
     while(1) {
         if(k < 0) { draw_form(); dupdate(); k = key_wait(); }
@@ -1765,7 +1807,10 @@ static int enter_formula(char *txt, int first, bool sum)
         else if(k == K_DEL) { if(fp) { memmove(fs + fp - 1, fs + fp, n - fp + 1); fp--; } }
         else if(k == K_LEFT) { if(fp) fp--; }
         else if(k == K_RIGHT) { if(fp < n) fp++; }
-        else if(k == K_UP || k == K_DOWN) { if(!caps && fp && isalpha((unsigned char)fs[fp - 1])) fs[fp - 1] ^= 32; }
+        else if(k == K_UP || k == K_DOWN) {
+            if(caps || !fp || !isalpha((unsigned char)fs[fp - 1])) { gone = k == K_DOWN ? 1 : -1; strcpy(txt, fs); rc = E_DONE; break; }
+            fs[fp - 1] ^= 32;
+        }
         else if(c) l2[0] = caps ? c : sci_auto_case(fs, fp, c);
         else if(is_digit_key(k)) l2[0] = k == K_0 ? '0' : k == K_1 ? '1' : k == K_2 ? '2' : k == K_3 ? '3' : k == K_4 ? '4' : k == K_5 ? '5' : k == K_6 ? '6' : k == K_7 ? '7' : k == K_8 ? '8' : '9';
         else if(k == K_LPAR) l2[0] = '(';
@@ -1781,9 +1826,13 @@ static int enter_formula(char *txt, int first, bool sum)
     return rc;
 }
 
-/* GCSE: DOWN (UP) with nothing below ends what is typed and goes there: 24 DOWN 42 is two numbers. gone: +1, -1 */
-static int gone;
-static bool leaves(int k, cursor_t *c) { gone = 0; if(ls != &sci_gcse || (k != K_DOWN && k != K_UP) || keypad_mod() || (k == K_DOWN ? m2_down(c) : m2_up(c))) return false; gone = k == K_DOWN ? 1 : -1; return true; }
+static bool leaves(int k, cursor_t *c)
+{
+    gone = 0;
+    if((k != K_DOWN && k != K_UP) || keypad_mod() || (k == K_DOWN ? m2_down(c) : m2_up(c))) return false;
+    gone = k == K_DOWN ? 1 : -1;
+    return true;
+}
 static int enter_number(char *txt, double *v, uint8_t *sf, int first)
 {
     expr_t *e = m2_new(NULL, 0, false);
@@ -1836,7 +1885,7 @@ static int enter_number(char *txt, double *v, uint8_t *sf, int first)
         double lv;
         char let = 0;                       /* 3a: the number, and its letter in the text */
         int al = (int)strlen(a);
-        if(it[line].t == I_FIELD && F->lets && al && isalpha((unsigned char)a[al - 1]) && (al == 1 || isdigit((unsigned char)a[al - 2]) || a[al - 2] == '*')) {
+        if(it[line].t == I_FIELD && F->lets && al && isalpha((unsigned char)a[al - 1]) && !strpbrk(a + 1, "+-") && (al == 1 || isdigit((unsigned char)a[al - 2]) || a[al - 2] == '*')) {
             let = (char)tolower((unsigned char)a[al - 1]);
             a[al - 1] = 0;
             if(al > 1 && a[al - 2] == '*') a[al - 2] = 0;
@@ -1978,11 +2027,37 @@ static int enter(int first)
 
 //--- A form --------------------------------------------------------------------------------------------------
 
+static void drop_row(int r)                 /* an empty row of a list: the ones below move up */
+{
+    for(; r < F->grid->rows - 1; r++) {
+        S->row[r] = S->row[r + 1];
+    }
+    memset(S->row[r].cell, 0, sizeof S->row[0].cell);
+    memset(S->row[r].csf, 0, sizeof S->row[0].csf);
+    for(int c = 0; c < SCI_COLS; c++) S->row[r].cv[c] = NAN;
+}
+/* an emptied row stays while the cursor is on it (a value typed there replaces the old one, and the next is not lost),
+   and closes up when the cursor leaves it (leave: before the form is worked out, wherever the cursor is) */
+static void close_up(bool leave)
+{
+    items();
+    if(!F->grid || F->grid->names) return;
+    for(int r = grid_rows() - 1; r >= 0; r--) {
+        bool any = r == grid_rows() - 1 || (it[line].t == I_GRID && it[line].i == r && !leave);
+        for(int c = 0; c < F->grid->cols; c++) any |= F->grid->kind[c] != 's' && S->row[r].cell[c][0];      /* (a column not shown now too) */
+        if(any) continue;
+        drop_row(r);
+        if(line > r + 1) line--;
+    }
+    if(grid_rows() < F->grid->rows) memset(S->row[grid_rows()].cell, 0, sizeof S->row[0].cell);      /* (its side) */
+    items();
+}
+
 static bool execute(void)
 {
     int at = -1;
     out_clear();
-    items();
+    close_up(true);
     load();
     sci_arg = F->arg;
     bool ok = check_given(&at) && (F->calc ? F->calc() : sci_solve_eqs()) && !failed;
@@ -1992,17 +2067,6 @@ static bool execute(void)
     for(int k = 0; k < nit; k++) if(at >= 0 && it[k].t == I_FIELD && it[k].i == at) line = k;
     eq_error(fail1, fail2[0] ? fail2 : NULL, draw_form);
     return false;
-}
-
-static void drop_row(int r)                 /* an emptied row of a list: the ones below move up */
-{
-    if(F->grid->names || row_filled(r)) return;
-    for(; r < F->grid->rows - 1; r++) {
-        S->row[r] = S->row[r + 1];
-    }
-    memset(S->row[r].cell, 0, sizeof S->row[0].cell);
-    memset(S->row[r].csf, 0, sizeof S->row[0].csf);
-    for(int c = 0; c < SCI_COLS; c++) S->row[r].cv[c] = NAN;
 }
 
 static bool tools(bool result)              /* true: HOME */
@@ -2028,16 +2092,16 @@ static bool tools(bool result)              /* true: HOME */
 
 static int first_col(void) { int c = 0; while(c < grid_cols() - 1 && F->grid->kind[c] == 's') c++; return c; }
 /* the cell after the one just typed */
+static bool table_full(void) { return F->grid && !F->grid->names && row_filled(F->grid->rows - 1); }
+/* past the last row of a full table: Execute, where another value is refused (it went into the first field) */
+static void past_table(void) { if(it[line].t != I_GRID && table_full()) line = nit - 1; }
 static void next_cell(void)
 {
-    if(F->grid->down) { line++; return; }
+    if(F->grid->down) { line++; past_table(); return; }
     if(col < grid_cols() - 1) { col++; return; }
     col = first_col();
     line++;
-    if(ls == &sci_gcse && nrow_max() > 7 && !F->grid->names && it[line].t != I_GRID) {      /* GCSE: said, and what is typed next goes nowhere else */
-        eq_error("The table is full", "It has no more rows", draw_form);
-        line = nit - 1;
-    }
+    past_table();
 }
 
 static int left_line, left_col;            /* where HOME left a form, and that it showed its result (database.h, db_resume) */
@@ -2070,6 +2134,7 @@ static bool run_form(sci_form_t const *f, int id)       /* id: its number in the
     key_wait_release();
     while(1) {
         if(F->grid && col >= grid_cols()) col = first_col();
+        if(!result) close_up(false);
         if(result) draw_result(); else draw_form();
         dupdate();
         int k = key_wait();
@@ -2090,7 +2155,10 @@ static bool run_form(sci_form_t const *f, int id)       /* id: its number in the
         else if(k == K_PGDOWN) line = line + 5 < nit ? line + 5 : nit - 1;
         else if(k == K_PGUP) line = line - 5 > first ? line - 5 : first;
         else if(k == K_NEXTTAB) result = execute();
-        else if(t == I_EXEC) { if(k == K_EXE || k == K_OK) result = execute(); }
+        else if(t == I_EXEC) {
+            if(k == K_EXE || k == K_OK) result = execute();
+            else if(types(k) && table_full()) eq_error("The table is full", "It has no more rows", draw_form);
+        }
         else if(t == I_ACC || opt) {
             char const *o = opt ? F->f[i].opts : acc_opts;
             int n = nopts(o), now = opt ? (int)S->v[i] : S->acc;
@@ -2116,15 +2184,18 @@ static bool run_form(sci_form_t const *f, int id)       /* id: its number in the
             char letter = f_letter(k);
             bool text = F->grid->kind[col] == 'f' || F->grid->kind[col] == 't';
             int rc = E_BACK;
-            if(k == K_LEFT) { if(col) col--; }
-            else if(k == K_RIGHT) { if(col < grid_cols() - 1) col++; }
+            if(k == K_LEFT || k == K_RIGHT) {
+                if(k == K_LEFT ? col > 0 : col < grid_cols() - 1) col += k == K_RIGHT ? 1 : -1;
+                /* a list beside a longer one: under its last value, as in Statistics' lists */
+                while(F->grid->down && !F->grid->names && i && !S->row[i].cell[col][0] && !S->row[i - 1].cell[col][0]) i--, line--;
+            }
             else if(side && k == K_OK) {
                 char *c = S->row[i].cell[col], prev = i && S->row[i - 1].cell[col][0] ? S->row[i - 1].cell[col][0] : '0';
                 c[0] = (c[0] ? c[0] : prev) == '0' ? '1' : '0';
                 c[1] = 0;
             }
-            else if(k == K_EXE) { if(!F->grid->names && !row_filled(i)) { while(it[line].t == I_GRID) line++; } else next_cell(); }
-            else if(k == K_DEL || k == K_AC) { if(!side) { S->row[i].cell[col][0] = 0; S->row[i].cv[col] = NAN; S->row[i].csf[col] = 0; drop_row(i); } }
+            else if(k == K_EXE) { if(!F->grid->names && !row_filled(i) && i == grid_rows() - 1) { while(it[line].t == I_GRID) line++; } else next_cell(); }
+            else if(k == K_DEL || k == K_AC) { if(!side) { S->row[i].cell[col][0] = 0; S->row[i].cv[col] = NAN; S->row[i].csf[col] = 0; } }
             else if(side) {
                 int r = types(k) ? typed_choice(F->grid->sides, k, true) : -1;
                 if(r >= 0) { S->row[i].cell[col][0] = (char)('0' + r); S->row[i].cell[col][1] = 0; }
@@ -2133,7 +2204,7 @@ static bool run_form(sci_form_t const *f, int id)       /* id: its number in the
             else if(k == K_OK) rc = enter(-1);
             else if(text ? letter || is_digit_key(k) || k == K_LPAR : eq_types_something(k) || field_starts(k)) rc = enter(k);
             if(rc == E_HOME) { home = true; break; }
-            if(rc == E_DONE) { items(); if(!gone) next_cell(); else if(line + gone >= first) line += gone; }
+            if(rc == E_DONE) { items(); if(!gone) next_cell(); else if(line + gone >= first) { line += gone; past_table(); } }
         }
         else {
             sci_field_t const *f1 = &F->f[i];
@@ -2145,7 +2216,7 @@ static bool run_form(sci_form_t const *f, int id)       /* id: its number in the
             else if(k == K_OK || k == K_RIGHT) rc = enter(-1);
             else if(k != K_LEFT && (eq_types_something(k) || field_starts(k) || ((f1->flags & SF_MR) && f_letter(k)))) rc = enter(k);
             if(rc == E_HOME) { home = true; break; }
-            if(rc == E_DONE) line += gone && line + gone >= first ? gone : 1;
+            if(rc == E_DONE) line += !gone ? 1 : line + gone >= first ? gone : 0;
         }
     }
     rows_free();

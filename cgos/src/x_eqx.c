@@ -1473,11 +1473,13 @@ static form_t const sforms[XS_N] = {
     { "End speed=", F_NUM, D_NONE, 1, NULL, "(empty: found)" }, { "a=", F_NUM, D_NONE, 1, NULL, "(0: constant speed)" }
 #define YGIVEN { "Typed is:", F_CHOICE, D_NONE, 0, "Typed is: the curve's y, or its\ndy/dx when only that is given", "y|dy/dx" }
 static form_t const eforms[] = {
-    [XS_VECT] = { "Vectors: Points A, B, C, D", "Vectors A, B, C, D", 16, (field_t const[]){
-        PT("A (empty: O)", "A", "A, B, C, D: position vectors (a\nletter if not given)", "(empty: 0)"),
-        PT("B", "B", "Two side vectors AB, AC: leave\nA empty, type them as B and C", "(empty: 0)"),
-        PT("C (empty: none)", "C", "Straight line, triangle, areas", "(empty: 0)"),
-        PT("D (empty: none)", "D", "D: for a four-sided shape ABCD", "(empty: 0)") } },
+    [XS_VECT] = { "Vectors: Points A, B, C, D", "Vectors A, B, C, D", 17, (field_t const[]){
+        /* EDXFIX2: AB and BC typed as the points B and C gave a false AC (9MA0/01 Oct21 Q6a) */
+        { "Given:", F_CHOICE, D_NONE, 0, "Given: points (their position\nvectors), or two sides of the\ntriangle", "Points A, B, C, D|Vectors AB and BC|Vectors AB and AC" },
+        PT("Point A (empty: O)", "A", "A, B, C, D: position vectors (a\nletter if not given)", "(empty: 0)"),
+        PT("Point B", "B", NULL, "(empty: 0)"),
+        PT("Point C (empty: none)", "C", "Straight line, triangle, areas", "(empty: 0)"),
+        PT("Point D (empty: none)", "D", "D: for a four-sided shape ABCD", "(empty: 0)") } },
     [XS_SLOPE] = { "Forces on a Slope", "Forces on a Slope", 13, (field_t const[]){
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the slope's angle, as\nthe question has it", ANGLE_IS },
         { "Its value=", F_NUM, D_NONE, 1, "0: level ground (empty: the\nletter " THETA ")", "(0: level)" },
@@ -1600,12 +1602,13 @@ static form_t const eforms[] = {
         { "3rd term=", F_EXPR, D_NONE, 0, NULL, NULL },
         { "Letter's value=", F_NUM, D_NONE, 1, "Letter's value: when the question\ngives or picks one", "(empty: every one)" },
         { "Add n terms: n=", F_EXPR, D_NONE, 1, "n: for the sum of n terms", "(empty: no sum)" } } },
-    [XS_RECUR] = { "Sequence u(n+1): Find k", "Recurrence", 5, (field_t const[]){
+    [XS_RECUR] = { "Sequence u(n+1): Find k", "Recurrence", 6, (field_t const[]){
         { "u" S1 "=", F_EXPR, D_NONE, 0, "u1: the first term", NULL },
         { "Next term=", F_EXPR, D_NONE, 0, "Next term: from the term U before\nit (U is ALPHA 1), e.g. KU-5", NULL },
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the term, or the sum from\nu1, that the question tells", "u" S2 "|u" S3 "|u\xe5\xd4|Sum of 2 terms|Sum of 3 terms|Sum of 4 terms" },
         { "Its value=", F_NUM, D_NONE, 1, NULL, "(empty: just the terms)" },
-        { "The letter is:", F_CHOICE, D_NONE, 0, "The letter is: if the question\nsays positive or negative", "Any number|Positive|Negative" } } },
+        { "The letter is:", F_CHOICE, D_NONE, 0, "The letter is: if the question\nsays so", "Any number|Positive|Negative|A whole number" },
+        { "Equation:", F_EXPR, D_NONE, 1, "Equation: in place of Given, e.g.\nU1+2U2+U3=0 (U is ALPHA 1)", "(empty: Given)" } } },
     [XS_ELOGS] = { "Logs in Terms of a and b", "Logs in a and b", 7, (field_t const[]){
         { "Base=", F_EXPR, D_NONE, 0, "Base: of the logs, 2, 3, 10 or e", NULL },
         { "a=log of", F_EXPR, D_NONE, 0, "a=log of: what is inside the log\ncalled a (or the known integral's)", NULL },
@@ -1684,7 +1687,7 @@ static form_t const eforms[] = {
         { "Start=", F_NUM, D_NONE, 1, "Start: the first value\n(empty: no iterations)", "(empty: none)" },
         { "Steps=", F_WHOLE, D_STEPS, 0, "Steps: how many new values,\n1 to 20", NULL },
         ACCROW } },
-    [XS_MODEL] = { "Exponential Model", "Exponential Model", 14, (field_t const[]){
+    [XS_MODEL] = { "Exponential Model", "Exponential Model", 16, (field_t const[]){
         { "Model:", F_CHOICE, D_NONE, 0, "Model: as the question writes\nit (P=Ae^(kt): y is P, x is t)", "y=Ae^(kx)|y=ab^x|y=ax^n|y=c+Ae^(-kx)" },
         { "From:", F_CHOICE, D_NONE, 0, "From: what the question gives", "Two points|Line: gradient, intercept|Points on the log graph|Start value and rate|Half-life|Time to double|Start and % change" },
         { "Logs:", F_CHOICE, D_NONE, 0, "Logs: ln, or log (base 10)", "ln|log" },
@@ -1698,6 +1701,8 @@ static form_t const eforms[] = {
         { "Find x for y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "c=", F_NUM, D_NONE, 1, "c: the number added in the\nquestion's model, e.g. 21 in\n21+Ae^(-kt)", "(for y=c+Ae^(-kx))" },
         { "Rate at x=0:", F_NUM, D_NONE, 1, "Rate at x=0: how fast y changes at\nthe start, e.g. cooling at 7.5", "(Start value, rate)" },
+        { "2nd model A=", F_NUM, D_NONE, 1, "2nd model: when the two are equal,\ne.g. y=500e^(1.4kx): A is 500 and\nk is 1.4K (K: the first one's k)", "(empty: only one)" },
+        { "2nd model k=", F_EXPR, D_NONE, 1, NULL, "(1.4K, or a number)" },
         ACCROW } },
     [XS_DE] = { "Differential Equation", "Differential Equation", 10, (field_t const[]){
         { "Rate:", F_CHOICE, D_NONE, 0, "Rate: the question's d?/d?", XS_DE_RATES },
@@ -1752,6 +1757,12 @@ static field_t const more_cond[] = {
     { "Only B=", F_NUM, D_NONE, 1, NULL, "(empty: found)" } };           /* (neither: a row of both boards) */
 static field_t const more_aim[] = {
     { "Aim %=", F_NUM, D_NONE, 1, "Aim: a percentage to compare\nwith, e.g. 95% to be accepted", "(empty: none)" } };
+/* EDXFIX2: 9MA0/01 Oct21 Q15: every case up to n=4, and "given m^3+5 is odd, prove that m is even" */
+static field_t const more_proof[] = {
+    { "Letter from=", F_WHOLE, D_NONE, 1, "Letter from, to: when the question\nsays e.g. n\x10" "4 (each case is tried)", "(empty: 1)" },
+    { "Letter to=", F_WHOLE, D_NONE, 1, NULL, "(empty: no end)" } };
+static field_t const proof_do = { "Do:", F_CHOICE, D_NONE, 0, "Given it: for \"given m" CUBE "+5 is odd,\nshow m is even\" choose Is: odd, then\nDo: Given it, letter even",
+    "Prove it|Counter example|Prove by contradiction|Given it, letter even|Given it, letter odd|Given it, letter a multiple" };
 static field_t const btest_x = { "x=", F_WHOLE, D_NONE, 1, "x: how many in the sample have\nit (empty: the critical region)", "(empty: critical region)" };
 /* GCSE: speed only, no displacement (t_vtgraph) */
 static form_t const gcse_vt = { "Speed-Time Graph", "Speed-Time Graph", 4, (field_t const[]){
@@ -1762,16 +1773,16 @@ static form_t const gcse_vt = { "Speed-Time Graph", "Speed-Time Graph", 4, (fiel
 static int more_at = -1;            /* where they start: EXE goes past them to Execute, as in the form without them (UP reaches them) */
 static int more_rows(int t, field_t const **m)      /* how many rows type t gets with Edexcel; -1: it keeps its form */
 {
-    *m = t == XS_COND ? more_cond : more_aim;
-    if(!board()->edx || (t != XS_COND && t != XS_BDIST && t != XS_NORMAL && t != XS_BTEST)) return -1;
-    return t == XS_COND ? (int)(sizeof more_cond / sizeof *more_cond) : t == XS_BTEST ? 0 : 1;
+    *m = t == XS_COND ? more_cond : t == XS_PROOF ? more_proof : more_aim;
+    if(!board()->edx || (t != XS_COND && t != XS_BDIST && t != XS_NORMAL && t != XS_BTEST && t != XS_PROOF)) return -1;
+    return t == XS_COND ? (int)(sizeof more_cond / sizeof *more_cond) : t == XS_PROOF ? 2 : t == XS_BTEST ? 0 : 1;
 }
 static form_t const *sform(int t)      /* type t's form, with the exam board (the ladder and the types after it: Edexcel's only) */
 {
-    static field_t ef[4][MAXF];         /* (one for each type: a form in use stays while another is asked about) */
-    static form_t eform[4];
+    static field_t ef[5][MAXF];         /* (one for each type: a form in use stays while another is asked about) */
+    static form_t eform[5];
     field_t const *m;
-    int n = more_rows(t, &m), i = t == XS_COND ? 0 : t == XS_BDIST ? 1 : t == XS_NORMAL ? 2 : 3;
+    int n = more_rows(t, &m), i = t == XS_COND ? 0 : t == XS_BDIST ? 1 : t == XS_NORMAL ? 2 : t == XS_PROOF ? 4 : 3;
     if(board()->edx && t < (int)(sizeof eforms / sizeof *eforms) && eforms[t].f) return &eforms[t];
     if(t == XS_VTGRAPH && board_gcse()) return &gcse_vt;
     if(n < 0) return &sforms[t];
@@ -1780,6 +1791,7 @@ static form_t const *sform(int t)      /* type t's form, with the exam board (th
     memcpy(ef[i] + sforms[t].nf, m, n * sizeof *ef[i]);
     eform[i].nf += n;
     if(t == XS_BTEST) ef[i][4] = btest_x;
+    if(t == XS_PROOF) ef[i][4] = proof_do;
     eform[i].f = ef[i];
     return &eform[i];
 }
@@ -2136,7 +2148,7 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
             continue;
         }
         field_t const *f = &form->f[i];
-        if(f->kind == F_HEAD) { if(strchr(f->name, '^')) head_maths(f->name, 6, y); else eq_put(6, y + 3, OSF_MENU, EQ_BLUE, f->name); continue; }
+        if(f->kind == F_HEAD) { if(strchr(f->name, '^')) head_maths(f->name, 6, y); else eq_put(6, y + 3, OSF_MENU, EQ_BLUE, which == X_SOLVE && solve_t == XS_VECT ? fname(f) : f->name); continue; }
         if(f->kind == F_GIVEN) {
             int gx = put_label(18, y, f->name, OS_BLACK);
             if(given) {
@@ -4284,6 +4296,14 @@ static bool run_cmd(char const *cmd)
         add_row("Angle=", v);
         res_unit = "";
         if(c) add_row("cos(Angle)=", c);
+        cx o = work_find("Angle ABC=");             /* EDXFIX2 */
+        if(o) {
+            add_text("If a=AB and b=BC, angle ABC is the other one:", true);
+            res_unit = DEG;
+            add_row("Angle ABC=", o);
+            res_unit = "";
+            if((o = work_find("cos ABC"))) add_row("cos ABC=", o);
+        }
         static char const *const w[1] = { "perpendicular" };
         work_notes(w, 1);
         break; }
