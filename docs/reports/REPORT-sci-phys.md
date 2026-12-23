@@ -10,6 +10,31 @@ on the row) whatever the calculator's angle setting is.
 ![topics](../shots/sci-phys/menu.png) ![setup](../shots/sci-phys/projectile-setup.png) ![result](../shots/sci-phys/projectile-result.png)
 ![total reflection](../shots/sci-phys/total-reflection.png) ![working](../shots/sci-phys/shm-working.png) ![OLED](../shots/sci-phys/binding-oled.png)
 
+## Round 4: June 2017
+
+A third independent check, on June 2017, gave **112 of 166** (148 with plain own steps). June 2018 gave **121 of 191**. Both are blind: played
+before the faults they found were mended. The papers have not been scored again since, so there is no newer number.
+
+| Fault | Now |
+|---|---|
+| Specific Charge refused a negative ion, and 3 for a 3- ion gave the wrong sign without a word | The charge takes its sign (-3); typed as 3, "Taken as a positive ion. For a negative one type -3" stands above the answer. Uniform Field, Deflected by Plates, Charge in a Field, de Broglie and Millikan take a negative charge too, and say that its size is used |
+| Moments said "in equilibrium" when only the moments balance | "They balance", and that the forces must too. With the forces up and down filled in, it compares them. Resultant of Forces says the same the other way round |
+| Resistor for an LED left out the cell's resistance | A row for the resistance there already; empty, the result says above the answer that none was taken |
+| 370 days for 365.5 | The value before rounding is shown in fewer figures, or on a second row, when it did not fit (all three sciences); Relativity also gives by how much the clocks, or the lengths, differ |
+| Op-Amp took every supply as a double one | It asks: +V and -V, or +V and 0 V; the comparator and "It saturates at" follow it |
+| SHM at displacement 0 refused: -6.94x10^-18 | What is left of terms that cancel is 0 (`sci_z` in `sci.c`), for every form's equations and for Projectile Motion, Energy Conservation, Op-Amp |
+| Potential Divider's Working "I=R1" | A value counts as a copy only when it is the same kind of quantity |
+| Ultrasound Reflection could not go back from a percentage | Both impedances, the larger and the smaller |
+| Taken without a word: refractive index 58, a photon of 1.46 J, a planet of radius 1190 m | "Check the unit: Its radius=1190 m. Is it in km?" The units that would make a typed value usual are named, wherever a row has a usual range; about 50 rows of Physics have a new one, and volumes, solute potential and magnification in Chemistry and Biology |
+
+Also new: peak power (AC), change of temperature (Gas Before and After), the next dark speed (Speed of Light), y^2=kx (Test a Relationship), the number of
+different photons from so many levels, a coil's diameter (Induced EMF), cm s^-1 and microwatts.
+
+Still not done: a third cell in a row of mixed cells, water heated by its own fall, a spring three times as stiff, the sign of a recoil, and graphs
+to draw or read. A range can't catch every wrong unit: a value that is also possible in the unit chosen gets no question.
+
+CGOS.g3a: 3,365,412 bytes, 3,361,328 before this round (+4,084). Fixed memory: 577,872 bytes, 578,112 before.
+
 ## Round 3: June 2018
 
 A second independent check, on June 2018 (all five options, 90 parts), gave 121 of 191 (129 with plain own steps). The parts below were then

@@ -281,7 +281,7 @@ static bool q10(void)
 static sci_field_t const mag_f[] = {
     { 'I', "Size of image", "image size", U_MIC, SF_POS },
     { 'A', "Actual size", "actual size", U_MIC, SF_POS, 1 },
-    { 'M', "Magnification", "magnification", NULL, SF_POS, .lo = 0.01, .hi = 1e7 },
+    { 'M', "Magnification", "magnification", NULL, SF_POS, .lo = 0.2, .hi = 1e7 },
     { 'u', "Uncertainty, ruler " PM, "uncertainty of image", U_MIC, SF_POS | SF_IN, .ph = "(if asked)" },
     { 'U', "Uncertainty, size " PM, "uncertainty of size", U_MIC, SF_POS, 1 },
 };
@@ -290,7 +290,7 @@ static char const *const mag_e[] = { "M=I/A", "U=u/M", 0 };
 static sci_field_t const bar_f[] = {
     { 'b', "Scale bar, measured", "bar measured", U_MIC, SF_POS },
     { 'L', "Scale bar, its label", "bar's label", U_MIC, SF_POS, 1 },
-    { 'M', "Magnification", "magnification", NULL, SF_POS, .lo = 0.01, .hi = 1e7 },
+    { 'M', "Magnification", "magnification", NULL, SF_POS, .lo = 0.2, .hi = 1e7 },
     { 'I', "Size of image", "image size", U_MIC, SF_POS },
     { 'A', "Actual size", "actual size", U_MIC, SF_POS, 1 },
 };
@@ -334,7 +334,7 @@ static char const *const count_e[] = { "N=c*D/v", "T=N*W", 0 };
 
 static sci_field_t const wp_f[] = {
     { 'w', "Water potential " PSI, PSI, U_WP },
-    { 's', "Solute potential " PSI "s", PSI "s", U_WP },
+    { 's', "Solute potential " PSI "s", PSI "s", U_WP, .lo = -1e5, .hi = -5 },
     { 'p', "Pressure potential " PSI "p", PSI "p", U_WP },
     { 'b', PSI " of the other side", NULL, U_WP, SF_IN, .ph = "(which way?)" },
 };
