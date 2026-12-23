@@ -28,8 +28,18 @@ enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_PARTS, XS_S
        XS_MDIM, XS_MCOL, XS_MOBL, XS_MWALL, XS_MIMP, XS_MPOW, XS_MWE, XS_MBLK, XS_MHC, XS_MVC, XS_MCOMP, XS_MCOMC, XS_MTOP, XS_MPT, XS_MCPL, XS_MROD, XS_MIPL, XS_MTRJ,
        XS_MSPR, XS_MSHM, XS_MVEC, XS_MVF, XS_MPEG, XS_MAIR, XS_MSAY,
        /* V110EDEXCEL: only Edexcel's specification asks these: listed and found with that board only (xs_shown) */
-       XS_NAPPROX, XS_LADDER, XS_N };
+       XS_NAPPROX, XS_LADDER, XS_STAGES, XS_VLINE,
+       /* its statistics (x_solve_stats.h, x_eqx_stats.h) */
+       XS_VENN, XS_TABLE, XS_BOTH, XS_PROFIT, XS_JOINT, XS_HIST, XS_HCURVE,
+       /* EDXALG: x_alg.c's, in its own order (XA_IMAGE first) */
+       XS_IMAGE, XS_FUNC, XS_FIT, XS_CROSS, XS_TERMS, XS_RECUR, XS_LOGS, XS_PROOF,
+       /* EDXCALC: x_ecalc.inc */
+       XS_WAVE, XS_N };
 int xs_shown(void);     /* how many of them the exam board has */
+
+/* how many rows type t's form has with every board: Edexcel's own rows (x_eqx.c: more_rows) come after them, so x_solve.c
+   finds those here and never by a number of its own: a shared row added later moves them (x_eqx.c) */
+int xs_own_rows(int t);
 
 /* where a solution goes (x_eqx.c's Result tab) */
 typedef struct {
@@ -58,6 +68,10 @@ void xs_carry_clear(void);
 
 /* V1SOLVE2: a differential equation's Rate: options (x_solve.c's de_dep[], de_ind[] in this order) */
 #define XS_DE_RATES "dy/dx|dy/dt|dx/dt|dh/dt|dP/dt|dV/dt|dN/dt|dA/dt|dm/dt|dr/dt|dt/dx|d\xe6\x47/dt"
+
+/* EDXCALC: this type is worked in radians whatever the setting (Edexcel's calculus); xs_was_deg: the setting was not */
+bool xs_radians(int t);
+extern bool xs_was_deg;
 
 /* V1SOLVE2: field i's name where it depends on a choice (a differential equation's letters); NULL: its own */
 char const *xs_field_name(int t, int i, uint8_t const *ch);

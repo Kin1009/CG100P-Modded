@@ -2034,6 +2034,7 @@ static cx best_form(cx v)
 
 #include "equation.h"
 #include "eqapp.h"
+#include "board.h"
 #include "working.h"
 #include <stdio.h>
 
@@ -3327,7 +3328,22 @@ static void join_extra(void)
     work_joined = true;
     char nl[96];
     bool has_n = !terms_only && ap_n_line(nl, sizeof nl);
-    int n = terms_n + work_n + has_n;
+    /* EDXALG: n from a sum: the quadratic (9MA0/01 Jun22 Q13ii) and which root to keep (Jun22 Q13iic, 9MA0/02 Jun24 Q2c) */
+    char q[3][96];
+    int nq = 0;
+    if(board()->edx && !terms_only && !isnan(asked[AP_S]) && isnan(asked[AP_N]) && nsols == 2) {
+        double a = nw_val(AP_A), d = nw_val(AP_D), S = asked[AP_S], b = (2 * a - d) / d, c = -2 * S / d;
+        double n1 = fmin(sols[0][AP_N], sols[1][AP_N]), n2 = fmax(sols[0][AP_N], sols[1][AP_N]), last = a + (n2 - 1) * d;
+        if(isfinite(b) && isfinite(c) && d != 0 && n1 >= 1 && fabs(n1 - round(n1)) < 1e-9 && fabs(n2 - round(n2)) < 1e-9) {
+            char s[5][32];
+            ev_num_text(fabs(b), 10, '\x87', s[0], 32); ev_num_text(fabs(c), 10, '\x87', s[1], 32);
+            ev_num_text(n1, 10, '\x87', s[2], 32); ev_num_text(n2, 10, '\x87', s[3], 32); ev_num_text(last, 10, '\x87', s[4], 32);
+            snprintf(q[nq++], 96, "So n\xe5\xc2%s%sn%s%s=0", b < 0 ? "-" : "+", s[0], c < 0 ? "-" : "+", s[1]);
+            snprintf(q[nq++], 96, "n=%s or n=%s", s[2], s[3]);
+            if(last < 0) snprintf(q[nq++], 96, "With n=%s the last term is %s, below 0: if that can't be, n=%s", s[3], s[4], s[2]);
+        }
+    }
+    int n = terms_n + work_n + has_n + nq;
     if(n == work_n) return;
     expr_t **rows = malloc(n * sizeof *rows);
     if(!rows) return;
@@ -3338,6 +3354,12 @@ static void join_extra(void)
         expr_t *r = m2_new(NULL, 0, false);
         cursor_t c = { r, 0 };
         m2_insert_string(&c, nl);
+        rows[o++] = r;
+    }
+    for(int i = 0; i < nq; i++) {
+        expr_t *r = m2_new(NULL, 0, false);
+        cursor_t c = { r, 0 };
+        m2_insert_string(&c, q[i]);
         rows[o++] = r;
     }
     free(work_rows);

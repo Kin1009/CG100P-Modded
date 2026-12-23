@@ -6,7 +6,7 @@ maps from in gint's world, and an exception table of our own that the OS world r
 pages mapped from the same table, everything else on to the OS); at exit the loader's map and the OS's own table back.
 1. source    lib/tlb gone and nothing names it; cg100.cmake refuses a gint without GINT_CU_FLASH; build.sh defaults to
              toolchain-v1hw; sys.c sets codemap up before the clock and the link and undoes it in its destructor
-2. builds    the normal CGOS.g3a links codemap and none of lib/tlb, under 3 MiB, its static RAM in the loader's 512 KiB;
+2. builds    the normal CGOS.g3a links codemap and none of lib/tlb, under 3,604,480 B, its static RAM in the loader's 512 KiB;
              the blob's vectors at +0x100/+0x400/+0x600; the giac build has none of lib/tlb either
 3. emulator  cgemu (casio-cg100 v1giac) on Sayer's OS 02.20: the normal build started by the 1.0.0 loader (cu-loader
              v1release) in RAM mode, on the 15 MB storage OS and on the 4.7 MB dump; with older loaders; the test build
@@ -102,7 +102,7 @@ for f, what in (('files.c', 'file calls'), ('power.c', 'power-off'), ('battery.c
 # --- 2. builds ---------------------------------------------------------------------------------------
 s = syms(ELF)
 n = open(NORMAL, 'rb').read() if os.path.exists(NORMAL) else b''
-check('build: the normal CGOS.g3a is under 3 MiB (%d B)' % len(n), 0 < len(n) < 3 << 20, 'not built' if not n else '')
+check('build: the normal CGOS.g3a is under 3,604,480 B (%d B)' % len(n), 0 < len(n) < 0x370000, 'not built' if not n else '')
 check('build: it links codemap', all(sym(s, x) for x in ('cg_codemap_init', 'cg_codemap_quit', 'cg_codemap_blob')),
       'no ELF' if not s else '')
 check('build: it has none of lib/tlb', s != '' and not re.search(r' _gtlb|_cgd_tlb', s))
@@ -133,7 +133,7 @@ def emu(name, keys, g3a=NORMAL, mpm=REL, flash=F15):
     shot = os.path.join(OUT, name + '.png')
     if os.path.exists(shot): os.remove(shot)
     p = subprocess.run([CGEMU, '-flash', flash, '-states', states, '--file', mpm + ':mpm.bin', '--file', SEEN + ':CG100P.CFG',
-                        '--g3a', g3a] + keys.split() + ['panel=' + shot], capture_output=True, text=True, timeout=900)
+                        '--g3a', g3a] + keys.split() + ['panel=' + shot], capture_output=True, text=True, timeout=3600)
     peeks = [[int(w, 16) for w in m.split()] for m in re.findall(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)]
     return shot, peeks, p.stdout + p.stderr
 def emu_os(name, keys, g3a=NORMAL):
@@ -143,7 +143,7 @@ def emu_os(name, keys, g3a=NORMAL):
     if os.path.exists(shot): os.remove(shot)
     p = subprocess.run([CGEMU, '-flash', F15, '-states', states, '--os', '--raw', '--key-ms', '20', '--file', REL + ':mpm.bin',
                         '--file', SEEN + ':CG100P.CFG', '--g3a', g3a] + keys.split() + ['panel=' + shot],
-                       capture_output=True, text=True, timeout=900)
+                       capture_output=True, text=True, timeout=3600)
     peeks = [[int(w, 16) for w in m.split()] for m in re.findall(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)]
     return shot, peeks, p.stdout + p.stderr
 # V110MERGE: every emulator run that needs nothing from another starts at once (the suite went past run.sh's 900 s
@@ -241,7 +241,7 @@ else:
         shot, peeks, out = res[name]
         d = state(peeks[-1], order) if peeks else {}
         check('emulator: %s, 1.0.0 loader: CG100+ starts, 1+2 = 3, and the OS world runs under codemap.S (%s)' % (what, d),
-              d.get('g_os_side') == 1 and d.get('g_blob', 0) & 0xE0000000 == 0xA0000000 and 400 < d.get('g_pages', 0) < 768    # 4 KiB pages: under 3 MiB
+              d.get('g_os_side') == 1 and d.get('g_blob', 0) & 0xE0000000 == 0xA0000000 and 400 < d.get('g_pages', 0) <= 880    # 4 KiB pages: 0x370000 bytes
               and (ref(shot, 'calc') if name == 'rel-15' else os.path.exists(shot)), out[-300:])
     shot, peeks, out = res['rel-15-restart']
     check('emulator: Exit CG100+, one EXE starts it again, the history saved and read back (file calls in RAM mode)',

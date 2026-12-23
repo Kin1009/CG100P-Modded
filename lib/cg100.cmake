@@ -69,8 +69,9 @@ function(cg100_addin)
   # Such a build is GPL-3.0-or-later as a whole, since giac is (REPORT-khicas1.md 1.1); without
   # CG_GIAC nothing changes (CG_GIAC is 0, giac_cg_*() are not called). giac makes the image larger
   # than the loader's RAM limit: CG_ROM_MIB defaults to 8 then, and the add-in runs from flash.
-  # ROM n: the add-in may be n MiB (CG100+: 3, 22 Dec). The Casio Unlocked loader copies up to 0x370000 bytes
-  # (3.4 MiB) to RAM; keep under 3 so there is room to spare. What the image takes, the heap loses.
+  # ROM n: the linker gives the add-in n MiB (CG100+: 4, 23 Dec). The Casio Unlocked loader copies up to 0x370000 bytes
+  # (3,604,480) to RAM: that is the limit to keep under (cgos/tests/v101tlbtest.py checks it), over it the add-in runs
+  # from flash. What the image takes, the heap loses.
   set(giac "$ENV{CG_GIAC}")
   set(rom "$ENV{CG_ROM_MIB}")
   if(A_GIAC AND giac)
@@ -114,9 +115,9 @@ function(cg100_addin)
     set_target_properties(Gint::Gint PROPERTIES INTERFACE_LINK_OPTIONS "-T;${CMAKE_CURRENT_BINARY_DIR}/rom.ld")
   endif()
   # V110FIN: COLD file ...: source files whose string literals the add-in holds deflated (coldlink.py), to save size; the
-  # add-in says when they are unpacked (cgos/src/coldstr.c). DEFLATE: cgos/tools/deflate.py. Not in an add-in that runs
-  # from flash (giac): there is room there, and its static RAM is short.
-  if(A_COLD AND NOT (rom AND rom GREATER 3))
+  # add-in says when they are unpacked (cgos/src/coldstr.c). DEFLATE: cgos/tools/deflate.py. Not in a build with
+  # giac, which runs from flash: there is room there, and its static RAM is short.
+  if(A_COLD AND NOT (A_GIAC AND giac))
     if(NOT (rom AND rom GREATER 2))     # (else: ld is the larger one, from above)
       execute_process(COMMAND fxsdk path sysroot OUTPUT_VARIABLE sysroot OUTPUT_STRIP_TRAILING_WHITESPACE)
       file(READ "${sysroot}/sh3eb-elf/lib/fxcg50.ld" ld)
