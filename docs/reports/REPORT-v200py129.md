@@ -89,10 +89,11 @@ replaced only once the new one is written and read back.
 
 - Shut to scripts: CGOS.g3a and every add-in, CG100+'s and the loader's files, Casio's system folder. "CGOS.g3a is protected".
 - Full storage: `OSError: [Errno 28] No space left on device`, the old file whole. Missing: `[Errno 2] No such file or directory`.
-- Fixed on the way: files never closed in a loop (`open(n, "w").write(b)`) filled the memory after 1 MB in all.
+- Fixed on the way: files never closed in a loop (`open(n, "w").write(b)`) filled the memory after 1 MB in all; and one not
+  closed, then opened again to write, was lost if the new one found no room.
 
-*Checked:* 60 file checks and the protected names in `tests/py129test.py`; a storage filled by a script on the emulated
-calculator (@FULL@).
+*Checked:* 62 file checks and the protected names in `tests/py129test.py`; a storage filled by a script on the emulated
+calculator: after 58 files of 200 KB the script was told there is no space, and went on.
 
 ## 5. Safe to run, and speed
 
@@ -143,8 +144,9 @@ CG100+ Help (SHIFT TOOLS in Calculate). The new English lines are in `cgos/tools
 
 @SUITES@
 
-New in `tests/run.sh`: py129test 128, pycmptest 797, py129libtest 88, py129safetest 64. `tests/py129emu.py` needs the private
-emulator and is not in it. One frame of ux2test is reached with one RIGHT more (the help has a part more).
+New in `tests/run.sh`: py129test 130, pycmptest 797, py129libtest 88, py129safetest 64. `tests/py129emu.py` needs the private
+emulator and is not in it. One frame of ux2test is reached with one RIGHT more (the help has a part more). recurtest, v1fintest and v1smalltest
+link the simulator themselves: they take the second interpreter in too.
 
 The calculator build has 0 errors and one warning (`gt_graph.c:608`), which main has too.
 

@@ -563,9 +563,9 @@ static int small_popup(char const *title, char const *const *labels, int n, int 
         }
         dupdate();
         int k = key_wait();
-        if(k == K_UP) sel = (sel + n - 1) % n;
+        if(k == K_UP) sel = list_step(k, sel, n);
         if(k == K_PGUP || k == K_PGDOWN) sel = k == K_PGUP ? 0 : n - 1;       /* V110AUDITMATHS (measured) */
-        if(k == K_DOWN) sel = (sel + 1) % n;
+        if(k == K_DOWN) sel = list_step(k, sel, n);
         if(k == K_OK || k == K_EXE) break;             /* V110AUDITMATHS: LEFT and RIGHT do nothing (measured) */
         if(k == K_1) { sel = 0; break; }
         if(k == K_2) { sel = 1; break; }
@@ -1644,10 +1644,11 @@ static void enter_setup(void)
 static void key_select(int k)
 {
     int n = nselect(), cur = xsel >= 0 ? D_COUNT + xsel : dsel;
-    if(k == K_UP) cur = (cur + n - 1) % n;
-    if(k == K_DOWN) cur = (cur + 1) % n;
+    if(k == K_UP) cur = list_step(k, cur, n);
+    if(k == K_DOWN) cur = list_step(k, cur, n);
     if(k == K_PGUP) cur = cur > 3 ? cur - 3 : 0;
     if(k == K_PGDOWN) cur = cur + 3 < n ? cur + 3 : n - 1;
+    page_on(k, cur, n);         /* V200HOLD */
     if(cur >= D_COUNT) xsel = cur - D_COUNT; else { xsel = -1; dsel = cur; }
     if(k >= 0 && (k == K_OK || k == K_EXE || k == K_NEXTTAB)) {         /* (RIGHT: nothing, measured) */
         if(xsel >= 0) { if(xq_dist(xsel, draw_select)) go_home = true; key_wait_release(); }
@@ -1661,10 +1662,11 @@ static void key_setup(int k)
     int kd = kind[row];
     if(k == K_BACK || k == K_PREVTAB) { screen = 0; return; }
     if(k == K_NEXTTAB) { execute(); return; }
-    if(k == K_UP) row = (row + n - 1) % n;
-    if(k == K_DOWN) row = (row + 1) % n;
+    if(k == K_UP) row = list_step(k, row, n);
+    if(k == K_DOWN) row = list_step(k, row, n);
     if(k == K_PGUP) row = row > 5 ? row - 5 : 0;
     if(k == K_PGDOWN) row = row + 5 < n ? row + 5 : n - 1;
+    page_on(k, row, n);         /* V200HOLD */
     if(k == K_TOOLS) {
         /* CG100+ (Normal): the Formula Solver's two Normal forms, after Casio's item */
         static popitem_t const tools[3] = { { "Input Descriptions", NULL, 0 },
@@ -1729,13 +1731,14 @@ static void key_setup(int k)
 
 static void key_list_results(int k)
 {
-    if(k == K_UP) lsel = (lsel + ln - 1) % ln;
-    if(k == K_DOWN) lsel = (lsel + 1) % ln;
+    if(k == K_UP) lsel = list_step(k, lsel, ln);
+    if(k == K_DOWN) lsel = list_step(k, lsel, ln);
     if(k == K_PGUP) lsel = lsel > ltop ? ltop : lsel > 4 ? lsel - 4 : 0;
     if(k == K_PGDOWN) {
         int last = ltop + 3 < ln ? ltop + 3 : ln - 1;
         lsel = lsel < last ? last : lsel + 4 < ln ? lsel + 4 : ln - 1;
     }
+    page_on(k, lsel, ln);       /* V200HOLD */
     /* (measured: RIGHT past the last column goes on to the next row) */
     if(k == K_LEFT) {
         if(lcol > 0) lcol--;

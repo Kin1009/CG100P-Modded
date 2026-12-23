@@ -1071,6 +1071,7 @@ static void move(int k)
     if(to < 0) to = 0;
     int n = line_len(to);
     cur = start[to] + (c < n ? c : n);
+    page_on(k, to, nlines);     /* V200HOLD */
 }
 static bool is_move(int k) { return k == K_LEFT || k == K_RIGHT || k == K_UP || k == K_DOWN || k == K_PGUP || k == K_PGDOWN; }
 
@@ -1122,8 +1123,8 @@ static void editor(void)
     }
     if(cand >= 0 && !sh) {
         int n = suggestion(0, NULL);
-        if(k == K_UP) { cand = (cand + n - 1) % n; return; }
-        if(k == K_DOWN) { cand = (cand + 1) % n; return; }
+        if(k == K_UP) { cand = list_step(k, cand, n); return; }
+        if(k == K_DOWN) { cand = list_step(k, cand, n); return; }
         if(k == K_OK || k == K_EXE || k == K_RIGHT) { take_suggestion(); return; }
         if(k == K_BACK) { cand = -1; return; }
     }
@@ -1482,6 +1483,7 @@ static void shell(void)
         if(at < 0) at = 0;
         sh_sel = at >= prompt ? -1 : at;
         if(sh_sel != was) sh_hs = 0;
+        page_on(k, sh_sel < 0 ? prompt : sh_sel, prompt + 1);      /* V200HOLD */
         return;
     }
     if(sh_sel >= 0) {

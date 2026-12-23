@@ -1440,8 +1440,7 @@ bool gt_modify_run(void)
         bool enter = k == K_EXE || k == K_OK;       /* V110AUDITGRAPH (measured): the lit value's empty box */
         if(leaves(k) && !enter) break;
         if(k == K_TOOLS) gt_modify_tools(first, mod_var[mod_sel < mod_n ? mod_sel : mod_n - 1], modify_screen);
-        if(k == K_UP) mod_sel = mod_sel ? mod_sel - 1 : mod_n;
-        if(k == K_DOWN) mod_sel = mod_sel < mod_n ? mod_sel + 1 : 0;
+        if(k == K_UP || k == K_DOWN) mod_sel = list_step(k, mod_sel, mod_n + 1);
         if((k == K_LEFT || k == K_RIGHT) && mod_sel < mod_n) {
             int u = mod_var[mod_sel];
             double was = ev_vars[u].d, v = was + (k == K_RIGHT ? mod_step : -mod_step);

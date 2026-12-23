@@ -286,8 +286,8 @@ bool onb_run(void)
             }
             continue;
         }
-        if(k == K_UP) choice = (choice + NCH) % (NCH + 1);
-        if(k == K_DOWN) choice = (choice + 1) % (NCH + 1);
+        if(k == K_UP) choice = list_step(k, choice, NCH + 1);
+        if(k == K_DOWN) choice = list_step(k, choice, NCH + 1);
         if(k != K_OK && k != K_EXE) continue;
         if(choice == NCH) break;
         if(choice == CH_THEME) {

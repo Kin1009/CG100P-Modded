@@ -348,8 +348,8 @@ bool cudb_run(void)
             if(word[0]) { word[0] = 0; filter(); continue; }
             break;
         }
-        if(k == K_UP && nshown) sel = (sel + nshown - 1) % nshown;
-        if(k == K_DOWN && nshown) sel = (sel + 1) % nshown;
+        if(k == K_UP && nshown) sel = list_step(k, sel, nshown);
+        if(k == K_DOWN && nshown) sel = list_step(k, sel, nshown);
         sel = list_page(k, sel, top, ROWS, nshown);
         if((k == K_OK || k == K_EXE || k == K_RIGHT) && nshown) {
             view(&ent[shown[sel]]);
@@ -661,6 +661,7 @@ static void view_note(cudb_entry_t const *e)
         if(k == K_LEFT || k == K_PGUP) scroll -= VIEW_H - 20;
         if(scroll > maxs) scroll = maxs;
         if(scroll < 0) scroll = 0;
+        page_on(k, scroll, maxs + 1);           /* V200HOLD */
     }
     note_free();
 }
@@ -805,6 +806,7 @@ static void view_table(cudb_entry_t const *e)
         if(k == K_LEFT && cc > 0) cc--;
         if(k == K_PGDOWN) { cr += vis; if(cr > t.rows - 1) cr = t.rows - 1; }
         if(k == K_PGUP) { cr -= vis; if(cr < f) cr = f; }
+        page_on(k, cr - f, t.rows - f);         /* V200HOLD */
         if(cr < f && t.rows > f) cr = f;
         if(k == K_TOOLS && t.rows > f) {
             popitem_t it[1] = { { "Send to List", NULL, 0 } };
@@ -954,6 +956,7 @@ static void pic_loop(pic_t *pp, bool pdf, cimg_t const *raw)
             if(zoom > 4) zoom = 4;
             sx = cx * zoom - VIEW_W / 2;
             sy = cy * zoom - VIEW_H / 2;
+            if(zoom < 4) key_hold_on();
         }
         else if(key == K_MINUS && zoom) {
             int cx = (ox + VIEW_W / 2) * 16 / s16, cy = (oy + VIEW_H / 2) * 16 / s16;
@@ -962,6 +965,7 @@ static void pic_loop(pic_t *pp, bool pdf, cimg_t const *raw)
             int s = zoom ? 16 * zoom : fit;
             sx = cx * s / 16 - VIEW_W / 2;
             sy = cy * s / 16 - VIEW_H / 2;
+            if(zoom) key_hold_on();
         }
         else if(key == K_DOWN) {
             if(sy < maxy) sy += step;
@@ -973,10 +977,10 @@ static void pic_loop(pic_t *pp, bool pdf, cimg_t const *raw)
         }
         else if(key == K_RIGHT) { if(sx < maxx) sx += VIEW_W / 4; else if(pdf && k + 1 < p.pages) { k++; loaded = false; sy = 0; } }
         else if(key == K_LEFT) { if(sx > 0) sx -= VIEW_W / 4; else if(pdf && k > 0) { k--; loaded = false; sy = 0; } }
-        else if((key == K_NEXTTAB || key == K_PGDOWN) && pdf && k + 1 < p.pages) { k++; loaded = false; sy = 0; }
-        else if((key == K_PREVTAB || key == K_PGUP) && pdf && k > 0) { k--; loaded = false; sy = 0; }
-        else if(key == K_PGDOWN) sy += VIEW_H - 20;
-        else if(key == K_PGUP) sy -= VIEW_H - 20;
+        else if((key == K_NEXTTAB || key == K_PGDOWN) && pdf && k + 1 < p.pages) { k++; loaded = false; sy = 0; page_on(key, k, p.pages); }     /* V200HOLD */
+        else if((key == K_PREVTAB || key == K_PGUP) && pdf && k > 0) { k--; loaded = false; sy = 0; page_on(key, k, p.pages); }
+        else if(key == K_PGDOWN) { sy += VIEW_H - 20; page_on(key, sy, maxy + 1); }
+        else if(key == K_PGUP) { sy -= VIEW_H - 20; page_on(key, sy, maxy + 1); }
     }
     free(pg.data);
     free(p.off);

@@ -200,10 +200,10 @@ static void list_tab(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME || (k == K_BACK && os_from_search)) go_home = true;
-        else if(k == K_UP) lmode = (lmode + FM_MODES - 1) % FM_MODES;
-        else if(k == K_DOWN) lmode = (lmode + 1) % FM_MODES;
-        else if(k == K_PGUP) { lmode = lmode > 5 ? lmode - 5 : 0; }
-        else if(k == K_PGDOWN) { lmode = lmode < FM_MODES - 6 ? lmode + 5 : FM_MODES - 1; }
+        else if(k == K_UP) lmode = list_step(k, lmode, FM_MODES);
+        else if(k == K_DOWN) lmode = list_step(k, lmode, FM_MODES);
+        else if(k == K_PGUP) { lmode = lmode > 5 ? lmode - 5 : 0; page_on(k, lmode, FM_MODES); }      /* V200HOLD */
+        else if(k == K_PGDOWN) { lmode = lmode < FM_MODES - 6 ? lmode + 5 : FM_MODES - 1; page_on(k, lmode, FM_MODES); }
         else if(k == K_OK || k == K_EXE || k == K_NEXTTAB) { mode = lmode; tab = 1; srow = -2; stop_ = 0; }
         else if(k == K_SETTINGS) {
             int n;
@@ -526,8 +526,7 @@ static void setup_tab(void)
         keypad_mod_clear();
         bool ok = k == K_OK || k == K_EXE;
         if(k == K_HOME) go_home = true;
-        else if(k == K_UP) srow = srow == -2 ? last : srow - 1;
-        else if(k == K_DOWN) srow = srow == last ? -2 : srow + 1;
+        else if(k == K_UP || k == K_DOWN) srow = list_step(k, srow + 2, last + 3) - 2;       /* V200HOLD: rows -2 to last */
         else if(k == K_PGUP) srow = srow >= 0 ? -1 : -2;
         else if(k == K_PGDOWN) {        /* the page's last row, then five more */
             int end = stop_ + ROWS - 1;
@@ -680,8 +679,8 @@ static void table_tab(void)
         if(k == K_HOME) go_home = true;
         else if(k == K_BACK || k == K_PREVTAB) tab = 1;
         else if(k == K_NEXTTAB || k == K_OK || k == K_EXE) tab = 3;
-        else if(k == K_UP) trow = (trow + n - 1) % n;
-        else if(k == K_DOWN) trow = (trow + 1) % n;
+        else if(k == K_UP) trow = list_step(k, trow, n);
+        else if(k == K_DOWN) trow = list_step(k, trow, n);
         else if(k == K_LEFT || k == K_RIGHT) { at = (at + (k == K_LEFT ? 3 * n - 1 : 1)) % (3 * n); trow = at / 3; tcol = at % 3; }
     }
 }

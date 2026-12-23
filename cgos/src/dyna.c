@@ -422,8 +422,8 @@ static void setup_tab(void)
         if(value && ((os_extras && field_popup_key(k)) || popup_value_key(k) > 0)) { edit_value(k); continue; }
         keypad_mod_clear();
         if(k == K_HOME) conic_go_home = true;
-        else if(k == K_UP) sel = (sel + n - 1) % n;
-        else if(k == K_DOWN) sel = (sel + 1) % n;
+        else if(k == K_UP) sel = list_step(k, sel, n);
+        else if(k == K_DOWN) sel = list_step(k, sel, n);
         else if(k == K_BACK || k == K_PREVTAB) gt_dyna_tab = 0;
         else if(k == K_NEXTTAB) execute();
         else if(k == K_RIGHT && !sel) pick_letter();       /* V110AUDITGRAPH (measured) */

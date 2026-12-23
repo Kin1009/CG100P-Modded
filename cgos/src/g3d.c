@@ -605,8 +605,8 @@ static int pick_template(int which, int *sel, int *top)
         draw_templates();
         dupdate();
         int k = key_wait();
-        if(k == K_UP) *sel = (*sel + n - 1) % n;
-        if(k == K_DOWN) *sel = (*sel + 1) % n;
+        if(k == K_UP) *sel = list_step(k, *sel, n);
+        if(k == K_DOWN) *sel = list_step(k, *sel, n);
         if(k == K_OK || k == K_EXE || k == K_RIGHT) return *sel;       /* (V110AUDITGRAPH, measured: RIGHT and LEFT too) */
         if(k == K_HOME) { g3_go_home = true; return -1; }
         if(k == K_BACK || (k == K_LEFT && which)) return -1;

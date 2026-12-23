@@ -1103,8 +1103,8 @@ static bool lin_entry(int tpl, double *v, int colour)
             else keypad_type(&c, k);
             continue;
         }
-        if(k == K_UP) sel = (sel + 3) % 4;
-        if(k == K_DOWN) sel = (sel + 1) % 4;
+        if(k == K_UP) sel = list_step(k, sel, 4);
+        if(k == K_DOWN) sel = list_step(k, sel, 4);
         if(k == K_BACK || k == K_HOME) return false;
         if(sel == 3 && (k == K_OK || k == K_EXE)) return true;
         if(sel < 3) {

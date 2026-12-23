@@ -169,6 +169,7 @@ v200paperstest 97 97
 v110fmmechtest 195 195
 v110maths3test 80 80
 v110maths2test 119 119
+v200holdtest 169 169
 py129test 130 130
 pycmptest 797 797
 py129libtest 88 88
