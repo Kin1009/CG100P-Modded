@@ -1,5 +1,6 @@
 /* CG100+: the science forms (Database > Chemistry, Biology, Physics; + on only). One engine (sci.c) and one
    file of data per subject (sci_chem.c, sci_bio.c, sci_phys.c); sci_mr.c reads chemical formulae.
+   GCSE Maths (sci_gcse.c) is a subject too, in one .inc file per area.
 
    HOW TO ADD A FORM
    1. In the subject's file write its fields, one line each: a letter (A-Z, a-z: the letter its equations use),
@@ -133,7 +134,7 @@ typedef struct {
     uint8_t ngroups;                /* 0: not listed yet */
     uint32_t ink[16], blue[16];     /* its picture in Database's menu, 22 x 16: the black lines, the blue */
 } sci_subject_t;
-extern sci_subject_t const sci_chem, sci_bio, sci_phys;
+extern sci_subject_t const sci_gcse, sci_chem, sci_bio, sci_phys;
 
 /* --- for a calc --------------------------------------------------------------------- */
 bool sci_has(char sym);                     /* given (typed, or a starting value) */

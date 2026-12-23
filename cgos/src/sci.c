@@ -1720,18 +1720,19 @@ static bool run_form(sci_form_t const *f)
 
 //--- The lists ---------------------------------------------------------------------------------------------------
 
-static sci_subject_t const *const subj[3] = { &sci_chem, &sci_bio, &sci_phys };
-int sci_subjects(void) { int n = 0; for(int i = 0; i < 3; i++) n += subj[i]->ngroups > 0; return n; }
-sci_subject_t const *sci_subject(int k) { for(int i = 0; i < 3; i++) if(subj[i]->ngroups && !k--) return subj[i]; return NULL; }
+#define NSUBJ 4
+static sci_subject_t const *const subj[NSUBJ] = { &sci_gcse, &sci_chem, &sci_bio, &sci_phys };
+int sci_subjects(void) { int n = 0; for(int i = 0; i < NSUBJ; i++) n += subj[i]->ngroups > 0; return n; }
+sci_subject_t const *sci_subject(int k) { for(int i = 0; i < NSUBJ; i++) if(subj[i]->ngroups && !k--) return subj[i]; return NULL; }
 int sci_count(void)
 {
     static int n = -1;
-    if(n < 0) { n = 0; for(int i = 0; i < 3; i++) for(int g = 0; g < subj[i]->ngroups; g++) n += subj[i]->groups[g].n; }
+    if(n < 0) { n = 0; for(int i = 0; i < NSUBJ; i++) for(int g = 0; g < subj[i]->ngroups; g++) n += subj[i]->groups[g].n; }
     return n;
 }
 sci_form_t const *sci_form(int k, sci_subject_t const **s)
 {
-    for(int i = 0; i < 3; i++) for(int g = 0; g < subj[i]->ngroups; g++) {
+    for(int i = 0; i < NSUBJ; i++) for(int g = 0; g < subj[i]->ngroups; g++) {
         sci_group_t const *G = &subj[i]->groups[g];
         if(k < G->n) { if(s) *s = subj[i]; return &G->forms[k]; }
         k -= G->n;
