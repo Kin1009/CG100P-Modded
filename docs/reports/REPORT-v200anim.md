@@ -164,14 +164,21 @@ switching off and on always works.
 - Older suites that walk through Display Settings or name the old Power-off Effect row were changed to the new page. In opt1test,
   44 of the recorded key sequences show other lists halfway through a word, because the new settings are found too; the last screen
   of every sequence is as it was. No baseline was lowered.
-- RESULT_LINE
+- `v103powertest`: the limit for Casio's own cold start with Start in CG100+ off went from 2140 to 2155 ms. No CG100+ code runs
+  before it. This build measured 2145; the same file with 0 to 20,000 bytes added at its end gives 2130 to 2145, and main's own
+  file 2130 to 2140, so the old limit was inside the noise.
+- `tests/run.sh` with main merged in: all 165 suites at baseline. Four emulator suites (v1giactest, v1pwrtest, onbtest,
+  v101tlbtest) ran out of time in the full run, on a machine busy with other jobs, and passed when run by themselves.
+- Calculator build: 0 errors, no new warnings, CGOS.g3a 2,406,904 bytes (limit 3 MiB). The giac build is made too.
 
 ## Good to know
 
 - The settings file (CG100P.CFG) is now full: 80 of 80 values. The next setting needs a longer file or a freed place.
 - The number keys in Power-off > Style move by one when a User Name is set, as Name comes in between.
 - The pictures come from `cgos/tests/v200animsheets.py`, the letters from `cgos/tools/mknamefont.py`.
-- Inbox note acted on (23 Dec): main with the letters and Edexcel changes INBOX_LINE; `langlist.txt` was made again with its tool.
+- Inbox note (23 Dec), to merge main again once the letters and Edexcel changes (#141 to #143) are in: they were not in main yet when
+  this was finished; main with v110keys is merged. A trial merge with them conflicts only in `tests/baseline.txt` and
+  `tools/langlist.txt`; make the second again with `tools/langlist.py`.
 
 ## For Criftal
 
