@@ -35,7 +35,7 @@ bool mpy_running(void) { return heap != NULL; }
 bool mpy_start(void)
 {
     if(heap) return true;
-    if(!LATE_READY(python)) return false;       /* the interpreter's own constants (coldstr.h) */
+    LATE(python);       /* the interpreter's own constants (coldstr.h) */
     pystack = malloc(PYSTACK);
     if(!pystack) return false;
     for(heap_n = HEAP_MAX; heap_n >= HEAP_MIN; heap_n -= 32 * 1024)

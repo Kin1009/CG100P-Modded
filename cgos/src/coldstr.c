@@ -23,9 +23,8 @@ int cold_unpack(void)
 }
 
 #ifdef CG_COLD
-bool late_unpack(late_t const *p)
+void late_unpack(late_t const *p)
 {
-    if(!*p->done) *p->done = zinflate_packed(p->ram, p->len, p->z, p->zlen) == p->len;
-    return *p->done;
+    if(!*p->done) *p->done = zinflate_late(p->ram, p->len, p->z, p->zlen) == p->len;     /* (coldlink.py checked the stream) */
 }
 #endif

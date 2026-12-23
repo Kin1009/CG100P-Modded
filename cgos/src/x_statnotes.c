@@ -5,6 +5,8 @@
    follows the AQA 7357 and OCR H645 mark schemes, including what they refuse:
    never "the data are Normal" (always the population), never "reduces bias" alone. */
 #include "os.h"
+#include "coldstr.h"
+#include "letters.h"
 #include "math2d.h"
 #include "eval.h"
 #include "statmath.h"
@@ -327,6 +329,7 @@ static bool have_data(void)
 
 void sn_dist_conditions(int d, double const *p, double lo, double hi, bool range)
 {
+    LATE(notes);
     char top[64], title[40];
     reset();
     if(d == D_BINOMIAL) {
@@ -466,6 +469,7 @@ static void binom_np(double n, double p)
 
 void sn_test_assumptions(sn_test_t const *t)
 {
+    LATE(notes);
     int k = t->kind;
     bool iv = k >= SK_IZ1;
     reset();
@@ -633,10 +637,19 @@ static void describe(data_t *d, sm_one_t *o, sm_one_t *o2)
     show("Comment: 1-Variable", top);
 }
 
+/* a number popup of these pages: a letter is refused, or its stored value used (letters.h) */
+static bool ask(char const *label, double *v, int first, void (*behind)(void))
+{
+    lt_ask = true;
+    bool ok = gt_ask_number(label, v, first, behind);
+    lt_ask = false;
+    return ok;
+}
+
 static void remove_value(data_t *d, sm_one_t *o, sm_one_t *o2, void (*behind)(void))
 {
     double v;
-    if(!gt_ask_number("Remove:", &v, 0, behind)) return;
+    if(!ask("Remove:", &v, 0, behind)) return;
     int at = -1;
     for(int i = 0; i < d->n; i++) if(d->x[i] == v && d->f[i] > 0) { at = i; break; }
     if(at < 0) { popup_message("Not in the list", NULL, behind); return; }
@@ -722,6 +735,7 @@ static void correlation(data_t *d, int type, bool reg)
 
 void sn_comment(int ctype, int xl, int yl, int fl, void (*behind)(void))
 {
+    LATE(notes);
     data_t d;
     sm_one_t *o = malloc(2 * sizeof *o);
     if(!o) return;
@@ -757,7 +771,7 @@ void sn_comment(int ctype, int xl, int yl, int fl, void (*behind)(void))
 
 static bool ask_int(char const *label, double *v, double lo, double hi, void (*behind)(void))
 {
-    if(!gt_ask_number(label, v, 0, behind)) return false;
+    if(!ask(label, v, 0, behind)) return false;
     if(*v != floor(*v) || *v < lo || *v > hi) {
         popup_message("Out of Domain", NULL, behind);
         return false;
@@ -944,6 +958,7 @@ static void design(void)
 
 void sn_sampling(int col, void (*behind)(void))
 {
+    LATE(notes);
     popitem_t const it[5] = { { "Simple Random", NULL, 0 }, { "Systematic", NULL, 0 },
         { "Stratified", NULL, 0 }, { "Other Methods", NULL, 0 }, { "Design", NULL, 0 } };
     reset();
@@ -963,6 +978,7 @@ void sn_sampling(int col, void (*behind)(void))
    critical value or p are given, calculating r is excluded, so there is nothing to run) */
 void sn_which_test(void (*behind)(void))
 {
+    LATE(notes);
     popitem_t const it[3] = { { "Proportion or probability", NULL, 0 }, { "Mean (Normal)", NULL, 0 },
         { "Correlation (pmcc)", NULL, 0 } };
     reset();
