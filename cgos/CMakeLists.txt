@@ -50,3 +50,7 @@ foreach(f ${CGOS_OWN})
   endif()
 endforeach()
 target_link_options(cgos PRIVATE -Wl,-O2 -flto=auto)       # (-O2: strings that end alike are one)
+# Every build links two or three times (lib/coldlink.py): a part whose code is the same is not compiled again, in those and in
+# the next build of this folder. The file is the same byte for byte (23 Dec)
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/lto")
+target_link_options(cgos PRIVATE "-flto-incremental=${CMAKE_CURRENT_BINARY_DIR}/lto")
