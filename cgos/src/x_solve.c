@@ -3921,6 +3921,7 @@ static bool t_ladder(A, uint8_t const *ch)
 
 #include "x_further.h"              /* V110FMPURE */
 #include "x_further2.h"
+#include "x_fstats.h"               /* V110FMSTATS */
 #include "x_fmech.h"                /* V110FMMECH */
 #include "x_fmech3.h"
 #include "x_fmech2.h"
@@ -3977,7 +3978,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_CONNECT: ok = t_connect(a, ch); break;
     case XS_NAPPROX: ok = t_napprox(a, ch); break;      /* V110EDEXCEL */
     case XS_LADDER: ok = t_ladder(a, ch); break;
-    default: ok = t >= XS_MDIM && t <= XS_MSAY ? t_fmech(t, a, ch) : t_further(t, a, ch);     /* V110FMPURE, V110FMMECH */
+    default: ok = t >= XS_FCI && t <= XS_FSAY ? t_fstats_ready(t, a, ch) : t >= XS_MDIM && t <= XS_MSAY ? t_fmech(t, a, ch) : t_further(t, a, ch);     /* V110FMPURE, V110FMSTATS, V110FMMECH */
     }
     map_dep = NULL;
     if(!ok) xs_carry_clear();

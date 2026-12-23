@@ -127,7 +127,7 @@ Working	wraps	146	cas_sim.c:194	From equation 1:
 Working	wraps	126	cas_tools.c:27	Turning point:
 Working	wraps	84	cas_tools.c:55	Quotient:
 Working	wraps	97	cas_tools.c:56	Remainder:
-Working	wraps	231	cas_tools.c:57 x_eqx.c:3574	Remainder 0: it is a factor
+Working	wraps	231	cas_tools.c:57 x_eqx.c:3745	Remainder 0: it is a factor
 Working	wraps	138	cas_tools.c:130 x_formula.c:3950	Sum to infinity:
 Working	wraps	130	cas_tools.c:135	Sum of n terms:
 Working	wraps	374	cas_tools.c:143	Standard results for the sums of r, r\xe5\xc2, r\xe5\xc3
@@ -238,7 +238,7 @@ Working	wraps	274	cas_tools.c:3093	A probability is outside 0 to 1:
 Working	wraps	157	cas_tools.c:3139	The total is not 1:
 Working	wraps	160	cas_tools.c:3154	Median: F(m)=1/2:
 Working	wraps	215	cas_tools.c:3204	Expand along the top row
-Working	wraps	40	cas_tools.c:3206 cas_tools.c:3229 x_eqx.c:3623	det=
+Working	wraps	40	cas_tools.c:3206 cas_tools.c:3229 x_eqx.c:3794	det=
 Working	wraps	294	cas_tools.c:3213	Singular (no inverse) when det=0:
 Working	wraps	239	cas_tools.c:3214	Otherwise it has an inverse
 Working	wraps	238	cas_tools.c:3218 cas_tools.c:3230	det=0: singular, no inverse
@@ -356,7 +356,7 @@ Working	wraps	95	cas_tools.c:4637	Power of x:
 Working	wraps	170	cas_tools.c:4639	No term: r not whole
 Working	wraps	48	cas_tools.c:4641 x_eqx.c:738 x_eqx.c:757 +1	Term:
 Working	wraps	155	cas_tools.c:4713	Times the bottom:
-Working	wraps	171	cas_tools.c:4823 x_eqx.c:3120	Auxiliary equation:
+Working	wraps	171	cas_tools.c:4823 x_eqx.c:3291	Auxiliary equation:
 Working	wraps	145	cas_tools.c:4828	Sign is not fixed
 Working	wraps	161	cas_tools.c:4896	PI (a constant): Y=
 Working	wraps	175	cas_tools.c:4898	General solution: Y=
@@ -407,7 +407,7 @@ Working	wraps	293	cas_tools.c:5861	Rate of change = rate in - rate out
 Working	wraps	473	cas_tools.c:5862	Assumed: it mixes evenly at once (really it takes time)
 Working	wraps	144	cas_tools.c:5891	Resultant force:
 Working	wraps	168	cas_tools.c:5894	Divide by the mass:
-Working	wraps	55	cas_tools.c:5928 x_eqx.c:581 x_eqx.c:621 +3	Given:
+Working	wraps	55	cas_tools.c:5928 x_eqx.c:581 x_eqx.c:621 +4	Given:
 Working	wraps	95	cas_tools.c:5946	In general:
 Working	wraps	93	cas_tools.c:6122	Write it as
 Working	wraps	195	cas_tools.c:6123	w=0: the only root is 0
@@ -603,27 +603,27 @@ Working	wraps	255	x_basen.c:1423	Lower case: add 32 (%s = %d)
 Working	wraps	262	x_basen.c:1424	Upper case: take 32 (%s = %d)
 Working	wraps	370	x_basen.c:1425	The digit's code is not its value: '%s' = %d
 Working	wraps	363	x_basen.c:1455	0-31 and 127: control codes, not printed
-Working	wraps	241	x_eqx.c:2972	f is not continuous between
-Working	wraps	171	x_eqx.c:2972	them: no conclusion
-Working	wraps	257	x_eqx.c:2976	Sign change and f continuous,
-Working	wraps	213	x_eqx.c:2984	Same sign: no root shown
-Working	wraps	259	x_eqx.c:2984	(there may be an even number)
-Working	wraps	42	x_eqx.c:2990	Skew
-Working	wraps	182	x_eqx.c:2991	The lines do not meet
-Working	wraps	270	x_eqx.c:3059	The two sides agree for every x
-Working	wraps	201	x_eqx.c:3138 x_solve.c:2307	Separate the variables
-Working	wraps	287	x_eqx.c:3141	Linear: the integrating factor is
-Working	wraps	290	x_eqx.c:3141	Linear: use an integrating factor
-Working	wraps	182	x_eqx.c:3144 x_solve.c:2311	Integrate both sides
-Working	wraps	233	x_eqx.c:3180	To solve it: TOOLS, Solve It
-Working	wraps	274	x_eqx.c:3181	Second order: use Second Order
-Working	wraps	236	x_eqx.c:3259	dx/dt=0 there: no gradient
-Working	wraps	210	x_eqx.c:3279	For these x, the range is
-Working	wraps	225	x_eqx.c:3279	For all real x, the range is
-Working	wraps	100	x_eqx.c:3449	Other form:
-Working	wraps	204	x_eqx.c:3515	Below the x-axis: Area=
-Working	wraps	78	x_eqx.c:3515	Estimate
-Working	wraps	231	x_eqx.c:3612	No inverse (singular) when
+Working	wraps	241	x_eqx.c:3143	f is not continuous between
+Working	wraps	171	x_eqx.c:3143	them: no conclusion
+Working	wraps	257	x_eqx.c:3147	Sign change and f continuous,
+Working	wraps	213	x_eqx.c:3155	Same sign: no root shown
+Working	wraps	259	x_eqx.c:3155	(there may be an even number)
+Working	wraps	42	x_eqx.c:3161	Skew
+Working	wraps	182	x_eqx.c:3162	The lines do not meet
+Working	wraps	270	x_eqx.c:3230	The two sides agree for every x
+Working	wraps	201	x_eqx.c:3309 x_solve.c:2307	Separate the variables
+Working	wraps	287	x_eqx.c:3312	Linear: the integrating factor is
+Working	wraps	290	x_eqx.c:3312	Linear: use an integrating factor
+Working	wraps	182	x_eqx.c:3315 x_solve.c:2311	Integrate both sides
+Working	wraps	233	x_eqx.c:3351	To solve it: TOOLS, Solve It
+Working	wraps	274	x_eqx.c:3352	Second order: use Second Order
+Working	wraps	236	x_eqx.c:3430	dx/dt=0 there: no gradient
+Working	wraps	210	x_eqx.c:3450	For these x, the range is
+Working	wraps	225	x_eqx.c:3450	For all real x, the range is
+Working	wraps	100	x_eqx.c:3620	Other form:
+Working	wraps	204	x_eqx.c:3686	Below the x-axis: Area=
+Working	wraps	78	x_eqx.c:3686	Estimate
+Working	wraps	231	x_eqx.c:3783	No inverse (singular) when
 Working	wraps	184	x_formula.c:2172	Equal for every value
 Working	wraps	224	x_formula.c:2175	No value makes them equal
 Working	wraps	191	x_formula.c:2184	\x060 (the only solution)
@@ -752,82 +752,99 @@ help	wraps	1317	catalog.c:1242	tables table percentage cumulative|statistical st
 help	wraps	720	catalog.c:1336	trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve
 help	wraps	1474	catalog.c:1411	closest nearest perpendicular bisector distance line lines intersect intersects intersection meet meets parallel point points midpoint mid axis intercept coordinates
 help	wraps	767	catalog.c:1681	possible satisfies satisfy determine deduce obtain suitable stay stays remain remains
-help	wraps	1147	catalog.c:2474	stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing
-help	wraps	782	catalog.c:2476	area areas shaded region enclosed bounded between curve curves line axis under integral
-help	wraps	924	catalog.c:2477	trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity
-help	wraps	789	catalog.c:2479	binomial expansion expand ascending powers terms valid validity estimate approximation
-help	wraps	574	catalog.c:2481	integrate integration substitution substitute use integral exact
-help	wraps	921	catalog.c:2482	root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies
-help	wraps	669	catalog.c:2483	vector vectors points magnitude distance angle triangle area position right
-help	wraps	756	catalog.c:2484	hypothesis test binomial significance level evidence claim proportion critical region
-help	wraps	611	catalog.c:2485	hypothesis test normal mean significance level evidence claim sample
-help	wraps	588	catalog.c:2486	conditional probability given independent events venn both either
-help	wraps	692	catalog.c:2487	normal normally distributed distribution mean standard deviation probability
-help	wraps	707	catalog.c:2488	constant acceleration suvat velocity speed displacement distance time particle
-help	wraps	609	catalog.c:2489	slope inclined plane rough smooth friction coefficient forces incline
-help	wraps	743	catalog.c:2490	moments moment rod beam plank pivot support supports reaction equilibrium uniform
-help	wraps	646	catalog.c:2491	projectile projected ball launched angle horizontal range maximum height
-help	wraps	660	catalog.c:2493	implicit implicitly curve dy dx gradient tangent normal stationary point xy
-help	wraps	797	catalog.c:2494	parametric parametrically parameter curve dy dx gradient tangent normal stationary point
-help	wraps	735	catalog.c:2495	form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha
-help	wraps	531	catalog.c:2496	triangle sine cosine rule angle side length area obtuse acute
-help	wraps	658	catalog.c:2497	sector arc circle radians radius segment chord perimeter length area angle
-help	wraps	934	catalog.c:2498	differential equation equations solve separable separating separation variables separate given initially
-help	wraps	666	catalog.c:2499	connected rate rates change increasing decreasing chain rule volume radius
-help	wraps	752	catalog.c:2500	exponential model ln log plot straight line gradient intercept growth decay constants
-help	wraps	1587	catalog.c:2502	largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions
-help	wraps	1056	catalog.c:2503	circle centre center radius diameter points inside outside lies tangent equation circumference chord segment cuts axis
-help	wraps	709	catalog.c:2504	first principles gradient chord line ab limit tends curve h derivative stationary
-help	wraps	643	catalog.c:2506	sequence sequences defined recurrence relation limit limiting constants
-help	wraps	726	catalog.c:2508	correlation coefficient pmcc hypothesis test critical value significance evidence
-help	wraps	728	catalog.c:2509	variable acceleration velocity displacement time differentiate integrate particle
-help	wraps	861	catalog.c:2510	force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass
-help	wraps	751	catalog.c:2511	connected particles pulley string tow bar trailer tension car towing inextensible peg
-help	wraps	978	catalog.c:2513	complex number numbers modulus argument conjugate real imaginary part form polar exponential express argand
-help	wraps	1145	catalog.c:2514	complex equation root roots solve conjugate sixth fifth fourth cube unity modulus argument exponential form quartic cubic argand
-help	wraps	1352	catalog.c:2515	argand diagram loci locus region shade shaded inequality inequalities circle half line perpendicular bisector equidistant complex represented satisfied
-help	wraps	2566	catalog.c:2516	unit square rhombus parallelogram images vertices matrix matrices rule product transformation transformations determinant inverse singular invariant line lines points commute commutative rotation reflection stretch shear enlargement represent represented associated image scale factor
-help	wraps	1080	catalog.c:2517	three planes plane intersect intersection meet point unique inverse matrix sheaf prism consistent simultaneous equations
-help	wraps	1005	catalog.c:2518	vector cross product u v perpendicular angle acute sin area triangle parallelogram parallel find a and b 3d vectors
-help	wraps	1599	catalog.c:2519	equidistant plane planes line lines two parallel right angles acute angle between distance shortest perpendicular normal skew intersect point vector vectors scalar cross product 3d
-help	wraps	859	catalog.c:2520	polar curve equation area enclosed loop inner pole initial line sketch cartesian cardioid furthest
-help	wraps	761	catalog.c:2524	induction prove proof mathematical nth derivative derivatives differentiate integers
-help	wraps	576	catalog.c:2525	induction prove proof sequence defined recurrence term integers
-help	wraps	999	catalog.c:2526	sum series method differences partial fractions telescoping infinity standard summation formulae sigma express
-help	wraps	818	catalog.c:2528	maclaurin series expansion first terms derivatives estimate percentage error suitable value
-help	wraps	932	catalog.c:2529	roots polynomial cubic quartic quadratic equation sum product new alpha beta gamma coefficients related
-help	wraps	879	catalog.c:2530	regular polygon vertices vertex corners equilateral triangle pentagon hexagon octagon argand unity
-help	wraps	1261	catalog.c:2531	differential equation integrating factor general particular solution second order auxiliary damped damping oscillation harmonic motion linear
-help	wraps	959	catalog.c:2532	simultaneous coupled linked differential equations rate rates population populations species predator prey
-help	wraps	1352	catalog.c:2533	integral integrate exact value mean root square rms volume revolution rotated inverse arcsin arctan arsinh arcosh hyperbolic improper completing square
-help	wraps	859	catalog.c:2535	hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove
-help	wraps	1015	catalog.c:2537	dimension dimensions dimensional analysis consistent dimensionally formula power powers constant units quantity
-help	wraps	1946	catalog.c:2538	collision collisions collide collides direct impact coefficient restitution momentum spheres particles balls pucks trucks coalesce impulse speed after kinetic energy loss lost perfectly elastic tow rope tightens taut jerk
-help	wraps	1779	catalog.c:2539	oblique collision collisions impact spheres line centres coefficient restitution collide velocities deflected angle perpendicular impulse kinetic energy loss lost smooth uniform snooker pool table balls
-help	wraps	1497	catalog.c:2540	bounce bounces rebound rebounds wall floor cushion oblique impact coefficient restitution ball strikes hits dropped height impulse plane barrier angle bouncing stopped
-help	wraps	915	catalog.c:2541	impulse momentum change variable force newton seconds kick struck velocity average constant acts time
-help	wraps	1761	catalog.c:2542	power engine driving force resistance car tractor train lorry cyclist greatest maximum speed rate working work kw watts hill acceleration develops ascends ascend top bottom steady work done against
-help	wraps	1457	catalog.c:2543	work energy principle kinetic potential done against friction resistance gravitational block slope ramp rope pull rough conservation lost speed distance coefficient
-help	wraps	1155	catalog.c:2544	blocks block string rope pulley ramp hanging energy work done friction coefficient connected rough speed travelled potential total
-help	wraps	1889	catalog.c:2545	horizontal circle circular motion conical pendulum angular speed bowl cone banked track road string tension radius angle vertical car bend conical shell outside table hole hangs greatest depth ring threaded passing
-help	wraps	2447	catalog.c:2546	vertical circle circular motion complete circles revolutions leaves loses contact surface sphere hemisphere bowl string rod wire bead ring slack tension reaction ball speed subsequent highest point lowest tangential acceleration breaks angular projected horizontal string taut
-help	wraps	1985	catalog.c:2547	centre mass lamina composite uniform solid cone cylinder hemisphere rod rods particles framework suspended hung hangs semicircle triangle rectangle hole density densities gravity joined disc circular cut removed remainder
-help	wraps	1233	catalog.c:2548	centre mass lamina region bounded curve solid revolution coordinates uniform area calculus integration rotated suspended hangs triangular
-help	wraps	1177	catalog.c:2549	topple topples toppling slide slides sliding tilt tilted inclined plane slope cube cuboid cylinder cone solid friction edge equilibrium
-help	wraps	1124	catalog.c:2550	triangle forces three equilibrium point direction resultant particle lami strings tensions magnitude horizontal pan object rest
-help	wraps	1032	catalog.c:2551	couple lamina forces rhombus square rectangle equilibrium moment magnitude sense force coplanar act sides vertices
-help	wraps	1564	catalog.c:2552	rod ladder prism wall floor rough rests equilibrium cross section triangular limiting friction coefficient slipping vertical horizontal leaning moments angle uniform force weight
-help	wraps	1301	catalog.c:2553	projectile projected inclined plane slope range greatest maximum particle angle up down strikes point bounce coefficient restitution line greatest
-help	wraps	1485	catalog.c:2554	trajectory equation projectile projected cartesian bounding region reach reached points two distinct real roots tan angle range maximum speed fired hit target machine
-help	wraps	2135	catalog.c:2555	spring springs elastic string strings modulus elasticity extension natural length hooke law elastic energy hangs hanging equilibrium oscillate oscillates stretched ceiling damped stiffness oscillations harmonic pulled released slack shortest
-help	wraps	1185	catalog.c:2556	simple harmonic motion amplitude period angular frequency oscillates oscillation greatest maximum speed centre platform box contact
-help	wraps	1800	catalog.c:2557	vector vectors motion position velocity acceleration force time parallel direction particle kinetic energy cartesian path speed magnitude function acts mass kg given displacement perpendicular equation
-help	wraps	1434	catalog.c:2558	variable force resistance proportional speed velocity differential equation terminal motion particle v dv dx falls falling vertically upwards work done against air
-help	wraps	1791	catalog.c:2559	rod peg hinge hinged smoothly rests equilibrium rough ground string tension uniform beam bar moments friction coefficient contact force normal horizontal inclined attached load resultant range possible
-help	wraps	1368	catalog.c:2560	two particles vertically upwards projected released rest instant collide collision time ground subsequently coefficient restitution above drop throw meet
-help	wraps	1525	catalog.c:2561	explain why state assumption assumptions improvement improve model modelling smooth light inextensible particle realistic suggest how reason refine refinement limitation
-help	wraps	581	catalog.c:2563	normal approximation approximate binomial continuity correction
-help	wraps	904	catalog.c:2564	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
+help	wraps	1147	catalog.c:2507	stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing
+help	wraps	782	catalog.c:2509	area areas shaded region enclosed bounded between curve curves line axis under integral
+help	wraps	924	catalog.c:2510	trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity
+help	wraps	789	catalog.c:2512	binomial expansion expand ascending powers terms valid validity estimate approximation
+help	wraps	574	catalog.c:2514	integrate integration substitution substitute use integral exact
+help	wraps	921	catalog.c:2515	root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies
+help	wraps	669	catalog.c:2516	vector vectors points magnitude distance angle triangle area position right
+help	wraps	756	catalog.c:2517	hypothesis test binomial significance level evidence claim proportion critical region
+help	wraps	611	catalog.c:2518	hypothesis test normal mean significance level evidence claim sample
+help	wraps	588	catalog.c:2519	conditional probability given independent events venn both either
+help	wraps	692	catalog.c:2520	normal normally distributed distribution mean standard deviation probability
+help	wraps	707	catalog.c:2521	constant acceleration suvat velocity speed displacement distance time particle
+help	wraps	609	catalog.c:2522	slope inclined plane rough smooth friction coefficient forces incline
+help	wraps	743	catalog.c:2523	moments moment rod beam plank pivot support supports reaction equilibrium uniform
+help	wraps	646	catalog.c:2524	projectile projected ball launched angle horizontal range maximum height
+help	wraps	660	catalog.c:2526	implicit implicitly curve dy dx gradient tangent normal stationary point xy
+help	wraps	797	catalog.c:2527	parametric parametrically parameter curve dy dx gradient tangent normal stationary point
+help	wraps	735	catalog.c:2528	form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha
+help	wraps	531	catalog.c:2529	triangle sine cosine rule angle side length area obtuse acute
+help	wraps	658	catalog.c:2530	sector arc circle radians radius segment chord perimeter length area angle
+help	wraps	934	catalog.c:2531	differential equation equations solve separable separating separation variables separate given initially
+help	wraps	666	catalog.c:2532	connected rate rates change increasing decreasing chain rule volume radius
+help	wraps	752	catalog.c:2533	exponential model ln log plot straight line gradient intercept growth decay constants
+help	wraps	1587	catalog.c:2535	largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions
+help	wraps	1056	catalog.c:2536	circle centre center radius diameter points inside outside lies tangent equation circumference chord segment cuts axis
+help	wraps	709	catalog.c:2537	first principles gradient chord line ab limit tends curve h derivative stationary
+help	wraps	643	catalog.c:2539	sequence sequences defined recurrence relation limit limiting constants
+help	wraps	785	catalog.c:2540	binomial distribution probability find mean variance trials successful successes chance
+help	wraps	726	catalog.c:2541	correlation coefficient pmcc hypothesis test critical value significance evidence
+help	wraps	728	catalog.c:2542	variable acceleration velocity displacement time differentiate integrate particle
+help	wraps	861	catalog.c:2543	force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass
+help	wraps	751	catalog.c:2544	connected particles pulley string tow bar trailer tension car towing inextensible peg
+help	wraps	978	catalog.c:2546	complex number numbers modulus argument conjugate real imaginary part form polar exponential express argand
+help	wraps	1145	catalog.c:2547	complex equation root roots solve conjugate sixth fifth fourth cube unity modulus argument exponential form quartic cubic argand
+help	wraps	1352	catalog.c:2548	argand diagram loci locus region shade shaded inequality inequalities circle half line perpendicular bisector equidistant complex represented satisfied
+help	wraps	2566	catalog.c:2549	unit square rhombus parallelogram images vertices matrix matrices rule product transformation transformations determinant inverse singular invariant line lines points commute commutative rotation reflection stretch shear enlargement represent represented associated image scale factor
+help	wraps	1080	catalog.c:2550	three planes plane intersect intersection meet point unique inverse matrix sheaf prism consistent simultaneous equations
+help	wraps	1005	catalog.c:2551	vector cross product u v perpendicular angle acute sin area triangle parallelogram parallel find a and b 3d vectors
+help	wraps	1599	catalog.c:2552	equidistant plane planes line lines two parallel right angles acute angle between distance shortest perpendicular normal skew intersect point vector vectors scalar cross product 3d
+help	wraps	859	catalog.c:2553	polar curve equation area enclosed loop inner pole initial line sketch cartesian cardioid furthest
+help	wraps	761	catalog.c:2557	induction prove proof mathematical nth derivative derivatives differentiate integers
+help	wraps	576	catalog.c:2558	induction prove proof sequence defined recurrence term integers
+help	wraps	999	catalog.c:2559	sum series method differences partial fractions telescoping infinity standard summation formulae sigma express
+help	wraps	818	catalog.c:2561	maclaurin series expansion first terms derivatives estimate percentage error suitable value
+help	wraps	932	catalog.c:2562	roots polynomial cubic quartic quadratic equation sum product new alpha beta gamma coefficients related
+help	wraps	879	catalog.c:2563	regular polygon vertices vertex corners equilateral triangle pentagon hexagon octagon argand unity
+help	wraps	1261	catalog.c:2564	differential equation integrating factor general particular solution second order auxiliary damped damping oscillation harmonic motion linear
+help	wraps	959	catalog.c:2565	simultaneous coupled linked differential equations rate rates population populations species predator prey
+help	wraps	1352	catalog.c:2566	integral integrate exact value mean root square rms volume revolution rotated inverse arcsin arctan arsinh arcosh hyperbolic improper completing square
+help	wraps	859	catalog.c:2568	hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove
+help	wraps	1015	catalog.c:2570	dimension dimensions dimensional analysis consistent dimensionally formula power powers constant units quantity
+help	wraps	1946	catalog.c:2571	collision collisions collide collides direct impact coefficient restitution momentum spheres particles balls pucks trucks coalesce impulse speed after kinetic energy loss lost perfectly elastic tow rope tightens taut jerk
+help	wraps	1779	catalog.c:2572	oblique collision collisions impact spheres line centres coefficient restitution collide velocities deflected angle perpendicular impulse kinetic energy loss lost smooth uniform snooker pool table balls
+help	wraps	1497	catalog.c:2573	bounce bounces rebound rebounds wall floor cushion oblique impact coefficient restitution ball strikes hits dropped height impulse plane barrier angle bouncing stopped
+help	wraps	915	catalog.c:2574	impulse momentum change variable force newton seconds kick struck velocity average constant acts time
+help	wraps	1761	catalog.c:2575	power engine driving force resistance car tractor train lorry cyclist greatest maximum speed rate working work kw watts hill acceleration develops ascends ascend top bottom steady work done against
+help	wraps	1457	catalog.c:2576	work energy principle kinetic potential done against friction resistance gravitational block slope ramp rope pull rough conservation lost speed distance coefficient
+help	wraps	1155	catalog.c:2577	blocks block string rope pulley ramp hanging energy work done friction coefficient connected rough speed travelled potential total
+help	wraps	1889	catalog.c:2578	horizontal circle circular motion conical pendulum angular speed bowl cone banked track road string tension radius angle vertical car bend conical shell outside table hole hangs greatest depth ring threaded passing
+help	wraps	2447	catalog.c:2579	vertical circle circular motion complete circles revolutions leaves loses contact surface sphere hemisphere bowl string rod wire bead ring slack tension reaction ball speed subsequent highest point lowest tangential acceleration breaks angular projected horizontal string taut
+help	wraps	1985	catalog.c:2580	centre mass lamina composite uniform solid cone cylinder hemisphere rod rods particles framework suspended hung hangs semicircle triangle rectangle hole density densities gravity joined disc circular cut removed remainder
+help	wraps	1233	catalog.c:2581	centre mass lamina region bounded curve solid revolution coordinates uniform area calculus integration rotated suspended hangs triangular
+help	wraps	1177	catalog.c:2582	topple topples toppling slide slides sliding tilt tilted inclined plane slope cube cuboid cylinder cone solid friction edge equilibrium
+help	wraps	1124	catalog.c:2583	triangle forces three equilibrium point direction resultant particle lami strings tensions magnitude horizontal pan object rest
+help	wraps	1032	catalog.c:2584	couple lamina forces rhombus square rectangle equilibrium moment magnitude sense force coplanar act sides vertices
+help	wraps	1564	catalog.c:2585	rod ladder prism wall floor rough rests equilibrium cross section triangular limiting friction coefficient slipping vertical horizontal leaning moments angle uniform force weight
+help	wraps	1301	catalog.c:2586	projectile projected inclined plane slope range greatest maximum particle angle up down strikes point bounce coefficient restitution line greatest
+help	wraps	1485	catalog.c:2587	trajectory equation projectile projected cartesian bounding region reach reached points two distinct real roots tan angle range maximum speed fired hit target machine
+help	wraps	2135	catalog.c:2588	spring springs elastic string strings modulus elasticity extension natural length hooke law elastic energy hangs hanging equilibrium oscillate oscillates stretched ceiling damped stiffness oscillations harmonic pulled released slack shortest
+help	wraps	1185	catalog.c:2589	simple harmonic motion amplitude period angular frequency oscillates oscillation greatest maximum speed centre platform box contact
+help	wraps	1800	catalog.c:2590	vector vectors motion position velocity acceleration force time parallel direction particle kinetic energy cartesian path speed magnitude function acts mass kg given displacement perpendicular equation
+help	wraps	1434	catalog.c:2591	variable force resistance proportional speed velocity differential equation terminal motion particle v dv dx falls falling vertically upwards work done against air
+help	wraps	1791	catalog.c:2592	rod peg hinge hinged smoothly rests equilibrium rough ground string tension uniform beam bar moments friction coefficient contact force normal horizontal inclined attached load resultant range possible
+help	wraps	1368	catalog.c:2593	two particles vertically upwards projected released rest instant collide collision time ground subsequently coefficient restitution above drop throw meet
+help	wraps	1525	catalog.c:2594	explain why state assumption assumptions improvement improve model modelling smooth light inextensible particle realistic suggest how reason refine refinement limitation
+help	wraps	973	catalog.c:2596	confidence interval sample mean estimate population t distribution width software support unbiased variance
+help	wraps	1661	catalog.c:2597	hypothesis test t z wilcoxon signed rank which mean median average exceeds paired pairs differences normality normal probability plot kolmogorov smirnov p value significance level sample
+help	wraps	1441	catalog.c:2598	chi squared association independence independent contingency table hypothesis test expected frequency frequencies contribution contributions degrees freedom
+help	wraps	1212	catalog.c:2599	chi squared goodness fit hypothesis test model suitable expected frequency frequencies poisson binomial geometric uniform proportions
+help	wraps	1412	catalog.c:2600	product moment correlation coefficient pmcc regression line equation summary statistics sums residual hypothesis test least squares scatter diagram estimate
+help	wraps	1055	catalog.c:2601	regression line estimate estimates predict prediction reliability reliable interpolation extrapolation scatter diagram
+help	wraps	644	catalog.c:2602	spearman rank ranks correlation coefficient association hypothesis test
+help	wraps	1934	catalog.c:2603	total sum difference combined normal normally distributed variables linear combination independent random sample mean central limit theorem thickness thicknesses mass masses length lengths weight weights time times
+help	wraps	1748	catalog.c:2604	uniform distribution continuous discrete independent values sum mean variance central limit theorem spreadsheet simulation set integers inclusive dice die sided fair score rolled spinner numbered
+help	wraps	1432	catalog.c:2605	probability density function pdf cumulative distribution cdf continuous random variable median mode mean variance quartile constant value verify show satisfies
+help	wraps	1121	catalog.c:2606	discrete random variable table probability distribution expected value mean variance find independent values sum prove takes
+help	wraps	1525	catalog.c:2607	poisson distribution mean rate per randomly independently model suitable probability events occur constant average random independent arrivals arrive standard deviation
+help	wraps	1026	catalog.c:2608	geometric distribution first fifth second third fourth time success successful until attempts tries on probability p
+help	wraps	1047	catalog.c:2609	people succeed attempts attempt tries at least once more than exactly days boxes sample probability independent each
+help	wraps	597	catalog.c:2610	simulation simulated spreadsheet estimate probability rows output
+help	wraps	2197	catalog.c:2611	explain comment comments why discuss reason bias random sample model suitable valid assumption assumptions necessary effect size cause type variable horizontal axis dependent assumptions outlier point labelled scatter diagram relative evidence
+help	wraps	581	catalog.c:2613	normal approximation approximate binomial continuity correction
+help	wraps	904	catalog.c:2614	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
 help	wraps	2294	cudb.c:1440	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
 help	wraps	837	cudb.c:1443	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
 help	wraps	629	cudb_parse.c:52	AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
@@ -931,18 +948,42 @@ help	wraps	666	x_eqx.c:605	Fill in what is given: the\nequation, or the centre a
 help	wraps	677	x_eqx.c:608	A, B, C: points on the circle,\ne.g. (1,4) (A and B only: the\nends of a diameter)
 help	wraps	721	x_eqx.c:612	Cuts: the axis it cuts at A, B:\nthe chord AB, its angle at the\ncentre and its segment
 help	wraps	580	x_eqx.c:731	r: in  (SHIFT 2), e.g.\n1+cos ; or the equation in\nx and Y as printed
-help	wraps	551	x_eqx.c:809	Which of its letters are masses,\nlengths, ...: commas between
-help	wraps	554	x_eqx.c:823	No dimensions: letters that are\nnumbers (one left out is found)
-help	wraps	526	x_eqx.c:831	e: coefficient of restitution\n(join: 0, perfectly elastic: 1)
-help	wraps	558	x_eqx.c:885	Work done against the resistance\n(when it is not constant), in J
-help	wraps	506	x_eqx.c:897	Pull: a force in the direction\nit moves, or at an angle to it
-help	wraps	567	x_eqx.c:914	Outside a cone: a string from its\ntop. Ring: threaded on a string
-help	wraps	548	x_eqx.c:916	From the fixed point (a bowl: its\nradius). Ring, two parts: 5,3
-help	wraps	539	x_eqx.c:937	How much more the force at P is\nthan the force where it starts
-help	wraps	547	x_eqx.c:940	The string breaks (at that force\nor angle): the centre's height
-help	wraps	534	x_eqx.c:946	A mass; a radius; radius,height;\nor corners (0,0),(4,0),(4,3)
-help	wraps	534	x_eqx.c:959	Where the question says the\ncentre of mass is: finds a letter
-help	wraps	552	x_eqx.c:1126	x: the whole number asked (the\ncorrection of 0.5 is done here)
+help	wraps	701	x_eqx.c:804	Data: the values, commas\nbetween: 1.2,3.4 (or fill in\nwhat the question gives)
+help	wraps	632	x_eqx.c:805	Second data: with pairs, the\nother value of each pair, in\nthe same order
+help	wraps	528	x_eqx.c:818	\xe5\xbe: the software's interval is\nmean \xe5\xbe this (fill in Mean too)
+help	wraps	681	x_eqx.c:820	Lower, Upper end: the interval\nwhen it is given, to find the\nmean and SD (or n)
+help	wraps	753	x_eqx.c:828	Test: the question's, or found\nfrom the plot and p-value below\n(neither given: t test)
+help	wraps	769	x_eqx.c:842	Its numbers: the proportions,\nprobabilities or expected\nfrequencies, commas between
+help	wraps	607	x_eqx.c:850	The sums (summary statistics)\nthe question gives, or the data\nbelow
+help	wraps	696	x_eqx.c:867	Data from, to: the first and\nlast point on the diagram\n(is the estimate inside?)
+help	wraps	625	x_eqx.c:870	x, y data: the values or their\nranks, commas between, in the\nsame order
+help	wraps	541	x_eqx.c:872	rs: Spearman's coefficient when\nthe question gives it (and n)
+help	wraps	709	x_eqx.c:877	Each is: Normally distributed,\nor not said and n is large\n(Central Limit Theorem)
+help	wraps	800	x_eqx.c:879	Mean, SD: with a comma, 3.1,0.03\nor as the question has it:\nN(25,4) B(9,0.3) Po(3) U(0,6)
+help	wraps	613	x_eqx.c:887	They are: 10 different items,\nor one item cut, repeated or\nmultiplied
+help	wraps	539	x_eqx.c:892	Exactly: P(total=5), when they\nare all counts: B(6,0.4) Po(3)
+help	wraps	549	x_eqx.c:899	Split at: two values of X, one\nless than this, the other\ngreater
+help	wraps	578	x_eqx.c:906	Split at, with more values: 3\nrolls, 1 of them below it and\n2 above
+help	wraps	672	x_eqx.c:908	SDs from mean: P(X is further\nthan this many SDs from it);\n1/2 for 2(X-)\xe6Q>1
+help	wraps	637	x_eqx.c:910	Given: the probability density\nfunction f(x), or the\ncumulative one F(x)
+help	wraps	724	x_eqx.c:923	Letter is: its value, when\nthe question gives one later\n(empty: answers with it in)
+help	wraps	689	x_eqx.c:924	When a probability is given to\nfind the letters: P(X<k)=p\n(two of them: 1,2.5)
+help	wraps	707	x_eqx.c:928	P(X=x): one for each x, commas\nbetween, letters too; or the\nformula in x: Kx(5-x)
+help	wraps	697	x_eqx.c:954	Tries needed: more than, at\nmost, or at least this many\n(none in the first 3: >3)
+help	wraps	726	x_eqx.c:960	One of them: a person with n\ntries, a Poisson count, or a\nprobability already found
+help	wraps	555	x_eqx.c:969	Number: from the spreadsheet's\ncolumn, beside the value asked
+help	wraps	551	x_eqx.c:980	Which of its letters are masses,\nlengths, ...: commas between
+help	wraps	554	x_eqx.c:994	No dimensions: letters that are\nnumbers (one left out is found)
+help	wraps	526	x_eqx.c:1002	e: coefficient of restitution\n(join: 0, perfectly elastic: 1)
+help	wraps	558	x_eqx.c:1056	Work done against the resistance\n(when it is not constant), in J
+help	wraps	506	x_eqx.c:1068	Pull: a force in the direction\nit moves, or at an angle to it
+help	wraps	567	x_eqx.c:1085	Outside a cone: a string from its\ntop. Ring: threaded on a string
+help	wraps	548	x_eqx.c:1087	From the fixed point (a bowl: its\nradius). Ring, two parts: 5,3
+help	wraps	539	x_eqx.c:1108	How much more the force at P is\nthan the force where it starts
+help	wraps	547	x_eqx.c:1111	The string breaks (at that force\nor angle): the centre's height
+help	wraps	534	x_eqx.c:1117	A mass; a radius; radius,height;\nor corners (0,0),(4,0),(4,3)
+help	wraps	534	x_eqx.c:1130	Where the question says the\ncentre of mass is: finds a letter
+help	wraps	552	x_eqx.c:1297	x: the whole number asked (the\ncorrection of 0.5 is done here)
 help	wraps	591	x_formula.c:533 x_formula.c:540	Resolve perpendicular to the slope|{R}\x0e + {P} sin {B}\x0f = {M}{G} cos {T}
 help	wraps	575	x_formula.c:535	Newton II along the slope|{P}\x0e cos {B}\x0f - {F} - {M}{G} sin {T} = {M}{A}
 help	wraps	838	x_formula.c:536	Newton II, with F = \xe6KR|{P}\x0e cos {B}\x0f - {Q}\x0e\x05B(\x0f{M}{G} cos {T}\x0e - {P} sin {B})\x0f - {M}{G} sin {T} = {M}{A}
@@ -1148,8 +1189,8 @@ message	wraps	221	cudb.c:1124	(40 characters at most).
 message	wraps	208	cudb.c:1125	Can't open: its name has
 message	wraps	256	cudb.c:1125	letters the calculator lacks.
 message	wraps	218	cudb.c:1125	Rename it on a computer.
-message	wraps	74	gt_func.c:784 x_eqx.c:4709	No Graph
-message	wraps	208	gt_func.c:784 x_eqx.c:4709	Type a y= function first
+message	wraps	74	gt_func.c:784 x_eqx.c:4880	No Graph
+message	wraps	208	gt_func.c:784 x_eqx.c:4880	Type a y= function first
 message	wraps	151	gt_func.c:1514	Cannot solve this
 message	wraps	160	gt_func.c:1514	equation exactly.
 message	wraps	228	gt_graph.c:4038	No maximum in this window
@@ -1184,12 +1225,12 @@ message	wraps	167	sysapp.c:1024	Storage is reset by
 message	wraps	207	sysapp.c:1024	the OS's own System app
 message	wraps	208	sysapp.c:1188	Menu Animations are off
 message	wraps	295	sysapp.c:1188	while Power Mode is Battery Saver
-message	wraps	145	x_eqx.c:1571	No Vector Stored
-message	wraps	233	x_eqx.c:1571	Store one in the Vector tab
-message	wraps	93	x_eqx.c:4016 x_formula.c:3333	No Working
-message	wraps	124	x_eqx.c:4188	No List Stored
-message	wraps	201	x_eqx.c:4188	Store one in Statistics
-message	wraps	286	x_eqx.c:4194	The Lists are not the same length
+message	wraps	145	x_eqx.c:1742	No Vector Stored
+message	wraps	233	x_eqx.c:1742	Store one in the Vector tab
+message	wraps	93	x_eqx.c:4187 x_formula.c:3333	No Working
+message	wraps	124	x_eqx.c:4359	No List Stored
+message	wraps	201	x_eqx.c:4359	Store one in Statistics
+message	wraps	286	x_eqx.c:4365	The Lists are not the same length
 message	wraps	141	x_formula.c:3368 x_formula.c:3377	Nothing to solve
 message	wraps	281	x_formula.c:3368	[DEL] on a field: make it unknown
 message	wraps	154	x_formula.c:3373 x_formula.c:3377 x_formula.c:3755 +8	Not enough values
@@ -1223,10 +1264,10 @@ popup title	300	259	gt_graph.c:2284	\xe6\x9e > Pre-set Windows > Square
 popup title	300	105	onboard.c:303 sysapp.c:428	Power Mode:
 popup title	300	157	sysapp.c:1193	Power-off Effect:
 popup title	300	153	x_basen.c:1684	Computer Science
-popup title	300	71	x_eqx.c:4189	x values
-popup title	300	121	x_eqx.c:4191	Probabilities
-popup title	300	79	x_eqx.c:4320 x_eqx.c:4357	Form a DE
-popup title	300	85	x_eqx.c:4493	New Roots
+popup title	300	71	x_eqx.c:4360	x values
+popup title	300	121	x_eqx.c:4362	Probabilities
+popup title	300	79	x_eqx.c:4491 x_eqx.c:4528	Form a DE
+popup title	300	85	x_eqx.c:4664	New Roots
 popup title	300	80	x_freebody.c:2131 x_freebody.c:2396	Solve For
 popup title	300	137	x_statnotes.c:736 x_statnotes.c:742	Tools > Comment
 popup title	300	142	x_statnotes.c:950	Tools > Sampling
@@ -1439,12 +1480,12 @@ row	250	105	calc.c:2138 calc.c:2145	Tangent: %s
 row	250	190	calc.c:2191 cas_cmd.c:870	\xe6O inside %s: radians
 row	250	310	calc.c:2313	A \xa910 exponent has at most 2 digits
 row	250	115	calc.c:2880 calc.c:3025 fin.c:474 +6	Show Working
-row	250	179	calc.c:2884 x_eqx.c:4641	Integration Methods
-row	250	99	calc.c:2884 x_eqx.c:4641	Expansions
+row	250	179	calc.c:2884 x_eqx.c:4812	Integration Methods
+row	250	99	calc.c:2884 x_eqx.c:4812	Expansions
 row	250	143	calc.c:2884 catalog.c:1212 onboard.c:187	Solve a Question
 row	250	55	calc.c:2885 x_eqx.c:345 x_eqx.c:345	R Form
 row	250	85	calc.c:2885 catalog.c:1753 x_eqx.c:350 +3	Show That
-row	250	131	calc.c:2885 x_eqx.c:356 x_eqx.c:4664	Complex Series
+row	250	131	calc.c:2885 x_eqx.c:356 x_eqx.c:4835	Complex Series
 row	250	108	calc.c:2885	CG100+ Help
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
@@ -1543,11 +1584,11 @@ row	250	315	cas_cmd.c:1333	Cannot take t out / no exact integral
 row	250	297	cas_cmd.c:1341	vmeet(point1, dir1, point2, dir2)
 row	250	125	cas_cmd.c:1342	vplane(P, Q, R)
 row	250	343	cas_cmd.c:1342	vdist(point, line point, line direction)
-row	250	70	cas_cmd.c:1353 x_eqx.c:2990	Parallel
+row	250	70	cas_cmd.c:1353 x_eqx.c:3161	Parallel
 row	250	160	cas_cmd.c:1353	Skew (Do Not Meet)
 row	250	360	cas_cmd.c:1360	Give ((row),(row)): a square of up to 4 x 4
 row	250	280	cas_cmd.c:1364	Give ((row),(row)): 2 x 2 or 3 x 3
-row	250	154	cas_cmd.c:1365 x_eqx.c:2924	det=0: no inverse
+row	250	154	cas_cmd.c:1365 x_eqx.c:3095	det=0: no inverse
 row	250	309	cas_cmd.c:1369	dtable((x values), (probabilities))
 row	250	401	cas_cmd.c:1374	Two lists of the same length; at most 2 letters
 row	250	145	cas_cmd.c:1382	cpdf(f, from, to)
@@ -1602,7 +1643,7 @@ row	250	223	cas_cmd.c:1700	Infinitely Many Solutions
 row	250	184	cas_cmd.c:1720	Can't solve: %s of %s
 row	250	77	cas_cmd.c:1744	Diverges
 row	250	392	cas_cmd.c:1770 cas_cmd.c:1792	The function is undefined between the limits
-row	250	204	cas_cmd.c:1770 x_eqx.c:2710 x_solve.c:483 +2	No exact integral found
+row	250	204	cas_cmd.c:1770 x_eqx.c:2881 x_solve.c:483 +2	No exact integral found
 row	250	329	cas_cmd.c:1804	The expression is too large to work on
 row	250	36	cas_cmd.c:1836	max 
 row	250	95	cas_cmd.c:1836	inflection 
@@ -1701,7 +1742,7 @@ row	250	221	cas_lines.c:301	Closest point on the line:
 row	250	181	cas_lines.c:303	Closest to %s on %s=
 row	250	128	cas_lines.c:304	Closest point=
 row	250	168	cas_lines.c:307	Distance %s to %s=
-row	250	87	cas_lines.c:308 x_eqx.c:882 x_eqx.c:892 +2	Distance=
+row	250	87	cas_lines.c:308 x_eqx.c:1053 x_eqx.c:1063 +2	Distance=
 row	250	335	cas_lines.c:310	Distance from %s to the closest point:
 row	250	286	cas_lines.c:319	Solve Line 1 and Line 2 together:
 row	250	147	cas_lines.c:322	The lines meet at
@@ -1831,7 +1872,7 @@ row	250	145	cas_tools.c:5472	Lower limit: %s=
 row	250	145	cas_tools.c:5473	Upper limit: %s=
 row	250	175	cas_tools.c:5513	(%s is not put back)
 row	250	98	cas_tools.c:5517	Back in %s:
-row	250	246	cas_tools.c:5790 x_eqx.c:3147	Solve with Y for %s, x for %s
+row	250	246	cas_tools.c:5790 x_eqx.c:3318	Solve with Y for %s, x for %s
 row	250	113	cas_tools.c:5814 x_eqx.c:262 x_eqx.c:264 +1	Proportional
 row	250	202	cas_tools.c:5814 x_eqx.c:264	Inversely proportional
 row	250	87	cas_tools.c:5932	Put in %s:
@@ -2114,9 +2155,9 @@ row	250	63	catalog.c:1798	form bi
 row	250	124	catalog.c:1799	argument form
 row	250	114	catalog.c:1800	form complex
 row	250	92	catalog.c:1802	alpha beta
-row	250	142	catalog.c:1803 catalog.c:1899	harmonic motion
+row	250	142	catalog.c:1803 catalog.c:1928	harmonic motion
 row	250	110	catalog.c:1804	three planes
-row	250	101	catalog.c:1806 catalog.c:1895	unit square
+row	250	101	catalog.c:1806 catalog.c:1924	unit square
 row	250	93	catalog.c:1808	mean value
 row	250	148	catalog.c:1809	root mean square
 row	250	132	catalog.c:1813	vector product
@@ -2140,75 +2181,87 @@ row	250	127	catalog.c:1841	variable force
 row	250	214	catalog.c:1842	resistance proportional
 row	250	121	catalog.c:1843	energy blocks
 row	250	122	catalog.c:1845	angular speed
-row	250	150	catalog.c:1846 catalog.c:1904	horizontal circle
+row	250	150	catalog.c:1846 catalog.c:1933	horizontal circle
 row	250	136	catalog.c:1847	circular motion
-row	250	131	catalog.c:1849 catalog.c:1904	vertical circle
+row	250	131	catalog.c:1849 catalog.c:1933	vertical circle
 row	250	137	catalog.c:1850	complete circle
 row	250	176	catalog.c:1851	complete revolution
 row	250	140	catalog.c:1852	contact surface
 row	250	143	catalog.c:1854	solid revolution
-row	250	104	catalog.c:1855 catalog.c:1905	centre mass
-row	250	157	catalog.c:1856	centre mass curve
-row	250	165	catalog.c:1857	centre mass region
-row	250	181	catalog.c:1858	centre mass bounded
-row	250	201	catalog.c:1859	centre mass revolution
-row	250	125	catalog.c:1862	triangle force
-row	250	110	catalog.c:1863	forces point
-row	250	167	catalog.c:1867	projected inclined
-row	250	141	catalog.c:1868 catalog.c:1905	projected plane
-row	250	145	catalog.c:1869	projectile plane
-row	250	145	catalog.c:1870	projectile slope
-row	250	165	catalog.c:1873	modulus elasticity
-row	250	141	catalog.c:1876 catalog.c:1906	simple harmonic
-row	250	141	catalog.c:1879	smoothly hinged
-row	250	193	catalog.c:1880	released same instant
-row	250	212	catalog.c:1881	vertically above collide
-row	250	113	catalog.c:1882	conical shell
-row	250	120	catalog.c:1884	string breaks
-row	250	210	catalog.c:1885	tangential acceleration
-row	250	155	catalog.c:1886	tow rope tightens
-row	250	120	catalog.c:1887	explain model
-row	250	154	catalog.c:1894	modulus argument
-row	250	99	catalog.c:1897	initial line
-row	250	162	catalog.c:1897	difference method
-row	250	114	catalog.c:1898	second order
-row	250	108	catalog.c:1900	arcsin integ
-row	250	109	catalog.c:1900	arctan integ
-row	250	84	catalog.c:1901	root mean
-row	250	125	catalog.c:1901	multiple angle
-row	250	119	catalog.c:1904	loses contact
-row	250	128	catalog.c:1905	centre gravity
-row	250	135	catalog.c:1906	triangle forces
-row	250	91	catalog.c:2016	least most
-row	250	133	catalog.c:2080	3d dimensional
-row	250	88	catalog.c:2135	Constants
-row	250	242	catalog.c:2137	%s (%s, %d)  Periodic Table
-row	250	70	catalog.c:2140 cudb.c:212 database.c:121	My files
-row	250	60	catalog.c:2141	Add-in
-row	250	89	catalog.c:2166	Question: 
-row	250	127	catalog.c:2175	type its words
-row	250	183	catalog.c:2175	type a name or a word
-row	250	75	catalog.c:2183	No Match
-row	250	176	catalog.c:2196	%s  Solve a Question
-row	250	111	catalog.c:2198	%s  Question
-row	250	61	catalog.c:2310	\xe5Q  sum
-row	250	100	catalog.c:2310	|\x90|  modulus
-row	250	127	catalog.c:2310	>  greater than
-row	250	97	catalog.c:2310	<  less than
-row	250	204	catalog.c:2311	\x12  greater than or equal
-row	250	174	catalog.c:2311	\x10  less than or equal
-row	250	210	catalog.c:2312	f\xe5\xca(\x90)  inverse function
-row	250	101	catalog.c:2312	\xe6\xbb  integral
-row	250	492	catalog.c:2475	tangent normal gradient line equation curve point meets
-row	250	493	catalog.c:2478	partial fractions fraction express form hence integrate
-row	250	375	catalog.c:2480	integrate integration parts integral exact
-row	250	530	catalog.c:2505	percentage percent error approximation estimate true value
-row	250	527	catalog.c:2507	binomial distribution probability find mean variance trials
-row	250	438	catalog.c:2521	induction prove proof divisible multiple integers
-row	250	424	catalog.c:2522	induction prove proof sum series sigma integers
-row	250	391	catalog.c:2523	induction prove proof matrix power integers
-row	250	489	catalog.c:2527	series infinite sum cos sin complex geometric de moivre
-row	250	536	catalog.c:2534	de moivre theorem powers multiple angles express sin cos tan
+row	250	104	catalog.c:1855 catalog.c:1856 catalog.c:1934	centre mass
+row	250	157	catalog.c:1857	centre mass curve
+row	250	165	catalog.c:1858	centre mass region
+row	250	181	catalog.c:1859	centre mass bounded
+row	250	201	catalog.c:1860	centre mass revolution
+row	250	125	catalog.c:1863	triangle force
+row	250	110	catalog.c:1864	forces point
+row	250	167	catalog.c:1868	projected inclined
+row	250	141	catalog.c:1869 catalog.c:1934	projected plane
+row	250	145	catalog.c:1870	projectile plane
+row	250	145	catalog.c:1871	projectile slope
+row	250	165	catalog.c:1874	modulus elasticity
+row	250	141	catalog.c:1877 catalog.c:1935	simple harmonic
+row	250	141	catalog.c:1880	smoothly hinged
+row	250	193	catalog.c:1881	released same instant
+row	250	212	catalog.c:1882	vertically above collide
+row	250	113	catalog.c:1883	conical shell
+row	250	120	catalog.c:1885	string breaks
+row	250	210	catalog.c:1886	tangential acceleration
+row	250	155	catalog.c:1887	tow rope tightens
+row	250	120	catalog.c:1888	explain model
+row	250	88	catalog.c:1894 catalog.c:1938	first time
+row	250	205	catalog.c:1895 catalog.c:1938	geometric distribution
+row	250	92	catalog.c:1901 catalog.c:1939	which test
+row	250	207	catalog.c:1902	normal probability plot
+row	250	160	catalog.c:1908 catalog.c:1938	summary statistic
+row	250	176	catalog.c:1911 catalog.c:1937	probability density
+row	250	148	catalog.c:1912 catalog.c:1937	density function
+row	250	293	catalog.c:1913	cumulative distribution function
+row	250	185	catalog.c:1914	uniform distribution
+row	250	169	catalog.c:1915	continuous uniform
+row	250	113	catalog.c:1916 catalog.c:1937	central limit
+row	250	154	catalog.c:1923	modulus argument
+row	250	99	catalog.c:1926	initial line
+row	250	162	catalog.c:1926	difference method
+row	250	114	catalog.c:1927	second order
+row	250	108	catalog.c:1929	arcsin integ
+row	250	109	catalog.c:1929	arctan integ
+row	250	84	catalog.c:1930	root mean
+row	250	125	catalog.c:1930	multiple angle
+row	250	119	catalog.c:1933	loses contact
+row	250	128	catalog.c:1934	centre gravity
+row	250	135	catalog.c:1935	triangle forces
+row	250	88	catalog.c:1938	fifth time
+row	250	145	catalog.c:1938	probability plot
+row	250	91	catalog.c:2049	least most
+row	250	133	catalog.c:2113	3d dimensional
+row	250	88	catalog.c:2168	Constants
+row	250	242	catalog.c:2170	%s (%s, %d)  Periodic Table
+row	250	70	catalog.c:2173 cudb.c:212 database.c:121	My files
+row	250	60	catalog.c:2174	Add-in
+row	250	89	catalog.c:2199	Question: 
+row	250	127	catalog.c:2208	type its words
+row	250	183	catalog.c:2208	type a name or a word
+row	250	75	catalog.c:2216	No Match
+row	250	176	catalog.c:2229	%s  Solve a Question
+row	250	111	catalog.c:2231	%s  Question
+row	250	61	catalog.c:2343	\xe5Q  sum
+row	250	100	catalog.c:2343	|\x90|  modulus
+row	250	127	catalog.c:2343	>  greater than
+row	250	97	catalog.c:2343	<  less than
+row	250	204	catalog.c:2344	\x12  greater than or equal
+row	250	174	catalog.c:2344	\x10  less than or equal
+row	250	210	catalog.c:2345	f\xe5\xca(\x90)  inverse function
+row	250	101	catalog.c:2345	\xe6\xbb  integral
+row	250	492	catalog.c:2508	tangent normal gradient line equation curve point meets
+row	250	493	catalog.c:2511	partial fractions fraction express form hence integrate
+row	250	375	catalog.c:2513	integrate integration parts integral exact
+row	250	530	catalog.c:2538	percentage percent error approximation estimate true value
+row	250	438	catalog.c:2554	induction prove proof divisible multiple integers
+row	250	424	catalog.c:2555	induction prove proof sum series sigma integers
+row	250	391	catalog.c:2556	induction prove proof matrix power integers
+row	250	489	catalog.c:2560	series infinite sum cos sin complex geometric de moivre
+row	250	536	catalog.c:2567	de moivre theorem powers multiple angles express sin cos tan
 row	250	71	conic.c:277	%s\xbb%sd
 row	250	90	conic_graph.c:735	Rcos (-)=P
 row	250	64	conic_graph.c:735	Rcos =P
@@ -2274,14 +2327,14 @@ row	250	162	dblearn.c:660	Statistical Tables
 row	250	136	dbtable.c:321	[OK]:Jump to %s
 row	250	132	dist.c:376	(X<) fewer than
 row	250	123	dist.c:376	(X>) more than
-row	250	67	dist.c:1268 x_eqx.c:4184	List %d
+row	250	67	dist.c:1268 x_eqx.c:4355	List %d
 row	250	96	dist.c:1601 dist.c:1602 dist.c:1672	Conditions
 row	250	151	dist.c:1671 x_formula.c:497	Find x, P, \xe6K or \xe6Q
 row	250	123	dist.c:1671 x_formula.c:498	Find \xe6K and \xe6Q
 row	250	63	dist.c:1680 x_eqx.c:295 x_eqx.c:295	Least n
 row	250	112	dist.c:1681 x_eqx.c:298 x_eqx.c:298	r-th Success
 row	250	142	equation.c:926	(repeated, \xa9%d)
-row	250	57	equation.c:1113 x_eqx.c:4486	Divide
+row	250	57	equation.c:1113 x_eqx.c:4657	Divide
 row	250	133	equation.c:1113 x_eqx.c:232 x_eqx.c:232	Factor Theorem
 row	250	120	equation.c:1113	Root Patterns
 row	250	170	eval.c:256 fn_num.c:18 matrix.c:137	You divided by zero
@@ -2352,7 +2405,7 @@ row	250	63	geom.c:2896	 Traces
 row	250	93	geom.c:3023	Supp Angle
 row	250	91	gt_func.c:802	Key Points
 row	250	116	gt_graph.c:3217	Crosses at x=
-row	250	49	gt_graph.c:3230 x_eqx.c:563 x_eqx.c:3246 +5	Area=
+row	250	49	gt_graph.c:3230 x_eqx.c:563 x_eqx.c:3417 +5	Area=
 row	250	187	gt_graph.c:4036	(asymptote at x = %s)
 row	250	136	gt_setup.c:188 x_eqx.c:376 x_eqx.c:376	Transformation
 row	250	90	gt_setup.c:190 x_eqx.c:393	Composite
@@ -2434,7 +2487,7 @@ row	250	126	matrix_ui.c:621	kRow m\xe6\x91Row m
 row	250	180	matrix_ui.c:622	kRow m+Row n\xe6\x91Row n
 row	250	67	matrix_ui.c:907	Mat_%s
 row	250	72	matrix_ui.c:908	Mat_Ans
-row	250	125	matrix_ui.c:932 x_eqx.c:4455	Lines & Planes
+row	250	125	matrix_ui.c:932 x_eqx.c:4626	Lines & Planes
 row	250	122	memory.c:268 memory.c:526	%d Bytes Free
 row	250	132	memory.c:525	%d KBytes Free
 row	250	401	mytheme.c:21	# CG100+ themes. Colours: #rrggbb or r,g,b\n\n
@@ -2473,7 +2526,7 @@ row	250	89	mytheme.c:592	Don't Save
 row	250	105	mytheme.c:593	Save Theme?
 row	250	39	numineq.c:234 numineq.c:239 x_formula.c:4223	 and 
 row	250	227	numineq.c:552	A coefficient must be real
-row	250	224	numineq.c:694 x_eqx.c:4465	The first coefficient is 0
+row	250	224	numineq.c:694 x_eqx.c:4636	The first coefficient is 0
 row	250	222	numineq.c:694	The numbers are too large
 row	250	86	offfx.c:72 offfx.c:254 theme.c:1918	ocbp @%0
 row	250	86	offfx.c:171 offfx.c:174 offfx.c:189	off-black
@@ -2671,7 +2724,7 @@ row	250	68	stattests.c:81	DhldFGP
 row	250	92	stattests.c:81	DhMXNqyrP
 row	250	47	stattests.c:105	Ratio
 row	250	74	stattests.c:122	oz%sKTC
-row	250	68	stattests.c:151 x_eqx.c:1120	Uniform
+row	250	68	stattests.c:151 x_eqx.c:1291	Uniform
 row	250	57	stattests.c:151	Ratios
 row	250	60	stattests.c:182 stattests.c:267	Mat %s
 row	250	50	stattests.c:185	Model
@@ -2680,7 +2733,7 @@ row	250	44	stattests.c:187	 from
 row	250	60	stattests.c:190	First x
 row	250	62	stattests.c:191	Pool <5
 row	250	102	stattests.c:265	Edit Mat %s
-row	250	57	stattests.c:285 x_eqx.c:371 x_eqx.c:585	Model:
+row	250	57	stattests.c:285 x_eqx.c:371 x_eqx.c:585 +1	Model:
 row	250	137	stattests.c:289	Data (estimate)
 row	250	62	stattests.c:290	p from:
 row	250	51	stattests.c:290	 from:
@@ -2797,7 +2850,7 @@ row	250	131	x_basen.c:56	Exponent Bits=
 row	250	100	x_basen.c:57 x_basen.c:57	Fixed Point
 row	250	108	x_basen.c:61	After Point=
 row	250	147	x_basen.c:63 x_basen.c:63	Shifts and Masks
-row	250	57	x_basen.c:64 x_basen.c:116 x_eqx.c:933	Value=
+row	250	57	x_basen.c:64 x_basen.c:116 x_eqx.c:1104	Value=
 row	250	157	x_basen.c:65	Logical Shift Left
 row	250	166	x_basen.c:65	Logical Shift Right
 row	250	187	x_basen.c:65	Arithmetic Shift Left
@@ -2834,7 +2887,7 @@ row	250	113	x_basen.c:114	Sample Rate=
 row	250	104	x_basen.c:114	Resolution=
 row	250	81	x_basen.c:114	Seconds=
 row	250	60	x_basen.c:115	Width=
-row	250	67	x_basen.c:115 x_eqx.c:975	Height=
+row	250	67	x_basen.c:115 x_eqx.c:1146	Height=
 row	250	120	x_basen.c:115	Colour Depth=
 row	250	90	x_basen.c:120	Data Bits=
 row	250	130	x_basen.c:120	Bits Received=
@@ -2929,7 +2982,7 @@ row	250	170	x_basen.c:1447	Code: binary digits
 row	250	142	x_basen.c:1448	Code: hex digits
 row	250	211	x_basen.c:1452	%d: not ASCII (0 to 127)
 row	250	180	x_eqx.c:116	Limits (empty: none)
-row	250	51	x_eqx.c:117 x_eqx.c:136 x_eqx.c:142 +14	From=
+row	250	51	x_eqx.c:117 x_eqx.c:136 x_eqx.c:142 +15	From=
 row	250	453	x_eqx.c:117	From, To: the limits, in x\n(both empty: no limits, +c)
 row	250	160	x_eqx.c:119	x, y: in T, as on the
 row	250	111	x_eqx.c:119	Function tab
@@ -2949,21 +3002,21 @@ row	250	411	x_eqx.c:136	From, To: the x values at the\nends of the region
 row	250	249	x_eqx.c:138	Through curve at From and To
 row	250	62	x_eqx.c:139 x_eqx.c:422	Line y=
 row	250	202	x_eqx.c:139	Line y=: the line typed,
-row	250	88	x_eqx.c:140 x_eqx.c:140 x_eqx.c:1162	Trig Solve
+row	250	88	x_eqx.c:140 x_eqx.c:140 x_eqx.c:1333	Trig Solve
 row	250	385	x_eqx.c:141	Eq: the equation, in x or ,\ne.g. sin 2x=cos x
 row	250	250	x_eqx.c:142	From: where the range starts
 row	250	450	x_eqx.c:143	To: where the range ends\n( in Degree, rad in Radian)
-row	250	195	x_eqx.c:144 x_eqx.c:1162	Simultaneous (Curves)
+row	250	195	x_eqx.c:144 x_eqx.c:1333	Simultaneous (Curves)
 row	250	179	x_eqx.c:144	Simultaneous Curves
 row	250	360	x_eqx.c:145	Eq1: an equation in x and Y,\ne.g. Y=2x+1
 row	250	165	x_eqx.c:146	Eq2: the other one,
 row	250	416	x_eqx.c:147	Eq3: only for three letters;\nelse leave it empty
-row	250	146	x_eqx.c:148 x_eqx.c:4398	Through 3 Points
+row	250	146	x_eqx.c:148 x_eqx.c:4569	Through 3 Points
 row	250	138	x_eqx.c:148	Circle: 3 Points
 row	250	171	x_eqx.c:149	x, y: the first point
 row	250	187	x_eqx.c:151	x, y: the second point
 row	250	173	x_eqx.c:153	x, y: the third point
-row	250	154	x_eqx.c:155 x_eqx.c:4398	From its Equation
+row	250	154	x_eqx.c:155 x_eqx.c:4569	From its Equation
 row	250	425	x_eqx.c:156	Eq: the circle, in x and Y,\ne.g. x+Y-6x+4Y-12=0
 row	250	385	x_eqx.c:158	f(x): a root is where f(x)=0,\ne.g. x\xe5\xc3-2x-5
 row	250	219	x_eqx.c:159	a: one end of the interval
@@ -2976,7 +3029,7 @@ row	250	219	x_eqx.c:168 x_eqx.c:173	The first value (named as
 row	250	123	x_eqx.c:168 x_eqx.c:173	Start as says)
 row	250	60	x_eqx.c:169 x_eqx.c:174 x_eqx.c:458	Steps=
 row	250	449	x_eqx.c:169 x_eqx.c:174	Steps: how many new values\nafter the first, 1 to 20
-row	250	193	x_eqx.c:170 x_eqx.c:4413	Fixed-Point Iteration
+row	250	193	x_eqx.c:170 x_eqx.c:4584	Fixed-Point Iteration
 row	250	106	x_eqx.c:170	Fixed-Point
 row	250	510	x_eqx.c:171	g(x): the equation as x=g(x),\ne.g. the cube root of (2x+5)
 row	250	435	x_eqx.c:178	f(x): the curve y=f(x)\n(empty: the y values below)
@@ -2988,11 +3041,11 @@ row	250	98	x_eqx.c:182	Ordinates=
 row	250	423	x_eqx.c:182	Ordinates: how many x values\n(y values), 2 to 51
 row	250	67	x_eqx.c:183	Strips=
 row	250	505	x_eqx.c:183	Strips: how many strips (n),\none fewer than the ordinates
-row	250	194	x_eqx.c:184 x_eqx.c:184 x_eqx.c:4451	Angle Between Vectors
+row	250	194	x_eqx.c:184 x_eqx.c:184 x_eqx.c:4622	Angle Between Vectors
 row	250	72	x_eqx.c:185 x_eqx.c:206	Vector a
 row	250	452	x_eqx.c:185	a: the first vector, its x, y, z\n(z empty: a 2D vector)
 row	250	73	x_eqx.c:186	Vector b
-row	250	102	x_eqx.c:187 x_eqx.c:187 x_eqx.c:4451	Lines Meet?
+row	250	102	x_eqx.c:187 x_eqx.c:187 x_eqx.c:4622	Lines Meet?
 row	250	127	x_eqx.c:188	Line 1: point a
 row	250	156	x_eqx.c:188	Line 1 is r=a+\xe6Jb:
 row	250	128	x_eqx.c:188	a: a point on it
@@ -3003,13 +3056,13 @@ row	250	157	x_eqx.c:190	Line 2 is r=c+\xe6Kd:
 row	250	128	x_eqx.c:190	c: a point on it
 row	250	165	x_eqx.c:191	Line 2: direction d
 row	250	531	x_eqx.c:191 x_eqx.c:199	d: its direction\nVARIABLE: a vector stored in\nthe Vector tab
-row	250	197	x_eqx.c:192 x_eqx.c:4452	Plane Through 3 Points
+row	250	197	x_eqx.c:192 x_eqx.c:4623	Plane Through 3 Points
 row	250	131	x_eqx.c:192	Plane: 3 Points
 row	250	61	x_eqx.c:193 x_eqx.c:197	Point P
 row	250	62	x_eqx.c:194	Point Q
 row	250	61	x_eqx.c:195	Point R
 row	250	382	x_eqx.c:195 x_eqx.c:203 x_eqx.c:210	VARIABLE: a vector stored in\nthe Vector tab
-row	250	193	x_eqx.c:196 x_eqx.c:4452	Point to Line Distance
+row	250	193	x_eqx.c:196 x_eqx.c:4623	Point to Line Distance
 row	250	156	x_eqx.c:196	Distance to a Line
 row	250	192	x_eqx.c:197	P: the point, its x, y, z
 row	250	136	x_eqx.c:197	(z empty: in 2D)
@@ -3017,27 +3070,27 @@ row	250	111	x_eqx.c:198	Line: point A
 row	250	171	x_eqx.c:198	The line is r=a+\xe6Jd:
 row	250	128	x_eqx.c:198	A: a point on it
 row	250	149	x_eqx.c:199	Line: direction d
-row	250	191	x_eqx.c:200 x_eqx.c:200 x_eqx.c:4452	Triangle From Vectors
+row	250	191	x_eqx.c:200 x_eqx.c:200 x_eqx.c:4623	Triangle From Vectors
 row	250	61	x_eqx.c:201 x_eqx.c:209 x_eqx.c:212 +2	Point A
 row	250	412	x_eqx.c:201	A, B, C: the corners, each\nx, y, z (z empty: in 2D)
 row	250	61	x_eqx.c:202 x_eqx.c:210 x_eqx.c:213 +2	Point B
 row	250	61	x_eqx.c:203 x_eqx.c:222	Point C
-row	250	199	x_eqx.c:205 x_eqx.c:205 x_eqx.c:4453	Magnitude, Unit Vector
+row	250	199	x_eqx.c:205 x_eqx.c:205 x_eqx.c:4624	Magnitude, Unit Vector
 row	250	403	x_eqx.c:206	a: the vector, its x, y, z\n(z empty: a 2D vector)
 row	250	69	x_eqx.c:207	Length=
 row	250	158	x_eqx.c:207	Length: empty for 
-row	250	101	x_eqx.c:208 x_eqx.c:208 x_eqx.c:4453	Distance AB
+row	250	101	x_eqx.c:208 x_eqx.c:208 x_eqx.c:4624	Distance AB
 row	250	417	x_eqx.c:209	A, B: the two points, each\nx, y, z (z empty: in 2D)
-row	250	136	x_eqx.c:211 x_eqx.c:211 x_eqx.c:4453	Divide AB in m:n
+row	250	136	x_eqx.c:211 x_eqx.c:211 x_eqx.c:4624	Divide AB in m:n
 row	250	460	x_eqx.c:212	A, B: the ends of the line,\neach x, y, z (z empty: in 2D)
 row	250	192	x_eqx.c:214	m, n: P divides AB with
-row	250	206	x_eqx.c:216 x_eqx.c:4454	Parallel Vectors: Find k
+row	250	206	x_eqx.c:216 x_eqx.c:4625	Parallel Vectors: Find k
 row	250	134	x_eqx.c:216	Parallel: Find k
 row	250	203	x_eqx.c:217	Vector u (with a letter)
 row	250	437	x_eqx.c:217	u: its parts with a letter,\ne.g. x=2, y=K (ALPHA K)
 row	250	72	x_eqx.c:218	Vector v
 row	250	246	x_eqx.c:218	v: the vector u is parallel to
-row	250	225	x_eqx.c:219 x_eqx.c:4454	Parallelogram: 4th Corner
+row	250	225	x_eqx.c:219 x_eqx.c:4625	Parallelogram: 4th Corner
 row	250	165	x_eqx.c:219	Parallelogram ABCD
 row	250	454	x_eqx.c:220	A, B, C: three corners of\nABCD, in order (z empty: 2D)
 row	250	86	x_eqx.c:222	D is found
@@ -3055,14 +3108,14 @@ row	250	109	x_eqx.c:236	New Roots +k
 row	250	421	x_eqx.c:237	k: each new root is an old\none plus k: +k, +k, ...
 row	250	110	x_eqx.c:238	New Roots 1/
 row	250	89	x_eqx.c:239	New Roots 
-row	250	100	x_eqx.c:242 x_eqx.c:4406	First Order
+row	250	100	x_eqx.c:242 x_eqx.c:4577	First Order
 row	250	124	x_eqx.c:242	First Order DE
 row	250	419	x_eqx.c:243	dy/dx: what it equals, in x\nand Y, e.g. xY or x+Y
 row	250	229	x_eqx.c:244	Starts at (empty: general)
 row	250	444	x_eqx.c:245	x, y: a point the curve goes\nthrough, e.g. x=0, y=2
 row	250	205	x_eqx.c:246 x_eqx.c:255 x_eqx.c:261	Both empty: the general
 row	250	219	x_eqx.c:246	solution, with a constant
-row	250	115	x_eqx.c:247 x_eqx.c:4406	Second Order
+row	250	115	x_eqx.c:247 x_eqx.c:4577	Second Order
 row	250	139	x_eqx.c:247	Second Order DE
 row	250	238	x_eqx.c:249	a: the number in front of y''
 row	250	233	x_eqx.c:250	b: the number in front of y'
@@ -3071,7 +3124,7 @@ row	250	449	x_eqx.c:252	f(x): the right-hand side,\ne.g. x or sin x; empty: 0
 row	250	227	x_eqx.c:253	When x=0 (empty: general)
 row	250	363	x_eqx.c:254	y, y': their values at x=0,\nboth or neither
 row	250	186	x_eqx.c:255 x_eqx.c:261	solution, with A and B
-row	250	124	x_eqx.c:256 x_eqx.c:256 x_eqx.c:4406	Two Equations
+row	250	124	x_eqx.c:256 x_eqx.c:256 x_eqx.c:4577	Two Equations
 row	250	378	x_eqx.c:257	dx/dT: in x and Y, e.g. x+2Y\n(T is the time)
 row	250	255	x_eqx.c:258	dy/dT: in x and Y, e.g. 3x+2Y
 row	250	227	x_eqx.c:259	When T=0 (empty: general)
@@ -3090,7 +3143,7 @@ row	250	71	x_eqx.c:268	Amount=
 row	250	464	x_eqx.c:268	Amount, Rate: an amount and\nhow fast it changes then
 row	250	49	x_eqx.c:269 x_eqx.c:582	Rate=
 row	250	258	x_eqx.c:269	(both empty: K stays a letter)
-row	250	40	x_eqx.c:270 x_eqx.c:4318	Tank
+row	250	40	x_eqx.c:270 x_eqx.c:4489	Tank
 row	250	71	x_eqx.c:270	DE: Tank
 row	250	143	x_eqx.c:271	Volume at start=
 row	250	419	x_eqx.c:271	Volume at start: the liquid\nin the tank when T=0
@@ -3099,13 +3152,13 @@ row	250	461	x_eqx.c:272	Flow in, Flow out: liquid in\nand out per unit of time T
 row	250	82	x_eqx.c:273	Flow out=
 row	250	68	x_eqx.c:274	Salt in=
 row	250	483	x_eqx.c:274	Salt in: salt in per unit of\ntime (x: the salt in the tank)
-row	250	105	x_eqx.c:275 x_eqx.c:4319	Forces F=ma
+row	250	105	x_eqx.c:275 x_eqx.c:4490	Forces F=ma
 row	250	136	x_eqx.c:275	DE: Forces F=ma
-row	250	52	x_eqx.c:276 x_eqx.c:854 x_eqx.c:865 +7	Mass=
+row	250	52	x_eqx.c:276 x_eqx.c:1025 x_eqx.c:1036 +7	Mass=
 row	250	165	x_eqx.c:276	Mass: in kg, e.g. 2
 row	250	66	x_eqx.c:277	Forces:
 row	250	253	x_eqx.c:278	Write as: the acceleration as
-row	250	112	x_eqx.c:279 x_eqx.c:4319	Linked Rates
+row	250	112	x_eqx.c:279 x_eqx.c:4490	Linked Rates
 row	250	143	x_eqx.c:279	DE: Linked Rates
 row	250	485	x_eqx.c:280	Formula: one quantity from\nanother, e.g. V=H (letters)
 row	250	134	x_eqx.c:281	Rate known for:
@@ -3115,12 +3168,12 @@ row	250	426	x_eqx.c:282	Its rate: how fast it changes\nwith time T, e.g. 5
 row	250	49	x_eqx.c:283	When:
 row	250	204	x_eqx.c:283	When: a value, e.g. H=3
 row	250	167	x_eqx.c:283	(empty: in general)
-row	250	144	x_eqx.c:284 x_eqx.c:284 x_eqx.c:4422	Discrete (Table)
+row	250	144	x_eqx.c:284 x_eqx.c:284 x_eqx.c:4593	Discrete (Table)
 row	250	203	x_eqx.c:285	x: each value X can take
-row	250	46	x_eqx.c:288 x_eqx.c:694 x_eqx.c:773 +2	Find:
+row	250	46	x_eqx.c:288 x_eqx.c:694 x_eqx.c:773 +3	Find:
 row	250	473	x_eqx.c:288	Find: the probability, with <\nwhere the question has <
 row	250	511	x_eqx.c:289	From, To: its ends (empty: no\nend; both empty: none found)
-row	250	132	x_eqx.c:291 x_eqx.c:291 x_eqx.c:4422	Continuous pdf
+row	250	132	x_eqx.c:291 x_eqx.c:291 x_eqx.c:4593	Continuous pdf
 row	250	441	x_eqx.c:292	f(x): the pdf, e.g. Kx\n(a letter such as K is found)
 row	250	360	x_eqx.c:293	From, To: the interval where\nf(x) is not 0
 row	250	336	x_eqx.c:296 x_eqx.c:301	p: the chance of a success\nin one trial
@@ -3133,16 +3186,16 @@ row	250	307	x_eqx.c:305	u: the substitution, in x,\ne.g. x+1
 row	250	72	x_eqx.c:307 x_eqx.c:307 x_eqx.c:442 +1	By Parts
 row	250	176	x_eqx.c:308	e.g. x sin x or x ln x
 row	250	458	x_eqx.c:309 x_eqx.c:444	u: the part to differentiate\n(empty: chosen for you)
-row	250	110	x_eqx.c:311 x_eqx.c:311 x_eqx.c:4631	Match a Form
+row	250	110	x_eqx.c:311 x_eqx.c:311 x_eqx.c:4802	Match a Form
 row	250	199	x_eqx.c:312	f(x): what to integrate
 row	250	169	x_eqx.c:313	From, To: the limits
 row	250	48	x_eqx.c:315 x_eqx.c:349 x_eqx.c:553	Form:
-row	250	93	x_eqx.c:316 x_eqx.c:316 x_eqx.c:4632	Mean Value
+row	250	93	x_eqx.c:316 x_eqx.c:316 x_eqx.c:4803	Mean Value
 row	250	155	x_eqx.c:317 x_eqx.c:322	f(x): the function
 row	250	188	x_eqx.c:318 x_eqx.c:323	From, To: the interval
 row	250	95	x_eqx.c:320 x_eqx.c:325	Show it is=
 row	250	487	x_eqx.c:320 x_eqx.c:325	Show it is: the answer the\nquestion gives (empty: none)
-row	250	83	x_eqx.c:321 x_eqx.c:321 x_eqx.c:4632	RMS Value
+row	250	83	x_eqx.c:321 x_eqx.c:321 x_eqx.c:4803	RMS Value
 row	250	168	x_eqx.c:328 x_eqx.c:436 x_eqx.c:436	Binomial Expansion
 row	250	78	x_eqx.c:329 x_eqx.c:437	Bracket=
 row	250	452	x_eqx.c:329	Bracket: as printed, with its\npower, e.g. (2x-3)\xe5\xc7
@@ -3153,28 +3206,28 @@ row	250	98	x_eqx.c:332 x_eqx.c:335	Power of x=
 row	250	76	x_eqx.c:333 x_eqx.c:333	One Term
 row	250	386	x_eqx.c:334	f(x): a bracket to a power,\ne.g. (2x+1/x)\xe5\xc3
 row	250	438	x_eqx.c:335	Power of x: the term wanted,\ne.g. 2 for the x term
-row	250	86	x_eqx.c:336 x_eqx.c:4634	Maclaurin
+row	250	86	x_eqx.c:336 x_eqx.c:4805	Maclaurin
 row	250	147	x_eqx.c:336 x_eqx.c:764	Maclaurin Series
 row	250	161	x_eqx.c:337	f(x): the function,
 row	250	194	x_eqx.c:337	e.g. sin 3x or ln(1+x)
 row	250	110	x_eqx.c:338 x_eqx.c:341 x_eqx.c:766	Up to power=
 row	250	397	x_eqx.c:338	Up to power: the last power\nof x kept, 1 to 12
-row	250	167	x_eqx.c:339 x_eqx.c:339 x_eqx.c:4635	From Known Results
+row	250	167	x_eqx.c:339 x_eqx.c:339 x_eqx.c:4806	From Known Results
 row	250	502	x_eqx.c:340	f(x): built from known series,\ne.g. ln(1+2x) or 1/(1-2x)
 row	250	385	x_eqx.c:341	Up to power: the last power\nof x kept, 1 to 8
 row	250	125	x_eqx.c:342 x_eqx.c:439 x_eqx.c:767	Estimate at x=
 row	250	515	x_eqx.c:342	Estimate at x: a small x to put\nin, e.g. 0.02 (empty: none)
-row	250	107	x_eqx.c:343 x_eqx.c:343 x_eqx.c:4635	Small Angles
+row	250	107	x_eqx.c:343 x_eqx.c:343 x_eqx.c:4806	Small Angles
 row	250	125	x_eqx.c:346 x_eqx.c:347	a sin x+b cos x
 row	250	169	x_eqx.c:347	a, b: the numbers in
 row	250	466	x_eqx.c:349	Form: the one the question\nasks for (Best fit:  acute)
 row	250	69	x_eqx.c:349	Best fit
-row	250	78	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3322	R sin(x+)
-row	250	78	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3322	R sin(x-)
-row	250	80	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3322	R cos(x+)
-row	250	80	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3322	R cos(x-)
+row	250	78	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3493	R sin(x+)
+row	250	78	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3493	R sin(x-)
+row	250	80	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3493	R cos(x+)
+row	250	80	x_eqx.c:349 x_eqx.c:553 x_eqx.c:3493	R cos(x-)
 row	250	65	x_eqx.c:352	Target:
-row	250	129	x_eqx.c:353 x_eqx.c:353 x_eqx.c:4636	Identity Check
+row	250	129	x_eqx.c:353 x_eqx.c:353 x_eqx.c:4807	Identity Check
 row	250	88	x_eqx.c:354	Left side:
 row	250	97	x_eqx.c:355	Right side:
 row	250	187	x_eqx.c:355	e.g. sinx+cosx and 1
@@ -3182,7 +3235,7 @@ row	250	51	x_eqx.c:357 x_eqx.c:361 x_eqx.c:364 +3	Term=
 row	250	65	x_eqx.c:358	From k=
 row	250	253	x_eqx.c:358	From k: the first k (empty: 0)
 row	250	446	x_eqx.c:359	To k: the last k, e.g. N\n(empty: it goes on for ever)
-row	250	72	x_eqx.c:360 x_eqx.c:4662	With nCr
+row	250	72	x_eqx.c:360 x_eqx.c:4833	With nCr
 row	250	171	x_eqx.c:360	Complex Series: nCr
 row	250	477	x_eqx.c:361	Term: what each nCk multiplies,\nin K and x, e.g. cos Kx
 row	250	178	x_eqx.c:362	n: k goes from 0 to n,
@@ -3228,7 +3281,7 @@ row	250	252	x_eqx.c:421	Line: the region's other edge
 row	250	412	x_eqx.c:422	Line y=: the line, e.g. 2x+1\n(for Line: y= only)
 row	250	117	x_eqx.c:422	(for Line: y=)
 row	250	516	x_eqx.c:423	From, To: the x values at the\nends (empty: where they meet)
-row	250	218	x_eqx.c:423 x_eqx.c:424 x_eqx.c:1532	(empty: where they meet)
+row	250	218	x_eqx.c:423 x_eqx.c:424 x_eqx.c:1703	(empty: where they meet)
 row	250	119	x_eqx.c:425 x_eqx.c:425	Trig Equation
 row	250	423	x_eqx.c:426	Eq: the equation, in x or ,\ne.g. 2sinx-sin x-1=0
 row	250	197	x_eqx.c:427	From, To: the range the
@@ -3236,10 +3289,10 @@ row	250	92	x_eqx.c:429	Show it is:
 row	250	153	x_eqx.c:430 x_eqx.c:430	Partial Fractions
 row	250	86	x_eqx.c:431	Fraction=
 row	250	185	x_eqx.c:431	Fraction: as printed,
-row	250	47	x_eqx.c:432 x_eqx.c:1046	Then:
+row	250	47	x_eqx.c:432 x_eqx.c:1217	Then:
 row	250	210	x_eqx.c:432	Then: what part (b) asks
-row	250	112	x_eqx.c:432 x_eqx.c:941	Nothing more
-row	250	85	x_eqx.c:432 x_eqx.c:3144 x_solve.c:569	Integrate
+row	250	112	x_eqx.c:432 x_eqx.c:1112	Nothing more
+row	250	85	x_eqx.c:432 x_eqx.c:3315 x_solve.c:569	Integrate
 row	250	168	x_eqx.c:432 x_solve.c:577	Binomial expansion
 row	250	201	x_eqx.c:433	From, To: the limits for
 row	250	188	x_eqx.c:433	Integrate (empty: +c)
@@ -3274,10 +3327,10 @@ row	250	122	x_eqx.c:460	Vectors A, B, C
 row	250	349	x_eqx.c:461	A, B: points, each x, y, z\n(z empty: in 2D)
 row	250	184	x_eqx.c:463	Point C (empty: none)
 row	250	220	x_eqx.c:464	Binomial Hypothesis Test
-row	250	218	x_eqx.c:465	n: how many in the sample
+row	250	218	x_eqx.c:465 x_eqx.c:806	n: how many in the sample
 row	250	215	x_eqx.c:466	p: the proportion before
-row	250	76	x_eqx.c:468 x_eqx.c:474 x_eqx.c:646	Level %=
-row	250	392	x_eqx.c:468 x_eqx.c:474 x_eqx.c:646	Level: the significance level,\ne.g. 5 for 5%
+row	250	76	x_eqx.c:468 x_eqx.c:474 x_eqx.c:646 +6	Level %=
+row	250	392	x_eqx.c:468 x_eqx.c:474 x_eqx.c:646 +3	Level: the significance level,\ne.g. 5 for 5%
 row	250	218	x_eqx.c:469	x: how many in the sample
 row	250	203	x_eqx.c:470	Normal Hypothesis Test
 row	250	154	x_eqx.c:470	Normal Test: Mean
@@ -3288,7 +3341,7 @@ row	250	116	x_eqx.c:476	Sample mean=
 row	250	372	x_eqx.c:476	Sample mean: the mean found\nin the sample
 row	250	210	x_eqx.c:477	Conditional Probability
 row	250	129	x_eqx.c:477	Two Events A, B
-row	250	129	x_eqx.c:478 x_eqx.c:479 x_eqx.c:480 +12	(empty: found)
+row	250	129	x_eqx.c:478 x_eqx.c:479 x_eqx.c:480 +14	(empty: found)
 row	250	112	x_eqx.c:482	P(A given B)=
 row	250	115	x_eqx.c:482	A given B: P(A
 row	250	112	x_eqx.c:483	P(B given A)=
@@ -3299,10 +3352,10 @@ row	250	81	x_eqx.c:484	Not given
 row	250	174	x_eqx.c:485 x_eqx.c:485 x_formula.c:4909	Normal Distribution
 row	250	76	x_eqx.c:486	Mean \xe6K=
 row	250	454	x_eqx.c:488	From, To: P(From<X<To)\n(one empty: no end that way)
-row	250	134	x_eqx.c:488 x_eqx.c:489	(empty: no end)
+row	250	134	x_eqx.c:488 x_eqx.c:489 x_eqx.c:913 +2	(empty: no end)
 row	250	103	x_eqx.c:490	Find x with:
 row	250	433	x_eqx.c:490	Find x with: the probability is\nbelow x or above x
-row	250	113	x_eqx.c:491	Probability=
+row	250	113	x_eqx.c:491 x_eqx.c:890 x_eqx.c:957	Probability=
 row	250	175	x_eqx.c:491	Probability: of that
 row	250	178	x_eqx.c:491	(empty: no x to find)
 row	250	76	x_eqx.c:492	Known x=
@@ -3322,8 +3375,8 @@ row	250	127	x_eqx.c:511	F: the friction
 row	250	330	x_eqx.c:512	: P's angle above the slope\n(empty: 0)
 row	250	67	x_eqx.c:513	Moving:
 row	250	83	x_eqx.c:513	From rest
-row	250	106	x_eqx.c:513 x_eqx.c:878 x_eqx.c:894 +1	Up the slope
-row	250	127	x_eqx.c:513 x_eqx.c:878 x_eqx.c:894 +1	Down the slope
+row	250	106	x_eqx.c:513 x_eqx.c:1049 x_eqx.c:1065 +1	Up the slope
+row	250	127	x_eqx.c:513 x_eqx.c:1049 x_eqx.c:1065 +1	Down the slope
 row	250	73	x_eqx.c:515 x_eqx.c:515 x_formula.c:490 +1	Moments
 row	250	83	x_eqx.c:516	Length L=
 row	250	349	x_eqx.c:516	Fill in what is given; the\nrest are found
@@ -3403,7 +3456,7 @@ row	250	109	x_eqx.c:595	Find x for y=
 row	250	164	x_eqx.c:596	(for y=c+Ae^(-kx))
 row	250	289	x_eqx.c:599	Largest or Smallest: Area, Volume
 row	250	170	x_eqx.c:599	Largest or Smallest
-row	250	58	x_eqx.c:600 x_eqx.c:962 x_eqx.c:992	Shape:
+row	250	58	x_eqx.c:600 x_eqx.c:1133 x_eqx.c:1163	Shape:
 row	250	180	x_eqx.c:600	Rectangle in a circle
 row	250	220	x_eqx.c:600	Rectangle in a semicircle
 row	250	240	x_eqx.c:600	Rectangle, perimeter known
@@ -3425,9 +3478,9 @@ row	250	159	x_eqx.c:602 x_eqx.c:603	(for Shape: Other)
 row	250	44	x_eqx.c:603	Rule:
 row	250	209	x_eqx.c:603	Rule: what joins x and y,
 row	250	259	x_eqx.c:604	Circle: Centre, Radius, Points
-row	250	68	x_eqx.c:606 x_eqx.c:701 x_eqx.c:3493	Centre=
+row	250	68	x_eqx.c:606 x_eqx.c:701 x_eqx.c:3664	Centre=
 row	250	245	x_eqx.c:606	Centre: a point, e.g. (3,-2)
-row	250	69	x_eqx.c:607 x_eqx.c:920 x_eqx.c:931 +4	Radius=
+row	250	69	x_eqx.c:607 x_eqx.c:1091 x_eqx.c:1102 +4	Radius=
 row	250	71	x_eqx.c:611	Point P=
 row	250	450	x_eqx.c:611	P: inside, on or outside it?\nOn it: the tangent there
 row	250	46	x_eqx.c:612	Cuts:
@@ -3451,7 +3504,7 @@ row	250	463	x_eqx.c:628	S\xe5\xde: the sum's formula in n,\ne.g. n\xe5\xc2+2n (n
 row	250	139	x_eqx.c:628	(Sum of n terms)
 row	250	191	x_eqx.c:629 x_eqx.c:629	Binomial Distribution
 row	250	392	x_eqx.c:630	X~B(n, p): n trials, p the\nprobability of each
-row	250	270	x_eqx.c:632	Find P(X...) for (empty: none)
+row	250	270	x_eqx.c:632 x_eqx.c:942	Find P(X...) for (empty: none)
 row	250	180	x_eqx.c:638	P(aXb) (empty: none)
 row	250	247	x_eqx.c:642	Correlation Hypothesis Test
 row	250	145	x_eqx.c:642	Correlation Test
@@ -3466,7 +3519,7 @@ row	250	148	x_eqx.c:649	s (displacement)
 row	250	104	x_eqx.c:649	v (velocity)
 row	250	143	x_eqx.c:649	a (acceleration)
 row	250	448	x_eqx.c:650	In terms of t (x,,T key); with\ni, j vectors, the i part
-row	250	62	x_eqx.c:651 x_eqx.c:1070	j part=
+row	250	62	x_eqx.c:651 x_eqx.c:1241	j part=
 row	250	445	x_eqx.c:651	j part: with i, j vectors\n(empty: in a straight line)
 row	250	150	x_eqx.c:651	(empty: in a line)
 row	250	70	x_eqx.c:652	Start t=
@@ -3494,8 +3547,8 @@ row	250	148	x_eqx.c:676	Tow bar: in a line
 row	250	484	x_eqx.c:677	m1: falls, is on the table, or\npulls; a letter if not given
 row	250	203	x_eqx.c:679	a, T: empty to find them
 row	250	192	x_eqx.c:681	: friction on the table
-row	250	140	x_eqx.c:681 x_eqx.c:905 x_eqx.c:1014 +1	(empty: smooth)
-row	250	127	x_eqx.c:682 x_eqx.c:880	Driving force=
+row	250	140	x_eqx.c:681 x_eqx.c:1076 x_eqx.c:1185 +1	(empty: smooth)
+row	250	127	x_eqx.c:682 x_eqx.c:1051	Driving force=
 row	250	442	x_eqx.c:682	Tow bar: the driving force,\nthe resistance on each
 row	250	122	x_eqx.c:682	(tow bar only)
 row	250	123	x_eqx.c:683 x_eqx.c:684	Resistance m=
@@ -3527,10 +3580,10 @@ row	250	466	x_eqx.c:704	Locus 2: where they meet, or\nthe region that has both
 row	250	156	x_eqx.c:705	Further: Matrices
 row	250	78	x_eqx.c:705	Matrices
 row	250	74	x_eqx.c:706 x_eqx.c:741	Matrix M
-row	250	55	x_eqx.c:707 x_eqx.c:711 x_eqx.c:742 +1	Row 1:
+row	250	55	x_eqx.c:707 x_eqx.c:711 x_eqx.c:742 +2	Row 1:
 row	250	85	x_eqx.c:707 x_eqx.c:742	Matrix M: 
-row	250	55	x_eqx.c:708 x_eqx.c:712 x_eqx.c:743 +1	Row 2:
-row	250	55	x_eqx.c:709 x_eqx.c:713 x_eqx.c:744 +1	Row 3:
+row	250	55	x_eqx.c:708 x_eqx.c:712 x_eqx.c:743 +2	Row 2:
+row	250	55	x_eqx.c:709 x_eqx.c:713 x_eqx.c:744 +2	Row 3:
 row	250	195	x_eqx.c:710	Matrix N (empty: none)
 row	250	464	x_eqx.c:711	Matrix N: for MN and NM, or\na shape: (0,0),(1,0),(1,1)
 row	250	188	x_eqx.c:714	Further: Three Planes
@@ -3587,7 +3640,7 @@ row	250	130	x_eqx.c:756	Sum of a Series
 row	250	444	x_eqx.c:757	Term: after the \xce\xa3, in R\n(ALPHA 6), e.g. 1/(R(R+2))
 row	250	222	x_eqx.c:758	From, To: below and above
 row	250	53	x_eqx.c:758	the \xce\xa3
-row	250	91	x_eqx.c:758	(empty: 1)
+row	250	91	x_eqx.c:758 x_eqx.c:880 x_eqx.c:882 +7	(empty: 1)
 row	250	89	x_eqx.c:759	(empty: n)
 row	250	179	x_eqx.c:760	Further: Series C+\x7fPS
 row	250	101	x_eqx.c:760	Series C+\x7fPS
@@ -3651,555 +3704,758 @@ row	250	468	x_eqx.c:799	Express: sin (in multiple\nangles) or sin 5 (in powers)
 row	250	256	x_eqx.c:800	Further: Hyperbolic Equation
 row	250	178	x_eqx.c:800	Hyperbolic Equation
 row	250	527	x_eqx.c:801	Equation: as printed (cosh:\nCATALOG); an identity is proved
-row	250	329	x_eqx.c:804	An angle: 30, or as given:\ntan()=5/12
-row	250	115	x_eqx.c:805	(empty: 9.8)
-row	250	140	x_eqx.c:806 x_eqx.c:974 x_eqx.c:1008 +1	(empty: to find)
-row	250	176	x_eqx.c:807	Further: Dimensions
-row	250	158	x_eqx.c:808	(empty: list them)
-row	250	167	x_eqx.c:813	Acceleration: G too
-row	250	74	x_eqx.c:815	Density:
-row	250	260	x_eqx.c:815	Density: mass in a unit volume
-row	250	256	x_eqx.c:817	Energy: work and moments too
-row	250	129	x_eqx.c:820	Angular speed:
-row	250	238	x_eqx.c:820	Angular speed or frequency
-row	250	92	x_eqx.c:821	Stiffness:
-row	250	285	x_eqx.c:821	Of a spring: force for each metre
-row	250	115	x_eqx.c:822	Mass\xb9length:
-row	250	499	x_eqx.c:822	Or another letter with its own\ndimensions in M, L, T: I=ML
-row	250	130	x_eqx.c:823	No dimensions:
-row	250	236	x_eqx.c:824	Further: Collision in a Line
-row	250	158	x_eqx.c:824	Collision in a Line
-row	250	89	x_eqx.c:825 x_eqx.c:836 x_eqx.c:903	Mass of A=
-row	250	419	x_eqx.c:825	Letters too: M, 2M. Not given:\nleave both empty
-row	250	89	x_eqx.c:826 x_eqx.c:837 x_eqx.c:906	Mass of B=
-row	250	104	x_eqx.c:827	A before: u=
-row	250	323	x_eqx.c:827	Speeds: one way is +, the other\nway -
-row	250	104	x_eqx.c:828	B before: u=
-row	250	84	x_eqx.c:828	At rest: 0
-row	250	92	x_eqx.c:829	A after: v=
-row	250	92	x_eqx.c:830	B after: v=
-row	250	109	x_eqx.c:832 x_eqx.c:844 x_eqx.c:856	Energy lost=
-row	250	209	x_eqx.c:832	Kinetic energy lost, in J
-row	250	78	x_eqx.c:833 x_eqx.c:855 x_eqx.c:868	Impulse=
-row	250	169	x_eqx.c:833	Impulse: on B, in N s
-row	250	230	x_eqx.c:835	Further: Oblique Collision
-row	250	152	x_eqx.c:835	Oblique Collision
-row	250	491	x_eqx.c:836	Two spheres. Line of centres:\nalong \x7fP, or choose along j
-row	250	79	x_eqx.c:838	Given as:
-row	250	354	x_eqx.c:838	Velocities: how the question\ngives them
-row	250	125	x_eqx.c:838	(speed, angle)
-row	250	154	x_eqx.c:838	(\x7fP, j), line along j
-row	250	80	x_eqx.c:839	A before:
-row	250	459	x_eqx.c:839	(3,-2) or 3\x7fP-2J; or\n(speed, angle to line of centres)
-row	250	80	x_eqx.c:840	B before:
-row	250	466	x_eqx.c:840	At rest: 0. Going the other way\nalong the line: (-3,0)
-row	250	68	x_eqx.c:841	A after:
-row	250	68	x_eqx.c:842	B after:
-row	250	253	x_eqx.c:843 x_eqx.c:853 x_eqx.c:1116	e: coefficient of restitution
-row	250	87	x_eqx.c:845	A's angle=
-row	250	243	x_eqx.c:845	After, to the line of centres
-row	250	87	x_eqx.c:846	B's angle=
-row	250	257	x_eqx.c:848	Further: Bounce, Wall or Floor
-row	250	60	x_eqx.c:848	Bounce
-row	250	75	x_eqx.c:849	Surface:
-row	250	277	x_eqx.c:849	Which way the wall or floor\nlies
-row	250	130	x_eqx.c:849	Along j (a wall)
-row	250	89	x_eqx.c:850 x_eqx.c:866	Before: u=
-row	250	135	x_eqx.c:851	Angle, surface=
-row	250	498	x_eqx.c:851	With a speed: the angle between\nits path and the surface
-row	250	126	x_eqx.c:851 x_eqx.c:1237	(empty: at 90)
-row	250	78	x_eqx.c:852 x_eqx.c:867	After: v=
-row	250	265	x_eqx.c:854	For the impulse and the energy
-row	250	121	x_eqx.c:857	Contact time=
-row	250	315	x_eqx.c:857	Contact time: for the average\nforce
-row	250	112	x_eqx.c:858	Falls from h=
-row	250	218	x_eqx.c:858	Dropped from this height
-row	250	95	x_eqx.c:859	Rises to h=
-row	250	138	x_eqx.c:860	Energy kept, %=
-row	250	366	x_eqx.c:860	Its kinetic energy after, as a %\nof before
-row	250	111	x_eqx.c:861	Stops after=
-row	250	427	x_eqx.c:861	Dropped, bouncing until it\nstops: the whole time
-row	250	518	x_eqx.c:862	Filled in (9.8 too): the times of\nthe bounces until it stops
-row	250	270	x_eqx.c:864	Further: Impulse and Momentum
-row	250	68	x_eqx.c:864	Impulse
-row	250	202	x_eqx.c:865	One particle: impulse =
-row	250	218	x_eqx.c:868	With its direction given:
-row	250	59	x_eqx.c:869 x_eqx.c:1084	Force=
-row	250	203	x_eqx.c:869	Force: constant, or in T
-row	250	216	x_eqx.c:869	(ALPHA + key), e.g. 3T^2
-row	250	50	x_eqx.c:870 x_eqx.c:883	Time=
-row	250	179	x_eqx.c:872	Further: Power, P=Fv
-row	250	61	x_eqx.c:873	Power=
-row	250	237	x_eqx.c:873	Power: in W (18 kW: 18000)
-row	250	62	x_eqx.c:874 x_eqx.c:919 x_solve.c:2968	Speed=
-row	250	403	x_eqx.c:874	Speed: the greatest speed has\nacceleration 0
-row	250	107	x_eqx.c:875 x_eqx.c:896 x_eqx.c:1085	Resistance=
-row	250	321	x_eqx.c:875	Resistance: in N, or in V: KV,\n120+2V
-row	250	125	x_eqx.c:877 x_eqx.c:893 x_eqx.c:979 +2	Slope's angle=
-row	250	360	x_eqx.c:877	Slope's angle: 5, or as given:\nsin()=1/20
-row	250	48	x_eqx.c:878	Road:
-row	250	123	x_eqx.c:879	Acceleration=
-row	250	261	x_eqx.c:879	Constant or greatest speed: 0
-row	250	476	x_eqx.c:882	For the work done over a time:\nenergy to the end speed
-row	250	97	x_eqx.c:884 x_eqx.c:891 x_eqx.c:908	End speed=
-row	250	136	x_eqx.c:885	Work against R=
-row	250	126	x_eqx.c:886	Force's angle=
-row	250	396	x_eqx.c:886	The driving force or pull, to the\nway it moves
-row	250	217	x_eqx.c:888	Further: Work and Energy
-row	250	139	x_eqx.c:888	Work and Energy
-row	250	216	x_eqx.c:889 x_solve.c:1519	Leave empty what to find
-row	250	113	x_eqx.c:890 x_eqx.c:907 x_eqx.c:934 +2	Start speed=
-row	250	106	x_eqx.c:890 x_eqx.c:934	From rest: 0
-row	250	140	x_eqx.c:891	Comes to rest: 0
-row	250	429	x_eqx.c:892	Distance: along its path (up or\ndown: the height)
-row	250	80	x_eqx.c:894 x_eqx.c:929 x_eqx.c:1089	It moves:
-row	250	100	x_eqx.c:894 x_eqx.c:1089	Straight up
-row	250	122	x_eqx.c:894	Straight down
-row	250	214	x_eqx.c:895 x_eqx.c:905 x_eqx.c:976	: coefficient of friction
-row	250	100	x_eqx.c:895	(smooth: 0)
-row	250	272	x_eqx.c:896	Resistance: a constant force, N
-row	250	44	x_eqx.c:897	Pull=
-row	250	111	x_eqx.c:898	Pull's angle=
-row	250	397	x_eqx.c:898	Pull's angle: to the way it moves\n(to find it: )
-row	250	104	x_eqx.c:899	Other work=
-row	250	260	x_eqx.c:899	Work done on it (against it: -)
-row	250	294	x_eqx.c:902	Further: Blocks, String and Pulley
-row	250	150	x_eqx.c:902	Blocks and Pulley
-row	250	408	x_eqx.c:903	A: the block on the ramp or\ntable; B hangs down
-row	250	120	x_eqx.c:904	Ramp's angle=
-row	250	140	x_eqx.c:904 x_eqx.c:1238	(empty: a table)
-row	250	207	x_eqx.c:906	B: hangs from the pulley
-row	250	198	x_eqx.c:909	How far each one moves
-row	250	73	x_eqx.c:910	A moves:
-row	250	100	x_eqx.c:910	Up the ramp
-row	250	121	x_eqx.c:910	Down the ramp
-row	250	228	x_eqx.c:913	Further: Horizontal Circle
-row	250	150	x_eqx.c:913	Horizontal Circle
-row	250	70	x_eqx.c:914 x_eqx.c:1129	Held by:
-row	250	149	x_eqx.c:914	String or strings
-row	250	182	x_eqx.c:914	Inside a bowl or cone
-row	250	180	x_eqx.c:914	Banked track or road
-row	250	127	x_eqx.c:914	Outside a cone
-row	250	151	x_eqx.c:914	On a smooth table
-row	250	136	x_eqx.c:914	Ring on a string
-row	250	91	x_eqx.c:915 x_eqx.c:930 x_eqx.c:1083	(empty: m)
-row	250	126	x_eqx.c:916	String length=
-row	250	61	x_eqx.c:917 x_eqx.c:1033	Angle =
-row	250	401	x_eqx.c:917	The angle with the vertical:\n30,  or tan()=3/4
-row	250	132	x_eqx.c:918	Angular speed=
-row	250	269	x_eqx.c:918	In rad/s (turns a second \xa9 2\xe6O)
-row	250	78	x_eqx.c:921 x_eqx.c:1044	Tension=
-row	250	213	x_eqx.c:921	Tension, or the bowl's or
-row	250	116	x_eqx.c:921	track's force
-row	250	94	x_eqx.c:922	2nd angle=
-row	250	483	x_eqx.c:922	A second string: its angle with\nthe vertical (level: 90)
-row	250	108	x_eqx.c:923	Its tension=
-row	250	148	x_eqx.c:925	Depth below top=
-row	250	492	x_eqx.c:925	How far the circle is below a\ncone's top (a ring: below A)
-row	250	124	x_eqx.c:926	Hanging mass=
-row	250	521	x_eqx.c:926	The string goes through a hole\nto this mass, hanging at rest
-row	250	209	x_eqx.c:928	Further: Vertical Circle
-row	250	131	x_eqx.c:928 x_formula.c:507 x_formula.c:507	Vertical Circle
-row	250	455	x_eqx.c:929	Inside: a bowl or track. Outside:\non top of a sphere
-row	250	146	x_eqx.c:929	String, or inside
-row	250	149	x_eqx.c:929	On a rod or a wire
-row	250	133	x_eqx.c:929	Outside, on top
-row	250	258	x_eqx.c:931	Radius: or the string's length
-row	250	88	x_eqx.c:931	(empty: r)
-row	250	64	x_eqx.c:932	Starts:
-row	250	166	x_eqx.c:932	At the lowest point
-row	250	186	x_eqx.c:932	Angle from the lowest
-row	250	196	x_eqx.c:932	Angle below the centre
-row	250	197	x_eqx.c:932	Angle above the centre
-row	250	175	x_eqx.c:932	At the highest point
-row	250	207	x_eqx.c:932	Height above the lowest
-row	250	185	x_eqx.c:932	Level with the centre
-row	250	174	x_eqx.c:933 x_eqx.c:1237	(empty: not needed)
-row	250	89	x_eqx.c:934	(empty: u)
-row	250	80	x_eqx.c:935	At angle=
-row	250	486	x_eqx.c:935	At angle: from the downward\nvertical, where it is asked
-row	250	79	x_eqx.c:935 x_eqx.c:1033 x_eqx.c:1238	(empty: )
-row	250	111	x_eqx.c:936	Force there=
-row	250	480	x_eqx.c:936	Tension or contact force there,\nto find u (leaves it: 0)
-row	250	105	x_eqx.c:937	Difference=
-row	250	81	x_eqx.c:939 x_eqx.c:1025	From the:
-row	250	195	x_eqx.c:939	Which line At angle= is
-row	250	161	x_eqx.c:939	Downward vertical
-row	250	152	x_eqx.c:939	Horizontal, below
-row	250	153	x_eqx.c:939	Horizontal, above
-row	250	140	x_eqx.c:939	Upward vertical
-row	250	125	x_eqx.c:940	O above floor=
-row	250	86	x_eqx.c:941	Also find:
-row	250	136	x_eqx.c:941	Vertical accel.
-row	250	170	x_eqx.c:943	Polygon, by corners
-row	250	138	x_eqx.c:943	Rod, by its ends
-row	250	178	x_eqx.c:943	Semicircle, curve up
-row	250	200	x_eqx.c:943	Semicircle, curve down
-row	250	203	x_eqx.c:943	Semicircle, curve right
-row	250	192	x_eqx.c:943	Semicircle, curve left
-row	250	156	x_eqx.c:943	Hemisphere, solid
-row	250	166	x_eqx.c:943	Hemisphere, hollow
-row	250	186	x_eqx.c:943	Hollow cylinder, open
-row	250	263	x_eqx.c:944	Further: Centre of Mass, Parts
-row	250	127	x_eqx.c:944 x_eqx.c:961 x_formula.c:509 +1	Centre of Mass
-row	250	61	x_eqx.c:945	Part 1:
-row	250	422	x_eqx.c:945	Sit solids along the x-axis,\nflat end at Position
-row	250	47	x_eqx.c:946 x_eqx.c:949 x_eqx.c:952 +1	Size=
-row	250	82	x_eqx.c:947 x_eqx.c:950 x_eqx.c:953 +1	Position:
-row	250	477	x_eqx.c:947	(x,y) or (x,y,z) of the mass, or\nof its centre or flat end
-row	250	114	x_eqx.c:947 x_eqx.c:950 x_eqx.c:953 +1	(empty: at 0)
-row	250	61	x_eqx.c:948	Part 2:
-row	250	214	x_eqx.c:949	To the other side (a cone
-row	250	205	x_eqx.c:949	pointing left): height -
-row	250	61	x_eqx.c:951	Part 3:
-row	250	61	x_eqx.c:954	Part 4:
-row	250	92	x_eqx.c:957	Densities:
-row	250	379	x_eqx.c:957	One for each part: 1,2. A part\ncut away: -1
-row	250	182	x_eqx.c:957 x_eqx.c:1238	(empty: all the same)
-row	250	91	x_eqx.c:958 x_eqx.c:971	Hung from:
-row	250	231	x_eqx.c:958 x_eqx.c:971	Hung from: that point (x,y)
-row	250	264	x_eqx.c:961	Further: Centre of Mass, Curve
-row	250	407	x_eqx.c:962	A flat region (lamina), or a\nsolid of revolution
-row	250	187	x_eqx.c:962	Lamina, under a curve
-row	250	195	x_eqx.c:962	Solid about the x-axis
-row	250	195	x_eqx.c:962	Solid about the y-axis
-row	250	221	x_eqx.c:963	In x, e.g. 4-x. About the
-row	250	125	x_eqx.c:963	y-axis: x= in Y
-row	250	121	x_eqx.c:965	Letters too: K
-row	250	205	x_eqx.c:965	(empty: meets the axis)
-row	250	128	x_eqx.c:966	Lower curve y=
-row	250	261	x_eqx.c:966	Between two curves: the lower
-row	250	170	x_eqx.c:966 x_eqx.c:1237	(empty: the x-axis)
-row	250	64	x_eqx.c:967	Then y=
-row	250	463	x_eqx.c:967	A second curve or line, from\nwhere the first one ends
-row	250	68	x_eqx.c:969	Cut off:
-row	250	429	x_eqx.c:969	A part taken away: its corners,\n(0,0),(2,0),(2,4)
-row	250	109	x_eqx.c:970	Can it be at=
-row	250	480	x_eqx.c:970	To check a height asked about,\nor find the letter for it
-row	250	210	x_eqx.c:973	Further: Slide or Topple
-row	250	132	x_eqx.c:973 x_freebody.c:2037	Slide or Topple
-row	250	104	x_eqx.c:974	Base width=
-row	250	348	x_eqx.c:974	Along the slope (a circle: its\ndiameter)
-row	250	163	x_eqx.c:975	(empty: G is given)
-row	250	120	x_eqx.c:977	G above base=
-row	250	181	x_eqx.c:977	G: the centre of mass
-row	250	157	x_eqx.c:977 x_eqx.c:978 x_eqx.c:1237	(empty: half-way)
-row	250	88	x_eqx.c:978	G to edge=
-row	250	125	x_eqx.c:978	Along the base
-row	250	225	x_eqx.c:981	Further: Forces at a Point
-row	250	147	x_eqx.c:981	Forces at a Point
-row	250	75	x_eqx.c:982	Force 1=
-row	250	514	x_eqx.c:982	In N. In equilibrium: leave what\nto find empty (a mass: MG)
-row	250	110	x_eqx.c:983	Direction 1=
-row	250	551	x_eqx.c:983	Degrees from the right: up 90,\ndown 270. Or along (0.8,-0.6)
-row	250	75	x_eqx.c:984	Force 2=
-row	250	110	x_eqx.c:985	Direction 2=
-row	250	75	x_eqx.c:986	Force 3=
-row	250	110	x_eqx.c:987	Direction 3=
-row	250	75	x_eqx.c:988	Force 4=
-row	250	110	x_eqx.c:989	Direction 4=
-row	250	248	x_eqx.c:991	Further: Forces and a Couple
-row	250	170	x_eqx.c:991	Forces and a Couple
-row	250	410	x_eqx.c:992	The lamina's corners A, B, C, D\nin order round it
-row	250	163	x_eqx.c:992	Points A to D typed
-row	250	221	x_eqx.c:992	Rhombus or square: AC, BD
-row	250	147	x_eqx.c:992	Rectangle: AB, BC
-row	250	471	x_eqx.c:993	Rhombus: its two diagonals.\nRectangle: its two sides
-row	250	110	x_eqx.c:995	Points: (x,y)
-row	250	143	x_eqx.c:999	Forces on sides:
-row	250	369	x_eqx.c:999	2AB,4BC: 2 N from A to B and\n4 N from B to C
-row	250	93	x_eqx.c:1000	Force at A:
-row	250	93	x_eqx.c:1001	Force at B:
-row	250	93	x_eqx.c:1002	Force at C:
-row	250	93	x_eqx.c:1003	Force at D:
-row	250	121	x_eqx.c:1004	Extra force F:
-row	250	507	x_eqx.c:1004	Another force, that keeps it in\nequilibrium: where it acts
-row	250	150	x_eqx.c:1006	At the 3rd corner
-row	250	86	x_eqx.c:1006	At the top
-row	250	148	x_eqx.c:1006	Where the load is
-row	250	285	x_eqx.c:1007	Further: Rod or Prism, Rough Wall
-row	250	107	x_eqx.c:1007	Rod or Prism
-row	250	107	x_eqx.c:1008	Floor angle=
-row	250	483	x_eqx.c:1008	, 30 or tan()=3/4. Given\nwith the wall, 25: type 90-25
-row	250	119	x_eqx.c:1009	Floor to wall=
-row	250	503	x_eqx.c:1009	Its length from A on the floor to\nwhere it touches the wall
-row	250	86	x_eqx.c:1010	2nd side=
-row	250	492	x_eqx.c:1010	A triangle, right angle on the\nfloor: its other side there
-row	250	123	x_eqx.c:1010 x_eqx.c:1237	(empty: a rod)
-row	250	69	x_eqx.c:1011 x_eqx.c:1099	Weight=
-row	250	91	x_eqx.c:1011 x_eqx.c:1099	(empty: W)
-row	250	78	x_eqx.c:1012 x_eqx.c:1100	G from A=
-row	250	354	x_eqx.c:1012	Not uniform: where its centre\nof mass is
-row	250	147	x_eqx.c:1012 x_eqx.c:1100 x_eqx.c:1236	(empty: uniform)
-row	250	115	x_eqx.c:1013	 at the floor=
-row	250	106	x_eqx.c:1014	 at the wall=
-row	250	51	x_eqx.c:1015 x_eqx.c:1101 x_eqx.c:1134	Load=
-row	250	247	x_eqx.c:1015	A person or weight on it, in N
-row	250	109	x_eqx.c:1016 x_eqx.c:1102 x_eqx.c:1135	Load from A=
-row	250	112	x_eqx.c:1017	Push or pull=
-row	250	227	x_eqx.c:1017	Another force: P to find it
-row	250	90	x_eqx.c:1018	Push acts:
-row	250	69	x_eqx.c:1019	Push is:
-row	250	145	x_eqx.c:1019	Towards the wall
-row	250	159	x_eqx.c:1019	Away from the wall
-row	250	174	x_eqx.c:1019	At right angles to it
-row	250	80	x_eqx.c:1020	About to:
-row	250	250	x_eqx.c:1020	Which way it would move next
-row	250	83	x_eqx.c:1020	Slip down
-row	250	140	x_eqx.c:1020	Move up the wall
-row	250	260	x_eqx.c:1022	Further: Projectile on a Slope
-row	250	150	x_eqx.c:1022	Projectile, Slope
-row	250	76	x_eqx.c:1023 x_eqx.c:1032	Speed U=
-row	250	121	x_eqx.c:1023	Letters too: U
-row	250	89	x_eqx.c:1023 x_eqx.c:1032	(empty: U)
-row	250	57	x_eqx.c:1024 x_eqx.c:3530	Angle=
-row	250	183	x_eqx.c:1026	Slope's angle: 20,  or
-row	250	95	x_eqx.c:1027	Projected:
-row	250	60	x_eqx.c:1029	Range=
-row	250	478	x_eqx.c:1029	Range: along the slope (the\ngreatest one: Angle empty)
-row	250	276	x_eqx.c:1031	Further: Projectile, Trajectory
-row	250	96	x_eqx.c:1031	Trajectory
-row	250	465	x_eqx.c:1032	Empty with a point below: the\nleast speed to reach it
-row	250	460	x_eqx.c:1033	Empty: every angle, and which\npoints can be reached
-row	250	78	x_eqx.c:1035	Point: x=
-row	250	456	x_eqx.c:1035	A point to hit or pass over:\nhow far across, how high
-row	250	78	x_eqx.c:1036	Point: y=
-row	250	137	x_eqx.c:1037	Range to check=
-row	250	336	x_eqx.c:1037	Can it get this far along level\nground?
-row	250	290	x_eqx.c:1039	Further: Springs, Elastic Strings
-row	250	142	x_eqx.c:1039	Springs, Elastic
-row	250	84	x_eqx.c:1040	Modulus =
-row	250	399	x_eqx.c:1040	Modulus of elasticity, in N\n(letters too: 4MG)
-row	250	135	x_eqx.c:1041	Natural length=
-row	250	236	x_eqx.c:1042	Mass: of what hangs from it
-row	250	97	x_eqx.c:1043	Extension=
-row	250	344	x_eqx.c:1043	Extension: length minus natural\nlength
-row	250	137	x_eqx.c:1045	Elastic energy=
-row	250	219	x_eqx.c:1046	What happens to the mass
-row	250	135	x_eqx.c:1046	It stays at rest
-row	250	179	x_eqx.c:1046	Set moving from rest
-row	250	175	x_eqx.c:1046	Its top end is moved
-row	250	183	x_eqx.c:1046	Dropped from the top
-row	250	207	x_eqx.c:1047	Downwards, at the start
-row	250	135	x_eqx.c:1048	Resistance \xb9 v=
-row	250	146	x_eqx.c:1048	Resistance 3v: 3
-row	250	120	x_eqx.c:1049	Top's accel.=
-row	250	482	x_eqx.c:1049	Top end moved: its acceleration\nupwards, in T, e.g. KT
-row	250	109	x_eqx.c:1051	Stiffness k=
-row	250	199	x_eqx.c:1051	Stiffness: in N/m, T=kx
-row	250	224	x_eqx.c:1052	It rests on a smooth slope
-row	250	135	x_eqx.c:1053	Pulled further=
-row	250	497	x_eqx.c:1053	Set moving: let go from this far\nbeyond its rest position
-row	250	282	x_eqx.c:1055	Further: Simple Harmonic Motion
-row	250	141	x_eqx.c:1055 x_formula.c:496 x_formula.c:496	Simple Harmonic
-row	250	112	x_eqx.c:1056	Amplitude a=
-row	250	338	x_eqx.c:1056	Fill in what is given; the rest\nis found
-row	250	68	x_eqx.c:1057	Period=
-row	250	380	x_eqx.c:1059	x: distance from the centre,\nv: speed there
-row	250	143	x_eqx.c:1061	Greatest speed=
-row	250	101	x_eqx.c:1062	Greatest a=
-row	250	108	x_eqx.c:1063	Starts from:
-row	250	175	x_eqx.c:1063	Where it is when t=0
-row	250	92	x_eqx.c:1063	The centre
-row	250	66	x_eqx.c:1063	One end
-row	250	97	x_eqx.c:1065	Mass on it=
-row	250	491	x_eqx.c:1065	A platform moving up and down:\nthe mass of the box on it
-row	250	252	x_eqx.c:1067	Further: Motion with Vectors
-row	250	174	x_eqx.c:1067	Motion with Vectors
-row	250	249	x_eqx.c:1068	What the question gives, in t
-row	250	88	x_eqx.c:1068	Position r
-row	250	88	x_eqx.c:1068	Velocity v
-row	250	127	x_eqx.c:1068	Acceleration a
-row	250	63	x_eqx.c:1068	Force F
-row	250	245	x_eqx.c:1071	For the force and the energy
-row	250	132	x_eqx.c:1072	Start velocity:
-row	250	134	x_eqx.c:1073	Start position:
-row	250	100	x_eqx.c:1075	Parallel to:
-row	250	378	x_eqx.c:1075	When it moves parallel to this:\n\x7fP+J or (1,1)
-row	250	108	x_eqx.c:1076	When speed=
-row	250	130	x_eqx.c:1077	When size of a=
-row	250	115	x_eqx.c:1078	Start is at t=
-row	250	381	x_eqx.c:1078	When it has the start velocity\nand position
-row	250	437	x_eqx.c:1079	When it moves at right angles\nto this: \x7fP+J or (1,1)
-row	250	63	x_eqx.c:1080	k part=
-row	250	234	x_eqx.c:1080	In 3D: vectors are (3,-2,1)
-row	250	206	x_eqx.c:1082	Further: Variable Force
-row	250	128	x_eqx.c:1082	Variable Force
-row	250	445	x_eqx.c:1084	In V (speed), x or T (time). A\nconstant power P: P/V
-row	250	247	x_eqx.c:1085	Resistance: e.g. 3V or KV^2
-row	250	71	x_eqx.c:1087	Start x=
-row	250	87	x_eqx.c:1088	In V, find:
-row	250	141	x_eqx.c:1088	With a force in v
-row	250	73	x_eqx.c:1088	The time
-row	250	112	x_eqx.c:1088	The distance
-row	250	343	x_eqx.c:1089	Up or down: its weight is put in\nfor you
-row	250	62	x_eqx.c:1089	Falling
-row	250	68	x_eqx.c:1090	Until v=
-row	250	465	x_eqx.c:1090	And the work done against the\nresistance up to there
-row	250	117	x_eqx.c:1091	Until accel.=
-row	250	104	x_eqx.c:1092	Until x or t=
-row	250	224	x_eqx.c:1095	Further: Rod, Peg or Hinge
-row	250	146	x_eqx.c:1095	Rod, Peg or Hinge
-row	250	76	x_eqx.c:1096	End A on:
-row	250	339	x_eqx.c:1096	What the rod's lower or fixed\nend is on
-row	250	114	x_eqx.c:1096	Rough ground
-row	250	127	x_eqx.c:1096	A smooth hinge
-row	250	111	x_eqx.c:1097	Angle, level=
-row	250	460	x_eqx.c:1097	The rod's angle with the\nhorizontal: 25 or tan()=3/4
-row	250	117	x_eqx.c:1098	Rod's length=
-row	250	346	x_eqx.c:1098	Not given: fill in G and where\nthe peg is
-row	250	195	x_eqx.c:1099	In N; a mass of 3 kg: 3G
-row	250	253	x_eqx.c:1101	A weight hung on it, in N or 2G
-row	250	112	x_eqx.c:1102 x_eqx.c:1105 x_eqx.c:1237	(empty: at B)
-row	250	95	x_eqx.c:1103	Held up by:
-row	250	110	x_eqx.c:1103	A smooth peg
-row	250	118	x_eqx.c:1103	Angled string
-row	250	107	x_eqx.c:1103	Level string
-row	250	133	x_eqx.c:1103	Vertical string
-row	250	123	x_eqx.c:1104	String to rod=
-row	250	359	x_eqx.c:1104	The angle between the string\nand the rod
-row	250	103	x_eqx.c:1104 x_eqx.c:1238	(empty: 90)
-row	250	112	x_eqx.c:1105	Held, from A=
-row	250	362	x_eqx.c:1105	How far along the rod the peg\nor string is
-row	250	109	x_eqx.c:1106	Peg above A=
-row	250	188	x_eqx.c:1106	Or how high the peg is
-row	250	233	x_eqx.c:1107	: to check that it is enough
-row	250	241	x_eqx.c:1109	Further: Two Meet in the Air
-row	250	118	x_eqx.c:1109	Two in the Air
-row	250	89	x_eqx.c:1110	Mass of P=
-row	250	151	x_eqx.c:1110	P is the lower one
-row	250	117	x_eqx.c:1111	P's speed up=
-row	250	90	x_eqx.c:1112	Mass of Q=
-row	250	90	x_eqx.c:1113	Q above P=
-row	250	215	x_eqx.c:1113	How far above P it starts
-row	250	118	x_eqx.c:1114	Q's speed up=
-row	250	139	x_eqx.c:1115	P above ground=
-row	250	244	x_eqx.c:1119	Further: Explain, Mechanics
-row	250	166	x_eqx.c:1119	Explain, Mechanics
-row	250	57	x_eqx.c:1120	About:
-row	250	489	x_eqx.c:1120	What the question asks you to\nexplain, state or improve
-row	250	157	x_eqx.c:1120	Improve the model
-row	250	202	x_eqx.c:1120	Smooth: line of centres
-row	250	73	x_eqx.c:1120	Particle
-row	250	164	x_eqx.c:1120	Light string or rod
-row	250	173	x_eqx.c:1120	Inextensible string
-row	250	208	x_eqx.c:1120	Smooth pulley, peg, ring
-row	250	178	x_eqx.c:1120	Constant resistance
-row	250	194	x_eqx.c:1120	Perfectly elastic, e=1
-row	250	189	x_eqx.c:1120	Elastic: a bigger load
-row	250	114	x_eqx.c:1120	Rigid, lamina
-row	250	159	x_eqx.c:1120	Triangle of forces
-row	250	173	x_eqx.c:1120	Friction not needed
-row	250	153	x_eqx.c:1120	Energy conserved
-row	250	190	x_eqx.c:1122 x_eqx.c:1122	Normal Approximation
-row	250	223	x_eqx.c:1123	X~B(n, p), taken as Normal
-row	250	453	x_eqx.c:1125	Find: \x10 at most, < fewer than,\n\x12 at least, > more than
-row	250	245	x_eqx.c:1128	Ladder: Rod on Rough Ground
-row	250	61	x_eqx.c:1128	Ladder
-row	250	505	x_eqx.c:1129	Held by: what stops it falling;\nA is its foot, on the ground
-row	250	101	x_eqx.c:1129	Smooth wall
-row	250	165	x_eqx.c:1129	String or peg at 90
-row	250	486	x_eqx.c:1130	Given: the angle with the\nground, as the question has it
-row	250	96	x_eqx.c:1130	 in degrees
-row	250	88	x_eqx.c:1131	Its value=
-row	250	101	x_eqx.c:1132	Rod length=
-row	250	450	x_eqx.c:1132	Rod length: 2 for 2a (every\nlength in the same unit)
-row	250	98	x_eqx.c:1133	Peg from A=
-row	250	499	x_eqx.c:1133	Peg from A: where the string or\npeg is (empty: at the top)
-row	250	165	x_eqx.c:1133	(empty: at the top)
-row	250	463	x_eqx.c:1134	Load on the rod: 2 for 2M (in N\nif the rod's weight is)
-row	250	120	x_eqx.c:1136	Rod's weight=
-row	250	361	x_eqx.c:1136	Rod's weight, in N (empty:\nanswers in Mg)
-row	250	101	x_eqx.c:1136	(empty: Mg)
-row	250	162	x_eqx.c:1162 x_eqx.c:4414	Numerical Methods
-row	250	77	x_eqx.c:1236	(to find)
-row	250	60	x_eqx.c:1237	(a rod)
-row	250	111	x_eqx.c:1237	(not needed)
-row	250	91	x_eqx.c:1238	(the same)
-row	250	77	x_eqx.c:1238	(a table)
-row	250	157	x_eqx.c:1531	(empty: all real x)
-row	250	54	x_eqx.c:1567	Vct%s
-row	250	133	x_eqx.c:1980	: any constants
-row	250	123	x_eqx.c:1980	: any constant
-row	250	128	x_eqx.c:2133	Fill in %s (%s)
-row	250	83	x_eqx.c:2134	Fill in %s
-row	250	119	x_eqx.c:2136 x_eqx.c:2175 x_eqx.c:2196 +58	Missing Value
-row	250	258	x_eqx.c:2175	Fill in both values, or neither
-row	250	260	x_eqx.c:2175 x_eqx.c:2204 x_solve.c:2004	Fill in both x and y, or neither
-row	250	143	x_eqx.c:2190 x_eqx.c:2702 x_eqx.c:2747 +13	Check each field
-row	250	266	x_eqx.c:2196	Fill in both y and y', or neither
-row	250	207	x_eqx.c:2219	Each must be like 2x+3Y
-row	250	228	x_eqx.c:2224	Amount: one letter, e.g. N
-row	250	197	x_eqx.c:2225	Fill in both, or neither
-row	250	138	x_eqx.c:2238	Fill in the table
-row	250	119	x_eqx.c:2243	Fill in row %d
-row	250	107	x_eqx.c:2258 x_solve.c:1452	To: a number
-row	250	128	x_eqx.c:2258 x_solve.c:1451	From: a number
-row	250	255	x_eqx.c:2271 x_solve.c:566 x_solve.c:805 +1	Fill in both limits, or neither
-row	250	123	x_eqx.c:2298	Fill in Target:
-row	250	171	x_eqx.c:2313	That graph is empty
-row	250	444	x_eqx.c:2321	y%d to y%d: Not Found. The other way, y%d to y%d:
-row	250	279	x_eqx.c:2331	Fill in both ends of T, or neither
-row	250	191	x_eqx.c:2357	Fill in f(x) or y values
-row	250	264	x_eqx.c:2365	Strips: a whole number 1 to 50
-row	250	257	x_eqx.c:2365 x_solve.c:986	Steps: a whole number 1 to 20
-row	250	258	x_eqx.c:2375 x_solve.c:804	Terms: a whole number 1 to 12
-row	250	295	x_eqx.c:2375	Up to power: a whole number 1 to 8
-row	250	307	x_eqx.c:2375	Up to power: a whole number 1 to 12
-row	250	34	x_eqx.c:2600	The 
-row	250	49	x_eqx.c:2600	Least
-row	250	77	x_eqx.c:2600	Greatest
-row	250	120	x_eqx.c:2691 x_solve.c:446	Fill in Line y=
-row	250	223	x_eqx.c:2702	Type the curve as printed
-row	250	209	x_eqx.c:2702 x_eqx.c:2738	Type the line as printed
-row	250	196	x_eqx.c:2738 x_solve.c:3136 x_solve.c:3150	Type the point as (x,y)
-row	250	45	x_eqx.c:2805	/%sd
-row	250	79	x_eqx.c:2841	 (%s rad)
-row	250	79	x_eqx.c:2841	 rad (%s)
-row	250	146	x_eqx.c:2923	Check each entry
-row	250	222	x_eqx.c:2923	f(x): a bracket to a power
-row	250	255	x_eqx.c:2923	Bracket: a bracket to a power
-row	250	262	x_eqx.c:2970	f(%s) has no value: %s is used
-row	250	141	x_eqx.c:2981	so a root lies in 
-row	250	221	x_eqx.c:3007	f(%s)=0: (%s) is a factor
-row	250	227	x_eqx.c:3008	Not 0: (%s) is not a factor
-row	250	100	x_eqx.c:3010 x_eqx.c:3573	Remainder=
-row	250	175	x_eqx.c:3127	Auxiliary equation: 
-row	250	79	x_eqx.c:3138	Separate
-row	250	164	x_eqx.c:3140	Integrating factor
-row	250	103	x_eqx.c:3188	Mean value=
-row	250	93	x_eqx.c:3188	RMS value=
-row	250	83	x_eqx.c:3188 x_solve.c:569	Integral=
-row	250	196	x_eqx.c:3202	%sthe answer given%s
-row	250	113	x_eqx.c:3217 x_eqx.c:3310	Coefficient=
-row	250	82	x_eqx.c:3240 x_solve.c:705 x_solve.c:856	Valid for 
-row	250	88	x_eqx.c:3241 x_eqx.c:3513 x_solve.c:917	Estimate=
-row	250	42	x_eqx.c:3246	Sum=
-row	250	510	x_eqx.c:3299	Positive root taken: the range of T decides (For T from, to)
-row	250	75	x_eqx.c:3300	Positive
-row	250	77	x_eqx.c:3300	Negative
-row	250	361	x_eqx.c:3302	Both roots: %s changes sign for %s\x10T\x10%s
-row	250	105	x_eqx.c:3324	Best fit: %s
-row	250	32	x_eqx.c:3335 x_solve.c:2207 x_solve.c:3772	Max
-row	250	30	x_eqx.c:3335 x_solve.c:3772	Min
-row	250	209	x_eqx.c:3361	P(at least one)>%s when
-row	250	233	x_eqx.c:3367	%d%s success on trial %d:
-row	250	221	x_eqx.c:3380	Every root in %s\x10%s\x10%s:
-row	250	104	x_eqx.c:3417	Solution %d
-row	250	229	x_eqx.c:3520	Ordinates: %d, Strips: %d
-row	250	68	x_eqx.c:3537	Meet at 
-row	250	82	x_eqx.c:3542	Normal n=
-row	250	68	x_eqx.c:3548	Vector=
-row	250	97	x_eqx.c:3567	right angle
-row	250	87	x_eqx.c:3572	Quotient=
-row	250	95	x_eqx.c:3580	New roots: 
-row	250	69	x_eqx.c:3600	det %s=
-row	250	74	x_eqx.c:3602	Singular
-row	250	68	x_eqx.c:4243	Solve It
-row	250	417	x_eqx.c:4303	The equation from Form a DE\n(you may change it)
-row	250	528	x_eqx.c:4305	A starting point: the time (or\ndistance) and the amount then
-row	250	128	x_eqx.c:4358	Fill From Lists
-row	250	117	x_eqx.c:4359	Swap From/To
+row	250	112	x_eqx.c:805	Second data:
+row	250	88	x_eqx.c:805	(no pairs)
+row	250	163	x_eqx.c:806 x_eqx.c:807 x_eqx.c:808 +3	(empty: from data)
+row	250	52	x_eqx.c:807 x_eqx.c:936	Mean=
+row	250	470	x_eqx.c:807	Mean, SD: of the sample, when\nthe question gives them
+row	250	441	x_eqx.c:808	SD: the standard deviation\n(a variance v: type \xe6\x7fv)
+row	250	429	x_eqx.c:809	\xe5Qx, \xe5Qx: the sums, when the\nquestion gives them
+row	250	69	x_eqx.c:812 x_eqx.c:966	at least
+row	250	64	x_eqx.c:812 x_eqx.c:966 x_formula.c:4127	at most
+row	250	84	x_eqx.c:812 x_eqx.c:966	more than
+row	250	93	x_eqx.c:812 x_eqx.c:966	fewer than
+row	250	253	x_eqx.c:813	Further: Confidence Interval
+row	250	525	x_eqx.c:815	SD is: from the sample, or the\nwhole population's (known \xe6Q)
+row	250	170	x_eqx.c:815	the population's \xe6Q
+row	250	102	x_eqx.c:816	Population:
+row	250	417	x_eqx.c:816	Population: does the question\nsay it is Normal?
+row	250	103	x_eqx.c:817	(empty: 95)
+row	250	78	x_eqx.c:819	Claimed=
+row	250	357	x_eqx.c:819	Claimed: the value; is it in the\ninterval?
+row	250	96	x_eqx.c:820	Lower end=
+row	250	96	x_eqx.c:821	Upper end=
+row	250	128	x_eqx.c:822	Width at most=
+row	250	496	x_eqx.c:822	Width at most: the smallest n\nfor an interval this narrow
+row	250	260	x_eqx.c:823	Further: t Test, Wilcoxon Test
+row	250	182	x_eqx.c:823	t Test, Wilcoxon Test
+row	250	156	x_eqx.c:825	H0: mean, median=
+row	250	406	x_eqx.c:825	H0: the value to test (pairs:\n0, no difference)
+row	250	93	x_eqx.c:828	which one?
+row	250	129	x_eqx.c:828	Normal (z) test
+row	250	119	x_eqx.c:828	Wilcoxon test
+row	250	78	x_eqx.c:829	p-value=
+row	250	498	x_eqx.c:829	p-value: of the test for\nNormality (Kolmogorov-Smirnov)
+row	250	106	x_eqx.c:830	Normal plot:
+row	250	491	x_eqx.c:830	Normal probability plot: are\nits points nearly in a line?
+row	250	256	x_eqx.c:831	Further: Association, \xe6V Test
+row	250	179	x_eqx.c:831	Association: \xe6V Test
+row	250	541	x_eqx.c:832	The table's rows, commas\nbetween, without the totals:\n12,11
+row	250	55	x_eqx.c:835	Row 4:
+row	250	55	x_eqx.c:836	Row 5:
+row	250	55	x_eqx.c:837	Row 6:
+row	250	243	x_eqx.c:839	Further: Goodness of Fit, \xe6V
+row	250	166	x_eqx.c:839	Goodness of Fit: \xe6V
+row	250	478	x_eqx.c:840	Observed: how many of each,\ncommas between: 12,30,8
+row	250	427	x_eqx.c:841	Model: the distribution the\nquestion asks about
+row	250	110	x_eqx.c:842	Its numbers:
+row	250	108	x_eqx.c:842	(typed only)
+row	250	70	x_eqx.c:843	First x=
+row	250	377	x_eqx.c:843	First x: the x of the first\nobserved number
+row	250	205	x_eqx.c:843	(empty: 0, geometric 1)
+row	250	287	x_eqx.c:844	n: of B(n, p), the tries in\neach go
+row	250	133	x_eqx.c:844 x_eqx.c:961	(binomial only)
+row	250	96	x_eqx.c:845	p, or mean=
+row	250	334	x_eqx.c:845	p, or mean: when the question\ngives it
+row	250	133	x_eqx.c:845	(from the data)
+row	250	97	x_eqx.c:846	Last class:
+row	250	274	x_eqx.c:846	Last class: 5 or more, or 5\nonly
+row	250	265	x_eqx.c:848	Further: r and Regression Line
+row	250	187	x_eqx.c:848	r and Regression Line
+row	250	151	x_eqx.c:849	n: how many pairs
+row	250	51	x_eqx.c:854	\xe5Qxy=
+row	250	61	x_eqx.c:855 x_eqx.c:870	x data:
+row	250	444	x_eqx.c:855	x, y data: commas between, y\nin the same order as x
+row	250	61	x_eqx.c:856 x_eqx.c:871	y data:
+row	250	139	x_eqx.c:857	Estimate y at x=
+row	250	201	x_eqx.c:857	Estimate: from the line
+row	250	139	x_eqx.c:858	Estimate x at y=
+row	250	106	x_eqx.c:859	Residual at:
+row	250	368	x_eqx.c:859	Residual: a point of the data,\ne.g. 3,7.2
+row	250	367	x_eqx.c:861	Level: of the hypothesis test\nof r, e.g. 5
+row	250	141	x_eqx.c:861 x_eqx.c:875	(empty: no test)
+row	250	256	x_eqx.c:862	Further: Estimate from a Line
+row	250	178	x_eqx.c:862	Estimate from a Line
+row	250	488	x_eqx.c:863	Line: the regression line as\nprinted, y=-10.26x+1013
+row	250	148	x_eqx.c:864	r or r: as printed
+row	250	108	x_eqx.c:866	Estimate at:
+row	250	462	x_eqx.c:866	Estimate at: the values given,\ncommas between: 5,-4
+row	250	93	x_eqx.c:867	Data from=
+row	250	72	x_eqx.c:868	Data to=
+row	250	263	x_eqx.c:869	Further: Spearman's Rank Test
+row	250	185	x_eqx.c:869	Spearman's Rank Test
+row	250	331	x_eqx.c:875	Level: of the hypothesis test,\ne.g. 5
+row	250	270	x_eqx.c:876	Further: Total of Normal Values
+row	250	176	x_eqx.c:876	Normal Values Added
+row	250	69	x_eqx.c:877	Each is:
+row	250	161	x_eqx.c:877	not Normal, n large
+row	250	315	x_eqx.c:878	Find: what the probability is\nabout
+row	250	99	x_eqx.c:878	total A+B+C
+row	250	128	x_eqx.c:878	A less than B+C
+row	250	159	x_eqx.c:878	mean of A's sample
+row	250	116	x_eqx.c:879	Mean, SD of A:
+row	250	102	x_eqx.c:880	How many A=
+row	250	524	x_eqx.c:880	How many: 10 sheets, or the 10\nin 10A (-2 for the 2 in X-2Y)
+row	250	116	x_eqx.c:881	Mean, SD of B:
+row	250	228	x_eqx.c:881	B, C, D: other kinds of item
+row	250	102	x_eqx.c:882	How many B=
+row	250	116	x_eqx.c:883	Mean, SD of C:
+row	250	102	x_eqx.c:884	How many C=
+row	250	116	x_eqx.c:885	Mean, SD of D:
+row	250	102	x_eqx.c:886	How many D=
+row	250	80	x_eqx.c:887	They are:
+row	250	153	x_eqx.c:887	one item, times it
+row	250	429	x_eqx.c:888	From, To: at least 9.4 is From,\nless than 31 is To
+row	250	442	x_eqx.c:890	Probability: given, to find the\nvalue with it below
+row	250	89	x_eqx.c:891 x_eqx.c:901	Mean of n=
+row	250	448	x_eqx.c:891	Mean of n: the mean of this\nmany values of the total
+row	250	76	x_eqx.c:892	Exactly=
+row	250	262	x_eqx.c:893	Further: Uniform Distribution
+row	250	184	x_eqx.c:893	Uniform Distribution
+row	250	504	x_eqx.c:894	X is: any number from a to b,\nor whole numbers only (a die)
+row	250	368	x_eqx.c:895	a, b: the smallest and largest\nvalue: [a, b]
+row	250	64	x_eqx.c:897 x_eqx.c:933	X from=
+row	250	244	x_eqx.c:897 x_eqx.c:933	X from, to: for a probability
+row	250	78	x_eqx.c:899	Split at=
+row	250	124	x_eqx.c:900 x_eqx.c:931	Values added=
+row	250	404	x_eqx.c:900	Values added: T is the sum of\nthis many values
+row	250	439	x_eqx.c:901	Mean of n: the mean of this\nmany values (of T, or X)
+row	250	96	x_eqx.c:902	Mean from=
+row	250	296	x_eqx.c:902	Mean from, to: P(Y>26) is from\n26
+row	250	75	x_eqx.c:903	Mean to=
+row	250	469	x_eqx.c:904	P(X<...), P(X>...): with letters\ntoo, e.g. (N+25)/2
+row	250	123	x_eqx.c:906	Split: values=
+row	250	91	x_eqx.c:906	(empty: 2)
+row	250	142	x_eqx.c:907	how many below=
+row	250	130	x_eqx.c:908	SDs from mean=
+row	250	228	x_eqx.c:909	Further: pdf f(x), cdf F(x)
+row	250	150	x_eqx.c:909	pdf f(x), cdf F(x)
+row	250	109	x_eqx.c:910	f(x), the pdf
+row	250	109	x_eqx.c:910	F(x), the cdf
+row	250	87	x_eqx.c:911	Function=
+row	250	447	x_eqx.c:911	Its part that is not 0 or 1, in\nx, letters too: K(4-x)
+row	250	65	x_eqx.c:912	From x=
+row	250	217	x_eqx.c:912	From, to: where that part
+row	250	92	x_eqx.c:914 x_eqx.c:916	Next part=
+row	250	460	x_eqx.c:914	Next part: when it has another\nformula from there on
+row	250	98	x_eqx.c:918 x_eqx.c:929	E(X) given=
+row	250	365	x_eqx.c:918	E(X): when it is given, to find\ntwo letters
+row	250	125	x_eqx.c:919	Check median=
+row	250	327	x_eqx.c:919	Check: verify that the median\nis this
+row	250	85	x_eqx.c:920	P: x from=
+row	250	227	x_eqx.c:920	P: a probability, P(1<X<2)
+row	250	83	x_eqx.c:922	Find E of:
+row	250	203	x_eqx.c:922	Find E of: e.g. 1/x or x
+row	250	89	x_eqx.c:923 x_eqx.c:932	Letter is=
+row	250	138	x_eqx.c:924	Given P(X<k): k=
+row	250	228	x_eqx.c:926	Further: Discrete X: E, Var
+row	250	150	x_eqx.c:926	Discrete X: E, Var
+row	250	101	x_eqx.c:927	Values of x:
+row	250	328	x_eqx.c:927	Values of x: commas between,\n0,1,2,3
+row	250	363	x_eqx.c:929	E(X): when it is given, to find\nthe letters
+row	250	118	x_eqx.c:930	New variable:
+row	250	256	x_eqx.c:930	New variable: in x, e.g. 3x-2
+row	250	405	x_eqx.c:931	Values added: the sum of this\nmany values of X
+row	250	477	x_eqx.c:932	Letter is: its value, when\nthe question gives one later
+row	250	262	x_eqx.c:935	Further: Poisson Distribution
+row	250	184	x_eqx.c:935	Poisson Distribution
+row	250	424	x_eqx.c:936	Mean: the average rate (or n\nand p of a binomial)
+row	250	464	x_eqx.c:937	SD: when it is given and not\nthe mean (variance v: \xe6\x7fv)
+row	250	378	x_eqx.c:938	n, p: for a binomial with n\nlarge and p small
+row	250	125	x_eqx.c:940	Times as long=
+row	250	468	x_eqx.c:940	Times as long: 5 for 5 days\nwhen the mean is for 1 day
+row	250	88	x_eqx.c:941	Add mean=
+row	250	445	x_eqx.c:941	Add mean: another independent\nPoisson variable's
+row	250	65	x_eqx.c:948	From a=
+row	250	225	x_eqx.c:948	From a to b: both included
+row	250	253	x_eqx.c:950	Further: First or rth Success
+row	250	175	x_eqx.c:950	First or rth Success
+row	250	468	x_eqx.c:951	p: the probability of success\neach time (55%: 0.55)
+row	250	116	x_eqx.c:952	Success no.=
+row	250	472	x_eqx.c:952	Success no.: 1 for the first\ntime, 5 for the fifth time
+row	250	99	x_eqx.c:953	On try no.=
+row	250	217	x_eqx.c:953	On try no.: it happens on
+row	250	60	x_eqx.c:954	Tries >
+row	250	447	x_eqx.c:957	Probability: of that try, when\nit is given, to find p
+row	250	73	x_eqx.c:958	p is the:
+row	250	460	x_eqx.c:958	p is the: two values can fit;\nthe question says which
+row	250	263	x_eqx.c:959	Further: Several People, Tries
+row	250	185	x_eqx.c:959	Several People, Tries
+row	250	106	x_eqx.c:960	One of them:
+row	250	178	x_eqx.c:960	has a mean (Poisson)
+row	250	101	x_eqx.c:961	Tries each=
+row	250	388	x_eqx.c:961	Tries each: n, how many times\neach one tries
+row	250	106	x_eqx.c:962	p (or mean)=
+row	250	274	x_eqx.c:962	p: the probability for each\ntry
+row	250	87	x_eqx.c:963	Counts if:
+row	250	322	x_eqx.c:963	Counts if: at least once is at\nleast 1
+row	250	93	x_eqx.c:964	this many=
+row	250	151	x_eqx.c:965	How many people=
+row	250	289	x_eqx.c:965	How many people, days, boxes...
+row	250	83	x_eqx.c:966	Find P of:
+row	250	392	x_eqx.c:966	Find P of: no more than 2 of\nthem is at most 2
+row	250	156	x_eqx.c:967	this many people=
+row	250	274	x_eqx.c:968	Further: Simulation, Estimate P
+row	250	94	x_eqx.c:968	Simulation
+row	250	82	x_eqx.c:969	Number t:
+row	250	99	x_eqx.c:970	Rows in all:
+row	250	483	x_eqx.c:970	Rows in all: how many times it\nwas simulated, e.g. 100
+row	250	227	x_eqx.c:971	Further: Explain, Comment
+row	250	149	x_eqx.c:971	Explain, Comment
+row	250	57	x_eqx.c:972 x_eqx.c:1291	About:
+row	250	519	x_eqx.c:972	About: what the question asks\nyou to explain or comment on
+row	250	207	x_eqx.c:972	why binomial or Poisson
+row	250	200	x_eqx.c:972	conditions for Poisson
+row	250	195	x_eqx.c:972	correlation, not cause
+row	250	205	x_eqx.c:972	why a t test or Wilcoxon
+row	250	329	x_eqx.c:975	An angle: 30, or as given:\ntan()=5/12
+row	250	115	x_eqx.c:976	(empty: 9.8)
+row	250	140	x_eqx.c:977 x_eqx.c:1145 x_eqx.c:1179 +1	(empty: to find)
+row	250	176	x_eqx.c:978	Further: Dimensions
+row	250	158	x_eqx.c:979	(empty: list them)
+row	250	167	x_eqx.c:984	Acceleration: G too
+row	250	74	x_eqx.c:986	Density:
+row	250	260	x_eqx.c:986	Density: mass in a unit volume
+row	250	256	x_eqx.c:988	Energy: work and moments too
+row	250	129	x_eqx.c:991	Angular speed:
+row	250	238	x_eqx.c:991	Angular speed or frequency
+row	250	92	x_eqx.c:992	Stiffness:
+row	250	285	x_eqx.c:992	Of a spring: force for each metre
+row	250	115	x_eqx.c:993	Mass\xb9length:
+row	250	499	x_eqx.c:993	Or another letter with its own\ndimensions in M, L, T: I=ML
+row	250	130	x_eqx.c:994	No dimensions:
+row	250	236	x_eqx.c:995	Further: Collision in a Line
+row	250	158	x_eqx.c:995	Collision in a Line
+row	250	89	x_eqx.c:996 x_eqx.c:1007 x_eqx.c:1074	Mass of A=
+row	250	419	x_eqx.c:996	Letters too: M, 2M. Not given:\nleave both empty
+row	250	89	x_eqx.c:997 x_eqx.c:1008 x_eqx.c:1077	Mass of B=
+row	250	104	x_eqx.c:998	A before: u=
+row	250	323	x_eqx.c:998	Speeds: one way is +, the other\nway -
+row	250	104	x_eqx.c:999	B before: u=
+row	250	84	x_eqx.c:999	At rest: 0
+row	250	92	x_eqx.c:1000	A after: v=
+row	250	92	x_eqx.c:1001	B after: v=
+row	250	109	x_eqx.c:1003 x_eqx.c:1015 x_eqx.c:1027	Energy lost=
+row	250	209	x_eqx.c:1003	Kinetic energy lost, in J
+row	250	78	x_eqx.c:1004 x_eqx.c:1026 x_eqx.c:1039	Impulse=
+row	250	169	x_eqx.c:1004	Impulse: on B, in N s
+row	250	230	x_eqx.c:1006	Further: Oblique Collision
+row	250	152	x_eqx.c:1006	Oblique Collision
+row	250	491	x_eqx.c:1007	Two spheres. Line of centres:\nalong \x7fP, or choose along j
+row	250	79	x_eqx.c:1009	Given as:
+row	250	354	x_eqx.c:1009	Velocities: how the question\ngives them
+row	250	125	x_eqx.c:1009	(speed, angle)
+row	250	154	x_eqx.c:1009	(\x7fP, j), line along j
+row	250	80	x_eqx.c:1010	A before:
+row	250	459	x_eqx.c:1010	(3,-2) or 3\x7fP-2J; or\n(speed, angle to line of centres)
+row	250	80	x_eqx.c:1011	B before:
+row	250	466	x_eqx.c:1011	At rest: 0. Going the other way\nalong the line: (-3,0)
+row	250	68	x_eqx.c:1012	A after:
+row	250	68	x_eqx.c:1013	B after:
+row	250	253	x_eqx.c:1014 x_eqx.c:1024 x_eqx.c:1287	e: coefficient of restitution
+row	250	87	x_eqx.c:1016	A's angle=
+row	250	243	x_eqx.c:1016	After, to the line of centres
+row	250	87	x_eqx.c:1017	B's angle=
+row	250	257	x_eqx.c:1019	Further: Bounce, Wall or Floor
+row	250	60	x_eqx.c:1019	Bounce
+row	250	75	x_eqx.c:1020	Surface:
+row	250	277	x_eqx.c:1020	Which way the wall or floor\nlies
+row	250	130	x_eqx.c:1020	Along j (a wall)
+row	250	89	x_eqx.c:1021 x_eqx.c:1037	Before: u=
+row	250	135	x_eqx.c:1022	Angle, surface=
+row	250	498	x_eqx.c:1022	With a speed: the angle between\nits path and the surface
+row	250	126	x_eqx.c:1022 x_eqx.c:1408	(empty: at 90)
+row	250	78	x_eqx.c:1023 x_eqx.c:1038	After: v=
+row	250	265	x_eqx.c:1025	For the impulse and the energy
+row	250	121	x_eqx.c:1028	Contact time=
+row	250	315	x_eqx.c:1028	Contact time: for the average\nforce
+row	250	112	x_eqx.c:1029	Falls from h=
+row	250	218	x_eqx.c:1029	Dropped from this height
+row	250	95	x_eqx.c:1030	Rises to h=
+row	250	138	x_eqx.c:1031	Energy kept, %=
+row	250	366	x_eqx.c:1031	Its kinetic energy after, as a %\nof before
+row	250	111	x_eqx.c:1032	Stops after=
+row	250	427	x_eqx.c:1032	Dropped, bouncing until it\nstops: the whole time
+row	250	518	x_eqx.c:1033	Filled in (9.8 too): the times of\nthe bounces until it stops
+row	250	270	x_eqx.c:1035	Further: Impulse and Momentum
+row	250	68	x_eqx.c:1035	Impulse
+row	250	202	x_eqx.c:1036	One particle: impulse =
+row	250	218	x_eqx.c:1039	With its direction given:
+row	250	59	x_eqx.c:1040 x_eqx.c:1255	Force=
+row	250	203	x_eqx.c:1040	Force: constant, or in T
+row	250	216	x_eqx.c:1040	(ALPHA + key), e.g. 3T^2
+row	250	50	x_eqx.c:1041 x_eqx.c:1054	Time=
+row	250	179	x_eqx.c:1043	Further: Power, P=Fv
+row	250	61	x_eqx.c:1044	Power=
+row	250	237	x_eqx.c:1044	Power: in W (18 kW: 18000)
+row	250	62	x_eqx.c:1045 x_eqx.c:1090 x_solve.c:2968	Speed=
+row	250	403	x_eqx.c:1045	Speed: the greatest speed has\nacceleration 0
+row	250	107	x_eqx.c:1046 x_eqx.c:1067 x_eqx.c:1256	Resistance=
+row	250	321	x_eqx.c:1046	Resistance: in N, or in V: KV,\n120+2V
+row	250	125	x_eqx.c:1048 x_eqx.c:1064 x_eqx.c:1150 +2	Slope's angle=
+row	250	360	x_eqx.c:1048	Slope's angle: 5, or as given:\nsin()=1/20
+row	250	48	x_eqx.c:1049	Road:
+row	250	123	x_eqx.c:1050	Acceleration=
+row	250	261	x_eqx.c:1050	Constant or greatest speed: 0
+row	250	476	x_eqx.c:1053	For the work done over a time:\nenergy to the end speed
+row	250	97	x_eqx.c:1055 x_eqx.c:1062 x_eqx.c:1079	End speed=
+row	250	136	x_eqx.c:1056	Work against R=
+row	250	126	x_eqx.c:1057	Force's angle=
+row	250	396	x_eqx.c:1057	The driving force or pull, to the\nway it moves
+row	250	217	x_eqx.c:1059	Further: Work and Energy
+row	250	139	x_eqx.c:1059	Work and Energy
+row	250	216	x_eqx.c:1060 x_solve.c:1519	Leave empty what to find
+row	250	113	x_eqx.c:1061 x_eqx.c:1078 x_eqx.c:1105 +2	Start speed=
+row	250	106	x_eqx.c:1061 x_eqx.c:1105	From rest: 0
+row	250	140	x_eqx.c:1062	Comes to rest: 0
+row	250	429	x_eqx.c:1063	Distance: along its path (up or\ndown: the height)
+row	250	80	x_eqx.c:1065 x_eqx.c:1100 x_eqx.c:1260	It moves:
+row	250	100	x_eqx.c:1065 x_eqx.c:1260	Straight up
+row	250	122	x_eqx.c:1065	Straight down
+row	250	214	x_eqx.c:1066 x_eqx.c:1076 x_eqx.c:1147	: coefficient of friction
+row	250	100	x_eqx.c:1066	(smooth: 0)
+row	250	272	x_eqx.c:1067	Resistance: a constant force, N
+row	250	44	x_eqx.c:1068	Pull=
+row	250	111	x_eqx.c:1069	Pull's angle=
+row	250	397	x_eqx.c:1069	Pull's angle: to the way it moves\n(to find it: )
+row	250	104	x_eqx.c:1070	Other work=
+row	250	260	x_eqx.c:1070	Work done on it (against it: -)
+row	250	294	x_eqx.c:1073	Further: Blocks, String and Pulley
+row	250	150	x_eqx.c:1073	Blocks and Pulley
+row	250	408	x_eqx.c:1074	A: the block on the ramp or\ntable; B hangs down
+row	250	120	x_eqx.c:1075	Ramp's angle=
+row	250	140	x_eqx.c:1075 x_eqx.c:1409	(empty: a table)
+row	250	207	x_eqx.c:1077	B: hangs from the pulley
+row	250	198	x_eqx.c:1080	How far each one moves
+row	250	73	x_eqx.c:1081	A moves:
+row	250	100	x_eqx.c:1081	Up the ramp
+row	250	121	x_eqx.c:1081	Down the ramp
+row	250	228	x_eqx.c:1084	Further: Horizontal Circle
+row	250	150	x_eqx.c:1084	Horizontal Circle
+row	250	70	x_eqx.c:1085 x_eqx.c:1300	Held by:
+row	250	149	x_eqx.c:1085	String or strings
+row	250	182	x_eqx.c:1085	Inside a bowl or cone
+row	250	180	x_eqx.c:1085	Banked track or road
+row	250	127	x_eqx.c:1085	Outside a cone
+row	250	151	x_eqx.c:1085	On a smooth table
+row	250	136	x_eqx.c:1085	Ring on a string
+row	250	91	x_eqx.c:1086 x_eqx.c:1101 x_eqx.c:1254	(empty: m)
+row	250	126	x_eqx.c:1087	String length=
+row	250	61	x_eqx.c:1088 x_eqx.c:1204	Angle =
+row	250	401	x_eqx.c:1088	The angle with the vertical:\n30,  or tan()=3/4
+row	250	132	x_eqx.c:1089	Angular speed=
+row	250	269	x_eqx.c:1089	In rad/s (turns a second \xa9 2\xe6O)
+row	250	78	x_eqx.c:1092 x_eqx.c:1215	Tension=
+row	250	213	x_eqx.c:1092	Tension, or the bowl's or
+row	250	116	x_eqx.c:1092	track's force
+row	250	94	x_eqx.c:1093	2nd angle=
+row	250	483	x_eqx.c:1093	A second string: its angle with\nthe vertical (level: 90)
+row	250	108	x_eqx.c:1094	Its tension=
+row	250	148	x_eqx.c:1096	Depth below top=
+row	250	492	x_eqx.c:1096	How far the circle is below a\ncone's top (a ring: below A)
+row	250	124	x_eqx.c:1097	Hanging mass=
+row	250	521	x_eqx.c:1097	The string goes through a hole\nto this mass, hanging at rest
+row	250	209	x_eqx.c:1099	Further: Vertical Circle
+row	250	131	x_eqx.c:1099 x_formula.c:507 x_formula.c:507	Vertical Circle
+row	250	455	x_eqx.c:1100	Inside: a bowl or track. Outside:\non top of a sphere
+row	250	146	x_eqx.c:1100	String, or inside
+row	250	149	x_eqx.c:1100	On a rod or a wire
+row	250	133	x_eqx.c:1100	Outside, on top
+row	250	258	x_eqx.c:1102	Radius: or the string's length
+row	250	88	x_eqx.c:1102	(empty: r)
+row	250	64	x_eqx.c:1103	Starts:
+row	250	166	x_eqx.c:1103	At the lowest point
+row	250	186	x_eqx.c:1103	Angle from the lowest
+row	250	196	x_eqx.c:1103	Angle below the centre
+row	250	197	x_eqx.c:1103	Angle above the centre
+row	250	175	x_eqx.c:1103	At the highest point
+row	250	207	x_eqx.c:1103	Height above the lowest
+row	250	185	x_eqx.c:1103	Level with the centre
+row	250	174	x_eqx.c:1104 x_eqx.c:1408	(empty: not needed)
+row	250	89	x_eqx.c:1105	(empty: u)
+row	250	80	x_eqx.c:1106	At angle=
+row	250	486	x_eqx.c:1106	At angle: from the downward\nvertical, where it is asked
+row	250	79	x_eqx.c:1106 x_eqx.c:1204 x_eqx.c:1409	(empty: )
+row	250	111	x_eqx.c:1107	Force there=
+row	250	480	x_eqx.c:1107	Tension or contact force there,\nto find u (leaves it: 0)
+row	250	105	x_eqx.c:1108	Difference=
+row	250	81	x_eqx.c:1110 x_eqx.c:1196	From the:
+row	250	195	x_eqx.c:1110	Which line At angle= is
+row	250	161	x_eqx.c:1110	Downward vertical
+row	250	152	x_eqx.c:1110	Horizontal, below
+row	250	153	x_eqx.c:1110	Horizontal, above
+row	250	140	x_eqx.c:1110	Upward vertical
+row	250	125	x_eqx.c:1111	O above floor=
+row	250	86	x_eqx.c:1112	Also find:
+row	250	136	x_eqx.c:1112	Vertical accel.
+row	250	170	x_eqx.c:1114	Polygon, by corners
+row	250	138	x_eqx.c:1114	Rod, by its ends
+row	250	178	x_eqx.c:1114	Semicircle, curve up
+row	250	200	x_eqx.c:1114	Semicircle, curve down
+row	250	203	x_eqx.c:1114	Semicircle, curve right
+row	250	192	x_eqx.c:1114	Semicircle, curve left
+row	250	156	x_eqx.c:1114	Hemisphere, solid
+row	250	166	x_eqx.c:1114	Hemisphere, hollow
+row	250	186	x_eqx.c:1114	Hollow cylinder, open
+row	250	263	x_eqx.c:1115	Further: Centre of Mass, Parts
+row	250	127	x_eqx.c:1115 x_eqx.c:1132 x_formula.c:509 +1	Centre of Mass
+row	250	61	x_eqx.c:1116	Part 1:
+row	250	422	x_eqx.c:1116	Sit solids along the x-axis,\nflat end at Position
+row	250	47	x_eqx.c:1117 x_eqx.c:1120 x_eqx.c:1123 +1	Size=
+row	250	82	x_eqx.c:1118 x_eqx.c:1121 x_eqx.c:1124 +1	Position:
+row	250	477	x_eqx.c:1118	(x,y) or (x,y,z) of the mass, or\nof its centre or flat end
+row	250	114	x_eqx.c:1118 x_eqx.c:1121 x_eqx.c:1124 +1	(empty: at 0)
+row	250	61	x_eqx.c:1119	Part 2:
+row	250	214	x_eqx.c:1120	To the other side (a cone
+row	250	205	x_eqx.c:1120	pointing left): height -
+row	250	61	x_eqx.c:1122	Part 3:
+row	250	61	x_eqx.c:1125	Part 4:
+row	250	92	x_eqx.c:1128	Densities:
+row	250	379	x_eqx.c:1128	One for each part: 1,2. A part\ncut away: -1
+row	250	182	x_eqx.c:1128 x_eqx.c:1409	(empty: all the same)
+row	250	91	x_eqx.c:1129 x_eqx.c:1142	Hung from:
+row	250	231	x_eqx.c:1129 x_eqx.c:1142	Hung from: that point (x,y)
+row	250	264	x_eqx.c:1132	Further: Centre of Mass, Curve
+row	250	407	x_eqx.c:1133	A flat region (lamina), or a\nsolid of revolution
+row	250	187	x_eqx.c:1133	Lamina, under a curve
+row	250	195	x_eqx.c:1133	Solid about the x-axis
+row	250	195	x_eqx.c:1133	Solid about the y-axis
+row	250	221	x_eqx.c:1134	In x, e.g. 4-x. About the
+row	250	125	x_eqx.c:1134	y-axis: x= in Y
+row	250	121	x_eqx.c:1136	Letters too: K
+row	250	205	x_eqx.c:1136	(empty: meets the axis)
+row	250	128	x_eqx.c:1137	Lower curve y=
+row	250	261	x_eqx.c:1137	Between two curves: the lower
+row	250	170	x_eqx.c:1137 x_eqx.c:1408	(empty: the x-axis)
+row	250	64	x_eqx.c:1138	Then y=
+row	250	463	x_eqx.c:1138	A second curve or line, from\nwhere the first one ends
+row	250	68	x_eqx.c:1140	Cut off:
+row	250	429	x_eqx.c:1140	A part taken away: its corners,\n(0,0),(2,0),(2,4)
+row	250	109	x_eqx.c:1141	Can it be at=
+row	250	480	x_eqx.c:1141	To check a height asked about,\nor find the letter for it
+row	250	210	x_eqx.c:1144	Further: Slide or Topple
+row	250	132	x_eqx.c:1144 x_freebody.c:2037	Slide or Topple
+row	250	104	x_eqx.c:1145	Base width=
+row	250	348	x_eqx.c:1145	Along the slope (a circle: its\ndiameter)
+row	250	163	x_eqx.c:1146	(empty: G is given)
+row	250	120	x_eqx.c:1148	G above base=
+row	250	181	x_eqx.c:1148	G: the centre of mass
+row	250	157	x_eqx.c:1148 x_eqx.c:1149 x_eqx.c:1408	(empty: half-way)
+row	250	88	x_eqx.c:1149	G to edge=
+row	250	125	x_eqx.c:1149	Along the base
+row	250	225	x_eqx.c:1152	Further: Forces at a Point
+row	250	147	x_eqx.c:1152	Forces at a Point
+row	250	75	x_eqx.c:1153	Force 1=
+row	250	514	x_eqx.c:1153	In N. In equilibrium: leave what\nto find empty (a mass: MG)
+row	250	110	x_eqx.c:1154	Direction 1=
+row	250	551	x_eqx.c:1154	Degrees from the right: up 90,\ndown 270. Or along (0.8,-0.6)
+row	250	75	x_eqx.c:1155	Force 2=
+row	250	110	x_eqx.c:1156	Direction 2=
+row	250	75	x_eqx.c:1157	Force 3=
+row	250	110	x_eqx.c:1158	Direction 3=
+row	250	75	x_eqx.c:1159	Force 4=
+row	250	110	x_eqx.c:1160	Direction 4=
+row	250	248	x_eqx.c:1162	Further: Forces and a Couple
+row	250	170	x_eqx.c:1162	Forces and a Couple
+row	250	410	x_eqx.c:1163	The lamina's corners A, B, C, D\nin order round it
+row	250	163	x_eqx.c:1163	Points A to D typed
+row	250	221	x_eqx.c:1163	Rhombus or square: AC, BD
+row	250	147	x_eqx.c:1163	Rectangle: AB, BC
+row	250	471	x_eqx.c:1164	Rhombus: its two diagonals.\nRectangle: its two sides
+row	250	110	x_eqx.c:1166	Points: (x,y)
+row	250	143	x_eqx.c:1170	Forces on sides:
+row	250	369	x_eqx.c:1170	2AB,4BC: 2 N from A to B and\n4 N from B to C
+row	250	93	x_eqx.c:1171	Force at A:
+row	250	93	x_eqx.c:1172	Force at B:
+row	250	93	x_eqx.c:1173	Force at C:
+row	250	93	x_eqx.c:1174	Force at D:
+row	250	121	x_eqx.c:1175	Extra force F:
+row	250	507	x_eqx.c:1175	Another force, that keeps it in\nequilibrium: where it acts
+row	250	150	x_eqx.c:1177	At the 3rd corner
+row	250	86	x_eqx.c:1177	At the top
+row	250	148	x_eqx.c:1177	Where the load is
+row	250	285	x_eqx.c:1178	Further: Rod or Prism, Rough Wall
+row	250	107	x_eqx.c:1178	Rod or Prism
+row	250	107	x_eqx.c:1179	Floor angle=
+row	250	483	x_eqx.c:1179	, 30 or tan()=3/4. Given\nwith the wall, 25: type 90-25
+row	250	119	x_eqx.c:1180	Floor to wall=
+row	250	503	x_eqx.c:1180	Its length from A on the floor to\nwhere it touches the wall
+row	250	86	x_eqx.c:1181	2nd side=
+row	250	492	x_eqx.c:1181	A triangle, right angle on the\nfloor: its other side there
+row	250	123	x_eqx.c:1181 x_eqx.c:1408	(empty: a rod)
+row	250	69	x_eqx.c:1182 x_eqx.c:1270	Weight=
+row	250	91	x_eqx.c:1182 x_eqx.c:1270	(empty: W)
+row	250	78	x_eqx.c:1183 x_eqx.c:1271	G from A=
+row	250	354	x_eqx.c:1183	Not uniform: where its centre\nof mass is
+row	250	147	x_eqx.c:1183 x_eqx.c:1271 x_eqx.c:1407	(empty: uniform)
+row	250	115	x_eqx.c:1184	 at the floor=
+row	250	106	x_eqx.c:1185	 at the wall=
+row	250	51	x_eqx.c:1186 x_eqx.c:1272 x_eqx.c:1305	Load=
+row	250	247	x_eqx.c:1186	A person or weight on it, in N
+row	250	109	x_eqx.c:1187 x_eqx.c:1273 x_eqx.c:1306	Load from A=
+row	250	112	x_eqx.c:1188	Push or pull=
+row	250	227	x_eqx.c:1188	Another force: P to find it
+row	250	90	x_eqx.c:1189	Push acts:
+row	250	69	x_eqx.c:1190	Push is:
+row	250	145	x_eqx.c:1190	Towards the wall
+row	250	159	x_eqx.c:1190	Away from the wall
+row	250	174	x_eqx.c:1190	At right angles to it
+row	250	80	x_eqx.c:1191	About to:
+row	250	250	x_eqx.c:1191	Which way it would move next
+row	250	83	x_eqx.c:1191	Slip down
+row	250	140	x_eqx.c:1191	Move up the wall
+row	250	260	x_eqx.c:1193	Further: Projectile on a Slope
+row	250	150	x_eqx.c:1193	Projectile, Slope
+row	250	76	x_eqx.c:1194 x_eqx.c:1203	Speed U=
+row	250	121	x_eqx.c:1194	Letters too: U
+row	250	89	x_eqx.c:1194 x_eqx.c:1203	(empty: U)
+row	250	57	x_eqx.c:1195 x_eqx.c:3701	Angle=
+row	250	183	x_eqx.c:1197	Slope's angle: 20,  or
+row	250	95	x_eqx.c:1198	Projected:
+row	250	60	x_eqx.c:1200	Range=
+row	250	478	x_eqx.c:1200	Range: along the slope (the\ngreatest one: Angle empty)
+row	250	276	x_eqx.c:1202	Further: Projectile, Trajectory
+row	250	96	x_eqx.c:1202	Trajectory
+row	250	465	x_eqx.c:1203	Empty with a point below: the\nleast speed to reach it
+row	250	460	x_eqx.c:1204	Empty: every angle, and which\npoints can be reached
+row	250	78	x_eqx.c:1206	Point: x=
+row	250	456	x_eqx.c:1206	A point to hit or pass over:\nhow far across, how high
+row	250	78	x_eqx.c:1207	Point: y=
+row	250	137	x_eqx.c:1208	Range to check=
+row	250	336	x_eqx.c:1208	Can it get this far along level\nground?
+row	250	290	x_eqx.c:1210	Further: Springs, Elastic Strings
+row	250	142	x_eqx.c:1210	Springs, Elastic
+row	250	84	x_eqx.c:1211	Modulus =
+row	250	399	x_eqx.c:1211	Modulus of elasticity, in N\n(letters too: 4MG)
+row	250	135	x_eqx.c:1212	Natural length=
+row	250	236	x_eqx.c:1213	Mass: of what hangs from it
+row	250	97	x_eqx.c:1214	Extension=
+row	250	344	x_eqx.c:1214	Extension: length minus natural\nlength
+row	250	137	x_eqx.c:1216	Elastic energy=
+row	250	219	x_eqx.c:1217	What happens to the mass
+row	250	135	x_eqx.c:1217	It stays at rest
+row	250	179	x_eqx.c:1217	Set moving from rest
+row	250	175	x_eqx.c:1217	Its top end is moved
+row	250	183	x_eqx.c:1217	Dropped from the top
+row	250	207	x_eqx.c:1218	Downwards, at the start
+row	250	135	x_eqx.c:1219	Resistance \xb9 v=
+row	250	146	x_eqx.c:1219	Resistance 3v: 3
+row	250	120	x_eqx.c:1220	Top's accel.=
+row	250	482	x_eqx.c:1220	Top end moved: its acceleration\nupwards, in T, e.g. KT
+row	250	109	x_eqx.c:1222	Stiffness k=
+row	250	199	x_eqx.c:1222	Stiffness: in N/m, T=kx
+row	250	224	x_eqx.c:1223	It rests on a smooth slope
+row	250	135	x_eqx.c:1224	Pulled further=
+row	250	497	x_eqx.c:1224	Set moving: let go from this far\nbeyond its rest position
+row	250	282	x_eqx.c:1226	Further: Simple Harmonic Motion
+row	250	141	x_eqx.c:1226 x_formula.c:496 x_formula.c:496	Simple Harmonic
+row	250	112	x_eqx.c:1227	Amplitude a=
+row	250	338	x_eqx.c:1227	Fill in what is given; the rest\nis found
+row	250	68	x_eqx.c:1228	Period=
+row	250	380	x_eqx.c:1230	x: distance from the centre,\nv: speed there
+row	250	143	x_eqx.c:1232	Greatest speed=
+row	250	101	x_eqx.c:1233	Greatest a=
+row	250	108	x_eqx.c:1234	Starts from:
+row	250	175	x_eqx.c:1234	Where it is when t=0
+row	250	92	x_eqx.c:1234	The centre
+row	250	66	x_eqx.c:1234	One end
+row	250	97	x_eqx.c:1236	Mass on it=
+row	250	491	x_eqx.c:1236	A platform moving up and down:\nthe mass of the box on it
+row	250	252	x_eqx.c:1238	Further: Motion with Vectors
+row	250	174	x_eqx.c:1238	Motion with Vectors
+row	250	249	x_eqx.c:1239	What the question gives, in t
+row	250	88	x_eqx.c:1239	Position r
+row	250	88	x_eqx.c:1239	Velocity v
+row	250	127	x_eqx.c:1239	Acceleration a
+row	250	63	x_eqx.c:1239	Force F
+row	250	245	x_eqx.c:1242	For the force and the energy
+row	250	132	x_eqx.c:1243	Start velocity:
+row	250	134	x_eqx.c:1244	Start position:
+row	250	100	x_eqx.c:1246	Parallel to:
+row	250	378	x_eqx.c:1246	When it moves parallel to this:\n\x7fP+J or (1,1)
+row	250	108	x_eqx.c:1247	When speed=
+row	250	130	x_eqx.c:1248	When size of a=
+row	250	115	x_eqx.c:1249	Start is at t=
+row	250	381	x_eqx.c:1249	When it has the start velocity\nand position
+row	250	437	x_eqx.c:1250	When it moves at right angles\nto this: \x7fP+J or (1,1)
+row	250	63	x_eqx.c:1251	k part=
+row	250	234	x_eqx.c:1251	In 3D: vectors are (3,-2,1)
+row	250	206	x_eqx.c:1253	Further: Variable Force
+row	250	128	x_eqx.c:1253	Variable Force
+row	250	445	x_eqx.c:1255	In V (speed), x or T (time). A\nconstant power P: P/V
+row	250	247	x_eqx.c:1256	Resistance: e.g. 3V or KV^2
+row	250	71	x_eqx.c:1258	Start x=
+row	250	87	x_eqx.c:1259	In V, find:
+row	250	141	x_eqx.c:1259	With a force in v
+row	250	73	x_eqx.c:1259	The time
+row	250	112	x_eqx.c:1259	The distance
+row	250	343	x_eqx.c:1260	Up or down: its weight is put in\nfor you
+row	250	62	x_eqx.c:1260	Falling
+row	250	68	x_eqx.c:1261	Until v=
+row	250	465	x_eqx.c:1261	And the work done against the\nresistance up to there
+row	250	117	x_eqx.c:1262	Until accel.=
+row	250	104	x_eqx.c:1263	Until x or t=
+row	250	224	x_eqx.c:1266	Further: Rod, Peg or Hinge
+row	250	146	x_eqx.c:1266	Rod, Peg or Hinge
+row	250	76	x_eqx.c:1267	End A on:
+row	250	339	x_eqx.c:1267	What the rod's lower or fixed\nend is on
+row	250	114	x_eqx.c:1267	Rough ground
+row	250	127	x_eqx.c:1267	A smooth hinge
+row	250	111	x_eqx.c:1268	Angle, level=
+row	250	460	x_eqx.c:1268	The rod's angle with the\nhorizontal: 25 or tan()=3/4
+row	250	117	x_eqx.c:1269	Rod's length=
+row	250	346	x_eqx.c:1269	Not given: fill in G and where\nthe peg is
+row	250	195	x_eqx.c:1270	In N; a mass of 3 kg: 3G
+row	250	253	x_eqx.c:1272	A weight hung on it, in N or 2G
+row	250	112	x_eqx.c:1273 x_eqx.c:1276 x_eqx.c:1408	(empty: at B)
+row	250	95	x_eqx.c:1274	Held up by:
+row	250	110	x_eqx.c:1274	A smooth peg
+row	250	118	x_eqx.c:1274	Angled string
+row	250	107	x_eqx.c:1274	Level string
+row	250	133	x_eqx.c:1274	Vertical string
+row	250	123	x_eqx.c:1275	String to rod=
+row	250	359	x_eqx.c:1275	The angle between the string\nand the rod
+row	250	103	x_eqx.c:1275 x_eqx.c:1409	(empty: 90)
+row	250	112	x_eqx.c:1276	Held, from A=
+row	250	362	x_eqx.c:1276	How far along the rod the peg\nor string is
+row	250	109	x_eqx.c:1277	Peg above A=
+row	250	188	x_eqx.c:1277	Or how high the peg is
+row	250	233	x_eqx.c:1278	: to check that it is enough
+row	250	241	x_eqx.c:1280	Further: Two Meet in the Air
+row	250	118	x_eqx.c:1280	Two in the Air
+row	250	89	x_eqx.c:1281	Mass of P=
+row	250	151	x_eqx.c:1281	P is the lower one
+row	250	117	x_eqx.c:1282	P's speed up=
+row	250	90	x_eqx.c:1283	Mass of Q=
+row	250	90	x_eqx.c:1284	Q above P=
+row	250	215	x_eqx.c:1284	How far above P it starts
+row	250	118	x_eqx.c:1285	Q's speed up=
+row	250	139	x_eqx.c:1286	P above ground=
+row	250	244	x_eqx.c:1290	Further: Explain, Mechanics
+row	250	166	x_eqx.c:1290	Explain, Mechanics
+row	250	489	x_eqx.c:1291	What the question asks you to\nexplain, state or improve
+row	250	157	x_eqx.c:1291	Improve the model
+row	250	202	x_eqx.c:1291	Smooth: line of centres
+row	250	73	x_eqx.c:1291	Particle
+row	250	164	x_eqx.c:1291	Light string or rod
+row	250	173	x_eqx.c:1291	Inextensible string
+row	250	208	x_eqx.c:1291	Smooth pulley, peg, ring
+row	250	178	x_eqx.c:1291	Constant resistance
+row	250	194	x_eqx.c:1291	Perfectly elastic, e=1
+row	250	189	x_eqx.c:1291	Elastic: a bigger load
+row	250	114	x_eqx.c:1291	Rigid, lamina
+row	250	159	x_eqx.c:1291	Triangle of forces
+row	250	173	x_eqx.c:1291	Friction not needed
+row	250	153	x_eqx.c:1291	Energy conserved
+row	250	190	x_eqx.c:1293 x_eqx.c:1293	Normal Approximation
+row	250	223	x_eqx.c:1294	X~B(n, p), taken as Normal
+row	250	453	x_eqx.c:1296	Find: \x10 at most, < fewer than,\n\x12 at least, > more than
+row	250	245	x_eqx.c:1299	Ladder: Rod on Rough Ground
+row	250	61	x_eqx.c:1299	Ladder
+row	250	505	x_eqx.c:1300	Held by: what stops it falling;\nA is its foot, on the ground
+row	250	101	x_eqx.c:1300	Smooth wall
+row	250	165	x_eqx.c:1300	String or peg at 90
+row	250	486	x_eqx.c:1301	Given: the angle with the\nground, as the question has it
+row	250	96	x_eqx.c:1301	 in degrees
+row	250	88	x_eqx.c:1302	Its value=
+row	250	101	x_eqx.c:1303	Rod length=
+row	250	450	x_eqx.c:1303	Rod length: 2 for 2a (every\nlength in the same unit)
+row	250	98	x_eqx.c:1304	Peg from A=
+row	250	499	x_eqx.c:1304	Peg from A: where the string or\npeg is (empty: at the top)
+row	250	165	x_eqx.c:1304	(empty: at the top)
+row	250	463	x_eqx.c:1305	Load on the rod: 2 for 2M (in N\nif the rod's weight is)
+row	250	120	x_eqx.c:1307	Rod's weight=
+row	250	361	x_eqx.c:1307	Rod's weight, in N (empty:\nanswers in Mg)
+row	250	101	x_eqx.c:1307	(empty: Mg)
+row	250	162	x_eqx.c:1333 x_eqx.c:4585	Numerical Methods
+row	250	77	x_eqx.c:1407	(to find)
+row	250	60	x_eqx.c:1408	(a rod)
+row	250	111	x_eqx.c:1408	(not needed)
+row	250	91	x_eqx.c:1409	(the same)
+row	250	77	x_eqx.c:1409	(a table)
+row	250	157	x_eqx.c:1702	(empty: all real x)
+row	250	54	x_eqx.c:1738	Vct%s
+row	250	133	x_eqx.c:2151	: any constants
+row	250	123	x_eqx.c:2151	: any constant
+row	250	128	x_eqx.c:2304	Fill in %s (%s)
+row	250	83	x_eqx.c:2305	Fill in %s
+row	250	119	x_eqx.c:2307 x_eqx.c:2346 x_eqx.c:2367 +58	Missing Value
+row	250	258	x_eqx.c:2346	Fill in both values, or neither
+row	250	260	x_eqx.c:2346 x_eqx.c:2375 x_solve.c:2004	Fill in both x and y, or neither
+row	250	143	x_eqx.c:2361 x_eqx.c:2873 x_eqx.c:2918 +13	Check each field
+row	250	266	x_eqx.c:2367	Fill in both y and y', or neither
+row	250	207	x_eqx.c:2390	Each must be like 2x+3Y
+row	250	228	x_eqx.c:2395	Amount: one letter, e.g. N
+row	250	197	x_eqx.c:2396	Fill in both, or neither
+row	250	138	x_eqx.c:2409	Fill in the table
+row	250	119	x_eqx.c:2414	Fill in row %d
+row	250	107	x_eqx.c:2429 x_solve.c:1452	To: a number
+row	250	128	x_eqx.c:2429 x_solve.c:1451	From: a number
+row	250	255	x_eqx.c:2442 x_solve.c:566 x_solve.c:805 +1	Fill in both limits, or neither
+row	250	123	x_eqx.c:2469	Fill in Target:
+row	250	171	x_eqx.c:2484	That graph is empty
+row	250	444	x_eqx.c:2492	y%d to y%d: Not Found. The other way, y%d to y%d:
+row	250	279	x_eqx.c:2502	Fill in both ends of T, or neither
+row	250	191	x_eqx.c:2528	Fill in f(x) or y values
+row	250	264	x_eqx.c:2536	Strips: a whole number 1 to 50
+row	250	257	x_eqx.c:2536 x_solve.c:986	Steps: a whole number 1 to 20
+row	250	258	x_eqx.c:2546 x_solve.c:804	Terms: a whole number 1 to 12
+row	250	295	x_eqx.c:2546	Up to power: a whole number 1 to 8
+row	250	307	x_eqx.c:2546	Up to power: a whole number 1 to 12
+row	250	34	x_eqx.c:2771	The 
+row	250	49	x_eqx.c:2771	Least
+row	250	77	x_eqx.c:2771	Greatest
+row	250	120	x_eqx.c:2862 x_solve.c:446	Fill in Line y=
+row	250	223	x_eqx.c:2873	Type the curve as printed
+row	250	209	x_eqx.c:2873 x_eqx.c:2909	Type the line as printed
+row	250	196	x_eqx.c:2909 x_solve.c:3136 x_solve.c:3150	Type the point as (x,y)
+row	250	45	x_eqx.c:2976	/%sd
+row	250	79	x_eqx.c:3012	 (%s rad)
+row	250	79	x_eqx.c:3012	 rad (%s)
+row	250	146	x_eqx.c:3094	Check each entry
+row	250	222	x_eqx.c:3094	f(x): a bracket to a power
+row	250	255	x_eqx.c:3094	Bracket: a bracket to a power
+row	250	262	x_eqx.c:3141	f(%s) has no value: %s is used
+row	250	141	x_eqx.c:3152	so a root lies in 
+row	250	221	x_eqx.c:3178	f(%s)=0: (%s) is a factor
+row	250	227	x_eqx.c:3179	Not 0: (%s) is not a factor
+row	250	100	x_eqx.c:3181 x_eqx.c:3744	Remainder=
+row	250	175	x_eqx.c:3298	Auxiliary equation: 
+row	250	79	x_eqx.c:3309	Separate
+row	250	164	x_eqx.c:3311	Integrating factor
+row	250	103	x_eqx.c:3359	Mean value=
+row	250	93	x_eqx.c:3359	RMS value=
+row	250	83	x_eqx.c:3359 x_solve.c:569	Integral=
+row	250	196	x_eqx.c:3373	%sthe answer given%s
+row	250	113	x_eqx.c:3388 x_eqx.c:3481	Coefficient=
+row	250	82	x_eqx.c:3411 x_solve.c:705 x_solve.c:856	Valid for 
+row	250	88	x_eqx.c:3412 x_eqx.c:3684 x_solve.c:917	Estimate=
+row	250	42	x_eqx.c:3417	Sum=
+row	250	510	x_eqx.c:3470	Positive root taken: the range of T decides (For T from, to)
+row	250	75	x_eqx.c:3471	Positive
+row	250	77	x_eqx.c:3471	Negative
+row	250	361	x_eqx.c:3473	Both roots: %s changes sign for %s\x10T\x10%s
+row	250	105	x_eqx.c:3495	Best fit: %s
+row	250	32	x_eqx.c:3506 x_solve.c:2207 x_solve.c:3772	Max
+row	250	30	x_eqx.c:3506 x_solve.c:3772	Min
+row	250	209	x_eqx.c:3532	P(at least one)>%s when
+row	250	233	x_eqx.c:3538	%d%s success on trial %d:
+row	250	221	x_eqx.c:3551	Every root in %s\x10%s\x10%s:
+row	250	104	x_eqx.c:3588	Solution %d
+row	250	229	x_eqx.c:3691	Ordinates: %d, Strips: %d
+row	250	68	x_eqx.c:3708	Meet at 
+row	250	82	x_eqx.c:3713	Normal n=
+row	250	68	x_eqx.c:3719	Vector=
+row	250	97	x_eqx.c:3738	right angle
+row	250	87	x_eqx.c:3743	Quotient=
+row	250	95	x_eqx.c:3751	New roots: 
+row	250	69	x_eqx.c:3771	det %s=
+row	250	74	x_eqx.c:3773	Singular
+row	250	68	x_eqx.c:4414	Solve It
+row	250	417	x_eqx.c:4474	The equation from Form a DE\n(you may change it)
+row	250	528	x_eqx.c:4476	A starting point: the time (or\ndistance) and the amount then
+row	250	128	x_eqx.c:4529	Fill From Lists
+row	250	117	x_eqx.c:4530	Swap From/To
 row	250	40	x_formula.c:134 x_formula.c:363 x_formula.c:394	Loss
 row	250	59	x_formula.c:136 x_formula.c:395	Loss %
 row	250	49	x_formula.c:189 x_formula.c:213	rad/s
@@ -4383,7 +4639,6 @@ row	250	178	x_formula.c:4090	The \xe5Q gives a and d:
 row	250	91	x_formula.c:4090	clear them
 row	250	157	x_formula.c:4109	No r in the \xe5Q term
 row	250	167	x_formula.c:4109	Type r with ALPHA 6
-row	250	125	x_formula.c:4113	whole numbers
 row	250	131	x_formula.c:4117	%s is less than
 row	250	122	x_formula.c:4119	Sum S: n is not
 row	250	172	x_formula.c:4119	the number of terms
@@ -4391,7 +4646,6 @@ row	250	102	x_formula.c:4124	has %s in it
 row	250	128	x_formula.c:4124 x_solve.c:3470	Not arithmetic
 row	250	144	x_formula.c:4127	Too many letters
 row	250	200	x_formula.c:4127	Two unknown constants
-row	250	64	x_formula.c:4127	at most
 row	250	100	x_formula.c:4150 x_formula.c:4412	Check Sum S
 row	250	90	x_formula.c:4163 x_formula.c:4203 x_formula.c:4209	the series
 row	250	127	x_formula.c:4192 x_formula.c:4207 x_formula.c:4412	Check nth term
@@ -4956,29 +5210,34 @@ search words	-	133	catalog.c:1801	series infinite
 search words	-	378	catalog.c:1807	integral integrate integrating volume mean
 search words	-	319	catalog.c:1808	distribution normal binomial sample
 search words	-	134	catalog.c:1812	argand complex
-search words	-	64	catalog.c:1816 catalog.c:1903	3 three
+search words	-	64	catalog.c:1816 catalog.c:1932	3 three
 search words	-	178	catalog.c:1817 catalog.c:1818	line centres oblique
 search words	-	459	catalog.c:1819	line centres oblique wall floor plane rebound bounce
 search words	-	178	catalog.c:1823	slope plane inclined
 search words	-	307	catalog.c:1824	sphere spheres collision wall floor
-search words	-	97	catalog.c:1825 catalog.c:1826 catalog.c:1904	tow trailer
+search words	-	97	catalog.c:1825 catalog.c:1826 catalog.c:1933	tow trailer
 search words	-	159	catalog.c:1828	string rope pulley
 search words	-	280	catalog.c:1832	collision sphere spheres vector
 search words	-	195	catalog.c:1848	vertical height leaves
 search words	-	155	catalog.c:1853	elastic extension
 search words	-	176	catalog.c:1854	centre mass uniform
 search words	-	284	catalog.c:1855	curve revolution region bounded
-search words	-	140	catalog.c:1863	moment moments
-search words	-	121	catalog.c:1865	volume planes
-search words	-	178	catalog.c:1866	inclined plane slope
-search words	-	62	catalog.c:1875 catalog.c:1906	sin cos
-search words	-	202	catalog.c:1889 catalog.c:1906	normal binomial sample
-search words	-	495	catalog.c:1896	slope rough smooth inclined particle friction horizontal
-search words	-	367	catalog.c:1904	series expansion ascending index indices
-search words	-	154	catalog.c:2312	dy/dx  derivative
-search words	-	32	dblearn.c:521 x_eqx.c:1130	sin 
-search words	-	34	dblearn.c:521 x_eqx.c:1130	cos 
-search words	-	33	dblearn.c:521 x_eqx.c:1130	tan 
+search words	-	140	catalog.c:1864	moment moments
+search words	-	121	catalog.c:1866	volume planes
+search words	-	178	catalog.c:1867	inclined plane slope
+search words	-	62	catalog.c:1876 catalog.c:1935	sin cos
+search words	-	202	catalog.c:1890 catalog.c:1935	normal binomial sample
+search words	-	319	catalog.c:1893	first fifth fourth third second until
+search words	-	111	catalog.c:1896	goodness fit
+search words	-	125	catalog.c:1903	rank spearman
+search words	-	181	catalog.c:1911 catalog.c:1912	frequency histogram
+search words	-	495	catalog.c:1925	slope rough smooth inclined particle friction horizontal
+search words	-	367	catalog.c:1933	series expansion ascending index indices
+search words	-	252	catalog.c:1937	rod beam plank ladder lamina
+search words	-	154	catalog.c:2345	dy/dx  derivative
+search words	-	32	dblearn.c:521 x_eqx.c:1301	sin 
+search words	-	34	dblearn.c:521 x_eqx.c:1301	cos 
+search words	-	33	dblearn.c:521 x_eqx.c:1301	tan 
 search words	-	745	homesearch.c:32	calculator arithmetic compute fraction percentage index indices surd standard form
 search words	-	569	homesearch.c:33	simultaneous polynomial quadratic cubic quartic roots unknowns
 search words	-	246	homesearch.c:34	probability binomial normal
@@ -5110,9 +5369,39 @@ search words	-	137	x_eqx.c:524	support 1 and 2
 search words	-	93	x_eqx.c:784	y goes to 0
 search words	-	121	x_eqx.c:784	y stays finite
 search words	-	139	x_eqx.c:786	dx/dt and dy/dt
-search words	-	171	x_eqx.c:865	change in momentum
-search words	-	126	x_eqx.c:939	measured from
-search words	-	125	x_eqx.c:3617	has an inverse
+search words	-	116	x_eqx.c:815	of the sample
+search words	-	72	x_eqx.c:816 x_eqx.c:958	not said
+search words	-	51	x_eqx.c:828	t test
+search words	-	81	x_eqx.c:830	not given
+search words	-	135	x_eqx.c:830	nearly straight
+search words	-	108	x_eqx.c:830	not straight
+search words	-	149	x_eqx.c:841	all equally likely
+search words	-	162	x_eqx.c:841	proportions typed
+search words	-	136	x_eqx.c:841	expected typed
+search words	-	157	x_eqx.c:846	that value or more
+search words	-	130	x_eqx.c:846	that value only
+search words	-	132	x_eqx.c:887	separate items
+search words	-	125	x_eqx.c:894 x_formula.c:4113	whole numbers
+search words	-	139	x_eqx.c:953	exactly this try
+search words	-	99	x_eqx.c:958	smaller one
+search words	-	89	x_eqx.c:958	larger one
+search words	-	94	x_eqx.c:960	has n tries
+search words	-	153	x_eqx.c:960	has probability p
+search words	-	153	x_eqx.c:972	why take a sample
+search words	-	140	x_eqx.c:972	a random sample
+search words	-	125	x_eqx.c:972	why a test on r
+search words	-	158	x_eqx.c:972	why not a test on r
+search words	-	188	x_eqx.c:972	not a random variable
+search words	-	98	x_eqx.c:972	effect size
+search words	-	84	x_eqx.c:972	why pairs
+search words	-	214	x_eqx.c:972	why the interval is valid
+search words	-	195	x_eqx.c:972	what the interval says
+search words	-	194	x_eqx.c:972	the significance level
+search words	-	184	x_eqx.c:972	is the model suitable
+search words	-	270	x_eqx.c:972	an outlier on a scatter diagram
+search words	-	171	x_eqx.c:1036	change in momentum
+search words	-	126	x_eqx.c:1110	measured from
+search words	-	125	x_eqx.c:3788	has an inverse
 search words	-	73	x_formula.c:258 x_formula.c:261	nth term
 search words	-	108	x_formula.c:258 x_formula.c:3708	2nd series a
 search words	-	109	x_formula.c:258 x_formula.c:3708	2nd series d
