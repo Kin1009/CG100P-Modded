@@ -14,6 +14,8 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 4
   # kept deflated and unpacked before main() (src/coldstr.c, a constructor): nothing of theirs may run before that
   # (tests/v1fintest.py 7. checks it)
   COLD x_statnotes.c x_basen.c cas_cmd.c help.c settings.c homesearch.c DEFLATE tools/deflate.py
+  # imp2: the subjects' tables and words, 79 KB, 28 KB packed: unpacked when HOME's search or Database first asks for them (src/coldstr.h)
+  LATE sci_chem.c sci_bio.c sci_phys.c
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)

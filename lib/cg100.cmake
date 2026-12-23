@@ -50,7 +50,7 @@ cg_font(font_l    25x23 23)
 cg_font(font_mono 13x14 14)
 
 function(cg100_addin)
-  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE;ROM" "SOURCES;ASSETS;COLD" ${ARGN})
+  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE;ROM" "SOURCES;ASSETS;COLD;LATE" ${ARGN})
   # V101TLB: lib/tlb (CGDoom's, GPL-2.0 only) is gone; lib/codemap.c and codemap.S do its job
   file(GLOB CG_LIB_SOURCES CONFIGURE_DEPENDS "${CG_LIB_DIR}/*.c" "${CG_LIB_DIR}/*.S")
   if(A_ASSETS)
@@ -134,6 +134,16 @@ function(cg100_addin)
     string(REPLACE "\t. = ORIGIN(ram);\n" "" ld2 "${ld2}")
     if(ld2 STREQUAL ld)
       message(FATAL_ERROR "COLD: fxcg50.ld has changed")
+    endif()
+    # LATE file ...: files whose literals are packed the same way in a stream of their own, for a part that is not used at every
+    # start: the add-in unpacks them before the first use (cgos/src/coldstr.h). A section of their own, or the linker would
+    # merge the two parts' literals; coldlink.py takes it out of the file
+    if(A_LATE)
+      set(late "")
+      foreach(f ${A_LATE})
+        string(APPEND late "\t\t*/${f}.obj(.rodata.str1.4 .rodata.*.str1.4)\n")
+      endforeach()
+      string(REPLACE "\t.rodata : SUBALIGN(4) {" "\t.gint_late : ALIGN(16) {\n\t\t_late_ram = . ;\n${late}\t\t. = ALIGN(16);\n\t} > ram :NONE\n\n\t.rodata : SUBALIGN(4) {" ld2 "${ld2}")
     endif()
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/cold.ld" "${ld2}")
     set_target_properties(Gint::Gint PROPERTIES INTERFACE_LINK_OPTIONS "-T;${CMAKE_CURRENT_BINARY_DIR}/cold.ld")

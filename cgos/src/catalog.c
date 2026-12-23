@@ -34,6 +34,7 @@
 #include "homesearch.h"      /* V110SEARCH: HOME's own rows */
 #include "country.h"         /* V200COUNTRY: the lists' order */
 #include "sci.h"             /* Database's sciences */
+#include "coldstr.h"
 #include <string.h>
 
 void (*catalog_behind)(void);
@@ -2874,6 +2875,7 @@ again:
         int mod = home ? shift ? 1 : amode == 2 ? 2 : 0 : 0;
         if(mod != home_mod) { home_mod = mod; cat_under = true; }
         draw_search(q, found, n, sel, top);
+        if(home && os_extras) late_text();  /* the sciences' names, unpacked while the empty box is looked at, not at the first letter */
         int k = key_wait(), l = letter_of(k);
         if(home) {                          /* V110SEARCH: SHIFT and ALPHA, as the OS's text fields have them */
             if(k == K_SHIFT) { shift = !shift; continue; }

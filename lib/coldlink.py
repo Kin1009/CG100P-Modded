@@ -6,7 +6,10 @@ cold.ld puts the string literals of the COLD files into a section of their own i
 name, .gint_bss, is one that fxsdk's objcopy drops). A literal holds no address, so what is in that section does not
 depend on where anything else is: link once, deflate the section, link again with the packed bytes as cold_z[] (and
 cold_len, cold_zlen), and check that the second link's section is the same bytes. The add-in inflates cold_z to cold_ram
-(coldstr.c) before any of those files runs."""
+(coldstr.c) before any of those files runs.
+
+LATE files (cg100.cmake) are the same with a section and a stream of their own, .gint_late, late_z[], late_len, late_zlen and
+late_ram: unpacked at the first use. objcopy does not know that name, so the section is taken out of the linked file here."""
 import importlib.util, os, re, subprocess, sys, zlib
 dfl, cmd = sys.argv[1], sys.argv[2:]
 if '-o' not in cmd: sys.exit(subprocess.call(cmd))
@@ -34,30 +37,37 @@ def keep(unit):
     with open('cold_unit.txt', 'w') as f: f.write(unit)
     cmd[script] = re.sub(r'cold(_lto)?\.ld', 'cold_lto.ld', cmd[script])
 
+late = script is not None and '.gint_late' in open('cold.ld').read()
+PARTS = ['cold', 'late'] if late else ['cold']
+SECTION = {'cold': '.gint_bss', 'late': '.gint_late'}
+
 def link(raw, z):
-    with open('cold_z.bin', 'wb') as f: f.write(z)
     with open('cold_z.s', 'w') as f:
-        f.write('    .section .rodata.cold_z\n    .balign 4\n    .global _cold_z, _cold_len, _cold_zlen\n'
-                '_cold_len: .long %d\n_cold_zlen: .long %d\n_cold_z: .incbin "cold_z.bin"\n    .balign 4\n' % (raw, len(z)))
+        f.write('    .section .rodata.cold_z\n')
+        for p, n, d in zip(PARTS, raw, z):
+            with open(p + '_z.bin', 'wb') as g: g.write(d)
+            f.write('    .balign 4\n    .global _{0}_z, _{0}_len, _{0}_zlen\n_{0}_len: .long {1}\n_{0}_zlen: .long {2}\n'
+                    '_{0}_z: .incbin "{0}_z.bin"\n    .balign 4\n'.format(p, n, len(d)))
     subprocess.check_call([gcc, '-c', 'cold_z.s', '-o', 'cold_z.o'])
     i = cmd.index('-o')
     r = subprocess.call(cmd[:i] + ['cold_z.o'] + cmd[i:])
     if r: sys.exit(r)
-    subprocess.check_call([objcopy, '-O', 'binary', '-j', '.gint_bss', out, 'cold.bin'])
-    return open('cold.bin', 'rb').read()
+    for p in PARTS: subprocess.check_call([objcopy, '-O', 'binary', '-j', SECTION[p], out, p + '.bin'])
+    return [open(p + '.bin', 'rb').read() for p in PARTS]
 
 # (the first link has no room to spare when the add-in is near its 2 MiB: 4 bytes stand in for the packed text)
 if lto: keep(open('cold_unit.txt').read() if os.path.exists('cold_unit.txt') else 'ltrans0')
-raw = link(0, b'\0' * 4)
+raw = link([0] * len(PARTS), [b'\0' * 4] * len(PARTS))
 if lto and start_unit() != open('cold_unit.txt').read():
     keep(start_unit())
-    raw = link(0, b'\0' * 4)
-if lto and (start_unit() != open('cold_unit.txt').read() or b'UUUUUUUUUU' in raw or b'810A\0' in raw):
+    raw = link([0] * len(PARTS), [b'\0' * 4] * len(PARTS))
+if lto and (start_unit() != open('cold_unit.txt').read() or b'UUUUUUUUUU' in raw[0] or b'810A\0' in raw[0]):
     os.remove(out)
     sys.exit("coldlink: gint's start reads text that is not unpacked yet")
-z = deflate.pack(raw)
-assert zlib.decompress(z) == raw
-if link(len(raw), z) != raw:
+z = [deflate.pack(r) for r in raw]
+assert [zlib.decompress(d) for d in z] == raw
+if link([len(r) for r in raw], z) != raw:
     os.remove(out)
     sys.exit('coldlink: the text moved between the two links')
-print('coldlink: %d B of text kept as %d B' % (len(raw), len(z)))
+if late: subprocess.check_call([objcopy, '--remove-section', '.gint_late', out])
+for p, r, d in zip(PARTS, raw, z): print('coldlink: %d B of text kept as %d B%s' % (len(r), len(d), ', unpacked at its first use' if p == 'late' else ''))

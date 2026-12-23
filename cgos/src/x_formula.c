@@ -2785,7 +2785,7 @@ static char const *const descs[XF_NFORMS] = {
 };
 
 #define DESC_ROWS 72
-static char desc_text[DESC_ROWS][72];
+static char (*desc_text)[72];           /* (5 KB, on the heap while the panel is open: static RAM is short) */
 static uint8_t desc_ind[DESC_ROWS];
 
 /* "name: what it is", word-wrapped to the panel (a carried line indented) */
@@ -2825,6 +2825,8 @@ static void input_descriptions(void)
 {
     char const *d = descs[form - xf_forms] ? TR(descs[form - xf_forms]) : NULL;
     int n = 0, top = 0;
+    desc_text = malloc(DESC_ROWS * sizeof *desc_text);
+    if(!desc_text) return;
     if(form->f == ap_f) ap_ctr_name();          /* NOV4FIX3 */
     for(int i = 0; i < form->nf && d && n < DESC_ROWS - 4; i++) {
         char const *e = strchr(d, '|');
@@ -2856,6 +2858,8 @@ static void input_descriptions(void)
         if(k == K_PGDOWN) top = top + 10 <= n ? top + 5 : n > 5 ? n - 5 : 0;
         if(k == K_OK || k == K_EXE || k == K_1 || k == K_BACK || k == K_AC || k == K_HOME) break;
     }
+    free(desc_text);
+    desc_text = NULL;
     key_wait_release();
 }
 

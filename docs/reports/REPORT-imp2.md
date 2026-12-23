@@ -2,20 +2,21 @@
 
 Branch imp2. Pull requests #141 to #148 (Edexcel mechanics, algebra, calculus and statistics; Chemistry, Biology and Physics in
 Database; the letter guard) are in, whole, with Criftal's own commits. Beside them: AQA Paper 2 and Paper 3, the three Further Maths
-jobs, the languages and the animations. No other repo was touched, so there are no imp2 branches elsewhere. Nothing was flashed, copied
+jobs, the languages, and what landed on main while this ran: the animations and the Prob Sim and tab bar fixes. No other repo was touched, so there are no imp2 branches elsewhere. Nothing was flashed, copied
 to a calculator, pushed or published: **none of this was run on a real calculator**. The checks for one are in the device list.
 
 ## 1. Result
 
 | | |
 |---|---|
-| Suites | ALL AT BASELINE, 178 suites (one full run on the final source) |
-| CGOS.g3a | 3,592,396 bytes, 12,084 under the limit of 3,604,480 (main: 3,068,048) |
-| Static RAM | about 80 KB free (`_euram` 0x0816c680, limit 0x08180000) |
+| Suites | @@SUITES@@ |
+| CGOS.g3a | 3,590,032 bytes, 14,448 under the limit of 3,604,480 (main: 3,114,104) |
+| Static RAM | 20 KB free (`_euram` 0x0817b0b0, limit 0x08180000; the brief wants 15) |
 | Calculator build | 0 errors, no new warnings |
 | Keys' cost (costtest) | the same as main: no key of 579 costs more than 0.1% more |
 
-**There is little room left: 12,084 bytes.** The next job that adds text or tools may go over; the file then runs from flash.
+**There is little room left: 14 KB in the file and 5 KB of static RAM above the 15 that must stay free.** The next job that adds text or
+tools may go over; the loader then runs the file from flash.
 
 ## 2. The size limit (inbox note, 11:22)
 
@@ -23,9 +24,18 @@ The note says to raise the limit and keep everything, so there is no build switc
 the released loader copies to RAM. It was 3 MiB. Changed: the linker's room (ROM 4), v101tlbtest's check, AGENTS.md, the docs.
 The file is under the limit, so running the normal build from flash was not needed and not tested.
 
-- **For the SDK:** `lib/cg100.cmake` changed. Packing the text (COLD) is now off only in a build with giac, not above ROM 3. The SDK's copy
-  needs the same change.
-- The loader copies the whole file at a start: 5.5 to 6 KB a ms in the emulator, so 524 KB more is about 90 ms more. The start-up limits in
+**With the animations merged it was 3,638,456 bytes, 34 KB over.** Nothing was dropped to get back:
+
+- The text of Chemistry, Biology and Physics (77 KB) is packed in the file (28 KB) and unpacked the first time HOME's search or Database
+  needs it (`src/coldstr.h`, "LATE" in `CMakeLists.txt`). That is 1.7 million instructions, 25 to 40 ms, once after each start. In the search
+  it happens while the empty box is on the screen, before the first letter. The start itself copies 48 KB less.
+- For that text's place in static RAM, two buffers went to the heap: Statistics' sums (16 KB) and the input descriptions (5 KB).
+- New suite latetest, 19 of 19: the calculator's own build in the emulator, through the search and through Database, is the simulator's
+  picture pixel for pixel.
+
+- **For the SDK:** `lib/cg100.cmake` and `lib/coldlink.py` changed. Packing the text (COLD) is now off only in a build with giac, not above
+  ROM 3, and LATE is new. The SDK's copies need the same changes.
+- The loader copies the whole file at a start: 5.5 to 6 KB a ms in the emulator, so 476 KB more is about 80 ms more. The start-up limits in
   v103powertest and v200boottest already count the file's size (from the pull requests).
 - The installer had two caps when last looked at (1 December): 10 MB for the Linux download and 900 KiB packed for the cable. Not looked at here.
 
@@ -98,7 +108,7 @@ The lists it finds are the same (opt1test).
 
 ## 7. Tests
 
-- New from the pull requests: edxstatstest, edxmechtest, edxalgebratest, edxcalctest, scitest, lettertest. New here: imp2test. sertest was
+- New from the pull requests: edxstatstest, edxmechtest, edxalgebratest, edxcalctest, scitest, lettertest. New here: imp2test and latetest. sertest was
   never in the baseline and is now, with 16 cases.
 - baseline.txt has every suite of both sides; no number went down.
 - **Expected answers changed:** lettertest's were recorded again for the merged forms; the Model form's differ only by "Increase=...%".
@@ -106,7 +116,6 @@ The lists it finds are the same (opt1test).
   for a probability, as the guard now reads the other one.
 - **Frames changed, from the pull requests:** Database's list (v110polish_ref, v1db_ref) has the sciences; v110edexcel_frames has the new
   Ladder form and longer list; one line of opt1_screens.txt.
-- Branch fixpeek (Prob Sim's coin toss, the hidden tab bar's edge) was not on main yet. It joins this branch without a conflict.
 - run.sh does the emulator's long suites after the others, four at a time: together they ran out of time.
 
 ## 8. For Criftal
