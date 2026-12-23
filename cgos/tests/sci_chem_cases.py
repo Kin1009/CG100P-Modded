@@ -318,6 +318,8 @@ CASES = [
  ('Kw of Pure Water', 'Kw=5.48e-14', {'pH': '6.63'}, dict(paper='Jun21 P1 6.3', marks=4, work=['neutral'])),       # sqrt = 2.34e-7
  ('Limiting Reactant', 'Mass of A=0.600; Mr of A=Mg(OH)2; A in=1; Moles of B=0.0100; B in=2', {'In excess': 'A'}, dict(paper='Jun23 P3 6.1', marks=2, miss='Mass of A=0.600; Mr of A=Mg(OH)2; A in=1; Moles of B=0.0100; B in=2; Mr of product=95.3')),
  ('Stability of Benzene', 'DH of cyclohexene=-120; Double=3; DH of benzene=-208', {'Expected DH': '-360 kJ mol-1', 'More stable by': '152 kJ mol-1'}, dict(miss='DH of cyclohexene=-120; DH of benzene=-208', bad='DH of cyclohexene=120; Double=3; DH of benzene=-208', zero='DH of benzene')),
+ ('% Uncertainty', 'Uncertainty each time=0.001; Value measured=0.146; Result found=75', {'Uncertainty in result': '0.51'}, dict(paper='Jun23 P2 7.3', marks=2)),
+ ('Kw of Pure Water', 'Kw=2.92e-14', {'pH': '6.77'}, dict(paper='Jun24 P1 7.1', marks=3, work=['Kw=[H+][OH-]'])),
  # --- every option of every choice
  ('Molecular Formula', 'Empirical=CH2O; Mr, or=60; The value=Mr', {'Molecular formula': 'C2H4O2'}, {}),
  ('Rate Equation', 'Rate constant=2.0; Order for A=0; Concentration of B=0.10; Order for B=1; Concentration of C=0.20; Order for C=2', {'Rate': '0.0080 mol dm-3 s-1'}, {}),     # 2*0.1*0.04

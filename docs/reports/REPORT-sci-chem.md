@@ -1,6 +1,6 @@
 # A-level Chemistry (AQA 7405), and the forms Biology and Physics will share
 
-Branch `sci-chem`. Database has a new row, **Chemistry**, when + is on: 8 topics, 53 rows (50 forms and 3 data tables). HOME's search
+Branch `sci-chem`. Database has a new row, **Chemistry**, when + is on: 8 topics, 53 rows (50 forms and 3 data tables; 60 forms since the second round, on branch `sci-chem2`). HOME's search
 finds each of them by the words questions use, always below the maths matches. With + off nothing of it is there.
 
 A form asks for what the question gives. Whatever is left empty is worked out, through as many steps as it takes; units are chosen on the
@@ -109,7 +109,7 @@ counted again since. It also found answers that were wrong with nothing said. Th
 ![a unit to check](../shots/sci-chem/check-unit.png) ![what was used](../shots/sci-chem/orders-used.png)
 
 In the tables of Hess, Kc and Kp an empty Number is still 1; the result now says so. The marks lost for want of a form (reacting gas volumes, back titration,
-combustion analysis, mole fractions, complexes with NH3 and others) are left for the next branch.
+combustion analysis, mole fractions, complexes with NH3 and others) are in "Second round" below.
 
 ## Every calculation in the specification, and its form
 
@@ -148,11 +148,81 @@ Section numbers are those of 7405; GCSE 8462 is in brackets where the calculatio
 | 3.1.12.6 | Buffers, and after adding acid or alkali | Buffer |
 | 3.1.7, 3.2.5.5 | Oxidation states; redox titrations | Oxidation State, Titration |
 | 3.2.5.4 | DE = hf = hc/wavelength | Colour: DE=hf |
+| 3.1.2.3, 3.1.2.5 | Reacting volumes of gases; a hydrocarbon from volumes (4.3.5) | Reacting Gas Volumes, CxHy from Gas Volumes |
+| 3.1.2.4 | Combustion analysis; n, x or a metal from an Mr | Combustion Analysis, n or M in a Formula |
+| 3.1.2.5 | Back titrations; yield of several steps | Back Titration, Overall Yield |
+| 3.1.10 | Mole fraction of any mixture | Mole Fraction |
+| 3.1.11.1 | Cell representation, which way it goes, its equations | Cell from Half-Cells |
+| 3.2.5.4 | Concentration from a calibration line | Conc. from Absorbance |
+| 3.3.10.1 | Benzene's stability from hydrogenation | Stability of Benzene |
 | 3.3.6.2 | Formula from a precise Mr | Precise Mr |
 | 3.3.6.3, 3.3.15 | Data booklet tables | Infrared, Proton NMR and Carbon-13 NMR Tables |
 | 3.3.13.2, 3.3.16 | Rf (4.8.1.3) | Rf Value |
 
-3.2.5.4 also has a concentration read off a calibration graph: no form, a reading from a graph.
+## Second round: the question types that had no form (branch `sci-chem2`)
+
+The fresh check's 254 marks again, **not blind**: the papers and mark schemes of June 2021, 2023 and 2024 were open while these forms were made.
+All 98 key lists the checker logged were played on the build before this round and on this one. Every answer is the same but for the parts below and
+three whose keys no longer fit: two on Calorimetry, where two rows were added, and Jun23 P1 4.2, whose log is incomplete. Those were played again by name and are
+right (-5640, -1360, 21.1). Jun23 P3 6.1 had been refused since the first repairs, for want of the product's number; it is answered again.
+
+| | Before | After |
+|---|---|---|
+| Marks of 254 | 199 | 249 |
+| Parts of 86 with full marks | 59 | 82 |
+
+Two of the 50 marks were won by the repairs made before this round (the rate of 1.35) or by a sentence added to the working (Jun21 P1 6.3). As in the check,
+a value the question leads to by eye (which step of a cycle, two ions in a formula) counts as the student's.
+
+The marks in "Is" are mine, from the mark schemes: each part was played through its form by name (they are cases of `scitest`), not marked by a second checker.
+
+| Paper, part | Was | Is | Form now |
+|---|---|---|---|
+| Jun23 P1 7.8 | 2/7 | 7/7 | Back Titration (Mr 666, x 18) |
+| Jun21 P2 1.3 | 2/6 | 6/6 | Back Titration (87.1 %) |
+| Jun24 P2 3.4 | 0/4 | 4/4 | Reacting Gas Volumes (1300 cm3) |
+| Jun24 P2 7 | 0/4 | 4/4 | Combustion Analysis (C4H8O2) |
+| Jun21 P1 2.3 | 0/3 | 3/3 | Relative Atomic Mass: one share of a ratio, from Ar (8 %) |
+| Jun21 P2 1.2 | 0/3 | 3/3 | n or M in a Formula (10) |
+| Jun21 P2 5.1 | 0/3 | 3/3 | Kc, Table in terms of x |
+| Jun23 P1 9.4 | 0/3 | 3/3 | Relative Atomic Mass: one in %, the rest in a ratio (12 %, 87.8) |
+| Jun21 P2 4.1 | 1/3 | 3/3 | Bond Enthalpies, with atomisation and another step (+163) |
+| Jun23 P2 7.3 | 0/2 | 2/2 | % Uncertainty, Uncertainty in result (0.5 cm3 on their 75 cm3) |
+| Jun23 P2 7.4 | 0/2 | 2/2 | Reacting Gas Volumes (2200 cm3) |
+| Jun23 P3 5.1 | 1/3 | 3/3 | Calorimetry, Power of a heater. Shown as 42 (41.94): 2.4 kW has 2 figures |
+| Jun24 P1 6.3 | 1/3 | 3/3 | Cell from Half-Cells |
+| Jun24 P2 2.1 | 0/2 | 2/2 | Kc gives the start (0.0375 mol), then Moles (1.50) |
+| Jun21 P1 6.3, Jun24 P1 7.1 | 3/4, 2/3 | 4/4, 3/3 | Kw of Pure Water: why it is neutral, Kw=[H+][OH-] |
+| Jun24 P1 9.4 | 5/6 | 6/6 | Ideal Gas (148), then n or M in a Formula (Mg) |
+| Jun23 P2 2.1 | 2/3 | 3/3 | Rate Equation (1.35, put right before this round) |
+| Jun21 P3 9, Jun23 P3 28 | 0/1, 0/1 | 1/1, 1/1 | Mole Fraction (0.0164, 0.133) |
+| Jun23 P1 1.4 | 0/1 | 1/1 | Oxidation State with ligands (+3) |
+| Jun23 P1 6.6 | 0/1 | 1/1 | % Uncertainty, a second reading (0.81 %) |
+| Jun24 P3 8 | 0/1 | 1/1 | Overall Yield (15 %) |
+
+![back titration](../shots/sci-chem/back-titration.png) ![gas volumes](../shots/sci-chem/gas-volumes.png) ![cell](../shots/sci-chem/cell.png) ![in terms of x](../shots/sci-chem/kc-in-x.png)
+
+**The five marks left:** Jun24 P1 2.5 (2) and Jun23 P1 6.5 (1): the paper gives no equation, and the form asks for its numbers and does not know them (Balance an
+Equation does, from the formulae). Jun21 P3 6.5 (1): the name of a technique. Jun23 P3 8 (1): a formula from a name.
+
+**On papers these forms were not made for:** Jun20 P2 8.1 (Combustion Analysis, C3H5O4, and the 0.913 g of oxygen the question states), 8.2 (n or M, x=1),
+Jun20 P1 8.2 (0.45 %), 11.4 (the cell, as in the mark scheme but with Pt for its carbon electrode; the question gives no E, so made-up ones were typed), Jun20 P3 19 (+3). No question of 2019, 2020 or 2022
+has a back titration, gas volumes or a ratio of isotopes: those have hand-made cases with other numbers. June 2018 is not on this PC.
+
+New forms: Back Titration, Reacting Gas Volumes, CxHy from Gas Volumes, Combustion Analysis, n or M in a Formula, Overall Yield, Mole Fraction, Cell from Half-Cells,
+Conc. from Absorbance, Stability of Benzene. The last two came from going through the specification again (3.2.5.4, 3.3.10.1); I had no copy of it here, so that was from the table above and what I
+know of it. Changed forms: Relative Atomic Mass, Calorimetry, Bond Enthalpies, Kc, Kp, % Uncertainty, Oxidation State, Kw of Pure Water, and Limiting Reactant (only which runs out: the product may stay empty).
+
+What is assumed is said by the answer: a sample taken as pure, 1 reacting ion in a formula, B not from air, a product with nothing at the start. Which product is not a gas, what the
+compound contains and the kind of formula must be chosen first. What they do not do, and say: a compound with more than C, H and O (its note sends you to Empirical Formula); a half-cell that
+needs a further substance, eg PbO2 with sulfate (its equations are not written); a halogen next to oxygen in a complex, eg Cu(ClO)2 (refused). Half-equations are balanced as in acid unless a
+hydroxide is in them.
+
+Search: vaporisation, solubility, heater, hydrolysed and anhydrous find a form, and so do the 17 words that found one too far down; those still come after the maths rows, as the rule is.
+`sci.c` and `sci.h` were not changed. `scitest` now checks that every option of every choice of Chemistry is tried, as it did for Biology: 1852 checks.
+CGOS.g3a: 2,643,412 bytes before, 2,668,016 after (24,604 more). Speed was not measured. Suites run: scitest 1852 of 1852, v200langtest 27 of 27,
+searchtest 692 of 692, v1dbtest 269 of 269, v103themetest 123 of 123, v110searchtest 366 of 368 (the two are cost checks that also fail on this PC in `bin/here.txt`). Not the full run.
+One older check was changed: CuSO4 in Oxidation State was refused and is now answered (+2), so the refusal is checked with HCN. `scitest.py` now also reads an option picked by its number.
 
 ## It says so when it can't
 
