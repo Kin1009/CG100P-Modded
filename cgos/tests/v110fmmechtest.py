@@ -237,6 +237,10 @@ Q = [
      ["Range=55.23121198 m", "Greatest height=7.971938776 m", "Height there=7.36567205 m", "It passes above the point"]),
     ("dropped, bouncing until it stops", "0 FRAC XTT RPAR RPAR DOT FRAC 9 1 8 SQRT SQUARE MUL EXE DOWN DOWN DOWN DOWN 0 DOT 5 EXE DOWN DOWN DOWN DOWN 2 EXE DOWN DOWN DOWN 9 DOT 8 EXE DOWN EXE",
      ["First fall: t=0.638876565 s", "Stops bouncing after=1.916629695 s"]),
+    ("Jun25 q13", "0 FRAC 9 1 8 POW MUL DOT DIV SIN SQUARE DOT 6 SQUARE COMMA COS 9 8 EXE 3 0 EXE DOWN 1 0 EXE ALPHA PLUS EXE 0 MINUS ALPHA SIN EXE DOWN DOWN EXE",
+     ["x²tan²α-180xtan α+(x²-180h) = 0", "(180x)²-4×x²×(x²-180h) ≥ 0", "Greatest: x²=180h+8100", "x² = 8100-180y"]),
+    ("landing below", "0 DIV 6 XTT TAN SQUARE SQRT DIV 9 6 MINUS EXE 2 8 EXE DOWN DOWN DOWN 0 MINUS 2 0 EXE DOWN DOWN EXE",
+     ["Greatest x=97.97958971 m"]),
 ]
 # 2. a question's words, the row they find first
 WORDS = [

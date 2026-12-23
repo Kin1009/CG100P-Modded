@@ -152,6 +152,8 @@ va, vb = hit(m, m, v, -v / 2, R_(1, 2)); num('Spec q9', '% of KE lost=42.1875 %'
 num('Spec q10', 'T1=7.8 s', 2 * 65 * R_(3, 5) / 10); num('Spec q10', 'Distance along = 52×13 = 676', 65 * R_(4, 5) * R_(78, 10) / (1 - R_(2, 5)))
 K_ = 2 * 28**2 / G; ck('Spec q12', 'Greatest range=80 m', K_ / 2 == 80 and zero(discriminant(t**2 - K_ / x * t + K_ * y / x**2 + 1, t) - 4 * K_ / x**2 * (40 - x**2 / 160 - y)))
 s = sorted(solve(10 - 60 * t + R_(3600, 160) * (1 + t**2), t)); num('point to hit', 'α=37.08866308 °', dg(atan(s[0])), 1e-9); num('point to hit', 'or α=62.37365913 °', dg(atan(s[1])), 1e-9)
+X_ = symbols('X'); q_ = x**2 * t**2 - 180 * x * t + x**2 - 180 * h; ck('Jun25 q13', 'x²tan²α-180xtan α+(x²-180h) = 0', zero((-h - (x * t - 10 * x**2 * (1 + t**2) / 1800)) * 180 - q_))
+ck('Jun25 q13', 'Greatest: x²=180h+8100', zero(discriminant(q_, t) - 4 * x**2 * (180 * h + 8100 - x**2))); num('landing below', 'Greatest x=97.97958971 m', sqrt(6400 + 3200))
 num('least speed', 'Least U=26.34598125 m/s', sqrt(G * (10 + sqrt(3700)))); yy = x * tan(pi / 6) - G * x**2 / (2 * 625 * cos(pi / 6)**2)
 num('path at a given angle', 'Range=55.23121198 m', max(solve(yy, x))); num('path at a given angle', 'Height there=7.36567205 m', yy.subs(x, 20))
 t0 = sqrt(4 / G); num('dropped, bouncing until it stops', 'First fall: t=0.638876565 s', t0); num('dropped, bouncing until it stops', 'Stops bouncing after=1.916629695 s', t0 * (1 + 2 * R_(1, 2) / (1 - R_(1, 2))))

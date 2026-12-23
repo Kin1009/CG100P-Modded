@@ -363,7 +363,8 @@ static bool t_mtrj(A)
     bool ha = ang_of(a, 1, AL, &al, &ok);
     g_of(a[2], 2, &ok);
     if(!ok) return false;
-    if(!X != !Y) return fail("Missing Value", "Fill in both x and y", X ? 4 : 3);
+    if(X && !Y) return fail("Missing Value", "Fill in y too", 4);
+    if(!X && Y && (ha || !U)) return fail("Missing Value", "Fill in x too", 3);
     static char const *const sn[] = { "tan " AL };
     cx x = c_sym(S_X), one = c_int(1), two = c_int(2), g = m_gt ? m_g : gf(G_());
     char t[160];
@@ -446,6 +447,23 @@ static bool t_mtrj(A)
         bool can = fval(R) <= fval(mr) + 1e-9;
         fw(can ? R0 " " LE " " R1 ", so it can reach " R0 " m" : R0 " > " R1 ", so it can't reach " R0 " m", dn(R), dn(mr));
         answer_text(plab(can ? "Yes: it can reach that far" : "No: it can't reach that far"));
+    }
+    if(Y && !(X && isnumv(X) && isnumv(Y) && isnumv(k))) {     /* landing at a height: y = -h, x = X, or just y */
+        cx x_ = X ? X : x, top = sm(c_sub(c_mul(k, h), c_mul(k, Y)));
+        next_part();
+        head("As far as it can go at that height");
+        fw(X ? "x = " R0 ", y = " R1 ", all " TMS R2 ":" : "y = " R1 ", all " TMS R2 ":", x_, Y, sm(c_mul(x_, x_)));
+        cx b_ = sm(c_mul(k, x_)), c_ = sm(c_add(c_mul(x_, x_), c_mul(k, Y))), xx = sm(c_mul(x_, x_));
+        fw(R0 "tan" SQ AL "-" R1 "tan " AL "+" R2 " = 0", xx, b_, c_);
+        fa(plab(""), R0 "tan" SQ AL "-" R1 "tan " AL "+" R2 " = 0", xx, b_, c_);
+        fl("Real roots: b" SQ "-4ac " GE " 0");
+        fw("(" R0 ")" SQ "-4" TMS R1 TMS "(" R2 ") " GE " 0", b_, xx, c_);
+        fw(R0 " " LE " " R1, xx, top);
+        fa(plab("Greatest: "), R0 "=" R1, xx, top);
+        if(isnumv(top) && fval(top) >= 0) { fw("x = " R0, dn(rt(top))); av("Greatest x=", rt(top), "m"); }
+        fl("Edge of the region: put y back for that height");
+        fw("x" SQ " = " R0 "-" R1 "y, so y = " R2, sm(c_mul(k, h)), k, edge);
+        return !cas_error;
     }
     if(X) {
         next_part();
