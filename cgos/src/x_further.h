@@ -1450,7 +1450,7 @@ static bool t_fplanes(A)
         fw("= " FRA("1", R0) " \xa9 (" R1 ", " R2 ", " R3 ")", d, P.m[0], P.m[1], P.m[2]);
         static char const *const nm[3] = { "x=", "y=", "z=" };
         for(int i = 0; i < 3; i++) { cx v = sm(c_div(P.m[i], d)); S->value(plab(nm[i]), v); fw(i == 0 ? "x = " R0 : i == 1 ? "y = " R0 : "z = " R0, v);
-            if(l >= 0 && c_free_of(v, l)) { char t[40]; snprintf(t, sizeof t, "%c does not depend on " R0, "xyz"[i]); fw(t, c_sym(l)); fa("     ", "not dependent on " R0, c_sym(l)); } }
+            if(l >= 0 && c_free_of(v, l)) { char t[40]; snprintf(t, sizeof t, "%c does not depend on " R0, "xyz"[i]); fw(t, c_sym(l)); fa("     ", "for every " R0, c_sym(l)); } }
         next_part();
     }
     /* det = 0: a sheaf or a prism */
@@ -1578,8 +1578,9 @@ static void angle_rows(char const *l, double deg)
     char b[80];
     snprintf(b, sizeof b, "%s = %s" DEG " (%s rad)", THETA, dtx(deg), dtx(deg * M_PI / 180));
     fl(b);
-    snprintf(b, sizeof b, "%s%s" DEG, l, dtx(deg));
-    answer_text(plab(b));
+    answer_text(plab(l));
+    snprintf(b, sizeof b, "     %s" DEG, dtx(deg));       /* (its own line: beside the label it runs off the screen) */
+    answer_text(b);
 }
 /* the angle between directions u and v; sine: between a direction and a plane of normal v */
 static void vec_angle(char const *un, char const *vn, v3_t u, v3_t v, bool sine, char const *l)
@@ -1756,10 +1757,10 @@ static bool t_fvec(A)
         v3w("Vector v = ", V);
         v3w("Normal n = ", n1);
         fl("(the numbers in front of x, y, z in the plane)");
-        vec_angle("v", "n", V, n1, true, "Angle=");
+        vec_angle("v", "n", V, n1, true, "Angle:");
         next_part();
     }
-    if(hV && l1 && !q1) { head("Vector and line: the angle"); v3w("Vector v = ", V); v3w("Direction d = ", d1); vec_angle("v", "d", V, d1, false, "Angle="); next_part(); }
+    if(hV && l1 && !q1) { head("Vector and line: the angle"); v3w("Vector v = ", V); v3w("Direction d = ", d1); vec_angle("v", "d", V, d1, false, "Angle:"); next_part(); }
     int letter = -1;
     for(int i = 0; i < 3 && l1; i++) { if(letter < 0) letter = fletter(d1.v[i], -1); if(letter < 0) letter = fletter(p1.v[i], -1); }
     for(int k = 0; l1 && k < q1 + q2 && !(hA && !hB && letter >= 0); k++) {
@@ -1769,7 +1770,7 @@ static bool t_fvec(A)
         head(pn);
         if(ab) v3w("AB = B-A = ", d1); else v3w("Direction d = ", d1);
         v3w("Normal n = ", n);
-        vec_angle("d", "n", d1, n, true, q2 ? k ? "Angle, plane 2=" : "Angle, plane 1=" : "Angle=");
+        vec_angle("d", "n", d1, n, true, q2 ? k ? "Angle, plane 2:" : "Angle, plane 1:" : "Angle:");
         cx dn = v3_dot(d1, n), r = sm(cas_expand(c_sub(kk, v3_dot(p1, n)))), T = c_sym(19);
         if(c_is(dn, 0)) {
             if(c_is(r, 0)) { fl("A point of the line is in the plane: it lies in it"); answer_text(plab("It is in the plane")); }
@@ -1791,7 +1792,7 @@ static bool t_fvec(A)
         head("The two planes: the angle");
         v3w("Normal n" S1 " = ", n1);
         v3w("Normal n" S2 " = ", n2);
-        vec_angle("n" S1, "n" S2, n1, n2, false, "Angle between planes=");
+        vec_angle("n" S1, "n" S2, n1, n2, false, "Between planes:");
         next_part();
         v3_t d = v3_cross(n1, n2), p;
         bool ok = false;
@@ -1870,7 +1871,7 @@ static bool t_fvec(A)
             }
             next_part();
             head("The angle between them");
-            vec_angle("d" S1, "d" S2, d1, d2, false, "Angle between lines=");
+            vec_angle("d" S1, "d" S2, d1, d2, false, "Between lines:");
             next_part();
         }
     }
@@ -1979,7 +1980,7 @@ static bool t_fcross(A)
     fw("|u\xa9v| = " R0, L);
     fw("|u| = " R0 ", |v| = " R1, lu, lv);
     fw("sin " THETA " = " FRA(R0, R1 "\xa9" R2) " = " R3, L, lu, lv, sn);
-    angle_rows("Acute angle=", t);
+    angle_rows("Acute angle:", t);
     if(dt < 0) fw("(u.v is negative, so between u and v it is 180-" THETA " = " R0 ")", c_flt(180 - t));
     next_part();
     head("Areas");

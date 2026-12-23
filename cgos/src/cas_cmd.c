@@ -1908,7 +1908,7 @@ static void put_taught_(cursor_t *c, int i)
         slot = false;
         if(ch == 3) { m2_right(c); depth--; }
         else if(ch == 4) { m2_insert_template(c, IT_POW); depth++; }
-        else if(ch == 5) { m2_insert_template(c, IT_SQRT); depth++; }
+        else if(ch == 5) { m2_insert_template(c, IT_SQRT); depth++; slot = true; }     /* V110FMPURE: nor alone under a root */
         else if(ch == 6 && *t) {
             cx v = cas_work_ref(i, (unsigned char)*t++ - '0');
             if(!v) continue;
