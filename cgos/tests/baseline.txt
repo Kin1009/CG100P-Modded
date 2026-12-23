@@ -161,6 +161,10 @@ v200timetest 90 90
 v200boottest 137 137
 v200countrytest 1522 1522
 v200snaptest 52 52
+edxstatstest 74 74
+lettertest 2108 2108
+edxmechtest 132 132
+edxalgebratest 85 85
 anytest 84 84
 bigtest 11213 11213
 cntrytest 12 12

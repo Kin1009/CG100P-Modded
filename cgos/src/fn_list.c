@@ -575,6 +575,7 @@ static value_t seq(char const **pp, mat_sub_t sub)
     int count = (int)floor(span + 1e-9) + 1;
     value_t r = lst_new(count), old = ev_vars[vi];
     if(!r.kind) return r;
+    uint32_t bound = ev_bind(vi);
     for(int k = 0; k < count && !ev_error(); k++) {
         ev_vars[vi] = ev_add(lim[0], ev_mul(lim[2], ev_frac(k, 1)));
         *pp = f;
@@ -583,6 +584,7 @@ static value_t seq(char const **pp, mat_sub_t sub)
         mat_of(r)->v[k] = v;
     }
     ev_vars[vi] = old;
+    ev_unbind(bound);
     *pp = after;
     return r;
 }
