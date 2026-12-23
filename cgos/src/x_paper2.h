@@ -34,9 +34,9 @@ static bool t_vtgraph(A)
     if(board()->edx && !a[TT][0] && !a[VV][0]) {        /* "sketch a velocity-time graph" with no numbers (9MA0/32 Oct21 Q2c) */
         head("To sketch it: the acceleration is the gradient");
         sy("Constant acceleration (constant forces): a straight line, because the acceleration is constant");
-        an("a constant: straight line");
+        an("A straight line");
         sy("From rest it starts at the origin (0,0); else at the starting speed");
-        an("From rest: from (0,0)");
+        an("Starts at (0,0)");
         sy("Constant speed: level. Slowing steadily: a straight line down");
         sy("Air resistance growing with speed: a curve, less and less steep, towards the terminal speed");
         sy("Label t across, v up, and each speed and time given");

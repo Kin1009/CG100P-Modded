@@ -15,7 +15,7 @@ def rod(l, w, mu, about, board=1, isb=0):
 CASES = [
     ('Oct21 Q2b: 3m down the slope, a=g/10', ask(*PUL, (3, '3m', 'm', N, N, 'frac{1}{6}', N, N, N, 2, N, 'frac{3}{4}', N, N), (N, 3)), ['a=0.1g'], ['sin θ=0.6, cos θ=0.8', '3Mg sin θ-1÷6×12gm÷5-T=3Ma', 'Rising, m₂: T-Mg=Ma', 'a straight line from the origin']),
     # by hand: 10g sin 30-0.1x10g cos 30-2g over 12 = 1.7428; T=2(9.8+a)
-    ('10 kg and 2 kg at 30 degrees', ask(*PUL, (3, '10', '2', N, N, '0.1', N, N, N, 0, N, '30', N, N), (N, N)), ['a=1.74', 'T=23.1'], ['m₁ goes down the slope', 'Rising, m₂: T-2×9.8=2a']),
+    ('10 kg and 2 kg at 30 degrees', ask(*PUL, (3, '10', '2', N, N, '0.1', N, N, N, 0, N, '30', N, N), (N, N)), ['a=1.74', 'T=23.1'], ['m₁ goes down: friction acts up the slope', 'Rising, m₂: T-2×9.8=2a']),
     # by hand: 8g x 0.6-3g over 11 = 1.8g/11 = 1.6036; T=3(9.8+a)
     ('8 kg, 3 kg, smooth, sin=3/5', ask(*PUL, (3, '8', '3', N, N, N, N, N, N, 0, N, 'frac{3}{5}', N, N), (N, 1)), ['a=1.6', 'T=34.2'], ['sin θ=0.6: sin θ=0.6, cos θ=0.8']),
     ('mu from a=g/10', ask(*PUL, (3, '3m', 'm', 'frac{g}{10}', N, N, N, N, N, 2, N, 'frac{3}{4}', N, N), (N, 3)), ['μ=0.167'], ['Rising, m₂']),
@@ -26,7 +26,7 @@ CASES = [
     ('push, up the wall: 60', rod('4', '100', '0.2', 2), ['Push=60 N'], []),
     ('push, slipping down: 20', rod('4', '100', '0.2', 1), ['Push=20 N'], []),
     ('Oct21 Q3a: ladder, F≤μR first', ask('ladder', 'Ladder', 3, (N, N, N)) [:-1] + ['2', 'ALPHA', 'XTT', 'EXE', 'NEXTTAB'], ['μ≥0.5 cot θ', 'μ=0.5 cot θ'], ['At rest: F≤μR', 'About to slip (limiting)']),
-    ('Oct21 Q2c: sketch a velocity-time graph', ['HOME', 'CATALOG'] + word('sketch a velocity time graph') + ['EXE', 'NEXTTAB'], ['a constant: straight line', 'From rest: from (0,0)'], ['because the acceleration is constant']),
+    ('Oct21 Q2c: sketch a velocity-time graph', ['HOME', 'CATALOG'] + word('sketch a velocity time graph') + ['EXE', 'NEXTTAB'], ['A straight line', 'Starts at (0,0)'], ['because the acceleration is constant']),
     ('its corners, in words', ask('sketch a velocity time graph', 'Velocity-Time Graph', 6, ('0,5,12,16', '0,8,8,0')), [], ['Sketch: straight lines from (0, 0) to (5, 8) to (12, 8) to (16, 0)']),
 ]
 flat = lambda s: s.replace('| ', '').replace('  ', ' ')

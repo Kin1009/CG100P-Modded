@@ -344,6 +344,7 @@ char const sheet_lds[] =        /* Edexcel's large data set: Pearson's Year 1 St
     "#Wind direction\0"
     "=Named by where it blows from: a W wind comes from the west\0"
     "=Round high pressure it goes clockwise (northern hemisphere): N of the centre W, E of it N, S of it E, W of it S\0"
+    "=High: well above the mean pressure (about a standard deviation or more)\0"
     "#Where in the UK\0"
     "=Leuchars\tScotland, east coast\0"
     "=Leeming\tnorth of England, inland\0"

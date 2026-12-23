@@ -318,7 +318,7 @@ static bool t_connect(A, uint8_t const *ch)
     if(f[PA] && !nodrive && f[DR]) sy("The pull along the ground: %s = %s N", ds, mt(Dc));
     if(as) sy("%s " THETA "=%s: sin " THETA "=%s, cos " THETA "=%s", as == 1 ? "sin" : as == 2 ? "cos" : "tan", mt(f[SA]), mt(snA), mt(csA));
     if(set == 3) sy("R = %s%s%s cos %s%s = %s N", ms[0], mul, gs, sa, dg_, mt(N1));
-    if(down) line("m" S1 " goes down the slope: friction acts up it", false);
+    if(down) line("m" S1 " goes down: friction acts up the slope", false);
     if(slides && f[MF]) {
         if(set == 1) line("Friction F=" MU "R=" MU "m" S1 "g", false);
         else sy("Friction F=" MU "R=%s" MTM "%s", mus, mt(N1));
