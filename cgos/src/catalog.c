@@ -1876,6 +1876,34 @@ static struct { char const *words, *not, *label; int8_t type; bool home; } const
     { "equidistant", "argand complex", 0, XS_FVEC },
     { "vector product", "", 0, XS_FCROSS },
     { "cross product", "", 0, XS_FCROSS },
+    /* V110FMSTATS: Further statistics; and "successful", which found nothing: the binomial */
+    { "successful", "first fifth fourth third second until", 0, XS_BDIST },
+    { "first time", "people", 0, XS_FGEO },
+    { "geometric distribution", "", 0, XS_FGEO },
+    { "poisson", "goodness fit", 0, XS_FPOIS },
+    { "confidence", "", 0, XS_FCI },
+    { "wilcoxon", "", 0, XS_FMEAN },
+    { "kolmogorov", "", 0, XS_FMEAN },
+    { "normality", "", 0, XS_FMEAN },
+    { "which test", "", 0, XS_FMEAN },
+    { "normal probability plot", "", 0, XS_FMEAN },
+    { "association", "rank spearman", 0, XS_FCHI },
+    { "contingency", "", 0, XS_FCHI },
+    { "goodness", "", 0, XS_FGOF },
+    { "spearman", "", 0, XS_FSPEAR },
+    { "rank", "wilcoxon", 0, XS_FSPEAR },
+    { "summary statistic", "", 0, XS_FREG },
+    { "residual", "", 0, XS_FREG },
+    { "reliab", "", 0, XS_FEST },
+    { "probability density", "frequency histogram", 0, XS_FPDF },
+    { "density function", "frequency histogram", 0, XS_FPDF },
+    { "cumulative distribution function", "", 0, XS_FPDF },
+    { "uniform distribution", "", 0, XS_FUNIF },
+    { "continuous uniform", "", 0, XS_FUNIF },
+    { "central limit", "", 0, XS_FLIN },
+    { "explain", "", 0, XS_FSAY },
+    { "comment", "", 0, XS_FSAY },
+    { "bias", "", 0, XS_FSAY },
 };
 /* V110FMPURE: the words that make a search a Further Maths one (each word of words in it, none of not) */
 static struct { char const *words, *not; } const further_words[] = {
@@ -1887,6 +1915,10 @@ static struct { char const *words, *not; } const further_words[] = {
     { "harmonic motion", "" }, { "oscillat", "" }, { "coupled", "" }, { "species", "" }, { "equidistant", "" }, { "hyperbolic", "" }, { "cosh", "" }, { "sinh", "" }, { "tanh", "" },
     { "arsinh", "" }, { "arcosh", "" }, { "artanh", "" }, { "arcsin integ", "" }, { "arctan integ", "" }, { "improper", "" }, { "revolution", "" }, { "rms", "" },
     { "root mean", "" }, { "moivre", "" }, { "multiple angle", "" },
+    { "poisson", "" }, { "confidence", "" }, { "wilcoxon", "" }, { "spearman", "" }, { "rank", "" }, { "association", "" }, { "contingency", "" }, { "goodness", "" },
+    { "chi", "" }, { "uniform", "rod beam plank ladder lamina" }, { "density function", "" }, { "probability density", "" }, { "central limit", "" }, { "unbiased", "" },
+    { "geometric distribution", "" }, { "first time", "" }, { "fifth time", "" }, { "kolmogorov", "" }, { "normality", "" }, { "probability plot", "" }, { "residual", "" }, { "summary statistic", "" },
+    { "bias", "" }, { "explain", "" }, { "comment", "" }, { "reliab", "" }, { "simulat", "" }, { "which test", "" },
 };
 /* a word of q starts with w (solutions: solution; not by stems: "limit" is not "limitation") */
 static bool q_word(char const *q, char const *w)
@@ -1911,7 +1943,7 @@ static bool has_words(char const *q, char const *words, char const *not)
     for(char const *p = not; next_word(&p, w); ) if(q_word(q, w)) return false;
     return true;
 }
-#define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_FHYP)
+#define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_FSAY)
 /* V110FMPURE: without such a word the Further types come after the first three A-level rows */
 static void further_after(char const *q, uint16_t *found, int n)
 {
@@ -2547,7 +2579,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_CHORD] = "first principles gradient chord line ab limit tends curve h derivative stationary",
     [XS_PERR] = "percentage percent error approximation estimate true value",
     [XS_SEQ] = "sequence sequences defined recurrence relation limit limiting constants",
-    [XS_BDIST] = "binomial distribution probability find mean variance trials",
+    [XS_BDIST] = "binomial distribution probability find mean variance trials successful successes chance",
     [XS_CORR] = "correlation coefficient pmcc hypothesis test critical value significance evidence",
     [XS_VARACC] = "variable acceleration velocity displacement time differentiate integrate particle",
     [XS_FMA] = "force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass",
@@ -2576,6 +2608,23 @@ static char const *const solve_keys[XS_N] = {
     [XS_FINT] = "integral integrate exact value mean root square rms volume revolution rotated inverse arcsin arctan arsinh arcosh hyperbolic improper completing square",
     [XS_FDM] = "de moivre theorem powers multiple angles express sin cos tan",
     [XS_FHYP] = "hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove",
+    /* V110FMSTATS */
+    [XS_FCI] = "confidence interval sample mean estimate population t distribution width software support unbiased variance",
+    [XS_FMEAN] = "hypothesis test t z wilcoxon signed rank which mean median average exceeds paired pairs differences normality normal probability plot kolmogorov smirnov p value significance level sample",
+    [XS_FCHI] = "chi squared association independence independent contingency table hypothesis test expected frequency frequencies contribution contributions degrees freedom",
+    [XS_FGOF] = "chi squared goodness fit hypothesis test model suitable expected frequency frequencies poisson binomial geometric uniform proportions",
+    [XS_FREG] = "product moment correlation coefficient pmcc regression line equation summary statistics sums residual hypothesis test least squares scatter diagram estimate",
+    [XS_FEST] = "regression line estimate estimates predict prediction reliability reliable interpolation extrapolation scatter diagram",
+    [XS_FSPEAR] = "spearman rank ranks correlation coefficient association hypothesis test",
+    [XS_FLIN] = "total sum difference combined normal normally distributed variables linear combination independent random sample mean central limit theorem thickness thicknesses mass masses length lengths weight weights time times",
+    [XS_FUNIF] = "uniform distribution continuous discrete independent values sum mean variance central limit theorem spreadsheet simulation set integers inclusive dice die sided fair score rolled spinner numbered",
+    [XS_FPDF] = "probability density function pdf cumulative distribution cdf continuous random variable median mode mean variance quartile constant value verify show satisfies",
+    [XS_FDRV] = "discrete random variable table probability distribution expected value mean variance find independent values sum prove takes",
+    [XS_FPOIS] = "poisson distribution mean rate per randomly independently model suitable probability events occur constant average random independent arrivals arrive standard deviation",
+    [XS_FGEO] = "geometric distribution first fifth second third fourth time success successful until attempts tries on probability p",
+    [XS_FGROUP] = "people succeed attempts attempt tries at least once more than exactly days boxes sample probability independent each",
+    [XS_FSIM] = "simulation simulated spreadsheet estimate probability rows output",
+    [XS_FSAY] = "explain comment comments why discuss reason bias random sample model suitable valid assumption assumptions necessary effect size cause type variable horizontal axis dependent assumptions outlier point labelled scatter diagram relative evidence",
     /* V110EDEXCEL */
     [XS_NAPPROX] = "normal approximation approximate binomial continuity correction",
     [XS_LADDER] = "ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning",

@@ -76,6 +76,8 @@ Q = [
     ('exact value of sin a', 'trigexact()'),
     ('probability rainy given that windy', 'Conditional Probability'),
     ('dv dt of a cone', 'Connected Rates'),
+    ('coordinates where the gradient of the curve is four', 'gradpt()'),
+    ('tangent is parallel to the road', 'gradpt()'),
 ]
 jobs = [(q, r, lead) for q, r in Q for lead in (HOME, ASK)]
 with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) // 2)) as ex:

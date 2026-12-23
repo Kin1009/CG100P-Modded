@@ -163,4 +163,5 @@ v200countrytest 1522 1522
 v110keystest 1484 1484
 v200snaptest 52 52
 v110fmpuretest 154 154
-v200paperstest 93 93
+v110fmstatstest 164 164
+v200paperstest 97 97
