@@ -179,6 +179,6 @@ wronganstest 137 137
 edxsearchtest 1334 1334
 oct21stattest 109 109
 oct21mechtest 38 38
-edxhunttest 145 145
+edxhunttest 166 166
 edxfix2test 165 165
 solveidtest 88 88

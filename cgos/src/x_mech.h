@@ -593,7 +593,7 @@ static bool t_fma(A, uint8_t const *ch)
         if(r0 < 0) line("(measured from " MMN "i: R points left)", false);
         snprintf(t, sizeof t, "%s" DEG " %s %si", s, ang >= 0 ? "above" : "below", r0 < 0 ? MMN : "");
         answer_text(plab(t));
-        if(how == 1) { fmt_acc(brg, s, sizeof s); sy("Bearing of R (clockwise from North): %s" DEG, s); an("Bearing=%s" DEG, s); }
+        if(how == 1) { fmt_acc(brg, s, sizeof s); sy("Bearing of R (clockwise from North): %s%s" DEG, brg0(s), s); an("Bearing=%s%s" DEG, brg0(s), s); }
     }
     carry_num("Ri", r0); carry_num("Rj", r1);
     next_part();
@@ -604,8 +604,8 @@ static bool t_fma(A, uint8_t const *ch)
     answer_text(plab(t));
     if(how == 1 && mag > 1e-9) {
         fmt_acc(fmod(brg + 180, 360), s, sizeof s);
-        sy("The same size, the opposite way: bearing %s" DEG, s);
-        an("Its bearing=%s" DEG, s);
+        sy("The same size, the opposite way: bearing %s%s" DEG, brg0(s), s);
+        an("Its bearing=%s%s" DEG, brg0(s), s);
     }
     next_part();
     if(!f[M]) return true;
