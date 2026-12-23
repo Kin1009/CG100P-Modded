@@ -492,8 +492,8 @@ static os_next_t power_page(int row)
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
-        if(k == K_UP) wsel = (wsel + wrows() - 1) % wrows();
-        if(k == K_DOWN) wsel = (wsel + 1) % wrows();
+        if(k == K_UP) wsel = list_step(k, wsel, wrows());
+        if(k == K_DOWN) wsel = list_step(k, wsel, wrows());
         wsel = list_page(k, wsel, wtop, os_extras ? WVIS : 2, wrows());
         if(wsel < wtop) wtop = wsel;
         if(wsel >= wtop + WVIS) wtop = wsel - WVIS + 1;
@@ -604,7 +604,7 @@ static int warn_ask(int sx, char const *head, char const *l1, char const *l2,
         }
         dupdate();
         int k = key_wait();
-        if(n > 1 && (k == K_UP || k == K_DOWN)) sel = (sel + (k == K_UP ? n - 1 : 1)) % n;
+        if(n > 1 && (k == K_UP || k == K_DOWN)) sel = list_step(k, sel, n);
         if(k >= K_1 && k < K_1 + n) { sel = k - K_1; break; }
         if(k == K_OK || k == K_EXE) break;
         if(k == K_BACK || k == K_AC || k == K_LEFT) { sel = n - 1; break; }
@@ -631,8 +631,8 @@ static os_next_t battery_page(int row)
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
-        if(k == K_UP) bsel = (bsel + brows() - 1) % brows();
-        if(k == K_DOWN) bsel = (bsel + 1) % brows();
+        if(k == K_UP) bsel = list_step(k, bsel, brows());
+        if(k == K_DOWN) bsel = list_step(k, bsel, brows());
         bsel = list_page(k, bsel, 0, brows(), brows());
         if(bsel == 2) {
             if(k == K_OK || k == K_EXE) { set_v[SI_BATTWARN] = set_v[SI_BATTWARN] != 1; calc_save_settings(); }
@@ -845,8 +845,8 @@ static os_next_t csv_page(int row)
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;
-        if(k == K_UP) csel = (csel + 2) % 3;
-        if(k == K_DOWN) csel = (csel + 1) % 3;
+        if(k == K_UP) csel = list_step(k, csel, 3);
+        if(k == K_DOWN) csel = list_step(k, csel, 3);
         csel = list_page(k, csel, 0, 3, 3);
         if(k != K_OK && k != K_EXE && k != K_RIGHT) continue;
         char t[24];
@@ -1018,8 +1018,8 @@ static os_next_t reset_page(void)
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;
-        if(k == K_UP) rsel = (rsel + 4) % 5;
-        if(k == K_DOWN) rsel = (rsel + 1) % 5;
+        if(k == K_UP) rsel = list_step(k, rsel, 5);
+        if(k == K_DOWN) rsel = list_step(k, rsel, 5);
         rsel = list_page(k, rsel, 0, 5, 5);
         if(k != K_OK && k != K_EXE) continue;
         /* V110KEYS (measured): it asks first */
@@ -1214,7 +1214,9 @@ static os_next_t cg_page(int page, int item)
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
         if(k == K_UP || k == K_DOWN) {
-            do cg_sel = (cg_sel + (k == K_UP ? cg_n - 1 : 1)) % cg_n; while(!cg_lit(cg_sel));
+            int from = cg_sel, to = from;
+            do { from = to; to = list_step(k, from, cg_n); } while(to != from && !cg_lit(to));
+            if(cg_lit(to)) cg_sel = to;         /* (V200HOLD: held, it stops at the last row that can be lit) */
             cg_scroll();
             continue;
         }
@@ -1345,8 +1347,8 @@ os_next_t sys_run(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME || k == K_BACK) return GO_HOME;
-        if(k == K_UP) sel = (sel + ROWS - 1) % ROWS;
-        if(k == K_DOWN) sel = (sel + 1) % ROWS;
+        if(k == K_UP) sel = list_step(k, sel, ROWS);
+        if(k == K_DOWN) sel = list_step(k, sel, ROWS);
         sel = list_page(k, sel, top, VIS, ROWS);
         if(k != K_OK && k != K_EXE && k != K_RIGHT) continue;
         if(sys_page(false) == GO_HOME) { in_page = true; return GO_HOME; }

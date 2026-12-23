@@ -1638,8 +1638,8 @@ static bool run_form(void)
         list_rows();
         int i = rows[line];
         if(k == K_BACK) return false;
-        if(k == K_UP) { line = (line + nrows - 1) % nrows; fresh = true; continue; }
-        if(k == K_DOWN) { line = (line + 1) % nrows; fresh = true; continue; }
+        if(k == K_UP) { line = list_step(k, line, nrows); fresh = true; continue; }
+        if(k == K_DOWN) { line = list_step(k, line, nrows); fresh = true; continue; }
         if(i < 0) {
             if(k == K_EXE || k == K_OK) result = execute();
             continue;

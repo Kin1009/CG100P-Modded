@@ -28,6 +28,7 @@ bool anim_frame(uint16_t const *f);
 void anim_keep(uint16_t const *f);
 void anim_keep_box(int x0, int y0, int x1, int y1, uint16_t const *px, int stride);
 /* a key wait begins: a glide a key cut short, and no frame came after it: finished */
+bool anim_rows_ok(void);                            /* the rows that changed may be sent on their own (os_update_rows) */
 void anim_wait(void);
 bool anim_on(void);
 void anim_forget(void);                             /* what the panel shows is not the last frame any more */

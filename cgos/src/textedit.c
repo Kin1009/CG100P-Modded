@@ -425,8 +425,7 @@ static char const *sign(void)
         if(k == K_UP) at -= SIGN_W;
         if(k == K_DOWN) at += SIGN_W;
         if(at < 0 || at >= SIGNS) at = was;
-        if(k == K_LEFT) at = (at + SIGNS - 1) % SIGNS;
-        if(k == K_RIGHT) at = (at + 1) % SIGNS;
+        if(k == K_LEFT || k == K_RIGHT) at = list_step(k, at, SIGNS);
         if(k == K_OK || k == K_EXE) { key_wait_release(); return signs[at]; }
         if(k == K_BACK || k == K_AC || k == K_CATALOG || k == K_HOME) { key_wait_release(); return NULL; }
     }
@@ -471,6 +470,7 @@ static void move(int k, bool sh)
     if(to < 0) to = 0;
     if(to > nrow - 1) to = nrow - 1;
     if(to != r) cur = place(to, want_x);
+    page_on(k, to, nrow);
 }
 
 static void take_mark(bool cut)

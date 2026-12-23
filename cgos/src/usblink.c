@@ -147,8 +147,7 @@ bool link_run(int go)
         if(waiting && (k == K_BACK || k == K_AC)) { waiting = false; continue; }
         if(k == K_HOME || k == K_BACK) return k == K_HOME;
         int n = k == K_1 ? 0 : k == K_2 ? 1 : k == K_3 ? 2 : -1;
-        if(k == K_UP) lsel = (lsel + NROWS - 1) % NROWS;
-        else if(k == K_DOWN) lsel = (lsel + 1) % NROWS;
+        if(k == K_UP || k == K_DOWN) lsel = list_step(k, lsel, NROWS);
         else if(n >= 0) lsel = n;
         if(k == K_UP || k == K_DOWN) waiting = false;
         if(k != K_OK && k != K_EXE && n < 0) continue;

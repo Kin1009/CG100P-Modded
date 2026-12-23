@@ -164,6 +164,13 @@ static inline int key_repeat_gap(int held_ms, bool accel)
     return KEY_REPEAT_NEXT_MS - (KEY_REPEAT_NEXT_MS - KEY_REPEAT_FAST_MS) * (held_ms - KEY_ACCEL_FROM_MS)
         / (KEY_ACCEL_TO_MS - KEY_ACCEL_FROM_MS);
 }
+/* V200HOLD: with key_accel, a key that does not repeat by itself (PAGE UP, PAGE DOWN, + and - as zoom) repeats when the
+   program asks for it, each time it was given the key and did something that can go on: the next one comes
+   KEY_HOLD_FIRST_MS after the press, then every KEY_HOLD_NEXT_MS, if the key is still down. Not asked (the end of the
+   list, a screen where the key is a switch): the key stays one press. */
+#define KEY_HOLD_FIRST_MS 400
+#define KEY_HOLD_NEXT_MS  150
+void key_hold_on(void);
 bool key_repeats(int code);
 /* KEYS1: set by the program: DEL repeats too (keys.c) */
 extern bool key_del_repeats;

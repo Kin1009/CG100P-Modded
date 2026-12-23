@@ -562,8 +562,7 @@ static void detail(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME) { home = true; return; }
-        if(k == K_UP) sel = (sel + n_ent - 1) % n_ent;
-        else if(k == K_DOWN) sel = (sel + 1) % n_ent;
+        if(k == K_UP || k == K_DOWN) sel = list_step(k, sel, n_ent);
         else if(k == K_OK || k == K_EXE) { key_wait_release(); popup_from = -1; return; }
         else if(k == K_BACK || k == K_LEFT || k == K_AC) return;
     }
@@ -674,8 +673,7 @@ int explorer_tab(void)
         }
         if(k == K_TOOLS) { tools(); continue; }
         if(!n_ent) continue;
-        if(k == K_UP) sel = (sel + n_ent - 1) % n_ent;
-        if(k == K_DOWN) sel = (sel + 1) % n_ent;
+        if(k == K_UP || k == K_DOWN) sel = list_step(k, sel, n_ent);
         sel = list_page(k, sel, top, VIS, n_ent);
         if(k == K_OK || k == K_EXE || (k == K_RIGHT && ent[sel].folder)) { open_one(); key_wait_release(); continue; }
         if(k == K_DEL) { delete_one(); continue; }

@@ -321,8 +321,21 @@ def as_casio():
     s.end()
 
 
+def held():
+    """V200HOLD's rules here too: a held key stops at the end, a fresh press goes round, PAGE DOWN goes on while held"""
+    s = Store({'F%02d.TXT' % i: b'x\n' * 300 for i in range(1, 31)})
+    last = s.run('UP').frame
+    case('held/list-down-stops', s.run('DOWN:9000').frame == last)
+    case('held/list-page-goes-on', s.run('PGDOWN:9000').frame == last and s.run('PGDOWN').frame != last)
+    case('held/list-round-again', s.run('DOWN:9000 DOWN').frame == s.run('').frame)
+    end = s.run('OK SHIFT DOWN').frame
+    one = s.run('OK PGDOWN').frame
+    case('held/editor-page-goes-on', s.run('OK PGDOWN:15000').frame == end != one)
+    s.end()
+
+
 def main():
-    todo = [(check, x, k) for x, k in explorer() + protected() + editor()] + [(drafts, (), {}), (cuts, (), {}), (as_casio, (), {})]
+    todo = [(check, x, k) for x, k in explorer() + protected() + editor()] + [(drafts, (), {}), (cuts, (), {}), (as_casio, (), {}), (held, (), {})]
     if ONLY:
         todo = [t for t in todo if any(o in (t[1][0] if t[1] else t[0].__name__) for o in ONLY)]
     with ThreadPoolExecutor(6) as ex:

@@ -328,8 +328,8 @@ static int list_run(int kind, int sel, void (*behind)(void))
         again = true;
         int k = key_wait();
         if(k == K_ALPHA) { alpha = !alpha; continue; }
-        if(k == K_UP) sel = (sel + n - 1) % n;
-        else if(k == K_DOWN) sel = (sel + 1) % n;
+        if(k == K_UP) sel = list_step(k, sel, n);
+        else if(k == K_DOWN) sel = list_step(k, sel, n);
         else if(k == K_OK || k == K_EXE || (k == K_RIGHT && kind == KIND_TOP)) picked = sel;
         else if(k == K_BACK || k == K_LEFT) picked = LIST_BACK;
         else if(k == K_AC || k == K_VARIABLE) picked = LIST_LEAVE;      /* V110AUDITMATHS (measured): VARIABLE leaves it, TOOLS does nothing */

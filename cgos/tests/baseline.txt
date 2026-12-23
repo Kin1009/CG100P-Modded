@@ -170,5 +170,6 @@ v110fmmechtest 195 195
 v110maths3test 80 80
 v110maths2test 119 119
 v200kinfixtest 105 105
-memfilestest 253 253
+memfilestest 257 257
 v200usbtest 32 32
+v200holdtest 169 169

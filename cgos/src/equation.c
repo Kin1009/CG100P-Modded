@@ -1141,15 +1141,15 @@ static void open_type(void)
 static void key_type(int k)
 {
     if(k == K_TOOLS && os_extras) { bool x_formula_menu(void (*)(void)); go_home = x_formula_menu(draw_type); }
-    if(k == K_UP) tsel = (tsel + ntypes() - 1) % ntypes();
-    if(k == K_DOWN) tsel = (tsel + 1) % ntypes();
+    if(k == K_UP) tsel = list_step(k, tsel, ntypes());
+    if(k == K_DOWN) tsel = list_step(k, tsel, ntypes());
     if(forward(k)) open_type();
 }
 
 static void key_number(int k)
 {
-    if(k == K_UP) nsel = (nsel + NUMBERS - 1) % NUMBERS;
-    if(k == K_DOWN) nsel = (nsel + 1) % NUMBERS;
+    if(k == K_UP) nsel = list_step(k, nsel, NUMBERS);
+    if(k == K_DOWN) nsel = list_step(k, nsel, NUMBERS);
     if(k == K_BACK || k == K_PREVTAB) screen = SCR_TYPE;
     if(forward(k)) {
         choose_number(nsel + 2);
@@ -1171,8 +1171,8 @@ static void key_editor(int k)
        value and EXE goes on to the next cell: edit_cell) */
     if(k == K_EXE) { solve(); return; }
     if(type == TYPE_SIMUL) {
-        if(k == K_UP) t->row = (t->row + t->num - 1) % t->num;
-        if(k == K_DOWN) t->row = (t->row + 1) % t->num;
+        if(k == K_UP) t->row = list_step(k, t->row, t->num);
+        if(k == K_DOWN) t->row = list_step(k, t->row, t->num);
         /* V110AUDITMATHS (measured): LEFT and RIGHT go on to the row before or after, and round the ends */
         if(k == K_LEFT || k == K_RIGHT) {
             int all = t->num * ncols(), at = t->row * ncols() + t->col;
@@ -1211,8 +1211,8 @@ static void key_result(int k)
         return;
     }
     if(res_kind == EQ_NONE) return;
-    if(k == K_UP) res_sel = (res_sel + res_rows - 1) % res_rows;
-    if(k == K_DOWN) res_sel = (res_sel + 1) % res_rows;
+    if(k == K_UP) res_sel = list_step(k, res_sel, res_rows);
+    if(k == K_DOWN) res_sel = list_step(k, res_sel, res_rows);
     if(res_sel != old) res_decimal = res_dec;
     if(k == K_FORMAT) res_decimal = !res_decimal;
 }
