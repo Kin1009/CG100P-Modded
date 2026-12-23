@@ -467,22 +467,25 @@ static form_t const sforms[XS_N] = {
         { "H1: p", F_CHOICE, D_NONE, 0, "H1: < decreased, > increased,\n\x11 changed (the question's word)", "<|>|\x11" },
         { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL },
         { "x=", F_WHOLE, D_NONE, 0, "x: how many in the sample\nhave it", NULL } } },
-    [XS_NTEST] = { "Normal Hypothesis Test", "Normal Test: Mean", 6, (field_t const[]){
+    [XS_NTEST] = { "Normal Hypothesis Test", "Normal Test: Mean", 7, (field_t const[]){
         { "\xe6\x4b=", F_NUM, D_NONE, 0, "\xe6\x4b: the mean before (H0)", NULL },
         { "\xe6\x51=", F_NUM, D_NONE, 0, "\xe6\x51: the standard deviation", NULL },
         { "H1: \xe6\x4b", F_CHOICE, D_NONE, 0, "H1: < decreased, > increased,\n\x11 changed (the question's word)", "<|>|\x11" },
         { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL },
         { "n=", F_WHOLE, D_NONE, 0, "n: the sample size", NULL },
-        { "Sample mean=", F_NUM, D_NONE, 0, "Sample mean: the mean found\nin the sample", NULL } } },
-    [XS_COND] = { "Conditional Probability", "Two Events A, B", 7, (field_t const[]){
+        { "Sample mean=", F_NUM, D_NONE, 1, "Sample mean: the mean found\nin the sample (or its total, below)", "(or the total)" },
+        { "Sample total=", F_NUM, D_NONE, 1, "Sample total: when the question\ngives that, not the mean", "(or the mean)" } } },
+    [XS_COND] = { "Conditional Probability", "Two Events A, B", 9, (field_t const[]){
         { "P(A)=", F_NUM, D_NONE, 1, "Fill in the probabilities the\nquestion gives; the rest are\nfound", "(empty: found)" },
         { "P(B)=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "P(A" "\xe6\xc4" "B)=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "P(A" "\xe6\xc3" "B)=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "P(A given B)=", F_NUM, D_NONE, 1, "A given B: P(A|B)", "(empty: found)" },
         { "P(B given A)=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
-        { "Independent:", F_CHOICE, D_NONE, 0, "Independent: Yes when the\nquestion says A and B are", "Not given|Yes" } } },
-    [XS_NORMAL] = { "Normal Distribution", "Normal Distribution", 10, (field_t const[]){
+        { "Independent:", F_CHOICE, D_NONE, 0, "Independent: Yes when the\nquestion says A and B are", "Not given|Yes" },
+        { "P(A'" "\xe6\xc4" "B')=", F_NUM, D_NONE, 1, "P(A'" "\xe6\xc4" "B'): neither A nor B", "(if given)" },
+        { "P(B)" DIV "P(A)=", F_NUM, D_NONE, 1, "P(B)" DIV "P(A): 2 when P(B)=2P(A)", "(if given)" } } },
+    [XS_NORMAL] = { "Normal Distribution", "Normal Distribution", 13, (field_t const[]){
         { "Mean \xe6\x4b=", F_NUM, D_NONE, 1, "X~N(\xe6\x4b, \xe6\x51" SQ "): \xe6\x51" SQ " is the variance,\nSD \xe6\x51=\x86(variance) (one empty:\nfound from Known x)", "(empty: found)" },
         { "SD \xe6\x51=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "From=", F_NUM, D_NONE, 1, "From, To: P(From<X<To)\n(one empty: no end that way)", "(empty: no end)" },
@@ -491,7 +494,10 @@ static form_t const sforms[XS_N] = {
         { "Probability=", F_NUM, D_NONE, 1, "Probability: of that\n(empty: no x to find)", "(empty: none)" },
         { "Known x=", F_NUM, D_NONE, 1, "Known x, its probability: to\nfind an empty mean or SD", "(empty: none)" },
         { "Known:", F_CHOICE, D_NONE, 0, NULL, "P(X<x)|P(X>x)" },
-        { "Its probability=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
+        { "Its probability=", F_NUM, D_NONE, 1, NULL, "(none)" },
+        { "2nd known x=", F_NUM, D_NONE, 1, "2nd known x: when the mean and\nthe SD are both to be found", "(empty: none)" },
+        { "Known:", F_CHOICE, D_NONE, 0, NULL, "P(X<x)|P(X>x)" },
+        { "Its probability=", F_NUM, D_NONE, 1, NULL, "(none)" },
         ACCROW } },
     [XS_SUVAT] = { "Constant Acceleration", "Constant Acceleration", 6, (field_t const[]){
         { "s=", F_NUM, D_NONE, 1, "Fill in the three given;\nthe others are found", "m" },
@@ -540,7 +546,7 @@ static form_t const sforms[XS_N] = {
     /* V1SOLVE2: the new types */
     [XS_IMPLICIT] = { "Implicit Curve", "Implicit Curve", 4, (field_t const[]){
         { "Curve:", F_EQ, D_NONE, 0, "Curve: its equation in x and y,\ne.g. x" SQ "+xy+y" SQ "=7 (y: ALPHA Y)", NULL },
-        { "At x=", F_NUM, D_NONE, 1, "At x, y: a point, for its\ntangent and normal (empty: none)", "(empty: none)" },
+        { "At x=", F_NUM, D_NONE, 1, "At x, y: a point, for its\ntangent and normal (one of them\nis enough)", "(empty: none)" },
         { "At y=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "Stationary:", F_CHOICE, D_NONE, 0, "Stationary: the points where\ndy/dx=0", "Find them|Not asked" } } },
     [XS_PARAM] = { "Parametric Curve", "Parametric Curve", 4, (field_t const[]){
@@ -626,9 +632,9 @@ static form_t const sforms[XS_N] = {
         { "u\xe7" "3=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
         { "u\xe7" "4=", F_NUM, D_NONE, 1, NULL, "(empty: not given)" },
         { "S\xe5\xde=", F_EXPR, D_NONE, 1, "S\xe5\xde: the sum's formula in n,\ne.g. n\xe5\xc2+2n (n: ALPHA 8)", "(Sum of n terms)" } } },
-    [XS_BDIST] = { "Binomial Distribution", "Binomial Distribution", 12, (field_t const[]){
-        { "n=", F_WHOLE, D_NONE, 0, "X~B(n, p): n trials, p the\nprobability of each", NULL },
-        { "p=", F_NUM, D_NONE, 0, NULL, NULL },
+    [XS_BDIST] = { "Binomial Distribution", "Binomial Distribution", 15, (field_t const[]){
+        { "n=", F_WHOLE, D_NONE, 1, "X~B(n, p): n trials, p the\nprobability of each (empty: found\nfrom the mean, variance below)", "(empty: found)" },
+        { "p=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
         { "Find P(X...) for (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL },
         { "X=", F_WHOLE, D_NONE, 1, NULL, "(empty: none)" },
         { "X" LE, F_WHOLE, D_NONE, 1, NULL, "(empty: none)" },
@@ -638,6 +644,9 @@ static form_t const sforms[XS_N] = {
         { "P(a" LE "X" LE "b) (empty: none)", F_HEAD, D_NONE, 0, NULL, NULL },
         { "a=", F_WHOLE, D_NONE, 1, NULL, "(empty: none)" },
         { "b=", F_WHOLE, D_NONE, 1, NULL, "(empty: none)" },
+        { "Mean given=", F_NUM, D_NONE, 1, "Mean, variance given: to find n\nor p (SD 1.5: type 1.5" SQ ")", "(none)" },
+        { "Variance given=", F_NUM, D_NONE, 1, NULL, "(none)" },
+        { "Same on each of=", F_WHOLE, D_NONE, 1, "Same on each of: 5 for \"at least\n3 on each of the 5 days\"", "(days)" },
         ACCROW } },
     [XS_CORR] = { "Correlation Hypothesis Test", "Correlation Test", 5, (field_t const[]){
         { "r=", F_NUM, D_NONE, 0, "r: the sample's correlation\ncoefficient (PMCC)", NULL },
@@ -684,6 +693,63 @@ static form_t const sforms[XS_N] = {
         { "Resistance m" S2 "=", F_NUM, D_NONE, 1, NULL, "(empty: none)" },
         { "g:", F_CHOICE, D_NONE, 0, "g: as the question says", "9.8|9.81|In terms of g" },
         ACCROW } },
+    /* V110MATHS3: AQA 7357/3 (x_paper3.h) */
+#define P3NONE "(empty: none)"
+    [XS_P3TABLE] = { "Two-Way Table: Probability", "Two-Way Table", 9, (field_t const[]){
+        { "Row 1:", F_EXPR, D_NONE, 0, "The table's rows, commas\nbetween: 9,24,23 or 0.21,0.18\n(without the totals)", NULL },
+        { "Row 2:", F_EXPR, D_NONE, 0, NULL, NULL },
+        { "Row 3:", F_EXPR, D_NONE, 1, NULL, P3NONE },
+        { "Row 4:", F_EXPR, D_NONE, 1, NULL, P3NONE },
+        { "Rows' event:", F_EXPR, D_NONE, 1, "Rows' event: a letter for the row\nasked about, e.g. G, and which\nrow it is", "(empty: A)" },
+        { "is row", F_EXPR, D_NONE, 1, NULL, "(empty: 1)" },
+        { "Columns' event:", F_EXPR, D_NONE, 1, "Columns' event: the same for a\ncolumn; more than one: 2,3", "(empty: B)" },
+        { "is column", F_EXPR, D_NONE, 1, NULL, "(empty: 1)" },
+        { "Column totals:", F_EXPR, D_NONE, 1, "Column totals: only if one person\ncan be in two rows: the totals the\nquestion gives", "(added up)" } } },
+    [XS_P3PICK] = { "Picked at Random: Two or More", "Picked at Random", 4, (field_t const[]){
+        { "How many:", F_EXPR, D_NONE, 0, "How many of each kind, commas\nbetween: 6,4 (or probabilities\nor percentages: 20,80)", NULL },
+        { "Picked:", F_WHOLE, D_NONE, 1, "Picked: how many are taken", "(empty: 2)" },
+        { "Put back:", F_CHOICE, D_NONE, 0, "Put back: Yes also for a large\nnumber, or independent tries", "No|Yes" },
+        { "Kind asked:", F_WHOLE, D_NONE, 1, "Kind asked: 1 is the first\nin the list", "(empty: 1st)" } } },
+    [XS_P3VENN] = { "Venn Diagram: Three Sets", "Venn Diagram", 11, (field_t const[]){
+        { "Letters:", F_EXPR, D_NONE, 1, "Letters: the question's, commas\nbetween, e.g. C,D,T", "(empty: A,B,C)" },
+        { "Numbers for:", F_CHOICE, D_NONE, 0, "Numbers for: a whole set, e.g.\neveryone in A (a table or a list),\nor each region of a diagram", "Whole sets|Each region" },
+        { "1st (A)=", F_NUM, D_NONE, 1, "1st, 2nd, 3rd: in the order of\nthe letters (two sets only: leave\nthe 3rd empty)", "(0 if none)" },
+        { "2nd (B)=", F_NUM, D_NONE, 1, NULL, "(0 if none)" },
+        { "3rd (C)=", F_NUM, D_NONE, 1, NULL, "(0 if none)" },
+        { "1st and 2nd=", F_NUM, D_NONE, 1, NULL, "(0 if none)" },
+        { "1st and 3rd=", F_NUM, D_NONE, 1, NULL, "(0 if none)" },
+        { "2nd and 3rd=", F_NUM, D_NONE, 1, NULL, "(0 if none)" },
+        { "All three=", F_NUM, D_NONE, 1, NULL, "(0 if none)" },
+        { "Outside=", F_NUM, D_NONE, 1, "Outside, Total: one is enough\n(Each region: one region may\nbe left empty, it is found)", "(empty: found)" },
+        { "Total=", F_NUM, D_NONE, 1, NULL, "(probability: 1)" } } },
+    [XS_P3DATA] = { "Mean, SD, Outliers, Compare", "Mean, SD, Outliers", 14, (field_t const[]){
+        { "Data:", F_EXPR, D_NONE, 1, "Data: the values, commas\nbetween; or below, what the\nquestion gives", P3NONE },
+        { "Frequency:", F_EXPR, D_NONE, 1, "Frequency: of each value, in\nthe same order", "(once each)" },
+        { "n=", F_WHOLE, D_NONE, 1, "n: how many values", P3NONE },
+        { "\xe5\x51x=", F_NUM, D_NONE, 1, "\xe5\x51x, \xe5\x51x" SQ ": the sums the question\ngives (or \xe5\x51(x-\xc2)" SQ " below)", P3NONE },
+        { "\xe5\x51x" SQ "=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "\xe5\x51(x-\xc2)" SQ "=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "Mean=", F_NUM, D_NONE, 1, "Mean, SD: when the question\ngives them", "(empty: found)" },
+        { "SD=", F_NUM, D_NONE, 1, NULL, "(empty: found)" },
+        { "Outlier:", F_CHOICE, D_NONE, 0, "Outlier: the question's own rule\nfor one", "Not asked|over 2 SD from the mean|over 3 SD from the mean|over 1.5 IQR past a quartile|over 1.5 IQR from the median" },
+        { "Lower quartile=", F_NUM, D_NONE, 1, "Quartiles, median: when the\nquestion gives them", "(from data)" },
+        { "Median=", F_NUM, D_NONE, 1, NULL, "(from data)" },
+        { "Upper quartile=", F_NUM, D_NONE, 1, NULL, "(from data)" },
+        { "Other mean=", F_NUM, D_NONE, 1, "Other: a second group, to\ncompare the two, in sentences", P3NONE },
+        { "Other SD=", F_NUM, D_NONE, 1, NULL, P3NONE } } },
+    [XS_P3MODEL] = { "Model: a Formula Given", "Model: Formula Given", 10, (field_t const[]){
+        { "Formula:", F_EQ, D_NONE, 0, "Formula: as printed, with its\nconstant's letter, e.g.\n" THETA "=20(11-10e^(-kt))", NULL },
+        { "Fact: time=", F_NUM, D_NONE, 1, "Fact: a time and the value then,\nto find the constant (k)", P3NONE },
+        { "value then=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "Fact 2: time=", F_NUM, D_NONE, 1, "Fact 2: only with two letters\nto find (the start is time 0)", "(if given)" },
+        { "value then=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "Value at time=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "Time for value=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        { "Within=", F_NUM, D_NONE, 1, "Within: the time until it is this\nclose to its limit (maximum or\nminimum)", P3NONE },
+        { "Rate at time=", F_NUM, D_NONE, 1, NULL, P3NONE },
+        ACCROW } },
+    [XS_P3LDS] = { "Large Data Set: Cars", "Large Data Set", 1, (field_t const[]){
+        { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks", "What is in it|Why a claim may be wrong|Errors, blanks and zeros|Typical values|Sampling its cars" } } },
     /* V110FMPURE: Further Maths (x_further.h, x_further2.h) */
 #define LAM "\xe6\x4a"
 #define FNONE "(empty: none)"
@@ -842,7 +908,7 @@ static form_t const sforms[XS_N] = {
         { "Its numbers:", F_EXPR, D_NONE, 1, "Its numbers: the proportions,\nprobabilities or expected\nfrequencies, commas between", "(typed only)" },
         { "First x=", F_WHOLE, D_NONE, 1, "First x: the x of the first\nobserved number", "(empty: 0, geometric 1)" },
         { "n=", F_WHOLE, D_NONE, 1, "n: of B(n, p), the tries in\neach go", "(binomial only)" },
-        { "p, or mean=", F_NUM, D_NONE, 1, "p, or mean: when the question\ngives it", "(from the data)" },
+        { "p, or mean=", F_NUM, D_NONE, 1, "p, or mean: when the question\ngives it", "(from data)" },
         { "Last class:", F_CHOICE, D_NONE, 0, "Last class: 5 or more, or 5\nonly", "that value or more|that value only" },
         { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL } } },
     [XS_FREG] = { "Further: r and Regression Line", "r and Regression Line", 13, (field_t const[]){
