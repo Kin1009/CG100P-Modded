@@ -2778,7 +2778,9 @@ static bool carries_letters(void)
     if(which == X_SOLVE && board()->edx && (solve_t == XS_SLOPE || solve_t == XS_PROJ || solve_t == XS_FMA || solve_t == XS_LADDER
         || solve_t == XS_STAGES || solve_t == XS_VLINE)) return true;
     if(which == X_SOLVE) return solve_t == XS_PARTS || solve_t == XS_SUBST || (solve_t == XS_PFRAC && board()->edx) || solve_t == XS_VECT
-        || solve_t == XS_VARACC || solve_t == XS_CONNECT || solve_t == XS_VENN || solve_t == XS_JOINT || solve_t == XS_HCURVE
+        || solve_t == XS_VARACC || solve_t == XS_CONNECT || solve_t == XS_SUVAT || solve_t == XS_SLOPE || solve_t == XS_MOMENTS || solve_t == XS_PROJ
+        || solve_t == XS_FMA || solve_t == XS_VTGRAPH || solve_t == XS_TRANS     /* V110MATHS2: x_mech.h, x_paper2.h */
+        || solve_t == XS_VENN || solve_t == XS_JOINT || solve_t == XS_HCURVE
         /* (Further Maths' own: x_further.h, x_further2.h) */
         || solve_t == XS_FINDSEQ || solve_t == XS_FSUM || solve_t == XS_FCIS || solve_t == XS_FDE || solve_t == XS_FSYS || solve_t == XS_FINT;
     return which == X_VPAR || (which >= X_DIVA && which <= X_RPSQ) || which == X_DE1 || which == X_DESYS || which == X_FPROP
