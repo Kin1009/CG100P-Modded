@@ -250,4 +250,13 @@ if not words or any(w in 'sum/saved' for w in words):
             print('%-44s screen %s, Again %s' % ('sum/saved', 'same' if a and a == b else 'differs',
                                                  'same' if got == want else got[:6]))
         sums.append(ok)
+# (FIXCOIN) the animations' lists are read up to their { -1 }: the coin's had none, so a toss on the calculator read on past
+# it and hung. On this PC what followed ended the loop by luck, so the frames above did not see it
+if not words or any(w in 'sum/ends' for w in words):
+    import re
+    T = re.findall(r'psa_put_t const (\w+)\[\d*\] = \{(.*?)\};', open('../src/probsim_anim_data.c').read(), re.S)
+    bad = [n for n, t in T if not t.rstrip().endswith('{ -1 }')]
+    if bad or len(T) < 7:
+        print('%-44s no { -1 } at the end: %s (%d lists)' % ('sum/ends', bad, len(T)))
+    sums.append(not bad and len(T) >= 7)
 print('exact: %d of %d; differing pixels in the rest: %d' % (frames_good + sum(sums), frames_tot + len(sums), pixels))
