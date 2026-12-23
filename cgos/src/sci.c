@@ -1722,9 +1722,9 @@ static int left_line, left_col;            /* where HOME left a form, and that i
 static bool left_result, back_in;
 static bool run_form(sci_form_t const *f)
 {
-    static state_t *kept[256];
+    static state_t *kept[SCI_MAX];
     int id = -1;
-    for(int i = 0, n = sci_count(); i < n && i < 256; i++) if(sci_form(i, NULL) == f) id = i;
+    for(int i = 0, n = sci_count(); i < n && i < SCI_MAX; i++) if(sci_form(i, NULL) == f) id = i;
     F = f;
     if(f->page) back_in = false;
     if(f->page) return read_page(f->name, f->page, NULL);

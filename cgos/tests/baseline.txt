@@ -164,6 +164,6 @@ v200snaptest 52 52
 edxstatstest 74 74
 lettertest 2190 2190
 edxmechtest 132 132
-scitest 3121 3121
+scitest 3405 3405
 edxalgebratest 85 85
 edxcalctest 59 59
