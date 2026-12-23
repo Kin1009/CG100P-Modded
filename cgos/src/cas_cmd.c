@@ -407,6 +407,54 @@ static bool log_term(cx t, cx *k, cx *g, int64_t *base)
     return *g != 0;
 }
 #define LOGEQ_MAX 6
+/* V110MATHS3: a product equal to 0, one factor of it not a polynomial ((x^2-8x)ln x = 0: 7357/3 Jun24 Q11): each factor 0 in
+   turn, a root where another factor has no value left out. 0: not such a product */
+static cx product_solve(cx a, int v)
+{
+    cx f = c_type(a) == C_REL ? c_kind(a) == R_EQ ? c_is(c_arg(a, 1), 0) ? c_arg(a, 0) : c_sub(c_arg(a, 0), c_arg(a, 1)) : 0 : a, out[12];
+    int n = 0, nf = 0, nw = cas_work_n();
+    if(!f || c_type(f) != C_MUL) return 0;
+    for(int i = 0; i < c_n(f); i++) {
+        cx g = c_arg(f, i);
+        if(c_free_of(g, v)) { for(int s = 0; s <= S_R; s++) if(!c_free_of(g, s)) return 0; continue; }
+        for(int s = 0; s <= S_R; s++) if(s != v && !c_free_of(g, s)) return 0;
+        nf++;
+    }
+    if(nf < 2) return 0;
+    cas_work("A product is 0 when one of its factors is 0", 0);
+    for(int i = 0; i < c_n(f); i++) {
+        cx g = c_arg(f, i);
+        if(c_free_of(g, v) || !cas_drop_never0(g, v) || c_free_of(cas_drop_never0(g, v), v)) continue;      /* (e^x is never 0) */
+        int w1 = cas_work_n();
+        cx r = cas_solve_more(g, v);
+        cas_work_trim(w1);
+        if(cas_error || !r || c_type(r) != C_LIST || c_has_float(r)) { cas_error = 0; cas_work_trim(nw); return 0; }
+        cx k[3];
+        int nk = c_n(r);
+        if(nk > 3) { cas_work_trim(nw); return 0; }
+        for(int j = 0; j < nk; j++) k[j] = c_type(c_arg(r, j)) == C_REL ? c_arg(c_arg(r, j), 1) : c_arg(r, j);
+        char const *V = v == S_X ? "\x90" : NULL;
+        char t[80];
+        if(V && nk) {
+            int len = snprintf(t, sizeof t, "\x06" "0 = 0: ");
+            for(int j = 0; j < nk; j++) len += snprintf(t + len, sizeof t - len, "%s%s = \x06%d", j ? " or " : "", V, j + 1);
+            cas_work_text("", t, (cx[]){ g, k[0], nk > 1 ? k[1] : 0, nk > 2 ? k[2] : 0 }, nk + 1);
+        }
+        for(int j = 0; j < nk; j++) {
+            bool bad = false, had = false;
+            double sv[S_COUNT];
+            for(int s = 0; s < S_COUNT; s++) sv[s] = NAN;
+            sv[v] = cas_eval(k[j], NULL);
+            for(int q = 0; q < c_n(f); q++) if(!isfinite(cas_eval(c_arg(f, q), sv))) bad = true;
+            for(int q = 0; q < n; q++) if(!c_cmp(out[q], k[j])) had = true;
+            if(bad && V) { snprintf(t, sizeof t, "(not %s = \x06" "0: no value there)", V); cas_work_text("", t, &k[j], 1); }
+            if(!bad && !had && n < 12) out[n++] = k[j];
+        }
+    }
+    for(int i = 1; i < n; i++) for(int j = i; j > 0 && cas_eval(out[j], NULL) < cas_eval(out[j - 1], NULL); j--) { cx t = out[j]; out[j] = out[j - 1]; out[j - 1] = t; }
+    if(!n || cas_error) { cas_error = 0; cas_work_trim(nw); return 0; }
+    return c_list(out, n);
+}
 /* one side as a single log's inside: the product of g^k; gs[]: the insides that hold the unknown */
 static bool log_side(cx side, int v, int64_t *base, cx *prod, cx *gs, int *ng)
 {
@@ -640,6 +688,7 @@ static bool args_check(int h, char const *name, char const *s)
 }
 
 static bool work_ascending;      /* the Working of a series is written in rising powers too */
+bool cas_rows_posfirst;                 /* V110FMMECH: the same for rows a type of Solve a Question writes itself */
 static bool work_posfirst;       /* PFIX1: Show That: sums lead with a positive term */
 static bool pf_ans;              /* NOV1FIX2: A=1/8, B=1/8 (the letters of a partial-fraction identity) */
 
@@ -951,6 +1000,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 if(!r && !cas_error && typed_logs) r = log_eq(a, v);  /* NOV1FIX3: logs of one base: the laws, the quadratic, the roots checked */
                 if(!r && !cas_error) r = cas_solve_trig(a, v);       /* CQ1: the unknown inside sin/cos/tan: every root in one turn, as trigsolve( */
                 if(!r && !cas_error) { log_solve(a, v); r = cas_solve_more(a, v); }
+                if(!r && !cas_error) { cas_work_trim(nw); r = product_solve(a, v); }       /* V110MATHS3 */
                 if(!r && !cas_error) {
                     /* CQ1: no exact method: every real root by sign changes */
                     cas_work_trim(nw);
@@ -1282,8 +1332,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             if(*s == ')') s++;
             int v = cas_main_symbol(a) >= 0 ? cas_main_symbol(a) : S_X;
             int k = cas_transf(a, b, v);
-            static char const *const word[8] = { "Not Found", "Translation", "Stretch (y)", "Stretch (x)",
-                "Reflection (x-axis)", "Reflection (y-axis)", "Same Curve", "Stretch (y), Translation" };
+            static char const *const word[13] = { "Not Found", "Translation", "Stretch (y)", "Stretch (x)",
+                "Reflection (x-axis)", "Reflection (y-axis)", "Same Curve", "Stretch (y), Translation",
+                "Stretch (x), Stretch (y)", "Stretch (x), Translation", "Three: See Working", "Reflection, Then More", "Reflection, Translation" };
             cursor_t c = { out, 0 };
             m2_insert_string(&c, word[k]);
             *code = EV_OK;
@@ -1891,6 +1942,7 @@ static void put_taught_(cursor_t *c, int i)
     while(1) {
         unsigned char ch = (unsigned char)*t;
         if(ch == ' ' && depth > 0) { t++; continue; }      /* no spaces inside a fraction, power or root */
+        if(ch == '~' && depth > 0) { if(n < (int)sizeof run) run[n++] = ' '; t++; continue; }     /* V110MATHS3: but between words, "half~the~chord" */
         if(ch && ch > 6) {
             int len = (ch == 0xE5 || ch == 0xE6 || ch == 0xE7 || ch == 0x7F || ch == 0xF7) && t[1] ? 2 : 1;
             if(n + len < (int)sizeof run) { memcpy(run + n, t, len); n += len; }
@@ -1945,7 +1997,7 @@ void cas_work_row_text(int i, char *out, int size)
     if(!row) return;
     bool w0 = cas_show_work, p0 = cas_show_posfirst, r0 = cas_show_recip;      /* PFIX1: as cas_render_work shows it */
     cas_show_work = true;
-    cas_show_posfirst = work_posfirst;
+    cas_show_posfirst = work_posfirst || cas_rows_posfirst;
     cas_show_recip = row_recip(i);      /* V1TRIG */
     cursor_t c = { row, 0 };
     put_taught(&c, i);
@@ -1961,7 +2013,7 @@ void cas_render_work(void)
 {
     bool w0 = cas_show_work, p0 = cas_show_posfirst, r0 = cas_show_recip;
     cas_show_work = true;
-    cas_show_posfirst = work_posfirst;
+    cas_show_posfirst = work_posfirst || cas_rows_posfirst;
     render_work_();
     cas_show_work = w0;
     cas_show_posfirst = p0;
