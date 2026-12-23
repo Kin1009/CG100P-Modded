@@ -9,13 +9,13 @@ to a calculator, pushed or published: **none of this was run on a real calculato
 
 | | |
 |---|---|
-| Suites | @@SUITES@@ |
-| CGOS.g3a | @@SIZE@@ bytes, @@LEFT@@ under the limit of 3,604,480 (main: 3,068,048) |
+| Suites | ALL AT BASELINE, 178 suites (one full run on the final source) |
+| CGOS.g3a | 3,592,396 bytes, 12,084 under the limit of 3,604,480 (main: 3,068,048) |
 | Static RAM | about 80 KB free (`_euram` 0x0816c680, limit 0x08180000) |
 | Calculator build | 0 errors, no new warnings |
 | Keys' cost (costtest) | the same as main: no key of 579 costs more than 0.1% more |
 
-**There is little room left: @@LEFT@@ bytes.** The next job that adds text or tools may go over; the file then runs from flash.
+**There is little room left: 12,084 bytes.** The next job that adds text or tools may go over; the file then runs from flash.
 
 ## 2. The size limit (inbox note, 11:22)
 
@@ -106,6 +106,7 @@ The lists it finds are the same (opt1test).
   for a probability, as the guard now reads the other one.
 - **Frames changed, from the pull requests:** Database's list (v110polish_ref, v1db_ref) has the sciences; v110edexcel_frames has the new
   Ladder form and longer list; one line of opt1_screens.txt.
+- Branch fixpeek (Prob Sim's coin toss, the hidden tab bar's edge) was not on main yet. It joins this branch without a conflict.
 - run.sh does the emulator's long suites after the others, four at a time: together they ran out of time.
 
 ## 8. For Criftal
