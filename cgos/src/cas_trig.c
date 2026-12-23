@@ -1051,6 +1051,22 @@ char const *cas_rform_why;          /* WA1: why the picked form does not fit (no
 int cas_rform_used;                 /* UX7: the form answered (1..4) and -R in front */
 bool cas_rform_neg;
 
+/* a line that names the form, with the question's angle for x: R sin(2x+a) */
+static void rform_line(char const *t, cx u)
+{
+    char b[120];
+    int n = 0;
+    if(c_type(u) == C_SYM && c_kind(u) == S_X) { cas_work(t, 0); return; }
+    for(; *t && n < (int)sizeof b - 5; t++) {
+        bool in = c_type(u) == C_ADD && n && b[n - 1] == ' ';        /* sin (2x+30) */
+        if(*t != 'x') { b[n++] = *t; continue; }
+        if(in) b[n++] = '(';
+        b[n++] = 6; b[n++] = '0';
+        if(in) b[n++] = ')';
+    }
+    b[n] = 0;
+    cas_work_text("", b, &u, 1);
+}
 cx cas_rform(cx f, int s, int form, cx half)
 {
     static char why[80];
@@ -1152,7 +1168,7 @@ cx cas_rform(cx f, int s, int form, cx half)
         "R sin(x-\xe6\x40)=R cos\xe6\x40 sin x-R sin\xe6\x40 cos x", "R cos(x+\xe6\x40)=R cos\xe6\x40 cos x-R sin\xe6\x40 sin x",
         "R cos(x-\xe6\x40)=R cos\xe6\x40 cos x+R sin\xe6\x40 sin x" };
     if(negR) cas_work("No R>0 fits: write it as -(R form)", c_neg(f));
-    cas_work(expand_s[form], 0);
+    rform_line(expand_s[form], u);
     cas_work("R cos\xe6\x40" "=", Pa);
     cas_work("R sin\xe6\x40" "=", Qa);
     /* NOV1FIX3: R = √(1²+4²) = √17, as written for the mark */
@@ -1164,7 +1180,7 @@ cx cas_rform(cx f, int s, int form, cx half)
     if(tabs) cas_work("tan\xe6\x40" "=", tabs);          /* HOMES4: alpha, as R sin(x+alpha) is written */
     cas_work("\xe6\x40" "=", alpha);
     if(c_type(alpha) == C_FN) cas_work("\xe6\x40" " (decimal)=", c_flt(signed_alpha && !radians ? av * cas_eval(half, NULL) / M_PI : av));
-    if(signed_alpha) cas_work(why, 0);          /* UX7: "a>0, b<0: R sin(x-alpha) fits" */
+    if(signed_alpha) rform_line(why, u);          /* UX7: "a>0, b<0: R sin(x-alpha) fits" */
     /* max R where the inside is 90 deg (sin) or 0 (cos); min -R 180 deg further (swapped for -R) */
     cx at_max = fn == F_SIN ? quarter : c_int(0), at_min = c_add(at_max, half);
     if(negR) { cx t = at_max; at_max = at_min; at_min = t; }
