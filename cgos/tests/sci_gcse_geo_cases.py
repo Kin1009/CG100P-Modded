@@ -126,11 +126,11 @@ CASES = [
  ('Scale Drawing, Map', 'Scale=1 :; 1 :=25000; Real a=2', {'Area on drawing': '3.2x10-5 cm2'}, dict(work=['2 is counted in m2'])),   # 20000/25000^2
  # --- November 2022
  ('Journey, Two Bearings', 'The 2nd=at A too; A to B: d=34.5; A to B: b=60; Then to C: d=60; Then to C: b=137', {'Angle BAC': '77 ' + deg, 'Distance B to C': '62.1'}, dict(work=['137-60=77'], miss='A to B: d=34.5; A to B: b=60; Then to C: d=60; Then to C: b=137')),
- ('Journey, Two Bearings', 'The 2nd=at A too; A to B: d=10; A to B: b=20; Then to C: d=12; Then to C: b=310', {'Angle BAC': '70 ' + deg, 'Distance B to C': '12.7', 'Bearing of C from B': '262.4' + deg}, dict(work=['360-290=70'])),       # x=-12.61, y=-1.68
+ ('Journey, Two Bearings', 'The 2nd=at A too; A to B: d=10; A to B: b=20; Then to C: d=12; Then to C: b=310', {'Angle BAC': '70 ' + deg, 'Distance B to C': '12.7', 'Bearing of C from B': '262.4' + deg}, dict(work=['360-(310-20)=70'])),       # x=-12.61, y=-1.68
  ('Similar Shapes', '', {'Lengths A:B': '1 : 3', 'Volumes A:B': '1 : 27'}, dict(table=[['', '8.1', ''], ['', '43.74', ''], ['', '', ''], ['58.806', '1587.762', '']])),
  ('Similar Shapes', '', {'Lengths A:C': '2 : 5', 'Areas A:C': '4 : 25'}, dict(table=[['', '', '10'], ['6', '', '15']])),
  ('Prism, Cuboid', 'Width=3a; Height of the end=3a; Length=3a', {'Volume': '27a3', 'Total surface area': '54a2'}, dict(work=['=54a^{2}'], bad='Width=3a; Height of the end=3a; Length=3')),
  ('Prism, Cuboid', 'Width=x; Height of the end=2x; Length=5x', {'Volume': '10x3', 'Total surface area': '34x2'}, {}),
  ('Cone', 'Radius=3x; Vertical=4x', {'Slant height': '5x', 'Volume': '12pix3', 'Total surface area': '24pix2'}, dict(work=['(3x)^{2}+(4x)^{2}'])),
- ('Cylinder', 'Radius=80; Height=160; Then=Litres; How many=4', {'Litres in all': '12900', 'Litres (lengths in cm)': '3220'}, dict(work=['4x3216.99=12868'])),
+ ('Cylinder', 'Radius=80; Height=160; Then=Litres; How many=4', {'Litres in all': '12900', 'Litres (lengths in cm)': '3220'}, dict(work=['4x3216990.9=12867963.5'])),
 ]

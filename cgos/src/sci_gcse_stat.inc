@@ -535,16 +535,6 @@ static sci_field_t const rel_f[] = {
     { 'C', "Times in a row", NULL, NULL, SF_POS | SF_WHOLE, .ph = "(not asked)" },
     { 'S', "If fair: 1 out of", NULL, NULL, SF_POS, .ph = "(a dice: 6)" },
 };
-/* a : b in its simplest form, with its line */
-static void rel_ratio(char const *name, char const *line, double a, double b)
-{
-    long g = n_gcd(lround(a), lround(b));
-    char t[40];
-    if(!g) return;
-    snprintf(t, sizeof t, "%s : %s", st_n(a / g), st_n(b / g));
-    if(g > 1) sci_line("%s: %s : %s, divide by %ld: %s", line, st_n(a), st_n(b), g, t); else sci_line("%s: %s", line, t);
-    sci_ans_text(name, t);
-}
 static bool rel_freq(void)
 {
     double F_ = sci_v('F'), T = sci_v('T'), R = sci_v('R'), N = sci_v('N');
@@ -572,7 +562,7 @@ static bool rel_freq(void)
         if(!st_whole(F_)) sci_check("%s is not a whole number: as a count from %s trials it is impossible", st_n(F_), st_n(T));
     }
     else if(!r) return sci_fail("Not enough values", "Fill in two of the first three");
-    if(t && st_whole(F_) && st_whole(T)) rel_ratio("Happened : did not", "Ratio, it happened : it did not", F_, T - F_);
+    if(t && st_whole(F_) && st_whole(T)) n_ratio_ans("Happened : did not", (double[]){ F_, T - F_ }, 2);
     if(sci_has('P') || sci_has('Q')) {      /* 300 spins in all, the first 250 are known: the others */
         double p = sci_v('P'), q = sci_v('Q'), a = F_ - p, b = T - q - a;
         if(isnan(p) || isnan(q)) return sci_fail("Not enough values", "Before: the times and the trials");
@@ -581,7 +571,7 @@ static bool rel_freq(void)
         sci_line("After that: %s-%s=%s times in %s-%s=%s trials", st_n(F_), st_n(p), st_n(a), st_n(T), st_n(q), st_n(T - q));
         sci_line("It did not: %s-%s=%s times", st_n(T - q), st_n(a), st_n(b));
         st_ans("Times after that", a, "");
-        if(st_whole(a) && st_whole(b)) rel_ratio("After that, ratio", "Ratio after that", a, b);
+        if(st_whole(a) && st_whole(b)) n_ratio_ans("After that, ratio", (double[]){ a, b }, 2);
     }
     if(!isnan(N)) {
         sci_line("Expected=probability" S_X "trials=%s" S_X "%s=%s", st_p(R), st_n(N), st_n(R * N));

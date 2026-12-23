@@ -188,7 +188,6 @@ static sci_field_t const pof_f[] = {
     { 'W', "Whole amount (100 %)", NULL, NULL, SF_POS, .ph = "(after \"of\")" },
     { 'P', "Percentage", NULL, SU_PC, SF_GE0 },
     { 'M', "Part", NULL, NULL, SF_GE0, .ph = "(\"is .. % of\")" },
-    { 'Z', "Range: its other end", NULL, NULL, SF_POS, .ph = "(no)" },
     { 'D', "Another % of the whole", NULL, SU_PC, SF_GE0, .ph = "(none)" },
     { 'Q', "Then % of that part", NULL, SU_PC, SF_POS, .ph = "(none)" },
     { 'K', "Then multiply by", NULL, NULL, SF_POS, .ph = "(nothing)" },
@@ -218,14 +217,6 @@ static bool percent_of(void)
         sci_line("%s %% is %s, so 1 %% is " SFRAC("%s", "%s") "=%s", nn(P), nn(M), nn(M), nn(P), nn(M / P));
         sci_line("100 %% is %s" S_X "100=%s", nn(M / P), nn(W));
         n_ans("Whole amount (100 %)", W, "");
-    }
-    if(sci_has('Z')) {                      /* 30 < x < 300, x is 200 % of y: y's two ends */
-        double z = sci_v('Z');
-        if(!p) return sci_fail("Percentage", "A range needs the percentage");
-        double o = m ? z / P * 100 : z * P / 100;
-        if(m) sci_line("Other end: " SFRAC("%s", "%s") S_X "100=%s", nn(z), nn(P), nn(o));
-        else sci_line("Other end: " SFRAC("%s", "100") S_X "%s=%s", nn(P), nn(z), nn(o));
-        n_ans(m ? "Whole, other end" : "Part, other end", o, "");
     }
     if(sci_has('D')) {
         double d = sci_v('D'), o = W * d / 100;
@@ -1191,25 +1182,9 @@ static sci_grid_t const buy_g = { 5, 4, { "Price", "How many", "% off", "1 of it
 static sci_field_t const buy_f[] = { { 'N', "How many are needed", NULL, NULL, SF_POS, .ph = "(any)" } };
 static bool best_buy(void)
 {
-    double each[5], unit0 = 0;
+    double each[5], unit0 = 0, need = 0;
     char at[5];
     int n = 0;
-    int rows = 0;
-    for(int r = 0; r < 5; r++) rows += !isnan(sci_num(r, 0)) || !isnan(sci_num(r, 1));
-    if(rows == 1 && sci_has('N')) {         /* no shops to compare: how many packs, and their cost */
-        int r = 0;
-        while(isnan(sci_num(r, 0)) && isnan(sci_num(r, 1))) r++;
-        double p = sci_num(r, 0), q = sci_num(r, 1), N = sci_v('N'), c;
-        if(isnan(q) || !isnan(sci_num(r, 2)) || !isnan(sci_num(r, 3))) return sci_fail("Not enough values", "One row: how many in a pack, and its price");
-        if(q <= 0 || p <= 0) return sci_fail("The table", "must be more than 0");
-        c = ceil(N / q - 1e-9);
-        sci_line("%s\xb9%s=%s", nn(N), nn(q), nn(N / q));
-        if(c - N / q > 1e-9) sci_line("%s is not enough, so round up: %s", nn(c - 1), nn(c));
-        n_ans("Packs needed", c, "");
-        if(!isnan(p)) { sci_line("%s" S_X "%s=%s", nn(c), nn(p), nn(c * p)); n_money("Total cost", c * p); }
-        if(c * q > N + 1e-9) n_ans("Left over", c * q - N, "");
-        return true;
-    }
     for(int r = 0; r < 5; r++) {
         double p = sci_num(r, 0), q = sci_num(r, 1), off = sci_num(r, 2), k = sci_num(r, 3);
         if(isnan(p) && isnan(q) && isnan(off) && isnan(k)) continue;
@@ -1219,6 +1194,7 @@ static bool best_buy(void)
         double pay = p;
         if(!isnan(off) && !isnan(p)) { pay = p * (1 - off / 100); sci_line("%c: %s %% off %s: %s" S_X "%s=%s", at[n], nn(off), nn(p), nn(p), nn(1 - off / 100), nn(pay)); n_low("% off", off); }
         if(!isnan(k) && !isnan(p)) { sci_line("%c: %s" S_X "%s=%s", at[n], nn(pay), nn(k), nn(pay * k)); pay *= k; }
+        if(isnan(p) && !n && sci_has('N')) p = pay = 0;     /* only how many packs */
         if(isnan(p) || isnan(q)) {              /* what makes it the same value as the first */
             if(!n || (isnan(p) && isnan(q))) return sci_fail("Not enough values", "Each row: a price and for how many");
             if(!isnan(off) || !isnan(k)) return sci_fail("Not enough values", "Fill in the price and for how many");
@@ -1240,16 +1216,23 @@ static bool best_buy(void)
         }
         each[n] = pay / q;
         if(!n) unit0 = each[0];
-        sci_line("%c: 1 is " SFRAC("%s", "%s") "=%s", at[n], nn(pay), nn(q), nn(each[n]));
+        if(pay) sci_line("%c: 1 is " SFRAC("%s", "%s") "=%s", at[n], nn(pay), nn(q), nn(each[n]));
         if(sci_has('N')) {
             double N = sci_v('N'), packs = ceil(N / q - 1e-9);
-            sci_line("%c: %s\xb9%s=%s packs, %s" S_X "%s=%s", at[n], nn(N), nn(q), nn(packs), nn(packs), nn(pay), nn(packs * pay));
+            sci_line("%c: %s\xb9%s=%s, so %s packs", at[n], nn(N), nn(q), nn(N / q), nn(packs));
+            if(pay) sci_line("%s" S_X "%s=%s", nn(packs), nn(pay), nn(packs * pay));
+            if(!n) need = packs;
             if(packs * q > N + 1e-9) sci_check("%c: whole packs, %s in all", at[n], nn(packs * q));
             each[n] = packs * pay;
         }
         n++;
     }
-    if(n < 2) return sci_fail("Not enough values", "Fill in at least two rows");
+    if(n == 1 && need) {
+        n_ans("Packs needed", need, "");
+        if(each[0]) n_money("Total cost", each[0]);
+        return true;
+    }
+    if(n < 2 || !each[0]) return sci_fail("Not enough values", "Fill in at least two rows");
     int lo = 0, hi = 0, tie = 0;
     for(int i = 0; i < n; i++) { if(each[i] < each[lo]) lo = i; if(each[i] > each[hi]) hi = i; }
     for(int i = 0; i < n; i++) tie += fabs(each[i] - each[lo]) < 1e-9 * each[lo];

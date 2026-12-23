@@ -69,4 +69,25 @@ a, b = hist(*un, SIM_VANILLA='1')[0].stdout, hist(['5', '15', '25', '35'], ['15'
 check('+ off: nothing is said', len(a) > 1000 and U not in plain(hist(*un, SIM_VANILLA='1')[1]))
 check('equal classes: nothing is said', U not in plain(b[1]) and b[0].returncode == 0)
 check('values one by one: nothing is said', U not in plain(hist(['1', '2', '4', '9'], ['1', '1', '1', '1'])[1]))
+# the keys themselves (Nov 2022 papers): five numbers go down the column, with DOWN too, and never join into one; a list of 26 values
+# stays in its table, which says when it is full; GCSE's speed-time graph has a distance and no displacement
+def cells(name, keys): return last(sim(path(form(name, 'GCSE Maths')) + keys, SIM_BOARD='2')[1])
+def typed(v, *after): return [k for n in v for k in sciplay.num(str(n)) + list(after)]
+for five in ((24, 42, 55, 60, 81), (3, 8, 12, 17, 30)):
+    for k in ('DOWN', 'EXE'):
+        l = cells('Box Plot', typed(five, k))
+        check('Box Plot: %s goes to the row below' % k, all('TEXT 187 %d %d\n' % (y, v) in l + '\n' for y, v in zip((72, 96, 120), five[2:])), l[:300])
+for a in (1, 40):
+    v = range(a, a + 26)
+    l = cells('Averages and Range', typed(v, 'EXE', 'EXE'))
+    check('26 values stay in the table', all('TEXT 4 %d %d\n' % (y, x) in l for y, x in zip((48, 72, 96, 120), v[-4:])) and 'The table is full' in l, l[:300])
+    l = cells('Averages and Range', typed(v, 'EXE', 'EXE') + typed((777,), 'EXE'))
+    check('a 27th goes into no other field', 'How many values = 26' in l and '777' not in l, l[:300])
+def graph(times, speeds, *more):                # the search's Speed-Time Graph, filled in
+    lst = lambda v: [k for i, n in enumerate(v) for k in ['COMMA'] * (i > 0) + sciplay.num(str(n))] + ['EXE']
+    return plain(sim(['CATALOG'] + ['DOT' if c == ' ' else LET[c] for c in 'SPEED TI'] + ['DOWN', 'EXE'] + lst(times) + lst(speeds) + ['NEXTTAB'] + ['DOWN'] * 12, SIM_BOARD='2')[1])
+for t, v, d in (((0, 5, 12), (0, 8, 8), 76), ((0, 4, 10, 15), (0, 12, 12, 0), 126)):
+    l = graph(t, v)
+    check('speed-time graph %s: the distance %d' % (t, d), '(b) Distance = area under the graph' in l and 'Average speed=%d\xb9' % d in l, l[-600:])
+    check('speed-time graph %s: no displacement, no force' % (t,), 'isplacement' not in l and 'force' not in l and 'F=ma' not in l, l[-600:])
 print('passed %d of %d' % (passed, total))

@@ -149,12 +149,10 @@ CASES = [
  (REP, 'Find=How many; End=2; A rate=the multiplier', {'Years': '6'}, dict(table=[['R', '1.13', '', '']], work=['Increase of 13 %'])),
  (REP, 'Start=800; A rate=the multiplier', {'End value': '526.80'}, dict(table=[['R', '0.87', '3', '']], work=['Decrease of 13 %'])),
  (REP, 'Start=2000; A rate=a percentage', {'End value': '2060.45'}, dict(table=[['R', '1.5', '2', '']])),
- ('Percentage of Amount', 'Percentage=200; Part=30; Range=300', {'Whole amount (100 %)': '15', 'Whole, other end': '150'}, dict(bad='Whole=60; Part=30; Range=300')),
  ('Percentage of Amount', 'Whole=24000; Percentage=42; Another=48', {'Part': '10080', 'The other part': '11520', 'Difference': '1440'}, {}),
- ('Percentage of Amount', 'Whole=60; Percentage=25; Range=80', {'Part': '15', 'Part, other end': '20'}, {}),
  ('Combine Two Ratios', '1st total=2', {'a : b : c : d': '8 : 12 : 3 : 7'}, dict(table=[['2', '3', '', ''], ['', '', '3', '7']], work=['a+b=5 parts, c+d=10 parts'])),       # 20=2x10
  ('Combine Two Ratios', '1st total=3', {'a : b : c : d': '12 : 6 : 1 : 5'}, dict(table=[['2', '1', '', ''], ['', '', '1', '5']])),       # 18=3x6
- ('Best Buy', 'How many=53', {'Packs needed': '4', 'Total cost': '34'}, dict(table=[['8.5', '14', '', '']], work=['3 is not enough, so round up: 4'])),
+ ('Best Buy', 'How many=53', {'Packs needed': '4', 'Total cost': '34'}, dict(table=[['8.5', '14', '', '']], work=['=3.785714, so 4 packs', '4x8.5=34'])),
  ('Best Buy', 'How many=42', {'Packs needed': '3'}, dict(table=[['', '14', '', '']])),
  ('Product Rule Counting', '1st: how=7; 2nd: how=5', {'Number of ways': '35'}, dict(work=['Work out each case, then add them'])),
 ]

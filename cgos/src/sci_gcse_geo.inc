@@ -940,31 +940,26 @@ static bool jy_calc(void)
     double a = sci_v('a'), p = sci_v('P'), b = sci_v('b'), r = sci_v('R');
     if(isnan(a) || isnan(p) || isnan(b) || isnan(r)) return sci_fail("Not enough values", "Both distances and bearings (north is 0)");
     if(p > 360 || r > 360) return sci_fail("Check the bearing", "It is from 000" G_DEG " to 360" G_DEG);
-    if(sci_opt('Q') == 2) {                 /* two lines from A */
-        double A = fabs(p - r), x = b * sin(r * G_RAD) - a * sin(p * G_RAD), y = b * cos(r * G_RAD) - a * cos(p * G_RAD);
-        sci_line("Angle BAC=%s-%s=%s" G_DEG, gn(fmax(p, r)), gn(fmin(p, r)), gn(A));
-        if(A > 180) { sci_line("The smaller angle: 360-%s=%s" G_DEG, gn(A), gn(360 - A)); A = 360 - A; }
-        if(A < 1e-9 || A > 180 - 1e-9) return sci_fail("A, B and C are in a line", "Add or take away the distances");
-        double c2 = a * a + b * b - 2 * a * b * cos(A * G_RAD), to = atan2(x, y) / G_RAD;
-        sci_line("Cosine rule: BC\4""2\2=%s\4""2\2+%s\4""2\2-2" S_X "%s" S_X "%s" S_X "cos %s" G_DEG "=%s", gn(a), gn(b), gn(a), gn(b), gn(A), gn(c2));
-        sci_line("BC=\3%s\2=%s", gn(c2), gn(sqrt(c2)));
-        g_ans("Angle BAC", A, G_DEG);
-        g_ans("Distance B to C", sqrt(c2), "");
-        g_bearing("Bearing of C from B", to);
-        g_bearing("Bearing of B from C", to + 180);
-        return true;
-    }
-    double bk = fmod(p + 180, 360), B = fabs(bk - r);
-    sci_line("Bearing of A from B: %s%s180=%s" G_DEG, gn(p), p < 180 ? "+" : "-", gn(bk));
-    if(B > 180) { sci_line("Angle ABC=360-(%s-%s)=%s" G_DEG, gn(fmax(bk, r)), gn(fmin(bk, r)), gn(360 - B)); B = 360 - B; }
-    else sci_line("Angle ABC=%s-%s=%s" G_DEG, gn(fmax(bk, r)), gn(fmin(bk, r)), gn(B));
+    bool two = sci_opt('Q') == 2;           /* two lines from A, or A to B to C */
+    double bk = two ? p : fmod(p + 180, 360), B = fabs(bk - r);
+    char const *an = two ? "Angle BAC" : "Angle ABC", *sd = two ? "BC" : "CA";
+    if(!two) sci_line("Bearing of A from B: %s%s180=%s" G_DEG, gn(p), p < 180 ? "+" : "-", gn(bk));
+    if(B > 180) { sci_line("%s=360-(%s-%s)=%s" G_DEG, an, gn(fmax(bk, r)), gn(fmin(bk, r)), gn(360 - B)); B = 360 - B; }
+    else sci_line("%s=%s-%s=%s" G_DEG, an, gn(fmax(bk, r)), gn(fmin(bk, r)), gn(B));
     if(B < 1e-9 || B > 180 - 1e-9) return sci_fail("A, B and C are in a line", "Add or take away the distances");
     double c2 = a * a + b * b - 2 * a * b * cos(B * G_RAD), c = sqrt(c2);
-    sci_line("Cosine rule: CA\4""2\2=%s\4""2\2+%s\4""2\2-2" S_X "%s" S_X "%s" S_X "cos %s" G_DEG "=%s", gn(a), gn(b), gn(a), gn(b), gn(B), gn(c2));
-    sci_line("CA=\3%s\2=%s", gn(c2), gn(c));
-    g_ans("Angle ABC", B, G_DEG);
-    g_ans("Distance C to A", c, "");
+    sci_line("Cosine rule: %s\4""2\2=%s\4""2\2+%s\4""2\2-2" S_X "%s" S_X "%s" S_X "cos %s" G_DEG "=%s", sd, gn(a), gn(b), gn(a), gn(b), gn(B), gn(c2));
+    sci_line("%s=\3%s\2=%s", sd, gn(c2), gn(c));
+    g_ans(an, B, G_DEG);
+    g_ans(two ? "Distance B to C" : "Distance C to A", c, "");
+    if(two) a = -a;                         /* from B back to A, then on to C */
     double x = a * sin(p * G_RAD) + b * sin(r * G_RAD), y = a * cos(p * G_RAD) + b * cos(r * G_RAD);
+    if(two) {
+        double t = atan2(x, y) / G_RAD;
+        g_bearing("Bearing of C from B", t);
+        g_bearing("Bearing of B from C", t + 180);
+        return true;
+    }
     double co = (b * b + c2 - a * a) / (2 * b * c), C = acos(co) / G_RAD, to = fmod(atan2(x, y) / G_RAD + 360, 360), back = fmod(to + 180, 360), k2 = fmod(r + 180, 360);
     sci_line("Angle BCA: cos C=\1%s\4""2\2+%s-%s\4""2\2\2""2" S_X "%s" S_X "%s\2, C=%s" G_DEG, gn(b), gn(c2), gn(a), gn(b), gn(c), gn(C));
     sci_line("Bearing of B from C: %s%s180=%s" G_DEG, gn(r), r < 180 ? "+" : "-", gn(k2));
@@ -1009,11 +1004,10 @@ static bool so_post(void)
     if(gt['F'] && gt['G'] && gv['V'] == gv['F'] * gv['G']) gv['X'] = gv['Y'] = NAN;       /* the volume came from them */
     if(!isnan(gv['G']) && !gt['G'] && gv['G'] >= 60) sci_line("  =%s minutes", gn(gv['G'] / 60));
     if(gt['n'] && !isnan(gv['V'])) {        /* 4 tanks */
-        double n = sci_v('n'), j = gv['J'];
+        double n = sci_v('n'), j = gv['J'], v = n * gv['V'];
         gv['n'] = 1;
-        sci_line("%s of them: %s" S_X "%s=%s%s", gn(n), gn(n), ge_text('V'), gn(n * gv['V']), ge_pow_of('V', 1, false));
-        if(!ge_let) g_ans("Volume of all", n * gv['V'], "");
-        if(!isnan(j)) { sci_line("Litres: %s" S_X "%s=%s", gn(n), gn(j), gn(n * j)); g_ans("Litres in all", n * j, ""); }
+        sci_line("%s of them: %s" S_X "%s=%s%s", gn(n), gn(n), ge_text('V'), gn(v), ge_pow_of('V', 1, false));
+        if(!ge_let) g_ans(isnan(j) ? "Volume of all" : "Litres in all", isnan(j) ? v : v / 1000, "");
     }
     return true;
 }
