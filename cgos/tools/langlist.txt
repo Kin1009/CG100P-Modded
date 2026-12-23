@@ -811,7 +811,6 @@ Working	wraps	275	x_mech.c:2234	The parts don't agree: no such D
 Working	wraps	70	x_solve.c:390	When x =
 Working	wraps	266	x_solve.c:400	Gradient 0: the tangent is flat
 Working	wraps	288	x_solve.c:410	Gradient 0: the normal is upright
-Working	wraps	77	x_solve.c:417	Gradient
 Working	wraps	74	x_solve.c:855	Put back
 Working	wraps	78	x_solve.c:863	Valid for
 Working	wraps	56	x_solve.c:929	Exact:
@@ -911,56 +910,56 @@ help	wraps	539	cas_tools.c:4109	Tried t from x or y, powers of t and sin\xe5\xc2
 help	wraps	567	cas_tools.c:6517	deprop(Q, expression, 1 or 2 (- falls)[, Q=value, rate[, printed]])
 help	wraps	594	cas_tools.c:6519	deforce(mass, forces, 1 dV/dT 2 VdV/dx 3 x'' 4 d(V\xe5\xc2)/dx[, printed])
 help	wraps	546	cas_tools.c:6520	derates(V=g(H), V or H (rate known), rate[, H=value or printed])
-help	wraps	680	catalog.c:1233	must learn memorise memorize remember|know heart formula formulae formulas
-help	wraps	1317	catalog.c:1244	tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution
-help	wraps	720	catalog.c:1338	trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve
-help	wraps	1474	catalog.c:1413	closest nearest perpendicular bisector distance line lines intersect intersects intersection meet meets parallel point points midpoint mid axis intercept coordinates
-help	wraps	767	catalog.c:1683	possible satisfies satisfy determine deduce obtain suitable stay stays remain remains
-help	wraps	1147	catalog.c:2332	stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing
-help	wraps	782	catalog.c:2334	area areas shaded region enclosed bounded between curve curves line axis under integral
-help	wraps	924	catalog.c:2335	trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity
-help	wraps	789	catalog.c:2337	binomial expansion expand ascending powers terms valid validity estimate approximation
-help	wraps	574	catalog.c:2339	integrate integration substitution substitute use integral exact
-help	wraps	921	catalog.c:2340	root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies
-help	wraps	669	catalog.c:2341	vector vectors points magnitude distance angle triangle area position right
-help	wraps	756	catalog.c:2342	hypothesis test binomial significance level evidence claim proportion critical region
-help	wraps	611	catalog.c:2343	hypothesis test normal mean significance level evidence claim sample
-help	wraps	588	catalog.c:2344	conditional probability given independent events venn both either
-help	wraps	692	catalog.c:2345	normal normally distributed distribution mean standard deviation probability
-help	wraps	707	catalog.c:2346	constant acceleration suvat velocity speed displacement distance time particle
-help	wraps	609	catalog.c:2347	slope inclined plane rough smooth friction coefficient forces incline
-help	wraps	743	catalog.c:2348	moments moment rod beam plank pivot support supports reaction equilibrium uniform
-help	wraps	646	catalog.c:2349	projectile projected ball launched angle horizontal range maximum height
-help	wraps	660	catalog.c:2351	implicit implicitly curve dy dx gradient tangent normal stationary point xy
-help	wraps	797	catalog.c:2352	parametric parametrically parameter curve dy dx gradient tangent normal stationary point
-help	wraps	735	catalog.c:2353	form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha
-help	wraps	531	catalog.c:2354	triangle sine cosine rule angle side length area obtuse acute
-help	wraps	658	catalog.c:2355	sector arc circle radians radius segment chord perimeter length area angle
-help	wraps	934	catalog.c:2356	differential equation equations solve separable separating separation variables separate given initially
-help	wraps	666	catalog.c:2357	connected rate rates change increasing decreasing chain rule volume radius
-help	wraps	752	catalog.c:2358	exponential model ln log plot straight line gradient intercept growth decay constants
-help	wraps	1587	catalog.c:2360	largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions
-help	wraps	1056	catalog.c:2361	circle centre center radius diameter points inside outside lies tangent equation circumference chord segment cuts axis
-help	wraps	709	catalog.c:2362	first principles gradient chord line ab limit tends curve h derivative stationary
-help	wraps	643	catalog.c:2364	sequence sequences defined recurrence relation limit limiting constants
-help	wraps	726	catalog.c:2366	correlation coefficient pmcc hypothesis test critical value significance evidence
-help	wraps	728	catalog.c:2367	variable acceleration velocity displacement time differentiate integrate particle
-help	wraps	861	catalog.c:2368	force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass
-help	wraps	751	catalog.c:2369	connected particles pulley string tow bar trailer tension car towing inextensible peg
-help	wraps	581	catalog.c:2371	normal approximation approximate binomial continuity correction
-help	wraps	904	catalog.c:2372	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
-help	wraps	905	catalog.c:2374	venn diagram circles region regions letters events independent conditional probability greatest least
-help	wraps	691	catalog.c:2375	two way table venn diagram complete percentage percent events classification
-help	wraps	606	catalog.c:2376	two normals both normal independent assumption proportion multiply
-help	wraps	580	catalog.c:2380	histogram curve model area limitation frequency polygon constant
-help	wraps	962	catalog.c:2381	speed velocity time graph stages accelerates decelerates constant speed deceleration distance race journey
-help	wraps	581	catalog.c:2382	vector vectors point line parallel extended produced segment lies
-help	wraps	772	catalog.c:2384	transformation transformations image point coordinates lies curve maps mapped sketch
-help	wraps	999	catalog.c:2386	model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable
-help	wraps	1153	catalog.c:2387	range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation
-help	wraps	824	catalog.c:2388	geometric arithmetic sequence series terms k common ratio difference sum infinity converges
-help	wraps	642	catalog.c:2391	prove proof contradiction even odd irrational primes infinitely integers
-help	wraps	1080	catalog.c:2392	sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight
+help	wraps	680	catalog.c:1234	must learn memorise memorize remember|know heart formula formulae formulas
+help	wraps	1317	catalog.c:1245	tables table percentage cumulative|statistical statistics points normal binomial pmcc correlation critical values value random numbers distribution
+help	wraps	720	catalog.c:1342	trig trigonometric trigonometry interval sin cos tan theta sec cosec cot trigsolve
+help	wraps	1474	catalog.c:1417	closest nearest perpendicular bisector distance line lines intersect intersects intersection meet meets parallel point points midpoint mid axis intercept coordinates
+help	wraps	767	catalog.c:1687	possible satisfies satisfy determine deduce obtain suitable stay stays remain remains
+help	wraps	1147	catalog.c:2411	stationary turning point points maximum minimum nature curve dy dx derivative differentiate gradient zero increasing decreasing
+help	wraps	782	catalog.c:2413	area areas shaded region enclosed bounded between curve curves line axis under integral
+help	wraps	924	catalog.c:2414	trig trigonometric equation solve interval range sin cos tan sec cosec cot theta degrees radians identity
+help	wraps	789	catalog.c:2416	binomial expansion expand ascending powers terms valid validity estimate approximation
+help	wraps	574	catalog.c:2418	integrate integration substitution substitute use integral exact
+help	wraps	921	catalog.c:2419	root roots sign change interval newton raphson iteration iterative fixed point approximation locate lies
+help	wraps	669	catalog.c:2420	vector vectors points magnitude distance angle triangle area position right
+help	wraps	756	catalog.c:2421	hypothesis test binomial significance level evidence claim proportion critical region
+help	wraps	611	catalog.c:2422	hypothesis test normal mean significance level evidence claim sample
+help	wraps	588	catalog.c:2423	conditional probability given independent events venn both either
+help	wraps	692	catalog.c:2424	normal normally distributed distribution mean standard deviation probability
+help	wraps	707	catalog.c:2425	constant acceleration suvat velocity speed displacement distance time particle
+help	wraps	609	catalog.c:2426	slope inclined plane rough smooth friction coefficient forces incline
+help	wraps	743	catalog.c:2427	moments moment rod beam plank pivot support supports reaction equilibrium uniform
+help	wraps	646	catalog.c:2428	projectile projected ball launched angle horizontal range maximum height
+help	wraps	660	catalog.c:2430	implicit implicitly curve dy dx gradient tangent normal stationary point xy
+help	wraps	797	catalog.c:2431	parametric parametrically parameter curve dy dx gradient tangent normal stationary point
+help	wraps	735	catalog.c:2432	form rsin rcos harmonic express sin cos maximum minimum greatest least value alpha
+help	wraps	531	catalog.c:2433	triangle sine cosine rule angle side length area obtuse acute
+help	wraps	658	catalog.c:2434	sector arc circle radians radius segment chord perimeter length area angle
+help	wraps	934	catalog.c:2435	differential equation equations solve separable separating separation variables separate given initially
+help	wraps	666	catalog.c:2436	connected rate rates change increasing decreasing chain rule volume radius
+help	wraps	752	catalog.c:2437	exponential model ln log plot straight line gradient intercept growth decay constants
+help	wraps	1587	catalog.c:2439	largest smallest maximum minimum greatest least biggest optimise optimisation optimum area volume surface perimeter rectangle semicircle cylinder box tank can circle dimensions
+help	wraps	1056	catalog.c:2440	circle centre center radius diameter points inside outside lies tangent equation circumference chord segment cuts axis
+help	wraps	709	catalog.c:2441	first principles gradient chord line ab limit tends curve h derivative stationary
+help	wraps	643	catalog.c:2443	sequence sequences defined recurrence relation limit limiting constants
+help	wraps	726	catalog.c:2445	correlation coefficient pmcc hypothesis test critical value significance evidence
+help	wraps	728	catalog.c:2446	variable acceleration velocity displacement time differentiate integrate particle
+help	wraps	861	catalog.c:2447	force forces resultant vector vectors newtons equilibrium magnitude direction acceleration mass
+help	wraps	751	catalog.c:2448	connected particles pulley string tow bar trailer tension car towing inextensible peg
+help	wraps	581	catalog.c:2450	normal approximation approximate binomial continuity correction
+help	wraps	904	catalog.c:2451	ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning
+help	wraps	905	catalog.c:2453	venn diagram circles region regions letters events independent conditional probability greatest least
+help	wraps	691	catalog.c:2454	two way table venn diagram complete percentage percent events classification
+help	wraps	606	catalog.c:2455	two normals both normal independent assumption proportion multiply
+help	wraps	580	catalog.c:2459	histogram curve model area limitation frequency polygon constant
+help	wraps	962	catalog.c:2460	speed velocity time graph stages accelerates decelerates constant speed deceleration distance race journey
+help	wraps	581	catalog.c:2461	vector vectors point line parallel extended produced segment lies
+help	wraps	772	catalog.c:2463	transformation transformations image point coordinates lies curve maps mapped sketch
+help	wraps	999	catalog.c:2465	model constants equation quadratic cubic turning point points maximum minimum passes through reliable suitable
+help	wraps	1153	catalog.c:2466	range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation
+help	wraps	824	catalog.c:2467	geometric arithmetic sequence series terms k common ratio difference sum infinity converges
+help	wraps	642	catalog.c:2470	prove proof contradiction even odd irrational primes infinitely integers
+help	wraps	1080	catalog.c:2471	sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight
 help	wraps	2294	cudb.c:1440	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
 help	wraps	837	cudb.c:1443	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
 help	wraps	629	cudb_parse.c:52	AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
@@ -1028,6 +1027,73 @@ help	wraps	384	onboard.c:232	Plain Casio: [HOME] [TOOLS] [OK], then [HOME]
 help	wraps	353	onboard.c:233	Back: [TOOLS] on Casio's HOME, then [EXE]
 help	wraps	337	onboard.c:234	Leave CG100+, start it on Casio's HOME
 help	wraps	250	onboard.c:235	Practise on Casio's own apps
+help	wraps	581	sci_chem.c:1106	Its units are the value's, per second (mol dm s for a concentration)
+help	wraps	1199	sci_chem.c:1803	mole mol amount mass mr concentration mol dm solution volume avogadro particles atoms molecules number relative formula molecular g dm
+help	wraps	1369	sci_chem.c:1804	Fill in what the question gives, leave the rest empty.|Change a unit with LEFT and RIGHT on its row.|Mr takes a formula: CuSO\xe5\xd4.5H\xe5\xd2O (ALPHA types letters).
+help	wraps	1239	sci_chem.c:1805	reacting mass masses percentage yield theoretical product reactant density equation ratio stoichiometry calculate produced formed needed
+help	wraps	1381	sci_chem.c:1806	In equation: the numbers in front in the balanced equation.|A liquid: its volume and density.|Percentage yield empty: found from the product's mass, or 100.
+help	wraps	543	sci_chem.c:1807	limiting excess reagent reactant which runs out yield product
+help	wraps	1818	sci_chem.c:1808	titration titre burette pipette flask concentration dilute diluted volumetric acid alkali thiosulfate iodine manganate redox percentage purity neutralisation neutralise mass copper iron sample alloy bleach
+help	wraps	2531	sci_chem.c:1809	Burette: the solution of known concentration. Sample: what is in the conical flask.|Made up to: when the sample was taken out of a bigger flask (25.0 from 250 cm).|Volume diluted: a solution put in that flask, eg 10.0 cm of bleach.|Two equations: iodine made by the sample, then titrated.
+help	wraps	576	sci_chem.c:1810	mean titre concordant titration results average burette readings
+help	wraps	582	sci_chem.c:1811	dilution dilute diluted diluting water added concentration volume
+help	wraps	848	sci_chem.c:1812	ideal gas equation pv nrt pressure volume temperature vapour kpa kelvin moles mr volatile liquid
+help	wraps	1031	sci_chem.c:1813	SI units are used: Pa, m, K.|Another substance: moles of a gas made from, or needed by, something else in the equation.
+help	wraps	1043	sci_chem.c:1815	empirical formula molecular percentage composition mass water crystallisation hydrated salt hydrate x simplest ratio
+help	wraps	1373	sci_chem.c:1816	One element in a row, with its %sr its mass.|One %say be empty: the rest up to 100.|Water of crystallisation: two rows, the salt and H\xe5\xd2O, with their masses.
+help	wraps	715	sci_chem.c:1817	molecular formula empirical mr mass spectrum peak m z molecular ion electrospray
+help	wraps	550	sci_chem.c:1818	mr relative molecular formula mass percentage by mass element
+help	wraps	1550	sci_chem.c:1819	ALPHA types letters; small letters come by themselves (NaOH).|UP or DOWN changes the letter before the cursor: Co or CO.|Water of crystallisation: CuSO\xe5\xd4.5H\xe5\xd2O with the point.
+help	wraps	612	sci_chem.c:1821	balance balanced balancing equation ionic half redox chemical symbol
+help	wraps	1073	sci_chem.c:1822	One formula in a row. OK on Side changes it to Product.|A charge: ^ then 2- (SO\xe5\xd4\xe5\xc2\xe5\xcc is SO4^2-).|An electron: E by itself.
+help	wraps	683	sci_chem.c:1823	percentage uncertainty error apparatus balance thermometer burette reading
+help	wraps	1342	sci_chem.c:1823	Readings: 2 for a difference (a titre, a temperature change, a mass by difference), 1 for one reading or a total uncertainty.|Both values in the same unit.
+help	wraps	769	sci_chem.c:1826	relative atomic mass isotope isotopes isotopic abundance ar mass spectrum percentage
+help	wraps	767	sci_chem.c:1827	A mass can be the unknown, or with Percentages one or two abundances, when Ar is given.
+help	wraps	745	sci_chem.c:1828	time flight tof mass spectrometer kinetic energy ion tube detector speed velocity ke
+help	wraps	647	sci_chem.c:1829	protons neutrons electrons number particles ion atomic mass fundamental
+help	wraps	561	sci_chem.c:1830	precise mr high resolution mass spectrometry molecular formula
+help	wraps	764	sci_chem.c:1830	Finds every formula of C, H, N and O with this Mr.|Use the precise Ar the question gives.
+help	wraps	1748	sci_chem.c:1833	calorimetry enthalpy change combustion neutralisation solution heat temperature rise q mc specific capacity calorimeter bomb energy released vaporisation boiling boil melting melt heater supplied
+help	wraps	1909	sci_chem.c:1834	Heat gained by the water or solution: + when it warms up.|H=-q/n: warming is exothermic, H negative.|Boiling or melting, by a heater: What is heated, The substance. H=+q/n.|Moles that reacted: of the one not in excess.
+help	wraps	1196	sci_chem.c:1835	One substance in a row, OK on Side changes it.|An element's enthalpy of formation is 0.|Leave one value empty to find it, with H filled in.
+help	wraps	1066	sci_chem.c:1836	One substance in a row, OK on Side changes it.|CO\xe5\xd2, H\xe5\xd2O and O\xe5\xd2 are 0.|Leave one value empty to find it, with H filled in.
+help	wraps	685	sci_chem.c:1837	bond enthalpy enthalpies mean energy energies broken made breaking reaction
+help	wraps	1339	sci_chem.c:1837	One kind of bond in a row: how many, and its enthalpy.|Broken: in the reactants. Made: in the products.|Leave one value empty to find it, with H filled in.
+help	wraps	928	sci_chem.c:1838	born haber lattice enthalpy electron affinity ionisation energy atomisation formation dissociation cycle
+help	wraps	1023	sci_chem.c:1839	MgCl\xe5\xd2: 1 metal ion, 2 non-metal ions.|Atomisation is for 1 mol of atoms made.|1st electron affinities are negative.
+help	wraps	614	sci_chem.c:1840	enthalpy solution hydration lattice dissociation dissolves ions cycle
+help	wraps	797	sci_chem.c:1842	gibbs free energy change g feasible feasibility temperature entropy enthalpy spontaneous
+help	wraps	638	sci_chem.c:1843	gibbs free energy change enthalpy formation entropy data table feasible
+help	wraps	555	sci_chem.c:1843	One substance in a row with its fH and S.|OK on Side changes it.
+help	wraps	647	sci_chem.c:1844	gibbs free energy graph gradient intercept temperature entropy enthalpy
+help	wraps	551	sci_chem.c:1844	G=H-TS is y=c+mx: the gradient is -S, the intercept at T=0 is H.
+help	wraps	593	sci_chem.c:1847	rate equation constant k order concentration units reaction initial
+help	wraps	667	sci_chem.c:1847	rate=k[A]\xe5\xc1[B]\xe5\xc2: set each order first.|The unit of k comes with the answer.
+help	wraps	666	sci_chem.c:1848	order orders reaction initial rate rates experiment table deduce constant k
+help	wraps	957	sci_chem.c:1848	One experiment in a row. Leave a column empty if it is not there.|One value may be empty in a row: it is found.
+help	wraps	629	sci_chem.c:1849	rate gradient tangent graph concentration time initial zero order curve
+help	wraps	604	sci_chem.c:1850	arrhenius equation activation energy ea constant k rate temperature
+help	wraps	563	sci_chem.c:1851	arrhenius activation energy ea two temperatures rate constants
+help	wraps	571	sci_chem.c:1852	ln k=-Ea/R1/T+ln A: gradient -Ea/R, intercept ln A.|1/T in K\xe5\xcc\xe5\xc1.
+help	wraps	688	sci_chem.c:1856	kc equilibrium constant concentration equilibrium amount moles mixture units
+help	wraps	1663	sci_chem.c:1857	Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|A product with no start counts as 0.|Leave out water or a solid that is not in Kc.
+help	wraps	701	sci_chem.c:1858	kp equilibrium constant partial pressure mole fraction total pressure gas units
+help	wraps	1240	sci_chem.c:1859	Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|p=mole fractiontotal pressure.
+help	wraps	570	sci_chem.c:1860	kc kp equilibrium constant reverse reversed halved equation new
+help	wraps	560	sci_chem.c:1860	Halved equation: 0.5.|Its unit: kPa\xe5\xcc\xe5\xc2 is kPa to the power -2.
+help	wraps	647	sci_chem.c:1864	ph strong acid hydrochloric sulfuric nitric diprotic concentration dilute
+help	wraps	547	sci_chem.c:1865	ph strong base alkali sodium hydroxide kw oh barium strontium
+help	wraps	613	sci_chem.c:1865	Kw is 1.0010\xe5\xcc\xe5\xc1\xe5\xc4 at 25 \x9cC: type the question's own if it gives one.
+help	wraps	731	sci_chem.c:1867	weak acid ka pka ph dissociation constant ethanoic propanoic concentration dilute
+help	wraps	752	sci_chem.c:1868	buffer solution ph weak acid salt sodium ethanoate added potassium hydroxide acidic
+help	wraps	1482	sci_chem.c:1869	OH\xe5\xcc added turns HA into A\xe5\xcc; H\xe5\xcb added turns A\xe5\xcc into HA.|A buffer made from the acid and NaOH: leave the salt empty.|To find a mass of salt: fill in the pH and Mr of salt.
+help	wraps	616	sci_chem.c:1870	ph mixture mixing strong acid base alkali excess neutralisation added
+help	wraps	561	sci_chem.c:1871	titration ph curve equivalence indicator half graph weak strong
+help	wraps	635	sci_chem.c:1874	emf cell electrode potential standard ecell electrochemical voltage half
+help	wraps	555	sci_chem.c:1874	EMF=E(right)-E(left). The more positive electrode is reduced.
+help	wraps	841	sci_chem.c:1878	colour light absorbed wavelength frequency energy planck transition d electron excited visible
+help	wraps	606	sci_chem.c:1880	infrared ir spectrum spectroscopy wavenumber absorption bond data
 help	wraps	36	x_basen.c:608 x_basen.c:754 x_basen.c:1099	Flip
 help	wraps	48	x_basen.c:609 x_basen.c:755 x_basen.c:1100	Add 1
 help	wraps	48	x_basen.c:762	Carry
@@ -1390,6 +1456,15 @@ message	wraps	217	mytheme.c:546	6 custom themes at most:
 message	wraps	140	mytheme.c:546	delete one first
 message	wraps	184	mytheme.c:600	Can't save the theme:
 message	wraps	140	python.c:900	Needs OS 02.20
+message	wraps	164	sci.c:1481	The power is empty
+message	wraps	251	sci.c:1481	Type it first: a whole number
+message	wraps	241	sci.c:1482	The power is a whole number
+message	wraps	130	sci.c:1482	RIGHT leaves it
+message	wraps	114	sci.c:1532 sci.c:1549 sci_chem.c:299 +2	Not a formula
+message	wraps	231	sci.c:1532 sci.c:1549	Check capitals, eg Co or CO
+message	wraps	170	sci.c:1684 sci.c:1705	That is not a choice
+message	wraps	180	sci.c:1684	Use LEFT, RIGHT or OK
+message	wraps	171	sci.c:1705	OK changes the side
 message	wraps	118	sheet.c:695	Invalid Range
 message	wraps	240	sysapp.c:405	This OS can't start CG100+:
 message	wraps	244	sysapp.c:405	flash it with Casio Unlocked
@@ -1412,7 +1487,6 @@ message	wraps	201	x_eqx.c:4123	Store one in Statistics
 message	wraps	286	x_eqx.c:4129	The Lists are not the same length
 message	wraps	141	x_formula.c:3390 x_formula.c:3399	Nothing to solve
 message	wraps	281	x_formula.c:3390	[DEL] on a field: make it unknown
-message	wraps	154	x_formula.c:3395 x_formula.c:3399 x_formula.c:3777 +8	Not enough values
 message	wraps	246	x_formula.c:3400	No values fit every equation
 message	wraps	152	x_formula.c:3554 x_formula.c:3562 x_formula.c:4127 +1	Check the \xe5Q term
 message	wraps	158	x_formula.c:3556	No n in the \xe5Q term
@@ -1772,7 +1846,7 @@ row	250	81	binomtest.c:74 cas_tools.c:974	negative
 row	250	80	binomtest.c:74 cas_tools.c:974	positive 
 row	250	200	binomtest.c:75	that the %s ___ has %s
 row	250	120	binomtest.c:75	proportion of
-row	250	78	board.c:8 database.c:121	Formulae
+row	250	78	board.c:8 database.c:124	Formulae
 row	250	68	board.c:11	Edexcel
 row	250	157	board.c:11	Formulae: Edexcel
 row	250	145	board.c:11	Edexcel: Booklet
@@ -1781,16 +1855,16 @@ row	250	119	board.c:11	Edexcel: GCSE
 row	250	132	calc.c:94 solver.c:424 solver.c:426 +2	TOOLS: Working
 row	250	105	calc.c:620 fin_work.c:202 gt_exact.c:262 +2	Working: %s
 row	250	127	calc.c:621	Working: solve
-row	250	69	calc.c:622 x_basen.c:250	Working
+row	250	69	calc.c:622 sci.c:1150 sci.c:1150 +1	Working
 row	250	105	calc.c:2094 calc.c:2101	Tangent: %s
 row	250	190	calc.c:2154 cas_cmd.c:995	\xe6O inside %s: radians
 row	250	310	calc.c:2276	A \xa910 exponent has at most 2 digits
 row	250	115	calc.c:2817 calc.c:2962 fin.c:474 +6	Show Working
 row	250	179	calc.c:2821 x_eqx.c:4578	Integration Methods
 row	250	99	calc.c:2821 x_eqx.c:4578	Expansions
-row	250	143	calc.c:2821 catalog.c:1214 onboard.c:187	Solve a Question
+row	250	143	calc.c:2821 catalog.c:1215 onboard.c:187	Solve a Question
 row	250	55	calc.c:2822 x_eqx.c:346 x_eqx.c:346	R Form
-row	250	85	calc.c:2822 catalog.c:1755 x_eqx.c:351 +3	Show That
+row	250	85	calc.c:2822 catalog.c:1759 x_eqx.c:351 +3	Show That
 row	250	131	calc.c:2822 x_eqx.c:357 x_eqx.c:4601	Complex Series
 row	250	108	calc.c:2822	CG100+ Help
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
@@ -2300,222 +2374,222 @@ row	250	96	cas_wk1.c:504	Always Odd
 row	250	103	cas_wk1.c:504	Always Even
 row	250	334	cas_wk1.c:507	%s when %s is even, %s when %s is odd
 row	250	196	cas_wk1.c:509	Not Always Odd or Even
-row	250	169	catalog.c:228	a point, typed (x,y)
-row	250	196	catalog.c:229	a vector, typed (a,b,c)
-row	250	214	catalog.c:230	a list, typed (a,b,c,...)
-row	250	245	catalog.c:231	a matrix, typed ((a,b),(c,d))
-row	250	122	catalog.c:232	an expression
-row	250	102	catalog.c:233	an equation
-row	250	68	catalog.c:234	a letter
-row	250	129	catalog.c:235	a whole number
-row	250	76	catalog.c:236	a number
-row	250	210	catalog.c:237	a value or an expression
-row	250	101	catalog.c:254	if you like: 
-row	250	160	catalog.c:254	, then, if you like: 
-row	250	111	catalog.c:254	, if you like: 
-row	250	115	catalog.c:279	0 (in %s now)
-row	250	128	catalog.c:280	%s (in %s now)
-row	250	134	catalog.c:395	 (can leave out)
-row	250	392	catalog.c:403	One more is right: lower, upper, then the rest
-row	250	248	catalog.c:404	Too many values: it takes %d
-row	250	352	catalog.c:407	> <: CATALOG All>Symbol  |x|: Numeric Calc
-row	250	230	catalog.c:1001	Lines and Points  Equation
-row	250	292	catalog.c:1007	Arithmetic Series  Formula Solver
-row	250	285	catalog.c:1009	Geometric Series  Formula Solver
-row	250	182	catalog.c:1011	Binomial  Expansions
-row	250	214	catalog.c:1012	Small Angles  Expansions
-row	250	174	catalog.c:1014	Trig Solve  Equation
-row	250	188	catalog.c:1016	Sign Change  Equation
-row	250	279	catalog.c:1017	Fixed-Point Iteration  Equation
-row	250	228	catalog.c:1018	Newton-Raphson  Equation
-row	250	216	catalog.c:1019	Trapezium Rule  Equation
-row	250	183	catalog.c:1020	By Parts  Integration
-row	250	249	catalog.c:1021	By Substitution  Integration
-row	250	224	catalog.c:1022	Show That  (Start, Target)
-row	250	151	catalog.c:1024	Tangent to y=f(x)
-row	250	280	catalog.c:1025 catalog.c:1031 catalog.c:1034 +1	Graph&Table, Graph tab: TOOLS >
-row	250	231	catalog.c:1026	Tangent: parametric curve
-row	250	296	catalog.c:1027	Graph&Table, a Param row: TOOLS >
-row	250	252	catalog.c:1027	dy/dx, At T=: Tangent, Normal
-row	250	258	catalog.c:1028	Composite gf(x)  Function tab
-row	250	307	catalog.c:1029	Graph&Table, Function tab: TOOLS >
-row	250	241	catalog.c:1029	Composite (here: compose()
-row	250	200	catalog.c:1033	Key Points  Graph Solve
-row	250	209	catalog.c:1034	Graph Solve > Key Points
-row	250	92	catalog.c:1036	Undo, Redo
-row	250	267	catalog.c:1036	In any editor: SHIFT BACK Undo,
-row	250	118	catalog.c:1036	SHIFT OK Redo
-row	250	105	catalog.c:1037	Recent Apps
-row	250	180	catalog.c:1037	On HOME: HOME again,
-row	250	130	catalog.c:1038	Copy an Answer
-row	250	253	catalog.c:1038	On an answer or line: SHIFT 0,
-row	250	243	catalog.c:1038	Copy, then SHIFT . pastes it
-row	250	267	catalog.c:1039	Sequence Behaviour  Recursion
-row	250	118	catalog.c:1041	cot()  1\xb9tan x
-row	250	120	catalog.c:1042	sec()  1\xb9cos x
-row	250	138	catalog.c:1043	cosec()  1\xb9sin x
-row	250	276	catalog.c:1049	Statistics, Setup tab: top row >
-row	250	309	catalog.c:1049	Hypothesis Test; level: Which Test?
-row	250	271	catalog.c:1054 homesearch.c:103	Mean, SD, quartiles  1-Variable
-row	250	306	catalog.c:1055	Statistics: data in List 1, Results:
-row	250	268	catalog.c:1055	TOOLS > Comment;  IQR = Q3 - Q1
-row	250	340	catalog.c:1060	N(\xe6K, \xe6Q\xe5\xc2): \xe6K = mean, \xe6Q\xe5\xc2 = variance,
-row	250	286	catalog.c:1060	\xe6Q = standard deviation = \x86(2nd)
-row	250	156	catalog.c:1070	=, \x11: Normal TOOLS
-row	250	285	catalog.c:1071	Find \xe6K and \xe6Q; Find x, P, \xe6K or \xe6Q
-row	250	162	catalog.c:1075	Mean, SD from sums
-row	250	224	catalog.c:1076	\xc2 = \xe5Qx \xb9 n,  \xe6Q = \x86(Sxx \xb9 n)
-row	250	326	catalog.c:1076	Sxx = \xe5Q(x-\xc2)\xe5\xc2 or \xe5Qx\xe5\xc2 - (\xe5Qx)\xe5\xc2 \xb9 n
-row	250	299	catalog.c:1093	x out of n. Its TOOLS > Conditions:
-row	250	249	catalog.c:1093	mean, variance, assumptions
-row	250	196	catalog.c:1101 homesearch.c:101	Discrete  Distribution
-row	250	258	catalog.c:1102	Its 9th row, Discrete (Table):
-row	250	302	catalog.c:1102	x and P(X=x) (letters: k, or c and k)
-row	250	154	catalog.c:1103	Sampling methods
-row	250	277	catalog.c:1104	Statistics, List Editor: TOOLS >
-row	250	202	catalog.c:1104	Sampling (the last row)
-row	250	178	catalog.c:1111	Correlation r (pmcc)
-row	250	310	catalog.c:1112	r is -1 to 1 only; r>0: rise, r<0: fall
-row	250	333	catalog.c:1112	Near 1, -1: strong (line); 0: scattered
-row	250	164	catalog.c:1115	Mutually exclusive
-row	250	232	catalog.c:1116	P(A and B) = 0: none in both
-row	250	216	catalog.c:1121	Conditional: P(A given B)
-row	250	251	catalog.c:1122	P(A given B) = P(A and B)\xb9P(B)
-row	250	287	catalog.c:1122	= A that are also B \xb9 everyone in B
-row	250	173	catalog.c:1130	Independent events
-row	250	282	catalog.c:1131	P(A and B) = P(A) \xa9 P(B), and so on
-row	250	256	catalog.c:1131	If not equal: not independent
-row	250	171	catalog.c:1138	Compare two groups
-row	250	310	catalog.c:1139	Bigger mean/Med: higher on average
-row	250	312	catalog.c:1139	Bigger SD/IQR (Q3-Q1): more spread
-row	250	263	catalog.c:1142	Box plot: min, Q1, Med, Q3, max
-row	250	282	catalog.c:1143	Q3-Med > Med-Q1: positive skew
-row	250	281	catalog.c:1143	<: negative skew, =: symmetrical
-row	250	254	catalog.c:1146	Population (census: all of it)
-row	250	273	catalog.c:1147	Whole group the sample is from:
-row	250	308	catalog.c:1147	all ___ on the list (sampling frame)
-row	250	277	catalog.c:1155	Probability from counts (table)
-row	250	277	catalog.c:1156	P(A) = all of A \xb9 total (everyone)
-row	250	294	catalog.c:1156	P(A and B) = number in both \xb9 total
-row	250	296	catalog.c:1164	At least 1 = 1 - P(none); same type
-row	250	275	catalog.c:1165	Same type: P(both A) + P(both B)
-row	250	273	catalog.c:1165	Put back: P(both A) = P(A) \xa9 P(A)
-row	250	259	catalog.c:1173	2+ picks without replacement
-row	250	307	catalog.c:1174	Different ones, a of n are A: P(all A)
-row	250	186	catalog.c:1180	\xe6\xc4 \xe6\xc3 ' |  Venn symbols
-row	250	283	catalog.c:1181	A\xe6\xc4B: A and B (both);  A\xe6\xc3B: A or B
-row	250	250	catalog.c:1181	A': not A;  P(A|B): P(A given B)
-row	250	180	catalog.c:1187	\xe6\xc3: P(A or B), neither
-row	250	284	catalog.c:1188	P(A or B) = P(A) + P(B) - P(A and B)
-row	250	295	catalog.c:1188	P(A or B) = 1 - P(A' and B'): neither
-row	250	294	catalog.c:1193 homesearch.c:104	1-Variable: frequencies in List 2
-row	250	269	catalog.c:1194	Setup tab: 1Var Freq > List > 2,
-row	250	296	catalog.c:1194	then Results tab: TOOLS > Comment
-row	250	319	catalog.c:1201	Probabilities (table, Venn) add to 1,
-row	250	237	catalog.c:1201	so P(A') = P(not A) = 1 - P(A)
-row	250	260	catalog.c:1208	Histogram: frequency density
-row	250	273	catalog.c:1209	Used as the class widths differ
-row	250	308	catalog.c:1209	Long tail on the left: negative skew
-row	250	257	catalog.c:1210	Histogram: number from a to b
-row	250	275	catalog.c:1211	= total \xa9 bar squares a to b \xb9 all
-row	250	299	catalog.c:1211	An estimate: exact values unknown
-row	250	114	catalog.c:1219	Welcome Tour
-row	250	133	catalog.c:1223	Sliders  Modify
-row	250	177	catalog.c:1224	Modify (a, b, c in y=)
-row	250	276	catalog.c:1227	Circle, Inequality  Function tab
-row	250	282	catalog.c:1228	Graph&Table, Function tab: type
-row	250	166	catalog.c:1232	Formulae  Database
-row	250	355	catalog.c:1232	formula formulae formulas booklet|sheet
-row	250	173	catalog.c:1233	Must Know  Formulae
-row	250	210	catalog.c:1234	GCSE Formulae  Database
-row	250	328	catalog.c:1234	gcse|formula formulae formulas sheet
-row	250	183	catalog.c:1235	Unit Circle  Database
-row	250	392	catalog.c:1235	unit cast|circle diagram quadrant quadrants
-row	250	198	catalog.c:1236	Exact Values  Database
-row	250	396	catalog.c:1236	values value|exact table special angle angles
-row	250	176	catalog.c:1239	Save as CSV  My files
-row	250	278	catalog.c:1240	Lists, matrices, sheets, tables:
-row	250	267	catalog.c:1240	TOOLS > CSV > Save As > My files
-row	250	168	catalog.c:1241	Open a CSV  My files
-row	250	250	catalog.c:1242	Database > My files opens it;
-row	250	254	catalog.c:1242	TOOLS > CSV > Load reads it in
-row	250	248	catalog.c:1244	Statistical Tables  Formulae
-row	250	94	catalog.c:1341	term terms
-row	250	280	catalog.c:1362	setting settings option options
-row	250	130	catalog.c:1407	gradient curve
-row	250	245	catalog.c:1414	vdist( vmeet( vpar( vpgram(
-row	250	186	catalog.c:1416	intercept intercepts
-row	250	378	catalog.c:1418	area areas shaded region enclosed bounded
-row	250	187	catalog.c:1418	integrate( parea( \xe6\xbb(
-row	250	456	catalog.c:1420	shaded enclosed bounded area areas axis axes curve
-row	250	78	catalog.c:1421	sum sums
-row	250	118	catalog.c:1421	Sum( CellSum(
-row	250	343	catalog.c:1423	solve solves solving solution solutions
-row	250	220	catalog.c:1424	minimum maximum min max
-row	250	82	catalog.c:1424	Min( Max(
-row	250	139	catalog.c:1427	tide tides tidal
-row	250	245	catalog.c:1427	simplify( Lower tLow Normal
-row	250	176	catalog.c:1428	sumseries( seriesx(
-row	250	81	catalog.c:1754	cuts axis
-row	250	135	catalog.c:1756	prove sequence
-row	250	154	catalog.c:1757 catalog.c:1758	sequence defined
-row	250	172	catalog.c:1758	Sequence Behaviour
-row	250	129	catalog.c:1759	limit sequence
-row	250	123	catalog.c:1760	limiting value
-row	250	130	catalog.c:1761 x_eqx.c:178 x_eqx.c:178 +1	Trapezium Rule
-row	250	41	catalog.c:1762	r sin
-row	250	43	catalog.c:1763	r cos
-row	250	145	catalog.c:1764	area normal axes
-row	250	155	catalog.c:1765	area tangent axes
-row	250	140	catalog.c:1766	enclosed normal
-row	250	120	catalog.c:1768	centre radius
-row	250	133	catalog.c:1769	first principle
-row	250	116	catalog.c:1770	gradient line
-row	250	144	catalog.c:1770 x_eqx.c:128 x_eqx.c:128 +1	Lines and Points
-row	250	81	catalog.c:1772	sum first
-row	250	156	catalog.c:1772 x_formula.c:499 x_formula.c:499	Arithmetic Series
-row	250	120	catalog.c:1773	decimal place
-row	250	114	catalog.c:1774	real solution
-row	250	78	catalog.c:1775	real root
-row	250	90	catalog.c:1776	equal root
-row	250	122	catalog.c:1777	repeated root
-row	250	74	catalog.c:1780	half life
-row	250	145	catalog.c:1781	ascending power
-row	250	93	catalog.c:1787	area under
-row	250	152	catalog.c:1788	modulus equation
-row	250	129	catalog.c:1789	solve equation
-row	250	73	catalog.c:1790	be equal
-row	250	91	catalog.c:1878	least most
-row	250	133	catalog.c:1942	3d dimensional
-row	250	88	catalog.c:1993	Constants
-row	250	242	catalog.c:1995	%s (%s, %d)  Periodic Table
-row	250	70	catalog.c:1998 cudb.c:212 database.c:121	My files
-row	250	60	catalog.c:1999	Add-in
-row	250	89	catalog.c:2024	Question: 
-row	250	127	catalog.c:2033	type its words
-row	250	183	catalog.c:2033	type a name or a word
-row	250	75	catalog.c:2041	No Match
-row	250	176	catalog.c:2054	%s  Solve a Question
-row	250	111	catalog.c:2056	%s  Question
-row	250	61	catalog.c:2168	\xe5Q  sum
-row	250	100	catalog.c:2168	|\x90|  modulus
-row	250	127	catalog.c:2168	>  greater than
-row	250	97	catalog.c:2168	<  less than
-row	250	204	catalog.c:2169	\x12  greater than or equal
-row	250	174	catalog.c:2169	\x10  less than or equal
-row	250	210	catalog.c:2170	f\xe5\xca(\x90)  inverse function
-row	250	101	catalog.c:2170	\xe6\xbb  integral
-row	250	492	catalog.c:2333	tangent normal gradient line equation curve point meets
-row	250	493	catalog.c:2336	partial fractions fraction express form hence integrate
-row	250	375	catalog.c:2338	integrate integration parts integral exact
-row	250	530	catalog.c:2363	percentage percent error approximation estimate true value
-row	250	527	catalog.c:2365	binomial distribution probability find mean variance trials
-row	250	342	catalog.c:2377	expected profit income cost sold price
-row	250	494	catalog.c:2378	discrete distribution spinner same constant model show
-row	250	456	catalog.c:2379	histogram frequency density bar bars area estimate
-row	250	495	catalog.c:2385	function functions composite inverse domain range fg gf
-row	250	528	catalog.c:2389	recurrence relation sequence next term periodic k u defined
-row	250	477	catalog.c:2390	logs log logarithm logarithms laws terms base simplify
+row	250	169	catalog.c:229	a point, typed (x,y)
+row	250	196	catalog.c:230	a vector, typed (a,b,c)
+row	250	214	catalog.c:231	a list, typed (a,b,c,...)
+row	250	245	catalog.c:232	a matrix, typed ((a,b),(c,d))
+row	250	122	catalog.c:233	an expression
+row	250	102	catalog.c:234	an equation
+row	250	68	catalog.c:235	a letter
+row	250	129	catalog.c:236	a whole number
+row	250	76	catalog.c:237	a number
+row	250	210	catalog.c:238	a value or an expression
+row	250	101	catalog.c:255	if you like: 
+row	250	160	catalog.c:255	, then, if you like: 
+row	250	111	catalog.c:255	, if you like: 
+row	250	115	catalog.c:280	0 (in %s now)
+row	250	128	catalog.c:281	%s (in %s now)
+row	250	134	catalog.c:396	 (can leave out)
+row	250	392	catalog.c:404	One more is right: lower, upper, then the rest
+row	250	248	catalog.c:405	Too many values: it takes %d
+row	250	352	catalog.c:408	> <: CATALOG All>Symbol  |x|: Numeric Calc
+row	250	230	catalog.c:1002	Lines and Points  Equation
+row	250	292	catalog.c:1008	Arithmetic Series  Formula Solver
+row	250	285	catalog.c:1010	Geometric Series  Formula Solver
+row	250	182	catalog.c:1012	Binomial  Expansions
+row	250	214	catalog.c:1013	Small Angles  Expansions
+row	250	174	catalog.c:1015	Trig Solve  Equation
+row	250	188	catalog.c:1017	Sign Change  Equation
+row	250	279	catalog.c:1018	Fixed-Point Iteration  Equation
+row	250	228	catalog.c:1019	Newton-Raphson  Equation
+row	250	216	catalog.c:1020	Trapezium Rule  Equation
+row	250	183	catalog.c:1021	By Parts  Integration
+row	250	249	catalog.c:1022	By Substitution  Integration
+row	250	224	catalog.c:1023	Show That  (Start, Target)
+row	250	151	catalog.c:1025	Tangent to y=f(x)
+row	250	280	catalog.c:1026 catalog.c:1032 catalog.c:1035 +1	Graph&Table, Graph tab: TOOLS >
+row	250	231	catalog.c:1027	Tangent: parametric curve
+row	250	296	catalog.c:1028	Graph&Table, a Param row: TOOLS >
+row	250	252	catalog.c:1028	dy/dx, At T=: Tangent, Normal
+row	250	258	catalog.c:1029	Composite gf(x)  Function tab
+row	250	307	catalog.c:1030	Graph&Table, Function tab: TOOLS >
+row	250	241	catalog.c:1030	Composite (here: compose()
+row	250	200	catalog.c:1034	Key Points  Graph Solve
+row	250	209	catalog.c:1035	Graph Solve > Key Points
+row	250	92	catalog.c:1037	Undo, Redo
+row	250	267	catalog.c:1037	In any editor: SHIFT BACK Undo,
+row	250	118	catalog.c:1037	SHIFT OK Redo
+row	250	105	catalog.c:1038	Recent Apps
+row	250	180	catalog.c:1038	On HOME: HOME again,
+row	250	130	catalog.c:1039	Copy an Answer
+row	250	253	catalog.c:1039	On an answer or line: SHIFT 0,
+row	250	243	catalog.c:1039	Copy, then SHIFT . pastes it
+row	250	267	catalog.c:1040	Sequence Behaviour  Recursion
+row	250	118	catalog.c:1042	cot()  1\xb9tan x
+row	250	120	catalog.c:1043	sec()  1\xb9cos x
+row	250	138	catalog.c:1044	cosec()  1\xb9sin x
+row	250	276	catalog.c:1050	Statistics, Setup tab: top row >
+row	250	309	catalog.c:1050	Hypothesis Test; level: Which Test?
+row	250	271	catalog.c:1055 homesearch.c:103	Mean, SD, quartiles  1-Variable
+row	250	306	catalog.c:1056	Statistics: data in List 1, Results:
+row	250	268	catalog.c:1056	TOOLS > Comment;  IQR = Q3 - Q1
+row	250	340	catalog.c:1061	N(\xe6K, \xe6Q\xe5\xc2): \xe6K = mean, \xe6Q\xe5\xc2 = variance,
+row	250	286	catalog.c:1061	\xe6Q = standard deviation = \x86(2nd)
+row	250	156	catalog.c:1071	=, \x11: Normal TOOLS
+row	250	285	catalog.c:1072	Find \xe6K and \xe6Q; Find x, P, \xe6K or \xe6Q
+row	250	162	catalog.c:1076	Mean, SD from sums
+row	250	224	catalog.c:1077	\xc2 = \xe5Qx \xb9 n,  \xe6Q = \x86(Sxx \xb9 n)
+row	250	326	catalog.c:1077	Sxx = \xe5Q(x-\xc2)\xe5\xc2 or \xe5Qx\xe5\xc2 - (\xe5Qx)\xe5\xc2 \xb9 n
+row	250	299	catalog.c:1094	x out of n. Its TOOLS > Conditions:
+row	250	249	catalog.c:1094	mean, variance, assumptions
+row	250	196	catalog.c:1102 homesearch.c:101	Discrete  Distribution
+row	250	258	catalog.c:1103	Its 9th row, Discrete (Table):
+row	250	302	catalog.c:1103	x and P(X=x) (letters: k, or c and k)
+row	250	154	catalog.c:1104	Sampling methods
+row	250	277	catalog.c:1105	Statistics, List Editor: TOOLS >
+row	250	202	catalog.c:1105	Sampling (the last row)
+row	250	178	catalog.c:1112	Correlation r (pmcc)
+row	250	310	catalog.c:1113	r is -1 to 1 only; r>0: rise, r<0: fall
+row	250	333	catalog.c:1113	Near 1, -1: strong (line); 0: scattered
+row	250	164	catalog.c:1116	Mutually exclusive
+row	250	232	catalog.c:1117	P(A and B) = 0: none in both
+row	250	216	catalog.c:1122	Conditional: P(A given B)
+row	250	251	catalog.c:1123	P(A given B) = P(A and B)\xb9P(B)
+row	250	287	catalog.c:1123	= A that are also B \xb9 everyone in B
+row	250	173	catalog.c:1131	Independent events
+row	250	282	catalog.c:1132	P(A and B) = P(A) \xa9 P(B), and so on
+row	250	256	catalog.c:1132	If not equal: not independent
+row	250	171	catalog.c:1139	Compare two groups
+row	250	310	catalog.c:1140	Bigger mean/Med: higher on average
+row	250	312	catalog.c:1140	Bigger SD/IQR (Q3-Q1): more spread
+row	250	263	catalog.c:1143	Box plot: min, Q1, Med, Q3, max
+row	250	282	catalog.c:1144	Q3-Med > Med-Q1: positive skew
+row	250	281	catalog.c:1144	<: negative skew, =: symmetrical
+row	250	254	catalog.c:1147	Population (census: all of it)
+row	250	273	catalog.c:1148	Whole group the sample is from:
+row	250	308	catalog.c:1148	all ___ on the list (sampling frame)
+row	250	277	catalog.c:1156	Probability from counts (table)
+row	250	277	catalog.c:1157	P(A) = all of A \xb9 total (everyone)
+row	250	294	catalog.c:1157	P(A and B) = number in both \xb9 total
+row	250	296	catalog.c:1165	At least 1 = 1 - P(none); same type
+row	250	275	catalog.c:1166	Same type: P(both A) + P(both B)
+row	250	273	catalog.c:1166	Put back: P(both A) = P(A) \xa9 P(A)
+row	250	259	catalog.c:1174	2+ picks without replacement
+row	250	307	catalog.c:1175	Different ones, a of n are A: P(all A)
+row	250	186	catalog.c:1181	\xe6\xc4 \xe6\xc3 ' |  Venn symbols
+row	250	283	catalog.c:1182	A\xe6\xc4B: A and B (both);  A\xe6\xc3B: A or B
+row	250	250	catalog.c:1182	A': not A;  P(A|B): P(A given B)
+row	250	180	catalog.c:1188	\xe6\xc3: P(A or B), neither
+row	250	284	catalog.c:1189	P(A or B) = P(A) + P(B) - P(A and B)
+row	250	295	catalog.c:1189	P(A or B) = 1 - P(A' and B'): neither
+row	250	294	catalog.c:1194 homesearch.c:104	1-Variable: frequencies in List 2
+row	250	269	catalog.c:1195	Setup tab: 1Var Freq > List > 2,
+row	250	296	catalog.c:1195	then Results tab: TOOLS > Comment
+row	250	319	catalog.c:1202	Probabilities (table, Venn) add to 1,
+row	250	237	catalog.c:1202	so P(A') = P(not A) = 1 - P(A)
+row	250	260	catalog.c:1209	Histogram: frequency density
+row	250	273	catalog.c:1210	Used as the class widths differ
+row	250	308	catalog.c:1210	Long tail on the left: negative skew
+row	250	257	catalog.c:1211	Histogram: number from a to b
+row	250	275	catalog.c:1212	= total \xa9 bar squares a to b \xb9 all
+row	250	299	catalog.c:1212	An estimate: exact values unknown
+row	250	114	catalog.c:1220	Welcome Tour
+row	250	133	catalog.c:1224	Sliders  Modify
+row	250	177	catalog.c:1225	Modify (a, b, c in y=)
+row	250	276	catalog.c:1228	Circle, Inequality  Function tab
+row	250	282	catalog.c:1229	Graph&Table, Function tab: type
+row	250	166	catalog.c:1233	Formulae  Database
+row	250	355	catalog.c:1233	formula formulae formulas booklet|sheet
+row	250	173	catalog.c:1234	Must Know  Formulae
+row	250	210	catalog.c:1235	GCSE Formulae  Database
+row	250	328	catalog.c:1235	gcse|formula formulae formulas sheet
+row	250	183	catalog.c:1236	Unit Circle  Database
+row	250	392	catalog.c:1236	unit cast|circle diagram quadrant quadrants
+row	250	198	catalog.c:1237	Exact Values  Database
+row	250	396	catalog.c:1237	values value|exact table special angle angles
+row	250	176	catalog.c:1240	Save as CSV  My files
+row	250	278	catalog.c:1241	Lists, matrices, sheets, tables:
+row	250	267	catalog.c:1241	TOOLS > CSV > Save As > My files
+row	250	168	catalog.c:1242	Open a CSV  My files
+row	250	250	catalog.c:1243	Database > My files opens it;
+row	250	254	catalog.c:1243	TOOLS > CSV > Load reads it in
+row	250	248	catalog.c:1245	Statistical Tables  Formulae
+row	250	94	catalog.c:1345	term terms
+row	250	280	catalog.c:1366	setting settings option options
+row	250	130	catalog.c:1411	gradient curve
+row	250	245	catalog.c:1418	vdist( vmeet( vpar( vpgram(
+row	250	186	catalog.c:1420	intercept intercepts
+row	250	378	catalog.c:1422	area areas shaded region enclosed bounded
+row	250	187	catalog.c:1422	integrate( parea( \xe6\xbb(
+row	250	456	catalog.c:1424	shaded enclosed bounded area areas axis axes curve
+row	250	78	catalog.c:1425	sum sums
+row	250	118	catalog.c:1425	Sum( CellSum(
+row	250	343	catalog.c:1427	solve solves solving solution solutions
+row	250	220	catalog.c:1428	minimum maximum min max
+row	250	82	catalog.c:1428	Min( Max(
+row	250	139	catalog.c:1431	tide tides tidal
+row	250	245	catalog.c:1431	simplify( Lower tLow Normal
+row	250	176	catalog.c:1432	sumseries( seriesx(
+row	250	81	catalog.c:1758	cuts axis
+row	250	135	catalog.c:1760	prove sequence
+row	250	154	catalog.c:1761 catalog.c:1762	sequence defined
+row	250	172	catalog.c:1762	Sequence Behaviour
+row	250	129	catalog.c:1763	limit sequence
+row	250	123	catalog.c:1764	limiting value
+row	250	130	catalog.c:1765 x_eqx.c:178 x_eqx.c:178 +1	Trapezium Rule
+row	250	41	catalog.c:1766	r sin
+row	250	43	catalog.c:1767	r cos
+row	250	145	catalog.c:1768	area normal axes
+row	250	155	catalog.c:1769	area tangent axes
+row	250	140	catalog.c:1770	enclosed normal
+row	250	120	catalog.c:1772	centre radius
+row	250	133	catalog.c:1773	first principle
+row	250	116	catalog.c:1774	gradient line
+row	250	144	catalog.c:1774 x_eqx.c:128 x_eqx.c:128 +1	Lines and Points
+row	250	81	catalog.c:1776	sum first
+row	250	156	catalog.c:1776 x_formula.c:499 x_formula.c:499	Arithmetic Series
+row	250	120	catalog.c:1777	decimal place
+row	250	114	catalog.c:1778	real solution
+row	250	78	catalog.c:1779	real root
+row	250	90	catalog.c:1780	equal root
+row	250	122	catalog.c:1781	repeated root
+row	250	74	catalog.c:1784	half life
+row	250	145	catalog.c:1785	ascending power
+row	250	93	catalog.c:1791	area under
+row	250	152	catalog.c:1792	modulus equation
+row	250	129	catalog.c:1793	solve equation
+row	250	73	catalog.c:1794	be equal
+row	250	91	catalog.c:1954	least most
+row	250	133	catalog.c:2018	3d dimensional
+row	250	88	catalog.c:2069	Constants
+row	250	242	catalog.c:2072	%s (%s, %d)  Periodic Table
+row	250	70	catalog.c:2075 cudb.c:212 database.c:124	My files
+row	250	60	catalog.c:2076	Add-in
+row	250	89	catalog.c:2101	Question: 
+row	250	127	catalog.c:2110	type its words
+row	250	183	catalog.c:2110	type a name or a word
+row	250	75	catalog.c:2118	No Match
+row	250	176	catalog.c:2131	%s  Solve a Question
+row	250	111	catalog.c:2133	%s  Question
+row	250	61	catalog.c:2246	\xe5Q  sum
+row	250	100	catalog.c:2246	|\x90|  modulus
+row	250	127	catalog.c:2246	>  greater than
+row	250	97	catalog.c:2246	<  less than
+row	250	204	catalog.c:2247	\x12  greater than or equal
+row	250	174	catalog.c:2247	\x10  less than or equal
+row	250	210	catalog.c:2248	f\xe5\xca(\x90)  inverse function
+row	250	101	catalog.c:2248	\xe6\xbb  integral
+row	250	492	catalog.c:2412	tangent normal gradient line equation curve point meets
+row	250	493	catalog.c:2415	partial fractions fraction express form hence integrate
+row	250	375	catalog.c:2417	integrate integration parts integral exact
+row	250	530	catalog.c:2442	percentage percent error approximation estimate true value
+row	250	527	catalog.c:2444	binomial distribution probability find mean variance trials
+row	250	342	catalog.c:2456	expected profit income cost sold price
+row	250	494	catalog.c:2457	discrete distribution spinner same constant model show
+row	250	456	catalog.c:2458	histogram frequency density bar bars area estimate
+row	250	495	catalog.c:2464	function functions composite inverse domain range fg gf
+row	250	528	catalog.c:2468	recurrence relation sequence next term periodic k u defined
+row	250	477	catalog.c:2469	logs log logarithm logarithms laws terms base simplify
 row	250	90	conic_graph.c:735	Rcos (-)=P
 row	250	64	conic_graph.c:735	Rcos =P
 row	250	140	conic_graph.c:736	Rcos (-(3)\xbb2)=P
@@ -2892,6 +2966,691 @@ row	250	263	recur.c:1104	Oscillating (either side of it)
 row	250	146	recur.c:1122	Behaviour of %s:
 row	250	96	recur.c:1123	Cannot tell
 row	250	87	recur.c:1144	Behaviour
+row	250	56	sci.c:40 sci_chem.c:895 sci_chem.c:910 +8	mol dm
+row	250	68	sci.c:40	mmol dm
+row	250	55	sci.c:40	mol cm
+row	250	52	sci.c:51 sci_chem.c:26 sci_chem.c:686 +3	kJ mol
+row	250	42	sci.c:51 sci_chem.c:26	J mol
+row	250	428	sci.c:72	As the data|2 s.f.|3 s.f.|4 s.f.|1 d.p.|2 d.p.
+row	250	189	sci.c:568	must be from 0 to 100
+row	250	170	sci.c:568 sci_chem.c:302 x_formula.c:3377	must be more than 0
+row	250	151	sci.c:568	can't be negative
+row	250	285	sci.c:577	is below absolute zero (-273 \x9cC)
+row	250	199	sci.c:580	must be a whole number
+row	250	133	sci.c:607	%s would be %s
+row	250	198	sci.c:608	%s can't be worked out
+row	250	151	sci.c:609 sci_chem.c:182 sci_chem.c:350 +11	Check the values:
+row	250	249	sci.c:643	Check the unit: %s K is %s \x9cC
+row	250	184	sci.c:712 sci.c:1568	Fill in one more value
+row	250	105	sci.c:722	Also fill in: 
+row	250	65	sci.c:729 sci.c:844	Fill in: 
+row	250	154	sci.c:735 sci.c:847 sci.c:1568 +54	Not enough values
+row	250	212	sci.c:755	Check the %s: %s=%s %s
+row	250	110	sci.c:758	Not used: %s
+row	250	194	sci.c:810 sci_chem.c:114 sci_chem.c:1162	The values don't agree
+row	250	132	sci.c:822 sci_chem.c:172 sci_chem.c:548 +4	Nothing to find
+row	250	256	sci.c:822 sci_chem.c:689 sci_chem.c:889 +2	Clear the one you want ([DEL])
+row	250	79	sci.c:1032 sci.c:1676	Accuracy
+row	250	137	sci.c:1069	[OK]: changes it
+row	250	173	sci.c:1070 x_formula.c:2486	[DEL]: make unknown
+row	250	49	sci.c:1593	Notes
+row	250	65	sci_bio.c:4	Biology
+row	250	56	sci_chem.c:17 sci_chem.c:23 sci_chem.c:686 +1	J K mol
+row	250	66	sci_chem.c:23	kJ K mol
+row	250	96	sci_chem.c:24	mol dm\xe5\xcc\xe5\xc6
+row	250	56	sci_chem.c:25	dm mol
+row	250	70	sci_chem.c:27 sci_chem.c:28 sci_chem.c:29 +3	mol dm s
+row	250	90	sci_chem.c:28	mol dm\xe5\xc6 s
+row	250	145	sci_chem.c:36	Mr (or a formula)
+row	250	49	sci_chem.c:37 sci_chem.c:1803	Moles
+row	250	125	sci_chem.c:38	Concentration
+row	250	160	sci_chem.c:39 sci_chem.c:78 sci_chem.c:1500	Volume of solution
+row	250	115	sci_chem.c:40	Conc. in g dm
+row	250	173	sci_chem.c:41	Number of particles
+row	250	116	sci_chem.c:48 sci_chem.c:64	Volume of gas
+row	250	106	sci_chem.c:50 sci_chem.c:65	Moles of gas
+row	250	99	sci_chem.c:51 sci_chem.c:67	Mass of gas
+row	250	78	sci_chem.c:52 sci_chem.c:68	Mr of gas
+row	250	126	sci_chem.c:53 sci_chem.c:1009 sci_chem.c:1019 +2	Gas constant R
+row	250	162	sci_chem.c:54	Another substance
+row	250	203	sci_chem.c:54	No|Yes: by the equation
+row	250	134	sci_chem.c:55	Gas in equation
+row	250	153	sci_chem.c:56	Other in equation
+row	250	124	sci_chem.c:57	Moles of other
+row	250	117	sci_chem.c:58	Mass of other
+row	250	96	sci_chem.c:59	Mr of other
+row	250	131	sci_chem.c:66	Volume of 1 mol
+row	250	146	sci_chem.c:73	Mass of reactant
+row	250	125	sci_chem.c:74	Mr of reactant
+row	250	141	sci_chem.c:75	Volume of liquid
+row	250	149	sci_chem.c:76	Density of liquid
+row	250	153	sci_chem.c:77	Conc. of solution
+row	250	153	sci_chem.c:79	Moles of reactant
+row	250	182	sci_chem.c:80	Reactant in equation
+row	250	173	sci_chem.c:81 sci_chem.c:106 sci_chem.c:151	Product in equation
+row	250	146	sci_chem.c:82 sci_chem.c:141	Moles of product
+row	250	118	sci_chem.c:83 sci_chem.c:107	Mr of product
+row	250	149	sci_chem.c:84	Theoretical mass
+row	250	148	sci_chem.c:85 sci_chem.c:108	Percentage yield
+row	250	61	sci_chem.c:85 sci_chem.c:108	%sield
+row	250	123	sci_chem.c:85	(find, or 100)
+row	250	139	sci_chem.c:86 sci_chem.c:145	Mass of product
+row	250	156	sci_chem.c:87	Volume of product
+row	250	164	sci_chem.c:88	Density of product
+row	250	79	sci_chem.c:94	Mass of A
+row	250	119	sci_chem.c:95	or volume of A
+row	250	104	sci_chem.c:96	Density of A
+row	250	86	sci_chem.c:98	Moles of A
+row	250	114	sci_chem.c:99	A in equation
+row	250	79	sci_chem.c:100	Mass of B
+row	250	119	sci_chem.c:101	or volume of B
+row	250	104	sci_chem.c:102	Density of B
+row	250	86	sci_chem.c:104	Moles of B
+row	250	114	sci_chem.c:105	B in equation
+row	250	115	sci_chem.c:108	(empty: 100)
+row	250	263	sci_chem.c:114	The moles, and the mass and Mr
+row	250	185	sci_chem.c:119	Fill in the mass of %s
+row	250	315	sci_chem.c:121	Mass of %s=densityvolume=%s=%s g
+row	250	164	sci_chem.c:123	Fill in the Mr of %s
+row	250	111	sci_chem.c:125	Moles of %s=
+row	250	68	sci_chem.c:125 sci_chem.c:140 sci_chem.c:1515	=%s mol
+row	250	300	sci_chem.c:130	Fill in A, B and Product in equation
+row	250	94	sci_chem.c:134	A needs %s
+row	250	105	sci_chem.c:134	=%s mol of B
+row	250	244	sci_chem.c:136	There is just enough of both
+row	250	395	sci_chem.c:136	There is %s mol of B: B runs out, A is in excess
+row	250	395	sci_chem.c:137	There is %s mol of B: B is in excess, A runs out
+row	250	82	sci_chem.c:138	In excess
+row	250	181	sci_chem.c:140	Moles of product=%s
+row	250	233	sci_chem.c:143	Theoretical mass=%s=%s g
+row	250	52	sci_chem.c:144 x_eqx.c:277	Mass=
+row	250	151	sci_chem.c:150	Mr of the product
+row	250	141	sci_chem.c:152	Mr of reactant 1
+row	250	141	sci_chem.c:154	Mr of reactant 2
+row	250	141	sci_chem.c:156	Mr of reactant 3
+row	250	117	sci_chem.c:158 sci_chem.c:183	Atom economy
+row	250	132	sci_chem.c:158	%stom economy
+row	250	364	sci_chem.c:170	Fill in Mr of the product and of reactant 1
+row	250	300	sci_chem.c:171	Fill in the numbers in the equation
+row	250	231	sci_chem.c:172	Clear Atom economy ([DEL])
+row	250	142	sci_chem.c:180	%stom economy=
+row	250	191	sci_chem.c:180	Mr of desired product
+row	250	222	sci_chem.c:180	sum of Mr of all reactants
+row	250	332	sci_chem.c:182	The atom economy would be over 100 %
+row	250	146	sci_chem.c:189	Conc. in burette
+row	250	46	sci_chem.c:190	Titre
+row	250	165	sci_chem.c:191	Moles from burette
+row	250	88	sci_chem.c:192	Equations
+row	250	189	sci_chem.c:192	One|Two (through I\xe5\xd2)
+row	250	171	sci_chem.c:193	Burette in equation
+row	250	164	sci_chem.c:194	Sample in equation
+row	250	129	sci_chem.c:195	Link (I\xe5\xd2) in it
+row	250	145	sci_chem.c:196	Link in the other
+row	250	167	sci_chem.c:197	Sample in the other
+row	250	111	sci_chem.c:198	Moles of link
+row	250	168	sci_chem.c:199	Moles in the sample
+row	250	146	sci_chem.c:200	Volume of sample
+row	250	139	sci_chem.c:201	Conc. of sample
+row	250	157	sci_chem.c:202	Made up to (flask)
+row	250	178	sci_chem.c:202	(empty: not diluted)
+row	250	154	sci_chem.c:203	Moles in the flask
+row	250	129	sci_chem.c:204	Volume diluted
+row	250	152	sci_chem.c:204	(before dilution)
+row	250	192	sci_chem.c:205 sci_chem.c:1469 sci_chem.c:1480 +1	Conc. before dilution
+row	250	171	sci_chem.c:206	Mr of the substance
+row	250	192	sci_chem.c:207	Mass of the substance
+row	250	166	sci_chem.c:208	Density of original
+row	250	182	sci_chem.c:209	Mass of whole sample
+row	250	169	sci_chem.c:210	Percentage by mass
+row	250	380	sci_chem.c:217	Fill in Made up to: the volume after diluting
+row	250	115	sci_chem.c:222	Conc. before
+row	250	122	sci_chem.c:223 sci_chem.c:1470 sci_chem.c:1481 +1	Volume before
+row	250	103	sci_chem.c:224	Conc. after
+row	250	160	sci_chem.c:225 sci_chem.c:1471 sci_chem.c:1482 +1	Total volume after
+row	250	107	sci_chem.c:226	Water added
+row	250	84	sci_chem.c:231	Final / cm
+row	250	99	sci_chem.c:231	Initial / cm
+row	250	207	sci_chem.c:241	Titre %d=%s-%s=%s cm
+row	250	172	sci_chem.c:243	Check the readings:
+row	250	267	sci_chem.c:243	Final must be more than initial
+row	250	216	sci_chem.c:246	Fill in two titres or more
+row	250	182	sci_chem.c:255	No concordant titres
+row	250	331	sci_chem.c:255	None are within 0.10 cm of each other
+row	250	403	sci_chem.c:259	Concordant titres (within 0.10 cm): %d of %d
+row	250	52	sci_chem.c:260	Mean=
+row	250	91	sci_chem.c:261	Mean titre
+row	250	192	sci_chem.c:266	Uncertainty each time
+row	250	117	sci_chem.c:266	(or the total)
+row	250	167	sci_chem.c:267	Number of readings
+row	250	318	sci_chem.c:267	Readings counted: %s (a titre has 2)
+row	250	133	sci_chem.c:268	Value measured
+row	250	207	sci_chem.c:269	Percentage uncertainty
+row	250	68	sci_chem.c:284	Element
+row	250	80	sci_chem.c:284	%sr mass
+row	250	165	sci_chem.c:285	Mr of the compound
+row	250	133	sci_chem.c:285	(for molecular)
+row	250	175	sci_chem.c:298	A row has no element
+row	250	305	sci_chem.c:301	Fill in %sr mass (one may be empty)
+row	250	239	sci_chem.c:308	Fill in two elements or more
+row	250	330	sci_chem.c:310	The percentages are over 100 already
+row	250	283	sci_chem.c:314	Total %s: taken as masses, not %
+row	250	265	sci_chem.c:337	Divide by the smallest, %s: %s
+row	250	195	sci_chem.c:338	No whole-number ratio
+row	250	294	sci_chem.c:338	Check the values and the elements
+row	250	76	sci_chem.c:339	Ratio %s
+row	250	221	sci_chem.c:347	Water of crystallisation:
+row	250	261	sci_chem.c:347	Use two rows, the salt and H2O
+row	250	117	sci_chem.c:349	moles of H\xe5\xd2O
+row	250	112	sci_chem.c:349	moles of salt
+row	250	211	sci_chem.c:350	There is almost no water
+row	250	135	sci_chem.c:351	x in salt.xH\xe5\xd2O
+row	250	156	sci_chem.c:360 sci_chem.c:376	Empirical formula
+row	250	121	sci_chem.c:365 sci_chem.c:395	Mr doesn't fit
+row	250	398	sci_chem.c:365 sci_chem.c:395	It is not a whole number of empirical formulae
+row	250	156	sci_chem.c:369 sci_chem.c:398 sci_chem.c:1785	Molecular formula
+row	250	185	sci_chem.c:377	Mr, or m/z of the peak
+row	250	103	sci_chem.c:378	The value is
+row	250	383	sci_chem.c:378	Mr, or m/z of M\xe5\xcb|m/z of MH\xe5\xcb (electrospray)
+row	250	307	sci_chem.c:382	Fill in the empirical formula and Mr
+row	250	311	sci_chem.c:385	Type the empirical formula, eg CH2O
+row	250	293	sci_chem.c:388	MH\xe5\xcb has one H more: Mr=%s-1=%s
+row	250	150	sci_chem.c:402	eg CuSO\xe5\xd4.5H\xe5\xd2O
+row	250	126	sci_chem.c:406 sci_chem.c:1394	Type a formula
+row	250	230	sci_chem.c:406	eg Ca(OH)2 or CuSO4.5H2O
+row	250	134	sci_chem.c:417	%sf %s by mass
+row	250	184	sci_chem.c:424	Formula (e: electron)
+row	250	153	sci_chem.c:424 sci_chem.c:639 sci_chem.c:791	Reactant|Product
+row	250	174	sci_chem.c:441	Not enough formulae
+row	250	330	sci_chem.c:441	Fill in the reactants and the products
+row	250	174	sci_chem.c:464 sci_chem.c:469 sci_chem.c:474	It can't be balanced
+row	250	238	sci_chem.c:464	It has more than one answer
+row	250	331	sci_chem.c:465	Check the formulae, charges and sides
+row	250	234	sci_chem.c:465	Split it into two equations
+row	250	271	sci_chem.c:474	Check which side each one is on
+row	250	172	sci_chem.c:491	%s: %s on each side
+row	250	232	sci_chem.c:496	Charge: %s%d on each side
+row	250	92	sci_chem.c:503	Mass (m/z)
+row	250	92	sci_chem.c:503 sci_chem.c:531	Abundance
+row	250	183	sci_chem.c:505 sci_chem.c:552	Relative atomic mass
+row	250	135	sci_chem.c:506	Abundances are
+row	250	392	sci_chem.c:506	Any (heights, ratio)|Percentages (total 100)
+row	250	141	sci_chem.c:516 sci_chem.c:524 sci_chem.c:528 +13	Check the table:
+row	250	265	sci_chem.c:516 sci_chem.c:924	The values must be more than 0
+row	250	253	sci_chem.c:517	Only one mass can be unknown
+row	250	310	sci_chem.c:521	Fill in the isotopes, one in each row
+row	250	362	sci_chem.c:522	Only a mass or abundances can be unknown
+row	250	259	sci_chem.c:524	The percentages are over 100
+row	250	335	sci_chem.c:527	The percentages add up to %s, not 100
+row	250	279	sci_chem.c:531	Abundance of %s=100-%s=%s %
+row	250	273	sci_chem.c:535	Fill in the relative atomic mass
+row	250	310	sci_chem.c:536 sci_chem.c:549	The abundances must be more than 0
+row	250	193	sci_chem.c:538 sci_chem.c:550	sum of massabundance
+row	250	141	sci_chem.c:538 sci_chem.c:550	total abundance
+row	250	236	sci_chem.c:541	The mass would be negative
+row	250	200	sci_chem.c:544	Relative isotopic mass
+row	250	329	sci_chem.c:548	Clear the relative atomic mass ([DEL])
+row	250	397	sci_chem.c:555	Two abundances can be unknown, with Ar given
+row	250	369	sci_chem.c:555	Fill in the abundances, or use percentages
+row	250	246	sci_chem.c:558	Two rows have the same mass
+row	250	476	sci_chem.c:559	Let the abundance of %s be x %: %s is 100-%s-x=%s-x
+row	250	276	sci_chem.c:562	An abundance would be negative
+row	250	144	sci_chem.c:564 sci_chem.c:566	Abundance of %s
+row	250	171	sci_chem.c:572	Mr (mass) of the ion
+row	250	128	sci_chem.c:573	Kinetic energy
+row	250	126	sci_chem.c:574	Length of tube
+row	250	120	sci_chem.c:575	Time of flight
+row	250	131	sci_chem.c:577	Mass of one ion
+row	250	204	sci_chem.c:583	Atomic (proton) number
+row	250	108	sci_chem.c:584	Mass number
+row	250	139	sci_chem.c:585	Charge (2+ is 2)
+row	250	169	sci_chem.c:585	Charge counted: %s
+row	250	216	sci_chem.c:589	Fill in the atomic number
+row	250	309	sci_chem.c:592	The charge is more than the protons
+row	250	238	sci_chem.c:593	Protons=atomic number=%s
+row	250	68	sci_chem.c:595	Protons
+row	250	354	sci_chem.c:597	The mass number is less than the protons
+row	250	380	sci_chem.c:598	Neutrons=mass number-protons=%s-%s=%s
+row	250	78	sci_chem.c:600	Neutrons
+row	250	85	sci_chem.c:604	Electrons
+row	250	127	sci_chem.c:611	What is heated
+row	250	419	sci_chem.c:611	Water or a solution|A calorimeter|The substance
+row	250	106	sci_chem.c:612	Mass heated
+row	250	99	sci_chem.c:614	Its density
+row	250	201	sci_chem.c:615	Specific heat capacity
+row	250	121	sci_chem.c:616	Heat capacity
+row	250	184	sci_chem.c:617	Temperature at start
+row	250	168	sci_chem.c:618	Temperature at end
+row	250	163	sci_chem.c:619	Change (a fall is -)
+row	250	102	sci_chem.c:620	Heat gained
+row	250	157	sci_chem.c:621	Mass that reacted
+row	250	164	sci_chem.c:625	Moles that reacted
+row	250	141	sci_chem.c:626	Enthalpy change
+row	250	312	sci_chem.c:633	Heat is taken in: endothermic, H is +
+row	250	281	sci_chem.c:634	The %s warms: exothermic, H is -
+row	250	286	sci_chem.c:634	The %s cools: endothermic, H is +
+row	250	62	sci_chem.c:639 sci_chem.c:640 sci_chem.c:791 +1	Number
+row	250	51	sci_chem.c:640	Bonds
+row	250	108	sci_chem.c:640	Broken|Made
+row	250	146	sci_chem.c:641 sci_chem.c:708	H of the reaction
+row	250	146	sci_chem.c:642 sci_chem.c:708	S of the reaction
+row	250	245	sci_chem.c:653 sci_chem.c:1143	An empty Number counts as 1
+row	250	250	sci_chem.c:654	A number must be more than 0
+row	250	138	sci_chem.c:664 x_eqx.c:2162	Fill in the table
+row	250	315	sci_chem.c:680 sci_chem.c:807	H=sum fH products-sum fH reactants
+row	250	317	sci_chem.c:681	H=sum cH reactants-sum cH products
+row	250	317	sci_chem.c:681	H=sum bonds broken-sum bonds made
+row	250	297	sci_chem.c:682 sci_chem.c:814	S=sum S products-sum S reactants
+row	250	258	sci_chem.c:687	Only one value can be unknown
+row	250	253	sci_chem.c:688	Bond enthalpies are positive
+row	250	200	sci_chem.c:688	Entropies are positive
+row	250	201	sci_chem.c:690	Fill in S, or every value
+row	250	201	sci_chem.c:690	Fill in H, or every value
+row	250	382	sci_chem.c:691	Check the sign: combustion enthalpies are -
+row	250	88	sci_chem.c:693	Reactants
+row	250	79	sci_chem.c:693	Products
+row	250	43	sci_chem.c:693	Made
+row	250	177	sci_chem.c:717	It would be negative
+row	250	122	sci_chem.c:718	Bond enthalpy
+row	250	83	sci_chem.c:718	Entropy S
+row	250	124	sci_chem.c:723	H of formation
+row	250	181	sci_chem.c:724	Atomisation of metal
+row	250	183	sci_chem.c:728	Metal ions in formula
+row	250	198	sci_chem.c:729	Atomisation non-metal
+row	250	173	sci_chem.c:732	Non-metal ions in it
+row	250	52	sci_chem.c:732	X ions
+row	250	170	sci_chem.c:733 sci_chem.c:740	Lattice enthalpy of
+row	250	267	sci_chem.c:733 sci_chem.c:740	formation (-)|dissociation (+)
+row	250	147	sci_chem.c:734 sci_chem.c:741	Lattice enthalpy
+row	250	36	sci_chem.c:734 sci_chem.c:741	latH
+row	250	111	sci_chem.c:739	H of solution
+row	250	37	sci_chem.c:739	solH
+row	250	139	sci_chem.c:742	Hydration, + ion
+row	250	139	sci_chem.c:744	Hydration, - ion
+row	250	297	sci_chem.c:754	Check the signs: it would be wrong
+row	250	132	sci_chem.c:754 sci_chem.c:755	Check the sign:
+row	250	316	sci_chem.c:754	Lattice dissociation is positive (+)
+row	250	290	sci_chem.c:754	Lattice formation is negative (-)
+row	250	330	sci_chem.c:755	Hydration enthalpies are negative (-)
+row	250	373	sci_chem.c:761	Check the sign: a 1st electron affinity is -
+row	250	375	sci_chem.c:762	Check the sign: a 2nd electron affinity is +
+row	250	39	sci_chem.c:767 x_basen.c:70 x_basen.c:74 +1	Find
+row	250	380	sci_chem.c:767	\xe5CG, or any other|T where it is just feasible
+row	250	155	sci_chem.c:768	Enthalpy change H
+row	250	147	sci_chem.c:769	Entropy change S
+row	250	128	sci_chem.c:771	Gibbs change G
+row	250	117	sci_chem.c:777	Fill in H and S
+row	250	177	sci_chem.c:779	No such temperature
+row	250	332	sci_chem.c:779	G is above 0 at every T: never feasible
+row	250	341	sci_chem.c:779	G is below 0 at every T: always feasible
+row	250	249	sci_chem.c:780	Just feasible when G=H-TS=0
+row	250	343	sci_chem.c:782	Feasible at this temperature and above
+row	250	342	sci_chem.c:782	Feasible at this temperature and below
+row	250	297	sci_chem.c:785	Check the unit: S is under 1 J K mol
+row	250	333	sci_chem.c:787 sci_chem.c:820	G is not more than 0: feasible at this T
+row	250	333	sci_chem.c:787 sci_chem.c:820	G is more than 0: not feasible at this T
+row	250	136	sci_chem.c:792	or H of reaction
+row	250	79	sci_chem.c:792	(no \xe5CfH)
+row	250	190	sci_chem.c:793	(empty: only \xe5CH, \xe5CS)
+row	250	136	sci_chem.c:803	Fill in only one:
+row	250	261	sci_chem.c:803	the fH column, or H of reaction
+row	250	290	sci_chem.c:804 sci_chem.c:805	Fill in every fH (0 for an element)
+row	250	185	sci_chem.c:809	  =%s-(%s)=%s kJ mol
+row	250	121	sci_chem.c:811 sci_chem.c:812	Fill in every S
+row	250	173	sci_chem.c:816	  =%s-%s=%s J K mol
+row	250	91	sci_chem.c:819	=%s kJ mol
+row	250	101	sci_chem.c:829	T at point 1
+row	250	101	sci_chem.c:830	G at point 1
+row	250	101	sci_chem.c:831	T at point 2
+row	250	101	sci_chem.c:832	G at point 2
+row	250	172	sci_chem.c:833	Gradient of the line
+row	250	149	sci_chem.c:834	H (the intercept)
+row	250	161	sci_chem.c:835	S (minus gradient)
+row	250	39	sci_chem.c:843 sci_chem.c:901 sci_chem.c:916 +1	Rate
+row	250	135	sci_chem.c:844 sci_chem.c:896 sci_chem.c:981 +1	Rate constant k
+row	250	162	sci_chem.c:845	Concentration of A
+row	250	96	sci_chem.c:846	Order for A
+row	250	162	sci_chem.c:847	Concentration of B
+row	250	96	sci_chem.c:848	Order for B
+row	250	162	sci_chem.c:849	Concentration of C
+row	250	96	sci_chem.c:850	Order for C
+row	250	268	sci_chem.c:876	[%s] is not used: its order is 0
+row	250	371	sci_chem.c:890	Only one can be empty (order 0 needs none)
+row	250	189	sci_chem.c:891	Orders used: rate=%s
+row	250	58	sci_chem.c:895	Units: 
+row	250	182	sci_chem.c:900	rate=%s=%s mol dm s
+row	250	177	sci_chem.c:909 sci_chem.c:1224 sci_chem.c:1262	Concentration of %s
+row	250	281	sci_chem.c:930	Two full rows or more are needed
+row	250	166	sci_chem.c:943	No whole orders fit
+row	250	134	sci_chem.c:943	Check the table
+row	250	262	sci_chem.c:944	The rows don't fix every order
+row	250	177	sci_chem.c:959	, [%s] %s (order %d)
+row	250	360	sci_chem.c:962	Experiments %d and %d: [%s] %s, rate %s
+row	250	237	sci_chem.c:963	  so from [%s] alone rate %s
+row	250	151	sci_chem.c:964	: order %d for %s
+row	250	111	sci_chem.c:967	Order for %s
+row	250	73	sci_chem.c:974	rate=%s
+row	250	213	sci_chem.c:980	=%s %s (experiment %d)
+row	250	213	sci_chem.c:990	Experiment %d: rate=%s
+row	250	194	sci_chem.c:991	Rate in experiment %d
+row	250	214	sci_chem.c:996	Experiment %d: [%s]%s=
+row	250	194	sci_chem.c:997	[%s] in experiment %d
+row	250	182	sci_chem.c:1006 sci_chem.c:1038 sci_chem.c:1076	Arrhenius constant A
+row	250	181	sci_chem.c:1007 sci_chem.c:1018 sci_chem.c:1036 +1	Activation energy Ea
+row	250	126	sci_chem.c:1015	Temperature 1
+row	250	126	sci_chem.c:1017	Temperature 2
+row	250	300	sci_chem.c:1024	The two temperatures are the same
+row	250	106	sci_chem.c:1029	The graph is
+row	250	314	sci_chem.c:1029	ln k against 1/T|Use two points of it
+row	250	149	sci_chem.c:1030	Gradient (- sign)
+row	250	122	sci_chem.c:1031	1/T at point 1
+row	250	122	sci_chem.c:1033	1/T at point 2
+row	250	77	sci_chem.c:1035 sci_chem.c:1075 x_solve.c:417	Gradient
+row	250	137	sci_chem.c:1037	Intercept (ln A)
+row	250	146	sci_chem.c:1045	Second column is
+row	250	233	sci_chem.c:1057	T and k must be more than 0
+row	250	194	sci_chem.c:1058	Check the unit: T=%s K
+row	250	322	sci_chem.c:1066	Two temperatures or more are needed
+row	250	411	sci_chem.c:1070	Best straight line: gradient=%s, intercept=%s
+row	250	97	sci_chem.c:1071	Gradient=-
+row	250	146	sci_chem.c:1071	, Ea=%s=%s J mol
+row	250	167	sci_chem.c:1072	ln A=intercept, A=e
+row	250	344	sci_chem.c:1073	Ea would be negative: k must rise with T
+row	250	131	sci_chem.c:1093	Time at point 1
+row	250	138	sci_chem.c:1094	Value at point 1
+row	250	131	sci_chem.c:1095	Time at point 2
+row	250	138	sci_chem.c:1096	Value at point 2
+row	250	172	sci_chem.c:1097	Gradient of tangent
+row	250	230	sci_chem.c:1103	The two times are the same
+row	250	153	sci_chem.c:1104	Clear Rate ([DEL])
+row	250	312	sci_chem.c:1104	It is worked out from the two points
+row	250	107	sci_chem.c:1112	A (reactant)
+row	250	107	sci_chem.c:1112	B (reactant)
+row	250	100	sci_chem.c:1112	C (product)
+row	250	100	sci_chem.c:1112	D (product)
+row	250	100	sci_chem.c:1112	E (product)
+row	250	70	sci_chem.c:1113	At start
+row	250	81	sci_chem.c:1113	At equil.
+row	250	125	sci_chem.c:1115 sci_chem.c:1120	The table is in
+row	250	91	sci_chem.c:1115	mol|mol dm
+row	250	192	sci_chem.c:1120	mol|partial pressures
+row	250	143	sci_chem.c:1121	Pressures are in
+row	250	131	sci_chem.c:1121	kPa|Pa|MPa|atm
+row	250	129	sci_chem.c:1122 sci_chem.c:1299	Total pressure
+row	250	327	sci_chem.c:1145	The equation's numbers must be whole
+row	250	226	sci_chem.c:1146	Amounts can't be negative
+row	250	272	sci_chem.c:1153	Fill in a reactant and a product
+row	250	352	sci_chem.c:1162	Check the start and equilibrium amounts
+row	250	252	sci_chem.c:1168	%s changes by %s-%s=%s %s
+row	250	255	sci_chem.c:1172	%s at equilibrium=%s=%s %s
+row	250	191	sci_chem.c:1173	%s at equilibrium=%s
+row	250	376	sci_chem.c:1174	An amount at equilibrium would be negative
+row	250	241	sci_chem.c:1194	Fill in one more amount, or K
+row	250	205	sci_chem.c:1194	Fill in the amounts, or K
+row	250	150	sci_chem.c:1195 sci_chem.c:1311	Fill in the volume
+row	250	363	sci_chem.c:1196	Kp needs an amount at equilibrium of each
+row	250	252	sci_chem.c:1198	Only one amount can be empty
+row	250	245	sci_chem.c:1201	Amounts must be more than 0
+row	250	198	sci_chem.c:1224 sci_chem.c:1262 sci_chem.c:1305	Partial pressure of %s
+row	250	204	sci_chem.c:1226	Moles of %s=%s=%s mol
+row	250	101	sci_chem.c:1227	Moles of %s
+row	250	279	sci_chem.c:1235	Fill in every amount at the start
+row	250	361	sci_chem.c:1256	Let x be the change in concentration (%s)
+row	250	103	sci_chem.c:1258	Solve: x=%s
+row	250	156	sci_chem.c:1271	%s at equilibrium
+row	250	110	sci_chem.c:1271	%s at equil.
+row	250	419	sci_chem.c:1274	Every amount at equilibrium must be more than 0
+row	250	169	sci_chem.c:1279	Total moles=%s=%s
+row	250	180	sci_chem.c:1282	Mole fraction of %s=
+row	250	170	sci_chem.c:1286 sci_chem.c:1298	Mole fraction of %s
+row	250	202	sci_chem.c:1292	, with p=mole fractionP
+row	250	273	sci_chem.c:1304	p%s=mole fractionP=%s=%s %s
+row	250	81	sci_chem.c:1313	, with [ ]=
+row	250	95	sci_chem.c:1319 sci_chem.c:1511 sci_chem.c:1516 +4	=%s mol dm
+row	250	179	sci_chem.c:1333	(the volume cancels)
+row	250	224	sci_chem.c:1334	The units cancel: no units
+row	250	62	sci_chem.c:1340	K given
+row	250	68	sci_chem.c:1341	Its unit
+row	250	164	sci_chem.c:1341	none|Pa|kPa|mol dm
+row	250	170	sci_chem.c:1343	The new equation is
+row	250	250	sci_chem.c:1343	the same way round|reversed
+row	250	339	sci_chem.c:1348	Fill in K and the multiple (0.5: halved)
+row	250	182	sci_chem.c:1353	Reversed: K becomes 
+row	250	312	sci_chem.c:1354	Every number halved: K becomes \x03K\x02
+row	250	305	sci_chem.c:1354	Every number %s: K becomes K\x04%s\x02
+row	250	97	sci_chem.c:1355	New K=(%s)
+row	250	126	sci_chem.c:1358	(%s) to the %s
+row	250	83	sci_chem.c:1359	Units: %s
+row	250	46	sci_chem.c:1360	New K
+row	250	173	sci_chem.c:1367	E of right electrode
+row	250	150	sci_chem.c:1367	(reduced, + side)
+row	250	162	sci_chem.c:1368	E of left electrode
+row	250	157	sci_chem.c:1368	(oxidised, - side)
+row	250	126	sci_chem.c:1369	EMF of the cell
+row	250	486	sci_chem.c:1376	EMF is positive: the reaction is feasible this way round
+row	250	417	sci_chem.c:1376	EMF is not positive: not feasible this way round
+row	250	97	sci_chem.c:1380	eg MnO\xe5\xd4^-
+row	250	240	sci_chem.c:1395	N is in two different states
+row	250	355	sci_chem.c:1395	Do NH4^+ and the other ion by themselves
+row	250	202	sci_chem.c:1402	The rules don't fix this
+row	250	155	sci_chem.c:1402	H is -1 with boron
+row	250	216	sci_chem.c:1419	More than one is unknown
+row	250	273	sci_chem.c:1419	The rules don't fix this formula
+row	250	233	sci_chem.c:1424	The total is the charge, %d
+row	250	476	sci_chem.c:1427	Not whole: the atoms of %s are not all in the same state
+row	250	161	sci_chem.c:1428	Check the formula:
+row	250	255	sci_chem.c:1428	No oxidation state is above 8
+row	250	191	sci_chem.c:1433	Oxidation state of %s
+row	250	162	sci_chem.c:1464	Too dilute for this
+row	250	336	sci_chem.c:1464	The water's own H\xe5\xcb and OH\xe5\xcc count too
+row	250	103	sci_chem.c:1469 sci_chem.c:1470 sci_chem.c:1471 +6	(if diluted)
+row	250	191	sci_chem.c:1472	Concentration of acid
+row	250	214	sci_chem.c:1473 sci_chem.c:1598	H\xe5\xcb per acid (H\xe5\xd2SO\xe5\xd4 2)
+row	250	107	sci_chem.c:1473 sci_chem.c:1598	H\xe5\xcb per acid
+row	250	338	sci_chem.c:1473 sci_chem.c:1598	H\xe5\xcb from each acid: %s (H\xe5\xd2SO\xe5\xd4 has 2)
+row	250	193	sci_chem.c:1483	Concentration of base
+row	250	225	sci_chem.c:1484 sci_chem.c:1601	OH\xe5\xcc per base (M(OH)\xe5\xd2 2)
+row	250	120	sci_chem.c:1484 sci_chem.c:1601	OH\xe5\xcc per base
+row	250	357	sci_chem.c:1484 sci_chem.c:1601	OH\xe5\xcc from each base: %s (Ba(OH)\xe5\xd2 has 2)
+row	250	108	sci_chem.c:1498	Mass of acid
+row	250	104	sci_chem.c:1498 sci_chem.c:1499 sci_chem.c:1500	(if by mass)
+row	250	87	sci_chem.c:1499	Mr of acid
+row	250	163	sci_chem.c:1501 sci_chem.c:1558	Concentration [HA]
+row	250	125	sci_chem.c:1515	Moles of acid=
+row	250	237	sci_chem.c:1526	Two are needed: Ka, [HA], pH
+row	250	191	sci_chem.c:1531	Too weak or too dilute
+row	250	266	sci_chem.c:1531	The water's own H\xe5\xcb counts too
+row	250	440	sci_chem.c:1535	That is over 10%sf [HA]: use [HA]-, +%s-%s=0, =%s
+row	250	103	sci_chem.c:1538	pH=-log=%s
+row	250	260	sci_chem.c:1544	 is more than the acid there is
+row	250	270	sci_chem.c:1546	At equilibrium [HA]=%s-%s=%s
+row	250	474	sci_chem.c:1556	Too much of the acid splits up for [HA] to stay the same
+row	250	164	sci_chem.c:1565	Conc. of weak acid
+row	250	125	sci_chem.c:1566 sci_chem.c:1597 sci_chem.c:1636	Volume of acid
+row	250	161	sci_chem.c:1567	Moles of weak acid
+row	250	115	sci_chem.c:1568	Conc. of salt
+row	250	122	sci_chem.c:1569	Volume of salt
+row	250	105	sci_chem.c:1570	Mass of salt
+row	250	84	sci_chem.c:1571	Mr of salt
+row	250	112	sci_chem.c:1572	Moles of salt
+row	250	188	sci_chem.c:1573	Conc. of alkali added
+row	250	90	sci_chem.c:1574	Its volume
+row	250	178	sci_chem.c:1575	Mass of alkali added
+row	250	100	sci_chem.c:1576	Mr of alkali
+row	250	151	sci_chem.c:1577	Moles OH\xe5\xcc added
+row	250	140	sci_chem.c:1578	Moles H\xe5\xcb added
+row	250	137	sci_chem.c:1579	HA in the buffer
+row	250	147	sci_chem.c:1580	A\xe5\xcc in the buffer
+row	250	366	sci_chem.c:1588	The alkali added: fill in both of its values
+row	250	392	sci_chem.c:1589	The salt: fill in its concentration and volume
+row	250	271	sci_chem.c:1590	The salt: fill in its mass and Mr
+row	250	306	sci_chem.c:1591	 (the volume cancels: moles will do)
+row	250	180	sci_chem.c:1596	Conc. of strong acid
+row	250	182	sci_chem.c:1599	Conc. of strong base
+row	250	127	sci_chem.c:1600	Volume of base
+row	250	345	sci_chem.c:1606	Fill in both concentrations and volumes
+row	250	209	sci_chem.c:1611	Moles of H\xe5\xcb=%s=%s mol
+row	250	220	sci_chem.c:1612	Moles of OH\xe5\xcc=%s=%s mol
+row	250	350	sci_chem.c:1615	Neither is in excess: neutral, =\x03Kw\x02=%s
+row	250	165	sci_chem.c:1620	Too near to neutral
+row	250	264	sci_chem.c:1620	The water's own ions count too
+row	250	227	sci_chem.c:1621	Excess %s=%s-%s=%s mol
+row	250	241	sci_chem.c:1622	Total volume=%s+%s=%s dm
+row	250	144	sci_chem.c:1634	Acid in the flask
+row	250	106	sci_chem.c:1634	Strong|Weak
+row	250	118	sci_chem.c:1635	Conc. of acid
+row	250	167	sci_chem.c:1638	Base in the burette
+row	250	222	sci_chem.c:1638	Strong|Weak (as ammonia)
+row	250	120	sci_chem.c:1639	Conc. of base
+row	250	116	sci_chem.c:1640	Volume added
+row	250	214	sci_chem.c:1640	(empty: the main points)
+row	250	354	sci_chem.c:1659	Fill in the concentrations, volume and Ka
+row	250	324	sci_chem.c:1659	Fill in the concentrations and volume
+row	250	429	sci_chem.c:1662	Equivalence: moles of base=moles of acid=%s=%s
+row	250	137	sci_chem.c:1663	Volume of base=
+row	250	192	sci_chem.c:1666	Volume at equivalence
+row	250	128	sci_chem.c:1667	pH at the start
+row	250	187	sci_chem.c:1668	Start: =[acid], pH=%s
+row	250	200	sci_chem.c:1670	pH at half-equivalence
+row	250	429	sci_chem.c:1671	Half-equivalence (%s cm): [HA]=[A\xe5\xcc], pH=pKa=%s
+row	250	241	sci_chem.c:1674	pH at equivalence is %s: %s
+row	250	67	sci_chem.c:1674	above 7
+row	250	66	sci_chem.c:1674	below 7
+row	250	287	sci_chem.c:1675	no steep part, no indicator suits
+row	250	358	sci_chem.c:1675	phenolphthalein suits, not methyl orange
+row	250	358	sci_chem.c:1675	methyl orange suits, not phenolphthalein
+row	250	196	sci_chem.c:1675	either indicator suits
+row	250	255	sci_chem.c:1676	TOOLS: Graph draws the curve
+row	250	288	sci_chem.c:1679	A weak base's pH needs its own Ka
+row	250	332	sci_chem.c:1679	Clear Volume added, then TOOLS: Graph
+row	250	244	sci_chem.c:1682	Moles of OH\xe5\xcc added=%s=%s
+row	250	255	sci_chem.c:1684	This is the equivalence point
+row	250	409	sci_chem.c:1684	Only the salt is left: not an A-level calculation
+row	250	182	sci_chem.c:1686	Equivalence: neutral
+row	250	243	sci_chem.c:1690	Excess OH\xe5\xcc=%s-%s=%s mol
+row	250	305	sci_chem.c:1697	HA left=%s-%s=%s mol, A\xe5\xcc=%s mol
+row	250	207	sci_chem.c:1703	H\xe5\xcb left=%s-%s=%s mol
+row	250	155	sci_chem.c:1714	volume added / cm
+row	250	137	sci_chem.c:1732	Energy change E
+row	250	98	sci_chem.c:1734	Wavelength
+row	250	140	sci_chem.c:1735	Energy for 1 mol
+row	250	71	sci_chem.c:1735	E(1 mol)
+row	250	153	sci_chem.c:1736	Planck constant h
+row	250	137	sci_chem.c:1737	Speed of light c
+row	250	177	sci_chem.c:1743	Distance of the spot
+row	250	170	sci_chem.c:1744	Distance of solvent
+row	250	322	sci_chem.c:1750	The spot can't pass the solvent front
+row	250	165	sci_chem.c:1751	Rf is never above 1
+row	250	92	sci_chem.c:1757 sci_chem.c:1830	Precise Mr
+row	250	127	sci_chem.c:1758	Precise Ar of H
+row	250	127	sci_chem.c:1759	Precise Ar of C
+row	250	127	sci_chem.c:1760	Precise Ar of N
+row	250	128	sci_chem.c:1761	Precise Ar of O
+row	250	361	sci_chem.c:1766	Fill in the precise Mr and the Ar of H and C
+row	250	109	sci_chem.c:1767	Mr is too big
+row	250	126	sci_chem.c:1767	Only up to 400
+row	250	163	sci_chem.c:1770	Mr must be precise
+row	250	219	sci_chem.c:1770	At least 3 decimal places
+row	250	131	sci_chem.c:1787	No formula fits
+row	250	388	sci_chem.c:1787	Only C, H, N and O are tried; check the Ar used
+row	250	206	sci_chem.c:1790	#Bond\x09Wavenumber / cm
+row	250	227	sci_chem.c:1790	N-H (amines)\x093300-3500
+row	250	242	sci_chem.c:1790	O-H (alcohols)\x093230-3550
+row	250	217	sci_chem.c:1791	O-H (acids)\x092500-3000
+row	250	220	sci_chem.c:1792	#Type of proton\x09\xe6C / ppm
+row	250	281	sci_chem.c:1793	R-CO-CH (next to C=O)\x092.1-2.6
+row	250	296	sci_chem.c:1793	R-O-CH (alcohol, ether)\x093.1-3.9
+row	250	206	sci_chem.c:1793	RCH\xe5\xd2Cl or Br\x093.1-4.2
+row	250	243	sci_chem.c:1793	R-COO-CH (ester)\x093.7-4.1
+row	250	230	sci_chem.c:1793	RCH=CH (alkene)\x094.5-6.0
+row	250	245	sci_chem.c:1794	RCHO (aldehyde)\x099.0-10.0
+row	250	228	sci_chem.c:1794	RCOOH (acid)\x0910.0-12.0
+row	250	221	sci_chem.c:1795	#Type of carbon\x09\xe6C / ppm
+row	250	247	sci_chem.c:1795	R-CO-C (next to C=O)\x0920-50
+row	250	300	sci_chem.c:1795	C-O (alcohol, ether, ester)\x0950-90
+row	250	203	sci_chem.c:1796	Benzene ring\x09110-160
+row	250	278	sci_chem.c:1796	R-CO- (ester or acid)\x09160-185
+row	250	312	sci_chem.c:1796	R-CO- (aldehyde, ketone)\x09190-220
+row	250	179	sci_chem.c:1805	Reacting Mass, Yield
+row	250	157	sci_chem.c:1807	Limiting Reactant
+row	250	83	sci_chem.c:1808	Titration
+row	250	92	sci_chem.c:1810	Mean Titre
+row	250	72	sci_chem.c:1811	Dilution
+row	250	145	sci_chem.c:1812	Ideal Gas pV=nRT
+row	250	164	sci_chem.c:1814	Gas Volume (24 dm)
+row	250	364	sci_chem.c:1814	gas volume molar 24 room temperature rtp
+row	250	516	sci_chem.c:1814	1 mol of any gas is 24 dm at 20 \x9cC and 1 atmosphere (GCSE).
+row	250	157	sci_chem.c:1815	Empirical Formula
+row	250	157	sci_chem.c:1817	Molecular Formula
+row	250	151	sci_chem.c:1818	Mr from a Formula
+row	250	117	sci_chem.c:1820	Atom Economy
+row	250	531	sci_chem.c:1820	atom economy percentage desired product waste sustainable
+row	250	173	sci_chem.c:1821	Balance an Equation
+row	250	120	sci_chem.c:1823	%sncertainty
+row	250	183	sci_chem.c:1826	Relative Atomic Mass
+row	250	121	sci_chem.c:1828	Time of Flight
+row	250	505	sci_chem.c:1828	KE=mv/2 with m in kg, v=d/t.|Mass of one ion=Mr/1000/L.
+row	250	192	sci_chem.c:1829	Protons and Electrons
+row	250	161	sci_chem.c:1833	Calorimetry q=mcT
+row	250	182	sci_chem.c:1835	Hess: Formation Data
+row	250	440	sci_chem.c:1835	hess law enthalpy change formation cycle reaction
+row	250	194	sci_chem.c:1836	Hess: Combustion Data
+row	250	453	sci_chem.c:1836	hess law enthalpy change combustion cycle reaction
+row	250	140	sci_chem.c:1837	Bond Enthalpies
+row	250	150	sci_chem.c:1838	Born-Haber Cycle
+row	250	178	sci_chem.c:1840	Enthalpy of Solution
+row	250	435	sci_chem.c:1840	The - ion's hydration is for one ion: CaBr\xe5\xd2 has 2.
+row	250	133	sci_chem.c:1841	Entropy Change
+row	250	228	sci_chem.c:1841	entropy change absolute s
+row	250	401	sci_chem.c:1841	One substance in a row, OK on Side changes it.
+row	250	156	sci_chem.c:1842	Gibbs Free Energy
+row	250	328	sci_chem.c:1842	G=H-TS.|Feasible when G is 0 or less.
+row	250	160	sci_chem.c:1843	Gibbs from a Table
+row	250	149	sci_chem.c:1844	G Against T Graph
+row	250	121	sci_chem.c:1847	Rate Equation
+row	250	157	sci_chem.c:1848	Orders from Rates
+row	250	151	sci_chem.c:1849	Rate from a Graph
+row	250	494	sci_chem.c:1849	Two points far apart on the tangent or the straight line.
+row	250	168	sci_chem.c:1850	Arrhenius Equation
+row	250	433	sci_chem.c:1850	A has the unit of k: change it with LEFT and RIGHT.
+row	250	143	sci_chem.c:1851	Arrhenius: Two k
+row	250	173	sci_chem.c:1852	ln k Graph: Gradient
+row	250	507	sci_chem.c:1852	arrhenius ln k gradient graph activation energy intercept
+row	250	135	sci_chem.c:1853	ln k Graph: Data
+row	250	428	sci_chem.c:1853	arrhenius ln k table plot graph activation energy
+row	250	187	sci_chem.c:1860	K of Another Equation
+row	250	60	sci_chem.c:1863	pH and 
+row	250	455	sci_chem.c:1863	ph hydrogen ion concentration convert oh hydroxide
+row	250	163	sci_chem.c:1864	pH of a Strong Acid
+row	250	164	sci_chem.c:1865	pH of a Strong Base
+row	250	142	sci_chem.c:1866	Kw of Pure Water
+row	250	407	sci_chem.c:1866	kw ionic product water neutral ph temperature
+row	250	142	sci_chem.c:1866	In pure water =.
+row	250	147	sci_chem.c:1867	Weak Acid: Ka, pH
+row	250	360	sci_chem.c:1867	Half-equivalence of a titration: pH=pKa.
+row	250	57	sci_chem.c:1868	Buffer
+row	250	159	sci_chem.c:1870	Strong Acid + Base
+row	250	136	sci_chem.c:1871	Titration Curve
+row	250	70	sci_chem.c:1874	Cell EMF
+row	250	139	sci_chem.c:1875	Oxidation State
+row	250	410	sci_chem.c:1875	oxidation state number oxidation states redox
+row	250	417	sci_chem.c:1875	A charge: ^ then 2- (Cr\xe5\xd2O\xe5\xd7\xe5\xc2\xe5\xcc is Cr2O7^2-).
+row	250	106	sci_chem.c:1878	Colour: E=hf
+row	250	70	sci_chem.c:1879	Rf Value
+row	250	446	sci_chem.c:1879	rf chromatography tlc retention solvent front spot
+row	250	128	sci_chem.c:1880	Infrared Table
+row	250	146	sci_chem.c:1881	Proton NMR Table
+row	250	476	sci_chem.c:1881	nmr proton hydrogen chemical shift spectrum data ppm
+row	250	182	sci_chem.c:1882	Carbon-13 NMR Table
+row	250	431	sci_chem.c:1882	nmr carbon 13c chemical shift spectrum data ppm
+row	250	178	sci_chem.c:1885	Amount of Substance
+row	250	149	sci_chem.c:1885	Atomic Structure
+row	250	96	sci_chem.c:1885	Energetics
+row	250	75	sci_chem.c:1885	Kinetics
+row	250	92	sci_chem.c:1886	Equilibria
+row	250	138	sci_chem.c:1886	Acids and Bases
+row	250	134	sci_chem.c:1886	Redox and Cells
+row	250	88	sci_chem.c:1889	Chemistry
+row	250	68	sci_phys.c:4	Physics
 row	250	165	settings.c:57 settings.c:797	Unlimited Integers
 row	250	121	settings.c:58 settings.c:798	Error Reasons
 row	250	119	settings.c:59 settings.c:796	Exact ln and e
@@ -3367,7 +4126,6 @@ row	250	67	x_basen.c:67	Places=
 row	250	52	x_basen.c:68	Mask=
 row	250	133	x_basen.c:69	File Size, Units
 row	250	162	x_basen.c:69	File Size and Units
-row	250	39	x_basen.c:70 x_basen.c:74 x_basen.c:78	Find
 row	250	131	x_basen.c:70	Sound File Size
 row	250	130	x_basen.c:70	Image File Size
 row	250	119	x_basen.c:70	Convert Units
@@ -3657,7 +4415,6 @@ row	250	68	x_eqx.c:275	Salt in=
 row	250	483	x_eqx.c:275	Salt in: salt in per unit of\ntime (x: the salt in the tank)
 row	250	105	x_eqx.c:276 x_eqx.c:4256	Forces F=ma
 row	250	136	x_eqx.c:276	DE: Forces F=ma
-row	250	52	x_eqx.c:277	Mass=
 row	250	165	x_eqx.c:277	Mass: in kg, e.g. 2
 row	250	66	x_eqx.c:278	Forces:
 row	250	253	x_eqx.c:279	Write as: the acceleration as
@@ -4363,7 +5120,6 @@ row	250	266	x_eqx.c:2120	Fill in both y and y', or neither
 row	250	207	x_eqx.c:2143	Each must be like 2x+3Y
 row	250	228	x_eqx.c:2148	Amount: one letter, e.g. N
 row	250	197	x_eqx.c:2149 x_solve_stats.h:680	Fill in both, or neither
-row	250	138	x_eqx.c:2162	Fill in the table
 row	250	119	x_eqx.c:2167	Fill in row %d
 row	250	107	x_eqx.c:2184 x_solve.c:1623	To: a number
 row	250	128	x_eqx.c:2184 x_solve.c:1622	From: a number
@@ -4645,7 +5401,6 @@ row	250	168	x_formula.c:2197	Not arithmetic: the
 row	250	224	x_formula.c:2197	differences are not equal
 row	250	126	x_formula.c:2478	[OK]: less than
 row	250	237	x_formula.c:2478	[OK]: greater than, exceeds
-row	250	173	x_formula.c:2486	[DEL]: make unknown
 row	250	387	x_formula.c:2736	9.8 unless the question gives another value
 row	250	343	x_formula.c:2737	weight mg, when it is given instead of m
 row	250	107	x_formula.c:2985	moving down
@@ -5410,76 +6165,76 @@ row	250	58	x_statnotes.c:958	Design
 row	250	227	x_statnotes.c:976	Proportion or probability
 row	250	120	x_statnotes.c:976	Mean (Normal)
 row	250	165	x_statnotes.c:977 x_statnotes.c:979	Correlation (pmcc)
-search words	-	1806	catalog.c:1001	midpoint mid point points coordinates closest nearest y x axis axes intercept intercepts intersect intersects intersection meet meets perpendicular bisector distance line lines parallel gradient straight
-search words	-	432	catalog.c:1005	area areas shaded region enclosed bounded under
-search words	-	1276	catalog.c:1007	arith arithmetic series sequence progression ap nth term terms sum common difference second third fourth fifth sixth seventh eighth ninth tenth
-search words	-	1246	catalog.c:1009	geom geometric series sequence progression gp ratio sum to infinity nth term terms second third fourth fifth sixth seventh eighth ninth tenth
-search words	-	732	catalog.c:1011	binomial expansion expand coefficient term binterm ascending powers independent
-search words	-	566	catalog.c:1012	small angle angles approx approximation approximate smallangle
-search words	-	650	catalog.c:1014	solve trig trigonometric trigonometry interval sin cos tan theta trigsolve
-search words	-	498	catalog.c:1016	sign change root interval lies between locate signchange
-search words	-	629	catalog.c:1017	fixed point iteration iterative cobweb staircase converge root fixedpt
-search words	-	351	catalog.c:1018	newton raphson iteration iterative root
-search words	-	513	catalog.c:1019	trapezium trapezoidal rule estimate ordinates strips trap
-search words	-	270	catalog.c:1020	parts integration by integrate
-search words	-	310	catalog.c:1021	substitution integration integrate
-search words	-	276	catalog.c:1022	show that prove hence showthat
-search words	-	385	catalog.c:1024	tangent normal gradient line equation curve
-search words	-	313	catalog.c:1026	tangent normal parametric gradient
-search words	-	351	catalog.c:1028	composite composition gf fg function of
-search words	-	166	catalog.c:1030	range set of values
-search words	-	474	catalog.c:1033	key points sketch label turning asymptote asymptotes
-search words	-	85	catalog.c:1036	undo redo
-search words	-	98	catalog.c:1037	recent last
-search words	-	160	catalog.c:1037	the apps used last
-search words	-	186	catalog.c:1038	copy clipboard paste
-search words	-	1061	catalog.c:1039	convergent divergent periodic increasing decreasing oscillating behaviour sequence recurrence consecutive term terms
-search words	-	121	catalog.c:1041	cot cotangent
-search words	-	93	catalog.c:1042	sec secant
-search words	-	167	catalog.c:1043	cosec csc cosecant
-search words	-	352	catalog.c:1048	significance level evidence investigate
-search words	-	559	catalog.c:1054	standard deviation variances median interquartile iqr outliers
-search words	-	476	catalog.c:1059	normally distributed distribution standard deviation
-search words	-	525	catalog.c:1075	estimates summarised summary sums sxx standard deviation
-search words	-	1084	catalog.c:1091	assumption binomialnomorethanatmost binomialbatches binomialexactlyfewerthanatleast binomialboxes distribution mean
-search words	-	493	catalog.c:1103	sample quota stratified systematic opportunity cluster
-search words	-	709	catalog.c:1138	comparison comparecentraltendency varied variation spread consistent average
-search words	-	460	catalog.c:1142	skewed skewness symmetrical whisker shape boxplot
-search words	-	175	catalog.c:1155	chosen random total
-search words	-	409	catalog.c:1164	atleast sametype replace replacement putback
-search words	-	240	catalog.c:1173	chosen withoutreplacement
-search words	-	320	catalog.c:1180	union complement probabilityevents
-search words	-	293	catalog.c:1187	neither union addition twoevents
-search words	-	273	catalog.c:1193	frequency iqrinterquartile iqr
-search words	-	213	catalog.c:1208	widths skewed skewness
-search words	-	216	catalog.c:1214	question questions exam
-search words	-	583	catalog.c:1219	welcome tour getting introduction intro onboarding tutorial guide
-search words	-	261	catalog.c:1223	slider sliders modify animate
-search words	-	555	catalog.c:1227	circle circles ellipse implicit relation inequality inequalities
-search words	-	606	catalog.c:1239	csv save export file files computer laptop pc excel copy transfer usb
-search words	-	351	catalog.c:1241	csv open load import file files computer
-search words	-	662	catalog.c:1382	dy dx chain product quotient rule derivative differentiate differentiation
-search words	-	890	catalog.c:1384	exceeds exceed exceeding exceeded inequality inequalities more greater less fewer below above than
-search words	-	486	catalog.c:1415	vector vectors plane planes 3d skew direction position
-search words	-	139	catalog.c:1416	log model linear
-search words	-	478	catalog.c:1418	integrate integral integration integrating parametric
-search words	-	412	catalog.c:1420	critical hypothesis test binomial significance
-search words	-	282	catalog.c:1421	list lists cell cells spreadsheet
-search words	-	162	catalog.c:1423	complex conjugate
-search words	-	82	catalog.c:1424	list lists
-search words	-	428	catalog.c:1428	expansion expansions expand binomial maclaurin
-search words	-	365	catalog.c:1752	unit sector arc segment theorem quadrant
-search words	-	172	catalog.c:1753	sector arc gradient
-search words	-	78	catalog.c:1762	sine rule
-search words	-	98	catalog.c:1763	cosine rule
-search words	-	127	catalog.c:1767	greatest least
-search words	-	91	catalog.c:1768	sector arc
-search words	-	130	catalog.c:1770	tangent normal
-search words	-	167	catalog.c:1785 catalog.c:1786	sequence term rate
-search words	-	204	catalog.c:1788	vector vectors complex
-search words	-	917	catalog.c:1789	trig trigonometric interval simultaneous differential quadratic cubic sin cos tan theta degrees radians
-search words	-	300	catalog.c:1793	gradient derivative dy stationary
-search words	-	154	catalog.c:2170	dy/dx  derivative
+search words	-	1806	catalog.c:1002	midpoint mid point points coordinates closest nearest y x axis axes intercept intercepts intersect intersects intersection meet meets perpendicular bisector distance line lines parallel gradient straight
+search words	-	432	catalog.c:1006	area areas shaded region enclosed bounded under
+search words	-	1276	catalog.c:1008	arith arithmetic series sequence progression ap nth term terms sum common difference second third fourth fifth sixth seventh eighth ninth tenth
+search words	-	1246	catalog.c:1010	geom geometric series sequence progression gp ratio sum to infinity nth term terms second third fourth fifth sixth seventh eighth ninth tenth
+search words	-	732	catalog.c:1012	binomial expansion expand coefficient term binterm ascending powers independent
+search words	-	566	catalog.c:1013	small angle angles approx approximation approximate smallangle
+search words	-	650	catalog.c:1015	solve trig trigonometric trigonometry interval sin cos tan theta trigsolve
+search words	-	498	catalog.c:1017	sign change root interval lies between locate signchange
+search words	-	629	catalog.c:1018	fixed point iteration iterative cobweb staircase converge root fixedpt
+search words	-	351	catalog.c:1019	newton raphson iteration iterative root
+search words	-	513	catalog.c:1020	trapezium trapezoidal rule estimate ordinates strips trap
+search words	-	270	catalog.c:1021	parts integration by integrate
+search words	-	310	catalog.c:1022	substitution integration integrate
+search words	-	276	catalog.c:1023	show that prove hence showthat
+search words	-	385	catalog.c:1025	tangent normal gradient line equation curve
+search words	-	313	catalog.c:1027	tangent normal parametric gradient
+search words	-	351	catalog.c:1029	composite composition gf fg function of
+search words	-	166	catalog.c:1031	range set of values
+search words	-	474	catalog.c:1034	key points sketch label turning asymptote asymptotes
+search words	-	85	catalog.c:1037	undo redo
+search words	-	98	catalog.c:1038	recent last
+search words	-	160	catalog.c:1038	the apps used last
+search words	-	186	catalog.c:1039	copy clipboard paste
+search words	-	1061	catalog.c:1040	convergent divergent periodic increasing decreasing oscillating behaviour sequence recurrence consecutive term terms
+search words	-	121	catalog.c:1042	cot cotangent
+search words	-	93	catalog.c:1043	sec secant
+search words	-	167	catalog.c:1044	cosec csc cosecant
+search words	-	352	catalog.c:1049	significance level evidence investigate
+search words	-	559	catalog.c:1055	standard deviation variances median interquartile iqr outliers
+search words	-	476	catalog.c:1060	normally distributed distribution standard deviation
+search words	-	525	catalog.c:1076	estimates summarised summary sums sxx standard deviation
+search words	-	1084	catalog.c:1092	assumption binomialnomorethanatmost binomialbatches binomialexactlyfewerthanatleast binomialboxes distribution mean
+search words	-	493	catalog.c:1104	sample quota stratified systematic opportunity cluster
+search words	-	709	catalog.c:1139	comparison comparecentraltendency varied variation spread consistent average
+search words	-	460	catalog.c:1143	skewed skewness symmetrical whisker shape boxplot
+search words	-	175	catalog.c:1156	chosen random total
+search words	-	409	catalog.c:1165	atleast sametype replace replacement putback
+search words	-	240	catalog.c:1174	chosen withoutreplacement
+search words	-	320	catalog.c:1181	union complement probabilityevents
+search words	-	293	catalog.c:1188	neither union addition twoevents
+search words	-	273	catalog.c:1194	frequency iqrinterquartile iqr
+search words	-	213	catalog.c:1209	widths skewed skewness
+search words	-	216	catalog.c:1215	question questions exam
+search words	-	583	catalog.c:1220	welcome tour getting introduction intro onboarding tutorial guide
+search words	-	261	catalog.c:1224	slider sliders modify animate
+search words	-	555	catalog.c:1228	circle circles ellipse implicit relation inequality inequalities
+search words	-	606	catalog.c:1240	csv save export file files computer laptop pc excel copy transfer usb
+search words	-	351	catalog.c:1242	csv open load import file files computer
+search words	-	662	catalog.c:1386	dy dx chain product quotient rule derivative differentiate differentiation
+search words	-	890	catalog.c:1388	exceeds exceed exceeding exceeded inequality inequalities more greater less fewer below above than
+search words	-	486	catalog.c:1419	vector vectors plane planes 3d skew direction position
+search words	-	139	catalog.c:1420	log model linear
+search words	-	478	catalog.c:1422	integrate integral integration integrating parametric
+search words	-	412	catalog.c:1424	critical hypothesis test binomial significance
+search words	-	282	catalog.c:1425	list lists cell cells spreadsheet
+search words	-	162	catalog.c:1427	complex conjugate
+search words	-	82	catalog.c:1428	list lists
+search words	-	428	catalog.c:1432	expansion expansions expand binomial maclaurin
+search words	-	365	catalog.c:1756	unit sector arc segment theorem quadrant
+search words	-	172	catalog.c:1757	sector arc gradient
+search words	-	78	catalog.c:1766	sine rule
+search words	-	98	catalog.c:1767	cosine rule
+search words	-	127	catalog.c:1771	greatest least
+search words	-	91	catalog.c:1772	sector arc
+search words	-	130	catalog.c:1774	tangent normal
+search words	-	167	catalog.c:1789 catalog.c:1790	sequence term rate
+search words	-	204	catalog.c:1792	vector vectors complex
+search words	-	917	catalog.c:1793	trig trigonometric interval simultaneous differential quadratic cubic sin cos tan theta degrees radians
+search words	-	300	catalog.c:1797	gradient derivative dy stationary
+search words	-	154	catalog.c:2248	dy/dx  derivative
 search words	-	32	dblearn.c:525 x_eqx.c:701 x_mech.c:1392 +1	sin 
 search words	-	34	dblearn.c:525 x_eqx.c:701 x_mech.c:1392 +4	cos 
 search words	-	33	dblearn.c:525 x_eqx.c:701 x_mech.c:810	tan 
@@ -5528,6 +6283,30 @@ search words	-	396	homesearch.c:95	npv irr net present value payback investment
 search words	-	167	homesearch.c:96	bonds yield coupon
 search words	-	170	homesearch.c:190 homesearch.c:190 homesearch.c:190	standard deviation
 search words	-	118	homesearch.c:191	turning point
+search words	-	111	sci_chem.c:66	molar volume
+search words	-	148	sci_chem.c:84	theoretical mass
+search words	-	102	sci_chem.c:86	actual mass
+search words	-	116	sci_chem.c:153	1 in equation
+search words	-	116	sci_chem.c:155	2 in equation
+search words	-	116	sci_chem.c:157	3 in equation
+search words	-	107	sci_chem.c:231	or titre / cm
+search words	-	113	sci_chem.c:613	or its volume
+search words	-	183	sci_chem.c:623	or volume of solution
+search words	-	191	sci_chem.c:624	and its concentration
+search words	-	191	sci_chem.c:725	1st ionisation energy
+search words	-	193	sci_chem.c:726	2nd ionisation energy
+search words	-	192	sci_chem.c:727	3rd ionisation energy
+search words	-	90	sci_chem.c:728	metal ions
+search words	-	187	sci_chem.c:730	1st electron affinity
+search words	-	189	sci_chem.c:731	2nd electron affinity
+search words	-	145	sci_chem.c:743	+ ions in formula
+search words	-	145	sci_chem.c:745	- ions in formula
+search words	-	162	sci_chem.c:1014	k at temperature 1
+search words	-	162	sci_chem.c:1016	k at temperature 2
+search words	-	122	sci_chem.c:1032	ln k at point 1
+search words	-	122	sci_chem.c:1034	ln k at point 2
+search words	-	108	sci_chem.c:1342	to the power
+search words	-	150	sci_chem.c:1344	with its numbers 
 search words	-	583	settings.c:745	degree degrees radian radians gradian gradians deg rad unit units
 search words	-	533	settings.c:747	geometry angle angles degree degrees radian radians deg rad
 search words	-	351	settings.c:748	geometry angle unit units degree symbol
@@ -5624,7 +6403,6 @@ search words	-	109	x_formula.c:258 x_formula.c:3730	2nd series d
 search words	-	54	x_formula.c:261 x_formula.c:269	n from
 search words	-	44	x_formula.c:441	u min
 search words	-	150	x_formula.c:3377	must be 0 or more
-search words	-	170	x_formula.c:3377	must be more than 0
 search words	-	209	x_formula.c:3378	must be between 0 and 1
 search words	-	121	x_formula.c:3378	must be 0 to 1
 search words	-	88	x_mech.c:1622	velocity v

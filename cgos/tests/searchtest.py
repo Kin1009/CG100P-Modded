@@ -1895,8 +1895,9 @@ check('+ off: LEVEL EXE draws no row or line', not any(n in t for t in off20 for
 check('Jun19 Q10 the novice\'s keys: HOME CATALOG CORRELATIO lists %s first, EXE: "%s / %s / %s" (near 1 or -1: strong)'
       % (PMCC, PMCC, PMCC2, PMCC3), q10_rows[:1] == [PMCC] and all(l in co_home for l in (PMCC, PMCC2, PMCC3)),
       '-> %r %r' % (q10_rows, co_home))
-check('Jun19 Q10: the options\' words, HOME CATALOG STRONG and MODERATE, find nothing (No Match): the question\'s "correlation" is'
-      ' the way in', all('No Match' in q10_opt[w] and PMCC not in q10_opt[w] for w in q10_opt), '-> %r' % q10_opt)
+check('Jun19 Q10: the options\' words, HOME CATALOG STRONG and MODERATE, find nothing of maths (STRONG: Chemistry\'s strong acids only): the question\'s "correlation" is'
+      ' the way in', 'No Match' in q10_opt['MODERATE'] and all(PMCC not in v for v in q10_opt.values())
+      and len(q10_opt['STRONG']) > 1 and all(r.endswith('  Chemistry') for r in q10_opt['STRONG'][1:]), '-> %r' % q10_opt)
 q10_r = statistics.correlation([x for x, y in q10_pts], [y for x, y in q10_pts])
 q10_slope = statistics.linear_regression([x for x, y in q10_pts], [y for x, y in q10_pts]).slope
 q10_m2 = re.search(r'r>0: (\w+), r<0: (\w+)', ' '.join(co_home))

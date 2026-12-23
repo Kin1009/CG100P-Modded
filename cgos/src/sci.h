@@ -1,0 +1,186 @@
+/* CG100+: the science forms (Database > Chemistry, Biology, Physics; + on only). One engine (sci.c) and one
+   file of data per subject (sci_chem.c, sci_bio.c, sci_phys.c); sci_mr.c reads chemical formulae.
+
+   HOW TO ADD A FORM
+   1. In the subject's file write its fields, one line each: a letter (A-Z, a-z: the letter its equations use),
+      the row's name in the QUESTION'S words, how the working writes it, its units, then what differs:
+
+        static sci_field_t const density_f[] = {
+            { 'M', "Mass", "m", SU_MASS, SF_POS },
+            { 'V', "Volume", "V", SU_VOLCM, SF_POS },
+            { 'D', "Density", "\xe6\x50", SU_DENS, SF_POS },
+        };
+      and its equations, a letter alone on the left, in the order a student works:
+        static char const *const density_e[] = { "D=M/V", 0 };
+      Any one quantity can be the unknown: the engine turns the equation round, says so in the working and
+      follows a chain of equations (mass -> moles -> ratio -> concentration) by itself. A field nobody fills in is
+      an answer, unless it is SF_STEP (then it is only a line of working).
+   2. Add { "Density", "words a question uses", density_f, 3, density_e, .note = "..." } to a group of the subject.
+      SCI_FORM() counts the fields. Menu, search, setup, units, significant figures, working: done.
+   3. Add its cases to tests/sci_<subject>_cases.py (tests/scitest.py runs them from HOME).
+
+   Units: a sci_unit_t list; the equations work in the one with k = 1, a = 0 (value = typed * k + a). Lists below;
+   a subject's own go in its file. Units are chosen on the row with LEFT and RIGHT, each conversion is a line.
+   Equations: + - * / ^ ( ) sqrt( log( ln( exp( abs(, numbers, the letters. "C1:N=M/R" holds only while choice C is on its
+   option 1 (0 the first). "?F:G=E" is used only if nothing else can go on and F is empty.
+   An unknown that is in an equation twice is not solved for: write a second equation, or a calc.
+   Choices: .opts = "First|Second" (their number is the value). .when/.on: the row shows while choice .when is on one of the
+   options in the bit mask .on; a hidden row counts as its .def.
+   A number that the question must give (a ratio) starts empty with SF_ASK. A start the student may not notice has a .say.
+   A value typed that no answer used is listed ("Not used"); a calc uses one by reading it with sci_v.
+   Starting values: SF_DEF with .def (a constant or a usual ratio: SF_EXACT, not counted in the significant figures);
+   SF_SOFT with .def and .ph: left empty it counts as .def ("(empty: none)"), used last, never an answer.
+
+   A form with more to it than equations has a calc: it reads the values (sci_has, sci_v, sci_opt, sci_num), writes the
+   working (sci_line) and the answers (sci_ans) in mark-scheme order, or says in words why not (sci_fail), and may call
+   sci_solve_eqs() for its equations. A form can have a table on top (grid); its cells: sci_cell, sci_num. See
+   sci_chem.c: Kc, empirical formula.
+   A row that takes an Mr or a formula has SF_MR: a whole Mr counts as at least 3 figures.
+   In lines and names text is Casio codes; \1 a \2 b \2 draws a fraction, a \4 b \2 a power (SFRAC, SPOW).
+
+   HOW TO ADD A SUBJECT
+   Fill the subject's own file (sci_bio.c, sci_phys.c have an empty one ready): groups of forms in a sci_subject_t.
+   Its Database row, its lists and its search rows appear as soon as it has a group; no other source file changes.
+   Then: tools/langlist.py (the new texts, for the translation job), scitest's line in tests/baseline.txt, and the pictures of
+   Database's menu with + on, whose scrollbar is shorter (v1dbtest.py --update my_, v110polishtest.py --update; look at the diff).
+
+   A WRONG ANSWER IS THE WORST OUTCOME: give every field its limits (SF_POS, SF_GE0, SF_PCT); the engine refuses a value or
+   a result outside them. If something can't be worked out, sci_fail() in plain words. */
+#ifndef SCI_H
+#define SCI_H
+/* (a row of a form names only the fields it needs) */
+#pragma GCC diagnostic ignored "-Wmissing-field-initializers"
+#include <stdbool.h>
+#include <stdint.h>
+
+#define SCI_NF 26           /* fields of a form */
+#define SCI_ROWS 9          /* rows and columns of a form's table */
+#define SCI_COLS 4
+#define SCI_TXT 28          /* a typed value, with its 0 */
+
+/* -3, -1 ... as units write them; the text of a fraction and a power in a line */
+#define S_1 "\xe5\xcc\xe5\xc1"
+#define S_2 "\xe5\xcc\xe5\xc2"
+#define S_3 "\xe5\xcc\xe5\xc3"
+#define S2 "\xe5\xc2"
+#define S3 "\xe5\xc3"
+#define S_X "\xa9"
+#define S_DELTA "\xe5\x43"
+#define SFRAC(a, b) "\1" a "\2" b "\2"
+#define SPOW(a, b) a "\4" b "\2"
+
+typedef struct { char const *name; double k, a; } sci_unit_t;       /* value in the equations = typed * k + a; ends { 0 } */
+
+enum {  SF_POS = 1,         /* more than 0 */
+        SF_GE0 = 2,         /* 0 or more */
+        SF_PCT = 4,         /* 0 to 100 */
+        SF_DEF = 8,         /* starts as .def */
+        SF_SOFT = 16,       /* empty: counts as .def, when nothing else can go on */
+        SF_EXACT = 32,      /* a count or a constant: not in the significant figures */
+        SF_STEP = 64,       /* an answer only when nothing else is one */
+        SF_MR = 128,        /* takes a chemical formula too (its Mr) */
+        SF_DP2 = 256,       /* answered to 2 decimal places (pH) */
+        SF_WHOLE = 512,     /* a whole number */
+        SF_HIDE = 1024,     /* never on the form: a step of the working */
+        SF_ASK = 16384,     /* a number from the question's equation: no answer until it is filled in, nothing is assumed */
+        SF_IN = 2048 };     /* only given, never an answer (the volume that a mass was worked out from) */
+
+typedef struct {
+    char sym;
+    char const *name, *sh;          /* the row's name; as the working writes it */
+    sci_unit_t const *units;        /* NULL: none */
+    uint16_t flags;
+    uint8_t unit;                   /* the unit it starts with */
+    double def;
+    char const *opts;               /* a choice: "One|Two" */
+    char const *ph;                 /* grey, while it is empty */
+    char when; uint8_t on;
+    char const *say;                /* said by the answer when the value was used: "Readings counted: %s" */
+    float lo, hi;                   /* what is usual, in the equations' unit: outside it "Check the unit" (both 0: anything) */
+} sci_field_t;
+
+/* a table's column: 'n' a measured number, 'x' an exact number (a count), 'f' a formula, 's' one of two sides (names
+   "Reactant|Product") that OK changes, 't' any text */
+typedef struct {
+    uint8_t rows, cols;
+    char const *head[SCI_COLS];
+    char kind[SCI_COLS + 1];
+    char const *const *names;       /* fixed rows: their names; NULL: the rows filled and one more */
+    char const *sides;
+} sci_grid_t;
+
+typedef struct sci_form {
+    char const *name;               /* 21 letters at most (the title) */
+    char const *keys;               /* the words that find it */
+    sci_field_t const *f;
+    uint8_t nf;
+    char const *const *eq;          /* ends with 0 */
+    char const *note;               /* TOOLS > Notes: sentences split by | */
+    bool (*calc)(void);             /* instead of the equations; false: sci_fail was called */
+    sci_grid_t const *grid;
+    void (*graph)(void);            /* TOOLS > Graph, on the result: draws it */
+    char const *const *page;        /* no form: a table to read ("a\tb"; "#heading"); ends with 0 */
+    int8_t arg;                     /* the calc's own */
+} sci_form_t;
+/* (fld no_f, an array of one empty field: a form with a table only) */
+#define SCI_FORM(n, k, fld, e, ...) { .name = n, .keys = k, .f = fld, .nf = sizeof fld / sizeof *fld, .eq = e, __VA_ARGS__ }
+
+typedef struct { char const *name; sci_form_t const *forms; uint8_t n; } sci_group_t;
+#define SCI_GROUP(n, a) { n, a, sizeof a / sizeof *a }
+typedef struct {
+    char const *name;
+    sci_group_t const *groups;
+    uint8_t ngroups;                /* 0: not listed yet */
+    uint32_t ink[16], blue[16];     /* its picture in Database's menu, 22 x 16: the black lines, the blue */
+} sci_subject_t;
+extern sci_subject_t const sci_chem, sci_bio, sci_phys;
+
+/* --- for a calc --------------------------------------------------------------------- */
+bool sci_has(char sym);                     /* given (typed, or a starting value) */
+double sci_v(char sym);                     /* its value in the equations' unit; NAN: not given (nor worked out) */
+void sci_set(char sym, double v);           /* worked out: sci_solve_eqs goes on from it */
+int sci_opt(char sym);                      /* a choice */
+char const *sci_typed(char sym);            /* the field's text as typed (a formula) */
+char const *sci_unit(char sym);             /* the unit picked on its row */
+char const *sci_cell(int r, int c);         /* the table's cell as typed ("" empty); a side: "0" or "1" */
+double sci_num(int r, int c);               /* its number, NAN empty */
+void sci_line(char const *fmt, ...);        /* a line of working */
+void sci_check(char const *fmt, ...);       /* a line between the answers and the working: what was counted or left out */
+/* an answer: sf 0: the least significant figures given (2 or more), else that many; -2: 2 decimal places */
+void sci_ans(char const *name, double v, char const *unit, int sf);
+void sci_ans_text(char const *name, char const *text);
+bool sci_fail(char const *l1, char const *l2);      /* returns false */
+bool sci_solve_eqs(void);                   /* the form's equations, their lines and answers */
+extern int sci_arg;                         /* the form's .arg */
+/* v to sf significant figures (0: up to 5, no 0s at the end), as working writes it; the text stays for 8 calls */
+char const *sci_n(double v, int sf);
+char const *sci_unit_pow(char const *u, int p);     /* "mol dm-3" to the power p; "" for 0 */
+/* a graph (.graph): the axes with their greatest values and names, then lines and dots in data units */
+void sci_axes(double x0, double x1, double y0, double y1, char const *xn, char const *yn);
+void sci_plot(double x0, double y0, double x1, double y1, uint16_t c);
+void sci_dot(double x, double y, uint16_t c);
+void sci_note_at(double x, double y, char const *s);
+
+/* --- chemical formulae (sci_mr.c) ----------------------------------------------------- */
+#define SCI_MAXEL 12
+typedef struct { uint8_t z[SCI_MAXEL]; double n[SCI_MAXEL]; int nel, charge; } sci_mol_t;
+bool sci_formula(char const *s, sci_mol_t *m);      /* "CuSO4.5H2O", "MnO4^-"; false: not a formula */
+double sci_ar(int z);                       /* AQA's periodic table, 1 decimal place */
+char const *sci_el(int z);
+double sci_mr(sci_mol_t const *m);
+void sci_mr_sum(sci_mol_t const *m, char *out, int size);   /* "23.0+16.0+1.0" */
+void sci_pretty(char const *s, char *out, int size);        /* with small numbers and charges */
+char sci_auto_case(char const *s, int n, char c);           /* the letter c typed after s[0..n) */
+
+/* --- units the subjects share ---------------------------------------------------------- */
+extern sci_unit_t const SU_MASS[], SU_KG[], SU_VOL[], SU_VOLCM[], SU_M3[], SU_CONC[], SU_GDM[], SU_PRES[], SU_TEMP[], SU_ENERGY[],
+    SU_KJ[], SU_TIME[], SU_LEN[], SU_MOL[], SU_DENS[], SU_PC[], SU_KJMOL[], SU_VOLT[], SU_HZ[], SU_SPEED[];
+
+/* --- the screens ----------------------------------------------------------------------- */
+int sci_subjects(void);                     /* how many have forms */
+sci_subject_t const *sci_subject(int i);    /* the i'th of them */
+bool sci_run(int i);                        /* its lists; true: HOME was pressed */
+int sci_count(void);                        /* every form, for HOME's search */
+sci_form_t const *sci_form(int i, sci_subject_t const **s);
+bool sci_open(int i);                       /* form i of that list; true: HOME */
+#endif
