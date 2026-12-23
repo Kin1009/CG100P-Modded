@@ -52,7 +52,7 @@ static void tidy_div(char *s, bool dec)
         char t[90], b[24];
         if(nl && nr) {
             double v = atof(l + 1) / atof(d + 2);
-            if(dec && fabs(v * 1e4 - round(v * 1e4)) < 1e-9) num(v, 10, b, sizeof b);
+            if(dec && fabs(v * 1e4 - round(v * 1e4)) < 1e-9) nb(v, 10, b);
             else {
                 int n1 = (int)(d - 1 - l - 1), n2 = (int)(r - d - 2);
                 if(n1 + n2 > 20) continue;
@@ -79,8 +79,8 @@ static char const *mt(cx v)
     double d = v ? cas_eval(v, NULL) : 0;
     if(isfinite(d)) {
         char t[40];
-        num(d, 10, t, sizeof t);
-        if(strlen(t) > 8) num(d, 5, t, sizeof t);
+        nb(d, 10, t);
+        if(strlen(t) > 8) nb(d, 5, t);
         snprintf(o, sizeof b[0], "%s", t);
         return o;
     }
@@ -452,7 +452,7 @@ static bool t_connect(A, uint8_t const *ch)
     double dec = F / M;
     if(!isfinite(dec) || !(dec > 0)) return fail("Math ERROR", "Nothing slows it down: give its resistance or " MU, k == 2 && set == 2 ? F2 : MF);
     char st[40];
-    num(dec, 5, st, sizeof st);
+    nb(dec, 5, st);
     if(set == 2) sy("Behind, m" S2 ": " MMN "%s=%sa", mt(nicen(F)), mt(nicen(M)));
     else if(set == 0) sy("%s only its weight: a=" MMN "g", who[sw ? 4 : 0][1]);
     else if(set == 1) sy("On the table: " MMN MU "m" S1 "g=m" S1 "a");
@@ -461,14 +461,12 @@ static bool t_connect(A, uint8_t const *ch)
     ans_num(set == 2 ? "Bar breaks: a=" : "String breaks: a=", -dec, "m/s" SQ);
     sy("v" SQ "=u" SQ "+2as: 0=%s" SQ "+2(" MMN "%s)s", mt(f[BV]), st);
     ans_num("Stops after s=", v * v / (2 * dec), "m");
-    num(v * v / (2 * dec), 5, st, sizeof st);
-    sy("s=%s m", st);
+    sy("s=%s m", g5(v * v / (2 * dec)));
     sy("Assume: it does not reach the pulley or the other one, no air resistance");
     if(set == 2 && f[DR]) {                 /* and the one in front speeds up */
         double m = cas_eval(m1, sv), a1 = (cas_eval(Dc, sv) - cas_eval(r1, sv)) / m;
         if(isfinite(a1)) {
-            num(a1, 5, st, sizeof st);
-            sy("Front, m" S1 ": no T pulls it back, so its acceleration goes up to %s m/s" SQ, st);
+            sy("Front, m" S1 ": no T pulls it back, so its acceleration goes up to %s m/s" SQ, g5(a1));
             ans_num("Front a=", a1, "m/s" SQ);
         }
     }
@@ -577,8 +575,8 @@ static bool t_fma(A, uint8_t const *ch)
     double r0 = cas_eval(R[0], NULL), r1 = cas_eval(R[1], NULL);
     answer_text(plab(strlen(rt) > 40 ? "R:" : (snprintf(t, sizeof t, "R=%s N", rt), t)));
     double mag = hypot(r0, r1);
-    { char b[40]; num(r0, 10, b, sizeof b); if(strlen(b) > 8) num(r0, 5, b, sizeof b); snprintf(x, sizeof x, r0 < 0 ? "(%s)" SQ : "%s" SQ, b);
-      num(r1, 10, b, sizeof b); if(strlen(b) > 8) num(r1, 5, b, sizeof b); snprintf(y, sizeof y, r1 < 0 ? "(%s)" SQ : "%s" SQ, b); }
+    { char b[40]; nb(r0, 10, b); if(strlen(b) > 8) nb(r0, 5, b); snprintf(x, sizeof x, r0 < 0 ? "(%s)" SQ : "%s" SQ, b);
+      nb(r1, 10, b); if(strlen(b) > 8) nb(r1, 5, b); snprintf(y, sizeof y, r1 < 0 ? "(%s)" SQ : "%s" SQ, b); }
     sy("|R|=" ROOT "(%s+%s)", x, y);
     if(how) sy("|R|=%s N", mt(c_flt(mag)));
     ans_num("|R|=", mag, "N");
@@ -588,20 +586,17 @@ static bool t_fma(A, uint8_t const *ch)
         double ang = atan2(r1, r0) * 180 / DM_PI;
         fmt_acc(fabs(ang), s, sizeof s);
         char ax[40], ay[40];
-        num(fabs(r0), how ? 5 : 10, ax, sizeof ax); num(fabs(r1), how ? 5 : 10, ay, sizeof ay);
+        nb(fabs(r0), how ? 5 : 10, ax); nb(fabs(r1), how ? 5 : 10, ay);
         sy("tan" THETA "=%s" DIV "%s, " THETA "=%s" DEG " %s i", ay, ax, s, ang >= 0 ? "above" : "below");
         if(r0 < 0) line("(measured from " MMN "i: R points left)", false);
-        snprintf(t, sizeof t, "%s" DEG " %s %si", s, ang >= 0 ? "above" : "below", r0 < 0 ? MMN : "");
-        answer_text(plab(t));
+        an("%s" DEG " %s %si", s, ang >= 0 ? "above" : "below", r0 < 0 ? MMN : "");
         if(how == 1) { fmt_acc(brg, s, sizeof s); sy("Bearing of R (clockwise from North): %s%s" DEG, brg0(s), s); an("Bearing=%s%s" DEG, brg0(s), s); }
     }
     carry_num("Ri", r0); carry_num("Rj", r1);
     next_part();
     head("Equilibrium: the force that balances");
     ij_txt(-r0 + 0.0, -r1 + 0.0, false, x, sizeof x);
-    snprintf(t, sizeof t, "F=" MMN "R=%s N", x);
-    line(t, false);
-    answer_text(plab(t));
+    sa("F=" MMN "R=%s N", x);
     if(how == 1 && mag > 1e-9) {
         fmt_acc(fmod(brg + 180, 360), s, sizeof s);
         sy("The same size, the opposite way: bearing %s%s" DEG, brg0(s), s);
@@ -616,9 +611,7 @@ static bool t_fma(A, uint8_t const *ch)
     char aij[60], uij[60], vij[60];
     ij_txt(ai, aj, true, aij, sizeof aij);
     sy("a=(%s)" DIV "%s", rt, mt(f[M]));
-    snprintf(t, sizeof t, "a=%s m/s" SQ, aij);
-    line(t, false);
-    answer_text(plab(t));
+    sa("a=%s m/s" SQ, aij);
     ans_num("|a|=", hypot(ai, aj), "m/s" SQ);
     carry_num("a=", hypot(ai, aj));
     next_part();
@@ -630,9 +623,7 @@ static bool t_fma(A, uint8_t const *ch)
     ij_txt(ui, uj, false, uij, sizeof uij);
     ij_txt(vi, vj, true, vij, sizeof vij);
     sy("v=(%s)+%s(%s)", uij, mt(f[TT]), aij);
-    snprintf(t, sizeof t, "v=%s m/s", vij);
-    line(t, false);
-    answer_text(plab(t));
+    sa("v=%s m/s", vij);
     ans_num("Speed=", hypot(vi, vj), "m/s");
     return true;
 }

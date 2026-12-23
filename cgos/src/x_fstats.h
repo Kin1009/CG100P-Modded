@@ -16,33 +16,6 @@ static double *fs_mem;                      /* 12 lists of FSN */
 enum { M_A, M_B, M_C, M_D, M_E1, M_F, M_G, M_H, M_COUNT };
 #define ML(k) (fs_mem + (k) * FSN)
 
-/* numbers as text: gg as given (10 figures), g5 found (5 figures), gp a probability */
-static char const *gn(double v, int sig) { static char b[16][32]; static int k; k = (k + 1) & 15; num(v, sig, b[k], sizeof b[k]); return b[k]; }
-static char const *gg(double v) { return gn(v, 10); }
-static char const *g5(double v) { return gn(v, 5); }
-/* the same in brackets when it is negative, after a minus or before a power */
-static char const *gb(double v) { static char b[8][36]; static int k; if(v >= 0) return gg(v); k = (k + 1) & 7; snprintf(b[k], sizeof b[k], "(%s)", gg(v)); return b[k]; }
-
-static void sy_put(char const *t) { line(t, false); }       /* (the Result tab cuts it at spaces to its width) */
-static void sy(char const *f, ...)
-{
-    char t[420];
-    va_list ap;
-    va_start(ap, f);
-    vsnprintf(t, sizeof t, f, ap);
-    va_end(ap);
-    sy_put(t);
-}
-static void an(char const *f, ...)
-{
-    char t[96];
-    va_list ap;
-    va_start(ap, f);
-    vsnprintf(t, sizeof t, f, ap);
-    va_end(ap);
-    answer_text(plab(t));
-}
-
 static double fs_inv(int d, double df, double p)    /* the value with p below it */
 {
     dist_t T = { d, d == D_NORMAL ? 0 : df, d == D_NORMAL ? 1 : 0, 0 };
@@ -202,7 +175,7 @@ static bool t_fci(A, uint8_t const *ch)
     if(!(lv > 0 && lv < 1)) return fail("Range ERROR", "Level: e.g. 95", 9);
     if(!fs_num(a, 10, &pm, &hpm) || !fs_num(a, 11, &cl, &hcl) || !fs_num(a, 12, &lo, &hlo) || !fs_num(a, 13, &hi, &hhi)) return false;
     char L[32];
-    num(lv * 100, 10, L, sizeof L);
+    nb(lv * 100, 10, L);
     double p = (1 + lv) / 2, z = fs_inv(D_NORMAL, 0, p), k;
     if(hlo || hhi) {                        /* the interval given: what made it */
         if(!hlo || !hhi) return fail("Missing Value", "Fill in both ends", hlo ? 13 : 12);

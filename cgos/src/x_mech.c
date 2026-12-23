@@ -300,7 +300,7 @@ static bool trig_of(A, int how, int f, char const *nm, trig_t *t)
         t->s = w >= 0 ? RT(c_rat(w, 4)) : c_flt(sin(th));
         t->k = w >= 0 ? RT(c_rat(4 - w, 4)) : c_flt(cos(th));
         char n[24];
-        num(v, 10, n, sizeof n);
+        nb(v, 10, n);
         snprintf(t->sv, sizeof t->sv, "sin %s" DEG, n);
         snprintf(t->kv, sizeof t->kv, "cos %s" DEG, n);
     }
@@ -375,8 +375,8 @@ static void direction_lines(double x, double y, char const *what)
     if(be < 0) be += 360;
     fmt_acc(ang, n, sizeof n);
     fmt_acc(be, bn, sizeof bn);
-    num(fabs(x), 6, ax, sizeof ax);
-    num(fabs(y), 6, ay, sizeof ay);
+    nb(fabs(x), 6, ax);
+    nb(fabs(y), 6, ay);
     if(x == 0 || y == 0) snprintf(t, sizeof t, "%s: along %s%s", what, x < 0 || y < 0 ? MINUS : "", x == 0 ? "j" : "i");
     else {
         snprintf(t, sizeof t, "tan" THETA "=%s" DIV "%s, " THETA "=%s" DEG, ay, ax, n);
@@ -400,7 +400,7 @@ static cx direction_eq(int kind, cx x, cx y, cx p, cx q, char const *nm)
         be = fmod(fmod(be, 360) + 360, 360);
         double m8 = be / 45;
         char n[24];
-        num(be, 10, n, sizeof n);
+        nb(be, 10, n);
         if(fabs(m8 - round(m8)) < 1e-9) {
             static signed char const e[8] = { 0, 1, 1, 1, 0, -1, -1, -1 };
             int k = (int)round(m8) & 7;
@@ -973,7 +973,7 @@ static bool pj_all(A, bool found)
         double vy = -sqrt(uy * uy + 2 * g * h), V = hypot(ux, vy);
         char s[90], n[40], m[40];
         head("Speed as it lands");
-        num(-vy, 5, n, sizeof n); num(ux, 5, m, sizeof m);
+        nb(-vy, 5, n); nb(ux, 5, m);
         snprintf(s, sizeof s, "Down: %s; across still %s", n, m); line(s, false);
         snprintf(s, sizeof s, "Speed=" ROOT "(%s" SQ "+%s" SQ ")", m, n); line(s, false);
         out("Landing speed=", c_flt(V), "m/s");
@@ -1017,7 +1017,7 @@ static void pj_angles(double const *T, int n, double x0)
     for(int i = 1; i < n; i++) if(T[i] > T[hi]) hi = i;
     if(n > 1) line("The bigger angle goes higher:", false);
     double sn = T[hi] / sqrt(1 + T[hi] * T[hi]), H = U * U * sn * sn / (2 * g), xt = U * U * sn * sqrt(1 - sn * sn) / g;
-    num(sn, 5, n1, sizeof n1);
+    nb(sn, 5, n1);
     snprintf(t, sizeof t, "sin " THETA "=%s", n1); line(t, false);
     lb b;
     lb0(&b, "0=("); lv(&b, pj_U); ls(&b, TIMES); ls(&b, n1); ls(&b, ")" SQ MINUS "2"); b.last = 'd'; lv(&b, pj_g); ls(&b, "s"); le(&b);
@@ -1098,8 +1098,8 @@ static bool pj_point(A, cx x0, cx y0, bool lands)
         double keep[2];
         for(int i = 0; i < (D > 0 ? 2 : 1); i++) if(r[i] > 0) keep[n++] = r[i];
         if(!n) { line("No angle above the horizontal", false); answer_text(plab("No angle above the horizontal")); return true; }
-        num(keep[0], 6, n1, sizeof n1);
-        if(n > 1) { num(keep[1], 6, n2, sizeof n2); snprintf(s, sizeof s, "tan " THETA "=%s or %s", n1, n2); } else snprintf(s, sizeof s, "tan " THETA "=%s", n1);
+        nb(keep[0], 6, n1);
+        if(n > 1) { nb(keep[1], 6, n2); snprintf(s, sizeof s, "tan " THETA "=%s or %s", n1, n2); } else snprintf(s, sizeof s, "tan " THETA "=%s", n1);
         line(s, false);
         answer_text(plab(s));
         pj_angles(keep, n, lands ? NAN : val(x0));
@@ -1993,7 +1993,7 @@ bool em_stages(A)
             tcum = simp(c_add(tcum, t));
             if(k && all && isnum(tcum)) {
                 char s[60], n[40];
-                num(val(tcum), 6, n, sizeof n);
+                nb(val(tcum), 6, n);
                 snprintf(s, sizeof s, "Distance in the first %s s=", n);
                 out(s, cum, "m");
             }
@@ -2104,7 +2104,7 @@ static bool vc_angle(char const *nm, cx b2, cx c2, cx a2)
     take();
     snprintf(t, sizeof t, "cos %s=", nm);
     S->value(plab(t), cs);
-    num(acos(fmax(-1, fmin(1, val(cs)))) * 180 / DM_PI, 6, n, sizeof n);
+    nb(acos(fmax(-1, fmin(1, val(cs)))) * 180 / DM_PI, 6, n);
     snprintf(t, sizeof t, "Angle %s=%s" DEG, nm, n); line(t, false); answer_text(plab(t));
     next_part();
     return true;
