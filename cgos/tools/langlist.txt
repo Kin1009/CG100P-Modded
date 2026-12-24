@@ -153,7 +153,7 @@ Working	wraps	126	cas_tools.c:27	Turning point:
 Working	wraps	84	cas_tools.c:55	Quotient:
 Working	wraps	97	cas_tools.c:56	Remainder:
 Working	wraps	231	cas_tools.c:57 x_eqx.c:4393	Remainder 0: it is a factor
-Working	wraps	138	cas_tools.c:130 x_formula.c:4027	Sum to infinity:
+Working	wraps	138	cas_tools.c:130 x_formula.c:4045	Sum to infinity:
 Working	wraps	130	cas_tools.c:135	Sum of n terms:
 Working	wraps	374	cas_tools.c:143	Standard results for the sums of r, r\xe5\xc2, r\xe5\xc3
 Working	wraps	272	cas_tools.c:189	Each step: new x = x - f(x)/f'(x)
@@ -533,13 +533,13 @@ Working	wraps	116	cas_wk1.c:547	Gradient: n =
 Working	wraps	260	cas_wk1.c:548 cas_wk1.c:555	Intercept: log a = , so a = 10 = 
 Working	wraps	267	cas_wk1.c:553	y = abx, so log y = log a + x log b
 Working	wraps	253	cas_wk1.c:554	Gradient: log b = , so b = 10 = 
-Working	wraps	107	cudb.c:648 cudb.c:737 cudb.c:888 +1	File missing
-Working	wraps	109	cudb.c:715	Not a number
-Working	wraps	113	cudb.c:739 cudb.c:892 cudb.c:894 +4	File damaged
-Working	wraps	65	cudb.c:739	no rows
-Working	wraps	152	cudb.c:892 cudb_parse.c:481	not a picture file
-Working	wraps	177	cudb.c:898 cudb_parse.c:486	page table cut short
-Working	wraps	190	cudb.c:1137	Needs a newer CG100+
+Working	wraps	107	cudb.c:647 cudb.c:736 cudb.c:886 +1	File missing
+Working	wraps	109	cudb.c:714	Not a number
+Working	wraps	113	cudb.c:738 cudb.c:890 cudb.c:892 +4	File damaged
+Working	wraps	65	cudb.c:738	no rows
+Working	wraps	152	cudb.c:890 cudb_parse.c:481	not a picture file
+Working	wraps	177	cudb.c:896 cudb_parse.c:486	page table cut short
+Working	wraps	190	cudb.c:1135	Needs a newer CG100+
 Working	wraps	190	cudb_parse.c:482	needs a newer CG100+
 Working	wraps	103	cudb_parse.c:482	bad version
 Working	wraps	131	cudb_parse.c:483	file over 16 MB
@@ -563,8 +563,8 @@ Working	wraps	300	gt_sketch.c:541	At (\x060, \x061): the tangent is upright
 Working	wraps	261	gt_sketch.c:561	Normal gradient = -1 \xb9 \x060 = \x061
 Working	wraps	79	letters.c:50 letters.c:56	 (stored)
 Working	wraps	150	letters.c:56	 (nothing stored)
-Working	wraps	84	stat.c:1738 stattests.c:547 x_solve.c:1554 +2	Reject H0
-Working	wraps	140	stat.c:1738 stattests.c:547 x_solve.c:1554 +2	Do not reject H0
+Working	wraps	84	stat.c:1737 stattests.c:547 x_solve.c:1554 +2	Reject H0
+Working	wraps	140	stat.c:1737 stattests.c:547 x_solve.c:1554 +2	Do not reject H0
 Working	wraps	180	x_alg.c:573	Solve them together:
 Working	wraps	119	x_alg.c:583	The equation:
 Working	wraps	104	x_alg.c:589	Factorised:
@@ -698,37 +698,37 @@ Working	wraps	224	x_formula.c:2180	No value makes them equal
 Working	wraps	191	x_formula.c:2189	\x060 (the only solution)
 Working	wraps	171	x_formula.c:2200	\x060-\x061 is not \x062-\x063
 Working	wraps	220	x_formula.c:2207	nth term=\x060+\x061(n-1)=\x062
-Working	wraps	145	x_formula.c:3674 x_formula.c:3684	a sum to infinity
-Working	wraps	116	x_formula.c:3675 x_formula.c:3684	needs -1<r<1
-Working	wraps	118	x_formula.c:3684	No value fits:
-Working	wraps	169	x_formula.c:3702	Can't solve this for
-Working	wraps	130	x_formula.c:3708	sin and cos are
-Working	wraps	149	x_formula.c:3708	between -1 and 1
-Working	wraps	162	x_formula.c:3725	Smallest positive:
-Working	wraps	129	x_formula.c:3892	S=T for every n
-Working	wraps	137	x_formula.c:3893	S=T only at n=0:
-Working	wraps	208	x_formula.c:3893	no n>0 makes them equal
-Working	wraps	114	x_formula.c:3905	n=0 rejected
-Working	wraps	90	x_formula.c:3906 x_formula.c:3909	(no terms)
-Working	wraps	125	x_formula.c:3909	n=\x060 rejected
-Working	wraps	111	x_formula.c:3911	No n>0 makes
-Working	wraps	182	x_formula.c:3912	n is no whole number:
-Working	wraps	90	x_formula.c:3912	no n makes
-Working	wraps	137	x_formula.c:3919 x_formula.c:4025 x_formula.c:4339 +1	First term a=\x060
-Working	wraps	143	x_formula.c:3920 x_formula.c:4339 x_formula.c:4592	Difference d=\x060
-Working	wraps	110	x_formula.c:4001	Divide: r=\x060
-Working	wraps	165	x_formula.c:4021	All terms positive:
-Working	wraps	140	x_formula.c:4021	If r is negative:
-Working	wraps	139	x_formula.c:4021	If r is positive:
-Working	wraps	93	x_formula.c:4024	Ratio r=\x060
-Working	wraps	137	x_formula.c:4045	it needs -1<r<1
-Working	wraps	103	x_formula.c:4302	fill in Sum S
-Working	wraps	126	x_formula.c:4302	fill in Sum S or
-Working	wraps	151	x_formula.c:4303	fill in nth term: n
-Working	wraps	108	x_formula.c:4303	and nth term
-Working	wraps	130	x_formula.c:4304	fill in nth term
-Working	wraps	134	x_formula.c:4591	a=\x060 with d=\x061
-Working	wraps	122	x_formula.c:4602	Smallest a=\x060
+Working	wraps	145	x_formula.c:3692 x_formula.c:3702	a sum to infinity
+Working	wraps	116	x_formula.c:3693 x_formula.c:3702	needs -1<r<1
+Working	wraps	118	x_formula.c:3702	No value fits:
+Working	wraps	169	x_formula.c:3720	Can't solve this for
+Working	wraps	130	x_formula.c:3726	sin and cos are
+Working	wraps	149	x_formula.c:3726	between -1 and 1
+Working	wraps	162	x_formula.c:3743	Smallest positive:
+Working	wraps	129	x_formula.c:3910	S=T for every n
+Working	wraps	137	x_formula.c:3911	S=T only at n=0:
+Working	wraps	208	x_formula.c:3911	no n>0 makes them equal
+Working	wraps	114	x_formula.c:3923	n=0 rejected
+Working	wraps	90	x_formula.c:3924 x_formula.c:3927	(no terms)
+Working	wraps	125	x_formula.c:3927	n=\x060 rejected
+Working	wraps	111	x_formula.c:3929	No n>0 makes
+Working	wraps	182	x_formula.c:3930	n is no whole number:
+Working	wraps	90	x_formula.c:3930	no n makes
+Working	wraps	137	x_formula.c:3937 x_formula.c:4043 x_formula.c:4357 +1	First term a=\x060
+Working	wraps	143	x_formula.c:3938 x_formula.c:4357 x_formula.c:4610	Difference d=\x060
+Working	wraps	110	x_formula.c:4019	Divide: r=\x060
+Working	wraps	165	x_formula.c:4039	All terms positive:
+Working	wraps	140	x_formula.c:4039	If r is negative:
+Working	wraps	139	x_formula.c:4039	If r is positive:
+Working	wraps	93	x_formula.c:4042	Ratio r=\x060
+Working	wraps	137	x_formula.c:4063	it needs -1<r<1
+Working	wraps	103	x_formula.c:4320	fill in Sum S
+Working	wraps	126	x_formula.c:4320	fill in Sum S or
+Working	wraps	151	x_formula.c:4321	fill in nth term: n
+Working	wraps	108	x_formula.c:4321	and nth term
+Working	wraps	130	x_formula.c:4322	fill in nth term
+Working	wraps	134	x_formula.c:4609	a=\x060 with d=\x061
+Working	wraps	122	x_formula.c:4620	Smallest a=\x060
 Working	wraps	144	x_mech.c:429	so its i part is 0
 Working	wraps	145	x_mech.c:429	so its j part is 0
 Working	wraps	211	x_mech.c:431	so the i part = the j part
@@ -1074,8 +1074,8 @@ help	wraps	1080	catalog.c:3311	sine cosine model wave period periodic amplitude 
 help	wraps	575	catalog.c:3317	function functions composite inverse domain range fg gf one many
 help	wraps	1407	catalog.c:3318	range values k discriminant intersect intersects intersection meets crosses twice real roots distinct tangent circles set notation quadratic positive how many
 help	wraps	1640	catalog.c:3319	prove proof contradiction even odd irrational primes infinitely integers counter example counterexample disprove integer multiple prime rational irrational statement true whole number
-help	wraps	2294	cudb.c:1444	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
-help	wraps	837	cudb.c:1447	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
+help	wraps	2294	cudb.c:1442	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
+help	wraps	837	cudb.c:1445	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
 help	wraps	629	cudb_parse.c:52	AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
 help	wraps	155	fin_work.c:97	k=%s times a year
 help	wraps	216	fin_work.c:122	%s[%s|%s] payments=%s
@@ -1555,31 +1555,31 @@ help	wraps	2391	x_formula.c:2077 x_formula.c:2078	Work-energy: change in KE + ch
 help	wraps	2689	x_formula.c:2079	u is the speed at the lowest point; \xe6G is measured from the downward vertical.|Energy is conserved: no air resistance.|T is the tension (or the reaction inside a smooth bowl).|A string goes slack when T=0.|Complete circles on a string: T\x120 at the top, so u\xe5\xc2\x125gr (u min).|On a rod: v\x120 at the top, so u\xe5\xc2\x124gr.
 help	wraps	1549	x_formula.c:2080	u is the speed at the top; \xe6G is measured from the upward vertical.|Energy is conserved: the surface is smooth.|R is the reaction of the surface.|It leaves the surface when R=0.
 help	wraps	1744	x_formula.c:2081	Each part is a particle at its own centre of mass.|A uniform lamina: use areas for the masses.|A part cut out has a negative mass.|Moments about each axis: total mass \xa9 \xc2 = the sum of each mass \xa9 its x.
-help	wraps	1283	x_formula.c:2762	displacement from the start; take one direction as +|velocity at the start|velocity at the end|acceleration, constant; - if it slows down|time taken
-help	wraps	1974	x_formula.c:2763	speed it is projected at|angle of projection above the horizontal|height it starts above the ground||time in the air, until it lands|range: horizontal distance to where it lands|greatest height above the ground|speed as it lands
-help	wraps	2809	x_formula.c:2764	angle of the slope; 0 on level ground|mass; or give Weight instead||coefficient of friction|pulling force, up the slope (forwards on level ground)|acceleration up the slope; - if down|normal reaction from the surface|friction, down the slope: it moves up the slope, or is about to|angle of P above the slope; 0: along the slope|
-help	wraps	2817	x_formula.c:2765	angle of the slope; 0 on level ground|mass; or give Weight instead||coefficient of friction|pulling force, up the slope; - if it pulls down the slope|acceleration up the slope; - if down|normal reaction from the surface|friction, up the slope: it moves down the slope, or is about to|angle of P above the slope; 0: along the slope|
-help	wraps	2685	x_formula.c:2766	length of the beam PQ|weight of the beam, at its middle|distance of support X from end P|distance of support Y from end Q|a load on the beam; 0 if there is none|distance of W\xe5\xd1 from end P|a second load; 0 if there is none|distance of W\xe5\xd2 from end P|reaction at support X, upwards|reaction at support Y, upwards
-help	wraps	2700	x_formula.c:2767	mass of A|mass of B|velocity of A before; + is towards B|velocity of B before; + is the same way as for A|velocity of A after|velocity of B after|coefficient of restitution, 0 to 1|impulse on B, + in the + direction|kinetic energy lost|kinetic energy lost, as a %sf the kinetic energy before|speed of separation after
-help	wraps	2442	x_formula.c:2768	mass; or give Weight instead||speed at the start|speed at the end|height gained; - if it goes down|work done by a driving force, such as an engine|constant resistance or friction, against the motion|distance moved|pulling force|angle of P above the direction of motion; 0: along it|
-help	wraps	1695	x_formula.c:2769	power of the engine|driving force of the engine|speed|resistance to the motion|mass; or give Weight instead||angle of the slope it goes up; 0 on a level road|acceleration; 0 at its greatest speed|
-help	wraps	1227	x_formula.c:2770	mass|radius of the circle|speed|angular speed|acceleration, towards the centre|resultant force, towards the centre|time for one revolution
-help	wraps	1127	x_formula.c:2771	modulus of elasticity|natural length|extension beyond the natural length|tension|elastic potential energy stored|stiffness \xe6J/l
-help	wraps	1497	x_formula.c:2772	acceleration = -\xe6X\xe5\xc2x|period: time for one oscillation|amplitude|displacement from the centre|speed at x|greatest speed, at the centre|greatest acceleration, at the ends
-help	wraps	1174	x_formula.c:2773	a value of X|probability that X is less than x ([OK]: greater than, exceeds)|standardised value of x, (x-\xe6K)/\xe6Q|mean|standard deviation
-help	wraps	2104	x_formula.c:2774	first value of X|probability that X is less than x\xe5\xd1 ([OK]: greater than, exceeds)|standardised value of x\xe5\xd1|second value of X|probability that X is less than x\xe5\xd2 ([OK]: greater than, exceeds)|standardised value of x\xe5\xd2|mean|standard deviation
-help	wraps	4013	x_formula.c:2775	the term after the \xe5Q, as printed (ALPHA 6 types r); its other letters are unknown constants|the number under the \xe5Q (empty: 1)|the number on top of the \xe5Q|first term|common difference|the term's number (40 for the 40th term; two terms: 7,12)|a number, or like 4u2 (4 \xa9 the 2nd term); two terms: 14,23|sum of the first n terms, or of the \xe5Q; or like S6\xe5\xc2|how many terms the sum has|first term of a second series (S\xe5\xde = T\xe5\xde)|common difference of the second series
-help	wraps	3426	x_formula.c:2776	the sum's term in n, as printed after \xe5Q (ALPHA 8 types n); fills a and r|where n starts (empty: 1), here or for a sum of the terms given|first term|common ratio|number of terms, or the term's number (2 for the 2nd term)|the nth term|sum of the first n terms|sum to infinity; only when r is between -1 and 1|with two terms given: the other one's number|its value; a, r and the sum to infinity are found
-help	wraps	1258	x_formula.c:2777	side opposite angle A|side opposite angle B|side opposite angle C|angle A, in degrees|angle B, in degrees|angle C, in degrees|area of the triangle
-help	wraps	1417	x_formula.c:2778	radius|angle at the centre, in radians|arc length|area of the sector|area of the segment, between the chord and the arc|length of the chord|perimeter of the sector
-help	wraps	3894	x_formula.c:2779	mass of A|mass of B|coefficient of restitution, 0 to 1|speed of A before|angle of A's path to the line of centres (A to B)|speed of B before|angle of B's path to the line of centres|velocity of A along the line of centres after|velocity of B along the line of centres after|speed of A after|angle of A's path after, to the line of centres|speed of B after|angle of B's path after, to the line of centres|impulse on B, along the line of centres|kinetic energy lost
-help	wraps	3196	x_formula.c:2780	mass|velocity along the wall: it does not change|velocity into the wall, before|speed before|angle between the path and the wall, before|coefficient of restitution, 0 to 1|speed after|angle between the path and the wall, after|angle the direction of motion turns through|impulse from the wall|kinetic energy lost|kinetic energy lost, as a %sf the kinetic energy before
-help	wraps	2732	x_formula.c:2781	mass; or give Weight instead||speed at the start|speed after moving d up the slope|angle of the slope|distance moved up the slope|coefficient of friction; 0: smooth|any other constant resistance|pulling force; 0 if there is none|height gained|friction, down the slope|angle of P above the slope; 0: along the slope|
-help	wraps	2869	x_formula.c:2782	mass; or give Weight instead||speed at the start|speed after moving d down the slope|angle of the slope|distance moved down the slope|coefficient of friction; 0: smooth|any other constant resistance|pulling force, down the slope; 0 if there is none|height lost|friction, up the slope|angle of P above the slope; 0: along the slope|
-help	wraps	2439	x_formula.c:2783	mass|radius: the length of the string||speed at the lowest point|angle turned from the lowest point (from the downward vertical)|height above the lowest point|speed at that point|tension in the string (or the reaction inside a bowl)|least speed at the bottom for complete circles|
-help	wraps	1358	x_formula.c:2784	mass|radius of the sphere||speed at the top|angle from the upward vertical|height below the top|speed at that point|reaction of the surface; 0 as it leaves|
-help	wraps	2910	x_formula.c:2785	mass (or area) of part 1|x of part 1's centre of mass|y of part 1's centre of mass|mass (or area) of part 2|x of part 2's centre of mass|y of part 2's centre of mass|mass of part 3; 0 if none, - if it is cut out|x of part 3's centre of mass|y of part 3's centre of mass|x of the whole shape's centre of mass|y of the whole shape's centre of mass
-help	wraps	531	x_formula.c:3363	With n=%s the last term is %s, below 0: if that can't be, n=%s
+help	wraps	1283	x_formula.c:2780	displacement from the start; take one direction as +|velocity at the start|velocity at the end|acceleration, constant; - if it slows down|time taken
+help	wraps	1974	x_formula.c:2781	speed it is projected at|angle of projection above the horizontal|height it starts above the ground||time in the air, until it lands|range: horizontal distance to where it lands|greatest height above the ground|speed as it lands
+help	wraps	2809	x_formula.c:2782	angle of the slope; 0 on level ground|mass; or give Weight instead||coefficient of friction|pulling force, up the slope (forwards on level ground)|acceleration up the slope; - if down|normal reaction from the surface|friction, down the slope: it moves up the slope, or is about to|angle of P above the slope; 0: along the slope|
+help	wraps	2817	x_formula.c:2783	angle of the slope; 0 on level ground|mass; or give Weight instead||coefficient of friction|pulling force, up the slope; - if it pulls down the slope|acceleration up the slope; - if down|normal reaction from the surface|friction, up the slope: it moves down the slope, or is about to|angle of P above the slope; 0: along the slope|
+help	wraps	2685	x_formula.c:2784	length of the beam PQ|weight of the beam, at its middle|distance of support X from end P|distance of support Y from end Q|a load on the beam; 0 if there is none|distance of W\xe5\xd1 from end P|a second load; 0 if there is none|distance of W\xe5\xd2 from end P|reaction at support X, upwards|reaction at support Y, upwards
+help	wraps	2700	x_formula.c:2785	mass of A|mass of B|velocity of A before; + is towards B|velocity of B before; + is the same way as for A|velocity of A after|velocity of B after|coefficient of restitution, 0 to 1|impulse on B, + in the + direction|kinetic energy lost|kinetic energy lost, as a %sf the kinetic energy before|speed of separation after
+help	wraps	2442	x_formula.c:2786	mass; or give Weight instead||speed at the start|speed at the end|height gained; - if it goes down|work done by a driving force, such as an engine|constant resistance or friction, against the motion|distance moved|pulling force|angle of P above the direction of motion; 0: along it|
+help	wraps	1695	x_formula.c:2787	power of the engine|driving force of the engine|speed|resistance to the motion|mass; or give Weight instead||angle of the slope it goes up; 0 on a level road|acceleration; 0 at its greatest speed|
+help	wraps	1227	x_formula.c:2788	mass|radius of the circle|speed|angular speed|acceleration, towards the centre|resultant force, towards the centre|time for one revolution
+help	wraps	1127	x_formula.c:2789	modulus of elasticity|natural length|extension beyond the natural length|tension|elastic potential energy stored|stiffness \xe6J/l
+help	wraps	1497	x_formula.c:2790	acceleration = -\xe6X\xe5\xc2x|period: time for one oscillation|amplitude|displacement from the centre|speed at x|greatest speed, at the centre|greatest acceleration, at the ends
+help	wraps	1174	x_formula.c:2791	a value of X|probability that X is less than x ([OK]: greater than, exceeds)|standardised value of x, (x-\xe6K)/\xe6Q|mean|standard deviation
+help	wraps	2104	x_formula.c:2792	first value of X|probability that X is less than x\xe5\xd1 ([OK]: greater than, exceeds)|standardised value of x\xe5\xd1|second value of X|probability that X is less than x\xe5\xd2 ([OK]: greater than, exceeds)|standardised value of x\xe5\xd2|mean|standard deviation
+help	wraps	4013	x_formula.c:2793	the term after the \xe5Q, as printed (ALPHA 6 types r); its other letters are unknown constants|the number under the \xe5Q (empty: 1)|the number on top of the \xe5Q|first term|common difference|the term's number (40 for the 40th term; two terms: 7,12)|a number, or like 4u2 (4 \xa9 the 2nd term); two terms: 14,23|sum of the first n terms, or of the \xe5Q; or like S6\xe5\xc2|how many terms the sum has|first term of a second series (S\xe5\xde = T\xe5\xde)|common difference of the second series
+help	wraps	3426	x_formula.c:2794	the sum's term in n, as printed after \xe5Q (ALPHA 8 types n); fills a and r|where n starts (empty: 1), here or for a sum of the terms given|first term|common ratio|number of terms, or the term's number (2 for the 2nd term)|the nth term|sum of the first n terms|sum to infinity; only when r is between -1 and 1|with two terms given: the other one's number|its value; a, r and the sum to infinity are found
+help	wraps	1258	x_formula.c:2795	side opposite angle A|side opposite angle B|side opposite angle C|angle A, in degrees|angle B, in degrees|angle C, in degrees|area of the triangle
+help	wraps	1417	x_formula.c:2796	radius|angle at the centre, in radians|arc length|area of the sector|area of the segment, between the chord and the arc|length of the chord|perimeter of the sector
+help	wraps	3894	x_formula.c:2797	mass of A|mass of B|coefficient of restitution, 0 to 1|speed of A before|angle of A's path to the line of centres (A to B)|speed of B before|angle of B's path to the line of centres|velocity of A along the line of centres after|velocity of B along the line of centres after|speed of A after|angle of A's path after, to the line of centres|speed of B after|angle of B's path after, to the line of centres|impulse on B, along the line of centres|kinetic energy lost
+help	wraps	3196	x_formula.c:2798	mass|velocity along the wall: it does not change|velocity into the wall, before|speed before|angle between the path and the wall, before|coefficient of restitution, 0 to 1|speed after|angle between the path and the wall, after|angle the direction of motion turns through|impulse from the wall|kinetic energy lost|kinetic energy lost, as a %sf the kinetic energy before
+help	wraps	2732	x_formula.c:2799	mass; or give Weight instead||speed at the start|speed after moving d up the slope|angle of the slope|distance moved up the slope|coefficient of friction; 0: smooth|any other constant resistance|pulling force; 0 if there is none|height gained|friction, down the slope|angle of P above the slope; 0: along the slope|
+help	wraps	2869	x_formula.c:2800	mass; or give Weight instead||speed at the start|speed after moving d down the slope|angle of the slope|distance moved down the slope|coefficient of friction; 0: smooth|any other constant resistance|pulling force, down the slope; 0 if there is none|height lost|friction, up the slope|angle of P above the slope; 0: along the slope|
+help	wraps	2439	x_formula.c:2801	mass|radius: the length of the string||speed at the lowest point|angle turned from the lowest point (from the downward vertical)|height above the lowest point|speed at that point|tension in the string (or the reaction inside a bowl)|least speed at the bottom for complete circles|
+help	wraps	1358	x_formula.c:2802	mass|radius of the sphere||speed at the top|angle from the upward vertical|height below the top|speed at that point|reaction of the surface; 0 as it leaves|
+help	wraps	2910	x_formula.c:2803	mass (or area) of part 1|x of part 1's centre of mass|y of part 1's centre of mass|mass (or area) of part 2|x of part 2's centre of mass|y of part 2's centre of mass|mass of part 3; 0 if none, - if it is cut out|x of part 3's centre of mass|y of part 3's centre of mass|x of the whole shape's centre of mass|y of the whole shape's centre of mass
+help	wraps	531	x_formula.c:3381	With n=%s the last term is %s, below 0: if that can't be, n=%s
 help	wraps	108	x_freebody.c:1340	Total force=
 help	wraps	103	x_freebody.c:1396	As printed: 
 help	wraps	204	x_freebody.c:1397	Not the printed result: 
@@ -1794,32 +1794,32 @@ help	wraps	763	x_statnotes.c:249	: <0 if it says negative (1-tailed), >0 positiv
 help	wraps	961	x_statnotes.c:252	Reject : Sufficient evidence at the __%svel to suggest a negative (positive) correlation between ___ and ___
 help	wraps	1035	x_statnotes.c:253	Do not reject : Insufficient evidence at the __%svel to suggest a negative (positive) correlation between ___ and ___
 line, maths font	19 characters	123	dyna.c:125	Variable    :%s
-line, maths font	19 characters	71	gt_func.c:973	%d:Line
-line, maths font	19 characters	95	probsim.c:1424	%s:List%d
-line, maths font	19 characters	118	stat.c:1156 stat.c:1704 stat.c:2764 +4	Binomial Test
+line, maths font	19 characters	71	gt_func.c:978	%d:Line
+line, maths font	19 characters	95	probsim.c:1425	%s:List%d
+line, maths font	19 characters	118	stat.c:1156 stat.c:1703 stat.c:2762 +4	Binomial Test
 line, maths font	19 characters	76	stat.c:1262	Graph%d
 line, maths font	19 characters	193	stattests.c:1039 stattests.c:1180	Expected Frequencies
 line, maths font	19 characters	204	stattests.c:1039	Contribution (O-E)\xe5\xc2/E
-line, maths font	19 characters	101	sysapp.c:552	Battery Log
+line, maths font	19 characters	101	sysapp.c:550	Battery Log
 line, maths font	19 characters	110	x_formula.c:2306 x_formula.c:2429	First terms=
-line, maths font	19 characters	147	x_formula.c:2561	Solution %d / %d
-line, maths font	19 characters	162	x_formula.c:2599 x_formula.c:4045	No sum to infinity:
-line, maths font	19 characters	99	x_formula.c:2601	it diverges
-message	wraps	209	cudb.c:1042	Can't open this picture:
-message	wraps	266	cudb.c:1042	convert it with Casio Unlocked
-message	wraps	192	cudb.c:1126	PDFs need converting:
-message	wraps	254	cudb.c:1126	add them with Casio Unlocked
-message	wraps	247	cudb.c:1127	Can't open this kind of file.
-message	wraps	229	cudb.c:1128	Can't open: its name is too
-message	wraps	259	cudb.c:1128	long. Rename it on a computer
-message	wraps	221	cudb.c:1128	(40 characters at most).
-message	wraps	208	cudb.c:1129	Can't open: its name has
-message	wraps	256	cudb.c:1129	letters the calculator lacks.
-message	wraps	218	cudb.c:1129	Rename it on a computer.
-message	wraps	74	gt_func.c:784 x_eqx.c:5599	No Graph
-message	wraps	208	gt_func.c:784 x_eqx.c:5599	Type a y= function first
-message	wraps	151	gt_func.c:1514	Cannot solve this
-message	wraps	160	gt_func.c:1514	equation exactly.
+line, maths font	19 characters	147	x_formula.c:2563	Solution %d / %d
+line, maths font	19 characters	162	x_formula.c:2612 x_formula.c:4063	No sum to infinity:
+line, maths font	19 characters	99	x_formula.c:2614	it diverges
+message	wraps	209	cudb.c:1040	Can't open this picture:
+message	wraps	266	cudb.c:1040	convert it with Casio Unlocked
+message	wraps	192	cudb.c:1124	PDFs need converting:
+message	wraps	254	cudb.c:1124	add them with Casio Unlocked
+message	wraps	247	cudb.c:1125	Can't open this kind of file.
+message	wraps	229	cudb.c:1126	Can't open: its name is too
+message	wraps	259	cudb.c:1126	long. Rename it on a computer
+message	wraps	221	cudb.c:1126	(40 characters at most).
+message	wraps	208	cudb.c:1127	Can't open: its name has
+message	wraps	256	cudb.c:1127	letters the calculator lacks.
+message	wraps	218	cudb.c:1127	Rename it on a computer.
+message	wraps	74	gt_func.c:789 x_eqx.c:5584	No Graph
+message	wraps	208	gt_func.c:789 x_eqx.c:5584	Type a y= function first
+message	wraps	151	gt_func.c:1519	Cannot solve this
+message	wraps	160	gt_func.c:1519	equation exactly.
 message	wraps	228	gt_graph.c:4075	No maximum in this window
 message	wraps	226	gt_graph.c:4075	No minimum in this window
 message	wraps	146	gt_graph.c:4115	No exact working
@@ -1838,46 +1838,46 @@ message	wraps	217	mytheme.c:547	6 custom themes at most:
 message	wraps	140	mytheme.c:547	delete one first
 message	wraps	184	mytheme.c:600	Can't save the theme:
 message	wraps	140	python.c:928	Needs OS 02.20
-message	wraps	164	sci.c:1535	The power is empty
-message	wraps	251	sci.c:1535	Type it first: a whole number
-message	wraps	241	sci.c:1536	The power is a whole number
-message	wraps	130	sci.c:1536	RIGHT leaves it
-message	wraps	114	sci.c:1586 sci.c:1603 sci_chem.c:390 +2	Not a formula
-message	wraps	231	sci.c:1586 sci.c:1603	Check capitals, eg Co or CO
-message	wraps	170	sci.c:1739 sci.c:1760	That is not a choice
-message	wraps	180	sci.c:1739	Use LEFT, RIGHT or OK
-message	wraps	171	sci.c:1760	OK changes the side
+message	wraps	164	sci.c:1534	The power is empty
+message	wraps	251	sci.c:1534	Type it first: a whole number
+message	wraps	241	sci.c:1535	The power is a whole number
+message	wraps	130	sci.c:1535	RIGHT leaves it
+message	wraps	114	sci.c:1585 sci.c:1602 sci_chem.c:390 +2	Not a formula
+message	wraps	231	sci.c:1585 sci.c:1602	Check capitals, eg Co or CO
+message	wraps	170	sci.c:1738 sci.c:1759	That is not a choice
+message	wraps	180	sci.c:1738	Use LEFT, RIGHT or OK
+message	wraps	171	sci.c:1759	OK changes the side
 message	wraps	118	sheet.c:698	Invalid Range
-message	wraps	240	sysapp.c:425	This OS can't start CG100+:
-message	wraps	244	sysapp.c:425	flash it with Casio Unlocked
-message	wraps	276	sysapp.c:426	This loader can't start CG100+:
-message	wraps	255	sysapp.c:426	Add apps with Casio Unlocked
-message	wraps	230	sysapp.c:510	the same as Auto Power Off
-message	wraps	214	sysapp.c:748	OS Update: leave CG100+
-message	wraps	240	sysapp.c:748	and use the OS's System app
-message	wraps	221	sysapp.c:788	English only: the texts of
-message	wraps	255	sysapp.c:788	this OS version are not known
-message	wraps	167	sysapp.c:1028	Storage is reset by
-message	wraps	207	sysapp.c:1028	the OS's own System app
-message	wraps	208	sysapp.c:1279	Menu Animations are off
-message	wraps	295	sysapp.c:1279	while Power Mode is Battery Saver
+message	wraps	240	sysapp.c:424	This OS can't start CG100+:
+message	wraps	244	sysapp.c:424	flash it with Casio Unlocked
+message	wraps	276	sysapp.c:425	This loader can't start CG100+:
+message	wraps	255	sysapp.c:425	Add apps with Casio Unlocked
+message	wraps	230	sysapp.c:508	the same as Auto Power Off
+message	wraps	214	sysapp.c:746	OS Update: leave CG100+
+message	wraps	240	sysapp.c:746	and use the OS's System app
+message	wraps	221	sysapp.c:786	English only: the texts of
+message	wraps	255	sysapp.c:786	this OS version are not known
+message	wraps	167	sysapp.c:1026	Storage is reset by
+message	wraps	207	sysapp.c:1026	the OS's own System app
+message	wraps	208	sysapp.c:1276	Menu Animations are off
+message	wraps	295	sysapp.c:1276	while Power Mode is Battery Saver
 message	wraps	145	x_eqx.c:2259	No Vector Stored
 message	wraps	233	x_eqx.c:2259	Store one in the Vector tab
-message	wraps	93	x_eqx.c:4885 x_formula.c:3410	No Working
-message	wraps	124	x_eqx.c:5057	No List Stored
-message	wraps	201	x_eqx.c:5057	Store one in Statistics
-message	wraps	286	x_eqx.c:5063	The Lists are not the same length
-message	wraps	141	x_formula.c:3445 x_formula.c:3454	Nothing to solve
-message	wraps	281	x_formula.c:3445	[DEL] on a field: make it unknown
-message	wraps	246	x_formula.c:3455	No values fit every equation
-message	wraps	152	x_formula.c:3609 x_formula.c:3617 x_formula.c:4182 +1	Check the \xe5Q term
-message	wraps	158	x_formula.c:3611	No n in the \xe5Q term
-message	wraps	168	x_formula.c:3611	Type n with ALPHA 8
-message	wraps	194	x_formula.c:3613	n from: a whole number
-message	wraps	121	x_formula.c:3618	Not geometric
-message	wraps	254	x_formula.c:3618	term(n+1)/term(n) has n in it
+message	wraps	93	x_eqx.c:4870 x_formula.c:3428	No Working
+message	wraps	124	x_eqx.c:5042	No List Stored
+message	wraps	201	x_eqx.c:5042	Store one in Statistics
+message	wraps	286	x_eqx.c:5048	The Lists are not the same length
+message	wraps	141	x_formula.c:3463 x_formula.c:3472	Nothing to solve
+message	wraps	281	x_formula.c:3463	[DEL] on a field: make it unknown
+message	wraps	246	x_formula.c:3473	No values fit every equation
+message	wraps	152	x_formula.c:3627 x_formula.c:3635 x_formula.c:4200 +1	Check the \xe5Q term
+message	wraps	158	x_formula.c:3629	No n in the \xe5Q term
+message	wraps	168	x_formula.c:3629	Type n with ALPHA 8
+message	wraps	194	x_formula.c:3631	n from: a whole number
+message	wraps	121	x_formula.c:3636	Not geometric
+message	wraps	254	x_formula.c:3636	term(n+1)/term(n) has n in it
 message	wraps	71	x_freebody.c:1819	Too long
-message	wraps	147	x_freebody.c:1830 x_freebody.c:2308	Add a point first
+message	wraps	147	x_freebody.c:1830 x_freebody.c:2313	Add a point first
 message	wraps	123	x_freebody.c:1871	Not that point
 message	wraps	160	x_freebody.c:1973	Not the same point
 message	wraps	220	x_freebody.c:2027	Add a rough contact first
@@ -1885,24 +1885,24 @@ message	wraps	167	x_freebody.c:2027	Add a contact first
 message	wraps	158	x_freebody.c:2088	That point is used
 message	wraps	187	x_freebody.c:2120 x_freebody.c:2152	Add an equation first
 message	wraps	145	x_freebody.c:2155	Check the points
-message	wraps	127	x_freebody.c:2442	No more points
-message	wraps	127	x_freebody.c:2447	No more forces
-message	wraps	157	x_freebody.c:2452	No more equations
+message	wraps	127	x_freebody.c:2447	No more points
+message	wraps	127	x_freebody.c:2452	No more forces
+message	wraps	157	x_freebody.c:2457	No more equations
 message	wraps	122	x_statnotes.c:710	Not in the list
 message	wraps	126	x_statnotes.c:712	Too few values
 message	wraps	198	x_statnotes.c:934	Type the stratum sizes
 message	wraps	146	x_statnotes.c:934	in this list first
-page title	19 characters	68	sysapp.c:718 sysapp.c:745	Licence
-popup title	300	105	cudb.c:700 cudb.c:812	Send to List
+page title	19 characters	68	sysapp.c:716 sysapp.c:743	Licence
+popup title	300	105	cudb.c:699 cudb.c:810	Send to List
 popup title	300	202	g3d_graph.c:744	\xe6\x9e > Draw Cross Section
 popup title	300	259	gt_graph.c:2317	\xe6\x9e > Pre-set Windows > Square
-popup title	300	105	onboard.c:303 sysapp.c:432	Power Mode:
-popup title	300	153	x_basen.c:1684	Computer Science
-popup title	300	71	x_eqx.c:5058	x values
-popup title	300	121	x_eqx.c:5060 x_solve_stats.h:803	Probabilities
-popup title	300	79	x_eqx.c:5192 x_eqx.c:5230	Form a DE
-popup title	300	85	x_eqx.c:5371	New Roots
-popup title	300	80	x_freebody.c:2131 x_freebody.c:2396	Solve For
+popup title	300	105	onboard.c:303 sysapp.c:431	Power Mode:
+popup title	300	153	x_basen.c:1682	Computer Science
+popup title	300	71	x_eqx.c:5043	x values
+popup title	300	121	x_eqx.c:5045 x_solve_stats.h:803	Probabilities
+popup title	300	79	x_eqx.c:5177 x_eqx.c:5215	Form a DE
+popup title	300	85	x_eqx.c:5356	New Roots
+popup title	300	80	x_freebody.c:2131 x_freebody.c:2401	Solve For
 popup title	300	137	x_statnotes.c:804 x_statnotes.c:810	Tools > Comment
 popup title	300	142	x_statnotes.c:1018	Tools > Sampling
 popup title	300	166	x_statnotes.c:1038	Tools > Which Test?
@@ -2267,29 +2267,29 @@ row	250	157	board.c:11	Formulae: Edexcel
 row	250	145	board.c:11	Edexcel: Booklet
 row	250	166	board.c:11	Edexcel: Must Know
 row	250	119	board.c:11	Edexcel: GCSE
-row	250	132	calc.c:98 solver.c:424 solver.c:426 +2	TOOLS: Working
-row	250	105	calc.c:644 fin_work.c:202 gt_exact.c:262 +2	Working: %s
-row	250	127	calc.c:645	Working: solve
-row	250	69	calc.c:646 sci.c:1204 sci.c:1204 +1	Working
-row	250	43	calc.c:2065 calc.c:2079	with 
-row	250	78	calc.c:2073	its value
-row	250	39	calc.c:2082 numineq.c:234 numineq.c:239 +4	 and 
-row	250	111	calc.c:2085	 from memory
-row	250	105	calc.c:2218 calc.c:2225	Tangent: %s
-row	250	190	calc.c:2278 cas_cmd.c:1044	\xe6O inside %s: radians
-row	250	86	calc.c:2368	%d digits
-row	250	308	calc.c:2470	A number here has over 2700 digits
-row	250	194	calc.c:2471	Ans is 10^100 or more
-row	250	165	calc.c:2483	The line is too long
-row	250	310	calc.c:2485	A \xa910 exponent has at most 2 digits
-row	250	115	calc.c:3080 calc.c:3226 fin.c:474 +6	Show Working
-row	250	179	calc.c:3084 x_eqx.c:5527	Integration Methods
-row	250	99	calc.c:3084 x_eqx.c:5527	Expansions
-row	250	143	calc.c:3084 catalog.c:1323 onboard.c:187	Solve a Question
-row	250	55	calc.c:3085 x_eqx.c:349 x_eqx.c:349	R Form
-row	250	85	calc.c:3085 catalog.c:1793 catalog.c:1796 +5	Show That
-row	250	131	calc.c:3085 x_eqx.c:360 x_eqx.c:5551	Complex Series
-row	250	108	calc.c:3085	CG100+ Help
+row	250	132	calc.c:98 solver.c:426 solver.c:428 +2	TOOLS: Working
+row	250	105	calc.c:647 fin_work.c:202 gt_exact.c:262 +2	Working: %s
+row	250	127	calc.c:648	Working: solve
+row	250	69	calc.c:649 sci.c:1204 sci.c:1204 +1	Working
+row	250	43	calc.c:2075 calc.c:2089	with 
+row	250	78	calc.c:2083	its value
+row	250	39	calc.c:2092 numineq.c:234 numineq.c:239 +4	 and 
+row	250	111	calc.c:2095	 from memory
+row	250	105	calc.c:2228 calc.c:2235	Tangent: %s
+row	250	190	calc.c:2288 cas_cmd.c:1044	\xe6O inside %s: radians
+row	250	86	calc.c:2378	%d digits
+row	250	308	calc.c:2480	A number here has over 2700 digits
+row	250	194	calc.c:2481	Ans is 10^100 or more
+row	250	165	calc.c:2493	The line is too long
+row	250	310	calc.c:2495	A \xa910 exponent has at most 2 digits
+row	250	115	calc.c:3090 calc.c:3236 fin.c:472 +6	Show Working
+row	250	179	calc.c:3094 x_eqx.c:5512	Integration Methods
+row	250	99	calc.c:3094 x_eqx.c:5512	Expansions
+row	250	143	calc.c:3094 catalog.c:1323 onboard.c:187	Solve a Question
+row	250	55	calc.c:3095 x_eqx.c:349 x_eqx.c:349	R Form
+row	250	85	calc.c:3095 catalog.c:1793 catalog.c:1796 +5	Show That
+row	250	131	calc.c:3095 x_eqx.c:360 x_eqx.c:5536	Complex Series
+row	250	108	calc.c:3095	CG100+ Help
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
 row	250	73	capture.c:115	Not Capt
@@ -3297,7 +3297,7 @@ row	250	494	catalog.c:3300	discrete distribution spinner same constant model sho
 row	250	456	catalog.c:3301	histogram frequency density bar bars area estimate
 row	250	528	catalog.c:3309	recurrence relation sequence next term periodic k u defined
 row	250	477	catalog.c:3310	logs log logarithm logarithms laws terms base simplify
-row	250	71	conic.c:277	%s\xbb%sd
+row	250	71	conic.c:276	%s\xbb%sd
 row	250	90	conic_graph.c:735	Rcos (-)=P
 row	250	64	conic_graph.c:735	Rcos =P
 row	250	140	conic_graph.c:736	Rcos (-(3)\xbb2)=P
@@ -3312,32 +3312,32 @@ row	250	332	cudb.c:224	cable, choose USB Flash, drag them in.
 row	250	329	cudb.c:225	Tables saved in an app come here too.
 row	250	126	cudb.c:226	[OK]: Add files
 row	250	154	cudb.c:229	No title has this.
-row	250	80	cudb.c:292 cudb.c:1070	Add files
-row	250	147	cudb.c:576 cudb.c:635	(cut: over 64 KB)
-row	250	53	cudb.c:697	List 1
-row	250	53	cudb.c:697	List 2
-row	250	53	cudb.c:697	List 3
-row	250	53	cudb.c:697	List 4
-row	250	53	cudb.c:697	List 5
-row	250	53	cudb.c:697	List 6
-row	250	83	cudb.c:714	in row %d
-row	250	102	cudb.c:725	%d numbers
-row	250	214	cudb.c:834	page %d outside the file
-row	250	107	cudb.c:836 cudb.c:848	page %d: %s
-row	250	160	cudb.c:839	not enough memory
-row	250	156	cudb.c:847	page %d cut short
-row	250	266	cudb.c:1072	1. Plug the USB cable into this
-row	250	254	cudb.c:1073	    calculator and a computer.
-row	250	185	cudb.c:1074 cudb.c:1081	2. Choose USB Flash.
-row	250	306	cudb.c:1075	3. On the computer, drag files into
-row	250	312	cudb.c:1076	    the "My files" folder, then eject.
-row	250	282	cudb.c:1079	1. Press HOME, then plug the USB
-row	250	216	cudb.c:1080	    cable into a computer.
-row	250	283	cudb.c:1082	3. Drag files into the "My files"
-row	250	317	cudb.c:1083	    folder, then eject. Open My files.
-row	250	220	cudb.c:1088	Waiting for the cable...
-row	250	133	cudb.c:1089	Connecting...
-row	250	319	cudb.c:1649	abc.Z9 _-.txtmdcsvpngjpegbmppdf
+row	250	80	cudb.c:292 cudb.c:1068	Add files
+row	250	147	cudb.c:576 cudb.c:634	(cut: over 64 KB)
+row	250	53	cudb.c:696	List 1
+row	250	53	cudb.c:696	List 2
+row	250	53	cudb.c:696	List 3
+row	250	53	cudb.c:696	List 4
+row	250	53	cudb.c:696	List 5
+row	250	53	cudb.c:696	List 6
+row	250	83	cudb.c:713	in row %d
+row	250	102	cudb.c:724	%d numbers
+row	250	214	cudb.c:832	page %d outside the file
+row	250	107	cudb.c:834 cudb.c:846	page %d: %s
+row	250	160	cudb.c:837	not enough memory
+row	250	156	cudb.c:845	page %d cut short
+row	250	266	cudb.c:1070	1. Plug the USB cable into this
+row	250	254	cudb.c:1071	    calculator and a computer.
+row	250	185	cudb.c:1072 cudb.c:1079	2. Choose USB Flash.
+row	250	306	cudb.c:1073	3. On the computer, drag files into
+row	250	312	cudb.c:1074	    the "My files" folder, then eject.
+row	250	282	cudb.c:1077	1. Press HOME, then plug the USB
+row	250	216	cudb.c:1078	    cable into a computer.
+row	250	283	cudb.c:1080	3. Drag files into the "My files"
+row	250	317	cudb.c:1081	    folder, then eject. Open My files.
+row	250	220	cudb.c:1086	Waiting for the cable...
+row	250	133	cudb.c:1087	Connecting...
+row	250	319	cudb.c:1647	abc.Z9 _-.txtmdcsvpngjpegbmppdf
 row	250	35	cudb_parse.c:507	row 
 row	250	149	cudb_parse.c:511	 outside the data
 row	250	97	cudb_parse.c:577	Thumbs.db
@@ -3363,17 +3363,17 @@ row	250	135	dblearn.c:667	Statistics Help
 row	250	125	dblearn.c:668 x_eqx.c:858	Large Data Set
 row	250	171	dblearn.c:668	Statistics in Words
 row	250	136	dbtable.c:323	[OK]:Jump to %s
-row	250	132	dist.c:376	(X<) fewer than
-row	250	123	dist.c:376	(X>) more than
-row	250	67	dist.c:1268 x_eqx.c:5053	List %d
-row	250	151	dist.c:1673 x_formula.c:501	Find x, P, \xe6K or \xe6Q
-row	250	123	dist.c:1673 x_formula.c:502	Find \xe6K and \xe6Q
-row	250	63	dist.c:1685 x_eqx.c:297 x_eqx.c:297	Least n
-row	250	112	dist.c:1686 x_eqx.c:300 x_eqx.c:300	r-th Success
-row	250	142	equation.c:926	(repeated, \xa9%d)
-row	250	57	equation.c:1113 x_eqx.c:5364	Divide
-row	250	133	equation.c:1113 x_eqx.c:234 x_eqx.c:234 +2	Factor Theorem
-row	250	120	equation.c:1113	Root Patterns
+row	250	132	dist.c:375	(X<) fewer than
+row	250	123	dist.c:375	(X>) more than
+row	250	67	dist.c:1267 x_eqx.c:5038	List %d
+row	250	151	dist.c:1672 x_formula.c:501	Find x, P, \xe6K or \xe6Q
+row	250	123	dist.c:1672 x_formula.c:502	Find \xe6K and \xe6Q
+row	250	63	dist.c:1684 x_eqx.c:297 x_eqx.c:297	Least n
+row	250	112	dist.c:1685 x_eqx.c:300 x_eqx.c:300	r-th Success
+row	250	142	equation.c:924	(repeated, \xa9%d)
+row	250	57	equation.c:1111 x_eqx.c:5349	Divide
+row	250	133	equation.c:1111 x_eqx.c:234 x_eqx.c:234 +2	Factor Theorem
+row	250	120	equation.c:1111	Root Patterns
 row	250	170	eval.c:263 fn_num.c:18 matrix.c:137	You divided by zero
 row	250	286	eval.c:311	Square root of a negative number
 row	250	259	eval.c:347 eval.c:1360 fn_cplx.c:119 +1	The answer is 10^100 or more
@@ -3401,7 +3401,7 @@ row	250	337	eval.c:1317	Input value must be a matrix\nor vector
 row	250	273	eval.c:1353 eval.c:2010	Something is in the wrong place
 row	250	124	eval.c:1525	%sd\x9c%sd'%sd
 row	250	97	fin.c:77	Dirty Price
-row	250	134	fin.c:405	Iteration Limit
+row	250	134	fin.c:403	Iteration Limit
 row	250	75	fin_work.c:153	Interest
 row	250	39	fin_work.c:173	Cost
 row	250	34	fin_work.c:174	Sell
@@ -3439,7 +3439,7 @@ row	250	99	geom.c:2894	 Steps   :%d
 row	250	101	geom.c:2895	 Animations
 row	250	63	geom.c:2896	 Traces
 row	250	93	geom.c:3022	Supp Angle
-row	250	91	gt_func.c:802	Key Points
+row	250	91	gt_func.c:807	Key Points
 row	250	116	gt_graph.c:3254	Crosses at x=
 row	250	49	gt_graph.c:3267 x_eqx.c:591 x_eqx.c:4065 +5	Area=
 row	250	187	gt_graph.c:4073	(asymptote at x = %s)
@@ -3526,7 +3526,7 @@ row	250	126	matrix_ui.c:621	kRow m\xe6\x91Row m
 row	250	180	matrix_ui.c:622	kRow m+Row n\xe6\x91Row n
 row	250	67	matrix_ui.c:907	Mat_%s
 row	250	72	matrix_ui.c:908	Mat_Ans
-row	250	125	matrix_ui.c:932 x_eqx.c:5332	Lines & Planes
+row	250	125	matrix_ui.c:932 x_eqx.c:5317	Lines & Planes
 row	250	122	memory.c:268 memory.c:526	%d Bytes Free
 row	250	132	memory.c:525	%d KBytes Free
 row	250	401	mytheme.c:21	# CG100+ themes. Colours: #rrggbb or r,g,b\n\n
@@ -3554,7 +3554,7 @@ row	250	162	mytheme.c:308	primary=#103050
 row	250	181	mytheme.c:308	secondary=#0a2038
 row	250	177	mytheme.c:308	accent=64,192,240
 row	250	313	mytheme.c:309	Colours: #rrggbb or r,g,b. 6 at most
-row	250	101	mytheme.c:311 sysapp.c:354 sysapp.c:355	Theme Files
+row	250	101	mytheme.c:311 sysapp.c:353 sysapp.c:354	Theme Files
 row	250	94	mytheme.c:323	Edit Theme
 row	250	372	mytheme.c:438	Arrows and + -, or type its number: 0-9 A-F
 row	250	69	mytheme.c:519 mytheme.c:575	Preview
@@ -3564,7 +3564,7 @@ row	250	98	mytheme.c:571	Theme Name
 row	250	89	mytheme.c:592	Don't Save
 row	250	105	mytheme.c:593	Save Theme?
 row	250	227	numineq.c:552	A coefficient must be real
-row	250	224	numineq.c:694 x_eqx.c:5343	The first coefficient is 0
+row	250	224	numineq.c:694 x_eqx.c:5328	The first coefficient is 0
 row	250	222	numineq.c:694	The numbers are too large
 row	250	86	offfx.c:74 offfx.c:284 offstyle.c:389 +1	ocbp @%0
 row	250	86	offfx.c:187 offfx.c:190 offfx.c:206	off-black
@@ -3575,7 +3575,7 @@ row	250	58	offstyle.c:230	No file
 row	250	101	offstyle.c:230	File too big
 row	250	193	offstyle.c:230	Longer than 2 seconds
 row	250	52	onboard.c:119 settings.c:100 settings.c:104 +4	Theme
-row	250	97	onboard.c:119 settings.c:806 sysapp.c:1053	Full Screen
+row	250	97	onboard.c:119 settings.c:806 sysapp.c:1051	Full Screen
 row	250	98	onboard.c:119 settings.c:102 settings.c:808	Power Mode
 row	250	139	onboard.c:119 settings.c:101 settings.c:809	Start in CG100+
 row	250	149	onboard.c:119 settings.c:114 settings.c:818 +1	Question on HOME
@@ -3614,19 +3614,19 @@ row	250	65	powertime.c:15	2 Hours
 row	250	65	powertime.c:15	3 Hours
 row	250	70	powertime.c:16	10 Sec.
 row	250	70	powertime.c:16	20 Sec.
-row	250	123	probsim.c:926	[OK]: %s Again
-row	250	231	probsim.c:1287	Simulation data is cleared
-row	250	328	probsim.c:1301	Simulation data is cleared\nContinue?
-row	250	68	probsim.c:1346	Coin %d
-row	250	58	probsim.c:1351	Die %d
-row	250	88	probsim.c:1357 probsim.c:1521	Marble %s
-row	250	61	probsim.c:1358	Mrb %s
-row	250	86	probsim.c:1365	Result %d
-row	250	66	probsim.c:1366	Rslt %d
-row	250	81	probsim.c:1795	%d Heads
-row	250	62	probsim.c:1797	Sum %d
-row	250	88	probsim.c:1798	Sector %d
-row	250	70	probsim.c:1799	Type %s
+row	250	123	probsim.c:927	[OK]: %s Again
+row	250	231	probsim.c:1288	Simulation data is cleared
+row	250	328	probsim.c:1302	Simulation data is cleared\nContinue?
+row	250	68	probsim.c:1347	Coin %d
+row	250	58	probsim.c:1352	Die %d
+row	250	88	probsim.c:1358 probsim.c:1522	Marble %s
+row	250	61	probsim.c:1359	Mrb %s
+row	250	86	probsim.c:1366	Result %d
+row	250	66	probsim.c:1367	Rslt %d
+row	250	81	probsim.c:1796	%d Heads
+row	250	62	probsim.c:1798	Sum %d
+row	250	88	probsim.c:1799	Sector %d
+row	250	70	probsim.c:1800	Type %s
 row	250	272	python.c:50	abcdefghijklmnopqrstuvwxyz "
 row	250	271	python.c:135	LMNOPQRSTUVWXYZabcdefghijkl
 row	250	149	python.c:964	Catalog > All > %s
@@ -3688,20 +3688,20 @@ row	250	133	sci.c:648	%s would be %s
 row	250	198	sci.c:649	%s can't be worked out
 row	250	151	sci.c:650 sci_bio.c:209 sci_bio.c:271 +37	Check the values:
 row	250	249	sci.c:684	Check the unit: %s K is %s \x9cC
-row	250	184	sci.c:763 sci.c:1622	Fill in one more value
+row	250	184	sci.c:763 sci.c:1621	Fill in one more value
 row	250	105	sci.c:773	Also fill in: 
 row	250	65	sci.c:780 sci.c:896	Fill in: 
-row	250	154	sci.c:786 sci.c:899 sci.c:1622 +96	Not enough values
+row	250	154	sci.c:786 sci.c:899 sci.c:1621 +96	Not enough values
 row	250	212	sci.c:806	Check the %s: %s=%s %s
 row	250	351	sci.c:807	%s: %s %. A proportion? Choose (0 to 1)
 row	250	110	sci.c:810	Not used: %s
 row	250	194	sci.c:862 sci_chem.c:116 sci_chem.c:502 +5	The values don't agree
 row	250	132	sci.c:874 sci_chem.c:176 sci_chem.c:1002 +4	Nothing to find
 row	250	256	sci.c:874 sci_chem.c:1165 sci_chem.c:1385 +2	Clear the one you want ([DEL])
-row	250	79	sci.c:1086 sci.c:1731	Accuracy
+row	250	79	sci.c:1086 sci.c:1730	Accuracy
 row	250	137	sci.c:1123	[OK]: changes it
 row	250	173	sci.c:1124 x_formula.c:2504	[DEL]: make unknown
-row	250	49	sci.c:1647	Notes
+row	250	49	sci.c:1646	Notes
 row	250	56	sci_bio.c:37 sci_bio.c:39	cm min
 row	250	57	sci_bio.c:37 sci_bio.c:39	dm min
 row	250	56	sci_bio.c:42 sci_bio.c:188 sci_bio.c:1120	per cm
@@ -4453,7 +4453,7 @@ row	250	81	sci_bio.c:1831	Log Scale
 row	250	363	sci_bio.c:1831	A reading of 9 on a log\xe5\xd1\xe5\xd0 scale is 10\xe5\xc9.
 row	250	157	sci_bio.c:1834	PCR: Copies of DNA
 row	250	197	sci_bio.c:1836	Restriction Fragments
-row	250	102	sci_bio.c:1840 stat.c:2764 x_statnotes.c:1049	Which Test?
+row	250	102	sci_bio.c:1840 stat.c:2762 x_statnotes.c:1049	Which Test?
 row	250	313	sci_bio.c:1844	Type the counts without the totals.
 row	250	422	sci_bio.c:1848	Each row: the two values of the same individual.
 row	250	512	sci_bio.c:1852	5 to 15 pairs.|Equal values share the mean of their ranks.
@@ -5370,34 +5370,34 @@ row	250	119	settings.c:59 settings.c:812	Exact ln and e
 row	250	144	settings.c:82	Beginning=Begin
 row	250	141	settings.c:84	Annually=Annual
 row	250	174	settings.c:84	Semi-annually=Semi
-row	250	120	settings.c:102 sysapp.c:436	Battery Saver
+row	250	120	settings.c:102 sysapp.c:435	Battery Saver
 row	250	162	settings.c:103 settings.c:811	Lowercase Letters
 row	250	139	settings.c:104	Power-off Style
-row	250	48	settings.c:104 sysapp.c:1073	Casio
-row	250	102	settings.c:104 sysapp.c:1073	Your Screen
-row	250	67	settings.c:104 sysapp.c:1073	Minimal
-row	250	76	settings.c:104 settings.c:120 sysapp.c:1073 +1	Your Own
-row	250	69	settings.c:109 sysapp.c:1071	Student
-row	250	82	settings.c:109 sysapp.c:1071	Advanced
+row	250	48	settings.c:104 sysapp.c:1071	Casio
+row	250	102	settings.c:104 sysapp.c:1071	Your Screen
+row	250	67	settings.c:104 sysapp.c:1071	Minimal
+row	250	76	settings.c:104 settings.c:120 sysapp.c:1071 +1	Your Own
+row	250	69	settings.c:109 sysapp.c:1069	Student
+row	250	82	settings.c:109 sysapp.c:1069	Advanced
 row	250	97	settings.c:110 settings.c:832	giac Digits
-row	250	140	settings.c:111 settings.c:810 sysapp.c:552	Battery Warning
+row	250	140	settings.c:111 settings.c:810 sysapp.c:550	Battery Warning
 row	250	71	settings.c:112	Welcome
 row	250	106	settings.c:113 settings.c:816	Answer Form
 row	250	49	settings.c:113	Index
-row	250	156	settings.c:115 settings.c:822 sysapp.c:1059	Colour-blind Safe
-row	250	92	settings.c:116 settings.c:820 sysapp.c:1058	Large Text
-row	250	143	settings.c:117 settings.c:824 sysapp.c:1061	Menu Animations
-row	250	46	settings.c:117 sysapp.c:1076	Slide
+row	250	156	settings.c:115 settings.c:822 sysapp.c:1057	Colour-blind Safe
+row	250	92	settings.c:116 settings.c:820 sysapp.c:1056	Large Text
+row	250	143	settings.c:117 settings.c:824 sysapp.c:1059	Menu Animations
+row	250	46	settings.c:117 sysapp.c:1074	Slide
 row	250	41	settings.c:117 settings.c:119 settings.c:120 +3	Fade
-row	250	40	settings.c:117 sysapp.c:1076	Push
-row	250	143	settings.c:118 settings.c:825 sysapp.c:1062	Animation Speed
-row	250	68	settings.c:118 sysapp.c:1077	Relaxed
+row	250	40	settings.c:117 sysapp.c:1074	Push
+row	250	143	settings.c:118 settings.c:825 sysapp.c:1060	Animation Speed
+row	250	68	settings.c:118 sysapp.c:1075	Relaxed
 row	250	150	settings.c:119	Power-off Effect
-row	250	67	settings.c:119 sysapp.c:1075	Shutter
-row	250	75	settings.c:119 sysapp.c:1075	Dissolve
-row	250	54	settings.c:119 sysapp.c:1075	Glitch
-row	250	48	settings.c:119 sysapp.c:1075	Rings
-row	250	78	settings.c:120 settings.c:826 sysapp.c:1056	Start-up
+row	250	67	settings.c:119 sysapp.c:1073	Shutter
+row	250	75	settings.c:119 sysapp.c:1073	Dissolve
+row	250	54	settings.c:119 sysapp.c:1073	Glitch
+row	250	48	settings.c:119 sysapp.c:1073	Rings
+row	250	78	settings.c:120 settings.c:826 sysapp.c:1054	Start-up
 row	250	96	settings.c:121 settings.c:827	Exam Board
 row	250	134	settings.c:124	Saved by the OS
 row	250	117	settings.c:127	Casio's times
@@ -5425,31 +5425,31 @@ row	250	190	settings.c:757	Spreadsheet Settings
 row	250	163	settings.c:757	Financial Settings
 row	250	160	settings.c:757	Geometry Settings
 row	250	154	settings.c:758	Prob Sim Settings
-row	250	89	settings.c:807 sysapp.c:1055 sysapp.c:1069	Power-off
+row	250	89	settings.c:807 sysapp.c:1053 sysapp.c:1067	Power-off
 row	250	144	settings.c:830	System > CG100+
 row	250	295	settings.c:986	0123456789NormFixSc/Ea+bI<Tt
 row	250	82	sheet_calc.c:712	%sd\xbb%sd
-row	250	100	solver.c:325	Lft-Rgt=0: 
-row	250	164	solver.c:344	Root found: %s=%s
-row	250	198	solver.c:349	Check: Lft=%s, Rgt=%s
-row	250	101	solver.c:349	, so Lft=Rgt
-row	250	300	solver.c:363	%s=%s: Lft=%s, Rgt=%s, Lft%sRgt
-row	250	330	solver.c:366	So Lft=Rgt between %s=%s and %s=%s
-row	250	112	solver.c:375	Other roots: 
-row	250	136	solver.c:814	Working: Solver
+row	250	100	solver.c:327	Lft-Rgt=0: 
+row	250	164	solver.c:346	Root found: %s=%s
+row	250	198	solver.c:351	Check: Lft=%s, Rgt=%s
+row	250	101	solver.c:351	, so Lft=Rgt
+row	250	300	solver.c:365	%s=%s: Lft=%s, Rgt=%s, Lft%sRgt
+row	250	330	solver.c:368	So Lft=Rgt between %s=%s and %s=%s
+row	250	112	solver.c:377	Other roots: 
+row	250	136	solver.c:816	Working: Solver
 row	250	199	stat.c:1041	Exp Regression(ae^b\x90)
 row	250	189	stat.c:1041	Exp Regression(ab^\x90)
 row	250	253	stat.c:1051	Exp Regression Graph(ae^b\x90)
 row	250	243	stat.c:1051	Exp Regression Graph(ab^\x90)
 row	250	107	stat.c:1187	MedianColor
-row	250	48	stat.c:1609	a+bln
-row	250	71	stat.c:1716	CR: none
-row	250	121	stat.c:2524	Save %dn List
-row	250	73	stat.c:2550	Comment
-row	250	153	stat.c:2767 x_eqx.c:374 x_eqx.c:374	Linearise a Model
-row	250	49	stat.c:2842	Cross
-row	250	37	stat.c:2842	Plus
-row	250	114	stat.c:3174	StatGraph%d
+row	250	48	stat.c:1608	a+bln
+row	250	71	stat.c:1715	CR: none
+row	250	121	stat.c:2522	Save %dn List
+row	250	73	stat.c:2548	Comment
+row	250	153	stat.c:2765 x_eqx.c:374 x_eqx.c:374	Linearise a Model
+row	250	49	stat.c:2840	Cross
+row	250	37	stat.c:2840	Plus
+row	250	114	stat.c:3172	StatGraph%d
 row	250	69	stattests.c:63	DAusLfC
 row	250	72	stattests.c:63	DAusmnC
 row	250	92	stattests.c:64	DA12ldFGC
@@ -5523,33 +5523,33 @@ row	250	57	stattests.c:1047	Col %d
 row	250	112	stattests.c:1178 stattests.c:1182	Show Results
 row	250	191	stattests.c:1178	Show Expected & Cells
 row	250	124	stattests.c:1181	Contributions
-row	250	110	stattests.c:1184 x_formula.c:2749 x_formula.c:3145 +1	Assumptions
-row	250	88	sysapp.c:306	New Theme
-row	250	118	sysapp.c:354 sysapp.c:355	Copy and Edit
-row	250	121	sysapp.c:363	Delete Theme?
-row	250	146	sysapp.c:432	Start in CG100+:
-row	250	146	sysapp.c:508	Backlight is now 
-row	250	378	sysapp.c:707	CG100+ is free software: GPL-3.0 or later,
-row	250	185	sysapp.c:708	no warranty. Source:
-row	250	369	sysapp.c:709	github.com/PointOfPressure/cg100-plus
-row	250	220	sysapp.c:710	(lib/: LGPL-3.0 or later)
-row	250	376	sysapp.c:711	giac (C) Bernard Parisse, GPL-3.0 or later,
-row	250	311	sysapp.c:712	and gint-cu, both on branch v1giac:
-row	250	389	sysapp.c:713	github.com/PointOfPressure/khicas-cg100
-row	250	332	sysapp.c:714	github.com/PointOfPressure/gint-cu
-row	250	89	sysapp.c:756	Fran\xe6\x08ais
-row	250	72	sysapp.c:757	Italiano
-row	250	99	sysapp.c:757	Portugu\xe6\x0bs
-row	250	98	sysapp.c:757	Nederlands
-row	250	229	sysapp.c:834	are allowed for sub name .
-row	250	46	sysapp.c:1063	Style
-row	250	57	sysapp.c:1064	Effect
-row	250	146	sysapp.c:1081	Power-off Style:
-row	250	157	sysapp.c:1081	Power-off Effect:
-row	250	150	sysapp.c:1082	Menu Animations:
-row	250	150	sysapp.c:1082	Animation Speed:
-row	250	176	sysapp.c:1083	Start-up Animation:
-row	250	253	sysapp.c:1114	The calculator's own screen.
+row	250	110	stattests.c:1184 x_formula.c:2767 x_formula.c:3163 +1	Assumptions
+row	250	88	sysapp.c:305	New Theme
+row	250	118	sysapp.c:353 sysapp.c:354	Copy and Edit
+row	250	121	sysapp.c:362	Delete Theme?
+row	250	146	sysapp.c:431	Start in CG100+:
+row	250	146	sysapp.c:506	Backlight is now 
+row	250	378	sysapp.c:705	CG100+ is free software: GPL-3.0 or later,
+row	250	185	sysapp.c:706	no warranty. Source:
+row	250	369	sysapp.c:707	github.com/PointOfPressure/cg100-plus
+row	250	220	sysapp.c:708	(lib/: LGPL-3.0 or later)
+row	250	376	sysapp.c:709	giac (C) Bernard Parisse, GPL-3.0 or later,
+row	250	311	sysapp.c:710	and gint-cu, both on branch v1giac:
+row	250	389	sysapp.c:711	github.com/PointOfPressure/khicas-cg100
+row	250	332	sysapp.c:712	github.com/PointOfPressure/gint-cu
+row	250	89	sysapp.c:754	Fran\xe6\x08ais
+row	250	72	sysapp.c:755	Italiano
+row	250	99	sysapp.c:755	Portugu\xe6\x0bs
+row	250	98	sysapp.c:755	Nederlands
+row	250	229	sysapp.c:832	are allowed for sub name .
+row	250	46	sysapp.c:1061	Style
+row	250	57	sysapp.c:1062	Effect
+row	250	146	sysapp.c:1079	Power-off Style:
+row	250	157	sysapp.c:1079	Power-off Effect:
+row	250	150	sysapp.c:1080	Menu Animations:
+row	250	150	sysapp.c:1080	Animation Speed:
+row	250	176	sysapp.c:1081	Start-up Animation:
+row	250	253	sysapp.c:1112	The calculator's own screen.
 row	250	47	theme.c:42	Light
 row	250	39	theme.c:43	Dark
 row	250	130	theme.c:44	Casio Unlocked
@@ -5627,7 +5627,7 @@ row	250	169	x_alg.c:509	Fill in the equation
 row	250	222	x_alg.c:511	The equation: like H=AT+B
 row	250	282	x_alg.c:517	Its subject first: H=..., H=...
 row	250	248	x_alg.c:522	Name the letters: T=2,H=2.6
-row	250	144	x_alg.c:526 x_alg.c:1126 x_formula.c:4204 +1	Too many letters
+row	250	144	x_alg.c:526 x_alg.c:1126 x_formula.c:4222 +1	Too many letters
 row	250	186	x_alg.c:529	No letter to find in it
 row	250	312	x_alg.c:531	Put the given values in the equation
 row	250	227	x_alg.c:541	Type both values: (2,2.6)
@@ -6015,12 +6015,12 @@ row	250	179	x_eqx.c:146	Simultaneous Curves
 row	250	360	x_eqx.c:147	Eq1: an equation in x and Y,\ne.g. Y=2x+1
 row	250	165	x_eqx.c:148	Eq2: the other one,
 row	250	416	x_eqx.c:149	Eq3: only for three letters;\nelse leave it empty
-row	250	146	x_eqx.c:150 x_eqx.c:5272	Through 3 Points
+row	250	146	x_eqx.c:150 x_eqx.c:5257	Through 3 Points
 row	250	138	x_eqx.c:150	Circle: 3 Points
 row	250	171	x_eqx.c:151	x, y: the first point
 row	250	187	x_eqx.c:153	x, y: the second point
 row	250	173	x_eqx.c:155	x, y: the third point
-row	250	154	x_eqx.c:157 x_eqx.c:5272	From its Equation
+row	250	154	x_eqx.c:157 x_eqx.c:5257	From its Equation
 row	250	425	x_eqx.c:158	Eq: the circle, in x and Y,\ne.g. x+Y-6x+4Y-12=0
 row	250	385	x_eqx.c:160	f(x): a root is where f(x)=0,\ne.g. x\xe5\xc3-2x-5
 row	250	219	x_eqx.c:161	a: one end of the interval
@@ -6033,7 +6033,7 @@ row	250	219	x_eqx.c:170 x_eqx.c:175	The first value (named as
 row	250	123	x_eqx.c:170 x_eqx.c:175	Start as says)
 row	250	60	x_eqx.c:171 x_eqx.c:176 x_eqx.c:473 +1	Steps=
 row	250	449	x_eqx.c:171 x_eqx.c:176	Steps: how many new values\nafter the first, 1 to 20
-row	250	193	x_eqx.c:172 x_eqx.c:5287	Fixed-Point Iteration
+row	250	193	x_eqx.c:172 x_eqx.c:5272	Fixed-Point Iteration
 row	250	106	x_eqx.c:172	Fixed-Point
 row	250	510	x_eqx.c:173	g(x): the equation as x=g(x),\ne.g. the cube root of (2x+5)
 row	250	435	x_eqx.c:180	f(x): the curve y=f(x)\n(empty: the y values below)
@@ -6045,11 +6045,11 @@ row	250	98	x_eqx.c:184	Ordinates=
 row	250	423	x_eqx.c:184	Ordinates: how many x values\n(y values), 2 to 51
 row	250	67	x_eqx.c:185	Strips=
 row	250	505	x_eqx.c:185	Strips: how many strips (n),\none fewer than the ordinates
-row	250	194	x_eqx.c:186 x_eqx.c:186 x_eqx.c:5328	Angle Between Vectors
+row	250	194	x_eqx.c:186 x_eqx.c:186 x_eqx.c:5313	Angle Between Vectors
 row	250	72	x_eqx.c:187 x_eqx.c:208	Vector a
 row	250	452	x_eqx.c:187	a: the first vector, its x, y, z\n(z empty: a 2D vector)
 row	250	73	x_eqx.c:188	Vector b
-row	250	102	x_eqx.c:189 x_eqx.c:189 x_eqx.c:5328	Lines Meet?
+row	250	102	x_eqx.c:189 x_eqx.c:189 x_eqx.c:5313	Lines Meet?
 row	250	127	x_eqx.c:190	Line 1: point a
 row	250	156	x_eqx.c:190	Line 1 is r=a+\xe6Jb:
 row	250	128	x_eqx.c:190	a: a point on it
@@ -6060,13 +6060,13 @@ row	250	157	x_eqx.c:192	Line 2 is r=c+\xe6Kd:
 row	250	128	x_eqx.c:192	c: a point on it
 row	250	165	x_eqx.c:193	Line 2: direction d
 row	250	531	x_eqx.c:193 x_eqx.c:201	d: its direction\nVARIABLE: a vector stored in\nthe Vector tab
-row	250	197	x_eqx.c:194 x_eqx.c:5329	Plane Through 3 Points
+row	250	197	x_eqx.c:194 x_eqx.c:5314	Plane Through 3 Points
 row	250	131	x_eqx.c:194	Plane: 3 Points
 row	250	61	x_eqx.c:195 x_eqx.c:199	Point P
 row	250	62	x_eqx.c:196	Point Q
 row	250	61	x_eqx.c:197	Point R
 row	250	382	x_eqx.c:197 x_eqx.c:205 x_eqx.c:212	VARIABLE: a vector stored in\nthe Vector tab
-row	250	193	x_eqx.c:198 x_eqx.c:5329	Point to Line Distance
+row	250	193	x_eqx.c:198 x_eqx.c:5314	Point to Line Distance
 row	250	156	x_eqx.c:198	Distance to a Line
 row	250	192	x_eqx.c:199	P: the point, its x, y, z
 row	250	136	x_eqx.c:199	(z empty: in 2D)
@@ -6074,27 +6074,27 @@ row	250	111	x_eqx.c:200	Line: point A
 row	250	171	x_eqx.c:200	The line is r=a+\xe6Jd:
 row	250	128	x_eqx.c:200	A: a point on it
 row	250	149	x_eqx.c:201	Line: direction d
-row	250	191	x_eqx.c:202 x_eqx.c:202 x_eqx.c:5329	Triangle From Vectors
+row	250	191	x_eqx.c:202 x_eqx.c:202 x_eqx.c:5314	Triangle From Vectors
 row	250	61	x_eqx.c:203 x_eqx.c:211 x_eqx.c:214 +2	Point A
 row	250	412	x_eqx.c:203	A, B, C: the corners, each\nx, y, z (z empty: in 2D)
 row	250	61	x_eqx.c:204 x_eqx.c:212 x_eqx.c:215 +2	Point B
 row	250	61	x_eqx.c:205 x_eqx.c:224	Point C
-row	250	199	x_eqx.c:207 x_eqx.c:207 x_eqx.c:5330	Magnitude, Unit Vector
+row	250	199	x_eqx.c:207 x_eqx.c:207 x_eqx.c:5315	Magnitude, Unit Vector
 row	250	403	x_eqx.c:208	a: the vector, its x, y, z\n(z empty: a 2D vector)
 row	250	69	x_eqx.c:209 x_eqx.c:539	Length=
 row	250	158	x_eqx.c:209	Length: empty for 
-row	250	101	x_eqx.c:210 x_eqx.c:210 x_eqx.c:5330	Distance AB
+row	250	101	x_eqx.c:210 x_eqx.c:210 x_eqx.c:5315	Distance AB
 row	250	417	x_eqx.c:211	A, B: the two points, each\nx, y, z (z empty: in 2D)
-row	250	136	x_eqx.c:213 x_eqx.c:213 x_eqx.c:5330	Divide AB in m:n
+row	250	136	x_eqx.c:213 x_eqx.c:213 x_eqx.c:5315	Divide AB in m:n
 row	250	460	x_eqx.c:214	A, B: the ends of the line,\neach x, y, z (z empty: in 2D)
 row	250	192	x_eqx.c:216	m, n: P divides AB with
-row	250	206	x_eqx.c:218 x_eqx.c:5331	Parallel Vectors: Find k
+row	250	206	x_eqx.c:218 x_eqx.c:5316	Parallel Vectors: Find k
 row	250	134	x_eqx.c:218	Parallel: Find k
 row	250	203	x_eqx.c:219	Vector u (with a letter)
 row	250	437	x_eqx.c:219	u: its parts with a letter,\ne.g. x=2, y=K (ALPHA K)
 row	250	72	x_eqx.c:220	Vector v
 row	250	246	x_eqx.c:220	v: the vector u is parallel to
-row	250	225	x_eqx.c:221 x_eqx.c:5331	Parallelogram: 4th Corner
+row	250	225	x_eqx.c:221 x_eqx.c:5316	Parallelogram: 4th Corner
 row	250	165	x_eqx.c:221	Parallelogram ABCD
 row	250	454	x_eqx.c:222	A, B, C: three corners of\nABCD, in order (z empty: 2D)
 row	250	86	x_eqx.c:224	D is found
@@ -6112,14 +6112,14 @@ row	250	109	x_eqx.c:238	New Roots +k
 row	250	421	x_eqx.c:239	k: each new root is an old\none plus k: +k, +k, ...
 row	250	110	x_eqx.c:240	New Roots 1/
 row	250	89	x_eqx.c:241	New Roots 
-row	250	100	x_eqx.c:244 x_eqx.c:5280	First Order
+row	250	100	x_eqx.c:244 x_eqx.c:5265	First Order
 row	250	124	x_eqx.c:244	First Order DE
 row	250	419	x_eqx.c:245	dy/dx: what it equals, in x\nand Y, e.g. xY or x+Y
 row	250	229	x_eqx.c:246	Starts at (empty: general)
 row	250	444	x_eqx.c:247	x, y: a point the curve goes\nthrough, e.g. x=0, y=2
 row	250	205	x_eqx.c:248 x_eqx.c:257 x_eqx.c:263	Both empty: the general
 row	250	219	x_eqx.c:248	solution, with a constant
-row	250	115	x_eqx.c:249 x_eqx.c:5280	Second Order
+row	250	115	x_eqx.c:249 x_eqx.c:5265	Second Order
 row	250	139	x_eqx.c:249	Second Order DE
 row	250	238	x_eqx.c:251	a: the number in front of y''
 row	250	233	x_eqx.c:252	b: the number in front of y'
@@ -6128,7 +6128,7 @@ row	250	449	x_eqx.c:254	f(x): the right-hand side,\ne.g. x or sin x; empty: 0
 row	250	227	x_eqx.c:255	When x=0 (empty: general)
 row	250	363	x_eqx.c:256	y, y': their values at x=0,\nboth or neither
 row	250	186	x_eqx.c:257 x_eqx.c:263	solution, with A and B
-row	250	124	x_eqx.c:258 x_eqx.c:258 x_eqx.c:5280	Two Equations
+row	250	124	x_eqx.c:258 x_eqx.c:258 x_eqx.c:5265	Two Equations
 row	250	378	x_eqx.c:259	dx/dT: in x and Y, e.g. x+2Y\n(T is the time)
 row	250	255	x_eqx.c:260	dy/dT: in x and Y, e.g. 3x+2Y
 row	250	227	x_eqx.c:261	When T=0 (empty: general)
@@ -6147,7 +6147,7 @@ row	250	71	x_eqx.c:270	Amount=
 row	250	464	x_eqx.c:270	Amount, Rate: an amount and\nhow fast it changes then
 row	250	49	x_eqx.c:271 x_eqx.c:612 x_eqx.c:1758	Rate=
 row	250	258	x_eqx.c:271	(both empty: K stays a letter)
-row	250	40	x_eqx.c:272 x_eqx.c:5190	Tank
+row	250	40	x_eqx.c:272 x_eqx.c:5175	Tank
 row	250	71	x_eqx.c:272	DE: Tank
 row	250	143	x_eqx.c:273	Volume at start=
 row	250	419	x_eqx.c:273	Volume at start: the liquid\nin the tank when T=0
@@ -6156,13 +6156,13 @@ row	250	461	x_eqx.c:274	Flow in, Flow out: liquid in\nand out per unit of time T
 row	250	82	x_eqx.c:275	Flow out=
 row	250	68	x_eqx.c:276	Salt in=
 row	250	483	x_eqx.c:276	Salt in: salt in per unit of\ntime (x: the salt in the tank)
-row	250	105	x_eqx.c:277 x_eqx.c:5191	Forces F=ma
+row	250	105	x_eqx.c:277 x_eqx.c:5176	Forces F=ma
 row	250	136	x_eqx.c:277	DE: Forces F=ma
 row	250	165	x_eqx.c:278	Mass: in kg, e.g. 2
 row	250	66	x_eqx.c:279	Forces:
 row	250	72	x_eqx.c:280	Write as
 row	250	253	x_eqx.c:280	Write as: the acceleration as
-row	250	112	x_eqx.c:281 x_eqx.c:5191	Linked Rates
+row	250	112	x_eqx.c:281 x_eqx.c:5176	Linked Rates
 row	250	143	x_eqx.c:281	DE: Linked Rates
 row	250	485	x_eqx.c:282	Formula: one quantity from\nanother, e.g. V=H (letters)
 row	250	134	x_eqx.c:283	Rate known for:
@@ -6172,12 +6172,12 @@ row	250	426	x_eqx.c:284	Its rate: how fast it changes\nwith time T, e.g. 5
 row	250	49	x_eqx.c:285	When:
 row	250	204	x_eqx.c:285	When: a value, e.g. H=3
 row	250	167	x_eqx.c:285	(empty: in general)
-row	250	144	x_eqx.c:286 x_eqx.c:286 x_eqx.c:5296	Discrete (Table)
+row	250	144	x_eqx.c:286 x_eqx.c:286 x_eqx.c:5281	Discrete (Table)
 row	250	203	x_eqx.c:287	x: each value X can take
 row	250	46	x_eqx.c:290 x_eqx.c:867 x_eqx.c:946 +5	Find:
 row	250	473	x_eqx.c:290	Find: the probability, with <\nwhere the question has <
 row	250	511	x_eqx.c:291	From, To: its ends (empty: no\nend; both empty: none found)
-row	250	132	x_eqx.c:293 x_eqx.c:293 x_eqx.c:5296	Continuous pdf
+row	250	132	x_eqx.c:293 x_eqx.c:293 x_eqx.c:5281	Continuous pdf
 row	250	441	x_eqx.c:294	f(x): the pdf, e.g. Kx\n(a letter such as K is found)
 row	250	360	x_eqx.c:295	From, To: the interval where\nf(x) is not 0
 row	250	336	x_eqx.c:298 x_eqx.c:303	p: the chance of a success\nin one trial
@@ -6190,16 +6190,16 @@ row	250	307	x_eqx.c:307	u: the substitution, in x,\ne.g. x+1
 row	250	72	x_eqx.c:309 x_eqx.c:309 x_eqx.c:457 +1	By Parts
 row	250	176	x_eqx.c:310	e.g. x sin x or x ln x
 row	250	458	x_eqx.c:311 x_eqx.c:459	u: the part to differentiate\n(empty: chosen for you)
-row	250	110	x_eqx.c:313 x_eqx.c:313 x_eqx.c:5517	Match a Form
+row	250	110	x_eqx.c:313 x_eqx.c:313 x_eqx.c:5502	Match a Form
 row	250	199	x_eqx.c:314	f(x): what to integrate
 row	250	169	x_eqx.c:315	From, To: the limits
 row	250	48	x_eqx.c:317 x_eqx.c:353 x_eqx.c:581 +1	Form:
-row	250	93	x_eqx.c:318 x_eqx.c:318 x_eqx.c:5518	Mean Value
+row	250	93	x_eqx.c:318 x_eqx.c:318 x_eqx.c:5503	Mean Value
 row	250	155	x_eqx.c:319 x_eqx.c:324	f(x): the function
 row	250	188	x_eqx.c:320 x_eqx.c:325	From, To: the interval
 row	250	95	x_eqx.c:322 x_eqx.c:327	Show it is=
 row	250	487	x_eqx.c:322 x_eqx.c:327	Show it is: the answer the\nquestion gives (empty: none)
-row	250	83	x_eqx.c:323 x_eqx.c:323 x_eqx.c:5518	RMS Value
+row	250	83	x_eqx.c:323 x_eqx.c:323 x_eqx.c:5503	RMS Value
 row	250	168	x_eqx.c:330 x_eqx.c:446 x_eqx.c:446 +2	Binomial Expansion
 row	250	78	x_eqx.c:331 x_eqx.c:447 x_eqx.c:453 +1	Bracket=
 row	250	452	x_eqx.c:331	Bracket: as printed, with its\npower, e.g. (2x-3)\xe5\xc7
@@ -6214,13 +6214,13 @@ row	250	520	x_eqx.c:336 x_eqx.c:454	In front: a bracket multiplying\nit, e.g. 3+
 row	250	76	x_eqx.c:337 x_eqx.c:337	One Term
 row	250	386	x_eqx.c:338	f(x): a bracket to a power,\ne.g. (2x+1/x)\xe5\xc3
 row	250	438	x_eqx.c:339	Power of x: the term wanted,\ne.g. 2 for the x term
-row	250	86	x_eqx.c:340 x_eqx.c:5520	Maclaurin
+row	250	86	x_eqx.c:340 x_eqx.c:5505	Maclaurin
 row	250	147	x_eqx.c:340 x_eqx.c:937	Maclaurin Series
 row	250	161	x_eqx.c:341	f(x): the function,
 row	250	194	x_eqx.c:341	e.g. sin 3x or ln(1+x)
 row	250	110	x_eqx.c:342 x_eqx.c:345 x_eqx.c:939	Up to power=
 row	250	397	x_eqx.c:342	Up to power: the last power\nof x kept, 1 to 12
-row	250	167	x_eqx.c:343 x_eqx.c:343 x_eqx.c:5521	From Known Results
+row	250	167	x_eqx.c:343 x_eqx.c:343 x_eqx.c:5506	From Known Results
 row	250	502	x_eqx.c:344	f(x): built from known series,\ne.g. ln(1+2x) or 1/(1-2x)
 row	250	385	x_eqx.c:345	Up to power: the last power\nof x kept, 1 to 8
 row	250	125	x_eqx.c:346 x_eqx.c:449 x_eqx.c:940 +1	Estimate at x=
@@ -6234,7 +6234,7 @@ row	250	78	x_eqx.c:353 x_eqx.c:581 x_eqx.c:1749 +1	R sin(x-)
 row	250	80	x_eqx.c:353 x_eqx.c:581 x_eqx.c:1749 +1	R cos(x+)
 row	250	80	x_eqx.c:353 x_eqx.c:581 x_eqx.c:1749 +1	R cos(x-)
 row	250	65	x_eqx.c:356	Target:
-row	250	129	x_eqx.c:357 x_eqx.c:357 x_eqx.c:5522	Identity Check
+row	250	129	x_eqx.c:357 x_eqx.c:357 x_eqx.c:5507	Identity Check
 row	250	88	x_eqx.c:358	Left side:
 row	250	97	x_eqx.c:359	Right side:
 row	250	187	x_eqx.c:359	e.g. sinx+cosx and 1
@@ -6242,7 +6242,7 @@ row	250	51	x_eqx.c:361 x_eqx.c:365 x_eqx.c:368 +4	Term=
 row	250	65	x_eqx.c:362	From k=
 row	250	253	x_eqx.c:362	From k: the first k (empty: 0)
 row	250	446	x_eqx.c:363	To k: the last k, e.g. N\n(empty: it goes on for ever)
-row	250	72	x_eqx.c:364 x_eqx.c:5549	With nCr
+row	250	72	x_eqx.c:364 x_eqx.c:5534	With nCr
 row	250	171	x_eqx.c:364	Complex Series: nCr
 row	250	477	x_eqx.c:365	Term: what each nCk multiplies,\nin K and x, e.g. cos Kx
 row	250	178	x_eqx.c:366	n: k goes from 0 to n,
@@ -6370,7 +6370,7 @@ row	250	218	x_eqx.c:500	question says A and B are
 row	250	81	x_eqx.c:500 x_eqx.c:1543 x_eqx_stats.h:15	Not given
 row	250	216	x_eqx.c:501	P(A'\xe6\xc4B'): neither A nor B
 row	250	239	x_eqx.c:502	P(B)P(A): 2 when P(B)=2P(A)
-row	250	174	x_eqx.c:503 x_eqx.c:503 x_formula.c:5000	Normal Distribution
+row	250	174	x_eqx.c:503 x_eqx.c:503 x_formula.c:5018	Normal Distribution
 row	250	76	x_eqx.c:504	Mean \xe6K=
 row	250	454	x_eqx.c:506	From, To: P(From<X<To)\n(one empty: no end that way)
 row	250	134	x_eqx.c:506 x_eqx.c:507 x_eqx.c:1086 +8	(empty: no end)
@@ -7881,7 +7881,7 @@ row	250	62	x_eqx.c:1780 x_eqx_stats.h:7 x_solve.c:1821	Only B=
 row	250	59	x_eqx.c:1782	Aim %=
 row	250	530	x_eqx.c:1782	Aim: a percentage to compare\nwith, e.g. 95%so be accepted
 row	250	211	x_eqx.c:1783	(empty: critical region)
-row	250	162	x_eqx.c:1831 x_eqx.c:5288	Numerical Methods
+row	250	162	x_eqx.c:1831 x_eqx.c:5273	Numerical Methods
 row	250	77	x_eqx.c:1905	(to find)
 row	250	60	x_eqx.c:1906	(a rod)
 row	250	111	x_eqx.c:1906	(not needed)
@@ -7958,11 +7958,11 @@ row	250	87	x_eqx.c:4391	Quotient=
 row	250	95	x_eqx.c:4399	New roots: 
 row	250	69	x_eqx.c:4419	det %s=
 row	250	74	x_eqx.c:4421	Singular
-row	250	68	x_eqx.c:5112	Solve It
-row	250	417	x_eqx.c:5175	The equation from Form a DE\n(you may change it)
-row	250	528	x_eqx.c:5177	A starting point: the time (or\ndistance) and the amount then
-row	250	128	x_eqx.c:5231	Fill From Lists
-row	250	117	x_eqx.c:5232	Swap From/To
+row	250	68	x_eqx.c:5097	Solve It
+row	250	417	x_eqx.c:5160	The equation from Form a DE\n(you may change it)
+row	250	528	x_eqx.c:5162	A starting point: the time (or\ndistance) and the amount then
+row	250	128	x_eqx.c:5216	Fill From Lists
+row	250	117	x_eqx.c:5217	Swap From/To
 row	250	102	x_eqx_stats.h:2	P(A given B)
 row	250	102	x_eqx_stats.h:2	P(B given A)
 row	250	135	x_eqx_stats.h:2	P(A given not B)
@@ -8060,9 +8060,9 @@ row	250	49	x_formula.c:190 x_formula.c:214	rad/s
 row	250	65	x_formula.c:230 x_formula.c:259 x_formula.c:262 +1	\xe5Q term
 row	250	65	x_formula.c:231	\xe5Q from
 row	250	53	x_formula.c:247	r from
-row	250	104	x_formula.c:259 x_formula.c:262 x_formula.c:3882	First term a
-row	250	110	x_formula.c:259 x_formula.c:3882 x_formula.c:3882	Difference d
-row	250	94	x_formula.c:259 x_formula.c:262 x_formula.c:3786 +3	nth term: n
+row	250	104	x_formula.c:259 x_formula.c:262 x_formula.c:3900	First term a
+row	250	110	x_formula.c:259 x_formula.c:3900 x_formula.c:3900	Difference d
+row	250	94	x_formula.c:259 x_formula.c:262 x_formula.c:3804 +3	nth term: n
 row	250	66	x_formula.c:259 x_formula.c:262	Sum S\xe5\xde
 row	250	87	x_formula.c:259	Sum S\xe5\xde: n
 row	250	60	x_formula.c:262	Ratio r
@@ -8172,109 +8172,109 @@ row	250	224	x_formula.c:2201	differences are not equal
 row	250	275	x_formula.c:2281	Term %s=%s, term %s=%s: n=%s
 row	250	126	x_formula.c:2496	[OK]: less than
 row	250	237	x_formula.c:2496	[OK]: greater than, exceeds
-row	250	387	x_formula.c:2759	9.8 unless the question gives another value
-row	250	343	x_formula.c:2760	weight mg, when it is given instead of m
-row	250	107	x_formula.c:3013	moving down
-row	250	85	x_formula.c:3013	moving up
-row	250	141	x_formula.c:3086	F and a: towards
-row	250	91	x_formula.c:3087	the centre
-row	250	138	x_formula.c:3089	: one revolution
-row	250	47	x_formula.c:3098	After
-row	250	58	x_formula.c:3098	Before
-row	250	105	x_formula.c:3121	Diagram: %s
-row	250	69	x_formula.c:3147 x_freebody.c:2396	Diagram
-row	250	128	x_formula.c:3172 x_formula.c:5007	Formula Solver
-row	250	111	x_formula.c:3205	First terms: 
-row	250	136	x_formula.c:3273	Inverse normal:
-row	250	115	x_formula.c:3278 x_formula.c:3300	Standardise:
-row	250	85	x_formula.c:3309	Subtract:
-row	250	223	x_formula.c:3332	r is not between -1 and 1,
-row	250	278	x_formula.c:3332	-1<r<1, so the series converges
-row	250	289	x_formula.c:3337	so it diverges: no sum to infinity
-row	250	143	x_formula.c:3432	must be 0 to 90\x9c
-row	250	243	x_formula.c:3433	must be between 0 and 180\x9c
-row	250	142	x_formula.c:3433	must be 0 to 2\xe6O
-row	250	155	x_formula.c:3433	must be 0 to 180\x9c
-row	250	122	x_formula.c:3459	The equations
-row	250	133	x_formula.c:3466	The statements
-row	250	89	x_formula.c:3473	no %s fits
-row	250	90	x_formula.c:3492	%s; check 
-row	250	145	x_formula.c:3497	Needs %s: check 
-row	250	54	x_formula.c:3500 x_formula.c:3502	Check 
-row	250	96	x_formula.c:3672 x_formula.c:3706	No %s fits:
-row	250	85	x_formula.c:3699	Every %s:
-row	250	95	x_formula.c:3702	%s exactly
-row	250	145	x_formula.c:3727	%s=\x060\x9c (\x061 rad)
-row	250	47	x_formula.c:3747	+%dd
-row	250	67	x_formula.c:3782 x_formula.c:4223 x_formula.c:4470	Sum S: n
-row	250	234	x_formula.c:3787 x_formula.c:4169	nth term: n: a whole number
-row	250	207	x_formula.c:3788 x_formula.c:4170	Sum S: n: a whole number
-row	250	114	x_formula.c:3794 x_formula.c:4214 x_formula.c:4477	Check a and d
-row	250	220	x_formula.c:3832	The term and the sum give
-row	250	157	x_formula.c:3832 x_formula.c:4324 x_formula.c:4543	the same equation
-row	250	178	x_formula.c:3833	The term and the sum
-row	250	157	x_formula.c:3833	don't fit together
-row	250	70	x_formula.c:3838	%dd=\x060
-row	250	204	x_formula.c:3846	First term a doesn't fit
-row	250	177	x_formula.c:3846 x_formula.c:3846	the term and the sum
-row	250	210	x_formula.c:3846	Difference d doesn't fit
-row	250	173	x_formula.c:3870 x_formula.c:4280 x_formula.c:4286	nth term doesn't fit
-row	250	60	x_formula.c:3870 x_formula.c:3870	a and d
-row	250	146	x_formula.c:3870 x_formula.c:4240	Sum S doesn't fit
-row	250	141	x_formula.c:3876 x_formula.c:3876	Fill in nth term=
-row	250	91	x_formula.c:3876	and Sum S=
-row	250	114	x_formula.c:3876	Fill in Sum S=
-row	250	139	x_formula.c:3882	First term a and
-row	250	181	x_formula.c:3886 x_formula.c:3898	Check the 2nd series
-row	250	270	x_formula.c:3978	n: two different whole numbers
-row	250	172	x_formula.c:3999 x_formula.c:4005 x_formula.c:4013	Check the two terms
-row	250	156	x_formula.c:4000	r to an even power
-row	250	152	x_formula.c:4000	is never negative
-row	250	133	x_formula.c:4037	Sum from n=%d:
-row	250	116	x_formula.c:4166	Not available
-row	250	190	x_formula.c:4166	A \xe5Q with a 2nd series
-row	250	189	x_formula.c:4166	4u2 with a 2nd series
-row	250	137	x_formula.c:4167 x_solve_stats.h:773	Too many values
-row	250	178	x_formula.c:4167	The \xe5Q gives a and d:
-row	250	91	x_formula.c:4167	clear them
-row	250	157	x_formula.c:4186	No r in the \xe5Q term
-row	250	167	x_formula.c:4186	Type r with ALPHA 6
-row	250	131	x_formula.c:4194	%s is less than
-row	250	122	x_formula.c:4196	Sum S: n is not
-row	250	172	x_formula.c:4196	the number of terms
-row	250	102	x_formula.c:4201	has %s in it
-row	250	128	x_formula.c:4201 x_solve.c:4502	Not arithmetic
-row	250	200	x_formula.c:4204	Two unknown constants
-row	250	100	x_formula.c:4227 x_formula.c:4489	Check Sum S
-row	250	90	x_formula.c:4240 x_formula.c:4280 x_formula.c:4286	the series
-row	250	127	x_formula.c:4269 x_formula.c:4284 x_formula.c:4489	Check nth term
-row	250	98	x_formula.c:4300	To find %s:
-row	250	96	x_formula.c:4310 x_formula.c:4534 x_solve_stats.h:185 +11	Can't Solve
-row	250	148	x_formula.c:4310	The facts are not
-row	250	177	x_formula.c:4310	linear in the letters
-row	250	174	x_formula.c:4315	The facts don't give
-row	250	87	x_formula.c:4315	the letter
-row	250	162	x_formula.c:4317 x_formula.c:4325 x_formula.c:4550	The facts don't fit
-row	250	159	x_formula.c:4324 x_formula.c:4543	The two facts give
-row	250	230	x_formula.c:4465	nth term: n: whole numbers
-row	250	203	x_formula.c:4465	Sum S: n: whole numbers
-row	250	121	x_formula.c:4469	Up to 8 values
-row	250	164	x_formula.c:4516	Fill in nth term= or
-row	250	56	x_formula.c:4516	Sum S=
-row	250	170	x_formula.c:4534	None of the facts is
-row	250	140	x_formula.c:4534	linear in a and d
-row	250	114	x_formula.c:4571	No a and d fit
-row	250	91	x_formula.c:4571	every fact
-row	250	116	x_formula.c:4911	%s: less than
-row	250	227	x_formula.c:4912	%s: greater than, exceeds
-row	250	90	x_formula.c:4999	Mechanics
-row	250	39	x_formula.c:5000	Pure
-row	250	161	x_formula.c:5000	Further Mechanics
-row	250	235	x_formula.c:5002	Formula Solver > Mechanics
-row	250	203	x_formula.c:5002	Formula Solver > Normal
-row	250	184	x_formula.c:5002	Formula Solver > Pure
-row	250	212	x_formula.c:5002	Formula Solver > Further
-row	250	84	x_formula.c:5013 x_freebody.c:1769 x_freebody.c:2235 +2	Free Body
+row	250	387	x_formula.c:2777	9.8 unless the question gives another value
+row	250	343	x_formula.c:2778	weight mg, when it is given instead of m
+row	250	107	x_formula.c:3031	moving down
+row	250	85	x_formula.c:3031	moving up
+row	250	141	x_formula.c:3104	F and a: towards
+row	250	91	x_formula.c:3105	the centre
+row	250	138	x_formula.c:3107	: one revolution
+row	250	47	x_formula.c:3116	After
+row	250	58	x_formula.c:3116	Before
+row	250	105	x_formula.c:3139	Diagram: %s
+row	250	69	x_formula.c:3165 x_freebody.c:2401	Diagram
+row	250	128	x_formula.c:3190 x_formula.c:5025	Formula Solver
+row	250	111	x_formula.c:3223	First terms: 
+row	250	136	x_formula.c:3291	Inverse normal:
+row	250	115	x_formula.c:3296 x_formula.c:3318	Standardise:
+row	250	85	x_formula.c:3327	Subtract:
+row	250	223	x_formula.c:3350	r is not between -1 and 1,
+row	250	278	x_formula.c:3350	-1<r<1, so the series converges
+row	250	289	x_formula.c:3355	so it diverges: no sum to infinity
+row	250	143	x_formula.c:3450	must be 0 to 90\x9c
+row	250	243	x_formula.c:3451	must be between 0 and 180\x9c
+row	250	142	x_formula.c:3451	must be 0 to 2\xe6O
+row	250	155	x_formula.c:3451	must be 0 to 180\x9c
+row	250	122	x_formula.c:3477	The equations
+row	250	133	x_formula.c:3484	The statements
+row	250	89	x_formula.c:3491	no %s fits
+row	250	90	x_formula.c:3510	%s; check 
+row	250	145	x_formula.c:3515	Needs %s: check 
+row	250	54	x_formula.c:3518 x_formula.c:3520	Check 
+row	250	96	x_formula.c:3690 x_formula.c:3724	No %s fits:
+row	250	85	x_formula.c:3717	Every %s:
+row	250	95	x_formula.c:3720	%s exactly
+row	250	145	x_formula.c:3745	%s=\x060\x9c (\x061 rad)
+row	250	47	x_formula.c:3765	+%dd
+row	250	67	x_formula.c:3800 x_formula.c:4241 x_formula.c:4488	Sum S: n
+row	250	234	x_formula.c:3805 x_formula.c:4187	nth term: n: a whole number
+row	250	207	x_formula.c:3806 x_formula.c:4188	Sum S: n: a whole number
+row	250	114	x_formula.c:3812 x_formula.c:4232 x_formula.c:4495	Check a and d
+row	250	220	x_formula.c:3850	The term and the sum give
+row	250	157	x_formula.c:3850 x_formula.c:4342 x_formula.c:4561	the same equation
+row	250	178	x_formula.c:3851	The term and the sum
+row	250	157	x_formula.c:3851	don't fit together
+row	250	70	x_formula.c:3856	%dd=\x060
+row	250	204	x_formula.c:3864	First term a doesn't fit
+row	250	177	x_formula.c:3864 x_formula.c:3864	the term and the sum
+row	250	210	x_formula.c:3864	Difference d doesn't fit
+row	250	173	x_formula.c:3888 x_formula.c:4298 x_formula.c:4304	nth term doesn't fit
+row	250	60	x_formula.c:3888 x_formula.c:3888	a and d
+row	250	146	x_formula.c:3888 x_formula.c:4258	Sum S doesn't fit
+row	250	141	x_formula.c:3894 x_formula.c:3894	Fill in nth term=
+row	250	91	x_formula.c:3894	and Sum S=
+row	250	114	x_formula.c:3894	Fill in Sum S=
+row	250	139	x_formula.c:3900	First term a and
+row	250	181	x_formula.c:3904 x_formula.c:3916	Check the 2nd series
+row	250	270	x_formula.c:3996	n: two different whole numbers
+row	250	172	x_formula.c:4017 x_formula.c:4023 x_formula.c:4031	Check the two terms
+row	250	156	x_formula.c:4018	r to an even power
+row	250	152	x_formula.c:4018	is never negative
+row	250	133	x_formula.c:4055	Sum from n=%d:
+row	250	116	x_formula.c:4184	Not available
+row	250	190	x_formula.c:4184	A \xe5Q with a 2nd series
+row	250	189	x_formula.c:4184	4u2 with a 2nd series
+row	250	137	x_formula.c:4185 x_solve_stats.h:773	Too many values
+row	250	178	x_formula.c:4185	The \xe5Q gives a and d:
+row	250	91	x_formula.c:4185	clear them
+row	250	157	x_formula.c:4204	No r in the \xe5Q term
+row	250	167	x_formula.c:4204	Type r with ALPHA 6
+row	250	131	x_formula.c:4212	%s is less than
+row	250	122	x_formula.c:4214	Sum S: n is not
+row	250	172	x_formula.c:4214	the number of terms
+row	250	102	x_formula.c:4219	has %s in it
+row	250	128	x_formula.c:4219 x_solve.c:4502	Not arithmetic
+row	250	200	x_formula.c:4222	Two unknown constants
+row	250	100	x_formula.c:4245 x_formula.c:4507	Check Sum S
+row	250	90	x_formula.c:4258 x_formula.c:4298 x_formula.c:4304	the series
+row	250	127	x_formula.c:4287 x_formula.c:4302 x_formula.c:4507	Check nth term
+row	250	98	x_formula.c:4318	To find %s:
+row	250	96	x_formula.c:4328 x_formula.c:4552 x_solve_stats.h:185 +11	Can't Solve
+row	250	148	x_formula.c:4328	The facts are not
+row	250	177	x_formula.c:4328	linear in the letters
+row	250	174	x_formula.c:4333	The facts don't give
+row	250	87	x_formula.c:4333	the letter
+row	250	162	x_formula.c:4335 x_formula.c:4343 x_formula.c:4568	The facts don't fit
+row	250	159	x_formula.c:4342 x_formula.c:4561	The two facts give
+row	250	230	x_formula.c:4483	nth term: n: whole numbers
+row	250	203	x_formula.c:4483	Sum S: n: whole numbers
+row	250	121	x_formula.c:4487	Up to 8 values
+row	250	164	x_formula.c:4534	Fill in nth term= or
+row	250	56	x_formula.c:4534	Sum S=
+row	250	170	x_formula.c:4552	None of the facts is
+row	250	140	x_formula.c:4552	linear in a and d
+row	250	114	x_formula.c:4589	No a and d fit
+row	250	91	x_formula.c:4589	every fact
+row	250	116	x_formula.c:4929	%s: less than
+row	250	227	x_formula.c:4930	%s: greater than, exceeds
+row	250	90	x_formula.c:5017	Mechanics
+row	250	39	x_formula.c:5018	Pure
+row	250	161	x_formula.c:5018	Further Mechanics
+row	250	235	x_formula.c:5020	Formula Solver > Mechanics
+row	250	203	x_formula.c:5020	Formula Solver > Normal
+row	250	184	x_formula.c:5020	Formula Solver > Pure
+row	250	212	x_formula.c:5020	Formula Solver > Further
+row	250	84	x_formula.c:5031 x_freebody.c:1769 x_freebody.c:2235 +2	Free Body
 row	250	59	x_freebody.c:300 x_mech.c:277 x_mech.c:304	cos %s
 row	250	57	x_freebody.c:301 x_mech.c:276 x_mech.c:303	sin %s
 row	250	61	x_freebody.c:684	Body 2 
@@ -8374,10 +8374,10 @@ row	250	205	x_freebody.c:2053	Size (Clockwise: Minus)
 row	250	211	x_freebody.c:2058	Its Size (Empty: Find It)
 row	250	203	x_freebody.c:2064	Printed Result (T=...)
 row	250	79	x_freebody.c:2067	What Is 0
-row	250	164	x_freebody.c:2265	Working: Free Body
-row	250	87	x_freebody.c:2353	Couple %s
-row	250	95	x_freebody.c:2397	Two Bodies
-row	250	105	x_freebody.c:2397	New Problem
+row	250	164	x_freebody.c:2270	Working: Free Body
+row	250	87	x_freebody.c:2358	Couple %s
+row	250	95	x_freebody.c:2402	Two Bodies
+row	250	105	x_freebody.c:2402	New Problem
 row	250	58	x_mech.c:278	tan %s
 row	250	112	x_mech.c:379	%s: along %s
 row	250	109	x_mech.c:381	tan=%s, =%s
@@ -9515,7 +9515,7 @@ search words	-	136	x_eqx.c:1014	expected typed
 search words	-	157	x_eqx.c:1019	that value or more
 search words	-	130	x_eqx.c:1019	that value only
 search words	-	132	x_eqx.c:1060	separate items
-search words	-	125	x_eqx.c:1067 x_formula.c:4190	whole numbers
+search words	-	125	x_eqx.c:1067 x_formula.c:4208	whole numbers
 search words	-	139	x_eqx.c:1126	exactly this try
 search words	-	99	x_eqx.c:1131	smaller one
 search words	-	89	x_eqx.c:1131	larger one
@@ -9542,13 +9542,13 @@ search words	-	144	x_eqx.c:1529 x_eqx.c:1543	on a bearing of p
 search words	-	125	x_eqx.c:4436	has an inverse
 search words	-	115	x_eqx_stats.h:75	tens of hours
 search words	-	73	x_formula.c:259 x_formula.c:262	nth term
-search words	-	108	x_formula.c:259 x_formula.c:3785	2nd series a
-search words	-	109	x_formula.c:259 x_formula.c:3785	2nd series d
+search words	-	108	x_formula.c:259 x_formula.c:3803	2nd series a
+search words	-	109	x_formula.c:259 x_formula.c:3803	2nd series d
 search words	-	54	x_formula.c:262 x_formula.c:273	n from
 search words	-	44	x_formula.c:445	u min
-search words	-	150	x_formula.c:3432	must be 0 or more
-search words	-	209	x_formula.c:3433	must be between 0 and 1
-search words	-	121	x_formula.c:3433	must be 0 to 1
+search words	-	150	x_formula.c:3450	must be 0 or more
+search words	-	209	x_formula.c:3451	must be between 0 and 1
+search words	-	121	x_formula.c:3451	must be 0 to 1
 search words	-	88	x_mech.c:1622	velocity v
 search words	-	127	x_mech.c:1622	acceleration a
 small print	-	44	mytheme.c:266	Title

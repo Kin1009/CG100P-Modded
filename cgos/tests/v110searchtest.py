@@ -185,7 +185,9 @@ with ThreadPoolExecutor(16) as ex:
             b = base[i[0]][1]
             name = env.get('SIM_THEME') or 'Full Screen'
             check('%s in %s: the same rows' % (i[0], name), rc == 0 and rows(segs[-2]) == rows(b[-2]), '-> %r' % rows(segs[-2])[:3])
-            check('%s in %s: the same screen opened' % (i[0], name), sorted(texts(segs[-1])) == sorted(texts(b[-1])))
+            t, was = sorted(texts(segs[-1])), sorted(texts(b[-1]))
+            # (V200EDGES: Full Screen's 8 rows more can show the top of one more row, cut)
+            check('%s in %s: the same screen opened' % (i[0], name), t == was or 'SIM_FULL' in env and not set(was) - set(t) and len(t) <= len(was) + 2, t)
 
     # + off: the OS's HOME; + on: the hint
     van = run('HOME', SIM_VANILLA='1'); vcat = run('HOME CATALOG', SIM_VANILLA='1')

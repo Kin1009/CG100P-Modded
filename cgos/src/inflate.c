@@ -255,7 +255,8 @@ static bool stored(zs_t *s)
     return true;
 }
 
-static int inflate_z(uint8_t *out, int outmax, uint8_t const *in, int inlen, bool check)
+/* before: bytes in front of out that the stream may refer back to */
+static int inflate_z(uint8_t *out, int before, int outmax, uint8_t const *in, int inlen, bool check)
 {
     if(inlen < 6 || (in[0] & 0x0F) != 8 || (in[0] >> 4) > 7 || (in[1] & 0x20) || ((in[0] << 8) | in[1]) % 31)
         return -1;
@@ -264,7 +265,8 @@ static int inflate_z(uint8_t *out, int outmax, uint8_t const *in, int inlen, boo
     memset(s, 0, sizeof *s);
     s->in = in + 2;
     s->in_end = in + inlen - 4;            /* the Adler-32 at the end */
-    s->out = s->op = out;
+    s->out = out - before;
+    s->op = out;
     s->out_end = out + outmax;
     bool ok = true, last = false;
     while(ok && !last) {
@@ -295,12 +297,18 @@ static int inflate_z(uint8_t *out, int outmax, uint8_t const *in, int inlen, boo
 
 int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen)
 {
-    return inflate_z(out, outmax, in, inlen, true);
+    return inflate_z(out, 0, outmax, in, inlen, true);
 }
 
 /* V110MERGE: CG100+'s own packed images (packed_assets.c), checked when tools/mkpacked.py made them:
    no Adler-32 pass over the output (17 ms of HOME's 129,536-byte lit cells at every start, cgemu) */
 int zinflate_packed(uint8_t *out, int outmax, uint8_t const *in, int inlen)
 {
-    return inflate_z(out, outmax, in, inlen, false);
+    return inflate_z(out, 0, outmax, in, inlen, false);
+}
+
+/* V200EDGES: ... and a piece of a longer text whose pieces before it (`before` bytes) are unpacked right in front of it */
+int zinflate_piece(uint8_t *out, int before, int outmax, uint8_t const *in, int inlen)
+{
+    return inflate_z(out, before, outmax, in, inlen, false);
 }

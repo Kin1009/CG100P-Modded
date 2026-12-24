@@ -123,10 +123,9 @@ small additions only.
 
 ## 7. Notes and files
 
-- Size: this job costs about 14 KB. With all of main in it (97b3c1c4c, Unlimited Integers) the code is 3,601,848 bytes, 2,632 under what the
-  loader copies to RAM. That is with the setting from branch v200kinfix that calls the forms' small helpers instead of copying them, taken over
-  here as the size note asks. **The rest of v200kinfix is not in here. In a trial build with it, before Unlimited Integers was on main, the two were
-  5,012 bytes over, so whichever is merged second has to make room first.**
+- Size: this job costs about 14 KB. With all of main in it (612388117, which packs the text tighter) the code is 3,593,112 bytes, 11,368 under what
+  the loader copies to RAM. That is with the setting from branch v200kinfix that calls the forms' small helpers instead of copying them, taken
+  over here as the size note asks. The rest of v200kinfix is not in here and needs room of its own.
 - Found while merging: a curve carried from the part before came back after AC had cleared it. It now follows the last thing typed.
 - One inbox note came in, about the size, and was followed (above).
 - Keys, screens in words and marks for every part: the maintainer's private folder, critiques/v200aqamaths (first, after, fresh), and

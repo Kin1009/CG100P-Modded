@@ -13,3 +13,4 @@ int zinflate(uint8_t *out, int outmax, uint8_t const *in, int inlen);
 /* V110MERGE: the same for CG100+'s own packed images (packed_assets.c, checked when they were made):
    the stream's Adler-32 is not checked */
 int zinflate_packed(uint8_t *out, int outmax, uint8_t const *in, int inlen);
+int zinflate_piece(uint8_t *out, int before, int outmax, uint8_t const *in, int inlen);     /* (V200EDGES) */

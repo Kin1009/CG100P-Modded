@@ -217,7 +217,7 @@ static void sel_bar(int y0, int y1, int bot)
 
 static void more_disc(int L)
 {
-    for(int r = 0; r < 24; r++)
+    for(int r = L < 48 ? 48 - L : 0; r < 24; r++)
         for(int b = 0; b < 25; b++)
             if((more_icon[r] >> (31 - b)) & 1)
                 gint_vram[DWIDTH * (FR_Y + L + r) + FR_X + at_right(354) + b] = OS_WHITE;
@@ -305,7 +305,7 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     m2_clip(48, bot);
     for(int i = 0; i < rows; i++) {
         int L = Ls[i] - scroll, t0 = tops[i] - scroll;
-        if(L > bot || L + downs[i] < 48) continue;
+        if(t0 > bot || L + downs[i] < 48) continue;       /* (V200EDGES: t0, not L: a fraction's top shows before its line does) */
         if(L2[i] >= 0) {
             param_row(i, L, t0, L2[i] - scroll, tops2[i] - scroll, down1[i], down2[i], bot, editing, edit);
             continue;
@@ -332,7 +332,7 @@ void gt_draw_functions(cursor_t const *edit, int editing)
         if(filled) row_box(i, L, bot, s);
         for(int part = 0; part < 2; part++) {
             int y = part ? l2 : L;
-            if(y < 0) break;
+            if(part && y < 0) break;        /* (V200EDGES: not a tall row's own line, far above the page while its foot shows) */
             if(filled && i != editing && gt_lin_kind(i, NULL)) { lin_row(i, L, s); break; }     /* GT4 */
             expr_t *e = part ? gt_fn[i].e2 : i < gt_nfn ? gt_fn[i].e : NULL;
             row_text(i, part, y, e, s, filled, filled, bot);
@@ -367,6 +367,11 @@ void gt_draw_functions(cursor_t const *edit, int editing)
     drect(FR_X, FR_Y + bot, FR_X + FR_W - 1, FR_Y + bot, OS_WHITE);
     if(gt_dyna) conic_tabs2(0, "Function", "Setup");
     else os_tabs(&img_gt_tabs_func);
+    /* V200EDGES: a row or the buttons cut by the page can reach past the whole frame: its black edge again */
+    if(FR_Y > 0) {
+        drect(FR_X, 0, FR_X + FR_W - 1, FR_Y - 1, OS_BLACK);
+        drect(FR_X, FR_Y + FR_H, FR_X + FR_W - 1, DHEIGHT - 1, OS_BLACK);
+    }
 }
 
 /* V110IMPLICIT: where an Equation row's relation (=, >, <, >=, <=: SHIFT ( and the Catalog's Symbol list) is,
