@@ -16,7 +16,7 @@ ROLE = { 'k': ((0, 0, 0), (255, 255, 255)), 'b': ((0, 109, 238), (156, 210, 255)
          'l': ((156, 210, 255), (0, 109, 238)), 'y': ((255, 226, 156), (250, 166, 26)), 'p': ((255, 198, 160), (239, 85, 0)),
          'w': ((255, 255, 255), (0, 0, 0)) }
 FONT = {}
-CHARS = { 7: 'n+123', 9: '()+1abcdfglnoRiosxyθ5=', 10: '()+-=abcdefgiklmnorstuvxyz0123456789,÷×∫CSMLTPF', 12: '±%xuziv=r×Σα+βXYχ?' }
+CHARS = { 7: 'n+123-', 9: '()+1abcdfglnoRiosxyθ5=→0IMλv', 10: '()+-=abcdefgiklmnorstuvxyz0123456789,÷×∫CSMLTPF', 12: '±%xuziv=r×Σα+βXYχ?|<3' }
 def make_font():
     """--font: the letters, cut from DejaVu Sans Bold (free) once, so that the pictures don't change with the PC's fonts"""
     from PIL import ImageFont
@@ -330,6 +330,42 @@ def _(p):
 def _(p): p.text('sin{o}5{b}θ', 15, size=9)
 @pic('FHYP')
 def _(p): p.cross(17, 15); p.plot('b', lambda x: 15 - 4 * math.cosh((x - 17.5) / 5.4) + .5, 7.6, 27.4); p.plot('o', lambda x: 15.5 - 4 * math.sinh((x - 17.5) / 5.4), 11.5, 27.4, w=1.4)
+# AQA's 7367 (V200AQAFM)
+@pic('FEIG')
+def _(p): p.text('{b}M{k}v {o}λ{k}v', 15, size=9)
+@pic('FDET')
+def _(p): p.rect('k', 5, 2, 6, 21); p.rect('k', 29, 2, 30, 21); p.text('{b}a b', 10, size=9); p.text('{o}c d', 20, size=9)
+@pic('FTRM')
+def _(p): p.axes(); p.poly('l', [(8, 18), (18, 18), (18, 12)]); p.line('b', (8, 18), (18, 18), (18, 12), (8, 18), w=1.2); p.line('o', (8, 18), (13, 5), (21, 8), (8, 18), w=1.4)
+@pic('FLIM')
+def _(p): p.text('lim', 9, size=10); p.text('{o}x→0', 20, size=9)
+@pic('FINEQ')
+def _(p): p.text('{b}|x|{k}<{o}3', 15, size=12)
+@pic('FRAT')
+def _(p): p.dash('o', 17.5, 1, 17.5, 21, w=1.2); p.dash('o', 2, 12, 33, 12, w=1.2); p.plot('b', lambda x: 12 - 24 / (x - 17.5), 20.2, 33); p.plot('b', lambda x: 12 - 24 / (x - 17.5), 2, 14.8)
+@pic('FCON')
+def _(p):
+    p.line('o', (5, 21), (30, 2), w=1.); p.line('o', (5, 2), (30, 21), w=1.)
+    for s in (-1, 1): p.line('b', *[(17.5 + s * 5 * math.cosh(t / 10), 11.5 + 3.8 * math.sinh(t / 10)) for t in range(-16, 17)], w=1.6)
+@pic('FARC')
+def _(p): p.axes(); f = arch(1, 33, 4); p.plot('k', f, 4, 31, 1.); p.plot('o', f, 9, 25, 2.4); p.dot(9, f(9), q=1.8); p.dot(25, f(25), q=1.8)
+@pic('FRED')
+def _(p): p.text('{b}I_n {o}I_n_-_1', 14, size=9)
+@pic('FSIMP')
+def _(p):
+    f = lambda x: 9 - 4 * sin((x - 5) * pi / 14); p.under('l', f, 5, 29); p.axes()
+    for x in (5, 11, 17, 23, 29): p.line('o', (x, f(x)), (x, 18.5), w=1.2)
+    p.plot('b', f, 5, 29)
+@pic('FEUL')
+def _(p): p.axes(); p.plot('b', lambda x: 17 - .02 * (x - 4) ** 2, 4, 31, 1.4); p.line('o', (4, 17), (13, 17), (22, 13.8), (31, 7.5), w=1.4); p.dot(13, 17, 'k', 1.5); p.dot(22, 13.8, 'k', 1.5)
+@pic('FOSC')
+def _(p): p.rect('k', 2, 11, 33, 12); p.plot('b', lambda x: 11.5 - 9 * math.exp(-(x - 3) / 14) * cos((x - 3) * pi / 5.5), 3, 32); p.plot('o', lambda x: 11.5 - 9 * math.exp(-(x - 3) / 14), 3, 32, w=1.)
+@pic('FHFN')
+def _(p): p.cross(17, 11); p.dash('o', 3, 4, 32, 4, w=1.); p.dash('o', 3, 19, 32, 19, w=1.); p.plot('b', lambda x: 11.5 - 7.5 * math.tanh((x - 17.5) / 5), 3, 32)
+@pic('FPTEST')
+def _(p): f = bell(); p.under('b', f, 5, 22); p.under('o', f, 22, 31); p.axes(); p.line('k', (22, 3), (22, 18.5), w=1.4)
+@pic('FEXPO')
+def _(p): f = lambda x: 18.5 - 14 * math.exp(-(x - 4) / 8); p.under('l', f, 4, 14); p.axes(); p.plot('b', f, 4, 32)
 @pic('FCI')
 def _(p):
     p.dash('k', 17.5, 1, 17.5, 21, w=1)
@@ -492,6 +528,9 @@ def types():
     t = re.search(r'enum \{ (XS_STAT.*?XS_N) \};', open(os.path.join(ROOT, 'src', 'x_solve.h'), encoding='utf-8').read(), re.S).group(1)
     return [x for x in re.findall(r'XS_(\w+)', re.sub(r'/\*.*?\*/', '', t, flags=re.S)) if x != 'N']
 
+# added after the 16 colours were chosen: drawn with them as they are, so that no picture before them changes
+AFTER = 'FEIG FDET FTRM FLIM FINEQ FRAT FCON FARC FRED FSIMP FEUL FOSC FHFN FPTEST FEXPO'.split()
+
 def main():
     font()
     for n, f in DRAW: p = Pic(); f(p); P[n] = p
@@ -499,7 +538,7 @@ def main():
     a = np.stack([np.clip(P[t].render(), 0, 255) for t in kinds])
     # every pixel is a pair of colours (white row, black row): 16 pairs for all pictures, the plain ones first
     fix = [ROLE['w'][0] + ROLE['w'][1]] + [ROLE[r][0] + ROLE[r][1] for r in 'kbolyp']
-    v = a.reshape(-1, 6); u, inv, cnt = np.unique(np.round(v / 4) * 4, axis=0, return_inverse=True, return_counts=True); inv = inv.reshape(-1)
+    v = a[[t not in AFTER for t in kinds]].reshape(-1, 6); u, cnt = np.unique(np.round(v / 4) * 4, axis=0, return_counts=True)
     c = np.array(fix, float)
     while len(c) < NCOL:                    # the pair furthest from the ones there are (weighed by how often), then k-means
         d = ((u[:, None] - c[None]) ** 2).sum(2).min(1); c = np.vstack([c, u[np.argmax(d * cnt ** .5)]])
@@ -507,7 +546,8 @@ def main():
         k = ((u[:, None] - c[None]) ** 2).sum(2).argmin(1)
         for i in range(len(fix), NCOL):
             if (k == i).any(): c[i] = (u[k == i] * cnt[k == i, None]).sum(0) / cnt[k == i].sum()
-    k = ((u[:, None] - c[None]) ** 2).sum(2).argmin(1)[inv].reshape(len(kinds), H, W)
+    u, inv = np.unique(np.round(a.reshape(-1, 6) / 4) * 4, axis=0, return_inverse=True)
+    k = ((u[:, None] - c[None]) ** 2).sum(2).argmin(1)[inv.reshape(-1)].reshape(len(kinds), H, W)
     # a theme keeps the colours it has worked out in small tables (theme.c CHASH: 512 on the page, 256 on a lit row): two
     # of ours in one place would push each other out at every pixel, so one of them moves by a step nobody sees
     pal = []

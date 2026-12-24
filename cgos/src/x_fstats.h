@@ -2303,6 +2303,8 @@ static bool t_fsay(uint8_t const *ch)
     return true;
 }
 
+#include "x_aqafm3.h"                /* V200AQAFM */
+
 static bool t_fstats(int t, A, uint8_t const *ch)
 {
     fs_mem = malloc((size_t)M_COUNT * FSN * sizeof *fs_mem);
@@ -2324,6 +2326,8 @@ static bool t_fstats(int t, A, uint8_t const *ch)
     case XS_FGEO: ok = t_fgeo(a, ch); break;
     case XS_FGROUP: ok = t_fgroup(a, ch); break;
     case XS_FSIM: ok = t_fsim(a); break;
+    case XS_FPTEST: ok = t_fptest(a, ch); break;
+    case XS_FEXPO: ok = t_fexpo(a); break;
     case XS_FSAY: ok = t_fsay(ch); break;
     }
     free(fs_mem);

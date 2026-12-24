@@ -2609,6 +2609,9 @@ static bool t_fhyp(A)
     return !cas_error || fail("Math ERROR", NULL, 0);
 }
 
+#include "x_aqafm.h"                /* V200AQAFM */
+#include "x_aqafm2.h"
+
 /* the Further types, in radians (their questions' unit), the CAS made ready again for it */
 static bool t_further(int t, A, uint8_t const *ch)
 {
@@ -2616,8 +2619,8 @@ static bool t_further(int t, A, uint8_t const *ch)
     ev_angle = ANGLE_RAD;
     bool ok = cas_ready();
     /* a function from the Catalog brings its own ")" (as on the OS): the one typed too leaves one over */
-    static char even[10][200];
-    for(int i = 0; i < 10; i++) {
+    static char even[14][200];
+    for(int i = 0; i < 14; i++) {
         int open = 0;
         snprintf(even[i], sizeof even[i], "%s", a[i]);
         for(char const *p = even[i]; *p; p++) open += *p == '(' ? 1 : *p == ')' ? -1 : 0;
@@ -2648,6 +2651,19 @@ static bool t_further(int t, A, uint8_t const *ch)
     case XS_FDM: ok = t_fdm(a); break;
     case XS_FHYP: ok = t_fhyp(a); break;
     case XS_FCROSS: ok = t_fcross(a); break;
+    case XS_FEIG: ok = t_feig(a); break;
+    case XS_FDET: ok = t_fdet(a); break;
+    case XS_FTRM: ok = t_ftrm(a, ch); break;
+    case XS_FLIM: ok = t_flim(a, ch); break;
+    case XS_FINEQ: ok = t_fineq(a, ch); break;
+    case XS_FRAT: ok = t_frat(a); break;
+    case XS_FCON: ok = t_fcon(a); break;
+    case XS_FARC: ok = t_farc(a, ch); break;
+    case XS_FRED: ok = t_fred(a); break;
+    case XS_FSIMP: ok = t_fsimp(a, ch); break;
+    case XS_FEUL: ok = t_feul(a, ch); break;
+    case XS_FOSC: ok = t_fosc(a); break;
+    case XS_FHFN: ok = t_fhfn(a, ch); break;
     default: ok = false;
     }
     ev_angle = ang;
