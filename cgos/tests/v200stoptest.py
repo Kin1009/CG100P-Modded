@@ -199,28 +199,20 @@ EMU = [
 
 
 def emu():
-    os.environ.setdefault('CG_EMU_GO', os.path.join(os.path.expanduser('~'), 'dev/cg100/casio-emu/casio-cg50-v200snap/emu_go'))
     os.environ['CG_V101_WORK'] = WORK + '/base'
+    import emustore
     import v101emu as E
     from onbcfg import seen_cfg
     if E.missing(): print('emu: not run, no ' + ', '.join(E.missing())); return
     for d in (WORK, WORK + '/base'): os.makedirs(d, exist_ok=True)
     os.chmod(WORK, 0o700)
     E.build()
-    bd = WORK + '/drv-src'
-    os.makedirs(bd, exist_ok=True)
-    src, mod = open('v200snap_emu/main.go').read(), 'module drv\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n' % E.EMU_GO
-    old = lambda f: open(bd + '/' + f).read() if os.path.exists(bd + '/' + f) else None
-    if old('main.go') != src or old('go.mod') != mod or not os.path.exists(WORK + '/drv'):
-        open(bd + '/main.go', 'w').write(src)
-        open(bd + '/go.mod', 'w').write(mod)
-        subprocess.run([E.GO, 'build', '-o', WORK + '/drv', '.'], cwd=bd, check=True)
+    emustore.link('v200snap_emu', WORK + '/drv')
 
     def drv(*steps):
         p = subprocess.run([WORK + '/drv', E.FLASH] + list(steps), capture_output=True, timeout=3600, cwd=WORK)
         return p.stdout.decode('latin1') + p.stderr.decode('latin1')
 
-    import partfiles
     def installed(name, g3a, theme, full):
         """that CG100+ at its HOME: a state"""
         d = bytearray(open(seen_cfg(), 'rb').read()[:96])
@@ -233,16 +225,15 @@ def emu():
         c, lst, st, kf = WORK + '/%s.cfg' % name, WORK + '/LONG.CSV', WORK + '/%s.state' % name, WORK + '/%s.key' % name
         open(c, 'wb').write(d)
         open(lst, 'w').write(CSV)
-        b = E.base()
-        key = E.sha(b, g3a, c, lst, WORK + '/drv', *partfiles.paths(g3a))
+        b = emustore.stored(g3a)
+        key = E.sha(b, c, lst, WORK + '/drv')
         if not os.path.exists(st) or not os.path.exists(kf) or open(kf).read() != key:
-            o = drv('load=' + b, 'put=%s:CG100P.CFG' % c, 'put=%s:LONG.CSV' % lst, *partfiles.puts(g3a), 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=9000', 'save=' + st)
-            if 'launch CGOS.g3a settled true' in o: open(kf, 'w').write(key)
+            o = drv('load=' + b, 'put=%s:CG100P.CFG' % c, 'put=%s:LONG.CSV' % lst, 'launch=CGOS.g3a', 'wait=9000', 'save=' + st)
+            if emustore.STARTED in o: open(kf, 'w').write(key)
             else: print('not installed: %s: %s' % (name, o[-300:]))
         return st
 
     P = lambda keys: [x for k in keys.split() for x in ('press=' + k, 'wait=300')]
-    E.base()
     with ThreadPoolExecutor(int(os.environ.get('CG_V200STOP_JOBS', '10'))) as pool:
         S = {n: pool.submit(installed, n, g, t, f) for n, g, t, f in (('normal', E.NORMAL, 0, 0), ('giac', E.GIAC, 0, 0), ('amber', E.NORMAL, 19, 0), ('oledfull', E.NORMAL, 22, 1))}
         S = {n: s.result() for n, s in S.items()}

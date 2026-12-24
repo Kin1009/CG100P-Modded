@@ -10,6 +10,7 @@
 #include "settings.h"
 #include "lines.h"
 #include "lines_tab.h"
+#include "parts.h"
 
 typedef struct { int x0, y0, x1, y1, len; int ux, uy; bool cap; } piece_t;      /* 256ths; ux, uy: the way it goes, 1 = 16384 */
 static struct {
@@ -41,7 +42,7 @@ static bool begin(uint16_t *to, int x0, int y0, int x1, int y1, uint16_t c, int 
     if(w <= 0 || h <= 0) return false;
     int area = (w * h + 3) & ~3;
     memset(&L, 0, sizeof L);
-    if(!(L.cov = malloc(area + 4 * h))) return false;
+    if(!(L.cov = part_malloc(area + 4 * h))) return false;
     L.l = (int16_t *)(L.cov + area); L.r = L.l + h;
     for(int y = 0; y < h; y++) { L.l[y] = 32767; L.r[y] = -1; }
     L.to = to; L.x0 = x0; L.y0 = y0; L.w = w; L.h = h; L.c = c;

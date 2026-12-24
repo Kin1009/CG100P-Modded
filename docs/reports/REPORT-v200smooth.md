@@ -114,6 +114,8 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
 
 - This branch has **v200g3d and v200stop merged into it**: smooth 3D lines go into v200g3d's way of drawing, so it had to be under them.
 - In joining v200stop with the parts, keeping and putting back Ans went to `cas_core.c`: from the maths part, every sum would have opened that part.
+- **A bug found by the last full run and mended:** with many parts open, a plain question in Question said "Memory ERROR". The symbolic maths needs 300 KB in one go and did not
+  close parts that were only open. `part_malloc()` (parts.h) does. The line drawer, the themes' edge colours and 3D Graph's points use it (or `parts_make_room`) too. `partscachetest` failed on it every time, and passes now.
 - `gt_graph.c`, a line of main's: a value was changed and read in one expression, which C leaves undefined. Now it is not.
-- There was no inbox file for this job at any time. No other repository was touched.
+- **Inbox:** one note came, at the end: main is the shared public one now. Done as it says: merged without a lock, and the suites run with `CG100_OS`. No other repository was touched.
 - **For Criftal:** nothing found.
