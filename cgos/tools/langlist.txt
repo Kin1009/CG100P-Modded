@@ -2775,8 +2775,8 @@ message	wraps	167	textedit.c:387	Storage full, or the
 message	wraps	150	textedit.c:387	name is too long.
 message	wraps	166	textedit.c:607	it can't be edited.
 message	wraps	168	textedit.c:614	Can't read this file
-message	wraps	190	usblink.c:161	Not on this OS version
-message	wraps	216	usblink.c:161	(02.00 and 02.20 only)
+message	wraps	190	usblink.c:160	Not on this OS version
+message	wraps	216	usblink.c:160	(02.00 and 02.20 only)
 message	wraps	145	x_eqx.c:2709	No Vector Stored
 message	wraps	233	x_eqx.c:2709	Store one in the Vector tab
 message	wraps	93	x_eqx.c:5386 x_formula.c:3517	No Working
@@ -2812,7 +2812,7 @@ page title	19 characters	68	sysapp.c:718 sysapp.c:771	Licence
 page title	19 characters	99	sysapp.c:739 sysapp.c:771	Supporters
 popup title	300	105	cudb.c:1053 cudb.c:1231	Send to List
 popup title	300	71	explorer.c:427 explorer.c:606	New File
-popup title	300	202	g3d_graph.c:887	\xe6\x9e > Draw Cross Section
+popup title	300	202	g3d_graph.c:888	\xe6\x9e > Draw Cross Section
 popup title	300	259	gt_graph.c:2736	\xe6\x9e > Pre-set Windows > Square
 popup title	300	105	onboard.c:304 sysapp.c:433	Power Mode:
 popup title	300	38	sci.c:1982	Sign
@@ -5537,7 +5537,7 @@ row	250	374	dm_graph.c:182	So by Kuratowski's theorem it is not planar
 row	250	81	dm_graph.c:235	Graph as:
 row	250	264	dm_graph.c:235	Arcs (A to B)|Adjacency matrix
 row	250	46	dm_graph.c:235 dm_more.c:383 dm_net.c:198	Arcs:
-row	250	123	dm_graph.c:250 usblink.c:106	Not connected
+row	250	123	dm_graph.c:250 usblink.c:105	Not connected
 row	250	74	dm_graph.c:250 dm_graph.c:571 dm_graph.c:590	Eulerian
 row	250	124	dm_graph.c:250	Semi-Eulerian
 row	250	210	dm_graph.c:250	Not Eulerian (nor semi-)
@@ -6200,7 +6200,7 @@ row	250	30	fn_stat.c:83	Sxy
 row	250	39	g3d.c:315	Xst=
 row	250	39	g3d.c:315	Yst=
 row	250	39	g3d.c:315	Zst=
-row	250	141	g3d_graph.c:590	Enter %s-Value:
+row	250	141	g3d_graph.c:591	Enter %s-Value:
 row	250	71	geom.c:2646 geom.c:2646 geom_box.inc:372	Slide by
 row	250	177	geom.c:2646	Right (a minus: left)
 row	250	159	geom.c:2646	Up (a minus: down)
@@ -6333,9 +6333,9 @@ row	250	397	help.c:135	On HOME, HOME again lists the apps used last.
 row	250	70	help.c:136	#Python
 row	250	380	help.c:140	print(f"{x:.2f}") shows x to two decimals.
 row	250	130	help.c:142	#The commands
-row	250	38	home.c:143 homesearch.c:118 usblink.c:111	Link
+row	250	38	home.c:143 homesearch.c:118 usblink.c:110	Link
 row	250	59	home.c:187	Recent
-row	250	116	home.c:423	Exit CG100+?
+row	250	116	home.c:424	Exit CG100+?
 row	250	158	homesearch.c:62	My files  Database
 row	250	281	homesearch.c:69	Simultaneous (Curves)  Equation
 row	250	277	homesearch.c:70	Differential Equation  Equation
@@ -6428,8 +6428,8 @@ row	250	146	homesearch.c:653 sci_gcse_stat.inc:1919	Pairs of Numbers
 row	250	123	homesearch.c:654 sci_gcse_geo.inc:2418	Joined Shapes
 row	250	160	homesearch.c:654 sci_gcse_geo.inc:2387	3-D: Line and Base
 row	250	196	homesearch.c:655	hs_board_rows: codes
-row	250	77	keywait.c:281	cg-start
-row	250	72	keywait.c:295	cg-wake
+row	250	77	keywait.c:291	cg-start
+row	250	72	keywait.c:305	cg-wake
 row	250	275	letters.c:9	Type a number here, not a letter
 row	250	282	matrix.c:99	+ and - need two of the same size
 row	250	385	matrix.c:312	Powers and the inverse need a square matrix
@@ -6485,11 +6485,11 @@ row	250	105	mytheme.c:593	Save Theme?
 row	250	227	numineq.c:553	A coefficient must be real
 row	250	224	numineq.c:702 x_eqx.c:5839	The first coefficient is 0
 row	250	222	numineq.c:702	The numbers are too large
-row	250	86	offfx.c:74 offfx.c:284 offstyle.c:389 +1	ocbp @%0
-row	250	86	offfx.c:187 offfx.c:190 offfx.c:206	off-black
-row	250	79	offfx.c:189 offfx.c:206	off-still
-row	250	66	offfx.c:206	off-crt
-row	250	97	offfx.c:224	start-anim
+row	250	86	offfx.c:74 offfx.c:285 offstyle.c:389 +1	ocbp @%0
+row	250	86	offfx.c:188 offfx.c:191 offfx.c:207	off-black
+row	250	79	offfx.c:190 offfx.c:207	off-still
+row	250	66	offfx.c:207	off-crt
+row	250	97	offfx.c:225	start-anim
 row	250	58	offstyle.c:230	No file
 row	250	101	offstyle.c:230	File too big
 row	250	193	offstyle.c:230	Longer than 2 seconds
@@ -13031,10 +13031,10 @@ row	250	73	theme.c:94	Gay Dark
 row	250	50	theme.c:98	Syrup
 row	250	187	theme.c:1364	you've got this, cutie
 row	250	83	theme.c:1944	ocbi @%0
-row	250	133	usblink.c:93	Pop-up on HOME
-row	250	70	usblink.c:106	Cable in
-row	250	178	usblink.c:113	Plug in the USB cable
-row	250	146	usblink.c:132	Start OS Update?
+row	250	133	usblink.c:92	Pop-up on HOME
+row	250	70	usblink.c:105	Cable in
+row	250	178	usblink.c:112	Plug in the USB cable
+row	250	146	usblink.c:131	Start OS Update?
 row	250	78	varmenu.c:144	List %d: 
 row	250	70	varmenu.c:153	%s Ans: 
 row	250	59	varmenu.c:216	%s Ans
