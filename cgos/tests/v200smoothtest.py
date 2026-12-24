@@ -11,7 +11,8 @@
 7. times   the calculator build in cgemu: a graph as soon with Smooth as with Casio, and panned as soon
     python3 tests/v200smoothtest.py [-v] [part ...]
 Prints 'passed N of M'."""
-import io, math, os, random, re, scratch, shutil, subprocess, sys, tempfile
+import scratch
+import io, math, os, random, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
@@ -251,6 +252,9 @@ if 'times' in PARTS:
     J += [('three graphs drawn', 'OK', 10, 70, '5 XTT SQUARE MINUS 2 XTT MINUS 3 EXE SIN XTT RPAR EXE 2 XTT PLUS 1 EXE NEXTTAB')]
     J += [('a circle drawn', 'OK', 40, 60, '5 ' + CURVES['a circle'][0] + ' EXE NEXTTAB')]
     J += [(n + ' moved', 'RIGHT', 10, 70, '5 ' + CURVES[n][0] + ' EXE NEXTTAB OK wait=1500') for n in ('sin X', 'tan X')]
+    here = os.path.exists(emustore.CGEMU) if hasattr(emustore, 'CGEMU') else os.path.exists(os.path.expanduser('~/dev/cg100/v1giac/cgemu'))
+    for j in J if not here else []: check('times: ' + j[0], False, 'the emulator is not here')
+    if not here: J = []
     with ThreadPoolExecutor(6) as ex: R = list(ex.map(lambda j: ms(CFG[j[1]], *j[0][1:]), [(j, c) for j in J for c in (0, 1)]))
     for i, j in enumerate(J):
         s, c = R[2 * i], R[2 * i + 1]
