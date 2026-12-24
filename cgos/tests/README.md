@@ -119,6 +119,9 @@
   restart in the emulator. `SIM_COUNTRY=int|pt|uk|us`: CG100+ and the OS in that country; `SIM_OSCOUNTRY=..`: the OS only
   (`none`: an OS that is not known). Without them the simulator is on United Kingdom, as every other suite was recorded.
   The emulator suites set Casio's own Country to United Kingdom first (`v101emu.CASIO_UK`): their flash is International.
+- v200animalltest.py (V200ANIMALL): every change of the screen that a key makes is animated. It plays the routes of
+  `crashhunt_routes.txt`; a frame that changes more than a line at once fails, unless `ALLOWED` in it says why it may.
+  `-v walk` lists every one. A new screen needs a route there and nothing else
 - v200edgestest.py (V200EDGES): a row that only partly fits on a scrolled page is drawn cut, not left white. Every page of
   `v200edges_pages.txt` is scrolled to its end and back in four modes; `v200edgescan.py name -d folder` shows one page's gaps. A new
   page with a list gets a line there. `v200edges_vanilla.txt` is what the pages show with the + off

@@ -507,7 +507,7 @@ static void sim_anim(void)
         if(n) { if(jump[1] < 0) jump[1] = y; jump[3] = y; jump[4]++; jump[5] += n; }
     }
     int r = anim_frame(f, part_x1 ? part_y0 : 0, part_x1 ? part_y1 : DHEIGHT - 1);
-    if(jump[4] && !anim_steps) fprintf(stderr, "JUMP %d %d %d %d %d %d %d %d %d %d\n", jump[0], jump[1], jump[2], jump[3], jump[4], jump[5], os_cur_app, held_ms, m2_line_live || m2_blink_live(), anim_viewed);
+    if(jump[4] && !anim_steps) fprintf(stderr, "JUMP %d %d %d %d %d %d %d %d %d %d\n", jump[0], jump[1], jump[2], jump[3], jump[4], jump[5], os_cur_app, held_ms, m2_line_live || m2_blink_shown() || (caret_away && caret_away()), anim_viewed);
     bool cut = r == ANIM_CUT;
     if(cut && caret_frame) { caret_restore(); caret_frame(NULL); }
     if(anim_keep && r != ANIM_DONE && r != ANIM_LATER) anim_keep(f);

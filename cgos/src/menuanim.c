@@ -22,6 +22,7 @@
 #include "theme.h"
 #include "menuanim.h"
 #include "math2d.h"
+#include "caret.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -1297,6 +1298,7 @@ static void shake_it(uint16_t const *f, box_t const *r)
 /* ---- the frame */
 /* what this frame opens or closes; the frame is the last one from here on */
 static bool writes(int k);
+static bool caret_here(void) { return m2_blink_shown() || caret_away(); }     /* a text cursor in this frame (on its way: V200CARET) */
 static int kind(void)
 {
     int k = os_key_last, r = AN_NONE;
@@ -1315,6 +1317,7 @@ static int kind(void)
     return r;
 }
 
+bool eq_types_something(int k);         /* equation.c: a key that types */
 static bool arrow(int k) { return k == K_UP || k == K_DOWN || k == K_LEFT || k == K_RIGHT || k == K_PGUP || k == K_PGDOWN; }
 static bool moves(int k)
 {
@@ -1324,7 +1327,7 @@ static bool moves(int k)
 /* V200ANIMALL: a key that writes: a digit or a letter while there is a text cursor, or that starts a line. Without one it is a
    shortcut (a menu's number) */
 static bool writes(int k) { return k == K_DEL || (!moves(k) && eq_types_something(k)); }
-static bool typed(int k) { return writes(k) && (k == K_DEL || m2_line_live || line_here || line_was || m2_blink_live()); }
+static bool typed(int k) { return writes(k) && (k == K_DEL || m2_line_live || line_here || line_was || caret_here()); }
 /* a page of an app's in place of another: most of its rows and its title are new */
 static bool new_page(void)
 {
@@ -1377,7 +1380,7 @@ static bool frame(uint16_t const *f, int r, box_t from, box_t was_lit)
     if(!r) {
         /* V200ANIMALL: what a key did that is no typing. (HOME's shortcut: the app comes at once, not its tile first) */
         bool go_on = fresh && !typed(k) && k != K_SHIFT && k != K_ALPHA && !(view && view_was && !dims);
-        bool still = m2_line_live || m2_blink_live();           /* a line is typed, before or now */
+        bool still = m2_line_live || caret_here();           /* a line is typed, before or now */
         if(at_home ? home_shown && !moves(k) : k == K_HOME) return false;       /* (nor what is closed on the way to HOME) */
         if(!moves(k) && !settle.x1 && !tick && !go_on) return false;
         if(os_cur_app == 0 && !dims && (k == K_LEFT || k == K_RIGHT) && !settle.x1 && (still || !go_on)) return false;     /* Calculate's cursor */
