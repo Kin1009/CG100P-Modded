@@ -238,7 +238,7 @@ static void line_row(char const *l, cx px, cx py, cx dx, cx dy, bool ans)
     cx m = shortest(cas_simplify_more(c_div(dy, dx))), y = shortest(sm(cas_expand(c_add(c_mul(m, c_sub(c_sym(S_X), px)), py))));
     snprintf(b, sizeof b, "%sy = " R0, l);
     if(ans) fa(plab(""), b, y); else fw(b, y);
-    cx w = ans ? 0 : sm(cas_expand(c_sub(y, c_sym(SY)))), n = c_int(1);
+    cx w = ans || c_is(m, 0) ? 0 : sm(cas_expand(c_sub(y, c_sym(SY)))), n = c_int(1);
     double d = 0;                           /* and with whole numbers, everything on one side */
     for(int k = 1; w && k <= 60 && !d; k++) if(fabs(remainder(lev(c_mul(m, c_int(k)), -1, 0), 1)) < 1e-9 && fabs(remainder(lev(cas_subst(y, S_X, c_int(0)), -1, 0) * k, 1)) < 1e-9) d = k;
     if(d && !cas_error) { n = c_int((int64_t)d); w = sm(cas_expand(c_mul(w, n))); if(lev(m, -1, 0) < 0) w = sm(cas_expand(c_neg(w))); fw(R0 " = 0", w); }
@@ -290,6 +290,9 @@ static cx eq_of(char const *s, int f, bool *ok)
     if(c_type(e) != C_REL) { *ok = fail("Syntax ERROR", "An equation, with =", f); return 0; }
     return c_sub(c_arg(e, 0), c_arg(e, 1));
 }
+static void con_foci(conic_t const *C);         /* x_fmopts3.h */
+static bool con_tangent(A, cx e, int f);
+static bool eul_second(A);
 static bool t_fcon(A)
 {
     bool ok = true;
@@ -304,6 +307,8 @@ static bool t_fcon(A)
         head("What the curve is");
         if(!con_about(&C, "")) return fail("Math ERROR", "Not an ellipse, hyperbola\nor parabola", 0);
         next_part();
+        if(a[6][0]) return con_tangent(a, e, 6);
+        if(!a[1][0] && !a[2][0] && !a[3][0] && !a[5][0]) con_foci(&C);
     }
     if(a[1][0]) {                           /* a line: a tangent's letter, or where they meet */
         cx l = eq_of(a[1], 1, &ok), sub, q, c[3];
@@ -517,9 +522,17 @@ static cx sq_root(cx g, int s, double L, double H)
 }
 static bool t_farc(A, uint8_t const *ch)
 {
-    bool ok = true, par = a[1][0], surf = ch[0] == 1;
-    int s = par ? ST_ : S_X;
-    cx x = par ? fparse(a[1], 1, &ok, false) : c_sym(S_X), y = fparse(a[2], 2, &ok, false);
+    bool ok = true, par = a[1][0], surf = ch[0] >= 1, yax = ch[0] == 2, pol = a[5][0];
+    int s = pol ? S_THETA : par ? ST_ : S_X;
+    if(pol && (par || a[2][0])) return fail("Syntax ERROR", "x and y, or r: not both", 5);
+    if(!pol && !a[2][0]) return fail("Missing Value", "y: in x, or in T", 2);
+    cx rp = pol ? fparse(a[5], 5, &ok, false) : 0;
+    if(!ok) return false;
+    if(pol) {                               /* x = r cos, y = r sin: r^2+(dr/d theta)^2 is all it needs */
+        if(c_free_of(rp, S_THETA) && !c_free_of(rp, ST_)) rp = cas_subst(rp, ST_, c_sym(S_THETA));
+        if(!c_free_of(rp, S_X)) return fail("Syntax ERROR", "r: in " THETA " (SHIFT 2)", 5);
+    }
+    cx x = pol ? c_mul(rp, c_fn(F_COS, c_sym(s))) : par ? fparse(a[1], 1, &ok, false) : c_sym(S_X), y = pol ? c_mul(rp, c_fn(F_SIN, c_sym(s))) : fparse(a[2], 2, &ok, false);
     if(!ok) return false;
     if(par && !c_free_of(y, S_THETA)) { x = cas_subst(x, S_THETA, c_sym(s)); y = cas_subst(y, S_THETA, c_sym(s)); }
     cx lo = fparse(a[3], 3, &ok, false), hi = fparse(a[4], 4, &ok, false);
@@ -527,21 +540,22 @@ static bool t_farc(A, uint8_t const *ch)
     double L = lev(lo, -1, 0), H = lev(hi, -1, 0);
     if(!isfinite(L) || !isfinite(H)) return fail("Syntax ERROR", "From and To: numbers", 3);
     if(c_free_of(y, s) && par && c_free_of(x, s)) return fail("Syntax ERROR", "x and y in T (ALPHA \xb9)", 1);
-    char const *v = par ? "t" : "x";
+    char const *v = pol ? THETA : par ? "t" : "x";
     char b[90];
-    head(par ? "Differentiate x and y" : "Differentiate y");
-    cx dx = par ? cas_expand(cas_diff(x, s)) : c_int(1), dy = cas_expand(cas_diff(y, s)), g;
-    if(par) { fw("dx/dt = " R0, dx); fw("dy/dt = " R0, dy); } else fw("dy/dx = " R0, dy);
+    head(pol ? "Differentiate r" : par ? "Differentiate x and y" : "Differentiate y");
+    cx dx = pol ? rp : par ? cas_expand(cas_diff(x, s)) : c_int(1), dy = cas_expand(cas_diff(pol ? rp : y, s)), g;
+    if(pol) fw("dr/d" THETA " = " R0, dy); else if(par) { fw("dx/dt = " R0, dx); fw("dy/dt = " R0, dy); } else fw("dy/dx = " R0, dy);
     if(cas_error) return fail("Math ERROR", NULL, 2);
     cx sum = c_add(c_mul(dx, dx), c_mul(dy, dy));
     g = sm(cas_expand(sum));
-    fw(par ? "(dx/dt)" SQ "+(dy/dt)" SQ " = " R0 : "1+(dy/dx)" SQ " = " R0, g);
+    if(pol) { cx q = cas_simplify_more(g); if(q && !cas_error && (c_type(q) == C_ADD ? c_n(q) : 1) < (c_type(g) == C_ADD ? c_n(g) : 1)) g = q; cas_error = 0; }
+    fw(pol ? "r" SQ "+(dr/d" THETA ")" SQ " = " R0 : par ? "(dx/dt)" SQ "+(dy/dt)" SQ " = " R0 : "1+(dy/dx)" SQ " = " R0, g);
     cx r = sq_root(g, s, L, H);
     if(r) { fw("which is (" R0 ")" SQ, r); }
     next_part();
     head(surf ? "The surface area" : "The arc length");
-    if(surf) snprintf(b, sizeof b, "S = 2" PIC INTG "y" RT("%s") " d%s, " R0 " to " R1, par ? "(dx/dt)" SQ "+(dy/dt)" SQ : "1+(dy/dx)" SQ, v);
-    else snprintf(b, sizeof b, "s = " INTG RT("%s") " d%s, " R0 " to " R1, par ? "(dx/dt)" SQ "+(dy/dt)" SQ : "1+(dy/dx)" SQ, v);
+    if(surf) snprintf(b, sizeof b, pol ? yax ? "S = 2" PIC INTG "r cos" THETA " " RT("%s") " d%s, " R0 " to " R1 : "S = 2" PIC INTG "r sin" THETA " " RT("%s") " d%s, " R0 " to " R1 : yax ? "S = 2" PIC INTG "x" RT("%s") " d%s, " R0 " to " R1 : "S = 2" PIC INTG "y" RT("%s") " d%s, " R0 " to " R1, pol ? "r" SQ "+(dr/d" THETA ")" SQ : par ? "(dx/dt)" SQ "+(dy/dt)" SQ : "1+(dy/dx)" SQ, v);
+    else snprintf(b, sizeof b, "s = " INTG RT("%s") " d%s, " R0 " to " R1, pol ? "r" SQ "+(dr/d" THETA ")" SQ : par ? "(dx/dt)" SQ "+(dy/dt)" SQ : "1+(dy/dx)" SQ, v);
     fw(b, lo, hi);
     cx root = r ? r : c_sqrt(g), gc[9];
     int gd2 = r ? -1 : cas_poly(g, s, gc, 8), low = 0;
@@ -554,10 +568,25 @@ static bool t_farc(A, uint8_t const *ch)
         root = c_mul(c_pow(c_sym(s), c_int(low / 2)), c_sqrt(sm(q)));
         fw(RT(R0) " = " R1, g, root);
     }
-    cx f = surf ? c_mul(c_mul(c_int(2), Pi()), c_mul(y, root)) : root, F = 0;
+    cx f = surf ? c_mul(c_mul(c_int(2), Pi()), c_mul(yax ? x : y, root)) : root, F = 0;
     cx fe = r ? cas_expand(f) : f;
-    double num_v = simpson(f, s, L, H);
+    /* the root found is positive in the middle: where it changes sign the pieces are taken one by one */
+    cx cut[9] = { lo };
+    int nc = 1;
+    double cv[9] = { L }, num_v = 0, sg[8];
+    if(r) for(int i = 1; i <= 400; i++) {
+        double p = L + (H - L) * (i - 1) / 400, q = L + (H - L) * i / 400, a0 = lev(r, s, p), a1 = lev(r, s, q);
+        if(!(a0 * a1 < 0 || (a1 == 0 && i < 400)) || nc > 6) continue;
+        if(a1 == 0) { q += (H - L) / 1000; if(a0 * lev(r, s, q) > 0) continue; }
+        for(int j = 0; j < 60; j++) { double m = (p + q) / 2; if(a0 * lev(r, s, m) > 0) p = m; else q = m; }
+        cx e = near_rat(q / M_PI);
+        if(e && c_type(e) != C_FLT) e = sm(c_mul(e, Pi())); else e = near_rat(q);
+        cut[nc] = e ? e : c_flt(q); cv[nc++] = q;
+    }
+    cut[nc] = hi; cv[nc] = H;
+    for(int i = 0; i < nc; i++) { sg[i] = r && lev(r, s, (cv[i] + cv[i + 1]) / 2) < 0 ? -1 : 1; num_v += sg[i] * simpson(f, s, cv[i], cv[i + 1]); }
     if(cas_error || !isfinite(num_v)) return fail("Math ERROR", NULL, 2);
+    if(nc > 1) { snprintf(b, sizeof b, "The root is positive or 0: " R0 " changes sign at %s = " R1, v); fw(b, r, cut[1]); fl("so take the pieces one by one, each positive:"); }
     snprintf(b, sizeof b, "= " INTG "(" R0 ")d%s", v);
     fw(b, f);
     if(r && c_cmp(f, fe)) fw(b, fe);
@@ -568,15 +597,18 @@ static bool t_farc(A, uint8_t const *ch)
     if(!F || cas_error) { cas_error = 0; F = integ(fe, s); cas_work_reset(); }
     cas_error = 0;
     if(F) {
-        cx v1 = cas_simplify_more(cas_expand(cas_subst(F, s, hi))), v0 = cas_simplify_more(cas_expand(cas_subst(F, s, lo))), val = cas_error ? 0 : cas_expand(sm(c_sub(v1, v0)));
+        cx vs[9], val = c_int(0);
+        for(int i = 0; i <= nc; i++) vs[i] = cas_simplify_more(cas_expand(cas_subst(F, s, cut[i])));
+        for(int i = 0; i < nc && !cas_error; i++) val = c_add(val, sg[i] < 0 ? c_sub(vs[i], vs[i + 1]) : c_sub(vs[i + 1], vs[i]));
+        val = cas_error ? 0 : cas_expand(sm(val));
         if(val && !cas_error) { cx iv = inv_logs(val); if(iv && !cas_error) val = iv; }
         cas_error = 0;
         if(val && fabs(lev(val, -1, 0) - num_v) < 1e-3 * (1 + fabs(num_v))) {
             fw("= [" R0 "]", F);
             snprintf(b, sizeof b, "At %s=" R0 ": " R1, v);
-            fw(b, hi, v1); fw(b, lo, v0);
+            for(int i = nc; i >= 0; i--) fw(b, cut[i], vs[i]);
             cx sh = shortest(val);
-            fw("Take away: " R0, sh);
+            fw(nc > 1 ? "The pieces added: " R0 : "Take away: " R0, sh);
             S->value(plab(surf ? "S=" : "Length="), sh);
             return !cas_error || fail("Math ERROR", NULL, 2);
         }
@@ -917,6 +949,7 @@ static void sig_txt(double v, int n, char *o, int size)
 static bool t_feul(A, uint8_t const *ch)
 {
     bool ok = true, imp = ch[0] == 1;
+    if(ch[0] == 2) return eul_second(a);
     cx f = fparse(a[1], 1, &ok, false);
     double x, y, h, X1, v[S_COUNT];
     if(!ok) return false;

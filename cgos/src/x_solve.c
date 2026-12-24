@@ -2443,6 +2443,7 @@ static void map_xy(expr_t *e, char const *dep, char const *ind)
     for(int i = 0; i < e->n; i++) {
         item_t *it = &e->it[i];
         if(it->kind != IT_CHAR) { map_xy(it->a, dep, ind); map_xy(it->b, dep, ind); map_xy(it->c, dep, ind); map_xy(it->d, dep, ind); continue; }
+        if(i && e->it[i - 1].kind == IT_CHAR && e->it[i - 1].code >= 'A' && e->it[i - 1].code <= 'Z') continue;      /* "By parts" */
         char const *to = it->code == 'x' || it->code == 0x90 ? ind : it->code == 'y' || it->code == 'Y' ? dep : NULL;
         if(!to) continue;
         it->code = (uint8_t)to[0] == 0xe6 ? 0xe600 | (uint8_t)to[1] : (uint8_t)to[0];

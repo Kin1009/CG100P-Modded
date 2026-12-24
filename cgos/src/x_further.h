@@ -78,7 +78,7 @@ static void fa(char const *l, char const *t, ...)
 }
 static void fl(char const *t) { line(t, false); }
 /* a decimal as the answers give it */
-static char const *dtx(double v) { static char b[4][32]; static int k; k = (k + 1) & 3; num(v, 10, b[k], sizeof b[k]); return b[k]; }
+static char const *dtx(double v) { static char b[8][32]; static int k; k = (k + 1) & 7; num(v, 10, b[k], sizeof b[k]); return b[k]; }
 
 static int64_t gcd64(int64_t a, int64_t b) { if(a < 0) a = -a; if(b < 0) b = -b; while(b) { int64_t t = a % b; a = b; b = t; } return a ? a : 1; }
 /* the typed text with X (ALPHA) as x; complex: a typed letter I is i, Conjg(z) the letter W (Conjg(w): V),
@@ -795,6 +795,7 @@ static void ray_says(double th, cx m, cx k, cx px)
     fa(plab("Its equation: "), cos(th) > 0 ? "y = " R0 ", x > " R1 : "y = " R0 ", x < " R1, c_add(c_mul(m, c_sym(S_X)), k), px);
 }
 
+static int arc_locus(cx e, cx ang, int f);      /* x_fmopts3.h */
 static bool one_locus(char const *txt, int f, loc_t *L)
 {
     char s[3][120];
@@ -837,7 +838,11 @@ static bool one_locus(char const *txt, int f, loc_t *L)
         cx t = e[0]; e[0] = e[1]; e[1] = t;
         rel = rel == 0 ? 0 : (rel & 1) ? rel + 1 : rel - 1;
     }
-    if(!loc_side(e[0], &g1, &P, &c1)) return fail("Syntax ERROR", "Type it as printed: |z-2| = 3", f);
+    if(!loc_side(e[0], &g1, &P, &c1)) {
+        int w = rel || !e[1] ? 0 : arc_locus(e[0], e[1], f);
+        L->kind = -1;
+        return w > 0 || (!w && fail("Syntax ERROR", "Type it as printed: |z-2| = 3", f));
+    }
     L->rel = rel;
     bool less = rel == 1 || rel == 3, strict = rel == 1 || rel == 2;
     char const *edge = strict ? "Draw it dashed (not included)" : "Draw it solid (included)";
@@ -2380,6 +2385,7 @@ static bool t_fvec(A)
     return !cas_error || fail("Math ERROR", NULL, 0);
 }
 
+static bool cross_triple(A, v3_t u, v3_t v, v3_t uv);     /* x_fmopts3.h */
 /* u x v by its rows; a given u x v with letters: the letters; the angle by sin */
 static bool t_fcross(A)
 {
@@ -2424,6 +2430,7 @@ static bool t_fcross(A)
         }
         next_part();
     }
+    if(a[3][0]) return cross_triple(a, u, v, w);
     for(int i = 0; i < 3; i++) if(fletter(u.v[i], -1) >= 0 || fletter(v.v[i], -1) >= 0) return !cas_error || fail("Math ERROR", NULL, 0);
     if(v3_zero(w)) { fl("u\xa9v = 0: u and v are parallel"); answer_text(plab("They are parallel")); return true; }
     cx L = v3_len(w), lu = v3_len(u), lv = v3_len(v), sn = sm(c_div(L, c_mul(lu, lv)));

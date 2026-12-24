@@ -1661,6 +1661,7 @@ static cx bars_off(cx e, cx x0)
     return e;
 }
 static cx de_when;                          /* "Value at": 0 when not asked */
+static cx de_sol;                           /* V200FMOPTS: the solution found (t_fdsb) */
 static void de_value(cx best)
 {
     if(!de_when || cas_error) return;
@@ -1793,6 +1794,7 @@ static bool de_first(cx P, cx Q, cx F, cx x0, cx y0, bool cond, bool time)
     }
     if(!fits) return fail("Math ERROR", "No solution found", 1);
     cx ans = c_rel(R_EQ, Y, best);
+    de_sol = best;
     cas_work_reset();
     cas_work("", ans);
     take_mapped();
@@ -1887,6 +1889,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
     value_mapped(c_is(F, 0) ? "     " : plab("CF "), c_rel(R_EQ, c_sym(SY), cf));
     fl(c_is(F, 0) ? "General solution:" : "Complementary function:");
     fwm("y = " R0, cf);
+    de_sol = cf;
     if(time && c_is(F, 0) && !letters) {
         if(c_is(P1, 0) && dv < 0) {
             cx per = sm(c_div(c_mul(c_int(2), Pi()), h));
@@ -1979,6 +1982,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
         fwm("y = " R0, c_add(cf, pi));
         answer_text(plab("General solution"));
         value_mapped("     ", c_rel(R_EQ, c_sym(SY), c_add(cf, pi)));
+        de_sol = c_add(cf, pi);
         next_part();
     }
     if(cond) {
@@ -2012,7 +2016,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
         next_part();
         head("The solution");
         cx yf = shortest(y);
-        sol = yf;
+        sol = de_sol = yf;
         fwm("y = " R0, yf);
         value_mapped(plab(""), c_rel(R_EQ, c_sym(SY), yf));
         /* two e^ terms: where it is 0 */
@@ -2997,6 +3001,10 @@ static bool t_fhyp(A)
 
 #include "x_aqafm.h"                /* V200AQAFM */
 #include "x_aqafm2.h"
+#include "x_fmopts.h"               /* V200FMOPTS */
+#include "x_fmopts2.h"
+#include "x_fnum.h"
+#include "x_fmopts3.h"
 
 /* the Further types, in radians (their questions' unit), the CAS made ready again for it */
 static bool t_further(int t, A, uint8_t const *ch)
@@ -3050,6 +3058,29 @@ static bool t_further(int t, A, uint8_t const *ch)
     case XS_FEUL: ok = t_feul(a, ch); break;
     case XS_FOSC: ok = t_fosc(a); break;
     case XS_FHFN: ok = t_fhfn(a, ch); break;
+    case XS_FREC: ok = t_frec(a); break;
+    case XS_FSURF: ok = t_fsurf(a, ch); break;
+    case XS_FGRP: ok = t_fgrp(a, ch); break;
+    case XS_FBIN: ok = t_fbin(a); break;
+    case XS_FHCF: ok = t_fhcf(a); break;
+    case XS_FMOD: ok = t_fmod(a); break;
+    case XS_FPOW: ok = t_fpow(a); break;
+    case XS_FBASE: ok = t_fbase(a, ch); break;
+    case XS_FDIV: ok = t_fdiv(a); break;
+    case XS_FCNT: ok = t_fcnt(a, ch); break;
+    case XS_FTAY: ok = t_ftay(a); break;
+    case XS_FDSR: ok = t_fdsr(a); break;
+    case XS_FLBN: ok = t_flbn(a); break;
+    case XS_FTAN: ok = t_ftan(a); break;
+    case XS_FDSB: ok = t_fdsb(a); break;
+    case XS_FCH: ok = t_fch(a); break;
+    case XS_FWPL: ok = t_fwpl(a); break;
+    case XS_NITR: ok = t_nitr(a, ch); break;
+    case XS_NSEQ: ok = t_nseq(a); break;
+    case XS_NQUA: ok = t_nqua(a); break;
+    case XS_NDIF: ok = t_ndif(a, ch); break;
+    case XS_NPOL: ok = t_npol(a, ch); break;
+    case XS_NERR: ok = t_nerr(a, ch); break;
     default: ok = false;
     }
     ev_angle = ang;

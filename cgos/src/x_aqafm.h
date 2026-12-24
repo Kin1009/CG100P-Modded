@@ -171,6 +171,7 @@ static void eig_power(fm_t const *U, cx const *lam, cx n)
     snprintf(b, sizeof b, "M^(%s) = #", strlen(t) < 12 ? t : "n");
     ma(plab(""), b, &P);
 }
+static void eig_orth(fm_t const *M, v3_t *v, cx const *lam, int n);      /* x_fmopts3.h */
 static bool t_feig(A)
 {
     fm_t M;
@@ -225,7 +226,17 @@ static bool t_feig(A)
         cas_work_reset();
         fa(plab(""), "Char. equation:");
         { cx keep = ch; expr_t *e = m2_new(NULL, 0, false); if(e) { bool low = cas_show_lower; cas_show_lower = true; cas_show(keep, e); cas_show_lower = low; map_xy(e, "y", LAM); expr_t *r = text_row("     "); if(r) { cursor_t c = { r, r->n }; m2_insert_expr(&c, e); c.e = r; c.pos = r->n; m2_insert_string(&c, "=0"); S->shown(NULL, r); } m2_free(e); } }
-        if(!nr) { fl("No real roots: no real eigenvalues, so no invariant line through O"); answer_text(plab("No real eigenvalues")); map_dep = NULL; return true; }
+        if(!nr) {
+            fl("No real roots: no real eigenvalues, so no invariant line through O");
+            answer_text(plab("No real eigenvalues"));
+            map_dep = NULL;
+            for(int i = 0; n == 2 && i < n_roots(so); i++) {       /* the complex ones, by completing the square */
+                cx r = root_at(so, i);
+                fw("Complex: " LAM " = " R0 ", eigenvector (" R1 ", " R2 ")", r, M.m[1], sm(cas_expand(c_sub(r, M.m[0]))));
+                fa(plab("Complex: "), LAM " = " R0, r);
+            }
+            return !cas_error || fail("Math ERROR", NULL, 1);
+        }
         for(int i = 0; i < nr; i++) fw(LAM " = " R0, rt[i]);
         next_part();
         nv = 0;
@@ -282,6 +293,7 @@ static bool t_feig(A)
     P = fm_mul(&P, &adj);
     for(int i = 0; i < n * n; i++) { double x = lev(P.m[i], -1, 0) / lev(d, -1, 0), y = lev(M.m[i], -1, 0); if(!(fabs(x - y) < 1e-6 * (1 + fabs(y)))) return fail("Math ERROR", "Not eigenvectors of M", 6); }
     next_part();
+    if(!a[12][0]) eig_orth(&M, v, lam, n);
     if(a[12][0]) {
         cx p = fparse(a[12], 12, &ok, false);
         if(!ok) return false;
