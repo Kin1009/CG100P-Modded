@@ -965,6 +965,9 @@ static cx p_primary(void)
     if(eat("sec(")) { cx a = p_rel(); close_paren(); return c_pow(c_fn(F_COS, a), MINUS1); }
     if(eat("cosec(")) { cx a = p_rel(); close_paren(); return c_pow(c_fn(F_SIN, a), MINUS1); }
     if(eat("cot(")) { cx a = p_rel(); close_paren(); return c_div(c_fn(F_COS, a), c_fn(F_SIN, a)); }
+    if(eat("sech(")) { cx a = p_rel(); close_paren(); return c_pow(c_fn(F_COSH, a), MINUS1); }     /* V200AQAFM */
+    if(eat("cosech(")) { cx a = p_rel(); close_paren(); return c_pow(c_fn(F_SINH, a), MINUS1); }
+    if(eat("coth(")) { cx a = p_rel(); close_paren(); return c_div(c_fn(F_COSH, a), c_fn(F_SINH, a)); }
     if(eat("log(")) { cx a = p_rel(); close_paren(); return c_div(c_fn(F_LN, a), c_fn(F_LN, c_int(10))); }
     if(eat("logb(") || eat("root(")) {
         bool root = ps[-2] == 't';
