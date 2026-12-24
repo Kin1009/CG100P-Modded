@@ -297,12 +297,13 @@ static void draw_select(void)
         bool s = (i == cur);
         int x1 = list_end(nselect() > 3);          /* V101FIX */
         if(s) { bar(0, y, x1, y + 47, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + x1, FR_Y + y + 47); }
+        menu_number(1, y + 17, i, s ? OS_WHITE : OS_BLACK);
         if(i >= D_COUNT) {
-            put_text(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, xq_dist_name(i - D_COUNT));
+            put_text(MENU_X, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, xq_dist_name(i - D_COUNT));
             xq_dist_icon(i - D_COUNT, at_right(304), y, s);
             continue;
         }
-        put_text(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, info[i].name);
+        put_text(MENU_X, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, info[i].name);
         part(at_right(304), y, &img_dist_icons, 0, 48 * (i + (s ? D_COUNT : 0)), 72, 48);
     }
     scrollbar(nselect(), 3, ltop);
@@ -1648,8 +1649,10 @@ static void key_select(int k)
     if(k == K_PGUP) cur = cur > 3 ? cur - 3 : 0;
     if(k == K_PGDOWN) cur = cur + 3 < n ? cur + 3 : n - 1;
     page_on(k, cur, n);         /* V200HOLD */
+    int at = k >= 0 ? menu_num_key(k, n) : -1;
+    if(at >= 0) cur = at;
     if(cur >= D_COUNT) xsel = cur - D_COUNT; else { xsel = -1; dsel = cur; }
-    if(k >= 0 && (k == K_OK || k == K_EXE || k == K_NEXTTAB)) {         /* (RIGHT: nothing, measured) */
+    if(k >= 0 && (at >= 0 || k == K_OK || k == K_EXE || k == K_NEXTTAB)) {         /* (RIGHT: nothing, measured) */
         if(xsel >= 0) { if(xq_dist(xsel, draw_select)) go_home = true; key_wait_release(); }
         else enter_setup();
     }

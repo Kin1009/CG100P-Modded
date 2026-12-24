@@ -251,7 +251,8 @@ static void draw_list(void)
         bool s = i == act;
         int x1 = list_end(true);              /* V101FIX */
         if(s) { bar(0, y, x1, y + 47, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + x1, FR_Y + y + 47); }
-        put(18, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, act_name[i]);
+        menu_number(1, y + 17, i, s ? OS_WHITE : OS_BLACK);
+        put(MENU_X, y + 15, OSF_MENU, s ? OS_WHITE : OS_BLACK, act_name[i]);
         part(at_right(304), y, &img_ps_icons, 0, 48 * (i + (s ? A_N : 0)), 72, 48);
     }
     scrollbar(A_N, 3, ltop);
@@ -1744,7 +1745,8 @@ static void list_tab(void)
     while(!go_home && tab == 0) {
         draw_list();
         dupdate();
-        int k = tab_key();
+        int k = tab_key(), num = menu_num_key(k, A_N);
+        if(num >= 0) { act = num; k = K_EXE; }
         if(k == K_HOME || (k == K_BACK && os_from_search)) { go_home = true; return; }     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
         if(k == K_UP) act = list_step(k, act, A_N);
         else if(k == K_DOWN) act = list_step(k, act, A_N);

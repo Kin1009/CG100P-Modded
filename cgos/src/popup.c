@@ -7,6 +7,7 @@
    item has a black bar (x 31-346, y-4 .. y+21, corners cut) with white text;
    others have a dotted line (x 32-344, every other pixel) at y+21;
    the panel (popup_panel.h) is cut from the Tools popup over an empty screen; number badges at x 40, y-2. */
+#include "cards.h"
 #include "os.h"
 #include <stdio.h>
 #include <string.h>
@@ -653,6 +654,30 @@ int list_page(int k, int sel, int top, int vis, int n)
     if(k == K_PGUP) { sel = sel > top ? top : sel - vis; if(sel < 0) sel = 0; }
     page_on(k, sel, n);         /* V200HOLD */
     return sel;
+}
+
+void menu_number(int x, int y, int i, uint16_t ink)
+{
+    if(os_extras) card_number(x, y, i, ink, gint_vram[DWIDTH * (FR_Y + y) + FR_X + x], 0, FR_H - 1);     /* (the row's own colour, the theme's too) */
+}
+osfont_t menu_fit(char const *(*name)(int), int n, int *x)
+{
+    int w = 0, end = at_right(360);
+    for(int i = 0; i < n; i++) { int t = os_text_width(OSF_MATH, name(i)); if(t > w) w = t; }
+    osfont_t f = 18 + w > end ? OSF_MENU : OSF_MATH;
+    *x = MENU_X;
+    if(f == OSF_MATH) return f;          /* (the widest there ends 3 px nearer the chevron, still clear of it) */
+    for(int i = 0; i < n; i++) if(*x + os_text_width(OSF_MENU, name(i)) > end) *x = 18;
+    return f;
+}
+int menu_num_key(int k, int n)
+{
+    if(!os_extras) return -1;
+    if(k == K_ALPHA && n > 10) { keypad_type(&(cursor_t){ NULL, 0 }, k); return -1; }
+    int i = card_key(k, n);
+    keypad_mod_clear();
+    if(i >= 0) os_key_last = K_EXE;     /* (the row opens as with EXE: its animation too) */
+    return i;
 }
 
 /* V110AUDITGRAPH (measured): a key where a number can be typed, before its box is open: 1 it starts the number
