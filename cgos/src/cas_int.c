@@ -58,6 +58,7 @@ static cx rebuild(cx a, cx const *v)
 /* every copy of the subtree u in a becomes w */
 static cx replace(cx a, cx u, cx w)
 {
+    if(cas_error) return a;                 /* (after an error a is no tree to walk: it may point to itself) */
     if(!c_cmp(a, u)) return w;
     int n = c_n(a);
     if(!n) return a;

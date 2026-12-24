@@ -1123,6 +1123,45 @@ static void ang_ans(char const *l, char const *w, cx const *v)
         sv(plab(b), t);
     }
 }
+/* they stick together: one velocity after, the impulse on each */
+static bool mobl_join(cx const *m, cx (*u)[2], bool const *hu)
+{
+    if(!m[0] || !m[1]) return fail("Missing Value", "Fill in the masses", m[0] ? 1 : 0);
+    if(!hu[0] && !hu[1]) return fail("Missing Value", "Fill in the velocities before", 3);
+    for(int k = 0; k < 2; k++) if(!hu[k]) u[k][0] = u[k][1] = c_int(0);
+    cx M = sm(c_add(m[0], m[1])), p[2], v[2], I[2], J[2];
+    for(int k = 0; k < 2; k++) {
+        p[k] = sm(c_add(c_mul(m[0], u[0][k]), c_mul(m[1], u[1][k])));
+        v[k] = sm(c_div(p[k], M));
+        I[k] = sm(c_mul(m[0], c_sub(v[k], u[0][k]))); J[k] = sm(c_neg(I[k]));
+    }
+    head("They move on together: momentum");
+    vrow(NULL, R0 "(" V0 ")+" R1 "(" V1 ") = " R2 "v", VS(u[0], u[1]), dn(m[0]), dn(m[1]), dn(M));
+    vrow(NULL, "v = (" V0 ")\xb9" R0 " = " V1, VS(p, v), dn(M));
+    av_vec("v=", v, "m/s"); av("Speed=", vmagn(v), "m/s");
+    next_part();
+    head("Impulse on A = mv-mu");
+    vrow(NULL, "I = " R0 "(" V0 ")-" R0 "(" V1 ") = " V2, VS(v, u[0], I), dn(m[0]));
+    av_vec("I on A=", I, "N s");
+    fw("Size = " RT("(" R0 ")" SQ "+(" R1 ")" SQ) " = " R2, dn(I[0]), dn(I[1]), dn(vmagn(I)));
+    av("Size of I=", vmagn(I), "N s");
+    double x = fval(gf(I[0])), y = fval(gf(I[1]));
+    if(isfinite(x) && isfinite(y) && fabs(x) > 1e-12 && fabs(y) > 1e-12) {
+        double d = dg(atan(fabs(y / x)));
+        fw("Angle with the " IU " direction: tan" SUP("-1") "(" FRA(R0, R1) ") = " R2 DEG, dn(c_flt(fabs(y))), dn(c_flt(fabs(x))), dn(c_flt(d)));
+        ans_num("Angle with " IU "=", d, DEG);
+    }
+    next_part();
+    head("Impulse on B");
+    fl("Equal and opposite, by Newton's third law");
+    av_vec("I on B=", J, "N s");
+    next_part();
+    head("Kinetic energy lost");
+    cx a_ = sm(kin(m[0], vmagn(u[0]))), b_ = sm(kin(m[1], vmagn(u[1]))), c_ = sm(kin(M, vmagn(v)));
+    fw(R0 "+" R1 "-" R2 " = " R3, dn(a_), dn(b_), dn(c_), dn(sm(c_sub(c_add(a_, b_), c_))));
+    av("Energy lost=", sm(c_sub(c_add(a_, b_), c_)), "J");
+    return !cas_error;
+}
 static bool t_mobl(A, uint8_t const *ch)
 {
     bool ok = true, pol = ch[2] == 1;
@@ -1136,6 +1175,7 @@ static bool t_mobl(A, uint8_t const *ch)
     ang_t af[2];
     bool ha[2] = { ang_of(a, 9, THETA, &af[0], &ok), ang_of(a, 10, THETA, &af[1], &ok) };
     if(!ok) return false;
+    if(ch[2] == 3) return mobl_join(m, u, hu);
     if(!m[0] || !m[1]) return fail("Missing Value", "Fill in the masses", m[0] ? 1 : 0);
     headf("Along the line of centres (%s)", li);
     linef("Smooth spheres: the impulse is along the line of centres, so only the %s parts change", li);
@@ -1245,19 +1285,21 @@ static bool t_mobl(A, uint8_t const *ch)
     return !cas_error;
 }
 
+static bool wall_along(A);               /* x_fmopts4.h */
 /* one body and a smooth wall or floor: the part along the wall stays, the part into it is times -e */
 static bool t_mwall(A, uint8_t const *ch)
 {
     bool ok = true, vert = ch[0] == 1;      /* wall along j (into it: i), or floor along i (into it: j) */
-    cx u[2], v[2], e = fe(a, 4, &ok), m = fe(a, 5, &ok), I = fe(a, 6, &ok), loss = fe(a, 7, &ok), t = fe(a, 8, &ok), h1 = fe(a, 9, &ok), h2 = fe(a, 10, &ok);
-    bool hu = vec2(a, 1, u, &ok), hv = vec2(a, 3, v, &ok);
+    cx u[2], v[2], e = fe(a, 5, &ok), m = fe(a, 6, &ok), I = fe(a, 7, &ok), loss = fe(a, 8, &ok), t = fe(a, 9, &ok), h1 = fe(a, 10, &ok), h2 = fe(a, 11, &ok);
+    bool hu = vec2(a, 2, u, &ok), hv = vec2(a, 4, v, &ok);
     ang_t g;
-    bool hg = ang_of(a, 2, THETA, &g, &ok);
-    g_of(a[13], 13, &ok);
+    bool hg = ang_of(a, 3, THETA, &g, &ok);
+    g_of(a[14], 14, &ok);
     m_g = gf(G_());
     if(!ok) return false;
+    if(ch[0] == 2) return wall_along(a);
     int n = vert ? 0 : 1, p = 1 - n;        /* the part into the wall, the part along it */
-    if(hu && c_is(u[1], 0) && c_free_of(cas_parse(a[1]), S_I)) {      /* a speed: straight at it, or at the angle given */
+    if(hu && c_is(u[1], 0) && c_free_of(cas_parse(a[2]), S_I)) {      /* a speed: straight at it, or at the angle given */
         cx sp = u[0];
         if(hg) { u[n] = sm_mul(sp, g.s); u[p] = sm_mul(sp, g.c); } else { u[n] = sp; u[p] = c_int(0); }
         if(!vert) u[1] = c_neg(u[1]);
@@ -1270,8 +1312,8 @@ static bool t_mwall(A, uint8_t const *ch)
         fwd("Falls " R0 " m: u" SQ " = 2" TMS "g" TMS R0 ", u = " R1, h1, c_neg(u[n]));
         hu = true;
     }
-    if(!hu) return fail("Missing Value", "Fill in the velocity before,\nor the height it falls", 1);
-    cx vn = hv ? (c_is(v[1], 0) && c_free_of(cas_parse(a[3]), S_I) ? (sval(u[n]) < 0 ? v[0] : c_neg(v[0])) : v[n]) : 0;
+    if(!hu) return fail("Missing Value", "Fill in the velocity before,\nor the height it falls", 2);
+    cx vn = hv ? (c_is(v[1], 0) && c_free_of(cas_parse(a[4]), S_I) ? (sval(u[n]) < 0 ? v[0] : c_neg(v[0])) : v[n]) : 0;
     cas_error = 0;
     if(h2 && !vn) {
         vn = rt((c_times(2, c_mul(m_g, h2))));
@@ -1279,7 +1321,7 @@ static bool t_mwall(A, uint8_t const *ch)
         fwd("Rises " R0 " m: v" SQ " = 2" TMS "g" TMS R0 ", v = " R1, h2, sval(vn) < 0 ? c_neg(vn) : vn);
     }
     fl("Smooth: the speed along the surface does not change");
-    cx kp = fe(a, 11, &ok), tot = fe(a, 12, &ok);
+    cx kp = fe(a, 12, &ok), tot = fe(a, 13, &ok);
     if(!ok) return false;
     if(kp && !e && !vn) {                   /* its kinetic energy after is kp % of before */
         cx U2 = sm_add(c_mul(u[n], u[n]), c_mul(u[p], u[p])), k = sm_div(kp, c_int(100));
@@ -1288,8 +1330,8 @@ static bool t_mwall(A, uint8_t const *ch)
         fwd("After: away from it " R0 "e, along it " R1, sval(u[n]) < 0 ? c_neg(u[n]) : u[n], sval(u[p]) < 0 ? c_neg(u[p]) : u[p]);
         fwd("KE after = " R0 TMS "KE before:", k);
         fw(HALF "m(" R0 "e" SQ "+" R1 ") = " R2 TMS HALF "m(" R0 "+" R1 ")", sq(u[n]), sq(u[p]), dn(k));
-        fwd("e" SQ " = " R0, e2);
-        if(isnumv(e2) && (fval(e2) < 0 || fval(e2) > 1)) return fail("Math ERROR", "It can't keep that much:\ncheck the values", 11);
+        fw("e" SQ " = " R0, dn(e2));
+        if(isnumv(e2) && (fval(e2) < 0 || fval(e2) > 1)) return fail("Math ERROR", "It can't keep that much:\ncheck the values", 12);
         e = rt(e2);
         fwd("e = " R0, e);
         av("e=", e, "");
@@ -1300,24 +1342,24 @@ static bool t_mwall(A, uint8_t const *ch)
         fwd("Each bounce takes 2" TMS "(speed up)\xb9g: " R0 "e, " R0 "e" SQ ", ...", sm(c_times(2, t0)));
         fwd("Sum to infinity: " R0 "+" FRA(R1 "e", "1-e") " = " R2, t0, sm(c_times(2, t0)), tot);
         e = sm_div(c_sub(k, c_int(1)), c_add(k, c_int(1)));
-        fwd("e = " R0, e);
-        if(isnumv(e) && (fval(e) < 0 || fval(e) > 1)) return fail("Math ERROR", "It falls for longer than that:\ncheck the values", 12);
+        fw("e = " R0, dn(e));
+        if(isnumv(e) && (fval(e) < 0 || fval(e) > 1)) return fail("Math ERROR", "It falls for longer than that:\ncheck the values", 13);
         av("e=", e, "");
     }
     if(!vn && I && m) { vn = sm(sval(u[n]) > 0 ? c_sub(u[n], c_div(I, m)) : c_add(u[n], c_div(I, m))); fwd("Impulse = change in momentum: v = " R0 "-" R1 "\xb9" R2 " = " R3, sval(u[n]) > 0 ? u[n] : c_neg(u[n]), I, m, sval(u[n]) > 0 ? vn : c_neg(vn)); }
     if(!vn && loss && m && !e) {
         cx e2 = sm_less(c_int(1), c_div(c_times(2, loss), c_mul(m, c_mul(u[n], u[n]))));
         fw("Energy lost: " HALF TMS R0 TMS R1 "(1-e" SQ ") = " R2, dn(m), sq(sval(u[n]) > 0 ? u[n] : c_neg(u[n])), dn(loss));
-        fwd("e" SQ " = " R0, e2);
-        if(isnumv(e2) && fval(e2) < 0) return fail("Math ERROR", "More energy is lost than it has", 7);
+        fw("e" SQ " = " R0, dn(e2));
+        if(isnumv(e2) && fval(e2) < 0) return fail("Math ERROR", "More energy is lost than it has", 8);
         e = rt((e2));
         fwd("e = " R0, e);
         av("e=", e, "");
     }
     else if(vn && !e) {
-        e = sm_neg(c_div(vn, u[n]));
-        fwd("e = speed away\xb9speed towards = " R0 "\xb9" R1 " = " R2, sval(vn) < 0 ? c_neg(vn) : vn, sval(u[n]) < 0 ? c_neg(u[n]) : u[n], e);
-        if(isnumv(e) && (fval(e) < 0 || fval(e) > 1 + 1e-9)) return fail("Math ERROR", "e would not be from 0 to 1", 3);
+        e = sm(c_neg(c_div(vn, u[n])));
+        fw("e = speed away\xb9speed towards = " R0 "\xb9" R1 " = " R2, dn(sval(vn) < 0 ? c_neg(vn) : vn), dn(sval(u[n]) < 0 ? c_neg(u[n]) : u[n]), dn(e));
+        if(isnumv(e) && (fval(e) < 0 || fval(e) > 1 + 1e-9)) return fail("Math ERROR", "e would not be from 0 to 1", 4);
         av("e=", e, "");
     }
     if(!e) e = c_sym(SEL);
@@ -1337,7 +1379,7 @@ static bool t_mwall(A, uint8_t const *ch)
             ans_num("Turns through=", d, DEG);
         }
     }
-    if(a[13][0] && !vert && isnumv(u[n]) && isnumv(u[p]) && isnumv(e) && fval(e) < 1) {      /* g filled in: bouncing until it stops */
+    if(a[14][0] && !vert && isnumv(u[n]) && isnumv(u[p]) && isnumv(e) && fval(e) < 1) {      /* g filled in: bouncing until it stops */
         part_head("It keeps bouncing");
         cx up = sm(sval(u[n]) < 0 ? c_neg(u[n]) : u[n]), T1 = sm_div(c_times(2, up), m_g), q = sm_less(c_int(1), e);
         bool drop = h1 != 0;
@@ -1472,6 +1514,10 @@ static bool t_mimp(A)
         fwd(R0 " = m(" R1 "-" R2 "), m = " R3, I[k], v[k], u[k], m);
         av("Mass=", m, "kg");
         return true;
+    }
+    if(!m && nI && hI && !hu && !hv) {      /* a force and its time alone: the impulse is the answer */
+        if(vec) { av_vec("I=", I, "N s"); av("Size of I=", vmagn(I), "N s"); } else av("I=", I[0], "N s");
+        return !cas_error;
     }
     if(!m) return fail("Missing Value", "Fill in the mass", 0);
     if(!hI && !(hu && hv)) return fail("Missing Value", "Fill in two of: velocity before,\nvelocity after, impulse", 1);
@@ -1877,6 +1923,14 @@ static bool t_mblk(A, uint8_t const *ch)
 
 //--- Circles -----------------------------------------------------------------------------------
 
+/* turns in a minute, for a speed of w radians a second */
+static void turns_min(cx w)
+{
+    cx n = sm(c_div(c_mul(c_int(60), w), c_mul(c_int(2), Pi())));
+    fw("In a minute: 60" OMEGA "\xb9(2" PIC ") = " R0 " revolutions", gd(n));
+    av("Turns a minute=", n, "");
+}
+
 /* the horizontal circle: 0 held by, 1 m, 2 length, 3 angle, 4 omega, 5 speed, 6 radius, 7 T, 8 lower string's angle, 9 its tension, 10 g */
 static bool mhc_cone(cx m, ang_t const *g, cx w, cx r, cx l, cx h, cx T, char const *al);     /* x_fmech3.h */
 static bool mhc_table(cx m, cx r, cx w, cx v, cx T);
@@ -2017,6 +2071,7 @@ static bool t_mhc(A, uint8_t const *ch)
     fw("KE = " HALF "mv" SQ " = " R0, gd((K)));
     fw("Period = 2" PIC "\xb9" OMEGA " = " R0, gd((P)));
     av("v=", v, "m/s"); av("KE=", K, "J"); av("Period=", P, "s");
+    turns_min(q[W]);
     return !cas_error;
 }
 

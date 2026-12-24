@@ -23,10 +23,15 @@ enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_COEF, XS_PA
        /* V110FMPURE: Further Maths, after every A-level type (x_further.h, x_further2.h) */
        XS_FZ, XS_FZEQ, XS_FPGON, XS_FLOCI, XS_FMAT, XS_FPLANES, XS_FVEC, XS_FCROSS, XS_FPOLAR, XS_FINDDIV, XS_FINDSUM, XS_FINDMAT, XS_FINDSEQ, XS_FINDDER,
        XS_FSUM, XS_FCIS, XS_FMAC, XS_FROOTS, XS_FDE, XS_FSYS, XS_FINT, XS_FDM, XS_FHYP,
+       /* V200AQAFM: what AQA's 7367 has and MEI hasn't (x_aqafm.h, x_aqafm2.h) */
+       XS_FEIG, XS_FDET, XS_FTRM, XS_FLIM, XS_FINEQ, XS_FRAT, XS_FCON, XS_FARC, XS_FRED, XS_FSIMP, XS_FEUL, XS_FOSC, XS_FHFN,
+       /* V200FMOPTS: the Further Maths options of every board (x_fmopts.h) */
+       XS_FREC, XS_FSURF, XS_FGRP, XS_FBIN, XS_FHCF, XS_FMOD, XS_FPOW, XS_FBASE, XS_FDIV, XS_FCNT, XS_FTAY, XS_FDSR, XS_FLBN, XS_FTAN, XS_FDSB, XS_FCH, XS_FWPL, XS_FDIR, XS_FCNB,
+       XS_NITR, XS_NSEQ, XS_NQUA, XS_NDIF, XS_NPOL, XS_NERR,       /* Numerical Methods (x_fnum.h) */
        /* V110FMSTATS: Further Maths statistics (x_fstats.h) */
-       XS_FCI, XS_FMEAN, XS_FCHI, XS_FGOF, XS_FREG, XS_FEST, XS_FSPEAR, XS_FLIN, XS_FUNIF, XS_FPDF, XS_FDRV, XS_FPOIS, XS_FGEO, XS_FGROUP, XS_FSIM, XS_FSAY,
+       XS_FCI, XS_FMEAN, XS_FCHI, XS_FGOF, XS_FREG, XS_FRSS, XS_FEST, XS_FSPEAR, XS_FLIN, XS_FUNIF, XS_FPDF, XS_FDRV, XS_FPOIS, XS_FGEO, XS_FGROUP, XS_FSIM, XS_FPTEST, XS_FEXPO, XS_SPGF, XS_SVAR, XS_STWO, XS_SRANK, XS_SESTM, XS_FSAY,
        /* V110FMMECH: Further Maths mechanics (x_fmech.h, x_fmech2.h) */
-       XS_MDIM, XS_MCOL, XS_MOBL, XS_MWALL, XS_MIMP, XS_MPOW, XS_MWE, XS_MBLK, XS_MHC, XS_MVC, XS_MCOMP, XS_MCOMC, XS_MTOP, XS_MPT, XS_MCPL, XS_MROD, XS_MIPL, XS_MTRJ,
+       XS_MDIM, XS_MCOL, XS_MOBL, XS_MWALL, XS_MSUC, XS_MIMP, XS_MPOW, XS_MWE, XS_MBLK, XS_MHC, XS_MVC, XS_MCOMP, XS_MCOMC, XS_MTOP, XS_MPT, XS_MCPL, XS_MROD, XS_MIPL, XS_MTRJ,
        XS_MSPR, XS_MSHM, XS_MVEC, XS_MVF, XS_MPEG, XS_MAIR, XS_MSAY,
        XS_DISCR,        /* V200DISC: not a form: Discrete's own topics (dm_run) */
        /* V110EDEXCEL: only Edexcel's specification asks these: listed and found with that board only (xs_shown) */

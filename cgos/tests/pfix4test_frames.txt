@@ -37,8 +37,8 @@ search GEOM: Geometric Series first 00f9f3c86cfc3258
 search SMALL EXE: Small Angles opens 3bc7295440e63301
 search TANGENT: where the screens are 866ccfac8b8e65d2
 search TANGENT EXE: the route a2ae31e427f4fcf8
-search COT: the entry 9811a8e114e57d0c
+search COT: the entry c4cce775b2268d71
 search COT EXE: types cot( b7a487f90a343f54
-search SEC: the entry c56166699a76b978
+search SEC: the entry 579cb8d7aa27e6cb
 search CLOSEST: what exists 6b0f81851f73d864
 search COMPOS: compose() still first 55a602c9c5b59a62
