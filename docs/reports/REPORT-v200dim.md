@@ -6,7 +6,7 @@ What is behind a menu can be Casio's dots or simply darker and still sharp: a ne
 - **Shadow. Was wrong:** Casio's outline and shadow are both black, so a dark theme turned both light: 2 pixels of frame on the left and top, 4 on the right and
   bottom. **Now:** the outline is 2 pixels on all four sides, and the band outside it is darker than the screen behind. On OLED the band is
   black on black, so you see the outline alone. Light themes keep an outline and a dark shadow, as Casio's.
-  **Checked:** a new test measures outline and shadow in all 29 themes and My Theme; six kinds of popup were looked at in four themes, corners enlarged.
+  **Checked:** a new test measures outline and shadow in every theme and My Theme; six kinds of popup were looked at in four themes, corners enlarged.
 - **Darken. New setting:** System > Display Settings > *Behind Menus*: **Automatic**, **Casio** (the dots), **Darken**, **Darken More**. HOME's search finds it with
   dim, darken, shadow or background. The tab you are on, lit rows and photos behind a menu now keep their colours, only darker.
   **Checked:** closing a menu gives back the exact pixels, a second popup darkens once more, and moving in a menu never darkens again.
@@ -35,6 +35,8 @@ Corners, 6 times enlarged:
 
 - **Each app still draws its own copy of Casio's popup picture.** Outline, shadow and corners are put right in one place afterwards, but Database, the dice screen and
   the ordinary popups reach that place by different calls. One popup drawer for all would be simpler. It touches many apps, so it is not in this job.
+- **A-level Maths is one part of 1.5 MB, and needs that much memory in one piece.** Every 64 KB the core grows by takes 64 KB from the place it must fit in. It fits again now
+  (section 4), but splitting that part in two would end the worry.
 
 ## 1. How it works now, and why
 
@@ -83,9 +85,15 @@ and only the newer ones are at their defaults there. CG100+ 1.0.x knows fewer an
 - On popups cut to a lower height by CG100+, white specks showed in the shadow in Light. They are gone; with the + off Casio's picture is untouched.
 - Rows of a photo could change colour behind a popup when the photo's edge pixel looked like a mark.
 
+- **"Can't open A-level Maths: Not enough memory"** came up after opening a dozen different things in a row. Each part's variables were given memory at its first opening and kept it, so
+  those of a part opened late could lie in the middle of the only place A-level Maths fits. It showed when this work, v200smooth and the cursor came together. All parts' variables are now placed
+  side by side at the first opening of any (parts.c). partscachetest found it and passes. Until then it takes up to about 0.1 MB earlier than before, never more in the end.
+- **A very short tap could be lost** while CG100+ unpacks a table in the background, most likely in the seconds after switching on: a key that came at just that moment counted as seen already
+  (keywait.c). packstest found it. A tap shorter than the unpacking itself, under 30 ms, can still be lost. No person taps that fast; the emulator's keys do.
+
 ## 5. Tests
 
-- **New: v200dimtest**, 1,117 checks: frame, behind, Casio's style, fade and the setting.
+- **New: v200dimtest**, 1,210 checks: frame, behind, Casio's style, fade and the setting.
 - Run after the last change to the code, all at their baseline or above: v101darktest, v110mythemetest, v200animtest, v101insttest, v101pythontest and loadertest among them.
   `run.sh --touched` runs last, after this report is committed, so its result is not in here.
 - **v110fxtest does not exist** in this tree. **conform.py was not run:** it types into a real calculator. Casio's screens were compared by the frame suites.
@@ -95,15 +103,18 @@ and only the newer ones are at their defaults there. CG100+ 1.0.x knows fewer an
   In each only corner pixels or the scroll bar differ. v110polishtest's "Coming in a future update." in three dark themes has the new outline and shadow.
 - **A Memory ERROR found on the way:** with many parts opened one after another, a question in Solve a Question stopped with it (partscachetest). It was in v200smooth
   already and is fixed there; that fix is in here, and the suite passes.
-- The four builds have no errors. The core is 1,953,728 bytes after the last merge; the limit is 2,097,152.
+- The four builds have no errors. The core is 1,820,124 bytes after the last merge; the limit is 2,097,152.
 - **Memory:** the picture kept behind a popup takes 177 KB, twice what the old one took. It comes first from memory the apps' own heap does not use, and only
   when a theme or Darken needs it: with the dots in Light nothing is taken.
 
 ## 6. For whoever merges
 
-- The branch contains all of v200smooth and main with v200join, v200caret and v200notefind. If this branch lands first, v200smooth is in it already.
-- **The settings keep this order in the file:** Old Calculations, the cursor's three, Graph Lines, Behind Menus. v200smooth alone still has Graph Lines right after Old
-  Calculations, where main now has the cursor: when it is merged, Graph Lines must go after the cursor's three.
+- The branch contains all of v200smooth and main with v200join, v200caret, v200notefind, v200kin173 and v200syrup. If this branch lands first, v200smooth is in it already.
+- **The settings keep this order in the file:** Old Calculations, the cursor's three, Graph Lines, Behind Menus. In v200smooth before its latest merge, Graph Lines was right after Old
+  Calculations, where main now has the cursor: when it is merged, Graph Lines must go after the cursor's three. Its latest merge
+  does that, but fails partscachetest for the memory reason in section 4: parts.c from here puts it right.
+- **An old build folder can stop tools/build-giac.sh once** ("the text or the tables moved between the two links") after Geometry and Financial became a part. Running it again, or from an empty
+  folder, builds.
 - No other repository was changed. The inbox note on the one shared main was followed: a plain `git merge main`, the OS image named by `CG100_OS`, and nothing pushed.
 
 ## 7. Only a real calculator can confirm
