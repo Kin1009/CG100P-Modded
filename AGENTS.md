@@ -36,7 +36,8 @@ The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS 
 ## Done means
 
 1. `./build.sh cgos` and `cgos/sim/build.sh` build, with no new warnings. The core, CGOS.g3a, stays under 2 MiB (2,097,152 bytes; the build stops above it). A new subject or big app is a part, a file of its own: docs/ARCHITECTURE.md, "how to add one".
-2. With the OS image and frames: `cgos/tests/run.sh` passes. `tests/baseline.txt` only ever goes up; a suite below
+2. With the OS image and frames: `cgos/tests/run.sh --touched` passes (the suites your change needs, cgos/tests/README.md; without
+   arguments it runs all of them, which is done on `main` once for a few changes). `tests/baseline.txt` only ever goes up; a suite below
    its baseline is not mergeable. `costtest.py` must not get worse (cost only goes down).
 3. Maths: answers checked against an independent source (SymPy for the CAS, reviewed expected files for the rest),
    not against the code's own output.
