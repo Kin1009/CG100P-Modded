@@ -18,11 +18,19 @@ bool ln_begin(int x0, int y0, int x1, int y1, uint16_t c, int style);
 bool ln_begin_raw(uint16_t *to, int x0, int y0, int x1, int y1, uint16_t c, int width);      /* width: 256ths of a pixel */
 void ln_move(double x, double y);
 void ln_to(double x, double y);
+/* ... with the place in 256ths of a pixel (ln_256: +-30000 pixels at most), for what is worked out in whole numbers */
+int ln_256(double v);
+void ln_move8(int x, int y);
+void ln_to8(int x, int y);
 void ln_lift(void);                     /* the pen up, till the next ln_move, or ln_to, which then only goes there */
 void ln_dot(double x, double y);        /* a round dot, of a Dot line's size (else as wide as the line) */
 void ln_end(void);
 /* one straight line */
 bool ln_line(int const box[4], double x0, double y0, double x1, double y1, uint16_t c, int style);
+/* a filled round dot, radius r */
+bool ln_disc(int const box[4], double cx, double cy, double r, uint16_t c);
+/* in a path: an arc, joined to where the pen is */
+void ln_arc_to(double cx, double cy, double r, double a0, double a1);
 /* a whole circle or an arc (radians, anticlockwise), radius r */
 bool ln_arc(int const box[4], double cx, double cy, double r, double a0, double a1, uint16_t c, int style);
-enum { LN_WIDE = 16 };                  /* style + LN_WIDE: a selected one's */
+enum { LN_OVER = 8, LN_WIDE = 16 };     /* style + LN_WIDE: a selected one's; + LN_OVER: drawn over the same line in another colour, whose edges it covers */

@@ -5,6 +5,7 @@
 #include "vars.h"
 #include "cas.h"
 #include "conic.h"
+#include "lines.h"
 bool eq_types_something(int k);         /* equation.c: a key that types */
 bool keypad_type(cursor_t *c, int k);
 
@@ -40,8 +41,26 @@ static bool add(int kind, double x, double y, double a, double b)
     return true;
 }
 
+/* V200SMOOTH */
+static bool smooth_seg(double x0, double y0, double x1, double y1, uint16_t c, int style)
+{
+    if(!gt_ln_begin(c, style)) return false;
+    ln_move(x0, y0); ln_to(x1, y1);
+    ln_end();
+    return true;
+}
+static int inv_fi;
+static bool inv_at(double row, double *col)
+{
+    bool ok;
+    *col = gt_px(gt_fval(inv_fi, gt_frac_y(row), &ok));
+    return ok && !isnan(*col);
+}
 static void line_through(double x0, double y0, double m, uint16_t c, int style)
 {
+    double a = gt_frac_x(CX0 - 1), b = gt_frac_x(CX1 + 1);
+    if(!m ? smooth_seg(CX0 - 1, gt_sy(y0), CX1 + 1, gt_sy(y0), c, style)
+        : smooth_seg(CX0 - 1, gt_py(y0 + m * (a - x0)), CX1 + 1, gt_py(y0 + m * (b - x0)), c, style)) return;
     int px = 0, py = 0;
     for(int x = CX0; x <= CX1; x += 3) {
         double v = y0 + m * (gt_col_x(x) - x0);
@@ -56,6 +75,8 @@ static void line_through(double x0, double y0, double m, uint16_t c, int style)
 /* x = f(y): the graph's own samples with the two axes' values changed over */
 static void inverse(int fi, uint16_t c, int style)
 {
+    inv_fi = fi;
+    if(gt_ln_curve(inv_at, true, c, style)) return;
     int px = 0, py = 0;
     bool have = false;
     for(int y = PY1; y >= PY0; y -= 3) {
@@ -70,8 +91,12 @@ static void inverse(int fi, uint16_t c, int style)
 
 /* a circle in the plane (an ellipse on unequal dots) */
 #define CIRCLE_STEPS 60
+static double cir[3];
+static bool cir_at(double t, double *x, double *y) { *x = gt_px(cir[0] + cir[2] * cos(t)); *y = gt_py(cir[1] + cir[2] * sin(t)); return true; }
 static void circle(double cx, double cy, double r, uint16_t c, int style)
 {
+    cir[0] = cx; cir[1] = cy; cir[2] = r;
+    if(gt_ln_param(cir_at, NULL, 0, 2 * M_PI, 2 * M_PI / CIRCLE_STEPS, c, style)) return;
     int px = 0, py = 0;
     for(int i = 0; i <= CIRCLE_STEPS; i++) {
         double a = 2 * M_PI * i / CIRCLE_STEPS;
@@ -85,6 +110,7 @@ static void circle(double cx, double cy, double r, uint16_t c, int style)
    left (measured: the Broken pattern) */
 static void upright(int at, bool vertical, uint16_t c, int style)
 {
+    if(vertical ? smooth_seg(at, PY1 + 1, at, PY0 - 1, c, style) : smooth_seg(PX0 - 1, at, PX1 + 1, at, c, style)) return;
     int from = vertical ? PY1 : PX0, to = vertical ? PY0 : PX1, d = vertical ? -3 : 3;
     for(int a = from, s = 0; d * (to - a) > 0; a += d, s++) {
         int b = d * (to - a - d) > 0 ? a + d : to;
@@ -101,7 +127,9 @@ static void draw_one(sketch_t const *s)
     case SK_LINE: line_through(s->x, s->y, s->a, c, s->style); break;
     case SK_VERT: upright(x, true, c, s->style); break;
     case SK_HORIZ: upright(y, false, c, s->style); break;
-    case SK_SEG: gt_step(1, x, y, gt_sx(s->a), gt_sy(s->b), c, s->style == GT_BROKEN || s->style == GT_DOT ? GT_NORMAL : s->style); break;
+    case SK_SEG:
+        if(smooth_seg(gt_px(s->x), gt_py(s->y), gt_px(s->a), gt_py(s->b), c, s->style)) break;
+        gt_step(1, x, y, gt_sx(s->a), gt_sy(s->b), c, s->style == GT_BROKEN || s->style == GT_DOT ? GT_NORMAL : s->style); break;
     case SK_DOT:       /* a point plotted on anything drawn rubs it out (measured) */
         if(x >= 0 && x < FR_W && y >= 0 && y < FR_H)
             gt_dot3(x, y, gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] == OS_WHITE ? c : OS_WHITE);

@@ -1642,6 +1642,8 @@ int fb_layout(double *x, double *y)
 
 #include "equation.h"
 #include "eqapp.h"
+#include "lines.h"
+#include "gt.h"
 
 extern bopti_image_t img_eq_execute;
 bool keypad_type(cursor_t *c, int k);
@@ -2276,6 +2278,8 @@ static void show_working(void)
    rods and strings the points were placed by, each force as an arrow */
 static void seg(int x0, int y0, int x1, int y1, uint16_t c, bool dotted)
 {
+    int const b[4] = { 0, 44, at_right(383), at_bottom(189) };          /* V200SMOOTH */
+    if(x0 != x1 && y0 != y1 && ln_line(b, x0, y0, x1, y1, c, dotted ? GT_BROKEN : GT_THIN)) return;
     int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy, n = 0;
     while(1) {
         if((!dotted || (n++ & 3) < 2) && y0 >= 44 && y0 < at_bottom(190) && x0 >= 0 && x0 < at_right(384)) eq_bar(x0, y0, x0, y0, c);
@@ -2285,15 +2289,34 @@ static void seg(int x0, int y0, int x1, int y1, uint16_t c, bool dotted)
         if(e2 <= dx) { err += dx; y0 += sy; }
     }
 }
+static void fb_box(int b[4]) { b[0] = 0; b[1] = 44; b[2] = at_right(383); b[3] = at_bottom(189); }
+/* a rod: two lines side by side, or a smooth one (level or upright: the same two, on whole pixels) */
+static void rod(int x0, int y0, int x1, int y1)
+{
+    int b[4];
+    fb_box(b);
+    if(x0 != x1 && y0 != y1 && ln_line(b, x0, y0, x1, y1, OS_BLACK, GT_NORMAL)) return;
+    seg(x0, y0, x1, y1, OS_BLACK, false);
+    seg(x0, y0 + 1, x1, y1 + 1, OS_BLACK, false);
+}
 static void arrow(int x, int y, double deg, char const *label, uint16_t c)
 {
     double a = deg * M_PI / 180, ca = cos(a), sa = -sin(a);
-    int x1 = x + (int)(24 * ca), y1 = y + (int)(24 * sa);
+    int x1 = x + (int)(24 * ca), y1 = y + (int)(24 * sa), b4[4];
+    fb_box(b4);
+    if(ln_begin(b4[0], b4[1], b4[2], b4[3], c, GT_NORMAL)) {
+        double tx = x + 24 * ca, ty = y + 24 * sa;
+        ln_move(x, y); ln_to(tx, ty);
+        for(int k = -1; k <= 1; k += 2) { ln_move(tx, ty); ln_to(tx + 8 * cos(a + M_PI + k * .45), ty - 8 * sin(a + M_PI + k * .45)); }
+        ln_end();
+    }
+    else {
     seg(x, y, x1, y1, c, false);
     seg(x + (ca < 0 ? -1 : 1) * (fabs(sa) > 0.7), y + (fabs(ca) > 0.7), x1 + (ca < 0 ? -1 : 1) * (fabs(sa) > 0.7), y1 + (fabs(ca) > 0.7), c, false);
     for(int k = -1; k <= 1; k += 2) {
         double b = a + M_PI + k * 0.45;
         seg(x1, y1, x1 + (int)(8 * cos(b)), y1 - (int)(8 * sin(b)), c, false);
+    }
     }
     char t[24];
     fit(label, 0, 60, t, 9);
@@ -2335,15 +2358,13 @@ static void draw_diagram(void)
             if(x[i] < x[a] || (x[i] == x[a] && y[i] < y[a])) a = i;
             if(x[i] > x[b] || (x[i] == x[b] && y[i] > y[b])) b = i;
         }
-        seg(sx[a], sy[a], sx[b], sy[b], OS_BLACK, false);
-        seg(sx[a], sy[a] + 1, sx[b], sy[b] + 1, OS_BLACK, false);
+        rod(sx[a], sy[a], sx[b], sy[b]);
     }
     for(int i = 0; i < n; i++) {
         fb_point_t const *p = &fb.p[i];
         int o = p->kind == FB_PT_ON ? p->to : i;
         if(p->kind != FB_PT_XY && p->base < n && o < n) {
-            seg(sx[p->base], sy[p->base], sx[o], sy[o], OS_BLACK, false);
-            seg(sx[p->base], sy[p->base] + 1, sx[o], sy[o] + 1, OS_BLACK, false);
+            rod(sx[p->base], sy[p->base], sx[o], sy[o]);
         }
     }
     int couples = 0, nd = 0;

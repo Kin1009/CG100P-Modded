@@ -7,6 +7,7 @@
    stat.c's six lines from row 48. maths: statdist.c. */
 #include "os.h"
 #include "theme.h"
+#include "lines.h"
 #include "osfont.h"
 #include "gt.h"
 #include "math2d.h"
@@ -1288,6 +1289,8 @@ static void gpx(int x, int y, uint16_t c)
 /* a 3 x 3 brush along the line (the OS's thick curve) */
 static void thick_line(int x0, int y0, int x1, int y1, uint16_t c)
 {
+    int const b[4] = { 3, 27, at_right(381), plot_bottom() };
+    if(ln_line(b, x0, y0, x1, y1, c, GT_NORMAL)) return;       /* V200SMOOTH */
     int dx = x1 > x0 ? x1 - x0 : x0 - x1, dy = y1 > y0 ? y0 - y1 : y1 - y0;
     int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
     for(int n = 0; n < 1200; n++) {
@@ -1379,12 +1382,15 @@ static void test_plot(bool curve)
         return;
     }
     int prev = 0;
+    bool smooth = gt_ln_begin(col, GT_NORMAL);
     for(int c = PX0; c <= PX1; c++) {
         double y = dens(gt_col_x(c));
+        if(smooth) { ln_to(c, y > 1e6 ? -999 : gt_py(y)); continue; }
         int r = y > 1e6 ? -999 : stat_row(y);
         if(c > PX0) stat_thick_line(c - 1, prev, c, r, col);
         prev = r;
     }
+    if(smooth) ln_end();
 }
 
 static bool gfull;              /* (measured: after a value, a popup or an arrow key the tab bar stays away) */

@@ -21,7 +21,7 @@ static struct {
     int on, gap, dot, phase;            /* Broken, Dot: lengths along the line */
     uint16_t c;
     bool raw, have, pend;
-    double x, y;                        /* where the pen is */
+    int x, y;                           /* where the pen is, 256ths; ix, iy: inside the box's own places */
     int ix, iy;
     piece_t p;
 } L;
@@ -57,7 +57,9 @@ bool ln_begin_raw(uint16_t *to, int x0, int y0, int x1, int y1, uint16_t c, int 
 bool ln_begin(int x0, int y0, int x1, int y1, uint16_t c, int style)
 {
     if(!ln_smooth()) return false;
-    int width = (style == GT_THIN ? 282 : style == GT_THICK || style >= LN_WIDE ? 832 : 448) + extra(c);    if(!begin(gint_vram, x0, y0, x1, y1, c, width)) return false;
+    int over = style & LN_OVER ? 160 : 0;
+    style &= ~LN_OVER;
+    int width = over + (style == GT_THIN ? 282 : style == GT_THICK || style >= LN_WIDE ? 832 : 448) + extra(c);    if(!begin(gint_vram, x0, y0, x1, y1, c, width)) return false;
     if(style == GT_BROKEN) { L.on = 7 * 256; L.gap = 5 * 256; }
     if(style == GT_DOT) { L.gap = 7 * 256; L.dot = 400 + extra(c) / 2; }
     return true;
@@ -84,8 +86,8 @@ static inline void put(int x, int y, int v)
     uint8_t *row = L.cov + y * L.w;
     int l = L.l[y], r = L.r[y];
     if(r < 0) { L.l[y] = L.r[y] = x; row[x] = v; return; }
-    if(x < l) { while(--l > x) row[l] = 0; L.l[y] = x; row[x] = v; return; }
-    if(x > r) { while(++r < x) row[r] = 0; L.r[y] = x; row[x] = v; return; }
+    if(x < l) { if(l - x > 1) memset(row + x + 1, 0, l - x - 1); L.l[y] = x; row[x] = v; return; }
+    if(x > r) { if(x - r > 1) memset(row + r + 1, 0, x - r - 1); L.r[y] = x; row[x] = v; return; }
     if(v > row[x]) row[x] = v;
 }
 
@@ -169,45 +171,56 @@ static void along(int x, int y)
     if(L.dot) { L.p.x0 = x; L.p.y0 = y; }
     else if(L.phase >= L.on) flush();
 }
-static void pen(double x, double y)
+static void pen(int x, int y)
 {
-    L.ix = (int)floor((x - L.x0) * 256 + .5); L.iy = (int)floor((y - L.y0) * 256 + .5);
+    L.ix = x - L.x0 * 256; L.iy = y - L.y0 * 256;
     if(L.dot) { L.p.x0 = L.ix; L.p.y0 = L.iy; }
 }
 
+int ln_256(double v) { return v > 30000 ? 30000 * 256 : v < -30000 ? -30000 * 256 : (int)floor(v * 256 + .5); }
 void ln_lift(void) { flush(); L.have = false; }
-void ln_move(double x, double y)
+static bool near_box(int x, int y)
 {
+    return x >= (L.x0 - 12) * 256 && x <= (L.x0 + L.w + 11) * 256 && y >= (L.y0 - 12) * 256 && y <= (L.y0 + L.h + 11) * 256;
+}
+void ln_move8(int x, int y)
+{
+    if(L.have && abs(x - L.x) + abs(y - L.y) < 3) return;       /* (it is there: the line goes on) */
     flush();
     L.x = x; L.y = y;
     L.have = true;
-    if(fabs(x) < 4000 && fabs(y) < 4000) pen(x, y);
+    if(near_box(x, y)) pen(x, y);
 }
-void ln_to(double x, double y)
+void ln_to8(int x, int y)
 {
-    if(!L.have) { ln_move(x, y); return; }
-    double lx = L.x, ly = L.y, a = L.x0 - 12, b = L.x0 + L.w + 11, t = L.y0 - 12, u = L.y0 + L.h + 11;
+    if(!L.have) { ln_move8(x, y); return; }
+    int lx = L.x, ly = L.y;
+    bool in0 = near_box(lx, ly), in1 = near_box(x, y);
     L.x = x; L.y = y;
-    bool in0 = lx >= a && lx <= b && ly >= t && ly <= u, in1 = x >= a && x <= b && y >= t && y <= u;
-    if(in0 && in1) { along((int)floor((x - L.x0) * 256 + .5), (int)floor((y - L.y0) * 256 + .5)); return; }
-    /* only the part of it by the box */
-    double k0 = 0, k1 = 1, dx = x - lx, dy = y - ly;
-    double const d[4] = { -dx, dx, -dy, dy }, q[4] = { lx - a, b - lx, ly - t, u - ly };
-    for(int i = 0; i < 4 && k0 <= k1; i++) {
-        if(d[i] == 0) { if(q[i] < 0) k0 = 2; continue; }
-        double r = q[i] / d[i];
-        if(d[i] < 0) { if(r > k0) k0 = r; } else if(r < k1) k1 = r;
+    if(in0 && in1) { along(x - L.x0 * 256, y - L.y0 * 256); return; }
+    /* only the part of it by the box: k 65536ths of the way */
+    int const d[2] = { x - lx, y - ly }, at[2] = { lx, ly };
+    int const lo[2] = { (L.x0 - 12) * 256, (L.y0 - 12) * 256 }, hi[2] = { (L.x0 + L.w + 11) * 256, (L.y0 + L.h + 11) * 256 };
+    int k0 = 0, k1 = 65536;
+    for(int i = 0; i < 2; i++) {
+        if(!d[i]) { if(at[i] < lo[i] || at[i] > hi[i]) return; continue; }
+        int a = (int)((int64_t)(lo[i] - at[i]) * 65536 / d[i]), b = (int)((int64_t)(hi[i] - at[i]) * 65536 / d[i]);
+        if(a > b) { int t = a; a = b; b = t; }
+        if(a > k0) k0 = a;
+        if(b < k1) k1 = b;
     }
     if(k0 < k1) {
-        if(k0 > 0) { flush(); pen(lx + k0 * dx, ly + k0 * dy); }
-        along((int)floor((lx + k1 * dx - L.x0) * 256 + .5), (int)floor((ly + k1 * dy - L.y0) * 256 + .5));
+        if(k0 > 0) { flush(); pen(lx + (int)((int64_t)d[0] * k0 >> 16), ly + (int)((int64_t)d[1] * k0 >> 16)); }
+        along(lx + (int)((int64_t)d[0] * k1 >> 16) - L.x0 * 256, ly + (int)((int64_t)d[1] * k1 >> 16) - L.y0 * 256);
     }
     if(!in1) flush();
 }
+void ln_move(double x, double y) { ln_move8(ln_256(x), ln_256(y)); }
+void ln_to(double x, double y) { ln_to8(ln_256(x), ln_256(y)); }
 void ln_dot(double x, double y)
 {
-    if(!(x > L.x0 - 9 && x < L.x0 + L.w + 9 && y > L.y0 - 9 && y < L.y0 + L.h + 9)) return;
-    disc((int)floor((x - L.x0) * 256 + .5), (int)floor((y - L.y0) * 256 + .5), L.dot ? L.dot : L.half);
+    int X = ln_256(x), Y = ln_256(y);
+    if(near_box(X, Y)) disc(X - L.x0 * 256, Y - L.y0 * 256, L.dot ? L.dot : L.half);
 }
 
 __attribute__((optimize("O2")))
@@ -221,7 +234,11 @@ void ln_end(void)
         uint16_t *to = L.to + DWIDTH * (fy + L.y0 + y) + fx + L.x0;
         for(int x = l; x <= r; x++) {
             int k = v[x];
-            if(!k) continue;
+            if(!k) {                    /* (a steep curve's row is mostly empty: four at a time) */
+                if(!((uintptr_t)(v + x) & 3)) while(x + 4 <= r && !*(uint32_t const *)(void const *)(v + x)) x += 4;
+                if(!v[x]) continue;
+                k = v[x];
+            }
             k = (k + 4) >> 3;
             if(k >= 31) to[x] = L.c;
             else if(k) to[x] = L.raw ? theme_mix32(L.c, to[x], k) : theme_blend(L.c, to[x], k);
@@ -231,27 +248,52 @@ void ln_end(void)
     L.cov = NULL;
 }
 
+/* a path that needs only the part of the box round (x0, y0) to (x1, y1) */
+static bool begin_in(int const b[4], double x0, double y0, double x1, double y1, uint16_t c, int style)
+{
+    if(!ln_smooth()) return false;
+    double q[4] = { fmin(x0, x1) - 5, fmin(y0, y1) - 5, fmax(x0, x1) + 5, fmax(y0, y1) + 5 };
+    int k[4];
+    for(int i = 0; i < 4; i++) k[i] = i < 2 ? (q[i] > b[i] ? (int)q[i] : b[i]) : q[i] < b[i] ? (int)q[i] : b[i];
+    if(k[0] > k[2] || k[1] > k[3]) { k[0] = k[2] = b[0]; k[1] = k[3] = b[1]; }         /* (nothing of it shows) */
+    return ln_begin(k[0], k[1], k[2], k[3], c, style);
+}
 bool ln_line(int const b[4], double x0, double y0, double x1, double y1, uint16_t c, int style)
 {
-    if(!ln_begin(b[0], b[1], b[2], b[3], c, style)) return false;
+    /* level or upright: on whole pixels, as the grid's lines */
+    if(fabs(x1 - x0) < .02) x0 = x1 = floor(x0 + .5);
+    if(fabs(y1 - y0) < .02) y0 = y1 = floor(y0 + .5);
+    if(!begin_in(b, x0, y0, x1, y1, c, style)) return false;
     ln_move(x0, y0); ln_to(x1, y1);
     ln_end();
     return true;
 }
-bool ln_arc(int const b[4], double cx, double cy, double r, double a0, double a1, uint16_t c, int style)
+bool ln_disc(int const b[4], double cx, double cy, double r, uint16_t c)
 {
-    if(!ln_begin(b[0], b[1], b[2], b[3], c, style)) return false;
+    if(!begin_in(b, cx - r, cy - r, cx + r, cy + r, c, GT_NORMAL)) return false;
+    L.half = (int)(r * 256);
+    ln_dot(cx, cy);
+    ln_end();
+    return true;
+}
+void ln_arc_to(double cx, double cy, double r, double a0, double a1)
+{
     /* pieces that leave the circle by a 20th of a pixel at most, turned from one to the next */
     double st = r > 2 ? acos(1 - .05 / r) * 2 : .3;
-    int n = (int)((a1 - a0) / st) + 1;
+    int n = (int)(fabs(a1 - a0) / st) + 1;
     if(n > 2000) n = 2000;
     double s = (a1 - a0) / n, cs = cos(s), sn = sin(s), x = r * cos(a0), y = r * sin(a0);
-    ln_move(cx + x, cy - y);
+    ln_to(cx + x, cy - y);
     for(int i = 0; i < n; i++) {
         double t = x * cs - y * sn;
         y = x * sn + y * cs; x = t;
         ln_to(cx + x, cy - y);
     }
+}
+bool ln_arc(int const b[4], double cx, double cy, double r, double a0, double a1, uint16_t c, int style)
+{
+    if(!begin_in(b, cx - r, cy - r, cx + r, cy + r, c, style)) return false;
+    ln_arc_to(cx, cy, r, a0, a1);
     ln_end();
     return true;
 }

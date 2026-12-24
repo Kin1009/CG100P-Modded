@@ -2035,6 +2035,8 @@ static cx best_form(cx v)
 
 #include "equation.h"
 #include "eqapp.h"
+#include "lines.h"
+#include "gt.h"
 #include "board.h"
 #include "working.h"
 #include <stdio.h>
@@ -2888,8 +2890,10 @@ static void input_descriptions(void)
    field's letter is drawn in blue, as the form names it */
 
 static void fd_px(int x, int y, uint16_t c) { if(x >= 0 && x < 384 && y >= 24 && y < 216) eq_bar(x, y, x, y, c); }
+static int const fd_box[4] = { 0, 24, 383, 215 };         /* V200SMOOTH */
 static void fd_ln(double fx0, double fy0, double fx1, double fy1, int dash)
 {
+    if(fabs(fx1 - fx0) > .6 && fabs(fy1 - fy0) > .6 && ln_line(fd_box, fx0, fy0, fx1, fy1, OS_BLACK, dash ? GT_BROKEN : GT_THIN)) return;
     int x0 = (int)lround(fx0), y0 = (int)lround(fy0), x1 = (int)lround(fx1), y1 = (int)lround(fy1);
     int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
     for(int k = 0; ; k++) {
@@ -2904,6 +2908,17 @@ static void fd_ln(double fx0, double fy0, double fx1, double fy1, int dash)
 static void fd_arrow(double x0, double y0, double x1, double y1)
 {
     double L = hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+    if(ln_begin(0, 24, 383, 215, OS_BLACK, GT_THIN)) {
+        for(double k = -.35; k < .5; k += .7) {       /* (2 px wide) */
+            ln_move(x0 + k * uy, y0 - k * ux); ln_to(x1 - 6 * ux + k * uy, y1 - 6 * uy - k * ux);
+        }
+        for(double t = .5; t <= 9; t += .5) {
+            double bx = x1 - t * ux, by = y1 - t * uy, w = t * 0.45;
+            ln_move(bx + w * uy, by - w * ux); ln_to(bx - w * uy, by + w * ux);
+        }
+        ln_end();
+        return;
+    }
     fd_ln(x0, y0, x1 - 6 * ux, y1 - 6 * uy, 0);
     fd_ln(x0 + uy * 0.6, y0 - ux * 0.6, x1 - 6 * ux + uy * 0.6, y1 - 6 * uy - ux * 0.6, 0);
     for(int t = 0; t <= 9; t++) {
@@ -2934,11 +2949,13 @@ static void fd_measure(double x0, double y0, double x1, double y1, int i)
 }
 static void fd_arc(double cx, double cy, double r, double a0, double a1)        /* degrees, anticlockwise */
 {
+    if(ln_arc(fd_box, cx, cy, r, a0 * M_PI / 180, a1 * M_PI / 180, OS_BLACK, GT_THIN)) return;
     for(double a = a0; a <= a1; a += 40 / r) fd_px((int)lround(cx + r * cos(a * M_PI / 180)), (int)lround(cy - r * sin(a * M_PI / 180)), OS_BLACK);
 }
 static void fd_circle(double cx, double cy, double r) { fd_arc(cx, cy, r, 0, 360); }
 static void fd_disc(double cx, double cy, double r)
 {
+    if(ln_disc(fd_box, cx, cy, r + .3, OS_BLACK)) return;
     for(int y = -(int)r; y <= (int)r; y++) { double w = sqrt(r * r - y * y); fd_ln(cx - w, cy + y, cx + w, cy + y, 0); }
 }
 

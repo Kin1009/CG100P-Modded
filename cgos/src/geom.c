@@ -27,6 +27,7 @@
 #include "osfont.h"
 #include "math2d.h"
 #include "theme.h"
+#include "lines.h"
 #include "vars.h"
 #include "eval.h"
 #include "gt.h"
@@ -530,8 +531,15 @@ static double s2wy(double sy) { return vcy - (sy + yoff - OY) / vs; }
 
 //--- Drawing ----------------------------------------------------------------------------------------
 
+/* V200SMOOTH: Graph Lines Smooth: a line as thin as Casio's, a selected one 3 wide */
+static bool smooth_seg(double x0, double y0, double x1, double y1, int w, uint16_t c)
+{
+    int const b[4] = { 0, TOP, FR_W - 1, FR_H - 1 };
+    return ln_line(b, x0, y0, x1, y1, c, w ? GT_THIN + LN_WIDE : GT_THIN);
+}
 static void seg_px(int x0, int y0, int x1, int y1, uint16_t c)
 {
+    if(smooth_seg(x0, y0, x1, y1, 0, c)) return;
     int dx = abs(x1 - x0), dy = -abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx + dy;
     while(1) {
         px(x0, y0, c);
@@ -584,6 +592,7 @@ static void seg_both(int x0, int y0, int x1, int y1, uint16_t c)
 
 static void thick_seg(int x0, int y0, int x1, int y1, int w, uint16_t c)
 {
+    if(smooth_seg(x0, y0, x1, y1, w, c)) return;
     if(w == 1) {
         /* (cgemu) a selected line: four lines a pixel apart across it (from 1 above or left to 2 below or
            right), three if it is level or upright */
@@ -620,6 +629,8 @@ static int n5;                  /* an attached angle: always 6 */
 static void round_px(double cx, double cy, double r, double a0, double a1, bool whole, int w, uint16_t c)
 {
     if(r <= 0 || r > 20000) return;
+    { int const b[4] = { 0, TOP, FR_W - 1, FR_H - 1 };
+      if(ln_arc(b, cx, cy, r, whole ? 0 : a0, whole ? 2 * M_PI : a1, c, w ? GT_THIN + LN_WIDE : GT_THIN)) return; }
     if(whole) { circle_px((int)floor(cx + .5), (int)floor(cy + .5), (int)floor(r + .5), w, c); return; }
     /* (V101GEOM3, cgemu: 3 arcs, every pixel) an arc: straight pieces, one for each whole 5 degrees */
     double span = a1 - a0;
@@ -856,7 +867,6 @@ static double pt_line_d(gob_t const *o, double x, double y)
     if(seg_like(o->k) && t > 1) t = 1;
     return dist(x, y, o->x + t * dx, o->y + t * dy);
 }
-static double ln_angle(gob_t const *o) { return atan2(o->y2 - o->y, o->x2 - o->x); }
 
 /* the angle between two line objects (radians): at a shared end, the one between them; else 0..pi/2 */
 static double two_angle(gob_t const *o, gob_t const *p)
@@ -1492,10 +1502,17 @@ static void draw_curve(gob_t const *o, int style)      /* 0 plain, 1 under the p
             if(ok && fabs(sy) < 30000) handle((int)(x + .5), (int)floor(sy + .5), style);
         }
         if(hmode == 2) return;
+        bool smooth = ln_begin(0, TOP, FR_W - 1, FR_H - 1, w ? OS_BLACK : c, w ? GT_THIN + LN_WIDE : GT_THIN);
+        double before = 0;
         for(int x = 0; x < FR_W; x++) {
             bool ok;
             double y = fval(o, s2wx(x), &ok), sx, sy;
             w2s(0, y, &sx, &sy);
+            if(smooth) {
+                if(!ok || fabs(sy) >= 30000 || (had && fabs(sy - before) >= FR_H)) { ln_lift(); had = false; }
+                if(ok && fabs(sy) < 30000) { ln_to(x, sy); before = sy; had = true; }
+                continue;
+            }
             if(ok && fabs(sy) < 30000) {
                 int Y = (int)floor(sy + .5);
                 if(had && abs(Y - ly) < FR_H) { if(w) thick_seg(x - 1, ly, x, Y, 1, OS_BLACK); else seg_px(x - 1, ly, x, Y, c); }
@@ -1503,6 +1520,7 @@ static void draw_curve(gob_t const *o, int style)      /* 0 plain, 1 under the p
             }
             else had = false;
         }
+        if(smooth) ln_end();
         return;
     }
     if(ln_kind(o->k)) {
