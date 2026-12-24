@@ -6,7 +6,7 @@
   It comes back at a key or with the answer. Such a script also lets Auto Power Off work, and goes on where it was at ON.
 - **On a dimmed screen nothing moves any more:** the cursor stays shown, Dyna Graph and Geometry's blinking point stand still. A key starts them again.
 - **A Python script that waits with getkey()** kept the processor busy all the time. It is awake 2 % of the time now.
-- **Screens that just wait were already quiet**, about ten times quieter than Casio's own. There was little left to gain there, and little was gained.
+- **Screens that just wait were already quiet**, about ten times quieter than Casio's own. There was little left to gain there, and little was gained. HOME even costs a little more, because of Link's cable box.
 - **When it is switched off, nothing of CG100+ runs.** It costs what Casio's own off costs, before and after.
 - **Nothing here has run on a real calculator**, and no current was measured. This report doesn't say how much longer batteries last.
 - **One choice for Sayer:** Battery Saver could also dim sooner (section 4, with pictures). It is not switched on.
@@ -14,28 +14,32 @@
 ## 1. Measured
 
 In the emulator, with the calculator build and Casio's OS 02.20: per second, before -> after. "Left alone" is after the backlight has dimmed.
+"Before" is main when this job began; "after" has what landed since (AC stops long work, Link, 3D Graph in stages).
 The emulator runs 45 million instructions a second, has no caches or bus waits and can't measure current: the numbers compare builds, they are not a battery life.
 
 | Screen | wake-ups | microseconds awake | pixels sent |
 |---|---|---|---|
-| HOME before the first key | 62.1 -> 62.1 | 4,128 -> 4,010 | 0 |
-| HOME, Statistics, a menu, a graph, Spreadsheet, Database, 3D Graph, Search | 1.0 -> 1.0 | 428 -> 369 | 0 |
-| Calculate with the cursor | 2.1 -> 2.1 | 1,058 -> 1,060 | 132 -> 132 |
+| HOME before the first key | 62.1 -> 63.0 | 4,128 -> 4,166 | 0 |
+| HOME | 1.0 -> 1.1 | 428 -> 476 | 0 |
+| Statistics, a menu, a graph, Spreadsheet, Database, 3D Graph, Search | 1.0 -> 1.0 | 428 -> 369 | 0 |
+| Calculate with the cursor | 2.1 -> 2.1 | 1,058 -> 1,066 | 132 -> 132 |
 | Calculate, left alone | 2.1 -> **1.0** | 932 -> **123** | 132 -> **0** |
-| Geometry with a point lit | 1.1 -> 1.1 | 8,788 -> **769** | 88,704 -> **20** |
-| Geometry, left alone | 1.1 -> 1.0 | 8,595 -> **122** | 87,965 -> **0** |
-| Dyna Graph turning | 5.7 -> 5.7 | 35,390 -> 33,367 | 496,742 -> **86,010** |
+| Geometry with a point lit | 1.1 -> 1.1 | 8,788 -> **767** | 88,704 -> **20** |
+| Geometry, left alone | 1.1 -> 1.0 | 8,595 -> **123** | 87,965 -> **0** |
+| Dyna Graph turning | 5.7 -> 5.7 | 35,390 -> 33,731 | 496,742 -> **86,010** |
 | Dyna Graph, left alone | 5.2 -> 1.0 | 31,669 -> **124** | 442,042 -> **0** |
 | Python editor | 2.1 -> 1.3 | 880 -> 510 | 64 -> 20 |
-| Python, input() | 2.1 -> 2.1 | 754 -> 759 | 64 -> 64 |
-| Python, input(), left alone | 2.1 -> 1.0 | 877 -> **122** | 64 -> **0** |
-| Python, a getkey() loop | never asleep -> 160 | 1,000,000 -> **18,034** | 3,082 -> 3,404 |
-| the same, left alone | never asleep -> 159 | 1,000,000 -> **15,421** | 3,070 -> **0** |
-| Python, sleep() | 161 -> 82 | 7,663 -> 6,274 | 3,404 -> 3,450 |
-| the same, left alone | 161 -> 82 | 7,673 -> 3,571 | 3,416 -> **0** |
-| a menu sliding in (0.4 s) | | 285,998 -> 188,278 | the same |
-| a selection bar gliding (0.3 s) | | 519,593 -> **98,383** | the same |
+| Python, input() | 2.1 -> 2.1 | 754 -> 758 | 64 -> 64 |
+| Python, input(), left alone | 2.1 -> 1.0 | 877 -> **124** | 64 -> **0** |
+| Python, a getkey() loop | never asleep -> 160 | 1,000,000 -> **16,658** | 3,082 -> 3,404 |
+| the same, left alone | never asleep -> 159 | 1,000,000 -> **15,438** | 3,070 -> **0** |
+| Python, sleep() | 161 -> 82 | 7,663 -> 4,836 | 3,404 -> 3,404 |
+| the same, left alone | 161 -> 82 | 7,673 -> 3,585 | 3,416 -> **0** |
+| a menu sliding in (0.4 s) | | 285,998 -> 188,680 | the same |
+| a selection bar gliding (0.3 s) | | 519,593 -> **98,143** | the same |
+| Calculate, six minutes with a cable in and no computer answering | 2.5 -> 2.6 | 468 -> **279** | |
 | switched off | 2.0 -> 2.0 | 254 -> 254 | 0 |
+| switched off, a cable in | 2.0 -> 2.0 | 250 -> 250 | 0 |
 | Casio's HOME | 65.5 | 5,271 | 0 |
 | Casio's Calculate | 65.5 | 8,326 | 940 |
 | Casio's off | 2.0 | 254 | 0 |
@@ -43,13 +47,16 @@ The emulator runs 45 million instructions a second, has no caches or bus waits a
 - **Battery readings:** one every 10 s before. Now one a minute after a minute without a key; still every 10 s while keys are pressed.
 - **Cable:** looked at about once a second, before and after. It is part of the one wake-up a second and tiny, so it stays.
 - **Storage:** nothing is written while a screen waits. What was typed is saved once, about 5 s after a burst of typing; that was so before.
-- **Not measured: a cable plugged in.** The emulator has no cable. It is on the list for the real calculator.
+- **HOME costs a little more than before, not less.** Link, which landed meanwhile, looks once a second whether a cable goes in, to open Casio's box. That costs
+  more there than this job saved. One of its three looks a second was needless and is gone. It is still a tenth of Casio's HOME.
+- **A cable in:** the emulator only pretends the cable is there, and no computer answers. CG100+ offers its link for 30 s, then ever more rarely (up to every 5 minutes),
+  as before. **A cable with a computer that talks to it is not measured.**
 - **Before the first key** CG100+ wakes 62 times a second until the key interrupt has proved itself; the first key ends that. Left alone: it is still
   under Casio's own, and it is what keeps a calculator from missing its first key.
 
 ## 2. What was wrong, what changed, how it is checked
 
-All of it is in `cgos/tests/v200powertest.py` (113 checks): the table above, where 10 % more than the new number fails, and what each screen does.
+All of it is in `cgos/tests/v200powertest.py` (125 checks): the table above, where 10 % more than the new number fails, and what each screen does.
 
 | What was wrong | What changed |
 |---|---|
@@ -60,7 +67,8 @@ All of it is in `cgos/tests/v200powertest.py` (113 checks): the table above, whe
 | Geometry sent the whole screen for each blink of a point, Dyna Graph for its busy icon | Only the point's box, only the icon |
 | Python's getkey() in a loop never slept, never dimmed, never switched off | After 100 quick looks in a row each further look sleeps 10 ms. Games that draw between looks run as before. Dimming and Auto Power Off work, and ON isn't taken for the script's key |
 | Python's sleep() woke every 10 ms | Every 50 ms; AC still ends it |
-| Add files from PC redrew its screen while it waited for the cable | Only when the cable's state changes |
+| USB Flash and Add files from PC redrew their screen five times a second while they waited for the cable | Only when the cable's state changes |
+| The ring that shows work goes on turning on a dimmed screen (it landed with v200stop) | It stands still, and turns again after a key |
 | A 3D graph left turning jumped ahead after a pause | Its clock starts again |
 
 **Dimming and Auto Power Off, tried one by one** (30 s and 1 min.): Equation, Distribution, Statistics, Graph&Table, Num Ineq, Recursion, Conic Graphs,
@@ -69,6 +77,7 @@ Each dims, goes off, and is lit at ON. A sum of 99,999 terms dims while it works
 
 ![a long sum](../shots/v200power/long-sum.png)
 
+- A cable is still noticed on a dimmed screen: on HOME, in Link and in Add files from PC (`os_key_wait_watch`).
 - A long *calculation* dims but doesn't switch the calculator off: its answer would be lost.
 - With the + off, everything moves and blinks as on Casio's OS. That has its own checks.
 - The user's times and level, and the defaults, are as they were.
@@ -111,9 +120,9 @@ Best job for it: a script with `while not getkey(): pass` with Auto Power Off lo
 ## 6. Also
 
 - **`lib/` changed:** `cg_nap()` is new in `lib/sys.c` and `lib/cg.h`. cg100-sdk needs the same change; nothing was done there. No other repository was touched.
-- **Size:** CGOS.g3a 1,852,776 bytes, 7,800 more than before; the limit is 2,097,152.
+- **Size:** CGOS.g3a is 1,903,684 bytes with everything in main; about 7,800 of them are this job's. The limit is 2,097,152.
+- **Builds:** all four (normal, giac, codemap test, hwbig) without errors, and no warning in a file this job changed.
 - **Inbox:** one note, about the shared main, followed: merged without the lock, the OS image named by `CG100_OS`.
-- **Seen, not fixed here:** AC doesn't stop a long sum in Calculate, in the old build either. That is v200stop's subject, which isn't in main yet, nor are
-  v200caret and v200dim. They touch the same waits, so whoever lands second should run v200powertest and measure again.
+- **v200caret and v200dim are not in main yet.** They touch the same waits: whoever lands after this should run v200powertest and measure again.
 - **For Criftal:** nothing found.
 - Nothing was flashed, copied to a calculator, pushed or published.

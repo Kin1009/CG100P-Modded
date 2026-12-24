@@ -8,8 +8,8 @@ import v200poweremu as P
 A = P.A
 VERBOSE = '-v' in sys.argv
 COST = {
-    ('HOME, no key yet', 'idle'): (62.1, 4009, 0),
-    ('HOME', 'idle'): (1.0, 368, 0),
+    ('HOME, no key yet', 'idle'): (63.0, 4167, 0),
+    ('HOME', 'idle'): (1.1, 477, 0),               # (Link's pop-up: HOME looks for the cable every second)
     ('Calculate, cursor', 'idle'): (2.1, 1064, 132),
     ('Calculate, cursor', 'rest'): (1.0, 123, 0),
     ('Statistics', 'idle'): (1.0, 369, 0),
@@ -32,7 +32,10 @@ COST = {
     ('Python sleep()', 'rest'): (82.2, 3571, 0),
     ('menu slides in', 'idle'): (60.0, 188122, 1503722),
     ('bar glides', 'idle'): (180.0, 98407, 430533),
+    ('Calculate, cable in', 'idle'): (5.6, 1288, 132),
+    ('Calculate, cable in', 'rest'): (4.1, 330, 0),
     ('off', 'idle'): (2.0, 254, 0),
+    ('off, cable in', 'idle'): (2.0, 250, 0),
 }
 ok = n = 0
 
