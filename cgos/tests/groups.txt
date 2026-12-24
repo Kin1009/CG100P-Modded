@@ -29,7 +29,7 @@ v200usbtest: cgos/src/usblink.* cgos/src/home.c cgos/src/keywait.c
 partscachetest:
 partstest:
 partsgiactest: cgos/src/giac_fb.*
-v200boottest: cgos/src/oshook.* cgos/hook/*
+v200boottest: cgos/src/oshook.* cgos/hook/* cgos/src/keepscr.*
 v103powertest: cgos/src/keywait.c cgos/src/powertime.c cgos/src/oshook.* cgos/hook/* cgos/src/offfx.* cgos/src/offstyle.* cgos/src/keepscr.*
 v200animtest: cgos/src/menuanim.* cgos/src/offfx.* cgos/src/offstyle.* cgos/src/theme.* cgos/src/keepscr.* cgos/tools/mkanim.py
 v110idletest: cgos/src/keywait.c cgos/src/powertime.c cgos/src/batt.* cgos/src/batlog.*
