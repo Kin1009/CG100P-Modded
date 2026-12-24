@@ -9,7 +9,7 @@ def area(s, b):
     if s >= h1: return 1
     if s <= h2: return .5 + s / a
     return 1 - (h1 - s) ** 2 / (2 * a * b)
-out = '/* made by tools/mklines.py */\nstatic uint8_t const ln_area[16][24] = {\n'
+out = '/* made by tools/mklines.py */\nuint8_t const ln_area[16][24] = {\n'
 for i in range(16):
     b = (i + .5) / 16 * math.sqrt(.5)
     out += '    { ' + ', '.join('%d' % round(255 * area(d / 32, b)) for d in range(24)) + ' },\n'

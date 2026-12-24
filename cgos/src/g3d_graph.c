@@ -8,6 +8,7 @@
 #include "conic.h"
 #include "settings.h"
 #include "theme.h"
+#include "lines.h"
 #include "vars.h"
 #include "menuanim.h"
 
@@ -33,6 +34,7 @@ static enum { PLOT_NONE, PLOT_QUICK, PLOT_FULL } kept_is;
 static int kept_stage;                  /* the points' stage it was drawn at */
 static bool settled;                    /* AC: what there is is enough */
 static int kept_theme = -1;
+static bool kept_smooth;                /* V200SMOOTH: Graph Lines as it was */
 #define PAGE (sizeof(uint16_t) * DWIDTH * DHEIGHT)
 /* the window's six numbers as they are written, after the page: worked out once, not in every picture of a turn */
 typedef struct { char t[24]; int16_t w; } num_t;
@@ -129,11 +131,17 @@ static void labels(void)
     }
     if(g3_axes) {               /* the small axes at the top right */
         int ox = at_right(339), oy = 59;
+        bool soft = ln_smooth() && ln_begin_raw(gint_vram, FR_X + ox - 26, FR_Y + oy - 26, FR_X + ox + 26, FR_Y + oy + 26, g3_ink, 256);
+        if(soft) {
+            int u[3] = { ln_256(-23 * g3_st), ln_256(23 * g3_ct), 0 }, v[3] = { ln_256(23 * g3_ct * g3_cp), ln_256(23 * g3_st * g3_cp), ln_256(-23 * g3_sp) };
+            for(int a = 0; a < 3; a++) { ln_move8((FR_X + ox) * 256, (FR_Y + oy) * 256); ln_to8((FR_X + ox) * 256 + u[a], (FR_Y + oy) * 256 + v[a]); }
+            ln_end();
+        }
         for(int a = 0; a < 3; a++) {
             { double u = a ? a == 1 ? g3_ct : 0 : -g3_st, v = a == 2 ? g3_sp : -(a ? g3_st : g3_ct) * g3_cp;
               x = ox + (int)floor(23.5 * u + 1e-6); y = oy - (int)floor(23.5 * v + 1e-6); }     /* (measured) */
             int dx = x - ox, dy = y - oy, n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
-            for(int i = 0; i <= n; i++) {
+            for(int i = 0; i <= n && !soft; i++) {
                 int px = n ? (2 * i * abs(dx) + n - 1) / (2 * n) : 0, py = n ? (2 * i * abs(dy) + n - 1) / (2 * n) : 0;
                 dpixel(FR_X + (dx < 0 ? ox - px : ox + px), FR_Y + (dy < 0 ? oy - py : oy + py), g3_ink);
             }
@@ -181,6 +189,7 @@ static void draw_plot(uint16_t *to, bool quick, bool (*step)(int, int))
     kept_is = !whole ? PLOT_NONE : quick ? PLOT_QUICK : PLOT_FULL;
     kept_stage = stage;
     kept_theme = theme_cur;
+    kept_smooth = ln_smooth();
 }
 /* the plot drawn before it is shown (g3_make, whose bar counts it); false: stopped */
 bool g3_plot(bool quick, bool (*step)(int, int))
@@ -196,7 +205,7 @@ static bool awake(int done, int of) { (void)done; (void)of; key_fresh_down(); re
 static void picture(void)
 {
     if(!kept) { kept = malloc(PAGE + 6 * sizeof(num_t)); stale(); }
-    if(kept_theme != theme_cur) stale();
+    if(kept_theme != theme_cur || kept_smooth != ln_smooth()) stale();
     if(raw && kept && kept_is == PLOT_NONE) draw_plot(kept, g3_in_steps(), awake);
     if(!again) os_clear();
     over_bar = over_edge = false;
@@ -224,6 +233,10 @@ static void picture(void)
         uint16_t *p = &gint_vram[DWIDTH * (FR_Y + y) + FR_X + x];
         if(*p == g3_page) *p = OS_WHITE;
         else if(*p == g3_ink) *p = OS_BLACK;
+        else if(ln_smooth()) {          /* (a line's edge, ink on page: how much of it, then the same mix as any smooth line's) */
+            int pg = g3_page >> 5 & 63, d = (g3_ink >> 5 & 63) - pg;
+            *p = theme_blend(OS_BLACK, OS_WHITE, d ? ((*p >> 5 & 63) - pg) * 32 / d : 16);
+        }
     }
 }
 static void tab_bar(void)

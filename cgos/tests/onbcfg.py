@@ -9,8 +9,9 @@ import os, re, struct, subprocess, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def seen_cfg():
-    path = os.path.join(HERE, 'out', 'onb_seen.cfg')
+def seen_cfg(**also):
+    """also: other settings by name, SI_LINES=1 (Graph Lines Casio)"""
+    path = os.path.join(HERE, 'out', 'onb_seen%s.cfg' % ''.join('_%s%d' % kv for kv in sorted(also.items())))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with tempfile.TemporaryDirectory() as st:
         env = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
@@ -22,11 +23,20 @@ def seen_cfg():
     si = re.findall(r'\bSI_\w+', enum[enum.index('SI_ANGLE'):enum.index('SI_COUNT')])
     v = bytearray(le[12:92])
     v[si.index('SI_REGION')] = 0            # V200COUNTRY: the United Kingdom, whatever the emulator's OS has
+    more = bytearray(le[96:124]) if len(le) >= 128 else bytearray(28)     # V200STOP: the values past the 80th, a block of their own
+    for k, x in also.items():
+        i = si.index(k)
+        if i < 80: v[i] = x
+        else: more[i - 80] = x
     head = struct.pack('>IBBBBi', magic, version, count, full, backlight, grid) + v
     s = 0x5a
     for x in head:
         s = (s * 31 + x) & 0xffffffff
     data = head + struct.pack('>I', s)
+    s = 0x5a
+    for x in more:
+        s = (s * 31 + x) & 0xffffffff
+    data += more + struct.pack('>I', s)
     assert count == len(si) and data[12 + si.index('SI_WELCOME')] >= 1, 'onbcfg: the flag is not set'
     if not os.path.exists(path) or open(path, 'rb').read() != data:
         open(path, 'wb').write(data)

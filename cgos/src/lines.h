@@ -33,4 +33,15 @@ bool ln_disc(int const box[4], double cx, double cy, double r, uint16_t c);
 void ln_arc_to(double cx, double cy, double r, double a0, double a1);
 /* a whole circle or an arc (radians, anticlockwise), radius r */
 bool ln_arc(int const box[4], double cx, double cy, double r, double a0, double a1, uint16_t c, int style);
+/* what the drawer works with, for 3D Graph's lines too (g3d_draw.c: a line there is hidden by what is in front of it, so it can't be a path).
+   t: ln_area's row for the line's slope, by the sine of its angle to the nearer axis, 22nds.
+   ln_near: how much of a pixel is on the near side of an edge s away (256ths); ln_band: ... in a line, d from its middle; 0 to 255 */
+extern uint8_t const ln_area[16][24];
+static inline int ln_near(uint8_t const *t, int s)
+{
+    if(s >= 0) { s = (s + 4) >> 3; return s > 23 ? 255 : t[s]; }
+    s = (4 - s) >> 3;
+    return s > 23 ? 0 : 255 - t[s];
+}
+static inline int ln_band(uint8_t const *t, int half, int d) { return ln_near(t, half - d) + ln_near(t, half + d) - 255; }
 enum { LN_OVER = 8, LN_WIDE = 16 };     /* style + LN_WIDE: a selected one's; + LN_OVER: drawn over the same line in another colour, whose edges it covers */

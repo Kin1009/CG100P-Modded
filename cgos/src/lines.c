@@ -72,14 +72,8 @@ static int root(unsigned v)
     for(; b; b >>= 2) { if(v >= r + b) { v -= r + b; r = (r >> 1) + b; } else r >>= 1; }
     return (int)r;
 }
-/* how much of a pixel is on the near side of an edge s away, 0 to 255 */
-static inline int near_side(uint8_t const *t, int s)
-{
-    if(s >= 0) { s = (s + 4) >> 3; return s > 23 ? 255 : t[s]; }
-    s = (4 - s) >> 3;
-    return s > 23 ? 0 : 255 - t[s];
-}
-static inline int band(uint8_t const *t, int half, int d) { return near_side(t, half - d) + near_side(t, half + d) - 255; }
+#define near_side ln_near
+#define band ln_band
 static inline void put(int x, int y, int v)
 {
     if(v <= 0) return;
