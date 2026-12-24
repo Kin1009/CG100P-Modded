@@ -60,6 +60,7 @@ A warm brown page (`381D0C`), cream text, a golden lit row (`E8A62C`) with dark 
 - Theme suites, which look at every theme, Syrup now too: `themetest` 890, `theme2test` 469, `v103theme2test` 486, `v110polishtest` 1469, `v200carettest` 307, `v103themetest` 123, `femboytest` 424,
   `v1g3dtest` 465: all pass. Where they name the themes that have extras, Syrup was added.
 - `v200edgestest` 764: Supporters with nine names is one of its scrolling pages. Its reference with the + off was recorded with main's simulator.
+- `opt1test`: two frames of the theme list were recorded again. One more theme makes its scroll bar a little shorter; compared with main, nothing else differs.
 - The four builds have no errors, and no warning in the lines added.
 - The suites this change needs (`run.sh --touched`) run on the final commit, after this was written.
 

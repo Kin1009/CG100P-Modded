@@ -136,10 +136,10 @@ v110mergetest 36 36
 v110filestest 42 42
 v110merge2test 56 56
 v101geomtest 735 789
-v110geomtest 76 76
+v110geomtest 78 78
 v101geom3test 25 25
 v101conictest 1059 1182
-v110conictest 111 111
+v110conictest 112 112
 v110linktest 31 31
 v110idletest 54 54
 v110ontest 25 25
