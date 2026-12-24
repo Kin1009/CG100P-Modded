@@ -11,7 +11,7 @@
 7. times   the calculator build in cgemu: a graph as soon with Smooth as with Casio, and panned as soon
     python3 tests/v200smoothtest.py [-v] [part ...]
 Prints 'passed N of M'."""
-import io, math, os, random, re, shutil, subprocess, sys, tempfile
+import io, math, os, random, re, scratch, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image

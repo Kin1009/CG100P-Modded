@@ -26,6 +26,7 @@ HOME's first frame; the mark at rest is kept as the power-off's still
   src     the boot screen's code is gone; what ON and a power-on start do
 """
 import os
+import scratch
 import re
 import subprocess
 import sys

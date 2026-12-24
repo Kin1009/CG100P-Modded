@@ -11,6 +11,7 @@
     calculator (RIG_FAKE=sim: HOME, the app's badge key, the keys, a screenshot).
 Prints "rigtest passed N of M".   python3 tests/rigtest.py [-v]"""
 import os, random, struct, subprocess, sys, tempfile
+import scratch
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, '..', 'tools'))
 import rig, lzpack

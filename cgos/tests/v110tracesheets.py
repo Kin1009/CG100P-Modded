@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """v110trace: contact sheets of the job's screens (Trace's stops, Key Points, search and help), 3 across, each captioned.  tests/v110tracesheets.py OUTDIR [--sim SIM]"""
 import io, os, sys, subprocess, tempfile, shutil
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))

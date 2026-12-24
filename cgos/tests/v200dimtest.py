@@ -11,7 +11,7 @@
 5. setting its row, kept after the end, an older settings file is read; HOME's search
     python3 tests/v200dimtest.py [-v] [part ...]
 Prints 'passed N of M'."""
-import io, os, re, shutil, struct, subprocess, sys, tempfile
+import io, os, re, scratch, shutil, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image

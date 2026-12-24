@@ -8,6 +8,7 @@ other must show at its edge. Rows with ink there that the other left white are a
                                                               -d: a picture of each gap (blue: the rows missing)
 """
 import os, subprocess, sys, tempfile
+import scratch
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.environ.get('SIM', os.path.join(HERE, '../sim/build/sim'))

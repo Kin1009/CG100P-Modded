@@ -17,6 +17,7 @@
          arrow), Tools > Select keeping its popup: frames from the real OS (gt_*).
     python3 tests/apps1test.py [-v]"""
 import os
+import scratch
 from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 import re
 import shutil

@@ -52,6 +52,7 @@ def q(im):
 
 def off(ppm, ref, masked=False, box=None):
     """pixels that differ from the reference (masked: the text cursor left out, as the screen suites do)"""
+    if not os.path.exists(ref): return 99999      # (tests/ref, the OS's frames, is not public)
     a, b = img(ppm), Image.open(ref).convert('RGB')
     d = (q(a) != q(b)).any(axis=2)
     d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)

@@ -11,6 +11,7 @@ toggle). The label is "Power-off Effect" now (V200ANIM: "Power-off", a page of i
            (POWER OFF, POWER OFF ANIMATION, ANIMATION), on the first page, and EXE on it opens the page
     python3 tests/v1imptest.py [-v] [--previews]     --previews: PNGs in docs/shots/v1imp/ (REPORT-v1imp.md)"""
 import os, re, sys, subprocess
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)

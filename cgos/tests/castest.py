@@ -5,9 +5,10 @@ Checks: parse keeps the value; expand equals sympy.expand and is canonical
 (expr - rearranged expr expands to exactly 0); diff equals sympy.diff.
 Values are compared numerically at random points (fast and form-free)."""
 import os, random, subprocess, sys
+import scratch
 import sympy as sp
 HERE = os.path.dirname(os.path.abspath(__file__))
-exe = '/tmp/castest'
+exe = scratch.DIR + '/castest'
 subprocess.check_call(['gcc', '-O1', '-g', '-fsanitize=address,undefined', '-I', HERE + '/../src', '-o', exe,
                        HERE + "/castest.c", HERE + "/../src/cas.c", HERE + "/../src/cas_alg.c", HERE + "/../src/cas_int.c", HERE + "/../src/cas_trig.c", HERE + "/../src/cas_ineq.c", HERE + "/../src/cas_sim.c", HERE + "/../src/cas_series.c", HERE + "/../src/cas_ode.c", HERE + "/../src/cas_tools.c", '-lm'])
 x, A, B = sp.symbols('x A B')
