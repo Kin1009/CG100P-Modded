@@ -1,0 +1,279 @@
+a complex root:Oxidation State  Chemistry|Proportional, Powers  Physics|Mitotic Index  Biology|AC: rms, Oscilloscope  Physics|Speed of Molecules  Physics|Mean of Readings  Physics
+a cylinder:Density  Physics|Surface Area: Volume  Biology|Falling and Spinning  Physics|Potometer, Bubble  Biology|Engine Power  Physics
+a run inside the line:
+abc is isosceles:
+ac is a diameter:Strong Acid + Base  Chemistry|pH of a Strong Acid  Chemistry|Weak Acid: Ka, pH  Chemistry|Activity  Physics|AC: rms, Oscilloscope  Physics|DNA to Amino Acids  Biology|Telescope Resolution  Physics|Magnification  Biology|Circle: Area  Biology|Resistivity  Physics|Angular Acceleration  Physics|Constant Acceleration  Physics
+acid:Weak Acid: Ka, pH  Chemistry|pH of a Strong Acid  Chemistry|Strong Acid + Base  Chemistry|DNA to Amino Acids  Biology|Back Titration  Chemistry|Buffer  Chemistry|pH of a Solution  Biology|Rf Value  Biology|Share in a Ratio  Biology|Titration  Chemistry|Hess: Same Products  Chemistry
+added:Dilution  Chemistry|Mass in a Solution  Biology|Buffer  Chemistry|Back Titration  Chemistry|Strong Acid + Base  Chemistry|Resultant of Forces  Physics
+alkaline batteries:
+all as main:
+allele:Allele Frequencies  Biology|Three Alleles, ABO  Biology|Hardy-Weinberg  Biology
+amber:
+amount there is:Moles  Chemistry|Kc  Chemistry|Mole Fraction  Chemistry
+an acceleration at rest:
+an empty field says so:
+an old file still loads:
+anaphase:Mitotic Index  Biology
+animate:Consumers: N=I-(F+R)  Biology
+antibody:Mass in a Solution  Biology|Dose for Body Mass  Biology
+appcoming:
+appcomingfull:
+aqa:
+arc:Parallax  Physics
+ascii:
+atleast:
+bases:DNA: % of Bases  Biology|pH of a Strong Base  Chemistry|DNA to Amino Acids  Biology|Strong Acid + Base  Chemistry|PCR: Copies of DNA  Biology|AC: rms, Oscilloscope  Physics
+binomial distribution:Mean and SD  Biology
+blue:Doppler, Red Shift  Physics
+boltzmann:Ideal Gas  Physics
+calcclipdel:
+calcerrorback:
+calcshiftformatint:
+calculate:Reacting Mass, Yield  Chemistry
+capture format popup:
+cartesian:
+cell from:Cell from Half-Cells  Chemistry
+cells in the original:Counting Cells  Biology
+change:Change, %, Ratio  Physics|Entropy Change  Chemistry|Potential Divider  Physics|Adiabatic, Isothermal  Physics|Percentage Change  Biology|Hess: Formation Data  Chemistry|Hess: Combustion Data  Chemistry|Hess: Same Products  Chemistry|Gibbs Free Energy  Chemistry|Gibbs from a Table  Chemistry|Osmosis: Mass Change  Biology|Calorimetry q=mcåCT  Chemistry|Impulse and Force  Physics|Angular Impulse  Physics|Ejection Fraction  Biology|Induced EMF  Physics|Kc  Chemistry|Rotational Energy  Physics|Moving in a Field  Physics|Rate  Biology
+chiformagain:
+chromatography:Rf Value  Chemistry|Rf Value  Biology
+comma back:Back Titration  Chemistry
+compound interest:Combustion Analysis  Chemistry
+compound pv:First Law, W=påCV  Physics|Ideal Gas pV=nRT  Chemistry|Combustion Analysis  Chemistry|Ideal Gas  Physics
+country:
+cubic:
+cxhy:CxHy from Gas Volumes  Chemistry
+cyan:
+cycle:Born-Haber Cycle  Chemistry|Pulses: Rate, Duty  Physics|Hess: Formation Data  Chemistry|Hess: Combustion Data  Chemistry|Hess: Same Products  Chemistry|Mitotic Index  Biology|PCR: Copies of DNA  Biology|Enthalpy of Solution  Chemistry|Cardiac Output  Biology|Bond Enthalpies  Chemistry|Population Growth  Biology
+dark:
+days:Growth Rate Constant  Biology|Rate  Biology
+degree:Critical Values  Biology|Temperature, QåÑåÐ  Biology|Which Test?  Biology
+density:Density  Physics|Quadrats, Density  Biology|Nuclear Radius  Physics|Force on a Wire  Physics|Black Hole  Physics|Reacting Mass, Yield  Chemistry|Ideal Gas  Physics
+depreciation graph:ln k Graph: Data  Chemistry|ln k Graph: Gradient  Chemistry|åCG Against T Graph  Chemistry|Titration Curve  Chemistry|Conc. from Absorbance  Chemistry|Rate from a Graph  Chemistry|Gradient, y=mx+c  Biology|Log Scale  Biology|Exponential, Log-Log  Physics|Gradient of a Graph  Physics|Young Modulus  Physics|Area Under a Graph  Physics
+diagram:Engine Power  Physics|Genetic Cross  Biology|Sex-Linked Cross  Biology
+diff order out of range:Diffraction Grating  Physics
+differentiate:
+dilute:Dilution  Chemistry|Dilution, Stock  Biology|Serial Dilution  Biology|pH of a Strong Acid  Chemistry|Titration  Chemistry|Weak Acid: Ka, pH  Chemistry|Counting Cells  Biology
+distances:Speed (Impulse)  Biology|Light, Inverse Square  Biology|Magnitude, Distance  Physics|Parallax  Physics|Hubble's Law  Physics|Closest Approach  Physics|Rf Value  Biology|Work and Efficiency  Physics|Area Under a Graph  Physics|Lens Equation  Physics|Potometer, Bubble  Biology|Inverse Square Law  Physics|Constant Acceleration  Physics
+distbinomback:
+dividing:Population Growth  Biology|Mitotic Index  Biology
+dose for body mass:Dose for Body Mass  Biology
+dyna:
+efficiency:Transfer Efficiency  Biology|Work and Efficiency  Physics|Heat Engine, COP  Physics|Power Lines  Physics|Transformer  Physics|Engine Power  Physics
+electron mass constants:Protons and Electrons  Chemistry|Kinetic Energy  Physics|Activity  Physics|Ideal Gas pV=nRT  Chemistry|Ideal Gas  Physics|Half-Life and Decay  Physics|Empirical Formula  Chemistry|Gravity: Force, g, V  Physics|Moles  Chemistry
+empty field:Velocity Selector  Physics|Deflected by Plates  Physics|Zero Field Point  Physics|Uniform Field  Physics|Force on a Wire  Physics|Charge in a Field  Physics|Quadrats, Density  Biology|Point Charges  Physics|Circle: Area  Biology|Gravity: Force, g, V  Physics|Moving in a Field  Physics
+enthalpy of solution:Enthalpy of Solution  Chemistry|Hess: Same Products  Chemistry|Calorimetry q=mcåCT  Chemistry
+eq solver:Rate Equation  Chemistry|Arrhenius Equation  Chemistry|Balance an Equation  Chemistry|K of Another Equation  Chemistry|Lens Equation  Physics
+eqgraph:
+eqresult:
+eqsolverhomeback:
+eqtypelist:
+exactly:
+exactly one solution:pH of a Solution  Biology|Enthalpy of Solution  Chemistry|Buffer  Chemistry|Mass in a Solution  Biology|Osmosis: Mass Change  Biology|Two Wires, One Bar  Physics|Water Potential  Biology|Hess: Same Products  Chemistry|Dose for Body Mass  Biology|Dilution, Stock  Biology|Moles  Chemistry|Titration  Chemistry|Calorimetry q=mcåCT  Chemistry
+exitfirstexe:
+feasible:Gibbs Free Energy  Chemistry|Gibbs from a Table  Chemistry|Cell from Half-Cells  Chemistry
+first:First Law, W=påCV  Physics|Stationary Waves  Physics
+fits:ChiåÂ: Ratio  Biology|Gradient of a Graph  Physics
+fixed point:Moment of Inertia  Physics|Titration Curve  Chemistry|Rate=1/Time  Biology|Glasses for an Eye  Physics|Zero Field Point  Physics|Gradient of a Graph  Physics|Point Charges  Physics
+fmax:
+fmin with a letter:
+fmin without one:
+frames:
+friction is negative:Energy Conservation  Physics|Newton's Second Law  Physics|Angular Acceleration  Physics|Engine Power  Physics
+from above:Gibbs from a Table  Chemistry|Conc. from Absorbance  Chemistry|Rate from a Graph  Chemistry|Mr from a Formula  Chemistry|CxHy from Gas Volumes  Chemistry|Orders from Rates  Chemistry|Cell from Half-Cells  Chemistry|n or M in a Formula  Chemistry
+gas after cooled:Gas Before and After  Physics|Reacting Gas Volumes  Chemistry
+geometry axes:
+giacoffonhw:
+graph:Exponential, Log-Log  Physics|Area Under a Graph  Physics|åCG Against T Graph  Chemistry|Rate from a Graph  Chemistry|ln k Graph: Gradient  Chemistry|ln k Graph: Data  Chemistry|Gradient of a Graph  Physics|Log Scale  Biology|Titration Curve  Chemistry|Conc. from Absorbance  Chemistry|Gradient, y=mx+c  Biology|Young Modulus  Physics
+graph solve integral deg:
+graticule:Eyepiece Graticule  Biology
+group a:Blood Group Cross  Biology|Three Alleles, ABO  Biology|Compare % of Totals  Biology|t-Test, Unpaired  Biology|n or M in a Formula  Chemistry
+gsolveintersection:
+gsolveminwhole:
+gtshiftbutton:
+has changed:Entropy Change  Chemistry|Angular Impulse  Physics|Hess: Combustion Data  Chemistry|Gibbs from a Table  Chemistry|Adiabatic, Isothermal  Physics|Hess: Formation Data  Chemistry|Ejection Fraction  Biology|Kc  Chemistry|Osmosis: Mass Change  Biology|Impulse and Force  Physics|Change, %, Ratio  Physics|Hess: Same Products  Chemistry|Potential Divider  Physics|Gibbs Free Energy  Chemistry|Induced EMF  Physics|Rotational Energy  Physics|Percentage Change  Biology|Rate  Biology|Moving in a Field  Physics|Calorimetry q=mcåCT  Chemistry
+helpfirst:
+histogram:
+holdcatalog:
+home pulley back:
+homedisttools:
+hyvhadjz:
+iconpal:
+image:Telescope  Physics|Magnification  Biology|Lens Equation  Physics|Scale Bar  Biology
+implicit curve:Titration Curve  Chemistry|Conc. from Absorbance  Chemistry|Rate from a Graph  Chemistry|Gradient, y=mx+c  Biology|Gradient of a Graph  Physics|Area Under a Graph  Physics
+insufficient:
+int:EMF, Internal R  Physics
+int deg vanilla:
+integrate:
+integrate term by term:Kp  Chemistry|Kc  Chemistry
+invers:Inverse Square Law  Physics|Light, Inverse Square  Biology|Test a Relationship  Physics|Proportional, Powers  Physics
+ionisation:Born-Haber Cycle  Chemistry|Energy Levels  Physics
+keys:
+keysheldms:
+kj ha:Effective Half-Life  Physics|Calorimeter: Energy  Biology|Born-Haber Cycle  Chemistry|Hardy-Weinberg  Biology|Cell from Half-Cells  Chemistry|Half-Life and Decay  Physics
+last:How Long ATP Lasts  Biology
+lengths in two letters:
+less:
+letters:
+licence:
+limitation of the model:Limiting Reactant  Chemistry|Resistor for an LED  Physics|Springs: Hooke's Law  Physics
+lines and points:Gradient of a Graph  Physics
+listeditor:
+listxtools:
+listz:
+listzbigvalue:
+loweroldfile:
+lowersavedoff:
+mass of a:Mass in a Solution  Biology|Binding Energy  Physics|Reacting Mass, Yield  Chemistry|Rate  Biology|Density  Physics|Relative Atomic Mass  Chemistry|Time of Flight  Chemistry|Osmosis: Mass Change  Biology|Dose for Body Mass  Biology|Total of Many  Biology|Newton's Second Law  Physics|Precise Mr  Chemistry|Specific Charge  Physics|Moles  Chemistry|Mr from a Formula  Chemistry|Molecular Formula  Chemistry|Ideal Gas pV=nRT  Chemistry|Ideal Gas  Physics|Convert a Unit  Biology|Pendulum and Spring  Physics|Empirical Formula  Chemistry|X-ray Absorption  Physics|Protons and Electrons  Chemistry|E=mcåÂ  Physics
+mass of one:Specific Charge  Physics|Precise Mr  Chemistry|Density  Physics|Black Hole  Physics|X-ray Absorption  Physics|Binding Energy  Physics|Molecular Formula  Chemistry|Relative Atomic Mass  Chemistry|Time of Flight  Chemistry|Protons and Electrons  Chemistry|Kinetic Energy  Physics|Mass in a Solution  Biology|Mr from a Formula  Chemistry|Activity  Physics|Energy of a Reaction  Physics|Osmosis: Mass Change  Biology|Two Wires, One Bar  Physics|Moments  Physics|Calorimeter: Energy  Biology|Convert a Unit  Biology|Ideal Gas pV=nRT  Chemistry|Dose for Body Mass  Biology|Total of Many  Biology|Combustion Analysis  Chemistry
+masses:Reacting Mass, Yield  Chemistry|Moment of Inertia  Physics|Zero Field Point  Physics
+mean bond enthalpy:Bond Enthalpies  Chemistry
+mean sd from sums:Do SD Bars Overlap?  Biology|t-Test, Unpaired  Biology|Mean and SD  Biology
+memory:
+midpoint:
+missing:
+molecular:Molecular Formula  Chemistry|Mr from a Formula  Chemistry|Empirical Formula  Chemistry|Ideal Gas  Physics|Precise Mr  Chemistry|Combustion Analysis  Chemistry|Moles  Chemistry|Speed of Molecules  Physics
+moles:Moles  Chemistry|Mole Fraction  Chemistry|Kp  Chemistry|Kc  Chemistry|Combustion Analysis  Chemistry|Ideal Gas pV=nRT  Chemistry|Ideal Gas  Physics
+mouse:Dose for Body Mass  Biology
+msa:
+multiple:Probability: Multiply  Biology|Three Alleles, ABO  Biology|Generations, x Number  Biology
+mutually exclusive:
+n or m in a formula:n or M in a Formula  Chemistry
+neg:
+new:Rate Equation  Chemistry|K of Another Equation  Chemistry|Percentage Change  Biology|Newton's Second Law  Physics
+new type empty:
+newton:Newton's Second Law  Physics|Gravity: Force, g, V  Physics
+no such point:
+none:Op-Amp  Physics
+noq:
+not built:Cell from Half-Cells  Chemistry
+not enough values:Cell from Half-Cells  Chemistry
+not valid:Cell from Half-Cells  Chemistry
+null hypothesis:Which Test?  Biology|What P Means  Biology
+number dominant:Nuclear Radius  Physics|Allele Frequencies  Biology|Protons and Electrons  Chemistry|Oxidation State  Chemistry|Index of Diversity  Biology|Compare % of Totals  Biology|Log Scale  Biology|Exponential, Log-Log  Physics|Total of Many  Biology|Counting Cells  Biology|Generations, x Number  Biology|Hardy-Weinberg  Biology|Nuclide After Decays  Physics|DNA to Amino Acids  Biology|Quadrats, Density  Biology|Ideal Gas  Physics|n or M in a Formula  Chemistry|Moles  Chemistry|Photons  Physics|Population Growth  Biology|Current, V, R, Power  Physics
+off:Gradient, y=mx+c  Biology|Pulses: Rate, Duty  Physics
+off by a factor:Arrhenius Equation  Chemistry|Gradient, y=mx+c  Biology|Proportional, Powers  Physics|LC Filter, Q Factor  Physics|Counting Cells  Biology|Generations, x Number  Biology|Pulses: Rate, Duty  Physics
+offspring:Generations, x Number  Biology|Genetic Cross  Biology|ChiåÂ: Ratio  Biology|Total of Many  Biology|Sex-Linked Cross  Biology
+one root twice:
+opportunity:
+opts:
+or moles burned:Combustion Analysis  Chemistry
+orders:Orders from Rates  Chemistry|Diffraction Grating  Physics|Rate Equation  Chemistry|Rate from a Graph  Chemistry
+oscalc:
+osdist:
+ossetter:
+osthunks:
+oxidation state of cu:Oxidation State  Chemistry
+oxidation state of ni:Oxidation State  Chemistry
+parabola:Deflected by Plates  Physics
+parametric:
+pasteworking:
+path:Two Sources: Path  Physics|Deflected by Plates  Physics|Charge in a Field  Physics
+percentage:Percentage  Biology|Percentage Change  Biology|% Uncertainty  Chemistry|% of a % of a %  Biology|% Uncertainty  Biology|Change, %, Ratio  Physics|Osmosis: Mass Change  Biology|Compare % of Totals  Biology|Atom Economy  Chemistry|DNA: % of Bases  Biology|Reacting Mass, Yield  Chemistry|% Uncertainty  Physics|Empirical Formula  Chemistry|Mr from a Formula  Chemistry|Transfer Efficiency  Biology|Momentum, Collisions  Physics|Combine Uncertainties  Physics|Overall Yield  Chemistry|Log Scale  Biology|Back Titration  Chemistry|Ejection Fraction  Biology|Relative Atomic Mass  Chemistry|In Proportion  Biology|Hardy-Weinberg  Biology
+photosynthesis:Light, Inverse Square  Biology|Total=RatexAreaxTime  Biology|Rate  Biology
+picker no match:
+picks:
+pins survive a restart:
+planck:Photons  Physics|Colour: åCE=hf  Chemistry
+plus:
+plusyrowineq:
+population growth:Population Growth  Biology
+population size:Mark and Recapture  Biology
+popup lists them:
+potentials:Cell from Half-Cells  Chemistry
+potometer bubble:Potometer, Bubble  Biology
+pow tools:Proportional, Powers  Physics|Power Lines  Physics|Engine Power  Physics|Current, V, R, Power  Physics
+power off animation:
+ppm:Carbon-13 NMR Table  Chemistry|Proton NMR Table  Chemistry|Dilution, Stock  Biology
+profit:
+quadratic:
+quartic:
+rate from:Rate from a Graph  Chemistry|Orders from Rates  Chemistry
+rate it is used at:How Long ATP Lasts  Biology
+ratio:Share in a Ratio  Biology|Transformer  Physics|ChiåÂ: Ratio  Biology|Change, %, Ratio  Physics|Brightness of Stars  Physics|Surface Area: Volume  Biology|Proportional, Powers  Physics|Specific Charge  Physics|Genetic Cross  Biology|How Many Times  Biology|Two Stars Compared  Physics|Adiabatic, Isothermal  Physics|Point Charges  Physics|Reacting Mass, Yield  Chemistry|Empirical Formula  Chemistry|Pulses: Rate, Duty  Physics
+recessive:Hardy-Weinberg  Biology|Hubble's Law  Physics|Doppler, Red Shift  Physics
+redocalc:
+reducing:Cell from Half-Cells  Chemistry
+regions:
+relationship between two:
+resultant:Resultant of Forces  Physics|Zero Field Point  Physics|Newton's Second Law  Physics|Components  Physics
+riixnzve:
+routestandard:
+s and distribution:Mean and SD  Biology
+s frame:
+s lines:Gradient, y=mx+c  Biology|Power Lines  Physics|Doppler, Red Shift  Physics|Conc. from Absorbance  Chemistry|Diffraction Grating  Physics|Exponential, Log-Log  Physics|Gradient of a Graph  Physics|Energy Levels  Physics
+s settings:
+s taller rows do not:
+s word:
+sametype:
+scat:
+search one:Flux and Linkage  Physics|Two Wires, One Bar  Physics|Induced EMF  Physics
+secondary:Transformer  Physics|Consumers: N=I-(F+R)  Biology
+sector:Components  Physics|Resultant of Forces  Physics
+select distribution:Velocity Selector  Physics|Mean and SD  Biology
+select second graph:
+separator:
+setup:
+sexlinked cross:Velocity Selector  Physics|Blood Group Cross  Biology|Young Modulus  Physics|Charge in a Field  Physics|Sex-Linked Cross  Biology|Circle: Area  Biology|Resistivity  Physics|Genetic Cross  Biology
+shiftheld:
+show:
+simgiac:
+sine or cos:
+sinusoidal:
+small angles:Flux and Linkage  Physics|Parallax  Physics|Projectile Motion  Physics|Components  Physics|Diffraction Grating  Physics|Resultant of Forces  Physics|Refraction, Critical  Physics
+small angles setup:
+smallangle in theta:
+sohcahtoa:
+solve cos:Share in a Ratio  Biology|Rf Value  Chemistry|Rf Value  Biology|Mole Fraction  Chemistry
+splash:
+startup:
+statistics list editor:
+statistics setup:Which Test?  Biology
+statlist:
+strong negative:pH of a Strong Base  Chemistry|Strong Acid + Base  Chemistry|pH of a Strong Acid  Chemistry|Titration Curve  Chemistry
+strong positive:Strong Acid + Base  Chemistry|pH of a Strong Acid  Chemistry|pH of a Strong Base  Chemistry|Titration Curve  Chemistry
+symmetrical:
+system:Pendulum and Spring  Physics
+system manager:Pendulum and Spring  Physics
+table of probabilities:Carbon-13 NMR Table  Chemistry|ln k Graph: Data  Chemistry|Proton NMR Table  Chemistry|Infrared Table  Chemistry|Gibbs from a Table  Chemistry|Critical Values  Biology|ChiåÂ: Table  Biology|Orders from Rates  Chemistry|Dose for Body Mass  Biology|Dilution, Stock  Biology|Back Titration  Chemistry|Titration  Chemistry
+take ln:ln k Graph: Data  Chemistry|ln k Graph: Gradient  Chemistry|Growth Rate Constant  Biology|Arrhenius Equation  Chemistry|In Proportion  Biology|Exponential, Log-Log  Physics
+temperature rise:Heating, Melting  Physics|Calorimetry q=mcåCT  Chemistry
+tests:t-Test, Unpaired  Biology|t-Test, Paired  Biology|Test a Relationship  Physics|Which Test?  Biology|Critical Values  Biology|Genetic Cross  Biology
+the last screens texts:
+the page:
+the term and the sum:Moment of Inertia  Physics|Index of Diversity  Biology|Kp  Chemistry|Kc  Chemistry
+theme:
+to find:What P Means  Biology|Total=RatexAreaxTime  Biology|Resistors Together  Physics|Compare % of Totals  Biology|Surface Area: Volume  Biology|How Many Times  Biology|Total of Many  Biology|DNA to Amino Acids  Biology|Constant Acceleration  Physics
+tof:Time of Flight  Chemistry
+total gas after:Mole Fraction  Chemistry|Kp  Chemistry|Gas Before and After  Physics|Reacting Gas Volumes  Chemistry
+tour:
+trace:Effective Half-Life  Physics|AC: rms, Oscilloscope  Physics
+transferred:% of a % of a %  Biology|Transfer Efficiency  Biology
+trig:
+triplet:DNA to Amino Acids  Biology
+ttest unpaired:t-Test, Unpaired  Biology
+turn:Transformer  Physics|Flux and Linkage  Physics|DNA to Amino Acids  Biology|Resistivity  Physics
+tutorial:
+typedmxntemplate:
+unbiased:
+undo redo:
+undolisttwo:
+use cot:
+used:How Long ATP Lasts  Biology|CxHy from Gas Volumes  Chemistry
+user name:Which Test?  Biology
+user name lit:
+v home right:Light, Inverse Square  Biology|Black Hole  Physics|Resistor for an LED  Physics|Colour: åCE=hf  Chemistry|Speed in a Material  Physics|Speed of Light  Physics|Inverse Square Law  Physics|Potential Divider  Physics|Magnitude, Distance  Physics|% of a % of a %  Biology|Photons  Physics
+vandb:
+vandown:
+vanygt:
+vector:Components  Physics|Resultant of Forces  Physics
+viewer:
+volume:Density  Physics|Gas Volume (24 dmåÃ)  Chemistry|Reacting Gas Volumes  Chemistry|Surface Area: Volume  Biology|CxHy from Gas Volumes  Chemistry|Share in a Ratio  Biology|Mass in a Solution  Biology|Ejection Fraction  Biology|Convert a Unit  Biology|Cardiac Output  Biology|Pulmonary Ventilation  Biology|Gas Before and After  Physics|Dilution  Chemistry|Ideal Gas pV=nRT  Chemistry|Dose for Body Mass  Biology|Dilution, Stock  Biology|Combine Uncertainties  Physics|Moles  Chemistry|Potometer, Bubble  Biology|Percentage Change  Biology|Titration  Chemistry|Adiabatic, Isothermal  Physics|Ideal Gas  Physics
+volume of cxhy:CxHy from Gas Volumes  Chemistry
+water potential:Water Potential  Biology|Osmosis: Mass Change  Biology
+with:
+without it:
+workingindex:
+x a b c t y u:
+year:Percentage Change  Biology|Magnitude, Distance  Physics|Rate  Biology
+zsolve:

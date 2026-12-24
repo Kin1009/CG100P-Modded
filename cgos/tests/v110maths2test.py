@@ -123,7 +123,7 @@ Q = [
      ["r=-8i+3√(3)j", "√(91)"]),
     ("Jun23 Q19a a train pulled at 40 degrees", "0\"toy train trailer\";;31.5;.7;.06;__2;.8;__40;$",
      ["0.6000888862", "2cos40°-.8-T=1.5×.06"]),
-    ("Jun23 Q19b the string breaks", "0\"toy train trailer\";;31.5;.7;____.8;.6;__.5;$",
+    ("Jun23 Q19b the string breaks", "0\"toy train trailer\";;31.5;.7;____.8;.6;___.5;$",
      ["a=-0.6363636364", "T=0.1545454545", "slows down"]),
     ("Jun23 Q19c the rod is rigid", "0\"modelling assumption about the rod\";;2$",
      ["it does not bend"]),

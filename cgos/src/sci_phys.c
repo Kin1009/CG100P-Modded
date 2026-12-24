@@ -2538,3 +2538,4 @@ static sci_group_t const groups[] = {
 sci_subject_t const sci_phys = { "Physics", groups, N_(groups),
     { 0, 0, 0, 0, 0, 0x3e1f0, 0x3e1f0, 0x3e1f0, 0x3e1f0, 0x3e1f0, 0x3f3f0, 0x1ffe0, 0x1ffe0, 0x0ffc0, 0x03f00, 0 },
     { 0x3e1f0, 0x3e1f0, 0x3e1f0, 0x3e1f0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } };
+SCI_KEEP(sci_phys);

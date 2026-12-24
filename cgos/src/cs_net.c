@@ -351,3 +351,4 @@ static cs_tool_t const tools[] = {
     { "Compression", "Compression", "run length encoding rle dictionary compression lossless lossy", N_(f_comp), f_comp, run_comp, s_comp, NULL, "WWWWBBBWWWWWWB;;0;8;8" },
 };
 cs_topic_t const cs_net = { "Networks, Ciphers", N_(tools), tools };
+CS_KEEP(cs_net);
