@@ -13,6 +13,7 @@
 #include "binomtest.h"
 #include "giac_fb.h"
 #include "advanced.h"
+#include "parts.h"
 
 enum { OP_EXPAND, OP_DIFF, OP_SIMPLIFY, OP_FACTOR, OP_SOLVE, OP_TOGETHER, OP_VALUE, OP_INTEGRATE, OP_TRIGSOLVE, OP_SIMULT, OP_PARTFRAC, OP_SERIES, OP_BINOMIAL, OP_RFORM, OP_DSOLVE, OP_DSOLVE2, OP_BINOMTEST,
        OP_COMPSQ, OP_POLYDIV, OP_SUMSERIES, OP_NEWTON, OP_TRAP, OP_IMPLICIT, OP_PARAMDIFF, OP_VERIFY,
@@ -34,7 +35,7 @@ static struct { char const *name; int op; } const cmds[] = {
     { "giac(", OP_GIAC },
 };
 
-static bool typed_logs;          /* PFIX4: the line has log( or log_a( typed: answers keep logs (cas_show_logb) */
+bool cas_typed_logs;          /* PFIX4: the line has log( or log_a( typed: answers keep logs (cas_show_logb) */
 static int count_ln(cx a)
 {
     int n = c_type(a) == C_FN && c_kind(a) == F_LN && !c_free_of(a, S_X) ? 1 : 0;
@@ -122,11 +123,11 @@ static bool definite_ok(cx f, int v, cx lo, cx hi)
 
 /* NOV2FIX2: y = u^n: dy/du, dy/dx put together; 1/sin, 1/cos typed as cosec, sec: ending in those (AQA Jun22 Q15a) */
 static bool diff_recip;                 /* the line typed has cosec(, sec( or cot( */
-static int work_recip;                  /* V1TRIG: the Working shown with cas_show_recip (cas_line): 1 every row,
+int cas_work_recip;                  /* V1TRIG: the Working shown with cas_show_recip (cas_line): 1 every row,
                                            2 the first and last rows with a value only (Show That's tan = sin/cos rows stay) */
 static bool row_recip(int i)
 {
-    if(work_recip != 2) return work_recip == 1;
+    if(cas_work_recip != 2) return cas_work_recip == 1;
     int first = -1, last = -1;
     for(int k = 0; k < cas_work_n(); k++) if(cas_work_expr(k) && !cas_work_txt(k)[0]) { if(first < 0) first = k; last = k; }
     return i == first || i == last;
@@ -151,7 +152,7 @@ static void chain_power(cx a, cx u, int v)
     cas_work_text("", t, &N, 1);
     snprintf(t, sizeof t, "dy/d%s=%s(\x06" "1)\x04%s\x03\x06" "2", nm, n == -1 ? "-" : "\x06" "0", e1);
     cas_work_text("", t, (cx[]){ N, u, du }, 3);
-    if(work_recip && n < 0 && c_type(u) == C_FN && (c_kind(u) == F_SIN || c_kind(u) == F_COS)
+    if(cas_work_recip && n < 0 && c_type(u) == C_FN && (c_kind(u) == F_SIN || c_kind(u) == F_COS)
        && !(n == -1 && diff_recip && !c_cmp(c_arg(u, 0), c_sym(v)))) {
         /* V1TRIG: a power of sin or cos ends on the printed form: = 2sec(x)²tan(x) */
         int e0 = cas_error;
@@ -290,7 +291,7 @@ static void log_diff(cx a, int v)
             cx t = c_arg(a, i);
             int64_t e;
             if(c_free_of(t, v)) { k = c_mul(k, t); continue; }
-            bool rt = work_recip && c_type(t) == C_POW && c_type(c_arg(t, 0)) == C_FN
+            bool rt = cas_work_recip && c_type(t) == C_POW && c_type(c_arg(t, 0)) == C_FN
                       && (c_kind(c_arg(t, 0)) == F_SIN || c_kind(c_arg(t, 0)) == F_COS);     /* V1TRIG: x sec x by the product rule, v=sec x */
             if(!rt && c_type(t) == C_POW && c_integer(c_arg(t, 1), &e) && e < 0 && !c_free_of(c_arg(t, 0), v)) { w = c_mul(w, c_powi(c_arg(t, 0), (int)-e)); quot = true; continue; }
             u = c_mul(u, t);
@@ -312,7 +313,7 @@ static void log_diff(cx a, int v)
         }
         if(!c_is(k, 1) && nf == 1) { log_diff(u, v); return; }
     }
-    if(work_recip && recip_chain(a, v)) return;     /* V1TRIG */
+    if(cas_work_recip && recip_chain(a, v)) return;     /* V1TRIG */
     cx inner = 0, cc[2];
     if(c_type(a) == C_POW) {
         if(!c_free_of(c_arg(a, 0), v) && c_free_of(c_arg(a, 1), v)) inner = c_arg(a, 0);
@@ -711,9 +712,9 @@ static bool args_check(int h, char const *name, char const *s)
     return true;
 }
 
-static bool work_ascending;      /* the Working of a series is written in rising powers too */
+bool cas_work_ascending;      /* the Working of a series is written in rising powers too */
 bool cas_rows_posfirst;                 /* V110FMMECH: the same for rows a type of Solve a Question writes itself */
-static bool work_posfirst;       /* PFIX1: Show That: sums lead with a positive term */
+bool cas_work_posfirst;       /* PFIX1: Show That: sums lead with a positive term */
 static bool pf_ans;              /* NOV1FIX2: A=1/8, B=1/8 (the letters of a partial-fraction identity) */
 
 /* UX3: what CG100+ could not do, and where to go instead (no guessed cause) */
@@ -1087,7 +1088,7 @@ static bool equal_sides(cx a, int v, char const *line, expr_t *out, int *code)
 
 static bool cas_line_(char const *ascii, expr_t *out, int *code)
 {
-    work_posfirst = !strncmp(ascii, "showthat(", 9);
+    cas_work_posfirst = !strncmp(ascii, "showthat(", 9);
     pf_ans = false;
     log_eq_shown = false;
     bool ascending = false;
@@ -1150,13 +1151,13 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         case OP_SIMPLIFY: {
             int nw0 = cas_work_n();
             r = cas_simplify_more(a);       /* CQ1 */
-            if(r && !cas_error && typed_logs) {     /* PFIX4: logs of one base as one log (log_3(2x) - log_3(x) = log_3 2) */
+            if(r && !cas_error && cas_typed_logs) {     /* PFIX4: logs of one base as one log (log_3(2x) - log_3(x) = log_3 2) */
                 int nw = cas_work_n(), e0 = cas_error;
                 cx c = cas_logcombine(r);
                 if(c && !cas_error && count_ln(c) < count_ln(r)) r = c;
                 else { cas_work_trim(nw); cas_error = e0; }
             }
-            if(r && !cas_error && !typed_logs && giac_on()) {
+            if(r && !cas_error && !cas_typed_logs && giac_on()) {
                 /* GIAC1: CG100+'s answer untidy (2/sin x came out as a long fraction): giac's form when it is much
                    shorter and equals what was typed at 8 points (giac_fb.c); CG100+'s Working led to its own */
                 cx g = giac_simplify(a, r);
@@ -1231,7 +1232,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                 if(letter) scaled_note(a, v);
                 break;
             }
-            if(v >= 0 && !cas_error && c_type(a) == C_REL && (r = cas_pf_letters(a, v)) != 0) { work_posfirst = pf_ans = true; break; }     /* NOV1FIX2: find A and B (4-3x as printed) */
+            if(v >= 0 && !cas_error && c_type(a) == C_REL && (r = cas_pf_letters(a, v)) != 0) { cas_work_posfirst = pf_ans = true; break; }     /* NOV1FIX2: find A and B (4-3x as printed) */
             if(v >= 0 && !cas_error) {
                 int nw = cas_work_n();
                 if(ev_complex == 1) {
@@ -1250,7 +1251,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
                     r = cas_eqwork(a, v, ascii);
                     if(r) log_eq_shown = eqw = true;
                 }
-                if(!r && !cas_error && typed_logs) r = log_eq(a, v);  /* NOV1FIX3: logs of one base: the laws, the quadratic, the roots checked */
+                if(!r && !cas_error && cas_typed_logs) r = log_eq(a, v);  /* NOV1FIX3: logs of one base: the laws, the quadratic, the roots checked */
                 if(!r && !cas_error) r = cas_solve_trig(a, v);       /* CQ1: the unknown inside sin/cos/tan: every root in one turn, as trigsolve( */
                 if(!r && !cas_error) { log_solve(a, v); r = cas_solve_more(a, v); }
                 if(!r && !cas_error) { cas_work_trim(nw); r = product_solve(a, v); }       /* V110MATHS3 */
@@ -1966,7 +1967,7 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
             cas_log_one = true;
             r = cas_logcombine(a);
             cas_log_one = false;
-            if(!r && !cas_error) { *code = EV_MATH; ev_reason = typed_logs ? "No two logs of one base to combine" : "No ln terms to combine"; return true; }
+            if(!r && !cas_error) { *code = EV_MATH; ev_reason = cas_typed_logs ? "No two logs of one base to combine" : "No ln terms to combine"; return true; }
             break;
         case OP_SIGNCHANGE: {
             /* signchange(f, a, b): f(a), f(b), and is there a root between */
@@ -2254,8 +2255,8 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
         }
     }
     if(!cas_keep_ans) cas_set_ans(r);
-    work_ascending = ascending;
-    cas_show_logb = typed_logs && (op == OP_LOGCOMBINE || op == OP_SIMPLIFY || log_eq_shown);     /* PFIX4: log_3 2, not ln 2/ln 3 */
+    cas_work_ascending = ascending;
+    cas_show_logb = cas_typed_logs && (op == OP_LOGCOMBINE || op == OP_SIMPLIFY || log_eq_shown);     /* PFIX4: log_3 2, not ln 2/ln 3 */
     cas_show_ascending = ascending;
     cas_show(r, out);
     cas_show_ascending = false;
@@ -2395,7 +2396,7 @@ void cas_work_row_text(int i, char *out, int size)
     if(!row) return;
     bool w0 = cas_show_work, p0 = cas_show_posfirst, r0 = cas_show_recip;      /* PFIX1: as cas_render_work shows it */
     cas_show_work = true;
-    cas_show_posfirst = work_posfirst || cas_rows_posfirst;
+    cas_show_posfirst = cas_work_posfirst || cas_rows_posfirst;
     cas_show_recip = row_recip(i);      /* V1TRIG */
     cursor_t c = { row, 0 };
     put_taught(&c, i);
@@ -2411,7 +2412,7 @@ void cas_render_work(void)
 {
     bool w0 = cas_show_work, p0 = cas_show_posfirst, r0 = cas_show_recip;
     cas_show_work = true;
-    cas_show_posfirst = work_posfirst || cas_rows_posfirst;
+    cas_show_posfirst = cas_work_posfirst || cas_rows_posfirst;
     render_work_();
     cas_show_work = w0;
     cas_show_posfirst = p0;
@@ -2656,20 +2657,17 @@ static bool recip_line(char const *a)
 {
     return !strncmp(a, "diff(", 5) || !strncmp(a, "integrate(", 10) || strstr(a, "sec(") || strstr(a, "cot(") || strstr(a, "tan(");
 }
-/* NOV1FIX3: the line is a CG+ command (its arguments read in printed notation, calc.c) */
-bool cas_is_command(char const *ascii)
-{
-    for(unsigned i = 0; i < sizeof cmds / sizeof *cmds; i++) if(!strncmp(ascii, cmds[i].name, strlen(cmds[i].name))) return true;
-    return false;
-}
-bool cas_line(char const *ascii, expr_t *out, int *code)
+/* V200CORE: the commands' names, for cas_line and cas_is_command in the core (cas_core.c) */
+PART_KEEP(cas_cmds) = { cmds, sizeof cmds / sizeof *cmds, sizeof *cmds, .texts = 1, .text = { 0 } };
+/* cas_line's, for a line that is one of them, giac( or has a symbolic Ans in it */
+bool cas_line_run(char const *ascii, expr_t *out, int *code)
 {
     static char const *const paren[] = { "vmag(", "vratio(", "vpar(", "vpgram(", "quadtp(", "gradpt(" };
     bool was = cas_show_paren;
     for(unsigned i = 0; i < sizeof paren / sizeof *paren; i++) if(!strncmp(ascii, paren[i], strlen(paren[i]))) cas_show_paren = true;
     bool rc0 = cas_show_recip;
     cas_show_recip = recip_line(ascii);
-    work_recip = !cas_show_recip ? 0 : !strncmp(ascii, "diff(", 5) || !strncmp(ascii, "integrate(", 10) || !strncmp(ascii, "simplify(", 9) ? 1 : 2;
+    cas_work_recip = !cas_show_recip ? 0 : !strncmp(ascii, "diff(", 5) || !strncmp(ascii, "integrate(", 10) || !strncmp(ascii, "simplify(", 9) ? 1 : 2;
     bool r = cas_line_main(ascii, out, code);
     cas_show_recip = rc0;
     cas_show_paren = was;
@@ -2697,7 +2695,7 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
             ascii = sums;
         }
     }
-    typed_logs = strstr(ascii, "logb(") || strstr(ascii, "log(");      /* PFIX4 */
+    cas_typed_logs = strstr(ascii, "logb(") || strstr(ascii, "log(");      /* PFIX4 */
     cas_show_logb = false;
     cas_note[0] = 0;
     cas_area_note[0] = cas_area_note_dec[0] = 0;
@@ -2706,7 +2704,7 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
     cas_work_reset();
     cas_work_rows = NULL;
     cas_work_nrows = 0;
-    work_ascending = false;
+    cas_work_ascending = false;
     cas_reason_show = false;
     /* a command: its arguments in the forms the keypad types, checked against the help table */
     char fixed[400];
@@ -2751,7 +2749,7 @@ static bool cas_line_main(char const *ascii, expr_t *out, int *code)
         cas_reason_show = true;
     }
     if(r && *code && ev_reason) cas_reason_show = true;     /* a command's own reason is always shown */
-    cas_show_ascending = work_ascending;
+    cas_show_ascending = cas_work_ascending;
     if(r && *code == EV_OK) cas_render_work();
     if(r && *code == EV_OK && !strncmp(ascii, "pcart(", 6)) {
         cas_big_x(out);

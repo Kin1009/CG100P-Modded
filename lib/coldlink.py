@@ -78,6 +78,8 @@ LZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'host', 'lzpack.c'
 part_file = {n: f for f, ns in re.findall(r'/\* PART (\S+) (\S+) \*/', ld) for n in ns.split(',')}
 read = set(re.split('[; ]+', (re.findall(r'/\* PART_TABLES (.*?) \*/', ld) or [''])[0]))
 stub = {}       # {name of the part: its functions that others name}
+light = {}      # ... and those that other parts name
+reach = {}      # {name of the part: the parts it calls}
 def part_objects():
     """the objects of each part copied to parts/obj with those functions renamed (_f to __pt_f), and the link command changed to them"""
     global cmd, objs
@@ -89,21 +91,23 @@ def part_objects():
             hit = [o for o in objs if m.match(o)]
             if not hit: sys.exit('coldlink: PARTS: %s is not in the link' % f)
             for o in hit: owner[o] = n
-    makes, tables, uses = {}, {}, []
+    makes, tables, uses = {}, {}, set()
     for o in objs:
         for l in subprocess.check_output([gcc + '-nm', o], text=True).splitlines():
             s = l.split()
-            if len(s) >= 2 and s[-2] in 'Uw': uses.append((s[-1], o))
+            if len(s) >= 2 and s[-2] in 'Uw': uses.add((s[-1], o))
             elif o in owner and len(s) >= 2 and s[-2] in 'TW': makes[s[-1]] = owner[o]
             elif o in owner and len(s) >= 2 and s[-2] in 'RV': tables[s[-1]] = owner[o]
-    for s, o in uses:
+    for s, o in sorted(uses):
         if s in tables and owner.get(o) != tables[s] and s[1:] not in read: sys.exit('coldlink: %s reads %s, which is in the part %s: only its functions can be used from outside' % (o, s, tables[s]))
-        if s in makes and owner.get(o) != makes[s]: stub.setdefault(makes[s], set()).add(s)
-    new = {}
+        if s in makes and owner.get(o) != makes[s]: (light if o in owner else stub).setdefault(makes[s], set()).add(s)
+        if s in makes and o in owner and owner[o] != makes[s]: reach.setdefault(owner[o], set()).add(makes[s])
+    new, named = {}, {s: n for s, n in makes.items() if s in stub.get(n, ()) or s in light.get(n, ())}
     for o, n in owner.items():
         c = new[o] = 'parts/obj/' + o.lstrip('/')
         os.makedirs(os.path.dirname(c), exist_ok=True)
-        subprocess.check_call([objcopy] + [a for s in sorted(stub.get(n, ())) for a in ('--redefine-sym', '%s=__pt%s' % (s, s))] + [o, c])
+        # (its own functions _f are __pt_f from here on; those of other parts it calls by their light stubs, __pl_f)
+        subprocess.check_call([objcopy] + [a for s in sorted(named) if named[s] == n or (s, o) in uses for a in ('--redefine-sym', '%s=__p%s%s' % (s, 't' if named[s] == n else 'l', s))] + [o, c])
     out_cmd = []
     for i, c in enumerate(cmd):
         if c.startswith('@'):
@@ -113,7 +117,17 @@ def part_objects():
         out_cmd.append(new.get(c, c))
     cmd = out_cmd
     objs = [new.get(o, o) for o in objs]
-    for n in part_file: print('coldlink: the part %s: %d files, %d functions others call' % (n, list(owner.values()).count(n), len(stub.get(n, ()))))
+    for n in part_file: print('coldlink: the part %s: %d files, the core calls %d functions, other parts %d%s' % (n, list(owner.values()).count(n), len(stub.get(n, ())), len(light.get(n, ())),
+        '; it calls ' + ', '.join(sorted(reach[n])) if n in reach else ''))
+
+def users(n):
+    """the parts (and n itself) that n may be running for: in use, and so not to be closed, while one of them is. A bit each, in part_list's order"""
+    s, more = {n}, True
+    while more:
+        got = {m for m in reach if reach[m] & s} | s
+        more, s = got != s, got
+    return sum(1 << i for i, m in enumerate(order()) if m in s)
+def order(): return [n for f in dict.fromkeys(part_file.values()) for n in part_file if part_file[n] == f]
 
 CALLS = 64      # stub calls inside one another that are kept track of
 def stubs():
@@ -200,6 +214,12 @@ _part_calls: .space %d''' % (8 * CALLS, 8 * CALLS)
             a += ['    .section .text.part_stub%s, "ax"' % s, '    .balign 4', '    .global ' + s, s + ':', '    mov.l 1f, r1', '    mov.l 2f, r0', '    mov.l @r1, r3', '    tst r3, r3',
                   '    mov.l 3f, r3', '    bf 5f', '    mov.l 4f, r3', '5:  jmp @r3', '    nop', '    .balign 4',
                   '1:  .long _late_%s_done' % n, '2:  .long __pt' + s, '3:  .long part_go', '4:  .long part_slow']
+    # (from part to part, where there may be thousands of calls: not counted, for users() says what they keep open)
+    for n in sorted(light):
+        for s in sorted(light[n]):
+            a += ['    .section .text.part_light%s, "ax"' % s, '    .balign 4', '    .global __pl' + s, '__pl%s:' % s, '    mov.l 1f, r1', '    mov.l 2f, r0', '    mov.l @r1, r3', '    tst r3, r3',
+                  '    bt 5f', '    jmp @r0', '    nop', '5:  mov.l 4f, r3', '    jmp @r3', '    nop', '    .balign 4',
+                  '1:  .long _late_%s_done' % n, '2:  .long __pt' + s, '4:  .long part_slow']
     return a
 
 def part_table(z):
@@ -328,7 +348,7 @@ def link(z):
     # (the parts: cgos/src/parts.h, part_t; the mark that says which files fit this add-in)
     if part_file:
         a += ['    .global _part_list, _part_set', '_part_list:']
-        a += ['    .long _late_%s, part_n%d, part_t%d, %d, %d, %d, %d' % (n, i, i, at, raw, len(d), word_sum(d)) for i, (n, f, at, raw, d) in enumerate(part_table(z))] + ['    .long 0']
+        a += ['    .long _late_%s, part_n%d, part_t%d, %d, %d, %d, %d, %d' % (n, i, i, at, raw, len(d), word_sum(d), users(n)) for i, (n, f, at, raw, d) in enumerate(part_table(z))] + ['    .long 0']
         a += ['_part_set: .asciz "CGSET:%s"' % set_id(z)]
         info = note().get('parts', {})
         for i, (_, f, *_) in enumerate(part_table(z)): a += ['part_n%d: .asciz "%s"' % (i, f), 'part_t%d: .asciz "%s"' % (i, info.get(f, {}).get('title', f))]

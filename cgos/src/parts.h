@@ -10,7 +10,7 @@
 
 enum { PART_OK, PART_MISSING, PART_OTHER, PART_DAMAGED, PART_MEMORY };
 
-typedef struct { late_t const *pack; char const *file, *title; int32_t at, len, zlen; uint32_t sum; } part_t;     /* (made by lib/coldlink.py) */
+typedef struct { late_t const *pack; char const *file, *title; int32_t at, len, zlen; uint32_t sum, users; } part_t;     /* (made by lib/coldlink.py) */
 
 int part_open_(late_t const *p, char const *name);      /* PART_OK, or why not */
 bool part_is_open_(late_t const *p);                    /* now, without a look at storage */
@@ -21,6 +21,9 @@ void part_forget_(late_t const *p);                     /* calls into it that ne
 /* PART_OPEN with a message when it can't: "Can't open Python", why. A stub does the same. false: it isn't open */
 bool part_ready_(late_t const *p, char const *name, void (*behind)(void));
 char const *part_why(int why);                          /* the message's second line */
+/* For what is only an extra to something else (an exact form beside a decimal): opened if it can be, and nothing said if not */
+bool part_quiet_(late_t const *p, char const *name);
+int part_state_(late_t const *p, char const *name);     /* PART_OK, or why it wouldn't open */
 /* Is its file there? One look at storage, kept until parts_look_again(): for lists and searches, which leave out what isn't installed */
 bool part_there_(late_t const *p, char const *name);
 void parts_look_again(void);                            /* files may have come or gone (a cable, the Memory app) */
@@ -48,12 +51,16 @@ void parts_make_room(uint32_t size);
 #define PART_FORGET(name) ({ extern late_t const late_##name; part_forget_(&late_##name); })
 #define PART_READY(name, behind) ({ extern late_t const late_##name; part_ready_(&late_##name, #name, behind); })
 #define PART_THERE(name) ({ extern late_t const late_##name; part_there_(&late_##name, #name); })
+#define PART_QUIET(name) ({ extern late_t const late_##name; part_quiet_(&late_##name, #name); })
+#define PART_WHY(name) ({ extern late_t const late_##name; part_why(part_state_(&late_##name, #name)); })
 #else
 #define PART_OPEN(name) part_open_(NULL, #name)
 #define PART_IS_OPEN(name) (part_open_(NULL, #name) == PART_OK)
 #define PART_FORGET(name) part_forget_(NULL)
 #define PART_READY(name, behind) part_ready_(NULL, #name, behind)
 #define PART_THERE(name) part_there_(NULL, #name)
+#define PART_QUIET(name) (part_open_(NULL, #name) == PART_OK)
+#define PART_WHY(name) part_why(part_open_(NULL, #name))
 #endif
 #define PART_KEEP(name) extern part_keep_t const part_keep_##name; part_keep_t const part_keep_##name
 #if defined CG_COLD || defined CG_PARTS

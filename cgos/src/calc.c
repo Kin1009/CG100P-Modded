@@ -1839,7 +1839,7 @@ static bool exact_calc(char const *ascii, expr_t *res, double want, double *val)
 {
     if(!os_extras || strstr(ascii, "Ans") || strstr(ascii, "->") || !isfinite(want)) return false;
     if(!strstr(ascii, "integ(") && !strstr(ascii, "deriv(") && !strstr(ascii, "(`d2(")) return false;
-    if(!cas_init(0, 0, 0)) return false;
+    if(!cas_here()) return false;
     cas_reset();
     int unit = ev_angle == ANGLE_DEG ? 1 : ev_angle == ANGLE_GRA ? 2 : 0;
     char line[300], plain[300];
@@ -1941,7 +1941,7 @@ static bool has_ln(cx a)
 static bool exact_log(char const *ascii, expr_t *res, double want)
 {
     if(!strstr(ascii, "ln(") && !strstr(ascii, "log") && !strstr(ascii, "e^")) return false;
-    if(strstr(ascii, "Ans") || !isfinite(want) || !cas_init(0, 0, 0)) return false;
+    if(strstr(ascii, "Ans") || !isfinite(want) || !cas_here()) return false;
     cas_reset();
     cx a = cas_parse(ascii);
     if(!a || cas_error) return false;
@@ -1984,7 +1984,7 @@ static bool exact_solve(expr_t const *line_e, expr_t *res, value_t v)
         nv = m->rows * m->cols;
         vals = m->v;
     }
-    if(nv < 1 || nv > 8 || !cas_init(0, 0, 0)) return false;
+    if(nv < 1 || nv > 8 || !cas_here()) return false;
     cas_reset();
     cx a = cas_parse(fs);
     if(!a || cas_error) return false;
@@ -2175,7 +2175,7 @@ static void deriv_tangent(entry_t *h, char const *ascii)
     if(nf <= 0 || nf >= (int)sizeof fs || na <= 0 || na >= (int)sizeof as) return;
     memcpy(fs, f0, nf); fs[nf] = 0;          /* (no %.*s here) */
     memcpy(as, comma + 1, na); as[na] = 0;
-    if(!cas_init(0, 0, 0)) return;
+    if(!cas_here()) return;
     cas_reset();
     cas_work_reset();
     cx f = cas_parse(fs), a = cas_parse(as);
@@ -2255,7 +2255,7 @@ static void fmin_working(entry_t *h, char const *ascii)
     double xv = mat_of(h->val)->v[0].d, yv = mat_of(h->val)->v[1].d;
     char nm[2] = { fn_var_used == 26 ? 'x' : (char)('A' + fn_var_used), 0 }, t[96], xs[32], ys[32];
     char const *vn = fn_value_name ? (char[]){ fn_value_name, 0 } : "value";
-    if(!cas_init(0, 0, 0)) return;
+    if(!cas_here()) return;
     cas_reset();
     cas_work_reset();
     cx f = cas_parse(ft);
@@ -2417,7 +2417,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
     h->expr = e_line;
     h->res = res;
     h->val = matres ? matval : ev_ans;
-    if(!symbolic) cas_set_ans(0);           /* Ans is a number again */
+    if(!symbolic) cas_ans_number();         /* Ans is a number again */
     {
         /* is the result shown as a decimal? (it has no fraction, root or π) */
         bool dec = true;
@@ -3086,7 +3086,7 @@ os_next_t calc_run(void)
                 if(!h->symbolic) ev_show(h->val, 2, h->res);
                 else {
                     expr_t *keep = m2_copy(h->res, NULL, 0);        /* UX4: FORMAT goes back to it */
-                    if(!cas_line_decimal(h->res)) { h->decimal = false; if(keep) m2_free(keep); }
+                    if(!cas_here() || !cas_line_decimal(h->res)) { h->decimal = false; if(keep) m2_free(keep); }
                     else { if(h->exact) m2_free(h->exact); h->exact = keep; }
                 }
             }
@@ -3123,7 +3123,7 @@ os_next_t calc_run(void)
                 }
                 else {
                     expr_t *d = m2_new(NULL, 0, false);
-                    if(d && cas_expr_decimal(h->res, d)) { h->exact = h->res; h->res = d; h->decimal = true; h->rscroll = 0; }
+                    if(d && cas_here() && cas_expr_decimal(h->res, d)) { h->exact = h->res; h->res = d; h->decimal = true; h->rscroll = 0; }
                     else if(d) m2_free(d);          /* (no number in it to turn) */
                     h->area_alt = true;             /* PFIX3: the area's decimals too */
                 }

@@ -60,6 +60,7 @@ PACK = {'python': 'pyplus', 'maths': 'solve', 'sciences': 'lab'}
 DONE = ['peek=%x:4' % sym('late_%s_done' % n) for n, _ in packs]
 WHYS = ['peek=%x:%d' % (sym('part_failed'), len(packs))]
 def peeks(o): return [int(x.replace(' ', ''), 16) for x in re.findall(r'^peek \w+ ((?:\w\w ?)+)', o, re.M)]
+def calls(o): return sorted({float(t) for t in re.findall(r'^BP \w+ ([\d.]+) ', o, re.M)})       # when a watched function was called (the emulator can stop twice at one call)
 def opened(v): return {n for (n, _), x in zip(packs, v) if x}
 def why(v, n): return v >> 8 * (len(packs) - 1 - [p for p, _ in packs].index(n)) & 255
 # (how the test knows that a script ran, and ran right: 'right' ends in an error if the sum is wrong, 'wrong' if it is right)
@@ -129,14 +130,28 @@ rows = '%x' % sym('part_seen')
 fr = ['%x' % sym(n) for n in ('file_read_part', 'file_find')]
 o = A.drv('load=' + state(False), 'slice=1', *['bpt=%s:50' % f for f in fr], 't0', 'press=CATALOG', 'wait=900', 'peek=%s:%d' % (rows, len(packs)), *word('TITR')[2:], *DONE, 'shot=%s/s_none.png' % A.WORK)
 v = peeks(o)
-hits = [float(t) for t in re.findall(r'^BP \w+ ([\d.]+) ', o, re.M)]
+hits = calls(o)
 check('nothing installed: the search has looked once', v[:1] == [int('02' * len(packs), 16)] and len(hits) == 1 and hits[0] < 900, (v, hits))
 check('nothing installed: nothing opened', not opened(v[1:]) and 'FAULT' not in o, v)
 o = A.drv('load=' + state(), 'slice=1', *['bpt=%s:50' % f for f in fr], 't0', *word('TITR'), *DONE)
-check('all installed: the search opens no part', not opened(peeks(o)) and len(re.findall(r'^BP ', o, re.M)) == 1, o[-300:])
+check('all installed: the search opens no part', not opened(peeks(o)) and len(calls(o)) == 1, o[-300:])
 o = A.drv(*with_('missing', 'python'), 'press=POW', 'wait=2500', 'press=NEXTTAB', 'wait=2000', 'press=OK', 'wait=1000', 'slice=1', *['bpt=%s:50' % f for f in fr], 't0',
           *[x for k in '1234' for x in ('press=' + k, 'wait=500')])
-check('missing: no file calls at a key', 't0' in o and not re.findall(r'^BP ', o, re.M), o[-300:])
+check('missing: no file calls at a key', 't0' in o and not calls(o), o[-300:])
+
+#--- Calculate: a plain sum opens nothing and reads nothing; an equation opens the symbolic maths once; without it, one message and the sum before stands
+keys = lambda s: [x for k in s.split() for x in ('press=' + k, 'wait=400')]
+SUM, EQ = keys('1 PLUS 2 EXE') + ['wait=1500'], keys('XTT SQUARE SHIFT LPAR 9 EXE') + ['wait=3500']
+reads = ['slice=1', *['bpt=%s:50' % f for f in fr], 't0']
+o = A.drv('load=' + state(), 'press=OK', 'wait=2500', *reads, *SUM, *DONE)
+check('a plain sum opens nothing, reads nothing', not opened(peeks(o)) and 't0' in o and not calls(o), o[-300:])
+o = A.drv('load=' + state(), 'press=OK', 'wait=2500', *EQ, *DONE, *reads, *EQ, *DONE, 'peek=%x:4' % sym('cas_ans_len'), 'shot=%s/s_calc.png' % A.WORK)
+v = peeks(o)
+check('an equation in Calculate opens the symbolic maths only', len(v) == 2 * n + 1 and opened(v[:n]) == {'cas'} == opened(v[n:2 * n]) and 'FAULT' not in o, (v, o[-300:]))
+check('... has a symbolic Ans, and the second reads nothing', 0 < v[-1] < 4096 and not calls(o), (v, o[-300:]))
+o = A.drv('load=' + state(False), 'press=OK', 'wait=2500', *SUM, *EQ, 'press=BACK', 'wait=600', *DONE, 'peek=%x:4' % sym('cas_ans_len'), 'shot=%s/s_calc_none.png' % A.WORK)
+v = peeks(o)
+check('... and without its file nothing is opened, Ans stays the number', len(v) == n + 1 and not opened(v[:n]) and v[-1] == 0xffffffff and 'FAULT' not in o, (v, o[-300:]))
 
 #--- its file is replaced by another build's, taken away or put there while CG100+ runs (its own file functions do it: a script may not touch these files)
 def swapped(name, which, before, after):
@@ -185,7 +200,7 @@ if ld1:
     check('no memory: no crash', 'FAULT' not in o and len(v) == 4 * n, (v, o[-300:]))
     if len(v) == 4 * n:
         check('no memory: the one not in use was closed first', 'lab' in opened(v[:n]) and not opened(v[n:2 * n]), v)
-        check('no memory: said, once', len(re.findall(r'^BP ', o, re.M)) == 1, v)
+        check('no memory: said, once', len(calls(o)) == 1, v)
         check('memory again: it opens', 'solve' in opened(v[2 * n:3 * n]), v)
         check('memory again: the one that was closed opens too', 'lab' in opened(v[3 * n:]), v)
 if VERB: print('pictures in', A.WORK)

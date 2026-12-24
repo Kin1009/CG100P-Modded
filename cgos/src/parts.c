@@ -108,8 +108,12 @@ static int unlz(uint8_t *out, uint8_t const *z, int n)
     }
 }
 
-/* Is anything running in it? The stubs count the calls (coldlink.py, stubs) */
-static bool busy(part_t const *q) { return q->pack->done[1] != 0; }
+/* Is anything running in it, or in a part that calls it? The stubs count the calls (coldlink.py, stubs) */
+static bool busy(part_t const *q)
+{
+    for(int i = 0; i < PARTS_MAX && part_list[i].pack; i++) if((q->users >> i & 1) && part_list[i].pack->done[1]) return true;
+    return false;
+}
 bool part_uses(late_t const *p, int more)
 {
     if(index_of(p) < 0 || !*p->done) return false;
@@ -215,6 +219,20 @@ bool part_need(late_t const *p)
     int why = part_failed[i] ? part_failed[i] : part_open_(p, "");
     if(why) can_not(part_list[i].title, why, NULL);
     return !why;
+}
+
+int part_state_(late_t const *p, char const *name)
+{
+    int i = index_of(p);
+    if(i < 0 || *p->done) return PART_OK;
+    if(!part_there_(p, name)) return PART_MISSING;
+    return part_failed[i] ? part_failed[i] : PART_MEMORY;
+}
+bool part_quiet_(late_t const *p, char const *name)
+{
+    int i = index_of(p);
+    if(i < 0 || *p->done) return true;
+    return !part_failed[i] && part_there_(p, name) && part_open_(p, name) == PART_OK;
 }
 
 /* (what is there stays there, as far as a list needs to know: one that went is found out when it is opened) */
