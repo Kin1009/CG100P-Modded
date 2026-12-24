@@ -154,10 +154,12 @@ def load(files):
 def told(n, now, was):
     """the lines of a suite that got worse which the commit before did not say, each with what that said about the same check"""
     name = lambda l: re.split(r'\s{2,}|: | \(|\d+ */', re.sub(r'^(FAIL|wrong|WRONG)\s*', '', l.strip()))[0][:60]
+    apart = lambda l: re.sub(r'\d+ (px|pixels)\b', '', l)                 # (how many pixels is not news)
+    known = set(map(apart, was['said'])) if was else ()
     old = {name(l): l for l in was['said']} if was else {}
     rows = []
     for l in now['said']:
-        if was and l in was['said']: continue
+        if apart(l) in known: continue
         rows.append('now:    ' + l.strip())
         if name(l) in old: rows.append('before: ' + old[name(l)].strip())
     return rows
