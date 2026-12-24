@@ -299,8 +299,7 @@ static void draw_type(void)
     int nt = ntypes();
     if(tsel < ttop) ttop = tsel;
     if(tsel > ttop + 2) ttop = tsel - 2;
-    for(int r = 0; r < 3 && ttop + r < nt; r++) {
-        int k = ttop + r, y = 48 + 48 * r;
+    for(int k = ttop, y = 48; k < nt && page_row(y, 48, 48, TO_TABS); k++, y += 48, page_row_end()) {
         bool s = (k == tsel);
         /* UX9: with the extras' scroll bar the lit row stops short of it, so that it shows from the first screen
            (V101FIX: list_end) */
@@ -364,8 +363,7 @@ static void draw_number(void)
         snprintf(s, sizeof s, "%d", t->num);
         eq_put(342, 72, OSF_MATH, OS_BLACK, s);
     }
-    for(int k = 0; k < 4; k++) {
-        int i = ntop + k, y = 96 + 24 * k;
+    for(int i = ntop, y = 96; i < NUMBERS && page_row(y, 24, 96, TO_TABS); i++, y += 24, page_row_end()) {
         bool s = (i == nsel);
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
         if(s) { eq_bar(0, y, list_end(true), y + 23, OS_BLACK); eq_sel(0, y, list_end(true), y + 23); }     /* V101FIX */

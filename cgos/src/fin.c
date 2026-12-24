@@ -184,8 +184,7 @@ static void draw_list(void)
     os_clear();
     status();
     put(0, 24, OSF_MATH, BLUE, "Financial");
-    for(int i = 0; i < 6; i++) {
-        int k = ltop + i, y = 48 + 24 * i;
+    for(int k = ltop, y = 48; k < FM_MODES && page_row(y, 24, 48, TO_TABS); k++, y += 24, page_row_end()) {
         if(k == lmode) lit(y, at_right(377));
         put(18, y, OSF_MATH, k == lmode ? OS_WHITE : OS_BLACK, modes[k].title);
     }
@@ -332,10 +331,9 @@ static void draw_setup(void)
     put(at_mid_x(252) - 252 + (252 + (colon - 126) / 2 - 9 * cells(t) + 17) / 18 * 18, 48, OSF_MATH, OS_BLACK, t);      /* (measured: on the grid of 18) */
     arrow(at_right(364), 50, true, OS_BLACK);
     int eq = mode == FM_DAYS ? 108 : 90;
-    for(int k = 0; k < ROWS && stop_ + k < n; k++) {
-        int i = stop_ + k, y = 72 + 24 * k;
+    for(int i = stop_, y = 72; i < n && page_row(y, 24, 72, TO_TABS); i++, y += 24, page_row_end()) {
         frow_t const *r = &m->row[i];
-        if(r->kind == R_TEXT) { put(18, y, OSF_MATH, OS_BLACK, "(k=n+1)"); break; }
+        if(r->kind == R_TEXT) { put(18, y, OSF_MATH, OS_BLACK, "(k=n+1)"); page_row_end(); break; }
         bool on = i == srow && typing < 0;
         uint16_t fg = on ? OS_WHITE : OS_BLACK;
         if(on) lit(y, at_right(377));

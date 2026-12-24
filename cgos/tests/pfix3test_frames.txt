@@ -1,5 +1,5 @@
-Q14 "area" search, Area: 4pi, the area 155729776bfac25e
-Q14 "area" search, Area, FORMAT: decimals 499bb1c384671da6
+Q14 "area" search, Area: 4pi, the area b8c7a004c201e00e
+Q14 "area" search, Area, FORMAT: decimals 3806c3d03e456f5c
 Q14 "area" search, Area, Working: the area lines c36355c35d8a8822
 Q14 integral template: no area line (not asked) c3d7b754301cb2e8
 Q14 integral template rad: no area line f99718a4c5d92da2
@@ -10,7 +10,7 @@ integral template + off: Casio only 37b48bf5e7abe645
 integral template, no crossing: no area line 931930b1bee9a40f
 Q14 By Parts with limits: no area line d12dde79a611d462
 Q14 By Parts working: no area lines 603d473f4c74f883
-By Substitution with limits: no area line a1ac83ef427de387
+By Substitution with limits: no area line 93be7295ee71a13f
 Q14 Graph Solve integral dx: both parts, the area 4b4734f72bf538e5
 Q14 Graph Solve integral dx deg acd56b68aaadbaab
 Graph Solve integral dx x^2-1, 0 to 3 61fc3663b883ccae
@@ -18,11 +18,11 @@ Graph Solve integral dx + off: Casio only bb5b2cbbaa4c04fa
 Graph Solve integral dx, no crossing b2f9ce325895bd93
 Q15 Newton-Raphson setup: Start as row 97d8c2d4c025228d
 Q15 Newton-Raphson, Start as picked: x0 f11a503e1729eb42
-Q15c Newton-Raphson from x0: x3 = 1.709452022 8198c16eee10597c
-Newton-Raphson from x1 (picked): x4 = 1.709452022 c00d798b97bed37c
-Q15b Newton-Raphson working: the formula as one fraction f829cb327f4086fd
+Q15c Newton-Raphson from x0: x3 = 1.709452022 ab2a32eb2ce24673
+Newton-Raphson from x1 (picked): x4 = 1.709452022 b1b04173ddd1d997
+Q15b Newton-Raphson working: the formula as one fraction f2683510d551355b
 Q15b Newton-Raphson working: the numbers from x0 bd5bea3448b4e489
 Newton-Raphson descriptions fe18953723c6a967
-Fixed-Point from x0: rows and Working c1a2af6ee3dba525
-Fixed-Point from x1 (picked) df3db6f5b6e3580b
+Fixed-Point from x0: rows and Working e93665c12ec6b9de
+Fixed-Point from x1 (picked) 26326f96d8b4bd78
 Sign Change keeps its sentence 8e6415edecb405ef

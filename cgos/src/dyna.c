@@ -129,10 +129,9 @@ static void draw_setup(void)
     if(at < 0) top = 0;
     if(at >= 0 && at < top) top = at;
     if(at > top + ROWS - 1) top = at - ROWS + 1;
-    for(int k = 0; k < ROWS && top + k < n; k++) {
-        int i = top + k, y = 72 + 24 * k;
+    for(int i = top, y = 72; i < n && page_row(y, 24, 72, TO_TABS); i++, y += 24, page_row_end()) {
         bool lit = i + 1 == row;
-        if(i == nlet) { conic_pill(at_right(290), y, 89, "Execute", lit); break; }
+        if(i == nlet) { conic_pill(at_right(290), y, 89, "Execute", lit); page_row_end(); break; }
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         if(lit) { bar(y); conic_mask(CM_PENCIL, at_right(362) - 362, y - 72, OS_WHITE); }
         snprintf(t, sizeof t, "%c=", m2_shown_letter('A' + let[i]));
