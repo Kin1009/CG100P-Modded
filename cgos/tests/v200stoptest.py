@@ -202,6 +202,7 @@ def emu():
     os.environ['CG_V101_WORK'] = WORK + '/base'
     import emustore
     import v101emu as E
+    import partfiles
     from onbcfg import seen_cfg
     if E.missing(): print('emu: not run, no ' + ', '.join(E.missing())); return
     for d in (WORK, WORK + '/base'): os.makedirs(d, exist_ok=True)

@@ -59,7 +59,7 @@ void fx_start(int e, fx_mem_t *mem)
     }
     if(fx == FX_RINGS) {
         for(int i = 0; i < 1024; i++) m->root[i] = (uint8_t)isqrt(i);
-        for(int i = 0; i < 3300; i++) m->root[1024 + i] = (uint8_t)isqrt(i * 16);
+        for(int i = 0; i < FX_ROOTS; i++) m->root[1024 + i] = (uint8_t)isqrt(i * 16);
     }
     fx_at(0);
 }

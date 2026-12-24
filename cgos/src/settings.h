@@ -118,7 +118,8 @@ enum {
        2 + n: country n, on an OS whose own cannot be read (country.c). Not a row. Appended */
     SI_REGION,
     /* V200COUNTRY: 1: Language or Country was changed here and the OS has not saved it yet: the next off is its own,
-       with its message (os_save_due). Not a row. Appended */
+       with its message (os_save_due). Not a row. Appended.
+       V200KINFIX: + 2: Link's "Pop-up on HOME" is off (usblink.c: CG100P.CFG has no value left for it) */
     SI_OSSAVE,
     /* V200ANIM: SI_MENUANIM is a choice now: 0 Off, 1 Slide (what On was; a new CG100+, or a file from before the
        setting: this), 2 Fade, 3 Zoom, 4 Push, 5 CRT (menuanim.h). Animation Speed: 0 Fast, 1 Normal, 2 Relaxed. Appended */

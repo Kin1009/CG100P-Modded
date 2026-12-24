@@ -308,7 +308,7 @@ bool os_power_off_message(void) { return !power_off_quiet; }
 /* BOOT3: System > Display Settings > Power-off > Style (with the extras): 0 Off, 2 Casio
    (V1PWR), the others ours */
 bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] && set_v[SI_OFFANIM] != 2; }    /* V200ANIM: any of ours (offstyle.h) */
-static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }   /* V200COUNTRY */
+static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || (set_v[SI_OSSAVE] & 1); }   /* V200COUNTRY */
 
 /* V200SNAP: when the keys that asked for an off went down, and what ran then (tlog.h) */
 static uint32_t shift_took, ac_at;
@@ -412,8 +412,8 @@ static void power_off(bool autooff)
     undim_count();              /* (the off is not dimmed time) */
     vars_resume = os_cur_app;
     pt_settled();               /* V200BOOT: the OS keeps its two times in flash as it powers off */
-    if(set_v[SI_OSSAVE] && !own && !off_quiet) {    /* V200COUNTRY: the OS saves its own in this off (os_save_due) */
-        set_v[SI_OSSAVE] = 0;
+    if((set_v[SI_OSSAVE] & 1) && !own && !off_quiet) {    /* V200COUNTRY: the OS saves its own in this off (os_save_due) */
+        set_v[SI_OSSAVE] &= ~1;
         settings_files_later();
     }
     save_start(true);           /* the open app's state, the files that changed, the settings, the error log */
@@ -542,6 +542,13 @@ static void watch(void)
         return;
     }
     if(fresh < 0) { work_tick(); return; }
+    if(fresh == K_AC && work_on && !busy_shift) {       /* V200STOP: AC ends the work, and what was typed ahead of it goes too */
+        if(!work_halt) { work_halt = WORK_BREAK; WORK_HALT_GIAC(); }
+        tap_shift = false;
+        tap_key = -1;
+        tap_n = 0;
+        return;
+    }
     if(tap_n < sizeof tap_q && fresh != K_ON && !(fresh == K_AC && busy_shift)) tap_q[tap_n++] = (uint8_t)fresh;
     if(fresh == K_SHIFT) { busy_shift = !busy_shift; tap_shift = !tap_shift; tap_at = cg_ms(); return; }
     if(fresh == K_AC && busy_shift) {
@@ -552,7 +559,6 @@ static void watch(void)
         if(!os_off_casio()) off_show_first();
         return;
     }
-    if(fresh == K_AC && work_on && !work_halt) { work_halt = WORK_BREAK; WORK_HALT_GIAC(); }      /* V200STOP */
     busy_shift = tap_shift = false;
     if((on_wait & 1) && fresh != K_ON) { tap_key = fresh; tap_at = cg_ms(); }    /* the first key after ON */
 }
@@ -645,7 +651,6 @@ void work_key_used(void)
     keys_known(now);
     key_wait_release();
     tap_key = -1;
-    tap_n = 0;
 #endif
 }
 
