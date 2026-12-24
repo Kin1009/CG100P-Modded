@@ -21,6 +21,9 @@ extern char const part_set[];           /* "CGSET:1a2b3c4d" */
 enum { PARTS_MAX = 16, PAGE = 4096, HEAD = 96, ROW = 32 };
 static struct { void *mem, *raw; uint32_t used; } open_[PARTS_MAX];
 static uint32_t turn;
+/* A part that would not open: its stubs answer 0 at once, with no look at storage at each key. part_open_ (its app is
+   opened) looks again, so a file added meanwhile is found */
+static uint8_t failed[PARTS_MAX];
 
 static int index_of(late_t const *p)
 {
@@ -145,13 +148,19 @@ int part_open_(late_t const *p, char const *name)
     if(i < 0) return PART_OK;           /* (not a part: it is in the add-in) */
     if(!*p->done) {
         int why = open_part(i);
+        failed[i] = (uint8_t)why;
         if(why) return why;
     }
     open_[i].used = ++turn;
     return PART_OK;
 }
 bool part_is_open_(late_t const *p) { return index_of(p) < 0 || *p->done; }
-bool part_need(late_t const *p) { return part_open_(p, "") == PART_OK; }
+bool part_need(late_t const *p)
+{
+    int i = index_of(p);
+    if(i >= 0 && !*p->done && failed[i]) return false;
+    return part_open_(p, "") == PART_OK;
+}
 
 #else
 bool part_need(late_t const *p) { (void)p; return true; }

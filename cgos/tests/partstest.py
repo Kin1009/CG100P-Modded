@@ -83,5 +83,22 @@ for (name, plus, *k), (opened, ended, o, shot) in R.items():
     w = '%s, %s' % (name, '1.29' if plus else '1.9.4')
     check(w + ': no crash', 'FAULT' not in o and 'peek' in o, o[-400:])
     check(w + (': opened' if not WHY[name] else ': not opened'), opened == (0 if WHY[name] else 1), opened)
+#--- a file that isn't there: storage is asked when the app is opened, not at each key (the Editor's text is typed on)
+st = state('missing', 'right')
+fr, oj = '%x' % A.sym('file_read_part'), 'press=POW'
+o = A.drv('load=' + st, oj, 'wait=2500', 'press=NEXTTAB', 'wait=2000', 'press=OK', 'wait=1000', 'slice=1', 'bpt=%s:50' % fr, 't0',
+          *[x for k in '1234' for x in ('press=' + k, 'wait=500')])
+n = len(re.findall(r'^BP %s ' % fr, o, re.M))
+check('missing: no file calls at a key', n == 0 and 't0' in o, n)
+#--- the file goes, or another build's comes, while the part is open: what is open goes on, and nothing of the new one runs
+for what in ('gone', 'other'):
+    f = os.path.join(A.WORK, 'there.cgp' if what == 'gone' else 'other.cgp')
+    done, ok = '%x' % A.sym('late_pyplus_done'), '%x' % A.sym('mpy_ok')
+    swap = ['put=%s:CGPYTHON.CGP' % f] if what == 'other' else []
+    o = A.drv('load=' + state('there', 'right'), 'press=POW', 'wait=2500', 'press=NEXTTAB', 'wait=4000', 'peek=%s:4' % done, *swap,
+              'press=1', 'wait=300', 'press=PLUS', 'wait=300', 'press=2', 'wait=300', 'press=EXE', 'wait=2500', 'peek=%s:4' % done, 'peek=%s:1' % ok,
+              'shot=%s/s_swap_%s.png' % (A.WORK, what))
+    v = [int(x.replace(' ', ''), 16) for x in re.findall(r'^peek \w+ ((?:\w\w ?)+)', o, re.M)]
+    check('its file %s while it is open: it goes on' % ('stays' if what == 'gone' else 'replaced by another build\'s'), v == [1, 1, 1] and 'FAULT' not in o, (v, o[-200:]))
 if VERB: print('pictures in', A.WORK)
 print('passed %d of %d' % (passed, total))

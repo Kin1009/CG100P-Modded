@@ -31,16 +31,14 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3520
   # is 512 KiB for all, and with this area in it there were 990 (tests/latetest.py looks)
   # the area may have SHARE_ROOM bytes: it is RAM the heap for Python doesn't get. A pack that needs more ends the build: make
   # it smaller, or give the area more if the heap can spare it
-  SHARE solve lab phys
-  SHARE_ROOM 319488
   # these too, each in a place of its own there; the other packs are static RAM
-  HEAP catalog formula
+  HEAP catalog
   # (mpy/switch.S is not in one: both interpreters go through it)
   # and these, code and all, are files of their own, read when they are opened (docs/ARCHITECTURE.md, src/parts.h)
-  PARTS CGPYTHON.CGP=python,pyplus
+  PARTS CGPYTHON.CGP=python,pyplus CGMATHS.CGP=solve,formula CGSCI.CGP=lab,phys
   PARTS_NOTE parts-info.json
+  PART_TABLES sci_chem sci_bio sci_phys xf_forms
   # and in the packs of these their code (src/coldstr.h)
-  LATE_CODE lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)

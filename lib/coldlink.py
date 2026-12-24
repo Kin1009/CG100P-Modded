@@ -76,6 +76,7 @@ def keep(unit):
 LZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'host', 'lzpack.c')
 # PARTS: {name: file} from cold.ld's notes, and what of each is called from outside
 part_file = {n: f for f, ns in re.findall(r'/\* PART (\S+) (\S+) \*/', ld) for n in ns.split(',')}
+read = set(re.split('[; ]+', (re.findall(r'/\* PART_TABLES (.*?) \*/', ld) or [''])[0]))
 stub = {}       # {name of the part: its functions that others name}
 def part_objects():
     """the objects of each part copied to parts/obj with those functions renamed (_f to __pt_f), and the link command changed to them"""
@@ -96,7 +97,7 @@ def part_objects():
             elif o in owner and len(s) >= 2 and s[-2] in 'TW': makes[s[-1]] = owner[o]
             elif o in owner and len(s) >= 2 and s[-2] in 'RV': tables[s[-1]] = owner[o]
     for s, o in uses:
-        if s in tables and owner.get(o) != tables[s]: sys.exit('coldlink: %s reads %s, which is in the part %s: only its functions can be used from outside' % (o, s, tables[s]))
+        if s in tables and owner.get(o) != tables[s] and s[1:] not in read: sys.exit('coldlink: %s reads %s, which is in the part %s: only its functions can be used from outside' % (o, s, tables[s]))
         if s in makes and owner.get(o) != makes[s]: stub.setdefault(makes[s], set()).add(s)
     new = {}
     for o, n in owner.items():

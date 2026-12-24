@@ -50,7 +50,7 @@ cg_font(font_l    25x23 23)
 cg_font(font_mono 13x14 14)
 
 function(cg100_addin)
-  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE;ROM;ROM_K;SHARE_ROOM;PARTS_NOTE" "SOURCES;ASSETS;COLD;LATE;LATE_CODE;SHARE;HEAP;PARTS" ${ARGN})
+  cmake_parse_arguments(A "GIAC" "TARGET;FILE;NAME;ICON_UNS;ICON_SEL;DEFLATE;ROM;ROM_K;SHARE_ROOM;PARTS_NOTE" "SOURCES;ASSETS;COLD;LATE;LATE_CODE;SHARE;HEAP;PARTS;PART_TABLES" ${ARGN})
   # V101TLB: lib/tlb (CGDoom's, GPL-2.0 only) is gone; lib/codemap.c and codemap.S do its job
   file(GLOB CG_LIB_SOURCES CONFIGURE_DEPENDS "${CG_LIB_DIR}/*.c" "${CG_LIB_DIR}/*.S")
   if(A_ASSETS)
@@ -151,10 +151,12 @@ function(cg100_addin)
     # (environment, tests/latecodetest.py): not for that pack
     set(coded "")
     set(rest "")
+    # PART_TABLES name ...: constants of a part that other files read. Those files must have the part open when they do (LATE,
+    # src/coldstr.h): a closed part's addresses read as 0. Any other such use ends the build (coldlink.py)
     # V200CORE: PARTS FILE.CGP=name[,name] ...: these of LATE, constants and code, are not in the add-in: coldlink.py writes them to a
     # file of their own, and the add-in reads it when something calls one of their functions (docs/ARCHITECTURE.md, cgos/src/parts.h)
     set(part_names "")
-    set(part_note "\t/* PARTS_NOTE ${CMAKE_CURRENT_SOURCE_DIR}/${A_PARTS_NOTE} */\n")
+    set(part_note "\t/* PARTS_NOTE ${CMAKE_CURRENT_SOURCE_DIR}/${A_PARTS_NOTE} */\n\t/* PART_TABLES ${A_PART_TABLES} */\n")
     foreach(l ${A_PARTS})
       string(REGEX MATCH "^([A-Z0-9]+\\.CGP)=([a-z,]+)$" ok "${l}")
       if(NOT ok)
