@@ -16,7 +16,7 @@
 
    LATE_CODE: the machine code of a file may be in its pack too, behind the constants (30 % smaller there). The same rules make
    that safe, for a function is then one more thing in the pack: it is only called through a table of the pack (a form's calc,
-   graph, sync), by a function that is always there and has said LATE. So: no function of such a file is named in another file, none
+   graph, sync; xa_calls, em_calls), by a function that is always there and has said LATE. So: no function of such a file is named in another file, none
    is given to anyone who keeps it, and none runs from an interrupt. lib/coldlink.py ends the build if anything outside the pack holds
    the address of a function in it; tests/latetest.py has it can't run until it is asked for. */
 #pragma once

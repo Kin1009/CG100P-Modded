@@ -1,7 +1,7 @@
 # REPORT imp3: one join of Criftal's pull requests #150 to #167 with CG100+ 2.0.0
 
-**Left out: #168 (GCSE Maths) and what stands on it, #169 to #172.** GCSE Maths alone adds 268,332 bytes to CGOS.g3a, and this build has 728 left:
-about 267,600 bytes are missing. Job v200core makes the room and joins them. **Until then Criftal's newest mends of wrong answers wait with them** (REPORT-edx-fix7 and
+**Left out: #168 (GCSE Maths) and what stands on it, #169 to #172.** GCSE Maths alone adds 268,332 bytes to CGOS.g3a, and this build has 9,564 left:
+about 258,800 bytes are missing. Job v200core makes the room and joins them. **Until then Criftal's newest mends of wrong answers wait with them** (REPORT-edx-fix7 and
 -fix9 on public main: mechanics for both boards, halves that round down, inverses without a domain, and more).
 
 Branch imp3. Everything up to #167 (public main f3a9c1a2) is in, with Criftal's own commits, which stay theirs. The two joins of the same work, Criftal's in
@@ -12,10 +12,11 @@ flashed, copied to a calculator, pushed or published: **none of this was run on 
 
 | | |
 |---|---|
-| Suites | all 204 suites at baseline or above in one full run on this commit; no baseline went down |
-| CGOS.g3a | 3,632,424 bytes; 3,633,152 is the most the loader copies to RAM. **728 bytes are left**, so the next job needs v200core's room |
-| Static RAM | `_euram` 0x081739f0: 49 KB free of the 512 KiB (limit 0x08180000) |
-| Calculator builds | normal, giac, test and hwbig: 0 errors. One warning of public main's is left (a printf in x_paper2.h with an argument too many; harmless) |
+| Suites | all 206 suites at baseline or above in one full run on this commit; no baseline went down |
+| CGOS.g3a | 3,623,588 bytes; 3,633,152 is the most the loader copies to RAM: 9,564 are left |
+| Static RAM | `_euram` 0x08172510: 55 KB free of the 512 KiB (limit 0x08180000) |
+| Heap | the packs take 603 KB of it (before the last two jobs of main came in: 473): Python and the rest have about 130 KB less |
+| Calculator builds | normal, giac, test and hwbig: 0 errors. The warnings are the two mains' own: helpers of statmath.h that a file does not use, and a printf in x_paper2.h with an argument too many (harmless) |
 | Rows, types, search words, tests | none of either side is lost: the list has all types of both (Logs in a and b, the same form under two names in the code, once), each suite has the higher of its two baselines |
 
 ## 2. Fixed memory
@@ -25,8 +26,8 @@ This was the thing to get right. The add-in's tables and text are packed in the 
 | | The pull requests | Job imp2 | Now |
 |---|---|---|---|
 | What is packed | tables, text and the sciences' machine code; Solve a Question and the sciences take turns in one area | text only, all of it unpacked after the start | as in the pull requests |
-| Where it is unpacked | static RAM | the heap | the shared area and four large packs on the heap, the small ones in static RAM |
-| Static RAM with everything of both sides in | 890 to 990 KB: does not run, the loader maps 512 | under 512 | 463 KB |
+| Where it is unpacked | static RAM | the heap | the shared area and five large packs on the heap, the small ones in static RAM |
+| Static RAM with everything of both sides in | 890 to 990 KB: does not run, the loader maps 512 | under 512 | 457 KB |
 | CGOS.g3a before main's newest jobs | | 3,616,036 bytes without #150 to #167 | 3,607,560 with them |
 
 So Criftal's packing is kept, and only the place changed: `lib/codemap.c` takes one block of the heap before `main()` and shows it at fixed addresses
@@ -36,15 +37,15 @@ What that led to:
 
 - **Power-off animation.** It draws frames ahead, and with the tables on the heap there was room for fewer: three frames came 16 ms late. It
   draws two of them where the shared tables and Python's lie, which nobody reads while the screen goes off (the second not while a program runs).
-  An open question's or subject's tables are unpacked again once the screen is dark, so ON is as quick as before. SHIFT AC with CRT: off after 965 ms (main: 961), no frame late.
-- **Keys right after a start.** Unpacking takes up to 0.1 s, and nothing looks at the keys then: PULLEY typed at once came out as PULEY. Keys tapped meanwhile are
-  kept and handed on in order. [All letters at 150 ms a key](../shots/imp3/typed-at-once.png), 0.45 s and 4 s after the start.
+  An open question's or subject's tables are unpacked again once the screen is dark, so ON is as quick as before. SHIFT AC with CRT: off after 975 ms (main: 957), and one of its 40 frames stays for two; the other three styles measured are within 7 ms of main's.
+- **Keys right after a start.** Unpacking takes up to 0.1 s, and nothing looks at the keys then: PULLEY typed at once came out as PULEY. Up to 12 keys tapped meanwhile are
+  kept and handed on in order, also one that goes down just as CG100+ turns to wait for the next. [All letters at 150 ms a key](../shots/imp3/typed-at-once.png), 0.45 s and 4 s after the start.
 - **First search.** Solve a Question's tables and the sciences' names are unpacked in the first quiet moments after the start, no longer at the first letter.
 - **Python 1.29** prints decimals with a function of 1.9.4, whose tables could still be packed. It asks for them first now.
 
-*Checked:* new suite `packstest` (38): both builds, normal and giac, in the emulator with Casio's OS: HOME, 1+2, a question, Chemistry, off and on, and both again; every
-frame of the normal build is the simulator's, and giac's are the same. Also with keys pressed at once after a start. `latetest` (890), `latecodetest` (21:
-code in the packs, with a strict model of the processor's caches) and `latecalltest` (4) pass; the last two look at the new addresses. `v200snaptest` and
+*Checked:* new suite `packstest` (42): both builds, normal and giac, in the emulator with Casio's OS: HOME, 1+2, a question, Chemistry, off and on, and both again; every
+frame of the normal build is the simulator's, and giac's are the same. Also with keys pressed at once after a start. `latetest` (903), `latecodetest` (21:
+code in the packs, with a strict model of the processor's caches) and `latecalltest` (6) pass; the last two look at the new addresses. `v200snaptest` and
 `v200animtest` time every frame of the power-off.
 
 ## 3. Which of the two joins
@@ -63,10 +64,10 @@ code in the packs, with a strict model of the processor's caches) and `latecallt
 
 The dearest letter of "area of the shaded region", million instructions:
 
-| | first joined | now | imp2 alone |
+| | first joined | now | main today |
 |---|---|---|---|
-| HOME's search | 7.9 | 4.8 | 7.4 |
-| Calculate's search | 5.5 | 2.8 | |
+| HOME's search | 7.9 | 4.5 | 7.3 |
+| Calculate's search | 5.5 | 2.5 | 5.4 |
 
 ## 4. Faults fixed on the way
 
@@ -75,12 +76,12 @@ The dearest letter of "area of the shaded region", million instructions:
 | Edexcel's Arc and Sector gave decimals for an angle in π | 2π, 6π-9√3 | imp2test, both boards |
 | Edexcel's Root wanted f(x) for an iteration | optional, and the row says so | imp2test |
 | A long line of the Working with no place to break was cut inside a number: (-0.115384615, then 4) | It goes to the next line before the number | imp2test: no number is cut in any of its questions |
-| Letters lost when typing at once after a start | section 2 | packstest |
+| Letters lost when typing at once after a start (104 start times and speeds tried in the emulator: none lost) | section 2 | packstest |
 | Python 1.29's decimals right after a start | section 2 | latetest |
 | Implicit: the row "At x" did not say that x or y is enough | It says so | imp2test |
 | A variable used before it had a value in a Further Maths form | It has one | the compiler's warning is gone |
 
-imp2test now asks the forms both boards have, with each board: 305 questions, the answers worked out in the test, every row filled in at least once.
+imp2test now asks the forms both boards have, with each board: 306 questions, the answers worked out in the test, every row filled in at least once.
 
 ## 5. main, merged in
 
@@ -88,8 +89,15 @@ imp2test now asks the forms both boards have, with each board: 305 questions, th
 Proof) show the pictures that job had already drawn for them. v200qpicstest knows which types Edexcel's list leaves out, and Edexcel's search tests read the shortened names back.
 - **Rows cut off at a page's edge** (v200edges). Its smaller packing was for text kept as one block; the packs here are one stream each, so it is not used.
 - Frames recorded again: Database's (a shorter scroll bar, the list has more subjects), Angle Between Vectors' (Criftal's "angle ABC" lines), one of
-  partial fractions (now with the question's own brackets, (2-3x) not (3x-2)), HwBig's (one address moved by 16 bytes), and lettertest's, whose 452 answer texts are the same as before.
-- v200crash is not in main yet, so not in here. It needs about 1 KB.
+  partial fractions (now with the question's own brackets, (2-3x) not (3x-2)), HwBig's (one address moved by 16 bytes), and lettertest's, whose answer texts were compared with the ones before.
+- **Everyday A-level questions** (v200aqamaths). Both sides had bettered the same six forms; each is one form with what both could do: F = ma (the
+  resultant's angle with i, and its bearing), Factor Theorem (a factor with a letter of its own), Tangent (its own letter, and "where y ="), Log Graphs (points on the
+  graph, or the line itself), Parametric (the answer is called dy/dθ or dy/dt), Motion with vectors. Both sides' tests pass on them.
+- **Computer Science** (v200cs). HOME's search ranks its tools behind the sciences', or first when its own words are typed. Its texts were copied out one by one at
+  each use; here they are a pack like the others.
+- **Room for these two.** With the first the build was 11,744 bytes over the limit. The code of the algebra and mechanics forms went into Solve a
+  Question's pack, and Computer Science's text and number tools into one of their own. Nothing was removed. It cost the 130 KB of heap in section 1.
+- v200crash is not in main yet, so not in here.
 
 ## 6. For Criftal
 
@@ -106,11 +114,11 @@ Seen, not changed: the printf warning in x_paper2.h; a stray file with a strange
 
 ## 7. For the SDK
 
-`lib/codemap.c` and `.h` (the packs' pages, `cg_codemap_ram`), `lib/cg100.cmake` (SHARE, HEAP, SHARE_ROOM, LATE_CODE; HEAP's order is where the packs lie, LATE's when they are unpacked) and `lib/coldlink.py` changed. The SDK's copies need the same.
+`lib/codemap.c` and `.h` (the packs' pages, `cg_codemap_ram`), `lib/cg100.cmake` (SHARE, HEAP, SHARE_ROOM, LATE_CODE, which now also takes a pack of HEAP; HEAP's order is where the packs lie, LATE's when they are unpacked) and `lib/coldlink.py` changed. The SDK's copies need the same.
 
 ## 8. Inbox
 
-- 23:00, size: under the limit; nothing was removed. The size flag it names was tried on 17 more files and made the add-in 4.8 KB larger there, so it is not used.
+- 23:00, size: under the limit; nothing was removed. When main's last two jobs took it over, its two steps were used in its order: the flag (it helped only x_formula; on 17 other files it cost 4.8 KB), then LATE.
 - 23:21 and 23:28, GCSE Maths: left out, as the top of this report says.
 
 ## 9. Left

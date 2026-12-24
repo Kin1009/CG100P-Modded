@@ -178,7 +178,7 @@ edxcalctest 60 60
 v110maths2test 119 119
 imp2test 306 306
 sertest 16 16
-latetest 890 890
+latetest 903 903
 v200holdtest 190 190
 py129test 130 130
 pycmptest 797 797
@@ -201,6 +201,6 @@ solveidtest 88 88
 seriestest 372 372
 edxfix5test 175 175
 purehunttest 342 342
-packstest 38 38
+packstest 42 42
 v200edgestest 701 701
 v200cstest 1933 1933
