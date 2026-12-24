@@ -14,12 +14,11 @@ typedef struct {
 
 /* Work out a line (ASCII form from m2_to_ascii) exactly, with whole numbers and fractions of any length on the way:
    + - x / ^ !, nPr, nCr, Rmdr, Int/, GCD, LCM, MOD, MOD_Exp, Abs, Ans and the memories. Before the evaluator does:
-   Ans is still the last answer. False: the line is anything else, or longer than BI_DIGITS (bi_too_long), or bi_stop()
-   said so (bi_stopped). */
+   Ans is still the last answer. False: the line is anything else, or longer than BI_DIGITS (bi_too_long), or AC
+   (os.h work_stop) stopped it (bi_stopped). */
 bool bi_line(char const *ascii, bi_out_t *o);
 void bi_free(bi_out_t *o);
 extern bool bi_too_long, bi_stopped;
-extern bool (*bi_stop)(void);   /* AC: asked every few thousand steps */
 
 /* Ans (ev_ans, set just before) is this long number: it counts for as long as ev_ans holds its double. bi_drop: no more */
 void bi_set_ans(char const *digits);

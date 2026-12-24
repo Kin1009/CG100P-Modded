@@ -1115,6 +1115,14 @@ static void lit_grow(int x0, int y0, int x1, int y1, uint8_t *tagged)
             if(tag_run(y, a, b) && tagged) tagged[y] = 1;
         }
 }
+/* V200G3D: a row that is a picture in the theme's own colours from side to side has no lit box to look for: on a black page the
+   whole of 3D Graph's plot was taken for one in every picture, tagged and untagged again (a quarter of a second) */
+static bool raw_row(int y)
+{
+    if(dimmed || popn) return false;
+    for(int i = 0; i < rawn; i++) if(y >= rawr[i][1] && y <= rawr[i][3] && rawr[i][0] <= FR_X && rawr[i][2] >= FR_X + FR_W - 1) return true;
+    return false;
+}
 /* (only rows with dirty[y] set are looked at, NULL: all; a box found from one is
    followed up and down past them, so a box whose text alone changed is whole;
    tagged[y] is set for the rows tagged) */
@@ -1123,6 +1131,7 @@ static void find_lit(uint8_t const *dirty, uint8_t *tagged)
     int y0 = bar0_y1 >= 0 ? bar0_y1 + 1 : FR_Y, y1 = (bar1_y1 >= 0 ? bar1_y0 : FR_Y + FR_H) - 1;
     for(int y = y0; y <= y1; ) {
         if(dirty && !dirty[y]) { y++; continue; }
+        if(raw_row(y)) { y++; continue; }
         uint16_t const *row = gint_vram + DWIDTH * y;
         bool cand = false;
         for(int x = FR_X + 4; x + 24 < FR_X + FR_W && !cand; x += 24)
@@ -1788,7 +1797,11 @@ again:
         int i = s[k].a < a ? a : s[k].a, e = s[k].b > b ? b : s[k].b;
         if(i >= e) continue;
         /* (a swatch in a lit row has its tags; a photo keeps every colour: one of them may be a tag's number) */
-        if(s[k].m < 0) { for(; i < e; i++) dst[i] = lit_on[y] ? theme_untag(src[i]) : src[i]; continue; }
+        if(s[k].m < 0) {
+            if(lit_on[y]) for(; i < e; i++) dst[i] = theme_untag(src[i]);
+            else memcpy(dst + i, src + i, (e - i) * 2);
+            continue;
+        }
         map_span(dst, src, i, e, s[k].m, wide, lit_on[y]);
         if(row_dim) goto again;
         /* FEMBOY: the bars are a gradient (where they are black: their own colour). V103THEME2:
@@ -2135,6 +2148,7 @@ void theme_show_last(void)
 __attribute__((optimize("O2")))
 void __wrap_dupdate(void)
 {
+    if(work_leaving) return;    /* V200STOP: on the way back from stopped work */
     batt_frame();               /* BAT2: the battery icon of the level last read */
     if(!theme_cur || get_fbuf()) {
         uint16_t const *f = theme_cur ? fbuf : gint_vram;

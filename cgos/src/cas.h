@@ -385,5 +385,8 @@ extern bool cas_reason_show;
    cas_set_ans(0) = Ans is the evaluator's number again, which the parser gets
    from cas_number_ans (set by cas_cmd.c). */
 void cas_set_ans(cx a);
+bool cas_stopped(void);         /* V200STOP: AC: give up now (cas.c) */
+void cas_ans_keep(void);
+void cas_ans_back(void);
 bool cas_ans_symbolic(void);
 extern cx (*cas_number_ans)(void);

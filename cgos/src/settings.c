@@ -125,6 +125,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_OFFTIME]    = { "Auto Power Off", NULL, T_VALUE },         /* V200BOOT: not rows (powertime.c) */
     [SI_DIMTIME]    = { "Backlight", NULL, T_VALUE },
     [SI_CASIOTIMES] = { "Casio's times", NULL, T_VALUE },
+    [SI_OLDEXE]     = { "Old Calculations", "Copy\nWork Out Again=Redo", T_LIST },     /* V200STOP */
     [SI_LINES]      = { "Graph Lines", "Smooth\nCasio", T_LIST },     /* V200SMOOTH */
 };
 
@@ -134,7 +135,7 @@ static sdef_t const defs[SI_COUNT] = {
    answers are written and what is typed; giac Digits last, only in the Advanced tube of a giac build */
 static uint8_t const l_calc[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_SIMPLIFY, SI_PIRT,
     SI_X10, SI_OPTNUM, SI_FMTKEY,
-    SI_BOARD, SI_ANSFORM, SI_BIGINT, SI_EXACTLOG, SI_REASONS, SI_LOWER, SI_GIACDIGITS };
+    SI_BOARD, SI_ANSFORM, SI_BIGINT, SI_EXACTLOG, SI_REASONS, SI_LOWER, SI_OLDEXE, SI_GIACDIGITS };
 #define CALC_CASIO 9
 static int calc_n(void) { return os_extras ? (int)sizeof l_calc - !adv_digits_shown() : CALC_CASIO; }
 static uint8_t const l_eq[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };
@@ -852,6 +853,7 @@ static srow_t const sys_rows[] = {
     { "Start-up", "Display Settings", "startup animation animations transition motion effect effects boot", W_CG, SP_DISPLAY, SI_STARTANIM },
     { "Graph Lines", "Display Settings", "smooth smoother thin thinner line jagged edges antialias pixels curve curves", W_CG, SP_DISPLAY, SI_LINES },    /* V200SMOOTH */
     { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
+    { "Old Calculations", "Calculate Settings", "copy history redo repeat rerun again work out", W_CG, SP_CALC, SI_OLDEXE },   /* V200STOP */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },

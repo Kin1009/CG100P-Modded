@@ -998,23 +998,12 @@ static void pic_cache_free(void)
     pcache = NULL;
 }
 
-typedef struct { char const *path; uint32_t last; int phase; } pic_src_t;
+typedef struct { char const *path; } pic_src_t;
 static int pic_read(void *ctx, uint32_t at, uint8_t *buf, int n)
 {
     return file_read_part(((pic_src_t *)ctx)->path, (int)at, buf, n);
 }
-static void busy_turn(pic_src_t *s) { busy_draw(s->phase); dupdate(); }
-static bool pic_tick(void *ctx)
-{
-    pic_src_t *s = ctx;
-    uint32_t now = cg_ms();
-    if(now - s->last >= 200) { s->last = now; s->phase++; busy_turn(s); }
-#ifndef M2_HOST
-    keys_update();
-    if(key_down(K_AC) || os_off_asked()) return true;       /* AC stops a long one */
-#endif
-    return false;
-}
+static bool pic_tick(void *ctx) { (void)ctx; return work_stop(); }      /* V200STOP: AC stops a long one */
 
 static void view_raw_pic(cudb_entry_t const *e)
 {
@@ -1024,16 +1013,18 @@ static void view_raw_pic(cudb_entry_t const *e)
     if(size < 0) { say("File missing", NULL); return; }
     if(!pcache || strcmp(pcache->path, path) || pcache->size != (uint32_t)size) {
         pic_cache_free();
-        pic_src_t s = { path, cg_ms(), 0 };
+        pic_src_t s = { path };
         cimg_src_t src = { pic_read, pic_tick, &s, (uint32_t)size };
         os_clear();
         status_title(NULL);
-        busy_turn(&s);
+        dupdate();
         cimg_t img;
         char why[48];
+        work_begin();
+        work_icon_now();
         int rc = cimg_decode(&src, CUDB_PIC_W, CUDB_PIC_H, &img, why, sizeof why);
         if(rc == CI_MEMORY) rc = cimg_decode(&src, OS_W, OS_H - 23, &img, why, sizeof why);
-        key_wait_release();
+        if(work_end()) { if(rc == CI_OK) free(img.px); return; }        /* (AC: the list again) */
         if(rc == CI_UNSUPPORTED) {
             char l3[56];
             snprintf(l3, sizeof l3, "(%s)", why);

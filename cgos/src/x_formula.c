@@ -5089,7 +5089,20 @@ static void res_drop(int k)
 /* n by logs for r>0: a line each (the exact search has none) */
 static bool gp_logs(void) { return HAS(KA | KR) && !(gw_k & (KN | KT)) && R_ > 0 && R_ != 1 && A_ != 0 && HAS(KU) != HAS(KS); }
 
+static bool execute_now(void);
+/* V200STOP: AC stops it: "Break" over the form, as it was before */
 static bool execute(void)
+{
+    int at = line;
+    work_begin();
+    bool ok = execute_now();
+    int how = work_end();
+    if(!how) return ok;
+    line = at;
+    work_break(how, draw_form);
+    return false;
+}
+static bool execute_now(void)
 {
     int n, rc;
     xf_why_eq = -1;

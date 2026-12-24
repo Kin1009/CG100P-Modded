@@ -463,7 +463,7 @@ static bool int_form(cx g, cx px, cx py, bool sp, char *t, int n)
 static cx put_xy(cx F, cx x0, cx y0) { return cas_simplify(cas_subst(cas_subst(F, S_X, x0), 24, y0)); }
 /* kind 0 y=: at is x; 1 Param: at is T; 2 Eq: at is x, yn the point's y. mn, yn: the numbers (checked
    against). work: the Working rows rendered (TOOLS). Sets ex. */
-static bool exact_at(int kind, int fi, double at, double yn, double mn, bool upn, bool normal, bool work)
+static bool exact_at_now(int kind, int fi, double at, double yn, double mn, bool upn, bool normal, bool work)
 {
     if(!work && ex.fi == fi && ex.kind == kind && ex.at == at && ex.y == yn && ex.normal == normal) return ex.ok;
     ex.fi = fi; ex.kind = kind; ex.at = at; ex.y = yn; ex.normal = normal; ex.ok = false;
@@ -629,6 +629,13 @@ static bool exact_at(int kind, int fi, double at, double yn, double mn, bool upn
 fail:
     cas_error = 0;
     return false;
+}
+static bool exact_at(int kind, int fi, double at, double yn, double mn, bool upn, bool normal, bool work)
+{
+    work_begin();
+    bool ok = exact_at_now(kind, fi, at, yn, mn, upn, normal, work);
+    if(work_end()) { ex_free(); ex.ok = ok = false; cas_error = 0; }       /* V200STOP: AC: the decimals on the screen stay */
+    return ok;
 }
 static void tangent_screen(void);
 static struct { int fi, col, kind, k; bool normal, xset; double t, xv, y; } tg;

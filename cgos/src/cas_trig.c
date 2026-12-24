@@ -805,12 +805,12 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
     #define ADD(x) do { double x_ = (x); bool d_ = false; for(int i_ = 0; i_ < nr; i_++) if(fabs(roots[i_] - x_) < h) d_ = true; \
                         if(!d_ && nr < MAXR) roots[nr++] = x_; } while(0)
     double scale_f = 0;
-    for(int i = 0; i <= STEPS; i++) { double v = F(f, s, a + i * h); if(seen) seen[i] = v; if(isfinite(v)) scale_f += fmin(fabs(v), 100); }
+    for(int i = 0; i <= STEPS && (i & 15 || !cas_stopped()); i++) { double v = F(f, s, a + i * h); if(seen) seen[i] = v; if(isfinite(v)) scale_f += fmin(fabs(v), 100); }
     scale_f /= STEPS + 1;                          /* typical size (asymptotes capped) */
     double tiny = 1e-9 * (1 + scale_f);
     if(isfinite(pv) && fabs(pv) < tiny) ADD(a);
     double ppv = NAN;
-    for(int i = 1; i <= STEPS; i++) {
+    for(int i = 1; i <= STEPS && (i & 15 || !cas_stopped()); i++) {
         double x = (i == STEPS) ? b : a + i * h, v = seen && i < STEPS ? seen[i] : F(f, s, x);
         if(isfinite(v) && isfinite(pv) && ((pv < 0 && v > 0) || (pv > 0 && v < 0))) {
             double l = px, r = x, lv = pv;
@@ -837,6 +837,7 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
         ppv = pv; px = x; pv = v;
     }
     free(seen);
+    if(cas_stopped()) { cas_error = CAS_MEMORY; return 0; }     /* V200STOP */
     /* sort */
     for(int i = 1; i < nr; i++) { double t = roots[i]; int j = i; while(j > 0 && roots[j - 1] > t) { roots[j] = roots[j - 1]; j--; } roots[j] = t; }
     cx ks[8];

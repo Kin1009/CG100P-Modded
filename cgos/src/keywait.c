@@ -518,6 +518,12 @@ static void watch_from(uint8_t const rows[12])
     runs_at = late_runs;
 }
 
+#if defined(CG_GIAC) && CG_GIAC
+void giac_halt(void);
+#define WORK_HALT_GIAC() do { if(work_in_giac) giac_halt(); } while(0)
+#else
+#define WORK_HALT_GIAC() ((void)0)
+#endif
 static void watch(void)
 {
     uint8_t now[12];
@@ -540,16 +546,18 @@ static void watch(void)
         else if(!off_dark && (int)(cg_ms() - off_shown_at()) > BUSY_OFF_MS) { off_dark = true; off_black(); os_hw_dark(); }
         return;
     }
-    if(fresh < 0) return;
+    if(fresh < 0) { work_tick(); return; }
     if(tap_n < sizeof tap_q && fresh != K_ON && !(fresh == K_AC && busy_shift)) tap_q[tap_n++] = (uint8_t)fresh;
     if(fresh == K_SHIFT) { busy_shift = !busy_shift; tap_shift = !tap_shift; tap_at = cg_ms(); return; }
     if(fresh == K_AC && busy_shift) {
         off_due = true;
+        if(work_on) { work_halt = WORK_OFF; WORK_HALT_GIAC(); }
         ac_at = cg_ms();
         ac_by = by_now;
         if(!os_off_casio()) off_show_first();
         return;
     }
+    if(fresh == K_AC && work_on && !work_halt) { work_halt = WORK_BREAK; WORK_HALT_GIAC(); }      /* V200STOP */
     busy_shift = tap_shift = false;
     if((on_wait & 1) && fresh != K_ON) { tap_key = fresh; tap_at = cg_ms(); }    /* the first key after ON */
 }
@@ -632,6 +640,19 @@ static bool watch_take(void)
     return false;
 }
 #endif
+
+/* V200STOP: the AC that stopped the work: still down, it is not a new press for the key wait after it */
+void work_key_used(void)
+{
+#ifndef M2_HOST
+    uint8_t now[12];
+    keys_raw(now);
+    keys_known(now);
+    key_wait_release();
+    tap_key = -1;
+    tap_n = 0;
+#endif
+}
 
 void os_power_off(void) { power_off(false); }
 
@@ -738,7 +759,7 @@ int os_home_forced(void)
     if(++home_due > HOME_TRIES) { home_due = 0; return -1; }
     return K_HOME;
 }
-void os_home_clear(void) { home_due = 0; }
+void os_home_clear(void) { home_due = 0; work_left(); }
 /* a screen HOME opens over itself (Solve a Question, the search): HOME there comes back to HOME too */
 void os_home_nest(bool on) { home_nest = on; home_due = 0; }
 
@@ -1092,7 +1113,7 @@ static int wait_done(int k)
 #define LATE_MS 60          /* no key for so long: time to unpack a pack (up to 30 ms) before the next */
 int os_key_wait(void)
 {
-    { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY */
+    { int h = os_home_forced(); if(h < 0) h = work_back(); if(h >= 0) return h; }     /* V110DAILY, V200STOP */
     if(wait_start()) return wait_leave(K_SHIFT);
     uint32_t bt = cg_ms();
     while(1) {
@@ -1131,7 +1152,7 @@ int os_key_wait(void)
 
 int os_key_wait_timeout(int ms)
 {
-    { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY */
+    { int h = os_home_forced(); if(h < 0) h = work_back(); if(h >= 0) return h; }     /* V110DAILY, V200STOP */
     if(wait_start()) return wait_leave(K_SHIFT);
     uint32_t t0 = cg_ms();
     while(1) {

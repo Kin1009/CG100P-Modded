@@ -288,6 +288,7 @@ bool gt_memo(bool on)
 }
 double gt_eval(expr_t const *e, int var, double v, bool *ok)
 {
+    if(work_halted()) { *ok = false; return 0; }        /* V200STOP */
     char ascii[256];
     char const *a = ascii;
     /* speed: while one curve is drawn (y_curve) its formula's text is made
@@ -496,6 +497,7 @@ static void eq_leaf(int u, int v, int s, int r, double lo, double hi)
 static void eq_cell(int u, int v, int s)
 {
     double lo = 0, hi = 0;
+    if(s > 12 ? work_stop() : work_halted()) return;        /* V200STOP */
     int r = eq_box(u, u + s, v, v + s, &lo, &hi);
     if(!r || (r > 0 && (lo > 0 || hi < 0))) return;
     bool leaf = s <= 6;         /* boxes of 6 (in quarters of 3: their corners are cheaper than their own boxes) */
@@ -509,6 +511,7 @@ static bool holds(int rel, double a, double b);
 static void eq_fill(int u, int v, int s)
 {
     double lo, hi, f;
+    if(s > 8 ? work_stop() : work_halted()) return;         /* V200STOP */
     int r = eq_box(u - .5, u + s - .5, v - .5, v + s - .5, &lo, &hi), w = PX1 - PX0 + 1;
     if(!r) return;
     bool all = r == EV_BOX_OK && holds(eq_rel, lo, 0) && holds(eq_rel, hi, 0);
@@ -649,7 +652,7 @@ static bool et_snap(double *x, double *y, int fix)
 }
 /* y at x on the curve, from y (fix 2), checked to be a point of it */
 static bool et_at(double x, double *y) { return et_snap(&x, y, 2); }
-static void et_start(int fi)
+static void et_start_now(int fi)
 {
     et.fi = fi;
     et.ok = false;
@@ -664,6 +667,13 @@ static void et_start(int fi)
     }
     et.dx = 1;
     et.dy = 0;
+}
+static void et_start(int fi)
+{
+    if(work_leaving) return;
+    work_begin();
+    et_start_now(fi);
+    work_leave(work_end());
 }
 /* the point where e (0 y, 1 x, 2 the slope of lhs - rhs along x, 3 another row's lhs - rhs: et_txt2) changes
    sign between two points of the curve (at an end that is 0: that end) */
@@ -698,7 +708,7 @@ static bool et_find(int e, double x0, double y0, double x1, double y1, double *x
     strcpy(et.what, *y > l ? "MAX" : "MIN");
     return true;
 }
-static void et_step(int dir)
+static void et_step_now(int dir)
 {
     double gx, gy, x = et.x, y = et.y;
     if(!et.ok || !et_grad(x, y, &gx, &gy)) return;
@@ -726,6 +736,13 @@ static void et_step(int dir)
     strcpy(et.what, w);
     et.x = fabs(nx) < 1e-12 * (gt_xmax - gt_xmin) ? 0 : nx;
     et.y = fabs(ny) < 1e-12 * (gt_ymax - gt_ymin) ? 0 : ny;
+}
+static void et_step(int dir)
+{
+    if(work_leaving) return;
+    work_begin();
+    et_step_now(dir);
+    work_leave(work_end());
 }
 static void exact_row(char const *what, char const *exs, char const *eys, int ey, int name_y, int name_y2);
 
@@ -1089,7 +1106,7 @@ static bool samp_row(int i, int x, double *row)
 }
 static void samp_end(int i)
 {
-    if(samp_off || gt_member || i < 0 || i >= NFUNC || OS_SLOW || !sn.n || (gt_modify.on && !gt_modify.fast) || samp_ro) return;    /* (V1GRAPH: not Modify's letters) */
+    if(samp_off || gt_member || i < 0 || i >= NFUNC || OS_SLOW || !sn.n || work_halted() || (gt_modify.on && !gt_modify.fast) || samp_ro) return;    /* (V1GRAPH: not Modify's letters) */
     if(gt_modify.on && samp[i] && samp[i]->key != samp_key) { samp_t *t = samp_old[i]; samp_old[i] = samp[i]; samp[i] = t; }   /* V110SLIDER */
     if(!samp[i] && !(samp[i] = malloc(sizeof *samp[i]))) return;
     samp_t *s = samp[i];
@@ -1602,7 +1619,7 @@ static bool graph_kept(void)
 }
 static void graph_save(void)
 {
-    if(!keep_on || OS_SLOW || gt_points_mode || gt_modify.on || gt_pan_quick) return;     /* (EZ2: a quick frame is not kept) */
+    if(!keep_on || OS_SLOW || gt_points_mode || gt_modify.on || gt_pan_quick || work_halted()) return;     /* (EZ2: a quick frame is not kept) */
     if(!kept) kept = malloc(sizeof(uint16_t) * DWIDTH * DHEIGHT);
     if(!kept) return;
     memcpy(kept, gint_vram, sizeof(uint16_t) * DWIDTH * DHEIGHT);
@@ -1659,7 +1676,7 @@ static void mod_curves(void)
         if(gt_moves(i)) y_curve(i, gt_fcol(i), gt_fn[i].style);
 }
 
-static void draw_graph(void)
+static void draw_graph_now(void)
 {
     bool mf = mod_fast();
     if(!mf && graph_kept()) goto over;
@@ -1963,11 +1980,29 @@ over:
         graph_label(left[i] ? fit_x(cx - 8 - w, w) : beside(cx, 8, w), cy + at[i], t);
     }
     if(gt_split_live) (gt_split_right ? gt_split_right : gt_split_rhs)();       /* V1APPS3: the table at the right of the half window */
-    if(!gt_no_tabs) {
+    if(!gt_no_tabs && !work_halted()) {      /* (measured: a graph that was stopped has no tab bar yet) */
         drect(FR_X, FR_Y + TABS_ROW - 1, FR_X + FR_W - 1, FR_Y + TABS_ROW - 1, OS_WHITE);
         if(gt_tabs_draw) gt_tabs_draw();     /* V110CONIC */
         else os_tabs(gt_split_live || gt_points_mode ? &img_gt_tabs_table : &img_gt_tabs_graph);
     }
+}
+
+/* V200STOP: AC while it is drawn (measured): "Break" over as much of it as there is, then the app's first screen. The
+   pictures and values kept are half ones: dropped. x, T, Y and theta as they were */
+static void draw_graph(void)
+{
+    if(work_leaving) return;
+    value_t was[4];
+    for(int i = 0; i < 4; i++) was[i] = ev_vars[plot_var[i]];
+    work_begin();
+    draw_graph_now();
+    int how = work_end();
+    if(!how) return;
+    for(int i = 0; i < 4; i++) ev_vars[plot_var[i]] = was[i];
+    bool on = keep_on;
+    gt_graph_keep(false);
+    keep_on = on;
+    work_leave(how);
 }
 
 /* Casio's edge of the hidden tab bar at the bottom right. With CG100+'s extras it is left out (Sayer, 23 Dec: a random
@@ -2105,7 +2140,7 @@ static double kp_hy[2];
 static char kp_ht[2][24];
 static int kp_nh;
 static int tr_kp = -1;            /* the key point Trace is on, or -1 */
-static void kp_compute(int fi);
+static bool kp_compute(int fi);
 /* the key points' memory back (leaving Trace or Key Points) */
 static kp_box_t *kp_box_heap(bool on);
 static void kp_release(void)
@@ -2336,7 +2371,7 @@ void gt_trace(void)
             tr_kp = -1;
             trace_screen();
             dupdate();
-            kp_compute(tr.fi);
+            if(!kp_compute(tr.fi)) break;
             gt_exact_begin();
             tr_kp = kp_on(tr.x);
             shown = tr_kp < 0;
@@ -2935,6 +2970,7 @@ void gt_zoom(int z)
     if(z == 0) {
         /* the x range stays; y runs exactly from the lowest value to the highest */
         double lo = 1e300, hi = -1e300;
+        work_begin();           /* V200STOP */
         for(int i = 0; i < gt_nfn; i++) {
             if(!gt_yfn(i)) continue;
             if(gt_split_live || gt_points_mode) {             /* V1APPS3 (measured): the half window's: the table's points */
@@ -2951,7 +2987,8 @@ void gt_zoom(int z)
                 if(ok && !isnan(v) && fabs(v) < 1e50) { if(v < lo) lo = v; if(v > hi) hi = v; }
             }
         }
-        if(lo > hi) return;
+        work_leave(work_end());
+        if(lo > hi || work_leaving) return;
         zoomed = true;
         push_window();
         if(lo == hi) { lo -= 1; hi += 1; }
@@ -3250,7 +3287,7 @@ static double gfun(int a, int b, int deriv, double x, bool *ok)
    columns refined by bisection; a sample that is exactly zero is a zero; a
    touching zero (x² at 0: no sign change) is found where |g| has a local
    minimum that refines (golden section) to practically 0. */
-static int find_zeros(int a, int b, int deriv, double *out, int max)
+static int find_zeros_now(int a, int b, int deriv, double *out, int max)
 {
     int n = 0, cols = GX1 - GX0;
     double step = (gt_xmax - gt_xmin) / cols, scale = 0;
@@ -3303,13 +3340,27 @@ static int find_zeros(int a, int b, int deriv, double *out, int max)
     }
     return n;
 }
+/* V200STOP: AC in a search that began from a menu: "Break" over the graph alone (measured), its values kept, so at once */
+static void solve_leave(int how)
+{
+    if(how && !work_on) gt_draw_bare();
+    work_leave(how);
+}
+static int find_zeros(int a, int b, int deriv, double *out, int max)
+{
+    if(work_leaving) return 0;
+    work_begin();
+    int r = find_zeros_now(a, b, deriv, out, max);
+    solve_leave(work_end());
+    return r;
+}
 
 /* V1GRAPH: turning points of graph a over the window, left to right. y is worked out once per column; where
    it rises then stops rising (or falls then stops falling) the turning point is between the columns either
    side, found by halving on the derivative's sign as before. Half the work of looking for the derivative's
    zeros column by column (each column cost two values), and a flat inflection (x^3 at 0) is not one (the OS:
    Not Found; that search gave a Minimum there) */
-static int find_turns(int a, double *out, int max)
+static int find_turns_now(int a, double *out, int max)
 {
     int n = 0, cols = GX1 - GX0;
     static double v_[GW + 1];
@@ -3341,6 +3392,14 @@ static int find_turns(int a, double *out, int max)
         out[n++] = r;
     }
     return n;
+}
+static int find_turns(int a, double *out, int max)
+{
+    if(work_leaving) return 0;
+    work_begin();
+    int r = find_turns_now(a, out, max);
+    solve_leave(work_end());
+    return r;
 }
 
 /* CG100+: the exact coordinates of the result shown (gt_exact_point), "" where there are none */
@@ -3460,7 +3519,7 @@ static int calc_rad_fn(int fi)
     return ev_calc_rad_begin(t, NULL, 26);
 }
 /* simpson() under that rule; *rad: the rule changed the value */
-static double calc_area(int fi, double lo, double hi, bool *ok, bool *rad)
+static double calc_area_now(int fi, double lo, double hi, bool *ok, bool *rad)
 {
     int was = calc_rad_fn(fi);
     double a = simpson(fi, lo, hi, ok);
@@ -3471,6 +3530,14 @@ static double calc_area(int fi, double lo, double hi, bool *ok, bool *rad)
         if(*ok && (!o2 || fabs(a - a2) > 1e-9 * (fabs(a) > 1 ? fabs(a) : 1))) *rad = true;
     }
     return a;
+}
+static double calc_area(int fi, double lo, double hi, bool *ok, bool *rad)
+{
+    if(work_leaving) return 0;
+    work_begin();
+    double r = calc_area_now(fi, lo, hi, ok, rad);
+    solve_leave(work_end());
+    return r;
 }
 static void calc_rad_text(int x, int y) { gt_readout(x, y, 0x001f, EV_CALC_NOTE + 10); }   /* "x in radians" */
 
@@ -3542,7 +3609,7 @@ static void integral_screen(void)
 /* PFIX3: with + on, where graph fi crosses the x-axis between lo and hi (x in radians under the UX7 rule):
    the crossings x[], each part's integral part[] (n crossings, n + 1 parts); 0 when it does not cross */
 #define AREA_MAX 6
-static int area_parts(int fi, double lo, double hi, double *x, double *part)
+static int area_parts_now(int fi, double lo, double hi, double *x, double *part)
 {
     if(!os_extras || !(lo < hi)) return 0;
     int was = calc_rad_fn(fi), n = 0;
@@ -3573,6 +3640,14 @@ static int area_parts(int fi, double lo, double hi, double *x, double *part)
     }
     ev_angle = was;
     return n;
+}
+static int area_parts(int fi, double lo, double hi, double *x, double *part)
+{
+    if(work_leaving) return 0;
+    work_begin();
+    int r = area_parts_now(fi, lo, hi, x, part);
+    solve_leave(work_end());
+    return r;
 }
 
 /* The result: the area shaded, LOWER=, UPPER= and ∫dx=. With a second graph
@@ -3867,6 +3942,7 @@ static void gsolve_r(int kind, int fi)
     if(kind == 6) {
         if(!gt_ask_number("r:", &v, -1, gt_draw_bare)) return;
         double step = tpitch / 4, tp = tmin, x, y, rp = 0;
+        work_begin();           /* V200STOP */
         bool okp = tpitch > 0 && t_point(fi, tp, &x, &y, &rp);
         for(int i = 1; tpitch > 0 && n < 64 && tmin + i * step <= tmax + step / 2; i++) {
             double t = tmin + i * step, r;
@@ -3883,6 +3959,7 @@ static void gsolve_r(int kind, int fi)
             }
             tp = t; rp = r; okp = ok;
         }
+        solve_leave(work_end());
     }
     else {
         if(!gt_ask_number("\xE6\x47:", &v, -1, gt_draw_bare)) return;
@@ -3915,7 +3992,7 @@ static bool near_asymptote(int fi, double c, double h, double *ax);
 /* V1GRAPH: the first vertical asymptote in the window, for + on's "No maximum in this window"
    (find_turns no longer finds a false turn beside one): a column with no value, or a change of sign,
    between two columns both further from the x-axis than the window is tall */
-static bool window_asymptote(int fi, double *ax)
+static bool window_asymptote_now(int fi, double *ax)
 {
     double h = (gt_xmax - gt_xmin) / (GX1 - GX0), tall = gt_ymax - gt_ymin;
     bool okp = false, gap = false;
@@ -3932,9 +4009,17 @@ static bool window_asymptote(int fi, double *ax)
     }
     return false;
 }
+static bool window_asymptote(int fi, double *ax)
+{
+    if(work_leaving) return false;
+    work_begin();
+    bool r = window_asymptote_now(fi, ax);
+    solve_leave(work_end());
+    return r;
+}
 
 static bool near_asymptote_raw(int fi, double c, double h, double *ax);
-static bool near_asymptote(int fi, double c, double h, double *ax)
+static bool near_asymptote_now(int fi, double c, double h, double *ax)
 {
     if(!near_asymptote_raw(fi, c, h, ax)) return false;
     double x = *ax, tol = 1e-3 * h;
@@ -3945,6 +4030,14 @@ static bool near_asymptote(int fi, double c, double h, double *ax)
     if(fabs(x) < tol) x = 0;
     *ax = x;
     return true;
+}
+static bool near_asymptote(int fi, double c, double h, double *ax)
+{
+    if(work_leaving) return false;
+    work_begin();
+    bool r = near_asymptote_now(fi, c, h, ax);
+    solve_leave(work_end());
+    return r;
 }
 /* V110TRACE: near_asymptote's x as found (not rounded) */
 /* golden section: the x in [lo, hi] where g is least, g = |1/f| (mode 0: a pole; no value counts as one), -f
@@ -4117,7 +4210,7 @@ static int kp_asymptotes(int fi, double *out, int max)
 }
 
 /* graph fi's key points (the member gt_member of a family) */
-static void kp_compute(int fi)
+static void kp_compute_now(int fi)
 {
     bool memo_was = memo_on;
     memo_on = true;             /* (the formula's text made once, not for every value) */
@@ -4181,6 +4274,16 @@ static void kp_compute(int fi)
     }
     nkp = n;
     memo_on = memo_was;
+}
+/* V200STOP: false: AC: the graph is on the screen already, so it only leaves Trace (Key Points), as AC there does */
+static bool kp_compute(int fi)
+{
+    work_begin();
+    kp_compute_now(fi);
+    if(!work_end()) return true;
+    nkp = 0;
+    kp_fi = -1;
+    return false;
 }
 
 /* the point at x (within a hair), or -1 */
@@ -4347,7 +4450,9 @@ static int eq_gsolve(int kind, int fi, int fb, double *xs, double *ys)
     et_txt2 = t2;
     gq_xs = xs; gq_ys = ys; gs_n = 0; gs_kind = kind;
     eq_out = gs_piece;
+    work_begin();               /* V200STOP */
     eq_walk(fi);
+    solve_leave(work_end());
     return gs_n;
 }
 
@@ -4653,7 +4758,7 @@ static void keypoints(void)
     int fi = y_graphs() > 1 ? pick_graph(first, "KEY POINTS", NULL, -1) : first;
     if(fi < 0) return;
     gt_member = 0;
-    kp_compute(fi);
+    if(!kp_compute(fi)) return;
     kp_box_heap(true);
     kp_nh = 0;
     if(nkp) kps_frame();                  /* the decimals first, then the exact values */

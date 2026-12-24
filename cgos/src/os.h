@@ -247,6 +247,38 @@ void theme_popup_rect(int x0, int y0, int x1, int y1);
 
 /* V110POLISH: the status bar's busy icon (busy.c): turn phase of it, drawn in VRAM; a storage call says when it
    writes; busy_quiet: a save nobody asked for shows none */
+/* V200STOP (busy.c): work that may take over WORK_SHOW_MS. work_begin() .. work_end() around it (they nest: the outer one
+   counts); work_stop() in its loops: true once AC or SHIFT AC was pressed: stop and give back what was taken. The
+   evaluators (ev_*, cas_*) ask by themselves and fail then. After work_end() != 0 nothing of the work may be kept or
+   shown as an answer: put back what it changed, then work_break(how, behind): Casio's "Break". The AC that stopped it
+   is used up. The turning icon comes by itself; no work draws its own */
+enum { WORK_BREAK = 1, WORK_OFF };
+extern uint8_t volatile work_halt;
+extern uint8_t work_on;
+extern bool volatile work_in_giac;     /* giac works: the tick turns the icon, nothing else asks (keywait.c) */
+void work_tick(void);
+void work_icon_now(void);       /* the icon now, not after WORK_SHOW_MS (a panel that says it takes long) */
+void work_icon_keep(void);       /* in the frame that is sent while the work goes on (a progress bar) */
+void work_begin(void);
+void work_icon_own(void);       /* after work_begin: the app turns the icon itself, with its frames (busy_draw) */
+bool work_look(void);
+int work_end(void);
+void work_break(int how, void (*behind)(void));
+bool work_no_message(char const *t);   /* popup.c */
+void work_key_used(void);       /* keywait.c */
+static inline bool work_stop(void) { return work_on && work_look(); }
+static inline bool work_halted(void) { return work_on && work_halt; }     /* (nothing worked out now may be kept) */
+/* Deep inside an app: work_leave(work_end()): the message, over the screen as it is, then every wait gets BACK, nothing
+   is worked out, drawn or said, until the app's own loop asks work_left() (true once) and shows what it goes back to */
+extern bool work_leaving;
+void work_leave(int how);
+bool work_left(void);
+int work_back(void);            /* the waits: K_BACK while work_leaving, else -1 */
+#ifdef M2_HOST
+void sim_work_begin(void);      /* sim.c: SIM_STOPAT, SIM_LOOKMS */
+void sim_work_look(void);
+extern bool sim_work_looks;
+#endif
 void busy_draw(int phase);
 bool busy_file(int what);
 void busy_start(void);
@@ -351,6 +383,7 @@ extern int popup_exit_key;      /* the key that made popup_list return -1 (BACK,
    digits; max characters; false: BACK) */
 void popup_complete(char const *text, void (*behind)(void));
 void popup_progress(char const *name, int permille);
+void popup_progress_bar(int permille, int was);     /* only its bar, longer than it was */
 void popup_csv_error(int row, int col, void (*behind)(void));
 bool popup_filename(char const *label, char *name, int max, void (*behind)(void));
 extern bool popup_filename_empty;   /* V101GEOM3: EXE with nothing typed is taken */

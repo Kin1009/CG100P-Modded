@@ -1049,7 +1049,7 @@ void conic_graph_tab(void)
     while(!conic_go_home) {
         gt_graph_screen();
         dupdate();
-        int k = key_wait();
+        int k = work_left() ? K_BACK : key_wait();        /* V200STOP */
         if(k == K_HOME) { conic_go_home = true; break; }
         if(k == K_BACK || k == K_PREVTAB) break;
         if(k == K_TOOLS) {

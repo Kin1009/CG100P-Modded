@@ -24,6 +24,7 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -524,6 +525,24 @@ static value_t expr(void);
    inner: the error is the value's own (a function, a root), not an operator's between two values */
 static char const *ev_err_p;
 static bool ev_err_inner;
+/* V200STOP: the outermost sum, product, integral or derivative going round: a stop leaves the cursor before what it works out, as Casio's */
+static char const *ev_loop;
+/* AC or SHIFT AC while someone waits (busy.c work_stop; the host harnesses have none) */
+extern uint8_t work_on __attribute__((weak));
+bool work_look(void) __attribute__((weak));
+#ifndef __sh__
+#define STOPPED() (work_look && work_on && work_look())
+#else
+#define STOPPED() (work_on && work_look())
+#endif
+bool ev_stopped(void) { return STOPPED(); }
+static value_t stopped(void)
+{
+    if(!err && !ev_err_p) { ev_err_p = ev_loop; ev_err_inner = false; }
+    return ev_fail(EV_STOP, NULL);
+}
+#define LOOP_IN(f) char const *loop_was = ev_loop; if(!ev_loop) ev_loop = (f)
+#define LOOP_OUT() ev_loop = loop_was
 #define ERR_AT(in) do { if(err && !ev_err_p) { ev_err_p = p; ev_err_inner = (in); } } while(0)
 int ev_error_at(char const *ascii, bool *inner)
 {
@@ -591,6 +610,7 @@ static void skip_fn(char const *f)
     char const *r0 = ev_reason;
     expr();
     if(!err || err == EV_SYNTAX || e0) return;
+    if(err == EV_STOP) return;
     err = e0, ev_reason = r0;
     int depth = 0;
     for(p = f; *p; p++) {
@@ -864,6 +884,7 @@ static value_t primary(void)
         value_t old = ev_vars[vi], sum = rational(0, 1);
         uint32_t bound = ev_bind(vi);
         char const *save = p;
+        LOOP_IN(f);
         int was = ev_calc_rad_begin(f, f_end, vi);  /* UX7 */
         for(int64_t k = (int64_t)lo.d; k <= (int64_t)hi.d && !err; k++) {
             ev_vars[vi] = rational(k, 1);
@@ -879,8 +900,9 @@ static value_t primary(void)
                 p = f;
                 s2 = v_add(s2, expr());
             }
-            if(!e0) { ev_calc_rad_note(sum.d, s2.d, !err); err = EV_OK; }
+            if(!e0) { ev_calc_rad_note(sum.d, s2.d, !err); if(err != EV_STOP) err = EV_OK; }
         }
+        LOOP_OUT();
         p = save;
         ev_vars[vi] = old;
         ev_unbind(bound);
@@ -908,7 +930,7 @@ static value_t primary(void)
                 double s1 = (eval_at(f, a + h) - eval_at(f, a - h)) / (2 * h);
                 double s2 = (eval_at(f, a + h / 2) - eval_at(f, a - h / 2)) / h;
                 ev_calc_rad_note(d, (4 * s2 - s1) / 3, !err);
-                err = EV_OK;
+                if(err != EV_STOP) err = EV_OK;
             }
         }
         if(err) return inexact(0);
@@ -929,11 +951,13 @@ static value_t primary(void)
         if(*p == ')') p++;
         if(err) return inexact(0);
         int was = ev_calc_rad_begin(f, f_end, 26);     /* UX7 */
+        LOOP_IN(f);
         double r = integrate(f, lo.d, hi.d);
         if(was != ev_angle) {
             ev_angle = was;
-            if(!err) { double r2 = integrate(f, lo.d, hi.d); ev_calc_rad_note(r, r2, !err); err = EV_OK; }
+            if(!err) { double r2 = integrate(f, lo.d, hi.d); ev_calc_rad_note(r, r2, !err); if(err != EV_STOP) err = EV_OK; }
         }
+        LOOP_OUT();
         if(err) return inexact(0);
         saw_exact = true;
         return rationalise_calc(r);
@@ -1155,11 +1179,9 @@ static value_t sum(void)
 
 static value_t level13(void) { return infix_level(13, sum); }        /* relations */
 static value_t level14(void) { return infix_level(14, level13); }    /* And */
-bool ev_can_stop;
-bool os_off_asked(void) __attribute__((weak));      /* keywait.c's; not in the host harnesses */
 static value_t expr(void)                                           /* Or, Xor */
 {
-    if(ev_can_stop && os_off_asked && os_off_asked()) return ev_fail(EV_STOP, NULL);
+    if(STOPPED()) return stopped();
     return infix_level(15, level14);
 }
 
@@ -1317,6 +1339,7 @@ char const *ev_message(int code)
     case EV_NEEDLIST: return "Input value must be a list";
     case EV_POLAR:   return "Invalid Polar Form";                   /* CX1 */
     case EV_STACK:   return "Stack ERROR";                          /* GT4 */
+    case EV_STOP:    return "Break";                                /* V200STOP */
     default:         return "Math ERROR";
     }
 }
@@ -1324,6 +1347,10 @@ char const *ev_message(int code)
 static void show(value_t v, int mode, expr_t *out);
 static value_t rationalise_fit(double v, double tol, double maxq, double maxp);
 bool ev_last_auto;
+/* V200STOP: the letter the last ev_line stored in (-1: none), and what it was: Calculate puts it back if AC comes while
+   the answer's exact form is still being worked out */
+int ev_stored = -1;
+value_t ev_stored_was;
 
 int ev_line(char const *ascii, expr_t *out)
 {
@@ -1331,6 +1358,8 @@ int ev_line(char const *ascii, expr_t *out)
     if(!ext_ready) { ext_ready = true; ev_init(); }
     p = ascii;
     ev_err_p = NULL;
+    ev_loop = NULL;
+    ev_stored = -1;
     ovf = false;
     ev_reason = NULL;
     err = EV_OK;
@@ -1341,12 +1370,14 @@ int ev_line(char const *ascii, expr_t *out)
     ev_busy++;
     value_t v = expr();
     ev_busy--;
+    ev_loop = NULL;
+    if(!err && STOPPED()) stopped();     /* (AC as the last term went by: nothing is stored) */
     if(!err && ((*p == '`' && p[1] == '>') || (*p == '>' && store_target(p + 1)))) {     /* WA1: the store "→" is "`>" (math2d.c); ">" before a variable is the relation */
         p += *p == '>' ? 1 : 2;
         if(!lst_store(&p, &v, expr) && !mat_store(&p, &v, expr)) {     /* LST1: lst_store first */
             int len, vi = var_index(p, &len);
             if(vi < 0) err = EV_SYNTAX;
-            else { p += len; ev_vars[vi] = v; }
+            else { p += len; ev_stored = vi; ev_stored_was = ev_vars[vi]; ev_vars[vi] = v; }
         }
     }
     if(!err && *p) err = EV_SYNTAX, ev_reason = "Something is in the wrong place";
@@ -1918,11 +1949,193 @@ int ev_box(char const *ascii, double x0, double x1, double y0, double y1, double
     return EV_BOX_OK | (iv_fl & (EV_BOX_PART | EV_BOX_JUMP));
 }
 
+/* V200G3D (eval.h): a line over a grid of two letters. The steps of the line cache as a list of nodes, each with the letters
+   it depends on: what has none is worked out once (a value_t: a power's exact exponent counts), what has one of them once
+   for each of its values, and only the rest at every point. In doubles, by the rules of the same functions: NAN where they
+   set an error. What is not one of the few written out below goes through fn_apply and v_pow themselves. */
+typedef struct {
+    uint8_t k, fn, dep;             /* EC_*; dep: 1 the first letter, 2 the second */
+    int8_t a[3];                    /* its arguments, nodes before it */
+    int8_t at;                      /* dep 0: its value_t; else its row of values */
+} gn_t;
+struct ev_grid {
+    int8_t lu, lv;
+    uint8_t n;
+    int16_t nv;
+    int cx;                         /* Complex Mode */
+    double deg;                     /* an angle to radians */
+    gn_t *g;
+    value_t *c;
+    double const *V;                /* the second letter's values (the caller's) */
+    double *r;                      /* n rows of nv + 1: the values, the last for one point */
+    char *text;
+};
+static double gr_op(ev_grid_t const *g, gn_t const *q, double x, double y, double z)
+{
+    if(isnan(x) || (q->a[1] >= 0 && isnan(y)) || (q->a[2] >= 0 && isnan(z))) return NAN;
+    double r;
+    switch(q->k) {
+    case EC_NEG: return -x;
+    case EC_ADD: return x + y;
+    case EC_SUB: return x - y;
+    case EC_MUL: return x * y;
+    case EC_DIV: return y == 0 ? NAN : x / y;
+    case EC_POW:
+        if(x == 0 && y <= 0) return NAN;
+        if(y == 2) r = x * x;
+        else if(y == 3) r = x * x * x;
+        else if(x > 0 || y == floor(y)) r = pow(x, y);
+        else break;
+        return fabs(r) >= 1e100 ? NAN : r;
+    case EC_FN:
+        switch(q->fn) {
+        case 4: return sin(x * g->deg);
+        case 5: return cos(x * g->deg);
+        case 7: return x < 0 ? NAN : sqrt(x);
+        case 8: return x <= 0 ? NAN : log(x);
+        case 13: return fabs(x);
+        }
+    }
+    value_t a[3];
+    double const d[3] = { x, y, z };
+    for(int k = 0; k < 3; k++) a[k] = q->a[k] >= 0 && !g->g[q->a[k]].dep ? g->c[g->g[q->a[k]].at] : inexact(d[k]);
+    int was = err;
+    err = EV_OK;
+    value_t v = q->k == EC_POW ? v_pow(a[0], a[1]) : fn_apply(q->fn, a);
+    bool bad = err || v.im || v.kind;
+    err = was;
+    ovf = false;
+    return bad ? NAN : v.d;
+}
+/* nodes that depend on what is in dep, for the values from..to - 1 of the second letter */
+static void gr_run(ev_grid_t *g, int dep, int from, int to)
+{
+    int w = g->nv + 1;
+    for(int i = 0; i < g->n; i++) {
+        gn_t const *q = &g->g[i];
+        if(q->dep != dep || q->k == EC_VAR) continue;
+        double const *p[3];
+        double c[3];
+        int s[3];
+        for(int k = 0; k < 3; k++) {
+            gn_t const *a = q->a[k] < 0 ? NULL : &g->g[q->a[k]];
+            c[k] = a && !a->dep ? g->c[a->at].d : 0;
+            s[k] = a && a->dep & 2;
+            p[k] = a && a->dep ? g->r + a->at * w + (s[k] ? from : 0) : &c[k];
+        }
+        double *o = g->r + q->at * w + (dep & 2 ? from : 0);
+        for(int j = dep & 2 ? from : to - 1; j < to; j++, o++) {
+            *o = gr_op(g, q, *p[0], *p[1], *p[2]);
+            p[0] += s[0]; p[1] += s[1]; p[2] += s[2];
+        }
+    }
+}
+void ev_grid_close(ev_grid_t *g)
+{
+    if(!g) return;
+    free(g->g); free(g->c); free(g->r); free(g->text); free(g);
+}
+ev_grid_t *ev_grid_open(char const *ascii, int lu, int lv, double const *V, int nv)
+{
+    if(!ext_ready) { ext_ready = true; ev_init(); }
+    ec_line_t const *l = lt_on ? NULL : ec_find(ascii);
+    if(!l) return NULL;
+    ev_grid_t *g = calloc(1, sizeof *g);
+    if(!g) return NULL;
+    int nc = 0, nr = 0, sp = 0;
+    int8_t st[EC_DEPTH];
+    g->lu = lu; g->lv = lv; g->nv = nv; g->V = V; g->n = l->n;
+    g->cx = ev_complex;
+    g->deg = ev_angle == ANGLE_DEG ? M_PI / 180 : ev_angle == ANGLE_GRA ? M_PI / 200 : 1;
+    g->g = calloc(l->n, sizeof *g->g);
+    g->c = calloc(l->n, sizeof *g->c);
+    g->text = strdup(ascii);
+    if(!g->g || !g->c || !g->text) { ev_grid_close(g); return NULL; }
+    int was = err;
+    bool ok = true;
+    err = EV_OK;
+    for(int i = 0; i < l->n && ok; i++) {
+        gn_t *q = &g->g[i];
+        int a = l->s[i].a, na = l->s[i].k == EC_FN ? l->s[i].b : l->s[i].k == EC_NEG ? 1 : l->s[i].k <= EC_VAR ? 0 : 2;
+        q->k = l->s[i].k; q->fn = a;
+        q->a[0] = q->a[1] = q->a[2] = -1;
+        sp -= na;
+        for(int k = 0; k < na; k++) { q->a[k] = st[sp + k]; q->dep |= g->g[st[sp + k]].dep; }
+        if(q->k == EC_VAR) q->dep = a == lu ? 1 : a == lv ? 2 : 0;
+        if(q->dep) q->at = nr++;
+        else {                      /* the same for every point */
+            value_t x[3], *v = &g->c[q->at = nc++];
+            for(int k = 0; k < na; k++) x[k] = g->c[g->g[q->a[k]].at];
+            switch(q->k) {
+            case EC_CONST: *v = l->c[a]; break;
+            case EC_VAR: *v = ev_vars[a]; break;
+            case EC_NEG: *v = v_neg(x[0]); break;
+            case EC_ADD: *v = v_add(x[0], x[1]); break;
+            case EC_SUB: *v = v_sub(x[0], x[1]); break;
+            case EC_MUL: *v = v_mul(x[0], x[1]); break;
+            case EC_DIV: *v = v_div(x[0], x[1]); break;
+            case EC_POW: *v = v_pow(x[0], x[1]); break;
+            default: *v = fn_apply(a, x);
+            }
+            ok = !err && !v->im && !v->kind;        /* (an error everywhere: ev_value says which) */
+        }
+        st[sp++] = i;
+    }
+    err = was;
+    ovf = false;
+    g->r = ok ? malloc((nr ? nr : 1) * (nv + 1) * sizeof(double)) : NULL;
+    if(!g->r) { ev_grid_close(g); return NULL; }
+    for(int i = 0; i < g->n; i++) if(g->g[i].k == EC_VAR && g->g[i].dep == 2)
+        for(int j = 0; j < nv; j++) g->r[g->g[i].at * (nv + 1) + j] = V[j];
+    gr_run(g, 2, 0, nv);
+    return g;
+}
+/* a complex number on the way may end as a real one: there the line itself is asked */
+static double gr_again(ev_grid_t const *g, double u, double v)
+{
+    double r;
+    value_t ku = ev_vars[g->lu], kv = ku;
+    ev_vars[g->lu] = inexact(u);
+    if(g->lv >= 0) { kv = ev_vars[g->lv]; ev_vars[g->lv] = inexact(v); }
+    bool ok = ev_value(g->text, &r) && isfinite(r);
+    if(g->lv >= 0) ev_vars[g->lv] = kv;
+    ev_vars[g->lu] = ku;
+    return ok ? r : NAN;
+}
+static void gr_first(ev_grid_t *g, double u)      /* what depends on the first letter alone */
+{
+    for(int i = 0; i < g->n; i++) if(g->g[i].k == EC_VAR && g->g[i].dep == 1) g->r[g->g[i].at * (g->nv + 1)] = u;
+    gr_run(g, 1, 0, 1);
+}
+void ev_grid_row(ev_grid_t *g, double u, double *out)
+{
+    gn_t const *q = &g->g[g->n - 1];
+    gr_first(g, u);
+    gr_run(g, 3, 0, g->nv);
+    for(int j = 0; j < g->nv; j++) {
+        double r = q->dep ? g->r[q->at * (g->nv + 1) + (q->dep & 2 ? j : 0)] : g->c[q->at].d;
+        out[j] = isfinite(r) ? r : g->cx ? gr_again(g, u, g->lv < 0 ? 0 : g->V[j]) : NAN;
+    }
+}
+double ev_grid_point(ev_grid_t *g, double u, double v)
+{
+    gn_t const *q = &g->g[g->n - 1];
+    int w = g->nv + 1;
+    for(int i = 0; i < g->n; i++) if(g->g[i].k == EC_VAR && g->g[i].dep == 2) g->r[g->g[i].at * w + g->nv] = v;
+    gr_first(g, u);
+    gr_run(g, 2, g->nv, w);
+    gr_run(g, 3, g->nv, w);
+    double r = q->dep ? g->r[q->at * w + (q->dep & 2 ? g->nv : 0)] : g->c[q->at].d;
+    if(isfinite(r)) return r;
+    return g->cx ? gr_again(g, u, v) : NAN;
+}
+
 int ev_value_err;
 bool ev_value(char const *ascii, double *out)
 {
     COST(COST_EVAL);
     if(!ext_ready) { ext_ready = true; ev_init(); }
+    if(STOPPED()) { ev_value_err = EV_STOP; *out = 0; return false; }      /* V200STOP */
     char const *sp = p;
     int se = err;
     p = ascii;

@@ -3087,7 +3087,8 @@ static void tab_compute(void)
     tv_rows = tv ? n : 0;
     if(!tv) return;
     an_save();
-    for(int k = 0; k < n; k++) {
+    work_begin();                           /* V200STOP */
+    for(int k = 0; k < n && !work_stop(); k++) {
         an_step(k, n);
         for(int c = 0; c < nc; c++) {
             gcol_t *g = &G->A.col[c];
@@ -3098,7 +3099,9 @@ static void tab_compute(void)
             ang_force = -1;
         }
     }
+    int how = work_end();
     an_restore();
+    if(how) { free(tv); tv = NULL; tv_rows = 0; work_break(how, NULL); }        /* (back to the figure) */
 }
 
 /* the OS's table cells: s right-aligned in k cells of 12 px from x (each character centred in its cell) */
