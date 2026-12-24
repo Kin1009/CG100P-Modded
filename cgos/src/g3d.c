@@ -1134,7 +1134,7 @@ bool g3_view_window(void (*under)(void), bool with_draw, bool angles_now)
 #define QUICK_MS 90                     /* about what a quick picture takes */
 static void (*made_over)(void);
 static bool popped;
-static uint32_t bar_at;                 /* the time the bar stands for */
+static uint32_t bar_at;                 /* the time the bar stands for (cg_us) */
 static int bar_is, bar_seen;            /* millionths: now, and on the screen */
 static uint32_t draw_at;                /* the first drawing began */
 static void behind_error(void) { made_over(); if(popped) popup_progress("One Moment Please", 0); }
@@ -1144,17 +1144,17 @@ static void pop_up(void)
     behind_error();
     dupdate();
     work_icon_now();                    /* (measured: the busy icon is there with the panel) */
-    bar_at = cg_ms();
+    bar_at = cg_us();
     bar_is = bar_seen = 0;
 }
 /* left: ms still to go (0: done) */
 static void bar(int left)
 {
-    int gone = (int)(cg_ms() - bar_at);
+    int gone = (int)(cg_us() - bar_at) / 1000;
     if(!popped || work_halted()) return;
     int is = left ? bar_is + (int)((int64_t)(1000000 - bar_is) * gone / (gone + left)) : 1000000;
     if(left && gone < BAR_MS && is - bar_seen < BAR_GROW) return;
-    bar_at += gone;
+    bar_at += gone * 1000;
     do {
         bar_is = is - bar_seen > BAR_MOST ? bar_seen + BAR_MOST : is;
         popup_progress_bar(bar_is / 1000, bar_seen / 1000);
@@ -1166,7 +1166,7 @@ static void bar(int left)
 /* the first drawing: by the estimate, then by its own pace */
 static bool bar_drawn(int done, int of)
 {
-    int gone = (int)(cg_ms() - draw_at), all = g3_render_ms();
+    int gone = (int)(cg_us() - draw_at) / 1000, all = g3_render_ms();
     if(6 * done > of) all = (int)((int64_t)gone * of / done);
     bar((int)((int64_t)all * (of - done) / of) + 1);
     return !work_stop();
@@ -1176,7 +1176,7 @@ bool g3_is_live(void) { return live; }
 bool g3_make(void (*under)(void), int what)
 {
     bool steps = os_extras && g3_in_steps();
-    uint32_t t0 = cg_ms();
+    uint32_t t0 = cg_us();
     made_over = under;
     popped = live = false;
     work_begin();
@@ -1184,7 +1184,7 @@ bool g3_make(void (*under)(void), int what)
     int err = g3_points_open(), last = !steps ? G3_EDGES : g3_points_slow() ? G3_ROUGH : G3_POINTS;
     while(!err && g3_points_stage() <= last) {
         int left = g3_points_left(last) + (steps ? QUICK_MS : g3_render_ms());
-        if(!popped && steps && (int)(cg_ms() - t0) + left > POP_MS) pop_up();
+        if(!popped && steps && (int)(cg_us() - t0) / 1000 + left > POP_MS) pop_up();
         bar(left);
         err = g3_points_step();
     }
@@ -1192,7 +1192,7 @@ bool g3_make(void (*under)(void), int what)
         if(what != G3_AS_IT_WAS) { g3_theta = g3_vw[VTH]; g3_phi = g3_vw[VPH]; }
         if(what == G3_NEW_GRAPH) g3_new_graph();
         if(what == G3_NEW_WINDOW) g3_new_window();
-        if(popped) { draw_at = cg_ms(); g3_plot(steps, bar_drawn); bar(0); }
+        if(popped) { draw_at = cg_us(); g3_plot(steps, bar_drawn); bar(0); }
     }
     int how = work_end();
     if(how) {                           /* V200STOP (measured): Break over the View Window, then the Function tab */

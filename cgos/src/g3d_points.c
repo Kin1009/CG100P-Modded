@@ -7,7 +7,7 @@
 #include "g3d_in.h"
 #include "theme.h"
 
-patch_t g3_pa[G3_MAXP];
+patch_t *g3_pa;
 int g3_npa;
 loose_t *g3_loose;
 int g3_nloose;
@@ -179,11 +179,11 @@ typedef struct {
     bool slow;                          /* the mesh's corners first (G3_ROUGH), the points between them later */
     bool one;                           /* its points come one by one from the evaluator */
     int us;                             /* what one takes, in thousandths of a ms: a guess, then as measured: */
-    int ms, points;                     /* the time so far, and what came in it */
+    int took, points;                   /* the time so far (thousandths too), and what came in it */
     int rims;                           /* its cells at the edge of the domain (-1: not counted yet) */
-    int rims_ms, rims_done;
+    int rims_took, rims_done;
 } work_t;
-static work_t wk[G3_MAXP];
+static work_t *wk;                      /* a patch each, until the last stage is done */
 #define SLOW_MS 700                     /* a surface whose points take longer comes in two goes */
 /* one of a slow surface's first points along a way of n, by steps of s? The last always is */
 static bool rough(int a, int s, int n) { return a % s == 0 || a == n - 1; }
@@ -306,20 +306,20 @@ static void row_patches(int i)
         }
         {
             double o[3];
-            uint32_t t0 = cg_ms(), t1;
+            uint32_t t0 = cg_us(), t1;
             int tries = 0;
             do {
                 at(i, w->U[(q->nu / 3 + 5 * tries) % q->nu], w->V[(q->nv / 3 + 7 * tries) % q->nv], true, o);
                 tries++;
-            } while((t1 = cg_ms()) - t0 < 5 && tries < 30 && !err_hit && !work_stop());
-            w->us = (int)(t1 - t0) * 1000 / tries + 10;
+            } while((t1 = cg_us()) - t0 < 4000 && tries < 30 && !err_hit && !work_stop());
+            w->us = (int)(t1 - t0) / tries + 10;
             if(turned) { w->one = false; w->us = w->us / q->nv + 3; }           /* (one radius a row) */
             else if(q->flags & P_CURVE) { if(w->one) for(int m = 0; m < 3; m++) { ev_grid_close(fx[i][m]); fx[i][m] = NULL; } }
             else w->slow = q->nu * q->nv * (w->us / 10) / 100 > SLOW_MS;
-            if(w->slow && t == G3_Z && !w->one) {       /* (a row on its own can be far quicker: one letter's part is worked out once) */
-                t0 = cg_ms();
+            if(t == G3_Z && !w->one && w->us > 60) {    /* (in a row a point can be far quicker: one letter's part is worked out once) */
+                t0 = cg_us();
                 ev_grid_row(fx[i][0], w->U[q->nu / 3], w->row[2]);
-                w->us = (int)(cg_ms() - t0) * 1000 / q->nv + 10;
+                w->us = (int)(cg_us() - t0) / q->nv + 10;
                 w->slow = q->nu * q->nv * (w->us / 10) / 100 > SLOW_MS;
             }
         }
@@ -558,20 +558,23 @@ static uint8_t const used[4] = { 18, 19, 23, 24 };
 int g3_points_stage(void) { return stage; }
 bool g3_points_slow(void)
 {
-    for(int k = 0; k < g3_npa; k++) if(wk[k].slow) return true;
+    for(int k = 0; wk && k < g3_npa; k++) if(wk[k].slow) return true;
     return false;
 }
 
 static void free_work(void)
 {
-    for(int k = 0; k < G3_MAXP; k++) { free(wk[k].U); free(wk[k].cut); memset(&wk[k], 0, sizeof *wk); }
+    for(int k = 0; wk && k < G3_MAXP; k++) { free(wk[k].U); free(wk[k].cut); }
+    free(wk);
+    wk = NULL;
     for(int i = 0; i < G3_N; i++) for(int k = 0; k < 3; k++) { ev_grid_close(fx[i][k]); fx[i][k] = NULL; }
 }
 void g3_free(void)
 {
     free_work();
     for(int k = 0; k < g3_npa; k++) free(g3_pa[k].p);
-    free(g3_loose);
+    free(g3_pa); free(g3_loose);
+    g3_pa = NULL;
     for(int i = 0; i < G3_N; i++) for(int k = 0; k < 3; k++) { free(rowtext[i][k]); rowtext[i][k] = NULL; }
     g3_npa = g3_nloose = caploose = 0;
     g3_loose = NULL;
@@ -583,6 +586,9 @@ int g3_points_open(void)
 {
     g3_free();
     err_hit = 0;
+    wk = calloc(G3_MAXP, sizeof *wk);
+    g3_pa = calloc(G3_MAXP, sizeof *g3_pa);
+    if(!wk || !g3_pa) { g3_free(); return EV_MEMORY; }
     units();
     value_t *keep = keep_letters();
     for(int k = 0; k < 4; k++) keep[k] = ev_vars[used[k]];
@@ -615,7 +621,7 @@ int g3_points_left(int last)
         if(now && k < at_patch) continue;
         if(st == G3_EDGES) {
             work_t const *w = &wk[k];
-            if(w->rims > w->rims_done) us += (int64_t)(w->rims - w->rims_done) * (w->rims_done > 20 ? w->rims_ms * 1000 / w->rims_done : RIM_POINTS * w->us);
+            if(w->rims > w->rims_done) us += (int64_t)(w->rims - w->rims_done) * (w->rims_done > 20 ? w->rims_took / w->rims_done : RIM_POINTS * w->us);
             continue;
         }
         for(int a = now && k == at_patch ? at_row : 0; a < g3_pa[k].nu; a++) us += row_points(k, st, a) * wk[k].us;
@@ -650,7 +656,7 @@ int g3_points_step(void)
     for(int k = 0; k < 4; k++) keep[k] = ev_vars[used[k]];
     patch_t const *q = &g3_pa[at_patch];
     work_t *w = &wk[at_patch];
-    uint32_t t0 = cg_ms();
+    uint32_t t0 = cg_us();
     int n = stage == G3_EDGES ? 0 : row_points(at_patch, stage, at_row), rims = 0;
     if(work_stop()) err_hit = EV_STOP;
     else if(stage < G3_EDGES) {
@@ -666,9 +672,9 @@ int g3_points_step(void)
         }
         if(!err_hit && at_row < q->nu - 1 && g3_fn[q->obj].type < G3_LINE && !(q->flags & P_CURVE)) rims = edge_row(at_patch, at_row, false);
     }
-    int ms = (int)(cg_ms() - t0);
-    if(n) { w->ms += ms; w->points += n; if(w->ms > 12) w->us = (int)((int64_t)w->ms * 1000 / w->points); }
-    if(rims) { w->rims_ms += ms; w->rims_done += rims; }
+    int took = (int)(cg_us() - t0);
+    if(n) { w->took += took; w->points += n; if(w->took > 4000) w->us = w->took / w->points; }
+    if(rims) { w->rims_took += took; w->rims_done += rims; }
     for(int k = 0; k < 4; k++) ev_vars[used[k]] = keep[k];
     if(err_hit) return err_hit;
     if(++at_row >= q->nu) { at_row = 0; at_patch++; }

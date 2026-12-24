@@ -40,6 +40,7 @@ static num_t *num(int k) { return (num_t *)(kept + PAGE / 2) + k; }
 /* A held key's next picture on the same screen: the status bar and the tab bar stay as they are, only the plot's rows are
    drawn and sent (unless a letter went over a bar) */
 static bool again, over_bar;
+static bool over_edge;                  /* a letter may have gone past the frame, onto the black round it */
 static void stale(void) { kept_is = PLOT_NONE; }
 
 static double turn180(double a) { a = fmod(a, 360); return a > 180 ? a - 360 : a <= -180 ? a + 360 : a; }
@@ -69,6 +70,7 @@ void g3_new_window(void)
 static void halo(int x, int y, osfont_t f, char const *t, bool on)
 {
     if(y < 24 || y + 16 >= TABS_ROW) over_bar = true;
+    if(x < 1 || x + 40 > FR_W || y + 16 > FR_H) over_edge = true;
     if(on) for(int dy = -1; dy <= 1; dy++) for(int dx = -1; dx <= 1; dx++) if(dx || dy) os_text(FR_X + x + dx, FR_Y + y + dy, f, g3_page, t);
     os_text(FR_X + x, FR_Y + y, f, g3_ink, t);
 }
@@ -197,7 +199,7 @@ static void picture(void)
     if(kept_theme != theme_cur) stale();
     if(raw && kept && kept_is == PLOT_NONE) draw_plot(kept, g3_in_steps(), awake);
     if(!again) os_clear();
-    over_bar = false;
+    over_bar = over_edge = false;
     if(raw && kept) for(int y = FR_Y + 23, end = FR_Y + (again && tabs ? TABS_ROW - 1 : FR_H); y < end; y++) memcpy(gint_vram + DWIDTH * y + FR_X, kept + DWIDTH * y + FR_X, FR_W * 2);
     else {
         g3_frame_only = !raw;
@@ -205,12 +207,18 @@ static void picture(void)
         g3_frame_only = false;
     }
     labels();
+    if(over_edge && !os_full_screen) {
+        drect(0, FR_Y + FR_H, DWIDTH - 1, DHEIGHT - 1, OS_BLACK);
+        drect(0, FR_Y, FR_X - 1, FR_Y + FR_H - 1, OS_BLACK);
+        drect(FR_X + FR_W, FR_Y, DWIDTH - 1, FR_Y + FR_H - 1, OS_BLACK);
+    }
     uint16_t c = popup_colours[set_v[SI_PLOTCOL] % POPUP_COLOURS];
     for(int i = 0; i < nsk; i++) {
         if(sk[i].t[0]) os_text(FR_X + sk[i].x, FR_Y + sk[i].y, OSF_MENU, c, sk[i].t);
         else gt_dot3(sk[i].x, sk[i].y, c);
     }
     if(!theme_cur) return;
+    if(raw && again) return;            /* (it is still named) */
     if(raw) { theme_raw_rect(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + (tabs ? TABS_ROW - 2 : FR_H - 1)); return; }
     for(int y = 23; y < FR_H; y++) for(int x = 0; x < FR_W; x++) {
         uint16_t *p = &gint_vram[DWIDTH * (FR_Y + y) + FR_X + x];

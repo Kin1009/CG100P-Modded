@@ -795,7 +795,8 @@ static void cross_line(patch_t const *q, int su, int sv)        /* over all the 
     }
     on_top = false;
 }
-/* where the formula stops a coarse cell has a corner without a value: the single cells in it that have all four */
+/* where the formula stops a coarse cell has a corner without a value, or a pole goes through it: the single cells in it that
+   have all four and no pole */
 static void single_cells(patch_t *q, int k, int i, int j, int su, int sv)
 {
     int nv = q->nv;
@@ -819,7 +820,7 @@ static int step_of(patch_t const *q, int n, int s, int rough, bool round)
 }
 static void quick_picture(void)
 {
-    uint32_t t0 = cg_ms();
+    uint32_t t0 = cg_us();
     bool part = g3_points_stage() <= G3_POINTS;       /* (the mesh's corners are all there is) */
 #ifdef M2_HOST
     extern char *getenv(char const *);
@@ -830,10 +831,12 @@ static void quick_picture(void)
     for(int k = 0; k < npa; k++) points += g3_pa[k].nu * g3_pa[k].nv;
     capitem = 1 + nloose + 12 * 4 + 3 * 24 + 50 * 4;
     int su_[G3_MAXP], sv_[G3_MAXP];
+    bool pole_[G3_MAXP];
     for(int k = 0; k < npa; k++) {
         patch_t const *q = &g3_pa[k];
         su_[k] = part ? q->ru : step_of(q, q->nu, q->su, rough, false); sv_[k] = part ? q->rv : step_of(q, q->nv, q->sv, rough, q->flags & P_WRAP);
-        capitem += nloose ? (q->nu - 1) * (q->nv - 1) : ((q->nu - 1) / su_[k] + 1) * ((q->nv - 1) / sv_[k] + 1);
+        pole_[k] = memchr(q->brk, 1, q->nu * q->nv);
+        capitem += nloose || pole_[k] ? (q->nu - 1) * (q->nv - 1) : ((q->nu - 1) / su_[k] + 1) * ((q->nv - 1) / sv_[k] + 1);
     }
     item = malloc(capitem * sizeof *item);
     slot = calloc(NSLOT, sizeof *slot);
@@ -844,7 +847,7 @@ static void quick_picture(void)
         for(int k = 0; k < npa; k++) {
             patch_t *q = &g3_pa[k];
             int su = su_[k], sv = sv_[k], nv = q->nv;
-            bool poles = memchr(q->brk, 1, q->nu * nv);
+            bool poles = pole_[k];
             prepare(q, su, sv);
             /* (a surface drawn twice over: the half that reaches farther) */
             int i0 = 0, i1 = q->flags & P_CURVE ? su : q->nu - 1;
@@ -857,7 +860,7 @@ static void quick_picture(void)
                 if(a->code & b->code & c->code & d->code) continue;
                 bool open = g3_points_stage() != G3_DONE && (any & 0x30) == 0x30;       /* (from over the box to under it: a pole, as far as is known yet) */
                 if(poles) for(int m = 0; m < du * dv; m++) open |= q->brk[(i + m / dv) * nv + j + m % dv];
-                if(open) continue;
+                if(open) { if(!part && du * dv > 1) single_cells(q, k, i, j, du, dv); continue; }
                 sort_in((a->w + b->w + c->w + d->w) >> 2, k, i, j);
                 due[k][i * nv + j] = 1;
             }
@@ -883,7 +886,7 @@ static void quick_picture(void)
         if(g3_mark_line) mark_line();
     }
     free(item); free(slot); free(w);
-    int ms = (int)(cg_ms() - t0);
+    int ms = (int)(cg_us() - t0) / 1000;
     if(part) return;
     if(ms > SLOW_MS && coarse < 3) coarse++;
     else if(ms < FAST_MS && coarse) coarse--;
@@ -918,18 +921,20 @@ bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
         basis[k][1] = 16384 - basis[k][0] - basis[k][2] - basis[k][3];
     }
     int rows = quick ? PY1 - PY0 + 1 : BAND;
-    rules = malloc(MAXRULE * sizeof *rules + FINE2 * (sizeof *fp + sizeof *fs + sizeof *fj) + 2 * rows * sizeof *side_l);
+    /* one block, what needs an address divisible by 4 first (the processor stops at one that isn't) */
+    fp = malloc(MAXRULE * sizeof *rules + FINE2 * (sizeof *fp + sizeof *fs + sizeof *fj) + 2 * rows * sizeof *side_l);
     if(!inv && (inv = malloc(NINV * sizeof *inv))) for(int k = 1; k < NINV; k++) inv[k] = (1u << 24) / k;
-    if(!rules || !inv) { free(rules); return true; }
-    fp = (p3_t *)(rules + MAXRULE); fj = (int32_t *)(fp + FINE2); side_l = fj + FINE2; side_r = side_l + rows; fs = (s3_t *)(side_r + rows);
+    if(!fp || !inv) { free(fp); return true; }
+    fj = (int32_t *)(fp + FINE2); side_l = fj + FINE2; side_r = side_l + rows; fs = (s3_t *)(side_r + rows);
+    rules = (void *)(fs + FINE2);
     rule_all();
-    if(quick) { by0 = PY0; by1 = PY1; quick_picture(); free(rules); return true; }
+    if(quick) { by0 = PY0; by1 = PY1; quick_picture(); free(fp); return true; }
     if(!g3_frame_only) for(int k = 0; k < g3_npa; k++) prepare(&g3_pa[k], 1, 1);
     head = calloc(BAND * bw, sizeof *head);
     for(capnode = 32000; capnode >= 4000 && !(node = malloc(capnode * sizeof *node)); capnode /= 2) ;
     count_work();
     if(head && node) for(int y = PY0; y <= PY1 && !stopped; y += BAND) bands(y, y + BAND - 1 > PY1 ? PY1 : y + BAND - 1);
-    free(head); free(node); free(rules);
+    free(head); free(node); free(fp);
     head = NULL; node = NULL;
     return !stopped;
 }

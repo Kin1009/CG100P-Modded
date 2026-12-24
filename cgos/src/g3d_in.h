@@ -33,7 +33,7 @@ typedef struct {
     uint8_t *top, *end;                 /* the rows each cell is on in this frame, from PY0 (none: top after end) */
 } patch_t;
 #define G3_MAXP 9
-extern patch_t g3_pa[G3_MAXP];
+extern patch_t *g3_pa;                  /* G3_MAXP of them, while there is a graph */
 extern int g3_npa;
 /* the surface between the last points of a grid and the edge of the formula's domain */
 #define LU 3
