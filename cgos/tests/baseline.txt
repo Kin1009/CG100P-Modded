@@ -233,3 +233,4 @@ v200caretemutest 14 14
 menunumtest 147 147
 v200geomboxtest 161 161
 v200kin173test 225 225
+v200syruptest 86 86
