@@ -36,7 +36,7 @@ def word(w):                    # (the search starts with ALPHA locked: digits n
     return out
 
 #--- 1. the setting, from HOME ------------------------------------------------------------------------------------
-ROW = 'HOME 1 SETTINGS UP UP UP UP UP UP '            # Calculate > SETTINGS, its last rows
+ROW = 'HOME 1 SETTINGS UP UP UP UP UP UP UP '            # Calculate > SETTINGS, its last rows
 r = run(ROW + 'EXE')
 check('its list: AQA, Edexcel, GCSE', [x for x in r['t'] if x in ('AQA', 'Edexcel', 'GCSE')] == ['AQA', 'Edexcel', 'GCSE'], j(r))
 _enum = re.sub(r'/\*.*?\*/', '', open('../src/settings.h').read(), flags=re.S)
@@ -46,7 +46,7 @@ def shown(r): return next((r['t'][i + 1] for i, x in enumerate(r['t'][:-1]) if x
 FM = 'Formulae: GCSE'
 with tempfile.TemporaryDirectory() as st:
     cfg = os.path.join(st, 'CG100P.CFG')
-    r = run(ROW + 'EXE DOWN DOWN EXE BACK HOME 1 SETTINGS UP UP UP UP UP UP', SIM_STORE=st)
+    r = run(ROW + 'EXE DOWN DOWN EXE BACK HOME 1 SETTINGS UP UP UP UP UP UP UP', SIM_STORE=st)
     check('GCSE chosen, left, HOME, come back: GCSE', shown(r) == 'GCSE', j(r))
     b = open(cfg, 'rb').read()
     check('saved as 2', b[AT] == 2, b[:12].hex())
@@ -54,22 +54,22 @@ with tempfile.TemporaryDirectory() as st:
     check('a restart: still GCSE', shown(r) == 'GCSE', j(r))
     r = run('SQRT', SIM_STORE=st)
     check('... and Database opens on GCSE Maths', r['t'][0] == 'GCSE Maths', j(r))
-    r = run(ROW + 'EXE EXE BACK HOME 1 SETTINGS UP UP UP UP UP UP', SIM_STORE=st)
+    r = run(ROW + 'EXE EXE BACK HOME 1 SETTINGS UP UP UP UP UP UP UP', SIM_STORE=st)
     check('back to AQA', shown(r) == 'AQA' and open(cfg, 'rb').read()[AT] == 0, j(r))
     def put(board, **more):
         v = bytearray(b)
         v[AT] = board
         for k, x in more.items(): v[12 + SI.index(k)] = x
         s = 0x5a
-        for x in v[:-4]: s = (s * 31 + x) & 0xffffffff
-        open(cfg, 'wb').write(bytes(v[:-4]) + struct.pack('<I', s))
+        for x in v[:92]: s = (s * 31 + x) & 0xffffffff
+        open(cfg, 'wb').write(bytes(v[:92]) + struct.pack('<I', s))         # (as a file of before: without the values past the 80th)
     put(1)
     check('a file from before with Edexcel: Edexcel', shown(run(ROW, SIM_STORE=st)) == 'Edexcel')
     for bad in (3, 7, 255):
         put(bad, SI_LOWER=0)
         r = run(ROW, SIM_STORE=st)
         check('saved %d is no board: AQA' % bad, r['rc'] == 0 and shown(r) == 'AQA', j(r))
-        r = run(ROW + 'DOWN DOWN DOWN DOWN DOWN', SIM_STORE=st)
+        r = run(ROW + 'DOWN DOWN DOWN DOWN DOWN DOWN', SIM_STORE=st)
         check('... and the other settings are kept', r['rc'] == 0 and open(cfg, 'rb').read()[12 + SI.index('SI_LOWER')] == 0, j(r))
 for bad in (3, 9, 255): check('board %d in memory: as AQA' % bad, run('SQRT', bad)['img'] == run('SQRT', AQA)['img'])
 for w in ('gcse', '8300', 'exam board'):

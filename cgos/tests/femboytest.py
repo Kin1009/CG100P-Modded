@@ -39,7 +39,7 @@ def run(keys, **kw):
     env = dict(os.environ)
     for k in list(env):
         if k.startswith('SIM_'): env.pop(k)
-    env.update(SIM_APP='os', SIM_TEXTLOG='1')
+    env.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_LINES='1')      # (V200SMOOTH: a soft edge is a colour of its own in a theme)
     env.update(kw)
     p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=120, env=env)
     return p.returncode, p.stdout, p.stderr.decode('latin-1')

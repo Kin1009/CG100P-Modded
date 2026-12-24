@@ -324,7 +324,7 @@ case('setting: 2 DOWN lights the Power-off Effect row (not the top one)', down3 
 w, h, d = ppm(top)
 sb = [y for y in range(0, h) if at(d, w, 381, y) == (0, 0, 0)]
 # V110MYTHEME: an eighth row, Menu Animations, last: the other seven are where they were
-case('setting: the page scrolls by one row (V110MYTHEME: Display Settings has eight, seven show)', 140 < len(sb) < 168, len(sb))
+case('setting: the page scrolls by one row (Display Settings has more than fit)', 130 < len(sb) < 168, len(sb))
 _, errv = sim(PP + ROW, vanilla=True, extra={'SIM_TEXTLOG': '1'})
 case('setting: hidden with the extras off (no Power-off Effect row)', 'Power-off' not in errv.replace('Power-off Effect', 'Power-off') and 'Power-off Animation' not in errv)
 

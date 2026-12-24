@@ -853,7 +853,7 @@ static srow_t const sys_rows[] = {
     { "Menu Animations", "Display Settings", "animation animate slide transition transitions motion effect effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
     { "Animation Speed", "Display Settings", "animations transition", W_CG, SP_DISPLAY, SI_ANIMSPEED },    /* V200ANIM */
     { "Start-up", "Display Settings", "startup animation animations transition effect effects boot", W_CG, SP_DISPLAY, SI_STARTANIM },
-    { "Graph Lines", "Display Settings", "smooth smoother thin thinner line jagged edges antialias pixels curve curves", W_CG, SP_DISPLAY, SI_LINES },    /* V200SMOOTH */
+    { "Graph Lines", "Display Settings", "smooth smoother thin thinner line jagged edges antialias", W_CG, SP_DISPLAY, SI_LINES },    /* V200SMOOTH */
     { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification gcse 8300 1ma1", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
     { "Old Calculations", "Calculate Settings", "copy history redo repeat rerun again work out", W_CG, SP_CALC, SI_OLDEXE },   /* V200STOP */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
