@@ -562,7 +562,7 @@ if pc:
     case('pc: batlog FILE.bin -o out.csv: a header and one row per entry (%d)' % len(day),
          r.returncode == 0 and len(lines) == len(day) + 1 and lines[0].startswith('n,kind,clock,reading,'), r.stderr[-300:])
     case('pc: ... the rows: kind, clock, reading, minutes off on the ON row',
-         lines[1].startswith('1,start,2026-12-09 08:00:00,472,') and any(',on,2026-12-09 17:00:00,' in l and ',480,' in l
+         len(lines) > 1 and lines[1].startswith('1,start,2026-12-09 08:00:00,472,') and any(',on,2026-12-09 17:00:00,' in l and ',480,' in l
                                                                          for l in lines), lines[:2])
     case('pc: ... the summary printed: the screen\'s four lines', all(w in r.stdout for w in want), r.stdout)
     r = subprocess.run([sys.executable, BIN, '--summary', VAR], capture_output=True, text=True)

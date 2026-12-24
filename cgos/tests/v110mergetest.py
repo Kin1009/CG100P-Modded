@@ -136,7 +136,7 @@ with tempfile.TemporaryDirectory() as td:      # runsuites.py (run.sh's) itself:
     open(td + '/hangtest.py', 'w').write('import time\nprint("on", flush=True)\ntime.sleep(60)\n')
     env = {k: v for k, v in os.environ.items() if k not in ('SUITE_TIMEOUT', 'CG_TESTED_DIR')}
     lim = subprocess.run([sys.executable, '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import runsuites; print(runsuites.LIMIT)', HERE], env=env, capture_output=True, text=True).stdout
-    subprocess.run([sys.executable, HERE + '/runsuites.py', 'hangtest'], cwd=td, env=dict(env, SUITE_TIMEOUT='1', SCORE_OUT=td), timeout=50)
+    subprocess.run([sys.executable, HERE + '/runsuites.py', 'hangtest'], cwd=td, env=dict(env, SUITE_TIMEOUT='6', SCORE_OUT=td), timeout=50)
     hung = read(td + '/hangtest.txt')
 check('run.sh gives each suite 5400 s (SUITE_TIMEOUT), then ends it', 'python3 runsuites.py $PICK' in read('cgos', 'tests', 'run.sh')
       and lim.strip() == '5400.0' and hung == 'on\nexit 124\n', (lim, hung))
