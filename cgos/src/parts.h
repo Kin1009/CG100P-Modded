@@ -20,7 +20,7 @@ char const *part_why(int why);
 /* Memory wanted for something else: parts that nothing is running in are closed until size bytes are free (or none is left) */
 void parts_make_room(uint32_t size);
 
-#if defined CG_COLD || defined CG_LATE_TEST
+#if defined CG_COLD || defined CG_PARTS || defined CG_LATE_TEST
 #define PART_OPEN(name) ({ extern late_t const late_##name; part_open_(&late_##name, #name); })
 #define PART_IS_OPEN(name) ({ extern late_t const late_##name; part_is_open_(&late_##name); })
 #else

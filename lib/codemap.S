@@ -267,7 +267,7 @@ _cg_codemap_blob_end:
    invalid. V200CORE: for a part whose pages come or go (cg_codemap_part). And with CG_CODEMAP_TEST=1 for all of the
    code, so the next access to it is a TLB miss that codemap's handlers must serve (tests/v101tlbtest.py). */
     .text
-    .balign 4
+    .balign 256                 /* (never across two pages: in flash they are not side by side) */
     .global _cg_codemap_drop
 _cg_codemap_drop:
     stc     sr, r7

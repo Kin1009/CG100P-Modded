@@ -12,3 +12,4 @@ build-cmtest/
 cgos/hook/build/
 *.CGP
 cgos/parts.json
+cgos/parts-giac/

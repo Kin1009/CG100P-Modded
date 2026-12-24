@@ -221,6 +221,8 @@ def link(z):
         a += ['%s: .incbin "cold_z%s.bin"' % ('_late_%s_z' % n if n else '_cold_z', n), '    .balign 4']
     if '_packed_end:' not in a: a += ['_packed_end:']
     if part_file: a += stubs()
+    # (packs that this add-in has as ordinary constants: there from the start)
+    for n in plain: a += ['    .data', '    .balign 4', '_late_%s_done: .long 1' % n, '    .section .rodata.cold_z', '    .balign 4', '    .global _late_' + n, '_late_{0}: .long 0, _late_{0}_done, 0, 0, 0, 0, 0'.format(n)]
     a += ['    .section .bss', '    .balign 4'] + ['_late_%s_done: .space 4' % n for n in z if n]
     with open('cold_z.s', 'w') as f: f.write('\n'.join(a) + '\n')
     subprocess.check_call([gcc, '-c', 'cold_z.s', '-o', 'cold_z.o'])
@@ -268,7 +270,8 @@ def coded():
     print('coldlink: the code of %d file%s in a pack, %d functions others may name, all in the same pack' % (len(files), 's' * (len(files) > 1), len(makes)))
 coded()
 if part_file: part_objects()
-if not lto and script is not None: sys.exit('coldlink: no link-time optimised files in cold.ld')
+plain = (re.findall(r'/\* PLAIN(.*?) \*/', ld) or [''])[0].split()
+if not lto and script is not None and 'PLAIN' not in ld: sys.exit('coldlink: no link-time optimised files in cold.ld')
 empty = {n: (0, b'\0' * 4) for n in [''] + late}
 raw = link(empty)
 if lto and start_unit() != open('cold_unit.txt').read():

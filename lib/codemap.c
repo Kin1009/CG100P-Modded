@@ -87,9 +87,39 @@ static void purge(void const *p, size_t n)
     __asm__ volatile("synco" ::: "memory");
 }
 
+/* V200CORE: parts in an add-in that runs from flash. The table is the loader's, at the start of 64 KiB whose rest it gives us as
+   free RAM ("_ld2"): the entries of the parts' addresses lie in that rest, so it is taken before anyone else has it. After a
+   write to storage the loader makes the table again, but only the image's pages, and those are all it maps in the OS's world */
+static void flash_parts(void)
+{
+    if(!(&part_end[0] > &part_ram[0])) return;
+    uint32_t *t = (uint32_t *)(uintptr_t)gint_cu_flash_table;
+    uint32_t image = gint_cu_flash_pages, first = ((uint32_t)(uintptr_t)part_ram - BASE) >> 12;
+    uint32_t end = ((uint32_t)(uintptr_t)part_end - BASE + 0xFFF) >> 12;
+    uint32_t *mine = first < image ? NULL : kmalloc((end - image) * 4, "_ld2");
+    uint8_t *raw = mine ? kmalloc(0x1FFF, "_ld1") : NULL;
+    if(!raw || mine < t + image || mine > t + first || (uint32_t)(mine - t) + (end - image) < end) {
+        kfree(raw);
+        kfree(mine);
+        return;                             /* (the parts can't be opened; the rest of the add-in runs) */
+    }
+    uint8_t *zero = (uint8_t *)(((uintptr_t)raw + 0xFFF) & ~(uintptr_t)0xFFF);
+    memset(zero, 0, 0x1000);
+    purge(zero, 0x1000);
+    g_zero = ((uint32_t)(uintptr_t)zero & PPN_MASK) | PTEL_4K;
+    for(uint32_t *p = mine; p < t + end; p++) *p = g_zero;
+    writeback(mine, (size_t)((uint8_t *)(t + end) - (uint8_t *)mine));
+    g_table = t;
+    g_pages = (int)end;
+    gint_cu_flash_pages = end;
+}
+
 bool cg_codemap_init(bool safe, uint32_t image_size)
 {
-    if(gint_cu_flash_pages) return true;    /* the loader's flash mode: it maps the pages */
+    if(gint_cu_flash_pages) {               /* the loader's flash mode: it maps the pages */
+        flash_parts();
+        return true;
+    }
     uint32_t phys = code_phys(image_size);
     if(!phys || phys < 0x0C000000u) return false;
     int pages = (int)((image_size + 0xFFF) >> 12), image = pages, late = 0, have = pages;
@@ -156,14 +186,14 @@ bool cg_codemap_init(bool safe, uint32_t image_size)
 
 static void drop(uint32_t first, uint32_t end)
 {
-    uint32_t a = (uint32_t)(uintptr_t)&cg_codemap_drop - BASE + g_phys;
+    uint32_t f = (uint32_t)(uintptr_t)&cg_codemap_drop, a = (g_table[(f - BASE) >> 12] & 0x1FFFF000u) + (f & 0xFFF);
     ((void (*)(uint32_t, uint32_t))(uintptr_t)(a | 0xA0000000u))(first, end);
 }
 
 bool cg_codemap_part(void *addr, uint32_t size, void *mem)
 {
     uint32_t first = ((uint32_t)(uintptr_t)addr - BASE) >> 12, n = (size + 0xFFF) >> 12;
-    if(!g_zero || !g_phys || addr < (void *)part_ram || first + n > (uint32_t)g_pages) return false;
+    if(!g_zero || addr < (void *)part_ram || first + n > (uint32_t)g_pages) return false;
     uint32_t at = (uint32_t)(uintptr_t)addr;
     /* What the caches hold of this memory they hold under one address at a time: out under the one it had until now
        (the heap's, or the part's), before the other is used */

@@ -24,7 +24,7 @@
 #include <stdint.h>
 
 typedef struct { uint8_t *ram; int32_t *done; int32_t len, zlen, share; uint8_t const *z; uint8_t *code; } late_t;     /* (made by lib/coldlink.py) */
-#if defined CG_COLD || defined CG_LATE_TEST
+#if defined CG_COLD || defined CG_PARTS || defined CG_LATE_TEST
 late_t const *late_enter(late_t const *p);              /* (NULL: nothing to do); what was at work */
 void late_leave(late_t const **was);
 uint8_t *late_copy(late_t const *p);                    /* the pack in a block of the heap (free it), not in its place; NULL: no memory */

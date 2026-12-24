@@ -11,7 +11,7 @@ char const *part_why(int why)
         : why == PART_MEMORY ? "Not enough memory" : "";
 }
 
-#if defined CG_COLD && !defined M2_HOST
+#if (defined CG_COLD || defined CG_PARTS) && !defined M2_HOST
 #include "cg.h"
 #include "../../lib/codemap.h"
 #include <gint/kmalloc.h>
