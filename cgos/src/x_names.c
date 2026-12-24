@@ -18,11 +18,17 @@ int xs_kept(int t)
 {
     return !maths_board()->edx ? t : t == XS_FUNC ? XS_EFUNC : t == XS_DISC ? XS_CROSS : t == XS_SHAPE ? XS_VECT : t;
 }
-bool xs_hidden(int t) { return !xs_shown() || xs_kept(t) != t || (t == XS_P3LDS && maths_board()->edx) || (t == XS_DISCR && !dm_there()); }       /* (the cars are AQA's large data set: Edexcel's is in Database) */
+bool xs_hidden(int t)
+{
+    if(!xs_shown() || xs_kept(t) != t || (t == XS_P3LDS && maths_board()->edx)) return true;     /* (the cars are AQA's large data set: Edexcel's is in Database) */
+    return t == XS_DISCR ? !dm_there() : XS_FURTHER(t) && t != XS_FDRV && !PART_THERE(furth);
+}
 
 /* V200SUBJ: whose question type t is. The Further options that not every board has, and who asks them (REPORT-v200fmopts.md, section 2;
    AQA's groups and binary operations are in its Discrete option). A type that is not here is everybody's */
-int xs_subject(int t) { return XS_FURTHER(t) ? SJ_FURTHER : SJ_MATHS; }
+/* (a discrete random variable's E(X) and Var(X) with letters: Further Maths' with AQA, in the A-level with Edexcel, 9MA0) */
+static bool in_maths(int t) { return !XS_FURTHER(t) || (t == XS_FDRV && subject_taken(SJ_MATHS) && subject_board(SJ_MATHS) == BD_EDEXCEL); }
+int xs_subject(int t) { return in_maths(t) ? SJ_MATHS : SJ_FURTHER; }
 static struct { uint8_t t, boards; } const options[] = {
 #define A_ (1 << BD_AQA)
 #define E_ (1 << BD_EDEXCEL)
@@ -36,13 +42,13 @@ static struct { uint8_t t, boards; } const options[] = {
 };
 bool xs_taken(int t)
 {
-    if(!XS_FURTHER(t)) return subject_maths() || (t == XS_VTGRAPH && board_gcse());      /* (GCSE's speed-time graphs are that form) */
+    if(in_maths(t)) return subject_maths() || (t == XS_VTGRAPH && board_gcse());      /* (GCSE's speed-time graphs are that form) */
     if(!subject_taken(SJ_FURTHER)) return false;
     int b = subject_board(SJ_FURTHER);
     for(unsigned i = 0; b != BD_ALL && i < sizeof options / sizeof *options; i++) if(options[i].t == t) return options[i].boards >> b & 1;
     return true;
 }
-board_t const *xs_board(int t) { return XS_FURTHER(t) ? further_board() : maths_board(); }
+board_t const *xs_board(int t) { return in_maths(t) ? maths_board() : further_board(); }
 
 /* k: 0 the name in the lists, 1 the shorter one over its form. (Edexcel's own, if it has one: as x_eqx.c's sform()) */
 static char const *solve_text(int t, int k)

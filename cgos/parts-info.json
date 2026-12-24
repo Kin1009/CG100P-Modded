@@ -14,6 +14,23 @@
     "edexcel"
    ]
   },
+  "CGFURTH.CGP": {
+   "title": "Further Maths",
+   "about": "Further Maths in Solve a Question: AQA (7367) and the options of Edexcel, OCR and OCR MEI",
+   "default": true,
+   "required": false,
+   "needs": [
+    "CGMATHS.CGP"
+   ],
+   "subject": "further",
+   "level": "A-level",
+   "boards": [
+    "aqa",
+    "edexcel",
+    "ocr",
+    "mei"
+   ]
+  },
   "CGPYTHON.CGP": {
    "title": "Python",
    "about": "The Python app: Casio's MicroPython 1.9.4, and 1.29 with CG100+ extras on",

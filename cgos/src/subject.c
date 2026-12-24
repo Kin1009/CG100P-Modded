@@ -18,7 +18,7 @@ void calc_save_settings(void);
 extern bopti_image_t img_sys_status;
 
 static bool maths_there(void) { return PART_THERE(solve); }
-static bool further_there(void) { return PART_THERE(solve); }
+static bool further_there(void) { return PART_THERE(solve) && PART_THERE(furth); }
 static bool bio_there(void) { return PART_THERE(bio); }
 static bool chem_there(void) { return PART_THERE(chem); }
 static bool phys_there(void) { return PART_THERE(phys); }
@@ -35,7 +35,7 @@ static bool gcse_run(void) { return sci_run(&sci_gcse); }
 /* (Biology, Chemistry, Physics and Computer Science were made from AQA's specifications: no other board has anything of its own there) */
 subject_t const subjects[NSJ] = {
     [SJ_MATHS] = { "A-level Maths", "maths", NULL, "maths math mathematics alevel level", "CGMATHS.CGP", B(AQA) | B(EDEXCEL), false, maths_there, maths_run, "Solve a Question" },
-    [SJ_FURTHER] = { "Further Maths", "further", NULL, "further maths mathematics alevel level", "CGMATHS.CGP", B(AQA) | B(EDEXCEL) | B(OCR) | B(MEI) | B(ALL), false, further_there, further_run, "Solve a Question" },
+    [SJ_FURTHER] = { "Further Maths", "further", NULL, "further maths mathematics alevel level", "CGFURTH.CGP", B(AQA) | B(EDEXCEL) | B(OCR) | B(MEI) | B(ALL), false, further_there, further_run, "Solve a Question" },
     [SJ_BIO] = { "Biology", "biology", "Biology", "biology bio", "CGBIO.CGP", B(AQA), false, bio_there, bio_run, NULL },
     [SJ_CHEM] = { "Chemistry", "chemistry", "Chemistry", "chemistry chem", "CGCHEM.CGP", B(AQA), false, chem_there, chem_run, NULL },
     [SJ_PHYS] = { "Physics", "physics", "Physics", "physics", "CGPHYS.CGP", B(AQA), false, phys_there, phys_run, NULL },

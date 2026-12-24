@@ -707,7 +707,6 @@ static void pow_letters(cx e, bool in, bool *pw)
     if(c_type(e) < C_FN) return;
     for(int i = 0; i < c_n(e); i++) pow_letters(c_arg(e, i), in || (c_type(e) == C_POW && i == 1 && !(c_type(c_arg(e, 0)) == C_SYM && c_kind(c_arg(e, 0)) == S_E)), pw);
 }
-static void fm_sym_name(int s, char *o) { if(s < 26) { o[0] = (char)(s == 23 ? 'x' : 'a' + s); o[1] = 0; } else strcpy(o, s == S_THETA ? THETA : s == S_X ? "x" : s == S_R ? "r" : "?"); }
 static bool t_mdim(A)
 {
     bool ok = true;

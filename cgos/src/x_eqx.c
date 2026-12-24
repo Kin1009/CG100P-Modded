@@ -5981,6 +5981,8 @@ static bool solve_form(int t)
 bool xq_solve_form(int t)
 {
     if(t < 0 || t >= XS_N) return false;
+    /* (Further Maths is a part of its own: read here, before its form is drawn, not when EXE is pressed) */
+    if(XS_FURTHER(t) && t != XS_FDRV && t != XS_DISCR && !PART_READY(furth, NULL)) return false;
     int was = subject_use(xs_subject(t));
     bool home = solve_form(t);
     subject_use(was);
