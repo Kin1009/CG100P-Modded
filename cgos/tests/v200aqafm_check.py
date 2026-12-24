@@ -125,6 +125,23 @@ L = symbols('L', positive=True)
 OK['exponential with a letter: proved'] = simplify(integrate(x*L*exp(-L*x), (x, 0, oo)) - 1/L) == 0 and simplify(integrate(x**2*L*exp(-L*x), (x, 0, oo)) - 2/L**2) == 0
 OK['a cumulative distribution function'] = diff(x**2/16, x) == x/8 and (2*sqrt(2))**2/16 == Rational(1, 2) and integrate(x*x/8, (x, 0, 4)) == Rational(8, 3)
 OK['roots of unity, both ranges of θ'] = all(near(Abs((2*exp(2*I*pi*i/5))**5 - 32), 0) for i in range(5))
+g = x/25
+E1, E2 = 5*Rational(1, 5) + integrate(x*g, (x, 0, 5)), 25*Rational(1, 5) + integrate(x**2*g, (x, 0, 5))
+OK['part discrete, part continuous'] = Rational(1, 2) + integrate(g, (x, 0, 5)) == 1 and E1 == Rational(8, 3) and E2 - E1**2 == Rational(149, 36) and E2 == Rational(45, 4) and near(Rational(3, 10) + Rational(1, 50)*10, .5) and near(sqrt(10), 3.1623, 1e-4) and near(integrate(g, (x, 2, 5)), .42) and near(integrate(g, (x, 2, 5)) + Rational(1, 5), .62)
+kk = solve(Rational(1, 4) + a + integrate(a*x, (x, 0, 2)) - 1, a)[0]
+E1, E2 = 2*kk + integrate(kk*x**2, (x, 0, 2)), 4*kk + integrate(kk*x**3, (x, 0, 2))
+OK['part discrete: the letter from a total of 1'] = kk == Rational(1, 4) and E1 == Rational(7, 6) and E2 - E1**2 == Rational(23, 36) and near(Rational(1, 4) + integrate(kk*x, (x, 0, sqrt(2))), .5)
+OK['the derivative of sin⁻¹ proved'] = simplify(diff(asin(x), x) - 1/sqrt(1 - x**2)) == 0 and simplify(cos(asin(x)) - sqrt(1 - x**2)) == 0
+OK['cos⁻¹ at an exact value'] = acos(Rational(1, 2)) == pi/3 and simplify(diff(acos(x), x) + 1/sqrt(1 - x**2)) == 0
+OK['sinh⁻¹ as a logarithm, proved'] = simplify(sinh(log(x + sqrt(x**2 + 1))).rewrite(exp) - x) == 0
+OK['E of 18 over x cubed, for a table'] = 18*(Rational(2, 10) + Rational(3, 10)/8 + Rational(5, 10)/27) == Rational(553, 120)
+OK['E of 18 over x cubed, for a pdf'] = integrate(18/x**3*x/12, (x, 1, 5)) == Rational(6, 5) and integrate(x*x/12, (x, 1, 5)) == Rational(31, 9)
+OK['work done by a force in x'] = integrate(6*x + 2, (x, 0, 2)) == 16 == Rational(1, 2)*2*4**2
+OK['a force in t, until a time'] = 1 + integrate(3*x, (x, 0, 2)) == 7 and integrate(1 + 3*x**2/2, (x, 0, 2)) == 6
+c0 = 50 + 2*mp.sqrt(2)*mp.erfinv(mp.mpf('.9'))
+OK['Type II error, a Normal mean'] = near(mp.ncdf((c0 - 54)/2), .361, 6e-4)
+bi = lambda q, lo, hi: sum(mp.binomial(20, i)*mp.mpf(q)**i*(1 - mp.mpf(q))**(20 - i) for i in range(lo, hi + 1))
+OK['Type II error, a proportion'] = near(bi(.3, 10, 20), .04796, 1e-5) and bi(.3, 9, 20) > .05 and near(bi(.5, 0, 9), .41190, 1e-5)
 good = 0
 for nm in names:
     r = bool(OK.get(nm, False))

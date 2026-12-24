@@ -2659,7 +2659,7 @@ static bool t_fdm(A)
     if(pw && N >= 2 && N <= 10) {
         head("Let z=cos " THETA "+" IU " sin " THETA);
         fw("z-" FRA("1", "z") " = 2" IU " sin " THETA ", z+" FRA("1", "z") " = 2cos " THETA);
-        fl("de Moivre: z" SUP("n") " = cos n" THETA "+" IU " sin n" THETA);
+        fw("de Moivre: z" SUP("n") " = cos n" THETA "+" IU " sin n" THETA);
         fw(FRA("1", "z" SUP("n")) " = z" SUP("-n") " = cos(-n" THETA ")+" IU " sin(-n" THETA ") = cos n" THETA "-" IU " sin n" THETA);
         fl("Take them away, add them:");
         fw("z" SUP("n") "-" FRA("1", "z" SUP("n")) " = 2" IU " sin n" THETA ", z" SUP("n") "+" FRA("1", "z" SUP("n")) " = 2cos n" THETA);

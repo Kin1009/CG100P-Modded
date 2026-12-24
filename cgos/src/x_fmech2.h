@@ -1636,6 +1636,44 @@ static cx int_over_line(cx e)
     if(cas_error) { cas_error = 0; return 0; }
     return r;
 }
+/* A force in x (r: v squared) or in the time (r: v, r2: x): what is asked "until" a speed uv, an acceleration (da = 0) or a value ux of s,
+   from s0 on, and the work the force does on the way */
+static bool mvf_until(cx F, cx R, cx r, cx r2, cx uv, cx da, cx ux, cx s0, int s)
+{
+    bool wx = s == S_X;
+    if(!uv && !da && !ux) return true;
+    next_part();
+    head(ux ? wx ? "Until x is that" : "Until t is that" : uv ? "Until the speed is that" : "Until the acceleration is that");
+    if(!ux) {
+        cx e = da ? da : c_sub(r, wx ? c_mul(uv, uv) : uv), v[8], so;
+        double x[8], b = INFINITY, lo = fval(s0);
+        fw(R0 " = 0", sm(cas_expand(e)));
+        so = cas_solve(c_rel(R_EQ, cas_expand(e), c_int(0)), s);
+        cas_work_reset();
+        int n = so && !cas_error ? real_roots(so, x, v, 8) : 0;
+        cas_error = 0;
+        for(int i = 0; i < n; i++) if(x[i] > lo + 1e-9 && x[i] < b) { b = x[i]; ux = v[i]; }
+        if(!ux) return fail("Math ERROR", uv ? "It never has that speed" : "It never has that acceleration", uv ? 7 : 8);
+        fw(wx ? "x = " R0 : "t = " R0, dn(ux));
+        av(wx ? "x then=" : "t then=", ux, wx ? "m" : "s");
+    }
+    cx v = sm(cas_subst(r, s, ux));
+    if(wx) {
+        if(!(fval(v) >= -1e-9) && isfinite(fval(v))) return fail("Math ERROR", "It stops before it gets there", 9);
+        fw("v" SQ " = " R0, dn(v));
+        v = pos_roots(sm(c_sqrt(v)));
+    }
+    fw("v = " R0, dn(v));
+    av("v then=", v, "m/s");
+    if(!wx && r2) { cx w = sm(cas_subst(r2, s, ux)); fw("x = " R0, dn(w)); av("x then=", w, "m"); }
+    if(wx) for(int i = 0; i < 2; i++) {         /* the work of each: the area under its graph */
+        cx f = i ? R : F, G = c_is(f, 0) ? 0 : integ(f, S_X), w = G ? sm(cas_expand(c_sub(cas_subst(G, S_X, ux), cas_subst(G, S_X, s0)))) : 0;
+        if(!w || cas_error) { cas_error = 0; continue; }
+        fw(i ? "Work against resistance = " INTG "(" R0 ")dx, " R1 " to " R2 ", = " R3 : "Work done by the force = " INTG "(" R0 ")dx, " R1 " to " R2 ", = " R3, f, s0, ux, dn(w));
+        av(i ? "Work against resistance=" : "Work done=", w, "J");
+    }
+    return !cas_error;
+}
 static bool t_mvf(A, uint8_t const *ch)
 {
     bool ok = true;
@@ -1683,14 +1721,14 @@ static bool t_mvf(A, uint8_t const *ch)
             cx r = sm(c_mul(c_int(2), c_add(q, C)));
             fw("v" SQ " = " R0, r);
             sv(plab("v\xe5\xc2="), r);
-            return !cas_error;
+            return !cas_error && mvf_until(F, R, r, 0, uv, ua ? c_sub(f, ua) : 0, ux, x0, S_X);
         }
         cx r = sm(c_add(q, c_sub(v0, cas_subst(q, T, c_int(0)))));
         fw("v = " R0 "+c = " R1, q, r);
         sv(plab("v="), r);
         cx r2 = integ(r, T);
         if(r2) { r2 = sm(c_add(r2, c_sub(x0, cas_subst(r2, T, c_int(0))))); fw("x = " R0, r2); sv(plab("x="), r2); }
-        return !cas_error;
+        return !cas_error && mvf_until(F, R, r, r2, uv, ua ? c_sub(f, ua) : 0, ux, c_int(0), T);
     }
     cx in = sm(c_div(wx ? v : c_int(1), f));
     head("Separate and integrate");

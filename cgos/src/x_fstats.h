@@ -1337,7 +1337,7 @@ static bool t_fdrv(A)
         cx g = parse(a[3], 3, &ok);
         if(!ok) return false;
         g = cas_subst(g, 23, X);
-        cx m = sm(cas_diff(g, S_X)), c0 = sm(cas_subst(g, S_X, c_int(0))), EY, VY;
+        cx m = sm(cas_diff(g, S_X)), c0 = m && c_free_of(m, S_X) ? sm(cas_subst(g, S_X, c_int(0))) : 0, EY, VY;    /* (1/x has no value at 0) */
         head("The new variable");
         fw("Y = " R0, g);
         if(m && c_free_of(m, S_X)) {
@@ -1999,6 +1999,7 @@ static bool fs_elim(cx const *eq, int ne, int const *L, int nl, cx *v)
     cas_error = 0;
     return false;
 }
+static bool t_mixed(A, pc_t *q, int n);
 static bool t_fpdf(A, uint8_t const *ch)
 {
     static uint8_t const ff[3] = { 1, 4, 6 }, fh[3] = { 3, 5, 7 };
@@ -2017,6 +2018,7 @@ static bool t_fpdf(A, uint8_t const *ch)
     }
     if(!n) return fail("Missing Value", NULL, 1);
     for(int i = 0; i + 1 < n; i++) if(is_inf(q[i].hi)) return fail("Missing Value", "Where this piece ends", fh[i]);
+    if(a[16][0] || a[17][0]) return cdf ? fail("Math ERROR", "Exact values: fill in f(x),\nnot F(x)", 0) : t_mixed(a, q, n);
     if(a[8][0]) { EX = parse(a[8], 8, &ok); if(!ok) return false; }
     for(int i = 0; i < n; i++) for(int s = 0; s < 26; s++) {
         if(s == 23 || s == l1 || s == l2 || s == l3) continue;

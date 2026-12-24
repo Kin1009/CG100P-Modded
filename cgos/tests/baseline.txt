@@ -189,4 +189,4 @@ v200qpicstest 343 343
 v200binomtest 735 735
 v200edgestest 701 701
 v200cstest 1933 1933
-v200aqafmtest 186 186
+v200aqafmtest 208 208

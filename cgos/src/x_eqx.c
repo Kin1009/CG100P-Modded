@@ -1062,8 +1062,8 @@ static form_t const sforms[XS_N] = {
         { "Lower T\xf7" "e=", F_EXPR, D_NONE, 1, "Lower string: its tension \xf7\nits extension", FNONE },
         { "its length=", F_EXPR, D_NONE, 1, "Its natural length", FNONE },
         { "A to C=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
-    [XS_FHFN] = { "Further: sinh, cosh, tanh", "Hyperbolic Functions", 2, (field_t const[]){
-        { "Function:", F_CHOICE, D_NONE, 0, "Function: its definition,\ngraph, range, derivative", "sinh|cosh|tanh|sech|cosech|coth|sinh\xe5\xca|cosh\xe5\xca|tanh\xe5\xca" },
+    [XS_FHFN] = { "Further: sinh, cosh, tanh", "Function Facts", 2, (field_t const[]){
+        { "Function:", F_CHOICE, D_NONE, 0, "Function: its definition,\ngraph, range, derivative", "sinh|cosh|tanh|sech|cosech|coth|sinh\xe5\xca|cosh\xe5\xca|tanh\xe5\xca|sin\xe5\xca|cos\xe5\xca|tan\xe5\xca" },
         { "Of:", F_EXPR, D_NONE, 1, "Of: a value (ln 2), or x\n(empty: x)", "(empty: x)" } } },
     /* V110FMSTATS: Further Maths, statistics (x_fstats.h) */
 #define SMPL \
@@ -1172,7 +1172,7 @@ static form_t const sforms[XS_N] = {
         { "Split: values=", F_WHOLE, D_NONE, 1, "Split at, with more values: 3\nrolls, 1 of them below it and\n2 above", "(empty: 2)" },
         { "how many below=", F_WHOLE, D_NONE, 1, NULL, "(empty: 1)" },
         { "SDs from mean=", F_NUM, D_NONE, 1, "SDs from mean: P(X is further\nthan this many SDs from it);\n1/2 for 2(X-" MU ")" DIV "\xe6\x51>1", FNONE } } },
-    [XS_FPDF] = { "Further: pdf f(x), cdf F(x)", "pdf f(x), cdf F(x)", 16, (field_t const[]){
+    [XS_FPDF] = { "Further: pdf f(x), cdf F(x)", "pdf f(x), cdf F(x)", 18, (field_t const[]){
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the probability density\nfunction f(x), or the\ncumulative one F(x)", "f(x), the pdf|F(x), the cdf" },
         { "Function=", F_EXPR, D_NONE, 0, "Its part that is not 0 or 1, in\nx, letters too: K(4-x)", NULL },
         { "From x=", F_EXPR, D_NONE, 0, "From, to: where that part\napplies", NULL },
@@ -1188,7 +1188,9 @@ static form_t const sforms[XS_N] = {
         { "Find E of:", F_EXPR, D_NONE, 1, "Find E of: e.g. 1/x or x" SQ, FNONE },
         { "Letter is=", F_EXPR, D_NONE, 1, "Letter is: its value, when\nthe question gives one later\n(empty: answers with it in)", FNONE },
         { "Given P(X<k): k=", F_EXPR, D_NONE, 1, "When a probability is given to\nfind the letters: P(X<k)=p\n(two of them: 1,2.5)", FNONE },
-        { "p=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
+        { "p=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Exact values x=", F_EXPR, D_NONE, 1, "Part discrete: X can also be\nexactly these, commas between:\n0,10, each with its own P", FNONE },
+        { "their P=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
     [XS_FDRV] = { "Further: Discrete X: E, Var", "Discrete X: E, Var", 9, (field_t const[]){
         { "Values of x:", F_EXPR, D_NONE, 0, "Values of x: commas between,\n0,1,2,3", NULL },
         { "P(X=x):", F_EXPR, D_NONE, 0, "P(X=x): one for each x, commas\nbetween, letters too; or the\nformula in x: Kx(5-x)", NULL },
@@ -1552,7 +1554,7 @@ static form_t const sforms[XS_N] = {
         { "Start x=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
         { "In V, find:", F_CHOICE, D_NONE, 0, "With a force in v", "The time|The distance" },
         { "It moves:", F_CHOICE, D_NONE, 0, "Up or down: its weight is put in\nfor you", "Level|Falling|Straight up" },
-        { "Until v=", F_EXPR, D_NONE, 1, "And the work done against the\nresistance up to there", FNONE },
+        { "Until v=", F_EXPR, D_NONE, 1, "And the work done up to there", FNONE },
         { "Until accel.=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Until x or t=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },

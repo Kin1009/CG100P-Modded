@@ -138,6 +138,17 @@ METHODS = [
     ('rectangular on a to b: proved', 'rectangular distribution', '_\'a;\'b;$', ['(a+b)÷(2)', '((b-a)²)÷(12)']),
     ('exponential with a letter: proved', 'exponential distribution', '\'k;$', ['Mean=1÷λ', 'Variance=1÷λ²']),
     ('a cumulative distribution function', 'cumulative distribution function', ';_;/x²_16>;0;4;$', ['f(x)=(x)÷(8)', '2√(2)', '(8)÷(3)']),
+    ('part discrete, part continuous', 'part discrete', '_/x_25>;0;5;______2;5;x²;___0,5;.3,.2;$', ['E(X)=(8)÷(3)', '(149)÷(36)', 'Median=3.1623', '(45)÷(4)', 'P=0.62', 'Without ends=0.42']),
+    ('part discrete: the letter from a total of 1', 'part discrete', '_\'Kx;0;2;____________0,2;/1_4>,\'K;$', ['k=(1)÷(4)', 'E(X)=(7)÷(6)', '(23)÷(36)', 'Median=1.4142']),
+    ('the derivative of sin⁻¹ proved', 'arcosh', ';_________;$', ['Differentiate by x: cos y', 'cos²y=1-sin²y=1-x²', '(1)÷(√(1-x²))']),
+    ('cos⁻¹ at an exact value', 'arcosh', ';__________;/1_2>;$', ['Value=(π)÷(3)', '-(1)÷(√(1-x²))']),
+    ('sinh⁻¹ as a logarithm, proved', 'arcosh', ';______;$', ['x=sinhy=(e^y-e^(-y))÷(2)', 'y=ln(x+√(x²+1))']),
+    ('E of 18 over x cubed, for a table', 'expectation', '1,2,3;.2,.3,.5;_18x^-3>;$', ['E(Y)=(553)÷(120)']),
+    ('E of 18 over x cubed, for a pdf', 'probability density', '_/x_12>;1;5;________18x^-3>;$', ['E=(6)÷(5)', '(31)÷(9)']),
+    ('work done by a force in x', 'work variable force', "2;6x+2;_0;0;__4;$", ['xthen=2m', 'vthen=4m/s', 'Workdone=16J']),
+    ('a force in t, until a time', 'work variable force', "2;6't;_1;0;____2;$", ['vthen=7m/s', 'xthen=6m']),
+    ('Type II error, a Normal mean', 'type error', ';__;50;;_;5;_25;10;54;$', ['0.36124', '0.63876']),
+    ('Type II error, a proportion', 'type error', ';_;.3;;_;5;_20;_.5;$', ['0.04796', '0.4119']),
     ('roots of unity, both ranges of θ', 'roots unity', '\'Z^5>=32;$', ['z=2e^(i(2π)÷(5))', '(8π)÷(5)']),
 ]
 # 3. an A-level question's words: the first row, as before the Further types came

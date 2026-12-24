@@ -266,3 +266,166 @@ static bool t_fexpo(A)
     sy("They happen randomly, independently, one at a time, at a constant average rate");
     return !cas_error || fail("Math ERROR", NULL, 0);
 }
+
+//--- Part discrete, part continuous: t_fpdf's pieces, and values X can be exactly ---------------------------------
+
+#define MXN 6
+/* the sum of g(x) P(X=x) over the exact values, with its line */
+static cx mx_sum(cx const *x, cx const *p, int nx, cx g, char const *nm)
+{
+    cx T = c_int(0), t[MXN][2];
+    for(int i = 0; i < nx; i++) { t[i][0] = sm(cas_subst(g, S_X, x[i])); t[i][1] = p[i]; T = c_add(T, c_mul(t[i][0], p[i])); }
+    char b[100];
+    snprintf(b, sizeof b, "%s" R0 "\xa9" R1 "%s", nm, nx > 1 ? "+" R2 "\xa9" R3 : "");
+    if(nx < 3) fw(b, t[0][0], t[0][1], nx > 1 ? t[1][0] : 0, nx > 1 ? t[1][1] : 0);
+    return sm(cas_expand(T));
+}
+/* P(X<=v): the exact values up to v and the area up to v */
+static double mx_F(pc_t const *q, int n, double const *xv, double const *pv, int nx, double v, bool with)
+{
+    double t = 0;
+    for(int i = 0; i < nx; i++) if(xv[i] < v - 1e-9 || (with && xv[i] < v + 1e-9)) t += pv[i];
+    for(int i = 0; i < n; i++) {
+        double lo = lev(q[i].lo, -1, 0), hi = is_inf(q[i].hi) ? INFINITY : lev(q[i].hi, -1, 0);
+        if(v > lo) t += lev(q[i].F, S_X, v < hi ? v : hi);
+    }
+    return t;
+}
+static bool t_mixed(A, pc_t *q, int n)
+{
+    cx x[MXN], p[MXN], X = c_sym(S_X), sp = c_int(0), EX = 0;
+    double xv[MXN], pv[MXN];
+    bool ok = true;
+    if(!a[16][0] || !a[17][0]) return fail("Missing Value", "The exact values and their P:\nboth", a[16][0] ? 17 : 16);
+    int nx = fs_cxs(a[16], 16, x, MXN), np = nx ? fs_cxs(a[17], 17, p, MXN) : 0, L[2], nl = 0;
+    if(!np) return false;
+    if(nx != np) return fail("Dimension ERROR", "One P for each exact value", 17);
+    if(a[8][0]) { EX = parse(a[8], 8, &ok); if(!ok) return false; }
+    if(a[14][0] || a[9][0]) return fail("Math ERROR", "Not with exact values:\nleave this empty", a[14][0] ? 14 : 9);
+    for(int s = 0; s < 26; s++) {
+        bool in = false;
+        if(s == 23) continue;
+        for(int i = 0; i < n; i++) if(!c_free_of(q[i].f, s) || !c_free_of(q[i].lo, s) || !c_free_of(q[i].hi, s)) in = true;
+        for(int i = 0; i < nx; i++) if(!c_free_of(p[i], s)) in = true;
+        if(!in) continue;
+        if(nl == 2) return fail("Range ERROR", "At most two letters", 1);
+        L[nl++] = s;
+    }
+    head("Total probability is 1");
+    for(int i = 0; i < nx; i++) sp = c_add(sp, p[i]);
+    sp = sm(cas_expand(sp));
+    cx area = fs_total(q, n, 0, "Area = ");
+    if(!area) return fail("Math ERROR", "No exact integral found", 1);
+    fw("Exact values: their P add to " R0, sp);
+    cx tot = sm(cas_expand(c_add(sp, area)));
+    fw("Area under f(x): " R0 ", so " R1 "+" R0 " = " R2, area, sp, tot);
+    if(nl) {
+        cx eq[2] = { sm(cas_expand(c_sub(tot, c_int(1)))), 0 }, v[2] = { 0 };
+        fw(R0 " = 1", tot);
+        if(EX) {
+            cx m = fs_total(q, n, X, NULL);
+            if(!m) return fail("Math ERROR", "No exact integral found", 8);
+            m = sm(cas_expand(c_add(m, mx_sum(x, p, nx, X, "Exact values in E(X): "))));
+            fw("E(X): " R0 " = " R1, m, EX);
+            eq[1] = sm(cas_expand(c_sub(m, EX)));
+        }
+        if(!fs_elim(eq, EX ? 2 : 1, L, nl, v)) {
+            if(nl == 2) return fail("Missing Value", "Two letters: fill in E(X)", 8);
+            cx so = cas_solve(c_rel(R_EQ, eq[0], c_int(0)), L[0]);
+            cas_work_reset();
+            int ns = !so || cas_error ? 0 : c_type(so) == C_LIST ? c_n(so) : 1;
+            cas_error = 0;
+            for(int j = 0; j < ns && !v[0]; j++) {      /* the one that leaves every probability 0 or more */
+                cx w = c_type(so) == C_LIST ? c_arg(so, j) : so;
+                bool good = isfinite(fval(w)) && fval(sm(cas_subst(area, L[0], w))) >= 0;
+                for(int i = 0; i < nx; i++) if(!(fval(sm(cas_subst(p[i], L[0], w))) >= 0)) good = false;
+                if(good) v[0] = w;
+            }
+            if(!v[0]) return fail("Math ERROR", "The letter can't be found", 1);
+        }
+        for(int j = 0; j < nl; j++) {
+            fw(R0 " = " R1, c_sym(L[j]), v[j]);
+            fa(plab(""), R0 "=" R1, c_sym(L[j]), v[j]);
+            for(int i = 0; i < n; i++) { q[i].f = sm(cas_subst(q[i].f, L[j], v[j])); q[i].lo = sm(cas_subst(q[i].lo, L[j], v[j])); if(!is_inf(q[i].hi)) q[i].hi = sm(cas_subst(q[i].hi, L[j], v[j])); }
+            for(int i = 0; i < nx; i++) p[i] = sm(cas_subst(p[i], L[j], v[j]));
+        }
+    }
+    else if(!(fabs(fval(tot) - 1) < 1e-6)) return fail("Math ERROR", "Its total probability is not 1", 17);
+    for(int i = 0; i < nx; i++) {
+        xv[i] = fval(x[i]); pv[i] = fval(p[i]);
+        if(!isfinite(xv[i])) return fail("Math ERROR", "Exact values: numbers", 16);
+        if(!(pv[i] >= 0 && pv[i] <= 1)) return fail("Math ERROR", "A probability is 0 to 1", 17);
+    }
+    for(int i = 0; i < n; i++) {
+        double lo = fval(q[i].lo), hi = is_inf(q[i].hi) ? lo + 20 : fval(q[i].hi);
+        if(!(lo < hi)) return fail("Math ERROR", "The ends are the wrong way\nround", 2);
+        for(int k = 1; k < 20; k++) if(lev(q[i].f, S_X, lo + (hi - lo) * k / 20) < -1e-12) return fail("Math ERROR", "f(x) is below 0 there", 1);
+        cx G = fs_int(q[i].f), l = G ? at_x(G, q[i].lo) : 0;
+        if(!l) return fail("Math ERROR", "No exact integral found", 1);
+        q[i].F = cas_expand(c_sub(G, l));               /* the area from this piece's start */
+    }
+    next_part();
+    head("E(X) and Var(X): add the exact values to the integral");
+    cx M = fs_total(q, n, X, "\xe6\xbb" "xf(x)dx = "), Q = M ? fs_total(q, n, c_mul(X, X), "\xe6\xbb" "x" SQ "f(x)dx = ") : 0;
+    if(M) {
+        cx s1 = mx_sum(x, p, nx, X, "Exact values: "), m1 = sm(cas_expand(c_add(M, s1)));
+        fw("E(X) = " R0 "+" R1 " = " R2, s1, M, m1);
+        S->value(plab("E(X)="), m1);
+        if(Q) {
+            cx s2 = mx_sum(x, p, nx, c_mul(X, X), "Exact values, x" SQ ": "), m2 = sm(cas_expand(c_add(Q, s2))), V = sm(cas_expand(c_sub(m2, c_mul(m1, m1))));
+            fw("E(X" SQ ") = " R0 "+" R1 " = " R2, s2, Q, m2);
+            fw("Var(X) = E(X" SQ ")-E(X)" SQ " = " R0, V);
+            S->value(plab("Var(X)="), V);
+            sy("Standard deviation = " ROOT "Var(X) = %s", g5(sqrt(fval(V))));
+            an("SD=%s", g5(sqrt(fval(V))));
+        }
+    }
+    else sy("E(X): the integral is not finite, or has no exact value");
+    cas_error = 0;
+    next_part();
+    head("Median and quartiles");
+    double lo0 = fval(q[0].lo), hi0 = is_inf(q[n - 1].hi) ? lo0 + 1 : fval(q[n - 1].hi);
+    for(int i = 0; i < nx; i++) { if(xv[i] < lo0) lo0 = xv[i]; if(xv[i] > hi0) hi0 = xv[i]; }
+    for(int k = 0; k < 40 && mx_F(q, n, xv, pv, nx, hi0, true) < .76; k++) hi0 = lo0 + (hi0 - lo0) * 2;
+    for(int w = 0; w < 3; w++) {
+        static char const *const nm[3] = { "Median", "Lower quartile", "Upper quartile" };
+        double P = w == 0 ? .5 : w == 1 ? .25 : .75, l = lo0, h = hi0, jump = NAN;
+        for(int i = 0; i < nx; i++) if(mx_F(q, n, xv, pv, nx, xv[i], false) < P + 1e-9 && mx_F(q, n, xv, pv, nx, xv[i], true) > P - 1e-9) jump = xv[i];
+        if(isfinite(jump)) { sy("P(X<%s) = %s, P(X" LE "%s) = %s: %s is reached there, so %s = %s", gg(jump), gn(mx_F(q, n, xv, pv, nx, jump, false), 4), gg(jump), gn(mx_F(q, n, xv, pv, nx, jump, true), 4), gg(P), w ? "the quartile" : "the median", gg(jump)); h = jump; }
+        else {
+            for(int k = 0; k < 60; k++) { double m = (l + h) / 2; if(mx_F(q, n, xv, pv, nx, m, true) < P) l = m; else h = m; }
+            sy("%s: P(X" LE "x) = %s at x = %s", nm[w], gg(P), gn(h, 5));
+        }
+        if(!w) an("Median=%s", gn(h, 5));
+    }
+    next_part();
+    if(a[12][0]) {
+        cx g = parse(a[12], 12, &ok);
+        if(!ok) return false;
+        g = cas_subst(g, 23, X);
+        head("E of the new variable");
+        cx s1 = mx_sum(x, p, nx, g, "Exact values: "), v = fs_total(q, n, g, "Integral: ");
+        if(!v || !s1 || cas_error) return fail("Math ERROR", "No exact integral found", 12);
+        cx r = sm(cas_expand(c_add(s1, v)));
+        fw("E(" R0 ") = " R1 "+" R2 " = " R3, g, s1, v, r);
+        S->value(plab("E="), r);
+        next_part();
+    }
+    if(a[10][0] || a[11][0]) {
+        double lo = 0, hi = 0;
+        if(a[10][0] && !value_of(a[10], &lo, 10, "A number")) return false;
+        if(a[11][0] && !value_of(a[11], &hi, 11, "A number")) return false;
+        head("The probability");
+        double v = a[11][0] ? mx_F(q, n, xv, pv, nx, hi, true) : 1, u = a[10][0] ? mx_F(q, n, xv, pv, nx, lo, false) : 0, e = 0;
+        if(a[10][0] && a[11][0] && hi < lo) return fail("Math ERROR", "From is above to", 10);
+        sy("The exact values from there and the area under f(x):");
+        if(a[10][0] && a[11][0]) sy("P(%s" LE "X" LE "%s) = %s", gg(lo), gg(hi), gn(v - u, 6));
+        else if(a[10][0]) sy("P(X" GE "%s) = %s", gg(lo), gn(v - u, 6));
+        else sy("P(X" LE "%s) = %s", gg(hi), gn(v - u, 6));
+        an("P=%s", gn(v - u, 6));
+        for(int i = 0; i < nx; i++) if((a[10][0] && fabs(xv[i] - lo) < 1e-9) || (a[11][0] && fabs(xv[i] - hi) < 1e-9 && !(a[10][0] && hi == lo))) e += pv[i];
+        if(e > 0) { sy("(ends counted; without them %s)", gn(v - u - e, 6)); an("Without ends=%s", gn(v - u - e, 6)); }
+    }
+    cas_error = 0;
+    return true;
+}
