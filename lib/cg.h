@@ -302,6 +302,10 @@ int file_read_part(char const *name, int offset, void *buf, int size);
    multiple of 4096) on, as many as it has; its first size bytes in head. Both in P1 memory. The file's size, or negative. The OS moves files when
    storage is written: the addresses are good until the next call of the OS, and no longer (cg_codemap_pages, codemap.h) */
 int file_pages(char const *name, void *head, int size, int offset, uint32_t *pages, int n);
+/* ... and for whoever has read such a file through once: a file's name (or NULL), and true once a call here has written, renamed or deleted it
+   (set it false again yourself). A computer's changes over the cable don't come through here */
+extern char const *cg_file_watch;
+extern bool cg_file_touched;
 /* Storage files matching a pattern ("*.g3a"), in the OS's order, as MPM
    lists add-ins. Returns how many were written to out, or an error. */
 typedef struct { char name[16]; uint32_t size; } file_entry_t;

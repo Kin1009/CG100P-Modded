@@ -237,9 +237,19 @@ void giac_close(void)
 bool giac_idle(uint32_t *when) { *when = used; return vars_raw && !running; }
 void giac_look_again(void) { failed = PART_OK; }
 void giac_new_files(void) { looked = false; failed = PART_OK; }
+/* CG100+ itself has changed that file since it was looked at last (an upload over the cable to CG100+, the Memory app's Delete) */
+static void see(void)
+{
+    cg_file_watch = GIAC_PART_FILE;
+    if(!cg_file_touched) return;
+    cg_file_touched = false;
+    giac_new_files();
+    parts_look_again();
+}
 
 int giac_run(char const *in, char *out, int size, unsigned ms, int digits)
 {
+    see();
     int n = 0, why = failed ? failed : giac_file_there() ? map(&n) : PART_MISSING;
     if(size > 0) out[0] = 0;
     if(why) {
@@ -264,11 +274,13 @@ int giac_run(char const *in, char *out, int size, unsigned ms, int digits)
     return r;
 }
 
-bool giac_on(void) { return !failed && giac_file_there(); }
+bool giac_on(void) { see(); return !failed && giac_file_there(); }
 bool giac_used(void) { return giac_mem[1] != 0; }
 int giac_state(void)
 {
-    if(!failed && giac_file_there()) {
+    see();
+    giac_look_again();
+    if(giac_file_there()) {
         int n = 0, why = map(&n);
         if(!why) unmap(n);
         else if(why != PART_MEMORY) failed = (uint8_t)why;
