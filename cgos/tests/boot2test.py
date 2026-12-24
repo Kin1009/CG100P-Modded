@@ -323,8 +323,8 @@ down3, _ = sim(PP + ROW)
 case('setting: 2 DOWN lights the Power-off Effect row (not the top one)', down3 != top)
 w, h, d = ppm(top)
 sb = [y for y in range(0, h) if at(d, w, 381, y) == (0, 0, 0)]
-# V110MYTHEME: an eighth row, Menu Animations, last: the other seven are where they were
-case('setting: the page scrolls by one row (Display Settings has more than fit)', 120 < len(sb) < 168, len(sb))       # (V200DIM: ten rows)
+# V110MYTHEME: an eighth row, Menu Animations; V200CARET: one more, Cursor, last: the others are where they were
+case('setting: the page scrolls by its last rows (Menu Animations, Graph Lines, Behind Menus, Cursor)', 110 < len(sb) < 168, len(sb))       # (V200DIM: eleven rows)
 _, errv = sim(PP + ROW, vanilla=True, extra={'SIM_TEXTLOG': '1'})
 case('setting: hidden with the extras off (no Power-off Effect row)', 'Power-off' not in errv.replace('Power-off Effect', 'Power-off') and 'Power-off Animation' not in errv)
 
@@ -391,8 +391,8 @@ def cfg_with(count, slot_value):
 old = cfg_with(slot, None)          # before BOOT2: the values up to SI_LOWER
 _, err9 = with_cfg(old, lambda st: sim(CALC + ' SHIFT AC ON', extra={'SIM_STORE': st}))
 case('setting: a CG100P.CFG from before BOOT2 (its values end before this one) loads, Power-off Animation On',
-     len(cfg) == 128 and 'OFF played' in err9, len(cfg))
-b2 = cfg_with(len(order), 0)        # BOOT2's, Boot Screen Off: the same slot
+     len(cfg) in (96, 128) and 'OFF played' in err9, len(cfg))
+b2 = cfg_with(min(len(order), 80), 0)        # BOOT2's, Boot Screen Off: the same slot
 _, err10 = with_cfg(b2, lambda st: sim(CALC + ' SHIFT AC ON', extra={'SIM_STORE': st}))
 case('setting: one saved by BOOT2 with Boot Screen Off (its slot, %d) reads Power-off Animation Off: instant' % slot,
      'OFF played' not in err10

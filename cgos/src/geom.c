@@ -65,6 +65,14 @@ static uint16_t getpx(int x, int y)
     return (x >= 0 && x < FR_W && y >= 0 && y < FR_H) ? gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] : 0;
 }
 static void bar(int x0, int y0, int x1, int y1, uint16_t c) { drect(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, c); }
+/* V200CARET: the cursor of the two lines typed here, 3 x 22, before a character w wide: it blinks and glides as every other */
+static void typed_cursor(int x, int y, int w)
+{
+    m2_blink_mark(x, y, x + 2, y + 21);
+    bar(x, y, x + 2, y + 21, OS_BLACK);
+    m2_blink_drawn();
+    m2_blink_char(w);
+}
 static int put(int x, int y, osfont_t f, uint16_t c, char const *s) { return os_text(FR_X + x, FR_Y + y, f, c, s) - FR_X; }
 /* V200LANG: what the user wrote (a text, a point's name): never in another language */
 static int put_own(int x, int y, osfont_t f, uint16_t c, char const *s) { return os_text_raw(FR_X + x, FR_Y + y, f, c, s) - FR_X; }
@@ -2954,7 +2962,7 @@ static void ed_draw(void)
             else if(k == ER_T0 || k == ER_T1) bits32(A - 15, y + 4, ed_pen, 15, 16, OS_WHITE);
             else bits32(A - 17, y + 3, ed_more, 17, 18, OS_WHITE);
         }
-        if(ed_typing && i == ed_sel) { int x = 18 * (10 + ed_cur); bar(x, y, x + 2, y + 21, OS_BLACK); }     /* (cgemu: 3 x 22, blinking) */
+        if(ed_typing && i == ed_sel) typed_cursor(18 * (10 + ed_cur), y, 18);     /* (cgemu: 3 x 22, blinking) */
     }
     if(sb) sbar(47, 169, ed_top, 7, ed_n);
 }
@@ -3672,7 +3680,9 @@ static void mbox_draw(void)
             X = put(X, y0 + 4, OSF_MATH, m == M_EXPR && (tk[0] == '(' || tk[0] == ')') ? BLUE : OS_BLACK, box_text(tk, ts, sizeof ts));
             i += l;
         }
-        if(!in_popup) bar(x, y0 + 4, x + 2, y0 + 25, OS_BLACK);
+        char next[4] = "", nt[8];
+        memcpy(next, mtx + mcur, mtx[mcur] ? tok_len(mtx + mcur) : 0);
+        if(!in_popup) typed_cursor(x, y0 + 4, *next ? os_text_width(OSF_MATH, box_text(next, nt, sizeof nt)) : 18);
     }
     else {
         char t[96];

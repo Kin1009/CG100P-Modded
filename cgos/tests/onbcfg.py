@@ -33,11 +33,12 @@ def seen_cfg(**also):
     for x in head:
         s = (s * 31 + x) & 0xffffffff
     data = head + struct.pack('>I', s)
-    s = 0x5a
-    for x in more:
-        s = (s * 31 + x) & 0xffffffff
-    data += more + struct.pack('>I', s)
-    assert count == len(si) and data[12 + si.index('SI_WELCOME')] >= 1, 'onbcfg: the flag is not set'
+    if len(le) == 128:                      # V200CARET: the values past the 80th (settings.c, cfg2_t)
+        s = 0x5a
+        for x in more:
+            s = (s * 31 + x) & 0xffffffff
+        data += more + struct.pack('>I', s)
+    assert count == min(80, len(si)) and data[12 + si.index('SI_WELCOME')] >= 1, 'onbcfg: the flag is not set'
     if not os.path.exists(path) or open(path, 'rb').read() != data:
         open(path, 'wb').write(data)
     return path

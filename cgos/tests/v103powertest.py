@@ -277,12 +277,16 @@ AUTO = lambda d: ['long=590', 'seqname=' + sd(d) + '/off', 't0', 'trace=10:2000:
 # (V110G3D: in CG100+ from 585 s, to see the off begin: how far into the 10 minutes the saved state is moves with the build)
 AUTOIN = lambda d: ['long=585', 'seqname=' + sd(d) + '/off', 't0', 'trace=10:2000:0']
 COLD = lambda d: ['seqname=' + sd(d) + '/on', 'cold', 'trace=5:1600:3000']
+HELD = range(100, 340, 20)
 scen = {
     'cold-on': (onfl, lambda d: COLD(d)),
     'cold-off': (offfl, lambda d: COLD(d)),
     'in': (None, lambda d: ['load=' + on, *OFFT(d), *ONT(d)]),
     'in-none': (None, lambda d: ['load=' + on, *FX('8'), *OFFT(d), *ONT(d)]),
     'in-casio': (None, lambda d: ['load=' + on, *FX('7'), *OFFT(d), *ONT(d)]),
+    # (V200CARET: AC held as long as fingers do, a setting still to be saved: one of the save's file calls sees it go down, none sees it up)
+    **{'in-held%d' % ms: (None, lambda d, ms=ms: ['load=' + on, *FX('7'), 'seqname=' + sd(d) + '/off', 'SHIFT', 't0', 'down=AC', 'wait=%d' % ms,
+                                                  'up=AC', 'trace=5:400:0']) for ms in HELD},
     'out-on': (None, lambda d: ['load=' + on, *EXIT, *OFFT(d), *ONT(d)]),
     'out-off': (None, lambda d: ['load=' + off, *EXIT, *OFFT(d), *ONT(d)]),
     'out-none': (None, lambda d: ['load=' + on, *FX('8'), *EXIT, *OFFT(d), *ONT(d)]),
@@ -440,6 +444,8 @@ if len(sg) >= 2:
     check('emu: Power-off Effect Casio (the OS\'s own off and message), ON: CG100+ at %s ms' % t, ok)
 else:
     check('emu: Power-off Effect Casio: traced', False)
+stays = [ms for ms in HELD if not any(' lit 0 ' in l for l in R['in-held%d' % ms].splitlines())]
+check('emu: Power-off Effect Casio, AC held for 100-320 ms while a setting is saved: it goes off (stays on: %s)' % stays, not stays)
 for k, what in (('out-on', 'SHIFT AC from Casio\'s HOME'), ('auto-out', 'Auto Power Off outside CG100+')):
     sg = segs(R[k])
     if len(sg) < 2:
