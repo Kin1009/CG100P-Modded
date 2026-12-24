@@ -41,6 +41,7 @@
 #include <stdlib.h>
 #include <gint/defs/timeout.h>
 #include <gint/clock.h>
+#include <gint/intc.h>
 #include <gint/mpu/usb.h>
 #include "backlight.h"
 #include "putrecv.h"
@@ -115,6 +116,15 @@ static void link_close(void)
         /* usb_close() waits, for ever, for every transfer to end: one cut off by the host going away
            never does. Everything here is sent and waited for in place, so none is ours any more */
         usb_pipe_init_transfers();
+        /* V200REAL: off the bus first. gint's usb_close() only turned the module's clock off: "connected" and its
+           interrupts stayed in the state every world switch brings back, so each file call after it plugged the
+           calculator in and out again, with nobody to answer the computer */
+        intc_priority(INTC_USB, 0);
+        SH7305_USB.INTENB0.word = 0;
+        SH7305_USB.BRDYENB = 0;
+        SH7305_USB.BEMPENB = 0;
+        SH7305_USB.SYSCFG.DPRPU = 0;
+        SH7305_USB.SYSCFG.USBE = 0;
         usb_close();
         cg_mark(0);
     }

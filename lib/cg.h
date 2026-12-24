@@ -108,6 +108,8 @@ void cg_remote_row(uint16_t *dst, int y);   /* weak: a row of the panel as shown
 enum { CG_MARK_LINK = 1, CG_MARK_FILE, CG_MARK_BATTERY, CG_MARK_IDLE };
 extern volatile uint32_t *cg_mark_at;
 void cg_mark(int id);
+/* V200REAL: counts every look at the keys (any of the functions below), for a watch over a program that hangs */
+extern volatile uint32_t cg_key_looks;
 
 //--- Keys ---------------------------------------------------------------------
 

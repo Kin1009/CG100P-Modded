@@ -30,6 +30,7 @@
 #include "keepscr.h"
 #include "caret.h"
 #include "coldstr.h"
+#include "stall.h"
 #include <stdlib.h>
 #include <string.h>
 #ifndef M2_HOST
@@ -829,7 +830,7 @@ int os_key_filter(int k)
         keypad_mod_clear();
         return k == K_BACK ? K_UNDO : K_REDO;
     }
-    ELOG(elog_key);             /* V101CRASH: an error from here on is another event */
+    ELOG(elog_key, k);           /* V101CRASH: an error from here on is another event */
     /* V200SNAP: how long this key waited, and for what (tlog.h): right after a step of our own it may have come at any
        point of it */
     bool behind = (int)(cg_ms() - step_end) < 5;
@@ -1074,6 +1075,7 @@ static int taken(int k)
 static uint32_t wait_end;
 static bool wait_start(void)    /* true: an off the app had taken the SHIFT of */
 {
+    stall_back();
     key_del_repeats = key_accel = os_extras;        /* KEYS1 (lib/keys.c) */
     os_wait_begin();
     uint32_t now = cg_ms();

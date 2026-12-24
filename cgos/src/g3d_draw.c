@@ -945,6 +945,7 @@ void g3_draw_free(void) { free(inv); inv = NULL; }
 bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
 {
     page = to; quickly = quick; step_ = step; stopped = false;
+    ELOG(elog_doing, "3D picture", quick ? 1 : 2);
     aim();
     new_view();
     bx0 = PX0; bx1 = PX1; bw = bx1 - bx0 + 1;
@@ -960,11 +961,11 @@ bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
     /* one block, what needs an address divisible by 4 first (the processor stops at one that isn't) */
     fp = malloc(MAXRULE * sizeof *rules + FINE2 * (sizeof *fp + sizeof *fs + sizeof *fj) + 2 * rows * sizeof *side_l);
     if(!inv && (inv = malloc(NINV * sizeof *inv))) for(int k = 1; k < NINV; k++) inv[k] = (1u << 24) / k;
-    if(!fp || !inv) { no_picture(); free(fp); return true; }
+    if(!fp || !inv) { no_picture(); free(fp); ELOG(elog_doing, NULL, 0); return true; }
     fj = (int32_t *)(fp + FINE2); side_l = fj + FINE2; side_r = side_l + rows; fs = (s3_t *)(side_r + rows);
     rules = (void *)(fs + FINE2);
     rule_all();
-    if(quick) { by0 = PY0; by1 = PY1; quick_picture(); free(fp); return true; }
+    if(quick) { by0 = PY0; by1 = PY1; quick_picture(); free(fp); ELOG(elog_doing, NULL, 0); return true; }
     if(!g3_frame_only) for(int k = 0; k < g3_npa; k++) prepare(&g3_pa[k], 1, 1);
     head = calloc(BAND * bw, sizeof *head);
     for(capnode = 64000; capnode >= 4000 && !(node = malloc(capnode * sizeof *node)); capnode /= 2) ;
@@ -973,5 +974,6 @@ bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
     if(head && node) for(int y = PY0; y <= PY1 && !stopped; y += BAND) bands(y, y + BAND - 1 > PY1 ? PY1 : y + BAND - 1);
     free(head); free(node); free(fp);
     head = NULL; node = NULL;
+    ELOG(elog_doing, NULL, 0);
     return !stopped;
 }

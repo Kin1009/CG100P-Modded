@@ -15,6 +15,7 @@
 #include "elog.h"
 #include "parts.h"
 #include "memroom.h"
+#include "stall.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -29,6 +30,7 @@ int main(void)
     cg_tick_ms(OS_TICK_MS);   /* BAT1: 62.5 wake-ups a second instead of 250 (os.h) */
     int rc = 0;
     elog_start();             /* V101CRASH: a crash's record, left in RAM, into CG100P.LOG before anything else runs */
+    stall_start();            /* V200REAL: a freeze is recorded, and AC gets out of it (stall.c) */
     calc_load_settings();
     os_power_on_black();      /* BOOT3: started at power-on: black over the OS's white at once */
     lang_start(settings_fresh);     /* V200LANG: System > Language, before the first text */
