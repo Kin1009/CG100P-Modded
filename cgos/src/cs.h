@@ -30,8 +30,19 @@ enum {
     CF_WORD,                    /* anything: lists, names, expressions */
     CF_BOOL,                    /* a Boolean expression: A-F on their keys, + - x / for OR NOT AND XOR */
     CF_PROG,                    /* the last field: lines, one more as each is filled */
+    CF_NODES,                   /* names of nodes: the letters come without ALPHA */
+    CF_SHEET,                   /* a table with an editor of its own (dm_sheet.c), the same one in every tool that has it */
 };
-typedef struct { char const *label; uint8_t kind; char const *opts; char const *def; } cs_field_t;
+/* V200DISC: a table typed once and used by several tools: arcs, distances, activities, a pay-off matrix */
+enum { SK_ROWS, SK_SYM, SK_GRID };      /* a row for each arc, activity...; the same names both ways, (r,c) = (c,r); rows and columns named apart */
+typedef struct {
+    char const *name;           /* the editor's title */
+    uint8_t id, kind, rows, cols;       /* id: which table (SH_...); the most rows and columns */
+    char const *heads;          /* SK_ROWS: "LFrom|LTo|NLength" (L letters, W letters with commas, N number, S sign); SK_GRID: "A|X", the first names */
+    char const *one, *many;     /* "arc", "arcs" */
+    char const *labels;         /* SK_ROWS: what stands before the rows; NULL: their numbers */
+} cs_sheet_t;
+typedef struct { char const *label; uint8_t kind; char const *opts; char const *def; cs_sheet_t const *sheet; uint8_t share; } cs_field_t;     /* share: a choice kept for all the tools with this number */
 typedef struct {
     char const *name;           /* in the list */
     char const *title;          /* on its screens */
@@ -81,6 +92,23 @@ bool cs_err(char const *l1, char const *l2);            /* returns false */
 void cs_tab(int cols);
 void cs_cell(char const *fmt, ...) __attribute__((format(printf, 1, 2)));
 void cs_tab_end(void);
+/* V200DISC: a drawing among the lines, h pixels high (at most 270) and 370 wide; colours: */
+enum { PC_BLACK, PC_BLUE, PC_RED, PC_GREEN, PC_GREY, PC_FILL };
+void cs_pic(int h);
+void cs_pline(int x0, int y0, int x1, int y1, int c);
+void cs_prect(int x0, int y0, int x1, int y1, int c);
+void cs_ptext(int x, int y, int c, char const *fmt, ...) __attribute__((format(printf, 4, 5)));      /* 10 pixels a letter, 16 high */
+void cs_pic_end(void);
+/* V200DISC, dm_sheet.c: what a table holds (""; also past its end), how many rows and columns are in use, a row's or column's name */
+char const *cs_cellat(cs_sheet_t const *s, int r, int c);
+void cs_size(cs_sheet_t const *s, int *r, int *c);
+char const *cs_rname(cs_sheet_t const *s, int r);
+char const *cs_cname(cs_sheet_t const *s, int c);
+void cs_sheet_fill(cs_sheet_t const *s, char const *v, int n);      /* "A:B:5/A:C:7"; a grid may begin with its names: "=A:B:C/" or "=A:B|X:Y/"; n < 0: emptied */
+void cs_sheet_text(cs_sheet_t const *s, char *out, int size);
+void cs_lock(bool on);                                      /* letters without ALPHA, or not */
+bool cs_sheet_edit(cs_sheet_t const *s);                    /* true: HOME */
+char cs_typed_char(int k, int mod, int kind);
 void *cs_mem(int size);         /* zeroed, freed when the run is over; NULL: no memory (cs_err was called) */
 
 #define CS_APP(s, k, ...) do { if((k) < (int)sizeof(s) - 1) { (k) += snprintf((s) + (k), sizeof(s) - (k), __VA_ARGS__); \
@@ -92,13 +120,26 @@ void cs_bool_show(char const *typed, char *out, int size);
 /* The end of a topic's file: its tools' names and key words stay in the core, for the lists and searches */
 #define CS_KEEP(topic) PART_KEEP(topic) = { tools, sizeof tools / sizeof *tools, sizeof *tools, .texts = 2, .text = { offsetof(cs_tool_t, name), offsetof(cs_tool_t, keys) } }
 extern cs_topic_t const cs_basen, cs_boolean, cs_trace, cs_algo, cs_data, cs_theory, cs_net, cs_facts;
+/* V200DISC: Further Maths, Discrete (AQA 7367/3D, 7366/2D): the second subject of these screens (dm.h) */
+extern cs_topic_t const dm_graphs, dm_nets, dm_flows, dm_paths, dm_lp, dm_games, dm_more;
 
-/* Called from outside (the next three are in the core, compsci.c: cs_count is 0 while the part isn't installed) */
+/* V200DISC: a second subject on these screens: its part calls these two with its topics; nothing of it is kept after them */
+typedef struct { char const *title; cs_topic_t const *const *topic; int n; } cs_subject_t;
+bool cs_run_for(cs_subject_t const *s);                 /* its topics, their tools; true: HOME */
+bool cs_open_for(cs_subject_t const *s, int i);         /* the i-th of its tools */
+extern cs_subject_t const dm_subject;                   /* dm.c */
+bool dm_run(void);                                      /* Solve a Question > Further: Discrete; true: HOME */
+bool dm_open_tool(int i);
+bool dm_there(void);                                    /* (core) both parts are installed */
+
+/* Called from outside (the next four are in the core, compsci.c: cs_count is 0 while the part isn't installed) */
 int cs_count(void);
+char const *cs_subject(int i);                          /* "Computer Science" or "Discrete" */
 char const *cs_name(int i, char const **keys);
 bool cs_term(char const *q);                              /* HOME's search: words that mean nothing in A-level Maths (small letters): the tools go first */
 bool cs_run(void);                                      /* Database > Computer Science; true: HOME was pressed */
-bool cs_open_tool(int i);                               /* HOME's search: the i-th of all the tools */
+bool cs_open_any(int i);                                /* (core) HOME's search: the i-th of all the tools, Discrete's behind Computer Science's */
+bool cs_open_tool(int i);                               /* the i-th of Computer Science's */
 bool cs_numbers(void (*behind)(void));                  /* Base-N > TOOLS: the number tools as a popup */
 bool cs_harness(void);                                  /* tests: SIM_CSTOOL="name" or "name;value;value..." */
 #endif

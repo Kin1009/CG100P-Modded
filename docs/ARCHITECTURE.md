@@ -12,6 +12,7 @@ drawing, search, settings. A part is a subject or an app that is opened now and 
 | `CGSCI.CGP` | Chemistry, Biology and Physics in Database | |
 | `CGGCSE.CGP` | GCSE Maths: Exam Board GCSE and its question types | `CGMATHS.CGP` |
 | `CGCS.CGP` | Computer Science (AQA 7517) in Database, and Base-N's TOOLS | |
+| `CGDISC.CGP` | Discrete (AQA Further Maths 7367, and what Edexcel's and OCR's Decision ask beyond it) in Solve a Question | `CGCS.CGP` |
 
 There is **one build**. People differ only in which parts are on their calculator (below).
 
@@ -49,6 +50,7 @@ A part may call another one's functions; then it needs that file.
 | Chemistry, Biology, Physics | the core only | |
 | Computer Science | the core only | Base-N's TOOLS says so |
 | GCSE Maths | the symbolic maths | no Exam Board GCSE |
+| Discrete | Computer Science's screens (`cs_run_for`: it hands over its topics for the length of the call) | no Further: Discrete |
 
 An AQA A-level student needs the core and A-level Maths. Physics, Chemistry, Biology, Computer Science, GCSE and Python are choices. **The default is all of them:**
 nobody loses what CG100+ 1.0 had. Edexcel and the further types share their code with AQA's (one solver, one table), so they are not files of
