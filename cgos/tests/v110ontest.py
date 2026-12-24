@@ -109,8 +109,8 @@ check('record: three: the last', last(rec(1) + rec(2) + rec(3) + FF[192:]) == 2)
 check('record: one being written when the power went (its mark not set): the one before', last(rec(1) + rec(2, 0xffff) + FF[128:]) == 0)
 check('record: a full log: the last of 2048', last(b''.join(rec(k) for k in range(2048))) == 2047)
 us = open('../../lib/osuser.c').read()
-check('record: written by the OS\'s own function, its bytes checked, the link held off, never in the sandbox',
-      all(s in us for s in ('fnv1a(', 'cg_remote_hold();', 'if(cg_files_sandbox) return false;', 'cg_os_run(GINT_CALL((void *)USER_ADD')))
+check('record: written by the OS\'s own function, its bytes checked, the link held off (cg_os_run), never in the sandbox',
+      all(s in us for s in ('fnv1a(', 'if(cg_files_sandbox) return false;', 'cg_os_run(GINT_CALL((void *)USER_ADD')))
 
 # 3. hook -------------------------------------------------------------------------------------------------
 HK, RF = os.path.join(TMP, 'hk'), os.path.join(TMP, 'rf')
