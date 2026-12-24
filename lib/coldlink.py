@@ -73,7 +73,10 @@ def keep(unit):
     with open('cold_unit.txt', 'w') as f: f.write(unit)
     cmd[script] = re.sub(r'cold(_lto)?\.ld', 'cold_lto.ld', cmd[script])
 
-LZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'host', 'lzpack.c')
+HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'host')
+LZ = os.path.join(HOST, 'lzpack.c')
+sys.path.insert(0, HOST)
+from unlz import unlz
 # PARTS: {name: file} from cold.ld's notes, and what of each is called from outside
 part_file = {n: f for f, ns in re.findall(r'/\* PART (\S+) (\S+) \*/', ld) for n in ns.split(',')}
 FEW = 2048      # a part with fewer bytes of variables has them in the add-in's static RAM (a page of the heap is 4 KiB)
@@ -289,37 +292,30 @@ def kept(names):
     return a, b
 
 ROOM = lambda zlen: (zlen >> 8) + 64      # parts.c unpacks a part in one block of its length and this many bytes, its packed bytes at the end
-def unlz(z, n):
-    out, i, ahead = bytearray(), 0, n + ROOM(len(z)) - len(z)
-    while True:
-        t = z[i]; i += 1
-        l = t >> 4
-        if l == 15:
-            while z[i] == 255: l += 255; i += 1
-            l += z[i]; i += 1
-        out += z[i:i + l]; i += l
-        if ahead + i < len(out): sys.exit('coldlink: a part would be unpacked over its own packed bytes')
-        if i >= len(z): return bytes(out) if len(out) == n else None
-        d = z[i] | z[i + 1] << 8; i += 2
-        l = t & 15
-        if l == 15:
-            while z[i] == 255: l += 255; i += 1
-            l += z[i]; i += 1
-        for k in range(l + 4): out.append(out[-d])
-        if ahead + i < len(out): sys.exit('coldlink: a part would be unpacked over its own packed bytes')
 def lzpack(raw):
-    """a part's bytes as an LZ4 block: a tenth more than deflate, and unpacked in a fraction of the time"""
-    if not os.path.exists('lzpack') or os.path.getmtime('lzpack') < os.path.getmtime(LZ): subprocess.check_call(['gcc', '-O2', '-w', '-o', 'lzpack', LZ])
-    with open('lz_in.bin', 'wb') as f: f.write(raw)
-    subprocess.check_call(['./lzpack', 'lz_in.bin', 'lz_out.bin'])
-    z = open('lz_out.bin', 'rb').read()
-    if unlz(z, len(raw)) != raw: sys.exit('coldlink: lzpack: what it packed does not unpack')
+    """a part's bytes packed (lib/host/lzpack.c, which describes the format): nearly as small as deflate, and unpacked in a fraction of the time.
+    What was packed before in this folder is taken again: it takes some seconds"""
+    if not os.path.exists('lzpack') or os.path.getmtime('lzpack') < os.path.getmtime(LZ):
+        subprocess.check_call(['gcc', '-O2', '-w', '-o', 'lzpack', LZ])
+        shutil.rmtree('lz', ignore_errors=True)
+    os.makedirs('lz', exist_ok=True)
+    name = 'lz/' + hashlib.sha256(raw).hexdigest()[:24]
+    if not os.path.exists(name):
+        with open('lz_in.bin', 'wb') as f: f.write(raw)
+        subprocess.check_call(['./lzpack', 'lz_in.bin', 'lz_out.bin'])
+        for old in sorted(os.listdir('lz'), key=lambda x: os.path.getmtime('lz/' + x))[:-40]: os.remove('lz/' + old)
+        os.replace('lz_out.bin', name)
+    os.utime(name)
+    z = open(name, 'rb').read()
+    r = unlz(z, len(raw) + ROOM(len(z)) - len(z))
+    if r is None: sys.exit('coldlink: a part would be unpacked over its own packed bytes')
+    if r != raw: sys.exit('coldlink: lzpack: what it packed does not unpack')
     return z
 def word_sum(d):
     """what the add-in checks a part's packed bytes by (parts.c, sum)"""
     s = 0x43472B
-    for w in struct.unpack('>%dI' % (len(d) // 4), d[:len(d) // 4 * 4]): s = ((s << 5 | s >> 27) & 0xffffffff) + w & 0xffffffff
-    for b in d[len(d) // 4 * 4:]: s = ((s << 5 | s >> 27) & 0xffffffff) + b & 0xffffffff
+    for w in struct.unpack('>%dI' % (len(d) // 4), d[:len(d) // 4 * 4]): s = ((s << 1 | s >> 31) & 0xffffffff) + w & 0xffffffff
+    for b in d[len(d) // 4 * 4:]: s = ((s << 1 | s >> 31) & 0xffffffff) + b & 0xffffffff
     return s
 
 def set_id(z): return hashlib.sha256(b''.join(n.encode() + b'\0' + struct.pack('>I', len(d)) + d for n, (_, d) in z.items() if n in part_file)).hexdigest()[:8]
@@ -334,7 +330,7 @@ def write_parts(z):
         body = b''.join(d + b'\0' * (-len(d) % 4) for *_, d in rows)
         head = b'CGPARTS\x01' + struct.pack('>II', 96 + 32 * len(rows) + len(body), 96 + 32 * len(rows)) + sid.encode() + version.encode()[:7].ljust(8, b'\0')
         head += info.get('title', f).encode()[:31].ljust(32, b'\0') + struct.pack('>HHI', len(rows), 0, zlib.crc32(body)) + b'\0' * 20
-        table = b''.join(n.encode().ljust(12, b'\0') + struct.pack('>5I', at, len(d), raw, zlib.crc32(d), 1) for n, _, at, raw, d in rows)
+        table = b''.join(n.encode().ljust(12, b'\0') + struct.pack('>5I', at, len(d), raw, zlib.crc32(d), 2) for n, _, at, raw, d in rows)
         crc = struct.pack('>I', zlib.crc32(head + b'\0' * 4 + table))
         with open('parts/' + f, 'wb') as o: o.write(head + crc + table + body)
         lst.append(dict(info, file=f, size=len(head) + 4 + len(table) + len(body)))

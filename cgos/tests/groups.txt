@@ -12,7 +12,7 @@
 # Paths are from the top of the repository; * is any text, / too.
 
 # a change here counts for every suite: the add-in base, the builds, what runs at the start
-all: lib/* tools/build-* build.sh cgos/CMakeLists.txt cgos/parts-info.json cgos/src/main.c cgos/src/boot.c cgos/src/boot.h cgos/src/coldstr.c cgos/src/coldstr.h cgos/src/inflate.c cgos/src/inflate.h cgos/src/parts.c cgos/src/parts.h cgos/tools/deflate.py cgos/tools/lzpack.py
+all: lib/* tools/build-* build.sh cgos/CMakeLists.txt cgos/parts-info.json cgos/src/main.c cgos/src/boot.c cgos/src/boot.h cgos/src/coldstr.c cgos/src/coldstr.h cgos/src/inflate.c cgos/src/inflate.h cgos/src/parts.c cgos/src/parts.h cgos/src/unlz.S cgos/src/unlz.h cgos/tools/deflate.py cgos/tools/lzpack.py
 
 # and here for no slow one: texts, other programs, the simulator (every quick suite uses it), what makes files that are in the repository
 # themselves (those are looked at)
