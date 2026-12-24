@@ -503,6 +503,20 @@ static bool t_fchi(A)
     next_part();
     sy("Degrees of freedom: (%d-1)" TM "(%d-1) = %d", r, c, (r - 1) * (c - 1));
     fs_chi_end(X, (r - 1) * (c - 1), lv, "there is an association between ___ and ___", "place and distance");
+    if(r == 2 && c == 2) {                  /* V200AQAFM: AQA's 2 by 2 table: Yates' correction */
+        double Y = 0;
+        head("With Yates' correction (AQA)");
+        sy("A 2 by 2 table has 1 degree of freedom: take 0.5 from each |O-E|");
+        for(int i = 0; i < 4; i++) {
+            double ex = rs[i / 2] * cs[i % 2] / N, df = fabs(o[i / 2 * 10 + i % 2] - ex) - .5, q = df * df / ex;
+            Y += q;
+            sy("(|%s-%s|-0.5)" SQ DIV "%s = %s", gg(o[i / 2 * 10 + i % 2]), g4d(ex), g4d(ex), g4d(q));
+        }
+        sy("X" SQ " = %s", g5(Y));
+        an("Yates X" SQ "=%s", g5(Y));
+        next_part();
+        fs_chi_end(Y, 1, lv, "there is an association between ___ and ___", NULL);
+    }
     head("What the contributions show");
     double e = rs[bi] * cs[bj] / N;
     sy("Largest: row %d, column %d, %D. Observed %J is %s than expected %D, so ___ is %s likely there than if there were no association.", bi + 1, bj + 1, best, o[bi * 10 + bj], o[bi * 10 + bj] > e ? "more" : "fewer", e, o[bi * 10 + bj] > e ? "more" : "less");
@@ -1038,6 +1052,14 @@ static bool t_fpois(A)
         an("%J" LE "X" LE "%J: %E", x, y, v);
         next_part();
     }
+    bool none = true;
+    for(int i = 7; i < 14; i++) if(a[i][0]) none = false;
+    if(none && !hs) {                       /* nothing asked but the mean: its variance and SD */
+        sy("Poisson: variance = mean = %s", g5(lam));
+        sy("SD = " ROOT "variance = %s", g5(sqrt(lam)));
+        an("Variance=%s", g5(lam)); an("SD=%s", g5(sqrt(lam)));
+        next_part();
+    }
     head("When is it Poisson?");
     sy("Variance = mean = %E: a sample's mean and variance should be close.", lam);
     fs_within(lam, sqrt(lam), &D, 0, 0);
@@ -1291,8 +1313,8 @@ static bool fs_twice(cx const *x, cx const *p, int n, A)
     double X[DRV], P[DRV], r = 0, k;
     char t[400];
     int m = 0, c = 0;
-    if(!value_of(a[9], &k, 9, "Total: a number")) return false;
-    for(int i = 0; i < n; i++) { X[i] = fval(x[i]); P[i] = fval(p[i]); if(!isfinite(P[i]) || !isfinite(X[i])) return fail("Can't Solve", "Total of two: a letter is still\nnot known", 9); }
+    if(!value_of(a[10], &k, 10, "Total: a number")) return false;
+    for(int i = 0; i < n; i++) { X[i] = fval(x[i]); P[i] = fval(p[i]); if(!isfinite(P[i]) || !isfinite(X[i])) return fail("Can't Solve", "Total of two: a letter is still\nnot known", 10); }
     head("Total of two values of X");
     sy("Every pair with the total %J, in both orders:", k);
     for(int i = 0; i < n; i++) for(int j = 0; j < n; j++) if(fabs(X[i] + X[j] - k) < 1e-9 * (1 + fabs(k))) {
@@ -1351,11 +1373,11 @@ static bool t_fdrv(A, uint8_t const *ch)
         ls[nl++] = s;
         break;
     }
-    if(nl && (ch[8] || nl > 2 || (nl == 2 && !EX))) {
+    if(nl && (ch[9] || nl > 2 || (nl == 2 && !EX))) {
         bool done;
-        if(nl > 2 && EX && !ch[8]) return fail("Can't Solve", "3 letters: two equations are not\nenough for their values", 1);
+        if(nl > 2 && EX && !ch[9]) return fail("Can't Solve", "3 letters: two equations are not\nenough for their values", 1);
         if(!c_is(sm_ex(c_sub(T, c_int(1))), 0)) {
-            if(!fs_letters(p, x, n, T, ls, nl, ch[8], EX, &done)) return false;
+            if(!fs_letters(p, x, n, T, ls, nl, ch[9], EX, &done)) return false;
             if(!done) return !cas_error || fail("Math ERROR", NULL, 1);
             l1 = l2 = -1;
         }
@@ -1463,7 +1485,7 @@ static bool t_fdrv(A, uint8_t const *ch)
         cx g = parse(a[3], 3, &ok);
         if(!ok) return false;
         g = cas_subst(g, 23, X);
-        cx m = sm(cas_diff(g, S_X)), c0 = sm(cas_subst(g, S_X, c_int(0))), EY, VY;
+        cx m = sm(cas_diff(g, S_X)), c0 = m && c_free_of(m, S_X) ? sm(cas_subst(g, S_X, c_int(0))) : 0, EY, VY;    /* (1/x has no value at 0) */
         head("The new variable");
         fw("Y = " R0, g);
         if(m && c_free_of(m, S_X)) {
@@ -1507,7 +1529,39 @@ static bool t_fdrv(A, uint8_t const *ch)
         val_p("P=", bad);
         next_part();
     }
-    if(board()->edx && a[9][0] && !fs_twice(x, p, n, a)) return false;
+    if(board()->edx && a[10][0] && !fs_twice(x, p, n, a)) return false;
+    if(a[8][0]) {                           /* P(X from..to | X > c): c is often E(X) */
+        double lo = -INFINITY, hi = INFINITY, c;
+        if((a[6][0] && !value_of(a[6], &lo, 6, "A number")) || (a[7][0] && !value_of(a[7], &hi, 7, "A number")) || !value_of(a[8], &c, 8, "A number")) return false;
+        cx B = c_int(0), AB = c_int(0);
+        char vb[80] = "", va[80] = "";
+        for(int i = 0; i < n; i++) {
+            double u = fval(x[i]);
+            if(!(u > c + 1e-9)) continue;
+            int k = (int)strlen(vb), j = (int)strlen(va);
+            B = c_add(B, p[i]);
+            snprintf(vb + k, sizeof vb - k, "%s%s", k ? ", " : "", gg(u));
+            if(u < lo - 1e-9 || u > hi + 1e-9) continue;
+            AB = c_add(AB, p[i]);
+            snprintf(va + j, sizeof va - j, "%s%s", j ? ", " : "", gg(u));
+        }
+        B = sm(cas_expand(B)); AB = sm(cas_expand(AB));
+        head("Given that X > a value");
+        fl("P(A|B) = P(A and B)\xb9P(B)");
+        if(c_is(B, 0)) return fail("Math ERROR", "X is never more than that", 8);
+        sy("X > %s: x = %s", gg(c), vb);
+        fw("P(X > " R0 ") = " R1, c_flt(c), B);
+        if(a[6][0] || a[7][0]) {
+            sy("and the values asked: x = %s", va[0] ? va : "none");
+            fw("P(both) = " R0, AB);
+            cx r = sm(c_div(AB, B));
+            fw("P = " FRA(R0, R1) " = " R2, AB, B, r);
+            S->value(plab("P(given)="), r);
+            if(isfinite(fval(r))) sy("= %s", g5(fval(r)));
+        }
+        else S->value(plab("P="), B);
+        next_part();
+    }
     if(l1 >= 0 && l2 < 0) {                     /* Var(X) with a letter: its greatest value, by completing the square */
         cx d1 = sm(cas_diff(V, l1)), d2 = d1 ? sm(cas_diff(d1, l1)) : 0;
         if(d2 && c_free_of(d2, l1) && !c_is(d2, 0)) {
@@ -1618,6 +1672,25 @@ static bool t_funif(A, uint8_t const *ch)
     val_p("E(X)=", M);
     val_p("Var(X)=", V);
     next_part();
+    if(!num) {                  /* letters: "prove that the mean and variance are" */
+        head("Prove them");
+        if(disc && c_is(ca, 1)) {
+            fw("E(X) = sum of xP(X=x) = " FRA("1", "n") "(1+2+...+n)");
+            fw("= " FRA("1", "n") "\xa9" FRA("1", "2") "n(n+1) = " FRA("n+1", "2"));
+            fw("E(X" SQ ") = " FRA("1", "n") "(1" SQ "+2" SQ "+...+n" SQ ") = " FRA("1", "n") "\xa9" FRA("1", "6") "n(n+1)(2n+1)");
+            fw("Var(X) = E(X" SQ ")-E(X)" SQ " = " FRA("(n+1)(2n+1)", "6") "-" FRA("(n+1)" SQ, "4"));
+            fw("= " FRA("n+1", "12") "(2(2n+1)-3(n+1)) = " FRA("(n+1)(n-1)", "12") " = " FRA("n" SQ "-1", "12"));
+        }
+        else if(!disc) {
+            fw("E(X) = \xe6\xbb" FRA("x", "b-a") "dx, a to b, = [" FRA("x" SQ, "2(b-a)") "] = " FRA("b" SQ "-a" SQ, "2(b-a)"));
+            fw("= " FRA("(b-a)(b+a)", "2(b-a)") " = " FRA("a+b", "2"));
+            fw("E(X" SQ ") = [" FRA("x" "\xe5\xc3", "3(b-a)") "] = " FRA("b" "\xe5\xc3" "-a" "\xe5\xc3", "3(b-a)") " = " FRA("a" SQ "+ab+b" SQ, "3"));
+            fw("Var(X) = " FRA("a" SQ "+ab+b" SQ, "3") "-" FRA("(a+b)" SQ, "4"));
+            fw("= " FRA("4a" SQ "+4ab+4b" SQ "-3a" SQ "-6ab-3b" SQ, "12") " = " FRA("(b-a)" SQ, "12"));
+            fw("SD = " FRA("b-a", RT("12")) " = " FRA("b-a", "2" RT("3")));
+        }
+        next_part();
+    }
     for(int w = 10; w < 12; w++) {                /* X less than, X more than: letters too, n even and odd apart */
         if(!a[w][0]) continue;
         cx t = parse(a[w], w, &ok);
@@ -2068,6 +2141,7 @@ static bool fs_elim(cx const *eq, int ne, int const *L, int nl, cx *v)
     cas_error = 0;
     return false;
 }
+static bool t_mixed(A, pc_t *q, int n);
 static bool t_fpdf(A, uint8_t const *ch)
 {
     static uint8_t const ff[3] = { 1, 4, 6 }, fh[3] = { 3, 5, 7 };
@@ -2086,6 +2160,7 @@ static bool t_fpdf(A, uint8_t const *ch)
     }
     if(!n) return fail("Missing Value", NULL, 1);
     for(int i = 0; i + 1 < n; i++) if(is_inf(q[i].hi)) return fail("Missing Value", "Where this piece ends", fh[i]);
+    if(a[16][0] || a[17][0]) return cdf ? fail("Math ERROR", "Exact values: fill in f(x),\nnot F(x)", 0) : t_mixed(a, q, n);
     if(a[8][0]) { EX = parse(a[8], 8, &ok); if(!ok) return false; }
     for(int i = 0; i < n; i++) for(int s = 0; s < 26; s++) {
         if(s == 23 || s == l1 || s == l2 || s == l3) continue;
@@ -2445,6 +2520,8 @@ static bool t_fsay(uint8_t const *ch)
     return true;
 }
 
+#include "x_aqafm3.h"                /* V200AQAFM */
+
 static bool t_fstats(int t, A, uint8_t const *ch)
 {
     fs_mem = malloc((size_t)M_COUNT * FSN * sizeof *fs_mem);
@@ -2466,6 +2543,8 @@ static bool t_fstats(int t, A, uint8_t const *ch)
     case XS_FGEO: ok = t_fgeo(a, ch); break;
     case XS_FGROUP: ok = t_fgroup(a, ch); break;
     case XS_FSIM: ok = t_fsim(a); break;
+    case XS_FPTEST: ok = t_fptest(a, ch); break;
+    case XS_FEXPO: ok = t_fexpo(a); break;
     case XS_FSAY: ok = t_fsay(ch); break;
     }
     free(fs_mem);

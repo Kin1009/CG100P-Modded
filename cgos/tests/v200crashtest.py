@@ -118,7 +118,10 @@ rc, err, t = sim({}, ['--cas', 'trigsolve(tan(x)=-1,x,0,99999999999)'])
 check('tan x = -1 up to 99999999999: ends', rc == 0 and t < 30, (rc, t))
 rc, err, _ = sim({}, ['--cas', 'trigsolve(tan(x)=-1,x,0,360)'])
 check('tan x = -1 up to 360: 135 and 315', rc == 0 and '135' in err and '315' in err, err[-200:])
-clean('Motion with vectors: k parts, parallel to a direction', {}, ['--solve', '113', '0' * 16, 'm*g', 'e', 'sin(2*x)', '3', '10^(-20)', '', '9.8', '8', 'sin(2*x)', '6,2',
+def xs(name):                               # a type's number in Solve a Question (x_solve.h): new types move it
+    t = re.sub(r'/\*.*?\*/', '', open(os.path.join(HERE, '..', 'src', 'x_solve.h')).read(), flags=re.S)
+    return str(re.findall(r'\bXS_\w+', t[t.index('enum'):]).index(name))
+clean('Motion with vectors: k parts, parallel to a direction', {}, ['--solve', xs('XS_MVEC'), '0' * 16, 'm*g', 'e', 'sin(2*x)', '3', '10^(-20)', '', '9.8', '8', 'sin(2*x)', '6,2',
       '45', '', '1', '0.5'])
 
 #--- Geometry: a damaged file, its points far outside the screen ----------------------------------------------------------------

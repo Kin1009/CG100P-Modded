@@ -164,14 +164,14 @@ v110keystest 1484 1484
 v200snaptest 52 52
 v200animtest 203 203
 edxstatstest 90 90
-lettertest 3238 3238
+lettertest 3390 3390
 edxmechtest 132 132
 scitest 11374 11374
 scitabletest 1808 1808
 edxalgebratest 98 98
 edxcalctest 60 60
 edxfix3test 74 74
-latetest 1653 1653
+latetest 1654 1654
 inflate64test 22 22
 stdformtest 16 16
 v200triangletest 76 76
@@ -194,7 +194,7 @@ pycmptest 797 797
 py129libtest 88 88
 py129safetest 64 64
 v200kinbigtest 7248 7248
-v200qpicstest 316 316
+v200qpicstest 346 346
 v200binomtest 735 735
 loadertest 8 8
 wronganstest 137 137
@@ -223,3 +223,4 @@ memfilestest 262 262
 v200usbtest 32 32
 v200stoptest 314 314
 v200g3dtest 203 203
+v200aqafmtest 208 208

@@ -10,8 +10,9 @@ static int pts_of(A, int f, cx (*p)[2], int max, bool *ok)
     for(int i = 0; i < 8; i++) pts_z[i] = 0;
     char it[8][80];
     if(!*ok || !a[f][0]) return 0;
-    int n = split_top(a[f], it, 8 < max ? 8 : max);
+    int n = split_top(a[f], it, 8);
     if(n == 2 && it[0][0] != '(') { p[0][0] = parse(it[0], f, ok); p[0][1] = parse(it[1], f, ok); return *ok ? 1 : 0; }     /* x,y without brackets */
+    if(n > max) n = max;
     for(int i = 0; i < n; i++) {
         char *s = it[i];
         int m = (int)strlen(s);
@@ -400,7 +401,22 @@ static bool t_mtop(A)
             fwd(dt < ds ? "" R0 " < " R1 ", so it topples first, without sliding" : R1 " < " R0 ", so it slides first, without toppling", t, mu);
             answer_p(dt < ds ? "It topples first" : "It slides first");
         }
-        else { fw("It topples first if " R0 " < " R1, t, mu); fa(plab(""), "It topples first if " R0 " < " R1, t, mu); }
+        else {
+            fw("It topples first if " R0 " < " R1, t, mu);
+            cx df = sm(c_sub(t, mu)), k = 0;
+            int L = -1, n = 0;
+            for(int i = 0; i < 26; i++) if(!c_free_of(df, i)) { L = i; n++; }
+            if(n == 1) k = root1(cas_top(df), L);
+            cas_error = 0;
+            double lo = k ? fval(gf(cas_subst(df, L, c_mul(c_rat(1, 2), k)))) : NAN;
+            if(k && sval(k) > 0 && isfinite(lo)) {      /* one letter left: its values */
+                cx l = c_sym(L);
+                fa(plab("Topples first: "), lo < 0 ? R0 " < " R1 : R0 " > " R1, l, k);
+                fw(lo < 0 ? "It slides first if " R0 " > " R1 : "It slides first if " R0 " < " R1, l, k);
+                fa(plab("Slides first: "), lo < 0 ? R0 " > " R1 : R0 " < " R1, l, k);
+            }
+            else fa(plab(""), "It topples first if " R0 " < " R1, t, mu);
+        }
     }
     if(hg && g.num && isfinite(dt)) {
         part_head("On this slope");
@@ -977,6 +993,144 @@ static bool t_mipl(A, uint8_t const *ch)
     return !cas_error;
 }
 
+/* let go from rest when stretched by x: its energy, its speed at a length d, speeding up or slowing down there,
+   where it is fastest, when it goes slack. G: g, or its part along a slope (0: a smooth table) */
+static bool spr_let_go(cx lm, cx l, cx m, cx x, cx d, cx G, char const *mg, bool fr)
+{
+    char t[100];
+    if(!lm || !l || !m) return fail("Missing Value", "Fill in " LAM ", l and m", 0);
+    if(!x) return fail("Missing Value", "Fill in the extension at the\nstart", 3);
+    bool flat = c_is(sm(G), 0);
+    cx W_ = sm(c_mul(m, G)), kl = c_div(lm, c_mul(c_int(2), l)), E0 = sm(c_mul(kl, c_mul(x, x))), L0 = sm(c_add(l, x));
+    head("Elastic energy at the start");
+    fw("E = " LAM "x" SQ "\xb9(2l) = " FRA(R0 TMS R1, "2" TMS R2) " = " R3, dn(lm), sq(x), dn(l), dn(E0));
+    av("Elastic energy=", E0, "J");
+    if(d) {
+        next_part();
+        cx x1 = sm(c_sub(d, l)), up = sm(c_sub(L0, d));
+        bool taut = sval(gf(x1)) > 1e-12;
+        cx E1 = taut ? sm(c_mul(kl, c_mul(x1, x1))) : c_int(0), pe = sm(c_mul(W_, up));
+        if(!flat) {
+            head(fr ? "Work done against friction" : "Potential energy gained");
+            fw(fr ? "It has moved " R0 "-" R1 " = " R2 : "It has gone up " R0 "-" R1 " = " R2, dn(L0), dn(d), dn(up));
+            snprintf(t, sizeof t, "%s" TMS R0 " = " R1, mg);
+            fw(t, dn(up), gd(pe));
+            av(fr ? "Work against friction=" : "PE gained=", pe, "J");
+            next_part();
+        }
+        head("Speed there: energy");
+        if(taut) fw("Extension there = " R0 ": elastic energy = " R1, dn(x1), dn(E1)); else fl("The string is not stretched there: elastic energy = 0");
+        fl(flat ? "KE gained = elastic energy lost" : fr ? "KE gained = elastic energy lost - work against friction" : "KE gained = elastic energy lost - PE gained");
+        cx K = sm(c_sub(c_sub(E0, E1), pe)), v2 = sm(c_div(c_mul(c_int(2), K), m));
+        fw(flat ? HALF TMS R0 "v" SQ " = " R1 "-" R2 : HALF TMS R0 "v" SQ " = " R1 "-" R2 "-" R3, dn(m), dn(E0), dn(E1), gd(pe));
+        bool gets = !(sval(gf(v2)) < 0);
+        if(gets) { fw("v" SQ " = " R0 ", v = " R1, gd(v2), gd(rt(v2))); av("v=", rt(v2), "m/s"); }
+        else { fl("Less than 0: it stops before it gets there"); answer_text(plab("It does not get there")); }
+        next_part();
+        if(gets) {
+            head("Speeding up or slowing down there?");
+            cx T1 = taut ? sm(c_div(c_mul(lm, x1), l)) : c_int(0);
+            fw("T = " LAM "x\xb9l = " R0, gd(T1));
+            double df = sval(gf(sm(c_sub(T1, W_))));
+            if(flat) fl(taut ? "T is the only force along the table, in the direction it moves: speeding up" : "No force along the table: its speed stays the same");
+            else {
+                snprintf(t, sizeof t, "%s = " R0, mg);
+                fw(t, gd(W_));
+                if(isfinite(df)) fl(fr && fabs(df) > 1e-12 ? df > 0 ? "T is bigger than the friction, so it is speeding up" : "T is less than the friction, so it is slowing down" : df > 1e-12 ? "T is bigger, so the total force is up, the way it moves: it is speeding up" : df < -1e-12 ? "T is smaller, so the total force is down, against its motion: it is slowing down" : "They balance: this is its greatest speed");
+                if(isfinite(df)) answer_text(plab(df > 1e-12 ? "Its speed is increasing" : df < -1e-12 ? "Its speed is decreasing" : "It is at its greatest speed"));
+            }
+        }
+    }
+    next_part();
+    cx xe = sm(c_div(c_mul(W_, l), lm)), vm;
+    if(!flat && sval(gf(sm(c_sub(x, xe)))) < 0) { fl(fr ? "The pull of the string is less than the greatest friction: it does not move" : "The pull of the string is less than its weight at the start, so it moves down"); if(fr) answer_text(plab("It does not move")); return !cas_error; }
+    vm = rt(sm(c_div(c_mul(c_int(2), c_sub(c_sub(E0, c_mul(kl, c_mul(xe, xe))), c_mul(W_, c_sub(x, xe)))), m)));
+    if(!flat) {
+        head("Greatest speed: where the forces balance");
+        snprintf(t, sizeof t, LAM "x\xb9l = %s: x = " R0 ", length " R1, mg);
+        fw(t, gd(xe), gd(sm(c_add(l, xe))));
+        snprintf(t, sizeof t, HALF "mv" SQ " = " R0 "-" LAM "x" SQ "\xb9(2l)-%s(" R1 "-x): v = " R2, mg);
+        fw(t, dn(E0), dn(x), gd(vm));
+        av("Greatest speed=", vm, "m/s");
+        next_part();
+    }
+    head("When the string goes slack");
+    cx Ks = sm(c_sub(E0, c_mul(W_, x)));
+    double ks = sval(gf(Ks));
+    if(isfinite(ks) && ks < 1e-12) { fl("A string: it stops before the string is slack, then goes back"); return !cas_error; }
+    cx vs = rt(sm(c_div(c_mul(c_int(2), Ks), m)));
+    fw(flat ? HALF "mv" SQ " = " R0 ": v = " R2 : HALF "mv" SQ " = " R0 "-" R1 ": v = " R2, dn(E0), gd(sm(c_mul(W_, x))), gd(vs));
+    av("Speed when slack=", vs, "m/s");
+    if(!flat && isfinite(ks)) {
+        cx h = sm(c_div(E0, W_)), s = sm(c_sub(L0, h));
+        double o = sval(gf(s));
+        snprintf(t, sizeof t, fr ? "It stops when friction has taken all the energy: %s" TMS "d = " R0 ", d = " R1 : "At its highest all the energy is PE: %s" TMS "h = " R0 ", h = " R1, mg);
+        if(o > -1e-12) { fw(t, dn(E0), gd(h)); av(fr ? "Slides=" : "Rises by=", h, "m"); }
+        else fl("It goes past the fixed end");
+    }
+    return !cas_error;
+}
+
+/* pulled along a table by P (at an angle above it) away from the fixed end, from a length s: where the forces balance,
+   the greatest speed, the speed at a length d or that it stops before it, how far it goes */
+static bool spr_pull(cx lm, cx l, cx m, cx s, cx d, cx P, ang_t const *al, cx mu, cx g)
+{
+    char t[160];
+    if(!lm || !l || !m) return fail("Missing Value", "Fill in " LAM ", l and m", 0);
+    if(!P) return fail("Missing Value", "Fill in the pull", 16);
+    if(!s) s = l;
+    cx mg = sm(c_mul(m, g)), R = sm(al ? c_sub(mg, c_mul(P, al->s)) : mg), F = mu ? sm(c_mul(mu, R)) : c_int(0), Pa = sm(al ? c_mul(P, al->c) : P), N = sm(c_sub(Pa, F));
+    cx kl = c_div(lm, c_mul(c_int(2), l)), x0 = sm(c_sub(s, l)), E0 = sval(gf(x0)) > 1e-12 ? sm(c_mul(kl, c_mul(x0, x0))) : c_int(0);
+    head("Forces along the table");
+    if(al) { snprintf(t, sizeof t, "Along the table the pull is P cos %s = " R0, al->txt); fw(t, gd(Pa)); }
+    if(mu) {
+        snprintf(t, sizeof t, al ? "Up: R = mg-P sin %s = " R0 : "Up: R = mg = " R0, al ? al->txt : "");
+        fw(t, gd(R));
+        fw("Friction = " MU "R = " R0, gd(F));
+        av("Friction=", F, "N");
+        fw("Pull-friction = " R0, gd(N));
+    }
+    next_part();
+    if(sval(gf(N)) <= 0) { fl("The pull is not more than the greatest friction"); answer_text(plab("It does not move")); return !cas_error; }
+    head("Where the forces balance");
+    cx xe = sm(c_div(c_mul(N, l), lm)), Le = sm(c_add(l, xe)), De = sm(c_sub(Le, s));
+    fw("T = " LAM "x\xb9l = " R0 ": x = " R1, gd(N), gd(xe));
+    av("Extension=", xe, "m");
+    fw("Its length is " R0 "+" R1 ", so it has moved " R0 "+" R1 "-" R2 " = " R3, dn(l), gd(xe), dn(s), gd(De));
+    av("Moved by then=", De, "m");
+    next_part();
+    head("Greatest speed: there, by energy");
+    fl("KE = work done by (pull-friction) - elastic energy gained");
+    cx v2 = sm(c_div(c_mul(c_int(2), c_sub(c_add(c_mul(N, De), E0), c_mul(kl, c_mul(xe, xe)))), m));
+    fw(HALF TMS R0 "v" SQ " = " R1 TMS R2 "-(" LAM "x" SQ "\xb9(2l)-" R3 ")", dn(m), gd(N), gd(De), dn(E0));
+    fw("v" SQ " = " R0 ", v = " R1, gd(v2), gd(rt(v2)));
+    av("Greatest speed=", rt(v2), "m/s");
+    if(d) {
+        next_part();
+        head("Does it get to that length?");
+        cx x1 = sm(c_sub(d, l)), W_ = sm(c_mul(N, c_sub(d, s))), E1 = sval(gf(x1)) > 1e-12 ? sm(c_sub(c_mul(kl, c_mul(x1, x1)), E0)) : sm(c_neg(E0)), K = sm(c_sub(W_, E1));
+        fw("Work done by then = " R0 TMS "(" R1 "-" R2 ") = " R3, gd(N), dn(d), dn(s), gd(W_));
+        fw("Elastic energy gained = " R0, gd(E1));
+        double k = sval(gf(K));
+        if(k < 0) { fl("That is more than the work done, so it stops before it gets there"); answer_text(plab("It does not get there")); }
+        else {
+            cx w2 = sm(c_div(c_mul(c_int(2), K), m));
+            fw("KE = " R0 ", so it gets there, with v = " R1, gd(K), gd(rt(w2)));
+            answer_text(plab("It gets there")); av("v there=", rt(w2), "m/s");
+        }
+    }
+    double n_ = sval(gf(N)), a_ = sval(gf(sm(kl))), c_ = sval(gf(sm(c_add(c_mul(N, c_sub(l, s)), E0))));
+    if(isfinite(n_) && isfinite(a_) && isfinite(c_)) {      /* a x^2 = N(l+x-s)+E0 */
+        double X_ = (n_ + sqrt(n_ * n_ + 4 * a_ * c_)) / (2 * a_), L_ = sval(gf(l)) + X_;
+        next_part();
+        head("How far it goes: at rest again");
+        fl("Work done = elastic energy gained");
+        fw(R0 TMS "(" R1 "+x-" R2 ") = " LAM "x" SQ "\xb9(2l)-" R3 ": x = " R4, gd(N), dn(l), dn(s), dn(E0), dn(c_flt(X_)));
+        ans_num("Greatest length=", L_, "m");
+    }
+    return !cas_error;
+}
+
 /* Springs: 0 modulus, 1 natural length, 2 mass, 3 extension, 4 tension, 5 energy, 6 motion, 7 start speed, 8 resistance, 9 support's acceleration, 10 g */
 static bool verify_de(cx x, cx c1, cx c0, cx rhs, char const *rt)      /* x'' + c1 x' + c0 x = rhs, x in T */
 {
@@ -1011,7 +1165,26 @@ static bool t_mspr(A, uint8_t const *ch)
     slots(nm, 6);
     cx x[6], g = G_();
     char st_[80];
-    if(hs) g = sm_mul(g, sl.s);          /* on a smooth slope: the weight's part along it */
+    if(hs && mo == 4 && c_is(sl.s, 0) && fe(a, 18, &ok)) hs = false;    /* a slope of 0 is the table */
+    if(hs) g = sm(c_mul(g, sl.s));          /* on a smooth slope: the weight's part along it */
+    if(mo >= 4) {
+        cx d = fe(a, 14, &ok), s0 = fe(a, 15, &ok), P = fe(a, 16, &ok), mu = fe(a, 18, &ok);
+        ang_t pa;
+        bool hp = ang_of(a, 17, THETA, &pa, &ok);
+        if(!ok) return false;
+        if(K && !q[LM] && q[NL]) q[LM] = sm(c_mul(K, q[NL]));
+        if(!q[EX] && s0 && q[NL]) q[EX] = sm(c_sub(s0, q[NL]));
+        if(mo == 5) return spr_pull(q[LM], q[NL], q[MS], s0 ? s0 : q[EX] && q[NL] ? sm(c_add(q[NL], q[EX])) : 0, d, P, hp ? &pa : NULL, mu, g);
+        if(mu) {                            /* a rough table: friction instead of the weight */
+            if(hs) return fail("Range ERROR", MU " here is for a level table", 18);
+            head("Friction");
+            fw("F = " MU "R = " MU "mg = " R0, gd(sm(c_mul(mu, c_mul(q[MS] ? q[MS] : c_sym(12), g)))));
+            next_part();
+            return spr_let_go(q[LM], q[NL], q[MS], q[EX], d, sm(c_mul(mu, g)), "F", true);
+        }
+        if(hs) snprintf(st_, sizeof st_, "mg sin %s", sl.txt);
+        return spr_let_go(q[LM], q[NL], q[MS], q[EX], d, g, hs ? st_ : "mg", false);
+    }
     if(K && (q[NL] || q[LM])) {             /* the stiffness k = modulus / length */
         head("Stiffness");
         if(!q[LM]) { q[LM] = sm_mul(K, q[NL]); fwd("k = " LAM "\xb9l: " LAM " = " R0 TMS R1 " = " R2, K, q[NL], q[LM]); av(LAM "=", q[LM], "N"); }
@@ -1446,6 +1619,44 @@ static cx int_over_line(cx e)
     if(cas_error) { cas_error = 0; return 0; }
     return r;
 }
+/* A force in x (r: v squared) or in the time (r: v, r2: x): what is asked "until" a speed uv, an acceleration (da = 0) or a value ux of s,
+   from s0 on, and the work the force does on the way */
+static bool mvf_until(cx F, cx R, cx r, cx r2, cx uv, cx da, cx ux, cx s0, int s)
+{
+    bool wx = s == S_X;
+    if(!uv && !da && !ux) return true;
+    next_part();
+    head(ux ? wx ? "Until x is that" : "Until t is that" : uv ? "Until the speed is that" : "Until the acceleration is that");
+    if(!ux) {
+        cx e = da ? da : c_sub(r, wx ? c_mul(uv, uv) : uv), v[8], so;
+        double x[8], b = INFINITY, lo = fval(s0);
+        fw(R0 " = 0", sm(cas_expand(e)));
+        so = cas_solve(c_rel(R_EQ, cas_expand(e), c_int(0)), s);
+        cas_work_reset();
+        int n = so && !cas_error ? real_roots(so, x, v, 8) : 0;
+        cas_error = 0;
+        for(int i = 0; i < n; i++) if(x[i] > lo + 1e-9 && x[i] < b) { b = x[i]; ux = v[i]; }
+        if(!ux) return fail("Math ERROR", uv ? "It never has that speed" : "It never has that acceleration", uv ? 7 : 8);
+        fw(wx ? "x = " R0 : "t = " R0, dn(ux));
+        av(wx ? "x then=" : "t then=", ux, wx ? "m" : "s");
+    }
+    cx v = sm(cas_subst(r, s, ux));
+    if(wx) {
+        if(!(fval(v) >= -1e-9) && isfinite(fval(v))) return fail("Math ERROR", "It stops before it gets there", 9);
+        fw("v" SQ " = " R0, dn(v));
+        v = pos_roots(sm(c_sqrt(v)));
+    }
+    fw("v = " R0, dn(v));
+    av("v then=", v, "m/s");
+    if(!wx && r2) { cx w = sm(cas_subst(r2, s, ux)); fw("x = " R0, dn(w)); av("x then=", w, "m"); }
+    if(wx) for(int i = 0; i < 2; i++) {         /* the work of each: the area under its graph */
+        cx f = i ? R : F, G = c_is(f, 0) ? 0 : integ(f, S_X), w = G ? sm(cas_expand(c_sub(cas_subst(G, S_X, ux), cas_subst(G, S_X, s0)))) : 0;
+        if(!w || cas_error) { cas_error = 0; continue; }
+        fw(i ? "Work against resistance = " INTG "(" R0 ")dx, " R1 " to " R2 ", = " R3 : "Work done by the force = " INTG "(" R0 ")dx, " R1 " to " R2 ", = " R3, f, s0, ux, dn(w));
+        av(i ? "Work against resistance=" : "Work done=", w, "J");
+    }
+    return !cas_error;
+}
 static bool t_mvf(A, uint8_t const *ch)
 {
     bool ok = true;
@@ -1493,14 +1704,14 @@ static bool t_mvf(A, uint8_t const *ch)
             cx r = sm(c_times(2, c_add(q, C)));
             fw("v" SQ " = " R0, r);
             sv(plab("v\xe5\xc2="), r);
-            return !cas_error;
+            return !cas_error && mvf_until(F, R, r, 0, uv, ua ? c_sub(f, ua) : 0, ux, x0, S_X);
         }
         cx r = sm_add(q, c_sub(v0, cas_subst(q, T, c_int(0))));
         fw("v = " R0 "+c = " R1, q, r);
         sv(plab("v="), r);
         cx r2 = integ(r, T);
-        if(r2) { r2 = sm_add(r2, c_sub(x0, cas_subst(r2, T, c_int(0)))); fw("x = " R0, r2); sv(plab("x="), r2); }
-        return !cas_error;
+        if(r2) { r2 = sm(c_add(r2, c_sub(x0, cas_subst(r2, T, c_int(0))))); fw("x = " R0, r2); sv(plab("x="), r2); }
+        return !cas_error && mvf_until(F, R, r, r2, uv, ua ? c_sub(f, ua) : 0, ux, c_int(0), T);
     }
     cx in = sm_div(wx ? v : c_int(1), f);
     head("Separate and integrate");
@@ -1611,6 +1822,8 @@ static bool t_msay(uint8_t const *ch)
         { "Triangle of forces", { "Only three forces act and it is in equilibrium, so their total is 0: drawn end to end they make a closed triangle", NULL, NULL } },
         { "Friction not needed to know", { "Moments are taken about the edge where the friction acts, so friction has no moment: only where the weight acts matters", NULL, NULL } },
         { "No energy lost", { "The surface is smooth and there is no air resistance, so only gravity does work and mechanical energy is conserved", NULL, NULL } },
+        { "Rough, not smooth", { "There is also friction, along the surface", "In an impact that is an impulse along the surface as well as the one at right angles, so the total impulse is bigger: " RT("I" SQ "+J" SQ) " > I", "Along the surface its speed gets less, so more energy is lost" } },
+        { "Why an inequality", { "The model has no air resistance and no friction", "In reality some energy is lost on the way, so it needs more speed at the start than the model gives", "So write u > (or " GE ") the value found, not u = it" } },
     };
     int k = ch[0] < (int)(sizeof say / sizeof *say) ? ch[0] : 0;
     head(say[k].h);
@@ -1728,8 +1941,8 @@ static bool t_fmech(int t, A, uint8_t const *ch)
     vswap = false; vdim = 2;
     /* a function from the Catalog brings its own ")": the one typed too goes (as in t_further) */
     static char (*even)[200];
-    if(!even && !(even = malloc(16 * 200))) return fail("Memory ERROR", NULL, -1);
-    for(int i = 0; i < 16; i++) {
+    if(!even && !(even = malloc(20 * 200))) return fail("Memory ERROR", NULL, -1);
+    for(int i = 0; i < 20; i++) {
         int open = 0;
         snprintf(even[i], 200, "%s", a[i]);
         for(char const *p = even[i]; *p; p++) open += *p == '(' ? 1 : *p == ')' ? -1 : 0;

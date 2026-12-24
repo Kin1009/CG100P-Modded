@@ -2145,15 +2145,15 @@ int main(int argc, char **argv)
         /* V110FMPURE: Solve a Question's solver without the screens: sim --solve TYPE CHOICES FIELD...
            (TYPE: x_solve.h's number; CHOICES: a digit a field; more after "--"). Rows as text on stderr */
         for(int i = 2; i + 1 < argc; ) {
-            static char f[17][200];
-            uint8_t c[17] = { 0 };
+            static char f[20][200];                 /* (as many as a form can have: x_eqx.c, MAXF) */
+            uint8_t c[20] = { 0 };
             memset(f, 0, sizeof f);
             int t = atoi(argv[i++]);
-            for(int k = 0; argv[i][k] && k < 17; k++) c[k] = (uint8_t)(argv[i][k] - '0');
+            for(int k = 0; argv[i][k] && k < 20; k++) c[k] = (uint8_t)(argv[i][k] - '0');
             i++;
-            for(int k = 0; i < argc && strcmp(argv[i], "--"); i++, k++) if(k < 16) snprintf(f[k], sizeof f[k], "%s", argv[i]);
+            for(int k = 0; i < argc && strcmp(argv[i], "--"); i++, k++) if(k < 20) snprintf(f[k], sizeof f[k], "%s", argv[i]);
             i++;
-            for(int k = 0; k < 17; k++) {       /* V200CRASH: only what the form can give */
+            for(int k = 0; k < 20; k++) {       /* V200CRASH: only what the form can give */
                 extern int xq_solve_options(int t, int i) __attribute__((weak));
                 int o = xq_solve_options ? xq_solve_options(t, k) : 0;
                 if(o < 0) f[k][0] = 0;

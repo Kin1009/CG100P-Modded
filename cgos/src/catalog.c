@@ -1104,10 +1104,9 @@ static uint8_t *kept_score(kept_t *m, int i, char const *q)
     return &m->s[j][i];
 }
 static uint32_t words_hit;                  /* the words of the search (a bit each) that some row has, since search_fill began */
-static int words_score(int (*one)(int, char const *), int i, char const *q)
+static int split_score(int (*one)(int, char const *), int i)       /* (words_split() done: home_add, once for all its rows) */
 {
     int worst = -1, all = 0, hit = 0;
-    words_split(q);
     for(int j = 0; j < wq.n; j++) {
         all++;
         int s = one(i, wq.w[j]);
@@ -1119,6 +1118,11 @@ static int words_score(int (*one)(int, char const *), int i, char const *q)
     }
     if(!hit || all - hit >= MISSES) return 255;
     return (all - hit) * MISS + worst;
+}
+static int words_score(int (*one)(int, char const *), int i, char const *q)
+{
+    words_split(q);
+    return split_score(one, i);
 }
 
 /* PFIX4: setup screens and hints found by topic words (not Catalog items): EXE opens the form (Formula
@@ -1172,6 +1176,9 @@ static cat_screen_t const screens[] = {
     { "cot()  1\xb9tan x", "cot cotangent", SC_TYPE, 0, 0, "cot(", 0 },
     { "sec()  1\xb9" "cos x", "sec secant", SC_TYPE, 0, 0, "sec(", 0 },
     { "cosec()  1\xb9sin x", "cosec csc cosecant", SC_TYPE, 0, 0, "cosec(", 0 },
+    { "sech()  1\xb9" "cosh x", "sech", SC_TYPE, 0, 0, "sech(", 0 },
+    { "cosech()  1\xb9sinh x", "cosech csch", SC_TYPE, 0, 0, "cosech(", 0 },
+    { "coth()  1\xb9tanh x", "coth", SC_TYPE, 0, 0, "coth(", 0 },
     /* G3a: AQA Paper 3's words (no moment, product, coefficient, independent: Paper 1/2 and mechanics use them).
        Jun19 Q16(c) "with reference to the 10% significance level": what the level means (x_statnotes' T_LEVEL) is on
        this form's TOOLS > Which Test? pages, with no data (a question with no numbers), as well as on a result's
@@ -1676,8 +1683,9 @@ static int const_score1(int i, char const *q)
 {
     static kept_t m;
     uint8_t *s = kept_score(&m, i, q);
+    if(*s) return kept(*s);
     char const *l = hs_const_name(i);
-    if(!*s) *s = keep(name_score(l, q[1] ? (int)strlen(l) : 0, hs_const_keys(i), q, false));     /* (one letter: a symbol, by its keys) */
+    *s = keep(name_score(l, q[1] ? (int)strlen(l) : 0, hs_const_keys(i), q, false));     /* (one letter: a symbol, by its keys) */
     return kept(*s);
 }
 static int file_score1(int i, char const *q)
@@ -1958,7 +1966,7 @@ static void home_add(int (*one)(int, char const *), int id0, int i0, int n, int 
     hk[nk++].id = (uint16_t)(id0 + i0);
     uint32_t before = words_hit;
     for(int i = i0; i < n; i++) {
-        int s = words_score(one, i, q);
+        int s = split_score(one, i);
         /* V200PAPERS: a constant or an element for a sentence only when every word is its ("speed of light"; not "mass of the rod") */
         if(s >= MISS && wq.n > 2 - (id0 == CONST0) && (id0 == CONST0 || id0 == ELEM0)) s = 255;
         hsc[hn++] = (uint8_t)s;
@@ -1988,9 +1996,11 @@ static __attribute__((noinline)) int home_tail(char const *home_q, uint16_t *fou
 {
     /* V110SEARCH: what HOME finds by a key word and Solve a Question's types: after every row
        Calculate lists for the same words, settings too (HISTOGRAM: its two notes, then Statistics; SCATTER: Correlation) */
+    uint64_t have = 0;                      /* (the scores there are: MISSES * MISS is under 64) */
+    for(int j = 0; j < hn; j++) if(hsc[j] < 64) have |= 1ull << hsc[j];
     for(int m = 0; m < MISSES * MISS && !(whole && m); m += MISS) {
         if(fill_part < 0 && m == MISS) fill_whole = n;
-        for(int s = m; s < m + 5; s++)
+        for(int s = m; s < m + 5; s++) if(have >> s & 1)
             for(int j = 0; j < hn; j++) if(hsc[j] == s && (hid(j) >= SOLVE0 || s - m >= KEY4)) found[n++] = (uint16_t)hid(j);
         if(fill_part < 0 && m && n > fill_whole) fill_part = found[fill_whole];
     }
@@ -2122,6 +2132,7 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "length tangent", "sector", 0, XS_CIRCLE },
     { "triangular prism", "", 0, XS_TRIANGLE },
     { "turning point", "", 0, XS_STAT },
+    { "hyperbolic identity", "", 0, XS_FHYP },
     { "identity", "matrix matrices check", "Show That", 0 },
     { "contradiction", "", 0, XS_PROOF },
     { "prove odd", "", 0, XS_PROOF },
@@ -2284,12 +2295,28 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     /* V110FMPURE: Further Maths, by words no A-level question has */
     { "polar", "form complex argument modulus", 0, XS_FPOLAR },
     { "argand", "form modulus", 0, XS_FLOCI },
+    { "simultaneous complex", "", 0, XS_FZEQ },
     { "complex", "equation solve root roots argand locus loci moivre conjugate series", 0, XS_FZ },
     { "form bi", "", 0, XS_FZ },
     { "argument form", "", 0, XS_FZ },
     { "form complex", "", 0, XS_FZ },
     { "moivre", "series infinite", 0, XS_FDM },
     { "alpha beta", "", 0, XS_FROOTS },
+    { "new roots", "newton raphson", 0, XS_FROOTS },
+    { "roots polynomial", "newton raphson sign", 0, XS_FROOTS },
+    { "roots polynomials", "newton raphson sign", 0, XS_FROOTS },
+    { "reflect plane", "", 0, XS_FVEC },
+    { "plane point normal", "", 0, XS_FVEC },
+    { "plane vector form", "", 0, XS_FVEC },
+    { "general term maclaurin", "", 0, XS_FMAC },
+    { "improper integral", "", 0, XS_FINT },
+    { "combination random", "", 0, XS_FLIN },
+    { "image plane", "", 0, XS_FVEC },
+    { "solve matrix", "eigenvalue", 0, XS_FMAT },
+    { "matrix equation", "eigenvalue characteristic", 0, XS_FMAT },
+    { "matrix equations", "", 0, XS_FMAT },
+    { "series sin", "maclaurin small", 0, XS_FCIS },
+    { "series cos", "maclaurin small", 0, XS_FCIS },
     { "harmonic motion", "", 0, XS_FDE },
     { "three planes", "", 0, XS_FPLANES },
     { "commut", "", 0, XS_FMAT },
@@ -2302,6 +2329,70 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "equidistant", "argand complex", 0, XS_FVEC },
     { "vector product", "", 0, XS_FCROSS },
     { "cross product", "", 0, XS_FCROSS },
+    /* V200AQAFM: AQA's own words */
+    { "eigen", "", 0, XS_FEIG },
+    { "plane points", "", 0, XS_FVEC },
+    { "plane through", "", 0, XS_FVEC },
+    { "plane containing", "", 0, XS_FVEC },
+    { "greatest z", "", 0, XS_FLOCI },
+    { "least z", "", 0, XS_FLOCI },
+    { "greatest arg", "", 0, XS_FLOCI },
+    { "least arg", "", 0, XS_FLOCI },
+    { "diagonal", "square rhombus kite length lengths", 0, XS_FEIG },
+    { "characteristic equation", "", 0, XS_FEIG },
+    { "factorise determinant", "", 0, XS_FDET },
+    { "row operation", "", 0, XS_FDET },
+    { "column operation", "", 0, XS_FDET },
+    { "rotation", "", 0, XS_FTRM },
+    { "reflection matrix", "", 0, XS_FTRM },
+    { "stretch matrix", "", 0, XS_FTRM },
+    { "transformation matrix", "", 0, XS_FTRM },
+    { "transformation represented", "", 0, XS_FTRM },
+    { "hopital", "", 0, XS_FLIM },
+    { "limit infinity", "sequence series sum", 0, XS_FLIM },
+    { "limit function", "sequence series sum", 0, XS_FLIM },
+    { "inequality fraction", "", 0, XS_FINEQ },
+    { "inequality modulus", "", 0, XS_FINEQ },
+    { "inequality rational", "", 0, XS_FINEQ },
+    { "inequality cubic", "", 0, XS_FINEQ },
+    { "oblique asymptote", "", 0, XS_FRAT },
+    { "rational function", "", 0, XS_FRAT },
+    { "hyperbola", "", 0, XS_FCON },
+    { "ellipse", "", 0, XS_FCON },
+    { "rectangular distribution", "", 0, XS_FUNIF },
+    { "moment origin", "", 0, XS_MCPL },
+    { "elastic rough", "", 0, XS_MSPR },
+    { "coalesce", "", 0, XS_MOBL },
+    { "cot theta", "", 0, XS_FDM },
+    { "image line", "", 0, XS_FCON },
+    { "transformed line", "", 0, XS_FCON },
+    { "expectation", "continuous density", 0, XS_FDRV },
+    { "arc length curve", "circle sector", 0, XS_FARC },
+    { "surface area revolution", "", 0, XS_FARC },
+    { "curved surface", "", 0, XS_FARC },
+    { "reduction formula", "", 0, XS_FRED },
+    { "simpson", "", 0, XS_FSIMP },
+    { "ordinate", "", 0, XS_FSIMP },
+    { "euler", "", 0, XS_FEUL },
+    { "damping", "", 0, XS_FOSC },
+    { "two springs", "", 0, XS_FOSC },
+    { "two elastic", "", 0, XS_FOSC },
+    { "type i", "", 0, XS_FPTEST },
+    { "type ii", "", 0, XS_FPTEST },
+    { "type error", "", 0, XS_FPTEST },
+    { "type 1", "", 0, XS_FPTEST },
+    { "type 2", "", 0, XS_FPTEST },
+    { "power test", "", 0, XS_FPTEST },
+    { "test poisson", "", 0, XS_FPTEST },
+    { "exponential distribution", "", 0, XS_FEXPO },
+    { "waiting time", "", 0, XS_FEXPO },
+    { "t test", "", 0, XS_FMEAN },
+    { "one sample t", "", 0, XS_FMEAN },
+    { "damped", "", 0, XS_FOSC },
+    { "sech", "equation solve", 0, XS_FHFN },
+    { "artanh", "integral", 0, XS_FHFN },
+    { "arsinh", "integral", 0, XS_FHFN },
+    { "arcosh", "integral", 0, XS_FHFN },
     /* V110FMMECH: Further mechanics */
     { "dimension", "3 three", 0, XS_MDIM },
     { "collision", "line centres oblique", 0, XS_MCOL },
@@ -2333,6 +2424,8 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "energy blocks", "", 0, XS_MBLK },
     { "conical", "", 0, XS_MHC },
     { "angular speed", "", 0, XS_MHC },
+    { "revolutions minute", "", 0, XS_MHC },
+    { "revolutions second", "", 0, XS_MHC },
     { "horizontal circle", "", 0, XS_MHC },
     { "circular motion", "vertical", 0, XS_MHC },
     { "bowl", "vertical height leaves", 0, XS_MHC },
@@ -2380,6 +2473,9 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "explain impulse", "", 0, XS_MSAY },
     { "explain collision", "", 0, XS_MSAY },
     { "explain smooth", "", 0, XS_MSAY },
+    { "explain inequality", "", 0, XS_MSAY },
+    { "explain wall", "", 0, XS_MSAY },
+    { "not smooth", "coefficient", 0, XS_MSAY },
     { "explain sphere", "", 0, XS_MSAY },
     { "explain string", "", 0, XS_MSAY },
     { "improve", "", 0, XS_MSAY },
@@ -2407,6 +2503,8 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "probability density", "frequency histogram", 0, XS_FPDF },
     { "density function", "frequency histogram", 0, XS_FPDF },
     { "cumulative distribution function", "", 0, XS_FPDF },
+    { "part discrete", "", 0, XS_FPDF },
+    { "partly discrete", "", 0, XS_FPDF },
     { "uniform distribution", "", 0, XS_FUNIF },
     { "continuous uniform", "", 0, XS_FUNIF },
     { "central limit", "", 0, XS_FLIN },
@@ -2455,6 +2553,20 @@ static int row_by_label(char const *l)
     for(int i = 0; i < settings_search_count() && i < NSETROWS; i++) if(!strcmp(settings_search_label(i), l)) return SETROW0 + i;
     return -1;
 }
+/* the first two letters of each word of q, a bit each: most of the rows below stop there */
+static void first_two(char const *q, uint32_t two[32])
+{
+    memset(two, 0, 32 * sizeof *two);
+    for(char const *p = q; *p; p++) if(p == q || p[-1] == ' ') two[*p & 31] |= 1u << (p[1] & 31);
+}
+#define HAS_TWO(two, w) ((two)[(w)[0] & 31] >> ((w)[1] & 31) & 1)
+/* (and the first letter of its second word) */
+static inline bool may_have(uint32_t const *two, char const *w)
+{
+    if(!HAS_TWO(two, w)) return false;
+    while(*w && *w != ' ') w++;
+    return !*w || two[w[1] & 31];
+}
 static bool has_words(char const *q, char const *words, char const *not)
 {
     char w[72];
@@ -2464,9 +2576,9 @@ static bool has_words(char const *q, char const *words, char const *not)
 }
 #define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_MSAY)
 /* V110FMPURE: without such a word the Further types come after the first three A-level rows */
-static void further_after(char const *q, uint16_t *found, int n)
+static void further_after(char const *q, uint32_t const *two, uint16_t *found, int n)
 {
-    for(int k = 0; k < (int)(sizeof further_words / sizeof *further_words); k++) if(has_words(q, further_words[k].words, further_words[k].not)) {
+    for(int k = 0; k < (int)(sizeof further_words / sizeof *further_words); k++) if(may_have(two, further_words[k].words) && has_words(q, further_words[k].words, further_words[k].not)) {
         for(int j = 1; j < n && strchr(q, ' '); j++) if(FURTHER(found[j]) && words_score(solve_score1, found[j] - SOLVE0, q) < MISS) {
             uint16_t it = found[j];         /* a type with every word: before HOME's rows that have one ("invariant lines") */
             if(FURTHER(found[0])) break;
@@ -2511,7 +2623,7 @@ static int put_first(int it, uint16_t *found, int n)        /* row it moved, or 
     found[0] = (uint16_t)it;
     return n;
 }
-static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found, int n)
+static __attribute__((noinline)) int clues_first(char const *q, uint32_t const *two, uint16_t *found, int n)
 {
     int best[2] = { 0, 0 }, at[2] = { -1, -1 };
     if(n && found[0] >= CONST0 && found[0] < FILE0) return n;          /* a constant's whole name: "speed of light" */
@@ -2520,7 +2632,7 @@ static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found,
         for(char const *p = clues[c].words; *p; ) {
             if(*p == ' ' || *p == '|') { if(*p++ == '|') worth = 1; continue; }
             int k = (int)strcspn(p, " |");
-            if(q_clue(q, p, k)) v += worth;
+            if(two[*p & 31] && q_clue(q, p, k)) v += worth;
             p += k;
         }
         if(v < 2) continue;
@@ -2833,15 +2945,12 @@ static void own_first(char const *q, uint16_t *found, int n)
 static int means_first(char const *q, uint16_t *found, int n, bool home)
 {
     own_first(q, found, n);
-    further_after(q, found, n);
-    if(home && !q_whole && strchr(q, ' ')) n = clues_first(q, found, n);
-    uint32_t first = 0;                     /* V200AQAMATHS: the letters q's words start with: most rules stop there */
-    for(char const *p = q; *p; p++) if(p == q || p[-1] == ' ') first |= 1u << (*p & 31);
+    uint32_t two[32];                       /* V200AQAMATHS: the letters q's words start with: most rules stop there */
+    first_two(q, two);
+    further_after(q, two, found, n);
+    if(home && !q_whole && strchr(q, ' ')) n = clues_first(q, two, found, n);
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
-        char const *w = means[m].words;
-        if(!(first >> (w[0] & 31) & 1)) continue;
-        while(*w && *w != ' ') w++;
-        if(*w && !(first >> (w[1] & 31) & 1)) continue;        /* (nor its second word) */
+        if(!may_have(two, means[m].words)) continue;
         if(!means[m].label && !may_lead(means[m].type & ~AT_HOME)) continue;
         bool dx = !strcmp(means[m].words, "dx") && !strchr(q, ' ');      /* (dx alone: dy/dx first, the integral second) */
         int it = ((means[m].type & AT_HOME) && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + xs_kept(means[m].type & ~AT_HOME);
@@ -3537,6 +3646,22 @@ static char const *const solve_keys[XS_N] = {
     [XS_FINT] = "integral integrate exact value mean root square rms volume revolution rotated inverse arcsin arctan arsinh arcosh hyperbolic improper completing square",
     [XS_FDM] = "de moivre theorem powers multiple angles express sin cos tan",
     [XS_FHYP] = "hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove",
+    /* V200AQAFM */
+    [XS_FEIG] = "eigenvalue eigenvalues eigenvector eigenvectors characteristic equation diagonal diagonalise diagonalisable matrix matrices udu inverse",
+    [XS_FDET] = "factorise factorising determinant determinants row column operations fully linear factors",
+    [XS_FTRM] = "transformation transformations represented matrix rotation reflection enlargement stretch shear axis single combined 3d image",
+    [XS_FLIM] = "lhopital limit limits tends infinity hopital maclaurin series improper",
+    [XS_FINEQ] = "inequality inequalities modulus solve rational cubic set values fraction x",
+    [XS_FRAT] = "rational function asymptote asymptotes oblique vertical horizontal turning points range stationary quadratic theory curve no calculus",
+    [XS_FCON] = "conic conics hyperbola ellipse parabola rectangular asymptotes tangent locus translation stretch enlargement reflection sketch",
+    [XS_FARC] = "arc length curve surface area revolution rotated parametric generated",
+    [XS_FRED] = "reduction formula formulae integral show that n evaluate integers",
+    [XS_FSIMP] = "simpson simpsons rule mid ordinate ordinates strips numerical integration estimate approximate",
+    [XS_FEUL] = "euler eulers method improved step length numerical differential equation estimate approximate formula",
+    [XS_FOSC] = "bungee rope damping damped critical heavy light underdamped overdamped oscillation oscillations simple harmonic motion spring string elastic hooke amplitude period differential equation",
+    [XS_FPTEST] = "poisson hypothesis test mean critical region acceptance type 1 2 i ii error errors binomial proportion normal significance level probability",
+    [XS_FEXPO] = "exponential distribution rate mean waiting time between events memoryless probability density median poisson",
+    [XS_FHFN] = "hyperbolic functions function sinh cosh tanh sech cosech coth inverse artanh arsinh arcosh logarithmic form definition domain range graph sketch derivative differentiate prove arcsin arccos arctan trig",
     /* V110FMMECH */
     [XS_MDIM] = "dimension dimensions dimensional analysis consistent dimensionally formula power powers constant units quantity",
     [XS_MCOL] = "collision collisions collide collides direct impact coefficient restitution momentum spheres particles balls pucks trucks coalesce impulse speed after kinetic energy loss lost perfectly elastic tow rope tightens taut jerk",
@@ -3565,8 +3690,8 @@ static char const *const solve_keys[XS_N] = {
     [XS_MSAY] = "explain why state assumption assumptions improvement improve model modelling smooth light inextensible particle realistic suggest how reason refine refinement limitation",
     /* V110FMSTATS */
     [XS_FCI] = "confidence interval sample mean estimate population t distribution width software support unbiased variance",
-    [XS_FMEAN] = "hypothesis test t z wilcoxon signed rank which mean median average exceeds paired pairs differences normality normal probability plot kolmogorov smirnov p value significance level sample",
-    [XS_FCHI] = "chi squared association independence independent contingency table hypothesis test expected frequency frequencies contribution contributions degrees freedom",
+    [XS_FMEAN] = "hypothesis test t z wilcoxon signed rank which mean median average exceeds paired pairs differences normality normal probability plot kolmogorov smirnov p value significance level sample one statistic",
+    [XS_FCHI] = "yates correction chi squared association independence independent contingency table hypothesis test expected frequency frequencies contribution contributions degrees freedom",
     [XS_FGOF] = "chi squared goodness fit hypothesis test model suitable expected frequency frequencies poisson binomial geometric uniform proportions",
     [XS_FREG] = "product moment correlation coefficient pmcc regression line equation summary statistics sums residual hypothesis test least squares scatter diagram estimate",
     [XS_FEST] = "regression line estimate estimates predict prediction reliability reliable interpolation extrapolation scatter diagram",
