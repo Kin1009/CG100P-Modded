@@ -88,6 +88,9 @@ v200powertest passes with its numbers unchanged: HOME looks at the cable once a 
 **Size:** this job adds 2,916 bytes to CGOS.g3a (1,819,948 of 2,097,152). The size suite was red on main before it: its table was measured before v200smooth's
 smooth graph lines landed beside it, and those take about 23 KB. The table here is written again with both, so 23 KB of the step up are not this job's.
 
+**Memory:** the owner of the cable and its log take 768 bytes of static RAM in every add-in made with the base. The test add-in HwBig prints where its free
+memory starts, so its four recorded screens were taken again; that address (and the KB free that follow from it) is the only difference.
+
 ## 8. What stays open
 
 - **The drive itself.** The emulator's computer gets no answer from Casio's USB Flash code, on Casio's own HOME either (error -110 in both). So "the drive is there at the first try" is unproven.
