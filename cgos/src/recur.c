@@ -492,7 +492,7 @@ static void draw_sequences(void)
     m2_clip(48, bot);
     for(int i = 0; i < nr; i++) {
         int L = Ls[i] - scroll, t0 = tops[i] - scroll;
-        if(L > bot || L + downs[i] < 48) continue;
+        if(t0 > bot || L + downs[i] < 48) continue;
         bool s = editing < 0 && i == fsel, ed = i == editing;
         int seq = r[i].seq, part = r[i].part;
         expr_t *e = row_expr(r[i]);

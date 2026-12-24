@@ -845,9 +845,7 @@ static void draw_form(void)
     status(0);
     put(0, 24, OSF_MATH, EQ_BLUE, f_title);
     bool sb = f_n + 1 > F_ROWS && f_moved;
-    for(int k = 0; k < F_ROWS; k++) {
-        int i = f_top + k, y = 48 + 24 * k;
-        if(i > f_n) break;
+    for(int i = f_top, y = 48; i < f_n + 1 && page_row(y, 24, 48, TO_TABS); i++, y += 24, page_row_end()) {
         bool lit = i == f_sel && f_edit < 0;
         if(i == f_n) {
             dsubimage(FR_X + at_right(288), FR_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);

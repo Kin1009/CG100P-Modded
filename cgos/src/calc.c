@@ -140,8 +140,7 @@ static void draw_list_tab(void)
     os_status(&img_status_list);
     os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, title);
     int sel = list_sel[tab], top = list_top[tab];
-    for(int k = 0; k < 6 && top + k < LIST_ITEMS; k++) {
-        int i = top + k, y = 48 + 24 * k;
+    for(int i = top, y = 48; i < LIST_ITEMS && page_row(y, 24, 48, TO_TABS); i++, y += 24, page_row_end()) {
         bool s = (i == sel);
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
         if(s) { drect(FR_X, FR_Y + y, FR_X + list_end(true), FR_Y + y + 23, OS_BLACK);       /* V101FIX: 27 rows, always a scrollbar */
@@ -569,6 +568,10 @@ static int wv_lines(expr_t *e, wvline_t *L, int n, int max, bool rule)
 
 static int wv_h(wvline_t const *l) { return l->up + l->down + 3 + (l->rule ? 4 : 0); }
 
+/* V200EDGES: a line of text at least partly on the page (the row that only partly fits is drawn between page_row()
+   and page_row_end(), which cut it) */
+static bool wv_seen(int L) { return L + 17 >= wv_y0 && L < (wv_y1 < 0 ? FR_H : wv_y1); }
+
 static void wv_draw_line(wvline_t const *l, int y, int hx)
 {
     int x = l->x - hx, L = y + l->up;
@@ -586,13 +589,13 @@ static void wv_draw_line(wvline_t const *l, int y, int hx)
         }
         if(nb) {
             buf[nb] = 0;
-            if(L >= wv_y0 && L + 17 <= (wv_y1 < 0 ? FR_H : wv_y1)) x = os_text(FR_X + x, FR_Y + L, OSF_MENU, wv_fg, buf) - FR_X;
+            if(wv_seen(L)) x = os_text(FR_X + x, FR_Y + L, OSF_MENU, wv_fg, buf) - FR_X;
             else x += os_text_width(OSF_MENU, buf);
             nb = 0;
         }
         if(!it) break;
         if(dot) {
-            if(L >= wv_y0 && L + 17 <= (wv_y1 < 0 ? FR_H : wv_y1)) os_text(FR_X + x - WV_DOT, FR_Y + L, OSF_MENU, wv_fg, ".");
+            if(wv_seen(L)) os_text(FR_X + x - WV_DOT, FR_Y + L, OSF_MENU, wv_fg, ".");
             x += os_text_width(OSF_MENU, ".") - 2 * WV_DOT;
             continue;
         }
@@ -752,9 +755,13 @@ void working_view(expr_t const *q, expr_t *const *work, int nwork)
         for(int x = WV_LEFT; x < FR_W - 8; x += 2) gint_vram[DWIDTH * (FR_Y + WV_BODY - 3) + FR_X + x] = OS_BLACK;
         m2_clip(WV_BODY - 1, FR_H - 1);
         int y = WV_BODY, shown = 0;
-        for(int i = top; i < n && y + wv_h(&L[i]) - 3 <= FR_H; i++, shown++) {
-            wv_draw_line(&L[i], y, hx);
-            y += wv_h(&L[i]);
+        for(int i = top; i < n; i++, shown++) {
+            int h = wv_h(&L[i]);
+            bool whole = y + h - 3 <= FR_H;
+            if(whole || page_row(y, h, WV_BODY, TO_PAGE)) wv_draw_line(&L[i], y, hx);      /* V200EDGES: the last one cut */
+            page_row_end();
+            if(!whole) break;
+            y += h;
         }
         m2_clip(23, BOTTOM);
         if(last > 0) {                              /* the scrollbar, as the Help page's */
@@ -990,6 +997,13 @@ void field_flat(expr_t const *e, cursor_t const *c, int x0, int x1, int L)
     m2_clip_x(ox0, ox1);
 }
 
+/* V200EDGES: a note's row in the history, cut where the page ends (its last two rows are white) */
+static void note_put(int y, uint16_t fg, char const *t)
+{
+    if(page_row(y, NOTE_H - 2, 23, BOTTOM)) os_text(FR_X + RIGHT - os_text_width(OSF_MENU, t), FR_Y + y, OSF_MENU, fg, t);
+    page_row_end();
+}
+
 static void draw_screen(void)
 {
     os_clear();
@@ -1083,19 +1097,15 @@ static void draw_screen(void)
         }
         if(hist[i].area[0]) {                   /* PFIX3: the area's row, above the note */
             char const *nt = hist[i].area_alt && hist[i].area_dec[0] ? hist[i].area_dec : hist[i].area;
-            if(y >= 23 && y + NOTE_H <= BOTTOM + 2)
-                os_text(FR_X + RIGHT - os_text_width(OSF_MENU, nt), FR_Y + y, OSF_MENU, OS_BLACK, nt);
+            note_put(y, OS_BLACK, nt);
             y += NOTE_H;
         }
         if(hist[i].note[0]) {                   /* UX3: the note under the result, right-aligned, small */
-            if(y >= 23 && y + NOTE_H <= BOTTOM + 2)
-                os_text(FR_X + RIGHT - os_text_width(OSF_MENU, hist[i].note), FR_Y + y, OSF_MENU,
-                        hist[i].note_blue ? 0x001f : OS_BLACK, hist[i].note);
+            note_put(y, hist[i].note_blue ? 0x001f : OS_BLACK, hist[i].note);
             y += NOTE_H;
         }
         if(work_hint(&hist[i])) {               /* NOV0FIX3 */
-            if(y >= 23 && y + NOTE_H <= BOTTOM + 2)
-                os_text(FR_X + RIGHT - os_text_width(OSF_MENU, WORK_HINT), FR_Y + y, OSF_MENU, WORK_HINT_FG, WORK_HINT);
+            note_put(y, WORK_HINT_FG, WORK_HINT);
             y += NOTE_H;
         }
     }
