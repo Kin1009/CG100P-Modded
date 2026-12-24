@@ -122,7 +122,13 @@ Work Out Again for Casio's way; HOME's search finds it with copy, history, redo,
 - **Cost:** a sum of 2000 terms takes 1.37 s, not 1.36 s, on the emulated calculator; graphs the same; Trig Solve 1.5 to 2 % more.
   costtest counts 1 to 3 % more instructions on most graph keys and 7 to 11 % more in the three trig sequences: there the PC's quick arithmetic makes the asking look large.
 - The Break over Distribution's graph differs from Casio's by about 520 pixels, all in the numbers along its axes, so that frame is not in the test.
-- After the merge with main: every suite that needs no emulator, and `v200stoptest` in the emulator (314 of 314). The full run is the last step of the job.
+- **The full run was made on the commit before the last merge** (918b4f8b0, the four builds made from it), because the merged normal build does not fit: every
+  suite at its baseline, `v200stoptest` 314 of 314, except two that did not know the new setting. `v101settest` finds rows by counting from the last one, and
+  `v200animtest` read the 81st setting where the settings file has its sum. Both tests were corrected, giac Digits' frame recorded again (one more row above it), and
+  both run again there: 96 of 96 and 203 of 203.
+- **On the merged code:** the simulator suites, last step of the job. `v110colourtest` has 34 of 35 there: its last check reads the linked calculator program, which
+  the merged code does not give until there is room (35 of 35 before the merge). **Not run on the merged code:** the suites on Casio's OS in the emulator. v200join should run them.
+- The settings file had room for 80 values and this one is the 81st: the rest go in a second block behind the first. Files from before are read as they were.
 - Statistics' graphs follow Distribution's way; Casio's own was not measured there.
 
 ## For Criftal
