@@ -1313,6 +1313,7 @@ int key_wait_timeout(int ms)
     }
     return key_wait();
 }
+int os_key_wait_watch(int ms) { return key_wait_timeout(ms); }     /* V200POWER: nothing is dimmed here */
 /* A key written "!KEY" is one pressed while the program is still working on
    the key before it (gt_clear.c asks while it plots): -1 if the next is not */
 static int sim_next_early(void) { return ki < nkeys && keys[ki][0] == '!'; }

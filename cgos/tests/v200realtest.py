@@ -181,11 +181,11 @@ def alive(ex):
 
     def go(j): return drv(*(new if j[0] == 'loop' else ['load=' + st]), *j[1], *OUT, log_of('alive-' + j[0]))
     P = lambda n: 'panel=alive-%s.png' % n
-    jobs = [('idle', ['panel=alive-a.png', 'wait=32000', P('b')]),
+    jobs = [('idle', ['panel=alive-a.png', 'wait=100000', P('b')]),              # (over the dimming: from there the waits are longer, V200POWER)
             ('off', [*keys('SHIFT', 400), 'press=AC', 'wait=8000', 'long=60', 'press=ON', 'wait=4000', P('c'), 'wait=3000', P('d')]),
             ('loop', [*keys('POW', 2500), *keys('NEXTTAB', 2000), 'wait=32000', P('e'), *keys('AC', 2500), P('f')])]
     out = dict(zip([j[0] for j in jobs], ex.map(go, jobs)))
-    case('alive: half a minute with no key', not told('alive-b') and same('alive-a', 'alive-b'), out['idle'])
+    case('alive: 100 s with no key, dimmed in between', not told('alive-b') and same('alive-a', 'alive-b'), out['idle'])
     case('alive: a minute off', not told('alive-c') and not told('alive-d'), out['off'])
     case('alive: a Python loop of half a minute, AC stops it', not told('alive-e') and not told('alive-f') and not same('alive-e', 'alive-f'), out['loop'])
     case('alive: no record', not any('== ' in log_text('alive-' + j[0]) for j in jobs), [log_text('alive-' + j[0]) for j in jobs])

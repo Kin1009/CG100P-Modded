@@ -40,14 +40,13 @@ int link_flash(void (*draw)(int cable))
 {
     key_wait_release();
     ELOG(elog_flush);           /* V101CRASH: the error log is in storage before the computer reads it */
-    int cable = cg_usb_cable();
+    int cable = cg_usb_cable(), drawn = -2;
     while(1) {
-        draw(cable);
-        dupdate();
+        if(cable != drawn) { draw(cable); dupdate(); drawn = cable; }        /* (V200POWER: not five times a second) */
         /* the cable in (now, or already when this opened), or EXE: the OS's
            own popup; EXE also in case the cable check misses a cable */
         if(cable == 1) break;
-        int k = key_wait_timeout(200);
+        int k = os_key_wait_watch(200);
         if(k == K_HOME) return LINK_HOME;
         if(k == K_BACK || k == K_AC) return LINK_BACK;
         if((k == K_EXE || k == K_OK) && cable == 0) break;
@@ -143,7 +142,7 @@ bool link_run(int go)
         int st = state_now();
         if(waiting && st) { link_draw(); dupdate(); link_open(lsel); shown = -1; continue; }
         if(st != shown) { link_draw(); dupdate(); shown = st; }
-        int k = key_wait_timeout(250);
+        int k = os_key_wait_watch(250);
         if(k < 0) continue;
         shown = -1;
         if(waiting && (k == K_BACK || k == K_AC)) { waiting = false; continue; }
