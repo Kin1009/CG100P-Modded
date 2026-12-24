@@ -2376,7 +2376,7 @@ static sci_form_t const measure[] = {
     SCI_FORM("Mean of Readings", "anomalous result rms root square speeds runs mean uncertainty readings repeat repeated half range anomalous percentage average mean readings repeat readings", mean_f, NULL, .calc = mean, .grid = &mean_g, .note = "Uncertainty: half the range of the readings.|Leave out an anomalous one."),
     SCI_FORM("Combine Uncertainties", "combine combining combined uncertainties uncertainty percentage absolute volume area power result", comb_f, NULL, .calc = combine, .grid = &comb_g, .note = "One quantity in a row, with \xe5\xbe or %.|Power: 2 for d\xe5\xc2, -1 when it is divided by; empty is 1.|Number in front: " pi_ "/4 for a wire's area."),
     SCI_FORM("Gradient of a Graph", "intercept tangent curve rate increase tangent axis extrapolate gradient graph line best fit worst intercept uncertainty slope points", grad_f, grad_e, .note = "Two points far apart on the line, not data points."),
-    SCI_FORM("Area Under a Graph", "area under graph curve squares counting trapezium loop force time impulse distance work done displacement extension three part average area under curve", area_f, NULL, .calc = area, .grid = &area_g, .note = "Force, time: impulse. Speed, time: distance. Force, extension or p, V: energy. Current, time: charge.|Angular speed, time: angle.|A force-time area is the momentum: Kinetic Energy goes on from it.|A loop: end at the first point again."),
+    SCI_FORM("Area Under a Graph", "area under graph curve squares counting trapezium loop force time impulse distance work done displacement extension three part average area under curve counting squares", area_f, NULL, .calc = area, .grid = &area_g, .note = "Force, time: impulse. Speed, time: distance. Force, extension or p, V: energy. Current, time: charge.|Angular speed, time: angle.|A force-time area is the momentum: Kinetic Energy goes on from it.|A loop: end at the first point again."),
     SCI_FORM("Change, %, Ratio", "percentage change difference subtract increase decrease ratio times bigger compare comparison how many fraction gained lost", chan_f, chan_e, .note = "Percentage difference from a true value: the true one is first."),
     SCI_FORM("Proportional, Powers", "proportional proportion ratio scale factor power doubled halved times bigger square cost root inverse", prop_f, prop_e, .note = "Kinetic energy goes as speed\xe5\xc2: 2. Resistance of a wire goes as diameter to -2.|Speed for one energy goes as mass to -0.5."),
     SCI_FORM("Test a Relationship", "test relationship law prediction supports readings data constant inverse square exponential proportional student suggestion", test_f, NULL, .calc = test_law, .grid = &test_g, .note = "The law fits if its constant is the same for every reading."),
@@ -2468,7 +2468,7 @@ static sci_form_t const magnet[] = {
     SCI_FORM("Induced EMF", "rod falls earth search coil gradient induced emf induction faraday lenz law rate change flux coil moving wire conductor wing electromagnetic induction", far_f, far_e, .calc = induced, .note = "Turned over: the flux changes from B to -B."),
     SCI_FORM("Rotating Coil", "rotating coil generator alternator emf peak frequency flux linkage dynamo", coil_f, coil_e, .calc = coil, .note = ep_ "=BAN" om_ " sin " om_ "t. The emf is 0 when the linkage is greatest."),
     SCI_FORM("AC: rms, Oscilloscope", "mains phase difference two signals ac alternating rms root mean square peak voltage current oscilloscope time base gain division trace power", ac_f, ac_e, .calc = ac),
-    SCI_FORM("Transformer", "turns ratio eddy mains transformer turns primary secondary voltage current efficiency step step up transformer", tran_f, tran_e),
+    SCI_FORM("Transformer", "turns ratio eddy mains transformer turns primary secondary voltage current efficiency step step up transformer transformer efficiency", tran_f, tran_e),
     SCI_FORM("Power Lines", "transmission power line grid cable loss efficiency transformers current power loss transmission electrical power", line_f, line_e, .calc = power_line, .note = "Delivered=(sent-lost)" S_X "each efficiency."),
 };
 static sci_form_t const nuclear[] = {
@@ -2490,7 +2490,7 @@ static sci_form_t const astro[] = {
     SCI_FORM("Star: Wien and Stefan", "wien stefan law star black body temperature power output luminosity radius peak wavelength power output star wien displacement law", star_f, star_e),
     SCI_FORM("Two Stars Compared", "planet orbit intensity same stefan compare stars ratio power radius temperature sun", star2_f, star2_e),
     SCI_FORM("Doppler, Red Shift", "doppler effect red blue shift wavelength spectral line speed galaxy recession", dopp_f, dopp_e, .calc = doppler),
-    SCI_FORM("Hubble's Law", "supernova hubble law constant galaxy distance recession speed age universe quasar red shift big bang", hubb_f, hubb_e, .calc = hubble),
+    SCI_FORM("Hubble's Law", "supernova hubble law constant galaxy distance recession speed age universe quasar red shift big bang expansion universe", hubb_f, hubb_e, .calc = hubble),
     SCI_FORM("Binary Star's Orbit", "binary stars orbital speed doppler eclipsing exoplanet radial velocity", bina_f, bina_e),
     SCI_FORM("Black Hole", "light escape black hole schwarzschild event horizon radius density mass", hole_f, hole_e),
 };
@@ -2506,7 +2506,7 @@ static sci_form_t const medic[] = {
 };
 static sci_form_t const engin[] = {
     SCI_FORM("Angular Acceleration", "angular velocity displacement deceleration speed friction yo-yo stops angular acceleration rotational motion flywheel revolutions torque moment inertia uniform angular displacement", spin_f, suvat_e, .calc = suvat, .arg = 1),
-    SCI_FORM("Rotational Energy", "angular momentum speed gymnast rotational kinetic energy flywheel moment inertia angular momentum torque work power changes skater retracted arms energy stored flywheel", spine_f, spine_e, .calc = spins),
+    SCI_FORM("Rotational Energy", "angular momentum speed gymnast rotational kinetic energy flywheel moment inertia angular momentum torque work power changes skater retracted arms energy stored flywheel rotational dynamics", spine_f, spine_e, .calc = spins),
     SCI_FORM("Falling and Spinning", "yo-yo yoyo falling rolling rolls slope spinning rotational linear kinetic energy cylinder string unwinds axle moment inertia", roll_f, roll_e, .calc = rolls),
     SCI_FORM("Angular Impulse", "speed angular impulse momentum change torque time", aimp_f, aimp_e),
     SCI_FORM("Moment of Inertia", "moment inertia point masses sum axis", iner_f, NULL, .calc = inertia, .grid = &iner_g),
@@ -2526,7 +2526,7 @@ static sci_form_t const electro[] = {
     SCI_FORM("Op-Amp", "gain bandwidth voltage gain feedback resistor photodiode operational amplifier op amp opamp inverting non summing difference gain feedback comparator output open loop product", amp_f, amp_e, .calc = op_amp),
     SCI_FORM("Pulses: Rate, Duty", "pulse pulses duty cycle mark space heart rate beats minute ecg astable clock square wave frequency period on off clock frequency mark space ratio", puls_f, puls_e, .note = "Duty cycle: the time on, in % of the period.|Read the times from the trace: divisions" S_X "time base."),
     SCI_FORM("LC Filter, Q Factor", "inductance resonant resonance frequency lc filter tuned circuit inductor capacitor bandwidth q factor radio", lc_f, lc_e, .calc = tuned, .note = "fB is the width at half the greatest energy: 0.71 of the greatest voltage."),
-    SCI_FORM("Digital Sampling", "kilobytes bytes text message characters transmit sampling rate bits quantisation levels pcm bit rate digital audio file size channels pulse code modulation bits per sample", pcm_f, pcm_e, .calc = pcm),
+    SCI_FORM("Digital Sampling", "kilobytes bytes text message characters transmit sampling rate bits quantisation levels pcm bit rate digital audio file size channels pulse code modulation bits per sample digital signal", pcm_f, pcm_e, .calc = pcm),
     SCI_FORM("AM and FM Bandwidth", "carrier wave bandwidth am fm amplitude frequency modulation carrier stations deviation", mod_f, mod_e, .calc = bandwidth),
 };
 static sci_group_t const groups[] = {

@@ -170,7 +170,7 @@ v200aqamathstest 79 79
 v110fmmechtest 195 195
 v110maths3test 80 80
 edxstatstest 90 90
-lettertest 3264 3264
+lettertest 3806 3806
 edxmechtest 132 132
 scitest 8870 8870
 edxalgebratest 98 98
