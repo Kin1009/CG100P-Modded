@@ -85,7 +85,8 @@ against Casio's own frames are where they were.
 The new code took the add-in 1.8 KB over what the loader copies to RAM. The text that is unpacked after the first screen was packed in pieces that
 knew nothing of each other. Each may now refer back to the ones before it, which are in memory by then: **10 KB smaller, no slower to
 unpack** (`lib/coldlink.py`, `tools/deflate.py`, `src/inflate.c`, `src/coldstr.c`). About 9 KB are free again on this branch. This was done before the note
-that v200core makes the room; if its parts replace this, nothing else here depends on it.
+that v200core makes the room; if its parts replace this, nothing else here depends on it. v200crash, 128 bytes over when it was merged with main, should fit after this branch (not built
+together here).
 
 `lib/coldlink.py` is part of the add-in base: the SDK's copy needs the same change if it has the file.
 
