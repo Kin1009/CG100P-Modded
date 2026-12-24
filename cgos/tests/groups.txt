@@ -25,7 +25,8 @@ macros: M2_HOST CG_COLD CG_LATE_TEST CG_CODEMAP_TEST
 latetest: +cgos/src/* +cgos/mpy* +cgos/assets/* +cgos/sim/* +cgos/tools/*
 partscachetest:
 partstest:
-partsgiactest: cgos/src/giac_fb.*
+partsgiactest: cgos/src/giac_*
+giacparttest: cgos/src/giac_* cgos/giac/*
 v200boottest: cgos/src/oshook.* cgos/hook/*
 v103powertest: cgos/src/keywait.c cgos/src/powertime.c cgos/src/oshook.* cgos/hook/* cgos/src/offfx.* cgos/src/offstyle.* cgos/src/keepscr.*
 v200animtest: cgos/src/menuanim.* cgos/src/offfx.* cgos/src/offstyle.* cgos/src/theme.* cgos/src/keepscr.* cgos/tools/mkanim.py
@@ -37,7 +38,7 @@ v101settest: cgos/src/settings.* cgos/src/sysapp.c
 v101darktest: cgos/src/theme.*
 v101crashtest: cgos/src/elog.*
 v200countrytest: cgos/src/country.*
-v1giactest: cgos/src/giac_fb.* cgos/src/advanced.* cgos/src/website.*
+v1giactest: cgos/src/giac_* cgos/giac/* cgos/src/advanced.* cgos/src/website.*
 v1pwrtest: cgos/src/oshook.* cgos/hook/* cgos/src/offhook_bin.c cgos/src/offfx.*
 v1hwtest: hwbig/*
 onbtest: cgos/src/onboard.* cgos/src/settings.* cgos/src/packed_assets.c cgos/assets/*

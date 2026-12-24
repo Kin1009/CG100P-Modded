@@ -34,4 +34,6 @@ if [ "$sum" != "$(cat "$out/.sum" 2>/dev/null)" ] || [ ! -f "$out/CGGIAC.CGP" ] 
     echo "$sum" > "$out/.sum"
 fi
 cmp -s "$out/CGGIAC.CGP" "$root/cgos/CGGIAC.CGP" || { cp "$out/CGGIAC.CGP" "$root/cgos/CGGIAC.CGP.new"; mv "$root/cgos/CGGIAC.CGP.new" "$root/cgos/CGGIAC.CGP"; }
+# (for tests/tested.py: the commit it is of, if it is of one)
+if git -C "$root" diff --quiet HEAD -- cgos/giac cgos/parts-info.json tools/build-giac.sh 2>/dev/null; then git -C "$root" rev-parse HEAD > "$out/of"; else rm -f "$out/of"; fi
 ls -la "$root/cgos/CGGIAC.CGP"
