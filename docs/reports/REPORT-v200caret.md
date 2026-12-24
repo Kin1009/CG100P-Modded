@@ -10,6 +10,8 @@
 - Off, with Blink and Shape on Casio, is exactly the cursor there was. So are the + switched off and Battery Saver (Solid and the shapes stay there).
 - Start-up Animation's "None" is now **Your Screen**, and "Your Own" is **Your Own File**. Without a file the message says which file is
   missing, where it goes, and that Your Screen needs none.
+- Found on the way, and not new: with **Casio's power-off message**, the calculator could **stay on** after SHIFT AC, the message on the screen
+  until you pressed ON. It needed a setting changed just before. Fixed (C).
 - **Not tried on a real calculator.** Everything below is from the simulator and from Casio's OS in an emulator. How smooth it looks on the real
   screen is for you to judge: the checks are in DEVICE-TODO.
 
@@ -83,6 +85,16 @@ by a build with v200stop only are read too, and keep all their settings.
 Checked: both lists, the message, choosing it with and without a file, the saved numbers, and files from before. docs/ANIMATIONS.md and the
 translators' list follow.
 
+## C. The off that stayed on
+
+- **What was wrong.** With Power-off Style on Casio (and, by the code, with the + switched off, which takes the same way; that was not tried), SHIFT AC first saves what has changed. If AC
+  went down during one of the save's file calls and came up between two of them, the OS had seen the key go down and never saw it let go. Its off then waits
+  for AC to be let go: the message stays, the backlight on, until another key. It is older than this job: the build of main this branch was merged with
+  stays on in 15 of 36 tries, AC held for 40 to 390 ms, in the emulator. It showed here because the save's moment moves with the length of CGOS.g3a.
+- **What changed.** The OS's note of a held key is dropped just before its off (`cg_os_keys_drop`, which the USB screen and the way out
+  already use), in `os_hw_off`, src/keywait.c. The SDK's lib has no such call: an add-in there that saves and then calls `cg_power_off` can have the same.
+- **How it was checked.** The same 36 tries: none stays on. v103powertest has a new check with 12 of them; main's build fails it.
+
 ## Tests
 
 - `v200carettest` (new, 287 checks), `v200caretemutest` (new, 14 checks, in the emulator).
@@ -95,4 +107,5 @@ translators' list follow.
 
 ## Branches
 
-`v200caret` in this repository only.
+`v200caret` in this repository only. The coordinator's one note was acted on: main merged without a lock, the OS image named by CG100_OS, nothing
+private in the new commits.

@@ -1018,6 +1018,10 @@ void os_hw_dim(bool dim)
    the OS had the calculator: keys_at_on() above says which are not new. */
 void os_hw_off(void)
 {
+    /* V200CARET: AC that went down in one file call of the save and up before the next is still held for the OS: its off
+       with the message waits for it to be let go, the screen on, until another key (cgemu) */
+    void cg_os_keys_drop(void);     /* (lib/usbflash.c) */
+    cg_os_keys_drop();
     cg_power_wake = os_hw_wake;
     bool ok = cg_power_off_with(os_power_off_message());
     cg_power_wake = NULL;
