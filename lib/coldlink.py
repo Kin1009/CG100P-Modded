@@ -10,6 +10,7 @@ cold_len, cold_zlen), and check that the second link's section is the same bytes
 
 LATE files (cg100.cmake) are the same with a section of their own, .gint_late, late_z[], late_len, late_zlen and late_ram: unpacked
 after the first screen, a piece at a time: every late_piece bytes of text are a stream of their own, its length before it.
+A stream may refer back to the text before it, that is unpacked by then.
 objcopy does not know that name, so the section is taken out of the linked file here. The text is in the address space past the
 image, in memory lib/codemap.c takes from the heap, and that is so only in an add-in the loader copies to RAM."""
 import concurrent.futures, importlib.util, os, re, struct, subprocess, sys, zlib
@@ -72,8 +73,9 @@ if lto and (start_unit() != open('cold_unit.txt').read() or b'UUUUUUUUUU' in raw
 z = [deflate.pack(raw[0])]
 assert zlib.decompress(z[0]) == raw[0]
 if late:
-    with concurrent.futures.ThreadPoolExecutor(8) as ex: s = list(ex.map(deflate.pack, [raw[1][i:i + PIECE] for i in range(0, len(raw[1]), PIECE)]))
-    assert b''.join(map(zlib.decompress, s)) == raw[1]
+    at = range(0, len(raw[1]), PIECE)
+    with concurrent.futures.ThreadPoolExecutor(8) as ex: s = list(ex.map(lambda i: deflate.pack_after(raw[1][i:i + PIECE], raw[1][:i]), at))
+    assert b''.join(deflate.unpack_after(d, raw[1][:i]) for i, d in zip(at, s)) == raw[1]
     z.append(b''.join(struct.pack('>I', len(d)) + d for d in s))
 if link([len(r) for r in raw], z) != raw:
     os.remove(out)

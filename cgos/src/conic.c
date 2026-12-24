@@ -202,8 +202,7 @@ static void draw_list(void)
     os_clear();
     conic_status();
     put(0, 24, OSF_MATH, BLUE, types ? "Conic Graphs" : type_name[ctype]);
-    for(int k = 0; k < 3; k++) {
-        int i = *top + k, y = 48 + 48 * k;
+    for(int i = *top, y = 48; i < n && page_row(y, 48, 48, TO_TABS); i++, y += 48, page_row_end()) {
         bool s = i == at;
         int x1 = list_end(true) - 1;      /* (measured: to 378, the scroll bar's middle at 381) */
         if(s) { bar(0, y, x1, y + 47, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + x1, FR_Y + y + 47); }

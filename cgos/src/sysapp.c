@@ -45,7 +45,7 @@ static char const *const names[ROWS_ALL] = { "Reset", "Version", "Language", "Co
 static int const icon_of[ROWS_ALL] = { 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 7 };
 static int sel, top;
 
-static void px(int x, int y, uint16_t c) { gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c; }
+static void px(int x, int y, uint16_t c) { if(FR_Y + y < DHEIGHT) gint_vram[DWIDTH * (FR_Y + y) + FR_X + x] = c; }
 
 static void icon(int k, int y, bool hl)
 {
@@ -118,8 +118,7 @@ static void mgr_scrollbar(int n, int vis, int first)
 static void draw_manager(void)
 {
     title("System Manager");
-    for(int i = top; i < top + VIS && i < ROWS; i++) {
-        int y = 48 + 24 * (i - top);
+    for(int i = top, y = 48; i < ROWS && page_row(y, 24, 48, TO_PAGE); i++, y += 24, page_row_end()) {
         bool hl = i == sel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         if(hl) {
@@ -284,8 +283,8 @@ static void draw_themes(void)
 {
     title("Theme");
     bool sb = tp_n > TP_VIS;
-    for(int i = tp_top; i < tp_top + TP_VIS && i < tp_n; i++) {
-        int y = 48 + 24 * (i - tp_top), t = tp_order[i];
+    for(int i = tp_top, y = 48; i < tp_n && page_row(y, 24, 48, TO_PAGE); i++, y += 24, page_row_end()) {
+        int t = tp_order[i];
         bool hl = i == tp_k;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         if(hl) {
@@ -463,8 +462,7 @@ static char const *const *power_opts(int i, int *n, int *cur)
 static void draw_power(void)
 {
     title("Power Properties");
-    for(int i = wtop; i < wrows() && i < wtop + WVIS; i++) {
-        int y = 48 + 48 * (i - wtop);
+    for(int i = wtop, y = 48; i < wrows() && page_row(y, 48, 48, TO_PAGE); i++, y += 48, page_row_end()) {
         bool hl = i == wsel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         int n, cur;
@@ -1137,9 +1135,8 @@ static void off_thumb(void)
 static void draw_cg(void)
 {
     title(cg_titles[cg_pg]);
-    for(int i = cg_top; i < cg_top + VIS && i < cg_n; i++) {
+    for(int i = cg_top, y = 48; i < cg_n && page_row(y, 24, 48, TO_PAGE); i++, y += 24, page_row_end()) {
         cgrow_t const *r = cg_rows[i];
-        int y = 48 + 24 * (i - cg_top);
         bool hl = i == cg_sel;
         uint16_t fg = hl ? OS_WHITE : OS_BLACK;
         if(r->kind == CK_LINE) { os_text(FR_X + 8, FR_Y + y + 3, OSF_MENU, OS_BLACK, adv_summary()); continue; }

@@ -1508,8 +1508,7 @@ static void draw_form(void)
     eq_put(0, 24, OSF_MATH, BLUE, T->title);
     if(line < top) top = line;
     if(line >= top + VIS) top = line - VIS + 1;
-    for(int r = top; r < nrows && r < top + VIS; r++) {
-        int y = ROW0 + 24 * (r - top);
+    for(int r = top, y = ROW0; r < nrows && page_row(y, 24, ROW0, TO_PAGE); r++, y += 24, page_row_end()) {
         bool lit = r == line;
         if(rows[r] < 0) {
             dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);
@@ -1555,8 +1554,7 @@ static void draw_result(void)
     eq_put(0, 24, OSF_MATH, BLUE, tools[tool].title);
     if(rtop > nl - RVIS) rtop = nl - RVIS;
     if(rtop < 0) rtop = 0;
-    for(int i = rtop; i < nl && i < rtop + RVIS; i++) {
-        int y = RES_Y + PITCH * (i - rtop);
+    for(int i = rtop, y = RES_Y; i < nl && page_row(y, PITCH, RES_Y, TO_PAGE); i++, y += PITCH, page_row_end()) {
         if(lkind[i] == 2) eq_put(4, y, OSF_MENU, OS_BLACK, ltext[i]);
         else bn_small_text(4, y + 2, ltext[i], lkind[i] == 1 ? BLUE : OS_BLACK);
 #ifdef M2_HOST

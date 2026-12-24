@@ -247,8 +247,7 @@ static void draw_list(void)
     blank();
     status(NULL);
     put(0, 24, OSF_MATH, BLUE, "Probability Sim");
-    for(int k = 0; k < 3; k++) {
-        int i = ltop + k, y = 48 + 48 * k;
+    for(int i = ltop, y = 48; i < A_N && page_row(y, 48, 48, TO_TABS); i++, y += 48, page_row_end()) {
         bool s = i == act;
         int x1 = list_end(true);              /* V101FIX */
         if(s) { bar(0, y, x1, y + 47, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + x1, FR_Y + y + 47); }
@@ -271,8 +270,8 @@ static void draw_setup(void)
     blank();
     status(NULL);
     put(0, 24, OSF_MATH, BLUE, act_name[act]);
-    for(int slot = 0; slot < 6 && *t + slot < n; slot++) {
-        int i = *t + slot, y = 48 + 24 * slot, f = act_fields[act][i];
+    for(int i = *t, y = 48; i < n && page_row(y, 24, 48, TO_TABS); i++, y += 24, page_row_end()) {
+        int f = act_fields[act][i];
         bool sel = i == *r;
         if(f == F_EXEC) {
             part(at_right(288), y, &img_dist_execute, 0, sel ? 24 : 0, 92, 24);
@@ -887,13 +886,15 @@ static void draw_table(void)
     int y0 = 62, y1 = 62 + 24 * (rows ? rows : 1) - 7;
     int xr = wide ? 342 - 41 * (6 - ncol) : 166 + 71 * (ncol - 1);
     bool top = ttop == 0, bottom = ttop + rows == nt;
+    int seen = rows;
+    if(os_extras && !bottom) { y1 = TABS_END; seen = nt - ttop; }      /* V200EDGES: the next row, cut above the tabs */
     bracket(14, y0, y1, 1, top, bottom);
     bracket(xr, y0, y1, -1, top, bottom);
     if(!rows) return;
     /* the values' cells: centred on their column, right-aligned */
     int k = run_act == A_COIN && run_su.coins == 1 ? 4 : run_act == A_DICE || wide ? 2 : run_act == A_CARD ? 3 : 1;
-    for(int r = 0; r < rows; r++) {
-        int i = ttop + r, y = 62 + 24 * r;
+    for(int r = 0, y = 62; r < seen && page_row(y, 24, 62, TO_TABS); r++, y += 24, page_row_end()) {
+        int i = ttop + r;
         uint8_t const *tr = res + per * i;
         char t[16];
         snprintf(t, sizeof t, "%d", i + 1);
