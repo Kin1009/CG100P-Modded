@@ -140,7 +140,7 @@ same = [    # (name, keys with PGDOWN / PGUP, the same place by arrows)
     ('Reset', 'TAN EXE PGDOWN PGDOWN EXE', 'TAN EXE UP EXE'),
     ('Theme', 'TAN DOWN DOWN DOWN DOWN EXE DOWN EXE UP PGDOWN', 'TAN DOWN DOWN DOWN DOWN EXE DOWN EXE UP' + ' DOWN' * 6),
     ('Main Memory', 'COS PGDOWN', 'COS DOWN'),
-    ('Database', 'SQRT PGDOWN PGDOWN EXE', 'SQRT UP EXE'),
+    ('Database', 'SQRT PGDOWN PGDOWN PGDOWN EXE', 'SQRT UP EXE'),
 ]
 for n, k, l in same:
     a, b, c = sim(k), sim(l), sim(k.replace('PGDOWN', '').replace('PGUP', ''))

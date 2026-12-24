@@ -141,7 +141,9 @@ check('builds: build-giac.sh copies cgos/mpy', re.search(r'for d in .*mpy', open
       and re.search(r'for d in .*mpy', open('../../tools/build-codemap-test.sh').read()))
 if os.path.exists('../CGOS.g3a'):
     b = open('../CGOS.g3a', 'rb').read()
-    check('builds: CGOS.g3a in what the loader copies to RAM, with the interpreter', len(b) <= 0x377000 and b'pystack exhausted' in b, len(b))
+    # (its messages are packed: its largest file, in the build's list, instead)
+    mp = open('../build-cg/cgos.map', encoding='latin-1').read() if os.path.exists('../build-cg/cgos.map') else ''
+    check('builds: CGOS.g3a in what the loader copies to RAM, with the interpreter', len(b) <= 0x377000 and re.search(r'^\s+0x0*[1-9a-f]\w+\s+mp_execute_bytecode$', mp, re.M), len(b))
 if os.path.exists('../CGOS-giac.g3a'):
     check('builds: CGOS-giac.g3a has it', b'pystack exhausted' in open('../CGOS-giac.g3a', 'rb').read())
 src = ''.join(open(f, encoding='latin1').read() for f in glob.glob('../src/py*.c') + glob.glob('../mpy/*.c'))

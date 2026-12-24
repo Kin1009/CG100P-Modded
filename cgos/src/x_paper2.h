@@ -1177,6 +1177,7 @@ static bool t_factor(A)
     for(int i = 0; i < m; i++) if(L0[i] != S_X) L[nl++] = L0[i];
     char t[80];
     cx eq[2];
+    int zero = 0, free_ = 0;
     head(nl ? "Factor theorem: the factor's root makes p(x) = 0" : "Factor theorem: put its root in p(x)");
     for(int i = 0; i < n; i++) {
         fw(R0 " = 0 when x = " R1, fa1[i], r[i]);
@@ -1184,13 +1185,16 @@ static bool t_factor(A)
         if(!eq[i] || cas_error) return fail("Math ERROR", NULL, 0);
         ft_put(a[0], p, r[i]);
         snprintf(t, sizeof t, nl ? "= " R0 " = 0, as " R1 " is a factor" : "= " R0);
-        fw(t, eq[i], fa1[i]);
+        /* V200AQAMATHS: 0 with a letter still in p(x): every value of it (it said "No value makes it a factor") */
+        if(nl && c_is(eq[i], 0)) { fw("= 0, whatever the letters are, so " R0 " is a factor", fa1[i]); zero++; }
+        else fw(t, eq[i], fa1[i]);
         if(!nl) {
             bool z = c_is(eq[i], 0);
             if(z) { fw("p(" R0 ") = 0, so " R1 " is a factor", r[i], fa1[i]); an(i ? "Also a factor" : "It is a factor"); }
             else { fw("This is not 0, so " R0 " is not a factor. The remainder is " R1, fa1[i], eq[i]); an("Not a factor"); S->value("Remainder=", eq[i]); return true; }
         }
     }
+    if(nl && zero == n) { an(nl == 1 ? "A factor for every %s" : "A factor for all values", lname(L[0])); free_ = nl; nl = 0; }
     if(nl > n) {
         cx d = eq[0];
         if(n == 2) return fail("Math ERROR", "Too many letters for two factors", 0);
@@ -1268,6 +1272,26 @@ static bool t_factor(A)
     cx all = c_mul(left, full);
     S->value(plab("p(x)="), all);
     next_part();
+    if(free_) {
+        /* the other factor keeps its letter: which values give one real root, which all of them */
+        if(dg != 2 || free_ > 1) return !cas_error || fail("Math ERROR", NULL, -1);
+        cx d = sm(cas_expand(c_sub(c_powi(c[1], 2), c_mul(c_int(4), c_mul(c[2], c[0])))));
+        head("Other roots: b" SQ "-4ac of the quadratic");
+        fw(R0 " = 0: b" SQ "-4ac = " R1, p, d);
+        cas_error = 0;
+        for(int i = 0; i < 2; i++) {
+            bool every = false;
+            cx q = cas_solve_ineq(c_rel(i ? R_GE : R_LT, d, c_int(0)), L[0], &every);
+            cas_work_reset();
+            if(cas_error || (!q && !every)) { cas_error = 0; continue; }
+            line(i ? "All its roots real: b" SQ "-4ac " GE " 0" : "No more real roots: b" SQ "-4ac < 0", false);
+            if(every) { an(i ? "All roots real: always" : "Only one real root: always"); continue; }
+            if(c_type(q) == C_LIST && !c_n(q)) { an(i ? "All roots real: never" : "Only one real root: never"); continue; }
+            fw(R0, q);
+            S->value(plab(i ? "All roots real: " : "Only one real root: "), q);
+        }
+        return !cas_error || fail("Math ERROR", NULL, -1);
+    }
     head("Roots: p(x) = 0");
     double xs[8];
     cx vs[8];
@@ -1593,12 +1617,43 @@ static cx pow_each(cx r, int64_t n)
     }
     return sm(o);
 }
+static cx p3_exp(cx e, int sym);
+static bool log_of(cx e, int s)
+{
+    if(c_type(e) == C_FN && c_kind(e) == F_LN && !c_free_of(e, s)) return true;
+    for(int i = 0; i < c_n(e); i++) if(log_of(c_arg(e, i), s)) return true;
+    return false;
+}
 static bool t_logs(A)
 {
     bool ok = true;
     cx e = parse(a[0], 0, &ok), base = 0;
     if(!ok) return false;
     if(c_type(e) != C_REL || c_kind(e) != R_EQ) return fail("Syntax ERROR", "An equation: with = in it", 0);
+    /* V200AQAMATHS: the letter in a power and no log of it (5^(x-2)=7^20, e^(2x)-5e^x+6=0): ln of both sides, solve()'s own way */
+    {
+        int M[3], n = letters_of(e, M, 3), s = -1;
+        if(a[1][0]) { cx w = parse(a[1], 1, &ok); if(!ok) return false; if(c_type(w) == C_SYM) s = c_kind(w); }
+        for(int i = 0; s < 0 && i < n; i++) if(M[i] == S_X || n == 1) s = M[i];
+        if(s >= 0 && !log_of(e, s) && p3_exp(e, s)) {
+            char c[260];
+            snprintf(c, sizeof c, "solve(%s,%s)", a[0], s == S_X ? "x" : (char[2]){ (char)('A' + s), 0 });
+            if(!cmd(c, 0)) return false;
+            head("The letter is in the power: take ln");
+            put_rows(0, cmd_n);
+            cx r = cas_last;
+            char nm[12], l[16];
+            snprintf(nm, sizeof nm, "%s=", s == S_X ? "x" : lname(s));
+            if(!r || (c_type(r) == C_LIST && !c_n(r))) { put_answer(plab(""), NULL, 0); return true; }
+            for(int i = 0; i < (c_type(r) == C_LIST ? c_n(r) : 1); i++) {
+                cx w = c_type(r) == C_LIST ? c_arg(r, i) : r;
+                if(c_type(w) == C_REL && c_kind(w) == R_EQ) w = c_arg(w, 1);
+                snprintf(l, sizeof l, "or %s", nm);
+                S->value(i ? l : plab(nm), w);
+            }
+            return true;
+        }
+    }
     char const *lb = strstr(a[0], "logb(");
     char lg[12] = "ln";
     if(lb) {
@@ -2130,6 +2185,35 @@ static void stat_cot(cx f)
     fa(plab("Inflection: "), "cot(" R0 ")=" R1, u, q);
     cas_error = 0;
 }
+/* V200AQAMATHS: "sketch y = (x-k)^2(x+2k), k > 0": no graph can draw it, so where it meets the axes, from its factors */
+static void letter_axes(cx f)
+{
+    cx g = c_type(f) == C_MUL || c_type(f) == C_POW ? f : cas_factor(cas_expand(f)), r[6];
+    int n = 0, e[6], k = !g || cas_error ? 0 : c_type(g) == C_MUL ? c_n(g) : 1;
+    for(int i = 0; i < k && n < 6; i++) {
+        cx t = c_type(g) == C_MUL ? c_arg(g, i) : g, c[2];
+        int64_t p = 1;
+        if(c_type(t) == C_POW && c_integer(c_arg(t, 1), &p) && p > 0) t = c_arg(t, 0);
+        else p = 1;
+        if(c_free_of(t, S_X)) continue;
+        if(cas_poly(cas_expand(t), S_X, c, 1) != 1 || cas_error) { n = 0; break; }     /* a factor with no exact root: not this part */
+        e[n] = (int)p;
+        r[n++] = sm(c_neg(c_div(c[0], c[1])));
+    }
+    cx y0 = sm(cas_expand(cas_subst(f, S_X, c_int(0))));
+    if(!n || cas_error) { cas_error = 0; return; }
+    next_part();
+    head("To sketch it: where it meets the axes");
+    fw("x = 0: y = " R0, y0);
+    fw("y = 0: " R0 " = 0", g);
+    if(!c_is(y0, 0)) S->value(plab("Crosses y-axis: "), c_list((cx[]){ c_int(0), y0 }, 2));
+    for(int i = 0; i < n; i++) {
+        fw(e[i] % 2 ? "x = " R0 ": it crosses the x-axis" : "x = " R0 ": from a squared factor, so it only touches the x-axis", r[i]);
+        char const *l = e[i] % 2 ? "Crosses x-axis: " : "Touches x-axis: ";
+        S->value(i || !c_is(y0, 0) ? l : plab(l), c_list((cx[]){ r[i], c_int(0) }, 2));
+    }
+    cas_error = 0;
+}
 /* a curve with letters, no conditions: x^3+3px^2+q (7357/2 Jun19 Q7) */
 static bool stat_letters(cx f)
 {
@@ -2191,6 +2275,56 @@ static bool stat_letters(cx f)
         }
     }
     cas_error = 0;
+    letter_axes(f);
+    return true;
+}
+/* V200AQAMATHS: a curve with no letter to find and the x of one point: is it stationary there, and what kind ("show that the
+   curve has a point of inflection when x=2"). dy/dx, d2y/dx2, then the sign on each side when d2y/dx2 is 0 */
+static bool stat_at(cx f, int v, char const *at, int fld)
+{
+    bool ok = true;
+    cx x0 = parse(at, fld, &ok);
+    if(!ok) return false;
+    cx d = sm(cas_diff(f, v)), d2 = d ? sm(cas_diff(d, v)) : 0;
+    cx y = sm(cas_subst(f, v, x0)), m = d ? sm(cas_subst(d, v, x0)) : 0, k = d2 ? sm(cas_subst(d2, v, x0)) : 0;
+    if(cas_error || !m || !k) return fail("Math ERROR", NULL, fld);
+    double xv = cas_eval(x0, NULL), mv = cas_eval(m, NULL), kv = cas_eval(k, NULL);
+    if(!isfinite(cas_eval(y, NULL)) || !isfinite(mv)) return fail("Math ERROR", "The curve has no gradient at this x", fld);
+    head("Is it stationary there?");
+    fw("dy/dx = " R0, d);
+    fw("When x = " R0 ": dy/dx = " R1 " = " R2, x0, cas_subst_raw(d, v, x0), m);
+    S->value(plab("Point "), c_list((cx[]){ x0, y }, 2));
+    S->value("dy/dx=", m);
+    bool flat = fabs(mv) < 1e-9;
+    line(flat ? "dy/dx = 0, so it is a stationary point" : "Not 0, so it is not a stationary point", false);
+    if(!flat) answer_text("Not stationary");
+    next_part();
+    head("Nature: d" SQ "y/dx" SQ);
+    fw("d" SQ "y/dx" SQ " = " R0, d2);
+    fw("When x = " R0 ": d" SQ "y/dx" SQ " = " R1, x0, k);
+    S->value(plab("d" SQ "y/dx" SQ "="), k);
+    if(fabs(kv) > 1e-9) {
+        if(flat) { fw(kv > 0 ? R0 " > 0, so it is a minimum" : R0 " < 0, so it is a maximum", k); answer_text(kv > 0 ? "Minimum" : "Maximum"); }
+        else { line(kv > 0 ? "More than 0: the curve is convex here" : "Less than 0: the curve is concave here", false); answer_text(kv > 0 ? "Convex" : "Concave"); }
+        return true;
+    }
+    /* each side: at x0-0.1 and x0+0.1, nearer if another root is there */
+    double h = 0.1, s1 = 0, s2 = 0, t1 = 0, t2 = 0;
+    for(int i = 0; i < 4; i++, h /= 10) {
+        s1 = ev_at(d, v, xv - h, -1, 0); s2 = ev_at(d, v, xv + h, -1, 0); t1 = ev_at(d2, v, xv - h, -1, 0); t2 = ev_at(d2, v, xv + h, -1, 0);
+        if((ev_at(d2, v, xv - h / 2, -1, 0) > 0) == (t1 > 0) && (ev_at(d2, v, xv + h / 2, -1, 0) > 0) == (t2 > 0)) break;
+    }
+    if(!isfinite(t1) || !isfinite(t2)) return true;
+    line("0 decides nothing: look just before and just after", false);
+    sy("x=%s: dy/dx=%s, d" SQ "y/dx" SQ "=%s", gg(xv - h), g5(s1), g5(t1));
+    sy("x=%s: dy/dx=%s, d" SQ "y/dx" SQ "=%s", gg(xv + h), g5(s2), g5(t2));
+    if((t1 > 0) != (t2 > 0)) {
+        sy("d" SQ "y/dx" SQ " goes from %s to %s: it changes sign", t1 > 0 ? "+" : "-", t2 > 0 ? "+" : "-");
+        line(flat ? "So it is a point of inflection (a stationary one)" : "So it is a point of inflection", false);
+        answer_text("Point of inflection");
+    }
+    else if(flat && (s1 > 0) != (s2 > 0)) { line(s1 > 0 ? "dy/dx goes + to -: a maximum" : "dy/dx goes - to +: a minimum", false); answer_text(s1 > 0 ? "Maximum" : "Minimum"); }
+    else { line("No change of sign: not a point of inflection", false); answer_text("Not an inflection"); }
     return true;
 }
 static bool t_statpts(A)
@@ -2210,10 +2344,14 @@ static bool t_statpts(A)
     }
     cx f = parse(q, CV, &ok);
     if(!ok) return false;
+    /* V200AQAMATHS: a curve in one other letter (A = 4+t-2sin t, or in theta): that letter is its x. Read as one to find,
+       x outside the sin was never seen, and the angle stayed in degrees: "No Stationary Points" for a curve that has them */
+    int v = !c_free_of(f, S_X) ? S_X : !c_free_of(f, S_THETA) ? S_THETA : S_X;
+    if(v == S_X && c_free_of(f, S_X)) { int M[4]; if(letters_of(f, M, 4) == 1) v = M[0]; }
     int L[4], nl = 0;
-    { int M[4], n = letters_of(f, M, 4); for(int i = 0; i < n; i++) if(M[i] != S_X && M[i] != 23) L[nl++] = M[i]; }
-    if(cas_has_trig(f, S_X) && ev_angle != ANGLE_RAD) {         /* x outside the sin and cos too: only radians make sense */
-        double v0 = ev_at(f, S_X, 1.3, -1, 0), v1 = ev_at(f, S_X, 1.3 + 24 * DM_PI, -1, 0);
+    { int M[4], n = letters_of(f, M, 4); for(int i = 0; i < n; i++) if(M[i] != v && M[i] != 23) L[nl++] = M[i]; }
+    if(cas_has_trig(f, v) && ev_angle != ANGLE_RAD) {           /* x outside the sin and cos too: only radians make sense */
+        double v0 = ev_at(f, v, 1.3, -1, 0), v1 = ev_at(f, v, 1.3 + 24 * DM_PI, -1, 0);
         if(!nl && isfinite(v0) && isfinite(v1) && fabs(v0 - v1) > 1e-6 * (1 + fabs(v0))) { ev_angle = ANGLE_RAD; cas_angle_unit = 0; line("x is in radians", false); }     /* (the caller sets it back) */
     }
     if(!a[PT][0] && !a[SX][0]) {
@@ -2221,6 +2359,7 @@ static bool t_statpts(A)
         return t_stat(a);
     }
     /* the conditions: equations for the letters (7357/2 Jun25 Q7) */
+    if(!nl && a[SX][0] && !a[PT][0]) return stat_at(f, v, a[SX], SX);
     if(!nl) return fail("Math ERROR", "No letter to find: leave these empty", a[PT][0] ? PT : SX);
     cx E[3], P[2], d = cas_expand(cas_diff(f, S_X));
     int ne = 0;
