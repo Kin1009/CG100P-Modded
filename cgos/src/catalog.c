@@ -3788,13 +3788,13 @@ static char const *const solve_keys[XS_N] = {
     [XS_FRAT] = "rational function asymptote asymptotes oblique vertical horizontal turning points range stationary quadratic theory curve no calculus",
     [XS_FCON] = "conic conics hyperbola ellipse parabola rectangular asymptotes tangent locus translation stretch enlargement reflection sketch focus foci directrix directrices eccentricity parametric",
     [XS_FARC] = "arc length curve surface area revolution rotated parametric generated polar cardioid cycloid catenary",
-    [XS_FRED] = "reduction formula formulae integral show that n evaluate integers",
+    [XS_FRED] = "reduction formula formulae integral show that n integers",
     [XS_FSIMP] = "simpson simpsons rule mid ordinate ordinates strips numerical integration estimate approximate",
     [XS_FEUL] = "euler eulers method improved step length numerical differential equation estimate approximate formula second midpoint modified runge kutta k1 k2 order",
     [XS_FOSC] = "bungee rope damping damped critical heavy light underdamped overdamped oscillation oscillations simple harmonic motion spring string elastic hooke amplitude period differential equation",
     [XS_FPTEST] = "poisson hypothesis test mean critical region acceptance type 1 2 i ii error errors binomial proportion normal significance level probability tries until success sample size function",
     [XS_FEXPO] = "exponential distribution rate mean waiting time between events memoryless probability density median poisson",
-    [XS_FHFN] = "hyperbolic functions function sinh cosh tanh sech cosech coth inverse artanh arsinh arcosh logarithmic form definition domain range graph sketch derivative differentiate prove arcsin arccos arctan trig",
+    [XS_FHFN] = "hyperbolic functions function sinh cosh tanh sech cosech coth inverse artanh arsinh arcosh logarithmic form definition domain range graph sketch derivative differentiate arcsin arccos arctan trig",
     /* V200FMOPTS */
     [XS_FREC] = "recurrence relation relations sequence first second order solve general solution particular auxiliary closed form nth term homogeneous limit equation population",
     [XS_FSURF] = "surface partial derivative derivatives stationary saddle maximum minimum tangent plane contour section z f x y grad small change hessian nature",
@@ -3806,7 +3806,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_FBASE] = "number base bases binary hexadecimal convert digits base n arithmetic add multiply",
     [XS_FDIV] = "divisibility divisible missing digit digits 3 7 9 11 13",
     [XS_FCNT] = "counting arrangements arrangement arrange permutations combinations selections pigeonhole principle inclusion exclusion derangement derangements letters word row together apart probability choose codes",
-    [XS_FTAY] = "taylor series expansion about x a ascending terms approximate",
+    [XS_FTAY] = "taylor series expansion x a ascending terms approximate",
     [XS_FDSR] = "series solution differential equation taylor maclaurin dy dx d2y dx2 initial conditions ascending terms",
     [XS_FLBN] = "leibnitz leibniz theorem nth derivative derivatives",
     [XS_FTAN] = "t formulae formula substitution tan half angle weierstrass integral equation identity sin cos",
@@ -3815,7 +3815,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_FWPL] = "transformation complex w plane z image region maps mapped bilinear fixed points",
     [XS_FDIR] = "direction cosines cosine angle angles with axes axis line vector unit",
     [XS_FCNB] = "conic equation from focus foci directrix eccentricity asymptote find ellipse hyperbola parabola",
-    [XS_NITR] = "iteration root bisection false position secant newton raphson fixed point relaxation relaxed relaxation factor linear interpolation interval method converge decimal places",
+    [XS_NITR] = "iteration root bisection false position secant newton raphson fixed point relaxation relaxed relaxation factor linear interpolation interval method converge",
     [XS_NSEQ] = "sequence differences ratio ratios order convergence first second extrapolation infinity error spreadsheet estimates",
     [XS_NQUA] = "midpoint trapezium simpson rule estimates romberg integral numerical strips mn tn sn double",
     [XS_NDIF] = "forward central difference method derivative numerical differentiation estimate gradient step h",
@@ -3899,9 +3899,11 @@ static char const *const solve_keys[XS_N] = {
 #define PAIR(a, b) (1u << (((a) * 3 + (b)) & 31))      /* V200FMOPTS: a word's first two letters in one of 32 bits */
 static uint32_t const *type_firsts(int t)
 {
-    static uint32_t first[XS_N][4];
+    static uint32_t const any[4] = { ~0u, ~0u, ~0u, ~0u };         /* (no memory: every type is looked at) */
+    static uint32_t (*first)[4];            /* (3 KB on the heap: the giac build's static RAM is full) */
     static bool edx;
-    if(edx != board()->edx) { memset(first, 0, sizeof first); edx = board()->edx; }
+    if(!first && !(first = calloc(XS_N, sizeof *first))) return any;
+    if(edx != board()->edx) { memset(first, 0, XS_N * sizeof *first); edx = board()->edx; }
     if(!first[t][1]) { first[t][0] = firsts(solve_keys[t]); first[t][1] = firsts(xq_solve_name(t)); first[t][2] = firsts(edx_keys(t));
         for(char const *s = solve_keys[t], *p = s; *s; s++) if(s == p || s[-1] == ' ') first[t][3] |= PAIR(s[0], s[1]); }
     return first[t];

@@ -1,4 +1,4 @@
-mapped
+mapped	Further: w=f(z), w-Plane  Question
 centre radius	Circle: Centre, Radius, Points	circle()  Circle: Centre, Radius	circle3()  Circle Through 3 Points
 express integral	integrate()  Integral \xe6\xbb	Partial Fractions  Question	Expression from a Table	Regular Expression
 evaluate the model	Exponential Model  Question	linmodel()  Linearise a Model	Model: a Formula Given  Question	Assumptions, Comment on a Model	Further: Goodness of Fit, \xe6V\xe5\xc2
@@ -11,10 +11,10 @@ first term common difference	Arithmetic Series  Formula Solver
 solve sin	Trig Solve  Equation	Trig Equation  Question
 minimum surface area	Largest or Smallest: Area, Volume
 coordinate axes	Lines and Points  Equation
-sequence of terms	Arithmetic Series  Formula Solver	Geometric Series  Formula Solver	Sequence Behaviour  Recursion	Further: Induction, Sequence	Recursion
+sequence of terms	Arithmetic Series  Formula Solver	Geometric Series  Formula Solver	Sequence Behaviour  Recursion	Further: Induction, Sequence	Further: Recurrence Relation
 log	logcombine()  Combine Logs	log()	logab(,)	linmodel()  Linearise a Model	vpgram()  Parallelogram Corner
 lie interval	Sign Change  Equation	Root: Sign Change, Iteration
-expansion	Binomial  Expansions	Binomial Expansion  Question	Binomial: One Coefficient, Find k	Further: Maclaurin Series
+expansion	Binomial  Expansions	Binomial Expansion  Question	Binomial: One Coefficient, Find k	Further: Maclaurin Series	Further: Taylor Series  Question
 wheel
 function defined	Function: Domain, Range, Inverse	inverse()  Inverse Function	F Result  Function Table Result	FMax(,,)  Function Maximum	FMin(,,)  Function Minimum
 find range	fnrange()  Domain and Range	inverse()  Inverse Function	compose()  Composite gf(x)	pcart()  Parametric to Cartesian	Range  Graph Solve
@@ -23,16 +23,16 @@ parallel vector	vpar()  Parallel Vectors: Find k	vmeet()  Lines Meet?	Forces as 
 limit volume	limit()  Limit	Lower  Confidence Int Lower Limit	Upper  Confidence Int Upper Limit	firstp()  First Principles	Connected Rates of Change
 angle radians	Angle  Calculate Settings	Arc and Sector  Question
 points satisfy	Lines and Points  Equation	Fixed-Point Iteration  Equation	statpts()  Stationary Points	vplane()  Plane Through 3 Points	circle3()  Circle Through 3 Points
-solutions	Further: Differential Equation
+solutions	Further: Differential Equation	Further: Recurrence Relation	Further: Series Solution of a DE	Further: DE by a Substitution
 equation of tangent	Tangent and Normal  Question	Tangent to y=f(x)	Tangent: parametric curve	Circle: Centre, Radius, Points
 composite	compose()  Composite gf(x)	Composite gf(x)  Function tab	Function: Domain, Range, Inverse	Further: Centre of Mass, Parts
 three terms geometric	Geometric Series  Formula Solver
-linear relationship	linmodel()  Linearise a Model	simult()  Simultaneous Equations	Simultaneous  Equation	Further: Differential Equation	Further: Total of Normal Values
+linear relationship	linmodel()  Linearise a Model	simult()  Simultaneous Equations	Simultaneous  Equation	Further: Differential Equation	Further: Factorise a Determinant
 use model	Exponential Model  Question	linmodel()  Linearise a Model	Model: a Formula Given  Question	Integration by Substitution	Assumptions, Comment on a Model
 prove odd	Proof, Counter Example  Question	Are They Equal?  Computer Science
 suitable interval	Trig Solve  Equation	Sign Change  Equation	fnrange()  Domain and Range	Trig Equation  Question	Root: Sign Change, Iteration
 roots of equation	solve()  Solve Exact	pcart()  Parametric to Cartesian	SolveN()  Solve Equation (SolveN)	Tangent to y=f(x)	Discriminant: How Many Roots
-passes through	Circle: Centre, Radius, Points	vplane()  Plane Through 3 Points	circle3()  Circle Through 3 Points	Further: Horizontal Circle
+passes through	Circle: Centre, Radius, Points	vplane()  Plane Through 3 Points	circle3()  Circle Through 3 Points	Further: Polynomial by Points	Further: Horizontal Circle
 dy dx	diff()  dy/dx: Differentiate	dsolve()  Solve dy/dx = ...	implicit()  Implicit dy/dx	paramdiff()  Parametric dy/dx	gradpt()  Point With Gradient k
 maximum sum	Stationary Points  Question	Mean, SD from sums	sumseries()  Series Sum	Arithmetic Series  Formula Solver	Geometric Series  Formula Solver
 inversely proportional	Normal Distribution  Question	inverse()  Inverse Function	minv()  Inverse (Letters)	deprop()  Form DE: Proportional	Inverse Binomial Cumulative Dist
@@ -44,24 +44,24 @@ intersects distinct	Lines and Points  Equation	Discriminant: How Many Roots	Simu
 functions defined	Function: Domain, Range, Inverse	inverse()  Inverse Function	F Result  Function Table Result	FMax(,,)  Function Maximum	FMin(,,)  Function Minimum
 infinity geometric	Geometric Series  Formula Solver	Further: Series C+\x7fPS  Question
 maximum number	Stationary Points  Question	FMax(,,)  Function Maximum	maxX  X-Data Maximum	maxY  Y-Data Maximum	Ran#  Random Number (0 to 1)
-positive	Vectors: Points A, B, C  Question	Motion with Vectors i, j  Question	Points: Parallel, Which Shape?	Further: Motion with Vectors
+positive	Vectors: Points A, B, C  Question	Motion with Vectors i, j  Question	Points: Parallel, Which Shape?	Further: Root by Iteration	Further: Motion with Vectors
 month repay	Compound Interest  Financial	Amortization  Financial
-approximate value	Small Angles  Expansions	Binomial Expansion  Question	Root: Sign Change, Iteration	Percentage Error  Question
+approximate value	Small Angles  Expansions	Binomial Expansion  Question	Root: Sign Change, Iteration	Percentage Error  Question	Further: Simpson's Rule  Question
 prove that	Show That  (Start, Target)	verify()  Verify Identity	Proof, Counter Example  Question	Further: Induction, Divisible	Further: Induction, Sum  Question
 limitation	Exponential Model  Question	limit()  Limit	Lower  Confidence Int Lower Limit	Upper  Confidence Int Upper Limit	firstp()  First Principles
 greatest height	fnrange()  Domain and Range	R sin(x+\xe6@), Max and Min  Question	Largest or Smallest: Area, Volume	Constant Acceleration  Question	Projectiles  Question
 straight line graph	Constant Acceleration  Question	Lines and Points  Equation	linmodel()  Linearise a Model	Graph&Table	Conic Graphs
-estimate population	Exponential Model  Question	Further: Confidence Interval
+estimate population	Exponential Model  Question	Further: Confidence Interval	Further: Difference of Two Means
 random variable	dtable()  Discrete Table E, Var	cpdf()  Continuous pdf E, Var	Discrete  Distribution	Further: Total of Normal Values	Further: pdf f(x), cdf F(x)
 mean standard deviation	Mean, SD, quartiles  1-Variable	Mean, SD from sums	Normal Distribution  Question	Mean, SD, Outliers, Compare	Further: Poisson Distribution
-accepted	Finite State Machine
-statistics calculate	Calculate	Statistics	Days Calculation  Financial	Bond Calculation  Financial	Further: r and Regression Line
+accepted	Further: Test, Type I and II	Finite State Machine
+statistics calculate	Calculate	Statistics	Days Calculation  Financial	Bond Calculation  Financial	Further: t Test, Wilcoxon Test
 hypothesis	Binomial Hypothesis Test	Normal Hypothesis Test  Question	Hypothesis Test	binomtest()  Binomial Test	Correlation Hypothesis Test
-level of significance	Binomial Hypothesis Test	Normal Hypothesis Test  Question	Hypothesis Test	Further: t Test, Wilcoxon Test
+level of significance	Binomial Hypothesis Test	Normal Hypothesis Test  Question	Hypothesis Test	Further: t Test, Wilcoxon Test	Further: Test, Type I and II
 complete venn	Venn Diagram: Three Sets	\xe6\xc4 \xe6\xc3 ' |  Venn symbols	compsq()  Complete Square	circle()  Circle: Centre, Radius	Conditional Probability  Question
 scatter diagram	Further: r and Regression Line	Further: Estimate from a Line	Further: Explain, Comment
 associated probabilities	Two-Way Table: Probability	Further: Matrices  Question
-condition needed	Conditional: P(A given B)	Conditional Probability  Question	Two-Way Table: Probability
+condition needed	Conditional: P(A given B)	Conditional Probability  Question	Two-Way Table: Probability	Further: Series Solution of a DE
 cleaned
 claim mean	Normal Hypothesis Test  Question
 spinner distribution	Further: Uniform Distribution
@@ -74,7 +74,7 @@ random variable normal	Tangent to y=f(x)	Tangent: parametric curve	Further: Tota
 particle velocity	Constant Acceleration  Question	Variable Acceleration  Question	Motion with Vectors i, j  Question	Further: Motion with Vectors	Further: Variable Force  Question
 particle position	Motion with Vectors i, j  Question	Further: Motion with Vectors
 down plane	Further: Projectile on a Slope
-uniform rod	Moments  Question	Assumptions, Comment on a Model	Further: Centre of Mass, Parts	Further: Rod or Prism, Rough Wall	Further: Rod, Peg or Hinge
+uniform rod	Moments  Question	Assumptions, Comment on a Model	Further: Centre of Mass, Parts	Further: Centre of Mass, Curve	Further: Rod or Prism, Rough Wall
 rod ground	Further: Rod, Peg or Hinge
 gravity	Standard gravity  Constants	Constant Acceleration  Question	Further: Centre of Mass, Parts	Further: Projectile, Trajectory
 constant acceleration	Constant Acceleration  Question	Forces as Vectors: F=ma  Question	Motion with Vectors i, j  Question
@@ -82,10 +82,10 @@ perpendicular	Lines and Points  Equation	Geometry	Further: Argand Diagram, Loci	
 height ball	Projectiles  Question	Further: Bounce, Wall or Floor
 resultant rod	Further: Rod, Peg or Hinge
 race
-direction	Forces as Vectors: F=ma  Question	Motion with Vectors i, j  Question	Further: Collision in a Line	Further: Forces at a Point	Further: Motion with Vectors
+direction	Forces as Vectors: F=ma  Question	Motion with Vectors i, j  Question	Further: Direction Cosines	Further: Collision in a Line	Further: Forces at a Point
 peg	Further: Rod, Peg or Hinge	Connected Particles: Pulley
 carbon dating	Carbon (C, 6)  Periodic Table	Days Calculation  Financial
-reflection	transf()  Name a Transformation	Transformations of a Graph	Geometry	Further: Matrices  Question
+reflection	transf()  Name a Transformation	Transformations of a Graph	Geometry	Further: Matrices  Question	Further: Transformation to Matr\xe5\x94
 equation of circle	Circle: Centre, Radius, Points	circle3()  Circle Through 3 Points	Circle, Inequality  Function tab	Tangent to y=f(x)
 oscillates	Sequence Behaviour  Recursion	Further: Springs, Elastic Strings	Further: Simple Harmonic Motion
 light inextensible string	Further: Explain, Mechanics	Assumptions, Comment on a Model	Hanging from Two Strings
@@ -94,7 +94,7 @@ box plot	Box plot: min, Q1, Med, Q3, max
 discriminant	Discriminant: How Many Roots
 gradient of curve	Tangent and Normal  Question	implicit()  Implicit dy/dx	Tangent to y=f(x)	Tangent: parametric curve	Stationary Points  Question
 area between curves	Area Between  Question	Tangent to y=f(x)	Tangent: parametric curve
-converges to root	Fixed-Point Iteration  Equation
+converges to root	Fixed-Point Iteration  Equation	Further: Root by Iteration
 area segment	Arc and Sector  Question
 harmonic form	rform()  Harmonic Form: Rcos, Rsin	R sin(x+\xe6@), Max and Min  Question	R Form  Calculate TOOLS
 first term ratio	Geometric Series  Formula Solver	Equation with Logs  Question
@@ -108,20 +108,20 @@ resultant of forces	Forces as Vectors: F=ma  Question	Free Body  Formula Solver	
 cliff
 reject
 without replacement	Picked at Random: Two or More	2+ picks without replacement
-continuity correction	Correlation Hypothesis Test	Correlation r (pmcc)	r  Correlation Coefficient	Further: r and Regression Line	Further: Spearman's Rank Test
+continuity correction	Further: Association, \xe6V\xe5\xc2 Test	Parity, Checksum, Digits
 heathrow
-extrapolation	Assumptions, Comment on a Model	Further: Estimate from a Line
+extrapolation	Assumptions, Comment on a Model	Further: Ratio of Differences	Further: Estimate from a Line
 take logs	log()	logcombine()  Combine Logs	linmodel()  Linearise a Model	Exponential Model  Question	Equation with Logs  Question
 separate variables	Differential Equation  Question	Differential Equation  Equation
 binomial series	Binomial Distribution  Question	Binomial  Expansions	Binomial  Distribution	seriesx()  Series: Known Results	Binomial Cumulative Dist
-solve inequality	solve()  Solve Exact	Solve(,)	SolveN()  Solve Equation (SolveN)	Solver  Equation	Formula Solver  Equation TOOLS
+solve inequality	solve()  Solve Exact	Circle, Inequality  Function tab	Inequalities Drawn  Graph	Further: Inequality, |f(x)|
 parachutist
 up the plane	Further: Projectile on a Slope
-ladder against wall	Further: Rod or Prism, Rough Wall	Further: Bounce, Wall or Floor	Further: Power, P=Fv  Question	Further: Work and Energy	Further: Variable Force  Question
+ladder against wall	Further: Rod or Prism, Rough Wall	Further: Bounce, Wall or Floor	Further: Another Collision	Further: Power, P=Fv  Question	Further: Work and Energy
 kicked	Projectiles  Question	Further: Impulse and Momentum
 caravan	Connected Particles: Pulley
-bias	Further: Explain, Comment
-probability success	rth()  r-th Success on Trial n	Binomial Distribution  Question	Further: First or rth Success
+bias	Further: Explain, Comment	Further: Estimators, Bias
+probability success	rth()  r-th Success on Trial n	Binomial Distribution  Question	Further: First or rth Success	Further: Test, Type I and II
 suspects
 circles overlap	Circle: Centre, Radius, Points	circle()  Circle: Centre, Radius	circle3()  Circle Through 3 Points	Circle, Inequality  Function tab	Arc and Sector  Question
 cloud cover
