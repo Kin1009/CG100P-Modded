@@ -25,6 +25,8 @@
    to the tab bar (or the bottom edge), showing more of the plane. */
 #include "os.h"
 #include "theme.h"
+#include "lines.h"
+#include "gt.h"
 #include "osfont.h"
 #include "math2d.h"
 #include "catalog.h"
@@ -924,7 +926,7 @@ static void draw_graph(void)
     int cl = DX0, cr = DX1;
 
     /* the samples of a curve, and the area under it */
-    static int ys[DWIDTH];
+    static int ys[DWIDTH];          /* (V200SMOOTH: in 256ths of a row) */
     if(!disc) {
         for(int c = cl; c <= cr && !work_stop(); c++) {
             double x = w.cmin + (c - WX0) * (w.cmax - w.cmin) / 378;
@@ -933,7 +935,7 @@ static void draw_graph(void)
             if((dsel == D_CHI2 || dsel == D_F) && x <= 0) v = 0;
             if(!(v >= 0)) v = 0;
             double yr = w.cbase - v * w.cscale;
-            ys[c] = yr < -2000 ? -2000 : (int)floor(yr);
+            ys[c] = yr < -2000 ? -2000 * 256 : (int)floor(yr * 256);
         }
         /* (an open end runs off the graph; Full Screen: off the panel) */
         double a = s->tail == TAIL_RANGE ? vx(s->lo) : s->tail == TAIL_GE ? vx(s->x)
@@ -944,7 +946,7 @@ static void draw_graph(void)
         if(c0 < cl) c0 = cl;
         if(c1 > cr) c1 = cr;
         for(int c = c0; c <= c1 && b >= a; c++)
-            for(int y = ys[c] < 72 ? 72 : ys[c]; y < AXIS; y++)
+            for(int y = ys[c] >> 8 < 72 ? 72 : ys[c] >> 8; y < AXIS; y++)
                 if((c + y) & 1) gpx(&w, c, y, colour);
     }
 
@@ -1025,9 +1027,13 @@ static void draw_graph(void)
         for(double k = k0; k <= k1 && !work_stop(); k += step)
             draw_bar(&w, gcol(&w, k), grow(&w, dm_pdf(&D, k)), chosen(k), colour);
     }
+    else if(ln_begin(DX0, 72, DX1, w.bottom, colour, GT_NORMAL)) {
+        for(int c = cl; c <= cr; c++) ln_to(c, ys[c] / 256. - (w.cbase - AXIS));      /* (0 is the axis's own row) */
+        ln_end();
+    }
     else {
-        pen(&w, cl, ys[cl], colour);
-        for(int c = cl + 1; c <= cr; c++) join(&w, c, ys[c - 1], ys[c], colour);
+        pen(&w, cl, ys[cl] >> 8, colour);
+        for(int c = cl + 1; c <= cr; c++) join(&w, c, ys[c - 1] >> 8, ys[c] >> 8, colour);
     }
 
     if(full && axes_mode == 2) {

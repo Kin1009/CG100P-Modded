@@ -151,7 +151,7 @@ def ms(key, step, n, setup):
         for k in setup.split(): st += [k] if k.startswith('wait=') else [k, 'wait=300']
         st += ['shot=%s/s.png' % d, key]
         for i in range(n): st += ['shot=%s/%d.png' % (d, i), 'wait=%d' % step]
-        p = emustore.cgemu(st, '../CGOS.g3a', [(os.path.expanduser('~/dev/cu-loader-flash3/build/mpm.bin'), 'mpm.bin'), (seen_cfg(), 'CG100P.CFG')],
+        p = emustore.cgemu(st, '../CGOS.g3a', [(os.path.expanduser('~/dev/cu-loader-flash3/build/mpm.bin'), 'mpm.bin'), (seen_cfg(SI_LINES=1), 'CG100P.CFG')],
                            opts=['--raw', '--key-ms', '20'])
         if p.returncode: return 99999
         f = [Image.open('%s/%s.png' % (d, i)).convert('RGB').crop((0, 24, 384, 216)).tobytes() for i in ['s'] + list(range(n))]

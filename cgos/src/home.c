@@ -260,6 +260,7 @@ static void country_check(void)
 
 static void draw_screen(void)
 {
+    theme_blend_tidy();         /* V200SMOOTH */
     os_clear();
     /* the title stays in the middle; the battery and "UK" stay left */
     os_status(&img_statusbar_home);
@@ -372,8 +373,9 @@ static int home_pick(void)
         assets_unpack_rest();       /* V110CONIC: the apps' pictures, while HOME is on the screen (once) */
     wait:;
         /* V200KINFIX: a cable put in while HOME is showing opens the OS's box, as on Casio's HOME */
-        int k = link_watched() ? key_wait_timeout(1000) : key_wait();
-        if(link_watched() && link_watch(false) && k < 0) {
+        bool cable = link_watched();
+        int k = cable ? os_key_wait_watch(1000) : key_wait();
+        if(cable && link_watch(false) && k < 0) {
             if(python_leave(draw_screen)) link_box();
             was = -1;
             continue;

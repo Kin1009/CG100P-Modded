@@ -130,6 +130,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_DIMTIME]    = { "Backlight", NULL, T_VALUE },
     [SI_CASIOTIMES] = { "Casio's times", NULL, T_VALUE },
     [SI_OLDEXE]     = { "Old Calculations", "Copy\nWork Out Again=Redo", T_LIST },     /* V200STOP */
+    [SI_LINES]      = { "Graph Lines", "Smooth\nCasio", T_LIST },     /* V200SMOOTH */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -143,26 +144,26 @@ static uint8_t const l_calc[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_
 static int calc_n(void) { return os_extras ? (int)sizeof l_calc - !adv_digits_shown() : CALC_CASIO; }
 static uint8_t const l_eq[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };
 static uint8_t const l_dist[] = { SI_ANGLE, SI_GRID, SI_AXES, SI_LABEL, SI_DISPLAY, SI_FRAC, SI_BACKGROUND,
-    SI_X10, SI_OPTNUM, SI_FMTKEY };
+    SI_X10, SI_OPTNUM, SI_FMTKEY, SI_LINES };
 static uint8_t const l_stat[] = { SI_ANGLE, SI_VIEWWIN, SI_Q1Q3, SI_SUBNAME, SI_LISTFILE, SI_COORD, SI_GRID,
-    SI_AXES, SI_LABEL, SI_SHOWEQ, SI_PLOTCOL, SI_SKETCH, G_TAIL };
+    SI_AXES, SI_LABEL, SI_SHOWEQ, SI_PLOTCOL, SI_SKETCH, G_TAIL, SI_LINES };
 static uint8_t const l_gt[] = { SI_ANGLE, SI_TABLEGRAPH, SI_VWIN, SI_INEQ, SI_DERIV, SI_COORD, SI_GRID, SI_AXES,
-    SI_LABEL, SI_SHOWEQ, SI_SIMUL, SI_PLOTCOL, SI_SKETCH, SI_DRAWTYPE, G_TAIL };
+    SI_LABEL, SI_SHOWEQ, SI_SIMUL, SI_PLOTCOL, SI_SKETCH, SI_DRAWTYPE, G_TAIL, SI_LINES };
 static uint8_t const l_numineq[] = { SI_ANGLE, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };
 static uint8_t const l_recur[] = { SI_SIGMA, SI_ANGLE, SI_TABLEGRAPH, SI_VWIN, SI_COORD, SI_GRID, SI_AXES,
-    SI_SHOWEQ, SI_SIMUL, SI_PLOTCOL, SI_SKETCH, SI_DRAWTYPE, G_TAIL };
+    SI_SHOWEQ, SI_SIMUL, SI_PLOTCOL, SI_SKETCH, SI_DRAWTYPE, G_TAIL, SI_LINES };
 static uint8_t const l_conic[] = { SI_ANGLE, SI_VWIN, SI_DERIV, SI_COORD, SI_GRID, SI_AXES, SI_LABEL, SI_SHOWEQ,
-    SI_PLOTCOL, SI_SKETCH, SI_DRAWTYPE, SI_COMPLEX, SI_DISPLAY, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY };
+    SI_PLOTCOL, SI_SKETCH, SI_DRAWTYPE, SI_COMPLEX, SI_DISPLAY, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY, SI_LINES };
 static uint8_t const l_3d[] = { SI_ANGLE, SI_VWIN, SI_3DAXES, SI_BOX, SI_3DLABEL, SI_PLOTCOL, SI_COMPLEX,
-    SI_DISPLAY, SI_FRAC, SI_X10, SI_OPTNUM, SI_FMTKEY };
+    SI_DISPLAY, SI_FRAC, SI_X10, SI_OPTNUM, SI_FMTKEY, SI_LINES };
 static uint8_t const l_dyna[] = { SI_LOOP, SI_LOCUS, SI_SPEED, SI_ANGLE, SI_VWIN, SI_GRID, SI_AXES, SI_LABEL,
-    SI_SHOWEQ, SI_PLOTCOL, SI_DRAWTYPE, SI_COMPLEX, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY };
+    SI_SHOWEQ, SI_PLOTCOL, SI_DRAWTYPE, SI_COMPLEX, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY, SI_LINES };
 static uint8_t const l_sheet[] = { SI_AUTOCALC, SI_EDITBOX, SI_CURSOR, SI_ANGLE, SI_VIEWWIN, SI_Q1Q3, SI_COORD,
-    SI_GRID, SI_AXES, SI_LABEL, SI_SHOWEQ, SI_PLOTCOL, SI_SKETCH, G_TAIL };
+    SI_GRID, SI_AXES, SI_LABEL, SI_SHOWEQ, SI_PLOTCOL, SI_SKETCH, G_TAIL, SI_LINES };
 static uint8_t const l_fin[] = { SI_PAYMENT, SI_DAYS, SI_INTEREST, SI_LABEL, SI_DISPLAY, SI_BACKGROUND,
     SI_X10, SI_OPTNUM, SI_FMTKEY };
 static uint8_t const l_geom[] = { SI_GEO_ANGLE, SI_ANGLEUNIT, SI_LENUNIT, SI_GEO_GRID, SI_GRIDSPACE,
-    SI_GEO_AXES, SI_X10, SI_OPTNUM };
+    SI_GEO_AXES, SI_X10, SI_OPTNUM, SI_LINES };
 static uint8_t const l_probsim[] = { SI_MAXSCALE, SI_ANIM, SI_OPTNUM, SI_FMTKEY };
 
 static uint8_t const l_matrix[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_X10, SI_OPTNUM, SI_FMTKEY };     /* V110KEYS (measured) */
@@ -176,7 +177,7 @@ static struct { uint8_t const *items; uint8_t n; } const lists[SA_APPS] = {
 
 uint8_t const *settings_items(int app, int *n)
 {
-    *n = app == SA_CALC ? calc_n() : lists[app].n;
+    *n = app == SA_CALC ? calc_n() : lists[app].n - (!os_extras && lists[app].items[lists[app].n - 1] == SI_LINES);     /* (V200SMOOTH: CG100+'s own row) */
     return lists[app].items;
 }
 
@@ -859,6 +860,7 @@ static srow_t const sys_rows[] = {
     { "Menu Animations", "Display Settings", "animation animate slide transition transitions motion effect effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
     { "Animation Speed", "Display Settings", "animations transition", W_CG, SP_DISPLAY, SI_ANIMSPEED },    /* V200ANIM */
     { "Start-up", "Display Settings", "startup animation animations transition effect effects boot last screen none off resume", W_CG, SP_DISPLAY, SI_STARTANIM },
+    { "Graph Lines", "Display Settings", "smooth smoother thin thinner line jagged edges antialias", W_CG, SP_DISPLAY, SI_LINES },    /* V200SMOOTH */
     /* V200CARET */
     { "Smooth Cursor", "Cursor Settings", "caret smooth typing glide animation animations", W_CG, SP_DISPLAY, SI_CARET },
     { "Blink", "Cursor Settings", "cursor caret blinking fade pulse solid typing", W_CG, SP_DISPLAY, SI_CARETBLINK },
@@ -905,7 +907,7 @@ static void search_rows(void)
 {
     if(napp >= 0) return;
     napp = 0;
-    bool seen[SI_COUNT] = { false };
+    bool seen[SI_COUNT] = { [SI_LINES] = true };        /* (one row for them all: Display Settings) */
     for(unsigned o = 0; o < sizeof app_order; o++) {
         int a = app_order[o];
         for(int i = 0; i < lists[a].n && napp < NAPP_MAX; i++) {
