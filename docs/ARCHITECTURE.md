@@ -118,9 +118,9 @@ a start: the part is read from storage and unpacked. "Again" is the next one. Th
 
 | | before | now | giac build before | giac build now |
 |---|---|---|---|---|
-| `CGOS.g3a` | 3,623,780 | **1,827,324** | 7,497,796 | 5,000,532 |
+| `CGOS.g3a` | 3,623,780 | **1,827,312** | 7,497,796 | 5,000,520 |
 | parts, all five | | 2,063,936 | | 2,064,096 |
-| bytes copied to RAM | 3,595,108 | **1,798,652** | 0 (from flash) | 0 (from flash) |
+| bytes copied to RAM | 3,595,108 | **1,798,640** | 0 (from flash) | 0 (from flash) |
 | HOME after a start | 795 ms | 714 ms | 763 ms | 749 ms |
 | free heap at HOME | 830,976 | **3,288,528** | 4,962,792 | 5,051,964 |
 
@@ -135,6 +135,6 @@ a start: the part is read from storage and unpacked. "Again" is the next one. Th
 | a Computer Science form | 13 / 18; 808,440 (number tools only) | 56 / 8; 3,087,728 | 8 / 8; 4,901,992 | 119 / 8; 4,851,164 |
 
 Storage, in bytes (`parts.json` of a build has them): A-level Maths 1,288,080, GCSE Maths 249,056, Python 221,412, Sciences 196,912, Computer Science
-108,476. The core with A-level Maths, what an AQA A-level student needs, is 3,115,404; everything is 3,891,260.
+108,476. The core with A-level Maths, what an AQA A-level student needs, is 3,115,392; everything is 3,891,248.
 
 `tests/partsmeasure.py` makes these numbers.

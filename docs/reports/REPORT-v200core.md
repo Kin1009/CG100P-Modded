@@ -18,9 +18,9 @@ caches. The checks for a calculator are in the device list, opening times first.
 
 | | before | now | giac build before | giac build now |
 |---|---|---|---|---|
-| `CGOS.g3a` | 3,623,780 | 1,827,324 | 7,497,796 | 5,000,532 |
+| `CGOS.g3a` | 3,623,780 | 1,827,312 | 7,497,796 | 5,000,520 |
 | parts | | 2,063,936 | | 2,064,096 |
-| bytes copied to RAM | 3,595,108 | 1,798,652 | 0 | 0 |
+| bytes copied to RAM | 3,595,108 | 1,798,640 | 0 | 0 |
 | free heap at HOME | 830,976 | 3,288,528 | 4,962,792 | 5,051,964 |
 | free heap with a Python script | 39,928 | 1,919,772 | 3,778,416 | 3,683,208 |
 | HOME after a start | 795 ms | 714 ms | 763 ms | 749 ms |
@@ -35,10 +35,10 @@ caches. The checks for a calculator are in the device list, opening times first.
   of memory (below). In the giac build, where it ran, it is 180 ms, was 234.
 - **Speed per key: the same.** `perfbench`: 37 sequences, 99 to 102 %. `costtest`: the same keys over the old baseline as on main. Exact answers
   take as long as before (four kinds of equation, 98 to 101 %).
-- **The limit now** is on the core: the build stops above 2,097,152 bytes and prints core, parts and the sum. 269,828 are left.
+- **The limit now** is on the core: the build stops above 2,097,152 bytes and prints core, parts and the sum. 269,840 are left.
   A new subject goes in a part, which has no limit but the storage.
-- **Storage:** everything is 3,891,260 bytes, 267,480 more than before with GCSE (249 KB) and all of Computer Science (108 KB) in it. The core with A-level
-  Maths alone is 3,115,404.
+- **Storage:** everything is 3,891,248 bytes, 267,468 more than before with GCSE (249 KB) and all of Computer Science (108 KB) in it. The core with A-level
+  Maths alone is 3,115,392.
 
 ## How it was built
 
@@ -103,7 +103,7 @@ Not changed in this job.
   behind: an unticked subject is deleted.
 - Storage needed: the sum of the chosen files; `parts.json` has the numbers. The limits in the installer for one CGOS.g3a (900 KiB by cable) need a look.
 - By hand: copy all files to the calculator's top folder, in any order.
-- **A single file that unpacks itself** was looked at, by numbers only: 3,891,260 bytes, and while it unpacks 2,063,936 more, 5.96 MB together. That does not fit the 4.7 MB of a new
+- **A single file that unpacks itself** was looked at, by numbers only: 3,891,248 bytes, and while it unpacks 2,063,936 more, 5.96 MB together. That does not fit the 4.7 MB of a new
   calculator, and the loader would run it from flash. The separate files are the better way.
 
 ## For the SDK
@@ -125,6 +125,12 @@ Not changed in this job.
 - cu-loader: a branch `v200core` without a commit of its own. Nothing pushed.
 - `cgos/tools/rig.py` sends the parts before the core. **A copy of it kept elsewhere has to be replaced by it**, or a reload leaves parts of another build on the calculator.
 
-INBOX_NOTES
+## Notes that came in meanwhile
 
-FINAL_RUN
+None for this job. The change to one shared main is being made elsewhere; nothing here depends on it.
+
+## The last run
+
+All 219 suites of `cgos/tests/run.sh` at baseline or above in one full run on this commit, with main merged; no baseline went down and four suites are new (`partstest`,
+`partsgiactest`, `noparttest`, `partscachetest`; `latecalltest` is in the run now). The four calculator builds (normal, giac, test, hwbig) have 0 errors. cu-loader's own
+checks (`tests/run-all.sh`): all eight pass, code unchanged.
