@@ -15,6 +15,7 @@ Graph&Table - CLIP in a row; SHIFT/ALPHA on a row: the icon, the row stays selec
            tab draws the clipboard's function over the graph (no row added).
 Prints 'passed N of M'."""
 import io, os, re, struct, subprocess, sys, tempfile, shutil
+import scratch
 from conform import list_strip_mask
 import numpy as np
 from PIL import Image

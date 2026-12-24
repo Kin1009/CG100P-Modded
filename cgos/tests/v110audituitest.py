@@ -15,6 +15,7 @@
 10. tour    the version on it is 2.0.0
     python3 tests/v110audituitest.py [-v]          (SIM=... another build)"""
 import os, re, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -89,7 +90,7 @@ r = sim(NEW + 'UP EXE AC ' + word('ABCDEFGHIJKLMNO') + ' LEFT' * 15)
 check('dialog: LEFT to the start shows the first letters', 'ABCDEFGH' in texts(r[2]), texts(r[2])[-8:])
 r = sim(NEW + 'UP EXE AC ' + word('GAGAGAGA'))
 check('dialog: 8 letters: as it was', 'GAGAGAGA' in texts(r[2]))
-GT = 'COMMA TOOLS 3 1 '
+GT = 'COMMA TOOLS PREVTAB PREVTAB ALPHA POW '      # (the + 's TOOLS: View, D)
 r = sim(GT + word('GA' * 10))
 check('dialog: Geometry, Text, 20 letters: the last 15 (cgemu)', r[0] == 0 and 'AGAGAGAGAGAGAGA' in texts(r[2]), (r[0], texts(r[2])[-6:]))
 r = sim(GT + word('GA' * 16) + ' EXE')

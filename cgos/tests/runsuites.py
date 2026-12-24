@@ -3,12 +3,15 @@
 First the quick ones, as many at a time as the PC has threads (CG_QUICK_JOBS), those that took longest last time first; then the slow
 ones (long runs of the emulated calculator), N at a time (CG_HEAVY_JOBS, 4), in the order given: all together they starve each other
 and run out of time. Output of each: out/<suite>.txt. out/cpu.txt gets a line for each: suite, CPU seconds (its own and those of
-everything it started), seconds by the clock. CG_TESTED_DIR/suites.json remembers those for the next run's order."""
-import json, os, runpy, signal, subprocess, sys, threading, time
+everything it started), seconds by the clock. Each has a temporary folder of its own, TMPDIR, deleted after it; what it left in
+there itself is written to out/<suite>.left and score.py fails it for that (tests/scratch.py is how a suite leaves nothing). CG_TESTED_DIR/suites.json remembers those for the next run's order."""
+import atexit, ctypes, json, os, runpy, shutil, signal, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 OUT = os.environ.get('SCORE_OUT', 'out')
 LIMIT = float(os.environ.get('SUITE_TIMEOUT') or 5400)
 lock, cost = threading.Lock(), {}
+going = set()                   # the suites that run now (their process groups)
+TOP = None                      # this run's temporary folder, with one for each suite in it
 
 
 def patient():
@@ -24,19 +27,43 @@ def patient():
 
 
 def one(n):
-    t0 = time.time()
+    t0, tmp, note = time.time(), os.path.join(TOP, n), '%s/%s.left' % (OUT, n)
+    os.makedirs(tmp, exist_ok=True)
+    if os.path.exists(note): os.remove(note)
     with open('%s/%s.txt' % (OUT, n), 'wb') as f:
-        p = subprocess.Popen([sys.executable, os.path.abspath(__file__), '--suite', n + '.py'], stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
+        p = subprocess.Popen([sys.executable, os.path.abspath(__file__), '--suite', n + '.py'], stdout=f, stderr=subprocess.STDOUT, start_new_session=True,
+                             env={**{k: v for k, v in os.environ.items() if k != 'SCORE_OUT'}, 'TMPDIR': tmp})
+        with lock: going.add(p.pid)
         late = threading.Timer(LIMIT, lambda: os.killpg(p.pid, signal.SIGTERM))
         late.start()
         _, st, ru = os.wait4(p.pid, 0)
         late.cancel()
+        with lock: going.discard(p.pid)
         p.returncode = rc = os.waitstatus_to_exitcode(st)
         if rc: f.write(b'exit %d\n' % (124 if rc == -signal.SIGTERM else rc))
+    left = sorted(os.listdir(tmp))
+    if left:
+        with open(note, 'w') as f: f.write('\n'.join(left) + '\n')
+    shutil.rmtree(tmp, ignore_errors=True)
     with lock: cost[n] = (ru.ru_utime + ru.ru_stime, time.time() - t0)
 
 
+def stopped(sig, frame):
+    """the suites are in sessions of their own: they are told too, and what they had is deleted"""
+    for p in list(going):
+        try: os.killpg(p, signal.SIGTERM)
+        except OSError: pass
+    time.sleep(1)
+    shutil.rmtree(TOP, ignore_errors=True)
+    os._exit(128 + sig)
+
+
 def main(a):
+    global TOP
+    TOP = tempfile.mkdtemp(prefix='cg100-run-')
+    atexit.register(shutil.rmtree, TOP, True)
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP): signal.signal(s, stopped)
+    ctypes.CDLL(None).prctl(1, signal.SIGTERM)                    # (whoever started this is stopped or killed: so is this)
     jobs = int(os.environ.get('CG_HEAVY_JOBS') or 4)
     if a[:1] == ['-j']: jobs, a = int(a[1]), a[2:]
     k = a.index('--') if '--' in a else len(a)

@@ -13,6 +13,7 @@ LATE(name) has unpacked them, and the simulator, where they are always there, wo
              simulator's; and at each closing all of the memory is searched for pointers into the part that goes: only its own files may keep one.
 Prints 'passed N of M'."""
 import bisect, glob, os, re, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from sciplay import LET
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -252,6 +253,7 @@ try:
     # a script, a sum in the interpreter; the symbolic maths from Calculate; the formula forms
     B += ['POW NEXTTAB 2 POW 1 0 EXE', '1 XTT SQUARE SHIFT LPAR 9 EXE']
     B += ['SQRT UP OK DOWN DOWN OK OK TOOLS OK UP OK']        # (Computer Science: a trace table)
+    B += ['EXP 2 1 EXE 2 EXE', 'COMMA 1 EXE']        # (Financial: a card; Geometry: a triangle's first corner)
     IN = ['CATALOG', 'OK CATALOG', '1 CATALOG', 'VARIABLE', 'TOOLS', 'SETTINGS', 'OK SHIFT CATALOG']         # (keys that open something over a screen)
     trips = ['%s HOME %s HOME %s' % (a, b, a) for a in A for b in B] + ['%s HOME %s HOME %s' % (b, a, b) for a in A for b in B]
     trips += ['%s HOME %s' % (a, b) for a in B for b in B if a != b]

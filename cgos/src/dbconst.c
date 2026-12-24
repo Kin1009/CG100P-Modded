@@ -293,7 +293,8 @@ static void draw_cats(void)
         int y = 48 + 24 * r;
         bool lit = r == cat;
         if(lit) lit_bar(y);
-        os_text(FR_X + 18, FR_Y + y, OSF_MATH, lit ? OS_WHITE : OS_BLACK, cat_names[r]);
+        menu_number(1, y + 5, r, lit ? OS_WHITE : OS_BLACK);
+        os_text(FR_X + MENU_X, FR_Y + y, OSF_MATH, lit ? OS_WHITE : OS_BLACK, cat_names[r]);
         db_chevron(y, lit ? OS_WHITE : OS_BLACK);
     }
 }
@@ -605,7 +606,9 @@ bool db_const_run(void)
         if(k == K_UP) cat = list_step(k, cat, 6);
         if(k == K_DOWN) cat = list_step(k, cat, 6);
         cat = list_page(k, cat, 0, 6, 6);
-        if(k == K_OK || k == K_RIGHT || k == K_EXE) {
+        int at = menu_num_key(k, 6);
+        if(at >= 0) cat = at;
+        if(at >= 0 || k == K_OK || k == K_RIGHT || k == K_EXE) {
             if(list_run(false)) return true;
             key_wait_release();
         }

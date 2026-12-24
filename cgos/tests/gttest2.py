@@ -4,9 +4,10 @@ The scrape's sequences start "5 BACK TOOLS 3 2 1" (delete all functions):
 that part is dropped, since the simulator starts empty."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-idx = {x['path']: x for x in json.load(open('ref/scrape/index.json'))}
+idx = {x['path']: x for x in scrape('Graph&Table/')}
 env = dict(os.environ, SIM_APP='gt')
 words = sys.argv[1:]
 sheet = '-v' in words

@@ -746,7 +746,7 @@ with ThreadPoolExecutor(16) as ex:
     q14_home = said(run('HOME CATALOG ' + EVS + to_orr(q14_ev) + ' EXE'))
     q14_union = said(run('HOME CATALOG ' + UNS + to_orr(q14_un) + ' EXE'))
     off22 = said(run(SEARCH('NEITHER') + ' EXE', True))
-    q14_eqmenu = [t for x, y, t in sorted(run('HOME 2'), key=lambda r: r[1]) if x == 18 and y >= 60]
+    q14_eqmenu = [t for x, y, t in sorted(run('HOME 2'), key=lambda r: r[1]) if x in (18, 21) and y >= 60]
     # Nov21 Q11: the novice's keys (critique-nov21-B: B, then MEAN), HOME CATALOG B (the question's B(n, p)) and MEAN (one of
     # its only words), DOWN to the Binomial row by its text, EXE. Then what line 1 says, from HOME: Distribution (HOME 3),
     # Binomial (its first row), TOOLS, Mean and Variance by its text, OK; with the form's defaults (n and p
@@ -755,7 +755,7 @@ with ThreadPoolExecutor(16) as ex:
     q11_mr, q11_br = rows(run('HOME CATALOG ' + MN)), rows(run('HOME CATALOG ' + LETTER['B']))
     q11_mean, q11_b = said(run('HOME CATALOG ' + MN + to_bin(q11_mr) + ' EXE')), said(run('HOME CATALOG ' + LETTER['B'] + to_bin(q11_br) + ' EXE'))
     off23 = said(run(SEARCH('MEAN') + ' DOWN DOWN EXE', True))
-    q11_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 60]
+    q11_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x in (18, 21) and y >= 60]
     q11_tools = [t for x, y, t in sorted(run('HOME 3 OK TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
     Q11C = 'HOME 3' + ' DOWN' * (q11_dist.index('Binomial') if 'Binomial' in q11_dist else 0) + ' OK%s TOOLS' \
            + ' DOWN' * (q11_tools.index(MEANVAR) if MEANVAR in q11_tools else 0) + ' OK'
@@ -806,7 +806,7 @@ with ThreadPoolExecutor(16) as ex:
     nly_home = said(run('HOME CATALOG ' + NLY + ' DOWN EXE'))
     off25 = said(run(SEARCH('NOTEQUAL') + ' EXE', True))
     nt_app = NTL.split(': ', 1)[1].split()[0] if ': ' in NTL else ''
-    nt_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 60]
+    nt_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x in (18, 21) and y >= 60]
     NTA = 'HOME 3' + ' DOWN' * (nt_dist.index(nt_app) if nt_app in nt_dist else 0) + ' OK'
     nt_tools = [t for x, y, t in sorted(run(NTA + ' TOOLS'), key=lambda r: r[1]) if x == 67 and y >= 72]
     nt_items = [MEANVAR] + NTL3.split('; ')
@@ -2197,7 +2197,7 @@ with ThreadPoolExecutor(16) as ex:
                                             + ' EXE')), q18e))
     off21 = said(run(SEARCH('EXACTLY') + ' EXE', True))
     # what the lines say, from HOME: the label's Distribution (HOME 3), its Binomial row by its text, the Tail row (OK)
-    q18_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x == 18 and y >= 50]
+    q18_dist = [t for x, y, t in sorted(run('HOME 3'), key=lambda r: r[1]) if x in (18, 21) and y >= 50]
     Q18D = 'HOME 3' + ' DOWN' * (q18_dist.index('Binomial') if 'Binomial' in q18_dist else 0) + ' OK'
     q18_form = said(run(Q18D))
     q18_tails = [t for x, y, t in sorted(run(Q18D + ' OK'), key=lambda r: r[1]) if x == 127 and t.startswith('(')]

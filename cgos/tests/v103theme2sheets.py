@@ -6,6 +6,7 @@ THEME: a palette's number. One column per theme, one row per screen (or with one
 --daily: a row per theme of the screens seen every day, the whole panel (SIM_FRAMEDIR): HOME as it goes off,
 the power-off effect's frames 30, 45 and 60, the black it ends on, the first frame after ON, and HOME again."""
 import io, os, sys, subprocess, tempfile, shutil
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))

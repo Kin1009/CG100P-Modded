@@ -15,12 +15,13 @@ Prints "exact: N of M"."""
 import json, sys, numpy as np, subprocess, io, os, collections, struct, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+from ref_index import scrape
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from conform import cursor_mask
 words = sys.argv[1:]
 sheet = '-v' in words
 words = [w for w in words if w != '-v']
-index = json.load(open('ref/scrape/index.json'))
+index = scrape()
 
 # settings.h SA_*: app -> number
 APPS = {'Equation': 1, 'Distribution': 2, 'Statistics': 3, 'Graph&Table': 4, 'Num Ineq': 5,

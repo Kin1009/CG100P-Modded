@@ -27,6 +27,7 @@ third choice, Casio (TODO.md, Sayer 15 Dec: "Hand over to the OS's own off scree
 6. src     the wiring: main.c syncs the file at start, the setting syncs it, keywait.c's Casio
     python3 tests/v1pwrtest.py [-v] [--previews]   --previews: PNGs in docs/shots/v1pwr/"""
 import os, re, sys, glob, struct, subprocess, tempfile, shutil, importlib.util, zlib
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PWR1: static look at the OS's own PowerOff in the stock 02.20 / 02.00 images.
 
-The image is disassembled with the toolchain's sh-elf-objdump (cached in /tmp).
+The image is disassembled with the toolchain's sh-elf-objdump (kept in ~/.cache/cg100-emu, with emustore.py's states).
 walk() follows a function's control flow from its entry (both ways at bt/bf, the
 target of bra, the end at rts/rte/jmp) and records the calls it makes (bsr; jsr
 and jmp @rN where rN was loaded from a literal earlier in the function).
@@ -26,7 +26,8 @@ class Image:
         self.name = name
         self.path = path or IMAGES[name]
         self.data = open(self.path, 'rb').read()
-        cache = '/tmp/pwr1os-%s-%d.dis' % (name, os.path.getsize(self.path))
+        keep = os.path.expanduser('~/.cache/cg100-emu'); os.makedirs(keep, mode=0o700, exist_ok=True)
+        cache = '%s/pwr1os-%s-%d.dis' % (keep, name, os.path.getsize(self.path))
         if not os.path.exists(cache):
             out = subprocess.run([TC, '-D', '-b', 'binary', '-m', 'sh4a', '-EB',
                                   '--adjust-vma=0x80000000', '--stop-address=0x%x' % end, self.path],

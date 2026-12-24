@@ -15,8 +15,10 @@
 4. search  HOME's search: DYNA, DYNAMIC, VARY list the app; DYNA LOCUS its setting; LOCUS alone none of them; its rows last
 5. themes  every theme: no colour a theme does not map (SIM_THEMECHECK); Full Screen: nothing drawn outside, no crash"""
 import json, re, sys, numpy as np, subprocess, io, os, tempfile, shutil
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = '../sim/build/sim'
@@ -41,7 +43,7 @@ def q(im):
     return np.stack([a[..., 0] >> 3, a[..., 1] >> 2, a[..., 2] >> 3], axis=2)
 
 cases = []
-for x in json.load(open('ref/scrape/index.json')):
+for x in scrape('Dyna Graph/'):
     if x['path'].startswith('Dyna Graph/'):
         cases.append((x['path'][len('Dyna Graph/'):], PRE + x['keys'], 'ref/scrape/frames/%s.png' % x['frame']))
 for n, v in sorted(json.load(open('v1dyna_ref/keys.json')).items()):
@@ -196,7 +198,7 @@ SCR = {'func': Q, 'confirm': Q + 'DOWN', 'tools': Q + 'UP TOOLS', 'setup': Q + '
        'moving': Q + 'NEXTTAB NEXTTAB OK PAUSE=700', 'many': 'XTT' + ' ALPHA XTT XTT EXE' * 7}
 def theme(a):
     t, n = a
-    lg = '/tmp/v1dyna_%d_%d_%s.log' % (os.getpid(), t, n)
+    lg = scratch.DIR + '/v1dyna_%d_%d_%s.log' % (os.getpid(), t, n)
     rc = run(SCR[n], SIM_THEME=str(t), SIM_THEMECHECK='1', SIM_THEMELOG=lg)[0]
     bad = open(lg).read().strip() if os.path.exists(lg) else ''
     if os.path.exists(lg): os.remove(lg)

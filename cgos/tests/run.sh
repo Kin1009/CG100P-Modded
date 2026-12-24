@@ -4,11 +4,14 @@
 #                                   from BASE could show in (BASE: a commit; none: where this branch left main)
 #   tests/run.sh                    every suite in baseline.txt: a full run. One at a time on this PC: a second one says so and waits
 #   tests/run.sh suite ...          these
+#   tests/run.sh --public [suite ...]   what anybody can run, without the OS image and the frames: as GitHub does (public.py)
 # Prints one score line per suite and FAIL if a score is below tests/baseline.txt; the last line is ALL AT BASELINE or FAIL.
 # In the first two, suites below their baseline run once more by themselves (first output: tests/out/<suite>-first.log).
+# A suite that leaves something in its temporary folder fails too (runsuites.py, scratch.py).
 # Full output of each suite: tests/out/<suite>.txt. CPU seconds of each: tests/out/cpu.txt
 set -e
 cd "$(dirname "$0")"
+[ "$1" != --public ] || { shift; exec python3 public.py run "$@"; }
 REF=${CG_REF:-$HOME/dev/cg100/emu/ref}
 [ -e ref ] || [ -L ref ] || ln -s "$REF" ref
 [ -e sim ] || [ -L sim ] || ln -s ../sim/build sim
@@ -16,7 +19,7 @@ mkdir -p out
 case "$1" in
 --touched) KIND=touched; python3 groups.py why $2 > out/why.txt; PICK=$(python3 groups.py pick $2); cat out/why.txt ;;
 "") KIND=full; PICK=$(python3 groups.py split $(cut -d' ' -f1 baseline.txt)) ;;
--*) echo "usage: tests/run.sh [--touched [BASE] | suite ...]" >&2; exit 2 ;;
+-*) echo "usage: tests/run.sh [--touched [BASE] | --public [suite ...] | suite ...]" >&2; exit 2 ;;
 *) KIND=named; PICK=$(python3 groups.py split "$@") ;;
 esac
 SUITES=$(echo "$PICK" | sed 's/ -- / /; s/^-- //; s/ --$//')
@@ -73,6 +76,10 @@ CPU=$(awk '{s += $2} END {printf "%d", s}' out/cpu.txt)
 [ $r != 0 ] || [ $KIND = named ] || python3 tested.py note $SUITES || true
 if [ -n "$CG_TESTED_DIR" ]; then mkdir -p "$CG_TESTED_DIR"
     echo "$(date '+%Y-%m-%d %H:%M') $KIND $(basename "$(cd ../.. && pwd)") suites $(echo $SUITES | wc -w) cpu $CPU clock $(($(date +%s) - T0)) exit $r$SECOND" >> "$CG_TESTED_DIR/runs.log"; fi
+# what the suites this change edited say without the OS image, as GitHub will: only told, it fails nothing here (public.py)
+[ $KIND != touched ] || [ -n "$CG_ONCE" ] || nice python3 public.py touched $2 6>&- 8>&- || true
+# the suites' work folders in out/ (1.4 GB after a full run). A named run leaves them: others may be going on in this folder. CG_KEEP=1: they stay
+[ $KIND = named ] || [ -n "$CG_KEEP" ] || find out -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
 echo "$KIND run: $(echo $SUITES | wc -w) suites, $CPU CPU seconds (out/cpu.txt)"
 cat out/score.txt
 exit $r

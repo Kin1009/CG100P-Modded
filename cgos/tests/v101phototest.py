@@ -16,6 +16,7 @@
   5. v1db_ref has no masked frame left.
     python3 tests/v101phototest.py [-v]"""
 import json
+import scratch
 import os
 import random
 import struct
@@ -170,6 +171,7 @@ def name_line(err):
 
 
 def photo_cases(img):
+    if not any(img[TABLE:TABLE + 472]): return case('the photos are in the OS image', False, 'a stand-in, not the image')
     ph = os_photos(img)
     names = img[0x1a8be2:0x1a8be2 + 2000].split(b'\0')
 
@@ -197,6 +199,7 @@ def photo_cases(img):
 
 
 def broken_cases(img):
+    if not any(img[TABLE:TABLE + 472]): return
     from PIL import Image
     fe = Image.open(os.path.join(REF, 'd_fe.png')).convert('RGB').tobytes()
     h_ref = Image.open(os.path.join(REF, 'det_H.png')).convert('RGB').tobytes()

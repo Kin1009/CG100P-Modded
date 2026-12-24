@@ -9,6 +9,7 @@
    do nothing on Equation's type screen.
 Run without SIM_VANILLA."""
 import hashlib, io, os, re, subprocess, sys
+import scratch
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = HERE + '/../src'
 SIM = HERE + '/../sim/build/sim'
@@ -241,7 +242,7 @@ def screen(keys, vanilla=False):
     return subprocess.run([SIM] + keys.split(), env=env, capture_output=True, check=True).stdout
 
 
-exe = '/tmp/formtest-%d' % os.getpid()
+exe = scratch.DIR + '/formtest-%d' % os.getpid()
 subprocess.check_call(['gcc', '-O1', '-g', '-fsanitize=address,undefined', '-DXF_HOST', '-I', SRC, '-o', exe,
                        HERE + '/formtest.c', SRC + '/x_formula.c', SRC + '/distmath.c'] + [SRC + '/' + f for f in ('cas.c', 'cas_alg.c', 'cas_int.c', 'cas_trig.c', 'cas_ineq.c', 'cas_sim.c', 'cas_series.c', 'cas_ode.c', 'cas_tools.c')] + ['-lm'])
 run = subprocess.run([exe] + (['-v'] if VERBOSE else []), capture_output=True, text=True, errors='replace')

@@ -1,5 +1,6 @@
 """V200ANIM: runs the simulator with animations and collects their steps (v200animtest.py, v200animsheets.py)."""
 import os, re, shutil, subprocess, tempfile, glob
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.environ.get('THEME_SIM', HERE + '/../sim/build/sim')
