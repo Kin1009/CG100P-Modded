@@ -36,7 +36,7 @@ typedef struct {
     uint16_t red, green, magenta, cyan, yellow;   /* the graph colours (Plot/Line Color) */
     uint16_t ic1, ic2, ic3;    /* THEME2: icon colours: Casio's blues, its reds/oranges, its yellows/greens (theme.c recolour) */
     uint8_t extras;            /* FEMBOY: 1 = the palette's own extras (theme.c: gradient bars, hearts,
-                                  sparkles, the heart cursor, pastel icons, the splash line) */
+                                  sparkles, the heart cursor, pastel icons, the splash line; theme.c fbx: 5, Syrup's, only the bars and a drip) */
 } palette_t;
 
 extern palette_t const palettes[];

@@ -429,8 +429,8 @@ def busy(j):
     return t, full, len(fs), ims, last
 
 
-# (GAYTHEME: these two's gradient ends further from the bar's middle colour: theme.c fbx)
-GAY_END = {'Gay': (0x50, 0x49, 0xCC), 'Gay Dark': (0x2B, 0x2A, 0x70)}
+# (GAYTHEME, SYRUP: these three's gradient ends further from the bar's middle colour: theme.c fbx)
+GAY_END = {'Gay': (0x50, 0x49, 0xCC), 'Gay Dark': (0x2B, 0x2A, 0x70), 'Syrup': (0x8A, 0x52, 0x10)}
 def bar_end(t): r, g, b = GAY_END.get(t, (0, 0, 0)); return rgb((r >> 3) << 11 | (g >> 2) << 5 | b >> 3) if t in GAY_END else rgb(PAL[t]['bar'])
 for t, full, n, ims, last in par(busy, [(t, f) for t in THEMES + ['Light'] for f in (0, 1)]):
     tag = 'busy: %s%s' % (t, ', Full Screen' if full else '')
@@ -445,7 +445,7 @@ for t, full, n, ims, last in par(busy, [(t, f) for t in THEMES + ['Light'] for f
     fx, fy = (0, 0) if full else ((Wd - 384) // 2, (H - 216) // 2)
     x1 = Wd - fx
     a = ims[0][fy:fy + 23, x1 - 40:x1]
-    fb = 'Femboy' in t or 'Gay' in t
+    fb = 'Femboy' in t or t in GAY_END
     ok = between(a, bar, ink, 40 if fb else 12)
     inkpx = (np.abs(a - bar).max(2) > 60).sum()
     yy, xx = np.nonzero(np.abs(a - bar).max(2) > 60)     # (the ring: the four corners round it are bare bar, not a box)
@@ -461,7 +461,7 @@ for (t, full), im in zip([(t, f) for t in THEMES + ['Light'] for f in (0, 1)],
     n = int((np.abs(a - bar).max(2) > 60).sum())
     edge = max(int(np.abs(a[y, x] - bar).max()) for y in (0, 21) for x in (0, 29))
     check('busy: Dyna Graph: %s%s: the ring at the bar\'s end, on its own colour' % (t, ', Full Screen' if full else ''),
-          between(a, bar, ink, 40 if 'Femboy' in t or 'Gay' in t else 12).mean() > .995 and 25 < n < 420 and edge <= 60, (n, edge))
+          between(a, bar, ink, 40 if 'Femboy' in t or t in GAY_END else 12).mean() > .995 and 25 < n < 420 and edge <= 60, (n, edge))
 SRCS = {os.path.basename(f): open(f, encoding='latin1').read() for f in glob.glob(os.path.join(HERE, '..', 'src', '*.c'))}
 check('busy: one drawing of it (busy.c) for every app', [f for f in sorted(SRCS) if 'psa_busy' in SRCS[f]] == ['busy.c', 'probsim_anim_data.c'])
 

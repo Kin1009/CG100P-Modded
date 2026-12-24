@@ -248,8 +248,8 @@ for t, n, im in res:
 check("themes: the graph is on the theme's page, black ones too", not bad, bad[:4])
 bad = []
 for t, n, im in res:
-    if n == 'graph' and len({tuple(x) for x in im[200:212, 365:371].reshape(-1, 3)}) > 1 and t not in (12, 23, 29, 30): bad.append(t)
-check('themes: the arrow after the lit Graph tab has no ghost (not Femboy, not Gay: their bar is a gradient)', not bad, bad)
+    if n == 'graph' and len({tuple(x) for x in im[200:212, 365:371].reshape(-1, 3)}) > 1 and t not in (12, 23, 29, 30, 31): bad.append(t)
+check('themes: the arrow after the lit Graph tab has no ghost (not Femboy, Gay, Syrup: their bar is a gradient)', not bad, bad)
 bad = []
 for t, n, im in res:
     if n == 'templates':
