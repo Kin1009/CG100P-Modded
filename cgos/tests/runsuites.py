@@ -32,7 +32,7 @@ def one(n):
     if os.path.exists(note): os.remove(note)
     with open('%s/%s.txt' % (OUT, n), 'wb') as f:
         p = subprocess.Popen([sys.executable, os.path.abspath(__file__), '--suite', n + '.py'], stdout=f, stderr=subprocess.STDOUT, start_new_session=True,
-                             env=dict(os.environ, TMPDIR=tmp))
+                             env={**{k: v for k, v in os.environ.items() if k != 'SCORE_OUT'}, 'TMPDIR': tmp})
         with lock: going.add(p.pid)
         late = threading.Timer(LIMIT, lambda: os.killpg(p.pid, signal.SIGTERM))
         late.start()

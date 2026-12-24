@@ -435,7 +435,7 @@ case('file: a change (1+1 in Calculate) and an off: the pause save and nothing m
      n_with >= 1, n_with)
 saved = pc.decode(lg[-1][2]) if lg and pc else []
 case('file: the log saved in CG100P.VAR (record 11, after the state), the off entry in it',
-     lg and recs[-1][0] == 11 and [e['kind'] for e in saved][-1] == 3, [e['kind'] for e in saved])
+     lg and recs[-1][0] == 11 and [e['kind'] for e in saved][-1:] == [3], [e['kind'] for e in saved])
 case('file: ... its record is 8 + 16 x count bytes', lg and len(lg[-1][2]) == 8 + 16 * len(saved))
 _, err0 = sim('1 PLUS 1 EXE PAUSE=600000 SHIFT AC PAUSE=60000 ON PAUSE=10', 'calc', {'SIM_CLOCKLOG': '1'},
               store=tempfile.mkdtemp(prefix='batlogst0'))

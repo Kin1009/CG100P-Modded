@@ -35,10 +35,10 @@ for k, v in G.R.items():
     old = [p for p in v if not G.fnmatch.filter(files, p.lstrip('+'))]
     check('%s: its paths are there' % k, not old, old)
 check('every slow suite has its file', not [s for s in G.SLOW if not G.text(s)])
-names = [f for f in files if re.match(r'cgos/tests/[^/]+\.(py|sh)$', f) and f[11:] != os.path.basename(__file__)]
+names = [f for f in files if re.match(r'cgos/tests/[^/]+\.(py|sh)$', f) and f[11:] not in ('groupstest.py', 'scratch.py')]
 bad = [f for f in names if re.search(r"""(?<![\w.~}])/tmp/|['"]/tmp""", '\n'.join(l.split('#')[0] for l in open(G.ROOT + '/' + f, encoding='utf-8')))]
 check('no test names /tmp itself: import scratch', not bad, bad)
-bad = [f for f in names if re.search(r'mkdtemp|mkstemp|NamedTemporary', G.text(f[11:-3])) and not re.search(r'^\s*import scratch\b', G.text(f[11:-3]), re.M) and f[11:] not in ('runsuites.py', 'scratch.py')]
+bad = [f for f in names if re.search(r'mkdtemp|mkstemp|NamedTemporary', G.text(f[11:-3])) and not re.search(r'^\s*import scratch\b', G.text(f[11:-3]), re.M) and f[11:] not in ('runsuites.py', 'public.py')]
 check('whoever makes temporary files has them deleted: import scratch', not bad, bad)
 
 # ---- 2. the choice

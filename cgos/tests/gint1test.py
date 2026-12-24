@@ -281,6 +281,7 @@ check('GINT_CU' not in read(os.path.join(inc0, 'config.h')) and not os.path.exis
       'shared toolchain: unchanged (no GINT_CU, no cu.h)')
 nm = os.path.join(TC1, 'bin/sh-elf-gcc-nm')   # the objects are LTO
 def syms(lib):
+    if not os.path.exists(nm): return ''
     r = subprocess.run([nm, lib], capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else ''
 s1 = syms(os.path.join(TC1, 'share/fxsdk/sysroot/sh3eb-elf/lib/libgint-cg.a'))

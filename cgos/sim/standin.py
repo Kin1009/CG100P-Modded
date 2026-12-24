@@ -60,26 +60,30 @@ def glyph(f, page, code, rows, width):
 pool, POOL = {}, [0x804bf000]
 
 
-def prop(data, index, rows, name, page):
-    f = font(name)
+def prop(data, index, rows, name, page, more):
+    f, ROOM = font(name), [data]
     for code in range(256):
         w, g = glyph(f, page, code, rows, 16)
         if not w: continue
+        w = max(2, min(16, w + more)) if chr(code) != ' ' or more >= 0 else w
         n = 1 if w <= 8 else 2
         b = b''.join((r >> 16).to_bytes(2, 'big')[:n] for r in g)
-        if b not in pool: pool[b] = POOL[0]; os_[POOL[0] - BASE:POOL[0] - BASE + len(b)] = b; POOL[0] += len(b)
+        if not data <= pool.get(b, 0) < data + 65536:                   # in the font's own room, then in the one behind them all
+            at = ROOM if ROOM[0] + len(b) <= index else POOL
+            pool[b] = at[0]; os_[at[0] - BASE:at[0] - BASE + len(b)] = b; at[0] += len(b)
         off = pool[b] - data
         assert 0 <= off < 65536
         os_[index - BASE + 4 * code:index - BASE + 4 * code + 4] = off.to_bytes(2, 'big') + w.to_bytes(2, 'big')
 
 
-# (the places are osfont.c's and math2d.c's)
-for data, index, rows, name, page in (
-        (0x804b4e1c, 0x804b6040, 18, 'font_m', 0), (0x804b6956, 0x804b8606, 18, 'font_m', 0xe5), (0x804b8a06, 0x804ba6c8, 18, 'font_m', 0xe6),
-        (0x804baac8, 0x804bb2f0, 18, 'font_m', 0xe7), (0x804b6440, 0x804b6506, 18, 'font_m', 0x7f), (0x804bb718, 0x804bbbb2, 11, 'font_s', 0),
-        (0x804bccc6, 0x804bd2c0, 11, 'font_s', 0), (0x804bd75c, 0x804bde7c, 16, 'font_s', 0), (0x804be27c, 0x804be56c, 16, 'font_s', 0xe5),
-        (0x804be96c, 0x804bebec, 16, 'font_s', 0xe6)):
-    prop(data, index, rows, name, page)
+# (the places are osfont.c's and math2d.c's. The last number: columns added to each letter, so that a line is about as long as the screens
+# are laid out for and wraps about where it should)
+for data, index, rows, name, page, more in (
+        (0x804b4e1c, 0x804b6040, 18, 'font_m', 0, 2), (0x804b6956, 0x804b8606, 18, 'font_m', 0xe5, 2), (0x804b8a06, 0x804ba6c8, 18, 'font_m', 0xe6, 2),
+        (0x804baac8, 0x804bb2f0, 18, 'font_m', 0xe7, -1), (0x804b6440, 0x804b6506, 18, 'font_m', 0x7f, 2), (0x804bb718, 0x804bbbb2, 11, 'font_s', 0, 1),
+        (0x804bccc6, 0x804bd2c0, 11, 'font_s', 0, 3), (0x804bd75c, 0x804bde7c, 16, 'font_s', 0, 2), (0x804be27c, 0x804be56c, 16, 'font_s', 0xe5, 2),
+        (0x804be96c, 0x804bebec, 16, 'font_s', 0xe6, 2)):
+    prop(data, index, rows, name, page, more)
 big, mid = font('font_l'), font('font_m')
 for first, last, page in ((0, 0xd8, 0), (218, 0xaf, 0xe7), (394, 0xfe, 0xe6), (649, 0xfd, 0xe5), (903, 0xc7, 0x7f)):
     for code in range(last + 1):

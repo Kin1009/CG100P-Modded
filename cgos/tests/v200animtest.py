@@ -214,7 +214,7 @@ if want('menus'):
     LISTS = ['1 CATALOG', '5 CATALOG', '7 CATALOG', 'POW CATALOG', 'CATALOG', '1 SETTINGS', '1 TOOLS', '2 1', '3', 'EXP']
     def odd(k):
         r = run(k + ' DOWN' * 16 + ' UP' * 18, 1)
-        s = [x[0] for x in r.steps[len(k.split()) + 1:]]
+        s = [x[0] if x else ('nothing', 0) for x in r.steps[len(k.split()) + 1:]]
         return r.rc, [(i, x[:2]) for i, x in enumerate(s) if x[0] == 'sel' and x[1]], sum(x[0] == 'scroll' for x in s)
     R4 = par(odd, LISTS)
     check('%d lists, down and up: rows glide or scroll, nothing goes sideways' % len(LISTS), all(rc == 0 and not o and n >= 4 for rc, o, n in R4), list(zip(LISTS, R4)))

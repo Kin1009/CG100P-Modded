@@ -88,6 +88,9 @@ def suites_in(tests, names, tmp):
                CG_QUICK_JOBS=os.environ.get('CG_QUICK_JOBS') or str(os.cpu_count()))
     subprocess.run([sys.executable, HERE + '/../sim/standin.py', env['CG100_OS']], check=True)        # (the base's checkout may not have it yet)
     if not os.path.lexists(tests + '/sim'): os.symlink('../sim/build', tests + '/sim')
+    if not os.path.lexists(tests + '/ref'):                             # (the list of the OS's frames, with none in it: a suite goes on to its other checks)
+        os.makedirs(tests + '/ref/scrape')
+        with open(tests + '/ref/scrape/index.json', 'w') as f: f.write('[]')
     here = [n for n in names if os.path.exists('%s/%s.py' % (tests, n))]
     if here: subprocess.run([sys.executable, HERE + '/runsuites.py'] + here, cwd=tests, env=env, check=True)
     cpu = {l.split()[0]: int(l.split()[1]) for l in open(out + '/cpu.txt')} if here else {}

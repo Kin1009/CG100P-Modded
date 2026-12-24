@@ -1,32 +1,125 @@
+# What every pull request and every push to main goes through, on GitHub's free runners: the builds, then every suite that needs nothing of
+# CASIO's (cgos/tests/public.py; which ones and how much of each: cgos/tests/public.txt), split over several machines, then one page that says
+# what this change made worse. Never put CASIO's OS image, frames or fonts made from it, the emulator or its states in here, in a cache or in
+# an artifact, in any form. Only standard runners: the larger ones cost money.
 name: build
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+# a pull request from a fork gets this and nothing more: read, no secrets
+permissions:
+  contents: read
+# a newer push to the same branch stops the older run
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  PACKAGES: cmake make gcc g++ 7zip python3-pil python3-numpy python3-sympy libpng16-16t64
+
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - name: Host packages
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq cmake make gcc python3-pil libpng16-16t64
-      - uses: actions/cache@v4
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends $PACKAGES
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.local/share/cg100-toolchain
           key: cg100-toolchain-${{ hashFiles('tools/get-toolchain.sh') }}
       - name: Toolchain
         run: tools/get-toolchain.sh
-      - name: Build CGOS.g3a
-        run: ./build.sh cgos
-      - name: Build the simulator
-        run: cgos/sim/build.sh
+      - name: Build CGOS.g3a and the simulator
+        run: |
+          cgos/sim/build.sh > sim.log 2>&1 & sim=$!
+          ./build.sh cgos
+          wait $sim || { cat sim.log; echo "::error::the simulator does not build"; exit 1; }
       - name: Size and printf checks
         run: |
           s=$(stat -c %s cgos/CGOS.g3a); echo "CGOS.g3a $s bytes"
           [ "$s" -le 2097152 ] || { echo "::error::the core is over 2 MiB: a subject or an app of its own belongs in a part (docs/ARCHITECTURE.md)"; exit 1; }
           if grep -rnE 'printf *\([^;]*"[^"]*%[-+ #0]*([0-9]*\.)?\*' lib cgos/src --include=*.c --include=*.h; then
             echo "::error::starred printf width/precision: fxlibc doesn't support it"; exit 1; fi
-      - uses: actions/upload-artifact@v4
+      - name: Pack the builds for the suites
+        run: tar -czf built.tgz --exclude=cgos/build-cg/lto --exclude=cgos/build-cg/CMakeFiles cgos/sim/build cgos/build-cg cgos/CGOS.g3a cgos/CG*.CGP cgos/parts.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: built, path: built.tgz, retention-days: 1, compression-level: 0 }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: CGOS.g3a
           path: |
             cgos/CGOS.g3a
             cgos/CG*.CGP
             cgos/parts.json
+
+  suites:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: Host packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends $PACKAGES
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: built }
+      - run: tar -xzf built.tgz && rm built.tgz
+      # (this never fails for a suite that got worse: the last job says so, once for all of them)
+      - name: Suites, part ${{ matrix.part }} of 6
+        run: python3 cgos/tests/public.py run --in-place --shard ${{ matrix.part }}/6 --out "$PWD/results-${{ matrix.part }}.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: "results-${{ matrix.part }}", path: "results-${{ matrix.part }}.json", retention-days: 7 }
+
+  # The one to look at: its summary has every suite that got worse, which check, what it said before and what it says now
+  result:
+    needs: [build, suites]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Did it build?
+        if: ${{ needs.build.result != 'success' }}
+        run: |
+          echo "## It does not build" >> "$GITHUB_STEP_SUMMARY"
+          echo "No suite ran. The job \"build\" on the left has the compiler's message." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { pattern: "results-*", merge-multiple: true, path: results }
+      - name: Anything worse?
+        id: worse
+        run: echo "suites=$(python3 cgos/tests/public.py worse results/*.json)" >> "$GITHUB_OUTPUT"
+      # only then: the same suites on the commit before, to say what is this change's doing and what was red already
+      - if: ${{ steps.worse.outputs.suites != '' }}
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.local/share/cg100-toolchain
+          key: cg100-toolchain-${{ hashFiles('tools/get-toolchain.sh') }}
+      - name: The same suites before this change
+        if: ${{ steps.worse.outputs.suites != '' }}
+        env:
+          SUITES: ${{ steps.worse.outputs.suites }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends $PACKAGES
+          if [ -n "$BEFORE" ] && git fetch -q --depth 1 origin "$BEFORE"; then base=$BEFORE; else base=$(git rev-parse HEAD^1); fi
+          git worktree add -q --detach ../before "$base"
+          cp -n cgos/sim/standin.py ../before/cgos/sim/ || true
+          ( cd ../before && tools/get-toolchain.sh && { cgos/sim/build.sh & ./build.sh cgos > /dev/null; wait; } ) || echo "the commit before does not build"
+          python3 cgos/tests/public.py run --in-place --root ../before --out "$PWD/before.json" $SUITES || true
+      - name: What changed
+        env:
+          MAIN: ${{ github.event_name == 'push' && '--main' || '' }}
+        run: |
+          [ ! -f before.json ] || BASE="--base before.json"
+          r=0; python3 cgos/tests/public.py report results/*.json $BASE $MAIN > report.md || r=$?
+          cat report.md >> "$GITHUB_STEP_SUMMARY"; sed '/^<details>/,$d' report.md
+          exit $r
