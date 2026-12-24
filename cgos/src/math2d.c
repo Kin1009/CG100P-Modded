@@ -15,6 +15,7 @@
 #include "printed.h"
 #include "os.h"
 #include "osfont.h"
+#include "caret.h"
 #include "catalog.h"
 #include "fn_prep.h"
 #include "fn_fnmem.h"
@@ -1176,6 +1177,7 @@ int m2_ink_up(expr_t const *e)
 m2_blink_t m2_blink;
 bool m2_cursor_off;
 static unsigned key_gen;
+static int blink_todo;              /* V200CARET: the shape m2_draw still has to draw */
 static bool blink_fresh;            /* a cursor was drawn in this top-level m2_draw */
 static bool sel_lit;                /* KEYS1: CLIP lit in this top-level m2_draw, over this screen rectangle */
 static int sel_rx0, sel_rx1, sel_ry0, sel_ry1;
@@ -1202,9 +1204,30 @@ static void blink_box(int x0, int y0, int x1, int y1)
     if(w <= 0 || h <= 0 || w * h > M2_BLINK_PX) return;
     m2_blink.x0 = x0; m2_blink.y0 = y0; m2_blink.w = w; m2_blink.h = h;
     m2_blink.gen = key_gen; m2_blink.off = false;
+    m2_blink.text = m2_blink.ins = m2_blink.lit = false;
+    m2_blink.kind = 0;
+    blink_todo = 0;
     blink_fresh = true;
     for(int y = 0; y < h; y++)
         memcpy(m2_blink.under + y * w, gint_vram + (y0 + y) * DWIDTH + x0, w * sizeof(uint16_t));
+}
+/* V200CARET: the shape s of Display Settings > Cursor in the box marked, over what is there: nothing is drawn after it */
+static void blink_shape(int s)
+{
+    m2_blink_t *b = &m2_blink;
+    for(int y = 0; y < b->h; y++)
+        for(int x = 0; x < b->w; x++) {
+            uint16_t *p = gint_vram + (b->y0 + y) * DWIDTH + b->x0 + x, u = b->under[y * b->w + x] = *p;
+            if(s == SHAPE_BLOCK) *p = u == OS_WHITE ? OS_BLACK : OS_WHITE;
+            else if(s != SHAPE_OUTLINE || !y || y == b->h - 1 || !x || x == b->w - 1) *p = OS_BLACK;
+            b->bar[y * b->w + x] = *p;
+        }
+}
+/* its box for a character w wide, text rows y0 to y1, from x on */
+static void shape_box(int s, int x, int w, int y0, int y1)
+{
+    if(s == SHAPE_THIN) blink_box(x + 1, y0, x + 1, y1);
+    else blink_box(x, s == SHAPE_UNDERLINE ? y1 - 1 : y0, x + w - 1, y1);
 }
 static void blink_drawn(void)
 {
@@ -1224,6 +1247,27 @@ void m2_blink_mark(int x0, int y0, int x1, int y1)
     clipx0 = c[0]; clipx1 = c[1]; clip0 = c[2]; clip1 = c[3];
 }
 void m2_blink_drawn(void) { blink_drawn(); }
+void m2_blink_char(int w)
+{
+    m2_blink_t *b = &m2_blink;
+    if(!b->w) return;
+    int s = CARET_GET(caret_shape, SHAPE_CASIO), x = b->x0 - FR_X, y0 = b->y0 - FR_Y, y1 = y0 + b->h - 1;
+    if(s) {
+        for(int y = 0; y < b->h; y++)
+            memcpy(gint_vram + (b->y0 + y) * DWIDTH + b->x0, b->under + y * b->w, b->w * sizeof(uint16_t));
+        int c[4] = { clipx0, clipx1, clip0, clip1 };
+        clipx0 = clip0 = -10000;
+        clipx1 = clip1 = 10000;
+        shape_box(s, x, w, y0, y1);
+        clipx0 = c[0]; clipx1 = c[1]; clip0 = c[2]; clip1 = c[3];
+        if(b->w) blink_shape(s);
+    }
+    b->text = true;
+    b->kind = 1;
+    b->lx = 0;
+    b->L = b->top = (int16_t)y0;
+    b->bot = (int16_t)y1;
+}
 
 bool m2_blink_live(void)
 {
@@ -1253,6 +1297,7 @@ void theme_key(void) __attribute__((weak));     /* (harnesses build without them
 bool m2_line_live;              /* V110KEYS: the key found a cursor on the screen: a line is being typed */
 void m2_blink_key(void)
 {
+    CARET(caret_key)();
     m2_line_live = m2_blink_live();
     if(m2_blink_live() && m2_blink.off) m2_blink_set(false);
     key_gen++;
@@ -1282,7 +1327,21 @@ static void draw_cursor(expr_t const *e, int pos, int x, int L)
                 if((over_cursor[r] >> (31 - b)) & 1) px(x + b, L + r);
         ink = sv;
         blink_drawn();
+        m2_blink.ins = true;
         return;
+    }
+    /* V200CARET: another shape: before a character, or at the end of a line (a digit's width). Before a fraction, a root or
+       a power, and while CLIP lights a run, it is Casio's bar. Drawn last (m2_draw) */
+    int s = e == m2_sel_e ? SHAPE_CASIO : CARET_GET(caret_shape, SHAPE_CASIO);
+    if(s && (s == SHAPE_THIN || pos >= e->n || e->it[pos].kind == IT_CHAR)) {
+        item_t const zero = { .kind = IT_CHAR, .code = '0' };
+        int nw, nu, nd;
+        measure_item(pos < e->n ? &e->it[pos] : &zero, e, &nw, &nu, &nd);
+        if(s == SHAPE_THIN) { nu = up; nd = down; }
+        shape_box(s, x, nw, L - nu, L + nd);
+        blink_ins = false;
+        blink_todo = m2_blink.w ? s : 0;
+        if(m2_blink.w) return;
     }
     /* EZ1: by a character of the small font (an exponent) the OS's cursor is a column further
        left and two rows shorter (measured: 8^(2/3) typed, Calculate and Graph&Table) */
@@ -1441,11 +1500,17 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
     blink_fresh = false;
     m2_blink_t *b = &m2_blink;
     if(!b->w) return;
+    /* V200CARET: the line it is in, for the glide */
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    b->text = true;
+    b->lx = (int16_t)x; b->L = (int16_t)L; b->top = (int16_t)(L - up); b->bot = (int16_t)(L + down);
+    b->lit = sel_lit;
+    b->lx0 = (int16_t)sel_rx0; b->lx1 = (int16_t)sel_rx1; b->ly0 = (int16_t)sel_ry0; b->ly1 = (int16_t)sel_ry1;
+    if(blink_todo) { blink_shape(blink_todo); blink_todo = 0; return; }
     /* the rows the expression covers are kept, it is drawn again without the
        cursor over the box as it was before the cursor, and the box is taken
        (drawing order and black on black can't be told from the pixels) */
-    int w, up, down;
-    m2_measure(e, &w, &up, &down);
     int r0 = L - up + FR_Y, r1 = L + down + FR_Y;
     if(r0 > b->y0) r0 = b->y0;
     if(r1 < b->y0 + b->h - 1) r1 = b->y0 + b->h - 1;

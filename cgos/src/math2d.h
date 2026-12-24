@@ -101,7 +101,10 @@ extern int m2_cursor_x;
    again; a popup drops it (nothing blinks behind a popup or on a screen that
    drew no cursor). */
 #define M2_BLINK_PX 2600
-typedef struct { int x0, y0, w, h; unsigned gen; bool off; uint16_t under[M2_BLINK_PX], bar[M2_BLINK_PX]; } m2_blink_t;
+/* V200CARET (caret.c): text: it stands in a line of text (a cross's middle blinks too); ins: INS's |>; the line it is in: lx its
+   start, L its text's top row, top and bot its first and last rows; kind 1: marked by hand; lit: CLIP is, lx0..ly1 */
+typedef struct { int x0, y0, w, h; unsigned gen; bool off, text, ins, lit; uint8_t kind; int16_t lx, L, top, bot, lx0, lx1, ly0, ly1;
+    uint16_t under[M2_BLINK_PX], bar[M2_BLINK_PX]; } m2_blink_t;
 extern m2_blink_t m2_blink;             /* w == 0: no cursor to blink */
 extern bool m2_cursor_off;              /* the cursor's place is worked out (m2_cursor_x) but nothing is drawn */
 bool m2_blink_live(void);               /* a cursor drawn since the last key, still on the screen */
@@ -111,6 +114,7 @@ extern bool m2_line_live;
 void m2_blink_drop(void);
 void m2_blink_mark(int x0, int y0, int x1, int y1);   /* V1APPS: a cursor drawn by hand */
 void m2_blink_drawn(void);
+void m2_blink_char(int w);              /* V200CARET: the marked one is a text cursor before a character w wide (as drawn_: the shapes) */
 /* ARR1: INS (SHIFT DEL) is armed in Calculate for the next key (Math input, OS 02.20): the
    cursor before an item is drawn as a bar with an arrow IN PLACE of that item (on an empty
    line too; at the end of a line it stays a bar). Only Calculate sets it, for one key. */

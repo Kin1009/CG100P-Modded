@@ -419,6 +419,7 @@ static void panel_frame(void)
    a key repeats, SIM_PUTPX=n: n pixels go to the panel in a ms; "LATE n": a repeat came n ms after it was due; "FRAME ms done": the
    steps have sent all of it, and "FRAME MISSED n" when n pixels of the panel are not the frame's */
 #include "menuanim.h"
+#include "caret.h"
 extern int anim_frame(uint16_t const *f, int y0, int y1) __attribute__((weak));
 extern void anim_keep(uint16_t const *f) __attribute__((weak));
 extern void anim_keep_box(int x0, int y0, int x1, int y1, uint16_t const *px, int stride) __attribute__((weak));
@@ -495,8 +496,11 @@ static void sim_anim(void)
     if(&start_due && start_due) start_play(f);
     anim_steps = 0;
     if(held_ms) sim_now += env_ms("SIM_DRAWMS");
+    if(caret_frame && part_x1) caret_frame_part((uint16_t *)f, part_y0, part_y1, part_x0, part_x1);     /* V200CARET: as theme.c */
+    else if(caret_frame) caret_frame((uint16_t *)f);
     int r = anim_frame(f, part_x1 ? part_y0 : 0, part_x1 ? part_y1 : DHEIGHT - 1);
     bool cut = r == ANIM_CUT;
+    if(cut && caret_frame) { caret_restore(); caret_frame(NULL); }
     if(anim_keep && r != ANIM_DONE && r != ANIM_LATER) anim_keep(f);
     if(getenv("SIM_ANIMLOG")) fprintf(stderr, cut ? "FRAME %u cut\n" : r == ANIM_DONE ? "FRAME %u done\n" : "FRAME %u\n", cg_ms());
     anim_sent = 0;
@@ -511,8 +515,19 @@ static void sim_anim(void)
 }
 static uint16_t row_sent[DWIDTH * DHEIGHT];     /* V200HOLD: Light's panel (SIM_ROWCHECK) */
 static bool row_check(void) { static int on = -1; if(on < 0) on = getenv("SIM_ROWCHECK") != NULL; return on; }
+/* V200CARET: the cursor's steps (caret.c). SIM_CARET=n, SIM_BLINK=n, SIM_SHAPE=n: the settings' numbers (else Off, Casio's: SIM_ANIMDEF=1
+   keeps a new CG100+'s). SIM_ANIMLOG=1: "CARET x y w h level ms <pixels sent>" for each step on the panel; SIM_ANIMDIR has them as
+   the others' steps; SIM_CARETMS=n: a step's time (16, the calculator's tick); SIM_ANIMKEY=n: a key goes down after the nth */
+void panel_done(void) {}
+void caret_shown(int x, int y, int w, int h, int level)
+{
+    anim_steps++;
+    if(getenv("SIM_ANIMLOG")) fprintf(stderr, "CARET %d %d %d %d %d %u %d\n", x, y, w, h, level, cg_ms(), anim_sent);
+    anim_sent = 0;
+    anim_shot();
+}
 extern bool work_leaving __attribute__((weak));
-void dupdate(void) { static int ll = -1; if(&work_leaving && work_leaving) return; if(ll < 0) ll = getenv("SIM_LANGLOG") != NULL; if(row_check()) memcpy(row_sent, gint_vram, sizeof row_sent); if(ll) fprintf(stderr, "LANGFRAME\n"); if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ if(anim_frame) sim_anim(); }
+void dupdate(void) { static int ll = -1; if(&work_leaving && work_leaving) return; if(caret_restore) caret_restore(); if(ll < 0) ll = getenv("SIM_LANGLOG") != NULL; if(row_check()) memcpy(row_sent, gint_vram, sizeof row_sent); if(ll) fprintf(stderr, "LANGFRAME\n"); if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ if(anim_frame) sim_anim(); }
 /* V200HOLD (os.h): the rows sent. SIM_ROWCHECK=1: a line on stderr for each ("ROWS y0 y1"), and "ROWS MISSED y" when a row
    outside them (or in them, a column outside x0-x1) is not what the panel had */
 void os_update_rows(int y0, int y1, int x0, int x1)
@@ -571,7 +586,7 @@ static void sim_anim_box(int x0, int y0, int x1, int y1)
 }
 bool (*cg_file_busy)(int what);
 #define FILE_BUSY(w) do { if(cg_file_busy) cg_file_busy(w); } while(0)
-void cg_update_rect(int x0, int y0, int x1, int y1) { if(cg_file_busy && !busy_quiet) busy_shot(x0, y0, x1, y1); if(batt_frame) batt_frame(); pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); if(theme_cur) theme_dirty(y0, y1); if(anim_on && anim_on()) sim_anim_box(x0, y0, x1, y1); }
+void cg_update_rect(int x0, int y0, int x1, int y1) { if(cg_file_busy && !busy_quiet) busy_shot(x0, y0, x1, y1); if(batt_frame) batt_frame(); pz_rects++; pz_rectpx += (long)(x1 - x0 + 1) * (y1 - y0 + 1); if(theme_cur) theme_dirty(y0, y1); if((anim_on && anim_on()) || getenv("SIM_ANIMDIR")) sim_anim_box(x0, y0, x1, y1); }
 void cg_tick_ms(int ms) { (void)ms; }
 /* CLK1: the real lib/clock.c, with its own register file instead of the CPG (here, so
    that every harness that builds sim.c has it too) */
@@ -1096,6 +1111,7 @@ static void theme_check(uint16_t const *raw, uint16_t const *shown)
 static void sim_work_log(void);
 static void dump(void)
 {
+    if(caret_restore) caret_restore();
     page_log();
     sim_work_log();
     settings_flush();       /* V101FIX: what a pause, the off or leaving would write (settings.c) */
@@ -1239,6 +1255,21 @@ void anim_until(char const *what, int dx, int dy, uint32_t t)
     anim_shot();
     while((int32_t)(t - sim_now) > 0 && !key_fresh_down() && !(held && key_repeat_left() < 0)) sim_now++;
 }
+/* V200CARET: the glide, in the key wait: steps until it is there, a key goes down or a held one repeats */
+static void sim_caret(void)
+{
+    if(!caret_next) return;
+    while(caret_next() >= 0 && !key_fresh_down()) {
+        uint32_t st = env_ms("SIM_CARETMS") ? env_ms("SIM_CARETMS") : 16;
+        if(hold_code >= 0) {
+            uint32_t due = hold_repeats() ? hold_next : hold_end;
+            if(sim_now + st >= due) { if(sim_now < due) sim_now = due; if(hold_repeats()) return; }
+        }
+        sim_now += st;
+        caret_step();
+    }
+}
+static bool sim_soft(void) { return caret_blink_style && m2_blink.text && caret_blink_style() != BLINK_CASIO; }
 /* ARR1: the key "BLINK" is the cursor's blink timer firing (its off phase) instead of a key */
 int key_wait_timeout(int ms)
 {
@@ -1257,11 +1288,20 @@ int key_wait_timeout(int ms)
         }
     }
     if(!pause_left && ki < nkeys && !strcmp(keys[ki], "BLINK")) { ki++; return -1; }
+    sim_caret();
     if(!pause_left && ki < nkeys && !strncmp(keys[ki], "PAUSE=", 6)) {
         if(textlog) fprintf(stderr, "KEY %s\n", keys[ki]);
         pause_start(atol(keys[ki++] + 6));
     }
     if(pause_left > 0 && ms > 0) {
+        /* V200CARET: the Cursor page's line blinks too (keywait.c) */
+        for(int gone = 0; caret_blink_style && caret_demo && pause_left >= ms - gone && m2_blink_live(); ) {
+            int left = sim_soft() ? caret_blink_left(gone) : 500 - gone % 500;
+            if(gone + left >= ms) { ms -= gone; break; }
+            sim_pass(left);
+            gone += left;
+            if(sim_soft()) caret_blink(gone); else m2_blink_set(gone / 500 & 1);
+        }
         if(pause_left >= ms) {
             sim_pass(ms);
             pz_wakes++;
@@ -1342,7 +1382,18 @@ int key_wait(void)
 {
     if(os_home_forced) { int h = os_home_forced(); if(h < 0 && work_back) h = work_back(); if(h >= 0) return h; }     /* V110DAILY: HOME from anywhere (keywait.c) */
     if(os_wait_begin) os_wait_begin();      /* KEYS1: a capture asked for (keywait.c) */
+    sim_caret();
+    int gone = 0;
     while(1) {
+        /* V200CARET: ... or fades, as set */
+        while(pause_left > 0 && m2_blink_live() && sim_soft()) {
+            long left = caret_blink_left(gone), step = pause_left < left ? pause_left : left;
+            sim_pass(step);
+            pz_wakes++;
+            gone += (int)step;
+            if(step == left) caret_blink(gone);
+            if(!pause_left) pause_end();
+        }
         /* INP2: time passing blinks a cursor as keywait.c's os_key_wait does */
         while(pause_left > 0 && m2_blink_live()) {
             long step = pause_left < 500 ? pause_left : 500;
@@ -1815,6 +1866,9 @@ int main(int argc, char **argv)
     if(getenv("SIM_GRAPHCOL")) set_v[SI_GRAPHCOL] = 1;
     if(getenv("SIM_LARGE")) set_v[SI_LARGETEXT] = 1;
     if(getenv("SIM_MENUANIM")) set_v[SI_MENUANIM] = atoi(getenv("SIM_MENUANIM"));
+    if(getenv("SIM_CARET")) set_v[SI_CARET] = atoi(getenv("SIM_CARET"));
+    if(getenv("SIM_BLINK")) set_v[SI_CARETBLINK] = atoi(getenv("SIM_BLINK"));
+    if(getenv("SIM_SHAPE")) set_v[SI_CARETSHAPE] = atoi(getenv("SIM_SHAPE"));
     if(getenv("SIM_ANIMSPEED")) set_v[SI_ANIMSPEED] = atoi(getenv("SIM_ANIMSPEED"));
     /* V200ANIM: SIM_OFFSTYLE, SIM_OFFFX, SIM_STARTANIM: the Power-off page's Style and Effect, Start-up Animation */
     if(getenv("SIM_OFFSTYLE")) set_v[SI_OFFANIM] = atoi(getenv("SIM_OFFSTYLE"));
