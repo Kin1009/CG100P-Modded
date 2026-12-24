@@ -160,7 +160,7 @@ def stuck(ex):
         return drv('load=' + st, *steps, *[log_of(tag) if x is None else x.replace('%s', tag) for x in end])
     # (the wait: the pause save, or the next start is the welcome tour)
     jobs = [('stuck-3d', ['wait=15000', *cone, 'poke=%X:%s' % (sym('_sample_row'), LOOP), *draw]),
-            ('stuck-usb', [*cone, *draw, 'wait=3000', 'poke=%X:%s' % (sym('_usb_interrupt_handler'), LOOP), 'usb=0:1', 'wait=22000'])]        # (its link opens, closes for the pause save, and opens again after 21 s)
+            ('stuck-usb', ['wait=15000', *cone, *draw, 'wait=3000', 'poke=%X:%s' % (sym('_usb_interrupt_handler'), LOOP), 'usb=0:1', 'wait=22000'])]        # (its link opens, closes for the pause save, and opens again after 21 s)
     for (tag, _), o in zip(jobs, ex.map(go, jobs)):
         t = log_text(tag)
         if tag == 'stuck-3d': case(tag + ': not a message too early', not told(tag + '-early'))      # (when the other one hangs is up to the computer)
