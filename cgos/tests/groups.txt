@@ -19,7 +19,7 @@ all: lib/* tools/build-* build.sh cgos/CMakeLists.txt cgos/parts-info.json cgos/
 none: cgos/sim/* docs/* *.md .github/* .gitignore LICENSE */COPYING COPYING */LICENSE */CHANGES badapple/* cucheck/* demo/* hello/* voxel/* new-addin.sh tools/get-* tools/mk* tools/cbpalette.py tools/cudb.py cgos/tools/*
 
 # compiled away in the simulator, or only there
-macros: M2_HOST CG_COLD CG_PARTS CG_LATE_TEST CG_CODEMAP_TEST
+macros: M2_HOST CG_COLD CG_LATE_TEST CG_CODEMAP_TEST
 
 # the slow suites, in the order they start (a few at a time). +path: this suite too, whoever else the change is for
 latetest: +cgos/src/* +cgos/mpy* +cgos/assets/* +cgos/sim/* +cgos/tools/*

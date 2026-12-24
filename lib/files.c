@@ -26,7 +26,7 @@
 #define WRITE_CHUNK (32 << 10)
 
 enum { OP_READ, OP_WRITE, OP_SIZE, OP_DELETE, OP_WRITE_PART, OP_READ_PART, OP_FIND, OP_MKDIR, OP_FINDALL, OP_RENAME,
-    OP_CREATE, OP_WRITE_AT };
+    OP_CREATE, OP_WRITE_AT, OP_PAGES };
 #define PATH_MAX_U16 100        /* V1APPS2: "\\fls0\" + three folders + a long name */
 
 typedef struct {
@@ -35,13 +35,21 @@ typedef struct {
     int op;
     uint8_t *buf;     /* P1 */
     int size;
-    int offset, total;   /* OP_WRITE_PART (offset: OP_READ_PART too) */
+    int offset, total;   /* OP_WRITE_PART (offset: OP_READ_PART too; both: OP_PAGES) */
+    uint32_t *pages;     /* OP_PAGES (P1) */
     int result;
     uint16_t found[0x10b];          /* OP_FIND */
     struct BFile_FileInfo info;     /* OP_FIND */
 } job_t;
 
 static job_t *g_job;      /* P1 */
+/* V200GIAC: int BFile_Block(int fd, int offset, void **p): where the 4 KiB of an open file that hold offset are in flash. gint has no
+   name for it; the addresses are the Casio Unlocked loader's (cu-loader SPEC.md, "OS functions"), which runs large add-ins with it */
+static int (*bfile_block(void))(int, int, void **)
+{
+    int api = cu_os_api();
+    return (int (*)(int, int, void **))(uintptr_t)(api == 3 ? 0x80398A1Eu : api == 2 ? 0x80333CF2u : 0);
+}
 /* V101CRASH: told of every call that failed (op: the numbers above, -1: no P1 memory), cg.h */
 void (*cg_file_error)(int op, int rc, int size, char const *name);
 static int g_os_calls;
@@ -202,6 +210,24 @@ static int os_job(void *arg)
         j->result = rc;
         BFile_Close(fd);
         break;
+
+    case OP_PAGES: {        /* V200GIAC: the file's first bytes, and where each 4 KiB from offset on are */
+        int (*block)(int, int, void **) = bfile_block();
+        if(!block) { j->result = ERR_ARG; break; }
+        fd = BFile_Open(j->path, BFile_ReadOnly);
+        if(fd < 0) { j->result = fd; break; }
+        int fsize = BFile_Size(fd);
+        rc = fsize < 0 ? fsize : fsize < j->size ? -1 : BFile_Read(fd, j->buf, j->size, 0);
+        for(int i = 0; i < j->total && rc >= 0 && j->offset + i * 4096 < fsize; i++) {
+            void *p = NULL;
+            rc = block(fd, j->offset + i * 4096, &p);
+            if(rc >= 0 && !p) rc = -1;
+            j->pages[i] = (uint32_t)(uintptr_t)p;
+        }
+        j->result = rc < 0 ? rc : fsize;
+        BFile_Close(fd);
+        break;
+    }
 
     case OP_WRITE: {
         int existing = -1;
@@ -472,6 +498,19 @@ int file_read_part(char const *name, int offset, void *buf, int size)
         memcpy(buf, bounce, rc);
     kfree(bounce);
     return rc;
+}
+
+/* V200GIAC: cg.h */
+int file_pages(char const *name, void *head, int size, int offset, uint32_t *pages, int n)
+{
+    if(!is_p1(head) || !is_p1(pages) || size <= 0 || offset & 4095)
+        return ERR_ARG;
+    if(!g_job && !(g_job = p1_alloc(sizeof *g_job)))
+        return ERR_MEMORY;
+    g_job->offset = offset;
+    g_job->total = n;
+    g_job->pages = pages;
+    return run(OP_PAGES, name, head, size);
 }
 
 int file_write(char const *name, void const *data, int size)

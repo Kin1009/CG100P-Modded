@@ -34,9 +34,12 @@ id="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo nogit)-$(git describe 
 echo "#define CG_BUILD \"$id\"" > build-cg/cg_build.h
 fxsdk build-cg "$@"
 # V200CORE: the add-in's parts, files of their own beside it (docs/ARCHITECTURE.md), and what they are for whoever sends them
-rm -f ./*.CGP parts.json
+for f in ./*.CGP; do [ "$f" = ./CGGIAC.CGP ] || rm -f "$f"; done
+rm -f parts.json
 if [ -f build-cg/parts/parts.json ]; then
     cp build-cg/parts/*.CGP .
+    # V200GIAC: and the one that is no piece of this link: it is there if giac's library is (tools/build-giac.sh)
+    [ ! -d giac ] || CG_TOOLCHAIN=$TC CG_GIAC_OPTIONAL=0 ../tools/build-giac.sh
     python3 ../lib/partsjson.py build-cg/parts/parts.json "$(grep -l "CGSET:$(sed -n 's/.*"set": "\([0-9a-f]*\)".*/\1/p' build-cg/parts/parts.json)" ./*.g3a | head -1 | cut -c3-)" "$id" parts.json
     ls -la ./*.CGP
 fi

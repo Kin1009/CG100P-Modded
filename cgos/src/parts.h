@@ -44,8 +44,11 @@ typedef struct { int32_t n; char const *const *text; void const *raw; } part_kep
 
 /* Memory wanted for something else: parts that nothing is running in are closed until size bytes are free (or none is left) */
 void parts_make_room(uint32_t size);
+void *parts_alloc(uint32_t size);                       /* the same, and the block (kfree it); NULL: there is no more */
+extern uint32_t parts_turn;                             /* counts openings: who was used last */
+bool giac_file_there(void);                             /* giac's file (giac_run.h) is there: part_there_ of the part that runs in place */
 
-#if defined CG_COLD || defined CG_PARTS || defined CG_LATE_TEST
+#if defined CG_COLD || defined CG_LATE_TEST
 #define PART_OPEN(name) ({ extern late_t const late_##name; part_open_(&late_##name, #name); })
 #define PART_IS_OPEN(name) ({ extern late_t const late_##name; part_is_open_(&late_##name); })
 #define PART_FORGET(name) ({ extern late_t const late_##name; part_forget_(&late_##name); })
@@ -63,7 +66,7 @@ void parts_make_room(uint32_t size);
 #define PART_WHY(name) part_why(part_open_(NULL, #name))
 #endif
 #define PART_KEEP(name) extern part_keep_t const part_keep_##name; part_keep_t const part_keep_##name
-#if defined CG_COLD || defined CG_PARTS
+#if defined CG_COLD
 #define PART_KEPT(name) ({ extern part_kept_t const part_kept_##name; &part_kept_##name; })
 #else
 part_kept_t const *part_kept(part_keep_t const *k);               /* (all in the program: read from the table itself) */
