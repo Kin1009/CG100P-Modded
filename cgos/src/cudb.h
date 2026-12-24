@@ -77,8 +77,46 @@ int cudb_index_drop(char const *b, int n, int line, char *out);
 int cudb_text(char const *s, int n, char *out, int size);
 /* the bytes of the Casio character at s (1 or 2) */
 int cudb_char_len(char const *s);
-/* a title holds what (both Casio text): case ignored */
+
+//--- V200NOTEFIND: words in titles and in the files --------------------------------
+
+/* What is looked for: its words, folded: small letters, no accents, a dash a space, an apostrophe nothing, and what the
+   keys can't type as they are said (theta, pi, x2 for x squared). Titles, lines and what is typed are folded alike.
+   Every word has to be there, in any order; inside a longer word counts */
+#define CUDB_WHAT       72              /* what is typed, and its NUL */
+typedef struct {
+    char s[2 * CUDB_WHAT];              /* the words with one space between */
+    int len, n;                         /* its length; the words (32 at most) */
+    uint8_t at[32], wlen[32];
+} cudb_query_t;
+/* false: no word in it */
+bool cudb_query(char const *what, cudb_query_t *q);
+uint32_t cudb_all(cudb_query_t const *q);   /* a bit for each word */
+uint32_t cudb_has(char const *title, cudb_query_t const *q);    /* those that stand in a Casio text */
 bool cudb_match(char const *title, char const *what);
+
+/* A Casio text's next match from byte i on: its first byte and *end, or -1 (a line of the list, a cell) */
+int cudb_mark(char const *t, int i, cudb_query_t const *q, int *end);
+
+/* The words looked for in a file, read a piece at a time: the memory is the same for every length */
+typedef struct {
+    int (*read)(void *ctx, int at, char *buf, int n);   /* the bytes read (fewer: the end) */
+    bool (*stop)(void);                 /* asked at every piece: true gives up */
+    void *ctx;
+    char buf[16384];
+    char fold[2100];
+    uint16_t from[2100];
+} cudb_scan_t;
+enum { CS_NONE, CS_FOUND, CS_STOPPED };
+#define CUDB_LINE 96
+/* have: the words its title has. CS_FOUND: every other word is in it; *at: the best line's first match, line: that line,
+   from a little before the match, in Casio's characters. As far as the viewers show a file */
+int cudb_scan(cudb_scan_t *s, int type, cudb_query_t const *q, uint32_t have, int32_t *at, char line[CUDB_LINE]);
+
+/* Every place in an open file, in order. A note or sheet: the words together as typed, or if they stand together nowhere,
+   each of them (all: only when every word is there); at: the first byte. The count, -1: no memory */
+typedef struct { int32_t at, len; } cudb_hit_t;
+int cudb_hits(char const *b, int n, int type, cudb_query_t const *q, bool all, cudb_hit_t **out);
 
 //--- note / sheet: lines ----------------------------------------------------------
 
@@ -118,6 +156,9 @@ bool cudb_csv_scan(char const *b, int n, cudb_csv_t *t);
 void cudb_csv_free(cudb_csv_t *t);
 /* cell (r, c) unquoted into out (UTF-8 as in the file), at most size - 1 bytes; its length */
 int cudb_csv_cell(char const *b, int n, cudb_csv_t const *t, int r, int c, char *out, int size);
+/* V200NOTEFIND: the cells that have the words (all in one cell, or if none has, any of them; all: as cudb_hits):
+   at is 32 * row + column */
+int cudb_csv_hits(char const *b, int n, cudb_csv_t const *t, cudb_query_t const *q, bool all, cudb_hit_t **out);
 /* a cell is a number as Statistics takes it */
 bool cudb_number(char const *s, double *v);
 /* V110FILES: ... in table t (a decimal comma read as the point when t's cells are split by ';') */
