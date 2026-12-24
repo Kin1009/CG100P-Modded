@@ -13,6 +13,8 @@
 #include "letters.h"
 #include "osfont.h"
 #include "theme.h"
+#include "lines.h"
+#include "gt.h"
 #include "math2d.h"
 #include "working.h"
 #include "database.h"
@@ -407,6 +409,8 @@ static void circle_draw(void)
     /* the axes, the circle, the CAST letters (this quadrant's lit) */
     drect(FR_X + CX - RAD - 10, FR_Y + CY, FR_X + CX + RAD + 10, FR_Y + CY, OS_BLACK);
     drect(FR_X + CX, FR_Y + CY - RAD - 10, FR_X + CX, FR_Y + CY + RAD + 10, OS_BLACK);
+    int const box[4] = { 0, 23, FR_W - 1, FR_H - 1 };          /* V200SMOOTH */
+    if(!ln_arc(box, CX, CY, RAD, 0, 2 * M_PI, OS_BLACK, GT_THIN))
     for(int t = 0; t < 360; t++) {
         double a = t * M_PI / 180;
         dpixel(FR_X + CX + (int)lround(RAD * cos(a)), FR_Y + CY - (int)lround(RAD * sin(a)), OS_BLACK);
@@ -434,11 +438,15 @@ static void circle_draw(void)
         int ty = CY - (int)lround(RAD * (t > 2 ? 2 : t < lo ? lo : t));
         line(CX + RAD, CY, CX + RAD, ty, GREEN);
         line(CX + RAD + 1, CY, CX + RAD + 1, ty, GREEN);
+        if(!ln_line(box, CX, CY, CX + RAD, ty, 0x8410, GT_THIN))
         line(CX, CY, CX + RAD, ty, 0x8410);         /* (OP carried on to the tangent) */
     }
-    line(CX, CY, px, py, OS_BLACK);
-    line(CX + 1, CY, px + 1, py, OS_BLACK);
+    if(axis || !ln_line(box, CX, CY, CX + RAD * c, CY - RAD * sn, OS_BLACK, GT_NORMAL)) {
+        line(CX, CY, px, py, OS_BLACK);
+        line(CX + 1, CY, px + 1, py, OS_BLACK);
+    }
     drect(FR_X + px - 2, FR_Y + py - 2, FR_X + px + 2, FR_Y + py + 2, OS_BLACK);
+    if(!ln_arc(box, CX, CY, 14, 0, a, OS_BLACK, GT_THIN))
     for(int t = 0; t <= 60; t++) {          /* the angle, from the x axis */
         double b = a * t / 60;
         dpixel(FR_X + CX + (int)lround(14 * cos(b)), FR_Y + CY - (int)lround(14 * sin(b)), OS_BLACK);

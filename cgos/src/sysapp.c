@@ -1087,6 +1087,7 @@ static cgrow_t const cg_all[] = {
     /* V110FILES: bigger letters in lists and menus (popup.c), graph colours apart for colour-blind eyes (theme.c) */
     { "Large Text", PG_DISPLAY, CK_TOG, SI_LARGETEXT },
     { "Colour-blind Safe", PG_DISPLAY, CK_TOG, SI_GRAPHCOL },
+    { "Graph Lines", PG_DISPLAY, CK_LIST, SI_LINES },           /* V200SMOOTH (lines.h) */
     { "Question on HOME", PG_DISPLAY, CK_TOG, SI_HOMEQ },       /* V102 */
     { "Menu Animations", PG_DISPLAY, CK_LIST, SI_MENUANIM },    /* V110MYTHEME, V200ANIM (menuanim.c) */
     { "Animation Speed", PG_DISPLAY, CK_LIST, SI_ANIMSPEED },   /* V200ANIM: only while there are any */
@@ -1109,6 +1110,7 @@ static uint8_t const style_order[ST_COUNT] = { ST_CG, ST_SCREEN, ST_THEME, ST_MI
 static char const *const fx_names[FX_COUNT] = { "CRT", "Fade", "Shutter", "Dissolve", "Glitch", "Rings" };
 static char const *const anim_names[ANIM_STYLES] = { "Off", "Slide", "Fade", "Zoom", "Push", "CRT" };
 static char const *const speed_names[3] = { "Fast", "Normal", "Relaxed" };
+static char const *const line_names[2] = { "Smooth", "Casio" };
 static char const *const start_names[SU_COUNT] = { "Your Screen", "CG100+", "Fade", "CRT", "Your Own" };   /* V200CARET: was "None": the screen you left, at once */
 static char const *const caret_names[CARET_SPEEDS] = { "Off", "Slow", "Medium", "Fast" };
 static char const *const blink_names[BLINK_COUNT] = { "Casio", "Fade", "Pulse", "Solid" };
@@ -1125,6 +1127,7 @@ static cglist_t const cg_lists[] = {
     { SI_OFFANIM, ST_COUNT, style_names, "Power-off Style:" }, { SI_OFFFX, FX_COUNT, fx_names, "Power-off Effect:" },
     { SI_MENUANIM, ANIM_STYLES, anim_names, "Menu Animations:" }, { SI_ANIMSPEED, 3, speed_names, "Animation Speed:" },
     { SI_STARTANIM, SU_COUNT, start_names, "Start-up Animation:" }, { SI_LEVEL, 2, level_names, "Level:" },
+    { SI_LINES, 2, line_names, "Graph Lines:" },
     { SI_CARET, CARET_SPEEDS, caret_names, "Smooth Cursor:" }, { SI_CARETBLINK, BLINK_COUNT, blink_names, "Blink:" }, { SI_CARETSHAPE, SHAPE_COUNT, shape_names, "Shape:" },
 };
 static cglist_t const *cg_list(int item)

@@ -110,7 +110,7 @@ check('record: one being written when the power went (its mark not set): the one
 check('record: a full log: the last of 2048', last(b''.join(rec(k) for k in range(2048))) == 2047)
 us = open('../../lib/osuser.c').read()
 check('record: written by the OS\'s own function, its bytes checked, the link held off, never in the sandbox',
-      all(s in us for s in ('fnv1a(', 'cg_remote_hold();', 'if(cg_files_sandbox) return false;', 'gint_world_switch(GINT_CALL((void *)USER_ADD')))
+      all(s in us for s in ('fnv1a(', 'cg_remote_hold();', 'if(cg_files_sandbox) return false;', 'cg_os_run(GINT_CALL((void *)USER_ADD')))
 
 # 3. hook -------------------------------------------------------------------------------------------------
 HK, RF = os.path.join(TMP, 'hk'), os.path.join(TMP, 'rf')

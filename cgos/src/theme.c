@@ -9,6 +9,7 @@
 #include "settings.h"
 #include "menuanim.h"
 #include "offstyle.h"
+#include "parts.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -393,6 +394,84 @@ static uint16_t cb_of(uint16_t c)
     return c;
 }
 
+/* V200SMOOTH: the notes of a smooth line's edges (theme.h). Two tables find one: by what VRAM holds, by what it is a mix of */
+typedef struct { uint16_t code, c, back, out; uint8_t k; } blend_t;
+enum { BLENDS = 1024, BLH = 2048 };
+static struct { blend_t e[BLENDS]; int16_t code[BLH], pair[BLH]; } *bl;
+static int bl_n;
+#define BLC(c) (((c) * 40503u >> 5) & (BLH - 1))
+static int blend_find(uint16_t code)
+{
+    for(int h = BLC(code); bl->code[h] >= 0; h = (h + 1) & (BLH - 1)) if(bl->e[bl->code[h]].code == code) return bl->code[h];
+    return -1;
+}
+static bool blend_taken(uint16_t c)
+{
+    switch(c) {
+    case 0xffff: case 0x0000: case 0x001f: case 0xf800: case 0x07e0: case 0xf81f: case 0x07ff: case 0xffe0: case 0x8410: case 0x7412:
+    case TH_T_DIM: case TH_T_SEL: case TH_T_SEL_INK: case TH_T_INK: case TH_T_GRID: case TH_T_BLK: case TH_T_BLK_INK: return true;
+    }
+    return blend_find(c) >= 0;
+}
+static void cache_put(uint16_t c, uint16_t v);
+#define TH_ON_PAGE 0
+__attribute__((noinline)) static uint16_t blend_new(uint16_t c, uint16_t back, int k, int h)
+{
+    if(bl_n >= BLENDS) return k >= 16 ? c : back;
+    uint16_t m = theme_mix32(c, back, k), code = m;
+    /* (one step up or down in any of the three, then two) */
+    for(int i = 1; blend_taken(code); i++) {
+        if(i >= 125) return k >= 16 ? c : back;
+        static int8_t const by[5] = { 0, 1, -1, 2, -2 };
+        int r = (m >> 11) + by[i / 25], g = (m >> 5 & 63) + by[i % 5], b = (m & 31) + by[i / 5 % 5];
+        if(r < 0 || r > 31 || g < 0 || g > 63 || b < 0 || b > 31) continue;
+        code = r << 11 | g << 5 | b;
+    }
+    blend_t *e = &bl->e[bl_n];
+    *e = (blend_t){ code, c, back, theme_mix32(theme_map(c, TH_ON_PAGE), theme_map(back, TH_ON_PAGE), k), k };
+    bl->pair[h] = bl_n;
+    for(h = BLC(code); bl->code[h] >= 0; ) h = (h + 1) & (BLH - 1);
+    bl->code[h] = bl_n++;
+    cache_put(code, e->out);
+    return code;
+}
+uint16_t theme_blend(uint16_t c, uint16_t back, int k)
+{
+    if(!theme_cur) return theme_mix32(c, back, k);
+    k = (k + 1) & ~1;
+    if(!k || c == back) return back;
+    if(k >= 32) return c;
+    if(!bl) {
+        if(!(bl = part_malloc(sizeof *bl))) return k >= 16 ? c : back;
+        memset(bl->code, 0xff, sizeof bl->code);
+        memset(bl->pair, 0xff, sizeof bl->pair);
+        bl_n = 0;
+    }
+    int h = ((c * 31u ^ back * 40503u >> 3) + k * 67u) & (BLH - 1);
+    for(; bl->pair[h] >= 0; h = (h + 1) & (BLH - 1)) {
+        blend_t const *e = &bl->e[bl->pair[h]];
+        if(e->c == c && e->back == back && e->k == k) return e->code;
+    }
+    return blend_new(c, back, k, h);
+}
+uint8_t theme_blend_age;
+static void cache_clear(void);
+void theme_blend_tidy(void)
+{
+    if(bl_n < BLENDS * 3 / 4) return;
+    free(bl); bl = NULL; bl_n = 0;
+    theme_blend_age++;
+    cache_clear();
+}
+/* another theme or other graph colours: each mix again (what is behind one was noted before it) */
+static void blend_again(void)
+{
+    for(int i = 0; i < bl_n; i++) {
+        blend_t *e = &bl->e[i];
+        e->out = theme_mix32(theme_map(e->c, TH_ON_PAGE), theme_map(e->back, TH_ON_PAGE), e->k);
+    }
+}
+
 uint16_t theme_map(uint16_t c, int bar)
 {
     palette_t const *p = cur_pal;
@@ -467,6 +546,7 @@ uint16_t theme_map(uint16_t c, int bar)
     /* (V110POLISH: 0x967f is no longer p->hi: only Casio's pictures have it, dithered into their light blue
        0x969f, so Distribution's F was speckled and System's globe a dark hole) */
     }
+    if(bl_n) { int i = blend_find(c); if(i >= 0) return bl->e[i].out; }
     return recolour(c, p->bg, p->ink, false);
 }
 
@@ -518,7 +598,9 @@ static void cache_clear(void)
 {
     memset(cache, 0, sizeof cache);
     for(int k = 0; k < CACHES; k++) cache[cbase[k]] = 1u << 16;     /* (CHASH(0) is 0) */
+    blend_again();
 }
+static void cache_put(uint16_t c, uint16_t v) { cache[CHASH(c) & cmask[0]] = (uint32_t)c << 16 | v; }
 
 /* THEME2: the frame as last sent (theme_present): each row's VRAM sum and what
    else its mapping depended on, so only the rows that changed are mapped again */
@@ -1809,7 +1891,8 @@ static uint32_t row_context(int y)
             if(y >= popr[k][1] && y <= popr[k][3]) { MIXH(popr[k][0]); MIXH(popr[k][2]); }
     if(tab_x0 >= 0 && y >= bar1_y0 && y <= bar1_y1 && y - bar1_y0 < TAB_ROWS) { MIXH(tab_l[y - bar1_y0]); MIXH(tab_r[y - bar1_y0]); MIXH(dimmed); }
     for(int k = 0; k < rawn; k++)
-        if(y >= rawr[k][1] && y <= rawr[k][3]) { MIXH(rawr[k][0]); MIXH(rawr[k][2]); }    if(fb_on()) {
+        if(y >= rawr[k][1] && y <= rawr[k][3]) { MIXH(rawr[k][0]); MIXH(rawr[k][2]); }
+    if(fb_on()) {
         MIXH(theme_fb_plain);
         for(int k = 0; k < fb_n; k++)
             if(y >= fb_spr[k].y && y < fb_spr[k].y + fb_spr[k].h) {
