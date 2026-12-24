@@ -131,8 +131,22 @@ static void lines_plane(v3_t p, v3_t d1, char const *how, v3_t e)
     if(whole && g && g != 1) { for(int i = 0; i < 3; i++) n.v[i] = sm(c_div(n.v[i], c_int(g))); v3w("The same direction: n = ", n); }
     cx k = v3_dot(p, n), l = c_int(0);
     for(int i = 0; i < 3; i++) l = c_add(l, c_mul(n.v[i], c_sym(i == 0 ? S_X : i == 1 ? SY : SZ)));
-    fw("r.n = A" S1 ".n: " R0 " = " R1, sm(l), k);
-    fa(plab("Plane of both "), R0 " = " R1, sm(l), k);
+    if(whole) {                             /* in the order x, y, z */
+        char t[80];
+        int j = 0;
+        t[0] = 0;
+        for(int i = 0; i < 3; i++) {
+            int q = (int)fval(n.v[i]);
+            if(!q) continue;
+            j += snprintf(t + j, sizeof t - j, "%s", q < 0 ? "-" : j ? "+" : "");
+            if(q != 1 && q != -1) j += snprintf(t + j, sizeof t - j, "%d", q < 0 ? -q : q);
+            j += snprintf(t + j, sizeof t - j, "%c", "xyz"[i]);
+        }
+        char u[120];
+        snprintf(u, sizeof u, "r.n = A" S1 ".n: %s = " R0, t); fw(u, k);
+        snprintf(u, sizeof u, "%s = " R0, t); fa(plab("Plane of both "), u, k);
+    }
+    else { fw("r.n = A" S1 ".n: " R0 " = " R1, sm(l), k); fa(plab("Plane of both "), R0 " = " R1, sm(l), k); }
     cas_error = 0;
     next_part();
 }

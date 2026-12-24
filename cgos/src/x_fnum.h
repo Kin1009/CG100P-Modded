@@ -59,6 +59,14 @@ static void dp_txt(double v, int d, char *o, int size) { ev_num_text(floor(v * p
 
 //--- A root by iteration -------------------------------------------------------------------
 
+static char const *nrb(double v)             /* in brackets when it is negative */
+{
+    static char o[4][40];
+    static int k;
+    char *p = o[k++ & 3];
+    snprintf(p, 40, v < 0 ? "(%s)" : "%s", nr(v));
+    return p;
+}
 /* 0 the method, 1 f(x) or g(x), 2 the first value, 3 the second, 4 steps, 5 the relaxation's lambda, 6 decimal places */
 static bool t_nitr(A, uint8_t const *ch)
 {
@@ -171,12 +179,24 @@ static bool t_nitr(A, uint8_t const *ch)
         while(m > 3 && fabs(v[m - 1] - v[m - 2]) < 1e-9 * (1 + fabs(root))) m--;
         double r1 = m > 3 ? (v[m - 1] - v[m - 2]) / (v[m - 2] - v[m - 3]) : NAN, r0 = m > 4 ? (v[m - 2] - v[m - 3]) / (v[m - 3] - v[m - 4]) : NAN;
         if(w == 3 || w == 5) {
-            double gd = f_at(d1, root), k = w == 5 ? 1 - lam + lam * gd : gd;
+            double xr = root;                /* (the root itself, not only the last step: g' is worked out there) */
+            for(int i = 0; i < 40; i++) { double g = f_at(f, xr) - xr, h = f_at(d1, xr) - 1; if(!isfinite(g) || !isfinite(h) || !h) break; xr -= g / h; }
+            if(!isfinite(xr) || !(fabs(xr - root) < 5 * fabs(v[n - 1] - v[n - 2]))) xr = root;
+            double gd = f_at(d1, xr), k = w == 5 ? 1 - lam + lam * gd : gd;
+            bool away = n > 3 && fabs(v[n - 1] - v[n - 2]) > fabs(v[1] - v[0]);
+            if(away || fabs(k) >= 1) {      /* some steps were asked for, but it does not settle */
+                if(away) fl("The differences get larger: it does not settle down");
+                flf(w == 5 ? "1-" LAM "+" LAM "g'(x) there is %s: not between -1 and 1" : "g'(x) there is %s: not between -1 and 1", nr(k));
+                fl("so it does not converge to a root there. Try another g(x) or start");
+                answer_text(plab("It does not converge"));
+                free(v);
+                return true;
+            }
             if(isfinite(r1)) flf("The ratio is about %s, constant: first order convergence", nr(r1));
             flf(w == 5 ? "It is 1-" LAM "+" LAM "g'(root) = %s" : "It is g'(root) = %s", nr(k));
             flf("Between -1 and 1, so it converges%s", k < 0 ? ", going from side to side (a cobweb)" : " from one side (a staircase)");
             answer_text(plab(fabs(k) < 0.02 ? "Very fast: ratio near 0" : "First order")); anf("", "Ratio %s", nr(k));
-            if(isfinite(r1) && fabs(r1) < 1) { double lim = v[m - 1] + (v[m - 1] - v[m - 2]) * r1 / (1 - r1); flf("Extrapolated to infinity: %s + %s\xa9%s\xb9(1-%s) = %s", nv(v[m - 1]), nr(v[m - 1] - v[m - 2]), nr(r1), nr(r1), nv(lim)); anf("", "Extrapolated %s", nv(lim)); }
+            if(isfinite(r1) && fabs(r1) < 1) { double lim = v[m - 1] + (v[m - 1] - v[m - 2]) * r1 / (1 - r1); flf("Extrapolated to infinity: %s + %s\xa9%s\xb9(1-%s) = %s", nv(v[m - 1]), nrb(v[m - 1] - v[m - 2]), nrb(r1), nrb(r1), nv(lim)); anf("", "Extrapolated %s", nv(lim)); }
         }
         else if(w == 4) {
             if(isfinite(r0) && isfinite(r1)) flf("The ratios %s, %s go to 0: faster than first order", nr(r0), nr(r1));
@@ -226,14 +246,6 @@ static bool t_nitr(A, uint8_t const *ch)
 //--- A sequence of approximations ----------------------------------------------------------
 
 /* 0 the values, 1 the ratio to use */
-static char const *nrb(double v)             /* in brackets when it is negative */
-{
-    static char o[4][40];
-    static int k;
-    char *p = o[k++ & 3];
-    snprintf(p, 40, v < 0 ? "(%s)" : "%s", nr(v));
-    return p;
-}
 /* cap: the decimal places the values were given to (no more of the limit can be sure) */
 static void extrap(double const *v, int n, double r, int cap, double r0)    /* r0: the ratio one step sooner */
 {

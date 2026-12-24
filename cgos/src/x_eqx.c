@@ -1046,7 +1046,7 @@ static form_t const sforms[XS_N] = {
         { "or ordinates:", F_WHOLE, D_NONE, 1, NULL, FNONE },
         { "or its y values:", F_EXPR, D_NONE, 1, "The y values of a table, in\norder: 1.2,3.4,5", FNONE } } },
     [XS_FEUL] = { "Further: Euler's Method", "Euler's Method", 8, (field_t const[]){
-        { "Method:", F_CHOICE, D_NONE, 0, "Method: the formula printed:\ny+hf(x,y), or that once and\nthen y\xe5\xde\xe5\xdc" S1 "+2hf(x,y)", "Euler|Euler, then mid-point|Second order d" SQ "y/dx" SQ },
+        { "Method:", F_CHOICE, D_NONE, 0, "Method: the formula printed:\ny+hf(x,y), or that once and\nthen y\xe5\xde\xe5\xdc" S1 "+2hf(x,y)", "Euler|Euler, then mid-point|Second order d" SQ "y/dx" SQ "|Modified Euler, k1 and k2|Runge-Kutta, k1 to k4" },
         { "Equation: =", F_EXPR, D_NONE, 0, "dy/dx, or d" SQ "y/dx" SQ " for second\norder: in x, Y and D (dy/dx),\nwith ALPHA", NULL },
         { "x" S0 "=", F_NUM, D_NONE, 0, "x" S0 ", y" S0 ": the point it starts at", NULL },
         { "y" S0 "=", F_NUM, D_NONE, 0, NULL, NULL },

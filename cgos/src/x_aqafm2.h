@@ -726,7 +726,7 @@ static bool red_find(cx f, red_t *o, cx *base, cx *rest)
                 if(c_rational(sm(c_mul(p, c_int(m))), &pn, &pd) && pd > 1 && pd < 20) db = c_mul(c_int(pd), db), db = c_mul(c[m], cas_expand(c_mul(c_int(pd), den))); else pd = 1;
                 if(c_type(c[m]) == C_NUM && c_float(c[m]) < 0) { db = cas_expand(c_neg(db)); pd = -pd; }
                 o->B = c_div(c_mul(c_int(pd), c_mul(c_pow(X, nm), c_pow(q, p1))), db);
-                o->co = c_neg(c_div(c_mul(c_mul(c_int(pd), c[0]), nm), db)); o->step = m;
+                o->co = lev(cas_subst(db, SN_, c_int(3)), -1, 0) < 0 ? c_div(c_mul(c_mul(c_int(pd), c[0]), nm), sm(cas_expand(c_neg(db)))) : c_neg(c_div(c_mul(c_mul(c_int(pd), c[0]), nm), db)); o->step = m;
                 if(!c_is(k, 1)) o->B = c_mul(k, o->B);
                 return !cas_error;
             }
@@ -775,6 +775,20 @@ static cx half_pow(cx f)
     cx in = half_pow(sm(c_pow(q, c_rat(u - 2, 2))));
     if(!in || cas_error) return 0;
     return c_div(c_add(c_mul(X, f), c_mul(c_mul(c_int(u), c[0]), in)), c_int(u + 1));
+}
+/* -(1-n)/(n+4) as (n-1)/(n+4): a factor that is negative for the n asked about is turned round */
+static cx red_sign(cx e)
+{
+    cx r = c_int(1), k = c_int(1);
+    int m = c_type(e) == C_MUL ? c_n(e) : 1;
+    for(int i = 0; i < m; i++) {
+        cx q = m > 1 ? c_arg(e, i) : e;
+        if(c_type(q) == C_ADD && lev(q, SN_, 3) < 0) { q = sm(cas_expand(c_neg(q))); k = c_neg(k); }
+        if(c_type(q) == C_NUM) k = c_mul(k, q); else r = c_mul(r, q);
+    }
+    r = c_is(k, 1) ? r : c_mul(k, r);
+    if(cas_error) { cas_error = 0; return e; }
+    return r;
 }
 static bool t_fred(A)
 {
@@ -853,7 +867,7 @@ static bool t_fred(A)
     if(!Bn || cas_error) return fail("Math ERROR", NULL, 0);
     /* its last term as it is written: +(n-1)I, -nI, +I */
     bool cn = c_type(R.co) == C_NUM ? lev(R.co, -1, 0) < 0 : lev(cas_subst(R.co, SN_, c_int(3)), -1, 0) < 0;
-    cx ca = cn ? sm(c_neg(R.co)) : R.co;
+    cx ca = red_sign(cn ? sm(c_neg(R.co)) : R.co);
     char last[40];
     snprintf(last, sizeof last, "%s%s%s", cn ? "-" : "+", c_is(ca, 1) ? "" : c_type(ca) == C_ADD ? "(\x06" "1)" : "\x06" "1", Im);
     snprintf(b, sizeof b, "I" SN " = [" R0 "]%s", last);
@@ -1027,7 +1041,7 @@ static void sig_txt(double v, int n, char *o, int size)
 }
 static bool t_feul(A, uint8_t const *ch)
 {
-    bool ok = true, imp = ch[0] == 1;
+    bool ok = true, imp = ch[0] == 1, mod = ch[0] == 3, rk = ch[0] == 4;       /* V200FMOPTS: modified Euler, Runge-Kutta */
     if(ch[0] == 2) return eul_second(a);
     cx f = fparse(a[1], 1, &ok, false);
     double x, y, h, X1, v[S_COUNT];
@@ -1035,11 +1049,17 @@ static bool t_feul(A, uint8_t const *ch)
     if(!value_of(a[2], &x, 2, "A number") || !value_of(a[3], &y, 3, "A number") || !value_of(a[4], &h, 4, "A number") || !value_of(a[5], &X1, 5, "A number")) return false;
     double k = (X1 - x) / h;
     int n = (int)llround(k);
-    if(h == 0 || n < 1 || n > 30 || fabs(k - n) > 1e-6) return fail("Argument ERROR", "A whole number of steps h must\nreach that x (30 at most)", 5);
+    if(h == 0 || n < 1 || n > 400 || fabs(k - n) > 1e-6) return fail("Argument ERROR", "A whole number of steps h must\nreach that x (400 at most)", 5);
     for(int i = 0; i < S_COUNT; i++) v[i] = NAN;
     char b[120], t[5][32];
     head("The formulae (booklet)");
-    fl("y(r+1) = y(r)+h f(x(r), y(r)), x(r+1) = x(r)+h");
+    if(mod || rk) {
+        fl("k1 = h f(x, y)");
+        fl(mod ? "k2 = h f(x+h, y+k1)" : "k2 = h f(x+h\xf7" "2, y+k1\xf7" "2)");
+        if(rk) { fl("k3 = h f(x+h\xf7" "2, y+k2\xf7" "2)"); fl("k4 = h f(x+h, y+k3)"); }
+        fl(mod ? "next y = y+(k1+k2)\xf7" "2, next x = x+h" : "next y = y+(k1+2k2+2k3+k4)\xf7" "6, next x = x+h");
+    }
+    else fl("y(r+1) = y(r)+h f(x(r), y(r)), x(r+1) = x(r)+h");
     if(imp) { fl("once, then the mid-point formula:"); fl("y(r+1) = y(r-1)+2h f(x(r), y(r))"); }
     fw("f(x, y) = " R0, f);
     next_part();
@@ -1051,16 +1071,32 @@ static bool t_feul(A, uint8_t const *ch)
         v[S_X] = xr; v[SY] = yc;
         double fr = cas_eval(f, v), nx;
         if(!isfinite(fr)) return fail("Math ERROR", "dy/dx has no value on the way", 1);
+        bool show = n <= 30 || i < 3 || i >= n - 3;
+        if(i == 3 && n > 30) fl("... and so on, the same way (a Spreadsheet does it: a column each for x and y)");
+        if(mod || rk) {
+            double q[4] = { h * fr }, dx[4] = { 0, mod ? h : h / 2, h / 2, h }, dy[4] = { 0, mod ? 1 : 0.5, 0.5, 1 };
+            for(int j = 1; j < (mod ? 2 : 4); j++) { v[S_X] = xr + dx[j]; v[SY] = yc + dy[j] * q[j - 1]; q[j] = h * cas_eval(f, v); if(!isfinite(q[j])) return fail("Math ERROR", "dy/dx has no value on the way", 1); }
+            nx = yc + (mod ? (q[0] + q[1]) / 2 : (q[0] + 2 * q[1] + 2 * q[2] + q[3]) / 6);
+            num(xr, 8, t[0], 32); num(yc, 9, t[1], 32); num(nx, 10, t[2], 32); num(x0 + (i + 1) * h, 8, t[3], 32);
+            if(show) {
+                snprintf(b, sizeof b, "From x = %s, y = %s:", t[0], t[1]); fl(b);
+                for(int j = 0; j < (mod ? 2 : 4); j++) { num(xr + dx[j], 8, t[0], 32); num(yc + (j ? dy[j] * q[j - 1] : 0), 9, t[1], 32); num(q[j], 9, t[4], 32); snprintf(b, sizeof b, "k%d = h f(%s, %s) = %s", j + 1, t[0], t[1], t[4]); fl(b); }
+                snprintf(b, sizeof b, "y = %s", t[2]); fl(b);
+                snprintf(b, sizeof b, "x=%s: y=%s", t[3], t[2]); answer_text(plab(b));
+            }
+            yc = nx;
+            continue;
+        }
         bool m = imp && i;
         nx = m ? yp + 2 * h * fr : yc + h * fr;
         num(xr, 8, t[0], 32); num(yc, 9, t[1], 32); num(fr, 9, t[2], 32); num(m ? yp : yc, 9, t[3], 32); num(m ? 2 * h : h, 8, t[4], 32);
-        snprintf(b, sizeof b, "f(%s, %s) = %s", t[0], t[1], t[2]); fl(b);
+        snprintf(b, sizeof b, "f(%s, %s) = %s", t[0], t[1], t[2]); if(show) fl(b);
         num(nx, 10, t[1], 32);
-        snprintf(b, sizeof b, "y%d = %s+%s\xa9(%s) = %s", i + 1, t[3], t[4], t[2], t[1]); fl(b);
+        snprintf(b, sizeof b, "y%d = %s+%s\xa9(%s) = %s", i + 1, t[3], t[4], t[2], t[1]); if(show) fl(b);
         yp = yc; yc = nx;
         num(x0 + (i + 1) * h, 8, t[0], 32);
         snprintf(b, sizeof b, "x=%s: y=%s", t[0], t[1]);
-        answer_text(plab(b));
+        if(show) answer_text(plab(b));
     }
     for(int i = 0; i < 4; i++) sig_txt(yc, 6 - i, t[i], 32);
     snprintf(b, sizeof b, "%s (6 s.f.), %s (5 s.f.)", t[0], t[1]); fl(b); answer_text(b);
