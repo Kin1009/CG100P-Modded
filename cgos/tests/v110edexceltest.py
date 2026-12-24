@@ -86,7 +86,7 @@ _enum = re.sub(r'/\*.*?\*/', '', open('../src/settings.h').read(), flags=re.S)
 SI = re.findall(r'\bSI_\w+', _enum[_enum.index('SI_ANGLE'):_enum.index('SI_COUNT')])
 BOARD = SI.index('SI_BOARD')
 check('SI_BOARD, then only values added later (older CG100P.CFG files load)', SI[BOARD:] == ['SI_BOARD', 'SI_LANG', 'SI_OFFTIME', 'SI_DIMTIME', 'SI_CASIOTIMES', 'SI_REGION', 'SI_OSSAVE',
-                                                                                                        'SI_ANIMSPEED', 'SI_OFFFX', 'SI_STARTANIM', 'SI_OLDEXE'], SI[BOARD:])
+                                                                                                        'SI_ANIMSPEED', 'SI_OFFFX', 'SI_STARTANIM', 'SI_OLDEXE', 'SI_CARET', 'SI_CARETBLINK', 'SI_CARETSHAPE'], SI[BOARD:])
 def stored(keys, before=None, **env):
     with tempfile.TemporaryDirectory() as st:
         f = os.path.join(st, 'CG100P.CFG')
@@ -132,10 +132,11 @@ raw = mksheets.raw()
 check('sheets_packed.c is tools/sheets.c (python3 tools/mksheets.py)', zlib.decompress(z) == raw)
 DB = dict(SIM_APP='db')
 FORM = 'DOWN DOWN DOWN EXE'          # (the sciences are below it)
+words = lambda r: [t for t in r['texts'] if not t.isdigit()]         # (without the rows' numbers)
 r = run(FORM, 1, **DB)
-check('Formulae with Edexcel', r['texts'][-8:] == ['Formulae: Edexcel', 'A-level: Booklet', 'A-level: Must Know', 'GCSE: Formulae', 'Unit Circle', 'Exact Values', 'Statistical Tables', 'Statistics Help'], r['texts'])
+check('Formulae with Edexcel', words(r)[-8:] == ['Formulae: Edexcel', 'A-level: Booklet', 'A-level: Must Know', 'GCSE: Formulae', 'Unit Circle', 'Exact Values', 'Statistical Tables', 'Statistics Help'], r['texts'])
 r = run(FORM, 0, **DB)
-check('Formulae with AQA', r['texts'][-6:] == ['Formulae', 'A-level: Booklet', 'A-level: Must Know', 'GCSE: Formulae', 'Unit Circle', 'Exact Values'], r['texts'])
+check('Formulae with AQA', words(r)[-6:] == ['Formulae', 'A-level: Booklet', 'A-level: Must Know', 'GCSE: Formulae', 'Unit Circle', 'Exact Values'], r['texts'])
 def pieces(keys, board):
     r = run(keys + ' DOWN' * 110, board, **DB)
     out = []

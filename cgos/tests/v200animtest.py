@@ -200,7 +200,7 @@ if want('menus'):
     check('a row to a round button and back: the selector changes shape, nothing of the button breaks it', all(n >= 5 and not b for n, b in R7), list(zip(J, R7)))
     # a form's rows and its Execute: the lit button stands a pixel off the unlit one, or the rows scroll as it is reached
     FORMS = [BINOM, '3 OK', '3 DOWN OK', '2 DOWN DOWN OK XTT SHIFT LPAR 2 EXE', '7', '3 OK TOOLS 5', '3 OK TOOLS 4', '9 1',
-             '4 NEXTTAB', 'XTT', '2 1 TOOLS 1 OK', '2 DOWN DOWN DOWN DOWN DOWN DOWN EXE EXE', 'SIN OK']
+             '4 NEXTTAB', 'XTT', '2 TOOLS 1 OK', '2 DOWN DOWN DOWN DOWN DOWN DOWN EXE EXE', 'SIN OK']
     def form(j):
         k, full = j
         s = run(k + ' DOWN' * 9 + ' UP' * 10, 1, 'Light', full).steps[len(k.split()) + 1:]
@@ -210,13 +210,24 @@ if want('menus'):
     J = [(k, f) for k in FORMS for f in (0, 1)]
     R8 = par(form, J)
     check('%d forms: the selector changes shape to Execute and back' % len(FORMS), all(a and b and n <= 3 for a, b, n in R8), [(j, r) for j, r in zip(J, R8) if not (r[0] and r[1] and r[2] <= 3)])
-    LISTS = ['1 CATALOG', '5 CATALOG', '7 CATALOG', 'POW CATALOG', 'CATALOG', '1 SETTINGS', '1 TOOLS', '2 1', '3', 'EXP']
+    LISTS = ['1 CATALOG', '5 CATALOG', '7 CATALOG', 'POW CATALOG', 'CATALOG', '1 SETTINGS', '1 TOOLS', '2 1', '3', 'EXP SETTINGS']
     def odd(k):
         r = run(k + ' DOWN' * 16 + ' UP' * 18, 1)
         s = [x[0] for x in r.steps[len(k.split()) + 1:]]
         return r.rc, [(i, x[:2]) for i, x in enumerate(s) if x[0] == 'sel' and x[1]], sum(x[0] == 'scroll' for x in s)
     R4 = par(odd, LISTS)
     check('%d lists, down and up: rows glide or scroll, nothing goes sideways' % len(LISTS), all(rc == 0 and not o and n >= 4 for rc, o, n in R4), list(zip(LISTS, R4)))
+    # Financial's cards and a calculation's rows, Geometry's: the lit card glides, the rows scroll and the bar of keys stays
+    def cards(j):
+        k, n, want = j
+        r = run(k, 1, shots=True)
+        end = [px(r.shots[i])[3 * 396 * 206:] for i in r.pics[-1]]
+        return r.rc, [x[0][0] if x else '' for x in r.steps[-n:]], len(set(end[1:])) if want[-1] == 'scroll' else 1
+    J = [('EXP RIGHT RIGHT RIGHT DOWN LEFT UP', 6, ['sel', 'sel', 'wrap', 'sel', 'wrap', 'sel']), ('EXP 2' + ' DOWN' * 5, 5, ['sel'] * 4 + ['scroll']),
+         ('EXP 2' + ' DOWN' * 6 + ' UP' * 5, 5, ['sel'] * 4 + ['scroll']), ('EXP 7 EXE RIGHT RIGHT LEFT', 3, ['sel'] * 3), ('COMMA RIGHT LEFT', 2, ['sel'] * 2),
+         ('COMMA TOOLS RIGHT DOWN', 2, ['sel'] * 2)]
+    RC = par(cards, J)
+    check('the lit card glides as HOME\'s tile does, a long calculation scrolls over its bar', all(rc == 0 and s == j[2] and b == 1 for j, (rc, s, b) in zip(J, RC)), list(zip([j[0] for j in J], RC)))
     def line(k):
         """the line under a list's title is there in every step of a scroll"""
         r = run(k, 1, shots=True, SIM_ANIMMS='10')
@@ -231,7 +242,7 @@ if want('menus'):
 
 def cfgfile(st):
     d = open(st + '/CG100P.CFG', 'rb').read()
-    return dict(zip(SI, (d[12:92] + d[96:])[:d[5]])), d        # V200STOP: past the 80th they come after the sum
+    return dict(zip(SI, (d[12:92] + d[96:])[:80 + d[123]] if len(d) == 128 else d[12:12 + d[5]])), d        # V200STOP: past the 80th they come after the sum
 
 
 def resum(d):
@@ -389,7 +400,7 @@ if want('saved'):
     pick('Power-off, Effect: Fade', DISP + 'DOWN ' * no + 'OK DOWN OK DOWN OK OK', 'SI_OFFFX', 1)
     pick('Start-up Animation: Fade', DISP + 'DOWN ' * ns + 'OK DOWN DOWN OK', 'SI_STARTANIM', 2)
     r = run(DISP + 'DOWN ' * no + 'OK OK', 0)
-    check('Style without a User Name: no Name', 'Minimal' in rows(r) and 'Name' not in rows(r) and 'Your Own' in rows(r), rows(r))
+    check('Style without a User Name: no Name', 'Minimal' in rows(r) and 'Name' not in rows(r) and 'Your Own File' in rows(r), rows(r))
     r = run(DISP + 'DOWN ' * no + 'OK OK', 0, files=owner())
     check('... with one: Name', 'Name' in rows(r), rows(r))
     r = run(DISP + 'DOWN ' * no + 'OK DOWN OK', 0, SIM_OFFSTYLE='5')
@@ -565,7 +576,7 @@ if want('files'):
 
     def choose(d):
         return run(DISP + 'DOWN ' * n + 'OK OK UP UP UP OK', 0, files={'My files/POWEROFF.CGA': d} if d is not None else {}).err.split('KEY ')[-1]
-    for what, d, says in (('none there', None, 'No file'), ('cut short', OWN[:-5], 'File damaged'), ('500 KB', OWN + bytes(500000), 'File too big'),
+    for what, d, says in (('none there', None, 'Copy your animation'), ('cut short', OWN[:-5], 'File damaged'), ('500 KB', OWN + bytes(500000), 'File too big'),
                           ('3 seconds', OWN[:12] + struct.pack('>H', 250) + OWN[14:], 'Longer than 2 seconds')):
         t = choose(d)
         check('Your Own chosen, %s: "%s"' % (what, says), says in t, t[-300:])

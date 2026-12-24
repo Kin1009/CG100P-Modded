@@ -100,6 +100,10 @@
   page with a list gets a line there. `v200edges_vanilla.txt` is what the pages show with the + off
 - v200cstest.py (V200CS): Computer Science (AQA 7517). Every tool against an independent Python version on random cases (seed as
   the first argument), its mistakes and sizes, and the keys of each topic's typical question from HOME
+- v200carettest.py (V200CARET): the smooth typing cursor. Every line there is to type in, in every shape and theme: on each step the panel may
+  differ from the screen without a cursor only in the cursor's box. Keys at full speed, held and in the middle of a glide, the jumps, the
+  blinks, the Cursor page, old and damaged settings files, Start-up's and Power-off's lists. `SIM_CARET`, `SIM_BLINK`, `SIM_SHAPE`: the
+  settings' numbers (Off and Casio's if not given). v200caretemutest.py: time per key and time awake in cgemu; v200caretsheets.py: the pictures
 - v200disctest.py (V200DISC): Discrete (AQA 7367/3D) and the other boards' Decision. Every algorithm against another way written in the test, on
   random cases (`DISC_SEED=n` for others), every simplex tableau against the one before it, wrong input, the keys of each topic's typical
   question from HOME, the searches. Words after its name run those parts only (`v200disctest.py simplex games`)
@@ -279,3 +283,12 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
                                              each type; A-level first where both match; messages for values that can't be;
                                              nothing of it with SIM_VANILLA=1
     <venv with sympy>/python cgos/tests/v110fmmech_check.py   the same answers worked out again with SymPy
+
+### v200kin173 (from pull request #173, by Kin1009)
+
+- `v200geomboxtest.py`: Geometry with the + on: the first cards, the toolbox, the measurements against sums made here. `v101geomtest.py` has the OS's screens, + off.
+- `menunumtest.py`: a number on a full-screen menu opens its row; past the last row, with Show Option Numbers off, with the + off.
+- `v200kin173test.py`: HOME behind its search; constants from the search; Question's letters; a number has EXE's animation; every calculation of
+  Financial with its cards against the + off (144 random ones); what can be typed there and in Geometry's strip, wrong input, BACK and AC half way.
+- `ref_index.py`: the scraped frames for a suite. Where they can't be, the suite says "skipped N: ..." and score.py counts those neither way; where
+  they belong (`ref/`, `CG_REF` or the maintainer's folder is there) a missing frame is a failure.

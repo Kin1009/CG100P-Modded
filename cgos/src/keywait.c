@@ -28,6 +28,7 @@
 #include "offstyle.h"
 #include "elog.h"
 #include "keepscr.h"
+#include "caret.h"
 #include "coldstr.h"
 #include <stdlib.h>
 #include <string.h>
@@ -394,6 +395,7 @@ static void power_off(bool autooff)
     uint32_t t0 = ac_at ? ac_at : cg_ms();
     ac_at = 0;
     shift_on = false;
+    CARET(caret_restore)();
     os_mod_unpatch(gint_vram);  /* V103POWER: ON shows the screen without SHIFT's indicator (cgemu: 10 ms of it at ON) */
     bool own = !os_off_casio() && !off_quiet;
     tlog_t e = { 0, { 0xFFFF, 0xFFFF, 0xFFFF, tlog_ms((int32_t)shift_took), tlog_ms((int32_t)(cg_ms() - t0)) }, shift_by, ac_by };
@@ -773,6 +775,7 @@ void os_wait_begin(void)
     popup_closing = 0;      /* V110AUDITGRAPH */
     mod_indicator();
     anim_wait();            /* V200ANIM */
+    CARET(caret_wait)();
 }
 
 /* V110DAILY: HOME pressed in an app: the waits below give it again (popups and edit lines close, the app
@@ -980,7 +983,10 @@ void os_idle_step(void)
         dimmed = true;
         dim_at = cg_ms();
         os_hw_dim(true);
-        if(os_extras && m2_blink_live() && m2_blink.off) m2_blink_set(false);
+        if(os_extras && m2_blink_live()) {     /* the cursor stays shown, whole */
+            CARET(caret_key)();
+            if(m2_blink.off) m2_blink_set(false);
+        }
     }
 }
 
@@ -1048,6 +1054,10 @@ void os_hw_dim(bool dim)
    the OS had the calculator: keys_at_on() above says which are not new. */
 void os_hw_off(void)
 {
+    /* V200CARET: AC that went down in one file call of the save and up before the next is still held for the OS: its off
+       with the message waits for it to be let go, the screen on, until another key (cgemu) */
+    void cg_os_keys_drop(void);     /* (lib/usbflash.c) */
+    cg_os_keys_drop();
     cg_power_wake = os_hw_wake;
     bool ok = cg_power_off_with(os_power_off_message());
     cg_power_wake = NULL;
@@ -1127,6 +1137,7 @@ static int wait_done(int k)
 {
     wait_end = cg_ms();
     ran_out = k < 0;
+    if(k < 0) caret_pause();
     if(k >= 0) m2_blink_key();          /* INP2: the cursor is shown again */
     if(k >= 0 && (on_wait & 1)) { on_log.v[1] = tlog_ms((int32_t)(key_last_at - on_at)); on_wait &= ~1; }
     uint8_t now[12];
@@ -1158,8 +1169,16 @@ int os_key_wait(void)
         if(boot_key >= 0) { int b = boot_key; boot_key = -1; if((b = wait_done(b)) != K_SWALLOWED) return b; }
         if(handed >= 0) { int h = wait_done(os_key_handed()); if(h != K_SWALLOWED) return h; }
         int next = os_idle_next(), t = next;
-        bool blink = m2_blink_live() && !(dimmed && os_extras);
-        int left = BLINK_MS - (int)(cg_ms() - bt);
+        int glide = caret_next();       /* V200CARET: a step of the cursor's way (caret.c); it blinks when it is there */
+        if(glide >= 0) {
+            int k = taken(key_wait_timeout(glide));
+            if(k == -1) { caret_step(); bt = cg_ms(); }
+            if(k < 0) continue;
+            if((k = wait_done(k)) == K_SWALLOWED) { if(wait_start()) return wait_leave(K_SHIFT); continue; }
+            return k;
+        }
+        bool blink = m2_blink_live() && !(dimmed && os_extras), soft = blink && m2_blink.text && caret_blink_style() != BLINK_CASIO;
+        int gone = (int)(cg_ms() - bt), left = soft ? caret_blink_left(gone) : BLINK_MS - gone;
         if(left < 0) left = 0;
         if(blink && left < next) t = left;
         else blink = false;
@@ -1175,6 +1194,7 @@ int os_key_wait(void)
             continue;
         }
         if(k == -1 && blink) {
+            if(soft) { caret_blink((int)(cg_ms() - bt)); continue; }
             m2_blink_set(!m2_blink.off);
             bt = cg_ms();
             continue;
@@ -1199,8 +1219,15 @@ int os_key_wait_timeout(int ms)
         int left = ms - (int)(cg_ms() - t0), next = os_idle_next();
         if(left < 0) left = 0;
         bool still = dimmed && os_extras && !os_wait_live;
-        int k = taken(key_wait_timeout(still || next < left ? next : left));
+        /* V200CARET: the cursor's glide here too, its blink only on the Cursor page */
+        int glide = caret_next(), t = still || next < left ? next : left, gone = (int)(cg_ms() - t0);
+        bool demo = !still && glide < 0 && caret_demo && m2_blink_live() && m2_blink.text, soft = demo && caret_blink_style() != BLINK_CASIO;
+        int look = glide >= 0 ? glide : soft ? caret_blink_left(gone) : demo ? BLINK_MS - gone % BLINK_MS : t;
+        int k = taken(key_wait_timeout(look < t ? look : t));
         if(k == -2) continue;
+        if(k == -1 && glide >= 0) caret_step();
+        else if(k == -1 && soft) caret_blink((int)(cg_ms() - t0));
+        else if(k == -1 && demo && (gone = (int)(cg_ms() - t0) / BLINK_MS & 1) != m2_blink.off) m2_blink_set(gone);
         if(k == -1) {
             if(os_idle_next() == 0) os_idle_step();
             if((int)(cg_ms() - t0) < ms || (dimmed && os_extras && !os_wait_live)) continue;

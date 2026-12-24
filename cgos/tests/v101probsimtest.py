@@ -18,6 +18,7 @@ Then the counts (SIM_TEXTLOG "PS act v ..." a trial) against Casio's generator m
 import json, sys, numpy as np, subprocess, io, os
 from decimal import Decimal as Dm, getcontext, ROUND_FLOOR, ROUND_HALF_UP, ROUND_DOWN
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = 'sim/sim'
@@ -31,7 +32,7 @@ def q(im):
     return np.stack([a[..., 0] >> 3, a[..., 1] >> 2, a[..., 2] >> 3], axis=2)
 
 SCRAPE_PFX = 'SIN OK NEXTTAB BACK OK BACK HOME'.split()
-entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Prob Sim/')]
+entries = [x for x in scrape('Prob Sim/') if x['path'].startswith('Prob Sim/')]
 by = {x['path'][len('Prob Sim/'):]: x['keys'] for x in entries}
 def scrape_keys(name):
     if name in ('wf1/result2', 'wf1/ok2'):

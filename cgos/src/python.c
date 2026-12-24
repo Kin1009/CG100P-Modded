@@ -128,6 +128,7 @@ static void draw_cursor(int x, int y, bool over)
     m2_blink_mark(x, y, x + w - 1, y + 15);
     drect(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + 15, OS_BLACK);
     m2_blink_drawn();
+    if(!over) m2_blink_char(PY_COL);        /* V200CARET */
 }
 
 //--- Character Select ---------------------------------------------------------------------------

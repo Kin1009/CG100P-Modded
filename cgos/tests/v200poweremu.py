@@ -64,6 +64,8 @@ SCREENS = {
     'HOME, no key yet': ('plain', IDLE),
     'HOME': ('plain', keys('DOWN') + IDLE),
     'Calculate, cursor': ('plain', keys('1', '1', 'PLUS', '2') + ['wait=11000', 'meter=idle:15000', 'wait=50000', 'meter=rest:120000']),
+    'Calculate, Fade': ('fade', keys('1', '1', 'PLUS', '2') + ['wait=11000', 'meter=idle:15000', 'wait=50000', 'meter=rest:60000']),
+    'Calculate, Pulse': ('pulse', keys('1', '1', 'PLUS', '2') + ['wait=11000', 'meter=idle:15000', 'wait=50000', 'meter=rest:60000']),
     'Statistics': ('plain', keys('4') + IDLE),
     'Tools list': ('plain', keys('1', 'TOOLS') + IDLE),
     'Graph': ('plain', keys('5', 'XTT', 'SQUARE', 'EXE', 'NEXTTAB', 'EXE') + IDLE),
@@ -95,7 +97,7 @@ def state(n, g3a=None):
         f = '%s/%s.py' % (A.WORK, n)
         open(f, 'w').write(SCRIPTS[n[3:]])
         return A.installed(TAG + n, {}, g3a, files=((f, 'module.py'),))
-    return A.installed(TAG + n, {'MENUANIM': 1} if n == 'anim' else {}, g3a)
+    return A.installed(TAG + n, {'anim': {'MENUANIM': 1}, 'fade': {'CARET': 2, 'CARETBLINK': 1}, 'pulse': {'CARET': 2, 'CARETBLINK': 2}}.get(n, {'CARET': 0, 'CARETBLINK': 0}), g3a)
 
 
 TAG = ''

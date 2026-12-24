@@ -54,9 +54,9 @@ def run(keys, style=1, theme='Light', full=True, shots=False, store=None, files=
     return r
 
 
-OFF_STYLES = ['Off', 'CG100+', 'Casio', 'Your Screen', 'Theme', 'Minimal', 'Name', 'Your Own']
+OFF_STYLES = ['Off', 'CG100+', 'Casio', 'Your Screen', 'Theme', 'Minimal', 'Name', 'Your Own File']
 EFFECTS = ['CRT', 'Fade', 'Shutter', 'Dissolve', 'Glitch', 'Rings']
-STARTS = ['None', 'CG100+', 'Fade', 'CRT', 'Your Own']
+STARTS = ['Your Screen', 'CG100+', 'Fade', 'CRT', 'Your Own File']
 
 
 def owner(name='Alex Morgan', org=''):

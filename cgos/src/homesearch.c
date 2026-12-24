@@ -708,7 +708,9 @@ static int hs_open1(int r, void (*behind)(void))
     }
     case HS_DB: db_preset(h->a, -1); return home_open_app(11);
     case HS_G3D: g3_preset(h->a); return home_open_app(8);
-    case HS_FIN: fin_preset(h->a); return home_open_app(14);
+    case HS_FIN:
+        if(!PART_READY(apps, behind)) return HS_BACK;
+        fin_preset(h->a); return home_open_app(14);
     case HS_LINK: return home_of(link_run(h->a));
     case HS_HELP: help_run(); return home_of(os_key_last == K_HOME);
     }
@@ -717,6 +719,14 @@ static int hs_open1(int r, void (*behind)(void))
 
 int hs_open_elem(int n) { db_preset(0, n); return home_open_app(11); }
 int hs_open_const(int i) { db_preset(1, i); return home_open_app(11); }
+bool hs_texts(void) { return hs_files() > 0 && cudb_texts > 0; }
+int hs_find_files(char const *words)
+{
+    extern char const *db_preset_words;
+    db_preset(2, 0);
+    db_preset_words = words;
+    return home_open_app(11);
+}
 int hs_open_file(int i)
 {
     if(i < 0 || i >= nfile) return HS_BACK;

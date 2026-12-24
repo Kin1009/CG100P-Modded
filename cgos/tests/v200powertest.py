@@ -97,6 +97,8 @@ J['sum'] = (plain, SUM + ['press=EXE', 'wait=5000', PICK, 'wait=32000', PICK, 'm
                   'press=AC', 'wait=1500', PICK, 'meter=after:3000'])
 for w, ks in WAITS.items(): J['waits: ' + w] = (minute, P.keys(*ks) + ['wait=36000', PICK, 'wait=32000', PICK, 'press=ON', 'wait=2500', PICK])
 J['cable'] = (plain, P.keys('DOWN') + ['wait=40000', PICK, 'cable=1', 'meter=in:6000'])
+for c in ('fade', 'pulse'):
+    J[c] = (P.state(c), P.keys('1', '1', 'PLUS') + ['press=2', 'wait=250', pic(c + '1'), 'wait=40000', PICK, 'meter=dimmed:5000', pic(c + '2'), 'press=3', 'wait=300', PICK, 'meter=lit:3000'])
 R, B = {}, {}
 for name, (r, o) in zip(J, ThreadPoolExecutor(8).map(lambda j: P.meter(j[0], *j[1]), J.values())):
     R[name] = r
@@ -116,6 +118,9 @@ check('Dyna Graph stands still on a dimmed screen', B['dyna'] == [DIM, LIGHT] an
 check('... and goes on at a key', R['dyna']['lit']['pixels'] > 88704, R['dyna']['lit'])
 check('with the + off it turns on, dimmed', B['dyna, + off'] == [DIM] and R['dyna, + off']['dimmed']['pixels'] > 88704, (B['dyna, + off'], R['dyna, + off']))
 check('the cursor stays shown on a dimmed screen', B['cursor'] == [DIM, LIGHT] and R['cursor']['dimmed']['pixels'] == 0 and same('cur1', 'cur2'), B['cursor'])
+for c in ('fade', 'pulse'):
+    check('a cursor with %s: whole and still on a dimmed screen, goes on at a key' % c, B[c] == [DIM, LIGHT] and R[c]['dimmed']['pixels'] == 0 and R[c]['lit']['pixels'] > 0
+          and same(c + '1', c + '2'), (B[c], R[c]))
 check("with the + off it blinks on, as Casio's", B['cursor, + off'] == [DIM] and R['cursor, + off']['dimmed']['pixels'] > 0, R['cursor, + off'])
 check('Geometry: the point blinks, a second each', not same('g1', 'g2') and same('g1', 'g3') and same('g2', 'g4'))
 check('... only its own box is sent', 0 < R['geometry']['blink']['pixels'] < 2000, R['geometry']['blink'])

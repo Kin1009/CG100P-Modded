@@ -5,10 +5,14 @@
      the title), the lit row a black bar, a scrollbar past 7 rows. OK/EXE/RIGHT
      opens it, BACK goes back to Database's menu. A letter key (as the OS's own
      alphabetical lists: X is A ...) or TOOLS > Search asks for a word: only the
-     titles holding it are listed ("My files: WORD"); BACK shows them all again.
+     files holding it are listed ("My files: WORD"): those with it in the title, then (V200NOTEFIND) those with it in the
+     text, the line it stands in under the title; several words: all of them, in any order. The files are read when a
+     word is asked for, one after the other through one small buffer (cudb_scan): no index is kept, so nothing can be out
+     of date and nothing is read that nobody looks for. AC stops it. BACK shows them all again.
      TOOLS > Delete asks "Delete?" and takes the file and its line out of INDEX.TXT.
    - The viewers: the status bar holds the title; UP/DOWN scroll, LEFT/RIGHT or
-     PGUP/PGDOWN a page, BACK returns to the list.
+     PGUP/PGDOWN a page, BACK returns to the list. V200NOTEFIND: TOOLS > Find marks a word in a note, sheet or table
+     ("2 of 7" in the bar): OK, EXE or NEXTTAB the next, PREVTAB the one before. A file found by a word in it opens so.
      note/sheet: Markdown lines (cudb_md_kind), bold, sheets' maths drawn in 2D.
      table: the headings stay at the top, a cell is lit; TOOLS > Send to List.
      image: fitted to the screen; + zooms in (1:1, 2x, 3x, 4x), - out; arrows move.
@@ -73,10 +77,13 @@ static char *load(char const *path, int max, int *n, int *whole)
 static cudb_entry_t *ent;
 static int nent, version_state;            /* version_state: \CUDB\'s index: count, or CUDB_NOT_INDEX / CUDB_NEWER */
 static int *shown, nshown;
-static char word[16];                       /* the search, Casio text ("" none) */
+static char word[CUDB_WHAT];                /* the search, Casio text ("" none) */
+/* V200NOTEFIND: where the word stands in each file found by its text (at: -1 for one found by its title); NULL: no search */
+typedef struct { int32_t at; char line[CUDB_LINE]; } found_t;
+static found_t *inside;
+static bool from_home;                      /* the search is HOME's: BACK goes back there */
 static int sel, top;
 static bool go_home;
-#define ROWS 7
 
 /* a folder's INDEX.TXT: its entries go on the list; the count, or CUDB_NOT_INDEX / CUDB_NEWER / 0 */
 static int add_index(int where)
@@ -146,10 +153,94 @@ static void read_index(void)
     qsort(ent + first, nent - first, sizeof *ent, by_title);
 }
 
+/* a file whose text is looked through: one the viewers open as text */
+static bool has_text(cudb_entry_t const *e) { return e->raw == RAW_NONE && (e->type == CT_NOTE || e->type == CT_SHEET || e->type == CT_TABLE); }
+
+static int scan_read(void *path, int at, char *buf, int n) { return file_read_part(path, at, buf, n); }
+static bool scan_stop(void) { return work_stop(); }
+
+static void draw_list(void);
+static void redraw_list(void) { draw_list(); }
+#define LIST_H 168
+static int total_h;                         /* all the list's rows, in pixels */
+static int row_high(int r) { return inside && inside[shown[r]].at >= 0 ? 44 : 24; }
+/* the rows from top on that are there whole */
+static int rows_seen(void)
+{
+    int n = 0, h = 0;
+    while(top + n < nshown && (h += row_high(top + n)) <= LIST_H) n++;
+    return n ? n : 1;
+}
+
+/* V200NOTEFIND: the files with the words in their text, added to shown[] after the titles; false: stopped with AC */
+#define SAY_MS 400
+static bool looking;                        /* not all of them looked through: nothing is said about what they have */
+static bool look_inside(cudb_query_t const *q)
+{
+    cudb_scan_t *s = malloc(sizeof *s);
+    inside = malloc(nent * sizeof *inside);
+    if(!s || !inside) {
+        free(s); free(inside);
+        inside = NULL;
+        popup_message("Not enough memory", "to look inside the files.", redraw_list);
+        return true;                        /* (the titles found stay) */
+    }
+    for(int i = 0; i < nent; i++) inside[i].at = -1;
+    char path[64];
+    s->read = scan_read;
+    s->stop = scan_stop;
+    s->ctx = path;
+    uint32_t next = cg_ms() + SAY_MS;
+    uint32_t const all = cudb_all(q);
+    int titles = nshown, r = CS_NONE;
+    work_begin();
+    for(int i = 0; i < nent && r != CS_STOPPED; i++) {
+        uint32_t have = cudb_has(ent[i].title, q);
+        if(have == all || !has_text(&ent[i])) continue;
+        path_of(ent[i].where, ent[i].file, path, sizeof path);
+        r = cudb_scan(s, ent[i].type, q, have, &inside[i].at, inside[i].line);
+        if(r == CS_FOUND) shown[nshown++] = i;
+        else inside[i].at = -1;
+        if((int32_t)(cg_ms() - next) >= 0) {        /* it takes a while: what there is so far, and how to stop it */
+            next = cg_ms() + SAY_MS;
+            draw_list();
+            char t[48];
+            snprintf(t, sizeof t, "%d of %d files  [AC]: stop", i + 1, nent);
+            fill(0, FR_H - 24, FR_W - 1, FR_H - 1, OS_WHITE);
+            fill(0, FR_H - 24, FR_W - 1, FR_H - 24, GREY);
+            os_text(pxx(12), pxy(FR_H - 21), OSF_MENU, OS_BLACK, t);
+            work_icon_keep();
+            dupdate();
+        }
+    }
+    free(s);
+    int how = work_end();
+    if(how) {
+        nshown = titles;
+        work_break(how, redraw_list);
+        return false;
+    }
+    return true;
+}
+
 static void filter(void)
 {
+    cudb_query_t q;
+    free(inside);
+    inside = NULL;
+    if(word[0] && !cudb_query(word, &q)) word[0] = 0;
     nshown = 0;
-    for(int i = 0; i < nent; i++) if(cudb_match(ent[i].title, word)) shown[nshown++] = i;
+    for(int i = 0; i < nent; i++) if(!word[0] || cudb_has(ent[i].title, &q) == cudb_all(&q)) shown[nshown++] = i;
+    int was = sel;
+    if(sel >= nshown) sel = nshown ? nshown - 1 : 0;    /* (the list is drawn while it looks) */
+    looking = true;
+    if(word[0] && !look_inside(&q)) {       /* stopped: the list as it was before the search */
+        word[0] = 0;
+        filter();
+        return;
+    }
+    sel = was;
+    looking = false;
     if(sel >= nshown) sel = nshown - 1;
     if(sel < 0) sel = 0;
 }
@@ -201,14 +292,92 @@ static void scrollbar(int n, int first, int vis, int y0, int h)
 
 static void add_files_screen(void);
 
+/* V200NOTEFIND: a word as the keys print it: capitals */
+static char const *in_capitals(char const *s)
+{
+    static char t[CUDB_WHAT];
+    int n = 0;
+    while(s[n] && n < CUDB_WHAT - 2) {
+        int k = cudb_char_len(s + n);
+        t[n] = k == 1 && s[n] >= 'a' && s[n] <= 'z' ? (char)(s[n] - 32) : s[n];
+        if(k == 2) t[n + 1] = s[n + 1];
+        n += k;
+    }
+    t[n] = 0;
+    return t;
+}
+/* s cut to w pixels of the menu font, with the OS's dots where it is cut */
+#define DOTS "\xe5\x94"
+static void cut_to(char *s, int w)
+{
+    if(os_text_raw_width(OSF_MENU, s) <= w) return;
+    w -= os_text_raw_width(OSF_MENU, DOTS);
+    int n = 0, at = 0;
+    while(s[n]) {
+        int k = cudb_char_len(s + n);
+        char one[3] = { s[n], k == 2 ? s[n + 1] : 0, 0 };
+        at += os_text_raw_width(OSF_MENU, one);
+        if(at > w) break;
+        n += k;
+    }
+    while(n && s[n - 1] == ' ') n--;
+    strcpy(s + n, DOTS);
+}
+
+enum { F_TEXT, F_BOLD, F_MATH };
+/* bold: the menu font drawn twice, a pixel apart (OSF_BOLD has no space or brackets) */
+static int text_w(char const *casio, int font)
+{
+    return os_text_raw_width(OSF_MENU, casio) + (font == F_BOLD);
+}
+static void text_bold(int x, int y, uint16_t col, char const *s)
+{
+    os_text_raw(x, y, OSF_MENU, col, s);
+    os_text_raw(x + 1, y, OSF_MENU, col, s);
+}
+
+/* the line a word stands in, under the file's title: the words of the search in blue */
+static void draw_line(char const *line, int y, bool lit)
+{
+    char t[CUDB_LINE + 4], part[CUDB_LINE + 4];
+    cudb_query_t q;
+    snprintf(t, sizeof t, "%s", line);
+    cut_to(t, (total_h > LIST_H ? LIST_SB_X - 6 : FR_W - 6) - 28);
+    cudb_query(word, &q);
+    int x = 28, i = 0, end = 0, n = (int)strlen(t);
+    while(i < n) {
+        int m = cudb_mark(t, i, &q, &end), to = m < 0 ? n : m > i ? m : end;
+        bool hit = m == i;
+        if(to <= i) break;
+        memcpy(part, t + i, to - i);
+        part[to - i] = 0;
+        /* (on the lit row in bold: it reads in every theme) */
+        if(hit && lit) text_bold(pxx(x), pxy(y), OS_WHITE, part);
+        else os_text_raw(pxx(x), pxy(y), OSF_MENU, hit ? BLUE : lit ? OS_WHITE : GREY, part);
+        x += text_w(part, hit && lit ? F_BOLD : F_TEXT);
+        i = to;
+    }
+}
+
 static void draw_list(void)
 {
     os_clear();
     os_status(&img_sys_status);
     char t[48];
-    if(word[0]) snprintf(t, sizeof t, "My files: %s", word);
-    else snprintf(t, sizeof t, "My files");
+    char const *w = in_capitals(word);
+    if(word[0] && strlen(word) <= 11) snprintf(t, sizeof t, "My files: %s", w);
+    else snprintf(t, sizeof t, word[0] ? "My files:" : "My files");
     os_text(pxx(0), pxy(24), OSF_MATH, BLUE, t);
+    if(strlen(word) > 11) {                 /* V200NOTEFIND: more than the maths font has room for */
+        char l[CUDB_WHAT + 4];
+        snprintf(l, sizeof l, "%s", w);
+        cut_to(l, FR_W - 180);
+        os_text_raw(pxx(172), pxy(27), OSF_MENU, BLUE, l);
+    }
+    if(!word[0] && nent) {                  /* V200NOTEFIND: a letter key searches: said, as HOME's search says what to type */
+        char const *hint = "Type a word to search";
+        os_text(pxx(at_right(376) - os_text_width(OSF_MENU, hint)), pxy(27), OSF_MENU, GREY, hint);
+    }
     if(!nent && version_state == CUDB_NEWER) {
         os_text(pxx(12), pxy(72), OSF_MENU, OS_BLACK, "These files need a newer CG100+.");
         return;
@@ -224,23 +393,34 @@ static void draw_list(void)
         os_text(pxx(12), pxy(168), OSF_MENU, OS_BLACK, "[OK]: Add files");     /* (V110FILES: was 156) */
         return;
     }
-    if(!nshown) { os_text(pxx(12), pxy(72), OSF_MENU, OS_BLACK, "No title has this."); return; }
+    /* V200NOTEFIND: a row found by its text has its line under it */
+    int above = 0, to_sel = 0, y = 48;
+    total_h = 0;
+    for(int r = 0; r < nshown; r++) total_h += row_high(r);
     if(sel < top) top = sel;
-    if(sel >= top + ROWS) top = sel - ROWS + 1;
-    for(int r = 0, y = 48; r < nshown - top && page_row(y, 24, 48, TO_PAGE); r++, y += 24, page_row_end()) {
-        int i = shown[top + r];
-        bool lit = top + r == sel;
+    for(int r = top; r <= sel && r < nshown; r++) to_sel += row_high(r);
+    while(top < sel && to_sel > LIST_H) to_sel -= row_high(top++);
+    for(int r = 0; r < top; r++) above += row_high(r);
+    bool sb = total_h > LIST_H;
+    for(int r = top; r < nshown && page_row(y, row_high(r), 48, TO_PAGE); y += row_high(r), r++, page_row_end()) {
+        int i = shown[r], h = row_high(r);
+        bool lit = r == sel;
         if(lit) {
-            fill(0, y, list_end(nshown > ROWS), y + 23, OS_BLACK);         /* V101FIX */
-            theme_sel_rect(pxx(0), pxy(y), pxx(list_end(nshown > ROWS)), pxy(y + 23));
+            fill(0, y, list_end(sb), y + h - 1, OS_BLACK);         /* V101FIX */
+            theme_sel_rect(pxx(0), pxy(y), pxx(list_end(sb)), pxy(y + h - 1));
         }
         icon(ent[i].type, 4, y + 4, lit);
         os_text_raw(pxx(28), pxy(y + 3), OSF_MENU, lit ? OS_WHITE : OS_BLACK, ent[i].title);
+        if(h > 24) draw_line(inside[i].line, y + 23, lit);
     }
-    scrollbar(nshown, top, ROWS, 48, 168 + FR_DB);
+    scrollbar(total_h, above, LIST_H, 48, 168 + FR_DB);
+    /* what was not looked through: said under the last row, where a missing file is looked for */
+    if(!word[0] || looking || 48 + total_h + 26 > FR_H) return;
+    bool pics = false;
+    for(int i = 0; i < nent; i++) if(ent[i].type == CT_IMAGE || ent[i].type == CT_PDF) pics = true;
+    if(!nshown) { os_text(pxx(12), pxy(72), OSF_MENU, OS_BLACK, "No file has this."); total_h = 48; }
+    if(pics) os_text(pxx(12), pxy(48 + total_h + 5), OSF_MENU, GREY, "PDFs and pictures: only by their title.");
 }
-
-static void redraw_list(void) { draw_list(); }
 
 static char key_letter(int k)
 {
@@ -250,12 +430,24 @@ static char key_letter(int k)
     return 0;
 }
 
+/* V200NOTEFIND: a word asked for: letters, digits, [.] a space (said under the line) */
+static bool popup_words(char const *label, char w[24], void (*behind)(void))
+{
+    popup_filename_foot = "[.]: a space between two words";
+    popup_filename_space = true;
+    bool ok = popup_filename(label, w, 22, behind);
+    popup_filename_space = false;
+    popup_filename_foot = NULL;
+    cudb_query_t q;
+    return ok && cudb_query(w, &q);
+}
+
 static void search(char first)
 {
-    char w[16] = { 0 };
+    char w[24] = { 0 };
     if(first) w[0] = first;
     /* (popup_filename starts empty: a first letter is typed for it) */
-    if(!popup_filename("Search:", w, 12, redraw_list)) return;
+    if(!popup_words("Search:", w, redraw_list)) return;
     snprintf(word, sizeof word, "%s", w);
     sel = top = 0;
     filter();
@@ -308,6 +500,7 @@ static void tools(void)
 }
 
 static void view(cudb_entry_t const *e);
+static void view_row(int r);
 static void pic_cache_free(void);
 
 /* V101INST: what this CG100+ reads, for the Casio Unlocked installer (src/myfiles.rs reads_folder):
@@ -318,6 +511,7 @@ static char const cudb_caps[] = "CU-MYFILES 1";
 /* true: HOME was pressed (go to HOME) */
 /* V110SEARCH: the file of that title opened in its viewer, as from My files' list (BACK leaves); true: HOME */
 static char const *open_title;
+static char open_word[CUDB_WHAT];
 
 bool cudb_run(void)
 {
@@ -332,10 +526,14 @@ bool cudb_run(void)
     if(!ent || !shown) { free(ent); free(shown); ent = NULL; shown = NULL; return false; }
     /* V101FILES: the folder is there to be found on a computer */
     file_mkdir(MYF_DIR);
-    word[0] = 0;
     sel = top = 0;
+    from_home = open_word[0] != 0;
+    strcpy(word, open_word);
+    open_word[0] = 0;
     read_index();
+    if(from_home) draw_list();              /* (what a long search is said over) */
     filter();
+    if(from_home && !word[0]) t = "";       /* stopped: HOME's search again */
     for(int i = 0; t && i < nent; i++) if(!strcmp(ent[i].title, t)) { view(&ent[i]); break; }    /* V110SEARCH */
     while(!t) {
         draw_list();
@@ -343,14 +541,14 @@ bool cudb_run(void)
         int k = key_wait();
         if(k == K_HOME) { go_home = true; break; }
         if(k == K_BACK) {
-            if(word[0]) { word[0] = 0; filter(); continue; }
+            if(word[0] && !from_home) { word[0] = 0; filter(); continue; }
             break;
         }
         if(k == K_UP && nshown) sel = list_step(k, sel, nshown);
         if(k == K_DOWN && nshown) sel = list_step(k, sel, nshown);
-        sel = list_page(k, sel, top, ROWS, nshown);
+        sel = list_page(k, sel, top, rows_seen(), nshown);
         if((k == K_OK || k == K_EXE || k == K_RIGHT) && nshown) {
-            view(&ent[shown[sel]]);
+            view_row(sel);
             if(go_home) break;
         }
         else if((k == K_OK || k == K_EXE) && !nent) add_files_screen();
@@ -363,23 +561,34 @@ bool cudb_run(void)
     pic_cache_free();
     free(ent);
     free(shown);
+    free(inside);
     ent = NULL;
     shown = NULL;
+    inside = NULL;
+    from_home = false;
     return go_home;
+}
+/* V200NOTEFIND: HOME's search, its last row: the list searched for w; BACK leaves */
+bool cudb_search(char const *w)
+{
+    snprintf(open_word, sizeof open_word, "%s", w);
+    return cudb_run();
 }
 bool cudb_open_title(char const *title) { open_title = title; return cudb_run(); }
 
 /* V110SEARCH: HOME's search: every title on My files' list (Casio text), in one malloc'd block (the pointers,
    then the titles); the count */
+int cudb_texts;                             /* V200NOTEFIND: ... and how many of them have a text to look in */
 int cudb_search_titles(char ***out)
 {
+    cudb_texts = 0;
     *out = NULL;
     if(ent) return 0;                       /* (My files is open: not from HOME) */
     ent = malloc(CUDB_LIST * sizeof *ent);
     if(!ent) return 0;
     read_index();
     size_t size = nent * sizeof(char *);
-    for(int i = 0; i < nent; i++) size += strlen(ent[i].title) + 1;
+    for(int i = 0; i < nent; i++) { size += strlen(ent[i].title) + 1; cudb_texts += has_text(&ent[i]); }
     char **t = malloc(size + 1);
     int n = t ? nent : 0;
     for(int i = 0; i < n; i++) { t[i] = i ? t[i - 1] + strlen(t[i - 1]) + 1 : (char *)(t + n); strcpy(t[i], ent[i].title); }
@@ -409,10 +618,74 @@ static int view_key(void)
     return k;
 }
 
+/* V200NOTEFIND: Find in what is open. what: as typed; hits: its places in order; now: the one shown (-1: none) */
+static char open_at_word[CUDB_WHAT];        /* the viewer opens at this word ("": as always), from byte open_at on */
+static int32_t open_at;
+static struct { char what[CUDB_WHAT]; cudb_hit_t *hits; int n, now; } fnd;
+#define MARK 0x9e9f                         /* a place found: Casio's icons' light blue; the one shown: black */
+
+static void find_forget(void)
+{
+    free(fnd.hits);
+    memset(&fnd, 0, sizeof fnd);
+    fnd.now = -1;
+}
+/* the bar while a word is marked: "CHAIN RULE  2 of 7  [OK]:Next" */
+static void find_status(void)
+{
+    char t[CUDB_WHAT + 60], of[24], tail[60];
+    snprintf(of, sizeof of, "%d of %d", fnd.now + 1, fnd.n);
+    int k = snprintf(tail, sizeof tail, "  %s", TR(of));
+    if(fnd.n > 1) snprintf(tail + k, sizeof tail - k, "  %s", TR("[OK]:Next"));
+    char w[CUDB_WHAT + 4];
+    snprintf(w, sizeof w, "%s", in_capitals(fnd.what));
+    cut_to(w, at_right(376) - 40 - os_text_raw_width(OSF_MENU, tail));
+    snprintf(t, sizeof t, LANG_RAW("%s%s"), w, tail);
+    db_status(t);
+}
+/* TOOLS, and the keys that go from place to place: 1 the next, -1 the one before, 2 a new word is in w, 0 neither */
+static int find_key(int k, char w[24], void (*behind)(void), popitem_t const *more, int *picked)
+{
+    *picked = 0;
+    if(fnd.n && (k == K_OK || k == K_EXE || k == K_NEXTTAB)) return 1;
+    if(fnd.n && k == K_PREVTAB) return -1;
+    if(k != K_TOOLS) return 0;
+    popitem_t it[4];
+    int n = 0;
+    if(more) it[n++] = *more;               /* (first, where it was before there was a Find) */
+    int const f = n;
+    it[n++] = (popitem_t){ "Find", NULL, 0 };
+    if(fnd.n > 1) { it[n++] = (popitem_t){ "Find Next", NULL, 0 }; it[n++] = (popitem_t){ "Find Previous", NULL, 0 }; }
+    bool whole = popup_whole_frame;
+    popup_whole_frame = true;
+    int r = popup_list("Tools", it, n, 0, behind);
+    popup_whole_frame = whole;
+    if(r >= 0 && r < f) *picked = 1;
+    if(r < f) return 0;
+    if(r > f) return r == f + 1 ? 1 : -1;
+    memset(w, 0, 24);
+    return popup_words("Find:", w, behind) ? 2 : 0;
+}
+static void find_step(int d) { fnd.now = (fnd.now + d + fnd.n) % fnd.n; }
+/* a search's answer: its places (n of them) are the ones marked, or it says there are none; true: marked */
+static bool find_take(char const *w, cudb_hit_t *hits, int n, void (*behind)(void))
+{
+    if(n <= 0) {
+        if(n < 0) popup_message("Not enough memory", NULL, behind);
+        else popup_message("Not found", in_capitals(w), behind);
+        return false;
+    }
+    find_forget();
+    snprintf(fnd.what, sizeof fnd.what, "%s", w);
+    fnd.hits = hits;
+    fnd.n = n;
+    fnd.now = 0;
+    return true;
+}
+
 //--- note / sheet --------------------------------------------------------------------
 
 typedef struct { int32_t at; int16_t len; uint8_t kind; uint8_t font; int16_t w; int16_t math; } atom_t;
-enum { F_TEXT, F_BOLD, F_MATH };
 typedef struct { int32_t a0; int16_t na; uint8_t kind; uint8_t first; int16_t h; int32_t y; } vrow_t;
 
 static char *nb;                    /* the text */
@@ -433,17 +706,6 @@ static bool grow(void **p, int *cap, int n, int size)
     *p = q;
     *cap = c;
     return true;
-}
-
-/* bold: the menu font drawn twice, a pixel apart (OSF_BOLD has no space or brackets) */
-static int text_w(char const *casio, int font)
-{
-    return os_text_raw_width(OSF_MENU, casio) + (font == F_BOLD);
-}
-static void text_bold(int x, int y, uint16_t col, char const *s)
-{
-    os_text_raw(x, y, OSF_MENU, col, s);
-    os_text_raw(x + 1, y, OSF_MENU, col, s);
 }
 
 /* the Casio text of bytes [at, at+len) of the note */
@@ -578,10 +840,43 @@ text:;
     return true;
 }
 
+/* the places found in atom a (its text t, drawn at x): each on light blue, the one shown in white on black */
+static void draw_marks(atom_t const *a, char const *t, int x, int y, int h, uint16_t col)
+{
+    int lo = 0, hi = fnd.n;
+    while(lo < hi) { int m = (lo + hi) / 2; if(fnd.hits[m].at + fnd.hits[m].len <= a->at) lo = m + 1; else hi = m; }
+    int y0 = y < TOP ? TOP : y;
+    if(a->font == F_MATH) {                 /* (a formula: all of it, the one shown in a frame) */
+        bool any = lo < fnd.n && fnd.hits[lo].at < a->at + a->len, now = false;
+        for(int i = lo; i < fnd.n && fnd.hits[i].at < a->at + a->len; i++) now |= i == fnd.now;
+        if(!any) return;
+        if(now) fill(x - 1, y0, x + a->w, y + h, OS_BLACK);
+        fill(x + now, y0 + now, x + a->w - 1 - now, y + h - now, MARK);
+        return;
+    }
+    for(int i = lo; i < fnd.n && fnd.hits[i].at < a->at + a->len; i++) {
+        int s = fnd.hits[i].at - a->at, e = s + fnd.hits[i].len;
+        if(s < 0) s = 0;
+        if(e > a->len) e = a->len;
+        char p[160];
+        casio_of(a->at, s, p, sizeof p);
+        int x0 = x + os_text_raw_width(OSF_MENU, p);
+        casio_of(a->at + s, e - s, p, sizeof p);
+        int x1 = x0 + text_w(p, a->font) - 1;
+        bool now = i == fnd.now;
+        fill(x0, y0, x1, y + h, now ? OS_BLACK : MARK);
+        if(now) theme_sel_rect(pxx(x0), pxy(y0), pxx(x1), pxy(y + h));
+        if(a->font == F_BOLD) text_bold(pxx(x0), pxy(y), now ? OS_WHITE : col, p);
+        else os_text_raw(pxx(x0), pxy(y), OSF_MENU, now ? OS_WHITE : col, p);
+    }
+    (void)t;
+}
+
 static void draw_note(int scroll, bool cut)
 {
     os_clear();
-    status_title(NULL);
+    if(fnd.n) find_status();
+    else status_title(NULL);
     int width = VIEW_W - 10;
     /* the first row on screen */
     int lo = 0, hi = nvrows - 1;
@@ -600,6 +895,7 @@ static void draw_note(int scroll, bool cut)
             atom_t const *a = &atoms[v->a0];
             int w, up, down;
             m2_measure(maths[a->math], &w, &up, &down);
+            if(fnd.n) draw_marks(a, NULL, (VIEW_W - w) / 2 - 2, y, v->h - 1, 0);
             m2_draw(maths[a->math], (VIEW_W - w) / 2, y + 3 + up, NULL);
             continue;
         }
@@ -613,6 +909,7 @@ static void draw_note(int scroll, bool cut)
         for(int i = 0; i < v->na; i++) {
             atom_t const *a = &atoms[v->a0 + i];
             if(a->font == F_MATH) {
+                if(fnd.n) draw_marks(a, NULL, x, y, v->h - 1, 0);
                 m2_draw(maths[a->math], x + 2, ty, NULL);
                 x += a->w;
                 continue;
@@ -624,6 +921,7 @@ static void draw_note(int scroll, bool cut)
             int yy = pxy(ty + (up_max > 0 ? 3 : 0));
             if(a->font == F_BOLD) text_bold(pxx(x), yy, col, t);
             else os_text_raw(pxx(x), yy, OSF_MENU, col, t);
+            if(fnd.n) draw_marks(a, t, x, yy - FR_Y, 17, col);
             x += a->w;
         }
     }
@@ -634,6 +932,49 @@ static void draw_note(int scroll, bool cut)
     m2_clip(0, DHEIGHT - 1);
     int total = nvrows ? vrows[nvrows - 1].y + vrows[nvrows - 1].h : 0;
     if(total > VIEW_H) scrollbar(total, scroll, VIEW_H, TOP + 2, VIEW_H - 4);
+}
+
+/* V200NOTEFIND: the open note: what its popups are drawn over, and Find in it */
+static int note_scroll;
+static bool note_cut;
+static void draw_note_again(void) { draw_note(note_scroll, note_cut); }
+
+/* the last atom that starts at byte at or before */
+static int atom_at(int at)
+{
+    int lo = 0, hi = natoms - 1;
+    while(lo < hi) { int m = (lo + hi + 1) / 2; if(atoms[m].at <= at) lo = m; else hi = m - 1; }
+    return lo;
+}
+/* the place shown is on the screen: a third down when it was not */
+static void note_to_hit(int maxs)
+{
+    int a = atom_at(fnd.hits[fnd.now].at), lo = 0, hi = nvrows - 1;
+    while(lo < hi) { int m = (lo + hi + 1) / 2; if(vrows[m].a0 <= a) lo = m; else hi = m - 1; }
+    while(lo > 0 && (!vrows[lo].na || a < vrows[lo].a0)) lo--;
+    vrow_t const *v = &vrows[lo];
+    if(v->y < note_scroll || v->y + v->h > note_scroll + VIEW_H) note_scroll = v->y - VIEW_H / 3;
+    if(note_scroll > maxs) note_scroll = maxs;
+    if(note_scroll < 0) note_scroll = 0;
+}
+/* w looked for; the place shown: the first from byte from on. all: every word must be there (else what there is) */
+static bool note_find(char const *w, int type, bool all, int from, void (*behind)(void))
+{
+    cudb_query_t q;
+    cudb_hit_t *h;
+    if(!cudb_query(w, &q)) return false;
+    int n = cudb_hits(nb, nn, type, &q, all, &h), k = 0;
+    /* (a place in no word on the page is not one: what a line has past its 64th change of style) */
+    for(int i = 0; i < n; i++) {
+        int a = natoms ? atom_at(h[i].at) : 0;
+        if(natoms && ((h[i].at >= atoms[a].at && h[i].at < atoms[a].at + atoms[a].len) || (a + 1 < natoms && atoms[a + 1].at < h[i].at + h[i].len))) h[k++] = h[i];
+    }
+    if(n > 0 && !k) { free(h); n = 0; }
+    else if(n > 0) n = k;
+    if(!n && !behind) return false;
+    if(!find_take(w, h, n, behind)) return false;
+    for(int i = 0; i < fnd.n; i++) if(fnd.hits[i].at + fnd.hits[i].len > from) { fnd.now = i; break; }
+    return true;
 }
 
 static void view_note(cudb_entry_t const *e)
@@ -647,11 +988,25 @@ static void view_note(cudb_entry_t const *e)
     if(!note_layout(e->type == CT_SHEET, cut)) { note_free(); say("Not enough memory", NULL); return; }
     int scroll = 0, total = nvrows ? vrows[nvrows - 1].y + vrows[nvrows - 1].h : 0;
     int maxs = total > VIEW_H ? total - VIEW_H : 0;
+    find_forget();
+    note_scroll = 0;
+    note_cut = cut;
+    if(open_at_word[0] && note_find(open_at_word, e->type, false, open_at, NULL)) { note_to_hit(maxs); scroll = note_scroll; }
     while(1) {
         draw_note(scroll, cut);
         dupdate();
         int k = view_key();
         if(k == K_HOME || k == K_BACK || k == K_AC) break;
+        note_scroll = scroll;
+        char w[24];
+        int more, f = find_key(k, w, draw_note_again, NULL, &more);
+        if(f == 2) {                        /* the first from the top of the screen on */
+            int top_at = 0;
+            for(int r = 0; r < nvrows; r++) if(vrows[r].y >= scroll && vrows[r].na) { top_at = atoms[vrows[r].a0].at; break; }
+            if(!note_find(w, e->type, true, top_at, draw_note_again)) continue;
+        }
+        else if(f) find_step(f);
+        if(f) { note_to_hit(maxs); scroll = note_scroll; continue; }
         if(k == K_DOWN) scroll += 20;
         if(k == K_UP) scroll -= 20;
         if(k == K_RIGHT || k == K_PGDOWN) scroll += VIEW_H - 20;
@@ -660,6 +1015,7 @@ static void view_note(cudb_entry_t const *e)
         if(scroll < 0) scroll = 0;
         page_on(k, scroll, maxs + 1);           /* V200HOLD */
     }
+    find_forget();
     note_free();
 }
 
@@ -725,6 +1081,97 @@ static bool send_column(char const *b, int n, cudb_csv_t const *t, int c)
     return true;
 }
 
+/* the open table, as its popups draw it again (V200NOTEFIND) */
+static struct { char *b; int n; cudb_csv_t t; int w[CUDB_COLS]; int cr, cc, r0, c0, vis; } tv;
+
+/* the place in fnd.hits of cell (r, c), or -1; first: the first at or after it, round to the start */
+static int hit_of(int r, int c, bool first)
+{
+    int at = 32 * r + c, lo = 0, hi = fnd.n;
+    while(lo < hi) { int m = (lo + hi) / 2; if(fnd.hits[m].at < at) lo = m + 1; else hi = m; }
+    if(first) return lo < fnd.n ? lo : 0;
+    return lo < fnd.n && fnd.hits[lo].at == at ? lo : -1;
+}
+/* a cell's text; one with the word past what a column shows: from a little before the word */
+static void cell_marked(int r, int c, char *out, int size)
+{
+    cell_text(tv.b, tv.n, &tv.t, r, c, out, size);
+    if(!fnd.n || hit_of(r, c, false) < 0) return;
+    char raw[256], s[256];
+    cudb_query_t q;
+    cudb_csv_cell(tv.b, tv.n, &tv.t, r, c, raw, sizeof raw);
+    cudb_text(raw, (int)strlen(raw), s, sizeof s);
+    cudb_query(fnd.what, &q);
+    int end = 0, m = cudb_mark(s, 0, &q, &end), from = 0, room = tv.w[c] - 8;
+    if(m < 0) return;
+    char was = s[end];
+    s[end] = 0;
+    if(end <= (int)strlen(out) && os_text_raw_width(OSF_MENU, s) <= room) return;
+    while(from < m && os_text_raw_width(OSF_MENU, s + from) > room - os_text_raw_width(OSF_MENU, DOTS)) from += cudb_char_len(s + from);
+    s[end] = was;
+    int o = snprintf(out, size, DOTS);
+    for(int k = 1; s[from] && k < CUDB_CELL && o + 2 < size; k++) for(int l = cudb_char_len(s + from); l; l--) out[o++] = s[from++];
+    out[o] = 0;
+}
+
+static void draw_table(void)
+{
+    cudb_csv_t const *t = &tv.t;
+    int const *w = tv.w;
+    int f = t->head ? 1 : 0, vis = tv.vis;
+    os_clear();
+    char more[24];
+    snprintf(more, sizeof more, t->cut ? "(cut)" : "");
+    if(fnd.n) find_status();
+    else status_title(more);
+    int x = 0;
+    for(int c = tv.c0; c < t->cols && x < VIEW_W; c++) {
+        char s[CUDB_CELL * 2 + 8];
+        /* the headings */
+        bool head_hit = f && fnd.n && hit_of(0, c, false) >= 0;
+        fill(x, TOP, x + w[c] - 1, TOP + 21, head_hit ? MARK : LIGHT);
+        if(f) cell_marked(0, c, s, sizeof s);
+        else head_letters(c, s);
+        text_bold(pxx(x + 4), pxy(TOP + 2), OS_BLACK, s);
+        if(head_hit && hit_of(0, c, false) == fnd.now) fill(x + 4, TOP + 19, x + w[c] - 6, TOP + 20, OS_BLACK);   /* (the one shown: a line under it) */
+        for(int r = tv.r0, y = TOP + 22; r < t->rows && page_row(y, 20, TOP + 22, TO_PAGE); r++, y += 20, page_row_end()) {
+            bool lit = r == tv.cr && c == tv.cc;
+            if(lit) fill(x, y, x + w[c] - 1, y + 19, OS_BLACK);
+            else if(fnd.n && hit_of(r, c, false) >= 0) fill(x, y, x + w[c] - 1, y + 19, MARK);
+            cell_marked(r, c, s, sizeof s);
+            for(int m = (int)strlen(s); m > 0 && os_text_raw_width(OSF_MENU, s) > w[c] - 8; ) s[--m] = 0;   /* (never over the next column) */
+            double v;
+            int tx = x + 4;
+            if(cudb_cell_number(t, s, &v)) tx = x + w[c] - 6 - os_text_raw_width(OSF_MENU, s);
+            os_text_raw(pxx(tx), pxy(y + 1), OSF_MENU, lit ? OS_WHITE : OS_BLACK, s);
+        }
+        x += w[c];
+        fill(x - 1, TOP, x - 1, FR_H - 1, LIGHT);
+    }
+    fill(0, TOP + 21, VIEW_W - 1, TOP + 21, GREY);
+    if(t->rows - f > vis) scrollbar(t->rows - f, tv.r0 - f, vis, TOP + 24, VIEW_H - 26);
+}
+
+/* the place shown is the lit cell (one in the headings: the first row under it) */
+static void table_to_hit(void)
+{
+    int f = tv.t.head ? 1 : 0;
+    tv.cr = fnd.hits[fnd.now].at / 32;
+    tv.cc = fnd.hits[fnd.now].at % 32;
+    if(tv.cr < f && tv.t.rows > f) tv.cr = f;
+}
+/* w looked for; the place shown: the first from row r, column c on */
+static bool table_find(char const *w, bool all, int r, int c, void (*behind)(void))
+{
+    cudb_query_t q;
+    cudb_hit_t *h;
+    if(!cudb_query(w, &q)) return false;
+    int n = cudb_csv_hits(tv.b, tv.n, &tv.t, &q, all, &h);
+    if((!n && !behind) || !find_take(w, h, n, behind)) return false;
+    fnd.now = hit_of(r, c, true);
+    return true;
+}
+
 static void view_table(cudb_entry_t const *e)
 {
     int n, whole;
@@ -732,18 +1179,20 @@ static void view_table(cudb_entry_t const *e)
     path_of(e->where, e->file, path, sizeof path);
     char *b = load(path, CUDB_CSV_MAX, &n, &whole);
     if(!b) { say("File missing", NULL); return; }
-    cudb_csv_t t;
-    if(!cudb_csv_scan(b, n, &t)) { free(b); say("File damaged", "no rows"); return; }
-    if(whole > CUDB_CSV_MAX) t.cut = true;
-    int f = t.head ? 1 : 0;             /* V110FILES: the first data row (0: no headings in the file) */
+    if(!cudb_csv_scan(b, n, &tv.t)) { free(b); say("File damaged", "no rows"); return; }
+    cudb_csv_t *t = &tv.t;
+    if(whole > CUDB_CSV_MAX) t->cut = true;
+    tv.b = b;
+    tv.n = n;
+    int f = t->head ? 1 : 0;            /* V110FILES: the first data row (0: no headings in the file) */
     /* column widths from the cells (at most CUDB_CELL characters) */
-    int w[CUDB_COLS];
-    for(int c = 0; c < t.cols; c++) {
+    int *w = tv.w;
+    for(int c = 0; c < t->cols; c++) {
         w[c] = 30;
         int longest = 0;
-        for(int r = 0; r < t.rows; r++) {
+        for(int r = 0; r < t->rows; r++) {
             char s[CUDB_CELL * 2 + 8];
-            cell_text(b, n, &t, r, c, s, sizeof s);
+            cell_text(b, n, t, r, c, s, sizeof s);
             /* (every row: a long number far down must fit too; only the longest are measured) */
             int len = (int)strlen(s);
             if(len + 2 < longest) continue;
@@ -753,64 +1202,53 @@ static void view_table(cudb_entry_t const *e)
         }
         if(w[c] > CELL_W) w[c] = CELL_W;
     }
-    int cr = f < t.rows ? f : 0, cc = 0, r0 = f, c0 = 0;
-    int vis = (VIEW_H - 22) / 20;
+    int vis = tv.vis = (VIEW_H - 22) / 20;
+    tv.cr = f < t->rows ? f : 0;
+    tv.cc = tv.c0 = 0;
+    tv.r0 = f;
+    find_forget();
+    if(open_at_word[0]) {                   /* V200NOTEFIND */
+        int r = 0;
+        while(r + 1 < t->rows && t->row[r + 1] <= open_at) r++;
+        if(table_find(open_at_word, false, r, 0, NULL)) table_to_hit();
+    }
     while(1) {
-        if(cr < r0) r0 = cr;
-        if(cr >= r0 + vis) r0 = cr - vis + 1;
-        if(r0 < f) r0 = f;
-        if(cc < c0) c0 = cc;
+        if(tv.cr < tv.r0) tv.r0 = tv.cr;
+        if(tv.cr >= tv.r0 + vis) tv.r0 = tv.cr - vis + 1;
+        if(tv.r0 < f) tv.r0 = f;
+        if(tv.cc < tv.c0) tv.c0 = tv.cc;
         while(1) {             /* the lit column on the screen */
             int x = 0;
-            for(int c = c0; c <= cc; c++) x += w[c];
-            if(x <= VIEW_W - 6 || c0 == cc) break;
-            c0++;
+            for(int c = tv.c0; c <= tv.cc; c++) x += w[c];
+            if(x <= VIEW_W - 6 || tv.c0 == tv.cc) break;
+            tv.c0++;
         }
-        os_clear();
-        char more[24];
-        snprintf(more, sizeof more, t.cut ? "(cut)" : "");
-        status_title(more);
-        int x = 0;
-        for(int c = c0; c < t.cols && x < VIEW_W; c++) {
-            char s[CUDB_CELL * 2 + 8];
-            /* the headings */
-            fill(x, TOP, x + w[c] - 1, TOP + 21, LIGHT);
-            if(f) cell_text(b, n, &t, 0, c, s, sizeof s);
-            else head_letters(c, s);
-            text_bold(pxx(x + 4), pxy(TOP + 2), OS_BLACK, s);
-            for(int r = r0, y = TOP + 22; r < t.rows && page_row(y, 20, TOP + 22, TO_PAGE); r++, y += 20, page_row_end()) {
-                bool lit = r == cr && c == cc;
-                if(lit) fill(x, y, x + w[c] - 1, y + 19, OS_BLACK);
-                cell_text(b, n, &t, r, c, s, sizeof s);
-                for(int m = (int)strlen(s); m > 0 && os_text_raw_width(OSF_MENU, s) > w[c] - 8; ) s[--m] = 0;   /* (never over the next column) */
-                double v;
-                int tx = x + 4;
-                if(cudb_cell_number(&t, s, &v)) tx = x + w[c] - 6 - os_text_raw_width(OSF_MENU, s);
-                os_text_raw(pxx(tx), pxy(y + 1), OSF_MENU, lit ? OS_WHITE : OS_BLACK, s);
-            }
-            x += w[c];
-            fill(x - 1, TOP, x - 1, FR_H - 1, LIGHT);
-        }
-        fill(0, TOP + 21, VIEW_W - 1, TOP + 21, GREY);
-        if(t.rows - f > vis) scrollbar(t.rows - f, r0 - f, vis, TOP + 24, VIEW_H - 26);
+        draw_table();
         dupdate();
         int k = view_key();
         if(k == K_HOME || k == K_BACK || k == K_AC) break;
-        if(k == K_DOWN && cr < t.rows - 1) cr++;
-        if(k == K_UP && cr > f) cr--;
-        if(k == K_RIGHT && cc < t.cols - 1) cc++;
-        if(k == K_LEFT && cc > 0) cc--;
-        if(k == K_PGDOWN) { cr += vis; if(cr > t.rows - 1) cr = t.rows - 1; }
-        if(k == K_PGUP) { cr -= vis; if(cr < f) cr = f; }
-        page_on(k, cr - f, t.rows - f);         /* V200HOLD */
-        if(cr < f && t.rows > f) cr = f;
-        if(k == K_TOOLS && t.rows > f) {
-            popitem_t it[1] = { { "Send to List", NULL, 0 } };
-            if(popup_list("Tools", it, 1, 0, NULL) == 0) send_column(b, n, &t, cc);
+        char word_[24];
+        popitem_t const send = { "Send to List", NULL, 0 };
+        int more, g = find_key(k, word_, draw_table, t->rows > f ? &send : NULL, &more);
+        if(g == 2) {
+            if(!table_find(word_, true, tv.cr, tv.cc, draw_table)) continue;
         }
+        else if(g) find_step(g);
+        if(g) { table_to_hit(); continue; }
+        if(more) { send_column(b, n, t, tv.cc); continue; }
+        if(k == K_DOWN && tv.cr < t->rows - 1) tv.cr++;
+        if(k == K_UP && tv.cr > f) tv.cr--;
+        if(k == K_RIGHT && tv.cc < t->cols - 1) tv.cc++;
+        if(k == K_LEFT && tv.cc > 0) tv.cc--;
+        if(k == K_PGDOWN) { tv.cr += vis; if(tv.cr > t->rows - 1) tv.cr = t->rows - 1; }
+        if(k == K_PGUP) { tv.cr -= vis; if(tv.cr < f) tv.cr = f; }
+        page_on(k, tv.cr - f, t->rows - f);     /* V200HOLD */
+        if(tv.cr < f && t->rows > f) tv.cr = f;
     }
-    cudb_csv_free(&t);
+    find_forget();
+    cudb_csv_free(t);
     free(b);
+    tv.b = NULL;
 }
 
 //--- pictures ------------------------------------------------------------------------
@@ -977,6 +1415,8 @@ static void pic_loop(pic_t *pp, bool pdf, cimg_t const *raw)
         else if((key == K_PREVTAB || key == K_PGUP) && pdf && k > 0) { k--; loaded = false; sy = 0; page_on(key, k, p.pages); }
         else if(key == K_PGDOWN) { sy += VIEW_H - 20; page_on(key, sy, maxy + 1); }
         else if(key == K_PGUP) { sy -= VIEW_H - 20; page_on(key, sy, maxy + 1); }
+        /* V200NOTEFIND: where Find is in a note: said here that there is none */
+        else if(key == K_TOOLS) popup_message3("Words in pictures and", "PDF pages can't be", "searched, only titles.", NULL);
     }
     free(pg.data);
     free(p.off);
@@ -1083,6 +1523,18 @@ static void add_files_screen(void)
     read_index();
     filter();
     sel = top = 0;
+}
+
+/* V200NOTEFIND: row r of the list opened: one found by its text at the line shown under it, the words marked */
+static void view_row(int r)
+{
+    int i = shown[r];
+    if(inside && inside[i].at >= 0) {
+        strcpy(open_at_word, word);
+        open_at = inside[i].at;
+    }
+    view(&ent[i]);
+    open_at_word[0] = 0;
 }
 
 static void view(cudb_entry_t const *e)
@@ -1401,6 +1853,40 @@ static int fuzz_cui(uint8_t *b, int cap)
     return n;
 }
 
+/* V200NOTEFIND: one or two stretches of the text to look for */
+static void fuzz_words(char const *s, int n, int it, char what[CUDB_WHAT])
+{
+    int o = 0;
+    for(int w = 0; w < 1 + it / 4 % 2 && n; w++) {
+        int at = (it * 7919 + w * 104729) % n, len = 2 + (it >> 3) % 9;
+        char t[40];
+        cudb_text(s + at, len < n - at ? len : n - at, t, sizeof t);
+        if(w) what[o++] = ' ';
+        o += snprintf(what + o, CUDB_WHAT - o, "%s", t);
+    }
+    what[o] = 0;
+}
+/* the list's search of that file against the viewer's places in the same bytes; 1: they differ */
+static int fuzz_scan(char const *path, char const *s, int n, int type, char const *what)
+{
+    cudb_query_t q;
+    if(!cudb_query(what, &q)) return 0;
+    cudb_scan_t *sc = malloc(sizeof *sc);
+    int32_t at;
+    char line[CUDB_LINE] = "";
+    sc->read = scan_read;
+    sc->stop = NULL;
+    sc->ctx = (void *)path;
+    int r = cudb_scan(sc, type, &q, 0, &at, line);
+    free(sc);
+    if(r == CS_FOUND && (at < 0 || at >= n)) return 1;
+    if(type == CT_TABLE) return 0;          /* (its places are cells: words of two rows are none) */
+    cudb_hit_t *h;
+    int k = cudb_hits(s, n, type, &q, true, &h);
+    free(h);
+    return (k > 0) != (r == CS_FOUND);
+}
+
 /* Every reader and every drawing path of the viewers on n broken files: crashes,
    reads or writes outside a buffer and undefined behaviour are what ASan and
    UBSan catch; the counts printed say that each path ran. */
@@ -1421,7 +1907,7 @@ int cudb_fuzz(uint32_t seed, int count)
     cudb_entry_t *e = malloc(CUDB_MAX * sizeof *e);
     char *out = malloc(CAP + 64);
     uint16_t *row = malloc(2 * CUDB_PAGE_W);
-    int ran[8] = { 0 };
+    int ran[8] = { 0 }, bad = 0;
     if(!b || !e || !out || !row) return 1;
     file_mkdir("CUDB");
     for(int it = 0; it < count; it++) {
@@ -1461,6 +1947,19 @@ int cudb_fuzz(uint32_t seed, int count)
                 draw_note(total / 2, true);
                 draw_note(total > VIEW_H ? total - VIEW_H : 0, false);
             }
+            /* V200NOTEFIND: words of it looked for as the list and the viewer do: they agree, and every place is in the text */
+            char what[CUDB_WHAT];
+            fuzz_words(s, n, it, what);
+            for(int m = 0; m < 2 && nb; m++) if(note_find(what, m ? CT_SHEET : CT_NOTE, true, n / 3, NULL)) {
+                for(int i = 0; i < fnd.n; i++) if(fnd.hits[i].at < 0 || fnd.hits[i].len < 1 || fnd.hits[i].at + fnd.hits[i].len > nn) bad++;
+                note_to_hit(1 << 20);
+                draw_note(note_scroll, false);
+                find_step(-1);
+                draw_note(0, false);
+                ran[6]++;
+            }
+            find_forget();
+            bad += fuzz_scan("CUDB\\F.MD", s, n, it % 8 < 4 ? CT_SHEET : CT_NOTE, what);
             note_free();
             ran[1]++;
         }
@@ -1474,7 +1973,18 @@ int cudb_fuzz(uint32_t seed, int count)
                     cudb_csv_cell(s, n, &t, r, c, cell, sizeof cell);
                     cudb_number(cell, &v);
                 }
+                char what[CUDB_WHAT];           /* V200NOTEFIND */
+                cudb_query_t q;
+                cudb_hit_t *h;
+                fuzz_words(s, n, it, what);
+                if(cudb_query(what, &q)) {
+                    int k = cudb_csv_hits(s, n, &t, &q, false, &h);
+                    for(int i = 0; i < k; i++) if(h[i].at < 0 || h[i].at / 32 >= t.rows || h[i].at % 32 >= t.cols) bad++;
+                    if(k > 0) { free(h); ran[7]++; }
+                }
                 cudb_csv_free(&t);
+                file_write_exact("CUDB\\F.CSV", b, n);
+                bad += fuzz_scan("CUDB\\F.CSV", s, n, CT_TABLE, what);
             }
             ran[3]++;
         }
@@ -1506,8 +2016,9 @@ int cudb_fuzz(uint32_t seed, int count)
     }
     printf("cudb-fuzz %u %d: index %d, notes %d (maths drawn %d), tables %d, pictures %d (pages drawn %d)\n",
            seed, count, ran[0], ran[1], ran[2], ran[3], ran[4], ran[5]);
+    printf("cudb-find: marked %d notes, %d tables; failures %d\n", ran[6], ran[7], bad);
     free(b); free(e); free(out); free(row);
-    return 0;
+    return bad != 0;
 }
 
 /* V101FILES: the picture decoders (cudb_img.c) and the folder's names on
