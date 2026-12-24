@@ -22,6 +22,7 @@ os_next_t python_run(void);
 os_next_t basen_run(void);
 os_next_t fin_run(void);
 os_next_t geom_run(void);
+os_next_t fin_main(void), geom_main(void);      /* ... themselves, in CGAPPS.CGP; the two above say so when it isn't installed */
 /* (geom_file_load with n 0: 2 if one of that name is there) */
 /* V101GEOM3: Geometry's files for the Memory app (geom_file.h): how many (the drawing itself last, "@IMAGE"),
    each as one of Casio's .g4m files (malloc'd), and one of those into Main Memory (1 done, 0 not Geometry's,

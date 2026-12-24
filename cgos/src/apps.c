@@ -1,6 +1,7 @@
 /* The app table and the stubs for apps that are not built yet. */
 #include "apps.h"
 #include "osfont.h"
+#include "parts.h"
 
 extern bopti_image_t img_sys_status;
 
@@ -55,6 +56,10 @@ STUB(basen_run, 13)
 STUB(memory_run, 17)
 STUB(exam_run, 19)
 LATER(econ_run, 20)
+
+/* These two are a part (docs/ARCHITECTURE.md) */
+os_next_t fin_run(void) { return PART_READY(apps, NULL) ? fin_main() : GO_HOME; }
+os_next_t geom_run(void) { return PART_READY(apps, NULL) ? geom_main() : GO_HOME; }
 
 app_t const apps[APP_COUNT] = {
     {"calc", calc_run}, {"equation", eq_run}, {"dist", dist_run}, {"stat", stat_run}, {"gt", gt_run},
