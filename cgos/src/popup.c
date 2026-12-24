@@ -656,6 +656,29 @@ int list_page(int k, int sel, int top, int vis, int n)
     return sel;
 }
 
+/* cards.h's two that the menus use too: here, for cards.c is in Geometry and Financial's part, and a menu may not open that.
+   card_key: which choice a key is (0 up), from the top of the whole list as Casio's popups count; 0 the tenth, then A to E
+   with ALPHA; -1: none */
+int card_key(int k, int n)
+{
+    bool const alpha = keypad_mod() == 2 || keypad_mod() == 3;
+    if(!os_extras) return -1;
+    for(int i = alpha ? 10 : 0; i < (alpha ? BADGES : 10) && i < n; i++) if(k == pick_key(i)) return i;
+    return -1;
+}
+int card_number(int x, int y, int i, uint16_t ink, uint16_t bg, int c0, int c1)
+{
+    static uint8_t const wide[15] = { 5, 3, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 3, 5 };
+    if(popup_num_dx() || !os_extras || i > 14) return 0;       /* (Settings > Show Option Numbers off) */
+    char const t[2] = { i < 9 ? '1' + i : i == 9 ? '0' : 'A' + i - 10, 0 };
+    if(c0 < 0) c0 = 0;
+    if(c1 > FR_H - 1) c1 = FR_H - 1;
+    for(int r = 0; r < 15; r++) for(int c = wide[r]; c < 15 - wide[r]; c++)
+        if(x + c >= 0 && x + c < FR_W && y + r >= c0 && y + r <= c1) gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + x + c] = ink;
+    if(y + 3 >= c0 && y + 3 <= c1) os_text_raw(FR_X + x + (16 - os_text_raw_width(OSF_SMALL, t)) / 2, FR_Y + y + 3, OSF_SMALL, bg, t);
+    return 19;
+}
+
 void menu_number(int x, int y, int i, uint16_t ink)
 {
     if(os_extras) card_number(x, y, i, ink, gint_vram[DWIDTH * (FR_Y + y) + FR_X + x], 0, FR_H - 1);     /* (the row's own colour, the theme's too) */

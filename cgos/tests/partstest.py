@@ -148,6 +148,10 @@ o = A.drv(*with_('missing', 'python'), 'press=POW', 'wait=2500', 'press=NEXTTAB'
           *[x for k in '1234' for x in ('press=' + k, 'wait=500')])
 check('missing: no file calls at a key', 't0' in o and not calls(o), o[-300:])
 
+#--- the numbers on the full-screen menus are the core's: Database and Distribution don't open Geometry and Financial's file (V200KIN173)
+o = A.drv('load=' + state(), 'press=SQRT', 'wait=2500', 'press=HOME', 'wait=1500', 'press=3', 'wait=1500', *DONE)
+check('a menu with numbers opens nothing of the apps', len(peeks(o)) == len(packs) and 'apps' not in opened(peeks(o)) and 'FAULT' not in o, o[-300:])
+
 #--- Calculate: a plain sum opens nothing and reads nothing; an equation opens the symbolic maths once; without it, one message and the sum before stands
 keys = lambda s: [x for k in s.split() for x in ('press=' + k, 'wait=400')]
 SUM, EQ = keys('1 PLUS 2 EXE') + ['wait=1500'], keys('XTT SQUARE SHIFT LPAR 9 EXE') + ['wait=3500']

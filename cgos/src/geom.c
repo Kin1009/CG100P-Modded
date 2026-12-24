@@ -836,7 +836,7 @@ static int mkind = -1;          /* the measurement box's kind: an index into the
 /* the selection as the measurement box reads it: its kinds (nk), the one shown (*m, an index in *ki) */
 static int m_now(int *s, int *ns, int *k, int *nk, int *ki)
 {
-    int def, n = sel_list(s, MSEL);
+    int def = 0, n = sel_list(s, MSEL);
     if(n > MSEL) n = 0;
     bool fig;
     *nk = n ? m_kinds(s, n, k, &def) : 0;

@@ -53,26 +53,6 @@ int card_text(int x, int y, int w, uint16_t c, bool bold, char const *s, int c0,
     return x + tw;
 }
 
-/* which choice a key is (0 up), counted from the top of the whole list as Casio's popups do (popup.c pick_key):
-   1 to 9, 0 the tenth, then A to E with ALPHA; -1: none */
-int card_key(int k, int n)
-{
-    static uint8_t const keys[15] = { K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_0, K_XTT, K_FRAC, K_SQRT, K_POW, K_SQUARE };
-    bool const alpha = keypad_mod() == 2 || keypad_mod() == 3;
-    if(!os_extras) return -1;
-    for(int i = alpha ? 10 : 0; i < (alpha ? 15 : 10) && i < n; i++) if(k == keys[i]) return i;
-    return -1;
-}
-int card_number(int x, int y, int i, uint16_t ink, uint16_t bg, int c0, int c1)
-{
-    static uint8_t const wide[15] = { 5, 3, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 3, 5 };
-    if(popup_num_dx() || !os_extras || i > 14) return 0;       /* (Settings > Show Option Numbers off) */
-    char const t[2] = { i < 9 ? '1' + i : i == 9 ? '0' : 'A' + i - 10, 0 };
-    for(int r = 0; r < 15; r++) for(int c = wide[r]; c < 15 - wide[r]; c++) dot(x + c, y + r, ink, c0, c1);
-    if(y + 3 >= c0 && y + 3 <= c1) os_text_raw(FR_X + x + (16 - os_text_raw_width(OSF_SMALL, t)) / 2, FR_Y + y + 3, OSF_SMALL, bg, t);
-    return 19;
-}
-
 int card_cap(int x, int y, char const *key, uint16_t ink, uint16_t bg)
 {
     bool tab = !strcmp(key, "~"), lr = !strcmp(key, "<>");
