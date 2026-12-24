@@ -4,14 +4,13 @@ breakpoints. Every step of an animation ends in anim_step (theme.c): the times i
 
 cgemu runs 45 million instructions a second and has no caches or bus waits: a real calculator's times differ
 (~/dev/cg100/DEVICE-TODO.md has what to look at there)."""
-import partfiles
 import os, re, struct, subprocess, threading
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOMED = os.path.expanduser('~')
 WORK = os.environ.get('CG_V200ANIM_WORK', os.path.join(HOMED, 'dev/cg100/v200anim/t'))
-os.environ.setdefault('CG_EMU_GO', os.path.join(HOMED, 'dev/cg100/casio-emu/casio-cg50-v200snap/emu_go'))
 os.environ['CG_V101_WORK'] = WORK + '/base'
+import emustore                                         # noqa: E402
 import v101emu as E                                     # noqa: E402
 from onbcfg import seen_cfg                             # noqa: E402
 ELF = os.path.join(HERE, '..', 'build-cg', 'cgos')
@@ -55,15 +54,7 @@ def build():
     os.makedirs(WORK + '/base', exist_ok=True)
     os.chmod(WORK, 0o700)
     E.build()
-    bd = os.path.join(WORK, 'drv-src')
-    os.makedirs(bd, exist_ok=True)
-    src = open(HERE + '/v200snap_emu/main.go').read()
-    mod = 'module drv\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n' % E.EMU_GO
-    old = lambda f: open(os.path.join(bd, f)).read() if os.path.exists(os.path.join(bd, f)) else None
-    if old('main.go') != src or old('go.mod') != mod or not os.path.exists(WORK + '/drv'):
-        open(os.path.join(bd, 'main.go'), 'w').write(src)
-        open(os.path.join(bd, 'go.mod'), 'w').write(mod)
-        subprocess.run([E.GO, 'build', '-o', WORK + '/drv', '.'], cwd=bd, check=True)
+    emustore.link('v200snap_emu', WORK + '/drv')
 
 
 def drv(*steps):
@@ -97,15 +88,13 @@ def cfg(name, vals):
 def installed(name, vals, g3a=None, files=(), start=True, parts=True):
     """CG100+'s HOME with those settings: a state (start=False: it is installed, the OS's menu is open; parts=False: without its parts)"""
     g3a = g3a or E.NORMAL
-    files = tuple(files) + (tuple(partfiles.of(g3a)) if parts else ())
-    c = cfg(name, vals)
-    with _lock: b = E.base()
+    c, b = cfg(name, vals), emustore.stored(g3a, parts=parts)
     st, kf = WORK + '/' + name + '.state', WORK + '/' + name + '.key'
-    key = E.sha(b, g3a, c, WORK + '/drv', *[f for f, _ in files]) + repr(files)
+    key = E.sha(b, c, WORK + '/drv', *[f for f, _ in files]) + repr(files)
     if not os.path.exists(st) or not os.path.exists(kf) or open(kf).read() != key:
-        o = drv('load=' + b, 'put=%s:CG100P.CFG' % c, *['put=%s:%s' % f for f in files], 'put=%s:CGOS.g3a' % g3a,
+        o = drv('load=' + b, 'put=%s:CG100P.CFG' % c, *['put=%s:%s' % f for f in files],
                 *(['launch=CGOS.g3a', 'wait=2500'] if start else []), 'save=' + st)
-        if ('launch CGOS.g3a settled true' if start else 'put CGOS.g3a') in o: open(kf, 'w').write(key)
+        if (emustore.STARTED if start else 'put CG100P.CFG') in o: open(kf, 'w').write(key)
         else: print('not installed: %s: %s' % (name, o[-300:]))
     return st
 

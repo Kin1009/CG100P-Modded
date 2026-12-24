@@ -29,6 +29,24 @@ if os.path.exists(g3a):
     check('CGOS.g3a: under the core\'s own limit', len(b) <= CORE, '%d bytes, %d too many: docs/ARCHITECTURE.md, "how to add one"' % (len(b), len(b) - CORE))
     print('CGOS.g3a: %d bytes, %d left of the core\'s limit' % (len(b), CORE - len(b)))
 else: print('no CGOS.g3a: ./build.sh cgos')
+# V200BATCH: any file can fill the giac build's static RAM (v1hwtest looks too, but it is a slow suite: groups.txt)
+def symbol(elf, name):
+    b = open(elf, 'rb').read()
+    at, n = struct.unpack('>I', b[32:36])[0], struct.unpack('>H', b[48:50])[0]
+    sec = [struct.unpack('>10I', b[at + 40 * i:at + 40 * i + 40]) for i in range(n)]
+    for s in sec:
+        if s[1] != 2: continue                    # (the symbols; s[6]: their names' section)
+        text = b[sec[s[6]][4]:sec[s[6]][4] + sec[s[6]][5]]
+        i = text.find(b'\0' + name.encode() + b'\0') + 1
+        for o in range(s[4], s[4] + s[5], 16):
+            if i and struct.unpack('>I', b[o:o + 4])[0] == i: return struct.unpack('>I', b[o + 4:o + 8])[0]
+    return 0
+elf = '../../build-giac/cgos/build-cg/cgos'
+if os.path.exists(elf):
+    end = symbol(elf, '_euram')
+    check('the giac build: its static RAM fits the 512 KiB, 512 B to spare', 0x08100000 < end <= 0x08180000 - 512, hex(end))
+    print('the giac build: %d bytes of static RAM left' % (0x08180000 - end))
+else: print('no giac build: tools/build-giac.sh')
 check('ROM_K: the linker allows no larger image', re.findall(r'ROM_K (\d+)', read('../CMakeLists.txt')) == [str(CORE - G3A_HEADER >> 10)])
 check('CI looks for the same number', re.findall(r'-le (\d+) \]', read('../../.github/workflows/build.yml')) == [str(CORE)])
 for f in ('../../AGENTS.md', '../../docs/DEVELOPING.md'): check(f[6:] + ' says it', '2,097,152' in read(f) and '3548 KiB' not in read(f))
