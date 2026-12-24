@@ -42,11 +42,12 @@ def calls(x):
     """the calls of a section's functions, following the instructions from each function's first (constants lie between them,
     and right behind a call that never returns: what an instruction loads as a constant is no call)"""
     base, end, off = sh[x][3], sh[x][3] + sh[x][5], sh[x][4]
+    first = max([base] + [a for a, n in starts[x].items() if re.fullmatch('_late_\\w+_code', n)])      # (a pack's variables come before its code)
     op = lambda a: struct.unpack_from('>H', f, off + a - base)[0]
     seen, todo, found, table = set(), sorted(where.get(x, [])), [], set()
     while todo:
         a, reg, last = todo.pop(), {}, 0                                 # reg: registers with a constant from the function's table
-        while base <= a < end and (a not in seen or last):
+        while first <= a < end and (a not in seen or last):
             seen.add(a)
             o, d = op(a), last
             h = o >> 12

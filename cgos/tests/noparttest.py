@@ -13,8 +13,8 @@ def check(name, ok, info=''):
     global passed, total
     total += 1; passed += bool(ok)
     if not ok or '-v' in sys.argv: print('%-4s %s %s' % ('ok' if ok else 'FAIL', name, str(info)[:400] if not ok else ''))
-MATHS, PYTHON, SCI, GCSE, CS = 'cas,solve,formula', 'python,pyplus', 'lab,phys', 'gcse', 'cs'
-ALL = ','.join((MATHS, PYTHON, SCI, GCSE, CS))
+MATHS, PYTHON, SCI, GCSE, CS, DISC = 'cas,solve,formula', 'python,pyplus', 'lab,phys', 'gcse', 'cs', 'disc'
+ALL = ','.join((MATHS, PYTHON, SCI, GCSE, CS, DISC))
 def run(keys, no='', board=0, **env):
     e = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
     e.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_BOARD=str(board), **env)
@@ -79,6 +79,18 @@ for w, name in (('TURING', 'Turing Machine'), ('HASH TABLE', 'Hash Table'), ('CO
 bn = 'HOME SQUARE TOOLS'
 a, b = run(bn), run(bn, CS)
 check("Base-N's tools: said", 'Computer Science' in a['t'] and "Can't open Computer Science" in ' '.join(b['t']) and "It isn't installed" in b['t'], j(a) + ' / ' + j(b))
+
+#--- Discrete: Solve a Question's last row of the Further types, the searches; it is on Computer Science's screens, so it goes with that part too
+Q = lambda w: ['HOME', '0'] + ['DOT' if c == ' ' else LET[c] for c in w.upper()]
+for w, name in (('KRUSKAL', 'Minimum Spanning Tree'), ('ROUTE INSPECTION', 'Route Inspection'), ('SIMPLEX', 'Simplex Algorithm')):
+    for no in (DISC, CS):
+        for where in (find, Q):
+            a, b = run(where(w)), run(where(w), no)
+            check('%s: there with it, not without %s' % (w, no), any(name in x for x in a['t'][1:]) and b['rc'] == 0 and not any(name in x or 'Discrete' in x for x in b['t'][1:]), j(b))
+a, b, c = run('HOME 0 UP'), run('HOME 0 UP', DISC), run('HOME 0 UP', CS)
+check("Discrete not installed: not in Question's list", 'Further: Discrete, Decision' in a['t'] and not any('Discrete, Dec' in x for x in b['t'] + c['t']) and 'Further: Explain, Mechanics' in b['t'], j(b))
+a, b = run(find('TURING')), run(find('TURING'), DISC)
+check('... Computer Science without it is as with it', a['img'] == b['img'] and run(find('HASH TABLE') + ['OK'], DISC)['img'] == run(find('HASH TABLE') + ['OK'])['img'])
 
 #--- none of them: the + off is Casio's OS as before; every app opens
 WALK = ['HOME', 'HOME 1 5 PLUS 2 EXE', 'HOME 1 SETTINGS', 'HOME 1 CATALOG UP UP UP', 'HOME SQRT', 'HOME 2', 'HOME 5']
