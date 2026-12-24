@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as st:
     cfg = os.path.join(st, 'CG100P.CFG')
     r = run(ROW + 'EXE DOWN DOWN EXE BACK HOME 1 SETTINGS UP UP UP UP UP UP UP', SIM_STORE=st)
     check('GCSE chosen, left, HOME, come back: GCSE', shown(r) == 'GCSE', j(r))
-    b = open(cfg, 'rb').read()
+    b = open(cfg, 'rb').read()[:96]         # (V200STOP: a second part since, for the 81st value on)
     check('saved as 2', b[AT] == 2, b[:12].hex())
     r = run(ROW, SIM_STORE=st)
     check('a restart: still GCSE', shown(r) == 'GCSE', j(r))

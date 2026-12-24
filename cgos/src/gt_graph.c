@@ -14,6 +14,7 @@
 #include "theme.h"
 #include "settings.h"
 #include "lines.h"
+#include "txtadd.h"
 
 int gt_shade_fn = -1, gt_shade_fn2 = -1;     /* ∫dx: down to the axis, or to graph 2 */
 double gt_shade_lo, gt_shade_hi;
@@ -681,7 +682,7 @@ static char const *et_txt2;
 static double et_e(int e, double x, double y)
 {
     double g = 0, a, h = 1e-7 * (gt_xmax - gt_xmin);
-    if(e == 2 && (!eq_pt(x + h, y, &g) || !eq_pt(x - h, y, &a) || isnan(g -= a))) g = 0;    /* (a fine step: 0.25 dot's is off by h^2 f''') */
+    if(e == 2 && (!eq_pt(x + h, y, &g) || !eq_pt(x - h, y, &a) || (g -= a, g != g))) g = 0;    /* (a fine step: 0.25 dot's is off by h^2 f''') */
     if(e == 3 && !eq_ptx(et_txt2, x, y, &g)) g = NAN;
     return e < 2 ? (e ? x : y) : g;
 }
@@ -3713,7 +3714,7 @@ static void integral_of(int fi, int fb, double lo, double hi, double size)
             for(int j = 0; j < ncross; j++) {
                 gt_num_text(cx_[j], v, sizeof v);
                 int was = len;
-                len += snprintf(t + len, sizeof t - len, "%s%s", j ? ", " : "", v);
+                len = txt_add(t, sizeof t, len, "%s%s", j ? ", " : "", v);
                 if(os_text_width(OSF_MENU, t) > 360 && j) { snprintf(t + was, sizeof t - was, ", ..."); break; }   /* what fits */
             }
             drect(FR_X, FR_Y + 24, FR_X + os_text_width(OSF_MENU, t) + 1, FR_Y + 45, OS_WHITE);
@@ -3726,7 +3727,7 @@ static void integral_of(int fi, int fb, double lo, double hi, double size)
                 for(int j = 0; j <= ncross && fit < 2; j++) {
                     if(fit && fabs(part[j]) >= 0.01) ev_num_text(fabs(part[j]), 6, (char)0x87, v, sizeof v);
                     else area_text(fabs(part[j]), true, v, sizeof v);
-                    len += snprintf(t + len, sizeof t - len, "%s%s", j ? "+" : "", v);
+                    len = txt_add(t, sizeof t, len, "%s%s", j ? "+" : "", v);
                 }
                 area_text(tot, true, v, sizeof v);
                 snprintf(t + len, sizeof t - len, "%s%s", fit > 1 ? "" : "=", v);

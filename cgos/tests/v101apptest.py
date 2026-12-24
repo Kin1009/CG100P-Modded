@@ -3,7 +3,7 @@ r"""V101FIX item 1: the OS-app hand-off (v1osapp) is gone; HOME's apps that CG10
 
 Sayer, 18 Dec (1.0.1): HOME's Spreadsheet, Geometry, Prob Sim, Conic Graphs, Python and E-CON5 no longer leave
 CG100+ for Casio's own app. Spreadsheet and Prob Sim say "Not built yet" (built next, v101sheet / v101probsim);
-E-CON5 and 3D Graph say "Coming in a future update".
+E-CON5 says "Coming in a future update".
 V101SHEET: Spreadsheet is built now (sheet.c): its checks look for the app itself, and BACK stays on its grid.
 V110CONIC: Conic Graphs too (conic.c): BACK stays on its Type tab.
 V110DYNA: Dyna Graph too (dyna.c): BACK stays on its Function tab.
@@ -57,7 +57,7 @@ def texts(err):
 
 
 # app: (its place on CG100+'s HOME (UK order), its badge key, its name, its line)
-NOT_BUILT, COMING = 'Not built yet. HOME or BACK returns.', 'Coming in a future update.'
+COMING = 'Coming in a future update.'
 APPS = {
     'sheet':   (10, 'FRAC',  'Spreadsheet',  None),         # V101SHEET: built (sheet.c)
     'probsim': (16, 'SIN',   'Prob Sim',     None),         # V101PROBSIM: built (probsim.c)
@@ -99,7 +99,7 @@ for n, (i, k, name, line) in APPS.items():
                       out and out != res[n + m + '/on-it'][0] and not any('Not built' in x or 'Coming' in x for x in t)
                       and 'LEAVE CG100+' not in err and not re.search(r'^OSAPP ', err, re.M), t)
                 continue
-            want = [name, line] + ([] if line == NOT_BUILT else ['HOME or BACK returns.'])
+            want = [name, line]         # (V200KINFIX: a pop-up over HOME)
             check('page %s%s by %s: %s' % (n, m, key, ' / '.join(want)),
                   all(w in t for w in want) and 'LEAVE CG100+' not in err and not re.search(r'^OSAPP ', err, re.M)
                   and not any('Casio' in x for x in t), t)
@@ -127,8 +127,7 @@ for p in ('lib/cg.h', 'lib/sys.c', 'cgos/sim/cg.h', 'cgos/sim/sim.c', 'cgos/src/
     hits = [l.strip() for l in src(p).splitlines() if gone.search(l) and 'V101FIX' not in l]
     check('src %s: no hand-off code left' % p, not hits, hits)
 appsc = src('cgos/src/apps.c')
-stubs = set(re.findall(r'STUB\((\w+), *\d+\)', appsc))
-later = set(re.findall(r'LATER\((\w+), *\d+\)', appsc))
+stubs = later = set(re.findall(r'^os_next_t (\w+)\(void\) __attribute__\(\(weak\)\);', appsc, re.M))       # (V200KINFIX)
 check('src: Prob Sim is built (V101PROBSIM: probsim.c, no stub)', 'probsim_run' not in stubs and 'os_next_t probsim_run(void)' in src('cgos/src/probsim.c'), stubs)
 check('src: Spreadsheet is built (V101SHEET: sheet.c, no stub)', 'sheet_run' not in stubs and 'os_next_t sheet_run(void)' in src('cgos/src/sheet.c'), stubs)
 check('src: Geometry is built (V110GEOM: geom.c, no stub)', 'geom_run' not in stubs and 'geom_run' not in later and 'os_next_t geom_run(void)' in src('cgos/src/geom.c'), later)
@@ -137,9 +136,9 @@ check('src: Dyna Graph is built (V110DYNA: dyna.c, no stub)', 'dyna_run' not in 
 check('src: 3D Graph is built (V110G3D: g3d.c, no stub)', 'g3d_run' not in stubs and 'g3d_run' not in later and 'os_next_t g3d_run(void)' in src('cgos/src/g3d.c'), later)
 check('src: Financial is built (V110FIN: fin.c, no stub)', 'fin_run' not in stubs and 'fin_run' not in later and 'os_next_t fin_run(void)' in src('cgos/src/fin.c'), later)
 check('src: Python is built (V110PYTHON: python.c, no stub)', 'python_run' not in stubs and 'python_run' not in later and 'os_next_t python_run(void)' in src('cgos/src/python.c'), later)
-check('src apps.c: the last one is app_coming ("Coming in a future update")',
-      later == {'econ_run'}, later)
-check('src apps.c: both pages\' lines', NOT_BUILT in appsc and COMING in appsc and '"HOME or BACK returns."' in appsc)
+check('src apps.c: E-CON5 (and Exam Mode) are the ones not built: app_coming ("Coming in a future update")',
+      later == {'econ_run', 'exam_run'}, later)
+check('src apps.c: the pop-up\'s line, and no page of its own', COMING in appsc and 'app_page' not in appsc and 'HOME or BACK returns' not in appsc)
 said = []
 for d in ('cgos/src', 'lib'):
     for f in sorted(os.listdir(os.path.join(ROOT, d))):

@@ -646,6 +646,49 @@ func main() {
 			// a key tap with no settling (for seq)
 			r, c, _ := cg50emu.CG100Key(v)
 			e.InjectKey(r, c)
+		case "call":
+			// V200CORE: call=FN@AT:STRING,STRING: the add-in's function at FN called with these texts, the next time the add-in comes to AT
+			// (a function it calls while it waits for a key); prints what it returned
+			as, ts, _ := strings.Cut(v, ":")
+			fs, hs, _ := strings.Cut(as, "@")
+			fn, _ := strconv.ParseUint(fs, 16, 32)
+			at, _ := strconv.ParseUint(hs, 16, 32)
+			id := e.AddBreakpoint(uint32(at))
+			var was cg50emu.Regs
+			state := 0
+			for i := 0; i < 200000 && state < 2 && e.Fault() == ""; i++ {
+				e.Step(10000)
+				s, ok := e.Stopped()
+				if !ok {
+					continue
+				}
+				r := e.Registers()
+				if s.Reason == cg50emu.StopBreakpoint && state == 0 {
+					was = r
+					sp := r.R[15] - 1024
+					for k, t := range strings.Split(ts, ",") {
+						a := sp + 256*uint32(k+1)
+						e.WriteMemory(a, append([]byte(t), 0), false)
+						e.SetRegister(fmt.Sprintf("r%d", 4+k), a)
+					}
+					e.SetRegister("r15", sp)
+					e.SetRegister("pr", uint32(at))
+					e.SetRegister("pc", uint32(fn))
+					state = 1
+				} else if s.Reason == cg50emu.StopBreakpoint && r.R[15] == was.R[15]-1024 {
+					fmt.Println("call ok", int32(r.R[0]))
+					for k := range r.R {
+						e.SetRegister(fmt.Sprintf("r%d", k), was.R[k])
+					}
+					e.SetRegister("pr", was.PR)
+					state = 2
+				}
+				e.Continue()
+			}
+			e.RemoveBreakpoint(id)
+			if state < 2 {
+				fmt.Println("call failed", state, e.Fault())
+			}
 		case "work", "acat":
 			// work=KEY:MAX: from KEY's press to the first 30 ms asleep; acat=KEY:N:MAX: AC tapped N ms after KEY, from AC to asleep
 			p := strings.Split(v, ":")
@@ -690,49 +733,6 @@ func main() {
 				}
 			}
 			fmt.Printf("%s %s %d ms, last frame %d\n", strings.ToUpper(k), v, t+5-sl*5, changed)
-		case "call":
-			// V200CORE: call=FN@AT:STRING,STRING: the add-in's function at FN called with these texts, the next time the add-in comes to AT
-			// (a function it calls while it waits for a key); prints what it returned
-			as, ts, _ := strings.Cut(v, ":")
-			fs, hs, _ := strings.Cut(as, "@")
-			fn, _ := strconv.ParseUint(fs, 16, 32)
-			at, _ := strconv.ParseUint(hs, 16, 32)
-			id := e.AddBreakpoint(uint32(at))
-			var was cg50emu.Regs
-			state := 0
-			for i := 0; i < 200000 && state < 2 && e.Fault() == ""; i++ {
-				e.Step(10000)
-				s, ok := e.Stopped()
-				if !ok {
-					continue
-				}
-				r := e.Registers()
-				if s.Reason == cg50emu.StopBreakpoint && state == 0 {
-					was = r
-					sp := r.R[15] - 1024
-					for k, t := range strings.Split(ts, ",") {
-						a := sp + 256*uint32(k+1)
-						e.WriteMemory(a, append([]byte(t), 0), false)
-						e.SetRegister(fmt.Sprintf("r%d", 4+k), a)
-					}
-					e.SetRegister("r15", sp)
-					e.SetRegister("pr", uint32(at))
-					e.SetRegister("pc", uint32(fn))
-					state = 1
-				} else if s.Reason == cg50emu.StopBreakpoint && r.R[15] == was.R[15]-1024 {
-					fmt.Println("call ok", int32(r.R[0]))
-					for k := range r.R {
-						e.SetRegister(fmt.Sprintf("r%d", k), was.R[k])
-					}
-					e.SetRegister("pr", was.PR)
-					state = 2
-				}
-				e.Continue()
-			}
-			e.RemoveBreakpoint(id)
-			if state < 2 {
-				fmt.Println("call failed", state, e.Fault())
-			}
 		case "launch":
 			i, err := e.LoaderIndex(v)
 			if err != nil || i < 0 {

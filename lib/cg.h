@@ -92,6 +92,8 @@ bool cg_remote_start(void);
 int cg_lz_unpack(uint8_t const *s, int slen, uint8_t *dst, int dmax);
 void cg_remote_stop(void);
 bool cg_remote_connected(void);
+/* ... and is being talked to: a message in the last two minutes, or a replay */
+bool cg_remote_used(void);
 /* CLK1: the USB module is powered (link open, host or not): never a raised clock */
 bool cg_remote_open(void);
 /* V110FIXES: around everything that enters the OS (a world switch): the USB module is off in

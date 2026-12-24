@@ -7,6 +7,9 @@
 #include "country.h"
 #include "lang.h"
 #include "settings.h"
+#include "os.h"
+#include <stdlib.h>
+#include <string.h>
 
 uint8_t country_cur = CTRY_UK;
 
@@ -34,6 +37,22 @@ static bool os_set(int w)
     return true;
 }
 #endif
+
+bool country_os200(void)
+{
+    static int8_t is = -1;      /* (asked once: HOME asks for every cell's place) */
+    if(is < 0) {
+#ifdef M2_HOST
+        char const *v = getenv("SIM_OSVER");
+#else
+        char const *v = cg_os_version();
+#endif
+        is = v && !memcmp(v, "02.00", 5);
+    }
+    return is;
+}
+
+bool home_has(int app) { return app != ECON5 || !country_os200(); }
 
 void country_choose(int c)
 {
