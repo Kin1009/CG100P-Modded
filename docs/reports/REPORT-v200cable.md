@@ -85,6 +85,9 @@ does not touch a module nobody uses would save that and the clock.
 
 v200powertest passes with its numbers unchanged: HOME looks at the cable once a second, as before. Its cable check now counts our box, since Casio's is no longer opened there.
 
+**Size:** this job adds 2,916 bytes to CGOS.g3a (1,819,948 of 2,097,152). The size suite was red on main before it: its table was measured before v200smooth's
+smooth graph lines landed beside it, and those take about 23 KB. The table here is written again with both, so 23 KB of the step up are not this job's.
+
 ## 8. What stays open
 
 - **The drive itself.** The emulator's computer gets no answer from Casio's USB Flash code, on Casio's own HOME either (error -110 in both). So "the drive is there at the first try" is unproven.

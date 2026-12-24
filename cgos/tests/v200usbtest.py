@@ -45,7 +45,7 @@ def check(name, ok, why=''):
         print('ok   ' + name if ok else 'FAIL %s %s' % (name, why))
 
 
-N = 32
+N = 158
 miss = E.missing() + [p for p in (E.EMU_GO + '/usb.go', E.NORMAL, E.GIAC, F200) if not os.path.exists(p)]
 if miss:
     print('not run: missing', *miss)
