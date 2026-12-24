@@ -44,6 +44,9 @@ The OS moves files about when storage is written, also by itself: the new suite 
 Emulator, 45 million instructions a second. The core has 193,608 bytes left of its 2 MiB. (The 78 ms: without the file, storage is looked at once more for it each time Calculate is opened, so that
 a file copied over is found.)
 
+That was on the main of 24 Dec, 13:30. With what landed since (Geometry and Financial as `CGAPPS.CGP`, the new cursor): the core 1,794,504 bytes, 302,648 left; all files 4,374,792, with
+giac's 7,509,480; HOME after 667 ms and 3,334,580 bytes free, with and without giac's file. The giac build of the same afternoon: 5,104,204 for its core, 7,534,952 in all.
+
 | from EXE to the answer, first / again, ms | giac build | now |
 |---|---|---|
 | ∫ 1/(x⁴+1) | 500 / 300 | 530 / 330 |
@@ -90,6 +93,7 @@ HwBigF for it (EXE there opens the USB screen), and has five new checks for giac
 
 ## Left
 
+- `latecodetest.py`, which is in no run and needs a Go compiler on the path, passes 10 of 35: it stops at the Statistics notes, not at giac. Whether main has the same was not looked at.
 - **A crash that is not new, and not giac's:** with no free memory at all, typing in Calculate stops CG100+ (`insert_item`, `cgos/src/math2d.c`). It takes a heap filled on purpose; the
   same without giac's file.
 - **Whoever makes releases** has scripts that copy `CGOS-giac.g3a` and `parts-giac/`. Those are gone: `CGGIAC.CGP` lies beside the other parts.
