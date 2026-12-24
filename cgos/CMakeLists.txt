@@ -11,7 +11,7 @@ file(GLOB CGOS_MPY CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy/*.c" "${CM
 file(GLOB CGOS_MPY129 CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/py/*.c"
   "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/extmod/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/shared/*/*.c")
 set(CGOS_PYPLUS pyplus=mpy129/*.c.obj)      # (LATE, below)
-list(APPEND CGOS_SOURCES ${CGOS_MPY} ${CGOS_MPY129} "${CMAKE_CURRENT_SOURCE_DIR}/mpy/switch.S")
+list(APPEND CGOS_SOURCES ${CGOS_MPY} ${CGOS_MPY129} "${CMAKE_CURRENT_SOURCE_DIR}/mpy/switch.S" "${CMAKE_CURRENT_SOURCE_DIR}/src/unlz.S")
 cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 2020
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
   # V110FIN, V110G3D: the text of these files, and of every file that is link-time optimised (all but a few, below), is
@@ -51,7 +51,7 @@ endif()
 # V110FMMECH: and catalog, the search's text: with it a key pressed at once after a long off was heard 20 ms later (v200snaptest)
 # V110PYTHON: not the interpreter (mpy/): it keeps its own flags, and its stack switch is no code to move about
 set(CGOS_OWN ${CGOS_SOURCES})
-list(REMOVE_ITEM CGOS_OWN ${CGOS_MPY} ${CGOS_MPY129} "${CMAKE_CURRENT_SOURCE_DIR}/mpy/switch.S")
+list(REMOVE_ITEM CGOS_OWN ${CGOS_MPY} ${CGOS_MPY129} "${CMAKE_CURRENT_SOURCE_DIR}/mpy/switch.S" "${CMAKE_CURRENT_SOURCE_DIR}/src/unlz.S")
 foreach(f ${CGOS_OWN})
   get_filename_component(n "${f}" NAME_WE)
   if(NOT n MATCHES "^(g3d_draw|cudb_img|fxdraw|theme|inflate|keywait|boot)$")
@@ -76,8 +76,15 @@ foreach(f ${CGOS_OWN})
       if(n MATCHES "^sci_(chem|bio|phys|gcse)$")  # (parts: what packs best, not what is shortest: 13 KB more code, 12 KB less in the file)
         set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-schedule-insns2 -fno-rename-registers -fno-delayed-branch -fno-tree-tail-merge)
       endif()
+      # V200SIZE: parts are packed, and code whose registers and order are not shuffled packs 10 to 14 % smaller for 0.4 % more of it. Forms:
+      # both; Geometry and Financial, which draw while a key is held, and the symbolic maths (below) keep the order, which is there for speed
+      if(n MATCHES "^(x_formula|x_freebody|x_solve|x_eqx|x_alg|x_mech|cs|cs_.*|x_basen|dm|dm_.*)$")
+        set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-rename-registers -fno-schedule-insns2)
+      elseif(n MATCHES "^(geom|fin|finmath|fin_work|fin_art|cards)$")
+        set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-rename-registers)
+      endif()
     elseif(n MATCHES "^(shortcall|cas(_[a-z0-9]*)?)$" AND NOT n STREQUAL "cas_core")         # (the symbolic maths, a part)
-      set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-merge-constants)
+      set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-merge-constants -fno-rename-registers)
       if(n STREQUAL "cas")          # (what all of it goes through, for speed)
         set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -O2)
       endif()

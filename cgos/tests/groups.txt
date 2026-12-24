@@ -12,7 +12,7 @@
 # Paths are from the top of the repository; * is any text, / too.
 
 # a change here counts for every suite: the add-in base, the builds, what runs at the start
-all: lib/* tools/build-* build.sh cgos/CMakeLists.txt cgos/parts-info.json cgos/src/main.c cgos/src/boot.c cgos/src/boot.h cgos/src/coldstr.c cgos/src/coldstr.h cgos/src/inflate.c cgos/src/inflate.h cgos/src/parts.c cgos/src/parts.h cgos/tools/deflate.py cgos/tools/lzpack.py
+all: lib/* tools/build-* build.sh cgos/CMakeLists.txt cgos/parts-info.json cgos/src/main.c cgos/src/boot.c cgos/src/boot.h cgos/src/coldstr.c cgos/src/coldstr.h cgos/src/inflate.c cgos/src/inflate.h cgos/src/parts.c cgos/src/parts.h cgos/src/unlz.S cgos/src/unlz.h cgos/tools/deflate.py cgos/tools/lzpack.py
 
 # and here for no slow one: texts, other programs, the simulator (every quick suite uses it), what makes files that are in the repository
 # themselves (those are looked at)
@@ -32,7 +32,7 @@ partsgiactest: cgos/src/giac_fb.*
 v200stoptest: cgos/src/busy.c cgos/src/keywait.c
 v200g3dtest: cgos/src/g3d*
 v200smoothtest: cgos/src/lines* cgos/src/g3d_draw.c cgos/src/theme.*
-v200boottest: cgos/src/oshook.* cgos/hook/*
+v200boottest: cgos/src/oshook.* cgos/hook/* cgos/src/keepscr.*
 v103powertest: cgos/src/keywait.c cgos/src/powertime.c cgos/src/oshook.* cgos/hook/* cgos/src/offfx.* cgos/src/offstyle.* cgos/src/keepscr.*
 v200animtest: cgos/src/menuanim.* cgos/src/offfx.* cgos/src/offstyle.* cgos/src/theme.* cgos/src/keepscr.* cgos/tools/mkanim.py
 v200powertest: cgos/src/keywait.c cgos/src/batt.* cgos/src/theme.* cgos/src/offfx.* cgos/src/py_run.* cgos/src/geom.* cgos/src/dyna.* cgos/src/cudb.* cgos/mpy129/*
