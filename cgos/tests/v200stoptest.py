@@ -286,7 +286,10 @@ def emu():
             h = len(b) // 2
             live = lambda x: [int(y.replace(' ', '')[:8], 16) for y in x]
             check('emu: %s: %s stopped again and again: as many blocks of memory taken as after 3 (%s)' % (st, n, live(b[:h])), h and live(b[:h]) == live(b[h:]), (live(b[:h]), live(b[h:])))
-        px = lambda f: Image.open(WORK + '/' + f).convert('RGB').tobytes()
+        def px(f):                  # (the blinking cursor aside)
+            im = Image.open(WORK + '/' + f).convert('RGB')
+            im.paste((0, 0, 0), (0, 140, 24, 170))
+            return im.tobytes()
         G1.result(), G2.result()
         check('emu: giac: stopped 3 times, then the same answer as without', px('giac-2.png') == px('giac-1.png'))
         check('emu: giac: ... each time with Break', len({px('giac-at%d.png' % at) for at in AT}) == 1 and px('giac-at150.png') != px('giac-1.png'))
