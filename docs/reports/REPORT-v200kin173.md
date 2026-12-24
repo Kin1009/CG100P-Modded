@@ -63,12 +63,12 @@ and to `noexamtest.py`, lowered baselines.
 
 | bytes | main | this |
 |---|---|---|
-| core `CGOS.g3a` | 1,909,892 | **1,781,044** (316,108 left of 2 MiB) |
+| core `CGOS.g3a` | 1,915,756 | **1,792,400** (304,752 left of 2 MiB) |
 | `CGAPPS.CGP` | | 138,956 |
-| the other six parts | 2,430,796 | 2,430,972 |
-| all | 4,340,688 | 4,350,972 (+10,284) |
+| the other six parts | 2,430,928 | 2,431,032 |
+| all | 4,346,684 | 4,362,388 (+15,704) |
 
-Main is the one with v200caret in it, which this branch has too.
+Main is the one with v200notefind in it, which this branch has too.
 
 ## Tests
 
