@@ -227,7 +227,7 @@ def update(n, k='EXE', out=False):
             + 'down=AC wait=700 up=AC wait=6500 panel=%s mark=done EXE wait=1500 panel=%s mark=end ' % (P(n + '-term'), P(n + '-9')))
 
 
-BOX = 'cable=1 mark=in wait=1500 '
+BOX = 'cable=1 mark=in wait=2000 '
 MYFILES = 'SQRT wait=500 DOWN DOWN OK wait=1500 %s TOOLS wait=500 3 wait=900 '
 VERSION = 'TAN wait=1000 DOWN EXE wait=1000 '
 jobs = {'casio-flash': (E.FLASH, 'load=%s wait=500 cable=1 event=756A wait=2000 ' % CASIO + flash('casio-flash')),
@@ -248,7 +248,7 @@ for who, fl, st, ws in (('n', E.FLASH, SN, WHERE), ('g', E.FLASH, SG, ('home', '
 # OS 02.00 (the emulator has no panel of it: the add-in's screen and the OS's)
 AT = symbol('../build-cg/cgos', '_gint_vram')
 own = lambda n: 'own=%s:%s ' % (P('200-' + n), AT)
-jobs['200-flash'] = (F200, 'load=%s wait=500 ' % S200 + own('home') + 'cable=1 mark=in wait=1500 ' + own('box') + 'mark=choice EXE wait=5000 os=%s cable=0 mark=out wait=6000 os=%s mark=done EXE wait=1500 ' % (P('200-tips'), P('200-complete')) + own('home9') + 'mark=end')
+jobs['200-flash'] = (F200, 'load=%s wait=500 ' % S200 + own('home') + 'cable=1 mark=in wait=2000 ' + own('box') + 'mark=choice EXE wait=5000 os=%s cable=0 mark=out wait=6000 os=%s mark=done EXE wait=1500 ' % (P('200-tips'), P('200-complete')) + own('home9') + 'mark=end')
 jobs['200-upd'] = (F200, 'load=%s ' % S200 + LINK + 'DOWN wait=300 cable=1 wait=700 ' + own('link') + 'mark=choice EXE wait=2500 os=%s down=AC wait=700 up=AC wait=6500 os=%s mark=done EXE wait=2000 ' % (P('200-recv'), P('200-term')) + own('link9') + 'mark=end')
 # the cable goes in while Link and Add files wait for it: it starts by itself
 for who, st in (('n', SN), ('g-full-dark', SGFD)):
@@ -259,12 +259,12 @@ OFFON = 'SHIFT hold=AC:200 wait=6000 hold=ON:200 wait=3000 '
 BUSY = '1 wait=1000 2 PLUS 3 EXE wait=500 HOME wait=1500 3 wait=1500 HOME wait=1500 0 wait=1500 HOME wait=1500 ' + OFFON + '1 wait=1000 4 EXE wait=500 HOME wait=2000 '
 REMOTE = LINK + '3 wait=700 %d wait=700 BACK wait=700 BACK wait=700 '
 for who, st in (('n', SN), ('g', SG)):
-    jobs[who + '-quiet'] = (E.FLASH, 'load=%s wait=500 cable=1 mark=in wait=750 panel=%s wait=1500 BACK wait=60000 panel=%s mark=end' % (st, P(who + '-quick'), P(who + '-quiet-9')))
-    jobs[who + '-busy'] = (E.FLASH, 'load=%s wait=500 cable=1 mark=in wait=1500 BACK wait=500 ' % st + BUSY + 'mark=end')
+    jobs[who + '-quiet'] = (E.FLASH, 'load=%s wait=500 cable=1 mark=in wait=1300 panel=%s wait=1000 BACK wait=60000 panel=%s mark=end' % (st, P(who + '-quick'), P(who + '-quiet-9')))
+    jobs[who + '-busy'] = (E.FLASH, 'load=%s wait=500 cable=1 mark=in wait=2000 BACK wait=500 ' % st + BUSY + 'mark=end')
     jobs[who + '-remote'] = (E.FLASH, 'load=%s wait=500 ' % st + REMOTE % 3 + 'cable=1 mark=in wait=8000 panel=%s mark=busy ' % P(who + '-remote-home') + BUSY + 'mark=link '
                              + LINK + 'wait=1000 panel=%s mark=choice 1 wait=6000 cable=0 wait=5000 EXE wait=1500 mark=end' % P(who + '-remote-link'))
     jobs[who + '-nothing'] = (E.FLASH, 'load=%s wait=500 ' % st + REMOTE % 2 + 'panel=%s cable=1 mark=in wait=20000 panel=%s mark=end' % (P(who + '-nothing-0'), P(who + '-nothing-9')))
-    jobs[who + '-pulled'] = (E.FLASH, 'load=%s wait=500 panel=%s cable=1 wait=1500 panel=%s cable=0 wait=1500 panel=%s cable=1 wait=1500 panel=%s mark=end' % ((st,) + tuple(P(who + '-pulled-%d' % i) for i in range(4))))
+    jobs[who + '-pulled'] = (E.FLASH, 'load=%s wait=500 panel=%s cable=1 wait=2000 panel=%s cable=0 wait=2000 panel=%s cable=1 wait=2000 panel=%s mark=end' % ((st,) + tuple(P(who + '-pulled-%d' % i) for i in range(4))))
 # a computer that asks who this is (it does not get an answer from Casio's own code in the emulator, on Casio's HOME either: that is compared)
 HOST = 'usb=0:1 wait=2000 '
 jobs['pc-quiet'] = (E.FLASH, 'load=%s wait=500 ' % SN + HOST + 'BACK wait=30000 usblog')
@@ -363,7 +363,7 @@ check('02.00: ... the bus', b[0] == 'choice' and b[-1] == 'end' and b.count('on'
 # ---- the bus
 for who in ('n', 'g'):
     o = out[who + '-quiet']
-    check(who + ': HOME, the cable in: the box within 0.75 s', drawn(who + '-quick') and not same(who + '-quick', who + '-quiet-9') and same(who + '-quick', who + '-pulled-1'))
+    check(who + ': HOME, the cable in: the box within 1.3 s (it was 2 to 3)', drawn(who + '-quick') and not same(who + '-quick', who + '-quiet-9') and same(who + '-quick', who + '-pulled-1'))
     check(who + ': ... BACK, then 60 s left alone: a computer sees nothing at all (it was 55 changes)', [x for x, _ in bus(o)] == ['in', 'end'] and same(who + '-quiet-9', who + '-pulled-0'), bus(o))
     check(who + ': ... nor in sums, saves, apps, SHIFT AC and ON', [x for x, _ in bus(out[who + '-busy'])] == ['in', 'end'] and 'FAULT' not in out[who + '-busy'], bus(out[who + '-busy']))
     check(who + ': ... the box goes when the cable does, and comes once when it is in again', same(who + '-pulled-0', who + '-pulled-2') and same(who + '-pulled-1', who + '-pulled-3') and [x for x, _ in bus(out[who + '-pulled'])] == ['end'])

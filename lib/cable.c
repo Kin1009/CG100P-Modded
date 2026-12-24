@@ -22,7 +22,6 @@ static bool g_open;             /* the module is on for our link, with or withou
 static bool g_want;             /* cg_remote_start: the add-in is up */
 static bool g_casio;            /* a session of Casio's */
 static bool g_told;             /* "a computer answered" is noted, since the cable went in */
-static bool g_rest;             /* the OS ran: the module's clock is on for nothing */
 static uint32_t g_check;        /* cg_ms() of the next look */
 static uint32_t g_since;        /* opened then */
 static uint32_t g_closed_at;
@@ -86,12 +85,12 @@ int cg_cable_text(char *out, int size)
 extern gint_driver_t drv_usb;                   /* gint */
 extern void usb_pipe_init_transfers(void);
 
-/* No pull-up, whatever gint put back. The clock is left to the next key wait (2 ms of waiting in hpoweroff, not at every call) */
+/* No pull-up, whatever gint put back. The module's clock stays on, as gint always left it: off here and on again for the next
+   call is 3 ms of waiting each time (v200powertest) */
 static void module_quiet(void)
 {
     if(g_open || !drv_usb.hpowered()) return;
     SH7305_USB.SYSCFG.word = 0;
-    g_rest = true;
 }
 
 static void link_close(char const *why)
@@ -197,10 +196,6 @@ void cg_remote_stop(void)
 /* BAT1: from cg_idle(), so only while the add-in waits for keys */
 void cg_remote_idle(void)
 {
-    if(g_rest) {
-        g_rest = false;
-        if(!g_open && drv_usb.hpowered()) drv_usb.hpoweroff();
-    }
     if(!g_want || g_hold || g_casio) return;
     if(!cg_link_wanted()) {
         if(g_open) link_close("link closed: Remote is off");

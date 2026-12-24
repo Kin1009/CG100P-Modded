@@ -132,7 +132,7 @@ check('... and a key draws the screen as it was', same('g5', 'g1') or same('g5',
 check('a long sum: lit, dimmed while it works, lit at a key', B['sum'][:3] == [LIGHT, DIM, LIGHT] and R['sum']['work']['awake_us'] > 2900000, (B['sum'], R['sum']))
 check('... the ring stands still while dimmed and turns again after the key', R['sum']['work']['pixels'] == 0 and R['sum']['lit']['pixels'] > 0, R['sum'])
 check('... and AC ends it', idle(R['sum']['after']), R['sum']['after'])
-check('HOME, dimmed: the cable going in still opens the OS\'s box', B['cable'] == [DIM] and R['cable']['in']['box'] == 1, (B['cable'], R['cable']))
+check('HOME, dimmed: the cable going in still opens the box', B['cable'] == [DIM] and R['cable']['in']['box'] == 1, (B['cable'], R['cable']))
 for w in WAITS: check('%s waits: dimmed, off, lit at ON' % w, B['waits: ' + w] == [DIM, 0, LIGHT], B['waits: ' + w])
 print('v200powertest: passed %d of %d' % (ok, n))
 sys.exit(ok != n)

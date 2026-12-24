@@ -114,8 +114,8 @@ bool link_watch(bool start)
     return cable_look(start) == 1 && !start && was == 0;
 }
 
-/* BAT1: twice a second; quicker only while the plug is going in */
-int link_look(void) { return moved != steady ? 40 : 500; }
+/* BAT1, V200POWER: once a second; quicker only while the plug is going in */
+int link_look(void) { return moved != steady ? 40 : 1000; }
 
 static char const *const modes[] = { "USB Flash", "OS Update" };
 void link_box(void (*behind)(void))
