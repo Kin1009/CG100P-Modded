@@ -887,14 +887,15 @@ static form_t const sforms[XS_N] = {
         { "Plane 1:", F_EQ, D_NONE, 0, "Planes: as printed, in x, Y, Z,\nletters too: Kx+Y+2Z=3", NULL },
         { "Plane 2:", F_EQ, D_NONE, 0, NULL, NULL },
         { "Plane 3:", F_EQ, D_NONE, 0, NULL, NULL } } },
-    [XS_FVEC] = { "Further: 3D Lines and Planes", "3D Lines and Planes", 7, (field_t const[]){
+    [XS_FVEC] = { "Further: 3D Lines and Planes", "3D Lines and Planes", 8, (field_t const[]){
         { "Point A:", F_EXPR, D_NONE, 1, "Points: with commas,\ne.g. (1,0,-2)", FNONE },
         { "Point B:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Vector:", F_EXPR, D_NONE, 1, "Vector: e.g. (2,-1,3)\nor 2\x7f\x50-J+3K", FNONE },
         { "Line 1:", F_EXPR, D_NONE, 1, "Line: (3,1,2)+T(1,0,4) for " LAM ",\nor (x-1)/2=Y/3=Z as printed", FNONE },
         { "Line 2:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Plane 1:", F_EQ, D_NONE, 1, "Plane: in x, Y, Z, e.g.\n2x-Y+3Z=4", FNONE },
-        { "Plane 2:", F_EQ, D_NONE, 1, NULL, FNONE } } },
+        { "Plane 2:", F_EQ, D_NONE, 1, NULL, FNONE },
+        { "Point C:", F_EXPR, D_NONE, 1, "Point C: with A and B, their\nplane, normal and triangle", FNONE } } },
     [XS_FCROSS] = { "Further: Vector Product u\xa9v", "Vector Product", 3, (field_t const[]){
         { "u=", F_EXPR, D_NONE, 0, "u, v: with commas, letters\ntoo: (-2,1,2) or (A,0,1)", NULL },
         { "v=", F_EXPR, D_NONE, 0, NULL, NULL },

@@ -26,8 +26,8 @@ static void quad_row(cx c2, cx c1, cx c0, cx x)
         bool sum = c_type(c[i]) == C_ADD, neg = !sum && (c_type(c[i]) == C_NUM ? lev(c[i], -1, 0) < 0 : c_type(c[i]) == C_MUL && c_type(c_arg(c[i], 0)) == C_NUM && lev(c_arg(c[i], 0), -1, 0) < 0);
         n += snprintf(b + n, sizeof b - n, "%s", neg ? "-" : k ? "+" : "");
         if(neg) c[i] = m;
-        if(!c_is(c[i], 1) || i == 2) { n += snprintf(b + n, sizeof b - n, sum && i < 2 ? "(%d)" : "%d", k); r[k++] = c[i]; }
-        if(i < 2) { n += snprintf(b + n, sizeof b - n, "%d", k); r[k++] = u[i]; }
+        if(!c_is(c[i], 1) || i == 2) { n += snprintf(b + n, sizeof b - n, sum && i < 2 ? "(\x06%d)" : "\x06%d", k); r[k++] = c[i]; }
+        if(i < 2) { n += snprintf(b + n, sizeof b - n, "\x06%d", k); r[k++] = u[i]; }
     }
     snprintf(b + n, sizeof b - n, " = 0");
     while(k < 6) r[k++] = c_int(0);
@@ -688,7 +688,7 @@ static bool t_fred(A)
     bool cn = c_type(R.co) == C_NUM ? lev(R.co, -1, 0) < 0 : lev(cas_subst(R.co, SN_, c_int(3)), -1, 0) < 0;
     cx ca = cn ? sm(c_neg(R.co)) : R.co;
     char last[40];
-    snprintf(last, sizeof last, "%s%s%s", cn ? "-" : "+", c_is(ca, 1) ? "" : c_type(ca) == C_ADD ? "(" "1)" : "" "1", Im);
+    snprintf(last, sizeof last, "%s%s%s", cn ? "-" : "+", c_is(ca, 1) ? "" : c_type(ca) == C_ADD ? "(\x06" "1)" : "\x06" "1", Im);
     snprintf(b, sizeof b, "I" SN " = [" R0 "]%s", last);
     fw(b, R.B, ca);
     if(inf) { fw("At " INFT ": 0. At " R0 ": " R1, lo, B0); }

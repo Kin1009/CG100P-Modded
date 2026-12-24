@@ -799,11 +799,43 @@ static bool on_ray(loc_t const *L, double x, double y)
     if(L->kind != 2) return true;
     return (x - fval(L->p)) * cos(L->th) + (y - fval(L->q)) * sin(L->th) > 1e-9;
 }
+/* V200AQAFM: on a circle, or in the region it bounds: the greatest and least |z|, and arg z */
+static void circle_ends(loc_t const *C, char const *txt)
+{
+    cx d2 = sm(cas_expand(c_add(c_mul(C->p, C->p), c_mul(C->q, C->q)))), d = sm(c_sqrt(d2));
+    double D = fval(d), r = fval(C->r);
+    bool in = strchr(txt, '<') || strchr(txt, '\x10'), out = strchr(txt, '>') || strchr(txt, '\x12');
+    if(cas_error || !isfinite(D) || !isfinite(r) || D < 1e-9 || out) { cas_error = 0; return; }
+    head("Greatest and least |z|");
+    fw("O to the centre: " RT(R0 SQ "+" R1 SQ) " = " R2, C->p, C->q, d);
+    fl("On the line from O through the centre:");
+    cx g = sm(c_add(d, C->r)), l = sm(D >= r ? c_sub(d, C->r) : c_sub(C->r, d));
+    fw("Greatest |z| = " R0 "+" R1 " = " R2, d, C->r, g);
+    S->value(plab("Greatest |z|="), g);
+    if(in && D <= r) { fl("O is in the region: least |z| = 0"); answer_text(plab("Least |z|=0")); }
+    else { fw(D >= r ? "Least |z| = " R0 "-" R1 " = " R2 : "Least |z| = " R1 "-" R0 " = " R2, d, C->r, l); S->value(plab("Least |z|="), l); }
+    if(D > r * (1 + 1e-9)) {
+        next_part();
+        head("Greatest and least arg z");
+        double al = asin(r / D), ph = atan2(fval(C->q), fval(C->p));
+        cx a1 = fangle(al), f1 = fangle(ph);
+        fl("Where a line from O touches the circle: it is at right angles to the radius");
+        fw("sin " "\xe6@" " = " FRA("r", "OC") " = " FRA(R0, R1) ", " "\xe6@" " = " R2, C->r, d, a1);
+        fw("arg of the centre = " R0, f1);
+        for(int k = 1; k >= -1; k -= 2) {
+            cx v = c_type(a1) == C_FLT || c_type(f1) == C_FLT ? c_flt(ph + k * al) : sm(k > 0 ? c_add(f1, a1) : c_sub(f1, a1));
+            fw(k > 0 ? "Greatest: " R0 "+" R1 " = " R2 : "Least: " R0 "-" R1 " = " R2, f1, a1, v);
+            S->value(plab(k > 0 ? "Greatest arg z=" : "Least arg z="), v);
+        }
+        fw("O to where it touches: " RT(R0 SQ "-" R1 SQ) " = " R2, d, C->r, sm(c_sqrt(sm(c_sub(d2, c_mul(C->r, C->r))))));
+    }
+    cas_error = 0;
+}
 static bool t_floci(A)
 {
     loc_t L[2] = { { 0 } };
     if(!one_locus(a[0], 0, &L[0])) return false;
-    if(!a[1][0]) return true;
+    if(!a[1][0]) { if(L[0].kind == 1) circle_ends(&L[0], a[0]); return true; }
     if(!one_locus(a[1], 1, &L[1])) return false;
     if(L[0].kind < 0 || L[1].kind < 0) return true;
     cx X = c_sym(S_X), Y = c_sym(SY), px[2], py[2];
@@ -1310,6 +1342,52 @@ static void shape_part(fm_t const *M, fm_t const *N, fm_t const *P)
     next_part();
 }
 /* Matrices: what M does, its determinant, inverse and invariant lines; with N: the products, do they commute */
+/* V200AQAFM: letters in MN and NM: when they are equal (each place of MN-NM is 0); false: no letters */
+static bool commute_letter(fm_t const *P, fm_t const *Q)
+{
+    cx e[9], v[4];
+    int n = 0, l = -1, l2 = -1, nv = 0;
+    for(int i = 0; i < P->r * P->c; i++) {
+        cx d = cas_expand(c_sub(P->m[i], Q->m[i]));
+        if(c_is(sm(d), 0)) continue;
+        bool dup = false;
+        for(int k = 0; k < n; k++) dup |= !c_cmp(e[k], d) || c_is(sm(cas_expand(c_add(e[k], d))), 0);
+        if(l < 0) l = fletter(d, -1);
+        if(l >= 0 && l2 < 0) l2 = fletter(d, l);
+        if(fletter(d, -1) < 0) { cas_error = 0; return false; }    /* a number that isn't 0: never equal */
+        if(!dup) e[n++] = d;
+    }
+    if(l < 0 || !n) return false;
+    fl("MN = NM when each place of one equals the other's:");
+    for(int k = 0; k < n; k++) {
+        cx f = cas_factor(e[k]);
+        fw(R0 " = 0", f && !cas_error ? f : e[k]);
+        cas_error = 0;
+    }
+    if(l2 >= 0) {                           /* two letters: one from the first row, if it does for all */
+        cx r = lin1(e[0], l);
+        bool all = r != 0;
+        for(int k = 1; k < n && all; k++) all = c_is(sm(cas_expand(cas_subst(e[k], l, r))), 0);
+        cas_error = 0;
+        if(all) { fw("so " R0 " = " R1, c_sym(l), r); fa(plab("Commute when "), R0 " = " R1, c_sym(l), r); }
+        else for(int k = 0; k < n; k++) fa(plab(k ? "and " : "Commute when "), R0 " = 0", e[k]);
+        return true;
+    }
+    cx s = cas_solve(e[0], l);
+    cas_work_reset();
+    if(cas_error || !s) { cas_error = 0; fa(plab("Commute when "), R0 " = 0", e[0]); return true; }
+    for(int i = 0; i < (c_type(s) == C_LIST ? c_n(s) : 1) && nv < 4; i++) {
+        cx x = c_type(s) == C_LIST ? c_arg(s, i) : s;
+        bool all = c_free_of(x, S_I);
+        for(int k = 1; k < n && all; k++) all = fabs(fval(cas_subst(e[k], l, x))) < 1e-9;
+        if(all) v[nv++] = x;
+    }
+    cas_error = 0;
+    if(!nv) { fw("No value of " R0 " makes them all 0", c_sym(l)); answer_text(plab("They never commute")); return true; }
+    if(n > 1) fl("All of them are 0 when");
+    for(int i = 0; i < nv; i++) { fw(R0 " = " R1, c_sym(l), v[i]); fa(plab(i ? "or when " : "Commute when "), R0 " = " R1, c_sym(l), v[i]); }
+    return true;
+}
 static bool t_fmat(A)
 {
     fm_t M, N;
@@ -1327,6 +1405,7 @@ static bool t_fmat(A)
         if(!mn && !nm) return fail("Dimension ERROR", "These can't be multiplied", 5);
         if(mn && nm && P.r == Q.r) {
             if(mat_same(&P, &Q)) { fl("MN = NM: they commute"); answer_text(plab("They commute")); }
+            else if(commute_letter(&P, &Q)) ;
             else {
                 fl("MN and NM are not equal");
                 answer_text(plab("They do not commute"));
@@ -1736,10 +1815,11 @@ static bool lines_pair(v3_t p1, v3_t d1, v3_t p2, v3_t d2, int k1, int k2)
     return true;
 }
 /* Vectors: lines and planes. What the fields give decides the parts: angles, where they meet, distances */
+#define LAM_ "\xe6J"
 static bool t_fvec(A)
 {
-    enum { fA, fB, fV, fL1, fL2, fP1, fP2 };
-    v3_t P, B, V, p1, d1, p2, d2, n1, n2;
+    enum { fA, fB, fV, fL1, fL2, fP1, fP2, fC };
+    v3_t P, B, V, Cp, p1, d1, p2, d2, n1, n2;
     cx k1 = 0, k2 = 0;
     bool hA = a[fA][0], hB = a[fB][0], hV = a[fV][0], l1 = a[fL1][0], l2 = a[fL2][0], q1 = a[fP1][0], q2 = a[fP2][0], ab = false;
     static char const *const eg = "A point or vector as (4,1,0)";
@@ -1752,7 +1832,57 @@ static bool t_fvec(A)
     if(q2 && !plane_of(a[fP2], fP2, n2.v, &k2)) return false;
     if(q2 && !q1) { n1 = n2; k1 = k2; q1 = true; q2 = false; }
     if(l2 && !l1) { p1 = p2; d1 = d2; l1 = true; l2 = false; }
+    bool hC = a[fC][0];                     /* V200AQAFM: three points: their plane, and the triangle */
+    if(hC && !v3_read(a[fC], (int)strlen(a[fC]), &Cp)) return fail("Syntax ERROR", eg, fC);
+    if(hC && !(hA && hB)) return fail("Missing Value", "Points A and B too", hA ? fB : fA);
+    if(hC) {
+        v3_t u = v3_sub(B, P), w = v3_sub(Cp, P), n = v3_cross(u, w);
+        if(v3_zero(n)) return fail("Math ERROR", "A, B and C are on one line", fC);
+        head("The plane through A, B and C");
+        v3w("AB = B-A = ", u);
+        v3w("AC = C-A = ", w);
+        v3w("AB\xa9" "AC = ", n);
+        v3_t m = n;
+        int64_t g = 0, x;
+        bool whole = true;
+        for(int i = 0; i < 3; i++) { if(c_integer(n.v[i], &x)) g = gcd64(g, x); else whole = false; }
+        if(whole && g > 1) { for(int i = 0; i < 3; i++) m.v[i] = sm(c_div(n.v[i], c_int(g))); v3w("Normal n = ", m); }
+        cx k = v3_dot(P, m), e = c_int(0);
+        for(int i = 0; i < 3; i++) e = c_add(e, c_mul(m.v[i], c_sym(i == 0 ? S_X : i == 1 ? SY : SZ)));
+        fw("a.n = " R0 ", so the plane is " R1 " = " R0, k, sm(e));
+        fa(plab("Plane "), R0 " = " R1, sm(e), k);
+        fa(plab("Normal "), "(" R0 ", " R1 ", " R2 ")", m.v[0], m.v[1], m.v[2]);
+        next_part();
+        head("Triangle ABC");
+        cx len = v3_len(n), ar = sm(c_mul(c_rat(1, 2), len));
+        fw("Area = " FRA("1", "2") "|AB\xa9" "AC| = " FRA("1", "2") "\xa9" R0 " = " R1, len, ar);
+        S->value(plab("Area ABC="), ar);
+        S->value(plab("Parallelogram="), len);
+        vec_angle("AB", "AC", u, w, false, "Angle BAC:");
+        next_part();
+        if(q1 && !q2) { n2 = n1; k2 = k1; q2 = true; }
+        n1 = m; k1 = k; q1 = true;
+        hA = hB = false;
+        if(!hV && !l1 && !q2) return !cas_error || fail("Math ERROR", NULL, 0);
+    }
     if(hA && hB && !l1) { p1 = P; d1 = v3_sub(B, P); l1 = ab = true; }
+    if(ab && !hV && !l2 && !q1) {           /* the line AB: each way its equation is written */
+        head("The line through A and B");
+        v3w("Direction AB = B-A = ", d1);
+        fw("r = (" R0 ", " R1 ", " R2 ")+" LAM_ "(" R3 ", " R4 ", " R5 ")", p1.v[0], p1.v[1], p1.v[2], d1.v[0], d1.v[1], d1.v[2]);
+        fa(plab("r = "), "(" R0 ", " R1 ", " R2 ")+" LAM_ "(" R3 ", " R4 ", " R5 ")", p1.v[0], p1.v[1], p1.v[2], d1.v[0], d1.v[1], d1.v[2]);
+        fw("(r-(" R0 ", " R1 ", " R2 "))\xa9(" R3 ", " R4 ", " R5 ") = 0", p1.v[0], p1.v[1], p1.v[2], d1.v[0], d1.v[1], d1.v[2]);
+        if(!c_is(d1.v[0], 0) && !c_is(d1.v[1], 0) && !c_is(d1.v[2], 0)) {
+            char const *ce = FRA(R0, R1) " = " FRA(R2, R3) " = " FRA(R4, R5);
+            cx x0 = sm(c_sub(c_sym(S_X), p1.v[0])), y0 = sm(c_sub(c_sym(SY), p1.v[1])), z0 = sm(c_sub(c_sym(SZ), p1.v[2]));
+            fw(ce, x0, d1.v[0], y0, d1.v[1], z0, d1.v[2]);
+            fa(plab(""), ce, x0, d1.v[0], y0, d1.v[1], z0, d1.v[2]);
+        }
+        cx len = v3_len(d1);
+        fw("Length AB = " R0, len);
+        S->value(plab("AB="), len);
+        next_part();
+    }
     if(!(hV && q1) && !l1 && !q1) return fail("Missing Value", "Two of them: a line and a plane,\na point and a line, ...", 0);
     g_vname = true;
     int before = part;

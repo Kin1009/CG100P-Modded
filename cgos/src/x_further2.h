@@ -207,11 +207,13 @@ static bool pol_square(cx f, double L, double H)
     return true;
 }
 /* r = f(theta): a table to sketch from, the inner loop, furthest, highest and lowest points, the area, Cartesian form */
+static bool near_eq(cx p, cx q, int s);
 static bool t_fpolar(A)
 {
     bool ok = true;
     cx f = fparse(a[0], 0, &ok, false), lo = a[1][0] ? fparse(a[1], 1, &ok, false) : c_int(0), hi = a[2][0] ? fparse(a[2], 2, &ok, false) : c_mul(c_int(2), Pi());
     if(!ok) return false;
+    cas_mark_t pm = cas_mark();
     bool sq = false;
     if(c_type(f) == C_REL && !c_free_of(f, S_X) && !c_free_of(f, SY)) {     /* the Cartesian equation: its polar form first */
         int m = 0;
@@ -331,6 +333,40 @@ static bool t_fpolar(A)
         }
     }
     cas_error = 0;
+    {                                       /* the solution so far may have filled the arena */
+        cx kv[2] = { f, T };
+        cas_keep(pm, kv, 2);
+        f = kv[0]; T = kv[1];
+    }
+    if(!sq) {                               /* V200AQAFM: k/(p+a cos+b sin): a conic, focus O, or a line */
+        cx g = cas_together(c_div(c_int(1), f)), h0 = c_int(0), h1 = c_mul(c_rat(1, 2), Pi());
+        cx g0 = sm(cas_subst(g, S_THETA, h0)), g1 = sm(cas_subst(g, S_THETA, h1)), g2 = sm(cas_subst(g, S_THETA, Pi()));
+        cx p = sm(c_mul(c_rat(1, 2), c_add(g0, g2))), ca = sm(c_sub(g0, p)), cb = sm(c_sub(g1, p)), X = c_sym(S_X), Y = c_sym(SY);
+        if(!cas_error && !c_free_of(g, S_THETA) && isfinite(fval(g0)) && near_eq(g, c_add(p, c_add(c_mul(ca, c_fn(F_COS, T)), c_mul(cb, c_fn(F_SIN, T)))), S_THETA)) {
+            /* the bottom's own whole numbers: k = 1 over their common bottom */
+            int64_t m = 1, u, w;
+            cx const cc[3] = { p, ca, cb };
+            for(int i = 0; i < 3; i++) if(c_rational(cc[i], &u, &w)) m = m / gcd64(m, w) * w;
+            cx M = c_int(m), l = sm(c_add(c_mul(c_mul(M, ca), X), c_mul(c_mul(M, cb), Y)));
+            p = sm(c_mul(M, p));
+            head("Cartesian equation");
+            cx pr = c_is(p, 1) ? c_sym(17) : c_mul(p, c_sym(17));
+            fw(c_is(p, 0) ? "Multiply up: " R1 " = " R2 : "Multiply up: " R0 " = " R2, c_add(pr, sm(c_add(c_mul(c_mul(M, ca), c_mul(c_sym(17), c_fn(F_COS, T))), c_mul(c_mul(M, cb), c_mul(c_sym(17), c_fn(F_SIN, T)))))), sm(c_add(c_mul(c_mul(M, ca), c_mul(c_sym(17), c_fn(F_COS, T))), c_mul(c_mul(M, cb), c_mul(c_sym(17), c_fn(F_SIN, T))))), M);
+            fl("r cos " THETA " = x, r sin " THETA " = y, r" SQ " = x" SQ "+y" SQ);
+            if(c_is(p, 0)) { fw(R0 " = " R1 ", a straight line", l, M); fa(plab(""), R0 " = " R1, l, M); }
+            else {
+                cx rs = sm(c_sub(M, l)), e = whole_poly(cas_expand(c_sub(c_mul(c_mul(p, p), c_add(c_mul(X, X), c_mul(Y, Y))), c_mul(rs, rs))), S_X);
+                fw(R0 " = " R1 ", then square:", pr, rs);
+                fw(c_is(p, 1) ? "x" SQ "+y" SQ " = (" R1 ")" SQ : R0 "(x" SQ "+y" SQ ") = (" R1 ")" SQ, sm(c_mul(p, p)), rs);
+                fw(R0 " = 0", e);
+                fa(plab(""), R0 " = 0", e);
+                double P2 = fval(c_mul(p, p)), q2 = fval(c_add(c_mul(c_mul(M, ca), c_mul(M, ca)), c_mul(c_mul(M, cb), c_mul(M, cb))));
+                answer_text(plab(fabs(P2 - q2) < 1e-9 ? "A parabola" : P2 > q2 ? "An ellipse" : "A hyperbola"));
+            }
+            next_part();
+        }
+        cas_error = 0;
+    }
     /* a cos + b sin: a circle */
     cx ca = sm(cas_subst(f, S_THETA, c_int(0))), cb = sm(cas_subst(f, S_THETA, c_mul(c_rat(1, 2), Pi())));
     if(!sq && !cas_error && c_is(sm(cas_expand(c_sub(f, c_add(c_mul(ca, c_fn(F_COS, T)), c_mul(cb, c_fn(F_SIN, T)))))), 0)) {
@@ -675,6 +711,90 @@ static int frac_terms(char *t, int size, cx *ref, int *nr, cx const *w, int64_t 
     return n;
 }
 /* the sum of f(r) for r = lo..n: differences for a fraction, the standard results for a polynomial */
+static double lev(cx e, int s, double v);
+static cx near_rat(double v);
+/* a term that is F(r+1)-F(r): (a polynomial)b^r, or a root, a logarithm, a factorial; F, or 0 */
+static cx shift_of(cx f, int s)
+{
+    cx R = c_sym(s), P = f, b = 0;
+    for(int i = 0; i < (c_type(f) == C_MUL ? c_n(f) : 1); i++) {
+        cx u = c_type(f) == C_MUL ? c_arg(f, i) : f, m;
+        if(c_type(u) != C_POW || !c_free_of(c_arg(u, 0), s) || c_free_of(c_arg(u, 1), s)) continue;
+        m = sm(cas_diff(c_arg(u, 1), s));
+        if(cas_error || !c_free_of(m, s) || b) { cas_error = 0; return 0; }
+        b = sm(c_pow(c_arg(u, 0), m));
+        P = sm(c_mul(c_div(f, u), c_pow(c_arg(u, 0), cas_subst(c_arg(u, 1), s, c_int(0)))));
+    }
+    cx c[6], q[6];
+    if(b) {
+        int d = cas_poly(cas_expand(P), s, c, 4);
+        cx b1 = sm(c_sub(b, c_int(1)));
+        if(d < 0 || cas_error || c_is(b1, 0)) { cas_error = 0; return 0; }
+        cx Q = c_int(0);
+        for(int k = d; k >= 0; k--) {       /* b Q(r+1)-Q(r) = P(r), the highest power first */
+            cx t = c[k];
+            int64_t C = 1;
+            for(int j = k + 1; j <= d; j++) { C = C * j / (j - k); t = c_sub(t, c_mul(b, c_mul(c_int(C), q[j]))); }
+            q[k] = sm(cas_expand(c_div(t, b1)));
+            Q = c_add(Q, c_mul(q[k], c_powi(R, k)));
+        }
+        return cas_error ? 0 : c_mul(cas_factor(Q), c_pow(b, R));
+    }
+    for(int w = 0; w < 6; w++) for(int a = 1; a <= 3; a++) for(int k = -2; k <= 4; k++) {
+        cx u = c_add(c_mul(c_int(a), R), c_int(k)), F = w == 0 ? c_sqrt(u) : w == 1 ? c_div(c_int(1), c_sqrt(u)) : w == 2 ? c_fn(F_LN, u) : w == 3 ? c_fn(F_ATAN, u) : w == 4 ? c_mul(R, c_sqrt(u)) : c_powi(c_div(c_int(1), u), 2);
+        double r0 = 0;
+        bool ok = true;
+        for(int r = 3; r < 7 && ok; r++) {
+            double x = (lev(F, s, r + 1) - lev(F, s, r)) / lev(f, s, r);
+            if(r == 3) r0 = x;
+            ok = isfinite(x) && fabs(x) > 1e-9 && fabs(x - r0) < 1e-9 * fabs(x);
+        }
+        cas_error = 0;
+        cx rr = ok ? near_rat(r0) : 0;
+        if(rr) return sm(c_div(F, rr));
+    }
+    return 0;
+}
+static bool shift_sum(cx f, int s, int64_t l0, cx hi)
+{
+    cx F = shift_of(f, s), N = c_sym(13), R = c_sym(s), up;
+    if(!F || cas_error) { cas_error = 0; return false; }
+    #define AT_(x) cas_subst(F, s, (x))
+    up = AT_(c_add(R, c_int(1)));
+    for(int r = 2; r < 7; r++) if(!(fabs(lev(up, s, r) - lev(F, s, r) - lev(f, s, r)) < 1e-8 * (1 + fabs(lev(f, s, r))))) return false;
+    head("Write the term as a difference");
+    fw("Let F(r) = " R0, F);
+    fw("F(r+1) = " R0, up);
+    fw("F(r+1)-F(r) = " R0 ", the term", f);
+    fa(plab(""), "F(r) = " R0, F);
+    fl("(put F(r+1) and F(r) in and simplify to show it)");
+    next_part();
+    head("Write out the terms");
+    for(int k = 0; k < 2; k++) fw("r = " R0 ": F(" R1 ")-F(" R0 ")", c_int(l0 + k), c_int(l0 + k + 1));
+    fl("...");
+    fl("r = n: F(n+1)-F(n)");
+    fl("Add: everything in the middle cancels");
+    cx top = AT_(c_add(N, c_int(1))), bot = sm(AT_(c_int(l0))), tot = c_sub(top, bot);
+    fw("Sum = F(n+1)-F(" R0 ")", c_int(l0));
+    fw("= " R0, tot);
+    fa(plab("Sum to n="), R0, tot);
+    double big = lev(top, 13, 700);
+    if(isfinite(big) && fabs(big) < 1e-9) {
+        next_part();
+        head("Sum to infinity");
+        cx v = sm(c_neg(bot));
+        fw("As n gets large F(n+1) goes to 0, so it is " R0, v);
+        S->value(plab("Sum to infinity="), v);
+    }
+    if(c_type(hi) != C_SYM || c_kind(hi) != 13) {
+        next_part();
+        head("To the last term asked");
+        cx v = sm(cas_subst(tot, 13, hi));
+        fw("n = " R0 ": sum = " R1, hi, v);
+        S->value(plab("Sum="), v);
+    }
+    return true;
+}
 static bool t_fsum(A)
 {
     bool ok = true;
@@ -727,6 +847,7 @@ static bool t_fsum(A)
         return !cas_error || fail("Math ERROR", NULL, 0);
     }
     /* a fraction: partial fractions that shift along */
+    if(shift_sum(f, s, l0, hi)) return true;        /* V200AQAFM: r 2^r, 1/(root(r+1)+root r) */
     cx pf = cas_partfrac(cas_subst(f, s, c_sym(S_X)), S_X);
     cas_work_reset();
     if(!pf || cas_error || c_type(pf) != C_ADD) { cas_error = 0; return fail("Math ERROR", "Term: a polynomial in r, or a\nfraction that splits up", 0); }
@@ -1077,15 +1198,37 @@ static bool t_fmac(A)
     static char const *const px[4] = { "f(x)=", "f'(x)=", "f''(x)=", "f'''(x)=" }, *const pu[4] = { "f(u)=", "f'(u)=", "f''(u)=", "f'''(u)=" };
     char const *const *pn = m > 1 ? pu : px;
     char b[80];
+    bool by_series = false;
+    cas_mark_t fm = cas_mark();
+    /* only f, the last derivative and the numbers found stay: a long derivative fills the arena */
+    #define KEEP_F() { cx kv[18] = { f, d, X, f0 }; int e_ = cas_error; for(int i = 0; i < k; i++) kv[4 + i] = v[i]; cas_keep(fm, kv, 4 + k); f = kv[0]; d = kv[1]; X = kv[2]; f0 = kv[3]; for(int i = 0; i < k; i++) v[i] = kv[4 + i]; cas_error = e_; }
     for(int k = 0; k <= N; k++) {
-        if(k) {
-            d = shortest(cas_diff(d, s));
+        KEEP_F();
+        if(k && !by_series) {
+            cx raw = d = cas_diff(d, s);
+            if(cas_error) return fail("Math ERROR", "Can't differentiate it that often", 0);
+            KEEP_F();
+            raw = d;
+            d = shortest(raw);
+            if(!d || cas_error) d = raw;    /* no room to tidy it */
+            cas_error = 0;
+            KEEP_F();
             if(!d || cas_error) return fail("Math ERROR", "Can't differentiate it that often", 0);
             if(k <= 3) { snprintf(b, sizeof b, "%s " R0, pn[k]); fw(b, d); }
             else { snprintf(b, sizeof b, "Derivative %d = " R0, k); fw(b, d); }
             if(k <= 2 && m == 1) S->value(plab(pn[k]), d);
         }
         v[k] = sm(cas_subst(d, s, c_int(0)));
+        if(!v[k] || cas_error || !isfinite(ev_at(v[k], 0, 1, -1, 0))) {     /* too long to differentiate again: its own series' number */
+            cas_error = 0;
+            KEEP_F();
+            cx sr = cas_series(f, s, k), cf[14];
+            cas_work_reset();
+            int sd = sr && !cas_error ? cas_poly(sr, s, cf, 13) : -1;
+            int64_t kf = 1;
+            for(int i = 2; i <= k; i++) kf *= i;
+            if(sd >= 0 && !cas_error) { v[k] = k <= sd ? sm(c_mul(cf[k], c_int(kf))) : c_int(0); by_series = true; }
+        }
         if(!v[k] || cas_error || !isfinite(ev_at(v[k], 0, 1, -1, 0))) return fail("Math ERROR", "It has no value at x=0:\nno Maclaurin series", 0);
         if(!c_is(v[k], 0) && ++terms == want && k) { N = k; break; }
         if(c_is(d, 0)) { N = k; break; }
@@ -1225,6 +1368,64 @@ static void root_rows(char *p)
     }
 }
 /* a pattern of roots (A, B, A+B), an equation with new roots (2A-1, 1/A), a sum such as 1/A+1/B+1/C */
+/* g, the same for every root, from the sums s1, s2, s3 of n roots, with its rows (f: the field to blame) */
+static cx roots_sym(cx g, int n, cx s1, cx s2, cx s3, int f)
+{
+    cx t = cas_together(g), tp = t ? cas_top(t) : 0, bt = tp ? sm(c_div(tp, t)) : 0;
+    /* a symmetric polynomial in A, B(, C) by s1, s2, s3: its leading term taken off each time */
+    if(!c_is(bt, 1)) fw(R0 " = " FRA(R1, R2), g, tp, bt);
+    cx out[2];
+    for(int h = 0; h < 2; h++) {
+        cx rs = c_int(0);           /* the same with a letter for each sum: 18, 15, 19 */
+        static int const sl[3] = { 18, 15, 19 };
+        cx p = cas_expand(h ? bt : tp), r = c_int(0), sy[3], sv[3] = { n == 2 ? s1 : s1, s2, n == 3 ? s3 : c_int(0) };
+        cx A0 = c_sym(0), B0 = c_sym(1), C0 = c_sym(2);
+        sy[0] = n == 3 ? c_add(c_add(A0, B0), C0) : c_add(A0, B0);
+        sy[1] = n == 3 ? c_add(c_add(c_mul(A0, B0), c_mul(B0, C0)), c_mul(A0, C0)) : c_mul(A0, B0);
+        sy[2] = n == 3 ? c_mul(A0, c_mul(B0, C0)) : c_int(0);
+        for(int it = 0; it < 24 && !c_is(p, 0); it++) {
+            cx cf[9], q = p;
+            int ex[3];
+            for(int v = 0; v < 3; v++) { int dd = cas_poly(q, v, cf, 8); if(dd < 0 || cas_error) { fail("Math ERROR", f == 2 ? "New root: in A (and B), e.g.\n2A-1 or A+1/B" : "Find: the same for every root,\ne.g. 1/A+1/B+1/C", f); return 0; }; ex[v] = dd; q = cf[dd]; }
+            if(ex[0] < ex[1] || ex[1] < ex[2] || (n == 2 && ex[2])) { fail("Math ERROR", f == 2 ? "New root: in A (and B), e.g.\n2A-1 or A+1/B" : "Find: the same for every root,\ne.g. 1/A+1/B+1/C", f); return 0; };
+            cx m = q, mv = q, ms = q;
+            int pw[3] = { ex[0] - ex[1], ex[1] - ex[2], ex[2] };
+            for(int v = 0; v < 3; v++) for(int u = 0; u < pw[v]; u++) { m = c_mul(m, sy[v]); mv = c_mul(mv, sv[v]); ms = c_mul(ms, c_sym(sl[v])); }
+            rs = c_add(rs, ms);
+            p = cas_expand(c_sub(p, m)); r = c_add(r, mv);
+        }
+        if(!c_is(p, 0) || cas_error) { fail("Math ERROR", f == 2 ? "New root: in A (and B), e.g.\n2A-1 or A+1/B" : "Find: the same for every root,\ne.g. 1/A+1/B+1/C", f); return 0; };
+        out[h] = sm(cas_expand(r));
+        cx in = rs, nu = rs;
+        for(int v = 0; v < n; v++) { in = cas_subst_raw(in, sl[v], sy[v]); nu = cas_subst_raw(nu, sl[v], sv[v]); }
+        if(c_type(rs) == C_NUM) continue;
+        fw(R0 " = " R1, h ? bt : tp, in);
+        fw("= " R0 " = " R1, nu, out[h]);
+    }
+    cx v = sm(c_div(out[0], out[1]));
+    if(!c_is(bt, 1)) fw("So " R0 " = " FRA(R1, R2) " = " R3, g, out[0], out[1], v);
+    return cas_error ? 0 : v;
+}
+/* the equation with roots g(A), g(B)(, g(C)), or g(A,B) and g(B,A), from their sums and products */
+static cx roots_new(cx g, int n, cx s1, cx s2, cx s3)
+{
+    cx A0 = c_sym(0), B0 = c_sym(1), C0 = c_sym(2), W1 = c_sym(22), r[3] = { g, 0, 0 };
+    r[1] = cas_subst(cas_subst(cas_subst(g, 1, c_sym(21)), 0, B0), 21, A0);
+    if(n == 3) r[2] = cas_subst(g, 0, C0);
+    head("The new roots' sum and product");
+    cx e[3] = { n == 3 ? c_add(c_add(r[0], r[1]), r[2]) : c_add(r[0], r[1]), n == 3 ? c_add(c_add(c_mul(r[0], r[1]), c_mul(r[1], r[2])), c_mul(r[0], r[2])) : c_mul(r[0], r[1]), n == 3 ? c_mul(c_mul(r[0], r[1]), r[2]) : 0 }, v[3] = { 0, 0, 0 };
+    static char const *const nm[2][3] = { { "New sum: ", "New product: ", "" }, { "New sum: ", "New pairs: ", "New product: " } };
+    for(int i = 0; i < n; i++) {
+        char b[40];
+        snprintf(b, sizeof b, "%s" R0, nm[n == 3][i]);
+        fw(b, e[i]);
+        cx x = cas_expand(e[i]);
+        v[i] = x && !cas_error ? roots_sym(x, n, s1, s2, s3, 2) : 0;
+        if(!v[i]) return 0;
+    }
+    fl(n == 3 ? "w\xe5\xc3-(sum)w" SQ "+(pairs)w-product = 0" : "w" SQ "-(sum)w+product = 0");
+    return n == 3 ? cas_expand(c_sub(c_add(c_sub(c_powi(W1, 3), c_mul(v[0], c_powi(W1, 2))), c_mul(v[1], W1)), v[2])) : cas_expand(c_add(c_sub(c_powi(W1, 2), c_mul(v[0], W1)), v[1]));
+}
 static bool t_froots(A)
 {
     char c[700];
@@ -1274,22 +1475,29 @@ static bool t_froots(A)
             if(!ok) return false;
             int l = fletter(g, -1);
             if(l < 0) return fail("Syntax ERROR", "New root: in A, e.g. 2A-1", 2);
+            cx g0 = g;
+            bool two = n == 2 && l == 0 && !c_free_of(g, 1) && c_free_of(e, 1);     /* A+2/B: both roots in it */
             g = cas_subst(g, l, X);
-            head("Equation with the new roots");
             cx q = 0, inv = 0, ig = cas_together(c_div(c_int(1), g));
-            fw("w = " R0, g);
             cx dg = cas_diff(g, S_X), di = ig ? cas_diff(ig, S_X) : 0;
             if(cas_error) { cas_error = 0; di = 0; }
-            if(c_free_of(dg, S_X)) inv = sm(c_div(c_sub(W1, cas_subst(g, S_X, c_int(0))), dg));
+            bool sq = c_is(sm(c_sub(g, c_mul(X, X))), 0), lin = c_free_of(dg, S_X) || (di && c_free_of(di, S_X));
+            if(!two && (lin || sq)) head("Equation with the new roots");
+            if(!two && (lin || sq)) fw("w = " R0, g);
+            if(two || (!lin && !sq)) {
+                if(l || n > 3) return fail("Math ERROR", "New root: in A (and B), e.g.\n2A-1 or A+1/B", 2);
+                q = roots_new(g0, n, s1, s2, s3);
+                if(!q || cas_error) return cas_error ? fail("Math ERROR", NULL, 2) : false;
+            }
+            else if(c_free_of(dg, S_X)) inv = sm(c_div(c_sub(W1, cas_subst(g, S_X, c_int(0))), dg));
             else if(di && c_free_of(di, S_X)) inv = sm(c_div(c_sub(c_div(c_int(1), W1), cas_subst(ig, S_X, c_int(0))), di));
-            else if(c_is(sm(c_sub(g, c_mul(X, X))), 0)) {     /* squares: odd and even powers apart */
+            else {     /* squares: odd and even powers apart */
                 cx ev = c_int(0), od = c_int(0);
                 for(int i = 0; i <= n; i++) if(i & 1) od = c_add(od, c_mul(k[i], c_powi(W1, i / 2))); else ev = c_add(ev, c_mul(k[i], c_powi(W1, i / 2)));
                 fw("Put x" SQ " = w, odd powers alone: x(" R0 ") = " R1, od, sm(c_neg(ev)));
                 fw("Square: w(" R0 ")" SQ " = (" R1 ")" SQ, od, sm(c_neg(ev)));
                 q = cas_expand(c_sub(c_mul(ev, ev), c_mul(W1, c_mul(od, od))));
             }
-            else return fail("Math ERROR", "New root: kA+m, 1/A or A" SQ, 2);
             if(inv) {
                 fw("so x = " R0, inv);
                 fw("Put it in: " R0 " = 0", cas_subst_raw(e, S_X, inv));
@@ -1312,40 +1520,9 @@ static bool t_froots(A)
             cx g = fparse(a[3], 3, &ok, false);
             if(!ok) return false;
             if(n > 3) return fail("Math ERROR", "Find: for 2 or 3 roots", 3);
-            cx t = cas_together(g), tp = t ? cas_top(t) : 0, bt = tp ? sm(c_div(tp, t)) : 0;
-            /* a symmetric polynomial in A, B(, C) by s1, s2, s3: its leading term taken off each time */
             head("In terms of them");
-            if(!c_is(bt, 1)) fw(R0 " = " FRA(R1, R2), g, tp, bt);
-            cx out[2];
-            for(int h = 0; h < 2; h++) {
-                cx rs = c_int(0);           /* the same with a letter for each sum: 18, 15, 19 */
-                static int const sl[3] = { 18, 15, 19 };
-                cx p = cas_expand(h ? bt : tp), r = c_int(0), sy[3], sv[3] = { n == 2 ? s1 : s1, s2, n == 3 ? s3 : c_int(0) };
-                cx A0 = c_sym(0), B0 = c_sym(1), C0 = c_sym(2);
-                sy[0] = n == 3 ? c_add(c_add(A0, B0), C0) : c_add(A0, B0);
-                sy[1] = n == 3 ? c_add(c_add(c_mul(A0, B0), c_mul(B0, C0)), c_mul(A0, C0)) : c_mul(A0, B0);
-                sy[2] = n == 3 ? c_mul(A0, c_mul(B0, C0)) : c_int(0);
-                for(int it = 0; it < 24 && !c_is(p, 0); it++) {
-                    cx cf[9], q = p;
-                    int ex[3];
-                    for(int v = 0; v < 3; v++) { int dd = cas_poly(q, v, cf, 8); if(dd < 0 || cas_error) return fail("Math ERROR", "Find: the same for every root,\ne.g. 1/A+1/B+1/C", 3); ex[v] = dd; q = cf[dd]; }
-                    if(ex[0] < ex[1] || ex[1] < ex[2] || (n == 2 && ex[2])) return fail("Math ERROR", "Find: the same for every root,\ne.g. 1/A+1/B+1/C", 3);
-                    cx m = q, mv = q, ms = q;
-                    int pw[3] = { ex[0] - ex[1], ex[1] - ex[2], ex[2] };
-                    for(int v = 0; v < 3; v++) for(int u = 0; u < pw[v]; u++) { m = c_mul(m, sy[v]); mv = c_mul(mv, sv[v]); ms = c_mul(ms, c_sym(sl[v])); }
-                    rs = c_add(rs, ms);
-                    p = cas_expand(c_sub(p, m)); r = c_add(r, mv);
-                }
-                if(!c_is(p, 0) || cas_error) return fail("Math ERROR", "Find: the same for every root,\ne.g. 1/A+1/B+1/C", 3);
-                out[h] = sm(cas_expand(r));
-                cx in = rs, nu = rs;
-                for(int v = 0; v < n; v++) { in = cas_subst_raw(in, sl[v], sy[v]); nu = cas_subst_raw(nu, sl[v], sv[v]); }
-                if(c_type(rs) == C_NUM) continue;
-                fw(R0 " = " R1, h ? bt : tp, in);
-                fw("= " R0 " = " R1, nu, out[h]);
-            }
-            cx v = sm(c_div(out[0], out[1]));
-            if(!c_is(bt, 1)) fw("So " R0 " = " FRA(R1, R2) " = " R3, g, out[0], out[1], v);
+            cx v = roots_sym(g, n, s1, s2, s3, 3);
+            if(!v) return false;
             fa(plab(""), R0 " = " R1, g, v);
         }
     }
@@ -2314,6 +2491,9 @@ static bool t_fdm(A)
     if(pw && N >= 2 && N <= 10) {
         head("Let z=cos " THETA "+" IU " sin " THETA);
         fw("z-" FRA("1", "z") " = 2" IU " sin " THETA ", z+" FRA("1", "z") " = 2cos " THETA);
+        fl("de Moivre: z" SUP("n") " = cos n" THETA "+" IU " sin n" THETA);
+        fw(FRA("1", "z" SUP("n")) " = z" SUP("-n") " = cos(-n" THETA ")+" IU " sin(-n" THETA ") = cos n" THETA "-" IU " sin n" THETA);
+        fl("Take them away, add them:");
         fw("z" SUP("n") "-" FRA("1", "z" SUP("n")) " = 2" IU " sin n" THETA ", z" SUP("n") "+" FRA("1", "z" SUP("n")) " = 2cos n" THETA);
         next_part();
         head("Expand");

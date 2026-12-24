@@ -2189,6 +2189,13 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "cross product", "", 0, XS_FCROSS },
     /* V200AQAFM: AQA's own words */
     { "eigen", "", 0, XS_FEIG },
+    { "plane points", "", 0, XS_FVEC },
+    { "plane through", "", 0, XS_FVEC },
+    { "plane containing", "", 0, XS_FVEC },
+    { "greatest z", "", 0, XS_FLOCI },
+    { "least z", "", 0, XS_FLOCI },
+    { "greatest arg", "", 0, XS_FLOCI },
+    { "least arg", "", 0, XS_FLOCI },
     { "diagonal", "square rhombus kite length lengths", 0, XS_FEIG },
     { "characteristic equation", "", 0, XS_FEIG },
     { "factorise determinant", "", 0, XS_FDET },

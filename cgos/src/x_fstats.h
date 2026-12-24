@@ -535,6 +535,20 @@ static bool t_fchi(A)
     next_part();
     sy("Degrees of freedom: (%d-1)" TM "(%d-1) = %d", r, c, (r - 1) * (c - 1));
     fs_chi_end(X, (r - 1) * (c - 1), lv, "there is an association between ___ and ___", "place and distance");
+    if(r == 2 && c == 2) {                  /* V200AQAFM: AQA's 2 by 2 table: Yates' correction */
+        double Y = 0;
+        head("With Yates' correction (AQA)");
+        sy("A 2 by 2 table has 1 degree of freedom: take 0.5 from each |O-E|");
+        for(int i = 0; i < 4; i++) {
+            double ex = rs[i / 2] * cs[i % 2] / N, df = fabs(o[i / 2 * 10 + i % 2] - ex) - .5, q = df * df / ex;
+            Y += q;
+            sy("(|%s-%s|-0.5)" SQ DIV "%s = %s", gg(o[i / 2 * 10 + i % 2]), g4d(ex), g4d(ex), g4d(q));
+        }
+        sy("X" SQ " = %s", g5(Y));
+        an("Yates X" SQ "=%s", g5(Y));
+        next_part();
+        fs_chi_end(Y, 1, lv, "there is an association between ___ and ___", NULL);
+    }
     head("What the contributions show");
     double e = rs[bi] * cs[bj] / N;
     sy("Largest: row %d, column %d, %s. Observed %s is %s than expected %s, so ___ is %s likely there than if there were no association.", bi + 1, bj + 1, gn(best, 4),
