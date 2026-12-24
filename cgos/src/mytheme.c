@@ -237,7 +237,8 @@ static int row;
 
 static uint16_t raw_c(uint16_t c)       /* (never one of the theme layer's tags: a raw box keeps its colours) */
 {
-    return c >= 0x0040 && c <= 0x00c0 && !(c & 0x1f) ? c ^ 0x0001 : c == TH_T_SEL_INK || c == TH_T_BLK_INK ? c ^ 0x0020 : c;
+    if(c == TH_T_SHADOW || c == TH_T_EDGE) return 0x00e2;
+    return c >= 0x0040 && c <= 0x00e0 && !(c & 0x1f) ? c ^ 0x0001 : c == TH_T_SEL_INK || c == TH_T_BLK_INK ? c ^ 0x0020 : c;
 }
 static uint16_t c565(uint32_t c) { return raw_c((uint16_t)((c >> 8 & 0xf800) | (c >> 5 & 0x07e0) | (c >> 3 & 0x1f))); }
 static void box(int x, int y, int w, int h, uint16_t c) { drect(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + h - 1, raw_c(c)); }

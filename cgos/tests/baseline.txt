@@ -232,6 +232,7 @@ v200notefindtest 48 48
 groupstest 73 73
 v200carettest 307 307
 v200caretemutest 14 14
+v200dimtest 1210 1210
 menunumtest 147 147
 v200geomboxtest 161 161
 v200kin173test 225 225

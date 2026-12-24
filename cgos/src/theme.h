@@ -10,7 +10,7 @@
      red/green/..., Casio's greys -> muted, its light-blue fill -> hi;
      the status bar's rows and a tab bar's rows -> bar / bar_ink;
      a lit list row (theme_sel_rect) -> sel / sel_ink;
-     the dots that dim the screen under a popup (theme_dim_colour) -> dim;
+     the screen under a popup (theme_popup_dim) -> itself, darkened to dim;
      round the 384 x 216 frame -> bezel;
      every other colour (icons, pictures) is put on the palette's scale from
      ink to bg, its lightness turned over when the palette is dark.
@@ -194,9 +194,21 @@ bool theme_status_bar(void);        /* V110POLISH: the frame has the status bar 
 #define TH_T_GRID    0x00a0
 #define TH_T_BLK     0x00c0     /* V103THEME: a black page's black (theme_black_page) */
 #define TH_T_BLK_INK 0xfebf     /* ... and its white */
+#define TH_T_DIM2    0x00e0     /* V200DIM: behind two popups */
+#define TH_T_SHADOW  0x00e1     /* V200DIM: a popup's shadow */
+#define TH_T_EDGE    0x00e3     /* ... and its outline where Casio's picture is white (theme.c shadows) */
 /* the surfaces theme_map knows besides the page (0) and a bar (1) */
 #define TH_ON_BLACK  4          /* V103THEME: a black page */
 #define TH_ON_EDGE   5          /* V103THEME: a grey blending a lit box's edge into the page */
 #define TH_ON_TABDIM 6          /* V103THEME: the active tab under a popup's dots (the page's colours, never lit) */
-/* V110POLISH: popup_dim in a theme: the dots, with what is under them kept (theme_row shows it, dimmed whole) */
+/* V200DIM: popup_dim in a theme: the screen as it is shown, darkened, is kept, and VRAM has TH_T_DIM for it (theme.c) */
 void theme_popup_dim(void);
+/* ... and with no theme, the "Darken" styles: VRAM's own pixels darker */
+void theme_dim_plain(void);
+/* System > Display Settings > Behind Menus (SI_BEHIND): Automatic is Darken in a theme and Casio's dots in Light */
+enum { BM_AUTO, BM_CASIO, BM_DARKEN, BM_MORE, BM_STYLES };
+int theme_behind_style(void);           /* the one in use, never BM_AUTO */
+/* a framed box with Casio's shadow (theme_popup_rect says it of a popup's panel) */
+void theme_shadow_rect(int x0, int y0, int x1, int y1);
+bool theme_panel_at(int x, int y, int w, int h);        /* (x, y) of a panel w x h with its shadow: on it, not past its round corners */
+uint16_t theme_untag_at(int i);         /* (the simulator: VRAM's pixel i in Casio's colours, his dots too) */

@@ -13,6 +13,7 @@
 #include "board.h"
 #include "osfont.h"
 #include "theme.h"
+#include "menuanim.h"
 #include "db_assets.h"
 #include "database.h"
 #include "cudb.h"
@@ -43,16 +44,59 @@ void db_blit(int id, int x, int y, int sy, int h)
     }
 }
 
+#define DB_PANEL_W 331          /* (as every popup of Casio's: POP_W) */
 /* V103THEME: a dialog's picture (Store, Search, Not Found...): db_blit, and in a theme its box is a
-   popup's panel (theme.h theme_popup_rect: on the page even over the bottom bar) */
+   popup's panel (theme.h theme_popup_rect: on the page even over the bottom bar).
+   V200DIM: round the panel the pictures have a pixel or two of the screen they were taken over, with Casio's dots. Where the
+   screen behind is darkened another way, only the panel is drawn: from the first to the last row with its long black edge */
+static int16_t pan[4];                  /* the last one drawn so: x, y (screen), width, height (0: Casio's dots) */
 void db_panel(int id, int x, int y)
 {
+    enum { X0 = 1 };                    /* (all of them have one column of the screen on the left) */
+    int w, ih, y0 = -1, y1 = 0;
+    uint16_t const *p = db_img(id, &w, &ih);
+    if(!p) return;
+    for(int r = 0; r < ih; r++)
+        for(int c = 0, run = 0; c < w; c++) {
+            run = p[r * w + c] ? 0 : run + 1;
+            if(run < 300) continue;
+            if(y0 < 0) y0 = r;
+            y1 = r;
+            break;
+        }
+    int X = FR_X + x + X0, Y = FR_Y + y;
+    if(!theme_cur && theme_behind_style() == BM_CASIO) {
+        pan[3] = 0;
+        anim_panel(X, Y + y0, X + DB_PANEL_W - 1, Y + y1);
+        /* V200LANG: the pictures have the English screen behind them round their edges */
+        if(lang_cur && (id == DBI_CSTORE || id == DBI_CDLG)) db_blit_rect(id, x, y + 1, 0, 1, w, id == DBI_CDLG ? 145 : 143);
+        else db_blit(id, x, y, 0, -1);
+        return;
+    }
+    if(y1 == ih - 1) y1++;              /* (Search and Not Found end one row early: the shadow's last) */
+    int ph = y1 - y0 + 1;
+    theme_popup_rect(X, Y + y0, X + DB_PANEL_W - 1, Y + y1);
+    for(int r = y0; r <= y1 && r < ih && Y + r < DHEIGHT; r++) {
+        uint16_t *d = gint_vram + DWIDTH * (Y + r) + X;
+        uint16_t const *q = p + r * w + X0;
+        for(int c = 0; c < DB_PANEL_W && X + c < DWIDTH; c++)
+            if(q[c] != 0xF81F && theme_panel_at(c, r - y0, DB_PANEL_W, ph)) d[c] = q[c];
+    }
+    if(y1 == ih && os_extras && Y + y1 < DHEIGHT) os_fill(X + 7, Y + y1, X + DB_PANEL_W - 9, Y + y1, 0x0000);
+    pan[0] = (int16_t)X; pan[1] = (int16_t)(Y + y0); pan[2] = DB_PANEL_W; pan[3] = (int16_t)ph;
+}
+
+/* V200DIM: a picture over that panel (a constant's words): what it has of the screen behind, at the panel's corners, stays out */
+void db_over(int id, int x, int y)
+{
     int w, ih;
-    if(!db_img(id, &w, &ih)) return;
-    theme_popup_rect(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + ih - 1);
-    /* V200LANG: the pictures have the English screen behind them round their edges */
-    if(lang_cur && (id == DBI_CSTORE || id == DBI_CDLG)) db_blit_rect(id, x, y + 1, 0, 1, w, id == DBI_CDLG ? 145 : 143);
-    else db_blit(id, x, y, 0, -1);
+    uint16_t const *p = db_img(id, &w, &ih);
+    if(!p) return;
+    if(!pan[3]) { db_blit(id, x, y, 0, -1); return; }
+    for(int r = 0; r < ih && FR_Y + y + r < DHEIGHT; r++, p += w)
+        for(int c = 0; c < w && FR_X + x + c < DWIDTH; c++)
+            if(p[c] != 0xF81F && theme_panel_at(FR_X + x + c - pan[0], FR_Y + y + r - pan[1], pan[2], pan[3]))
+                gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + x + c] = p[c];
 }
 
 /* the part (sx, sy) w x h of a picture at frame (x, y) */
