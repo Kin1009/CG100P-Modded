@@ -19,8 +19,8 @@
          black)
 
    V1HOOKS: the image's table also has id 2 (start: cu-loader's start hook, at
-   a cold start of the OS, posts the key that runs the loader's power-on mode,
-   which opens CUSTART.BIN's add-in). With Start in CG100+ On the file carries
+   a cold start of the OS, runs the loader's power-on mode, which opens
+   CUSTART.BIN's add-in: V200DIRECT: itself, before Casio's HOME is set up). With Start in CG100+ On the file carries
    an entry with id 2 too (its other fields 0: it is only a switch), after id 1
    when both are wanted; Power-off Effect Casio with Start in CG100+ On is a
    file with only id 2. The payload then follows the n entries (offset 16 + 32 n).
