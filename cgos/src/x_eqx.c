@@ -5348,6 +5348,7 @@ int xq_solve_options(int t, int i)
 }
 #endif
 char const *xq_solve_name(int t) { return t >= 0 && t < XS_N && sform(t)->menu ? sform(t)->menu : ""; }
+char const *xq_solve_title(int t) { return t >= 0 && t < XS_N && sform(t)->title ? sform(t)->title : ""; }
 bool xq_solve_form(int t)
 {
     static bool edx;                        /* the board the fields were filled in with: its rows aren't the other's */

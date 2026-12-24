@@ -25,7 +25,7 @@ def frames(keys, app='os', vanilla=False):
     return out
 def rows(lead, q, **k):
     """the rows the search shows for q"""
-    return [t for x, y, t in frames(lead + ' ' + WORD(q), **k)[-1] if x in (44, 67) and y >= 72]
+    return [t for x, y, t in frames(lead + ' ' + WORD(q), **k)[-1] if x in (44, 67, 73) and y >= 72]
 passed = total = 0
 def check(name, ok, info=''):
     global passed, total

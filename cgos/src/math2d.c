@@ -1914,10 +1914,11 @@ static int ascii_expr(expr_t const *e, char *out, int n, int size)
     return n;
 }
 
+bool m2_ascii_cut;
 void m2_to_ascii(expr_t const *e, char *out, int size)
 {
     out[0] = 0;
-    ascii_expr(e, out, 0, size);
+    m2_ascii_cut = ascii_expr(e, out, 0, size) + 1 >= size;
     pn_ascii_powers(out, size);     /* NOV0FIX1: sin²(x) typed in a CG+ field: (sin(x))^(2) */
     fnmem_prep(out, size);   /* GT4: y1(2) (fn_fnmem.c) */
     fn_prep(out, size);      /* nPr, Rmdr, Ran#, d²/dx², SolveN...: fn_solve.c */
