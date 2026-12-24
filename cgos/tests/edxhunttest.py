@@ -6,7 +6,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 exec(open('oct21stattest.py', encoding='utf-8').read().split('NORM, BIN, DATA')[0])      # its keys, rows and ask
 MOM = ('beam moments', 'Moments', 13)
 two = lambda v, b: ask('conditional probability', 'Two Events', 9, v, (N,) * 4 * b, b)
-dx = lambda v, b: ask('discrete random variable', 'Further: Discrete X', 8, v, (N,) * 2 * b, b)
+dx = lambda v, b: ask('discrete random variable', 'Further: Discrete X', 9, v, (N,) * 2 * b, b)
 nt = lambda v, b: ask('normal hypothesis', 'Normal Hypothesis', 7, v, (), b)
 mom = lambda v, b: ask(*MOM, v, (), b)
 pul = lambda v, b: ask('pulley', 'Connected Particles', 14, v, (N,) * 2 * b, b)
