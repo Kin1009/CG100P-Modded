@@ -5,6 +5,7 @@
 #include "x_solve.h"
 #include "board.h"
 #include "parts.h"
+#include "cs.h"
 #include <gint/display.h>
 #include <string.h>
 
@@ -16,7 +17,7 @@ int xs_kept(int t)
 {
     return !board()->edx ? t : t == XS_FUNC ? XS_EFUNC : t == XS_DISC ? XS_CROSS : t == XS_SHAPE ? XS_VECT : t;
 }
-bool xs_hidden(int t) { return !xs_shown() || xs_kept(t) != t || (t == XS_P3LDS && board()->edx); }       /* (the cars are AQA's large data set: Edexcel's is in Database) */
+bool xs_hidden(int t) { return !xs_shown() || xs_kept(t) != t || (t == XS_P3LDS && board()->edx) || (t == XS_DISCR && !dm_there()); }       /* (the cars are AQA's large data set: Edexcel's is in Database) */
 
 /* k: 0 the name in the lists, 1 the shorter one over its form. (Edexcel's own, if it has one: as x_eqx.c's sform()) */
 static char const *solve_text(int t, int k)

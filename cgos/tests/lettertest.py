@@ -272,6 +272,7 @@ def forms(src):
         i = s.index('static form_t const %s[' % tab)
         part = re.split(r'\n    \[(XS?_\w+)\] = \{ ', re.sub(r'/\*.*?\*/', '', s[i:s.index('\n};', i)], flags=re.S))
         for n, b in zip(part[1::2], part[2::2]):
+            if 'field_t const[]){' not in b: continue       # XS_DISCR: a way to its topics, no form
             f = []
             for m in re.finditer(r'\b(VECO?)\(|\b(FX|PXY|LIMITS|ACCROW|PT|STAGE|YGIVEN|SMPL)\b|' + one, b[b.index('field_t const[]){') + 17:]):
                 if m[1]: f += [('x=', 'F_NUM'), ('y=', 'F_NUM'), ('z=', 'F_NUM')]
