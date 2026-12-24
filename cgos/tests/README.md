@@ -1,7 +1,8 @@
 # CG100+ tests
 
-    cgos/tests/run.sh            build the simulator from this working copy, run every suite, compare with baseline.txt
+    cgos/tests/run.sh --touched  build the simulator from this working copy, run what your change needs, compare with baseline.txt
     cgos/tests/run.sh stattest   one suite
+    cgos/tests/run.sh            every suite (half an hour of a whole PC; one at a time: a second one waits)
     python3 cgos/tests/stattest.py -v word    one suite, with side-by-side sheets in tests/conform/
 
 - The simulator is `cgos/sim` (sim.c + build.sh): it compiles every `cgos/src/*.c` except main.c, home.c and
@@ -24,6 +25,23 @@
 - ineqtest.py: inequalities vs reviewed answers (ineqtest_expected.txt; --update after checking by hand).
 - inttest.py (SymPy): every integral in inttest_cases.txt must integrate and differentiate back.
 - castest.py (needs SymPy: ~/dev/cg100/venv/bin/python tests/castest.py): the symbolic core against SymPy.
+
+## Which suites run when (V200BATCH)
+
+- Quick suites (about 200) replay keys in the simulator. `--touched` runs all of them, whatever changed.
+- Slow suites, the ones named in `groups.txt`, run Casio's OS in the emulator, or another long job. `--touched` runs those that a
+  change could show in: `groups.txt` has each one's paths and the rules (`lib/`, the builds and the start count for all of them, and so
+  does a file nobody knows). `python3 cgos/tests/groups.py why` says what your change asks for, and why.
+- Everything runs on a commit of `main` once for a few landed changes. What that finds is mended by a change of its own; a
+  release is only ever made from a commit that passed everything.
+- A new suite that uses the emulator gets a line in `groups.txt` with the paths it guards (groupstest.py fails without). A landed
+  change that broke a suite it did not pick: add that path there.
+- What passed on a committed tree, with every build made from it, is noted (`tested.py`) and not run on the same tree again.
+- emustore.py keeps what the emulator suites start from: Casio's HOME, that with a build and its parts in the storage, that build's
+  HOME after the tour. Each is made once, by the first suite that asks, under a hash of all that is in it. Start a new suite from
+  `emustore.stored()` or `toured()`; a suite's own first steps can be kept with `after()`. The states hold Casio's OS: they stay in
+  `~/.cache/cg100-emu`, never in a repository.
+- `tests/out/cpu.txt`: the CPU seconds of each suite in the last run.
 
 ## printf on the calculator (BC1)
 

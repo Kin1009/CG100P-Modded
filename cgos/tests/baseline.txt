@@ -196,7 +196,7 @@ py129safetest 64 64
 v200kinbigtest 7247 7247
 v200qpicstest 316 316
 v200binomtest 735 735
-loadertest 8 8
+loadertest 9 9
 wronganstest 137 137
 edxsearchtest 1376 1376
 oct21stattest 109 109
@@ -217,3 +217,4 @@ noparttest 74 74
 v200cstest 1933 1933
 latecalltest 11 11
 partscachetest 53 53
+groupstest 61 61
