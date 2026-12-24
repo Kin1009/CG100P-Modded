@@ -1146,8 +1146,10 @@ int os_key_wait(void)
         if(!late_quiet && t > LATE_MS) t = LATE_MS;
         int k = taken(key_wait_timeout(t));
         if(k == -1 && !late_quiet) {                    /* (coldstr.h: the search's and the formulas' tables) */
-            uint8_t now[12];
+            uint8_t now[12], down = 0;
             keys_raw(now);
+            for(int r = 0; r < 12; r++) down |= now[r];
+            if(down) { if(os_idle_next() == 0) os_idle_step(); continue; }      /* V200DIM: one that came this very moment is the wait's: as "seen" here, a short tap was lost */
             watch_from(now);
             by_now = TR_APP;
             late_step();
