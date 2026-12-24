@@ -300,6 +300,10 @@ if want('file'):
     for what, tail in (('cut short', (bytes(more) + csum(more))[:20]), ('damaged', bytes(more[:5]) + b'\x77' + bytes(more[6:]) + csum(more)), ('with a count too big', bytes(more[:27]) + b'\xff' + csum(more[:27] + b'\xff'))):
         r, (v, d) = start(first + tail)
         check('the second part %s: the first 80 stay' % what, r.rc == 0 and v['SI_THEME'] == 19, v)
+    # V200STOP's files, before this: one count for both parts, the second one's last byte 0
+    d = bytearray(first); d[5] = 81; more = bytearray(28); more[0] = 1
+    r, (v, d) = start(bytes(d[:92]) + csum(d[:92]) + bytes(more) + csum(more), CURSOR + 'DOWN DOWN OK DOWN OK HOME IDLE')       # (a change: it is written again)
+    check('a file with 81 in its count: all 81 are read, the cursor is a new one\'s', r.rc == 0 and v['SI_THEME'] == 19 and v['SI_OLDEXE'] == 1 and v['SI_CARET'] == 2 and d[5] == 80, v)
     # an older build: it reads 96 bytes, wants its own checksum and at most 80 values
     check('an older build can read the file: the first 96 bytes are its own', d0[5] <= 80 and csum(d0[:92]) == d0[92:96])
 

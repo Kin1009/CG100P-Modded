@@ -118,7 +118,8 @@ enum {
        2 + n: country n, on an OS whose own cannot be read (country.c). Not a row. Appended */
     SI_REGION,
     /* V200COUNTRY: 1: Language or Country was changed here and the OS has not saved it yet: the next off is its own,
-       with its message (os_save_due). Not a row. Appended */
+       with its message (os_save_due). Not a row. Appended.
+       V200KINFIX: + 2: Link's "Pop-up on HOME" is off (usblink.c: CG100P.CFG has no value left for it) */
     SI_OSSAVE,
     /* V200ANIM: SI_MENUANIM is a choice now: 0 Off, 1 Slide (what On was; a new CG100+, or a file from before the
        setting: this), 2 Fade, 3 Zoom, 4 Push, 5 CRT (menuanim.h). Animation Speed: 0 Fast, 1 Normal, 2 Relaxed. Appended */
@@ -127,6 +128,9 @@ enum {
        before, 3 Your Screen, 4 Theme, 5 Minimal, 6 Name, 7 Your Own), SI_OFFFX its Effect (FX_*: 0 CRT, as before).
        Start-up Animation: 0 Your Screen (it was called None), the default, 1 CG100+, 2 Fade, 3 CRT, 4 Your Own. Appended */
     SI_OFFFX, SI_STARTANIM,
+    /* V200STOP: Calculate's SETTINGS > EXE on Old Line: EXE on a lit calculation of the history: 0 Copy, the default:
+       into the input line, as OK does; 1 Work Out Again: Casio's way. + on only. Appended: older files load as Copy */
+    SI_OLDEXE,
     /* V200CARET: System > Display Settings > Cursor (caret.h): Smooth Cursor: 0 Off, 1 Slow, 2 Medium (the default), 3 Fast; Blink: 0 Casio,
        1 Fade (the default), 2 Pulse, 3 Solid; Shape: 0 Casio, 1 Thin, 2 Block, 3 Outline, 4 Underline. + on only. Past the 80th value:
        in the file's second part (settings.c, cfg2_t). Appended */

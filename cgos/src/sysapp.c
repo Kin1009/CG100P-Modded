@@ -906,9 +906,11 @@ static void user_load(void)
 {
     owner_read(uname[0], uname[1]);     /* V110FIXES: the OS's own name, the one its off screen shows */
 }
+static void draw_user(void);
 static void user_save(void)
 {
-    owner_write(uname[0], uname[1]);
+    /* V200KINFIX: (its result was not looked at: on OS 02.00 a name was lost without a word) */
+    if(!owner_write(uname[0], uname[1])) popup_message("The name could not be saved.", NULL, draw_user);
     owner_changed();
     oshook_sync();                      /* (the power-off picture outside CG100+ carries it) */
 }

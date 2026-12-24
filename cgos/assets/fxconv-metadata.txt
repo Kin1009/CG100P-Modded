@@ -130,6 +130,12 @@ home_lit.png:
 home_solve.png:
   custom-type: skip
 
+home_link.png:
+  custom-type: skip
+
+link_pics.png:
+  custom-type: skip
+
 stat_status.png:
   custom-type: skip
 

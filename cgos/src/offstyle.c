@@ -573,6 +573,7 @@ off_effect_t const *start_effect(uint16_t const *f)
     if(!start_anim_on()) return NULL;
     su_kind = set_v[SI_STARTANIM];
     su_f = f;
+    if(!fxm) fxm = malloc(sizeof *fxm);     /* V200CRASH: before the frame buffers take the free RAM (su_begin was refused it) */
     if(su_kind == SU_OWN || su_kind == SU_CG) {
         if(su_kind == SU_OWN && !own_start.d && own_load(&own_start, OWN_START)) su_kind = SU_CG;
         if(!(su_first = off_first_frame())) su_kind = SU_FADE;

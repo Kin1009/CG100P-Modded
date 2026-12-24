@@ -36,7 +36,7 @@ def word(w):                    # (the search starts with ALPHA locked: digits n
     return out
 
 #--- 1. the setting, from HOME ------------------------------------------------------------------------------------
-ROW = 'HOME 1 SETTINGS UP UP UP UP UP UP '            # Calculate > SETTINGS, its last rows
+ROW = 'HOME 1 SETTINGS UP UP UP UP UP UP UP '            # Calculate > SETTINGS, its last rows
 r = run(ROW + 'EXE')
 check('its list: AQA, Edexcel, GCSE', [x for x in r['t'] if x in ('AQA', 'Edexcel', 'GCSE')] == ['AQA', 'Edexcel', 'GCSE'], j(r))
 _enum = re.sub(r'/\*.*?\*/', '', open('../src/settings.h').read(), flags=re.S)
@@ -46,15 +46,15 @@ def shown(r): return next((r['t'][i + 1] for i, x in enumerate(r['t'][:-1]) if x
 FM = 'Formulae: GCSE'
 with tempfile.TemporaryDirectory() as st:
     cfg = os.path.join(st, 'CG100P.CFG')
-    r = run(ROW + 'EXE DOWN DOWN EXE BACK HOME 1 SETTINGS UP UP UP UP UP UP', SIM_STORE=st)
+    r = run(ROW + 'EXE DOWN DOWN EXE BACK HOME 1 SETTINGS UP UP UP UP UP UP UP', SIM_STORE=st)
     check('GCSE chosen, left, HOME, come back: GCSE', shown(r) == 'GCSE', j(r))
-    b = open(cfg, 'rb').read()[:96]           # (V200CARET: the first 80 values: a file from before)
+    b = open(cfg, 'rb').read()[:96]         # (V200STOP: a second part since, for the 81st value on)
     check('saved as 2', b[AT] == 2, b[:12].hex())
     r = run(ROW, SIM_STORE=st)
     check('a restart: still GCSE', shown(r) == 'GCSE', j(r))
     r = run('SQRT', SIM_STORE=st)
     check('... and Database opens on GCSE Maths', r['t'][0] == 'GCSE Maths', j(r))
-    r = run(ROW + 'EXE EXE BACK HOME 1 SETTINGS UP UP UP UP UP UP', SIM_STORE=st)
+    r = run(ROW + 'EXE EXE BACK HOME 1 SETTINGS UP UP UP UP UP UP UP', SIM_STORE=st)
     check('back to AQA', shown(r) == 'AQA' and open(cfg, 'rb').read()[AT] == 0, j(r))
     def put(board, **more):
         v = bytearray(b)

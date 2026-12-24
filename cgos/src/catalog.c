@@ -1106,10 +1106,9 @@ static uint8_t *kept_score(kept_t *m, int i, char const *q)
     return &m->s[j][i];
 }
 static uint32_t words_hit;                  /* the words of the search (a bit each) that some row has, since search_fill began */
-static int words_score(int (*one)(int, char const *), int i, char const *q)
+static int split_score(int (*one)(int, char const *), int i)       /* (words_split() done: home_add, once for all its rows) */
 {
     int worst = -1, all = 0, hit = 0;
-    words_split(q);
     for(int j = 0; j < wq.n; j++) {
         all++;
         int s = one(i, wq.w[j]);
@@ -1121,6 +1120,11 @@ static int words_score(int (*one)(int, char const *), int i, char const *q)
     }
     if(!hit || all - hit >= MISSES) return 255;
     return (all - hit) * MISS + worst;
+}
+static int words_score(int (*one)(int, char const *), int i, char const *q)
+{
+    words_split(q);
+    return split_score(one, i);
 }
 
 /* PFIX4: setup screens and hints found by topic words (not Catalog items): EXE opens the form (Formula
@@ -1651,7 +1655,7 @@ static uint32_t firsts(char const *s)
 static int hrow_score1(int r, char const *q)
 {
     static uint32_t first[256];             /* (worked out once; a row past them is looked at in full) */
-    if(hs_rows[r].flags & HSF_OVERRIDE) return 255;
+    if((hs_rows[r].flags & HSF_OVERRIDE) || (hs_rows[r].kind == HS_APP && !home_has(hs_rows[r].a))) return 255;
     if(r < 256 && q[0] && q[1] && q[2] && q[3]) {
         if(!first[r]) first[r] = firsts(hs_rows[r].label) | firsts(hs_rows[r].keys);
         if(!(first[r] & 1u << (*q & 31))) return 255;
@@ -1681,8 +1685,9 @@ static int const_score1(int i, char const *q)
 {
     static kept_t m;
     uint8_t *s = kept_score(&m, i, q);
+    if(*s) return kept(*s);
     char const *l = hs_const_name(i);
-    if(!*s) *s = keep(name_score(l, q[1] ? (int)strlen(l) : 0, hs_const_keys(i), q, false));     /* (one letter: a symbol, by its keys) */
+    *s = keep(name_score(l, q[1] ? (int)strlen(l) : 0, hs_const_keys(i), q, false));     /* (one letter: a symbol, by its keys) */
     return kept(*s);
 }
 static int file_score1(int i, char const *q)
@@ -1963,7 +1968,7 @@ static void home_add(int (*one)(int, char const *), int id0, int i0, int n, int 
     hk[nk++].id = (uint16_t)(id0 + i0);
     uint32_t before = words_hit;
     for(int i = i0; i < n; i++) {
-        int s = words_score(one, i, q);
+        int s = split_score(one, i);
         /* V200PAPERS: a constant or an element for a sentence only when every word is its ("speed of light"; not "mass of the rod") */
         if(s >= MISS && wq.n > 2 - (id0 == CONST0) && (id0 == CONST0 || id0 == ELEM0)) s = 255;
         hsc[hn++] = (uint8_t)s;
@@ -1993,9 +1998,11 @@ static __attribute__((noinline)) int home_tail(char const *home_q, uint16_t *fou
 {
     /* V110SEARCH: what HOME finds by a key word and Solve a Question's types: after every row
        Calculate lists for the same words, settings too (HISTOGRAM: its two notes, then Statistics; SCATTER: Correlation) */
+    uint64_t have = 0;                      /* (the scores there are: MISSES * MISS is under 64) */
+    for(int j = 0; j < hn; j++) if(hsc[j] < 64) have |= 1ull << hsc[j];
     for(int m = 0; m < MISSES * MISS && !(whole && m); m += MISS) {
         if(fill_part < 0 && m == MISS) fill_whole = n;
-        for(int s = m; s < m + 5; s++)
+        for(int s = m; s < m + 5; s++) if(have >> s & 1)
             for(int j = 0; j < hn; j++) if(hsc[j] == s && (hid(j) >= SOLVE0 || s - m >= KEY4)) found[n++] = (uint16_t)hid(j);
         if(fill_part < 0 && m && n > fill_whole) fill_part = found[fill_whole];
     }
@@ -2773,6 +2780,13 @@ static void first_two(char const *q, uint32_t two[32])
     for(char const *p = q; *p; p++) if(p == q || p[-1] == ' ') two[*p & 31] |= 1u << (p[1] & 31);
 }
 #define HAS_TWO(two, w) ((two)[(w)[0] & 31] >> ((w)[1] & 31) & 1)
+/* (and the first letter of its second word) */
+static inline bool may_have(uint32_t const *two, char const *w)
+{
+    if(!HAS_TWO(two, w)) return false;
+    while(*w && *w != ' ') w++;
+    return !*w || two[w[1] & 31];
+}
 static bool has_words(char const *q, char const *words, char const *not)
 {
     char w[72];
@@ -2782,11 +2796,9 @@ static bool has_words(char const *q, char const *words, char const *not)
 }
 #define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_DISCR)
 /* V110FMPURE: without such a word the Further types come after the first three A-level rows */
-static void further_after(char const *q, uint16_t *found, int n)
+static void further_after(char const *q, uint32_t const *two, uint16_t *found, int n)
 {
-    uint32_t two[32];
-    first_two(q, two);
-    for(int k = 0; k < (int)(sizeof further_words / sizeof *further_words); k++) if(HAS_TWO(two, further_words[k].words) && has_words(q, further_words[k].words, further_words[k].not)) {
+    for(int k = 0; k < (int)(sizeof further_words / sizeof *further_words); k++) if(may_have(two, further_words[k].words) && has_words(q, further_words[k].words, further_words[k].not)) {
         for(int j = 1; j < n && strchr(q, ' '); j++) if(FURTHER(found[j]) && words_score(solve_score1, found[j] - SOLVE0, q) < MISS) {
             uint16_t it = found[j];         /* a type with every word: before HOME's rows that have one ("invariant lines") */
             if(FURTHER(found[0])) break;
@@ -2831,7 +2843,7 @@ static int put_first(int it, uint16_t *found, int n)        /* row it moved, or 
     found[0] = (uint16_t)it;
     return n;
 }
-static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found, int n)
+static __attribute__((noinline)) int clues_first(char const *q, uint32_t const *two, uint16_t *found, int n)
 {
     int best[2] = { 0, 0 }, at[2] = { -1, -1 };
     if(n && found[0] >= CONST0 && found[0] < FILE0) return n;          /* a constant's whole name: "speed of light" */
@@ -2840,7 +2852,7 @@ static __attribute__((noinline)) int clues_first(char const *q, uint16_t *found,
         for(char const *p = clues[c].words; *p; ) {
             if(*p == ' ' || *p == '|') { if(*p++ == '|') worth = 1; continue; }
             int k = (int)strcspn(p, " |");
-            if(q_clue(q, p, k)) v += worth;
+            if(two[*p & 31] && q_clue(q, p, k)) v += worth;
             p += k;
         }
         if(v < 2) continue;
@@ -3155,12 +3167,12 @@ static void own_first(char const *q, uint16_t *found, int n)
 static int means_first(char const *q, uint16_t *found, int n, bool home)
 {
     own_first(q, found, n);
-    further_after(q, found, n);
-    if(home && !q_whole && strchr(q, ' ')) n = clues_first(q, found, n);
     uint32_t two[32];                       /* V200AQAMATHS: the letters q's words start with: most rules stop there */
     first_two(q, two);
+    further_after(q, two, found, n);
+    if(home && !q_whole && strchr(q, ' ')) n = clues_first(q, two, found, n);
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
-        if(!HAS_TWO(two, means[m].words)) continue;
+        if(!may_have(two, means[m].words)) continue;
         if(!means[m].label && !may_lead(means[m].type & ~AT_HOME)) continue;
         bool dx = !strcmp(means[m].words, "dx") && !strchr(q, ' ');      /* (dx alone: dy/dx first, the integral second) */
         int it = ((means[m].type & AT_HOME) && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + xs_kept(means[m].type & ~AT_HOME);

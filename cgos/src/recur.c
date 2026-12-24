@@ -158,7 +158,7 @@ static bool bad_syntax(char const *ascii)
 }
 
 /* Fills the table for the selected sequences. 0, or the error's message */
-static char const *build_table(void)
+static char const *build_table_now(void)
 {
     why = NULL;
     uint32_t used = 0;
@@ -258,7 +258,7 @@ static char const *build_table(void)
         }
     }
     int total = dom_start + rows - base;
-    for(int step = 0; step < total && !err; step++) {
+    for(int step = 0; step < total && !err && !work_stop(); step++) {
         int m = base + step, row = m - dom_start;
         for(int j = 0; j < no; j++) {
             int i = order[j], K = rc_kind(i);
@@ -304,6 +304,17 @@ static char const *build_table(void)
     if(err) return err;
     have_table = true;
     return NULL;
+}
+
+/* V200STOP: a table stopped by AC is no table: the message, over the Sequence tab */
+static char const *build_table(void)
+{
+    work_begin();
+    char const *err = build_table_now();
+    if(!work_end()) return err;
+    have_table = false;
+    why = NULL;
+    return "Break";
 }
 
 double rc_formula(int seq, double n, double x, bool *ok)
@@ -1057,6 +1068,7 @@ static char const *build_with_period(void)
 {
     period = 0;
     int s0 = dom_start, e0 = dom_end;
+    work_begin();
     if(os_extras && dom_start >= 0 && dom_end - dom_start < 60) {
         dom_start = pure_general() ? 1 : rc_first;
         dom_end = dom_start + 25;
@@ -1071,7 +1083,11 @@ static char const *build_with_period(void)
         dom_start = s0;
         dom_end = e0;
     }
-    return build_table();
+    char const *err = build_table();
+    if(!work_end()) return err;
+    have_table = false;
+    period = 0;
+    return "Break";
 }
 static bool open_table(void)
 {
@@ -1227,6 +1243,7 @@ static void behaviour(void)
     bool blew = false;
     dom_start = pure_general() ? (dom_start > 0 ? dom_start : 0) : rc_first;
     dom_end = dom_start + 499;
+    work_begin();
     char const *err = build_table();
     for(int r = 0; !err && r < rc_rows && n < 500; r++) {
         rc_cell_t c = rc_term(r, seq, false);
@@ -1234,7 +1251,9 @@ static void behaviour(void)
         v[n++] = c.v;
     }
     dom_start = s0; dom_end = e0;
+    int how = work_end();
     build_table();
+    if(how) { work_break(how, draw_table); return; }
     char l1[32], l2[48], l3[48];
     snprintf(l1, sizeof l1, "Behaviour of %c%s:", rc_type == RT_AB1 ? 'v' : 'u' + seq, SUB_N);
     if(err) snprintf(l2, sizeof l2, "Cannot tell"), snprintf(l3, sizeof l3, "%s", err);
@@ -1463,7 +1482,7 @@ os_next_t recur_run(void)
         dupdate();
         bool live = tab == 1 && rc_split_on && set_v[SI_TABLEGRAPH];
         if(tab == 1 && !graph && !live) rc_offer();
-        int k = key_wait();
+        int k = work_left() ? K_BACK : key_wait();        /* V200STOP: a stopped graph is left */
         if(k == K_HOME || (k == K_BACK && os_from_search && tab == 0)) { popup_whole_frame = false; return GO_HOME; }     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
         if(k == K_SETTINGS && !rg_busy()) {
             settings(tab == 0 ? draw_sequences : graph || live ? under_graph : draw_table);

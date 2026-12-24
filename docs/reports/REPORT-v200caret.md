@@ -65,10 +65,11 @@ Fade adds 0.08 s, 0.13 % of the minute. So it stays the default. This is time aw
 
 **The settings file** had 80 values and was full. The new ones are in a second part after the first, with a count and a checksum of their
 own. An older build that knows 80 values reads the first part and keeps every setting. CG100+ 1.0.x starts with its own settings on a 2.0 file, as
-it did before this. The second part has room for 24 more, v200dim's too.
+it did before this. The second part has room for 23 more, v200dim's too.
 
-**For the merge with v200stop:** it has a second part at the same place, but counts all values in the first part's count. Keep this branch's
-way (byte 123 is how many the second part has), put its setting after these three, and let its tests read that count.
+**With v200stop** (merged here): it had a second part at the same place, for its Old Calculations setting, with one count for both parts. That
+setting keeps its place and these three follow it. The count is now this branch's: 80 in the first part, the rest in byte 123. Files written
+by a build with v200stop only are read too, and keep all their settings.
 
 ## B. Start-up
 
@@ -84,8 +85,9 @@ translators' list follow.
 
 ## Tests
 
-- `v200carettest` (new, 286 checks), `v200caretemutest` (new, 14 checks, in the emulator).
-- Older suites that made settings files of 80 values, or counted rows on Display Settings, know the new ones. No baseline was lowered.
+- `v200carettest` (new, 287 checks), `v200caretemutest` (new, 14 checks, in the emulator).
+- Older suites that made settings files of 80 values, or counted rows on Display Settings, know the new ones. No baseline was lowered. `packstest` compares search on
+  the calculator build with the simulator: it now allows for the search's cursor being out at that moment.
 - `opt1test`: its recorded screens were made again where only the scroll bar of a search list changed: the new settings are found too, so
   the list is longer. Compared key by key with the build before: the scroll bar in 48 frames; three frames of Display Settings that say Your Screen; seven
   in which "Smooth Cursor" is a row while a longer word is still being typed (after "SM"). Every search ends on the same list as before.

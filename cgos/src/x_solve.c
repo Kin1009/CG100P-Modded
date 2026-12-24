@@ -5,6 +5,7 @@
    Solver's engine (xf_solve_sym, its taught lines), the statistics are distmath's and the binomial
    test's. A part that can't be done stops the solution with the tool's own reason: a wrong answer is
    worse than none. */
+#include "txtadd.h"
 #include "x_solve_in.h"
 #include <stdarg.h>
 #include "x_alg.h"

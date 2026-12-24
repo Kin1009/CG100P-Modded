@@ -129,6 +129,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_OFFTIME]    = { "Auto Power Off", NULL, T_VALUE },         /* V200BOOT: not rows (powertime.c) */
     [SI_DIMTIME]    = { "Backlight", NULL, T_VALUE },
     [SI_CASIOTIMES] = { "Casio's times", NULL, T_VALUE },
+    [SI_OLDEXE]     = { "Old Calculations", "Copy\nWork Out Again=Redo", T_LIST },     /* V200STOP */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -137,7 +138,7 @@ static sdef_t const defs[SI_COUNT] = {
    answers are written and what is typed; giac Digits last, only in the Advanced tube of a giac build */
 static uint8_t const l_calc[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_SIMPLIFY, SI_PIRT,
     SI_X10, SI_OPTNUM, SI_FMTKEY,
-    SI_BOARD, SI_ANSFORM, SI_BIGINT, SI_EXACTLOG, SI_REASONS, SI_LOWER, SI_GIACDIGITS };
+    SI_BOARD, SI_ANSFORM, SI_BIGINT, SI_EXACTLOG, SI_REASONS, SI_LOWER, SI_OLDEXE, SI_GIACDIGITS };
 #define CALC_CASIO 9
 static int calc_n(void) { return os_extras ? (int)sizeof l_calc - !adv_digits_shown() : CALC_CASIO; }
 static uint8_t const l_eq[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };
@@ -294,7 +295,7 @@ void settings_files_check(void) { files_dirty = true; }
    country chosen here was lost with the RAM (a battery change). So the first off after a change is Casio's own */
 void os_save_due(void)
 {
-    set_v[SI_OSSAVE] = 1;
+    set_v[SI_OSSAVE] |= 1;
     settings_files_later();
 }
 
@@ -420,6 +421,7 @@ static int cfg_read(char const *name, cfg2_t *f)
 {
     int got = file_read(name, f, sizeof *f);
     if(got != (int)sizeof *f || f->sum != checksum2(f) || f->n > CFG_MORE - 1) f->n = 0;
+    else if(f->c.count > CFG_VALUES) f->n = f->c.count - CFG_VALUES;        /* (as V200STOP wrote it: one count for both parts) */
     return got >= (int)sizeof f->c ? (int)sizeof f->c : got;
 }
 static bool cfg_whole(cfg_t const *c, int got)
@@ -473,13 +475,14 @@ void calc_load_settings(void)
         cfg_dirty = true;               /* (written again at the next pause: one record, not one a start) */
     }
     if(got != (int)sizeof(cfg_t) || c->magic != CFG_MAGIC || c->version != CFG_VERSION
-       || c->count > CFG_VALUES || c->sum != checksum(c) || c->full > 1 || c->backlight > 34
+       || c->count >= CFG_VALUES + CFG_MORE || c->sum != checksum(c) || c->full > 1 || c->backlight > 34
        || c->gridspace < 1 || c->gridspace > 100000)
         return;                     /* corrupt or foreign: factory settings */
     if(c->count > SI_BOARD && c->v[SI_BOARD] >= NBOARDS) c->v[SI_BOARD] = BOARD_AQA;      /* (a board of a later version: the other settings stay) */
-    for(int i = 0; i < c->count; i++)
+    int n = c->count < CFG_VALUES ? c->count : CFG_VALUES;
+    for(int i = 0; i < n; i++)
         if(c->v[i] >= count_opts(i) && !(i == SI_THEME && c->v[i] >= TH_CUSTOM && c->v[i] < TH_EDIT)) return;     /* (V110MYTHEME: a custom theme) */
-    memcpy(set_v, c->v, c->count);
+    memcpy(set_v, c->v, n);
     for(int i = CFG_VALUES; i < SI_COUNT && i - CFG_VALUES < u.f.n; i++)
         if(u.f.v[i - CFG_VALUES] < count_opts(i)) set_v[i] = u.f.v[i - CFG_VALUES];
     set_gridspace = c->gridspace;
@@ -861,6 +864,7 @@ static srow_t const sys_rows[] = {
     { "Blink", "Cursor Settings", "cursor caret blinking fade pulse solid typing", W_CG, SP_DISPLAY, SI_CARETBLINK },
     { "Shape", "Cursor Settings", "cursor caret block outline underline thin bar typing", W_CG, SP_DISPLAY, SI_CARETSHAPE },
     { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification gcse 8300 1ma1", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
+    { "Old Calculations", "Calculate Settings", "copy history redo repeat rerun again work out", W_CG, SP_CALC, SI_OLDEXE },   /* V200STOP */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },
