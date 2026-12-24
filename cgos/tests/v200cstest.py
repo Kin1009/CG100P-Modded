@@ -651,5 +651,5 @@ def ways():
     print('%-34s %d/%d' % ('From HOME', len(l) + 1 - bad, len(l) + 1))
 
 for f in tests: f()
-print('v200cs: %d/%d' % (good, tot))
+print('v200cs: passed %d of %d' % (good, tot))
 sys.exit(good != tot)

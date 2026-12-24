@@ -893,7 +893,7 @@ bool cs_term(char const *q)
 #if CG_CS
         "truth table", "hash table", "trace table", "baud rate", "bit rate", "state machine", "finite state", "state transition",
         "shortest path", "binary search", "linear search", "merge sort", "bubble sort", "run length", "turing", "interrupt", "fetch execute", "de morgan", "half adder", "full adder", "flip flop", "big o", "big data", "time complexity",
-        "logic gate", "logic circuit", "regular expression", "regular language", "reverse polish", "subnet", "public key", "private key", "context free", "halting", "boolean",
+        "adjacency", "logic gate", "logic circuit", "regular expression", "regular language", "reverse polish", "subnet", "public key", "private key", "context free", "halting", "boolean",
 #endif
     };
     int n = (int)strlen(q);

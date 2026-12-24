@@ -38,7 +38,7 @@ check('... and all of its files', sorted(f for f in late if f.startswith('cs_'))
 pyr = code(read('../src/py_run.c'))
 check('py_run.c: Python starts, and a script is looked at, after late_text()', re.search(r'bool start\(void\) \{ late_text\(\);', pyr) and re.search(r'late_text\(\);\s*bool ok = plus \? mpy129_syntax_ok', pyr))
 own = re.search(r'NOT n MATCHES "\^\((boot\|main[^)]*)\)', cm)
-check('CMakeLists: none of them is link-time optimised (its text would be unpacked at the start)', own and all(any(re.fullmatch(p, f[:-2]) for p in own[1].split('|')) for f in late))
+check('CMakeLists: none of them is link-time optimised (its text would be unpacked at the start)', own and all(f[:-2] in own[1].split('|') for f in late))
 # what the other files take from these, by the simulator's objects (calculator-only main.c takes nothing: its source is looked at)
 OBJ = '../sim/build/obj/'
 def nm(o, *a): return [l.split() for l in subprocess.run(['nm', *a, OBJ + o], capture_output=True, text=True).stdout.splitlines()]
@@ -91,6 +91,8 @@ RUNS = {
     'at once: search': [('MASS typed at once in the search', ['CATALOG'] + word('MASS')), ('the first found', ['EXE'])],
     'at once: calculate': [('1+2 typed at once', ['1', '1', 'PLUS', '2', 'EXE'])],
     'database-bio': [('Biology lit', ['SQRT', 'DOWN', 'DOWN', 'DOWN', 'DOWN', 'DOWN']), ('Biology', ['OK']), ('its first topic', ['OK'])],
+    # (its list of topics is longer in the simulator, which has them all: CMakeLists.txt, CG_CS)
+    'database-cs': [('Computer Science: the number tools', ['SQRT', 'UP', 'OK', 'OK']), ('its first form', ['OK']), ('its example', ['TOOLS', 'OK']), ('the result', ['UP', 'OK'])],
 }
 START = 450        # ms from the loader's EXE to the first key: HOME has just come up
 SIMENV = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}

@@ -2467,14 +2467,15 @@ static bool one_out(char const *a, int n, char const *q)        /* one letter ch
 }
 static bool sci_near(char *w)                               /* w as the science word it nearly is */
 {
-    int n = sci_all();
+    int n = sci_all(), own = sci_count() + sci_subjects();
     for(int i = 0; i < n; i++) {
         char const *k;
+        int min = i < own ? 5 : 7;              /* (Computer Science has everyday words: "matrox" is no matrix) */
         sci_name(i, &k);
         while(*k) {
             int l = 0;
             while(k[l] && k[l] != ' ') l++;
-            if(l < 31 && one_out(k, l, w)) { memcpy(w, k, l); w[l] = 0; return true; }
+            if(l < 31 && l >= min && one_out(k, l, w)) { memcpy(w, k, l); w[l] = 0; return true; }
             k += l + (k[l] == ' ');
         }
     }
