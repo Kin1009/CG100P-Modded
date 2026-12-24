@@ -89,7 +89,7 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
 
 **Memory:** fixed memory is 480 bytes more than main's, for this job and the two merged into it together (v200g3d, v200stop); the brief asked for none. The working space comes from the heap while a line is drawn; without it, the line is drawn as Casio's.
 
-**Size:** the core is 1,882,120 bytes of 2,097,152. About 28 KB of it are this job's.
+**Size:** the core is 1,888,392 bytes of 2,097,152. About 28 KB of it are this job's.
 
 ## 5. Checks
 
@@ -106,6 +106,8 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
   - `opt1_screens.txt`: 26 of its 403 lines recorded again. In all of them only the scroll bar of the search list is different (one more row can be found), and every last screen is the same.
   - `v200g3dtest` waits longer after a key: the emulator can lose a tap that comes while a picture is drawn.
   - `themetest` and `gcseboardtest` wrote settings files with the wrong checksum now that there are more than 80 settings. Real old files load.
+  - `v1giactest` took one picture while giac was still working. If the first picture is not the reference it looks again 1.5 and 2 seconds later. The answer itself was right.
+  - `opt1test`'s instruction count for one Intersection is up to a tenth higher on a busy PC. Over the bound, it now counts again and takes the least. It is 17.0 million, main's 16.4, bound 18.
 - **Not checked:** anything on a real calculator, above all how light colours and soft edges look on its screen.
 
 ## 6. For the next jobs
