@@ -410,8 +410,7 @@ os_next_t eq_run(void);
 os_next_t dist_run(void);
 /* Statistics */
 os_next_t stat_run(void);
-/* An app that is not built yet. */
-os_next_t app_placeholder(int app);
-os_next_t app_coming(int app);       /* V101FIX: "Coming in a future update" */
+/* An app that is not built yet (Exam Mode, E-CON5): "Coming in a future update." over behind, and true */
+bool app_coming(int app, void (*behind)(void));
 
 #endif

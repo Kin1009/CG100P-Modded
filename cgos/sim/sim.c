@@ -601,7 +601,10 @@ int os_backlight;
 void os_present(void) { dupdate(); }
 void key_wait_release(void) {}
 uint32_t key_last_at;       /* (lib/keys.c's: here every key comes at once) */
-bool cg_remote_connected(void) { return false; }
+/* V200KINFIX: SIM_USB=2: the cable in and a computer answering; SIM_USB_AT=<ms>: the cable goes in then; SIM_USB_USED: the rig or
+   the installer talks over it */
+bool cg_remote_connected(void) { return getenv("SIM_USB") && atoi(getenv("SIM_USB")) == 2; }
+bool cg_remote_used(void) { return getenv("SIM_USB_USED") != NULL; }
 /* V200BOOT: SIM_LINKBUSY=<ms>: a computer talks over the cable until then */
 bool cg_remote_busy(void) { char const *b = getenv("SIM_LINKBUSY"); return b && (int)sim_now < atoi(b); }
 bool cg_remote_open(void) { return false; }     /* CLK1 (lib/remote.c): no USB link in the simulator */
@@ -613,8 +616,15 @@ void cg_remote_release(void) {}
 /* V101FILES: lib/usbflash.c's cable and USB Flash */
 int cg_usb_cable(void)
 {
-    char const *s = getenv("SIM_USB");
-    return s ? atoi(s) : 0;
+    char const *s = getenv("SIM_USB"), *at = getenv("SIM_USB_AT");
+    if(at) return cg_ms() >= (uint32_t)atoi(at);
+    return s ? atoi(s) == 2 ? 1 : atoi(s) : 0;
+}
+
+bool cg_usb_update(void)
+{
+    if(textlog) fprintf(stderr, "USBUPDATE (the OS's OS Update)\n");
+    return true;
 }
 
 bool cg_usb_flash(void)
@@ -678,6 +688,15 @@ static int file_fail(int op, char const *call, char const *n, int size)
     int rc = atoi(c + 1);
     ELOG(elog_file, op, rc, size, n);
     return rc;
+}
+/* V200KINFIX (Kin1009's): SIM_CUTAT=N: the power goes at the Nth part written (half of it is), delete or rename (not done)
+   of a file whose name starts with SIM_CUTIN ("" any): memfilestest.py */
+static bool cut_here(char const *n)
+{
+    static int left = -1;
+    if(left < 0) left = getenv("SIM_CUTAT") ? atoi(getenv("SIM_CUTAT")) : 0;
+    char const *in = getenv("SIM_CUTIN") ? getenv("SIM_CUTIN") : "";
+    return left && !strncmp(n, in, strlen(in)) && !--left;
 }
 static FILE *store_open(char const *n, char const *mode)
 {
@@ -845,6 +864,7 @@ int file_delete(char const *n)
     FILE_BUSY(1); FILE_BUSY(-1);
     if(clocklog_on()) fprintf(stderr, "FILE DELETE %s at %u\n", n, sim_now);
     if(!getenv("SIM_STORE")) return -1;
+    if(cut_here(n)) _exit(9);
     sim_path(path, sizeof path, n);     /* V1APPS2: folders in folders */
     return remove(path) ? -1 : 0;
 }
@@ -856,6 +876,7 @@ int file_rename(char const *from, char const *to)
     char a[512], b[512];
     if(getenv("SIM_FILELOG")) fprintf(stderr, "FILE RENAME %s %s\n", from, to);
     if(!getenv("SIM_STORE")) return -1;
+    if(cut_here(from)) _exit(9);
     snprintf(a, sizeof a, "%s/%s", getenv("SIM_STORE"), from);
     snprintf(b, sizeof b, "%s/%s", getenv("SIM_STORE"), to);
     for(char *p = a; *p; p++) if(*p == '\\') *p = '/';
@@ -928,9 +949,11 @@ int file_write_part(char const *n, int offset, void const *d, int size, int tota
     cost_write += size;
     FILE *f = store_open(n, offset ? "r+b" : "wb");
     if(!f) return size;
+    bool cut = cut_here(n);
     fseek(f, offset, SEEK_SET);
-    fwrite(d, 1, size, f);
+    fwrite(d, 1, cut ? size / 2 : size, f);
     fclose(f);
+    if(cut) _exit(9);
     return size;
 }
 
@@ -1687,6 +1710,7 @@ static void solve_shown(char const *lab, expr_t *e)
     if(e) m2_free(e);
     fprintf(stderr, "= %s%s\n", lab ? lab : "", t);
 }
+void home_preview(void) __attribute__((weak));   /* (tests/recurvalues.py links without home.c) */
 int main(int argc, char **argv)
 {
     static uint8_t os[12 << 20];
@@ -2136,6 +2160,7 @@ int main(int argc, char **argv)
     ELOG(elog_start);           /* V101CRASH: as main.c */
     ELOG(elog_app, app_names[app]);
     if(&os_cur_app) os_cur_app = app;            /* INP1: SHIFT+AC records it */
+    if(!apps[app].run) { app_coming(app, home_preview); dump(); }       /* V200KINFIX */
     while(1) { vars_save_if_dirty(); if(memory_app_opened) memory_app_opened(app); apps[app].run(); if(os_home_clear) os_home_clear(); vars_app_leave(); }     /* as main.c's loop (SIM_STORE) */
 }
 

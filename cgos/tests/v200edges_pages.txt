@@ -78,3 +78,4 @@ cs-tools | os | SQRT UP OK OK
 cs-form | os | SQRT UP OK DOWN DOWN OK OK TOOLS OK
 cs-table | os | SQRT UP OK DOWN DOWN OK OK TOOLS OK UP OK
 cs-facts | os | SQRT UP OK UP OK OK
+memory-files | os | COS NEXTTAB | | files

@@ -23,9 +23,7 @@
 #include "cudb.h"
 #include "cudb_img.h"
 #include "elog.h"
-#ifndef M2_HOST
-#include "usbflash.h"
-#endif
+#include "usblink.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1089,26 +1087,7 @@ static void add_files_draw(int cable)
 
 static void add_files_screen(void)
 {
-    key_wait_release();
-    ELOG(elog_flush);           /* V101CRASH: the error log is in storage before the computer reads it */
-    int cable = cg_usb_cable();
-    while(1) {
-        add_files_draw(cable);
-        dupdate();
-        /* the cable in (now, or already when this opened), or EXE: the OS's
-           own popup; EXE also in case the cable check misses a cable */
-        if(cable == 1) { cg_usb_flash(); break; }
-        int k = key_wait_timeout(200);
-        if(k == K_HOME) { go_home = true; break; }
-        if(k == K_BACK || k == K_AC) break;
-        if((k == K_EXE || k == K_OK) && cable == 0) { cg_usb_flash(); break; }
-        if(cable >= 0) cable = cg_usb_cable();
-    }
-    /* the popup closes on a key's press: lib's own wait, all keys up, or
-       that key (still held) comes back here as a fresh press and EXIT
-       would leave My files too (cgemu) */
-    (key_wait_release)();
-    key_wait_release();
+    if(link_flash(add_files_draw) == LINK_HOME) go_home = true;    /* (usblink.c: Link's USB Flash is this too) */
     /* the files that came in */
     read_index();
     filter();

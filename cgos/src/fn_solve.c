@@ -148,7 +148,7 @@ static void put_text(out_t *o, arg_t a, bool equation)
     for(int i = 0; equation && i < a.len; i++) {
         if(a.s[i] == '(') depth++;
         else if(a.s[i] == ')') depth--;
-        else if(a.s[i] == '=' && !depth) { eq = a.s + i; break; }
+        else if(a.s[i] == '=' && !depth && !(i && (a.s[i - 1] == '<' || a.s[i - 1] == '>'))) { eq = a.s + i; break; }     /* (>= and <= are inequalities: calc.c solves them) */
     }
     if(eq) {
         emit(&t, "(");
@@ -552,11 +552,27 @@ static value_t root_value(fun_t const *f, double r)
 
 /* The smallest root from lo to hi. Sample i of N is at point(i): evenly
    spaced inside limits, else x = sinh(t), out to ±5×10^9 */
+/* An inequality has no zero to look for: Casio's OS says Syntax ERROR (3x>=7 was read as the equation 3x>=7=0, its
+   truth value). With the + on calc.c gives the whole solution set when it can (ineq_solve_cmd) */
+static bool relation(char const *s)
+{
+    int depth = 0;
+    for(; *s; s++) {
+        if(*s == '`' && s[1]) s++;                 /* ("`>" is the store) */
+        else if(*s == '(' || *s == '{' || *s == '[') depth++;
+        else if(*s == ')' || *s == '}' || *s == ']') depth--;
+        else if(!depth && (*s == '<' || *s == '>')) return true;
+    }
+    return false;
+}
+static value_t no_relation(void) { return ev_fail(EV_SYNTAX, "Type the inequality by itself, then EXE"); }
+
 static value_t solve_n_scan(value_t const *a, int n)
 {
     int64_t var;
     fun_t f;
     if(!ev_whole(a[1], &var) || !fun_of(a[0], (int)var, &f)) return ev_real(0);
+    if(relation(f.s)) return no_relation();
     bool limited = n == 4;
     double lo = 0, hi = 0;
     if(limited) {
@@ -632,6 +648,7 @@ static value_t solve_(value_t const *a, int n)
     fun_t f;
     double lo = -9e99, hi = 9e99;
     if(!fun_of(a[0], 26, &f) || !fn_real(a[1])) return ev_real(0);
+    if(relation(f.s)) return no_relation();
     if(n > 2) { if(!fn_real(a[2])) return ev_real(0); lo = a[2].d; }
     if(n > 3) { if(!fn_real(a[3])) return ev_real(0); hi = a[3].d; }
     if(!(lo < hi)) return ev_fail(EV_MATH, fn_why_relation);
