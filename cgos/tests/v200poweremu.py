@@ -2,23 +2,31 @@
 pixels sent, storage calls, battery readings, looks at the cable. v200powertest.py holds the result.
   v200poweremu.py [SCREEN...] [SECONDS=n] [KEEP=folder]      a table of the build there is
 cgemu runs 45 million instructions a second with no caches or bus waits and can't measure current: the numbers compare builds."""
-import os, re, subprocess, sys
+import os, re, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault('CG_V200ANIM_WORK', os.path.join(HERE, 'out', 'v200power'))
 import v200animemu as A                                 # noqa: E402
 
-NAMES = {'steps': 'os_idle_step', 'battery': 'cg_battery_level', 'cable': 'cg_usb_cable', 'files': 'gint_world_switch', 'waits': 'cu_wait_ms'}
+NAMES = {'steps': 'os_idle_step', 'battery': 'cg_battery_level', 'cable': 'cg_usb_cable', 'files': 'gint_world_switch', 'waits': 'cu_wait_ms', 'box': 'cg_usb_flash'}
 
 
 def build():
     A.build()
     bd = os.path.join(A.WORK, 'meter-src')
     os.makedirs(bd, exist_ok=True)
-    src = open(HERE + '/v200power_emu/main.go').read()
-    mod = 'module meter\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n' % A.E.EMU_GO
+    src, emu = open(HERE + '/v200power_emu/main.go').read(), os.path.join(A.WORK, 'emu_go')
+    mod = 'module meter\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n// %s\n' % (emu, os.stat(A.E.EMU_GO + '/memory.go').st_mtime_ns)
     old = lambda f: open(os.path.join(bd, f)).read() if os.path.exists(os.path.join(bd, f)) else None
     if old('main.go') != src or old('go.mod') != mod or not os.path.exists(A.WORK + '/meter'):
+        # a copy of the emulator that has a cable: the port bit the OS and CG100+ read (as v200usbtest.py's), and the USB module's own VBSTS
+        shutil.rmtree(emu, ignore_errors=True)
+        shutil.copytree(A.E.EMU_GO, emu, ignore=shutil.ignore_patterns('*_test.go'))
+        read = 'func (m *Memory) Read(va, size uint32) uint32 {\n'
+        m = open(emu + '/memory.go').read()
+        assert read in m
+        open(emu + '/memory.go', 'w').write(m.replace(read, 'var Cable uint32\n\n' + read + '\tif va == 0xA4050162 && Cable != 0 {\n\t\treturn m.mmio.Read(va, size) | Cable\n\t}\n'
+                                                      + '\tif va == 0xA4D80040 && Cable != 0 {\n\t\treturn m.mmio.Read(va, size) | 0x80\n\t}\n', 1))
         open(os.path.join(bd, 'main.go'), 'w').write(src)
         open(os.path.join(bd, 'go.mod'), 'w').write(mod)
         subprocess.run([A.E.GO, 'build', '-o', A.WORK + '/meter', '.'], cwd=bd, check=True)
@@ -26,7 +34,8 @@ def build():
 
 def meter(st, *steps, counts=True):
     c = ['count=%s:%x' % (n, A.sym(s)) for n, s in NAMES.items()] if counts else []
-    p = subprocess.run([A.WORK + '/meter', A.E.FLASH, 'load=' + st, *c, *[s for s in steps if s]], capture_output=True, timeout=1800, cwd=A.WORK)
+    p = subprocess.run([A.WORK + '/meter', A.E.FLASH, 'load=' + st, *c, *[s for s in steps if s]], capture_output=True, timeout=1800, cwd=A.WORK,
+                       env=dict(os.environ, CG_EMU_CORE='old') if 'cable=1' in steps else None)      # (the quick core reads past the cable)
     o = p.stdout.decode('latin1') + p.stderr.decode('latin1')
     r = {}
     for l in re.findall(r'^METER (.*)', o, re.M):
@@ -71,8 +80,11 @@ SCREENS = {
     'menu slides in': ('anim', keys('1', '1') + ['wait=9000', 'press=TOOLS', 'meter=idle:400']),
     'bar glides': ('anim', keys('DOWN') + ['wait=9000', 'press=RIGHT', 'meter=idle:300']),
     'off': ('plain', ['press=SHIFT', 'wait=700', 'press=AC', 'wait=9000', 'meter=idle:60000']),
+    'Calculate, cable in': ('plain', keys('1', '1', 'PLUS', '2') + ['cable=1', 'wait=11000', 'meter=idle:15000', 'wait=50000', 'meter=rest:60000']),
+    'off, cable in': ('plain', keys('1') + ['press=SHIFT', 'wait=700', 'press=AC', 'wait=9000', 'cable=1', 'wait=2000', 'meter=idle:30000']),
     "Casio's HOME": ('casio', IDLE),
     "Casio's Calculate": ('casio', keys('1', '1', 'PLUS', '2') + IDLE),
+    "Casio's Calculate, cable": ('casio', keys('1', '1', 'PLUS', '2') + ['cable=1'] + IDLE),
     "Casio's off": ('casio', ['press=SHIFT', 'wait=700', 'press=AC', 'wait=9000', 'meter=idle:60000']),
 }
 

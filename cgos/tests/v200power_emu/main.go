@@ -3,6 +3,7 @@ package main
 // V200POWER: the meter of tests/v200powertest.py. It runs Casio's OS and CG100+ from a PRIVATE flash dump (never in this
 // repo) and counts what costs battery while a screen waits. Steps, in order:
 //   load=STATE  poke=ADDR:HEX  press=KEY  down=KEY  up=KEY  wait=MS  panel=PNG  peek=ADDR:N
+//   cable=0|1                  the port bit "the USB cable is in" (v200poweremu.py puts it into its copy of the emulator)
 //   count=NAME:ADDR            from here on the times ADDR is reached are counted as NAME
 //   meter=NAME:MS              one line: what happened in MS of calculator time
 // A wake-up is a stretch of instructions after at least one slice (SLICE cycles) of sleep.
@@ -123,6 +124,8 @@ func main() {
 			buf := make([]byte, n)
 			_, err := e.ReadMemory(num(a), buf, false)
 			fmt.Printf("peek %s % x %v\n", a, buf, err)
+		case "cable":
+			cg50emu.Cable = num(v) * 2
 		case "poke":
 			buf := []byte{}
 			for i := 0; i+1 < len(b); i += 2 {

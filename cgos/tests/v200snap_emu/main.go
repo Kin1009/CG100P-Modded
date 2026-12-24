@@ -689,6 +689,50 @@ func main() {
 			if state < 2 {
 				fmt.Println("call failed", state, e.Fault())
 			}
+		case "work", "acat":
+			// work=KEY:MAX: from KEY's press to the first 30 ms asleep; acat=KEY:N:MAX: AC tapped N ms after KEY, from AC to asleep
+			p := strings.Split(v, ":")
+			r, c, _ := cg50emu.CG100Key(p[0])
+			r0, c0 := r, c
+			e.KeyDown(r0, c0)
+			max, _ := strconv.Atoi(p[len(p)-1])
+			from := 260
+			if k == "acat" {
+				n, _ := strconv.Atoi(p[1])
+				for i := 0; i < n; i += 5 {
+					run(e, 5*time.Millisecond)
+					if i == 110 {
+						e.KeyUp(r0, c0)
+					}
+				}
+				r, c, _ = cg50emu.CG100Key("AC")
+				e.KeyDown(r, c)
+				from = 0
+			}
+			t, sl, changed := 0, 0, -1
+			g := e.FrameGen()
+			for t = 0; t < max; t += 5 {
+				if k == "acat" && t == 40 || k == "work" && t == 110 {
+					e.KeyUp(r, c)
+				}
+				run(e, 5*time.Millisecond)
+				if e.Asleep() {
+					sl++
+				} else {
+					sl = 0
+				}
+				if e.Fault() != "" {
+					break
+				}
+				if h := e.FrameGen(); h != g {
+					g = h
+					changed = t + 5
+				}
+				if sl >= 6 && t >= from {
+					break
+				}
+			}
+			fmt.Printf("%s %s %d ms, last frame %d\n", strings.ToUpper(k), v, t+5-sl*5, changed)
 		case "launch":
 			i, err := e.LoaderIndex(v)
 			if err != nil || i < 0 {

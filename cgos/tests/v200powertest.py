@@ -90,8 +90,10 @@ J = {
     'geometry': (plain, P.GEOM + ['wait=9100', pic('g1'), 'meter=blink:1000', pic('g2'), 'wait=1000', pic('g3'), 'wait=1000', pic('g4'),
                                   'press=RIGHT', 'wait=600', 'press=LEFT', 'wait=600', pic('g5')]),
 }
-J['sum'] = (plain, SUM + ['press=EXE', 'wait=5000', PICK, 'wait=32000', PICK, 'meter=work:1000', pic('sum'), 'press=1', 'wait=300', PICK])
+J['sum'] = (plain, SUM + ['press=EXE', 'wait=5000', PICK, 'wait=32000', PICK, 'meter=work:3000', pic('sum'), 'press=1', 'wait=300', PICK, 'meter=lit:3000',
+                  'press=AC', 'wait=1500', PICK, 'meter=after:3000'])
 for w, ks in WAITS.items(): J['waits: ' + w] = (minute, P.keys(*ks) + ['wait=36000', PICK, 'wait=32000', PICK, 'press=ON', 'wait=2500', PICK])
+J['cable'] = (plain, P.keys('DOWN') + ['wait=40000', PICK, 'cable=1', 'meter=in:6000'])
 R, B = {}, {}
 for name, (r, o) in zip(J, ThreadPoolExecutor(8).map(lambda j: P.meter(j[0], *j[1]), J.values())):
     R[name] = r
@@ -115,7 +117,10 @@ check("with the + off it blinks on, as Casio's", B['cursor, + off'] == [DIM] and
 check('Geometry: the point blinks, a second each', not same('g1', 'g2') and same('g1', 'g3') and same('g2', 'g4'))
 check('... only its own box is sent', 0 < R['geometry']['blink']['pixels'] < 2000, R['geometry']['blink'])
 check('... and a key draws the screen as it was', same('g5', 'g1') or same('g5', 'g2'))
-check('a long sum: lit, dimmed while it works, lit at a key', B['sum'] == [LIGHT, DIM, LIGHT] and R['sum']['work']['awake_us'] > 900000, (B['sum'], R['sum']))
+check('a long sum: lit, dimmed while it works, lit at a key', B['sum'][:3] == [LIGHT, DIM, LIGHT] and R['sum']['work']['awake_us'] > 2900000, (B['sum'], R['sum']))
+check('... the ring stands still while dimmed and turns again after the key', R['sum']['work']['pixels'] == 0 and R['sum']['lit']['pixels'] > 0, R['sum'])
+check('... and AC ends it', idle(R['sum']['after']), R['sum']['after'])
+check('HOME, dimmed: the cable going in still opens the OS\'s box', B['cable'] == [DIM] and R['cable']['in']['box'] == 1, (B['cable'], R['cable']))
 for w in WAITS: check('%s waits: dimmed, off, lit at ON' % w, B['waits: ' + w] == [DIM, 0, LIGHT], B['waits: ' + w])
 print('v200powertest: passed %d of %d' % (ok, n))
 sys.exit(ok != n)

@@ -4,8 +4,8 @@
 
 #include <stdbool.h>
 
-/* 1: the USB cable is in, 0: it is not, -1: unknown on this OS (only 02.20.0000
-   with the stock bytes is known). Reads the port the OS itself reads for it
+/* 1: the USB cable is in, 0: it is not, -1: unknown on this OS (02.20.0000 and
+   02.00.0000 with the stock bytes are known). Reads the port the OS itself reads for it
    (02.20 0x8029434C: 0xA4050162 bit 1); no OS call, so it can be polled. */
 int cg_usb_cable(void);
 
@@ -22,5 +22,11 @@ bool cg_usb_flash(void);
 /* V101GEOM3: forget a key the OS recorded during an earlier OS call (nothing on an unknown OS): call it with every key
    up, after the last file call, before the OS's own screens (or the loader's list) read keys again. */
 void cg_os_keys_drop(void);
+
+/* V200KINFIX: the OS's own OS Update (02.20 0x800E9674, what System > OS Update runs): its screens, its wait for the
+   computer. Returns when it was left; false at once, nothing done, as cg_usb_flash.
+   An add-in that runs from flash comes back from either only if its file is as it was (usbguard.S); else the
+   calculator restarts: save what is unsaved before calling. */
+bool cg_usb_update(void);
 
 #endif

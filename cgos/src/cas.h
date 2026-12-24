@@ -403,6 +403,9 @@ extern bool cas_reason_show;
    cas_set_ans(0) = Ans is the evaluator's number again, which the parser gets
    from cas_number_ans (set by cas_cmd.c). */
 void cas_set_ans(cx a);
+bool cas_stopped(void);         /* V200STOP: AC: give up now (cas.c) */
+void cas_ans_keep(void);        /* (cas_core.c, as Ans itself: a plain sum asks them) */
+void cas_ans_back(void);
 extern uint8_t cas_ans_buf[4096];
 extern int cas_ans_len;
 static inline void cas_ans_number(void) { cas_ans_len = -1; }           /* cas_set_ans(0) without the part */

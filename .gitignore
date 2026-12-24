@@ -14,3 +14,4 @@ cgos/hook/build/
 cgos/parts.json
 cgos/parts-giac/
 cgos/parts-cmtest/
+cgos/sim/build-*/
