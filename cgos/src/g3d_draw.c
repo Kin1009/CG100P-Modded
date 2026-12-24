@@ -145,6 +145,22 @@ static inline uint16_t over(unsigned c, unsigned n, int a)          /* n over c,
     return (rb & 0xf81f) | (g & 0x07e0);
 }
 
+/* A full picture's work in units of about UNIT_US on the calculator, counted cell by cell: what a bar shows and how often the
+   keys are looked at. The step is asked about 40 times; once it says no, nothing more is drawn */
+#define UNIT_US 28
+#define SHOW 12                         /* four rows' pixels put together, where a surface is */
+#define LOOSE 16                        /* a strip at the edge of a domain */
+static bool (*step_)(int, int);
+static int work_all, work_done, work_told, work_top, work_end_;      /* the rows with a surface in them */
+static bool stopped;
+static void worked(int n)
+{
+    work_done += n;
+    if(!step_ || stopped || work_done - work_told < work_all / 40) return;
+    work_told = work_done;
+    if(work_done < work_all) stopped = !step_(work_done, work_all);
+}
+
 /* a convex piece, three or four corners in order: each side gives a row its end, so two pieces that share a side
    leave no gap and paint no pixel twice. turn: more than 0 when they go round clockwise, so the sides going down are its
    right ones. wx, wy: how its depth goes, 16 to a unit */
@@ -374,6 +390,7 @@ static void lattice(patch_t const *q, p3_t const *p, s3_t const *s, int nu, int 
 
 //--- a frame ------------------------------------------------------------------------------
 
+
 #define KMAX 8
 static int fine;                        /* steps between two points of a grid */
 static int16_t basis[KMAX + 1][4];      /* Catmull-Rom's weights, 1 = 16384 */
@@ -462,6 +479,34 @@ static p3_t *fp;                        /* a cell cut finely: FINE2 each, one bl
 static s3_t *fs;
 static int32_t *fj;
 
+static int cell_work(patch_t const *q) { return q->flags & P_FLAT && !(q->flags & P_WRAP) ? 5 : 8 + 5 * fine * fine; }
+/* about how long the first full picture will take, before its points are known (ms) */
+int g3_render_ms(void)
+{
+    int n = 0;
+    fine = 48 / g3_zoom / 5 + 1;
+    for(int k = 0; k < g3_npa; k++) n += (g3_pa[k].nu - 1) * (g3_pa[k].nv - 1) * cell_work(&g3_pa[k]);
+    return (n + n / 4 + 40 * SHOW) * UNIT_US / 1000 + 20;
+}
+/* the same, now that every cell's rows are: a cell on two bands is drawn in both */
+static void count_work(void)
+{
+    work_all = g3_frame_only ? 0 : g3_nloose * LOOSE * 5 / 4; work_done = work_told = 0;
+    work_top = PY1 + 1; work_end_ = PY0;
+    for(int k = 0; k < g3_npa && !g3_frame_only; k++) {
+        patch_t const *q = &g3_pa[k];
+        int n = 0;
+        for(int id = 0; id < (q->flags & P_CURVE ? 1 : q->nu - 1) * q->nv; id++) if(id % q->nv != q->nv - 1 && q->top[id] <= q->end[id]) {
+            n += q->end[id] / BAND - q->top[id] / BAND + 1;
+            if(PY0 + q->top[id] < work_top) work_top = PY0 + q->top[id];
+            if(PY0 + q->end[id] > work_end_) work_end_ = PY0 + q->end[id];
+        }
+        work_all += n * cell_work(q);
+    }
+    int rows = work_end_ >= work_top ? work_end_ - work_top + 1 : 0;
+    work_all += rows / 4 * SHOW + (PY1 - PY0 + 1 - rows) / 4 * (SHOW / 3);
+}
+
 static void draw_patch(patch_t const *q)
 {
     int nv = q->nv, wide = q->flags & P_THICK ? 1 : 0, k1 = fine + 1;
@@ -473,6 +518,8 @@ static void draw_patch(patch_t const *q)
     for(int i = 0; i < (curve ? 1 : q->nu - 1); i++) for(int j = 0; j < nv - 1; j++) {
         int id = i * nv + j;
         if(q->top[id] > r1 || q->end[id] < r0) continue;
+        if(stopped) return;
+        worked(cell_work(q));
         s3_t const *a = &q->s[id], *b = &q->s[id + nv], *c = b + 1, *d = a + 1;
         uint16_t col = q->fill[i / q->su];
         bool mu = i % q->su == 0, mv = j % q->sv == 0;          /* its first sides are lines of the mesh */
@@ -536,7 +583,8 @@ static void draw_loose(loose_t const *l)
         if(s[k].y < lo) lo = s[k].y;
         if(s[k].y > hi) hi = s[k].y;
     }
-    if(hi < 16 * by0 - 16 || lo > 16 * by1 + 32) return;
+    if(hi < 16 * by0 - 16 || lo > 16 * by1 + 32 || stopped) return;
+    if(!quickly) worked(LOOSE);
     cut_line = q->line;
     fill_a = q->flags & P_TWICE ? 24 | (q->obj + 1) << 8 : 24;
     lattice(q, p, s, LU, LV, LV, q->fill[l->cell], NULL);
@@ -654,7 +702,8 @@ static void wipe_band(void)
 }
 HOT static void show_band(void)
 {
-    for(int y = by0; y <= by1; y++) {
+    for(int y = by0; y <= by1 && !stopped; y++) {
+        if(!(y & 3)) worked(y >= work_top && y <= work_end_ ? SHOW : SHOW / 3);
         int x0 = row0[y - by0], x1 = row1[y - by0];
         if(x0 > x1) continue;               /* nothing in this row */
         uint16_t const *h = &head[(y - by0) * bw + x0 - bx0];
@@ -765,7 +814,7 @@ static int step_of(patch_t const *q, int n, int s, int rough, bool round)
     if(rough == 1 && s % 2 == 0) return 2;
     return !rough ? 1 : rough == 1 || n - 1 < 16 * s || round || (q->flags & P_FLAT && rough < 3) ? s : 2 * s;       /* (a round one with fewer corners would look smaller) */
 }
-static void quick_picture(bool (*step)(int, int))
+static void quick_picture(void)
 {
     uint32_t t0 = cg_ms();
     bool part = g3_points_stage() <= G3_POINTS;       /* (the mesh's corners are all there is) */
@@ -780,7 +829,7 @@ static void quick_picture(bool (*step)(int, int))
     int su_[G3_MAXP], sv_[G3_MAXP];
     for(int k = 0; k < npa; k++) {
         patch_t const *q = &g3_pa[k];
-        su_[k] = part ? q->su : step_of(q, q->nu, q->su, rough, false); sv_[k] = part ? q->sv : step_of(q, q->nv, q->sv, rough, q->flags & P_WRAP);
+        su_[k] = part ? q->ru : step_of(q, q->nu, q->su, rough, false); sv_[k] = part ? q->rv : step_of(q, q->nv, q->sv, rough, q->flags & P_WRAP);
         capitem += nloose ? (q->nu - 1) * (q->nv - 1) : ((q->nu - 1) / su_[k] + 1) * ((q->nv - 1) / sv_[k] + 1);
     }
     item = malloc(capitem * sizeof *item);
@@ -817,7 +866,7 @@ static void quick_picture(bool (*step)(int, int))
         }
         for(int k = 0; k < nrule; k++) for(int m = 0; m < rules[k].pieces; m++) sort_in((rules[k].p[m][2] + rules[k].p[m + 1][2]) >> 1, ITEM_RULE, k, m);
         for(int s = 0, some = 0; s < NSLOT; s++) for(int n = slot[s]; n; n = item[n].next) {
-            if(step && !(++some & 127)) step(s, NSLOT);
+            if(step_ && !(++some & 127)) step_(s, NSLOT);
             todo_t const *t = &item[n];
             if(t->k == ITEM_RULE) ruled(&rules[t->i], t->j, t->j + 1);
             else if(t->k == ITEM_LOOSE) draw_loose(&g3_loose[t->i]);
@@ -841,11 +890,12 @@ static void quick_picture(bool (*step)(int, int))
 
 static void bands(int y0, int y1)
 {
+    int before = work_done;
     by0 = y0; by1 = y1;
     draw_band();
     /* too many pieces for the memory there is: half the rows at a time */
-    if(full && y1 > y0) { wipe_band(); bands(y0, (y0 + y1) / 2); bands((y0 + y1) / 2 + 1, y1); return; }
-    show_band();
+    if(full && y1 > y0 && !stopped) { wipe_band(); work_done = before; bands(y0, (y0 + y1) / 2); bands((y0 + y1) / 2 + 1, y1); return; }
+    if(!stopped) show_band();
     wipe_band();
 }
 
@@ -853,8 +903,7 @@ void g3_draw_free(void) { free(inv); inv = NULL; }
 
 bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
 {
-    bool whole = true;
-    page = to; quickly = quick;
+    page = to; quickly = quick; step_ = step; stopped = false;
     aim();
     bx0 = PX0; bx1 = PX1; bw = bx1 - bx0 + 1;
     fine = 48 / g3_zoom / 5 + 1;        /* (a step of the grid is about 4 pixels at Zoom Original / 2) */
@@ -871,15 +920,13 @@ bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
     if(!rules || !inv) { free(rules); return true; }
     fp = (p3_t *)(rules + MAXRULE); fj = (int32_t *)(fp + FINE2); side_l = fj + FINE2; side_r = side_l + rows; fs = (s3_t *)(side_r + rows);
     rule_all();
-    if(quick) { by0 = PY0; by1 = PY1; quick_picture(step); free(rules); return true; }
+    if(quick) { by0 = PY0; by1 = PY1; quick_picture(); free(rules); return true; }
     if(!g3_frame_only) for(int k = 0; k < g3_npa; k++) prepare(&g3_pa[k], 1, 1);
     head = calloc(BAND * bw, sizeof *head);
     for(capnode = 32000; capnode >= 4000 && !(node = malloc(capnode * sizeof *node)); capnode /= 2) ;
-    if(head && node) for(int y = PY0; y <= PY1 && whole; y += BAND) {
-        bands(y, y + BAND - 1 > PY1 ? PY1 : y + BAND - 1);
-        if(step && y + BAND <= PY1) whole = step(y + BAND - PY0, PY1 - PY0 + 1);
-    }
+    count_work();
+    if(head && node) for(int y = PY0; y <= PY1 && !stopped; y += BAND) bands(y, y + BAND - 1 > PY1 ? PY1 : y + BAND - 1);
     free(head); free(node); free(rules);
     head = NULL; node = NULL;
-    return whole;
+    return !stopped;
 }

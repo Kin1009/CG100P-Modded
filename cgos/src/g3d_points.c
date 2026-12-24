@@ -176,11 +176,17 @@ typedef struct {
     double *row[3];                     /* an expression's values along a row */
     int32_t *cs, *sn;                   /* the cosines and sines of V, 1 = 2^30 (what is turned about an axis) */
     uint16_t *cut;                      /* where the domain ends between two points, in 8192nds (0xffff: not known yet) */
-    bool slow;                          /* its points come one by one from the evaluator */
-    int us;                             /* what one takes, in thousandths of a ms */
+    bool slow;                          /* the mesh's corners first (G3_ROUGH), the points between them later */
+    bool one;                           /* its points come one by one from the evaluator */
+    int us;                             /* what one takes, in thousandths of a ms: a guess, then as measured: */
+    int ms, points;                     /* the time so far, and what came in it */
     int rims;                           /* its cells at the edge of the domain (-1: not counted yet) */
+    int rims_ms, rims_done;
 } work_t;
 static work_t wk[G3_MAXP];
+#define SLOW_MS 700                     /* a surface whose points take longer comes in two goes */
+/* one of a slow surface's first points along a way of n, by steps of s? The last always is */
+static bool rough(int a, int s, int n) { return a % s == 0 || a == n - 1; }
 
 static uint16_t mix(uint16_t c, uint16_t d, int a)      /* a of d, in 32nds */
 {
@@ -200,6 +206,7 @@ static patch_t *patch(int obj, int flags, int cu, int cv, bool flat_u, bool flat
     if(cu > 24 && cu < 40) q->su = 1;           /* (memory: no more than about 50 steps) */
     if(cv > 24 && cv < 40) q->sv = 1;
     q->nu = cu * q->su + 1; q->nv = cv * q->sv + 1;
+    q->ru = q->su * (cu < 16 ? 1 : 2); q->rv = q->sv * (cv < 16 ? 1 : 2);
     g3fn_t const *f = &g3_fn[obj];
     q->line = colour(f->line);
     q->edge = f->area ? ~popup_colours[f->area % POPUP_COLOURS] : 0xffe0;       /* (measured: yellow for blue, cyan for red) */
@@ -289,26 +296,32 @@ static void row_patches(int i)
         w->us = 3;
         w->rims = t >= G3_LINE || q->flags & P_CURVE ? 0 : -1;
         if(t >= G3_LINE) continue;
-        /* its expressions read once; one that can't be: every point by the evaluator, and one tried for its time */
+        /* its expressions read once; one that can't be: every point by the evaluator. A few tried for their time */
         bool turned = t == G3_XROT || t == G3_YROT;
         for(int m = 0; m < g3_part_count(t); m++) {
             int l = t == G3_PARAM ? 18 : 23;
             if(q->flags & P_CURVE) fx[i][m] = q->flags & P_ALONG_T ? ev_grid_open(rowtext[i][m], l, l + 1, w->V, q->nv) : ev_grid_open(rowtext[i][m], l + 1, l, w->V, q->nv);
             else fx[i][m] = turned ? ev_grid_open(rowtext[i][m], l, -1, w->V, 1) : ev_grid_open(rowtext[i][m], l, l + 1, w->V, q->nv);
-            if(!fx[i][m]) w->slow = true;
+            if(!fx[i][m]) w->one = true;
         }
-        w->us = 20;
-        if(w->slow) {
+        {
             double o[3];
             uint32_t t0 = cg_ms(), t1;
             int tries = 0;
             do {
-                g3_at(i, w->U[(q->nu / 3 + 5 * tries) % q->nu], w->V[(q->nv / 3 + 7 * tries) % q->nv], o);
+                at(i, w->U[(q->nu / 3 + 5 * tries) % q->nu], w->V[(q->nv / 3 + 7 * tries) % q->nv], true, o);
                 tries++;
-            } while((t1 = cg_ms()) - t0 < 8 && tries < 30 && !err_hit && !work_stop());
-            w->us = (int)(t1 - t0) * 1000 / tries + 20;
-            if(turned) { w->slow = false; w->us = w->us / q->nv + 3; }          /* (one radius a row) */
-            else if(q->flags & P_CURVE) for(int m = 0; m < 3; m++) { ev_grid_close(fx[i][m]); fx[i][m] = NULL; }
+            } while((t1 = cg_ms()) - t0 < 5 && tries < 30 && !err_hit && !work_stop());
+            w->us = (int)(t1 - t0) * 1000 / tries + 10;
+            if(turned) { w->one = false; w->us = w->us / q->nv + 3; }           /* (one radius a row) */
+            else if(q->flags & P_CURVE) { if(w->one) for(int m = 0; m < 3; m++) { ev_grid_close(fx[i][m]); fx[i][m] = NULL; } }
+            else w->slow = q->nu * q->nv * (w->us / 10) / 100 > SLOW_MS;
+            if(w->slow && t == G3_Z && !w->one) {       /* (a row on its own can be far quicker: one letter's part is worked out once) */
+                t0 = cg_ms();
+                ev_grid_row(fx[i][0], w->U[q->nu / 3], w->row[2]);
+                w->us = (int)(cg_ms() - t0) * 1000 / q->nv + 10;
+                w->slow = q->nu * q->nv * (w->us / 10) / 100 > SLOW_MS;
+            }
         }
     }
 }
@@ -352,18 +365,18 @@ static void sample_row(int k, int a, int only, int skip)
     p3_t *p = &q->p[a * nv];
     s3_t *s = &q->s[a * nv];
     double u = w->U[a], r;
-    if(w->slow) {
+    if(w->one || only > 1 || skip) {
         bool curve = q->flags & P_CURVE;
         if(curve && a) { memcpy(p, q->p, nv * sizeof *p); for(int b = 0; b < nv; b++) s[b].code = q->s[b].code; return; }
-        for(int b = 0; b < nv && !err_hit; b += only) {
-            if(skip && b % skip == 0) continue;
+        for(int b = 0; b < nv && !err_hit; b++) {
+            if(only > 1 && !rough(b, only, nv)) continue;
+            if(skip && rough(b, skip, nv)) continue;
             if(work_stop()) { err_hit = EV_STOP; return; }
             double x = curve ? q->flags & P_ALONG_T ? 0 : w->V[b] : u, y = curve && !(q->flags & P_ALONG_T) ? 0 : w->V[b];
             s[b].code = point(i, x, y, &p[b]) ? 0 : BAD;
         }
         return;
     }
-    if(skip) return;                    /* (a quick patch's row came whole) */
     for(int b = 0; b < nv; b++) s[b].code = 0;
     if(q->flags & P_CURVE && t == G3_PARAM) {
         if(a) { memcpy(p, q->p, nv * sizeof *p); for(int b = 0; b < nv; b++) s[b].code = q->s[b].code; return; }
@@ -588,9 +601,10 @@ static int row_points(int k, int st, int a)
     patch_t const *q = &g3_pa[k];
     if(q->flags & P_CURVE && a) return 0;
     if(!wk[k].slow) return st == (g3_points_slow() ? G3_ROUGH : G3_POINTS) ? q->nv : 0;
-    int rough = (q->nv - 1) / q->sv + 1;
-    if(st == G3_ROUGH) return a % q->su ? 0 : rough;
-    return a % q->su ? q->nv : q->nv - rough;
+    int n = (q->nv - 1 + q->rv - 1) / q->rv + 1;
+    bool first = rough(a, q->ru, q->nu);
+    if(st == G3_ROUGH) return first ? n : 0;
+    return first ? q->nv - n : q->nv;
 }
 #define RIM_POINTS 28                   /* a cell at the edge: half of two searches, and its strip */
 int g3_points_left(int last)
@@ -599,7 +613,11 @@ int g3_points_left(int last)
     for(int st = stage; st <= last && st < G3_DONE; st++) for(int k = 0; k < g3_npa; k++) {
         bool now = st == stage;
         if(now && k < at_patch) continue;
-        if(st == G3_EDGES) { if(wk[k].rims > 0) us += (int64_t)wk[k].rims * RIM_POINTS * wk[k].us * (now && k == at_patch ? g3_pa[k].nu - at_row : g3_pa[k].nu) / g3_pa[k].nu; continue; }
+        if(st == G3_EDGES) {
+            work_t const *w = &wk[k];
+            if(w->rims > w->rims_done) us += (int64_t)(w->rims - w->rims_done) * (w->rims_done > 20 ? w->rims_ms * 1000 / w->rims_done : RIM_POINTS * w->us);
+            continue;
+        }
         for(int a = now && k == at_patch ? at_row : 0; a < g3_pa[k].nu; a++) us += row_points(k, st, a) * wk[k].us;
     }
     return (int)(us / 1000);
@@ -613,12 +631,12 @@ static void count_rims(int st)
         if(!wk[k].rims) continue;
         int n = 0;
         if(st == G3_ROUGH && wk[k].slow) {
-            for(int i = 0; i + q->su < q->nu; i += q->su) for(int j = 0; j + q->sv < q->nv; j += q->sv) {
-                s3_t const *s = &q->s[i * q->nv + j], *t = s + q->su * q->nv;
-                int bad = (s->code & BAD) + (t->code & BAD) + (s[q->sv].code & BAD) + (t[q->sv].code & BAD);
+            for(int i = 0; i + q->ru < q->nu; i += q->ru) for(int j = 0; j + q->rv < q->nv; j += q->rv) {
+                s3_t const *s = &q->s[i * q->nv + j], *t = s + q->ru * q->nv;
+                int bad = (s->code & BAD) + (t->code & BAD) + (s[q->rv].code & BAD) + (t[q->rv].code & BAD);
                 n += bad && bad != 4 * BAD;
             }
-            n *= q->su;
+            n *= q->ru;
         }
         else for(int i = 0; i < q->nu - 1; i++) n += edge_row(k, i, true);
         wk[k].rims = n;
@@ -632,17 +650,25 @@ int g3_points_step(void)
     for(int k = 0; k < 4; k++) keep[k] = ev_vars[used[k]];
     patch_t const *q = &g3_pa[at_patch];
     work_t *w = &wk[at_patch];
+    uint32_t t0 = cg_ms();
+    int n = stage == G3_EDGES ? 0 : row_points(at_patch, stage, at_row), rims = 0;
     if(work_stop()) err_hit = EV_STOP;
-    else if(stage == G3_ROUGH) { if(!w->slow) sample_row(at_patch, at_row, 1, 0); else if(at_row % q->su == 0) sample_row(at_patch, at_row, q->sv, 0); }
-    else if(stage == G3_POINTS) { if(w->slow && at_row % q->su == 0 && q->sv > 1) sample_row(at_patch, at_row, 1, q->sv); else if(!w->slow ? !g3_points_slow() : at_row % q->su) sample_row(at_patch, at_row, 1, 0); }
+    else if(stage < G3_EDGES) {
+        bool first = w->slow && rough(at_row, q->ru, q->nu);
+        if(w->slow) { if(n) sample_row(at_patch, at_row, stage == G3_ROUGH ? q->rv : 1, stage == G3_POINTS && first ? q->rv : 0); }
+        else if(stage == G3_ROUGH || !g3_points_slow()) sample_row(at_patch, at_row, 1, 0);
+    }
     else if(w->rims || !q->flags) {
         if(!w->cut && w->rims) {
             size_t n = 2 * sizeof *w->cut * q->nu * q->nv;
             if((w->cut = malloc(n))) memset(w->cut, 0xff, n);
             else err_hit = EV_MEMORY;
         }
-        if(!err_hit && at_row < q->nu - 1 && g3_fn[q->obj].type < G3_LINE && !(q->flags & P_CURVE)) edge_row(at_patch, at_row, false);
+        if(!err_hit && at_row < q->nu - 1 && g3_fn[q->obj].type < G3_LINE && !(q->flags & P_CURVE)) rims = edge_row(at_patch, at_row, false);
     }
+    int ms = (int)(cg_ms() - t0);
+    if(n) { w->ms += ms; w->points += n; if(w->ms > 12) w->us = (int)((int64_t)w->ms * 1000 / w->points); }
+    if(rims) { w->rims_ms += ms; w->rims_done += rims; }
     for(int k = 0; k < 4; k++) ev_vars[used[k]] = keep[k];
     if(err_hit) return err_hit;
     if(++at_row >= q->nu) { at_row = 0; at_patch++; }

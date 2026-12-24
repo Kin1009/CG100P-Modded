@@ -48,8 +48,9 @@ extern int g3_cross;                    /* 0-2: Draw Cross Section's X, Y, Z; -1
 extern double g3_cross_at;
 extern uint16_t g3_page, g3_ink;        /* the page's colour and black's: the theme's own */
 /* the picture into to, a page as gint_vram, whose plot is clean. quick: while it is turned (to: memory that can be read fast);
-   else in full, and step(rows done, of) is asked after every few rows: false stops it, and g3_render is false */
+   else in full. step(work done, of) is asked every now and then: false stops a full one, and g3_render is false */
 bool g3_render(uint16_t *to, bool quick, bool (*step)(int done, int of));
+int g3_render_ms(void);                 /* about how long a full picture will take */
 extern bool g3_frame_only;
 void g3_draw_free(void);
 /* a point of the space on the frame (false: outside the box) */

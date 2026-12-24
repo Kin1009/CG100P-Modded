@@ -1297,15 +1297,15 @@ void popup_progress(char const *name, int permille)
         if(r == 1 || r == 11) { px(a + 1, y, OS_BLACK); px(b - 1, y, OS_BLACK); }
         if(r == 2 || r == 10) { px(a + 1, y, OS_BLACK); px(b - 1, y, OS_BLACK); }
     }
-    popup_progress_bar(permille);
+    popup_progress_bar(permille, 0);
 }
-/* V200G3D: only its blue, when the rest is there and it has grown */
-void popup_progress_bar(int permille)
+/* V200G3D: only its blue, when the rest is there and it has grown from was */
+void popup_progress_bar(int permille, int was)
 {
     for(int r = 3; r <= 9; r++) {
         int f0 = 46 + (r == 3 || r == 9 ? 2 : r == 4 || r == 8 ? 1 : 0);
         int f1 = f0 + (291 - 2 * (f0 - 46)) * permille / 1000;
-        for(int x = f0; x <= f1; x++) px(x, 130 + r, 0x001f);
+        for(int x = f0 + (291 - 2 * (f0 - 46)) * was / 1000; x <= f1; x++) px(x, 130 + r, 0x001f);
     }
 }
 

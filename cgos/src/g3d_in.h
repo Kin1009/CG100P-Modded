@@ -24,6 +24,7 @@ enum { P_FLAT = 1, P_WRAP = 2, P_CURVE = 4, P_THICK = 8, P_ALONG_T = 16, P_TWICE
 typedef struct {
     uint8_t flags, obj, end_;           /* end_: a cylinder's end, 1 or 2 */
     int16_t nu, nv, su, sv;             /* points each way, and how many steps a cell of the mesh has */
+    int16_t ru, rv;                     /* ... a cell of the rough stage */
     uint16_t line, edge, *fill;         /* edge: Draw Cross Section's line */
     p3_t *p;
     s3_t *s;
