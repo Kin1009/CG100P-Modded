@@ -50,7 +50,7 @@ void parts_make_room(uint32_t size);
 static inline void *part_malloc(size_t size)
 {
     void *p = malloc(size);
-#ifndef M2_HOST
+#ifdef __sh__                                           /* (on a PC there are no parts, and the CAS's test programs are built without parts.c) */
     if(!p) { parts_make_room((uint32_t)size); p = malloc(size); }
 #endif
     return p;
