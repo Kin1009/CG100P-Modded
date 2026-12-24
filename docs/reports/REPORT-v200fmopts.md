@@ -112,7 +112,7 @@ again without the program, with SymPy, exact fractions or by trying every case (
 | x=g(x) that runs away said it converges | it says that it runs away | test (fix, fixd) |
 | Arc length: a cardioid and a cycloid gave 0, a letter a was dropped, an astroid stopped the program | right, with the letter | v200aqafmtest, and worked out again |
 | "6 decimal places are secure" when 3 were; "agrees to 0 decimal places" | only the figures the last values agree on, by the scheme's rule | test (mtg, seq, qua) |
-| A recurrence that isn't linear, or a rod of length 0, read memory nobody had written: a wrong answer or a crash | an empty answer of the exact maths is 0; the rod says Math ERROR | test (logi2, zero); 2,011 sequences of keys in a simulator that checks each memory access: clean |
+| A recurrence that isn't linear, or a rod of length 0, read memory nobody had written: a wrong answer or a crash | an empty answer of the exact maths is 0; the rod says Math ERROR | test (logi2, zero); 2,119 sequences of keys in a simulator that checks each memory access, after main was merged: clean |
 | Spearman with ties: only the formula, which is not exact then | r of the ranks too, and as the answer with Edexcel | test (ties) |
 | "Choose from each group" took a total that isn't the groups' | it says what the groups have | test (total) |
 
