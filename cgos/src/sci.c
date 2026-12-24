@@ -2013,13 +2013,28 @@ static void index_make(bool again)
     if(made || (tried && !again)) return;
     made = tried = true;
     uint8_t *m = NULL;
+    late_t const *of = NULL;
     for(int i = 0; i < NSUBJ; i++) {
-        if(!i || subj[i].pack != subj[i - 1].pack) { free(m); m = subj[i].pack ? late_copy(subj[i].pack) : NULL; }
         if(ix[i].row) continue;
+        if(!m || subj[i].pack != of) { free(m); of = subj[i].pack; m = of ? late_copy(of) : NULL; }
         if(m) made &= index_one(i, m);
         else { LATE_TAKE(subj[i].pack); made &= index_one(i, NULL); }       /* (no memory for the copy: in its place) */
     }
     free(m);
+}
+/* the same, a pack at each quiet moment after the start (coldstr.c); 0: nothing left, or no memory for a copy (index_make's then) */
+int sci_index_step(void)
+{
+    LATE(sci);
+    int i = 0;
+    while(i < NSUBJ && ix[i].row) i++;
+    if(made || i == NSUBJ || !subj[i].pack) return 0;
+    late_t const *of = subj[i].pack;
+    uint8_t *m = late_copy(of);
+    bool ok = m;
+    for(; ok && i < NSUBJ && subj[i].pack == of; i++) if(!ix[i].row) ok = index_one(i, m) && ix[i].row;
+    free(m);
+    return ok;
 }
 /* the i'th subject that has forms, as a place in subj[]; -1: none */
 static int subject_at(int k) { index_make(false); for(int i = 0; i < NSUBJ; i++) if(ix[i].head.ngroups && !k--) return i; return -1; }

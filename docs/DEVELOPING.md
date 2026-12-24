@@ -40,7 +40,7 @@ Tables and text of the big apps are in the add-in deflated (`LATE` in `cgos/CMak
 function in those files that another file calls says `LATE(name);` first (`cgos/src/coldstr.h`; `tests/latetest.py` finds
 one that forgets). Unpacked, the small ones used all the time are static RAM, which has 512 KiB in all: `_euram` in the map file stays
 under 0x08180000. The ones named under `HEAP`, and the area of the next paragraph, have addresses of their own and get pages
-of the heap there when they are first needed (`lib/codemap.c`).
+of the heap there, all at the start (`lib/codemap.c`).
 The packs under `SHARE` (Solve a Question, the science subjects) take turns in one area as large as the largest of them. Nothing
 outside a pack's own files may keep a pointer into it: `coldstr.h` says why, and `tests/latetest.py` looks for such pointers.
 The machine code of the science subjects is in their packs too (`LATE_CODE`). No other file may name a function of such a file (the

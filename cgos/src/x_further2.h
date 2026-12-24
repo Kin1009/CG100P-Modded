@@ -1580,7 +1580,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
     cx D = sm_ex(c_sub(c_mul(P1, P1), c_times(4, c_mul(P2, P0))));
     head("Auxiliary equation");
     fw(R0 " = 0", c_add(c_add(c_mul(P2, c_powi(c_sym(12), 2)), c_mul(P1, c_sym(12))), P0));
-    cx p = sm_div(c_neg(P1), c_times(2, P2)), h;
+    cx p = sm_div(c_neg(P1), c_times(2, P2)), h = 0;
     double dv = ev_at(D, -1, 0, -1, 0);
     bool letters = !isfinite(dv);
     cx E = c_sym(S_E), X = c_sym(S_X), A0 = c_sym(0), B0 = c_sym(1), cf, u1, u2;

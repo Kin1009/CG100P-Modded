@@ -43,10 +43,18 @@ char const *late_text(char const *s);                   /* a copy of a name (63 
 #endif
 
 /* Those with a place of their own (not SHARE) are unpacked at the first quiet moments of the key wait, one at each (keywait.c), so the
-   first letter of a search does not wait for them; whoever is quicker unpacks them by LATE() as ever. late_quiet: all are there */
-extern uint8_t late_quiet;
+   first letter of a search does not wait for them; whoever is quicker unpacks them by LATE() as ever. Then the science subjects' names
+   (sci.c's index, a pack at a time) and Solve a Question into the shared area: a search needs both. late_quiet: all are there.
+   late_runs: counts what was unpacked (keywait.c keeps what is tapped meanwhile) */
+extern uint8_t late_quiet, late_runs;
 void late_step(void);
+int sci_index_step(void);                               /* sci.c; 0: nothing left to do */
 /* Their packed bytes and the text's are not read again after that, and they lie in the RAM the loader copied the add-in to: size bytes of
    it as uncached (P2) RAM for a DMA, from a multiple of 32; NULL: not yet, too much, or CG100+ runs from flash. One user: the first
    picture of the power-off (offfx.c). The loader copies the add-in again at every start */
 void *packed_ram(uint32_t size);
+/* The packs' area on the heap (SHARE, then HEAP) as frames for the power-off's animation (offfx.c, inside a key wait, where nothing of a
+   pack is read): the size bytes at i * size of it (a multiple of 32) as P2 RAM; NULL: it is not that long. What lay there is gone:
+   late_back(), before the open app goes on, puts back what it may be in the middle of; the rest comes back when it is asked for */
+void *late_lend(int i, uint32_t size);
+void late_back(void);

@@ -180,6 +180,11 @@ void cg_codemap_test(void)
 #endif
 
 uint32_t cg_codemap_phys(void) { return g_phys; }
+uint32_t cg_codemap_ram(void const *p)
+{
+    uint32_t i = ((uint32_t)(uintptr_t)p - BASE) >> 12;
+    return g_table && i < (uint32_t)g_pages ? (g_table[i] & PPN_MASK) | ((uint32_t)(uintptr_t)p & 0xFFF) : 0;
+}
 
 cg_codemap_stats_t cg_codemap_stats(void)
 {
@@ -195,6 +200,7 @@ cg_codemap_stats_t cg_codemap_stats(void)
 bool cg_codemap_init(bool safe, uint32_t image_size) { (void)safe; (void)image_size; return false; }
 void cg_codemap_quit(void) {}
 uint32_t cg_codemap_phys(void) { return 0; }
+uint32_t cg_codemap_ram(void const *p) { (void)p; return 0; }
 cg_codemap_stats_t cg_codemap_stats(void) { return (cg_codemap_stats_t){ 0 }; }
 
 #endif

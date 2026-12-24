@@ -175,7 +175,7 @@ scitest 8870 8870
 edxalgebratest 98 98
 edxcalctest 60 60
 v110maths2test 119 119
-imp2test 304 304
+imp2test 305 305
 sertest 16 16
 latetest 889 889
 v200holdtest 190 190
@@ -198,3 +198,4 @@ solveidtest 88 88
 seriestest 372 372
 edxfix5test 175 175
 purehunttest 342 342
+packstest 38 38

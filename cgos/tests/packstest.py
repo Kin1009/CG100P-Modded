@@ -52,22 +52,25 @@ RUNS = {
     'session': SESSION + AGAIN,
 }
 START = 450        # ms from the loader's EXE to the first key: HOME has just come up
-SIMENV = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
+SIMENV = dict({k: v for k, v in os.environ.items() if not k.startswith('SIM_')}, SIM_HOMEQ='0')       # (the tour's keys leave Question off HOME)
 from PIL import Image, ImageChops
 def ppm(keys):
     """the simulator's picture (off and on show HOME as it was: HOME itself)"""
     return Image.open(io.BytesIO(subprocess.run(['../sim/build/sim'] + [k for k in keys if k != 'OFFON'], capture_output=True, env=dict(SIMENV, SIM_APP='os')).stdout)).convert('RGB')
 def frames(name):
     # ('at once': CG100+ left and started again from the loader's list, the first key as soon as HOME is there)
-    once = name.startswith('at once')
+    once = name.startswith('at once')       # (six and a half keys a second)
     steps = ['HOME', 'wait=300', 'TOOLS', 'wait=500', 'OK', 'wait=3000', 'press=EXE', 'wait=%d' % START] if once else []
     for i, (_, k) in enumerate(RUNS[name]):
-        for q in k: steps += ['press=' + q, 'wait=80'] if once else ['SHIFT', 'press=AC', 'wait=6000', 'press=ON', 'wait=4000'] if q == 'OFFON' else [q, 'wait=250']
+        for q in k: steps += ['down=' + q, 'wait=60', 'up=' + q, 'wait=90'] if once else ['SHIFT', 'press=AC', 'wait=6000', 'press=ON', 'wait=4000'] if q == 'OFFON' else [q, 'wait=250']
         steps += ['wait=1200', 'shot=' + E.shot('packs-%s-%d' % (name, i))]
     E.drv('load=' + st, *steps)
 def crop(im, w, n):
-    # (5 bits a colour; HOME's cells behind the search's box are a setting's; Calculate's cursor blinks)
-    return im.point(lambda q: q >> 3).crop((33, 38, 350, 196) if 'search' in w else (0, 0, 384, 66 if '1+2' in w else 212))
+    # (5 bits a colour; the box alone of the search; not what is lit on HOME after the off; the cursors blink: Calculate's, a form's)
+    im = im.point(lambda q: q >> 3)
+    if 'Chemistry' in w or 'form' in w: im.paste((0, 0, 0), (180, 24, 200, 184))
+    if 'on: HOME' in w: im.paste((0, 0, 0), (0, 26, 384, 212)) if n else None
+    return im.crop((33, 38, 350, 196) if 'search' in w else (0, 0, 384, 66 if '1+2' in w else 212))
 if E.missing() or not os.path.exists(E.NORMAL):
     for n in RUNS:
         for w, _ in RUNS[n]: check('normal: %s: %s' % (n, w), False, 'not here: %s' % (E.missing() or E.NORMAL))

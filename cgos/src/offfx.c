@@ -261,9 +261,11 @@ static bool new_key(void)
 }
 
 /* all the frames of e, one a tick from shown_at + hold on. end: -1 played, or what ended() says */
-static int run(off_effect_t const *e, int (*ended)(void))
+static int run(off_effect_t const *e, int (*ended)(void), bool lent)
 {
-    for(bufs = 0; bufs < BUFS && (buf[bufs].px = frame_get(&buf[bufs].block)); bufs++) {}
+    bufs = 0;                           /* (the packs' area: block stays NULL, for it is not kfree's) */
+    while(lent && bufs < BUFS && (buf[bufs].px = late_lend(bufs, FRAME))) bufs++;
+    for(; bufs < BUFS && (buf[bufs].px = frame_get(&buf[bufs].block)); bufs++) {}
     int ret = -1, n = 0;                /* frame n is the moment hold + n ticks */
     in = out = 0;
     void (*was)(void) = cg_tick_hook;
@@ -294,7 +296,11 @@ static int run(off_effect_t const *e, int (*ended)(void))
     cg_tick_hook = was;
     dma_transfer_wait(0);
     if(!room && ret == -1) ret = -3;
-    while(bufs > 0) kfree(buf[--bufs].block);
+    while(bufs > 0) {
+        bufs--;
+        if(buf[bufs].block) { kfree(buf[bufs].block); buf[bufs].block = NULL; }
+        else for(uint32_t l = (uint32_t)p1(buf[bufs].px), end = l + FRAME; l < end; l += 32) __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");
+    }
     return ret;
 }
 
@@ -328,7 +334,7 @@ int off_play(bool any)
     off_from = off_style() == ST_OWN && e != &off_crt ? OFF_FRAME_MS : e->hold;
     if(e->live) shown_at = cg_ms();
     any_key = any;
-    int ret = run(e, off_ended);
+    int ret = run(e, off_ended, true);
     if(ret == -3) { off_black(); ret = -1; }
     played();
     return ret;
@@ -345,7 +351,7 @@ void start_play(uint16_t const *f)
     dma_transfer_wait(0);
     shown_at = cg_ms();
     off_from = 0;
-    run(e, start_ended);
+    run(e, start_ended, false);
     off_panel_give();
     ((off_effect_t *)e)->end();
 }
@@ -362,6 +368,7 @@ void off_preview(void)
     prep_all();
     off_play(true);
     off_done();
+    late_back();
 }
 void start_preview(uint16_t const *f)
 {

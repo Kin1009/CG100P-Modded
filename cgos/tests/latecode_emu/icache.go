@@ -10,7 +10,7 @@ import (
 	"os"
 )
 
-const icLo, icHi = 0x08100000, 0x08200000
+const icLo, icHi = 0x00680000, 0x00780000
 
 var icLine [(icHi - icLo) >> 5]*[16]uint16
 var icDirty [(icHi - icLo) >> 5]bool

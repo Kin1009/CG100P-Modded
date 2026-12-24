@@ -188,6 +188,9 @@ for t, b in sorted(filled):
     check('%s %s: every row is asked' % (('aqa', 'edx')[b], t), not left, str(left))
 for n in SRC:
     if n.endswith('/edx') and n[:-4] in SRC: check('%s: asked with both boards' % n, {(n[3:-4], 0), (n[3:-4], 1)} <= set(filled), 'a form both boards have')
+#--- a Working line too long for the screen goes on in the next one, but not in the middle of a number (ln(0.3076923077)÷(-0.115384615 | 4))
+cut = [(t, b, p, q) for (t, b, _, _), out in zip(asked, got) for p, q in zip(out, out[1:]) if re.search(r'\d\.\d{5,}$', p) and p.count('(') > p.count(')') and re.match(r'\d', q)]
+check('no number is cut in two', not cut, str(cut))
 #--- what the boards don't share
 def find(w, b, n=4):
     """the first rows HOME's search lists for the words w"""

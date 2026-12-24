@@ -378,7 +378,7 @@ static void stay_on(bool dark)
 /* V200SNAP, in this order: the picture (ready since before the key: offfx.c), the backlight dark, and only then what
    takes time: the battery log's reading and the save, a piece at a time. ON ends it at any point up to the OS's own
    off. gint_vram is not touched, so the screen after ON is one transfer. */
-static void power_off(bool autooff)
+static void power_off_(bool autooff)
 {
     uint32_t t0 = ac_at ? ac_at : cg_ms();
     ac_at = 0;
@@ -404,6 +404,7 @@ static void power_off(bool autooff)
         os_hw_dark();
         off_dark = false;
         e.v[1] = tlog_ms((int32_t)(cg_ms() - t0));
+        late_back();            /* (now, in the dark: at ON the first key would wait for it) */
     }
     on_note_now();
     on_log_end();
@@ -467,6 +468,12 @@ static void power_off(bool autooff)
 #endif
 }
 
+static void power_off(bool autooff)
+{
+    power_off_(autooff);
+    late_back();                /* (the frames were drawn where the open app's tables lie: offfx.c) */
+}
+
 /* V200SNAP: SHIFT and AC while the program works (a calculation, a plot, a redraw): nothing scans the keys then, so an off
    asked for did nothing until the work was done, and a tap was lost. The tick's interrupt looks (lib: cg_tick_hook, every
    16 ms): SHIFT AC puts the power-off's first picture up at once, and what the program draws from then on does not reach
@@ -487,6 +494,18 @@ static bool busy_shift;         /* SHIFT is on, as the next key will find it */
 static volatile uint32_t tap_at;
 static volatile int tap_key = -1;
 static uint8_t seen[12];
+/* A pack being unpacked (coldstr.h) takes up to 0.1 s, and nothing scans the keys then: who typed PULLEY at once got PLLEY. What is
+   tapped meanwhile is kept, and handed on at the next key wait, in its order, and so on until the work has caught up with the typing. Only
+   when a pack was unpacked since the last key: a tap in any other work is lost, as it always was */
+static volatile uint8_t tap_q[6], tap_n;
+static uint8_t early[6], early_n, early_at, runs_at;
+static bool behind_keys;        /* keys came while the last one was worked on */
+static int early_key(void)
+{
+    if(early_at >= early_n) return -1;
+    behind_keys = true;
+    return early[early_at++];
+}
 
 bool os_off_asked(void) { return off_due; }
 
@@ -496,6 +515,8 @@ static void watch_from(uint8_t const rows[12])
     busy_shift = shift_on;
     tap_shift = false;
     tap_key = -1;
+    tap_n = 0;
+    runs_at = late_runs;
 }
 
 static void watch(void)
@@ -521,6 +542,7 @@ static void watch(void)
         return;
     }
     if(fresh < 0) return;
+    if(tap_n < sizeof tap_q && fresh != K_ON && !(fresh == K_AC && busy_shift)) tap_q[tap_n++] = (uint8_t)fresh;
     if(fresh == K_SHIFT) { busy_shift = !busy_shift; tap_shift = !tap_shift; tap_at = cg_ms(); return; }
     if(fresh == K_AC && busy_shift) {
         off_due = true;
@@ -568,6 +590,31 @@ static bool watch_take(void)
     uint8_t now[12];
     keys_raw(now);
     bool old = (int)(cg_ms() - tap_at) > TAP_MS;
+    bool keep = late_runs != runs_at || behind_keys;
+    behind_keys = false;
+    if(keep && tap_n) {
+        behind_keys = true;
+        int n = tap_n, was = early_n - early_at;
+        bool down = false;
+        if(n == 1 && !was && key_in(now, tap_q[0])) {   /* the only one, still down: a new press for the scan. (With others before it,
+                                                           it is up again by the time they are done: kept like them) */
+            down = true;
+            n--;
+            now[tap_q[n] >> 4] &= ~(1 << (7 - (tap_q[n] & 15)));
+        }
+        memmove(early, early + early_at, (size_t)was);
+        early_at = 0;
+        early_n = (uint8_t)was;
+        for(int i = 0; i < n; i++) {
+            down |= key_in(now, tap_q[i]);
+            if(early_n < sizeof early) early[early_n++] = tap_q[i];
+        }
+        if(down) keys_known(now);
+        tap_shift = false;
+        tap_key = -1;
+    }
+    tap_n = 0;
+    runs_at = late_runs;
     if(tap_shift && !old && !key_in(now, K_SHIFT) && handed < 0) handed = K_SHIFT;
     if(tap_key >= 0 && !old && !key_in(now, tap_key) && boot_key < 0) boot_key = tap_key;
     if(starting && tap_key >= 0 && !old && key_in(now, tap_key)) {     /* still down: a new press for the scan */
@@ -1045,6 +1092,7 @@ int os_key_wait(void)
     uint32_t bt = cg_ms();
     while(1) {
         by_now = TR_WAIT;
+        if(boot_key < 0) boot_key = early_key();
         if(boot_key >= 0) { int b = boot_key; boot_key = -1; if((b = wait_done(b)) != K_SWALLOWED) return b; }
         if(handed >= 0) { int h = wait_done(os_key_handed()); if(h != K_SWALLOWED) return h; }
         int next = os_idle_next(), t = next;
@@ -1055,7 +1103,15 @@ int os_key_wait(void)
         else blink = false;
         if(!late_quiet && t > LATE_MS) t = LATE_MS;
         int k = taken(key_wait_timeout(t));
-        if(k == -1 && !late_quiet) { late_step(); continue; }       /* (coldstr.h: the search's and the formulas' tables) */
+        if(k == -1 && !late_quiet) {                    /* (coldstr.h: the search's and the formulas' tables) */
+            uint8_t now[12];
+            keys_raw(now);
+            watch_from(now);
+            by_now = TR_APP;
+            late_step();
+            if(watch_take()) return wait_leave(K_SHIFT);
+            continue;
+        }
         if(k == -1 && blink) {
             m2_blink_set(!m2_blink.off);
             bt = cg_ms();
@@ -1075,6 +1131,7 @@ int os_key_wait_timeout(int ms)
     uint32_t t0 = cg_ms();
     while(1) {
         by_now = TR_WAIT;
+        if(boot_key < 0) boot_key = early_key();
         if(boot_key >= 0) { int b = boot_key; boot_key = -1; if((b = wait_done(b)) != K_SWALLOWED) return b; }
         if(handed >= 0) { int h = wait_done(os_key_handed()); if(h != K_SWALLOWED) return h; }
         int left = ms - (int)(cg_ms() - t0), next = os_idle_next();

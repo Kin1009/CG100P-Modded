@@ -27,6 +27,7 @@ int cold_unpack(void)
 #endif
 }
 
+uint8_t late_quiet, late_runs;
 #if defined CG_COLD || defined CG_LATE_TEST
 static late_t const *there, *at_work;       /* of the packs that share the area: the one in it, the one whose code runs */
 #ifdef CG_LATE_TEST
@@ -35,6 +36,7 @@ void late_unpack(late_t const *p, late_t const *over);      /* (tests/latetest.p
 static void late_unpack(late_t const *p, late_t const *over)
 {
     if(over) *over->done = 0;
+    late_runs++;
     *p->done = zinflate_late(p->ram, p->len, p->z, p->zlen) == p->len;      /* (coldlink.py checked the stream) */
     /* code: out of the data cache to the memory, then what the instruction cache has of the pack before it is dropped */
     uint8_t *end = p->ram + p->len;
@@ -49,6 +51,7 @@ uint8_t *late_copy(late_t const *p)
     if(n < p->len) n += 258;
     if(n > p->len) n = p->len;
     uint8_t *m = malloc((size_t)n);
+    late_runs++;
     if(m) zinflate_late(m, n, p->z, p->zlen);
     return m;
 }
@@ -82,15 +85,16 @@ char const *late_text(char const *s)
 }
 #endif
 
-uint8_t late_quiet;
 #ifdef CG_COLD
 void late_step(void)
 {
     extern late_t const *const late_list[];
+    extern late_t const late_solve;
     static int at;
-    late_t const *p = late_list[at++];
-    if(!p) late_quiet = 1;
-    else if(!*p->done) late_unpack(p, NULL);
+    late_t const *p = late_list[at];
+    if(p) { at++; if(!*p->done) late_unpack(p, NULL); }
+    else if(at_work) late_quiet = 1;            /* (an app of the shared area is open: the rest when it is asked for) */
+    else if(!sci_index_step()) { if(!there) late_put(&late_solve); late_quiet = 1; }
 }
 void *packed_ram(uint32_t size)
 {
@@ -101,7 +105,33 @@ void *packed_ram(uint32_t size)
     for(uint32_t l = p | 0x80000000u; l < (p | 0x80000000u) + size; l += 32) __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");
     return (void *)(p | 0xa0000000u);
 }
+static uint8_t lent;            /* of late_list: those that were there and lay in what was lent */
+void *late_lend(int i, uint32_t size)
+{
+    extern uint8_t far_ram[], far_end[];
+    extern late_t const *const late_list[];
+    uint8_t *a = far_ram + (uint32_t)i * size, *end = a + size;
+    uint32_t phys = cg_codemap_ram(a);
+    if(!phys || end > far_end) return NULL;
+    if(there && a < there->ram + there->len) { *there->done = 0; there = NULL; }
+    for(int k = 0; late_list[k]; k++) {
+        late_t const *p = late_list[k];
+        if(!*p->done || p->ram >= end || p->ram + p->len <= a) continue;
+        *p->done = 0;
+        lent |= (uint8_t)(1 << k);
+    }
+    for(uint8_t *l = a; l < end; l += 32) __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");   /* (its cache lines are under this address) */
+    return (void *)(phys | 0xa0000000u);
+}
+void late_back(void)
+{
+    extern late_t const *const late_list[];
+    for(int k = 0; lent; k++, lent >>= 1) if((lent & 1) && !*late_list[k]->done) late_unpack(late_list[k], NULL);
+    if(at_work && !there) late_put(at_work);
+}
 #else
 void late_step(void) { late_quiet = 1; }
 void *packed_ram(uint32_t size) { (void)size; return NULL; }
+void *late_lend(int i, uint32_t size) { (void)i; (void)size; return NULL; }
+void late_back(void) { }
 #endif
