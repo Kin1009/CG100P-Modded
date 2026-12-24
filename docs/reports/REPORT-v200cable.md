@@ -96,6 +96,9 @@ memory starts, so its four recorded screens were taken again; that address (and 
 - With Remote on, the emulator's computer sees CG100+'s link set up within 150 ms. A real cable, its bouncing plug and a real computer's timing are not in that number.
 - Casio's own OS Update turns its connection off and on every few seconds while nothing answers. That is Casio's code, and the same from Casio's System app.
 - v200real's fix for a computer's request sent twice is in gint, and not in this build yet.
+- **Started by ON (v200direct):** CG100+'s box and Casio's USB Flash page are the same after such a start as in a CG100+ opened from HOME's list (v200boottest, 1 check more).
+  A cable that is in while ON is pressed still means Casio's HOME. v200direct offers to let CG100+ ask there too; that is a change to the OS image, best made once
+  this box has worked on a real calculator. Not done here.
 - The checks for a calculator are in the maintainer's list, the drive first.
 
 ## Notes from Sayer acted on
