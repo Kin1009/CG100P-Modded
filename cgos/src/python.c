@@ -10,6 +10,7 @@
    CG100+'s extras: Undo and Redo (SHIFT BACK, SHIFT OK); BACK after an error opens the line that failed. */
 #include "apps.h"
 #include "python.h"
+#include "parts.h"
 #include "osfont.h"
 #include "math2d.h"
 #include "theme.h"
@@ -1331,6 +1332,11 @@ static void shell_line(char const *s)
 static bool run_script(bool import)
 {
     if(!ask_save(editor_behind, 3)) return false;
+    int why = py_part();                /* V200CORE: the interpreter is a file of its own (parts.h) */
+    if(why) {
+        popup_message("Can't open Python", part_why(why), editor_behind);
+        return false;
+    }
     tab = T_SHELL;
     strip = false;
     alpha = AL_OFF;

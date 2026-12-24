@@ -11,7 +11,7 @@ file(GLOB CGOS_MPY CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy/*.c" "${CM
 file(GLOB CGOS_MPY129 CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/py/*.c"
   "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/extmod/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/shared/*/*.c")
 # (tests/v101tlbtest.py's build has the first one only: it is about the add-in in RAM, and its own code on top leaves no room for both)
-set(CGOS_PYPLUS pyplus=mpy129/*.obj)      # (its constants are a pack: LATE, below)
+set(CGOS_PYPLUS pyplus=mpy129/*.c.obj)      # (its constants are a pack: LATE, below)
 if(DEFINED ENV{CG_CODEMAP_TEST})
   set(CGOS_MPY129 "")
   set(CGOS_PYPLUS "")
@@ -26,7 +26,7 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3520
   COLD conic.c x_basen.c cas_cmd.c help.c settings.c homesearch.c DEFLATE tools/deflate.py
   # all the constants of these files, tables too, deflated: each pack is unpacked the first time its app (or for the
   # science forms, HOME's search too) is opened (src/coldstr.h)
-  LATE sci=src/sci.c.obj,src/sci_mr.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj solve=src/x_solve.c.obj,src/x_eqx.c.obj,src/x_alg.c.obj,src/x_mech.c.obj catalog=src/catalog.c.obj formula=src/x_formula.c.obj,src/x_freebody.c.obj notes=src/x_statnotes.c.obj python=mpy/*.obj ${CGOS_PYPLUS}
+  LATE sci=src/sci.c.obj,src/sci_mr.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj solve=src/x_solve.c.obj,src/x_eqx.c.obj,src/x_alg.c.obj,src/x_mech.c.obj catalog=src/catalog.c.obj formula=src/x_formula.c.obj,src/x_freebody.c.obj notes=src/x_statnotes.c.obj python=mpy/*.c.obj ${CGOS_PYPLUS}
   # the largest of them take turns in one area (src/coldstr.h: what that asks of the code), in memory of the heap: the static RAM
   # is 512 KiB for all, and with this area in it there were 990 (tests/latetest.py looks)
   # the area may have SHARE_ROOM bytes: it is RAM the heap for Python doesn't get. A pack that needs more ends the build: make
@@ -34,7 +34,11 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3520
   SHARE solve lab phys
   SHARE_ROOM 319488
   # these too, each in a place of its own there; the other packs are static RAM
-  HEAP catalog formula python pyplus
+  HEAP catalog formula
+  # (mpy/switch.S is not in one: both interpreters go through it)
+  # and these, code and all, are files of their own, read when they are opened (docs/ARCHITECTURE.md, src/parts.h)
+  PARTS CGPYTHON.CGP=python,pyplus
+  PARTS_NOTE parts-info.json
   # and in the packs of these their code (src/coldstr.h)
   LATE_CODE lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj
   SOURCES ${CGOS_SOURCES})

@@ -34,6 +34,10 @@ static uint32_t g_phys;                     /* physical address of the code (RAM
 /* LATE packs (cg100.cmake): the area that SHARE ones take turns in, and those of HEAP, have their addresses past the largest image
    (0x00680000) and their memory from the heap. In an add-in without any the linker script makes neither symbol */
 extern char far_ram[] __attribute__((weak)), far_end[] __attribute__((weak));
+/* V200CORE: PARTS: behind them, addresses only: a part has memory while it is open (cg_codemap_part) */
+extern char part_ram[] __attribute__((weak)), part_end[] __attribute__((weak));
+void cg_codemap_drop(uint32_t first, uint32_t end);      /* codemap.S; only at its uncached (P2) address */
+static uint32_t g_zero;                     /* PTEL of the page that stands where no memory is */
 
 static uint32_t volatile *data(void)
 {
@@ -88,9 +92,9 @@ bool cg_codemap_init(bool safe, uint32_t image_size)
     if(gint_cu_flash_pages) return true;    /* the loader's flash mode: it maps the pages */
     uint32_t phys = code_phys(image_size);
     if(!phys || phys < 0x0C000000u) return false;
-    int pages = (int)((image_size + 0xFFF) >> 12), image = pages, late = 0;
+    int pages = (int)((image_size + 0xFFF) >> 12), image = pages, late = 0, have = pages;
     uint8_t *text = NULL;
-    if(&far_end[0] > &far_ram[0]) {
+    if(&part_end[0] > &far_ram[0]) {
         /* the pages of the packs, and first a page that every address between the image and them shows (nothing reads there) */
         int n = (int)((uint32_t)(far_end - far_ram + 0xFFF) >> 12) + 1;
         uint8_t *raw = kmalloc(((uint32_t)n << 12) + 0xFFF, "_ld1");
@@ -99,7 +103,9 @@ bool cg_codemap_init(bool safe, uint32_t image_size)
         memset(text, 0, (size_t)n << 12);
         purge(text, (size_t)n << 12);       /* it is written and read at its other address from here on */
         late = (int)(((uintptr_t)far_ram - BASE) >> 12);
-        pages = late + n - 1;
+        pages = (int)(((uintptr_t)part_end - BASE + 0xFFF) >> 12);
+        have = late + n - 1;
+        g_zero = ((uint32_t)(uintptr_t)text & PPN_MASK) | PTEL_4K;
     }
 
     /* the table, in P1 RAM (read by the miss handlers with SR.BL = 1: never through the TLB) */
@@ -107,7 +113,7 @@ bool cg_codemap_init(bool safe, uint32_t image_size)
     if(!t) return false;
     for(int i = 0; i < pages; i++) {
         uint32_t p = i < image ? phys + ((uint32_t)i << 12)
-            : ((uint32_t)(uintptr_t)text & 0x1FFFFFFFu) + (i < late ? 0 : (uint32_t)(i - late + 1) << 12);
+            : ((uint32_t)(uintptr_t)text & 0x1FFFFFFFu) + (i < late || i >= have ? 0 : (uint32_t)(i - late + 1) << 12);
         t[i] = (p & PPN_MASK) | PTEL_4K;
     }
     writeback(t, pages * 4);
@@ -148,6 +154,31 @@ bool cg_codemap_init(bool safe, uint32_t image_size)
     return true;
 }
 
+static void drop(uint32_t first, uint32_t end)
+{
+    uint32_t a = (uint32_t)(uintptr_t)&cg_codemap_drop - BASE + g_phys;
+    ((void (*)(uint32_t, uint32_t))(uintptr_t)(a | 0xA0000000u))(first, end);
+}
+
+bool cg_codemap_part(void *addr, uint32_t size, void *mem)
+{
+    uint32_t first = ((uint32_t)(uintptr_t)addr - BASE) >> 12, n = (size + 0xFFF) >> 12;
+    if(!g_zero || !g_phys || addr < (void *)part_ram || first + n > (uint32_t)g_pages) return false;
+    uint32_t at = (uint32_t)(uintptr_t)addr;
+    /* What the caches hold of this memory they hold under one address at a time: out under the one it had until now
+       (the heap's, or the part's), before the other is used */
+    if(mem) purge(mem, n << 12);
+    else {
+        purge(addr, n << 12);
+        for(uint32_t a = at; a < at + (n << 12); a += 32) __asm__ volatile("icbi @%0" :: "r"(a) : "memory");
+    }
+    for(uint32_t i = 0; i < n; i++)
+        g_table[first + i] = mem ? ((((uint32_t)(uintptr_t)mem & 0x1FFFFFFFu) + (i << 12)) & PPN_MASK) | PTEL_4K : g_zero;
+    writeback(g_table + first, n * 4);
+    drop(at, at + (n << 12));
+    return true;
+}
+
 void cg_codemap_quit(void)
 {
     if(!g_blob) return;
@@ -164,7 +195,6 @@ void cg_codemap_quit(void)
 #ifdef CG_CODEMAP_TEST
 /* Tests only (lib/codemap.S): every TLB entry of the code dropped, then a world switch whose OS-world
    callback sits on a page of its own, so codemap.S has to map at least that page. */
-void cg_codemap_test_drop(uint32_t first, uint32_t end);
 __attribute__((noinline, aligned(4096))) static int test_cb(void)
 {
     return 0x5A;
@@ -172,8 +202,7 @@ __attribute__((noinline, aligned(4096))) static int test_cb(void)
 void cg_codemap_test(void)
 {
     if(!g_os_side) return;
-    uint32_t a = (uint32_t)(uintptr_t)&cg_codemap_test_drop - BASE + g_phys;
-    ((void (*)(uint32_t, uint32_t))(uintptr_t)(a | 0xA0000000u))(BASE, BASE + ((uint32_t)g_pages << 12));
+    drop(BASE, BASE + ((uint32_t)g_pages << 12));
     cg_clock_os();          /* CLK1: as before every OS-world call */
     gint_world_switch(GINT_CALL(test_cb));
 }
@@ -195,6 +224,7 @@ cg_codemap_stats_t cg_codemap_stats(void)
 bool cg_codemap_init(bool safe, uint32_t image_size) { (void)safe; (void)image_size; return false; }
 void cg_codemap_quit(void) {}
 uint32_t cg_codemap_phys(void) { return 0; }
+bool cg_codemap_part(void *addr, uint32_t size, void *mem) { (void)addr; (void)size; (void)mem; return false; }
 cg_codemap_stats_t cg_codemap_stats(void) { return (cg_codemap_stats_t){ 0 }; }
 
 #endif

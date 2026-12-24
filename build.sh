@@ -33,4 +33,11 @@ mkdir -p build-cg
 id="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo nogit)-$(git describe --always --dirty --abbrev=7 2>/dev/null || echo 0)-$(date +%m%d-%H%M)"
 echo "#define CG_BUILD \"$id\"" > build-cg/cg_build.h
 fxsdk build-cg "$@"
+# V200CORE: the add-in's parts, files of their own beside it (docs/ARCHITECTURE.md), and what they are for whoever sends them
+rm -f ./*.CGP parts.json
+if [ -f build-cg/parts/parts.json ]; then
+    cp build-cg/parts/*.CGP .
+    python3 ../lib/partsjson.py build-cg/parts/parts.json "$(ls *.g3a | head -1)" "$id" parts.json
+    ls -la ./*.CGP
+fi
 ls -la *.g3a

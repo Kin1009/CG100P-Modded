@@ -1,0 +1,12 @@
+{
+ "version": "2.0.0",
+ "parts": {
+  "CGPYTHON.CGP": {
+   "title": "Python",
+   "about": "The Python app",
+   "default": true,
+   "required": false,
+   "needs": []
+  }
+ }
+}

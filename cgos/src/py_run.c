@@ -5,6 +5,7 @@
    the screen when the script ends, until BACK or AC; an error, or input(), brings the Shell back. */
 #include "python.h"
 #include "osfont.h"
+#include "parts.h"
 #include <stdlib.h>
 #include <string.h>
 #include "../mpy129/mpy129.h"
@@ -51,9 +52,15 @@ static char const *w_answer;
 
 /* PY129: the + has MicroPython 1.29; without it the app is Casio's, 1.9.4. Fixed while an interpreter lives */
 static bool plus;
-static bool live(void) { return plus ? mpy129_running() : mpy_running(); }
-static bool start(void) { return plus ? mpy129_start() : mpy_start(); }
-static void stop(void) { if(plus) mpy129_stop(); else mpy_stop(); }
+/* V200CORE: the interpreters are a part (parts.h): one that was never opened does not run, and is not opened to hear that */
+static bool live(void) { return plus ? PART_IS_OPEN(pyplus) && mpy129_running() : PART_IS_OPEN(python) && mpy_running(); }
+int py_part(void) { return os_extras ? PART_OPEN(pyplus) : PART_OPEN(python); }
+static bool start(void)
+{
+    parts_make_room(1500 * 1024);       /* (1 MB for the scripts, and the interpreter: other parts that are only open go) */
+    return plus ? PART_OPEN(pyplus) == PART_OK && mpy129_start() : PART_OPEN(python) == PART_OK && mpy_start();
+}
+static void stop(void) { if(live()) { if(plus) mpy129_stop(); else mpy_stop(); } }
 
 static void script(void)
 {

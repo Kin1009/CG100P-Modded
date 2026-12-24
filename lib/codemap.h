@@ -41,4 +41,9 @@ cg_codemap_stats_t cg_codemap_stats(void);
 void cg_codemap_test(void);
 #endif
 
+/* V200CORE: the pages of a part (PARTS in cg100.cmake), whose addresses the linker gave: with mem (from the heap, whole pages, on a
+   page) they are that memory from now on, with NULL they are empty again and the memory can be freed. false: this add-in runs from
+   flash, or has no such addresses. Whoever writes code there: ocbwb, synco, icbi, as ever */
+bool cg_codemap_part(void *addr, uint32_t size, void *mem);
+
 #endif
