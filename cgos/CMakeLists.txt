@@ -20,7 +20,7 @@ if(cs)
   set(CGOS_CS cs_bool.c cs_prog.c cs_algo.c cs_data.c cs_theory.c cs_net.c cs_facts.c)
   add_compile_definitions(CG_CS=1)
 else()
-  list(FILTER CGOS_SOURCES EXCLUDE REGEX "/cs_[a-z]+\\.c$")
+  list(FILTER CGOS_SOURCES EXCLUDE REGEX "/(cs|dm)_[a-z]+\\.c$")          # V200DISC: Discrete (dm_*.c) is on the same screens and goes with it
   add_compile_definitions(CG_CS=0)
 endif()
 # V110PYTHON: the Python app's interpreter (mpy/: MicroPython 1.9.4, MIT), 125 KB

@@ -33,20 +33,24 @@ static cs_topic_t const *const topics[] = {
     &cs_basen,
 #if CG_CS
     &cs_boolean, &cs_trace, &cs_algo, &cs_data, &cs_theory, &cs_net, &cs_facts,
+    &dm_nets, &dm_flows, &dm_paths, &dm_lp, &dm_games, &dm_graphs, &dm_more,      /* V200DISC */
 #endif
 };
 #define NTOPICS (int)(sizeof topics / sizeof *topics)
-#define MAXTOOLS 64
+#define NDISC (CG_CS ? 7 : 0)           /* the last ones: Discrete's */
+#define MAXTOOLS 96
 /* a program's rows, tables and the tools of the other topics cost the build without them no code */
 #define PROG(kind) (CG_CS && (kind) == CF_PROG)
 #define LINE(row) (CG_CS && (row) >= 100)
-#define TABLE(k) (CG_CS && (k) >= L_CELLS)
+#define TABLE(k) (CG_CS && ((k) == L_CELLS || (k) == L_HEADS))
 
 /* A tool's rows as typed: on the heap from its first use, kept while CG100+ runs */
 typedef struct { char v[CS_NF][CS_VLEN]; uint8_t c[CS_NF], np; char p[][CS_LLEN]; } state_t;
 static state_t *states[MAXTOOLS];
 static state_t *S;
 static cs_tool_t const *T;
+static uint8_t shared[4];               /* the choices that several tools share */
+static uint8_t *choice(int i) { return T->f[i].share ? &shared[T->f[i].share] : &S->c[i]; }
 
 static int tool_no(cs_tool_t const *t)
 {
@@ -78,7 +82,10 @@ static void fill(char const *s)
                 p += m + 1;
             }
         }
-        else if(T->f[i].kind == CF_CHOICE) S->c[i] = s ? (uint8_t)atoi(s) : 0;
+        else if(T->f[i].kind == CF_CHOICE) *choice(i) = s ? (uint8_t)atoi(s) : 0;
+#if CG_CS
+        else if(T->f[i].kind == CF_SHEET) cs_sheet_fill(T->f[i].sheet, s, s ? n : -1);
+#endif
         else {
             if(n > CS_VLEN - 1) n = CS_VLEN - 1;
             memcpy(S->v[i], s ? s : "", n);
@@ -97,7 +104,7 @@ static bool enter_tool(cs_tool_t const *t)
         if(!S) return false;
         for(int i = 0; i < t->nf; i++) {
             if(t->f[i].kind == CF_CHOICE) S->c[i] = (uint8_t)atoi(t->f[i].def);
-            else if(!PROG(t->f[i].kind)) snprintf(S->v[i], CS_VLEN, "%s", t->f[i].def);
+            else if(!PROG(t->f[i].kind) && t->f[i].kind != CF_SHEET) snprintf(S->v[i], CS_VLEN, "%s", t->f[i].def);
         }
     }
     S = states[k];
@@ -105,7 +112,7 @@ static bool enter_tool(cs_tool_t const *t)
 }
 
 char const *cs_txt(int i) { return S->v[i]; }
-int cs_opt(int i) { return S->c[i]; }
+int cs_opt(int i) { return *choice(i); }
 int cs_nlines(void) { return S->np; }
 char const *cs_line(int k) { return S->p[k]; }
 
@@ -166,7 +173,8 @@ static bool visible(int i) { return !T->shown || T->shown(i); }
 //--- The result: its lines, one after another in a block that grows -----------------------------------
 
 #define MAXL 700
-enum { L_BLACK, L_BLUE, L_ANSWER, L_CELLS, L_HEADS, L_CONT = 8 };
+#define PITCH 18                        /* a line's height */
+enum { L_BLACK, L_BLUE, L_ANSWER, L_CELLS, L_HEADS, L_PIC, L_CONT = 8 };
 typedef struct { uint32_t at; uint8_t kind, high; } line_t;      /* high: pixels more than a line, for bars over bars */
 static char *rtext;
 static line_t *ln;
@@ -340,6 +348,44 @@ void cs_tab_end(void)
     tb_n = tb_size = tb_cells = 0;
 }
 
+//--- Drawings: their lines, boxes and words as text in one line of the result, drawn when it is on show --
+
+#if CG_CS
+static char *pic;
+static int pic_n, pic_size, pic_h;
+static void pic_add(char const *s)
+{
+    int n = (int)strlen(s);
+    if(pic_n + n + 1 > pic_size) {
+        char *t = realloc(pic, pic_size * 2 + 1024 + n);
+        if(!t) { lost = true; return; }
+        pic = t; pic_size = pic_size * 2 + 1024 + n;
+    }
+    memcpy(pic + pic_n, s, n + 1);
+    pic_n += n;
+}
+void cs_pic(int h) { pic_n = 0; pic_h = h < PITCH ? PITCH : h > 270 ? 270 : h; pic_add(" "); }
+void cs_pline(int x0, int y0, int x1, int y1, int c) { char b[60]; snprintf(b, sizeof b, "l%d,%d,%d,%d,%d;", x0, y0, x1, y1, c); pic_add(b); }
+void cs_prect(int x0, int y0, int x1, int y1, int c) { char b[60]; snprintf(b, sizeof b, "r%d,%d,%d,%d,%d;", x0, y0, x1, y1, c); pic_add(b); }
+void cs_ptext(int x, int y, int c, char const *fmt, ...)
+{
+    char b[100], t[60];
+    va_list a; va_start(a, fmt); vsnprintf(t, sizeof t, fmt, a); va_end(a);
+    snprintf(b, sizeof b, "t%d,%d,%d,%s;", x, y, c, t);
+    pic_add(b);
+}
+void cs_pic_end(void)
+{
+    if(!pic) return;
+    int was = nl;
+    put(L_PIC, pic);
+    if(nl > was) ln[was].high = (uint8_t)(pic_h - PITCH);
+    free(pic);
+    pic = NULL;
+    pic_n = pic_size = 0;
+}
+#endif
+
 static void *mem[24];
 static int nmem;
 void *cs_mem(int size)
@@ -355,7 +401,6 @@ static void mem_free(void) { while(nmem) free(mem[--nmem]); }
 
 #define ROW0 48
 #define VIS 7                           /* rows 48..215 */
-#define PITCH 18
 #define SIDE 6                          /* a table's line down takes this */
 
 static void draw_sign(int x, int y, int which, uint16_t c)       /* the signs of cs.h: Casio's, but infinity (its small font has none) */
@@ -390,6 +435,37 @@ static int draw_text(int x, int y, char const *s, uint16_t c, int x1)
     }
     return x;
 }
+#if CG_CS
+static void draw_pic(int y, char const *s)
+{
+    static uint16_t const col[6] = { OS_BLACK, BLUE, 0xf800, 0x0480, 0x9cd3, 0xbefc };
+    while(*s) {
+        char what = *s++;
+        if(what != 'l' && what != 'r' && what != 't') continue;
+        int v[5] = { 0 }, n = what == 't' ? 3 : 5;
+        for(int i = 0; i < n; i++) { char *e; v[i] = (int)strtol(s, &e, 10); s = e + (*e == ',' || *e == ';'); }
+        if(what == 'r') { eq_bar(v[0] + 4, y + v[1], v[2] + 4, y + v[3], col[v[4] % 6]); continue; }
+        if(what == 'l') {
+            int x0 = v[0], y0 = v[1], dx = abs(v[2] - x0), dy = -abs(v[3] - y0), sx = x0 < v[2] ? 1 : -1, sy = y0 < v[3] ? 1 : -1, e = dx + dy;
+            if(!dx || !dy) { eq_bar((x0 < v[2] ? x0 : v[2]) + 4, y + (y0 < v[3] ? y0 : v[3]), (x0 < v[2] ? v[2] : x0) + 4, y + (y0 < v[3] ? v[3] : y0), col[v[4] % 6]); continue; }
+            while(1) {
+                eq_bar(x0 + 4, y + y0, x0 + 4, y + y0, col[v[4] % 6]);
+                if(x0 == v[2] && y0 == v[3]) break;
+                int e2 = 2 * e;
+                if(e2 >= dy) { e += dy; x0 += sx; }
+                if(e2 <= dx) { e += dx; y0 += sy; }
+            }
+            continue;
+        }
+        char t[60];
+        int k = 0;
+        while(*s && *s != ';') { if(k < (int)sizeof t - 1) t[k++] = *s; s++; }
+        if(*s) s++;
+        t[k] = 0;
+        if(y + v[1] < FR_H - 8) draw_text(v[0] + 4, y + v[1], t, col[v[2] % 6], at_right(380));
+    }
+}
+#endif
 #ifdef M2_HOST
 /* for the tests: a bar as ~( ), the signs as letters */
 static void log_line(FILE *f, char const *s)
@@ -402,6 +478,8 @@ static void log_line(FILE *f, char const *s)
         case 5: fputc('_', f); break;
         case 6: fputc('|', f); break;
         case 7: fputs("inf", f); break;
+        case 0x10: fputs("<=", f); break;
+        case 0x12: fputs(">=", f); break;
         default:
             if((unsigned char)*s == 0xe6 && s[1] && (unsigned char)s[1] == 0x91) { fputs("->", f); s++; }
             else fputc(*s, f);
@@ -494,10 +572,17 @@ static void draw_form(void)
         if(kind == CF_CHOICE) {
             char t[48];
             char const *l = label_of(i);
-            opt_text(T->f[i].opts, S->c[i], t, sizeof t);
+            opt_text(T->f[i].opts, *choice(i), t, sizeof t);
             if(l[0] && l[strlen(l) - 1] != '=') x += 6;
             eq_put(x + 6, y + 3, OSF_MENU, fg, t);
         }
+#if CG_CS
+        else if(kind == CF_SHEET) {
+            char t[48];
+            cs_sheet_text(T->f[i].sheet, t, sizeof t);
+            eq_put(x + 6, y + 3, OSF_MENU, fg, t);
+        }
+#endif
         else {
             char const *v = value(i);
 #if CG_CS
@@ -566,6 +651,10 @@ static void draw_result(void)
     for(int i = rtop, y = ROW0; i < nl && page_row(y, height(i), ROW0, TO_PAGE); y += height(i), i++, page_row_end()) {
         char const *s = rtext + ln[i].at;
         int k = ln[i].kind & 7, h = height(i);
+#if CG_CS
+        if(k == L_PIC) draw_pic(y, s);
+        else
+#endif
         if(k == L_ANSWER && !strpbrk(s, "\1\3\4\5")) eq_put(4, y, OSF_MENU, OS_BLACK, s);
         else if(!TABLE(k)) draw_text(4, y + 2 + ln[i].high, s, k == L_BLUE ? BLUE : OS_BLACK, xe);
         else {
@@ -627,6 +716,7 @@ static char typed_char(int k, int mod, int kind)
     }
     return 0;
 }
+char cs_typed_char(int k, int mod, int kind) { return typed_char(k, mod, kind); }
 static void add_text(int r, char const *s)
 {
     char *v = value(r);
@@ -701,7 +791,10 @@ static void form_tools(void)
     if(act[p] == 3) {
         for(int i = 0; i < T->nf; i++) {
             if(PROG(T->f[i].kind)) { S->np = 0; memset(S->p, 0, CS_LINES * CS_LLEN); }
-            else if(T->f[i].kind == CF_CHOICE) S->c[i] = (uint8_t)atoi(T->f[i].def);
+            else if(T->f[i].kind == CF_CHOICE) *choice(i) = (uint8_t)atoi(T->f[i].def);
+#if CG_CS
+            else if(T->f[i].kind == CF_SHEET) cs_sheet_fill(T->f[i].sheet, NULL, -1);
+#endif
             else snprintf(S->v[i], CS_VLEN, "%s", T->f[i].def);
         }
         line = top = 0;
@@ -756,13 +849,24 @@ static bool run_form(void)
                 int n = opt_count(f->opts);
                 for(int j = 0; j < n && j < 16; j++) {
                     opt_text(f->opts, j, names[j], sizeof names[j]);
-                    it[j] = (popitem_t){ names[j], NULL, j == S->c[i] ? POP_CHECK : 0 };
+                    it[j] = (popitem_t){ names[j], NULL, j == *choice(i) ? POP_CHECK : 0 };
                 }
-                int p = popup_list(label_of(i), it, n, S->c[i], draw_form);
-                if(p >= 0) { S->c[i] = (uint8_t)p; line++; list_rows(); if(line >= nrows) line = nrows - 1; fresh = rows[line] < 100; }
+                int p = popup_list(label_of(i), it, n, *choice(i), draw_form);
+                if(p >= 0) { *choice(i) = (uint8_t)p; line++; list_rows(); if(line >= nrows) line = nrows - 1; fresh = rows[line] < 100; }
             }
             continue;
         }
+#if CG_CS
+        if(kind == CF_SHEET) {
+            if(k == K_EXE || k == K_OK || k == K_RIGHT || typed_char(k, mod, CF_WORD)) {
+                if(cs_sheet_edit(T->f[i].sheet)) { home = true; break; }
+                line++;
+                list_rows();
+                fresh = true;
+            }
+            continue;
+        }
+#endif
         if(CG_CS && k == K_OK && T->words && kind >= CF_WORD) { pick_word(i); continue; }
         if(k == K_EXE || k == K_OK) {
             line = (line + 1) % nrows;
@@ -786,6 +890,7 @@ static bool run_form(void)
             if(k == K_XTT) { add_text(i, "X"); continue; }
             continue;
         }
+        if(CG_CS && kind == CF_WORD && mod == MOD_NONE && (k == K_POW || k == K_SQUARE) && T->xtt && T->xtt[0] == 'X') { add_text(i, k == K_POW ? "^" : "^2"); continue; }      /* V200DISC */
         if((kind == CF_WORD || PROG(kind)) && mod == MOD_NONE && (k == K_SQRT || k == K_POW || k == K_SQUARE || k == K_EXP)) continue;
         char c = typed_char(k, mod, kind);
         if(c) add_text(i, (char[2]){ c, 0 });
@@ -797,7 +902,8 @@ static bool run_form(void)
 //--- The lists ----------------------------------------------------------------------------------------
 
 static cs_topic_t const *lt;
-static char const *topic_name(int i) { return topics[i]->name; }
+static int subj;                        /* the first topic of the subject on show */
+static char const *topic_name(int i) { return topics[subj + i]->name; }
 static char const *tool_name(int i) { return lt->t[i].name; }
 static int list(char const *title, char const *(*name)(int), int n, int *at)      /* the row; -1 BACK, -2 HOME */
 {
@@ -828,22 +934,22 @@ static int list(char const *title, char const *(*name)(int), int n, int *at)    
     }
 }
 
-bool cs_run(void)
+static bool run_subject(char const *title, int from, int n)
 {
-    LATE(cs);
-    static int g, at, deep;              /* HOME left it in the topics, in a topic, in a tool */
-    int in = db_resume ? deep : 0;
+    static int g, at, deep, was;         /* HOME left it in the topics, in a topic, in a tool */
+    int in = db_resume && was == from ? deep : 0;
+    subj = was = from;
     if(!db_resume) g = at = 0;
     db_resume = false;
     while(1) {
         if(!in) {
             deep = 0;
-            int p = list("Computer Science", topic_name, NTOPICS, &g);
+            int p = list(title, topic_name, n, &g);
             if(p < 0) return p == -2;
             at = 0;
         }
         while(1) {
-            lt = topics[g];
+            lt = topics[from + g];
             if(in < 2) {
                 deep = 1;
                 int p = list(lt->name, tool_name, lt->n, &at);
@@ -856,6 +962,17 @@ bool cs_run(void)
         }
         in = 0;
     }
+}
+
+bool cs_run(void) { LATE(cs); return run_subject("Computer Science", 0, NTOPICS - NDISC); }
+#if CG_CS
+bool dm_run(void) { LATE(cs); db_resume = false; return run_subject("Discrete", NTOPICS - NDISC, NDISC); }
+#endif
+char const *cs_subject(int i)
+{
+    int n = 0;
+    for(int k = 0; k < NTOPICS - NDISC; k++) n += topics[k]->n;
+    return i < n ? "Computer Science" : "Discrete";
 }
 
 int cs_count(void)
@@ -941,7 +1058,7 @@ static void harness_run(char const *s, cs_tool_t const *t)
     lines_free();
     err_behind = NULL;
     t->run();
-    for(int i = 0; i < nl; i++) { fprintf(stderr, "%c%c", "  #=||"[(ln[i].kind & 7) == 2 ? 3 : (ln[i].kind & 7) == 1 ? 2 : (ln[i].kind & 7) >= 3 ? 4 : 0], ln[i].kind & L_CONT ? '+' : ' '); log_line(stderr, rtext + ln[i].at); }
+    for(int i = 0; i < nl; i++) { fprintf(stderr, "%c%c", "  #=|P"[(ln[i].kind & 7) == 2 ? 3 : (ln[i].kind & 7) == 1 ? 2 : (ln[i].kind & 7) == L_PIC ? 5 : (ln[i].kind & 7) >= 3 ? 4 : 0], ln[i].kind & L_CONT ? '+' : ' '); log_line(stderr, rtext + ln[i].at); }
     mem_free();
 }
 bool cs_harness(void)
