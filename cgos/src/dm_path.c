@@ -405,3 +405,4 @@ static cs_tool_t const tools[] = {
     { "Workers, Histogram", "Workers, Histogram", "resource histogram levelling resource levelled workers available gantt schedule project critical path", 2, f_res, run_res, NULL, NULL, EX_ACTS ";2" },
 };
 cs_topic_t const dm_paths = { "Critical Path Analysis", (int)(sizeof tools / sizeof *tools), tools };
+CS_KEEP(dm_paths);

@@ -51,7 +51,7 @@ def c_text(lit):
 def literals(path):
     """(line, text, calls it is in from the innermost out, the tokens just before) of each string; neighbours joined"""
     src = open(path, encoding='latin-1').read()
-    src = re.sub(r'#define EDX\(E\)(.*\\\n)+.*', lambda m: '\n' * m[0].count('\n'), src)       # words to search by, never drawn
+    src = re.sub(r'#define (?:EDX|GCSE)\(E\)(.*\\\n)+.*', lambda m: '\n' * m[0].count('\n'), src)       # words to search by, never drawn
     line, stack, prev, found, last, pre = 1, [], '', [], None, False
     for m in TOKEN.finditer(src):
         t = m[0]
@@ -91,6 +91,8 @@ def wanted(text, calls):
     if any(c in SILENT for c in calls[:2]):
         return False
     t = re.sub(r'\x1d(\d+)?\x1d', '', text)
+    if text in ('BbnRr', 'HOAThoax', 'abcdxyXY', 'mAanBbuRr'):          # sci_gcse_geo.inc: values by letter
+        return False
     if not WORD.search(t) or re.search(r'\.(G3A|g3a|py|PY|CFG|VAR|TXT|CSV|csv|bin|png|BMP|LOG|USR|DAT|g3\w)\b|\\\\|/tmp|SIM_|0x', t):
         return False
     if re.fullmatch(r'[a-z0-9_.%]+', t) or re.fullmatch(r'\S*\(\S*\)?', t):      # a name in code; a command: sin(, Int(
@@ -102,6 +104,7 @@ def wanted(text, calls):
 
 def pattern(text):
     """a format as lang_own.c's pattern"""
+    text = re.sub(r'%\+?[a-zA-Z]?(?:\{[^}]*\})+', '%s', text)          # %f{a+b}: sci_gcse_geo.inc works it out
     t = re.sub(r'%%', '%', re.sub(r'%[-+ 0#]*\d*(?:\.\d+)?(?:l|ll|h|z)?([a-zA-Z])', lambda m: '%d' if m[1] in 'diu' else '%s', text))
     return re.sub(r'(%s)+', '%s', t)
 
@@ -171,7 +174,7 @@ def collect():
     casio, wide = casio_english(), widths()
     out = {}
     for f in sorted(os.listdir(SRC)):
-        if not f.endswith(('.c', '_stats.h')) or SKIP.search(f):     # (x_solve_stats.h, x_eqx_stats.h: parts of .c files)
+        if not f.endswith(('.c', '_stats.h', '.inc')) or f.startswith('lang_') or SKIP.search(f):     # (x_solve_stats.h, x_ecalc.inc, sci_gcse_num.inc: parts of .c files)
             continue
         path = os.path.join(SRC, f)
         lines = open(path, encoding='latin-1').read().split('\n')
@@ -181,6 +184,8 @@ def collect():
                 pieces = text.split('\n')           # a setting's choices
             elif text.count('|') and (f in ('x_eqx.c', 'x_eqx_stats.h', 'x_basen.c', 'x_solve.c') or re.match(r'cs(_\w+)?\.c$', f)):
                 pieces = text.split('|')            # a form's choices
+            if '\0' in text and f.startswith('sci_gcse'):
+                pieces = text.split('\0')          # g_fail: a refusal's two lines
             for p in pieces:
                 if not wanted(p, calls):
                     continue

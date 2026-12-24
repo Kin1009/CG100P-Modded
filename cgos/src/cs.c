@@ -29,20 +29,21 @@ enum { MOD_NONE, MOD_SHIFT, MOD_ALPHA, MOD_ALOCK, MOD_ALOCK_SHIFT };    /* calc.
 
 #define BLUE 0x001f
 
-static cs_topic_t const *const topics[] = {
+static cs_topic_t const *const own[] = {
     &cs_basen,
-#if CG_CS
-    &cs_boolean, &cs_trace, &cs_algo, &cs_data, &cs_theory, &cs_net, &cs_facts,
-    &dm_nets, &dm_flows, &dm_paths, &dm_lp, &dm_games, &dm_graphs, &dm_more,      /* V200DISC */
-#endif
+    &cs_boolean, &cs_trace, &cs_algo, &cs_data, &cs_theory, &cs_net, &cs_facts,       /* (compsci.c has them in this order too) */
 };
-#define NTOPICS (int)(sizeof topics / sizeof *topics)
-#define NDISC (CG_CS ? 7 : 0)           /* the last ones: Discrete's */
-#define MAXTOOLS 96
-/* a program's rows, tables and the tools of the other topics cost the build without them no code */
-#define PROG(kind) (CG_CS && (kind) == CF_PROG)
-#define LINE(row) (CG_CS && (row) >= 100)
-#define TABLE(k) (CG_CS && ((k) == L_CELLS || (k) == L_HEADS))
+#define NOWN (int)(sizeof own / sizeof *own)
+/* Another subject on these screens (V200DISC: Discrete, a part of its own) brings its topics with the call that opens it, and
+   they go with it: no address of that part may stay here. NULL: Computer Science */
+static cs_subject_t const *sub;
+#define NTOPICS (sub ? sub->n : NOWN)
+#define TOPIC(i) (sub ? sub->topic[i] : own[i])
+#define MAXOWN 64                       /* its tools' rows are kept behind ours */
+#define MAXTOOLS (MAXOWN + 48)
+#define PROG(kind) ((kind) == CF_PROG)
+#define LINE(row) ((row) >= 100)
+#define TABLE(k) ((k) == L_CELLS || (k) == L_HEADS)
 
 /* A tool's rows as typed: on the heap from its first use, kept while CG100+ runs */
 typedef struct { char v[CS_NF][CS_VLEN]; uint8_t c[CS_NF], np; char p[][CS_LLEN]; } state_t;
@@ -54,10 +55,11 @@ static uint8_t *choice(int i) { return T->f[i].share ? &shared[T->f[i].share] : 
 
 static int tool_no(cs_tool_t const *t)
 {
-    int n = 0;
+    int n = sub ? MAXOWN : 0;
     for(int i = 0; i < NTOPICS; i++) {
-        if(t >= topics[i]->t && t < topics[i]->t + topics[i]->n) return n + (int)(t - topics[i]->t);
-        n += topics[i]->n;
+        cs_topic_t const *p = TOPIC(i);
+        if(t >= p->t && t < p->t + p->n) return n + (int)(t - p->t);
+        n += p->n;
     }
     return 0;
 }
@@ -83,9 +85,7 @@ static void fill(char const *s)
             }
         }
         else if(T->f[i].kind == CF_CHOICE) *choice(i) = s ? (uint8_t)atoi(s) : 0;
-#if CG_CS
         else if(T->f[i].kind == CF_SHEET) cs_sheet_fill(T->f[i].sheet, s, s ? n : -1);
-#endif
         else {
             if(n > CS_VLEN - 1) n = CS_VLEN - 1;
             memcpy(S->v[i], s ? s : "", n);
@@ -350,7 +350,6 @@ void cs_tab_end(void)
 
 //--- Drawings: their lines, boxes and words as text in one line of the result, drawn when it is on show --
 
-#if CG_CS
 static char *pic;
 static int pic_n, pic_size, pic_h;
 static void pic_add(char const *s)
@@ -384,7 +383,6 @@ void cs_pic_end(void)
     pic = NULL;
     pic_n = pic_size = 0;
 }
-#endif
 
 static void *mem[24];
 static int nmem;
@@ -435,7 +433,6 @@ static int draw_text(int x, int y, char const *s, uint16_t c, int x1)
     }
     return x;
 }
-#if CG_CS
 static void draw_pic(int y, char const *s)
 {
     static uint16_t const col[6] = { OS_BLACK, BLUE, 0xf800, 0x0480, 0x9cd3, 0xbefc };
@@ -465,7 +462,6 @@ static void draw_pic(int y, char const *s)
         if(y + v[1] < FR_H - 8) draw_text(v[0] + 4, y + v[1], t, col[v[2] % 6], at_right(380));
     }
 }
-#endif
 #ifdef M2_HOST
 /* for the tests: a bar as ~( ), the signs as letters */
 static void log_line(FILE *f, char const *s)
@@ -576,19 +572,15 @@ static void draw_form(void)
             if(l[0] && l[strlen(l) - 1] != '=') x += 6;
             eq_put(x + 6, y + 3, OSF_MENU, fg, t);
         }
-#if CG_CS
         else if(kind == CF_SHEET) {
             char t[48];
             cs_sheet_text(T->f[i].sheet, t, sizeof t);
             eq_put(x + 6, y + 3, OSF_MENU, fg, t);
         }
-#endif
         else {
             char const *v = value(i);
-#if CG_CS
             char shown[2 * CS_VLEN + 40];
             if(kind == CF_BOOL) { cs_bool_show(v, shown, sizeof shown); v = shown; }
-#endif
             int room = at_right(358) - x, len = (int)strlen(v), n = cells(v, len);
             bool big = 18 * n <= room && kind < CF_WORD;
             if(big) eq_put(x, y, OSF_MATH, fg, v);
@@ -646,15 +638,13 @@ static void draw_result(void)
     if(rtop > lt) rtop = lt;
     if(rtop < 0) rtop = 0;
     if(rx > w - room) rx = w - room;
-    if(!CG_CS || rx < 0) rx = 0;
+    if(rx < 0) rx = 0;
     int n = fits(rtop);
     for(int i = rtop, y = ROW0; i < nl && page_row(y, height(i), ROW0, TO_PAGE); y += height(i), i++, page_row_end()) {
         char const *s = rtext + ln[i].at;
         int k = ln[i].kind & 7, h = height(i);
-#if CG_CS
         if(k == L_PIC) draw_pic(y, s);
         else
-#endif
         if(k == L_ANSWER && !strpbrk(s, "\1\3\4\5")) eq_put(4, y, OSF_MENU, OS_BLACK, s);
         else if(!TABLE(k)) draw_text(4, y + 2 + ln[i].high, s, k == L_BLUE ? BLUE : OS_BLACK, xe);
         else {
@@ -781,20 +771,18 @@ static void form_tools(void)
     int p = popup_list("TOOLS", it, n, 0, draw_form);
     if(p < 0) return;
     if(act[p] == 0) { fill(T->example); line = top = 0; fresh = true; }
-    if(CG_CS && act[p] == 1 && S->np < CS_LINES && r - 100 < S->np) {
+    if(act[p] == 1 && S->np < CS_LINES && r - 100 < S->np) {
         memmove(S->p[r - 99], S->p[r - 100], (size_t)(S->np - (r - 100)) * CS_LLEN);
         S->p[r - 100][0] = 0;
         S->np++;
         fresh = false;
     }
-    if(CG_CS && act[p] == 2) drop_line(r - 100);
+    if(act[p] == 2) drop_line(r - 100);
     if(act[p] == 3) {
         for(int i = 0; i < T->nf; i++) {
             if(PROG(T->f[i].kind)) { S->np = 0; memset(S->p, 0, CS_LINES * CS_LLEN); }
             else if(T->f[i].kind == CF_CHOICE) *choice(i) = (uint8_t)atoi(T->f[i].def);
-#if CG_CS
             else if(T->f[i].kind == CF_SHEET) cs_sheet_fill(T->f[i].sheet, NULL, -1);
-#endif
             else snprintf(S->v[i], CS_VLEN, "%s", T->f[i].def);
         }
         line = top = 0;
@@ -811,11 +799,9 @@ static bool run_form(void)
     if(!T->nf && !result) return false;
     key_wait_release();
     while(1) {
-#if CG_CS
         if(!result) list_rows();
         bool nodes = !result && line < nrows && rows[line] >= 0 && kind_of(rows[line]) == CF_NODES;
         if(nodes != locked) { cs_lock(nodes); locked = nodes; }
-#endif
         if(result) draw_result(); else draw_form();
         dupdate();
         int k = key_wait();
@@ -828,8 +814,8 @@ static bool run_form(void)
             else if(k == K_DOWN) rtop++;                          /* (draw_result stops it at the end) */
             else if(k == K_PGDOWN) rtop += fits(rtop);
             else if(k == K_PGUP) rtop -= 8;
-            else if(CG_CS && k == K_LEFT) rx -= 50;
-            else if(CG_CS && k == K_RIGHT) rx += 50;
+            else if(k == K_LEFT) rx -= 50;
+            else if(k == K_RIGHT) rx += 50;
             else if(k == K_BACK || k == K_EXE || k == K_AC || k == K_PREVTAB) {
                 if(!T->nf) break;
                 result = false;
@@ -861,7 +847,6 @@ static bool run_form(void)
             }
             continue;
         }
-#if CG_CS
         if(kind == CF_SHEET) {
             if(k == K_EXE || k == K_OK || k == K_RIGHT || typed_char(k, mod, CF_WORD)) {
                 if(cs_sheet_edit(T->f[i].sheet)) { home = true; break; }
@@ -871,8 +856,7 @@ static bool run_form(void)
             }
             continue;
         }
-#endif
-        if(CG_CS && k == K_OK && T->words && kind >= CF_WORD) { pick_word(i); continue; }
+        if(k == K_OK && T->words && kind >= CF_WORD) { pick_word(i); continue; }
         if(k == K_EXE || k == K_OK) {
             line = (line + 1) % nrows;
             if(PROG(kind) && i - 100 == S->np) line = nrows - 1;     /* EXE on the empty last line: on to Execute */
@@ -891,18 +875,16 @@ static bool run_form(void)
         }
         if((kind == CF_WORD || PROG(kind)) && mod == MOD_NONE && (k == K_XTT || k == K_FRAC)) {
             char const *s = k == K_XTT ? T->xtt : T->frac;
-            if(CG_CS && s) { add_text(i, s); continue; }
+            if(s) { add_text(i, s); continue; }
             if(k == K_XTT) { add_text(i, "X"); continue; }
             continue;
         }
-        if(CG_CS && kind == CF_WORD && mod == MOD_NONE && (k == K_POW || k == K_SQUARE) && T->xtt && T->xtt[0] == 'X') { add_text(i, k == K_POW ? "^" : "^2"); continue; }      /* V200DISC */
+        if(kind == CF_WORD && mod == MOD_NONE && (k == K_POW || k == K_SQUARE) && T->xtt && T->xtt[0] == 'X') { add_text(i, k == K_POW ? "^" : "^2"); continue; }      /* V200DISC */
         if((kind == CF_WORD || PROG(kind)) && mod == MOD_NONE && (k == K_SQRT || k == K_POW || k == K_SQUARE || k == K_EXP)) continue;
         char c = typed_char(k, mod, kind);
         if(c) add_text(i, (char[2]){ c, 0 });
     }
-#if CG_CS
     if(locked) cs_lock(false);
-#endif
     lines_free();
     return home;
 }
@@ -910,8 +892,7 @@ static bool run_form(void)
 //--- The lists ----------------------------------------------------------------------------------------
 
 static cs_topic_t const *lt;
-static int subj;                        /* the first topic of the subject on show */
-static char const *topic_name(int i) { return topics[subj + i]->name; }
+static char const *topic_name(int i) { return TOPIC(i)->name; }
 static char const *tool_name(int i) { return lt->t[i].name; }
 static int list(char const *title, char const *(*name)(int), int n, int *at)      /* the row; -1 BACK, -2 HOME */
 {
@@ -942,22 +923,23 @@ static int list(char const *title, char const *(*name)(int), int n, int *at)    
     }
 }
 
-static bool run_subject(char const *title, int from, int n)
+static bool run_subject(char const *title)
 {
-    static int g, at, deep, was;         /* HOME left it in the topics, in a topic, in a tool */
-    int in = db_resume && was == from ? deep : 0;
-    subj = was = from;
+    static int g, at, deep;              /* HOME left it in the topics, in a topic, in a tool */
+    static bool was;                    /* ... of the other subject */
+    int in = db_resume && was == !!sub ? deep : 0;
+    was = !!sub;
     if(!db_resume) g = at = 0;
     db_resume = false;
     while(1) {
         if(!in) {
             deep = 0;
-            int p = list(title, topic_name, n, &g);
+            int p = list(title, topic_name, NTOPICS, &g);
             if(p < 0) return p == -2;
             at = 0;
         }
         while(1) {
-            lt = topics[from + g];
+            lt = TOPIC(g);
             if(in < 2) {
                 deep = 1;
                 int p = list(lt->name, tool_name, lt->n, &at);
@@ -972,35 +954,21 @@ static bool run_subject(char const *title, int from, int n)
     }
 }
 
-bool cs_run(void) { LATE(cs); return run_subject("Computer Science", 0, NTOPICS - NDISC); }
-#if CG_CS
-bool dm_run(void) { LATE(cs); db_resume = false; return run_subject("Discrete", NTOPICS - NDISC, NDISC); }
-#endif
-char const *cs_subject(int i)
+bool cs_run(void) { LATE(cs); return run_subject("Computer Science"); }
+bool cs_run_for(cs_subject_t const *s)
 {
-    int n = 0;
-    for(int k = 0; k < NTOPICS - NDISC; k++) n += topics[k]->n;
-    return i < n ? "Computer Science" : "Discrete";
+    LATE(cs);
+    sub = s;
+    db_resume = false;
+    bool home = run_subject(s->title);
+    sub = NULL;
+    return home;
 }
 
-int cs_count(void)
-{
-    LATE(cs);
-    int n = 0;
-    for(int i = 0; i < NTOPICS; i++) n += topics[i]->n;
-    return n;
-}
 static cs_tool_t const *tool_at(int k)
 {
-    for(int i = 0; i < NTOPICS; i++) { if(k < topics[i]->n) return &topics[i]->t[k]; k -= topics[i]->n; }
-    return &topics[0]->t[0];
-}
-char const *cs_name(int i, char const **keys)
-{
-    LATE(cs);
-    cs_tool_t const *t = tool_at(i);
-    if(keys) *keys = t->keys ? t->keys : "";
-    return t->name;
+    for(int i = 0; i < NTOPICS; i++) { cs_topic_t const *p = TOPIC(i); if(k < p->n) return &p->t[k]; k -= p->n; }
+    return &TOPIC(0)->t[0];
 }
 void cs_num(char *t, int size, double v)
 {
@@ -1011,43 +979,24 @@ void cs_num(char *t, int size, double v)
     *e = 0;
     snprintf(t, size, "%s\xa9" "10^%d", s, atoi(e + 1));
 }
-bool cs_term(char const *q)
-{
-    LATE(cs);
-    static char const *const terms[] = {
-        "floating point", "relative error", "absolute error", "computer science", "bit depth", "colour depth", "sample rate",
-#if CG_CS
-        "truth table", "hash table", "trace table", "baud rate", "bit rate", "state machine", "finite state", "state transition",
-        "shortest path", "binary search", "linear search", "merge sort", "bubble sort", "run length", "turing", "interrupt", "fetch execute", "de morgan", "half adder", "full adder", "flip flop", "big o", "big data", "time complexity",
-        "adjacency", "logic gate", "logic circuit", "regular expression", "regular language", "reverse polish", "subnet", "public key", "private key", "context free", "halting", "boolean",
-        /* Discrete */
-        "kruskal", "prims", "spanning tree", "minimum spanning", "minimum connector", "chinese postman", "route inspection", "travelling sales", "nearest neighbour", "dijkstra",
-        "network flow", "maximum flow", "max flow", "minimum cut", "augmenting", "flow augment", "supersource", "supersink", "critical path", "critical activit", "activity network", "gantt", "cascade diagram", "resource histogram", "resource level",
-        "simplex", "slack variable", "linear programming", "graphical method", "objective line", "play safe", "zero sum", "pay off", "payoff", "mixed strategy", "dominated strateg", "game theory",
-        "planar", "kuratowski", "eulerian", "semi eulerian", "hamiltonian", "isomorphic graph", "bipartite", "bin packing", "first fit", "quick sort", "shuttle sort", "hungarian", "transportation", "stepping stone", "dynamic program", "decision tree",
-        "tableau", "each road", "every road", "each street", "every street", "graph simple", "simple graph", "simple connected", "stable solution", "upper capacity", "lower capacity", "lower and upper cap", "lower upper cap", "optimal strategy", "expected pay", "expected monetary", "euler formula", "eulers formula", "handshaking", "degree sequence", "complete graph", "minimum flow", "warshall", "floyd",
-#endif
-    };
-    int n = (int)strlen(q);
-    while(n && q[n - 1] == ' ') n--;
-    int part = 5;                       /* letters that are enough for the start of a word ... */
-    for(int i = 0; i < (int)(sizeof terms / sizeof *terms); i++) {
-        if(terms[i][0] == 'k') part = 7;        /* ... from Discrete's first on: TABLE is no tableau, SIMPLE no simplex, TRANS no transportation */
-        int w = (int)strcspn(terms[i], " "), l = (int)strlen(terms[i]);
-        for(char const *p = q; n > l && (p = strstr(p, terms[i])); p++) if((p == q || p[-1] == ' ') && (!p[l] || p[l] == ' ' || p[l] == 's')) return true;       /* (anywhere in it: INITIAL SIMPLEX TABLEAU) */
-        if(l == w ? n >= part && n <= l && !strncmp(q, terms[i], n) : n >= w + 2 && !strncmp(q, terms[i], n < l ? n : l)) return true;   /* (one more letter may follow: gates, circuits) */
-    }
-    return false;
-}
 bool cs_open_tool(int i)
 {
     LATE(cs);
     return enter_tool(tool_at(i)) && run_form();
 }
-
-bool cs_popup(cs_topic_t const *t, void (*behind)(void))
+bool cs_open_for(cs_subject_t const *s, int i)
 {
     LATE(cs);
+    sub = s;
+    bool home = enter_tool(tool_at(i)) && run_form();
+    sub = NULL;
+    return home;
+}
+
+bool cs_numbers(void (*behind)(void))
+{
+    LATE(cs);
+    cs_topic_t const *t = &cs_basen;
     static int sel;
     while(1) {
         popitem_t it[16];
@@ -1061,12 +1010,17 @@ bool cs_popup(cs_topic_t const *t, void (*behind)(void))
 
 #ifdef M2_HOST
 /* tests: SIM_CSTOOL="name" (its example) or "name;value;value...": the result on stderr, as SIM_BNTOOL's */
+static int tools_n(void) { int n = 0; for(int i = 0; i < NTOPICS; i++) n += TOPIC(i)->n; return n; }
 static void harness_run(char const *s, cs_tool_t const *t)
 {
     int n = (int)strcspn(s, ";");
-    for(int i = 0; !t && i < cs_count(); i++) {
-        cs_tool_t const *q = tool_at(i);
-        if((int)strlen(q->name) == n && !strncmp(q->name, s, n)) t = q;
+    sub = NULL;
+    for(int k = 0; !t && k < 2; k++) {
+        if(k) sub = &dm_subject;
+        for(int i = 0; !t && i < tools_n(); i++) {
+            cs_tool_t const *q = tool_at(i);
+            if((int)strlen(q->name) == n && !strncmp(q->name, s, n)) t = q;
+        }
     }
     if(!t) { fprintf(stderr, "ERROR no such tool\n"); return; }
     enter_tool(t);
@@ -1083,11 +1037,11 @@ bool cs_harness(void)
     LATE(cs);
     char const *s = getenv("SIM_CSTOOL"), *b = getenv("SIM_BNTOOL");
     if(getenv("SIM_CSLIST")) {
-        for(int i = 0; i < NTOPICS; i++) for(int j = 0; j < topics[i]->n; j++) fprintf(stderr, "CS\t%s\t%s\t%d\n", topics[i]->name, topics[i]->t[j].name, topics[i]->t[j].nf);
+        for(int k = 0; k < 2; k++, sub = &dm_subject) for(int i = 0; i < NTOPICS; i++) for(int j = 0; j < TOPIC(i)->n; j++) fprintf(stderr, "CS\t%s\t%s\t%d\n", TOPIC(i)->name, TOPIC(i)->t[j].name, TOPIC(i)->t[j].nf);
         exit(0);
     }
     if(getenv("SIM_CSWIDE")) {                  /* choices that run under the pencil of a lit row */
-        for(int k = 0; k < cs_count(); k++) {
+        for(int s2 = 0; s2 < 2; s2++, sub = &dm_subject) for(int k = 0; k < tools_n(); k++) {
             enter_tool(tool_at(k));
             for(int i = 0; i < T->nf; i++) if(T->f[i].kind == CF_CHOICE) {
                 char const *l = T->f[i].label, *o = T->f[i].opts;

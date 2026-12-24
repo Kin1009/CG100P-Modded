@@ -3,7 +3,7 @@
 
 static char *big_text(rat_t m, rat_t c)              /* "3M - 5" */
 {
-    static char (*t)[60]; DM_KEEP(t, 4);
+    static char t[4][60];
     static int k;
     char *o = t[k++ & 3];
     if(!m.n) { snprintf(o, 60, "%s", rat_str(c)); return o; }

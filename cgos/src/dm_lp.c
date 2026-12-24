@@ -41,7 +41,7 @@ static bool read_lp(lp_t *l, int most)
 }
 static char *side(rat_t const *a, int n)             /* "2x + 3y" */
 {
-    static char (*t)[90]; DM_KEEP(t, 4);
+    static char t[4][90];
     static int k;
     char *o = t[k++ & 3];
     int z = 0;
@@ -397,3 +397,4 @@ static cs_tool_t const tools[] = {
     { "Read a Tableau", "Read a Tableau", "simplex tableau optimal iteration pivot next iteration interpret value of the variable slack", 2, f_tab, run_tab, NULL, NULL, "0;1:-3:-2:0:0:0/0:2:1:1:0:18/0:2:3:0:1:42" },
 };
 cs_topic_t const dm_lp = { "Linear Programming", (int)(sizeof tools / sizeof *tools), tools };
+CS_KEEP(dm_lp);

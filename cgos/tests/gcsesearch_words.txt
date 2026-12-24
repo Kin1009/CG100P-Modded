@@ -1,0 +1,346 @@
+# HOME search, GCSE Higher (8300, 1MA1): part | words | the right row (gcsesearch.py counts them). No exam sentences: single words and short
+# phrases printed in the questions of June 2022, 2023, 2024 (a22-2: AQA 2H June 2022; e: Edexcel); o: a word for that question that its paper does
+# not print; r: the words the reports of the four areas ask for
+a24-3 19 | function | Functions f, g, fg
+a23-2 18 | rearrange; subject; make the subject | Change the Subject
+e22-2 5 | ratio point; straight line; coordinates point | Ratio on a Line
+e24-2 14(a) | acceleration; estimate acceleration; velocity | Curve: Gradient, Area
+a23-2 8 | values of a and b | Identity: Find|Identity Check
+a24-3 15(b) | perpendicular; equation of line; straight line | Line at Right Angles|Straight Line
+e22-2 1(c) | factorise; factorise fully | ^Factorise|factor\(\)
+e22-3 2(b) | subject; make the subject; formula | Change the Subject
+e24-2 21 | graph; draw graph | Move a Graph
+e24-3 16(b) | function; functions | Functions f, g, fg
+a22-3 22 | fg | Functions f, g, fg
+e22-2 21(a) | sketch | Move a Graph
+e23-3 15(a) | factorise | ^Factorise|factor\(\)
+e24-2 13 | shade; region; inequalities | Inequalities: Region
+e24-3 17 | height; bounce; ball bounces | Iteration, Next Term|Repeated %
+a22-3 24 | point | Letters from Points
+a23-2 16 | gradient; parallel | Straight Line
+e24-3 16(c) | inverse; inverse function | Functions f, g, fg
+a23-3 18(a) | show that | Functions f, g, fg|Show That
+a24-2 19(a) | simplifies; integer | Algebraic Fractions|Show That|Expand Brackets
+e23-2 14 | simplify; simplest form | Algebraic Fractions
+e23-3 12 | show that; integers; brackets | Expand Brackets|Show That
+a23-2 25 | simplify; simplest form | Algebraic Fractions
+e22-3 19 | integers; show that | Algebraic Fractions|Show That
+e23-2 11 | simultaneous; simultaneous equations | Two Equations|simult\(\)
+a23-2 26 | translation; reflected; transformation | Move a Graph|Describe the Move
+a24-2 20 | equation; integers | Solve an Equation|solve\(\)
+a24-3 20 | proportional; inversely; directly proportional | Direct and Inverse
+e22-3 3 | counters; total number | Total with x
+e24-3 20(b) | geometric sequence; geometric; terms | Sequence with Letters
+a23-2 19 | nth term; quadratic sequence; expression nth term | nth Term of a Sequence
+a23-3 20(b) | proportional; square root; directly proportional | Direct and Inverse
+a24-2 17 | angles; straight line; angle | Angles with x
+e22-3 20 | profit; each year; next year | Iteration, Next Term|Repeated %
+e23-2 5 | area triangle; rectangle; area | Shapes with x|Area of a Shape
+a22-3 19(a) | area; show that | Shapes with x|Show That|Area of a Shape
+a22-3 23 | simultaneous; lines | Two Equations
+a23-3 19 | prove; square number; integer | Algebraic Proof
+e23-2 15 | nth term; quadratic sequence; sequence | nth Term of a Sequence
+e23-3 13 | prove; consecutive; triangular numbers | Algebraic Proof
+e23-3 17(a) | gradient; estimate gradient; curve | Curve: Gradient, Area
+e24-3 10 | total | Total with x|Share in a Ratio
+a23-2 13 | per minute; per hour; expression | Words to Algebra
+a24-3 13 | roots; graph; quadratic | Quadratic Graph|What Graphs Mean
+e23-2 4 | number line; inequality; integer | ^Inequality
+e23-3 15(b) | product; odd numbers; consecutive | Factorise|Algebraic Proof
+a22-2 3 | triangular; triangular number; numbers | Special Sequences|Algebraic Proof
+a22-2 4 | inequality; number line; represented | ^Inequality
+a24-2 3(a) | constant; represent | What Graphs Mean
+a24-2 5(b) | turning point; quadratic | Quadratic Graph
+a24-3 1(a) | pattern; sequence; next pattern | Special Sequences|nth Term
+e22-2 22 | set of values; both | ^Inequality
+e22-3 8(b) | gradient; represent; gradient represent | What Graphs Mean
+e23-2 17(a) | show equation; solution | Root and Rearrange
+e23-3 17(b) | represent; distance time; gradient represents | What Graphs Mean
+e24-3 18 | area triangle; triangle | Area: 1/2 ab|Triangle
+a22-2 11 | rectangle; triangle; right angled triangle | Right-Angled Triangle|Area of a Shape
+a23-2 17 | right angled; size of angle | Right-Angled|Two Right Triangles
+a22-3 4 | trigonometry; size of angle | Right-Angled Triangle
+a24-2 18 | diagonal; rectangle; length | Right-Angled Triangle
+e22-3 12 | triangles; right angled; length | Right Triangles|Right-Angled
+a22-2 24 | perpendicular; coordinate; straight line | Line at Right Angles|Straight Line
+e22-3 1 | right angled triangle; length; triangle | Right-Angled Triangle
+e23-3 16 | enlarge; scale factor; enlargement | ^Enlargement
+e24-3 12 | enlarge; scale factor; centre | ^Enlargement
+a24-3 18(a) | sine rule; sine | ^Sine Rule|Triangle
+a22-3 18 | circle; tangent; centre | Circle Theorem
+a24-2 25 | prism; edges; volume | Edges in a Ratio|Prism, Cuboid
+e22-3 18 | prism; size of the angle; base | 3-D: Line and Base
+e23-2 24 | octagon; regular octagon; shaded | Regular Polygon
+e23-3 3 | parallel lines; isosceles | Angle Reasons|Angles with x
+e23-3 18 | frustum; cone; surface area | Frustum
+a22-2 28 | regular polygon; polygon | Regular Polygon
+a23-2 9 | parallelogram; centre; diagonals | Ratio on a Line|Straight Line
+a23-2 11 | hemisphere; sphere; volume of sphere | Sphere, Hemisphere
+a24-2 23 | straight line | Vectors in a and b
+e22-2 17 | cone; hemisphere; solid | Two Solids Joined|Sphere, Hemisphere|^Cone
+e22-2 20 | circle; reasons | Circle Theorem
+e23-2 12 | circumference; circle rectangle | ^Circle
+e23-2 20 | terms of a and b | Vectors in a and b
+e24-2 7 | trapezium; quadrilateral; angles | Angles with x
+e24-2 17 | similar; cylinders; mass | Similar Shapes
+e24-2 22 | tangents; prove; circle | Congruen|Circle Theorems
+e24-3 7 | cylinder; fill; minutes | ^Cylinder|Rate: Flow
+e24-3 21 | hexagon; regular hexagon; perimeter | Regular Polygon
+a22-2 13 | similar; cone; volume | Similar Shapes|Two Solids Joined|^Cone
+a22-3 16(a) | cylinder; scale drawing; volume | ^Cylinder|Scale Drawing
+a23-3 21 | elevation; cubes; front elevation | Plans, Elevations
+a23-3 22 | describe; transformation; single transformation | Describe the Move
+a24-3 21 | cylinder; sphere; volume | ^Cylinder|Sphere, Hemisphere
+e22-3 13 | column vector; vector | Column Vectors
+e22-3 15 | similar triangles; similar; prove | Congruen
+e23-2 23 | similar triangles; similar | Similar Shapes
+e24-2 8 | scale drawing; scale; real | Scale Drawing|Map Scale
+e24-3 9 | pyramid; cube; volume | ^Pyramid
+a22-3 12 | bearing; south; west | Bearing
+a23-2 6 | exterior angle; regular octagon; polygon | Regular Polygon
+a23-2 10 | translation; vector; translation vector | Describe the Move|Column Vectors
+a23-2 12 | similar; rectangles; mathematically similar | Similar Shapes|Congruent, Similar
+a23-3 6 | cuboid; surface area | Prism, Cuboid
+a23-3 23 | bearing; north; triangle | Bearing
+a24-2 1 | circle; sector; segment | Circle Theorems|Arc, Sector
+a24-3 5 | elevation; cuboid; side elevation | Plans, Elevations|Prism, Cuboid
+e22-2 2 | transformation; describe; single transformation | Describe the Move
+e24-3 3 | plan; elevation; side elevation | Plans, Elevations
+a22-3 11 | quadrilateral; trapezium; angles | Angles with x|Angle Reasons
+a23-2 20 | circle theorem; alternate segment; angle centre | Circle Theorem
+a24-2 12 | congruent; congruent triangles; reason | Congruen
+a24-3 23 | invariant; reflected; vertices | Describe the Move
+e24-3 8 | vector; grid | Column Vectors
+e23-3 22 | parallel; vectors; parallel vectors | Column Vectors|Vectors in a and b
+e23-3 14 | sector; area sector; radius | Arc, Sector \(Degrees
+e23-2 8 | interest | Repeated % Change
+a23-2 24 | upper bound | Bounds of a Formula|Error Interval
+a23-2 4 | original price; original; increase | Percentage Change
+a24-3 17(a) | prime factors; prime | HCF and LCM, Primes
+e24-3 2 | standard form; ordinary number; ordinary | Standard Form
+a24-3 6 | speed; constant speed | Speed, Distance, Time
+a22-2 16(b) | ratio; price; tickets | Ratio, Price, Total
+a22-2 20 | reduce; increase | Percentage Change
+a22-3 8 | capacity | Share in a Ratio|Simplify a Ratio
+a23-2 5 | coins; value | Ratio, Price, Total
+a23-3 8 | money | Share in a Ratio
+a23-3 13 | speed; average speed; miles | Speed, Distance, Time
+a23-3 14 | tax; salary; income tax | Income Tax
+a24-2 15 | tonnes; per second | Rate: Flow
+a24-2 21 | ratio; number of people | Fractions, then Ratio|Share in a Ratio
+e22-2 4 | per person; area per person | Best Buy|Population Density|Convert Units
+e22-2 7 | petrol; litres; cost petrol | Best Buy
+e22-2 15 | ratio; hourly pay; hourly | Ratio after a Change
+e22-3 4 | shop | Best Buy
+e22-3 6 | average speed; miles; speed | Speed, Distance, Time
+e23-3 2 | percentage; coffee; cups | Percentage of Amount
+e24-2 4 | ratio; probability; bag | Fractions, then Ratio|Probability Table|Picking Counters
+e24-2 6 | ratio; share; sweets | Ratio, then One Gives|Share in a Ratio
+e24-3 5 | density; volume | Density, Mass, Volume
+e24-3 14 | compound interest; interest; invested | Repeated % Change
+a22-2 7 | words; minutes | Rate: Flow
+a22-2 26 | pressure; force; area | Pressure, Force|Two Pressures
+a22-2 27 | significant figures | Bounds of a Formula|Error Interval
+a22-3 5 | percentage increase; percentage; increase | Percentage Change
+a22-3 9 | average speed; metres; seconds | Speed, Distance, Time|Convert Units
+a24-2 2 | reduction; original | Percentage Change
+a24-2 10 | increase | Repeated % Change|Percentage Change
+a24-2 11 | scale; map; kilometres | Map Scale|Scale Drawing, Map
+a24-3 14 | ratio; quadrilateral; show ratio | Fractions, then Ratio|Angles with x|Simplify a Ratio
+e22-2 9 | pressure; force; newtons | Pressure, Force, Area
+e22-2 11 | workers; days | Workers and Time
+e22-3 9 | power of 10; power; indices | Powers of One Base
+e22-3 10 | decreased; value; each year | Repeated % Change
+e22-3 16 | upper bound; decimal places; bound | Bounds of a Formula|Error Interval
+e23-2 6 | weight | Share in a Ratio|Percentage of Amount
+e23-2 18 | integers; simplest form | Combine Two Ratios|Simplify a Ratio
+e23-3 6 | rate; how many days; per second | Rate: Flow
+e23-3 20 | prove algebraically | Recurring Decimal
+e24-3 19 | lower bound; bounds; significant figures | Bounds of a Formula|Error Interval
+a22-3 26 | lcm; hcf; highest common factor | HCF and LCM|lcm\(\)|gcd\(\)
+a23-3 4 | scale; map; metres | Map Scale|Scale Drawing, Map
+a24-3 9 | population density; population; square miles | Population Density
+a24-3 22 | code; digits; choosing | Product Rule Counting
+e22-2 3 | error interval; nearest; correct nearest | Error Interval
+e22-3 11 | how many different; outfit; choose | Product Rule Counting
+e23-2 7 | error interval; rounded; decimal place | Error Interval
+e23-3 4 | pumps; hours; take hours | Workers and Time
+e23-3 8 | density; mass; volume | Density, Mass, Volume
+a22-2 1 | fraction | Fraction, Decimal
+a22-2 12 | ratio | Direct and Inverse|Simplify a Ratio
+a22-2 22 | reciprocal | Powers of One Base
+a22-3 1 | smallest; decimals; smallest number | Put in Order
+a22-3 10 | error interval; decimal place | Error Interval
+a23-2 3 | reciprocal | Powers of One Base|Fraction, Decimal
+a23-3 11 | estimate; significant figure; rounding | Estimate by Rounding
+a24-3 17(b) | cube number; cube | HCF and LCM, Primes|Special Sequences
+e24-2 9 | least possible; rounded; significant figures | Error Interval
+a22-3 20 | compound interest; interest; rate of interest | Repeated % Change
+a23-2 21 | compound interest; interest rate | Repeated % Change
+e24-3 4 | per year; rate; increases | Repeated % Change
+a23-3 5 | reduce; each year | Repeated % Change
+a24-2 8 | speed; distance time graph; distance | Speed, Distance, Time|What Graphs Mean
+a24-3 2 | pythagoras; right angled triangle; triangle | Right-Angled Triangle
+e22-2 6 | decreases; value; rate per year | Repeated % Change
+a24-3 10 | expected; probability; dice | Relative Frequency
+e23-2 1(b) | reciprocal | Powers of One Base|Fraction, Decimal
+e24-3 16(a) | function; find f | Functions f, g, fg
+a24-2 16 | box plot; quartile; median | ^Box Plot
+e22-3 17 | histogram; frequency; draw histogram | ^Histogram
+a23-3 15 | histogram; box plot; interquartile range | ^Histogram|^Box Plot
+a22-2 9 | relative frequency; probability | Relative Frequency
+e23-3 24 | same colour; counters; probability counters | Picking Counters
+e24-2 18 | at random; counters; takes counters | Picking Counters
+a23-2 23 | cards; at random; probability cards | Pairs of Numbers|Picking Counters
+e22-3 21 | cards; even number; at random | Pairs of Numbers|Picking Counters
+a22-2 14 | pie chart; crowd; sample | Pie Chart|Samples and Estimates
+a23-2 14 | estimate mean; mean | Mean of Grouped Data
+a23-3 9 | pie chart; angle; number of people | ^Pie Chart
+a24-2 4(a) | spinner; probability; sections | Probability Table|Relative Frequency
+a24-2 13 | mean; estimate mean; midpoint | Mean of Grouped Data
+e22-2 14 | fish; tagged; estimate total | Capture, Recapture
+e22-2 16 | venn; venn diagram; given that | Venn Diagram
+e24-3 11 | box plot; range; median | ^Box Plot
+a22-2 8 | mean; numbers mean | Averages and Range
+a22-3 14 | box plot; interquartile range; compare | ^Box Plot
+a22-3 17(a) | choose | Product Rule Counting
+a23-2 7(c) | estimate; games | Relative Frequency
+a23-3 12 | relative frequency; best estimate; spinner | Relative Frequency|Samples and Estimates
+a24-3 16 | theoretical; dice; fair | Relative Frequency|Pairs of Numbers
+e22-3 5 | frequency polygon; mistakes; polygon | Charts and Averages|Mean of Grouped Data
+e23-2 9 | cumulative frequency; median; cumulative frequency graph | ^Cumulative Frequency
+e23-2 16 | histogram; total number | ^Histogram
+e23-2 22 | at least one; probability; counters | Picking Counters|Tree Diagram
+e24-2 11 | cumulative frequency; interquartile range; cumulative frequency table | ^Cumulative Frequency
+a22-3 3 | best fit; outlier; line of best fit | Scatter Graphs
+a24-2 7 | probability; best estimate; biased | Relative Frequency|Samples and Estimates
+a24-3 3 | sample; random sample | Samples and Estimates
+e22-2 10(a) | quartile; box plot; upper quartile | ^Box Plot
+e23-2 10(b) | reliable; estimate; probability | Samples and Estimates|Relative Frequency
+o a24-3 19 | functions | Functions f, g, fg
+o a23-2 8 | identity; equivalent | Identity: Find|Identity Check
+o e24-2 21 | transformation | Move a Graph
+o a22-3 22 | function | Functions f, g, fg
+o e22-2 21(a) | reflect; sketch curve | Move a Graph
+o a22-3 24 | exponential; graph passes | Letters from Points
+o a23-2 16 | straight line | Straight Line
+o a23-3 18(a) | function | Functions f, g, fg|Show That
+o a24-2 19(a) | show expression | Algebraic Fractions|Show That|Expand Brackets
+o e23-2 14 | algebraic fraction | Algebraic Fractions
+o a23-2 25 | single fraction | Algebraic Fractions
+o e22-3 19 | single fraction | Algebraic Fractions|Show That
+o a24-2 20 | solve | Solve an Equation|solve\(\)
+o e22-3 3 | ratio | Total with x
+o a22-3 19(a) | rectangle | Shapes with x|Show That|Area of a Shape
+o a22-3 23 | intersect | Two Equations
+o e24-3 10 | ratio; ages | Total with x|Share in a Ratio
+o a22-2 25 | inverse; function; inverse function | Functions f, g, fg
+o a24-2 5(b) | roots | Quadratic Graph
+o e22-2 22 | inequality | ^Inequality
+o e23-2 17(a) | rearranged | Root and Rearrange
+o e24-3 18 | angle | Area: 1/2 ab|Triangle
+o a23-2 17 | trigonometry | Right-Angled|Two Right Triangles
+o a22-3 4 | right angled triangle | Right-Angled Triangle
+o a24-3 18(a) | size of angle | ^Sine Rule|Triangle
+o e23-3 3 | angle reason | Angle Reasons|Angles with x
+o a22-2 28 | interior angle | Regular Polygon
+o a24-2 23 | vectors; vector | Vectors in a and b
+o e22-2 20 | tangent | Circle Theorem
+o e23-2 12 | diameter | ^Circle
+o e23-2 20 | vector; ratio | Vectors in a and b
+o e23-2 23 | area ratio | Similar Shapes
+o a23-3 6 | ratio surface area | Prism, Cuboid
+o e24-3 8 | column vector | Column Vectors
+o e23-2 8 | compound interest; per annum | Repeated % Change
+o a23-2 24 | error interval; error | Bounds of a Formula|Error Interval
+o a24-3 17(a) | product | HCF and LCM, Primes
+o a24-3 6 | distance | Speed, Distance, Time
+o a22-2 20 | percentage reduce | Percentage Change
+o a22-3 8 | ratio | Share in a Ratio|Simplify a Ratio
+o a23-2 5 | ratio coins | Ratio, Price, Total
+o a23-3 8 | ratio; shared | Share in a Ratio
+o a24-2 15 | rate | Rate: Flow
+o a24-2 21 | fraction ratio | Fractions, then Ratio|Share in a Ratio
+o e22-2 4 | convert | Best Buy|Population Density|Convert Units
+o e22-3 4 | best value; percentage | Best Buy
+o e24-3 5 | mass | Density, Mass, Volume
+o a22-2 7 | constant rate | Rate: Flow
+o a22-2 27 | bounds; lower bound | Bounds of a Formula|Error Interval
+o a24-2 2 | percentage | Percentage Change
+o a24-2 10 | population; percentage increase | Repeated % Change|Percentage Change
+o e22-2 11 | inverse proportion | Workers and Time
+o e23-2 6 | percentage; ratio | Share in a Ratio|Percentage of Amount
+o e23-2 18 | ratio | Combine Two Ratios|Simplify a Ratio
+o e23-3 20 | recurring; recurring decimal | Recurring Decimal
+o a22-2 10 | percent; decrease; percentage decrease | Percentage Change
+o a22-2 1 | percent; fraction percentage | Fraction, Decimal
+o a22-2 12 | proportional | Direct and Inverse|Simplify a Ratio
+o a22-2 22 | power | Powers of One Base
+o a23-2 1 | ratio; ratio form | Simplify a Ratio
+o a24-3 17(b) | product | HCF and LCM, Primes|Special Sequences
+o a23-2 21 | investment | Repeated % Change
+o a23-3 5 | population | Repeated % Change
+o a22-3 2 | column vector; vector | Column Vectors
+o a22-2 9 | spinner | Relative Frequency
+o a23-2 14 | midpoint | Mean of Grouped Data
+o a22-2 8 | missing value | Averages and Range
+o a22-3 17(a) | how many ways; choices | Product Rule Counting
+o a23-2 7(c) | expected | Relative Frequency
+o e23-2 16 | bar | ^Histogram
+r alg | fg; inverse function; composite function | Functions f, g, fg
+r alg | number line; inequality | ^Inequality
+r alg | region; shade | Inequalities: Region
+r alg | turning point | Quadratic Graph
+r alg | completing the square; quadratic formula | Solve an Equation
+r alg | gradient of a curve; acceleration | Curve: Gradient, Area
+r alg | simultaneous | Two Equations
+r alg | quadratic sequence; nth term | nth Term of a Sequence
+r alg | expand; expand and simplify | Expand Brackets
+r alg | identity | Identity: Find
+r alg | iteration | Iteration, Next Term
+r alg | per hour; per minute | Words to Algebra
+r alg | graph shapes | Graph Shapes
+r alg | inversely proportional | Direct and Inverse
+r alg | angles on a straight line | Angles with x
+r num | upper bound; lower bound | Bounds of a Formula|Error Interval
+r num | error interval | Error Interval
+r num | speed | Speed, Distance, Time
+r num | density; mass | Density, Mass, Volume
+r num | force | Pressure, Force, Area
+r num | increase; decrease | Percentage Change
+r num | percentage | Percentage Change|Percentage of Amount
+r num | rate | Rate: Flow
+r num | ratio | Share in a Ratio
+r num | interest | Repeated % Change|Simple Interest
+r geo | triangle | Right-Angled Triangle|^Sine Rule|Area: 1/2|^Triangle|Question: Triangle
+r geo | area; parallelogram | Area of a Shape
+r geo | trapezium | Area of a Shape|Angles with x
+r geo | volume | Prism, Cuboid
+r geo | surface area | Prism, Cuboid|^Cylinder
+r geo | angle | Angles with x|Angle Reasons
+r geo | parallel lines | Angle Reasons|Angles with x
+r geo | tangent | Circle Theorem|Circle, Tangent|Right-Angled
+r geo | vector | Column Vectors|Vectors in a and b
+r geo | translation; transformation | Describe the Move|Move a Graph
+r geo | sector; arc | Arc, Sector \(Degrees
+r geo | similar | Similar Shapes|Congruent, Similar
+r geo | enlarge; scale factor | ^Enlargement
+r geo | perpendicular | Line at Right Angles|Straight Line
+r geo | polygon; exterior angle | Regular Polygon
+r geo | circle theorem; alternate segment | Circle Theorem
+r geo | column vector | Column Vectors
+r geo | plan | Plans, Elevations
+r geo | fill | ^Cylinder|Rate: Flow
+r geo | circumference | ^Circle
+r geo | cone | ^Cone
+r geo | sphere | Sphere, Hemisphere
+r geo | pyramid | ^Pyramid
+r sta | box plot; quartile | ^Box Plot
+r sta | histogram | ^Histogram
+r sta | grouped | Mean of Grouped Data
+r sta | choose; characters; how many different | Product Rule Counting
+r sta | cumulative frequency | ^Cumulative Frequency
+an23-2 14 | locus; compasses; equidistant; construction; closer to | Loci, Constructions
+an23-3 21(a) | container; filled with water | Filling a Container
+an23-3 23 | hexagonal prism; hexagon | Prism, Cuboid
+en23-3 18(b) | rotation; invariant; anticlockwise | Rotate a Shape

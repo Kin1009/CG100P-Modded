@@ -38,6 +38,7 @@ char const *py_rom_file(char const *name, int *n);
 int py_names(char const *s, int n, char (*out)[40], int max);
 
 //--- py_run.c -------------------------------------------------------------------------------
+bool py_part(void (*behind)(void));      /* V200CORE: the interpreter is open; false: a message said why not (parts.h) */
 enum { PY_DONE, PY_INPUT };
 bool py_start(void);                    /* a fresh interpreter; false: no memory */
 void py_stop(void);

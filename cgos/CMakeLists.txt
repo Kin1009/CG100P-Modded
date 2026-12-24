@@ -5,58 +5,29 @@ project(CGOS VERSION 0.1 LANGUAGES C ASM)
 include(${CMAKE_CURRENT_SOURCE_DIR}/../lib/cg100.cmake)
 
 file(GLOB CGOS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
-# V200CS: Computer Science (AQA 7517). The build copied to RAM is full (0x370000 bytes): it has the number tools, which Base-N's
-# TOOLS opens too, and not the other seven topics (83 KB too many, 24 Dec). The builds that run from flash have them all.
-# CG_CS=1 or 0 (environment) says otherwise
-set(CGOS_CS "")
-if(DEFINED ENV{CG_CS})
-  set(cs "$ENV{CG_CS}")
-elseif(DEFINED ENV{CG_GIAC} OR DEFINED ENV{CG_ROM_MIB})
-  set(cs 1)
-else()
-  set(cs 0)
-endif()
-if(cs)
-  set(CGOS_CS cs_bool.c cs_prog.c cs_algo.c cs_data.c cs_theory.c cs_net.c cs_facts.c)
-  add_compile_definitions(CG_CS=1)
-else()
-  list(FILTER CGOS_SOURCES EXCLUDE REGEX "/(cs|dm)_[a-z]+\\.c$")          # V200DISC: Discrete (dm_*.c) is on the same screens and goes with it
-  add_compile_definitions(CG_CS=0)
-endif()
 # V110PYTHON: the Python app's interpreter (mpy/: MicroPython 1.9.4, MIT), 125 KB
 file(GLOB CGOS_MPY CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy/py/*.c")
 # PY129: ... and the one of the + (mpy129/: MicroPython 1.29, MIT); mpy129/rename.h keeps their names apart
 file(GLOB CGOS_MPY129 CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/py/*.c"
   "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/extmod/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/shared/*/*.c")
-# (tests/v101tlbtest.py's build has the first one only: it is about the add-in in RAM, and its own code on top leaves no room for both)
-set(CGOS_PYPLUS pyplus=mpy129/*.obj)      # (its constants are a pack: LATE, below)
-if(DEFINED ENV{CG_CODEMAP_TEST})
-  set(CGOS_MPY129 "")
-  set(CGOS_PYPLUS "")
-  add_compile_definitions(CG_NO_PY129=1)
-endif()
+set(CGOS_PYPLUS pyplus=mpy129/*.c.obj)      # (LATE, below)
 list(APPEND CGOS_SOURCES ${CGOS_MPY} ${CGOS_MPY129} "${CMAKE_CURRENT_SOURCE_DIR}/mpy/switch.S")
-cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3520
+cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 2020
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
   # V110FIN, V110G3D: the text of these files, and of every file that is link-time optimised (all but a few, below), is
   # kept deflated and unpacked before main() (src/coldstr.c, a constructor): nothing of theirs may run before that
   # (tests/v1fintest.py 7. checks it)
-  COLD conic.c cas_cmd.c help.c settings.c homesearch.c DEFLATE tools/deflate.py
+  COLD conic.c help.c settings.c homesearch.c DEFLATE tools/deflate.py
   # all the constants of these files, tables too, deflated: each pack is unpacked the first time its app (or for the
   # science forms, HOME's search too) is opened (src/coldstr.h)
-  LATE sci=src/sci.c.obj,src/sci_mr.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj solve=src/x_solve.c.obj,src/x_eqx.c.obj,src/x_alg.c.obj,src/x_mech.c.obj catalog=src/catalog.c.obj formula=src/x_formula.c.obj,src/x_freebody.c.obj notes=src/x_statnotes.c.obj python=mpy/*.obj ${CGOS_PYPLUS} cs=src/cs.c.obj,src/cs_*.c.obj,src/x_basen.c.obj
-  # the largest of them take turns in one area (src/coldstr.h: what that asks of the code), in memory of the heap: the static RAM
-  # is 512 KiB for all, and with this area in it there were 990 (tests/latetest.py looks)
-  # the area may have SHARE_ROOM bytes: it is RAM the heap for Python doesn't get. A pack that needs more ends the build: make
-  # it smaller, or give the area more if the heap can spare it
-  SHARE solve lab phys
-  SHARE_ROOM 425984
-  # these too, each in a place of its own there; the other packs are static RAM. (The interpreters first: the power-off draws three
-  # frames in the area, the third over these, which nothing is in the middle of unless a program runs, and over what follows them, which
-  # it unpacks again: the smaller ones, so that this is quick: src/coldstr.c, late_lend)
-  HEAP python pyplus formula cs catalog
-  # and in the packs of these their code (src/coldstr.h)
-  LATE_CODE solve=src/x_alg.c.obj,src/x_mech.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj cs=src/x_basen.c.obj
+  LATE sci=src/sci.c.obj,src/sci_mr.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj gcse=src/sci_gcse.c.obj solve=src/x_solve.c.obj,src/x_eqx.c.obj,src/x_alg.c.obj,src/x_mech.c.obj catalog=src/catalog.c.obj formula=src/x_formula.c.obj,src/x_freebody.c.obj cas=src/cas.c.obj,src/cas_alg.c.obj,src/cas_cmd.c.obj,src/cas_eqw.c.obj,src/cas_ineq.c.obj,src/cas_int.c.obj,src/cas_lines.c.obj,src/cas_ode.c.obj,src/cas_series.c.obj,src/cas_show.c.obj,src/cas_sim.c.obj,src/cas_tools.c.obj,src/cas_trig.c.obj,src/cas_wk1.c.obj,src/shortcall.c.obj notes=src/x_statnotes.c.obj cs=src/cs.c.obj,src/cs_*.c.obj,src/x_basen.c.obj disc=src/dm.c.obj,src/dm_*.c.obj python=mpy/*.c.obj ${CGOS_PYPLUS}
+  # this one in memory of the heap; the others, that are no part, in static RAM (512 KiB for all: tests/latetest.py looks)
+  HEAP catalog
+  # (mpy/switch.S is not in one: both interpreters go through it)
+  # and these, code and all, are files of their own, read when they are opened (docs/ARCHITECTURE.md, src/parts.h)
+  PARTS CGPYTHON.CGP=python,pyplus CGMATHS.CGP=solve,formula,cas CGSCI.CGP=lab,phys CGGCSE.CGP=gcse CGCS.CGP=cs CGDISC.CGP=disc
+  PARTS_NOTE parts-info.json
+  PART_TABLES sci_chem sci_bio sci_phys sci_gcse xf_forms
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)
@@ -69,7 +40,7 @@ if(CGOS_MPY129)
     set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/py/${f}.c" APPEND PROPERTY COMPILE_OPTIONS -O2)
   endforeach()
 endif()
-# A small build loads faster and leaves the heap more (the limit is 3548 KiB). Measured (V101GEOM3, V110G3D) on all of CG100+ at -Os: the passes switched off here
+# A small build loads faster and leaves the heap more (the core's limit: ROM_K above, a file of 2 MiB). Measured (V101GEOM3, V110G3D) on all of CG100+ at -Os: the passes switched off here
 # cost code on the SH-4, renaming registers saves some, and link-time optimisation saves 30 KB more (-flto=auto: 9 s a
 # build) and has all the text deflated (105 KB more). The flags must be the same in every file, or nothing is inlined
 # from one to another. Left as they were: what draws or inflates against the clock (3D Graph's picture, My files'
@@ -85,7 +56,7 @@ foreach(f ${CGOS_OWN})
   get_filename_component(n "${f}" NAME_WE)
   if(NOT n MATCHES "^(g3d_draw|cudb_img|fxdraw|theme|inflate|keywait|boot)$")
     set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-move-loop-invariants -fno-tree-loop-im -fno-tree-dominator-opts -fno-caller-saves -fmerge-all-constants -fno-tree-sra -fno-reorder-blocks -fno-tree-pre -frename-registers -fno-tree-forwprop -fno-optimize-sibling-calls)
-    if(n MATCHES "^(sci.*|x_formula|x_freebody|x_solve|x_eqx|x_alg|x_mech|x_statnotes|catalog|cs|cs_.*|x_basen)$")          # (LATE, above)
+    if(n MATCHES "^(sci.*|x_formula|x_freebody|x_solve|x_eqx|x_alg|x_mech|x_statnotes|catalog|cs|cs_.*|x_basen|dm|dm_.*)$")          # (LATE, above)
       set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-merge-constants -fno-guess-branch-probability)
       if(NOT n MATCHES "^(x_formula|sci_chem|sci_bio|sci_phys)$")          # (1 KB less; x_formula: 0.1 KB more; the others: LATE_CODE, below)
         set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-tree-fre)
@@ -102,8 +73,13 @@ foreach(f ${CGOS_OWN})
       if(n STREQUAL "x_alg")
         set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-ipa-sra -fno-inline-functions-called-once)
       endif()
-      if(n MATCHES "^sci_(chem|bio|phys)$")  # (LATE_CODE: what deflates best, not what is shortest: 13 KB more code, 12 KB less in the file)
+      if(n MATCHES "^sci_(chem|bio|phys|gcse)$")  # (parts: what packs best, not what is shortest: 13 KB more code, 12 KB less in the file)
         set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-schedule-insns2 -fno-rename-registers -fno-delayed-branch -fno-tree-tail-merge)
+      endif()
+    elseif(n MATCHES "^(shortcall|cas(_[a-z0-9]*)?)$" AND NOT n STREQUAL "cas_core")         # (the symbolic maths, a part)
+      set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-merge-constants)
+      if(n STREQUAL "cas")          # (what all of it goes through, for speed)
+        set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -O2)
       endif()
     elseif(NOT n MATCHES "^(boot|main|coldstr|inflate|theme|elog|keywait|rigcfg)$")
       set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -flto)

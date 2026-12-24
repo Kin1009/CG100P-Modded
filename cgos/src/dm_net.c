@@ -147,7 +147,7 @@ static bool arc_marks(net_t *g, char const *s, uint8_t *mark, uint8_t bit)
 }
 static char *arc_name(net_t const *g, arc_t const *a)
 {
-    static char (*t)[16]; DM_KEEP(t, 8);
+    static char t[8][16];
     static int k;
     char *o = t[k++ & 7];
     bool turn = strcmp(g->name[a->a], g->name[a->b]) > 0;
@@ -658,3 +658,4 @@ static cs_tool_t const tools[] = {
     { "Least Distance: Dijkstra", "Dijkstra, Floyd", "dijkstra shortest path route quickest floyd warshall complete table of least distances", 7, f_sp, run_sp, s_sp, NULL, EX_NET ";0;A;F;0" },
 };
 cs_topic_t const dm_nets = { "Networks", (int)(sizeof tools / sizeof *tools), tools };
+CS_KEEP(dm_nets);

@@ -76,7 +76,7 @@ static bool solve(game_t const *g, unsigned rows, unsigned cols, rat_t *p, rat_t
 }
 static char *mix(char const nm[GN][6], rat_t const *p, int n)
 {
-    static char (*t)[160]; DM_KEEP(t, 2);
+    static char t[2][160];
     static int k;
     char *o = t[k++ & 1];
     int z = 0;
@@ -87,7 +87,7 @@ static char *mix(char const nm[GN][6], rat_t const *p, int n)
 /* "2p + 1" */
 static char *line_text(rat_t m, rat_t c, char const *x)
 {
-    static char (*t)[60]; DM_KEEP(t, 6);
+    static char t[6][60];
     static int k;
     char *o = t[k++ % 6];
     rat_t a = m, b = c;
@@ -440,3 +440,4 @@ static cs_tool_t const tools[] = {
     { "Expected Pay-off", "Expected Pay-off", "expected pay-off payoff probability strategy best reply game theory", 3, f_exp, run_exp, NULL, NULL, EX_PAY ";2/7,5/7,0;" },
 };
 cs_topic_t const dm_games = { "Game Theory", (int)(sizeof tools / sizeof *tools), tools };
+CS_KEEP(dm_games);

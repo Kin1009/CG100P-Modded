@@ -65,7 +65,7 @@ static bool ends(flow_t *w, char const *typed, bool out, unsigned *set)
 }
 static char *set_text(flow_t const *w, unsigned set)
 {
-    static char (*t)[120]; DM_KEEP(t, 2);
+    static char t[2][120];
     static int k;
     char *o = t[k++ & 1];
     int n = 0;
@@ -366,3 +366,4 @@ static cs_tool_t const tools[] = {
     { "Value of a Cut", "Value of a Cut", "cut value of the cut capacity network flow pipes", 2, f_cut, run_cut, NULL, NULL, EX_PIPES ";S,A" },
 };
 cs_topic_t const dm_flows = { "Network Flows", (int)(sizeof tools / sizeof *tools), tools };
+CS_KEEP(dm_flows);

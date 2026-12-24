@@ -486,7 +486,7 @@ bool rat_read(char const *s, rat_t *v)
 }
 char *rat_str(rat_t v)
 {
-    static char (*t)[44]; DM_KEEP(t, 16);
+    static char t[16][44];
     static int k;
     char *o = t[k++ & 15];
     if(v.d == 1) snprintf(o, 44, "%lld", v.n); else snprintf(o, 44, "%lld/%lld", v.n, v.d);
@@ -503,7 +503,7 @@ bool dm_num(char const *s, num_t *v)
 }
 char *dm_str(num_t v)
 {
-    static char (*t)[28]; DM_KEEP(t, 8);
+    static char t[8][28];
     static int k;
     char *o = t[k++ & 7];
     num_t a = v < 0 ? -v : v;

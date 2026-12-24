@@ -453,7 +453,7 @@ static int t_node(tree_t *t, char const *s) { for(int i = 0; i < t->n; i++) if(!
 /* money and chances: as a decimal where it ends within 6 places */
 static char *rat_dec(rat_t v)
 {
-    static char (*t)[44]; DM_KEEP(t, 16);
+    static char t[16][44];
     static int k;
     long long ten = 1;
     int p = 0;
@@ -545,3 +545,4 @@ static cs_tool_t const tools[] = {
     { "Decision Tree, EMV", "Decision Tree", "decision tree expected monetary value emv utility chance node decision node", 2, f_tree, run_tree, NULL, NULL, "A:B/A:C/B:D:0.6:50/B:E:0.4:-20/C:F:0.3:90/C:G:0.7:-5;0" },
 };
 cs_topic_t const dm_more = { "Other Boards: Decision", (int)(sizeof tools / sizeof *tools), tools };
+CS_KEEP(dm_more);
