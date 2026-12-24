@@ -17,10 +17,11 @@ Two sets of references:
     keys.json gives each one's keys from a fresh start."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = 'sim/sim'
-entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Num Ineq/')]
+entries = [x for x in scrape('Num Ineq/') if x['path'].startswith('Num Ineq/')]
 env = dict(os.environ, SIM_APP='numineq')
 words = sys.argv[1:]
 sheet = '-v' in words

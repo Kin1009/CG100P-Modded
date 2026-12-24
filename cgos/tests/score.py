@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read each suite's output (out/<suite>.txt), print its score and compare it
 with baseline.txt ("suite passed total"). Exit 1 if any suite got worse.
-    score.py --update suite...   writes the scores as the new baseline."""
+    score.py --update suite...   writes the scores as the new baseline (not a suite that skipped some)."""
 import os
 import re
 import sys
@@ -22,6 +22,14 @@ for n in args:
         continue
     got, tot = map(int, m[-1] if n != 'gttest2' else m[0])
     b = base.get(n)
+    # (ref_index.py: checks that need the real OS's frames, on a machine that can't have them: neither passed nor failed)
+    left = sum(map(int, re.findall(r'^skipped (\d+):', text, re.M)))
+    if left:
+        fails = tot - got
+        worse = b is not None and fails > b[1] - b[0]
+        bad |= worse
+        print('%-10s %d of %d, skipped %d%s' % (n, got, tot, left, '   FAIL' if worse else ''))
+        continue
     worse = b is not None and (got < b[0] or tot < b[1])
     bad |= worse
     print('%-10s %d of %d%s' % (n, got, tot, '   FAIL: baseline %d of %d' % b if worse else

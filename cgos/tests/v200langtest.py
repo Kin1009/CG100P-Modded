@@ -14,6 +14,7 @@ import hashlib, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
+from ref_index import skip
 import io
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -71,8 +72,8 @@ if os.path.exists(REF + '/cases.txt'):
     with ThreadPoolExecutor(12) as ex:
         for (lang, case), ok in zip(jobs, ex.map(lambda j: same(*j), jobs)):
             check('as the OS, %s: %s' % (lang, case), ok)
-else:
-    print('no %s: the real OS\'s frames are not compared' % REF)
+elif not skip('v200lang', 9770):
+    check('the real OS\'s frames: %s' % REF, False)
 
 # 2. English, and an OS that is not known
 ppm, log = run('1 SETTINGS')
@@ -116,9 +117,9 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # 4. the user's own words
     texts = lambda log: re.findall(r'^TEXT -?\d+ -?\d+ (.*)$', log[log.rfind('KEY '):], re.M)
-    ppm, log = run('COMMA TOOLS 3 1 FRAC 9 PLUS', SIM_LANG='fr')       # BOX: "CADRE" on the OS's own keys
+    ppm, log = run('COMMA TOOLS PREVTAB PREVTAB ALPHA POW FRAC 9 PLUS', SIM_LANG='fr')       # BOX: "CADRE" on the OS's own keys
     check('Geometry\'s text, being typed', 'BOX' in texts(log) and 'CADRE' not in texts(log), texts(log))
-    ppm, log = run('COMMA TOOLS 3 1 FRAC 9 PLUS EXE', SIM_LANG='fr')
+    ppm, log = run('COMMA TOOLS PREVTAB PREVTAB ALPHA POW FRAC 9 PLUS EXE', SIM_LANG='fr')
     check('Geometry\'s text, on the screen', 'BOX' in texts(log) and 'CADRE' not in texts(log), texts(log))
     st = tmp + '/files'; os.makedirs(st + '/My files')
     open(st + '/My files/Settings.txt', 'w').write('Table')

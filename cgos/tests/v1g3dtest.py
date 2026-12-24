@@ -17,6 +17,7 @@
 import json, re, sys, numpy as np, subprocess, io, os, tempfile, shutil
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+from ref_index import scrape
 import partfiles
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -41,7 +42,7 @@ def q(im):
     return np.stack([a[..., 0] >> 3, a[..., 1] >> 2, a[..., 2] >> 3], axis=2)
 
 cases = []
-for x in json.load(open('ref/scrape/index.json')):
+for x in scrape('3D Graph/'):
     if x['path'].startswith('3D Graph/'):
         cases.append((x['path'][len('3D Graph/'):], x['keys'], 'ref/scrape/frames/%s.png' % x['frame'], 0))
 for n, v in sorted(json.load(open('v1g3d_ref/keys.json')).items()):

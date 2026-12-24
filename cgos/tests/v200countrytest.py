@@ -14,6 +14,7 @@ import hashlib, io, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
+from ref_index import skip
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 SIM = os.path.abspath(os.environ.get('COST_SIM', '../sim/build/sim'))
@@ -64,8 +65,8 @@ if os.path.exists(REF + '/cases.txt'):
     with ThreadPoolExecutor(12) as ex:
         for (c, case), ok in zip(jobs, ex.map(lambda j: same(*j), jobs)):
             check('as the OS, %s: %s' % (c, case), ok)
-else:
-    print('no %s: the real OS\'s frames are not compared' % REF)
+elif not skip('v200country', 1456):
+    check('the real OS\'s frames: %s' % REF, False)
 
 # 2. HOME's keys: the app each opens
 KEYS = '1 2 3 4 5 6 7 8 9 XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR'.split()
