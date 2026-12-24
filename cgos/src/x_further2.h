@@ -2743,6 +2743,10 @@ static bool t_fdm(A)
     /* sin nt, cos nt, tan nt (cot nt: 1/tan nt) */
     bool ct = c_type(f) == C_POW && c_is(c_arg(f, 1), -1) && c_type(c_arg(f, 0)) == C_FN && c_kind(c_arg(f, 0)) == F_TAN;
     if(ct) f = c_arg(f, 0);
+    for(int n = 2; !ct && n <= 10; n++) {   /* cot( from the Catalog: cos over sin */
+        cx nt = c_mul(c_int(n), T);
+        if(!c_cmp(f, c_div(c_fn(F_COS, nt), c_fn(F_SIN, nt)))) { f = c_fn(F_TAN, nt); ct = true; }
+    }
     cx w = c_type(f) == C_FN ? c_arg(f, 0) : 0, kk = w ? sm(c_div(w, T)) : 0;
     if(!w || cas_error || !c_integer(kk, &p) || p < 2 || p > 10 || c_kind(f) > F_TAN) { cas_error = 0; return fail("Math ERROR", "Express: sin(" THETA ")" "\xe5\xc5" ", or sin(5" THETA ")", 0); }
     N = (int)p;

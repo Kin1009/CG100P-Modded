@@ -1235,7 +1235,7 @@ static form_t const sforms[XS_N] = {
     [XS_FSIM] = { "Further: Simulation, Estimate P", "Simulation", 2, (field_t const[]){
         { "Number " LE "t:", F_WHOLE, D_NONE, 0, "Number: from the spreadsheet's\ncolumn, beside the value asked", NULL },
         { "Rows in all:", F_WHOLE, D_NONE, 0, "Rows in all: how many times it\nwas simulated, e.g. 100", NULL } } },
-    [XS_FPTEST] = { "Further: Test, Errors, Power", "Test, Errors, Power", 11, (field_t const[]){       /* V200AQAFM */
+    [XS_FPTEST] = { "Further: Test, Type I and II", "Test, Type I and II Errors", 11, (field_t const[]){       /* V200AQAFM */
         { "Test of:", F_CHOICE, D_NONE, 0, "Test of: what H0 is about", "Poisson mean \xe6\x4a|Binomial p|Normal mean \xe6\x4b|\xe6\x56" SQ ": its value given" },
         { "H0: value=", F_NUM, D_NONE, 1, "H0: its value if nothing has\nchanged (\xe6\x56" SQ ": leave empty)", "(\xe6\x56" SQ ": none)" },
         { "H1:", F_CHOICE, D_NONE, 0, "H1: < less, > exceeds, more,\n\x11 different", H1ROW },

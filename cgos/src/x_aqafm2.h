@@ -877,7 +877,7 @@ static bool t_fsimp(A, uint8_t const *ch)
         head("Simpson's rule");
         double e = yv[0] + yv[N], od = 0, ev = 0;
         for(int i = 1; i < N; i++) if(i & 1) od += yv[i]; else ev += yv[i];
-        fl(FRA("h", "3") "((first+last)+4(odd ones)+2(other even ones))");
+        fl("h\xb9" "3\xa9((first+last)+4(odd ones)+2(other even ones))");
         num(e, 9, t[0], 32); num(od, 9, t[1], 32); num(ev, 9, t[2], 32);
         snprintf(b, sizeof b, "= " FRA("1", "3") "\xa9" R0 "\xa9(%s+4\xa9%s+2\xa9%s)", t[0], t[1], t[2]);
         fw(b, he);

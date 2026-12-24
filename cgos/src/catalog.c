@@ -1074,9 +1074,9 @@ static uint8_t *kept_score(kept_t *m, int i, char const *q)
     static uint8_t none;
     if(i > 255 || strlen(q) > 31) { none = 0; return &none; }
     if(m->edx != board()->edx) { memset(m, 0, sizeof *m); m->edx = board()->edx; }
-    int j = m->was;
-    for(int n = 0; n < 8 && strcmp(m->w[j], q); n++) j = (j + 1) % 8;
-    if(strcmp(m->w[j], q)) {
+    int j = m->was, n = 0;
+    while(n < 8 && (m->w[j][0] != *q || strcmp(m->w[j], q))) { n++; j = (j + 1) & 7; }
+    if(n == 8) {
         j = m->at;
         m->at = (int8_t)((j + 1) % 8);
         memset(m->s[j], 0, sizeof m->s[j]);
@@ -2302,7 +2302,6 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "rational function", "", 0, XS_FRAT },
     { "hyperbola", "", 0, XS_FCON },
     { "ellipse", "", 0, XS_FCON },
-    { "conic", "conical pendulum", 0, XS_FCON },
     { "rectangular distribution", "", 0, XS_FUNIF },
     { "moment origin", "", 0, XS_MCPL },
     { "elastic rough", "", 0, XS_MSPR },
@@ -2322,6 +2321,8 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "two springs", "", 0, XS_FOSC },
     { "two elastic", "", 0, XS_FOSC },
     { "type i", "", 0, XS_FPTEST },
+    { "type ii", "", 0, XS_FPTEST },
+    { "type error", "", 0, XS_FPTEST },
     { "type 1", "", 0, XS_FPTEST },
     { "type 2", "", 0, XS_FPTEST },
     { "power test", "", 0, XS_FPTEST },
@@ -2490,6 +2491,13 @@ static int row_by_label(char const *l)
     for(int i = 0; i < settings_search_count() && i < NSETROWS; i++) if(!strcmp(settings_search_label(i), l)) return SETROW0 + i;
     return -1;
 }
+/* the first two letters of each word of q, a bit each: most of the rows below stop there */
+static void first_two(char const *q, uint32_t two[32])
+{
+    memset(two, 0, 32 * sizeof *two);
+    for(char const *p = q; *p; p++) if(p == q || p[-1] == ' ') two[*p & 31] |= 1u << (p[1] & 31);
+}
+#define HAS_TWO(two, w) ((two)[(w)[0] & 31] >> ((w)[1] & 31) & 1)
 static bool has_words(char const *q, char const *words, char const *not)
 {
     char w[72];
@@ -2501,7 +2509,9 @@ static bool has_words(char const *q, char const *words, char const *not)
 /* V110FMPURE: without such a word the Further types come after the first three A-level rows */
 static void further_after(char const *q, uint16_t *found, int n)
 {
-    for(int k = 0; k < (int)(sizeof further_words / sizeof *further_words); k++) if(has_words(q, further_words[k].words, further_words[k].not)) {
+    uint32_t two[32];
+    first_two(q, two);
+    for(int k = 0; k < (int)(sizeof further_words / sizeof *further_words); k++) if(HAS_TWO(two, further_words[k].words) && has_words(q, further_words[k].words, further_words[k].not)) {
         for(int j = 1; j < n && strchr(q, ' '); j++) if(FURTHER(found[j]) && words_score(solve_score1, found[j] - SOLVE0, q) < MISS) {
             uint16_t it = found[j];         /* a type with every word: before HOME's rows that have one ("invariant lines") */
             if(FURTHER(found[0])) break;
@@ -2685,10 +2695,10 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
 {
     further_after(q, found, n);
     if(home && !q_whole && strchr(q, ' ')) n = clues_first(q, found, n);
-    uint32_t first = 0;                     /* V200AQAMATHS: the letters q's words start with: most rules stop there */
-    for(char const *p = q; *p; p++) if(p == q || p[-1] == ' ') first |= 1u << (*p & 31);
+    uint32_t two[32];                       /* V200AQAMATHS: the letters q's words start with: most rules stop there */
+    first_two(q, two);
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
-        if(!(first >> (means[m].words[0] & 31) & 1)) continue;
+        if(!HAS_TWO(two, means[m].words)) continue;
         bool dx = !strcmp(means[m].words, "dx") && !strchr(q, ' ');      /* (dx alone: dy/dx first, the integral second) */
         int it = ((means[m].type & AT_HOME) && !home) || ((means[m].type & EDX_TOO) && !board()->edx) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : solve_row(means[m].type & ~(AT_HOME | EDX_TOO));
         if(it < 0 || (!home && it >= HROW0 && it < SETROW0)) continue;       /* (Calculate's search has no rows of HOME's) */
@@ -3352,7 +3362,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_FDM] = "de moivre theorem powers multiple angles express sin cos tan",
     [XS_FHYP] = "hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove",
     /* V200AQAFM */
-    [XS_FEIG] = "eigenvalue eigenvalues eigenvector eigenvectors characteristic equation diagonal diagonalise diagonalisable matrix matrices udu inverse power",
+    [XS_FEIG] = "eigenvalue eigenvalues eigenvector eigenvectors characteristic equation diagonal diagonalise diagonalisable matrix matrices udu inverse",
     [XS_FDET] = "factorise factorising determinant determinants row column operations fully linear factors",
     [XS_FTRM] = "transformation transformations represented matrix rotation reflection enlargement stretch shear axis single combined 3d image",
     [XS_FLIM] = "lhopital limit limits tends infinity hopital maclaurin series improper",
@@ -3363,8 +3373,8 @@ static char const *const solve_keys[XS_N] = {
     [XS_FRED] = "reduction formula formulae integral show that n evaluate integers",
     [XS_FSIMP] = "simpson simpsons rule mid ordinate ordinates strips numerical integration estimate approximate",
     [XS_FEUL] = "euler eulers method improved step length numerical differential equation estimate approximate formula",
-    [XS_FOSC] = "bungee rope damping damped critical heavy light underdamped overdamped oscillation oscillations simple harmonic motion spring string elastic resistance resistive hooke amplitude period equilibrium differential equation",
-    [XS_FPTEST] = "poisson hypothesis test mean critical region acceptance type 1 2 i ii error errors power binomial proportion normal significance level probability",
+    [XS_FOSC] = "bungee rope damping damped critical heavy light underdamped overdamped oscillation oscillations simple harmonic motion spring string elastic hooke amplitude period differential equation",
+    [XS_FPTEST] = "poisson hypothesis test mean critical region acceptance type 1 2 i ii error errors binomial proportion normal significance level probability",
     [XS_FEXPO] = "exponential distribution rate mean waiting time between events memoryless probability density median poisson",
     [XS_FHFN] = "hyperbolic functions function sinh cosh tanh sech cosech coth inverse artanh arsinh arcosh logarithmic form definition domain range graph sketch derivative differentiate prove",
     /* V110FMMECH */

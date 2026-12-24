@@ -1175,6 +1175,7 @@ static bool t_mspr(A, uint8_t const *ch)
     slots(nm, 6);
     cx x[6], g = G_();
     char st_[80];
+    if(hs && mo == 4 && c_is(sl.s, 0) && fe(a, 18, &ok)) hs = false;    /* a slope of 0 is the table */
     if(hs) g = sm(c_mul(g, sl.s));          /* on a smooth slope: the weight's part along it */
     if(mo >= 4) {
         cx d = fe(a, 14, &ok), s0 = fe(a, 15, &ok), P = fe(a, 16, &ok), mu = fe(a, 18, &ok);

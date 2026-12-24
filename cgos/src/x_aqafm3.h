@@ -181,7 +181,9 @@ static bool t_fexpo(A)
     bool hr, hm, hs, h;
     char b[200];
     bool ok = true, let = false;            /* a letter for the rate: everything with lambda, the proofs too */
-    if(a[0][0]) { cx q = parse(a[0], 0, &ok); if(!ok) return false; let = !isfinite(fval(q)); }
+    bool only = true;                       /* (a probability needs its number: said below) */
+    for(int i = 1; i < 9; i++) only &= !a[i][0];
+    if(a[0][0] && only) { cx q = parse(a[0], 0, &ok); if(!ok) return false; let = !isfinite(fval(q)); }
     hr = false;
     if((!let && !fs_num(a, 0, &r, &hr)) || !fs_num(a, 1, &m, &hm) || !fs_num(a, 2, &sd, &hs)) return false;
     if(!hr && hm) r = 1 / m;
