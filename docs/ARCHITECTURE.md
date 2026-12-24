@@ -113,4 +113,28 @@ Deflate or LZ4: Python 1.29 (178 KB) opened in 185 ms from 118 KB of deflate and
 
 ## Numbers
 
-NUMBERS_TABLE
+In the emulated calculator (45 million instructions a second), before (CG100+ with everything in one file, no GCSE) and now. "First" is the first opening after
+a start: the part is read from storage and unpacked. "Again" is the next one. The real calculator's times for reading storage can differ.
+
+| | before | now | giac build before | giac build now |
+|---|---|---|---|---|
+| `CGOS.g3a` | 3,623,780 | **1,827,324** | 7,497,796 | 5,000,532 |
+| parts, all five | | 2,063,936 | | 2,064,096 |
+| bytes copied to RAM | 3,595,108 | **1,798,652** | 0 (from flash) | 0 (from flash) |
+| HOME after a start | 795 ms | 714 ms | 763 ms | 749 ms |
+| free heap at HOME | 830,976 | **3,288,528** | 4,962,792 | 5,051,964 |
+
+| first / again, in ms; free heap then | before | now | giac build before | giac build now |
+|---|---|---|---|---|
+| Solve a Question | 67 / 67; 778,612 | 379 / 68; 2,051,784 | 66 / 67; 4,910,428 | 443 / 68; 3,815,216 |
+| one of its types | 11 / 11; 820,172 | 11 / 11; 2,093,340 | 11 / 11; 4,951,984 | 11 / 11; 3,856,772 |
+| x²=9 in Calculate | 70 / 67; 600,524 | 207 / 66; 2,549,972 | 70 / 67; 4,732,232 | 271 / 66; 4,313,436 |
+| a Python script | 15 / 15; 39,928 | 102 / 52; 1,919,772 | 234 / 238; 3,778,416 | 294 / 180; 3,683,208 |
+| a Chemistry form | 143 / 143; 805,224 | 76 / 11; 3,006,076 | 11 / 11; 4,900,904 | 140 / 11; 4,769,512 |
+| a GCSE type | not in it | 133 / 10; 2,764,412 | not in it | 196 / 10; 4,527,848 |
+| a Computer Science form | 13 / 18; 808,440 (number tools only) | 56 / 8; 3,087,728 | 8 / 8; 4,901,992 | 119 / 8; 4,851,164 |
+
+Storage, in bytes (`parts.json` of a build has them): A-level Maths 1,288,080, GCSE Maths 249,056, Python 221,412, Sciences 196,912, Computer Science
+108,476. The core with A-level Maths, what an AQA A-level student needs, is 3,115,404; everything is 3,891,260.
+
+`tests/partsmeasure.py` makes these numbers.
