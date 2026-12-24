@@ -2061,7 +2061,8 @@ void anim_step(char const *what, int dx, int dy)
 {
     static uint32_t last;
     (void)what; (void)dx; (void)dy;
-    while(cg_ms() - last < 8 && !key_fresh_down()) {}
+    int left;
+    while((left = 8 - (int)(cg_ms() - last)) > 0 && !key_fresh_down()) if(left > 1) cg_nap(left - 1, 2);     /* V200POWER: asleep, but for the last ms (cg_ms rounds down) */
     last = cg_ms();
 }
 __attribute__((noinline))
@@ -2069,7 +2070,12 @@ void anim_until(char const *what, int dx, int dy, uint32_t t)
 {
     bool held = key_repeat_left() >= 0;
     (void)what; (void)dx; (void)dy;
-    do { if(key_fresh_down() || (held && key_repeat_left() < 0)) return; } while((int32_t)(t - cg_ms()) > 0);
+    int left;
+    while(1) {
+        if(key_fresh_down() || (held && key_repeat_left() < 0)) return;
+        if((left = (int)(t - cg_ms())) <= 0) return;
+        if(left > 1) cg_nap(left - 1, 2);
+    }
 }
 
 /* ... and the frame kept for the next one's animation while it is on its way to the panel */
