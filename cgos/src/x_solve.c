@@ -2446,6 +2446,7 @@ char const *xs_field_tag(int t, int i, uint8_t const *ch)
         { XS_FEUL, 0, 0x3f }, { XS_FEUL, 1, 0x3f }, { XS_FEUL, 2, 0xff } };
     for(unsigned k = 0; k < sizeof use / sizeof *use; k++) if(use[k].t == t && use[k].c == ch[0] && !(use[k].rows >> i & 1)) return "(not used)";
     if(t == XS_FBASE && !ch[3] && i == 4) return "(not used)";
+    if(t == XS_FGRP && i == 1) return ch[0] == 2 ? "(empty: no mod n)" : "?";
     return NULL;
 }
 /* the CAS's x and y in a row as the question's letters (all of the row: its words are written without them) */

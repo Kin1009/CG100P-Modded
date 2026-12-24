@@ -1446,7 +1446,9 @@ static bool t_fwpl(A)
     cx F = zlocus(a[1], 1, &ok);
     if(!ok) return false;
     head("z in terms of w");
-    fw("w = " R0 ", so z = " FRA(R1, R2), e, c_sub(c_mul(d[0], c_sym(22)), n[0]), c_sub(n[1], c_mul(d[1], c_sym(22))));
+    bool neg = c_is(n[1], 0);      /* (z = 1/w, not (-1)/(-w)) */
+    if(neg) fw("w = " R0 ", so z = " FRA(R1, R2), e, sm(cas_expand(c_sub(n[0], c_mul(d[0], c_sym(22))))), c_mul(d[1], c_sym(22)));
+    else fw("w = " R0 ", so z = " FRA(R1, R2), e, c_sub(c_mul(d[0], c_sym(22)), n[0]), c_sub(n[1], c_mul(d[1], c_sym(22))));
     cz_t T1, B1;
     cx num_ = cas_expand(c_sub(c_mul(d[0], W), n[0])), den = cas_expand(c_sub(n[1], c_mul(d[1], W)));
     if(!cz_of(num_, &T1) || !cz_of(den, &B1)) return fail("Math ERROR", "The numbers in w: exact", 0);

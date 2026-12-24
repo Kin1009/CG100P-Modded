@@ -1100,26 +1100,26 @@ static form_t const sforms[XS_N] = {
         { "Row 8:", F_EXPR, D_NONE, 1, NULL, FNONE } } },
     [XS_FBIN] = { "Further: Binary Operation a*b", "Binary Operation", 2, (field_t const[]){
         { "a*b=", F_EXPR, D_NONE, 0, "a*b: the rule for numbers, in\nA and B (ALPHA): A+B-AB", NULL },
-        { "All numbers but", F_EXPR, D_NONE, 1, "The number the set leaves out,\ne.g. 1", "(empty: all of them)" } } },
+        { "Leaves out:", F_EXPR, D_NONE, 1, "The number the set leaves out,\ne.g. 1", "(empty: all of them)" } } },
     [XS_FHCF] = { "Further: Euclid's Algorithm, HCF", "Euclid's Algorithm", 3, (field_t const[]){
         { "a=", F_EXPR, D_NONE, 0, "a, b: the two whole numbers,\nor in N: 7N+4 and 5N+3", NULL },
         { "b=", F_EXPR, D_NONE, 0, NULL, NULL },
         { "ax+by=", F_WHOLE, D_NONE, 1, "ax+by: the other side of an\nequation to solve in whole\nnumbers", "(empty: the HCF)" } } },
     [XS_FMOD] = { "Further: Congruences, mod n", "Congruences, mod n", 6, (field_t const[]){
         { "Solve:", F_EQ, D_NONE, 0, "Solve: 7x=3 for 7x\xe6\xb2" "3 (mod n);\nx" SQ "=4 too", NULL },
-        { "mod", F_WHOLE, D_NONE, 0, NULL, NULL },
+        { "mod n=", F_WHOLE, D_NONE, 0, NULL, NULL },
         { "and:", F_EQ, D_NONE, 1, "and: a second one, a third,\ntrue at the same time", FNONE },
-        { "mod", F_WHOLE, D_NONE, 1, NULL, FNONE },
+        { "mod n=", F_WHOLE, D_NONE, 1, NULL, FNONE },
         { "and:", F_EQ, D_NONE, 1, NULL, FNONE },
-        { "mod", F_WHOLE, D_NONE, 1, NULL, FNONE } } },
+        { "mod n=", F_WHOLE, D_NONE, 1, NULL, FNONE } } },
     [XS_FPOW] = { "Further: Powers mod n, Fermat", "Powers mod n", 3, (field_t const[]){
         { "a=", F_WHOLE, D_NONE, 0, "The remainder when a to a power\nis divided by n", NULL },
         { "Power=", F_WHOLE, D_NONE, 1, NULL, "(empty: a's order only)" },
         { "Divided by n=", F_WHOLE, D_NONE, 0, "The last digit: 10; the last\ntwo digits: 100", NULL } } },
     [XS_FBASE] = { "Further: Number Bases", "Number Bases", 5, (field_t const[]){
         { "Number:", F_EXPR, D_NONE, 0, "Number: its digits (A to F\nare 10 to 15)", NULL },
-        { "in base", F_WHOLE, D_NONE, 1, NULL, "(empty: 10)" },
-        { "Change to base", F_WHOLE, D_NONE, 1, NULL, "(empty: 10)" },
+        { "in base=", F_WHOLE, D_NONE, 1, NULL, "(empty: 10)" },
+        { "Change to base=", F_WHOLE, D_NONE, 1, NULL, "(empty: 10)" },
         { "Then:", F_CHOICE, D_NONE, 0, "Then: a second number, in the\nsame base", "nothing|add|take away|multiply" },
         { "Second number:", F_EXPR, D_NONE, 1, NULL, "?" } } },
     [XS_FDIV] = { "Further: Divisibility, Missing Digit", "Divisibility Tests", 2, (field_t const[]){
@@ -1128,14 +1128,14 @@ static form_t const sforms[XS_N] = {
     [XS_FCNT] = { "Further: Counting, Arrangements", "Counting", 6, (field_t const[]){
         { "Count:", F_CHOICE, D_NONE, 0, "Count: the one that fits the\nquestion", "Arrange in a row|Row, some together|Row, no two together|Round a circle|Choose some|Share into boxes|Divisible by, 1 to n" },
         { "How many:", F_EXPR, D_NONE, 1, "How many things, or a word with\nALPHA letters: LEVEL", "?" },
-        { "Chosen or boxes=", F_WHOLE, D_NONE, 1, "How many are chosen, or how many\nboxes", "?" },
+        { "Chosen/boxes=", F_WHOLE, D_NONE, 1, "How many are chosen, or how many\nboxes", "?" },
         { "The ones:", F_EXPR, D_NONE, 1, "The ones together, or apart:\nhow many, or the letters", "?" },
         { "Groups:", F_EXPR, D_NONE, 1, "Groups: 7,5 for 7 men and 5\nwomen; divisible by: 4,6", "(empty: one group)" },
         { "From each:", F_EXPR, D_NONE, 1, "From each: 2,3 for 2 men and 3\nwomen", "(with Groups)" } } },
     [XS_FTAY] = { "Further: Taylor Series", "Taylor Series", 4, (field_t const[]){
         { "f(x)=", F_EXPR, D_NONE, 0, "f(x): the function", NULL },
         { "About x=", F_EXPR, D_NONE, 0, "About: in powers of (x-a), or\nnear x=a", NULL },
-        { "Up to power", F_WHOLE, D_NONE, 1, "Up to: 3 for the term in\n(x-a)" CUBE, "(empty: 3)" },
+        { "Up to power=", F_WHOLE, D_NONE, 1, "Up to: 3 for the term in\n(x-a)" CUBE, "(empty: 3)" },
         { "Estimate at x=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" } } },
     [XS_FDSR] = { "Further: Series Solution of a DE", "Series Solution", 7, (field_t const[]){
         { "d" SQ "y/dx" SQ "=", F_EXPR, D_NONE, 1, "d" SQ "y/dx" SQ ": in x, Y and D\n(ALPHA) for dy/dx: xD-2Y", "(first order: below)" },
@@ -1143,7 +1143,7 @@ static form_t const sforms[XS_N] = {
         { "x" S0 "=", F_EXPR, D_NONE, 0, "The values given at the start:\nx, y and dy/dx there", NULL },
         { "y" S0 "=", F_EXPR, D_NONE, 0, NULL, NULL },
         { "dy/dx there=", F_EXPR, D_NONE, 1, NULL, "(for d" SQ "y/dx" SQ ")" },
-        { "Up to power", F_WHOLE, D_NONE, 1, NULL, "(empty: 3)" },
+        { "Up to power=", F_WHOLE, D_NONE, 1, NULL, "(empty: 3)" },
         { "Estimate y at x=", F_EXPR, D_NONE, 1, NULL, "(empty: none)" } } },
     [XS_FLBN] = { "Further: Leibnitz's Theorem", "Leibnitz's Theorem", 3, (field_t const[]){
         { "u=", F_EXPR, D_NONE, 0, "u, v: y is u\xa9v. The power of\nx is best as v:\nu=e^(3x), v=x" SQ, NULL },
@@ -1190,17 +1190,17 @@ static form_t const sforms[XS_N] = {
         { "To=", F_NUM, D_NONE, 1, NULL, "?" },
         { "First n=", F_WHOLE, D_NONE, 1, "First n: how many strips to\nbegin with", "(empty: 1)" },
         { "Times doubled=", F_WHOLE, D_NONE, 1, NULL, "(empty: 3)" },
-        { "T given=", F_NUM, D_NONE, 1, "T, M given: the first trapezium\nvalue, and the mid-point values\nin order", FNONE },
+        { "T given:", F_EXPR, D_NONE, 1, "T, M given: the trapezium and\nmid-point values, commas\nbetween (or only T)", FNONE },
         { "M given:", F_EXPR, D_NONE, 1, NULL, FNONE } } },
-    [XS_NDIF] = { "Further: Estimate dy/dx by Differences", "Forward, Central Difference", 6, (field_t const[]){
+    [XS_NDIF] = { "Further: Estimate dy/dx by Differences", "dy/dx by Differences", 6, (field_t const[]){
         { "Method:", F_CHOICE, D_NONE, 0, NULL, "Forward difference|Central difference" },
         { "f(x)=", F_EXPR, D_NONE, 1, "f(x): the function, or its\nvalues below", "(or values below)" },
         { "At x=", F_NUM, D_NONE, 0, NULL, NULL },
         { "h=", F_NUM, D_NONE, 0, "h: the step", NULL },
         { "Times halved=", F_WHOLE, D_NONE, 1, NULL, "(empty: 3)" },
         { "Values of f:", F_EXPR, D_NONE, 1, "Values: f(x),f(x+h), or\nf(x-h),f(x+h) for central", FNONE } } },
-    [XS_NPOL] = { "Further: Polynomial Through Points", "Interpolating Polynomial", 4, (field_t const[]){
-        { "Method:", F_CHOICE, D_NONE, 0, "Newton's: x in equal steps", "Newton's forward difference|Lagrange's form" },
+    [XS_NPOL] = { "Further: Polynomial Through Points", "Polynomial by Points", 4, (field_t const[]){
+        { "Method:", F_CHOICE, D_NONE, 0, "Newton's: x in equal steps", "Newton (equal steps)|Lagrange (any steps)" },
         { "Values of x:", F_EXPR, D_NONE, 0, "Values: commas between,\n0,1,2,3", NULL },
         { "Values of f:", F_EXPR, D_NONE, 0, NULL, NULL },
         { "Estimate at x=", F_NUM, D_NONE, 1, NULL, "(empty: none)" } } },
@@ -2184,6 +2184,7 @@ static expr_t **fv;                     /* its fields */
 static int which, line, off;
 /* V1SOLVE: what an empty field means, in grey (a solve form's tag that starts with '(') */
 static bool solve_ph(field_t const *f) { return which == X_SOLVE && f->tag && f->tag[0] == '(' && f->kind != F_HEAD && f->kind != F_CHOICE; }
+static bool must_ph(field_t const *f) { return which == X_SOLVE && f->tag && !strcmp(f->tag, "?"); }
 static expr_t *given;                   /* HOMES2: F_GIVEN's f(x), as shown */
 static char given_ascii[400];           /* ... and as the commands read it */
 static char given_name[2];              /* HOMES2: the matrix's letter (With Letters) */
@@ -2229,8 +2230,10 @@ static char const *solve_tag(field_t const *f, int x)
 {
     static char const *const s[][2] = { { "(empty: to find)", "(to find)" }, { "(empty: none)", "(none)" }, { "(empty: 0)", "(0)" }, { "(empty: uniform)", "(uniform)" }, { "(empty: smooth)", "(smooth)" },
         { "(empty: a rod)", "(a rod)" }, { "(empty: half-way)", "(half-way)" }, { "(empty: at 90" DEG ")", "(90" DEG ")" }, { "(empty: the x-axis)", "(x-axis)" }, { "(empty: at B)", "(at B)" }, { "(empty: not needed)", "(not needed)" },
-        { "(empty: all the same)", "(the same)" }, { "(empty: a table)", "(a table)" }, { "(empty: " THETA ")", "(" THETA ")" }, { "(empty: 90" DEG ")", "(90" DEG ")" } };
-    if(solve_t < XS_MDIM || solve_t > XS_MSAY || x + os_text_width(OSF_MENU, f->tag) <= 354) return f->tag;
+        { "(empty: all the same)", "(the same)" }, { "(empty: a table)", "(a table)" }, { "(empty: " THETA ")", "(" THETA ")" }, { "(empty: 90" DEG ")", "(90" DEG ")" },
+        { "(empty: from data)", "(from data)" }, { "(empty: all of them)", "(all)" }, { "(empty: the curve only)", "(the curve)" }, { "(empty: the nth)", "(the nth)" } };
+    bool fo = (solve_t >= XS_FREC && solve_t <= XS_NERR) || (solve_t >= XS_SPGF && solve_t <= XS_SESTM) || solve_t == XS_FCON || solve_t == XS_FARC;    /* V200FMOPTS */
+    if((!fo && (solve_t < XS_MDIM || solve_t > XS_MSAY)) || x + os_text_width(OSF_MENU, f->tag) <= 354) return f->tag;
     for(int i = 0; i < (int)(sizeof s / sizeof *s); i++) if(!strcmp(f->tag, s[i][0])) return s[i][1];
     return f->tag;
 }
@@ -2346,7 +2349,7 @@ static char const *default_ascii(field_t const *f)
 }
 static char const *unit_of(field_t const *f)
 {
-    if(which == X_SOLVE && f->kind == F_NUM && f->tag && f->tag[0] != '(') return f->tag;      /* V1SOLVE: m/s, N, ... */
+    if(which == X_SOLVE && f->kind == F_NUM && f->tag && f->tag[0] != '(' && f->tag[0] != '?') return f->tag;      /* V1SOLVE: m/s, N, ... */
     if(f->kind != F_ANGLE) return "";
     if(trig_pi()) return "rad";
     return ev_angle == ANGLE_DEG ? DEG : ev_angle == ANGLE_GRA ? "gra" : "rad";
@@ -2526,6 +2529,10 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
         else if(solve_ph(f)) {                      /* V1SOLVE */
             char const *g = xs_field_tag(solve_t, (int)(f - form->f), ch[X_SOLVE]);     /* V110MATHS2 */
             os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, g ? g : solve_tag(f, x));
+        }
+        else if(must_ph(f)) {                       /* V200FMOPTS: a row that the choice above needs, or makes idle */
+            char const *g = xs_field_tag(solve_t, (int)(f - form->f), ch[X_SOLVE]);
+            if(g) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, g); else eq_put(x, y, OSF_MATH, fg, "?");
         }
         else if(f->def == D_ALLX) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, "(empty: all real x)");      /* PFIX2 */
         else if(which == X_AREA && ch[X_AREA][3] == 1 && (i == 1 || i == 2)) os_text(x, y + 4, OSF_MENU, lit ? fg : 0x8410, "(empty: where they meet)");     /* NOV4FIX1 */

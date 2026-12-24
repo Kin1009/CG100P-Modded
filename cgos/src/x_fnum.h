@@ -27,6 +27,13 @@ static int num_list(A, int f, double *v, int max)
     if(!n) fail("Missing Value", "Values: commas between them", f);
     return n;
 }
+/* the most decimal places a value of the list was typed with */
+static int dec_of(char const *p)
+{
+    int cap = 0;
+    for(; *p; p++) if(*p == '.') { int q = (int)strspn(p + 1, "0123456789"); if(q > cap) cap = q; }
+    return cap;
+}
 /* v[0..n-1] with differences and ratios as rows; the last ratio in *r, true when it can be told */
 static bool diff_rows(char const *nm, double const *v, int n, double *r)
 {
@@ -202,17 +209,26 @@ static bool t_nitr(A, uint8_t const *ch)
 //--- A sequence of approximations ----------------------------------------------------------
 
 /* 0 the values, 1 the ratio to use */
-static void extrap(double const *v, int n, double r, bool given)
+static char const *nrb(double v)             /* in brackets when it is negative */
+{
+    static char o[4][40];
+    static int k;
+    char *p = o[k++ & 3];
+    snprintf(p, 40, v < 0 ? "(%s)" : "%s", nr(v));
+    return p;
+}
+/* cap: the decimal places the values were given to (no more of the limit can be sure) */
+static void extrap(double const *v, int n, double r, int cap)
 {
     double d = v[n - 1] - v[n - 2], lim = v[n - 1] + d * r / (1 - r);
     next_part();
     head("Extrapolate to infinity");
     fl("The differences to come are d\xa9r, d\xa9r" SQ ", ...: they add up to dr\xb9(1-r)");
-    flf("%s + %s\xa9%s\xb9(1-%s) = %s", nv(v[n - 1]), nr(d), nr(r), nr(r), nv(lim));
+    flf("%s + %s\xa9%s\xb9(1-%s) = %s", nv(v[n - 1]), nrb(d), nrb(r), nrb(r), nv(lim));
     anf(plab(""), "Limit %s", nv(lim));
-    (void)given;
     int k = agree_dp(v[n - 1], lim);
     if(n > 2) { double l0 = v[n - 2] + (v[n - 2] - v[n - 3]) * r / (1 - r); int k0 = agree_dp(l0, lim); flf("One step sooner the same gives %s", nv(l0)); if(k0 > k) k = k0; }
+    if(k > cap) k = cap;
     if(k >= 0) { char t[40]; dp_txt(lim, k, t, sizeof t); flf("They agree to %d decimal place%s: %s is secure", k, k == 1 ? "" : "s", t); anf("", "%s (%d d.p.) is secure", t, k); }
 }
 static bool t_nseq(A)
@@ -240,7 +256,7 @@ static bool t_nseq(A)
         else { fl("About constant: first order convergence of an iteration"); answer_text(plab("First order")); }
         if(!isfinite(u)) u = r;
     }
-    extrap(v, n, u, false);
+    extrap(v, n, u, dec_of(a[0]));
     return true;
 }
 
@@ -257,8 +273,18 @@ static bool t_nqua(A)
     if(k0 < 0 || k0 != floor(k0) || k0 > 7) return fail("Range ERROR", "Doubled: 0 to 7 times", 4);
     if(given && a[0][0]) return fail("Syntax ERROR", "The function, or the values\ngiven: not both", 5);
     if(given) {
-        k = num_list(a, 6, M, 8);
-        if(!k || !num_need(a, 5, &T[0], "T: the trapezium value given")) return false;
+        if(!a[5][0]) return fail("Missing Value", "T: the trapezium value given", 5);
+        int nt = num_list(a, 5, T, 8);
+        if(!nt) return false;
+        if(a[6][0]) { k = num_list(a, 6, M, 8); if(!k) return false; }
+        else {                              /* only T: each M from two of them */
+            if(nt < 2) return fail("Missing Value", "M, or more values of T", 6);
+            k = nt - 1;
+            head("The mid-point values");
+            fw("T\xe5\xd2" SN " = " FRA("M" SN "+T" SN, "2") ", so M" SN " = 2T\xe5\xd2" SN "-T" SN);
+            for(int j = 0; j < k; j++) { M[j] = 2 * T[j + 1] - T[j]; flf("M%s = 2\xa9%s-%s = %s", sub_n((int)n0 << j), nv(T[j + 1]), nv(T[j]), nv(M[j])); }
+            next_part();
+        }
     }
     else {
         cx f = fun_of(a, 0, "The function in x, or the M and T\nvalues given");
@@ -305,16 +331,18 @@ static bool t_nqua(A)
         next_part();
         head(w == 0 ? "Mid-point: differences" : w == 1 ? "Trapezium: differences" : "Simpson: differences");
         diff_rows(w == 0 ? "M" : w == 1 ? "T" : "S", v, m, &r);
-        if(w < 2) fl("The ratio goes to 1\xb9" "4: second order, halving h divides the error by 4");
+        if(fabs(r - (w < 2 ? 0.25 : 0.0625)) > (w < 2 ? 0.05 : 0.02)) fl(w < 2 ? "It should go to 1\xb9" "4 (second order): not near it yet" : "It should go to 1\xb9" "16 (fourth order): not near it yet");
+        else if(w < 2) fl("The ratio goes to 1\xb9" "4: second order, halving h divides the error by 4");
         else fl("The ratio goes to 1\xb9" "16: fourth order, halving h divides the error by 16");
     }
     if(k >= 2) {
         next_part();
         head("The best value");
         double d = S_[k - 1] - S_[k - 2], b = S_[k - 1] + d / 15;
-        flf("Simpson's differences go down by 1\xb9" "16 each time: %s + %s\xb9" "15 = %s", nv(S_[k - 1]), nr(d), nv(b));
+        flf("Simpson's differences go down by 1\xb9" "16 each time: %s + %s\xb9" "15 = %s", nv(S_[k - 1]), nrb(d), nv(b));
         anf(plab(""), "Extrapolated %s", nv(b));
         int q = agree_dp(S_[k - 1], b);
+        if(given && dec_of(a[5]) < q) q = dec_of(a[5]);
         if(isfinite(tv)) { int z = agree_dp(b, tv); if(z < q) q = z; }
         if(q >= 0) { char t[40]; dp_txt(b, q, t, sizeof t); flf("It agrees with S%s to %d decimal place%s", sub_n(N << k), q, q == 1 ? "" : "s"); anf("", "%s (%d d.p.) is secure", t, q); }
     }
@@ -366,7 +394,7 @@ static bool t_ndif(A, uint8_t const *ch)
         diff_rows("Values", v, k, &r);
         fl(w ? "The ratio goes to 1\xb9" "4: second order, halving h divides the error by 4" : "The ratio goes to 1\xb9" "2: first order, halving h halves the error");
         answer_text(plab(w ? "Second order" : "First order"));
-        extrap(v, k, w ? 0.25 : 0.5, true);
+        extrap(v, k, w ? 0.25 : 0.5, 10);
     }
     cx d = cas_diff(f, S_X);
     if(!cas_error) tv = f_at(d, x);
