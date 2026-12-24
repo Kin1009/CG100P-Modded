@@ -168,7 +168,7 @@ extern sci_subject_t const sci_gcse, sci_chem, sci_bio, sci_phys;
     PART_KEEP(s##_forms) = { &s, 1, sizeof s, .in = { { offsetof(sci_subject_t, groups), offsetof(sci_subject_t, ngroups), sizeof(sci_group_t) }, \
         { offsetof(sci_group_t, forms), offsetof(sci_group_t, n), sizeof(sci_form_t) } }, \
         .texts = 2, .text = { offsetof(sci_form_t, name), offsetof(sci_form_t, keys) } }
-/* forms that more than one subject lists (they are in sci_chem.c) */
+/* forms that more than one subject lists (they are in sci.c: each subject is a part of its own) */
 extern sci_field_t const sci_rf_f[3], sci_unc_f[11];
 extern char const *const sci_rf_e[], *const sci_unc_e[];
 bool sci_rf(void), sci_uncertain(void);
@@ -236,10 +236,8 @@ extern sci_unit_t const SU_MASS[], SU_KG[], SU_VOL[], SU_VOLCM[], SU_M3[], SU_CO
 
 /* --- the screens ----------------------------------------------------------------------- */
 typedef struct { char const *name, *keys; } sci_row_t;      /* a form as HOME's search needs it (sci.c, the index: copies) */
-int sci_subjects(void);                     /* how many have forms */
-sci_subject_t const *sci_subject(int i);    /* the i'th of them: its name and its picture (its groups only inside sci.c) */
-bool sci_run(int i);                        /* its lists; true: HOME was pressed */
-int sci_count(void);                        /* every form, for HOME's search (GCSE Maths' with that board only) */
+bool sci_run(sci_subject_t const *s);       /* its lists; true: HOME was pressed */
+int sci_count(void);                        /* every form, for the searches */
 int sci_first(sci_subject_t const *s);      /* the number of its first form */
 sci_row_t const *sci_form(int i, sci_subject_t const **s);
 bool sci_open(int i);                       /* form i of that list; true: HOME */

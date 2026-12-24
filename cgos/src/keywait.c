@@ -21,6 +21,7 @@
 #include "theme.h"
 #include "batt.h"
 #include "settings.h"
+#include "subject.h"
 #include "menuanim.h"
 #include "batlog.h"
 #include "tlog.h"
@@ -56,6 +57,7 @@
    again after a reset (or after the OS restarted on ON) it opens that app, in
    the state it was saved with. */
 int os_cur_app = -1;            /* main.c: the app running, -1 on HOME */
+int os_cur_subject = -1;
 int os_last_app = -1;           /* V1APPS: main.c: the app opened last (an app keeps its place only if
                                    it is opened again next, as on the OS) */
 static bool shift_on;
@@ -413,7 +415,7 @@ static void power_off(bool autooff)
     on_log_end();
     batlog_off();               /* BATLOG1: the reading just before the off (in the file if it is written now) */
     undim_count();              /* (the off is not dimmed time) */
-    vars_resume = os_cur_app;
+    vars_resume = os_cur_subject >= 0 ? APP_COUNT + os_cur_subject : os_cur_app;
     pt_settled();               /* V200BOOT: the OS keeps its two times in flash as it powers off */
     if((set_v[SI_OSSAVE] & 1) && !own && !off_quiet) {    /* V200COUNTRY: the OS saves its own in this off (os_save_due) */
         set_v[SI_OSSAVE] &= ~1;
@@ -955,13 +957,13 @@ void os_idle_step(void)
     if(!dimmed && dim > 0 && dim < off && idle >= dim) { dimmed = true; dim_at = cg_ms(); os_hw_dim(true); }
 }
 
-/* the app to open at start instead of HOME (after an off), or -1 */
+/* the app to open at start instead of HOME (after an off), APP_COUNT + a subject (V200SUBJ), or -1 */
 int os_resume_app(void)
 {
     vars_init();
     int a = vars_resume;
     vars_resume = -1;
-    return a >= 0 && a < APP_COUNT ? a : -1;
+    return a >= 0 && a < APP_COUNT + NSJ ? a : -1;
 }
 
 #ifndef M2_HOST

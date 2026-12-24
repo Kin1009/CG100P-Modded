@@ -336,27 +336,6 @@ static bool mean_titre(void)
 }
 
 
-/* chemistry's: a second reading, and what the % is of a result worked out from them */
-sci_field_t const sci_unc_f[] = {
-    { 'u', "Uncertainty each time", "uncertainty", NULL, SF_POS, .ph = "(or the total)" },
-    { 'n', "Number of readings", "readings", NULL, SF_DEF | SF_EXACT | SF_POS | SF_WHOLE, .def = 1, .say = "Readings counted: %s (a titre has 2)" },
-    { 'x', "Value measured", "value", NULL, SF_POS },
-    { 'P', "Percentage uncertainty", "%", SU_PC, SF_POS, .lo = 0, .hi = 100 },
-    { 'v', "2nd one's uncertainty", "uncertainty", NULL, SF_POS, .ph = "(if there is one)" },
-    { 'm', "2nd one's readings", "readings", NULL, SF_DEF | SF_EXACT | SF_POS | SF_WHOLE, .def = 1, .say = "Readings of the 2nd: %s" },
-    { 'y', "2nd value measured", "value", NULL, SF_POS },
-    { 'Q', "2nd % uncertainty", "%", SU_PC, SF_POS, .lo = 0, .hi = 100 },
-    { 'T', "Total % uncertainty", "total %", SU_PC, SF_POS, .lo = 0, .hi = 100 },
-    { 'r', "Result found from it", "result", NULL, SF_POS, .ph = "(optional)" },
-    { 'R', "Uncertainty in result", "uncertainty", NULL, SF_POS },
-};
-char const *const sci_unc_e[] = { "P=100*n*u/x", "Q=100*m*v/y", "T=P+Q", "R=(P+Q)*r/100", "?Q:R=P*r/100", 0 };
-bool sci_uncertain(void)
-{
-    if(sci_has('v') != sci_has('y') && !sci_has('Q')) return sci_fail("Not enough values", sci_has('v') ? "Fill in the 2nd value measured" : "Fill in the 2nd one's uncertainty");
-    return sci_solve_eqs();
-}
-
 /* how far n percentages typed as in column c may be from 100 by rounding: half a last place each */
 static double pc_slack(int c)
 {
@@ -2620,19 +2599,6 @@ static bool absorbance(void)
     double A = sci_v('A'), y = sci_v('y'), z = sci_v('z');
     if(A > fmax(y, z) || A < fmin(y, z)) sci_check("The sample is outside the two points: the line may bend there");
     return true;
-}
-
-sci_field_t const sci_rf_f[] = {
-    { 's', "Distance of the spot", "spot", SU_LEN, SF_POS, 1 },
-    { 'f', "Distance of solvent", "solvent", SU_LEN, SF_POS, 1 },
-    { 'R', "Rf", "Rf", NULL, SF_POS },
-};
-char const *const sci_rf_e[] = { "R=s/f", 0 };
-bool sci_rf(void)
-{
-    if(sci_has('s') && sci_has('f') && sci_v('s') > sci_v('f')) return sci_fail("Check the values:", "The spot can't pass the solvent front");
-    if(sci_has('R') && sci_v('R') > 1) return sci_fail("Check the values:", "Rf is never above 1");
-    return sci_solve_eqs();
 }
 
 /* high-resolution mass spectra: every CHNO formula with that precise Mr */

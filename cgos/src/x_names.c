@@ -4,20 +4,45 @@
 #include "x_eqx.h"
 #include "x_solve.h"
 #include "board.h"
+#include "subject.h"
 #include "parts.h"
 #include "cs.h"
 #include <gint/display.h>
 #include <string.h>
 
 /* With no part there are no questions: no list, no search has them */
-int xs_shown(void) { return !PART_THERE(solve) ? 0 : board()->edx ? XS_N : XS_NAPPROX; }
+int xs_shown(void) { return !PART_THERE(solve) ? 0 : maths_board()->edx ? XS_N : XS_NAPPROX; }
 /* one tool for each job: where Edexcel's own does more of what 9MA0 asks, AQA's is not in its lists (a domain with <, the
    composite's value and range; two curves that meet, sets of values; AB, BC and AD with their lengths and the perimeter) */
 int xs_kept(int t)
 {
-    return !board()->edx ? t : t == XS_FUNC ? XS_EFUNC : t == XS_DISC ? XS_CROSS : t == XS_SHAPE ? XS_VECT : t;
+    return !maths_board()->edx ? t : t == XS_FUNC ? XS_EFUNC : t == XS_DISC ? XS_CROSS : t == XS_SHAPE ? XS_VECT : t;
 }
-bool xs_hidden(int t) { return !xs_shown() || xs_kept(t) != t || (t == XS_P3LDS && board()->edx) || (t == XS_DISCR && !dm_there()); }       /* (the cars are AQA's large data set: Edexcel's is in Database) */
+bool xs_hidden(int t) { return !xs_shown() || xs_kept(t) != t || (t == XS_P3LDS && maths_board()->edx) || (t == XS_DISCR && !dm_there()); }       /* (the cars are AQA's large data set: Edexcel's is in Database) */
+
+/* V200SUBJ: whose question type t is. The Further options that not every board has, and who asks them (REPORT-v200fmopts.md, section 2;
+   AQA's groups and binary operations are in its Discrete option). A type that is not here is everybody's */
+int xs_subject(int t) { return XS_FURTHER(t) ? SJ_FURTHER : SJ_MATHS; }
+static struct { uint8_t t, boards; } const options[] = {
+#define A_ (1 << BD_AQA)
+#define E_ (1 << BD_EDEXCEL)
+#define O_ (1 << BD_OCR)
+#define M_ (1 << BD_MEI)
+    { XS_FREC, E_ | O_ | M_ }, { XS_FSURF, O_ | M_ }, { XS_FGRP, A_ | E_ | O_ | M_ }, { XS_FBIN, A_ | E_ | O_ | M_ }, { XS_FHCF, E_ | O_ | M_ },
+    { XS_FMOD, A_ | E_ | O_ | M_ }, { XS_FPOW, E_ | O_ | M_ }, { XS_FBASE, E_ | O_ | M_ }, { XS_FDIV, E_ | O_ | M_ }, { XS_FCNT, E_ }, { XS_FTAY, E_ },
+    { XS_FDSR, E_ }, { XS_FLBN, E_ }, { XS_FTAN, E_ }, { XS_FDSB, E_ }, { XS_FCH, E_ | M_ }, { XS_FWPL, E_ }, { XS_FDIR, E_ | O_ }, { XS_FCNB, E_ },
+    { XS_NITR, M_ }, { XS_NSEQ, M_ }, { XS_NQUA, M_ }, { XS_NDIF, M_ }, { XS_NPOL, M_ }, { XS_NERR, M_ },
+    { XS_SPGF, E_ }, { XS_SVAR, E_ }, { XS_STWO, E_ }, { XS_SRANK, O_ }, { XS_SESTM, E_ | O_ },
+};
+bool xs_taken(int t)
+{
+    if(!XS_FURTHER(t)) return subject_maths() || (t == XS_VTGRAPH && board_gcse());      /* (GCSE's speed-time graphs are that form) */
+    if(!subject_taken(SJ_FURTHER)) return false;
+    int b = subject_board(SJ_FURTHER);
+    for(unsigned i = 0; b != BD_ALL && i < sizeof options / sizeof *options; i++) if(options[i].t == t) return options[i].boards >> b & 1;
+    return true;
+}
+board_t const *xs_board(int t) { return XS_FURTHER(t) ? further_board() : maths_board(); }
 
 /* k: 0 the name in the lists, 1 the shorter one over its form. (Edexcel's own, if it has one: as x_eqx.c's sform()) */
 static char const *solve_text(int t, int k)
@@ -25,7 +50,7 @@ static char const *solve_text(int t, int k)
     part_kept_t const *e = PART_KEPT(eforms);
     if(t < 0 || t >= XS_N) return "";
     if(t == XS_VTGRAPH && board_gcse()) return PART_KEPT(gform)->text[k];
-    return (board()->edx && t < e->n && *e->text[2 * t] ? e : PART_KEPT(sforms))->text[2 * t + k];
+    return (xs_board(t)->edx && t < e->n && *e->text[2 * t] ? e : PART_KEPT(sforms))->text[2 * t + k];
 }
 char const *xq_solve_name(int t) { return solve_text(t, 0); }
 char const *xq_solve_title(int t) { return solve_text(t, 1); }

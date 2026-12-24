@@ -16,6 +16,7 @@
 #include "parts.h"
 #include "memroom.h"
 #include "stall.h"
+#include "subject.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -45,11 +46,15 @@ int main(void)
     batt_start();             /* BAT2: the battery level, before the first screen (batt.c) */
     vars_save_if_dirty();       /* shared variables: loaded here at start */
     int resume = os_resume_app();   /* INP1: turned off (SHIFT+AC) in an app: open it again */
-    if(resume >= 0 && !apps[resume].run) resume = -1;
+    if(resume >= 0 && resume < APP_COUNT && !apps[resume].run) resume = -1;
     onb_first_start();              /* V1ONB: the welcome tour, the first time this CG100+ starts (onboard.c) */
     if(resume < 0) theme_splash();  /* FEMBOY: its line on HOME's status bar until a key (theme.c) */
     busy_quiet = false;
     if(resume >= 0) assets_unpack_rest();   /* V110CONIC: the app opens without HOME */
+    if(resume >= APP_COUNT) {               /* V200SUBJ: off in a subject: it again, over HOME */
+        home_resume_subject(resume - APP_COUNT);
+        resume = -1;
+    }
     while(1) {
         /* PERF2: no save here: HOME is on the screen at once, and what the app left is written by
            the pause save (keywait.c: 1.5 s with no key, on HOME or in the next app), or below
