@@ -74,11 +74,14 @@ in time by luck.
   HOME and its own 3D Graph and in again, half of them with a computer on the cable: no crash, no freeze. Staying inside: 20 runs of 50 to 80 rounds, an app and random
   keys each; one of them found D. Then 40 runs of 40 rounds with all freed memory overwritten, on the fixed build: no crash, no broken memory, no new record,
   no false "not answering".
-- v101crashtest 54, v200crashtest 69, v110idletest 54, v200snaptest 52, v200usbtest 32, v200g3dtest 203, partstest 164, partscachetest 53, v200powertest 139, v200timetest 90: all pass.
+- v101crashtest 54, v200crashtest 69, v110idletest 54, v200snaptest 52, v200usbtest 32, v200g3dtest 203, partstest 183, partscachetest 53, v200powertest 139, v200timetest 90: all pass.
 - The emulator learnt what it lacked: the data and instruction cache with write-back and one memory under two addresses, two TLB entries for one address,
   misaligned access, RAM of the OS that we write to, freed memory filled with a pattern, and a computer on the cable. It is a test mode (branch below).
 - **Not found, though looked for:** writes of ours into the OS's memory, two TLB entries for one address, misaligned access.
 - **Not done:** DMA that takes time, in the emulator.
+
+- **Size:** the core is 4,004 bytes larger than main's for the watchdog, the records and giving memory back. `sizetest` failed on main before this job: v200smooth's
+  Graph Lines (23,432 bytes) landed after sizes.txt was written. sizes.txt now has both.
 
 ## Inbox notes acted on
 
