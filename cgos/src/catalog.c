@@ -28,6 +28,7 @@
 #include "x_formula.h"       /* PFIX4: search by topic opens forms */
 #include "x_eqx.h"
 #include "x_solve.h"
+#include "qpics_draw.h"
 #include "apps.h"          /* NOV0FIX2: recur_run */
 #include "popup_panel.h"
 #include "onboard.h"         /* V1ONB: the welcome tour */
@@ -2852,6 +2853,8 @@ static int search_fill(char const *q, uint16_t *found)
 }
 
 static bool solve_pick;                     /* V1SOLVE: catalog_solve_pick's list is drawn */
+#define PIC_TEXT 73                         /* where the words of a row with a picture start */
+static bool with_pic(int item) { return solve_pick && item >= SOLVE0 && item < SOLVE0 + XS_N; }     /* V200KINBIG */
 /* V200LANG: a row of a search ("Name  Where") in the language on show: each a whole text; what the user named, and a
    command's own name, as they are */
 static char const *lang_row(int item, char const *t)
@@ -2954,7 +2957,16 @@ static char const *search_text(int i, int item, int n)
         /* NOV0FIX2: a row too wide to show in full shows its name alone (Casio's own row name) */
         if(name && 44 + row_width(item, t) > (n > POP_ROWS ? 340 : 344)) snprintf(t, sizeof t, "%s", name);
         }
-    char const *s = TR(fitted(lang_row(item, t), cut, (n > POP_ROWS ? 340 : 344) - 44));
+    int room = (n > POP_ROWS ? 340 : 344) - 44;
+    char const *w = lang_row(item, t);
+    if(with_pic(item)) {
+        /* V200KINBIG: a type's picture takes some of it. A name that no longer fits is not cut: a Further type's goes
+           on without that word (its picture and its neighbours say it), another is its form's own title */
+        room = 342 - PIC_TEXT;
+        char const *c = item >= SOLVE0 + XS_FZ && item < SOLVE0 + XS_NAPPROX ? strstr(w, ": ") : NULL;
+        if(os_text_width(OSF_MENU, w) > room) w = c ? c + 2 : lang_row(item, xq_solve_title(item - SOLVE0));
+    }
+    char const *s = TR(fitted(w, cut, room));
     char *o = srow[i % POP_ROWS].t;
     size_t len = strlen(s);
     if(len > sizeof srow->t - 1) len = sizeof srow->t - 1;
@@ -2968,7 +2980,9 @@ static void search_row(int i, int k, int item, int n, bool lit)
 {
     int y = ITEM0 + PITCH * k;
     if(lit) popup_row(y, true, false, false);
-    os_text_raw(OS_X + 44, OS_Y + y, OSF_MENU, lit ? OS_WHITE : OS_BLACK, search_text(i, item, n));
+    int x = 44;
+    if(with_pic(item)) { qpic_draw(item - SOLVE0, 34, y - 2, lit); x = PIC_TEXT; }
+    os_text_raw(OS_X + x, OS_Y + y, OSF_MENU, lit ? OS_WHITE : OS_BLACK, search_text(i, item, n));
 }
 static void draw_search(char const *q, uint16_t const *found, int n, int sel, int top)
 {
@@ -3527,6 +3541,7 @@ int catalog_solve_pick(void (*behind)(void), int last)
         else if(k == K_DOT && nq && nq < 64 && q[nq - 1] != ' ') { q[nq++] = ' '; q[nq] = 0; fresh = true; }
     }
     key_wait_release();
+    qpic_free();
     solve_pick = false;
     return pre_item >= 0 ? -2 : picked;            /* -2: a row of HOME's search (xq_solve opens it there) */
 }

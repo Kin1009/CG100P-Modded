@@ -1052,7 +1052,10 @@ static void find_lit(uint8_t const *dirty, uint8_t *tagged)
         if(dirty && !dirty[y]) { y++; continue; }
         uint16_t const *row = gint_vram + DWIDTH * y;
         bool cand = false;
-        for(int x = FR_X + 4; x + 24 < FR_X + FR_W && !cand; x += 24) cand = dark_px(row[x]) && dark_px(row[x + 24]);
+        for(int x = FR_X + 4; x + 24 < FR_X + FR_W && !cand; x += 24)
+            /* (V200KINBIG: and the pixels between them: a box is one run of 48 or more, so nothing is missed, and a row
+               of words or of small pictures isn't read whole) */
+            cand = dark_px(row[x]) && dark_px(row[x + 24]) && dark_px(row[x + 12]) && dark_px(row[x + 6]) && dark_px(row[x + 18]);
         if(!cand) { y++; continue; }
         int bx0 = -1, bx1 = -1;
         for(int x = FR_X; x < FR_X + FR_W; ) {
