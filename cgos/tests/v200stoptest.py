@@ -273,7 +273,8 @@ def emu():
         T = {st: run(st, *P('1 ' + SUM4), 'seqname=%s/ring-%s' % (WORK, st), 't0', 'down=EXE', 'trace=5:22', 'up=EXE', 'trace=5:460', 'press=AC', 'wait=800', 'panel=%s/ring-%s-end.png' % (WORK, st)) for st in S}
         # ... beside "One Moment Please", whose bar is drawn again and again (a sphere of 25 x 25)
         SPH = '9 OK 1 DOWN DOWN OK OK 0 EXE 0 EXE 0 EXE 2 EXE EXE NEXTTAB'
-        G = run('normal', *P(SPH), 'seqname=%s/ring-3d' % WORK, 't0', 'down=OK', 'trace=5:22', 'up=OK', 'trace=5:300')
+        # (+ off, as Casio's: V200G3D has no pop-up for a sphere with the extras on)
+        G = run('normal', 'poke=%x:00' % nm(ELF['normal'])['_os_extras'], *P(SPH), 'seqname=%s/ring-3d' % WORK, 't0', 'down=OK', 'trace=5:22', 'up=OK', 'trace=5:300')
         Q = {st: run(st, *P('1 1 PLUS 2'), 'seqname=%s/quick-%s' % (WORK, st), 't0', 'down=EXE', 'trace=5:22', 'up=EXE', 'trace=5:200') for st in S}
 
         for st, n, at, f in J:
