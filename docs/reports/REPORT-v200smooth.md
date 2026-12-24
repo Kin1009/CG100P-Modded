@@ -89,7 +89,7 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
 
 **Memory:** fixed memory is 480 bytes more than main's, for this job and the two merged into it together (v200g3d, v200stop); the brief asked for none. The working space comes from the heap while a line is drawn; without it, the line is drawn as Casio's.
 
-**Size:** the core is 1,924,680 bytes of 2,097,152. About 28 KB of it are this job's.
+**Size:** the core is 1,949,732 bytes of 2,097,152. About 28 KB of it are this job's.
 
 ## 5. Checks
 
@@ -103,7 +103,7 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
 - **A simulator with address and undefined-behaviour checks** over 306 graph, conic, geometry and 3D key lists, some in dark themes, Large Text and Full Screen: nothing found.
 - **Changed tests:**
   - Those that count rows in Display Settings or Calculate's settings: the new count.
-  - `opt1_screens.txt`: 27 of its lines recorded again. In 26 only a scroll bar is different (one more row in the search list or on the settings page). In one, a search for CA, v200stop's Old Calculations is now listed below the tools. Every last screen is the same.
+  - `opt1_screens.txt`: 29 of its lines recorded again. In 28 only a scroll bar is different (one more row in the search list or on the settings page). In one, a search for CA, v200stop's Old Calculations is now listed below the tools. Every last screen is the same.
   - `v200g3dtest` waits longer after a key: the emulator can lose a tap that comes while a picture is drawn.
   - `themetest` and `gcseboardtest` wrote settings files with the wrong checksum now that there are more than 80 settings. Real old files load.
   - `v1giactest` took one picture while giac was still working. If the first picture is not the reference it looks again 1.5 and 2 seconds later. The answer itself was right.
@@ -117,5 +117,5 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
 - **A bug found by the last full run and mended:** with many parts open, a plain question in Question said "Memory ERROR". The symbolic maths needs 300 KB in one go and did not
   close parts that were only open. `part_malloc()` (parts.h) does. The line drawer, the themes' edge colours and 3D Graph's points use it (or `parts_make_room`) too. `partscachetest` failed on it every time, and passes now.
 - **The crash hunt's faults (v200crash) in the new code:** a point that is no number is taken as far away (`ln_256`, `ln_arc_to`), not turned into a whole number. `v200crashtest` draws with Smooth.
-- **Inbox:** one note came, at the end: main is the shared public one now. Done as it says: merged without a lock, and the suites run with `CG100_OS`. Main then took in v200g3d, v200stop, v200crash and v200kinfix; it is merged once more, and where both had changed the same line, main's stands. No other repository was touched.
+- **Inbox:** one note came, at the end: main is the shared public one now. Done as it says: merged without a lock, and the suites run with `CG100_OS`. Main then took in v200g3d, v200stop, v200crash, v200kinfix and v200caret; it is merged again, and where both had changed the same line, main's stands. No other repository was touched.
 - **For Criftal:** nothing found.

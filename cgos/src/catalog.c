@@ -18,6 +18,7 @@
 #include "advanced.h"
 #include "giac_fb.h"
 #include "settings.h"
+#include "caret.h"
 #include "board.h"
 #include "fn_dist.h"
 #include "fn_stat.h"     /* ST3 */
@@ -1405,6 +1406,7 @@ static bool screens_tables;                 /* (board()->tables, set where a sea
 #define ELEM0 0xC100                        /* + an element's number, 1..118 */
 #define CONST0 0xC180                       /* + a physical constant, 0..38 */
 #define FILE0 0xC200                        /* + a title of My files (< CUDB_LIST 400) */
+#define INSIDE 0xC3FF                       /* V200NOTEFIND: "Search my files for ...": the words inside them */
 #define ADDIN0 0xC400                       /* + an add-in on HOME */
 #define NHOMEFILES 400
 #define HOME_FOUND (256 + 119 + HS_NCONST + NHOMEFILES + 16 + XS_N)
@@ -3353,7 +3355,7 @@ static char const *lang_row(int item, char const *t)
     char const *gap = strstr(t, "  "), *r;
     while(gap && gap[2] == ' ') gap++;      /* ("Mat " and its name) */
     size_t n = gap ? (size_t)(gap - t) : strlen(t), k = n;
-    bool cmd = item < HROW0, own = item >= FILE0 && item < ADDIN0 + 16;
+    bool cmd = item < HROW0, own = item >= FILE0 && item < ADDIN0 + 16 && item != INSIDE;
     if(n >= sizeof a) return t;
     if(item >= ELEM0 && item < ELEM0 + 119) { char const *b = strstr(t, " ("); if(b && b < t + n) k = (size_t)(b - t); }
     memcpy(a, t, k); a[k] = 0;
@@ -3383,11 +3385,24 @@ static int installed(uint16_t *found, int n)
     }
     return k;
 }
+/* V200NOTEFIND: the words inside My files, HOME's last row. The files are read when it is picked, not at a key: a letter
+   typed on HOME costs what it did. inside_q: what is typed; inside_maths: with signs in it, so its letters stay small */
+static char const *inside_q = "";
+static bool inside_maths;
 /* V110SEARCH: a row of HOME's own: "Name  Where", its name alone when that is too wide for room */
 static void home_label(int item, char *t, int size, int room)
 {
     char const *s = "", *where = "Constants";
     int e = item - ELEM0;
+    if(item == INSIDE) {
+        char w[72];
+        int k = 0;
+        for(; inside_q[k] && k < 71; k++) w[k] = inside_maths || inside_q[k] < 'a' || inside_q[k] > 'z' ? inside_q[k] : (char)(inside_q[k] - 32);
+        w[k] = 0;
+        snprintf(t, size, "Search my files for %s", w);
+        if(44 + row_width(item, t) > room) snprintf(t, size, "Search my files for this");
+        return;
+    }
     if(item >= SCI0 && item < HROW0) snprintf(t, size, "%s", sci_name(item >= SCI0 + SCISUB ? item - SCI0 - SCISUB + sci_count() : item - SCI0, NULL));
     else if(e >= 0 && e < 119) snprintf(t, size, "%s (%s, %d)  Periodic Table", hs_elem_name(e), hs_elem_sym(e), e);
     else {
@@ -3424,7 +3439,13 @@ static void search_title(char const *q)
     for(char const *p = q; *p; p++) if((unsigned char)*p >= 0x80 || (*p >= '0' && *p <= '9') || strchr("+-^().,", *p)) maths = true;
     if(*q && !maths) for(char *p = t + strlen(pre); *p; p++) if(*p >= 'a' && *p <= 'z') *p -= 32;      /* as the keys print the letters */
     int x = os_text_raw(OS_X + 191 - os_text_raw_width(OSF_MENU, t) / 2, OS_Y + 45, OSF_MENU, OS_BLACK, t) - OS_X;
-    if(*q) for(int r = 0; r < 18; r++) { px(x + 1, 45 + r, OS_BLACK); px(x + 2, 45 + r, OS_BLACK); }
+    if(!*q) return;
+    /* V200CARET: it glides and blinks as set (with Casio's cursor and no glide it stands still, as it did) */
+    bool own = os_extras && (CARET_GET(caret_smooth, 0) || CARET_GET(caret_blink_style, 0) || CARET_GET(caret_shape, 0));
+    int x0 = OS_X - FR_X + x + 1, y0 = OS_Y - FR_Y + 45;
+    if(own) m2_blink_mark(x0, y0, x0 + 1, y0 + 17);
+    for(int r = 0; r < 18; r++) { px(x + 1, 45 + r, OS_BLACK); px(x + 2, 45 + r, OS_BLACK); }
+    if(own) { m2_blink_drawn(); m2_blink_char(10); }
 }
 /* V200HOLD: the rows on show keep their text (named, translated and cut once) */
 static struct { int i; char t[112]; } srow[POP_ROWS];
@@ -3568,6 +3589,7 @@ static int home_pick(int picked, cursor_t *c)
     else if(picked >= SETROW0 && picked < SCREEN0) home = settings_search_open(picked - SETROW0, behind);
     else if(picked >= ELEM0 && picked < ELEM0 + 119) return hs_open_elem(picked - ELEM0);
     else if(picked >= CONST0 && picked < CONST0 + HS_NCONST) return hs_open_const(picked - CONST0);
+    else if(picked == INSIDE) return hs_find_files(inside_q);
     else if(picked >= FILE0 && picked < FILE0 + NHOMEFILES) return hs_open_file(picked - FILE0);
     else if(picked >= ADDIN0 && picked < ADDIN0 + 16) { catalog_home_exit = HOME_ADDIN_PICK + (picked - ADDIN0); return HS_HOME; }
     else if(picked >= HROW0 && picked < SOLVE0) {
@@ -3591,7 +3613,7 @@ static int home_pick(int picked, cursor_t *c)
     return home ? HS_HOME : typed ? HOME_TYPED : HS_BACK;
 }
 
-static uint16_t found[CAT_ITEMS + SCREENS_ALL + NSETROWS + HOME_FOUND + XS_N + NSCI + 1];     /* (HOME's search and Solve a Question's list share it) */
+static uint16_t found[CAT_ITEMS + SCREENS_ALL + NSETROWS + HOME_FOUND + XS_N + NSCI + 2];     /* (HOME's search and Solve a Question's list share it) */
 /* V110MATHS1: nothing typed: the symbols questions print, each as printed with its name (a sum sign, |x|, > say
    nothing a search could be typed for); picked, the row's item is put in as from the Catalog */
 static struct { char const *item, *text; } const symbols[] = {
@@ -3688,6 +3710,12 @@ again:
                     memmove(found + to + 1, found + to, (size_t)(i - to) * sizeof *found);
                     found[to++] = it;
                 }
+            }
+            if(home && nq > 1 && os_extras && hs_texts()) {
+                inside_q = q;
+                inside_maths = false;
+                for(char const *p = q; *p; p++) if(!(*p == ' ' || (*p >= 'a' && *p <= 'z'))) inside_maths = true;
+                found[n++] = INSIDE;
             }
             win_new = true;
             if(keep >= 0) { sel = keep < n ? keep : n ? n - 1 : 0; top = keep_top; keep = -1; }    /* V110SEARCH: BACK to HOME's list */

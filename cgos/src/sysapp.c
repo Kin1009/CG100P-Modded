@@ -8,6 +8,8 @@
 #include "sys_assets.h"
 #include "theme.h"
 #include "settings.h"
+#include "caret.h"
+#include "math2d.h"
 #include "batt.h"
 #include "batlog.h"
 #include "badges.h"
@@ -1045,7 +1047,7 @@ static os_next_t reset_page(void)
    Casio's toggle (OK flips it); a choice shows its value before the chevron and OK opens Casio's list
    popup (Theme: the picker). */
 enum { CK_PAGE, CK_LINE, CK_TOG, CK_LIST, CK_THEME, CK_FULL, CK_OFF };
-enum { PG_DISPLAY, PG_CG, PG_OFF };
+enum { PG_DISPLAY, PG_CG, PG_OFF, PG_CURSOR };
 typedef struct { char const *name; uint8_t page, kind, item; } cgrow_t;
 static cgrow_t const cg_all[] = {
     { "Backlight Level", PG_DISPLAY, CK_PAGE, 0 },      /* Casio's one row: first, its place */
@@ -1061,13 +1063,17 @@ static cgrow_t const cg_all[] = {
     { "Question on HOME", PG_DISPLAY, CK_TOG, SI_HOMEQ },       /* V102 */
     { "Menu Animations", PG_DISPLAY, CK_LIST, SI_MENUANIM },    /* V110MYTHEME, V200ANIM (menuanim.c) */
     { "Animation Speed", PG_DISPLAY, CK_LIST, SI_ANIMSPEED },   /* V200ANIM: only while there are any */
+    { "Cursor", PG_DISPLAY, CK_OFF, SI_CARET },                 /* V200CARET: a page of its own */
+    { "Smooth Cursor", PG_CURSOR, CK_LIST, SI_CARET },
+    { "Blink", PG_CURSOR, CK_LIST, SI_CARETBLINK },
+    { "Shape", PG_CURSOR, CK_LIST, SI_CARETSHAPE },
     { "Style", PG_OFF, CK_LIST, SI_OFFANIM },
     { "Effect", PG_OFF, CK_LIST, SI_OFFFX },
     { "Level", PG_CG, CK_LIST, SI_LEVEL },
     { NULL, PG_CG, CK_LINE, 0 },        /* what Advanced adds (advanced.c): only when it adds something */
 };
 #define CG_ALL (int)(sizeof cg_all / sizeof *cg_all)
-static char const *const cg_titles[3] = { "Display Settings", "CG100+", "Power-off" };
+static char const *const cg_titles[4] = { "Display Settings", "CG100+", "Power-off", "Cursor" };
 static int cg_pg;
 static char const *const level_names[2] = { "Student", "Advanced" };
 /* V200ANIM: the choices of a list by their saved numbers, and the order they are shown in (V1PWR: Off last) */
@@ -1077,13 +1083,24 @@ static char const *const fx_names[FX_COUNT] = { "CRT", "Fade", "Shutter", "Disso
 static char const *const anim_names[ANIM_STYLES] = { "Off", "Slide", "Fade", "Zoom", "Push", "CRT" };
 static char const *const speed_names[3] = { "Fast", "Normal", "Relaxed" };
 static char const *const line_names[2] = { "Smooth", "Casio" };
-static char const *const start_names[SU_COUNT] = { "None", "CG100+", "Fade", "CRT", "Your Own" };
+static char const *const start_names[SU_COUNT] = { "Your Screen", "CG100+", "Fade", "CRT", "Your Own" };   /* V200CARET: was "None": the screen you left, at once */
+static char const *const caret_names[CARET_SPEEDS] = { "Off", "Slow", "Medium", "Fast" };
+static char const *const blink_names[BLINK_COUNT] = { "Casio", "Fade", "Pulse", "Solid" };
+static char const *const shape_names[SHAPE_COUNT] = { "Casio", "Thin", "Block", "Outline", "Underline" };
+/* in the list, before it is chosen: what it is */
+static char const *choice_name(int item, int v, char const *name)
+{
+    if((item == SI_OFFANIM && v == ST_OWN) || (item == SI_STARTANIM && v == SU_OWN)) return "Your Own File";
+    if(item == SI_CARETBLINK && v == BLINK_SOLID) return "Solid (least power)";
+    return name;
+}
 typedef struct { uint8_t item, n; char const *const *names; char const *title; } cglist_t;
 static cglist_t const cg_lists[] = {
     { SI_OFFANIM, ST_COUNT, style_names, "Power-off Style:" }, { SI_OFFFX, FX_COUNT, fx_names, "Power-off Effect:" },
     { SI_MENUANIM, ANIM_STYLES, anim_names, "Menu Animations:" }, { SI_ANIMSPEED, 3, speed_names, "Animation Speed:" },
     { SI_STARTANIM, SU_COUNT, start_names, "Start-up Animation:" }, { SI_LEVEL, 2, level_names, "Level:" },
     { SI_LINES, 2, line_names, "Graph Lines:" },
+    { SI_CARET, CARET_SPEEDS, caret_names, "Smooth Cursor:" }, { SI_CARETBLINK, BLINK_COUNT, blink_names, "Blink:" }, { SI_CARETSHAPE, SHAPE_COUNT, shape_names, "Shape:" },
 };
 static cglist_t const *cg_list(int item)
 {
@@ -1137,6 +1154,64 @@ static void off_thumb(void)
     for(int y = y0; y < y0 + h; y++) { dpixel(x0 - 1, y, edge); dpixel(x0 + w, y, edge); }
 }
 
+/* V200CARET: under the Cursor page's rows a line that types, moves and rests by itself, with the cursor as it is set. After
+   DEMO_ROUNDS it only blinks: a page left open must not keep the calculator busy */
+#define DEMO_ROUNDS 4
+#define DEMO_REST 2600                  /* ms: long enough for the blink */
+static expr_t *demo_e;
+static cursor_t demo_c;
+static int demo_at, demo_round;
+/* a step of it; how long until the next */
+static int demo_step(void)
+{
+    static char const plan[] = "3x+f1>2>-5wLLLLLwRRRRw";    /* f a fraction, > on, L and R the arrows, w a rest */
+    char const k = plan[demo_at];
+    if(!k) {
+        demo_at = 0;
+        if(++demo_round >= DEMO_ROUNDS) return DEMO_REST;
+        m2_clear(demo_e);
+        demo_c = (cursor_t){ demo_e, 0 };
+        return 400;
+    }
+    demo_at++;
+    if(k == 'w') return DEMO_REST;
+    if(k == 'f') m2_insert_template(&demo_c, IT_FRAC);
+    else if(k == 'L') m2_left(&demo_c);
+    else if(k == '>' || k == 'R') m2_right(&demo_c);
+    else m2_insert_char(&demo_c, k == 'x' ? 0x90 : (uint8_t)k);
+    return 260;
+}
+static void demo_start(void)
+{
+    if(!demo_e) demo_e = m2_new(NULL, 0, false);
+    if(demo_e) m2_clear(demo_e);
+    demo_c = (cursor_t){ demo_e, 0 };
+    demo_at = demo_round = 0;
+}
+static void demo_draw(void)
+{
+    int y0 = FR_Y + 128, y1 = FR_Y + 207, x0 = FR_X + 8, x1 = FR_X + at_right(367);
+    drect(x0, y0, x1, y0, OS_BLACK);
+    drect(x0, y1, x1, y1, OS_BLACK);
+    drect(x0, y0, x0, y1, OS_BLACK);
+    drect(x1, y0, x1, y1, OS_BLACK);
+    if(demo_e) m2_draw(demo_e, 20, 157, &demo_c);
+}
+static void draw_cg(void);
+static int demo_wait(void)
+{
+    int ms = 500;
+    caret_demo = true;
+    while(1) {
+        int k = demo_e && demo_round < DEMO_ROUNDS ? key_wait_timeout(ms) : key_wait();
+        if(k >= 0) { caret_demo = false; return k; }
+        ms = demo_step();
+        if(demo_at && ms == DEMO_REST) continue;        /* (nothing new to draw) */
+        draw_cg();
+        dupdate();
+    }
+}
+
 static void draw_cg(void)
 {
     title(cg_titles[cg_pg]);
@@ -1165,6 +1240,7 @@ static void draw_cg(void)
     }
     mgr_scrollbar(cg_n, VIS, cg_top);
     if(cg_pg == PG_OFF) off_thumb();
+    if(cg_pg == PG_CURSOR) demo_draw();
 }
 
 /* the lit row in view, with Level's line just above it */
@@ -1206,11 +1282,12 @@ static os_next_t cg_page(int page, int item)
     cg_rows_build(item);
     cg_top = 0;
     cg_scroll();
+    if(page == PG_CURSOR) demo_start();
     key_wait_release();
     while(1) {
         draw_cg();
         dupdate();
-        int k = key_wait();
+        int k = page == PG_CURSOR ? demo_wait() : key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT) return GO_QUIT;      /* back to the manager */
         if(k == K_UP || k == K_DOWN) {
@@ -1239,10 +1316,10 @@ static os_next_t cg_page(int page, int item)
             continue;
         }
         if(r->kind == CK_OFF) {             /* V200ANIM: its page; back here with this row lit */
-            int top = cg_top;
-            if(cg_page(PG_OFF, SI_OFFANIM) == GO_HOME) return GO_HOME;
+            int top = cg_top, it = r->item;
+            if(cg_page(it == SI_CARET ? PG_CURSOR : PG_OFF, it) == GO_HOME) return GO_HOME;
             cg_pg = PG_DISPLAY;
-            cg_rows_build(SI_OFFANIM);
+            cg_rows_build(it);
             cg_top = top;
             cg_scroll();
             continue;
@@ -1257,7 +1334,7 @@ static os_next_t cg_page(int page, int item)
             if(item == SI_OFFANIM && v == ST_NAME && !off_name_set()) continue;
             if(item == SI_OFFFX && !off_pair(off_style(), v)) continue;
             if(v == cg_now(item)) cur = n;
-            names[n] = l->names[v];
+            names[n] = choice_name(item, v, l->names[v]);
             val[n++] = (uint8_t)v;
         }
         int p = popup_choose(l->title, names, n, cur, draw_cg);
@@ -1268,7 +1345,11 @@ static os_next_t cg_page(int page, int item)
         if(own) {
             char const *file = item == SI_OFFANIM ? OWN_OFF : OWN_START;
             int e = own_find(file);
-            if(e) { popup_message(own_error(e), file, draw_cg); continue; }
+            /* V200CARET (Sayer, 24 Dec: chose it for the last screen, and got "No file"): what to do, and what needs none */
+            if(e == 1) popup_message(item == SI_OFFANIM ? "Copy your animation, POWEROFF.CGA, to the My files folder first."
+                                     : "Copy your animation, STARTUP.CGA, to the My files folder first.", "Your Screen needs no file.", draw_cg);
+            else if(e) popup_message(own_error(e), file, draw_cg);
+            if(e) continue;
         }
         if(v != set_v[item] || own) {
             set_v[item] = (uint8_t)v;
@@ -1277,8 +1358,11 @@ static os_next_t cg_page(int page, int item)
             settings_files_later();         /* V101FIX: CG100P.CFG and CUHOOKS.BIN, written later */
             cg_rows_build(item);
             cg_scroll();
+            if(page == PG_CURSOR) demo_start();
             if(item == SI_MENUANIM && v && !set_v[SI_POWERMODE])
                 popup_message("Menu Animations are off", "while Power Mode is Battery Saver", draw_cg);
+            if(((item == SI_CARET && v) || (item == SI_CARETBLINK && (v == BLINK_FADE || v == BLINK_PULSE))) && !set_v[SI_POWERMODE])
+                popup_message(item == SI_CARET ? "Smooth Cursor is off" : "Fade and Pulse are off", "while Power Mode is Battery Saver", draw_cg);
         }
         /* what was picked, as it will be: any key ends it */
         if(cg_pg == PG_OFF && os_off_anim()) { draw_cg(); dupdate(); off_preview(); anim_none(); }
@@ -1295,7 +1379,7 @@ os_next_t sys_open(int page, int row)
     case SP_BACKLIGHT: return backlight_page();
     case SP_POWER:     return power_page(row);
     case SP_BATTERY:   return battery_page(row);
-    case SP_DISPLAY:   return cg_page(PG_DISPLAY, row);
+    case SP_DISPLAY:   return cg_page(row == SI_CARET || row == SI_CARETBLINK || row == SI_CARETSHAPE ? PG_CURSOR : PG_DISPLAY, row);
     case SP_CSV:       csv_att = false; return csv_page(row);
     case SP_CAPTURE:   return one_value_page(draw_capture, "Capture Format:", capture_names, 2, cur_capture, pick_capture);
     case SP_LANGUAGE:  return one_value_page(draw_language, "Language:", lang_names, 6, cur_language, pick_language);

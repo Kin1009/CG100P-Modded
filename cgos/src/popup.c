@@ -1388,6 +1388,7 @@ static char const *fn_label, *fn_title;
 static char fn_name[24];
 static void (*fn_behind)(void);
 char const *popup_filename_foot;    /* V110GEOM: os.h */
+bool popup_filename_space;          /* V200NOTEFIND: [.] types a space (My files' words), and the foot is no Input Symbol */
 bool popup_filename_empty;          /* V101GEOM3: EXE with nothing typed is taken (Geometry's label: none) */
 static int fn_x = FN_X;
 void (*popup_filename_icon)(void);  /* V110PYTHON: os.h */
@@ -1447,7 +1448,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
     int dy = popup_filename_foot ? -24 : title ? 24 : 0;
     fn_x = popup_filename_foot ? popup_filename_empty ? 72 : 54 : popup_filename_x ? popup_filename_x : FN_X;     /* (cgemu: a label's line starts further in than a text's) */
     enum { M_NONE, M_ALPHA, M_LOCK };
-    int mode = M_LOCK, pos = 0;
+    int mode = M_LOCK, pos = popup_filename_space ? (int)strlen(name) : 0;      /* (My files: after the letter that opened it) */
     bool shift = false, ok = false;
     fn_from = 0;
     key_wait_release();
@@ -1468,6 +1469,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
         m2_blink_mark(OS_X - FR_X + cx, OS_Y - FR_Y + 120 + dy, OS_X - FR_X + cx + 2, OS_Y - FR_Y + 141 + dy);   /* it blinks (measured) */
         for(int y = 120 + dy; y < 142 + dy; y++) for(int x = cx; x < cx + 3; x++) px(x, y, OS_BLACK);
         m2_blink_drawn();
+        m2_blink_char(name[pos] ? fn_width(name + pos, 1) : 18);     /* V200CARET */
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_HOME) break;
@@ -1487,7 +1489,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
             continue;
         }
         shift = false;
-        if(k == K_CATALOG && popup_filename_foot) {     /* V110AUDIT (cgemu): the foot's [CATALOG]: Input Symbol; the key did nothing */
+        if(k == K_CATALOG && popup_filename_foot && !popup_filename_space) {     /* V110AUDIT (cgemu): the foot's [CATALOG]: Input Symbol; the key did nothing */
             static char const *const sym[4] = { "'", "*", "/", "\x9C" };
             os_mod_own = false;
             int s = popup_menu("Catalog", sym, 4, behind);
@@ -1506,7 +1508,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
         else if(k == K_DEL && pos > 0) { memmove(name + pos - 1, name + pos, n - pos + 1); pos--; }
         else if(k == K_DEL && n) memmove(name, name + 1, n);
         else {
-            char c = popup_filename_type ? own : mode != M_NONE ? fn_letter(k) : fn_digit(k);
+            char c = popup_filename_type ? own : popup_filename_space && k == K_DOT && pos ? ' ' : mode != M_NONE ? fn_letter(k) : fn_digit(k);
             if(c && n < max) {
                 memmove(name + pos + 1, name + pos, n - pos + 1);
                 name[pos++] = c;

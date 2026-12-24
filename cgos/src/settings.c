@@ -31,7 +31,8 @@
     [SI_SHOWEQ] = 1, [SI_PLOTCOL] = 4, [SI_SUBNAME] = 1, [SI_AUTOCALC] = 1, [SI_PAYMENT] = 1, \
     [SI_ANIM] = 1, [SI_SPEED] = 1, [SI_3DAXES] = 1, [SI_BOX] = 1, [SI_3DLABEL] = 1, \
     [SI_ANGLEUNIT] = 1, [SI_LENUNIT] = 8, [SI_GEO_GRID] = 1, [SI_GEO_AXES] = 1, [SI_POWERMODE] = 1, [SI_LOWER] = 1, \
-    [SI_OFFANIM] = 1, [SI_BATTWARN] = 1, [SI_MENUANIM] = 1, [SI_ANIMSPEED] = 1 }
+    [SI_OFFANIM] = 1, [SI_BATTWARN] = 1, [SI_MENUANIM] = 1, [SI_ANIMSPEED] = 1, \
+    [SI_CARET] = 2, [SI_CARETBLINK] = 1 }
 uint8_t set_v[SI_COUNT] = FACTORY;
 static uint8_t const factory[SI_COUNT] = FACTORY;
 int32_t set_gridspace = 100;
@@ -117,7 +118,10 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_MENUANIM]   = { "Menu Animations", "Off\nSlide\nFade\nZoom\nPush\nCRT", T_LIST },     /* V110MYTHEME, V200ANIM */
     [SI_ANIMSPEED]  = { "Animation Speed", "Fast\nNormal\nRelaxed", T_LIST },
     [SI_OFFFX]      = { "Power-off Effect", "CRT\nFade\nShutter\nDissolve\nGlitch\nRings", T_LIST },
-    [SI_STARTANIM]  = { "Start-up", "None\nCG100+\nFade\nCRT\nYour Own", T_LIST },
+    [SI_STARTANIM]  = { "Start-up", "Your Screen\nCG100+\nFade\nCRT\nYour Own", T_LIST },
+    [SI_CARET]      = { "Smooth Cursor", "Off\nSlow\nMedium\nFast", T_LIST },          /* V200CARET */
+    [SI_CARETBLINK] = { "Blink", "Casio\nFade\nPulse\nSolid", T_LIST },
+    [SI_CARETSHAPE] = { "Shape", "Casio\nThin\nBlock\nOutline\nUnderline", T_LIST },
     [SI_BOARD]      = { "Exam Board", BOARD_LIST, T_LIST },        /* V110EDEXCEL */
     [SI_LANG]       = { "Language", NULL, T_VALUE },             /* V200LANG: not a row (lang.c) */
     [SI_REGION]    = { "Country", NULL, T_VALUE },              /* V200COUNTRY: not a row (country.c) */
@@ -232,8 +236,8 @@ static void push(void)
    values the file has, so items added at the end of SI_* keep old files good.
    Version 0 ("CG12", 12 bytes) is still read. A damaged file is ignored. */
 #define CFG_VALUES 80
-#define CFG_MORE   28       /* V200STOP: the values past the 80th, in a block of their own after the rest */
-_Static_assert(SI_COUNT <= CFG_VALUES + CFG_MORE, "CG100P.CFG is full");
+#define CFG_MORE   28       /* V200STOP, V200CARET: the values past the 80th, in a block of their own after the rest */
+_Static_assert(SI_COUNT < CFG_VALUES + CFG_MORE, "CG100P.CFG is full");
 typedef struct { uint32_t magic; uint8_t angle, bigint, format_menu, complex, full, reasons, backlight, exactlog; } cfg0_t;
 typedef struct {
     uint32_t magic;
@@ -242,7 +246,10 @@ typedef struct {
     uint8_t v[CFG_VALUES];
     uint32_t sum;
 } cfg_t;
-typedef struct { cfg_t c; uint8_t v[CFG_MORE]; uint32_t sum; } cfg2_t;      /* (a file with only the first part is still read) */
+/* The first part is the whole file of an older CG100+, which reads that much and no more: its count is never over 80, so all
+   of its settings stay when somebody goes back a version (a larger count was taken for a damaged file). n: how many values the
+   second part has. A file with only the first part, or a damaged second one: these start as they come */
+typedef struct { cfg_t c; uint8_t v[CFG_MORE - 1], n; uint32_t sum; } cfg2_t;
 #define CFG0_MAGIC 0x43473132u      /* "CG12" */
 #define CFG_MAGIC  0x43473133u      /* "CG13" */
 #define CFG_VERSION 1
@@ -258,7 +265,7 @@ static uint32_t checksum(cfg_t const *c)
 static uint32_t checksum2(cfg2_t const *f)
 {
     uint32_t s = 0x5a;
-    for(int i = 0; i < CFG_MORE; i++) s = s * 31 + f->v[i];
+    for(int i = 0; i < CFG_MORE; i++) s = s * 31 + (i < CFG_MORE - 1 ? f->v[i] : f->n);
     return s;
 }
 
@@ -307,12 +314,12 @@ static void cfg_write(void)
     memset(&c, 0, sizeof c);
     c.magic = CFG_MAGIC;
     c.version = CFG_VERSION;
-    c.count = SI_COUNT;
+    c.count = SI_COUNT < CFG_VALUES ? SI_COUNT : CFG_VALUES;
     c.full = os_full_screen;
     c.backlight = (uint8_t)os_backlight;
     c.gridspace = set_gridspace;
-    memcpy(c.v, set_v, SI_COUNT < CFG_VALUES ? SI_COUNT : CFG_VALUES);
-    for(int i = CFG_VALUES; i < SI_COUNT; i++) f.v[i - CFG_VALUES] = set_v[i];
+    memcpy(c.v, set_v, c.count);
+    for(int i = CFG_VALUES; i < SI_COUNT; i++) f.v[f.n++] = set_v[i];
     c.sum = checksum(&c);
     f.c = c;
     f.sum = checksum2(&f);
@@ -410,13 +417,13 @@ static bool index_form_on(void) { return os_extras && set_v[SI_ANSFORM] == 1; }
 
 bool settings_fresh;
 /* V200SNAP: whole, by its sum */
-/* V200STOP: the file, its second part whole or factory values; the first part's length (else what was read) */
+/* V200STOP: the file; its second part, if that is whole, else none of it; gives the first part's length (else what was read) */
 static int cfg_read(char const *name, cfg2_t *f)
 {
     int got = file_read(name, f, sizeof *f);
-    if(got != (int)sizeof *f || f->sum != checksum2(f))
-        for(int i = 0; i < CFG_MORE; i++) f->v[i] = CFG_VALUES + i < SI_COUNT ? factory[CFG_VALUES + i] : 0;
-    return got == (int)sizeof *f ? (int)sizeof f->c : got;
+    if(got != (int)sizeof *f || f->sum != checksum2(f) || f->n > CFG_MORE - 1) f->n = 0;
+    else if(f->c.count > CFG_VALUES) f->n = f->c.count - CFG_VALUES;        /* (as V200STOP wrote it: one count for both parts) */
+    return got >= (int)sizeof f->c ? (int)sizeof f->c : got;
 }
 static bool cfg_whole(cfg_t const *c, int got)
 {
@@ -432,7 +439,7 @@ void calc_load_settings(void)
     memcpy(set_v, factory, SI_COUNT);
     set_v[SI_ANGLE] = settings_default_angle;
     set_v[SI_LOWER] = settings_default_lower;
-    if(!settings_default_anim) set_v[SI_MENUANIM] = 0;
+    if(!settings_default_anim) set_v[SI_MENUANIM] = set_v[SI_CARET] = set_v[SI_CARETBLINK] = 0;
     set_gridspace = 100;
     push();
     union { cfg0_t old; cfg_t c; cfg2_t f; } u;
@@ -469,7 +476,7 @@ void calc_load_settings(void)
         cfg_dirty = true;               /* (written again at the next pause: one record, not one a start) */
     }
     if(got != (int)sizeof(cfg_t) || c->magic != CFG_MAGIC || c->version != CFG_VERSION
-       || c->count > SI_COUNT || c->sum != checksum(c) || c->full > 1 || c->backlight > 34
+       || c->count >= CFG_VALUES + CFG_MORE || c->sum != checksum(c) || c->full > 1 || c->backlight > 34
        || c->gridspace < 1 || c->gridspace > 100000)
         return;                     /* corrupt or foreign: factory settings */
     if(c->count > SI_BOARD && c->v[SI_BOARD] >= NBOARDS) c->v[SI_BOARD] = BOARD_AQA;      /* (a board of a later version: the other settings stay) */
@@ -477,7 +484,7 @@ void calc_load_settings(void)
     for(int i = 0; i < n; i++)
         if(c->v[i] >= count_opts(i) && !(i == SI_THEME && c->v[i] >= TH_CUSTOM && c->v[i] < TH_EDIT)) return;     /* (V110MYTHEME: a custom theme) */
     memcpy(set_v, c->v, n);
-    for(int i = CFG_VALUES; i < c->count; i++)
+    for(int i = CFG_VALUES; i < SI_COUNT && i - CFG_VALUES < u.f.n; i++)
         if(u.f.v[i - CFG_VALUES] < count_opts(i)) set_v[i] = u.f.v[i - CFG_VALUES];
     set_gridspace = c->gridspace;
     os_full_screen = c->full;
@@ -852,8 +859,12 @@ static srow_t const sys_rows[] = {
       "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_DISPLAY, SI_GRAPHCOL },
     { "Menu Animations", "Display Settings", "animation animate slide transition transitions motion effect effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
     { "Animation Speed", "Display Settings", "animations transition", W_CG, SP_DISPLAY, SI_ANIMSPEED },    /* V200ANIM */
-    { "Start-up", "Display Settings", "startup animation animations transition effect effects boot", W_CG, SP_DISPLAY, SI_STARTANIM },
+    { "Start-up", "Display Settings", "startup animation animations transition effect effects boot last screen none off resume", W_CG, SP_DISPLAY, SI_STARTANIM },
     { "Graph Lines", "Display Settings", "smooth smoother thin thinner line jagged edges antialias", W_CG, SP_DISPLAY, SI_LINES },    /* V200SMOOTH */
+    /* V200CARET */
+    { "Smooth Cursor", "Cursor Settings", "caret smooth typing glide animation animations", W_CG, SP_DISPLAY, SI_CARET },
+    { "Blink", "Cursor Settings", "cursor caret blinking fade pulse solid typing", W_CG, SP_DISPLAY, SI_CARETBLINK },
+    { "Shape", "Cursor Settings", "cursor caret block outline underline thin bar typing", W_CG, SP_DISPLAY, SI_CARETSHAPE },
     { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification gcse 8300 1ma1", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
     { "Old Calculations", "Calculate Settings", "copy history redo repeat rerun again work out", W_CG, SP_CALC, SI_OLDEXE },   /* V200STOP */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
