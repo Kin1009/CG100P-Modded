@@ -28,7 +28,8 @@
     "aqa",
     "edexcel",
     "ocr",
-    "mei"
+    "mei",
+    "all"
    ]
   },
   "CGPYTHON.CGP": {
@@ -103,11 +104,20 @@
   },
   "CGDISC.CGP": {
    "title": "Discrete",
-   "about": "Solve a Question > Further: Discrete (AQA Further Maths 7367; Edexcel's and OCR's Decision Maths)",
+   "about": "Solve a Question > Further: Discrete (AQA Further Maths 7367; Edexcel's Decision Maths, OCR's Discrete, MEI's Algorithms)",
    "default": true,
    "required": false,
    "needs": [
     "CGCS.CGP"
+   ],
+   "subject": "further",
+   "level": "A-level",
+   "boards": [
+    "aqa",
+    "edexcel",
+    "ocr",
+    "mei",
+    "all"
    ]
   },
   "CGAPPS.CGP": {
