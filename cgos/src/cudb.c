@@ -174,6 +174,7 @@ static int rows_seen(void)
 
 /* V200NOTEFIND: the files with the words in their text, added to shown[] after the titles; false: stopped with AC */
 #define SAY_MS 400
+static bool looking;                        /* not all of them looked through: nothing is said about what they have */
 static bool look_inside(cudb_query_t const *q)
 {
     cudb_scan_t *s = malloc(sizeof *s);
@@ -232,12 +233,14 @@ static void filter(void)
     for(int i = 0; i < nent; i++) if(!word[0] || cudb_has(ent[i].title, &q) == cudb_all(&q)) shown[nshown++] = i;
     int was = sel;
     if(sel >= nshown) sel = nshown ? nshown - 1 : 0;    /* (the list is drawn while it looks) */
+    looking = true;
     if(word[0] && !look_inside(&q)) {       /* stopped: the list as it was before the search */
         word[0] = 0;
         filter();
         return;
     }
     sel = was;
+    looking = false;
     if(sel >= nshown) sel = nshown - 1;
     if(sel < 0) sel = 0;
 }
@@ -412,7 +415,7 @@ static void draw_list(void)
     }
     scrollbar(total_h, above, LIST_H, 48, 168 + FR_DB);
     /* what was not looked through: said under the last row, where a missing file is looked for */
-    if(!word[0] || 48 + total_h + 26 > FR_H) return;
+    if(!word[0] || looking || 48 + total_h + 26 > FR_H) return;
     bool pics = false;
     for(int i = 0; i < nent; i++) if(ent[i].type == CT_IMAGE || ent[i].type == CT_PDF) pics = true;
     if(!nshown) { os_text(pxx(12), pxy(72), OSF_MENU, OS_BLACK, "No file has this."); total_h = 48; }
@@ -649,17 +652,17 @@ static int find_key(int k, char w[24], void (*behind)(void), popitem_t const *mo
     if(k != K_TOOLS) return 0;
     popitem_t it[4];
     int n = 0;
+    if(more) it[n++] = *more;               /* (first, where it was before there was a Find) */
+    int const f = n;
     it[n++] = (popitem_t){ "Find", NULL, 0 };
     if(fnd.n > 1) { it[n++] = (popitem_t){ "Find Next", NULL, 0 }; it[n++] = (popitem_t){ "Find Previous", NULL, 0 }; }
-    int own = n;
-    if(more) it[n++] = *more;
     bool whole = popup_whole_frame;
     popup_whole_frame = true;
     int r = popup_list("Tools", it, n, 0, behind);
     popup_whole_frame = whole;
-    if(r == own) *picked = 1;
-    if(r < 0 || r == own) return 0;
-    if(r) return r == 1 ? 1 : -1;
+    if(r >= 0 && r < f) *picked = 1;
+    if(r < f) return 0;
+    if(r > f) return r == f + 1 ? 1 : -1;
     memset(w, 0, 24);
     return popup_words("Find:", w, behind) ? 2 : 0;
 }

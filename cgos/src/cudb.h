@@ -18,7 +18,7 @@
 #define MYF_DIR         "My files"
 #define CUDB_NAME       41              /* a file name and its NUL (lib FILE_NAME_MAX + 1) */
 #define CUDB_LIST       400             /* entries listed: the indexes' and the folders' */
-#define CUDB_FIND       250             /* entries read from one folder */
+#define CUDB_FIND       256             /* entries read from one folder: 250 files, and the OS's own "." and ".." (V200NOTEFIND) */
 #define CUDB_PIC_W      768             /* a picture file is decoded to at most this */
 #define CUDB_PIC_H      432
 #define CUDB_VERSION    1
