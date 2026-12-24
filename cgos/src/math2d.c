@@ -1473,20 +1473,16 @@ void m2_draw(expr_t const *e, int x, int L, cursor_t const *c)
     m2_blink_t *b = &m2_blink;
     if(!b->w) return;
     /* V200CARET: the line it is in, for the glide */
-    {
-        int lw, lu, ld;
-        m2_measure(e, &lw, &lu, &ld);
-        b->text = true;
-        b->lx = (int16_t)x; b->L = (int16_t)L; b->top = (int16_t)(L - lu); b->bot = (int16_t)(L + ld);
-        b->lit = sel_lit;
-        b->lx0 = (int16_t)sel_rx0; b->lx1 = (int16_t)sel_rx1; b->ly0 = (int16_t)sel_ry0; b->ly1 = (int16_t)sel_ry1;
-    }
+    int w, up, down;
+    m2_measure(e, &w, &up, &down);
+    b->text = true;
+    b->lx = (int16_t)x; b->L = (int16_t)L; b->top = (int16_t)(L - up); b->bot = (int16_t)(L + down);
+    b->lit = sel_lit;
+    b->lx0 = (int16_t)sel_rx0; b->lx1 = (int16_t)sel_rx1; b->ly0 = (int16_t)sel_ry0; b->ly1 = (int16_t)sel_ry1;
     if(blink_todo) { blink_shape(blink_todo); blink_todo = 0; return; }
     /* the rows the expression covers are kept, it is drawn again without the
        cursor over the box as it was before the cursor, and the box is taken
        (drawing order and black on black can't be told from the pixels) */
-    int w, up, down;
-    m2_measure(e, &w, &up, &down);
     int r0 = L - up + FR_Y, r1 = L + down + FR_Y;
     if(r0 > b->y0) r0 = b->y0;
     if(r1 < b->y0 + b->h - 1) r1 = b->y0 + b->h - 1;
