@@ -1,27 +1,20 @@
 # REPORT v200fmopts: the Further Maths options of every board, part of CG100+ 2.0.0
 
-Branch v200fmopts. It has v200aqafm (AQA's Further Maths) and main of 24 December in it. No other repo has a branch of this job. Nothing was flashed, copied to a
+Branch v200fmopts. It has v200aqafm (AQA's Further Maths) and main of 24 December, with v200core's parts, in it. No other repo has a branch of this job. Nothing was flashed, copied to a
 calculator, pushed or published. Everything was run in the PC simulator, and some of it again in the emulator of the calculator's processor.
 **None of it was run on a real calculator.**
 
-## A better path first: it needs the parts of v200core, and with them it fits
+## A better path first: Further Maths needed the parts, and has them now
 
-**The normal CGOS.g3a can't be built from this branch on its own.** Every file compiles; the link stops, because Solve a Question's tables need 503,772
-bytes and main's shared area has 425,984. With a larger area it would still be about 303,000 bytes over what the loader copies to RAM. No squeezing finds that.
-
-**Further Maths belongs in the maths part that v200core makes, and that was tried:** this branch and v200core (137655ff0) joined in a scratch copy, built for the calculator:
+On its own this job could not have been built: Solve a Question's tables had outgrown the shared area, and the add-in was about 303,000 bytes over what the
+loader copies to RAM. No squeezing finds that. Main has since got v200core's parts, main is merged here, and all of Further Maths is in the maths part:
 
 | | bytes |
 |---|---|
-| core, CGOS.g3a | 1,838,564 (258,588 left) |
-| the maths part, CGMATHS.CGP, with all of Further Maths | 1,545,716 |
-| everything together | 4,160,208 |
+| core, CGOS.g3a | 1,838,932 (258,220 left under 2 MiB) |
+| the maths part, CGMATHS.CGP | 1,545,712 |
 
-- That build, with its parts beside it, was run in the emulator with Casio's OS: eight of this job's questions gave the right answers. This job's 156 checks and
-  AQA's 208 pass there too.
-- **So merge v200core first, then this branch.** Seven files conflict and all are easy: keep this branch's side in the three `x_fmech` files, v200core's
-  `homesearch.h` with `HS_LABEL = 205` (there are 186 types now), both changes in `cas_cmd.c`, both lists in `baseline.txt`, and make `langlist.txt` again.
-- The scratch join was not put through all the suites. That is for whoever makes the real one.
+**So a calculator needs CGMATHS.CGP from the same build**, or these pages aren't there.
 
 Structure of the code: the new types are in headers of their own that x_solve.c includes (`x_fmopts.h`, `x_fmopts2.h`, `x_fmopts3.h`, `x_fmopts4.h`, `x_fmstat.h`,
 `x_fnum.h`). A separate C file would have needed dozens of the solver's helpers made public, and Python scripts would have been no use to someone who knows no maths.
@@ -112,7 +105,7 @@ again without the program, with SymPy, exact fractions or by trying every case (
 | x=g(x) that runs away said it converges | it says that it runs away | test (fix, fixd) |
 | Arc length: a cardioid and a cycloid gave 0, a letter a was dropped, an astroid stopped the program | right, with the letter | v200aqafmtest, and worked out again |
 | "6 decimal places are secure" when 3 were; "agrees to 0 decimal places" | only the figures the last values agree on, by the scheme's rule | test (mtg, seq, qua) |
-| A recurrence that isn't linear, or a rod of length 0, read memory nobody had written: a wrong answer or a crash | an empty answer of the exact maths is 0; the rod says Math ERROR | test (logi2, zero); 2,119 sequences of keys in a simulator that checks each memory access, after main was merged: clean |
+| A recurrence that isn't linear, or a rod of length 0, read memory nobody had written: a wrong answer or a crash | an empty answer of the exact maths is 0; the rod says Math ERROR | test (logi2, zero); 2,119 sequences of keys in a simulator that checks each memory access, on the merged code: clean |
 | Spearman with ties: only the formula, which is not exact then | r of the ranks too, and as the answer with Edexcel | test (ties) |
 | "Choose from each group" took a total that isn't the groups' | it says what the groups have | test (total) |
 
@@ -151,24 +144,29 @@ What it can do for practice:
 ## 5. Tests and builds
 
 - **New: `v200fmoptstest.py`, 156 checks**, in run.sh and baseline.txt.
-- Raised: lettertest 3238 to 3806 (letters typed in the new forms), v200qpicstest 316 to 410 (their pictures). None lowered.
-- Changed because there are more types or a form got more rows: PGDOWN counts in v110edexceltest and edxstatstest, the last keys of a few questions in v110fmpuretest,
-  v110fmmechtest and v110fmstatstest, the list of Further pages in v110auditmathstest. Their expected answers are the same. In lettertest, Edexcel's "Total of two X"
-  is one row further down; its picture is the one main has.
-- Builds: `tools/build-giac.sh` and `CG_ROM_MIB=8 ./build.sh hwbig` pass. `./build.sh cgos` and `tools/build-codemap-test.sh` have no compile error and stop at the link (see the top).
-- The suites that aren't long emulator runs were run after main was merged, with the giac build standing in for the CGOS.g3a that can't be linked: all at baseline but
-  six checks in gint1test, batlogtest, v101crashtest (2), v110colourtest, v101pythontest and py129test. Each wants the normal build: its size, or its ELF file.
-- **"ALL AT BASELINE" can't be reached on this branch** before it is joined with v200core, because some suites load the normal CGOS.g3a. The full run is made as the last step on the
-  finished commit, and its result is given with the hand-over, not here.
-- In the emulator, with the giac build: 16 questions gave the simulator's answers, each on screen within 1.5 seconds of the last key.
+- Raised: lettertest to 3806 (letters typed in the new forms), v200qpicstest to 410 (their pictures). None lowered.
+- Changed because there are more types or a form got more rows: PGDOWN or DOWN counts in v110edexceltest, edxstatstest, oct21stattest and edxhunttest, the last keys of a few
+  questions in v110fmpuretest, v110fmmechtest and v110fmstatstest, the list of Further pages in v110auditmathstest, and 23 lines of the AQA search list in
+  `edxsearch_aqa.txt`. Two of those lines changed for A-level: SOLVE INEQUALITY lists the inequality pages, CONTINUITY CORRECTION finds χ² with Yates.
+  purehunttest reads an answer that is on two lines now. Expected answers are the same everywhere. In lettertest, Edexcel's "Total of two X" is one row further down.
+- One mistake of this job was found by edxfix5test after the merge and mended: a pdf in t (f(t)=t/2) gave Syntax ERROR, because the form has 18 rows now and the copy made
+  for a question in another letter had 16.
+- Builds: `./build.sh cgos`, `tools/build-giac.sh`, `tools/build-codemap-test.sh` and `CG_ROM_MIB=8 ./build.sh hwbig` pass, no errors and no new warnings in this job's files.
+- The giac build has little static RAM left; 3 KB of the search's tables went to the heap for it.
+- All suites were run once on a trial copy of this merge: 214 of 221 at baseline. Of the other seven, six are mended or were caused by the copy's place, and one had
+  one check more than its baseline. The full run on the finished commit is made as the last step, and its result is given with the hand-over, not here.
+- Memory: 2,119 sequences of keys, this job's test and edxfix5test in a simulator that checks each memory access: clean, on the merged code.
+- In the emulator, normal build with its parts beside it (the trial copy): eight questions right. With the giac build, before the merge: 16 questions gave the simulator's
+  answers, each on screen within 1.5 seconds of the last key.
 
 ## 6. For Criftal
 
 - Answer rows with words are wrapped when they are too wide, in Edexcel's forms too (Two-Way Table, Projectile, Variable
   Acceleration, F=ma, Speed-Time Graph, Parametric Curve, Locate a Root). Eight recorded pictures in lettertest are new.
 - Proof > Standard has "A log is irrational" now, with both boards, below √2's.
-- `HS_EDX_LABEL` is 205, not 160: the types' numbers had reached it. A new type past 205 stops the build.
+- `HS_LABEL` (it was `HS_EDX_LABEL`) is 205, not 160: the types' numbers had reached it. A new type past 205 stops the build.
 - The macro TO of the Further files is TO_ now; it clashed with the row name TO in x_paper2.h.
+- The search was kept from giving Further pages for PROVE COSEC, ROOT DECIMAL PLACES and ABOUT TO SLIP; the A-level pages come first there.
 - Nothing in Edexcel's A-level, GCSE or science tools was changed beyond that and the seven search phrases.
 
 ## 7. For the record

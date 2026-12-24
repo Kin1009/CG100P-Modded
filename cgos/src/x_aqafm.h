@@ -381,6 +381,7 @@ static bool t_fdet(A)
             for(int q = 0; q < 3 && all; q++) {
                 #define AT(l) (way ? mat_at(&M, q, l) : mat_at(&M, l, q))
                 n[q] = op == 0 ? AT(i) : op == 1 ? c_sub(AT(i), AT(j)) : op == 2 ? c_add(AT(i), AT(j)) : c_add(c_add(AT(0), AT(1)), AT(2));
+                #undef AT
                 n[q] = cas_expand(n[q]);
                 if(!zero_e(n[q])) { some = true; all = f_divides(fs[k], n[q]); }
             }
