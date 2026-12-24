@@ -4,17 +4,29 @@ First the quick ones, as many at a time as the PC has threads (CG_QUICK_JOBS), t
 ones (long runs of the emulated calculator), N at a time (CG_HEAVY_JOBS, 4), in the order given: all together they starve each other
 and run out of time. Output of each: out/<suite>.txt. out/cpu.txt gets a line for each: suite, CPU seconds (its own and those of
 everything it started), seconds by the clock. CG_TESTED_DIR/suites.json remembers those for the next run's order."""
-import json, os, signal, subprocess, sys, threading, time
+import json, os, runpy, signal, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 OUT = os.environ.get('SCORE_OUT', 'out')
 LIMIT = float(os.environ.get('SUITE_TIMEOUT') or 5400)
 lock, cost = threading.Lock(), {}
 
 
+def patient():
+    """a suite's own limits for a run ("the simulator hangs") are seconds by the clock, meant for a PC that is free: on a full one they
+    count as many times longer as it is full (CG_PATIENCE: that many times), or runs that only waited for their turn are failures"""
+    def wrap(f):
+        def g(self, *a, timeout=None, **k):
+            full = float(os.environ.get('CG_PATIENCE') or 4 * os.getloadavg()[0] / os.cpu_count())
+            return f(self, *a, timeout=timeout and timeout * max(1, full), **k)
+        return g
+    P = subprocess.Popen
+    P.communicate, P.wait = wrap(P.communicate), wrap(P.wait)
+
+
 def one(n):
     t0 = time.time()
     with open('%s/%s.txt' % (OUT, n), 'wb') as f:
-        p = subprocess.Popen([sys.executable, n + '.py'], stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
+        p = subprocess.Popen([sys.executable, os.path.abspath(__file__), '--suite', n + '.py'], stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
         late = threading.Timer(LIMIT, lambda: os.killpg(p.pid, signal.SIGTERM))
         late.start()
         _, st, ru = os.wait4(p.pid, 0)
@@ -44,4 +56,8 @@ def main(a):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    if sys.argv[1:2] == ['--suite']:
+        sys.argv = sys.argv[2:]
+        sys.path[0] = os.path.dirname(os.path.abspath(sys.argv[0]))
+        patient(); runpy.run_path(sys.argv[0], run_name='__main__')
+    else: main(sys.argv[1:])

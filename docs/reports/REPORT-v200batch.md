@@ -71,12 +71,14 @@ cache), latetest (no emulator, pairs of simulator runs).
 - **Against real failures.** For seven jobs of the last month where an emulator suite failed, the rules pick the suite that failed in six (each of them had touched the start, `lib/` or
   the build, so the answer there is "all of them", not a fine choice). The seventh changed only maths and
   failed v200animtest because the bigger file moved the timing; that kind of failure is what the full run on main is for.
-- **The new run.sh for real**, every suite, three times before the last one. The slow suites were at full score each time. What it showed was mended:
+- **The new run.sh for real**, every suite, four times before the last one. The slow suites were at full score each time. What it showed was mended:
   v110mergetest looked for the time limit's old words in run.sh (it now lets a suite hang and sees it ended); the quick suites started all 197 at once, now as many
-  as the PC has threads (15 minutes by the clock instead of 45, the PC less busy); and on a full PC a few quick suites ran out of time (calctest, gttest2,
-  v101pythontest; all at their baseline alone). So suites below their baseline now run once more by themselves, and the output and the log
-  of runs say which passed only then. Only a suite that fails both times fails the run.
-- New suite: `groupstest` (64 checks). loadertest has one more (the giac build's static memory stays below its limit), v1mergetest finds its three commits by date, so it
+  as the PC has threads (15 to 30 minutes by the clock instead of 45); and on a full PC a few quick suites failed (calctest, gttest2,
+  v101pythontest; all at their baseline when alone). The cause: a suite allows a simulator run, say, 20 seconds by the clock, to catch one that hangs, and with five
+  times more work than threads a run of 0.1 seconds can wait that long for its turn. The 1,000 Calculate runs draw the same bytes when 150 of them share one thread, so
+  only the limit was wrong. These limits now stretch with how full the PC is, and are what they were on a free one. Suites below their
+  baseline also run once more by themselves, and the output and the log of runs say which passed only then. Only a suite that fails both times fails the run.
+- New suite: `groupstest` (66 checks). loadertest has one more (the giac build's static memory stays below its limit), v1mergetest finds its three commits by date, so it
   passes on the public history as well.
 
 ## Not checked

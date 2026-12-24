@@ -170,6 +170,11 @@ put(r, 'cgos/tests/bquick.once', '')
 p = run('--touched', CG_ANYWAY='1')
 check('a suite that fails once and passes by itself: passed, and said', p.returncode == 0 and 'only at the second try: bquick\n' in p.stdout and last(p) == 'ALL AT BASELINE'
       and 'second try: bquick' in open(NOTES + '/runs.log').read() and 'passed 1 of 2' in open(r + '/cgos/tests/out/bquick-first.log').read(), p.stdout + p.stderr)
+put(r, 'cgos/tests/cquick.py', 'import subprocess\ntry: subprocess.run(["sleep", "1"], timeout=.2); print("passed 2 of 2")\nexcept subprocess.TimeoutExpired: print("passed 1 of 2")\n')
+one, two = run('cquick', CG_PATIENCE='50'), run('cquick', CG_PATIENCE='1')
+check('a full PC: a run inside a suite may take longer', 'cquick     2 of 2' in one.stdout, one.stdout + one.stderr)
+check('... a free one: its limit is its limit', 'cquick     1 of 2' in two.stdout, two.stdout + two.stderr)
+os.remove(r + '/cgos/tests/cquick.py')
 p = run('aslow')
 check('named ones: only those', p.returncode == 0 and ran(p) == {'aslow'}, p.stdout + p.stderr)
 start = lambda **e: subprocess.Popen(['./run.sh'], cwd=r + '/cgos/tests', env=dict(env, CG_TESTED_DIR=NOTES, CG_FULL_LOCK=T + '/full', CG_WAIT_LOG=T + '/log', **e), stdout=subprocess.PIPE,
