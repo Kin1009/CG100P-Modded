@@ -453,7 +453,7 @@ static int t_node(tree_t *t, char const *s) { for(int i = 0; i < t->n; i++) if(!
 /* money and chances: as a decimal where it ends within 6 places */
 static char *rat_dec(rat_t v)
 {
-    static char t[16][44];
+    static char (*t)[44]; DM_KEEP(t, 16);
     static int k;
     long long ten = 1;
     int p = 0;

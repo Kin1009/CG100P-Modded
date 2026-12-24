@@ -41,7 +41,7 @@ static bool read_lp(lp_t *l, int most)
 }
 static char *side(rat_t const *a, int n)             /* "2x + 3y" */
 {
-    static char t[4][90];
+    static char (*t)[90]; DM_KEEP(t, 4);
     static int k;
     char *o = t[k++ & 3];
     int z = 0;

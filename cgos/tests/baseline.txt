@@ -185,7 +185,7 @@ pycmptest 797 797
 py129libtest 88 88
 py129safetest 64 64
 v200kinbigtest 7247 7247
-v200qpicstest 316 316
+v200qpicstest 318 318
 v200binomtest 735 735
 loadertest 7 7
 scitabletest 1130 1130
@@ -204,4 +204,4 @@ purehunttest 342 342
 packstest 49 49
 v200edgestest 701 701
 v200cstest 1933 1933
-v200disctest 1539 1539
+v200disctest 1545 1545

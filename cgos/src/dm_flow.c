@@ -65,7 +65,7 @@ static bool ends(flow_t *w, char const *typed, bool out, unsigned *set)
 }
 static char *set_text(flow_t const *w, unsigned set)
 {
-    static char t[2][120];
+    static char (*t)[120]; DM_KEEP(t, 2);
     static int k;
     char *o = t[k++ & 1];
     int n = 0;

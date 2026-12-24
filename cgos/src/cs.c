@@ -1030,10 +1030,12 @@ bool cs_term(char const *q)
     };
     int n = (int)strlen(q);
     while(n && q[n - 1] == ' ') n--;
+    int part = 5;                       /* letters that are enough for the start of a word ... */
     for(int i = 0; i < (int)(sizeof terms / sizeof *terms); i++) {
+        if(terms[i][0] == 'k') part = 7;        /* ... from Discrete's first on: TABLE is no tableau, SIMPLE no simplex, TRANS no transportation */
         int w = (int)strcspn(terms[i], " "), l = (int)strlen(terms[i]);
         for(char const *p = q; n > l && (p = strstr(p, terms[i])); p++) if((p == q || p[-1] == ' ') && (!p[l] || p[l] == ' ' || p[l] == 's')) return true;       /* (anywhere in it: INITIAL SIMPLEX TABLEAU) */
-        if(l == w ? n >= 5 && n <= l && !strncmp(q, terms[i], n) : n >= w + 2 && !strncmp(q, terms[i], n < l ? n : l)) return true;   /* (one more letter may follow: gates, circuits) */
+        if(l == w ? n >= part && n <= l && !strncmp(q, terms[i], n) : n >= w + 2 && !strncmp(q, terms[i], n < l ? n : l)) return true;   /* (one more letter may follow: gates, circuits) */
     }
     return false;
 }

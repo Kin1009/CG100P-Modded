@@ -51,6 +51,8 @@ rat_t rat_sub(rat_t a, rat_t b);
 rat_t rat_mul(rat_t a, rat_t b);
 rat_t rat_div(rat_t a, rat_t b);
 int rat_cmp(rat_t a, rat_t b);
+/* A function's own strings, on the heap from its first call on: static RAM is full in the build with giac */
+#define DM_KEEP(t, n) if(!t && !(t = calloc(n, sizeof *t))) return (char *)""
 #define rat_sign(a) ((a).n < 0 ? -1 : (a).n > 0)
 bool rat_read(char const *s, rat_t *v);  /* "", "-3", "2.5", "7/2"; "" is 0 */
 char *rat_str(rat_t v);                 /* in one of sixteen buffers */

@@ -683,7 +683,7 @@ def ways():
         for lead in ('CATALOG', '0'):
             f = [x for x in screen(keys(lead + ' "%s"' % w)) if not re.match('Search:|Question:', x)]
             check('search/%s/%s' % (lead, w), any(x.startswith(name) for x in f[:1] + [x for x in f if x[:2] not in ('',)][:2]), f[:4])
-    for w in ('GRAPH', 'MATRIX', 'VECTOR', 'NORMAL', 'TANGENT', 'TREE DIAGRAM', 'PROBABILITY', 'DISCRETE', 'AT LEAST ONCE', 'MAXIMUM', 'MINIMUM', 'NETWORK DIAGRAM'):
+    for w in ('GRAPH', 'MATRIX', 'VECTOR', 'NORMAL', 'TANGENT', 'TREE DIAGRAM', 'PROBABILITY', 'DISCRETE', 'AT LEAST ONCE', 'MAXIMUM', 'MINIMUM', 'NETWORK DIAGRAM', 'TABLE', 'SIMPLE', 'SIMPLE HARMONIC', 'TRANS', 'TWO WAY TABLE', 'PROVE ODD'):
         f = [x for x in screen(keys('CATALOG "%s"' % w)) if not x.startswith('Search:') and x != 'HOME']
         check('search/maths first/' + w, f and 'Discrete' not in f[0].split('  ')[-1:], f[:3])
     check('ways/+ off', 'Discrete' not in keys('0 "KRUSKAL"', SIM_VANILLA='1'))
@@ -693,5 +693,5 @@ def ways():
 
 if __name__ == '__main__':
     for f in tests: f()
-    print('%d of %d' % (good, tot))
+    print('v200disc: passed %d of %d' % (good, tot))
     sys.exit(good != tot)

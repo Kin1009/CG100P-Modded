@@ -2748,9 +2748,11 @@ static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *f
     }
 #endif
     /* Computer Science's tools behind all that, for it has everyday words; before it for a term that maths has not */
-    int first = lowc < MISS && cs_term(q) ? 0 : n, k = first;
+    bool term = cs_term(q);
+    bool stray = !term && (lowc >= MISS || !strcmp(q, "table"));    /* a word is missing (PROVE ODD, TWO WAY TABLE), or it is only in "tableau": not Discrete */
+    int first = lowc < MISS && term ? 0 : n, k = first;
     for(int s = lowc / MISS * MISS, e = s + MISS; s < e && lowc != 255; s++)
-        for(int i = cs0; i < all && at < NSCI; i++) if(sc[i] == s) {
+        for(int i = cs0; i < all && at < NSCI; i++) if(sc[i] == s && !(stray && !strcmp(cs_subject(i - cs0), "Discrete"))) {
             memmove(found + k + 1, found + k, (size_t)(n - k) * sizeof *found);
             found[k++] = (uint16_t)(SCI0 + SCISUB + i - sci_count());
             n++; at++;
@@ -3578,6 +3580,7 @@ static int discrete_rows(char const *raw, int n)
 {
     char q[80] = "", w[72];                 /* (as typed: a tableau is no table) */
     for(char const *p = raw; next_word(&p, w); ) if(!stop_word(w)) add_word(q, sizeof q, w);
+    if(!strcasecmp(q, "table")) return n;
     int own0 = sci_count() + sci_subjects(), at = 0, k = cs_term(q) ? 0 : n;
     for(int s = 0; s < MISS; s++) for(int i = 0; i < cs_count() && at < 8; i++) {
         if(strcmp(cs_subject(i), "Discrete") || words_score(sci_score1, own0 + i, q) != s) continue;

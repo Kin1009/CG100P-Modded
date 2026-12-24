@@ -147,7 +147,7 @@ static bool arc_marks(net_t *g, char const *s, uint8_t *mark, uint8_t bit)
 }
 static char *arc_name(net_t const *g, arc_t const *a)
 {
-    static char t[8][16];
+    static char (*t)[16]; DM_KEEP(t, 8);
     static int k;
     char *o = t[k++ & 7];
     bool turn = strcmp(g->name[a->a], g->name[a->b]) > 0;

@@ -76,7 +76,7 @@ static bool solve(game_t const *g, unsigned rows, unsigned cols, rat_t *p, rat_t
 }
 static char *mix(char const nm[GN][6], rat_t const *p, int n)
 {
-    static char t[2][160];
+    static char (*t)[160]; DM_KEEP(t, 2);
     static int k;
     char *o = t[k++ & 1];
     int z = 0;
@@ -87,7 +87,7 @@ static char *mix(char const nm[GN][6], rat_t const *p, int n)
 /* "2p + 1" */
 static char *line_text(rat_t m, rat_t c, char const *x)
 {
-    static char t[6][60];
+    static char (*t)[60]; DM_KEEP(t, 6);
     static int k;
     char *o = t[k++ % 6];
     rat_t a = m, b = c;

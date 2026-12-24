@@ -60,7 +60,7 @@ static unsigned reach(uint32_t const *adj, unsigned from, unsigned in)
 }
 static char *names(gr_t const *q, unsigned set)
 {
-    static char t[4][90];
+    static char (*t)[90]; DM_KEEP(t, 4);
     static int k;
     char *o = t[k++ & 3];
     int n = 0;
@@ -95,7 +95,8 @@ static bool block_planar(uint32_t const *full, unsigned in, face_t *f)          
         unsigned inside = 0;
         #define TRY(att, ins) do { unsigned at_ = (att); int c_ = 0, w_ = -1; \
             for(int z_ = 0; z_ < nf; z_++) { unsigned m_ = 0; for(int y_ = 0; y_ < f[z_].n; y_++) m_ |= 1u << f[z_].v[y_]; if((at_ & ~m_) == 0) { c_++; w_ = z_; } } \
-            if(!c_) return false; if(c_ < best) { best = c_; bf = w_; s0 = __builtin_ctz(at_); s1 = __builtin_ctz(at_ & (at_ - 1)); inside = (ins); } } while(0)
+            if(!c_) return false; \
+            if(c_ < best) { best = c_; bf = w_; s0 = __builtin_ctz(at_); s1 = __builtin_ctz(at_ & (at_ - 1)); inside = (ins); } } while(0)
         for(int u = 0; u < DN; u++) for(int v = u + 1; v < DN; v++) if(done >> u & 1 && done >> v & 1 && adj[u] >> v & 1 && !(left[u] >> v & 1)) TRY(1u << u | 1u << v, 0);
         for(unsigned rest = in & ~done; rest; ) {
             unsigned c = reach(adj, rest & -rest, in & ~done), att = 0;
@@ -492,7 +493,8 @@ static bool run_euler(void)
     int found = 0;
     #define EACH(what) for(long long x = lx ? 1 : 0; x <= (lx ? ly ? 60 : 500 : 0); x++) for(long long y = ly ? 1 : 0; y <= (ly ? 60 : 0); y++) if(!G(x, y)) { \
         long long v = value(s[0], x, y), ed = value(s[1], x, y), f = value(s[2], x, y); if(v < 1 || f < 1 || ed < v - 1) continue; char w[40] = ""; int k = 0; \
-        if(lx) CS_APP(w, k, "x = %lld", x); if(ly) CS_APP(w, k, "%sy = %lld", k ? ", " : "", y); what }
+        if(lx) CS_APP(w, k, "x = %lld", x); \
+        if(ly) CS_APP(w, k, "%sy = %lld", k ? ", " : "", y); what }
     EACH( if(found++ < 8) cs_answer("%s: v = %lld, e = %lld, f = %lld", w, v, ed, f); )
     if(!found) cs_answer("No positive whole numbers fit");
     cs_working();
