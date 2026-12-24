@@ -1,6 +1,6 @@
 # REPORT v200fmopts: the Further Maths options of every board, part of CG100+ 2.0.0
 
-Branch v200fmopts. It has v200aqafm (AQA's Further Maths) and main of 24 December, with v200core's parts, in it. No other repo has a branch of this job. Nothing was flashed, copied to a
+Branch v200fmopts. It has v200aqafm (AQA's Further Maths) and main of 24 December, with v200core's parts and v200disc's Discrete, in it. No other repo has a branch of this job. Nothing was flashed, copied to a
 calculator, pushed or published. Everything was run in the PC simulator, and some of it again in the emulator of the calculator's processor.
 **None of it was run on a real calculator.**
 
@@ -11,8 +11,8 @@ loader copies to RAM. No squeezing finds that. Main has since got v200core's par
 
 | | bytes |
 |---|---|
-| core, CGOS.g3a | 1,838,932 (258,220 left under 2 MiB) |
-| the maths part, CGMATHS.CGP | 1,545,712 |
+| core, CGOS.g3a | 1,844,984 (252,168 left under 2 MiB) |
+| the maths part, CGMATHS.CGP | 1,545,728 |
 
 **So a calculator needs CGMATHS.CGP from the same build**, or these pages aren't there.
 
@@ -126,7 +126,7 @@ before they show it.
   A-level rows kept their places.
 - Each topic is found by every board's word for it (rank-sum, Wilcoxon and Mann-Whitney; Leibnitz and Leibniz). No board's name is on any screen.
 - The search did more work with so many types. It now skips types by a word's first two letters, and stops at a list's best match. v110searchtest's limit holds.
-- With the new types there, seven science phrases (OVERALL ORDER, DIGITAL SIGNAL and others) fell below too many maths rows. They are in their forms' key words now. scitest is back at 8870.
+- With the new types there, eight science phrases (OVERALL ORDER, DIGITAL SIGNAL and others) fell below too many maths rows. They are in their forms' key words now. scitest is at its baseline.
 
 ![search](../shots/v200fmopts/search.png)
 
@@ -144,11 +144,11 @@ What it can do for practice:
 ## 5. Tests and builds
 
 - **New: `v200fmoptstest.py`, 156 checks**, in run.sh and baseline.txt.
-- Raised: lettertest to 3806 (letters typed in the new forms), v200qpicstest to 410 (their pictures). None lowered.
+- Raised: lettertest to 3806 (letters typed in the new forms), v200qpicstest to 412 (their pictures). None lowered.
 - Changed because there are more types or a form got more rows: PGDOWN or DOWN counts in v110edexceltest, edxstatstest, oct21stattest and edxhunttest, the last keys of a few
   questions in v110fmpuretest, v110fmmechtest and v110fmstatstest, the list of Further pages in v110auditmathstest, and 23 lines of the AQA search list in
   `edxsearch_aqa.txt`. Two of those lines changed for A-level: SOLVE INEQUALITY lists the inequality pages, CONTINUITY CORRECTION finds χ² with Yates.
-  purehunttest reads an answer that is on two lines now. Expected answers are the same everywhere. In lettertest, Edexcel's "Total of two X" is one row further down.
+  In two lists of `gcseboard_alevel.txt` (HAS CHANGED, MASS OF A) one science row is one place lower. purehunttest reads an answer that is on two lines now. Expected answers are the same everywhere. In lettertest, Edexcel's "Total of two X" is one row further down.
 - One mistake of this job was found by edxfix5test after the merge and mended: a pdf in t (f(t)=t/2) gave Syntax ERROR, because the form has 18 rows now and the copy made
   for a question in another letter had 16.
 - Builds: `./build.sh cgos`, `tools/build-giac.sh`, `tools/build-codemap-test.sh` and `CG_ROM_MIB=8 ./build.sh hwbig` pass, no errors and no new warnings in this job's files.
@@ -167,7 +167,7 @@ What it can do for practice:
 - `HS_LABEL` (it was `HS_EDX_LABEL`) is 205, not 160: the types' numbers had reached it. A new type past 205 stops the build.
 - The macro TO of the Further files is TO_ now; it clashed with the row name TO in x_paper2.h.
 - The search was kept from giving Further pages for PROVE COSEC, ROOT DECIMAL PLACES and ABOUT TO SLIP; the A-level pages come first there.
-- Nothing in Edexcel's A-level, GCSE or science tools was changed beyond that and the seven search phrases.
+- Nothing in Edexcel's A-level, GCSE or science tools was changed beyond that and the eight search phrases.
 
 ## 7. For the record
 
@@ -175,5 +175,6 @@ What it can do for practice:
 - Papers: June 2024 of Y434, Y435, Y545 and 9FM0/3A are used up. June 2022 of 9FM0/3B, 3C, 4B, 4C, Y542 and Y543, and Y436 of June 2022 to 2024 were read, not sat.
 - Still missing, most marks first: slope fields (Y436); a triangle on a conic (3 marks, FP1); a base that is a letter (3, Y545); names of reflections and abelian subgroups (up to 6, Y435).
 - The new pages are in English in the other five languages.
-- Discrete (v200disc) can use the Groups and Counting pages as they are.
+- Discrete's own pages (v200disc) are in this branch too. Its report lists groups and binary operations as missing, the paper's largest topic: "Further: Groups, Cayley Table"
+  and "Further: Binary Operation a*b" are those pages. No Discrete paper was sat with them.
 - Checks that need a real calculator are in the maintainer's device list.
