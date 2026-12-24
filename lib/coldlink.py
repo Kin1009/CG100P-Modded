@@ -126,8 +126,8 @@ def users(n):
     while more:
         got = {m for m in reach if reach[m] & s} | s
         more, s = got != s, got
-    return sum(1 << i for i, m in enumerate(order()) if m in s)
-def order(): return [n for f in dict.fromkeys(part_file.values()) for n in part_file if part_file[n] == f]
+    return sum(1 << i for i, m in enumerate(part_order()) if m in s)
+def part_order(): return [n for f in dict.fromkeys(part_file.values()) for n in part_file if part_file[n] == f]
 
 CALLS = 64      # stub calls inside one another that are kept track of
 def stubs():

@@ -192,6 +192,7 @@ with tempfile.TemporaryDirectory() as st:
 
 # 5. the real chain in the emulator
 sys.path.insert(0, HERE)
+import partfiles
 import v101emu as E
 if E.missing() or not os.path.exists(E.NORMAL):
     print('not checked in the emulator: no %s' % ', '.join(E.missing() or [E.NORMAL]))
@@ -207,7 +208,7 @@ else:
 
     def fresh(c):
         st, sh = '%s/%s.state' % (E.WORK, c), lambda n: E.shot('%s-%s' % (c, n))
-        o = E.drv('load=' + first, *(pick(CTRY.index(c) + 1) if c != 'int' else []), C, 'put=%s:CGOS.g3a' % E.NORMAL, 'launch=CGOS.g3a',
+        o = E.drv('load=' + first, *(pick(CTRY.index(c) + 1) if c != 'int' else []), C, *partfiles.puts(E.NORMAL), 'put=%s:CGOS.g3a' % E.NORMAL, 'launch=CGOS.g3a',
                   'wait=2000', *E.TOUR, 'OK', 'wait=3000', 'shot=' + sh('home'), 'save=' + st, C)
         return o, sh('home')
 

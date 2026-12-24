@@ -25,6 +25,7 @@ simulator counts the tour as shown unless SIM_ONBOARD=1 (then it keeps what was 
              simulator's; Exit CG100+ and start again: HOME (the flag read back); the giac build's page 3
     python3 tests/onbtest.py [-v] [--update] [--previews]   --previews: PNGs in docs/shots/v1onb/"""
 import os, re, sys, struct, subprocess, tempfile, shutil, io
+import partfiles
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -407,7 +408,7 @@ def emu(name, keys, g3a):
     shot = os.path.join(EOUT, name + '.png')
     if os.path.exists(shot):
         os.remove(shot)
-    subprocess.run([CGEMU, '-flash', FLASH, '-states', ESTATES, '--file', MPM + ':mpm.bin', '--g3a', g3a] + keys.split()
+    subprocess.run([CGEMU, '-flash', FLASH, '-states', ESTATES, '--file', MPM + ':mpm.bin', *partfiles.files(g3a), '--g3a', g3a] + keys.split()
                    + ['panel=' + shot], capture_output=True, timeout=3600)
     return shot
 

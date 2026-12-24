@@ -37,7 +37,7 @@ fxsdk build-cg "$@"
 rm -f ./*.CGP parts.json
 if [ -f build-cg/parts/parts.json ]; then
     cp build-cg/parts/*.CGP .
-    python3 ../lib/partsjson.py build-cg/parts/parts.json "$(ls *.g3a | head -1)" "$id" parts.json
+    python3 ../lib/partsjson.py build-cg/parts/parts.json "$(grep -l "CGSET:$(sed -n 's/.*"set": "\([0-9a-f]*\)".*/\1/p' build-cg/parts/parts.json)" ./*.g3a | head -1 | cut -c3-)" "$id" parts.json
     ls -la ./*.CGP
 fi
 ls -la *.g3a

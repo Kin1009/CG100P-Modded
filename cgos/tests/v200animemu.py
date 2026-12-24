@@ -4,6 +4,7 @@ breakpoints. Every step of an animation ends in anim_step (theme.c): the times i
 
 cgemu runs 45 million instructions a second and has no caches or bus waits: a real calculator's times differ
 (~/dev/cg100/DEVICE-TODO.md has what to look at there)."""
+import partfiles
 import os, re, struct, subprocess, threading
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -90,9 +91,10 @@ def cfg(name, vals):
     return p
 
 
-def installed(name, vals, g3a=None, files=(), start=True):
-    """CG100+'s HOME with those settings: a state (start=False: it is installed, the OS's menu is open)"""
+def installed(name, vals, g3a=None, files=(), start=True, parts=True):
+    """CG100+'s HOME with those settings: a state (start=False: it is installed, the OS's menu is open; parts=False: without its parts)"""
     g3a = g3a or E.NORMAL
+    files = tuple(files) + (tuple(partfiles.of(g3a)) if parts else ())
     c = cfg(name, vals)
     with _lock: b = E.base()
     st, kf = WORK + '/' + name + '.state', WORK + '/' + name + '.key'

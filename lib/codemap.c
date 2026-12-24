@@ -88,7 +88,7 @@ static void purge(void const *p, size_t n)
 }
 
 /* V200CORE: parts in an add-in that runs from flash. The table is the loader's, at the start of 64 KiB whose rest it gives us as
-   free RAM ("_ld2"): the entries of the parts' addresses lie in that rest, so it is taken before anyone else has it. After a
+   free RAM ("_ld2"; one from before 1.0.0 leaves it unused): the entries of the parts' addresses lie in that rest, so it is taken before anyone else has it. After a
    write to storage the loader makes the table again, but only the image's pages, and those are all it maps in the OS's world */
 static void flash_parts(void)
 {
@@ -96,11 +96,12 @@ static void flash_parts(void)
     uint32_t *t = (uint32_t *)(uintptr_t)gint_cu_flash_table;
     uint32_t image = gint_cu_flash_pages, first = ((uint32_t)(uintptr_t)part_ram - BASE) >> 12;
     uint32_t end = ((uint32_t)(uintptr_t)part_end - BASE + 0xFFF) >> 12;
-    uint32_t *mine = first < image ? NULL : kmalloc((end - image) * 4, "_ld2");
+    uint32_t *mine = first < image || end > 0x4000 ? NULL
+        : kmalloc_get_arena("_ld2") ? kmalloc((end - image) * 4, "_ld2") : t + image;
     uint8_t *raw = mine ? kmalloc(0x1FFF, "_ld1") : NULL;
     if(!raw || mine < t + image || mine > t + first || (uint32_t)(mine - t) + (end - image) < end) {
         kfree(raw);
-        kfree(mine);
+        if(mine != t + image) kfree(mine);
         return;                             /* (the parts can't be opened; the rest of the add-in runs) */
     }
     uint8_t *zero = (uint8_t *)(((uintptr_t)raw + 0xFFF) & ~(uintptr_t)0xFFF);

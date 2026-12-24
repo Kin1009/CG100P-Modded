@@ -3,7 +3,7 @@
    opens the part first. One that can't be opened (not installed, damaged ...) says so in a message, and the stub
    answers 0. What only shows (a list, a search) asks PART_THERE first and leaves out what isn't installed.
    Opening one reads storage, so the OS has the screen meanwhile: only at the start of something, and draw it all after.
-   In the simulator and the giac build the parts are in the program; SIM_NOPART=python,pyplus (names) hides them. */
+   In the simulator the parts are in the program; SIM_NOPART=python,pyplus (names) hides them. */
 #pragma once
 #include <stdbool.h>
 #include "coldstr.h"
@@ -67,5 +67,5 @@ void parts_make_room(uint32_t size);
 #define PART_KEPT(name) ({ extern part_kept_t const part_kept_##name; &part_kept_##name; })
 #else
 part_kept_t const *part_kept(part_keep_t const *k);               /* (all in the program: read from the table itself) */
-#define PART_KEPT(name) ({ extern part_keep_t const part_keep_##name; part_kept(&part_keep_##name); })
+#define PART_KEPT(name) ({ extern part_keep_t const part_keep_##name; static part_kept_t const *k_; k_ ? k_ : (k_ = part_kept(&part_keep_##name)); })
 #endif

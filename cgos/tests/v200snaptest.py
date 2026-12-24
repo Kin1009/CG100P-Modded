@@ -22,6 +22,7 @@ os.environ.setdefault('CG_EMU_GO', os.path.join(HOMED, 'dev/cg100/casio-emu/casi
 SIZE = max(0, os.path.getsize('../CGOS.g3a') - 2360000) // 5500 + 1 if os.path.exists('../CGOS.g3a') else 0        # ms: see 'long'
 WORK = os.environ.get('CG_V200SNAP_WORK', os.path.join(HERE, 'out', 'v200snap'))    # a folder a worktree: lanes run at once
 os.environ['CG_V101_WORK'] = WORK + '/base'
+import partfiles                                        # noqa: E402
 import v101emu as E                                     # noqa: E402
 from onbcfg import seen_cfg                             # noqa: E402
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')
@@ -275,9 +276,9 @@ def cfg(name, vals):
 def installed(name, g3a, vals):
     """Calculate open in that CG100+ with those settings: a state"""
     c, b, st, kf = cfg(name, vals), E.base(), WORK + '/' + name + '.state', WORK + '/' + name + '.key'
-    key = E.sha(b, g3a, c, WORK + '/drv')
+    key = E.sha(b, g3a, c, WORK + '/drv', *partfiles.paths(g3a))
     if not os.path.exists(st) or not os.path.exists(kf) or open(kf).read() != key:
-        o = drv('load=' + b, 'put=%s:CG100P.CFG' % c, 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=2000', 'press=EXE', 'wait=9000', 'save=' + st)
+        o = drv('load=' + b, 'put=%s:CG100P.CFG' % c, *partfiles.puts(g3a), 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=2000', 'press=EXE', 'wait=9000', 'save=' + st)
         if 'launch CGOS.g3a settled true' in o: open(kf, 'w').write(key)
         else: print('not installed: %s: %s' % (name, o[-300:]))
     return st

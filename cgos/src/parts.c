@@ -20,6 +20,11 @@ static __attribute__((unused)) void can_not(char const *title, int why, void (*b
     popup_message(t, part_why(why), behind);
 }
 
+#ifdef CG_LATE_TEST
+void late_test_open(char const *name);          /* (tests/latetest.py: a simulator whose parts are closed until something opens them) */
+bool late_test_is_open(late_t const *p);
+void late_test_peek(bool on);
+#endif
 #if !defined CG_COLD && !defined CG_PARTS
 static void const *in_row(uint8_t const *row, int at) { void const *p; memcpy(&p, row + at, sizeof p); return p; }
 /* what coldlink.py does for the calculator */
@@ -31,6 +36,15 @@ part_kept_t const *part_kept(part_keep_t const *k)
     if(w == 16) return &was[0].v;           /* (more of them than places: a test would show it) */
     char const **t = NULL;
     int n = 0;
+    char *raw = NULL;
+#ifdef CG_LATE_TEST
+    static long raws[8][64];
+    late_test_peek(true);                   /* (and here copies, as on the calculator: the part may be closed) */
+    if(k->raw && k->n == 1 && k->size <= (int)sizeof raws[0]) { raw = (char *)raws[w & 7]; memcpy(raw, k->at, k->size); }
+    #define KEEP(s) strdup(s)
+#else
+    #define KEEP(s) (s)
+#endif
     for(int pass = 0; pass < 2; pass++) {
         if(pass && !(t = malloc((size_t)(n * k->texts + 1) * sizeof *t))) break;
         n = 0;
@@ -41,13 +55,16 @@ part_kept_t const *part_kept(part_keep_t const *k)
                 uint8_t const *b = deep ? (uint8_t const *)in_row(a, k->in[0].ptr) + g * k->in[0].size : a;
                 for(int j = 0; j < (deeper ? b[k->in[1].cnt] : 1); j++, n++) {
                     uint8_t const *c = deeper ? (uint8_t const *)in_row(b, k->in[1].ptr) + j * k->in[1].size : b;
-                    for(int x = 0; pass && x < k->texts; x++) { char const *s = in_row(c, k->text[x]); t[n * k->texts + x] = s ? s : ""; }
+                    for(int x = 0; pass && x < k->texts; x++) { char const *s = in_row(c, k->text[x]); t[n * k->texts + x] = s ? KEEP(s) : ""; if(raw) memcpy(raw + i * k->size + k->text[x], &t[n * k->texts + x], sizeof s); }
                 }
             }
         }
     }
     was[w].k = k;
-    was[w].v = (part_kept_t){ t ? n : 0, t, k->raw ? k->at : NULL };
+    was[w].v = (part_kept_t){ t ? n : 0, t, raw ? raw : k->raw ? k->at : NULL };
+#ifdef CG_LATE_TEST
+    late_test_peek(false);
+#endif
     return &was[w].v;
 }
 #endif
@@ -265,7 +282,20 @@ bool part_there_(late_t const *p, char const *name)
 void part_forget_(late_t const *p) { (void)p; }
 bool part_uses(late_t const *p, int more) { (void)p; (void)more; return false; }
 void parts_look_again(void) { }
-bool part_there_(late_t const *p, char const *name) { return part_open_(p, name) != PART_MISSING; }
+static int why_not(char const *name)            /* SIM_NOPART=name,name: not there; name=2: from another build, and so on (PART_*) */
+{
+#ifdef M2_HOST
+    static char const *e_;
+    if(!e_ && !(e_ = getenv("SIM_NOPART"))) e_ = "";       /* (once: a search asks for each of its rows) */
+    int n = *e_ ? (int)strlen(name) : 0;
+    for(char const *e = e_; *e; e += strcspn(e, ","), e += *e == ',')
+        if(!strncmp(e, name, n) && (!e[n] || e[n] == ',' || e[n] == '=')) return e[n] == '=' ? atoi(e + n + 1) : PART_MISSING;
+#else
+    (void)name;
+#endif
+    return PART_OK;
+}
+bool part_there_(late_t const *p, char const *name) { (void)p; return why_not(name) != PART_MISSING; }
 bool part_ready_(late_t const *p, char const *name, void (*behind)(void))
 {
     int why = part_open_(p, name);
@@ -273,20 +303,18 @@ bool part_ready_(late_t const *p, char const *name, void (*behind)(void))
     return !why;
 }
 bool part_need(late_t const *p) { (void)p; return true; }
-bool part_is_open_(late_t const *p) { (void)p; return true; }
 void parts_make_room(uint32_t size) { (void)size; }
+#ifdef CG_LATE_TEST
+bool part_is_open_(late_t const *p) { return late_test_is_open(p); }
+#else
+bool part_is_open_(late_t const *p) { (void)p; return true; }
+#endif
 int part_open_(late_t const *p, char const *name)
 {
     (void)p;
-#ifdef M2_HOST
-    /* SIM_NOPART=name,name: not there; name=2: from another build, and so on (PART_*) */
-    char const *e = getenv("SIM_NOPART");
-    int n = (int)strlen(name);
-    for(; e && *e; e += strcspn(e, ","), e += *e == ',')
-        if(!strncmp(e, name, n) && (!e[n] || e[n] == ',' || e[n] == '=')) return e[n] == '=' ? atoi(e + n + 1) : PART_MISSING;
-#else
-    (void)name;
+#ifdef CG_LATE_TEST
+    late_test_open(name);
 #endif
-    return PART_OK;
+    return why_not(name);
 }
 #endif

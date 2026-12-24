@@ -10,13 +10,7 @@ file(GLOB CGOS_MPY CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy/*.c" "${CM
 # PY129: ... and the one of the + (mpy129/: MicroPython 1.29, MIT); mpy129/rename.h keeps their names apart
 file(GLOB CGOS_MPY129 CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/py/*.c"
   "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/extmod/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/shared/*/*.c")
-# (tests/v101tlbtest.py's build has the first one only: it is about the add-in in RAM, and its own code on top leaves no room for both)
-set(CGOS_PYPLUS pyplus=mpy129/*.c.obj)      # (its constants are a pack: LATE, below)
-if(DEFINED ENV{CG_CODEMAP_TEST})
-  set(CGOS_MPY129 "")
-  set(CGOS_PYPLUS "")
-  add_compile_definitions(CG_NO_PY129=1)
-endif()
+set(CGOS_PYPLUS pyplus=mpy129/*.c.obj)      # (LATE, below)
 list(APPEND CGOS_SOURCES ${CGOS_MPY} ${CGOS_MPY129} "${CMAKE_CURRENT_SOURCE_DIR}/mpy/switch.S")
 cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3520
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png

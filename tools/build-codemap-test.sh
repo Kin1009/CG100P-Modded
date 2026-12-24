@@ -15,4 +15,7 @@ cp "$root/cgos/CMakeLists.txt" "$root/cgos/parts-info.json" "$stage/cgos/"
 cp "$root/build.sh" "$stage/"
 "$stage/build.sh" cgos
 cp "$stage/cgos/CGOS.g3a" "$root/cgos/CGOS-cmtest.g3a"
+mkdir -p "$root/cgos/parts-cmtest"
+rm -f "$root"/cgos/parts-cmtest/*
+cp "$stage"/cgos/*.CGP "$root/cgos/parts-cmtest/"
 ls -la "$root/cgos/CGOS-cmtest.g3a"

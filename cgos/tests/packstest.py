@@ -32,6 +32,7 @@ g = os.path.getsize('../CGOS.g3a') if os.path.exists('../CGOS.g3a') else 0
 check('build: the loader copies the add-in to RAM (%d B of code, %d at most)' % (g - 0x7000, 0x370000), 0 < g - 0x7000 <= 0x370000)
 
 # --- 2. normal
+import partfiles
 import v101emu as E
 LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
 word = lambda w: ['DOT' if c == ' ' else LET[c] for c in w]
@@ -104,7 +105,7 @@ def session(which):
     for i in range(len(RUNS['session'])):
         p = '%s/%s-%d.png' % (OUT, which, i)
         if os.path.exists(p): os.remove(p)
-    return subprocess.run([CGEMU, '-flash', FLASH, '-states', OUT + '/states', '--file', MPM + ':mpm.bin', '--file', seen_cfg() + ':CG100P.CFG', '--g3a', BOTH[which]] + steps,
+    return subprocess.run([CGEMU, '-flash', FLASH, '-states', OUT + '/states', '--file', MPM + ':mpm.bin', '--file', seen_cfg() + ':CG100P.CFG', *partfiles.files(BOTH[which]), '--g3a', BOTH[which]] + steps,
                           capture_output=True, text=True, timeout=3600)
 if not all(os.path.exists(p) for p in (CGEMU, FLASH, MPM, E.GIAC, E.NORMAL)):
     for w, _ in RUNS['session']: check('giac: ' + w, False, 'not here')
