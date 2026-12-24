@@ -13,8 +13,8 @@ def check(name, ok, info=''):
     global passed, total
     total += 1; passed += bool(ok)
     if not ok or '-v' in sys.argv: print('%-4s %s %s' % ('ok' if ok else 'FAIL', name, str(info)[:400] if not ok else ''))
-MATHS, PYTHON, SCI, GCSE, CS, DISC = 'cas,solve,formula', 'python,pyplus', 'lab,phys', 'gcse', 'cs', 'disc'
-ALL = ','.join((MATHS, PYTHON, SCI, GCSE, CS, DISC))
+MATHS, PYTHON, SCI, GCSE, CS, DISC, APP2 = 'cas,solve,formula', 'python,pyplus', 'lab,phys', 'gcse', 'cs', 'disc', 'apps'
+ALL = ','.join((MATHS, PYTHON, SCI, GCSE, CS, DISC, APP2))
 def run(keys, no='', board=0, **env):
     e = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
     e.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_BOARD=str(board), **env)
@@ -92,6 +92,16 @@ check("Discrete not installed: not in Question's list", 'Further: Discrete, Deci
 a, b = run(find('TURING')), run(find('TURING'), DISC)
 check('... Computer Science without it is as with it', a['img'] == b['img'] and run(find('HASH TABLE') + ['OK'], DISC)['img'] == run(find('HASH TABLE') + ['OK'])['img'])
 
+#--- Geometry and Financial: apps of Casio's that are in a part of their own (V200KIN173)
+for k, name in (('EXP', 'Financial'), ('COMMA', 'Geometry')):
+    for van in ({}, {'SIM_VANILLA': '1'}):
+        r = run('HOME ' + k, APP2, **van)
+        check('%s not installed: said%s' % (name, ', + off too' if van else ''), "Can't open Geometry, Financial" in r['t'] and "It isn't installed" in r['t'], j(r))
+        check('... and BACK is HOME again, on its cell', run('HOME %s BACK' % k, APP2, **van)['img'] == run('HOME %s HOME' % k, **van)['img'])
+a, b = run(find('DAYS')), run(find('DAYS'), APP2)
+check("Financial's calculations: in the search with it, not without", any('Days Calculation' in x for x in a['t'][1:]) and b['rc'] == 0 and not any('Days Calculation' in x for x in b['t'][1:]), j(b))
+check('... the other apps are as with it', all(run(k, APP2)['img'] == run(k)['img'] for k in ('HOME 1 1 PLUS 2 EXE', 'HOME 5', 'HOME 4', 'HOME SQRT', 'HOME COS')))
+
 #--- none of them: the + off is Casio's OS as before; every app opens
 WALK = ['HOME', 'HOME 1 5 PLUS 2 EXE', 'HOME 1 SETTINGS', 'HOME 1 CATALOG UP UP UP', 'HOME SQRT', 'HOME 2', 'HOME 5']
 with ThreadPoolExecutor(8) as ex:
@@ -99,6 +109,7 @@ with ThreadPoolExecutor(8) as ex:
         check('+ off, %s: the same without any part' % k, a['rc'] == 0 and a['img'] == b['img'])
     APPS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'XTT', 'FRAC', 'SQRT', 'POW', 'SQUARE', 'EXP', 'COMMA', 'SIN', 'COS', 'TAN']
     for k, a, b in zip(APPS, ex.map(lambda k: run('HOME ' + k, ALL), APPS), ex.map(lambda k: run('HOME ' + k), APPS)):
+        if k in ('EXP', 'COMMA'): continue        # (above)
         if k == 'SQRT': check('Database without its parts: its own rows', a['t'][:3] == b['t'][:3], j(a)); continue
         check('app [%s] opens the same without any part' % k, a['rc'] == 0 and a['img'] == b['img'], j(a))
 print('passed %d of %d' % (passed, total))

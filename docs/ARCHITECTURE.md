@@ -13,6 +13,7 @@ drawing, search, settings. A part is a subject or an app that is opened now and 
 | `CGGCSE.CGP` | GCSE Maths: Exam Board GCSE and its question types | `CGMATHS.CGP` |
 | `CGCS.CGP` | Computer Science (AQA 7517) in Database, and Base-N's TOOLS | |
 | `CGDISC.CGP` | Discrete (AQA Further Maths 7367, and what Edexcel's and OCR's Decision ask beyond it) in Solve a Question | `CGCS.CGP` |
+| `CGAPPS.CGP` | The Geometry and Financial apps | |
 
 There is **one build**. People differ only in which parts are on their calculator (below).
 
@@ -51,6 +52,7 @@ A part may call another one's functions; then it needs that file.
 | Computer Science | the core only | Base-N's TOOLS says so |
 | GCSE Maths | the symbolic maths | no Exam Board GCSE |
 | Discrete | Computer Science's screens (`cs_run_for`: it hands over its topics for the length of the call) | no Further: Discrete |
+| Geometry, Financial | the core only | the app says so; its rows are in no search |
 
 An AQA A-level student needs the core and A-level Maths. Physics, Chemistry, Biology, Computer Science, GCSE and Python are choices. **The default is all of them:**
 nobody loses what CG100+ 1.0 had. Edexcel and the further types share their code with AQA's (one solver, one table), so they are not files of
@@ -139,4 +141,4 @@ a start: the part is read from storage and unpacked. "Again" is the next one. Th
 Storage, in bytes (`parts.json` of a build has them): A-level Maths 1,288,080, GCSE Maths 249,056, Python 221,412, Sciences 196,912, Computer Science
 108,476. The core with A-level Maths, what an AQA A-level student needs, is 3,115,392; everything is 3,891,248.
 
-`tests/partsmeasure.py` makes these numbers.
+`tests/partsmeasure.py` makes these numbers. (They are from before Discrete, and Geometry and Financial, were parts: a build prints today's sizes.)

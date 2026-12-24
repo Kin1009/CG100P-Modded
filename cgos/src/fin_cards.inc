@@ -135,7 +135,7 @@ static void c_list(void)
         int k = key_wait(), n = card_key(k, FM_MODES);
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         keypad_mod_clear();
-        if(n >= 0) c_open(n);
+        if(n >= 0) os_key_last = K_EXE, c_open(n);       /* (as with EXE: its animation too) */
         else if(k == K_HOME || (k == K_BACK && os_from_search)) go_home = true;
         else if(k == K_UP) lmode = (lmode + 6) % 9;
         else if(k == K_DOWN) lmode = (lmode + 3) % 9;
