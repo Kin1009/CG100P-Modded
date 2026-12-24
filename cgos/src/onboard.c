@@ -167,20 +167,21 @@ static void draw_choices(void)
 /* V110EDEXCEL: one question on a page of its own (the choices' page is full): the lit row is the answer */
 static void draw_board(void)
 {
-    for(int i = 0; i < NBOARDS; i++) {
+    int nb = board_count();
+    for(int i = 0; i < nb; i++) {
         int y = CH_Y0 + 24 * i;
-        bool hl = set_v[SI_BOARD] == i;
+        bool hl = board() == &boards[i];
         if(hl) {
             drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
         }
         os_text(FR_X + 8, FR_Y + y, OSF_MATH, hl ? OS_WHITE : OS_BLACK, boards[i].name);
     }
-    int y = CH_Y0 + 24 * NBOARDS + 8;
-    rich(8, y, "For its formulae booklet, in {Database}, and", true);
-    rich(8, y + PITCH, "answers the way its mark schemes want", true);
-    rich(8, y + 2 * PITCH, "Not sure? Leave it as it is", true);
-    rich(8, y + 3 * PITCH, "Change it in Calculate's {Settings}", true);
+    int y = CH_Y0 + 24 * nb + 5;           /* (three lines: a fourth would touch the foot) */
+    bool gcse = board_gcse();
+    rich(8, y, gcse ? "Higher, with any board: its formulae sheet" : "For its formulae booklet and mark schemes", true);
+    rich(8, y + PITCH, gcse ? "and {GCSE Maths}, first in {Database}" : "Not sure? Leave it as it is", true);
+    rich(8, y + 2 * PITCH, "Change it in Calculate's {Settings}", true);
 }
 
 static char const *const titles[NPAGES] = {
@@ -281,7 +282,7 @@ bool onb_run(void)
         if(page < NPAGES - 1) {
             if(k == K_RIGHT || k == K_OK || k == K_EXE) page++;
             if(page == PG_BOARD && (k == K_UP || k == K_DOWN)) {
-                set_v[SI_BOARD] = (set_v[SI_BOARD] + (k == K_UP ? NBOARDS - 1 : 1)) % NBOARDS;
+                set_v[SI_BOARD] = (uint8_t)((board() - boards + (k == K_UP ? board_count() - 1 : 1)) % board_count());
                 calc_save_settings();
             }
             continue;

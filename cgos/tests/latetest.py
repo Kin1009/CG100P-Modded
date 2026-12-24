@@ -31,7 +31,8 @@ SRC['python'] += glob.glob('../mpy/py/*.c')
 SRC['pyplus'] = sorted(glob.glob('../mpy129/*.c') + glob.glob('../mpy129/py/*.c') + glob.glob('../mpy129/extmod/*.c') + glob.glob('../mpy129/shared/*/*.c'))
 objpath = lambda f: ('py129_' + f[len('../mpy129/'):].replace('/', '_')) if '/mpy129/' in f else ('py_' if '/mpy/' in f else '') + os.path.basename(f)
 READ = {('x_solve.c', 'xf_forms')}
-SUBJ = {('sci.c', os.path.basename(f)[:-2]) for n in ('lab', 'phys') for f in SRC[n]}      # (its table of subjects: read after LATE_TAKE, 3. below)
+SUBJ = {('sci.c', os.path.basename(f)[:-2]) for n in ('lab', 'phys', 'gcse') for f in SRC[n]}      # (its table of subjects: read after LATE_TAKE, 3. below)
+ADDR = {('catalog.c', 'sci_gcse')}        # (its address only, for sci_first)
 SCIENCES = {f for _, f in SUBJ}         # (they run only inside sci.c, and use its functions freely)
 SCIENCES = {f + '.c' for f in SCIENCES}
 KEEP = re.compile(r'part_keep_')        # (PART_KEEP: what the core's copies are made from when it is linked)
@@ -58,7 +59,10 @@ for name, files in SRC.items():
             body = re.search(r'\n[a-z][^\n;]*\b%s\([^;{]*\)(?: */\*[^\n]*?\*/)?\s*\{(.*?\n.*?\n.*?\n)' % s, text, re.S)
             check('%s: %s asks first (%s)' % (name, s, ', '.join(sorted(by))), body and 'LATE(%s);' % name in body.group(1), body and body.group(1))
         elif defined[s] == 'R':
-            check('%s: the table %s only where it is asked for' % (name, s), KEEP.match(s) or all((f, s) in READ | SUBJ for f in by), by)
+            check('%s: the table %s only where it is asked for' % (name, s), KEEP.match(s) or all((f, s) in READ | SUBJ | ADDR for f in by), by)
+for f, s in sorted(ADDR):
+    code = re.sub(r'/\*.*?\*/', '', open('../src/' + f, encoding='latin1').read(), flags=re.S)
+    check('%s takes only the address of %s' % (f, s), re.findall(r'\b%s\b' % s, code) and len(re.findall(r'\b%s\b' % s, code)) == len(re.findall(r'sci_first\(&%s\)' % s, code)))
 for f, s in sorted(READ):
     code = open('../src/' + f, encoding='latin1').read()
     fn = [b for b in re.split(r'\n}\n', code) if re.search(r'\b%s\b' % s, re.sub(r'/\*.*?\*/', '', b, flags=re.S))]
@@ -221,7 +225,7 @@ try:
     WAYS += [('%s %s' % (app, t), None) for app in ('4', '4 1 EXE 2 EXE 5 EXE', '3', '3 OK') for t in ('TOOLS', 'TOOLS 1', 'TOOLS 2', 'TOOLS 3', 'TOOLS 4', 'TOOLS 5', 'NEXTTAB TOOLS', 'NEXTTAB TOOLS 1', 'NEXTTAB TOOLS 2', 'NEXTTAB TOOLS 3')]
     jobs = [(k, n, {}) for k, n in WAYS] + [('POW NEXTTAB 2 POW 1 0 EXE', {'python'}, {'SIM_VANILLA': '1'})]
     for k in (W('MASS') + ' OK', 'SQRT DOWN DOWN DOWN DOWN OK OK OK', '2 TOOLS 1 1 2 0 EXE', '0', '0 OK', '1 CATALOG', 'POW NEXTTAB', '2 DOWN OK'):
-        for lang in ('0', '3'): jobs.append((k, None, {'SIM_LANG': lang}))
+        for lang in ('fr', 'it'): jobs.append((k, None, {'SIM_LANG': lang}))
         for then in ('', 'HOME', '1 1 PLUS 2 EXE', 'SQRT', 'SHIFT BACK'): jobs.append(((k + ' PAUSE=3000', then), None, {}))
     def pair(j):
         runs = j[0] if isinstance(j[0], tuple) else (j[0],)
@@ -240,7 +244,9 @@ try:
     A = [W('TANGENT') + ' OK', W('PROJECTILE') + ' OK 2 0 EXE 3 0 EXE NEXTTAB', W('SOLVE') + ' OK', '2 TOOLS OK', '4 1 EXE 2 EXE 5 EXE TOOLS', '1 1 PLUS 2 EXE TOOLS DOWN OK']
     B = [CHEM, CHEM + ' OK OK 1 EXE 2 EXE 3 EXE NEXTTAB', CHEM + ' DOWN OK DOWN OK', BIO + ' OK OK 5 EXE', W('TITRATION') + ' OK 1 EXE NEXTTAB TOOLS', W('PHOTOSYNTHESIS') + ' OK TOOLS OK', 'SQRT DOWN DOWN DOWN DOWN']
     # (Physics and GCSE Maths, once their files have forms; that one with its exam board only)
-    MORE = {'phys': (W('RESISTIVITY') + ' OK 1 EXE', {}), 'gcse': (W('PYRAMID') + ' DOWN OK 1 EXE', {'SIM_BOARD': '2'})}
+    LT = 'SHIFT CATALOG ' + ' '.join(LET[c] for c in 'LESS') + ' DOWN EXE'
+    MORE = {'phys': [(W('RESISTIVITY') + ' OK 1 EXE', {})],
+            'gcse': [(k, {'SIM_BOARD': '2'}) for k in (W('PYRAMID') + ' OK 1 EXE', 'SQRT OK OK OK 1 EXE', W('INEQUALITY') + ' OK 2 XTT ' + LT + ' 6 EXE NEXTTAB TOOLS EXE', W('HISTOGRAM') + ' OK TOOLS OK')]}
     # a script, a sum in the interpreter; the symbolic maths from Calculate; the formula forms
     B += ['POW NEXTTAB 2 POW 1 0 EXE', '1 XTT SQUARE SHIFT LPAR 9 EXE']
     IN = ['CATALOG', 'OK CATALOG', '1 CATALOG', 'VARIABLE', 'TOOLS', 'SETTINGS', 'OK SHIFT CATALOG']         # (keys that open something over a screen)
@@ -248,13 +254,28 @@ try:
     trips += ['%s HOME %s' % (a, b) for a in B for b in B if a != b]
     trips += ['%s %s HOME %s' % (a, i, b) for i in IN for x, y in ((A, B), (B, A)) for a in x for b in y[1:3]]
     trips += ['%s BACK BACK BACK BACK HOME %s BACK BACK BACK %s' % (a, b, W('TANGENT')) for x, y in ((A, B), (B, A)) for a in x for b in y]
+    # the statistics notes, opened over their screens: Conditions, Assumptions, Comment, Sampling, Which Test?
+    X = '1 EXE 2 EXE 3 EXE 9 EXE '
+    N = ['HOME 3 OK TOOLS DOWN OK', 'HOME 3 DOWN OK TOOLS DOWN DOWN DOWN OK', 'HOME 4 NEXTTAB OK DOWN DOWN OK DOWN DOWN OK 2 DOWN DOWN 5 EXE 2 EXE 6 EXE 9 EXE NEXTTAB TOOLS DOWN OK',
+         'HOME 4 ' + X + 'NEXTTAB NEXTTAB TOOLS OK OK', 'HOME 4 ' + X + 'NEXTTAB NEXTTAB TOOLS OK DOWN OK 9 EXE', 'HOME 4 ' + X + 'TOOLS UP OK OK 9 EXE 3 EXE',
+         'HOME 4 ' + X + 'TOOLS UP OK DOWN DOWN OK 5 EXE', 'HOME 4 TOOLS UP OK UP OK', 'HOME 4 NEXTTAB OK DOWN DOWN OK TOOLS DOWN OK DOWN DOWN OK']
+    trips += [t for n in N for x in A[:2] + B[1:3] for t in ('%s HOME %s HOME %s' % (n, x, n), '%s %s HOME %s' % (x, n, x), '%s CATALOG BACK DOWN HOME %s' % (n, x))]
+    trips += ['%s %s DOWN BACK BACK' % (n, i) for n in N for i in IN]
     def text(e): return [l for l in e.split('\n') if not l.startswith('LATE ')]
     def both(j):
         more = dict(j[1], SIM_TEXTLOG='1')
         return shot('../sim/build/sim', j[0], **more), shot(tmp + '/sim', j[0], LATE_LOOK='1', **more)
-    trips = [((t,), {}) for t in trips] + [((t,), {'SIM_LANG': '3'}) for t in trips[::9]] + [((a + ' PAUSE=3000', b + ' HOME ' + a), {}) for x, y in ((A, B), (B, A)) for a in x for b in y[:3]]
+    trips = [((t,), {}) for t in trips] + [((t,), {'SIM_LANG': 'fr'}) for t in trips[::9]] + [((a + ' PAUSE=3000', b + ' HOME ' + a), {}) for x, y in ((A, B), (B, A)) for a in x for b in y[:3]]
     for n in sciences:
-        if n in MORE: trips += [((t,), MORE[n][1]) for a in A + B for m in [MORE[n][0]] for t in ('%s HOME %s HOME %s' % (a, m, a), '%s HOME %s HOME %s' % (m, a, m))]
+        with_ = [k.replace('SQRT DOWN', 'SQRT DOWN DOWN') for k in A + B] if n == 'gcse' else A + B      # (GCSE Maths is Database's first row then)
+        if n in MORE: trips += [((t,), e) for a in with_ for m, e in MORE[n] for t in ('%s HOME %s HOME %s' % (a, m, a), '%s HOME %s HOME %s' % (m, a, m))]
+    # GCSE Maths' names are indexed when that board is chosen, which may be long after the start; and with it chosen, forms of every pack in turn
+    if 'gcse' in sciences:
+        G = [k for k, e in MORE['gcse']]
+        board = lambda b: ' HOME 1 SETTINGS UP UP UP UP UP UP EXE ' + 'DOWN ' * b + 'EXE BACK HOME '
+        trips += [(('%s HOME %s HOME %s' % (g, h, g),), {'SIM_BOARD': '2'}) for g in G for h in G if g != h]
+        trips += [(('%s %s HOME %s' % (g, i, b),), {'SIM_BOARD': '2'}) for g in G for i in IN for b in (W('TITRATION') + ' OK', W('RESISTIVITY') + ' OK')]
+        trips += [((x + board(b) + y + board(c) + x,), {'SIM_BOARD': str(a)}) for a, b, c in ((0, 2, 0), (2, 1, 2), (1, 2, 0)) for x in (W('VOLUME') + ' OK 1 EXE', W('TITRATION') + ' OK 1 EXE', 'SQRT OK HOME SQRT') for y in (G[0], W('PROJECTILE'))]
     # whose memory an address is: the object file, from the linker's map
     where_ = sorted((int(a, 16), int(n, 16), os.path.basename(o)[:-2]) for a, n, o in re.findall(r'^ (?:\.data|\.bss|COMMON)\S*\s+0x(\w+)\s+0x(\w+) (\S+\.o)$', open(tmp + '/map').read(), re.M) if int(n, 16))
     def owner(a):

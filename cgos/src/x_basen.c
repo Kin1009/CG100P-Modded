@@ -408,7 +408,7 @@ static void sf4(double v, char *out)
     if(v == 0) { strcpy(out, "0"); return; }
     int e = (int)floor(log10(fabs(v)));
     double p = pow(10, 3 - e);
-    num_text(floor(fabs(v) * p + 0.5) / p * (v < 0 ? -1 : 1), out);
+    num_text(floor(fabs(v) * p + 0.5000000001) / p * (v < 0 ? -1 : 1), out);
 }
 
 //--- Reading what was typed --------------------------------------------------------

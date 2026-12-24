@@ -55,6 +55,7 @@ def calls(x):
             if h == 0xB: found.append((a, a + 4 + ((o & 0xFFF ^ 0x800) - 0x800) * 2))                    # bsr
             elif o & 0xF0FF == 0x400B:                                                                  # jsr @Rn
                 if n in reg: found.append((a, reg[n]))
+                gone = reg.get(n) in NEVER
                 reg = {r: v for r, v in reg.items() if r > 7}
             if h == 0xA: todo.append(a + 4 + ((o & 0xFFF ^ 0x800) - 0x800) * 2)                          # bra
             if o >> 8 in (0x89, 0x8B, 0x8D, 0x8F): todo.append(a + 4 + ((o & 0xFF ^ 0x80) - 0x80) * 2)   # bt, bf

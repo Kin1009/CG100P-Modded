@@ -20,14 +20,14 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3520
   COLD conic.c x_basen.c help.c settings.c homesearch.c DEFLATE tools/deflate.py
   # all the constants of these files, tables too, deflated: each pack is unpacked the first time its app (or for the
   # science forms, HOME's search too) is opened (src/coldstr.h)
-  LATE sci=src/sci.c.obj,src/sci_mr.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj solve=src/x_solve.c.obj,src/x_eqx.c.obj,src/x_alg.c.obj,src/x_mech.c.obj catalog=src/catalog.c.obj formula=src/x_formula.c.obj,src/x_freebody.c.obj cas=src/cas.c.obj,src/cas_alg.c.obj,src/cas_cmd.c.obj,src/cas_eqw.c.obj,src/cas_ineq.c.obj,src/cas_int.c.obj,src/cas_lines.c.obj,src/cas_ode.c.obj,src/cas_series.c.obj,src/cas_show.c.obj,src/cas_sim.c.obj,src/cas_tools.c.obj,src/cas_trig.c.obj,src/cas_wk1.c.obj notes=src/x_statnotes.c.obj python=mpy/*.c.obj ${CGOS_PYPLUS}
+  LATE sci=src/sci.c.obj,src/sci_mr.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj gcse=src/sci_gcse.c.obj solve=src/x_solve.c.obj,src/x_eqx.c.obj,src/x_alg.c.obj,src/x_mech.c.obj catalog=src/catalog.c.obj formula=src/x_formula.c.obj,src/x_freebody.c.obj cas=src/cas.c.obj,src/cas_alg.c.obj,src/cas_cmd.c.obj,src/cas_eqw.c.obj,src/cas_ineq.c.obj,src/cas_int.c.obj,src/cas_lines.c.obj,src/cas_ode.c.obj,src/cas_series.c.obj,src/cas_show.c.obj,src/cas_sim.c.obj,src/cas_tools.c.obj,src/cas_trig.c.obj,src/cas_wk1.c.obj,src/shortcall.c.obj notes=src/x_statnotes.c.obj python=mpy/*.c.obj ${CGOS_PYPLUS}
   # this one in memory of the heap; the others, that are no part, in static RAM (512 KiB for all: tests/latetest.py looks)
   HEAP catalog
   # (mpy/switch.S is not in one: both interpreters go through it)
   # and these, code and all, are files of their own, read when they are opened (docs/ARCHITECTURE.md, src/parts.h)
-  PARTS CGPYTHON.CGP=python,pyplus CGMATHS.CGP=solve,formula,cas CGSCI.CGP=lab,phys
+  PARTS CGPYTHON.CGP=python,pyplus CGMATHS.CGP=solve,formula,cas CGSCI.CGP=lab,phys CGGCSE.CGP=gcse
   PARTS_NOTE parts-info.json
-  PART_TABLES sci_chem sci_bio sci_phys xf_forms
+  PART_TABLES sci_chem sci_bio sci_phys sci_gcse xf_forms
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)
@@ -73,10 +73,10 @@ foreach(f ${CGOS_OWN})
       if(n STREQUAL "x_alg")
         set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-ipa-sra -fno-inline-functions-called-once)
       endif()
-      if(n MATCHES "^sci_(chem|bio|phys)$")  # (LATE_CODE: what deflates best, not what is shortest: 13 KB more code, 12 KB less in the file)
+      if(n MATCHES "^sci_(chem|bio|phys|gcse)$")  # (parts: what packs best, not what is shortest: 13 KB more code, 12 KB less in the file)
         set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-schedule-insns2 -fno-rename-registers -fno-delayed-branch -fno-tree-tail-merge)
       endif()
-    elseif(n MATCHES "^cas(_[a-z0-9]*)?$" AND NOT n STREQUAL "cas_core")         # (the symbolic maths, a part)
+    elseif(n MATCHES "^(shortcall|cas(_[a-z0-9]*)?)$" AND NOT n STREQUAL "cas_core")         # (the symbolic maths, a part)
       set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-merge-constants)
       if(n STREQUAL "cas")          # (what all of it goes through, for speed)
         set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -O2)

@@ -178,7 +178,7 @@ Q = [
     ("Jun25 q10a", "SQRT SQUARE 8 DIV 6 XTT RPAR DOT RPAR COS 7 COS DIV EXE EXE 1 EXE 2 ALPHA FRAC LPAR 6 COMMA DOT 4 RPAR EXE DOWN ALPHA FRAC LPAR 3 COMMA DOT 4 RPAR EXE 2 EXE DOWN DOWN DOWN DOWN EXE 1 0 DOT 2 5 EXE DOWN DOWN 1 0 0 EXE 5 EXE EXE",
      ["D~N(0, 0.0288)", "use 0.255: 0.06647", "A total 5, the others 0: 0.036864×0.046656 = 0.0017199", "= 0.0024843"]),
     ("Minor Jun24 q1", "COMMA SQUARE 9 7 SQUARE DIV 6 COS SQRT DOT POW COS MUL DIV 6 COS FRAC 1 DIV COS 9 8 EXE 0 DOT 1 5 EXE DOWN 3 EXE DOWN DOWN 5 EXE DOWN DOWN EXE",
-     ["E(X) = 1÷p = 6.6667", "P(X=3) = 0.10837", "= 0.85^4 = 0.52201", "the probability of success is the same each time"]),
+     ["E(X) = 1÷p = 6.6667", "P(X=3) = 0.10838", "= 0.85^4 = 0.52201", "the probability of success is the same each time"]),
     ("Minor Jun24 q3c", "SQUARE PLUS 4 RPAR XTT COS 8 DOWN EXE EXE 6 EXE",
      ["Both variables are random."]),
     ("Minor Jun24 q3d", "4 6 9 POW 1 SQRT DIV DOT 7 9 7 SQUARE 8 DIV DOWN EXE 4 4 EXE 7 5 1 1 2 0 EXE 2 3 9 7 DOT 1 EXE 1 4 3 6 3 8 4 9 2 0 0 EXE 1 3 3 0 1 4 DOT 6 3 EXE 4 2 4 6 5 9 6 2 EXE DOWN DOWN DOWN DOWN DOWN EXE 2 1 EXE EXE",

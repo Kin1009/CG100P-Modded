@@ -1210,6 +1210,39 @@ static int calc_popup_at(char const *title, popitem_t const *items, int n, int s
 }
 static int calc_popup(char const *title, popitem_t const *items, int n) { return calc_popup_at(title, items, n, 0); }
 
+/* FORMAT > Standard Form (3.42x10^07, written as Casio's Sci does), Ordinary Number (0.000074, 34200000): GCSE asks for both.
+   10 figures, as Calculate shows; an ordinary number too long for the line stays in standard form */
+static void gcse_form(double v, bool ordinary, expr_t *out)
+{
+    char t[64], *x;
+    int n = snprintf(t, sizeof t, "%.9e", fabs(v));
+    x = strchr(t, 'e');
+    if(!x) return;
+    int e = atoi(x + 1);
+    if(ordinary && e < 18 && e > -14) {
+        double r = strtod(t, NULL);                 /* 10 figures */
+        char f[8];
+        int dp = 9 - e;
+        snprintf(f, sizeof f, "%%.%df", dp > 0 ? dp : 0);
+        n = snprintf(t, sizeof t, f, r);
+        x = NULL;
+    }
+    else { *x = 0; n = (int)(x - t); }
+    if(strchr(t, '.')) { while(t[n - 1] == '0') t[--n] = 0; if(t[n - 1] == '.') t[--n] = 0; }
+    m2_clear(out);
+    cursor_t c = { out, 0 };
+    if(v < 0) m2_insert_char(&c, 0x87);
+    if(x) {
+        t[n++] = (char)0xE6; t[n++] = (char)0xFC;
+        t[n++] = (char)0xE6; t[n++] = (char)(e < 0 ? 0xFE : 0xFD);
+        char d[8];
+        int k = snprintf(d, sizeof d, "%02d", abs(e));
+        for(int i = 0; i < k; i++) { t[n++] = (char)0xE5; t[n++] = (char)(0xC0 + d[i] - '0'); }
+        t[n] = 0;
+    }
+    m2_insert_string(&c, t);
+}
+
 //--- KEYS1: the clipboard: SHIFT 0 (CLIP) and SHIFT . (PASTE) -----------------------
 /* Software User's Guide v2.10 p.11 "Copying, Cutting, and Pasting Expressions", measured
    on Casio's emulator of OS 02.20 (8 Dec 2026):
@@ -1700,7 +1733,7 @@ static void do_action(action_t const *a)
     switch(a->kind) {
     case A_TEXT:
         /* EDXSTATS: a template's own comma: with nothing typed after it, the key steps over it (a second one was a Syntax ERROR) */
-        if(board()->edx && !strcmp(a->text, ",") && cur.pos + 1 < cur.e->n && cur.e->it[cur.pos].kind == IT_CHAR && cur.e->it[cur.pos].code == ','
+        if(board_fixes() && !strcmp(a->text, ",") && cur.pos + 1 < cur.e->n && cur.e->it[cur.pos].kind == IT_CHAR && cur.e->it[cur.pos].code == ','
            && cur.e->it[cur.pos + 1].kind == IT_CHAR && (cur.e->it[cur.pos + 1].code == ',' || cur.e->it[cur.pos + 1].code == ')')
            && cur.pos > 0 && !(cur.e->it[cur.pos - 1].kind == IT_CHAR && (cur.e->it[cur.pos - 1].code == ',' || cur.e->it[cur.pos - 1].code == '('))) { cur.pos++; break; }
         m2_insert_string(&cur, a->text);
@@ -3273,9 +3306,11 @@ os_next_t calc_run(void)
                 continue;
             }
             if(fmt_menu) {
-                static popitem_t const fm[5] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
-                    { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 } };
-                int f = calc_popup("Format", fm, 5);
+                static popitem_t const fm[7] = { { "\x02" "0", NULL, 0 }, { "\x02" "1", NULL, 0 },
+                    { "Sexagesimal", NULL, 0 }, { "ENG Notation", NULL, 0 }, { "Reverse ENG Notation", NULL, 0 },
+                    { "Standard Form", NULL, 0 }, { "Ordinary Number", NULL, 0 } };      /* GCSE's two, under Casio's (board.h) */
+                int f = calc_popup("Format", fm, board_gcse() && !h->val.kind && !h->val.im ? 7 : 5);
+                if(f >= 5) { gcse_form(h->val.d, f == 6, h->res); continue; }
                 if(f == 0) { h->decimal = !h->decimal; ev_show(h->val, h->decimal ? 2 : 1, h->res); h->area_alt = !h->area_alt; }
                 if(f == 1) { h->mixed = !h->mixed; ev_show(h->val, h->mixed ? 3 : 1, h->res); }
                 if(f >= 2 && !h->eng) m2_clear(h->res);         /* V110KEYS: ENG and Reverse ENG go on from the last one */

@@ -21,6 +21,15 @@
    "default": true,
    "required": false,
    "needs": []
+  },
+  "CGGCSE.CGP": {
+   "title": "GCSE Maths",
+   "about": "Exam Board: GCSE, with Database > GCSE Maths (AQA 8300 and Edexcel 1MA1, Higher)",
+   "default": true,
+   "required": false,
+   "needs": [
+    "CGMATHS.CGP"
+   ]
   }
  }
 }

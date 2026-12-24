@@ -23,6 +23,7 @@ static char const *solve_text(int t, int k)
 {
     part_kept_t const *e = PART_KEPT(eforms);
     if(t < 0 || t >= XS_N) return "";
+    if(t == XS_VTGRAPH && board_gcse()) return PART_KEPT(gform)->text[k];
     return (board()->edx && t < e->n && *e->text[2 * t] ? e : PART_KEPT(sforms))->text[2 * t + k];
 }
 char const *xq_solve_name(int t) { return solve_text(t, 0); }

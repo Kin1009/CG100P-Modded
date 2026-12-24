@@ -4,11 +4,22 @@
 #include "parts.h"
 #include "eval.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* For the exact forms the core adds to an answer or a graph's readout: false, and no message, where the part isn't there
    (the answer stays the decimal) */
 bool cas_here(void) { return PART_QUIET(cas) && cas_init(0, 0, 0); }
+
+/* the arena back to the heap (220,000 bytes); the next cas_init makes it again. No cx is good after it. (Here: HOME asks each time, and
+   that must not open the part) */
+void cas_free(void)
+{
+    if(!cas_nodes) return;
+    free(cas_nodes); free(cas_kids); free(cas_nums);
+    cas_nodes = NULL; cas_kids = NULL; cas_nums = NULL;
+    cas_gen++;
+}
 
 /* NOV1FIX3: the line is a CG+ command (its arguments read in printed notation, calc.c) */
 bool cas_is_command(char const *ascii)
