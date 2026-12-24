@@ -55,11 +55,13 @@ int main(void)
         keys_update();
         if(key_pressed(K_BACK))
             break;
+#ifdef HWBIG_FLASH
         if(key_pressed(K_EXE)) {
             cg_usb_flash();
             dupdate();
             key_wait_release();         /* (BACK, which left the OS's screen, is not ours) */
         }
+#endif
         cg_sleep_ms(20);
     }
     cg_quit();
