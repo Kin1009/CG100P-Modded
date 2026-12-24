@@ -5013,7 +5013,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_VTGRAPH: ok = t_vtgraph(a); break;          /* V110MATHS2 */
     case XS_FUNC: ok = board()->edx ? xa_solve(a, ch, XA_FUNC) : t_func(a, ch); break;
     case XS_DISC: ok = board()->edx ? e_cross(a, ch) : t_disc(a, ch); break;
-    case XS_PROOF: ok = board()->edx && ch[5] >= PROOF_OWN ? e_proof(a, ch) : t_proof(a, ch); break;
+    case XS_PROOF: ok = board()->edx && ch[5] >= PROOF_OWN ? e_proof(a, ch) : ch[5] == 9 ? log_irr(a) : t_proof(a, ch); break;
     case XS_INTGIVEN: ok = t_intgiven(a); break;
     case XS_ASSUME: ok = t_assume(ch); break;
     case XS_FACTOR: ok = t_factor(a); break;

@@ -1541,3 +1541,50 @@ static bool t_fwpl(A)
     }
     return !cas_error || fail("Math ERROR", NULL, 0);
 }
+
+/* log_a b is irrational: a^p = b^q can't be (the Proof form's last standard proof) */
+static bool log_irr(A)
+{
+    int64_t g[2] = { 0, 0 }, r = 0;         /* the number, the base */
+    char const *s = strrchr(a[0], '(');
+    s = s ? s + 1 : a[0];
+    for(int i = 1; i >= 0; i--) { while(*s >= '0' && *s <= '9' && g[i] < 10000000) g[i] = g[i] * 10 + *s++ - '0'; if(*s != (i ? ',' : ')') && *s) g[0] = 0; if(*s) s++; }
+    if(g[0] < 2 || g[1] < 2 || g[0] > 1000000 || g[1] > 1000000) return fail("Syntax ERROR", "Expression: the log, with\nwhole numbers: log(2,3)", 0);
+    int64_t b = g[0], c = g[1];
+    char l[40];
+    snprintf(l, sizeof l, "log%s(%s)", sub_n((int)c), itx(b));
+    /* a^p = b^q for some p, q: the powers of every prime in proportion */
+    int64_t x = b, y = c, p0 = 0, q0 = 0;
+    bool rat = true;
+    for(int64_t d = 2; d <= 1000000 && (x > 1 || y > 1); d++) {
+        int64_t m = 0, n = 0;
+        while(x % d == 0) { x /= d; m++; }
+        while(y % d == 0) { y /= d; n++; }
+        if(!m && !n) continue;
+        if(!m || !n) { rat = false; if(!r) r = m ? d : -d; }
+        else if(!q0) { p0 = m; q0 = n; }
+        else if(m * q0 != n * p0) rat = false;
+    }
+    if(rat) {
+        int64_t k = gcd_(p0, q0);
+        head("Is it rational?");
+        flf("%s = %s\xb9%s, because %s and %s are powers of one number: rational", l, itx(p0 / k), itx(q0 / k), itx(b), itx(c));
+        answer_text(plab("Not true: rational"));
+        return true;
+    }
+    head("Proof by contradiction");
+    flf("Assume the opposite: %s is rational", l);
+    flf("Then %s = p\xb9q, p and q positive whole numbers (it is more than 0)", l);
+    fw("So " R0 "\x04p\xb9q\x03 = " R1, c_int(c), c_int(b));
+    fw("To the power q: " R0 "\x04p\x03 = " R1 "\x04q\x03", c_int(c), c_int(b));
+    if(r) {
+        int64_t d = r < 0 ? -r : r, w = r < 0 ? c : b, o = r < 0 ? b : c;
+        if(d == 2) flf("The side with %s is even, the side with %s is odd", itx(w), itx(o));
+        else flf("%s divides the side with %s, but it is prime and doesn't divide %s, so it can't divide the other side", itx(d), itx(w), itx(o));
+    }
+    else fl("The same primes, but not in the same proportions: they can't be equal (a number is a product of primes in one way only)");
+    fl("They can't be equal: a contradiction");
+    flf("So %s is irrational", l);
+    answer_text(plab("Proved"));
+    return !cas_error;
+}

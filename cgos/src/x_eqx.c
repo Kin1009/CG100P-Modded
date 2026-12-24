@@ -748,7 +748,7 @@ static form_t const sforms[XS_N] = {
         { "Number=", F_EXPR, D_NONE, 1, "Number: a multiple of, or more\nthan, what", "(if asked)" },
         { "Letters:", F_CHOICE, D_NONE, 0, "Letters: what the question says\nthey are", "Any whole numbers|Odd|Even|One odd, one even|Consecutive|Prime|Positive|Any real numbers|Consecutive odd|Consecutive even" },
         { "Do:", F_CHOICE, D_NONE, 0, NULL, "Prove it|Counter example|Prove by contradiction" },
-        { "Standard:", F_CHOICE, D_NONE, 0, "Standard: a proof to know. For a\nprime, or an interval's ends, use\nExpression and Number", "No|\x86" "2 is irrational|\x86" "3 is irrational|Infinitely many primes|Rational+irrational|Rational\xa9irrational|No largest number|No smallest number|A number is prime" } } },
+        { "Standard:", F_CHOICE, D_NONE, 0, "Standard: a proof to know. For a\nprime, or an interval's ends, use\nExpression and Number", "No|\x86" "2 is irrational|\x86" "3 is irrational|Infinitely many primes|Rational+irrational|Rational\xa9irrational|No largest number|No smallest number|A number is prime|A log is irrational" } } },
     [XS_INTGIVEN] = { "Integral from Given Integrals", "Given Integrals", 11, (field_t const[]){
         { "Given: from=", F_NUM, D_NONE, 1, "The integrals the question gives:\nthe bottom number, the top\nnumber, its value", NULL },
         { "to=", F_NUM, D_NONE, 1, NULL, NULL },

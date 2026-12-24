@@ -2074,6 +2074,7 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "equation hyperbola", "", 0, XS_FCNB },
     { "find conic", "", 0, XS_FCNB },
     { "logistic", "", 0, XS_FREC },
+    { "log irrational", "", 0, XS_PROOF },
     { "newton forward", "", 0, XS_NPOL },
     { "newton interpolat", "", 0, XS_NPOL },
     { "difference table", "", 0, XS_NPOL },
