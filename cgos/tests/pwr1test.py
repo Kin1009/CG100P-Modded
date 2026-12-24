@@ -24,6 +24,7 @@ stock OS images themselves (cu-loader's testdata, as the other stock-image tests
          fallback.
 """
 import ctypes
+import scratch
 import glob
 import os
 import re

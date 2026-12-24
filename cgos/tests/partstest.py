@@ -28,7 +28,7 @@ A.build()
 def sym(n):
     try: return A.sym(n, ELF)
     except KeyError: return next(v for k, v in A._sym[ELF].items() if k.startswith(n + '.'))       # (link-time optimised: name.lto_priv.0)
-FILE = {'python': 'CGPYTHON.CGP', 'maths': 'CGMATHS.CGP', 'sciences': 'CGSCI.CGP', 'gcse': 'CGGCSE.CGP', 'cs': 'CGCS.CGP', 'disc': 'CGDISC.CGP'}
+FILE = {'python': 'CGPYTHON.CGP', 'maths': 'CGMATHS.CGP', 'sciences': 'CGSCI.CGP', 'gcse': 'CGGCSE.CGP', 'cs': 'CGCS.CGP', 'disc': 'CGDISC.CGP', 'apps': 'CGAPPS.CGP'}
 def setting(n):                         # its number in set_v (settings.h's list, in order)
     h = re.sub(r'/\*.*?\*/', '', open(os.path.join(CG, 'src', 'settings.h')).read(), flags=re.S)
     return re.findall(r'SI_\w+', re.search(r'enum \{([^}]*SI_ANGLE.*?)\}', h, re.S).group(1)).index(n)
@@ -61,8 +61,9 @@ OPEN = {'python': ['press=POW', 'wait=2500', 'press=NEXTTAB', 'wait=4500'],
         'sciences': word('TITRATION') + ['press=OK', 'wait=2500'],
         'gcse': ['poke=%x:02' % (sym('set_v') + setting('SI_BOARD'))] + word('TAGGED') + ['press=OK', 'wait=2500'],       # (Exam Board is GCSE)
         'cs': word('TURING') + ['press=OK', 'wait=2500'],
-        'disc': word('KRUSKAL') + ['press=OK', 'wait=2500']}
-PACK = {'python': 'pyplus', 'maths': 'solve', 'sciences': 'lab', 'gcse': 'gcse', 'cs': 'cs', 'disc': 'disc'}
+        'disc': word('KRUSKAL') + ['press=OK', 'wait=2500'],
+        'apps': ['press=COMMA', 'wait=2500']}
+PACK = {'python': 'pyplus', 'maths': 'solve', 'sciences': 'lab', 'gcse': 'gcse', 'cs': 'cs', 'disc': 'disc', 'apps': 'apps'}
 DONE = ['peek=%x:4' % sym('late_%s_done' % n) for n, _ in packs]
 WHYS = ['peek=%x:%d' % (sym('part_failed'), len(packs))]
 def peeks(o): return [int(x.replace(' ', ''), 16) for x in re.findall(r'^peek \w+ ((?:\w\w ?)+)', o, re.M)]
@@ -116,7 +117,7 @@ def run_other(name, which):
 for a in ((), (False,), (True, False), (False, False)): state(*a)
 names = ['there', 'missing', 'other', 'damaged'] + ([] if GIAC else ['short', 'empty'])
 jobs = [('py', n, p, 'right') for n in names for p in ((1,) if GIAC and n != 'there' else (1, 0))] + [('py', 'there', p, 'wrong') for p in (1, 0)]
-jobs += [('of', n, w) for n in names for w in ('maths', 'sciences', 'gcse', 'cs', 'disc') if n != 'missing']
+jobs += [('of', n, w) for n in names for w in ('maths', 'sciences', 'gcse', 'cs', 'disc', 'apps') if n != 'missing']
 ex = ThreadPoolExecutor(int(os.environ.get('CG_PARTS_JOBS', '4')))
 for job, (v, o) in zip(jobs, ex.map(lambda a: (run_python if a[0] == 'py' else run_other)(*a[1:]), jobs)):
     kind, name, arg, *script = job
@@ -146,6 +147,10 @@ check('all installed: the search opens no part', not opened(peeks(o)) and len(ca
 o = A.drv(*with_('missing', 'python'), 'press=POW', 'wait=2500', 'press=NEXTTAB', 'wait=2000', 'press=OK', 'wait=1000', 'slice=1', *['bpt=%s:50' % f for f in fr], 't0',
           *[x for k in '1234' for x in ('press=' + k, 'wait=500')])
 check('missing: no file calls at a key', 't0' in o and not calls(o), o[-300:])
+
+#--- the numbers on the full-screen menus are the core's: Database and Distribution don't open Geometry and Financial's file (V200KIN173)
+o = A.drv('load=' + state(), 'press=SQRT', 'wait=2500', 'press=HOME', 'wait=1500', 'press=3', 'wait=1500', *DONE)
+check('a menu with numbers opens nothing of the apps', len(peeks(o)) == len(packs) and 'apps' not in opened(peeks(o)) and 'FAULT' not in o, o[-300:])
 
 #--- Calculate: a plain sum opens nothing and reads nothing; an equation opens the symbolic maths once; without it, one message and the sum before stands
 keys = lambda s: [x for k in s.split() for x in ('press=' + k, 'wait=400')]

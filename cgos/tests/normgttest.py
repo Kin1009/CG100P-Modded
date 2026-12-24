@@ -13,6 +13,7 @@ AQA 7357/3 Nov20 Q17(b): "Determine the lifetime exceeded by 90%" (N(8, 1.5^2)):
 "exceeds" (status bar, list, Input Descriptions), so P(X>x) = 0.9 is picked: x = 6.0777, not 9.9223 (P(X<x) = 0.9).
     python3 tests/normgttest.py [-v]"""
 import math, os, re, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from statistics import NormalDist
 os.chdir(os.path.dirname(os.path.abspath(__file__)))

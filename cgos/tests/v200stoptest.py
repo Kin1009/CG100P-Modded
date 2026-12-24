@@ -11,6 +11,7 @@
     python3 tests/v200stoptest.py [-v] [part ...]
 Prints 'passed N of M'."""
 import io, os, re, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageChops
 HERE = os.path.dirname(os.path.abspath(__file__))

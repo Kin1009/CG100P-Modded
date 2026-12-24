@@ -690,7 +690,8 @@ static bool list_run(char const *title, char const *const *names, int n, bool (*
             int y = 48 + 24 * r;
             bool lit = r == at;
             if(lit) db_lit_bar(y);
-            os_text(FR_X + 18, FR_Y + y, OSF_MATH, lit ? OS_WHITE : OS_BLACK, names[r]);
+            menu_number(1, y + 5, r, lit ? OS_WHITE : OS_BLACK);
+            os_text(FR_X + MENU_X, FR_Y + y, OSF_MATH, lit ? OS_WHITE : OS_BLACK, names[r]);
             db_chevron(y, lit ? OS_WHITE : OS_BLACK);
         }
         dupdate();
@@ -700,7 +701,9 @@ static bool list_run(char const *title, char const *const *names, int n, bool (*
         if(k == K_UP) at = list_step(k, at, n);
         if(k == K_DOWN) at = list_step(k, at, n);
         at = list_page(k, at, 0, n, n);
-        if((k == K_OK || k == K_RIGHT || k == K_EXE) && open(at)) return true;
+        int key = menu_num_key(k, n);
+        if(key >= 0) at = key;
+        if((key >= 0 || k == K_OK || k == K_RIGHT || k == K_EXE) && open(at)) return true;
     }
 }
 

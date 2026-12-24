@@ -11,6 +11,7 @@
               Battery Saver have none, vanilla has none.
 Prints 'passed N of M'."""
 import io, os, random, re, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image

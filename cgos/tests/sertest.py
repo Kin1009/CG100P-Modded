@@ -3,6 +3,7 @@
     python3 tests/sertest.py [--update]
 sertest_cases.txt: one case per line; sertest_expected.txt: the harness output, checked by hand."""
 import atexit, os, shutil, subprocess, sys, tempfile
+import scratch
 HERE = os.path.dirname(os.path.abspath(__file__))
 work = tempfile.mkdtemp(prefix='sertest'); atexit.register(shutil.rmtree, work, True)      # a folder a run: worktrees test side by side
 exe = work + '/sertest'

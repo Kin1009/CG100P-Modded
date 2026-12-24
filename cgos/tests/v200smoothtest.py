@@ -12,6 +12,7 @@
     python3 tests/v200smoothtest.py [-v] [part ...]
 Prints 'passed N of M'."""
 import io, math, os, random, re, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image

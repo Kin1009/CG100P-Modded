@@ -89,7 +89,7 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
 
 **Memory:** fixed memory is 480 bytes more than main's, for this job and the two merged into it together (v200g3d, v200stop); the brief asked for none. The working space comes from the heap while a line is drawn; without it, the line is drawn as Casio's.
 
-**Size:** the core is 1,949,728 bytes of 2,097,152. About 28 KB of it are this job's.
+**Size:** the core is 1,815,868 bytes of 2,097,152, 22 KB more than main's (1,794,136).
 
 ## 5. Checks
 
@@ -117,5 +117,5 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
 - **A bug found by the last full run and mended:** with many parts open, a plain question in Question said "Memory ERROR". The symbolic maths needs 300 KB in one go and did not
   close parts that were only open. `part_malloc()` (parts.h) does. The line drawer, the themes' edge colours and 3D Graph's points use it (or `parts_make_room`) too. `partscachetest` failed on it every time, and passes now.
 - **The crash hunt's faults (v200crash) in the new code:** a point that is no number is taken as far away (`ln_256`, `ln_arc_to`), not turned into a whole number. `v200crashtest` draws with Smooth.
-- **Inbox:** one note came, at the end: main is the shared public one now. Done as it says: merged without a lock, and the suites run with `CG100_OS`. Main then took in v200g3d, v200stop, v200crash, v200kinfix and v200caret; it is merged again, and where both had changed the same line, main's stands. No other repository was touched.
+- **Inbox:** one note came, at the end: main is the shared public one now. Done as it says: merged without a lock, and the suites run with `CG100_OS`. Main then took in v200g3d, v200stop, v200crash, v200kinfix, v200caret and the part for Geometry and Financial; it is merged again, and where both had changed the same line, main's stands. No other repository was touched.
 - **For Criftal:** nothing found.

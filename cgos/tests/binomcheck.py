@@ -1,12 +1,13 @@
 import subprocess, random
+import scratch
 from fractions import Fraction as F
 from math import comb
-subprocess.check_call(['gcc','-O1','-I','src','-o','/tmp/binomharness','tests/binomharness.c','src/binomtest.c','-lm'])
+subprocess.check_call(['gcc','-O1','-I','src','-o',scratch.DIR + '/binomharness','tests/binomharness.c','src/binomtest.c','-lm'])
 rnd = random.Random(3); bad = 0; N = 400
 for i in range(N):
     n = rnd.choice([5,10,12,20,25,30,50,100,500]); p = rnd.choice(['0.05','0.1','0.15','0.2','0.25','0.3','0.4','0.5','0.6','0.75','0.9'])
     a = rnd.choice(['0.01','0.02','0.05','0.1']); t = rnd.choice([-1,1,2]); x = rnd.randint(0, n)
-    o = subprocess.run(['/tmp/binomharness',str(x),str(n),p,a,str(t)],capture_output=True,text=True).stdout.split()
+    o = subprocess.run([scratch.DIR + '/binomharness',str(x),str(n),p,a,str(t)],capture_output=True,text=True).stdout.split()
     P, lo, hi = float(o[0]), int(o[1]), int(o[2])
     pf, af = F(p), F(a)
     pm = [comb(n, k) * pf**k * (1-pf)**(n-k) for k in range(n+1)]

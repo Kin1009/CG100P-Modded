@@ -14,6 +14,7 @@
     python3 tests/v110dailytest.py [word ...]       the checks whose name has a word
 """
 import os, re, subprocess, sys, zlib
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
@@ -182,7 +183,7 @@ check('shift-held', R('shift-held')[0] != R('shift-SHIFT', True)[0], 'SHIFT alon
 check('shift-calc-clip', R('shift-calc-clip')[0] == R('shift-calc-clip', True)[0], "Calculate's own SHIFT 0 (CLIP) as before")
 
 # 4. held keys: lib/keys.c on the host, the device's tickless waits
-exe = '/tmp/v110dkeys_%d' % os.getpid()
+exe = scratch.DIR + '/v110dkeys_%d' % os.getpid()
 r = subprocess.run(['gcc', '-O1', '-w', '-DKEYS_HOST', '-DKEYS_TICKLESS', '-I', '../../lib', '-I', '../sim', '-o', exe,
                     '../../lib/keys.c', 'v110dkeys.c'], capture_output=True, text=True)
 ev = {}
@@ -228,7 +229,7 @@ try:
 except Exception as e:
     ok, idx = False, b''
 check('zlib-png', ok, "inflated: the PNG's palette indices (%d bytes)" % rlen)
-exe = '/tmp/v110dinfl_%d' % os.getpid()
+exe = scratch.DIR + '/v110dinfl_%d' % os.getpid()
 r = subprocess.run(['gcc', '-O1', '-w', '-I', '../src', '-o', exe, '../src/inflate.c', 'v110dinfl.c'], capture_output=True, text=True)
 out = subprocess.run([exe, str(rlen)], input=z, capture_output=True) if r.returncode == 0 else None
 if r.returncode == 0: os.unlink(exe)

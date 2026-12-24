@@ -327,6 +327,7 @@ int home_open_app(int a)
     if(a < 0 || a >= APP_COUNT || app_coming(a, draw_screen)) return HS_BACK;
     if(a != PYTHON_APP && !python_leave(draw_screen)) return HS_BACK;      /* V110PYTHON */
     bool was = os_from_search;
+    void (*behind)(void) = catalog_behind;      /* (CATALOG in the app clears it: HOME behind the search again) */
     os_from_search = true;
     os_cur_app = a;
     home_opened(a);             /* V110MERGE: an app the search opened is in HOME's Recent too (V110DAILY) */
@@ -341,6 +342,7 @@ int home_open_app(int a)
     os_last_app = a;
     vars_app_leave();
     os_from_search = was;
+    catalog_behind = behind;
     hs_files_forget();          /* (an app may have written to My files) */
     if(next == GO_QUIT) return HS_QUIT;
     if(os_key_last == K_HOME) search_lit = a;    /* HOME lights it, as after the app opened from HOME */

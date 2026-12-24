@@ -4,6 +4,7 @@ builds tests/puthost.c with gcc and runs it on a 2 MB file and, when there is
 one, on this working copy's cgos/CGOS.g3a, both packed with tools/lzpack.py.
 Prints "puttest passed N of M" (score.py reads it)."""
 import os, random, subprocess, sys, tempfile
+import scratch
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, '..', 'tools'))
 import lzpack

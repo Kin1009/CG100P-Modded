@@ -708,7 +708,9 @@ static int hs_open1(int r, void (*behind)(void))
     }
     case HS_DB: db_preset(h->a, -1); return home_open_app(11);
     case HS_G3D: g3_preset(h->a); return home_open_app(8);
-    case HS_FIN: fin_preset(h->a); return home_open_app(14);
+    case HS_FIN:
+        if(!PART_READY(apps, behind)) return HS_BACK;
+        fin_preset(h->a); return home_open_app(14);
     case HS_LINK: return home_of(link_run(h->a));
     case HS_HELP: help_run(); return home_of(os_key_last == K_HOME);
     }

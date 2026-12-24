@@ -207,8 +207,9 @@ static void draw_list(void)
         int x1 = list_end(true) - 1;      /* (measured: to 378, the scroll bar's middle at 381) */
         if(s) { bar(0, y, x1, y + 47, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + x1, FR_Y + y + 47); }
         uint16_t fg = s ? OS_WHITE : OS_BLACK;
+        menu_number(1, y + 17, i, fg);
         if(types) {
-            put(18, y + 15, OSF_MENU, fg, type_name[i]);
+            put(MENU_X, y + 15, OSF_MENU, fg, type_name[i]);
             cell(conic_icon_of[30 + i][s], at_right(304), y);
         }
         else {
@@ -387,6 +388,8 @@ static void edit_value(cursor_t *c, double val)       /* a value to edit, the cu
     *c = (cursor_t){ conic_edit_e, 0 };
 }
 bool conic_dead;
+void (*conic_updown)(int k);
+expr_t const *conic_edit_line(cursor_t const **c) { *c = conic_edit_c; return conic_edit_e; }
 extern bool keypad_flat, keypad_line, keypad_num;       /* calc.c */
 bool keypad_num_out(int k);
 char const *(*conic_check)(double v);
@@ -439,7 +442,7 @@ static bool value_line(double *val, int first, void (*behind_typing)(void))
         if(k == K_HOME) { conic_go_home = true; break; }
         if(k == K_BACK) break;
         if(k == K_AC) { m2_clear(e); c.e = e; c.pos = 0; continue; }
-        if(k == K_UP || k == K_DOWN) continue;
+        if(k == K_UP || k == K_DOWN) { if(conic_updown) conic_updown(k); continue; }
         if(!os_extras && field_popup_key(k)) { keypad_mod_clear(); continue; }      /* V110AUDITGRAPH (measured) */
         if(conic_dead && (field_popup_key(k) || (k == K_FORMAT && keypad_mod() != 2 /* ALPHA: Ans */) || k == K_SETTINGS || k == K_TOOLS)) { keypad_mod_clear(); continue; }
         flat_type(&c, k, behind_typing);
@@ -518,7 +521,8 @@ static void list_tab(void)
         draw_list();
         dupdate();
         int k = key_wait();
-        int n = tab == 0 ? 3 : nforms(ctype), *at = tab == 0 ? &ctype : &sel_form[ctype];
+        int n = tab == 0 ? 3 : nforms(ctype), *at = tab == 0 ? &ctype : &sel_form[ctype], num = menu_num_key(k, n);
+        if(num >= 0) { *at = num; k = K_EXE; }
         if(k == K_HOME || (k == K_BACK && os_from_search && tab == 0)) { conic_go_home = true; return; }     /* (V110AUDITUI: opened from HOME's search: BACK is the results again) */
         if(k == K_UP) *at = list_step(k, *at, n);
         else if(k == K_DOWN) *at = list_step(k, *at, n);

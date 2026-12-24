@@ -11,6 +11,7 @@
     tests/v200edgestest.py [-v] [--update]
 Prints 'passed N of M'."""
 import collections, glob, hashlib, os, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from v200edgescan import HERE, SIM, bounds, files_store, frames, gaps, pages
