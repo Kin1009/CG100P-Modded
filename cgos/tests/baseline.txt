@@ -189,7 +189,7 @@ v110maths2test 119 119
 imp2test 306 306
 sertest 16 16
 v200holdtest 190 190
-py129test 130 130
+py129test 132 132
 pycmptest 797 797
 py129libtest 88 88
 py129safetest 64 64
@@ -211,8 +211,8 @@ purehunttest 514 514
 packstest 49 49
 v200edgestest 746 746
 roundhalftest 28939 28939
-partstest 164 164
-partsgiactest 110 110
+partstest 167 167
+partsgiactest 113 113
 giacparttest 53 53
 noparttest 88 88
 v200cstest 1933 1933
@@ -221,4 +221,4 @@ v200fmoptstest 156 156
 v200disctest 1550 1550
 latecalltest 12 12
 partscachetest 53 53
-groupstest 66 66
+groupstest 67 67
