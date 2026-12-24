@@ -43,7 +43,7 @@ gcsecardtest 121 0 23
 gcsestattest 61 4 4 image
 giac1test 0 1 0 image giac
 gint1test 36 51 0 image private
-groupstest 68 0 17
+groupstest 71 0 15
 gt4test 35 74 6 image
 gt5test 9 19 2 image
 gttest2 2 97 11 image
@@ -63,6 +63,7 @@ leveltest 56 0 3
 listtest 589 43 7 image
 loadertest 8 0 0 loader
 mattest 3205 60 11 image
+memfilestest 262 0 12
 nb1test 57 0 2
 noexamtest 7 0 1
 noparttest 88 0 5
@@ -87,7 +88,7 @@ numineqtest 0 72 4 image
 oct21mechtest 38 0 3
 oct21stattest 109 0 8
 onbtest 166 16 6 image emulator
-opt1test 174 229 27 image
+opt1test 176 229 25 image
 packstest 3 45 0 image emulator
 partscachetest 0 0 0 image emulator
 partsgiactest 0 0 0 image giac emulator
@@ -99,7 +100,7 @@ pfix3test 40 32 2 image
 pfix4test 62 44 2 image
 purehunttest 514 0 34
 puttest 23 0 5
-pwr1test 12 2 1 image loader
+pwr1test 14 2 1 image loader
 py129libtest 88 0 3
 py129safetest 64 0 4
 py129test 103 27 22 image
@@ -161,7 +162,7 @@ v110conictest 109 0 25
 v110dailytest 81 0 4
 v110edexceltest 124 25 11 image
 v110filestest 37 2 5 image installer
-v110fixtest 81 0 3
+v110fixtest 95 0 4
 v110fmmechtest 195 0 15
 v110fmpuretest 154 0 12
 v110fmstatstest 164 0 14
@@ -207,18 +208,23 @@ v200aqamathstest 79 0 3
 v200binomtest 734 1 12 image
 v200boottest 0 0 0 emulator loader
 v200countrytest 53 0 3 emulator
+v200crashtest 67 0 746
 v200cstest 1933 0 4
 v200disctest 1550 0 15
-v200edgestest 658 88 228 image
+v200edgestest 669 86 224 image
 v200fmoptstest 156 0 13
+v200g3dtest 142 0 6 emulator
 v200holdtest 162 28 21 image counter
-v200kinbigtest 7247 0 4
+v200kinbigtest 7248 0 4
+v200kinfixtest 97 0 4 image
 v200langtest 16 11 6 image
 v200paperstest 97 0 6
 v200qpicstest 412 0 12
 v200snaptest 26 26 7 image emulator
+v200stoptest 230 17 11 image emulator
 v200timetest 90 0 4
 v200triangletest 76 0 5
+v200usbtest 0 32 0 emulator
 vartest 122 31 31 image
 wa1test 614 0 59
 wk1test 39 0 1

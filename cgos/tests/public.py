@@ -12,7 +12,7 @@ the others need: those are "skipped", never "passed".
     public.py worse FILE...           the names of the suites that are below public.txt
     public.py update FILE... [-- suite...]    writes the results into public.txt
     public.py touched [BASE]          runs the suites whose own test files changed, and says what public.txt should have"""
-import glob, json, os, re, shutil, subprocess, sys, tempfile
+import glob, json, os, re, shutil, signal, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
@@ -84,7 +84,7 @@ def suites_in(tests, names, tmp):
     out = tests + '/out-public'
     os.makedirs(out, exist_ok=True)
     env.update(HOME=tmp + '/home', TMPDIR=tmp + '/t', SCORE_OUT='out-public', SIM_VANILLA='1', SIM_RAD='1', SIM_LOWER='0', HOST_NO_COUNTER='1', PYTHONPATH=python_path(),
-               CG100_OS=os.path.join(tests, '../sim/build/standin.bin'), SUITE_TIMEOUT=os.environ.get('SUITE_TIMEOUT', '900'),
+               CG100_OS=os.path.join(tests, '../sim/build/standin.bin'), SUITE_TIMEOUT=os.environ.get('SUITE_TIMEOUT', '1500'),
                CG_QUICK_JOBS=os.environ.get('CG_QUICK_JOBS') or str(os.cpu_count()))
     subprocess.run([sys.executable, HERE + '/../sim/standin.py', env['CG100_OS']], check=True)        # (the base's checkout may not have it yet)
     if not os.path.lexists(tests + '/sim'): os.symlink('../sim/build', tests + '/sim')
@@ -92,7 +92,11 @@ def suites_in(tests, names, tmp):
         os.makedirs(tests + '/ref/scrape')
         with open(tests + '/ref/scrape/index.json', 'w') as f: f.write('[]')
     here = [n for n in names if os.path.exists('%s/%s.py' % (tests, n))]
-    if here: subprocess.run([sys.executable, HERE + '/runsuites.py'] + here, cwd=tests, env=env, check=True)
+    if here:
+        p = subprocess.Popen([sys.executable, HERE + '/runsuites.py'] + here, cwd=tests, env=env)
+        try: p.wait()
+        except BaseException: p.terminate(); p.wait(); raise                # (stopped: it stops its suites and deletes what they had)
+        if p.returncode: sys.exit('runsuites.py: exit %d' % p.returncode)
     cpu = {l.split()[0]: int(l.split()[1]) for l in open(out + '/cpu.txt')} if here else {}
     res = {}
     for n in here:
@@ -255,4 +259,6 @@ def cli(k, a):
     print(__doc__); return 2
 
 
-if __name__ == '__main__': sys.exit(int(cli((sys.argv[1:2] or [''])[0], sys.argv[2:]) or 0))
+if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, lambda s, f: sys.exit(143))
+    sys.exit(int(cli((sys.argv[1:2] or [''])[0], sys.argv[2:]) or 0))

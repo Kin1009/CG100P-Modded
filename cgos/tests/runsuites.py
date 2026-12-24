@@ -5,7 +5,7 @@ ones (long runs of the emulated calculator), N at a time (CG_HEAVY_JOBS, 4), in 
 and run out of time. Output of each: out/<suite>.txt. out/cpu.txt gets a line for each: suite, CPU seconds (its own and those of
 everything it started), seconds by the clock. Each has a temporary folder of its own, TMPDIR, deleted after it; what it left in
 there itself is written to out/<suite>.left and score.py fails it for that (tests/scratch.py is how a suite leaves nothing). CG_TESTED_DIR/suites.json remembers those for the next run's order."""
-import atexit, json, os, runpy, shutil, signal, subprocess, sys, tempfile, threading, time
+import atexit, ctypes, json, os, runpy, shutil, signal, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 OUT = os.environ.get('SCORE_OUT', 'out')
 LIMIT = float(os.environ.get('SUITE_TIMEOUT') or 5400)
@@ -63,6 +63,7 @@ def main(a):
     TOP = tempfile.mkdtemp(prefix='cg100-run-')
     atexit.register(shutil.rmtree, TOP, True)
     for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP): signal.signal(s, stopped)
+    ctypes.CDLL(None).prctl(1, signal.SIGTERM)                    # (whoever started this is stopped or killed: so is this)
     jobs = int(os.environ.get('CG_HEAVY_JOBS') or 4)
     if a[:1] == ['-j']: jobs, a = int(a[1]), a[2:]
     k = a.index('--') if '--' in a else len(a)
