@@ -103,6 +103,8 @@ asking (it can't know where the refresh is, so it only moves the tear).
 **Power** (`v200powertest.py`), a second of a menu sliding in: awake 196 to 147 ms; HOME's selector gliding: 135 to 96 ms. The selector sends more pixels than it did (whole
 rows, by DMA while the processor sleeps) and the menu has a few more wake-ups. A waiting screen costs what it did.
 
+**Size:** the core is 2.6 KB larger (1,819,608 bytes of 2,097,152). No new compiler warnings.
+
 **New suite: `v200teartest.py`**, 235 checks, 3 minutes: the torn count on five screens, three that don't answer, the pace, the 96 page runs. It needs the emulator, so GitHub skips it.
 
 **Changed in other suites, because an animation has one step a refresh now, not two:** `v200animtest.py` asks for 3 steps a row at 50 ms, was 4; for 5 steps in the short list, was 8;
