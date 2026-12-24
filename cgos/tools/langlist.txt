@@ -2662,7 +2662,7 @@ message	wraps	146	x_statnotes.c:940	in this list first
 page title	19 characters	68	sysapp.c:716 sysapp.c:743	Licence
 popup title	300	105	cudb.c:697 cudb.c:808	Send to List
 popup title	300	71	explorer.c:427 explorer.c:606	New File
-popup title	300	202	g3d_graph.c:743	\xe6\x9e > Draw Cross Section
+popup title	300	202	g3d_graph.c:874	\xe6\x9e > Draw Cross Section
 popup title	300	259	gt_graph.c:2353	\xe6\x9e > Pre-set Windows > Square
 popup title	300	105	onboard.c:304 sysapp.c:431	Power Mode:
 popup title	300	38	sci.c:1982	Sign
@@ -2675,7 +2675,7 @@ popup title	300	80	x_freebody.c:2144 x_freebody.c:2414	Solve For
 popup title	300	137	x_statnotes.c:810 x_statnotes.c:816	Tools > Comment
 popup title	300	142	x_statnotes.c:1025	Tools > Sampling
 popup title	300	166	x_statnotes.c:1046	Tools > Which Test?
-reason	wraps	315	eval.c:1036	n! needs a whole number from 0 to 69
+reason	wraps	315	eval.c:1037	n! needs a whole number from 0 to 69
 reason	wraps	82	fn_cplx.c:126	ln of zero
 reason	wraps	284	fn_dist.c:187 fn_prob.c:21	Lists are not supported here yet
 reason	wraps	677	fn_fnmem.c:91	Function memories are used inside one another too deeply (or one uses itself)
@@ -3174,7 +3174,7 @@ row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
 row	250	73	capture.c:115	Not Capt
 row	250	130	cas.c:175 cas.c:507	It divides by 0
-row	250	249	cas.c:497 eval.c:348	0 to the power 0 has no value
+row	250	249	cas.c:497 eval.c:349	0 to the power 0 has no value
 row	250	284	cas.c:689	tan is undefined there (cos is 0)
 row	250	240	cas.c:722	ln of 0 or a negative number
 row	250	31	cas.c:797	Abs
@@ -4756,7 +4756,7 @@ row	250	219	cs_prog.c:427	At most 24 items in a list
 row	250	115	cs_prog.c:432 cs_prog.c:471 cs_prog.c:696 +1	A ] is missing
 row	250	124	cs_prog.c:436 cs_prog.c:701 fn_list.c:628	Too many lists
 row	250	145	cs_prog.c:444	- needs a number
-row	250	226	cs_prog.c:447 eval.c:577	Something is missing here
+row	250	226	cs_prog.c:447 eval.c:578	Something is missing here
 row	250	203	cs_prog.c:450	NOT needs True or False
 row	250	251	cs_prog.c:452	No more Inputs for USERINPUT
 row	250	172	cs_prog.c:458	LEN needs a bracket
@@ -4991,31 +4991,31 @@ row	250	142	equation.c:928	(repeated, \xa9%d)
 row	250	57	equation.c:1115 x_eqx.c:5465	Divide
 row	250	133	equation.c:1115 x_eqx.c:238 x_eqx.c:238 +2	Factor Theorem
 row	250	120	equation.c:1115	Root Patterns
-row	250	170	eval.c:262 fn_num.c:18 matrix.c:137	You divided by zero
-row	250	286	eval.c:310	Square root of a negative number
-row	250	259	eval.c:346 eval.c:1389 fn_cplx.c:119 +1	The answer is 10^100 or more
-row	250	213	eval.c:347 fn_cplx.c:114	Zero to a negative power
-row	250	266	eval.c:371	Even root of a negative number
-row	250	315	eval.c:435 eval.c:440	tan is undefined here (90\x9c + 180\x9cn)
-row	250	326	eval.c:448	sin\xe5\xca/cos\xe5\xca need a value from -1 to 1
-row	250	279	eval.c:569	A number has two decimal points
-row	250	290	eval.c:593	Too many values for this function
-row	250	209	eval.c:787 fn_cplx.c:30 fn_list.c:370 +1	This needs real numbers
-row	250	373	eval.c:790	ln and log of a negative number are not real
-row	250	248	eval.c:797	1/0: undefined at this angle
-row	250	266	eval.c:800	ln of zero or a negative number
-row	250	276	eval.c:802	log of zero or a negative number
-row	250	306	eval.c:807	log base must be positive and not 1
-row	250	172	eval.c:811	There is no 0th root
-row	250	287	eval.c:844	cosh\xe5\xca needs a value of 1 or more
-row	250	332	eval.c:845	tanh\xe5\xca needs a value between -1 and 1
-row	250	303	eval.c:849	RndFix needs 0 to 9 decimal places
-row	250	473	eval.c:882	\xe5Q needs whole-number limits (at most 100000 terms)
-row	250	354	eval.c:979 eval.c:995 fn_dist.c:58	Wrong number of values for this function
-row	250	432	eval.c:1113	A number can't follow a value:\nput \xa9 between them
-row	250	337	eval.c:1337	Input value must be a matrix\nor vector
-row	250	273	eval.c:1382 eval.c:2041	Something is in the wrong place
-row	250	124	eval.c:1554	%sd\x9c%sd'%sd
+row	250	170	eval.c:263 fn_num.c:18 matrix.c:137	You divided by zero
+row	250	286	eval.c:311	Square root of a negative number
+row	250	259	eval.c:347 eval.c:1390 fn_cplx.c:119 +1	The answer is 10^100 or more
+row	250	213	eval.c:348 fn_cplx.c:114	Zero to a negative power
+row	250	266	eval.c:372	Even root of a negative number
+row	250	315	eval.c:436 eval.c:441	tan is undefined here (90\x9c + 180\x9cn)
+row	250	326	eval.c:449	sin\xe5\xca/cos\xe5\xca need a value from -1 to 1
+row	250	279	eval.c:570	A number has two decimal points
+row	250	290	eval.c:594	Too many values for this function
+row	250	209	eval.c:788 fn_cplx.c:30 fn_list.c:370 +1	This needs real numbers
+row	250	373	eval.c:791	ln and log of a negative number are not real
+row	250	248	eval.c:798	1/0: undefined at this angle
+row	250	266	eval.c:801	ln of zero or a negative number
+row	250	276	eval.c:803	log of zero or a negative number
+row	250	306	eval.c:808	log base must be positive and not 1
+row	250	172	eval.c:812	There is no 0th root
+row	250	287	eval.c:845	cosh\xe5\xca needs a value of 1 or more
+row	250	332	eval.c:846	tanh\xe5\xca needs a value between -1 and 1
+row	250	303	eval.c:850	RndFix needs 0 to 9 decimal places
+row	250	473	eval.c:883	\xe5Q needs whole-number limits (at most 100000 terms)
+row	250	354	eval.c:980 eval.c:996 fn_dist.c:58	Wrong number of values for this function
+row	250	432	eval.c:1114	A number can't follow a value:\nput \xa9 between them
+row	250	337	eval.c:1338	Input value must be a matrix\nor vector
+row	250	273	eval.c:1383 eval.c:2223	Something is in the wrong place
+row	250	124	eval.c:1555	%sd\x9c%sd'%sd
 row	250	42	explorer.c:262 explorer.c:606	Move
 row	250	86	explorer.c:273 explorer.c:273	First 400
 row	250	128	explorer.c:386	Delete all of it
@@ -5063,7 +5063,7 @@ row	250	30	fn_stat.c:83	Sxy
 row	250	39	g3d.c:315	Xst=
 row	250	39	g3d.c:315	Yst=
 row	250	39	g3d.c:315	Zst=
-row	250	141	g3d_graph.c:442	Enter %s-Value:
+row	250	141	g3d_graph.c:577	Enter %s-Value:
 row	250	99	geom.c:2896	 Times   :%d
 row	250	99	geom.c:2897	 Steps   :%d
 row	250	101	geom.c:2898	 Animations
@@ -11816,8 +11816,8 @@ row	250	84	theme.c:85	Blueprint
 row	250	52	theme.c:86	Lemon
 row	250	48	theme.c:87	Retro
 row	250	162	theme.c:88	High Contrast Dark
-row	250	187	theme.c:1256	you've got this, cutie
-row	250	83	theme.c:1813	ocbi @%0
+row	250	187	theme.c:1265	you've got this, cutie
+row	250	83	theme.c:1826	ocbi @%0
 row	250	133	usblink.c:93	Pop-up on HOME
 row	250	123	usblink.c:106	Not connected
 row	250	70	usblink.c:106	Cable in

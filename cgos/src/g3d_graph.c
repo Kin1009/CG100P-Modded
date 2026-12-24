@@ -9,6 +9,7 @@
 #include "settings.h"
 #include "theme.h"
 #include "vars.h"
+#include "menuanim.h"
 
 #define NEXTBACK "\xE6\xE3: Next, \xE6\xE4: Back"
 #define MOVE_CS "\xE6\xE3/\xE6\xE4: Move cross section"
@@ -25,11 +26,22 @@ typedef struct { int16_t x, y; char t[44]; } sk_t;
 static sk_t *sk;
 static int nsk;
 
-static uint16_t *kept;                  /* the picture as it was last drawn */
-static bool kept_ok;
+/* The plot as it was last drawn, in memory of its own: gint_vram is not cached, and the quick picture reads what it paints
+   over. The letters and numbers go on top of it on the screen */
+static uint16_t *kept;
+static enum { PLOT_NONE, PLOT_QUICK, PLOT_FULL } kept_is;
+static int kept_stage;                  /* the points' stage it was drawn at */
+static bool settled;                    /* AC: what there is is enough */
 static int kept_theme = -1;
 #define PAGE (sizeof(uint16_t) * DWIDTH * DHEIGHT)
-static void stale(void) { kept_ok = false; }
+/* the window's six numbers as they are written, after the page: worked out once, not in every picture of a turn */
+typedef struct { char t[24]; int16_t w; } num_t;
+static num_t *num(int k) { return (num_t *)(kept + PAGE / 2) + k; }
+/* A held key's next picture on the same screen: the status bar and the tab bar stay as they are, only the plot's rows are
+   drawn and sent (unless a letter went over a bar) */
+static bool again, over_bar;
+static bool over_edge;                  /* a letter may have gone past the frame, onto the black round it */
+static void stale(void) { kept_is = PLOT_NONE; }
 
 static double turn180(double a) { a = fmod(a, 360); return a > 180 ? a - 360 : a <= -180 ? a + 360 : a; }
 static double turn360(double a) { a = fmod(a, 360); return a < 0 ? a + 360 : a; }
@@ -41,6 +53,15 @@ void g3_new_graph(void)
     g3_mark_line = NULL;
     nsk = 0;
     tabs = check = true;
+    settled = false;
+    stale();
+}
+void g3_new_window(void)
+{
+    g3_cross = -1;
+    g3_mark_line = NULL;
+    nsk = 0;
+    settled = false;
     stale();
 }
 
@@ -48,6 +69,8 @@ void g3_new_graph(void)
 
 static void halo(int x, int y, osfont_t f, char const *t, bool on)
 {
+    if(y < 24 || y + 16 >= TABS_ROW) over_bar = true;
+    if(x < 1 || x + 40 > FR_W || y + 16 > FR_H) over_edge = true;
     if(on) for(int dy = -1; dy <= 1; dy++) for(int dx = -1; dx <= 1; dx++) if(dx || dy) os_text(FR_X + x + dx, FR_Y + y + dy, f, g3_page, t);
     os_text(FR_X + x, FR_Y + y, f, g3_ink, t);
 }
@@ -69,16 +92,20 @@ static void labels(void)
     double s = 1024.0 / g3_zoom;
     int cx = at_mid_x(192), cy = at_mid_y(121), x, y;
     if(g3_label && (g3_box || g3_axes)) {
-        char t[24];
-        #define NUM(v) vars_element_text(v, t, sizeof t)
-        #define W_ os_text_width(OSF_SMALL, t)
+        char own[24], *t = own;
+        int W_ = 0;
+        #define NUM(a, f) do { int k_ = 2 * (a) + (f == hi_); \
+            if(kept) t = num(k_)->t; \
+            if(!kept || !again) vars_element_text(f(a), t, sizeof own); \
+            if(kept && again) W_ = num(k_)->w; else W_ = os_text_width(OSF_SMALL, t); \
+            if(kept) num(k_)->w = W_; } while(0)
         if(g3_box) {
-        spot(1, -1, 1, s, cx, cy, &x, &y); NUM(hi_(2)); halo(x - 2 - W_, y - 12, OSF_SMALL, t, true);
-        spot(1, -1, -1, s, cx, cy, &x, &y); NUM(lo_(2)); halo(x - 2 - W_, y - 12, OSF_SMALL, t, true);
-        NUM(lo_(1)); halo(x - 2 - W_, y + 2, OSF_SMALL, t, true);
-        spot(1, 1, -1, s, cx, cy, &x, &y); NUM(hi_(1)); halo(x - 2 - W_, y + 2, OSF_SMALL, t, true);
-        NUM(hi_(0)); halo(x + 2, y + 2, OSF_SMALL, t, true);
-        spot(-1, 1, -1, s, cx, cy, &x, &y); NUM(lo_(0)); halo(x + 2, y + 2, OSF_SMALL, t, true);
+        spot(1, -1, 1, s, cx, cy, &x, &y); NUM(2, hi_); halo(x - 2 - W_, y - 12, OSF_SMALL, t, true);
+        spot(1, -1, -1, s, cx, cy, &x, &y); NUM(2, lo_); halo(x - 2 - W_, y - 12, OSF_SMALL, t, true);
+        NUM(1, lo_); halo(x - 2 - W_, y + 2, OSF_SMALL, t, true);
+        spot(1, 1, -1, s, cx, cy, &x, &y); NUM(1, hi_); halo(x - 2 - W_, y + 2, OSF_SMALL, t, true);
+        NUM(0, hi_); halo(x + 2, y + 2, OSF_SMALL, t, true);
+        spot(-1, 1, -1, s, cx, cy, &x, &y); NUM(0, lo_); halo(x + 2, y + 2, OSF_SMALL, t, true);
         }
         double z[3];
         bool in[3];
@@ -125,31 +152,73 @@ static void readout(int x, int y, uint16_t c, char const *t)
 }
 
 static bool raw = true;                 /* false: behind a popup */
-static void picture(void)
+
+/* A quick picture first and the full one while no key comes (look(), below). The simulator draws in full at once, unless
+   SIM_G3QUICK asks for the quick one, to look at */
+bool g3_in_steps(void)
 {
-    if(!kept) { kept = malloc(PAGE); kept_ok = false; }
-    if(kept_theme != theme_cur) { kept_theme = theme_cur; kept_ok = false; }
+#ifdef M2_HOST
+    extern char *getenv(char const *);
+    return getenv("SIM_G3QUICK") != NULL;
+#else
+    return true;
+#endif
+}
+
+static void draw_plot(uint16_t *to, bool quick, bool (*step)(int, int))
+{
     g3_page = theme_cur ? theme_map(OS_WHITE, 0) : OS_WHITE;
     g3_ink = theme_cur ? theme_map(OS_BLACK, 0) : OS_BLACK;
-    os_clear();
-    if(!kept_ok || !kept || !raw) {
-        g3_axes = set_v[SI_3DAXES]; g3_box = set_v[SI_BOX]; g3_label = set_v[SI_3DLABEL];
-        drect(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + FR_H - 1, g3_page);
+    g3_axes = set_v[SI_3DAXES]; g3_box = set_v[SI_BOX]; g3_label = set_v[SI_3DLABEL];
+    int stage = g3_points_stage();
+    uint32_t two = (uint32_t)g3_page << 16 | g3_page;
+    typedef uint32_t __attribute__((may_alias)) two_t;
+    two_t *p = (two_t *)(to + DWIDTH * (FR_Y + 23)), *end = (two_t *)(to + DWIDTH * (FR_Y + FR_H));     /* (DWIDTH is a multiple of 4) */
+    if(to == gint_vram) drect(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + FR_H - 1, g3_page);
+    else for(; p < end; p += 6) p[0] = p[1] = p[2] = p[3] = p[4] = p[5] = two;
+    bool whole = g3_render(to, quick, step);
+    if(to != kept) return;
+    kept_is = !whole ? PLOT_NONE : quick ? PLOT_QUICK : PLOT_FULL;
+    kept_stage = stage;
+    kept_theme = theme_cur;
+}
+/* the plot drawn before it is shown (g3_make, whose bar counts it); false: stopped */
+bool g3_plot(bool quick, bool (*step)(int, int))
+{
+    if(!kept) kept = malloc(PAGE + 6 * sizeof(num_t));
+    if(kept) draw_plot(kept, quick, step);
+    return !kept || kept_is != PLOT_NONE;
+}
+
+/* the keys are looked at while a picture is drawn: a held key's repeat does not start again after it (KEY_STALL_MS) */
+static bool awake(int done, int of) { (void)done; (void)of; key_fresh_down(); return true; }
+
+static void picture(void)
+{
+    if(!kept) { kept = malloc(PAGE + 6 * sizeof(num_t)); stale(); }
+    if(kept_theme != theme_cur) stale();
+    if(raw && kept && kept_is == PLOT_NONE) draw_plot(kept, g3_in_steps(), awake);
+    if(!again) os_clear();
+    over_bar = over_edge = false;
+    if(raw && kept) for(int y = FR_Y + 23, end = FR_Y + (again && tabs ? TABS_ROW - 1 : FR_H); y < end; y++) memcpy(gint_vram + DWIDTH * y + FR_X, kept + DWIDTH * y + FR_X, FR_W * 2);
+    else {
         g3_frame_only = !raw;
-        work_begin();       /* V200STOP: the icon; AC does not stop a turn or a zoom (measured: it is drawn to its end) */
-        g3_render();
-        work_end();
+        draw_plot(gint_vram, false, NULL);
         g3_frame_only = false;
-        labels();
-        uint16_t c = popup_colours[set_v[SI_PLOTCOL] % POPUP_COLOURS];
-        for(int i = 0; i < nsk; i++) {
-            if(sk[i].t[0]) os_text(FR_X + sk[i].x, FR_Y + sk[i].y, OSF_MENU, c, sk[i].t);
-            else gt_dot3(sk[i].x, sk[i].y, c);
-        }
-        if(kept && raw) { memcpy(kept, gint_vram, PAGE); kept_ok = true; }
     }
-    else memcpy(gint_vram, kept, PAGE);
+    labels();
+    if(over_edge && !os_full_screen) {
+        drect(0, FR_Y + FR_H, DWIDTH - 1, DHEIGHT - 1, OS_BLACK);
+        drect(0, FR_Y, FR_X - 1, FR_Y + FR_H - 1, OS_BLACK);
+        drect(FR_X + FR_W, FR_Y, DWIDTH - 1, FR_Y + FR_H - 1, OS_BLACK);
+    }
+    uint16_t c = popup_colours[set_v[SI_PLOTCOL] % POPUP_COLOURS];
+    for(int i = 0; i < nsk; i++) {
+        if(sk[i].t[0]) os_text(FR_X + sk[i].x, FR_Y + sk[i].y, OSF_MENU, c, sk[i].t);
+        else gt_dot3(sk[i].x, sk[i].y, c);
+    }
     if(!theme_cur) return;
+    if(raw && again) return;            /* (it is still named) */
     if(raw) { theme_raw_rect(FR_X, FR_Y + 23, FR_X + FR_W - 1, FR_Y + (tabs ? TABS_ROW - 2 : FR_H - 1)); return; }
     for(int y = 23; y < FR_H; y++) for(int x = 0; x < FR_W; x++) {
         uint16_t *p = &gint_vram[DWIDTH * (FR_Y + y) + FR_X + x];
@@ -175,9 +244,9 @@ static void full_marks(bool all)
 static void screen(void)
 {
     picture();
-    g3_status();
-    if(tabs) tab_bar();
-    else full_marks(true);
+    if(!again || over_bar) g3_status();
+    if(!tabs) full_marks(true);
+    else if(!again || over_bar) tab_bar();
 }
 static void behind(void)
 {
@@ -197,7 +266,9 @@ static void tool_screen(void)
     tabs = false;
     picture();
     tabs = t;
-    if(tool_status) gt_status_prompt(tool_status); else g3_status();
+    if(again && !over_bar) ;
+    else if(tool_status) gt_status_prompt(tool_status);
+    else g3_status();
     tool_text();
 }
 static void behind_tool(void)
@@ -214,6 +285,74 @@ static void behind_tool(void)
     if(tool_status) gt_status_prompt(tool_status); else g3_status();
     tool_text();
     g3_page = pg; g3_ink = ik;
+}
+/* The screen, then a key. Nobody waits for the finer picture: while no key comes, first the stages of the points that are
+   left, then the full picture, a few rows at a time, and the first key stops that. A key held down goes first: between two
+   repeats nothing is begun. An expression only the evaluator can work out takes long: the icon turns, every stage is shown,
+   and AC leaves the picture as it is */
+static bool key_due(void) { return key_fresh_down() || key_repeat_left() == 0; }
+static bool no_key(int done, int of) { (void)done; (void)of; return !key_due(); }
+static bool finer(void) { return g3_in_steps() && kept && !settled && (kept_is != PLOT_FULL || kept_stage != G3_DONE); }
+/* scr on the display; same: it is there already, only the graph's rows change */
+static void show(void (*scr)(void), bool same)
+{
+    again = same;
+    scr();
+    if(again) os_update_rows(FR_Y + 23, FR_Y + FR_H - 1, FR_X, FR_X + FR_W - 1);
+    else dupdate();
+    again = false;
+}
+/* a key while the picture gets finer: AC stops that, and the picture stays as it is until it is turned */
+static int taken(int k) { if(k == K_AC) settled = true; return k; }
+static bool turned_only;                /* the screen is as it was but for the view */
+static int look(void (*scr)(void))
+{
+    static void (*shown)(void);
+    show(scr, (key_held_ms() > 0 || turned_only) && scr == shown);
+    shown = scr;
+    turned_only = false;
+#ifdef M2_HOST
+    extern char *getenv(char const *);
+    char const *q = getenv("SIM_G3QUICK");
+    if(q && q[1] && g3_points_stage() != G3_DONE) {     /* "1e": the quick picture with the edges, as while it is turned */
+        while(g3_points_stage() != G3_DONE && !g3_points_step()) ;
+        stale(); scr(); dupdate();
+    }
+    return key_wait();
+#endif
+    key_fresh_down();
+    bool held = key_held_ms() > 0;
+    while(finer()) {
+        bool draw = true;
+        int left = key_repeat_left();
+        if(held && left >= 0) {         /* it goes on: the next quick picture, not the full one */
+            int k = key_wait_timeout(left + 20);
+            if(k >= 0) return taken(k);
+            continue;
+        }
+        if(g3_points_stage() != G3_DONE && (g3_points_stage() > G3_POINTS || kept_is == PLOT_FULL || !g3_points_slow() || kept_stage == g3_points_stage())) {
+            int stage = g3_points_stage(), err = 0, how = 0;
+            bool slow = g3_points_slow();
+            if(slow) work_begin();
+            while(!err && g3_points_stage() == stage && !key_due()) err = g3_points_step();
+            if(slow) how = work_end();
+            if(how || err) {
+                settled = true;
+                if(how) { work_break(how, behind); scr(); dupdate(); }
+                break;
+            }
+            draw = slow && g3_points_stage() != stage;
+        }
+        if(draw && !key_due()) {
+            draw_plot(kept, false, no_key);
+            if(kept_is == PLOT_FULL) show(scr, true);
+        }
+        if(key_due()) {
+            int k = key_wait_timeout(200);          /* (it is there: no wait) */
+            if(k >= 0) return taken(k);
+        }
+    }
+    return key_wait();
 }
 static void at_right_end(int y, char const *t) { readout(at_right(379) - os_text_width(OSF_MENU, t), at_bottom(y), g3_ink, t); }
 
@@ -253,7 +392,7 @@ static void zoom_original(void)
 }
 static void home_key(int k) { if(k == K_HOME) g3_go_home = true; }
 
-/* two turns, 10 degrees every 340 ms as Casio's, in steps as small as the drawing keeps up with; AC: Break */
+/* two turns, 10 degrees every 340 ms as Casio's, in steps as small as the quick picture keeps up with; AC: Break */
 static void spin(int way)
 {
     double t0 = g3_theta, p0 = g3_phi;
@@ -263,11 +402,11 @@ static void spin(int way)
     nsk = 0;
     while(at < 720) {
         uint32_t due = start + (uint32_t)at * 34;
-        int left = (int)(due - cg_ms()), step = 5;
+        int left = (int)(due - cg_ms()), step = 3;
         int k = key_wait_timeout(left > 0 ? left : 1);
         if(k == K_AC) { popup_message("Break", NULL, behind); return; }
         if(k == K_BACK || k == K_HOME) { home_key(k); return; }
-        while(step < 20 && (int)(cg_ms() - due) > 34 * step) step += 5;
+        while(step < 20 && (int)(cg_ms() - due) > 34 * step) step += 3;
         at += step;
         if(at > 720) at = 720;
         double a = way & 1 ? -at : at;
@@ -381,9 +520,7 @@ static void trace(void)
     for(int i = G3_N - 1; i >= 0; i--) if(g3_drawn(i)) tr_i = i;
     trace_start();
     while(!g3_go_home) {
-        tool_screen();
-        dupdate();
-        int k = key_wait();
+        int k = look(tool_screen);
         bool line = g3_fn[tr_i].type == G3_LINE, second = (k == K_UP || k == K_DOWN) && !line;
         if(line && (k == K_LEFT || k == K_RIGHT)) continue;     /* a line's are \xe2\x96\xb2 and \xe2\x96\xbc alone (measured) */
         int n = g3_grid_steps(tr_i, second), *at = second ? &tr_b[tr_i] : &tr_a[tr_i];
@@ -425,9 +562,7 @@ static void cross_section(int a)
     tabs = false;
     stale();
     while(!g3_go_home) {
-        tool_screen();
-        dupdate();
-        int k = key_wait();
+        int k = look(tool_screen);
         double step = (hi_(a) - lo_(a)) / 24;
         if(k == K_BACK || k == K_AC || k == K_HOME) { home_key(k); break; }
         if(turn_key(k) || (!digit(k) && zoom_key(k))) continue;
@@ -644,9 +779,7 @@ static void pairs(bool rel)
     tabs = false;
     next_pair(1);
     while(!g3_go_home) {
-        tool_screen();
-        dupdate();
-        int k = key_wait();
+        int k = look(tool_screen);
         if(k == K_BACK || k == K_AC || k == K_HOME) { home_key(k); break; }
         if(turn_key(k) || zoom_key(k)) continue;
         if((k == K_PGUP || k == K_PGDOWN) && n > 2) next_pair(k == K_PGUP ? 1 : -1);
@@ -689,9 +822,7 @@ static void sketch(bool text)
     tool_text = sketch_text;
     tabs = false;
     while(!g3_go_home) {
-        tool_screen();
-        dupdate();
-        int k = key_wait();
+        int k = look(tool_screen);
         if(k == K_BACK || k == K_AC || k == K_HOME) { home_key(k); break; }
         if(step_pointer(k)) { live = -1; continue; }
         if(k == K_OK || k == K_EXE) {
@@ -717,8 +848,8 @@ static void sketch(bool text)
 static void after_window(void)
 {
     if(g3_go_home) return;
-    if(!g3_is_live()) { if(!g3_make(behind)) return; g3_cross = -1; g3_mark_line = NULL; }
-    else { g3_theta = g3_vw[VTH]; g3_phi = g3_vw[VPH]; }
+    if(!g3_is_live()) { g3_make(behind, G3_NEW_WINDOW); return; }
+    g3_theta = g3_vw[VTH]; g3_phi = g3_vw[VPH];
     moved();
 }
 
@@ -773,7 +904,9 @@ static void tools(void)
 /* Show V-Win Settings off and nothing in the box (measured) */
 static void range_check(void)
 {
-    if(set_v[SI_VWIN] || g3_anything()) return;
+    if(set_v[SI_VWIN]) return;
+    while(!g3_anything()) if(g3_points_stage() > G3_POINTS || g3_points_step()) break;
+    if(g3_anything()) return;
     static char const *const two[2] = { "View Window", "Cancel" };
     int r = gt_range_warning(two, 2, behind);
     if(r == 0) { g3_view_window(behind, false, true); after_window(); }
@@ -782,12 +915,13 @@ static void range_check(void)
 
 void g3_graph_tab(void)
 {
+    bool plain = false;                 /* the last screen had no tab bar and no S or A in the status bar */
     if(check) { check = false; range_check(); }
     while(!g3_go_home && g3_is_live()) {
-        screen();
-        dupdate();
-        int k = key_wait();
+        int k = look(screen);
         if(k == K_SHIFT && os_shift_unused) tabs = false;
+        bool was = plain;
+        plain = false;
         if(k == K_SHIFT || k == K_ALPHA) { keypad_type(&(cursor_t){ NULL, 0 }, k); continue; }
         keypad_mod_clear();
         if(k == K_HOME) g3_go_home = true;
@@ -798,7 +932,10 @@ void g3_graph_tab(void)
         }
         else if(k == K_TOOLS) tools();
         else if(k == K_PGUP) tabs = true;
-        else { tabs = false; if(!turn_key(k)) zoom_key(k); }
+        else { turned_only = was; plain = true; tabs = false; if(!turn_key(k)) zoom_key(k); }
     }
-    if(kept) { free(kept); kept = NULL; }
+    free(kept);
+    kept = NULL;
+    settled = false;
+    stale();
 }

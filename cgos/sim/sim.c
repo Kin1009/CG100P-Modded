@@ -649,6 +649,7 @@ bool cg_usb_flash(void)
     return true;
 }
 uint32_t cg_ms(void) { return sim_now; }
+uint32_t cg_us(void) { return sim_now * 1000; }
 void cg_sleep_ms(int ms) { (void)ms; }
 
 void memory_app_opened(int app) __attribute__((weak));     /* V1APPS2: memory.c (main.c calls it) */
@@ -1915,6 +1916,37 @@ int main(int argc, char **argv)
         /* V101FILES: picture files after N: the picture decoders on them, broken */
         if(argc > 4) return cudb_fuzz_img((uint32_t)strtoul(argv[2], NULL, 10), atoi(argv[3]), argv + 4, argc - 4) != 0;
         return cudb_fuzz((uint32_t)strtoul(argv[2], NULL, 10), atoi(argv[3]));
+    }
+    if(argc > 1 && !strcmp(argv[1], "--grid")) {
+        /* V200G3D: 3D Graph's reader (ev_grid) against the evaluator: a formula in X and Y a line, over -3..3 on both: how many
+           of 25 x 25 values there are, how many only one of the two has, and the greatest difference, relative above 1 */
+        char in[512];
+        ev_angle = ANGLE_RAD;
+        while(fgets(in, sizeof in, stdin)) {
+            in[strcspn(in, "\r\n")] = 0;
+            double V[25], row[25], worst = 0;
+            int n = 0, odd = 0;
+            for(int k = 0; k < 25; k++) V[k] = -3 + k / 4.0;
+            ev_grid_t *g = ev_grid_open(in, 23, 24, V, 25);
+            if(!g) { printf("not read\n"); continue; }
+            for(int i = 0; i < 25; i++) {
+                ev_grid_row(g, V[i], row);
+                for(int j = 0; j < 25; j++) {
+                    double x;
+                    ev_vars[23] = ev_real(V[i]); ev_vars[24] = ev_real(V[j]);
+                    if(!ev_value(in, &x)) x = NAN;
+                    double p = ev_grid_point(g, V[i], V[j]);
+                    if(isnan(x) != isnan(row[j]) || isnan(x) != isnan(p)) { odd++; continue; }
+                    if(isnan(x)) continue;
+                    n++;
+                    double u = fabs(x) > 1 ? fabs(x) : 1, d = fmax(fabs(x - row[j]), fabs(x - p)) / u;
+                    if(d > worst) worst = d;
+                }
+            }
+            ev_grid_close(g);
+            printf("%d %d %.3g\n", n, odd, worst);
+        }
+        return 0;
     }
     if(argc > 1 && !strcmp(argv[1], "--eval")) {
         /* Evaluator harness: one ASCII line per input line; "@deg" "@rad" "@gra"

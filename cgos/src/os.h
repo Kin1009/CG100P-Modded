@@ -383,6 +383,7 @@ extern int popup_exit_key;      /* the key that made popup_list return -1 (BACK,
    digits; max characters; false: BACK) */
 void popup_complete(char const *text, void (*behind)(void));
 void popup_progress(char const *name, int permille);
+void popup_progress_bar(int permille, int was);     /* only its bar, longer than it was */
 void popup_csv_error(int row, int col, void (*behind)(void));
 bool popup_filename(char const *label, char *name, int max, void (*behind)(void));
 extern bool popup_filename_empty;   /* V101GEOM3: EXE with nothing typed is taken */

@@ -37,6 +37,9 @@ void cg_quit(void);
    (GINT_CU) it is real time from a free-running 32768 Hz timer, file access
    and the OS's power-off included. */
 uint32_t cg_ms(void);
+/* V200G3D: microseconds, about 30 at a time whatever the tick is: for measuring how long a piece of work takes
+   (it wraps after 71 minutes: only use differences) */
+uint32_t cg_us(void);
 void cg_sleep_ms(int ms);
 /* BATLOG1: ms the CPU has slept since cg_init(): in the key waits (cg_idle,
    cg_idle_for) and cg_sleep_ms. cg_ms() minus this is the time it was awake

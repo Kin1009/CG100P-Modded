@@ -62,6 +62,9 @@
 - v200stoptest.py (V200STOP): long work of every app stopped with AC at several looks (simulator, SIM_STOPAT), the answer after it,
   "Break" against the OS's frames (v200stop_ref); in cgemu with both builds the time from AC, the busy ring's moment, place and
   turning, memory after many stops. About 10 minutes; `v200stoptest.py stop ans casio` is the simulator's part, a minute
+- v200g3dtest.py (V200G3D): 3D Graph: a formula read once for a grid against the evaluator (`sim --grid`), the quick picture against the full one
+  (`SIM_G3QUICK=0..3`: with every point to the fewest; `e` after it: with the edges); in cgemu the first picture, held turning, the
+  bar, AC, memory. A minute on an idle PC; `v200g3dtest.py grid same` is the simulator's part
 - v200countrytest.py (V200COUNTRY): System > Country. Every case in the private references `ref/v200country/cases.txt`
   ("us|keys": HOME, the Catalog and its lists, the Country page and switching) is compared with the real OS's frame in
   that country (skipped without them); then the setting (an older CG100P.CFG stays on United Kingdom, a new one takes the

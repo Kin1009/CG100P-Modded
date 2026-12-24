@@ -65,6 +65,7 @@ bool cg_usb_flash(void);
 bool cg_usb_update(void);
 bool cg_remote_used(void);
 uint32_t cg_ms(void);
+uint32_t cg_us(void);
 void cg_sleep_ms(int ms);
 void cg_tick_ms(int ms);
 void cg_idle(void);

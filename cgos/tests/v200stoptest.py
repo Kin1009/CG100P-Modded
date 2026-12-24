@@ -274,7 +274,8 @@ def emu():
         T = {st: run(st, *P('1 ' + SUM4), 'seqname=%s/ring-%s' % (WORK, st), 't0', 'down=EXE', 'trace=5:22', 'up=EXE', 'trace=5:460', 'press=AC', 'wait=800', 'panel=%s/ring-%s-end.png' % (WORK, st)) for st in S}
         # ... beside "One Moment Please", whose bar is drawn again and again (a sphere of 25 x 25)
         SPH = '9 OK 1 DOWN DOWN OK OK 0 EXE 0 EXE 0 EXE 2 EXE EXE NEXTTAB'
-        G = run('normal', *P(SPH), 'seqname=%s/ring-3d' % WORK, 't0', 'down=OK', 'trace=5:22', 'up=OK', 'trace=5:300')
+        # (+ off, as Casio's: V200G3D has no pop-up for a sphere with the extras on)
+        G = run('normal', 'poke=%x:00' % nm(ELF['normal'])['_os_extras'], *P(SPH), 'seqname=%s/ring-3d' % WORK, 't0', 'down=OK', 'trace=5:22', 'up=OK', 'trace=5:300')
         Q = {st: run(st, *P('1 1 PLUS 2'), 'seqname=%s/quick-%s' % (WORK, st), 't0', 'down=EXE', 'trace=5:22', 'up=EXE', 'trace=5:200') for st in S}
 
         for st, n, at, f in J:
@@ -286,7 +287,10 @@ def emu():
             h = len(b) // 2
             live = lambda x: [int(y.replace(' ', '')[:8], 16) for y in x]
             check('emu: %s: %s stopped again and again: as many blocks of memory taken as after 3 (%s)' % (st, n, live(b[:h])), h and live(b[:h]) == live(b[h:]), (live(b[:h]), live(b[h:])))
-        px = lambda f: Image.open(WORK + '/' + f).convert('RGB').tobytes()
+        def px(f):                  # (the blinking cursor aside)
+            im = Image.open(WORK + '/' + f).convert('RGB')
+            im.paste((0, 0, 0), (0, 140, 24, 170))
+            return im.tobytes()
         G1.result(), G2.result()
         check('emu: giac: stopped 3 times, then the same answer as without', px('giac-2.png') == px('giac-1.png'))
         check('emu: giac: ... each time with Break', len({px('giac-at%d.png' % at) for at in AT}) == 1 and px('giac-at150.png') != px('giac-1.png'))
@@ -297,7 +301,8 @@ def emu():
         fr = [q9(Image.open(p).convert('RGB').crop(RING)) for t, p in frames(G.result())]
         art = [q9(ring.crop((30 * k, 0, 30 * k + 30, 22))) for k in range(4)]
         first = next((k for k, f in enumerate(fr) if f in art), len(fr))
-        check('emu: a 3D graph: the ring stays while the bar grows', len(fr) - first >= 8 and all(f in art for f in fr[first:]), (first, len(fr), [f in art for f in fr]))
+        end = next((k for k in range(first, len(fr)) if fr[k] not in art), len(fr))       # (the picture: no ring any more)
+        check('emu: a 3D graph: the ring stays while the bar grows', end - first >= 8 and not any(f in art for f in fr[end:]), (first, len(fr), [f in art for f in fr]))
         for st in S:
             fr = [(t, Image.open(p).convert('RGB')) for t, p in frames(T[st].result())]
             bare = next(im for t, im in reversed(fr) if t < 100).crop(BOX)
