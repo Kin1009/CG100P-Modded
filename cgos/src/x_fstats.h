@@ -1699,6 +1699,7 @@ static bool t_funif(A, uint8_t const *ch)
 
 //--- Normal variables added --------------------------------------------------------------------------------
 
+/* (V200FMOPTS: NB(r,p) too) */
 /* A distribution typed as the question prints it, a number in front if it is multiplied: N(25,4) with its variance,
    B(20,0.3), Po(3), U(0,10), 0.65N(205,121). 0: not one of these, -1: an error */
 static int fs_dist(char const *s, int f, double *mu, double *sd, bool *clt, dist_t *D)
@@ -1709,8 +1710,9 @@ static int fs_dist(char const *s, int f, double *mu, double *sd, bool *clt, dist
     while(*s && !((*s | 32) >= 'a' && (*s | 32) <= 'z')) { if(*s == ',' || k > 22) return 0; num0[k++] = *s++; }
     num0[k] = 0;
     char t = *s | 32;
+    if(t == 'n' && (s[1] | 32) == 'b') t = 'm';
     char const *p = strchr(s, '(');
-    if(!t || !p || p - s > 3 || !strchr("nbpug", t)) return 0;
+    if(!t || !p || p - s > 3 || !strchr("nbpugm", t)) return 0;
     if(k && !value_of(num0, &c, f, "The number in front")) return -1;
     size_t L = strlen(++p);
     if(L > 98) return 0;
@@ -1723,13 +1725,14 @@ static int fs_dist(char const *s, int f, double *mu, double *sd, bool *clt, dist
     if(t == 'n') { *mu = a; v = b; sy("N(%s, %s): mean %s, variance %s", gg(a), gg(b), gg(a), gg(b)); }
     else if(t == 'b') { *mu = a * b; v = a * b * (1 - b); sy("B(%s, %s): mean np = %s, variance np(1-p) = %s", gg(a), gg(b), gg(*mu), gg(v)); }
     else if(t == 'p') { *mu = v = a; sy("Po(%s): mean %s, variance %s", gg(a), gg(a), gg(a)); }
+    else if(t == 'm') { *mu = a / b; v = a * (1 - b) / b / b; sy("NB(%s, %s): mean r" DIV "p = %s, variance r(1-p)" DIV "p" SQ " = %s", gg(a), gg(b), g5(*mu), g5(v)); }
     else if(t == 'g') { *mu = 1 / a; v = (1 - a) / a / a; sy("Geo(%s): mean 1" DIV "p = %s, variance (1-p)" DIV "p" SQ " = %s", gg(a), g5(*mu), g5(v)); }
     else { *mu = (a + b) / 2; v = (b - a) * (b - a) / 12; sy("U(%s, %s): mean (a+b)" DIV "2 = %s, variance (b-a)" SQ DIV "12 = %s", gg(a), gg(b), gg(*mu), g5(v)); }
     if(!(v >= 0) || !isfinite(*mu)) { fail("Range ERROR", NULL, f); return -1; }
     if(c != 1) { *mu *= c; v *= c * c; sy(TM "%s: mean" TM "%s = %s, variance" TM "%s" SQ " = %s", gg(c), gg(c), gg(*mu), gg(c), gg(v)); }
     if(t != 'n') *clt = true;
     *sd = sqrt(v);
-    if(c != 1 || t == 'n' || t == 'u') return 1;
+    if(c != 1 || t == 'n' || t == 'u' || t == 'm') return 1;
     dist_t T = { t == 'b' ? D_BINOMIAL : t == 'p' ? D_POISSON : D_GEOMETRIC, a, b, 0 };
     *D = T;
     return 2;                               /* whole numbers */
@@ -2390,6 +2393,7 @@ static bool t_fstats(int t, A, uint8_t const *ch)
     case XS_FCHI: ok = t_fchi(a); break;
     case XS_FGOF: ok = t_fgof(a, ch); break;
     case XS_FREG: ok = t_freg(a, ch); break;
+    case XS_FRSS: ok = t_frss(a); break;
     case XS_FEST: ok = t_fest(a); break;
     case XS_FSPEAR: ok = t_fspear(a, ch); break;
     case XS_FLIN: ok = t_flin(a, ch); break;

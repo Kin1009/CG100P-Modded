@@ -252,6 +252,45 @@ static bool sm_read(A, int fd, int fn, int fm, int fv, char const *nm, sm_t *o, 
 }
 static double f_inv(double d1, double d2, double p) { dist_t T = { D_F, d1, d2, 0 }; double x; return dm_inverse(&T, TAIL_LE, p, &x) ? x : NAN; }
 static bool ci_of(A, int f, double *c) { bool h; if(!fs_num(a, f, c, &h)) return false; if(!h) { *c = 0; return true; } if(*c > 1) *c /= 100; return (*c > 0 && *c < 1) || fail("Range ERROR", "e.g. 95", f); }
+/* a sample variance not given: which values of it reject H0 (the critical region) */
+static bool svar_region(A, bool two, int h, double lv, double s0)
+{
+    double n, m = 0, vx, vy;
+    bool hx, hy, hn;
+    if(!fs_num(a, 2, &n, &hn) || !fs_num(a, 3, &vx, &hx) || !fs_num(a, 7, &vy, &hy)) return false;
+    if(!hn || !(n >= 2)) return fail("Missing Value", "n, or the data", 2);
+    double q = h == 2 ? lv / 2 : lv;
+    head("The critical region");
+    if(!two) {
+        double df = n - 1, lo = fs_inv(D_CHI2, df, q), hi = fs_inv(D_CHI2, df, 1 - q);
+        sy(CHIS " = (n-1)s" SQ DIV SIG SQ " with %s degrees of freedom", gg(df));
+        for(int w = 0; w < 2; w++) if(h == 2 || h == w) {
+            double c = w ? hi : lo;
+            sy("Reject H0 when %s" TM "s" SQ DIV "%s %s %s", gg(df), gg(s0), w ? ">" : "<", gn(c, 5));
+            sy("s" SQ " %s %s" TM "%s" DIV "%s = %s", w ? ">" : "<", gn(c, 5), gg(s0), gg(df), gn(c * s0 / df, 5));
+            an("Reject if s" SQ "%s%s", w ? ">" : "<", gn(c * s0 / df, 5));
+        }
+        next_part();
+        return true;
+    }
+    if(!fs_num(a, 6, &m, &hn)) return false;
+    if(!hn || !(m >= 2)) return fail("Missing Value", "n of Y", 6);
+    for(int w = 0; w < 2; w++) {            /* w: X's on top */
+        if(h != 2 && h != w) continue;
+        double du = (w ? n : m) - 1, dd = (w ? m : n) - 1, cv = f_inv(du, dd, 1 - q);
+        char const *U = w ? "x" : "y", *D = w ? "y" : "x";
+        sy("F = s%s" SQ DIV "s%s" SQ ", %s and %s degrees of freedom, %s%% above it: %s", U, D, gg(du), gg(dd), gg(q * 100), gn(cv, 4));
+        sy("Reject H0 when s%s" SQ DIV "s%s" SQ " > %s", U, D, gn(cv, 4));
+        if(!hx && !hy) an("Reject if s%s" SQ DIV "s%s" SQ ">%s", U, D, gn(cv, 4));
+        else {
+            double k = hx ? vx : vy, c = (w == 1) == hx ? k / cv : k * cv;
+            sy("s%s" SQ " = %s, so s%s" SQ " %s %s", hx ? "x" : "y", gg(k), hx ? "y" : "x", (w == 1) == hx ? "<" : ">", gn(c, 5));
+            an("Reject if s%s" SQ "%s%s", hx ? "y" : "x", (w == 1) == hx ? "<" : ">", gn(c, 5));
+        }
+    }
+    next_part();
+    return true;
+}
 /* 0 Test of, 1 data, 2 n, 3 s2, 4 H0 value, 5 second data, 6 n, 7 s2, 8 H1, 9 level, 10 interval % */
 static bool t_svar(A, uint8_t const *ch)
 {
@@ -271,6 +310,7 @@ static bool t_svar(A, uint8_t const *ch)
         else { snprintf(h0, sizeof h0, SIG SQ "=%s", gg(s0)); snprintf(h1, sizeof h1, SIG SQ "%s%s", rel3[h], gg(s0)); }
         fs_hyp(h0, h1, two ? "where " SIG "x" SQ ", " SIG "y" SQ " are the variances of the two populations" : "where " SIG SQ " is the variance of the population");
     }
+    if(test && !ci && a[2][0] && ((!a[1][0] && !a[3][0]) || (two && !a[5][0] && !a[7][0] && a[6][0] && !a[1][0]))) return svar_region(a, two, h, lv, s0);
     if(!sm_read(a, 1, 2, -1, 3, two ? "X" : "", &X, mem)) return false;
     if(X.n < 2) return fail("Range ERROR", "n: 2 or more", 2);
     if(!two) {
@@ -562,6 +602,45 @@ static bool t_srank(A, uint8_t const *ch)
 
 //--- Estimators ----------------------------------------------------------------------------
 
+#define TIDY(e) shortest(cas_simplify_more(e))
+static cx es_tidy1(cx e) { cx q = cas_factor(cas_together(cas_expand(e))); if(q && !cas_error) return q; cas_error = 0; return TIDY(cas_together(e)); }
+/* in one fraction with its factors taken out; the CAS's work is given back */
+static cx es_tidy(cx e)
+{
+    cas_mark_t m = cas_mark();
+    cx r = es_tidy1(e);
+    cas_work_reset();
+    cas_keep(m, &r, 1);
+    return r;
+}
+/* the multipliers of many values: c[i] of them with k[i], or k a formula in R for r = 1 to c[0]. The sum of the
+   multipliers and of their squares, with the rows that say so */
+static bool estm_sums(cx const *k, int n, cx const *c, int nc, int f, char const *T, cx *s1, cx *s2)
+{
+    bool form = n == 1 && nc == 1 && !c_free_of(k[0], 17);
+    cx tot = c_int(0);
+    for(int i = 0; i < nc; i++) tot = c_add(tot, c[i]);
+    if(n > 1 && n != nc) return fail("Dimension ERROR", "A number of values for each\nmultiplier: 2,N-2", 9);
+    head(T);
+    *s1 = *s2 = c_int(0);
+    if(form) {
+        fw("T = the sum of (" R0 ")\xa9(value number r), for r = 1 to " R1, k[0], c[0]);
+        *s1 = cas_sumseries(k[0], 17, c_int(1), c[0]);
+        *s2 = cas_sumseries(sm(cas_expand(c_mul(k[0], k[0]))), 17, c_int(1), c[0]);
+        if(!*s1 || !*s2 || cas_error) { cas_error = 0; return fail("Math ERROR", "That can't be added up here", f); }
+    }
+    else for(int i = 0; i < n; i++) {
+        cx m = n > 1 ? c[i] : tot;
+        fw(R0 " values, each times " R1, m, k[i]);
+        *s1 = c_add(*s1, c_mul(m, k[i])); *s2 = c_add(*s2, c_mul(m, c_mul(k[i], k[i])));
+    }
+    *s1 = shortest(cas_simplify_more(cas_expand(*s1)));
+    *s2 = es_tidy(*s2);
+    if(cas_error) return fail("Math ERROR", NULL, f);
+    fw("Sum of the multipliers = " R0, *s1);
+    fw("Sum of their squares = " R0, *s2);
+    return true;
+}
 /* what makes E(T) = th: one letter of the multipliers */
 static bool t_sestm(A, uint8_t const *ch)
 {
@@ -639,6 +718,10 @@ static bool t_sestm(A, uint8_t const *ch)
     int l = fletter(mu[0], -1), un[2] = { 0, 0 };
     if(l < 0) return fail("Syntax ERROR", "E(X): with the letter that is\nestimated, e.g. M", 1);
     cx th = c_sym(l);
+    cx cnt[12];                             /* V200FMOPTS: how many of each */
+    int nc = a[9][0] ? fs_cxs(a[9], 9, cnt, 12) : 0;
+    if(a[9][0] && !nc) return false;
+    if(nc && (nm > 1 || nv_ > 1)) return fail("Math ERROR", "How many of each: with one\nmean and one variance", 9);
     for(int t = 0; t < 2; t++) {
         if(t && !a[4][0]) break;
         if(!(nk[t] = fs_cxs(a[3 + t], 3 + t, k[t], 12))) return false;
@@ -646,9 +729,13 @@ static bool t_sestm(A, uint8_t const *ch)
         if((nm > 1 && nm != n) || (nv_ > 1 && nv_ != n)) return fail("Dimension ERROR", "One mean and variance for all,\nor one for each multiplier", nm > 1 ? 1 : 2);
         cx E = c_int(0), W_ = c_int(0), sk = c_int(0), sq = c_int(0);
         for(int i = 0; i < n; i++) { E = c_add(E, c_mul(k[t][i], mu[nm > 1 ? i : 0])); W_ = c_add(W_, c_mul(c_mul(k[t][i], k[t][i]), va[nv_ > 1 ? i : 0])); sk = c_add(sk, k[t][i]); sq = c_add(sq, c_mul(k[t][i], k[t][i])); }
-        E = sm(cas_expand(E)); W_ = sm(cas_expand(W_));
-        snprintf(b, sizeof b, a[4][0] ? "T%s: its mean" : "The mean of T", t ? S2 : S1); head(b);
-        if(n <= 6) {
+        snprintf(b, sizeof b, a[4][0] ? "T%s: its mean" : "The mean of T", t ? S2 : S1);
+        if(nc) {
+            if(!estm_sums(k[t], n, cnt, nc, 3 + t, b, &sk, &sq)) return false;
+            E = cas_simplify_more(c_mul(sk, mu[0])); W_ = c_mul(sq, va[0]);
+        }
+        else { E = sm(cas_expand(E)); W_ = sm(cas_expand(W_)); head(b); }
+        if(n <= 6 && !nc) {
             static char const *const RF[6] = { R0, R1, R2, R3, R4, R5 };
             int o = snprintf(b, sizeof b, "T =");
             for(int i = 0; i < n; i++) o += snprintf(b + o, sizeof b - o, "%s%s(X%s)", i ? "+" : " ", RF[i], sub_n(i + 1));
@@ -657,17 +744,18 @@ static bool t_sestm(A, uint8_t const *ch)
         if(nm == 1) fw("E(T) = (" R0 ")E(X) = " R1, sm(sk), E); else fw("E(T) = " R0, E);
         cx bi = sm(cas_expand(c_sub(E, th)));
         int f = -1;
-        for(int i = 0; i < 26 && f < 0; i++) if(i != l) for(int j = 0; j < n; j++) if(!c_free_of(k[t][j], i)) f = i;
+        for(int i = 0; i < 26 && f < 0; i++) if(i != l && !(nc && (i == 13 || i == 17))) for(int j = 0; j < n; j++) if(!c_free_of(k[t][j], i)) f = i;
         if(f >= 0 && !c_is(bi, 0)) {
             cx r = c_free_of(bi, f) ? 0 : lin1(bi, f);
             if(!r || cas_error) { cas_error = 0; return fail("Math ERROR", "No value makes it unbiased", 3 + t); }
             r = shortest(cas_simplify_more(r));
             fw("Unbiased when E(T) = " R0 ": " R1 " = " R2, th, c_sym(f), r);
             fa(plab("Unbiased when "), R0 " = " R1, c_sym(f), r);
-            W_ = sm(cas_expand(cas_subst(W_, f, r)));
+            if(nc) { sq = es_tidy(cas_subst(sq, f, r)); W_ = c_mul(sq, va[0]); }
+            else W_ = sm(cas_expand(cas_subst(W_, f, r)));
             un[t] = 1;
             int f2 = -1;
-            for(int i = 0; i < 26 && f2 < 0; i++) if(i != l && i != f && !c_free_of(r, i)) f2 = i;
+            for(int i = 0; i < 26 && f2 < 0; i++) if(i != l && i != f && !(nc && i == 13) && !c_free_of(r, i)) f2 = i;
             f = f2;
         }
         else {
@@ -680,7 +768,19 @@ static bool t_sestm(A, uint8_t const *ch)
         fl("Independent: Var(T) is the sum of (multiplier)" SQ "\xa9variance");
         fw("Var(T) = " R0, W_);
         S->value(plab("Var(T)="), W_);
-        if(f >= 0 && !c_free_of(W_, f)) {
+        if(nc && f >= 0 && !c_free_of(sq, f)) {      /* least: worked on the sum of the squares alone */
+            cx d = sm(cas_expand(cas_diff(sq, f))), p = sm(cas_diff(d, f)), r = p && c_free_of(p, f) ? es_tidy(c_div(c_neg(cas_subst(d, f, c_int(0))), p)) : 0;
+            if(r && !cas_error) {
+                cx w = c_mul(es_tidy(cas_subst(sq, f, r)), va[0]);
+                fw("Least when the derivative of its multiplier is 0: " R0 " = 0", d);
+                fw(R0 " = " R1 ", then Var(T) = " R2, c_sym(f), r, w);
+                fa(plab("Least when "), R0 " = " R1, c_sym(f), r);
+                fa("     ", "Var(T) = " R0, w);
+                W_ = w;
+            }
+            cas_error = 0;
+        }
+        else if(f >= 0 && !c_free_of(W_, f)) {
             cx d = sm(cas_expand(cas_diff(W_, f))), r = lin1(d, f);
             if(r && !cas_error) {
                 r = shortest(cas_simplify_more(r));
@@ -694,17 +794,254 @@ static bool t_sestm(A, uint8_t const *ch)
             cas_error = 0;
         }
         V[t] = W_;
+        if(un[t] && !c_free_of(W_, 13)) { double z = lev(W_, 13, 1e7), y = lev(W_, 13, 1e3); if(fabs(z) < 1e-3 * fabs(y)) { fl("As n grows its variance goes to 0, so T is consistent too"); answer_text(plab("Consistent")); } }
+        cas_error = 0;
         next_part();
     }
     if(V[1]) {
         double p = lev(V[0], -1, 0), q = lev(V[1], -1, 0);
         head("Which is better?");
         fw("Var(T" S1 ") = " R0 ", Var(T" S2 ") = " R1, V[0], V[1]);
+        int fr = 0, sg = 0;                 /* from which n on the better one stays the better one */
+        if(!c_free_of(c_add(V[0], V[1]), 13)) for(int i = 1000; i >= 2; i--) {
+            double x = lev(V[0], 13, i), y = lev(V[1], 13, i);
+            int g = !isfinite(x + y) || fabs(x - y) < 1e-12 * (fabs(x) + fabs(y)) ? 0 : x < y ? 1 : -1;
+            if(i == 1000) sg = g;
+            if(!g && sg) { snprintf(b, sizeof b, "(When n = %d they are equally good.)", i); fl(b); continue; }
+            if(g != sg) { fr = i + 1; break; }
+        }
+        if(sg) { p = sg > 0 ? 0 : 1; q = 1 - p; }
         if(un[0] && un[1] && isfinite(p) && isfinite(q)) {
             if(fabs(p - q) < 1e-12 * (fabs(p) + fabs(q))) { fl("The same variance: neither is better"); answer_text(plab("Equally good")); }
-            else { fl(p < q ? "Both unbiased, and T" S1 " has the smaller variance" : "Both unbiased, and T" S2 " has the smaller variance"); answer_text(plab(p < q ? "T" S1 " is better" : "T" S2 " is better")); cx r = cas_simplify_more(p < q ? c_div(V[0], V[1]) : c_div(V[1], V[0])); if(!cas_error && fletter(r, -1) < 0) fw("(relative efficiency " R0 ")", r); cas_error = 0; }
+            else { fl(p < q ? "Both unbiased, and T" S1 " has the smaller variance" : "Both unbiased, and T" S2 " has the smaller variance"); if(fr) { snprintf(b, sizeof b, "T%s is better for n" GE "%d", p < q ? S1 : S2, fr); fl(b); answer_text(plab(b)); } else answer_text(plab(p < q ? "T" S1 " is better" : "T" S2 " is better")); cx r = cas_simplify_more(p < q ? c_div(V[0], V[1]) : c_div(V[1], V[0])); if(!cas_error && fletter(r, -1) < 0) fw("(relative efficiency " R0 ")", r); cas_error = 0; }
         }
         else { fl("The unbiased one is preferred, if its variance isn't much greater"); if(un[0] != un[1]) answer_text(plab(un[0] ? "T" S1 ": it is unbiased" : "T" S2 ": it is unbiased")); }
     }
     return !cas_error || fail("Math ERROR", NULL, 1);
+}
+
+//--- A line from Sxx, Syy, Sxy; the residual sum of squares --------------------------------
+
+/* 0 n, 1 mean x, 2 mean y, 3 Sxx, 4 Syy, 5 Sxy, 6 the line, 7 RSS, 8 r, 9 estimate at x, 10 a point */
+static bool t_frss(A)
+{
+    double n, mx, my, xx, yy, xy, rs, r, at, b = NAN, c = NAN;
+    bool hn, hx, hy, h3, h4, h5, h7, hr, ha, ok = true;
+    if(!fs_num(a, 0, &n, &hn) || !fs_num(a, 1, &mx, &hx) || !fs_num(a, 2, &my, &hy) || !fs_num(a, 3, &xx, &h3) || !fs_num(a, 4, &yy, &h4) || !fs_num(a, 5, &xy, &h5)
+        || !fs_num(a, 7, &rs, &h7) || !fs_num(a, 8, &r, &hr) || !fs_num(a, 9, &at, &ha)) return false;
+    if((h3 && !(xx > 0)) || (h4 && !(yy > 0))) return fail("Range ERROR", "Sxx and Syy: more than 0", h3 && !(xx > 0) ? 3 : 4);
+    if(h7 && !(rs >= 0)) return fail("Range ERROR", "RSS: 0 or more", 7);
+    if(hr && !(fabs(r) <= 1)) return fail("Range ERROR", "r: -1 to 1", 8);
+    bool hb = false, hc = false, line = a[6][0];
+    if(line) {
+        cx e = fparse(a[6], 6, &ok, false);
+        if(!ok) return false;
+        if(c_type(e) == C_REL) e = c_arg(e, 1);
+        c = ev_at(e, S_X, 0, -1, 0); b = ev_at(e, S_X, 1, -1, 0) - c;
+        if(!isfinite(b) || fabs(ev_at(e, S_X, 3, -1, 0) - c - 3 * b) > 1e-9 * (1 + fabs(b) + fabs(c))) return fail("Syntax ERROR", "The line: y=1.2x+3", 6);
+        hb = hc = true;
+    }
+    head("What the values give");
+    if(line) sy("The line's gradient: b = %s", gg(b));
+    bool said = false;
+    for(int go = 0; go < 6; go++) {
+        if(!hb && h5 && h3) { b = xy / xx; hb = said = true; sy("b = Sxy" DIV "Sxx = %s" DIV "%s = %s", gb(xy), gg(xx), g5(b)); }
+        if(!hb && hr && h3 && h4) { b = r * sqrt(yy / xx); hb = said = true; sy("b = r" ROOT "(Syy" DIV "Sxx) = %s" TM ROOT "(%s" DIV "%s) = %s", gb(r), gg(yy), gg(xx), g5(b)); }
+        if(!h5 && hb && h3) { xy = b * xx; h5 = said = true; sy("Sxy = b" TM "Sxx = %s" TM "%s = %s", g5(b), gg(xx), g5(xy)); }
+        if(!h3 && hb && h5 && b != 0) { xx = xy / b; h3 = said = true; sy("Sxx = Sxy" DIV "b = %s" DIV "%s = %s", gg(xy), gb(b), g5(xx)); }
+        if(!h7 && h4 && h3 && h5) {
+            rs = yy - xy * xy / xx; h7 = said = true;
+            if(rs < -1e-9 * yy) return fail("Range ERROR", "Check the values: Sxy" SQ " can't be\nmore than Sxx" TM "Syy", 5);
+            if(rs < 1e-12 * yy) rs = 0;
+            sy("RSS = Syy-Sxy" SQ DIV "Sxx = %s-%s" SQ DIV "%s = %s", gg(yy), gb(xy), gg(xx), g5(rs));
+        }
+        if(!h7 && h4 && hr) { rs = yy * (1 - r * r); h7 = said = true; sy("RSS = Syy(1-r" SQ ") = %s(1-%s" SQ ") = %s", gg(yy), gb(r), g5(rs)); }
+        if(!h4 && h7 && h3 && h5) { yy = rs + xy * xy / xx; h4 = said = true; sy("RSS = Syy-Sxy" SQ DIV "Sxx, so Syy = %s+%s" SQ DIV "%s = %s", gg(rs), gb(xy), gg(xx), g5(yy)); }
+        if(!h4 && h7 && hr && fabs(r) < 1) { yy = rs / (1 - r * r); h4 = said = true; sy("RSS = Syy(1-r" SQ "), so Syy = %s" DIV "(1-%s" SQ ") = %s", gg(rs), gb(r), g5(yy)); }
+        if(!h3 && h7 && h4 && h5 && yy > rs) { xx = xy * xy / (yy - rs); h3 = said = true; sy("RSS = Syy-Sxy" SQ DIV "Sxx, so Sxx = %s" SQ DIV "(%s-%s) = %s", gb(xy), gg(yy), gg(rs), g5(xx)); }
+        if(!h5 && h7 && h4 && h3 && hr) { xy = (r < 0 ? -1 : 1) * sqrt(xx * (yy - rs)); h5 = said = true; sy("Sxy" SQ " = Sxx(Syy-RSS): Sxy = %s", g5(xy)); }
+    }
+    if(h7 && h4 && rs > yy * (1 + 1e-9)) return fail("Range ERROR", "RSS can't be more than Syy", 7);
+    if(!said && !hb && !h7) return fail("Missing Value", "Two or three of Sxx, Syy, Sxy,\nthe line, RSS and r", 3);
+    if(a[7][0] == 0 && h7) an("RSS=%s", g5(rs));
+    if(!a[3][0] && h3) an("Sxx=%s", g5(xx));
+    if(!a[4][0] && h4) an("Syy=%s", g5(yy));
+    if(!a[5][0] && h5) an("Sxy=%s", g5(xy));
+    next_part();
+    if(!hr && h4 && ((h3 && h5) || h7)) {
+        head("Correlation coefficient r");
+        double q = h3 && h5 ? xy / sqrt(xx * yy) : sqrt(fmax(0, 1 - rs / yy));
+        if(h3 && h5) sy("r = Sxy" DIV ROOT "(Sxx" TM "Syy) = %s" DIV ROOT "(%s" TM "%s) = %s", gg(xy), gg(xx), gg(yy), gn(q, 4));
+        else {
+            sy("RSS = Syy(1-r" SQ "): r" SQ " = 1-%s" DIV "%s = %s", gg(rs), gg(yy), gn(q * q, 5));
+            if(hb && b < 0) q = -q;
+            sy(hb ? "r has the sign of the gradient: r = %s" : "r = %s, or minus this if the line goes down", gn(q, 4));
+        }
+        an("r=%s", gn(q, 4));
+        sy("r" SQ " = %s: the part of the variation in y that the line explains.", gn(q * q, 4));
+        next_part();
+    }
+    if(hb && !hc && hx && hy) {
+        c = my - b * mx; hc = true;
+        head("The regression line of y on x");
+        sy("a = y mean-b" TM XBAR " = %s-%s" TM "%s = %s", gg(my), gb(b), gb(mx), g5(c));
+        char q[80];
+        snprintf(q, sizeof q, "y=%s%s%sx", g5(c), b < 0 ? "\x87" : "+", g5(fabs(b)));
+        sy_put(q);
+        an("%s", q);
+        next_part();
+    }
+    else if(hb && !hc) { an("b=%s", g5(b)); if(hx || hy) sy("(The line needs both means.)"); }
+    if(hc && line && hx != hy) {
+        head("The other mean");
+        sy("The line goes through (" XBAR ", y mean):");
+        double v = hx ? c + b * mx : (my - c) / b;
+        sy(hx ? "y mean = %s" : XBAR " = %s", g5(v));
+        an(hx ? "y mean=%s" : XBAR "=%s", g5(v));
+        next_part();
+    }
+    if(ha) {
+        if(!hc) return fail("Missing Value", "The means, or the line", 1);
+        head("Estimate y");
+        sy("y = %s%s%s" TM "%s = %s", g5(c), b < 0 ? "\x87" : "+", g5(fabs(b)), gb(at), g5(c + b * at));
+        sy("Reliable only if x = %s is inside the data.", gg(at));
+        an("y=%s", gn(c + b * at, 5));
+        next_part();
+    }
+    if(a[10][0]) {
+        fl_t p;
+        if(!hc) return fail("Missing Value", "The means, or the line", 1);
+        if(!fs_list(a[10], 10, &p, ML(M_C))) return false;
+        if(p.n != 2) return fail("Syntax ERROR", "Point: x,y", 10);
+        double f = c + b * p.x[0], e = p.x[1] - f;
+        head("Residual");
+        sy("The line gives y = %s at x = %s", g5(f), gg(p.x[0]));
+        sy("Residual = observed-predicted = %s-%s = %s", gg(p.x[1]), gb(f), g5(e));
+        an("Residual=%s", g5(e));
+        if(h7 && rs > 0) sy("Its square, %s, is %s%% of the RSS.", g5(e * e), gn(100 * e * e / rs, 3));
+        next_part();
+    }
+    if(hn && h7 && n > 2) { head("Mean square of the residuals"); sy("RSS" DIV "(n-2) = %s" DIV "%s = %s", g5(rs), gg(n - 2), g5(rs / (n - 2))); next_part(); }
+    head("Is a line a good model?");
+    sy("The residuals add up to 0. A small RSS (near 0 beside Syy) means the points are close to the line.");
+    sy("If the residuals go up then down (a pattern, not random), a straight line is not a good model.");
+    sy("A point with a much bigger residual than the others may be an outlier.");
+    return true;
+}
+
+//--- A test of p from the tries needed; n from the two errors ----------------------------------
+
+static double nb_ge(double r, double p, double j)       /* P(X>=j): fewer than r successes in the first j-1 tries */
+{
+    if(j <= r) return 1;
+    if(r == 1) return pow(1 - p, j - 1);
+    dist_t B = { D_BINOMIAL, j - 1, p, 0 };
+    return dm_prob(&B, TAIL_LE, r - 1, 0);
+}
+/* t_fptest's rows: X the number of the try with success number n (1: the first) */
+static bool fp_geo(A, uint8_t const *ch)
+{
+    double p, lv, x, r, p1, c = NAN, d = NAN, lo = -INFINITY, hi = INFINITY;
+    bool h, hx, hr, ht, hc, hd;
+    int h1 = ch[2] < 3 ? ch[2] : 0, given = ch[8] < 4 ? ch[8] : 0;
+    if(!a[1][0]) return fail("Missing Value", "H0's value", 1);
+    if(!fs_num(a, 1, &p, &h) || !level_of(a[3], &lv, 3) || !fs_num(a, 4, &x, &hx) || !fs_num(a, 5, &r, &hr) || !fs_num(a, 7, &p1, &ht) || !fs_num(a, 9, &c, &hc) || !fs_num(a, 10, &d, &hd)) return false;
+    if(!hr) r = 1;
+    if(!(r >= 1 && r == floor(r))) return fail("Range ERROR", "n: 1 for the first success,\n3 for the third", 5);
+    if(!(p > 0 && p < 1) || (ht && !(p1 > 0 && p1 < 1))) return fail("Range ERROR", "p: between 0 and 1", p > 0 && p < 1 ? 7 : 1);
+    if(hx && !(x >= r && x == floor(x))) return fail("Range ERROR", "The number of tries", 4);
+    if((given && !hc) || (given == 3 && !hd)) return fail("Missing Value", "The region's end", hc ? 10 : 9);
+    char dn[60], dt[60], s0[40], s1[40];
+    snprintf(dn, sizeof dn, r == 1 ? "X~Geo(%s)" : "X~NB(%s, %s)", gg(r == 1 ? p : r), gg(p));
+    if(ht) snprintf(dt, sizeof dt, r == 1 ? "X~Geo(%s)" : "X~NB(%s, %s)", gg(r == 1 ? p1 : r), gg(p1));
+    snprintf(s0, sizeof s0, "p = %s", gg(p)); snprintf(s1, sizeof s1, "p %s %s", rel3[h1], gg(p));
+    fs_hyp(s0, s1, "p: the probability of ___ each time");
+    double part = h1 == 2 ? lv / 2 : lv;
+    if(hx) {
+        head("The test");
+        if(r == 1) sy("X is the number of tries until the first success."); else sy("X is the number of tries until success number %s.", gg(r));
+        sy("If H0 is true, %s", dn);
+        bool big = h1 == 0 || (h1 == 2 && x > r / p);
+        sy(big ? "A smaller p needs more tries: P(X" GE "%s)" : "A larger p needs fewer tries: P(X" LE "%s)", gg(x));
+        double v = big ? nb_ge(r, p, x) : 1 - nb_ge(r, p, x + 1);
+        if(r == 1) sy(big ? "= (1-p)^%s = %s" : "= 1-(1-p)^%s = %s", gg(big ? x - 1 : x), g5(v));
+        else sy(big ? "= P(at most %s successes in %s tries) = %s" : "= 1-P(at most %s successes in %s tries) = %s", gg(r - 1), gg(big ? x - 1 : x), g5(v));
+        an("%s=%s", h1 == 2 ? "P (one tail)" : "p-value", g5(v));
+        bool rej = v <= part;
+        sy(h1 == 2 ? "%s %s %s (half the level)" : "%s %s %s", g5(v), rej ? LE : ">", gg(part));
+        next_part();
+        fs_end(rej, lv, h1 == 0 ? "___ is less likely." : h1 == 1 ? "___ is more likely." : "___ has changed.", "the probability");
+    }
+    head("The critical region");
+    if(given) { if(given != 2) lo = c; if(given == 2) hi = c; if(given == 3) hi = d; }
+    else {
+        sy("If H0 is true, %s", dn);
+        if(h1 == 2) sy("Two tails: at most %s in each", gg(part));
+        if(h1 != 1) {
+            double j = r;
+            while(j < 1e5 && nb_ge(r, p, j) > part) j++;
+            if(r == 1) {
+                sy("P(X" GE "c) = (%s)^(c-1) " LE " %s", gg(1 - p), gg(part));
+                sy("c-1 " GE " ln %s" DIV "ln %s = %s", gg(part), gg(1 - p), g5(log(part) / log(1 - p)));
+            }
+            sy("P(X" GE "%s) = %s > %s", gg(j - 1), g5(nb_ge(r, p, j - 1)), gg(part));
+            sy("P(X" GE "%s) = %s " LE " %s", gg(j), g5(nb_ge(r, p, j)), gg(part));
+            hi = j;
+        }
+        if(h1 != 0) {
+            double j = r;
+            while(j < 1e5 && 1 - nb_ge(r, p, j + 1) <= part) j++;
+            if(r == 1) sy("P(X" LE "c) = 1-(%s)^c " LE " %s", gg(1 - p), gg(part));
+            if(j > r) sy("P(X" LE "%s) = %s " LE " %s", gg(j - 1), g5(1 - nb_ge(r, p, j)), gg(part));
+            sy("P(X" LE "%s) = %s > %s", gg(j), g5(1 - nb_ge(r, p, j + 1)), gg(part));
+            if(j > r) lo = j - 1;
+        }
+    }
+    bool L = isfinite(lo), H = isfinite(hi);
+    if(!L && !H) { sy("No value of X is unlikely enough: H0 is never rejected"); an("No critical region"); return true; }
+    char cr[80], ac[80];
+    snprintf(cr, sizeof cr, "%s%s%s%s%s", L ? "X" LE : "", L ? gg(lo) : "", L && H ? " or " : "", H ? "X" GE : "", H ? gg(hi) : "");
+    if(L && H) snprintf(ac, sizeof ac, "%s" LE "X" LE "%s", gg(lo + 1), gg(hi - 1)); else snprintf(ac, sizeof ac, "X%s%s", L ? GE : LE, gg(L ? lo + 1 : hi - 1));
+    sy("Critical region: %s", cr);
+    an("CR: %s", cr);
+    sy("Acceptance region: %s", ac);
+    next_part();
+    for(int w = 0; w < (ht ? 2 : 1); w++) {
+        double q = w ? p1 : p, P = (L ? 1 - nb_ge(r, q, lo + 1) : 0) + (H ? nb_ge(r, q, hi) : 0);
+        head(w ? "Type II error, power" : "Type I error");
+        sy(w ? "Power: rejecting H0 when p is really %s" : "Rejecting H0 when it is true (p = %s)", gg(q));
+        sy("P(%s) when %s = %s", cr, w ? dt : dn, g5(P));
+        if(w) { an("Power=%s", g5(P)); sy("P(Type II) = 1-power = %s", g5(1 - P)); an("P(Type II)=%s", g5(1 - P)); }
+        else an("P(Type I)=%s", g5(P));
+        next_part();
+    }
+    if(r == 1) {
+        char pw[80];
+        snprintf(pw, sizeof pw, "%s%s%s%s%s%s", L ? "1-(1-p)^" : "", L ? gg(lo) : "", L && H ? "+" : "", H ? "(1-p)^" : "", H ? gg(hi - 1) : "", "");
+        head("The power function");
+        sy("For any p, P(%s) = %s", cr, pw);
+        an("Power: %s", pw);
+        next_part();
+    }
+    return true;
+}
+/* a Normal mean: the sample size that keeps P(Type II) to b at the true mean m1 */
+static bool fp_design(double m0, double m1, double sd, double part, bool two, double b)
+{
+    double z1 = fs_inv(D_NORMAL, 0, 1 - part), z2 = fs_inv(D_NORMAL, 0, 1 - b), df = fabs(m1 - m0), k = (z1 + z2) * sd / df, n = ceil(k * k - 1e-9);
+    bool up = m1 > m0;
+    head("The size of the sample");
+    sy("c is the end of the critical region%s.", two ? " on that side" : "");
+    sy("Type I: P(mean%sc) = %s when " "\xe6\x4b" " = %s:", up ? ">" : "<", gg(part), gg(m0));
+    sy("c = %s%s%s" TM "%s" DIV ROOT "n", gg(m0), up ? "+" : "-", g5(z1), gg(sd));
+    sy("Type II: P(mean%sc) " LE " %s when " "\xe6\x4b" " = %s:", up ? "<" : ">", gg(b), gg(m1));
+    sy("c = %s%s%s" TM "%s" DIV ROOT "n", gg(m1), up ? "-" : "+", g5(z2), gg(sd));
+    sy("Subtract: %s = (%s+%s)" TM "%s" DIV ROOT "n", gg(df), g5(z1), g5(z2), gg(sd));
+    sy(ROOT "n = %s, n = %s: round up", g5(k), g5(k * k));
+    an("n=%s", gg(n));
+    double c = up ? m0 + z1 * sd / sqrt(n) : m0 - z1 * sd / sqrt(n);
+    sy("With n = %s, c = %s", gg(n), g5(c));
+    an("c=%s", g5(c));
+    next_part();
+    return true;
 }

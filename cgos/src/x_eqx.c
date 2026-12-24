@@ -1289,6 +1289,18 @@ static form_t const sforms[XS_N] = {
         { "Residual at:", F_EXPR, D_NONE, 1, "Residual: a point of the data,\ne.g. 3,7.2", FNONE },
         { "H1: \xe6\x50", F_CHOICE, D_NONE, 0, "H1: <0 negative, >0 positive,\n\x11" "0 any correlation", "<0|>0|\x11" "0" },
         { "Level %=", F_NUM, D_NONE, 1, "Level: of the hypothesis test\nof r, e.g. 5", "(empty: no test)" } } },
+    [XS_FRSS] = { "Further: RSS, Line from Sxx", "Sxx, Sxy and RSS", 11, (field_t const[]){
+        { "n=", F_WHOLE, D_NONE, 1, "What the question gives; the\nrest empty", FNONE },
+        { "Mean of x=", F_NUM, D_NONE, 1, "The means: to find the line", FNONE },
+        { "Mean of y=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "Sxx=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "Syy=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "Sxy=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "The line y=", F_EXPR, D_NONE, 1, "If it is given: 3.1+0.7x", FNONE },
+        { "RSS=", F_NUM, D_NONE, 1, "RSS: residual sum of squares", FNONE },
+        { "r=", F_NUM, D_NONE, 1, "r: the correlation coefficient", FNONE },
+        { "Estimate y at x=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "Residual at:", F_EXPR, D_NONE, 1, "Residual: a point of the data,\ne.g. 3,7.2", FNONE } } },
     [XS_FEST] = { "Further: Estimate from a Line", "Estimate from a Line", 6, (field_t const[]){
         { "Line:", F_EQ, D_NONE, 0, "Line: the regression line as\nprinted, y=-10.26x+1013", NULL },
         { "r" SQ "=", F_NUM, D_NONE, 1, "r" SQ " or r: as printed", FNONE },
@@ -1399,18 +1411,19 @@ static form_t const sforms[XS_N] = {
     [XS_FSIM] = { "Further: Simulation, Estimate P", "Simulation", 2, (field_t const[]){
         { "Number " LE "t:", F_WHOLE, D_NONE, 0, "Number: from the spreadsheet's\ncolumn, beside the value asked", NULL },
         { "Rows in all:", F_WHOLE, D_NONE, 0, "Rows in all: how many times it\nwas simulated, e.g. 100", NULL } } },
-    [XS_FPTEST] = { "Further: Test, Errors, Power", "Test, Errors, Power", 11, (field_t const[]){       /* V200AQAFM */
-        { "Test of:", F_CHOICE, D_NONE, 0, "Test of: what H0 is about", "Poisson mean \xe6\x4a|Binomial p|Normal mean \xe6\x4b|\xe6\x56" SQ ": its value given" },
+    [XS_FPTEST] = { "Further: Test, Errors, Power", "Test, Errors, Power", 12, (field_t const[]){       /* V200AQAFM */
+        { "Test of:", F_CHOICE, D_NONE, 0, "Test of: what H0 is about", "Poisson mean \xe6\x4a|Binomial p|Normal mean \xe6\x4b|\xe6\x56" SQ ": its value given|p, tries until a success" },
         { "H0: value=", F_NUM, D_NONE, 1, "H0: its value if nothing has\nchanged (\xe6\x56" SQ ": leave empty)", "(\xe6\x56" SQ ": none)" },
         { "H1:", F_CHOICE, D_NONE, 0, "H1: < less, > exceeds, more,\n\x11 different", H1ROW },
         { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL },
         { "Observed=", F_NUM, D_NONE, 1, "Observed: the number counted,\nor the sample's mean", FNONE },
-        { "n (or times)=", F_NUM, D_NONE, 1, "n: the tries or the sample;\nPoisson: times as long;\n\xe6\x56" SQ ": degrees of freedom", "(Poisson: 1)" },
+        { "n (or times)=", F_NUM, D_NONE, 1, "n: tries, sample; Poisson: times\nas long; \xe6\x56" SQ ": degrees of\nfreedom; or which success", "(Poisson: 1)" },
         { "SD=", F_NUM, D_NONE, 1, "SD: the population's (a\nvariance v: \xe6\x7fv)", "(normal mean only)" },
         { "True value=", F_NUM, D_NONE, 1, "True value: what it really is,\nfor Type II and the power", FNONE },
         { "Region:", F_CHOICE, D_NONE, 0, "Region: when the question gives\nthe critical region", "find it|X" LE "c|X" GE "c|X" LE "c or X" GE "d" },
         { "c=", F_NUM, D_NONE, 1, "c, d: the ends of the region\nthe question gives", FNONE },
-        { "d=", F_NUM, D_NONE, 1, NULL, FNONE } } },
+        { "d=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "P(Type II)=", F_NUM, D_NONE, 1, "P(Type II): the most it may be,\nto find the sample's size n", "(to find n)" } } },
     [XS_FEXPO] = { "Further: Exponential Distribution", "Exponential Distribution", 9, (field_t const[]){
         { "Rate " LAM "=", F_NUM, D_NONE, 1, "Rate: f(x)=" LAM "e^(-" LAM "x)", "(empty: found, or " LAM ")" },
         { "or mean=", F_NUM, D_NONE, 1, "Mean: 1\xf7" LAM, FNONE },
@@ -1467,7 +1480,7 @@ static form_t const sforms[XS_N] = {
         { "n=", F_WHOLE, D_NONE, 1, NULL, "(empty: from data)" },
         { "H1: X is", F_CHOICE, D_NONE, 0, "H1: X is < lower, > higher,\n\x11 different", H1ROW },
         { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL } } },
-    [XS_SESTM] = { "Further: Estimators, Bias", "Estimators, Bias", 9, (field_t const[]){
+    [XS_SESTM] = { "Further: Estimators, Bias", "Estimators, Bias", 10, (field_t const[]){
         { "Estimator:", F_CHOICE, D_NONE, 0, "Estimator: a sum of the values,\nor the largest of them", "aX" S1 "+bX" S2 "+...|Largest of n values" },
         { "E(X)=", F_EXPR, D_NONE, 1, "E(X), Var(X): with letters, M\nand S" SQ ". Different for each:\ncommas between", "?" },
         { "Var(X)=", F_EXPR, D_NONE, 1, NULL, "?" },
@@ -1476,7 +1489,8 @@ static form_t const sforms[XS_N] = {
         { "F(x)=", F_EXPR, D_NONE, 1, "F(x): the cumulative function,\nx/A when X is uniform, 0 to A", "?" },
         { "Least x=", F_EXPR, D_NONE, 1, NULL, "?" },
         { "Greatest x=", F_EXPR, D_NONE, 1, NULL, "?" },
-        { "n=", F_EXPR, D_NONE, 1, "n: a number, or N", "?" } } },
+        { "n=", F_EXPR, D_NONE, 1, "n: a number, or N", "?" },
+        { "How many of each:", F_EXPR, D_NONE, 1, "2,N-2: that many with each\nmultiplier. With a,b= in R: r is\n1 to this", "(empty: 1)" } } },
     [XS_FSAY] = { "Further: Explain, Comment", "Explain, Comment", 1, (field_t const[]){
         { "About:", F_CHOICE, D_NONE, 0, "About: what the question asks\nyou to explain or comment on", "why binomial or Poisson|conditions for Poisson|why take a sample|a random sample|bias|why a test on r|why not a test on r|not a random variable|correlation, not cause|effect size|why a t test or Wilcoxon|why pairs|why the interval is valid|what the interval says|the significance level|simulation|is the model suitable|an outlier on a scatter diagram" } } },
     /* V110FMMECH: Further Maths mechanics (x_fmech.h, x_fmech2.h) */
@@ -1525,8 +1539,9 @@ static form_t const sforms[XS_N] = {
         { "A's angle=", F_EXPR, D_NONE, 1, "After, to the line of centres", FNONE },
         { "B's angle=", F_EXPR, D_NONE, 1, NULL, FNONE },
         ACCROW } },
-    [XS_MWALL] = { "Further: Bounce, Wall or Floor", "Bounce", 15, (field_t const[]){
-        { "Surface:", F_CHOICE, D_NONE, 0, "Which way the wall or floor\nlies", "Along \x7f\x50 (a floor)|Along j (a wall)" },
+    [XS_MWALL] = { "Further: Bounce, Wall or Floor", "Bounce", 16, (field_t const[]){
+        { "Surface:", F_CHOICE, D_NONE, 0, "Which way the wall or floor\nlies", "Along \x7f\x50 (a floor)|Along j (a wall)|Along another vector" },
+        { "Wall along:", F_EXPR, D_NONE, 1, "The wall's direction, e.g.\n2\x7f\x50+J or (2,1)", FIND },
         { "Before: u=", F_EXPR, D_NONE, 1, "A speed, or 3\x7f\x50-4J or (3,-4)", FIND },
         { "Angle, surface=", F_EXPR, D_NONE, 1, "With a speed: the angle between\nits path and the surface", "(empty: at 90" DEG ")" },
         { "After: v=", F_EXPR, D_NONE, 1, NULL, FIND },
@@ -1540,6 +1555,19 @@ static form_t const sforms[XS_N] = {
         { "Energy kept, %=", F_EXPR, D_NONE, 1, "Its kinetic energy after, as a %\nof before", FNONE },
         { "Stops after=", F_EXPR, D_NONE, 1, "Dropped, bouncing until it\nstops: the whole time", FNONE },
         { "g=", F_EXPR, D_NONE, 1, "Filled in (9.8 too): the times of\nthe bounces until it stops", G98 },
+        ACCROW } },
+    [XS_MSUC] = { "Further: Another Collision", "Another Collision", 12, (field_t const[]){
+        { "B then hits:", F_CHOICE, D_NONE, 0, "A hits B. Then B hits a wall,\nor a third ball C", "a wall|a third ball C" },
+        { "Mass of A=", F_EXPR, D_NONE, 1, "Letters too: M, 2M, KM", "?" },
+        { "Mass of B=", F_EXPR, D_NONE, 1, NULL, "?" },
+        { "A before: u=", F_EXPR, D_NONE, 1, "Speeds: towards the wall or C\nis +. A letter too: U", "?" },
+        { "B before: u=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
+        { "e, A and B=", F_EXPR, D_NONE, 1, "e: coefficient of restitution.\nEmpty: which e make A and B\nmeet again", FIND },
+        { "e, the wall=", F_EXPR, D_NONE, 1, "e: between B and the wall", FIND },
+        { "To the wall=", F_EXPR, D_NONE, 1, "To the wall: the distance when A\nhits B, to find where they\nmeet again", FNONE },
+        { "Mass of C=", F_EXPR, D_NONE, 1, NULL, "?" },
+        { "C before: u=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
+        { "e, B and C=", F_EXPR, D_NONE, 1, "e: between B and C", "(empty: the same e)" },
         ACCROW } },
     [XS_MIMP] = { "Further: Impulse and Momentum", "Impulse", 7, (field_t const[]){
         { "Mass=", F_EXPR, D_NONE, 1, "One particle: impulse =\nchange in momentum", FIND },
@@ -1638,9 +1666,9 @@ static form_t const sforms[XS_N] = {
         { "Hung from:", F_EXPR, D_NONE, 1, "Hung from: that point (x,y)", FNONE },
         { "G is at:", F_EXPR, D_NONE, 1, "Where the question says the\ncentre of mass is: finds a letter", FNONE },
         ACCROW } },
-    [XS_MCOMC] = { "Further: Centre of Mass, Curve", "Centre of Mass", 11, (field_t const[]){
-        { "Shape:", F_CHOICE, D_NONE, 0, "A flat region (lamina), or a\nsolid of revolution", "Lamina, under a curve|Solid about the x-axis|Solid about the y-axis" },
-        { "Curve y=", F_EXPR, D_NONE, 0, "In x, e.g. 4-x" SQ ". About the\ny-axis: x= in Y", NULL },
+    [XS_MCOMC] = { "Further: Centre of Mass, Curve", "Centre of Mass", 12, (field_t const[]){
+        { "Shape:", F_CHOICE, D_NONE, 0, "A flat region (lamina), or a\nsolid of revolution", "Lamina, under a curve|Solid about the x-axis|Solid about the y-axis|Rod, density varies" },
+        { "Curve y=", F_EXPR, D_NONE, 1, "In x, e.g. 4-x" SQ ". About the\ny-axis: x= in Y", "?" },
         { "From=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
         { "To=", F_EXPR, D_NONE, 1, "Letters too: K", "(empty: meets the axis)" },
         { "Lower curve y=", F_EXPR, D_NONE, 1, "Between two curves: the lower", "(empty: the x-axis)" },
@@ -1649,6 +1677,7 @@ static form_t const sforms[XS_N] = {
         { "Cut off:", F_EXPR, D_NONE, 1, "A part taken away: its corners,\n(0,0),(2,0),(2,4)", FNONE },
         { "Can it be at=", F_EXPR, D_NONE, 1, "To check a height asked about,\nor find the letter for it", FNONE },
         { "Hung from:", F_EXPR, D_NONE, 1, "Hung from: that point (x,y)", FNONE },
+        { "Density=", F_EXPR, D_NONE, 1, "Density: when it is not uniform,\nas printed, e.g. K(1+x)", "(empty: uniform)" },
         ACCROW } },
     [XS_MTOP] = { "Further: Slide or Topple", "Slide or Topple", 7, (field_t const[]){
         { "Base width=", F_EXPR, D_NONE, 1, "Along the slope (a circle: its\ndiameter)", "(empty: to find)" },

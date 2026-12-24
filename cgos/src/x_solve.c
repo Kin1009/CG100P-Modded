@@ -2443,7 +2443,9 @@ char const *xs_field_tag(int t, int i, uint8_t const *ch)
         { XS_NITR, 0, 0x5f }, { XS_NITR, 1, 0x5f }, { XS_NITR, 2, 0x5f }, { XS_NITR, 3, 0x57 }, { XS_NITR, 4, 0x57 }, { XS_NITR, 5, 0x77 },
         { XS_NERR, 0, 0x07 }, { XS_NERR, 1, 0x19 }, { XS_NERR, 2, 0xe1 },
         { XS_SPGF, 0, 0xf3 }, { XS_SPGF, 1, 0xfd }, { XS_SPGF, 2, 0xf9 }, { XS_SPGF, 3, 0xf9 }, { XS_SPGF, 4, 0xfd }, { XS_SPGF, 5, 0xf5 },
-        { XS_SVAR, 0, 0x71f }, { XS_SVAR, 1, 0x7ef }, { XS_SRANK, 0, 0x1f7 }, { XS_SRANK, 1, 0x1df }, { XS_SESTM, 0, 0x1f }, { XS_SESTM, 1, 0x1e1 },
+        { XS_SVAR, 0, 0x71f }, { XS_SVAR, 1, 0x7ef }, { XS_SRANK, 0, 0x1f7 }, { XS_SRANK, 1, 0x1df }, { XS_SESTM, 0, 0x21f }, { XS_SESTM, 1, 0x1e1 },
+        { XS_FPTEST, 0, 0x7ff }, { XS_FPTEST, 1, 0x7ff }, { XS_FPTEST, 3, 0x7ff }, { XS_FPTEST, 4, 0x7ff },
+        { XS_MSUC, 0, 0x8ff }, { XS_MSUC, 1, 0xf3f }, { XS_MWALL, 0, 0xfffd }, { XS_MWALL, 1, 0xfffd }, { XS_MWALL, 2, 0x8077 }, { XS_MCOMC, 3, 0xd0d },
         { XS_FEUL, 0, 0x3f }, { XS_FEUL, 1, 0x3f }, { XS_FEUL, 2, 0xff } };
     for(unsigned k = 0; k < sizeof use / sizeof *use; k++) if(use[k].t == t && use[k].c == ch[0] && !(use[k].rows >> i & 1)) return "(not used)";
     if(t == XS_FBASE && !ch[3] && i == 4) return "(not used)";
@@ -4934,6 +4936,7 @@ static bool t_napprox(A, uint8_t const *ch)
 #include "x_paper2.h"
 #include "x_paper3.h"               /* V110MATHS3 */
 #include "x_fmech.h"                /* V110FMMECH */
+#include "x_fmopts4.h"              /* V200FMOPTS */
 #include "x_fmech3.h"
 #include "x_fmech2.h"
 

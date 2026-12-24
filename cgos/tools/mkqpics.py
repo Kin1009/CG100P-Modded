@@ -610,7 +610,14 @@ def _(p):
 def _(p):
     p.ring(17, 11, 9.5, 'k', None, 1.2); p.ring(17, 11, 4.5, 'k', None, 1.2)
     for x, y in ((16, 10), (19, 12), (16.5, 13), (19, 8.8)): p.dot(x, y, 'o', 1.5)
-AFTER += 'FREC FSURF FGRP FBIN FHCF FMOD FPOW FBASE FDIV FCNT FTAY FDSR FLBN FTAN FDSB FCH FWPL FDIR FCNB NITR NSEQ NQUA NDIF NPOL NERR SPGF SVAR STWO SRANK SESTM'.split()
+@pic('MSUC')
+def _(p): p.ring(5, 13, 4, 'b', 'l', 1.4); p.ring(16, 13, 4, 'o', None, 1.4); p.arrow('k', 21, 13, 28, 13, w=1.2, h=3.6); p.line('k', (31, 3), (31, 20), w=2); p.arrow('o', 27, 6, 16, 6, w=1.2, h=3.6)
+@pic('FRSS')
+def _(p):
+    p.axes(); f = lambda x: 16.5 - .42 * (x - 5)
+    p.line('b', (5, 16.5), (32, f(32)), w=1.5)
+    for x, y in ((10, 9.4), (23, 13.6)): p.rect('o', *((x, y, x + f(x) - y, f(x)) if y < f(x) else (x, f(x), x + y - f(x), y))); p.dot(x, y, 'k', 1.8)
+AFTER += 'FREC FSURF FGRP FBIN FHCF FMOD FPOW FBASE FDIV FCNT FTAY FDSR FLBN FTAN FDSB FCH FWPL FDIR FCNB NITR NSEQ NQUA NDIF NPOL NERR SPGF SVAR STWO SRANK SESTM MSUC FRSS'.split()
 
 def main():
     font()
