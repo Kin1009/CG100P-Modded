@@ -9,6 +9,7 @@
 #include "settings.h"
 #include "menuanim.h"
 #include "offstyle.h"
+#include "parts.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -428,7 +429,7 @@ uint16_t theme_blend(uint16_t c, uint16_t back, int k)
     if(!k || c == back) return back;
     if(k >= 32) return c;
     if(!bl) {
-        if(!(bl = malloc(sizeof *bl))) return k >= 16 ? c : back;
+        if(!(bl = part_malloc(sizeof *bl))) return k >= 16 ? c : back;
         memset(bl->code, 0xff, sizeof bl->code);
         memset(bl->pair, 0xff, sizeof bl->pair);
         bl_n = 0;
