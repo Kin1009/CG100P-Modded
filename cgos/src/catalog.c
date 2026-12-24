@@ -3141,6 +3141,7 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
     if(gn) {
         bool own = false;
         for(int i = from; i < forms && !own; i++) { char const *l = sci_name(i, &(char const *){ 0 }); own = strlen(l) == strlen(raw) && same(l, raw, (int)strlen(raw)); }
+        if(behind) top = n - at;            /* (Calculate's Catalog, Question's search: under what is there, over the sciences) */
         while(!own && top < n && named_so(found[top], raw)) top++;
         memmove(found + top + gn, found + top, (size_t)(n - top) * sizeof *found);
         memcpy(found + top, gcse, (size_t)gn * sizeof *found);
@@ -3148,7 +3149,7 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
     }
 #ifdef M2_HOST
     extern char *getenv(char const *);
-    if(getenv("SIM_SEARCHLOG")) {
+    if(getenv("SIM_SEARCHLOG") && !others) {
         #define SCI_LOG(i) do { int f = found[i] - SCI0; fprintf(stderr, "|%s", sci_name(f >= SCISUB ? f - SCISUB + sci_count() : f, NULL)); } while(0)
         fprintf(stderr, "SCIWHOLE %d %d\n", fill_part < 0 ? n - at - gn : fill_whole, edx_rows);       /* the maths rows with every word, Edexcel's table's */
         fprintf(stderr, "SCIENCE@%d", gn ? top : to);         /* (GCSE Maths' forms at the top, then the others) */
@@ -3513,7 +3514,18 @@ static char const *search_text(int i, int item, int n)
     }
     /* V200SUBJ: a science's row always says whose it is: two subjects have the same words. Its name is cut instead */
     char const *gap = item >= SCI0 && item < HROW0 && os_text_width(OSF_MENU, w) > room ? strstr(w, "  ") : NULL;
-    static char tw[176];
+    static char tw[176], cw[176];
+    int whose = !gap ? NSJ : !strcmp(gap + 2, subjects[SJ_CS].name) ? SJ_CS : !strcmp(gap + 2, subjects[SJ_GCSE].name) ? SJ_GCSE : NSJ;
+    if(whose < NSJ) {                       /* (the subject's shorter names first, before anything is cut) */
+        size_t at = (size_t)(gap + 2 - w);
+        char const *brief[2] = { whose == SJ_CS ? subjects[SJ_CS].cell : "GCSE", whose == SJ_CS ? "CS" : "GCSE" };
+        snprintf(cw, sizeof cw, "%s", w);
+        w = cw;
+        for(int k = 0; k < 2 && gap; k++) {
+            snprintf(cw + at, sizeof cw - at, "%s", brief[k]);
+            gap = os_text_width(OSF_MENU, cw) > room ? strstr(cw, "  ") : NULL;
+        }
+    }
     for(int k = gap ? (int)(gap - w) : 0; k > 4; k--) {
         while(k > 4 && w[k - 1] == ' ') k--;
         snprintf(tw, sizeof tw, "%s", w);
@@ -3587,6 +3599,7 @@ static bool subject_named(int s, char const *q)
 static int subject_first(char const *q, uint16_t *found, int n)
 {
     int put = 0;
+    if(!strcasecmp(q, "subjects")) return put_first(row_by_label("My Subjects"), found, n);      /* (the list itself, not "Change the Subject") */
     for(int other = 0; other < 2 && !put; other++)
         for(int s = NSJ - 1; s >= 0; s--)
             if(subject_taken(s) != other && subject_named(s, q)) { n = put_first(SCI0 + SCISUB + s, found, n); put++; }
@@ -3613,7 +3626,9 @@ static int others_apart(char const *q, uint16_t *found, int n)
     if(!os_extras) return n;
     if(!other && !(other = malloc(OTHER_MAX * sizeof *other))) return n;
     if(strcmp(others_q, q)) others_on = false;
-    int k = 0, gcse = 0;
+    int k = 0, gcse = 0, all = 0;
+    for(int i = 0; i < n; i++) if(!(found[i] >= SOLVE0 && found[i] < SOLVE0 + XS_N && xs_hidden(found[i] - SOLVE0))) found[all++] = found[i];
+    n = all;                                /* (a type a clue or a formula named, whose part isn't there) */
     for(int pass = 0; pass < 2; pass++) for(int i = 0; i < n && nother < OTHER_MAX; i++) if(other_row(found[i]) == pass + 1) { other[nother++] = found[i]; gcse += pass; }
     for(int i = 0; i < n; i++) if(!other_row(found[i])) found[k++] = found[i];
     if(k) nother -= gcse;
