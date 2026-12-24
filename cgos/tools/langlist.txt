@@ -12770,7 +12770,7 @@ row	250	52	theme.c:86	Lemon
 row	250	48	theme.c:87	Retro
 row	250	162	theme.c:88	High Contrast Dark
 row	250	187	theme.c:1543	you've got this, cutie
-row	250	83	theme.c:2043	ocbi @%0
+row	250	83	theme.c:2044	ocbi @%0
 row	250	78	varmenu.c:144	List %d: 
 row	250	70	varmenu.c:153	%s Ans: 
 row	250	59	varmenu.c:216	%s Ans

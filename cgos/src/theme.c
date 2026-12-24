@@ -938,8 +938,8 @@ void theme_shadow_rect(int x0, int y0, int x1, int y1)
         uint16_t *row = gint_vram + DWIDTH * (y0 + y) + x0;
         panel_row(w, h, y, &l, &r, &sl, &sr);
         if(l < w) row[l] = row[r] = 0x0000;
-        for(int x = sl; x < l && x <= sr; x++) row[x] = 0x0000;
-        for(int x = l < w ? r + 1 : w; x <= sr; x++) row[x] = 0x0000;
+        for(int x = sl; x < l && x < 9; x++) row[x] = 0x0000;
+        for(int x = l < w ? r + 1 : w - 9; x <= sr; x++) row[x] = 0x0000;
     }
     if(!theme_cur || shn >= SHR_MAX) return;
     shr[shn][0] = x0; shr[shn][1] = y0; shr[shn][2] = x1; shr[shn][3] = y1;

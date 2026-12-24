@@ -82,6 +82,7 @@ void db_panel(int id, int x, int y)
         for(int c = 0; c < DB_PANEL_W && X + c < DWIDTH; c++)
             if(q[c] != 0xF81F && theme_panel_at(c, r - y0, DB_PANEL_W, ph)) d[c] = q[c];
     }
+    if(y1 == ih && os_extras && Y + y1 < DHEIGHT) os_fill(X + 7, Y + y1, X + DB_PANEL_W - 9, Y + y1, 0x0000);
     pan[0] = (int16_t)X; pan[1] = (int16_t)(Y + y0); pan[2] = DB_PANEL_W; pan[3] = (int16_t)ph;
 }
 
