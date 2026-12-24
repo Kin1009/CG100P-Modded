@@ -21,6 +21,7 @@
 #include "matrix_ui.h"
 #include "fin.h"
 #include "fin_art.h"
+#include "cards.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -123,6 +124,8 @@ static int cells(char const *s)
     return m;
 }
 
+static void c_list_draw(void), c_draw(void), c_run(void);      /* fin_cards.inc: with the + on */
+
 //--- the status bar -------------------------------------------------------------------------
 
 /* the settings' marks, 32 x 12, from the OS: ->End, Bgn->, Annu, Semi, 365, 360 */
@@ -179,6 +182,7 @@ static void thumb(int y0, int y1)
 
 static void draw_list(void)
 {
+    if(os_extras) { c_list_draw(); return; }
     if(lmode < ltop) ltop = lmode;
     if(lmode > ltop + 5) ltop = lmode - 5;
     os_clear();
@@ -312,6 +316,7 @@ static void value(frow_t const *r, int x, int y, uint16_t fg, bool on)
 
 static void draw_setup(void)
 {
+    if(os_extras) { c_draw(); return; }
     static uint8_t const chev[10] = { 0xc0, 0xe0, 0x70, 0x38, 0x1c, 0x1c, 0x38, 0x70, 0xe0, 0xc0 };
     fmode_t const *m = &modes[mode];
     int n = m->nrow, at = typing >= 0 ? typing : srow;
@@ -675,7 +680,7 @@ static void table_tab(void)
         dupdate();
         int k = key_wait(), n = fin_dep_rows(), at = trow * 3 + tcol;
         if(k == K_HOME) go_home = true;
-        else if(k == K_BACK || k == K_PREVTAB) tab = 1;
+        else if(k == K_BACK || k == K_PREVTAB) tab = os_extras ? 4 : 1;
         else if(k == K_NEXTTAB || k == K_OK || k == K_EXE) tab = 3;
         else if(k == K_UP) trow = list_step(k, trow, n);
         else if(k == K_DOWN) trow = list_step(k, trow, n);
@@ -887,7 +892,7 @@ static void draw_graph(void)
         box(0, PB + 1, FR_W - 1, FR_H - 1, OS_WHITE);
     }
     else if(full) gt_full_marks();
-    else tabs3(mode == FM_DEPR ? "Table" : "Setup", "Graph");
+    else tabs3(mode == FM_DEPR ? "Table" : os_extras ? "Answer" : "Setup", "Graph");
 }
 
 static void graph_tab(void)
@@ -910,7 +915,7 @@ static void graph_tab(void)
         /* (measured: every key with nothing to do here takes the tab bar away; PAGE UP brings it back) */
         else if(k == K_SHIFT || k == K_ALPHA) keypad_type(&(cursor_t){ NULL, 0 }, k);
         else if(keypad_mod() == 1) { keypad_mod_clear(); full = true; }          /* (SHIFT and a key) */
-        else if(k == K_BACK || k == K_PREVTAB) { tab = mode == FM_DEPR ? 2 : 1; full = false; }
+        else if(k == K_BACK || k == K_PREVTAB) { tab = mode == FM_DEPR ? 2 : os_extras ? 4 : 1; full = false; }
         else if(k == K_PGUP) full = false;
         else if(k == K_TOOLS) {
             if(popup_list("Tools", it, 1, 0, draw_graph) == 0) trace = 0;
@@ -919,6 +924,8 @@ static void graph_tab(void)
         else if(k != K_NEXTTAB) full = true;
     }
 }
+
+#include "fin_cards.inc"
 
 //--- the record and the app -----------------------------------------------------------------
 
@@ -956,15 +963,16 @@ static void fn_unpack(void)
 
 static int preset = -1;
 void fin_preset(int m) { preset = m; }
-os_next_t fin_run(void)
+os_next_t fin_main(void)
 {
     static bool inited;
     key_wait_release();
-    if(!inited) { inited = true; srow = -2; fn_unpack(); }
+    if(!inited) { inited = true; srow = -2; if(os_extras) item[FM_CMPD] = 4; fn_unpack(); }      /* (cards: the end amount, till another is chosen) */
     vars_app_hook(fn_pack);
     door = preset >= 0;
     if(door) { tab = 1; mode = lmode = preset; srow = -2; stop_ = 0; }
     preset = -1;
+    if(!os_extras && tab > 3) tab = 1;      /* (the + was put off on one of the cards) */
     done = -1;
     go_home = false;
     if(!conic_open()) { popup_message("Memory ERROR", NULL, NULL); return GO_HOME; }
@@ -972,7 +980,8 @@ os_next_t fin_run(void)
     popup_whole_frame = true;
     popup_bar_short = true;                 /* (measured: every list of the app) */
     while(!go_home) {
-        if(tab == 0) list_tab();
+        if(os_extras && tab != 2 && tab != 3) c_run();
+        else if(tab == 0) list_tab();
         else if(tab == 1) setup_tab();
         else if(tab == 2) table_tab();
         else graph_tab();

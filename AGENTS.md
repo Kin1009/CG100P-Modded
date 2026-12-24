@@ -31,7 +31,7 @@ Host packages: curl, xz, git, cmake, make, gcc, python3 with Pillow, libpng. CI 
 every push and PR.
 
 The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS and need your own OS 02.20 image
-(`CG100_OS=...`; `tools/get-os-image.py` makes it, docs/DEVELOPING.md) and those frames, which can't be published. Without them, say in the PR that the suites weren't run.
+(`CG100_OS=...`; `tools/get-os-image.py` makes it, docs/DEVELOPING.md) and those frames, which can't be published. Without the frames a suite runs what is left and says "skipped N"; without the image, say in the PR that the suites weren't run.
 
 ## Done means
 

@@ -93,6 +93,8 @@ else:
             a = Image.open(p).convert('RGB') if os.path.exists(p) else None
             s = ppm(keys) if keys else ppm(['HOME'])      # (the driver's picture starts 4 rows above the simulator's)
             box = ImageChops.difference(crop(a.crop((0, 4, 384, 216)), w, n), crop(s.crop((0, 0, 384, 212)), w, n)).getbbox() if a and a.size == s.size == (384, 216) else 'no frame'
+            # (V200CARET: the search's cursor blinks too, a column of 2 in its top line)
+            if box and 'search' in w and box[2] - box[0] <= 2 and box[1] >= 7 and box[3] <= 25: box = None
             check('normal: %s: %s' % (n, w), box is None, box)
 
 # --- 3. giac: the same keys with giac's file in storage and without

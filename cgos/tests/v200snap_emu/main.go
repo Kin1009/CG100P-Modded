@@ -254,6 +254,22 @@ func main() {
 				clock += time.Second
 			}
 			fmt.Println("long", sec, "asleep", e.Asleep())
+		case "sliceus":
+			d, _ := strconv.Atoi(v)
+			slice = time.Duration(d) * time.Microsecond
+		case "awake":
+			// MS: how much of it the CPU was awake (looked at every 20 us), V200CARET
+			d, _ := strconv.Atoi(v)
+			old, on, all := slice, 0, 0
+			slice = 20 * time.Microsecond
+			for end := clock + time.Duration(d)*time.Millisecond; clock < end; all++ {
+				run(e, slice)
+				if !e.Asleep() {
+					on++
+				}
+			}
+			slice = old
+			fmt.Printf("AWAKE %.3f ms of %d\n", float64(on)*float64(d)/float64(max(all, 1)), d)
 		case "settle":
 			fmt.Println("settled", settle(e, 10*time.Second, 1000*time.Millisecond))
 		case "shot":

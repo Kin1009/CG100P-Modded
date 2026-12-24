@@ -7,6 +7,7 @@
    item has a black bar (x 31-346, y-4 .. y+21, corners cut) with white text;
    others have a dotted line (x 32-344, every other pixel) at y+21;
    the panel (popup_panel.h) is cut from the Tools popup over an empty screen; number badges at x 40, y-2. */
+#include "cards.h"
 #include "os.h"
 #include <stdio.h>
 #include <string.h>
@@ -653,6 +654,53 @@ int list_page(int k, int sel, int top, int vis, int n)
     if(k == K_PGUP) { sel = sel > top ? top : sel - vis; if(sel < 0) sel = 0; }
     page_on(k, sel, n);         /* V200HOLD */
     return sel;
+}
+
+/* cards.h's two that the menus use too: here, for cards.c is in Geometry and Financial's part, and a menu may not open that.
+   card_key: which choice a key is (0 up), from the top of the whole list as Casio's popups count; 0 the tenth, then A to E
+   with ALPHA; -1: none */
+int card_key(int k, int n)
+{
+    bool const alpha = keypad_mod() == 2 || keypad_mod() == 3;
+    if(!os_extras) return -1;
+    for(int i = alpha ? 10 : 0; i < (alpha ? BADGES : 10) && i < n; i++) if(k == pick_key(i)) return i;
+    return -1;
+}
+int card_number(int x, int y, int i, uint16_t ink, uint16_t bg, int c0, int c1)
+{
+    static uint8_t const wide[15] = { 5, 3, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 3, 5 };
+    if(popup_num_dx() || !os_extras || i > 14) return 0;       /* (Settings > Show Option Numbers off) */
+    char const t[2] = { i < 9 ? '1' + i : i == 9 ? '0' : 'A' + i - 10, 0 };
+    if(c0 < 0) c0 = 0;
+    if(c1 > FR_H - 1) c1 = FR_H - 1;
+    for(int r = 0; r < 15; r++) for(int c = wide[r]; c < 15 - wide[r]; c++)
+        if(x + c >= 0 && x + c < FR_W && y + r >= c0 && y + r <= c1) gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + x + c] = ink;
+    if(y + 3 >= c0 && y + 3 <= c1) os_text_raw(FR_X + x + (16 - os_text_raw_width(OSF_SMALL, t)) / 2, FR_Y + y + 3, OSF_SMALL, bg, t);
+    return 19;
+}
+
+void menu_number(int x, int y, int i, uint16_t ink)
+{
+    if(os_extras) card_number(x, y, i, ink, gint_vram[DWIDTH * (FR_Y + y) + FR_X + x], 0, FR_H - 1);     /* (the row's own colour, the theme's too) */
+}
+osfont_t menu_fit(char const *(*name)(int), int n, int *x)
+{
+    int w = 0, end = at_right(360);
+    for(int i = 0; i < n; i++) { int t = os_text_width(OSF_MATH, name(i)); if(t > w) w = t; }
+    osfont_t f = 18 + w > end ? OSF_MENU : OSF_MATH;
+    *x = MENU_X;
+    if(f == OSF_MATH) return f;          /* (the widest there ends 3 px nearer the chevron, still clear of it) */
+    for(int i = 0; i < n; i++) if(*x + os_text_width(OSF_MENU, name(i)) > end) *x = 18;
+    return f;
+}
+int menu_num_key(int k, int n)
+{
+    if(!os_extras) return -1;
+    if(k == K_ALPHA && n > 10) { keypad_type(&(cursor_t){ NULL, 0 }, k); return -1; }
+    int i = card_key(k, n);
+    keypad_mod_clear();
+    if(i >= 0) os_key_last = K_EXE;     /* (the row opens as with EXE: its animation too) */
+    return i;
 }
 
 /* V110AUDITGRAPH (measured): a key where a number can be typed, before its box is open: 1 it starts the number
@@ -1388,6 +1436,7 @@ static char const *fn_label, *fn_title;
 static char fn_name[24];
 static void (*fn_behind)(void);
 char const *popup_filename_foot;    /* V110GEOM: os.h */
+bool popup_filename_space;          /* V200NOTEFIND: [.] types a space (My files' words), and the foot is no Input Symbol */
 bool popup_filename_empty;          /* V101GEOM3: EXE with nothing typed is taken (Geometry's label: none) */
 static int fn_x = FN_X;
 void (*popup_filename_icon)(void);  /* V110PYTHON: os.h */
@@ -1447,7 +1496,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
     int dy = popup_filename_foot ? -24 : title ? 24 : 0;
     fn_x = popup_filename_foot ? popup_filename_empty ? 72 : 54 : popup_filename_x ? popup_filename_x : FN_X;     /* (cgemu: a label's line starts further in than a text's) */
     enum { M_NONE, M_ALPHA, M_LOCK };
-    int mode = M_LOCK, pos = 0;
+    int mode = M_LOCK, pos = popup_filename_space ? (int)strlen(name) : 0;      /* (My files: after the letter that opened it) */
     bool shift = false, ok = false;
     fn_from = 0;
     key_wait_release();
@@ -1468,6 +1517,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
         m2_blink_mark(OS_X - FR_X + cx, OS_Y - FR_Y + 120 + dy, OS_X - FR_X + cx + 2, OS_Y - FR_Y + 141 + dy);   /* it blinks (measured) */
         for(int y = 120 + dy; y < 142 + dy; y++) for(int x = cx; x < cx + 3; x++) px(x, y, OS_BLACK);
         m2_blink_drawn();
+        m2_blink_char(name[pos] ? fn_width(name + pos, 1) : 18);     /* V200CARET */
         dupdate();
         int k = key_wait();
         if(k == K_BACK || k == K_HOME) break;
@@ -1487,7 +1537,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
             continue;
         }
         shift = false;
-        if(k == K_CATALOG && popup_filename_foot) {     /* V110AUDIT (cgemu): the foot's [CATALOG]: Input Symbol; the key did nothing */
+        if(k == K_CATALOG && popup_filename_foot && !popup_filename_space) {     /* V110AUDIT (cgemu): the foot's [CATALOG]: Input Symbol; the key did nothing */
             static char const *const sym[4] = { "'", "*", "/", "\x9C" };
             os_mod_own = false;
             int s = popup_menu("Catalog", sym, 4, behind);
@@ -1506,7 +1556,7 @@ bool popup_filename(char const *label, char *name, int max, void (*behind)(void)
         else if(k == K_DEL && pos > 0) { memmove(name + pos - 1, name + pos, n - pos + 1); pos--; }
         else if(k == K_DEL && n) memmove(name, name + 1, n);
         else {
-            char c = popup_filename_type ? own : mode != M_NONE ? fn_letter(k) : fn_digit(k);
+            char c = popup_filename_type ? own : popup_filename_space && k == K_DOT && pos ? ' ' : mode != M_NONE ? fn_letter(k) : fn_digit(k);
             if(c && n < max) {
                 memmove(name + pos + 1, name + pos, n - pos + 1);
                 name[pos++] = c;

@@ -85,6 +85,7 @@ for n, (i, k, name, line) in APPS.items():
         jobs[n + m + '/on-it'] = (arrows(i, not m), env)
         jobs[n + m + '/home'] = (k + ' HOME', env)
         jobs[n + m + '/back'] = (k + ' BACK', env)
+        if n == 'geom' and m == '': jobs[n + '/back'], jobs[n] = (k + ' BACK BACK', env), (k + ' BACK', env)     # (the first BACK puts away its question, v200geomboxtest)
 with ThreadPoolExecutor(8) as ex:
     res = dict(zip(jobs, ex.map(lambda j: sim(*j), jobs.values())))
 
@@ -130,11 +131,11 @@ appsc = src('cgos/src/apps.c')
 stubs = later = set(re.findall(r'^os_next_t (\w+)\(void\) __attribute__\(\(weak\)\);', appsc, re.M))       # (V200KINFIX)
 check('src: Prob Sim is built (V101PROBSIM: probsim.c, no stub)', 'probsim_run' not in stubs and 'os_next_t probsim_run(void)' in src('cgos/src/probsim.c'), stubs)
 check('src: Spreadsheet is built (V101SHEET: sheet.c, no stub)', 'sheet_run' not in stubs and 'os_next_t sheet_run(void)' in src('cgos/src/sheet.c'), stubs)
-check('src: Geometry is built (V110GEOM: geom.c, no stub)', 'geom_run' not in stubs and 'geom_run' not in later and 'os_next_t geom_run(void)' in src('cgos/src/geom.c'), later)
+check('src: Geometry is built (V110GEOM: geom.c, no stub)', 'geom_run' not in stubs and 'geom_run' not in later and 'os_next_t geom_main(void)' in src('cgos/src/geom.c') and 'return PART_READY(apps, NULL) ? geom_main()' in appsc, later)
 check('src: Conic Graphs is built (V110CONIC: conic.c, no stub)', 'conic_run' not in stubs and 'conic_run' not in later and 'os_next_t conic_run(void)' in src('cgos/src/conic.c'), later)
 check('src: Dyna Graph is built (V110DYNA: dyna.c, no stub)', 'dyna_run' not in stubs and 'dyna_run' not in later and 'os_next_t dyna_run(void)' in src('cgos/src/dyna.c'), later)
 check('src: 3D Graph is built (V110G3D: g3d.c, no stub)', 'g3d_run' not in stubs and 'g3d_run' not in later and 'os_next_t g3d_run(void)' in src('cgos/src/g3d.c'), later)
-check('src: Financial is built (V110FIN: fin.c, no stub)', 'fin_run' not in stubs and 'fin_run' not in later and 'os_next_t fin_run(void)' in src('cgos/src/fin.c'), later)
+check('src: Financial is built (V110FIN: fin.c, no stub)', 'fin_run' not in stubs and 'fin_run' not in later and 'os_next_t fin_main(void)' in src('cgos/src/fin.c') and 'return PART_READY(apps, NULL) ? fin_main()' in appsc, later)
 check('src: Python is built (V110PYTHON: python.c, no stub)', 'python_run' not in stubs and 'python_run' not in later and 'os_next_t python_run(void)' in src('cgos/src/python.c'), later)
 check('src apps.c: E-CON5 (and Exam Mode) are the ones not built: app_coming ("Coming in a future update")',
       later == {'econ_run', 'exam_run'}, later)

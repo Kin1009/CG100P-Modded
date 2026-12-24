@@ -46,6 +46,13 @@
    "needs": [
     "CGCS.CGP"
    ]
+  },
+  "CGAPPS.CGP": {
+   "title": "Geometry, Financial",
+   "about": "The Geometry and Financial apps",
+   "default": true,
+   "required": false,
+   "needs": []
   }
  },
  "in_place": {

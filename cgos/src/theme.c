@@ -86,6 +86,11 @@ palette_t const palettes[] = {
     PAL("Lemon",           0xFFF7C2, 0x2E2A10, 0x5C4A00, 0xFFF7C2, 0x8A6400, 0xFFFFFF, 0x2348B8, 0x6E6440, 0xF0DE86, 0x2E2A10, 0x2E2A10, 0xC0282A, 0x2A7A2A, 0xA8288C, 0x0A7890, 0x8A6A00, 0x3A62C8, 0xD8641E, 0x6A8A10, 0),
     PAL("Retro",           0xC5D3A0, 0x1E3320, 0x34502E, 0xDDE6C0, 0x3E5F2E, 0xE8F0D0, 0x203C9A, 0x44543A, 0xA9BE80, 0x1E3320, 0x1E3320, 0x9A1E1E, 0x1E6A1E, 0x7A1E7A, 0x0E5E6E, 0x6A5A00, 0x2C4E9A, 0x9A3E1E, 0x3E6A1E, 0),
     PAL("High Contrast Dark", 0x000000, 0xFFFFFF, 0x000000, 0xFFFFFF, 0xFFE600, 0x000000, 0x8CC8FF, 0xC8C8C8, 0x1A3A66, 0x000000, 0x000000, 0xFF6060, 0x40FF40, 0xFF70FF, 0x40FFFF, 0xFFFF40, 0x8CC8FF, 0xFF9040, 0xFFE600, 0),
+    /* GAYTHEME (Kin, 24 Dec): Femboy's extras in the gay men's flag's colours (green, teal, white, blue, indigo):
+       a mint page with deep green text, or a near-black green one with mint text and blue titles; indigo lit rows, teal-to-indigo
+       bars (bar = their middle), mint hearts. extras = 3 and 4 (fbx) */
+    PALX("Gay",             0xDAF8E6, 0x063C32, 0x2B6296, 0xFFFFFF, 0x5049CC, 0xFFFFFF, 0x0A5CA8, 0x3E645E, 0xA8EBCB, 0x063C32, 0x063C32, 0xC8303C, 0x0A7A4C, 0x9A3CB8, 0x0E7C9C, 0x846A00, 0x5049CC, 0x0A8C68, 0x3478BC, 3),
+    PALX("Gay Dark",        0x07201C, 0xCFFFE8, 0x0C443C, 0xFFFFFF, 0x6A48E0, 0xFFFFFF, 0x6FA0FF, 0x93B0B8, 0x14403F, 0x000000, 0x000000, 0xFF7C86, 0x5CE8A8, 0xD894FF, 0x5CD4F0, 0xFFD86A, 0x8F8AFF, 0x78E8B8, 0x7BB4F0, 4),
 };
 int const theme_count = sizeof palettes / sizeof palettes[0];
 int theme_cur;
@@ -252,13 +257,16 @@ static uint16_t recolour(uint16_t c, uint16_t white, uint16_t black, bool lit)
 }
 
 /* FEMBOY: the colours of the extras (theme.h), per palette (palette_t.extras: 1 Femboy,
-   V103THEME2: 2 Femboy Dark): the bars' gradient from g0 at the left to g1 at the right
-   (white text >= 4.5 all along), the hearts, the cursor (4.5 on the page) */
+   V103THEME2: 2 Femboy Dark; 3 Gay, 4 Gay Dark): the bars' gradient from g0 at the left to g1 at the right
+   (white text >= 4.5 all along), the hearts, the cursor (4.5 on the page). GAYTHEME: 3 Gay,
+   4 Gay Dark */
 typedef struct { uint32_t g0, g1, heart, cursor; } fbx_t;
 static fbx_t const fbx[] = {
     { 0, 0, 0, 0 },
     { 0xC03A7C, 0x8456C0, 0xFFC8E6, 0xD81B67 },     /* Femboy: rose to lavender, pastel pink, hot pink */
     { 0x501640, 0x34205C, 0xFFB0D8, 0xFF6FAE },     /* Femboy Dark: plum to violet, dark enough that a mid grey on it keeps 4.5 */
+    { 0x067A61, 0x5049CC, 0xB4F5D8, 0x067A61 },     /* Gay: teal to indigo, mint, teal */
+    { 0x0A443A, 0x2B2A70, 0xB4F5D8, 0x3EE0BC },     /* Gay Dark: the same two, as dark as Femboy Dark's */
 };
 static uint16_t fb_heart_c, fb_cursor_c;
 
@@ -1362,6 +1370,14 @@ static void fb_cursor(void)
     fb_cx = b->x0; fb_cy = b->y0; fb_cw = b->w; fb_ch = b->h;
 }
 
+/* V200CARET (caret.h) */
+int theme_cursor_side(void)
+{
+    if(!theme_cur || !fb_on()) return 0;
+    fb_cursor();
+    return 2;
+}
+
 /* the bars' gradient over the frame's width (again when Full Screen changes it) */
 static void fb_gradient(void)
 {
@@ -1929,6 +1945,7 @@ uint16_t theme_grid_colour(void)
 #include <string.h>
 
 #include "offfx.h"
+#include "caret.h"
 void __real_dupdate(void);
 void __real_cg_update_rect(int x0, int y0, int x1, int y1);
 
@@ -2064,6 +2081,7 @@ bool theme_make_ready(void)
     return true;
 }
 void theme_show_ready(void) { send_frame(); }
+void panel_done(void) { dma_transfer_wait(0); }     /* V200CARET */
 uint16_t const *theme_ready_frame(void) { return theme_cur ? fbuf : gint_vram; }
 
 /* the frame sent last, again; from an interrupt too (it waits for nothing but a transfer under way) */
@@ -2076,14 +2094,16 @@ __attribute__((optimize("O2")))
 void __wrap_dupdate(void)
 {
     if(work_leaving) return;    /* V200STOP: on the way back from stopped work */
+    caret_restore();
     batt_frame();               /* BAT2: the battery icon of the level last read */
     if(!theme_cur || get_fbuf()) {
         uint16_t const *f = theme_cur ? fbuf : gint_vram;
         if(theme_cur) theme_present(fbuf);
         if(start_due) start_play(f);        /* V200ANIM: Start-up: the first screen out of the black */
+        caret_frame((uint16_t *)f);         /* V200CARET: the cursor where it was: the key wait moves it (caret.c) */
         /* V110MYTHEME, V200ANIM: menuanim.c. A key cut the selector's glide short: the panel keeps it there */
         int r = anim_frame(f, 0, DHEIGHT - 1);
-        if(r == ANIM_CUT) anim_keep(f);
+        if(r == ANIM_CUT) { caret_restore(); caret_frame(NULL); anim_keep(f); }
         else if(r == ANIM_DONE) return;
         else if(r == ANIM_LATER) send_frame();
         else if(anim_on()) send_keep(f);
@@ -2091,6 +2111,7 @@ void __wrap_dupdate(void)
         return;
     }
     if(!off_panel_take()) return;
+    caret_frame(NULL);
     theme_frame();
     if(get_strips()) {
         for(int y = 0, k = 0; y < DHEIGHT; y += STRIP, k ^= 1) {
@@ -2119,12 +2140,13 @@ void __wrap_dupdate(void)
 __attribute__((optimize("O2")))
 void os_update_rows(int y0, int y1, int x0, int x1)
 {
-    if((theme_cur && !get_fbuf()) || start_due || !anim_rows_ok()) { dupdate(); return; }
+    if((theme_cur && !get_fbuf()) || start_due || !anim_rows_ok() || caret_away()) { dupdate(); return; }
     uint16_t *f = theme_cur ? fbuf : gint_vram;
     if(theme_cur) theme_present_in(fbuf, y0, y1, x0, x1);
+    caret_frame_part(f, y0, y1, x0, x1);        /* V200CARET: a search's line is typed in its rows */
     int r = anim_frame(f, y0 < 0 ? 0 : y0, y1 > DHEIGHT - 1 ? DHEIGHT - 1 : y1);     /* (V200GLIDE: a held key's glide) */
     if(r == ANIM_DONE) return;
-    if(r == ANIM_CUT) { anim_keep(f); return; }
+    if(r == ANIM_CUT) { caret_restore(); caret_frame(NULL); anim_keep(f); return; }
     y0 = y0 < 0 ? 0 : y0 & ~7;
     y1 = y1 > DHEIGHT - 1 ? DHEIGHT - 1 : y1 | 7;
     if(y1 < y0) return;
