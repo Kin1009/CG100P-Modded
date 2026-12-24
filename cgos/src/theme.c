@@ -86,6 +86,11 @@ palette_t const palettes[] = {
     PAL("Lemon",           0xFFF7C2, 0x2E2A10, 0x5C4A00, 0xFFF7C2, 0x8A6400, 0xFFFFFF, 0x2348B8, 0x6E6440, 0xF0DE86, 0x2E2A10, 0x2E2A10, 0xC0282A, 0x2A7A2A, 0xA8288C, 0x0A7890, 0x8A6A00, 0x3A62C8, 0xD8641E, 0x6A8A10, 0),
     PAL("Retro",           0xC5D3A0, 0x1E3320, 0x34502E, 0xDDE6C0, 0x3E5F2E, 0xE8F0D0, 0x203C9A, 0x44543A, 0xA9BE80, 0x1E3320, 0x1E3320, 0x9A1E1E, 0x1E6A1E, 0x7A1E7A, 0x0E5E6E, 0x6A5A00, 0x2C4E9A, 0x9A3E1E, 0x3E6A1E, 0),
     PAL("High Contrast Dark", 0x000000, 0xFFFFFF, 0x000000, 0xFFFFFF, 0xFFE600, 0x000000, 0x8CC8FF, 0xC8C8C8, 0x1A3A66, 0x000000, 0x000000, 0xFF6060, 0x40FF40, 0xFF70FF, 0x40FFFF, 0xFFFF40, 0x8CC8FF, 0xFF9040, 0xFFE600, 0),
+    /* GAYTHEME (Kin, 24 Dec): Femboy's extras in the gay men's flag's colours (green, teal, white, blue, indigo):
+       a mint page with deep green text, or a near-black navy one with mint-white text and mint titles; indigo lit rows, teal-to-indigo
+       bars (bar = their middle), mint hearts. extras = 3 and 4 (fbx) */
+    PALX("Gay",             0xDAF8E6, 0x063C32, 0x2B6296, 0xFFFFFF, 0x5049CC, 0xFFFFFF, 0x0A5CA8, 0x3E645E, 0xA8EBCB, 0x063C32, 0x063C32, 0xC8303C, 0x0A7A4C, 0x9A3CB8, 0x0E7C9C, 0x846A00, 0x5049CC, 0x0A8C68, 0x3478BC, 3),
+    PALX("Gay Dark",        0x0B1424, 0xE2F8F0, 0x1A3755, 0xFFFFFF, 0x5650D8, 0xFFFFFF, 0x5FE6BE, 0x93B0B8, 0x14403F, 0x000000, 0x000000, 0xFF7C86, 0x5CE8A8, 0xD894FF, 0x5CD4F0, 0xFFD86A, 0x8F8AFF, 0x78E8B8, 0x7BB4F0, 4),
 };
 int const theme_count = sizeof palettes / sizeof palettes[0];
 int theme_cur;
@@ -253,12 +258,15 @@ static uint16_t recolour(uint16_t c, uint16_t white, uint16_t black, bool lit)
 
 /* FEMBOY: the colours of the extras (theme.h), per palette (palette_t.extras: 1 Femboy,
    V103THEME2: 2 Femboy Dark): the bars' gradient from g0 at the left to g1 at the right
-   (white text >= 4.5 all along), the hearts, the cursor (4.5 on the page) */
+   (white text >= 4.5 all along), the hearts, the cursor (4.5 on the page). GAYTHEME: 3 Gay,
+   4 Gay Dark */
 typedef struct { uint32_t g0, g1, heart, cursor; } fbx_t;
 static fbx_t const fbx[] = {
     { 0, 0, 0, 0 },
     { 0xC03A7C, 0x8456C0, 0xFFC8E6, 0xD81B67 },     /* Femboy: rose to lavender, pastel pink, hot pink */
     { 0x501640, 0x34205C, 0xFFB0D8, 0xFF6FAE },     /* Femboy Dark: plum to violet, dark enough that a mid grey on it keeps 4.5 */
+    { 0x067A61, 0x5049CC, 0xB4F5D8, 0x067A61 },     /* Gay: teal to indigo, mint, teal */
+    { 0x0A443A, 0x2B2A70, 0xB4F5D8, 0x3EE0BC },     /* Gay Dark: the same two, as dark as Femboy Dark's */
 };
 static uint16_t fb_heart_c, fb_cursor_c;
 
