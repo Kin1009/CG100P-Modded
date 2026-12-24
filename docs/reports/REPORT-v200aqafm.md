@@ -244,7 +244,8 @@ Written before anything the two papers showed was fixed (build ea2e097dd).
 - Builds: the simulator, `tools/build-giac.sh`, `tools/build-codemap-test.sh` and `CG_ROM_MIB=8 ./build.sh hwbig` pass. `./build.sh cgos` has no compile error and no new
   warning, and stops at the link.
 - In the emulator, with the giac build: eigenvalues, a rational function, damping, a determinant, chi-squared, a region of |z|, cos 3θ=1/2 and a reduction formula
-  gave the simulator's answers. The last fixes were not run there.
+  gave the simulator's answers. So did the last five (part discrete, sin⁻¹, the work of a force in x, E(18X⁻³) of a table, the points of a rational function), each
+  within 1.5 seconds of the last key.
 
 ## 6. For the record
 
