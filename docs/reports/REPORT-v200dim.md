@@ -89,12 +89,19 @@ to an older build after this one loses the settings, not files or variables.
 - **v110fxtest does not exist** in this tree. **conform.py was not run:** it types into a real calculator. Casio's screens were compared by the frame suites.
 - **Rules that changed.** v103themetest wanted the active tab behind a popup to be nearly black. Tabs now keep their colour, so it must be at most 0.55 of its own lightness
   (or 0.2). One row, 168, is left out of its check for bad colours in themes. boot2test allows 120 pixels for the scroll bar, as Display Settings is a row longer.
-- **Frames recorded again:** v110polishtest's exit popups, two lists of gcseboardtest, and ten lines of opt1test. In each only corner pixels or the scroll bar differ.
-- The four builds have no errors. The core is 1,903,784 bytes, 3,736 more than before the job; the limit is 2,097,152.
+- **Frames recorded again:** v110polishtest's exit popups, two lists of gcseboardtest, ten lines of opt1test, and single popups in tpl1test, homes3test, v1dbtest and onbtest.
+  In each only corner pixels or the scroll bar differ. v110polishtest's "Coming in a future update." in three dark themes has the new outline and shadow.
+- **A Memory ERROR found on the way:** with many parts opened one after another, a question in Solve a Question stopped with it (partscachetest). It was in v200smooth
+  already and is fixed there; that fix is in here, and the suite passes.
+- The four builds have no errors. The core is 1,928,428 bytes after the last merge; the limit is 2,097,152.
+- **Memory:** the picture kept behind a popup takes 177 KB, twice what the old one took. It comes first from memory the apps' own heap does not use, and only
+  when a theme or Darken needs it: with the dots in Light nothing is taken.
 
 ## 6. For whoever merges
 
-- The branch contains v200smooth (with v200stop and v200g3d) as of its report. v200smooth has had commits since then that are not in here.
+- The branch contains v200smooth up to "the CAS's own test programs link again", and main with v200join. v200stop and v200g3d reached main with other commit ids, so
+  Git shows 19 files in conflict. Merging each with v200g3d's version as the base leaves ten real conflicts, all settled in here.
+  **v200smooth will meet the same ones.** If this branch lands first, v200smooth is in it already.
 - No other repository was changed. The inbox note on the one shared main was followed: a plain `git merge main`, the OS image named by `CG100_OS`, and nothing pushed.
 
 ## 7. Only a real calculator can confirm
