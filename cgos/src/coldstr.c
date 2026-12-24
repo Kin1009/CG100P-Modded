@@ -97,28 +97,23 @@ void late_step(void)
     else if(at_work) late_quiet = 1;            /* (an app of the shared area is open: the rest when it is asked for) */
     else if(!sci_index_step()) { if(!there) late_put(&late_solve); late_quiet = 1; }
 }
-void *packed_ram(uint32_t size)
-{
-    extern uint8_t const cold_z[], packed_end[];
-    uint32_t a = ((uint32_t)cold_z + 31) & ~31u, phys = cg_codemap_phys();
-    if(!phys || !late_quiet || ((uint32_t)packed_end & ~31u) - a < size) return NULL;
-    uint32_t p = a - 0x00300000 + phys;
-    for(uint32_t l = p | 0x80000000u; l < (p | 0x80000000u) + size; l += 32) __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");
-    return (void *)(p | 0xa0000000u);
-}
 static uint32_t lent_to;        /* bytes of the area that were lent */
+static uint32_t lent_of;        /* bit k: late_list[k] was there, and an open app may read it when it goes on */
 void *late_lend(int i, uint32_t size)
 {
     extern uint8_t far_ram[];
     extern late_t const *const late_list[];
-    extern late_t const late_catalog;           /* (the first behind the interpreters' packs) */
+    extern uint8_t far_end[];
+    extern late_t const late_python, late_formula;          /* (the interpreters' packs are from the one to the other) */
     uint8_t *a = far_ram + (uint32_t)i * size, *end = a + size;
     uint32_t phys = cg_codemap_ram(a);
-    if(!phys || end > late_catalog.ram || (i && (mpy_running() || mpy129_running()))) return NULL;
+    if(!phys || end > far_end || (end > late_python.ram && (mpy_running() || mpy129_running()))) return NULL;
     if(there && a < there->ram + there->len) { *there->done = 0; there = NULL; }
     for(int k = 0; late_list[k]; k++) {
         late_t const *p = late_list[k];
-        if(p->ram < end && p->ram + p->len > a) *p->done = 0;
+        if(p->ram >= end || p->ram + p->len <= a || !*p->done) continue;
+        *p->done = 0;
+        if(p->ram >= late_formula.ram) lent_of |= 1u << k;
     }
     for(uint8_t *l = a; l < end; l += 32) __asm__ volatile("ocbp @%0" :: "r"(l) : "memory");   /* (its cache lines are under this address) */
     lent_to = (uint32_t)(end - far_ram);
@@ -132,9 +127,14 @@ void late_back(void)
     lent_to = 0;
     if(at_work && !there) late_put(at_work);
 }
+void late_rest(void)
+{
+    extern late_t const *const late_list[];
+    for(int k = 0; lent_of; k++, lent_of >>= 1) if((lent_of & 1) && !*late_list[k]->done) late_unpack(late_list[k], NULL);
+}
 #else
 void late_step(void) { late_quiet = 1; }
-void *packed_ram(uint32_t size) { (void)size; return NULL; }
 void *late_lend(int i, uint32_t size) { (void)i; (void)size; return NULL; }
 void late_back(void) { }
+void late_rest(void) { }
 #endif

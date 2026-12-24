@@ -51,9 +51,10 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3520
   # it smaller, or give the area more if the heap can spare it
   SHARE solve lab phys
   SHARE_ROOM 425984
-  # these too, each in a place of its own there; the other packs are static RAM. (The interpreters first: the power-off draws two
-  # frames in the area, the second over these, which nothing is in the middle of unless a program runs: src/coldstr.c, late_lend)
-  HEAP python pyplus catalog formula cs
+  # these too, each in a place of its own there; the other packs are static RAM. (The interpreters first: the power-off draws three
+  # frames in the area, the third over these, which nothing is in the middle of unless a program runs, and over what follows them, which
+  # it unpacks again: the smaller ones, so that this is quick: src/coldstr.c, late_lend)
+  HEAP python pyplus formula cs catalog
   # and in the packs of these their code (src/coldstr.h)
   LATE_CODE solve=src/x_alg.c.obj,src/x_mech.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj cs=src/x_basen.c.obj
   SOURCES ${CGOS_SOURCES})

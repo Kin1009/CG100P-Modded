@@ -83,13 +83,11 @@ def link(z):
     for n, (raw, packed) in z.items():
         if n: a += ['    .global _late_' + n, '_late_{0}: .long _late_{0}_ram, _late_{0}_done, {1}, {2}, {3}, _late_{0}_z, _late_{0}_code'.format(n, raw, len(packed), int(n in share))]
         if n and n not in share: once.append('_late_' + n)
-    # (those with a place of their own, for the first quiet moment: coldstr.c, late_step; what is packed up to _packed_end is read once)
-    a += ['    .global _late_list, _packed_end', '_late_list: .long ' + ', '.join(once + ['0'])]
+    # (those with a place of their own, for the first quiet moment: coldstr.c, late_step)
+    a += ['    .global _late_list', '_late_list: .long ' + ', '.join(once + ['0'])]
     for n, (_, packed) in z.items():
-        if n in share and '_packed_end:' not in a: a += ['_packed_end:']
         with open('cold_z%s.bin' % n, 'wb') as f: f.write(packed)
         a += ['%s: .incbin "cold_z%s.bin"' % ('_late_%s_z' % n if n else '_cold_z', n), '    .balign 4']
-    if '_packed_end:' not in a: a += ['_packed_end:']
     a += ['    .section .bss', '    .balign 4'] + ['_late_%s_done: .space 4' % n for n in z if n]
     with open('cold_z.s', 'w') as f: f.write('\n'.join(a) + '\n')
     subprocess.check_call([gcc, '-c', 'cold_z.s', '-o', 'cold_z.o'])
@@ -111,7 +109,7 @@ order = re.search(r'/\* LATE((?: \w+)+) \*/', ld)
 if order: late.sort(key=order.group(1).split().index)            # (LATE's order in CMakeLists.txt; the packs of HEAP lie in HEAP's)
 share = re.findall(r'^\s*\.late_(\w+) \{', ld, re.M)
 own = share + re.findall(r'^\s*\.late_(\w+) : ', ld, re.M)       # (in a section of their own, not in .gint_bss)
-late.sort(key=share.__contains__)                               # (the shared ones last: _packed_end)
+late.sort(key=share.__contains__)                               # (the shared ones last)
 
 # LATE_CODE: who could call a function of a pack that is not there? A file's own (static) functions can only be named in the file:
 # its code and constants are in the pack (what file/fit leaves outside is only reached from the pack), and nothing else of it may hold

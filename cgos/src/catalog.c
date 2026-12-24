@@ -23,6 +23,7 @@
 #include "fn_stat.h"     /* ST3 */
 #include "eval.h"        /* UX6: ev_angle for the trig hints */
 #include <stdio.h>
+#include <stdlib.h>
 #include "catalog_data.h"
 #include "inflate.h"
 #include "x_formula.h"       /* PFIX4: search by topic opens forms */
@@ -2583,26 +2584,32 @@ static char const *sci_name(int i, char const **keys)
 static int sci_all(void) { return sci_count() + sci_subjects() + cs_count() + 1; }
 static int sci_score1(int i, char const *q)
 {
-    static kept_t m;
-    static uint32_t starts[SCI_MOST], pairs[SCI_MOST];      /* the letters its words start with (bit 31: read), and their first two mixed: most forms have none with q's */
+    static struct {
+        struct first { uint32_t starts, pairs; } of[SCI_MOST];         /* the letters its words start with (bit 31: read), and their first two mixed: most forms have none with q's */
+        kept_t m[SCI_MOST / 256 + 1];                       /* (256 rows each) */
+    } *has;                                                 /* (on the heap: the giac build has no static RAM for it) */
+    static bool asked;
     char const *k, *l;
     if(!q[0] || !q[1]) return 255;
-    if(!sci_named()) { l = sci_name(i, &k); return name_score(l, (int)strlen(l), k, q, false); }     /* (no names yet: nothing to keep) */
     unsigned c = (unsigned)(q[0] | 32) - 'a';
-    if(c < 26 && i < SCI_MOST) {
-        if(!starts[i]) {
-            char const *t[2];
-            t[0] = sci_name(i, &t[1]);
-            starts[i] = 1u << 31;
-            for(int j = 0; j < 2; j++)
-                for(char const *p = t[j]; *p; p++) {
-                    unsigned d = (unsigned)(*p | 32) - 'a';
-                    if(d < 26 && (p == t[j] || !word_char(p[-1]))) { starts[i] |= 1u << d; pairs[i] |= 1u << ((d * 11 + (p[1] | 32)) & 31); }
-                }
-        }
-        if(!(starts[i] >> c & 1) || (isalpha((uint8_t)q[1]) && !(pairs[i] >> ((c * 11 + (q[1] | 32)) & 31) & 1))) return 255;
+    struct first *h = has && c < 26 && i < SCI_MOST ? has->of + i : NULL;
+    #define NOT_IN(h) (!((h)->starts >> c & 1) || (isalpha((uint8_t)q[1]) && !((h)->pairs >> ((c * 11 + (q[1] | 32)) & 31) & 1)))
+    if(h && h->starts && NOT_IN(h)) return 255;
+    if(!sci_named()) { l = sci_name(i, &k); return name_score(l, (int)strlen(l), k, q, false); }     /* (no names yet: nothing to keep) */
+    if(!asked) { asked = true; has = calloc(1, sizeof *has); }
+    if(h && !h->starts) {
+        char const *t[2];
+        t[0] = sci_name(i, &t[1]);
+        h->starts = 1u << 31;
+        for(int j = 0; j < 2; j++)
+            for(char const *p = t[j]; *p; p++) {
+                unsigned d = (unsigned)(*p | 32) - 'a';
+                if(d < 26 && (p == t[j] || !word_char(p[-1]))) { h->starts |= 1u << d; h->pairs |= 1u << ((d * 11 + (p[1] | 32)) & 31); }
+            }
+        if(NOT_IN(h)) return 255;
     }
-    uint8_t *s = kept_score(&m, i, q);
+    #undef NOT_IN
+    uint8_t none = 0, *s = has && i < SCI_MOST ? kept_score(&has->m[i >> 8], i & 255, q) : &none;
     if(!*s) { l = sci_name(i, &k); *s = keep(name_score(l, (int)strlen(l), k, q, false)); }
     return kept(*s);
 }
@@ -2681,7 +2688,8 @@ static int sci_order(int i)
 static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *found, int n)
 {
     uint8_t sc[SCI_MOST];
-    uint16_t of[SCI_MOST], pick[NSCI];
+    uint32_t of[SCI_MAX];       /* the forms to list: how well (sci_order) << 16, and which */
+    uint16_t pick[NSCI];
     char q[80] = "", w[72];
     int all = sci_all(), at = 0, low = 255, cs0 = sci_count() + sci_subjects(), lowc = 255;     /* (from cs0 on: Computer Science) */
     uint32_t maths = words_hit;
@@ -2708,14 +2716,15 @@ static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *f
     }
     if(lowc / MISS > low / MISS || lowc / MISS * 2 > wq.n) lowc = 255;
     if(low / MISS * 2 > wq.n) low = 255;
-    for(int i = 0; i < cs0; i++) of[i] = low != 255 && sc[i] / MISS == low / MISS ? (uint16_t)sci_order(i) : 0xffff;
+    int nof = 0;
+    for(int i = 0; i < cs0 && nof < SCI_MAX && low != 255; i++) if(sc[i] / MISS == low / MISS) of[nof++] = (uint32_t)sci_order(i) << 16 | (uint32_t)i;
     bool ours = maths != (1u << wq.n) - 1;                  /* a word that no maths row has, or the words together in a form */
-    for(; at < NSCI; at++) {
-        int b = 0;
-        for(int i = 1; i < cs0; i++) if(of[i] < of[b]) b = i;
-        if(of[b] == 0xffff) break;
-        ours |= of[b] < APART;
-        of[b] = 0xffff;
+    for(; at < NSCI && at < nof; at++) {
+        int o = 0;
+        for(int i = 1; i < nof; i++) if(of[i] < of[o]) o = i;
+        int b = (int)(of[o] & 0xffff);
+        ours |= of[o] >> 16 < APART;
+        of[o] = ~0u;
         pick[at] = (uint16_t)(SCI0 + (b < sci_count() ? b : SCISUB + b - sci_count()));
     }
     int to = n;

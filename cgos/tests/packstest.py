@@ -47,6 +47,10 @@ RUNS = {
     # (its list of topics is longer in the simulator, which has them all: CMakeLists.txt, CG_CS)
     'database-cs': [('Computer Science: the number tools', ['SQRT', 'UP', 'OK', 'OK']), ('its first form', ['OK']), ('its example', ['TOOLS', 'OK']), ('the result', ['UP', 'OK'])],
     'database-bio': [('Biology lit', CHEM + ['DOWN']), ('Biology', ['OK']), ('its first topic', ['OK'])],
+    # an off draws its frames over the packs: what is open must have its tables again after ON
+    'off: catalog': [('Catalog', ['1', '1', 'SHIFT', 'CATALOG']), ('Catalog, off and on, a row down', ['OFFON', 'DOWN'])],
+    'off: search': [('PULL in the search', ['CATALOG'] + word('PULL')), ('PULLEY in the search, off and on in it', ['OFFON'] + word('EY'))],
+    'off: tool': [('a number tool\'s form', ['SQRT', 'UP', 'OK', 'OK', 'OK']), ('its form, off and on, its example', ['OFFON', 'TOOLS', 'OK']), ('its form: the result', ['UP', 'OK'])],
     # from a start with nothing unpacked: the keys come while the first of it still is
     'at once: question': [('PULLEY typed at once in the search', ['CATALOG'] + word('PULLEY')), ('its form', ['EXE'])],
     'at once: search': [('MASS typed at once in the search', ['CATALOG'] + word('MASS')), ('the first found', ['EXE'])],
