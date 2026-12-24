@@ -4,6 +4,7 @@
    optimised so too. Nothing before that reads a literal of theirs; this file and inflate.c are not among them. (In the simulator and the giac build the text is as is.) */
 #include "inflate.h"
 #include "coldstr.h"
+#include "parts.h"
 #ifdef CG_COLD
 #include "../../lib/codemap.h"
 #endif
@@ -34,6 +35,7 @@ void late_unpack(late_t const *p, late_t const *over);      /* (tests/latetest.p
 #else
 static void late_unpack(late_t const *p, late_t const *over)
 {
+    if(!p->z) { part_need(p); return; }         /* (a part: its file, parts.h) */
     if(over) *over->done = 0;
     *p->done = zinflate_late(p->ram, p->len, p->z, p->zlen) == p->len;      /* (coldlink.py checked the stream) */
     /* code: out of the data cache to the memory, then what the instruction cache has of the pack before it is dropped */
@@ -45,6 +47,7 @@ static void late_unpack(late_t const *p, late_t const *over)
 }
 uint8_t *late_copy(late_t const *p)
 {
+    if(!p->z) return NULL;                  /* (a part is opened, not copied) */
     int n = p->code - p->ram;               /* the constants only; the decoder stops up to a whole match before its end */
     if(n < p->len) n += 258;
     if(n > p->len) n = p->len;

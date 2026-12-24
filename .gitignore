@@ -10,3 +10,5 @@ cgos/tests/sim
 build-giac/
 build-cmtest/
 cgos/hook/build/
+*.CGP
+cgos/parts.json
