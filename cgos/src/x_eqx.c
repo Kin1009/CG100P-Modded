@@ -927,10 +927,11 @@ static form_t const sforms[XS_N] = {
     [XS_FINDDER] = { "Further: Induction, Derivative", "Proof: nth Derivative", 2, (field_t const[]){
         { "f(x)=", F_EXPR, D_NONE, 0, NULL, NULL },
         { "nth derivative=", F_EXPR, D_NONE, 0, "nth derivative: the formula to\nprove, in N (ALPHA 8) and x", NULL } } },
-    [XS_FSUM] = { "Further: Sum of a Series", "Sum of a Series", 3, (field_t const[]){
+    [XS_FSUM] = { "Further: Sum of a Series", "Sum of a Series", 4, (field_t const[]){
         { "Term:", F_EXPR, D_NONE, 0, "Term: after the \xce\xa3, in R\n(ALPHA 6), e.g. 1/(R(R+2))", NULL },
         { "From r=", F_NUM, D_NONE, 1, "From, To: below and above\nthe \xce\xa3", "(empty: 1)" },
-        { "To r=", F_EXPR, D_NONE, 1, NULL, "(empty: n)" } } },
+        { "To r=", F_EXPR, D_NONE, 1, NULL, "(empty: n)" },
+        { "Sum passes=", F_NUM, D_NONE, 1, "Sum passes: a value, for the\nleast n that goes past it", "(for the least n)" } } },
     [XS_FCIS] = { "Further: Series C+\x7f\x50S", "Series C+\x7f\x50S", 3, (field_t const[]){
         { "Term:", F_EXPR, D_NONE, 0, "Term: of C or S, in R (from 0)\nand " THETA ", e.g. (1/2)^R cos(R" THETA ")", NULL },
         { "From r=", F_NUM, D_NONE, 1, NULL, "(empty: 0)" },
@@ -965,7 +966,7 @@ static form_t const sforms[XS_N] = {
         { "Values at t=", F_NUM, D_NONE, 1, "Values at t: x and y then", FNONE } } },
     [XS_FINT] = { "Further: Integral, Mean, Volume", "Integrals", 5, (field_t const[]){
         { "Find:", F_CHOICE, D_NONE, 0, "Find: what the question asks", "Integral|Mean value|Root mean square|Volume about x-axis|Volume about y-axis" },
-        { "Function:", F_EXPR, D_NONE, 0, "Function: in x (about the\ny-axis: x" "= in Y)", NULL },
+        { "Function:", F_EXPR, D_NONE, 0, "Function: y in x (y-axis: or x\nin Y; its From, To: y values)", NULL },
         { "From=", F_NUM, D_NONE, 1, "From, To: the limits (To\nempty: infinity)", "(empty: +c)" },
         { "To=", F_NUM, D_NONE, 1, NULL, "(empty: infinity)" },
         { "Its value:", F_NUM, D_NONE, 1, "Its value: when the question\ngives it, to find a letter", FNONE } } },

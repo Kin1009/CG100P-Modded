@@ -13,6 +13,10 @@
 
 /* the question types, in the order of the list (catalog.c's SC_SOLVE rows and x_eqx.c's sforms[]) */
 /* V1SOLVE2: the new types after each group's first ones (pure, statistics, mechanics) */
+/* the rest of AQA's Further Maths (7367): 0 leaves it out of the build that has to fit in RAM (cgos/CMakeLists.txt) */
+#ifndef CG_FM
+#define CG_FM 1
+#endif
 enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_COEF, XS_PARTS, XS_SUBST, XS_ROOT, XS_VECT,
        XS_IMPLICIT, XS_PARAM, XS_RFORM, XS_TRIANGLE, XS_SECTOR, XS_DE, XS_RATES, XS_MODEL,
        XS_OPT, XS_CIRCLE, XS_CHORD, XS_PERR, XS_SEQ,         /* V110MATHS1 */

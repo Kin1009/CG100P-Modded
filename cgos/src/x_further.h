@@ -661,6 +661,20 @@ static bool t_fpgon(A)
             if(!one) answer_text(plab(b));
         }
     }
+    if(CG_FM && at0) {                      /* the same corners as re^(i theta) */
+        cx th = cz_arg(d);
+        next_part();
+        head("In the form re" SUP(IU THETA));
+        fw("r = " R0 ", add " R1 " to " THETA " each time (take away 2" PIC " above " PIC ")", R, ph);
+        for(int i = 0; i < n; i++) {
+            cx t = sm(c_add(th, c_mul(c_int(i), ph)));
+            if(fval(t) > M_PI + 1e-9) t = sm(c_sub(t, c_mul(c_int(2), Pi())));
+            bool neg = fval(t) < 0;
+            char const *f = c_is(t, 0) ? R0 : neg ? R0 "e" SUP("-" IU R1) : R0 "e" SUP(IU R1);
+            fw(f, R, neg ? sm(c_neg(t)) : t);
+            fa(plab(""), f, R, neg ? sm(c_neg(t)) : t);
+        }
+    }
     next_part();
     if(cas_error) return fail("Math ERROR", NULL, 1);
     head("The equation they are the roots of");

@@ -961,6 +961,33 @@ static bool t_fsum(A)
     return true;
 }
 
+/* the least n whose sum goes past a value; the sum itself is found first */
+static bool sum_least(A)
+{
+    bool ok = true;
+    cx f = fparse(a[0], 0, &ok, false), lo = a[1][0] ? fparse(a[1], 1, &ok, false) : c_int(1), K = fparse(a[3], 3, &ok, false);
+    if(!ok) return false;
+    int s = !c_free_of(f, 17) ? 17 : !c_free_of(f, S_R) ? S_R : !c_free_of(f, S_X) ? S_X : 13;
+    int l0 = (int)fval(lo), n = l0;
+    double k = lev(K, -1, 0), t = lev(f, s, l0), p = 0;
+    if(!isfinite(k) || !isfinite(t)) return fail("Math ERROR", "Sum passes: a number", 3);
+    bool up = t < k;
+    while(n < l0 + 20000 && (up ? t <= k : t >= k)) { p = t; t += lev(f, s, ++n); }
+    if(up ? t <= k : t >= k) return fail("Math ERROR", "The sum never passes it (tried to\nn=20000)", 3);
+    next_part();
+    head("The least n");
+    char b[90], v[40];
+    char const *sg = up ? ">" : "<";
+    fw(up ? "Sum to n > " R0 : "Sum to n < " R0, K);
+    fl("Solve this for n, or try values:");
+    if(n > l0) { num(p, 9, v, sizeof v); snprintf(b, sizeof b, "n = %d: %s, not yet", n - 1, v); fl(b); }
+    num(t, 9, v, sizeof v);
+    snprintf(b, sizeof b, "n = %d: %s, %s " R0, n, v, sg);
+    fw(b, K);
+    S->value(plab("Least n="), c_int(n));
+    return true;
+}
+
 /* the sum found against the terms themselves (n, k = 6) */
 static bool cis_check(cx f, int s, int th, cx lo, cx hi, cx sum)
 {
@@ -2317,13 +2344,29 @@ static bool t_fint(A, uint8_t const *ch)
     int s = want == 4 && !c_free_of(f, SY) ? SY : !c_free_of(f, S_X) ? S_X : cas_main_symbol(f);
     if(s < 0) s = S_X;
     if(want && (!lo || !hi)) return fail("Missing Value", "From and To", lo ? 3 : 2);
-    cx g = f;
+    cx g = f, yx = 0;
+    if(want == 4 && s == S_X && !c_free_of(f, S_X)) {     /* typed as y=f(x): x in terms of y first */
+        cx so = cas_solve(c_rel(R_EQ, c_sym(SY), f), S_X);
+        cas_work_reset();
+        double m = (lev(lo, -1, 0) + lev(hi, -1, 0)) / 2, best = 1e99;
+        int n = !so || cas_error ? 0 : c_type(so) == C_LIST ? c_n(so) : 1;
+        for(int i = 0; i < n; i++) {
+            cx v = c_type(so) == C_LIST ? c_arg(so, i) : so;
+            double xv = lev(v, SY, m);
+            if(isfinite(xv) && (fabs(xv) < best - 1e-9 || (xv > 0 && fabs(xv) < best + 1e-9))) { best = fabs(xv); yx = v; }
+        }
+        cas_error = 0;
+        if(!yx) return fail("Math ERROR", "Type x in terms of Y: x=...", 1);
+        yx = cas_together(yx);
+        s = SY;
+    }
     if(want) {
         head(want == 1 ? "Mean value" : want == 2 ? "RMS value" : "Volume of revolution");
         if(want == 1) fl("Mean = (1/(b-a))\xe6\xbb" "f(x)dx");
         if(want == 2) fl("Mean of f" SQ " = (1/(b-a))\xe6\xbb" "f(x)" SQ "dx, then its root");
         if(want == 3) fl("V = " PIC "\xe6\xbb" "y" SQ "dx");
         if(want == 4) fl("V = " PIC "\xe6\xbb" "x" SQ "dy");
+        if(yx) { fw("y = " R0 ", so x = " R1, f, yx); fl("From and To are values of y"); f = yx; }
         if(want >= 2) { g = cas_expand(c_mul(f, f)); cx g2 = sm(g); if(g2 && !cas_error) g = g2; cas_error = 0; fw("Squared: " R0, g); }
         next_part();
     }
@@ -2845,7 +2888,7 @@ static bool t_further(int t, A, uint8_t const *ch)
     case XS_FINDMAT: ok = t_findmat(a); break;
     case XS_FINDDER: ok = t_findder(a); break;
     case XS_FINDSEQ: ok = t_findseq(a); break;
-    case XS_FSUM: ok = t_fsum(a); break;
+    case XS_FSUM: ok = t_fsum(a) && (!a[3][0] || sum_least(a)); break;
     case XS_FCIS: ok = t_fcis(a); break;
     case XS_FMAC: ok = t_fmac(a); break;
     case XS_FROOTS: ok = t_froots(a); break;

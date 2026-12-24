@@ -786,10 +786,14 @@ static bool t_fineq(A, uint8_t const *ch)
             continue;
         }
         int j = i;
-        while(j < n && in[j + 1] && eq && !ck[j]) j++;
+        char ex[60] = "";                   /* a point left out in the middle: x<5, x not -3/2 */
+        while(j < n && in[j + 1] && !ck[j] && (eq || nr < 7)) {
+            if(!eq) { snprintf(ex + strlen(ex), sizeof ex - strlen(ex), ", x" NE "\x06%d", nr); ref[nr++] = cv[j]; }
+            j++;
+        }
         bool lf = i > 0 || lx, rt = j < n || hx, lc = i > 0 ? eq && !ck[i - 1] : true, rc = j < n ? eq && !ck[j] : true;
         if(nr > 8) break;
-        char p[60];
+        char p[120];
         int m = 0;
         if(lf && !rt) { m = snprintf(p, sizeof p, "x%s\x06%d", lc ? GE : ">", nr); ref[nr++] = i ? cv[i - 1] : lx; }
         else {
@@ -798,6 +802,7 @@ static bool t_fineq(A, uint8_t const *ch)
             if(rt) { snprintf(p + m, sizeof p - m, "%s\x06%d", rc ? LE : "<", nr); ref[nr++] = j < n ? cv[j] : hx; }
             else snprintf(p + m, sizeof p - m, " is any value");
         }
+        snprintf(p + strlen(p), sizeof p - strlen(p), "%s", ex);
         int k = (int)strlen(ans), g = (int)strlen(set);
         snprintf(ans + k, sizeof ans - k, "%s%s", pieces ? " or " : "", p);
         snprintf(set + g, sizeof set - g, "%s{x : %s}", pieces ? " " UNI " " : "", p);

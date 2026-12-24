@@ -2,6 +2,15 @@
 
 //--- Rational functions --------------------------------------------------------------------
 
+/* does y = f(x) reach this value: f(x)-v has a root (an asymptote's value may have none) */
+static bool frat_at(cx f, cx v)
+{
+    cx g = cas_expand(cas_top(cas_together(c_sub(f, v))));
+    bool r = !c_free_of(g, S_X);
+    if(cas_error) { cas_error = 0; return true; }
+    return r;
+}
+
 /* top and bottom as polynomials up to degree 2 (3 on top): their numbers; false: not that */
 static bool rat_parts(cx f, cx *T, cx *B, cx *t, cx *b, int *dt, int *db)
 {
@@ -101,13 +110,21 @@ static bool t_frat(A)
         else if(ny == 1) {
             bool up = lev(dy, S_X, yx[0] + 1) >= 0, down = lev(dy, S_X, yx[0] - 1) >= 0;
             if(up && down) fa(plab(""), "y can be any value");
-            else { fw(up ? "y " GE " " R0 : "y " LE " " R0, yv[0]); fa(plab(""), up ? "Range: y " GE " " R0 : "Range: y " LE " " R0, yv[0]); }
+            else {
+                bool at = frat_at(f, yv[0]);
+                if(!at) fw("(y = " R0 " is the asymptote: never reached)", yv[0]);
+                char const *m = up ? at ? "y " GE " " R0 : "y > " R0 : at ? "y " LE " " R0 : "y < " R0;
+                fw(m, yv[0]);
+                fa(plab("Range: "), m, yv[0]);
+            }
         }
         else {
             bool mid = lev(dy, S_X, (yx[0] + yx[1]) / 2) >= 0;
-            char const *m = mid ? R0 " " LE " y " LE " " R1 : "y " LE " " R0 " or y " GE " " R1;
+            bool a0 = frat_at(f, yv[0]), a1 = frat_at(f, yv[1]);
+            for(int i = 0; i < 2; i++) if(!(i ? a1 : a0)) fw("(y = " R0 " is the asymptote: never reached)", yv[i]);
+            char m[60], s[80];
+            snprintf(m, sizeof m, mid ? R0 " %s y %s " R1 : "y %s " R0 " or y %s " R1, a0 ? LE : "<", mid ? a1 ? LE : "<" : a1 ? GE : ">");
             fw(m, yv[0], yv[1]);
-            char s[60];
             snprintf(s, sizeof s, "Range: %s", m);
             fa(plab(""), s, yv[0], yv[1]);
             if(!mid) fw("No points between y = " R0 " and y = " R1, yv[0], yv[1]);
@@ -511,7 +528,18 @@ static bool t_farc(A, uint8_t const *ch)
     if(surf) snprintf(b, sizeof b, "S = 2" PIC INTG "y" RT("%s") " d%s, " R0 " to " R1, par ? "(dx/dt)" SQ "+(dy/dt)" SQ : "1+(dy/dx)" SQ, v);
     else snprintf(b, sizeof b, "s = " INTG RT("%s") " d%s, " R0 " to " R1, par ? "(dx/dt)" SQ "+(dy/dt)" SQ : "1+(dy/dx)" SQ, v);
     fw(b, lo, hi);
-    cx root = r ? r : c_sqrt(g), f = surf ? c_mul(c_mul(c_int(2), Pi()), c_mul(y, root)) : root, F = 0;
+    cx root = r ? r : c_sqrt(g), gc[9];
+    int gd2 = r ? -1 : cas_poly(g, s, gc, 8), low = 0;
+    if(cas_error) { cas_error = 0; gd2 = -1; }
+    while(low <= gd2 && c_is(gc[low], 0)) low++;
+    if(low >= 2 && L >= 0 && H >= 0) {      /* root(9t^4+4t^2) = t root(9t^2+4): then it integrates */
+        cx q = c_int(0);
+        low &= ~1;
+        for(int i = low; i <= gd2; i++) q = c_add(q, c_mul(gc[i], c_pow(c_sym(s), c_int(i - low))));
+        root = c_mul(c_pow(c_sym(s), c_int(low / 2)), c_sqrt(sm(q)));
+        fw(RT(R0) " = " R1, g, root);
+    }
+    cx f = surf ? c_mul(c_mul(c_int(2), Pi()), c_mul(y, root)) : root, F = 0;
     cx fe = r ? cas_expand(f) : f;
     double num_v = simpson(f, s, L, H);
     if(cas_error || !isfinite(num_v)) return fail("Math ERROR", NULL, 2);
@@ -980,6 +1008,8 @@ static bool t_fosc(A)
     }
     next_part();
     if(isfinite(dv) && isfinite(fval(m)) && isfinite(fval(k))) {
+        if(v[4] && !v[5]) { v[5] = z; fl("No speed given at t=0: let go from rest, dx/dt=0"); }
+        if(v[5] && !v[4]) { v[4] = z; fl("No position given at t=0: x=0"); }
         bool r = de_second(m, R, k, F, z, v[4], v[5], 0, true);
         map_dep = NULL;
         return r;
