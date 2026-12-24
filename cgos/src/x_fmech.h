@@ -1118,6 +1118,45 @@ static void ang_ans(char const *l, char const *w, cx const *v)
         sv(plab(b), t);
     }
 }
+/* they stick together: one velocity after, the impulse on each */
+static bool mobl_join(cx const *m, cx (*u)[2], bool const *hu)
+{
+    if(!m[0] || !m[1]) return fail("Missing Value", "Fill in the masses", m[0] ? 1 : 0);
+    if(!hu[0] && !hu[1]) return fail("Missing Value", "Fill in the velocities before", 3);
+    for(int k = 0; k < 2; k++) if(!hu[k]) u[k][0] = u[k][1] = c_int(0);
+    cx M = sm(c_add(m[0], m[1])), p[2], v[2], I[2], J[2];
+    for(int k = 0; k < 2; k++) {
+        p[k] = sm(c_add(c_mul(m[0], u[0][k]), c_mul(m[1], u[1][k])));
+        v[k] = sm(c_div(p[k], M));
+        I[k] = sm(c_mul(m[0], c_sub(v[k], u[0][k]))); J[k] = sm(c_neg(I[k]));
+    }
+    head("They move on together: momentum");
+    vrow(NULL, R0 "(" V0 ")+" R1 "(" V1 ") = " R2 "v", VS(u[0], u[1]), dn(m[0]), dn(m[1]), dn(M));
+    vrow(NULL, "v = (" V0 ")\xb9" R0 " = " V1, VS(p, v), dn(M));
+    av_vec("v=", v, "m/s"); av("Speed=", vmagn(v), "m/s");
+    next_part();
+    head("Impulse on A = mv-mu");
+    vrow(NULL, "I = " R0 "(" V0 ")-" R0 "(" V1 ") = " V2, VS(v, u[0], I), dn(m[0]));
+    av_vec("I on A=", I, "N s");
+    fw("Size = " RT("(" R0 ")" SQ "+(" R1 ")" SQ) " = " R2, dn(I[0]), dn(I[1]), dn(vmagn(I)));
+    av("Size of I=", vmagn(I), "N s");
+    double x = fval(gf(I[0])), y = fval(gf(I[1]));
+    if(isfinite(x) && isfinite(y) && fabs(x) > 1e-12 && fabs(y) > 1e-12) {
+        double d = dg(atan(fabs(y / x)));
+        fw("Angle with the " IU " direction: tan" SUP("-1") "(" FRA(R0, R1) ") = " R2 DEG, dn(c_flt(fabs(y))), dn(c_flt(fabs(x))), dn(c_flt(d)));
+        ans_num("Angle with " IU "=", d, DEG);
+    }
+    next_part();
+    head("Impulse on B");
+    fl("Equal and opposite, by Newton's third law");
+    av_vec("I on B=", J, "N s");
+    next_part();
+    head("Kinetic energy lost");
+    cx a_ = sm(kin(m[0], vmagn(u[0]))), b_ = sm(kin(m[1], vmagn(u[1]))), c_ = sm(kin(M, vmagn(v)));
+    fw(R0 "+" R1 "-" R2 " = " R3, dn(a_), dn(b_), dn(c_), dn(sm(c_sub(c_add(a_, b_), c_))));
+    av("Energy lost=", sm(c_sub(c_add(a_, b_), c_)), "J");
+    return !cas_error;
+}
 static bool t_mobl(A, uint8_t const *ch)
 {
     bool ok = true, pol = ch[2] == 1;
@@ -1131,6 +1170,7 @@ static bool t_mobl(A, uint8_t const *ch)
     ang_t af[2];
     bool ha[2] = { ang_of(a, 9, THETA, &af[0], &ok), ang_of(a, 10, THETA, &af[1], &ok) };
     if(!ok) return false;
+    if(ch[2] == 3) return mobl_join(m, u, hu);
     if(!m[0] || !m[1]) return fail("Missing Value", "Fill in the masses", m[0] ? 1 : 0);
     snprintf(tx, sizeof tx, "Along the line of centres (%s)", li);
     head(tx);
@@ -1478,6 +1518,10 @@ static bool t_mimp(A)
         fw(R0 " = m(" R1 "-" R2 "), m = " R3, dn(I[k]), dn(v[k]), dn(u[k]), dn(m));
         av("Mass=", m, "kg");
         return true;
+    }
+    if(!m && nI && hI && !hu && !hv) {      /* a force and its time alone: the impulse is the answer */
+        if(vec) { av_vec("I=", I, "N s"); av("Size of I=", vmagn(I), "N s"); } else av("I=", I[0], "N s");
+        return !cas_error;
     }
     if(!m) return fail("Missing Value", "Fill in the mass", 0);
     if(!hI && !(hu && hv)) return fail("Missing Value", "Fill in two of: velocity before,\nvelocity after, impulse", 1);
@@ -1889,6 +1933,14 @@ static bool t_mblk(A, uint8_t const *ch)
 
 //--- Circles -----------------------------------------------------------------------------------
 
+/* turns in a minute, for a speed of w radians a second */
+static void turns_min(cx w)
+{
+    cx n = sm(c_div(c_mul(c_int(60), w), c_mul(c_int(2), Pi())));
+    fw("In a minute: 60" OMEGA "\xb9(2" PIC ") = " R0 " revolutions", gd(n));
+    av("Turns a minute=", n, "");
+}
+
 /* the horizontal circle: 0 held by, 1 m, 2 length, 3 angle, 4 omega, 5 speed, 6 radius, 7 T, 8 lower string's angle, 9 its tension, 10 g */
 static bool mhc_cone(cx m, ang_t const *g, cx w, cx r, cx l, cx h, cx T, char const *al);     /* x_fmech3.h */
 static bool mhc_table(cx m, cx r, cx w, cx v, cx T);
@@ -2030,6 +2082,7 @@ static bool t_mhc(A, uint8_t const *ch)
     fw("KE = " HALF "mv" SQ " = " R0, gd((K)));
     fw("Period = 2" PIC "\xb9" OMEGA " = " R0, gd((P)));
     av("v=", v, "m/s"); av("KE=", K, "J"); av("Period=", P, "s");
+    turns_min(q[W]);
     return !cas_error;
 }
 

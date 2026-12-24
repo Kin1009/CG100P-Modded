@@ -10,10 +10,33 @@ static double tp_range(dist_t const *D, double lo, double hi)
 }
 /* 0 what is tested, 1 H0's value, 2 H1, 3 level, 4 observed, 5 n (Poisson: times as long), 6 SD, 7 the true value,
    8 the region given, 9 its first end, 10 its second */
+static bool fp_chi(A)
+{
+    double lv, x, n;
+    if(!level_of(a[3], &lv, 3)) return false;
+    if(!a[4][0]) return fail("Missing Value", "The value of the statistic", 4);
+    if(!value_of(a[4], &x, 4, "A number") || !fs_n(a, 5, &n)) return false;
+    double cv = fs_inv(D_CHI2, n, 1 - lv);
+    head("Hypotheses");
+    sy("H0: there is no association between ___ and ___ (or: the model fits)");
+    sy("H1: there is an association (or: it does not fit)");
+    next_part();
+    head("Critical value");
+    sy("Rows" TM "columns: degrees of freedom = (rows-1)" TM "(columns-1), one row or column less if an expected frequency under 5 is joined to another");
+    sy("\xe6\x56" SQ " with %s degrees of freedom, %s%%: %s", gg(n), gg(lv * 100), g5(cv));
+    an("Critical value=%s", g5(cv));
+    next_part();
+    bool rej = x > cv;
+    head("Compare");
+    sy("%s %s %s", gg(x), rej ? ">" : LE, g5(cv));
+    fs_end(rej, lv, "there is an association between ___ and ___.", NULL);
+    return true;
+}
 static bool t_fptest(A, uint8_t const *ch)
 {
     static char const *const nm[3] = { "\xe6\x4a", "p", "\xe6\x4b" };
     static char const *const def[3] = { "\xe6\x4a: the mean number of ___", "p: the probability (proportion) of ___", "\xe6\x4b: the population mean of ___" };
+    if(ch[0] == 3) return fp_chi(a);
     int k = ch[0] < 3 ? ch[0] : 0, h1 = ch[2] < 3 ? ch[2] : 0, given = ch[8] < 4 ? ch[8] : 0;
     double m0, lv, x, n, sd, m1, c = NAN, d = NAN;
     bool h, ho, hn, hs, ht, hc, hd;
@@ -177,6 +200,7 @@ static bool t_fexpo(A)
     if(num_) { an("Mean=%s", g5(1 / r)); an("Variance=%s", g5(1 / (r * r))); an("SD=%s", g5(1 / r)); }
     else { an("Mean=1" DIV "\xe6\x4a, SD=1" DIV "\xe6\x4a"); an("Variance=1" DIV "\xe6\x4a" SQ); }
     an("Median=%s", num_ ? g5(log(2) / r) : "(ln 2)" DIV "\xe6\x4a");
+    if(num_) sy("How many happen in one unit of time: Poisson, mean \xe6\x4a = %s", g5(r));
     next_part();
     if(num_) {
         double x, y;

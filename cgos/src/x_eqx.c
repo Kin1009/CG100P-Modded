@@ -864,9 +864,10 @@ static form_t const sforms[XS_N] = {
         { "z=", F_EXPR, D_NONE, 0, "z: e.g. 2+\x7f\x50 (SHIFT 9), a+b\x7f\x50\nor 3e^(\x7f\x50\xe6\x4f/4)", NULL },
         { "w=", F_EXPR, D_NONE, 1, "w: the question's other number\n(empty: none)", FNONE },
         { "Find:", F_EXPR, D_NONE, 1, "Find: in Z and W (z* is\nConjg(Z)), e.g. Z/W", "(empty: modulus, argument)" } } },
-    [XS_FZEQ] = { "Further: Complex Equation", "Complex Equation", 2, (field_t const[]){
+    [XS_FZEQ] = { "Further: Complex Equation", "Complex Equation", 3, (field_t const[]){
         { "Equation:", F_EQ, D_NONE, 0, "Equation: in Z (z* as W), e.g.\nZ^6=-64 or 2Z+W=9+\x7f\x50", NULL },
-        { "Known root=", F_EXPR, D_NONE, 1, "Known root: one the question\ngives, e.g. 1+2\x7f\x50", FNONE } } },
+        { "Known root=", F_EXPR, D_NONE, 1, "Known root: one the question\ngives, e.g. 1+2\x7f\x50", FNONE },
+        { "2nd equation:", F_EQ, D_NONE, 1, "Two unknowns: Z and W in both\n(z* as U, w* as V): 2Z+V=5", FNONE } } },
     [XS_FPGON] = { "Further: Regular Polygon", "Regular Polygon", 3, (field_t const[]){
         { "Sides:", F_WHOLE, D_NONE, 0, "Sides: pentagon 5, hexagon 6,\noctagon 8", NULL },
         { "One corner=", F_EXPR, D_NONE, 0, "One corner: its complex number,\ne.g. 1 or 2+\x7f\x50 (SHIFT 9)", NULL },
@@ -1185,7 +1186,7 @@ static form_t const sforms[XS_N] = {
         { "Letter is=", F_EXPR, D_NONE, 1, "Letter is: its value, when\nthe question gives one later\n(empty: answers with it in)", FNONE },
         { "Given P(X<k): k=", F_EXPR, D_NONE, 1, "When a probability is given to\nfind the letters: P(X<k)=p\n(two of them: 1,2.5)", FNONE },
         { "p=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
-    [XS_FDRV] = { "Further: Discrete X: E, Var", "Discrete X: E, Var", 8, (field_t const[]){
+    [XS_FDRV] = { "Further: Discrete X: E, Var", "Discrete X: E, Var", 9, (field_t const[]){
         { "Values of x:", F_EXPR, D_NONE, 0, "Values of x: commas between,\n0,1,2,3", NULL },
         { "P(X=x):", F_EXPR, D_NONE, 0, "P(X=x): one for each x, commas\nbetween, letters too; or the\nformula in x: Kx(5-x)", NULL },
         { "E(X) given=", F_EXPR, D_NONE, 1, "E(X): when it is given, to find\nthe letters", FNONE },
@@ -1193,7 +1194,8 @@ static form_t const sforms[XS_N] = {
         { "Values added=", F_WHOLE, D_NONE, 1, "Values added: the sum of this\nmany values of X", FNONE },
         { "Letter is=", F_EXPR, D_NONE, 1, "Letter is: its value, when\nthe question gives one later", FNONE },
         { "X from=", F_NUM, D_NONE, 1, "X from, to: for a probability", FNONE },
-        { "X to=", F_NUM, D_NONE, 1, NULL, FNONE } } },
+        { "X to=", F_NUM, D_NONE, 1, NULL, FNONE },
+        { "Given X>", F_NUM, D_NONE, 1, "Given X>: P(X from..to | X > this)\nE.g. this = E(X)", FNONE } } },
     [XS_FPOIS] = { "Further: Poisson Distribution", "Poisson Distribution", 14, (field_t const[]){
         { "Mean=", F_NUM, D_NONE, 1, "Mean: the average rate (or n\nand p of a binomial)", "(empty: found)" },
         { "SD=", F_NUM, D_NONE, 1, "SD: when it is given and not\nthe mean (variance v: \xe6\x7fv)", FNONE },
@@ -1231,12 +1233,12 @@ static form_t const sforms[XS_N] = {
         { "Number " LE "t:", F_WHOLE, D_NONE, 0, "Number: from the spreadsheet's\ncolumn, beside the value asked", NULL },
         { "Rows in all:", F_WHOLE, D_NONE, 0, "Rows in all: how many times it\nwas simulated, e.g. 100", NULL } } },
     [XS_FPTEST] = { "Further: Test, Errors, Power", "Test, Errors, Power", 11, (field_t const[]){       /* V200AQAFM */
-        { "Test of:", F_CHOICE, D_NONE, 0, "Test of: what H0 is about", "Poisson mean \xe6\x4a|Binomial p|Normal mean \xe6\x4b" },
-        { "H0: value=", F_NUM, D_NONE, 0, "H0: its value if nothing has\nchanged", NULL },
+        { "Test of:", F_CHOICE, D_NONE, 0, "Test of: what H0 is about", "Poisson mean \xe6\x4a|Binomial p|Normal mean \xe6\x4b|\xe6\x56" SQ ": its value given" },
+        { "H0: value=", F_NUM, D_NONE, 1, "H0: its value if nothing has\nchanged (\xe6\x56" SQ ": leave empty)", "(\xe6\x56" SQ ": none)" },
         { "H1:", F_CHOICE, D_NONE, 0, "H1: < less, > exceeds, more,\n\x11 different", H1ROW },
         { "Level %=", F_NUM, D_NONE, 0, "Level: the significance level,\ne.g. 5 for 5%", NULL },
         { "Observed=", F_NUM, D_NONE, 1, "Observed: the number counted,\nor the sample's mean", FNONE },
-        { "n (or times)=", F_NUM, D_NONE, 1, "n: the tries or the sample;\nPoisson: times as long, 5 for\n5 days", "(Poisson: 1)" },
+        { "n (or times)=", F_NUM, D_NONE, 1, "n: the tries or the sample;\nPoisson: times as long;\n\xe6\x56" SQ ": degrees of freedom", "(Poisson: 1)" },
         { "SD=", F_NUM, D_NONE, 1, "SD: the population's (a\nvariance v: \xe6\x7fv)", "(normal mean only)" },
         { "True value=", F_NUM, D_NONE, 1, "True value: what it really is,\nfor Type II and the power", FNONE },
         { "Region:", F_CHOICE, D_NONE, 0, "Region: when the question gives\nthe critical region", "find it|X" LE "c|X" GE "c|X" LE "c or X" GE "d" },
@@ -1290,7 +1292,7 @@ static form_t const sforms[XS_N] = {
     [XS_MOBL] = { "Further: Oblique Collision", "Oblique Collision", 12, (field_t const[]){
         { "Mass of A=", F_EXPR, D_NONE, 0, "Two spheres. Line of centres:\nalong \x7f\x50, or choose along j", NULL },
         { "Mass of B=", F_EXPR, D_NONE, 0, NULL, NULL },
-        { "Given as:", F_CHOICE, D_NONE, 0, "Velocities: how the question\ngives them", "(\x7f\x50, j)|(speed, angle)|(\x7f\x50, j), line along j" },
+        { "Given as:", F_CHOICE, D_NONE, 0, "Velocities: how the question\ngives them", "(\x7f\x50, j)|(speed, angle)|(\x7f\x50, j), line along j|(\x7f\x50, j), they join" },
         { "A before:", F_EXPR, D_NONE, 1, "(3,-2) or 3\x7f\x50-2J; or\n(speed, angle to line of centres)", FIND },
         { "B before:", F_EXPR, D_NONE, 1, "At rest: 0. Going the other way\nalong the line: (-3,0)", FIND },
         { "A after:", F_EXPR, D_NONE, 1, NULL, FIND },
@@ -1491,21 +1493,26 @@ static form_t const sforms[XS_N] = {
         { "Point: y=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Range to check=", F_EXPR, D_NONE, 1, "Can it get this far along level\nground?", FNONE },
         ACCROW } },
-    [XS_MSPR] = { "Further: Springs, Elastic Strings", "Springs, Elastic", 15, (field_t const[]){
+    [XS_MSPR] = { "Further: Springs, Elastic Strings", "Springs, Elastic", 20, (field_t const[]){
         { "Modulus " LAM "=", F_EXPR, D_NONE, 1, "Modulus of elasticity, in N\n(letters too: 4MG)", FIND },
         { "Natural length=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "Mass=", F_EXPR, D_NONE, 1, "Mass: of what hangs from it", FNONE },
         { "Extension=", F_EXPR, D_NONE, 1, "Extension: length minus natural\nlength", FIND },
         { "Tension=", F_EXPR, D_NONE, 1, NULL, FIND },
         { "Elastic energy=", F_EXPR, D_NONE, 1, NULL, FIND },
-        { "Then:", F_CHOICE, D_NONE, 0, "What happens to the mass", "It stays at rest|Set moving from rest|Its top end is moved|Dropped from the top" },
+        { "Then:", F_CHOICE, D_NONE, 0, "What happens to the mass", "It stays at rest|Set moving from rest|Its top end is moved|Dropped from the top|Let go when stretched|Pulled along a table" },
         { "Start speed=", F_EXPR, D_NONE, 1, "Downwards, at the start", FNONE },
         { "Resistance \xb9 v=", F_EXPR, D_NONE, 1, "Resistance 3v: 3", FNONE },
         { "Top's accel.=", F_EXPR, D_NONE, 1, "Top end moved: its acceleration\nupwards, in T, e.g. KT", FNONE },
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
         { "Stiffness k=", F_EXPR, D_NONE, 1, "Stiffness: in N/m, T=kx", FIND },
-        { "Slope's angle=", F_EXPR, D_NONE, 1, "It rests on a smooth slope", FNONE },
+        { "Slope's angle=", F_EXPR, D_NONE, 1, "It rests on a smooth slope\n(0: a smooth table)", FNONE },
         { "Pulled further=", F_EXPR, D_NONE, 1, "Set moving: let go from this far\nbeyond its rest position", FNONE },
+        { "Length then=", F_EXPR, D_NONE, 1, "Its speed when it is this far\nfrom the fixed end", FNONE },
+        { "Start length=", F_EXPR, D_NONE, 1, "How far from the fixed end it is\nat the start", FNONE },
+        { "Pull=", F_EXPR, D_NONE, 1, "Pulled along a table: the force,\naway from the fixed end", FNONE },
+        { "Pull's angle=", F_EXPR, D_NONE, 1, "Above the table", FNONE },
+        { MU "=", F_EXPR, D_NONE, 1, "A rough table: the coefficient\nof friction", FNONE },
         ACCROW } },
     [XS_MSHM] = { "Further: Simple Harmonic Motion", "Simple Harmonic", 11, (field_t const[]){
         { "Amplitude a=", F_EXPR, D_NONE, 1, "Fill in what is given; the rest\nis found", FIND },
@@ -1572,7 +1579,7 @@ static form_t const sforms[XS_N] = {
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },
         ACCROW } },
     [XS_MSAY] = { "Further: Explain, Mechanics", "Explain, Mechanics", 1, (field_t const[]){
-        { "About:", F_CHOICE, D_NONE, 0, "What the question asks you to\nexplain, state or improve", "Improve the model|Smooth: line of centres|Particle|Light string or rod|Inextensible string|Smooth pulley, peg, ring|Constant resistance|Perfectly elastic, e=1|Elastic: a bigger load|Uniform|Rigid, lamina|Triangle of forces|Friction not needed|Energy conserved" } } },
+        { "About:", F_CHOICE, D_NONE, 0, "What the question asks you to\nexplain, state or improve", "Improve the model|Smooth: line of centres|Particle|Light string or rod|Inextensible string|Smooth pulley, peg, ring|Constant resistance|Perfectly elastic, e=1|Elastic: a bigger load|Uniform|Rigid, lamina|Triangle of forces|Friction not needed|Energy conserved|Rough, not smooth|Why an inequality" } } },
     /* V110EDEXCEL: Edexcel's own (xs_shown) */
     [XS_NAPPROX] = { "Normal Approximation", "Normal Approximation", 5, (field_t const[]){
         { "n=", F_WHOLE, D_NONE, 0, "X~B(n, p), taken as Normal", NULL },

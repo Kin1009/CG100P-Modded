@@ -2577,7 +2577,9 @@ static bool t_fdm(A)
         if(!near_eq(f, ans, s)) return fail("Math ERROR", NULL, 0);
         return true;
     }
-    /* sin nt, cos nt, tan nt */
+    /* sin nt, cos nt, tan nt (cot nt: 1/tan nt) */
+    bool ct = c_type(f) == C_POW && c_is(c_arg(f, 1), -1) && c_type(c_arg(f, 0)) == C_FN && c_kind(c_arg(f, 0)) == F_TAN;
+    if(ct) f = c_arg(f, 0);
     cx w = c_type(f) == C_FN ? c_arg(f, 0) : 0, kk = w ? sm(c_div(w, T)) : 0;
     if(!w || cas_error || !c_integer(kk, &p) || p < 2 || p > 10 || c_kind(f) > F_TAN) { cas_error = 0; return fail("Math ERROR", "Express: sin(" THETA ")" "\xe5\xc5" ", or sin(5" THETA ")", 0); }
     N = (int)p;
@@ -2605,6 +2607,28 @@ static bool t_fdm(A)
     if(kd != F_COS) { head("Imaginary parts"); fw("sin " R0 THETA " = " R1, c_int(N), im); next_part(); }
     if(kd != F_SIN) { head("Real parts"); fw("cos " R0 THETA " = " R1, c_int(N), re); next_part(); }
     cx ans;
+    if(ct) {                                /* cos nt over sin nt, both by s^n: powers of cot t */
+        head("Divide, top and bottom by s" "\xe5\xde");
+        /* (the letters are only in the text) */
+        fl("cot = cos\xb9" "sin, and c\xb9s = cot " THETA);
+        char n_[2][120];
+        for(int j = 0; j < 2; j++) {        /* written with cot, not a letter */
+            int q = 0;
+            n_[j][0] = 0;
+            for(int k = j; k <= N; k += 2) {
+                int64_t c1 = ((k >> 1) & 1 ? -1 : 1) * choose(N, k), ac = c1 < 0 ? -c1 : c1;
+                int po = N - k;
+                q += snprintf(n_[j] + q, sizeof n_[j] - q, "%s", c1 < 0 ? "-" : q ? "+" : "");
+                if(ac != 1 || !po) q += snprintf(n_[j] + q, sizeof n_[j] - q, "%lld", (long long)ac);
+                if(po) q += po == 1 ? snprintf(n_[j] + q, sizeof n_[j] - q, "cot " THETA) : snprintf(n_[j] + q, sizeof n_[j] - q, "cot" SUP("%d") THETA, po);
+            }
+        }
+        static char ro[300];
+        snprintf(ro, sizeof ro, "cot %d" THETA " = " FRA("%s", "%s"), N, n_[0], n_[1]);
+        fw(ro);
+        fa(plab(""), ro);
+        return true;
+    }
     if(kd == F_TAN) {
         head("Divide, top and bottom by c" "\xe5\xde");
         cx tn = c_fn(F_TAN, T), t1 = c_int(0), b1 = c_int(0);

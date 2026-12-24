@@ -423,8 +423,72 @@ static bool lin_solve(cx e1, cx e2, int s1, int s2, cx *v1, cx *v2)
 }
 
 /* Equation in z: z^n = w, one with z* (typed W), a real polynomial (with a root given, its letters too) */
+/* two equations in z and w (z* typed U or Conjg(Z), w* V): z = a+bi, w = c+di, real and imaginary parts */
+static bool fz_two(A)
+{
+    bool ok = true;
+    cx E[4], M[4][5], x[4];
+    static int const s[4] = { 0, 1, 2, 3 };
+    cx z = c_add(c_sym(0), c_mul(c_sym(1), Ii())), zc = c_sub(c_sym(0), c_mul(c_sym(1), Ii())), w = c_add(c_sym(2), c_mul(c_sym(3), Ii())), wc = c_sub(c_sym(2), c_mul(c_sym(3), Ii()));
+    for(int k = 0; k < 2; k++) {
+        char t[200];
+        int n = 0;
+        for(char const *p = a[k * 2]; *p && n < 190; ) {
+            if(!strncmp(p, "Conjg(Z)", 8) || !strncmp(p, "Conjg(W)", 8)) { t[n++] = '('; t[n++] = p[6] == 'Z' ? 'U' : 'V'; t[n++] = ')'; p += 8; }
+            else t[n++] = *p++;
+        }
+        t[n] = 0;
+        cx e = fparse(t, k * 2, &ok, true);
+        cz_t v;
+        if(!ok) return false;
+        if(c_type(e) != C_REL) return fail("Syntax ERROR", "An equation in Z and W, with =", k * 2);
+        e = c_sub(c_arg(e, 0), c_arg(e, 1));
+        for(int i = 0; i < 4; i++) if(!c_free_of(e, i)) return fail("Syntax ERROR", "Letters: Z and W, with U for z*\nand V for w*", k * 2);
+        e = cas_subst(cas_subst(cas_subst(cas_subst(e, SZ, z), 22, w), 20, zc), 21, wc);
+        if(!cz_of(e, &v)) return fail("Math ERROR", "Equations: in z, w, z*, w*", k * 2);
+        E[2 * k] = cas_expand(v.r); E[2 * k + 1] = cas_expand(v.i);
+        if(cas_error) return fail("Math ERROR", NULL, k * 2);
+    }
+    head("Put z=a+b" IU ", w=c+d" IU);
+    fl("z*=a-b" IU ", w*=c-d" IU);
+    for(int k = 0; k < 2; k++) {
+        fw(k ? "2nd, real parts: " R0 " = 0" : "1st, real parts: " R0 " = 0", E[2 * k]);
+        fw("imaginary parts: " R0 " = 0", E[2 * k + 1]);
+    }
+    next_part();
+    for(int i = 0; i < 4; i++) {
+        cx c0 = E[i];
+        for(int j = 0; j < 4; j++) {
+            M[i][j] = sm(cas_diff(E[i], s[j]));
+            for(int l = 0; l < 4; l++) if(!c_free_of(M[i][j], s[l])) return fail("Math ERROR", "Only z, w, z*, w* times numbers", 0);
+            c0 = cas_subst(c0, s[j], c_int(0));
+        }
+        M[i][4] = sm(c_neg(c0));
+    }
+    for(int c = 0; c < 4; c++) {
+        int p = -1;
+        for(int i = c; i < 4 && p < 0; i++) if(!c_is(M[i][c], 0)) p = i;
+        if(p < 0) return fail("Math ERROR", "Not one answer: the equations\nsay the same, or disagree", 0);
+        for(int j = 0; j < 5; j++) { cx t = M[p][j]; M[p][j] = M[c][j]; M[c][j] = t; }
+        for(int i = 0; i < 4; i++) {
+            if(i == c || c_is(M[i][c], 0)) continue;
+            cx f = sm(c_div(M[i][c], M[c][c]));
+            for(int j = 0; j < 5; j++) M[i][j] = sm(cas_expand(c_sub(M[i][j], c_mul(f, M[c][j]))));
+        }
+    }
+    head("Solve the four together");
+    for(int i = 0; i < 4; i++) { x[i] = sm(c_div(M[i][4], M[i][i])); fw(R0 " = " R1, c_sym(s[i]), x[i]); }
+    if(cas_error) return fail("Math ERROR", NULL, 0);
+    for(int k = 0; k < 2; k++) {
+        cx v = c_add(x[2 * k], c_mul(x[2 * k + 1], Ii()));
+        fw(k ? "w = " R0 : "z = " R0, v);
+        S->value(plab(k ? "w=" : "z="), v);
+    }
+    return true;
+}
 static bool t_fzeq(A)
 {
+    if(a[2][0]) return fz_two(a);
     bool ok = true;
     cx e = fparse(a[0], 0, &ok, true), k = a[1][0] ? fparse(a[1], 1, &ok, true) : 0;
     if(!ok) return false;
@@ -1881,7 +1945,7 @@ static bool t_fvec(A)
         cx len = v3_len(d1);
         fw("Length AB = " R0, len);
         S->value(plab("AB="), len);
-        next_part();
+        return !cas_error;
     }
     if(!(hV && q1) && !l1 && !q1) return fail("Missing Value", "Two of them: a line and a plane,\na point and a line, ...", 0);
     g_vname = true;

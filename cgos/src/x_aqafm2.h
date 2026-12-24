@@ -264,10 +264,15 @@ static bool t_fcon(A)
     cx e = eq_of(a[0], 0, &ok), X = c_sym(S_X), Y = c_sym(SY), z = c_int(0);
     conic_t C;
     if(!ok) return false;
-    if(!con_of(e, &C)) return fail("Math ERROR", "An equation in x and y with\nsquares, or xy", 0);
-    head("What the curve is");
-    if(!con_about(&C, "")) return fail("Math ERROR", "Not an ellipse, hyperbola\nor parabola", 0);
-    next_part();
+    bool ln = (a[2][0] || a[3][0]) && !c_free_of(e, SY) && lin1(e, SY) && c_free_of(sm(cas_diff(lin1(e, SY), S_X)), S_X);     /* a straight line: its image */
+    ln |= (a[2][0] || a[3][0]) && c_free_of(e, SY) && lin1(e, S_X);
+    cas_error = 0;
+    if(!ln) {
+        if(!con_of(e, &C)) return fail("Math ERROR", "An equation in x and y with\nsquares, or xy", 0);
+        head("What the curve is");
+        if(!con_about(&C, "")) return fail("Math ERROR", "Not an ellipse, hyperbola\nor parabola", 0);
+        next_part();
+    }
     if(a[1][0]) {                           /* a line: a tangent's letter, or where they meet */
         cx l = eq_of(a[1], 1, &ok), sub, q, c[3];
         if(!ok) return false;
@@ -350,7 +355,7 @@ static bool t_fcon(A)
         fm_t M = { { m[0], m[1], m[2], m[3] }, 2, 2 };
         cx d = det_of(&M);
         if(zero_e(d)) return fail("Math ERROR", "This matrix is singular", 3);
-        head("The new curve");
+        head(ln ? "The new line" : "The new curve");
         if(mat) { mw("The point (x, y) goes to (X, Y): # (x, y)", &M); }
         if(mov) fw(mat ? "then move by (" R0 ", " R1 ")" : "Every point moves by (" R0 ", " R1 ")", tx, ty);
         cx u = c_sub(X, tx), w = c_sub(Y, ty);
@@ -358,6 +363,15 @@ static bool t_fcon(A)
         fw("so the old x = " R0 " and the old y = " R1, ox, oy);
         fl("(x and y the new point's): put them in");
         cx tmp = cas_subst(cas_subst(e, S_X, c_sym(S_K1)), SY, c_sym(S_K2)), n = cas_expand(cas_subst(cas_subst(tmp, S_K1, ox), S_K2, oy));
+        if(ln) {
+            fw(R0 " = 0", n);
+            cx yy = c_free_of(n, SY) ? 0 : lin1(n, SY), y0 = c_free_of(e, SY) ? 0 : lin1(e, SY), xx = yy ? 0 : lin1(n, S_X), x0 = y0 ? 0 : lin1(e, S_X);
+            if(cas_error || (!yy && !xx)) return fail("Math ERROR", NULL, 0);
+            yy = yy ? sm(cas_expand(yy)) : 0; xx = xx ? sm(xx) : 0;
+            fa(plab("New line: "), yy ? "y = " R0 : "x = " R0, yy ? yy : xx);
+            if((yy && y0 && zero_e(sm(cas_expand(c_sub(yy, y0))))) || (xx && x0 && zero_e(sm(c_sub(xx, x0))))) { fl("The same line: it is invariant"); answer_text(plab("It is an invariant line")); }
+            return !cas_error;
+        }
         conic_t N;
         bool named = con_of(n, &N) && N.kind;
         if(named && N.kind == 1) {

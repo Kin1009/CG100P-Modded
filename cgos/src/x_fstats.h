@@ -1090,6 +1090,14 @@ static bool t_fpois(A)
         an("%s" LE "X" LE "%s: %s", gg(x), gg(y), g5(v));
         next_part();
     }
+    bool none = true;
+    for(int i = 7; i < 14; i++) if(a[i][0]) none = false;
+    if(none && !hs) {                       /* nothing asked but the mean: its variance and SD */
+        sy("Poisson: variance = mean = %s", g5(lam));
+        sy("SD = " ROOT "variance = %s", g5(sqrt(lam)));
+        an("Variance=%s", g5(lam)); an("SD=%s", g5(sqrt(lam)));
+        next_part();
+    }
     head("When is it Poisson?");
     sy("Variance = mean = %s: a sample's mean and variance should be close.", g5(lam));
     fs_within(lam, sqrt(lam), &D, 0, 0);
@@ -1377,6 +1385,38 @@ static bool t_fdrv(A)
         sy("Add P(X=x) for the values of x asked");
         fw("P = " R0, bad);
         S->value(plab("P="), bad);
+        next_part();
+    }
+    if(a[8][0]) {                           /* P(X from..to | X > c): c is often E(X) */
+        double lo = -INFINITY, hi = INFINITY, c;
+        if((a[6][0] && !value_of(a[6], &lo, 6, "A number")) || (a[7][0] && !value_of(a[7], &hi, 7, "A number")) || !value_of(a[8], &c, 8, "A number")) return false;
+        cx B = c_int(0), AB = c_int(0);
+        char vb[80] = "", va[80] = "";
+        for(int i = 0; i < n; i++) {
+            double u = fval(x[i]);
+            if(!(u > c + 1e-9)) continue;
+            int k = (int)strlen(vb), j = (int)strlen(va);
+            B = c_add(B, p[i]);
+            snprintf(vb + k, sizeof vb - k, "%s%s", k ? ", " : "", gg(u));
+            if(u < lo - 1e-9 || u > hi + 1e-9) continue;
+            AB = c_add(AB, p[i]);
+            snprintf(va + j, sizeof va - j, "%s%s", j ? ", " : "", gg(u));
+        }
+        B = sm(cas_expand(B)); AB = sm(cas_expand(AB));
+        head("Given that X > a value");
+        fl("P(A|B) = P(A and B)\xb9P(B)");
+        if(c_is(B, 0)) return fail("Math ERROR", "X is never more than that", 8);
+        sy("X > %s: x = %s", gg(c), vb);
+        fw("P(X > " R0 ") = " R1, c_flt(c), B);
+        if(a[6][0] || a[7][0]) {
+            sy("and the values asked: x = %s", va[0] ? va : "none");
+            fw("P(both) = " R0, AB);
+            cx r = sm(c_div(AB, B));
+            fw("P = " FRA(R0, R1) " = " R2, AB, B, r);
+            S->value(plab("P(given)="), r);
+            if(isfinite(fval(r))) sy("= %s", g5(fval(r)));
+        }
+        else S->value(plab("P="), B);
         next_part();
     }
     if(l1 >= 0 && l2 < 0) {                     /* Var(X) with a letter: its greatest value, by completing the square */
