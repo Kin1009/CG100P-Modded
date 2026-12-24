@@ -2,7 +2,7 @@ package main
 
 // V200KINFIX: the emulator driver of tests/v200usbtest.py: Casio's OS from a PRIVATE flash dump (never in this repo),
 // CG100+ started by the Casio Unlocked loader, and a USB cable: the port bit the OS and CG100+ read. The emulator has no
-// computer at the other end, so what one does in a session is done through the OS while its pop-up waits. Steps, in order:
+// computer that reads or writes files, so what one does in a session is done through the OS while its pop-up waits. Steps, in order:
 //   boot  load=STATE  save=STATE  wait=MS  KEY  hold=KEY:MS  down=KEY  up=KEY
 //   put=FILE:NAME  del=NAME    a file written / deleted, also while the OS's own screen is over an add-in
 //   flip=FILE:OFF              one bit of the storage changed in place, where FILE's 4 KiB at OFF are
@@ -12,6 +12,8 @@ package main
 //   os=PNG  own=PNG:ADDR       the OS's screen buffer; the add-in's (ADDR: its gint_vram)
 //   panel=PNG                  what the display shows, all 396 x 224 of it
 //   seqname=P  seq=MS:N        the panel every MS for N times, as P-<number>.png when it changed
+//   usb=US:N  usb=off  usblog  a cable with a computer that asks who this is, as Linux does (every N-th question sent again US microseconds
+//                              later; 0: never); what it saw. It does not read the drive
 //   mark=TEXT                  printed in its place among "usb attached at MS" and "usb detached at MS" (a pull-up on the bus)
 //   event=HEX                  a key event posted to Casio's own HOME (756A: the cable went in), OS 02.20
 //   poke=ADDR:HEX  peek=ADDR:N bytes of the calculator's memory, the OS's code too (a function that would wait for a computer)
@@ -220,6 +222,17 @@ func main() {
 				e.KeyDown(r, c)
 			} else {
 				e.KeyUp(r, c)
+			}
+		case k == "usb": // usb=0:1  usb=30:5  usb=off
+			if v == "off" {
+				e.SetUSBHost(false, 0, 1)
+			} else {
+				us, _ := strconv.ParseFloat(a, 64)
+				e.SetUSBHost(true, us, n)
+			}
+		case k == "usblog":
+			for _, l := range e.USBLog() {
+				fmt.Println("USB", l)
 			}
 		case k == "mark":
 			fmt.Println("mark", v)

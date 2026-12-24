@@ -155,7 +155,7 @@ static void state_look(bool start)
    between them */
 static void link_draw(void)
 {
-    static char const *const state_name[] = { "Not connected", "Plugged in", "Remote: no computer yet", "Remote: connected" };
+    static char const *const state_name[] = { "Not connected", "Plugged in", "Remote: not connected yet", "Remote: connected" };
     static uint8_t const state_pic[] = { 0, 1, 1, 2 };
     assets_unpack_img(&img_link_pics);
     os_clear();

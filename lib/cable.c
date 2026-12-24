@@ -11,6 +11,7 @@
 #include <gint/gint.h>
 #include <gint/drivers.h>
 #include <gint/clock.h>
+#include <gint/intc.h>
 #include <gint/usb.h>
 #include <gint/usb-ff-bulk.h>
 #include <gint/mpu/usb.h>
@@ -100,7 +101,11 @@ static void link_close(char const *why)
         /* usb_close() waits, for ever, for every transfer to end: one cut off by the computer going away
            never does. Everything here is sent and waited for in place, so none is ours any more */
         usb_pipe_init_transfers();
-        /* off the bus first: these registers are what gint puts back after the next OS call */
+        /* off the bus first, its interrupts too (V200REAL): these registers are what gint puts back after the next OS call */
+        intc_priority(INTC_USB, 0);
+        SH7305_USB.INTENB0.word = 0;
+        SH7305_USB.BRDYENB = 0;
+        SH7305_USB.BEMPENB = 0;
         SH7305_USB.SYSCFG.DPRPU = 0;
         SH7305_USB.SYSCFG.USBE = 0;
         usb_close();
@@ -135,6 +140,13 @@ static bool vbus(void)
         sleep_us(5000);
     }
     return false;
+}
+
+/* Closed because nobody was there, or for a session: not back in a moment, as after a save */
+static uint32_t later(void)
+{
+    if(!g_closes) g_closes = 1;
+    return cg_ms() + (uint32_t)cg_link_wait(g_closes++);
 }
 
 //--- The OS ----------------------------------------------------------------------------
@@ -217,13 +229,13 @@ void cg_remote_idle(void)
         }
         else if(!usb_is_open() && (int32_t)(now - g_since) >= CG_LINK_HOST_MS) {
             link_close("link closed: no computer answered");    /* a charger, or a computer asleep */
-            g_check = now + cg_link_wait(g_closes++);
+            g_check = later();
         }
         return;
     }
     if(cable == 0) { g_out = true; g_check = now + LOOK_MS; return; }
     if(cable == 1 && g_out) { g_out = g_told = g_heard = false; g_closes = 0; }
-    else if(g_closes && (int32_t)(now - key_last_at) < CG_LINK_KEYS_MS) { g_check = now + LOOK_MS; return; }
+    else if(g_closes > 1 && (int32_t)(now - key_last_at) < CG_LINK_KEYS_MS) { g_check = now + LOOK_MS; return; }
     /* V200SNAP: opening it takes a while: not in the second after a key (or after ON), unless it is in use */
     if(key_last_at && !cg_link_recent(g_heard, g_heard_at, now, CG_LINK_USED_MS) && (int32_t)(now - key_last_at) < 1000) return;
     if(g_closed_at && now - g_closed_at < CG_LINK_GAP_MS) return;
@@ -270,7 +282,7 @@ void cg_cable_lost(void)
 {
     link_close("link closed: the computer stopped reading");
     g_heard = false;
-    g_check = cg_ms() + cg_link_wait(g_closes++);
+    g_check = later();
 }
 
 //--- Casio's sessions ------------------------------------------------------------------
@@ -284,7 +296,7 @@ void cg_cable_casio(bool on)
     }
     g_casio = on;
     /* our link, if it is wanted, only when the cable has been out or nobody has pressed a key for a while */
-    if(!on) { g_heard = false; g_check = cg_ms() + cg_link_wait(g_closes++); }
+    if(!on) { g_heard = false; g_check = later(); }
 }
 
 cg_cable_t cg_cable_state(void)

@@ -214,7 +214,7 @@ for n, name in ((2, 'Nothing'), (3, 'Remote')):
         check('%s: kept, said in its row' % name, name in t, t)
         check('... no box on HOME', BOX not in run('PAUSE=9000', SIM_STORE=st, SIM_USB_AT='3000')[1])
         w = [texts(run('LEFT OK', SIM_STORE=st, SIM_USB=u)[1])[1] for u in '012']
-        check('... the state it says', w == (['Not connected', 'Plugged in', 'Plugged in'] if n == 2 else ['Not connected', 'Remote: no computer yet', 'Remote: connected']), w)
+        check('... the state it says', w == (['Not connected', 'Plugged in', 'Plugged in'] if n == 2 else ['Not connected', 'Remote: not connected yet', 'Remote: connected']), w)
         check('... USB Flash and OS Update as ever', [run('LEFT OK %d' % k, SIM_STORE=st, SIM_USB='1')[1].count(x) for k, x in ((1, 'USBFLASH'), (2, 'USBUPDATE'))] == [1, 1])
         picks(1, st)
         check('... Ask again: asked again', BOX in run('PAUSE=9000', SIM_STORE=st, SIM_USB_AT='3000')[1])

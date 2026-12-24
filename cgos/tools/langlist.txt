@@ -13034,7 +13034,7 @@ row	250	30	usblink.c:139 usblink.c:183	Ask
 row	250	67	usblink.c:139 usblink.c:183	Nothing
 row	250	61	usblink.c:139	Remote
 row	250	90	usblink.c:158	Plugged in
-row	250	210	usblink.c:158	Remote: no computer yet
+row	250	228	usblink.c:158	Remote: not connected yet
 row	250	162	usblink.c:158	Remote: connected
 row	250	178	usblink.c:165	Plug in the USB cable
 row	250	207	usblink.c:183	Remote (cg100-remote)

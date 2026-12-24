@@ -23,6 +23,10 @@ import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
+for d in (os.environ.get('CG_REAL_EMU'), os.path.expanduser('~/dev/casio-cg100-v200real/emu_go')):      # (its USB host: as v200realtest)
+    if d and os.path.exists(d + '/usb.go'):
+        os.environ['CG_EMU_GO'] = d
+        break
 sys.path.insert(0, HERE)
 import v101emu as E
 from onbcfg import seen_cfg
@@ -42,7 +46,7 @@ def check(name, ok, why=''):
 
 
 N = 32
-miss = E.missing() + [p for p in (E.NORMAL, E.GIAC, F200) if not os.path.exists(p)]
+miss = E.missing() + [p for p in (E.EMU_GO + '/usb.go', E.NORMAL, E.GIAC, F200) if not os.path.exists(p)]
 if miss:
     print('not run: missing', *miss)
     print('v200usbtest: passed 0 of %d' % N)
@@ -258,9 +262,15 @@ for who, st in (('n', SN), ('g', SG)):
     jobs[who + '-quiet'] = (E.FLASH, 'load=%s wait=500 cable=1 mark=in wait=750 panel=%s wait=1500 BACK wait=60000 panel=%s mark=end' % (st, P(who + '-quick'), P(who + '-quiet-9')))
     jobs[who + '-busy'] = (E.FLASH, 'load=%s wait=500 cable=1 mark=in wait=1500 BACK wait=500 ' % st + BUSY + 'mark=end')
     jobs[who + '-remote'] = (E.FLASH, 'load=%s wait=500 ' % st + REMOTE % 3 + 'cable=1 mark=in wait=8000 panel=%s mark=busy ' % P(who + '-remote-home') + BUSY + 'mark=link '
-                             + LINK + 'wait=1000 mark=choice 1 wait=6000 cable=0 wait=5000 EXE wait=1500 mark=end')
+                             + LINK + 'wait=1000 panel=%s mark=choice 1 wait=6000 cable=0 wait=5000 EXE wait=1500 mark=end' % P(who + '-remote-link'))
     jobs[who + '-nothing'] = (E.FLASH, 'load=%s wait=500 ' % st + REMOTE % 2 + 'panel=%s cable=1 mark=in wait=20000 panel=%s mark=end' % (P(who + '-nothing-0'), P(who + '-nothing-9')))
     jobs[who + '-pulled'] = (E.FLASH, 'load=%s wait=500 panel=%s cable=1 wait=1500 panel=%s cable=0 wait=1500 panel=%s cable=1 wait=1500 panel=%s mark=end' % ((st,) + tuple(P(who + '-pulled-%d' % i) for i in range(4))))
+# a computer that asks who this is (it does not get an answer from Casio's own code in the emulator, on Casio's HOME either: that is compared)
+HOST = 'usb=0:1 wait=2000 '
+jobs['pc-quiet'] = (E.FLASH, 'load=%s wait=500 ' % SN + HOST + 'BACK wait=30000 usblog')
+jobs['pc-remote'] = (E.FLASH, 'load=%s wait=500 ' % SN + REMOTE % 3 + HOST + 'wait=12000 ' + LINK + 'wait=1000 panel=%s BACK wait=700 BACK wait=700 HOME wait=700 ' % P('pc-remote-link') + BUSY + 'usblog')
+jobs['pc-flash'] = (E.FLASH, 'load=%s wait=500 ' % SN + HOST + 'EXE wait=8000 panel=%s usb=off wait=6000 panel=%s usblog EXE wait=1500 panel=%s' % (P('pc-flash'), P('pc-flash-end'), P('pc-flash-9')))
+jobs['pc-casio'] = (E.FLASH, 'load=%s wait=500 usb=0:1 wait=300 event=756A wait=2000 EXE wait=8000 panel=%s usb=off wait=6000 panel=%s usblog' % (CASIO, P('pc-casio'), P('pc-casio-end')))
 # any order: from Link, its lit row USB Flash or OS Update; then the cable out, all left with BACK
 for seed in range(1, 6):
     R = random.Random(seed)
@@ -364,6 +374,20 @@ for who in ('n', 'g'):
     check(who + ': ... > Remote: our link, no box, on every screen', x.index('on') < x.index('busy') and drawn(who + '-remote-home'), b)
     check(who + ': ... never back within 100 ms, never two at once, off at the end of all', all(a != c and (a != 'off' or d - s >= 95) for (a, s), (c, d) in zip(t, t[1:])) and len(t) <= 8 and t[-1][0] == 'off', b)
     check(who + ': ... and USB Flash is there beside it: one device in it', x[x.index('choice'):].count('on') == 1 and 'FAULT' not in out[who + '-remote'], b)
+
+# ---- a computer
+def usb(k): return re.findall(r'^USB +([\d.]+) ms  (.*)$', out[k], re.M)
+check('a computer on the cable, the default: it sees nothing in 30 s of HOME', out['pc-quiet'].strip() == '', out['pc-quiet'])
+u = usb('pc-remote')
+ev = [(e, float(t)) for t, e in u if e in ('connected', 'gone', 'configured')]
+check('... Remote: each time it is there it is answered, without an error, within a second', len(ev) > 2 and not any('error' in e or 'only' in e for _, e in u)
+      and all(b[0] == 'configured' and b[1] - a[1] < 1000 for a, b in zip(ev, ev[1:]) if a[0] == 'connected') and ev[-1][0] != 'connected', ev)
+check('... at most 5 times in two minutes of apps, saves, off and on', sum(e == 'connected' for e, _ in ev) <= 5, ev)
+a, b = pic('pc-remote-link'), pic('n-remote-link')
+check('... and Link says so: Remote: connected', drawn('pc-remote-link') and (a[:46] == b[:46]).all() and (a[78:] == b[78:]).all() and (a != b).any())
+check('... USB Flash: Casio\'s next pages too ("Caution", with a computer there), as on its HOME', drawn('pc-flash') and same('pc-flash', 'pc-casio') and same('pc-flash-end', 'pc-casio-end'))
+check('... the computer sees the same as from Casio\'s HOME', [e for _, e in usb('pc-flash')] == [e for _, e in usb('pc-casio')] and len(usb('pc-flash')) > 0, [usb('pc-flash'), usb('pc-casio')])
+check('... then HOME', same('pc-flash-9', 'n-pulled-0'))
 
 # ---- any order
 for seed in range(1, 6):

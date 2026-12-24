@@ -60,7 +60,7 @@ for s, what in (('lying', 'an hour next to a computer'), ('work', 'an hour of ke
     check('host: %s: the OS never runs with the module on, no close hangs' % what, g(s, 'bad') == 0 and g(s, 'hang') == 0, R[s])
 check('host: an hour next to a computer, no keys: one opening, and it stays up', g('lying', 'opens') == 1 and g('lying', 'up') == 1, R['lying'])
 check('host: an hour of work with a save every 30 s: the computer sees it once', g('work', 'host') <= 2, R['work'])
-check('host: 12 pauses of 5 minutes in an hour: at most 8 openings', 1 <= g('pauses', 'opens') <= 8, R['pauses'])
+check('host: 12 pauses of 5 minutes in an hour: at most 9 openings (V200CABLE: the first soon after the first save)', 1 <= g('pauses', 'opens') <= 9, R['pauses'])
 check('host: no cable: the module is never powered', g('nocable', 'opens') == 0, R['nocable'])
 check('host: a charger: at most 13 looks an hour', 1 <= g('charger', 'opens') <= 13, R['charger'])
 check('host: a link in use is back within 500 ms of every save', g('used', 'opens') >= 59 and 0 < g('used', 'gap') <= 500, R['used'])

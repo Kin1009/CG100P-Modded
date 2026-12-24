@@ -21,7 +21,8 @@
        while (so it is there when the calculator lies next to the computer), and each time that
        happens the wait gets longer (CG_LINK_WAITS), up to 5 minutes. It then stays up, quietly, until
        the next OS call;
-     - a cable going in, or a message, starts the waits again from the shortest. */
+     - a cable going in, or a message, starts the waits again from the shortest: V200CABLE: 2 s, as somebody who has just plugged
+       it in and set something is waiting for it. After a session of Casio's, or with nobody at the other end, 20 s. */
 #ifndef CG_LINKPLAN_H
 #define CG_LINKPLAN_H
 
@@ -37,7 +38,7 @@
 
 static inline int cg_link_wait(int closes)
 {
-    static int const waits[] = { 20000, 60000, 180000, 300000 };
+    static int const waits[] = { 2000, 20000, 60000, 180000, 300000 };   /* (V200CABLE: soon back after the first) */
     int n = (int)(sizeof waits / sizeof *waits);
     return waits[closes < 0 ? 0 : closes < n ? closes : n - 1];
 }
