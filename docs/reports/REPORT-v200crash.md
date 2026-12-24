@@ -2,7 +2,17 @@
 
 Branch v200crash. No other repo was touched. Nothing was flashed, copied to a calculator, pushed or published. Everything here ran in the
 PC simulator or in the emulator (Casio's OS 02.20 running the calculator build): **none of it was run on a real calculator**.
-No inbox notes came in for this job.
+Inbox notes acted on: the size note of 24 December (next paragraph).
+
+**Size: with main of 24 December merged in, the normal calculator build is 128 bytes over** the 3,604,480 bytes of code the loader copies to RAM, so
+it does not build until the job that makes room is in (main alone has about 1 KB left). Nothing was dropped or squeezed for it.
+
+- On the merged code: all 175 suites that don't start Casio's OS are at baseline, but for one check each in v110colourtest and latetest. Both look
+  into the calculator build that isn't there. The giac and test builds are made, and v101crashtest passes on them (the normal half on the build below).
+- Just before that merge, with everything of main up to the sciences and Edexcel's forms: the calculator build has 0 errors, and every suite,
+  the emulator's too, is at baseline. Three first fell short and passed when run again: two in Python ran out of time on a busy PC, and
+  v101crashtest had a giac build made in an old build folder (it passes on a clean one, made after the merge).
+- Still to run once there is room: the thirteen long emulator suites on the merged normal build, as v200join does.
 
 ## In plain words
 
@@ -122,4 +132,4 @@ history, which stops at 30.
 - The Start-up Animation asked for its work area after its picture buffers had taken the free memory, and only just fitted: the 65 bytes of
   row 14 were enough for it not to play at all (found by v200animtest in the full run, before it reached main). It now asks first.
 - Speed (costtest.py): the same as main, 0.015% more over all 579 keys, no key more than 1.4%.
-- With main's newest merge in (the sciences and Edexcel's forms), CGOS.g3a is 3,610,596 bytes (the loader takes 3,633,152), 0 errors.
+- CGOS.g3a before the last merge: 3,610,596 bytes (the loader takes 3,633,152), 0 errors. After it: 128 bytes of code over, see the top.
