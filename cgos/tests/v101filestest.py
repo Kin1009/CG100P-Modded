@@ -34,6 +34,7 @@ UPDATE = '--update' in sys.argv
 ONLY = [a for a in sys.argv[1:] if not a.startswith('-')]
 passed = total = 0
 MY = ['SQRT', 'DOWN', 'DOWN', 'OK']             # HOME > Database > My files
+HINT = 'Type a word to search'                  # V200NOTEFIND
 
 
 def want(name):
@@ -79,7 +80,8 @@ def last_screen(log):
     """the text drawn after the last key"""
     lines = log.splitlines()
     i = max([k for k, l in enumerate(lines) if l.startswith('KEY')] or [0])
-    return [l.split(' ', 3)[3] for l in lines[i:] if l.startswith('TEXT ') and len(l.split(' ', 3)) == 4]
+    t = [l.split(' ', 3)[3] for l in lines[i:] if l.startswith('TEXT ') and len(l.split(' ', 3)) == 4]
+    return [x for x in t if x != HINT]          # (what the list says on its title's line: v200notefindtest looks at it)
 
 
 def frame(name, out):

@@ -65,6 +65,15 @@ emulator takes for the calculator): a 3.2 MB 12-megapixel phone JPEG 7-8 s, a ph
 PNG) about 3 s, a 12-megapixel PNG about 14 s (every row of a PNG must be unpacked); a real calculator may be
 quicker (DEVICE-TODO).
 
+## Looking for words (V200NOTEFIND)
+
+A letter key in My files opens the search: letters, digits, [.] for a space. Files with all the words in their title come
+first, then the notes, formula sheets and tables that have them in their text, each with the line they stand in. Capitals,
+accents and apostrophes don't matter, `-` and `_` count as spaces, Greek letters go by their names (theta). PDFs and pictures
+are found by their title only. OK opens a file at the place; OK again goes to the next one; TOOLS > Find looks for another
+word in the open file. Nothing is kept on the storage: the files are read when the search runs (AC stops it), through one
+fixed buffer, so an edited or deleted file is never found by what it used to say.
+
 ## The CUDB folder (the installer)
 
 The reference writer is `tools/cudb.py` in this repository (Python 3, Pillow; PDFs need `pdftoppm`).
