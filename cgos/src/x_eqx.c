@@ -5096,6 +5096,19 @@ static int approx_text(row_t const *r, char *t, int size)
 }
 static bool approx_beside(int tw, int aw) { return RES_X + tw + 14 + aw <= at_right(372); }
 
+/* a sentence in an answer (First above 5: n=2, 0.8 (1 d.p.) is secure): a word with a space or a full stop beside it */
+static bool has_words(expr_t const *e)
+{
+    int run = 0;
+    for(int i = 0; e && i <= e->n; i++) {
+        int c = i < e->n && e->it[i].kind == IT_CHAR ? e->it[i].code : 0;
+        if((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) { run++; continue; }
+        if(((c == ' ' || c == ':') && run >= 3) || (c == '.' && run)) return true;
+        run = 0;
+    }
+    return false;
+}
+
 static void result_layout(void)
 {
     for(int i = 0; i < rl_npool; i++) m2_free(rl_pool[i]);
@@ -5125,7 +5138,8 @@ static void result_layout(void)
                     continue;
                 }
                 /* wider than the screen: label, value and unit as one row that LEFT/RIGHT scroll */
-                expr_t *s = rl_npool < MAXR ? row_expr(r, e) : NULL;
+                expr_t *s = which == X_SOLVE && has_words(e) ? NULL :     /* (words: wrapped below, in the Working's font) */
+                            rl_npool < MAXR ? row_expr(r, e) : NULL;
                 if(s) {
                     rl_pool[rl_npool++] = s;
                     m2_measure(s, &w, &up, &down);
