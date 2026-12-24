@@ -5,6 +5,24 @@ project(CGOS VERSION 0.1 LANGUAGES C ASM)
 include(${CMAKE_CURRENT_SOURCE_DIR}/../lib/cg100.cmake)
 
 file(GLOB CGOS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
+# V200CS: Computer Science (AQA 7517). The build copied to RAM is full (0x370000 bytes): it has the number tools, which Base-N's
+# TOOLS opens too, and not the other seven topics (83 KB too many, 24 Dec). The builds that run from flash have them all.
+# CG_CS=1 or 0 (environment) says otherwise
+set(CGOS_CS "")
+if(DEFINED ENV{CG_CS})
+  set(cs "$ENV{CG_CS}")
+elseif(DEFINED ENV{CG_GIAC} OR DEFINED ENV{CG_ROM_MIB})
+  set(cs 1)
+else()
+  set(cs 0)
+endif()
+if(cs)
+  set(CGOS_CS cs_bool.c cs_prog.c cs_algo.c cs_data.c cs_theory.c cs_net.c cs_facts.c)
+  add_compile_definitions(CG_CS=1)
+else()
+  list(FILTER CGOS_SOURCES EXCLUDE REGEX "/cs_[a-z]+\\.c$")
+  add_compile_definitions(CG_CS=0)
+endif()
 # V110PYTHON: the Python app's interpreter (mpy/: MicroPython 1.9.4, MIT), 125 KB
 file(GLOB CGOS_MPY CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy/py/*.c")
 # PY129: ... and the one of the + (mpy129/: MicroPython 1.29, MIT); mpy129/rename.h keeps their names apart
@@ -23,21 +41,21 @@ cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3520
   # V110FIN, V110G3D: the text of these files, and of every file that is link-time optimised (all but a few, below), is
   # kept deflated and unpacked before main() (src/coldstr.c, a constructor): nothing of theirs may run before that
   # (tests/v1fintest.py 7. checks it)
-  COLD conic.c x_basen.c cas_cmd.c help.c settings.c homesearch.c DEFLATE tools/deflate.py
+  COLD conic.c cas_cmd.c help.c settings.c homesearch.c DEFLATE tools/deflate.py
   # all the constants of these files, tables too, deflated: each pack is unpacked the first time its app (or for the
   # science forms, HOME's search too) is opened (src/coldstr.h)
-  LATE sci=src/sci.c.obj,src/sci_mr.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj solve=src/x_solve.c.obj,src/x_eqx.c.obj,src/x_alg.c.obj,src/x_mech.c.obj catalog=src/catalog.c.obj formula=src/x_formula.c.obj,src/x_freebody.c.obj notes=src/x_statnotes.c.obj python=mpy/*.obj ${CGOS_PYPLUS}
+  LATE sci=src/sci.c.obj,src/sci_mr.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj solve=src/x_solve.c.obj,src/x_eqx.c.obj,src/x_alg.c.obj,src/x_mech.c.obj catalog=src/catalog.c.obj formula=src/x_formula.c.obj,src/x_freebody.c.obj notes=src/x_statnotes.c.obj python=mpy/*.obj ${CGOS_PYPLUS} cs=src/cs.c.obj,src/cs_*.c.obj,src/x_basen.c.obj
   # the largest of them take turns in one area (src/coldstr.h: what that asks of the code), in memory of the heap: the static RAM
   # is 512 KiB for all, and with this area in it there were 990 (tests/latetest.py looks)
   # the area may have SHARE_ROOM bytes: it is RAM the heap for Python doesn't get. A pack that needs more ends the build: make
   # it smaller, or give the area more if the heap can spare it
   SHARE solve lab phys
-  SHARE_ROOM 319488
+  SHARE_ROOM 425984
   # these too, each in a place of its own there; the other packs are static RAM. (The interpreters first: the power-off draws two
   # frames in the area, the second over these, which nothing is in the middle of unless a program runs: src/coldstr.c, late_lend)
-  HEAP python pyplus catalog formula
+  HEAP python pyplus catalog formula cs
   # and in the packs of these their code (src/coldstr.h)
-  LATE_CODE lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj
+  LATE_CODE solve=src/x_alg.c.obj,src/x_mech.c.obj lab=src/sci_chem.c.obj,src/sci_bio.c.obj phys=src/sci_phys.c.obj cs=src/x_basen.c.obj
   SOURCES ${CGOS_SOURCES})
 # THEME1: the active theme's palette goes on the way to the display (src/theme.c)
 target_link_options(cgos PRIVATE -Wl,--wrap=dupdate -Wl,--wrap=cg_update_rect)
@@ -66,7 +84,7 @@ foreach(f ${CGOS_OWN})
   get_filename_component(n "${f}" NAME_WE)
   if(NOT n MATCHES "^(g3d_draw|cudb_img|fxdraw|theme|inflate|keywait|boot)$")
     set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-move-loop-invariants -fno-tree-loop-im -fno-tree-dominator-opts -fno-caller-saves -fmerge-all-constants -fno-tree-sra -fno-reorder-blocks -fno-tree-pre -frename-registers -fno-tree-forwprop -fno-optimize-sibling-calls)
-    if(n MATCHES "^(sci.*|x_formula|x_freebody|x_solve|x_eqx|x_alg|x_mech|x_statnotes|catalog)$")          # (LATE, above)
+    if(n MATCHES "^(sci.*|x_formula|x_freebody|x_solve|x_eqx|x_alg|x_mech|x_statnotes|catalog|cs|cs_.*|x_basen)$")          # (LATE, above)
       set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-merge-constants -fno-guess-branch-probability)
       if(NOT n MATCHES "^(x_formula|sci_chem|sci_bio|sci_phys)$")          # (1 KB less; x_formula: 0.1 KB more; the others: LATE_CODE, below)
         set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -fno-tree-fre)

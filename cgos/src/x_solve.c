@@ -2864,7 +2864,7 @@ char const *xs_field_name(int t, int i, uint8_t const *ch)
             "Area of metal=", "Volume=", "Surface area=", "Volume=", "Area of card=", "Volume=", "Radius=", "Radius=", "Given=" };
         return nm[ch[0] < 14 ? ch[0] : 13];
     }
-    if(t >= XS_IMAGE && t <= XS_EPROOF) return xa_field_name(t - XS_IMAGE, i, ch);
+    if(t >= XS_IMAGE && t <= XS_EPROOF) return xa_calls.field_name(t - XS_IMAGE, i, ch);
     if(t == XS_MODEL && !board()->edx && ch[1] == 5 && i >= 3 && i <= 6) {   /* points read off the graph of the logs (AQA 7357/3 Jun22 Q7a) */
         snprintf(b, sizeof b, "%s%s%s=", i & 1 && ch[0] != 2 ? "" : ch[2] ? "log " : "ln ", i & 1 ? "x" : "y", i <= 4 ? S1 : S2);
         return b;
@@ -5761,15 +5761,15 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_PARTS: ok = !a[1][0] && poly_sum(a[0]) ? t_polyint(a) : t_int(a, false); break;
     case XS_SUBST: ok = t_int(a, true); break;
     case XS_ROOT: ok = t_root(a, ch); break;
-    case XS_VECT: ok = board()->edx ? em_vect(a, ch) : t_vect(a); break;
+    case XS_VECT: ok = board()->edx ? em_calls.vect(a, ch) : t_vect(a); break;
     case XS_BTEST: ok = t_btest(a, ch); break;
     case XS_NTEST: ok = t_ntest(a, ch); break;
     case XS_COND: ok = t_cond(a, ch); break;
     case XS_NORMAL: ok = t_normal(a, ch); break;
     case XS_SUVAT: ok = t_suvat(a); break;
-    case XS_SLOPE: ok = board()->edx ? em_slope(a, ch) : t_surface(a, ch); break;
+    case XS_SLOPE: ok = board()->edx ? em_calls.slope(a, ch) : t_surface(a, ch); break;
     case XS_MOMENTS: ok = t_moments(a, ch); break;
-    case XS_PROJ: ok = board()->edx ? em_proj(a, ch) : t_projectile(a); break;
+    case XS_PROJ: ok = board()->edx ? em_calls.proj(a, ch) : t_projectile(a); break;
     /* V1SOLVE2 */
     case XS_IMPLICIT: ok = t_implicit(a, ch); break;
     case XS_PARAM: ok = t_param(a, ch); break;
@@ -5786,8 +5786,8 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_SEQ: ok = t_seq(a, ch); break;
     case XS_BDIST: ok = t_bdist(a); break;
     case XS_CORR: ok = t_corr(a, ch); break;
-    case XS_VARACC: ok = board()->edx ? em_varacc(a, ch) : t_varacc(a, ch); break;
-    case XS_FMA: ok = board()->edx ? em_fma(a, ch) : t_fma(a, ch); break;
+    case XS_VARACC: ok = board()->edx ? em_calls.varacc(a, ch) : t_varacc(a, ch); break;
+    case XS_FMA: ok = board()->edx ? em_calls.fma(a, ch) : t_fma(a, ch); break;
     case XS_CONNECT: ok = t_connect(a, ch); break;
     case XS_VTGRAPH: ok = t_vtgraph(a); break;          /* V110MATHS2 */
     case XS_FUNC: ok = t_func(a, ch); break;
@@ -5803,9 +5803,9 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_TRANS: ok = t_trans(a); break;
     case XS_P3TABLE: case XS_P3PICK: case XS_P3VENN: case XS_P3DATA: case XS_P3MODEL: case XS_P3LDS: ok = t_paper3(t, a, ch); break;     /* V110MATHS3 */
     case XS_NAPPROX: ok = t_napprox(a, ch); break;      /* V110EDEXCEL */
-    case XS_LADDER: ok = em_ladder(a, ch); break;           /* x_mech.c */
-    case XS_STAGES: ok = em_stages(a); break;
-    case XS_VLINE: ok = em_vline(a); break;
+    case XS_LADDER: ok = em_calls.ladder(a, ch); break;           /* x_mech.c */
+    case XS_STAGES: ok = em_calls.stages(a); break;
+    case XS_VLINE: ok = em_calls.vline(a); break;
     case XS_VENN: ok = t_venn(a, ch); break;
     case XS_TABLE: ok = t_table(a, ch); break;
     case XS_BOTH: ok = t_both(a); break;
@@ -5814,7 +5814,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     case XS_HIST: ok = t_hist(a, ch); break;
     case XS_HCURVE: ok = t_hcurve(a); break;
     case XS_IMAGE: case XS_EFUNC: case XS_FIT: case XS_CROSS: case XS_TERMS: case XS_RECUR: case XS_ELOGS: case XS_EPROOF:     /* EDXALG */
-        ok = xa_solve(a, ch, t - XS_IMAGE); break;       /* x_alg.c */
+        ok = xa_calls.solve(a, ch, t - XS_IMAGE); break;       /* x_alg.c */
     default: ok = t >= XS_FCI && t <= XS_FSAY ? t_fstats_ready(t, a, ch) : t >= XS_MDIM && t <= XS_MSAY ? t_fmech(t, a, ch) : t_further(t, a, ch);     /* V110FMPURE, V110FMSTATS, V110FMMECH */
     }
     free(mine);

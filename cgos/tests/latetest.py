@@ -34,6 +34,7 @@ objpath = lambda f: ('py129_' + f[len('../mpy129/'):].replace('/', '_')) if '/mp
 NONE = {'xf_has_letters', 'mpy_running', 'mpy_heap_size', 'mpy_stop', 'mpy_line', 'mpy_syntax_ok',
         'mpy129_running', 'mpy129_stop', 'mpy129_line', 'mpy129_syntax_ok', 'mpy129_work', 'mpy129_poll', 'mpy129_ticks'}    # (all but the first two and mpy129_running: only after mpy_start, mpy129_start)
 READ = {('x_solve.c', 'xf_forms')}
+ADDRESS = {('basen.c', 'cs_basen')}         # (not read there: handed to cs_popup(), which asks)
 SCIENCES = {os.path.basename(f) for n in SHARE if n != 'solve' for f in SRC[n]}       # (they run only inside sci.c, and use its functions freely)
 SUBJ = {('sci.c', os.path.basename(f)[:-2]) for n in SHARE if n != 'solve' for f in SRC[n]}      # (its table of subjects: read after LATE_TAKE, 3. below)
 obj = lambda f: '../sim/build/obj%s/%s.o' % ('py129', objpath(f)[6:-2]) if '/mpy129/' in f else '../sim/build/obj%s/%s.o' % ('py' if '/mpy/' in f else '', os.path.basename(f)[:-2])
@@ -57,7 +58,7 @@ for name, files in SRC.items():
             body = re.search(r'\n[a-z][^\n;]*\b%s\([^;{]*\)(?: */\*[^\n]*?\*/)?\s*\{(.*?\n.*?\n.*?\n)' % s, text, re.S)
             check('%s: %s asks first (%s)' % (name, s, ', '.join(sorted(by))), s in NONE or body and 'LATE(%s);' % name in body.group(1), body and body.group(1))
         elif defined[s] == 'R':
-            check('%s: the table %s only where it is asked for' % (name, s), all((f, s) in READ | SUBJ for f in by), by)
+            check('%s: the table %s only where it is asked for' % (name, s), all((f, s) in READ | SUBJ | ADDRESS for f in by), by)
 for f, s in sorted(READ):
     code = open('../src/' + f, encoding='latin1').read()
     fn = [b for b in re.split(r'\n}\n', code) if re.search(r'\b%s\b' % s, re.sub(r'/\*.*?\*/', '', b, flags=re.S))]
@@ -156,11 +157,11 @@ try:
             got.append((r.returncode, r.stdout, set(re.findall('LATE unpacked (\\w+)', err)), err[-200:], err))
         return got
     W = lambda s: 'CATALOG ' + ' '.join(LET[c] for c in s)
-    SEARCH = {'catalog', 'solve', 'sci'}        # (the sciences' own packs only as copies, for the index)
+    SEARCH = {'catalog', 'solve', 'sci', 'cs'}        # (the sciences' own packs only as copies, for the index)
     # keys from HOME, and the packs they need; ('a', 'b'): b after the next start
     WAYS = [('', set()), ('1 1 PLUS 2 EXE', None), ('SETTINGS', None), ('CATALOG', None), (W('MASS'), SEARCH), (W('MASS') + ' OK', SEARCH),
             (W('NORMAL') + ' OK', SEARCH), ('SQRT', {'sci'}), ('SQRT DOWN DOWN DOWN DOWN OK', {'sci', 'lab'}),
-            ('SQRT DOWN DOWN DOWN DOWN DOWN OK OK OK', {'sci', 'lab'}), ('2 TOOLS', None), ('2 TOOLS 1 1 2 0 EXE NEXTTAB', None),
+            ('SQRT DOWN DOWN DOWN DOWN DOWN OK OK OK', {'sci', 'lab'}), ('SQRT UP OK OK', {'sci', 'cs'}), ('SQRT UP OK OK OK TOOLS OK UP OK', {'sci', 'cs'}), (W('FLOATING') + ' OK', None), ('XTT TOOLS OK', None), ('2 TOOLS', None), ('2 TOOLS 1 1 2 0 EXE NEXTTAB', None),
             ('POW', set()), ('POW CATALOG', set()), ('POW NEXTTAB 2 POW 1 0 EXE', {'pyplus'}), ('1 CATALOG', {'catalog'}), ('1 CATALOG 1 OK', {'catalog'})]
     WAYS += [('HOME ' + k + e, None) for k in ('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'XTT', 'FRAC', 'SQUARE', 'EXP', 'COMMA', 'SIN', 'COS')
              for e in ('', ' OK', ' TOOLS', ' TOOLS OK', ' TOOLS DOWN DOWN OK', ' CATALOG', ' VARIABLE', ' OK 2 EXE 3 EXE')]

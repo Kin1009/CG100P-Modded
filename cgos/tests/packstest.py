@@ -44,6 +44,8 @@ RUNS = {
     'search': [('TITRATION in the search', ['CATALOG'] + word('TITRATION')), ('its form', ['EXE'])],
     'search-bio': [('MITOTIC in the search', ['CATALOG'] + word('MITOTIC')), ('its form', ['EXE'])],
     'database': [('the subjects', CHEM), ('Chemistry', ['OK']), ('its first topic', ['OK']), ('its first form', ['OK'])],
+    # (its list of topics is longer in the simulator, which has them all: CMakeLists.txt, CG_CS)
+    'database-cs': [('Computer Science: the number tools', ['SQRT', 'UP', 'OK', 'OK']), ('its first form', ['OK']), ('its example', ['TOOLS', 'OK']), ('the result', ['UP', 'OK'])],
     'database-bio': [('Biology lit', CHEM + ['DOWN']), ('Biology', ['OK']), ('its first topic', ['OK'])],
     # from a start with nothing unpacked: the keys come while the first of it still is
     'at once: question': [('PULLEY typed at once in the search', ['CATALOG'] + word('PULLEY')), ('its form', ['EXE'])],

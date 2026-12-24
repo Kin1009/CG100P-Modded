@@ -144,7 +144,7 @@ function(cg100_addin)
     # largest image the loader copies to RAM, and lib/codemap.c gives them memory of the heap. So only an add-in that runs from RAM
     # can have it: ROM_K says how large that may be. HEAP name ...: packs that are there too, each in a place of its own
     # SHARE_ROOM n: that area may have n bytes. A pack that needs more ends the build (coldlink.py): the heap has that less
-    # LATE_CODE name=pattern[,pattern] ...: in the pack of that name (one of SHARE) also the machine code of these files, after its
+    # LATE_CODE name=pattern[,pattern] ...: in the pack of that name (one of SHARE or HEAP) also the machine code of these files, after its
     # constants: 30 % smaller there. It runs where it is unpacked; src/coldstr.h says what that asks of the code. pattern/fit: a
     # file with more code than SHARE_ROOM leaves room for. coldlink.py takes its largest functions until the room is full, by itself at
     # every link, and the others stay outside as usual (@fit and @rest are its places in cold.ld). CG_LATE_CODE_SKIP=name
@@ -155,8 +155,8 @@ function(cg100_addin)
       string(REGEX MATCH "^([a-z]+)=(.+)$" ok "${l}")
       set(n "${CMAKE_MATCH_1}")
       string(REPLACE "," ";" files "${CMAKE_MATCH_2}")
-      if(NOT ok OR NOT n IN_LIST A_SHARE OR NOT A_SHARE_ROOM)
-        message(FATAL_ERROR "LATE_CODE: name=pattern with a name of SHARE, and SHARE_ROOM, not ${l}")
+      if(NOT ok OR NOT (n IN_LIST A_SHARE OR n IN_LIST A_HEAP) OR NOT A_SHARE_ROOM)
+        message(FATAL_ERROR "LATE_CODE: name=pattern with a name of SHARE or HEAP, and SHARE_ROOM, not ${l}")
       endif()
       if(n STREQUAL "$ENV{CG_LATE_CODE_SKIP}")
         continue()

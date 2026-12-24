@@ -117,7 +117,7 @@ late.sort(key=share.__contains__)                               # (the shared on
 # its code and constants are in the pack (what file/fit leaves outside is only reached from the pack), and nothing else of it may hold
 # one. Its others: only files of that pack may use them
 def coded():
-    packs = {n: re.findall(r'^\t\t\*/([^(\s]+)\(\.text[. ]', body, re.M) for n, body in re.findall(r'^\t\t\.late_(\w+) \{\n(.*?)^\t\t\}', ld, re.M | re.S)}
+    packs = {n: re.findall(r'^\t\t\*/([^(\s]+)\(\.text[. ]', body, re.M) for n, body in re.findall(r'^\t+\.late_(\w+) (?:: ALIGN\(16\) )?\{\n(.*?)^\t+\}', ld, re.M | re.S)}
     files = {f: n for n, fs in packs.items() for f in fs}
     if not files: return
     pack = lambda o: next((n for f, n in files.items() if o.endswith(f.split('.dir/')[1])), None)

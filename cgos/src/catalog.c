@@ -35,8 +35,10 @@
 #include "database.h"        /* V110LEARN: Formulae */
 #include "homesearch.h"      /* V110SEARCH: HOME's own rows */
 #include "country.h"         /* V200COUNTRY: the lists' order */
+#include "cs.h"              /* Computer Science */
 #include "sci.h"             /* Database's sciences */
 #include <string.h>
+#include <ctype.h>
 
 void (*catalog_behind)(void);
 
@@ -1381,6 +1383,7 @@ static bool screens_tables;                 /* (board()->tables, set where a sea
 #define SOLVE0 0xD000                       /* V1SOLVE: found[] holds SOLVE0 + t for Solve a Question's type t */
 #define SCI0 0xB000                         /* + a science's form (sci.h), or + SCISUB + a science */
 #define SCISUB 0x800
+#define SCI_MOST (SCI_MAX + 84)                       /* forms, sciences and Computer Science's tools together, at most */
 #define NSCI 24                             /* the most listed */
 #define SCINONE (SCI0 + 0xfff)              /* the row that says there was no memory for their names; it opens Database */
 #define HROW0 0xC000                        /* + a row of hs_rows */
@@ -2565,20 +2568,28 @@ static char const *sci_name(int i, char const **keys)
     static char t[48];
     sci_subject_t const *sb = NULL;
     sci_row_t const *f = i < sci_count() ? sci_form(i, &sb) : NULL;
+    int own = f ? -1 : i - sci_count() - sci_subjects();         /* Computer Science behind them: its tools, then itself */
+    if(own >= 0) {
+        char const *k = "", *l = own < cs_count() ? cs_name(own, &k) : "Computer Science";
+        if(keys) { *keys = k; return l; }
+        snprintf(t, sizeof t, "%s  %s", l, own < cs_count() ? "Computer Science" : "Database");
+        return t;
+    }
     if(!f) sb = sci_subject(i - sci_count());
     if(keys) { *keys = f ? f->keys : ""; return f ? f->name : sb->name; }
     snprintf(t, sizeof t, "%s  %s", f ? f->name : sb->name, f ? sb->name : "Database");
     return t;
 }
+static int sci_all(void) { return sci_count() + sci_subjects() + cs_count() + 1; }
 static int sci_score1(int i, char const *q)
 {
     static kept_t m;
-    static uint32_t starts[256];            /* the letters its words start with (bit 31: read): most forms have none with q's */
+    static uint32_t starts[SCI_MOST], pairs[SCI_MOST];      /* the letters its words start with (bit 31: read), and their first two mixed: most forms have none with q's */
     char const *k, *l;
     if(!q[0] || !q[1]) return 255;
     if(!sci_named()) { l = sci_name(i, &k); return name_score(l, (int)strlen(l), k, q, false); }     /* (no names yet: nothing to keep) */
     unsigned c = (unsigned)(q[0] | 32) - 'a';
-    if(c < 26 && i < 256) {
+    if(c < 26 && i < SCI_MOST) {
         if(!starts[i]) {
             char const *t[2];
             t[0] = sci_name(i, &t[1]);
@@ -2586,10 +2597,10 @@ static int sci_score1(int i, char const *q)
             for(int j = 0; j < 2; j++)
                 for(char const *p = t[j]; *p; p++) {
                     unsigned d = (unsigned)(*p | 32) - 'a';
-                    if(d < 26 && (p == t[j] || !word_char(p[-1]))) starts[i] |= 1u << d;
+                    if(d < 26 && (p == t[j] || !word_char(p[-1]))) { starts[i] |= 1u << d; pairs[i] |= 1u << ((d * 11 + (p[1] | 32)) & 31); }
                 }
         }
-        if(!(starts[i] >> c & 1)) return 255;
+        if(!(starts[i] >> c & 1) || (isalpha((uint8_t)q[1]) && !(pairs[i] >> ((c * 11 + (q[1] | 32)) & 31) & 1))) return 255;
     }
     uint8_t *s = kept_score(&m, i, q);
     if(!*s) { l = sci_name(i, &k); *s = keep(name_score(l, (int)strlen(l), k, q, false)); }
@@ -2605,15 +2616,16 @@ static bool one_out(char const *a, int n, char const *q)        /* one letter ch
 }
 static bool sci_near(char *w)                               /* w as the science word it nearly is */
 {
-    int n = sci_count(), m = (int)strlen(w);
+    int own = sci_count(), m = (int)strlen(w), n = m < 6 ? own : sci_all();     /* (at each letter: no more than it needs) */
     for(int i = 0; i < n; i++) {
         char const *k;
+        int min = i < own ? 5 : 7;              /* (Computer Science has everyday words: "matrox" is no matrix) */
         sci_name(i, &k);
         while(*k) {
             char const *e = k;
             for(char c; (c = *e) && c != ' '; ) e++;
             int l = (int)(e - k);
-            if(l < 31 && l >= m - 1 && l <= m + 1 && one_out(k, l, w)) { memcpy(w, k, l); w[l] = 0; return true; }
+            if(l < 31 && l >= min && l >= m - 1 && l <= m + 1 && one_out(k, l, w)) { memcpy(w, k, l); w[l] = 0; return true; }
             k = e + (*e == ' ');
         }
     }
@@ -2668,13 +2680,13 @@ static int sci_order(int i)
 }
 static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *found, int n)
 {
-    uint8_t sc[SCI_MAX + 4];
-    uint16_t of[SCI_MAX + 4], pick[NSCI];
+    uint8_t sc[SCI_MOST];
+    uint16_t of[SCI_MOST], pick[NSCI];
     char q[80] = "", w[72];
-    int all = sci_count() + sci_subjects(), at = 0, low = 255;
+    int all = sci_all(), at = 0, low = 255, cs0 = sci_count() + sci_subjects(), lowc = 255;     /* (from cs0 on: Computer Science) */
     uint32_t maths = words_hit;
     if(!os_extras || !sci_subjects()) return n;
-    if(all > SCI_MAX + 4) all = SCI_MAX + 4;
+    if(all > SCI_MOST) all = SCI_MOST;
     static struct { char typed[24], read[32]; } was[8];     /* the words before the one being typed: read once, not at each letter */
     int j = 0;
     for(char const *p = raw; next_word(&p, w); j++) {
@@ -2691,14 +2703,16 @@ static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *f
     for(int i = 0; i < all; i++) {
         int s = words_score(sci_score1, i, q);
         sc[i] = (uint8_t)(s > 255 ? 255 : s);
-        if(sc[i] < low) low = sc[i];
+        if(i < cs0 && sc[i] < low) low = sc[i];
+        if(i >= cs0 && sc[i] < lowc) lowc = sc[i];
     }
-    if(low == 255 || low / MISS * 2 > wq.n) return n;
-    for(int i = 0; i < all; i++) of[i] = sc[i] / MISS == low / MISS ? (uint16_t)sci_order(i) : 0xffff;
+    if(lowc / MISS > low / MISS || lowc / MISS * 2 > wq.n) lowc = 255;
+    if(low / MISS * 2 > wq.n) low = 255;
+    for(int i = 0; i < cs0; i++) of[i] = low != 255 && sc[i] / MISS == low / MISS ? (uint16_t)sci_order(i) : 0xffff;
     bool ours = maths != (1u << wq.n) - 1;                  /* a word that no maths row has, or the words together in a form */
     for(; at < NSCI; at++) {
         int b = 0;
-        for(int i = 1; i < all; i++) if(of[i] < of[b]) b = i;
+        for(int i = 1; i < cs0; i++) if(of[i] < of[b]) b = i;
         if(of[b] == 0xffff) break;
         ours |= of[b] < APART;
         of[b] = 0xffff;
@@ -2724,6 +2738,14 @@ static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *f
         fputc('\n', stderr);
     }
 #endif
+    /* Computer Science's tools behind all that, for it has everyday words; before it for a term that maths has not */
+    int first = lowc < MISS && cs_term(q) ? 0 : n, k = first;
+    for(int s = lowc / MISS * MISS, e = s + MISS; s < e && lowc != 255; s++)
+        for(int i = cs0; i < all && at < NSCI; i++) if(sc[i] == s) {
+            memmove(found + k + 1, found + k, (size_t)(n - k) * sizeof *found);
+            found[k++] = (uint16_t)(SCI0 + SCISUB + i - sci_count());
+            n++; at++;
+        }
     return n;
 }
 static int home_sci(char const *raw, uint16_t *found, int n)
@@ -2754,7 +2776,10 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
     uint32_t first = 0;                     /* V200AQAMATHS: the letters q's words start with: most rules stop there */
     for(char const *p = q; *p; p++) if(p == q || p[-1] == ' ') first |= 1u << (*p & 31);
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
-        if(!(first >> (means[m].words[0] & 31) & 1)) continue;
+        char const *w = means[m].words;
+        if(!(first >> (w[0] & 31) & 1)) continue;
+        while(*w && *w != ' ') w++;
+        if(*w && !(first >> (w[1] & 31) & 1)) continue;        /* (nor its second word) */
         if(!means[m].label && !may_lead(means[m].type & ~AT_HOME)) continue;
         bool dx = !strcmp(means[m].words, "dx") && !strchr(q, ' ');      /* (dx alone: dy/dx first, the integral second) */
         int it = ((means[m].type & AT_HOME) && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + xs_kept(means[m].type & ~AT_HOME);
@@ -3134,7 +3159,7 @@ static int home_pick(int picked, cursor_t *c)
     void (*behind)(void) = catalog_behind;
     bool home, typed = false;
     if(picked == SCINONE) return home_open_app(11);
-    if(picked >= SCI0 && picked < HROW0) home = picked >= SCI0 + SCISUB ? sci_run(picked - SCI0 - SCISUB) : sci_open(picked - SCI0);
+    if(picked >= SCI0 && picked < HROW0) { int own = picked - SCI0 - SCISUB - sci_subjects(); home = own >= cs_count() ? cs_run() : own >= 0 ? cs_open_tool(own) : picked >= SCI0 + SCISUB ? sci_run(picked - SCI0 - SCISUB) : sci_open(picked - SCI0); }
     else if(picked >= SOLVE0 && picked < SOLVE0 + XS_N) home = xq_solve_only(picked - SOLVE0);
     else if(picked >= SETROW0 && picked < SCREEN0) home = settings_search_open(picked - SETROW0, behind);
     else if(picked >= ELEM0 && picked < ELEM0 + 119) return hs_open_elem(picked - ELEM0);

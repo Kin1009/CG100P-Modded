@@ -678,7 +678,7 @@ static bool t_disc(A, uint8_t const *ch)
     int nn = 0;
     if(all) r = c_list(0, 0);
     cx r1 = r;
-    nn = xa_lead(c, S_X, u, k, &r1, ne);
+    nn = xa_calls.lead(c, S_X, u, k, &r1, ne);
     take();
     if(nn < 0 || cas_error) return fail("Math ERROR", "No range found for the letter", 0);
     if(!all) r = r1;

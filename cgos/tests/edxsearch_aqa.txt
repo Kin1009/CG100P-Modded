@@ -1,6 +1,6 @@
 mapped
 centre radius	Circle: Centre, Radius, Points	circle()  Circle: Centre, Radius	circle3()  Circle Through 3 Points
-express integral	integrate()  Integral \xe6\xbb	Partial Fractions  Question
+express integral	integrate()  Integral \xe6\xbb	Partial Fractions  Question	Expression from a Table	Regular Expression
 evaluate the model	Exponential Model  Question	linmodel()  Linearise a Model	Model: a Formula Given  Question	Assumptions, Comment on a Model	Further: Goodness of Fit, \xe6V\xe5\xc2
 contradiction	Proof, Counter Example  Question
 maximum occurs	Stationary Points  Question	FMax(,,)  Function Maximum	maxX  X-Data Maximum	maxY  Y-Data Maximum	statpts()  Stationary Points
@@ -16,7 +16,7 @@ log	logcombine()  Combine Logs	log()	logab(,)	linmodel()  Linearise a Model	vpgr
 lie interval	Sign Change  Equation	Root: Sign Change, Iteration
 expansion	Binomial  Expansions	Binomial Expansion  Question	Binomial: One Coefficient, Find k	Further: Maclaurin Series
 wheel
-function defined	inverse()  Inverse Function	F Result  Function Table Result	FMax(,,)  Function Maximum	FMin(,,)  Function Minimum	compose()  Composite gf(x)
+function defined	Function: Domain, Range, Inverse	inverse()  Inverse Function	F Result  Function Table Result	FMax(,,)  Function Maximum	FMin(,,)  Function Minimum
 find range	fnrange()  Domain and Range	inverse()  Inverse Function	compose()  Composite gf(x)	pcart()  Parametric to Cartesian	Range  Graph Solve
 at least one stationary	Stationary Points  Question	leastn()  Least n (At Least One)	At least 1 = 1 - P(none); same type	statpts()  Stationary Points	Remainder Exponentiation
 parallel vector	vpar()  Parallel Vectors: Find k	vmeet()  Lines Meet?	Forces as Vectors: F=ma  Question	Points: Parallel, Which Shape?	Further: 3D Lines and Planes
@@ -26,10 +26,10 @@ points satisfy	Lines and Points  Equation	Fixed-Point Iteration  Equation	statpt
 solutions	Further: Differential Equation
 equation of tangent	Tangent and Normal  Question	Tangent to y=f(x)	Tangent: parametric curve	Circle: Centre, Radius, Points
 composite	compose()  Composite gf(x)	Composite gf(x)  Function tab	Function: Domain, Range, Inverse	Further: Centre of Mass, Parts
-three terms geometric	Variable Acceleration  Question	Geometric Series  Formula Solver
+three terms geometric	Geometric Series  Formula Solver
 linear relationship	linmodel()  Linearise a Model	simult()  Simultaneous Equations	Simultaneous  Equation	Further: Differential Equation	Further: Total of Normal Values
 use model	Exponential Model  Question	linmodel()  Linearise a Model	Model: a Formula Given  Question	Integration by Substitution	Assumptions, Comment on a Model
-prove odd	Proof, Counter Example  Question
+prove odd	Proof, Counter Example  Question	Are They Equal?  Computer Science
 suitable interval	Trig Solve  Equation	Sign Change  Equation	fnrange()  Domain and Range	Trig Equation  Question	Root: Sign Change, Iteration
 roots of equation	solve()  Solve Exact	pcart()  Parametric to Cartesian	SolveN()  Solve Equation (SolveN)	Tangent to y=f(x)	Discriminant: How Many Roots
 passes through	Circle: Centre, Radius, Points	vplane()  Plane Through 3 Points	circle3()  Circle Through 3 Points	Further: Horizontal Circle
@@ -41,7 +41,7 @@ integration	integrate()  Integral \xe6\xbb	By Parts  Integration	By Substitution
 factor constant	Factor Theorem  Question
 decreasing	Stationary Points  Question	Sequence Behaviour  Recursion	Connected Rates of Change
 intersects distinct	Lines and Points  Equation	Discriminant: How Many Roots	Simultaneous (Curves)  Equation	Further: Three Planes  Question	Further: 3D Lines and Planes
-functions defined	inverse()  Inverse Function	F Result  Function Table Result	FMax(,,)  Function Maximum	FMin(,,)  Function Minimum	compose()  Composite gf(x)
+functions defined	Function: Domain, Range, Inverse	inverse()  Inverse Function	F Result  Function Table Result	FMax(,,)  Function Maximum	FMin(,,)  Function Minimum
 infinity geometric	Geometric Series  Formula Solver	Further: Series C+\x7fPS  Question
 maximum number	Stationary Points  Question	FMax(,,)  Function Maximum	maxX  X-Data Maximum	maxY  Y-Data Maximum	Ran#  Random Number (0 to 1)
 positive	Vectors: Points A, B, C  Question	Motion with Vectors i, j  Question	Points: Parallel, Which Shape?	Further: Motion with Vectors
@@ -51,13 +51,13 @@ prove that	Show That  (Start, Target)	verify()  Verify Identity	Proof, Counter E
 limitation	Exponential Model  Question	limit()  Limit	Lower  Confidence Int Lower Limit	Upper  Confidence Int Upper Limit	firstp()  First Principles
 greatest height	fnrange()  Domain and Range	R sin(x+\xe6@), Max and Min  Question	Largest or Smallest: Area, Volume	Constant Acceleration  Question	Projectiles  Question
 straight line graph	Constant Acceleration  Question	Lines and Points  Equation	linmodel()  Linearise a Model	Graph&Table	Conic Graphs
-estimate population	Further: Confidence Interval
+estimate population	Exponential Model  Question	Further: Confidence Interval
 random variable	dtable()  Discrete Table E, Var	cpdf()  Continuous pdf E, Var	Discrete  Distribution	Further: Total of Normal Values	Further: pdf f(x), cdf F(x)
 mean standard deviation	Mean, SD, quartiles  1-Variable	Mean, SD from sums	Normal Distribution  Question	Mean, SD, Outliers, Compare	Further: Poisson Distribution
-accepted
+accepted	Finite State Machine
 statistics calculate	Calculate	Statistics	Days Calculation  Financial	Bond Calculation  Financial	Further: r and Regression Line
-hypothesis	Hypothesis Test	binomtest()  Binomial Test	Binomial Hypothesis Test	Normal Hypothesis Test  Question	Correlation Hypothesis Test
-level of significance	Hypothesis Test	Binomial Hypothesis Test	Normal Hypothesis Test  Question	Further: t Test, Wilcoxon Test
+hypothesis	Binomial Hypothesis Test	Normal Hypothesis Test  Question	Hypothesis Test	binomtest()  Binomial Test	Correlation Hypothesis Test
+level of significance	Binomial Hypothesis Test	Normal Hypothesis Test  Question	Hypothesis Test	Further: t Test, Wilcoxon Test
 complete venn	Venn Diagram: Three Sets	\xe6\xc4 \xe6\xc3 ' |  Venn symbols	compsq()  Complete Square	circle()  Circle: Centre, Radius	Conditional Probability  Question
 scatter diagram	Further: r and Regression Line	Further: Estimate from a Line	Further: Explain, Comment
 associated probabilities	Two-Way Table: Probability	Further: Matrices  Question
@@ -92,16 +92,16 @@ light inextensible string	Further: Explain, Mechanics	Assumptions, Comment on a 
 quota sample	Sampling methods
 box plot	Box plot: min, Q1, Med, Q3, max
 discriminant	Discriminant: How Many Roots
-gradient of curve	implicit()  Implicit dy/dx	Tangent to y=f(x)	Tangent: parametric curve	Stationary Points  Question	Tangent and Normal  Question
+gradient of curve	Tangent and Normal  Question	implicit()  Implicit dy/dx	Tangent to y=f(x)	Tangent: parametric curve	Stationary Points  Question
 area between curves	Area Between  Question	Tangent to y=f(x)	Tangent: parametric curve
 converges to root	Fixed-Point Iteration  Equation
 area segment	Arc and Sector  Question
 harmonic form	rform()  Harmonic Form: Rcos, Rsin	R sin(x+\xe6@), Max and Min  Question	R Form  Calculate TOOLS
 first term ratio	Geometric Series  Formula Solver	Equation with Logs  Question
-counter example	cexample()  Counter-Example	Proof, Counter Example  Question
+counter example	Proof, Counter Example  Question	cexample()  Counter-Example
 suvat	Constant Acceleration  Question
 stationary train	Stationary Points  Question	statpts()  Stationary Points	Implicit Curve  Question	Parametric Curve  Question	Gradient from First Principles
-displacement	Constant Acceleration  Question	Variable Acceleration  Question	Velocity-Time Graph  Question	Motion with Vectors i, j  Question	Further: Motion with Vectors
+displacement	Variable Acceleration  Question	Constant Acceleration  Question	Velocity-Time Graph  Question	Motion with Vectors i, j  Question	Further: Motion with Vectors
 about to slip
 about to tilt	Moments  Question	Further: Slide or Topple  Question
 resultant of forces	Forces as Vectors: F=ma  Question	Free Body  Formula Solver	Further: Forces at a Point	Further: Rod, Peg or Hinge

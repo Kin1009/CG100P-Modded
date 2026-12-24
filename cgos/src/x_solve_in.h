@@ -76,16 +76,11 @@ void carry_num(char const *key, double v);
 bool part_cmd(char const *h, char const *c, char const *l, char *ascii, int size, int f);
 bool t_mech(A, int form, signed char const *map, int nmap);
 
-/* x_mech.c: Edexcel's mechanics and vectors (its forms: x_eqx.c's eforms[]) */
-bool em_slope(A, uint8_t const *ch);
-bool em_proj(A, uint8_t const *ch);
-bool em_ladder(A, uint8_t const *ch);
-bool em_varacc(A, uint8_t const *ch);
-bool em_fma(A, uint8_t const *ch);
-bool em_stages(A);
-bool em_vect(A, uint8_t const *ch);
-bool em_vline(A);
-
-/* x_alg.c */
-void xa_clear(cx e, int s);                             /* EDXFIX2: the line that multiplies e = 0 by its one bottom */
+/* x_mech.c: Edexcel's mechanics and vectors (its forms: x_eqx.c's eforms[]). Its code and x_alg.c's are in the forms' pack
+   (LATE_CODE, coldstr.h), so nothing outside may name a function of theirs: they are called through these tables */
+typedef struct {
+    bool (*slope)(A, uint8_t const *ch), (*proj)(A, uint8_t const *ch), (*ladder)(A, uint8_t const *ch), (*varacc)(A, uint8_t const *ch),
+         (*fma)(A, uint8_t const *ch), (*stages)(A), (*vect)(A, uint8_t const *ch), (*vline)(A);
+} em_calls_t;
+extern em_calls_t const em_calls;
 #endif

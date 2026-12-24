@@ -179,7 +179,7 @@ def collect():
             pieces = [text]
             if text.count('\n') >= 1 and max(map(len, text.split('\n'))) < 26 and 'popup_message' not in ''.join(calls[:1]):
                 pieces = text.split('\n')           # a setting's choices
-            elif text.count('|') and f in ('x_eqx.c', 'x_eqx_stats.h', 'x_basen.c', 'x_solve.c'):
+            elif text.count('|') and (f in ('x_eqx.c', 'x_eqx_stats.h', 'x_basen.c', 'x_solve.c') or re.match(r'cs(_\w+)?\.c$', f)):
                 pieces = text.split('|')            # a form's choices
             for p in pieces:
                 if not wanted(p, calls):
