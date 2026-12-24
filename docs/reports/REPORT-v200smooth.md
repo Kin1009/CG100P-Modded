@@ -89,7 +89,7 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
 
 **Memory:** fixed memory is 480 bytes more than main's, for this job and the two merged into it together (v200g3d, v200stop); the brief asked for none. The working space comes from the heap while a line is drawn; without it, the line is drawn as Casio's.
 
-**Size:** the core is 1,949,732 bytes of 2,097,152. About 28 KB of it are this job's.
+**Size:** the core is 1,949,728 bytes of 2,097,152. About 28 KB of it are this job's.
 
 ## 5. Checks
 
@@ -103,7 +103,7 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
 - **A simulator with address and undefined-behaviour checks** over 306 graph, conic, geometry and 3D key lists, some in dark themes, Large Text and Full Screen: nothing found.
 - **Changed tests:**
   - Those that count rows in Display Settings or Calculate's settings: the new count.
-  - `opt1_screens.txt`: 29 of its lines recorded again. In 28 only a scroll bar is different (one more row in the search list or on the settings page). In one, a search for CA, v200stop's Old Calculations is now listed below the tools. Every last screen is the same.
+  - `opt1_screens.txt`: 17 of its lines recorded again. Only a scroll bar is different in them (one more row in the search list or on the settings page), and every last screen is the same.
   - `v200g3dtest` waits longer after a key: the emulator can lose a tap that comes while a picture is drawn.
   - `themetest` and `gcseboardtest` wrote settings files with the wrong checksum now that there are more than 80 settings. Real old files load.
   - `v1giactest` took one picture while giac was still working. If the first picture is not the reference it looks again 1.5 and 2 seconds later. The answer itself was right.
