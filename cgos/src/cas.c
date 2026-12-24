@@ -72,6 +72,9 @@ static cx mknum(int64_t p, int64_t q)
 void cas_reset(void)
 {
     if(!N && !cas_init(0, 0, 0)) return;
+    /* V200CRASH: 0 is "no expression", and reads as the number 0 (its first): it was never filled in, so asking what an
+       expression that could not be read holds went wherever the memory said */
+    N[0] = (cas_node_t){ .type = C_NUM };
     nn = 1; nk = 0; nq = 0;
     cas_gen++;
     cas_error = CAS_OK;
@@ -119,8 +122,8 @@ void cas_keep(cas_mark_t m, cx *v, int n)
 
 static int64_t gcd64(int64_t a, int64_t b)
 {
-    if(a < 0) a = -a;
-    if(b < 0) b = -b;
+    if(a < 0) a = (int64_t)-(uint64_t)a;       /* (the lowest number has no opposite: it stays) */
+    if(b < 0) b = (int64_t)-(uint64_t)b;
     while(b) { int64_t t = a % b; a = b; b = t; }
     return a;
 }
@@ -128,8 +131,8 @@ static int64_t gcd64(int64_t a, int64_t b)
 /* r = a op b in lowest terms; false on overflow */
 static bool q_norm(cnum *r, int64_t p, int64_t q)
 {
-    if(q == 0) return false;
-    if(q < 0) { if(p == INT64_MIN || q == INT64_MIN) return false; p = -p; q = -q; }
+    if(q == 0 || p == INT64_MIN || q == INT64_MIN) return false;        /* (V200CRASH: it has no opposite, and -1 into it traps) */
+    if(q < 0) { p = -p; q = -q; }
     int64_t g = gcd64(p, q);
     if(g > 1) { p /= g; q /= g; }
     r->p = p; r->q = q;
@@ -906,7 +909,17 @@ static char const *ps;
 static cx p_rel(void);
 static cx p_sum(void);
 
-static void syntax(void) { if(!cas_error) cas_error = CAS_SYNTAX; }
+static bool unread;                 /* V200CRASH: what stopped the reading was the typing: 1/() is a Syntax ERROR, not 1/0 */
+static void syntax(void) { if(!cas_error) { cas_error = CAS_SYNTAX; unread = true; } }
+static cx read_all(void)
+{
+    bool was = unread;
+    unread = false;
+    cx v = p_rel();
+    if(unread && cas_error == CAS_MATH) { cas_error = CAS_SYNTAX; cas_why = NULL; }
+    unread = was;
+    return v;
+}
 
 static cx p_number(void)
 {
@@ -1156,7 +1169,7 @@ static cx p_rel(void)
 cx cas_parse_arg(char const **s)
 {
     ps = *s;
-    cx v = p_rel();
+    cx v = read_all();
     *s = ps;
     return cas_error ? 0 : v;
 }
@@ -1164,7 +1177,7 @@ cx cas_parse_arg(char const **s)
 cx cas_parse(char const *ascii)
 {
     ps = ascii;
-    cx v = p_rel();
+    cx v = read_all();
     if(*ps) syntax();
     return cas_error ? 0 : v;
 }

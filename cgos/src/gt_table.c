@@ -594,8 +594,8 @@ void gt_split_key(int k)
 }
 static int split_table_tools(void)
 {
-    popitem_t it[10];
-    int map[10], n = 0;
+    popitem_t it[11];
+    int map[11], n = 0;             /* (V200CRASH: all eleven, CSV too; it was 10) */
     it[n] = (popitem_t){ "Switch Active Window", NULL, 0 }; map[n++] = 100;
     it[n] = (popitem_t){ "Set Table Domain", NULL, 0 }; map[n++] = 0;
     it[n] = (popitem_t){ "Graph Points", NULL, 0 }; map[n++] = 101;

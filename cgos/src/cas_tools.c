@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <stdio.h>
+#include "txtadd.h"
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -229,18 +230,18 @@ static void trap_line(double h, double const *y, int n, bool dec4)
 {
     char t[72], v[24];
     int k = TRAP_NUM(t, sizeof t, h);
-    k += snprintf(t + k, sizeof t - k, "/2(");
-    TRAP_NUM(v, sizeof v, y[0]); k += snprintf(t + k, sizeof t - k, "%s", v);
-    TRAP_NUM(v, sizeof v, y[n]); k += snprintf(t + k, sizeof t - k, "%s%s", y[n] < 0 ? "" : "+", v);
+    k = txt_add(t, sizeof t, k, "/2(");
+    TRAP_NUM(v, sizeof v, y[0]); k = txt_add(t, sizeof t, k, "%s", v);
+    TRAP_NUM(v, sizeof v, y[n]); k = txt_add(t, sizeof t, k, "%s%s", y[n] < 0 ? "" : "+", v);
     if(n > 1) {
-        k += snprintf(t + k, sizeof t - k, "%s+2(", k > 30 ? " " : "");
+        k = txt_add(t, sizeof t, k, "%s+2(", k > 30 ? " " : "");
         for(int i = 1; i < n; i++) {
             TRAP_NUM(v, sizeof v, y[i]);
-            k += snprintf(t + k, sizeof t - k, "%s%s", i > 1 && y[i] >= 0 ? "+" : "", v);
+            k = txt_add(t, sizeof t, k, "%s%s", i > 1 && y[i] >= 0 ? "+" : "", v);
         }
-        k += snprintf(t + k, sizeof t - k, ")");
+        k = txt_add(t, sizeof t, k, ")");
     }
-    k += snprintf(t + k, sizeof t - k, ")");
+    k = txt_add(t, sizeof t, k, ")");
     if(k < (int)sizeof t - 1) cas_work(t, 0);       /* too long to show: the rule's words alone */
 }
 

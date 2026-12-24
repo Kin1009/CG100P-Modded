@@ -93,8 +93,9 @@ static int poly_gcd(cx const *a, int da, cx const *b, int db, cx *g)
 static cx poly_primitive(cx *c, int deg)
 {
     int64_t p, q, L = 1, G = 0;
+    if(deg < 0) return 0;                   /* (V200CRASH: nothing left of it) */
     for(int i = 0; i <= deg; i++) {
-        c_rational(c[i], &p, &q);
+        if(!c_rational(c[i], &p, &q)) return 0;         /* (a decimal: V200CRASH) */
         int64_t g = L, b = q;
         while(b) { int64_t t = g % b; g = b; b = t; }
         if(L / g > INT64_MAX / 4 / q) return 0;
@@ -307,7 +308,8 @@ static bool try_quadratic(int64_t *c, int *deg, int64_t qa, int64_t qb, int64_t 
         int64_t f = r[k + 2] / qa, t1, t2;
         quo[k] = f;
         if(__builtin_mul_overflow(f, qb, &t1) || __builtin_mul_overflow(f, qc, &t2)) return false;
-        r[k + 2] = 0; r[k + 1] -= t1; r[k] -= t2;
+        r[k + 2] = 0;
+        if(__builtin_sub_overflow(r[k + 1], t1, &r[k + 1]) || __builtin_sub_overflow(r[k], t2, &r[k])) return false;     /* (V200CRASH) */
     }
     if(r[1] || r[0]) return false;
     memcpy(c, quo, (n - 1) * sizeof *c);

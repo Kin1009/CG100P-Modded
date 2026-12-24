@@ -93,6 +93,8 @@ int sim_snprintf(char *out, size_t size, char const *fmt, ...)
 {
     va_list a;
     if(fx_star(fmt)) return fx_rubbish(out, size, fmt);
+    /* V200CRASH: a size below 0 ("sizeof t - k" with k past the end) is no limit at all: it writes over what comes after */
+    if(size > 1u << 30) { fprintf(stderr, "SIM: a text already longer than its place is added to: \"%s\"\n", fmt); abort(); }
     va_start(a, fmt);
     int n = vsnprintf(out, size, fmt, a);
     va_end(a);
@@ -2069,6 +2071,12 @@ int main(int argc, char **argv)
             i++;
             for(int k = 0; i < argc && strcmp(argv[i], "--"); i++, k++) if(k < 16) snprintf(f[k], sizeof f[k], "%s", argv[i]);
             i++;
+            for(int k = 0; k < 17; k++) {       /* V200CRASH: only what the form can give */
+                extern int xq_solve_options(int t, int i) __attribute__((weak));
+                int o = xq_solve_options ? xq_solve_options(t, k) : 0;
+                if(o < 0) f[k][0] = 0;
+                c[k] = o > 0 ? c[k] % o : 0;
+            }
             xs_sink_t const s = { solve_value, solve_shown, solve_line };
             char const *title = "", *why = NULL;
             int field = -1;

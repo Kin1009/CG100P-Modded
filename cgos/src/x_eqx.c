@@ -50,6 +50,7 @@ void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.
 #include "coldstr.h"
 #include "parts.h"
 #include <stddef.h>
+#include "txtadd.h"
 extern char working_title[48];
 
 #define VALUE_Y 48
@@ -1903,7 +1904,7 @@ static void deg_first(expr_t *e)
         else if(e->it[k].code == ',' && depth == 1) { cursor_t c = { e, k }; m2_insert_string(&c, "\x9c"); return; }
     }
 }
-static char ttag[640];
+static char ttag[720];
 static int tmap[20];                    /* option -> Graph&Table row */
 
 //--- State ------------------------------------------------------------------------------
@@ -2988,12 +2989,12 @@ static bool execute_(void)
                 /* WK1: a field after the points (Length, m, n): appended when filled */
                 bool coord = i >= 1 && (form->f[i - 1].kind == F_HEAD || (i >= 2 && form->f[i - 2].kind == F_HEAD)
                                         || (i >= 3 && form->f[i - 3].kind == F_HEAD));
-                if(!coord && a[i][0]) len += snprintf(cmd + len, sizeof cmd - len, ",%s", a[i]);
+                if(!coord && a[i][0]) len = txt_add(cmd, sizeof cmd, len, ",%s", a[i]);
                 continue;
             }
-            len += snprintf(cmd + len, sizeof cmd - len, "%s(%s,%s", i ? "," : "", a[i + 1], a[i + 2]);
-            if(three) len += snprintf(cmd + len, sizeof cmd - len, ",%s", a[i + 3][0] ? a[i + 3] : "0");
-            len += snprintf(cmd + len, sizeof cmd - len, ")");
+            len = txt_add(cmd, sizeof cmd, len, "%s(%s,%s", i ? "," : "", a[i + 1], a[i + 2]);
+            if(three) len = txt_add(cmd, sizeof cmd, len, ",%s", a[i + 3][0] ? a[i + 3] : "0");
+            len = txt_add(cmd, sizeof cmd, len, ")");
         }
         snprintf(cmd + len, sizeof cmd - len, ")");
         break; }
@@ -3080,9 +3081,9 @@ static bool execute_(void)
                     return false;
                 }
                 m2_to_ascii(tcell[i][c], t, sizeof t);
-                len += snprintf(cmd + len, sizeof cmd - len, "%s%s", i ? "," : "", t);
+                len = txt_add(cmd, sizeof cmd, len, "%s%s", i ? "," : "", t);
             }
-            len += snprintf(cmd + len, sizeof cmd - len, c ? "))" : "),(");
+            len = txt_add(cmd, sizeof cmd, len, c ? "))" : "),(");
         }
         /* G7: Find's ends (empty: none) and which of them are < */
         double end[2] = { NAN, NAN };
@@ -4364,7 +4365,8 @@ static bool run_cmd(char const *cmd)
                     if(!nd) add_text("Other form:", true);
                     done[nd++] = w;
                     add_row("", c_rel(R_EQ, val, c_raw(C_POW, (cx[]){ c_int(w), c_rat(1, 2) }, 2)));
-                    if(nrows) rows[nrows - 1].d = rows[nrows - 1].x;   /* exact under FORMAT too: 2.83=2.83 says nothing */
+                    /* exact under FORMAT too: 2.83=2.83 says nothing (V200CRASH: none, not the exact one twice: both are freed) */
+                    if(nrows) { m2_free(rows[nrows - 1].d); rows[nrows - 1].d = NULL; }
                 }
             }
         }
@@ -5438,9 +5440,9 @@ bool xq_poly(int tool, value_t const *c, int deg, void (*behind)(void))
         char t[80] = "0";
         if(e) { ev_show(c[i], c[i].exact ? 1 : 2, e); m2_to_ascii(e, t, sizeof t); m2_free(e); }
         int p = deg - i;
-        if(p > 1) len += snprintf(given_ascii + len, sizeof given_ascii - len, "%s(%s)x^(%d)", i ? "+" : "", t, p);
-        else if(p == 1) len += snprintf(given_ascii + len, sizeof given_ascii - len, "+(%s)x", t);
-        else len += snprintf(given_ascii + len, sizeof given_ascii - len, "+(%s)", t);
+        if(p > 1) len = txt_add(given_ascii, sizeof given_ascii, len, "%s(%s)x^(%d)", i ? "+" : "", t, p);
+        else if(p == 1) len = txt_add(given_ascii, sizeof given_ascii, len, "+(%s)x", t);
+        else len = txt_add(given_ascii, sizeof given_ascii, len, "+(%s)", t);
     }
     m2_free(given);
     given = NULL;
@@ -5529,6 +5531,17 @@ bool xq_trig_form(void)                 /* NOV3FIX1: from search (solve, trig, i
 
 /* V1SOLVE: Solve a Question. Its type picked by the question's words (catalog_solve_pick), then its setup;
    BACK from the setup goes back to the types. A new type starts with its fields empty. True: HOME */
+#ifdef M2_HOST
+/* V200CRASH: how many options field i of type t has (0: it is typed; -1: no such field), for the simulator's --solve */
+int xq_solve_options(int t, int i)
+{
+    if(t < 0 || t >= XS_N || i >= sform(t)->nf || sform(t)->f[i].kind == F_HEAD) return -1;
+    int n = 1;
+    if(sform(t)->f[i].kind != F_CHOICE) return 0;
+    for(char const *p = sform(t)->f[i].tag; p && *p; p++) n += *p == '|';
+    return n;
+}
+#endif
 bool xq_solve_form(int t)
 {
     if(t < 0 || t >= XS_N) return false;
@@ -5672,7 +5685,7 @@ static int graph_options(int f)
         char t[40];
         m2_to_linear(gt_fn[i].e, t, sizeof t);
         if(strlen(t) > 28) memcpy(t + 26, "...", 4);
-        len += snprintf(ttag + len, sizeof ttag - len, "%sy%d=%s", n ? "|" : "", i + 1, t);
+        len = txt_add(ttag, sizeof ttag, len, "%sy%d=%s", n ? "|" : "", i + 1, t);
         if(i == f) at = n;
         tmap[n++] = i;
     }
