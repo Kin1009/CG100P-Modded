@@ -139,7 +139,7 @@ check('... put right', 'Syntax ERROR' not in t, t)
 check('HOME half way: nothing was taken', row(lines(F + '5 EXE UP 7 HOME EXP')) in (None, '5') and row(lines(F + '5 EXE UP 7 HOME EXP BACK 2')) == '5', lines(F + '5 EXE UP 7 HOME EXP BACK 2'))
 
 #    left on a card with the + on, opened with it off: one of Casio's screens, with the numbers typed
-import tempfile
+import scratch, tempfile
 for k in ('2 4 EXE 3 EXE', '2 NEXTTAB', '9', '7 EXE 1 2 EXE'):
     with tempfile.TemporaryDirectory() as st:
         run('EXP ' + k + ' PAUSE=6000', SIM_STORE=st)

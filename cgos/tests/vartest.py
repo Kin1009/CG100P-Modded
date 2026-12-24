@@ -12,6 +12,7 @@
 3. Damaged files (short, wrong magic, bad checksum, bad records, noise) are
    ignored: the simulator runs on and the menu shows an empty store."""
 import io, math, os, random, shutil, struct, subprocess, sys, tempfile, zlib
+import scratch
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

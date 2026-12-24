@@ -20,6 +20,7 @@ more themes as well and a better theme selector that's more simplistic").
     a move maps no more than one whole frame.
 Prints 'passed N of M'."""
 from tabline import norm_array
+import scratch
 import io, os, re, subprocess, sys, tempfile, shutil
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np

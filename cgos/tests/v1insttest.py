@@ -18,6 +18,7 @@ The installer binary (1.0.0 or later, which has the cudb command): $CU_INSTALLER
 (tools/make-dist.sh and refresh-installer.sh build there).
     python3 tests/v1insttest.py [-v] [--update]"""
 import os
+import scratch
 import re
 import shutil
 import subprocess

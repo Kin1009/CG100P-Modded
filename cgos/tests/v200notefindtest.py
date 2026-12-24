@@ -12,6 +12,7 @@
   * the list and the viewer agree in 6000 broken files (sim --cudb-fuzz).
     python3 tests/v200notefindtest.py"""
 import os, re, shutil, subprocess, sys, tempfile
+import scratch
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')
 LETTER = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))

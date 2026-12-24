@@ -18,6 +18,7 @@ Run without SIM_VANILLA (all of it is extras); the vanilla checks set SIM_VANILL
     tests/ux6test.py [word ...] [--update] [-v]
 """
 import io, os, re, shutil, subprocess, sys, tempfile
+import scratch
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
 src = open('../tools/mkcatalog.py', encoding='latin1').read()

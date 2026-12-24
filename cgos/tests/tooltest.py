@@ -3,8 +3,9 @@
     python3 tests/tooltest.py [--update]
 tooltest_cases.txt: harness lines "tool NAME;arg;arg"; tooltest_expected.txt: its output, checked by hand."""
 import os, re, subprocess, sys
+import scratch
 HERE = os.path.dirname(os.path.abspath(__file__))
-exe = '/tmp/tooltest'
+exe = scratch.DIR + '/tooltest'
 subprocess.check_call(['gcc', '-O1', '-g', '-fsanitize=address,undefined', '-I', HERE + '/../src', '-o', exe, HERE + '/castest.c']
     + [HERE + '/../src/' + f for f in ('cas.c', 'cas_alg.c', 'cas_int.c', 'cas_trig.c', 'cas_ineq.c', 'cas_sim.c', 'cas_series.c', 'cas_ode.c', 'cas_tools.c')] + ['-lm'])
 cases = [l.strip() for l in open(HERE + '/tooltest_cases.txt') if l.strip()]

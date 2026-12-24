@@ -8,6 +8,7 @@ below the P(...) row is compared with Casio's own tail for the same whole number
 With SIM_VANILLA=1 Casio's four rows only.
     python3 tests/tailtest.py [-v]"""
 import os, re, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction as F
 from math import comb

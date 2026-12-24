@@ -1,5 +1,6 @@
 """V200CARET: runs the simulator with the typing cursor's steps collected (v200carettest.py, v200caretsheets.py)."""
 import glob, os, re, shutil, subprocess, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.environ.get('THEME_SIM', HERE + '/../sim/build/sim')

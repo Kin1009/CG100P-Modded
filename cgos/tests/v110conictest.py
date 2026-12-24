@@ -13,6 +13,7 @@
 8. bad     values out of a form's condition: "Invalid Setting", never a graph; Modify keeps the last good value
 Prints 'passed N of M'."""
 import io, json, os, re, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
@@ -32,7 +33,7 @@ def run(keys, **kw):
     env = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
     env.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_RAD='1')
     env.update(kw)
-    p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=180, env=env, cwd='/tmp')
+    p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=180, env=env, cwd=scratch.DIR)
     return p.returncode, p.stdout, p.stderr.decode('latin-1')
 
 def last_texts(err):
@@ -91,7 +92,7 @@ SCR = {'types': '8', 'cartesian': '8 OK DOWN', 'polar': '8 DOWN OK', 'param': '8
        'trace': P0 + GRAPH + 'TOOLS 3', 'modify': P0 + GRAPH + 'TOOLS 4 RIGHT', 'asym': HY + GRAPH + 'TOOLS 2 4', 'typing': P0 + ' UP 1 2'}
 def one(a):
     t, n = a
-    lg = '/tmp/v110conic_%d_%d_%s.log' % (os.getpid(), t, n)
+    lg = scratch.DIR + '/v110conic_%d_%d_%s.log' % (os.getpid(), t, n)
     rc, _, _ = run(SCR[n], SIM_THEME=str(t), SIM_THEMECHECK='1', SIM_THEMELOG=lg)
     bad = open(lg).read().strip() if os.path.exists(lg) else ''
     if os.path.exists(lg): os.remove(lg)

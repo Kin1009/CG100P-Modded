@@ -7,6 +7,7 @@ Every line there is to type in is played twice: with Casio's cursor and a rest a
 the screen without a cursor), and with the smooth one. On each step the panel may differ from the first only in the cursor's box
 at that step, and the last step is the frame Casio's cursor has."""
 import os, re, struct, subprocess, sys, tempfile, shutil
+import scratch
 import numpy as np
 from v200caretlib import run, carets, par, W, H
 os.chdir(os.path.dirname(os.path.abspath(__file__)))

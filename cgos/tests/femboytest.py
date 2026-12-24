@@ -19,6 +19,7 @@ extra stuff") and its extras (src/theme.c, FEMBOY).   tests/femboytest.py [-v] [
 5. The other themes have none of it: no gradient, no hearts, frames with and without SIM_FBPLAIN the same.
 Prints 'passed N of M'."""
 from tabline import norm
+import scratch
 import io, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw

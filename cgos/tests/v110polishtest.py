@@ -21,6 +21,7 @@ r"""V110POLISH (REPORT-v110polish.md): what CG100+ added looks as if Casio drew 
 POLISH_THM=<a CG100P.THM> (V110MYTHEME, from v110mythemetest.py): 1 to 6 on that file's own themes instead of the built-in ones.
 Prints 'passed N of M'."""
 import colorsys, glob, io, os, re, subprocess, sys, tempfile, shutil
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image

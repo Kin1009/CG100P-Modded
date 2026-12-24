@@ -227,7 +227,7 @@ v200aqafmtest 208 208
 v200disctest 1550 1550
 v200fmoptstest 156 156
 v200notefindtest 48 48
-groupstest 70 70
+groupstest 72 72
 v200carettest 307 307
 v200caretemutest 14 14
 menunumtest 147 147

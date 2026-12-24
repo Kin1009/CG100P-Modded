@@ -42,6 +42,7 @@ status-bar picture scraped from the OS. Now it shows the OS's own level.
   src    keywait.c, theme.c and main.c are wired to it.
     python3 tests/bat2test.py [-v]"""
 import ctypes
+import scratch
 from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 import glob
 import os

@@ -12,6 +12,7 @@ conform/summary.txt. The cursor is ignored (Casio's blinks): any 3-column
 black bar at least 18 rows tall is removed from both screens before diffing.
 """
 import os
+import scratch
 import subprocess
 import sys
 import numpy as np
@@ -19,7 +20,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'conform')
-TMP = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'cg100-conform')
+TMP = scratch.path('conform')
 TR = 'user@threadripper'
 RESET = ['HOME', '1', 'wait=600', 'AC', 'TOOLS', 'wait=400', '3', 'wait=400', '1', 'wait=500', 'AC']
 
@@ -105,14 +106,15 @@ def run(name, keys):
         r1 = subprocess.run([os.path.join(HERE, 'emu')] + seq + ['wait=400', 'shot=' + emu_png],
                             capture_output=True, text=True)
     else:   # the emulator on the Threadripper (CDP 9333)
-        remote = '/tmp/conform-' + name + '.png'
+        remote = 'conform-' + name + '.png'               # (in the emulator's folder there, and deleted once it is here)
         r1 = subprocess.run(['ssh', '-o', 'ConnectTimeout=5', TR,
                              'cd ~/dev/cg100-plus/emu && CDP_PORT=9335 ./emu ' + ' '.join(seq + ['wait=400', 'shot=' + remote])],
                             capture_output=True, text=True, stdin=subprocess.DEVNULL)
         if os.path.exists(emu_png):
             os.remove(emu_png)
         if r1.returncode == 0:
-            subprocess.run(['scp', '-q', TR + ':' + remote, emu_png])
+            subprocess.run(['scp', '-q', TR + ':dev/cg100-plus/emu/' + remote, emu_png])
+            subprocess.run(['ssh', TR, 'rm -f ~/dev/cg100-plus/emu/' + remote], stdin=subprocess.DEVNULL)
     r2 = subprocess.run(['cg100-remote'] + seq + ['wait=400', 'shot=' + calc_png],
                         capture_output=True, text=True)
     if not os.path.exists(emu_png) or not os.path.exists(calc_png) or r2.returncode:
