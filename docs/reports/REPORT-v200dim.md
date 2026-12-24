@@ -75,7 +75,7 @@ Measured before the last merges. With everything merged the default was measured
 
 The first 80 values had no room left. v200stop and v200caret had already added a second block to the file, with a checksum and a count of its own, and *Behind Menus* is
 its last value, after the cursor's and *Graph Lines*. The first 96 bytes and their count of 80 stay as they were, so a build from before the second block still reads those 80 settings,
-and only the newer ones are at their defaults there. A file without *Behind Menus* in it reads as Automatic (tested).
+and only the newer ones are at their defaults there. CG100+ 1.0.x knows fewer and starts with its own settings, as with every 2.0.0 build so far. A file without *Behind Menus* in it reads as Automatic (tested).
 
 ## 4. Also found and put right
 
@@ -95,7 +95,7 @@ and only the newer ones are at their defaults there. A file without *Behind Menu
   In each only corner pixels or the scroll bar differ. v110polishtest's "Coming in a future update." in three dark themes has the new outline and shadow.
 - **A Memory ERROR found on the way:** with many parts opened one after another, a question in Solve a Question stopped with it (partscachetest). It was in v200smooth
   already and is fixed there; that fix is in here, and the suite passes.
-- The four builds have no errors. The core is 1,928,428 bytes after the last merge; the limit is 2,097,152.
+- The four builds have no errors. The core is 1,953,728 bytes after the last merge; the limit is 2,097,152.
 - **Memory:** the picture kept behind a popup takes 177 KB, twice what the old one took. It comes first from memory the apps' own heap does not use, and only
   when a theme or Darken needs it: with the dots in Light nothing is taken.
 
