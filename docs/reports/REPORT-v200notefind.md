@@ -64,8 +64,8 @@ use the same code to compare words, so what the list finds the open file marks.
 
 | | before | now |
 |---|---|---|
-| core, CGOS.g3a | 1,901,696 | 1,907,876 (189,276 left under 2 MiB) |
-| the parts | | the same but for a few bytes of packing (CGMATHS 208 fewer, the others 40 more at most) |
+| core, CGOS.g3a | 1,909,888 | 1,915,756, 5,868 more (181,396 left under 2 MiB) |
+| the parts | | none has new code; packing makes them up to 92 bytes longer |
 
 ## 6. What is missing or was seen
 
