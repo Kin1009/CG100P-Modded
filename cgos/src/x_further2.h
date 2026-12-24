@@ -2378,10 +2378,15 @@ static double lev(cx e, int s, double v)
 }
 static double simpson(cx f, int s, double a0, double b0)
 {
-    int n = 2000;                           /* midpoints: an end with no value is left out */
-    double t = 0;
-    for(int i = 0; i < n; i++) t += lev(f, s, a0 + (b0 - a0) * (i + .5) / n);
-    return t * (b0 - a0) / n;
+    /* three points in each strip (Gauss): an end with no value is left out. (2000 midpoints took the calculator over a second,
+       and the reduction formula asks five times) */
+    int n = 160;
+    double t = 0, h = (b0 - a0) / n, d = .3872983346207417 * h;
+    for(int i = 0; i < n; i++) {
+        double m = a0 + (i + .5) * h;
+        t += 5 * (lev(f, s, m - d) + lev(f, s, m + d)) + 8 * lev(f, s, m);
+    }
+    return t * h / 18;
 }
 /* the value given, R = k: the letter in it (none: a check) */
 static bool given_value(char const *t, int f, cx R)

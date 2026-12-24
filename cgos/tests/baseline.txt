@@ -170,7 +170,7 @@ v200aqamathstest 79 79
 v110fmmechtest 195 195
 v110maths3test 80 80
 edxstatstest 74 74
-lettertest 3190 3190
+lettertest 3342 3342
 edxmechtest 132 132
 scitest 1852 1852
 edxalgebratest 85 85
@@ -185,7 +185,7 @@ pycmptest 797 797
 py129libtest 88 88
 py129safetest 64 64
 v200kinbigtest 7247 7247
-v200qpicstest 313 313
+v200qpicstest 343 343
 v200binomtest 735 735
 v200edgestest 701 701
 v200cstest 1933 1933
