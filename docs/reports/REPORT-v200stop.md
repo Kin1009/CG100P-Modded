@@ -2,7 +2,8 @@
 
 Branch v200stop. No other repo was touched. Nothing was flashed, copied to a calculator, pushed or published. Everything here ran in the
 PC simulator or in the emulator (Casio's OS 02.20, both builds): **none of it was run on a real calculator**.
-No inbox notes came in for this job.
+One inbox note came in (23 Dec, size) and was acted on: the normal build must stay under what the loader copies to RAM. After the merge with
+main it has 16,216 B left; this job's code is about 7 KB of that, and nothing had to be moved or removed.
 
 **Was:** once CG100+ had started on something long, no key was looked at until it was done. A solve that found nothing kept the calculator
 busy for minutes, and the only way out was RESTART. Nothing on the screen said that it was working.
@@ -119,6 +120,7 @@ Work Out Again for Casio's way; HOME's search finds it with copy, history, redo,
 - **Cost:** a sum of 2000 terms takes 1.37 s, not 1.36 s, on the emulated calculator; graphs the same; Trig Solve 1.5 to 2 % more.
   costtest counts 1 to 3 % more instructions on most graph keys and 7 to 11 % more in the three trig sequences: there the PC's quick arithmetic makes the asking look large.
 - The Break over Distribution's graph differs from Casio's by about 520 pixels, all in the numbers along its axes, so that frame is not in the test.
+- After the merge with main: every suite that needs no emulator, and `v200stoptest` in the emulator (314 of 314). The full run is the last step of the job.
 - Statistics' graphs follow Distribution's way; Casio's own was not measured there.
 
 ## For Criftal
