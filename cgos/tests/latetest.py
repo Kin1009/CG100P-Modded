@@ -276,7 +276,7 @@ try:
     # GCSE Maths' names are indexed when that board is chosen, which may be long after the start; and with it chosen, forms of every pack in turn
     if 'gcse' in sciences:
         G = [k for k, e in MORE['gcse']]
-        board = lambda b: ' HOME 1 SETTINGS UP UP UP UP UP UP EXE ' + 'DOWN ' * b + 'EXE BACK HOME '
+        board = lambda b: ' HOME 1 SETTINGS UP UP UP UP UP UP UP EXE ' + 'DOWN ' * b + 'EXE BACK HOME '
         trips += [(('%s HOME %s HOME %s' % (g, h, g),), {'SIM_BOARD': '2'}) for g in G for h in G if g != h]
         trips += [(('%s %s HOME %s' % (g, i, b),), {'SIM_BOARD': '2'}) for g in G for i in IN for b in (W('TITRATION') + ' OK', W('RESISTIVITY') + ' OK')]
         trips += [((x + board(b) + y + board(c) + x,), {'SIM_BOARD': str(a)}) for a, b, c in ((0, 2, 0), (2, 1, 2), (1, 2, 0)) for x in (W('VOLUME') + ' OK 1 EXE', W('TITRATION') + ' OK 1 EXE', 'SQRT OK HOME SQRT') for y in (G[0], W('PROJECTILE'))]

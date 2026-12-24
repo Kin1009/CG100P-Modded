@@ -53,8 +53,21 @@ bool cas_init(int nodes, int kids, int nums)
     return true;
 }
 
+/* V200STOP: AC while the work goes on (busy.c work_stop; the host harnesses have none): as out of memory, which every
+   caller gives up at. Whoever began the work says "Break" and drops what comes back */
+extern uint8_t work_on __attribute__((weak));
+bool work_look(void) __attribute__((weak));
+#ifndef __sh__
+#define STOPPED() (work_look && work_on && work_look())
+#else
+#define STOPPED() (work_on && work_look())
+#endif
+bool cas_stopped(void) { return STOPPED(); }
+#define FIRST_NODES 6           /* cas_reset()'s own (0, 1, -1, 2, 1/2) are always made */
+
 static cx mk(int type, int sub, int n, cx const *ch)
 {
+    if(STOPPED()) { cas_error = CAS_MEMORY; return ZERO; }
     if(nn >= NMAX || nk + n > KMAX) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }
     N[nn].type = type; N[nn].sub = sub; N[nn].n = n; N[nn].a = nk;
     for(int i = 0; i < n; i++) K[nk++] = ch[i];
@@ -63,6 +76,7 @@ static cx mk(int type, int sub, int n, cx const *ch)
 
 static cx mknum(int64_t p, int64_t q)
 {
+    if(nn >= FIRST_NODES && STOPPED()) { cas_error = CAS_MEMORY; return ZERO; }
     if(nn >= NMAX || nq >= QMAX) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }
     N[nn].type = C_NUM; N[nn].sub = 0; N[nn].n = 0; N[nn].a = nq;
     Q[nq].p = p; Q[nq].q = q; nq++;
@@ -72,6 +86,9 @@ static cx mknum(int64_t p, int64_t q)
 void cas_reset(void)
 {
     if(!N && !cas_init(0, 0, 0)) return;
+    /* V200CRASH: 0 is "no expression", and reads as the number 0 (its first): it was never filled in, so asking what an
+       expression that could not be read holds went wherever the memory said */
+    N[0] = (cas_node_t){ .type = C_NUM };
     nn = 1; nk = 0; nq = 0;
     cas_gen++;
     cas_error = CAS_OK;
@@ -120,8 +137,8 @@ void cas_keep(cas_mark_t m, cx *v, int n)
 
 static int64_t gcd64(int64_t a, int64_t b)
 {
-    if(a < 0) a = -a;
-    if(b < 0) b = -b;
+    if(a < 0) a = (int64_t)-(uint64_t)a;       /* (the lowest number has no opposite: it stays) */
+    if(b < 0) b = (int64_t)-(uint64_t)b;
     while(b) { int64_t t = a % b; a = b; b = t; }
     return a;
 }
@@ -129,8 +146,8 @@ static int64_t gcd64(int64_t a, int64_t b)
 /* r = a op b in lowest terms; false on overflow */
 static bool q_norm(cnum *r, int64_t p, int64_t q)
 {
-    if(q == 0) return false;
-    if(q < 0) { if(p == INT64_MIN || q == INT64_MIN) return false; p = -p; q = -q; }
+    if(q == 0 || p == INT64_MIN || q == INT64_MIN) return false;        /* (V200CRASH: it has no opposite, and -1 into it traps) */
+    if(q < 0) { p = -p; q = -q; }
     int64_t g = gcd64(p, q);
     if(g > 1) { p /= g; q /= g; }
     r->p = p; r->q = q;
@@ -764,12 +781,13 @@ double cas_eval(cx a, double const *sv)
     case C_ADD: { double s = 0; for(int i = 0; i < NC(a); i++) s += cas_eval(CH(a, i), sv); return s; }
     case C_MUL: { double s = 1; for(int i = 0; i < NC(a); i++) s *= cas_eval(CH(a, i), sv); return s; }
     case C_POW: {
+        if(STOPPED()) return NAN;
         double b = cas_eval(CH(a, 0), sv), e = cas_eval(CH(a, 1), sv);
         int64_t p, q;
         /* an odd root of a negative number is real: (-8)^(1/3) = -2 */
         if(b < 0 && c_rational(CH(a, 1), &p, &q) && q % 2 == 1) return ((p % 2) ? -1 : 1) * pow(-b, e);
         return pow(b, e); }
-    case C_FN: return fn_eval(N[a].sub, cas_eval(CH(a, 0), sv));
+    case C_FN: return STOPPED() ? NAN : fn_eval(N[a].sub, cas_eval(CH(a, 0), sv));
     }
     return NAN;
 }
@@ -907,7 +925,17 @@ static char const *ps;
 static cx p_rel(void);
 static cx p_sum(void);
 
-static void syntax(void) { if(!cas_error) cas_error = CAS_SYNTAX; }
+static bool unread;                 /* V200CRASH: what stopped the reading was the typing: 1/() is a Syntax ERROR, not 1/0 */
+static void syntax(void) { if(!cas_error) { cas_error = CAS_SYNTAX; unread = true; } }
+static cx read_all(void)
+{
+    bool was = unread;
+    unread = false;
+    cx v = p_rel();
+    if(unread && cas_error == CAS_MATH) { cas_error = CAS_SYNTAX; cas_why = NULL; }
+    unread = was;
+    return v;
+}
 
 static cx p_number(void)
 {
@@ -1160,7 +1188,7 @@ static cx p_rel(void)
 cx cas_parse_arg(char const **s)
 {
     ps = *s;
-    cx v = p_rel();
+    cx v = read_all();
     *s = ps;
     return cas_error ? 0 : v;
 }
@@ -1168,7 +1196,7 @@ cx cas_parse_arg(char const **s)
 cx cas_parse(char const *ascii)
 {
     ps = ascii;
-    cx v = p_rel();
+    cx v = read_all();
     if(*ps) syntax();
     return cas_error ? 0 : v;
 }

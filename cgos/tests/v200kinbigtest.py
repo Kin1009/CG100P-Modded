@@ -127,9 +127,9 @@ check('FORMAT: ten digits, rounded', o[1].startswith('4.023872601') and '1.23456
 left = ['sqrt(2)', 'pi', 'sin(30)', '1..2', '2+', '', '1/0', '0^(0)', '(~3)!', '2.5!', '(3`C5)', '2^(1/2)', 'MOD(5,0)', '{1,2}', '5`>A', 'Ran#', 'GCD(1/2,3)', 'e^(2)', '2x+1=5', '5!6', 'abs(1,2)', 'GCD(4)', '((((', '2,3', 'i^(2)', '10^(~40)']
 for a, o in zip(left, big(left)): check('left to the evaluator: ' + a, o == '-', o)
 for n in range(1, 12):
-    o = big(['1000!', '7*6'], SIM_BIGLOOKS=str(n))
+    o = big(['1000!', '7*6'], SIM_STOPAT=str(n))
     check('AC at look %d' % n, (o[0] == 'STOP' or o[0] == 'W %d' % f(1000)) and o[1] == 'W 42', (o[0][:20], o[1][:20]))
-check('AC: looked at while it works', big(['1000!'], SIM_BIGLOOKS='1') == ['STOP'])
+check('AC: looked at while it works', big(['1000!'], SIM_STOPAT='1') == ['STOP'])
 
 #--- 5. from HOME --------------------------------------------------------------------
 ON = '1 SETTINGS' + ' DOWN' * 11 + ' OK BACK BACK AC '
@@ -189,8 +189,11 @@ with tempfile.TemporaryDirectory() as d:
     check('after a start: kept from its decimal form too', shown(run('1', d)[1], '2568 digits'))
     v = [run(k, SIM_VANILLA='1', SIM_RAD='1', SIM_LOWER='0') for k in ('1 ' + K, '1 2 POW 6 4 EXE')]
     check('+ off: Casio\'s screens', shown(v[0][1], 'Math ERROR') and 'digits' not in v[0][1] + v[1][1])
-stop = run(ON + K, SIM_BIGSTOP='1')
-check('AC: the line is there, as typed, no message', not shown(stop[1], '2568 digits') and 'ERROR' not in stop[1])
+stop = run(ON + K, SIM_STOPAT='3')
+check('AC: Break over the line, as typed', not shown(stop[1], '2568 digits') and 'ERROR' not in stop[1] and 'Break' in stop[1])
+
+stop = [run(ON + K + ' DIV 9 9 9' + FA + 'EXE' + more, SIM_STOPAT='4:2') for more in ('', ' AC EXE')]
+check('AC in the next line: Ans keeps all its digits', 'Break' in stop[0][1] and digits(stop[1][1])[-1:] == ['1000'], (stop[0][1][-200:], digits(stop[1][1])[-1:]))
 
 #--- 6. OS 02.20's own words ----------------------------------------------------------
 NUM, PROB = ' CATALOG 4 %d ', ' CATALOG 3 %d '

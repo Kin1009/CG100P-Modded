@@ -31,7 +31,12 @@ bool giac_on(void) { return HAVE_GIAC; }
 #if HAVE_GIAC && !defined(M2_HOST)
 #include <gint/kmalloc.h>
 #include "cg.h"
+#include "os.h"
 __attribute__((used)) volatile uint32_t giac_mem[17] = { 0x474D454D };
+/* V200STOP: giac looks at AC every 100 ms itself: a tap between two looks was lost. The tick's interrupt (keywait.c)
+   sees every press and sets giac's own break flags (giac_cg_os.c) */
+extern volatile char ctrl_c, interrupted;
+void giac_halt(void) { ctrl_c = interrupted = 1; }
 static int geval(char const *in, char *out, int size, unsigned flags)
 {
     if(!giac_mem[1]) {
@@ -39,8 +44,11 @@ static int geval(char const *in, char *out, int size, unsigned flags)
         kmalloc_gint_stats_t *s = a ? kmalloc_get_gint_stats(a) : 0;
         if(s) giac_mem[10] = s->used_memory;
     }
+    if(work_stop()) return GIAC_CG_BREAK;           /* V200STOP */
     uint32_t t0 = cg_ms();
+    work_in_giac = true;
     int r = giac_cg_eval(in, out, size, flags);
+    work_in_giac = false;
     uint32_t dt = cg_ms() - t0;
     static char const *const names[4] = { "_uram", "_ld1", "_ld2", "_ld3" };
     static unsigned char const at[4] = { 2, 5, 11, 14 };

@@ -275,11 +275,15 @@ static void curves(double v, bool locus)
 }
 
 static int turn;
-static void frame(int k)
+/* false: AC while the curves were worked out (V200STOP): a short tap too */
+static int frame_how;
+static bool frame(int k)
 {
     double v = value_at(k);
     memcpy(gint_vram, page, PAGE);
+    work_begin();
     curves(v, false);
+    if((frame_how = work_end())) return false;
     draw_label();
     if(gt_set.showeq) {
         char n[24], t[32];
@@ -288,6 +292,7 @@ static void frame(int k)
         gt_readout(4, at_bottom(198), RED, t);
     }
     if(!speed) gt_status_prompt("Use [\xe6\x90]/[\xe6\x91]keys.");
+    return true;
 }
 static void busy(void) { busy_draw(turn++); }
 
@@ -313,25 +318,21 @@ static void apply_settings(void)
 
 static void (*under)(void);
 static int steps, nfn;
-static bool stopped;
 /* Locus: every step's curve, under the grid and the axes (measured) */
 static void draw_locus(void)
 {
     uint32_t last = cg_ms();
     gt_nfn = nfn;
-    for(int k = 0; k < steps && !gt_syntax_hit && !stopped; k++) {
+    for(int k = 0; k < steps && !gt_syntax_hit && !work_stop(); k++) {
         curves(value_at(k), true);
-        if(cg_ms() - last < 250) continue;
+        if(cg_ms() - last < 250 || work_halted()) continue;
         memcpy(page, gint_vram, PAGE);
         under();
         popup_progress("One Moment Please", 1000 * (k + 1) / steps);
+        work_icon_keep();
         dupdate();
         memcpy(gint_vram, page, PAGE);
         last = cg_ms();
-#ifndef M2_HOST
-        keys_update();
-        stopped = key_down(K_AC) || os_off_asked();
-#endif
     }
     gt_nfn = 0;
 }
@@ -343,22 +344,29 @@ static void play(void)
     /* the page: the window alone, with Locus's curves */
     int n = steps;
     nfn = gt_nfn;
-    stopped = gt_syntax_hit = false;
+    gt_syntax_hit = false;
     gt_status_draw = dyna_status;
     if(set_v[SI_LOCUS]) gt_under_draw = draw_locus;
     gt_nfn = 0;
+    work_begin();
     gt_draw_bare();
     gt_nfn = nfn;
     gt_under_draw = NULL;
     gt_status_draw = NULL;
-    if(stopped) return;
+    int how = work_end();
+    if(how) { work_break(how, behind_error); return; }      /* (measured: over "One Moment Please", then Setup) */
     memcpy(page, gint_vram, PAGE);
     make_label();
     int k = 0, way = 1, trips = 0;
     uint32_t due = cg_ms();
     turn = 0;
+    bool shown = false;
     while(1) {
-        frame(k);
+        if(!frame(k)) {             /* (measured: "Break" before the first graph shows, only the way back once they play) */
+            if(!shown) work_break(frame_how, behind_error);
+            return;
+        }
+        shown = true;
         if(gt_syntax_hit) { popup_message("Syntax ERROR", NULL, behind_error); return; }
         if(!speed) {
             dupdate();

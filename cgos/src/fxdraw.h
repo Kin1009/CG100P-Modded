@@ -14,13 +14,14 @@ enum { FX_CRT, FX_FADE, FX_SHUTTER, FX_DISSOLVE, FX_GLITCH, FX_RINGS, FX_COUNT }
 #define FX_W 396
 #define FX_H 224
 #define FX_COLS (FX_W / 4)
+#define FX_ROOTS 3365       /* V200CRASH: up to Rings' outer edge, 232 x 232 / 16 (it was 3300, and its edge read past them) */
 
 typedef struct {
     int16_t fall[FX_COLS];              /* Dissolve: rows each column of blocks has fallen; -1: gone */
     uint8_t late[FX_COLS], rnd[256];
     int8_t shift[FX_H]; uint8_t how[FX_H];     /* Glitch: each row's band */
     int16_t r0[10], r1[10];             /* Rings: what is left of each */
-    uint8_t root[1024 + 3300];          /* square roots: below 1024, then of 16 i */
+    uint8_t root[1024 + FX_ROOTS];      /* square roots: below 1024, then of 16 i */
 } fx_mem_t;
 
 /* row y of the picture, FX_W pixels, 4-byte aligned */

@@ -28,7 +28,7 @@ find = lambda w: ['HOME', 'CATALOG'] + ['DOT' if c == ' ' else LET[c] for c in w
 j = lambda r: ' | '.join(r['t'])
 
 #--- GCSE Maths: Exam Board
-ROW = 'HOME 1 SETTINGS UP UP UP UP UP UP '
+ROW = 'HOME 1 SETTINGS UP UP UP UP UP UP UP '
 def shown(r): return next((r['t'][i + 1] for i, x in enumerate(r['t'][:-1]) if x == 'Exam Board'), None)
 boards = lambda r: [x for x in r['t'] if x in ('AQA', 'Edexcel', 'GCSE')]
 for what, no in (('GCSE Maths', GCSE), ('A-level Maths', MATHS)):

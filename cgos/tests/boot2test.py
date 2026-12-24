@@ -395,7 +395,7 @@ def cfg_with(count, slot_value):
 old = cfg_with(slot, None)          # before BOOT2: the values up to SI_LOWER
 _, err9 = with_cfg(old, lambda st: sim(CALC + ' SHIFT AC ON', extra={'SIM_STORE': st}))
 case('setting: a CG100P.CFG from before BOOT2 (its values end before this one) loads, Power-off Animation On',
-     len(cfg) == 96 and 'OFF played' in err9, len(cfg))
+     len(cfg) == 128 and 'OFF played' in err9, len(cfg))
 b2 = cfg_with(len(order), 0)        # BOOT2's, Boot Screen Off: the same slot
 _, err10 = with_cfg(b2, lambda st: sim(CALC + ' SHIFT AC ON', extra={'SIM_STORE': st}))
 case('setting: one saved by BOOT2 with Boot Screen Off (its slot, %d) reads Power-off Animation Off: instant' % slot,
@@ -421,13 +421,13 @@ case('src: lib/power.c: for PowerOff(0) on 02.20 the applied level is made the u
      g > 0 and 'if(u >= 1 && u <= 5) *OS_LEVEL_APPLIED = u;' in pw[g:g + 200] and g < pw.index('gint_world_switch(GINT_CALL'))
 # V101TLB: no TLB repair any more (lib/codemap.c keeps the pages mapped): cg_power_wake comes straight after the call
 case('src: lib/power.c: cg_power_wake runs right after the OS\'s power-off returns, before the link is opened again',
-     re.search(r'gint_world_switch\(GINT_CALL\(ram \? \(void \*\)ram : \(void \*\)a, message \? 1 : 0\)\);[^\n]*\n\s*if\(cg_power_wake\) cg_power_wake\(\);[^\n]*\n(?s:.){0,400}?cg_remote_release\(\);', pw)
+     re.search(r'gint_world_switch\(GINT_CALL\(off_in_os, ram \? \(void \*\)ram : \(void \*\)a, message \? 1 : 0, \(void \*\)ev\)\);[^\n]*\n\s*if\(cg_power_wake\) cg_power_wake\(\);[^\n]*\n(?s:.){0,400}?cg_remote_release\(\);', pw)
      is not None and 'gtlb' not in pw)
 case('src: keywait.c: no off message with the extras (V1PWR: unless Casio) or for dead batteries; the picture only with Power-off Animation',
      'power_off_quiet = own || off_quiet;' in kw
      and 'bool own = !os_off_casio() && !off_quiet;' in kw
      and 'bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] && set_v[SI_OFFANIM] != 2; }' in kw
-     and 'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }' in kw
+     and 'static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || (set_v[SI_OSSAVE] & 1); }' in kw
      and 'if(!os_off_anim()) return NULL;' in open(os.path.join(ROOT, 'cgos', 'src', 'offstyle.c')).read()
      and 'os_hw_wake = os_extras ? os_wake_screen : NULL;' in kw
      and 'cg_power_off_with(os_power_off_message())' in kw)

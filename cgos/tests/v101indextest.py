@@ -230,7 +230,7 @@ def both_frames(sim, cmd):
 # --- run everything ---------------------------------------------------------------------------------------------
 HOMESYS = ['TAN', 'UP', 'OK']                     # HOME > System > CG100+ (as v1imptest)
 CALC = ['HOME', '1']
-ROW = CALC + ['SETTINGS'] + ['UP'] * 5            # V110FIXES: Calculate's Settings: the first row after Casio's nine (UP wraps)
+ROW = CALC + ['SETTINGS'] + ['UP'] * 6            # V110FIXES: Calculate's Settings: the first row after Casio's nine (UP wraps)
 CHOSEN = ROW + ['OK', 'DOWN', 'OK']
 PICK_INDEX = CHOSEN + ['BACK']
 def calc_cmd(name, *typed): return CALC + ['SHIFT', 'CATALOG'] + word(name) + ['EXE'] + keys(*typed) + ['EXE']

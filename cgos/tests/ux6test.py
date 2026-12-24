@@ -99,9 +99,9 @@ def frame(name, app, keys, store=None):
         os.makedirs('ux6_frames', exist_ok=True); im.save(path)
     check('frame ' + name, os.path.exists(path) and Image.open(path).convert('RGB').tobytes() == im.tobytes(), '(%s)' % keys)
 
-# Error Reasons on (V110FIXES: Calculate's Settings, the row above the last; kept in CG100P.CFG), in a folder copied for each run
+# Error Reasons on (V110FIXES: Calculate's Settings, third from the last; kept in CG100P.CFG), in a folder copied for each run
 REASONS = tempfile.mkdtemp(prefix='ux6r')
-run('os', '1 SETTINGS UP UP OK BACK HOME', store=REASONS)
+run('os', '1 SETTINGS UP UP UP OK BACK HOME', store=REASONS)
 COPIES = []
 def reasons():
     d = tempfile.mkdtemp(prefix='ux6s')

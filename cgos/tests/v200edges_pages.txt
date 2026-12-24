@@ -78,6 +78,7 @@ cs-tools | os | SQRT UP OK OK
 cs-form | os | SQRT UP OK DOWN DOWN OK OK TOOLS OK
 cs-table | os | SQRT UP OK DOWN DOWN OK OK TOOLS OK UP OK
 cs-facts | os | SQRT UP OK UP OK OK
+memory-files | os | COS NEXTTAB | | files
 dm-topics | os | 0 UP OK
 dm-table | os | 0 UP OK OK OK TOOLS OK DOWN OK
 dm-result | os | 0 UP OK OK OK TOOLS OK UP EXE

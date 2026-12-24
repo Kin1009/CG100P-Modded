@@ -53,3 +53,131 @@ bool busy_file(int what)
 }
 
 void busy_start(void) { cg_file_busy = busy_file; }
+
+/* V200STOP: work that may take long, in one place (os.h: work_begin, work_stop, work_end).
+   Measured on OS 02.20: the ring is there as soon as the work starts and turns once a second; AC ends the work at once
+   with "Break", and what was typed stays. Here it comes after WORK_SHOW_MS, so that work nobody waits for does not
+   flash it. AC is seen by the tick's interrupt (keywait.c watch(), every 16 ms), a short tap too; the work asks for it
+   with work_stop() wherever it goes round. Once stopped every evaluator fails at once until work_end(), so the loops
+   above them run out by themselves and give back what they took; whoever began the work drops the half answer. */
+#define WORK_SHOW_MS 100
+#define WORK_TURN_MS 1000
+uint8_t volatile work_halt;
+uint8_t work_on;
+static uint8_t looks, work_phase;
+static bool work_bar, work_shown;
+static bool work_quiet;                 /* SHIFT AC stopped the last one: the calculator goes off, "Break" is not said */
+static uint32_t work_next;
+static bool work_waited;                /* a message waited for its key in the middle of the work */
+
+static void work_icon(void)
+{
+    int x = busy_x(), y = FR_Y + 1;
+    uint16_t keep[22][30];              /* VRAM stays the program's, half a screen perhaps: only the panel has the ring */
+    for(int j = 0; j < 22; j++) memcpy(keep[j], gint_vram + DWIDTH * (y + j) + x, sizeof keep[j]);
+    busy_draw(work_phase++);
+    work_shown = theme_busy = true;
+    cg_update_rect(x, y, x + 29, y + 21);
+    for(int j = 0; j < 22; j++) memcpy(gint_vram + DWIDTH * (y + j) + x, keep[j], sizeof keep[j]);
+}
+
+void work_begin(void)
+{
+    if(work_on++) return;
+    work_halt = 0;
+    work_quiet = false;
+    looks = work_phase = 0;
+    work_shown = work_waited = false;
+    work_bar = theme_status_bar();
+    work_next = cg_ms() + WORK_SHOW_MS;
+#ifdef M2_HOST
+    sim_work_begin();
+#endif
+}
+
+void work_icon_own(void) { work_bar = false; }
+
+static void work_turn(void)
+{
+    uint32_t now = cg_ms();
+    if(work_waited) {
+        work_waited = work_shown = theme_busy = false;
+        work_next = now + WORK_SHOW_MS;
+        return;
+    }
+    if((int32_t)(now - work_next) < 0) return;
+    work_next = now + WORK_TURN_MS;
+    if(work_bar) work_icon();
+}
+/* the screen has just been drawn and says that it will take a while: the icon at once */
+void work_icon_now(void) { work_next = cg_ms(); work_turn(); }
+/* a frame is about to be sent in the middle of the work: the ring in it, where it is (drawn over before the work's end) */
+void work_icon_keep(void) { if(work_shown && work_bar) busy_draw(work_phase - 1); }
+/* from the tick's interrupt while giac works: the program itself draws nothing then */
+bool volatile work_in_giac;
+void work_tick(void) { if(work_on && work_in_giac && !work_halt) work_turn(); }
+
+bool work_look(void)
+{
+    if(!work_on) return false;
+    if(work_halt) return true;
+#ifdef M2_HOST
+    if(sim_work_looks) sim_work_look();
+    if(work_halt) return true;
+#endif
+    if(++looks & 3) return false;       /* (the clock and the icon: one look in four) */
+    work_turn();
+    return false;
+}
+
+/* 0: the work is done; WORK_BREAK: AC; WORK_OFF: SHIFT AC (no message: the calculator goes off at the next key wait) */
+int work_end(void)
+{
+    if(!work_on || --work_on) return work_halt;
+    int how = work_halt;
+    work_halt = 0;
+    if(work_shown) {                    /* the bar as the screen has it, if nothing is drawn after this */
+        int x = busy_x(), y = FR_Y + 1;
+        work_shown = theme_busy = false;
+        if(theme_status_bar()) cg_update_rect(x, y, x + 29, y + 21);
+    }
+    if(how == WORK_BREAK) work_key_used();
+    work_quiet = how == WORK_OFF;
+    return how;
+}
+
+/* Leaving goes on as work that is stopped: the evaluators, the popups and the drawing know already. A loop that takes no
+   BACK gets it LEAVE_TRIES times, then the keys are its own */
+#define LEAVE_TRIES 40
+bool work_leaving;
+static uint8_t left_tries;
+void work_leave(int how)
+{
+    if(!how || work_on) return;
+    work_break(how, NULL);
+    work_halt = (uint8_t)how;
+    work_on = 1;
+    work_shown = false;
+    work_leaving = true;
+    left_tries = 0;
+}
+bool work_left(void)
+{
+    if(!work_leaving) return false;
+    work_leaving = false;
+    work_on = 0;
+    work_halt = 0;
+    return true;
+}
+int work_back(void)
+{
+    if(!work_leaving) { work_waited = work_on; return -1; }     /* (a key wait begins) */
+    if(++left_tries <= LEAVE_TRIES) return K_BACK;
+    work_left();
+    return -1;
+}
+
+bool work_no_message(char const *t) { return (work_on && work_halt) || (work_quiet && t && !strcmp(t, "Break")); }
+
+/* the message, over what behind() draws */
+void work_break(int how, void (*behind)(void)) { if(how == WORK_BREAK && !work_on) popup_message("Break", NULL, behind); }

@@ -9,6 +9,7 @@
 #include <gint/drivers/r61524.h>
 #include <gint/hardware.h>
 #include <gint/kmalloc.h>
+#include <gint/mpu/tmu.h>
 #include <gint/timer.h>
 #include <stdlib.h>
 #include <string.h>
@@ -139,6 +140,27 @@ uint32_t cg_ms(void)
         return cu_clock_ms() - g_cu0;
 #endif
     return g_ms;
+}
+
+/* V200G3D: between two ticks, from how far the tick's own timer has counted down */
+uint32_t cg_us(void)
+{
+#if defined(GINT_CU) && GINT_CU >= 1
+    if(g_cu)
+        return (uint32_t)cu_clock_us();
+#endif
+    uint32_t ms, all, left;
+    if(g_timer < 0)
+        return g_ms * 1000;
+    do {
+        ms = g_ms;
+        all = g_timer < 3 ? SH7305_TMU.TMU[g_timer].TCOR : SH7305_ETMU[g_timer - 3].TCOR;
+        left = g_timer < 3 ? SH7305_TMU.TMU[g_timer].TCNT : SH7305_ETMU[g_timer - 3].TCNT;
+    } while(ms != g_ms);
+    uint32_t us = g_tick * 1000;
+    if(!all || left > all)
+        return ms * 1000;
+    return ms * 1000 + (uint32_t)((uint64_t)us * (all - left) / all);
 }
 
 /* BATLOG1: how long the CPU has slept (the key waits' sleeps and cg_sleep_ms)

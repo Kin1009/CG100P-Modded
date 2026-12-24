@@ -25,6 +25,7 @@ enum { HS_APP,          /* a: the app (apps.h, HOME order) */
        HS_G3D,          /* V110G3D: 3D Graph, at a template (a: Line, Plane, Sphere, Cylinder, Cone) */
        HS_CALCF,        /* Calculate's TOOLS form a, row b (xq_calc_form; an answer OK'd goes to Calculate) */
        HS_DB,           /* Database: a 0 the Periodic Table, 1 the Physical Constants, 2 My files */
+       HS_LINK,         /* V200KINFIX: Link (usblink.h link_run's go) */
        HS_HELP,         /* Calculate's Help page */
        HS_FIN };        /* Financial's calculation a (fin.h FM_*), its Setup */
 #define HSF_OVERRIDE 1  /* not listed itself: what catalog.c's topic row of the same label opens from HOME */
@@ -64,6 +65,7 @@ enum { HS_BACK, HS_HOME, HS_QUIT };
 #define HOME_ADDIN_PICK 2000           /* catalog_home_exit: + an add-in of HOME's (home.c turns it into HOME_ADDIN + n) */
 extern bool catalog_home;               /* catalog.c: set by calc_search for one search (HOME's) */
 extern int catalog_home_exit;           /* catalog.c: -1, or what home_run is to return (HOME_EXIT, HOME_ADDIN_PICK + i) */
+bool home_has(int app);                 /* country.c: the app is on this OS's HOME (02.00 has no E-CON5) */
 int home_addins(void);                  /* home.c: the add-ins on HOME, and their names */
 char const *home_addin_name(int i);
 int hs_open(int row, void (*behind)(void));
