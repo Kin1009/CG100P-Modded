@@ -69,10 +69,10 @@ function(cg100_addin)
   # Such a build is GPL-3.0-or-later as a whole, since giac is (REPORT-khicas1.md 1.1); without
   # CG_GIAC nothing changes (CG_GIAC is 0, giac_cg_*() are not called). giac makes the image larger
   # than the loader's RAM limit: CG_ROM_MIB defaults to 8 then, and the add-in runs from flash.
-  # ROM n: the add-in may be n MiB. ROM_K k: k KiB instead, when n MiB is too little and n + 1 too much (CG100+: 3520,
-  # 23 Dec). That is all the Casio Unlocked loader copies to RAM: 0x370000 bytes, not counting the file's 0x7000 of header (CODE_MAX,
-  # G3A_HEADER in cu-loader's src). It does count the 4 bytes of checksum behind the image, which the linker doesn't know of:
-  # cgos/tests/loadertest.py and CI look at the file itself. What the image takes, the heap loses.
+  # ROM n: the add-in may be n MiB. ROM_K k: k KiB instead (CG100+: 2020, so a file of 2 MiB with its 28 KiB of header). The Casio Unlocked
+  # loader copies up to 3520 KiB to RAM: 0x370000 bytes, not counting the file's 0x7000 of header (CODE_MAX, G3A_HEADER in cu-loader's
+  # src). It does count the 4 bytes of checksum behind the image, which the linker doesn't know of: cgos/tests/loadertest.py and CI look
+  # at the file itself. What the image takes, the heap loses: CG100+'s limit is that of its core, the rest is in PARTS (docs/ARCHITECTURE.md).
   set(giac "$ENV{CG_GIAC}")
   set(rom "$ENV{CG_ROM_MIB}")
   if(A_GIAC AND giac)

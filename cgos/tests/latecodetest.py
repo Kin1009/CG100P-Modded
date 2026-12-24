@@ -3,7 +3,7 @@
 Each subject is one long session. A round: a form to its result, a menu on top, the Catalog over it, Solve a Question with a menu, and
 the form again.
     tests/latecodetest.py [--mixed N] [--rounds N] [--subject bio|chem|phys|gcse] [ADD-IN.g3a [REFERENCE.g3a]]        (3 rounds; ../CGOS.g3a)
---mixed N: instead, one session through all the subjects and Solve a Question (GCSE as the board where there is one, so that all are there). The order is
+--mixed N: instead, one session through all the subjects, Python and Solve a Question (GCSE as the board where there is one, so that all are there). The order is
 random, but each is opened after each other one; menus on top, the calculator switched off and on at each one's second time; N forms of each in turn.
 Checked: the session ends without a stop; code did run from the parts; nothing of them was fetched or read before the unpacked bytes were
 written back, or from a line the caches still had of another part (latecode_emu/icache.go: a strict model of those caches, for the
@@ -69,6 +69,7 @@ def emulator():
 FILES = {'bio': ['sci_bio_cases'], 'chem': ['sci_chem_cases'], 'phys': ['sci_phys_cases'], 'gcse': ['sci_gcse_%s_cases' % x for x in ('alg', 'geo', 'num', 'stat')]}
 FILES = {s: f for s, f in FILES.items() if os.path.exists(f[0] + '.py')}             # (GCSE Maths: where it is there)
 FILES['notes'] = []
+if A.mixed: FILES['python'] = []         # (the largest: opening it closes the others when memory is short, and they come back at other places)
 STAT = '4 PREVTAB PREVTAB PREVTAB '         # (its first tab, wherever it was left)
 NOTES = [('Conditions', '3 BACK OK TOOLS DOWN OK'), ('Which Test?', STAT + 'NEXTTAB PGUP PGUP OK 3 TOOLS DOWN OK DOWN DOWN OK'), ('Design', STAT + 'TOOLS UP OK UP OK'),
          ('Conditions, on', '3 BACK OK TOOLS DOWN OK PGDOWN'), ('Other Methods', STAT + 'TOOLS UP OK UP UP OK'), ('Mean', STAT + 'NEXTTAB PGUP PGUP OK DOWN DOWN OK TOOLS DOWN OK DOWN OK')]
@@ -94,6 +95,7 @@ def steady(k, board):
 def forms(sub, want, gcse=False):
     """[(form, its keys from HOME to the result)]: forms whose own code works out something, one case each, that has an answer and is steady"""
     board = dict(SIM_BOARD='2') if gcse or sub == 'gcse' else {}
+    if sub == 'python': return [('Python', 'POW NEXTTAB 1 PLUS 2 EXE'.split())]
     if sub == 'notes': return [(f, k) for f, k in ((f, k.split()) for f, k in NOTES) if steady(k, {})][:want]
     ms = [importlib.import_module(f) for f in FILES[sub]]
     src = ''.join(open(f, encoding='latin1').read() for f in glob.glob('../src/sci_%s*' % sub))
@@ -158,7 +160,7 @@ def ended(run):
     d, p = run
     p.wait()
     log = open(d + '/log', errors='replace').read()
-    m = re.search(r'ICACHE: (\d+) instructions and \d+ constants from the parts, \d+ lines dropped by icbi, (\d+) stale, (\d+) before write-back, (\d+) old', log)
+    m = re.search(r'ICACHE: (\d+) instructions and \d+ constants from the parts, (\d+) lines dropped by icbi, (\d+) stale, (\d+) before write-back, (\d+) old', log)
     return p.returncode, [int(x) for x in m.groups()] if m else None, log[-300:]
 
 def pic(d, n):
@@ -172,10 +174,11 @@ if A.mixed:
     print('mixed, %d openings: %s' % (len(walk), ', '.join('%s (%s)' % (n, w) for w, n in walk)), flush=True)
     runs = [start(A.addin, 'mixed', st)] + ([start(A.reference, 'mixed-ref', st)] if A.reference else [])
     code, ic, log = ended(runs[0])
-    print('   instructions run from the packs, stale, before write-back, old constants:', ic, flush=True)
+    print('   instructions run from the packs, lines dropped, stale, before write-back, old constants:', ic, flush=True)
     d = runs[0][0]
     check('mixed: the session ends', code == 0, log)
-    check('mixed: code ran from the packs, and only what was unpacked there', ic and ic[0] > 0 and not any(ic[1:]), ic)
+    check('mixed: code ran from the packs, and only what was unpacked there', ic and ic[0] > 0 and not any(ic[2:]), ic)
+    check('mixed: memory of a closed part was used again for another', ic and ic[1] > 0, ic)
     first = {}
     for i, w in enumerate(walk):
         a, b = pic(d, '%02da-result.png' % (i + 1)), pic(d, '%02db-on-again.png' % (i + 1))
@@ -197,9 +200,9 @@ for sub in [] if A.mixed else A.subject or FILES:
     runs = [start(A.addin, sub, st)] + ([start(A.reference, sub + '-ref', st)] if A.reference else [])
     off = start(A.addin, sub + '-off', steps(sub, fs[:1]), IC_OFF='1')
     code, ic, log = ended(runs[0])
-    print('   instructions run from the pack, stale, before write-back, old constants:', ic, flush=True)
+    print('   instructions run from the pack, lines dropped, stale, before write-back, old constants:', ic, flush=True)
     check(sub + ': the session ends', code == 0, log)
-    check(sub + ': code ran from the pack, and only what was unpacked there', ic and ic[0] > 0 and not any(ic[1:]), ic)
+    check(sub + ': code ran from the pack, and only what was unpacked there', ic and ic[0] > 0 and not any(ic[2:]), ic)
     d = runs[0][0]
     for i in range(len(fs)):
         a = pic(d, '%02da-result.png' % (i + 1))
@@ -212,6 +215,6 @@ for sub in [] if A.mixed else A.subject or FILES:
         print('   %d pictures, %d not as the reference has them' % (len(names), len(bad)), flush=True)
         check(sub + ': every picture as the reference has it', not bad, bad)
     code, ic, log = ended(off)
-    check(sub + ': without the flush the model complains', ic is None or sum(ic[1:]) > 0, ic)
+    check(sub + ': without the flush the model complains', ic is None or sum(ic[2:]) > 0, ic)
 print('latecodetest: passed %d of %d' % (passed, total))
 sys.exit(passed != total)

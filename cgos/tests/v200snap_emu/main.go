@@ -294,6 +294,33 @@ func main() {
 			}
 			_, err := e.WriteMemory(uint32(a), buf, false)
 			fmt.Println("poke", as, len(buf), err)
+		case "heap":
+			// V200CORE: heap=START: the free bytes of a gint heap (its blocks from START on, kmalloc/arena_gint.c), and the largest free block
+			a, _ := strconv.ParseUint(v, 16, 32)
+			free, most, blocks := 0, 0, 0
+			first := uint32(a) + 68
+			if s := make([]byte, 4); true { // (its statistics are between, if it keeps some)
+				e.ReadMemory(uint32(a)+64, s, false)
+				if s[0] != 0 {
+					first += 28
+				}
+			}
+			for p := first; blocks < 200000; blocks++ {
+				h := make([]byte, 4)
+				if _, err := e.ReadMemory(p, h, false); err != nil {
+					break
+				}
+				n := int(h[1])<<16 | int(h[2])<<8 | int(h[3])
+				if h[0]&2 == 0 {
+					free += n
+					most = max(most, n)
+				}
+				if h[0]&4 != 0 {
+					break
+				}
+				p += 4 + uint32(n)
+			}
+			fmt.Println("heap free", free, "largest", most, "blocks", blocks+1)
 		case "seq":
 			// a panel every N ms for M slices, written when the frame changes
 			ns, ms, _ := strings.Cut(v, ":")

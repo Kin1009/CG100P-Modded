@@ -1,0 +1,111 @@
+# How CG100+ is put together
+
+CG100+ is a **core** and **parts**. The core (`CGOS.g3a`) is what everyone needs all the time: HOME, Calculate, graphs, input,
+drawing, search, settings. A part is a subject or an app that is opened now and then. Parts are files of their own beside the core
+(`CG*.CGP`). They stay in storage until they are opened, and take no RAM until then.
+
+| file | what | needs |
+|---|---|---|
+| `CGOS.g3a` | the core | |
+| `CGMATHS.CGP` | A-level Maths: the symbolic maths (exact answers, equations, the Working), Solve a Question, the formula forms | |
+| `CGPYTHON.CGP` | Python: Casio's MicroPython 1.9.4, and 1.29 with the extras on | |
+| `CGSCI.CGP` | Chemistry, Biology and Physics in Database | |
+| `CGGCSE.CGP` | GCSE Maths: Exam Board GCSE and its question types | `CGMATHS.CGP` |
+
+There is **one build**. People differ only in which parts are on their calculator (below).
+
+## Adding a subject or a big app: how to add one
+
+It goes in a part, not in the core. What it costs everyone is its names and key words in the core (GCSE Maths: 31 KB for 250 KB).
+
+1. Its source files are its own (`cgos/src/sci_gcse.c` is an example). What the rest of CG100+ calls of it is ordinary functions.
+2. `cgos/CMakeLists.txt`: a pack in `LATE` (`gcse=src/sci_gcse.c.obj`), and a file in `PARTS` (`CGGCSE.CGP=gcse`). A file may have several packs;
+   each is opened by itself. The build finds every call into it and makes its stub.
+3. `cgos/parts-info.json`: its title and one line for people, what it needs, whether it is there by default.
+4. Lists and searches show it while it is closed: `PART_KEEP(table) = {...}` beside the table, `PART_KEPT(table)` where the list is made
+   (`cgos/src/parts.h`). The build copies the texts into the core, so there is no second list to look after.
+5. It may not be installed. Rows of it: only if `PART_THERE(name)`. An app of its own: `if(!PART_READY(name, behind)) return;` says why it
+   can't be opened. An extra to something else (an exact form beside a decimal): `PART_QUIET(name)`, and nothing is said.
+6. `tests/latetest.py` (no pointer into it is left outside), `tests/partstest.py` (its files on the emulated calculator),
+   `tests/noparttest.py` (CG100+ without it): add its case to the last two.
+
+**What may not go in a part:** what runs at every key or frame, what runs from an interrupt, and what is needed to show an error. Nothing
+outside a part may keep a pointer into it: `latetest.py` looks for those.
+
+**The limit.** The build stops when the core is over 2 MiB (`ROM_K`), and prints core, parts and all of it. That is well under what the
+loader copies to RAM (3,633,152 bytes), on purpose: what the core takes, the heap loses, and Python, the pictures and the parts live there.
+A part has no limit but the storage. If the core is at its limit, something in it belongs in a part.
+
+## Which parts belong together
+
+A part may call another one's functions; then it needs that file.
+
+| | calls | without it |
+|---|---|---|
+| Solve a Question, formula forms | the symbolic maths, each other | in one file for that reason |
+| Python 1.29 | Casio's 1.9.4 (the shell's helpers) | in one file |
+| Chemistry, Biology, Physics | the core only | |
+| GCSE Maths | the symbolic maths | no Exam Board GCSE |
+
+An AQA A-level student needs the core and A-level Maths. Physics, Chemistry, Biology, GCSE and Python are choices. **The default is all of them:**
+nobody loses what CG100+ 1.0 had. Edexcel and the further types share their code with AQA's (one solver, one table), so they are not files of
+their own.
+
+**A part that isn't installed is not an error.** Its rows are in no list, menu or search. What needs it all the same says one plain line
+(“Can't open Python / It isn't installed”). An Exam Board of GCSE counts as AQA until the part is there again; the setting stays. Copy the file to the
+calculator and it is there the next time its list is opened: nothing to switch on.
+
+## How a part gets into memory
+
+Addresses are free, RAM is not. The add-in has a page table (lib/codemap.c, one word for each 4 KiB) that both the add-in's and the OS side's miss
+handlers read. So **every part has addresses of its own**, from 0x00680000 up (the giac build: 0x00B00000), and memory only while it is open. Two parts can
+be open at once and call each other, for no part ever lies where another one is linked to.
+
+1. Code outside a part calls one of its functions. What it reaches is a stub in the core (lib/coldlink.py makes one for each function of a part that
+   anything else names). Open: the stub counts the call, jumps, and counts it back on return; a call from part to part is a jump alone.
+2. Not open: one block of the heap, one read of the file, its bytes' sum compared with the one **the core was linked with**, unpacked (LZ4), data
+   cache written back, instruction cache dropped. Then the jump.
+3. It stays open. When memory runs short, parts that no call is in are closed, the one not used longest first. A part that another open one
+   is being called from stays too.
+4. A part that can't be opened is remembered: its stubs answer 0 (no rows, not found, false) without a look at storage, until its app is opened again.
+
+A part's variables are in the core's static RAM and keep their values when it is closed.
+
+File calls hand control to the OS, so a part is read once, when it is opened, never at a key or a frame. A plain sum in Calculate
+opens nothing; the first equation opens the symbolic maths.
+
+## When core and parts don't fit
+
+The core and its parts carry the same mark (8 hex digits, made from the code of all of them), and the core knows each part's length and sum. A file from another
+build, a damaged or a cut-off one is never run: “It's from another version of CG100+” or “Its file is damaged”, and CG100+ goes on. This also covers a file that
+is replaced, moved or deleted while CG100+ runs (a cable, the Memory app): what is open goes on, and what is opened next is checked.
+
+An update copies the parts first and the core last. Cable out in between: the old core still starts and says that the new parts are of another version.
+By hand: copy all the files, in any order. The file format is in `lib/coldlink.py` (`write_parts`); the installer reads `parts.json`, which the build writes.
+
+## The loader
+
+Nothing new is asked of it. The core is under its limit, so every loader that starts CG100+ 1.0 copies it to RAM as before. The giac build (3 MB more
+of code) runs from flash, with the same parts beside it.
+
+## The ways that were compared
+
+CG100+ had grown to 3,577,108 bytes of the 3,604,480 the loader copies, and every new subject meant squeezing bytes out of the others. Most of that RAM held things that were not in use.
+
+| | A: one file, only its start copied | B: parts run in place from flash | **C: parts in files of their own** | D: all from flash, hot code in RAM | E: larger limit (1 MiB pages) |
+|---|---|---|---|---|---|
+| RAM all the time | as C | as C | **the core** | least | all, and growing |
+| storage | as C | more: not packed | the core and the parts chosen | about 5 MB: not packed | all, and growing |
+| opening the largest part | as C | a page table, about 270 file calls | read and unpacked once | nothing | nothing |
+| asks of the loader | a new one, or it all runs from flash | nothing new | **nothing** | nothing new | a new one |
+| after every write to storage | nothing | the page table again: the OS moves files | nothing | the page table again | nothing |
+| people choose subjects | no | if in files | **yes** | no | no |
+| goes wrong when | the file is replaced while it runs | as A, and at every write | core and parts of different builds: checked | every key slower | the heap is eaten |
+
+B is kept in mind for giac: 3 MB of code is too large to unpack into RAM, but as a part run in place it would make the giac build the same build as everyone's.
+
+Deflate or LZ4: Python 1.29 (178 KB) opened in 185 ms from 118 KB of deflate and in 59 ms from 136 KB of LZ4, in the emulator. So LZ4.
+
+## Numbers
+
+NUMBERS_TABLE

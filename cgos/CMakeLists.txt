@@ -12,7 +12,7 @@ file(GLOB CGOS_MPY129 CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/*.c"
   "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/extmod/*.c" "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/shared/*/*.c")
 set(CGOS_PYPLUS pyplus=mpy129/*.c.obj)      # (LATE, below)
 list(APPEND CGOS_SOURCES ${CGOS_MPY} ${CGOS_MPY129} "${CMAKE_CURRENT_SOURCE_DIR}/mpy/switch.S")
-cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 3520
+cg100_addin(TARGET cgos FILE "CGOS.g3a" NAME "CG100+" GIAC ROM 3 ROM_K 2020
   ICON_UNS assets/icon-uns.png ICON_SEL assets/icon-sel.png
   # V110FIN, V110G3D: the text of these files, and of every file that is link-time optimised (all but a few, below), is
   # kept deflated and unpacked before main() (src/coldstr.c, a constructor): nothing of theirs may run before that
@@ -40,7 +40,7 @@ if(CGOS_MPY129)
     set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/mpy129/py/${f}.c" APPEND PROPERTY COMPILE_OPTIONS -O2)
   endforeach()
 endif()
-# A small build loads faster and leaves the heap more (the limit is 3548 KiB). Measured (V101GEOM3, V110G3D) on all of CG100+ at -Os: the passes switched off here
+# A small build loads faster and leaves the heap more (the core's limit: ROM_K above, a file of 2 MiB). Measured (V101GEOM3, V110G3D) on all of CG100+ at -Os: the passes switched off here
 # cost code on the SH-4, renaming registers saves some, and link-time optimisation saves 30 KB more (-flto=auto: 9 s a
 # build) and has all the text deflated (105 KB more). The flags must be the same in every file, or nothing is inlined
 # from one to another. Left as they were: what draws or inflates against the clock (3D Graph's picture, My files'

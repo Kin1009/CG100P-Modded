@@ -171,7 +171,7 @@ scitabletest 1808 1808
 edxalgebratest 98 98
 edxcalctest 60 60
 edxfix3test 74 74
-latetest 1259 1259
+latetest 1559 1559
 inflate64test 22 22
 stdformtest 16 16
 v200triangletest 76 76
@@ -195,7 +195,7 @@ py129safetest 64 64
 v200kinbigtest 7247 7247
 v200qpicstest 316 316
 v200binomtest 735 735
-loadertest 7 7
+loadertest 8 8
 wronganstest 137 137
 edxsearchtest 1376 1376
 oct21stattest 109 109
@@ -210,3 +210,6 @@ purehunttest 514 514
 packstest 38 38
 v200edgestest 656 656
 roundhalftest 28939 28939
+partstest 126 126
+partsgiactest 86 86
+noparttest 68 68

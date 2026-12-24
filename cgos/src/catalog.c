@@ -608,7 +608,13 @@ static int nview;
    list, search or History */
 static bool adv_hidden(int i)
 {
-    return i >= CAT_ALG_FIRST && i < CAT_ITEMS && (!cg_advanced() || !giac_on()) && !strcmp(item_label(i), "giac()");
+    if(i >= CAT_ALG_FIRST && i < CAT_ITEMS)
+        return ((!cg_advanced() || !giac_on()) && !strcmp(item_label(i), "giac()")) || (!PART_THERE(cas) && cas_is_command(item_label(i)));
+    /* V200CORE: ... and the symbolic maths' commands are in none while it isn't installed, nor a menu that has only those */
+    if(!(i & CAT_SUB) || i >= CAT_SUB + (int)(sizeof cat_menus / sizeof *cat_menus) || i < CAT_SUB || PART_THERE(cas)) return false;
+    cat_menu_t const *m = &cat_menus[i & ~CAT_SUB];
+    for(int k = 0; k < m->n; k++) if(!adv_hidden(cat_refs[m->first + k])) return false;
+    return m->n > 0;
 }
 
 static void add(list_t *l, uint16_t name, uint16_t ref)
@@ -648,6 +654,7 @@ static void build(list_t *l, level_t const *v)
         if(v->id == root_menu && root_menu != CM_BASEN && os_extras) {         /* CG100+'s Algebra and Calculus, just before All */
             static uint16_t const own[2] = { CM_ALGEBRA, CM_CALCULUS };
             for(int k = 0; k < 2; k++) {
+                if(adv_hidden(CAT_SUB | own[k])) continue;
                 add(l, l->name[l->n - 1], l->ref[l->n - 1]);
                 l->name[l->n - 2] = cat_menus[own[k]].title;
                 l->ref[l->n - 2] = CAT_SUB | own[k];
@@ -2926,7 +2933,7 @@ static int installed(uint16_t *found, int n)
     for(int i = 0; i < n; i++) {
         int it = found[i], s = it - SCREEN0, r = it - HROW0;
         bool gone = it >= SOLVE0 && it < SOLVE0 + XS_N;
-        if(s >= 0 && s < NSCREENS) { int d = screens[s].kind; gone = d == SC_FORM || d == SC_EQN || d == SC_LINES || d == SC_TRIG || d == SC_AREA || d == SC_SOLVE; }
+        if(s >= 0 && s < NSCREENS) { int d = screens[s].kind; gone = d == SC_FORM || d == SC_CALC || d == SC_EQN || d == SC_LINES || d == SC_TRIG || d == SC_AREA || d == SC_SOLVE; }
         else if(r >= 0 && r < hs_nrows) { int d = hs_rows[r].kind; gone = d == HS_XDIST || d == HS_XEQ || d == HS_FORM || d == HS_FMENU || d == HS_FREEBODY || d == HS_CALCF; }
         if(!gone) found[k++] = (uint16_t)it;
     }

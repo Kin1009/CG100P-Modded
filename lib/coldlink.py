@@ -369,8 +369,11 @@ def link(z):
     with open('cold_z.s', 'w') as f: f.write('\n'.join(a) + '\n')
     subprocess.check_call([gcc, '-c', 'cold_z.s', '-o', 'cold_z.o'])
     i = cmd.index('-o')
-    r = subprocess.call(cmd[:i] + ['cold_z.o'] + cmd[i:])
-    if r: sys.exit(r)
+    r = subprocess.run(cmd[:i] + ['cold_z.o'] + cmd[i:], stderr=subprocess.PIPE, text=True, errors='replace')
+    sys.stderr.write(r.stderr)
+    if part_file and re.search("region `rom' overflowed", r.stderr):
+        sys.stderr.write('coldlink: the core is over its limit (ROM_K in CMakeLists.txt). A subject or an app of its own belongs in a part, not in the core: docs/ARCHITECTURE.md, "How to add one"\n')
+    if r.returncode: sys.exit(r.returncode)
     subprocess.check_call([objcopy, '-O', 'binary', '-j', '.gint_bss', out, 'cold.bin'])
     b = open('cold.bin', 'rb').read()
     r = {n: b[x:y] for n, x, y in syms()}

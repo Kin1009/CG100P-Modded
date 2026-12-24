@@ -28,7 +28,10 @@ A.build()
 def sym(n):
     try: return A.sym(n, ELF)
     except KeyError: return next(v for k, v in A._sym[ELF].items() if k.startswith(n + '.'))       # (link-time optimised: name.lto_priv.0)
-FILE = {'python': 'CGPYTHON.CGP', 'maths': 'CGMATHS.CGP', 'sciences': 'CGSCI.CGP'}
+FILE = {'python': 'CGPYTHON.CGP', 'maths': 'CGMATHS.CGP', 'sciences': 'CGSCI.CGP', 'gcse': 'CGGCSE.CGP'}
+def setting(n):                         # its number in set_v (settings.h's list, in order)
+    h = re.sub(r'/\*.*?\*/', '', open(os.path.join(CG, 'src', 'settings.h')).read(), flags=re.S)
+    return re.findall(r'SI_\w+', re.search(r'enum \{([^}]*SI_ANGLE.*?)\}', h, re.S).group(1)).index(n)
 data = lambda f: open(os.path.join(DIR, f), 'rb').read()
 
 #--- the files as the format says (docs/ARCHITECTURE.md)
@@ -55,8 +58,9 @@ word = lambda w: ['press=CATALOG', 'wait=900'] + [x for c in w for x in ('press=
 # how each file is opened from HOME, and a pack that is open then
 OPEN = {'python': ['press=POW', 'wait=2500', 'press=NEXTTAB', 'wait=4500'],
         'maths': word('TANGENT') + ['press=DOWN', 'wait=600'] * 2 + ['press=OK', 'wait=3500'],
-        'sciences': word('TITRATION') + ['press=OK', 'wait=2500']}
-PACK = {'python': 'pyplus', 'maths': 'solve', 'sciences': 'lab'}
+        'sciences': word('TITRATION') + ['press=OK', 'wait=2500'],
+        'gcse': ['poke=%x:02' % (sym('set_v') + setting('SI_BOARD'))] + word('TAGGED') + ['press=OK', 'wait=2500']}       # (Exam Board is GCSE)
+PACK = {'python': 'pyplus', 'maths': 'solve', 'sciences': 'lab', 'gcse': 'gcse'}
 DONE = ['peek=%x:4' % sym('late_%s_done' % n) for n, _ in packs]
 WHYS = ['peek=%x:%d' % (sym('part_failed'), len(packs))]
 def peeks(o): return [int(x.replace(' ', ''), 16) for x in re.findall(r'^peek \w+ ((?:\w\w ?)+)', o, re.M)]
@@ -108,7 +112,7 @@ def run_other(name, which):
 for a in ((), (False,), (True, False), (False, False)): state(*a)
 names = ['there', 'missing', 'other', 'damaged'] + ([] if GIAC else ['short', 'empty'])
 jobs = [('py', n, p, 'right') for n in names for p in ((1,) if GIAC and n != 'there' else (1, 0))] + [('py', 'there', p, 'wrong') for p in (1, 0)]
-jobs += [('of', n, w) for n in names for w in ('maths', 'sciences') if n != 'missing']
+jobs += [('of', n, w) for n in names for w in ('maths', 'sciences', 'gcse') if n != 'missing']
 ex = ThreadPoolExecutor(int(os.environ.get('CG_PARTS_JOBS', '4')))
 for job, (v, o) in zip(jobs, ex.map(lambda a: (run_python if a[0] == 'py' else run_other)(*a[1:]), jobs)):
     kind, name, arg, *script = job
@@ -152,6 +156,10 @@ check('... has a symbolic Ans, and the second reads nothing', 0 < v[-1] < 4096 a
 o = A.drv('load=' + state(False), 'press=OK', 'wait=2500', *SUM, *EQ, 'press=BACK', 'wait=600', *DONE, 'peek=%x:4' % sym('cas_ans_len'), 'shot=%s/s_calc_none.png' % A.WORK)
 v = peeks(o)
 check('... and without its file nothing is opened, Ans stays the number', len(v) == n + 1 and not opened(v[:n]) and v[-1] == 0xffffffff and 'FAULT' not in o, (v, o[-300:]))
+
+o = A.drv(*with_('missing', 'maths'), 'poke=%x:01' % (sym('set_v') + setting('SI_HOMEQ')), 'press=HOME', 'wait=1500', 'press=BACK', 'wait=600', 'bpt=%x:9' % sym('can_not'), 't0', 'press=0', 'wait=1500', *DONE, 'shot=%s/s_question_none.png' % A.WORK,
+          'press=BACK', 'wait=600', *SUM, *DONE)
+check('Question without its file: said once, and CG100+ goes on', len(calls(o)) == 1 and len(peeks(o)) == 2 * n and not opened(peeks(o)[:n]) and 'FAULT' not in o, o[-300:])
 
 #--- its file is replaced by another build's, taken away or put there while CG100+ runs (its own file functions do it: a script may not touch these files)
 def swapped(name, which, before, after):
