@@ -89,7 +89,7 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
 
 **Memory:** fixed memory is 480 bytes more than main's, for this job and the two merged into it together (v200g3d, v200stop); the brief asked for none. The working space comes from the heap while a line is drawn; without it, the line is drawn as Casio's.
 
-**Size:** the core is 1,888,392 bytes of 2,097,152. About 28 KB of it are this job's.
+**Size:** the core is 1,900,048 bytes of 2,097,152. About 28 KB of it are this job's.
 
 ## 5. Checks
 
