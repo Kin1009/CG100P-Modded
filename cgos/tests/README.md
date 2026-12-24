@@ -69,6 +69,9 @@
   page with a list gets a line there. `v200edges_vanilla.txt` is what the pages show with the + off
 - v200cstest.py (V200CS): Computer Science (AQA 7517). Every tool against an independent Python version on random cases (seed as
   the first argument), its mistakes and sizes, and the keys of each topic's typical question from HOME
+- v200disctest.py (V200DISC): Discrete (AQA 7367/3D) and the other boards' Decision. Every algorithm against another way written in the test, on
+  random cases (`DISC_SEED=n` for others), every simplex tableau against the one before it, wrong input, the keys of each topic's typical
+  question from HOME, the searches. Words after its name run those parts only (`v200disctest.py simplex games`)
 - v110fmstatstest.py (V110FMSTATS): Further Maths statistics as a student types it, from HOME: the parts of OCR MEI Y422 June
   2023, 2024 and 2025 and Y432 June 2024 with the mark scheme's answers and method lines, the words that find each type (and
   A-level words that must list A-level rows first), wrong input, + off. `v110fmstats_check.py` works the same answers out

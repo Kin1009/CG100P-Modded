@@ -466,6 +466,12 @@ def _(p): p.rect('k', 2, 19, 33, 20); p.line('b', (4, 18), (30, 3.5), w=2.3); p.
 def _(p): p.rect('k', 2, 19, 33, 20); p.plot('b', arch(3, 31, 6), 3.5, 17, 1.5); p.plot('b', arch(3, 31, 6), 17, 30.5, 1.5); p.dot(4, 17, 'k', 1.9); p.dot(30, 17, 'k', 1.9); p.dot(17, 6, q=2.7)
 @pic('MSAY')
 def _(p): bubble(p); block(p, 8, 6, 6, 6); p.arrow('k', 15, 9, 26, 9, w=1.4, h=4)
+@pic('DISCR')
+def _(p):
+    n = ((5, 11), (13, 3), (13, 18.5), (24, 5), (29, 16))
+    for a, b in ((0, 1), (1, 2), (3, 4), (2, 4)): p.line('k', n[a], n[b], w=1)
+    for a, b in ((0, 2), (2, 3), (1, 3)): p.line('o', n[a], n[b], w=1.7)
+    for x, y in n: p.dot(x, y, 'b', 2.5)
 # Edexcel
 @pic('NAPPROX')
 def _(p): p.axes(); bars(p, (1, 3, 7, 12, 14, 12, 7, 3, 1), lambda i: 'l'); p.plot('b', bell(s=5.4, h=14.5), 4, 32, 1.5)

@@ -54,7 +54,7 @@ class Scr:
 
 LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
 Y = 'ALPHA MINUS '
-def Q(n): return '0 ' + ('DOWN ' * n if n >= 0 else 'UP ' * -n) + 'OK '        # the n-th Question
+def Q(n): return '0 ' + ('DOWN ' * n if n >= 0 else 'UP ' * (1 - n)) + 'OK '        # the n-th Question (from the end: the last row, Discrete, is not counted)
 FUR = 129         # (the types after Connected Particles: V110MATHS2's 12, V110MATHS3's 6, then the Further types: V110FMPURE, V110FMSTATS, V110FMMECH)
 CIRCLE = 'SQRT DOWN DOWN DOWN OK DOWN DOWN DOWN OK '
 MAT = '1 NEXTTAB NEXTTAB OK OK '

@@ -2435,7 +2435,7 @@ static sci_form_t const circular[] = {
     SCI_FORM("Circular Motion", "drum wheel rotates rotating satellite circular motion centripetal force acceleration angular speed revolution turntable radius radian", circ_f, circ_e, .note = "a=v\xe5\xc2/r=" om_ "\xe5\xc2r, towards the centre."),
     SCI_FORM("Banked, Vertical", "gymnast swing banked road bend vertical circle loop conical pendulum bridge hill reaction tension top bottom", bank_f, bank_e, .calc = banked, .note = "A banked road: the speed that needs no friction."),
     SCI_FORM("SHM", "angular frequency amplitude shm simple harmonic motion oscillation amplitude maximum speed acceleration displacement period energy", shm_f, shm_e, .calc = shm, .note = "x=A cos " om_ "t, a=-" om_ "\xe5\xc2x.|Speed is greatest in the middle, acceleration at the ends."),
-    SCI_FORM("Pendulum and Spring", "floating bobs maximum acceleration pendulum mass spring period time oscillations frequency length stiffness natural frequency resonance mass spring system", pend_f, pend_e, .note = "Small swings only."),
+    SCI_FORM("Pendulum and Spring", "floating bobs maximum acceleration simple pendulum mass spring period time oscillations frequency length stiffness natural frequency resonance mass spring system", pend_f, pend_e, .note = "Small swings only."),
 };
 static sci_form_t const thermal[] = {
     SCI_FORM("Heating, Melting", "temperature rise internal energy oven dehumidifier condenses specific heat capacity latent heat fusion vaporisation temperature energy melting boiling heater power steam ice water", heat_f, heat_e, .calc = heating, .note = "Mass each second: for a continuous flow."),
