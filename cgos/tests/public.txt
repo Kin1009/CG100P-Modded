@@ -43,7 +43,7 @@ gcsecardtest 121 0 23
 gcsestattest 61 4 4 image
 giac1test 0 1 0 image giac
 gint1test 36 51 0 image private
-groupstest 71 0 15
+groupstest 72 0 16
 gt4test 35 74 6 image
 gt5test 9 19 2 image
 gttest2 2 97 11 image
@@ -207,6 +207,8 @@ v200aqafmtest 208 0 7
 v200aqamathstest 79 0 3
 v200binomtest 734 1 12 image
 v200boottest 0 0 0 emulator loader
+v200caretemutest 0 1 0 emulator
+v200carettest 287 0 99
 v200countrytest 53 0 3 emulator
 v200crashtest 67 0 746
 v200cstest 1933 0 4
