@@ -91,7 +91,6 @@ void cas_reset(void)
        expression that could not be read holds went wherever the memory said */
     N[0] = (cas_node_t){ .type = C_NUM };
     nn = 1; nk = 0; nq = 0;
-    N[0] = (cas_node_t){ .type = C_NUM };        /* "no expression" (0) reads as a number, whatever was in the memory (V200STOP) */
     cas_gen++;
     cas_error = CAS_OK;
     cas_why = NULL;

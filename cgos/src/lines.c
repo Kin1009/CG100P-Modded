@@ -172,7 +172,7 @@ static void pen(int x, int y)
     if(L.dot) { L.p.x0 = L.ix; L.p.y0 = L.iy; }
 }
 
-int ln_256(double v) { return v > 30000 ? 30000 * 256 : v < -30000 ? -30000 * 256 : (int)floor(v * 256 + .5); }
+int ln_256(double v) { return v > 30000 ? 30000 * 256 : !(v > -30000) ? -30000 * 256 : (int)floor(v * 256 + .5); }     /* (no number at all: far away) */
 void ln_lift(void) { flush(); L.have = false; }
 static bool near_box(int x, int y)
 {
@@ -275,8 +275,8 @@ void ln_arc_to(double cx, double cy, double r, double a0, double a1)
 {
     /* pieces that leave the circle by a 20th of a pixel at most, turned from one to the next */
     double st = r > 2 ? acos(1 - .05 / r) * 2 : .3;
-    int n = (int)(fabs(a1 - a0) / st) + 1;
-    if(n > 2000) n = 2000;
+    double m = fabs(a1 - a0) / st;
+    int n = m < 1999 ? (int)m + 1 : 2000;
     double s = (a1 - a0) / n, cs = cos(s), sn = sin(s), x = r * cos(a0), y = r * sin(a0);
     ln_to(cx + x, cy - y);
     for(int i = 0; i < n; i++) {
