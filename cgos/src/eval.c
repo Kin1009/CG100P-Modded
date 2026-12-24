@@ -1974,6 +1974,7 @@ void ev_num_text(double v, int sig, char neg, char *out, int size)
     if(v < 0) { buf[n++] = neg; v = -v; }
     int e = (int)floor(log10(v));
     double scaled = v / pow(10, e - (sig - 1));
+    if(neg == '-' && sig < 10) scaled *= 1 + 1e-13;     /* EDXFIX9: a Working's 2.675 to 3 figures is 2.68 (Casio's own display: as measured) */
     long long m = (long long)(scaled + 0.5);
     long long lim = 1; for(int i = 0; i < sig; i++) lim *= 10;
     if(m >= lim) { m /= 10; e++; }

@@ -2752,7 +2752,7 @@ static sci_form_t const kinet[] = {
     SCI_FORM("ln k Graph: Data", "arrhenius ln k table plot graph activation energy", lnt_f, NULL, .calc = ln_table, .grid = &lnt_g, .graph = ln_graph),
 };
 static sci_form_t const equil[] = {
-    SCI_FORM("Kc", "kc equilibrium homogeneous constant concentration amount moles mixture units start initial terms x change homogeneous equilibrium", kc_f, NULL, .calc = equilibrium, .grid = &eq_g, .arg = 0,
+    SCI_FORM("Kc", "kc homogeneous equilibrium constant concentration amount moles mixture units start initial terms x change", kc_f, NULL, .calc = equilibrium, .grid = &eq_g, .arg = 0,
         .note = "Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|A product with no start counts as 0.|A reactant's start empty: found from what was made of a product (its start 0).|Leave out water or a solid that is not in Kc."),
     SCI_FORM("Kp", "kp equilibrium constant partial pressure mole fraction total pressure gas units start initial terms x", kp_f, NULL, .calc = equilibrium, .grid = &eq_g, .arg = 1,
         .note = "Number: the one in front in the equation; empty is 1.|Start and one equilibrium amount: the others are found.|p=mole fraction" S_X "total pressure."),
@@ -2791,3 +2791,4 @@ static sci_group_t const groups[] = {
 sci_subject_t const sci_chem = { "Chemistry", groups, N_(groups),
     { 0x03fe00, 0x03fe00, 0x018c00, 0x018c00, 0x018c00, 0x018c00, 0x030600, 0x060300, 0x0c0180, 0x1800c0, 0x300060, 0x300060, 0x600030, 0x600030, 0x7ffff0, 0x3fffe0 },
     { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x07ff00, 0x0fff80, 0x0fff80, 0x1fffc0, 0x1fffc0, 0, 0 } };
+SCI_KEEP(sci_chem);

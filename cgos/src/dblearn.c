@@ -566,7 +566,7 @@ static bool table_run(void)
         int k = key_wait();
         if(k == K_HOME) return true;
         if(k == K_BACK || k == K_EXE || k == K_OK || k == K_AC) return false;
-        if(k == K_TOOLS) tools(true, table_draw);
+        if(k == K_TOOLS && !board_gcse()) tools(true, table_draw);       /* (Degree or Radian: GCSE has no radians) */
     }
 }
 
@@ -696,12 +696,16 @@ static bool list_run(char const *title, char const *const *names, int n, bool (*
     }
 }
 
+/* a board with names of its own for all three pages lists them by those (GCSE); the row at i of its list */
+static char const *item_name(int i) { return board_gcse() && i < 3 ? board()->title[i] : items[i]; }
+static bool row_open(int at) { return learn_open(board()->row[at]); }
+
 static bool words_open(int i) { return page_run(i ? SH_WORDS : SH_LDS, word_names[i]); }
 
 /* item i's page (true: HOME was pressed); 7, 8: Edexcel's data set and words, straight there */
 bool learn_open(int i)
 {
-    in_rad = ev_angle == ANGLE_RAD;         /* as Calculate's angle setting, till TOOLS changes it */
+    in_rad = ev_angle == ANGLE_RAD && !board_gcse();         /* as Calculate's angle setting, till TOOLS changes it */
     board_t const *b = board();
     bool home = i < 3 ? page_run(b->sheet[i], b->title[i] ? b->title[i] : items[i])
               : i > 6 ? words_open(i - 7) : i == 6 ? list_run(items[6], word_names, 2, words_open)
@@ -716,7 +720,9 @@ bool learn_run(void)
     if(!db_resume) list_at = 0;
     if(i >= 0) {
         if(learn_open(i)) return true;
-        list_at = i > 6 ? 6 : i;
+        for(int r = 0; r < board()->nrow; r++) if(board()->row[r] == (i > 6 ? 6 : i)) list_at = r;
     }
-    return list_run(board()->formulae, items, board()->tables ? 7 : 5, learn_open);
+    char const *names[7];
+    for(int r = 0; r < board()->nrow; r++) names[r] = item_name(board()->row[r]);
+    return list_run(board()->formulae, names, board()->nrow, row_open);
 }

@@ -64,13 +64,6 @@ static cx trig_at(int f, cx ang)
     return isfinite(v) ? c_flt(v) : 0;
 }
 
-static double sf3(double v)
-{
-    if(v == 0 || !isfinite(v)) return v;
-    double m = pow(10, 3 - ceil(log10(fabs(v))));
-    return round(v * m) / m;
-}
-
 /* "c = 7.55 (3 s.f.)" under an exact answer that is not a whole number */
 static void decimal_line(char const *name, cx v)
 {
@@ -80,7 +73,7 @@ static void decimal_line(char const *name, cx v)
     if(!isfinite(d)) return;
     char t[48];
     snprintf(t, sizeof t, "%s = " R0 " (3 s.f.)", name);
-    cas_work_text("", t, (cx[]){ c_flt(sf3(d)) }, 1);
+    cas_work_text("", t, (cx[]){ c_flt(c_sf(d, 3)) }, 1);
 }
 
 static bool number(cx a) { return a && !cas_has_letter(a) && isfinite(cas_eval(a, NULL)); }

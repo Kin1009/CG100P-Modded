@@ -20,6 +20,7 @@
    icon (its top 44 rows), its name below in the narrow font. Opening one
    hands it to the loader (exit code 0x40 + its place in the loader's list), which starts
    it and comes back to CG100+ when it ends. */
+#include "cas.h"
 #include "os.h"
 #include "catalog.h"
 #include "theme.h"
@@ -33,6 +34,7 @@
 #include "memory.h"
 #include "homesearch.h"   /* V110SEARCH */
 #include "country.h"      /* V200COUNTRY */
+#include "parts.h"        /* V200CORE */
 #include <stdlib.h>
 #include <string.h>
 
@@ -286,6 +288,7 @@ int home_open_app(int a)
     home_opened(a);             /* V110MERGE: an app the search opened is in HOME's Recent too (V110DAILY) */
     ELOG(elog_app, app_names[a]);
     memory_app_opened(a);
+    parts_look_again();
     os_key_last = -1;
     os_next_t next = apps[a].run();
     os_cur_app = -1;
@@ -316,6 +319,7 @@ static int home_pick(void)
     keep_visible();
     hs_files_forget();          /* V110SEARCH: after an app, the search reads My files again */
     while(1) {
+        cas_free();
         if(was >= 0 && was_scroll == scroll && !OS_SLOW) cells(was);
         else draw();
         was = sel; was_scroll = scroll;

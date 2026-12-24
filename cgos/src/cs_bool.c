@@ -727,3 +727,4 @@ static cs_tool_t const tools[] = {
     { "Expression from a Table", "From a Truth Table", "boolean expression from truth table sum of products karnaugh", N_(f_from), f_from, run_from, NULL, NULL, "1;00010111" },
 };
 cs_topic_t const cs_boolean = { "Boolean Algebra", N_(tools), tools };
+CS_KEEP(cs_boolean);

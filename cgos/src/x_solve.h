@@ -55,6 +55,7 @@ typedef struct {
 /* type t from its fields: a[i] field i as the commands read it ("" when empty), ch[i] a choice's option.
    true: the solution went to s. false: *why says why (a Casio error title in *title), *field the field
    to light (-1: none) */
+extern uint32_t xs_read;                 /* bit i: field i's value went into the answers (a mechanics form names the others above them) */
 bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s,
               char const **title, char const **why, int *field);
 

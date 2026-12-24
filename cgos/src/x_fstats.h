@@ -1396,6 +1396,7 @@ static bool t_fdrv(A, uint8_t const *ch)
         bool one = !c_is(e1, 0);
         if(one || e2) {
             head("Find the letters");
+            if(one && n > 1 && board()->edx) fw(R0 " = 1", c_raw(C_ADD, p, n));       /* k/10+k/20+...: the method mark (9MA0/31 Oct20 Q4a) */
             if(one) fw("Probabilities add up to 1: " R0 " = 1", T);
             if(e2) fw("E(X) = " SGMA "xP(X=x): " R0 " = " R1, M, EX);
             if(l2 >= 0 && !one) {                /* E(X) = a+0.4: one letter from it, the other stays in */

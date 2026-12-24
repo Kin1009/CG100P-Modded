@@ -107,6 +107,25 @@ if real:
     check('a real CGOS.g3a (%d B)' % len(real), r == 'put CGOS.g3a %d 0' % len(real) and saved(L, 'CGOS.g3a', real), r)
     check('a real CGOS.g3a passes the checks before a reload', rig.preflight(real) == [], rig.preflight(real))
 
+# V200CORE: a build's parts go with it, before it
+pdir = os.path.join(tmp, 'co')
+os.makedirs(pdir)
+fake = small + b'CGSET:0123abcd'
+piece = lambda s, n: b'CGPARTS\x01' + bytes(8) + s + bytes(n)
+for n, s in (('CGONE.CGP', b'0123abcd'), ('CGTWO.CGP', b'0123abcd'), ('CGOLD.CGP', b'99999999')): open(os.path.join(pdir, n), 'wb').write(piece(s, 5000))
+gp = rig.parts_of(os.path.join(pdir, 'CGOS.g3a'), fake)
+check("parts: this build's, no other one's", [n for n, _ in gp] == ['CGONE.CGP', 'CGTWO.CGP'], [n for n, _ in gp])
+check('parts: a build from before them has none', rig.parts_of(os.path.join(pdir, 'CGOS.g3a'), small) == [])
+rig.STORE = os.path.join(tmp, 'store')
+bid = rig.keep_build(fake, gp)
+check('parts: kept with a stored build', rig.parts_of(rig.stored(bid), fake) == gp)
+L5, order = FakeLink(), []
+up = rig.upload
+rig.upload = lambda link, raw, name, log=quiet: (order.append(name), up(link, raw, name, log=quiet))[1]
+rig.send_build(L5, fake, gp)
+rig.upload = up
+check('parts: sent first, the core last', order == ['CGONE.CGP', 'CGTWO.CGP', 'CGOS.g3a'] and all(saved(L5, n, b) for n, b in gp) and saved(L5, 'CGOS.g3a', fake), order)
+
 # the split against the cap, as putrecv takes it
 packed = lzpack.pack(big)
 for cap in (900 << 10, 200 << 10, 40000):

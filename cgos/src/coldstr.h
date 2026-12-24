@@ -24,15 +24,16 @@
 #include <stdint.h>
 
 typedef struct { uint8_t *ram; int32_t *done; int32_t len, zlen, share; uint8_t const *z; uint8_t *code; } late_t;     /* (made by lib/coldlink.py) */
-#if defined CG_COLD || defined CG_LATE_TEST
-late_t const *late_enter(late_t const *p);              /* (NULL: nothing to do); what was at work */
-void late_leave(late_t const **was);
+#if defined CG_COLD || defined CG_PARTS || defined CG_LATE_TEST
+typedef struct { late_t const *was, *part; } late_in_t;
+late_in_t late_enter(late_t const *p);                  /* (NULL: nothing to do); what was at work; a part (parts.h) is in use until late_leave */
+void late_leave(late_in_t *in);
 uint8_t *late_copy(late_t const *p);                    /* the pack in a block of the heap (free it), not in its place; NULL: no memory */
 char const *late_text(char const *s);                   /* a copy of a name (63 letters at most), for 8 calls */
 #define LATE_PACK(name) (&late_##name)
 #define LATE_NAME2(a, b) a##b
 #define LATE_NAME(a, b) LATE_NAME2(a, b)
-#define LATE_TAKE(p) __attribute__((cleanup(late_leave))) late_t const *LATE_NAME(late_was, __LINE__) = late_enter(p)
+#define LATE_TAKE(p) __attribute__((cleanup(late_leave))) late_in_t LATE_NAME(late_was, __LINE__) = late_enter(p)
 #define LATE(name) extern late_t const late_##name; LATE_TAKE(&late_##name)
 #else
 #define LATE_PACK(name) ((late_t const *)NULL)
@@ -43,17 +44,11 @@ char const *late_text(char const *s);                   /* a copy of a name (63 
 #endif
 
 /* Those with a place of their own (not SHARE) are unpacked at the first quiet moments of the key wait, one at each (keywait.c), so the
-   first letter of a search does not wait for them; whoever is quicker unpacks them by LATE() as ever. Then the science subjects' names
-   (sci.c's index, a pack at a time) and Solve a Question into the shared area: a search needs both. late_quiet: all are there.
-   late_runs: counts what was unpacked (keywait.c keeps what is tapped meanwhile) */
+   first letter of a search does not wait for them; whoever is quicker unpacks them by LATE() as ever. late_quiet: all are there.
+   late_runs: counts what was unpacked, parts that were opened too (keywait.c keeps what is tapped meanwhile) */
 extern uint8_t late_quiet, late_runs;
 void late_step(void);
-int sci_index_step(void);                               /* sci.c; 0: nothing left to do */
-/* The packs' area on the heap (SHARE, then HEAP) as frames for the power-off's animation (offfx.c, inside a key wait, where nothing of a
-   pack is read): the size bytes at i * size of it (a multiple of 32) as P2 RAM; NULL: it is not that long. Past the shared area lie the
-   interpreters' packs, the first in HEAP: not lent while a program runs. What lay there is gone: late_back(), before the open app
-   goes on, unpacks its shared pack again, and late_rest() those behind the interpreters' that were there (60 ms: while the
-   last frames go out); any other comes back when it is asked for */
-void *late_lend(int i, uint32_t size);
-void late_back(void);
-void late_rest(void);
+/* Their packed bytes and the text's are not read again after that, and they lie in the RAM the loader copied the add-in to: size bytes of
+   it as uncached (P2) RAM for a DMA, from a multiple of 32; NULL: not yet, too much, or CG100+ runs from flash. One user: the first
+   picture of the power-off (offfx.c). The loader copies the add-in again at every start */
+void *packed_ram(uint32_t size);

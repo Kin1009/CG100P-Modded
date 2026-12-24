@@ -15,7 +15,7 @@ def result(keys):
     p, log = sim(keys + END)
     if 'TEXT 900' not in log[log.rfind('\nKEY '):]: p, log = sim(keys + END + ['BACK'] + ['PGUP'] * 5 + ['LEFT'] * 4)    # refused: the tables must be the same
     return p.returncode, p.stdout, plain(log[log.rfind('\nKEY '):])
-def cell(kind, v): return formula(v) if kind in 'ft' else num(v)
+def cell(kind, v): return sciplay.point_letters(v) if kind == 'v' else formula(v) if kind in 'ft' else num(v)
 def variants(subj, name, vals, rows):
     f = sciplay.form(name, subj)
     G = f['grid']
@@ -23,7 +23,7 @@ def variants(subj, name, vals, rows):
     fill = lambda t, v=vals: play(name, values(v), t, 0, subject=subj, run=False)
     whole = fill(rows)
     at = lambda r, c: ['PGUP'] * 5 + ['LEFT'] * 4 + ['RIGHT'] * c + ['DOWN'] * r           # from wherever the cursor is
-    wrong = lambda c: formula('He') if kind[c] in 'ft' else num('77')
+    wrong = lambda c: sciplay.point_letters('AB') if kind[c] == 'v' else formula('He') if kind[c] in 'ft' else num('77')
     out, n = [], len(rows)
     for r in sorted({0, n // 2, n - 1}):
         cols = [c for c in range(first, len(rows[r])) if rows[r][c] != '']
@@ -39,7 +39,7 @@ def variants(subj, name, vals, rows):
         for r in (0, 1, n - 1):
             out.append(('row %d cleared' % r, whole + at(r, 0) + ['DEL'] + ['RIGHT', 'DEL'] * (len(kind) - 1), fill(rows[:r] + rows[r + 1:])))
             out.append(('row %d emptied with AC' % r, whole + at(r, 0) + sum((['RIGHT'] * (c > 0) + (['OK', 'AC', 'BACK', 'DEL'] if rows[r][c:c + 1] not in ([], ['']) else []) for c in range(len(kind))), []), fill(rows[:r] + rows[r + 1:])))
-    if not G['names'] and all(v for row in rows for v in row):
+    if not G['names'] and all(v for row in rows for v in row) and all(len(row) == len(kind) for row in rows):
         t = (rows * G['rows'])[:G['rows']]
         full = fill(t, '')                      # Execute is lit: what is typed on is refused, with a word
         log = plain(sim(full + ['UP', '7'])[1])
@@ -51,7 +51,7 @@ def variants(subj, name, vals, rows):
         for c in range(len(kind)):
             if not any(len(row) > c and row[c] for row in rows): continue
             for r in range(n):
-                if len(rows[r]) > c and rows[r][c]: k += at(r, c) + num(rows[r][c]) + ['DOWN']
+                if len(rows[r]) > c and rows[r][c]: k += at(r, c) + cell(kind[c], rows[r][c]) + ['DOWN']
         if not vals and not G['more']: out.append(('down the columns', k, whole))
     return out
 forms = sciplay.load()

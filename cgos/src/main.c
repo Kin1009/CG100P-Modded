@@ -13,6 +13,7 @@
 #include "memory.h"
 #include "onboard.h"
 #include "elog.h"
+#include "parts.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -60,6 +61,7 @@ int main(void)
         home_opened(app);               /* V110DAILY: HOME's Recent */
         elog_app(app_names[app]);       /* V101CRASH: for the error log's records */
         memory_app_opened(app);         /* V1APPS2: Main Memory's groups for the app */
+        parts_look_again();             /* V200CORE */
         os_next_t next = apps[app].run();
         os_cur_app = -1;
         os_home_clear();        /* V110DAILY: HOME has come back to HOME */

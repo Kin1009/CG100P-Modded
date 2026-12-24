@@ -793,3 +793,4 @@ static cs_tool_t const tools[] = {
       "0;3,1,6;0;0;X * X + F(XS)", "X|N|F(XS)|F(N-1)|F(N-2)|+|-|*|/|MOD\t MOD |DIV\t DIV |(|)", "X", "F(XS)", "OK: words  \xbb: F(XS)" },
 };
 cs_topic_t const cs_trace = { "Trace Tables", N_(tools), tools };
+CS_KEEP(cs_trace);

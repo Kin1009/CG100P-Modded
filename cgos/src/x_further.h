@@ -33,6 +33,11 @@ typedef struct { cx m[12]; int r, c; } fm_t; /* a matrix, row by row */
 static cx sm(cx e) { return e && !cas_error ? cas_simplify(e) : 0; }
 static __attribute__((noinline)) cx sm_div(cx a, cx b) { return sm(c_div(a, b)); }      /* (a call each: shorter where they are used) */
 static __attribute__((noinline)) cx sm_ex(cx e) { return sm(cas_expand(e)); }
+static __attribute__((noinline)) cx sm_mul(cx a, cx b) { return sm(c_mul(a, b)); }
+static __attribute__((noinline)) cx sm_less(cx a, cx b) { return sm(c_sub(a, b)); }
+static __attribute__((noinline)) cx sm_add(cx a, cx b) { return sm(c_add(a, b)); }
+static __attribute__((noinline)) cx sm_neg(cx a) { return sm(c_neg(a)); }
+static __attribute__((noinline)) cx sm_at(cx a, int s, cx v) { return sm(cas_subst(a, s, v)); }
 static cx Ii(void) { return c_sym(S_I); }
 static cx Pi(void) { return c_sym(S_PI); }
 
