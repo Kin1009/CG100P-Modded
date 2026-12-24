@@ -47,6 +47,8 @@ void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.
 #include "homesearch.h"
 #include "numfmt.h"
 #include "coldstr.h"
+#include "parts.h"
+#include <stddef.h>
 extern char working_title[48];
 
 #define VALUE_Y 48
@@ -1833,6 +1835,9 @@ static field_t const more_btest[] = {
 static struct { uint8_t t, n, both; field_t const *f, *r4; } const more[] = { MORES(MORE) };
 #define NMORE (int)(sizeof more / sizeof *more)
 #define NEFORMS (int)(sizeof eforms / sizeof *eforms)
+/* the names stay in the core, for the lists and searches (x_names.c, parts.h) */
+PART_KEEP(sforms) = { sforms, XS_N, sizeof *sforms, .texts = 1, .text = { offsetof(form_t, menu) } };
+PART_KEEP(eforms) = { eforms, NEFORMS, sizeof *eforms, .texts = 1, .text = { offsetof(form_t, menu) } };
 /* how many rows ef[] has to hold, and whether a type has a form of its own in eforms[] too (its rows here would never show):
    both are known when it is built, and a wrong one stops the build */
 #define MORE_ROWS(t, m, both, r) + sforms[t].nf + (int)(sizeof m / sizeof *m)
@@ -1889,29 +1894,6 @@ static void deg_first(expr_t *e)
 }
 static char ttag[640];
 static int tmap[20];                    /* option -> Graph&Table row */
-
-static char const *const type_name[XQ_NTYPES] = { "Trig Solve", "Simultaneous (Curves)", "Circle", "Numerical Methods",
-    "Lines and Points", "Area", "Differential Equation" };     /* NOV3FIX3: Area */     /* NOV2FIX3: Lines and Points before DE (DE stays last: UP from Simultaneous) */
-
-char const *xq_type_name(int k) { LATE(solve); return late_text(type_name[k]); }
-
-/* V110POLISH: their pictures, drawn as Casio's next to them (tools/mkxqicons.py: its letters, its blues, its
-   2 px axes and filled shapes): 84 x 48, Equation's seven, then Distribution's two (72 wide). A lit row's are the
-   same shapes with the colours changed (xq_lit) */
-extern bopti_image_t img_xq_icons;
-#include "xq_lit.h"
-static void xq_icon(int row, int x, int y, int w, bool lit)
-{
-    if(!assets_unpack_img(&img_xq_icons)) return;
-    dsubimage(FR_X + x, FR_Y + y, &img_xq_icons, 0, 48 * row, w, 48, DIMAGE_NONE);
-    for(int r = 0; lit && r < 48; r++) for(int c = 0; c < w; c++) {
-        uint16_t *p = gint_vram + DWIDTH * (FR_Y + y + r) + FR_X + x + c;
-        int k = 0;
-        while(k < 15 && xq_lit[k][0] != *p) k++;
-        *p = xq_lit[k][1];
-    }
-}
-void xq_type_icon(int k, int x, int y, bool lit) { LATE(solve); xq_icon(k, x, y, 84, lit); }
 
 //--- State ------------------------------------------------------------------------------
 
@@ -5290,10 +5272,6 @@ bool xq_run(int k, void (*behind)(void))
 
 //--- HOMES3: Distribution's extra types and Binomial / Geometric tools ---------------------
 
-char const *xq_dist_name(int k) { LATE(solve); return late_text(k ? "Continuous pdf" : "Discrete (Table)"); }
-
-void xq_dist_icon(int k, int x, int y, bool lit) { LATE(solve); xq_icon(XQ_NTYPES + k, x, y, 72, lit); }
-
 bool xq_dist(int k, void (*behind)(void))
 {
     LATE(solve);
@@ -5436,7 +5414,6 @@ bool xq_trig_form(void)                 /* NOV3FIX1: from search (solve, trig, i
 
 /* V1SOLVE: Solve a Question. Its type picked by the question's words (catalog_solve_pick), then its setup;
    BACK from the setup goes back to the types. A new type starts with its fields empty. True: HOME */
-char const *xq_solve_name(int t) { LATE(solve); return late_text(t >= 0 && t < XS_N && sform(t)->menu ? sform(t)->menu : ""); }
 bool xq_solve_form(int t)
 {
     if(t < 0 || t >= XS_N) return false;

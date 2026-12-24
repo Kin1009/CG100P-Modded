@@ -13,6 +13,7 @@
 #include "help.h"
 #include "catalog.h"
 #include "cudb.h"
+#include "parts.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -182,6 +183,7 @@ void hs_files_forget(void)
     free(ftitle);                           /* (one block: cudb_search_titles) */
     ftitle = NULL;
     nfile = -1;
+    parts_look_again();
 }
 
 //--- Words ----------------------------------------------------------------------------------------------
@@ -582,6 +584,7 @@ static int hs_open1(int r, void (*behind)(void))
     case HS_FMENU: return home_of(x_formula_menu(behind));
     case HS_FREEBODY: {
         void xfb_load(void), xfb_save(void);
+        if(!PART_READY(formula, behind)) return HS_BACK;
         xfb_load();
         bool home = x_freebody();
         xfb_save();

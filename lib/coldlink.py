@@ -140,6 +140,47 @@ def part_table(z):
             at += (len(z[n][1]) + 3) // 4 * 4
     return r
 
+def note():
+    """titles and so on of the parts' files (PARTS_NOTE): no part is known by its name here"""
+    m = re.search(r'/\* PARTS_NOTE (\S+\.json) \*/', ld)
+    return json.load(open(m.group(1))) if m else {}
+
+keeps = {}      # {name: (rows, [text of each], bytes of the rows or None, {offset in them: number of its text})}: what the core has of closed parts
+def keep_names(raw):
+    """the keep_t's of the parts (cgos/src/parts.h, PART_KEEP), read out of the parts as linked"""
+    v = dict((n, int(a, 16)) for a, _, n in (l.split() for l in subprocess.check_output([gcc[:-3] + 'nm', out], text=True).splitlines() if len(l.split()) == 3))
+    def at(a, n):
+        for p in part_file:
+            b = a - v['_late_%s_ram' % p]
+            if 0 <= b <= len(raw[p]) - n: return raw[p][b:b + n]
+        sys.exit('coldlink: a PART_KEEP table has an address (%#x, near %s) outside the parts' % (a, max((x, s) for s, x in v.items() if x <= a)[1]))
+    long = lambda a: struct.unpack('>I', at(a, 4))[0]
+    def text(a):
+        s = b''
+        while a and (c := at(a, 1)) != b'\0': s += c; a += 1
+        return s
+    for k in sorted(n for n in v if n.startswith('_part_keep_')):
+        t, n, size, p0, c0, s0, p1, c1, s1, nt, t0, t1, bare = struct.unpack('>I12H', at(v[k], 28))
+        rows = [t + i * size for i in range(n)]
+        for p, c, s in ((p0, c0, s0), (p1, c1, s1)):
+            if s: rows = [long(r + p) + i * s for r in rows for i in range(at(r + c, 1)[0])]
+        keeps[k[11:]] = (len(rows), [text(long(r + o)) for r in rows for o in (t0, t1)[:nt]], at(t, n * size) if bare else None, {i * size + o: i * nt + j for i in range(n) for j, o in enumerate((t0, t1)[:nt])})
+
+def kept(names):
+    """the assembler text for them: first what has the same length at every link, then their texts"""
+    a, b, seen = ['    .balign 4'], [], {}
+    for k in names:
+        n, texts, bare, _ = keeps.get(k, (0, [], None, {}))
+        a += ['    .global _part_kept_' + k, '_part_kept_%s: .long %d, _kept_%s_t, _kept_%s_r' % (k, n, k, k)]
+    b += ['    .balign 4']
+    label = lambda s: seen.setdefault(s, 'kept_s%d' % len(seen))
+    for k in names:
+        n, texts, bare, where = keeps.get(k, (0, [], None, {}))
+        b += ['_kept_%s_t:' % k] + ['    .long ' + label(s) for s in texts] + ['_kept_%s_r:' % k]
+        for i in range(0, len(bare or b''), 4): b += ['    .long ' + (label(texts[where[i]]) if i in where else '%d' % struct.unpack('>I', bare[i:i + 4])[0])]
+    b += ['%s: .byte %s' % (l, ','.join(str(c) for c in s + b'\0')) for s, l in seen.items()] + ['    .balign 4']
+    return a, b
+
 def unlz(z, n):
     out, i = bytearray(), 0
     while True:
@@ -174,13 +215,12 @@ def word_sum(d):
 def set_id(z): return hashlib.sha256(b''.join(n.encode() + b'\0' + struct.pack('>I', len(d)) + d for n, (_, d) in z.items() if n in part_file)).hexdigest()[:8]
 
 def write_parts(z):
-    note = re.search(r'/\* PARTS_NOTE (\S+\.json) \*/', ld)       # (titles and so on: no part is known by its name here)
-    note = json.load(open(note.group(1))) if note else {}
-    version, sid = note.get('version', '0'), set_id(z)
+    info_of = note()
+    version, sid = info_of.get('version', '0'), set_id(z)
     lst = []
     for f in dict.fromkeys(part_file.values()):
         rows = [r for r in part_table(z) if r[1] == f]
-        info = note.get('parts', {}).get(f, {})
+        info = info_of.get('parts', {}).get(f, {})
         body = b''.join(d + b'\0' * (-len(d) % 4) for *_, d in rows)
         head = b'CGPARTS\x01' + struct.pack('>II', 96 + 32 * len(rows) + len(body), 96 + 32 * len(rows)) + sid.encode() + version.encode()[:7].ljust(8, b'\0')
         head += info.get('title', f).encode()[:31].ljust(32, b'\0') + struct.pack('>HHI', len(rows), 0, zlib.crc32(body)) + b'\0' * 20
@@ -212,14 +252,20 @@ def link(z):
     # (the parts: cgos/src/parts.h, part_t; the mark that says which files fit this add-in)
     if part_file:
         a += ['    .global _part_list, _part_set', '_part_list:']
-        a += ['    .long _late_%s, part_n%d, %d, %d, %d, %d' % (n, i, at, raw, len(d), word_sum(d)) for i, (n, f, at, raw, d) in enumerate(part_table(z))] + ['    .long 0']
-        a += ['_part_set: .asciz "CGSET:%s"' % set_id(z)] + ['part_n%d: .asciz "%s"' % (i, f) for i, f in enumerate(part_file.values())] + ['    .balign 4']
+        a += ['    .long _late_%s, part_n%d, part_t%d, %d, %d, %d, %d' % (n, i, i, at, raw, len(d), word_sum(d)) for i, (n, f, at, raw, d) in enumerate(part_table(z))] + ['    .long 0']
+        a += ['_part_set: .asciz "CGSET:%s"' % set_id(z)]
+        info = note().get('parts', {})
+        for i, (_, f, *_) in enumerate(part_table(z)): a += ['part_n%d: .asciz "%s"' % (i, f), 'part_t%d: .asciz "%s"' % (i, info.get(f, {}).get('title', f))]
+        a += ['    .balign 4']
+    fixed, texts = kept(keep_list)
+    a += fixed
     for n, (_, packed) in z.items():
         if n in part_file: continue
         if n in share and '_packed_end:' not in a: a += ['_packed_end:']
         with open('cold_z%s.bin' % n, 'wb') as f: f.write(packed)
         a += ['%s: .incbin "cold_z%s.bin"' % ('_late_%s_z' % n if n else '_cold_z', n), '    .balign 4']
     if '_packed_end:' not in a: a += ['_packed_end:']
+    a += texts
     if part_file: a += stubs()
     # (packs that this add-in has as ordinary constants: there from the start)
     for n in plain: a += ['    .data', '    .balign 4', '_late_%s_done: .long 1' % n, '    .section .rodata.cold_z', '    .balign 4', '    .global _late_' + n, '_late_{0}: .long 0, _late_{0}_done, 0, 0, 0, 0, 0'.format(n)]
@@ -270,6 +316,8 @@ def coded():
     print('coldlink: the code of %d file%s in a pack, %d functions others may name, all in the same pack' % (len(files), 's' * (len(files) > 1), len(makes)))
 coded()
 if part_file: part_objects()
+keep_list = sorted({l.split()[-1][11:] for o in objs if 'parts/obj/' in o for l in subprocess.check_output([gcc + '-nm', o], text=True).splitlines() if len(l.split()) == 3 and l.split()[-1].startswith('_part_keep_')})
+cmd += ['-Wl,-u,_part_keep_' + k for k in keep_list]
 plain = (re.findall(r'/\* PLAIN(.*?) \*/', ld) or [''])[0].split()
 if not lto and script is not None and 'PLAIN' not in ld: sys.exit('coldlink: no link-time optimised files in cold.ld')
 empty = {n: (0, b'\0' * 4) for n in [''] + late}
@@ -284,6 +332,9 @@ for n in share:
     if room and len(raw[n]) > room:
         os.remove(out)
         sys.exit('coldlink: the pack %s needs %d bytes, and the area the packs share has %d (SHARE_ROOM in CMakeLists.txt says what to do)' % (n, len(raw[n]), room))
+if keep_list:
+    keep_names(raw)
+    print('coldlink: kept in the add-in of its parts: %d rows of %d tables, %d B of text' % (sum(k[0] for k in keeps.values()), len(keeps), len({t for k in keeps.values() for t in k[1]}) + sum(map(len, {t for k in keeps.values() for t in k[1]}))))
 z = {n: (len(b), (lzpack if n in part_file else deflate.pack64 if n else deflate.pack)(b)) for n, b in raw.items()}        # (both check what they give)
 again = link(z)
 if again != raw:

@@ -6,6 +6,7 @@
    round for the one unknown in it and writes what a student writes: the formula, the numbers, the value. */
 #include "sci.h"
 #include "coldstr.h"
+#include "parts.h"
 #include "os.h"
 #include "osfont.h"
 #include "theme.h"
@@ -1948,97 +1949,30 @@ static bool run_form(sci_form_t const *f, int id)       /* id: its number in the
 
 //--- The lists ---------------------------------------------------------------------------------------------------
 
-/* The subjects and the late pack that has each one's constants (CMakeLists.txt; a new subject's file goes under LATE and
-   SHARE there). Those packs and Solve a Question's take turns in one area: a subject's tables can be read only after
-   LATE_TAKE(subj[i].pack), and nothing outside this file may keep a pointer into them (coldstr.h) */
+/* The subjects, the late pack that has each one's constants (CMakeLists.txt; a new subject's file goes under LATE and
+   PARTS there) and what the core keeps of it (parts.h): its row in Database, its forms' names and key words. A subject's tables can be
+   read only after LATE_TAKE(subj[i].pack), and nothing outside this file may keep a pointer into them (coldstr.h) */
 #if defined CG_COLD || defined CG_PARTS || defined CG_LATE_TEST
 extern late_t const late_lab, late_phys;
 #endif
 static struct { sci_subject_t const *s; late_t const *pack; } const subj[] = {
     { &sci_chem, LATE_PACK(lab) }, { &sci_bio, LATE_PACK(lab) }, { &sci_phys, LATE_PACK(phys) } };
 #define NSUBJ ((int)(sizeof subj / sizeof *subj))
+static part_kept_t const *forms_of(int s) { return s == 0 ? PART_KEPT(sci_chem_forms) : s == 1 ? PART_KEPT(sci_bio_forms) : PART_KEPT(sci_phys_forms); }
+static sci_subject_t const *head_of(int s) { return (s == 0 ? PART_KEPT(sci_chem) : s == 1 ? PART_KEPT(sci_bio) : PART_KEPT(sci_phys))->raw; }
+/* (not installed: no row in Database, no search finds it) */
+static bool sci_there(int s) { (void)s; return PART_THERE(lab); }
 
-/* The index: what Database and HOME's search need of the subjects while the area may hold something else, as copies on the
-   heap: each one's name and picture, its forms' names and key words. Made once, from a copy of each pack, so that nothing
-   in the area is lost while a word is being typed */
-static struct { sci_subject_t head; char name[24]; sci_row_t *row; int n; } ix[NSUBJ];
-
-/* at: where the pack's bytes are now (their pointers are for their own place) */
-static bool index_one(int i, uint8_t const *at)
-{
-    late_t const *p = subj[i].pack;
-    #define AT(x) ((__typeof__(x))(at && (uint8_t const *)(x) >= p->ram && (uint8_t const *)(x) < p->ram + p->len ? at + ((uint8_t const *)(x) - p->ram) : (uint8_t const *)(x)))
-    sci_subject_t const *s = AT(subj[i].s);
-    ix[i].head = *s;
-    ix[i].head.groups = NULL;
-    snprintf(ix[i].name, sizeof ix[i].name, "%s", AT(s->name));
-    ix[i].head.name = ix[i].name;
-    char *t = NULL;
-    for(int pass = 0; pass < 2; pass++) {               /* how much, then the copies */
-        size_t len = 0;
-        int n = 0;
-        for(int g = 0; g < s->ngroups; g++) {
-            sci_group_t const *G = AT(s->groups) + g;
-            for(int j = 0; j < G->n; j++, n++) {
-                sci_form_t const *f = AT(G->forms) + j;
-                char const *w[2] = { AT(f->name), AT(f->keys) };
-                for(int k = 0; k < 2; k++) {
-                    size_t l = strlen(w[k]) + 1;
-                    if(pass) { memcpy(t + len, w[k], l); if(k) ix[i].row[n].keys = t + len; else ix[i].row[n].name = t + len; }
-                    len += l;
-                }
-            }
-        }
-        if(!pass) {
-            ix[i].n = n;                    /* (known without the rows too: a form's number never changes) */
-            if(!n) return true;
-            ix[i].row = malloc((size_t)n * sizeof(sci_row_t) + len);
-#ifdef M2_HOST
-            static int refuse = -1;         /* SIM_NOINDEX=n: as if the first n of these found no memory (tests/scitest.py) */
-            if(refuse < 0) refuse = getenv("SIM_NOINDEX") ? atoi(getenv("SIM_NOINDEX")) : 0;
-            if(refuse && refuse--) { free(ix[i].row); ix[i].row = NULL; }
-#endif
-            if(!ix[i].row) return false;
-            t = (char *)(ix[i].row + n);
-        }
-    }
-    #undef AT
-    return true;
-}
-/* again: with no memory for it before, try once more (as Database opens or a word is searched, not for each row: it unpacks) */
-static bool made;                       /* the index has every name */
-static void index_make(bool again)
-{
-    static bool tried;
-    if(made || (tried && !again)) return;
-    made = tried = true;
-    uint8_t *m = NULL;
-    for(int i = 0; i < NSUBJ; i++) {
-        if(!i || subj[i].pack != subj[i - 1].pack) { free(m); m = subj[i].pack ? late_copy(subj[i].pack) : NULL; }
-        if(ix[i].row) continue;
-        if(m) made &= index_one(i, m);
-        else { LATE_TAKE(subj[i].pack); made &= index_one(i, NULL); }       /* (no memory for the copy: in its place) */
-    }
-    free(m);
-}
-/* the i'th subject that has forms, as a place in subj[]; -1: none */
-static int subject_at(int k) { index_make(false); for(int i = 0; i < NSUBJ; i++) if(ix[i].head.ngroups && !k--) return i; return -1; }
-static int first_id(int s) { int n = 0; while(s--) n += ix[s].n; return n; }
-int sci_subjects(void) { LATE(sci); index_make(true); int n = 0; while(subject_at(n) >= 0) n++; return n; }
-sci_subject_t const *sci_subject(int k) { LATE(sci); int i = subject_at(k); return i < 0 ? NULL : &ix[i].head; }
-bool sci_named(void) { LATE(sci); index_make(false); return made; }
-int sci_count(void)
-{
-    LATE(sci);      /* (every way in from other files asks: coldstr.h) */
-    index_make(false);
-    return first_id(NSUBJ);
-}
+/* the k'th subject that has forms, as a place in subj[]; -1: none */
+static int subject_at(int k) { for(int i = 0; i < NSUBJ; i++) if(head_of(i)->ngroups && sci_there(i) && !k--) return i; return -1; }
+static int first_id(int s) { int n = 0; while(s--) n += forms_of(s)->n; return n; }
+int sci_subjects(void) { LATE(sci); int n = 0; while(subject_at(n) >= 0) n++; return n; }
+sci_subject_t const *sci_subject(int k) { LATE(sci); int i = subject_at(k); return i < 0 ? NULL : head_of(i); }
+int sci_count(void) { LATE(sci); return sci_there(0) ? first_id(NSUBJ) : 0; }       /* (every way in from other files asks: coldstr.h) */
 sci_row_t const *sci_form(int k, sci_subject_t const **s)
 {
-    static sci_row_t const none = { "", "" };       /* (no memory for the names: no word finds it) */
     LATE(sci);
-    index_make(false);
-    for(int i = 0; i < NSUBJ; k -= ix[i++].n) if(k < ix[i].n) { if(s) *s = &ix[i].head; return ix[i].row ? &ix[i].row[k] : &none; }
+    for(int i = 0; i < NSUBJ; k -= forms_of(i++)->n) if(k < forms_of(i)->n) { if(s) *s = head_of(i); return (sci_row_t const *)forms_of(i)->text + k; }
     return NULL;
 }
 
@@ -2149,9 +2083,8 @@ bool sci_run(int i)
 bool sci_open(int i)
 {
     LATE(sci);
-    index_make(false);
     int s = 0, k = i;
-    while(s < NSUBJ && k >= ix[s].n) k -= ix[s++].n;
+    while(s < NSUBJ && k >= forms_of(s)->n) k -= forms_of(s++)->n;
     if(s == NSUBJ) return false;
     LATE_TAKE(subj[s].pack);
     ls = subj[s].s;

@@ -54,7 +54,7 @@ static char const *w_answer;
 static bool plus;
 /* V200CORE: the interpreters are a part (parts.h): one that was never opened does not run, and is not opened to hear that */
 static bool live(void) { return plus ? PART_IS_OPEN(pyplus) && mpy129_running() : PART_IS_OPEN(python) && mpy_running(); }
-int py_part(void) { return os_extras ? PART_OPEN(pyplus) : PART_OPEN(python); }
+bool py_part(void (*behind)(void)) { return os_extras ? PART_READY(pyplus, behind) : PART_READY(python, behind); }
 static bool start(void)
 {
     parts_make_room(1500 * 1024);       /* (1 MB for the scripts, and the interpreter: other parts that are only open go) */

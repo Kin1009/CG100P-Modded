@@ -1381,7 +1381,6 @@ static bool screens_tables;                 /* (board()->tables, set where a sea
 #define SCI0 0xB000                         /* + a science's form (sci.h), or + SCISUB + a science */
 #define SCISUB 0x800
 #define NSCI 24                             /* the most listed */
-#define SCINONE (SCI0 + 0xfff)              /* the row that says there was no memory for their names; it opens Database */
 #define HROW0 0xC000                        /* + a row of hs_rows */
 #define ELEM0 0xC100                        /* + an element's number, 1..118 */
 #define CONST0 0xC180                       /* + a physical constant, 0..38 */
@@ -2507,7 +2506,6 @@ static int sci_score1(int i, char const *q)
     static uint32_t starts[256];            /* the letters its words start with (bit 31: read): most forms have none with q's */
     char const *k, *l;
     if(!q[0] || !q[1]) return 255;
-    if(!sci_named()) { l = sci_name(i, &k); return name_score(l, (int)strlen(l), k, q, false); }     /* (no names yet: nothing to keep) */
     unsigned c = (unsigned)(q[0] | 32) - 'a';
     if(c < 26 && i < 256) {
         if(!starts[i]) {
@@ -2597,7 +2595,7 @@ static int sci_order(int i)
     }
     return APART + far;
 }
-static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *found, int n)
+static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, int n)
 {
     uint8_t sc[SCI_MAX + 4];
     uint16_t of[SCI_MAX + 4], pick[NSCI];
@@ -2609,7 +2607,7 @@ static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *f
     static struct { char typed[24], read[32]; } was[8];     /* the words before the one being typed: read once, not at each letter */
     int j = 0;
     for(char const *p = raw; next_word(&p, w); j++) {
-        bool known = strlen(w) < 5 || stop_word(w), keep_it = !known && j < 8 && strlen(w) < sizeof was->typed && sci_named();
+        bool known = strlen(w) < 5 || stop_word(w), keep_it = !known && j < 8 && strlen(w) < sizeof was->typed;
         if(keep_it && !strcmp(was[j].typed, w)) strcpy(w, was[j].read);
         else {
             if(keep_it) strcpy(was[j].typed, w);
@@ -2655,12 +2653,6 @@ static __attribute__((noinline)) int home_sci_found(char const *raw, uint16_t *f
         fputc('\n', stderr);
     }
 #endif
-    return n;
-}
-static int home_sci(char const *raw, uint16_t *found, int n)
-{
-    n = home_sci_found(raw, found, n);
-    if(os_extras && !sci_named()) found[n++] = SCINONE;
     return n;
 }
 
@@ -2878,13 +2870,26 @@ static char const *lang_row(int item, char const *t)
     return o;
 }
 static int row_width(int item, char const *t) { return os_text_width(OSF_MENU, lang_row(item, t)); }
+/* V200CORE: the rows that open Question's solver and the formula forms go when those are not installed (parts.h) */
+static int installed(uint16_t *found, int n)
+{
+    if(!os_extras || PART_THERE(solve)) return n;
+    int k = 0;
+    for(int i = 0; i < n; i++) {
+        int it = found[i], s = it - SCREEN0, r = it - HROW0;
+        bool gone = it >= SOLVE0 && it < SOLVE0 + XS_N;
+        if(s >= 0 && s < NSCREENS) { int d = screens[s].kind; gone = d == SC_FORM || d == SC_EQN || d == SC_LINES || d == SC_TRIG || d == SC_AREA || d == SC_SOLVE; }
+        else if(r >= 0 && r < hs_nrows) { int d = hs_rows[r].kind; gone = d == HS_XDIST || d == HS_XEQ || d == HS_FORM || d == HS_FMENU || d == HS_FREEBODY || d == HS_CALCF; }
+        if(!gone) found[k++] = (uint16_t)it;
+    }
+    return k;
+}
 /* V110SEARCH: a row of HOME's own: "Name  Where", its name alone when that is too wide for room */
 static void home_label(int item, char *t, int size, int room)
 {
     char const *s = "", *where = "Constants";
     int e = item - ELEM0;
-    if(item == SCINONE) snprintf(t, size, "Science: not enough memory");
-    else if(item >= SCI0 && item < HROW0) snprintf(t, size, "%s", sci_name(item >= SCI0 + SCISUB ? item - SCI0 - SCISUB + sci_count() : item - SCI0, NULL));
+    if(item >= SCI0 && item < HROW0) snprintf(t, size, "%s", sci_name(item >= SCI0 + SCISUB ? item - SCI0 - SCISUB + sci_count() : item - SCI0, NULL));
     else if(e >= 0 && e < 119) snprintf(t, size, "%s (%s, %d)  Periodic Table", hs_elem_name(e), hs_elem_sym(e), e);
     else {
         if(item >= CONST0 && item < CONST0 + HS_NCONST) s = hs_const_name(item - CONST0);
@@ -3048,7 +3053,6 @@ static int home_pick(int picked, cursor_t *c)
 {
     void (*behind)(void) = catalog_behind;
     bool home, typed = false;
-    if(picked == SCINONE) return home_open_app(11);
     if(picked >= SCI0 && picked < HROW0) home = picked >= SCI0 + SCISUB ? sci_run(picked - SCI0 - SCISUB) : sci_open(picked - SCI0);
     else if(picked >= SOLVE0 && picked < SOLVE0 + XS_N) home = xq_solve_only(picked - SOLVE0);
     else if(picked >= SETROW0 && picked < SCREEN0) home = settings_search_open(picked - SETROW0, behind);
@@ -3141,7 +3145,7 @@ again:
             if(home && *qs) { char raw[72]; snprintf(raw, sizeof raw, "%s", qs); home_query(raw, qs, sizeof qs); }   /* V110SEARCH */
             catalog_home = home;
             symbol_list = 0;
-            n = search_fill(qs, found);
+            n = installed(found, search_fill(qs, found));
             if(os_extras && !*qs) n = symbols_fill(n);
             sel = top = 0; fresh = false;
             catalog_home = false;

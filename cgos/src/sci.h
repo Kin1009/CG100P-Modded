@@ -56,7 +56,9 @@
 /* (a row of a form names only the fields it needs) */
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
+#include "parts.h"
 #ifndef M_PI
 #define M_PI 3.14159265358979323846     /* the add-in's math.h is strict C: it has none */
 #endif
@@ -149,6 +151,12 @@ typedef struct {
     bool whole3;                    /* a whole number typed (64 beats, 4700 cm3) counts as at least 3 figures */
 } sci_subject_t;
 extern sci_subject_t const sci_chem, sci_bio, sci_phys;
+/* at the end of a subject's file: its row in Database and its forms' names and key words stay in the core (parts.h) */
+#define SCI_KEEP(s) \
+    PART_KEEP(s) = { &s, 1, sizeof s, .texts = 1, .text = { offsetof(sci_subject_t, name) }, .raw = 1 }; \
+    PART_KEEP(s##_forms) = { &s, 1, sizeof s, .in = { { offsetof(sci_subject_t, groups), offsetof(sci_subject_t, ngroups), sizeof(sci_group_t) }, \
+        { offsetof(sci_group_t, forms), offsetof(sci_group_t, n), sizeof(sci_form_t) } }, \
+        .texts = 2, .text = { offsetof(sci_form_t, name), offsetof(sci_form_t, keys) } }
 /* forms that more than one subject lists (they are in sci_chem.c) */
 extern sci_field_t const sci_rf_f[3], sci_unc_f[11];
 extern char const *const sci_rf_e[], *const sci_unc_e[];
@@ -208,6 +216,5 @@ sci_subject_t const *sci_subject(int i);    /* the i'th of them: its name and it
 bool sci_run(int i);                        /* its lists; true: HOME was pressed */
 int sci_count(void);                        /* every form, for HOME's search */
 sci_row_t const *sci_form(int i, sci_subject_t const **s);
-bool sci_named(void);                       /* false: no memory for the forms' names, so the search can't find them all */
 bool sci_open(int i);                       /* form i of that list; true: HOME */
 #endif

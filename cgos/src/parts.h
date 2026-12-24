@@ -1,7 +1,7 @@
 /* V200CORE: the parts of CG100+ that are files of their own beside CGOS.g3a (docs/ARCHITECTURE.md; which files: PARTS in
    CMakeLists.txt). Code outside a part calls its functions by their names, as always: lib/coldlink.py put a small stub there that
-   opens the part first. Where a part may be missing, ask before: part_open() says whether it is there and why not, and
-   the stub of one that can't be opened answers 0.
+   opens the part first. One that can't be opened (not installed, damaged ...) says so in a message, and the stub
+   answers 0. What only shows (a list, a search) asks PART_THERE first and leaves out what isn't installed.
    Opening one reads storage, so the OS has the screen meanwhile: only at the start of something, and draw it all after.
    In the simulator and the giac build the parts are in the program; SIM_NOPART=python,pyplus (names) hides them. */
 #pragma once
@@ -10,20 +10,50 @@
 
 enum { PART_OK, PART_MISSING, PART_OTHER, PART_DAMAGED, PART_MEMORY };
 
-typedef struct { late_t const *pack; char const *file; int32_t at, len, zlen; uint32_t sum; } part_t;     /* (made by lib/coldlink.py) */
+typedef struct { late_t const *pack; char const *file, *title; int32_t at, len, zlen; uint32_t sum; } part_t;     /* (made by lib/coldlink.py) */
 
 int part_open_(late_t const *p, char const *name);      /* PART_OK, or why not */
 bool part_is_open_(late_t const *p);                    /* now, without a look at storage */
 bool part_need(late_t const *p);                        /* what a stub calls */
-/* What a message says of a PART_* that is not OK, under a title with the part's name ("Python can't be opened") */
-char const *part_why(int why);
+/* PART_OPEN with a message when it can't: "Can't open Python", why. A stub does the same. false: it isn't open */
+bool part_ready_(late_t const *p, char const *name, void (*behind)(void));
+char const *part_why(int why);                          /* the message's second line */
+/* Is its file there? One look at storage, kept until parts_look_again(): for lists and searches, which leave out what isn't installed */
+bool part_there_(late_t const *p, char const *name);
+void parts_look_again(void);                            /* files may have come or gone (a cable, the Memory app) */
+
+/* What the core has of a part that is closed or not installed: the texts of one of its tables (names and key words, for the lists and
+   searches). In the part's file, next to the table:
+       PART_KEEP(forms) = { forms, N, sizeof *forms, .texts = 1, .text = { offsetof(form_t, name) } };
+   and in the core PART_KEPT(forms)->text[i]. lib/coldlink.py copies them when it links, so there is no second list to look after */
+typedef struct {
+    void const *at;                                     /* a table: */
+    uint16_t n, size;                                   /* its rows, and the bytes of one */
+    struct { uint16_t ptr, cnt, size; } in[2];          /* a row that has a table of its own: where its address is, where its number of rows
+                                                           (one byte), and the bytes of one of those; size 0: it has none */
+    uint16_t texts, text[2];                            /* the texts to keep of each (inner) row, by where their addresses are */
+    uint16_t raw;                                       /* 1: the rows themselves too, their texts the kept ones */
+} part_keep_t;
+typedef struct { int32_t n; char const *const *text; void const *raw; } part_kept_t;     /* n rows, texts for each ("" for none) */
+
 /* Memory wanted for something else: parts that nothing is running in are closed until size bytes are free (or none is left) */
 void parts_make_room(uint32_t size);
 
 #if defined CG_COLD || defined CG_PARTS || defined CG_LATE_TEST
 #define PART_OPEN(name) ({ extern late_t const late_##name; part_open_(&late_##name, #name); })
 #define PART_IS_OPEN(name) ({ extern late_t const late_##name; part_is_open_(&late_##name); })
+#define PART_READY(name, behind) ({ extern late_t const late_##name; part_ready_(&late_##name, #name, behind); })
+#define PART_THERE(name) ({ extern late_t const late_##name; part_there_(&late_##name, #name); })
 #else
 #define PART_OPEN(name) part_open_(NULL, #name)
 #define PART_IS_OPEN(name) (part_open_(NULL, #name) == PART_OK)
+#define PART_READY(name, behind) part_ready_(NULL, #name, behind)
+#define PART_THERE(name) part_there_(NULL, #name)
+#endif
+#define PART_KEEP(name) extern part_keep_t const part_keep_##name; part_keep_t const part_keep_##name
+#if defined CG_COLD || defined CG_PARTS
+#define PART_KEPT(name) ({ extern part_kept_t const part_kept_##name; &part_kept_##name; })
+#else
+part_kept_t const *part_kept(part_keep_t const *k);               /* (all in the program: read from the table itself) */
+#define PART_KEPT(name) ({ extern part_keep_t const part_keep_##name; part_kept(&part_keep_##name); })
 #endif

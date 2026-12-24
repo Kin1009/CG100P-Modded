@@ -1,5 +1,6 @@
 /* V200CORE: opening and closing the parts (parts.h) */
 #include "parts.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -11,6 +12,46 @@ char const *part_why(int why)
         : why == PART_MEMORY ? "Not enough memory" : "";
 }
 
+static __attribute__((unused)) void can_not(char const *title, int why, void (*behind)(void))
+{
+    void popup_message(char const *l1, char const *l2, void (*behind)(void));
+    static char t[48];
+    snprintf(t, sizeof t, "Can't open %s", title);
+    popup_message(t, part_why(why), behind);
+}
+
+#if !defined CG_COLD && !defined CG_PARTS
+static void const *in_row(uint8_t const *row, int at) { void const *p; memcpy(&p, row + at, sizeof p); return p; }
+/* what coldlink.py does for the calculator */
+part_kept_t const *part_kept(part_keep_t const *k)
+{
+    static struct { part_keep_t const *k; part_kept_t v; } was[16];
+    int w = 0;
+    for(; w < 16 && was[w].k; w++) if(was[w].k == k) return &was[w].v;
+    if(w == 16) return &was[0].v;           /* (more of them than places: a test would show it) */
+    char const **t = NULL;
+    int n = 0;
+    for(int pass = 0; pass < 2; pass++) {
+        if(pass && !(t = malloc((size_t)(n * k->texts + 1) * sizeof *t))) break;
+        n = 0;
+        for(int i = 0; i < k->n; i++) {
+            uint8_t const *a = (uint8_t const *)k->at + i * k->size;
+            bool deep = k->in[0].size, deeper = k->in[1].size;
+            for(int g = 0; g < (deep ? a[k->in[0].cnt] : 1); g++) {
+                uint8_t const *b = deep ? (uint8_t const *)in_row(a, k->in[0].ptr) + g * k->in[0].size : a;
+                for(int j = 0; j < (deeper ? b[k->in[1].cnt] : 1); j++, n++) {
+                    uint8_t const *c = deeper ? (uint8_t const *)in_row(b, k->in[1].ptr) + j * k->in[1].size : b;
+                    for(int x = 0; pass && x < k->texts; x++) { char const *s = in_row(c, k->text[x]); t[n * k->texts + x] = s ? s : ""; }
+                }
+            }
+        }
+    }
+    was[w].k = k;
+    was[w].v = (part_kept_t){ t ? n : 0, t, k->raw ? k->at : NULL };
+    return &was[w].v;
+}
+#endif
+
 #if (defined CG_COLD || defined CG_PARTS) && !defined M2_HOST
 #include "cg.h"
 #include "../../lib/codemap.h"
@@ -21,9 +62,10 @@ extern char const part_set[];           /* "CGSET:1a2b3c4d" */
 enum { PARTS_MAX = 16, PAGE = 4096, HEAD = 96, ROW = 32 };
 static struct { void *mem, *raw; uint32_t used; } open_[PARTS_MAX];
 static uint32_t turn;
-/* A part that would not open: its stubs answer 0 at once, with no look at storage at each key. part_open_ (its app is
-   opened) looks again, so a file added meanwhile is found */
+/* A part that would not open: its stubs say so at once, with no look at storage each time. part_open_ (its app is
+   opened) looks again, and so does the next stub after parts_look_again */
 static uint8_t failed[PARTS_MAX];
+static uint8_t there[PARTS_MAX];        /* its file: 1 there, 2 not; 0 nobody asked yet */
 
 static int index_of(late_t const *p)
 {
@@ -112,14 +154,15 @@ void parts_make_room(uint32_t size)
 static int open_part(int i)
 {
     part_t const *q = &part_list[i];
-    /* what the file says it is: only to say why it won't do. Whether it will is for the sum the add-in was linked with */
+    /* the sum the add-in was linked with says whether it will do; what the file says it is, only why it won't */
     uint8_t *z = room((uint32_t)q->zlen > HEAD ? (uint32_t)q->zlen : HEAD, i);
     if(!z) return PART_MEMORY;
-    int why = PART_OK, n = file_read_part(q->file, 0, z, HEAD);
+    int why = PART_OK, n = file_read_part(q->file, q->at, z, q->zlen);
     if(n < 0) why = PART_MISSING;
-    else if(n < HEAD || memcmp(z, "CGPARTS\1", 8)) why = PART_DAMAGED;
-    else if(memcmp(z + 16, part_set + 6, 8)) why = PART_OTHER;
-    else if(file_read_part(q->file, q->at, z, q->zlen) != q->zlen || sum(z, q->zlen) != q->sum) why = PART_DAMAGED;
+    else if(n != q->zlen || sum(z, n) != q->sum) {
+        n = file_read_part(q->file, 0, z, HEAD);
+        why = n == HEAD && !memcmp(z, "CGPARTS\1", 8) && memcmp(z + 16, part_set + 6, 8) ? PART_OTHER : PART_DAMAGED;
+    }
     if(why) { kfree(z); return why; }
 
     uint32_t size = ((uint32_t)q->len + PAGE - 1) & ~(uint32_t)(PAGE - 1);
@@ -149,20 +192,62 @@ int part_open_(late_t const *p, char const *name)
     if(!*p->done) {
         int why = open_part(i);
         failed[i] = (uint8_t)why;
+        if(why == PART_MISSING) there[i] = 2;
         if(why) return why;
     }
     open_[i].used = ++turn;
     return PART_OK;
 }
 bool part_is_open_(late_t const *p) { return index_of(p) < 0 || *p->done; }
+bool part_ready_(late_t const *p, char const *name, void (*behind)(void))
+{
+    int why = part_open_(p, name), i = index_of(p);
+    if(why) can_not(part_list[i].title, why, behind);
+    return !why;
+}
 bool part_need(late_t const *p)
 {
     int i = index_of(p);
-    if(i >= 0 && !*p->done && failed[i]) return false;
-    return part_open_(p, "") == PART_OK;
+    if(i < 0 || *p->done) return true;
+    if(!failed[i]) part_open_(p, "");
+    if(failed[i]) can_not(part_list[i].title, failed[i], NULL);
+    return !failed[i];
+}
+
+/* (what is there stays there, as far as a list needs to know: one that went is found out when it is opened) */
+void parts_look_again(void)
+{
+    for(int i = 0; i < PARTS_MAX; i++) if(there[i] == 2) there[i] = 0;
+    memset(failed, 0, sizeof failed);
+}
+/* One search of storage for all of them */
+bool part_there_(late_t const *p, char const *name)
+{
+    (void)name;
+    int i = index_of(p);
+    if(i < 0 || *p->done) return true;
+    if(!there[i]) {
+        file_find_t *f = malloc(PARTS_MAX * sizeof *f);
+        int n = f ? file_find("CG*.CGP", f, PARTS_MAX) : -1;
+        for(int k = 0; k < PARTS_MAX && part_list[k].pack; k++) {
+            if(there[k] == 1) continue;
+            there[k] = n < 0 ? 1 : 2;       /* (no memory to look: as if it is, and opening it says) */
+            for(int j = 0; j < n; j++) if(!strcmp(f[j].name, part_list[k].file)) there[k] = 1;
+        }
+        free(f);
+    }
+    return there[i] == 1;
 }
 
 #else
+void parts_look_again(void) { }
+bool part_there_(late_t const *p, char const *name) { return part_open_(p, name) != PART_MISSING; }
+bool part_ready_(late_t const *p, char const *name, void (*behind)(void))
+{
+    int why = part_open_(p, name);
+    if(why) can_not(name[0] == 'p' ? "Python" : name[0] == 'l' ? "Sciences" : "A-level Maths", why, behind);
+    return !why;
+}
 bool part_need(late_t const *p) { (void)p; return true; }
 bool part_is_open_(late_t const *p) { (void)p; return true; }
 void parts_make_room(uint32_t size) { (void)size; }
