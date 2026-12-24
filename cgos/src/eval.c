@@ -524,6 +524,24 @@ static value_t expr(void);
    inner: the error is the value's own (a function, a root), not an operator's between two values */
 static char const *ev_err_p;
 static bool ev_err_inner;
+/* V200STOP: the outermost sum, product, integral or derivative going round: a stop leaves the cursor before what it works out, as Casio's */
+static char const *ev_loop;
+/* AC or SHIFT AC while someone waits (busy.c work_stop; the host harnesses have none) */
+extern uint8_t work_on __attribute__((weak));
+bool work_look(void) __attribute__((weak));
+#ifndef __sh__
+#define STOPPED() (work_look && work_on && work_look())
+#else
+#define STOPPED() (work_on && work_look())
+#endif
+bool ev_stopped(void) { return STOPPED(); }
+static value_t stopped(void)
+{
+    if(!err && !ev_err_p) { ev_err_p = ev_loop; ev_err_inner = false; }
+    return ev_fail(EV_STOP, NULL);
+}
+#define LOOP_IN(f) char const *loop_was = ev_loop; if(!ev_loop) ev_loop = (f)
+#define LOOP_OUT() ev_loop = loop_was
 #define ERR_AT(in) do { if(err && !ev_err_p) { ev_err_p = p; ev_err_inner = (in); } } while(0)
 int ev_error_at(char const *ascii, bool *inner)
 {
@@ -591,6 +609,7 @@ static void skip_fn(char const *f)
     char const *r0 = ev_reason;
     expr();
     if(!err || err == EV_SYNTAX || e0) return;
+    if(err == EV_STOP) return;
     err = e0, ev_reason = r0;
     int depth = 0;
     for(p = f; *p; p++) {
@@ -864,6 +883,7 @@ static value_t primary(void)
         value_t old = ev_vars[vi], sum = rational(0, 1);
         uint32_t bound = ev_bind(vi);
         char const *save = p;
+        LOOP_IN(f);
         int was = ev_calc_rad_begin(f, f_end, vi);  /* UX7 */
         for(int64_t k = (int64_t)lo.d; k <= (int64_t)hi.d && !err; k++) {
             ev_vars[vi] = rational(k, 1);
@@ -879,8 +899,9 @@ static value_t primary(void)
                 p = f;
                 s2 = v_add(s2, expr());
             }
-            if(!e0) { ev_calc_rad_note(sum.d, s2.d, !err); err = EV_OK; }
+            if(!e0) { ev_calc_rad_note(sum.d, s2.d, !err); if(err != EV_STOP) err = EV_OK; }
         }
+        LOOP_OUT();
         p = save;
         ev_vars[vi] = old;
         ev_unbind(bound);
@@ -908,7 +929,7 @@ static value_t primary(void)
                 double s1 = (eval_at(f, a + h) - eval_at(f, a - h)) / (2 * h);
                 double s2 = (eval_at(f, a + h / 2) - eval_at(f, a - h / 2)) / h;
                 ev_calc_rad_note(d, (4 * s2 - s1) / 3, !err);
-                err = EV_OK;
+                if(err != EV_STOP) err = EV_OK;
             }
         }
         if(err) return inexact(0);
@@ -929,11 +950,13 @@ static value_t primary(void)
         if(*p == ')') p++;
         if(err) return inexact(0);
         int was = ev_calc_rad_begin(f, f_end, 26);     /* UX7 */
+        LOOP_IN(f);
         double r = integrate(f, lo.d, hi.d);
         if(was != ev_angle) {
             ev_angle = was;
-            if(!err) { double r2 = integrate(f, lo.d, hi.d); ev_calc_rad_note(r, r2, !err); err = EV_OK; }
+            if(!err) { double r2 = integrate(f, lo.d, hi.d); ev_calc_rad_note(r, r2, !err); if(err != EV_STOP) err = EV_OK; }
         }
+        LOOP_OUT();
         if(err) return inexact(0);
         saw_exact = true;
         return rationalise_calc(r);
@@ -1155,11 +1178,9 @@ static value_t sum(void)
 
 static value_t level13(void) { return infix_level(13, sum); }        /* relations */
 static value_t level14(void) { return infix_level(14, level13); }    /* And */
-bool ev_can_stop;
-bool os_off_asked(void) __attribute__((weak));      /* keywait.c's; not in the host harnesses */
 static value_t expr(void)                                           /* Or, Xor */
 {
-    if(ev_can_stop && os_off_asked && os_off_asked()) return ev_fail(EV_STOP, NULL);
+    if(STOPPED()) return stopped();
     return infix_level(15, level14);
 }
 
@@ -1317,6 +1338,7 @@ char const *ev_message(int code)
     case EV_NEEDLIST: return "Input value must be a list";
     case EV_POLAR:   return "Invalid Polar Form";                   /* CX1 */
     case EV_STACK:   return "Stack ERROR";                          /* GT4 */
+    case EV_STOP:    return "Break";                                /* V200STOP */
     default:         return "Math ERROR";
     }
 }
@@ -1324,6 +1346,10 @@ char const *ev_message(int code)
 static void show(value_t v, int mode, expr_t *out);
 static value_t rationalise_fit(double v, double tol, double maxq, double maxp);
 bool ev_last_auto;
+/* V200STOP: the letter the last ev_line stored in (-1: none), and what it was: Calculate puts it back if AC comes while
+   the answer's exact form is still being worked out */
+int ev_stored = -1;
+value_t ev_stored_was;
 
 int ev_line(char const *ascii, expr_t *out)
 {
@@ -1331,6 +1357,8 @@ int ev_line(char const *ascii, expr_t *out)
     if(!ext_ready) { ext_ready = true; ev_init(); }
     p = ascii;
     ev_err_p = NULL;
+    ev_loop = NULL;
+    ev_stored = -1;
     ovf = false;
     ev_reason = NULL;
     err = EV_OK;
@@ -1341,12 +1369,14 @@ int ev_line(char const *ascii, expr_t *out)
     ev_busy++;
     value_t v = expr();
     ev_busy--;
+    ev_loop = NULL;
+    if(!err && STOPPED()) stopped();     /* (AC as the last term went by: nothing is stored) */
     if(!err && ((*p == '`' && p[1] == '>') || (*p == '>' && store_target(p + 1)))) {     /* WA1: the store "→" is "`>" (math2d.c); ">" before a variable is the relation */
         p += *p == '>' ? 1 : 2;
         if(!lst_store(&p, &v, expr) && !mat_store(&p, &v, expr)) {     /* LST1: lst_store first */
             int len, vi = var_index(p, &len);
             if(vi < 0) err = EV_SYNTAX;
-            else { p += len; ev_vars[vi] = v; }
+            else { p += len; ev_stored = vi; ev_stored_was = ev_vars[vi]; ev_vars[vi] = v; }
         }
     }
     if(!err && *p) err = EV_SYNTAX, ev_reason = "Something is in the wrong place";
@@ -1923,6 +1953,7 @@ bool ev_value(char const *ascii, double *out)
 {
     COST(COST_EVAL);
     if(!ext_ready) { ext_ready = true; ev_init(); }
+    if(STOPPED()) { ev_value_err = EV_STOP; *out = 0; return false; }      /* V200STOP */
     char const *sp = p;
     int se = err;
     p = ascii;

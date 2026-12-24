@@ -143,7 +143,7 @@ v110conictest 109 109
 v110linktest 31 31
 v110idletest 54 54
 v110ontest 25 25
-v110fixtest 81 81
+v110fixtest 95 95
 v1dynatest 422 429
 v110polishtest 1334 1334
 v110mythemetest 157 157
@@ -193,7 +193,7 @@ py129test 130 130
 pycmptest 797 797
 py129libtest 88 88
 py129safetest 64 64
-v200kinbigtest 7247 7247
+v200kinbigtest 7248 7248
 v200qpicstest 316 316
 v200binomtest 735 735
 loadertest 8 8
@@ -221,3 +221,4 @@ v200crashtest 67 67
 v200kinfixtest 105 105
 memfilestest 262 262
 v200usbtest 32 32
+v200stoptest 314 314

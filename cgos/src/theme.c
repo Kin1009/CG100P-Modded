@@ -2062,6 +2062,7 @@ void theme_show_last(void)
 __attribute__((optimize("O2")))
 void __wrap_dupdate(void)
 {
+    if(work_leaving) return;    /* V200STOP: on the way back from stopped work */
     batt_frame();               /* BAT2: the battery icon of the level last read */
     if(!theme_cur || get_fbuf()) {
         uint16_t const *f = theme_cur ? fbuf : gint_vram;

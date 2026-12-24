@@ -507,7 +507,8 @@ static void sim_anim(void)
 }
 static uint16_t row_sent[DWIDTH * DHEIGHT];     /* V200HOLD: Light's panel (SIM_ROWCHECK) */
 static bool row_check(void) { static int on = -1; if(on < 0) on = getenv("SIM_ROWCHECK") != NULL; return on; }
-void dupdate(void) { static int ll = -1; if(ll < 0) ll = getenv("SIM_LANGLOG") != NULL; if(row_check()) memcpy(row_sent, gint_vram, sizeof row_sent); if(ll) fprintf(stderr, "LANGFRAME\n"); if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ if(anim_frame) sim_anim(); }
+extern bool work_leaving __attribute__((weak));
+void dupdate(void) { static int ll = -1; if(&work_leaving && work_leaving) return; if(ll < 0) ll = getenv("SIM_LANGLOG") != NULL; if(row_check()) memcpy(row_sent, gint_vram, sizeof row_sent); if(ll) fprintf(stderr, "LANGFRAME\n"); if(batt_frame) batt_frame(); /* BAT2: as theme.c's */ cost_frames++; pz_frames++; if(theme_cur) panel_frame(); /* THEME1/THEME2: as the calculator's (theme.c) */ if(anim_frame) sim_anim(); }
 /* V200HOLD (os.h): the rows sent. SIM_ROWCHECK=1: a line on stderr for each ("ROWS y0 y1"), and "ROWS MISSED y" when a row
    outside them (or in them, a column outside x0-x1) is not what the panel had */
 void os_update_rows(int y0, int y1, int x0, int x1)
@@ -673,8 +674,6 @@ static void sim_path(char *path, int size, char const *n)
    writes of CG100P.LOG itself */
 #include "elog.h"
 #include "bigint.h"
-int sim_big_looks;
-static bool sim_big_stop(void) { return sim_big_looks > 0 && !--sim_big_looks; }
 static int file_fail(int op, char const *call, char const *n, int size)
 {
     char const *f = getenv("SIM_FILEFAIL"), *c = f ? strchr(f, ':') : NULL;
@@ -1089,9 +1088,11 @@ static void theme_check(uint16_t const *raw, uint16_t const *shown)
     fclose(f);
 }
 
+static void sim_work_log(void);
 static void dump(void)
 {
     page_log();
+    sim_work_log();
     settings_flush();       /* V101FIX: what a pause, the off or leaving would write (settings.c) */
     /* SIM_HASHLOG=<file>: a line per run, the keys and a number made from the
        frame (tests/costtest.py --suites compares two runs of every suite) */
@@ -1328,12 +1329,13 @@ static int sim_key(void);
 extern void os_wait_begin(void) __attribute__((weak));
 extern int os_home_forced(void) __attribute__((weak));
 extern int os_key_handed(void) __attribute__((weak));
+extern int work_back(void) __attribute__((weak));
 extern void home_opened(int app) __attribute__((weak));     /* V110DAILY (home.c: the harnesses build without it) */
 #define sim_home_opened home_opened
 extern void os_home_clear(void) __attribute__((weak));
 int key_wait(void)
 {
-    if(os_home_forced) { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY: HOME from anywhere (keywait.c) */
+    if(os_home_forced) { int h = os_home_forced(); if(h < 0 && work_back) h = work_back(); if(h >= 0) return h; }     /* V110DAILY: HOME from anywhere (keywait.c) */
     if(os_wait_begin) os_wait_begin();      /* KEYS1: a capture asked for (keywait.c) */
     while(1) {
         /* INP2: time passing blinks a cursor as keywait.c's os_key_wait does */
@@ -1601,6 +1603,31 @@ long long sim_instructions(void)
     long long v = 0;
     if(fd < 0 || read(fd, &v, sizeof v) != sizeof v) v = 0;
     return v;
+}
+/* V200STOP: SIM_STOPAT=N[:W[:off]]: AC at the N-th look of the W-th work (0 or none given: every one; "off": SHIFT AC);
+   SIM_LOOKUS=US: a look takes that long (the clock stands still otherwise); SIM_WORKLOG=1: "WORKON n" as a work begins and "WORK n looks" once the next one does or the run ends */
+static long work_n, work_looks;
+static void sim_work_log(void) { if(work_n && getenv("SIM_WORKLOG")) fprintf(stderr, "WORK %ld %ld\n", work_n, work_looks); }
+bool sim_work_looks;            /* (else busy.c does not ask at every look: costtest.py counts what the calculator does) */
+void sim_work_begin(void)
+{
+    sim_work_log();
+    work_n++;
+    work_looks = 0;
+    sim_work_looks = getenv("SIM_STOPAT") || getenv("SIM_LOOKUS") || getenv("SIM_WORKLOG");
+    if(getenv("SIM_WORKLOG")) fprintf(stderr, "WORKON %ld\n", work_n);
+}
+void sim_work_look(void)
+{
+    static long us;
+    char const *s = getenv("SIM_STOPAT"), *t = getenv("SIM_LOOKUS");
+    work_looks++;
+    if(t && (us += atol(t)) >= 1000) { sim_now += us / 1000; us %= 1000; }
+    if(!s) return;
+    long at = atol(s), w = 0;
+    char const *c = strchr(s, ':');
+    if(c) w = atol(c + 1);
+    if(work_looks == at && (!w || w == work_n)) work_halt = strstr(s, "off") ? WORK_OFF : WORK_BREAK;
 }
 /* V110PYTHON: the next key while a Python script runs (src/py_run.c): as the keyboard gives it, no filter; none
    left: the picture */
@@ -1931,10 +1958,9 @@ int main(int argc, char **argv)
     }
     if(argc > 1 && !strcmp(argv[1], "--big")) {
         /* KINBIG: Unlimited Integers (bigint.c) as calc.c uses it, one ASCII line per input line, Ans carried on:
-           "W <digits>" a whole answer, "F <value>" another, "LONG", "STOP" (SIM_BIGLOOKS=n: AC at the nth look of a line)
+           "W <digits>" a whole answer, "F <value>" another, "LONG", "STOP" (SIM_STOPAT=n: AC at the nth look of a line)
            or "-" (not one for it), then what the evaluator alone says; "@sci" is the last whole answer by FORMAT */
         char *in = malloc(8192), last[BI_DIGITS + 3] = "0", sci[48];
-        extern int sim_big_looks;
         while(fgets(in, 8192, stdin)) {
             in[strcspn(in, "\r\n")] = 0;
             if(!strcmp(in, "@sci")) {
@@ -1950,9 +1976,9 @@ int main(int argc, char **argv)
             }
             fn_prep(in, 8192);
             bi_out_t b;
-            sim_big_looks = getenv("SIM_BIGLOOKS") ? atoi(getenv("SIM_BIGLOOKS")) : 0;
-            bi_stop = sim_big_stop;
+            work_begin();
             bool ok = bi_line(in, &b);
+            work_end();
             value_t keep = ev_ans;
             expr_t *out = m2_new(NULL, 0, false);
             int rc = ev_line(in, out);

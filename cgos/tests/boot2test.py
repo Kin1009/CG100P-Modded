@@ -391,7 +391,7 @@ def cfg_with(count, slot_value):
 old = cfg_with(slot, None)          # before BOOT2: the values up to SI_LOWER
 _, err9 = with_cfg(old, lambda st: sim(CALC + ' SHIFT AC ON', extra={'SIM_STORE': st}))
 case('setting: a CG100P.CFG from before BOOT2 (its values end before this one) loads, Power-off Animation On',
-     len(cfg) == 96 and 'OFF played' in err9, len(cfg))
+     len(cfg) == 128 and 'OFF played' in err9, len(cfg))
 b2 = cfg_with(len(order), 0)        # BOOT2's, Boot Screen Off: the same slot
 _, err10 = with_cfg(b2, lambda st: sim(CALC + ' SHIFT AC ON', extra={'SIM_STORE': st}))
 case('setting: one saved by BOOT2 with Boot Screen Off (its slot, %d) reads Power-off Animation Off: instant' % slot,

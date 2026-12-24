@@ -65,8 +65,7 @@ int main(void)
         parts_look_again();             /* V200CORE */
         os_next_t next = apps[app].run();
         os_cur_app = -1;
-        os_home_clear();        /* V110DAILY: HOME has come back to HOME */
-        elog_app(NULL);
+        os_home_clear();        /* V110DAILY: HOME has come back to HOME */        elog_app(NULL);
         os_last_app = app;
         vars_app_leave();       /* SAVE1: the app's state record (written at the top of the loop) */
         if(next == GO_QUIT)

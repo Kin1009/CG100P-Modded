@@ -2927,10 +2927,19 @@ static char const *letter_in_curve(char const *w)
 
 static bool solve_execute(void);
 static bool execute_(void);
+/* V200STOP: AC stops it: "Break" over the form, as it was before */
 static bool execute(void)
 {
+    int at = line;
     lt_begin();
+    work_begin();
     bool ok = execute_();
+    int how = work_end();
+    if(how) {
+        line = at;
+        work_break(how, err_behind ? err_behind : draw_setup);
+        return false;
+    }
     if(ok) stored_note();
     return ok;
 }

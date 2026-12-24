@@ -231,7 +231,7 @@ if want('menus'):
 
 def cfgfile(st):
     d = open(st + '/CG100P.CFG', 'rb').read()
-    return dict(zip(SI, d[12:12 + d[5]])), d
+    return dict(zip(SI, (d[12:92] + d[96:])[:d[5]])), d        # V200STOP: past the 80th they come after the sum
 
 
 def resum(d):

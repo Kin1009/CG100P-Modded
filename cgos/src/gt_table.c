@@ -170,7 +170,7 @@ static bool linking;               /* GT4: Graph-Link: no tab bar, no value belo
 static void table_cells(bool split);
 static expr_t *line_e;                  /* V110AUDITGRAPH: the x being typed on the bottom line */
 static cursor_t line_c;
-static void table_screen(bool tabs)
+static void table_screen_now(bool tabs)
 {
     bool split = gt_set.with_table;          /* GT4: Table with Graph */
     if(split && gt_split_graph_on && !linking) { gt_split_screen(); return; }    /* V1APPS3: the graph window is the active one */
@@ -179,6 +179,13 @@ static void table_screen(bool tabs)
     os_status(&img_status_list);
     table_cells(split);
     if(tabs) os_tabs(&img_gt_tabs_table);
+}
+static void table_screen(bool tabs)         /* V200STOP */
+{
+    if(work_leaving) return;
+    work_begin();
+    table_screen_now(tabs);
+    work_leave(work_end());
 }
 /* V1APPS3: the table at the right of the active half window (draw_graph) */
 void gt_split_rhs(void)
@@ -227,12 +234,13 @@ static void table_cells(bool split)
             bool ok = true;
             double v = c ? col_value(cols[c], x, &ok) : x;
             if(ok) gt_cell_text(v, t, sizeof t); else snprintf(t, sizeof t, "ERROR");
+            if(work_halted()) ok = t[0] = 0;        /* V200STOP: not worked out */
             if(s) {
                 drect(FR_X + x0, FR_Y + y - 3, FR_X + x1, FR_Y + y + 17, col);
                 col = OS_WHITE;
                 if(ok && v != 0 && (fabs(v) < 0.01 || fabs(v) >= 1e10)) gt_x10_text(v, 20, true, big, sizeof big);     /* V110AUDITGRAPH (measured) */
                 else if(ok) ev_num_text(v, 10, (char)0x87, big, sizeof big);
-                else snprintf(big, sizeof big, "ERROR");
+                else snprintf(big, sizeof big, "%s", t);
             }
             int w = os_text_width(OSF_MENU, t);
             os_text(FR_X + x1 + 1 - w, FR_Y + y, OSF_MENU, col, t);

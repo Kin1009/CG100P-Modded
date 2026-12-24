@@ -26,14 +26,14 @@ enum { EV_OK, EV_SYNTAX, EV_MATH, EV_NONREAL, EV_DIM, EV_ARG, EV_MEMORY,
        EV_NEEDLIST,                                       /* LST1: a number where a list must be */
        EV_POLAR,
        EV_STACK,
-       EV_STOP };                                         /* V200SNAP: SHIFT AC came (ev_can_stop): no message, the calculator goes off */                                        /* GT4: "Stack ERROR" (function memories nested too deep: fn_fnmem.c) */                                        /* CX1: "Invalid Polar Form" (fn_cplx.c) */   /* a matrix where it cannot go, or none where one must */
+       EV_STOP };                                         /* V200STOP: AC or SHIFT AC came (os.h work_stop): no message of its own */                                        /* GT4: "Stack ERROR" (function memories nested too deep: fn_fnmem.c) */                                        /* CX1: "Invalid Polar Form" (fn_cplx.c) */   /* a matrix where it cannot go, or none where one must */
 enum { ANGLE_RAD, ANGLE_DEG, ANGLE_GRA };
 
-extern bool ev_can_stop;        /* a line the student waits for: SHIFT AC ends it (not a graph's points: they would be holes) */
+extern int ev_stored;           /* the letter the last ev_line stored in, -1 none (ev_stored_was: its value before) */
 extern int ev_angle;
 extern int ev_complex;           /* Complex Mode: 0 Real, 1 a+bi, 2 r∠θ */
 extern value_t ev_vars[29];        /* A-Z, x, theta, r */
-extern value_t ev_ans;
+extern value_t ev_ans, ev_stored_was;
 extern char const *ev_reason;   /* plain-English cause of the last error, or NULL */
 /* UX7: with + on, numeric calculus (∫, d/dx, d²/dx², Σ, Graph Solve ∫dx, dy/dx) works trig of its variable
    in radians whatever the angle setting. ev_calc_rad_begin switches ev_angle to Radian when that applies
@@ -52,6 +52,7 @@ int ev_line(char const *ascii, expr_t *out);
 /* The error message of a code */
 char const *ev_message(int code);
 /* HIST1: after ev_line(ascii) failed: the offset in ascii where it stopped (-1: not known) */
+bool ev_stopped(void);          /* V200STOP: AC: give up now */
 int ev_error_at(char const *ascii, bool *inner);
 /* The plain value of a line (for graphs and tables); false on any error */
 bool ev_value(char const *ascii, double *out);

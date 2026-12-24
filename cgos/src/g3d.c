@@ -1122,20 +1122,16 @@ bool g3_view_window(void (*under)(void), bool with_draw, bool angles_now)
 
 //--- to the graph --------------------------------------------------------------------------------------
 
-extern uint32_t const psa_busy[4][22];
 static void (*made_over)(void);
 static uint32_t last_ms;
 static void progress(int permille)
 {
-    static int turn;
-    if(permille && cg_ms() - last_ms < 200) return;
+    if(permille && (cg_ms() - last_ms < 200 || work_halted())) return;
     last_ms = cg_ms();
-    made_over();
+    if(!permille) made_over();
     popup_progress("One Moment Please", permille);
-    drect(FR_X + 354, FR_Y + 1, FR_X + 383, FR_Y + 22, OS_BLACK);
-    for(int r = 0; r < 22; r++) for(int i = 0; i < 30; i++) if(psa_busy[turn & 3][r] >> (31 - i) & 1) dpixel(FR_X + 354 + i, FR_Y + 1 + r, OS_WHITE);
-    turn++;
-    dupdate();
+    if(!permille) { dupdate(); work_icon_now(); }       /* (measured: the busy icon is there with the panel) */
+    else work_icon_keep(), os_update_rows(OS_Y + 126, OS_Y + 146, OS_X + 40, OS_X + 343);
 }
 static void behind_error(void) { made_over(); popup_progress("One Moment Please", 0); }
 
@@ -1143,9 +1139,15 @@ bool g3_is_live(void) { return live; }
 bool g3_make(void (*under)(void))
 {
     made_over = under;
+    work_begin();
     progress(0);
     live = false;
-    int err = g3_sample(progress);
+    int err = g3_sample(progress), how = work_end();
+    if(how) {                           /* V200STOP (measured): Break over the View Window, then the Function tab */
+        if(!err) g3_free();
+        work_break(how, behind_error);
+        return false;
+    }
     if(err) { popup_message(ev_message(err), NULL, behind_error); return false; }
     g3_theta = g3_vw[VTH]; g3_phi = g3_vw[VPH];
     live = true;

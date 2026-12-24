@@ -289,7 +289,7 @@ static void edges(int pi, double const *U, double const *V)
         if(ON_MESH(side0)) mesh |= 1;
         if(ON_MESH(side1)) mesh |= 2;
         if(run == 3) strip(pi, m, 0, C(0), C(0), C(1), C(2));
-        if(run == 3) loose[nloose - 1].mesh = 4;          /* (a whole triangle: no rim) */
+        if(run == 3 && nloose) loose[nloose - 1].mesh = 4;          /* (a whole triangle: no rim) */
         strip(pi, m, mesh, C(0), C(run - 1), e0, e1);
         if(n - run == 1) {            /* two corners across from each other */
             find_edge(q->obj, C(2), C(1), e0);
@@ -358,6 +358,7 @@ int g3_sample(void (*progress)(int))
             for(int a = 0; a < q->nv; a++) V[a] = r[2] + (r[3] - r[2]) * a / (q->nv - 1);
             bool curve = q->flags & P_CURVE, along_s = curve && !(q->flags & 16), holes = false;
             for(int a = 0; a < q->nu && !err_hit; a++) {
+                if(work_stop()) { err_hit = EV_STOP; break; }       /* (a shape asks no evaluator) */
                 for(int b = 0; b < q->nv; b++) {
                     int at = a * q->nv + b;
                     bool ok = true;
@@ -1022,7 +1023,7 @@ void g3_render(void)
     head = calloc(BAND * bw, sizeof *head);
     if(!inv && (inv = malloc(NINV * sizeof *inv))) for(int k = 1; k < NINV; k++) inv[k] = (1u << 24) / k;
     for(capnode = 32000; capnode >= 4000 && !(node = malloc(capnode * sizeof *node)); capnode /= 2) ;
-    if(head && node && rules && inv) for(int y = PY0; y <= PY1; y += BAND) bands(y, y + BAND - 1 > PY1 ? PY1 : y + BAND - 1);
+    if(head && node && rules && inv) for(int y = PY0; y <= PY1; y += BAND) { bands(y, y + BAND - 1 > PY1 ? PY1 : y + BAND - 1); work_stop(); }
     free(head); free(node); free(rules);
     head = NULL; node = NULL;
     npa = all;

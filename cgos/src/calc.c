@@ -2414,23 +2414,38 @@ static bool ineq_solve_cmd(char const *ascii, char *cmd, int size)
     return true;
 }
 
-//--- KINBIG: Settings > Unlimited Integers (bigint.c, after Kin1009's pull request) ---
-
-static bool big_stop(void)
+static void entry_drop(entry_t *h)       /* an answer and what goes with it (not the line) */
 {
-#ifdef M2_HOST
-    static int left;                    /* SIM_BIGSTOP=n: AC comes at the nth look */
-    if(!left) left = getenv("SIM_BIGSTOP") ? atoi(getenv("SIM_BIGSTOP")) : -1;
-    return left > 0 && !--left;
-#else
-    static uint32_t last;
-    uint32_t now = cg_ms();
-    if(now - last < 10) return false;
-    last = now;
-    keys_update();
-    return key_down(K_AC) || os_off_asked();
-#endif
+    if(h->res) m2_free(h->res);
+    mat_drop(&h->val);
+    for(int i = 0; i < h->nwork; i++) m2_free(h->work[i]);
+    free(h->work);
+    if(h->exact) m2_free(h->exact);
 }
+/* V200STOP: AC (or SHIFT AC: no message) while the line was worked out: the line stays, the cursor before what was going
+   round (measured: the sum's or integral's own expression), and Ans, the letters and the history are as they were */
+static int stopped_line(int how, expr_t *e_line, char const *ascii, bool active, value_t const *ans)
+{
+    bool inner = false;
+    int off = ev_error_at(ascii, &inner);
+    ev_ans = *ans;
+    cas_ans_back();
+    if(ev_stored >= 0) { ev_vars[ev_stored] = ev_stored_was; ev_stored = -1; }
+    for(int i = 0; i < cas_work_nrows; i++) m2_free(cas_work_rows[i]);
+    free(cas_work_rows);
+    cas_work_rows = NULL;
+    cas_work_nrows = 0;
+    hist_err_cur.e = NULL;
+    if(hist_quiet) return EV_STOP;
+    if(off >= 0 && !m2_ascii_cursor(e_line, ascii, off, false, &hist_err_cur)) hist_err_cur.e = NULL;
+    no_cursor = true;                       /* (measured: no cursor behind "Break") */
+    work_break(how, draw_screen);
+    no_cursor = false;
+    if(active && hist_err_cur.e) cur = hist_err_cur;
+    return EV_STOP;
+}
+
+//--- KINBIG: Settings > Unlimited Integers (bigint.c, after Kin1009's pull request) ---
 
 /* the digits of a long answer (malloc'd) */
 static char *big_digits(entry_t const *h)
@@ -2506,9 +2521,13 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
     bool cut = m2_ascii_cut;                /* KINBIG: a line past 255 characters was worked out as far as it went */
     if(cut) long_exp = true;                /* (nothing below reads it) */
     expr_t *res = m2_new(NULL, 0, false);
-    int e = EV_SYNTAX;
+    int e = EV_SYNTAX, how;
     ev_reason = NULL;
     dist_warn.pending = false;
+    value_t ans_was = ev_ans;
+    cas_ans_keep();
+    ev_stored = -1;
+    work_begin();
     bool symbolic = !long_exp && cas_line(ascii, res, &e);     /* expand(, factor(, solve(, diff( ...: cas_cmd.c */
     if(!long_exp && !symbolic && os_extras) {
         char cmd[sizeof ascii + 16];
@@ -2528,16 +2547,11 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         enum { LONG = 3 * BI_DIGITS };
         char *a = cut ? malloc(LONG) : ascii;
         if(a && cut) m2_to_ascii(e_line, a, LONG);
-        bi_stop = big_stop;
         big_ok = a && !(cut && m2_ascii_cut) && bi_line(a, &big);
         if(cut) { free(a); if(big_ok) e = EV_MATH; }
-        if(bi_stopped) { m2_free(res); return EV_STOP; }        /* AC: the line is there, as typed */
     }
     if(!long_exp && !symbolic) {
-        ev_can_stop = true;
         e = ev_line(ascii, res);
-        ev_can_stop = false;
-        if(e == EV_STOP) { bi_free(&big); m2_free(res); return e; }        /* V200SNAP: the line is there at ON, to run again */
     }
     {   /* NOV4FIX2: FMin(f,0,350,,) says why (+ on) */
         extern char const fn_commas_why[];
@@ -2546,7 +2560,7 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
     bool by_ev = !long_exp && !symbolic;        /* HIST1: the error, if any, is ev_line's own */
     value_t matval;                         /* a matrix, list or "Done" answer */
     bool matres = !long_exp && !symbolic && !e && mat_take_result(&matval);
-    bool big_shown = false;                 /* the answer is big.num */
+    bool big_shown = false, big_gone = false;   /* the answer is big.num; it is not, and Ans is another */
     if(set_bigint && os_extras && !symbolic && !matres && (e == EV_OK || e == EV_MATH)) {
         /* as Casio's answer, unless that is an error, a rounded one or off */
         bool off = big_ok && (e == EV_MATH || fabs(big.d - ev_ans.d) > 1e-12 * fabs(big.d));
@@ -2555,13 +2569,19 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         if(big_shown || off) m2_clear(res);
         if(big_shown) { cursor_t rc = { res, 0 }; m2_insert_string(&rc, big.num); }
         else if(off) ev_show(ev_ans, 2, res);
-        if(big_shown) bi_set_ans(big.num);
-        else if(!e) bi_drop();
+        if(big_shown) ;
+        else if(!e) big_gone = true;
         else if(bi_too_long) { ev_reason = "A number here has over 2700 digits"; cas_reason_show = true; }
         else if(fabs(ev_ans.d) >= 1e100 && strstr(ascii, "Ans")) { ev_reason = "Ans is 10^100 or more"; cas_reason_show = true; }
     }
     bi_free(&big);
-    if(e) {
+    if(e || work_stop()) {
+        how = work_end();
+        if(how) {                           /* V200STOP */
+            if(matres) mat_drop(&matval);
+            m2_free(res);
+            return stopped_line(how, e_line, ascii, active, &ans_was);
+        }
         m2_free(res);
         if(hist_quiet) return e;
         {   /* HIST1: after the popup the cursor is where the evaluator stopped */
@@ -2582,15 +2602,12 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         if(active && hist_err_cur.e) cur = hist_err_cur;
         return e;
     }
-    if(dist_warn.pending && !hist_quiet) dist_warning_show(draw_screen);
-    if(!fresh) {                            /* run again: the old answer goes */
-        m2_free(h->res);
-        mat_drop(&h->val);
-        for(int i = 0; i < h->nwork; i++) m2_free(h->work[i]);
-        free(h->work);
-        if(h->exact) m2_free(h->exact);
-        if(h->orig) m2_free(h->orig);
+    if(dist_warn.pending && !hist_quiet) {
+        work_end();                         /* (a message waits for its key: no work goes on) */
+        dist_warning_show(draw_screen);
+        work_begin();
     }
+    entry_t was = *h;                       /* run again: the old answer goes, unless AC comes now */
     h->orig = NULL;
     h->expr = e_line;
     h->res = res;
@@ -2639,6 +2656,18 @@ static int evaluate(expr_t *e_line, entry_t *h, bool fresh, bool active, bool *m
         if(!symbolic && e == EV_OK && os_extras) solved_with(h, ascii);
         cas_work_rows = NULL;
         cas_work_nrows = 0;
+    }
+    how = work_end();
+    if(how && !matres) {                    /* V200STOP: (a matrix or list is whole by now: only its Working is not) */
+        entry_drop(h);
+        *h = was;
+        return stopped_line(how, e_line, ascii, active, &ans_was);
+    }
+    if(big_shown) ans_of(h);                /* (only now: after AC Ans is the last answer, all its digits) */
+    else if(big_gone) bi_drop();
+    if(!fresh) {
+        entry_drop(&was);
+        if(was.orig) m2_free(was.orig);
     }
     if(matwin) *matwin = matres && (matval.kind == EVK_MAT || matval.kind == EVK_VCT) && res->it[0].kind != IT_GRID;
     if(matwin && matres && lst_big(&matval)) *matwin = true;     /* LST1: "List Result" */
@@ -3434,8 +3463,9 @@ os_next_t calc_run(void)
             /* a calculation line: LEFT / RIGHT put the cursor in it (at its end / start), AC empties it */
             if(k == K_LEFT || k == K_RIGHT) start_edit(sel, k == K_LEFT ? 1 : 0);
             else if(k == K_AC) start_edit(sel, 2);
-            else if(k == K_OK) {
-                /* the OS only puts the highlight out (cgemu, OS 02.20). V110FIXES (Sayer, 21 Dec: "you cant click
+            else if(k == K_OK || (k == K_EXE && os_extras && sel < 2 * nhist && !set_v[SI_OLDEXE])) {
+                /* V200STOP (Sayer, 23 Dec): EXE too, unless Settings > Old Calculations says Work Out Again.
+                   the OS only puts the highlight out (cgemu, OS 02.20). V110FIXES (Sayer, 21 Dec: "you cant click
                    onto your input to copy it"): with the extras it goes into the input line and the clipboard,
                    as OK on a result does */
                 int i = sel / 2;

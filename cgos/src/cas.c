@@ -53,8 +53,21 @@ bool cas_init(int nodes, int kids, int nums)
     return true;
 }
 
+/* V200STOP: AC while the work goes on (busy.c work_stop; the host harnesses have none): as out of memory, which every
+   caller gives up at. Whoever began the work says "Break" and drops what comes back */
+extern uint8_t work_on __attribute__((weak));
+bool work_look(void) __attribute__((weak));
+#ifndef __sh__
+#define STOPPED() (work_look && work_on && work_look())
+#else
+#define STOPPED() (work_on && work_look())
+#endif
+bool cas_stopped(void) { return STOPPED(); }
+#define FIRST_NODES 6           /* cas_reset()'s own (0, 1, -1, 2, 1/2) are always made */
+
 static cx mk(int type, int sub, int n, cx const *ch)
 {
+    if(STOPPED()) { cas_error = CAS_MEMORY; return ZERO; }
     if(nn >= NMAX || nk + n > KMAX) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }
     N[nn].type = type; N[nn].sub = sub; N[nn].n = n; N[nn].a = nk;
     for(int i = 0; i < n; i++) K[nk++] = ch[i];
@@ -63,6 +76,7 @@ static cx mk(int type, int sub, int n, cx const *ch)
 
 static cx mknum(int64_t p, int64_t q)
 {
+    if(nn >= FIRST_NODES && STOPPED()) { cas_error = CAS_MEMORY; return ZERO; }
     if(nn >= NMAX || nq >= QMAX) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }
     N[nn].type = C_NUM; N[nn].sub = 0; N[nn].n = 0; N[nn].a = nq;
     Q[nq].p = p; Q[nq].q = q; nq++;
@@ -766,12 +780,13 @@ double cas_eval(cx a, double const *sv)
     case C_ADD: { double s = 0; for(int i = 0; i < NC(a); i++) s += cas_eval(CH(a, i), sv); return s; }
     case C_MUL: { double s = 1; for(int i = 0; i < NC(a); i++) s *= cas_eval(CH(a, i), sv); return s; }
     case C_POW: {
+        if(STOPPED()) return NAN;
         double b = cas_eval(CH(a, 0), sv), e = cas_eval(CH(a, 1), sv);
         int64_t p, q;
         /* an odd root of a negative number is real: (-8)^(1/3) = -2 */
         if(b < 0 && c_rational(CH(a, 1), &p, &q) && q % 2 == 1) return ((p % 2) ? -1 : 1) * pow(-b, e);
         return pow(b, e); }
-    case C_FN: return fn_eval(N[a].sub, cas_eval(CH(a, 0), sv));
+    case C_FN: return STOPPED() ? NAN : fn_eval(N[a].sub, cas_eval(CH(a, 0), sv));
     }
     return NAN;
 }

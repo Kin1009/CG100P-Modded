@@ -117,3 +117,19 @@ void cas_ans_import(uint8_t const *d, int n)
     ans_order(cas_ans_buf, n, 0);
     cas_ans_len = n;
 }
+
+/* V200STOP: Ans as it is now is kept, until the next cas_ans_keep(); cas_ans_back(): it is that again (a stopped line) */
+static uint8_t *ans_was;
+static int ans_was_len = -1;
+void cas_ans_keep(void)
+{
+    free(ans_was);
+    ans_was = cas_ans_len > 0 ? malloc(cas_ans_len) : NULL;
+    ans_was_len = cas_ans_len > 0 && !ans_was ? -2 : cas_ans_len;
+    if(ans_was) memcpy(ans_was, cas_ans_buf, cas_ans_len);
+}
+void cas_ans_back(void)
+{
+    cas_ans_len = ans_was_len;
+    if(ans_was) memcpy(cas_ans_buf, ans_was, cas_ans_len);
+}

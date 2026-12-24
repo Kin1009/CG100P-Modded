@@ -906,9 +906,11 @@ static bool form_key(int k)
 }
 
 /* the form's keys; true: Execute */
+static bool f_again;        /* V200STOP: the form was stopped with AC: Execute lit again, as Casio's other forms */
 static bool form_run(char const *title, fline_t *l, int n)
 {
-    f_title = title; f_line = l; f_n = n; f_sel = 0; f_top = 0; f_moved = false;
+    f_title = title; f_line = l; f_n = n; f_sel = f_again ? n : 0; f_top = 0; f_moved = false;
+    f_again = false;
     key_wait_release();
     while(1) {
         if(f_sel < f_top) f_top = f_sel;
@@ -1056,16 +1058,24 @@ static void sequence(void)
         if(!rc && (e.d - s.d) / d.d + r0 >= SH_ROWS) rc = EV_DIM;
         if(rc) { error(rc, draw_form); continue; }
         sh_ascii(f[0], a, sizeof a);
-        value_t was = ev_vars[vi], k = s;
-        for(int r = r0; !rc; r++) {
+        value_t was = ev_vars[vi], k = s, *y = malloc((SH_ROWS - r0) * sizeof *y);
+        int n = 0;
+        if(!y) rc = EV_MEMORY;
+        work_begin();                       /* V200STOP: all of them first: after AC no cell has changed */
+        for(; !rc && n < SH_ROWS - r0; n++) {
             if(d.d > 0 ? k.d > e.d + 1e-12 * (e.d < 0 ? -e.d : e.d) : k.d < e.d - 1e-12 * (e.d < 0 ? -e.d : e.d)) break;
             ev_vars[vi] = k;
-            value_t y;
-            rc = sh_eval(a, &y);
-            if(!rc) rc = sh_put_value(c0, r, &y);
+            rc = work_stop() ? EV_STOP : sh_eval(a, &y[n]);
             k = ev_add(k, d);
         }
+        if(work_end()) rc = EV_STOP;
         ev_vars[vi] = was;
+        for(int i = 0; i < (rc == EV_STOP ? 0 : rc ? n - 1 : n); i++) {      /* (up to the one with the error, as before) */
+            int bad = sh_put_value(c0, r0 + i, &y[i]);
+            if(bad) { rc = bad; break; }
+        }
+        free(y);
+        if(rc == EV_STOP) { error(rc, draw_form); f_again = true; continue; }
         if(sh_auto) sh_recalc();
         if(rc) { error(rc, draw_form); continue; }
         cc = c0; cr = r0; ranging = false;

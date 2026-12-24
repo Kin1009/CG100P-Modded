@@ -59,6 +59,9 @@
   Question entries with changed contents (--commands), damaged save files (--files). A finding is cut to its fewest keys and
   written to out/crashhunt/findings.md; exit code 1. `--keys "SIM_APP=gt | 1 EXE"` runs one list, whole report. The same --seed
   gives the same keys to each lane. Don't rebuild the simulator while it runs.
+- v200stoptest.py (V200STOP): long work of every app stopped with AC at several looks (simulator, SIM_STOPAT), the answer after it,
+  "Break" against the OS's frames (v200stop_ref); in cgemu with both builds the time from AC, the busy ring's moment, place and
+  turning, memory after many stops. About 10 minutes; `v200stoptest.py stop ans casio` is the simulator's part, a minute
 - v200countrytest.py (V200COUNTRY): System > Country. Every case in the private references `ref/v200country/cases.txt`
   ("us|keys": HOME, the Catalog and its lists, the Country page and switching) is compared with the real OS's frame in
   that country (skipped without them); then the setting (an older CG100P.CFG stays on United Kingdom, a new one takes the
