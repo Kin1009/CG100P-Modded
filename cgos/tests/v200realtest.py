@@ -32,7 +32,7 @@ ELF = os.path.join(HERE, '..', 'build-cg', 'cgos')
 TC = os.environ.get('CG_TOOLCHAIN', os.path.join(H, 'dev/cgdoom-cg100/toolchain'))
 VERB = '-v' in sys.argv
 ONLY = [a for a in sys.argv[1:] if not a.startswith('-')]
-TOTAL = 45
+TOTAL = 46
 passed = total = 0
 
 
@@ -143,7 +143,7 @@ def told(n):
     return row(184)[0] > 240 and row(222)[1] < 10 and im.crop((0, 189, 200, 200)).convert('L').getextrema()[1] > 240
 
 
-RECORD = re.compile(r'== \S+ \S+ freeze\nbuild \S+ (?:normal|giac), OS 02\.20\.0000\nin 3D Graph, screen [0-9A-F]{8}[^\n]*\nkeys (?:key|[A-Z<>]+)(?:, (?:key|[A-Z<>]+))*\n'
+RECORD = re.compile(r'== \S+ \S+ freeze\nbuild \S+ (?:normal|giac), OS 02\.20\.0000\nin 3D Graph, screen [0-9A-F]{8}(, doing 3D points \d+)?\nkeys (?:key|[A-Z<>]+)(?:, (?:key|[A-Z<>]+))*\n'
                     r'(?:mem _\w+ [0-9A-F]{8}-[0-9A-F]{8} free \d+, largest \d+, \d+ blocks\n)+(?:open [^\n]+\n)?(?:last refused[^\n]*\n)?no key looked at for 20 s\n'
                     r'calls((?: [0-9A-F]{8})+)\n(?:log [^\n]*\n)+')
 
@@ -159,7 +159,7 @@ def stuck(ex):
         tag, steps = j
         return drv('load=' + st, *steps, *[log_of(tag) if x is None else x.replace('%s', tag) for x in end])
     # (the wait: the pause save, or the next start is the welcome tour)
-    jobs = [('stuck-3d', ['wait=15000', *cone, 'poke=%X:%s' % (sym('_g3_points_step'), LOOP), *draw]),
+    jobs = [('stuck-3d', ['wait=15000', *cone, 'poke=%X:%s' % (sym('_sample_row'), LOOP), *draw]),
             ('stuck-usb', [*cone, *draw, 'wait=3000', 'poke=%X:%s' % (sym('_usb_interrupt_handler'), LOOP), 'usb=0:1', 'wait=22000'])]        # (its link opens, closes for the pause save, and opens again after 21 s)
     for (tag, _), o in zip(jobs, ex.map(go, jobs)):
         t = log_text(tag)
@@ -169,7 +169,8 @@ def stuck(ex):
         case(tag + ': it starts and works again', same(tag + '-again', 'stuck-3d-again') and not told(tag + '-again') and not told(tag + '-home'), o)
         m = RECORD.search(t)
         case(tag + ': one record of it', m and len(re.findall('(?m)^== ', t)) == 1, t or o)
-        case(tag + ': with the calls that led there', m and len(m.group(1).split()) >= 4, t)
+        case(tag + ': with the calls that led there', m and len(m.group(2).split()) >= 4, t)
+        if tag == 'stuck-3d': case(tag + ': and the stage of the graph', m and m.group(1), t)
 
 
 def alive(ex):

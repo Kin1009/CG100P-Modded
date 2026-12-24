@@ -179,6 +179,7 @@ func fuzz(e *cg50emu.Emulator, seed int64, cycles int) bool {
 		return true
 	}
 	for c := 0; c < cycles; c++ {
+		q := quit // (the random keys may leave by themselves)
 		i, err := e.LoaderIndex("CGOS.g3a")
 		if err != nil || i < 0 {
 			return bad(fmt.Sprint("the loader's list: ", err))
@@ -218,7 +219,6 @@ func fuzz(e *cg50emu.Emulator, seed int64, cycles int) bool {
 			key("HOME", 60, 500)
 			key("HOME", 60, 500)
 		}
-		q := quit
 		for try := 0; try < 8 && quit == q; try++ {
 			if try > 2 {
 				key("AC", 60, 3000)
@@ -227,9 +227,21 @@ func fuzz(e *cg50emu.Emulator, seed int64, cycles int) bool {
 				}
 				key("HOME", 60, 1500)
 			}
+			if try == 5 { // Casio's USB screen waits for the computer
+				e.SetUSBHost(false, 0, 1)
+			}
+			if try&1 == 1 {
+				key("ON", 60, 2500) // it may be off
+			}
 			key("HOME", 60, 700)
+			if try&2 == 2 {
+				key("HOME", 60, 700) // (HOME on HOME: "Recent", and out of it)
+			}
 			key("TOOLS", 60, 700)
 			key("1", 60, 1500)
+			if quit == q {
+				key("2", 60, 1500) // "Save this file?"
+			}
 		}
 		if quit == q {
 			return bad("it does not leave: a freeze?")
