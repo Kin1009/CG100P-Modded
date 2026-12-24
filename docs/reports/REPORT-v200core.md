@@ -30,9 +30,9 @@ caches. The checks for a calculator are in the device list, opening times first.
 "Before" is main as it was when this job joined it, without GCSE Maths. All parts, first and second opening: ARCHITECTURE.md, Numbers.
 
 - **What costs time:** the first opening of a part after a start. A-level Maths takes about 0.3 s (0.14 s for its symbolic half alone), the others 0.05 to 0.13 s. After that
-  each is as quick as before or quicker (Chemistry: 11 ms, was 143), but for one:
-- **Python scripts start later in the normal build:** 52 ms each time, was 15 (102 the first time). In the giac build it is the other way round (180, was 234). Python has far more memory to
-  look after now, 1.9 MB are free beside it instead of 40 KB; that this is the reason is likely, not measured.
+  each is as quick as before or quicker (Chemistry: 11 ms, was 143).
+- **A Python script** starts in 52 ms (102 the first time). The 15 ms of the normal build before is no time to compare with: the script did not run there, the import failed for want
+  of memory (below). In the giac build, where it ran, it is 180 ms, was 234.
 - **Speed per key: the same.** `perfbench`: 37 sequences, 99 to 102 %. `costtest`: the same keys over the old baseline as on main. Exact answers
   take as long as before (four kinds of equation, 98 to 101 %).
 - **The limit now** is on the core: the build stops above 2,097,152 bytes and prints core, parts and the sum. 269,828 are left.
