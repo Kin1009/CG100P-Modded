@@ -7,9 +7,10 @@ Prints a score per group (the path's first two parts after Calculate/) and
 import json, sys, numpy as np, subprocess, io, os, collections
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+from ref_index import scrape
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from conform import cursor_mask
-entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Calculate/')]
+entries = [x for x in scrape('Calculate/') if x['path'].startswith('Calculate/')]
 # HIST1: frames taken from the real OS for the history package (hist1_ref/index.json: path, frame, keys; hist1_ref/<frame>.png):
 # Prime Factorization, the cursor after an error, automatic Ans, SHIFT + cursor keys, BACK, bracket colours
 entries += [dict(x, dir='hist1_ref/') for x in json.load(open('hist1_ref/index.json'))]

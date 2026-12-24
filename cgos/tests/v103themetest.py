@@ -26,6 +26,7 @@ Question, the tour, the crash screen, Version and Licence, Calculate's Tools, Se
     SIM_THEMECHECK), and with Question off HOME (the other HOME layout).
 Prints 'passed N of M'."""
 import io, os, re, subprocess, sys, tempfile, shutil, colorsys
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
@@ -476,7 +477,7 @@ sys.path.insert(0, HERE)
 from conform import strip_keep          # noqa: E402
 import json                             # noqa: E402
 REF = os.path.join(HERE, 'v1db_ref')
-CASES = {n: c for n, c in json.load(open(os.path.join(REF, 'cases.json'))).items() if not n.startswith('top')}
+CASES = {n: c for n, c in json.load(open(os.path.join(REF, 'cases.json'))).items() if not n.startswith('top') and n != 'pc_cat'}     # (pc_cat: the constants' list has its rows' numbers; v1dbtest has it with the + off)
 MARKS = {(0, g, 0) for g in (8, 12, 16, 20, 24)}
 
 

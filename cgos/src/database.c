@@ -101,6 +101,8 @@ static int menu_rows(void) { return os_extras ? 4 + sci_subjects() + (cs_count()
 static sci_subject_t const cs_row_art = { "Computer Science", 0, 0,
     { 0x0cccc0, 0x0cccc0, 0x7ffff8, 0x7ffff8, 0x600018, 0x600018, 0x600018, 0x600018, 0x600018, 0x600018, 0x600018, 0x600018, 0x7ffff8, 0x7ffff8, 0x0cccc0, 0x0cccc0 },
     { 0, 0, 0, 0, 0, 0x078c00, 0x04bc00, 0x048c00, 0x048c00, 0x048c00, 0x07bf00, 0, 0, 0, 0, 0 } };
+/* + on: the rows' numbers stand left of the icons, which make room */
+static int num_w(void) { return os_extras && !popup_num_dx() ? 18 : 0; }
 
 /* My files' row: as the OS's rows (icon at x 4, the label at x 36, the chevron). V110LEARN: Formulae's
    too (formulae), its icon a pi; sb: the menu has its scrollbar */
@@ -127,9 +129,9 @@ static void my_files_row(int y, bool lit, bool formulae, bool sb, sci_subject_t 
     for(int r = 0; r < 16; r++) for(int c = 0; c < 22; c++) {
         uint32_t b = 1u << (21 - c);
         uint32_t in = sc ? sc->ink[r] : ink[formulae][r], bl = sc ? sc->blue[r] : blue[formulae][r];
-        if((in | bl) & b) dpixel(FR_X + 8 + c, FR_Y + y + 16 + r, in & b ? fg : ICON_BLUE(lit));
+        if((in | bl) & b) dpixel(FR_X + num_w() + 8 + c, FR_Y + y + 16 + r, in & b ? fg : ICON_BLUE(lit));
     }
-    os_text(FR_X + 36, FR_Y + y + 14, OSF_MENU, fg, sc ? sc->name : formulae ? "Formulae" : "My files");
+    os_text(FR_X + num_w() + 36, FR_Y + y + 14, OSF_MENU, fg, sc ? sc->name : formulae ? "Formulae" : "My files");
     /* the chevron: the OS's, from row 1 of the picture (the same place in every row) */
     int w, h;
     uint16_t const *p = db_img(DBI_ROWS, &w, &h);
@@ -147,11 +149,12 @@ static int menu_top;
 /* V200LANG: the pictures' words in the language on show: its lines from the OS's (the Constants' two, or one) */
 static void row_words(int i, int y, bool lit)
 {
-    drect(FR_X + 36, FR_Y + y, FR_X + 351, FR_Y + y + 47, lit ? OS_BLACK : OS_WHITE);
+    int x = FR_X + num_w() + 36;
+    drect(x, FR_Y + y, FR_X + 351, FR_Y + y + 47, lit ? OS_BLACK : OS_WHITE);
     char const *a = TR(i ? "Fundamental" : "Periodic Table"), *b = i ? TR(LANG_ID(3058, "Physical Constants")) : "";
     uint16_t fg = lit ? OS_WHITE : OS_BLACK;
-    os_text_raw(FR_X + 36, FR_Y + y + (*b ? 7 : 16), OSF_MENU, fg, a);
-    os_text_raw(FR_X + 36, FR_Y + y + 26, OSF_MENU, fg, b);
+    os_text_raw(x, FR_Y + y + (*b ? 7 : 16), OSF_MENU, fg, a);
+    os_text_raw(x, FR_Y + y + 26, OSF_MENU, fg, b);
 }
 
 /* the part row i opens: 0 the Periodic Table, 1 Constants, 2 My files, 3 Formulae, 4 on the sciences (sci_subject), then Computer Science.
@@ -170,7 +173,8 @@ static void draw_menu(void)
     else db_blit(DBI_TITLE, 0, 23, 0, -1);
     for(int i = menu_top, y = 48; i < n && page_row(y, 48, 48, TO_PAGE); i++, y += 48, page_row_end()) {
         int p = part_at(i);
-        if(p >= 2) { my_files_row(y, menu_sel == i, p == 3, sb, p == 4 + sci_subjects() ? &cs_row_art : p > 3 ? sci_subject(p - 4) : NULL); continue; }
+        uint16_t fg = menu_sel == i ? OS_WHITE : OS_BLACK;
+        if(p >= 2) { my_files_row(y, menu_sel == i, p == 3, sb, p == 4 + sci_subjects() ? &cs_row_art : p > 3 ? sci_subject(p - 4) : NULL); menu_number(4, y + 16, i, fg); continue; }
         /* V103THEME: in Full Screen the row's picture parts at its chevron, which keeps to the right
            edge, and the gap is the row's own colour (a white strip ran through the lit row) */
         int sy = 96 * p + 48 * (menu_sel == i);
@@ -180,11 +184,16 @@ static void draw_menu(void)
             db_blit_rect(DBI_ROWS, at_right(352), y, 352, sy, OS_W - 352, 48);
         }
         else db_blit(DBI_ROWS, 0, y, sy, 48);
+        if(num_w()) {                   /* (the picture's icon and words, moved right) */
+            db_blit_rect(DBI_ROWS, num_w(), y, 0, sy, 352 - num_w(), 48);
+            drect(FR_X, FR_Y + y, FR_X + num_w() - 1, FR_Y + y + 47, menu_sel == i ? OS_BLACK : OS_WHITE);
+        }
         if(lang_cur) row_words(p, y, menu_sel == i);
         if(menu_sel == i) {             /* V101FIX: the lit bar to the right edge (Casio's picture stops at x 377) */
             drect(FR_X + at_right(378), FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 47);
         }
+        menu_number(4, y + 16, i, fg);
     }
     if(sb) {
         int track = FR_H - 48, t = 48 + track * menu_top / n, b = 48 + track * (menu_top + vis) / n - 1, x = FR_X + LIST_SB_X;
@@ -196,8 +205,8 @@ static void draw_menu(void)
 /* V110SEARCH: what HOME's search opens here: the Periodic Table (an element's page), the Physical
    Constants (one lit), My files (a file in its viewer); BACK there leaves Database, back to the search */
 static int preset_what = -1, preset_arg = -1;
-char const *db_preset_title;
-void db_preset(int what, int arg) { preset_what = what; preset_arg = arg; db_preset_title = NULL; }
+char const *db_preset_title, *db_preset_words;  /* (V200NOTEFIND: My files searched for these) */
+void db_preset(int what, int arg) { preset_what = what; preset_arg = arg; db_preset_title = db_preset_words = NULL; }
 
 /* V110AUDITMATHS (measured): after HOME, Database opens where it was left: the constant to copy, the element */
 bool db_resume;
@@ -221,13 +230,13 @@ os_next_t db_run(void)
     key_wait_release();
     if(preset_what >= 0) {
         int what = preset_what, arg = preset_arg;
-        char const *title = db_preset_title;
+        char const *title = db_preset_title, *words = db_preset_words;
         preset_what = -1;
-        db_preset_title = NULL;
+        db_preset_title = db_preset_words = NULL;
         bool home = what == 0 ? (arg >= 1 ? db_elem_open(arg) : db_table_run())
                   : what == 1 ? (arg >= 0 ? db_const_open(arg) : db_const_run())
                   : what == 3 ? (arg > 0 ? learn_open(arg - 1) : learn_run())     /* V110MERGE2: Formulae (arg: catalog.c's SC_LEARN row) */
-                  : title ? cudb_open_title(title) : cudb_run();
+                  : title ? cudb_open_title(title) : words ? cudb_search(words) : cudb_run();
         db_img_free();
         os_key_last = home ? K_HOME : K_BACK;
         return GO_HOME;
@@ -248,7 +257,9 @@ os_next_t db_run(void)
         if(k == K_UP) menu_sel = list_step(k, menu_sel, n);
         if(k == K_DOWN) menu_sel = list_step(k, menu_sel, n);
         menu_sel = list_page(k, menu_sel, menu_top, (FR_H - 48) / 48, n);
-        if(k == K_OK || k == K_RIGHT || k == K_EXE) {
+        int at = menu_num_key(k, n);
+        if(at >= 0) menu_sel = at;
+        if(at >= 0 || k == K_OK || k == K_RIGHT || k == K_EXE) {
             home = part_run();
         }
     }

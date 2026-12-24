@@ -10,10 +10,11 @@ The scrape did not restart the app between sections, so each entry's keys are
 replayed after the keys that build the state its section began in."""
 import json, sys, numpy as np, subprocess, io, os
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-entries = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Recursion/')]
+entries = [x for x in scrape('Recursion/') if x['path'].startswith('Recursion/')]
 env = dict(os.environ, SIM_APP='recur')
 words = sys.argv[1:]
 sheet = '-v' in words

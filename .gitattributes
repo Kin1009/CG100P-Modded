@@ -1,0 +1,2 @@
+# two branches that each add or change lines here: both are kept, tests/public.py takes the higher one of a suite
+cgos/tests/public.txt merge=union

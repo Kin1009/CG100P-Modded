@@ -18,6 +18,7 @@
   * found: search CSV, COLOUR, LARGE; Help's lines; My files' empty page says where tables come from.
     python3 tests/v110filestest.py"""
 import os, re, shutil, subprocess, sys, tempfile
+import scratch
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')

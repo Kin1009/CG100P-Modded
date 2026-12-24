@@ -24,6 +24,7 @@ from conform import cursor_mask, list_strip_mask
 SIM = os.environ.get('EZ1_SIM', '../sim/build/sim')     # (EZ1_SIM: another build, e.g. main's)
 VERB = '-v' in sys.argv
 REF = 'ez1_ref'
+import ref_index
 SCRAPE = 'ref/scrape/frames'
 
 passed = total = 0
@@ -51,6 +52,7 @@ def q(im):
 
 def off(ppm, ref, masked=False, box=None):
     """pixels that differ from the reference (masked: the text cursor left out, as the screen suites do)"""
+    if not os.path.exists(ref): return 99999      # (tests/ref, the OS's frames, is not public)
     a, b = img(ppm), Image.open(ref).convert('RGB')
     d = (q(a) != q(b)).any(axis=2)
     d &= ~list_strip_mask(d)        # V101FIX: the lists' right-hand strips (conform.py)
@@ -177,7 +179,7 @@ with tempfile.TemporaryDirectory() as d:
 for name, k, ref, allow in S3:
     n = off(got(k)[0], os.path.join(REF, ref))
     check('cursor: ' + name, n <= allow, '%d px off %s' % (n, ref))
-for k, f in CALC:
+for k, f in [] if not os.path.exists(SCRAPE) and ref_index.skip('Calculate, the cursor', len(CALC)) else CALC:
     n = off(got('1 ' + k)[0], os.path.join(SCRAPE, f + '.png'))
     check('cursor: Calculate %s, the cursor as the OS draws it' % k, n == 0, '%d px off %s' % (n, f))
 for a in ('5 XTT POW 2', '5 XTT POW 2 POW 3 LEFT LEFT'):

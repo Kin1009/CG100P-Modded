@@ -321,6 +321,13 @@ int popup_list(char const *title, popitem_t const *items, int n, int sel, void (
    Database): the first / last row on show, then a page at a time. top: the first row on show, vis: how many
    fit, n: all of them. Any other key: sel as it was */
 int list_page(int k, int sel, int top, int vis, int n);
+/* + on: a screen's own menu has the numbers the pop-up lists have. menu_number: row i's, 15 x 15 at (x, y) on the row as it
+   is there, in its text's colour (nothing with Show Option Numbers off). menu_num_key: the row of n that key k opens, or -1 */
+void menu_number(int x, int y, int i, uint16_t ink);
+int menu_num_key(int k, int n);
+/* for a list of n names over the whole screen: the font they all fit in, and where they begin after the number (18, as the OS's, when only that fits) */
+osfont_t menu_fit(char const *(*name)(int), int n, int *x);
+#define MENU_X (os_extras && !popup_num_dx() ? 21 : 18)          /* where the row's words begin */
 int popup_value_key(int k);        /* 1: k starts a number, -1: SHIFT or ALPHA, kept, 0: neither */
 int popup_list_top(char const *title, popitem_t const *items, int n, int sel, int *top, void (*behind)(void));
 /* BAT1: Casio's compact choice popup (System > Power Properties), popup.c */
@@ -389,6 +396,7 @@ void popup_progress(char const *name, int permille);
 void popup_progress_bar(int permille, int was);     /* only its bar, longer than it was */
 void popup_csv_error(int row, int col, void (*behind)(void));
 bool popup_filename(char const *label, char *name, int max, void (*behind)(void));
+extern bool popup_filename_space;   /* V200NOTEFIND: [.] types a space */
 extern bool popup_filename_empty;   /* V101GEOM3: EXE with nothing typed is taken */
 extern char const *popup_filename_title;
 void popup_filename_again(void);    /* V101SHEET2: the last dialog taken, dimmed (under a question after it) */   /* V101SHEET2: set, popup_filename has this title over the label (taller) */

@@ -17,6 +17,7 @@
     tests/v1mergetest.py --previews        also PNGs of the daily screens and both sides' screens in docs/shots/v1merge/
 """
 import os, re, subprocess, sys
+import scratch
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('V1MERGE_SIM', '../sim/build/sim')
 words = [a for a in sys.argv[1:] if not a.startswith('-')]

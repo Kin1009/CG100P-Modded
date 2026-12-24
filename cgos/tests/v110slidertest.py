@@ -16,6 +16,7 @@ What it checks (each line one case; PASS/FAIL, then a score line for score.py):
   * found: HOME's search SLIDER, its EXE, Help's Graph&Table page; the novice's keys from HOME.
 """
 import os, re, subprocess, sys, math, tempfile, shutil
+import scratch
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('SLIDER_SIM', '../sim/build/sim')
 FR = 'v110slider_frames'

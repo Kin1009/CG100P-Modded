@@ -4,6 +4,7 @@ circle and the exact values, the rows that open a screen, themes, search; daily:
 start-up, main's against this build's, pixel for pixel).
     tests/v110learnsheets.py OUTDIR [--sim SIM] [--main MAINSIM]"""
 import io, os, sys, subprocess, tempfile, shutil
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw, ImageChops
 HERE = os.path.dirname(os.path.abspath(__file__))

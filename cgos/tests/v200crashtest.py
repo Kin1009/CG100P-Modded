@@ -5,6 +5,7 @@ big for its place are reported although the ordinary simulator goes on; and what
 
 Prints 'passed N of M'."""
 import glob, os, random, re, shutil, subprocess, sys, tempfile, time
+import scratch
 import crashhunt as C
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.environ.get('CRASH_SIM', HERE + '/../sim/build/sim')

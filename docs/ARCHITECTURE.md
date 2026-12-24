@@ -13,6 +13,7 @@ drawing, search, settings. A part is a subject or an app that is opened now and 
 | `CGGCSE.CGP` | GCSE Maths: Exam Board GCSE and its question types | `CGMATHS.CGP` |
 | `CGCS.CGP` | Computer Science (AQA 7517) in Database, and Base-N's TOOLS | |
 | `CGDISC.CGP` | Discrete (AQA Further Maths 7367, and what Edexcel's and OCR's Decision ask beyond it) in Solve a Question | `CGCS.CGP` |
+| `CGAPPS.CGP` | The Geometry and Financial apps | |
 
 There is **one build**. People differ only in which parts are on their calculator (below).
 
@@ -51,6 +52,7 @@ A part may call another one's functions; then it needs that file.
 | Computer Science | the core only | Base-N's TOOLS says so |
 | GCSE Maths | the symbolic maths | no Exam Board GCSE |
 | Discrete | Computer Science's screens (`cs_run_for`: it hands over its topics for the length of the call) | no Further: Discrete |
+| Geometry, Financial | the core only | the app says so; its rows are in no search |
 
 An AQA A-level student needs the core and A-level Maths. Physics, Chemistry, Biology, Computer Science, GCSE and Python are choices. **The default is all of them:**
 nobody loses what CG100+ 1.0 had. Edexcel and the further types share their code with AQA's (one solver, one table), so they are not files of
@@ -142,5 +144,7 @@ Storage, in bytes (`parts.json` of a build has them): A-level Maths 1,288,080, G
 With everything v200join brought and main had by then (24 Dec 2026, Discrete and every board's Further options too): the core 1,901,712 (195,440 left), A-level
 Maths 1,545,596, all six parts 2,431,076; HOME after a start 672 ms, free heap there 3,202,356; Solve a Question 539 / 75 ms, as the Further Maths types made its
 part 258 KB bigger; the rest within 5 ms of the table.
+
+With Geometry and Financial in a part of their own, and their new cards: the core is about 130 KB smaller again.
 
 `tests/partsmeasure.py` makes these numbers.

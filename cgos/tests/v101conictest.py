@@ -12,6 +12,7 @@ Masked: the text cursor and the trace pointer's middle pixel (both blink on the 
 import json, sys, numpy as np, subprocess, io, os
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+from ref_index import scrape
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = 'sim/sim'
@@ -26,7 +27,7 @@ def q(im):
     return np.stack([a[..., 0] >> 3, a[..., 1] >> 2, a[..., 2] >> 3], axis=2)
 
 cases = []
-for x in json.load(open('ref/scrape/index.json')):
+for x in scrape('Conic Graphs/'):
     if x['path'].startswith('Conic Graphs/'):
         cases.append((x['path'][len('Conic Graphs/'):], x['keys'], 'ref/scrape/frames/%s.png' % x['frame']))
 for n, v in sorted(json.load(open('v101conic_ref/keys.json')).items()):

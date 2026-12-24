@@ -896,9 +896,8 @@ static char const *topic_name(int i) { return TOPIC(i)->name; }
 static char const *tool_name(int i) { return lt->t[i].name; }
 static int list(char const *title, char const *(*name)(int), int n, int *at)      /* the row; -1 BACK, -2 HOME */
 {
-    int vis = (FR_H - ROW0) / 24, first = 0;
-    osfont_t f = OSF_MATH;
-    for(int i = 0; i < n; i++) if(18 + os_text_width(OSF_MATH, name(i)) > at_right(360)) f = OSF_MENU;
+    int vis = (FR_H - ROW0) / 24, first = 0, x;
+    osfont_t f = menu_fit(name, n, &x);
     key_wait_release();
     while(1) {
         if(*at < first) first = *at;
@@ -909,7 +908,8 @@ static int list(char const *title, char const *(*name)(int), int n, int *at)    
         for(int r = 0, y = ROW0; first + r < n && page_row(y, 24, ROW0, TO_PAGE); r++, y += 24, page_row_end()) {
             bool lit = first + r == *at;
             if(lit) { eq_bar(0, y, list_end(sb), y + 23, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 23); }
-            eq_put(18, f == OSF_MATH ? y : y + 3, f, lit ? OS_WHITE : OS_BLACK, name(first + r));
+            menu_number(1, y + 5, first + r, lit ? OS_WHITE : OS_BLACK);
+            eq_put(x, f == OSF_MATH ? y : y + 3, f, lit ? OS_WHITE : OS_BLACK, name(first + r));
             db_chevron(y, lit ? OS_WHITE : OS_BLACK);
         }
         if(sb) side_bar(first, vis, n);
@@ -919,7 +919,9 @@ static int list(char const *title, char const *(*name)(int), int n, int *at)    
         if(k == K_BACK) return -1;
         if(k == K_UP || k == K_DOWN) *at = list_step(k, *at, n);
         *at = list_page(k, *at, first, vis, n);
-        if(k == K_OK || k == K_RIGHT || k == K_EXE) return *at;
+        int key = menu_num_key(k, n);
+        if(key >= 0) *at = key;
+        if(key >= 0 || k == K_OK || k == K_RIGHT || k == K_EXE) return *at;
     }
 }
 

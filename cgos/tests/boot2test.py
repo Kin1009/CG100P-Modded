@@ -32,6 +32,7 @@ Animation until V1IMP, whose label ran into its toggle).
   src     lib/power.c and keywait.c
 """
 import os
+import scratch
 import re
 import struct
 import subprocess
@@ -137,6 +138,9 @@ if r.returncode == 0:
 
 # os -----------------------------------------------------------------------------------------
 import pwr1os
+if not os.path.exists(pwr1os.IMAGES['02.20']):
+    case('the OS image: ' + pwr1os.IMAGES['02.20'], False, 'missing: what is read from it, and what comes after, was not run')
+    print('boot2test: passed %d of %d' % (passed, total)); sys.exit(1)
 img = pwr1os.Image('02.20')
 
 

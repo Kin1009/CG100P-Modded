@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))

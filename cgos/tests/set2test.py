@@ -20,6 +20,7 @@
 6. size    CGOS.g3a under 2 MiB (when built)
     python3 tests/set2test.py [-v] [--previews]      --previews: the PNGs in ~/dev/cg100/spec/set2/"""
 import os, re, sys, struct, shutil, subprocess, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('SET2_SIM', '../sim/build/sim')

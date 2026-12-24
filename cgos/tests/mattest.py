@@ -12,6 +12,7 @@
    arithmetic with Python's fractions (no numpy needed)."""
 import glob, json, math, os, random, subprocess, sys
 from conform import list_strip_mask
+from ref_index import scrape
 import numpy as np
 from fractions import Fraction as F
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -250,7 +251,7 @@ if os.path.isdir(MANUAL):
 # ---- 3. the scrape ----------------------------------------------------------------
 PRE = ('Calculate/tab1', 'Calculate/tab2', 'Calculate/tab0/catalog/4', 'Calculate/tab0/catalog/5',
        'Calculate/tab0/variable/2', 'Calculate/tab0/variable/3')
-for e in json.load(open('ref/scrape/index.json')):
+for e in scrape('Calculate/'):
     if not e['path'].startswith(PRE):
         continue
     ref = Image.open('ref/scrape/frames/%s.png' % e['frame']).convert('RGB')

@@ -12,6 +12,7 @@ Compared like gttest2: dark against light, the text cursor ignored. Colour-only
 pixels are counted and printed (-v) but not failed: tan's steep last segment
 before each asymptote is drawn one column off in 28 places (NOT FIXED)."""
 import os, sys, io, subprocess, tempfile, shutil
+import scratch
 import numpy as np
 from PIL import Image
 from conform import cursor_mask
