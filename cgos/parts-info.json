@@ -37,6 +37,15 @@
    "default": true,
    "required": false,
    "needs": []
+  },
+  "CGDISC.CGP": {
+   "title": "Discrete",
+   "about": "Solve a Question > Further: Discrete (AQA Further Maths 7367; Edexcel's and OCR's Decision Maths)",
+   "default": true,
+   "required": false,
+   "needs": [
+    "CGCS.CGP"
+   ]
   }
  }
 }
