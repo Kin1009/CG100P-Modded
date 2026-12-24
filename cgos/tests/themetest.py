@@ -212,13 +212,14 @@ def cg13(values, count, full=0, theme=None):
     for b in body: s = (s * 31 + b) & 0xffffffff
     return body + struct.pack('<I', s)
 factory = [0] * SI_COUNT
+NV = min(SI_COUNT, 80)          # (V200CARET: the values past the 80th have a part of their own, after these)
 with tempfile.TemporaryDirectory() as st:
-    open(os.path.join(st, 'CG100P.CFG'), 'wb').write(cg13(factory[:SI_COUNT - 1], SI_COUNT - 1, full=1))
+    open(os.path.join(st, 'CG100P.CFG'), 'wb').write(cg13(factory[:NV - 1], NV - 1, full=1))
     rc, ppm, log = run('', SIM_STORE=st, SIM_PANEL='1')
     check('a CG13 file from before themes loads (its Full Screen on)', rc == 0 and px(ppm, 2, 222) != 0, '%04x' % px(ppm, 2, 222))
     rc, ppm2, log = run(ROUTE, SIM_STORE=st)
     check('...in Light', re.search(r'TEXT \d+ \d+ Light\n', log) is not None)
-    open(os.path.join(st, 'CG100P.CFG'), 'wb').write(cg13(factory, SI_COUNT, full=1, theme=NTHEMES))
+    open(os.path.join(st, 'CG100P.CFG'), 'wb').write(cg13(factory[:NV], NV, full=1, theme=NTHEMES))
     rc, ppm, log = run('', SIM_STORE=st, SIM_PANEL='1')
     check('a theme past the list: the file is refused (factory)', rc == 0 and px(ppm, 2, 222) == 0)
     open(os.path.join(st, 'CG100P.CFG'), 'wb').write(struct.pack('<IBBBBBBBB', 0x43473132, 1, 0, 0, 0, 1, 0, 0, 0))

@@ -4,6 +4,7 @@
 #include "cudb.h"
 #include "theme.h"
 #include "catalog.h"
+#include "menuanim.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -26,6 +27,7 @@ static int corner(int d, int r)
 void card_frame(int x0, int y0, int x1, int y1, bool on, int c0, int c1)
 {
     int const r = 6, w = on ? 2 : 1;
+    if(on) anim_lit(FR_X + x0, FR_Y + (y0 < c0 ? c0 : y0), FR_X + x1, FR_Y + (y1 > c1 ? c1 : y1));     /* (it glides to the next one) */
     uint16_t const edge = on ? OS_BLACK : CARD_EDGE, in = on ? CARD_FILL : OS_WHITE;
     for(int y = y0 < c0 ? c0 : y0; y <= y1 && y <= c1; y++) {
         int d = y - y0 < y1 - y ? y - y0 : y1 - y, a = d < r ? corner(d, r) : 0;

@@ -1370,6 +1370,14 @@ static void fb_cursor(void)
     fb_cx = b->x0; fb_cy = b->y0; fb_cw = b->w; fb_ch = b->h;
 }
 
+/* V200CARET (caret.h) */
+int theme_cursor_side(void)
+{
+    if(!theme_cur || !fb_on()) return 0;
+    fb_cursor();
+    return 2;
+}
+
 /* the bars' gradient over the frame's width (again when Full Screen changes it) */
 static void fb_gradient(void)
 {
@@ -1937,6 +1945,7 @@ uint16_t theme_grid_colour(void)
 #include <string.h>
 
 #include "offfx.h"
+#include "caret.h"
 void __real_dupdate(void);
 void __real_cg_update_rect(int x0, int y0, int x1, int y1);
 
@@ -2072,6 +2081,7 @@ bool theme_make_ready(void)
     return true;
 }
 void theme_show_ready(void) { send_frame(); }
+void panel_done(void) { dma_transfer_wait(0); }     /* V200CARET */
 uint16_t const *theme_ready_frame(void) { return theme_cur ? fbuf : gint_vram; }
 
 /* the frame sent last, again; from an interrupt too (it waits for nothing but a transfer under way) */
@@ -2084,14 +2094,16 @@ __attribute__((optimize("O2")))
 void __wrap_dupdate(void)
 {
     if(work_leaving) return;    /* V200STOP: on the way back from stopped work */
+    caret_restore();
     batt_frame();               /* BAT2: the battery icon of the level last read */
     if(!theme_cur || get_fbuf()) {
         uint16_t const *f = theme_cur ? fbuf : gint_vram;
         if(theme_cur) theme_present(fbuf);
         if(start_due) start_play(f);        /* V200ANIM: Start-up: the first screen out of the black */
+        caret_frame((uint16_t *)f);         /* V200CARET: the cursor where it was: the key wait moves it (caret.c) */
         /* V110MYTHEME, V200ANIM: menuanim.c. A key cut the selector's glide short: the panel keeps it there */
         int r = anim_frame(f, 0, DHEIGHT - 1);
-        if(r == ANIM_CUT) anim_keep(f);
+        if(r == ANIM_CUT) { caret_restore(); caret_frame(NULL); anim_keep(f); }
         else if(r == ANIM_DONE) return;
         else if(r == ANIM_LATER) send_frame();
         else if(anim_on()) send_keep(f);
@@ -2099,6 +2111,7 @@ void __wrap_dupdate(void)
         return;
     }
     if(!off_panel_take()) return;
+    caret_frame(NULL);
     theme_frame();
     if(get_strips()) {
         for(int y = 0, k = 0; y < DHEIGHT; y += STRIP, k ^= 1) {
@@ -2127,12 +2140,13 @@ void __wrap_dupdate(void)
 __attribute__((optimize("O2")))
 void os_update_rows(int y0, int y1, int x0, int x1)
 {
-    if((theme_cur && !get_fbuf()) || start_due || !anim_rows_ok()) { dupdate(); return; }
+    if((theme_cur && !get_fbuf()) || start_due || !anim_rows_ok() || caret_away()) { dupdate(); return; }
     uint16_t *f = theme_cur ? fbuf : gint_vram;
     if(theme_cur) theme_present_in(fbuf, y0, y1, x0, x1);
+    caret_frame_part(f, y0, y1, x0, x1);        /* V200CARET: a search's line is typed in its rows */
     int r = anim_frame(f, y0 < 0 ? 0 : y0, y1 > DHEIGHT - 1 ? DHEIGHT - 1 : y1);     /* (V200GLIDE: a held key's glide) */
     if(r == ANIM_DONE) return;
-    if(r == ANIM_CUT) { anim_keep(f); return; }
+    if(r == ANIM_CUT) { caret_restore(); caret_frame(NULL); anim_keep(f); return; }
     y0 = y0 < 0 ? 0 : y0 & ~7;
     y1 = y1 > DHEIGHT - 1 ? DHEIGHT - 1 : y1 | 7;
     if(y1 < y0) return;
