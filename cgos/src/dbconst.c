@@ -176,7 +176,7 @@ static void sym(int i, int y, bool lit)
     int w, h;
     uint16_t const *p = db_img(DBI_CSYM, &w, &h);
     if(!p) return;
-    for(int r = 0; r < 24; r++) for(int c = 0; c < 72; c++) {
+    for(int r = 0; r < 24 && FR_Y + y + r < DHEIGHT; r++) for(int c = 0; c < 72; c++) {
         uint16_t v = p[(24 * i + r) * w + c];
         if(lit) v = v == OS_WHITE ? OS_BLACK : OS_WHITE;
         gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + c] = v;
@@ -260,8 +260,8 @@ static void draw_list(void)
         os_text(FR_X + at_mid_x(18 * ((22 - os_text_width(OSF_MATH, "No Data") / 18) / 2)), FR_Y + 96, OSF_MATH, OS_BLACK, "No Data");
         return;
     }
-    for(int r = 0; r < 7 && top + r < nrows; r++) {
-        int i = rows_of[top + r], y = 48 + 24 * r;
+    for(int r = 0, y = 48; r < nrows - top && page_row(y, 24, 48, TO_PAGE); r++, y += 24, page_row_end()) {
+        int i = rows_of[top + r];
         bool lit = top + r == sel && !editing;
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         if(lit) lit_bar(y);

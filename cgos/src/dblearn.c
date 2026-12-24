@@ -178,7 +178,7 @@ static void page_draw(void)
     m2_lower = false;
     m2_clip_get(&c0, &c1, &c2, &c3);
     m2_clip(BODY - 1, FR_H - 1);
-    for(int i = top; i < end; y += ln[i++].h) {
+    for(int i = top; i < nln && (i < end || page_row(y, ln[i].h, BODY, TO_PAGE)); page_row_end(), y += ln[i++].h) {
         ln_t const *l = &ln[i];
         if(l->kind == '#') { os_text(FR_X + 4, FR_Y + y + 2, OSF_MENU, 0x001f, l->head); continue; }
         bool lit = i >= sel && i < e;
@@ -626,7 +626,7 @@ static bool stat_open(int t)
                 os_text(FR_X + FR_W - 10 - os_text_width(OSF_MENU, h), FR_Y + 50, OSF_MENU, 0x8410, h);
             }
         }
-        for(int r = t == 3 ? 0 : -1; r < vis && r + tp < tot; r++) for(int c = 0; c < cols; c++) {
+        for(int r = t == 3 ? 0 : -1; r + tp < tot && (r < 0 || page_row(y0 + pitch * r, pitch, y0, TO_PAGE)); r++, page_row_end()) for(int c = 0; c < cols; c++) {
             int x = tp + r;
             if(t) col_of(rows[r < 0 ? 0 : t == 3 ? x : x + 1], c, b);
             else if(r < 0) { if(c) sprintf(b, "%s0.%02d", c == 1 ? "p=" : "", 5 * (c + 5 * half)); else strcpy(b, "x"); }

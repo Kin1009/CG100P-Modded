@@ -465,8 +465,8 @@ static void draw_form(void)
     if(line < top) top = line;
     if(line >= top + VIS) top = line - VIS + 1;
     if(top > nrows - VIS) top = sb ? nrows - VIS : 0;
-    for(int r = top; r < nrows && r < top + VIS; r++) {
-        int y = ROW0 + 24 * (r - top), i = rows[r];
+    for(int r = top, y = ROW0; r < nrows && page_row(y, 24, ROW0, TO_PAGE); r++, y += 24, page_row_end()) {
+        int i = rows[r];
         bool lit = r == line;
         if(i < 0) {
             dsubimage(FR_X + at_right(289) - (sb ? 6 : 0), FR_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);
@@ -551,8 +551,8 @@ static void draw_result(void)
     if(rtop < 0) rtop = 0;
     if(rx > w - room) rx = w - room;
     if(rx < 0) rx = 0;
-    int n = fits(rtop), y = ROW0;
-    for(int i = rtop; i < rtop + n && i < nl; i++) {
+    int n = fits(rtop);
+    for(int i = rtop, y = ROW0; i < nl && page_row(y, height(i), ROW0, TO_PAGE); y += height(i), i++, page_row_end()) {
         char const *s = rtext + ln[i].at;
         int k = ln[i].kind & 7, h = height(i);
         if(k == L_ANSWER && !strpbrk(s, "\1\3\4\5")) eq_put(4, y, OSF_MENU, OS_BLACK, s);
@@ -572,7 +572,6 @@ static void draw_result(void)
             eq_bar(b, y + h - (k == L_HEADS ? 2 : 1), e, y + h - 1, k == L_HEADS ? OS_BLACK : 0xad55);
             if(i + 1 == nl || (ln[i + 1].kind & 7) != L_CELLS) eq_bar(b, y + h - 1, e, y + h - 1, OS_BLACK);
         }
-        y += h;
 #ifdef M2_HOST
         if(getenv("SIM_TEXTLOG")) { fprintf(stderr, "BNLINE "); log_line(stderr, s); }
 #endif
@@ -801,8 +800,7 @@ static int list(char const *title, char const *(*name)(int), int n, int *at)    
         bool sb = n > vis;
         os_clear();
         db_title(title);
-        for(int r = 0; r < vis && first + r < n; r++) {
-            int y = ROW0 + 24 * r;
+        for(int r = 0, y = ROW0; first + r < n && page_row(y, 24, ROW0, TO_PAGE); r++, y += 24, page_row_end()) {
             bool lit = first + r == *at;
             if(lit) { eq_bar(0, y, list_end(sb), y + 23, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 23); }
             eq_put(18, f == OSF_MATH ? y : y + 3, f, lit ? OS_WHITE : OS_BLACK, name(first + r));

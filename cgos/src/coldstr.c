@@ -29,7 +29,8 @@ int cold_unpack(void)
 
 uint8_t late_done;
 #ifdef CG_COLD
-/* late_z: every late_piece bytes of the text are a zlib stream of their own, its length before it (coldlink.py). true: that was
+/* late_z: every late_piece bytes of the text are a zlib stream of their own, its length before it, that refers back
+   to the pieces before it (coldlink.py). true: that was
    the last one. (No memory for the decoder: that piece stays empty, 1.3 KB are never missing in practice) */
 static bool late_step1(void)
 {
@@ -40,7 +41,7 @@ static bool late_step1(void)
     if(at < late_len) {
         uint8_t const *z = late_z + from;
         int n = (int)((uint32_t)z[0] << 24 | z[1] << 16 | z[2] << 8 | z[3]);
-        zinflate_packed(late_ram + at, (int)(late_len - at < late_piece ? late_len - at : late_piece), z + 4, n);
+        zinflate_piece(late_ram + at, (int)at, (int)(late_len - at < late_piece ? late_len - at : late_piece), z + 4, n);
         at += late_piece;
         from += 4 + n;
     }

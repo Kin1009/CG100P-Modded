@@ -134,7 +134,7 @@ static void my_files_row(int y, bool lit, bool formulae, bool sb, sci_subject_t 
     uint16_t const *p = db_img(DBI_ROWS, &w, &h);
     if(p) {
         int src = lit ? 48 : 96;          /* row 0 lit / row 1 unlit */
-        for(int r = 0; r < 48; r++) for(int c = 352; c < 378; c++)     /* (V101FIX: not its x 378-383: the bar runs on there) */
+        for(int r = 0; r < 48 && FR_Y + y + r < DHEIGHT; r++) for(int c = 352; c < 378; c++)     /* (V101FIX: not its x 378-383: the bar runs on there) */
             gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + at_right(c)] = p[(src + r) * w + c];
     }
 }
@@ -163,8 +163,7 @@ static void draw_menu(void)
     os_status(&img_sys_status);
     if(lang_cur) os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, "Database");
     else db_blit(DBI_TITLE, 0, 23, 0, -1);
-    for(int i = menu_top; i < n && i < menu_top + vis; i++) {
-        int y = 48 + 48 * (i - menu_top);
+    for(int i = menu_top, y = 48; i < n && page_row(y, 48, 48, TO_PAGE); i++, y += 48, page_row_end()) {
         if(i >= 2) { my_files_row(y, menu_sel == i, i == 3, sb, i == n - 1 ? &cs_row_art : i > 3 ? sci_subject(i - 4) : NULL); continue; }
         /* V103THEME: in Full Screen the row's picture parts at its chevron, which keeps to the right
            edge, and the gap is the row's own colour (a white strip ran through the lit row) */

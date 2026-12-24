@@ -1281,8 +1281,7 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
     form_sb = false;
     if(fixed) form_line(k[0], 48, row == 1, edit, e);
     form_sb = n - first > vis;      /* V101FIX: as scrollbar() below */
-    for(int s = 0; s < vis && first + rtop + s < n; s++) {
-        int i = first + rtop + s, y = y0 + 24 * s;
+    for(int i = first + rtop, y = y0; i < n && page_row(y, 24, y0, TO_TABS); i++, y += 24, page_row_end()) {
         if(k[i] == F_EXEC)
             dsubimage(FR_X + at_right(288), FR_Y + y, &img_dist_execute, 0, row == i + 1 ? 24 : 0, 92, 24,
                       DIMAGE_NONE);
@@ -1758,9 +1757,8 @@ static void draw_text_results(void)
     put_text(0, 24, OSF_MATH, BLUE, out_title);
     if(otop > nrl - 6) otop = nrl - 6;
     if(otop < 0) otop = 0;
-    for(int s = 0; s < 6 && otop + s < nrl; s++) {
-        rline_t const *l = &rl[otop + s];
-        int y = 48 + 24 * s;
+    for(int i = otop, y = 48; i < nrl && page_row(y, 24, 48, TO_TABS); i++, y += 24, page_row_end()) {
+        rline_t const *l = &rl[i];
         if(!l->sign) { put_text(0, y, OSF_MATH, OS_BLACK, l->val); continue; }
         char sg[2] = { l->sign, 0 };
         put_text(18, y, OSF_MATH, OS_BLACK, l->name);

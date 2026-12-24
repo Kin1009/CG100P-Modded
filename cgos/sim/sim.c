@@ -269,6 +269,16 @@ static void cost_report(void)
     if(cost_fd >= 0) ioctl(cost_fd, PERF_EVENT_IOC_RESET, 0);
 }
 
+/* V200EDGES: SIM_PAGELOG=<file>: the frame each key finds, and the last one, one after the other (396 x 224 pixels of
+   16 bits, this PC's byte order): tests/v200edgestest.py lays the frames of a scrolling page over each other */
+static void page_log(void)
+{
+    static FILE *f;
+    char const *p = getenv("SIM_PAGELOG");
+    if(p && !f) f = fopen(p, "wb");
+    if(f) { fwrite(gint_vram, 2, DWIDTH * DHEIGHT, f); fflush(f); }
+}
+
 void dclear(uint16_t c) { cost_px += DWIDTH * DHEIGHT; for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = c; }
 void dpixel(int x, int y, uint16_t c) { cost_px++; if((unsigned)x < DWIDTH && (unsigned)y < DHEIGHT) gint_vram[y * DWIDTH + x] = c; }
 void drect(int x1, int y1, int x2, int y2, uint16_t c)
@@ -1056,6 +1066,7 @@ static void theme_check(uint16_t const *raw, uint16_t const *shown)
 
 static void dump(void)
 {
+    page_log();
     settings_flush();       /* V101FIX: what a pause, the off or leaving would write (settings.c) */
     /* SIM_HASHLOG=<file>: a line per run, the keys and a number made from the
        frame (tests/costtest.py --suites compares two runs of every suite) */
@@ -1577,6 +1588,7 @@ bool cg_power_on_start(void) { return getenv("SIM_POWERON") && atoi(getenv("SIM_
 static int sim_key(void)
 {
     cost_report();
+    page_log();
     if(hold_code >= 0) {
         if(hold_repeats()) {
             if(sim_now > hold_next) { if(getenv("SIM_ANIMLOG")) fprintf(stderr, "LATE %u\n", sim_now - hold_next); }

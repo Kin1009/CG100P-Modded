@@ -190,9 +190,8 @@ static void draw(int top, int shown)
 {
     os_clear();
     os_status(ev_angle == ANGLE_DEG ? &img_calc_status_deg : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);     /* V110FIXES: it said Rad in Degree */
-    for(int k = 0; k < shown && top + k < nrows; k++) {
+    for(int k = 0, y = TOP; k < nrows - top && page_row(y, PITCH, TOP, TO_PAGE); k++, y += PITCH, page_row_end()) {
         hline_t const *r = &rows[top + k];
-        int y = TOP + PITCH * k;
         if(r->style == H_HEAD) {
             os_text_raw(FR_X + LEFT_X, FR_Y + y, OSF_MENU, 0x001f, r->t);
             if(k > 0)                           /* a dotted rule over a heading */
