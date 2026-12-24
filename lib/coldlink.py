@@ -73,6 +73,7 @@ def keep(unit):
     with open('cold_unit.txt', 'w') as f: f.write(unit)
     cmd[script] = re.sub(r'cold(_lto)?\.ld', 'cold_lto.ld', cmd[script])
 
+LZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'host', 'lzpack.c')
 # PARTS: {name: file} from cold.ld's notes, and what of each is called from outside
 part_file = {n: f for f, ns in re.findall(r'/\* PART (\S+) (\S+) \*/', ld) for n in ns.split(',')}
 stub = {}       # {name of the part: its functions that others name}
@@ -138,6 +139,37 @@ def part_table(z):
             at += (len(z[n][1]) + 3) // 4 * 4
     return r
 
+def unlz(z, n):
+    out, i = bytearray(), 0
+    while True:
+        t = z[i]; i += 1
+        l = t >> 4
+        if l == 15:
+            while z[i] == 255: l += 255; i += 1
+            l += z[i]; i += 1
+        out += z[i:i + l]; i += l
+        if i >= len(z): return bytes(out) if len(out) == n else None
+        d = z[i] | z[i + 1] << 8; i += 2
+        l = t & 15
+        if l == 15:
+            while z[i] == 255: l += 255; i += 1
+            l += z[i]; i += 1
+        for k in range(l + 4): out.append(out[-d])
+def lzpack(raw):
+    """a part's bytes as an LZ4 block: a tenth more than deflate, and unpacked in a fraction of the time"""
+    if not os.path.exists('lzpack') or os.path.getmtime('lzpack') < os.path.getmtime(LZ): subprocess.check_call(['gcc', '-O2', '-w', '-o', 'lzpack', LZ])
+    with open('lz_in.bin', 'wb') as f: f.write(raw)
+    subprocess.check_call(['./lzpack', 'lz_in.bin', 'lz_out.bin'])
+    z = open('lz_out.bin', 'rb').read()
+    if unlz(z, len(raw)) != raw: sys.exit('coldlink: lzpack: what it packed does not unpack')
+    return z
+def word_sum(d):
+    """what the add-in checks a part's packed bytes by (parts.c, sum)"""
+    s = 0x43472B
+    for w in struct.unpack('>%dI' % (len(d) // 4), d[:len(d) // 4 * 4]): s = ((s << 5 | s >> 27) & 0xffffffff) + w & 0xffffffff
+    for b in d[len(d) // 4 * 4:]: s = ((s << 5 | s >> 27) & 0xffffffff) + b & 0xffffffff
+    return s
+
 def set_id(z): return hashlib.sha256(b''.join(n.encode() + b'\0' + struct.pack('>I', len(d)) + d for n, (_, d) in z.items() if n in part_file)).hexdigest()[:8]
 
 def write_parts(z):
@@ -151,7 +183,7 @@ def write_parts(z):
         body = b''.join(d + b'\0' * (-len(d) % 4) for *_, d in rows)
         head = b'CGPARTS\x01' + struct.pack('>II', 96 + 32 * len(rows) + len(body), 96 + 32 * len(rows)) + sid.encode() + version.encode()[:7].ljust(8, b'\0')
         head += info.get('title', f).encode()[:31].ljust(32, b'\0') + struct.pack('>HHI', len(rows), 0, zlib.crc32(body)) + b'\0' * 20
-        table = b''.join(n.encode().ljust(12, b'\0') + struct.pack('>5I', at, len(d), raw, zlib.crc32(d), 0) for n, _, at, raw, d in rows)
+        table = b''.join(n.encode().ljust(12, b'\0') + struct.pack('>5I', at, len(d), raw, zlib.crc32(d), 1) for n, _, at, raw, d in rows)
         crc = struct.pack('>I', zlib.crc32(head + b'\0' * 4 + table))
         with open('parts/' + f, 'wb') as o: o.write(head + crc + table + body)
         lst.append(dict(info, file=f, size=len(head) + 4 + len(table) + len(body)))
@@ -179,7 +211,7 @@ def link(z):
     # (the parts: cgos/src/parts.h, part_t; the mark that says which files fit this add-in)
     if part_file:
         a += ['    .global _part_list, _part_set', '_part_list:']
-        a += ['    .long _late_%s, part_n%d, %d, %d, %d, %d' % (n, i, at, raw, len(d), zlib.crc32(d)) for i, (n, f, at, raw, d) in enumerate(part_table(z))] + ['    .long 0']
+        a += ['    .long _late_%s, part_n%d, %d, %d, %d, %d' % (n, i, at, raw, len(d), word_sum(d)) for i, (n, f, at, raw, d) in enumerate(part_table(z))] + ['    .long 0']
         a += ['_part_set: .asciz "CGSET:%s"' % set_id(z)] + ['part_n%d: .asciz "%s"' % (i, f) for i, f in enumerate(part_file.values())] + ['    .balign 4']
     for n, (_, packed) in z.items():
         if n in part_file: continue
@@ -248,7 +280,7 @@ for n in share:
     if room and len(raw[n]) > room:
         os.remove(out)
         sys.exit('coldlink: the pack %s needs %d bytes, and the area the packs share has %d (SHARE_ROOM in CMakeLists.txt says what to do)' % (n, len(raw[n]), room))
-z = {n: (len(b), (deflate.pack64 if n else deflate.pack)(b)) for n, b in raw.items()}        # (both check what they give)
+z = {n: (len(b), (lzpack if n in part_file else deflate.pack64 if n else deflate.pack)(b)) for n, b in raw.items()}        # (both check what they give)
 again = link(z)
 if again != raw:
     os.remove(out)

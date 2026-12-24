@@ -1,6 +1,5 @@
 /* V200CORE: opening and closing the parts (parts.h) */
 #include "parts.h"
-#include "inflate.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -29,18 +28,39 @@ static int index_of(late_t const *p)
     return -1;
 }
 
-/* zlib's CRC-32, 16 words of table */
-static uint32_t crc32(uint8_t const *p, int n)
+/* coldlink.py's word_sum: over the packed bytes, whole words, then the bytes left */
+static uint32_t sum(uint8_t const *p, int n)
 {
-    static uint32_t t[256];
-    if(!t[1]) for(uint32_t i = 0; i < 256; i++) {
-        uint32_t c = i;
-        for(int k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
-        t[i] = c;
+    uint32_t s = 0x43472B;
+    uint32_t const *w = (uint32_t const *)p;
+    for(; n >= 4; n -= 4) s = (s << 5 | s >> 27) + *w++;
+    for(p = (uint8_t const *)w; n > 0; n--) s = (s << 5 | s >> 27) + *p++;
+    return s;
+}
+
+/* An LZ4 block of n bytes unpacked (lib/host/lzpack.c made it, coldlink.py tried it, and sum() says it is that one) */
+__attribute__((optimize("O2")))
+static int unlz(uint8_t *out, uint8_t const *z, int n)
+{
+    uint8_t *o = out;
+    uint8_t const *end = z + n;
+    while(1) {
+        int t = *z++, l = t >> 4, b;
+        if(l == 15) do l += b = *z++; while(b == 255);
+        if(l > 24) { memcpy(o, z, l); o += l; z += l; }
+        else for(; l; l--) *o++ = *z++;
+        if(z >= end) return (int)(o - out);
+        uint8_t const *from = o - (z[0] | z[1] << 8);
+        z += 2;
+        l = t & 15;
+        if(l == 15) do l += b = *z++; while(b == 255);
+        l += 4;
+        if(l > 24 && o - from >= l) { memcpy(o, from, l); o += l; }
+        else {
+            if(l & 1) *o++ = *from++;
+            for(l >>= 1; l; l--) { o[0] = from[0]; o[1] = from[1]; o += 2; from += 2; }
+        }
     }
-    uint32_t c = 0xFFFFFFFFu;
-    while(n--) c = t[(c ^ *p++) & 255] ^ (c >> 8);
-    return ~c;
 }
 
 /* Is anything running in it? A return address (or any other word) on the stack that points into it says so */
@@ -89,14 +109,14 @@ void parts_make_room(uint32_t size)
 static int open_part(int i)
 {
     part_t const *q = &part_list[i];
-    /* what the file says it is: only to say why it won't do. Whether it will is for the CRC the add-in was linked with */
+    /* what the file says it is: only to say why it won't do. Whether it will is for the sum the add-in was linked with */
     uint8_t *z = room((uint32_t)q->zlen > HEAD ? (uint32_t)q->zlen : HEAD, i);
     if(!z) return PART_MEMORY;
     int why = PART_OK, n = file_read_part(q->file, 0, z, HEAD);
     if(n < 0) why = PART_MISSING;
     else if(n < HEAD || memcmp(z, "CGPARTS\1", 8)) why = PART_DAMAGED;
     else if(memcmp(z + 16, part_set + 6, 8)) why = PART_OTHER;
-    else if(file_read_part(q->file, q->at, z, q->zlen) != q->zlen || crc32(z, q->zlen) != q->crc) why = PART_DAMAGED;
+    else if(file_read_part(q->file, q->at, z, q->zlen) != q->zlen || sum(z, q->zlen) != q->sum) why = PART_DAMAGED;
     if(why) { kfree(z); return why; }
 
     uint32_t size = ((uint32_t)q->len + PAGE - 1) & ~(uint32_t)(PAGE - 1);
@@ -106,7 +126,7 @@ static int open_part(int i)
     if(!cg_codemap_part(q->pack->ram, size, mem)) { kfree(raw); kfree(z); return PART_MEMORY; }
     open_[i].raw = raw;
     open_[i].mem = mem;
-    bool ok = zinflate_late(q->pack->ram, q->len, z, q->zlen) == q->len;
+    bool ok = unlz(q->pack->ram, z, q->zlen) == q->len;
     kfree(z);
     if(!ok) { shut(i); return PART_DAMAGED; }
     /* code: out of the data cache to the memory, and nothing older of it in the instruction cache */
