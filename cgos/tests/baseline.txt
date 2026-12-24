@@ -186,4 +186,6 @@ py129test 130 130
 pycmptest 797 797
 py129libtest 88 88
 py129safetest 64 64
+v200kinbigtest 7247 7247
+v200qpicstest 313 313
 v200binomtest 735 735
