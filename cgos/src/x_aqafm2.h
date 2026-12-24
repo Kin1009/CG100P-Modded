@@ -66,8 +66,8 @@ static bool t_frat(A)
     if(nb < 0) nb = 0;
     head("Where it cuts the axes");
     cx y0 = c_is(b[0], 0) ? 0 : sm(c_div(t[0], b[0]));
-    if(y0) { fw("x = 0: y = " R0, y0); fa(plab(""), "Cuts the y-axis at (0, " R0 ")", y0); } else fl("x = 0: the bottom is 0, so it does not cut the y-axis");
-    if(nt > 0) for(int i = 0; i < nt; i++) { fw("y = 0: top 0, x = " R0, v[i]); fa(plab(""), "Cuts the x-axis at (" R0 ", 0)", v[i]); }
+    if(y0) { fw("x = 0: y = " R0, y0); fa(plab(""), "y-axis: (0, " R0 ")", y0); } else fl("x = 0: the bottom is 0, so it does not cut the y-axis");
+    if(nt > 0) for(int i = 0; i < nt; i++) { fw("y = 0: top 0, x = " R0, v[i]); fa(plab(""), "x-axis: (" R0 ", 0)", v[i]); }
     else fl("y = 0: the top is never 0, so it does not cut the x-axis");
     next_part();
     head("Asymptotes");
@@ -84,8 +84,8 @@ static bool t_frat(A)
         cx q = cas_polydiv(T, B, S_X);
         if(!q || cas_error || c_type(q) != C_LIST) return fail("Math ERROR", NULL, 0);
         fw("Divide: y = " R0 "+" FRA(R1, R2), c_arg(q, 0), c_arg(q, 1), B);
-        fl("For large x the fraction goes to 0");
-        fa(plab(""), "Oblique asymptote y = " R0, c_arg(q, 0));
+        fl("For large x the fraction goes to 0: an oblique asymptote");
+        fa(plab(""), "Asymptote y = " R0, c_arg(q, 0));
     }
     for(int i = 0; i < nb; i++) {
         double l = lev(f, S_X, bx[i] - 1e-5), r = lev(f, S_X, bx[i] + 1e-5);
@@ -125,18 +125,17 @@ static bool t_frat(A)
                 if(!at) fw("(y = " R0 " is the asymptote: never reached)", yv[0]);
                 char const *m = up ? at ? "y " GE " " R0 : "y > " R0 : at ? "y " LE " " R0 : "y < " R0;
                 fw(m, yv[0]);
-                fa(plab("Range: "), m, yv[0]);
+                fa(plab(""), m, yv[0]);
             }
         }
         else {
             bool mid = lev(dy, S_X, (yx[0] + yx[1]) / 2) >= 0;
             bool a0 = frat_at(f, yv[0]), a1 = frat_at(f, yv[1]);
             for(int i = 0; i < 2; i++) if(!(i ? a1 : a0)) fw("(y = " R0 " is the asymptote: never reached)", yv[i]);
-            char m[60], s[80];
+            char m[60];
             snprintf(m, sizeof m, mid ? R0 " %s y %s " R1 : "y %s " R0 " or y %s " R1, a0 ? LE : "<", mid ? a1 ? LE : "<" : a1 ? GE : ">");
             fw(m, yv[0], yv[1]);
-            snprintf(s, sizeof s, "Range: %s", m);
-            fa(plab(""), s, yv[0], yv[1]);
+            fa(plab(""), m, yv[0], yv[1]);
             if(!mid) fw("No points between y = " R0 " and y = " R1, yv[0], yv[1]);
             /* (y = the horizontal asymptote is met only where its line is) */
         }
@@ -153,7 +152,10 @@ static bool t_frat(A)
                 double chk = lev(f, S_X, fval(xs));
                 if(!isfinite(chk) || fabs(chk - yx[i]) > 1e-6 * (1 + fabs(yx[i]))) continue;
                 fw("y = " R0 ": x = " R1, yv[i], xs);
-                fa(plab(""), "Stationary point (" R0 ", " R1 ")", xs, yv[i]);
+                fw("Stationary point (" R0 ", " R1 ")", xs, yv[i]);
+                /* which one, from the curve each side (the range says the same); short, so the point is on the line */
+                double h = 1e-3 * (1 + fabs(fval(xs))), d = lev(f, S_X, fval(xs) - h) + lev(f, S_X, fval(xs) + h) - 2 * yx[i];
+                fa(plab(""), d < 0 ? "Maximum (" R0 ", " R1 ")" : d > 0 ? "Minimum (" R0 ", " R1 ")" : "Point (" R0 ", " R1 ")", xs, yv[i]);
                 shown++;
             }
             if(!shown) fl("None");
@@ -1002,7 +1004,7 @@ static bool t_fsimp(A, uint8_t const *ch)
         head("Simpson's rule");
         double e = yv[0] + yv[N], od = 0, ev = 0;
         for(int i = 1; i < N; i++) if(i & 1) od += yv[i]; else ev += yv[i];
-        fl(FRA("h", "3") "((first+last)+4(odd ones)+2(other even ones))");
+        fl("h\xb9" "3\xa9((first+last)+4(odd ones)+2(other even ones))");
         num(e, 9, t[0], 32); num(od, 9, t[1], 32); num(ev, 9, t[2], 32);
         snprintf(b, sizeof b, "= " FRA("1", "3") "\xa9" R0 "\xa9(%s+4\xa9%s+2\xa9%s)", t[0], t[1], t[2]);
         fw(b, he);
@@ -1282,29 +1284,52 @@ static bool t_fosc(A)
 
 static bool t_fhfn(A, uint8_t const *ch)
 {
-    static char const *const nm[9] = { "sinh", "cosh", "tanh", "sech", "cosech", "coth", "sinh" INV1, "cosh" INV1, "tanh" INV1 };
-    static char const *const def[9] = { FRA("e^x-e^(-x)", "2"), FRA("e^x+e^(-x)", "2"), FRA("sinh x", "cosh x"), FRA("1", "cosh x"), FRA("1", "sinh x"), FRA("1", "tanh x"),
-        "ln(x+" RT("x" SQ "+1") ")", "ln(x+" RT("x" SQ "-1") ")", FRA("1", "2") "ln(" FRA("1+x", "1-x") ")" };
-    static char const *const dom[9] = { "all real x", "all real x", "all real x", "all real x", "all real x except 0", "all real x except 0", "all real x", "x " GE " 1", "-1 < x < 1" };
-    static char const *const ran[9] = { "all real values", "y " GE " 1", "-1 < y < 1", "0 < y " LE " 1", "all real values except 0", "y < -1 or y > 1", "all real values", "y " GE " 0", "all real values" };
-    static char const *const der[9] = { "cosh x", "sinh x", "sech" SQ " x", "-sech x tanh x", "-cosech x coth x", "-cosech" SQ " x", FRA("1", RT("x" SQ "+1")), FRA("1", RT("x" SQ "-1")), FRA("1", "1-x" SQ) };
-    static char const *const gr[9] = { "through O, always rising, a half turn symmetry", "a U shape, lowest at (0, 1), the y-axis its mirror line", "through O, always rising, asymptotes y=-1 and y=1",
+    static char const *const nm[12] = { "sinh", "cosh", "tanh", "sech", "cosech", "coth", "sinh" INV1, "cosh" INV1, "tanh" INV1, "sin" INV1, "cos" INV1, "tan" INV1 };
+    static char const *const def[12] = { FRA("e^x-e^(-x)", "2"), FRA("e^x+e^(-x)", "2"), FRA("sinh x", "cosh x"), FRA("1", "cosh x"), FRA("1", "sinh x"), FRA("1", "tanh x"),
+        "ln(x+" RT("x" SQ "+1") ")", "ln(x+" RT("x" SQ "-1") ")", FRA("1", "2") "ln(" FRA("1+x", "1-x") ")",
+        "the y with sin y = x", "the y with cos y = x", "the y with tan y = x" };
+    static char const *const dom[12] = { "all real x", "all real x", "all real x", "all real x", "all real x except 0", "all real x except 0", "all real x", "x " GE " 1", "-1 < x < 1", "-1 " LE " x " LE " 1", "-1 " LE " x " LE " 1", "all real x" };
+    static char const *const ran[12] = { "all real values", "y " GE " 1", "-1 < y < 1", "0 < y " LE " 1", "all real values except 0", "y < -1 or y > 1", "all real values", "y " GE " 0", "all real values",
+        "-" FRA(PIC, "2") " " LE " y " LE " " FRA(PIC, "2"), "0 " LE " y " LE " " PIC, "-" FRA(PIC, "2") " < y < " FRA(PIC, "2") };
+    static char const *const der[12] = { "cosh x", "sinh x", "sech" SQ " x", "-sech x tanh x", "-cosech x coth x", "-cosech" SQ " x", FRA("1", RT("x" SQ "+1")), FRA("1", RT("x" SQ "-1")), FRA("1", "1-x" SQ),
+        FRA("1", RT("1-x" SQ)), "-" FRA("1", RT("1-x" SQ)), FRA("1", "1+x" SQ) };
+    static char const *const gr[12] = { "through O, always rising, a half turn symmetry", "a U shape, lowest at (0, 1), the y-axis its mirror line", "through O, always rising, asymptotes y=-1 and y=1",
         "highest at (0, 1), the y-axis its mirror line, asymptote y=0", "two pieces, asymptotes x=0 and y=0", "two pieces, asymptotes x=0, y=1 and y=-1",
-        "sinh x reflected in y=x: through O, always rising", "starts at (1, 0) and rises", "through O, asymptotes x=-1 and x=1" };
-    int k = ch[0] < 9 ? ch[0] : 0;
+        "sinh x reflected in y=x: through O, always rising", "starts at (1, 0) and rises", "through O, asymptotes x=-1 and x=1",
+        "from (-1, -" PIC DIV "2) up through O to (1, " PIC DIV "2)", "from (-1, " PIC ") down through (0, " PIC DIV "2) to (1, 0)", "through O, always rising, asymptotes y=-" PIC DIV "2 and y=" PIC DIV "2" };
+    /* the inverse ones, y = f(x): its other way round, that differentiated, the identity, the sign, the end */
+    static char const *const pf[6][4] = {
+        { "sinh y", "cosh y", "cosh" SQ "y = 1+sinh" SQ "y = 1+x" SQ, "cosh y > 0, so cosh y = " RT("1+x" SQ) },
+        { "cosh y", "sinh y", "sinh" SQ "y = cosh" SQ "y-1 = x" SQ "-1", "y " GE " 0, so sinh y = +" RT("x" SQ "-1") },
+        { "tanh y", "sech" SQ "y", "sech" SQ "y = 1-tanh" SQ "y = 1-x" SQ, NULL },
+        { "sin y", "cos y", "cos" SQ "y = 1-sin" SQ "y = 1-x" SQ, "y is from -" PIC DIV "2 to " PIC DIV "2, so cos y = +" RT("1-x" SQ) },
+        { "cos y", "-sin y", "sin" SQ "y = 1-cos" SQ "y = 1-x" SQ, "y is from 0 to " PIC ", so sin y = +" RT("1-x" SQ) },
+        { "tan y", "sec" SQ "y", "sec" SQ "y = 1+tan" SQ "y = 1+x" SQ, NULL } };
+    int k = ch[0] < 12 ? ch[0] : 0;
     char b[140];
     bool ok = true;
     head("The facts");
     snprintf(b, sizeof b, "%s x = %s", nm[k], def[k]);
-    fw(b); fa(plab(""), b);
+    fw(b); if(k < 9) fa(plab(""), b);
     snprintf(b, sizeof b, "Domain: %s", dom[k]); fl(b); answer_text(plab(b));
-    snprintf(b, sizeof b, "Range: %s", ran[k]); fl(b); answer_text(plab(b));
-    snprintf(b, sizeof b, "Its derivative: %s", der[k]); fw(b); fa(plab(""), b);
+    snprintf(b, sizeof b, "Range: %s", ran[k]); if(k < 9) { fl(b); answer_text(plab(b)); } else { fw(b); fa(plab(""), b); }
+    snprintf(b, sizeof b, "Its derivative: %s", der[k]); fw(b); fa(plab("dy/dx="), der[k]);
     snprintf(b, sizeof b, "Graph: %s", gr[k]); fl(b);
     next_part();
-    if(k == 6 || k == 7) {
+    if(k >= 6) {
+        char const *const *p = pf[k - 6];
+        head("Prove its derivative");
+        snprintf(b, sizeof b, "y = %s x, so %s = x", nm[k], p[0]); fl(b);
+        snprintf(b, sizeof b, "Differentiate by x: %s " FRA("dy", "dx") " = 1", p[1]); fw(b);
+        fl(p[2]);
+        if(p[3]) fw(p[3]);
+        snprintf(b, sizeof b, "so " FRA("dy", "dx") " = %s", der[k]); fw(b);
+        next_part();
+    }
+    if(k >= 9) { }
+    else if(k == 6 || k == 7) {
         head("Prove its logarithm form");
-        fl(k == 6 ? "y = sinh" INV1 "x, so x = sinh y = " FRA("e^y-e^(-y)", "2") : "y = cosh" INV1 "x, so x = cosh y = " FRA("e^y+e^(-y)", "2"));
+        fw(k == 6 ? "y = sinh" INV1 "x, so x = sinh y = " FRA("e^y-e^(-y)", "2") : "y = cosh" INV1 "x, so x = cosh y = " FRA("e^y+e^(-y)", "2"));
         fl("Times 2e^y:");
         fl(k == 6 ? "(e^y)" SQ "-2x(e^y)-1 = 0" : "(e^y)" SQ "-2x(e^y)+1 = 0");
         fw(k == 6 ? "e^y = " FRA("2x\xb1" RT("4x" SQ "+4"), "2") " = x\xb1" RT("x" SQ "+1") : "e^y = " FRA("2x\xb1" RT("4x" SQ "-4"), "2") " = x\xb1" RT("x" SQ "-1"));
@@ -1344,21 +1369,24 @@ static bool t_fhfn(A, uint8_t const *ch)
             if(!c_free_of(d, S_X) || c_is(d, 0) || (fletter(u, S_X) >= 0)) return fail("Math ERROR", "Of: a number, or px+q", 1);
             head("Its domain");
             cx x0 = lin1(u, S_X);
-            if(k == 7 || k == 8) {
+            if(k >= 7 && k <= 10) {
                 cx x1 = lin1(c_sub(u, c_int(1)), S_X), x2 = lin1(c_add(u, c_int(1)), S_X);
                 bool up = fval(d) > 0;
                 if(k == 7) { fw(R0 " " GE " 1", u); fw(up ? "x " GE " " R0 : "x " LE " " R0, x1); fa(plab("Domain: "), up ? "x " GE " " R0 : "x " LE " " R0, x1); }
-                else { fw("-1 < " R0 " < 1", u); fw(R0 " < x < " R1, up ? x2 : x1, up ? x1 : x2); fa(plab("Domain: "), R0 " < x < " R1, up ? x2 : x1, up ? x1 : x2); }
+                else {
+                    char const *m = k == 8 ? R0 " < x < " R1 : R0 " " LE " x " LE " " R1;
+                    fw(k == 8 ? "-1 < " R0 " < 1" : "-1 " LE " " R0 " " LE " 1", u); fw(m, up ? x2 : x1, up ? x1 : x2); fa(plab("Domain: "), m, up ? x2 : x1, up ? x1 : x2);
+                }
             }
             else if(k == 4 || k == 5) { fw(R0 " is not 0", u); fa(plab("Domain: "), "all x except " R0, x0); }
             else { fl("Every x: the function takes any number"); answer_text(plab("Domain: all real x")); }
             return !cas_error || fail("Math ERROR", NULL, 1);
         }
         head("Its value");
-        double w = k == 0 ? sinh(v) : k == 1 ? cosh(v) : k == 2 ? tanh(v) : k == 3 ? 1 / cosh(v) : k == 4 ? 1 / sinh(v) : k == 5 ? 1 / tanh(v) : k == 6 ? asinh(v) : k == 7 ? acosh(v) : atanh(v);
+        double w = k == 0 ? sinh(v) : k == 1 ? cosh(v) : k == 2 ? tanh(v) : k == 3 ? 1 / cosh(v) : k == 4 ? 1 / sinh(v) : k == 5 ? 1 / tanh(v) : k == 6 ? asinh(v) : k == 7 ? acosh(v) : k == 8 ? atanh(v) : k == 9 ? asin(v) : k == 10 ? acos(v) : atan(v);
         if(!isfinite(w)) return fail("Math ERROR", "Outside its domain", 1);
         if(k >= 6) {
-            cx r = inv_logs(c_fn(k == 6 ? F_ASINH : k == 7 ? F_ACOSH : F_ATANH, u));
+            cx r = k > 8 ? sm(c_fn(k == 9 ? F_ASIN : k == 10 ? F_ACOS : F_ATAN, u)) : inv_logs(c_fn(k == 6 ? F_ASINH : k == 7 ? F_ACOSH : F_ATANH, u));
             if(cas_error || fabs(fval(r) - w) > 1e-9 * (1 + fabs(w))) { cas_error = 0; r = c_flt(w); }
             snprintf(b, sizeof b, "%s(" R0 ") = " R1, nm[k]);
             fw(b, u, r);

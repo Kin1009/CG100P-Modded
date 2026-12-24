@@ -548,6 +548,14 @@ static bool t_fcnt(A, uint8_t const *ch)
                 if(*q) q++;
             }
             flf("%s = %s", t, dtx(v));
+            /* the totals, when they are typed too, must be the groups' own */
+            for(int m = 1; m <= 2; m++) if(a[m][0]) {
+                static char why[2][40];
+                double typed;
+                if(!value_of(a[m], &typed, m, m == 1 ? "How many there are" : "How many are chosen")) return false;
+                snprintf(why[m - 1], sizeof why[0], m == 1 ? "The groups have %s together" : "From each: that is %s together", dtx(m == 1 ? tn : tr));
+                if(typed != (m == 1 ? tn : tr)) return fail("Range ERROR", why[m - 1], m);
+            }
             anf(plab(""), "%s ways", dtx(v));
             next_part();
             head("As a probability");

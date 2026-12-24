@@ -1857,7 +1857,7 @@ static bool de_second(cx P2, cx P1, cx P0, cx F, cx x0, cx y0, cx d0, int far, b
     cx D = sm(cas_expand(c_sub(c_mul(P1, P1), c_mul(c_int(4), c_mul(P2, P0)))));
     head("Auxiliary equation");
     fw(R0 " = 0", c_add(c_add(c_mul(P2, c_powi(c_sym(12), 2)), c_mul(P1, c_sym(12))), P0));
-    cx p = sm(c_div(c_neg(P1), c_mul(c_int(2), P2))), h;
+    cx p = sm(c_div(c_neg(P1), c_mul(c_int(2), P2))), h = c_int(0);
     double dv = ev_at(D, -1, 0, -1, 0);
     bool letters = !isfinite(dv);
     cx E = c_sym(S_E), X = c_sym(S_X), A0 = c_sym(0), B0 = c_sym(1), cf, u1, u2;
@@ -2382,10 +2382,15 @@ static double lev(cx e, int s, double v)
 }
 static double simpson(cx f, int s, double a0, double b0)
 {
-    int n = 2000;                           /* midpoints: an end with no value is left out */
-    double t = 0;
-    for(int i = 0; i < n; i++) t += lev(f, s, a0 + (b0 - a0) * (i + .5) / n);
-    return t * (b0 - a0) / n;
+    /* three points in each strip (Gauss): an end with no value is left out. (2000 midpoints took the calculator over a second,
+       and the reduction formula asks five times) */
+    int n = 160;
+    double t = 0, h = (b0 - a0) / n, d = .3872983346207417 * h;
+    for(int i = 0; i < n; i++) {
+        double m = a0 + (i + .5) * h;
+        t += 5 * (lev(f, s, m - d) + lev(f, s, m + d)) + 8 * lev(f, s, m);
+    }
+    return t * h / 18;
 }
 /* the value given, R = k: the letter in it (none: a check) */
 static bool given_value(char const *t, int f, cx R)
@@ -2658,7 +2663,7 @@ static bool t_fdm(A)
     if(pw && N >= 2 && N <= 10) {
         head("Let z=cos " THETA "+" IU " sin " THETA);
         fw("z-" FRA("1", "z") " = 2" IU " sin " THETA ", z+" FRA("1", "z") " = 2cos " THETA);
-        fl("de Moivre: z" SUP("n") " = cos n" THETA "+" IU " sin n" THETA);
+        fw("de Moivre: z" SUP("n") " = cos n" THETA "+" IU " sin n" THETA);
         fw(FRA("1", "z" SUP("n")) " = z" SUP("-n") " = cos(-n" THETA ")+" IU " sin(-n" THETA ") = cos n" THETA "-" IU " sin n" THETA);
         fl("Take them away, add them:");
         fw("z" SUP("n") "-" FRA("1", "z" SUP("n")) " = 2" IU " sin n" THETA ", z" SUP("n") "+" FRA("1", "z" SUP("n")) " = 2cos n" THETA);
@@ -2747,6 +2752,10 @@ static bool t_fdm(A)
     /* sin nt, cos nt, tan nt (cot nt: 1/tan nt) */
     bool ct = c_type(f) == C_POW && c_is(c_arg(f, 1), -1) && c_type(c_arg(f, 0)) == C_FN && c_kind(c_arg(f, 0)) == F_TAN;
     if(ct) f = c_arg(f, 0);
+    for(int n = 2; !ct && n <= 10; n++) {   /* cot( from the Catalog: cos over sin */
+        cx nt = c_mul(c_int(n), T);
+        if(!c_cmp(f, c_div(c_fn(F_COS, nt), c_fn(F_SIN, nt)))) { f = c_fn(F_TAN, nt); ct = true; }
+    }
     cx w = c_type(f) == C_FN ? c_arg(f, 0) : 0, kk = w ? sm(c_div(w, T)) : 0;
     if(!w || cas_error || !c_integer(kk, &p) || p < 2 || p > 10 || c_kind(f) > F_TAN) { cas_error = 0; return fail("Math ERROR", "Express: sin(" THETA ")" "\xe5\xc5" ", or sin(5" THETA ")", 0); }
     N = (int)p;

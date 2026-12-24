@@ -978,7 +978,7 @@ static form_t const sforms[XS_N] = {
     [XS_FHYP] = { "Further: Hyperbolic Equation", "Hyperbolic Equation", 1, (field_t const[]){
         { "Equation:", F_EQ, D_NONE, 0, "Equation: as printed (cosh:\nCATALOG); an identity is proved", NULL } } },
     /* V200AQAFM: what AQA's 7367 has and MEI hasn't (x_aqafm.h, x_aqafm2.h) */
-    [XS_FEIG] = { "Further: Eigenvalues, M=UDU\xe5\xca", "Eigenvalues, Eigenvectors", 13, (field_t const[]){
+    [XS_FEIG] = { "Further: Eigenvalues, M=UDU\xe5\xca", "Eigenvalues", 13, (field_t const[]){
         { "Matrix M", F_HEAD, D_NONE, 0, NULL, NULL },
         { "Row 1:", F_EXPR, D_NONE, 0, "Matrix M: " MROWS, NULL },
         { "Row 2:", F_EXPR, D_NONE, 0, NULL, NULL },
@@ -992,11 +992,11 @@ static form_t const sforms[XS_N] = {
         { "v\xe5\xd3:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "its " LAM "=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Power n=", F_EXPR, D_NONE, 1, "Power: M to it, 5 or N\n(ALPHA 8)", FNONE } } },
-    [XS_FDET] = { "Further: Factorise a Determinant", "Factorise a Determinant", 3, (field_t const[]){
+    [XS_FDET] = { "Further: Factorise a Determinant", "Factorise Determinant", 3, (field_t const[]){
         { "Row 1:", F_EXPR, D_NONE, 0, "Its rows, commas between:\n1,A,A" SQ " (letters: ALPHA)", NULL },
         { "Row 2:", F_EXPR, D_NONE, 0, NULL, NULL },
         { "Row 3:", F_EXPR, D_NONE, 0, NULL, NULL } } },
-    [XS_FTRM] = { "Further: Transformation to Matrix", "Transformation to Matrix", 7, (field_t const[]){
+    [XS_FTRM] = { "Further: Transformation to Matrix", "Transformation Matrix", 7, (field_t const[]){
         { "It is a:", F_CHOICE, D_NONE, 0, "It is a: the transformation\nthe question describes", "Rotation about O|Reflection in y=x tan" THETA "|Reflection in y=mx|Enlargement|Stretch along x|Stretch along y|Shear, x-axis fixed|Shear, y-axis fixed|Rotation about x-axis|Rotation about y-axis|Rotation about z-axis|Reflection in x=0|Reflection in y=0|Reflection in z=0" },
         { "Angle, m, factor=", F_EXPR, D_NONE, 1, "The angle (as printed, " DEG " or\n\xe6\x4f), m, or the scale factor", "(empty: a reflection)" },
         { "Matrix M done before it", F_HEAD, D_NONE, 0, NULL, NULL },
@@ -1025,7 +1025,7 @@ static form_t const sforms[XS_N] = {
         { "Matrix row 2:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Second curve:", F_EQ, D_NONE, 1, "Second curve: to find what\nmoves the first to it", FNONE },
         { "Point on it:", F_EXPR, D_NONE, 1, "Point: for the tangent and the\nnormal there, (4,3) or\n(5cos T,3sin T)", FNONE } } },
-    [XS_FARC] = { "Further: Arc Length, Surface", "Arc Length, Surface Area", 6, (field_t const[]){
+    [XS_FARC] = { "Further: Arc Length, Surface", "Arc Length, Surface", 6, (field_t const[]){
         { "Find:", F_CHOICE, D_NONE, 0, "Find: what the question asks", "Arc length|Surface area about x-axis|Surface area about y-axis" },
         { "x=", F_EXPR, D_NONE, 1, "x: in T, for a parametric\ncurve (empty: y is in x)", "(empty: y=f(x))" },
         { "y=", F_EXPR, D_NONE, 1, "y: in x, or in T", "?" },
@@ -1067,8 +1067,8 @@ static form_t const sforms[XS_N] = {
         { "Lower T\xf7" "e=", F_EXPR, D_NONE, 1, "Lower string: its tension \xf7\nits extension", FNONE },
         { "its length=", F_EXPR, D_NONE, 1, "Its natural length", FNONE },
         { "A to C=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
-    [XS_FHFN] = { "Further: sinh, cosh, tanh", "Hyperbolic Functions", 2, (field_t const[]){
-        { "Function:", F_CHOICE, D_NONE, 0, "Function: its definition,\ngraph, range, derivative", "sinh|cosh|tanh|sech|cosech|coth|sinh\xe5\xca|cosh\xe5\xca|tanh\xe5\xca" },
+    [XS_FHFN] = { "Further: sinh, cosh, tanh", "Function Facts", 2, (field_t const[]){
+        { "Function:", F_CHOICE, D_NONE, 0, "Function: its definition,\ngraph, range, derivative", "sinh|cosh|tanh|sech|cosech|coth|sinh\xe5\xca|cosh\xe5\xca|tanh\xe5\xca|sin\xe5\xca|cos\xe5\xca|tan\xe5\xca" },
         { "Of:", F_EXPR, D_NONE, 1, "Of: a value (ln 2), or x\n(empty: x)", "(empty: x)" } } },
     /* V200FMOPTS: the options of the other boards (x_fmopts.h, x_fmopts2.h) */
     [XS_FREC] = { "Further: Recurrence Relation", "Recurrence Relation", 6, (field_t const[]){
@@ -1112,7 +1112,7 @@ static form_t const sforms[XS_N] = {
         { "mod n=", F_WHOLE, D_NONE, 1, NULL, FNONE },
         { "and:", F_EQ, D_NONE, 1, NULL, FNONE },
         { "mod n=", F_WHOLE, D_NONE, 1, NULL, FNONE } } },
-    [XS_FPOW] = { "Further: Powers mod n, Fermat", "Powers mod n", 3, (field_t const[]){
+    [XS_FPOW] = { "Further: Remainders, Fermat", "Remainders, Fermat", 3, (field_t const[]){
         { "a=", F_WHOLE, D_NONE, 0, "The remainder when a to a power\nis divided by n", NULL },
         { "Power=", F_WHOLE, D_NONE, 1, NULL, "(empty: a's order only)" },
         { "Divided by n=", F_WHOLE, D_NONE, 0, "The last digit: 10; the last\ntwo digits: 100", NULL } } },
@@ -1348,7 +1348,7 @@ static form_t const sforms[XS_N] = {
         { "Split: values=", F_WHOLE, D_NONE, 1, "Split at, with more values: 3\nrolls, 1 of them below it and\n2 above", "(empty: 2)" },
         { "how many below=", F_WHOLE, D_NONE, 1, NULL, "(empty: 1)" },
         { "SDs from mean=", F_NUM, D_NONE, 1, "SDs from mean: P(X is further\nthan this many SDs from it);\n1/2 for 2(X-" MU ")" DIV "\xe6\x51>1", FNONE } } },
-    [XS_FPDF] = { "Further: pdf f(x), cdf F(x)", "pdf f(x), cdf F(x)", 16, (field_t const[]){
+    [XS_FPDF] = { "Further: pdf f(x), cdf F(x)", "pdf f(x), cdf F(x)", 18, (field_t const[]){
         { "Given:", F_CHOICE, D_NONE, 0, "Given: the probability density\nfunction f(x), or the\ncumulative one F(x)", "f(x), the pdf|F(x), the cdf" },
         { "Function=", F_EXPR, D_NONE, 0, "Its part that is not 0 or 1, in\nx, letters too: K(4-x)", NULL },
         { "From x=", F_EXPR, D_NONE, 0, "From, to: where that part\napplies", NULL },
@@ -1364,7 +1364,9 @@ static form_t const sforms[XS_N] = {
         { "Find E of:", F_EXPR, D_NONE, 1, "Find E of: e.g. 1/x or x" SQ, FNONE },
         { "Letter is=", F_EXPR, D_NONE, 1, "Letter is: its value, when\nthe question gives one later\n(empty: answers with it in)", FNONE },
         { "Given P(X<k): k=", F_EXPR, D_NONE, 1, "When a probability is given to\nfind the letters: P(X<k)=p\n(two of them: 1,2.5)", FNONE },
-        { "p=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
+        { "p=", F_EXPR, D_NONE, 1, NULL, FNONE },
+        { "Exact values x=", F_EXPR, D_NONE, 1, "Part discrete: X can also be\nexactly these, commas between:\n0,10, each with its own P", FNONE },
+        { "their P=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
     [XS_FDRV] = { "Further: Discrete X: E, Var", "Discrete X: E, Var", 9, (field_t const[]){
         { "Values of x:", F_EXPR, D_NONE, 0, "Values of x: commas between,\n0,1,2,3", NULL },
         { "P(X=x):", F_EXPR, D_NONE, 0, "P(X=x): one for each x, commas\nbetween, letters too; or the\nformula in x: Kx(5-x)", NULL },
@@ -1411,7 +1413,7 @@ static form_t const sforms[XS_N] = {
     [XS_FSIM] = { "Further: Simulation, Estimate P", "Simulation", 2, (field_t const[]){
         { "Number " LE "t:", F_WHOLE, D_NONE, 0, "Number: from the spreadsheet's\ncolumn, beside the value asked", NULL },
         { "Rows in all:", F_WHOLE, D_NONE, 0, "Rows in all: how many times it\nwas simulated, e.g. 100", NULL } } },
-    [XS_FPTEST] = { "Further: Test, Errors, Power", "Test, Errors, Power", 12, (field_t const[]){       /* V200AQAFM */
+    [XS_FPTEST] = { "Further: Test, Type I and II", "Test, Type I and II", 12, (field_t const[]){       /* V200AQAFM */
         { "Test of:", F_CHOICE, D_NONE, 0, "Test of: what H0 is about", "Poisson mean \xe6\x4a|Binomial p|Normal mean \xe6\x4b|\xe6\x56" SQ ": its value given|p, tries until a success" },
         { "H0: value=", F_NUM, D_NONE, 1, "H0: its value if nothing has\nchanged (\xe6\x56" SQ ": leave empty)", "(\xe6\x56" SQ ": none)" },
         { "H1:", F_CHOICE, D_NONE, 0, "H1: < less, > exceeds, more,\n\x11 different", H1ROW },
@@ -1424,7 +1426,7 @@ static form_t const sforms[XS_N] = {
         { "c=", F_NUM, D_NONE, 1, "c, d: the ends of the region\nthe question gives", FNONE },
         { "d=", F_NUM, D_NONE, 1, NULL, FNONE },
         { "P(Type II)=", F_NUM, D_NONE, 1, "P(Type II): the most it may be,\nto find the sample's size n", "(to find n)" } } },
-    [XS_FEXPO] = { "Further: Exponential Distribution", "Exponential Distribution", 9, (field_t const[]){
+    [XS_FEXPO] = { "Further: Exponential Distribution", "Exponential", 9, (field_t const[]){
         { "Rate " LAM "=", F_NUM, D_NONE, 1, "Rate: f(x)=" LAM "e^(-" LAM "x)", "(empty: found, or " LAM ")" },
         { "or mean=", F_NUM, D_NONE, 1, "Mean: 1\xf7" LAM, FNONE },
         { "or SD=", F_NUM, D_NONE, 1, NULL, FNONE },
@@ -1801,7 +1803,7 @@ static form_t const sforms[XS_N] = {
         { "Start x=", F_EXPR, D_NONE, 1, NULL, "(empty: 0)" },
         { "In V, find:", F_CHOICE, D_NONE, 0, "With a force in v", "The time|The distance" },
         { "It moves:", F_CHOICE, D_NONE, 0, "Up or down: its weight is put in\nfor you", "Level|Falling|Straight up" },
-        { "Until v=", F_EXPR, D_NONE, 1, "And the work done against the\nresistance up to there", FNONE },
+        { "Until v=", F_EXPR, D_NONE, 1, "And the work done up to there", FNONE },
         { "Until accel.=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Until x or t=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "g=", F_EXPR, D_NONE, 1, NULL, G98 },

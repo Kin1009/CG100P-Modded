@@ -682,10 +682,10 @@ static bool t_fpgon(A)
             if(!one) answer_text(plab(b));
         }
     }
-    if(CG_FM && at0) {                      /* the same corners as re^(i theta) */
+    if(at0) {                      /* the same corners as re^(i theta) */
         cx th = cz_arg(d);
         next_part();
-        head("In the form re" SUP(IU THETA));
+        head("In the form re^(" IU THETA ")");
         fw("r = " R0 ", add " R1 " to " THETA " each time (take away 2" PIC " above " PIC ")", R, ph);
         for(int i = 0; i < n; i++) {
             cx t = sm(c_add(th, c_mul(c_int(i), ph)));

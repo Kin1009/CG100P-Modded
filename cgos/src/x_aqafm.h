@@ -263,7 +263,7 @@ static bool t_feig(A)
             for(int j = 0; j < c && nv < 3; j++) {
                 fm_t col = v_col(&o[j], n);
                 mw(j ? "and v = #" : "so v = #", &col);
-                ma("     ", "eigenvector #", &col);
+                ma("     ", "v=#", &col);
                 if(c_is(rt[i], 1)) fl(LAM "=1: every point on this line through O stays where it is");
                 else if(c_is(rt[i], 0)) fl(LAM "=0: every point on this line goes to O");
                 else fw("An invariant line through O: lengths on it are multiplied by " R0, rt[i]);
