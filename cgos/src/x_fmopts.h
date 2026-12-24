@@ -194,7 +194,7 @@ static bool t_frec(A)
         c[2 - i] = lo + i < 5 ? sm(cas_diff(e, 18 + lo + i)) : c0;
         if(lo + i < 5) F = cas_subst(F, 18 + lo + i, c0);
     }
-    for(int i = 0; i < 3; i++) for(int s = 18; s < 23; s++) if(!c_free_of(c[i], s) || !c_free_of(c[i], SN_)) return ord == 1 ? rec_nl(a, e, lo) : fail("Math ERROR", "Only numbers in front of\nU, V and W", 0);
+    for(int i = 0; i < 3; i++) for(int s = 18; s < 23; s++) if(!c[i] || !c_free_of(c[i], s) || !c_free_of(c[i], SN_)) return ord == 1 ? rec_nl(a, e, lo) : fail("Math ERROR", "Only numbers in front of\nU, V and W", 0);
     if(lo != 2) F = cas_subst(F, SN_, c_add(N_, c_int(2 - lo)));       /* written with u(n) as the lowest */
     F = cas_expand(c_neg(sm(F)));
     if(c_type(c[2 - ord]) == C_NUM && c_float(c[2 - ord]) < 0) { for(int i = 0; i < 3; i++) c[i] = sm(c_neg(c[i])); F = cas_expand(c_neg(F)); }

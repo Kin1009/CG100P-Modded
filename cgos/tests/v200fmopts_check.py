@@ -193,6 +193,11 @@ def nbs(m, s):                              # exact mean and variance of NB(3, 1
     P = [math.comb(i - 1, 2) * .25**3 * .75**(i - 3) for i in range(3, 400)]; E1 = sum(i * p for i, p in enumerate(P, 3)); return m * E1, m * (sum(i * i * p for i, p in enumerate(P, 3)) - E1**2)
 q = nbs(40, 0); ck('nbclt', 'W~N(480,1440)', near(q[0], 480, 1e-6) and near(q[1], 1440, 1e-4)); ck('nbclt', 'P(W<460)=0.2991', near(Ph(-20 / mp.sqrt(1440)), .2991, 5e-5))
 
+rk = lambda L: [sum(j < i for j in L) + Fr(L.count(i) + 1, 2) for i in L]
+X, Y = rk([1, 2, 2, 4, 5, 6]), rk([2, 1, 3, 3, 6, 5]); m = Fr(7, 2); s = lambda A, B: float(sum((i - m) * (j - m) for i, j in zip(A, B)))
+ck('ties', 'rs=0.8143', near(1 - 6 * float(sum((i - j)**2 for i, j in zip(X, Y))) / 210, .8143, 5e-5)); ck('ties', 'r of the ranks=0.8088', near(s(X, Y) / math.sqrt(s(X, X) * s(Y, Y)), .8088, 5e-5))
+ck('total', 'The groups have 12 together', 7 + 5 == 12 != 13)
+
 # ---- mechanics: the collisions run in time
 def hit(mA, mB, uA, uB, e): V = (mA * uA + mB * uB); vA = (V - mB * e * (uA - uB)) / (mA + mB); return vA, vA + e * (uA - uB)
 def wall(mB, e, f, D=1):                    # A (mass 1, speed 1) hits B, B hits the wall D away: when and where they meet again
@@ -208,6 +213,7 @@ u, w, nn = Matrix([7, -4]), Matrix([2, 1]), Matrix([-1, 2]); v = w * u.dot(w) / 
 ck('wall1', 'Velocity after=3i+4j m/s', list(v) == [3, 4]); ck('wall1', 'Impulse=-12i+24j N s', list(3 * (v - u)) == [-12, 24]); ck('wall1', 'Energy lost=60 J', R(3, 2) * (u.dot(u) - v.dot(v)) == 60)
 u, v = Matrix([4, -3]), Matrix([1, 3]); d = v - u; ck('wall2', 'The wall is along 2i+j', d.dot(w) == 0 and u.dot(w) == v.dot(w)); ck('wall2', 'e=0.5', -v.dot(d) / u.dot(d) == R(1, 2))
 D = lambda f: integrate(integrate(f * (1 + x), (y, 0, x / 2)), (x, 0, 4)); ck('dens1', '(32)÷(11)', D(x) / D(1) == R(32, 11)); ck('dens1', '(8)÷(11)', D(y) / D(1) == R(8, 11))
+ck('zero', 'Math ERROR', D(1).subs(x, 0) != 0 and integrate(1 + x, (x, 0, 0)) == 0)        # (a rod of no length has no centre)
 L = symbols('L', positive=True); D = lambda f: integrate(f * (1 + x / L), (x, 0, L)); ck('dens2', '(5l)÷(9)', zero(D(x) / D(1) - 5 * L / 9))
 
 for q, w in sorted(left): total += 1; print('FAIL', q, w, '(not checked here)')

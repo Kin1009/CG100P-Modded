@@ -1,5 +1,5 @@
 # Texts of CG100+ the OS has no words for (tools/langlist.py): what, room in pixels, width in English, where, the text
-Working	wraps	55	cas.c:1008	Sum to
+Working	wraps	55	cas.c:1009	Sum to
 Working	wraps	57	cas_alg.c:835 cas_cmd.c:337 cas_eqw.c:656 +1	Let U =
 Working	wraps	145	cas_alg.c:836 cas_cmd.c:338 cas_eqw.c:678 +1	A quadratic in U:
 Working	wraps	93	cas_alg.c:838 cas_cmd.c:340 cas_cmd.c:367 +8	Factorise:
@@ -2419,11 +2419,11 @@ row	250	108	calc.c:3095	CG100+ Help
 row	250	161	capture.c:104	Capt\\Capt%d.bmp
 row	250	66	capture.c:114	Capt%d
 row	250	73	capture.c:115	Not Capt
-row	250	130	cas.c:156 cas.c:483	It divides by 0
-row	250	249	cas.c:473 eval.c:349	0 to the power 0 has no value
-row	250	284	cas.c:664	tan is undefined there (cos is 0)
-row	250	240	cas.c:697	ln of 0 or a negative number
-row	250	31	cas.c:771	Abs
+row	250	130	cas.c:157 cas.c:484	It divides by 0
+row	250	249	cas.c:474 eval.c:349	0 to the power 0 has no value
+row	250	284	cas.c:665	tan is undefined there (cos is 0)
+row	250	240	cas.c:698	ln of 0 or a negative number
+row	250	31	cas.c:772	Abs
 row	250	451	cas_cmd.c:126	An equation in x and y:\nimplicit() differentiates it
 row	250	294	cas_cmd.c:202	Quotient rule: u=sin(@), v=cos(@)
 row	250	294	cas_cmd.c:202	Quotient rule: u=cos(@), v=sin(@)
@@ -8448,7 +8448,7 @@ row	250	103	x_eqx.c:1121 x_eqx.c:1122	(empty: 10)
 row	250	138	x_eqx.c:1122	Change to base=
 row	250	351	x_eqx.c:1123	Then: a second number, in the\nsame base
 row	250	134	x_eqx.c:1124	Second number:
-row	250	312	x_eqx.c:1125	Further: Divisibility, Missing Digit
+row	250	250	x_eqx.c:1125	Further: Divisibility, Digits
 row	250	160	x_eqx.c:1125	Divisibility Tests
 row	250	512	x_eqx.c:1126	Number: a letter (ALPHA) for\neach digit not known: 53A7B2
 row	250	103	x_eqx.c:1127	Divided by=
@@ -8514,7 +8514,7 @@ row	250	124	x_eqx.c:1172	M to the power
 row	250	223	x_eqx.c:1172	The power wanted, 4 or -2
 row	250	187	x_eqx.c:1172	(M\xe5\xca is always found)
 row	250	111	x_eqx.c:1172	(empty: M\xe5\xca)
-row	250	306	x_eqx.c:1173	Further: w=f(z), z-Plane to w-Plane
+row	250	213	x_eqx.c:1173	Further: w=f(z), w-Plane
 row	250	362	x_eqx.c:1175	z is on: Abs(Z)=2, Abs(Z-1)=1,\nx=2 or Y=x
 row	250	115	x_eqx.c:1176	Region has z=
 row	250	202	x_eqx.c:1176 x_eqx.c:2281	(empty: the curve only)
@@ -8525,7 +8525,7 @@ row	250	129	x_eqx.c:1178	(or the angles)
 row	250	162	x_eqx.c:1179	Angle with x-axis=
 row	250	162	x_eqx.c:1180	Angle with y-axis=
 row	250	161	x_eqx.c:1181	Angle with z-axis=
-row	250	281	x_eqx.c:1182	Further: Find a Conic's Equation
+row	250	255	x_eqx.c:1182	Further: Conic from its Focus
 row	250	105	x_eqx.c:1182	Find a Conic
 row	250	403	x_eqx.c:1183	Curve: its centre at O, its\nfocus on the x-axis
 row	250	63	x_eqx.c:1183	Ellipse
@@ -8562,7 +8562,7 @@ row	250	64	x_eqx.c:1200	Values:
 row	250	471	x_eqx.c:1200	Values: the approximations in\norder, commas between
 row	250	57	x_eqx.c:1201	Ratio=
 row	250	213	x_eqx.c:1201	(empty: from the values)
-row	250	337	x_eqx.c:1202	Further: Midpoint, Trapezium, Simpson
+row	250	256	x_eqx.c:1202	Further: Midpoint, Trapezium
 row	250	132	x_eqx.c:1202	M, T and S Rules
 row	250	178	x_eqx.c:1203	f(x): the function to
 row	250	210	x_eqx.c:1203	integrate, or its M and T
@@ -8571,7 +8571,7 @@ row	250	336	x_eqx.c:1206	First n: how many strips to\nbegin with
 row	250	134	x_eqx.c:1207	Times doubled=
 row	250	69	x_eqx.c:1208	T given:
 row	250	71	x_eqx.c:1209	M given:
-row	250	345	x_eqx.c:1210	Further: Estimate dy/dx by Differences
+row	250	263	x_eqx.c:1210	Further: dy/dx by Differences
 row	250	185	x_eqx.c:1210	dy/dx by Differences
 row	250	171	x_eqx.c:1211	Forward difference
 row	250	165	x_eqx.c:1211	Central difference
@@ -8582,7 +8582,7 @@ row	250	122	x_eqx.c:1215	Times halved=
 row	250	100	x_eqx.c:1216 x_eqx.c:1220	Values of f:
 row	250	193	x_eqx.c:1216	Values: f(x),f(x+h), or
 row	250	217	x_eqx.c:1216	f(x-h),f(x+h) for central
-row	250	306	x_eqx.c:1217	Further: Polynomial Through Points
+row	250	258	x_eqx.c:1217	Further: Polynomial by Points
 row	250	180	x_eqx.c:1217	Polynomial by Points
 row	250	226	x_eqx.c:1218	Newton's: x in equal steps
 row	250	183	x_eqx.c:1218	Newton (equal steps)
@@ -8592,7 +8592,7 @@ row	250	214	x_eqx.c:1219	Values: commas between,
 row	250	295	x_eqx.c:1221	x: one value, or some with\ncommas
 row	250	118	x_eqx.c:1222	Up to degree=
 row	250	414	x_eqx.c:1222	Up to degree: 2 for a quadratic\n(Newton's only)
-row	250	290	x_eqx.c:1223	Further: Absolute, Relative Error
+row	250	203	x_eqx.c:1223	Further: Relative Error
 row	250	57	x_eqx.c:1223	Errors
 row	250	289	x_eqx.c:1224	Find: what the question is\nabout
 row	250	135	x_eqx.c:1224	Error of a value
@@ -8845,7 +8845,7 @@ row	250	95	x_eqx.c:1435	Between a=
 row	250	56	x_eqx.c:1436	and b=
 row	250	442	x_eqx.c:1437	Given: already waited this\nlong (with P(X>) above)
 row	250	309	x_eqx.c:1438	P(X<x): to find x (0.5: the\nmedian)
-row	250	294	x_eqx.c:1440	Further: Generating Function G(t)
+row	250	255	x_eqx.c:1440	Further: Generating Function
 row	250	177	x_eqx.c:1440	Generating Function
 row	250	421	x_eqx.c:1441	X: G(t) as printed, or X's\ndistribution to find it
 row	250	90	x_eqx.c:1441	G(t) typed
@@ -8863,7 +8863,7 @@ row	250	144	x_eqx.c:1446	function of aX+b
 row	250	78	x_eqx.c:1448	P(X=) for
 row	250	274	x_eqx.c:1448	Which probabilities: 2 or 0,1,2
 row	250	130	x_eqx.c:1448	(empty: 0 to 4)
-row	250	298	x_eqx.c:1449	Further: Test of a Variance, F Test
+row	250	218	x_eqx.c:1449	Further: Variance, F Test
 row	250	140	x_eqx.c:1449	Variance, F Test
 row	250	354	x_eqx.c:1450	Test of: one variance, or two\nto compare
 row	250	151	x_eqx.c:1450	one variance (\xe6V)
@@ -8894,7 +8894,7 @@ row	250	274	x_eqx.c:1471	H0: the difference of the means
 row	250	176	x_eqx.c:1471	(empty: 0, the same)
 row	250	105	x_eqx.c:1472	H1: X's mean
 row	250	362	x_eqx.c:1472	H1: X's mean is < less, > more,\n\x11 different
-row	250	294	x_eqx.c:1475	Further: Rank-Sum Test, Sign Test
+row	250	251	x_eqx.c:1475	Further: Rank-Sum, Sign Test
 row	250	173	x_eqx.c:1475	Rank-Sum, Sign Test
 row	250	528	x_eqx.c:1476	Rank-sum: two separate samples.\nSign: one sample, or pairs
 row	250	162	x_eqx.c:1476	Wilcoxon rank-sum

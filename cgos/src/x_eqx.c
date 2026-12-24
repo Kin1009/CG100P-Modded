@@ -1122,7 +1122,7 @@ static form_t const sforms[XS_N] = {
         { "Change to base=", F_WHOLE, D_NONE, 1, NULL, "(empty: 10)" },
         { "Then:", F_CHOICE, D_NONE, 0, "Then: a second number, in the\nsame base", "nothing|add|take away|multiply" },
         { "Second number:", F_EXPR, D_NONE, 1, NULL, "?" } } },
-    [XS_FDIV] = { "Further: Divisibility, Missing Digit", "Divisibility Tests", 2, (field_t const[]){
+    [XS_FDIV] = { "Further: Divisibility, Digits", "Divisibility Tests", 2, (field_t const[]){
         { "Number:", F_EXPR, D_NONE, 0, "Number: a letter (ALPHA) for\neach digit not known: 53A7B2", NULL },
         { "Divided by=", F_WHOLE, D_NONE, 0, "Divided by: e.g. 9, 11 or 12", NULL } } },
     [XS_FCNT] = { "Further: Counting, Arrangements", "Counting", 6, (field_t const[]){
@@ -1170,7 +1170,7 @@ static form_t const sforms[XS_N] = {
         { "Row 2:", F_EXPR, D_NONE, 0, NULL, NULL },
         { "Row 3:", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "M to the power", F_WHOLE, D_NONE, 1, "The power wanted, 4 or -2\n(M\xe5\xca is always found)", "(empty: M\xe5\xca)" } } },
-    [XS_FWPL] = { "Further: w=f(z), z-Plane to w-Plane", "w=f(z)", 3, (field_t const[]){
+    [XS_FWPL] = { "Further: w=f(z), w-Plane", "w=f(z)", 3, (field_t const[]){
         { "w=", F_EXPR, D_NONE, 0, "w: in Z (ALPHA) and \x7f\x50:\n(Z+\x7f\x50)/(Z-1)", NULL },
         { "z is on:", F_EQ, D_NONE, 0, "z is on: Abs(Z)=2, Abs(Z-1)=1,\nx=2 or Y=x", NULL },
         { "Region has z=", F_EXPR, D_NONE, 1, "A point of the region, for the\nregion it goes to: 0 for the\ninside of |z|=2", "(empty: the curve only)" } } },
@@ -1179,7 +1179,7 @@ static form_t const sforms[XS_N] = {
         { "Angle with x-axis=", F_EXPR, D_NONE, 1, "Or the angles with the axes, in\ndegrees: two of them give the\nthird", FNONE },
         { "Angle with y-axis=", F_EXPR, D_NONE, 1, NULL, FNONE },
         { "Angle with z-axis=", F_EXPR, D_NONE, 1, NULL, FNONE } } },
-    [XS_FCNB] = { "Further: Find a Conic's Equation", "Find a Conic", 7, (field_t const[]){
+    [XS_FCNB] = { "Further: Conic from its Focus", "Find a Conic", 7, (field_t const[]){
         { "Curve:", F_CHOICE, D_NONE, 0, "Curve: its centre at O, its\nfocus on the x-axis", "Ellipse|Hyperbola|Parabola y" SQ "=4ax" },
         { "a=", F_EXPR, D_NONE, 1, "Two of these rows (a parabola:\none). x" SQ "/a" SQ "+y" SQ "/b" SQ "=1:\na, b go with x, y", FNONE },
         { "b=", F_EXPR, D_NONE, 1, NULL, FNONE },
@@ -1199,7 +1199,7 @@ static form_t const sforms[XS_N] = {
     [XS_NSEQ] = { "Further: Ratio of Differences", "Ratio of Differences", 2, (field_t const[]){
         { "Values:", F_EXPR, D_NONE, 0, "Values: the approximations in\norder, commas between", NULL },
         { "Ratio=", F_NUM, D_NONE, 1, "Ratio: the one to extrapolate\nwith, 1/4 for the trapezium\nrule", "(empty: from the values)" } } },
-    [XS_NQUA] = { "Further: Midpoint, Trapezium, Simpson", "M, T and S Rules", 7, (field_t const[]){
+    [XS_NQUA] = { "Further: Midpoint, Trapezium", "M, T and S Rules", 7, (field_t const[]){
         { "f(x)=", F_EXPR, D_NONE, 1, "f(x): the function to\nintegrate, or its M and T\nvalues below", "(or M and T below)" },
         { "From=", F_NUM, D_NONE, 1, NULL, "?" },
         { "To=", F_NUM, D_NONE, 1, NULL, "?" },
@@ -1207,20 +1207,20 @@ static form_t const sforms[XS_N] = {
         { "Times doubled=", F_WHOLE, D_NONE, 1, NULL, "(empty: 3)" },
         { "T given:", F_EXPR, D_NONE, 1, "T, M given: the trapezium and\nmid-point values, commas\nbetween (or only T)", FNONE },
         { "M given:", F_EXPR, D_NONE, 1, NULL, FNONE } } },
-    [XS_NDIF] = { "Further: Estimate dy/dx by Differences", "dy/dx by Differences", 6, (field_t const[]){
+    [XS_NDIF] = { "Further: dy/dx by Differences", "dy/dx by Differences", 6, (field_t const[]){
         { "Method:", F_CHOICE, D_NONE, 0, NULL, "Forward difference|Central difference" },
         { "f(x)=", F_EXPR, D_NONE, 1, "f(x): the function, or its\nvalues below", "(or values below)" },
         { "At x=", F_NUM, D_NONE, 0, NULL, NULL },
         { "h=", F_NUM, D_NONE, 0, "h: the step", NULL },
         { "Times halved=", F_WHOLE, D_NONE, 1, NULL, "(empty: 3)" },
         { "Values of f:", F_EXPR, D_NONE, 1, "Values: f(x),f(x+h), or\nf(x-h),f(x+h) for central", FNONE } } },
-    [XS_NPOL] = { "Further: Polynomial Through Points", "Polynomial by Points", 5, (field_t const[]){
+    [XS_NPOL] = { "Further: Polynomial by Points", "Polynomial by Points", 5, (field_t const[]){
         { "Method:", F_CHOICE, D_NONE, 0, "Newton's: x in equal steps", "Newton (equal steps)|Lagrange (any steps)" },
         { "Values of x:", F_EXPR, D_NONE, 0, "Values: commas between,\n0,1,2,3", NULL },
         { "Values of f:", F_EXPR, D_NONE, 0, NULL, NULL },
         { "Estimate at x=", F_EXPR, D_NONE, 1, "x: one value, or some with\ncommas", "(empty: none)" },
         { "Up to degree=", F_WHOLE, D_NONE, 1, "Up to degree: 2 for a quadratic\n(Newton's only)", "(empty: all)" } } },
-    [XS_NERR] = { "Further: Absolute, Relative Error", "Errors", 8, (field_t const[]){
+    [XS_NERR] = { "Further: Relative Error", "Errors", 8, (field_t const[]){
         { "Find:", F_CHOICE, D_NONE, 0, "Find: what the question is\nabout", "Error of a value|Rounding or chopping|Error in f(x)" },
         { "Exact=", F_EXPR, D_NONE, 1, NULL, "?" },
         { "Approximate=", F_EXPR, D_NONE, 1, NULL, "?" },
@@ -1437,7 +1437,7 @@ static form_t const sforms[XS_N] = {
         { "Given X>", F_NUM, D_NONE, 1, "Given: already waited this\nlong (with P(X>) above)", FNONE },
         { "P(X<x)=", F_NUM, D_NONE, 1, "P(X<x): to find x (0.5: the\nmedian)", FNONE } } },
     /* V200FMOPTS (x_fmstat.h) */
-    [XS_SPGF] = { "Further: Generating Function G(t)", "Generating Function", 8, (field_t const[]){
+    [XS_SPGF] = { "Further: Generating Function", "Generating Function", 8, (field_t const[]){
         { "X:", F_CHOICE, D_NONE, 0, "X: G(t) as printed, or X's\ndistribution to find it", "G(t) typed|Binomial n, p|Poisson, mean " LAM "|Geometric p|Negative binomial r, p|1 to n, equally likely" },
         { "G(t)=", F_EXPR, D_NONE, 1, "G(t): with T (ALPHA \xb9); a\nconstant to find: K", "?" },
         { "n or r=", F_EXPR, D_NONE, 1, NULL, "?" },
@@ -1446,7 +1446,7 @@ static form_t const sforms[XS_N] = {
         { "aX+b: a=", F_NUM, D_NONE, 1, "a, b: for the generating\nfunction of aX+b", FNONE },
         { "b=", F_NUM, D_NONE, 1, NULL, FNONE },
         { "P(X=) for", F_EXPR, D_NONE, 1, "Which probabilities: 2 or 0,1,2", "(empty: 0 to 4)" } } },
-    [XS_SVAR] = { "Further: Test of a Variance, F Test", "Variance, F Test", 11, (field_t const[]){
+    [XS_SVAR] = { "Further: Variance, F Test", "Variance, F Test", 11, (field_t const[]){
         { "Test of:", F_CHOICE, D_NONE, 0, "Test of: one variance, or two\nto compare", "one variance (\xe6\x56" SQ ")|two variances (F)" },
         { "Data:", F_EXPR, D_NONE, 1, "Data: the values, commas\nbetween, or n and s" SQ, FNONE },
         { "n=", F_WHOLE, D_NONE, 1, NULL, "(empty: from data)" },
@@ -1472,7 +1472,7 @@ static form_t const sforms[XS_N] = {
         { "H1: X's mean", F_CHOICE, D_NONE, 0, "H1: X's mean is < less, > more,\n\x11 different", H1ROW },
         { "Level %=", F_NUM, D_NONE, 1, "Level: the significance level,\ne.g. 5 for 5%", "(empty: no test)" },
         { "Interval %=", F_NUM, D_NONE, 1, "Interval: 95 for a 95%\nconfidence interval", FNONE } } },
-    [XS_SRANK] = { "Further: Rank-Sum Test, Sign Test", "Rank-Sum, Sign Test", 9, (field_t const[]){
+    [XS_SRANK] = { "Further: Rank-Sum, Sign Test", "Rank-Sum, Sign Test", 9, (field_t const[]){
         { "Test:", F_CHOICE, D_NONE, 0, "Rank-sum: two separate samples.\nSign: one sample, or pairs", "Wilcoxon rank-sum|Sign test" },
         { "X data:", F_EXPR, D_NONE, 1, "X, Y: the values, commas\nbetween, or the counts below", FNONE },
         { "Y data:", F_EXPR, D_NONE, 1, NULL, FNONE },

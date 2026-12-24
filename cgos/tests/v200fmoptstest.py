@@ -33,7 +33,7 @@ def run(keys, vanilla=False):
     """the text of every frame: [[(x, y, text)] per key]"""
     e = dict(os.environ)
     for k in ('SIM_VANILLA', 'SIM_APP', 'SIM_STORE', 'SIM_RAD', 'SIM_LOWER', 'SIM_THEME', 'SIM_FULL', 'SIM_BOARD'): e.pop(k, None)
-    e.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_FIELDLOG='1')
+    e.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_FIELDLOG='1', MALLOC_PERTURB_='165')     # (new memory is full of 0x5A, not zeros: what was never written is seen)
     if vanilla: e['SIM_VANILLA'] = '1'
     p = subprocess.run([SIM] + keys.split(), capture_output=True, timeout=240, env=e)
     segs = []
@@ -233,6 +233,12 @@ Q = [
      ["Ratio -0.67361", "Extrapolated 0.7376528714"]),
     ('red5', '0 6 SQUARE POW 1 SQRT DIV COS 9 8 EXE XTT POW ALPHA 8 RIGHT SQRT LPAR 4 MINUS XTT SQUARE RPAR EXE 0 EXE 2 EXE 4 EXE EXE',
      ["Iₙ = (4n-4)÷(n+2)Iₙ₋₂", "I(4)=2π"]),
+    ('ties', '0 MUL 4 SQUARE XTT 6 7 XTT 8 EXE 1 COMMA 2 COMMA 2 COMMA 4 COMMA 5 COMMA 6 EXE 2 COMMA 1 COMMA 3 COMMA 3 COMMA 6 COMMA 5 EXE EXE EXE DOWN 5 EXE EXE',
+     ["rs=0.8143", "r of the ranks=0.8088"]),
+    ('zero', '0 POW SQUARE 8 MUL COS DIV MINUS DOT 2 XTT 6 COS SQUARE MUL EXE DOWN FRAC XTT DOWN 2 RIGHT EXE 0 EXE 0 EXE EXE EXE EXE EXE EXE EXE ALPHA LPAR LPAR 1 PLUS XTT RIGHT EXE DOWN EXE',
+     ["Math ERROR"]),
+    ('total', '0 XTT 6 6 XTT 8 COMMA SQUARE 7 SQUARE 8 DIV EXE EXE DOWN DOWN DOWN DOWN EXE 1 3 EXE 5 EXE 7 COMMA 5 EXE 2 COMMA 3 EXE EXE',
+     ["The groups have 12 together"]),
 ]
 # 2. a question's words, the row they find first
 WORDS = [
@@ -256,16 +262,16 @@ WORDS = [
     ("cayley hamilton", "Further: Cayley-Hamilton"),
     ("w plane", "Further: w=f(z)"),
     ("direction cosines", "Further: Direction"),
-    ("focus directrix", "Further: Find a Conic"),
+    ("focus directrix", "Further: Conic from"),
     ("bisection", "Further: Root by"),
     ("relaxation", "Further: Root by"),
     ("ratio of differences", "Further: Ratio"),
     ("lagrange", "Further: Polynomial"),
     ("newton forward difference", "Further: Polynomial"),
-    ("relative error", "Further: Absolute"),
+    ("relative error", "Further: Relative Error"),
     ("runge kutta", "Further: Euler"),
     ("generating function", "Further: Generating"),
-    ("f test", "Further: Test of a Variance"),
+    ("f test", "Further: Variance, F Test"),
     ("pooled", "Further: Difference of Two"),
     ("rank sum", "Further: Rank-Sum"),
     ("unbiased estimator", "Further: Estimators"),

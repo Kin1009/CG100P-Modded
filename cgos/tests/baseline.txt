@@ -190,4 +190,4 @@ v200binomtest 735 735
 v200edgestest 701 701
 v200cstest 1933 1933
 v200aqafmtest 208 208
-v200fmoptstest 150 150
+v200fmoptstest 153 153

@@ -889,8 +889,17 @@ static bool t_fspear(A, uint8_t const *ch)
         head("Spearman's coefficient");
         rs = 1 - 6 * d2 / (n * (n * n - 1));
         sy("rs = 1-6" SGMA "d" SQ DIV "(n(n" SQ "-1)) = 1-6" TM "%s" DIV "(%s" TM "%s) = %s", gg(d2), gg(n), gg(n * n - 1), gn(rs, 4));
-        if(tied) sy("(Equal values share the mean of their ranks.)");
-        an("rs=%s", gn(rs, 4));
+        if(tied) {                          /* V200FMOPTS: the formula is only exact without ties; Edexcel asks for r of the ranks then */
+            double sx = 0, sy2 = 0, sxy = 0, m = (n + 1) / 2;
+            for(int i = 0; i < X.n; i++) { sx += (rk[i] - m) * (rk[i] - m); sy2 += (ry[i] - m) * (ry[i] - m); sxy += (rk[i] - m) * (ry[i] - m); }
+            if(!(sx > 0 && sy2 > 0)) return fail("Math ERROR", "All the values are equal", sx > 0 ? 1 : 0);
+            double r = sxy / sqrt(sx * sy2);
+            sy("(Equal values share the mean of their ranks. The formula is then only approximate.)");
+            sy("Exactly: r (pmcc) of the ranks = Sxy" DIV ROOT "(Sxx" TM "Syy) = %s" DIV ROOT "(%s" TM "%s) = %s", gg(sxy), gg(sx), gg(sy2), gn(r, 4));
+            if(board()->edx) { rs = r; an("rs=%s (r of the ranks)", gn(r, 4)); }
+            else { an("rs=%s", gn(rs, 4)); an("r of the ranks=%s", gn(r, 4)); }
+        }
+        else an("rs=%s", gn(rs, 4));
         next_part();
     }
     else if(!fs_n(a, 3, &n)) return false;
