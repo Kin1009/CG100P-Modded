@@ -47,7 +47,7 @@ as2test 43 43
 wk1test 39 39
 inp1test 95 95
 bat1test 110 110
-rigtest 27 27
+rigtest 31 31
 inp2test 81 81
 ex1test 57 57
 nov0fix1test 37 37
@@ -210,6 +210,6 @@ purehunttest 514 514
 packstest 38 38
 v200edgestest 656 656
 roundhalftest 28939 28939
-partstest 126 126
+partstest 128 128
 partsgiactest 86 86
 noparttest 68 68

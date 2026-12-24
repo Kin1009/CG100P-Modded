@@ -180,6 +180,13 @@ o = swapped('comes', 'sciences', word('TITR') + ['press=BACK', 'wait=900'], OPEN
 v = peeks(o)
 check('a file that comes while CG100+ runs is found', len(v) == 2 * n + 1 and 'lab' in opened(v[n:]) and 'FAULT' not in o, (v, o[-300:]))
 
+#--- the core's own file is taken away while it runs (as when the loader got it over the cable, with no file at all), or has another name
+if not GIAC:
+    o = A.drv('load=' + state(), 'call=%x@%x:CGOS.g3a' % (sym('file_delete'), sym('key_wait_timeout')), 'ls', *OPEN['sciences'], *DONE)
+    check("the core's file is gone while it runs: parts open", 'call ok 0' in o and 'lab' in opened(peeks(o)) and 'FAULT' not in o, o[-300:])
+    o = A.drv('load=' + state(True, False), 'put=%s:PLUS.g3a' % G3A, 'launch=PLUS.g3a', 'wait=2500', *OPEN['sciences'], *DONE)
+    check('the core under another name: parts open', 'launch PLUS.g3a settled true' in o and 'lab' in opened(peeks(o)) and 'FAULT' not in o, o[-300:])
+
 #--- several at once, one after the other from HOME; storage is written in between (the settings, the script), what is open still runs
 every = [x for w in ('maths', 'python', 'sciences', 'maths') for x in OPEN[w] + DONE + ['shot=%s/s_all_%s.png' % (A.WORK, w), 'press=HOME', 'wait=1500']]
 o = A.drv('load=' + state(), *every)

@@ -95,7 +95,7 @@ def steady(k, board):
 def forms(sub, want, gcse=False):
     """[(form, its keys from HOME to the result)]: forms whose own code works out something, one case each, that has an answer and is steady"""
     board = dict(SIM_BOARD='2') if gcse or sub == 'gcse' else {}
-    if sub == 'python': return [('Python', 'POW NEXTTAB 1 PLUS 2 EXE'.split())]
+    if sub == 'python': return [('Python', '1 HOME POW NEXTTAB 1 PLUS 2 EXE'.split())]       # (by another app: else its shell goes on where it was)
     if sub == 'notes': return [(f, k) for f, k in ((f, k.split()) for f, k in NOTES) if steady(k, {})][:want]
     ms = [importlib.import_module(f) for f in FILES[sub]]
     src = ''.join(open(f, encoding='latin1').read() for f in glob.glob('../src/sci_%s*' % sub))
