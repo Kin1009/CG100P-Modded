@@ -14,6 +14,7 @@ cgos/CGOS.g3a and CGGIAC.CGP. Times are the emulator's: no caches, so a real cal
     python3 tests/v200snaptest.py [-v]
 Prints 'passed N of M'."""
 import ctypes, os, re, shutil, struct, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)

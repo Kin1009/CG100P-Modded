@@ -138,7 +138,7 @@ def written():
 
 def without(name):
     s, v = pic(), pic()
-    o = A.drv('load=' + state(name), 'bpt=%x:9' % sym('can_not'), *CALC, *SUM, 'panel=' + s, *MEM, 'peek=%x:1' % sym('failed'), *press('HOME TAN DOWN OK TOOLS DOWN DOWN EXE'), 'peek=%x:4' % sym('exact_why'), 'panel=' + v)
+    o = A.drv('load=' + state(name), 'bpt=%x:9' % sym('can_not'), *CALC, *SUM, 'panel=' + s, *MEM, 'peek=%x:1' % sym('failed'), *press('HOME TAN DOWN OK TOOLS DOWN DOWN DOWN EXE'), 'peek=%x:4' % sym('exact_why'), 'panel=' + v)
     m, f, w = mems(o), peek(o, 'failed'), peek(o, 'exact_why')
     return [('%s: CG100+\'s own answer, no message, no crash' % name, frame(s) == frame(NONE) and 'BP ' not in o and 'FAULT' not in o and m and m[0][ASKED] == 0, (m, o[-300:])),
             ('%s: Version > TOOLS says why' % name, w and w[0][-1] == WHY[name], (f, w))]

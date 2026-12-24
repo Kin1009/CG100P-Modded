@@ -219,7 +219,7 @@ static os_next_t backlight_page(void)
    theme_raw_rect) and its name; Casio's check before the theme in use. Moving previews the theme at
    once: the whole screen is shown in the theme of the lit row. OK or EXE keeps it (saved); BACK
    (or HOME) goes back to the theme there was. UP / DOWN a row (round from the last to the first),
-   PGUP / PGDOWN a page. The light themes come first, then the dark ones, then those with extras: Femboy's two, Gay's two
+   PGUP / PGDOWN a page. The light themes come first, then the dark ones, then those with extras: Femboy's two, Gay's two, Syrup
    (Sayer: "at the very bottom of the themes"); the saved value is the palette's index, so a theme
    added later keeps every saved one. THEME2's cards (a small HOME per theme, six to a page) were a
    wall of pictures that showed the look only in miniature. */
@@ -259,7 +259,7 @@ static void theme_chip(int t, int x, int y)
 }
 
 /* the list's four groups (V110MYTHEME): one's own themes with "New Theme" on top, light themes, dark ones, then those
-   with extras (Femboy's two and Gay's two, at the very bottom) */
+   with extras (Femboy's two, Gay's two and Syrup, at the very bottom) */
 #define TP_NEW 255
 static uint8_t tp_order[TP_MAX];
 static int tp_n, tp_k, tp_top, tp_cur;
@@ -721,14 +721,40 @@ static void draw_licence(void)
     for(int i = 0; i < (int)(sizeof licence_lines / sizeof *licence_lines); i++)
         os_text(FR_X + licence_lines[i].x, FR_Y + licence_lines[i].y, OSF_NARROW, OS_BLACK, licence_lines[i].s);
 }
-static os_next_t licence_page(void)
+/* SYRUP: Version > TOOLS > Supporters: who boosts the Casio Unlocked server. ONE MORE: a line more here, at the end.
+   Nothing in CG100+ depends on being in it. More than fit: UP / DOWN scroll (the simulator: SIM_SUPPORTERS=n repeats them) */
+static char const *const supporters[] = {
+    LANG_RAW("OverheatedSyrup"),
+};
+#define SUP_Y 84                /* the first name's row; 24 px each */
+static int sup_top;
+static int sup_count(void)
+{
+#ifdef M2_HOST
+    if(getenv("SIM_SUPPORTERS")) return atoi(getenv("SIM_SUPPORTERS"));
+#endif
+    return (int)(sizeof supporters / sizeof *supporters);
+}
+static int sup_vis(void) { return (FR_H - SUP_Y) / 24; }
+static void draw_supporters(void)
+{
+    title("Supporters");
+    os_text(FR_X + 8, FR_Y + 52, OSF_MENU, OS_BLACK, "Thank you for boosting Casio Unlocked");
+    int n = sup_count();
+    for(int i = sup_top, y = SUP_Y; i < n && page_row(y, 24, SUP_Y, TO_PAGE); i++, y += 24, page_row_end())
+        os_text(FR_X + 18, FR_Y + y, OSF_MATH, OS_BLACK, supporters[i % (int)(sizeof supporters / sizeof *supporters)]);
+    scrollbar(n, sup_vis(), sup_top);
+}
+static os_next_t text_page(void (*draw)(void))
 {
     while(1) {
-        draw_licence();
+        draw();
         dupdate();
         int k = key_wait();
         if(k == K_HOME) return GO_HOME;
         if(k == K_BACK || k == K_LEFT || k == K_EXE || k == K_OK) return GO_QUIT;
+        if(draw == draw_supporters && k == K_DOWN && sup_top < sup_count() - sup_vis()) sup_top++;
+        if(draw == draw_supporters && k == K_UP && sup_top > 0) sup_top--;
     }
 }
 
@@ -776,12 +802,15 @@ static os_next_t version_page(void)
             /* V1GIAC: the licence's notice (GPL-3 section 5(d)) as one more Tools item, with the extras only
                (Casio's own list stays one item). V101TLB: in both builds (CG100+ is GPL-3 without giac too),
                a page of its own with where the source is */
-            static popitem_t const t[3] = { { "OS Update", NULL, 0 }, { "Licence", NULL, 0 }, { "Exact Maths", NULL, 0 } };
-            int p = sys_list("Tools", t, os_extras ? 3 : 1, draw_version);
+            static popitem_t const t[4] = { { "OS Update", NULL, 0 }, { "Licence", NULL, 0 }, { "Supporters", NULL, 0 }, { "Exact Maths", NULL, 0 } };
+            int p = sys_list("Tools", t, os_extras ? 4 : 1, draw_version);
             if(p == 0)
                 popup_message("OS Update: leave CG100+", "and use the OS's System app", draw_version);
-            else if((p == 1 && licence_page() == GO_HOME) || (p == 2 && exact_page() == GO_HOME))
-                return GO_HOME;
+            else if(p == 3) { if(exact_page() == GO_HOME) return GO_HOME; }
+            else if(p > 0) {
+                sup_top = 0;
+                if(text_page(p == 1 ? draw_licence : draw_supporters) == GO_HOME) return GO_HOME;
+            }
         }
     }
 }

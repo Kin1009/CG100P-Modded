@@ -10,6 +10,7 @@ schedule, and each held step's redraw is measured (SIM_COST) against the 50 ms i
     tests/ez2test.py [word ...]       the checks whose name has a word
 """
 import os, subprocess, sys
+import scratch
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
 OS_BIN = os.path.expanduser('~/dev/cg100/os-images/os-2.20.bin')
@@ -62,7 +63,7 @@ else:
     for n in ('os-thunks', 'os-setter', 'os-init', 'os-keysc'): check(n, False, 'no %s' % OS_BIN)
 
 # 7-15. lib/keys.c on the host (ez2keys.c), at the calculator's 16 ms tick -----------------------------
-exe = '/tmp/ez2keys_%d' % os.getpid()
+exe = scratch.DIR + '/ez2keys_%d' % os.getpid()
 r = subprocess.run(['gcc', '-O1', '-w', '-DKEYS_HOST', '-I', '../../lib', '-I', '../sim', '-o', exe,
                     '../../lib/keys.c', 'ez2keys.c'], capture_output=True, text=True)
 ev = {}

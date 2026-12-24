@@ -19,6 +19,7 @@
     tests/v1smalltest.py [word ...]       only the checks whose name has a word
 """
 import os, re, subprocess, sys, tempfile, concurrent.futures
+import scratch
 from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('V1SMALL_SIM', '../sim/build/sim')

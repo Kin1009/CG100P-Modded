@@ -21,6 +21,7 @@ sim: SIM_NOSTART's messages (System and the welcome tour), the backlight dark be
 src: the wiring.
     python3 tests/v103powertest.py [-v]"""
 import os, random, re, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)

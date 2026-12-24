@@ -15,6 +15,7 @@
 10. tour    the version on it is 2.0.0
     python3 tests/v110audituitest.py [-v]          (SIM=... another build)"""
 import os, re, shutil, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)

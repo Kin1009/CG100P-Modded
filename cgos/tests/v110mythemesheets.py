@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """V110MYTHEME: the contact sheets in docs/shots/v110mytheme/ (REPORT-v110mytheme.md).  python3 tests/v110mythemesheets.py"""
 import glob, io, os, shutil, subprocess, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))

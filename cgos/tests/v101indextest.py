@@ -20,6 +20,7 @@ with no letter (ln 2, e^3, 4), stay as Standard shows them.
 4. Calculate's TOOLS > Show Working in Index, and giac's answers (sim-giac) in Index.
 Prints 'passed N of M'."""
 import os, re, subprocess, sys, tempfile, shutil
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)

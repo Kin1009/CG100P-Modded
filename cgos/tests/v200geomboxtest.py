@@ -9,6 +9,7 @@
 6. themes   every theme: readable (SIM_THEMECHECK); Full Screen
 Prints 'passed N of M'."""
 import math, os, re, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')
@@ -23,7 +24,7 @@ def run(keys, plus=True, **kw):
     env = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
     env.update(SIM_APP='os', SIM_TEXTLOG='1', **kw)
     if not plus: env['SIM_VANILLA'] = '1'
-    p = subprocess.run([SIM] + ('COMMA ' + keys).split(), capture_output=True, timeout=120, env=env, cwd='/tmp')
+    p = subprocess.run([SIM] + ('COMMA ' + keys).split(), capture_output=True, timeout=120, env=env, cwd=scratch.DIR)
     return p.returncode, p.stdout, p.stderr.decode('latin-1')
 def texts(keys, **kw):
     err = run(keys, **kw)[2]

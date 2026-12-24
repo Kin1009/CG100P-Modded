@@ -91,6 +91,10 @@ palette_t const palettes[] = {
        bars (bar = their middle), mint hearts. extras = 3 and 4 (fbx) */
     PALX("Gay",             0xDAF8E6, 0x063C32, 0x2B6296, 0xFFFFFF, 0x5049CC, 0xFFFFFF, 0x0A5CA8, 0x3E645E, 0xA8EBCB, 0x063C32, 0x063C32, 0xC8303C, 0x0A7A4C, 0x9A3CB8, 0x0E7C9C, 0x846A00, 0x5049CC, 0x0A8C68, 0x3478BC, 3),
     PALX("Gay Dark",        0x07201C, 0xCFFFE8, 0x0C443C, 0xFFFFFF, 0x6A48E0, 0xFFFFFF, 0x6FA0FF, 0x93B0B8, 0x14403F, 0x000000, 0x000000, 0xFF7C86, 0x5CE8A8, 0xD894FF, 0x5CD4F0, 0xFFD86A, 0x8F8AFF, 0x78E8B8, 0x7BB4F0, 4),
+    /* SYRUP (Sayer, 24 Dec: thanks to OverheatedSyrup, who boosted the Casio Unlocked server and tested the storage unlock):
+       a warm maple-brown page with cream text, bars from dark maple to amber (bar = their middle), a golden lit row with dark
+       text, and a drip in the status bar's corner. extras = 5 (fbx): the gradient, none of Femboy's hearts */
+    PALX("Syrup",           0x381D0C, 0xFFF0D8, 0x5E3410, 0xFFF4E0, 0xE8A62C, 0x2A1404, 0x9CC2FF, 0xCDB08C, 0x5E3614, 0x120802, 0x1C0D04, 0xFF8672, 0x86DC92, 0xF29CDC, 0x6CDCE8, 0xFFD028, 0xF2C860, 0xF09040, 0xFFE2A0, 5),
 };
 int const theme_count = sizeof palettes / sizeof palettes[0];
 int theme_cur;
@@ -259,14 +263,15 @@ static uint16_t recolour(uint16_t c, uint16_t white, uint16_t black, bool lit)
 /* FEMBOY: the colours of the extras (theme.h), per palette (palette_t.extras: 1 Femboy,
    V103THEME2: 2 Femboy Dark; 3 Gay, 4 Gay Dark): the bars' gradient from g0 at the left to g1 at the right
    (white text >= 4.5 all along), the hearts, the cursor (4.5 on the page). GAYTHEME: 3 Gay,
-   4 Gay Dark */
-typedef struct { uint32_t g0, g1, heart, cursor; } fbx_t;
+   4 Gay Dark. SYRUP: 5, no hearts (0: no sparkles, heart cursor or splash line either) but a drip */
+typedef struct { uint32_t g0, g1, heart, cursor, drip; } fbx_t;
 static fbx_t const fbx[] = {
-    { 0, 0, 0, 0 },
-    { 0xC03A7C, 0x8456C0, 0xFFC8E6, 0xD81B67 },     /* Femboy: rose to lavender, pastel pink, hot pink */
-    { 0x501640, 0x34205C, 0xFFB0D8, 0xFF6FAE },     /* Femboy Dark: plum to violet, dark enough that a mid grey on it keeps 4.5 */
-    { 0x067A61, 0x5049CC, 0xB4F5D8, 0x067A61 },     /* Gay: teal to indigo, mint, teal */
-    { 0x0A443A, 0x2B2A70, 0xB4F5D8, 0x3EE0BC },     /* Gay Dark: the same two, as dark as Femboy Dark's */
+    { 0, 0, 0, 0, 0 },
+    { 0xC03A7C, 0x8456C0, 0xFFC8E6, 0xD81B67, 0 },     /* Femboy: rose to lavender, pastel pink, hot pink */
+    { 0x501640, 0x34205C, 0xFFB0D8, 0xFF6FAE, 0 },     /* Femboy Dark: plum to violet, dark enough that a mid grey on it keeps 4.5 */
+    { 0x067A61, 0x5049CC, 0xB4F5D8, 0x067A61, 0 },     /* Gay: teal to indigo, mint, teal */
+    { 0x0A443A, 0x2B2A70, 0xB4F5D8, 0x3EE0BC, 0 },  /* Gay Dark: the same two, as dark as Femboy Dark's */
+    { 0x2A1206, 0x8A5210, 0, 0, 0xE8A62C },         /* Syrup: dark maple to amber */
 };
 static uint16_t fb_heart_c, fb_cursor_c;
 
@@ -1264,6 +1269,10 @@ static uint16_t const fb_spark7[7] = {     /* the HOME tile's sparkles, 7 x 7 an
     0x1000, 0x1000, 0x3800, 0xFE00, 0x3800, 0x1000, 0x1000 };
 static uint16_t const fb_spark5[5] = {
     0x2000, 0x2000, 0xF800, 0x2000, 0x2000 };
+static uint16_t const fb_drip[13] = {      /* SYRUP: syrup over the bar's top right corner, 16 x 13 */
+    0xFFFF, 0x7FFF, 0x1FFF, 0x07BF, 0x031E, 0x031E, 0x030C, 0x030C, 0x000C, 0x000C, 0x001E, 0x001E, 0x000C };
+static uint16_t const fb_gleam[2] = {      /* ... the light in its drop */
+    0x8000, 0x8000 };
 static uint16_t const fb_core3[3] = {      /* V103THEME2: a sparkle's white core (its middle row alone: 1 x 1) */
     0x4000, 0xE000, 0x4000 };
 
@@ -1288,6 +1297,7 @@ static int16_t fb_sel[SEL_MAX][4];      /* the lit boxes last shown (fb_seln: a 
    blink box while its bar is drawn), 0 wide = none */
 
 static bool fb_on(void) { return cur_pal->extras; }
+static bool fb_hearts(void) { return fbx[cur_pal->extras].heart; }     /* (SYRUP has none: its bars and the drip) */
 bool theme_fb_plain;
 bool theme_busy;                        /* (busy.c: its icon is on the bar, where the heart goes) */
 
@@ -1373,7 +1383,7 @@ static void fb_cursor(void)
 /* V200CARET (caret.h) */
 int theme_cursor_side(void)
 {
-    if(!theme_cur || !fb_on()) return 0;
+    if(!theme_cur || !fb_hearts()) return 0;
     fb_cursor();
     return 2;
 }
@@ -1419,6 +1429,15 @@ static void fb_frame(int nsel)
         fb_seln = nsel;
     }
     fb_n = 0;
+    if(!fb_hearts()) {
+        /* SYRUP: a drip in the bar's right end, where Femboy has its heart */
+        int x = FR_X + FR_W - 16;
+        if(bar0_y1 >= 0 && fb_empty(x - 3, FR_Y, x + 15, FR_Y + 14, 0x0000)) {
+            fb_add(x, FR_Y, 16, 13, C8(fbx[p->extras].drip), fb_drip);
+            fb_add(x + 12, FR_Y + 9, 1, 2, p->bar_ink, fb_gleam);
+        }
+        return;
+    }
     if(bar0_y1 >= 0) {
         /* the heart: 8 columns in from the bar's right end, if nothing is there */
         int hx = FR_X + FR_W - 17, hy = FR_Y + 7;
@@ -1445,7 +1464,7 @@ static void fb_row(uint16_t *dst, uint16_t const *src, int x0, int y, int a, int
     for(int s = 0; s < fb_n; s++) {
         fb_spr_t const *sp = &fb_spr[s];
         int r = y - sp->y;
-        if(theme_busy && sp->rows == fb_heart9) continue;
+        if(theme_busy && (sp->rows == fb_heart9 || sp->rows == fb_drip || sp->rows == fb_gleam)) continue;
         if(r < 0 || r >= sp->h) continue;
         for(int k = 0; k < sp->w; k++) {
             int i = sp->x + k - x0;
@@ -1477,7 +1496,7 @@ static void fb_row(uint16_t *dst, uint16_t const *src, int x0, int y, int a, int
 void theme_splash(void)
 {
     fb_splash_w = 0;
-    if(!fb_on()) return;
+    if(!fb_hearts()) return;
     int w = os_text_width(OSF_SMALL, theme_splash_text);
     if(w <= 0 || w > FB_SPW) return;
     drect(0, 0, FB_SPW + 1, FB_SPH + 1, OS_WHITE);
@@ -2186,7 +2205,7 @@ void __wrap_cg_update_rect(int x0, int y0, int x1, int y1)
     if(x1 > DWIDTH - 1) x1 = DWIDTH - 1;
     if(y1 > DHEIGHT - 1) y1 = DHEIGHT - 1;
     /* FEMBOY: the cursor's heart is two columns wider on each side than its box */
-    if(fb_on()) {
+    if(fb_hearts()) {
         fb_cursor();
         x0 -= 2;
         x1 += 2;
