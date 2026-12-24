@@ -37,7 +37,7 @@ use the same code to compare words, so what the list finds the open file marks.
 
 | item | what was wrong | what changed | checked by |
 |---|---|---|---|
-| Search inside files | "No title has this" for a word that is in a note | cudb_parse.c: words without capitals and accents, theta and x² as typed; cudb.c: the list with a second line | v200notefindtest; 12,000 damaged files (section 4) |
+| Search inside files | "No title has this" for a word that is in a note | cudb_parse.c: words without capitals and accents, theta and x² as typed; cudb.c: the list with a second line | v200notefindtest; damaged files (section 4) |
 | The search's own text field | typing C, H, A, I, N gave "HAINC": the cursor stood before the letter that opened it. A bug from before this job | the cursor is after it; [.] types a space, and the box says so | v200notefindtest, v1dbtest |
 | Find in an open file | there was none | cudb.c: marks in notes, formulas and table cells; a long table cell shows the part with the word | v200notefindtest |
 | Table's TOOLS | | Send to List stays the first row, so keys people know still work | v200notefindtest, v110filestest |
@@ -54,7 +54,8 @@ use the same code to compare words, so what the list finds the open file marks.
   two-byte letters, broken quotes in a table: none stops a search.
 - **Little memory**: every request for memory refused in turn, 553 runs. Nothing of the search crashes; it says "Not enough memory" and
   keeps the titles it found. Two older places do crash (section 6).
-- **Damaged files**: 28,000 through the memory-checked simulator and the ordinary one: no fault, and list and viewer agree on every one.
+- **Damaged files**: 40,000, half of them notes and tables, 16,000 of them in the memory-checked simulator: no fault, and the list and
+  the open file agree on every note and sheet.
 - **Themes** (OLED, Amber, Femboy Dark), Full Screen, Large Text: looked at. + off: no new row.
 
 ![themes](../shots/v200notefind/themes.png)
