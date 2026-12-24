@@ -1608,15 +1608,18 @@ long long sim_instructions(void)
 /* V200STOP: SIM_STOPAT=N[:W[:off]]: AC at the N-th look of the W-th work (0 or none given: every one; "off": SHIFT AC);
    SIM_LOOKUS=US: a look takes that long (the clock stands still otherwise); SIM_WORKLOG=1: "WORKON n" as a work begins and "WORK n looks" once the next one does or the run ends */
 static long work_n, work_looks;
-static void sim_work_log(void) { if(work_n && getenv("SIM_WORKLOG")) fprintf(stderr, "WORK %ld %ld\n", work_n, work_looks); }
+static bool work_log(void) { static int on = -1; if(on < 0) on = getenv("SIM_WORKLOG") != NULL; return on; }     /* (asked once: SIM_COST counts it) */
+static void sim_work_log(void) { if(work_n && work_log()) fprintf(stderr, "WORK %ld %ld\n", work_n, work_looks); }
 bool sim_work_looks;            /* (else busy.c does not ask at every look: costtest.py counts what the calculator does) */
 void sim_work_begin(void)
 {
     sim_work_log();
     work_n++;
     work_looks = 0;
-    sim_work_looks = getenv("SIM_STOPAT") || getenv("SIM_LOOKUS") || getenv("SIM_WORKLOG");
-    if(getenv("SIM_WORKLOG")) fprintf(stderr, "WORKON %ld\n", work_n);
+    static int looks = -1;
+    if(looks < 0) looks = getenv("SIM_STOPAT") || getenv("SIM_LOOKUS") || work_log();
+    sim_work_looks = looks;
+    if(work_log()) fprintf(stderr, "WORKON %ld\n", work_n);
 }
 void sim_work_look(void)
 {
