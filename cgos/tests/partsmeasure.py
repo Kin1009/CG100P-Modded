@@ -22,8 +22,9 @@ print('file %d, parts %d, together %d; copied to RAM %d' % (size, sum(os.path.ge
 script = os.path.join(A.WORK, 'module.py')
 open(script, 'w').write('print(1+1)\n')
 files = ((script, 'module.py'),)
-st = A.installed('m', {'BOARD': 2, 'HOMEQ': 1}, g3a=g3a, files=files)
-off = A.installed('m0', {'BOARD': 2, 'HOMEQ': 1}, g3a=g3a, files=files, start=False)
+BOARD = int(os.environ.get('MEASURE_BOARD', 2))        # Exam Board: GCSE; 0 for a build that has none (it would start with its welcome)
+st = A.installed('m', {'BOARD': BOARD, 'HOMEQ': 1}, g3a=g3a, files=files)
+off = A.installed('m0', {'BOARD': BOARD, 'HOMEQ': 1}, g3a=g3a, files=files, start=False)
 def peek(o): return [bytes.fromhex(x.replace(' ', '')) for x in re.findall(r'^peek \w+ ((?:\w\w ?)+)', o, re.M)]
 ptrs = [p for p in struct.unpack('>16I', peek(A.drv('load=' + st, 'peek=%x:64' % sym('arenas')))[0]) if p]
 ar = [struct.unpack('>7I', x) for x in peek(A.drv('load=' + st, *['peek=%x:28' % p for p in ptrs]))]
@@ -33,7 +34,8 @@ FRAME = '%x' % sym('__wrap_dupdate', 'wrap_dupdate', 'dupdate')
 LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
 word = lambda w: 'CATALOG ' + ' '.join(LET[c] for c in w)
 CASES = [('Solve a Question', '', '0'), ('Solve a Question: a type', '0 ' + ' '.join(LET[c] for c in 'TANGENT'), 'OK'), ('Calculate: x^2=9', '1 XTT SQUARE SHIFT LPAR 9', 'EXE'), 
-         ('Python: a script', 'POW', 'NEXTTAB'), ('Chemistry: a form', word('TITRATION'), 'OK'), ('GCSE Maths: a form', word('TAGGED'), 'OK')]
+         ('Python: a script', 'POW', 'NEXTTAB'), ('Chemistry: a form', word('TITRATION'), 'OK'), ('GCSE Maths: a form', word('TAGGED'), 'OK'),
+         ('Computer Science: a form', word('TURING'), 'OK')]
 press = lambda s: [x for k in s.split() for x in ('press=' + k, 'wait=700')]
 def timed(before, key, wait=4500):
     return [*press(before), 'slice=1', 'bpt=%s:200' % FRAME, 't0', 'press=' + key, 'wait=%d' % wait]
