@@ -2434,6 +2434,18 @@ char const *xs_field_tag(int t, int i, uint8_t const *ch)
     if(t == XS_FMA && !board()->edx && ch[0] && i >= 1 && i <= 6) return i & 1 ? "(empty: none)" : "(degrees)";
     if(t == XS_SEQ && ch[0] >= 2) return i >= 3 && i <= 5 ? "?" : "(not used)";
     if(t == XS_SEQ && ch[0] == 1 && i < 7) return "(not used)";
+    /* V200FMOPTS: the rows each choice uses, a bit for a row */
+    static struct { uint8_t t, c; uint16_t rows; } const use[] = {
+        { XS_FSURF, 0, 0x03 }, { XS_FSURF, 1, 0x27 }, { XS_FSURF, 2, 0x13 }, { XS_FSURF, 3, 0x0b },
+        { XS_FGRP, 0, 0x07 }, { XS_FGRP, 1, 0x07 }, { XS_FGRP, 2, 0x0f }, { XS_FGRP, 3, 0xff5 }, { XS_FGRP, 4, 0x03 },
+        { XS_FCNT, 0, 0x03 }, { XS_FCNT, 1, 0x0b }, { XS_FCNT, 2, 0x0b }, { XS_FCNT, 3, 0x03 }, { XS_FCNT, 4, 0x37 }, { XS_FCNT, 5, 0x07 }, { XS_FCNT, 6, 0x13 },
+        { XS_NITR, 0, 0x5f }, { XS_NITR, 1, 0x5f }, { XS_NITR, 2, 0x5f }, { XS_NITR, 3, 0x57 }, { XS_NITR, 4, 0x57 }, { XS_NITR, 5, 0x77 },
+        { XS_NERR, 0, 0x07 }, { XS_NERR, 1, 0x19 }, { XS_NERR, 2, 0xe1 },
+        { XS_SPGF, 0, 0xf3 }, { XS_SPGF, 1, 0xfd }, { XS_SPGF, 2, 0xf9 }, { XS_SPGF, 3, 0xf9 }, { XS_SPGF, 4, 0xfd }, { XS_SPGF, 5, 0xf5 },
+        { XS_SVAR, 0, 0x71f }, { XS_SVAR, 1, 0x7ef }, { XS_SRANK, 0, 0x1f7 }, { XS_SRANK, 1, 0x1df }, { XS_SESTM, 0, 0x1f }, { XS_SESTM, 1, 0x1e1 },
+        { XS_FEUL, 0, 0x3f }, { XS_FEUL, 1, 0x3f }, { XS_FEUL, 2, 0xff } };
+    for(unsigned k = 0; k < sizeof use / sizeof *use; k++) if(use[k].t == t && use[k].c == ch[0] && !(use[k].rows >> i & 1)) return "(not used)";
+    if(t == XS_FBASE && !ch[3] && i == 4) return "(not used)";
     return NULL;
 }
 /* the CAS's x and y in a row as the question's letters (all of the row: its words are written without them) */

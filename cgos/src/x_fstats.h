@@ -2377,6 +2377,7 @@ static bool t_fsay(uint8_t const *ch)
 }
 
 #include "x_aqafm3.h"                /* V200AQAFM */
+#include "x_fmstat.h"                /* V200FMOPTS */
 
 static bool t_fstats(int t, A, uint8_t const *ch)
 {
@@ -2401,6 +2402,11 @@ static bool t_fstats(int t, A, uint8_t const *ch)
     case XS_FSIM: ok = t_fsim(a); break;
     case XS_FPTEST: ok = t_fptest(a, ch); break;
     case XS_FEXPO: ok = t_fexpo(a); break;
+    case XS_SPGF: ok = t_spgf(a, ch); break;
+    case XS_SVAR: ok = t_svar(a, ch); break;
+    case XS_STWO: ok = t_stwo(a, ch); break;
+    case XS_SRANK: ok = t_srank(a, ch); break;
+    case XS_SESTM: ok = t_sestm(a, ch); break;
     case XS_FSAY: ok = t_fsay(ch); break;
     }
     free(fs_mem);

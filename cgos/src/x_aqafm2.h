@@ -471,6 +471,24 @@ static int fn_args(cx e, cx *o, int n)
     for(int i = 0; i < c_n(e) && n < 4; i++) n = fn_args(c_arg(e, i), o, n);
     return n;
 }
+/* q times the root of c0, with a letter of g if it takes one: at the one value lev() gives a letter a^2 can look like a
+   fraction, so it is checked at another */
+static cx sq_times(cx g, cx q, double c0, int s)
+{
+    cx to = c_rat(17, 7), at = c_rat(7, 10);
+    for(int l = 0; l <= 26; l++) {
+        cx c, r = 0;
+        if(l < 26 && (l == s || c_free_of(g, l))) continue;
+        double lv = l < 26 ? lev(c_sym(l), -1, 0) : 1;
+        if((c = near_rat(c0 / (lv * lv))) && c_type(c) != C_FLT) r = l < 26 ? c_mul(c_mul(c_sym(l), c_sqrt(c)), q) : c_mul(c_sqrt(c), q);
+        for(int k = 0; k < 26 && r; k++) if(k != s && !c_free_of(g, k)) {
+            double v = lev(cas_subst(cas_subst(r, k, to), s, at), -1, 0), w = lev(cas_subst(cas_subst(g, k, to), s, at), -1, 0);
+            if(!isfinite(v) || fabs(v * v - w) > 1e-7 * (1 + fabs(w))) r = 0;
+        }
+        if(r) return r;
+    }
+    return 0;
+}
 /* a function whose square is g between L and H, positive there; 0: none found */
 static cx sq_root(cx g, int s, double L, double H)
 {
@@ -485,8 +503,8 @@ static cx sq_root(cx g, int s, double L, double H)
             for(int i = 0; i < (c_type(f) == C_MUL ? c_n(f) : 1); i++) {
                 cx u = c_type(f) == C_MUL ? c_arg(f, i) : f, h;
                 int64_t k;
-                if(c_free_of(u, s)) h = c_sqrt(u);
-                else if(c_type(u) == C_POW && c_integer(c_arg(u, 1), &k) && !(k & 1)) h = c_powi(c_arg(u, 0), (int)k / 2);
+                if(c_type(u) == C_POW && c_integer(c_arg(u, 1), &k) && !(k & 1)) h = c_powi(c_arg(u, 0), (int)k / 2);
+                else if(c_free_of(u, s)) h = pos_roots(sm(c_sqrt(u)));
                 else if(c_type(u) == C_POW && c_cmp(c_arg(u, 0), c_sym(S_E)) == 0) h = c_pow(c_arg(u, 0), c_div(c_arg(u, 1), c_int(2)));
                 else { good = false; break; }
                 pr = w ? c_div(pr, h) : c_mul(pr, h);
@@ -498,6 +516,20 @@ static cx sq_root(cx g, int s, double L, double H)
     if(!r) {                                /* a number times one of these, squared */
         cx ar[4];
         int n = fn_args(g, ar, 0);
+        for(int i = 0; i < n && !r; i++) for(int k = 4; k < 32 && !r; k++) {       /* sin^a cos^b, sinh^a cosh^b: 3 sin t cos t */
+            int hy = k & 16, p1 = k >> 2 & 3, p2 = k & 3;
+            if(!p1 && !hy) continue;
+            cx q = c_mul(c_powi(c_fn(hy ? F_SINH : F_SIN, ar[i]), p1), c_powi(c_fn(hy ? F_COSH : F_COS, ar[i]), p2));
+            double c0 = 0;
+            bool same = p1 + p2 > 0;
+            for(int j = 1; j <= 5 && same; j++) {
+                double x = L + (H - L) * j / 6.3, d = lev(q, s, x), v = lev(g, s, x) / (d * d);
+                if(!isfinite(v)) same = false;
+                else if(j == 1) c0 = v;
+                else same = fabs(v - c0) < 1e-8 * (1 + fabs(c0));
+            }
+            if(same && c0 > 0 && (q = sq_times(g, q, c0, s))) r = q;
+        }
         for(int i = 0; i < n && !r; i++) for(int k = 0; k < 6 && !r; k++) {
             cx u = ar[i], h = c_div(u, c_int(2));
             cx q = k == 0 ? c_fn(F_COSH, u) : k == 1 ? c_fn(F_SINH, u) : k == 2 ? c_pow(c_fn(F_COS, u), c_int(-1)) : k == 3 ? c_fn(F_SIN, h) : k == 4 ? c_fn(F_COS, h) : c_fn(F_COSH, h);
@@ -510,9 +542,7 @@ static cx sq_root(cx g, int s, double L, double H)
                 else same = fabs(v - c0) < 1e-8 * (1 + fabs(c0));
             }
             if(!same || c0 <= 0) continue;
-            cx c = near_rat(c0);
-            if(c) { r = c_mul(c_sqrt(c), q); break; }
-            for(int l = 0; l < 26 && !r; l++) if(!c_free_of(g, l)) { double lv = lev(c_sym(l), -1, 0); if((c = near_rat(c0 / (lv * lv)))) r = c_mul(c_mul(c_sym(l), c_sqrt(c)), q); }
+            r = sq_times(g, q, c0, s);
         }
     }
     if(!r || cas_error) { cas_error = 0; return 0; }
@@ -569,6 +599,11 @@ static bool t_farc(A, uint8_t const *ch)
         fw(RT(R0) " = " R1, g, root);
     }
     cx f = surf ? c_mul(c_mul(c_int(2), Pi()), c_mul(yax ? x : y, root)) : root, F = 0;
+    if(surf && !r) {                        /* r^2 = a^2 cos 2 theta: the roots cancel in y root(...) */
+        cx w = yax ? x : y, q = sq_root(cas_simplify_more(c_mul(c_mul(w, w), g)), s, L, H);
+        if(q) f = c_mul(c_mul(c_int(2), Pi()), q);
+        cas_error = 0;
+    }
     cx fe = r ? cas_expand(f) : f;
     /* the root found is positive in the middle: where it changes sign the pieces are taken one by one */
     cx cut[9] = { lo };
@@ -614,6 +649,7 @@ static bool t_farc(A, uint8_t const *ch)
         }
         cas_error = 0;
     }
+    for(int l = 0; l < 26; l++) if(l != s && (!c_free_of(f, l) || !c_free_of(lo, l) || !c_free_of(hi, l))) return fail("Math ERROR", "No exact value found: put a\nnumber for the letter", 2);
     fl("No exact value found: by numbers");
     { char t[40]; num(num_v, 7, t, sizeof t); snprintf(b, sizeof b, "%s about %s", surf ? "S is" : "Length is", t); fl(b); answer_text(plab(b)); }
     return true;

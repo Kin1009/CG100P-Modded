@@ -328,7 +328,7 @@ static bool t_nqua(A)
 static bool t_ndif(A, uint8_t const *ch)
 {
     int w = ch[0] < 2 ? ch[0] : 0, k;
-    double x, h, kd, v[12], g[24], tv = NAN;
+    double x, h, kd, v[12] = { 0 }, g[24], tv = NAN;
     if(!num_need(a, 2, &x, "x: where") || !num_need(a, 3, &h, "h: the step") || !num_opt(a, 4, &kd, 3)) return false;
     if(!h) return fail("Range ERROR", "Not 0", 3);
     if(kd < 0 || kd > 10 || kd != floor(kd)) return fail("Range ERROR", "0 to 10 times", 4);
