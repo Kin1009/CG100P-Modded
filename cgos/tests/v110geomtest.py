@@ -91,7 +91,7 @@ def one(a):
     t, n = a
     lg = scratch.DIR + '/v110geom_%d_%s.log' % (t, n)
     if os.path.exists(lg): os.remove(lg)
-    rc, _, _ = run(kj[n]['sim'], SIM_THEME=str(t), SIM_THEMECHECK='1', SIM_THEMELOG=lg)
+    rc, _, _ = run(kj[n]['sim'], SIM_THEME=str(t), SIM_THEMECHECK='1', SIM_THEMELOG=lg, SIM_VANILLA='1')     # (the + has its own screens: v200geomboxtest)
     bad = open(lg).read().strip() if os.path.exists(lg) else ''
     if os.path.exists(lg): os.remove(lg)
     return t, n, rc, bad
@@ -115,7 +115,7 @@ for t in range(1, NT):
     bad = [(n, rc, b[:160]) for tt, n, rc, b in res if tt == t and (rc or b)]
     check('theme %s: Expression, Attached Angle, File, locks, Memory GEOM run and read (%d)' % (names[t], len(SCR3)), not bad, bad[:2])
 def full(n):
-    rc, o, _ = run(kj[n]['sim'], SIM_FULL='1')
+    rc, o, _ = run(kj[n]['sim'], SIM_FULL='1', SIM_VANILLA='1')
     return n, rc, len(o)
 with ThreadPoolExecutor(16) as ex:
     fres = list(ex.map(full, SCR))

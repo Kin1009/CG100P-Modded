@@ -88,9 +88,6 @@ def suites_in(tests, names, tmp):
                CG_QUICK_JOBS=os.environ.get('CG_QUICK_JOBS') or str(os.cpu_count()))
     subprocess.run([sys.executable, HERE + '/../sim/standin.py', env['CG100_OS']], check=True)        # (the base's checkout may not have it yet)
     if not os.path.lexists(tests + '/sim'): os.symlink('../sim/build', tests + '/sim')
-    if not os.path.lexists(tests + '/ref'):                             # (the list of the OS's frames, with none in it: a suite goes on to its other checks)
-        os.makedirs(tests + '/ref/scrape')
-        with open(tests + '/ref/scrape/index.json', 'w') as f: f.write('[]')
     here = [n for n in names if os.path.exists('%s/%s.py' % (tests, n))]
     if here:
         p = subprocess.Popen([sys.executable, HERE + '/runsuites.py'] + here, cwd=tests, env=env)
@@ -102,7 +99,7 @@ def suites_in(tests, names, tmp):
     for n in here:
         text = open('%s/%s.txt' % (out, n), encoding='utf-8', errors='replace').read()
         m = score.found(n, text)
-        said = [l[:300] for l in text.splitlines() if l.strip() and not re.match(r'(ok|PASS)\b', l) and not re.search(r'\bok$', l) and not score.found(n, l)]
+        said = [l[:300] for l in text.splitlines() if l.strip() and not re.match(r'(ok|PASS|skipped \d+:)( |$)', l) and not re.search(r'\bok$', l) and not score.found(n, l)]
         res[n] = {'passed': m and m[0], 'total': m and m[1], 'secs': cpu.get(n, 0), 'said': said[:600] if m else said[-30:]}
         if os.path.exists('%s/%s.left' % (out, n)): res[n]['left'] = open('%s/%s.left' % (out, n)).read().split()[:5]
     return res

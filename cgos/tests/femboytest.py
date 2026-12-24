@@ -77,21 +77,22 @@ N = len(PAL)
 FB = [n for n, _ in PAL].index('Femboy')
 P = PAL[FB][1]
 check('Femboy keeps its number (12: a saved Femboy stays Femboy)', FB == 12, FB)
-check('only Femboy and Femboy Dark (V103THEME2) have extras', [n for n, p in PAL if p.get('ex')] == ['Femboy', 'Femboy Dark'])
+FOUR = ['Femboy', 'Femboy Dark', 'Gay', 'Gay Dark']       # (V103THEME2, GAYTHEME)
+check('only Femboy, Femboy Dark, Gay and Gay Dark have extras', [n for n, p in PAL if p.get('ex')] == FOUR)
+check('Femboy Dark, Gay and Gay Dark: numbers 23, 29, 30 (a saved one stays)', [[n for n, _ in PAL].index(n) for n in FOUR[1:]] == [23, 29, 30])
 HEART, CURSOR, G0, G1 = c8(0xFFC8E6), c8(0xD81B67), c8(0xC03A7C), c8(0x8456C0)
 
 #--- 2. The route from HOME -------------------------------------------------------------------------
 
 ROUTE = 'TAN DOWN DOWN DOWN DOWN OK DOWN'     # V110FIXES: System > Display Settings, its Theme row
-# V103THEME2: the picker is one list (light themes, dark themes, then the palettes with extras): Femboy and
-# Femboy Dark are its last two rows; UP from Light is New Theme (V110MYTHEME, the first row), UP goes round to the last, UP again to Femboy
+# V103THEME2: the picker is one list (light themes, dark themes, then the palettes with extras): these four
+# are its last rows; UP from Light is New Theme (V110MYTHEME, the first row), UP goes round to the last, UP again up to Femboy
 EX = [n for n, p in PAL if p.get('ex')]
 DOWNS = ' UP' + ' UP' * (len(EX) - EX.index('Femboy'))
 rc, ppm, log = run(ROUTE + ' OK' + DOWNS)
 last = re.split(r'KEY [A-Z0-9]+', log)[-1]       # (the last key's frame)
 rows = [n for y, n in re.findall(r'TEXT \d+ (\d+) (.+)', last) if int(y) >= 50]
-check('the Theme picker: Femboy and Femboy Dark are the last rows, after every other theme', rows[-2:] == ['Femboy', 'Femboy Dark']
-      and EX == ['Femboy', 'Femboy Dark'], str(rows))
+check('the Theme picker: Femboy, Femboy Dark, Gay and Gay Dark are the last rows, after every other theme', rows[-4:] == FOUR and EX == FOUR, str(rows))
 with tempfile.TemporaryDirectory() as st:
     rc, ppm, log = run(ROUTE + ' OK' + DOWNS + ' OK', SIM_STORE=st)
     w, h, f = frame(ppm)
@@ -108,6 +109,16 @@ with tempfile.TemporaryDirectory() as st:
           and sum(1 for y in range(3, 20) for x in range(230, 360) if f[w * y + x] == P['bar_ink']) > 50)
     rc, ppm, log = run(ROUTE + ' OK', SIM_STORE=st)
     check('the list opens on Femboy, checked', re.search(r'TEXT \d+ \d+ Femboy', log.split('KEY OK')[-1]) is not None)
+
+# GAYTHEME: the new pair, chosen in the picker, saved and there after a restart
+for n in FOUR[2:]:
+    k = [x for x, _ in PAL].index(n)
+    with tempfile.TemporaryDirectory() as st:
+        rc, ppm, log = run(ROUTE + ' OK UP' + ' UP' * (len(EX) - EX.index(n)) + ' OK', SIM_STORE=st)
+        cfg = open(os.path.join(st, 'CG100P.CFG'), 'rb').read()
+        check('%s: chosen, its name on the row, saved as %d' % (n, k), cfg[12 + si] == k and re.search(r'TEXT \d+ \d+ %s\n' % re.escape(n), log.split('KEY OK')[-1]) is not None, cfg[12 + si])
+        w, h, f = frame(run('', SIM_STORE=st)[1])
+        check('%s: a restart starts in it' % n, f[w * 120 + 200] == PAL[k][1]['bg'])
 
 #--- 3, 4. The extras -----------------------------------------------------------------------------------
 
@@ -136,23 +147,30 @@ SCREENS = [     # name, keys from HOME, the extras it must show
     ('Statistics', '4 1 EXE 2 EXE 3 EXE', set()),
 ]
 
+# GAYTHEME: theme, its place in palettes[], heart, cursor, the gradient's ends (theme.c fbx)
+LOOKS = [(FB, HEART, CURSOR, G0, G1)] + [([x for x, _ in PAL].index(n), c8(0xB4F5D8), c8(c), c8(a), c8(b))
+                                         for n, c, a, b in (('Gay', 0x067A61, 0x067A61, 0x5049CC), ('Gay Dark', 0x3EE0BC, 0x0A443A, 0x2B2A70))]
+
 def one(s):
-    name, keys, want = s
-    rc, shown, log = run(keys, SIM_THEME='femboy')
-    rc2, plain, _ = run(keys, SIM_THEME='femboy', SIM_FBPLAIN='1')
+    look, (name, keys, want) = s
+    th = str(look[0])
+    if look[0] != FB: name = PAL[look[0]][0] + ': ' + name
+    rc, shown, log = run(keys, SIM_THEME=th)
+    rc2, plain, _ = run(keys, SIM_THEME=th, SIM_FBPLAIN='1')
     with tempfile.NamedTemporaryFile('r', suffix='.log') as lg:
-        rc3, raw, _ = run(keys, SIM_THEME='femboy', SIM_THEMECHECK='1', SIM_THEMELOG=lg.name)
+        rc3, raw, _ = run(keys, SIM_THEME=th, SIM_THEMECHECK='1', SIM_THEMELOG=lg.name)
         bad = open(lg.name).read().strip()
     rc4, light, _ = run(keys)
-    return name, keys, want, rc == rc2 == rc3 == rc4 == 0, shown, plain, raw, light, bad, log
+    return look, name, keys, want, rc == rc2 == rc3 == rc4 == 0, shown, plain, raw, light, bad, log
 
 with ThreadPoolExecutor(16) as ex:
-    res = list(ex.map(one, SCREENS))
+    res = list(ex.map(one, [(k, s) for k in LOOKS for s in SCREENS]))
 shots = []
-for name, keys, want, ok, shown, plain, raw, light, bad, log in res:
+for look, name, keys, want, ok, shown, plain, raw, light, bad, log in res:
+    (th, HEART, CURSOR, G0, G1), P = look, PAL[look[0]][1]
     check(name + ': runs', ok)
     if not ok: continue
-    same = norm(raw) == norm(light) or name in ('Display Settings', 'Theme list')    # (Femboy named and checked: not Light's)
+    same = norm(raw) == norm(light) or name.split(': ')[-1] in ('Display Settings', 'Theme list')    # (Femboy named and checked: not Light's)
     check(name + ': nothing moves (Casio colours = Light), readable', same and not bad, bad[:200])
     w, h, s = frame(shown)
     _, _, p = frame(plain)
@@ -170,7 +188,7 @@ for name, keys, want, ok, shown, plain, raw, light, bad, log in res:
         bl = [i for i in range(w * 23) if L[i] == 0]
         cols = {p[i] for i in bl}
         lo, hi = p[w * 2 + 0], p[w * 2 + w - 1]
-        check(name + ': the bar is a gradient, rose to lavender', len(cols) > 20 and lo == G0 and abs((hi >> 11) - (G1 >> 11)) <= 1,
+        check(name + ': the bar is a gradient, its own two colours', len(cols) > 20 and lo == G0 and abs((hi >> 11) - (G1 >> 11)) <= 1,
               '%d colours, %04x..%04x' % (len(cols), lo, hi))
         worst = min(cr(c, P['bar_ink']) for c in cols)
         check(name + ': bar text on every colour of it >= 4.5', worst >= 4.5, '%.2f' % worst)
@@ -194,7 +212,7 @@ for name, keys, want, ok, shown, plain, raw, light, bad, log in res:
     cur = [i for i in page if s[i] == CURSOR]
     if 'cursor' in want:
         xs = [i % w for i in cur]
-        check(name + ': the cursor is hot pink, a heart 7 wide on its top', cur and (max(xs) - min(xs) == 6 or min(xs) == 0),
+        check(name + ': the cursor in its colour, a heart 7 wide on its top', cur and (max(xs) - min(xs) == 6 or min(xs) == 0),
               '%d px' % len(cur))       # (at a line's start the heart's left is past the frame's edge)
     if 'nocursor' in want:
         check(name + ': the cursor blinks off (no heart)', not cur, '%d px' % len(cur))
@@ -204,7 +222,7 @@ for name, keys, want, ok, shown, plain, raw, light, bad, log in res:
         check(name + ': no hearts or sparkles where nothing is lit', not lit and not rowh, '%d px' % len(lit + rowh))
     elif want & {'rowheart', 'norowheart'}:
         check(name + ': no sparkles on a list row', not lit, '%d px' % len(lit))
-    shots.append((name, shown))
+    if th == FB: shots.append((name, shown))
 
 #--- 5. The other themes have none of it ------------------------------------------------------------------
 

@@ -99,7 +99,8 @@ def sim(keys, store):
 def last_screen(log):
     lines = log.splitlines()
     i = max([k for k, l in enumerate(lines) if l.startswith('KEY')] or [0])
-    return [l.split(' ', 3)[3] for l in lines[i:] if l.startswith('TEXT ') and len(l.split(' ', 3)) == 4]
+    t = [l.split(' ', 3)[3] for l in lines[i:] if l.startswith('TEXT ') and len(l.split(' ', 3)) == 4]
+    return [x for x in t if x != 'Type a word to search']           # (V200NOTEFIND: on the title's line)
 
 
 def tiny_pdf():

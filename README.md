@@ -61,6 +61,7 @@ New in 2.0.0 so far:
 - Dyna Graph, Conic Graphs, Geometry, Financial and Python. 3D Graph is being built.
 - Search from HOME (CATALOG) for every app, tool, formula and setting.
 - Edexcel beside AQA: its formula booklet, tables and wording.
+- Geometry with a toolbox of pictures, Financial with a card for each calculation, and numbers on the full-screen menus that open their rows.
 - Implicit graphs and inequalities, sliders for letters in graphs, and a Trace that stops at the points that matter.
 - The unit circle, formula booklet and exact values in Database.
 - Python is MicroPython 1.29, with files, statistics, fractions, json and more: [what it can do](docs/PYTHON.md).

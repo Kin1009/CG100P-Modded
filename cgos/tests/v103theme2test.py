@@ -100,7 +100,8 @@ def cr(x, y):
 OLD = ['Light', 'Dark', 'Casio Unlocked', 'High Contrast', 'Midnight', 'Ocean', 'Forest', 'Sunset',
        'Solarized Light', 'Solarized Dark', 'Mono', 'Mint', 'Femboy', 'Arctic', 'Grape', 'Coffee', 'Paper',
        'Neon', 'Lavender', 'Amber', 'Sky', 'Slate', 'OLED']
-NEW = ['Femboy Dark', 'Ember', 'Blueprint', 'Lemon', 'Retro', 'High Contrast Dark']
+NEW = ['Femboy Dark', 'Ember', 'Blueprint', 'Lemon', 'Retro', 'High Contrast Dark',
+       'Gay', 'Gay Dark']      # (GAYTHEME)
 check('the 23 palettes before keep their places', ORDER[:23] == OLD, ORDER[:23])
 check('the new palettes come after them, in order', ORDER[23:] == NEW, ORDER[23:])
 check('Light is Casio\'s black and white', (PAL['Light']['bg'], PAL['Light']['ink'], PAL['Light']['sel']) == (0xffff, 0, 0))
@@ -119,7 +120,7 @@ for n in NEW:
     check('%s is well apart from every other palette (page, ink, bar, lit row, accent)' % n, d >= 40, '%.1f' % d)
 FD = 'Femboy Dark' if 'Femboy Dark' in PAL else 'Femboy'       # (THEME_SIM=main's: none)
 check('Femboy Dark has Femboy\'s extras', FD in NEW and PAL[FD]['ex'] and PAL['Femboy']['ex'])
-check('only the two Femboys have extras', [n for n in ORDER if PAL[n]['ex']] == ['Femboy', 'Femboy Dark'])
+check('only the four Femboys have extras', [n for n in ORDER if PAL[n]['ex']] == ['Femboy', 'Femboy Dark', 'Gay', 'Gay Dark'])
 fd = PAL[FD]
 check('Femboy Dark: a near-black page', lum(rgb(fd['bg'])) < 0.01, '%.4f' % lum(rgb(fd['bg'])))
 for a, b in (('ink', 'bg'), ('bar_ink', 'bar'), ('sel_ink', 'sel'), ('accent', 'bg'), ('muted', 'bg')):
@@ -135,7 +136,7 @@ for n in NEW:
 light_home, _ = run(['wait=100'])
 barpx = np.all(light_home == 0, axis=2)               # the bar's own black in Light
 barpx[22:] = False
-for n in ('Femboy', FD):
+for n in ('Femboy', FD, 'Gay', 'Gay Dark'):
     im, _ = run(['wait=100'], {'SIM_THEME': str(IDX[n])})
     # (as an eye sees it: the bar's colour down each column, then 4 columns at a time; a 565 band's edge is
     # a step of a whole 565 level, 8 in 8 bits, between two blocks; dithered, the blocks climb by a fraction)
@@ -255,7 +256,7 @@ def page(im):
 
 im, log = run(ROUTE, {'SIM_TEXTLOG': '1'})
 rows = names(log)
-check('the picker: one list, New Theme (V110MYTHEME), light themes, dark ones, then the two Femboys (first 7 rows)',
+check('the picker: one list, New Theme (V110MYTHEME), light themes, dark ones, then the four Femboys (first 7 rows)',
       [s for y, s in rows] == ['New Theme'] + PICK[:6], rows)
 check('the picker: its rows %d px apart' % PITCH, [y for y, s in rows] == [ROW0 + 2 + PITCH * i for i in range(7)], rows)
 for i, (y, s) in enumerate(rows):
@@ -282,7 +283,7 @@ def litname(t, keys):
     return None
 
 
-for n in ('Light', 'Dark', 'Femboy', 'Retro', 'High Contrast Dark', 'Femboy Dark'):
+for n in ('Light', 'Dark', 'Femboy', 'Retro', 'High Contrast Dark', 'Femboy Dark', 'Gay', 'Gay Dark'):
     if n not in IDX:
         continue
     check('the picker opens on the theme in use, lit: %s' % n, litname(IDX[n], []) == n)

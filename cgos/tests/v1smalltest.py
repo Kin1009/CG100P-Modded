@@ -80,9 +80,10 @@ POLY = [
     ('poly-surd-double', P4 + coefs(1, 0, -4, 0, 4), ('\\x90=\\x86(2)', '2')),
     ('poly-surd-double-2nd', P4 + coefs(1, 0, -4, 0, 4) + ' DOWN', ('\\x90=\\x87\\x86(2)', '2')),
     ('poly-surd-decimal', P4 + coefs(1, 0, -4, 0, 4) + ' FORMAT', ('\\x90=1.414213562', '2')),
-    ('poly-complex-double', A_BI + ' ' + P4[5:] + coefs(1, 4, 14, 20, 25), ('\\x90=\\x871+2\\x7fP', '2')),
-    ('poly-complex-double-2nd', A_BI + ' ' + P4[5:] + coefs(1, 4, 14, 20, 25) + ' DOWN', ('\\x90=\\x871-2\\x7fP', '2')),
-    ('poly-complex-i-double', A_BI + ' ' + P4[5:] + coefs(1, 0, 2, 0, 1), ('\\x90=\\x7fP', '2')),
+    # (P4[7:]: in Equation already; its 2 there opens the second row)
+    ('poly-complex-double', A_BI + ' ' + P4[7:] + coefs(1, 4, 14, 20, 25), ('\\x90=\\x871+2\\x7fP', '2')),
+    ('poly-complex-double-2nd', A_BI + ' ' + P4[7:] + coefs(1, 4, 14, 20, 25) + ' DOWN', ('\\x90=\\x871-2\\x7fP', '2')),
+    ('poly-complex-i-double', A_BI + ' ' + P4[7:] + coefs(1, 0, 2, 0, 1), ('\\x90=\\x7fP', '2')),
     ('poly-complex-real-mode', P4 + coefs(1, 4, 14, 20, 25), None),      # Real: No Real Roots, nothing said
     ('poly-distinct', P2 + coefs(1, -5, 6), None),
     ('poly-near-not-repeated', P2 + coefs(1, -2, '0.9999999999'), None),

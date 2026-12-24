@@ -14,12 +14,14 @@
 5. search  each calculation by its words, BACK from it; the three settings
 7. cold    the deflated text is unpacked (src/coldstr.c) before main() and anything else runs, by files with
            their own text; and a build with the COLD files and popup.c reporting, started fresh and with what other apps stored
+4b cards   the + 's own screens (fin_cards.inc): the numbered cards, the form, its signs, the answer, the bars
 6. themes  every theme: no colour a theme does not map (SIM_THEMECHECK); Full Screen"""
 import json, re, sys, numpy as np, subprocess, io, os, tempfile, shutil
 import scratch
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal as Dec, getcontext
 from PIL import Image
+from ref_index import scrape
 from conform import list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = '../sim/build/sim'
@@ -43,7 +45,7 @@ def q(im):
     return np.stack([a[..., 0] >> 3, a[..., 1] >> 2, a[..., 2] >> 3], axis=2)
 
 cases = []
-for x in json.load(open('ref/scrape/index.json')):
+for x in scrape('Financial/'):
     if x['path'].startswith('Financial/'):
         cases.append((x['path'][len('Financial/'):], x['keys'], 'ref/scrape/frames/%s.png' % x['frame']))
 for n, v in sorted(json.load(open('v1fin_ref/keys.json')).items()):
@@ -103,6 +105,16 @@ def ask(mode, item, vals, pre=''):
     """mode's Setup, item of Solve for, the rows from the first (None: skip), Solve"""
     return ' '.join(('EXP %s %s OK DOWN %s DOWN %s PGUP OK' % (pre, 'DOWN ' * mode, 'RIGHT ' * item,
         ' '.join('DOWN' if v is None else T(v) + ' EXE' for v in vals))).split())
+ROWS = [3, 7, 2, 9, 3, 3, 3, 6, 6]      # each form's rows that are typed (dates and lists too)
+def cards(mode, item, vals, end='NEXTTAB'):
+    """the same with the + on: its card, TOOLS > Solve for, the form's rows from the first (EXE goes on), the answer.
+    A number above 0 is money got: LEFT where the form says "you pay" (PV, PMT, PRC until they are changed)"""
+    ks = ['EXP', str(mode + 1), 'TOOLS', '2', str(item + 1), 'PGUP']
+    for i, v in enumerate(vals):
+        if v is None: ks.append('DOWN'); continue
+        ks += [T(v), 'EXE']
+        if mode == 1 and i in (2, 3) and float(v) > 0: ks += ['UP', 'LEFT', 'DOWN']
+    return ' '.join(ks + [end])
 BGN = 'SETTINGS 1 1 BACK'
 def results(keys, plus=False, **kw):
     """label -> value of the rows on the last screen"""
@@ -146,13 +158,15 @@ for k in range(8):          # a rate or a term, put back into the equation
 #--- 3. keeps ----------------------------------------------------------------------------------------
 tmp = tempfile.mkdtemp()
 try:
-    run(ask(1, 4, [48, '4.8', -1000, -100, None, 4]) + ' HOME PAUSE=6000', SIM_STORE=tmp)
+    run(ask(1, 4, [48, '4.8', -1000, -100, None, 4]) + ' HOME PAUSE=6000', plus=False, SIM_STORE=tmp)
     r = results('EXP DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN', SIM_STORE=tmp)
     check('the record: Compound Interest, P/Y 4 and C/Y with it', r.get('P/Y') == '4' and r.get('C/Y') == '4', r)
-    t = last(run('EXP', SIM_STORE=tmp)[2])
+    t = last(run('EXP', plus=False, SIM_STORE=tmp)[2])
     check('the record: the calculation and its Solve for', 'Compound Interest' in t and 'FV' in t, t)
     r = results('EXP RIGHT RIGHT', SIM_STORE=tmp)
     check('one memory for each letter: n in Amortization', r.get('n') == '48' and r.get('PV') == '-1000', r)
+    t = [x.replace(r'\x87', '-') for k in ('EXP DOWN', 'EXP PGDOWN') for x in last(run(k, SIM_STORE=tmp)[2])]
+    check('the record: the cards read it too', 'Compound interest' in t and '48' in t and '4 a year' in t, t)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
@@ -160,36 +174,77 @@ finally:
 def work(keys, **kw):
     rc, out, err = run(keys + ' TOOLS UP OK', **kw)
     return [l.split(' ', 1)[1] for l in err.splitlines() if l.startswith('WORK ')]
-GCSE = ask(1, 4, [4, 3, -2000, 0, None, 1, 1])
+GCSE = cards(1, 4, [4, 3, -2000, 0, None, 1, 1])
 W = {'compound FV': (GCSE, ['A=2251.01762', 'A=2251.02 (2 d.p.)']),
-     'compound FV, PV typed without a minus': (ask(1, 4, [4, 3, 2000, 0, None, 1, 1]), ['A=2251.01762']),
-     'compound PV': (ask(1, 2, [4, 3, None, 0, '2251.02', 1, 1]), ['P=2000.002115', 'P=2000.00 (2 d.p.)']),
-     'compound rate': (ask(1, 1, [2, None, -1000, 0, 1210, 1, 1]), ['r=10']),
-     'compound years': (ask(1, 0, [None, 10, -1000, 0, 1210, 1, 1]), ['n=2']),
-     'depreciation by a percentage': (ask(1, 4, [3, -15, -8000, 0, None, 1, 1]), ['A=4913']),
-     'compounded monthly': (ask(1, 4, [48, 3, -2000, 0, None, 12, 12]), ['k=12 times a year', 'A=2254.66 (2 d.p.)']),
-     'a loan\'s payment': (ask(1, 3, [60, '7.5', 20000, None, 0, 12, 12]), ['PMT=-400.76 (2 d.p.)', 'Money paid out is negative.']),
-     'simple interest': (ask(0, 0, [90, '4.25', 1500]), ['=15.71917808', '=15.72 (2 d.p.)']),
-     'simple interest, total': (ask(0, 1, [90, '4.25', 1500]), ['Total=1515.72 (2 d.p.)']),
-     'effective rate': (ask(4, 0, [12, None, '6.5']), ['EFF=6.6971852']),
-     'cost': (ask(5, 0, [None, 45, 33]), ['Cost=30.15']), 'sell': (ask(5, 1, [30, None, 40]), ['Sell=50']),
-     'margin': (ask(5, 2, [30, 45]), ['Margin=33.33333333']),
-     'straight line': (ask(7, 0, [5, None, 12000, 2000, 1, 7]), ['Each year=2000', 'Year 1=1166.67 (2 d.p.)'])}
+     'compound FV, PV typed without a minus': (cards(1, 4, [4, 3, 2000, 0, None, 1, 1]), ['A=2251.01762']),
+     'compound PV': (cards(1, 2, [4, 3, None, 0, '2251.02', 1, 1]), ['P=2000.002115', 'P=2000.00 (2 d.p.)']),
+     'compound rate': (cards(1, 1, [2, None, -1000, 0, 1210, 1, 1]), ['r=10']),
+     'compound years': (cards(1, 0, [None, 10, -1000, 0, 1210, 1, 1]), ['n=2']),
+     'depreciation by a percentage': (cards(1, 4, [3, -15, -8000, 0, None, 1, 1]), ['A=4913']),
+     'compounded monthly': (cards(1, 4, [48, 3, -2000, 0, None, 12, 12]), ['k=12 times a year', 'A=2254.66 (2 d.p.)']),
+     'a loan\'s payment': (cards(1, 3, [60, '7.5', 20000, None, 0, 12, 12]), ['PMT=-400.76 (2 d.p.)', 'Money paid out is negative.']),
+     'simple interest': (cards(0, 0, [90, '4.25', 1500]), ['=15.71917808', '=15.72 (2 d.p.)']),
+     'simple interest, total': (cards(0, 1, [90, '4.25', 1500]), ['Total=1515.72 (2 d.p.)']),
+     'effective rate': (cards(4, 0, [12, None, '6.5']), ['EFF=6.6971852']),
+     'cost': (cards(5, 0, [None, 45, 33]), ['Cost=30.15']), 'sell': (cards(5, 1, [30, None, 40]), ['Sell=50']),
+     'margin': (cards(5, 2, [30, 45]), ['Margin=33.33333333']),
+     'straight line': (cards(7, 0, [5, None, 12000, 2000, 1, 7]), ['Each year=2000', 'Year 1=1166.67 (2 d.p.)'])}
 def flat(s): return s.replace(r'\x87', '-')
 for n, (k, want) in W.items():
     got = [flat(x) for x in work(k)]
     check('Show Working: ' + n, all(w in got for w in want), (want, got))
 def tools(keys, **kw): return last(run(keys + ' TOOLS', **kw)[2])
 check('Show Working is in Tools', 'Show Working' in tools(GCSE), tools(GCSE))
-check('... not with the + off', 'Show Working' not in tools(GCSE, plus=False))
-check('... not before an answer', 'Show Working' not in tools('EXP DOWN OK'))
-check('... not once a value is changed', 'Show Working' not in tools(GCSE + ' DOWN DOWN 5 EXE'))
+check('... not with the + off', 'Show Working' not in tools(ask(1, 4, [4, 3, -2000, 0, None, 1, 1]), plus=False))
+check('... not before an answer', 'Show Working' not in tools('EXP 2'))
+check('... not once a value is changed', 'Show Working' not in tools(GCSE + ' 3 PGUP 5 EXE'))
 check('... not once the Solve for is changed', 'Show Working' not in tools(GCSE + ' TOOLS 2 1'))
-IRR = '4 MINUS 1 0 0 EXE 4 0 EXE HOME ' + ask(2, 1, [5])
-check('IRR -60%: CG100+ finds it', results(IRR, plus=True).get('IRR') == '-60', results(IRR, plus=True))
+def shows(keys, *want, **kw):
+    t = [flat(x) for x in last(run(keys, **kw)[2])]
+    return all(any(w == x or w in x for x in t) for w in want), t
+for n, (keys, want) in {
+        'nine cards': ('EXP', ('Simple interest', 'Loan payments', 'Bonds', 'Interest on the start amount only')),
+        'typing: in its row': ('EXP 2 2', ('Number of payments', 'Interest per year', 'Leave it')),
+        'typing: UP, it is got': ('EXP 2 4 EXE 3 EXE 2 0 0 0 UP EXE UP', ('2000', 'you get')),
+        'a date on one page': ('EXP 7 EXE 1 2 EXE 2 5 EXE', ('Month', 'Day', 'Year', 'Wed 25 Dec 2024')),
+        '... taken': ('EXP 7 EXE 1 2 EXE 2 5 EXE EXE', ('Wed 25 Dec 2024', 'Second date')),
+        '... that is none': ('EXP 7 2 EXE 3 0 EXE EXE', ('There is no such date',)),
+        'a list by its number': ('EXP 3 DOWN 2 EXE', ('List2',)),
+        '... of 27': ('EXP 3 DOWN 2 7 EXE', ('Out of Domain',)),
+        '7 opens the seventh': ('EXP 7', ('First date', 'Mon 1 Jan 2024', '? Find this')),
+        'DOWN goes a row down, EXE opens': ('EXP DOWN DOWN EXE', ('First date',)),
+        'UP from the top: the bottom': ('EXP UP RIGHT EXE', ('Years it lasts',)),
+        'the end amount is wanted at first': ('EXP 2 PGDOWN UP UP EXE', ('End amount', 'FV = 0')),
+        'the answer': (GCSE, ('2251.02', 'FV = 2251.01762', 'you get', '251.02', 'At 3% a year for 4 years', 'Working', 'Graph', 'Change')),
+        'typed without a minus, the start amount is paid': ('EXP 2 4 EXE 3 EXE 2 0 0 0 EXE 0 EXE DOWN 1 EXE 1 EXE NEXTTAB', ('FV = 2251.01762',)),
+        'LEFT: it is got': ('EXP 2 4 EXE 3 EXE 2 0 0 0 LEFT EXE 0 EXE DOWN 1 EXE 1 EXE PGUP DOWN DOWN LEFT NEXTTAB', ('FV = -2251.01762', 'you pay')),
+        'VARIABLE: this row is wanted': (GCSE + ' 3 PGUP DOWN VARIABLE EXE', ('I% = 3', '3%')),
+        'P/Y sets C/Y': ('EXP 2 PGDOWN UP 4 EXE', ('4 a year',)),
+        'dates in words': (cards(6, 0, []) , ('Mon 1 Jan 2024', 'd2-d1 = 0')),
+        'a loan': (cards(3, 0, [1, 12, 60, 7, 20000, 400, 0, 12, 12]), ('16488.77', 'After payment 12')),
+        'a loan\'s interest': (cards(3, 3, [1, 12, 60, 7, 20000, 400, 0, 12, 12]), ('1288.77', 'you pay', 'From payment 1 to payment 12')),
+        'the bars: the last year': (GCSE + ' 2', ('After 4 years: 2251.02', '2000', '251.02', '2185')),
+        '... LEFT, the year before': (GCSE + ' 2 LEFT', ('After 3 years: 2185.45', '185.45')),
+        '... the next tab, Casio\'s graph; BACK, the answer': (GCSE + ' 2 NEXTTAB BACK', ('FV = 2251.01762',)),
+        '3 Change: the form': (GCSE + ' 3', ('Start amount', '2000')),
+        'an error leaves the form': ('EXP 2 TOOLS 2 1 NEXTTAB', ('Invalid Setting',)),
+        '... and goes': ('EXP 2 TOOLS 2 1 NEXTTAB BACK', ('Number of payments', '? Find this'))}.items():
+    ok, t = shows(keys, *want)
+    check('cards: ' + n, ok, (want, t))
+for n, a, b in (('0 is no card', 'EXP 0', 'EXP'), ('BACK from the form: the cards, on it', 'EXP 5 BACK', 'EXP DOWN RIGHT'), ('LEFT twice: as it was', GCSE + ' 3 PGUP DOWN DOWN LEFT LEFT', GCSE + ' 3 PGUP DOWN DOWN'),
+                ('BACK leaves a number as it was', GCSE + ' 3 PGUP DOWN DOWN 7 BACK', GCSE + ' 3 PGUP DOWN DOWN')):
+    check('cards: ' + n, run(a)[1] == run(b)[1])
+check('cards: none with the + off', 'Simple interest' not in last(run('EXP', plus=False)[2]))
+def by_hand(k, pv, pmt, i): return pv * (1 + i) ** k + sum(pmt * (1 + i) ** j for j in range(k))
+ok, t = shows(cards(1, 4, [60, '4.5', -1000, -50, None, 12, 12]) + ' 2 LEFT LEFT', 'After 3 years: %.2f' % by_hand(36, 1000, 50, .045 / 12), '2800')
+check('cards: the bars with payments, against the sum', ok, t)
+LIST = '4 MINUS 1 0 0 EXE 4 0 EXE HOME '
+IRR = LIST + ask(2, 1, [5])
+ok, t = shows(LIST + cards(2, 1, [5]), 'IRR = -60')
+check('IRR -60%: CG100+ finds it', ok, t)
 check('... the OS gives up: Invalid Setting', 'Invalid Setting' in last(run(IRR, plus=False)[2]))
-CATV = 'EXP OK DOWN DOWN CATALOG'
-check('CATALOG on a value: CG100+ opens it, the OS does nothing', run(CATV)[1] != run('EXP OK DOWN DOWN')[1]
+CATV = 'EXP OK DOWN DOWN CATALOG'; CATP = 'EXP 2'
+check('CATALOG on a value: CG100+ opens it, the OS does nothing', run(CATP + ' CATALOG')[1] != run(CATP)[1]
       and run(CATV, plus=False)[1] == run('EXP OK DOWN DOWN', plus=False)[1])
 
 #--- 5. search ---------------------------------------------------------------------------------------
@@ -198,6 +253,8 @@ L = dict(A='XTT', B='FRAC', C='SQRT', D='POW', E='SQUARE', F='EXP', G='COMMA', H
 def typed(words):
     return ' DOT '.join(' '.join(L[c] for c in w) for w in words.upper().split())
 SEARCH = 'HOME CATALOG '
+CARD = {'Compound Interest': 'Compound interest', 'Simple Interest': 'Simple interest', 'Cost/Sell/Margin': 'Cost and profit', 'Conversion': 'Convert rates',
+        'Cash Flow': 'Cash flow', 'Days Calculation': 'Days and dates', 'Bond Calculation': 'Bonds'}
 for w, name, title in (('compound interest', 'Compound Interest', 'Compound Interest'), ('loan', 'Amortization', None), ('mortgage', 'Compound Interest', 'Compound Interest'),
                 ('depreciation', 'Depreciation', 'Depreciation'), ('simple interest', 'Simple Interest', 'Simple Interest'), ('profit', 'Cost/Sell/Margin', 'Cost/Sell/Margin'),
                 ('apr', 'Conversion', 'Conversion'), ('irr', 'Cash Flow', 'Cash Flow'), ('calendar', 'Days Calculation', 'Days Calculation'),
@@ -206,7 +263,7 @@ for w, name, title in (('compound interest', 'Compound Interest', 'Compound Inte
     check('search %s lists %s' % (w.upper(), name), any(x.split('  ')[0] == name for x in t), t[:8])
     if title:
         t = last(run(SEARCH + typed(w) + ' EXE')[2])
-        check('... EXE opens its Setup', title in t and 'Solve for' in ' '.join(t) or title in t and 'Setup' in t, t[:8])
+        check('... EXE opens its Setup', CARD.get(title, title) in t and 'Answer' in t, t[:8])
 t = last(run(SEARCH + typed('payment point') + ' EXE')[2])
 check('... EXE opens Settings with the three rows', t[0] == 'Settings' and all(x in t for x in ('Payment Point', 'Number of Days/Year', 'Interest Paid')), t[:8])
 a, b = run(SEARCH + typed('mortgage')), run(SEARCH + typed('mortgage') + ' EXE BACK')
@@ -234,10 +291,16 @@ SCR = {'list': 'EXP', 'name': 'EXP OK', 'solve for': 'EXP OK DOWN', 'answer': GC
        'error': 'EXP DOWN OK DOWN OK', 'compound graph': GCSE + ' NEXTTAB', 'compound trace': GCSE + ' NEXTTAB TOOLS OK RIGHT', 'cash graph': CASH + ' NEXTTAB RIGHT',
        'amortization graph': AMT + ' NEXTTAB TOOLS OK RIGHT', 'table': DEP + ' NEXTTAB RIGHT DOWN', 'depreciation graph': DEP + ' NEXTTAB NEXTTAB TOOLS OK RIGHT',
        'bond': BOND, 'bond graph': BOND + ' NEXTTAB TOOLS OK RIGHT', 'memorandum': BOND + ' TOOLS 3', 'coupon': BOND + ' TOOLS 3 TOOLS OK'}
+SCR = {n: k.replace(GCSE, ask(1, 4, [4, 3, -2000, 0, None, 1, 1])) for n, k in SCR.items() if n != 'working'}
+SAVE = cards(1, 4, [60, '4.5', -1000, -50, None, 12, 12])
+SCR.update({'+ cards': 'EXP DOWN RIGHT', '+ form': 'EXP 2 4 EXE', '+ wanted': 'EXP 2 UP UP UP', '+ typing': 'EXP 2 1 2', '+ loan': 'EXP 4 UP', '+ days': 'EXP 7', '+ bond': 'EXP 9', '+ list': 'EXP 3 DOWN',
+            '+ date': 'EXP 7 EXE', '+ typing pay': 'EXP 2 DOWN DOWN 2 0', '+ list no': 'EXP 3 DOWN EXE', '+ answer': GCSE, '+ loan answer': cards(3, 3, [1, 12, 60, 7, 20000, 400, 0, 12, 12]),
+            '+ depreciation': cards(7, 0, [5, 20, 12000, 2000, 1, 7]), '+ table': cards(7, 0, [5, 20, 12000, 2000, 1, 7]) + ' 2', '+ bars': SAVE + ' 2 LEFT', '+ graph': SAVE + ' 2 NEXTTAB',
+            '+ tools': GCSE + ' TOOLS', '+ mode': GCSE + ' TOOLS 1', '+ working': GCSE + ' 1', '+ error': 'EXP 2 TOOLS 2 1 NEXTTAB', '+ settings': 'EXP 2 SETTINGS'})
 def theme(a):
     t, n = a
     lg = scratch.DIR + '/v1fin_%d_%d_%s.log' % (os.getpid(), t, n.replace(' ', '_'))
-    rc = run(SCR[n], SIM_THEME=str(t), SIM_THEMECHECK='1', SIM_THEMELOG=lg)[0]
+    rc = run(SCR[n], n[0] == '+', SIM_THEME=str(t), SIM_THEMECHECK='1', SIM_THEMELOG=lg)[0]
     bad = open(lg).read().strip() if os.path.exists(lg) else ''
     if os.path.exists(lg): os.remove(lg)
     return t, n, rc, bad
@@ -247,7 +310,7 @@ for n in SCR:
     bad = [(t, rc, b[:160]) for t, m, rc, b in res if m == n and (rc or b)]
     check('themes: %s in all %d' % (n, NT - 1), not bad, bad)
 for n in SCR:
-    rc, out, err = run(SCR[n], SIM_FULL='1')
+    rc, out, err = run(SCR[n], n[0] == '+', SIM_FULL='1')
     im = Image.open(io.BytesIO(out)) if out else None
     check('Full Screen: %s' % n, rc == 0 and im and im.size == (396, 224), im and im.size)
 #--- 7. cold -------------------------------------------------------------------------------------------

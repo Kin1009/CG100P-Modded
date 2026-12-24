@@ -24,6 +24,7 @@ from conform import cursor_mask, list_strip_mask
 SIM = os.environ.get('EZ1_SIM', '../sim/build/sim')     # (EZ1_SIM: another build, e.g. main's)
 VERB = '-v' in sys.argv
 REF = 'ez1_ref'
+import ref_index
 SCRAPE = 'ref/scrape/frames'
 
 passed = total = 0
@@ -178,7 +179,7 @@ with tempfile.TemporaryDirectory() as d:
 for name, k, ref, allow in S3:
     n = off(got(k)[0], os.path.join(REF, ref))
     check('cursor: ' + name, n <= allow, '%d px off %s' % (n, ref))
-for k, f in CALC:
+for k, f in [] if not os.path.exists(SCRAPE) and ref_index.skip('Calculate, the cursor', len(CALC)) else CALC:
     n = off(got('1 ' + k)[0], os.path.join(SCRAPE, f + '.png'))
     check('cursor: Calculate %s, the cursor as the OS draws it' % k, n == 0, '%d px off %s' % (n, f))
 for a in ('5 XTT POW 2', '5 XTT POW 2 POW 3 LEFT LEFT'):

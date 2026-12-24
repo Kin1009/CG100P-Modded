@@ -18,6 +18,7 @@ import partfiles
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
+import ref_index
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 import pyreplay as P
 words = [w for w in sys.argv[1:] if w != '-v']
@@ -42,7 +43,7 @@ def scrape(x):
     a = Image.open('ref/scrape/frames/%s.png' % x['frame']).convert('RGB').crop((0, 0, 384, 216))
     return x['path'], -1 if im is None else int(P.differ(a, im).sum())
 # (leave-save-...: recorded after other keys the scrape does not name; h2_, h3_ and 3. have that question)
-S = [x for x in json.load(open('ref/scrape/index.json')) if x['path'].startswith('Python/') and '/leave-save' not in x['path']]
+S = [x for x in ref_index.scrape('Python/') if x['path'].startswith('Python/') and '/leave-save' not in x['path']]
 with ThreadPoolExecutor(8) as ex:
     for n, d in ex.map(scrape, S): check('scrape %s %s' % (n, d), d == 0, '%d px' % d)
 

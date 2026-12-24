@@ -18,6 +18,8 @@ import json, re, sys, numpy as np, subprocess, io, os, tempfile, shutil
 import scratch
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+from ref_index import scrape
+import partfiles
 import emustore
 from conform import cursor_mask, list_strip_mask
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -42,7 +44,7 @@ def q(im):
     return np.stack([a[..., 0] >> 3, a[..., 1] >> 2, a[..., 2] >> 3], axis=2)
 
 cases = []
-for x in json.load(open('ref/scrape/index.json')):
+for x in scrape('3D Graph/'):
     if x['path'].startswith('3D Graph/'):
         cases.append((x['path'][len('3D Graph/'):], x['keys'], 'ref/scrape/frames/%s.png' % x['frame'], 0))
 for n, v in sorted(json.load(open('v1g3d_ref/keys.json')).items()):
@@ -248,8 +250,8 @@ for t, n, im in res:
 check("themes: the graph is on the theme's page, black ones too", not bad, bad[:4])
 bad = []
 for t, n, im in res:
-    if n == 'graph' and len({tuple(x) for x in im[200:212, 365:371].reshape(-1, 3)}) > 1 and t not in (12, 23): bad.append(t)
-check('themes: the arrow after the lit Graph tab has no ghost (not Femboy: its bar is a gradient)', not bad, bad)
+    if n == 'graph' and len({tuple(x) for x in im[200:212, 365:371].reshape(-1, 3)}) > 1 and t not in (12, 23, 29, 30): bad.append(t)
+check('themes: the arrow after the lit Graph tab has no ghost (not Femboy, not Gay: their bar is a gradient)', not bad, bad)
 bad = []
 for t, n, im in res:
     if n == 'templates':
