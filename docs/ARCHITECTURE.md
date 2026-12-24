@@ -139,7 +139,8 @@ a start: the part is read from storage and unpacked. "Again" is the next one. Th
 Storage, in bytes (`parts.json` of a build has them): A-level Maths 1,288,080, GCSE Maths 249,056, Python 221,412, Sciences 196,912, Computer Science
 108,476. The core with A-level Maths, what an AQA A-level student needs, is 3,115,392; everything is 3,891,248.
 
-With everything v200join brought (24 Dec 2026, Discrete too): the core 1,893,840 (203,312 left), A-level Maths 1,382,488, all six parts 2,267,780; HOME after a
-start 672 ms, free heap there 3,213,368; Solve a Question 466 / 71 ms, as AQA's Further Maths types made its part 94 KB bigger; the rest within 5 ms of the table.
+With everything v200join brought and main had by then (24 Dec 2026, Discrete and every board's Further options too): the core 1,901,712 (195,440 left), A-level
+Maths 1,545,596, all six parts 2,431,076; HOME after a start 672 ms, free heap there 3,202,356; Solve a Question 539 / 75 ms, as the Further Maths types made its
+part 258 KB bigger; the rest within 5 ms of the table.
 
 `tests/partsmeasure.py` makes these numbers.

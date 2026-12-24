@@ -1,16 +1,17 @@
 # REPORT v200join: the finished branches that had no room, brought in
 
 Five branches were finished, and some of them were over the old size limit. All five are in now: **v200crash, v200kinfix, v200stop, v200g3d and
-v200aqafm**. Nothing was left out, and nothing in them clashed with a decision already made. main's Discrete (v200disc) is merged in as well.
-The history was not switched to one main when this was done, so these are ordinary merges with every author's commits.
+v200aqafm**. Nothing was left out, and nothing in them clashed with a decision already made. What main got meanwhile is merged in as well: Discrete
+(v200disc), the Further options of every board (v200fmopts, which had v200aqafm in it) and the suites in groups (v200batch). The switch to one
+main came after the branches were in: ordinary merges, with every author's commits.
 
 **None of this was run on a real calculator.** It ran in the simulator and in the emulator with Casio's OS and the loader. What each branch wants
 checked on a calculator was put on the device list by that branch.
 
 ## A better path
 
-- **Further Maths as a part of its own.** `CGMATHS.CGP` holds A-level Maths and Further Maths, 1.38 MB. An A-level Maths student carries and
-  unpacks the Further types without ever opening one: the first opening of Solve a Question went from 379 to 466 ms. They share one table of
+- **Further Maths as a part of its own.** `CGMATHS.CGP` holds A-level Maths and Further Maths, 1.55 MB. An A-level Maths student carries and
+  unpacks the Further types without ever opening one: the first opening of Solve a Question went from 379 ms to 466 with v200aqafm and 539 with v200fmopts. They share one table of
   types, one form engine and the symbolic maths with A-level, so a split means the solver functions in a second part that calls the first, as
   GCSE Maths does now. That is a job of its own, and it is the next thing to do before more Further types are added.
 - **A type's number should not be used in tests.** `v200crashtest` named a question type by its number, and 15 new types moved it. It asks by name now.
@@ -28,9 +29,10 @@ In bytes, after each branch. The core may be 2,097,152.
 | v200g3d | 1,878,276 | +14,616 | 1,287,892 | +88 |
 | v200aqafm | 1,882,032 | +3,756 | 1,382,388 | +94,496 |
 | main with v200disc | 1,893,840 | +11,808 | 1,382,488 | +100 |
+| main with v200fmopts | 1,901,712 | +7,872 | 1,545,596 | +163,108 |
 
-**203,312 bytes of the core are left.** The other parts changed by a few bytes; Discrete is its own part (`CGDISC.CGP`, 107,860). The giac build is
-5,067,564.
+**195,440 bytes of the core are left.** The other parts changed by a few bytes; Discrete is its own part (`CGDISC.CGP`, 107,828). The giac build is
+5,084,032.
 
 What stays in the core, and why:
 
@@ -68,7 +70,8 @@ and the languages' changes are in the same tables. Both sides are kept. Found on
 - `sim --solve` read past its 17 fields where a form may have 20. Only the simulator's test command was affected, not CG100+.
 
 **main** (v200disc). Clashed in the forms and the tests' lists. `latecalltest` took a pack's variables for code and named five calls that are none:
-it starts at the pack's code now.
+it starts at the pack's code now. v200fmopts had joined v200aqafm its own way: its forms and tests were taken as they
+landed, with v200crash's and v200stop's fixes in them.
 
 ## Speed
 
@@ -86,12 +89,15 @@ it starts at the pack's code now.
 - `v200snaptest` and `latetest`, which v200kinfix had seen fail on builds that did not fit, pass.
 - Recorded again, after looking at each: 6 search lists (the new rows), the forms v200aqafm changed or added (29 checks in `lettertest`), 5 pages
   with the + off that go through E-CON5 (v200kinfix's window), and the counts that grew. No baseline went down.
-- The full `tests/run.sh` is the last step, on the commit with this report.
+- A first full run, before v200fmopts was in, failed in nine suites. Six of them only needed what v200fmopts had already done. `partscachetest`
+  chose the Exam Board by counting Settings' rows and v200stop adds one (`latetest` did the same and did not notice); `v101tlbtest` read the source
+  too strictly; `v1hwtest`'s four memory maps are 16 bytes on, as the base has more variables.
+- The last step is `tests/run.sh --touched` on the commit with this report. As `lib/` changed, that is every suite.
 
 ## For Criftal
 
 Nothing broken was found in Edexcel or GCSE. Edexcel's Discrete X has its rows one lower, because the shared form got a "Given X>" row, and its
-list in Solve a Question is 15 types longer, so `edxstatstest` presses PGDOWN 32 times instead of 25.
+list in Solve a Question is longer, so `edxstatstest` presses PGDOWN 42 times instead of 25.
 
 ## For the SDK
 
@@ -99,6 +105,7 @@ v200kinfix's changes in `lib/` (codemap, usbflash, usbguard.S, power, remote, cg
 
 ## Inbox
 
+- The switch to one main: `git merge main` as usual, the OS image named by `CG100_OS`.
 - 00:35, v200kinfix: acted on. `v200snaptest`, `v200animtest` and `latetest` were looked at on a build that fits (above).
-- 09:05, v200batch: `v1mergetest.py` was taken from that branch. Its `run.sh --touched` is not on main yet, so the last run is the full one.
-  `v200stoptest`, `v200g3dtest` and `v200usbtest` need a line each in `cgos/tests/groups.txt` when it lands.
+- 09:05, v200batch: `v1mergetest.py` was taken from that branch. It landed meanwhile, so the last run is `run.sh --touched`, and
+  `v200stoptest`, `v200g3dtest` and `v200usbtest` have their lines in `cgos/tests/groups.txt`.
