@@ -16,6 +16,7 @@ if [ -f /usr/include/giac/giac.h ]; then SIM_GIAC=$G ../sim/build.sh; else ../si
 export SIM_VANILLA=1      # the suites compare with the real OS: CG100+'s extra menu items hidden
 export SIM_RAD=1          # ... scraped in Radian (a fresh CG100+ starts in Degree: gt5test checks that)
 export SIM_LOWER=0        # ... and recorded with capital letters (a fresh CG100+ draws a, b, c: ez3test checks that)
+export SIM_LINES=1        # V200SMOOTH: Graph Lines Casio, what the frames are (v200smoothtest checks Smooth)
 mkdir -p out
 SUITES=${*:-$(cut -d' ' -f1 baseline.txt)}
 # V110MERGE: 1800 s, not 900: with both lanes' suites running at once (load 77 on 24 cores) the cgemu

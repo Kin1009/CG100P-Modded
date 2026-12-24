@@ -1753,6 +1753,7 @@ int main(int argc, char **argv)
     /* V110FILES: SIM_GRAPHCOL=1 Colour-blind Safe, SIM_LARGE=1 Large Text (v110a11ytest.py) */
     if(getenv("SIM_GRAPHCOL")) set_v[SI_GRAPHCOL] = 1;
     if(getenv("SIM_LARGE")) set_v[SI_LARGETEXT] = 1;
+    if(getenv("SIM_LINES")) set_v[SI_LINES] = atoi(getenv("SIM_LINES"));     /* V200SMOOTH: 0 Smooth, 1 Casio (the suites': run.sh) */
     if(getenv("SIM_MENUANIM")) set_v[SI_MENUANIM] = atoi(getenv("SIM_MENUANIM"));
     if(getenv("SIM_ANIMSPEED")) set_v[SI_ANIMSPEED] = atoi(getenv("SIM_ANIMSPEED"));
     /* V200ANIM: SIM_OFFSTYLE, SIM_OFFFX, SIM_STARTANIM: the Power-off page's Style and Effect, Start-up Animation */

@@ -76,6 +76,19 @@ bool theme_dark(int t);
 #define TH_ON_SEL 2
 #define TH_ON_TAB 3            /* THEME2: the active tab of a tab bar */
 uint16_t theme_map(uint16_t c, int bar);
+/* V200SMOOTH: a smooth line's edge (lines.c): k 32nds of colour c over what is there (both as in VRAM). VRAM gets the mix
+   of Casio's colours; in a theme that value is noted with its two colours, and is shown as the mix of the theme's own two
+   (a value another pair has already is moved by a step nobody sees), so a finished edge is never recoloured. The notes are
+   on the heap: theme_blend_free() at HOME */
+uint16_t theme_blend(uint16_t c, uint16_t back, int k);
+void theme_blend_free(void);
+/* k 32nds of a, the rest b */
+static inline uint16_t theme_mix32(uint16_t a, uint16_t b, int k)
+{
+    unsigned x = (a | (unsigned)a << 16) & 0x07e0f81f, y = (b | (unsigned)b << 16) & 0x07e0f81f;
+    x = ((x * k + y * (32 - k) + 0x02008010) >> 5) & 0x07e0f81f;
+    return (uint16_t)(x | x >> 16);
+}
 /* n pixels of VRAM row y from column x0, mapped into dst (the display's copy) */
 void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y);
 /* Once per frame, before theme_row: tags the lit rows, finds the status bar and a tab bar */

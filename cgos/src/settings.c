@@ -125,6 +125,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_OFFTIME]    = { "Auto Power Off", NULL, T_VALUE },         /* V200BOOT: not rows (powertime.c) */
     [SI_DIMTIME]    = { "Backlight", NULL, T_VALUE },
     [SI_CASIOTIMES] = { "Casio's times", NULL, T_VALUE },
+    [SI_LINES]      = { "Graph Lines", "Smooth\nCasio", T_LIST },     /* V200SMOOTH */
 };
 
 /* Each app's list, Casio's order (OS 02.20 frames) */
@@ -138,26 +139,26 @@ static uint8_t const l_calc[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_
 static int calc_n(void) { return os_extras ? (int)sizeof l_calc - !adv_digits_shown() : CALC_CASIO; }
 static uint8_t const l_eq[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };
 static uint8_t const l_dist[] = { SI_ANGLE, SI_GRID, SI_AXES, SI_LABEL, SI_DISPLAY, SI_FRAC, SI_BACKGROUND,
-    SI_X10, SI_OPTNUM, SI_FMTKEY };
+    SI_X10, SI_OPTNUM, SI_FMTKEY, SI_LINES };
 static uint8_t const l_stat[] = { SI_ANGLE, SI_VIEWWIN, SI_Q1Q3, SI_SUBNAME, SI_LISTFILE, SI_COORD, SI_GRID,
-    SI_AXES, SI_LABEL, SI_SHOWEQ, SI_PLOTCOL, SI_SKETCH, G_TAIL };
+    SI_AXES, SI_LABEL, SI_SHOWEQ, SI_PLOTCOL, SI_SKETCH, G_TAIL, SI_LINES };
 static uint8_t const l_gt[] = { SI_ANGLE, SI_TABLEGRAPH, SI_VWIN, SI_INEQ, SI_DERIV, SI_COORD, SI_GRID, SI_AXES,
-    SI_LABEL, SI_SHOWEQ, SI_SIMUL, SI_PLOTCOL, SI_SKETCH, SI_DRAWTYPE, G_TAIL };
+    SI_LABEL, SI_SHOWEQ, SI_SIMUL, SI_PLOTCOL, SI_SKETCH, SI_DRAWTYPE, G_TAIL, SI_LINES };
 static uint8_t const l_numineq[] = { SI_ANGLE, SI_DISPLAY, SI_FRAC, SI_PIRT, SI_X10, SI_OPTNUM, SI_FMTKEY };
 static uint8_t const l_recur[] = { SI_SIGMA, SI_ANGLE, SI_TABLEGRAPH, SI_VWIN, SI_COORD, SI_GRID, SI_AXES,
-    SI_SHOWEQ, SI_SIMUL, SI_PLOTCOL, SI_SKETCH, SI_DRAWTYPE, G_TAIL };
+    SI_SHOWEQ, SI_SIMUL, SI_PLOTCOL, SI_SKETCH, SI_DRAWTYPE, G_TAIL, SI_LINES };
 static uint8_t const l_conic[] = { SI_ANGLE, SI_VWIN, SI_DERIV, SI_COORD, SI_GRID, SI_AXES, SI_LABEL, SI_SHOWEQ,
-    SI_PLOTCOL, SI_SKETCH, SI_DRAWTYPE, SI_COMPLEX, SI_DISPLAY, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY };
+    SI_PLOTCOL, SI_SKETCH, SI_DRAWTYPE, SI_COMPLEX, SI_DISPLAY, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY, SI_LINES };
 static uint8_t const l_3d[] = { SI_ANGLE, SI_VWIN, SI_3DAXES, SI_BOX, SI_3DLABEL, SI_PLOTCOL, SI_COMPLEX,
-    SI_DISPLAY, SI_FRAC, SI_X10, SI_OPTNUM, SI_FMTKEY };
+    SI_DISPLAY, SI_FRAC, SI_X10, SI_OPTNUM, SI_FMTKEY, SI_LINES };
 static uint8_t const l_dyna[] = { SI_LOOP, SI_LOCUS, SI_SPEED, SI_ANGLE, SI_VWIN, SI_GRID, SI_AXES, SI_LABEL,
-    SI_SHOWEQ, SI_PLOTCOL, SI_DRAWTYPE, SI_COMPLEX, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY };
+    SI_SHOWEQ, SI_PLOTCOL, SI_DRAWTYPE, SI_COMPLEX, SI_BACKGROUND, SI_X10, SI_OPTNUM, SI_FMTKEY, SI_LINES };
 static uint8_t const l_sheet[] = { SI_AUTOCALC, SI_EDITBOX, SI_CURSOR, SI_ANGLE, SI_VIEWWIN, SI_Q1Q3, SI_COORD,
-    SI_GRID, SI_AXES, SI_LABEL, SI_SHOWEQ, SI_PLOTCOL, SI_SKETCH, G_TAIL };
+    SI_GRID, SI_AXES, SI_LABEL, SI_SHOWEQ, SI_PLOTCOL, SI_SKETCH, G_TAIL, SI_LINES };
 static uint8_t const l_fin[] = { SI_PAYMENT, SI_DAYS, SI_INTEREST, SI_LABEL, SI_DISPLAY, SI_BACKGROUND,
     SI_X10, SI_OPTNUM, SI_FMTKEY };
 static uint8_t const l_geom[] = { SI_GEO_ANGLE, SI_ANGLEUNIT, SI_LENUNIT, SI_GEO_GRID, SI_GRIDSPACE,
-    SI_GEO_AXES, SI_X10, SI_OPTNUM };
+    SI_GEO_AXES, SI_X10, SI_OPTNUM, SI_LINES };
 static uint8_t const l_probsim[] = { SI_MAXSCALE, SI_ANIM, SI_OPTNUM, SI_FMTKEY };
 
 static uint8_t const l_matrix[] = { SI_ANGLE, SI_COMPLEX, SI_DISPLAY, SI_FRAC, SI_X10, SI_OPTNUM, SI_FMTKEY };     /* V110KEYS (measured) */
@@ -171,7 +172,7 @@ static struct { uint8_t const *items; uint8_t n; } const lists[SA_APPS] = {
 
 uint8_t const *settings_items(int app, int *n)
 {
-    *n = app == SA_CALC ? calc_n() : lists[app].n;
+    *n = app == SA_CALC ? calc_n() : lists[app].n - (!os_extras && lists[app].items[lists[app].n - 1] == SI_LINES);     /* (V200SMOOTH: CG100+'s own row) */
     return lists[app].items;
 }
 
@@ -230,7 +231,8 @@ static void push(void)
    values the file has, so items added at the end of SI_* keep old files good.
    Version 0 ("CG12", 12 bytes) is still read. A damaged file is ignored. */
 #define CFG_VALUES 80
-_Static_assert(SI_COUNT <= CFG_VALUES, "CG100P.CFG is full");
+#define CFG_MORE   28       /* V200STOP: the values past the 80th, in a block of their own after the rest */
+_Static_assert(SI_COUNT <= CFG_VALUES + CFG_MORE, "CG100P.CFG is full");
 typedef struct { uint32_t magic; uint8_t angle, bigint, format_menu, complex, full, reasons, backlight, exactlog; } cfg0_t;
 typedef struct {
     uint32_t magic;
@@ -239,6 +241,7 @@ typedef struct {
     uint8_t v[CFG_VALUES];
     uint32_t sum;
 } cfg_t;
+typedef struct { cfg_t c; uint8_t v[CFG_MORE]; uint32_t sum; } cfg2_t;      /* (a file with only the first part is still read) */
 #define CFG0_MAGIC 0x43473132u      /* "CG12" */
 #define CFG_MAGIC  0x43473133u      /* "CG13" */
 #define CFG_VERSION 1
@@ -248,6 +251,13 @@ static uint32_t checksum(cfg_t const *c)
     uint32_t s = 0x5a;
     uint8_t const *b = (uint8_t const *)c;
     for(unsigned i = 0; i < offsetof(cfg_t, sum); i++) s = s * 31 + b[i];
+    return s;
+}
+
+static uint32_t checksum2(cfg2_t const *f)
+{
+    uint32_t s = 0x5a;
+    for(int i = 0; i < CFG_MORE; i++) s = s * 31 + f->v[i];
     return s;
 }
 
@@ -290,7 +300,9 @@ bool settings_unsaved(void)
 static void cfg_write(void)
 {
     pull();
+    cfg2_t f;
     cfg_t c;
+    memset(&f, 0, sizeof f);
     memset(&c, 0, sizeof c);
     c.magic = CFG_MAGIC;
     c.version = CFG_VERSION;
@@ -298,12 +310,15 @@ static void cfg_write(void)
     c.full = os_full_screen;
     c.backlight = (uint8_t)os_backlight;
     c.gridspace = set_gridspace;
-    memcpy(c.v, set_v, SI_COUNT);
+    memcpy(c.v, set_v, SI_COUNT < CFG_VALUES ? SI_COUNT : CFG_VALUES);
+    for(int i = CFG_VALUES; i < SI_COUNT; i++) f.v[i - CFG_VALUES] = set_v[i];
     c.sum = checksum(&c);
-    uint8_t *p = malloc(SAVE_CAP(sizeof c));
+    f.c = c;
+    f.sum = checksum2(&f);
+    uint8_t *p = malloc(SAVE_CAP(sizeof f));
     if(!p) return;
-    memcpy(p, &c, sizeof c);
-    save_begin(&cfg_file, p, sizeof c);
+    memcpy(p, &f, sizeof f);
+    save_begin(&cfg_file, p, sizeof f);
 }
 
 /* One piece: one storage call at most. True while there is more */
@@ -394,6 +409,14 @@ static bool index_form_on(void) { return os_extras && set_v[SI_ANSFORM] == 1; }
 
 bool settings_fresh;
 /* V200SNAP: whole, by its sum */
+/* V200STOP: the file, its second part whole or factory values; the first part's length (else what was read) */
+static int cfg_read(char const *name, cfg2_t *f)
+{
+    int got = file_read(name, f, sizeof *f);
+    if(got != (int)sizeof *f || f->sum != checksum2(f))
+        for(int i = 0; i < CFG_MORE; i++) f->v[i] = CFG_VALUES + i < SI_COUNT ? factory[CFG_VALUES + i] : 0;
+    return got == (int)sizeof *f ? (int)sizeof f->c : got;
+}
 static bool cfg_whole(cfg_t const *c, int got)
 {
     return got == (int)sizeof(cfg_t) && c->magic == CFG_MAGIC && c->version == CFG_VERSION && c->sum == checksum(c);
@@ -410,14 +433,14 @@ void calc_load_settings(void)
     if(!settings_default_anim) set_v[SI_MENUANIM] = 0;
     set_gridspace = 100;
     push();
-    union { cfg0_t old; cfg_t c; } u;
-    int got = file_read("CG100P.CFG", &u, sizeof u);
+    union { cfg0_t old; cfg_t c; cfg2_t f; } u;
+    int got = cfg_read("CG100P.CFG", &u.f);
     if(!cfg_whole(&u.c, got) && !(got >= 4 && u.old.magic == CFG0_MAGIC)) {
         /* V200SNAP: the power went while it was written: its second copy is whole */
-        cfg_t c2;
-        if(cfg_whole(&c2, file_read(cfg_file.copy, &c2, sizeof c2))) {
-            u.c = c2;
-            got = sizeof c2;
+        cfg2_t c2;
+        if(cfg_whole(&c2.c, cfg_read(cfg_file.copy, &c2))) {
+            u.f = c2;
+            got = sizeof c2.c;
             cfg_file.torn = cfg_dirty = true;
         }
     }
@@ -447,9 +470,12 @@ void calc_load_settings(void)
        || c->count > SI_COUNT || c->sum != checksum(c) || c->full > 1 || c->backlight > 34
        || c->gridspace < 1 || c->gridspace > 100000)
         return;                     /* corrupt or foreign: factory settings */
-    for(int i = 0; i < c->count; i++)
+    int n = c->count < CFG_VALUES ? c->count : CFG_VALUES;
+    for(int i = 0; i < n; i++)
         if(c->v[i] >= count_opts(i) && !(i == SI_THEME && c->v[i] >= TH_CUSTOM && c->v[i] < TH_EDIT)) return;     /* (V110MYTHEME: a custom theme) */
-    memcpy(set_v, c->v, c->count);
+    memcpy(set_v, c->v, n);
+    for(int i = CFG_VALUES; i < c->count; i++)
+        if(u.f.v[i - CFG_VALUES] < count_opts(i)) set_v[i] = u.f.v[i - CFG_VALUES];
     set_gridspace = c->gridspace;
     os_full_screen = c->full;
     os_backlight = c->backlight;
@@ -824,6 +850,7 @@ static srow_t const sys_rows[] = {
     { "Menu Animations", "Display Settings", "animation transition transitions motion effect effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
     { "Animation Speed", "Display Settings", "animations transition motion", W_CG, SP_DISPLAY, SI_ANIMSPEED },    /* V200ANIM */
     { "Start-up", "Display Settings", "startup animation animations transition motion effect effects boot", W_CG, SP_DISPLAY, SI_STARTANIM },
+    { "Graph Lines", "Display Settings", "smooth smoother thin thinner line jagged edges antialias pixels curve curves", W_CG, SP_DISPLAY, SI_LINES },    /* V200SMOOTH */
     { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
@@ -865,7 +892,7 @@ static void search_rows(void)
 {
     if(napp >= 0) return;
     napp = 0;
-    bool seen[SI_COUNT] = { false };
+    bool seen[SI_COUNT] = { [SI_LINES] = true };        /* (one row for them all: Display Settings) */
     for(unsigned o = 0; o < sizeof app_order; o++) {
         int a = app_order[o];
         for(int i = 0; i < lists[a].n && napp < NAPP_MAX; i++) {
