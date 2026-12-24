@@ -1520,7 +1520,7 @@ void gt_eq_solve(int f, void (*under)(void))
         return;
     }
     cursor_t c = { res, 0 };
-    m2_insert_string(&c, has_y ? "Y=" : "\x90=");
+    if(cas_last) m2_insert_string(&c, has_y ? "Y=" : "\x90=");       /* (words stand alone: No Solution, True for every x) */
     int n = cas_work_nrows;
     expr_t **rows = malloc((n + 1) * sizeof *rows);
     if(rows) {

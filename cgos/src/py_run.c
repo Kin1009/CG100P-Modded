@@ -4,7 +4,6 @@
    Measured on OS 02.20 (tests/v101python_ref): the busy circle while a script runs; AC stops it; the drawing stays on
    the screen when the script ends, until BACK or AC; an error, or input(), brings the Shell back. */
 #include "python.h"
-#include "coldstr.h"
 #include "osfont.h"
 #include <stdlib.h>
 #include <string.h>
@@ -53,7 +52,7 @@ static char const *w_answer;
 /* PY129: the + has MicroPython 1.29; without it the app is Casio's, 1.9.4. Fixed while an interpreter lives */
 static bool plus;
 static bool live(void) { return plus ? mpy129_running() : mpy_running(); }
-static bool start(void) { late_text(); return plus ? mpy129_start() : mpy_start(); }
+static bool start(void) { return plus ? mpy129_start() : mpy_start(); }
 static void stop(void) { if(plus) mpy129_stop(); else mpy_stop(); }
 
 static void script(void)
@@ -163,7 +162,6 @@ bool py_syntax_ok(char const *s, int n)
     bool was = live();
     if(!was) plus = os_extras;
     if(!was && !start()) return true;
-    late_text();
     bool ok = plus ? mpy129_syntax_ok(s, n) : mpy_syntax_ok(s, n);
     if(!was) stop();
     return ok;

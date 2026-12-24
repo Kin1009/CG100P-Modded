@@ -371,7 +371,13 @@ static void work_extras(void)
         }
     }
     /* every other real root, exact */
-    if(a && (ev_angle == ANGLE_RAD || !cas_has_trig(a, v))) {
+    int every = a ? cas_always(c_arg(a, 0), c_arg(a, 1), v) : 0;
+    cas_error = 0;
+    if(every == 1 || every == 2) {          /* 3(x+2)=3x+6: the root found is only where the search began */
+        snprintf(t, sizeof t, "True for every %s, not only this one", name);
+        if((sv_other = row_text(t)) && sv_nwork < SV_WMAX) sv_work[sv_nwork++] = m2_copy(sv_other, NULL, 0);
+    }
+    else if(a && (ev_angle == ANGLE_RAD || !cas_has_trig(a, v))) {
         cx sol = cas_solve(a, v);
         if(sol && !cas_error && c_type(sol) == C_LIST) {
             expr_t *e = row_text("Other roots: ");

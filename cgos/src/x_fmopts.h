@@ -143,7 +143,7 @@ static bool rec_nl(A, cx e, int lo)
             if(per == 1 || at >= 0) {
                 cx l = at >= 0 ? r[at] : c_flt(x);
                 fl(!up && !dn ? "Every term is the same" : turn > 2 ? "The terms are in turn above and below, closer each time" : turn ? "The terms settle" : up ? "The terms go up all the time, by less and less" : "The terms go down all the time, by less and less");
-                fw("so " U_N " " TO " " R0, l); fa(plab(""), U_N " " TO " " R0, l);
+                fw("so " U_N " " TO_ " " R0, l); fa(plab(""), U_N " " TO_ " " R0, l);
             }
             else if(per > 1) {
                 int m = snprintf(t, sizeof t, "It goes round %d values: ", per);
@@ -152,7 +152,7 @@ static bool rec_nl(A, cx e, int lo)
             }
             else { fl("No limit and no short cycle after 3000 terms"); answer_text(plab("No limit found")); }
         }
-        else { double y = STEP(x, n0 + k); if(fabs(y - x) < 1e-7 * (1 + fabs(x))) { fw("so " U_N " " TO " " R0, c_flt(x)); fa(plab(""), U_N " " TO " " R0, c_flt(x)); } else fl("No limit after 3000 terms"); }
+        else { double y = STEP(x, n0 + k); if(fabs(y - x) < 1e-7 * (1 + fabs(x))) { fw("so " U_N " " TO_ " " R0, c_flt(x)); fa(plab(""), U_N " " TO_ " " R0, c_flt(x)); } else fl("No limit after 3000 terms"); }
         double nd, gv;
         if(a[4][0]) {
             if(!value_of(a[4], &nd, 4, "A whole number")) return false;
@@ -364,12 +364,12 @@ static bool t_frec(A)
             double bv = fval(bb);
             next_part();
             head("As n gets large");
-            if(best < 100 - 1e-9) { fw("Every power " TO " 0, so " U_N " " TO " 0"); answer_text(plab(U_N " " TO " 0")); }
-            else if(c_is(bb, 1) && c_free_of(co, SN_)) { fw("The powers " TO " 0, so " U_N " " TO " " R0, co); fa(plab(""), U_N " " TO " " R0, co); }
+            if(best < 100 - 1e-9) { fw("Every power " TO_ " 0, so " U_N " " TO_ " 0"); answer_text(plab(U_N " " TO_ " 0")); }
+            else if(c_is(bb, 1) && c_free_of(co, SN_)) { fw("The powers " TO_ " 0, so " U_N " " TO_ " " R0, co); fa(plab(""), U_N " " TO_ " " R0, co); }
             else {
                 cx lead = c_mul(co, c_is(bb, 1) ? c_int(1) : c_pow(bb, N_));
                 fw("The largest part is " R0, lead);
-                if(bv > 0 && !c_is(bb, 1) && c_free_of(co, SN_)) { fw(FRA(U_N, R0) " " TO " " R1, c_pow(bb, N_), co); fa(plab(""), FRA(U_N, R0) " " TO " " R1, c_pow(bb, N_), co); }
+                if(bv > 0 && !c_is(bb, 1) && c_free_of(co, SN_)) { fw(FRA(U_N, R0) " " TO_ " " R1, c_pow(bb, N_), co); fa(plab(""), FRA(U_N, R0) " " TO_ " " R1, c_pow(bb, N_), co); }
                 char const *w = bv < 0 ? best > 100 + 1e-9 || !c_free_of(co, SN_) ? U_N " oscillates and diverges" : U_N " oscillates" : fval(cas_subst(co, SN_, c_int(1))) > 0 ? U_N " increases without limit" : U_N " decreases without limit";
                 fl(w); answer_text(plab(w));
             }
@@ -904,7 +904,7 @@ static void grp_table(grp_t const *g)
         cursor_t q = { cell, 0 };
         m2_insert_string(&q, r < 0 && k < 0 ? "*" : r < 0 ? g->nm[k] : k < 0 ? g->nm[r] : g->nm[g->t[r][k]]);
     }
-    S->line(e, false);
+    xsi_row(e, false);
 }
 /* names split at commas: how many (each up to 13 characters, letters shown small) */
 static int grp_names(char const *s, char nm[][14], int max)

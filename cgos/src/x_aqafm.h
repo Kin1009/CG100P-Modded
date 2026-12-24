@@ -3,7 +3,7 @@
    inequalities, rational functions, conics, arc length and surface area, reduction formulae, Simpson's rule, Euler's
    method, oscillations and damping, the hyperbolic functions. Answers are checked by numbers before they are shown. */
 #define INFT "\x7f\x53"
-#define TO "\xe6\x91"
+#define TO_ "\xe6\x91"
 #define UNI "\xe6\xc3"
 #define SN "\xe5\xde"
 #define SMN "\xe5\xdc"
@@ -590,7 +590,7 @@ static bool t_flim(A, uint8_t const *ch)
             if(m1 < m2) { big = true; res = c_int(0); break; }
             if(m2) fw("Divide top and bottom by " R0 ":", c_powi(X, m2));
             fw(FRA(R0 "+...", R1 "+..."), cas_expand(c_mul(s1, c_powi(X, -m2))), cas_expand(c_mul(s2, c_powi(X, -m2))));
-            fw("As x" TO "0 the terms with x go to 0");
+            fw("As x" TO_ "0 the terms with x go to 0");
             res = m1 > m2 ? c_int(0) : sm(c_div(c1[m1], c2[m2]));
         }
         if(!res) return fail("Math ERROR", "No limit found", 1);
@@ -600,7 +600,7 @@ static bool t_flim(A, uint8_t const *ch)
         if(gn == 2 || gd == 2) return fail("Math ERROR", "No limit found", 1);
         bool z0 = gn == 0 && nv == 0 && gd == 0 && dv == 0, ii = gn == 1 && gd == 1;
         if(c_is(D, 1) && !turn) { }
-        else if(z0) { fw("Top: " R0 TO "0", N); fw("Bottom: " R0 TO "0", D); }
+        else if(z0) { fw("Top: " R0 TO_ "0", N); fw("Bottom: " R0 TO_ "0", D); }
         else if(ii) { fw("Top: " R0 " grows without limit", N); fw("Bottom: " R0 " grows without limit", D); }
         else {
             snprintf(w[0], 24, "%s", dtx(nv)); snprintf(w[1], 24, "%s", dtx(dv));
@@ -649,7 +649,7 @@ static bool t_flim(A, uint8_t const *ch)
     if(isfinite(g1) && fabs(g1 - want) > 2e-2 * (1 + fabs(want))) return fail("Math ERROR", "No limit found", 1);
     snprintf(l, sizeof l, "Limit=");
     S->value(plab(l), res);
-    if(inf) fw("So as x" TO INFT ", " R0 TO R1, f, res); else fw("So as x" TO R0 ", " R1 TO R2, at, f, res);
+    if(inf) fw("So as x" TO_ INFT ", " R0 TO_ R1, f, res); else fw("So as x" TO_ R0 ", " R1 TO_ R2, at, f, res);
     return !cas_error || fail("Math ERROR", NULL, 1);
 }
 

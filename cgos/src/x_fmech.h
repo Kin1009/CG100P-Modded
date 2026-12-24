@@ -136,7 +136,7 @@ static cx content(cx s, mono_t *c)
     if(n == 1) return c_int(1);
     if(c->k < 0) c->k = -c->k;
     cx d = c_mul(c_int(c->k), mono_val(c)), v[40];
-    for(int i = 0; i < n; i++) v[i] = cas_simplify(c_div(c_arg(s, i), d));
+    for(int i = 0; i < n; i++) v[i] = simp_div(c_arg(s, i), d);
     return c_sum(v, n);
 }
 /* times the numbers' common bottom, so that none has one; l: by what */
@@ -343,7 +343,7 @@ static bool under(cx e)
     for(int i = 0; c_type(e) >= C_FN && i < c_n(e); i++) if(under(c_arg(e, i))) return true;
     return false;
 }
-static cx xp(cx e) { return under(e) ? nice(e) : sm(cas_expand(e)); }
+static cx xp(cx e) { return under(e) ? nice(e) : sm_ex(e); }
 /* factorised where the CAS can (a number, or when it can't: as it is) */
 static cx ff(cx v)
 {
@@ -472,14 +472,14 @@ static bool lsolve(cx const *e, int ne, int const *s, int ns, cx *o)
         for(int q = 0; q <= ns; q++) { cx t = M[p][q]; M[p][q] = M[row][q]; M[row][q] = t; }
         for(int i = 0; i < ne; i++) {
             if(i == row || c_is(M[i][j], 0)) continue;
-            cx k = sm(c_div(M[i][j], M[row][j]));
+            cx k = sm_div(M[i][j], M[row][j]);
             for(int q = j; q <= ns; q++) M[i][q] = xp((c_sub(M[i][q], c_mul(k, M[row][q]))));
         }
         row++;
         if(cas_error) return false;
     }
     for(int i = row; i < ne; i++) if(fabs(sval(M[i][ns])) > 1e-9) return false;
-    for(int j = 0; j < ns; j++) o[j] = sm(c_div(M[j][ns], M[j][j]));
+    for(int j = 0; j < ns; j++) o[j] = sm_div(M[j][ns], M[j][j]);
     return !cas_error;
 }
 /* an angle: 30, a letter, or tan(T)=5/12 as printed. s, c, t: its sin, cos, tan; txt: as the lines name it */
@@ -489,7 +489,7 @@ static void ang_set(ang_t *o, double deg)
     cx r = c_mul(c_flt(deg), c_div(Pi(), c_int(180)));
     if(fabs(deg - round(deg)) < 1e-12) r = c_mul(c_rat((int64_t)llround(deg), 180), Pi());
     o->s = sm(c_fn(F_SIN, r)); o->c = sm(c_fn(F_COS, r));
-    o->t = c_is(o->c, 0) ? 0 : sm(c_div(o->s, o->c));
+    o->t = c_is(o->c, 0) ? 0 : sm_div(o->s, o->c);
     o->num = true;
     o->th = c_flt(deg);
 }
@@ -507,8 +507,8 @@ static bool ang_of(A, int f, char const *nm, ang_t *o, bool *ok)
         cx one = c_int(1), sq = sm(c_mul(v, v));
         if(k == 1) { o->s = v; o->c = rt((sm(c_sub(one, sq)))); }
         else if(k == 2) { o->c = v; o->s = rt((sm(c_sub(one, sq)))); }
-        else { cx h = rt((sm(c_add(one, sq)))); o->s = sm(c_div(v, h)); o->c = sm(c_div(one, h)); }
-        o->t = k == 3 ? v : c_is(o->c, 0) ? 0 : sm(c_div(o->s, o->c));
+        else { cx h = rt((sm(c_add(one, sq)))); o->s = sm_div(v, h); o->c = sm_div(one, h); }
+        o->t = k == 3 ? v : c_is(o->c, 0) ? 0 : sm_div(o->s, o->c);
         o->num = isnumv(o->s);
         if(o->num) o->th = c_flt(atan2(fval(o->s), fval(o->c)) * 180 / M_PI);
         else if(cas_error || !isfinite(sval(o->s))) { *ok = fail("Math ERROR", "sin, cos: at most 1", f); return false; }
@@ -696,7 +696,7 @@ static void pow_letters(cx e, bool in, bool *pw)
     if(c_type(e) < C_FN) return;
     for(int i = 0; i < c_n(e); i++) pow_letters(c_arg(e, i), in || (c_type(e) == C_POW && i == 1 && !(c_type(c_arg(e, 0)) == C_SYM && c_kind(c_arg(e, 0)) == S_E)), pw);
 }
-static void sym_name(int s, char *o) { if(s < 26) { o[0] = (char)(s == 23 ? 'x' : 'a' + s); o[1] = 0; } else strcpy(o, s == S_THETA ? THETA : s == S_X ? "x" : s == S_R ? "r" : "?"); }
+static void fm_sym_name(int s, char *o) { if(s < 26) { o[0] = (char)(s == 23 ? 'x' : 'a' + s); o[1] = 0; } else strcpy(o, s == S_THETA ? THETA : s == S_X ? "x" : s == S_R ? "r" : "?"); }
 static bool t_mdim(A)
 {
     bool ok = true;
@@ -716,7 +716,7 @@ static bool t_mdim(A)
                 static uint8_t const mlt[3] = { 12, 11, 19 };
                 cx r = c_arg(s, 1), v[3];
                 int l = c_kind(c_arg(s, 0));
-                for(int j = 0; j < 3; j++) { v[j] = sm(c_div(c_mul(c_sym(mlt[j]), cas_diff(r, mlt[j])), r)); if(cas_error || !isnumv(v[j])) return fail("Syntax ERROR", "Type it as I=ML" SQ, k + 1); }
+                for(int j = 0; j < 3; j++) { v[j] = sm_div(c_mul(c_sym(mlt[j]), cas_diff(r, mlt[j])), r); if(cas_error || !isnumv(v[j])) return fail("Syntax ERROR", "Type it as I=ML" SQ, k + 1); }
                 for(int j = 0; j < 3; j++) dim_of[l][j] = v[j];
                 said[l] = true; nsaid++;
                 char w[64];
@@ -779,7 +779,7 @@ static bool t_mdim(A)
             for(int k = 0; k < 3; k++) e[k] = c_sub(di[k], dm[k]);
             if(slot_in(dm) || !lsolve(e, 3, sl, 3, v) || slot_in(v)) { cas_error = 0; continue; }
             char nm[8], h[60], r[64];
-            sym_name(s, nm);
+            fm_sym_name(s, nm);
             snprintf(h, sizeof h, "Dimensions of %s", nm);
             head(h);
             fl("Terms that are equal or added have the same dimensions:");
@@ -808,7 +808,7 @@ static bool t_mdim(A)
         for(int j = 0; j < nu; j++) if(!said[un[j]]) {
             static char ms[72];
             char nm[8];
-            sym_name(un[j], nm);
+            fm_sym_name(un[j], nm);
             snprintf(ms, sizeof ms, "Say what %s is. Its dimensions\nfound before: at Mass\xb9length", nm);
             return fail("Missing Value", ms, 14);
         }
@@ -853,7 +853,7 @@ static bool t_mdim(A)
         for(int q = 0; q < np; q++) {
             fw(R0 " = " R1, c_sym(ps[q]), v[q]);
             char nm[8], l[12];
-            sym_name(ps[q], nm);
+            fm_sym_name(ps[q], nm);
             snprintf(l, sizeof l, "%s=", nm);
             sv(plab(l), v[q]);
         }
@@ -878,7 +878,7 @@ static bool t_mdim(A)
             for(int k = 0; k < 3; k++) if(c_cmp(d[k], d0[k])) same = false;
         }
         fl(same ? "Every term has the same dimensions, so the formula is dimensionally consistent." : "The dimensions are not the same, so the formula is not dimensionally consistent.");
-        answer_text(plab(same ? "Dimensionally consistent" : "Not dimensionally consistent"));
+        answer_p(same ? "Dimensionally consistent" : "Not dimensionally consistent");
     }
     else for(int j = 0; j < nu; j++) if(!said[un[j]]) return fail("Missing Value", "Say what more of the letters are", 1);
     return !cas_error;
@@ -948,9 +948,9 @@ static bool col_loss(col_t *c, cx loss, bool along)
     fl(along ? "Kinetic energy along the line of centres (the rest does not change):" : "Kinetic energy lost = before - after:");
     fw("before: " HALF TMS R0 TMS R1 "+" HALF TMS R2 TMS R3, dn(c->m[0]), sq(c->u[0]), dn(c->m[1]), sq(c->u[1]));
     fw("after: " HALF TMS R0 TMS R1 "+" HALF TMS R2 TMS R3, dn(c->m[0]), sq(k.v[0]), dn(c->m[1]), sq(k.v[1]));
-    cx ls = ff(sm(c_div(c_mul(c_mul(c->m[0], c->m[1]), c_mul(c_sub(c_int(1), c_mul(E, E)), c_mul(w, w))), c_mul(c_int(2), M))));
+    cx ls = ff(sm_div(c_mul(c_mul(c->m[0], c->m[1]), c_mul(c_sub(c_int(1), c_mul(E, E)), c_mul(w, w))), c_times(2, M)));
     fw("before - after = " R0 " = " R1, ls, dn(loss));
-    cx e2 = nice(c_sub(c_int(1), c_div(c_mul(c_int(2), c_mul(loss, M)), c_mul(c_mul(c->m[0], c->m[1]), c_mul(w, w)))));
+    cx e2 = nice(c_sub(c_int(1), c_div(c_times(2, c_mul(loss, M)), c_mul(c_mul(c->m[0], c->m[1]), c_mul(w, w)))));
     if(!e2 || cas_error) return fail("Math ERROR", "Check the kinetic energy lost", -1);
     fw("e" SQ " = " R0, nice(e2));
     int s = only_letter(e2);
@@ -966,7 +966,7 @@ static bool col_loss(col_t *c, cx loss, bool along)
     }
     sv(plab("e\xe5\xc2="), nice(e2));
     c->v[0] = k.v[0]; c->v[1] = k.v[1]; c->e = E;
-    if(s >= 0) { next_part(); head("Range: e is from 0 to 1"); fw("0 " LE " " R0 " " LE " 1", e2); range_row(e2, s, c_int(0), c_int(1), INFINITY); }
+    if(s >= 0) { part_head("Range: e is from 0 to 1"); fw("0 " LE " " R0 " " LE " 1", e2); range_row(e2, s, c_int(0), c_int(1), INFINITY); }
     return true;
 }
 /* what follows from the speeds: impulse, energy lost, which way A goes, joined together */
@@ -974,14 +974,12 @@ static void col_after(col_t *c, bool answers)
 {
     if(answers) { av("vA=", c->v[0], "m/s"); av("vB=", c->v[1], "m/s"); }
     if(isnumv(c->v[0]) && fval(c->v[0]) < -1e-12) fl("vA is negative: A goes back the way it came");
-    next_part();
-    head("Impulse = change in momentum");
+    part_head("Impulse = change in momentum");
     cx I = sm(c_mul(c->m[1], c_sub(c->v[1], c->u[1])));
     fw("On B: " R0 TMS R1 "-" R0 TMS R2 " = " R3, dn(c->m[1]), dn(c->v[1]), dn(c->u[1]), dn(I));
     fl("On A: the same size, the other way");
     av("Impulse=", ff(I), "N s");
-    next_part();
-    head("Kinetic energy lost");
+    part_head("Kinetic energy lost");
     cx b = c_add(kin(c->m[0], c->u[0]), kin(c->m[1], c->u[1])), f = c_add(kin(c->m[0], c->v[0]), kin(c->m[1], c->v[1])), L = xp((c_sub(b, f)));
     fw("before: " HALF TMS R0 TMS R1 "+" HALF TMS R2 TMS R3 " = " R4, dn(c->m[0]), sq(c->u[0]), dn(c->m[1]), sq(c->u[1]), dn(sm(b)));
     fw("after: " HALF TMS R0 TMS R1 "+" HALF TMS R2 TMS R3 " = " R4, dn(c->m[0]), sq(c->v[0]), dn(c->m[1]), sq(c->v[1]), dn(sm(f)));
@@ -1014,7 +1012,7 @@ static bool t_mcol(A)
         snprintf(l, sizeof l, "%s=", cn[k1]);
         av(l, r, k1 < 6 ? "m/s" : "");
         *col_f(&c, k1) = r;
-        if(c_is(c.e, 1)) { next_part(); head("Kinetic energy lost"); fl("Perfectly elastic (e=1): no kinetic energy is lost"); av("Energy lost=", c_int(0), "J"); }
+        if(c_is(c.e, 1)) { part_head("Kinetic energy lost"); fl("Perfectly elastic (e=1): no kinetic energy is lost"); av("Energy lost=", c_int(0), "J"); }
         return !cas_error;
     }
     int un = 0;
@@ -1024,8 +1022,7 @@ static bool t_mcol(A)
         if(!c.u[0] || !c.u[1] || !c.m[0] || !c.m[1]) return fail("Missing Value", "Fill in the masses and the\nspeeds before", 0);
         if(!col_loss(&c, loss, false)) return false;
         if(!isnumv(c.e) && c_type(c.e) == C_SYM) return true;
-        next_part();
-        head("Speeds after");
+        part_head("Speeds after");
         col_after(&c, true);
         return true;
     }
@@ -1070,15 +1067,13 @@ static bool t_mcol(A)
         cx v0 = sm(cas_subst(c.v[0], SEL, c_int(0))), v1 = sm(cas_subst(c.v[0], SEL, c_int(1)));
         double u0 = sval(c.u[0]);
         if(isfinite(d) && d > 0 && d < 1 && sval(v0) * u0 > 0 && sval(v1) * u0 < 0) {
-            next_part();
-            head("A goes back when vA is negative");
+            part_head("A goes back when vA is negative");
             fw(R0 " < 0", c.v[0]);
             fw("e > " R0 ", and e " LE " 1", r);
             fa(plab(""), "A goes back when " R0 " < e " LE " 1", r);
         }
-        next_part();
-        head("If they join together (e=0)");
-        cx j = sm(c_div(c_add(c_mul(c.m[0], c.u[0]), c_mul(c.m[1], c.u[1])), c_add(c.m[0], c.m[1])));
+        part_head("If they join together (e=0)");
+        cx j = sm_div(c_add(c_mul(c.m[0], c.u[0]), c_mul(c.m[1], c.u[1])), c_add(c.m[0], c.m[1]));
         fw(R0 TMS R1 "+" R2 TMS R3 " = (" R0 "+" R2 ")v", dn(c.m[0]), dn(c.u[0]), dn(c.m[1]), dn(c.u[1]));
         fw("v = " R0, dn(j));
         av("Joined: v=", j, "m/s");
@@ -1110,7 +1105,7 @@ static void ang_ans(char const *l, char const *w, cx const *v)
         ans_num(l, d, DEG);
     }
     else if(!c_is(v[1], 0) && !c_is(v[0], 0)) {
-        cx t = sm(c_div(v[1], v[0]));
+        cx t = sm_div(v[1], v[0]);
         char b[60];
         snprintf(b, sizeof b, "%s: tan(angle with %s) = " R0, w, vswap ? "j" : IU);
         fw(b, t);
@@ -1194,7 +1189,7 @@ static bool t_mobl(A, uint8_t const *ch)
     for(int k = 0; k < 2; k++) {
         if(back) u[k][1] = v[k][1]; else if(!hv[k]) v[k][1] = u[k][1];
         if(ha[k] && !c.v[k] && !c_is(v[k][1], 0) && af[k].t) {
-            c.v[k] = sm(c_div(v[k][1], af[k].t));
+            c.v[k] = sm_div(v[k][1], af[k].t);
             char t[80];
             snprintf(t, sizeof t, "%c after: tan %s = " R0 "\xb9v, v = " R1, 'A' + k, af[k].txt);
             fw(t, dn(v[k][1]), dn(c.v[k]));
@@ -1202,8 +1197,7 @@ static bool t_mobl(A, uint8_t const *ch)
     }
     if(loss && !e) {
         if(!col_loss(&c, loss, true)) return false;
-        next_part();
-        head("Velocities after");
+        part_head("Velocities after");
     }
     else {
         bool fe_ = !c.e;
@@ -1225,8 +1219,7 @@ static bool t_mobl(A, uint8_t const *ch)
             av_vec(k ? "vB=" : "vA=", v[k], "m/s");
             if(!c_is(v[k][1], 0) && isnumv(v[k][0]) && isnumv(v[k][1])) av(k ? "Speed of B=" : "Speed of A=", vmagn(v[k]), "m/s");
         }
-        next_part();
-        head("Directions");
+        part_head("Directions");
         for(int k = 0; k < 2; k++) { snprintf(tx, sizeof tx, "%c, angle with %s=", 'A' + k, li); ang_ans(tx, k ? "B" : "A", v[k]); }
         if(!c_is(u[1][1], 0) && isnumv(vmagn(u[1])) && isnumv(vmagn(v[1])) && fval(vmagn(v[1])) > 0) {      /* B turned through */
             double b0 = dg(atan2(fval(u[1][1]), fval(u[1][0]))), b1 = dg(atan2(fval(v[1][1]), fval(v[1][0]))), d = fabs(b1 - b0);
@@ -1239,7 +1232,7 @@ static bool t_mobl(A, uint8_t const *ch)
             cx cr = xp((c_sub(c_mul(u[0][0], v[0][1]), c_mul(u[0][1], v[0][0])))), dt = xp((c_add(c_mul(u[0][0], v[0][0]), c_mul(u[0][1], v[0][1]))));
             if(isnumv(cr) && isnumv(dt)) { double d = dg(atan2(fabs(fval(cr)), fval(dt))); fw("A turns through " R0 DEG, dn(c_flt(d))); ans_num("A turns through=", d, DEG); }
             else if(!c_is(dt, 0)) {
-                cx t = sm(c_div(cr, dt));
+                cx t = sm_div(cr, dt);
                 int s = only_letter(t);
                 if(s >= 0 && c_type(u[0][0]) != C_NUM && !c_free_of(t, s)) {   /* in tan of the angle: sin = T cos */
                     cx tt = cas_subst(cas_subst(t, s, c_fn(F_ATAN, c_sym(19))), 19, c_sym(19)), r = sm(tt);
@@ -1270,8 +1263,7 @@ static bool t_mobl(A, uint8_t const *ch)
     snprintf(tx, sizeof tx, "Impulse (along %s)=", li);
     if(isnumv(I)) av("Impulse=", I, "N s"); else sv(plab(tx), If);
     if(!loss) {
-        next_part();
-        head("Kinetic energy lost");
+        part_head("Kinetic energy lost");
         cx L = xp((c_sub(c_add(kin(m[0], u[0][0]), kin(m[1], u[1][0])), c_add(kin(m[0], v[0][0]), kin(m[1], v[1][0])))));
         snprintf(tx, sizeof tx, "Only the %s parts change:", li);
         fl(tx);
@@ -1281,7 +1273,7 @@ static bool t_mobl(A, uint8_t const *ch)
         if(!f || cas_error) { cas_error = 0; f = L; }
         fw("lost = " R0, dn(f));
         av("Energy lost=", f, "J");
-        cx all = sm(c_add(kin(m[0], vmagn(u[0])), kin(m[1], vmagn(u[1])))), p = c_is(all, 0) ? 0 : gf(sm(c_div(c_mul(c_int(100), L), all)));
+        cx all = sm(c_add(kin(m[0], vmagn(u[0])), kin(m[1], vmagn(u[1])))), p = c_is(all, 0) ? 0 : gf(sm_div(c_times(100, L), all));
         if(p && isnumv(p) && fval(p) > 0) { fw("Total before = " R0 ", so " R1 "% is lost", dn(all), dn(p)); ans_num("% of KE lost=", fval(p), "%"); }
         cas_error = 0;
     }
@@ -1311,7 +1303,7 @@ static bool t_mwall(A, uint8_t const *ch)
     head("Into the surface and along it");
     if(!hu && h1) {
         u[p] = c_int(0);
-        u[n] = sm(c_neg(c_sqrt(c_mul(c_int(2), c_mul(m_g, h1)))));
+        u[n] = sm(c_neg(c_sqrt(c_times(2, c_mul(m_g, h1)))));
         fw("Falls " R0 " m: u" SQ " = 2" TMS "g" TMS R0 ", u = " R1, dn(h1), dn(c_neg(u[n])));
         hu = true;
     }
@@ -1319,7 +1311,7 @@ static bool t_mwall(A, uint8_t const *ch)
     cx vn = hv ? (c_is(v[1], 0) && c_free_of(cas_parse(a[4]), S_I) ? (sval(u[n]) < 0 ? v[0] : c_neg(v[0])) : v[n]) : 0;
     cas_error = 0;
     if(h2 && !vn) {
-        vn = rt((c_mul(c_int(2), c_mul(m_g, h2))));
+        vn = rt((c_times(2, c_mul(m_g, h2))));
         if(sval(u[n]) > 0) vn = c_neg(vn);
         fw("Rises " R0 " m: v" SQ " = 2" TMS "g" TMS R0 ", v = " R1, dn(h2), dn(sval(vn) < 0 ? c_neg(vn) : vn));
     }
@@ -1327,8 +1319,8 @@ static bool t_mwall(A, uint8_t const *ch)
     cx kp = fe(a, 12, &ok), tot = fe(a, 13, &ok);
     if(!ok) return false;
     if(kp && !e && !vn) {                   /* its kinetic energy after is kp % of before */
-        cx U2 = sm(c_add(c_mul(u[n], u[n]), c_mul(u[p], u[p]))), k = sm(c_div(kp, c_int(100)));
-        cx e2 = sm(c_div(c_sub(c_mul(k, U2), c_mul(u[p], u[p])), c_mul(u[n], u[n])));
+        cx U2 = sm(c_add(c_mul(u[n], u[n]), c_mul(u[p], u[p]))), k = sm_div(kp, c_int(100));
+        cx e2 = sm_div(c_sub(c_mul(k, U2), c_mul(u[p], u[p])), c_mul(u[n], u[n]));
         fw("Before: into it " R0 ", along it " R1, dn(sval(u[n]) < 0 ? c_neg(u[n]) : u[n]), dn(sval(u[p]) < 0 ? c_neg(u[p]) : u[p]));
         fw("After: away from it " R0 "e, along it " R1, dn(sval(u[n]) < 0 ? c_neg(u[n]) : u[n]), dn(sval(u[p]) < 0 ? c_neg(u[p]) : u[p]));
         fw("KE after = " R0 TMS "KE before:", dn(k));
@@ -1340,18 +1332,18 @@ static bool t_mwall(A, uint8_t const *ch)
         av("e=", e, "");
     }
     if(tot && !e && !vn && c_is(u[p], 0)) {     /* 2u/g (1/2+e+e^2+...) = tot */
-        cx t0 = sm(c_div(sval(u[n]) < 0 ? c_neg(u[n]) : u[n], m_g)), k = sm(c_div(tot, t0));
+        cx t0 = sm_div(sval(u[n]) < 0 ? c_neg(u[n]) : u[n], m_g), k = sm_div(tot, t0);
         fw("First fall: t = u\xb9g = " R0, dn(t0));
-        fw("Each bounce takes 2" TMS "(speed up)\xb9g: " R0 "e, " R0 "e" SQ ", ...", dn(sm(c_mul(c_int(2), t0))));
-        fw("Sum to infinity: " R0 "+" FRA(R1 "e", "1-e") " = " R2, dn(t0), dn(sm(c_mul(c_int(2), t0))), dn(tot));
-        e = sm(c_div(c_sub(k, c_int(1)), c_add(k, c_int(1))));
+        fw("Each bounce takes 2" TMS "(speed up)\xb9g: " R0 "e, " R0 "e" SQ ", ...", dn(sm(c_times(2, t0))));
+        fw("Sum to infinity: " R0 "+" FRA(R1 "e", "1-e") " = " R2, dn(t0), dn(sm(c_times(2, t0))), dn(tot));
+        e = sm_div(c_sub(k, c_int(1)), c_add(k, c_int(1)));
         fw("e = " R0, dn(e));
         if(isnumv(e) && (fval(e) < 0 || fval(e) > 1)) return fail("Math ERROR", "It falls for longer than that:\ncheck the values", 13);
         av("e=", e, "");
     }
     if(!vn && I && m) { vn = sm(sval(u[n]) > 0 ? c_sub(u[n], c_div(I, m)) : c_add(u[n], c_div(I, m))); fw("Impulse = change in momentum: v = " R0 "-" R1 "\xb9" R2 " = " R3, dn(sval(u[n]) > 0 ? u[n] : c_neg(u[n])), dn(I), dn(m), dn(sval(u[n]) > 0 ? vn : c_neg(vn))); }
     if(!vn && loss && m && !e) {
-        cx e2 = sm(c_sub(c_int(1), c_div(c_mul(c_int(2), loss), c_mul(m, c_mul(u[n], u[n])))));
+        cx e2 = sm(c_sub(c_int(1), c_div(c_times(2, loss), c_mul(m, c_mul(u[n], u[n])))));
         fw("Energy lost: " HALF TMS R0 TMS R1 "(1-e" SQ ") = " R2, dn(m), sq(sval(u[n]) > 0 ? u[n] : c_neg(u[n])), dn(loss));
         fw("e" SQ " = " R0, dn(e2));
         if(isnumv(e2) && fval(e2) < 0) return fail("Math ERROR", "More energy is lost than it has", 8);
@@ -1383,17 +1375,16 @@ static bool t_mwall(A, uint8_t const *ch)
         }
     }
     if(a[14][0] && !vert && isnumv(u[n]) && isnumv(u[p]) && isnumv(e) && fval(e) < 1) {      /* g filled in: bouncing until it stops */
-        next_part();
-        head("It keeps bouncing");
-        cx up = sm(sval(u[n]) < 0 ? c_neg(u[n]) : u[n]), T1 = sm(c_div(c_mul(c_int(2), up), m_g)), q = sm(c_sub(c_int(1), e));
+        part_head("It keeps bouncing");
+        cx up = sm(sval(u[n]) < 0 ? c_neg(u[n]) : u[n]), T1 = sm_div(c_times(2, up), m_g), q = sm(c_sub(c_int(1), e));
         bool drop = h1 != 0;
-        if(drop) T1 = sm(c_div(up, m_g));
+        if(drop) T1 = sm_div(up, m_g);
         fw(drop ? "Falling: 0+gt = " R0 ", t = " R1 : "Up at " R0 " and back: 0 = " R0 "t-" HALF "gt" SQ ", T1 = " R1, dn(up), dn(T1));
         av(drop ? "First fall: t=" : "T1=", T1, "s");
         fw("Each bounce: e" TMS "the speed, so e" TMS "the time, e = " R0, dn(e));
-        if(drop) fw("The n th bounce takes " R0 TMS "(" R1 ")\x04n\x03", dn(sm(c_mul(c_int(2), T1))), dn(e));
+        if(drop) fw("The n th bounce takes " R0 TMS "(" R1 ")\x04n\x03", dn(sm(c_times(2, T1))), dn(e));
         else { fw("Tn = T1" TMS "e\x04n-1\x03 = " R0 TMS "(" R1 ")\x04n-1\x03", dn(T1), dn(e)); fa(plab("Tn="), R0 TMS "(" R1 ")\x04n-1\x03", dn(T1), dn(e)); }
-        cx S_ = drop ? sm(c_add(T1, c_div(c_mul(c_mul(c_int(2), T1), e), q))) : sm(c_div(T1, q));
+        cx S_ = drop ? sm(c_add(T1, c_div(c_mul(c_times(2, T1), e), q))) : sm_div(T1, q);
         fw(drop ? "Sum to infinity: t+2te\xb9(1-e) = " R0 : "Sum to infinity: T1\xb9(1-e) = " R0, dn(S_));
         av("Stops bouncing after=", S_, "s");
         if(!c_is(u[p], 0)) {
@@ -1405,14 +1396,13 @@ static bool t_mwall(A, uint8_t const *ch)
         }
     }
     if(!m && !(I && !m)) return true;
-    next_part();
-    head("Impulse and energy lost");
+    part_head("Impulse and energy lost");
     cx dv = sm(c_sub(vn, u[n]));
     if(sval(dv) < 0) dv = sm(c_neg(dv));
-    if(!m) { m = sm(c_div(I, dv)); fw("m = " R0 "\xb9" R1 " = " R2, dn(I), dn(dv), dn(m)); av("Mass=", m, "kg"); }
+    if(!m) { m = sm_div(I, dv); fw("m = " R0 "\xb9" R1 " = " R2, dn(I), dn(dv), dn(m)); av("Mass=", m, "kg"); }
     else if(!I) { I = sm(c_mul(m, dv)); fw("Impulse = m(v-u) = " R0 TMS R1 " = " R2, dn(m), dn(dv), dn(I)); av("Impulse=", I, "N s"); }
     if(t) {
-        cx N = sm(c_div(I, t)), W = c_mul(m, m_g);
+        cx N = sm_div(I, t), W = c_mul(m, m_g);
         fw("Impulse = Ft: F = " R0 "\xb9" R1 " = " R2, dn(I), dn(t), dn(N));
         av("Force=", N, "N");
         if(!vert) { fw("Normal contact force: F+mg = " R0, dn(sm(c_add(N, W)))); av("Contact force with weight=", c_add(N, W), "N"); }
@@ -1470,7 +1460,7 @@ static bool mimp3(A, bool *res)
     head("Impulse = change in momentum");
     for(int i = 0; i < 3; i++) if(sz[i]) {
         cx g = vmagn(v[i]), w[3];
-        for(int k = 0; k < 3; k++) w[k] = sm(c_div(c_mul(sz[i], v[i][k]), g));
+        for(int k = 0; k < 3; k++) w[k] = sm_div(c_mul(sz[i], v[i][k]), g);
         vrow(NULL, "Size of " V0 " = " R0, VS(v[i]), dn(g));
         vrow(NULL, i == 2 ? "I = " R0 "\xb9" R1 TMS "(" V0 ") = " V1 : "Velocity = " R0 "\xb9" R1 TMS "(" V0 ") = " V1, VS(v[i], w), dn(sz[i]), dn(g));
         for(int k = 0; k < 3; k++) v[i][k] = w[k];
@@ -1486,8 +1476,7 @@ static bool mimp3(A, bool *res)
         av_vec(n[0] ? "v=" : "u=", x, "m/s");
         av("Speed=", vmagn(x), "m/s");
     }
-    next_part();
-    head("Change in kinetic energy");
+    part_head("Change in kinetic energy");
     cx vv = vmagn(w), uu = vmagn(u), K = sm(c_sub(kin(m, vv), kin(m, uu)));
     fw(HALF TMS R0 TMS R1 "-" HALF TMS R0 TMS R2 " = " R3, dn(m), sq(vv), sq(uu), dn(K));
     av("Change in energy=", K, "J");
@@ -1516,7 +1505,7 @@ static bool t_mimp(A)
     }
     if(!m && hI && hu && hv) {
         int k = c_is(sm(c_sub(v[0], u[0])), 0) ? 1 : 0;
-        m = sm(c_div(I[k], c_sub(v[k], u[k])));
+        m = sm_div(I[k], c_sub(v[k], u[k]));
         fw(R0 " = m(" R1 "-" R2 "), m = " R3, dn(I[k]), dn(v[k]), dn(u[k]), dn(m));
         av("Mass=", m, "kg");
         return true;
@@ -1553,14 +1542,12 @@ static bool t_mimp(A)
     }
     else { if(nI) av("I=", I[0], "N s"); else if(!hv) av("v=", v[0], "m/s"); else av("u=", u[0], "m/s"); }
     if(t && !hF) {
-        next_part();
-        head("Force = impulse\xb9time");
-        for(int k = 0; k < 2; k++) F[k] = sm(c_div(I[k], t));
+        part_head("Force = impulse\xb9time");
+        for(int k = 0; k < 2; k++) F[k] = sm_div(I[k], t);
         vrow(NULL, vec ? "F = (" V0 ")\xb9" R0 " = " V1 : "F = " R1 "\xb9" R0 " = " R2, VS(I, F), dn(t), dn(I[0]), dn(F[0]));
         if(vec) av_vec("F=", F, "N"); else av("F=", F[0], "N");
     }
-    next_part();
-    head("Change in kinetic energy");
+    part_head("Change in kinetic energy");
     cx vv = xp((c_add(c_mul(v[0], v[0]), c_mul(v[1], v[1])))), uu = xp((c_add(c_mul(u[0], u[0]), c_mul(u[1], u[1])))), K = sm(c_mul(c_mul(c_rat(1, 2), m), c_sub(vv, uu)));
     fw(HALF TMS R0 TMS R1 "-" HALF TMS R0 TMS R2 " = " R3, dn(m), dn(vv), dn(uu), dn(K));
     av("Change in energy=", K, "J");
@@ -1616,10 +1603,9 @@ static bool t_mpow(A, uint8_t const *ch)
             fw(road ? "Pt = (change in KE)+(change in PE)+W" : "Pt = (change in KE)+W");
             fw("W = " R0, dn(W));
             av("Work against resistance=", W, "J");
-            next_part();
-            head("The resistance, if it is constant");
+            part_head("The resistance, if it is constant");
             fw("Speeding up steadily: d = " HALF "(u+v)t = " HALF "(" R0 "+" R1 ")" TMS R2 " = " R3, dn(q[1]), dn(ve), dn(T), dn(s));
-            cx r = sm(c_div(W, s));
+            cx r = sm_div(W, s);
             fw("W = Rd: R = " R0 "\xb9" R1 " = " R2, dn(W), dn(s), dn(r));
             av("Distance=", s, "m"); av("Resistance=", r, "N");
             return !cas_error;
@@ -1628,7 +1614,7 @@ static bool t_mpow(A, uint8_t const *ch)
             cx ac = q[4];
             head("Force and power");
             if(d) {
-                ac = sm(c_div(c_sub(c_mul(ve, ve), c_mul(q[1], q[1])), c_mul(c_int(2), d)));
+                ac = sm_div(c_sub(c_mul(ve, ve), c_mul(q[1], q[1])), c_times(2, d));
                 fw("v" SQ " = u" SQ "+2as: " R0 " = " R1 "+2a" TMS R2, sq(ve), sq(q[1]), dn(d));
                 fw("a = " R0, dn(ac));
                 av("Acceleration=", ac, "m/s\xe5\xc2");
@@ -1770,7 +1756,7 @@ static bool mwe_angle(cx m, cx u, cx v, cx d, ang_t *g, int way, cx mu, cx rs, c
     if(!isfinite(A_) || !isfinite(k) || !isfinite(c)) return fail("Missing Value", "Numbers are needed to find the\npull's angle", 9);
     if(k == 0) {
         fw(R0 TMS R1 " cos " AL " = " R2, dn(P), dn(d), gd(C));
-        fw("cos " AL " = " R0, gd(sm(c_div(C, Pd))));
+        fw("cos " AL " = " R0, gd(sm_div(C, Pd)));
         if(fabs(c) > fabs(A_)) return fail("Math ERROR", "The pull is too small for that:\ncheck the values", 8);
         al = dg(acos(c / A_));
     }
@@ -1865,8 +1851,8 @@ static bool t_mwe(A, uint8_t const *ch)
     av(t, r, un[s]);
     if(s == P) { cx w = sm(c_mul(c_mul(r, ca), x[D])); fw(hal ? "Work done by it = Pd cos " AL " = " R0 : "Work done by it = Pd = " R0, gd(w)); av("Work done by it=", w, "J"); }
     if(s == RS && way < 3 && !fric) {        /* the resistance as friction */
-        cx mu = sm(c_div(r, c_sub(c_mul(mg, g.c), c_mul(x[P], sa))));
-        if(isnumv(gf(mu)) && !cas_error) { next_part(); head("If it is friction: F = " MU "R"); fw(MU " = " R0 "\xb9" R1 " = " R2, dn(rn), gd((c_sub(c_mul(mg, g.c), c_mul(x[P], sa)))), gd((mu))); av(MU "=", mu, ""); }
+        cx mu = sm_div(r, c_sub(c_mul(mg, g.c), c_mul(x[P], sa)));
+        if(isnumv(gf(mu)) && !cas_error) { part_head("If it is friction: F = " MU "R"); fw(MU " = " R0 "\xb9" R1 " = " R2, dn(rn), gd((c_sub(c_mul(mg, g.c), c_mul(x[P], sa)))), gd((mu))); av(MU "=", mu, ""); }
         cas_error = 0;
     }
     return !cas_error;
@@ -1925,10 +1911,9 @@ static bool t_mblk(A, uint8_t const *ch)
     snprintf(t, sizeof t, "%s=", nm[s]);
     if(isnumv(rn)) ans_num(t, fval(rn), s == D ? "m" : s == V ? "m/s" : ""); else av(t, r, "");
     {                                       /* the model */
-        next_part();
-        head("To improve the model");
+        part_head("To improve the model");
         fl("Give the rope a mass, or let the pulley have friction, or give the blocks their size, or use a more accurate g");
-        answer_text(plab("Include the rope's mass"));
+        answer_p("Include the rope's mass");
     }
     return !cas_error;
 }
@@ -1971,7 +1956,7 @@ static bool t_mhc(A, uint8_t const *ch)
         for(int k = 0; k < 2; k++) {
             ang_t *w = k ? &b : &g;
             memset(w, 0, sizeof *w);
-            w->s = sm(c_div(q[R], k ? p2 : p1)); w->c = rt(sm(c_sub(c_int(1), c_mul(w->s, w->s))));
+            w->s = sm_div(q[R], k ? p2 : p1); w->c = rt(sm(c_sub(c_int(1), c_mul(w->s, w->s))));
             strcpy(w->txt, k ? AL : THETA);
             w->num = true; w->th = c_flt(dg(asin(fval(w->s))));
             fw(k ? "Lower part: sin " AL " = r\xb9" R1 " = " R0 ", cos " AL " = " R2 : "Upper part: sin " THETA " = r\xb9" R1 " = " R0 ", cos " THETA " = " R2, dn(w->s), dn(k ? p2 : p1), dn(w->c));
@@ -1988,12 +1973,12 @@ static bool t_mhc(A, uint8_t const *ch)
     if(hw && !q[T]) { q[T] = sm(c_mul(hw, G_())); head("The mass that hangs"); fw("It is at rest: T = " R0 "g = " R1, dn(hw), gd(q[T])); av("Tension=", q[T], "N"); next_part(); }
     if(ch[0] == 3) {
         if(!hg) return fail("Missing Value", "Fill in the angle between the\ncone's side and its axis", 3);
-        if(!q[W] && q[V] && q[R]) q[W] = sm(c_div(q[V], q[R]));
+        if(!q[W] && q[V] && q[R]) q[W] = sm_div(q[V], q[R]);
         return mhc_cone(q[M], &g, q[W], q[R], q[L], dep, q[T], g.txt);
     }
     if(ch[0] == 4) return mhc_table(q[M], q[R] ? q[R] : q[L], q[W], q[V], q[T]);
     if(ch[0] == 5) {
-        if(!q[W] && q[V] && q[R]) q[W] = sm(c_div(q[V], q[R]));
+        if(!q[W] && q[V] && q[R]) q[W] = sm_div(q[V], q[R]);
         return mhc_ring(q[M], hg ? &g : NULL, hb ? &b : NULL, q[W], q[R], dep, q[T]);
     }
     if(ch[0] == 2) q[L] = 0;
@@ -2004,28 +1989,28 @@ static bool t_mhc(A, uint8_t const *ch)
         head("The angle");
         double c = NAN;
         if(q[T]) {
-            cx k = sm(c_div(mg, q[T]));
+            cx k = sm_div(mg, q[T]);
             snprintf(t, sizeof t, "Vertically: %s cos " THETA " = mg", F1); fl(t);
             fw(R0 "cos " THETA " = " R1 "g", dn(q[T]), dn(q[M]));
             fw("cos " THETA " = " R0, gd((k)));
             c = fval(gf(k));
             g.c = k; g.s = rt((sm(c_sub(c_int(1), c_mul(k, k)))));
         }
-        else if(q[L] && q[R]) { g.s = sm(c_div(q[R], q[L])); g.c = rt((sm(c_sub(c_int(1), c_mul(g.s, g.s))))); fw("sin " THETA " = r\xb9l = " R0, dn(g.s)); c = fval(g.c); }
+        else if(q[L] && q[R]) { g.s = sm_div(q[R], q[L]); g.c = rt((sm(c_sub(c_int(1), c_mul(g.s, g.s))))); fw("sin " THETA " = r\xb9l = " R0, dn(g.s)); c = fval(g.c); }
         else if(q[L] && q[W]) {
-            g.c = sm(c_div(G_(), c_mul(q[L], c_mul(q[W], q[W])))); g.s = rt((sm(c_sub(c_int(1), c_mul(g.c, g.c)))));
+            g.c = sm_div(G_(), c_mul(q[L], c_mul(q[W], q[W]))); g.s = rt((sm(c_sub(c_int(1), c_mul(g.c, g.c)))));
             fl("Vertically: T cos " THETA " = mg"); fl("Towards the centre: T sin " THETA " = mr" OMEGA SQ ", r = l sin " THETA ", so T = ml" OMEGA SQ);
             fw("cos " THETA " = g\xb9(l" OMEGA SQ ") = " R0, gd((g.c)));
             c = fval(gf(g.c));
         }
         else if(q[R] && (q[W] || q[V])) {
             cx w2 = q[W] ? c_mul(q[R], c_mul(q[W], q[W])) : c_div(c_mul(q[V], q[V]), q[R]);
-            g.t = sm(c_div(w2, G_()));
+            g.t = sm_div(w2, G_());
             snprintf(t, sizeof t, "Vertically: %s cos " THETA " = mg", F1); fl(t);
             snprintf(t, sizeof t, "Towards the centre: %s sin " THETA " = %s", F1, q[W] ? "mr" OMEGA SQ : "mv" SQ "\xb9r"); fl(t);
             fw("Divide: tan " THETA " = " R0, gd((g.t)));
             cx h = rt((sm(c_add(c_int(1), c_mul(g.t, g.t)))));
-            g.s = sm(c_div(g.t, h)); g.c = sm(c_div(c_int(1), h));
+            g.s = sm_div(g.t, h); g.c = sm_div(c_int(1), h);
             c = fval(gf(g.c));
         }
         else return fail("Missing Value", "Fill in the angle, or the\ntension, or the length and " OMEGA, 3);
@@ -2037,7 +2022,7 @@ static bool t_mhc(A, uint8_t const *ch)
             snprintf(g.txt, sizeof g.txt, THETA);
             g.s = c_flt(sin(d * M_PI / 180)); g.c = c_flt(c); g.t = c_flt(tan(d * M_PI / 180));
         }
-        else { sv(plab("cos " THETA "="), g.c); snprintf(g.txt, sizeof g.txt, THETA); if(!g.t) g.t = sm(c_div(g.s, g.c)); }
+        else { sv(plab("cos " THETA "="), g.c); snprintf(g.txt, sizeof g.txt, THETA); if(!g.t) g.t = sm_div(g.s, g.c); }
         next_part();
     }
     if(!q[R] && q[L]) { q[R] = sm(c_mul(q[L], g.s)); head("Radius"); snprintf(t, sizeof t, "r = l sin %s = " R0, g.txt); fw(t, gd((q[R]))); av("r=", q[R], "m"); next_part(); }
@@ -2057,7 +2042,7 @@ static bool t_mhc(A, uint8_t const *ch)
         fw("T = " R0, gd((o[0]))); fw("S = " R0, gd((o[1])));
         av("T (upper)=", o[0], "N"); av("S (lower)=", o[1], "N");
         double so = fval(gf(o[1]));
-        if(isfinite(so)) { fl(so > 0 ? "S > 0, so both strings are taut" : "S is not more than 0: the lower string would be slack"); if(so <= 0) answer_text(plab("The lower string is slack")); return true; }
+        if(isfinite(so)) { fl(so > 0 ? "S > 0, so both strings are taut" : "S is not more than 0: the lower string would be slack"); if(so <= 0) answer_p("The lower string is slack"); return true; }
         fl("Both strings are taut when S > 0");
         cx k = root1(o[1], c_type(q[W]) == C_SYM ? c_kind(q[W]) : 22);
         if(k && c_type(q[W]) == C_SYM) { fw("S > 0 when " OMEGA SQ " > " R0, sm(c_mul(k, k))); sv(plab("Taut: " OMEGA "\xe5\xc2>"), sm(c_mul(k, k))); }
@@ -2067,19 +2052,18 @@ static bool t_mhc(A, uint8_t const *ch)
     bool fT = !q[T];
     head(str ? "Forces on the particle" : "Forces: weight and contact force");
     snprintf(t, sizeof t, "Vertically: %s cos %s = mg", F1, g.txt); fl(t);
-    if(fT) { q[T] = sm(c_div(mg, g.c)); snprintf(t, sizeof t, "%s = " R0, F1); fw(t, gd((q[T]))); }
+    if(fT) { q[T] = sm_div(mg, g.c); snprintf(t, sizeof t, "%s = " R0, F1); fw(t, gd((q[T]))); }
     snprintf(t, sizeof t, "Towards the centre: %s sin %s = %s", F1, g.txt, q[V] && !q[W] ? "mv" SQ "\xb9r" : "mr" OMEGA SQ); fl(t);
     cx t1 = sm(g.t ? g.t : c_div(g.s, g.c));
     if(q[R]) fw(R0 TMS R1 " = " R2 TMS R3 TMS OMEGA SQ, gd((q[T])), dn(g.s), dn(q[M]), gd((q[R])));
     if(fT) av(str ? "Tension=" : "Contact force=", q[T], "N");
-    if(!q[W] && q[V] && q[R]) { q[W] = sm(c_div(q[V], q[R])); }
-    if(!q[W] && q[R]) { q[W] = rt((sm(c_div(c_mul(G_(), t1), q[R])))); fw(OMEGA " = " R0, gd((q[W]))); av(OMEGA "=", q[W], "rad/s"); }
-    if(!q[R] && q[W]) { q[R] = sm(c_div(c_mul(G_(), t1), c_mul(q[W], q[W]))); fw("r = " R0, gd((q[R]))); av("r=", q[R], "m"); }
-    if(!q[R] && q[V]) { q[R] = sm(c_div(c_mul(q[V], q[V]), c_mul(G_(), t1))); fw("r = v" SQ "\xb9(g tan " THETA ") = " R0, gd((q[R]))); av("r=", q[R], "m"); q[W] = sm(c_div(q[V], q[R])); }
+    if(!q[W] && q[V] && q[R]) { q[W] = sm_div(q[V], q[R]); }
+    if(!q[W] && q[R]) { q[W] = rt((sm_div(c_mul(G_(), t1), q[R]))); fw(OMEGA " = " R0, gd((q[W]))); av(OMEGA "=", q[W], "rad/s"); }
+    if(!q[R] && q[W]) { q[R] = sm_div(c_mul(G_(), t1), c_mul(q[W], q[W])); fw("r = " R0, gd((q[R]))); av("r=", q[R], "m"); }
+    if(!q[R] && q[V]) { q[R] = sm_div(c_mul(q[V], q[V]), c_mul(G_(), t1)); fw("r = v" SQ "\xb9(g tan " THETA ") = " R0, gd((q[R]))); av("r=", q[R], "m"); q[W] = sm_div(q[V], q[R]); }
     if(!q[W] || !q[R]) return true;
-    next_part();
-    head("Speed, energy and period");
-    cx v = q[V] ? q[V] : sm(c_mul(q[R], q[W])), K = sm(kin(q[M], v)), P = sm(c_div(c_mul(c_int(2), Pi()), q[W]));
+    part_head("Speed, energy and period");
+    cx v = q[V] ? q[V] : sm(c_mul(q[R], q[W])), K = sm(kin(q[M], v)), P = sm_div(c_times(2, Pi()), q[W]);
     fw("v = r" OMEGA " = " R0, gd((v)));
     fw("KE = " HALF "mv" SQ " = " R0, gd((K)));
     fw("Period = 2" PIC "\xb9" OMEGA " = " R0, gd((P)));
@@ -2120,7 +2104,7 @@ static bool t_mvc(A, uint8_t const *ch)
     cx hP = c_mul(r, c_sub(c_int(1), C));
     static char const *const sn[] = { "cos " THETA };
     slots(sn, 1);
-    cx v2 = xp((c_add(c_mul(u, u), c_mul(c_mul(c_int(2), g_), c_sub(h0, hP)))));
+    cx v2 = xp((c_add(c_mul(u, u), c_mul(c_times(2, g_), c_sub(h0, hP)))));
     head("Speed at P: energy is conserved");
     fl(top ? THETA ": between OP and the upward vertical" : THETA ": between OP and the downward vertical");
     fw("At the start: height above the lowest point = " R0 ", PE = mg" TMS R0, h0);
@@ -2138,8 +2122,7 @@ static bool t_mvc(A, uint8_t const *ch)
     fa(plab("R (or T)="), R0, Rf);
     cx cP = 0;
     if(ch[12]) {                            /* the vertical part of its acceleration: v^2/r inwards, g sin along the circle */
-        next_part();
-        head("Acceleration, downwards");
+        part_head("Acceleration, downwards");
         cx y = c_sym(S_F0), s2_ = c_sub(c_int(1), c_mul(y, y)), ai = c_div(v2, r), dw = xp(c_add(c_mul(top ? ai : c_neg(ai), y), c_mul(g_, s2_)));
         fw("Towards O: v" SQ "\xb9r = " R0, xp(ai));
         fl("Along the circle: mg sin " THETA " = ma, so g sin " THETA);
@@ -2150,8 +2133,7 @@ static bool t_mvc(A, uint8_t const *ch)
         cx dd = cas_diff(dw, S_F0), c1 = dd ? lin1(dd, S_F0) : 0;
         double cd = c1 ? fval(gf(c1)) : NAN;
         if(isfinite(cd) && fabs(cd) <= 1) {
-            next_part();
-            head("When that is greatest");
+            part_head("When that is greatest");
             fw("Differentiate by cos " THETA ": " R0 " = 0", xp(dd));
             fw("cos " THETA " = " R0, c1);
             cx am = sm(cas_subst(dw, S_F0, c1)), Rm = sm(cas_subst(Rf, S_F0, c1));
@@ -2164,8 +2146,7 @@ static bool t_mvc(A, uint8_t const *ch)
     }
     if(hth && R1_ && c_type(u) == C_SYM && !c_free_of(Rf, c_kind(u))) {     /* the force at that angle is known: the start speed */
         int s = c_kind(u);
-        next_part();
-        head("The start speed, from the force there");
+        part_head("The start speed, from the force there");
         cx RR = sm(cas_subst(Rf, S_F0, th.c));
         fw("cos " THETA " = " R0 ", R = " R1, dn(th.c), dn(R1_));
         fw(R0 " = " R1, RR, dn(R1_));
@@ -2229,8 +2210,7 @@ static bool t_mvc(A, uint8_t const *ch)
     }
     /* round the whole circle; leaving it */
     if(kind < 2 && !(st == 3 && kind == 0) && !ch[12]) {
-        next_part();
-        head("To go right round");
+        part_head("To go right round");
         cx c_top = c_int(top ? 1 : -1), tp = sm(cas_subst(kind == 0 ? Rf : v2, S_F0, c_top));
         snprintf(t, sizeof t, "At the top cos " THETA " = %d, and %s", top ? 1 : -1, kind == 0 ? "R " GE " 0" : "v" SQ " > 0");
         fl(t);
@@ -2247,15 +2227,14 @@ static bool t_mvc(A, uint8_t const *ch)
             if(isfinite(tv)) {
                 bool all = tv >= -1e-9 && vt >= -1e-9;
                 fl(all ? "It is, so it goes right round" : "It is not, so it does not go right round");
-                answer_text(plab(all ? "It goes right round" : "It does not go right round"));
+                answer_p(all ? "It goes right round" : "It does not go right round");
             }
         }
         if(kind == 0 && !cas_error) {
             cx cl = lin1(Rf, S_F0);
             double d = cl ? fval(gf(cl)) : NAN;
             if(isfinite(d) && fabs(d) < 1 && (top ? d > 0 : d < 0)) {
-                next_part();
-                head("It leaves the circle when R=0");
+                part_head("It leaves the circle when R=0");
                 fw("cos " THETA " = " R0, gd((cl)));
                 fw("Height = " R0, gd(c_mul(r, c_sub(c_int(1), top ? c_neg(cl) : cl))));
                 ans_num("Leaves at " THETA "=", dg(acos(d)), DEG);
@@ -2265,22 +2244,20 @@ static bool t_mvc(A, uint8_t const *ch)
         }
     }
     if(kind == 2 && !cas_error) {
-        next_part();
-        head("It leaves the surface when R=0");
+        part_head("It leaves the surface when R=0");
         cx cl = lin1(Rf, S_F0);
         if(cl) { cx up = cl; fw("cos " THETA " = " R0, up); sv(plab("Leaves: cos " THETA "="), up); double d = fval(gf(up)); if(isfinite(d) && fabs(d) <= 1) ans_num(THETA " (from the top)=", dg(acos(d)), DEG); }
         cas_error = 0;
     }
     if(st == 3 && kind == 0 && !cas_error) {   /* a bowl with its rim above the centre: it comes out and must not fall back in */
-        next_part();
-        head("Out of the bowl, not back into it");
-        cx wd = sm(c_mul(c_mul(c_int(2), r), s0.c));
+        part_head("Out of the bowl, not back into it");
+        cx wd = sm(c_mul(c_times(2, r), s0.c));
         fw("The rim is as high as the start, so P leaves it with speed " R0, u);
         snprintf(t, sizeof t, "Its direction is at right angles to the radius: 90" DEG "-%s to the horizontal", s0.txt);
         fl(t);
         snprintf(t, sizeof t, "Width of the rim = 2r cos %s = " R0, s0.txt);
         fw(t, wd);
-        cx T = sm(c_div(c_mul(c_int(2), c_mul(u, s0.c)), g_)), X = sm(c_mul(c_mul(u, s0.s), T));
+        cx T = sm_div(c_times(2, c_mul(u, s0.c)), g_), X = sm(c_mul(c_mul(u, s0.s), T));
         snprintf(t, sizeof t, "Back at that height: 0 = " R0 " cos %s" TMS "t-" HALF "gt" SQ, s0.txt);
         fw(t, u);
         fw("t = " R0, T);
@@ -2288,7 +2265,7 @@ static bool t_mvc(A, uint8_t const *ch)
         fw(t, u, X);
         fl("It must be wider than the rim:");
         fw(R0 " > " R1, X, wd);
-        cx lim = sm(c_div(c_mul(g_, r), s0.s));
+        cx lim = sm_div(c_mul(g_, r), s0.s);
         fw(R0 SQ " > " R1, u, lim);
         fa(plab(""), R0 SQ " > " R1, u, lim);
     }

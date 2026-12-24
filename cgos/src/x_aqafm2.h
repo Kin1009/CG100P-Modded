@@ -53,8 +53,8 @@ static bool t_frat(A)
         head("Asymptotes");
         if(db == 1) { cx x1 = sm(c_div(c_neg(b[0]), b[1])); fw("Bottom 0: " R0 " = 0", B); fw("x = " R0, x1); fa(plab(""), "Asymptote x = " R0, x1); }
         else fw("Where the bottom is 0: " R0 " = 0", B);
-        if(dt < db) { fl("For large x: y" TO "0"); fa(plab(""), "Asymptote y = 0"); }
-        else if(dt == db) { cx k = sm(c_div(t[dt], b[db])); fw("For large x, y" TO FRA(R0, R1) " = " R2, t[dt], b[db], k); fa(plab(""), "Asymptote y = " R0, k); }
+        if(dt < db) { fl("For large x: y" TO_ "0"); fa(plab(""), "Asymptote y = 0"); }
+        else if(dt == db) { cx k = sm(c_div(t[dt], b[db])); fw("For large x, y" TO_ FRA(R0, R1) " = " R2, t[dt], b[db], k); fa(plab(""), "Asymptote y = " R0, k); }
         fl("Put these equal to the ones in the question to find the letters");
         cx y0 = c_is(b[0], 0) ? 0 : sm(c_div(t[0], b[0]));
         if(y0) fw("(and it cuts the y-axis at " R0 ")", y0);
@@ -73,11 +73,11 @@ static bool t_frat(A)
     head("Asymptotes");
     for(int i = 0; i < nb; i++) { fw("Bottom 0: x = " R0, bv[i]); fa(plab(""), "Asymptote x = " R0, bv[i]); }
     if(!nb) { cx d = sm(c_sub(c_mul(b[1], b[1]), c_mul(c_int(4), c_mul(b[2], b[0])))); fw("Bottom: discriminant = " R0 ", negative, so it is never 0", d); }
-    if(dt < db) { fl("For large x the bottom is far bigger: y" TO "0"); fa(plab(""), "Asymptote y = 0"); }
+    if(dt < db) { fl("For large x the bottom is far bigger: y" TO_ "0"); fa(plab(""), "Asymptote y = 0"); }
     else if(dt == db) {
         cx k = sm(c_div(t[dt], b[db]));
         fw("Divide top and bottom by " R0 ":", c_powi(X, db));
-        if(c_is(b[db], 1)) fw("for large x, y" TO R0, k); else fw("for large x, y" TO FRA(R0, R1) " = " R2, t[dt], b[db], k);
+        if(c_is(b[db], 1)) fw("for large x, y" TO_ R0, k); else fw("for large x, y" TO_ FRA(R0, R1) " = " R2, t[dt], b[db], k);
         fa(plab(""), "Asymptote y = " R0, k);
     }
     else if(dt == db + 1) {
@@ -1348,7 +1348,7 @@ static bool t_fhfn(A, uint8_t const *ch)
         head("Why it stays between -1 and 1");
         fw("tanh x = " FRA("e^(2x)-1", "e^(2x)+1") " = 1-" FRA("2", "e^(2x)+1"));
         fl("e^(2x)>0, so the fraction is between 0 and 2");
-        fw("x" TO INFT ": tanh x" TO "1. x" TO "-" INFT ": tanh x" TO "-1");
+        fw("x" TO_ INFT ": tanh x" TO_ "1. x" TO_ "-" INFT ": tanh x" TO_ "-1");
     }
     else {
         head("Identities to use");
