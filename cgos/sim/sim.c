@@ -978,20 +978,11 @@ static bool th_role(uint16_t c)
     for(unsigned i = 0; i < sizeof r / sizeof r[0]; i++) if(r[i] == c) return true;
     return false;
 }
-/* V103THEME2: a pixel of the dimmed screen behind a popup (theme.c dim_row tints it with its dots):
-   dots both sides (one at the frame's edge), or a dot one side and above or below */
-static bool th_dimmed(int x, int y)
-{
-    uint16_t const *v = gint_vram + DWIDTH * y + x;
-    if(*v == TH_T_DIM) return true;
-    bool l = x > FR_X && v[-1] == TH_T_DIM, r = x + 1 < FR_X + FR_W && v[1] == TH_T_DIM;
-    if((l && (r || x + 1 == FR_X + FR_W)) || (r && x == FR_X)) return true;
-    return (l || r) && ((y > 0 && v[-DWIDTH] == TH_T_DIM) || (y < DHEIGHT - 1 && v[DWIDTH] == TH_T_DIM));
-}
 /* 0 the page, 1 a lit row, 2 a bar's rows, 3 dimmed, 4 the grid, 5 the active tab (THEME2), 6 a black page (V103THEME) */
 static int th_class(uint16_t raw, int x, int y)
 {
-    if(raw == TH_T_DIM || th_dimmed(x, y)) return 3;
+    if(raw == TH_T_DIM || raw == TH_T_DIM2) return 3;       /* V200DIM: behind a popup */
+    if(raw == TH_T_SHADOW || raw == TH_T_EDGE) return 7;    /* ... its shadow and outline: on no surface */
     if(raw == TH_T_GRID) return 4;
     if(raw == TH_T_SEL || raw == TH_T_SEL_INK) return 1;
     if(raw == TH_T_BLK || raw == TH_T_BLK_INK) return 6;     /* V103THEME: a black page */
@@ -1107,7 +1098,7 @@ static void dump(void)
             }
             theme_check(gint_vram, shown);
             theme_blue_untag();         /* V103THEME2 */
-            for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = theme_untag(gint_vram[i]);
+            for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = theme_untag_at(i);
         }
         else fb = shown;
     }
@@ -1781,6 +1772,7 @@ int main(int argc, char **argv)
     /* V110FILES: SIM_GRAPHCOL=1 Colour-blind Safe, SIM_LARGE=1 Large Text (v110a11ytest.py) */
     if(getenv("SIM_GRAPHCOL")) set_v[SI_GRAPHCOL] = 1;
     if(getenv("SIM_LARGE")) set_v[SI_LARGETEXT] = 1;
+    if(getenv("SIM_BEHIND")) set_v[SI_BEHIND] = atoi(getenv("SIM_BEHIND"));  /* V200DIM: Behind Menus (theme.h BM_*) */
     if(getenv("SIM_LINES")) set_v[SI_LINES] = atoi(getenv("SIM_LINES"));     /* V200SMOOTH: 0 Smooth, 1 Casio (the suites': run.sh) */
     if(getenv("SIM_MENUANIM")) set_v[SI_MENUANIM] = atoi(getenv("SIM_MENUANIM"));
     if(getenv("SIM_ANIMSPEED")) set_v[SI_ANIMSPEED] = atoi(getenv("SIM_ANIMSPEED"));
@@ -1818,7 +1810,7 @@ int main(int argc, char **argv)
                    p->bg, p->ink, p->bar, p->bar_ink, p->sel, p->sel_ink, p->accent, p->muted, p->hi, p->dim, p->bezel,
                    p->red, p->green, p->magenta, p->cyan, p->yellow, p->ic1, p->ic2, p->ic3, p->extras);
         }
-        printf("TAGS %04x %04x %04x %04x %04x %04x %04x\n", TH_T_DIM, TH_T_SEL, TH_T_SEL_INK, TH_T_INK, TH_T_GRID, TH_T_BLK, TH_T_BLK_INK);
+        printf("TAGS %04x %04x %04x %04x %04x %04x %04x %04x %04x %04x\n", TH_T_EDGE, TH_T_DIM2, TH_T_SHADOW, TH_T_DIM, TH_T_SEL, TH_T_SEL_INK, TH_T_INK, TH_T_GRID, TH_T_BLK, TH_T_BLK_INK);
         theme_set(1);
         for(int i = 1; i < theme_count; i++) { theme_set(i); printf("GRID %d %04x\n", i, theme_map(TH_T_GRID, false)); }
         theme_set(0);

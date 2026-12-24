@@ -3454,6 +3454,7 @@ static void kind_icon(int x, int y, int icon, bool lit)
    right and below (cgemu, OS 02.20) */
 static void round_frame(int L, int T, int Rr, int B)
 {
+    theme_shadow_rect(FR_X + L, FR_Y + T, FR_X + Rr, FR_Y + B);
     static int8_t const top[8][4] = { { 6, -8, 0, 0 }, { 4, -6, 0, 0 }, { 3, 6, -8, -5 }, { 2, 4, -6, -4 },
         { 1, 3, -5, -3 }, { 1, 2, -4, -3 }, { 0, 2, -4, -2 }, { 0, 1, -3, -1 } };
     static int8_t const bot[9][4] = { { 0, 2, -4, 0 }, { 1, 2, -4, 0 }, { 1, 3, -5, -1 }, { 2, 4, -6, -1 },

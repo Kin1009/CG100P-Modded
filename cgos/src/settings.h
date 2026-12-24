@@ -133,6 +133,9 @@ enum {
     /* V200SMOOTH: Graph Lines (0 Smooth, the default; 1 Casio, OS 02.20's own pixels): every graph's and drawing's lines
        (lines.h). System > Display Settings, and last in each graph app's Settings. + on only. Appended */
     SI_LINES,
+    /* V200DIM: Behind Menus (theme.h BM_*): 0 Automatic, the default: Darken in a theme, Casio's dots in Light; 1 Casio;
+       2 Darken; 3 Darken More. System > Display Settings. + on only. Appended */
+    SI_BEHIND,
     SI_COUNT
 };
 

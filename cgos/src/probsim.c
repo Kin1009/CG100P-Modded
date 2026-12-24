@@ -1008,6 +1008,7 @@ static void an_panel(void)
         bar(r[1], r[0], r[2], r[0], OS_BLACK);
         if(r[3]) { bar(r[2] + 1, r[0], r[3] - 1, r[0], OS_WHITE); bar(r[3], r[0], r[4], r[0], OS_BLACK); }
     }
+    theme_shadow_rect(FR_X + 113, FR_Y + 25, FR_X + 271, FR_Y + 192);
 }
 
 /* a sprite (probsim_anim.h's run-length code) with its top left at (x, y); ink >= 0: in that colour;

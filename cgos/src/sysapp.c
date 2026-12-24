@@ -230,7 +230,7 @@ static os_next_t backlight_page(void)
 static uint16_t tp_c(uint16_t c)
 {
     return c == TH_T_DIM || c == TH_T_SEL || c == TH_T_SEL_INK || c == TH_T_INK || c == TH_T_GRID
-        || c == TH_T_BLK || c == TH_T_BLK_INK ? c ^ 0x0020 : c;
+        || c == TH_T_BLK || c == TH_T_BLK_INK || c == TH_T_DIM2 ? c ^ 0x0001 : c == TH_T_SHADOW || c == TH_T_EDGE ? 0x00e2 : c;
 }
 static void tp_rect(int x0, int y0, int x1, int y1, uint16_t c)
 {
@@ -1057,6 +1057,7 @@ static cgrow_t const cg_all[] = {
     { "Colour-blind Safe", PG_DISPLAY, CK_TOG, SI_GRAPHCOL },
     { "Graph Lines", PG_DISPLAY, CK_LIST, SI_LINES },           /* V200SMOOTH (lines.h) */
     { "Question on HOME", PG_DISPLAY, CK_TOG, SI_HOMEQ },       /* V102 */
+    { "Behind Menus", PG_DISPLAY, CK_LIST, SI_BEHIND },         /* V200DIM (theme.h) */
     { "Menu Animations", PG_DISPLAY, CK_LIST, SI_MENUANIM },    /* V110MYTHEME, V200ANIM (menuanim.c) */
     { "Animation Speed", PG_DISPLAY, CK_LIST, SI_ANIMSPEED },   /* V200ANIM: only while there are any */
     { "Style", PG_OFF, CK_LIST, SI_OFFANIM },
@@ -1075,13 +1076,14 @@ static char const *const fx_names[FX_COUNT] = { "CRT", "Fade", "Shutter", "Disso
 static char const *const anim_names[ANIM_STYLES] = { "Off", "Slide", "Fade", "Zoom", "Push", "CRT" };
 static char const *const speed_names[3] = { "Fast", "Normal", "Relaxed" };
 static char const *const line_names[2] = { "Smooth", "Casio" };
+static char const *const behind_names[BM_STYLES] = { "Automatic", "Casio", "Darken", "Darken More" };
 static char const *const start_names[SU_COUNT] = { "None", "CG100+", "Fade", "CRT", "Your Own" };
 typedef struct { uint8_t item, n; char const *const *names; char const *title; } cglist_t;
 static cglist_t const cg_lists[] = {
     { SI_OFFANIM, ST_COUNT, style_names, "Power-off Style:" }, { SI_OFFFX, FX_COUNT, fx_names, "Power-off Effect:" },
     { SI_MENUANIM, ANIM_STYLES, anim_names, "Menu Animations:" }, { SI_ANIMSPEED, 3, speed_names, "Animation Speed:" },
     { SI_STARTANIM, SU_COUNT, start_names, "Start-up Animation:" }, { SI_LEVEL, 2, level_names, "Level:" },
-    { SI_LINES, 2, line_names, "Graph Lines:" },
+    { SI_LINES, 2, line_names, "Graph Lines:" }, { SI_BEHIND, BM_STYLES, behind_names, "Behind Menus:" },
 };
 static cglist_t const *cg_list(int item)
 {
