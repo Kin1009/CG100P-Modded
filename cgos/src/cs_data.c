@@ -221,3 +221,4 @@ static cs_tool_t const tools[] = {
     { "Sets", "Sets", "set union intersection difference subset proper cartesian product cardinality comprehension", N_(f_set), f_set, run_set, NULL, NULL, "1,2,3,4;3,4,5" },
 };
 cs_topic_t const cs_data = { "Data Structures", N_(tools), tools };
+CS_KEEP(cs_data);

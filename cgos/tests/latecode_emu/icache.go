@@ -1,68 +1,135 @@
 package cg50emu
 
-// Worst-case caches for code that runs from the add-in's static RAM (tests/latecodetest.py puts this into a copy of the emulator,
-// which has no caches of its own): a line of instructions stays as it was first fetched until icbi, and what is written there is
-// only in the data cache until ocbwb or ocbp. IC_OFF=1 (environment): the add-in's icbi and ocbwb do nothing, to see that the model
-// notices. IcReport prints what happened.
+// Worst-case caches for the parts of CG100+ (tests/latecodetest.py puts this into a copy of the emulator, which has no caches of its
+// own). A part is unpacked at the address the heap gave it and then used at its own (docs/ARCHITECTURE.md): the same memory under two
+// addresses, which the caches know as two lines where bit 12 differs. Here a line is never thrown out by itself: what was fetched or
+// read at a part's address stays as it was until icbi or ocbp, and what was written is only in the data cache, under the address it was
+// written at, until ocbwb or ocbp. IC_LO, IC_HI: the addresses of the parts. IC_OFF=1: the add-in's cache instructions do nothing,
+// to see that the model notices. IcReport prints what happened.
 
 import (
 	"fmt"
 	"os"
+	"strconv"
 )
 
-const icLo, icHi = 0x00680000, 0x00780000
+func icEnv(name string, def uint64) uint32 {
+	if v, err := strconv.ParseUint(os.Getenv(name), 0, 32); err == nil {
+		def = v
+	}
+	return uint32(def)
+}
 
-var icLine [(icHi - icLo) >> 5]*[16]uint16
-var icDirty [(icHi - icLo) >> 5]bool
-var icFetches, icStale, icUnwritten, icDropped uint64
+var icLo, icN = icEnv("IC_LO", 0x00680000), icEnv("IC_HI", 0x00A00000) - icEnv("IC_LO", 0x00680000)
+
+type icL [32]byte
+
+// a line of memory under one of the two places the caches have for it
+var icCode, icData [DramSize >> 4]*icL
+var icDirty [DramSize >> 4]bool
+var icFetches, icReads, icStale, icUnwritten, icDropped, icOldData uint64
 var icOff = os.Getenv("IC_OFF") != ""
+var icIn bool
+
+func icSay(n uint64, f string, a ...any) {
+	if n < 6 {
+		fmt.Fprintf(os.Stderr, "ICACHE: "+f+"\n", a...)
+	}
+}
+
+// the place of an address, and where in the memory it is; not ok: no RAM
+func (m *Memory) icAt(va uint32) (k, off uint32, ok bool) {
+	pa := va & 0x1FFFFFFF
+	if m.translated(va) {
+		pa = m.mmu.translate(va, false, m.priv()) & 0x1FFFFFFF
+	}
+	off = pa - DramBase
+	return off>>5<<1 | va>>12&1, off, off < DramSize
+}
 
 func (m *Memory) icFetch(pc uint32) uint32 {
+	k, off, ok := m.icAt(pc)
+	if !ok {
+		icIn = true
+		v := m.fetch16x(pc)
+		icIn = false
+		return v
+	}
 	icFetches++
-	k := (pc - icLo) >> 5
-	if icLine[k] == nil {
-		var l [16]uint16
-		for i := range l {
-			l[i] = uint16(m.fetch16x(pc&^31 + uint32(2*i)))
-		}
-		icLine[k] = &l
-		if icDirty[k] {
+	now := m.dram[off&^31 : off&^31+32]
+	if icCode[k] == nil {
+		icCode[k] = new(icL)
+		copy(icCode[k][:], now)
+		if icDirty[k] || icDirty[k^1] {
 			icUnwritten++
-			if icUnwritten < 6 {
-				fmt.Fprintf(os.Stderr, "ICACHE: %08x fetched before it was written back\n", pc)
-			}
+			icSay(icUnwritten, "%08x fetched before it was written back", pc)
 		}
 	}
-	op, now := uint32(icLine[k][pc>>1&15]), m.fetch16x(pc)
-	if op != now {
+	if o := off & 30; icCode[k][o] != now[o] || icCode[k][o+1] != now[o+1] {
 		icStale++
-		if icStale < 6 {
-			fmt.Fprintf(os.Stderr, "ICACHE: %08x stale: %04x, memory has %04x\n", pc, op, now)
-		}
+		icSay(icStale, "%08x stale", pc)
 	}
-	return now
+	return uint32(now[off&30])<<8 | uint32(now[off&30+1])
 }
 
-func icWrite(va uint32) {
-	if va >= icLo && va < icHi {
-		icDirty[(va-icLo)>>5] = true
-	}
-}
-
-// the CPU's cache instructions: 0xA3 ocbp, 0xB3 ocbwb, 0xE3 icbi
-func icOp(kind, va uint32) {
-	if va < icLo || va >= icHi || icOff {
+func (m *Memory) icRead(va, size uint32) {
+	k, off, ok := m.icAt(va)
+	if !ok || off&31+size > 32 {
 		return
 	}
-	if k := (va - icLo) >> 5; kind == 0xE3 {
-		icLine[k] = nil
-		icDropped++
-	} else {
-		icDirty[k] = false
+	icReads++
+	now := m.dram[off&^31 : off&^31+32]
+	if icDirty[k^1] {
+		icUnwritten++
+		icSay(icUnwritten, "%08x read before it was written back", va)
+	}
+	if icData[k] == nil {
+		icData[k] = new(icL)
+		copy(icData[k][:], now)
+	}
+	for i := off & 31; i < off&31+size; i++ {
+		if icData[k][i] != now[i] {
+			icOldData++
+			icSay(icOldData, "%08x: old constants", va)
+			break
+		}
+	}
+}
+
+func (m *Memory) icWrite(va uint32) {
+	if va-0x8C000000 < DramSize {
+		k := (va-0x8C000000)>>5<<1 | va>>12&1
+		icDirty[k], icData[k] = true, nil
+	} else if va-icLo < icN { // (the core's own packs, unpacked where they are used)
+		if k, _, ok := m.icAt(va); ok {
+			icDirty[k], icData[k] = true, nil
+		}
+	}
+}
+
+// the CPU's cache instructions: 0x93 ocbi, 0xA3 ocbp, 0xB3 ocbwb, 0xE3 icbi
+func (m *Memory) icOp(kind, va uint32) {
+	if icOff || va-0xA0000000 < 0x20000000 || va >= 0xE0000000 {
+		return
+	}
+	k, _, ok := m.icAt(va)
+	if !ok {
+		return
+	}
+	if kind == 0xE3 {
+		if icCode[k] != nil {
+			icDropped++
+		}
+		icCode[k] = nil
+		return
+	}
+	icDirty[k] = false
+	if kind != 0xB3 {
+		icData[k] = nil
 	}
 }
 
 func IcReport() {
-	fmt.Fprintf(os.Stderr, "ICACHE: %d instructions run from static RAM, %d lines dropped by icbi, %d stale, %d before write-back\n",
-		icFetches, icDropped, icStale, icUnwritten)
+	fmt.Fprintf(os.Stderr, "ICACHE: %d instructions and %d constants from the parts, %d lines dropped by icbi, %d stale, %d before write-back, %d old constants\n",
+		icFetches, icReads, icDropped, icStale, icUnwritten, icOldData)
 }

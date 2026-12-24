@@ -48,6 +48,7 @@ static xs_sink_t const *const S __attribute__((unused)) = &xsi_fwd;
 extern char part;                       /* the part's letter */
 extern bool np_used;
 bool fail(char const *title, char const *why, int field);
+bool solved(void);                      /* the CAS has no error, or fail("Math ERROR") */
 
 expr_t *text_row(char const *t);
 void line(char const *t, bool blue);                    /* a Working row */
@@ -62,6 +63,7 @@ void answer_text(char const *t);
 void take(void);                                        /* the CAS's logged lines as Working rows */
 void num(double v, int sig, char *out, int size);
 bool cas_ready(void);
+#define NOT_USED(i) (xs_read &= ~(1u << (i)))      /* read, but no answer depends on it */
 cx parse(char const *s, int f, bool *ok);
 bool value_of(char const *s, double *v, int f, char const *what);
 cx parse_num(char const *s, int f, bool *ok);          /* a number field, exact; a letter as value_of() takes it */

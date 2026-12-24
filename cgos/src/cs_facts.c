@@ -145,3 +145,4 @@ static cs_tool_t const tools[] = {
     { "Security, Encryption", "Security", "symmetric asymmetric encryption public private key digital signature certificate firewall virus worm trojan", 0, NULL, p_sec },
 };
 cs_topic_t const cs_facts = { "Facts to Learn", N_(tools), tools };
+CS_KEEP(cs_facts);

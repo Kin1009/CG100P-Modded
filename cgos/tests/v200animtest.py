@@ -16,7 +16,7 @@ styles and effects, Start-up Animation, animations from a file.
  emu     Casio's OS 02.20 in cgemu: steps a second, SHIFT AC to the first picture and to black, ON with a start
 
 Prints 'passed N of M'."""
-import io, random, re, struct, sys
+import io, random, re, struct, sys, partfiles
 from v200animlib import *
 os.chdir(HERE)
 VERB = '-v' in sys.argv

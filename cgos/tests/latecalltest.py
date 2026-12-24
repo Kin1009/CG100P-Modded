@@ -7,7 +7,7 @@ Not in run.sh: that one doesn't need the calculator's build. The other half, tha
 function in it, needs the object files: lib/coldlink.py checks it at every link.
 A wrong call it names may be a constant that only looks like one: see what objdump -d has at that address.
 Prints 'passed N of M'."""
-import bisect, os, struct, sys
+import bisect, os, re, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 elf = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '../build-cg/cgos.packs')
 if not os.path.exists(elf): sys.exit('latecalltest: no %s: ./build.sh cgos first' % elf)
@@ -36,7 +36,7 @@ known = {a for v in starts.values() for a in v}
 code = [(sh[x][3], sh[x][3] + sh[x][5]) for x in starts]
 
 OWN = ('___udivsi3', '___movmem', '___movstr')
-GONE = {a for v in starts.values() for a, n in v.items() if n in ('_nlr_jump', '_abort', '_exit')}       # (they never return: constants may lie right behind)
+GONE = {a for v in starts.values() for a, n in v.items() if re.sub('^__p[tl]', '', n) in ('_nlr_jump', '_abort', '_exit')}       # (they never return: constants may lie right behind)
 
 def calls(x):
     """the calls of a section's functions, following the instructions from each function's first (constants lie between them,

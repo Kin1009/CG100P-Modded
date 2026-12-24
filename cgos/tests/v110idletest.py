@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 sys.path.insert(0, HERE)
+import partfiles
 import v101emu as E
 V = '-v' in sys.argv
 passed = total = 0
@@ -66,10 +67,10 @@ def installed(b, how):
     g = E.GIAC if b == 'g' else E.NORMAL
     st = os.path.join(WORK, b + how + '.state')
     tour = E.TOUR_START_ON if how == 'on' else E.TOUR
-    key = E.sha(E.FLASH, E.MPM, g, exe, ' '.join(tour))
+    key = E.sha(E.FLASH, E.MPM, g, exe, ' '.join(tour), *partfiles.paths(g))
     kf = st + '.key'
     if not os.path.exists(st) or not os.path.exists(kf) or open(kf).read() != key:
-        drv('boot', 'wait=1500', 'put=%s:mpm.bin' % E.MPM, 'wait=500', 'put=%s:CGOS.g3a' % g, 'launch=CGOS.g3a',
+        drv('boot', 'wait=1500', 'put=%s:mpm.bin' % E.MPM, 'wait=500', *partfiles.puts(g), 'put=%s:CGOS.g3a' % g, 'launch=CGOS.g3a',
             'wait=%d' % (6000 if b == 'g' else 2000), *tour, 'wait=7000', 'save=' + st)
         open(kf, 'w').write(key)
     return st

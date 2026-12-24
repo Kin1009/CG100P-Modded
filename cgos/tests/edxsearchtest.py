@@ -54,8 +54,9 @@ if VERB:
 
 #--- 2. every label of the table
 src = open('../src/homesearch.c', encoding='latin-1').read()
+src = src[:src.index('//--- GCSE')] + src[src.index('hs_board_label[] = {'):]      # (GCSE's lines: gcseboardtest.py)
 names = re.findall(r'L_\w+', src[src.index('enum { L_'):src.index('#define EDX(E)')])
-label = dict(re.findall(r'\[(L_\w+) - HS_EDX_LABEL\] = "((?:[^"\\]|\\.)*)"', src))
+label = dict(re.findall(r'\[(L_\w+) - HS_LABEL\] = "((?:[^"\\]|\\.)*)"', src))
 check('every label has its text', set(label) == set(names) - {'L_'}, set(names) ^ set(label))
 E = []
 for words, to in re.findall(r'\bE\(((?:"[^"]*"\s*\\?\s*)+), ([^)]*)\)', src):

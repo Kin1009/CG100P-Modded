@@ -629,3 +629,4 @@ static cs_tool_t const tools[] = {
     { "Big-O, Complexity", "Big-O", "big o time complexity order polynomial exponential logarithmic tractable intractable halting", N_(f_bigo), f_bigo, run_bigo },
 };
 cs_topic_t const cs_algo = { "Algorithms", N_(tools), tools };
+CS_KEEP(cs_algo);

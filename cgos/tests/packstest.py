@@ -32,6 +32,7 @@ g = os.path.getsize('../CGOS.g3a') if os.path.exists('../CGOS.g3a') else 0
 check('build: the loader copies the add-in to RAM (%d B of code, %d at most)' % (g - 0x7000, 0x370000), 0 < g - 0x7000 <= 0x370000)
 
 # --- 2. normal
+import partfiles
 import v101emu as E
 LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
 word = lambda w: ['DOT' if c == ' ' else LET[c] for c in w]
@@ -44,7 +45,6 @@ RUNS = {
     'search': [('TITRATION in the search', ['CATALOG'] + word('TITRATION')), ('its form', ['EXE'])],
     'search-bio': [('MITOTIC in the search', ['CATALOG'] + word('MITOTIC')), ('its form', ['EXE'])],
     'database': [('the subjects', CHEM), ('Chemistry', ['OK']), ('its first topic', ['OK']), ('its first form', ['OK'])],
-    # (its list of topics is longer in the simulator, which has them all: CMakeLists.txt, CG_CS)
     'database-cs': [('Computer Science: the number tools', ['SQRT', 'UP', 'OK', 'OK']), ('its first form', ['OK']), ('its example', ['TOOLS', 'OK']), ('the result', ['UP', 'OK'])],
     'database-bio': [('Biology lit', CHEM + ['DOWN']), ('Biology', ['OK']), ('its first topic', ['OK'])],
     # an off draws its frames over the packs: what is open must have its tables again after ON
@@ -110,7 +110,7 @@ def session(which):
     for i in range(len(RUNS['session'])):
         p = '%s/%s-%d.png' % (OUT, which, i)
         if os.path.exists(p): os.remove(p)
-    return subprocess.run([CGEMU, '-flash', FLASH, '-states', OUT + '/states', '--file', MPM + ':mpm.bin', '--file', seen_cfg() + ':CG100P.CFG', '--g3a', BOTH[which]] + steps,
+    return subprocess.run([CGEMU, '-flash', FLASH, '-states', OUT + '/states', '--file', MPM + ':mpm.bin', '--file', seen_cfg() + ':CG100P.CFG', *partfiles.files(BOTH[which]), '--g3a', BOTH[which]] + steps,
                           capture_output=True, text=True, timeout=3600)
 if not all(os.path.exists(p) for p in (CGEMU, FLASH, MPM, E.GIAC, E.NORMAL)):
     for w, _ in RUNS['session']: check('giac: ' + w, False, 'not here')

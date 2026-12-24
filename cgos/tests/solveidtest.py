@@ -5,7 +5,7 @@ EXE alone), Trig Solve, Trig Equation, Tangent and Normal, a graph's Equation ro
 the Solver is as it was. What is true was worked by hand.
 
     python3 tests/solveidtest.py [-v]          (SIM=... another build)"""
-import sys
+import functools, sys
 from concurrent.futures import ThreadPoolExecutor
 from wronganstest import SIM, form, keys, play, texts, LET, os, subprocess
 V = '-v' in sys.argv
@@ -15,9 +15,15 @@ def add(name, run, want, no=()): C.append((name, run, want, no))
 def shown(log, key='EXE'): return ' | '.join(dict.fromkeys(texts(log[log.rfind('\nKEY ' + key):])))
 def tidy(s): return s.replace('| ^2 ', '^2')
 
+@functools.lru_cache(None)
+def row(word, ks):
+    log = play(list(ks), 2, True)
+    return next(i for i, t in enumerate(t for t in texts(log[log.rfind('\nKEY '):]) if 'Search:' not in t) if t.startswith(word + '('))
 def calc(line, board, deg=True, word='solve', env={}):
     """word( found by HOME's search, its argument typed, EXE; then its Working"""
-    ks = (['HOME', 'CATALOG'] + [LET[c] for c in word.upper()] + ['EXE'] if word else ['HOME', '1']) + keys(line)
+    ks = ['HOME', 'CATALOG'] + [LET[c] for c in word.upper()] if word else ['HOME', '1']
+    if word: ks += ['DOWN'] * (row(word, tuple(ks)) if board == 2 else 0) + ['EXE']       # (GCSE's own forms are listed first)
+    ks += keys(line)
     return shown(play(ks + ['EXE'], board, deg, env)) + ' || ' + shown(play(ks + ['EXE', 'TOOLS', 'EXE'], board, deg, env))
 
 NOT = ['No Solution', 'Math ERROR', '{', 'EXIT']
@@ -47,6 +53,9 @@ for b in BOARDS:
 for b in BOARDS:
     g = ['HOME', 'CATALOG'] + [LET[c] for c in 'GRAPH'] + ['EXE'] + keys('x^2-9=(x-3)(x+3)') + ['EXE', 'UP', 'TOOLS', 'UP', 'EXE']
     add("a graph's Equation row: TOOLS, Solve (board %d)" % b, lambda b=b, g=g: shown(play(g, b, False)), ['Working: solve', '| True for every x'], NOT)
+if 2 in BOARDS:         # the first row that SOLVE finds with GCSE is that board's own form
+    for line, want, no in (('3(x+2)=3x+6', 'True for every x', NOT), ('(x+1)^2=x^2+2x+1', 'True for every x', NOT[:2]), ('3(x+2)=3x+7', 'none', ['True for'])):
+        add('GCSE Maths, Solve an Equation: %s' % line, lambda line=line: shown(play(['HOME', 'CATALOG'] + [LET[c] for c in 'SOLVE'] + ['EXE'] + keys(line) + ['EXE', 'NEXTTAB'], 2, True), 'NEXTTAB'), ['Solutions', want], no)
 add('Tangent with the line\'s own gradient', lambda: form('Tangent and Normal', 'tangent', ['3x+1', '', '3'], 0), ['this gradient everywhere'], ['never'])
 add('Tangent: a gradient it never has', lambda: form('Tangent and Normal', 'tangent', ['3x+1', '', '4'], 0), ['The curve never has this'], ['everywhere'])
 

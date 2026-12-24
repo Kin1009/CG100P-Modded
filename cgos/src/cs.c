@@ -31,16 +31,13 @@ enum { MOD_NONE, MOD_SHIFT, MOD_ALPHA, MOD_ALOCK, MOD_ALOCK_SHIFT };    /* calc.
 
 static cs_topic_t const *const topics[] = {
     &cs_basen,
-#if CG_CS
-    &cs_boolean, &cs_trace, &cs_algo, &cs_data, &cs_theory, &cs_net, &cs_facts,
-#endif
+    &cs_boolean, &cs_trace, &cs_algo, &cs_data, &cs_theory, &cs_net, &cs_facts,       /* (compsci.c has them in this order too) */
 };
 #define NTOPICS (int)(sizeof topics / sizeof *topics)
 #define MAXTOOLS 64
-/* a program's rows, tables and the tools of the other topics cost the build without them no code */
-#define PROG(kind) (CG_CS && (kind) == CF_PROG)
-#define LINE(row) (CG_CS && (row) >= 100)
-#define TABLE(k) (CG_CS && (k) >= L_CELLS)
+#define PROG(kind) ((kind) == CF_PROG)
+#define LINE(row) ((row) >= 100)
+#define TABLE(k) ((k) >= L_CELLS)
 
 /* A tool's rows as typed: on the heap from its first use, kept while CG100+ runs */
 typedef struct { char v[CS_NF][CS_VLEN]; uint8_t c[CS_NF], np; char p[][CS_LLEN]; } state_t;
@@ -500,10 +497,8 @@ static void draw_form(void)
         }
         else {
             char const *v = value(i);
-#if CG_CS
             char shown[2 * CS_VLEN + 40];
             if(kind == CF_BOOL) { cs_bool_show(v, shown, sizeof shown); v = shown; }
-#endif
             int room = at_right(358) - x, len = (int)strlen(v), n = cells(v, len);
             bool big = 18 * n <= room && kind < CF_WORD;
             if(big) eq_put(x, y, OSF_MATH, fg, v);
@@ -561,7 +556,7 @@ static void draw_result(void)
     if(rtop > lt) rtop = lt;
     if(rtop < 0) rtop = 0;
     if(rx > w - room) rx = w - room;
-    if(!CG_CS || rx < 0) rx = 0;
+    if(rx < 0) rx = 0;
     int n = fits(rtop);
     for(int i = rtop, y = ROW0; i < nl && page_row(y, height(i), ROW0, TO_PAGE); y += height(i), i++, page_row_end()) {
         char const *s = rtext + ln[i].at;
@@ -691,13 +686,13 @@ static void form_tools(void)
     int p = popup_list("TOOLS", it, n, 0, draw_form);
     if(p < 0) return;
     if(act[p] == 0) { fill(T->example); line = top = 0; fresh = true; }
-    if(CG_CS && act[p] == 1 && S->np < CS_LINES && r - 100 < S->np) {
+    if(act[p] == 1 && S->np < CS_LINES && r - 100 < S->np) {
         memmove(S->p[r - 99], S->p[r - 100], (size_t)(S->np - (r - 100)) * CS_LLEN);
         S->p[r - 100][0] = 0;
         S->np++;
         fresh = false;
     }
-    if(CG_CS && act[p] == 2) drop_line(r - 100);
+    if(act[p] == 2) drop_line(r - 100);
     if(act[p] == 3) {
         for(int i = 0; i < T->nf; i++) {
             if(PROG(T->f[i].kind)) { S->np = 0; memset(S->p, 0, CS_LINES * CS_LLEN); }
@@ -730,8 +725,8 @@ static bool run_form(void)
             else if(k == K_DOWN) rtop++;                          /* (draw_result stops it at the end) */
             else if(k == K_PGDOWN) rtop += fits(rtop);
             else if(k == K_PGUP) rtop -= 8;
-            else if(CG_CS && k == K_LEFT) rx -= 50;
-            else if(CG_CS && k == K_RIGHT) rx += 50;
+            else if(k == K_LEFT) rx -= 50;
+            else if(k == K_RIGHT) rx += 50;
             else if(k == K_BACK || k == K_EXE || k == K_AC || k == K_PREVTAB) {
                 if(!T->nf) break;
                 result = false;
@@ -763,7 +758,7 @@ static bool run_form(void)
             }
             continue;
         }
-        if(CG_CS && k == K_OK && T->words && kind >= CF_WORD) { pick_word(i); continue; }
+        if(k == K_OK && T->words && kind >= CF_WORD) { pick_word(i); continue; }
         if(k == K_EXE || k == K_OK) {
             line = (line + 1) % nrows;
             if(PROG(kind) && i - 100 == S->np) line = nrows - 1;     /* EXE on the empty last line: on to Execute */
@@ -782,7 +777,7 @@ static bool run_form(void)
         }
         if((kind == CF_WORD || PROG(kind)) && mod == MOD_NONE && (k == K_XTT || k == K_FRAC)) {
             char const *s = k == K_XTT ? T->xtt : T->frac;
-            if(CG_CS && s) { add_text(i, s); continue; }
+            if(s) { add_text(i, s); continue; }
             if(k == K_XTT) { add_text(i, "X"); continue; }
             continue;
         }
@@ -858,24 +853,10 @@ bool cs_run(void)
     }
 }
 
-int cs_count(void)
-{
-    LATE(cs);
-    int n = 0;
-    for(int i = 0; i < NTOPICS; i++) n += topics[i]->n;
-    return n;
-}
 static cs_tool_t const *tool_at(int k)
 {
     for(int i = 0; i < NTOPICS; i++) { if(k < topics[i]->n) return &topics[i]->t[k]; k -= topics[i]->n; }
     return &topics[0]->t[0];
-}
-char const *cs_name(int i, char const **keys)
-{
-    LATE(cs);
-    cs_tool_t const *t = tool_at(i);
-    if(keys) *keys = t->keys ? t->keys : "";
-    return t->name;
 }
 void cs_num(char *t, int size, double v)
 {
@@ -886,34 +867,16 @@ void cs_num(char *t, int size, double v)
     *e = 0;
     snprintf(t, size, "%s\xa9" "10^%d", s, atoi(e + 1));
 }
-bool cs_term(char const *q)
-{
-    LATE(cs);
-    static char const *const terms[] = {
-        "floating point", "relative error", "absolute error", "computer science", "bit depth", "colour depth", "sample rate",
-#if CG_CS
-        "truth table", "hash table", "trace table", "baud rate", "bit rate", "state machine", "finite state", "state transition",
-        "shortest path", "binary search", "linear search", "merge sort", "bubble sort", "run length", "turing", "interrupt", "fetch execute", "de morgan", "half adder", "full adder", "flip flop", "big o", "big data", "time complexity",
-        "adjacency", "logic gate", "logic circuit", "regular expression", "regular language", "reverse polish", "subnet", "public key", "private key", "context free", "halting", "boolean",
-#endif
-    };
-    int n = (int)strlen(q);
-    while(n && q[n - 1] == ' ') n--;
-    for(int i = 0; i < (int)(sizeof terms / sizeof *terms); i++) {
-        int w = (int)strcspn(terms[i], " "), l = (int)strlen(terms[i]);
-        if(l == w ? n >= 5 && n <= l && !strncmp(q, terms[i], n) : n >= w + 2 && !strncmp(q, terms[i], n < l ? n : l)) return true;   /* (one more letter may follow: gates, circuits) */
-    }
-    return false;
-}
 bool cs_open_tool(int i)
 {
     LATE(cs);
     return enter_tool(tool_at(i)) && run_form();
 }
 
-bool cs_popup(cs_topic_t const *t, void (*behind)(void))
+bool cs_numbers(void (*behind)(void))
 {
     LATE(cs);
+    cs_topic_t const *t = &cs_basen;
     static int sel;
     while(1) {
         popitem_t it[16];

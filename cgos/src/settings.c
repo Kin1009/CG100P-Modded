@@ -404,6 +404,7 @@ void calc_load_settings(void)
 {
     cas_index_on = index_form_on;
     cas_edx = board_edx;
+    cas_gcse = board_gcse;
     memcpy(set_v, factory, SI_COUNT);
     set_v[SI_ANGLE] = settings_default_angle;
     set_v[SI_LOWER] = settings_default_lower;
@@ -447,6 +448,7 @@ void calc_load_settings(void)
        || c->count > SI_COUNT || c->sum != checksum(c) || c->full > 1 || c->backlight > 34
        || c->gridspace < 1 || c->gridspace > 100000)
         return;                     /* corrupt or foreign: factory settings */
+    if(c->count > SI_BOARD && c->v[SI_BOARD] >= NBOARDS) c->v[SI_BOARD] = BOARD_AQA;      /* (a board of a later version: the other settings stay) */
     for(int i = 0; i < c->count; i++)
         if(c->v[i] >= count_opts(i) && !(i == SI_THEME && c->v[i] >= TH_CUSTOM && c->v[i] < TH_EDIT)) return;     /* (V110MYTHEME: a custom theme) */
     memcpy(set_v, c->v, c->count);
@@ -568,7 +570,7 @@ static int choose(int it, void (*behind)(void))
 {
     char title[48], names[10][24];
     popitem_t o[10];
-    int n = count_opts(it), cur = set_v[it];
+    int n = it == SI_BOARD ? board_count() : count_opts(it), cur = it == SI_BOARD ? (int)(board() - boards) : set_v[it];
     if(n > 10) n = 10;
     for(int k = 0; k < n; k++) {
         o[k].value = NULL;
@@ -676,7 +678,7 @@ void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void)
             calc_save_settings();
         }
         for(int i = 0; i < n; i++) {
-            int it = items[i], v = set_v[it];
+            int it = items[i], v = it == SI_BOARD ? (int)(board() - boards) : set_v[it];
             row[i].label = defs[it].label;
             row[i].value = NULL;
             row[i].flags = POP_CHEVRON;
@@ -804,7 +806,7 @@ static srow_t const sys_rows[] = {
     /* CG100+'s own, on Casio's pages (sysapp.c) and in Calculate's Settings (l_calc) */
     { "Theme", "Display Settings", "themes colour colours color colors dark light look appearance oled black night amoled custom personalise", W_CG, SP_DISPLAY, SI_THEME },
     { "Full Screen", "Display Settings", "fullscreen border bigger frame", W_CG, SP_DISPLAY, CG_FULL },
-    { "Power-off", "Display Settings", "power off poweroff animation animations effect effects motion screen shutdown boot", W_CG, SP_DISPLAY, SI_OFFANIM },
+    { "Power-off", "Display Settings", "power off poweroff animation animations effect effects screen shutdown boot", W_CG, SP_DISPLAY, SI_OFFANIM },
     { "Power Mode", "Power Properties", "speed fast faster slow slower battery saver clock performance", W_CG, SP_POWER, 2 },
     { "Start in CG100+", "Power Properties", "startup autostart launch boot", W_CG, SP_POWER, 3 },
     { "Battery Warning", "Battery Settings", "low battery batteries flat replace alert power", W_CG, SP_BATTERY, 2 },   /* V1HOOKS */
@@ -821,10 +823,10 @@ static srow_t const sys_rows[] = {
       "zoom magnify accessibility", W_CG, SP_DISPLAY, SI_LARGETEXT },
     { "Colour-blind Safe", "Display Settings", "colour color colours colors blind colourblind colorblind blindness "
       "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_DISPLAY, SI_GRAPHCOL },
-    { "Menu Animations", "Display Settings", "animation transition transitions motion effect effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
-    { "Animation Speed", "Display Settings", "animations transition motion", W_CG, SP_DISPLAY, SI_ANIMSPEED },    /* V200ANIM */
-    { "Start-up", "Display Settings", "startup animation animations transition motion effect effects boot", W_CG, SP_DISPLAY, SI_STARTANIM },
-    { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
+    { "Menu Animations", "Display Settings", "animation animate slide transition transitions motion effect effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
+    { "Animation Speed", "Display Settings", "animations transition", W_CG, SP_DISPLAY, SI_ANIMSPEED },    /* V200ANIM */
+    { "Start-up", "Display Settings", "startup animation animations transition effect effects boot", W_CG, SP_DISPLAY, SI_STARTANIM },
+    { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification gcse 8300 1ma1", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },
     { "Level", "System > CG100+", "student advanced university research tube", W_CG, SP_CG, SI_LEVEL },

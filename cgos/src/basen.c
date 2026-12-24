@@ -498,7 +498,7 @@ static void key(int k)
     }
     if(k == K_TOOLS && os_extras && mod == MOD_NONE) {
         catalog_behind = draw;
-        if(cs_popup(&cs_basen, draw)) go_home = true;
+        if(PART_READY(cs, draw) && cs_numbers(draw)) go_home = true;
         return;
     }
     if(k == K_DOT && mod == MOD_SHIFT && os_extras) { paste(); return; }
