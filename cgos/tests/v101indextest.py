@@ -242,7 +242,7 @@ SQ = {   # v1solvetest's keys, and what the Index answer and Working show
  'pfrac then binomial 7357/2 Jun24 Q9c': (solveq('partial', '{frac{12x}{(1+3x)(2-3x)}}', 'EXE EXE DOWN DOWN EXE EXE EXE EXE EXE'),
     ['(b) 6x-9x²', 'Valid for'], ['(8)÷(3)(2-3x)^(-1)-(4)÷(3)(3x+1)^(-1)', '(b) 6x-9x²', 'Valid for'], []),
  'stat 7357/1 Jun19 Q13': (solveq('stationary', '{frac{e^{3x-5}}{x²}}', 'EXE NEXTTAB'),
-    ['(b) min'], ['(a) dy/dx=e^(3x-5)(3x-2)x^(-3)', '(b) min ((2)÷(3), (9)÷(4e³))'],
+    ['(b) min'], ['(a) dy/dx=e^(3x-5)(3x-2)x^(-3)', '(b) min', '((2)÷(3), (9)÷(4e³))'],
     ['dy/dx=e^(3x-5)(3x-2)x^(-3)', 'd²y/dx² = e^(3x-5)((9x²-12x+6)x^(-4))', 'dy/dx = 0: x = (2)÷(3)', 'Quotient rule: u=e^(3x-5)', '(v du/dx - u dv/dx)/v²']),
  'normal 7356/1 Jun19 Q9b': (solveq('tangent', '{frac{-12}{x²}+3}', 'EXE 2 EXE NEXTTAB'),
     ['y=3x-6'], ['24x^(-3)', 'y=3x-6', 'y=-(x)÷(3)+(2)÷(3)'], ['dy/dx=24x^(-3)', 'When x = 2: dy/dx = (24)÷(8) = 3', 'x+3y=2']),

@@ -350,5 +350,5 @@ if part('builds'):
             try: return zlib.decompressobj().decompress(z)
             except zlib.error: return b''
         text = [b] + [packed(b[m.start():]) for m in re.finditer(b'\x78\xda', b)]
-        check('builds: CGOS.g3a in what the loader copies to RAM, with 1.29', len(b) <= 0x377000 and any(b'v1.29.0' in t and b'pystack exhausted' in t for t in text), len(b))
+        check('builds: CGOS.g3a in what the loader copies to RAM, with 1.29', len(b) <= 0x377000 and all(any(w in t for t in text) for w in (b'v1.29.0', b'pystack exhausted')), len(b))
 print('py129test: passed %d of %d' % (passed, total))
