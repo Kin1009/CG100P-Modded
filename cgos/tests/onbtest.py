@@ -25,6 +25,7 @@ simulator counts the tour as shown unless SIM_ONBOARD=1 (then it keeps what was 
              simulator's; Exit CG100+ and start again: HOME (the flag read back); the giac build's page 3
     python3 tests/onbtest.py [-v] [--update] [--previews]   --previews: PNGs in docs/shots/v1onb/"""
 import os, re, sys, struct, subprocess, tempfile, shutil, io
+import emustore
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -397,18 +398,15 @@ VG = os.path.expanduser('~/dev/cg100/v1giac')
 CGEMU, FLASH = os.path.join(VG, 'cgemu'), os.path.join(VG, 'flash-storage.bin')
 MPM = os.path.expanduser('~/dev/cu-loader-v1hw/build/mpm.bin')
 NORMAL, GIACB = os.path.join(ROOT, 'cgos', 'CGOS.g3a'), os.path.join(ROOT, 'cgos', 'CGOS-giac.g3a')
-ESTATES = os.path.expanduser('~/dev/cg100/v1onb/states')
 EOUT = os.path.join(HERE, 'out', 'onb')
 
 
 def emu(name, keys, g3a):
     os.makedirs(EOUT, exist_ok=True)
-    os.makedirs(ESTATES, exist_ok=True)
     shot = os.path.join(EOUT, name + '.png')
     if os.path.exists(shot):
         os.remove(shot)
-    subprocess.run([CGEMU, '-flash', FLASH, '-states', ESTATES, '--file', MPM + ':mpm.bin', '--g3a', g3a] + keys.split()
-                   + ['panel=' + shot], capture_output=True, timeout=900)
+    emustore.cgemu(keys.split() + ['panel=' + shot], g3a, [(MPM, 'mpm.bin')])
     return shot
 
 

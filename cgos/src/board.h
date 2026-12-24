@@ -26,6 +26,8 @@ typedef struct {
 
 extern board_t const boards[NBOARDS];
 board_t const *board(void);         /* the chosen one (AQA with the extras off, or a value that is none) */
+bool board_there(int b);            /* it can be chosen: GCSE needs its part (parts.h) */
+int board_count(void);              /* how many can (the last ones are those that may be missing) */
 bool board_gcse(void);              /* GCSE Higher is chosen (false with the extras off) */
 bool board_fixes(void);             /* Edexcel or GCSE: right where AQA's screens, pinned as they are, mislead */
 #endif

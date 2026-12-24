@@ -2919,8 +2919,8 @@ static void ed_draw(void)
     bar(0, TOP, FR_W - 1, FR_H - 1, OS_WHITE);
     put(0, 24, OSF_MATH, BLUE, "Edit Animations");
     bool sb = ed_n > 7;
-    for(int r = 0; r < 7 && ed_top + r < ed_n; r++) {
-        int i = ed_top + r, y = 48 + 24 * r, k = ed_k[i];
+    for(int i = ed_top, y = 48; i < ed_n && page_row(y, 24, 48, TO_PAGE); i++, y += 24, page_row_end()) {
+        int k = ed_k[i];
         bool lit = i == ed_sel && !ed_typing;
         char t[40];
         ed_text(i, t);
@@ -2982,8 +2982,7 @@ static void edit_anims(void)
             continue;
         }
         if(key == K_BACK) break;
-        if(key == K_UP) ed_sel = ed_sel ? ed_sel - 1 : ed_n - 1;
-        else if(key == K_DOWN) ed_sel = ed_sel < ed_n - 1 ? ed_sel + 1 : 0;
+        if(key == K_UP || key == K_DOWN) ed_sel = list_step(key, ed_sel, ed_n);
         else if(k == ER_TIMES && (key == K_OK || key == K_EXE || (c >= '0' && c <= '9')))
             ed_value("Times(0=\x01)", "[0~20]:", 0, 20, key == K_OK || key == K_EXE ? -1 : key, &G->A.times, 1);
         else if(k == ER_STEPS && (key == K_OK || key == K_EXE || (c >= '0' && c <= '9')))
@@ -3109,12 +3108,12 @@ static void tab_draw(void)
         if(lit) bar(x0, 24, x0 + 108, 42, OS_BLACK);
         put(x0 + 54 - (os_text_width(OSF_MENU, h) + 1) / 2, 25, OSF_MENU, lit ? OS_WHITE : OS_BLACK, h);
     }
-    for(int c = 0; c <= vis; c++) bar(18 + 114 * c, 48, 20 + 114 * c, 210, OS_BLACK);
-    for(int r = 0; r < 7 && ttop + r < tv_rows; r++)
+    for(int c = 0; c <= vis; c++) bar(18 + 114 * c, 48, 20 + 114 * c, at_bottom(210), OS_BLACK);
+    for(int r = ttop, y = 48; r < tv_rows && page_row(y, 24, 48, TO_PAGE); r++, y += 24, page_row_end())
         for(int c = 0; c < vis; c++) {
             char t[32];
-            cell6(tv[(ttop + r) * nc + tleft + c], t);
-            cells12(39 + 114 * c, 49 + 24 * r, 6, OS_BLACK, t);
+            cell6(tv[r * nc + tleft + c], t);
+            cells12(39 + 114 * c, y + 1, 6, OS_BLACK, t);
         }
     if(tv_rows > 7) sbar(48, 167, ttop, 7, tv_rows);
 }
@@ -3896,8 +3895,8 @@ static void mbox_key(int k)
     int s[MSEL], ns, kk[8], nk, ki, m = m_now(s, &ns, kk, &nk, &ki);
     if(mmenu >= 0) {
         int n = mmenu_n();
-        if(k == K_UP) mmenu = (mmenu + n - 1) % n;
-        else if(k == K_DOWN) mmenu = (mmenu + 1) % n;
+        if(k == K_UP) mmenu = list_step(k, mmenu, n);
+        else if(k == K_DOWN) mmenu = list_step(k, mmenu, n);
         else if(k == K_OK || k == K_EXE) { int i = mmenu; mmenu = -1; mmenu_pick(s, ns, m, i); }
         else if(k == K_BACK || k == K_AC) mmenu = -1;
         return;
@@ -4124,8 +4123,12 @@ static void canvas_key(int k)
     case K_DEL: delete_sel(); break;
     case K_ALPHA: os_alpha_off(); if(tool) set_tool(T_NONE); select_figure(); qlev = 0; break;
     case K_MUL: case K_UNDO: case K_REDO: undo(); break;
-    case K_PLUS: zoom(2, MIDX, MIDY); break;
-    case K_MINUS: zoom(0.5, MIDX, MIDY); break;
+    case K_PLUS: case K_MINUS: {
+        double was = vs;
+        zoom(k == K_PLUS ? 2 : 0.5, MIDX, MIDY);
+        if(vs != was) key_hold_on();            /* V200HOLD */
+        break;
+    }
     case K_FORMAT: zoom_fit(); break;
     case K_DOT: set_tool(T_SCROLL); break;
     case K_0: key_help(); break;

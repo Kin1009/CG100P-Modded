@@ -195,7 +195,7 @@ static cx neat(cx e, int s)
 
 /* EDXFIX2: e = 0 with one bottom b in s (2x+(4x-4)/(2x^2-4x+5), k-24/(k-12)): "2x(2x^2-4x+5)+(4x-4) = 0", the step a
    "show that" is marked on. Nothing when there is no bottom, or more than one */
-void xa_clear(cx e, int s)
+static void xa_clear(cx e, int s)
 {
     if(!e || c_type(e) != C_ADD) return;
     int e0 = cas_error, m = 0;
@@ -859,7 +859,7 @@ static cx end_at(cx r, int K, double k0, bool in, bool *hit)
 }
 /* c2 x^2+c1 x+c0=0 where the letter makes c2 zero: not a quadratic, so b^2-4ac doesn't say it. *r put right there, and the
    values it must leave out in ne. how: two, one, none, at least one. -1: can't */
-int xa_lead(cx const *c, int v, int K, int how, cx *r, cx *ne)
+static int xa_lead(cx const *c, int v, int K, int how, cx *r, cx *ne)
 {
     cx k0[2];
     int n0 = c_free_of(c[2], K) ? 0 : roots_of(c[2], K, k0, 2), n = 0;
@@ -1519,13 +1519,13 @@ static bool t_proof(char const (*a)[200], uint8_t const *ch)
 
 //--- The door ------------------------------------------------------------------------------------------------------------
 
-char const *xa_field_name(int t, int i, uint8_t const *ch)
+static char const *xa_field_name(int t, int i, uint8_t const *ch)
 {
     if(t == XA_PROOF && i >= 1 && i <= 3 && ch[0] == P_INEQ) return i == 1 ? "Given: " : i == 2 ? "Show: " : NULL;
     if(t == XA_PROOF && i >= 1 && i <= 3 && ch[0] == P_MEET) return i == 1 ? "Curve 1 y=" : i == 2 ? "Curve 2 y=" : "x=";
     return NULL;
 }
-bool xa_solve(char const (*a)[200], uint8_t const *ch, int t)
+static bool xa_solve(char const (*a)[200], uint8_t const *ch, int t)
 {
     why = NULL;
     bad = -1;
@@ -1551,3 +1551,4 @@ bool xa_solve(char const (*a)[200], uint8_t const *ch, int t)
     take();
     return true;
 }
+xa_calls_t const xa_calls = { xa_solve, xa_lead, xa_field_name, xa_clear };

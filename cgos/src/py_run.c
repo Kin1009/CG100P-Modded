@@ -5,9 +5,12 @@
    the screen when the script ends, until BACK or AC; an error, or input(), brings the Shell back. */
 #include "python.h"
 #include "osfont.h"
+#include "parts.h"
 #include <stdlib.h>
 #include <string.h>
-#include "../mpy/mpy.h"
+#include "../mpy129/mpy129.h"
+
+#include "batlog.h"                     /* os_rtc_s() */
 #ifdef M2_HOST
 #include <ucontext.h>
 int sim_key_running(void);              /* sim.c: the next key of the script of keys (none left: the picture) */
@@ -40,16 +43,33 @@ static void to_app(void) { mpy_switch(&sp_py, sp_app); }
 #endif
 
 /* what the script asks of the app's side: a file (the OS's calls stay on CG100+'s own stack) or a line */
-static enum { W_DONE, W_FILE, W_INPUT } want;
+static enum { W_DONE, W_FILE, W_INPUT, W_CALL } want;
+static int (*w_call)(void);
 static char const *w_line, *w_name;
 static char *w_file;
 static int w_n;
 static char const *w_answer;
 
+/* PY129: the + has MicroPython 1.29; without it the app is Casio's, 1.9.4. Fixed while an interpreter lives */
+static bool plus;
+/* V200CORE: the interpreters are a part (parts.h), and neither is opened to hear that it doesn't run. One that does may be closed
+   meanwhile, when another part needs the memory: what it has on the heap is good again when it is back at its addresses */
+static bool on;
+static bool live(void) { return on; }
+bool py_part(void (*behind)(void)) { return os_extras ? PART_READY(pyplus, behind) : PART_READY(python, behind); }
+static bool start(void)
+{
+    parts_make_room(1350 * 1024);       /* (1 MB for the scripts, the interpreter, and what the app itself needs: other parts that are only open go) */
+    on = plus ? PART_OPEN(pyplus) == PART_OK && mpy129_start() : PART_OPEN(python) == PART_OK && mpy_start();
+    return on;
+}
+static void stop(void) { if(live()) { if(plus) mpy129_stop(); else mpy_stop(); } on = false; }
+
 static void script(void)
 {
     while(1) {
-        mpy_line(w_line);
+        if(plus) mpy129_line(w_line);
+        else mpy_line(w_line);
         want = W_DONE;
         to_app();
     }
@@ -78,19 +98,20 @@ static bool stack_make(void)
     return true;
 }
 
-bool py_live(void) { return mpy_running(); }
+bool py_live(void) { return live(); }
 
 bool py_start(void)
 {
     py_stop();
     mpy_pystack = os_extras ? 8192 : 4096;      /* (CG100+: a recursion twice as deep) */
-    if(!stack_make() || !mpy_start()) { py_stop(); return false; }
+    plus = os_extras;
+    if(!stack_make() || !start()) { py_stop(); return false; }
     return true;
 }
 
 void py_stop(void)
 {
-    mpy_stop();
+    stop();
     /* (a script left waiting is dropped with its stack) */
 #ifdef M2_HOST
     free(stack);
@@ -98,6 +119,8 @@ void py_stop(void)
     if(stack) kfree(stack);
 #endif
     stack = NULL;
+    PART_FORGET(python);
+    PART_FORGET(pyplus);
     free(canvas);
     canvas = NULL;
     py_waiting = py_drawn = false;
@@ -116,8 +139,12 @@ static int go(void)
     stopped = false;
     while(1) {
         to_script();
-        if(want != W_FILE) break;
-        w_file = py_file_text(w_name, &w_n);
+        if(want == W_CALL) w_n = w_call();
+        else if(want == W_FILE) {
+            char p[FX_PATH + 1];
+            w_file = !plus ? py_file_text(w_name, &w_n) : py_fs_path(w_name, p) ? py_file_text(p, &w_n) : NULL;
+        }
+        else break;
     }
 #ifdef M2_HOST
     held = -1;
@@ -144,10 +171,11 @@ int py_answer(char const *s)
 
 bool py_syntax_ok(char const *s, int n)
 {
-    bool was = mpy_running();
-    if(!was && !mpy_start()) return true;
-    bool ok = mpy_syntax_ok(s, n);
-    if(!was) mpy_stop();
+    bool was = live();
+    if(!was) plus = os_extras;
+    if(!was && !start()) return true;
+    bool ok = plus ? mpy129_syntax_ok(s, n) : mpy_syntax_ok(s, n);
+    if(!was) stop();
     return ok;
 }
 
@@ -180,6 +208,13 @@ char *mpy_app_file(char const *name, int *n)
     *n = w_n;
     return w_file;
 }
+int py_app_call(int (*f)(void))
+{
+    w_call = f;
+    want = W_CALL;
+    to_app();
+    return w_n;
+}
 bool mpy_app_dir(char const *name)
 {
     int n;
@@ -197,12 +232,24 @@ void py_busy(void)
     turn++;
 }
 
+/* PY129: time. (The simulator's clock stands still while a script runs: a pause and every look at the keys move it) */
+#ifdef M2_HOST
+static uint32_t slept;
+uint32_t mpy_app_ms(void) { return cg_ms() + slept; }
+void mpy_app_sleep(int ms) { slept += ms; }
+#else
+uint32_t mpy_app_ms(void) { return cg_ms(); }
+void mpy_app_sleep(int ms) { cg_sleep_ms(ms); }
+#endif
+uint32_t mpy_app_clock(void) { return os_rtc_s(); }
+
 /* AC, looked for every few milliseconds */
 bool mpy_app_ac(void)
 {
     uint32_t now = cg_ms();
 #ifdef M2_HOST
     /* (the simulator's keys are a list: the next one comes a while into a script that goes on, as after a wait) */
+    if(plus) slept++;
     if(++polls > 3000) {
         polls = 0;
         py_busy();

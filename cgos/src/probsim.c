@@ -247,8 +247,7 @@ static void draw_list(void)
     blank();
     status(NULL);
     put(0, 24, OSF_MATH, BLUE, "Probability Sim");
-    for(int k = 0; k < 3; k++) {
-        int i = ltop + k, y = 48 + 48 * k;
+    for(int i = ltop, y = 48; i < A_N && page_row(y, 48, 48, TO_TABS); i++, y += 48, page_row_end()) {
         bool s = i == act;
         int x1 = list_end(true);              /* V101FIX */
         if(s) { bar(0, y, x1, y + 47, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + x1, FR_Y + y + 47); }
@@ -271,8 +270,8 @@ static void draw_setup(void)
     blank();
     status(NULL);
     put(0, 24, OSF_MATH, BLUE, act_name[act]);
-    for(int slot = 0; slot < 6 && *t + slot < n; slot++) {
-        int i = *t + slot, y = 48 + 24 * slot, f = act_fields[act][i];
+    for(int i = *t, y = 48; i < n && page_row(y, 24, 48, TO_TABS); i++, y += 24, page_row_end()) {
+        int f = act_fields[act][i];
         bool sel = i == *r;
         if(f == F_EXEC) {
             part(at_right(288), y, &img_dist_execute, 0, sel ? 24 : 0, 92, 24);
@@ -887,13 +886,15 @@ static void draw_table(void)
     int y0 = 62, y1 = 62 + 24 * (rows ? rows : 1) - 7;
     int xr = wide ? 342 - 41 * (6 - ncol) : 166 + 71 * (ncol - 1);
     bool top = ttop == 0, bottom = ttop + rows == nt;
+    int seen = rows;
+    if(os_extras && !bottom) { y1 = TABS_END; seen = nt - ttop; }      /* V200EDGES: the next row, cut above the tabs */
     bracket(14, y0, y1, 1, top, bottom);
     bracket(xr, y0, y1, -1, top, bottom);
     if(!rows) return;
     /* the values' cells: centred on their column, right-aligned */
     int k = run_act == A_COIN && run_su.coins == 1 ? 4 : run_act == A_DICE || wide ? 2 : run_act == A_CARD ? 3 : 1;
-    for(int r = 0; r < rows; r++) {
-        int i = ttop + r, y = 62 + 24 * r;
+    for(int r = 0, y = 62; r < seen && page_row(y, 24, 62, TO_TABS); r++, y += 24, page_row_end()) {
+        int i = ttop + r;
         uint8_t const *tr = res + per * i;
         char t[16];
         snprintf(t, sizeof t, "%d", i + 1);
@@ -1129,11 +1130,7 @@ static void play_anim(uint8_t const *t)
     switch(run_act) {
     case A_COIN: {
         psa_coin_t const *c = &psa_coin;
-        for(int k = 0; psa_coin_fly[k].ms < c->face_ms; k++) {
-            an_frame(psa_coin_fly[k].ms);
-            an_spr(psa_coin_fly[k].spr, psa_coin_fly[k].x, psa_coin_fly[k].y);
-            dupdate();
-        }
+        an_puts(psa_coin_fly, c->face_ms);  /* (up to its { -1 }: without one the toss read on past the table and hung) */
         an_frame(c->face_ms);
         for(int i = 0; i < run_su.coins; i++) an_spr(t[i] ? c->tails : c->heads, c->x, c->ys[run_su.coins - 1][i]);
         dupdate();
@@ -1462,8 +1459,8 @@ static void store_screen(void)
         int k = key_wait();
         int n = st_n + 1;
         if(k == K_HOME) { go_home = true; return; }
-        if(k == K_UP) st_row = (st_row + n - 1) % n;
-        else if(k == K_DOWN) st_row = (st_row + 1) % n;
+        if(k == K_UP) st_row = list_step(k, st_row, n);
+        else if(k == K_DOWN) st_row = list_step(k, st_row, n);
         else if(k == K_BACK || k == K_PREVTAB) return;
         else if(k == K_OK || k == K_EXE) {
             if(st_row == st_n) { st_execute(); return; }
@@ -1634,8 +1631,8 @@ static void bias_screen(void)
             continue;
         }
         if(d >= 0 || dot) { bi_buf[0] = dot ? '.' : '0' + d; bi_len = bi_cur = 1; }
-        else if(k == K_UP) bi_row = (bi_row + n - 1) % n;
-        else if(k == K_DOWN) bi_row = (bi_row + 1) % n;
+        else if(k == K_UP) bi_row = list_step(k, bi_row, n);
+        else if(k == K_DOWN) bi_row = list_step(k, bi_row, n);
         else if(k == K_RIGHT || k == K_LEFT) {
             int c = bi_row * cols + bi_col + (k == K_RIGHT ? 1 : -1);
             c = (c + n * cols) % (n * cols);
@@ -1749,8 +1746,8 @@ static void list_tab(void)
         dupdate();
         int k = tab_key();
         if(k == K_HOME || (k == K_BACK && os_from_search)) { go_home = true; return; }     /* V110SEARCH: opened from HOME's search: BACK here is the results again */
-        if(k == K_UP) act = (act + A_N - 1) % A_N;
-        else if(k == K_DOWN) act = (act + 1) % A_N;
+        if(k == K_UP) act = list_step(k, act, A_N);
+        else if(k == K_DOWN) act = list_step(k, act, A_N);
         else if(k == K_OK || k == K_EXE || k == K_NEXTTAB) { tab = 1; row[act] = rtop[act] = 0; }
         else if(k == K_SETTINGS) settings(draw_list);
     }
@@ -1771,8 +1768,8 @@ static void setup_tab(void)
         int k = tab_key();
         int n = nfields(act), f = act_fields[act][row[act]];
         if(k == K_HOME) { go_home = true; return; }
-        if(k == K_UP) row[act] = (row[act] + n - 1) % n;
-        else if(k == K_DOWN) row[act] = (row[act] + 1) % n;
+        if(k == K_UP) row[act] = list_step(k, row[act], n);
+        else if(k == K_DOWN) row[act] = list_step(k, row[act], n);
         else if(k == K_BACK || k == K_PREVTAB) tab = 0;
         else if(k == K_NEXTTAB) { if(!results_there()) execute(); else tab = 2; }
         else if(k == K_OK || k == K_EXE) { if(f == F_EXEC) execute(); else edit_field(f, -1); }

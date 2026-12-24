@@ -63,8 +63,10 @@ New in 2.0.0 so far:
 - Edexcel beside AQA: its formula booklet, tables and wording.
 - Implicit graphs and inequalities, sliders for letters in graphs, and a Trace that stops at the points that matter.
 - The unit circle, formula booklet and exact values in Database.
+- Python is MicroPython 1.29, with files, statistics, fractions, json and more: [what it can do](docs/PYTHON.md).
 - Undo and redo, use any answer in another app, and carry on where you left off.
 - Your own themes, made on the calculator or [as a file](docs/THEMES.md).
+- Menu, power-off and start-up animations in several styles, or [your own](docs/ANIMATIONS.md).
 
 ## Build
 
@@ -72,15 +74,15 @@ Linux x86_64, with curl, git, cmake, make, gcc, python3 with Pillow, and libpng:
 
     git clone https://github.com/PointOfPressure/cg100-plus && cd cg100-plus
     tools/get-toolchain.sh          # the compiler and fxSDK, prebuilt, and gint-cu, built from source
-    ./build.sh cgos                 # cgos/CGOS.g3a
+    ./build.sh cgos                 # cgos/CGOS.g3a, the core, and its parts cgos/CG*.CGP
 
-Copy `CGOS.g3a` to the calculator in USB Flash mode. The simulator, the screen tests and building the toolchain yourself
+Copy `CGOS.g3a` and the `CG*.CGP` files (all, or those you want: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)) to the calculator in USB Flash mode. The simulator, the screen tests and building the toolchain yourself
 are in [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
 With giac, put a [khicas-cg100](https://github.com/PointOfPressure/khicas-cg100) checkout next to this one, build its core
 (its README), then:
 
-    tools/build-giac.sh             # cgos/CGOS-giac.g3a
+    tools/build-giac.sh             # cgos/CGOS-giac.g3a and its parts in cgos/parts-giac/
 
 | Repository | What it is |
 |---|---|

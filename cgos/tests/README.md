@@ -1,7 +1,8 @@
 # CG100+ tests
 
-    cgos/tests/run.sh            build the simulator from this working copy, run every suite, compare with baseline.txt
+    cgos/tests/run.sh --touched  build the simulator from this working copy, run what your change needs, compare with baseline.txt
     cgos/tests/run.sh stattest   one suite
+    cgos/tests/run.sh            every suite (half an hour of a whole PC; one at a time: a second one waits)
     python3 cgos/tests/stattest.py -v word    one suite, with side-by-side sheets in tests/conform/
 
 - The simulator is `cgos/sim` (sim.c + build.sh): it compiles every `cgos/src/*.c` except main.c, home.c and
@@ -25,6 +26,23 @@
 - inttest.py (SymPy): every integral in inttest_cases.txt must integrate and differentiate back.
 - castest.py (needs SymPy: ~/dev/cg100/venv/bin/python tests/castest.py): the symbolic core against SymPy.
 
+## Which suites run when (V200BATCH)
+
+- Quick suites (about 200) replay keys in the simulator. `--touched` runs all of them, whatever changed.
+- Slow suites, the ones named in `groups.txt`, run Casio's OS in the emulator, or another long job. `--touched` runs those that a
+  change could show in: `groups.txt` has each one's paths and the rules (`lib/`, the builds and the start count for all of them, and so
+  does a file nobody knows). `python3 cgos/tests/groups.py why` says what your change asks for, and why.
+- Everything runs on a commit of `main` once for a few landed changes. What that finds is mended by a change of its own; a
+  release is only ever made from a commit that passed everything.
+- A new suite that uses the emulator gets a line in `groups.txt` with the paths it guards (groupstest.py fails without). A landed
+  change that broke a suite it did not pick: add that path there.
+- What passed on a committed tree, with every build made from it, is noted (`tested.py`) and not run on the same tree again.
+- emustore.py keeps what the emulator suites start from: Casio's HOME, that with a build and its parts in the storage, that build's
+  HOME after the tour. Each is made once, by the first suite that asks, under a hash of all that is in it. Start a new suite from
+  `emustore.stored()` or `toured()`; a suite's own first steps can be kept with `after()`. The states hold Casio's OS: they stay in
+  `~/.cache/cg100-emu`, never in a repository.
+- `tests/out/cpu.txt`: the CPU seconds of each suite in the last run.
+
 ## printf on the calculator (BC1)
 
 - The calculator's libc (fxlibc) has no `*` width or precision in printf (`"%.*s"`, `"%0*d"`): it skips the star and takes
@@ -42,6 +60,13 @@
   `SIM_LANG=en|fr|es|it|pt|nl`: CG100+ in that language; `SIM_OSLANG=..`: the language the OS is in;
   `SIM_LANGMISS=file`: every text drawn with no translation is added to the file.
 
+- v200aqamathstest.py (V200AQAMATHS): 30 everyday A-level questions from HOME by the keys a student presses, each with its answer and
+  its key count (KEYS in the table: a change that needs more keys fails); then that job's fixes. Prints the keys of all 30.
+- v200aqafmtest.py (V200AQAFM): Further Maths for AQA 7367. 30 typical questions from HOME with their key counts (a change that needs
+  more keys fails), a question of each method that is new or was wrong, no raw template codes on any screen, A-level first in the
+  search, + off. `v200aqafm_check.py` (a venv with SymPy and mpmath) works the same answers out apart from the program.
+- v200fmoptstest.py (V200FMOPTS): the Further options of OCR, OCR MEI and Edexcel: 97 questions, one or more of each new kind, with
+  answers; every board's word for a topic finds it, A-level first, + off. `v200fmopts_check.py` (SymPy) works the answers out apart.
 - v200paperstest.py (V200PAPERS): a sentence typed as a question prints it finds its tool in the first three rows, from HOME and in
   Solve a Question; sentences in the suite's own words.
 - v110keystest.py (V110KEYS): keys and screens against the OS, as one table. Each line of `v110keys_ref/keys.txt` is a frame's
@@ -57,6 +82,14 @@
   restart in the emulator. `SIM_COUNTRY=int|pt|uk|us`: CG100+ and the OS in that country; `SIM_OSCOUNTRY=..`: the OS only
   (`none`: an OS that is not known). Without them the simulator is on United Kingdom, as every other suite was recorded.
   The emulator suites set Casio's own Country to United Kingdom first (`v101emu.CASIO_UK`): their flash is International.
+- v200edgestest.py (V200EDGES): a row that only partly fits on a scrolled page is drawn cut, not left white. Every page of
+  `v200edges_pages.txt` is scrolled to its end and back in four modes; `v200edgescan.py name -d folder` shows one page's gaps. A new
+  page with a list gets a line there. `v200edges_vanilla.txt` is what the pages show with the + off
+- v200cstest.py (V200CS): Computer Science (AQA 7517). Every tool against an independent Python version on random cases (seed as
+  the first argument), its mistakes and sizes, and the keys of each topic's typical question from HOME
+- v200disctest.py (V200DISC): Discrete (AQA 7367/3D) and the other boards' Decision. Every algorithm against another way written in the test, on
+  random cases (`DISC_SEED=n` for others), every simplex tableau against the one before it, wrong input, the keys of each topic's typical
+  question from HOME, the searches. Words after its name run those parts only (`v200disctest.py simplex games`)
 - v110fmstatstest.py (V110FMSTATS): Further Maths statistics as a student types it, from HOME: the parts of OCR MEI Y422 June
   2023, 2024 and 2025 and Y432 June 2024 with the mark scheme's answers and method lines, the words that find each type (and
   A-level words that must list A-level rows first), wrong input, + off. `v110fmstats_check.py` works the same answers out

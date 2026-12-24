@@ -42,6 +42,7 @@
 #include "os.h"
 #include "osfont.h"
 #include "theme.h"
+#include "menuanim.h"
 #include "vars.h"
 #include "db_assets.h"
 #include "database.h"
@@ -309,6 +310,7 @@ static int editlen, editpos;
 
 static void ring(int x, int y, int w, int h)
 {
+    anim_ring(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + h - 1, 2);      /* V200ANIM: it glides */
     drect(FR_X + x, FR_Y + y, FR_X + x + w - 1, FR_Y + y + 1, OS_WHITE);
     drect(FR_X + x, FR_Y + y + h - 2, FR_X + x + w - 1, FR_Y + y + h - 1, OS_WHITE);
     drect(FR_X + x, FR_Y + y, FR_X + x + 1, FR_Y + y + h - 1, OS_WHITE);
@@ -816,8 +818,8 @@ static int search_list(int by)
         }
         dupdate();
         int k = key_wait();
-        if(k == K_UP) sel = (sel + 117) % 118;
-        else if(k == K_DOWN) sel = (sel + 1) % 118;
+        if(k == K_UP) sel = list_step(k, sel, 118);
+        else if(k == K_DOWN) sel = list_step(k, sel, 118);
         else if(k == K_PGUP || k == K_PGDOWN) sel = list_page(k, sel, top, 5, 118);
         else if(k == K_OK || k == K_EXE || k == K_RIGHT) { picked = sorted[sel]; break; }
         else if(k == K_BACK || k == K_LEFT || k == K_AC || k == K_TOOLS) break;

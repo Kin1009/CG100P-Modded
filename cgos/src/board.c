@@ -2,6 +2,7 @@
 #include "board.h"
 #include "os.h"
 #include "settings.h"
+#include "parts.h"
 
 #define OPENS ", a unit circle and the exact values. OK on a row with an arrow opens the screen that works it out. Exam Board in Calculate's SETTINGS changes the board."
 board_t const boards[NBOARDS] = {
@@ -18,6 +19,10 @@ board_t const boards[NBOARDS] = {
         "Formulae: the sheet you get in the GCSE exam, what is not on it, and the exact values of sin, cos and tan. OK on a row with an arrow opens the screen that works it out. GCSE Maths, first in Database, has the exam's question types. Exam Board in Calculate's SETTINGS changes the board." },
 };
 
-board_t const *board(void) { return &boards[os_extras && set_v[SI_BOARD] < NBOARDS ? set_v[SI_BOARD] : 0]; }
+/* A board whose question types are in a part that isn't installed is not there: not in the lists, and one that was chosen counts as AQA
+   until the part is there again (the setting itself stays) */
+bool board_there(int b) { return b >= 0 && b < NBOARDS && (b != BOARD_GCSE || (PART_THERE(gcse) && PART_THERE(cas))); }
+int board_count(void) { return board_there(BOARD_GCSE) ? NBOARDS : BOARD_GCSE; }
+board_t const *board(void) { return &boards[os_extras && board_there(set_v[SI_BOARD]) ? set_v[SI_BOARD] : 0]; }
 bool board_gcse(void) { return board() == &boards[BOARD_GCSE]; }
 bool board_fixes(void) { return board()->edx || board_gcse(); }

@@ -18,7 +18,7 @@ def typed(s):
     return out
 def rows(words, board=1):
     r = run(['HOME', 'CATALOG'] + word(words), board)
-    return [t for y, t in sorted((y, t) for x, y, t in r['last'] if x in (44, 67) and y >= 72)]
+    return [t for y, t in sorted((y, t) for x, y, t in r['last'] if x in (44, 67, 73) and y >= 72)]
 def ask(words, name, own, vals, more=(), board=1):
     """HOME, the words, the row called name, its fields (None: left, a number: that many DOWN in a choice); more: the rows after its own"""
     at = [i for i, t in enumerate(rows(words, board)) if t.startswith(name)]
@@ -26,7 +26,7 @@ def ask(words, name, own, vals, more=(), board=1):
     vals = list(vals) + [N] * (own - len(vals)) + list(more)
     for v in vals: ks += ['DOWN'] if v is None else ['OK'] + ['DOWN'] * v + ['OK', 'DOWN'] if isinstance(v, int) else typed(v) + ['EXE']
     return ks + ['EXE']
-NORM, BIN, DATA, DX = ('normal given that', 'Normal Distribution', 13), ('binomial distribution', 'Binomial Distribution', 13), ('coding', 'Mean, SD, Outliers', 14), ('discrete random variable', 'Further: Discrete X', 8)
+NORM, BIN, DATA, DX = ('normal given that', 'Normal Distribution', 13), ('binomial distribution', 'Binomial Distribution', 13), ('coding', 'Mean, SD, Outliers', 14), ('discrete random variable', 'Further: Discrete X', 9)
 VENN = ('venn diagram', 'Venn Diagram', 15)
 L36 = 'log{36}{a},log{36}{b},log{36}{c}'
 LIST = 'summarised'

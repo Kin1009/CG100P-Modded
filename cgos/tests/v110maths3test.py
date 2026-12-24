@@ -111,7 +111,7 @@ Q = [
      ["P(X≤3)=0.2938575678"]),
     ("Jun25 q3 increasing for every x", "CATALOG COS 8 SQRT 6 SQUARE XTT MUL COS 8 COMMA DOT SQRT 9 8 2 SQUARE PLUS OK EXP XTT RIGHT EXE NEXTTAB",
      ["dy/dx = 0 has no real roots", "Increasing for every x", "Convex for every x (d²y/dx² > 0)"]),
-    ("Jun25 q6 estimate from the terms given", "CATALOG FRAC COS 8 9 7 COS XTT RPAR DOT SQUARE PLUS 4 XTT 8 MUL COS 9 8 DOT XTT MUL SQRT SQUARE 8 POW COS 8 COMMA DOWN OK LPAR 2 MINUS 3 XTT RPAR POW 5 RIGHT EXE 4 EXE 0 DOT 0 2 EXE NEXTTAB",
+    ("Jun25 q6 estimate from the terms given", "CATALOG FRAC COS 8 9 7 COS XTT RPAR DOT SQUARE PLUS 4 XTT 8 MUL COS 9 8 DOT XTT MUL SQRT SQUARE 8 POW COS 8 COMMA OK LPAR 2 MINUS 3 XTT RPAR POW 5 RIGHT EXE 4 EXE 0 DOT 0 2 EXE NEXTTAB",
      ["Estimate: x in the first 4 terms", "= 27.47936", "= 27.47948882"]),
     ("Jun25 q8 fractions, then the integral", "CATALOG 4 XTT 6 DIV COS XTT RPAR DOT EXP 6 XTT SQRT DIV COS 9 8 MUL OK XTT DIV LPAR 2 XTT SQUARE PLUS 3 XTT PLUS 1 RPAR EXE OK 2 DOWN 0 EXE 4 EXE NEXTTAB",
      ["x = -1: -1 = -A, so A = 1", "so B = -1", "Integral=ln((5)÷(3))"]),
@@ -156,7 +156,7 @@ WORDS = [
     ("temperature", "Model: a Formula"), ("modelled equation", "Model: a Formula"),
     ("sector", "Arc and Sector"), ("previous term", "Geometric Series"),
 ]
-rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67) and y >= 72]
+rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67, 73) and y >= 72]
 def picture(keys):
     e = dict(os.environ)
     for k in ('SIM_VANILLA', 'SIM_APP', 'SIM_STORE', 'SIM_RAD', 'SIM_LOWER', 'SIM_THEME', 'SIM_FULL', 'SIM_BOARD'): e.pop(k, None)

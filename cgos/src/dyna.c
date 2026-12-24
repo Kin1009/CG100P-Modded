@@ -129,10 +129,9 @@ static void draw_setup(void)
     if(at < 0) top = 0;
     if(at >= 0 && at < top) top = at;
     if(at > top + ROWS - 1) top = at - ROWS + 1;
-    for(int k = 0; k < ROWS && top + k < n; k++) {
-        int i = top + k, y = 72 + 24 * k;
+    for(int i = top, y = 72; i < n && page_row(y, 24, 72, TO_TABS); i++, y += 24, page_row_end()) {
         bool lit = i + 1 == row;
-        if(i == nlet) { conic_pill(at_right(290), y, 89, "Execute", lit); break; }
+        if(i == nlet) { conic_pill(at_right(290), y, 89, "Execute", lit); page_row_end(); break; }
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         if(lit) { bar(y); conic_mask(CM_PENCIL, at_right(362) - 362, y - 72, OS_WHITE); }
         snprintf(t, sizeof t, "%c=", m2_shown_letter('A' + let[i]));
@@ -422,8 +421,8 @@ static void setup_tab(void)
         if(value && ((os_extras && field_popup_key(k)) || popup_value_key(k) > 0)) { edit_value(k); continue; }
         keypad_mod_clear();
         if(k == K_HOME) conic_go_home = true;
-        else if(k == K_UP) sel = (sel + n - 1) % n;
-        else if(k == K_DOWN) sel = (sel + 1) % n;
+        else if(k == K_UP) sel = list_step(k, sel, n);
+        else if(k == K_DOWN) sel = list_step(k, sel, n);
         else if(k == K_BACK || k == K_PREVTAB) gt_dyna_tab = 0;
         else if(k == K_NEXTTAB) execute();
         else if(k == K_RIGHT && !sel) pick_letter();       /* V110AUDITGRAPH (measured) */

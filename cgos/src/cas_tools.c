@@ -207,7 +207,7 @@ cx cas_newton(cx f, int s, cx x0, int n, int first)
         sv[s] = x;
         double fv = cas_eval(f, sv), dv = cas_eval(d, sv);
         if(!isfinite(fv) || !isfinite(dv)) { cas_work("f or f' has no value here: it fails", 0); break; }
-        if(dv == 0) { cas_work("f'(x)=0 here: it fails (a turning point)", 0); break; }
+        if(dv == 0 || (fabs(dv) < 1e-13 && fabs(fv) > 1e-9)) { cas_work("f'(x)=0 here: it fails (a turning point)", 0); break; }
         double nx = x - fv / dv;
         {
             char t[80];
@@ -5565,9 +5565,12 @@ static cx sx_std(int f, cx p, cx u, int n)
         uk = sx_trunc(c_mul(uk, u), n);
     }
     r = sx_trunc(r, n);
-    if(f < 0) cas_work_text("", f == -2 ? "Binomial (1+u)\x04" "n\x03=\x06" "0" : "Series of e\x04" "u\x03=\x06" "0", &known, 1);   /* NOV0FIX3: the power raised, not ^ */
-    else cas_work(lab[li[f]], known);
-    cas_work("with u=", u);
+    if(f == -2) cas_binom_general(p, u, n / m + 1);         /* V200BINOM: the numbers put in */
+    else {
+        if(f < 0) cas_work_text("", "Series of e\x04" "u\x03=\x06" "0", &known, 1);   /* NOV0FIX3: the power raised, not ^ */
+        else cas_work(lab[li[f]], known);
+        cas_work("with u=", u);
+    }
     if(r) cas_work("Gives:", r);
     return r;
 }
@@ -5599,9 +5602,8 @@ static cx sx_go(cx f, int n)
         g0 = cas_subst(g, s, ZERO);
         if(c_is(g0, 0)) return 0;
         u = sx_trunc(c_sub(c_div(g, g0), ONE), n);
-        cx out = c_mul(c_pow(g0, p), c_pow(c_add(ONE, u), p));
         if(c_is(g0, -1)) cas_work_text("", "Take out -1: \x06" "0 = -(\x06" "1)", (cx[]){ g, c_add(ONE, u) }, 2);     /* EDXFIX2: (the product is written as f again) */
-        else if(!c_is(g0, 1)) cas_work("Take out the factor:", out);
+        else cas_binom_factor(g0, cas_expand(c_sub(g, g0)), p, u);        /* V200BINOM */
         r = sx_std(-2, p, u, n);
         if(whole) sx_valid(u, false);
         return r ? sx_trunc(c_mul(c_pow(g0, p), r), n) : 0;

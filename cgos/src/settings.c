@@ -31,7 +31,7 @@
     [SI_SHOWEQ] = 1, [SI_PLOTCOL] = 4, [SI_SUBNAME] = 1, [SI_AUTOCALC] = 1, [SI_PAYMENT] = 1, \
     [SI_ANIM] = 1, [SI_SPEED] = 1, [SI_3DAXES] = 1, [SI_BOX] = 1, [SI_3DLABEL] = 1, \
     [SI_ANGLEUNIT] = 1, [SI_LENUNIT] = 8, [SI_GEO_GRID] = 1, [SI_GEO_AXES] = 1, [SI_POWERMODE] = 1, [SI_LOWER] = 1, \
-    [SI_OFFANIM] = 1, [SI_BATTWARN] = 1 }
+    [SI_OFFANIM] = 1, [SI_BATTWARN] = 1, [SI_MENUANIM] = 1, [SI_ANIMSPEED] = 1 }
 uint8_t set_v[SI_COUNT] = FACTORY;
 static uint8_t const factory[SI_COUNT] = FACTORY;
 int32_t set_gridspace = 100;
@@ -101,7 +101,7 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_BOOTSTART]  = { "Start in CG100+", NULL, T_TOG },
     [SI_POWERMODE]  = { "Power Mode", "Battery Saver\nNormal\nFast", T_LIST },
     [SI_LOWER]      = { "Lowercase Letters", NULL, T_TOG },
-    [SI_OFFANIM]    = { "Power-off Effect", "Off\nCG100+\nCasio", T_LIST },   /* V1IMP: was "Power-off Animation", which ran into its toggle; V1PWR: a choice of three */
+    [SI_OFFANIM]    = { "Power-off Style", "Off\nCG100+\nCasio\nYour Screen\nTheme\nMinimal\nName\nYour Own", T_LIST },   /* V1IMP: was "Power-off Animation", which ran into its toggle; V1PWR: a choice of three */
     [SI_CSVSEP]     = { "Separator", "Comma\nSemi-Colon", T_LIST },
     [SI_CSVDEC]     = { "Decimal Separator", "Period\nComma", T_LIST },
     [SI_CSVSUB]     = { "Import Sub Name", NULL, T_TOG },
@@ -114,7 +114,10 @@ static sdef_t const defs[SI_COUNT] = {
     [SI_HOMEQ]      = { "Question on HOME", NULL, T_TOG },         /* V102 */
     [SI_GRAPHCOL]   = { "Colour-blind Safe", NULL, T_TOG },   /* V110FILES */
     [SI_LARGETEXT]  = { "Large Text", NULL, T_TOG },               /* V110FILES */
-    [SI_MENUANIM]   = { "Menu Animations", NULL, T_TOG },          /* V110MYTHEME */
+    [SI_MENUANIM]   = { "Menu Animations", "Off\nSlide\nFade\nZoom\nPush\nCRT", T_LIST },     /* V110MYTHEME, V200ANIM */
+    [SI_ANIMSPEED]  = { "Animation Speed", "Fast\nNormal\nRelaxed", T_LIST },
+    [SI_OFFFX]      = { "Power-off Effect", "CRT\nFade\nShutter\nDissolve\nGlitch\nRings", T_LIST },
+    [SI_STARTANIM]  = { "Start-up", "None\nCG100+\nFade\nCRT\nYour Own", T_LIST },
     [SI_BOARD]      = { "Exam Board", BOARD_LIST, T_LIST },        /* V110EDEXCEL */
     [SI_LANG]       = { "Language", NULL, T_VALUE },             /* V200LANG: not a row (lang.c) */
     [SI_REGION]    = { "Country", NULL, T_VALUE },              /* V200COUNTRY: not a row (country.c) */
@@ -383,6 +386,7 @@ void settings_reset_setup(void)
 
 uint8_t settings_default_angle = 0;    /* GT5: Degree for a fresh CG100+ (the simulator's SIM_RAD: Radian) */
 uint8_t settings_default_full = 1;     /* V110FIXES: Full Screen On for a new setup, no CG100P.CFG (the simulator: only SIM_FULLDEF=1) */
+uint8_t settings_default_anim = 1;     /* V200ANIM: Slide for a new CG100+ and one from before the setting */
 uint8_t settings_default_lower = 1;    /* EZ3: Lowercase Letters On for a fresh CG100+ (the simulator's SIM_LOWER=0: Off) */
 
 /* V101INDEX: Answer Form Index, only with CG100+'s extras on (cas_show.c asks at each answer) */
@@ -404,6 +408,7 @@ void calc_load_settings(void)
     memcpy(set_v, factory, SI_COUNT);
     set_v[SI_ANGLE] = settings_default_angle;
     set_v[SI_LOWER] = settings_default_lower;
+    if(!settings_default_anim) set_v[SI_MENUANIM] = 0;
     set_gridspace = 100;
     push();
     union { cfg0_t old; cfg_t c; } u;
@@ -565,7 +570,7 @@ static int choose(int it, void (*behind)(void))
 {
     char title[48], names[10][24];
     popitem_t o[10];
-    int n = count_opts(it), cur = set_v[it];
+    int n = it == SI_BOARD ? board_count() : count_opts(it), cur = it == SI_BOARD ? (int)(board() - boards) : set_v[it];
     if(n > 10) n = 10;
     for(int k = 0; k < n; k++) {
         o[k].value = NULL;
@@ -673,7 +678,7 @@ void settings_run_at(uint8_t const *items, int n, int sel0, void (*behind)(void)
             calc_save_settings();
         }
         for(int i = 0; i < n; i++) {
-            int it = items[i], v = set_v[it];
+            int it = items[i], v = it == SI_BOARD ? (int)(board() - boards) : set_v[it];
             row[i].label = defs[it].label;
             row[i].value = NULL;
             row[i].flags = POP_CHEVRON;
@@ -801,7 +806,7 @@ static srow_t const sys_rows[] = {
     /* CG100+'s own, on Casio's pages (sysapp.c) and in Calculate's Settings (l_calc) */
     { "Theme", "Display Settings", "themes colour colours color colors dark light look appearance oled black night amoled custom personalise", W_CG, SP_DISPLAY, SI_THEME },
     { "Full Screen", "Display Settings", "fullscreen border bigger frame", W_CG, SP_DISPLAY, CG_FULL },
-    { "Power-off Effect", "Display Settings", "power off poweroff animation crt screen shutdown boot", W_CG, SP_DISPLAY, SI_OFFANIM },
+    { "Power-off", "Display Settings", "power off poweroff animation animations effect effects screen shutdown boot", W_CG, SP_DISPLAY, SI_OFFANIM },
     { "Power Mode", "Power Properties", "speed fast faster slow slower battery saver clock performance", W_CG, SP_POWER, 2 },
     { "Start in CG100+", "Power Properties", "startup autostart launch boot", W_CG, SP_POWER, 3 },
     { "Battery Warning", "Battery Settings", "low battery batteries flat replace alert power", W_CG, SP_BATTERY, 2 },   /* V1HOOKS */
@@ -818,7 +823,9 @@ static srow_t const sys_rows[] = {
       "zoom magnify accessibility", W_CG, SP_DISPLAY, SI_LARGETEXT },
     { "Colour-blind Safe", "Display Settings", "colour color colours colors blind colourblind colorblind blindness "
       "graph graphs red green daltonism deuteranopia protanopia tritanopia lines accessibility", W_CG, SP_DISPLAY, SI_GRAPHCOL },
-    { "Menu Animations", "Display Settings", "animation animate slide transition transitions motion effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
+    { "Menu Animations", "Display Settings", "animation animate slide transition transitions motion effect effects", W_CG, SP_DISPLAY, SI_MENUANIM },   /* V110MYTHEME */
+    { "Animation Speed", "Display Settings", "animations transition", W_CG, SP_DISPLAY, SI_ANIMSPEED },    /* V200ANIM */
+    { "Start-up", "Display Settings", "startup animation animations transition effect effects boot", W_CG, SP_DISPLAY, SI_STARTANIM },
     { "Exam Board", "Calculate Settings", "exam board aqa edexcel pearson specification gcse 8300 1ma1", W_CG, SP_CALC, SI_BOARD },   /* V110EDEXCEL */
     /* CG100+ (its page) and Level stay last: left out of search while the Advanced tube adds nothing (adv_count) */
     { "CG100+", "System", "cg plus", W_CG, SP_CG, SI_COUNT },

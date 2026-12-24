@@ -21,10 +21,11 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 sys.path.insert(0, HERE)
+import emustore
 import v101emu as E
 V = '-v' in sys.argv
 HOMED = os.path.expanduser('~')
-WORK = os.environ.get('CG_V200_WORK', os.path.join(HOMED, 'dev/cg100/v200boot/t'))
+WORK = os.environ.get('CG_V200_WORK', os.path.join(HERE, 'out', 'v200boot'))    # a folder a worktree: lanes run at once
 CU = os.environ.get('CU_V200', os.path.join(HOMED, 'dev/cu-loader-v200boot'))
 CU1 = os.environ.get('CU_V100', os.path.join(HOMED, 'dev/cu-loader-v1release'))
 OLDG = os.environ.get('CG_V200_OLD', os.path.join(HOMED, 'dev/cg100/v200boot/emu/CGOS-103.g3a'))
@@ -46,20 +47,11 @@ def check(name, ok, why=''):
 def build():
     os.makedirs(WORK, exist_ok=True)
     os.chmod(WORK, 0o700)
-    src = os.path.join(HERE, 'v103power_emu', 'main.go')
-    bd = os.path.join(WORK, 'drv-src')
-    os.makedirs(bd, exist_ok=True)
-    gomod = 'module drv\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n' % E.EMU_GO
-    exe = os.path.join(WORK, 'drv')
-    if (not os.path.exists(exe) or not os.path.exists(bd + '/main.go') or open(bd + '/main.go').read() != open(src).read()
-            or open(bd + '/go.mod').read() != gomod):
-        shutil.copy(src, bd + '/main.go')
-        open(bd + '/go.mod', 'w').write(gomod)
-        subprocess.run([E.GO, 'build', '-o', exe, '.'], cwd=bd, check=True)
+    emustore.link('v103power_emu', os.path.join(WORK, 'drv'))
 
 
 def drv(flash, *steps):
-    p = subprocess.run([WORK + '/drv', flash] + [s for s in steps if s], capture_output=True, timeout=1800, cwd=WORK)
+    p = subprocess.run([WORK + '/drv', flash] + [s for s in steps if s], capture_output=True, timeout=3600, cwd=WORK)
     return p.stdout.decode('latin1') + p.stderr.decode('latin1')
 
 
@@ -95,11 +87,9 @@ def cached(name, key, make):
 def installed(name, flash, mpm, g3a, tour, *more):
     """a flash with CG100+ set up in it: that loader, that CGOS.g3a started from its list, the welcome tour; then out by
     an off (settings and Casio's own flash data saved), as a calculator is left. With the state after it"""
-    st = '%s/%s.state' % (WORK, name)
-    key = E.sha(flash, mpm, g3a, WORK + '/drv', ' '.join(tour), ' '.join(more), ' '.join(E.CASIO_UK))
-    return cached(name, key, lambda fl: drv(
-        flash, 'boot', 'wait=1500', *E.CASIO_UK, 'put=%s:mpm.bin' % mpm, 'wait=500', 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=2000',
-        *tour, 'wait=7000', *more, 'save=' + st, 'SHIFT', 'press=AC', 'wait=4000', 'saveflash=' + fl)), st
+    st = emustore.after(emustore.toured(g3a, tour, mpm, flash), 'wait=7000', *more, flash=flash)
+    return cached(name, E.sha(flash, os.path.basename(st), WORK + '/drv'), lambda fl: drv(
+        flash, 'load=' + st, 'SHIFT', 'press=AC', 'wait=4000', 'saveflash=' + fl)), st
 
 
 EXIT = ['TOOLS', 'wait=500', 'EXE', 'wait=3000', 'HOME', 'wait=1500']           # CG100+ left: Casio's HOME

@@ -112,9 +112,9 @@ for n, b in (('AQA', AQA), ('Edexcel', EDX), ('GCSE', GCSE)):
     check('%s: a histogram of unequal classes: %s' % (n, 'said' if g else 'nothing said'), (MSG in run(HIST, b)['all']) == g)
     r = run('HOME SQRT', b)
     check('%s: Database\'s first row' % n, (r['t'][0] == 'GCSE Maths') == g, j(r))
-    rows = [run('HOME SQRT' + ' DOWN' * k, b) for k in range(9)]
+    rows = [run('HOME SQRT' + ' DOWN' * k, b) for k in range(10)]
     check('%s: Database has GCSE Maths: %s' % (n, 'yes' if g else 'no'), any('GCSE Maths' in x['t'] for x in rows) == g)
-    check('%s: Database is %d rows' % (n, 8 if g else 7), [x['img'] == rows[0]['img'] for x in rows[1:]] == [k == (8 if g else 7) for k in range(1, 9)])
+    check('%s: Database is %d rows' % (n, 9 if g else 8), [x['img'] == rows[0]['img'] for x in rows[1:]] == [k == (9 if g else 8) for k in range(1, 10)])
 check('GCSE Maths opens', run('HOME SQRT EXE', GCSE)['t'][0] == 'GCSE Maths')
 for b, k, w in ((GCSE, 1, 'H'), (GCSE, 3, 'My files'), (GCSE, 4, FM), (GCSE, 5, 'Chemistry'), (GCSE, 6, 'Biology'), (AQA, 2, 'My files'), (AQA, 3, 'Formulae'), (AQA, 4, 'Chemistry'), (AQA, 5, 'Biology'), (EDX, 4, 'Chemistry'), (EDX, 5, 'Biology'), (GCSE, 7, 'Physics'), (AQA, 6, 'Physics'), (EDX, 6, 'Physics')):
     r = run('HOME SQRT ' + 'DOWN ' * k + 'EXE', b)
@@ -141,7 +141,7 @@ for w in WORDS:
     check('search %s: GCSE Maths first' % w.upper(), l[GCSE] and gc(l[GCSE][-1])[:1] == l[GCSE][-1][:1], l[GCSE][-1:])
     if w == 'volume': VOL = {b: x[-1] for b, x in l.items()}
 check('VOLUME has the same science rows with AQA and Edexcel, 15 or more', VOL[AQA] == VOL[EDX] and len(VOL[AQA]) > 14, VOL)
-PIN = 'gcseboard_alevel.txt'                      # 'words: their science rows' before GCSE Maths was there (main 815472da)
+PIN = 'gcseboard_alevel.txt'                      # 'words: their science rows' with a build that has no GCSE Maths (what a word finds changed with Computer Science: recorded again, the same as main's then)
 pin = dict(l.split(':', 1) for l in open(PIN, encoding='latin-1').read().split('\n') if l)
 with ThreadPoolExecutor(4) as ex: now = {b: list(ex.map(lambda w: '|'.join((sciences(S_ + word(w), b) or [[]])[-1]), pin)) for b in (AQA, EDX)}
 if UPDATE: open(PIN, 'w', encoding='latin-1').write(''.join('%s:%s\n' % x for x in zip(pin, now[AQA])))

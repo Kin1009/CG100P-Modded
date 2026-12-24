@@ -7,6 +7,7 @@
 #include "sci.h"
 #include "board.h"
 #include "coldstr.h"
+#include "parts.h"
 #include "os.h"
 #include "osfont.h"
 #include "theme.h"
@@ -1382,9 +1383,9 @@ static void draw_form(void)
     }
     if(label_w < 80) label_w = 80;
     int ex = -1, ex1 = 0, ey = 0;
-    for(int k = 0; k < nit; k++) {
+    for(int k = 0; k < nit; k++, page_row_end()) {
         int y = VALUE_Y + 24 * k - off + (k > line ? extra : 0), h = k == line ? 24 + extra : 24, i = it[k].i;
-        if(y < VALUE_Y || y + h > VALUE_Y + WINDOW) continue;
+        if(!page_row(y, h, VALUE_Y, TO_TABS)) continue;
         bool on = k == line, lit = on && !editing();
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         char t[64];
@@ -1531,10 +1532,10 @@ static void draw_rows(int y1)
     int end = fits(rtop, y1), y = VALUE_Y;
     bool lw = m2_lower;
     m2_lower = false;
-    for(int i = rtop; i < end; y += rr[i++].h) {
+    for(int i = rtop; i < nrr && (i < end || page_row(y, rr[i].h, VALUE_Y, TO_TABS)); page_row_end(), y += rr[i++].h) {
         rrow_t const *r = &rr[i];
         if(r->a == -2) { eq_put(4, y + 1, OSF_MENU, EQ_BLUE, "Working"); eq_bar(4 + os_text_width(OSF_MENU, "Working") + 8, y + 10, list_end(true) - 4, y + 10, GREY); continue; }
-        if(r->a < 0) { wv_draw_at(&r->w, 4, y, OS_BLACK, VALUE_Y, y1); continue; }
+        if(r->a < 0) { wv_draw_at(&r->w, 4, y, OS_BLACK, VALUE_Y, i < end ? y1 : TABS_END); continue; }
         char t[sizeof ans[0].val];
         bool two = r->h > 30;
         strcpy(t, ans[r->a].val);
@@ -1617,8 +1618,7 @@ static bool read_page(char const *title, char const *const *page, char const *no
     while(1) {
         os_clear();
         db_title(title);
-        for(int r = 0; r < vis && top + r < n; r++) {
-            int y = VALUE_Y + 22 * r;
+        for(int r = 0, y = VALUE_Y; r < n - top && page_row(y, 22, VALUE_Y, TO_PAGE); r++, y += 22, page_row_end()) {
             char const *s = note ? lines[top + r] : page[top + r];
             if(note) { if(s[0] == '-') eq_bar(6, y + 9, 8, y + 11, EQ_BLUE); eq_put(14, y + 2, OSF_MENU, OS_BLACK, s + 1); continue; }
             if(s[0] == '#') {
@@ -2180,10 +2180,9 @@ static bool run_form(sci_form_t const *f, int id)       /* id: its number in the
         int t = it[line].t, i = it[line].i, first = F->grid ? 1 : 0;
         gone = 0;
         bool opt = t == I_FIELD && F->f[i].opts;
-        if(k == K_UP) line = line <= first ? nit - 1 : line - 1;
-        else if(k == K_DOWN) line = line == nit - 1 ? first : line + 1;
-        else if(k == K_PGDOWN) line = line + 5 < nit ? line + 5 : nit - 1;
-        else if(k == K_PGUP) line = line - 5 > first ? line - 5 : first;
+        if(k == K_UP || k == K_DOWN) line = first + list_step(k, line - first, nit - first);      /* (held: it stops at the end) */
+        else if(k == K_PGDOWN) { line = line + 5 < nit ? line + 5 : nit - 1; page_on(k, line - first, nit - first); }
+        else if(k == K_PGUP) { line = line - 5 > first ? line - 5 : first; page_on(k, line - first, nit - first); }
         else if(k == K_NEXTTAB) result = execute();
         else if(t == I_EXEC) {
             if(k == K_EXE || k == K_OK) result = execute();
@@ -2258,112 +2257,59 @@ static bool run_form(sci_form_t const *f, int id)       /* id: its number in the
 
 //--- The lists ---------------------------------------------------------------------------------------------------
 
-/* The subjects and the late pack that has each one's constants (CMakeLists.txt; a new subject's file goes under LATE and
-   SHARE there). Those packs and Solve a Question's take turns in one area: a subject's tables can be read only after
-   LATE_TAKE(subj[i].pack), and nothing outside this file may keep a pointer into them (coldstr.h) */
-#if defined CG_COLD || defined CG_LATE_TEST
+/* The subjects, the late pack that has each one's constants (CMakeLists.txt; a new subject's file goes under LATE and
+   PARTS there) and what the core keeps of it (parts.h): its row in Database, its forms' names and key words. A subject's tables can be
+   read only after LATE_TAKE(subj[i].pack), and nothing outside this file may keep a pointer into them (coldstr.h) */
+#if defined CG_COLD || defined CG_PARTS || defined CG_LATE_TEST
 extern late_t const late_lab, late_phys, late_gcse;
 #endif
 static struct { sci_subject_t const *s; late_t const *pack; } const subj[] = {
     { &sci_chem, LATE_PACK(lab) }, { &sci_bio, LATE_PACK(lab) }, { &sci_phys, LATE_PACK(phys) },
     { &sci_gcse, LATE_PACK(gcse) } };
 #define NSUBJ ((int)(sizeof subj / sizeof *subj))
-/* GCSE Maths is listed, searched and opened with Exam Board: GCSE only. It is last here, so a subject's or a form's number is the
-   same with every board (what was kept of a form, a row of HOME's search); Database puts it first (database.c, part_at) */
-static int nsubj(void) { return board_gcse() ? NSUBJ : NSUBJ - 1; }
+/* GCSE Maths is listed, searched and opened with Exam Board: GCSE only (a board that is there with its part only: board.c). It is last
+   here, so a subject's or a form's number is the same with every board and whatever is installed (what was kept of a form, a row of HOME's
+   search); Database puts it first (database.c, part_at) */
+#define SUBJ_GCSE (NSUBJ - 1)
+static int nsubj(void) { return board_gcse() ? NSUBJ : SUBJ_GCSE; }
+static part_kept_t const *forms_of(int s)
+{
+    return s == 0 ? PART_KEPT(sci_chem_forms) : s == 1 ? PART_KEPT(sci_bio_forms) : s == 2 ? PART_KEPT(sci_phys_forms) : PART_KEPT(sci_gcse_forms);
+}
+static sci_subject_t const *head_of(int s)
+{
+    return (s == 0 ? PART_KEPT(sci_chem) : s == 1 ? PART_KEPT(sci_bio) : s == 2 ? PART_KEPT(sci_phys) : PART_KEPT(sci_gcse))->raw;
+}
+/* (not installed: no row in Database, no search finds it) */
+static bool sci_there(int s) { return s == SUBJ_GCSE ? board_gcse() : PART_THERE(lab); }
 
-/* The index: what Database and HOME's search need of the subjects while the area may hold something else, as copies on the
-   heap: each one's name and picture, its forms' names and key words. Made once, from a copy of each pack, so that nothing
-   in the area is lost while a word is being typed */
-static struct { sci_subject_t head; char name[24]; sci_row_t *row; int n; } ix[NSUBJ];
-
-/* at: where the pack's bytes are now (their pointers are for their own place) */
-static bool index_one(int i, uint8_t const *at)
+static bool sci_open_now(int s) { (void)s; return !subj[s].pack || *subj[s].pack->done; }
+/* the k'th subject that has forms, as a place in subj[]; -1: none */
+static int subject_at(int k) { for(int i = 0; i < NSUBJ; i++) if(head_of(i)->ngroups && sci_there(i) && !k--) return i; return -1; }
+static int first_id(int s)               /* the number of its first form (counted once: a search asks for each form) */
 {
-    late_t const *p = subj[i].pack;
-    #define AT(x) ((__typeof__(x))(at && (uint8_t const *)(x) >= p->ram && (uint8_t const *)(x) < p->ram + p->len ? at + ((uint8_t const *)(x) - p->ram) : (uint8_t const *)(x)))
-    sci_subject_t const *s = AT(subj[i].s);
-    ix[i].head = *s;
-    ix[i].head.groups = NULL;
-    snprintf(ix[i].name, sizeof ix[i].name, "%s", AT(s->name));
-    ix[i].head.name = ix[i].name;
-    char *t = NULL;
-    for(int pass = 0; pass < 2; pass++) {               /* how much, then the copies */
-        size_t len = 0;
-        int n = 0;
-        for(int g = 0; g < s->ngroups; g++) {
-            sci_group_t const *G = AT(s->groups) + g;
-            for(int j = 0; j < G->n; j++, n++) {
-                sci_form_t const *f = AT(G->forms) + j;
-                char const *w[2] = { AT(f->name), AT(f->keys) };
-                for(int k = 0; k < 2; k++) {
-                    size_t l = strlen(w[k]) + 1;
-                    if(pass) { memcpy(t + len, w[k], l); if(k) ix[i].row[n].keys = t + len; else ix[i].row[n].name = t + len; }
-                    len += l;
-                }
-            }
-        }
-        if(!pass) {
-            ix[i].n = n;                    /* (known without the rows too: a form's number never changes) */
-            if(!n) return true;
-            ix[i].row = malloc((size_t)n * sizeof(sci_row_t) + len);
-#ifdef M2_HOST
-            static int refuse = -1;         /* SIM_NOINDEX=n: as if the first n of these found no memory (tests/scitest.py) */
-            if(refuse < 0) refuse = getenv("SIM_NOINDEX") ? atoi(getenv("SIM_NOINDEX")) : 0;
-            if(refuse && refuse--) { free(ix[i].row); ix[i].row = NULL; }
-#endif
-            if(!ix[i].row) return false;
-            t = (char *)(ix[i].row + n);
-        }
-    }
-    #undef AT
-    return true;
+    static short at[NSUBJ + 1];
+    if(!at[NSUBJ]) for(int i = 0; i < NSUBJ; i++) at[i + 1] = (short)(at[i] + forms_of(i)->n);
+    return at[s];
 }
-/* again: with no memory for it before, try once more (as Database opens or a word is searched, not for each row: it unpacks) */
-static int8_t made;                     /* the index has every name of the first so many (GCSE Maths' only once that board is chosen) */
-static void index_make(bool again)
-{
-    static int8_t tried;
-    int n = nsubj();
-    bool all = true;
-    if(made >= n || (tried >= n && !again)) return;
-    tried = (int8_t)n;
-    uint8_t *m = NULL;
-    for(int i = 0; i < n; i++) {
-        if(!i || subj[i].pack != subj[i - 1].pack) { free(m); m = subj[i].pack ? late_copy(subj[i].pack) : NULL; }
-        if(ix[i].row) continue;
-        if(m) all &= index_one(i, m);
-        else { LATE_TAKE(subj[i].pack); all &= index_one(i, NULL); }       /* (no memory for the copy: in its place) */
-    }
-    free(m);
-    if(all) made = (int8_t)n;
-}
-/* the i'th subject that has forms, as a place in subj[]; -1: none */
-static int subject_at(int k) { index_make(false); for(int i = 0; i < nsubj(); i++) if(ix[i].head.ngroups && !k--) return i; return -1; }
-static int first_id(int s) { int n = 0; while(s--) n += ix[s].n; return n; }
-int sci_subjects(void) { LATE(sci); index_make(true); int n = 0; while(subject_at(n) >= 0) n++; return n; }
-sci_subject_t const *sci_subject(int k) { LATE(sci); int i = subject_at(k); return i < 0 ? NULL : &ix[i].head; }
-bool sci_named(void) { LATE(sci); index_make(false); return made >= nsubj(); }
-int sci_count(void)
-{
-    LATE(sci);      /* (every way in from other files asks: coldstr.h) */
-    index_make(false);
-    return first_id(nsubj());
-}
+int sci_subjects(void) { LATE(sci); int n = 0; while(subject_at(n) >= 0) n++; return n; }
+sci_subject_t const *sci_subject(int k) { LATE(sci); int i = subject_at(k); return i < 0 ? NULL : head_of(i); }
+int sci_count(void) { LATE(sci); return board_gcse() || sci_there(0) ? first_id(nsubj()) : 0; }       /* (every way in from other files asks: coldstr.h) */
 int sci_first(sci_subject_t const *s)
 {
     LATE(sci);
-    index_make(false);
     int i = 0;
-    while(i < NSUBJ && subj[i].s != s) i++;     /* (its address only: its pack may not be there) */
+    while(i < NSUBJ && subj[i].s != s) i++;     /* (its address only: its part may be closed) */
     return first_id(i);
 }
 sci_row_t const *sci_form(int k, sci_subject_t const **s)
 {
-    static sci_row_t const none = { "", "" };       /* (no memory for the names: no word finds it) */
     LATE(sci);
-    index_make(false);
-    for(int i = 0; i < nsubj(); k -= ix[i++].n) if(k < ix[i].n) { if(s) *s = &ix[i].head; return ix[i].row ? &ix[i].row[k] : &none; }
+    static sci_row_t const none = { "", "" };           /* (of a subject that isn't installed: nothing finds it) */
+    for(int i = 0; i < NSUBJ; i++) if(k < first_id(i + 1)) {
+        if(s) *s = head_of(i);
+        return sci_there(i) ? (sci_row_t const *)forms_of(i)->text + k - first_id(i) : &none;
+    }
     return NULL;
 }
 
@@ -2381,8 +2327,7 @@ static int list(char const *title, char const *(*name)(int), int n, int *lit_at,
         bool sb = n > vis;
         os_clear();
         db_title(title);
-        for(int r = 0; r < vis && *top + r < n; r++) {
-            int y = VALUE_Y + 24 * r;
+        for(int r = 0, y = VALUE_Y; r < n - *top && page_row(y, 24, VALUE_Y, TO_PAGE); r++, y += 24, page_row_end()) {
             bool lit = *top + r == at;
             if(lit) { eq_bar(0, y, list_end(sb), y + 23, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 23); }
             eq_put(18, f == OSF_MATH ? y : y + 3, f, lit ? OS_WHITE : OS_BLACK, name(*top + r));
@@ -2398,8 +2343,7 @@ static int list(char const *title, char const *(*name)(int), int n, int *lit_at,
         *lit_at = at;
         if(k == K_HOME) return -2;
         if(k == K_BACK) return -1;
-        if(k == K_UP) at = (at + n - 1) % n;
-        if(k == K_DOWN) at = (at + 1) % n;
+        if(k == K_UP || k == K_DOWN) at = list_step(k, at, n);
         at = list_page(k, at, *top, vis, n);
         if(k == K_OK || k == K_RIGHT || k == K_EXE) return *lit_at = at;
     }
@@ -2446,6 +2390,7 @@ bool sci_run(int i)
     int s = subject_at(i);
     if(s < 0) return false;
     LATE_TAKE(subj[s].pack);
+    if(!sci_open_now(s)) return false;                      /* (a message has said why) */
     ls = subj[s].s;
     while(1) {
         if(!in) {
@@ -2475,11 +2420,11 @@ bool sci_run(int i)
 bool sci_open(int i)
 {
     LATE(sci);
-    index_make(false);
     int s = 0, k = i;
-    while(s < nsubj() && k >= ix[s].n) k -= ix[s++].n;
+    while(s < nsubj() && k >= forms_of(s)->n) k -= forms_of(s++)->n;
     if(s == nsubj()) return false;
     LATE_TAKE(subj[s].pack);
+    if(!sci_open_now(s)) return false;                      /* (a message has said why) */
     ls = subj[s].s;
     sci_group_t const *G = ls->groups;
     while(k >= G->n) k -= G++->n;

@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""The packs with code (LATE_CODE, src/coldstr.h) in the emulated calculator: the real add-in, opened from HOME's search.
-Each subject is one long session. A round: a form to its result, a menu on top, the Catalog over it, Solve a Question (which takes the
-same RAM) with a menu, and the form again.
-    tests/latecodetest.py [--mixed N] [--rounds N] [--subject bio|chem|phys|gcse|notes] [ADD-IN.g3a [REFERENCE.g3a]]        (3 rounds; ../CGOS.g3a)
---mixed N: instead, one session through all the subjects and Solve a Question (GCSE as the board where there is one, so that all are there). The order is
+"""The parts (docs/ARCHITECTURE.md) in the emulated calculator, with caches: the real add-in, opened from HOME's search.
+Each subject is one long session. A round: a form to its result, a menu on top, the Catalog over it, Solve a Question with a menu, and
+the form again.
+    tests/latecodetest.py [--mixed N] [--rounds N] [--subject bio|chem|phys|gcse] [ADD-IN.g3a [REFERENCE.g3a]]        (3 rounds; ../CGOS.g3a)
+--mixed N: instead, one session through all the subjects, Python and Solve a Question (GCSE as the board where there is one, so that all are there). The order is
 random, but each is opened after each other one; menus on top, the calculator switched off and on at each one's second time; N forms of each in turn.
-Checked: the session ends without a stop; code did run from the pack; none of it was fetched before the unpacked bytes were written
-back, or from a line the instruction cache still had of another pack (latecode_emu/icache.go: a strict model of those caches, for the
+Checked: the session ends without a stop; code did run from the parts; nothing of them was fetched or read before the unpacked bytes were
+written back, or from a line the caches still had of another part (latecode_emu/icache.go: a strict model of those caches, for the
 emulator has none); the form's result is the same picture before and after Solve. With IC_OFF=1, where the add-in's cache
-instructions do nothing, the model must complain. With a REFERENCE every picture is compared with that build's: one that has the
-subject's code in the ROM as usual, CG_LATE_CODE_SKIP=lab ./build.sh cgos (lab: Biology and Chemistry; phys; gcse; notes: the
-statistics notes, opened over Distribution's and Statistics' screens).
+instructions do nothing, the model must complain. With a REFERENCE every picture is compared with that build's: an older one, say.
 It needs the emulator (CG_EMU_GO), Go, and a private flash with the Casio Unlocked loader (CG_FLASH; Casio's bytes, never in a
 repo). Pictures and states stay in CG_LATECODE_WORK. Not in run.sh: without those it says so and ends.
 What it can't show: the timing and the caches of a real calculator.
@@ -36,7 +34,7 @@ GO = shutil.which('go') or '/usr/local/go/bin/go'
 need = [p for p in (EMU, FLASH, GO, A.addin) if not os.path.exists(p)]
 if need: sys.exit('latecodetest: skipped, no ' + ', '.join(need))
 from PIL import Image
-import sciplay
+import partfiles, sciplay
 from sciplay import LET
 os.chdir(HERE)
 if not sciplay.load(): sys.exit('latecodetest: the simulator does not run: cgos/sim/build.sh, CG100_OS')
@@ -47,6 +45,7 @@ def check(name, ok, info=''):
     passed += bool(ok)
     if not ok: print('FAIL', name, info, flush=True)
 
+# (CG_EMU_CORE=old: the emulator that runs one instruction after the other, for the model looks at each)
 # the emulator with the cache model: a copy, with a line more in three places. And a key is held for 6 of the keyboard's scans, not 3: at 3
 # one in some hundreds was lost (23 Dec 2026, by the build without packed code, at one key pace of five)
 def emulator():
@@ -56,10 +55,11 @@ def emulator():
     shutil.copy('latecode_emu/icache.go', d)
     for f, old, new in (
             ('cmd/cgemu/main.go', '\tlogf("pace at the end', '\tcg50emu.IcReport()\n\tlogf("pace at the end'),
-            ('cpu.go', '\t\tcase 0x83, 0x93, 0xA3, 0xB3, 0xD3, 0xE3:\n', '\t\tcase 0x83, 0x93, 0xA3, 0xB3, 0xD3, 0xE3:\n\t\t\tif d := op & 0xFF; d >= 0xA3 && d != 0xD3 {\n\t\t\t\ticOp(d, c.r[n])\n\t\t\t}\n'),
+            ('cpu.go', '\t\tcase 0x83, 0x93, 0xA3, 0xB3, 0xD3, 0xE3:\n', '\t\tcase 0x83, 0x93, 0xA3, 0xB3, 0xD3, 0xE3:\n\t\t\tif d := op & 0xFF; d >= 0x93 && d != 0xD3 {\n\t\t\t\tc.mem.icOp(d, c.r[n])\n\t\t\t}\n'),
             ('keysc.go', '\ttapHoldScans = 3\n', '\ttapHoldScans = 6\n'),
-            ('memory.go', 'func (m *Memory) Write(va, size, val uint32) {\n', 'func (m *Memory) Write(va, size, val uint32) {\n\ticWrite(va)\n'),
-            ('memory.go', 'func (m *Memory) fetch16(pc uint32) uint32 {\n', 'func (m *Memory) fetch16(pc uint32) uint32 {\n\tif pc >= icLo && pc < icHi {\n\t\treturn m.icFetch(pc)\n\t}\n\treturn m.fetch16x(pc)\n}\n\nfunc (m *Memory) fetch16x(pc uint32) uint32 {\n')):
+            ('memory.go', 'func (m *Memory) Write(va, size, val uint32) {\n', 'func (m *Memory) Write(va, size, val uint32) {\n\tm.icWrite(va)\n'),
+            ('memory.go', 'func (m *Memory) fetch16(pc uint32) uint32 {\n', 'func (m *Memory) fetch16(pc uint32) uint32 {\n\tif pc-icLo < icN {\n\t\treturn m.icFetch(pc)\n\t}\n\treturn m.fetch16x(pc)\n}\n\nfunc (m *Memory) fetch16x(pc uint32) uint32 {\n'),
+            ('memory.go', 'func (m *Memory) Read(va, size uint32) uint32 {\n', 'func (m *Memory) Read(va, size uint32) uint32 {\n\tif va-icLo < icN && !icIn {\n\t\tm.icRead(va, size)\n\t}\n')):
         s = open(d + '/' + f).read()
         if s.count(old) != 1: sys.exit('latecodetest: the emulator has changed: ' + f)
         open(d + '/' + f, 'w').write(s.replace(old, new))
@@ -69,6 +69,7 @@ def emulator():
 FILES = {'bio': ['sci_bio_cases'], 'chem': ['sci_chem_cases'], 'phys': ['sci_phys_cases'], 'gcse': ['sci_gcse_%s_cases' % x for x in ('alg', 'geo', 'num', 'stat')]}
 FILES = {s: f for s, f in FILES.items() if os.path.exists(f[0] + '.py')}             # (GCSE Maths: where it is there)
 FILES['notes'] = []
+if A.mixed: FILES['python'] = []         # (the largest: opening it closes the others when memory is short, and they come back at other places)
 STAT = '4 PREVTAB PREVTAB PREVTAB '         # (its first tab, wherever it was left)
 NOTES = [('Conditions', '3 BACK OK TOOLS DOWN OK'), ('Which Test?', STAT + 'NEXTTAB PGUP PGUP OK 3 TOOLS DOWN OK DOWN DOWN OK'), ('Design', STAT + 'TOOLS UP OK UP OK'),
          ('Conditions, on', '3 BACK OK TOOLS DOWN OK PGDOWN'), ('Other Methods', STAT + 'TOOLS UP OK UP UP OK'), ('Mean', STAT + 'NEXTTAB PGUP PGUP OK DOWN DOWN OK TOOLS DOWN OK DOWN OK')]
@@ -94,6 +95,7 @@ def steady(k, board):
 def forms(sub, want, gcse=False):
     """[(form, its keys from HOME to the result)]: forms whose own code works out something, one case each, that has an answer and is steady"""
     board = dict(SIM_BOARD='2') if gcse or sub == 'gcse' else {}
+    if sub == 'python': return [('Python', '1 HOME POW NEXTTAB 1 PLUS 2 EXE'.split())]       # (by another app: else its shell goes on where it was)
     if sub == 'notes': return [(f, k) for f, k in ((f, k.split()) for f, k in NOTES) if steady(k, {})][:want]
     ms = [importlib.import_module(f) for f in FILES[sub]]
     src = ''.join(open(f, encoding='latin1').read() for f in glob.glob('../src/sci_%s*' % sub))
@@ -151,14 +153,14 @@ def start(g3a, name, st, **env):
     d = '%s/%s' % (WORK, name)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d + '/states')
-    return d, subprocess.Popen([CGEMU, '-flash', FLASH, '-states', d + '/states', '-g3a', g3a, '-v', '-key-ms', '300'] + [x % d if '%s' in x else x for x in st],
-                               stdout=subprocess.DEVNULL, stderr=open(d + '/log', 'w'), env=dict(os.environ, **env))
+    return d, subprocess.Popen([CGEMU, '-flash', FLASH, '-states', d + '/states', '-g3a', g3a, *partfiles.files(g3a), '-v', '-key-ms', '300'] + [x % d if '%s' in x else x for x in st],
+                               stdout=subprocess.DEVNULL, stderr=open(d + '/log', 'w'), env=dict(os.environ, CG_EMU_CORE='old', **(dict(IC_LO='0xB00000', IC_HI='0xE80000') if 'giac' in os.path.basename(g3a) else {}), **env))
 
 def ended(run):
     d, p = run
     p.wait()
     log = open(d + '/log', errors='replace').read()
-    m = re.search(r'ICACHE: (\d+) instructions run from static RAM, \d+ lines dropped by icbi, (\d+) stale, (\d+) before', log)
+    m = re.search(r'ICACHE: (\d+) instructions and \d+ constants from the parts, (\d+) lines dropped by icbi, (\d+) stale, (\d+) before write-back, (\d+) old', log)
     return p.returncode, [int(x) for x in m.groups()] if m else None, log[-300:]
 
 def pic(d, n):
@@ -172,10 +174,11 @@ if A.mixed:
     print('mixed, %d openings: %s' % (len(walk), ', '.join('%s (%s)' % (n, w) for w, n in walk)), flush=True)
     runs = [start(A.addin, 'mixed', st)] + ([start(A.reference, 'mixed-ref', st)] if A.reference else [])
     code, ic, log = ended(runs[0])
-    print('   instructions run from the packs, stale, before write-back:', ic, flush=True)
+    print('   instructions run from the packs, lines dropped, stale, before write-back, old constants:', ic, flush=True)
     d = runs[0][0]
     check('mixed: the session ends', code == 0, log)
-    check('mixed: code ran from the packs, and only what was unpacked there', ic and ic[0] > 0 and ic[1:] == [0, 0], ic)
+    check('mixed: code ran from the packs, and only what was unpacked there', ic and ic[0] > 0 and not any(ic[2:]), ic)
+    check('mixed: memory of a closed part was used again for another', ic and ic[1] > 0, ic)
     first = {}
     for i, w in enumerate(walk):
         a, b = pic(d, '%02da-result.png' % (i + 1)), pic(d, '%02db-on-again.png' % (i + 1))
@@ -197,9 +200,9 @@ for sub in [] if A.mixed else A.subject or FILES:
     runs = [start(A.addin, sub, st)] + ([start(A.reference, sub + '-ref', st)] if A.reference else [])
     off = start(A.addin, sub + '-off', steps(sub, fs[:1]), IC_OFF='1')
     code, ic, log = ended(runs[0])
-    print('   instructions run from the pack, stale, before write-back:', ic, flush=True)
+    print('   instructions run from the pack, lines dropped, stale, before write-back, old constants:', ic, flush=True)
     check(sub + ': the session ends', code == 0, log)
-    check(sub + ': code ran from the pack, and only what was unpacked there', ic and ic[0] > 0 and ic[1:] == [0, 0], ic)
+    check(sub + ': code ran from the pack, and only what was unpacked there', ic and ic[0] > 0 and not any(ic[2:]), ic)
     d = runs[0][0]
     for i in range(len(fs)):
         a = pic(d, '%02da-result.png' % (i + 1))
@@ -211,8 +214,7 @@ for sub in [] if A.mixed else A.subject or FILES:
         bad = [n for n in names if not pic(d, n) or pic(d, n) != pic(runs[1][0], n)]
         print('   %d pictures, %d not as the reference has them' % (len(names), len(bad)), flush=True)
         check(sub + ': every picture as the reference has it', not bad, bad)
-        check(sub + ': the reference has the code in the ROM', ic and ic[0] == 0, ic)
     code, ic, log = ended(off)
-    check(sub + ': without the flush the model complains', ic is None or ic[1] + ic[2] > 0, ic)
+    check(sub + ': without the flush the model complains', ic is None or sum(ic[2:]) > 0, ic)
 print('latecodetest: passed %d of %d' % (passed, total))
 sys.exit(passed != total)

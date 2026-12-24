@@ -8,6 +8,7 @@ types it.    tests/v110fmpuretest.py [-v]                     COST_SIM=path: ano
 3. + off (SIM_VANILLA=1): none of it.
 Prints 'passed N of M'."""
 import os, re, subprocess, sys
+from qnames import full
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
@@ -53,7 +54,7 @@ Q = [
      ["= (a-bi)(a+bi)","Value=a²+b²","It is real"]),
     ("Jun23 q4", "0 7 XTT SQRT RPAR XTT 1 6 COS 8 EXE SQRT 1 PLUS 2 XTT RIGHT EXE EXE EXE SQRT 5 RIGHT EXE EXE",
      ["f''(0) = -1","1+x-(x²)÷(2)","Valid: -(1)÷(2)<x<(1)÷(2)","√(5) is about (143)÷(64)"]),
-    ("Jun23 q5", "0 MUL COS PLUS DIV SIN DOT 6 9 9 DIV MUL DOWN DOWN DOWN EXE ALPHA 0 POW 6 RIGHT SHIFT LPAR MINUS 6 4 EXE EXE EXE",
+    ("Jun23 q5", "0 MUL COS PLUS DIV SIN DOT 6 9 9 DIV MUL DOWN DOWN DOWN EXE ALPHA 0 POW 6 RIGHT SHIFT LPAR MINUS 6 4 EXE EXE NEXTTAB",
      ["z⁶ = 64e^(iπ)","r⁶ = 64, so r = 2","6θ = π+2kπ","z = 2e^(i(π)÷(6)) = √(3)+i","(a regular hexagon)","6 points, angle (π)÷(3) apart"]),
     ("Jun23 q6", "0 7 XTT DIV 6 COS SQRT SQUARE MUL EXE 0 COMMA 1 EXE 1 COMMA 0 EXE EXE 2 COMMA 0 EXE 0 COMMA 1 EXE EXE EXE",
      ["MN = [[0,1][1,0]][[2,0][0,1]] = [[0,1][2,0]]","NM = [[0,2][1,0]]","They do not commute","Reflection in y=x","Stretch parallel to the","x-axis, scale factor 2"]),
@@ -63,7 +64,7 @@ Q = [
      ["f(1) = 5 = 5×1: true for n=1","f(k+1) = 8×8^(k)-3×3^(k)","= 5(8^(k)+3m)","So if it is true for n=k, it is true for n=k+1","It is true for n=1, so it is true for all n≥1"]),
     ("Jun23 q10", "0 6 9 9 DIV MUL DOT XTT RPAR 4 SIN XTT DOT FRAC SQUARE DIV XTT EXE XTT POW 3 RIGHT MINUS 4 XTT SQUARE PLUS 7 XTT PLUS ALPHA SQRT SHIFT LPAR 0 EXE ALPHA XTT COMMA ALPHA FRAC COMMA ALPHA XTT PLUS ALPHA FRAC EXE EXE EXE EXE EXE",
      ["Sum of roots: 2a+2b=4","Root 1-√(2)i","Root 1+√(2)i","Root 2","c = -6"]),
-    ("Jun23 q3", "0 7 SQUARE DIV SIN 9 POW DOT 9 EXP DOT POW COS EXP EXP SQUARE 6 SQUARE 8 SQRT SQUARE MUL EXE FRAC 1 DOWN ALPHA 6 LPAR ALPHA 6 PLUS 2 RPAR RIGHT EXE EXE EXE EXE",
+    ("Jun23 q3", "0 7 SQUARE DIV SIN 9 POW DOT 9 EXP DOT POW COS EXP EXP SQUARE 6 SQUARE 8 SQRT SQUARE MUL EXE FRAC 1 DOWN ALPHA 6 LPAR ALPHA 6 PLUS 2 RPAR RIGHT EXE EXE EXE NEXTTAB",
      ["r = 0: A = (1)÷(2)","r = 1: (1)÷(2)-(1)÷(6)","r = n: (1)÷(2n)-(1)÷(2n+4)","Left over: (3)÷(4)-(1)÷(2(n+1))-(1)÷(2(n+2))","Sum to infinity = (3)÷(4)"]),
     ("Jun23 q11", "0 COS 8 DIV SQUARE COMMA 6 XTT DIV COS 8 COMMA DOT EXP XTT SQRT DIV 9 6 EXE DOWN DOWN SHIFT CATALOG SQRT 9 MUL SIN EXE XTT RIGHT EXE MINUS 2 SHIFT CATALOG MUL COS 8 SIN EXE XTT RIGHT EXE SHIFT CATALOG SQRT 9 MUL SIN EXE XTT RIGHT EXE 0 EXE 1 EXE EXE DOWN EXE EXE",
      ["dy/dx-(2sinh(x))÷(cosh(x))y = 1","= (1)÷(cosh(x)²)","(1)÷(cosh(x)²)×y = tanh(x)+c","c = 1","y=cosh(x)²(tanh(x)+1)"]),
@@ -71,13 +72,13 @@ Q = [
      ["z^(n)-(1)÷(z^(n)) = 2i sin nθ","= z⁵-5z³+10z-(10)÷(z)+(5)÷(z³)-(1)÷(z⁵)","sin(θ)⁵ = (1)÷(16)sin 5θ-(5)÷(16)sin 3θ+(5)÷(8)sin θ"]),
     ("Jun23 q15", "0 SQUARE 2 XTT RPAR 1 XTT DIV SQUARE DOT COS 8 DIV SQUARE COMMA 6 XTT RPAR EXE FRAC 1 DOWN SQRT 1 PLUS 2 XTT MINUS XTT SQUARE RIGHT RIGHT COMMA XTT COMMA 1 COMMA 2 EXE TOOLS EXE",
      ["-x²+2x+1 = 2-(x-1)²","a = √(2), u = x-1","F(b)-F(a)=(π)÷(4)"]),
-    ("Jun23 q2", "0 XTT 8 COMMA RPAR SQUARE DOT FRAC SQUARE DIV 3 SQUARE SQUARE 8 DOT RPAR COS 8 SQUARE DOT XTT 8 POW DOT 4 RPAR XTT 8 SQUARE EXE DOWN DOWN LPAR 3 COMMA 2 COMMA 1 RPAR EXE DOWN DOWN MINUS XTT PLUS 3 ALPHA MINUS PLUS 2 ALPHA 0 SHIFT LPAR 5 EXE EXE EXE",
+    ("Jun23 q2", "0 XTT 8 COMMA RPAR SQUARE DOT FRAC SQUARE DIV 3 SQUARE SQUARE 8 DOT RPAR COS 8 SQUARE DOT XTT 8 POW DOT 4 RPAR XTT 8 SQUARE EXE DOWN DOWN LPAR 3 COMMA 2 COMMA 1 RPAR EXE DOWN DOWN MINUS XTT PLUS 3 ALPHA MINUS PLUS 2 ALPHA 0 SHIFT LPAR 5 EXE EXE NEXTTAB",
      ["Normal n = (-1, 3, 2)","cosα = (5)÷(√(14)×√(14)) = (5)÷(14)","θ = 20.92483243°"]),
     ("Jun23 q13", "0 XTT 6 COMMA XTT 8 POW EXE SHIFT CATALOG 7 9 POW 1 RPAR 1 MUL EXE ALPHA 0 RIGHT SHIFT CATALOG DOWN DOWN DOWN DOWN DOWN EXE SQRT 5 RIGHT EXE SHIFT CATALOG 7 9 POW 1 RPAR 1 MUL EXE ALPHA 0 PLUS 2 MINUS 4 SHIFT 9 RIGHT SHIFT CATALOG DOWN DOWN DOWN DOWN EXE SHIFT CATALOG 7 9 POW 1 RPAR 1 MUL EXE ALPHA 0 MINUS 2 MINUS 6 SHIFT 9 RIGHT EXE EXE",
      ["x²+y² = 5","Line: y = -2x+5","Discriminant = 0","So the only value is z = 2+i"]),
     ("Jun23 q14", "0 DIV SIN 6 SQUARE SQUARE DOT 4 RPAR XTT 8 SQUARE MUL EXE ALPHA LPAR XTT MINUS ALPHA 0 SHIFT LPAR 2 EXE MINUS XTT PLUS ALPHA LPAR ALPHA MINUS PLUS 2 ALPHA 0 SHIFT LPAR 1 EXE 2 ALPHA LPAR XTT PLUS 2 ALPHA MINUS PLUS 3 ALPHA 0 SHIFT LPAR 0 EXE EXE EXE",
      ["= 5k²-4k+2","= 16-4×5×2 = -24","so det is never 0","x = (6k-10)÷(5k²-4k+2)","y = (13k+6)÷(5k²-4k+2)","z = (-4k²-2k-4)÷(5k²-4k+2)"]),
-    ("Jun23 q16", "0 SQUARE 5 1 COS POW COS MUL DIV XTT 8 DIV DOT 4 RPAR XTT 8 SQUARE DOT RPAR COS 8 SQUARE EXE LPAR 4 COMMA 1 COMMA 0 RPAR EXE DOWN DOWN FRAC XTT MINUS 3 DOWN 2 RIGHT SHIFT LPAR FRAC ALPHA MINUS MINUS 1 DOWN ALPHA FRAC RIGHT SHIFT LPAR FRAC ALPHA 0 PLUS 5 DOWN 3 RIGHT EXE DOWN 2 XTT PLUS ALPHA MINUS PLUS 2 ALPHA 0 SHIFT LPAR 0 EXE EXE EXE",
+    ("Jun23 q16", "0 SQUARE 5 1 COS POW COS MUL DIV XTT 8 DIV DOT 4 RPAR XTT 8 SQUARE DOT RPAR COS 8 SQUARE EXE LPAR 4 COMMA 1 COMMA 0 RPAR EXE DOWN DOWN FRAC XTT MINUS 3 DOWN 2 RIGHT SHIFT LPAR FRAC ALPHA MINUS MINUS 1 DOWN ALPHA FRAC RIGHT SHIFT LPAR FRAC ALPHA 0 PLUS 5 DOWN 3 RIGHT EXE DOWN 2 XTT PLUS ALPHA MINUS PLUS 2 ALPHA 0 SHIFT LPAR 0 EXE EXE NEXTTAB",
      ["= (|9|)÷(3) = 3","CA×d = (-5b, 7, b)","= (√(26b²+49))÷(√(b²+13))","b = -2","b = 2"]),
     ("Jun23 q17", "0 MUL 4 SQUARE SQRT COS SQUARE MUL EXE ALPHA LPAR XTT MINUS ALPHA XTT ALPHA MINUS EXE ALPHA LPAR ALPHA MINUS MINUS ALPHA FRAC XTT EXE EXE EXE EXE EXE",
      ["x'' = kx'-a(ky-bx)","so x''-2kx'+(k²-ab)x = 0","m = k+n or m = k-n"]),
@@ -85,7 +86,7 @@ Q = [
      ["a = -50, b = 550","x=550e^(-(t)÷(200))-50e^((7t)÷(200))","y=275e^(-(t)÷(200))+25e^((7t)÷(200))","x=365.4295317","t = 25ln((11)÷(3)) = 32.4820746","t = 25ln(11) = 59.94738182"]),
     ("Jun23 q9", "0 6 9 9 DIV DOT 7 SQUARE XTT 8 DOT MUL 5 1 XTT 6 SQUARE EXE EXE DOWN DOWN EXE ALPHA XTT SIN ALPHA 8 XTT RPAR EXE 0 EXE FRAC 2 SHIFT 7 DOWN ALPHA 8 RIGHT EXE EXE EXE",
      ["Squared: a²sin(nx)²","(1)÷(2)-(cos(2nx))÷(2)","Mean = (πa²)÷(n)÷(2π)÷(n) = (a²)÷(2)","RMS=(√(2)a)÷(2)"]),
-    ("Jun24 q1", "0 MUL COS 8 COMMA RPAR SQUARE DOT EXP 6 XTT SQRT DIV COS 9 8 DOWN DOWN DOWN DOWN EXE FRAC 1 DOWN LPAR ALPHA 6 PLUS 1 RPAR LPAR ALPHA 6 PLUS 2 RPAR RIGHT EXE EXE EXE EXE",
+    ("Jun24 q1", "0 MUL COS 8 COMMA RPAR SQUARE DOT EXP 6 XTT SQRT DIV COS 9 8 DOWN DOWN DOWN DOWN EXE FRAC 1 DOWN LPAR ALPHA 6 PLUS 1 RPAR LPAR ALPHA 6 PLUS 2 RPAR RIGHT EXE EXE EXE NEXTTAB",
      ["r = 1: (1)÷(2)-(1)÷(3)","= (1)÷(2)-(1)÷(n+2)","As one fraction: (n)÷(2(n+2))"]),
     ("Jun24 q2ai", "0 7 9 POW 1 RPAR 1 MUL DOT XTT 6 COMMA 1 7 SQUARE 8 DIV DOT EXP 9 6 7 EXE MINUS 1 PLUS SHIFT 9 EXE MINUS 2 MINUS SHIFT 9 EXE ALPHA 0 MINUS ALPHA 3 EXE EXE",
      ["Value=1+2i"]),
@@ -107,7 +108,7 @@ Q = [
      ["r² = (a²)÷(2)-(a²cos(6θ))÷(2)","One loop=(πa²)÷(12)"]),
     ("Jun24 q10", "0 7 XTT SQRT RPAR XTT 1 6 COS 8 DOT MUL SQUARE 6 COS SQUARE MUL EXE SHIFT EXP 1 PLUS XTT POW 3 RIGHT RPAR EXE EXE EXE SHIFT EXP 1 DOT 1 2 5 RPAR EXE EXE",
      ["x³-(x⁶)÷(2)+(x⁹)÷(3)","Valid: -1<x≤1","ln((9)÷(8)) is about (181)÷(1536)"]),
-    ("Jun24 q11", "0 MUL SIN 9 6 DIV SQUARE MUL DIV DOT POW COS MUL DIV XTT 8 SQRT SQUARE EXE LPAR 8 COMMA 4 COMMA 5 RPAR EXE EXE EXE FRAC XTT MINUS 2 DOWN 3 RIGHT SHIFT LPAR FRAC ALPHA MINUS DOWN 2 RIGHT SHIFT LPAR FRAC ALPHA 0 PLUS 3 DOWN 4 RIGHT EXE EXE 2 XTT MINUS ALPHA MINUS PLUS 2 ALPHA 0 SHIFT LPAR 4 EXE EXE EXE",
+    ("Jun24 q11", "0 MUL SIN 9 6 DIV SQUARE MUL DIV DOT POW COS MUL DIV XTT 8 SQRT SQUARE EXE LPAR 8 COMMA 4 COMMA 5 RPAR EXE EXE EXE FRAC XTT MINUS 2 DOWN 3 RIGHT SHIFT LPAR FRAC ALPHA MINUS DOWN 2 RIGHT SHIFT LPAR FRAC ALPHA 0 PLUS 3 DOWN 4 RIGHT EXE EXE 2 XTT MINUS ALPHA MINUS PLUS 2 ALPHA 0 SHIFT LPAR 4 EXE EXE NEXTTAB",
      ["In the plane: -2+12t = 4, so t = (1)÷(2)","They meet at ((7)÷(2), 1, -1)","= (|18|)÷(3) = 6","θ = 47.96888623°","The same t each time: A is on the line","Check=6"]),
     ("Jun24 q12a", "0 SQRT 9 MUL SIN DOT MUL COS 8 SIN EXE SHIFT CATALOG SQRT 9 MUL SIN EXE ALPHA DIV RIGHT MINUS 2 SHIFT CATALOG MUL COS 8 SIN EXE ALPHA DIV RIGHT SHIFT LPAR 0 EXE EXE",
      ["x = (ln(3))÷(2)"]),
@@ -129,7 +130,7 @@ Q = [
      ["= (1)÷(200-t)","(1)÷(200-t)×x = -10ln(-t+200)+c","x=10ln((200)÷(200-t))(-t+200)","t = 200-(200)÷(e)","then x = (2000)÷(e)"]),
     ("Jun24 q17c", "0 MUL DIV XTT DIV COS 9 8 XTT 6 MINUS EXE 1 0 LPAR 2 0 0 MINUS XTT RPAR SHIFT EXP FRAC 2 0 0 DOWN 2 0 0 MINUS XTT RIGHT RPAR EXE NEXTTAB",
      ["max (200-(200)÷(e), (2000)÷(e))"]),
-    ("Jun24 q5", "0 2 SQUARE SQRT DIV 9 6 MUL DOT EXP COS 8 POW DOT XTT DOT XTT 8 POW DOT FRAC DOWN DOWN DOWN DOWN DOWN EXE LPAR MINUS 2 COMMA 1 COMMA 2 RPAR EXE LPAR ALPHA XTT COMMA 0 COMMA 1 RPAR EXE LPAR 1 COMMA ALPHA FRAC COMMA 3 RPAR EXE EXE",
+    ("Jun24 q5", "0 2 SQUARE SQRT DIV 9 6 MUL DOT EXP COS 8 POW DOT XTT DOT XTT 8 POW DOT FRAC DOWN DOWN DOWN DOWN DOWN EXE LPAR MINUS 2 COMMA 1 COMMA 2 RPAR EXE LPAR ALPHA XTT COMMA 0 COMMA 1 RPAR EXE LPAR 1 COMMA ALPHA FRAC COMMA 3 RPAR EXE NEXTTAB",
      ["Middle: (2)(a)-(-2)(1) = 2a+2","so a = -3","so b = -4","sin θ = (√(26))÷(3×√(10))","θ = 32.51251732°","Triangle: half of it = (√(26))÷(2)"]),
     ("Jun24 q10c", "0 7 XTT SQRT RPAR XTT 1 6 COS 8 DOT MUL SQUARE 6 COS SQUARE MUL EXE SHIFT EXP 1 PLUS XTT POW 3 RIGHT RPAR EXE EXE EXE SHIFT EXP 9 RPAR EXE EXE",
      ["not valid there"]),
@@ -137,11 +138,11 @@ Q = [
      ["Half-line","from (0, -1)","at angle (π)÷(3)"]),
     ("Jun24 q13b", "0 7 9 POW 1 RPAR 1 MUL DOT XTT 6 COMMA 1 7 SQUARE 8 DIV DOT EXP 9 6 7 EXE LPAR 3 MINUS EXP SHIFT 9 SHIFT 2 RIGHT RPAR LPAR 3 MINUS EXP MINUS SHIFT 9 SHIFT 2 RIGHT RPAR EXE EXE EXE EXE",
      ["Multiply out: 10-3e^(-θi)-3e^(θi)","z = 10-6cos(θ)"]),
-    ("Jun25 q1", "0 SQRT 9 7 4 RPAR SQUARE PLUS DOT SQUARE 5 1 XTT DIV COS 9 8 EXE ALPHA 0 PLUS 2 SHIFT 9 SHIFT CATALOG SQRT 9 8 TAN EXE ALPHA 0 RIGHT PLUS 1 MINUS 4 SHIFT 9 SHIFT LPAR 0 EXE EXE EXE",
+    ("Jun25 q1", "0 SQRT 9 7 4 RPAR SQUARE PLUS DOT SQUARE 5 1 XTT DIV COS 9 8 EXE ALPHA 0 PLUS 2 SHIFT 9 SHIFT CATALOG SQRT 9 8 TAN EXE ALPHA 0 RIGHT PLUS 1 MINUS 4 SHIFT 9 SHIFT LPAR 0 EXE EXE NEXTTAB",
      ["Real parts: x+2y+1 = 0","Imaginary parts: 2x+y-4 = 0","x = 3, y = -2"]),
-    ("Jun25 q2", "0 MUL SIN 9 6 DIV SQUARE MUL DIV DOT POW COS MUL DIV XTT 8 SQRT SQUARE EXE EXE EXE EXE EXE EXE 2 XTT MINUS ALPHA MINUS PLUS 2 ALPHA 0 SHIFT LPAR 5 EXE XTT PLUS 2 ALPHA MINUS PLUS ALPHA 0 SHIFT LPAR 8 EXE EXE EXE",
+    ("Jun25 q2", "0 MUL SIN 9 6 DIV SQUARE MUL DIV DOT POW COS MUL DIV XTT 8 SQRT SQUARE EXE EXE EXE EXE EXE EXE 2 XTT MINUS ALPHA MINUS PLUS 2 ALPHA 0 SHIFT LPAR 5 EXE XTT PLUS 2 ALPHA MINUS PLUS ALPHA 0 SHIFT LPAR 8 EXE EXE NEXTTAB",
      ["n₁.n₂ = 2×1+(-1)×2+2×1","θ = 74.20683095°"]),
-    ("Jun25 q3", "0 MUL COS 8 COMMA RPAR SQUARE DOT EXP 6 XTT SQRT DIV COS 9 8 DOWN DOWN DOWN DOWN EXE ALPHA 6 LPAR ALPHA 6 PLUS 2 RPAR EXE EXE EXE EXE",
+    ("Jun25 q3", "0 MUL COS 8 COMMA RPAR SQUARE DOT EXP 6 XTT SQRT DIV COS 9 8 DOWN DOWN DOWN DOWN EXE ALPHA 6 LPAR ALPHA 6 PLUS 2 RPAR EXE EXE EXE NEXTTAB",
      ["Sum = (1)÷(6)n(n+1)(2n+1)+2×(1)÷(2)n(n+1)","= (n(n+1)(2n+7))÷(6)"]),
     ("Jun25 q4", "0 7 XTT DIV 6 COS PLUS EXE ALPHA XTT COMMA 1 EXE 0 COMMA 1 EXE EXE 0 COMMA MINUS 1 EXE 1 COMMA ALPHA FRAC EXE EXE EXE",
      ["M⁻¹ = (1)÷(a)[[1,-1][0,a]]","N⁻¹ = [[b,1][-1,0]]","[[b,1][-1,0]][[1,-1][0,a]] = [[b,a-b][-1,1]]","(MN)⁻¹ = N⁻¹M⁻¹"]),
@@ -157,9 +158,9 @@ Q = [
      ["1, w, w², w³, w⁴","z⁵ = 1","1+w+...+w⁴ = (1-w⁵)÷(1-w)","w = cos (2π)÷(5)+i sin (2π)÷(5)","= 2-2cos (2π)÷(5)","Side = 2 sin (π)÷(5)"]),
     ("Jun25 q10", "0 COS 7 4 6 9 4 SQUARE 6 DOT COS 8 DIV SQUARE COMMA 6 XTT RPAR EXE DOWN FRAC 2 DOWN XTT SQUARE MINUS XTT PLUS 1 RIGHT EXE 0 EXE FRAC 1 DOWN 2 RIGHT EXE EXE EXE",
      ["x²-x+1 = (x-(1)÷(2))²+(3)÷(4)","Integral=(2√(3)π)÷(9)"]),
-    ("Jun25 q11a", "0 MUL SIN 9 6 DIV SQUARE MUL DIV DOT POW COS MUL DIV XTT 8 SQRT SQUARE EXE EXE EXE EXE FRAC XTT MINUS 3 DOWN ALPHA XTT RIGHT SHIFT LPAR FRAC ALPHA MINUS PLUS 1 DOWN ALPHA FRAC RIGHT SHIFT LPAR FRAC ALPHA 0 MINUS 2 DOWN 1 RIGHT EXE LPAR 2 COMMA 1 COMMA 3 RPAR PLUS DIV LPAR MINUS 1 COMMA 0 COMMA 2 RPAR EXE EXE EXE EXE",
+    ("Jun25 q11a", "0 MUL SIN 9 6 DIV SQUARE MUL DIV DOT POW COS MUL DIV XTT 8 SQRT SQUARE EXE EXE EXE EXE FRAC XTT MINUS 3 DOWN ALPHA XTT RIGHT SHIFT LPAR FRAC ALPHA MINUS PLUS 1 DOWN ALPHA FRAC RIGHT SHIFT LPAR FRAC ALPHA 0 MINUS 2 DOWN 1 RIGHT EXE LPAR 2 COMMA 1 COMMA 3 RPAR PLUS DIV LPAR MINUS 1 COMMA 0 COMMA 2 RPAR EXE EXE EXE NEXTTAB",
      ["-a+2 = 0, so a = 2","t = -(1)÷(5), u = -(3)÷(5)","They meet at ((13)÷(5), 1, (9)÷(5))"]),
-    ("Jun25 q11b", "0 MUL SIN 9 6 DIV SQUARE MUL DIV DOT POW COS MUL DIV XTT 8 SQRT SQUARE EXE EXE EXE EXE FRAC XTT MINUS 3 DOWN ALPHA XTT RIGHT SHIFT LPAR FRAC ALPHA MINUS PLUS 1 DOWN ALPHA FRAC RIGHT SHIFT LPAR FRAC ALPHA 0 MINUS 2 DOWN 1 RIGHT EXE LPAR 2 COMMA 1 COMMA 3 RPAR PLUS DIV LPAR MINUS 1 COMMA 4 COMMA 2 RPAR EXE EXE EXE EXE",
+    ("Jun25 q11b", "0 MUL SIN 9 6 DIV SQUARE MUL DIV DOT POW COS MUL DIV XTT 8 SQRT SQUARE EXE EXE EXE EXE FRAC XTT MINUS 3 DOWN ALPHA XTT RIGHT SHIFT LPAR FRAC ALPHA MINUS PLUS 1 DOWN ALPHA FRAC RIGHT SHIFT LPAR FRAC ALPHA 0 MINUS 2 DOWN 1 RIGHT EXE LPAR 2 COMMA 1 COMMA 3 RPAR PLUS DIV LPAR MINUS 1 COMMA 4 COMMA 2 RPAR EXE EXE EXE NEXTTAB",
      ["a = -(1)÷(2)","b = 2","CA×d = (0, -1, 2)","= (√(5))÷(√(21))"]),
     ("Jun25 q12", "0 6 9 9 DIV MUL DOT XTT DOT FRAC DOT SQRT DOWN DOWN DOWN DOWN EXE ALPHA 0 POW 4 RIGHT MINUS ALPHA 0 POW 3 RIGHT PLUS ALPHA SQRT ALPHA 0 SQUARE PLUS ALPHA POW ALPHA 0 PLUS 1 8 SHIFT LPAR 0 EXE ALPHA XTT COMMA FRAC 2 DOWN ALPHA XTT RIGHT COMMA ALPHA FRAC COMMA MINUS ALPHA FRAC EXE EXE EXE EXE EXE",
      ["Root (1+√(7)i)÷(2)","Root (1-√(7)i)÷(2)","Root 3i","Root -3i","c = 11","d = -9"]),
@@ -217,14 +218,14 @@ WORDS = [
     ("coupled", "Further: dx/dt"),
 ]
 ALEVEL = ["stationary point","solve the equation","area under the curve","tangent","partial fractions","binomial expansion","trig equation","vectors","differential equation","geometric series","integral","roots","line","distance","angle"]
-rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67) and y >= 72]
+rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67, 73) and y >= 72]
 jobs = {}
 for n, k, w in Q: jobs[n] = (k + ' DOWN' * 110, False)
 for q in [q for q, r in WORDS] + ALEVEL:
     jobs['HOME ' + q] = ('SHIFT CATALOG ' + WORD(q), False)
     jobs['Question ' + q] = ('0 ' + WORD(q), False)
 # a letter where only a number will do: said so, at once (it never came back, or showed "?")
-BAD = [('C+iS from r=K', '0 ' + WORD('sum to infinity') + ' DOWN DOWN DOWN EXE FRAC 1 DOWN 3 RIGHT POW ALPHA 6 RIGHT SIN ALPHA 6 SHIFT 2 RPAR EXE ALPHA LPAR EXE EXE EXE', 'whole number'),
+BAD = [('C+iS from r=K', '0 ' + WORD('sum to infinity') + ' DOWN DOWN DOWN EXE FRAC 1 DOWN 3 RIGHT POW ALPHA 6 RIGHT SIN ALPHA 6 SHIFT 2 RPAR EXE ALPHA LPAR EXE NEXTTAB', 'whole number'),
        ('dx/dt at t=K', '0 ' + WORD('coupled') + ' EXE ALPHA MINUS EXE XTT EXE 1 EXE 2 EXE ALPHA LPAR EXE EXE', 'a number'),
        ('y at x=K', '0 ' + WORD('integrating factor') + ' EXE DOWN DOWN 1 EXE 2 EXE 4 EXE 0 EXE 1 EXE EXE DOWN ALPHA LPAR EXE EXE', 'a number')]
 for n, k, want in BAD: jobs[n] = (k, False)
@@ -237,11 +238,11 @@ for n, k, want in Q:
     check(n, rc == 0 and not miss, 'not shown: %r' % miss)
 for q, r in WORDS:
     for at in ('HOME ', 'Question '):      # (HOME: Casio's own Det() and the functions for the word can come first)
-        got = rows(R[at + q][1][-1])
+        got = [full(t) for t in rows(R[at + q][1][-1])]
         check(at + 'search: ' + q, any(g.startswith(r) for g in got[:2 if at == 'HOME ' else 1]), got[:3])
 for q in ALEVEL:                            # (Further rows come after the A-level ones)
     for at in ('HOME ', 'Question '):
-        got = rows(R[at + q][1][-1])
+        got = [full(t) for t in rows(R[at + q][1][-1])]
         check(at + 'search, A-level first: ' + q, got and not got[0].startswith('Further'), got[:3])
 for n, k, want in BAD: check(n, R[n][0] == 0 and any(want in t for x, y, t in R[n][1][-1]), [t for x, y, t in R[n][1][-1]][-4:])
 check('+ off: none of it', not any('Further' in t for s in R['vanilla'][1] for x, y, t in s))

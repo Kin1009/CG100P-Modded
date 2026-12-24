@@ -4,6 +4,7 @@ not the real CPU's pace: the calculator check is in DEVICE-TODO.md), for the nor
 giac build (run from flash). From Casio's HOME: TOOLS, 3 s for the loader's grid, EXE, then a panel every 10 ms
 until it stops changing; the time is the first frame equal to the last.   python3 tests/v1giacmeasure.py"""
 import hashlib, os, subprocess, sys
+import partfiles
 HERE = os.path.dirname(os.path.abspath(__file__))
 VG = os.path.expanduser('~/dev/cg100/v1giac')
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -14,7 +15,7 @@ STEP, N = 10, 300
 def measure(g3a, tag):
     steps = ['TOOLS', 'wait=3000', 'EXE'] + sum((['wait=%d' % STEP, 'panel=%s/%s-%03d.png' % (OUT, tag, i)] for i in range(N)), [])
     subprocess.run([os.path.join(VG, 'cgemu'), '-flash', os.path.join(VG, 'flash-storage.bin'), '-states', os.path.join(VG, 'states'),
-                    '--os', '--raw', '--key-ms', '20', '--file', MPM3 + ':mpm.bin', '--g3a', g3a] + steps,
+                    '--os', '--raw', '--key-ms', '20', '--file', MPM3 + ':mpm.bin', *partfiles.files(g3a), '--g3a', g3a] + steps,
                    capture_output=True, text=True, timeout=1800)
     h = [hashlib.sha256(open('%s/%s-%03d.png' % (OUT, tag, i), 'rb').read()).hexdigest() for i in range(N)]
     first = next(i for i in range(N) if h[i:] == [h[-1]] * (N - i))

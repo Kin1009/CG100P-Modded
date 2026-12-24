@@ -37,3 +37,4 @@ static sci_group_t const groups[] = { GCSE_NUM GCSE_ALG GCSE_GEO GCSE_STAT };
 sci_subject_t const sci_gcse = { "GCSE Maths", groups, sizeof groups / sizeof *groups,
     { 0x180000, 0x1c0000, 0x1e0000, 0x1b0000, 0x18c000, 0x186000, 0x183000, 0x181800, 0x180600, 0x180300, 0x180180, 0x1800c0, 0x180030, 0x180018, 0x1ffffe, 0x1fffff },
     { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x078000, 0x008000, 0x008000, 0x008000, 0, 0 } };
+SCI_KEEP(sci_gcse);

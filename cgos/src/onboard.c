@@ -167,17 +167,18 @@ static void draw_choices(void)
 /* V110EDEXCEL: one question on a page of its own (the choices' page is full): the lit row is the answer */
 static void draw_board(void)
 {
-    for(int i = 0; i < NBOARDS; i++) {
+    int nb = board_count();
+    for(int i = 0; i < nb; i++) {
         int y = CH_Y0 + 24 * i;
-        bool hl = set_v[SI_BOARD] == i;
+        bool hl = board() == &boards[i];
         if(hl) {
             drect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23, OS_BLACK);
             theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(false), FR_Y + y + 23);
         }
         os_text(FR_X + 8, FR_Y + y, OSF_MATH, hl ? OS_WHITE : OS_BLACK, boards[i].name);
     }
-    int y = CH_Y0 + 24 * NBOARDS + 5;           /* (three lines: a fourth would touch the foot) */
-    bool gcse = set_v[SI_BOARD] == BOARD_GCSE;
+    int y = CH_Y0 + 24 * nb + 5;           /* (three lines: a fourth would touch the foot) */
+    bool gcse = board_gcse();
     rich(8, y, gcse ? "Higher, with any board: its formulae sheet" : "For its formulae booklet and mark schemes", true);
     rich(8, y + PITCH, gcse ? "and {GCSE Maths}, first in {Database}" : "Not sure? Leave it as it is", true);
     rich(8, y + 2 * PITCH, "Change it in Calculate's {Settings}", true);
@@ -223,9 +224,9 @@ static void draw(void)
         row(0, "{Database}: Periodic Table, Constants,");
         row(1, "and My files: your own notes and PDFs");
         row(2, "{Power Mode}: Battery Saver, Normal, Fast");
-        row(3, "CG100+'s settings are with Casio's own:");
-        row(4, "in {System} and Calculate's {Settings}");
-        row(5, "Search finds any setting by its name");
+        row(3, "CG100+'s settings are with Casio's own,");
+        row(4, "in {System}; search finds them by name");
+        row(5, "{Display Settings}: themes, animations");     /* V200ANIM */
         break;
     case 4:
         row(0, "Casio's apps look and work as Casio's");
@@ -281,13 +282,13 @@ bool onb_run(void)
         if(page < NPAGES - 1) {
             if(k == K_RIGHT || k == K_OK || k == K_EXE) page++;
             if(page == PG_BOARD && (k == K_UP || k == K_DOWN)) {
-                set_v[SI_BOARD] = (set_v[SI_BOARD] + (k == K_UP ? NBOARDS - 1 : 1)) % NBOARDS;
+                set_v[SI_BOARD] = (uint8_t)((board() - boards + (k == K_UP ? board_count() - 1 : 1)) % board_count());
                 calc_save_settings();
             }
             continue;
         }
-        if(k == K_UP) choice = (choice + NCH) % (NCH + 1);
-        if(k == K_DOWN) choice = (choice + 1) % (NCH + 1);
+        if(k == K_UP) choice = list_step(k, choice, NCH + 1);
+        if(k == K_DOWN) choice = list_step(k, choice, NCH + 1);
         if(k != K_OK && k != K_EXE) continue;
         if(choice == NCH) break;
         if(choice == CH_THEME) {

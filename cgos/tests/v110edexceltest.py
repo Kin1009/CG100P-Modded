@@ -85,7 +85,8 @@ def joined(r): return ' | '.join(r['texts'])
 _enum = re.sub(r'/\*.*?\*/', '', open('../src/settings.h').read(), flags=re.S)
 SI = re.findall(r'\bSI_\w+', _enum[_enum.index('SI_ANGLE'):_enum.index('SI_COUNT')])
 BOARD = SI.index('SI_BOARD')
-check('SI_BOARD, then only values added later (older CG100P.CFG files load)', SI[BOARD:] == ['SI_BOARD', 'SI_LANG', 'SI_OFFTIME', 'SI_DIMTIME', 'SI_CASIOTIMES', 'SI_REGION', 'SI_OSSAVE'], SI[BOARD:])
+check('SI_BOARD, then only values added later (older CG100P.CFG files load)', SI[BOARD:] == ['SI_BOARD', 'SI_LANG', 'SI_OFFTIME', 'SI_DIMTIME', 'SI_CASIOTIMES', 'SI_REGION', 'SI_OSSAVE',
+                                                                                                        'SI_ANIMSPEED', 'SI_OFFFX', 'SI_STARTANIM'], SI[BOARD:])
 def stored(keys, before=None, **env):
     with tempfile.TemporaryDirectory() as st:
         f = os.path.join(st, 'CG100P.CFG')
@@ -219,7 +220,7 @@ check('a table opened from the booklet, BACK: the booklet', 'Edexcel: Booklet' i
 #--- 5. the words ----------------------------------------------------------------------------------------------------
 def all_text(keys, board, **env): return ' '.join(t for f in run(keys, board, **env)['frames'] for x, y, t in f)
 SWEEP = [('Formulae', FORM + ' EXE' + ' RIGHT' * 18 + ' BACK DOWN EXE BACK DOWN EXE BACK DOWN EXE BACK DOWN EXE BACK DOWN EXE', DB),
-         ('Help', 'EXE SHIFT TOOLS' + ' PGDOWN' * 40, {}), ('the types', ' '.join(['HOME', 'CATALOG'] + word('question') + ['EXE'] + ['PGDOWN'] * 32), {}),
+         ('Help', 'EXE SHIFT TOOLS' + ' PGDOWN' * 40, {}), ('the types', ' '.join(['HOME', 'CATALOG'] + word('question') + ['EXE'] + ['PGDOWN'] * 40), {}),
          ('search', ' '.join(['HOME', 'CATALOG'] + word('formulae')), {})]
 for n, k, env in SWEEP:
     e, q = all_text(k, 1, **env), all_text(k, 0, **env)
@@ -248,7 +249,7 @@ Qs = [  # (paper and question, keys, the answers the scheme wants, its method in
     ('Jun22 P31 Q2ab', form('normally distributed', '8', None, '7.94', '8.09', 0, None, '7.902', 0, '0.025', None, 0, None, 0), ['σ=0.0500', '=0.849'], ['z=-1.96']),
     ('Jun22 P31 Q2d', form('binomial distribution', '200', '0.015', None, None, '6', None, None, None, None, None, None, None, 0), ['P(X<6)=0.918'], ['P(X≤5)']),
     ('Jun22 P31 Q4', form('binomial hypothesis', '50', '0.1', 2, '5', '15'), ['H0: p=0.1', 'X≤0 or X≥10'], ['0.0051538', '0.024538', '0.029692']),
-    ('Jun22 P31 Q6c', form('exponential model', 2, 1, 1, None, None, None, None, '-0.05', '1.92', None, None, None, None, None, None, 1), ['a=83.2', 'n=-0.05'], []),
+    ('Jun22 P31 Q6c', form('exponential model', 2, 1, 1, '-0.05', '1.92', None, None, None, None, None, None, 1), ['a=83.2', 'n=-0.05'], []),
     ('Jun23 P31 Q2d', form('binomial hypothesis', '110', 'frac{1}{7}', 0, '5', '9'), ['H0: p=', '(1)÷(7)', 'Reject H0'], ['0.038292', 'X~B(110,(1)÷(7))']),
     ('Jun23 P31 Q4bc', form('normal hypothesis', '175.4', '6.8', 2, '5', '52', '177.2', None), ['H1: μ≠175.4', '0.02814', 'p-value=0.05628', 'x̄≥177.25', 'Do not reject H0'], ['p-value=2×0.02814', '0.02814 ≥ 0.025']),
     ('Jun24 P31 Q1d', form('normal approximation', '600', 'frac{1}{6}', 3, '95', 0), ['Y~N(100, 83.3333)', 'P(Y>95.5)=0.689'], ['1÷6', '=-0.493']),

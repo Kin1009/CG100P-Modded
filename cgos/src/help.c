@@ -103,7 +103,7 @@ static char const *const help_page[] = {
     "A wrong argument gives Argument ERROR with what was expected.",
     "#Settings: Calculate's and System's",
     "In Calculate, SETTINGS:",
-    "Unlimited Integers: whole numbers of any length (2^200).",
+    "Unlimited Integers: whole numbers up to 2700 digits (1000!).",
     "Exact ln and e: answers like ln(2) and e^2 stay exact.",
     "Error Reasons: a line under Math ERROR that says why.",
     "Lowercase Letters: ALPHA letters show as a, b, c. They are the same memories A, B, C.",
@@ -133,6 +133,12 @@ static char const *const help_page[] = {
     "SHIFT BACK undoes the last change in an editor. SHIFT OK redoes it.",
     "On a result, SHIFT 0 then Copy. Then (SHIFT .) pastes it into any app.",
     "On HOME, HOME again lists the apps used last.",
+    "#Python",                                                      /* PY129 */
+    "It is MicroPython 1.29, newer than Casio's. Scripts written for Casio's Python run as they did.",
+    "open() reads and writes your own files. The os module lists, renames and deletes them. CG100+'s and Casio's files are protected.",
+    "More to import: statistics, fractions, datetime, time, itertools, json, re, cmath and others. CATALOG lists what each one has.",
+    "print(f\"{x:.2f}\") shows x to two decimals.",
+    "AC stops a script. After an error, Editor opens at the line it is in.",
     "#The commands",
     "Each is typed as shown. What comes after \"if you like\" can be left out.",
     "@CMD",
@@ -184,9 +190,8 @@ static void draw(int top, int shown)
 {
     os_clear();
     os_status(ev_angle == ANGLE_DEG ? &img_calc_status_deg : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);     /* V110FIXES: it said Rad in Degree */
-    for(int k = 0; k < shown && top + k < nrows; k++) {
+    for(int k = 0, y = TOP; k < nrows - top && page_row(y, PITCH, TOP, TO_PAGE); k++, y += PITCH, page_row_end()) {
         hline_t const *r = &rows[top + k];
-        int y = TOP + PITCH * k;
         if(r->style == H_HEAD) {
             os_text_raw(FR_X + LEFT_X, FR_Y + y, OSF_MENU, 0x001f, r->t);
             if(k > 0)                           /* a dotted rule over a heading */
@@ -224,8 +229,7 @@ void help_run(void)
         int k = key_wait();
         if(k == K_UP) top--;
         else if(k == K_DOWN) top++;
-        else if(k == K_PGUP) top -= shown - 1;
-        else if(k == K_PGDOWN) top += shown - 1;
+        else if(k == K_PGUP || k == K_PGDOWN) { top += k == K_PGUP ? 1 - shown : shown - 1; page_on(k, top, max + 1); }     /* V200HOLD */
         else if(k == K_RIGHT) {
             for(int i = top + 1; i < nrows; i++) if(rows[i].style == H_HEAD) { top = i; break; }
         }

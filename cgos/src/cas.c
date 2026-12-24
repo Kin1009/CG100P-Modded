@@ -13,12 +13,14 @@
 #define M_E 2.7182818284590452354
 #endif
 
-typedef struct { uint8_t type, sub; uint16_t n; uint32_t a; } cnode;
-typedef struct { int64_t p, q; } cnum;
+typedef cas_num_t cnum;
 
-static cnode *N;
-static uint16_t *K;
-static cnum *Q;
+cas_node_t *cas_nodes;              /* (cas.h reads these two; cas_core.c gives all three back) */
+uint16_t *cas_kids;
+cas_num_t *cas_nums;
+#define N cas_nodes
+#define K cas_kids
+#define Q cas_nums
 static int nn, nk, nq, NMAX, KMAX, QMAX;
 int cas_mem_hit;
 int cas_gen;                        /* PERF2: counts cas_reset()s: a kept cx is good while this is the same */                    /* PERF2: set (never cleared here) when the arena ran out: gt_exact_points redoes that point alone */
@@ -51,15 +53,6 @@ bool cas_init(int nodes, int kids, int nums)
     return true;
 }
 
-/* the arena back to the heap (220,000 bytes); the next cas_init makes it again. No cx is good after it */
-void cas_free(void)
-{
-    if(!N) return;
-    free(N); free(K); free(Q);
-    N = NULL; K = NULL; Q = NULL;
-    cas_gen++;
-}
-
 static cx mk(int type, int sub, int n, cx const *ch)
 {
     if(nn >= NMAX || nk + n > KMAX) { cas_error = cas_mem_hit = CAS_MEMORY; return ZERO; }
@@ -84,6 +77,7 @@ void cas_reset(void)
     cas_error = CAS_OK;
     cas_why = NULL;
     mknum(0, 1); mknum(1, 1); mknum(-1, 1); mknum(2, 1); mknum(1, 2);
+    N[0] = N[1];        /* V200FMOPTS: "no result" (0) looked at by mistake reads as the number 0, not as whatever lay in the memory */
 }
 
 /* V110FMMECH: what was built since the mark goes, except v: a long solution (letters in every value) filled the arena.
@@ -112,7 +106,7 @@ void cas_keep(cas_mark_t m, cx *v, int n)
     nk = m.k; nq = m.q; nn = m.n;
     for(int x = m.n; x < top; x++) {
         if(!(keep_bits[(x - m.n) >> 5] >> ((x - m.n) & 31) & 1)) continue;
-        cnode c = N[x];
+        cas_node_t c = N[x];
         if(c.type == C_NUM || c.type == C_FLT) { Q[nq] = Q[c.a]; c.a = nq++; }
         else { int a = nk; for(int i = 0; i < c.n; i++) { int k = K[c.a + i]; K[nk++] = MOVED(k); } c.a = a; }
         N[nn++] = c;
@@ -203,10 +197,6 @@ static bool isnum(cx a) { return T(a) == C_NUM || T(a) == C_FLT; }
 
 cx c_sym(int s) { return mk(C_SYM, s, 0, NULL); }
 
-int c_type(cx a) { return T(a); }
-int c_kind(cx a) { return N[a].sub; }
-int c_n(cx a) { return (T(a) <= C_SYM) ? 0 : NC(a); }
-cx c_arg(cx a, int i) { return CH(a, i); }
 bool c_rational(cx a, int64_t *p, int64_t *q)
 {
     if(T(a) != C_NUM) return false;
@@ -566,6 +556,18 @@ cx c_pow(cx a, cx b)
         if(T(b) == C_FN && N[b].sub == F_LN) return CH(b, 0);
         if(T(b) == C_MUL && NC(b) == 2 && T(CH(b, 0)) == C_NUM && T(CH(b, 1)) == C_FN && N[CH(b, 1)].sub == F_LN)
             return c_pow(CH(CH(b, 1), 0), CH(b, 0));
+        /* V200AQAMATHS: a sum of logs of numbers, as ln(10/3) = ln 2+ln 5-ln 3: the number (a gradient was left 6e^(ln(10/3))) */
+        if(T(b) == C_ADD && NC(b) <= 8) {
+            cx v[8];
+            int n = NC(b), i = 0;
+            for(; i < n; i++) {
+                cx t = CH(b, i), k = 0;
+                if(T(t) == C_MUL && NC(t) == 2 && T(CH(t, 0)) == C_NUM) { k = CH(t, 0); t = CH(t, 1); }
+                if(T(t) != C_FN || N[t].sub != F_LN || T(CH(t, 0)) != C_NUM) break;
+                v[i] = k ? c_pow(CH(t, 0), k) : CH(t, 0);
+            }
+            if(i == n) return c_prod(v, n);
+        }
     }
     cx v[2] = { a, b };
     return mk(C_POW, 0, 2, v);
@@ -847,8 +849,10 @@ int cas_text(cx a, char *out, int size)
 //--- Ans ---------------------------------------------------------------------------
 /* A symbolic answer outlives cas_reset() as bytes: preorder type, sub, n,
    16 bytes for a number, then the operands. */
-static uint8_t ans_buf[4096];
-static int ans_len = -1;            /* -1: Ans is the evaluator's number; -2: too large to keep */
+uint8_t cas_ans_buf[4096];          /* (kept while this part is closed: variables are the core's) */
+int cas_ans_len = -1;               /* -1: Ans is the evaluator's number; -2: too large to keep */
+#define ans_buf cas_ans_buf
+#define ans_len cas_ans_len
 cx (*cas_number_ans)(void);
 
 static int save(cx a, int at)
@@ -891,7 +895,6 @@ void cas_set_ans(cx a)
     ans_len = a ? save(a, 0) : -1;
     if(a && ans_len < 0) ans_len = -2;
 }
-bool cas_ans_symbolic(void) { return ans_len != -1; }
 
 static cx ans(void)
 {
@@ -972,6 +975,9 @@ static cx p_primary(void)
     if(eat("sec(")) { cx a = p_rel(); close_paren(); return c_pow(c_fn(F_COS, a), MINUS1); }
     if(eat("cosec(")) { cx a = p_rel(); close_paren(); return c_pow(c_fn(F_SIN, a), MINUS1); }
     if(eat("cot(")) { cx a = p_rel(); close_paren(); return c_div(c_fn(F_COS, a), c_fn(F_SIN, a)); }
+    if(eat("sech(")) { cx a = p_rel(); close_paren(); return c_pow(c_fn(F_COSH, a), MINUS1); }     /* V200AQAFM */
+    if(eat("cosech(")) { cx a = p_rel(); close_paren(); return c_pow(c_fn(F_SINH, a), MINUS1); }
+    if(eat("coth(")) { cx a = p_rel(); close_paren(); return c_div(c_fn(F_COSH, a), c_fn(F_SINH, a)); }
     if(eat("log(")) { cx a = p_rel(); close_paren(); return c_div(c_fn(F_LN, a), c_fn(F_LN, c_int(10))); }
     if(eat("logb(") || eat("root(")) {
         bool root = ps[-2] == 't';
@@ -1364,11 +1370,11 @@ int cas_poly(cx a, int s, cx *c, int max_deg)
 //--- Working (K3) ------------------------------------------------------------------------
 
 static struct { char label[72]; cx a; char txt[100]; cx ref[CAS_WORK_REFS]; } work[CAS_WORK_MAX];
-static int nwork;
+int cas_nwork;
+#define nwork cas_nwork
 static bool work_asis[CAS_WORK_MAX];        /* NOV0FIX3 */
 void cas_work_mark_asis(void) { if(nwork > 0) work_asis[nwork - 1] = true; }
 bool cas_work_asis(int i) { return i >= 0 && i < nwork && work_asis[i]; }
-void cas_work_reset(void) { nwork = 0; }
 void cas_work(char const *label, cx a)
 {
     if(nwork >= CAS_WORK_MAX) return;
@@ -1399,63 +1405,3 @@ cx cas_work_expr(int i) { return work[i].a; }
 
 bool cas_show_ascending;      /* cas_show.c: series in rising powers */
 bool cas_show_recip;          /* V1TRIG: cas_show.c writes sin, cos powers as sec, cosec, tan, cot; cas_trig.c's identities */
-
-/* SAVE1: the symbolic Ans in CG100P.VAR (vars.c calls these). The bytes are
-   ans_buf's, a number's p and q little-endian; a restore walks them first
-   (types, operand counts, sizes, depth) and keeps nothing it cannot read whole. */
-static int64_t ans_i64(uint8_t const *b) { uint64_t v = 0; for(int k = 7; k >= 0; k--) v = v << 8 | b[k]; return (int64_t)v; }
-
-/* power: the operand is an exponent (kept small: the display works out degrees in int) */
-static int ans_check_in(uint8_t const *b, int len, int at, int depth, bool power)
-{
-    if(depth > 60 || at < 0 || at + 4 > len) return -1;
-    int t = b[at], sub = b[at + 1], n = b[at + 2] | b[at + 3] << 8;
-    at += 4;
-    if(t == C_NUM || t == C_FLT) {
-        if(at + 16 > len) return -1;
-        if(t == C_NUM) {
-            int64_t p = ans_i64(b + at), q = ans_i64(b + at + 8), lim = power ? 1000 : (int64_t)1 << 53;
-            if(q <= 0 || p > lim || p < -lim || q > lim) return -1;
-        }
-        else if(power) return -1;
-        return at + 16;
-    }
-    if(t == C_SYM) return n == 0 && sub < S_COUNT ? at : -1;
-    if(t > C_LIST || n > 64 || (t == C_FN && (n != 1 || sub >= F_COUNT)) || (t == C_POW && n != 2)
-       || (t == C_REL && (n != 2 || sub > R_NE)) || ((t == C_MUL || t == C_ADD) && n < 1)) return -1;
-    for(int i = 0; i < n && at >= 0; i++) at = ans_check_in(b, len, at, depth + 1, t == C_POW && i == 1);
-    return at;
-}
-static int ans_check(uint8_t const *b, int len, int at, int depth) { return ans_check_in(b, len, at, depth, false); }
-
-/* this machine's numbers to little-endian or back (the same reversal) */
-static void ans_order(uint8_t *b, int len, int at)
-{
-    uint16_t one = 1;
-    if(*(uint8_t *)&one == 1) return;
-    while(at >= 0 && at + 4 <= len) {
-        int t = b[at];
-        at += 4;
-        if(t == C_NUM || t == C_FLT) {
-            for(int h = 0; h < 16; h += 8)
-                for(int k = 0; k < 4; k++) { uint8_t x = b[at + h + k]; b[at + h + k] = b[at + h + 7 - k]; b[at + h + 7 - k] = x; }
-            at += 16;
-        }
-    }
-}
-
-int cas_ans_export(uint8_t *out, int size)
-{
-    if(ans_len <= 0 || ans_len > size) return 0;
-    memcpy(out, ans_buf, ans_len);
-    ans_order(out, ans_len, 0);
-    return ans_len;
-}
-
-void cas_ans_import(uint8_t const *d, int n)
-{
-    if(n <= 0 || n > (int)sizeof ans_buf || ans_check(d, n, 0, 0) != n) return;     /* checked as stored (little-endian) */
-    memcpy(ans_buf, d, n);
-    ans_order(ans_buf, n, 0);
-    ans_len = n;
-}

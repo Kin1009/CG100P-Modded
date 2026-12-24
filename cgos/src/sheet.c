@@ -19,6 +19,7 @@
      status bar; OK pastes and moves on, BACK ends it.
    - Setup: "Select Type" (the Select Type: popup opens on entering the tab). */
 #include "theme.h"
+#include "menuanim.h"
 #include "apps.h"
 #include "sheet.h"
 #include "catalog.h"
@@ -378,7 +379,7 @@ static void draw_grid_at(expr_t const *e, cursor_t const *c)
         int y0 = Y0 + RH * (vr0 - top) - 2, y1 = Y0 + RH * (vr1 - top + 1) - 2 + 2;
         /* SHIFT 0's first cell: black, the cell's own lines in white, black (measured) */
         bool anchor = ranging && ac >= vc0 && ac <= vc1 && ar >= vr0 && ar <= vr1;
-        if(single() && !ranging) frame_box(x0, y0, x1, y1, 3);
+        if(single() && !ranging) { frame_box(x0, y0, x1, y1, 3); anim_ring(FR_X + x0, FR_Y + y0, FR_X + x1, FR_Y + y1, 3); }
         else {
             if(anchor) double_box(ac, ar, ac, ar);
             /* every other cell its own 3-pixel frame; a whole row, column or the
@@ -844,9 +845,7 @@ static void draw_form(void)
     status(0);
     put(0, 24, OSF_MATH, EQ_BLUE, f_title);
     bool sb = f_n + 1 > F_ROWS && f_moved;
-    for(int k = 0; k < F_ROWS; k++) {
-        int i = f_top + k, y = 48 + 24 * k;
-        if(i > f_n) break;
+    for(int i = f_top, y = 48; i < f_n + 1 && page_row(y, 24, 48, TO_TABS); i++, y += 24, page_row_end()) {
         bool lit = i == f_sel && f_edit < 0;
         if(i == f_n) {
             dsubimage(FR_X + at_right(288), FR_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);
@@ -919,8 +918,8 @@ static bool form_run(char const *title, fline_t *l, int n)
         int k = key_wait();
         if(k == K_HOME) { go_home = true; return false; }
         if(k == K_BACK || k == K_AC) return false;
-        if(k == K_UP) { f_sel = (f_sel + n) % (n + 1); f_moved = true; continue; }
-        if(k == K_DOWN) { f_sel = (f_sel + 1) % (n + 1); f_moved = true; continue; }
+        if(k == K_UP) { f_sel = list_step(k, f_sel, n + 1); f_moved = true; continue; }
+        if(k == K_DOWN) { f_sel = list_step(k, f_sel, n + 1); f_moved = true; continue; }
         if(f_sel == n) { if(k == K_OK || k == K_EXE) return true; continue; }
         if(l[f_sel].ask) {
             /* the dialog; the cursor stays on the line (measured) */
@@ -1693,10 +1692,12 @@ static void key_grid(int k)
     case K_PGDOWN:
         keypad_mod_clear();
         if(cr >= 0) cr = cr < top + VROWS - 1 ? top + VROWS - 1 : cr + VROWS < SH_ROWS ? cr + VROWS : SH_ROWS - 1;
+        page_on(k, cr, SH_ROWS);                /* V200HOLD */
         return;
     case K_PGUP:
         keypad_mod_clear();
         if(cr >= 0) cr = cr > top ? top : cr > VROWS ? cr - VROWS : 0;
+        page_on(k, cr, SH_ROWS);
         return;
     case K_BACK:
         ranging = false;                        /* (V110AUDITMATHS, measured: a whole row or column stays lit) */

@@ -24,6 +24,7 @@
 #include "os.h"
 #include "catalog.h"
 #include "theme.h"
+#include "menuanim.h"
 #include "osfont.h"
 #include "website.h"
 #include "settings.h"     /* V102: SI_HOMEQ */
@@ -33,6 +34,7 @@
 #include "memory.h"
 #include "homesearch.h"   /* V110SEARCH */
 #include "country.h"      /* V200COUNTRY */
+#include "parts.h"        /* V200CORE */
 #include <stdlib.h>
 #include <string.h>
 
@@ -92,6 +94,7 @@ static int app_cell(int a)
 static void lit_tile(int x, int y)
 {
     theme_sel_rect(x + 6, y + 8, x + 85, y + 39);
+    anim_home(x + 6, y + 5, x + 85, y + 42);
     for(int i = 0; i < 3; i++) {
         theme_sel_rect(x + 9 - i, y + 5 + i, x + 82 + i, y + 5 + i);
         theme_sel_rect(x + 9 - i, y + 42 - i, x + 82 + i, y + 42 - i);
@@ -285,6 +288,7 @@ int home_open_app(int a)
     home_opened(a);             /* V110MERGE: an app the search opened is in HOME's Recent too (V110DAILY) */
     ELOG(elog_app, app_names[a]);
     memory_app_opened(a);
+    parts_look_again();
     os_key_last = -1;
     os_next_t next = apps[a].run();
     os_cur_app = -1;
@@ -401,15 +405,14 @@ static int home_pick(void)
         if(asked) { was = -1; continue; }
 
         int row = sel / COLS, col = sel % COLS;
-        if(k == K_RIGHT) sel = (sel + 1) % CELLS;
-        if(k == K_LEFT)  sel = (sel + CELLS - 1) % CELLS;
+        if(k == K_RIGHT || k == K_LEFT) sel = list_step(k, sel, CELLS);     /* V200HOLD */
         if(k == K_DOWN) {
-            row = (row + 1) % TOTAL_ROWS;
+            row = list_step(k, row, TOTAL_ROWS);
             sel = row * COLS + col;
             if(sel >= CELLS) sel = CELLS - 1;
         }
         if(k == K_UP) {
-            row = (row + TOTAL_ROWS - 1) % TOTAL_ROWS;
+            row = list_step(k, row, TOTAL_ROWS);
             sel = row * COLS + col;
             if(sel >= CELLS) sel = CELLS - 1;
         }
@@ -431,6 +434,7 @@ static int home_pick(void)
             }
             sel = last;
         }
+        page_on(k, sel, CELLS);
         keep_visible();
     }
 }

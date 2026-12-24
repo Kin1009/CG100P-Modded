@@ -68,10 +68,17 @@ cx c_fn_raw(int f, cx a);
 cx c_raw(int type, cx const *v, int n);   /* C_MUL or C_POW exactly as given (a factorised result) */
 
 /* Looking */
-int c_type(cx a);
-int c_kind(cx a);                     /* symbol, function or relation number */
-int c_n(cx a);                        /* number of operands */
-cx c_arg(cx a, int i);
+/* V200CORE: in line, for speed: link-time optimisation doesn't reach the files that are a part */
+typedef struct { uint8_t type, sub; uint16_t n; uint32_t a; } cas_node_t;
+extern cas_node_t *cas_nodes;
+extern uint16_t *cas_kids;
+typedef struct { int64_t p, q; } cas_num_t;
+extern cas_num_t *cas_nums;
+#define CAS_IN_LINE static inline __attribute__((always_inline))
+CAS_IN_LINE int c_type(cx a) { return cas_nodes[a].type; }
+CAS_IN_LINE int c_kind(cx a) { return cas_nodes[a].sub; }                     /* symbol, function or relation number */
+CAS_IN_LINE int c_n(cx a) { return cas_nodes[a].type <= C_SYM ? 0 : cas_nodes[a].n; }           /* number of operands */
+CAS_IN_LINE cx c_arg(cx a, int i) { return cas_kids[cas_nodes[a].a + i]; }
 bool c_rational(cx a, int64_t *p, int64_t *q);
 bool c_integer(cx a, int64_t *n);
 double c_float(cx a);                 /* value of a C_NUM or C_FLT */
@@ -184,6 +191,14 @@ cx cas_simult(cx const *eqs, int n, int *status);
    c(a+b sym)^p up to sym^n (all terms for a whole p), *valid = |x|<.. or 0 */
 cx cas_series(cx f, int sym, int n);
 cx cas_binomial(cx f, int sym, int n, cx *valid);
+extern cx cas_binom_first;              /* V200BINOM: the terms asked for, when a whole power has more of them (else 0) */
+extern cx cas_binom_t[13];              /* ... one by one by rising power (some 0), cas_binom_n of them (0: not one bracket to a power) */
+extern int cas_binom_n;
+extern bool cas_binom_more;             /* ... and there are more after them */
+void cas_binom_factor(cx a, cx v, cx p, cx u);          /* ... (a+v)^p = a^p(1+u)^p, and a^p's value */
+cx cas_bincoef(cx f, int sym, cx w, cx val);            /* the term in x^w of a bracket (or none) times (a+bx)^n; val: the letter that makes its coefficient val */
+extern char const *cas_coef_why;
+void cas_binom_general(cx p, cx u, int terms);          /* the Working line (1+u)^p = 1+pu+p(p-1)/2!u^2+..., the numbers put in */
 /* PFIX1: small angles: sin u ~ u, tan u ~ u, cos u ~ 1-u^2/2 (u = k sym), the mark scheme's lines in the Working;
    a polynomial after cancelling, else its series to first order (0: cas_small_why says why) */
 cx cas_smallangle(cx f, int sym);
@@ -331,6 +346,7 @@ cx cas_de_back(cx r, int dep, int ind);                 /* its solution in the e
    and an expression (or 0). cas_line turns them into rows for the viewer. */
 #define CAS_WORK_MAX 48
 #define CAS_WORK_REFS 12
+#define CAS_CONT "\x07"                 /* V200BINOM: as a label: the text goes on in the row before */
 /* UX4: a Working line written as taught. txt is Casio text with marks: \x01 a fraction (numerator next),
    \x02 to its denominator, \x03 out of a fraction, power or root, \x04 a power (its exponent next),
    \x05 a square root, \x06 k the value ref[k] (bracketed where it must be) */
@@ -339,7 +355,8 @@ void cas_work_limits(cx F, int s, cx lo, cx hi);    /* NOV0FIX3: F(b)-F(a)=(F at
 char const *cas_work_txt(int i);
 void cas_work_row_text(int i, char *out, int size);        /* the line as one row of Casio text (tests) */
 cx cas_work_ref(int i, int k);
-void cas_work_reset(void);
+extern int cas_nwork;
+static inline void cas_work_reset(void) { cas_nwork = 0; }
 void cas_work(char const *label, cx a);
 int cas_work_n(void);
 void cas_work_trim(int n);              /* forget the lines after the first n */
@@ -362,6 +379,10 @@ void cas_work_row_expr(int i, struct expr *out);   /* NOV0FIX3: a taught row (ca
    evaluator takes it). *code is EV_OK or the evaluator's error code. */
 bool cas_line(char const *ascii, struct expr *out, int *code);
 bool cas_is_command(char const *ascii);      /* NOV1FIX3 */
+bool cas_line_run(char const *ascii, struct expr *out, int *code);       /* (cas_line's, in the part) */
+/* V200CORE: outside a part, before any other call of this file's (cas_core.c): opens the symbolic maths, then cas_init. false: not
+   installed or no memory, and nothing said */
+bool cas_here(void);
 /* V101INDEX: Answer Form Index: letters under a fraction bar shown as negative indices (x⁻², (x+1)(x-1)⁻²);
    cas_show_index forces it for one call, cas_index_on (set by settings.c) says whether the setting is on */
 extern bool cas_show_index;
@@ -382,5 +403,8 @@ extern bool cas_reason_show;
    cas_set_ans(0) = Ans is the evaluator's number again, which the parser gets
    from cas_number_ans (set by cas_cmd.c). */
 void cas_set_ans(cx a);
-bool cas_ans_symbolic(void);
+extern uint8_t cas_ans_buf[4096];
+extern int cas_ans_len;
+static inline void cas_ans_number(void) { cas_ans_len = -1; }           /* cas_set_ans(0) without the part */
+static inline bool cas_ans_symbolic(void) { return cas_ans_len != -1; }
 extern cx (*cas_number_ans)(void);

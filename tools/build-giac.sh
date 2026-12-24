@@ -22,10 +22,14 @@ export CG_GIAC
 stage=$root/build-giac
 mkdir -p "$stage/cgos"
 rsync -a --delete --exclude build-cg/ --exclude '*.g3a' "$root/lib/" "$stage/lib/"
-for d in src assets tools mpy; do rsync -a --delete "$root/cgos/$d/" "$stage/cgos/$d/"; done
-cp "$root/cgos/CMakeLists.txt" "$stage/cgos/"
+for d in src assets tools mpy mpy129; do rsync -a --delete "$root/cgos/$d/" "$stage/cgos/$d/"; done
+cp "$root/cgos/CMakeLists.txt" "$root/cgos/parts-info.json" "$stage/cgos/"
 cp "$root/build.sh" "$stage/"
 # (build.sh's build id comes from git in build-giac/, i.e. this tree's branch and commit)
 "$stage/build.sh" cgos
 cp "$stage/cgos/CGOS.g3a" "$root/cgos/CGOS-giac.g3a"
+# (its parts: linked to its own addresses, so they are not the normal build's; on the calculator they have the same names)
+mkdir -p "$root/cgos/parts-giac"
+rm -f "$root"/cgos/parts-giac/*
+cp "$stage"/cgos/*.CGP "$stage/cgos/parts.json" "$root/cgos/parts-giac/"
 ls -la "$root/cgos/CGOS-giac.g3a"

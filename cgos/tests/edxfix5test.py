@@ -16,7 +16,7 @@ FP, TR = ('Gradient from First', 'first principles'), ('Transformations of a Gra
 for b in '10':
     e = ' (AQA)' if b == '0' else ''
     F('Q10b: 6/(u(3+2u)), 2 to 3' + e, *PF, ['frac{6}{u(3+2u)}', 'c1', '2', '3'], ['2ln((7)/(6))', 'ln(49/36)'], ['2u^2+3u'], board=b)
-    F('(1+2t)^-2 is expanded' + e, *BIN, ['(1+2t)^{-2}', '4'], ['1-4t+12t^2-32t'], ['1+4t+4t^2'], board=b)
+    F('(1+2t)^-2 is expanded' + e, *BIN, ['(1+2t)^{-2}', '4'], ['1-4t+12t^2', '-32t'], ['1+4t+4t^2'], board=b)
     F('first principles of t^2 at 3' + e, *FP, ['t^{2}', '3'], ['h+6'], ['stationary'], board=b)
     F('2f(3t+1)+4 of t^2' + e, *TR, ['t^{2}', '2', '3', '1', '4'], ['18t^2+12t+6'], board=b)
     F('tangent to t^2+1 at 2' + e, *TAN, ['t^{2}+1', '2'], ['y=4t-3'], ['no point', '4x'], board=b)

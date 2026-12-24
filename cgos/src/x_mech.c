@@ -693,7 +693,7 @@ static void sl_stays(void)
     lanswer(&b, "If ");
     next_part();
 }
-bool em_slope(A, uint8_t const *ch)
+static bool em_slope(A, uint8_t const *ch)
 {
     static uint8_t const at[V_N] = { 2, 5, 7, 8, 9, 10 };
     memset(&sl, 0, sizeof sl);
@@ -1272,7 +1272,7 @@ static bool pj_solve(A)
     /* U and the angle as letters: the results in them */
     return pj_all(a, false);
 }
-bool em_proj(A, uint8_t const *ch)
+static bool em_proj(A, uint8_t const *ch)
 {
     if(!cas_ready() || !trig_of(a, ch[1], 2, THETA, &pj_th)) return false;
     bool ok = true;
@@ -1367,7 +1367,7 @@ static void ld_out(char const *name, cx v)
     else ld_force(&b, v);
     lanswer(&b, name);
 }
-bool em_ladder(A, uint8_t const *ch)
+static bool em_ladder(A, uint8_t const *ch)
 {
     bool ok = true, wall = !ch[0];
     trig_t th;
@@ -1587,7 +1587,7 @@ static void va_at(cx q[3][2], bool two, cx t1)
     }
     if(no_s) line("(s or v with +c: fill in its start values)", false);
 }
-bool em_varacc(A, uint8_t const *ch)
+static bool em_varacc(A, uint8_t const *ch)
 {
     int g = ch[0] < 3 ? ch[0] : 0;
     bool two = a[2][0] != 0, ok = true;
@@ -1723,7 +1723,7 @@ bool em_varacc(A, uint8_t const *ch)
 //--- Forces as vectors -----------------------------------------------------------------------------------
 
 /* fields: F1 0 1 2, F2 3 4 5, F3 6 7 8 (heading, i, j), 9 The resultant: 10 p 11 q, 12 m, u 13 14 15, 16 t, 17 Accuracy */
-bool em_fma(A, uint8_t const *ch)
+static bool em_fma(A, uint8_t const *ch)
 {
     if(!cas_ready()) return false;
     cx F[3][2], R[2] = { c_int(0), c_int(0) };
@@ -1864,7 +1864,7 @@ static void st_put(cx *eq, int ne, int s, cx v)
     for(int i = 0; i < ne; i++) if(eq[i]) eq[i] = simp(cas_subst(eq[i], s, v));
     for(int i = 0; i < 9; i++) st_x[i] = simp(cas_subst(st_x[i], s, v));
 }
-bool em_stages(A)
+static bool em_stages(A)
 {
     if(!cas_ready()) return false;
     bool ok = true;
@@ -2116,7 +2116,7 @@ static bool vc_angle(char const *nm, cx b2, cx c2, cx a2)
     next_part();
     return true;
 }
-bool em_vect(A, uint8_t const *ch)
+static bool em_vect(A, uint8_t const *ch)
 {
     cx P[4][3], AB[3], AC[3], BC[3], CD[3], DA[3], DC[3];
     bool three, have[4];
@@ -2284,7 +2284,7 @@ bool em_vect(A, uint8_t const *ch)
 }
 /* D on the line through two points, with CD parallel to a direction (9MA0/02 Jun22 Q13b). Fields: line through 0-3,
    and 4-7, C 8-11, the direction 12-15 */
-bool em_vline(A)
+static bool em_vline(A)
 {
     cx P[4][3], d[3], e[3];
     bool three, have[4];
@@ -2335,3 +2335,4 @@ bool em_vline(A)
     out_("|OD|=", simp(c_pow(vc_len2(D), c_rat(1, 2))), "", true);
     return solved();
 }
+em_calls_t const em_calls = { em_slope, em_proj, em_ladder, em_varacc, em_fma, em_stages, em_vect, em_vline };

@@ -162,6 +162,13 @@ static inline int key_repeat_gap(int held_ms, bool accel)
     return KEY_REPEAT_NEXT_MS - (KEY_REPEAT_NEXT_MS - KEY_REPEAT_FAST_MS) * (held_ms - KEY_ACCEL_FROM_MS)
         / (KEY_ACCEL_TO_MS - KEY_ACCEL_FROM_MS);
 }
+/* V200HOLD: with key_accel, a key that does not repeat by itself (PAGE UP, PAGE DOWN, + and - as zoom) repeats when the
+   program asks for it, each time it was given the key and did something that can go on: the next one comes
+   KEY_HOLD_FIRST_MS after the press, then every KEY_HOLD_NEXT_MS, if the key is still down. Not asked (the end of the
+   list, a screen where the key is a switch): the key stays one press. */
+#define KEY_HOLD_FIRST_MS 400
+#define KEY_HOLD_NEXT_MS  150
+void key_hold_on(void);
 bool key_repeats(int code);
 /* KEYS1: set by the program: DEL repeats too (keys.c) */
 extern bool key_del_repeats;
@@ -172,6 +179,9 @@ bool key_repeat(int code);
    how long (ms) that key has been held since it went down; 0 for a fresh
    press. Graph&Table pans further the longer an arrow is held. */
 int key_held_ms(void);
+/* V200GLIDE: ms until the repeat of the key being held is due (0: it is due), -1: no key is repeating, or it was let go
+   (as key_fresh_down() or keys_update() last saw it). What a program does for show between two repeats ends in that time */
+int key_repeat_left(void);
 extern uint32_t key_last_at;     /* V110FIXES: cg_ms() of the last press (0: none) */
 /* Code of a key that was just pressed, or -1. */
 int key_any_pressed(void);

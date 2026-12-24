@@ -5,6 +5,7 @@ Each case is keys from HOME, its answers and its method lines, against Pearson's
 2024) or values worked out here by hand / SciPy with other numbers: never the calculator's own output.
 Prints 'passed N of M'."""
 import os, re, struct, subprocess, sys, tempfile
+from qnames import full
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -56,7 +57,7 @@ def decode(t):
 def run(ks, board=1, **env):
     e = dict(os.environ)
     for k in ('SIM_VANILLA', 'SIM_STORE', 'SIM_RAD', 'SIM_LOWER', 'SIM_THEME', 'SIM_FULL', 'SIM_SLOW', 'SIM_BOARD', 'SIM_ONBOARD'): e.pop(k, None)
-    e.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_FIELDLOG='1')
+    e.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_FIELDLOG='1', SIM_ALLROWS='1')      # (ALLROWS: its keys count the rows a choice makes idle too)
     if board is not None: e['SIM_BOARD'] = str(board)
     e.update(env)
     p = subprocess.run([SIM] + (ks.split() if isinstance(ks, str) else ks), capture_output=True, timeout=300, env=e)
@@ -221,14 +222,14 @@ check('AQA: Two Events as it was', 'Independent:' in t and 'given not' not in t 
 #--- the searches (V110MATHS3's types have the same words): Edexcel's own first, AQA's cars never with this board
 def first(q, b, home=False):
     r = run((['HOME', 'CATALOG'] if home else PICK) + word(q), b)
-    return [t for y, t in sorted((y, t) for x, y, t in r['last'] if x in (44, 67) and y >= 72)]
+    return [t if b and t == 'Venn Diagram' else full(t) for y, t in sorted((y, t) for x, y, t in r['last'] if x in (44, 67, 73) and y >= 72)]
 for q, w in (('venn', 'Venn Diagram'), ('venn diagram', 'Venn Diagram'), ('two way table', 'Two-Way Table, Venn'), ('diagram', 'Venn Diagram'), ('sine model', 'Sine or Cosine Model'), ('rod peg', 'Ladder')):
     for h in (False, True):
         t = first(q, 1, h)
         check('Edexcel finds its own: %s%s' % (q, ', HOME' if h else ''), t and t[0].startswith(w) and not t[0].startswith('Venn Diagram:'), t)
 check('AQA finds its own: venn', first('venn', 0)[0] == 'Venn Diagram: Three Sets')
 check('Large data set: the cars with AQA only', 'Cars' in first('large data set', 0)[0] and not any('Cars' in t for q in ('large data set', 'emissions', 'cars') for h in (False, True) for t in first(q, 1, h)))
-t = ' '.join(x for f in run(PICK + ['PGDOWN'] * 25, 1)['frames'] for _, _, x in f)
+t = ' '.join(x for f in run(PICK + ['PGDOWN'] * 42, 1)['frames'] for _, _, x in f)
 check('... and in its list', 'Two-Way Table, Venn' in t and 'Cars' not in t)
 #--- the estimate uses every one of the terms shown when the series has no constant: by hand 0.2/3-0.04/9+0.002/9
 a, w = every(PICK + word('binomial expansion') + ['EXE', 'FRAC'] + tok('6x') + ['DOWN'] + tok('(3+x)²') + ['EXE', '3', 'EXE'] + tok('0.1') + ['EXE'] * 5)

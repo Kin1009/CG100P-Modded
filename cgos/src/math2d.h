@@ -136,6 +136,7 @@ bool m2_in_exp10(cursor_t const *c);            /* the cursor is in a ×10 numbe
 
 /* Plain-ASCII form for the evaluator (see m2_to_ascii in math2d.c). */
 void m2_to_ascii(expr_t const *e, char *out, int size);
+extern bool m2_ascii_cut;       /* the last one did not fit in size */
 extern bool m2_frac_mark;
 /* One-line Casio text (labels): x² as a superscript digit, templates linear */
 void m2_to_linear(expr_t const *e, char *out, int size);
@@ -145,6 +146,7 @@ void m2_to_linear(expr_t const *e, char *out, int size);
    m2_shown_letter: a lone letter (the Solver's names) */
 extern bool m2_lower;
 uint16_t m2_shown_code(expr_t const *e, int i);
+void shown_letters(expr_t *e);          /* gt_sketch.c: e with its letters as they are drawn */
 void m2_to_shown(expr_t const *e, char *out, int size);
 void m2_to_label(expr_t const *e, char *out, int size);     /* V1GRAPH: m2_to_shown with a fraction as a graph label writes it (1⌟x) */
 void m2_to_os(expr_t const *e, char *out, int size);       /* V110DYNA: as Dyna Graph writes it */

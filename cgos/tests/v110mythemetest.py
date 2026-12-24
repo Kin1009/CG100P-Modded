@@ -300,15 +300,19 @@ for t in ('Light', 'Dark', 'Ocean'):
               and len([f for f in fa if f[0] == 'FRAME']) == len([f for f in fb if f[0] == 'FRAME']), (len(fa), len(fb)))
         lastf = [i for i, f in enumerate(fb) if f[0] == 'FRAME']
         steps = [f for f in fb if f[0] == 'ANIM']
-        times = [int(f[1].split()[-1]) for f in fb]
+        times, up = [], 0                                       # (V200ANIM: the lit icon's lift comes after the glide: not counted)
+        for f in fb:
+            t0 = int(f[1].split()[3 if f[0] == 'ANIM' else 0])
+            times.append(t0 - up)
+            up += 15 * (f[1].startswith('lift '))
         check('animations: %s: %s: on, a few steps nearer each time, over in a tenth of a second' % (t, w), 0 < len(steps) and max(
             (times[lastf[i]] - times[lastf[i - 1]] for i in range(1, len(lastf))), default=times[lastf[0]]) <= 105, (len(steps), times[:12]))
-steps = [tuple(map(int, f[1].split()[:2])) for f in frames(run('1 TOOLS', SIM_ANIMLOG='1', SIM_MENUANIM='1')) if f[0] == 'ANIM' and f[1].split()[0] == '0']
+steps = [tuple(map(int, f[1].split()[1:3])) for f in frames(run('1 TOOLS', SIM_ANIMLOG='1', SIM_MENUANIM='1')) if f[0] == 'ANIM' and f[1].split()[1] == '0']      # (V200ANIM: the step's name first)
 check('animations: a popup rises: each step nearer', len(steps) >= 3 and all(a[1] > b[1] > 0 for a, b in zip(steps, steps[1:])), steps)
 one = frames(run('1 TOOLS', SIM_ANIMLOG='1', SIM_MENUANIM='1', SIM_ANIMMS='200'))
 check('animations: a slow panel: one step, then the frame', sum(f[0] == 'ANIM' for f in one) == 2, one)
 q = frames(run('OK TOOLS !DOWN', SIM_ANIMLOG='1', SIM_MENUANIM='1'))
-last_app = [f for f in q if f[0] == 'ANIM' and f[1].startswith('0 ')]
+last_app = [f for f in q[[i for i, f in enumerate(q) if f[0] == 'FRAME'][1]:] if f[1].startswith('slide ')]     # (after the app's own opening)
 check('animations: the next key is down already: the popup is there at once', not last_app, q)
 q = frames(run('OK', SIM_ANIMLOG='1', SIM_MENUANIM='1', SIM_ANIMKEY='2'))
 check('animations: a key during one ends it at that step', sum(f[0] == 'ANIM' for f in q) == 2, q)
@@ -316,17 +320,17 @@ r = run('OK TOOLS !DOWN !DOWN', SIM_MENUANIM='1'), run('OK TOOLS DOWN DOWN')
 check('animations: keys pressed during them are not lost', r[0].raw == r[1].raw)
 q = frames(run('1 TOOLS DOWN DOWN UP', SIM_ANIMLOG='1', SIM_MENUANIM='1'))
 z = frames(run('1 TOOLS', SIM_ANIMLOG='1', SIM_MENUANIM='1'))
-check('animations: moving in a popup is not animated', sum(f[0] == 'ANIM' for f in q) == sum(f[0] == 'ANIM' for f in z), (len(q), len(z)))
+check('animations: moving in a popup glides its lit row (V200ANIM), nothing else', {f[1].split()[0] for f in q[len(z):] if f[0] == 'ANIM'} == {'sel'}, (len(q), len(z)))
 r = run('1 TOOLS', SIM_ANIMLOG='1', SIM_MENUANIM='1', SIM_VANILLA='1')
 check('animations: vanilla: none', not [f for f in frames(r) if f[0] == 'ANIM'])
-ROW = 'TAN DOWN DOWN DOWN DOWN OK UP'                    # (Display Settings: its last row)
-r = run(ROW + ' OK HOME OK', SIM_ANIMLOG='1')
-check('animations: the setting: Display Settings > Menu Animations, Off at first; OK turns it on', 'Menu Animations' in r.err and [f for f in frames(r) if f[0] == 'ANIM'], r.last[-200:])
+ROW = 'TAN DOWN DOWN DOWN DOWN OK UP'                    # (Display Settings: its last row, while Menu Animations are Off)
+r = run(ROW + ' OK 2 HOME OK', SIM_ANIMLOG='1')
+check('animations: the setting: Display Settings > Menu Animations, Off at first; 2, Slide, turns it on', 'Menu Animations' in r.err and [f for f in frames(r) if f[0] == 'ANIM'], r.last[-200:])
 SAVER = 'TAN DOWN DOWN DOWN DOWN DOWN OK DOWN DOWN OK 1 HOME '
 r = run(SAVER + 'OK TOOLS', SIM_ANIMLOG='1', SIM_MENUANIM='1')
 q = r.err[r.err.rindex('KEY OK'):] if 'KEY OK' in r.err else 'ANIM'
 check('animations: Battery Saver chosen: none from then on', 'Battery Saver' in r.err and 'ANIM' not in q and 'FRAME' in q, q[-300:])
-r = run(SAVER.replace('HOME', 'BACK UP OK UP OK'))
+r = run(SAVER.replace('HOME', 'BACK UP OK UP OK 2'))
 check('animations: turned on in Battery Saver: says when they come', re.search(r'while Power Mode is Battery\n.* Saver', r.last), r.last[-200:])
 c = open('../src/menuanim.c').read()
 check('animations: never in Battery Saver, never for a held key\'s repeats', 'set_v[SI_POWERMODE] != 0' in c and 'key_held_ms()' in c)

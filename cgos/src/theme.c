@@ -8,6 +8,7 @@
 #include "osfont.h"
 #include "settings.h"
 #include "menuanim.h"
+#include "offstyle.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -814,6 +815,7 @@ static int rawn;
 
 void theme_sel_rect(int x0, int y0, int x1, int y1)
 {
+    anim_lit(x0, y0, x1, y1);
     if(!theme_cur || seln >= SEL_MAX) return;
     selr[seln][0] = x0 < 0 ? 0 : x0;
     selr[seln][1] = y0 < 0 ? 0 : y0;
@@ -958,30 +960,50 @@ void theme_sel_drop(void)
    only if two of its pixels 24 columns apart are black (cheap: most rows have
    none), the box grows down while its two edge columns stay black and at least
    half of it is */
+typedef uint32_t __attribute__((may_alias)) u32a;
+#define SEL2 ((uint32_t)TH_T_SEL << 16 | TH_T_SEL)
 static inline bool dark_px(uint16_t c) { return c == 0x0000 || c == TH_T_SEL; }
 static inline bool sel_dark(uint16_t c) { return c == TH_T_SEL; }
 /* row y's [x0, x1] is a lit box's: half of it dark and both its ends (half is set), or (V110POLISH) a quarter of it
    and three columns at each end: a button's row through a wide word, "Display Table", ended the box half way down */
+__attribute__((optimize("O2")))
 static bool box_row(int y, int x0, int x1, bool *half)
 {
     uint16_t const *r = gint_vram + DWIDTH * y;
     if(!dark_px(r[x0]) || !dark_px(r[x1])) return false;
-    int d = 0;
-    for(int x = x0; x <= x1; x++) d += dark_px(r[x]);
+    int d = 0, x = x0;
+    if((uintptr_t)(r + x) & 3) d += dark_px(r[x++]);
+    for(; x < x1; x += 2) {
+        uint32_t w = *(u32a const *)(r + x);
+        d += w == 0 || w == SEL2 ? 2 : dark_px(r[x]) + dark_px(r[x + 1]);
+    }
+    if(x == x1) d += dark_px(r[x]);
     *half = 2 * d >= x1 - x0 + 1;
     if(*half) return true;
     for(int k = 1; k < 3; k++) if(!dark_px(r[x0 + k]) || !dark_px(r[x1 - k])) return false;
     return 4 * d >= x1 - x0 + 1;
 }
 /* black and white of row y's [x0, x1] tagged as a lit box's */
+static inline __attribute__((always_inline)) bool tag_px(uint16_t *p)
+{
+    if(*p != 0x0000 && *p != 0xffff) return false;
+    *p = *p ? TH_T_SEL_INK : TH_T_SEL;
+    return true;
+}
+__attribute__((optimize("O2")))
 static bool tag_run(int y, int x0, int x1)
 {
     uint16_t *r = gint_vram + DWIDTH * y;
     bool any = false;
-    for(int x = x0; x <= x1; x++) {
-        if(r[x] == 0x0000) { r[x] = TH_T_SEL; any = true; }
-        else if(r[x] == 0xffff) { r[x] = TH_T_SEL_INK; any = true; }
+    int x = x0;
+    if(x <= x1 && ((uintptr_t)(r + x) & 3)) any |= tag_px(r + x++);
+    while(x < x1) {             /* (V200HOLD: two pixels at once: most of a lit row is black, or tagged already) */
+        uint32_t w = *(u32a const *)(r + x);
+        if(w == 0) { *(u32a *)(r + x) = SEL2; any = true; x += 2; }
+        else if(w == SEL2) x += 2;
+        else { any |= tag_px(r + x) | tag_px(r + x + 1); x += 2; }
     }
+    if(x == x1) any |= tag_px(r + x);
     lit_on[y] = true;
     return any;
 }
@@ -1030,7 +1052,10 @@ static void find_lit(uint8_t const *dirty, uint8_t *tagged)
         if(dirty && !dirty[y]) { y++; continue; }
         uint16_t const *row = gint_vram + DWIDTH * y;
         bool cand = false;
-        for(int x = FR_X + 4; x + 24 < FR_X + FR_W && !cand; x += 24) cand = dark_px(row[x]) && dark_px(row[x + 24]);
+        for(int x = FR_X + 4; x + 24 < FR_X + FR_W && !cand; x += 24)
+            /* (V200KINBIG: and the pixels between them: a box is one run of 48 or more, so nothing is missed, and a row
+               of words or of small pictures isn't read whole) */
+            cand = dark_px(row[x]) && dark_px(row[x + 24]) && dark_px(row[x + 12]) && dark_px(row[x + 6]) && dark_px(row[x + 18]);
         if(!cand) { y++; continue; }
         int bx0 = -1, bx1 = -1;
         for(int x = FR_X; x < FR_X + FR_W; ) {
@@ -1449,7 +1474,6 @@ void theme_key(void)
 }
 
 /* THEME2: 32 bits at a time (two pixels), without breaking aliasing rules */
-typedef uint32_t __attribute__((may_alias)) u32a;
 
 /* V103THEME: a lit row's pixel; black, white or a tag (a surface of its own); a grey */
 #define TH_INL static inline __attribute__((always_inline))
@@ -1832,6 +1856,40 @@ int theme_present(uint16_t *fb)
     return n;
 }
 
+/* V200HOLD: the same when only y0-y1, x0-x1 can have changed, a part of a popup's panel (os_update_rows): the other rows are
+   not summed, and in these the dimmed screen beside the panel, most of a row's work, is not mapped again */
+void theme_present_in(uint16_t *fb, int y0, int y1, int x0, int x1)
+{
+    uint8_t dirty[DHEIGHT], tagged[DHEIGHT];
+    uint32_t sm[DHEIGHT];
+    int nsel;
+    if(!dimmed || !popn || !in_pop(x0, y0) || !in_pop(x1, y1)) { theme_present(fb); return; }
+    x0 &= ~1;
+    frame_bars(&nsel);
+#ifndef M2_HOST
+    (void)*(uint16_t volatile *)gint_vram;
+#endif
+    for(int y = 0; y < DHEIGHT; y++) {
+        sm[y] = y >= y0 && y <= y1 ? sum_row(row_p1(y)) : row_sum[y];
+        dirty[y] = y >= y0 && y <= y1 && (!row_ok[y] || sm[y] != row_sum[y]);
+        tagged[y] = 0;
+    }
+    find_lit(dirty, tagged);
+#ifndef M2_HOST
+    (void)*(uint16_t volatile *)gint_vram;
+#endif
+    if(fb_on()) fb_frame(nsel);
+    for(int y = 0; y < DHEIGHT; y++) {
+        uint32_t cx = row_context(y);
+        bool whole = !row_ok[y] || row_ctx[y] != cx;
+        if(!whole && !dirty[y] && !tagged[y]) continue;
+        if(whole) theme_row(fb + DWIDTH * y, row_p1(y), 0, DWIDTH, y);
+        else theme_row(fb + DWIDTH * y + x0, row_p1(y) + x0, x0, x1 - x0 + 1, y);
+        row_sum[y] = tagged[y] || !row_ok[y] ? sum_row(row_p1(y)) : sm[y];
+        row_ctx[y] = cx; row_ok[y] = true;
+    }
+}
+
 //--- Drawing ---------------------------------------------------------------------
 
 uint16_t theme_dim_colour(void)
@@ -1924,23 +1982,56 @@ static bool get_fbuf(void)
     return true;
 }
 
-/* V110MYTHEME: menuanim.c: a box of the frame f to the panel, by the CPU, moved by dx, dy (rows read through the
-   cache, as theme_present's) */
-__attribute__((optimize("O2")))
-void anim_send(uint16_t const *f, int x0, int y0, int x1, int y1, int dx, int dy)
+/* V200ANIM: menuanim.c: a box of the panel, its pixels in order, by the CPU. Nothing of ours reaches the panel between
+   anim_begin and anim_end but this; false from off_panel_take (the power-off has the panel): the pixels are dropped */
+static bool anim_mine;
+void anim_begin(int x0, int y0, int x1, int y1)
 {
-    if(x1 < x0 || y1 < y0 || !off_panel_take()) return;
+    anim_mine = off_panel_take();
+    if(!anim_mine) return;
     dma_transfer_wait(0);
-    (void)*(uint16_t volatile *)f;
     r61524_start_frame(x0, x1, y0, y1);
+}
+__attribute__((optimize("O2")))
+void anim_put(uint16_t const *s, int n)
+{
     volatile uint16_t *lcd = (void *)0xb4000000;
-    for(int y = y0; y <= y1; y++) {
-        uint16_t const *s = ptr_p1(f + DWIDTH * (y - dy)) + x0 - dx, *e = s + x1 - x0;
-        while(s <= e) *lcd = *s++;
-    }
+    if(!anim_mine) return;
+    for(; n >= 4; n -= 4, s += 4) { *lcd = s[0]; *lcd = s[1]; *lcd = s[2]; *lcd = s[3]; }
+    while(n-- > 0) *lcd = *s++;
+}
+void anim_end(void)
+{
+    if(anim_mine) off_panel_give();
+    anim_mine = false;
+}
+/* (rows read through the cache, as theme_present's) */
+uint16_t const *anim_row(uint16_t const *f, int y) { return ptr_p1(f + DWIDTH * y); }
+/* Small steps are done long before the next one shows: one every 8 ms, the keys looked at meanwhile */
+void anim_step(char const *what, int dx, int dy)
+{
+    static uint32_t last;
+    (void)what; (void)dx; (void)dy;
+    while(cg_ms() - last < 8 && !key_fresh_down()) {}
+    last = cg_ms();
+}
+__attribute__((noinline))
+void anim_until(char const *what, int dx, int dy, uint32_t t)
+{
+    bool held = key_repeat_left() >= 0;
+    (void)what; (void)dx; (void)dy;
+    do { if(key_fresh_down() || (held && key_repeat_left() < 0)) return; } while((int32_t)(t - cg_ms()) > 0);
+}
+
+/* ... and the frame kept for the next one's animation while it is on its way to the panel */
+static void send_keep(uint16_t const *f)
+{
+    if(!anim_on() || !off_panel_take()) return;
+    r61524_display((uint16_t *)f, 0, DHEIGHT, R61524_DMA);
+    anim_keep(f);
+    dma_transfer_wait(0);
     off_panel_give();
 }
-void anim_step(int dx, int dy) { (void)dx; (void)dy; }
 
 static void send_frame(void)
 {
@@ -1972,12 +2063,17 @@ __attribute__((optimize("O2")))
 void __wrap_dupdate(void)
 {
     batt_frame();               /* BAT2: the battery icon of the level last read */
-    if(!theme_cur) anim_frame(gint_vram);       /* V110MYTHEME: menuanim.c */
-    if(!theme_cur) { send_frame(); return; }
-    if(get_fbuf()) {
-        theme_present(fbuf);
-        anim_frame(fbuf);
-        send_frame();
+    if(!theme_cur || get_fbuf()) {
+        uint16_t const *f = theme_cur ? fbuf : gint_vram;
+        if(theme_cur) theme_present(fbuf);
+        if(start_due) start_play(f);        /* V200ANIM: Start-up: the first screen out of the black */
+        /* V110MYTHEME, V200ANIM: menuanim.c. A key cut the selector's glide short: the panel keeps it there */
+        int r = anim_frame(f, 0, DHEIGHT - 1);
+        if(r == ANIM_CUT) anim_keep(f);
+        else if(r == ANIM_DONE) return;
+        else if(r == ANIM_LATER) send_frame();
+        else if(anim_on()) send_keep(f);
+        else { anim_keep(f); send_frame(); }
         return;
     }
     if(!off_panel_take()) return;
@@ -2005,6 +2101,25 @@ void __wrap_dupdate(void)
     off_panel_give();
 }
 
+/* V200HOLD: os.h: whole blocks of 8 rows (the DMA sends 32 bytes at a time: 4 rows are 99 of them) */
+__attribute__((optimize("O2")))
+void os_update_rows(int y0, int y1, int x0, int x1)
+{
+    if((theme_cur && !get_fbuf()) || start_due || !anim_rows_ok()) { dupdate(); return; }
+    uint16_t *f = theme_cur ? fbuf : gint_vram;
+    if(theme_cur) theme_present_in(fbuf, y0, y1, x0, x1);
+    int r = anim_frame(f, y0 < 0 ? 0 : y0, y1 > DHEIGHT - 1 ? DHEIGHT - 1 : y1);     /* (V200GLIDE: a held key's glide) */
+    if(r == ANIM_DONE) return;
+    if(r == ANIM_CUT) { anim_keep(f); return; }
+    y0 = y0 < 0 ? 0 : y0 & ~7;
+    y1 = y1 > DHEIGHT - 1 ? DHEIGHT - 1 : y1 | 7;
+    if(y1 < y0) return;
+    if(anim_on()) for(int y = y0; y <= y1; y++) anim_keep_box(0, y, DWIDTH - 1, y, anim_row(f, y), 0);
+    if(!off_panel_take()) return;
+    r61524_display(f, y0, y1 - y0 + 1, theme_cur ? R61524_DMA_WAIT : R61524_DMA);
+    off_panel_give();
+}
+
 /* V110FIXES: a row of the panel as it is, for cg100-remote's screenshot (lib/remote.c): it sent VRAM, so
    a dark theme came out as Casio's light page */
 void cg_remote_row(uint16_t *dst, int y)
@@ -2021,6 +2136,13 @@ void __wrap_cg_update_rect(int x0, int y0, int x1, int y1)
         if(!off_panel_take()) return;
         __real_cg_update_rect(x0, y0, x1, y1);
         off_panel_give();
+        if(anim_on()) {
+            if(x0 < 0) x0 = 0;
+            if(y0 < 0) y0 = 0;
+            if(x1 > DWIDTH - 1) x1 = DWIDTH - 1;
+            if(y1 > DHEIGHT - 1) y1 = DHEIGHT - 1;
+            if(x1 >= x0) for(int y = y0; y <= y1; y++) anim_keep_box(x0, y, x1, y, gint_vram + DWIDTH * y + x0, 0);
+        }
         return;
     }
     if(x0 < 0) x0 = 0;
@@ -2046,6 +2168,7 @@ void __wrap_cg_update_rect(int x0, int y0, int x1, int y1)
     for(int y = y0; y <= y1; y++) {
         theme_row(rowbuf, gint_vram + DWIDTH * y + x0, x0, x1 - x0 + 1, y);
         for(int x = 0; x <= x1 - x0; x++) *lcd = rowbuf[x];
+        anim_keep_box(x0, y, x1, y, rowbuf, 0);         /* V200ANIM */
     }
     off_panel_give();
 }

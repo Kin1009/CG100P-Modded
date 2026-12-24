@@ -1784,8 +1784,8 @@ static void draw_list(void)
     if(lit >= total) lit = total - 1;
     if(lit < top) top = lit;
     if(lit >= top + VISIBLE) top = lit - VISIBLE + 1;
-    for(int r = top; r < total && r < top + VISIBLE; r++) {
-        int i, k = row_kind(r, &i), y = VALUE_Y + 24 * (r - top);
+    for(int r = top, y = VALUE_Y; r < total && page_row(y, 24, VALUE_Y, TO_TABS); r++, y += 24, page_row_end()) {
+        int i, k = row_kind(r, &i);
         bool on = r == lit;
         if(k == RW_EXEC) {
             dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, on ? 24 : 0, 90, 24, DIMAGE_NONE);
@@ -2252,12 +2252,17 @@ static void draw_result(void)
         int w, up, down;
         m2_measure(res[i], &w, &up, &down);
         if(down < 24) down = 24;
-        if(y + up + down > VALUE_Y + 24 * VISIBLE && shown) { res_more = true; break; }
-        m2_clip_x(0, at_right(377));
-        m2_draw(res[i], 6 - res_x, y + up, NULL);
-        m2_clip_x(-1000, 1000);
-        if(w + 6 > wide) wide = w + 6;
+        bool more = y + up + down > VALUE_Y + 24 * VISIBLE && shown;       /* V200EDGES: the row the page cuts */
+        if(!more || page_row(y, up + down, VALUE_Y, TO_TABS)) {
+            m2_clip_x(0, at_right(377));
+            m2_draw(res[i], 6 - res_x, y + up, NULL);
+            m2_clip_x(-1000, 1000);
+        }
+        page_row_end();
+        res_more |= more;
         y += up + down;
+        if(more) { if(y > TABS_END) break; continue; }
+        if(w + 6 > wide) wide = w + 6;
         shown++;
     }
     if(res_x && wide - res_x < at_right(377) - 48) { res_x = wide > at_right(377) ? wide - at_right(377) + 24 : 0; }
@@ -2442,8 +2447,8 @@ bool x_freebody(void)
         }
         int i, kind = row_kind(lit, &i), total = rows();
         if(k == K_BACK || k == K_PREVTAB) return false;
-        if(k == K_UP) { lit = (lit + total - 1) % total; shift = 0; }
-        else if(k == K_DOWN) { lit = (lit + 1) % total; shift = 0; }
+        if(k == K_UP) { lit = list_step(k, lit, total); shift = 0; }
+        else if(k == K_DOWN) { lit = list_step(k, lit, total); shift = 0; }
         else if(k == K_LEFT) shift = shift > 6 ? shift - 6 : 0;
         else if(k == K_RIGHT) { char const *t = rowtxt ? rowtxt[lit] : ""; if(os_text_width(OSF_MENU, t) > at_right(374) - 24 && shift + 6 < (int)strlen(t)) shift += 6; }
         else if(k == K_TOOLS) { tools_menu(); refresh(); }

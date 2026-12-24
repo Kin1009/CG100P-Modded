@@ -5,6 +5,7 @@ the parts of 9MA0/01 and /02 (June 2022, 2023, 2024) that lost marks, and others
 Keys from HOME; the answers and lines are the mark schemes', or worked by hand / SymPy, never the program's own.
 Prints 'passed N of M'."""
 import os, re, subprocess, sys
+from qnames import full
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -64,7 +65,7 @@ def decode(t):
 def run(ks, board=1, **env):
     e = dict(os.environ)
     for k in ('SIM_VANILLA', 'SIM_STORE', 'SIM_RAD', 'SIM_LOWER', 'SIM_THEME', 'SIM_FULL', 'SIM_SLOW', 'SIM_BOARD', 'SIM_ONBOARD'): e.pop(k, None)
-    e.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_FIELDLOG='1', SIM_BOARD=str(board), **env)
+    e.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_FIELDLOG='1', SIM_BOARD=str(board), SIM_ALLROWS='1', **env)      # (ALLROWS: its keys count the rows a choice makes idle too)
     p = subprocess.run([SIM] + (ks.split() if isinstance(ks, str) else ks), capture_output=True, timeout=300, env=e)
     frames, cur, work = [], [], []
     for l in p.stderr.decode('latin-1').split('\n'):
@@ -189,7 +190,7 @@ Ws = [('domain', 'Functions f and g', 'Function: Domain', 'Function: Domain'), (
 for q, e, never, a in Ws:
     for b, want in ((1, e), (0, a)):
         if not want: continue
-        t = run(PICK + word(q), b)['texts']
+        t = [full(x) for x in run(PICK + word(q), b)['texts']]
         rows = [x for x in t if any(x.startswith(w) for w in (e, never or e, a or e))]
         check('%s: %s leads to %s' % ('Edexcel' if b else 'AQA', q, want), rows and rows[0].startswith(want) and not (b and never and any(x.startswith(never) for x in t)), t)
 print('passed %d of %d' % (passed, total))

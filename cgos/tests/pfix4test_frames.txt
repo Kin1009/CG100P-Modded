@@ -1,12 +1,12 @@
 Q11 statpts typed: min and max (was No Stationary Points) 068e89ae9c7a8ff1
 Q11 statpts + off: search is + on only, typed the same 5ac3a485e39bc850
-Q11 statpts Working page 1: term by term 2c6a5e73485d6cfa
-Q11 statpts Working page 2: dy/dx = 0, y = 4/x e47272f0c45f54c1
-Q11 statpts Working page 3: into the curve, x^4 = 64, sqrt 8 cfd41b2efc9c931c
-Q11 statpts Working page 4: the nature 2e285bb27f35326c
-Q11a implicit Working: term by term 39d50199a23ec4ff
-Q11b Simultaneous (Curves) result: Other form sqrt 8 83dbd3619e3bdec9
-Q11b Simultaneous (Curves) Working 0ee281304ac7ae01
+Q11 statpts Working page 1: term by term b51783974eac0b6e
+Q11 statpts Working page 2: dy/dx = 0, y = 4/x 66e4161df6a09c6b
+Q11 statpts Working page 3: into the curve, x^4 = 64, sqrt 8 4193081428318db9
+Q11 statpts Working page 4: the nature e4127e6379df13dc
+Q11a implicit Working: term by term a68b6777dedaccc7
+Q11b Simultaneous (Curves) result: Other form sqrt 8 b867002ee4efa2b1
+Q11b Simultaneous (Curves) Working 7246b6c3da6c14a1
 Q13b Param dy/dx At T=0: the point and Tangent 283478ba215b138e
 Q13b Param dy/dx At T=0: Normal e2107dc44625d5da
 Q13b Sketch Tangent on the Param graph: on T, the equation f110e4020298bce6
@@ -16,9 +16,9 @@ Sketch Tangent on the Param graph, + off: nothing (as before) 5b6a456dd0704ad1
 Sketch Tangent on y=x^2, X=1 typed: y=2x-1 dbc2534c2c11f874
 Sketch Tangent on y=x^2, + off: no equation 5ca6aee50d001bbb
 Q13c Cartesian setup: For T from, to rows d6b91398152c1107
-Q13c Cartesian with the range: positive root, why 6c808be649e892c4
-Q13c Cartesian with the range: the range line 5cd015ca1876408a
-Cartesian with no range: says the range decides 3335aada30a6c66e
+Q13c Cartesian with the range: positive root, why 5319242af894090a
+Q13c Cartesian with the range: the range line ecb3294c6bd940a0
+Cartesian with no range: says the range decides 250b38a2ad7ae0bb
 Cartesian one end only: asks for both 8152ec3790f2794d
 Q2 Recursion Behaviour: convergent to 0, oscillating c59391b3d4f0b51d
 Recursion Behaviour u+2: divergent, increasing c3c99d0e941dbcb0
@@ -37,8 +37,8 @@ search GEOM: Geometric Series first 00f9f3c86cfc3258
 search SMALL EXE: Small Angles opens 3bc7295440e63301
 search TANGENT: where the screens are 866ccfac8b8e65d2
 search TANGENT EXE: the route a2ae31e427f4fcf8
-search COT: the entry 9811a8e114e57d0c
+search COT: the entry c4cce775b2268d71
 search COT EXE: types cot( b7a487f90a343f54
-search SEC: the entry c56166699a76b978
+search SEC: the entry 579cb8d7aa27e6cb
 search CLOSEST: what exists 6b0f81851f73d864
 search COMPOS: compose() still first 55a602c9c5b59a62

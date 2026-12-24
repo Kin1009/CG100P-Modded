@@ -459,7 +459,7 @@ shown:
     head(hd);
     cx Nf = cas_factor(N);
     if(cas_error || !Nf) { cas_error = 0; Nf = N; }
-    if(F) xa_clear(D0, v);
+    if(F) xa_calls.clear(D0, v);
     WK("\x06" "0 = 0", Nf);
     if(turn) { snprintf(t, sizeof t, "From 0 to 2" PI " (fill in From, To for more)"); }
     if(!n) {
@@ -960,7 +960,7 @@ static bool e_pfrac(A, uint8_t const *ch)
         if(!cmd(c, -1)) return false;
         head("Binomial expansion");
         put_rows(0, cmd_n);
-        if(!put_expansion(lab(""))) put_answer(lab(""), NULL, 0);
+        if(!put_expansion(lab(""), false)) put_answer(lab(""), NULL, 0);
         cmd_free();
     }
     return true;
@@ -2904,6 +2904,7 @@ static bool two_circles_round(cx const *v)
     ans_num("Overlap=", in, "");
     return true;
 }
+static bool p3_sector(A);           /* x_paper3.h: an angle with pi stays exact */
 static bool e_sector(A)
 {
     bool letters = a[7][0], ok = cas_ready();
@@ -2916,7 +2917,7 @@ static bool e_sector(A)
     if(!ok) return false;
     if(v[8] || v[9]) return v[9] ? two_circles_round(v) : fail("Missing Value", "How far apart the centres are", 9);
     if(letters) return done;
-    if(!t_mech(a, 16, map_arc, 7)) return false;
+    if(!p3_sector(a) && !t_mech(a, 16, map_arc, 7)) return false;      /* (exact with pi in the angle) */
     double th, s, r;
     char n1[40], n2[40], n3[40];
     bool gt = a[1][0] && lt_value(a[1], &th) == LT_OK, gs = a[2][0] && lt_value(a[2], &s) == LT_OK, gr = a[0][0] && lt_value(a[0], &r) == LT_OK;

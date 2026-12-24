@@ -184,8 +184,7 @@ static void draw_list(void)
     os_clear();
     status();
     put(0, 24, OSF_MATH, BLUE, "Financial");
-    for(int i = 0; i < 6; i++) {
-        int k = ltop + i, y = 48 + 24 * i;
+    for(int k = ltop, y = 48; k < FM_MODES && page_row(y, 24, 48, TO_TABS); k++, y += 24, page_row_end()) {
         if(k == lmode) lit(y, at_right(377));
         put(18, y, OSF_MATH, k == lmode ? OS_WHITE : OS_BLACK, modes[k].title);
     }
@@ -200,10 +199,10 @@ static void list_tab(void)
         dupdate();
         int k = key_wait();
         if(k == K_HOME || (k == K_BACK && os_from_search)) go_home = true;
-        else if(k == K_UP) lmode = (lmode + FM_MODES - 1) % FM_MODES;
-        else if(k == K_DOWN) lmode = (lmode + 1) % FM_MODES;
-        else if(k == K_PGUP) { lmode = lmode > 5 ? lmode - 5 : 0; }
-        else if(k == K_PGDOWN) { lmode = lmode < FM_MODES - 6 ? lmode + 5 : FM_MODES - 1; }
+        else if(k == K_UP) lmode = list_step(k, lmode, FM_MODES);
+        else if(k == K_DOWN) lmode = list_step(k, lmode, FM_MODES);
+        else if(k == K_PGUP) { lmode = lmode > 5 ? lmode - 5 : 0; page_on(k, lmode, FM_MODES); }      /* V200HOLD */
+        else if(k == K_PGDOWN) { lmode = lmode < FM_MODES - 6 ? lmode + 5 : FM_MODES - 1; page_on(k, lmode, FM_MODES); }
         else if(k == K_OK || k == K_EXE || k == K_NEXTTAB) { mode = lmode; tab = 1; srow = -2; stop_ = 0; }
         else if(k == K_SETTINGS) {
             int n;
@@ -332,10 +331,9 @@ static void draw_setup(void)
     put(at_mid_x(252) - 252 + (252 + (colon - 126) / 2 - 9 * cells(t) + 17) / 18 * 18, 48, OSF_MATH, OS_BLACK, t);      /* (measured: on the grid of 18) */
     arrow(at_right(364), 50, true, OS_BLACK);
     int eq = mode == FM_DAYS ? 108 : 90;
-    for(int k = 0; k < ROWS && stop_ + k < n; k++) {
-        int i = stop_ + k, y = 72 + 24 * k;
+    for(int i = stop_, y = 72; i < n && page_row(y, 24, 72, TO_TABS); i++, y += 24, page_row_end()) {
         frow_t const *r = &m->row[i];
-        if(r->kind == R_TEXT) { put(18, y, OSF_MATH, OS_BLACK, "(k=n+1)"); break; }
+        if(r->kind == R_TEXT) { put(18, y, OSF_MATH, OS_BLACK, "(k=n+1)"); page_row_end(); break; }
         bool on = i == srow && typing < 0;
         uint16_t fg = on ? OS_WHITE : OS_BLACK;
         if(on) lit(y, at_right(377));
@@ -526,8 +524,7 @@ static void setup_tab(void)
         keypad_mod_clear();
         bool ok = k == K_OK || k == K_EXE;
         if(k == K_HOME) go_home = true;
-        else if(k == K_UP) srow = srow == -2 ? last : srow - 1;
-        else if(k == K_DOWN) srow = srow == last ? -2 : srow + 1;
+        else if(k == K_UP || k == K_DOWN) srow = list_step(k, srow + 2, last + 3) - 2;       /* V200HOLD: rows -2 to last */
         else if(k == K_PGUP) srow = srow >= 0 ? -1 : -2;
         else if(k == K_PGDOWN) {        /* the page's last row, then five more */
             int end = stop_ + ROWS - 1;
@@ -680,8 +677,8 @@ static void table_tab(void)
         if(k == K_HOME) go_home = true;
         else if(k == K_BACK || k == K_PREVTAB) tab = 1;
         else if(k == K_NEXTTAB || k == K_OK || k == K_EXE) tab = 3;
-        else if(k == K_UP) trow = (trow + n - 1) % n;
-        else if(k == K_DOWN) trow = (trow + 1) % n;
+        else if(k == K_UP) trow = list_step(k, trow, n);
+        else if(k == K_DOWN) trow = list_step(k, trow, n);
         else if(k == K_LEFT || k == K_RIGHT) { at = (at + (k == K_LEFT ? 3 * n - 1 : 1)) % (3 * n); trow = at / 3; tcol = at % 3; }
     }
 }

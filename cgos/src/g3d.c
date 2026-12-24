@@ -111,7 +111,7 @@ static void icon(int n, int x, int y, bool lit)
         theme_raw_rect(FR_X + x, FR_Y + y, FR_X + x + 69, FR_Y + y + 39);
     }
     else memcpy(c, pal, sizeof c);
-    for(int r = 0; r < 40; r++) for(int i = 0; i < 70; i++) gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + x + i] = c[p[70 * r + i] ^ lit];
+    for(int r = 0; r < 40 && FR_Y + y + r < DHEIGHT; r++) for(int i = 0; i < 70; i++) gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + x + i] = c[p[70 * r + i] ^ lit];
 }
 
 /* a formula the fonts do not have (a fraction, arrows), at the row's y */
@@ -570,11 +570,10 @@ static void draw_templates(void)
         { { "aX+bY+cZ+d=0" }, { 0 }, { "Plane through 3 points" } },
         { { "(X-a)\xE5\xC2+(Y-b)\xE5\xC2+(Z-c)\xE5\xC2=r\xE5\xC2" }, { "X\xE5\xC2+Y\xE5\xC2+Z\xE5\xC2", "+aX+bY+cZ+d=0" } } };
     static uint8_t const count[4] = { 5, 4, 3, 2 };
-    int n = count[l_which], w = l_which, vis = n < 3 ? n : 3;
+    int n = count[l_which], w = l_which;
     os_clear();
     put(0, 24, OSF_MATH, BLUE, title[w]);
-    for(int k = 0; k < vis; k++) {
-        int i = l_top + k, y = 48 + 48 * k;
+    for(int i = l_top, y = 48; i < n && page_row(y, 48, 48, TO_TABS); i++, y += 48, page_row_end()) {
         bool s = i == l_sel;
         uint16_t c = s ? OS_WHITE : OS_BLACK;
         list_row(y, s, n > 3);
@@ -605,8 +604,8 @@ static int pick_template(int which, int *sel, int *top)
         draw_templates();
         dupdate();
         int k = key_wait();
-        if(k == K_UP) *sel = (*sel + n - 1) % n;
-        if(k == K_DOWN) *sel = (*sel + 1) % n;
+        if(k == K_UP) *sel = list_step(k, *sel, n);
+        if(k == K_DOWN) *sel = list_step(k, *sel, n);
         if(k == K_OK || k == K_EXE || k == K_RIGHT) return *sel;       /* (V110AUDITGRAPH, measured: RIGHT and LEFT too) */
         if(k == K_HOME) { g3_go_home = true; return -1; }
         if(k == K_BACK || (k == K_LEFT && which)) return -1;
@@ -859,10 +858,9 @@ static void draw_rows(void)
     icon(form.type == G3_CYL ? GI_CYL : GI_CONE, at_right(300), 28, false);
     if(f_sel < f_top) f_top = f_sel;
     if(f_sel > f_top + 4) f_top = f_sel - 4;
-    for(int k = 0; k < 5 && f_top + k < 7; k++) {
-        int i = f_top + k, y = 72 + 24 * k;
+    for(int i = f_top, y = 72; i < 7 && page_row(y, 24, 72, TO_TABS); i++, y += 24, page_row_end()) {
         bool lit = i == f_sel && !f_typing;
-        if(i == 6) { conic_pill(at_right(290), y, 89, "Execute", lit); break; }
+        if(i == 6) { conic_pill(at_right(290), y, 89, "Execute", lit); page_row_end(); break; }
         uint16_t c = lit ? OS_WHITE : OS_BLACK;
         if(lit) {
             int x1 = bar_end(true);

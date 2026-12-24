@@ -14,6 +14,7 @@
 #include "help.h"
 #include "catalog.h"
 #include "cudb.h"
+#include "parts.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -669,7 +670,7 @@ int hs_card_key(void)
 int hs_key(void)
 {
     int k = hs_card_key();
-    return k < 0 ? key_wait() : k == K_BACK || k == K_HOME ? k : -1;
+    return k < 0 ? key_wait() : k == K_EXE || k == K_OK ? -1 : k;      /* V200AQAMATHS: a number typed over the facts was lost: it goes to the screen */
 }
 
 static int hs_open1(int r, void (*behind)(void));
@@ -694,6 +695,7 @@ static int hs_open1(int r, void (*behind)(void))
     case HS_FMENU: return home_of(x_formula_menu(behind));
     case HS_FREEBODY: {
         void xfb_load(void), xfb_save(void);
+        if(!PART_READY(formula, behind)) return HS_BACK;
         xfb_load();
         bool home = x_freebody();
         xfb_save();

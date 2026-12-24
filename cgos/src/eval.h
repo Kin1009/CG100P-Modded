@@ -62,6 +62,8 @@ int ev_box(char const *ascii, double x0, double x1, double y0, double y1, double
 /* The variables a line reads from the memory, bits as ev_vars (letters.h). ev_bind(v), ev_unbind(what it gave): around
    a function's own variable, which is none */
 uint32_t ev_letters(char const *ascii);
+/* ... only the letters it names, nothing worked out (V200BINOM; bits as above) */
+uint32_t ev_letters_in(char const *s);
 uint32_t ev_bind(int var);
 void ev_unbind(uint32_t was);
 extern int ev_value_err;     /* V1GRAPH: why the last ev_value was false (EV_SYNTAX: it can't be read, as Graph's Syntax ERROR) */

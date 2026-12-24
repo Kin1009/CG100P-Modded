@@ -178,7 +178,7 @@ static void page_draw(void)
     m2_lower = false;
     m2_clip_get(&c0, &c1, &c2, &c3);
     m2_clip(BODY - 1, FR_H - 1);
-    for(int i = top; i < end; y += ln[i++].h) {
+    for(int i = top; i < nln && (i < end || page_row(y, ln[i].h, BODY, TO_PAGE)); page_row_end(), y += ln[i++].h) {
         ln_t const *l = &ln[i];
         if(l->kind == '#') { os_text(FR_X + 4, FR_Y + y + 2, OSF_MENU, 0x001f, l->head); continue; }
         bool lit = i >= sel && i < e;
@@ -235,8 +235,8 @@ static bool page_run(int sheet, char const *title)
         if(k == K_HOME) { home = true; break; }        /* (the lit row and the place are kept: left_sheet) */
         if(k == K_BACK) break;
         int n = -1;
-        if(k == K_DOWN) { n = step(sel, 1); if(n < 0) { n = step(0, 1); top = 0; } }
-        if(k == K_UP) { n = step(sel, -1); if(n < 0) for(int i = step(0, 1); i >= 0; i = step(i, 1)) n = i; }
+        if(k == K_DOWN) { n = step(sel, 1); if(n < 0 && (!os_extras || !key_held_ms())) { n = step(0, 1); top = 0; } }     /* V200HOLD: held, it stops */
+        if(k == K_UP) { n = step(sel, -1); if(n < 0 && (!os_extras || !key_held_ms())) for(int i = step(0, 1); i >= 0; i = step(i, 1)) n = i; }
         if(k == K_PGDOWN && step(sel, 1) >= 0) {        /* V110AUDITUI: the last row on show, then a page on */
             for(int pass = 0; pass < 2 && n < 0; pass++) {
                 for(int i = step(sel, 1); i >= 0 && row_end(i) <= fits_to(top); i = step(i, 1)) n = i;
@@ -260,7 +260,10 @@ static bool page_run(int sheet, char const *title)
             }
             if(h > 0 && h < nln) { n = step(h - 1, 1); top = h - 1; }
         }
-        if(n >= 0) sel = n;
+        if(n >= 0) {
+            if(n != sel && (k == K_PGUP || k == K_PGDOWN)) key_hold_on();      /* V200HOLD */
+            sel = n;
+        }
         if((k == K_OK || k == K_EXE) && ln[sel].kind >= 'a' && (uint8_t)(ln[sel].kind - 'a') < sizeof to) {
             if(go(to[ln[sel].kind - 'a'])) { home = true; break; }
             key_wait_release();
@@ -623,7 +626,7 @@ static bool stat_open(int t)
                 os_text(FR_X + FR_W - 10 - os_text_width(OSF_MENU, h), FR_Y + 50, OSF_MENU, 0x8410, h);
             }
         }
-        for(int r = t == 3 ? 0 : -1; r < vis && r + tp < tot; r++) for(int c = 0; c < cols; c++) {
+        for(int r = t == 3 ? 0 : -1; r + tp < tot && (r < 0 || page_row(y0 + pitch * r, pitch, y0, TO_PAGE)); r++, page_row_end()) for(int c = 0; c < cols; c++) {
             int x = tp + r;
             if(t) col_of(rows[r < 0 ? 0 : t == 3 ? x : x + 1], c, b);
             else if(r < 0) { if(c) sprintf(b, "%s0.%02d", c == 1 ? "p=" : "", 5 * (c + 5 * half)); else strcpy(b, "x"); }
@@ -643,10 +646,10 @@ static bool stat_open(int t)
         int k = key_wait();
         if(k == K_HOME) { home = true; break; }
         if(k == K_BACK) break;
-        if(k == K_DOWN) tp = tp < most ? tp + 1 : 0;
-        if(k == K_UP) tp = tp > 0 ? tp - 1 : most;
+        if(k == K_DOWN || k == K_UP) tp = list_step(k, tp, most + 1);      /* V200HOLD */
         if(k == K_PGDOWN) tp += vis;
         if(k == K_PGUP) tp = tp > vis ? tp - vis : 0;
+        page_on(k, tp, most + 1);
         if(!t && (k == K_RIGHT || k == K_LEFT)) {       /* p up to 0.25, p to 0.50, then the next n */
             int i = (2 * ni + half + (k == K_RIGHT ? 1 : 2 * NBN - 1)) % (2 * NBN);
             if(i / 2 != ni) tp = 0;
@@ -686,8 +689,8 @@ static bool list_run(char const *title, char const *const *names, int n, bool (*
         int k = key_wait();
         if(k == K_HOME) { list_at = at; return true; }
         if(k == K_BACK) return false;
-        if(k == K_UP) at = (at + n - 1) % n;
-        if(k == K_DOWN) at = (at + 1) % n;
+        if(k == K_UP) at = list_step(k, at, n);
+        if(k == K_DOWN) at = list_step(k, at, n);
         at = list_page(k, at, 0, n, n);
         if((k == K_OK || k == K_RIGHT || k == K_EXE) && open(at)) return true;
     }

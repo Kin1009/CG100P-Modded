@@ -9,7 +9,7 @@
     colour18/      Colour18: 16-bit and 18-bit colour side by side (lib/opt's example)
     cucheck/ hwbig/ voxel/ badapple/    test and demo add-ins
     tools/         get-toolchain.sh, get-os-image.py, build-giac.sh, mkfont.py, ...
-    docs/          PLAN.md, THEMES.md, cudb.md (My files' format), reports/ and shots/ (one per finished job)
+    docs/          PLAN.md, THEMES.md, ANIMATIONS.md, cudb.md (My files' format), reports/ and shots/ (one per finished job)
 
 Rules and checks for changes: ../AGENTS.md. Hardware background: cgdoom-cg100's
 [PLATFORM.md](https://github.com/cheparukhin/cgdoom-cg100/blob/main/docs/PLATFORM.md).
@@ -32,21 +32,16 @@ installed: a rebuild after an edit then takes seconds.
 `./toolchain` (a symlink is fine), `make VARIANT=light core`. Then `tools/build-giac.sh` here gives `cgos/CGOS-giac.g3a`.
 `CG_GIAC` points at another `giaccore`.
 
-**Size.** CGOS.g3a may be up to 3548 KiB, 3,633,152 bytes (`ROM_K` in `cgos/CMakeLists.txt`). That is the most the Casio Unlocked loader
-copies to RAM: 0x370000 bytes (3520 KiB) behind the file's header of 0x7000. It runs a larger one from flash, as it does the giac build,
-or an older loader refuses it. There is no margin left above it: `cgos/tests/loadertest.py` checks the built file. Other add-ins get
-2 MiB unless they say `ROM`.
-Tables and text of the big apps are in the add-in deflated (`LATE` in `cgos/CMakeLists.txt`) and unpacked on first use: a
+**Size.** CG100+ is a core, `CGOS.g3a`, and parts, files of their own beside it (`CG*.CGP`): [ARCHITECTURE.md](ARCHITECTURE.md) says how that works and
+how to add one. The core may be 2 MiB (2,097,152 bytes, `ROM_K` in `cgos/CMakeLists.txt`); the build stops above it, and prints the sizes of the core, the parts and
+all of it. A new subject is a part and has no limit but the storage. (The Casio Unlocked loader copies up to 3,633,152 bytes to RAM; what it copies, the heap loses.
+It runs a larger file from flash, as it does the giac build. `cgos/tests/loadertest.py` checks the built file.) Other add-ins get 2 MiB unless they say `ROM`.
+Some tables and text of the core are in it packed too (`LATE` in `cgos/CMakeLists.txt`, the packs that are in no `PARTS` file) and unpacked on first use: a
 function in those files that another file calls says `LATE(name);` first (`cgos/src/coldstr.h`; `tests/latetest.py` finds
-one that forgets). Unpacked they are static RAM, 1019 KiB in all with everything else.
-The packs under `SHARE` (Solve a Question, the science subjects) take turns in one area as large as the largest of them. Nothing
-outside a pack's own files may keep a pointer into it: `coldstr.h` says why, and `tests/latetest.py` looks for such pointers.
-The machine code of the science subjects and of the statistics notes is in their packs too (`LATE_CODE`). No other file may name a function of such a file (the
-build stops if one does), and none may be given to code that keeps it. `tests/latecodetest.py` runs them in the emulated calculator with
-a strict model of its caches; `tests/latecalltest.py` checks where every call in the built add-in goes: run it after a change to the link.
-The area may have `SHARE_ROOM` bytes. If a pack outgrows it the build stops and names the pack: make it smaller, or raise `SHARE_ROOM`,
-which takes as much from the heap of giac and Python. GCSE Maths has more code than fits, so `lib/coldlink.py` takes its largest
-functions until the area is full. When its tables grow, fewer fit and the file grows instead; nothing else has to be done.
+one that forgets). Unpacked they are static RAM, which has 512 KiB in all: `_euram` in the map file stays under 0x08180000. The ones named under `HEAP` have
+addresses of their own and get pages of the heap there, all at the start (`lib/codemap.c`). Nothing outside a pack's own files may keep a pointer into it.
+`tests/latecodetest.py` runs the parts in the emulated calculator with a strict model of its caches; `tests/latecalltest.py` checks where every call in the
+built add-in goes: run it after a change to the link. `tests/partsmeasure.py` prints the sizes, the free heap and the opening times.
 
 ## The simulator's OS image
 
@@ -64,7 +59,7 @@ from CASIO's site). The script checks the image's SHA-256 (1413bb39...) and says
 
 ## Put it on the calculator
 
-Plug the calculator in, choose USB flash drive mode, copy `cgos/CGOS.g3a` to the top folder and eject.
+Plug the calculator in, choose USB flash drive mode, copy `cgos/CGOS.g3a` and the `cgos/CG*.CGP` files to the top folder and eject.
 Then HOME, TOOLS, pick the add-in, EXE.
 
 ## Drive a running add-in from the laptop

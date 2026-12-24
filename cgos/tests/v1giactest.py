@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """V1GIAC: CG100+ with giac, run from flash by the Casio Unlocked loader (cu-loader flash3), REPORT-v1giac.md.
-1. build     the normal build has no giac and stays within 3548 KiB; lib/cg100.cmake refuses CG_GIAC on a gint without
+1. build     the normal build has no giac and stays in what the loader copies to RAM; lib/cg100.cmake refuses CG_GIAC on a gint without
              GINT_CU_FLASH; tools/build-giac.sh exists; cgos/CGOS-giac.g3a is over the loader's RAM limit (so it runs
              from flash) and under CG_ROM_MIB's 8 MiB
 2. emulator  the giac build itself (KhiCAS's giac compiled for the SH-4, not the host's), in cgemu (casio-cg100 branch
@@ -19,7 +19,7 @@ os.chdir(HERE)
 VERB, RECORD = '-v' in sys.argv, '--record' in sys.argv
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 VG = os.path.expanduser('~/dev/cg100/v1giac')
-CGEMU, FLASH, STATES = os.path.join(VG, 'cgemu'), os.path.join(VG, 'flash-storage.bin'), os.path.join(VG, 'states')
+CGEMU, FLASH = os.path.join(VG, 'cgemu'), os.path.join(VG, 'flash-storage.bin')
 MPM3 = os.path.expanduser('~/dev/cu-loader-flash3/build/mpm.bin')
 MPM0 = os.path.expanduser('~/dev/cg100/handoff/flash3-test/mpm-0.5.15-backup.bin')   # the loader 0.5.15 ships
 GIAC = os.path.join(ROOT, 'cgos', 'CGOS-giac.g3a')
@@ -44,7 +44,7 @@ check('build: tools/build-giac.sh, executable, writes CGOS-giac.g3a and leaves C
       and 'CGOS-giac.g3a' in open(bg).read())
 if os.path.exists(NORMAL):
     n = open(NORMAL, 'rb').read()
-    check('build: the normal CGOS.g3a stays within 3548 KiB (%d B)' % len(n), len(n) <= 3548 << 10)
+    check('build: the normal CGOS.g3a stays in what the loader copies to RAM (%d B)' % len(n), len(n) <= 0x377000)
     check('build: the normal CGOS.g3a has no giac in it', b'giac_cg' not in n and b'Xcas' not in n and b'libbf' not in n)
 else:
     check('build: the normal CGOS.g3a (./build.sh cgos)', False, 'not built')
@@ -74,6 +74,7 @@ def giac_mem_addr():
     return None
 MEM = giac_mem_addr() if ready else None
 
+import emustore
 from onbcfg import seen_cfg
 SEEN = seen_cfg()
 def emu(keys, name, mpm=MPM3):
@@ -81,9 +82,7 @@ def emu(keys, name, mpm=MPM3):
     shot = os.path.join(OUT, name + '.png')
     steps = keys.split() + ['panel=' + shot] + (['peek=0x%x:11' % MEM] if MEM and mpm == MPM3 else [])
     # V1ONB: the welcome tour counted as shown (tests/onbcfg.py), so a first start is HOME, as before it
-    p = subprocess.run([CGEMU, '-flash', FLASH, '-states', STATES, '--file', mpm + ':mpm.bin', '--file', SEEN + ':CG100P.CFG',
-                        '--g3a', GIAC] + steps,
-                       capture_output=True, text=True, timeout=600)
+    p = emustore.cgemu(steps, GIAC, [(mpm, 'mpm.bin'), (SEEN, 'CG100P.CFG')])
     mem = None
     m = re.search(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)
     if m: mem = [int(w, 16) for w in m.group(1).split()]

@@ -21,6 +21,7 @@
 #include "os.h"
 #include "board.h"
 #include "theme.h"
+#include "menuanim.h"
 #include "osfont.h"
 #include "math2d.h"
 #include "catalog.h"
@@ -174,6 +175,7 @@ static void status_bar(void)
 static void tabs(int k)
 {
     os_strip_rows(at_bottom(193), &img_stat_tabs, 23 * k, 23, OS_SPLIT);
+    anim_tabs((char const *)&img_stat_tabs + k);        /* V200ANIM: which tab (never read) */
 }
 
 /* A scroll bar over rows y0..191 (to the bottom): vis of n lines in view from
@@ -349,9 +351,9 @@ static int pick(char const *title, char const *const *items, int n, int cur,
         }
         dupdate();
         int k = key_wait();
-        if(k == K_UP) sel = (sel + n - 1) % n;
+        if(k == K_UP) sel = list_step(k, sel, n);
         if(k == K_PGUP || k == K_PGDOWN) sel = k == K_PGUP ? 0 : n - 1;       /* V110AUDITMATHS (measured) */
-        if(k == K_DOWN) sel = (sel + 1) % n;
+        if(k == K_DOWN) sel = list_step(k, sel, n);
         if(k == K_OK || k == K_EXE) break;
         if(k == K_TOOLS || k == K_LEFT || k == K_RIGHT) continue;       /* V101SHEET2, V110AUDITMATHS (measured) */
         static int const direct[15] = { K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_0,
@@ -838,8 +840,8 @@ static int ask(char const *title, char const *const *items, int n, void (*behind
         }
         dupdate();
         int k = key_wait();
-        if(k == K_UP) sel = (sel + n - 1) % n;
-        if(k == K_DOWN) sel = (sel + 1) % n;
+        if(k == K_UP) sel = list_step(k, sel, n);
+        if(k == K_DOWN) sel = list_step(k, sel, n);
         if(k == K_OK || k == K_EXE) break;
         if(k == K_1) { sel = 0; break; }
         if(k == K_2 && n >= 2) { sel = 1; break; }
@@ -1281,8 +1283,7 @@ static void draw_form_at(cursor_t const *edit, expr_t const *e)
     form_sb = false;
     if(fixed) form_line(k[0], 48, row == 1, edit, e);
     form_sb = n - first > vis;      /* V101FIX: as scrollbar() below */
-    for(int s = 0; s < vis && first + rtop + s < n; s++) {
-        int i = first + rtop + s, y = y0 + 24 * s;
+    for(int i = first + rtop, y = y0; i < n && page_row(y, 24, y0, TO_TABS); i++, y += 24, page_row_end()) {
         if(k[i] == F_EXEC)
             dsubimage(FR_X + at_right(288), FR_Y + y, &img_dist_execute, 0, row == i + 1 ? 24 : 0, 92, 24,
                       DIMAGE_NONE);
@@ -1591,7 +1592,13 @@ static int gather_g(graph_t const *g, char const **why)
     return gather(g->x, graph_two(g->type) ? g->y : -1, g->f, gx, gy, gf, why);
 }
 
-static sm_one_t one, two;
+/* imp2: 8 KB each, on the heap from the first use on: static RAM is short. sums() fills one of them; they are read after it said true */
+static sm_one_t *one, *two;
+static bool sums(double const *v, double const *f, int n, sm_one_t **o)
+{
+    if(!*o) *o = calloc(1, sizeof **o);
+    return *o && sm_one(v, f, n, *o);
+}
 
 #define Y_EQ "\xe6\xf0="
 #define VX "\x90"
@@ -1620,50 +1627,50 @@ static char const *calculate(void)
     if(ctype == C_1VAR) {
         int n = gather(c1x, -1, c1f, gx, NULL, gf, &why);
         if(!n) return why;
-        if(!sm_one(gx, gf, n, &one)) return "Math ERROR";
-        dist_set_one_var(one.mean, one.sd);          /* for Calculate's t( */
-        st_note_one(one.mean, one.ssd, one.count);   /* the tests' x-bar, sx, n */
-        stat_vars_one(&one);                         /* ST3: Calculate's x-bar, Q1 ... */
-        add(XB, one.mean);
-        add("\xe5\x51x", one.sum);
-        add("\xe5\x51x\xe5\xc2", one.sum2);
-        add("\xe6\x51x", one.sd);
-        add_ssd("sx", &one);
-        add("n", one.count);
-        add("minX", one.min);
-        add("Q1", one.q1);
-        add("Med", one.med);
-        add("Q3", one.q3);
-        add("maxX", one.max);
-        for(int i = 0; i < one.nmode; i++) add("Mod", one.mode[i]);
-        add("Mod:n", one.nmode);
-        add("Mod:F", one.modef);
+        if(!sums(gx, gf, n, &one)) return "Math ERROR";
+        dist_set_one_var(one->mean, one->sd);          /* for Calculate's t( */
+        st_note_one(one->mean, one->ssd, one->count);   /* the tests' x-bar, sx, n */
+        stat_vars_one(one);                         /* ST3: Calculate's x-bar, Q1 ... */
+        add(XB, one->mean);
+        add("\xe5\x51x", one->sum);
+        add("\xe5\x51x\xe5\xc2", one->sum2);
+        add("\xe6\x51x", one->sd);
+        add_ssd("sx", one);
+        add("n", one->count);
+        add("minX", one->min);
+        add("Q1", one->q1);
+        add("Med", one->med);
+        add("Q3", one->q3);
+        add("maxX", one->max);
+        for(int i = 0; i < one->nmode; i++) add("Mod", one->mode[i]);
+        add("Mod:n", one->nmode);
+        add("Mod:F", one->modef);
         return NULL;
     }
     bool nofreq = ctype == C_REG0 + REG_SIN || ctype == C_REG0 + REG_LOGISTIC;
     int n = gather(c2x, c2y, nofreq ? -1 : c2f, gx, gy, gf, &why);
     if(!n) return why;
     if(ctype == C_2VAR) {
-        if(!sm_one(gx, gf, n, &one) || !sm_one(gy, gf, n, &two)) return "Math ERROR";
+        if(!sums(gx, gf, n, &one) || !sums(gy, gf, n, &two)) return "Math ERROR";
         double sxy = 0;
         for(int i = 0; i < n; i++) sxy += gf[i] * gx[i] * gy[i];
-        stat_vars_two(&one, &two, sxy);              /* ST3 */
-        add(XB, one.mean);
-        add("\xe5\x51x", one.sum);
-        add("\xe5\x51x\xe5\xc2", one.sum2);
-        add("\xe6\x51x", one.sd);
-        add_ssd("sx", &one);
-        add("n", one.count);
-        add("\xc3", two.mean);
-        add("\xe5\x51y", two.sum);
-        add("\xe5\x51y\xe5\xc2", two.sum2);
-        add("\xe6\x51y", two.sd);
-        add_ssd("sy", &two);
+        stat_vars_two(one, two, sxy);              /* ST3 */
+        add(XB, one->mean);
+        add("\xe5\x51x", one->sum);
+        add("\xe5\x51x\xe5\xc2", one->sum2);
+        add("\xe6\x51x", one->sd);
+        add_ssd("sx", one);
+        add("n", one->count);
+        add("\xc3", two->mean);
+        add("\xe5\x51y", two->sum);
+        add("\xe5\x51y\xe5\xc2", two->sum2);
+        add("\xe6\x51y", two->sd);
+        add_ssd("sy", two);
         add("\xe5\x51xy", sxy);
-        add("minX", one.min);
-        add("maxX", one.max);
-        add("minY", two.min);
-        add("maxY", two.max);
+        add("minX", one->min);
+        add("maxX", one->max);
+        add("minY", two->min);
+        add("maxY", two->max);
         return NULL;
     }
     int t = ctype - C_REG0;
@@ -1752,9 +1759,8 @@ static void draw_text_results(void)
     put_text(0, 24, OSF_MATH, BLUE, out_title);
     if(otop > nrl - 6) otop = nrl - 6;
     if(otop < 0) otop = 0;
-    for(int s = 0; s < 6 && otop + s < nrl; s++) {
-        rline_t const *l = &rl[otop + s];
-        int y = 48 + 24 * s;
+    for(int i = otop, y = 48; i < nrl && page_row(y, 24, 48, TO_TABS); i++, y += 24, page_row_end()) {
+        rline_t const *l = &rl[i];
         if(!l->sign) { put_text(0, y, OSF_MATH, OS_BLACK, l->val); continue; }
         char sg[2] = { l->sign, 0 };
         put_text(18, y, OSF_MATH, OS_BLACK, l->name);
@@ -2048,8 +2054,8 @@ static bool sg_auto(void)
                 if(of[a][j] > hi[a]) hi[a] = of[a][j];
             }
         if(first && t == G_NPP) { hi[1] = sm_invnorm((n - 0.5) / n); lo[1] = -hi[1]; }
-        if(first && t == G_NORMAL && sm_one(gx, gf, n, &one) && one.sd > 0) {
-            lo[1] = 0; hi[1] = 1 / (one.sd * sqrt(2 * DM_PI));
+        if(first && t == G_NORMAL && sums(gx, gf, n, &one) && one->sd > 0) {
+            lo[1] = 0; hi[1] = 1 / (one->sd * sqrt(2 * DM_PI));
         }
         first = false;
     }
@@ -2098,10 +2104,10 @@ static void plot_graph(graph_t const *g)
         return;
     }
     if(t == G_PIE) { pie_cat = sheet_mode ? g->x : -1; pie(n); return; }
-    if(!sm_one(gx, gf, n, &one)) return;
+    if(!sums(gx, gf, n, &one)) return;
     if(t == G_BOX) {
-        int a = gcol(one.min), q1 = gcol(one.q1), md = gcol(one.med), q3 = gcol(one.q3),
-            b = gcol(one.max);
+        int a = gcol(one->min), q1 = gcol(one->q1), md = gcol(one->med), q3 = gcol(one->q3),
+            b = gcol(one->max);
         line(a, BOX_ROW(60), a, BOX_ROW(78), OS_BLACK);
         line(b, BOX_ROW(60), b, BOX_ROW(78), OS_BLACK);
         line(a, BOX_ROW(69), q1, BOX_ROW(69), OS_BLACK);
@@ -2127,11 +2133,11 @@ static void plot_graph(graph_t const *g)
     }
     if(t == G_NORMAL) {
         /* measured: the curve of the population's deviation, every column */
-        if(!(one.sd > 0)) return;
-        double peak = 1 / (one.sd * sqrt(2 * DM_PI));
+        if(!(one->sd > 0)) return;
+        double peak = 1 / (one->sd * sqrt(2 * DM_PI));
         int last = 0;
         for(int col = PX0; col <= PX1; col++) {
-            double u = (gt_col_x(col) - one.mean) / one.sd;
+            double u = (gt_col_x(col) - one->mean) / one->sd;
             int y = grow(peak * exp(-u * u / 2));
             if(col > PX0) line(col - 1, last, col, y, c);
             last = y;
@@ -2724,6 +2730,7 @@ static void key_list(int k)
     if(k == K_PGUP && lrow > 1) lrow = lrow > 4 ? lrow - 4 : 1;
     if(k == K_PGDOWN && lrow >= 1) lrow = lrow + 4 <= n + 1 ? lrow + 4 : n + 1;
     if(lrow > LROWS) lrow = LROWS;
+    if(lrow >= 1) page_on(k, lrow - 1, n + 1 < LROWS ? n + 1 : LROWS);     /* V200HOLD */
     if(k == K_NEXTTAB) to_setup();
     if(k == K_TOOLS) list_tools();
     if(k == K_VARIABLE) {
@@ -2756,10 +2763,11 @@ static void key_form(int k)
     }
     if(k == K_PREVTAB) { screen = SC_LIST; return; }
     if(k == K_NEXTTAB) { execute(); return; }
-    if(k == K_UP) row = (row + n - 1) % n;
-    if(k == K_DOWN) row = (row + 1) % n;
+    if(k == K_UP) row = list_step(k, row, n);
+    if(k == K_DOWN) row = list_step(k, row, n);
     if(k == K_PGUP) row = row > 5 ? row - 5 : 0;
     if(k == K_PGDOWN) row = row + 5 < n ? row + 5 : n - 1;
+    page_on(k, row, n);         /* V200HOLD */
     if(k == K_TOOLS) {
         if(!os_extras || sheet_mode || screen == SC_SUB || stype == ST_GRAPH || stype == ST_INTERVAL) return;    /* V110KEYS (measured): the OS has none here */
         /* CG100+ (STW1): Which Test?; (UX6) Binomial Test: CG100+'s own test, here so it is not
@@ -2909,6 +2917,7 @@ static void key_out(int k)
     if(k == K_DOWN && otop + 6 < nrl) otop++;
     if(k == K_PGUP) otop = otop > 6 ? otop - 6 : 0;
     if(k == K_PGDOWN) otop = otop + 12 < nrl ? otop + 6 : nrl > 6 ? nrl - 6 : 0;
+    page_on(k, otop, nrl - 5);  /* V200HOLD */
 }
 
 static void stat_pack(void), stat_unpack(void);     /* SAVE1: at the end of this file */
@@ -3157,7 +3166,7 @@ static bool st3_load(int g)
         st3t.ty = kind[t - G_LINEAR];
         if(!sm_regress(st3t.ty, st3t.n, gx, gy, gf, &st3t.r)) return false;
     }
-    if((t == G_BOX || t == G_NORMAL) && !sm_one(gx, gf, st3t.n, &one)) return false;
+    if((t == G_BOX || t == G_NORMAL) && !sums(gx, gf, st3t.n, &one)) return false;
     if(t == G_NPP) npp_points(st3t.n);
     if(t == G_HIST || t == G_BROKEN) {
         double top;
@@ -3217,8 +3226,8 @@ static void st3_point(int cx, int cy)
 static double st3_y(double x)
 {
     if(st3t.g != ST3_REG && graphs[st3t.g].type == G_NORMAL) {
-        double u = (x - one.mean) / one.sd;
-        return exp(-u * u / 2) / (one.sd * sqrt(2 * DM_PI));
+        double u = (x - one->mean) / one->sd;
+        return exp(-u * u / 2) / (one->sd * sqrt(2 * DM_PI));
     }
     return sm_eval(st3t.ty, &st3t.r, x);
 }
@@ -3255,7 +3264,7 @@ static void st3_trace_screen(void)
     }
     else if(t == G_BOX) {
         static char const *const names[5] = { "minX", "Q1", "Med", "Q3", "maxX" };
-        double v[5] = { one.min, one.q1, one.med, one.q3, one.max };
+        double v[5] = { one->min, one->q1, one->med, one->q3, one->max };
         int i = st3t.i;
         st3_point(gcol(v[i]), BOX_ROW(69));
         char s[24], tx[32];

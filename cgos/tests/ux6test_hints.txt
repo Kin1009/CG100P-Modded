@@ -255,9 +255,10 @@ seriesx 0	seriesx(function, then, if you like: up to, x value) | function: an ex
 seriesx 1	seriesx(function, then, if you like: up to, x value) | up to: highest power (1 to 8) (can leave out)
 seriesx 2	seriesx(function, then, if you like: up to, x value) | x value: a value to put in (can leave out)
 seriesx 3	seriesx(function, then, if you like: up to, x value) | Too many values: it takes 3
-binterm 0	binterm(bracket, power) | bracket: like (2x+3/x)\xe5\xc6
-binterm 1	binterm(bracket, power) | power: the power of x wanted
-binterm 2	binterm(bracket, power) | Too many values: it takes 2
+binterm 0	binterm(bracket, power, if you like: coefficient) | bracket: like (2x+3/x)\xe5\xc6
+binterm 1	binterm(bracket, power, if you like: coefficient) | power: the power of x wanted
+binterm 2	binterm(bracket, power, if you like: coefficient) | coefficient: the one given to find k (can leave out)
+binterm 3	binterm(bracket, power, if you like: coefficient) | Too many values: it takes 3
 intsub 0	intsub(function, substitution, ...) | function: an expression
 intsub 1	intsub(function, substitution, ...) | substitution: like U=1+x\xe5\xc2 or x=sin U
 intsub 2	intsub(function, substitution, ...) | Integral: Substitution

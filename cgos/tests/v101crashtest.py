@@ -9,11 +9,10 @@
   4. The crash screen (tests/v101crash_ref/; --update).
   5. The real OS in the emulator (cgemu, both calculator builds): an illegal instruction in Calculate, then RESTART
      or AC; a storage call that really fails; a full and a damaged log.
-  6. The two builds: the crash handler and abort() go to CG100+'s own, the normal one stays within 3548 KiB.
+  6. The two builds: the crash handler and abort() go to CG100+'s own, the normal one stays in what the loader copies to RAM.
     python3 tests/v101crashtest.py [-v] [--update] [name-prefix]"""
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -21,9 +20,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HOMED = os.path.expanduser('~')
-os.environ.setdefault('CG_V101_WORK', os.path.join(HOMED, 'dev/cg100/v101crash/emu'))
-os.environ.setdefault('CG_EMU_GO', os.path.join(HOMED, 'dev/cg100/casio-emu/casio-cg50-v1apps2/emu_go'))
+os.environ.setdefault('CG_V101_WORK', os.path.join(HERE, 'out', 'v101crash'))    # a folder a worktree: lanes run at once
+import emustore                                  # noqa: E402
 import v101emu as V                              # noqa: E402
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')
 REF = os.path.join(HERE, 'v101crash_ref')
@@ -254,11 +252,7 @@ def build():
     os.makedirs(V.WORK, exist_ok=True)
     os.chmod(V.WORK, 0o700)
     os.makedirs(os.path.join(V.WORK, 'shots'), exist_ok=True)
-    bd = os.path.join(V.WORK, 'drv-src')
-    os.makedirs(bd, exist_ok=True)
-    shutil.copy(os.path.join(HERE, 'v101crash_emu', 'main.go'), bd)
-    open(os.path.join(bd, 'go.mod'), 'w').write('module drv\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n' % V.EMU_GO)
-    subprocess.run([V.GO, 'build', '-o', os.path.join(V.WORK, 'drv'), '.'], cwd=bd, check=True)
+    emustore.link('v101crash_emu', os.path.join(V.WORK, 'drv'))
 
 
 def emu(st, tag, *steps):
@@ -330,7 +324,7 @@ def build_cases(d):
     cm = open(os.path.join(HERE, '..', 'CMakeLists.txt')).read()
     case('build: the crash handler and abort() go to CG100+', '--wrap=cu_panic_show' in cm and '--wrap=abort' in cm, '')
     n = os.path.getsize(V.NORMAL) if os.path.exists(V.NORMAL) else 0
-    case('build: the normal one is within 3548 KiB', 0 < n <= 3548 << 10, n)
+    case('build: the normal one is in what the loader copies to RAM', 0 < n <= 0x377000, n)
     for k, g in (('normal', V.NORMAL), ('giac', V.GIAC)):
         b = open(g, 'rb').read() if os.path.exists(g) else b''
         case('build: %s has the log' % k, b'CG100P.LOG 1\n' in b and b'Saved to CG100P.LOG.' in b, '')

@@ -44,6 +44,14 @@ static inline int at_bottom(int y) { return y + FR_DB; }
 static inline int at_mid_x(int x)  { return x + FR_DR / 2; }
 static inline int at_mid_y(int y)  { return y + FR_DB / 2; }
 
+/* V200EDGES: a list draws the row that is only partly on its page too, cut at the page's edge (edge.c):
+   for(i = top, y = 48; i < n && page_row(y, 24, 48, TO_PAGE); i++, y += 24, page_row_end()) { ... } */
+#define PAGE_END (FR_H - 1)             /* the last row of a page without tabs: page_row's TO_PAGE */
+#define TABS_END at_bottom(191)         /* ... and above a tab bar: TO_TABS (less code at each call) */
+enum { TO_PAGE = -1, TO_TABS = -2 };
+bool page_row(int y, int h, int y0, int y1);
+void page_row_end(void);
+
 /* V101FIX: ONE WIDTH FOR EVERY LIST (Sayer, 18 Dec: his rule wins over Casio's, so it
    holds with SIM_VANILLA too). With no scrollbar a list's lit bar and its rows run the
    whole width, to the frame's right edge (x 383; 395 in Full Screen). With one, its 3 px
@@ -71,6 +79,32 @@ int os_key_wait_timeout(int ms);
 #define key_wait() os_key_wait()
 #define key_wait_timeout(ms) os_key_wait_timeout(ms)
 #endif
+
+/* V200HOLD: keys held down in a list. list_step: UP or DOWN (LEFT or RIGHT) by one, round to the other end on a fresh
+   press only: a held key stops at the end (extras; Casio's own goes round). page_on: call it after PAGE UP or
+   PAGE DOWN has moved to row at of n: the key goes on while held until the end is reached (cg.h, key_hold_on).
+   A screen where a page key is a switch, or goes to the first / last field, does not call it */
+extern bool os_extras;
+/* V200GLIDE: a held arrow has come to the last row it can go to: the selector slows down on its way there (menuanim.c).
+   (weak: one of them, whichever files a test is built from) */
+__attribute__((weak)) bool os_list_end;
+static inline int list_step(int k, int sel, int n)
+{
+    if(n <= 0) return sel;
+    bool stay = os_extras && key_held_ms() > 0, up = k == K_UP || k == K_LEFT;
+    os_list_end = stay && sel == (up ? 1 : n - 2);
+    if(up) return sel > 0 ? sel - 1 : stay ? sel : n - 1;
+    if(k == K_DOWN || k == K_RIGHT) return sel < n - 1 ? sel + 1 : stay ? sel : 0;
+    return sel;
+}
+static inline void page_on(int k, int at, int n)
+{
+    if((k == K_PGUP && at > 0) || (k == K_PGDOWN && at < n - 1)) key_hold_on();
+}
+/* ... and only the panel's rows y0 to y1 (of the 224) sent, when nothing has changed since the last frame but in them, and in
+   them only in the columns x0 to x1 (inside a popup's panel: a theme maps no more than those) */
+void os_update_rows(int y0, int y1, int x0, int x1);
+void os_fill(int x0, int y0, int x1, int y1, uint16_t c);      /* (popup.c) */
 
 /* INP1 (keywait.c): SHIFT then AC = OFF from any screen. os_key_filter() takes
    every key (the simulator's too); os_cur_app is set by main.c's loop */

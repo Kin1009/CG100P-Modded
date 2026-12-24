@@ -192,6 +192,7 @@ with tempfile.TemporaryDirectory() as st:
 
 # 5. the real chain in the emulator
 sys.path.insert(0, HERE)
+import emustore
 import v101emu as E
 if E.missing() or not os.path.exists(E.NORMAL):
     print('not checked in the emulator: no %s' % ', '.join(E.missing() or [E.NORMAL]))
@@ -199,7 +200,7 @@ else:
     E.WORK += '-country'
     E.build()
     os.makedirs(E.WORK + '/shots', exist_ok=True)
-    first = E.cached('first', E.sha(E.FLASH, E.MPM), lambda s: E.drv('boot', 'wait=1500', 'put=%s:mpm.bin' % E.MPM, 'wait=500', 'save=' + s))
+    first = emustore.stored(E.NORMAL, uk=False)
     WORD = {'int': 0, 'pt': 7, 'uk': 2, 'us': 4}
     pick = lambda n, row=3: ['LPAR', 'wait=1500'] + ['DOWN', 'wait=300'] * row + ['OK', 'wait=800', 'OK', 'wait=800', str(n), 'wait=1000', 'HOME', 'wait=1500']
     peek = lambda o, a: [int(x.replace(' ', ''), 16) for x in re.findall(r'peek %s ((?:[0-9a-f]{2} ){4})' % a, o)]
@@ -207,7 +208,7 @@ else:
 
     def fresh(c):
         st, sh = '%s/%s.state' % (E.WORK, c), lambda n: E.shot('%s-%s' % (c, n))
-        o = E.drv('load=' + first, *(pick(CTRY.index(c) + 1) if c != 'int' else []), C, 'put=%s:CGOS.g3a' % E.NORMAL, 'launch=CGOS.g3a',
+        o = E.drv('load=' + first, *(pick(CTRY.index(c) + 1) if c != 'int' else []), C, 'launch=CGOS.g3a',
                   'wait=2000', *E.TOUR, 'OK', 'wait=3000', 'shot=' + sh('home'), 'save=' + st, C)
         return o, sh('home')
 

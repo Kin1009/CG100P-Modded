@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """V1IMP: System > CG100+ fits its rows (Sayer to Criftal, 15 Dec: the "Power-off Animation" label ran into its
-toggle). The label is "Power-off Effect" now (REPORT-v1imp.md).
+toggle). The label is "Power-off Effect" now (V200ANIM: "Power-off", a page of its own) (REPORT-v1imp.md).
 
 1. fit     every row of Display Settings, in each state it can be drawn in (Student, Advanced with giac's rows,
            Power Mode Battery Saver, a long theme name, scrolled to the end): the label's letters
@@ -93,8 +93,9 @@ check('fit: the toggle starts at x %d, the menu font has %d px cells (Full Scree
 
 STATES = [('Student, the top', CG, SIM, {}),
           ('Student, the last row lit', CG + ' UP UP', SIM, {}),
-          ('Power-off Effect Casio', CG + ' DOWN DOWN OK 2', SIM, {}),
-          ('Power-off Effect Off', CG + ' DOWN DOWN OK 3', SIM, {}),
+          ('Power-off Style Casio', CG + ' DOWN DOWN OK OK 6 BACK', SIM, {}),
+          ('Power-off Style Your Screen', CG + ' DOWN DOWN OK OK 2 BACK', SIM, {}),
+          ('Animations on, slow', CG + ' UP UP UP UP', SIM, {'SIM_MENUANIM': '3', 'SIM_ANIMSPEED': '2', 'SIM_STARTANIM': '4'}),
           ('Battery Settings', BAT, SIM, {'x0': 18}),
           ('theme Dark', CG, SIM, {'SIM_THEME': 'Dark'}),
           ('theme Solarized Light', CG, SIM, {'SIM_THEME': 'Solarized Light'}),
@@ -113,16 +114,16 @@ for state, res in results:
     for s, e, what, r, gap in res:
         seen.add(s)
         check('fit: %s: "%s" (to x %d) clear of its %s (x %d)' % (state, s, e, what, r), e <= r - 4 and gap, (e, r, gap))
-check('fit: every row of the page was seen: %s' % ', '.join(sorted(seen)), {'Theme', 'Full Screen', 'Power-off Effect', 'Large Text',
+check('fit: every row of the page was seen: %s' % ', '.join(sorted(seen)), {'Theme', 'Full Screen', 'Power-off', 'Start-up', 'Large Text',
       'Colour-blind Safe', 'Question on HOME', 'Battery Warning'} <= seen, sorted(seen))
 
 # 2. name ------------------------------------------------------------------------------------------------------
 rc, out, err = run(CG + ' DOWN DOWN')
 t = texts(err)
-row = [(x, y) for x, y, s in t if s == 'Power-off Effect']
+row = [(x, y) for x, y, s in t if s == 'Power-off']
 w, h, d = ppm(out)
 litbar = row and tuple(d[3 * (w * (row[0][1] + 8) + row[0][0] - 3):][:3]) == (0, 0, 0)
-check('name: from HOME, Display Settings and 3 DOWN light "Power-off Effect"', row and litbar, t[-6:])
+check('name: from HOME, Display Settings and 3 DOWN light "Power-off"', row and litbar, t[-6:])
 check('name: no "Power-off Animation" on the page', all(s != 'Power-off Animation' for x, y, s in t))
 srcs = ''.join(open(os.path.join('..', 'src', f), encoding='latin1').read() for f in os.listdir('../src') if f.endswith(('.c', '.h')))
 strs = re.findall(r'"((?:[^"\\\n]|\\.)*)"', re.sub(r'/\*.*?\*/', '', srcs, flags=re.S))
@@ -130,8 +131,8 @@ check('name: no string in src says "Power-off Animation" (comments may)', not [s
 
 rc, out, err = run('CATALOG ' + word('a'), SIM_SETLIST=1)
 SETROWS = [l.split(' ', 1)[1].split('|') for l in err.splitlines() if l.startswith('SETROW ')]
-me = [int(r[0]) for r in SETROWS if r[1] == 'Power-off Effect']
-check('search: the setting is listed as "Power-off Effect" (Display Settings)', me and any(r[1] == 'Power-off Effect' and r[2] == 'Display Settings' for r in SETROWS),
+me = [int(r[0]) for r in SETROWS if r[1] == 'Power-off']
+check('search: the setting is listed as "Power-off" (Display Settings)', me and any(r[1] == 'Power-off' and r[2] == 'Display Settings' for r in SETROWS),
       [r for r in SETROWS if 'Power' in r[1]])
 def find(q):
     rc, out, err = run('CATALOG ' + word(q), SIM_SEARCHLOG=1)
