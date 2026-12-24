@@ -577,7 +577,7 @@ Working	wraps	113	cudb.c:1182 cudb.c:1326 cudb.c:1328 +4	File damaged
 Working	wraps	65	cudb.c:1182	no rows
 Working	wraps	152	cudb.c:1326 cudb_parse.c:834	not a picture file
 Working	wraps	177	cudb.c:1332 cudb_parse.c:839	page table cut short
-Working	wraps	190	cudb.c:1557	Needs a newer CG100+
+Working	wraps	190	cudb.c:1558	Needs a newer CG100+
 Working	wraps	190	cudb_parse.c:835	needs a newer CG100+
 Working	wraps	103	cudb_parse.c:835	bad version
 Working	wraps	131	cudb_parse.c:836	file over 16 MB
@@ -1292,8 +1292,8 @@ help	wraps	735	cs_theory.c:264	A language is regular if a regular expression, or
 help	wraps	1297	cs_theory.c:435	A rule that uses its own name is recursive: that is how BNF says any number of times. It can count matching brackets, which no regular expression can
 help	wraps	551	cs_theory.c:490	With - the two ways differ: from the right it is a - (b - (c - %d))
 help	wraps	893	cs_theory.c:522	map, filter and fold are higher-order functions: they take a function as an argument (or give one back)
-help	wraps	2294	cudb.c:1898	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
-help	wraps	837	cudb.c:1901	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
+help	wraps	2294	cudb.c:1899	# Head\n## Sub\n- item **bold** text\n1. one\n> quote\n---\n\nplain \\$ text\nArea $A=pi*r^2$ and $$x=(-b+sqrt(b^2-4*a*c))/(2*a)$$\n$$int(x^2,0,1)+sum(k,k,1,n)-root(3,x)/abs(y)$$\n$sin(x)^2+cos(theta)<=log(2,x)*ln(e^(2x))$ $((((((x))))))$ $1/2/3/4$ $x^$ $/$\n
+help	wraps	837	cudb.c:1902	Name,Height (cm),"Mass, kg"\x0d\nAmy,162,55.2\x0d\n"Bo ""B""",175,\x0d\nCy\x0d\n,,,,,,\x0d\n1e5,-2.5e-3,x\x0d\n
 help	wraps	629	cudb_parse.c:52	AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty
 help	wraps	771	dm_flow.c:213	(%s carried %s: none of it can go another way, the other arcs of the minimum cut are full)
 help	wraps	885	dm_flow.c:311	The flow is at least this (lower capacities out, less upper capacities back), and it is %s: the minimum
@@ -2681,7 +2681,7 @@ line, maths font	19 characters	118	stat.c:1160 stat.c:1732 stat.c:2822 +4	Binomi
 line, maths font	19 characters	76	stat.c:1266	Graph%d
 line, maths font	19 characters	193	stattests.c:1039 stattests.c:1180	Expected Frequencies
 line, maths font	19 characters	204	stattests.c:1039	Contribution (O-E)\xe5\xc2/E
-line, maths font	19 characters	101	sysapp.c:552	Battery Log
+line, maths font	19 characters	101	sysapp.c:553	Battery Log
 line, maths font	19 characters	110	x_formula.c:2337 x_formula.c:2460	First terms=
 line, maths font	19 characters	147	x_formula.c:2606	Solution %d / %d
 line, maths font	19 characters	162	x_formula.c:2665 x_formula.c:4186	No sum to infinity:
@@ -2695,15 +2695,15 @@ message	wraps	159	cudb.c:1419	PDF pages can't be
 message	wraps	196	cudb.c:1419	searched, only titles.
 message	wraps	209	cudb.c:1469	Can't open this picture:
 message	wraps	266	cudb.c:1469	convert it with Casio Unlocked
-message	wraps	192	cudb.c:1546	PDFs need converting:
-message	wraps	254	cudb.c:1546	add them with Casio Unlocked
-message	wraps	247	cudb.c:1547	Can't open this kind of file.
-message	wraps	229	cudb.c:1548	Can't open: its name is too
-message	wraps	259	cudb.c:1548	long. Rename it on a computer
-message	wraps	221	cudb.c:1548	(40 characters at most).
-message	wraps	208	cudb.c:1549	Can't open: its name has
-message	wraps	256	cudb.c:1549	letters the calculator lacks.
-message	wraps	218	cudb.c:1549	Rename it on a computer.
+message	wraps	192	cudb.c:1547	PDFs need converting:
+message	wraps	254	cudb.c:1547	add them with Casio Unlocked
+message	wraps	247	cudb.c:1548	Can't open this kind of file.
+message	wraps	229	cudb.c:1549	Can't open: its name is too
+message	wraps	259	cudb.c:1549	long. Rename it on a computer
+message	wraps	221	cudb.c:1549	(40 characters at most).
+message	wraps	208	cudb.c:1550	Can't open: its name has
+message	wraps	256	cudb.c:1550	letters the calculator lacks.
+message	wraps	218	cudb.c:1550	Rename it on a computer.
 message	wraps	270	explorer.c:369	Can't open: its name is too long
 message	wraps	250	explorer.c:369	or has letters the calculator
 message	wraps	281	explorer.c:369	lacks. Rename it on a computer.
@@ -2750,13 +2750,11 @@ message	wraps	171	sci.c:2231	OK changes the side
 message	wraps	118	sheet.c:698	Invalid Range
 message	wraps	192	stat.c:2443	Unequal class widths?
 message	wraps	278	stat.c:2443	Then use GCSE Maths > Histogram
-message	wraps	240	sysapp.c:426	This OS can't start CG100+:
-message	wraps	244	sysapp.c:426	flash it with Casio Unlocked
-message	wraps	276	sysapp.c:427	This loader can't start CG100+:
-message	wraps	255	sysapp.c:427	Add apps with Casio Unlocked
-message	wraps	230	sysapp.c:510	the same as Auto Power Off
-message	wraps	214	sysapp.c:774	OS Update: leave CG100+
-message	wraps	240	sysapp.c:774	and use the OS's System app
+message	wraps	240	sysapp.c:427	This OS can't start CG100+:
+message	wraps	244	sysapp.c:427	flash it with Casio Unlocked
+message	wraps	276	sysapp.c:428	This loader can't start CG100+:
+message	wraps	255	sysapp.c:428	Add apps with Casio Unlocked
+message	wraps	230	sysapp.c:511	the same as Auto Power Off
 message	wraps	221	sysapp.c:816	English only: the texts of
 message	wraps	255	sysapp.c:816	this OS version are not known
 message	wraps	253	sysapp.c:941	The name could not be saved.
@@ -2775,8 +2773,10 @@ message	wraps	167	textedit.c:387	Storage full, or the
 message	wraps	150	textedit.c:387	name is too long.
 message	wraps	166	textedit.c:607	it can't be edited.
 message	wraps	168	textedit.c:614	Can't read this file
-message	wraps	190	usblink.c:161	Not on this OS version
-message	wraps	216	usblink.c:161	(02.00 and 02.20 only)
+message	wraps	190	usblink.c:80 usblink.c:220	Not on this OS version
+message	wraps	216	usblink.c:81 usblink.c:220	(02.00 and 02.20 only)
+message	wraps	214	usblink.c:131	OS Update: leave CG100+
+message	wraps	240	usblink.c:131	and use the OS's System app
 message	wraps	145	x_eqx.c:2709	No Vector Stored
 message	wraps	233	x_eqx.c:2709	Store one in the Vector tab
 message	wraps	93	x_eqx.c:5386 x_formula.c:3500	No Working
@@ -2808,13 +2808,13 @@ message	wraps	157	x_freebody.c:2471	No more equations
 message	wraps	126	x_statnotes.c:717	Too few values
 message	wraps	198	x_statnotes.c:940	Type the stratum sizes
 message	wraps	146	x_statnotes.c:940	in this list first
-page title	19 characters	68	sysapp.c:718 sysapp.c:771	Licence
-page title	19 characters	99	sysapp.c:739 sysapp.c:771	Supporters
+page title	19 characters	68	sysapp.c:719 sysapp.c:772	Licence
+page title	19 characters	99	sysapp.c:740 sysapp.c:772	Supporters
 popup title	300	105	cudb.c:1053 cudb.c:1231	Send to List
 popup title	300	71	explorer.c:427 explorer.c:606	New File
 popup title	300	202	g3d_graph.c:874	\xe6\x9e > Draw Cross Section
 popup title	300	259	gt_graph.c:2353	\xe6\x9e > Pre-set Windows > Square
-popup title	300	105	onboard.c:304 sysapp.c:433	Power Mode:
+popup title	300	105	onboard.c:304 sysapp.c:434	Power Mode:
 popup title	300	38	sci.c:1982	Sign
 popup title	300	71	x_eqx.c:5559	x values
 popup title	300	121	x_eqx.c:5561 x_solve_stats.h:866	Probabilities
@@ -5311,7 +5311,7 @@ row	250	126	cudb.c:393	[OK]: Add files
 row	250	145	cudb.c:421	No file has this.
 row	250	338	cudb.c:422	PDFs and pictures: only by their title.
 row	250	269	cudb.c:436	[.]: a space between two words
-row	250	80	cudb.c:482 cudb.c:1497	Add files
+row	250	80	cudb.c:482 cudb.c:1498	Add files
 row	250	81	cudb.c:639	[OK]:Next
 row	250	82	cudb.c:658 textedit.c:510	Find Next
 row	250	120	cudb.c:658	Find Previous
@@ -5329,18 +5329,19 @@ row	250	214	cudb.c:1268	page %d outside the file
 row	250	107	cudb.c:1270 cudb.c:1282	page %d: %s
 row	250	160	cudb.c:1273	not enough memory
 row	250	156	cudb.c:1281	page %d cut short
-row	250	266	cudb.c:1499	1. Plug the USB cable into this
-row	250	254	cudb.c:1500	    calculator and a computer.
-row	250	185	cudb.c:1501 cudb.c:1508	2. Choose USB Flash.
-row	250	306	cudb.c:1502	3. On the computer, drag files into
-row	250	312	cudb.c:1503	    the "My files" folder, then eject.
-row	250	282	cudb.c:1506	1. Press HOME, then plug the USB
-row	250	216	cudb.c:1507	    cable into a computer.
-row	250	283	cudb.c:1509	3. Drag files into the "My files"
-row	250	317	cudb.c:1510	    folder, then eject. Open My files.
-row	250	220	cudb.c:1515	Waiting for the cable...
-row	250	133	cudb.c:1516	Connecting...
-row	250	319	cudb.c:2128	abc.Z9 _-.txtmdcsvpngjpegbmppdf
+row	250	266	cudb.c:1500	1. Plug the USB cable into this
+row	250	254	cudb.c:1501	    calculator and a computer.
+row	250	306	cudb.c:1502	2. On the computer, drag files into
+row	250	211	cudb.c:1503	    the "My files" folder.
+row	250	317	cudb.c:1504	3. Eject. The files are listed here.
+row	250	282	cudb.c:1507	1. Press HOME, then plug the USB
+row	250	216	cudb.c:1508	    cable into a computer.
+row	250	185	cudb.c:1509	2. Choose USB Flash.
+row	250	283	cudb.c:1510	3. Drag files into the "My files"
+row	250	317	cudb.c:1511	    folder, then eject. Open My files.
+row	250	220	cudb.c:1516	Waiting for the cable...
+row	250	263	cudb.c:1517	Plugged in. Press EXE to start
+row	250	319	cudb.c:2129	abc.Z9 _-.txtmdcsvpngjpegbmppdf
 row	250	35	cudb_parse.c:860	row 
 row	250	149	cudb_parse.c:864	 outside the data
 row	250	97	cudb_parse.c:930	Thumbs.db
@@ -5537,7 +5538,7 @@ row	250	374	dm_graph.c:182	So by Kuratowski's theorem it is not planar
 row	250	81	dm_graph.c:235	Graph as:
 row	250	264	dm_graph.c:235	Arcs (A to B)|Adjacency matrix
 row	250	46	dm_graph.c:235 dm_more.c:383 dm_net.c:198	Arcs:
-row	250	123	dm_graph.c:250 usblink.c:106	Not connected
+row	250	123	dm_graph.c:250 usblink.c:158	Not connected
 row	250	74	dm_graph.c:250 dm_graph.c:571 dm_graph.c:590	Eulerian
 row	250	124	dm_graph.c:250	Semi-Eulerian
 row	250	210	dm_graph.c:250	Not Eulerian (nor semi-)
@@ -6333,7 +6334,7 @@ row	250	397	help.c:135	On HOME, HOME again lists the apps used last.
 row	250	70	help.c:136	#Python
 row	250	380	help.c:140	print(f"{x:.2f}") shows x to two decimals.
 row	250	130	help.c:142	#The commands
-row	250	38	home.c:143 homesearch.c:118 usblink.c:111	Link
+row	250	38	home.c:143 homesearch.c:118 usblink.c:163	Link
 row	250	59	home.c:187	Recent
 row	250	116	home.c:422	Exit CG100+?
 row	250	158	homesearch.c:62	My files  Database
@@ -6473,7 +6474,7 @@ row	250	162	mytheme.c:308	primary=#103050
 row	250	181	mytheme.c:308	secondary=#0a2038
 row	250	177	mytheme.c:308	accent=64,192,240
 row	250	313	mytheme.c:309	Colours: #rrggbb or r,g,b. 6 at most
-row	250	101	mytheme.c:311 sysapp.c:355 sysapp.c:356	Theme Files
+row	250	101	mytheme.c:311 sysapp.c:356 sysapp.c:357	Theme Files
 row	250	94	mytheme.c:323	Edit Theme
 row	250	372	mytheme.c:438	Arrows and + -, or type its number: 0-9 A-F
 row	250	69	mytheme.c:519 mytheme.c:575	Preview
@@ -6532,8 +6533,8 @@ row	250	78	parts.c:318	Sciences
 row	250	95	parts.c:318 sci_gcse.c:37	GCSE Maths
 row	250	173	parts.c:318	Geometry, Financial
 row	250	119	parts.c:318	A-level Maths
-row	250	64	popup.c:1171	Invalid
-row	250	34	popup.c:1171	Too 
+row	250	64	popup.c:1175	Invalid
+row	250	34	popup.c:1175	Too 
 row	250	58	powertime.c:14 powertime.c:16	2 Min.
 row	250	58	powertime.c:14 powertime.c:17	5 Min.
 row	250	70	powertime.c:14	15 Min.
@@ -12790,7 +12791,7 @@ row	250	119	settings.c:60 settings.c:847	Exact ln and e
 row	250	144	settings.c:83	Beginning=Begin
 row	250	141	settings.c:85	Annually=Annual
 row	250	174	settings.c:85	Semi-annually=Semi
-row	250	120	settings.c:103 sysapp.c:437	Battery Saver
+row	250	120	settings.c:103 sysapp.c:438	Battery Saver
 row	250	162	settings.c:104 settings.c:846	Lowercase Letters
 row	250	139	settings.c:105	Power-off Style
 row	250	48	settings.c:105 settings.c:123 settings.c:124 +3	Casio
@@ -12800,7 +12801,7 @@ row	250	76	settings.c:105 settings.c:121 sysapp.c:1107 +1	Your Own
 row	250	69	settings.c:110 sysapp.c:1105	Student
 row	250	82	settings.c:110 sysapp.c:1105	Advanced
 row	250	97	settings.c:111 settings.c:872	giac Digits
-row	250	140	settings.c:112 settings.c:845 sysapp.c:552	Battery Warning
+row	250	140	settings.c:112 settings.c:845 sysapp.c:553	Battery Warning
 row	250	71	settings.c:113	Welcome
 row	250	106	settings.c:114 settings.c:851	Answer Form
 row	250	49	settings.c:114	Index
@@ -12953,21 +12954,21 @@ row	250	112	stattests.c:1178 stattests.c:1182	Show Results
 row	250	191	stattests.c:1178	Show Expected & Cells
 row	250	124	stattests.c:1181	Contributions
 row	250	110	stattests.c:1184 x_formula.c:2820 x_formula.c:3214 +1	Assumptions
-row	250	88	sysapp.c:307	New Theme
-row	250	118	sysapp.c:355 sysapp.c:356	Copy and Edit
-row	250	121	sysapp.c:364	Delete Theme?
-row	250	146	sysapp.c:433	Start in CG100+:
-row	250	146	sysapp.c:508	Backlight is now 
-row	250	378	sysapp.c:707	CG100+ is free software: GPL-3.0 or later,
-row	250	185	sysapp.c:708	no warranty. Source:
-row	250	369	sysapp.c:709	github.com/PointOfPressure/cg100-plus
-row	250	220	sysapp.c:710	(lib/: LGPL-3.0 or later)
-row	250	376	sysapp.c:711	giac (C) Bernard Parisse, GPL-3.0 or later,
-row	250	311	sysapp.c:712	and gint-cu, both on branch v1giac:
-row	250	389	sysapp.c:713	github.com/PointOfPressure/khicas-cg100
-row	250	332	sysapp.c:714	github.com/PointOfPressure/gint-cu
-row	250	150	sysapp.c:725	OverheatedSyrup
-row	250	332	sysapp.c:740	Thank you for boosting Casio Unlocked
+row	250	88	sysapp.c:308	New Theme
+row	250	118	sysapp.c:356 sysapp.c:357	Copy and Edit
+row	250	121	sysapp.c:365	Delete Theme?
+row	250	146	sysapp.c:434	Start in CG100+:
+row	250	146	sysapp.c:509	Backlight is now 
+row	250	378	sysapp.c:708	CG100+ is free software: GPL-3.0 or later,
+row	250	185	sysapp.c:709	no warranty. Source:
+row	250	369	sysapp.c:710	github.com/PointOfPressure/cg100-plus
+row	250	220	sysapp.c:711	(lib/: LGPL-3.0 or later)
+row	250	376	sysapp.c:712	giac (C) Bernard Parisse, GPL-3.0 or later,
+row	250	311	sysapp.c:713	and gint-cu, both on branch v1giac:
+row	250	389	sysapp.c:714	github.com/PointOfPressure/khicas-cg100
+row	250	332	sysapp.c:715	github.com/PointOfPressure/gint-cu
+row	250	150	sysapp.c:726	OverheatedSyrup
+row	250	332	sysapp.c:741	Thank you for boosting Casio Unlocked
 row	250	89	sysapp.c:784	Fran\xe6\x08ais
 row	250	72	sysapp.c:785	Italiano
 row	250	99	sysapp.c:785	Portugu\xe6\x0bs
@@ -13028,10 +13029,15 @@ row	250	73	theme.c:93	Gay Dark
 row	250	50	theme.c:97	Syrup
 row	250	187	theme.c:1282	you've got this, cutie
 row	250	83	theme.c:1861	ocbi @%0
-row	250	133	usblink.c:93	Pop-up on HOME
-row	250	70	usblink.c:106	Cable in
-row	250	178	usblink.c:113	Plug in the USB cable
-row	250	146	usblink.c:132	Start OS Update?
+row	250	137	usblink.c:138 usblink.c:184	When plugged in
+row	250	30	usblink.c:139 usblink.c:183	Ask
+row	250	67	usblink.c:139 usblink.c:183	Nothing
+row	250	61	usblink.c:139	Remote
+row	250	90	usblink.c:158	Plugged in
+row	250	210	usblink.c:158	Remote: no computer yet
+row	250	162	usblink.c:158	Remote: connected
+row	250	178	usblink.c:165	Plug in the USB cable
+row	250	207	usblink.c:183	Remote (cg100-remote)
 row	250	78	varmenu.c:144	List %d: 
 row	250	70	varmenu.c:153	%s Ans: 
 row	250	59	varmenu.c:216	%s Ans
@@ -17982,7 +17988,7 @@ search words	-	167	homesearch.c:100	bonds yield coupon
 search words	-	422	homesearch.c:118	usb cable connect connection transfer computer
 search words	-	421	homesearch.c:119	usb cable connect drive transfer computer files
 search words	-	170	homesearch.c:198 homesearch.c:198 homesearch.c:198	standard deviation
-search words	-	74	popup.c:1171	does not
+search words	-	74	popup.c:1175	does not
 search words	-	111	sci_bio.c:75	per 10 years
 search words	-	103	sci_bio.c:156	amino acids
 search words	-	126	sci_bio.c:157	pairs in a turn

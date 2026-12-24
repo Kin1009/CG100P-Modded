@@ -32,6 +32,7 @@
 #define CG_LINK_BUSY_MS  3000   /* a message this recently: poll at every tick (sys.c) */
 #define CG_LINK_ENUM_MS  3000   /* just opened: the host is asking who this is */
 #define CG_LINK_HOST_MS  30000  /* a cable but no host by now: a charger, or a computer asleep */
+#define CG_LINK_GAP_MS   100    /* V200CABLE: closed at least this long: the computer sees it go */
 #define CG_LINK_KEYS_MS  10000  /* no key for this long before an unused link opens again */
 
 static inline int cg_link_wait(int closes)

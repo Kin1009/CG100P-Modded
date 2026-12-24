@@ -419,7 +419,7 @@ def add_cases(d):
     code, out, log = sim(MY + ['OK'], s)
     sc = last_screen(log)
     case('add: OK, waiting for the cable', sc[:1] == ['Add files'] and 'Waiting for the cable...' in sc
-         and '1. Plug the USB cable into this' in sc and '2. Choose USB Flash.' in sc, sc)
+         and '1. Plug the USB cable into this' in sc and '3. Eject. The files are listed here.' in sc and 'Choose USB Flash' not in ' '.join(sc), sc)
     case('add frame waiting', frame('add_waiting', out) == 0, 'differs')
     code, out, log = sim(MY + ['OK', 'BACK'], s)
     case('add: BACK, the list again', last_screen(log)[:2] == ['My files', 'No files yet.'], last_screen(log))
@@ -434,12 +434,18 @@ def add_cases(d):
     jpg = os.path.join(d, 'cam.jpg')
     from PIL import Image
     Image.new('RGB', (64, 48), (10, 120, 200)).save(jpg)
-    code, out, log = sim(MY + ['OK'], s2, SIM_USB=1, SIM_USB_FILE=jpg + ':Holiday photo.jpg')
-    case('add: cable in, the OS USB Flash runs at once', 'USBFLASH' in log and 'Connecting...' in log, log[-600:])
+    code, out, log = sim(MY + ['OK'], s2, SIM_USB=1)
+    case('add: cable in already: what to do can be read, EXE starts it', 'USBFLASH' not in log and 'Plugged in. Press EXE to start' in last_screen(log), log[-600:])
+    code, out, log = sim(MY + ['OK', 'EXE'], s2, SIM_USB=1, SIM_USB_FILE=jpg + ':Holiday photo.jpg')
+    case('add: ... EXE: Casio\'s USB Flash, no other question', log.count('USBFLASH') == 1 and 'Select Connection' not in log, log[-600:])
     sc = last_screen(log)
     after = sc[len(sc) - sc[::-1].index('My files'):] if 'My files' in sc else sc
     case('add: back in My files with the new file', after == ['Holiday photo']
          and os.path.exists(os.path.join(s2, 'My files', 'Holiday photo.jpg')), last_screen(log))
+    s3 = os.path.join(d, 'cable3')
+    os.makedirs(s3)
+    code, out, log = sim(MY + ['OK', 'PAUSE=9000'], s3, SIM_USB_AT=5000)
+    case('add: the cable goes in while it waits: starts by itself, once', log.count('USBFLASH') == 1, log[-600:])
     # an OS whose bytes are not known: the steps from HOME
     code, out, log = sim(MY + ['OK'], s, SIM_USB=-1)
     sc = last_screen(log)

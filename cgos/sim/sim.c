@@ -637,19 +637,30 @@ void cg_remote_release(void) {}
 int cg_usb_cable(void)
 {
     char const *s = getenv("SIM_USB"), *at = getenv("SIM_USB_AT");
-    if(at) return cg_ms() >= (uint32_t)atoi(at);
+    if(at) {                /* (in,out,in: at each time the cable changes over) */
+        int in = 0;
+        for(char const *p = at; p; p = strchr(p, ','), p = p ? p + 1 : NULL) if(cg_ms() >= (uint32_t)atoi(p)) in = !in;
+        return in;
+    }
     return s ? atoi(s) == 2 ? 1 : atoi(s) : 0;
 }
-
-bool cg_usb_update(void)
+/* (ours is opened only with When plugged in > Remote; SIM_USB=2: a computer answers it) */
+cg_cable_t cg_cable_state(void)
 {
-    if(textlog) fprintf(stderr, "USBUPDATE (the OS's OS Update)\n");
-    return true;
+    return cg_usb_cable() != 1 ? CG_CABLE_OUT : cg_remote_connected() ? CG_CABLE_LINKED : CG_CABLE_ASKING;
 }
 
-bool cg_usb_flash(void)
+/* V200CABLE: the page it starts from as a frame of its own; the session is Casio's: only said */
+bool cg_usb_session(cg_usb_kind_t kind)
 {
-    if(textlog) fprintf(stderr, "USBFLASH (the OS's Select Connection Mode)\n");
+    if(cg_usb_cable() < 0) return false;
+    if(textlog) fprintf(stderr, kind == CG_USB_UPDATE ? "USBUPDATE (Casio's OS Update)\n" : "USBFLASH (Casio's USB Flash)\n");
+    char const *page = getenv("SIM_USB_PAGE");
+    if(page) {
+        FILE *f = fopen(page, "wb");
+        if(f) { fwrite(gint_vram, 2, DWIDTH * DHEIGHT, f); fclose(f); }
+    }
+    if(kind != CG_USB_FLASH) return true;
     char const *f = getenv("SIM_USB_FILE");
     char const *colon = f ? strrchr(f, ':') : NULL;
     if(!colon) return true;
