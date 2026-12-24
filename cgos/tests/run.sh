@@ -5,6 +5,7 @@
 #   tests/run.sh                    every suite in baseline.txt: a full run. One at a time on this PC: a second one says so and waits
 #   tests/run.sh suite ...          these
 # Prints one score line per suite and FAIL if a score is below tests/baseline.txt; the last line is ALL AT BASELINE or FAIL.
+# In the first two, suites below their baseline run once more by themselves (first output: tests/out/<suite>-first.log).
 # Full output of each suite: tests/out/<suite>.txt. CPU seconds of each: tests/out/cpu.txt
 set -e
 cd "$(dirname "$0")"
@@ -57,11 +58,21 @@ export SIM_RAD=1          # ... scraped in Radian (a fresh CG100+ starts in Degr
 export SIM_LOWER=0        # ... and recorded with capital letters (a fresh CG100+ draws a, b, c: ez3test checks that)
 T0=$(date +%s)
 python3 runsuites.py $PICK 6>&- 8>&-
-CPU=$(awk '{s += $2} END {printf "%d", s}' out/cpu.txt)
 r=0; python3 score.py $SUITES > out/score.txt || r=$?
+if [ $r != 0 ] && [ $KIND != named ] && [ -z "$CG_ONCE" ]; then
+    # on a busy PC a suite can run out of time: those that failed run once more by themselves, and that is said (CG_ONCE=1: the caller does it)
+    BAD=$(awk '/ FAIL: | NO SCORE/ {print $1}' out/score.txt); N=$(echo $BAD | wc -w)
+    if [ $N -gt 0 ] && [ $N -le 12 ]; then
+        echo "below baseline, once more by themselves: "$BAD
+        cp out/cpu.txt out/cpu1.txt; for s in $BAD; do cp out/$s.txt out/$s-first.log; done        # (what they said at first)
+        CG_QUICK_JOBS=4 python3 runsuites.py $(python3 groups.py split $BAD) 6>&- 8>&-
+        cat out/cpu1.txt >> out/cpu.txt; r=0; python3 score.py $SUITES > out/score.txt || r=$?
+        [ $r != 0 ] || { SECOND=" second try: "$(echo $BAD); echo "passed only at the second try: "$BAD; }; fi
+fi
+CPU=$(awk '{s += $2} END {printf "%d", s}' out/cpu.txt)
 [ $r != 0 ] || [ $KIND = named ] || python3 tested.py note $SUITES || true
 if [ -n "$CG_TESTED_DIR" ]; then mkdir -p "$CG_TESTED_DIR"
-    echo "$(date '+%Y-%m-%d %H:%M') $KIND $(basename "$(cd ../.. && pwd)") suites $(echo $SUITES | wc -w) cpu $CPU clock $(($(date +%s) - T0)) exit $r" >> "$CG_TESTED_DIR/runs.log"; fi
+    echo "$(date '+%Y-%m-%d %H:%M') $KIND $(basename "$(cd ../.. && pwd)") suites $(echo $SUITES | wc -w) cpu $CPU clock $(($(date +%s) - T0)) exit $r$SECOND" >> "$CG_TESTED_DIR/runs.log"; fi
 echo "$KIND run: $(echo $SUITES | wc -w) suites, $CPU CPU seconds (out/cpu.txt)"
 cat out/score.txt
 exit $r

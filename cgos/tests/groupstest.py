@@ -127,11 +127,11 @@ p = sh(r + '/cgos/tests', sys.executable, 'groups.py', 'pick', 'nosuchcommit')
 check('nothing to compare with: every suite', set(p.stdout.split()) - {'--'} == set(known), p.stdout[-200:] + p.stderr[-200:])
 
 # ---- 3. run.sh
-ONE = 'import os, time\ntime.sleep(float(os.environ.get("NAP_%s", 0)))\nprint("passed %%d of 2" %% (1 if os.path.exists("%s.bad") else 2))\n'
-stub = {'cgos/tests/%s.py' % n: ONE % (n, n) for n in ('aquick', 'bquick', 'aslow', 'bslow')}
+ONE = 'import os, time\ntime.sleep(float(os.environ.get("NAP_%s", 0)))\nprint("passed %%d of 2" %% (1 if os.path.exists("%s.bad") else 2))\nif os.path.exists("%s.once"): os.rename("%s.once", "%s.did"); print("passed 1 of 2")\n'
+stub = {'cgos/tests/%s.py' % n: ONE % ((n,) * 5) for n in ('aquick', 'bquick', 'aslow', 'bslow')}
 stub.update({'cgos/tests/baseline.txt': ''.join('%s 2 2\n' % n for n in ('aquick', 'bquick', 'aslow', 'bslow')), 'cgos/sim/build.sh': '#!/bin/sh\n',
              'cgos/tests/groups.txt': 'all: lib/*\nnone: docs/*\nmacros: M2_HOST\naslow: cgos/src/a.c\nbslow: cgos/src/b.c\n',
-             'cgos/src/a.c': 'int a;\n', 'cgos/src/b.c': 'int b;\n', 'cgos/src/c.c': 'int c;\n', 'docs/a.md': 'a', '.gitignore': '*.g3a\n*.bad\ncgos/tests/out\ncgos/tests/ref\ncgos/tests/sim\n__pycache__\n'})
+             'cgos/src/a.c': 'int a;\n', 'cgos/src/b.c': 'int b;\n', 'cgos/src/c.c': 'int c;\n', 'docs/a.md': 'a', '.gitignore': '*.g3a\n*.bad\n*.once\n*.did\ncgos/tests/out\ncgos/tests/ref\ncgos/tests/sim\n__pycache__\n'})
 r = repo('b', stub)
 os.chmod(r + '/cgos/sim/build.sh', 0o755)
 os.chmod(r + '/cgos/tests/run.sh', 0o755)
@@ -162,7 +162,14 @@ put(r, 'cgos/src/b.c', 'int b2;\n'); put(r, 'cgos/src/a.c', 'int a;\n'); save(r)
 put(r, 'cgos/tests/bslow.bad', '')
 p = run('--touched')
 check('... a failure is FAIL', p.returncode == 1 and 'bslow' in ran(p) and 'aslow' not in ran(p) and last(p) == 'FAIL', p.stdout + p.stderr)
+check('... after a second try', 'once more by themselves: bslow\n' in p.stdout and 'only at the second' not in p.stdout, p.stdout + p.stderr)
+p = run('--touched', CG_ONCE='1')
+check('... or without one, for a caller that does it', p.returncode == 1 and 'once more' not in p.stdout and last(p) == 'FAIL', p.stdout + p.stderr)
 os.remove(r + '/cgos/tests/bslow.bad')
+put(r, 'cgos/tests/bquick.once', '')
+p = run('--touched', CG_ANYWAY='1')
+check('a suite that fails once and passes by itself: passed, and said', p.returncode == 0 and 'only at the second try: bquick\n' in p.stdout and last(p) == 'ALL AT BASELINE'
+      and 'second try: bquick' in open(NOTES + '/runs.log').read() and 'passed 1 of 2' in open(r + '/cgos/tests/out/bquick-first.log').read(), p.stdout + p.stderr)
 p = run('aslow')
 check('named ones: only those', p.returncode == 0 and ran(p) == {'aslow'}, p.stdout + p.stderr)
 start = lambda **e: subprocess.Popen(['./run.sh'], cwd=r + '/cgos/tests', env=dict(env, CG_TESTED_DIR=NOTES, CG_FULL_LOCK=T + '/full', CG_WAIT_LOG=T + '/log', **e), stdout=subprocess.PIPE,

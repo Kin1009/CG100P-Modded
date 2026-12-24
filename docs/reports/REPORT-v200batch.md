@@ -71,10 +71,12 @@ cache), latetest (no emulator, pairs of simulator runs).
 - **Against real failures.** For seven jobs of the last month where an emulator suite failed, the rules pick the suite that failed in six (each of them had touched the start, `lib/` or
   the build, so the answer there is "all of them", not a fine choice). The seventh changed only maths and
   failed v200animtest because the bigger file moved the timing; that kind of failure is what the full run on main is for.
-- **The new run.sh for real**, all 220 suites: every slow suite at full score. Two quick ones were below: calctest (three frames of the blinking cursor, load above 300;
-  at its baseline when run again) and v110mergetest (it looked for the time limit's old words in run.sh; it now lets a suite hang and sees it ended).
-  The quick suites used to start all 197 at once; now as many as the PC has threads.
-- New suite: `groupstest` (61 checks). loadertest has one more (the giac build's static memory stays below its limit), v1mergetest finds its three commits by date, so it
+- **The new run.sh for real**, every suite, three times before the last one. The slow suites were at full score each time. What it showed was mended:
+  v110mergetest looked for the time limit's old words in run.sh (it now lets a suite hang and sees it ended); the quick suites started all 197 at once, now as many
+  as the PC has threads (15 minutes by the clock instead of 45, the PC less busy); and on a full PC a few quick suites ran out of time (calctest, gttest2,
+  v101pythontest; all at their baseline alone). So suites below their baseline now run once more by themselves, and the output and the log
+  of runs say which passed only then. Only a suite that fails both times fails the run.
+- New suite: `groupstest` (64 checks). loadertest has one more (the giac build's static memory stays below its limit), v1mergetest finds its three commits by date, so it
   passes on the public history as well.
 
 ## Not checked
