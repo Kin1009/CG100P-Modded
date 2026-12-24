@@ -35,8 +35,8 @@ The emulator runs 45 million instructions a second, has no caches or bus waits a
 | the same, left alone | never asleep -> 159 | 1,000,000 -> **15,438** | 3,070 -> **0** |
 | Python, sleep() | 161 -> 82 | 7,663 -> 4,836 | 3,404 -> 3,404 |
 | the same, left alone | 161 -> 82 | 7,673 -> 3,585 | 3,416 -> **0** |
-| a menu sliding in (0.4 s) | | 285,998 -> 188,680 | the same |
-| a selection bar gliding (0.3 s) | | 519,593 -> **98,143** | the same |
+| a menu sliding in (0.4 s) | | 285,998 -> 195,863 | the same |
+| a selection bar gliding (0.3 s) | | 519,593 -> **135,347** | the same |
 | Calculate, six minutes with a cable in and no computer answering | 2.5 -> 2.6 | 468 -> **279** | |
 | switched off | 2.0 -> 2.0 | 254 -> 254 | 0 |
 | switched off, a cable in | 2.0 -> 2.0 | 250 -> 250 | 0 |
@@ -60,7 +60,7 @@ All of it is in `cgos/tests/v200powertest.py` (125 checks): the table above, whe
 
 | What was wrong | What changed |
 |---|---|
-| Animations waited for their next picture awake | They sleep until it is due (`cg_nap` in `lib/sys.c`, used by `theme.c`). The same pictures at the same times |
+| Animations waited for their next picture awake | They sleep until it is due (`cg_nap` in `lib/sys.c`, used by `theme.c`). The last millisecond is waited out awake, or a held key's steps came up to 5 ms late. The same pictures at the same times as before |
 | A long sum or script kept the backlight full: only a key wait looked at the time | The timer tick looks too, while CG100+ works (`keywait.c`). A picture on its way to the screen goes first |
 | Screens that redraw by themselves counted as use: a step of over a second started the dimming time again | Only a key counts |
 | The cursor, Dyna Graph and Geometry's point went on when dimmed | They stand still until a key |
@@ -120,7 +120,7 @@ Best job for it: a script with `while not getkey(): pass` with Auto Power Off lo
 ## 6. Also
 
 - **`lib/` changed:** `cg_nap()` is new in `lib/sys.c` and `lib/cg.h`. cg100-sdk needs the same change; nothing was done there. No other repository was touched.
-- **Size:** CGOS.g3a is 1,903,684 bytes with everything in main; about 7,800 of them are this job's. The limit is 2,097,152.
+- **Size:** CGOS.g3a is 1,903,692 bytes with everything in main; about 7,800 of them are this job's. The limit is 2,097,152.
 - **Builds:** all four (normal, giac, codemap test, hwbig) without errors, and no warning in a file this job changed.
 - **Inbox:** one note, about the shared main, followed: merged without the lock, the OS image named by `CG100_OS`.
 - **v200caret and v200dim are not in main yet.** They touch the same waits: whoever lands after this should run v200powertest and measure again.

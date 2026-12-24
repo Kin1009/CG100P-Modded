@@ -2026,7 +2026,7 @@ void anim_step(char const *what, int dx, int dy)
     static uint32_t last;
     (void)what; (void)dx; (void)dy;
     int left;
-    while((left = 8 - (int)(cg_ms() - last)) > 0 && !key_fresh_down()) cg_nap(left, 2);     /* V200POWER: asleep, not in a loop */
+    while((left = 8 - (int)(cg_ms() - last)) > 0 && !key_fresh_down()) if(left > 1) cg_nap(left - 1, 2);     /* V200POWER: asleep, but for the last ms (cg_ms rounds down) */
     last = cg_ms();
 }
 __attribute__((noinline))
@@ -2038,7 +2038,7 @@ void anim_until(char const *what, int dx, int dy, uint32_t t)
     while(1) {
         if(key_fresh_down() || (held && key_repeat_left() < 0)) return;
         if((left = (int)(t - cg_ms())) <= 0) return;
-        cg_nap(left, 2);
+        if(left > 1) cg_nap(left - 1, 2);
     }
 }
 
