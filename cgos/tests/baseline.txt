@@ -204,3 +204,4 @@ purehunttest 342 342
 packstest 49 49
 v200edgestest 701 701
 v200cstest 1933 1933
+v200disctest 1539 1539

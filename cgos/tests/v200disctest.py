@@ -659,7 +659,7 @@ def ways():
         ('spanning tree typed', '0 "KRUSKAL" OK DOWN OK ' + rows('A:B:4', 'B:C:3', 'A:C:6') + ' BACK DOWN DOWN DOWN DOWN EXE', ['Minimum spanning tree: total 7']),
         ('route inspection', 'CATALOG "EACH ROAD AT LEAST ONCE" OK DOWN OK ' + rows('A:B:4', 'B:C:3', 'A:C:6', 'A:B:5') + ' BACK EXE EXE EXE EXE', ['Shortest route: 18 + 4 = 22']),
         ('shortest path, ends without ALPHA', 'CATALOG "FLOYD" OK DOWN OK ' + rows('A:B:4', 'B:C:3', 'A:C:9') + ' BACK DOWN XTT EXE SQRT EXE DOWN EXE', ['Shortest path: ABC, length 7']),
-        ('salesperson, half a table', 'CATALOG "TRAVELLING SALESPERSON" OK EXE 2 OK 3 3 EXE 5 EXE 4 EXE DOWN DOWN DOWN DOWN EXE', ['ABCA', '12']),
+        ('salesperson, half a table', 'CATALOG "TRAVELLING SALESPERSON" OK EXE 2 OK 3 3 EXE 5 EXE 4 EXE DOWN DOWN DOWN DOWN EXE', ['A->B->C->A', '3 + 4 + 5 = 12']),
         ('maximum flow', 'CATALOG "MAXIMUM FLOW" OK OK ' + rows('S:A::6:', 'S:B::4:', 'A:T::5:', 'B:T::9:') + ' BACK DOWN DOWN DOWN DOWN DOWN EXE', ['Maximum flow = 9']),
         ('cut, its nodes without ALPHA', 'CATALOG "CUT" DOWN DOWN DOWN OK OK ' + rows('S:A::6:', 'S:B::4:', 'A:T::5:', 'B:T::9:') + ' BACK MUL XTT EXE EXE', ['Value of the cut = 9']),
         ('critical path', 'CATALOG "CRITICAL PATH" OK OK ' + rows('A:3::', 'B:5:A:', 'C:2:A:', 'D:4:BC:') + ' BACK EXE EXE EXE', ['Minimum completion time: 12', 'Critical path: ABD']),
@@ -673,10 +673,9 @@ def ways():
         miss = [w for w in want if w not in on]
         check('ways/' + name, not miss, 'not on the screen: %s; there: %s' % (miss, on[:200]))
     left = 'CATALOG "TRAVELLING SALESPERSON" OK EXE 2 OK 3 3 EXE 5 EXE 4 EXE'      # it ends on Start=, a field for letters
-    t = keys(left + ' BACK DOWN DOWN EXE DOWN DOWN DOWN DOWN 1 2 EXE UP')
-    check('ways/the letter lock ends with the form', '12' in ' '.join(screen(t)), screen(t))
-    t = keys(left + ' HOME 1 7 PLUS 6 EXE')
-    check('ways/no letter lock left in Calculate', 'ALPHA' not in t[t.rfind('KEY '):] and re.search(r'\b13\b', t[t.rfind('KEY '):]), t[t.rfind('KEY '):][:200])
+    def last(k): return subprocess.run([SIM] + re.sub('"([^"]*)"', lambda m: ' '.join(LET[c] for c in m.group(1)), k).split(), capture_output=True, env=dict(base, SIM_APP='os'), timeout=60).stdout[-396 * 224 * 3:]
+    check('ways/no letter lock left in Calculate', last(left + ' HOME 1 7 PLUS 6 EXE') == last('HOME 1 7 PLUS 6 EXE'), 'the screen differs')
+    check('ways/nor in the form opened again', last(left + ' BACK EXE') == last(left + ' DOWN DOWN DOWN BACK EXE'), 'the screen differs')
     S = {'KRUSKAL': 'Minimum Spanning', 'ROUTE INSPECTION': 'Route Insp', 'TRAVELLING SALESPERSON': 'Travelling', 'SUPERSOURCE': 'Maximum Flow', 'LOWER AND UPPER CAPACITY': 'Maximum Flow', 'CRITICAL PATH': 'Critical', 'CASCADE DIAGRAM': 'Critical',
          'RESOURCE HISTOGRAM': 'Workers', 'SIMPLEX': 'Simplex', 'INITIAL SIMPLEX TABLEAU': 'Simplex', 'OBJECTIVE LINE': 'Graphical', 'ZERO SUM GAME': 'Zero-Sum', 'STABLE SOLUTION': 'Zero-Sum', 'EULERIAN': 'Properties', 'GRAPH SIMPLE': 'Properties', 'PLANAR': 'Properties',
          'ISOMORPHIC GRAPHS': 'Isomorphic', 'EULERS FORMULA': 'Euler', 'HUNGARIAN': 'Allocation', 'TRANSPORTATION': 'Transportation', 'BIN PACKING': 'Bin', 'QUICK SORT': 'Quick', 'DYNAMIC PROGRAMMING': 'Dynamic', 'DECISION TREE': 'Decision'}
