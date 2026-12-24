@@ -100,6 +100,10 @@
   page with a list gets a line there. `v200edges_vanilla.txt` is what the pages show with the + off
 - v200cstest.py (V200CS): Computer Science (AQA 7517). Every tool against an independent Python version on random cases (seed as
   the first argument), its mistakes and sizes, and the keys of each topic's typical question from HOME
+- v200carettest.py (V200CARET): the smooth typing cursor. Every line there is to type in, in every shape and theme: on each step the panel may
+  differ from the screen without a cursor only in the cursor's box. Keys at full speed, held and in the middle of a glide, the jumps, the
+  blinks, the Cursor page, old and damaged settings files, Start-up's and Power-off's lists. `SIM_CARET`, `SIM_BLINK`, `SIM_SHAPE`: the
+  settings' numbers (Off and Casio's if not given). v200caretemutest.py: time per key and time awake in cgemu; v200caretsheets.py: the pictures
 - v200disctest.py (V200DISC): Discrete (AQA 7367/3D) and the other boards' Decision. Every algorithm against another way written in the test, on
   random cases (`DISC_SEED=n` for others), every simplex tableau against the one before it, wrong input, the keys of each topic's typical
   question from HOME, the searches. Words after its name run those parts only (`v200disctest.py simplex games`)

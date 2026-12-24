@@ -8,18 +8,32 @@ Everything here is in System > Display Settings. Search on HOME finds it too: "a
 **Animation Speed** is Fast, Normal or Relaxed. An animation never holds you up: press the next key and it ends at once.
 Off, Battery Saver and the + switched off show none at all.
 
+## The typing cursor
+
+**Cursor** has a page of its own, with a line that types by itself and shows what you choose. Search on HOME: "cursor", "caret",
+"smooth", "typing".
+
+- **Smooth Cursor**: Slow, Medium (as it starts), Fast or Off. The cursor glides to its new place. What you type is on the
+  screen at once, only the cursor follows, and the next key never waits for it.
+- **Blink**: Casio (on and off), Fade (as it starts), Pulse (never quite gone) or Solid. Solid needs the least power.
+- **Shape**: Casio, Thin, Block, Outline or Underline. Before a fraction, a root or a power, Block, Outline and Underline are
+  Casio's bar, and inserting (SHIFT DEL) and selecting keep Casio's marks.
+
+With Battery Saver the cursor doesn't glide or fade. Solid and the shapes stay.
+
 ## Switching off and on
 
 **Power-off** has a **Style** (what is shown) and an **Effect** (how it goes to black). A small picture under the two shows
 the choice, and it plays when you pick it.
 
 - Styles: CG100+, Casio, Your Screen (the quickest: what you were doing goes to black), Theme, Minimal, Name (your User
-  Name, when one is set), Your Own, Off.
+  Name, when one is set), Your Own File, Off.
 - Effects: CRT, Fade, Shutter, Dissolve, Glitch, Rings.
 
-**Start-up** is off until you choose one: CG100+, Fade, CRT or Your Own. Any key ends it.
+**Start-up Animation** starts as Your Screen: no animation, the screen you left is there at once. The others are CG100+, Fade,
+CRT and Your Own File. Any key ends an animation. Your Screen needs no file, here or in Power-off.
 
-## Your own
+## Your Own File
 
 You need a computer with Python 3 and Pillow (`pip install pillow`), and `mkanim.py` from `cgos/tools/`.
 
@@ -29,7 +43,8 @@ You need a computer with Python 3 and Pillow (`pip install pillow`), and `mkanim
 
 1. Make the file. For switching off it must be called `POWEROFF.CGA`, for switching on `STARTUP.CGA`.
 2. Copy it into the `My files` folder on the calculator.
-3. Choose Your Own: in Power-off > Style, or in Start-up.
+3. Choose Your Own File: in Power-off > Style, or in Start-up Animation. Without the file a message says what is missing, and
+   the setting stays as it was.
 
 The screen is 396 x 224 pixels. A smaller picture is shown in the middle, on black. An animation can be 2 seconds long and
 its file 400 KB at most. When the file is too big, use fewer pictures (`--fps 15`), a smaller size or plainer colours.
