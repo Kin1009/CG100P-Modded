@@ -117,6 +117,7 @@ Not changed in this job.
   forbids the wrong words more exactly for that.
 - Solving for a factor of an identity: both mends are in, one after the other.
 - `gcseboardtest`: rows 8 and 9 of Database and two frames recorded again, because Computer Science has a row of its own now. None of its 279 lists differs otherwise.
+- A towed pair can be on a hill now (#169), so its form has one more row: `v110maths2test` (June 2023, Q19b) presses DOWN once more. The answers are the same.
 - Tests that count DOWN keys to a row break with each new row: letters or the search are safer.
 - A printf in `x_paper2.h` (t_proof) has an argument too many: a warning, harmless.
 
@@ -127,7 +128,8 @@ Not changed in this job.
 
 ## Notes that came in meanwhile
 
-None for this job. The change to one shared main is being made elsewhere; nothing here depends on it.
+One, about the change to one shared `main`: this branch has main and Criftal's pull requests up to #172 in it, as that change needs; AGENTS.md has its new wording
+for pull requests; the earlier join on another branch was not merged, as asked.
 
 ## The last run
 

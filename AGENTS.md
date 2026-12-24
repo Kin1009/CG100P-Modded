@@ -15,8 +15,8 @@ cgos/tests/README.md.
 
 Development happens in the open: every job that passes all the suites lands on `main` with its own commits, and the
 history goes back to the first one (27 Nov 2026): never squashed, never force-pushed. `main` is work in progress; releases are what Casio Unlocked installs.
-Merged pull requests are picked into the maintainer's working copy and tested there too, so keep each one small and about
-one thing. `docs/reports/` says what each job did, `docs/shots/` shows it.
+There is one `main`: merged pull requests and the maintainer's jobs land on it, a job only after all its suites passed on top of the
+newest `main`. Keep each pull request small and about one thing. `docs/reports/` says what each job did, `docs/shots/` shows it.
 
 Keep the root clean: a report goes to `docs/reports/REPORT-NAME.md`, its pictures to `docs/shots/NAME/`, other notes to
 `docs/`.
