@@ -18,7 +18,7 @@ def plain(s):
     s = re.sub(r'\\x([0-9a-f]{2})', lambda g: chr(int(g.group(1), 16)), s)
     s = re.sub('\xe5([\xc0-\xc9])', lambda g: chr(ord(g.group(1)) - 0xc0 + 48), s)
     s = re.sub('\xe5([\xd0-\xd9])', lambda g: chr(ord(g.group(1)) - 0xd0 + 48), s)
-    for a, b in (('\xe5\xcb', '+'), ('\xe5\xcc', '-'), ('\xe5\x43', 'D'), ('\xe6\x43', 'd'), ('\xe6\x91', '->'), ('\xe6\xb2', '#'), ('\xe6\x4b', '\xb5'), ('\xe5\xbe', '\xb1'), ('\xe6\x4f', 'pi'), ('\xe6\x57', 'psi'), ('\xe6\x56', 'chi'), ('\xe5\x51', 'S'), ('\xa9', 'x'), ('\x87', '-'), ('\x9c', '\xb0')): s = s.replace(a, b)
+    for a, b in (('\xe5\xcb', '+'), ('\xe5\xcc', '-'), ('\xe5\x43', 'D'), ('\xe6\x43', 'd'), ('\xe6\x91', '->'), ('\xe6\xb2', '#'), ('\xe6\x4b', '\xb5'), ('\xe5\xbe', '\xb1'), ('\xe6\x4f', 'pi'), ('\xe6\x57', 'psi'), ('\xe6\x56', 'chi'), ('\xe5\x51', 'S'), ('\xe5\x58', 'ohm'), ('\xe6\x42', 'gamma'), ('\xe6\x47', 'theta'), ('\xe6\x4a', 'lambda'), ('\xe6\x55', 'phi'), ('\xe6\x58', 'omega'), ('\xa9', 'x'), ('\x87', '-'), ('\x9c', '\xb0')): s = s.replace(a, b)
     return s
 
 def sim(keys, **env):
@@ -102,6 +102,7 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
             r += 1
             if not G['names']: gr = min(G['rows'], r + 1)
         line = r if r < gr else gr              # (past the last row: the first field)
+        if not G['names'] and r >= G['rows']: keys += ['DOWN']; line = 0      # (a full table: Execute is lit)
     show = lambda: [i for i, x in enumerate(f['f']) if not x['flags'] & HIDE and (x['when'] < 0 or x['on'] >> opt[x['when']] & 1)]
     def go(to):
         nonlocal line
@@ -145,6 +146,8 @@ def play(name, values=(), grid=None, acc=0, subject=None, run=True, start=None, 
         else:
             m = re.match(r'TEXT 72 \d+ (.*)', l)
             if m: err.append(m.group(1))
+            m = re.match(r'TEXT \d+ \d+ (\(-?\d[^ ]*\))$', l)
+            if m: work.append(m.group(1))       # (the value before rounding, in grey, as drawn)
     play.png = p.stdout
     return ans, work, ' '.join(err), keys
 

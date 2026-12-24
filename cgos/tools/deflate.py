@@ -26,19 +26,23 @@ def pack(raw):
     assert zlib.decompress(best) == raw
     return best
 
-def pack_after(raw, before):
-    """V200EDGES: a piece of a longer text, that may refer back to what is unpacked before it (inflate.c's zinflate_piece()):
-    7 % smaller than pieces on their own. 7z takes no such text, so these are zlib's. (The last four bytes are not read.)"""
-    raw, before = bytes(raw), bytes(before)[-32768:]
+def pack64(raw):
+    """for the late packs, which only our own zinflate_late unpacks: Deflate64 (matches from 64 KB back, not 32) if that is smaller,
+    marked by 9 in the first byte."""
+    raw = bytes(raw)
     best = pack(raw)
-    if not before: return best
-    for strat in range(2):
-        for mem in range(6, 10):
-            c = zlib.compressobj(9, zlib.DEFLATED, -15, mem, strat, before)
-            best = min(best, b'\x78\xda' + c.compress(raw) + c.flush() + b'\0' * 4, key=len)
-    assert unpack_after(best, before) == raw
+    exe = shutil.which('7z') or shutil.which('7za')
+    if not exe or len(raw) < 32768: return best
+    with tempfile.TemporaryDirectory() as t:
+        src = os.path.join(t, 'raw')
+        open(src, 'wb').write(raw)
+        for fb in (64, 128, 192, 257):
+            z = os.path.join(t, '%d.zip' % fb)
+            subprocess.run([exe, 'a', '-tzip', '-mm=Deflate64', '-mx=9', '-mfb=%d' % fb, '-mpass=15', z, src], check=True, stdout=subprocess.DEVNULL)
+            b = open(z, 'rb').read()
+            if struct.unpack_from('<H', b, 8)[0] != 9: continue                 # (kept some other way)
+            n, x = struct.unpack_from('<2H', b, 26)
+            size = struct.unpack_from('<I', b, b.index(b'PK\1\2') + 20)[0]
+            assert subprocess.check_output([exe, 'e', '-so', z]) == raw
+            best = min(best, b'\x79\x18' + b[30 + n + x:30 + n + x + size] + struct.pack('>I', zlib.adler32(raw)), key=len)
     return best
-
-def unpack_after(z, before):
-    d = zlib.decompressobj(-15, bytes(before)[-32768:])
-    return d.decompress(z[2:-4])

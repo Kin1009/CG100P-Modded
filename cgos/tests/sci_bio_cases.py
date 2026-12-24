@@ -4,6 +4,110 @@ OPTIONS: scitest checks that every option of every choice is tried."""
 SUBJECT = 'Biology'
 OPTIONS = True
 CASES = [
+ # forms that had few cases: the values are from scipy, or from a sum outside the form (hunt of December)
+ ('Compare % of Totals', 'Total of A=418.0; % of it=54.0; Total of B=833.0; % of that=45.0', {'In A': '225.7', 'In B': '374.9', 'Difference': '149'}, {}),
+ ('Compare % of Totals', 'Total of A=467.0; % of it=57.0; Total of B=183.0; % of that=50.0', {'In A': '266.2', 'In B': '91.50', 'Difference': '175'}, {}),
+ ('Compare % of Totals', 'Total of A=574.0; % of it=76.0; Total of B=103.0; % of that=30.0', {'In A': '436.2', 'In B': '30.90', 'Difference': '405'}, {}),
+ ('Compare % of Totals', 'Total of A=99.8; % of it=77.0; Total of B=630.0; % of that=5.9', {'In A': '76.85', 'In B': '37.17', 'Difference': '39.7'}, {}),
+ ('Compare % of Totals', 'Total of A=884.0; % of it=92.0; Total of B=595.0; % of that=59.0', {'In A': '813.3', 'In B': '351.1', 'Difference': '462'}, {}),
+ ('Compare % of Totals', 'Total of A=159.0; % of it=3.4; Total of B=485.0; % of that=7.5', {'In A': '5.406', 'In B': '36.38', 'Difference': '31.0'}, {}),
+ ('Allele Frequencies', 'Number with AA=6; Number with Aa=11; Number with aa=75', {'Allele A, p': '0.125', 'Allele a, q': '0.875', 'Expected AA': '1.438', 'Expected Aa': '20.13', 'Expected aa': '70.44'}, {}),
+ ('Hardy-Weinberg', 'Number with AA=6; Number with Aa=11; Number with aa=75', {'Allele A, p': '0.125', 'Allele a, q': '0.875', 'Expected AA': '1.438', 'Expected Aa': '20.13', 'Expected aa': '70.44'}, {}),
+ ('Allele Frequencies', 'Number with AA=16; Number with Aa=54; Number with aa=16', {'Allele A, p': '0.500', 'Allele a, q': '0.500', 'Expected AA': '21.50', 'Expected Aa': '43.00', 'Expected aa': '21.50'}, {}),
+ ('Hardy-Weinberg', 'Number with AA=16; Number with Aa=54; Number with aa=16', {'Allele A, p': '0.500', 'Allele a, q': '0.500', 'Expected AA': '21.50', 'Expected Aa': '43.00', 'Expected aa': '21.50'}, {}),
+ ('Allele Frequencies', 'Number with AA=40; Number with Aa=52; Number with aa=11', {'Allele A, p': '0.641', 'Allele a, q': '0.359', 'Expected AA': '42.29', 'Expected Aa': '47.42', 'Expected aa': '13.29'}, {}),
+ ('Hardy-Weinberg', 'Number with AA=40; Number with Aa=52; Number with aa=11', {'Allele A, p': '0.641', 'Allele a, q': '0.359', 'Expected AA': '42.29', 'Expected Aa': '47.42', 'Expected aa': '13.29'}, {}),
+ ('Allele Frequencies', 'Number with AA=5; Number with Aa=90; Number with aa=3', {'Allele A, p': '0.510', 'Allele a, q': '0.490', 'Expected AA': '25.51', 'Expected Aa': '48.98', 'Expected aa': '23.51'}, {}),
+ ('Hardy-Weinberg', 'Number with AA=5; Number with Aa=90; Number with aa=3', {'Allele A, p': '0.510', 'Allele a, q': '0.490', 'Expected AA': '25.51', 'Expected Aa': '48.98', 'Expected aa': '23.51'}, {}),
+ ('Allele Frequencies', 'Number with AA=30; Number with Aa=29; Number with aa=9', {'Allele A, p': '0.654', 'Allele a, q': '0.346', 'Expected AA': '29.12', 'Expected Aa': '30.76', 'Expected aa': '8.121'}, {}),
+ ('Hardy-Weinberg', 'Number with AA=30; Number with Aa=29; Number with aa=9', {'Allele A, p': '0.654', 'Allele a, q': '0.346', 'Expected AA': '29.12', 'Expected Aa': '30.76', 'Expected aa': '8.121'}, {}),
+ ('Allele Frequencies', 'Number with AA=63; Number with Aa=51; Number with aa=53', {'Allele A, p': '0.530', 'Allele a, q': '0.470', 'Expected AA': '46.90', 'Expected Aa': '83.20', 'Expected aa': '36.90'}, {}),
+ ('Hardy-Weinberg', 'Number with AA=63; Number with Aa=51; Number with aa=53', {'Allele A, p': '0.530', 'Allele a, q': '0.470', 'Expected AA': '46.90', 'Expected Aa': '83.20', 'Expected aa': '36.90'}, {}),
+ ('Generations, x Number', 'Number in the first=58; Each one produces=4; Fraction that breed=1/2; Which generation=6', {'Number in it': '1856'}, {}),
+ ('Generations, x Number', 'Number in the first=85; Each one produces=8; Fraction that breed=1/2; Which generation=4', {'Number in it': '5440'}, {}),
+ ('Generations, x Number', 'Number in the first=48; Each one produces=4; Fraction that breed=1/2; Which generation=4', {'Number in it': '384'}, {}),
+ ('Generations, x Number', 'Number in the first=47; Each one produces=2; Fraction that breed=1/2; Which generation=5', {'Number in it': '47'}, {}),
+ ('Generations, x Number', 'Number in the first=20; Each one produces=6; Fraction that breed=1/2; Which generation=3', {'Number in it': '180'}, {}),
+ ('How Many Times', 'The greater one=651.0; The other one=2.42', {'Times greater (ratio)': '269 : 1'}, {}),
+ ('How Many Times', 'The greater one=445.0; The other one=20.5', {'Times greater (ratio)': '21.7 : 1'}, {}),
+ ('How Many Times', 'The greater one=630.0; The other one=9.16', {'Times greater (ratio)': '68.8 : 1'}, {}),
+ ('How Many Times', 'The greater one=483.0; The other one=39.4', {'Times greater (ratio)': '12.3 : 1'}, {}),
+ ('How Many Times', 'The greater one=704.0; The other one=17.9', {'Times greater (ratio)': '39.3 : 1'}, {}),
+ ('Share in a Ratio', 'Total=113.0; Part 1=4; Part 2=4; Part 3=1; Part 4=6', {'Share 1': '30.1', 'Share 2': '30.1', 'Share 3': '7.53', 'Share 4': '45.2'}, {}),
+ ('Share in a Ratio', 'Total=366.0; Part 1=8; Part 2=3; Part 3=8; Part 4=3', {'Share 1': '133', 'Share 2': '49.9', 'Share 3': '133', 'Share 4': '49.9'}, {}),
+ ('Share in a Ratio', 'Total=787.0; Part 1=3; Part 2=3; Part 3=5; Part 4=4', {'Share 1': '157', 'Share 2': '157', 'Share 3': '262', 'Share 4': '210'}, {}),
+ ('Share in a Ratio', 'Total=745.0; Part 1=4; Part 2=4; Part 3=3; Part 4=9', {'Share 1': '149', 'Share 2': '149', 'Share 3': '112', 'Share 4': '335'}, {}),
+ ('Share in a Ratio', 'Total=217.0; Part 1=7; Part 2=8; Part 3=2; Part 4=7', {'Share 1': '63.3', 'Share 2': '72.3', 'Share 3': '18.1', 'Share 4': '63.3'}, {}),
+ ('% of a % of a %', 'Starting=1380.0; First %=14.0; then this % of it=49.0; Of that=that %; then divide=6', {'Answer': '15.8'}, {}),
+ ('% of a % of a %', 'Starting=2910.0; First %=65.0; then this % of it=27.0; Of that=the rest; then divide=9', {'Answer': '153'}, {}),
+ ('% of a % of a %', 'Starting=3350.0; First %=20.0; then this % of it=66.0; Of that=that %; then divide=3', {'Answer': '147'}, {}),
+ ('% of a % of a %', 'Starting=2010.0; First %=46.0; then this % of it=61.0; Of that=the rest; then divide=3', {'Answer': '120'}, {}),
+ ('% of a % of a %', 'Starting=3240.0; First %=83.0; then this % of it=22.0; Of that=that %; then divide=2', {'Answer': '296'}, {}),
+ ('Correlation, r', 'Probability=0.05', {'r': '-0.5409', 'Degrees of freedom': '4', 'Critical value': '0.8114', 'Result': 'not significant'}, dict(table=[['4.39', '86.8'], ['21.2', '101.1'], ['13.2', '103.0'], ['3.28', '118.8'], ['14.8', '88.9'], ['27.0', '78.1']])),
+ ("Spearman's Rank", '', {'rs': '-0.6000'}, dict(table=[['4.39', '86.8'], ['21.2', '101.1'], ['13.2', '103.0'], ['3.28', '118.8'], ['14.8', '88.9'], ['27.0', '78.1']])),
+ ('Correlation, r', 'Probability=0.01', {'r': '0.9395', 'Degrees of freedom': '6', 'Critical value': '0.8343', 'Result': 'significant'}, dict(table=[['48.2', '230.6'], ['2.04', '141.7'], ['32.2', '175.5'], ['24.6', '193.3'], ['36.8', '220.3'], ['16.6', '175.0'], ['50.0', '227.5'], ['4.69', '122.1']])),
+ ("Spearman's Rank", '', {'rs': '0.9286'}, dict(table=[['48.2', '230.6'], ['2.04', '141.7'], ['32.2', '175.5'], ['24.6', '193.3'], ['36.8', '220.3'], ['16.6', '175.0'], ['50.0', '227.5'], ['4.69', '122.1']])),
+ ('Correlation, r', 'Probability=0.001', {'r': '-0.9229', 'Degrees of freedom': '8', 'Critical value': '0.8721', 'Result': 'significant'}, dict(table=[['1.61', '137.1'], ['4.54', '112.0'], ['5.44', '97.7'], ['6.66', '105.5'], ['13.6', '120.2'], ['21.4', '77.0'], ['17.2', '70.9'], ['46.8', '18.5'], ['35.0', '60.7'], ['23.4', '74.3']])),
+ ("Spearman's Rank", '', {'rs': '-0.8788'}, dict(table=[['1.61', '137.1'], ['4.54', '112.0'], ['5.44', '97.7'], ['6.66', '105.5'], ['13.6', '120.2'], ['21.4', '77.0'], ['17.2', '70.9'], ['46.8', '18.5'], ['35.0', '60.7'], ['23.4', '74.3']])),
+ ('Correlation, r', 'Probability=0.05', {'r': '0.8696', 'Degrees of freedom': '10', 'Critical value': '0.5760', 'Result': 'significant'}, dict(table=[['37.9', '200.8'], ['17.8', '138.2'], ['46.6', '213.0'], ['25.4', '183.5'], ['12.8', '164.9'], ['20.8', '158.6'], ['13.3', '172.1'], ['32.1', '177.2'], ['40.4', '211.1'], ['38.0', '185.2'], ['10.8', '128.3'], ['11.5', '153.7']])),
+ ("Spearman's Rank", '', {'rs': '0.9091'}, dict(table=[['37.9', '200.8'], ['17.8', '138.2'], ['46.6', '213.0'], ['25.4', '183.5'], ['12.8', '164.9'], ['20.8', '158.6'], ['13.3', '172.1'], ['32.1', '177.2'], ['40.4', '211.1'], ['38.0', '185.2'], ['10.8', '128.3'], ['11.5', '153.7']])),
+ ('Correlation, r', 'Probability=0.01', {'r': '-0.8195', 'Degrees of freedom': '13', 'Critical value': '0.6411', 'Result': 'significant'}, dict(table=[['14.8', '117.9'], ['18.4', '65.2'], ['32.8', '39.8'], ['28.6', '78.1'], ['32.4', '35.9'], ['20.9', '94.9'], ['10.3', '93.0'], ['38.7', '17.8'], ['14.1', '69.6'], ['39.2', '23.4'], ['40.0', '32.6'], ['49.2', '19.4'], ['6.65', '82.6'], ['6.34', '90.1'], ['27.2', '94.4']])),
+ ("Spearman's Rank", '', {'rs': '-0.7429'}, dict(table=[['14.8', '117.9'], ['18.4', '65.2'], ['32.8', '39.8'], ['28.6', '78.1'], ['32.4', '35.9'], ['20.9', '94.9'], ['10.3', '93.0'], ['38.7', '17.8'], ['14.1', '69.6'], ['39.2', '23.4'], ['40.0', '32.6'], ['49.2', '19.4'], ['6.65', '82.6'], ['6.34', '90.1'], ['27.2', '94.4']])),
+ ('Mean and SD', '', {'Mean': '69.40', 'Standard deviation': '19.7', 'Standard error': '11.4', 'Median': '71.40', 'Range': '39.20'}, dict(table=[['88.0'], ['48.8'], ['71.4']])),
+ ('Mean and SD', '', {'Mean': '45.814', 'Standard deviation': '32.2', 'Standard error': '14.4', 'Median': '32.000', 'Range': '73.630'}, dict(table=[['29.5'], ['82.0'], ['77.2'], ['32.0'], ['8.37']])),
+ ('Mean and SD', '', {'Mean': '44.929', 'Standard deviation': '27.7', 'Standard error': '9.78', 'Median': '47.200', 'Range': '69.470'}, dict(table=[['40.2'], ['50.0'], ['69.4'], ['44.4'], ['3.53'], ['73.0'], ['6.7'], ['72.2']])),
+ ('Mean and SD', '', {'Mean': '47.87', 'Standard deviation': '26.2', 'Standard error': '7.88', 'Median': '47.00', 'Range': '71.70'}, dict(table=[['16.4'], ['30.8'], ['71.1'], ['13.5'], ['14.2'], ['47.0'], ['65.4'], ['75.8'], ['62.4'], ['85.2'], ['44.8']])),
+ ('Mean and SD', '', {'Mean': '48.544', 'Standard deviation': '24.8', 'Standard error': '6.40', 'Median': '47.900', 'Range': '76.840'}, dict(table=[['85.5'], ['8.66'], ['20.7'], ['47.9'], ['26.8'], ['65.9'], ['57.9'], ['47.5'], ['76.1'], ['50.8'], ['28.7'], ['34.9'], ['76.2'], ['81.1'], ['19.5']])),
+ ('Total of Many', 'Number of them=891; Number from each=20; Mass of one=8.72 g; % that count=61.0; Each changes=33; Total mass=? g', {'Total mass': '1.26x105 g'}, {}),
+ ('Total of Many', 'Number of them=529; Number from each=27; Mass of one=3.76 g; % that count=29.0; Each changes=-40; Total mass=? g', {'Total mass': '9340 g'}, {}),
+ ('Total of Many', 'Number of them=639; Number from each=50; Mass of one=0.347 g; % that count=97.0; Each changes=26; Total mass=? g', {'Total mass': '13600 g'}, {}),
+ ('Total of Many', 'Number of them=430; Number from each=71; Mass of one=7.23 g; % that count=64.0; Each changes=22; Total mass=? g', {'Total mass': '1.72x105 g'}, {}),
+ ('Total of Many', 'Number of them=115; Number from each=90; Mass of one=1.58 g; % that count=94.0; Each changes=18; Total mass=? g', {'Total mass': '18100 g'}, {}),
+ ('Total=RatexAreaxTime', 'Amount in=mg; and per=min; Rate=4.02; Mass or=86.2; Time=18.5 h', {'Total': '3.85x105 mg'}, {}),
+ ('Total=RatexAreaxTime', 'Amount in=mg; and per=s; Rate=2.79; Mass or=43.6; Time=3.41 h', {'Total': '1.49x106 mg'}, {}),
+ ('Total=RatexAreaxTime', 'Amount in=mg; and per=h; Rate=4.19; Mass or=73.8; Time=18.1 h', {'Total': '5600 mg'}, {}),
+ ('Total=RatexAreaxTime', 'Amount in=mg; and per=day; Rate=4.55; Mass or=29.9; Time=4.64 h', {'Total': '26.3 mg'}, {}),
+ ('Total=RatexAreaxTime', 'Amount in=mg; and per=week; Rate=5.75; Mass or=83.4; Time=3.46 h', {'Total': '9.88 mg'}, {}),
+ ('t-Test, Paired', 'Probability=0.05', {'t': '2.152', 'Degrees of freedom': '4', 'Critical value': '2.776', 'Result': 'not significant'}, dict(table=[['13.7', '15.9'], ['25.3', '26.8'], ['17.5', '19.5'], ['15.9', '19.3'], ['25.9', '24.8']])),
+ ('t-Test, Unpaired', 'Probability=0.05', {'t': '0.5010', 'Degrees of freedom': '8', 'Critical value': '2.306', 'Result': 'not significant'}, dict(table=[['13.7', '15.9'], ['25.3', '26.8'], ['17.5', '19.5'], ['15.9', '19.3'], ['25.9', '24.8']])),
+ ('t-Test, Paired', 'Probability=0.01', {'t': '3.100', 'Degrees of freedom': '6', 'Critical value': '3.707', 'Result': 'not significant'}, dict(table=[['16.1', '15.9'], ['28.9', '34.8'], ['29.2', '35.9'], ['25.9', '33.7'], ['35.5', '36.3'], ['28.4', '29.2'], ['35.7', '43.8']])),
+ ('t-Test, Unpaired', 'Probability=0.01', {'t': '1.040', 'Degrees of freedom': '12', 'Critical value': '3.055', 'Result': 'not significant'}, dict(table=[['16.1', '15.9'], ['28.9', '34.8'], ['29.2', '35.9'], ['25.9', '33.7'], ['35.5', '36.3'], ['28.4', '29.2'], ['35.7', '43.8']])),
+ ('t-Test, Paired', 'Probability=0.001', {'t': '2.102', 'Degrees of freedom': '8', 'Critical value': '5.041', 'Result': 'not significant'}, dict(table=[['16.5', '18.6'], ['40.0', '46.5'], ['36.6', '35.1'], ['14.0', '15.8'], ['17.2', '22.4'], ['31.8', '29.0'], ['17.8', '17.2'], ['12.9', '18.1'], ['35.0', '42.9']])),
+ ('t-Test, Unpaired', 'Probability=0.001', {'t': '0.4954', 'Degrees of freedom': '16', 'Critical value': '4.015', 'Result': 'not significant'}, dict(table=[['16.5', '18.6'], ['40.0', '46.5'], ['36.6', '35.1'], ['14.0', '15.8'], ['17.2', '22.4'], ['31.8', '29.0'], ['17.8', '17.2'], ['12.9', '18.1'], ['35.0', '42.9']])),
+ ('t-Test, Paired', 'Probability=0.05', {'t': '2.496', 'Degrees of freedom': '11', 'Critical value': '2.201', 'Result': 'significant'}, dict(table=[['39.1', '42.9'], ['13.5', '12.3'], ['25.2', '24.4'], ['32.7', '32.1'], ['25.1', '32.2'], ['30.6', '39.5'], ['15.7', '23.8'], ['12.1', '10.2'], ['13.2', '10.9'], ['11.1', '19.5'], ['26.6', '29.1'], ['25.4', '31.6']])),
+ ('t-Test, Unpaired', 'Probability=0.05', {'t': '0.7737', 'Degrees of freedom': '22', 'Critical value': '2.074', 'Result': 'not significant'}, dict(table=[['39.1', '42.9'], ['13.5', '12.3'], ['25.2', '24.4'], ['32.7', '32.1'], ['25.1', '32.2'], ['30.6', '39.5'], ['15.7', '23.8'], ['12.1', '10.2'], ['13.2', '10.9'], ['11.1', '19.5'], ['26.6', '29.1'], ['25.4', '31.6']])),
+ ('t-Test, Paired', 'Probability=0.01', {'t': '5.975', 'Degrees of freedom': '14', 'Critical value': '2.977', 'Result': 'significant'}, dict(table=[['19.8', '17.0'], ['24.0', '31.7'], ['25.5', '32.1'], ['22.9', '28.4'], ['28.0', '35.3'], ['10.4', '15.0'], ['31.0', '32.9'], ['35.3', '39.5'], ['15.4', '18.5'], ['23.6', '32.4'], ['32.2', '38.9'], ['22.2', '22.3'], ['15.9', '23.8'], ['15.0', '20.9'], ['25.4', '31.7']])),
+ ('t-Test, Unpaired', 'Probability=0.01', {'t': '1.809', 'Degrees of freedom': '28', 'Critical value': '2.763', 'Result': 'not significant'}, dict(table=[['19.8', '17.0'], ['24.0', '31.7'], ['25.5', '32.1'], ['22.9', '28.4'], ['28.0', '35.3'], ['10.4', '15.0'], ['31.0', '32.9'], ['35.3', '39.5'], ['15.4', '18.5'], ['23.6', '32.4'], ['32.2', '38.9'], ['22.2', '22.3'], ['15.9', '23.8'], ['15.0', '20.9'], ['25.4', '31.7']])),
+ ('Blood Group Cross', 'Parent 1=I(A)I(O); Parent 2=I(B)I(O)', {'Group AB': '1/4=0.25', 'Group A': '1/4=0.25', 'Group B': '1/4=0.25', 'Group O': '1/4=0.25'}, {}),
+ ('Blood Group Cross', 'Parent 1=I(A)I(B); Parent 2=I(O)I(O)', {'Group A': '1/2=0.5', 'Group B': '1/2=0.5'}, {}),
+ ('Blood Group Cross', 'Parent 1=I(A)I(B); Parent 2=I(A)I(O)', {'Group A': '1/2=0.5', 'Group AB': '1/4=0.25', 'Group B': '1/4=0.25'}, {}),
+ ('Blood Group Cross', 'Parent 1=I(B)I(O); Parent 2=I(B)I(O)', {'Group B': '3/4=0.75', 'Group O': '1/4=0.25'}, {}),
+ ('Blood Group Cross', 'Parent 1=I(A)I(B); Parent 2=I(A)I(B)', {'Group A': '1/4=0.25', 'Group AB': '1/2=0.5', 'Group B': '1/4=0.25'}, {}),
+ ('Chi2: Table', 'Probability=0.05', {'Chi-squared': '10.28', 'Degrees of freedom': '1', 'Critical value': '3.841', 'Result': 'significant'}, dict(table=[['60', '33', '', ''], ['16', '29', '', '']])),
+ ('Chi2: Table', 'Probability=0.01', {'Chi-squared': '10.92', 'Degrees of freedom': '2', 'Critical value': '9.210', 'Result': 'significant'}, dict(table=[['42', '52', '31', ''], ['57', '35', '56', '']])),
+ ('Chi2: Table', 'Probability=0.001', {'Chi-squared': '24.06', 'Degrees of freedom': '4', 'Critical value': '18.47', 'Result': 'significant'}, dict(table=[['19', '33', '21', ''], ['54', '19', '12', ''], ['59', '29', '27', '']])),
+ ('Chi2: Table', 'Probability=0.05', {'Chi-squared': '14.54', 'Degrees of freedom': '3', 'Critical value': '7.815', 'Result': 'significant'}, dict(table=[['38', '14', '8', '30'], ['48', '47', '11', '22']])),
+ ('Chi2: Table', 'Probability=0.01', {'Chi-squared': '51.02', 'Degrees of freedom': '6', 'Critical value': '16.81', 'Result': 'significant'}, dict(table=[['25', '50', '27', ''], ['29', '21', '50', ''], ['33', '44', '19', ''], ['42', '12', '32', '']])),
+ ('Meiosis: Combinations', 'Diploid=4', {'Homologous pairs, n': '2', 'Different gametes': '4', 'After fertilisation': '16'}, {}),
+ ('Meiosis: Combinations', 'Diploid=8', {'Homologous pairs, n': '4', 'Different gametes': '16', 'After fertilisation': '256'}, {}),
+ ('Meiosis: Combinations', 'Diploid=14', {'Homologous pairs, n': '7', 'Different gametes': '128', 'After fertilisation': '16384'}, {}),
+ ('Meiosis: Combinations', 'Diploid=20', {'Homologous pairs, n': '10', 'Different gametes': '1024', 'After fertilisation': '1048576'}, {}),
+ ('Meiosis: Combinations', 'Diploid=38', {'Homologous pairs, n': '19', 'Different gametes': '524288', 'After fertilisation': '2.75x1011'}, {}),
+ ('Potometer, Bubble', 'Diameter=1.46; Distance=47.0; Time=9.25 min; Rate per=h', {'Volume': '78.7 mm3', 'Rate': '510 mm3 h-1'}, {}),
+ ('Potometer, Bubble', 'Diameter=1.38; Distance=31.6; Time=16.4 min; Rate per=h', {'Volume': '47.3 mm3', 'Rate': '173 mm3 h-1'}, {}),
+ ('Potometer, Bubble', 'Diameter=1.6; Distance=27.9; Time=28.0 min; Rate per=h', {'Volume': '56 mm3', 'Rate': '120 mm3 h-1'}, {}),
+ ('Potometer, Bubble', 'Diameter=2.09; Distance=68.6; Time=1.78 min; Rate per=h', {'Volume': '235 mm3', 'Rate': '7930 mm3 h-1'}, {}),
+ ('Potometer, Bubble', 'Diameter=2.39; Distance=54.8; Time=19.4 min; Rate per=h', {'Volume': '246 mm3', 'Rate': '760 mm3 h-1'}, {}),
+ ('Probability: Multiply', 'Probability=0.42; and of another=0.67; Number=154', {'Probability': '0.281', 'as a percentage': '28.1 %', 'Number expected': '43.34'}, {}),
+ ('Probability: Multiply', 'Probability=0.28; and of another=0.73; Number=146', {'Probability': '0.204', 'as a percentage': '20.4 %', 'Number expected': '29.84'}, {}),
+ ('Probability: Multiply', 'Probability=0.25; and of another=0.75; Number=320', {'Probability': '0.188', 'as a percentage': '18.8 %', 'Number expected': '60.00'}, {}),
+ ('Probability: Multiply', 'Probability=0.5; and of another=0.0625; Number=320', {'Probability': '0.0313', 'as a percentage': '3.13 %', 'Number expected': '10.00'}, {}),
+ ('Probability: Multiply', 'Probability=0.1; and of another=0.35; Number=320', {'Probability': '0.0350', 'as a percentage': '3.50 %', 'Number expected': '11.20'}, {}),
+ ('Rate=1/Time', 'Time=45.9; Divide=1', {'Rate': '0.0218 s-1'}, {}),
+ ('Rate=1/Time', 'Time=288.0; Divide=1000', {'Rate': '3.472 s-1'}, {}),
+ ('Rate=1/Time', 'Time=75.8; Divide=1', {'Rate': '0.0132 s-1'}, {}),
+ ('Rate=1/Time', 'Time=213.0; Divide=100', {'Rate': '0.4695 s-1'}, {}),
+ ('Rate=1/Time', 'Time=18.0; Divide=10', {'Rate': '0.556 s-1'}, {}),
  # --- Biological Molecules
  ('Dilution, Stock', 'Conc. of stock=1; Conc. wanted=0.04; Total=20', {'Volume of stock': '0.80 cm3', 'Volume of water': '19.2 cm3', 'Dilution factor': '25'},
   dict(paper='Jun19 P1 08.1', marks=2, unit='Conc. of stock=1000 mmol dm-3; Conc. wanted=40 mmol dm-3; Total=20', zero='Total', miss='Total=20', bad='Conc. of stock=1; Conc. wanted=2; Total=20')),
@@ -40,6 +144,13 @@ CASES = [
  ('Magnification', 'Size of image=4.5; Magnification=500; Uncertainty, ruler=1', {'Actual size': '9.0 \xb5m', 'Uncertainty, size \xb1': '2.0 \xb5m'},
   dict(paper='Jun19 P1 01.3', marks=2, unit='Size of image=0.45 cm; Magnification=500; Uncertainty, ruler=1', zero='Magnification', miss='Size of image=4.5', bad='Size of image=-4.5; Magnification=500')),
  ('Magnification', 'Size of image=50; Actual size=2.5', {'Magnification': '20000'}, {}),
+ ('Magnification', 'Size of image=4.5; Actual size=30 mm', {}, dict(work=['Check the value: Magnification=0.15'])),
+ ('Water Potential', 'Solute=-1.1 MPa; Pressure=0.4 MPa; psi of the=-0.7 MPa', {'Water moves': 'no net movement'}, {}),
+ ('Water Potential', 'Solute=-0.9 MPa; Pressure=0.6 MPa; psi of the=-0.3 MPa', {'Water moves': 'no net movement'}, {}),
+ ('Water Potential', 'Solute=-1200; Pressure=500; psi of the=-0.7 MPa', {'Water moves': 'no net movement'}, {}),
+ ('Do SD Bars Overlap?', 'The question=2 SD; Mean of A=3.3; SD, 2 SD or SE of A=0.6; Mean of B=4.2; SD, 2 SD or SE of B=0.3', {'The bars': 'overlap'}, dict(work=['just touch'])),
+ ('Do SD Bars Overlap?', 'The question=2 SD; Mean of A=12; SD, 2 SD or SE of A=1.5; Mean of B=15; SD, 2 SD or SE of B=1.5', {'The bars': 'overlap'}, dict(work=['just touch'])),
+ ('Water Potential', 'Solute=-0.42; Pressure=0.20', {}, dict(work=['Check the unit: Solute', 'Is it in MPa?'])),
  ('Scale Bar', 'Scale bar, m=20; Scale bar, its=10; Size of image=50', {'Magnification': '2000', 'Actual size': '25 \xb5m'}, dict(unit='Scale bar, m=2.0 cm; Scale bar, its=0.010 mm; Size of image=50', zero='Scale bar, its', miss='Scale bar, m=20', bad='Scale bar, m=-20; Scale bar, its=10')),
  ('Eyepiece Graticule', 'Stage divisions=10; Same=40; Object=24', {'One eyepiece division': '2.5 \xb5m', 'Actual size': '60 \xb5m'}, dict(unit='One stage=10 \xb5m; Stage divisions=10; Same=40; Object=24', zero='Same', miss='Object=24', bad='Stage divisions=-10; Same=40')),
  ('Mitotic Index', 'Cells in mitosis=12; Total=80; Length=24', {'Mitotic index': '0.15', 'Time in the stage': '3.6 h'}, dict(unit='Cells in mitosis=12; Total=80; Length=1440 min', zero='Total', miss='Total=80', bad='Cells in mitosis=90; Total=80')),
@@ -111,9 +222,13 @@ CASES = [
  ('Dose for Body Mass', 'Dose=35; Body mass in=g; Body mass=230.45', {'Mass of drug': '8.07x10-3 g'}, dict(paper='Jun22 P2 08.1', marks=2, acc=8, unit='Dose=35; Body mass in=kg; Body mass=0.23045', zero='Body mass', miss='Dose=35', bad='Dose=-35; Body mass in=g; Body mass=2')),
  # --- Genetics, Populations
  ('Hardy-Weinberg', 'Dominant=64', {'Aa, carriers: 2pq': '48 %', 'Allele a (recessive), q': '0.60'}, dict(paper='Jun19 P2 06.5', marks=2, unit='Dominant=0.64 (0 to 1)', miss='', bad='Dominant=164', zero='Number in population=0')),
- ('Hardy-Weinberg', 'aa, recessive=9.0', {'Aa, carriers: 2pq': '42 %'}, dict(paper='Jun20 P2 06.4', marks=2)),
+ ('Hardy-Weinberg', 'Recessive feature=9.0', {'Aa, carriers: 2pq': '42 %'}, dict(paper='Jun20 P2 06.4', marks=2)),
  ('Hardy-Weinberg', 'Number in population=400; Number with aa=36', {'Allele a (recessive), q': '0.300', 'Number with Aa': '168', 'Number with AA': '196'}, {}),    # q2 = .09; .42*400, .49*400
  ('Hardy-Weinberg', 'Aa, carriers=32', {'One allele': '0.8', 'The other allele': '0.2'}, dict(bad='Aa, carriers=60')),      # 2*.8*.2
+ ('Hardy-Weinberg', 'Recessive=0.04', {'Dominant feature': '99.96 %'}, {}),
+ ('Hardy-Weinberg', 'Number with aa=1; Number in=2500', {'Dominant feature': '99.96 %'}, {}),
+ ('Hardy-Weinberg', 'Number with AA=20; Number with Aa=50; Number with aa=30', {'Allele A, p': '0.45', 'Expected Aa': '49.5'}, dict(bad='Number with AA=20; Number with Aa=50; Number with aa=30; Number in=110')),
+ ('Growth Rate Constant', 'Number at the start=100; Number at the end=800; Time between=3', {'Growth rate constant': '0.693 h-1'}, dict(work=['k=(ln N-ln N0)/t'])),
  ('Allele Frequencies', 'Number with AA=20; Number with Aa=50; Number with aa=30', {'Allele A, p': '0.45', 'Allele a, q': '0.55', 'Expected AA': '20.25', 'Expected Aa': '49.5', 'Expected aa': '30.25'}, dict(zero='Number with AA=0; Number with Aa=0; Number with aa=0', miss='Number with AA=20', bad='Number with AA=2.5; Number with Aa=5; Number with aa=3')),
  ('Three Alleles, ABO', 'Allele I(A)=0.15; Allele I(O)=0.65', {'Allele I(B), q': '0.20', 'Group O': '42 %'}, dict(paper='Jun22 P2 06.4', marks=1, miss='Allele I(A)=0.15', bad='Allele I(A)=0.75; Allele I(O)=0.65')),
  ('Three Alleles, ABO', 'Group A=45; Group O=36', {'Allele I(O), r': '0.60', 'Allele I(A), p': '0.30', 'Allele I(B), q': '0.10'}, {}),      # sqrt .81 - .6
@@ -207,8 +322,8 @@ CASES = [
  ('Rate', 'Amount in=mm; or the change=(2e3+1e3)*2; Time=6 s; Rate per=s', {'Rate': '1000 mm s-1'}, {}),
  ('Compare % of Totals', 'Total of A=180; % of it=0.74 (0 to 1); Total of B=180; % of that=0.58 (0 to 1)', {'Difference': '28.8'}, dict(paper='Jun21 P2 06.4', marks=2)),
  ('Compare % of Totals', 'Total of A=180; % of it=0.74; Total of B=180; % of that=0.58', {'Difference': '0.288'}, dict(work=['% of it: 0.74 %. A proportion?', '% of that: 0.58 %. A proportion?'])),
- ('Hardy-Weinberg', 'aa, recessive=2/34 (0 to 1)', {'Aa, carriers: 2pq': '36.7 %'}, dict(bad='aa, recessive=2/34')),       # q=.2425, 2pq=.3674
- ('Hardy-Weinberg', 'aa, recessive=0.05', {'Allele a (recessive), q': '0.022'}, dict(work=['A proportion? Choose (0 to 1)'])),        # sqrt(.0005)
+ ('Hardy-Weinberg', 'Recessive feature=2/34 (0 to 1)', {'Aa, carriers: 2pq': '36.7 %'}, dict(bad='Recessive feature=2/34')),       # q=.2425, 2pq=.3674
+ ('Hardy-Weinberg', 'Recessive feature=0.05', {'Allele a (recessive), q': '0.022'}, dict(work=['A proportion? Choose (0 to 1)'])),        # sqrt(.0005)
  ('% of a % of a %', 'Starting=229e6; First %=94; Of the start=the rest; then this % of it=61', {'Answer': '8.38x106'}, dict(paper='Jun23 P1 03.4', marks=1, work=['The rest: 100-94=6 %'])),
  ('% of a % of a %', 'Starting=229e6; First %=94; then this % of it=61', {'Answer': '1.31x108'}, dict(work=['of the first part, not of the rest'])),
  ('% of a % of a %', 'Starting=800; First %=97+0.5; Of the start=the rest', {'Answer': '20'}, dict(paper='Jun24 P1 09.1', marks=1, bad='Starting=800; First %=120; Of the start=the rest', miss='Starting=800; First %=20; Of that=the rest')),
@@ -253,6 +368,31 @@ CASES = [
  ('Total=RatexAreaxTime', 'Amount in=mg; Rate for=g; and per=week; Rate=2.0; Mass=3.0; Time=14 days', {'Total': '12 mg'}, {}),
  ('Dose for Body Mass', 'Dose=5.0; Body mass in=kg; Body mass=82', {'Mass of drug': '0.41 g'}, {}),
  ('Sex-Linked Cross', 'Mother=X(a)X(a); Father=X(a)Y; Second gene=F-; Mother, gene F=ff; Father, gene F=ff', {'Phenotype ratio': '1 : 1', 'Son, with it': '1/2, 50 %'}, {}),
+ # --- The third round: June 2017 and 2018, and two others worked by hand for each
+ ('Population Growth', 'Number at the start=1; Time for=8 h; 1st division=24 h; Time=3 days; Volume of them=4.2e-3 mm3', {'Number at the end': '128', 'Mean volume of one': '3.3x10-5 mm3'}, dict(paper='Jun17 P1 02.4', marks=2)),        # 1+48/8=7
+ ('Population Growth', 'Number at the start=1; Time for=8 h; Time=3 days', {'Number at the end': '512'}, dict(work=['the first too'])),
+ ('Population Growth', 'Number at the start=10; Time for=20; 1st division=60; Time=3', {'Number at the end': '1280'}, dict(bad='Number at the start=10; Time for=20; 1st division=300; Time=3')),        # 1+120/20=7
+ ('Population Growth', 'Number at the start=1; Time for=12 h; 1st division=30 h; Time=54 h', {'Number at the end': '8'}, {}),         # 1+24/12=3
+ ('Genetic Cross', 'Parent 1, gene A=aa; Parent 2, gene A=Aa; Second gene=yes; Parent 1, gene B=bb; Parent 2, gene B=Bb; One gene=bb hides', {'Phenotype ratio': '1 : 2 : 1', 'Phenotype bb': '1/2, 50 %'}, dict(paper='Jun17 P2 07.4', marks=3)),
+ ('Genetic Cross', 'Second gene=yes; One gene=bb hides', {'Phenotype ratio': '9 : 4 : 3'}, dict(work=['added together'])),
+ ('Genetic Cross', 'Second gene=yes; One gene=B hides', {'Phenotype ratio': '12 : 3 : 1'}, {}),
+ ('Genetic Cross', 'Second gene=yes; One gene=aa hides', {'Phenotype ratio': '9 : 3 : 4'}, {}),
+ ('Genetic Cross', 'Second gene=yes; One gene=A hides', {'Phenotype ratio': '12 : 3 : 1'}, {}),
+ ('Genetic Cross', 'Second gene=yes; One gene=A and B', {'Phenotype ratio': '9 : 7'}, dict(bad='Second gene=yes; One gene=A and B; Alleles=codominant')),
+ ('Genetic Cross', 'Second gene=yes', {'Phenotype ratio': '9 : 3 : 3 : 1'}, dict(work=['neither gene hides the other'])),
+ ('Hardy-Weinberg', 'Dominant=36', {'Aa, carriers: 2pq': '32 %'}, dict(paper='Jun17 P2 07.5', marks=2, work=['taken as: dominant feature'])),        # q=.8
+ ('Hardy-Weinberg', 'Recessive feature=36', {'Aa, carriers: 2pq': '48 %'}, dict(work=['36 taken as: recessive feature'])),
+ ('Hardy-Weinberg', 'Dominant=75', {'Aa, carriers: 2pq': '50 %'}, {}),
+ ('Percentage Change', 'Original=5.4e6; One more every=30', {'Percentage change': '19 %'}, dict(paper='Jun17 P2 10.1', marks=2, acc=0, bad='Original=5.4e6; New=6e6; One more every=30')),       # 1051200/5.4e6
+ ('Percentage Change', 'Original=200; New=260; Years=5', {'Percentage change': '30 %', 'Mean % each year': '6.0 %'}, dict(acc=0)),
+ ('Percentage Change', 'Original=1000000; One more every=315.36', {'Percentage change': '10 %'}, dict(acc=0)),       # 100000 more
+ ('Rate', 'Amount in=µg; or the change=12; Time=4; Also for=mm2; Mass or=3', {'Rate for each': '1.0 µg mm-2 min-1'}, dict(acc=0)),
+ ('Potometer, Bubble', 'Diameter=1.0; Distance=50; Time=5; Also for=mm2; Mass or=10', {'Rate for each': '0.79 mm3 mm-2 min-1'}, dict(acc=0)),
+ ('Cardiac Output', 'Time of one beat=800', {'Heart rate': '0.0750 min-1'}, dict(work=['Check the unit: Time of one beat=800 s'])),
+ ('Potometer, Bubble', 'or its radius=0.50; Distance=50; Time=5', {'Volume': '39 mm3'}, {}),       # pi*.25*50
+ ('PCR: Copies of DNA', 'Number of cycles=10', {'Copies at the end': '1024'}, dict(bad='Number of cycles=20.5')),
+ ('Allele Frequencies', 'Number with AA=50; Number with Aa=10; Number with aa=40', {'Allele A, p': '0.55', 'Expected Aa': '49.5'}, dict(work=["don't fit Hardy-Weinberg"])),       # chi2 63.7
+ ('Allele Frequencies', 'Number with AA=38; Number with Aa=44; Number with aa=18', {'Allele A, p': '0.6', 'Expected Aa': '48'}, dict(work=['fit those expected'])),       # chi2 0.69
 ]
 # a question's words, and a form that they must find
 WORDS = {'pcr': 'PCR: Copies of DNA', 'amplified': 'PCR: Copies of DNA', 'polymerase chain reaction': 'PCR: Copies of DNA', 'cycles': 'PCR: Copies of DNA', 'copies': 'PCR: Copies of DNA',
@@ -260,3 +400,72 @@ WORDS = {'pcr': 'PCR: Copies of DNA', 'amplified': 'PCR: Copies of DNA', 'polyme
  'proportional': 'In Proportion', 'restriction': 'Restriction Fragments', 'fragments': 'Restriction Fragments', 'plasmid': 'Restriction Fragments', 'surviving': '% of a % of a %',
  'malaria': '% of a % of a %', 'undiluted': 'Dilution, Stock', 'depth of the well': 'Counting Cells', 'genetic diagram': 'Genetic Cross', 'lethal': 'Genetic Cross', 'offspring phenotypes': 'Sex-Linked Cross',
  'epistasis': 'Sex-Linked Cross', 'each generation': 'Generations, x Number', 'atp': 'How Long ATP Lasts', 'per week': 'Rate'}
+# the specification's calculation terms: each is among the first three science rows of HOME's search
+TERMS = '''Dilution, Stock: dilution, stock solution, dilute, distilled water, make up solution
+Serial Dilution: serial dilution, dilution series, tenfold dilution, tenfold
+Mass in a Solution: mass of solute, mass dissolved
+Rate: rate of reaction, enzyme rate, initial rate of enzyme, mean rate, rate of uptake, per hour, transpiration rate, rate of photosynthesis, rate of respiration, per kg of body mass, enzyme activity, growth rate, metabolic rate, rate of oxygen uptake
+Rate=1/Time: time taken for starch, reciprocal, decolourise
+Temperature, Q: temperature coefficient
+Rf Value: pigment, amino acid chromatography, rf
+DNA: % of Bases: adenine, guanine, cytosine, thymine, percentage of bases, complementary bases
+DNA to Amino Acids: codon, amino acids, mrna, number of amino acids, polypeptide, triplet, intron, gene length, number of bases
+Magnification: magnification, actual size, image size, real size, electron micrograph, drawing magnification
+Scale Bar: scale bar, scale
+Eyepiece Graticule: eyepiece graticule, stage micrometer, calibrate eyepiece, eyepiece
+Mitotic Index: mitotic index, mitosis, cells in mitosis, root tip, length of cell cycle, cell cycle
+Counting Cells: haemocytometer, colonies, agar plate, number of bacteria
+Water Potential: water potential, solute potential, pressure potential, osmosis direction, turgid
+Osmosis: Mass Change: osmosis, potato, sucrose solution, change in mass, isotonic
+Surface Area: surface area, surface area to volume ratio, sphere, spherical, cube, cylinder, cuboid, spherical cell
+Circle: Area: area of circle, zone of inhibition, clear zone, circular, field of view, cross sectional area, circumference
+Cardiac Output: cardiac output, heart rate, stroke volume, beats per minute, cardiac cycle
+Ejection Fraction: ejection fraction
+Pulmonary Ventilation: pulmonary ventilation, tidal volume, breathing rate, spirometer, ventilation rate
+Potometer, Bubble: potometer, transpiration, capillary tube, bubble, respirometer, water uptake
+Index of Diversity: index of diversity, diversity, species richness, biodiversity, simpson
+Meiosis: Combinations: meiosis, chromosome combinations, independent segregation, homologous chromosomes, random fertilisation, haploid
+Mean and SD: standard deviation, mean, mean and standard deviation, normal distribution, variation
+Do SD Bars Overlap?: error bars, overlap, sd bars
+Production: net primary production, gross primary production, npp, gpp, respiratory loss
+Consumers: net production of consumers, faeces, urine, secondary productivity, ingested food
+Transfer Efficiency: efficiency of energy transfer, trophic level, energy transfer, food chain, efficiency
+% of a %: percentage of a percentage, percentage of light
+Respiratory Quotient: respiratory quotient, rq
+Calorimeter: Energy: energy in biomass, calorimetry of biomass, chemical energy in biomass, dry mass energy
+Total=Rate: forest area, total uptake
+Light, Inverse Square: light intensity, inverse square, lamp distance
+Speed (Impulse): speed of impulse, conduction velocity, nerve impulse, speed of conductance, saltatory conduction
+Refractory Period: refractory period, frequency of impulses, action potential
+Dose for Body Mass: dose, body mass, drug, injected, mg per kg
+How Long ATP Lasts: atp, atp used, phosphocreatine
+Hardy-Weinberg: hardy weinberg, heterozygous frequency, recessive allele, carriers, allele frequency, recessive phenotype
+Allele Frequencies: gene pool, allele frequencies, genotype numbers
+Three Alleles, ABO: multiple alleles, three alleles
+Genetic Cross: genetic cross, monohybrid, dihybrid, dihybrid cross, punnett square, epistasis, phenotype ratio, expected ratio, codominant
+Sex-Linked Cross: sex linkage, sex linked, haemophilia, colour blind, x chromosome
+Blood Group Cross: blood group, abo
+Probability: Multiply: probability, probability of a son
+Mark and Recapture: mark release recapture, population size, recapture, marked
+Quadrats, Density: quadrat, population density, stomatal density, stomata, percentage cover, transect, random sampling
+Population Growth: population growth, cell divides, binary fission, doubling time, number of divisions, generation time, bacterial growth, how many times cell divides
+Generations, x Number: generations, number of offspring
+Growth Rate Constant: exponential growth, growth rate constant, exponential growth rate, log growth
+Log Scale: log scale, logarithmic scale
+PCR: pcr, polymerase chain reaction, copies of dna, dna amplification
+Restriction Fragments: restriction, restriction enzyme, restriction endonuclease, recognition site, plasmid, gel electrophoresis, vntr
+Which Test?: statistical test, null hypothesis, degrees of freedom
+Chi: chi squared, chi, expected, observed, goodness of fit
+t-Test: t test, student t test, two means, paired t test
+Correlation: correlation, correlation coefficient
+Spearman: spearman, spearman rank
+Critical Values: critical value, critical values
+What P Means: p value, probability due to chance, significant
+Percentage: percentage, percent
+Percentage Change: percentage change, percentage increase, percentage decrease, percentage difference, increase each year, mean increase per year
+How Many Times: how many times, how many times greater, times faster, times larger
+Total of Many: sarcomere, myofibril, seeds
+In Proportion: directly proportional, proportional
+Share in a Ratio: ratio
+Gradient: gradient, straight line, intercept, slope, calibration line
+Convert a Unit: convert units, nanometres, micrometres, unit conversion, standard form'''

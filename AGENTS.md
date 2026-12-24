@@ -35,7 +35,7 @@ The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS 
 
 ## Done means
 
-1. `./build.sh cgos` and `cgos/sim/build.sh` build, with no new warnings. CGOS.g3a stays at most 3,633,152 bytes, what the loader copies to RAM (the build stops above it).
+1. `./build.sh cgos` and `cgos/sim/build.sh` build, with no new warnings. CGOS.g3a is 3548 KiB (3,633,152 bytes) at most (`cgos/tests/loadertest.py`).
 2. With the OS image and frames: `cgos/tests/run.sh` passes. `tests/baseline.txt` only ever goes up; a suite below
    its baseline is not mergeable. `costtest.py` must not get worse (cost only goes down).
 3. Maths: answers checked against an independent source (SymPy for the CAS, reviewed expected files for the rest),
@@ -61,8 +61,8 @@ The screen suites (`cgos/tests/run.sh`) compare against frames from the real OS 
 - printf on the calculator (fxlibc) has no `*` width or precision: `"%.*s"` reads garbage. Cut strings with memcpy.
   The simulator refuses it too, and CI greps for it.
 - The calculator is far slower than the PC: measure with costtest.py, don't judge speed in the simulator.
-- Screen 396 x 224, RGB565. File names 8.3. The loader copies up to 0x370000 bytes of code to RAM (a file of
-  3,633,152 bytes) and runs a larger add-in from flash, where every save is slower: CGOS.g3a stays under it (`LATE` in `cgos/CMakeLists.txt` saves room). Other add-ins: 2 MiB unless they say `ROM`.
+- Screen 396 x 224, RGB565. File names 8.3. CGOS.g3a at most 3548 KiB (`ROM_K` in `cgos/CMakeLists.txt`): the
+  loader copies no more than that to RAM, and what the add-in takes, its heap loses (`LATE` there saves room). A larger one runs from flash, where every save is slower. Other add-ins: 2 MiB unless they say `ROM`.
 - Hardware and OS details: cgdoom-cg100's
   [PLATFORM.md](https://github.com/cheparukhin/cgdoom-cg100/blob/main/docs/PLATFORM.md) and
   [DEVELOPMENT.md](https://github.com/cheparukhin/cgdoom-cg100/blob/main/docs/DEVELOPMENT.md).

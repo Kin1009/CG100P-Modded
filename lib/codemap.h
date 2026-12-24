@@ -28,6 +28,8 @@ bool cg_codemap_init(bool safe, uint32_t image_size);
 void cg_codemap_quit(void);
 /* The physical address of the code when the loader copied it to RAM and the table above is on, else 0 (from flash) */
 uint32_t cg_codemap_phys(void);
+/* The physical address behind one in the packs' area (LATE; its pages follow each other in the memory), else 0 */
+uint32_t cg_codemap_ram(void const *p);
 
 typedef struct {
     int pages;          /* 4 KiB pages in the table (0: not set up) */

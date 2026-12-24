@@ -830,7 +830,7 @@ static int list(char const *title, char const *(*name)(int), int n, int *at)    
 
 bool cs_run(void)
 {
-    late_text();
+    LATE(cs);
     static int g, at, deep;              /* HOME left it in the topics, in a topic, in a tool */
     int in = db_resume ? deep : 0;
     if(!db_resume) g = at = 0;
@@ -860,19 +860,19 @@ bool cs_run(void)
 
 int cs_count(void)
 {
-    late_text();
+    LATE(cs);
     int n = 0;
     for(int i = 0; i < NTOPICS; i++) n += topics[i]->n;
     return n;
 }
 static cs_tool_t const *tool_at(int k)
 {
-    late_text();
     for(int i = 0; i < NTOPICS; i++) { if(k < topics[i]->n) return &topics[i]->t[k]; k -= topics[i]->n; }
     return &topics[0]->t[0];
 }
 char const *cs_name(int i, char const **keys)
 {
+    LATE(cs);
     cs_tool_t const *t = tool_at(i);
     if(keys) *keys = t->keys ? t->keys : "";
     return t->name;
@@ -888,6 +888,7 @@ void cs_num(char *t, int size, double v)
 }
 bool cs_term(char const *q)
 {
+    LATE(cs);
     static char const *const terms[] = {
         "floating point", "relative error", "absolute error", "computer science", "bit depth", "colour depth", "sample rate",
 #if CG_CS
@@ -906,12 +907,13 @@ bool cs_term(char const *q)
 }
 bool cs_open_tool(int i)
 {
+    LATE(cs);
     return enter_tool(tool_at(i)) && run_form();
 }
 
 bool cs_popup(cs_topic_t const *t, void (*behind)(void))
 {
-    late_text();
+    LATE(cs);
     static int sel;
     while(1) {
         popitem_t it[16];
@@ -944,6 +946,7 @@ static void harness_run(char const *s, cs_tool_t const *t)
 }
 bool cs_harness(void)
 {
+    LATE(cs);
     char const *s = getenv("SIM_CSTOOL"), *b = getenv("SIM_BNTOOL");
     if(getenv("SIM_CSLIST")) {
         for(int i = 0; i < NTOPICS; i++) for(int j = 0; j < topics[i]->n; j++) fprintf(stderr, "CS\t%s\t%s\t%d\n", topics[i]->name, topics[i]->t[j].name, topics[i]->t[j].nf);

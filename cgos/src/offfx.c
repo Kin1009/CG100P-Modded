@@ -78,8 +78,6 @@ static uint16_t *frame_get(void **block)
 static bool get_first(void)
 {
     static void *block;
-    /* (imp2: in the add-in's own packed text once that is unpacked, so the frames drawn ahead below have a buffer more) */
-    if(!first) first = packed_ram(FRAME);
     if(!first) first = frame_get(&block);
     return first != NULL;
 }
@@ -231,7 +229,7 @@ void start_play(uint16_t const *f)
    they are shown (33 ms, measured in cgemu): the hold is there to get ahead, so there is room for as many */
 #define BUFS 12
 static struct { uint16_t *px; void *block; int r0, r1; } buf[BUFS];
-static int bufs;
+static int bufs, turn;                  /* (turn: frame i is in buffer (i + turn) % bufs) */
 static volatile int in, out;
 
 static int hold, off_from;             /* ms after shown_at of the first frame drawn */
@@ -239,7 +237,7 @@ static int hold, off_from;             /* ms after shown_at of the first frame d
 static void send_next(void)             /* cg_tick_hook, in the interrupt: from the end of the hold, a frame a tick */
 {
     if(out >= in || (int)(cg_ms() - shown_at) < hold) return;
-    int i = out % bufs, r0 = buf[i].r0, r1 = buf[i].r1;
+    int i = (out + turn) % bufs, r0 = buf[i].r0, r1 = buf[i].r1;
     if(r1 > r0) {
         if(dma_busy()) return;          /* (a whole frame takes less than a tick) */
         r61524_display(buf[i].px, r0, r1 - r0, R61524_DMA);
@@ -261,21 +259,28 @@ static bool new_key(void)
 }
 
 /* all the frames of e, one a tick from shown_at + hold on. end: -1 played, or what ended() says */
-static int run(off_effect_t const *e, int (*ended)(void))
+static int run(off_effect_t const *e, int (*ended)(void), bool lent)
 {
-    for(bufs = 0; bufs < BUFS && (buf[bufs].px = frame_get(&buf[bufs].block)); bufs++) {}
+    bufs = 0;                           /* (the packs' area: block stays NULL, for it is not kfree's) */
+    while(lent && bufs < BUFS && (buf[bufs].px = late_lend(bufs, FRAME))) bufs++;
+    int own = bufs - 1;
+    for(; bufs < BUFS && (buf[bufs].px = frame_get(&buf[bufs].block)); bufs++) {}
     int ret = -1, n = 0;                /* frame n is the moment hold + n ticks */
     in = out = 0;
     void (*was)(void) = cg_tick_hook;
     bool room = bufs >= 3 && e->begin(first), all = !room;
     int from = off_from;
     hold = from;
+    /* the last of those lent lies over packs an open app may read: it is the first one not needed any more at the end, and while the
+       frames after it go out there is the time to unpack them again */
+    int frames = (e->ms - from + OFF_FRAME_MS - 1) / OFF_FRAME_MS + 1;
+    turn = room && own >= 0 ? (own - frames % bufs + bufs) % bufs : 0;
     if(room) cg_tick_hook = send_next;
     while(1) {
         int k = ended();
         if(k != -1) { ret = k; break; }
         if(!all && in - out < bufs - 1) {
-            int t = from + n * OFF_FRAME_MS, r[2], i = in % bufs;
+            int t = from + n * OFF_FRAME_MS, r[2], i = (in + turn) % bufs;
             if(t > e->ms) t = e->ms;
             /* drawn through the cache (a write past it costs about 14 cycles), then written back */
             uint16_t *px = p1(buf[i].px);
@@ -288,13 +293,17 @@ static int run(off_effect_t const *e, int (*ended)(void))
             all = t >= e->ms;
             if(!all && in - out < bufs - 1) continue;
         }
+        if(all && lent && out > in - bufs + 1) late_rest();
         if(all && out >= in && (int)(cg_ms() - shown_at) >= hold) break;
         sleep();
     }
     cg_tick_hook = was;
     dma_transfer_wait(0);
     if(!room && ret == -1) ret = -3;
-    while(bufs > 0) kfree(buf[--bufs].block);
+    while(bufs > 0) {
+        bufs--;
+        if(buf[bufs].block) { kfree(buf[bufs].block); buf[bufs].block = NULL; }    /* (the others: late_back()) */
+    }
     return ret;
 }
 
@@ -328,7 +337,7 @@ int off_play(bool any)
     off_from = off_style() == ST_OWN && e != &off_crt ? OFF_FRAME_MS : e->hold;
     if(e->live) shown_at = cg_ms();
     any_key = any;
-    int ret = run(e, off_ended);
+    int ret = run(e, off_ended, true);
     if(ret == -3) { off_black(); ret = -1; }
     played();
     return ret;
@@ -345,7 +354,7 @@ void start_play(uint16_t const *f)
     dma_transfer_wait(0);
     shown_at = cg_ms();
     off_from = 0;
-    run(e, start_ended);
+    run(e, start_ended, false);
     off_panel_give();
     ((off_effect_t *)e)->end();
 }
@@ -362,6 +371,8 @@ void off_preview(void)
     prep_all();
     off_play(true);
     off_done();
+    late_back();
+    late_rest();
 }
 void start_preview(uint16_t const *f)
 {
