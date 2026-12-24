@@ -10,6 +10,7 @@
   7. a part that isn't there: no icon, "Not installed", which file
   8. CGSUBJ.TXT, the installer's answers (docs/PARTS-FORMAT.md)
   9. the tour asks: skipped, answered, only that page for whoever saw the tour before
+ 10. a letter typed in HOME's search costs what it did
     python3 tests/v200subjtest.py [-v]"""
 import os, re, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -275,5 +276,16 @@ r, s = seen(1, 'DOWN')
 check('who saw the first tour gets that page alone, with what they had', r['t'][0] == 'What do you study?' and boards(r) == want('Edexcel', 'All boards'), r['t'])
 r, s = seen(2, 'HOME')
 check('... once', 'What do you study?' not in r['all'], r['all'][:5])
+
+#--- 10. a letter typed on HOME is no slower for the subjects' list -------------------------------------------------
+def cost(keys, **env):
+    """the last key's instructions on this PC (sim/sim.c), the least of three; None: it has no counter"""
+    e = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
+    e.update(SIM_APP='os', SIM_COST='1', SIM_LINES='1', **env)
+    c = [[l.split() for l in subprocess.run([SIM] + keys.split(), capture_output=True, env=e).stderr.decode('latin-1').splitlines() if l.startswith('COST ')] for _ in range(3)]
+    return min(int(x[-1][2]) for x in c) if all(c) and c[0][-1][2].isdigit() else None
+for name, env in (('all but GCSE Maths', {}), ('A-level Maths alone', dict(SIM_SUBJ='maths'))):
+    c = cost('CATALOG COMMA FRAC XTT DEL DEL DEL COMMA', **env)     # (1.19 M before the list; whose each form is asked at every letter: 1.41 M, 24 ms more in the emulated calculator)
+    check('a letter in HOME\'s search, %s' % name, c and c < 1330000, c)
 
 print('passed %d of %d' % (passed, total))

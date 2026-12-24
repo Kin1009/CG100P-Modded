@@ -5802,7 +5802,7 @@ static bool further(int t, A, uint8_t const *ch)
 {
     static char title[40], why[160];
     if(!PART_QUIET(furth)) return fail("Can't Solve", PART_WHY(furth), -1);
-    if(xs_further(t, a, ch)) return true;
+    if(xs_further(t, a, ch)) { e_title = "Math ERROR"; e_why = NULL; return true; }       /* (a way it tried first may have said something) */
     snprintf(title, sizeof title, "%s", e_title);
     snprintf(why, sizeof why, "%s", e_why ? e_why : "");
     e_title = title;

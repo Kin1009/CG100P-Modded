@@ -167,6 +167,9 @@ With Geometry and Financial in a part of their own, and their new cards: the cor
 After v200size (same day, same code): all of it 4,011,296 bytes, was 4,363,308: the core 1,793,600, the seven parts 2,217,696 (A-level Maths 1,281,172). First openings: Solve a
 Question 455 ms (534), x²=9 188 (209), a Python script 100 (107), a Chemistry form 63 (76), a GCSE type 107 (133), a Computer Science form 51 (56). The next ones as before.
 
-@@NUM@@
+With the subjects as files of their own (v200subj, 24 Dec 2026): the core 1,833,076, ten parts 2,294,748, all of it 4,127,824. A-level Maths alone (core, CGMATHS) is
+2,715,808; Further Maths adds 471,676 (and Discrete 94,360), a science 45 to 74 KB. Cutting Further Maths off costs 72 KB when both are there (their packed bytes can't refer to
+each other), and no code twice. Solve a Question opens in 299 ms the first time (454 with Further Maths in it) and leaves 2,340,796 bytes free (1,626,868); the first Further Maths type
+opens its own file, 177 ms (11). A Chemistry form 45 (63). HOME after a start 720 ms (718), the rest within 10 ms.
 
 `tests/partsmeasure.py` makes these numbers.

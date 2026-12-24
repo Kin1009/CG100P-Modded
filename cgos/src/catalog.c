@@ -2949,6 +2949,7 @@ static int sci_owner(int i)
 static struct {
     struct first { uint32_t starts, pairs; } of[SCI_MOST];  /* the letters its words start with (bit 31: read), and their first two mixed: most forms have none with q's */
     kept_t m[SCI_MOST / 256 + 1];                           /* (256 rows each) */
+    uint8_t whose[SCI_MOST];                                /* sci_owner: asked for every row at every letter */
 } *has;                                                     /* (on the heap from the first search on) */
 static void sci_rows_same(void)             /* a part put there since: its rows have their names now */
 {
@@ -2956,19 +2957,22 @@ static void sci_rows_same(void)             /* a part put there since: its rows 
     int now = cs_count();
     for(int s = 0; s < NSJ; s++) now = now << 1 | subjects[s].there();
     if(now == was) return;
+    if(was < 0) has = malloc(sizeof *has);
     was = now;
-    if(has) memset(has, 0, sizeof *has);
+    if(!has) return;
+    memset(has, 0, sizeof *has);
+    int const b = sci_first(&sci_bio), p = sci_first(&sci_phys), g = sci_first(&sci_gcse), f = sci_count();       /* (as sci_owner, which asks each time) */
+    for(int i = 0, n = sci_all(); i < n && i < SCI_MOST; i++) has->whose[i] = (uint8_t)(i >= f ? sci_owner(i) : i < b ? SJ_CHEM : i < p ? SJ_BIO : i < g ? SJ_PHYS : SJ_GCSE);
 }
+static int sci_whose(int i) { return has ? has->whose[i] : sci_owner(i); }
 static int sci_score1(int i, char const *q)
 {
-    static bool asked;
     char const *k, *l;
     if(!q[0] || !q[1]) return 255;
     unsigned c = (unsigned)(q[0] | 32) - 'a';
     struct first *h = has && c < 26 && i < SCI_MOST ? has->of + i : NULL;
     #define NOT_IN(h) (!((h)->starts >> c & 1) || (isalpha((uint8_t)q[1]) && !((h)->pairs >> ((c * 11 + (q[1] | 32)) & 31) & 1)))
     if(h && h->starts && NOT_IN(h)) return 255;
-    if(!asked) { asked = true; has = calloc(1, sizeof *has); }
     if(h && !h->starts) {
         char const *t[2];
         t[0] = sci_name(i, &t[1]);
@@ -3082,7 +3086,10 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
     int all = sci_all(), at = 0, low = 255, cs0 = sci_count() + NSJ, lowc = 255;     /* (from cs0 on: Computer Science) */
     uint32_t mine = 0;                                                               /* the subjects looked at */
     for(int s = 0; s < NSJ; s++) mine |= (uint32_t)(subject_taken(s) != others) << s;
+    if(others && n && subject_maths()) mine &= ~(1u << SJ_GCSE);                       /* (told only when there is nothing else: other_row) */
     uint32_t maths = words_hit;
+    int const gcse0 = sci_first(&sci_gcse), nforms = sci_count();
+    bool const gcse_too = subject_taken(SJ_GCSE);
     if(!os_extras || !mine) return n;
     sci_rows_same();
     if(all > SCI_MOST) all = SCI_MOST;
@@ -3093,7 +3100,7 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
         if(keep_it && !strcmp(was[j].typed, w)) strcpy(w, was[j].read);
         else {
             if(keep_it) strcpy(was[j].typed, w);
-            for(int i = 0; i < all && !known; i++) known = (i < sci_first(&sci_gcse) || i >= sci_count() || subject_taken(SJ_GCSE)) && sci_score1(i, w) != 255;
+            for(int i = 0; i < all && !known; i++) known = (i < gcse0 || i >= nforms || gcse_too) && sci_score1(i, w) != 255;
             if(!known) sci_near(w);         /* (at most 31 characters) */
             if(keep_it) strcpy(was[j].read, w);
         }
@@ -3103,7 +3110,7 @@ static __attribute__((noinline)) int home_sci(char const *raw, uint16_t *found, 
        typed by its name (Statistics, Iron). A form that misses a word goes there only when no other row has them all */
     int forms = sci_count(), from = board_gcse() && !others ? sci_first(&sci_gcse) : forms, best = 255, top = 0;
     for(int i = 0; i < all; i++) {
-        int s = !(mine >> sci_owner(i) & 1) || i == forms + SJ_MATHS || i == forms + SJ_FURTHER ? 255 : words_score(sci_score1, i, q);   /* (those two by their names only: subject_first) */
+        int s = !(mine >> sci_whose(i) & 1) || i == forms + SJ_MATHS || i == forms + SJ_FURTHER ? 255 : words_score(sci_score1, i, q);   /* (those two by their names only: subject_first) */
         sc[i] = (uint8_t)(s > 255 ? 255 : s);
         if(i < cs0 && sc[i] < low) low = sc[i];
         if(i >= cs0 && sc[i] < lowc) lowc = sc[i];
@@ -3612,7 +3619,7 @@ static int other_row(int it)
 {
     if(it >= SOLVE0 && it < SOLVE0 + XS_N) return !xs_taken(it - SOLVE0);
     if(it < SCI0 || it >= HROW0) return 0;
-    int s = sci_owner(it - SCI0 >= SCISUB ? it - SCI0 - SCISUB + sci_count() : it - SCI0);
+    int s = sci_whose(it - SCI0 >= SCISUB ? it - SCI0 - SCISUB + sci_count() : it - SCI0);
     return subject_taken(s) ? 0 : s == SJ_GCSE && subject_maths() ? 2 : 1;
 }
 #define OTHER_MAX (XS_N + 2 * NSCI + NSJ)
