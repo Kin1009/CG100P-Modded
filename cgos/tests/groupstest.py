@@ -25,7 +25,7 @@ def check(name, ok, info=''):
 # ---- 1. the list
 files = [f for f in G.git('ls-files', '-co', '--exclude-standard').split('\n') if f]
 known = G.suites()
-emulated = [s for s in known if re.search(r"^\s*(?:import|from) (?:emustore|v101emu|v200animemu)\b|\bcgemu\b.*-states|emu_go", G.text(s), re.M)]
+emulated = [s for s in known if re.search(r"^\s*(?:import|from) (?:emustore|v101emu|v200animemu)\b|\bcgemu\b.*[-]states|emu[_]go", G.text(s), re.M)]
 check('every suite that uses the emulator is a slow one', set(emulated) <= set(G.SLOW), set(emulated) - set(G.SLOW))
 check('every slow suite is in baseline.txt', set(G.SLOW) <= set(known), set(G.SLOW) - set(known))
 check('there are quick ones left', len(known) - len(G.SLOW) > 100, len(known))
