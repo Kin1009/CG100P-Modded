@@ -62,6 +62,8 @@
 - v200edgestest.py (V200EDGES): a row that only partly fits on a scrolled page is drawn cut, not left white. Every page of
   `v200edges_pages.txt` is scrolled to its end and back in four modes; `v200edgescan.py name -d folder` shows one page's gaps. A new
   page with a list gets a line there. `v200edges_vanilla.txt` is what the pages show with the + off
+- v200cstest.py (V200CS): Computer Science (AQA 7517). Every tool against an independent Python version on random cases (seed as
+  the first argument), its mistakes and sizes, and the keys of each topic's typical question from HOME
 - v110fmstatstest.py (V110FMSTATS): Further Maths statistics as a student types it, from HOME: the parts of OCR MEI Y422 June
   2023, 2024 and 2025 and Y432 June 2024 with the mark scheme's answers and method lines, the words that find each type (and
   A-level words that must list A-level rows first), wrong input, + off. `v110fmstats_check.py` works the same answers out
