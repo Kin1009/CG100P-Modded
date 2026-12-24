@@ -34,7 +34,6 @@ IMAGES = {'02.20 stock': os.path.join(TESTDATA, 'os-2.20-stock-876.bin'),
           '02.00 cu v1hw': os.path.join(LDR, 'build', 'os-2.00-cu-875.bin')}
 VG = os.path.join(HOME, 'dev', 'cg100', 'v1giac')
 CGEMU, FLASH = os.path.join(VG, 'cgemu'), os.path.join(VG, 'flash-storage.bin')
-STATES = os.path.join(HOME, 'dev', 'cg100', 'v1hw')
 MPM_HW = os.path.join(LDR, 'build', 'mpm.bin')
 MPM_F3 = os.path.join(HOME, 'dev', 'cu-loader-flash3', 'build', 'mpm.bin')
 GIAC = os.path.join(ROOT, 'cgos', 'CGOS-giac.g3a')
@@ -200,21 +199,16 @@ MEM = None
 for l in syms.splitlines():
     if l.endswith(' _giac_mem'): MEM = int(l.split()[0], 16)
 ready = all(os.path.exists(p) for p in (CGEMU, FLASH, MPM_HW, MPM_F3, GIAC, NORMAL, BIG, BIGF)) and MEM
-import partfiles
+import emustore
 from onbcfg import seen_cfg
 SEEN = seen_cfg()
 def emu(name, keys, mpm, g3a, peek=True):
     os.makedirs(OUT, exist_ok=True)
-    tag = ('hw' if mpm == MPM_HW else 'f3') + '-' + os.path.basename(g3a).split('.')[0]
-    states = os.path.join(STATES, 'states-' + tag)
-    os.makedirs(states, exist_ok=True)
     shot = os.path.join(OUT, name + '.png')
     g = g3a + (':' + os.path.basename(g3a) if g3a in (BIG, BIGF) else '')
     steps = keys.split() + ['panel=' + shot] + (['peek=0x%x:17' % MEM] if peek else [])
     # V1ONB: CG100+'s welcome tour counted as shown (tests/onbcfg.py): HwBig ignores the file
-    p = subprocess.run([CGEMU, '-flash', FLASH, '-states', states, '--file', mpm + ':mpm.bin', '--file', SEEN + ':CG100P.CFG',
-                        *partfiles.files(g3a), '--g3a', g] + steps,
-                       capture_output=True, text=True, timeout=900)
+    p = emustore.cgemu(steps, g, [(mpm, 'mpm.bin'), (SEEN, 'CG100P.CFG')])
     mem = None
     mm = re.search(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)
     if mm: mem = [int(w, 16) for w in mm.group(1).split()]

@@ -130,28 +130,22 @@ check('build: the giac build has none of lib/tlb', ' _giac_mem' in gs and not re
       'no ELF (tools/build-giac.sh)' if not gs else '')
 
 # --- 3. emulator -------------------------------------------------------------------------------------
-import partfiles
+import emustore
 from onbcfg import seen_cfg
 SEEN = seen_cfg()
 def emu(name, keys, g3a=NORMAL, mpm=REL, flash=F15):
     os.makedirs(OUT, exist_ok=True)
-    states = os.path.join(OUT, 'states-' + name)          # a fresh boot each time: never a cached run
-    subprocess.run(['rm', '-rf', states])
-    os.makedirs(states)
     shot = os.path.join(OUT, name + '.png')
     if os.path.exists(shot): os.remove(shot)
-    p = subprocess.run([CGEMU, '-flash', flash, '-states', states, '--file', mpm + ':mpm.bin', '--file', SEEN + ':CG100P.CFG',
-                        *partfiles.files(g3a), '--g3a', g3a] + keys.split() + ['panel=' + shot], capture_output=True, text=True, timeout=3600)
+    # (the start is made once and kept under a hash of all that is in it, the TLB saved with it; the rest runs every time)
+    p = emustore.cgemu(keys.split() + ['panel=' + shot], g3a, [(mpm, 'mpm.bin'), (SEEN, 'CG100P.CFG')], flash)
     peeks = [[int(w, 16) for w in m.split()] for m in re.findall(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)]
     return shot, peeks, p.stdout + p.stderr
 def emu_os(name, keys, g3a=NORMAL):
-    states = os.path.join(OUT, 'states-' + name)
-    subprocess.run(['rm', '-rf', states]); os.makedirs(states)
+    os.makedirs(OUT, exist_ok=True)
     shot = os.path.join(OUT, name + '.png')
     if os.path.exists(shot): os.remove(shot)
-    p = subprocess.run([CGEMU, '-flash', F15, '-states', states, '--os', '--raw', '--key-ms', '20', '--file', REL + ':mpm.bin',
-                        '--file', SEEN + ':CG100P.CFG', *partfiles.files(g3a), '--g3a', g3a] + keys.split() + ['panel=' + shot],
-                       capture_output=True, text=True, timeout=3600)
+    p = emustore.cgemu(keys.split() + ['panel=' + shot], g3a, [(REL, 'mpm.bin'), (SEEN, 'CG100P.CFG')], F15, ['--os', '--raw', '--key-ms', '20'])
     peeks = [[int(w, 16) for w in m.split()] for m in re.findall(r'peek 0x[0-9a-f]+:((?: [0-9a-f]{8})+)', p.stdout)]
     return shot, peeks, p.stdout + p.stderr
 # V110MERGE: every emulator run that needs nothing from another starts at once (the suite went past run.sh's 900 s

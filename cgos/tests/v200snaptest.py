@@ -18,11 +18,10 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 HOMED = os.path.expanduser('~')
-os.environ.setdefault('CG_EMU_GO', os.path.join(HOMED, 'dev/cg100/casio-emu/casio-cg50-v200snap/emu_go'))
 SIZE = max(0, os.path.getsize('../CGOS.g3a') - 2360000) // 5500 + 1 if os.path.exists('../CGOS.g3a') else 0        # ms: see 'long'
 WORK = os.environ.get('CG_V200SNAP_WORK', os.path.join(HERE, 'out', 'v200snap'))    # a folder a worktree: lanes run at once
 os.environ['CG_V101_WORK'] = WORK + '/base'
-import partfiles                                        # noqa: E402
+import emustore                                         # noqa: E402
 import v101emu as E                                     # noqa: E402
 from onbcfg import seen_cfg                             # noqa: E402
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')
@@ -241,15 +240,7 @@ os.chmod(WORK, 0o700)
 
 
 def build():
-    bd = os.path.join(WORK, 'drv-src')
-    os.makedirs(bd, exist_ok=True)
-    src = open('v200snap_emu/main.go').read()
-    mod = 'module drv\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n' % E.EMU_GO
-    old = lambda f: open(os.path.join(bd, f)).read() if os.path.exists(os.path.join(bd, f)) else None
-    if old('main.go') != src or old('go.mod') != mod or not os.path.exists(WORK + '/drv'):
-        open(os.path.join(bd, 'main.go'), 'w').write(src)
-        open(os.path.join(bd, 'go.mod'), 'w').write(mod)
-        subprocess.run([E.GO, 'build', '-o', WORK + '/drv', '.'], cwd=bd, check=True)
+    emustore.link('v200snap_emu', WORK + '/drv')
 
 
 def drv(*steps):
@@ -275,11 +266,11 @@ def cfg(name, vals):
 
 def installed(name, g3a, vals):
     """Calculate open in that CG100+ with those settings: a state"""
-    c, b, st, kf = cfg(name, vals), E.base(), WORK + '/' + name + '.state', WORK + '/' + name + '.key'
-    key = E.sha(b, g3a, c, WORK + '/drv', *partfiles.paths(g3a))
+    c, b, st, kf = cfg(name, vals), emustore.stored(g3a), WORK + '/' + name + '.state', WORK + '/' + name + '.key'
+    key = E.sha(b, c, WORK + '/drv')
     if not os.path.exists(st) or not os.path.exists(kf) or open(kf).read() != key:
-        o = drv('load=' + b, 'put=%s:CG100P.CFG' % c, *partfiles.puts(g3a), 'put=%s:CGOS.g3a' % g3a, 'launch=CGOS.g3a', 'wait=2000', 'press=EXE', 'wait=9000', 'save=' + st)
-        if 'launch CGOS.g3a settled true' in o: open(kf, 'w').write(key)
+        o = drv('load=' + b, 'put=%s:CG100P.CFG' % c, 'launch=CGOS.g3a', 'wait=2000', 'press=EXE', 'wait=9000', 'save=' + st)
+        if emustore.STARTED in o: open(kf, 'w').write(key)
         else: print('not installed: %s: %s' % (name, o[-300:]))
     return st
 
@@ -305,7 +296,6 @@ def emu():
     E.build()
     build()
     th = lambda n: THEME[n]
-    base = E.base()
     inst = {k: pool.submit(installed, k, g, v) for k, g, v in (
         ('amber', E.NORMAL, dict(THEME=th('Amber'), BOOTSTART=1)), ('light', E.NORMAL, dict(THEME=0)),
         ('oled', E.NORMAL, dict(THEME=th('OLED'))), ('fdark', E.NORMAL, dict(THEME=th('Femboy Dark'))),
