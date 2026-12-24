@@ -224,4 +224,4 @@ v200disctest 1550 1550
 latecalltest 12 12
 partscachetest 53 53
 groupstest 66 66
-v200dimtest 1 1
+v200dimtest 1117 1117

@@ -165,6 +165,16 @@ if 'behind' in PARTS:
                 d = one_to_one(p1[q], p2[q])
                 check(name + 'the first popup once', d is not None and all(lum(v) <= lum(k) + 8 for k, v in d.items()) and any(k != v or lum(k) < 8 for k, v in d.items()), d and list(d.items())[:3])
 
+    # a photo with a tag's number among its colours (iron's has two): in its own colours, and darkened with them
+    E = [1, 6, 8, 26, 29, 47, 53, 56]
+    H = lambda n: 'SQRT OK' + ' RIGHT' * (n - 1) + ' OK'
+    J = [(n, t) for n in E for t in ('Dark', 'Femboy Dark', 'OLED')]
+    for (n, t), (l, a, b) in zip(J, par(lambda j: (sim(H(j[0])), sim(H(j[0]), j[1]), sim(H(j[0]) + ' TOOLS', j[1], DARKEN)), J)):
+        check('behind: %s: photo %d in its own colours' % (t, n), (l[24:120, 192:384] == a[24:120, 192:384]).all())
+        ph = outside(35, 202); ph[120:] = False; ph[:, :192] = False
+        q = np.abs(b[ph] - np.round(255 * (((a[ph] / 255) ** 2.2) / 2) ** (1 / 2.2))).max(1)
+        check('behind: %s: photo %d darkened, no pixel of another picture' % (t, n), q.max() <= 40, (q.max(), (q > 40).sum()))
+
 if 'casio' in PARTS:
     for n, k in POP.items():
         a, c, v, w, x = par(lambda e: sim(k, None, **e), [dict(), dict(style=CASIO), dict(SIM_VANILLA=1), dict(SIM_VANILLA=1, style=DARKEN), dict(SIM_VANILLA=1, style=MORE)])
@@ -233,8 +243,8 @@ if 'setting' in PARTS:
         c[92:96] = csum(c[:92]); c[124:128] = csum(c[96:124])
         open(f, 'wb').write(c)
         t = texts(SET, SIM_STORE=d)
-        im = sim('TAN DOWN DOWN DOWN DOWN OK', SIM_STORE=d)
-        check('setting: a file of the version before is read: its theme, and Behind Menus Automatic', 'Automatic' in t and im[210, 200].max() < 60, (t, im[210, 200]))
+        u = texts('TAN DOWN DOWN DOWN DOWN OK', SIM_STORE=d)
+        check('setting: a file of the version before is read: its theme, and Behind Menus Automatic', 'Automatic' in t and 'Dark' in u, (t, u))
     finally: shutil.rmtree(d, ignore_errors=True)
 
 print('v200dimtest: passed %d of %d' % (passed, total))

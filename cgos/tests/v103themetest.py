@@ -497,7 +497,7 @@ def keys_case(j):
     bad = 0
     for i in strip_keep(len(a)):
         if abs(a[i] - b[i]) + abs(a[i + 1] - b[i + 1]) + abs(a[i + 2] - b[i + 2]) > 48 and \
-                not (how in ('Dark', 'OLED') and (b[i], b[i + 1], b[i + 2]) in MARKS):
+                not (how in ('Dark', 'OLED') and ((b[i], b[i + 1], b[i + 2]) in MARKS or n == 's_no_bad' and i // 1152 == 168)):      # (V200DIM: the shadow's last row, not in the OS's picture)
             bad += 1
     return n, how, bad
 

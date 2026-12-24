@@ -13,6 +13,7 @@
 #include "board.h"
 #include "osfont.h"
 #include "theme.h"
+#include "menuanim.h"
 #include "db_assets.h"
 #include "database.h"
 #include "cudb.h"
@@ -63,23 +64,25 @@ void db_panel(int id, int x, int y)
             y1 = r;
             break;
         }
-    if(y1 == ih - 1) y1++;              /* (Search and Not Found end one row early: the shadow's last) */
-    int pw = DB_PANEL_W, ph = y1 - y0 + 1;
-    pan[3] = 0;
-    theme_popup_rect(FR_X + x + X0, FR_Y + y + y0, FR_X + x + X0 + pw - 1, FR_Y + y + y1);
-    if(y0 >= 0 && (theme_cur || theme_behind_style() != BM_CASIO)) {
-        for(int r = y0; r <= y1 && FR_Y + y + r < DHEIGHT; r++) {
-            uint16_t *d = gint_vram + DWIDTH * (FR_Y + y + r) + FR_X + x + X0;
-            uint16_t const *q = p + r * w + X0;
-            for(int c = 0; c < pw && FR_X + x + X0 + c < DWIDTH; c++)
-                if((r == ih || q[c] != 0xF81F) && theme_panel_at(c, r - y0, pw, ph)) d[c] = r == ih ? 0x0000 : q[c];
-        }
-        pan[0] = (int16_t)(FR_X + x + X0); pan[1] = (int16_t)(FR_Y + y + y0); pan[2] = (int16_t)pw; pan[3] = (int16_t)ph;
+    int X = FR_X + x + X0, Y = FR_Y + y;
+    if(!theme_cur && theme_behind_style() == BM_CASIO) {
+        pan[3] = 0;
+        anim_panel(X, Y + y0, X + DB_PANEL_W - 1, Y + y1);
+        /* V200LANG: the pictures have the English screen behind them round their edges */
+        if(lang_cur && (id == DBI_CSTORE || id == DBI_CDLG)) db_blit_rect(id, x, y + 1, 0, 1, w, id == DBI_CDLG ? 145 : 143);
+        else db_blit(id, x, y, 0, -1);
         return;
     }
-    /* V200LANG: the pictures have the English screen behind them round their edges */
-    if(lang_cur && (id == DBI_CSTORE || id == DBI_CDLG)) db_blit_rect(id, x, y + 1, 0, 1, w, id == DBI_CDLG ? 145 : 143);
-    else db_blit(id, x, y, 0, -1);
+    if(y1 == ih - 1) y1++;              /* (Search and Not Found end one row early: the shadow's last) */
+    int ph = y1 - y0 + 1;
+    theme_popup_rect(X, Y + y0, X + DB_PANEL_W - 1, Y + y1);
+    for(int r = y0; r <= y1 && r < ih && Y + r < DHEIGHT; r++) {
+        uint16_t *d = gint_vram + DWIDTH * (Y + r) + X;
+        uint16_t const *q = p + r * w + X0;
+        for(int c = 0; c < DB_PANEL_W && X + c < DWIDTH; c++)
+            if(q[c] != 0xF81F && theme_panel_at(c, r - y0, DB_PANEL_W, ph)) d[c] = q[c];
+    }
+    pan[0] = (int16_t)X; pan[1] = (int16_t)(Y + y0); pan[2] = DB_PANEL_W; pan[3] = (int16_t)ph;
 }
 
 /* V200DIM: a picture over that panel (a constant's words): what it has of the screen behind, at the panel's corners, stays out */

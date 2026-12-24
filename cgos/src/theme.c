@@ -930,9 +930,9 @@ static int shn;
 static void panel_row(int w, int h, int y, int *l, int *r, int *sl, int *sr);
 void theme_shadow_rect(int x0, int y0, int x1, int y1)
 {
-    if(!theme_cur && theme_behind_style() == BM_CASIO) return;
-    /* the round corners: in the pictures a black pixel where Casio has a dot is left to the dots, so here they are drawn */
-    for(int k = 0, w = x1 - x0 + 1, h = y1 - y0 + 1; k < 18; k++) {
+    /* the round corners: in the pictures a black pixel where Casio has a dot is left to the dots (and a few are missing where a
+       panel is cut to another height: white specks in the shadow), so here they are drawn. With the + off as the pictures are */
+    for(int k = 0, w = x1 - x0 + 1, h = y1 - y0 + 1; os_extras && k < 18; k++) {
         int y = k < 9 ? k : h - 18 + k, l, r, sl, sr;
         if(y0 + y < 0 || y0 + y >= DHEIGHT || x0 < 0 || x1 >= DWIDTH) continue;
         uint16_t *row = gint_vram + DWIDTH * (y0 + y) + x0;
@@ -1364,7 +1364,11 @@ static bool get_behind(void)
 #ifdef M2_HOST
 /* (the simulator's checks: the frame in Casio's colours, with its dots) */
 static uint16_t casio_px[DWIDTH * DHEIGHT];
-uint16_t theme_untag_at(int i) { return behind_px(gint_vram[i]) ? casio_px[i] : theme_untag(gint_vram[i]); }
+uint16_t theme_untag_at(int i)
+{
+    if(!popn && theme_raw_at(i % DWIDTH, i / DWIDTH)) return gint_vram[i];      /* (a photo: its colours are no tags) */
+    return behind_px(gint_vram[i]) ? casio_px[i] : theme_untag(gint_vram[i]);
+}
 #endif
 
 /* How the screen behind a popup is darkened (System > Display Settings > Behind Menus) */
@@ -1427,6 +1431,13 @@ void theme_popup_dim(void)
         return;
     }
     if(fb_on()) fb_frame(nsel);
+    /* a photo has its own colours: one that is a tag's is no pixel behind a popup (no popup is up yet: all of it is the photo) */
+    for(int k = 0; !popn && k < rawn; k++) {
+        uint16_t const *t = gint_vram + DWIDTH * rawr[k][1];
+        if(behind_px(t[rawr[k][0]]) && behind_px(t[rawr[k][2]])) continue;      /* (darkened already) */
+        for(int y = rawr[k][1]; y <= rawr[k][3]; y++)
+            for(uint16_t *p = gint_vram + DWIDTH * y + rawr[k][0], *e = p + rawr[k][2] - rawr[k][0]; p <= e; p++) if(behind_px(*p)) *p ^= 0x0002;
+    }
 #ifndef M2_HOST
     (void)*(uint16_t volatile *)gint_vram;
 #endif
@@ -1900,7 +1911,8 @@ void theme_row(uint16_t *dst, uint16_t const *src, int x0, int n, int y)
     seg_t s[SEG_MAX];
     int ns;
     bool dim = false;
-    row_dim = behind_px(src[a]) || behind_px(src[b - 1]);
+    /* (two pixels at an end: one alone can be a photo's own colour) */
+    row_dim = b - a > 1 && ((behind_px(src[a]) && behind_px(src[a + 1])) || (behind_px(src[b - 1]) && behind_px(src[b - 2])));
 again:
     ns = 1;
     dspn = 0;
