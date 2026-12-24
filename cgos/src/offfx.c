@@ -294,7 +294,10 @@ static int run(off_effect_t const *e, int (*ended)(void))
     cg_tick_hook = was;
     dma_transfer_wait(0);
     if(!room && ret == -1) ret = -3;
-    while(bufs > 0) kfree(buf[--bufs].block);
+    while(bufs > 0) {
+        bufs--;
+        kfree(buf[bufs].block); buf[bufs].block = NULL;
+    }
     return ret;
 }
 

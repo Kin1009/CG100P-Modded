@@ -19,7 +19,7 @@ trig solve fraction edited again 622dd51236111f30
 trig solve CATALOG BACK ea01091210a25a67
 trig solve VARIABLE BACK ea01091210a25a67
 trig solve power typed 651b68ba17979965
-formula solver fraction typed 30985d88005c19f8
+formula solver fraction typed c953e27a2762e64b
 polynomial cell long 6bc741994935ab7f
 solver line long cf65de1dc3ad557a
 solver x2=2 exact 63e79ebee0c47963

@@ -18,12 +18,15 @@ int xs_kept(int t)
 }
 bool xs_hidden(int t) { return !xs_shown() || xs_kept(t) != t || (t == XS_P3LDS && board()->edx); }       /* (the cars are AQA's large data set: Edexcel's is in Database) */
 
-char const *xq_solve_name(int t)
+/* k: 0 the name in the lists, 1 the shorter one over its form. (Edexcel's own, if it has one: as x_eqx.c's sform()) */
+static char const *solve_text(int t, int k)
 {
     part_kept_t const *e = PART_KEPT(eforms);
     if(t < 0 || t >= XS_N) return "";
-    return board()->edx && t < e->n && *e->text[t] ? e->text[t] : PART_KEPT(sforms)->text[t];
+    return (board()->edx && t < e->n && *e->text[2 * t] ? e : PART_KEPT(sforms))->text[2 * t + k];
 }
+char const *xq_solve_name(int t) { return solve_text(t, 0); }
+char const *xq_solve_title(int t) { return solve_text(t, 1); }
 
 static char const *const type_name[XQ_NTYPES] = { "Trig Solve", "Simultaneous (Curves)", "Circle", "Numerical Methods",
     "Lines and Points", "Area", "Differential Equation" };     /* NOV3FIX3: Area */     /* NOV2FIX3: Lines and Points before DE (DE stays last: UP from Simultaneous) */
@@ -38,7 +41,7 @@ static void xq_icon(int row, int x, int y, int w, bool lit)
 {
     if(!assets_unpack_img(&img_xq_icons)) return;
     dsubimage(FR_X + x, FR_Y + y, &img_xq_icons, 0, 48 * row, w, 48, DIMAGE_NONE);
-    for(int r = 0; lit && r < 48; r++) for(int c = 0; c < w; c++) {
+    for(int r = 0; lit && r < 48 && FR_Y + y + r < DHEIGHT; r++) for(int c = 0; c < w; c++) {
         uint16_t *p = gint_vram + DWIDTH * (FR_Y + y + r) + FR_X + x + c;
         int k = 0;
         while(k < 15 && xq_lit[k][0] != *p) k++;

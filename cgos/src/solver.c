@@ -149,8 +149,7 @@ static void setup_line(int i, int y, bool lit, expr_t const *edit, cursor_t cons
     int k = kind_of(i);
     uint16_t fg = lit ? OS_WHITE : OS_BLACK;
     if(k == L_EXEC) {
-        if(y + 24 <= 192)
-            dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);
+        dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, lit ? 24 : 0, 90, 24, DIMAGE_NONE);
         return;
     }
     if(lit) eq_bar(0, y, list_end(setup_sb), y + 23, OS_BLACK);     /* V101FIX */
@@ -206,18 +205,21 @@ static void draw_setup_with(int edit_line, expr_t const *edit, cursor_t const *c
         if(next - off > 144) off = next - 144;
         for(int k = 1; k < count; k++) {
             int y = 48 - off + h + (k - 1) * 24;
-            if(y >= 48 && y + 24 <= 192)
-                setup_line(k, y, k == line && edit_line < 0, k == edit_line ? edit : NULL, cur);
+            if(!page_row(y, 24, 48, TO_TABS)) continue;
+            setup_line(k, y, k == line && edit_line < 0, k == edit_line ? edit : NULL, cur);
+            page_row_end();
         }
         int ey = 48 - off;
         bool lit = line == L_EQ && edit_line < 0;
-        if(ey > 24) {
+        /* V200EDGES: a tall equation is cut at the page's top, not gone as soon as its first rows are (Casio's is) */
+        if(os_extras ? page_row(ey, h, 48, TO_TABS) : ey > 24) {
             if(lit) eq_bar(0, ey, list_end(max), ey + h - 1, OS_BLACK);     /* V101FIX */
             eq_put(0, ey + up, OSF_MATH, lit ? OS_WHITE : OS_BLACK, "Eq:");
             m2_clip(48, at_bottom(191));
             if(lit) m2_draw_color(eqn, eq_x(), ey + up, OS_WHITE);
             else m2_draw(eqn, eq_x(), ey + up, NULL);
             m2_clip(-1000, 1000);
+            page_row_end();
         }
         if(max) {
             int track = at_bottom(144);     /* to the bottom */

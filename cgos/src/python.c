@@ -1255,8 +1255,7 @@ static void draw_shell(bool with_cursor)
     int lit = sh_sel < 0 ? prompt : sh_sel;
     if(lit < sh_top) sh_top = lit;
     if(lit >= sh_top + PY_ROWS) sh_top = lit - PY_ROWS + 1;
-    for(int r = 0; r < PY_ROWS && sh_top + r < total; r++) {
-        int i = sh_top + r, y = PY_TOP + PY_ROW * r;
+    for(int i = sh_top, y = PY_TOP; i < total && page_row(y, PY_ROW, PY_TOP, TO_TABS); i++, y += PY_ROW, page_row_end()) {
         if(i == prompt) continue;
         row_t const *p = rows[i];
         int x0 = 0;
@@ -1284,7 +1283,7 @@ static void draw_shell(bool with_cursor)
             if(right) drect(FR_X + xr, FR_Y + y + 3 + k, FR_X + xr + n - 1, FR_Y + y + 3 + k, YELLOW);
         }
     }
-    if(!py_live() || with_cursor || line_n || sh_sel >= 0 || !running) if(prompt - sh_top < PY_ROWS) {
+    if(!py_live() || with_cursor || line_n || sh_sel >= 0 || !running) if(page_row(PY_TOP + PY_ROW * (prompt - sh_top), PY_ROW, PY_TOP, TO_TABS)) {
         int y = PY_TOP + PY_ROW * (prompt - sh_top), l = lead(), room = w - 1 - l;
         if(!py_waiting) for(int j = 0; j < 3; j++) py_char(PY_COL * j, y, OS_BLACK, '>');
         else if(n_rows) for(int j = 0; j < l; j++) py_char(PY_COL * j, y, OS_BLACK, prompt_n > 16 && j == 15 ? '~' : (uint8_t)rows[prompt]->s[j]);
@@ -1292,6 +1291,7 @@ static void draw_shell(bool with_cursor)
         if(line_c <= line_hs) line_hs = line_c ? line_c - 1 : 0;
         for(int j = line_hs; j < line_n && j - line_hs <= room; j++) py_char(PY_COL * (l + j - line_hs), y, OS_BLACK, (uint8_t)line[j]);
         if(with_cursor && sh_sel < 0) draw_cursor(PY_COL * (l + line_c - line_hs), y, sh_over);
+        page_row_end();
     }
     cut();
     if(!running) scrollbar(total, sh_top);

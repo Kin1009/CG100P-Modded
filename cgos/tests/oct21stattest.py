@@ -18,7 +18,7 @@ def typed(s):
     return out
 def rows(words, board=1):
     r = run(['HOME', 'CATALOG'] + word(words), board)
-    return [t for y, t in sorted((y, t) for x, y, t in r['last'] if x in (44, 67) and y >= 72)]
+    return [t for y, t in sorted((y, t) for x, y, t in r['last'] if x in (44, 67, 73) and y >= 72)]
 def ask(words, name, own, vals, more=(), board=1):
     """HOME, the words, the row called name, its fields (None: left, a number: that many DOWN in a choice); more: the rows after its own"""
     at = [i for i, t in enumerate(rows(words, board)) if t.startswith(name)]

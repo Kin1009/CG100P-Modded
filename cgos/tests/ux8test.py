@@ -146,7 +146,8 @@ check('induction r*r! = (n+1)!: not proved', 'They are equal' not in w and 'true
 # |sin x| = 1/2 in Trig Solve (Abs from CATALOG > Numeric Calc > 1)
 TSA = TS + 'CATALOG 4 1 SIN XTT RPAR RIGHT SHIFT LPAR 1 FRAC 2 RIGHT EXE '
 # the roots are drawn in the maths font (not in the text log): the same frame as sin(x)^2=1/4, whose roots are 30, 150, 210, 330
-check('Trig Solve |sin x|=1/2: the roots of sin(x)^2=1/4', same_head(TSA + 'NEXTTAB', TS + 'SIN XTT RPAR SQUARE SHIFT LPAR 1 FRAC 4 RIGHT EXE NEXTTAB', 192, SIM_DEG='1'))
+# (188: under it is the top of the next line of the Working, cut at the tabs, V200EDGES)
+check('Trig Solve |sin x|=1/2: the roots of sin(x)^2=1/4', same_head(TSA + 'NEXTTAB', TS + 'SIN XTT RPAR SQUARE SHIFT LPAR 1 FRAC 4 RIGHT EXE NEXTTAB', 188, SIM_DEG='1'))
 check('Trig Solve |sin x|=1/2: four roots, not an error', 'Every root' in words(TSA + 'NEXTTAB', SIM_DEG='1'))
 # nCr in Series Sum: sum of 5Cr, r=1..5 = 31
 check('Series Sum 5Cr, r=1 to 5: 31 (the frame of 31/5 summed 5 times)', same_head('TOOLS 2 5 CATALOG 3 3 ' + R + 'EXE DOWN 5 EXE EXE', 'TOOLS 2 3 1 FRAC 5 RIGHT EXE DOWN 5 EXE EXE', 70, 'recur'))

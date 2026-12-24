@@ -2473,9 +2473,9 @@ static void draw_form_with(expr_t const *edit, cursor_t const *cur_)
     if((line - top) * 24 < off) off = (line - top) * 24;
     int next = (line < form->nf ? line + 2 : line + 1) * 24 - top * 24 + extra;
     if(next - off > WINDOW) off = next - WINDOW;
-    for(int i = top; i <= form->nf; i++) {
+    for(int i = top; i <= form->nf; i++, page_row_end()) {
         int y = VALUE_Y + 24 * (i - top) - off + (i > line ? extra : 0), h = i == line ? 24 + extra : 24;
-        if(y < VALUE_Y || y + h > VALUE_Y + WINDOW) continue;
+        if(!page_row(y, h, VALUE_Y, TO_TABS)) continue;
         if(i == line) y += extra / 2;               /* (its name in the middle of the row) */
         bool lit = i == line && !edit;
         if(i == form->nf) {
@@ -2566,9 +2566,11 @@ static int small_row(expr_t const *row, int top)
     int n = wv_wrap(s, L, 0, 6, 360);
     for(int j = 0; j < n; j++) {
         int h = wv_line_h(&L[j]);
-        if(top + h > VALUE_Y + WINDOW) { top = VALUE_Y + WINDOW; break; }
-        wv_draw_at(&L[j], 0, top, OS_BLACK, VALUE_Y, VALUE_Y + WINDOW);
+        bool cut = top + h > VALUE_Y + WINDOW;      /* V200EDGES: the line that only partly fits, cut */
+        if(!cut || page_row(top, h, VALUE_Y, TO_TABS)) wv_draw_at(&L[j], 0, top, OS_BLACK, VALUE_Y, cut ? TABS_END : VALUE_Y + WINDOW);
+        page_row_end();
         top += h;
+        if(cut && top > TABS_END) { top = VALUE_Y + WINDOW; break; }
     }
     m2_free(s);
     return top;
@@ -2611,7 +2613,18 @@ static void draw_result(void)
             int w, up, down;
             expr_t *shown_e = res_dec && res_d[sol_at][i] ? res_d[sol_at][i] : res_e[sol_at][i];
             m2_measure(shown_e, &w, &up, &down);
-            if(shown && top + up + (down > 24 ? down : 24) > VALUE_Y + WINDOW) { res_more = true; top = VALUE_Y + WINDOW; continue; }
+            if(shown && top + up + (down > 24 ? down : 24) > VALUE_Y + WINDOW) {
+                res_more = true;
+                if(page_row(top, up + (down > 24 ? down : 24), VALUE_Y, TO_TABS)) {        /* V200EDGES: cut */
+                    int x = put_name(36, top + up, OS_BLACK, i);
+                    m2_clip_x(x, at_right(377));
+                    if(!series || x + w <= at_right(377)) m2_draw(shown_e, x, top + up, NULL);
+                    m2_clip_x(-1000, 1000);
+                }
+                page_row_end();
+                top = VALUE_Y + WINDOW;
+                continue;
+            }
             shown++;
             int x = put_name(36, top + up, OS_BLACK, i);
             if(series && x + w > at_right(377)) {
@@ -2690,18 +2703,23 @@ static void draw_letter_rows(void)
         int w, up, down;
         m2_measure(work_rows[order[k]], &w, &up, &down);
         int h = up + (down > 24 ? down : 24);
-        if(shown && top + h > VALUE_Y + WINDOW + 24) { res_more = true; break; }
+        bool cut = shown && top + h > VALUE_Y + WINDOW + 24;        /* V200EDGES: the one the page cuts */
+        if(cut) res_more = true;
         if(w > at_right(377) - 6 && form->f == ap_f) {      /* V110MATHS1: too wide: small and wrapped, not cut off */
             top = small_row(work_rows[order[k]], top);
+            if(cut) break;
             shown++;
             continue;
         }
+        if(!page_row(top, h, VALUE_Y, TO_TABS)) { res_more = true; break; }
         m2_clip_x(0, at_right(377));
         bool lw = m2_lower;
         if(form->f == ap_f) m2_lower = false;               /* V110MATHS1: S36, not s36 (the CAS wrote its letters small) */
         m2_draw_color(work_rows[order[k]], 6, top + up, ans >= 0 && order[k] >= ans ? EQ_BLUE : OS_BLACK);
         m2_lower = lw;
         m2_clip_x(-1000, 1000);
+        page_row_end();
+        if(cut) break;
         top += h;
         shown++;
     }

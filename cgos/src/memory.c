@@ -269,8 +269,8 @@ static void draw_main(void)
     status(s);
     os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, "Main Memory");
     row_sb = mn > VIS;
-    for(int i = top; i < top + VIS && i < mn; i++)
-        row(48 + 24 * (i - top), is_group(mi[i].kind) ? IC_FOLDER : IC_G4M, mi[i].name, mi[i].size,
+    for(int i = top, y = 48; i < mn && page_row(y, 24, 48, TO_TABS); i++, y += 24, page_row_end())
+        row(y, is_group(mi[i].kind) ? IC_FOLDER : IC_G4M, mi[i].name, mi[i].size,
             is_group(mi[i].kind), i == sel);
     scrollbar(mn, top);
     assets_unpack_img(&img_mem_tabs_main);
@@ -540,8 +540,8 @@ static void draw_smem(void)
     if(!sn)
         os_text(FR_X + (at_right(384) - os_text_width(OSF_MATH, "No Data")) / 2 - 3, FR_Y + at_mid_y(96), OSF_MATH, 0x8c51, "No Data");
     row_sb = sn > VIS;
-    for(int i = top; i < top + VIS && i < sn; i++)
-        row(48 + 24 * (i - top), kind_of(&si[i]), si[i].shown, si[i].folder ? -1 : (int)si[i].size,
+    for(int i = top, y = 48; i < sn && page_row(y, 24, 48, TO_TABS); i++, y += 24, page_row_end())
+        row(y, kind_of(&si[i]), si[i].shown, si[i].folder ? -1 : (int)si[i].size,
             si[i].folder, i == sel);
     scrollbar(sn, top);
     assets_unpack_img(&img_mem_tabs_smem);

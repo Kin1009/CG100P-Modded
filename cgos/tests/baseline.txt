@@ -175,14 +175,16 @@ scitest 8870 8870
 edxalgebratest 98 98
 edxcalctest 60 60
 v110maths2test 119 119
-imp2test 304 304
+imp2test 305 305
 sertest 16 16
-latetest 889 889
+latetest 890 890
 v200holdtest 190 190
 py129test 130 130
 pycmptest 797 797
 py129libtest 88 88
 py129safetest 64 64
+v200kinbigtest 7247 7247
+v200qpicstest 316 316
 v200binomtest 735 735
 loadertest 7 7
 scitabletest 1130 1130
@@ -198,3 +200,5 @@ solveidtest 88 88
 seriestest 372 372
 edxfix5test 175 175
 purehunttest 342 342
+packstest 38 38
+v200edgestest 656 656

@@ -293,8 +293,7 @@ static void draw_select(void)
     blank();
     status_bar();
     put_text(0, 24, OSF_MATH, BLUE, "Select Distribution");
-    for(int k = 0; k < 3; k++) {
-        int i = ltop + k, y = 48 + 48 * k;
+    for(int i = ltop, y = 48; i < nselect() && page_row(y, 48, 48, TO_TABS); i++, y += 48, page_row_end()) {
         bool s = (i == cur);
         int x1 = list_end(nselect() > 3);          /* V101FIX */
         if(s) { bar(0, y, x1, y + 47, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + x1, FR_Y + y + 47); }
@@ -388,8 +387,8 @@ static void draw_setup(cursor_t const *edit, expr_t const *e)
     blank();
     status_bar();
     put_text(0, 24, OSF_MATH, BLUE, info[dsel].name);
-    for(int slot = 0; slot < 6 && rtop + slot < n; slot++) {
-        int i = rtop + slot, y = 48 + 24 * slot, k = kind[i];
+    for(int i = rtop, y = 48; i < n && page_row(y, 24, 48, TO_TABS); i++, y += 24, page_row_end()) {
+        int k = kind[i];
         bool sel = (i == row), editing = sel && edit;
         if(k == R_EXEC) {
             part(at_right(288), y, &img_dist_execute, 0, sel ? 24 : 0, 92, 24);

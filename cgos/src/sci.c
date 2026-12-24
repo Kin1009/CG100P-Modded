@@ -1178,9 +1178,9 @@ static void draw_form(void)
     }
     if(label_w < 80) label_w = 80;
     int ex = -1, ex1 = 0, ey = 0;
-    for(int k = 0; k < nit; k++) {
+    for(int k = 0; k < nit; k++, page_row_end()) {
         int y = VALUE_Y + 24 * k - off + (k > line ? extra : 0), h = k == line ? 24 + extra : 24, i = it[k].i;
-        if(y < VALUE_Y || y + h > VALUE_Y + WINDOW) continue;
+        if(!page_row(y, h, VALUE_Y, TO_TABS)) continue;
         bool on = k == line, lit = on && !editing();
         uint16_t fg = lit ? OS_WHITE : OS_BLACK;
         char t[64];
@@ -1325,10 +1325,10 @@ static void draw_rows(int y1)
     int end = fits(rtop, y1), y = VALUE_Y;
     bool lw = m2_lower;
     m2_lower = false;
-    for(int i = rtop; i < end; y += rr[i++].h) {
+    for(int i = rtop; i < nrr && (i < end || page_row(y, rr[i].h, VALUE_Y, TO_TABS)); page_row_end(), y += rr[i++].h) {
         rrow_t const *r = &rr[i];
         if(r->a == -2) { eq_put(4, y + 1, OSF_MENU, EQ_BLUE, "Working"); eq_bar(4 + os_text_width(OSF_MENU, "Working") + 8, y + 10, list_end(true) - 4, y + 10, GREY); continue; }
-        if(r->a < 0) { wv_draw_at(&r->w, 4, y, OS_BLACK, VALUE_Y, y1); continue; }
+        if(r->a < 0) { wv_draw_at(&r->w, 4, y, OS_BLACK, VALUE_Y, i < end ? y1 : TABS_END); continue; }
         char t[34];
         bool two = r->h > 30;
         strcpy(t, ans[r->a].val);
@@ -1411,8 +1411,7 @@ static bool read_page(char const *title, char const *const *page, char const *no
     while(1) {
         os_clear();
         db_title(title);
-        for(int r = 0; r < vis && top + r < n; r++) {
-            int y = VALUE_Y + 22 * r;
+        for(int r = 0, y = VALUE_Y; r < n - top && page_row(y, 22, VALUE_Y, TO_PAGE); r++, y += 22, page_row_end()) {
             char const *s = note ? lines[top + r] : page[top + r];
             if(note) { if(s[0] == '-') eq_bar(6, y + 9, 8, y + 11, EQ_BLUE); eq_put(14, y + 2, OSF_MENU, OS_BLACK, s + 1); continue; }
             if(s[0] == '#') {
@@ -1991,8 +1990,7 @@ static int list(char const *title, char const *(*name)(int), int n, int *lit_at,
         bool sb = n > vis;
         os_clear();
         db_title(title);
-        for(int r = 0; r < vis && *top + r < n; r++) {
-            int y = VALUE_Y + 24 * r;
+        for(int r = 0, y = VALUE_Y; r < n - *top && page_row(y, 24, VALUE_Y, TO_PAGE); r++, y += 24, page_row_end()) {
             bool lit = *top + r == at;
             if(lit) { eq_bar(0, y, list_end(sb), y + 23, OS_BLACK); theme_sel_rect(FR_X, FR_Y + y, FR_X + list_end(sb), FR_Y + y + 23); }
             eq_put(18, f == OSF_MATH ? y : y + 3, f, lit ? OS_WHITE : OS_BLACK, name(*top + r));

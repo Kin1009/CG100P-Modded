@@ -44,6 +44,14 @@ static inline int at_bottom(int y) { return y + FR_DB; }
 static inline int at_mid_x(int x)  { return x + FR_DR / 2; }
 static inline int at_mid_y(int y)  { return y + FR_DB / 2; }
 
+/* V200EDGES: a list draws the row that is only partly on its page too, cut at the page's edge (edge.c):
+   for(i = top, y = 48; i < n && page_row(y, 24, 48, TO_PAGE); i++, y += 24, page_row_end()) { ... } */
+#define PAGE_END (FR_H - 1)             /* the last row of a page without tabs: page_row's TO_PAGE */
+#define TABS_END at_bottom(191)         /* ... and above a tab bar: TO_TABS (less code at each call) */
+enum { TO_PAGE = -1, TO_TABS = -2 };
+bool page_row(int y, int h, int y0, int y1);
+void page_row_end(void);
+
 /* V101FIX: ONE WIDTH FOR EVERY LIST (Sayer, 18 Dec: his rule wins over Casio's, so it
    holds with SIM_VANILLA too). With no scrollbar a list's lit bar and its rows run the
    whole width, to the frame's right edge (x 383; 395 in Full Screen). With one, its 3 px

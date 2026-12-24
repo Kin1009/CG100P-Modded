@@ -184,6 +184,7 @@ static int open_part(int i)
     else if(!cg_codemap_part(q->pack->ram, size, mem)) why = PART_MEMORY;
     if(why) { kfree(raw); return why; }
     open_[i].raw = raw;
+    late_runs++;
     uint32_t a = (uint32_t)q->pack->ram;
     for(uint32_t l = a; l < a + size; l += 32) __asm__ volatile("icbi @%0" :: "r"(l) : "memory");
     *q->pack->done = 1;

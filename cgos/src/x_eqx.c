@@ -1836,8 +1836,8 @@ static struct { uint8_t t, n, both; field_t const *f, *r4; } const more[] = { MO
 #define NMORE (int)(sizeof more / sizeof *more)
 #define NEFORMS (int)(sizeof eforms / sizeof *eforms)
 /* the names stay in the core, for the lists and searches (x_names.c, parts.h) */
-PART_KEEP(sforms) = { sforms, XS_N, sizeof *sforms, .texts = 1, .text = { offsetof(form_t, menu) } };
-PART_KEEP(eforms) = { eforms, NEFORMS, sizeof *eforms, .texts = 1, .text = { offsetof(form_t, menu) } };
+PART_KEEP(sforms) = { sforms, XS_N, sizeof *sforms, .texts = 2, .text = { offsetof(form_t, menu), offsetof(form_t, title) } };
+PART_KEEP(eforms) = { eforms, NEFORMS, sizeof *eforms, .texts = 2, .text = { offsetof(form_t, menu), offsetof(form_t, title) } };
 /* how many rows ef[] has to hold, and whether a type has a form of its own in eforms[] too (its rows here would never show):
    both are known when it is built, and a wrong one stops the build */
 #define MORE_ROWS(t, m, both, r) + sforms[t].nf + (int)(sizeof m / sizeof *m)
@@ -2200,9 +2200,9 @@ static void draw_setup_with(expr_t const *edit, cursor_t const *cur)
     if(row_y(line) < off) off = row_y(line);
     int next = row_y(line < nf ? line + 2 : line + 1);
     if(next - off > WINDOW) off = next - WINDOW;
-    for(int i = 0; i <= nf; i++) {
+    for(int i = 0; i <= nf; i++, page_row_end()) {
         int y = VALUE_Y + row_y(i) - off, rh = row_h(i);
-        if(y < VALUE_Y || y + rh > VALUE_Y + WINDOW) continue;
+        if(!page_row(y, rh, VALUE_Y, TO_TABS)) continue;
         y += (rh - 24) / 2;             /* UX9: a row as tall as its fraction: its label in the middle */
         bool lit = i == line && !edit;
         if(i == nf) {
@@ -4810,29 +4810,13 @@ static void draw_result_(void)
     for(int i = res_first; i < rl_n; i++) {
         rline_t const *l = &rl[i];
         row_t const *r = &rows[l->row];
-        if(res_shown && top + l->h > bottom) {
-            res_more = true;
-            /* V1SOLVE2: a tall row that only partly fits is drawn cut at the bottom, as Calculate's history cuts
-               a row at its edge, not left as a gap that looks like the end (Conditional Probability's (c)) */
-            if(which == X_SOLVE && bottom - top >= 8 && l->kind != 1) {
-                int c0, c1, x0, x1;
-                m2_clip_get(&c0, &c1, &x0, &x1);
-                m2_clip(top, bottom - 1);
-                if(l->kind == 2) wv_draw_at(&l->l, RES_X, top, l->fg, VALUE_Y, bottom - 1);
-                else if(l->kind == 0) {
-                    expr_t const *e = res_dec && r->d ? r->d : r->x;
-                    int x = put_label(RES_X, top + l->up, r->lab, OS_BLACK);
-                    m2_clip_x(x, at_right(r->unit[0] ? 362 : 377));
-                    if(r->blue) m2_draw_color(e, x, top + l->up, EQ_BLUE);
-                    else m2_draw(e, x, top + l->up, NULL);
-                }
-                m2_clip(c0, c1);
-                m2_clip_x(x0, x1);
-            }
-            break;
-        }
+        /* V1SOLVE2, V200EDGES: a row that only partly fits is drawn cut at the bottom, as Calculate's history cuts a
+           row at its edge, not left as a gap that looks like the end (Conditional Probability's (c)) */
+        bool cut = res_shown && top + l->h > bottom;
+        if(cut) res_more = true;
+        if(cut && !page_row(top, l->h, VALUE_Y, TO_TABS)) break;
         if(l->kind == 1) eq_put(RES_X, top + 3, OSF_MENU, l->fg, r->lab);
-        else if(l->kind == 2) wv_draw_at(&l->l, RES_X, top, l->fg, VALUE_Y, bottom);
+        else if(l->kind == 2) wv_draw_at(&l->l, RES_X, top, l->fg, VALUE_Y, cut ? TABS_END : bottom);
         else if(l->kind == 3) {
             int s = res_hx, L = top + l->up;
             m2_clip_x(RES_X - 2, RES_END);
@@ -4855,8 +4839,9 @@ static void draw_result_(void)
         }
         if(i + 1 < rl_n && l->row < head && rl[i + 1].row >= head)          /* the rule under the headline */
             for(int x = RES_X; x < at_right(372); x += 2) eq_bar(x, top + l->h - 1, x, top + l->h - 1, OS_BLACK);     /* (its last row of pixels: no height added) */
+        page_row_end();
         top += l->h;
-        res_shown++;
+        res_shown += !cut;
     }
     if(res_first || res_more) scroll_bar(res_first, res_shown, rl_n);
     tabs(true);
@@ -4891,9 +4876,9 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
     if(line >= t_top + vis) t_top = line - vis + 1;
     while(extra && t_top < line && 24 * (line - t_top + 1) + extra > 24 * vis) t_top++;
     int ex = 0, ey = 0, ex1 = 0;
-    for(int i = t_top; i < nl && i < t_top + vis; i++) {
+    for(int i = t_top; i < nl; i++, page_row_end()) {
         int y = VALUE_Y + 24 + 24 * (i - t_top) + (i > line ? extra : 0), h = i == line ? 24 + extra : 24;
-        if(y + h > VALUE_Y + 24 + 24 * vis) break;
+        if(!page_row(y, h, VALUE_Y + 24, TO_TABS)) break;
         if(i == nl - 1) {
             dsubimage(FR_X + at_right(289), FR_Y + y, &img_eq_execute, 0, i == line && !edit ? 24 : 0, 90, 24, DIMAGE_NONE);
             continue;
@@ -4933,10 +4918,10 @@ static void draw_table(expr_t const *edit, cursor_t const *cur)
             }
         }
     }
-    int rows = nt - t_top < vis ? nt - t_top : vis;        /* (the column line stops under the table) */
+    int rows = nt - t_top, room = TABS_END + 1 - VALUE_Y - 24;        /* (the column line stops under the table) */
     if(rows < 0) rows = 0;
     int bot = 24 * rows + (line - t_top < rows ? extra : 0);
-    if(bot > 24 * vis) bot = 24 * vis;
+    if(bot > room) bot = room;
     eq_bar(COL1 - 2, VALUE_Y, COL1 - 2, VALUE_Y + 24 + bot - 1, OS_BLACK);
     if(edit && ey) draw_typed(edit, cur, ex, ey, 24 + extra, ex1);
     if(nl > vis) scroll_bar(t_top, vis, nl);

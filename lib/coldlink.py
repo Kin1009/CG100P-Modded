@@ -382,6 +382,8 @@ def link(z):
 # (the first link has no room to spare when the add-in is near its 2 MiB: 4 bytes stand in for the packed text)
 if lto: keep(open('cold_unit.txt').read() if os.path.exists('cold_unit.txt') else 'ltrans0')
 late = re.findall(r'_late_(\w+)_ram = ', ld)
+order = re.search(r'/\* LATE((?: \w+)+) \*/', ld)
+if order: late.sort(key=order.group(1).split().index)            # (LATE's order in CMakeLists.txt; the packs of HEAP lie in HEAP's)
 share = re.findall(r'^\s*\.late_(\w+) \{', ld, re.M)
 own = share + re.findall(r'^\s*\.late_(\w+) : ', ld, re.M)       # (in a section of their own, not in .gint_bss)
 late.sort(key=share.__contains__)                               # (the shared ones last: _packed_end)
