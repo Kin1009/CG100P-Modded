@@ -12,6 +12,9 @@ int giac_state(void);                       /* PART_OK, or why it can't be used 
    limit; AC always stops it), digits: of decimals from now on (0: as they are). Reads storage: not at every key */
 int giac_run(char const *in, char *out, int size, unsigned ms, int digits);
 
+/* V200STOP: AC was pressed. From an interrupt, and only while work_in_giac (os.h): eval stops as soon as it can */
+void giac_halt(void);
+
 bool giac_used(void);                       /* it was asked since CG100+ started (the error log) */
 
 /* for parts.c */

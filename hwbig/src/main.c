@@ -1,13 +1,16 @@
 /* HwBig (V1HW test add-in): 600 KiB of static data, past the 512 KiB older loaders map.
    It writes a pattern over all of it, reads it back, and says what it found and how much
-   user RAM and free RAM (cg_ram_free) it has. BACK quits. */
+   user RAM and free RAM (cg_ram_free) it has. EXE: the OS's USB Flash screen (tests/v200usbtest.py: HwBigF is an
+   add-in that runs from flash, so it must not go on when its file was changed meanwhile). BACK quits. */
 
 #include "cg.h"
+#include "usbflash.h"
 #include <gint/mmu.h>
 #include <gint/kmalloc.h>
 
 static unsigned char big[600 * 1024];
 #ifdef HWBIG_FLASH
+char const cg_app_file[] = "HwBigF.g3a";     /* lib/usbflash.c looks at it again after a USB session */
 /* 3.6 MiB of constant data: the code is past the loader's 3.4 MiB RAM limit, so it runs from flash */
 static unsigned char const pad[3600 * 1024] = { 1 };
 #endif
@@ -52,6 +55,11 @@ int main(void)
         keys_update();
         if(key_pressed(K_BACK))
             break;
+        if(key_pressed(K_EXE)) {
+            cg_usb_flash();
+            dupdate();
+            key_wait_release();         /* (BACK, which left the OS's screen, is not ours) */
+        }
         cg_sleep_ms(20);
     }
     cg_quit();

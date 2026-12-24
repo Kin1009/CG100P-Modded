@@ -239,7 +239,15 @@ void solver_draw_setup(void) { draw_setup_with(-1, NULL, NULL); }
    if the exact form is just the number. Worked out once per answer. */
 static expr_t *res_exact;
 static bool res_small;                  /* (res_exact is in the small font) */
+static void exact_root_now(void);
+/* V200STOP: these come after the answer: AC here leaves it with its decimals only */
 static void exact_root(void)
+{
+    work_begin();
+    exact_root_now();
+    if(work_end() && res_exact) { m2_free(res_exact); res_exact = NULL; }
+}
+static void exact_root_now(void)
 {
     static double for_x = NAN;
     static char for_text[400];
@@ -296,7 +304,17 @@ static expr_t *row_text(char const *s)
     if(e) { cursor_t c = { e, 0 }; m2_insert_string(&c, s); }
     return e;
 }
+static void work_extras_now(void);
 static void work_extras(void)
+{
+    work_begin();
+    work_extras_now();
+    if(!work_end()) return;
+    for(int i = 0; i < sv_nwork; i++) m2_free(sv_work[i]);
+    sv_nwork = 0;
+    if(sv_other) { m2_free(sv_other); sv_other = NULL; }
+}
+static void work_extras_now(void)
 {
     static double for_x = NAN;
     static char for_text[400];
@@ -531,7 +549,7 @@ static int newton(int v, double x0, double *root)
         x = also[i];
     }
     bool ran_out = true;
-    for(int it = 0; it < 200; it++) {
+    for(int it = 0; it < 200 && !work_stop(); it++) {
         if(f == 0) { *root = x; return 0; }
         double h = 1e-7 * (fabs(x) > 1e-3 ? fabs(x) : 1e-3), fp, fm, d;
         bool up = f_at(v, x + h, &fp), dn = f_at(v, x - h, &fm);
@@ -582,7 +600,7 @@ static bool bisect(int v, double x0, double *root)
     have[0] = have[1] = f_at(v, x0, &fat[0]);
     fat[1] = fat[0];
     double step = 0.01;
-    for(int i = 0; i < 120; i++, step *= 1.25) {
+    for(int i = 0; i < 120 && !work_stop(); i++, step *= 1.25) {
         for(int side = 0; side < 2; side++) {
             double x = at[side] + (side ? step : -step), f = 0;
             if(x < lower) x = lower;
@@ -615,11 +633,18 @@ static void execute(void)
     if(!sides()) { eq_error("Syntax ERROR", NULL, solver_draw_setup); return; }
     int v = vars[target];
     value_t keep = ev_vars[v];
-    double x;
+    double x = keep.d;
+    work_begin();                       /* V200STOP */
     int rc = lower > upper ? 2 : newton(v, keep.d, &x);
     if(rc && lower <= upper) {
         double other;
         if(bisect(v, keep.d, &other)) { x = other; rc = 0; }
+    }
+    int how = work_end();
+    if(how) {
+        ev_vars[v] = keep;
+        work_break(how, solver_draw_setup);
+        return;
     }
     if(rc == 2) {
         ev_vars[v] = keep;

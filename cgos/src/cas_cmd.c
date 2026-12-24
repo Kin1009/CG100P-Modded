@@ -958,6 +958,7 @@ static bool giac_command(char const *s, expr_t *out, int *code)
     }
     int r = giac_line(s, text, sizeof text);
     if(r == GIAC_LINE_SYNTAX) { *code = EV_SYNTAX; return true; }
+    if(r == GIAC_LINE_BREAK && cas_stopped()) { *code = EV_STOP; return true; }       /* V200STOP: calc.c says Break */
     if(r == GIAC_LINE_BREAK) { *code = EV_MATH; ev_reason = "Stopped (AC)"; return true; }
     if(r != GIAC_LINE_OK) {
         static char why[72];
@@ -2280,8 +2281,9 @@ static bool cas_line_(char const *ascii, expr_t *out, int *code)
     }
     if(*s == ')') s++;
     if(!r || *s || cas_error) {
+        if(cas_stopped()) { *code = EV_MATH; return true; }     /* V200STOP: nobody reads a cause, and a may be half made */
         /* UX3: a cause only when it is known (1/0 typed); otherwise what failed and the other route */
-        if(cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = typed_why ? typed_why : cant_do(op, a); }
+        if(cas_error == CAS_MATH) { *code = EV_MATH; ev_reason = typed_why ? typed_why : a ? cant_do(op, a) : NULL; }
         if(cas_error == CAS_MEMORY) { *code = EV_MATH; ev_reason = "The expression is too large to work on"; }
         return true;
     }

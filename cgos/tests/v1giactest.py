@@ -151,6 +151,9 @@ else:
             # second later the rest is the same and the cursor the other way
             shot2 = emu(keys[:-5] + '30500', name + '-blink')[0]
             ok_frame = os.path.exists(shot2) and os.path.exists(ref) and same_png(shot2, ref)
+        for more in (3000, 3500):
+            # V200GIAC: cgemu's tap may end while giac still works (the ring is there: V200STOP). With time to end, the cursor either way
+            if not ok_frame and asked: ok_frame = same_png(emu('%s wait=%d' % (keys, more), name + '-later')[0], ref)
         calls = mem[1] if mem else -1
         check('emulator: %s: %s' % (name, what), ok_frame, 'frame differs from v1giac_ref (out/v1giac/%s.png)' % name)
         check('emulator: %s: giac %s' % (name, 'asked' if asked else 'not asked'), (calls > 0) == asked,

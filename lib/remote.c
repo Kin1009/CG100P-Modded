@@ -237,6 +237,12 @@ bool cg_remote_open(void)
     return g_open;
 }
 
+/* V200KINFIX: somebody talks over the link (the rig, the installer), or its replay has the calculator */
+bool cg_remote_used(void)
+{
+    return cg_files_sandbox || cg_link_recent(g_heard, g_heard_at, cg_ms(), CG_LINK_USED_MS);
+}
+
 bool cg_remote_connected(void)
 {
     return g_open && usb_is_open();

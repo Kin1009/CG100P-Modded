@@ -42,4 +42,5 @@ typedef struct {
     uint32_t vars_init;
     int (*start)(giac_host_t const *host);  /* once, when the variables are fresh. 1: good */
     int (*eval)(char const *in, char *out, int size, unsigned flags, unsigned limit_ms, int digits);       /* giac_cg.h's, all in one; digits 0: as they are */
+    void (*halt)(void);                     /* AC was pressed: eval stops as soon as it can. From an interrupt, only while eval runs */
 } giac_part_t;

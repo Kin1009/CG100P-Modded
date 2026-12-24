@@ -136,7 +136,7 @@ static cx exact_root(cx f, int s, double r, cx const *ks, int nk, bool radians, 
     double unit = radians ? M_PI : 1;
     for(int i = 0; i < nk; i++) {
         cx K = ks[i], A = c_arg(K, 0), a, b;
-        linear(A, s, &a, &b);
+        if(!linear(A, s, &a, &b)) continue;     /* V200CRASH: (its memory full after many roots) a and b were never set */
         double vA = cas_eval(cas_subst(A, s, c_flt(r)), NULL), v = F(K, s, r);
         if(!isfinite(v) || fabs(v) > 1e6) continue;     /* UX3: tan at its asymptote (1/tan x = 0): no kernel value */
         /* the kernel's exact value: from the equation in that kernel alone, else by its look */
@@ -805,12 +805,12 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
     #define ADD(x) do { double x_ = (x); bool d_ = false; for(int i_ = 0; i_ < nr; i_++) if(fabs(roots[i_] - x_) < h) d_ = true; \
                         if(!d_ && nr < MAXR) roots[nr++] = x_; } while(0)
     double scale_f = 0;
-    for(int i = 0; i <= STEPS; i++) { double v = F(f, s, a + i * h); if(seen) seen[i] = v; if(isfinite(v)) scale_f += fmin(fabs(v), 100); }
+    for(int i = 0; i <= STEPS && (i & 15 || !cas_stopped()); i++) { double v = F(f, s, a + i * h); if(seen) seen[i] = v; if(isfinite(v)) scale_f += fmin(fabs(v), 100); }
     scale_f /= STEPS + 1;                          /* typical size (asymptotes capped) */
     double tiny = 1e-9 * (1 + scale_f);
     if(isfinite(pv) && fabs(pv) < tiny) ADD(a);
     double ppv = NAN;
-    for(int i = 1; i <= STEPS; i++) {
+    for(int i = 1; i <= STEPS && (i & 15 || !cas_stopped()); i++) {
         double x = (i == STEPS) ? b : a + i * h, v = seen && i < STEPS ? seen[i] : F(f, s, x);
         if(isfinite(v) && isfinite(pv) && ((pv < 0 && v > 0) || (pv > 0 && v < 0))) {
             double l = px, r = x, lv = pv;
@@ -837,6 +837,7 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
         ppv = pv; px = x; pv = v;
     }
     free(seen);
+    if(cas_stopped()) { cas_error = CAS_MEMORY; return 0; }     /* V200STOP */
     /* sort */
     for(int i = 1; i < nr; i++) { double t = roots[i]; int j = i; while(j > 0 && roots[j - 1] > t) { roots[j] = roots[j - 1]; j--; } roots[j] = t; }
     cx ks[8];
@@ -965,6 +966,7 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
             if(!isfinite(bv) || !isfinite(av) || av == 0) continue;
             double A1 = av * lv + b0, A2 = av * hv + b0;
             if(A1 > A2) { double t = A1; A1 = A2; A2 = t; }
+            if((A2 - A1) / per > 4 * MAXR) continue;    /* V200CRASH: 0 to 99999999999 went through every turn: a freeze */
             double c2[2] = { bv, fk == F_SIN ? H - bv : -bv };
             cx inr[MAXR], rj[MAXR], why = 0;
             int ni = 0, nj = 0, wr = 0;

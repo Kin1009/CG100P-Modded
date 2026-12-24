@@ -59,7 +59,7 @@ Only a real calculator can confirm the capture file, BFile_Folder, held DEL's ti
   _screen suites_
 - [x] **ok** L44: AC — interrupts an internal calculation while the rotating enzan icon is shown, without waiting for completion — (Read This First § General Precautions for All Applications)  
   _v110keys: 2 key sequences against OS 02.20, as the OS_
-  _CG100+ has no interrupt icon for long calculations; not checked_
+  _v200stop: AC stops the long work of every app with "Break" and the ring turns meanwhile; 17 frames of OS 02.20 (REPORT-v200stop.md)_
 
 ### HOME / Get Started screen
 - [x] **ok** L47: SETTINGS (on HOME) — opens the "Get Started" screen — (Read This First § Calculator “Get Started” Screen)  

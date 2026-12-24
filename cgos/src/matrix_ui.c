@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "txtadd.h"
 
 extern bopti_image_t img_status_list, img_mod_shift, img_mod_alpha, img_mod_alock;
 extern bopti_image_t img_tabs_vec, img_tabs_mat, img_calc_tabs;
@@ -554,10 +555,10 @@ static bool set_dimension(int slot, void (*behind)(void))
 //--- V110DAILY: Undo / Redo in the window (undo.c): the variable's entries, exact where known, and the cursor
 
 #include "undo.h"
-typedef struct { int slot, r, c, rows, cols; } mat_snap_t;
+typedef struct { int slot, r, c, rows, cols, pad; } mat_snap_t;       /* (V200CRASH: pad: the value_t after it start at a multiple of 8) */
 static void *mat_snap(int *size)
 {
-    mat_snap_t h = { shown->slot, shown->r, shown->c, 0, 0 };
+    mat_snap_t h = { shown->slot, shown->r, shown->c, 0, 0, 0 };
     if(!mat_var_dim(h.slot, &h.rows, &h.cols)) h.rows = h.cols = 0;
     int n = h.rows * h.cols;
     uint8_t *d = malloc(sizeof h + n * sizeof(value_t));
@@ -718,21 +719,21 @@ static bool tools(win_t *w)
 /* The matrix's own window, its cells typed as letters (k, x, 2a...) and kept as typed;
    TOOLS: Determinant, Inverse (x_eqx.c's Result tab: 2D, FORMAT, Show Working).
    A cell not typed here follows the matrix's number. Kept while CG100+ runs. */
-static expr_t *let_cell[26][16];
-static bool let_typed[26][16];
-static int let_size[26];
+static expr_t *let_cell[27][16];        /* (V200CRASH: A to Z and the Answer; it was 26) */
+static bool let_typed[27][16];
+static int let_size[27];
 
 static void letters_cells(expr_t **cell, int n, char *out, int size, expr_t *grid)
 {
     int len = snprintf(out, size, "(");
     for(int r = 0; r < n; r++) {
-        len += snprintf(out + len, size - len, "%s(", r ? "," : "");
+        len = txt_add(out, size, len, "%s(", r ? "," : "");
         for(int c = 0; c < n; c++) {
             char t[120] = "0";
             if(cell[r * n + c] && !m2_empty(cell[r * n + c])) m2_to_ascii(cell[r * n + c], t, sizeof t);
-            len += snprintf(out + len, size - len, "%s%s", c ? "," : "", t);
+            len = txt_add(out, size, len, "%s%s", c ? "," : "", t);
         }
-        len += snprintf(out + len, size - len, ")");
+        len = txt_add(out, size, len, ")");
     }
     snprintf(out + len, size - len, ")");
     cursor_t gc = { grid, 0 };

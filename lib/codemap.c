@@ -29,6 +29,7 @@ extern gint_driver_t drv_cpu;
 
 static uint32_t *g_table;
 static int g_pages;
+static int g_file_pages;                    /* ... of those, the file's own, when it runs from flash */
 static uint8_t *g_blob;                     /* P2 address of the 1 KiB-aligned copy, or NULL */
 static bool g_os_side;
 static uint32_t g_phys;                     /* physical address of the code (RAM) */
@@ -90,7 +91,10 @@ static void purge(void const *p, size_t n)
 
 bool cg_codemap_init(bool safe, uint32_t image_size)
 {
-    if(gint_cu_flash_pages) return true;    /* the loader's flash mode: it maps the pages (such an add-in has no parts, cg100.cmake) */
+    if(gint_cu_flash_pages) {               /* the loader's flash mode: it maps the pages (such an add-in has no parts, cg100.cmake) */
+        g_file_pages = (int)gint_cu_flash_pages;
+        return true;
+    }
     uint32_t phys = code_phys(image_size);
     if(!phys || phys < 0x0C000000u) return false;
     int pages = (int)((image_size + 0xFFF) >> 12), image = pages, late = 0, have = pages;
@@ -247,6 +251,7 @@ void cg_codemap_test(void)
 #endif
 
 uint32_t cg_codemap_phys(void) { return g_phys; }
+int cg_codemap_file_pages(void) { return g_file_pages; }
 
 cg_codemap_stats_t cg_codemap_stats(void)
 {
@@ -262,6 +267,7 @@ cg_codemap_stats_t cg_codemap_stats(void)
 bool cg_codemap_init(bool safe, uint32_t image_size) { (void)safe; (void)image_size; return false; }
 void cg_codemap_quit(void) {}
 uint32_t cg_codemap_phys(void) { return 0; }
+int cg_codemap_file_pages(void) { return 0; }
 bool cg_codemap_part(void *addr, uint32_t size, void *mem) { (void)addr; (void)size; (void)mem; return false; }
 bool cg_codemap_pages(void *addr, int n, uint32_t const *pages) { (void)addr; (void)n; (void)pages; return false; }
 cg_codemap_stats_t cg_codemap_stats(void) { return (cg_codemap_stats_t){ 0 }; }

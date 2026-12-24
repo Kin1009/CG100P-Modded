@@ -48,10 +48,10 @@ SETT = '1 SETTINGS'
 ROWS = [('Theme', 'OK RIGHT OK', DISP + ' DOWN'), ('Full Screen', 'OK', DISP + ' DOWN DOWN'),
         ('Power-off', 'OK OK 6 BACK', DISP + ' DOWN DOWN DOWN'),
         ('Power Mode', 'OK 3', POWER + ' DOWN DOWN'), ('Start in CG100+', 'OK 1', POWER + ' UP'),
-        ('Battery Warning', 'OK', BATT + ' UP'), ('Lowercase Letters', 'OK', SETT + ' UP'),
-        ('Answer Form', 'OK 2', SETT + ' UP' * 5),          # (2: Index)
-        ('Unlimited Integers', 'OK', SETT + ' UP' * 4), ('Error Reasons', 'OK', SETT + ' UP' * 2),
-        ('Exact ln and e', 'OK', SETT + ' UP' * 3)]
+        ('Battery Warning', 'OK', BATT + ' UP'), ('Lowercase Letters', 'OK', SETT + ' UP' * 2),      # (V200STOP: Old Calculations is last)
+        ('Answer Form', 'OK 2', SETT + ' UP' * 6),          # (2: Index)
+        ('Unlimited Integers', 'OK', SETT + ' UP' * 5), ('Error Reasons', 'OK', SETT + ' UP' * 3),
+        ('Exact ln and e', 'OK', SETT + ' UP' * 4)]
 ROUTE = DISP
 
 

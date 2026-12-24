@@ -33,8 +33,12 @@ static int eval(char const *in, char *out, int size, unsigned flags, unsigned li
     return r;
 }
 
+/* giac looks at AC every 100 ms itself: a tap between two looks would be lost (V200STOP). Its own break flags (giac_cg_os.c) */
+extern volatile char ctrl_c, interrupted;
+static void halt(void) { ctrl_c = interrupted = 1; }
+
 __attribute__((section(".giac_head"), used)) giac_part_t const giac_part = {
-    sizeof(giac_part_t), giac_image_end, giac_vars, giac_vars_end, giac_init, (uint32_t)(uintptr_t)giac_init_len, start, eval
+    sizeof(giac_part_t), giac_image_end, giac_vars, giac_vars_end, giac_init, (uint32_t)(uintptr_t)giac_init_len, start, eval, halt
 };
 
 /*--- memory -------------------------------------------------------------------------------------------------*/

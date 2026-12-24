@@ -70,9 +70,12 @@ check('no-exam-log-read', not loghits, '; '.join(loghits) or 'no 0xA0B20000 log 
 
 # 5. the Exam Mode HOME app is the ordinary stub, not a refusal
 appsc = open('../src/apps.c').read()
-check('exam-app-stub', 'STUB(exam_run, 19)' in appsc and 'exam_run' in appsc and
+# (V200KINFIX: the stub is no function at all: apps.c declares it weak and app_coming() shows a pop-up; nothing may define it)
+defs = [f for f in sorted(os.listdir('../src')) if f.endswith('.c')
+        and re.search(r'^(static |__attribute__\(\(weak\)\) )?os_next_t exam_run\(void\)\s*\{', open('../src/' + f, errors='replace').read(), re.M)]
+check('exam-app-stub', 'os_next_t exam_run(void) __attribute__((weak));' in appsc and not defs and
       "doesn't run in Exam Mode" not in appsc,
-      'Exam Mode stays an ordinary "Not built yet" stub')
+      'Exam Mode stays an ordinary app that is not built: no code of its own %s' % defs)
 
 # 6. the built calculator files carry no refusal text (when present)
 for tag, path in (('bin-normal', '../CGOS.g3a'), ('bin-giac', '../CGGIAC.CGP')):

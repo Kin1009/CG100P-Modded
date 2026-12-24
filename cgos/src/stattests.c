@@ -1369,7 +1369,7 @@ static void test_plot(bool curve)
         double lo, hi;
         tail_ends(&lo, &hi);
         int ay = stat_row(0);
-        for(int c = PX0; c <= PX1; c++) {
+        for(int c = PX0; c <= PX1 && !work_stop(); c++) {
             if((isnan(lo) || c > stat_col(lo)) && (isnan(hi) || c < stat_col(hi))) continue;
             if(graph.dist >= SD_CHI2 && c < stat_col(0)) continue;
             double y = dens(gt_col_x(c));
@@ -1379,7 +1379,7 @@ static void test_plot(bool curve)
         return;
     }
     int prev = 0;
-    for(int c = PX0; c <= PX1; c++) {
+    for(int c = PX0; c <= PX1 && !work_stop(); c++) {
         double y = dens(gt_col_x(c));
         int r = y > 1e6 ? -999 : stat_row(y);
         if(c > PX0) stat_thick_line(c - 1, prev, c, r, col);

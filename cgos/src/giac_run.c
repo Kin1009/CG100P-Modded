@@ -4,6 +4,7 @@
    No list of who writes is needed, and no page is ever old. */
 #include "giac_run.h"
 #include "parts.h"
+#include "os.h"
 #include <string.h>
 
 #if !defined M2_HOST && defined CG_COLD
@@ -38,6 +39,7 @@ static int timer_ = -1;
 static int tick(void (*fn)(void), int ms);
 static __attribute__((noreturn)) void throw_out(int code)
 {
+    work_in_giac = false;
     tick(NULL, 0);
     thrown = true;
     giac_mem[7]++;
@@ -247,8 +249,12 @@ static void see(void)
     parts_look_again();
 }
 
+/* V200STOP: the key tick's interrupt sees every press of AC (keywait.c), while work_in_giac */
+void giac_halt(void) { part->halt(); }
+
 int giac_run(char const *in, char *out, int size, unsigned ms, int digits)
 {
+    if(work_stop()) return GIAC_BREAK;
     see();
     int n = 0, why = failed ? failed : giac_file_there() ? map(&n) : PART_MISSING;
     if(size > 0) out[0] = 0;
@@ -261,7 +267,12 @@ int giac_run(char const *in, char *out, int size, unsigned ms, int digits)
     thrown = false;
     int r = setjmp(out_of_it);
     if(r) r--;
-    else r = begin() ? part->eval(in, out, size, 0, ms, digits) : GIAC_MEMORY;
+    else if(!begin()) r = GIAC_MEMORY;
+    else {
+        work_in_giac = true;
+        r = part->eval(in, out, size, 0, ms, digits);
+        work_in_giac = false;
+    }
     tick(NULL, 0);
     unmap(n);
     running = false;
@@ -291,6 +302,7 @@ int giac_state(void)
 
 #else       /* the simulator: giac is linked into it (sim-giac, CG_GIAC) or it is not there. SIM_NOPART=giac: not there, as parts.c's others */
 void giac_new_files(void) { }
+void giac_halt(void) { }
 #if defined CG_GIAC && CG_GIAC
 bool giac_used(void) { return true; }
 #include "giac_cg.h"
