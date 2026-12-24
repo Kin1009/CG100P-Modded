@@ -116,7 +116,7 @@ B is kept in mind for giac: 3 MB of code is too large to unpack into RAM, but as
 Deflate or LZ4: Python 1.29 (178 KB) opened in 185 ms from 118 KB of deflate and in 59 ms from 136 KB of LZ4, in the emulator. So LZ4.
 
 Since v200size a format of its own, LZ4's idea made for parts (`lib/host/lzpack.c` describes it): matches reach 256 KB back, a near one is a byte shorter, one at the
-distance before needs no distance. The parts are 7 % smaller by it, and its unpacker is in assembler, so they open faster than with LZ4 as well. Another 7 % come from
+distance before needs no distance. The parts are 7 % smaller by it, and its unpacker is in assembler, so they open faster than with LZ4 as well. As much again comes from
 the compiler: code whose registers and order are not shuffled (`-fno-rename-registers -fno-schedule-insns2`) is as long as before and packs better. A new part's files want those
 two flags in `cgos/CMakeLists.txt`; not what draws while a key is held.
 

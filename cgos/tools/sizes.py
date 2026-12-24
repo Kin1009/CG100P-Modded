@@ -3,7 +3,7 @@
     cgos/tools/sizes.py [BUILD_FOLDER] [--files]        (cgos/build-cg; build-giac/cgos/build-cg for the giac build)
 --files: by source file instead. Read from the linker's map, the symbols (with the source file that link-time optimisation kept) and parts.json.
 In the core a byte is a byte of storage and of RAM. In a part it is one of RAM while the part is open; "storage" is its share of the packed file."""
-import bisect, collections, json, os, re, subprocess, sys
+import bisect, collections, json, os, re, shutil, struct, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 KINDS = 'code', 'tables', 'pictures', 'text'
 # the first that matches a source file's name (without its ending) is its app
@@ -27,9 +27,21 @@ def app(f): return next(a for a, r in APPS if re.fullmatch(r, f))
 
 
 def tool(b, n):
-    m = re.search(r'^CMAKE_C_COMPILER:\w+=(.*)gcc', open(b + '/CMakeCache.txt').read(), re.M)
-    if m: return m[1] + n
-    return re.search(r'(\S*sh-elf-)gcc', open(b + '/CMakeFiles/cgos.dir/link.txt').read())[1] + n
+    """a tool of the compiler that made the build in b, or None: a machine that has the build but not the compiler"""
+    m = re.search(r'^CMAKE_NM:\w+=(.*)nm$', open(b + '/CMakeCache.txt').read(), re.M)
+    for p in ([m[1] + n] if m else []) + [shutil.which('sh-elf-' + n)]:
+        if p and os.path.exists(p): return p
+
+
+def globals_(elf):
+    """{name: address} and {section: (address, bytes)} of a 32-bit ELF file, high byte first: without any tool"""
+    d = open(elf, 'rb').read()
+    at, size, n, names = struct.unpack_from('>I10xHHH', d, 32)
+    s = [struct.unpack_from('>10I', d, at + i * size) for i in range(n)]
+    text = lambda a: d[a:d.index(b'\0', a)].decode('latin-1')
+    table = next(x for x in s if x[1] == 2)
+    syms = (struct.unpack_from('>IIIBBH', d, table[4] + i) for i in range(0, table[5], 16))
+    return {text(s[table[6]][4] + x[0]): x[1] for x in syms}, {text(s[names][4] + x[0]): (x[3], d[x[4]:x[4] + x[5]]) for x in s if x[1] == 1}
 
 
 def kind(section, name=''):
@@ -46,7 +58,8 @@ def measure(b):
     parts = {n: p for p, ns in re.findall(r'/\* PART (\S+) (\S+) \*/', open(b + '/cold.ld').read()) for n in ns.split(',')}
     elf = b + ('/cgos.packs' if os.path.exists(b + '/cgos.packs') else '/cgos')
     syms = []
-    for l in subprocess.run([tool(b, 'nm'), '-S', '-l', elf], capture_output=True, text=True).stdout.splitlines():
+    nm = tool(b, 'nm')          # (without it, what was link-time optimised is one row, "ltrans")
+    for l in subprocess.run([nm, '-S', '-l', elf], capture_output=True, text=True).stdout.splitlines() if nm else []:
         s = re.match(r'(\w+) (\w+) \w (\S+)(?:\t(.*):\d+)?$', l)
         if s and int(s[2], 16): syms.append((int(s[1], 16), int(s[2], 16), s[3], s[4]))
     syms.sort()

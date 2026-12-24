@@ -4,7 +4,7 @@ format has: each number of literals and length of match around where one more by
 that run into themselves, packed bytes right behind the unpacked ones as parts.c has them. Its answer is compared with the bytes that were packed
 (lib/host/lzpack.c) or, for streams made up here, with lib/host/unlz.py's; no byte may be written outside, and r8 to r15 come back as they were.
 Prints 'passed N of M'."""
-import os, random, re, subprocess, sys, tempfile
+import os, random, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..', 'tools'), os.path.join(HERE, '..', '..', 'lib', 'host')]
 import scratch, sizes
@@ -22,11 +22,9 @@ def check(name, ok, what=''):
 
 
 if not os.path.exists(B + '/cgos.packs'): sys.exit('unlztest: no build: ./build.sh cgos')
-elf = B + '/cgos.packs'
-at = int(re.search(r'^(\w+) \w _unlz$', subprocess.check_output([sizes.tool(B, 'nm'), elf], text=True), re.M)[1], 16)
-subprocess.check_call([sizes.tool(B, 'objcopy'), '-O', 'binary', '-j', '.text', elf, T + '/text'])
-text = open(T + '/text', 'rb').read()
-code = [text[at - 0x300000 + i] << 8 | text[at - 0x300000 + i + 1] for i in range(0, 1024, 2)]
+syms, sections = sizes.globals_(B + '/cgos.packs')
+at = syms['_unlz'] - sections['.text'][0]
+code = [sections['.text'][1][at + i] << 8 | sections['.text'][1][at + i + 1] for i in range(0, 1024, 2)]
 M32, HOME = 0xffffffff, 0x10000000
 s8 = lambda x: x - 256 if x & 128 else x
 s32 = lambda x: x - (1 << 32) if x & 0x80000000 else x

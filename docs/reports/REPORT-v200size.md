@@ -32,10 +32,10 @@ The goal in the brief, under 3,604,480 bytes so that the loader copies it to RAM
 
 ## What was done
 
-**1. The parts are packed in a better format** (about 177 KB). They were LZ4, which reaches 64 KB back; Solve a Question is 1.5 MB. The new one is LZ4's idea with a reach of 256 KB, a shorter form for near
+**1. The parts are packed in a better format** (187 KB). They were LZ4, which reaches 64 KB back; Solve a Question is 1.5 MB. The new one is LZ4's idea with a reach of 256 KB, a shorter form for near
 matches and none at all for a distance used twice in a row (`lib/host/lzpack.c` describes it). The packer weighs every way to cut the bytes.
 
-**2. The code is compiled so that it packs well** (about 175 KB). Two passes of the compiler shuffle registers and the order of instructions. The code is no shorter for it (0.4 %), but no two
+**2. The code is compiled so that it packs well** (166 KB). Two passes of the compiler shuffle registers and the order of instructions. The code is no shorter for it (0.4 %), but no two
 places look alike any more. They are off for the question types, the forms, Computer Science and Discrete. For the symbolic maths, Geometry and Financial only the registers are left alone: the order is there
 for speed on the real processor, which the emulator can't show.
 
@@ -65,7 +65,7 @@ In the emulated calculator, first opening after a start / the next:
 | a GCSE type | 133 / 10 ms | 107 / 10 ms |
 | a Computer Science form | 56 / 8 ms | 51 / 8 ms |
 
-- **Exact answers:** five equations (two quadratic-like, a cubic, a quartic, sin x = 1/2) take the same time within 1 ms.
+- **Exact answers:** five equations (a quadratic, a cubic, a quartic, one with a root, sin x = 1/2) take the same time within 1 ms.
 - **Heap:** opening a part takes one block as before: its unpacked size, 0.4 % and at most 8 KB more. Free at HOME: 3,337,064 (3,337,068). With Solve a Question open: 1,701,056 (1,704,284).
 - **Too little memory:** as before. Parts that nothing runs in are closed, else one line says "Not enough memory" (`partstest`).
 - **Static RAM:** unchanged.

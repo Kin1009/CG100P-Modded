@@ -116,6 +116,7 @@ seriestest 372 0 24
 sertest 16 0 75
 settingstest 54 11 3 image
 simtest 0 0 0 image
+sizetest 4 0 7
 solveidtest 132 0 9
 stattest 0 0 0 image
 stattest2 6 144 9 image
@@ -127,6 +128,7 @@ themetest 863 0 40
 titletest 40 0 2
 toktest 520 27 27 image
 tpl1test 95 49 2 image
+unlztest 132 0 32
 ux2test 37 97 10 image
 ux6test 941 32 19 image
 ux7test 79 30 2 image
