@@ -42,6 +42,8 @@
   `SIM_LANG=en|fr|es|it|pt|nl`: CG100+ in that language; `SIM_OSLANG=..`: the language the OS is in;
   `SIM_LANGMISS=file`: every text drawn with no translation is added to the file.
 
+- v200aqamathstest.py (V200AQAMATHS): 30 everyday A-level questions from HOME by the keys a student presses, each with its answer and
+  its key count (KEYS in the table: a change that needs more keys fails); then that job's fixes. Prints the keys of all 30.
 - v200paperstest.py (V200PAPERS): a sentence typed as a question prints it finds its tool in the first three rows, from HOME and in
   Solve a Question; sentences in the suite's own words.
 - v110keystest.py (V110KEYS): keys and screens against the OS, as one table. Each line of `v110keys_ref/keys.txt` is a frame's

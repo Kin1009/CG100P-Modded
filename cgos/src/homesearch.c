@@ -217,7 +217,7 @@ int hs_card_key(void)
 int hs_key(void)
 {
     int k = hs_card_key();
-    return k < 0 ? key_wait() : k == K_BACK || k == K_HOME ? k : -1;
+    return k < 0 ? key_wait() : k == K_EXE || k == K_OK ? -1 : k;      /* V200AQAMATHS: a number typed over the facts was lost: it goes to the screen */
 }
 
 static int hs_open1(int r, void (*behind)(void));

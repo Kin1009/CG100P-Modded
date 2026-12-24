@@ -61,6 +61,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
    9: 2 significant figures),
    set by the caller before xs_solve */
 extern int xs_acc;
+void xsi_fmt_acc(double v, char *out, int size);            /* fmt_acc: to the form's Accuracy: */
 
 /* V1SOLVE2: parts that are another type. After a solution, what the next type may take: the givens and the
    answers by what they are ("a=" an acceleration, "curve" the curve's equation, "line" a tangent found), as
@@ -69,6 +70,7 @@ char const *xs_carry_key(int t, char const *name);
 struct expr const *xs_carry_find(char const *key);
 void xs_carry_given(char const *key, struct expr const *e);     /* a given, unless an answer has that key */
 void xs_carry_clear(void);
+bool xs_carry_curve(void);
 
 /* V1SOLVE2: a differential equation's Rate: options (x_solve.c's de_dep[], de_ind[] in this order) */
 #define XS_DE_RATES "dy/dx|dy/dt|dx/dt|dh/dt|dP/dt|dV/dt|dN/dt|dA/dt|dm/dt|dr/dt|dt/dx|d\xe6\x47/dt"

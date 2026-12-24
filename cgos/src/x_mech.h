@@ -534,9 +534,14 @@ static bool t_fma(A, uint8_t const *ch)
         fmt_acc(fabs(ang), s, sizeof s);
         char ax[40], ay[40];
         num(fabs(r0), how ? 5 : 10, ax, sizeof ax); num(fabs(r1), how ? 5 : 10, ay, sizeof ay);
-        sy("tan" THETA "=%s" DIV "%s, " THETA "=%s" DEG " %s i", ay, ax, s, ang >= 0 ? "above" : "below");
-        if(r0 < 0) line("(measured from " MMN "i: R points left)", false);
-        snprintf(t, sizeof t, "%s" DEG " %s %si", s, ang >= 0 ? "above" : "below", r0 < 0 ? MMN : "");
+        if(r0 < 0 && r1 != 0) {     /* it points left: the triangle's angle is with -i, the angle with i is the rest of 180 */
+            char ac[40];
+            fmt_acc(180 - fabs(ang), ac, sizeof ac);
+            sy("tan" THETA "=%s" DIV "%s, " THETA "=%s" DEG " %s " MMN "i", ay, ax, ac, ang >= 0 ? "above" : "below");
+            sy("With i: 180-%s=%s" DEG, ac, s);
+        }
+        else sy("tan" THETA "=%s" DIV "%s, " THETA "=%s" DEG " %s i", ay, ax, s, ang >= 0 ? "above" : "below");
+        snprintf(t, sizeof t, "%s" DEG " %s i", s, r0 < 0 && r1 != 0 ? "from" : ang >= 0 ? "above" : "below");
         answer_text(plab(t));
         if(how == 1) { fmt_acc(brg, s, sizeof s); sy("Bearing of R (clockwise from North): %s" DEG, s); an("Bearing=%s" DEG, s); }
     }

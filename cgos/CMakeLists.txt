@@ -63,6 +63,11 @@ foreach(f ${CGOS_OWN})
     endif()
   endif()
 endforeach()
+# 23 Dec: the forms' and tools' small helpers are called, not copied into each caller: 16 KB less in x_solve alone. Not in what
+# draws or reads keys, where a call costs something
+foreach(n x_solve x_eqx x_formula x_mech x_alg sci sci_mr sci_chem sci_bio sci_phys)
+  set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/${n}.c" APPEND PROPERTY COMPILE_OPTIONS -fno-inline-small-functions)
+endforeach()
 target_link_options(cgos PRIVATE -Wl,-O2 -flto=auto)       # (-O2: strings that end alike are one)
 # Every build links two or three times (lib/coldlink.py): a part whose code is the same is not compiled again, in those and in
 # the next build of this folder. The file is the same byte for byte (23 Dec)
