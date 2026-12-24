@@ -60,6 +60,14 @@ bool ev_value(char const *ascii, double *out);
    can read (use ev_value), 0: no value in the box */
 enum { EV_BOX_OK = 1, EV_BOX_PART = 2, EV_BOX_JUMP = 4 };
 int ev_box(char const *ascii, double x0, double x1, double y0, double y1, double *lo, double *hi);
+/* V200G3D: a line over a grid of two letters (their numbers in ev_vars; lv -1: only one): read once, and at each point only
+   what depends on both is worked out. V: the second letter's nv values. NULL: not a line the line cache takes, or an error
+   everywhere (use ev_value). A value as ev_value's, NAN: none */
+typedef struct ev_grid ev_grid_t;
+ev_grid_t *ev_grid_open(char const *ascii, int lu, int lv, double const *V, int nv);
+void ev_grid_row(ev_grid_t *g, double u, double *out);          /* the nv values at u */
+double ev_grid_point(ev_grid_t *g, double u, double v);         /* anywhere */
+void ev_grid_close(ev_grid_t *g);
 /* The variables a line reads from the memory, bits as ev_vars (letters.h). ev_bind(v), ev_unbind(what it gave): around
    a function's own variable, which is none */
 uint32_t ev_letters(char const *ascii);
