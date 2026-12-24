@@ -103,6 +103,9 @@ suite. The build from before this job gets 5 of the 30 wrong with the same keys.
 - v1solve, v1solve2: the words of the changed notes.
 - v101index: two frames recorded again (the search for a test on a mean, and for a substitution).
 - nov4fix2: the note under solve(.
+- v200anim: "dark after" came to 801 ms, 1 over. Nothing in this job's code: both builds make the same file calls, and the time moves by 5 to 30 ms
+  with what else is on the storage (one small file more: 773 ms here, 780 on main; five: 794 here, 804 on main). The limit stays at 800; a time
+  over it is taken once more with one small file more on the storage.
 
 With the + off nothing changes: the search, the pages and the graph's first window are only there with the + on.
 
