@@ -65,6 +65,15 @@ LIGHT, DIM, PICK = 0xd2, 0x0a, 'peek=8c04d7cc:4'     # the panel's own brightnes
 plain, work, sleep = P.state('plain'), P.state('py_work'), P.state('py_sleep')
 key = P.state('py_getkey')
 minute = A.installed('off1', {'OFFTIME': 1, 'CASIOTIMES': 0x80}, files=((A.WORK + '/py_getkey.py', 'module.py'),))
+# a long sum in Calculate, and what waits for the user: apps, a question, menus, errors: the backlight dims after 30 s, off after a minute
+SUM = P.keys('1', 'SHIFT', 'CATALOG', 'OK', 'SIN', 'XTT', 'RPAR', 'RIGHT', 'XTT', 'RIGHT', '1', 'RIGHT', '9', '9', '9', '9', '9')
+WAITS = {
+    'Equation': ('2',), 'Distribution': ('3',), 'Statistics': ('4',), 'Graph&Table': ('5',), 'Num Ineq': ('6',), 'Recursion': ('7',),
+    'Conic Graphs': ('8',), '3D Graph': ('9',), 'Dyna Graph': ('XTT',), 'Geometry': ('COMMA',), 'Memory': ('COS',), 'Prob Sim': ('SIN',),
+    'System': ('TAN',), 'a graph': ('5', 'XTT', 'SQUARE', 'EXE', 'NEXTTAB', 'EXE'), 'Math ERROR': ('1', '1', 'DIV', '0', 'EXE'),
+    'Syntax ERROR': ('1', '1', 'PLUS', 'EXE'), 'the Tools list': ('1', 'TOOLS'), 'Exit CG100+?': ('TOOLS',),
+    'Search': ('SHIFT', 'CATALOG'), 'Delete All?': ('5', 'XTT', 'EXE', 'AC', 'DEL'),
+}
 VANILLA = 'poke=%x:00' % A.sym('os_extras')
 J = {
     'work': (work, P.PY + ['wait=20000', PICK, 'wait=15000', PICK, 'wait=20000', PICK]),
@@ -81,6 +90,8 @@ J = {
     'geometry': (plain, P.GEOM + ['wait=9100', pic('g1'), 'meter=blink:1000', pic('g2'), 'wait=1000', pic('g3'), 'wait=1000', pic('g4'),
                                   'press=RIGHT', 'wait=600', 'press=LEFT', 'wait=600', pic('g5')]),
 }
+J['sum'] = (plain, SUM + ['press=EXE', 'wait=5000', PICK, 'wait=32000', PICK, 'meter=work:1000', pic('sum'), 'press=1', 'wait=300', PICK])
+for w, ks in WAITS.items(): J['waits: ' + w] = (minute, P.keys(*ks) + ['wait=36000', PICK, 'wait=32000', PICK, 'press=ON', 'wait=2500', PICK])
 R, B = {}, {}
 for name, (r, o) in zip(J, ThreadPoolExecutor(8).map(lambda j: P.meter(j[0], *j[1]), J.values())):
     R[name] = r
@@ -104,5 +115,7 @@ check("with the + off it blinks on, as Casio's", B['cursor, + off'] == [DIM] and
 check('Geometry: the point blinks, a second each', not same('g1', 'g2') and same('g1', 'g3') and same('g2', 'g4'))
 check('... only its own box is sent', 0 < R['geometry']['blink']['pixels'] < 2000, R['geometry']['blink'])
 check('... and a key draws the screen as it was', same('g5', 'g1') or same('g5', 'g2'))
+check('a long sum: lit, dimmed while it works, lit at a key', B['sum'] == [LIGHT, DIM, LIGHT] and R['sum']['work']['awake_us'] > 900000, (B['sum'], R['sum']))
+for w in WAITS: check('%s waits: dimmed, off, lit at ON' % w, B['waits: ' + w] == [DIM, 0, LIGHT], B['waits: ' + w])
 print('v200powertest: %d of %d' % (ok, n))
 sys.exit(ok != n)

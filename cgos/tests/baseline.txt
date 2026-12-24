@@ -220,5 +220,5 @@ v200fmoptstest 156 156
 v200disctest 1550 1550
 latecalltest 12 12
 partscachetest 53 53
-v200powertest 92 92
+v200powertest 113 113
 groupstest 66 66
