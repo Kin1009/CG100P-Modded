@@ -111,7 +111,8 @@ def symbol(elf, name):
 
 EMU = None
 def drv(flash, *steps):
-    p = subprocess.run([EMU, flash] + [s for s in ' '.join(steps).split(' ') if s], capture_output=True, timeout=3600, cwd=W)
+    # (CG_EMU_CORE=old: the emulator's quick core reads past the cable that build() puts into Memory.Read)
+    p = subprocess.run([EMU, flash] + [s for s in ' '.join(steps).split(' ') if s], capture_output=True, timeout=3600, cwd=W, env=dict(os.environ, CG_EMU_CORE='old'))
     return p.stdout.decode('latin1') + p.stderr.decode('latin1')
 
 

@@ -92,6 +92,8 @@ landed, with v200crash's and v200stop's fixes in them.
 - A first full run, before v200fmopts was in, failed in nine suites. Six of them only needed what v200fmopts had already done. `partscachetest`
   chose the Exam Board by counting Settings' rows and v200stop adds one (`latetest` did the same and did not notice); `v101tlbtest` read the source
   too strictly; `v1hwtest`'s four memory maps are 16 bytes on, as the base has more variables.
+- A second run, on main with v200batch, failed only in `v200usbtest`: the suites share a quicker emulator core now, which reads past the USB cable
+  that suite puts into the emulator. It asks for the old core and passes 32 of 32.
 - The last step is `tests/run.sh --touched` on the commit with this report. As `lib/` changed, that is every suite.
 
 ## For Criftal
