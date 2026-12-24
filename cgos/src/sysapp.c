@@ -215,7 +215,7 @@ static os_next_t backlight_page(void)
    theme_raw_rect) and its name; Casio's check before the theme in use. Moving previews the theme at
    once: the whole screen is shown in the theme of the lit row. OK or EXE keeps it (saved); BACK
    (or HOME) goes back to the theme there was. UP / DOWN a row (round from the last to the first),
-   PGUP / PGDOWN a page. The light themes come first, then the dark ones, then Femboy's two
+   PGUP / PGDOWN a page. The light themes come first, then the dark ones, then those with extras: Femboy's two, Gay's two
    (Sayer: "at the very bottom of the themes"); the saved value is the palette's index, so a theme
    added later keeps every saved one. THEME2's cards (a small HOME per theme, six to a page) were a
    wall of pictures that showed the look only in miniature. */
@@ -255,7 +255,7 @@ static void theme_chip(int t, int x, int y)
 }
 
 /* the list's four groups (V110MYTHEME): one's own themes with "New Theme" on top, light themes, dark ones, then those
-   with extras (Femboy's two, at the very bottom) */
+   with extras (Femboy's two and Gay's two, at the very bottom) */
 #define TP_NEW 255
 static uint8_t tp_order[TP_MAX];
 static int tp_n, tp_k, tp_top, tp_cur;

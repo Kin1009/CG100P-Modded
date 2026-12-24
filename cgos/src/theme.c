@@ -257,7 +257,7 @@ static uint16_t recolour(uint16_t c, uint16_t white, uint16_t black, bool lit)
 }
 
 /* FEMBOY: the colours of the extras (theme.h), per palette (palette_t.extras: 1 Femboy,
-   V103THEME2: 2 Femboy Dark): the bars' gradient from g0 at the left to g1 at the right
+   V103THEME2: 2 Femboy Dark; 3 Gay, 4 Gay Dark): the bars' gradient from g0 at the left to g1 at the right
    (white text >= 4.5 all along), the hearts, the cursor (4.5 on the page). GAYTHEME: 3 Gay,
    4 Gay Dark */
 typedef struct { uint32_t g0, g1, heart, cursor; } fbx_t;
