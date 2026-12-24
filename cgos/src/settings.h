@@ -135,6 +135,9 @@ enum {
        1 Fade (the default), 2 Pulse, 3 Solid; Shape: 0 Casio, 1 Thin, 2 Block, 3 Outline, 4 Underline. + on only. Past the 80th value:
        in the file's second part (settings.c, cfg2_t). Appended */
     SI_CARET, SI_CARETBLINK, SI_CARETSHAPE,
+    /* V200SMOOTH: Graph Lines (0 Smooth, the default; 1 Casio, OS 02.20's own pixels): every graph's and drawing's lines
+       (lines.h). System > Display Settings, and last in each graph app's Settings. + on only. Appended */
+    SI_LINES,
     /* V200SUBJ: the subjects a person takes, SI_SUBJ + SJ_* (subject.h): 0 this file has none (carried over from SI_BOARD, which stays
        for an older CG100+), 1 not taken, 2 + its board. Not rows: My Subjects. NSJ_MAX of them, some for subjects to come. Appended */
 #define NSJ_MAX 12

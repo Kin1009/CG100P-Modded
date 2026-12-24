@@ -7,6 +7,7 @@
 #include "g3d_in.h"
 #include "theme.h"
 #include "elog.h"
+#include "parts.h"
 
 patch_t *g3_pa;
 int g3_npa;
@@ -587,6 +588,7 @@ int g3_points_open(void)
 {
     g3_free();
     err_hit = 0;
+    parts_make_room(1024 * 1024);       /* (the points, the cells and the picture's rows) */
     wk = calloc(G3_MAXP, sizeof *wk);
     g3_pa = calloc(G3_MAXP, sizeof *g3_pa);
     if(!wk || !g3_pa) { g3_free(); return EV_MEMORY; }

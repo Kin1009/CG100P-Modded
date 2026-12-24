@@ -213,7 +213,7 @@ void mp_hal_delay_ms(mp_uint_t ms)
         mp_handle_pending(true);
         uint32_t gone = mpy_app_ms() - from;
         if(gone >= ms) return;
-        mpy_app_sleep(ms - gone > 10 ? 10 : (int)(ms - gone));
+        mpy_app_sleep(ms - gone > 50 ? 50 : (int)(ms - gone));
     }
 }
 void mp_hal_delay_us(mp_uint_t us) { mp_hal_delay_ms((us + 999) / 1000); }

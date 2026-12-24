@@ -1,5 +1,6 @@
 /* V200CORE: opening and closing the parts (parts.h) */
 #include "parts.h"
+#include "unlz.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -90,39 +91,18 @@ static int index_of(late_t const *p)
     return -1;
 }
 
-/* coldlink.py's word_sum: over the packed bytes, whole words, then the bytes left */
+/* coldlink.py's word_sum: over the packed bytes, whole words, then the bytes left. Turned by one bit, for that is one instruction */
+__attribute__((optimize("O2")))
 static uint32_t sum(uint8_t const *p, int n)
 {
     uint32_t s = 0x43472B;
     uint32_t const *w = (uint32_t const *)p;
-    for(; n >= 4; n -= 4) s = (s << 5 | s >> 27) + *w++;
-    for(p = (uint8_t const *)w; n > 0; n--) s = (s << 5 | s >> 27) + *p++;
+    #define ADD(v) s = (s << 1 | s >> 31) + (v)
+    for(; n >= 32; n -= 32) { ADD(*w++); ADD(*w++); ADD(*w++); ADD(*w++); ADD(*w++); ADD(*w++); ADD(*w++); ADD(*w++); }
+    for(; n >= 4; n -= 4) ADD(*w++);
+    for(p = (uint8_t const *)w; n > 0; n--) ADD(*p++);
+    #undef ADD
     return s;
-}
-
-/* An LZ4 block of n bytes unpacked (lib/host/lzpack.c made it, coldlink.py tried it, and sum() says it is that one) */
-__attribute__((optimize("O2")))
-static int unlz(uint8_t *out, uint8_t const *z, int n)
-{
-    uint8_t *o = out;
-    uint8_t const *end = z + n;
-    while(1) {
-        int t = *z++, l = t >> 4, b;
-        if(l == 15) do l += b = *z++; while(b == 255);
-        if(l > 24 && z - o >= l + 32) { memcpy(o, z, l); o += l; z += l; }     /* (not when they are nearly on top of each other) */
-        else for(; l; l--) *o++ = *z++;
-        if(z >= end) return (int)(o - out);
-        uint8_t const *from = o - (z[0] | z[1] << 8);
-        z += 2;
-        l = t & 15;
-        if(l == 15) do l += b = *z++; while(b == 255);
-        l += 4;
-        if(l > 24 && o - from >= l) { memcpy(o, from, l); o += l; }
-        else {
-            if(l & 1) *o++ = *from++;
-            for(l >>= 1; l; l--) { o[0] = from[0]; o[1] = from[1]; o += 2; from += 2; }
-        }
-    }
 }
 
 /* Is anything running in it, or in a part that calls it? The stubs count the calls (coldlink.py, stubs) */

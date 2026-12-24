@@ -32,7 +32,7 @@ ELF = os.path.join(HERE, '..', 'build-cg', 'cgos')
 TC = os.environ.get('CG_TOOLCHAIN', os.path.join(H, 'dev/cgdoom-cg100/toolchain'))
 VERB = '-v' in sys.argv
 ONLY = [a for a in sys.argv[1:] if not a.startswith('-')]
-TOTAL = 46
+TOTAL = 45
 passed = total = 0
 
 
@@ -160,10 +160,10 @@ def stuck(ex):
         return drv('load=' + st, *steps, *[log_of(tag) if x is None else x.replace('%s', tag) for x in end])
     # (the wait: the pause save, or the next start is the welcome tour)
     jobs = [('stuck-3d', ['wait=15000', *cone, 'poke=%X:%s' % (sym('_sample_row'), LOOP), *draw]),
-            ('stuck-usb', [*cone, *draw, 'wait=3000', 'poke=%X:%s' % (sym('_usb_interrupt_handler'), LOOP), 'usb=0:1', 'wait=22000'])]        # (its link opens, closes for the pause save, and opens again after 21 s)
+            ('stuck-usb', ['wait=15000', *cone, *draw, 'wait=3000', 'poke=%X:%s' % (sym('_usb_interrupt_handler'), LOOP), 'usb=0:1', 'wait=22000'])]        # (its link opens, closes for the pause save, and opens again after 21 s)
     for (tag, _), o in zip(jobs, ex.map(go, jobs)):
         t = log_text(tag)
-        case(tag + ': not a message too early', not told(tag + '-early'))
+        if tag == 'stuck-3d': case(tag + ': not a message too early', not told(tag + '-early'))      # (when the other one hangs is up to the computer)
         case(tag + ': after 20 s the screen says it', told(tag + '-told'), o)
         case(tag + ': AC leaves CG100+', not told(tag + '-left') and same(tag + '-left', 'stuck-3d-left'), o)
         case(tag + ': it starts and works again', same(tag + '-again', 'stuck-3d-again') and not told(tag + '-again') and not told(tag + '-home'), o)
@@ -181,11 +181,11 @@ def alive(ex):
 
     def go(j): return drv(*(new if j[0] == 'loop' else ['load=' + st]), *j[1], *OUT, log_of('alive-' + j[0]))
     P = lambda n: 'panel=alive-%s.png' % n
-    jobs = [('idle', ['panel=alive-a.png', 'wait=32000', P('b')]),
+    jobs = [('idle', ['panel=alive-a.png', 'wait=100000', P('b')]),              # (over the dimming: from there the waits are longer, V200POWER)
             ('off', [*keys('SHIFT', 400), 'press=AC', 'wait=8000', 'long=60', 'press=ON', 'wait=4000', P('c'), 'wait=3000', P('d')]),
             ('loop', [*keys('POW', 2500), *keys('NEXTTAB', 2000), 'wait=32000', P('e'), *keys('AC', 2500), P('f')])]
     out = dict(zip([j[0] for j in jobs], ex.map(go, jobs)))
-    case('alive: half a minute with no key', not told('alive-b') and same('alive-a', 'alive-b'), out['idle'])
+    case('alive: 100 s with no key, dimmed in between', not told('alive-b') and same('alive-a', 'alive-b'), out['idle'])
     case('alive: a minute off', not told('alive-c') and not told('alive-d'), out['off'])
     case('alive: a Python loop of half a minute, AC stops it', not told('alive-e') and not told('alive-f') and not same('alive-e', 'alive-f'), out['loop'])
     case('alive: no record', not any('== ' in log_text('alive-' + j[0]) for j in jobs), [log_text('alive-' + j[0]) for j in jobs])

@@ -6,6 +6,7 @@ package main
 //   own=VBR:LO-HI,LO-HI        code running under VBR may write these physical ranges only
 //   report=TEXT                what was found up to now, under that title
 import (
+	"bytes"
 	"cg50emu"
 	"fmt"
 	"image"
@@ -273,7 +274,7 @@ func fuzz(e *cg50emu.Emulator, seed int64, cycles int) bool {
 
 // heap: gint's biggest arena (_ld1) as it is: free bytes, the largest free block, blocks in use, and whether the chain of blocks is whole
 func heap(e *cg50emu.Emulator) (free, largest, used int, whole bool) {
-	const lo, hi = 0x8C200000, 0x8C620000
+	const lo, hi = 0x8C200000, 0x8C7F0000 // (its end is where the add-in's copy starts, a multiple of 64 KiB)
 	b := make([]byte, hi-lo)
 	if _, err := e.ReadMemory(lo, b, false); err != nil {
 		return
@@ -292,7 +293,7 @@ func heap(e *cg50emu.Emulator) (free, largest, used int, whole bool) {
 		}
 		at += 4 + n
 		if v&(1<<26) != 0 {
-			return free, largest, used, at == len(b)
+			return free, largest, used, at&0xFFFF == 0
 		}
 	}
 	return
@@ -302,7 +303,7 @@ func heap(e *cg50emu.Emulator) (free, largest, used int, whole bool) {
 // gint's allocator: 16 lists by size at the start of the area, a word before each block (26 last, 25 in use, 24 the one before in use,
 // the size), and in a free block's last 12 bytes its size, the free one before it and the one after
 func eat(e *cg50emu.Emulator, keep uint32) string {
-	const lo, hi = 0x8C200000, 0x8C620000
+	const lo, hi = 0x8C200000, 0x8C7F0000 // (its end is where the add-in's copy starts, a multiple of 64 KiB)
 	b := make([]byte, hi-lo)
 	if _, err := e.ReadMemory(lo, b, false); err != nil {
 		return err.Error()
@@ -553,6 +554,10 @@ func main() {
 			if !soak(e, seed, n) {
 				os.Exit(3)
 			}
+		case "poison": // poison=ADDR of gint_free, in RAM
+			a, _ := strconv.ParseUint(v, 16, 32)
+			poison(e, uint32(a))
+			defer func() { fmt.Println("poisoned", poisoned) }()
 		case "regs":
 			r := e.Registers()
 			fmt.Printf("regs pc=%08x pr=%08x vbr=%08x sr=%08x sp=%08x\n", r.PC, r.PR, r.VBR, r.SR, r.R[15])
@@ -712,6 +717,29 @@ func main() {
 	for _, a := range order {
 		fmt.Printf("hits %08x %d\n", a, *counts[a])
 	}
+}
+
+// poison: from now on what is given back is filled with A5 (a: gint_free, r4 the block): who still reads it, or reads new memory without
+// having written it, shows at once
+var poisoned int // blocks filled
+
+func poison(e *cg50emu.Emulator, a uint32) {
+	id := e.AddBreakpoint(a)
+	e.SetBreakpointCondition(id, func(r *cg50emu.Regs) bool {
+		h := make([]byte, 4)
+		p := r.R[4]
+		if p < 0x8C200000 || p >= 0x8C7F0000 {
+			return false
+		}
+		if _, err := e.ReadMemoryLocked(p-4, h); err != nil {
+			return false
+		}
+		if n := int(h[1])<<16 | int(h[2])<<8 | int(h[3]); int(p)+n <= 0x8C7F0000 {
+			poisoned++
+			e.WriteMemoryLocked(p, bytes.Repeat([]byte{0xA5}, n))
+		}
+		return false
+	})
 }
 
 func addBP(e *cg50emu.Emulator, a uint32, n *int) {

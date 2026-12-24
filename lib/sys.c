@@ -233,6 +233,8 @@ _Static_assert(CG_WAKE_TIMEOUT == CU_WAKE_TIMEOUT && CG_WAKE_KEY == CU_WAKE_KEY
     && CG_WAKE_OTHER == CU_WAKE_OTHER, "lib/idle.h's wake reasons are gint's");
 #endif
 
+void (*cg_idle_hook)(void);
+
 void cg_idle_for(int ms)
 {
 #if defined(GINT_CU) && GINT_CU >= 1
@@ -249,6 +251,7 @@ void cg_idle_for(int ms)
         cg_clock_level() == CG_CLOCK_HIGH, g_tick, CG_CLOCK_DROP_MS, &armed);
     if(ms <= 0)
         return;
+    if(cg_idle_hook) cg_idle_hook();
     uint32_t t0 = cg_ms();
     timer_pause(g_timer);
     int why = cu_wait_ms(ms, CU_WAIT_ANY | (armed ? CU_WAIT_KEY : 0));
@@ -262,6 +265,23 @@ void cg_idle_for(int ms)
     (void)ms;
     idle_tick();
 #endif
+}
+
+/* V200POWER: see cg.h */
+void cg_nap(int ms, int poll)
+{
+    if(ms <= 0) return;
+#if defined(GINT_CU) && GINT_CU >= 1
+    if(g_cu) {
+        bool armed = g_kw.kw == CG_KW_WORKS && !any_down() && cu_keywake_available();
+        if(!armed && ms > poll) ms = poll;
+        uint32_t t0 = cg_ms();
+        cu_wait_ms(ms, armed ? CU_WAIT_KEY : 0);        /* (the tick does not end it) */
+        g_slept += cg_ms() - t0;
+        return;
+    }
+#endif
+    cg_sleep_ms(ms > poll ? poll : ms);
 }
 
 void cg_idle(void)

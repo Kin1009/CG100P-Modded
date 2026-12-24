@@ -6,6 +6,7 @@
    - a record for CG100P.LOG (elog.c): the calls that lead to where it hangs, the app, the memory, the last keys
    - the bottom of the screen says so. AC leaves CG100+; the record is written at the next start. If the program goes on
      by itself the message goes with the next key wait, and the record says that too.
+   A key wait puts the look off before it sleeps (rest): a waiting screen costs no wake-up for it.
    Its interrupt has a level over the USB module's (8), where a calculator hung on 24 Dec, and it runs on in the key wait's
    sleep, where the clock's own tick is stopped. Nothing helps in Casio's OS (its own
    interrupts are in charge then: lib/cg.h, cg_mark) or with all interrupts off. */
@@ -41,10 +42,21 @@ static int still;
 static bool ac_was;
 
 /* (an ETMU takes a write only between two of its 32768 Hz steps) */
+static void count_from(uint32_t t)
+{
+    for(int i = 0; i < 100 && SH7305_ETMU[timer - 3].TCNT != t; i++) SH7305_ETMU[timer - 3].TCNT = t;
+}
 static void every(uint32_t t)
 {
     timer_reload(timer, t);
-    for(int i = 0; i < 100 && SH7305_ETMU[timer - 3].TCNT != t; i++) SH7305_ETMU[timer - 3].TCNT = t;
+    count_from(t);
+}
+
+/* a key wait is about to sleep: the next look is put off, so that it does not wake the calculator every 2 s for nothing.
+   If the sleep does not end (an interrupt that hangs) it still comes */
+static void rest(void)
+{
+    if(state != TOLD && SH7305_ETMU[timer - 3].TCNT < TICKS(LOOK_MS)) count_from(TICKS(2 * LOOK_MS));
 }
 
 /* over the bottom of the panel, by the CPU; VRAM is as it was after it */
@@ -106,6 +118,7 @@ void stall_start(void)
     looks_were = cg_key_looks;
     at = cg_ms();
     timer_start(timer);
+    cg_idle_hook = rest;
 }
 
 void stall_back(void)

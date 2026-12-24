@@ -1315,6 +1315,7 @@ int key_wait_timeout(int ms)
     }
     return key_wait();
 }
+int os_key_wait_watch(int ms) { return key_wait_timeout(ms); }     /* V200POWER: nothing is dimmed here */
 /* A key written "!KEY" is one pressed while the program is still working on
    the key before it (gt_clear.c asks while it plots): -1 if the next is not */
 static int sim_next_early(void) { return ki < nkeys && keys[ki][0] == '!'; }
@@ -1867,6 +1868,7 @@ int main(int argc, char **argv)
     /* V110FILES: SIM_GRAPHCOL=1 Colour-blind Safe, SIM_LARGE=1 Large Text (v110a11ytest.py) */
     if(getenv("SIM_GRAPHCOL")) set_v[SI_GRAPHCOL] = 1;
     if(getenv("SIM_LARGE")) set_v[SI_LARGETEXT] = 1;
+    if(getenv("SIM_LINES")) set_v[SI_LINES] = atoi(getenv("SIM_LINES"));     /* V200SMOOTH: 0 Smooth, 1 Casio (the suites': run.sh) */
     if(getenv("SIM_MENUANIM")) set_v[SI_MENUANIM] = atoi(getenv("SIM_MENUANIM"));
     if(getenv("SIM_CARET")) set_v[SI_CARET] = atoi(getenv("SIM_CARET"));
     if(getenv("SIM_BLINK")) set_v[SI_CARETBLINK] = atoi(getenv("SIM_BLINK"));
@@ -1999,6 +2001,30 @@ int main(int argc, char **argv)
         /* V101FILES: picture files after N: the picture decoders on them, broken */
         if(argc > 4) return cudb_fuzz_img((uint32_t)strtoul(argv[2], NULL, 10), atoi(argv[3]), argv + 4, argc - 4) != 0;
         return cudb_fuzz((uint32_t)strtoul(argv[2], NULL, 10), atoi(argv[3]));
+    }
+    if(argc > 1 && !strcmp(argv[1], "--lines")) {
+        /* V200SMOOTH: the line drawer (lines.h): a path a line, "width x y x y ... | x y ..." (width in 256ths; | lifts the pen):
+           how much of each of 48 x 48 pixels it covers, 32nds, a letter from '0' each */
+        static uint16_t page[DWIDTH * DHEIGHT];
+        char in[20000];
+        while(fgets(in, sizeof in, stdin)) {
+            char *p = in, *e;
+            memset(page, 0, sizeof page);
+            int width = (int)strtol(p, &p, 10);
+            if(!ln_begin_raw(page, 0, 0, 47, 47, 0xffff, width)) return 1;
+            while(1) {
+                while(*p == ' ') p++;
+                if(*p == '|') { ln_lift(); p++; continue; }
+                double x = strtod(p, &e);
+                if(e == p) break;
+                double y = strtod(e, &p);
+                ln_to(x, y);
+            }
+            ln_end();
+            for(int y = 0; y < 48; y++) for(int x = 0; x < 48; x++) putchar('0' + ((page[DWIDTH * y + x] >> 5 & 63) * 32 + 31) / 63);
+            putchar('\n');
+        }
+        return 0;
     }
     if(argc > 1 && !strcmp(argv[1], "--grid")) {
         /* V200G3D: 3D Graph's reader (ev_grid) against the evaluator: a formula in X and Y a line, over -3..3 on both: how many
