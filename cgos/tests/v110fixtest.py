@@ -105,6 +105,26 @@ check('copy: fractions too: 1/2+1/3 again', '(1)\\xb9(2)+(1)\\xb9(3)' in m and m
 _, log = sim('CATALOG ' + word('copy'))
 check('copy: found from HOME\'s search', any('Copy an Answer' in t for t in texts(log)), texts(log))
 
+# 2b. EXE on an old calculation (v200stop): copied as OK does; Settings: Work Out Again is Casio's way ------
+SETOLD = '1 SETTINGS UP OK DOWN OK '               # its list open, the second choice
+o1, log = sim(C + ' EXE')
+check('old line: EXE on a lit calculation is OK: the same screen', ppm(o1)[2] == ppm(sim(C + ' OK')[0])[2] and maths(log)[:3] == [EXPR, '729', EXPR], maths(log))
+check('old line: ... EXE again works it out as a new line', maths(sim(C + ' EXE EXE')[1]).count('729') == 2)
+check('old line: ... at the cursor of a line being typed: 1+9x9x9 = 730', '730' in maths(sim('1 9 MUL 9 MUL 9 EXE 1 PLUS UP UP EXE EXE')[1]))
+check('old line: ... and in the clipboard', maths(sim(C + ' EXE AC SHIFT DOT')[1])[-1:] == [EXPR])
+m = maths(sim(C + ' LEFT DEL 8 EXE')[1])
+check('old line: LEFT opens it, EXE there works it out in place', m.count('648') == 1 and '729' not in m, m)
+v = sim(C + ' EXE', SIM_VANILLA='1')
+check('old line: + off: EXE does not copy it, as the OS', maths(v[1])[-1:] != [EXPR] and ppm(v[0])[2] != ppm(o1)[2], maths(v[1]))
+with tempfile.TemporaryDirectory() as st:
+    sim('1', SIM_STORE=st)
+    sim(SETOLD + 'BACK HOME', SIM_STORE=st)
+    a, log = sim('HOME 1 ' + C[2:] + ' EXE', SIM_STORE=st)
+check('old line: Work Out Again, kept over an exit: EXE as the OS\'s', ppm(a)[2] == ppm(v[0])[2], maths(log))
+for w in ('copy', 'history', 'redo'):
+    _, log = sim('CATALOG ' + word(w))
+    check('old line: HOME\'s search for "%s" finds the setting' % w, any('Old Calculations' in t for t in texts(log)), texts(log))
+
 # 3. settings ---------------------------------------------------------------------------------------------
 SYS = lambda n: 'TAN' + ' DOWN' * n + ' OK'
 ROWS = [   # name, page's title, keys from HOME
@@ -115,7 +135,8 @@ ROWS = [   # name, page's title, keys from HOME
     ('Battery Warning', 'Battery Settings', SYS(6) + ' DOWN' * 2),
     ('Answer Form', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 10), ('Unlimited Integers', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 11),
     ('Exact ln and e', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 12), ('Error Reasons', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 13),
-    ('Lowercase Letters', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 14)]
+    ('Lowercase Letters', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 14),
+    ('Old Calculations', 'Calculate Settings', '1 SETTINGS' + ' DOWN' * 15)]
 
 
 def row(r):
@@ -147,7 +168,7 @@ t = texts(sim('1 SETTINGS UP', SIM_VANILLA='1')[1])
 check('settings: + off: Calculate\'s Settings end at FORMAT Key', 'FORMAT Key' in t and 'Lowercase Letters' not in t, t)
 t = texts(sim('TAN UP')[1])
 check('settings: System\'s rows are Casio\'s ten (User Name last; CG100+ only with something on its page)', t[-1:] == ['User Name'] and 'CG100+' not in t, t)
-for keys, name, page in (('1 SETTINGS UP OK SHIFT AC', 'Lowercase Letters', 0), ('1 SETTINGS UP UP OK SHIFT AC', 'Error Reasons', 0)):
+for keys, name, page in (('1 SETTINGS UP OK DOWN OK SHIFT AC', 'Old Calculations', 0), ('1 SETTINGS UP UP OK SHIFT AC', 'Lowercase Letters', 0), ('1 SETTINGS UP UP UP OK SHIFT AC', 'Error Reasons', 0)):
     with tempfile.TemporaryDirectory() as st:
         sim('1', SIM_STORE=st)
         sim(keys, SIM_STORE=st)

@@ -1,0 +1,161 @@
+package main
+
+// V200KINFIX: the emulator driver of tests/v200usbtest.py: Casio's OS from a PRIVATE flash dump (never in this repo),
+// CG100+ started by the Casio Unlocked loader, and a USB cable: the port bit the OS and CG100+ read. The emulator has no
+// computer at the other end, so what one does in a session is done through the OS while its pop-up waits. Steps, in order:
+//   boot  load=STATE  save=STATE  wait=MS  KEY  hold=KEY:MS
+//   put=FILE:NAME  del=NAME    a file written / deleted, also while the OS's own screen is over an add-in
+//   flip=FILE:OFF              one bit of the storage changed in place, where FILE's 4 KiB at OFF are
+//   launch=NAME                from Casio's HOME, the loader's list
+//   cable=0|1
+//   bp=ADDR                    counted; printed at the end as "hits ADDR N"
+//   os=PNG  own=PNG:ADDR       the OS's screen buffer; the add-in's (ADDR: its gint_vram)
+import (
+	"bytes"
+	"cg50emu"
+	"fmt"
+	"image"
+	"image/png"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+func run(e *cg50emu.Emulator, d time.Duration) { e.Step(int(float64(e.InstrPerSecond()) * d.Seconds())) }
+
+func settle(e *cg50emu.Emulator, max, quiet time.Duration) {
+	gen, still := e.FrameGen(), time.Duration(0)
+	for t := time.Duration(0); t < max && e.Fault() == ""; t += 100 * time.Millisecond {
+		run(e, 100*time.Millisecond)
+		if g := e.FrameGen(); g != gen {
+			gen, still = g, 0
+		} else if still += 100 * time.Millisecond; still >= quiet && e.Asleep() {
+			return
+		}
+	}
+}
+
+func key(e *cg50emu.Emulator, name string, d time.Duration) {
+	r, c, ok := cg50emu.CG100Key(name)
+	if !ok {
+		panic("key " + name)
+	}
+	e.KeyDown(r, c)
+	run(e, d)
+	e.KeyUp(r, c)
+	run(e, 300*time.Millisecond)
+	settle(e, 2*time.Second, 200*time.Millisecond)
+}
+
+func picture(e *cg50emu.Emulator, path string, at uint32, w, h int) {
+	buf := make([]byte, w*h*2)
+	e.ReadMemory(at, buf, false)
+	im := image.NewRGBA(image.Rect(0, 0, w, h))
+	for i := 0; i < w*h; i++ {
+		p := uint32(buf[2*i])<<8 | uint32(buf[2*i+1])
+		r, g, b := p>>11, p>>5&63, p&31
+		im.Pix[4*i], im.Pix[4*i+1], im.Pix[4*i+2], im.Pix[4*i+3] = uint8(r<<3|r>>2), uint8(g<<2|g>>4), uint8(b<<3|b>>2), 255
+	}
+	f, _ := os.Create(path)
+	png.Encode(f, im)
+	f.Close()
+}
+
+func must(b []byte, err error) []byte {
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
+
+func main() {
+	e := cg50emu.NewEmulator(must(os.ReadFile(os.Args[1])))
+	e.SetInstrPerSecond(45_000_000)
+	counts, order := map[uint32]*int{}, []uint32{}
+	hex := func(s string) uint32 {
+		a, err := strconv.ParseUint(s, 16, 32)
+		if err != nil {
+			panic(err)
+		}
+		return uint32(a)
+	}
+	for _, s := range os.Args[2:] {
+		k, v, arg := strings.Cut(s, "=")
+		a, b, _ := strings.Cut(v, ":")
+		n, _ := strconv.Atoi(b)
+		switch {
+		case k == "boot":
+			e.SetWarmBoot()
+			settle(e, 30*time.Second, 1500*time.Millisecond)
+		case k == "load":
+			if err := e.Resume(must(os.ReadFile(v))); err != nil {
+				panic(err)
+			}
+		case k == "save":
+			st, _ := e.Snapshot()
+			os.WriteFile(v, st, 0o600)
+		case k == "wait":
+			ms, _ := strconv.Atoi(v)
+			run(e, time.Duration(ms)*time.Millisecond)
+		case k == "hold":
+			key(e, a, time.Duration(n)*time.Millisecond)
+		case k == "put":
+			if err := e.InstallFile(b, must(os.ReadFile(a))); err != nil {
+				fmt.Println("put", b, err)
+			}
+		case k == "del":
+			if err := e.DeleteFile(v); err != nil {
+				fmt.Println("del", v, err)
+			}
+		case k == "flip":
+			at := bytes.Index(e.FlashImage(), must(os.ReadFile(a))[n:n+4096])
+			if at < 0 {
+				fmt.Println("flip: not found")
+			} else {
+				e.FlashFlip(uint32(at) + 0x100)
+			}
+		case k == "launch":
+			i, err := e.LoaderIndex(v)
+			if err != nil || i < 0 {
+				fmt.Println("launch", v, "not in the loader's list", err)
+				break
+			}
+			for _, x := range cg50emu.LoaderKeys(i) {
+				key(e, x, 100*time.Millisecond)
+			}
+			settle(e, 8*time.Second, 1500*time.Millisecond)
+		case k == "cable":
+			cg50emu.Cable = 0
+			if v == "1" {
+				cg50emu.Cable = 2
+			}
+		case k == "bp":
+			c := new(int)
+			counts[hex(v)] = c
+			order = append(order, hex(v))
+			id := e.AddBreakpoint(hex(v))
+			e.SetBreakpointCondition(id, func(*cg50emu.Regs) bool { *c++; return false })
+		case k == "os":
+			picture(e, v, 0xAC000000, 384, 216)
+		case k == "own":
+			at, err := e.Peek32(hex(b), false)
+			if err != nil {
+				fmt.Println("own", err) // no add-in there
+				break
+			}
+			picture(e, a, at, 396, 224)
+		case !arg:
+			key(e, s, 100*time.Millisecond)
+		default:
+			panic(s)
+		}
+		if f := e.Fault(); f != "" {
+			fmt.Println("FAULT", f)
+			break
+		}
+	}
+	for _, a := range order {
+		fmt.Printf("hits %08x %d\n", a, *counts[a])
+	}
+}

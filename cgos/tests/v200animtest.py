@@ -231,7 +231,7 @@ if want('menus'):
 
 def cfgfile(st):
     d = open(st + '/CG100P.CFG', 'rb').read()
-    return dict(zip(SI, d[12:12 + d[5]])), d
+    return dict(zip(SI, (d[12:92] + d[96:])[:d[5]])), d        # V200STOP: past the 80th they come after the sum
 
 
 def resum(d):
@@ -307,8 +307,10 @@ if want('hold'):
         check('held, %s: even steps on %d rows, each ending on its row' % (what, n), n >= 8 and not bad, bad[:2])
     s = held(long[2][0])
     slow, fast = [len(x) for k, x in s if 600 < int(k.split()[1]) < 1400], [len(x) for k, x in s if int(k.split()[1]) > 2520][:-1]
+    # (HOME's last icon is Link since V200KINFIX and the hold gets there: only the late ones with a step still to come)
+    before = lambda r: r.err[:r.err.rfind('ANIM hold')].count('\nLATE')
     # (at the end of a list nothing comes after: only there may the next repeat, which moves nothing, wait for the slowing down)
-    check('held: no repeat late but at a list\'s end', late(long[1][0]) <= 2 and late(long[2][0]) == late(long[3][0]) == 0, [late(a) for a, b in long])
+    check('held: no repeat late but at a list\'s end', late(long[1][0]) <= 2 and late(long[2][0]) == before(long[3][0]) == 0, [(late(a), before(a)) for a, b in long])
     check('held, the Question list: %d steps a row at 50 ms, %d at 30 ms' % (min(slow or [0]), min(fast or [0])), slow and fast and min(slow) >= 4 and min(fast) >= 2, (slow, fast))
     # let go anywhere between two repeats: no row more, and it slows down on its way to the row
     J = [(p + '%s:%d' % (k, ms), 1, {}) for _, p, k in HOLDS[2:4] for ms in range(850, 900, 6)]

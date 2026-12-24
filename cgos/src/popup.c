@@ -1126,6 +1126,7 @@ static void shake_if_wrong(char const *l1)
 
 void popup_message(char const *l1, char const *l2, void (*behind)(void))
 {
+    if(work_no_message(l1)) return;     /* V200STOP: what a stopped work would say is not so */
     ELOG(elog_message, l1, l2);     /* V101CRASH: "File damaged", no memory: a record in CG100P.LOG */
     if(behind) behind();        /* NB1, V1SMALL: NULL = over what is on screen (gt_func's Linear Equation passed NULL: a jump to 0) */
     popup_dim();
@@ -1151,6 +1152,7 @@ void popup_message(char const *l1, char const *l2, void (*behind)(void))
 /* CG100+ (UX5): the same panel with three lines (the Formula Solver's reasons) */
 void popup_message3(char const *l1, char const *l2, char const *l3, void (*behind)(void))
 {
+    if(work_no_message(l1)) return;
     if(behind) behind();
     popup_dim();
     shake_if_wrong(l1);
@@ -1294,11 +1296,16 @@ void popup_progress(char const *name, int permille)
         px(a, y, OS_BLACK); px(b, y, OS_BLACK);
         if(r == 1 || r == 11) { px(a + 1, y, OS_BLACK); px(b - 1, y, OS_BLACK); }
         if(r == 2 || r == 10) { px(a + 1, y, OS_BLACK); px(b - 1, y, OS_BLACK); }
-        if(r >= 3 && r <= 9) {
-            int f0 = 46 + (r == 3 || r == 9 ? 2 : r == 4 || r == 8 ? 1 : 0);
-            int f1 = f0 + (291 - 2 * (f0 - 46)) * permille / 1000;
-            for(int x = f0; x <= f1; x++) px(x, y, 0x001f);
-        }
+    }
+    popup_progress_bar(permille, 0);
+}
+/* V200G3D: only its blue, when the rest is there and it has grown from was */
+void popup_progress_bar(int permille, int was)
+{
+    for(int r = 3; r <= 9; r++) {
+        int f0 = 46 + (r == 3 || r == 9 ? 2 : r == 4 || r == 8 ? 1 : 0);
+        int f1 = f0 + (291 - 2 * (f0 - 46)) * permille / 1000;
+        for(int x = f0 + (291 - 2 * (f0 - 46)) * was / 1000; x <= f1; x++) px(x, 130 + r, 0x001f);
     }
 }
 

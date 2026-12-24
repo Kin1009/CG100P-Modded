@@ -308,7 +308,7 @@ bool os_power_off_message(void) { return !power_off_quiet; }
 /* BOOT3: System > Display Settings > Power-off > Style (with the extras): 0 Off, 2 Casio
    (V1PWR), the others ours */
 bool os_off_anim(void) { return os_extras && set_v[SI_OFFANIM] && set_v[SI_OFFANIM] != 2; }    /* V200ANIM: any of ours (offstyle.h) */
-static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || set_v[SI_OSSAVE]; }   /* V200COUNTRY */
+static bool os_off_casio(void) { return !os_extras || set_v[SI_OFFANIM] == 2 || (set_v[SI_OSSAVE] & 1); }   /* V200COUNTRY */
 
 /* V200SNAP: when the keys that asked for an off went down, and what ran then (tlog.h) */
 static uint32_t shift_took, ac_at;
@@ -412,8 +412,8 @@ static void power_off(bool autooff)
     undim_count();              /* (the off is not dimmed time) */
     vars_resume = os_cur_app;
     pt_settled();               /* V200BOOT: the OS keeps its two times in flash as it powers off */
-    if(set_v[SI_OSSAVE] && !own && !off_quiet) {    /* V200COUNTRY: the OS saves its own in this off (os_save_due) */
-        set_v[SI_OSSAVE] = 0;
+    if((set_v[SI_OSSAVE] & 1) && !own && !off_quiet) {    /* V200COUNTRY: the OS saves its own in this off (os_save_due) */
+        set_v[SI_OSSAVE] &= ~1;
         settings_files_later();
     }
     save_start(true);           /* the open app's state, the files that changed, the settings, the error log */
@@ -513,6 +513,12 @@ static void watch_from(uint8_t const rows[12])
     runs_at = late_runs;
 }
 
+#if defined(CG_GIAC) && CG_GIAC
+void giac_halt(void);
+#define WORK_HALT_GIAC() do { if(work_in_giac) giac_halt(); } while(0)
+#else
+#define WORK_HALT_GIAC() ((void)0)
+#endif
 static void watch(void)
 {
     uint8_t now[12];
@@ -535,11 +541,19 @@ static void watch(void)
         else if(!off_dark && (int)(cg_ms() - off_shown_at()) > BUSY_OFF_MS) { off_dark = true; off_black(); os_hw_dark(); }
         return;
     }
-    if(fresh < 0) return;
+    if(fresh < 0) { work_tick(); return; }
+    if(fresh == K_AC && work_on && !busy_shift) {       /* V200STOP: AC ends the work, and what was typed ahead of it goes too */
+        if(!work_halt) { work_halt = WORK_BREAK; WORK_HALT_GIAC(); }
+        tap_shift = false;
+        tap_key = -1;
+        tap_n = 0;
+        return;
+    }
     if(tap_n < sizeof tap_q && fresh != K_ON && !(fresh == K_AC && busy_shift)) tap_q[tap_n++] = (uint8_t)fresh;
     if(fresh == K_SHIFT) { busy_shift = !busy_shift; tap_shift = !tap_shift; tap_at = cg_ms(); return; }
     if(fresh == K_AC && busy_shift) {
         off_due = true;
+        if(work_on) { work_halt = WORK_OFF; WORK_HALT_GIAC(); }
         ac_at = cg_ms();
         ac_by = by_now;
         if(!os_off_casio()) off_show_first();
@@ -627,6 +641,18 @@ static bool watch_take(void)
     return false;
 }
 #endif
+
+/* V200STOP: the AC that stopped the work: still down, it is not a new press for the key wait after it */
+void work_key_used(void)
+{
+#ifndef M2_HOST
+    uint8_t now[12];
+    keys_raw(now);
+    keys_known(now);
+    key_wait_release();
+    tap_key = -1;
+#endif
+}
 
 void os_power_off(void) { power_off(false); }
 
@@ -733,7 +759,7 @@ int os_home_forced(void)
     if(++home_due > HOME_TRIES) { home_due = 0; return -1; }
     return K_HOME;
 }
-void os_home_clear(void) { home_due = 0; }
+void os_home_clear(void) { home_due = 0; work_left(); }
 /* a screen HOME opens over itself (Solve a Question, the search): HOME there comes back to HOME too */
 void os_home_nest(bool on) { home_nest = on; home_due = 0; }
 
@@ -1087,7 +1113,7 @@ static int wait_done(int k)
 #define LATE_MS 60          /* no key for so long: time to unpack a pack (up to 30 ms) before the next */
 int os_key_wait(void)
 {
-    { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY */
+    { int h = os_home_forced(); if(h < 0) h = work_back(); if(h >= 0) return h; }     /* V110DAILY, V200STOP */
     if(wait_start()) return wait_leave(K_SHIFT);
     uint32_t bt = cg_ms();
     while(1) {
@@ -1126,7 +1152,7 @@ int os_key_wait(void)
 
 int os_key_wait_timeout(int ms)
 {
-    { int h = os_home_forced(); if(h >= 0) return h; }     /* V110DAILY */
+    { int h = os_home_forced(); if(h < 0) h = work_back(); if(h >= 0) return h; }     /* V110DAILY, V200STOP */
     if(wait_start()) return wait_leave(K_SHIFT);
     uint32_t t0 = cg_ms();
     while(1) {

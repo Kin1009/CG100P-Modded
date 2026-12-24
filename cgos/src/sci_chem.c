@@ -2,6 +2,7 @@
    specification's sections and the form for each are in docs/reports/REPORT-sci-chem.md). Constants are AQA's:
    R 8.31, L 6.022e23, Kw 1.00e-14, water 4.18; Ar and the spectra tables from its Data Booklet. */
 #include "sci.h"
+#include "txtadd.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdio.h>
@@ -327,7 +328,7 @@ static bool mean_titre(void)
     if(best < 2) return sci_fail("No concordant titres", "None are within 0.10 cm" S3 " of each other");
     char u[100] = "";
     int o = 0;
-    for(int j = 0; j < n; j++) if(t[j] >= lo - 1e-9 && t[j] <= lo + 0.10 + 1e-6) o += snprintf(u + o, sizeof u - o, "%s%.2f", o ? "+" : "", t[j]);
+    for(int j = 0; j < n; j++) if(t[j] >= lo - 1e-9 && t[j] <= lo + 0.10 + 1e-6) o = txt_add(u, sizeof u, o, "%s%.2f", o ? "+" : "", t[j]);     /* (V200CRASH: five of 26 digits) */
     sci_line("Concordant titres (within 0.10 cm" S3 "): %d of %d", best, n);
     sci_line("Mean=" SFRAC("%s", "%d") "=%s cm" S3, u, best, sci_n(sum / best, -7));
     sci_ans("Mean titre", sum / best, "cm" S3, -2);

@@ -41,6 +41,7 @@ int main(void)
     batt_start();             /* BAT2: the battery level, before the first screen (batt.c) */
     vars_save_if_dirty();       /* shared variables: loaded here at start */
     int resume = os_resume_app();   /* INP1: turned off (SHIFT+AC) in an app: open it again */
+    if(resume >= 0 && !apps[resume].run) resume = -1;
     onb_first_start();              /* V1ONB: the welcome tour, the first time this CG100+ starts (onboard.c) */
     if(resume < 0) theme_splash();  /* FEMBOY: its line on HOME's status bar until a key (theme.c) */
     busy_quiet = false;
@@ -64,8 +65,7 @@ int main(void)
         parts_look_again();             /* V200CORE */
         os_next_t next = apps[app].run();
         os_cur_app = -1;
-        os_home_clear();        /* V110DAILY: HOME has come back to HOME */
-        elog_app(NULL);
+        os_home_clear();        /* V110DAILY: HOME has come back to HOME */        elog_app(NULL);
         os_last_app = app;
         vars_app_leave();       /* SAVE1: the app's state record (written at the top of the loop) */
         if(next == GO_QUIT)

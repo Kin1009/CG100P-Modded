@@ -79,14 +79,14 @@ check('lower-expand', any(t == 'A\\xe5\\xc2+4AB+4B\\xe5\\xc2' for _, _, t in ma)
 rc, out, err = sim('%s XTT SQUARE PLUS %s EXE' % (alpha('A'), alpha('B')), SIM_APP='gt')
 check('lower-graph', any(t == 'a\\x90\\xe5\\xc2+b' for _, _, t in lines(err, 'SHOWN')),
       'Graph&Table y1=ax^2+b: %s' % lines(err, 'SHOWN')[-1:])
-# V110FIXES: Lowercase Letters is the last row of Calculate's Settings (System > CG100+ since SET2)
+# V110FIXES: Lowercase Letters is near the end of Calculate's Settings (System > CG100+ since SET2)
 rc, out, err = sim('1 SETTINGS UP', **HOME)
 txt = [t for _, _, t in lines(last(err), 'TEXT')]
 check('lower-setting', 'Lowercase Letters' in txt and txt.index('Lowercase Letters') == txt.index('Error Reasons') + 1,
       "Calculate's Settings, after Error Reasons: %s" % txt[-6:])
 rc, out, err = sim('SETTINGS UP', SIM_VANILLA=1)
 check('lower-setting-vanilla', 'Lowercase Letters' not in last(err), 'hidden with CG100+ off: %s' % [t for _, _, t in lines(err, 'TEXT')][-3:])
-rc, out, err = sim('1 SETTINGS UP OK BACK ' + alpha('A'), **HOME)
+rc, out, err = sim('1 SETTINGS UP UP OK BACK ' + alpha('A'), **HOME)
 check('lower-off', rc == 0 and not lines(err, 'SHOWN') and any(t == 'A' for _, _, t in lines(err, 'MATH')),
       'Settings > Lowercase Letters off: ALPHA A is drawn A again')
 # the drawing with CG100+ off is the OS's, whatever the setting says
