@@ -13,7 +13,6 @@
     python3 tests/v101crashtest.py [-v] [--update] [name-prefix]"""
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -21,9 +20,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HOMED = os.path.expanduser('~')
-os.environ.setdefault('CG_V101_WORK', os.path.join(HOMED, 'dev/cg100/v101crash/emu'))
-os.environ.setdefault('CG_EMU_GO', os.path.join(HOMED, 'dev/cg100/casio-emu/casio-cg50-v1apps2/emu_go'))
+os.environ.setdefault('CG_V101_WORK', os.path.join(HERE, 'out', 'v101crash'))    # a folder a worktree: lanes run at once
+import emustore                                  # noqa: E402
 import v101emu as V                              # noqa: E402
 SIM = os.path.join(HERE, '..', 'sim', 'build', 'sim')
 REF = os.path.join(HERE, 'v101crash_ref')
@@ -254,11 +252,7 @@ def build():
     os.makedirs(V.WORK, exist_ok=True)
     os.chmod(V.WORK, 0o700)
     os.makedirs(os.path.join(V.WORK, 'shots'), exist_ok=True)
-    bd = os.path.join(V.WORK, 'drv-src')
-    os.makedirs(bd, exist_ok=True)
-    shutil.copy(os.path.join(HERE, 'v101crash_emu', 'main.go'), bd)
-    open(os.path.join(bd, 'go.mod'), 'w').write('module drv\n\ngo 1.26\n\nrequire cg50emu v0.0.0\n\nreplace cg50emu => %s\n' % V.EMU_GO)
-    subprocess.run([V.GO, 'build', '-o', os.path.join(V.WORK, 'drv'), '.'], cwd=bd, check=True)
+    emustore.link('v101crash_emu', os.path.join(V.WORK, 'drv'))
 
 
 def emu(st, tag, *steps):
