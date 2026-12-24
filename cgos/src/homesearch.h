@@ -53,7 +53,7 @@ char const *hs_synonym(char const *w);
 /* Edexcel and GCSE: a question's words and the rows that come first for them (homesearch.c: how each is read).
    words: each entry's, after its board's number and ending in a new line (a \0 inside would keep the text out of the packed strings);
    its rows: a type of Solve a Question, or on GCSE's lines hs_board_form[]'s form; from HS_LABEL the row hs_board_label[] names; or HS_NONE */
-enum { HS_LABEL = 160, HS_NONE = 255 };
+enum { HS_LABEL = 205, HS_NONE = 255 };
 extern char const *const hs_board_words;
 extern uint8_t const hs_board_rows[][3];
 extern char const *const hs_board_label[];

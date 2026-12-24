@@ -103,7 +103,7 @@ An arrow held in 3D Graph gave 10.8 to 16.4 pictures a second (11.8 to 17.9 with
 - **A simulator with address and undefined-behaviour checks** over 306 graph, conic, geometry and 3D key lists, some in dark themes, Large Text and Full Screen: nothing found.
 - **Changed tests:**
   - Those that count rows in Display Settings or Calculate's settings: the new count.
-  - `opt1_screens.txt`: 26 of its 403 lines recorded again. In all of them only the scroll bar of the search list is different (one more row can be found), and every last screen is the same.
+  - `opt1_screens.txt`: 27 of its lines recorded again. In 26 only a scroll bar is different (one more row in the search list or on the settings page). In one, a search for CA, v200stop's Old Calculations is now listed below the tools. Every last screen is the same.
   - `v200g3dtest` waits longer after a key: the emulator can lose a tap that comes while a picture is drawn.
   - `themetest` and `gcseboardtest` wrote settings files with the wrong checksum now that there are more than 80 settings. Real old files load.
   - `v1giactest` took one picture while giac was still working. If the first picture is not the reference it looks again 1.5 and 2 seconds later. The answer itself was right.

@@ -207,7 +207,7 @@ for q in qs:
     if SHOW: print('=====', n, '\n', a[:900], '\n--\n', w[:1500])
     norm = lambda t: t.lower().replace(' ', '').replace('\n', '')
     a, w = norm(a), norm(w)
-    for t in ans: check('%s: %s' % (n, t), norm(t) in a, a)
+    for t in ans: check('%s: %s' % (n, t), norm(t) in a or norm(t) in a.replace('|', ''), a)       # (a long answer is on two lines)
     for t in lines: check('%s: Working %s' % (n, t), norm(t) in w, w)
     for t in never: check('%s: no %s' % (n, t), norm(t) not in a and norm(t) not in w, 'found')
 #--- words that lead there, on Edexcel (9MA0/31 October 2020 Q5(d), Q3(a))

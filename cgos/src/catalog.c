@@ -1008,7 +1008,7 @@ static int find_in(char const *s, int n, char const *q, bool kw)
     bool own = at < (uintptr_t)wq.n;      /* one of those words (never the inside of one) */
     int ql = own ? wq.len[at] : (int)strlen(q), qs = own ? wq.stem[at] : stem_len(q, ql), best = 0;
     int q0 = ql && qs ? q[0] | 32 : -1;     /* V110FMMECH: most words fail at their first letter: nothing more of them is looked at */
-    for(int i = 0; i < n && best < 3; ) {
+    for(int i = 0; i < n && best < 2; ) {      /* (3 is only for the first word, so nothing after a 2 is better) */
         if(!word_char(s[i])) { i++; continue; }
         int j = i;
         while(j < n && word_char(s[j])) j++;
@@ -1091,8 +1091,9 @@ static uint8_t *kept_score(kept_t *m, int i, char const *q)
     if(strlen(q) > 31) { none = 0; return &none; }
     if(m->edx != board()->edx) { memset(m, 0, sizeof *m); m->edx = board()->edx; m->gen = wq.gen; memset(m->of, -1, sizeof m->of); }
     int j = m->was;
-    for(int n = 0; n < 8 && strcmp(m->w[j], q); n++) j = (j + 1) % 8;
-    if(strcmp(m->w[j], q)) {
+    int n = 0;
+    while(n < 8 && (m->w[j][0] != *q || strcmp(m->w[j], q))) { n++; j = (j + 1) & 7; }
+    if(n == 8) {
         j = m->at;
         m->at = (int8_t)((j + 1) % 8);
         memset(m->s[j], 0, sizeof m->s[j]);
@@ -1172,6 +1173,9 @@ static cat_screen_t const screens[] = {
     { "cot()  1\xb9tan x", "cot cotangent", SC_TYPE, 0, 0, "cot(", 0 },
     { "sec()  1\xb9" "cos x", "sec secant", SC_TYPE, 0, 0, "sec(", 0 },
     { "cosec()  1\xb9sin x", "cosec csc cosecant", SC_TYPE, 0, 0, "cosec(", 0 },
+    { "sech()  1\xb9" "cosh x", "sech", SC_TYPE, 0, 0, "sech(", 0 },
+    { "cosech()  1\xb9sinh x", "cosech csch", SC_TYPE, 0, 0, "cosech(", 0 },
+    { "coth()  1\xb9tanh x", "coth", SC_TYPE, 0, 0, "coth(", 0 },
     /* G3a: AQA Paper 3's words (no moment, product, coefficient, independent: Paper 1/2 and mechanics use them).
        Jun19 Q16(c) "with reference to the 10% significance level": what the level means (x_statnotes' T_LEVEL) is on
        this form's TOOLS > Which Test? pages, with no data (a question with no numbers), as well as on a result's
@@ -2020,6 +2024,213 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "log terms", "", 0, XS_ELOGS },
     { "speed time graph", "velocity", 0, XS_STAGES },
     { "decelerates", "", 0, XS_STAGES },
+    /* V200FMOPTS: the options of every board, each topic by the names its papers use */
+    { "recurrence order", "", 0, XS_FREC },
+    { "recurrence general solution", "", 0, XS_FREC },
+    { "recurrence solve", "", 0, XS_FREC },
+    { "recurrence particular", "", 0, XS_FREC },
+    { "recurrence closed form", "", 0, XS_FREC },
+    { "difference equation", "", 0, XS_FREC },
+    { "recurrence auxiliary", "", 0, XS_FREC },
+    { "partial derivative", "", 0, XS_FSURF },
+    { "partial differentiat", "", 0, XS_FSURF },
+    { "saddle", "", 0, XS_FSURF },
+    { "tangent plane", "", 0, XS_FSURF },
+    { "contour", "map geography", 0, XS_FSURF },
+    { "surface point", "area volume revolution cone sphere friction contact", 0, XS_FSURF },
+    { "surface stationary", "", 0, XS_FSURF },
+    { "surface section", "", 0, XS_FSURF },
+    { "normal surface", "area curved reaction", 0, XS_FSURF },
+    { "hessian", "", 0, XS_FSURF },
+    { "grad", "gradient graduated", 0, XS_FSURF },
+    { "cayley hamilton", "", 0, XS_FCH },
+    { "cayley table", "", 0, XS_FGRP },
+    { "cayley", "", 0, XS_FGRP },
+    { "subgroup", "", 0, XS_FGRP },
+    { "isomorph", "", 0, XS_FGRP },
+    { "order element", "", 0, XS_FGRP },
+    { "order group", "", 0, XS_FGRP },
+    { "cyclic group", "", 0, XS_FGRP },
+    { "abelian", "", 0, XS_FGRP },
+    { "generator", "engine", 0, XS_FGRP },
+    { "group table", "", 0, XS_FGRP },
+    { "group axioms", "", 0, XS_FGRP },
+    { "group under", "", 0, XS_FGRP },
+    { "symmetry group", "", 0, XS_FGRP },
+    { "symmetries", "", 0, XS_FGRP },
+    { "lagrange theorem", "", 0, XS_FGRP },
+    { "multiplication modulo", "", 0, XS_FGRP },
+    { "addition modulo", "", 0, XS_FGRP },
+    { "identity element", "", 0, XS_FGRP },
+    { "binary operation", "", 0, XS_FBIN },
+    { "associativ", "", 0, XS_FBIN },
+    { "binary identity", "trig", 0, XS_FBIN },
+    { "euclid", "", 0, XS_FHCF },
+    { "bezout", "", 0, XS_FHCF },
+    { "highest common factor", "", 0, XS_FHCF },
+    { "coprime", "", 0, XS_FHCF },
+    { "diophantine", "", 0, XS_FHCF },
+    { "congruen", "triangle triangles shape", 0, XS_FMOD },
+    { "chinese remainder", "", 0, XS_FMOD },
+    { "modular", "", 0, XS_FMOD },
+    { "modulo", "", 0, XS_FMOD },
+    { "multiplicative inverse", "", 0, XS_FMOD },
+    { "remainders", "", 0, XS_FMOD },
+    { "fermat", "", 0, XS_FPOW },
+    { "remainder power", "", 0, XS_FPOW },
+    { "last digit power", "", 0, XS_FPOW }, { "last digits power", "", 0, XS_FPOW },
+    { "order modulo", "", 0, XS_FPOW },
+    { "quadratic residue", "", 0, XS_FPOW },
+    { "divisibility test", "", 0, XS_FDIV },
+    { "missing digit", "", 0, XS_FDIV },
+    { "check digit", "", 0, XS_FDIV },
+    { "number base", "", 0, XS_FBASE },
+    { "pigeonhole", "", 0, XS_FCNT },
+    { "inclusion exclusion", "", 0, XS_FCNT },
+    { "derangement", "", 0, XS_FCNT },
+    { "arrangement", "", 0, XS_FCNT },
+    { "permutation group", "", 0, XS_FGRP },
+    { "permutation", "", 0, XS_FCNT },
+    { "selections", "", 0, XS_FCNT },
+    { "arranged row", "", 0, XS_FCNT },
+    { "seated", "", 0, XS_FCNT },
+    { "taylor", "", 0, XS_FTAY },
+    { "series solution", "", 0, XS_FDSR },
+    { "differential equation series", "maclaurin", 0, XS_FDSR },
+    { "leibnitz", "", 0, XS_FLBN },
+    { "leibniz", "", 0, XS_FLBN },
+    { "nth derivative", "induction prove", 0, XS_FLBN },
+    { "weierstrass", "", 0, XS_FTAN },
+    { "tan half angle", "", 0, XS_FTAN },
+    { "t formula", "", 0, XS_FTAN },
+    { "t substitution", "", 0, XS_FTAN },
+    { "half angle formula", "", 0, XS_FTAN },
+    { "substitution differential", "", 0, XS_FDSB },
+    { "transform differential", "", 0, XS_FDSB },
+    { "transforms differential", "", 0, XS_FDSB },
+    { "w plane", "", 0, XS_FWPL },
+    { "z plane", "", 0, XS_FWPL },
+    { "bilinear", "", 0, XS_FWPL },
+    { "complex transformation", "", 0, XS_FWPL },
+    { "transformation argand", "", 0, XS_FWPL },
+    { "direction cosine", "", 0, XS_FDIR },
+    { "angle axis", "revolution volume surface rotat", 0, XS_FDIR },
+    { "angles axes", "", 0, XS_FDIR },
+    { "half angle", "", 0, XS_FTAN },
+    { "line meets plane", "", 0, XS_FVEC },
+    { "plane contain", "", 0, XS_FVEC },
+    { "line plane", "", 0, XS_FVEC },
+    { "both lines", "", 0, XS_FVEC },
+    { "derivative table", "", 0, XS_NDIF },
+    { "vector product zero", "", 0, XS_FCROSS },
+    { "vector product 0", "", 0, XS_FCROSS },
+    { "focus directrix", "", 0, XS_FCNB },
+    { "equation ellipse", "", 0, XS_FCNB },
+    { "equation hyperbola", "", 0, XS_FCNB },
+    { "find conic", "", 0, XS_FCNB },
+    { "logistic", "", 0, XS_FREC },
+    { "log irrational", "", 0, XS_PROOF },
+    { "newton forward", "", 0, XS_NPOL },
+    { "newton interpolat", "", 0, XS_NPOL },
+    { "difference table", "", 0, XS_NPOL },
+    { "bisect", "perpendicular angle line", 0, XS_NITR },
+    { "bisection", "", 0, XS_NITR },
+    { "false position", "", 0, XS_NITR },
+    { "secant method", "", 0, XS_NITR },
+    { "secant", "sec graph identity circle", 0, XS_NITR },
+    { "relaxation", "", 0, XS_NITR },
+    { "relaxed", "", 0, XS_NITR },
+    { "linear interpolation", "grouped median data percentile", 0, XS_NITR },
+    { "interval bisection", "", 0, XS_NITR },
+    { "order convergence", "", 0, XS_NSEQ },
+    { "ratio differences", "", 0, XS_NSEQ },
+    { "convergence", "", 0, XS_NSEQ },
+    { "extrapolat infinity", "", 0, XS_NSEQ }, { "extrapolat ratio", "", 0, XS_NSEQ }, { "extrapolat sequence", "", 0, XS_NSEQ },
+    { "midpoint rule", "", 0, XS_NQUA },
+    { "mid point rule", "", 0, XS_NQUA },
+    { "romberg", "", 0, XS_NQUA },
+    { "trapezium midpoint", "", 0, XS_NQUA },
+    { "trapezium simpson", "", 0, XS_NQUA },
+    { "trapezium extrapolat", "", 0, XS_NQUA },
+    { "forward difference", "", 0, XS_NDIF },
+    { "central difference", "", 0, XS_NDIF },
+    { "numerical derivative", "", 0, XS_NDIF },
+    { "numerical differentiation", "", 0, XS_NDIF },
+    { "newton interpolat", "", 0, XS_NPOL },
+    { "newton forward difference", "", 0, XS_NPOL },
+    { "newton difference", "", 0, XS_NPOL },
+    { "difference table", "", 0, XS_NPOL },
+    { "lagrange", "theorem", 0, XS_NPOL },
+    { "interpolating polynomial", "", 0, XS_NPOL },
+    { "polynomial through", "", 0, XS_NPOL },
+    { "absolute error", "", 0, XS_NERR },
+    { "relative error", "", 0, XS_NERR },
+    { "chop", "", 0, XS_NERR },
+    { "rounding error", "", 0, XS_NERR },
+    { "error propagat", "", 0, XS_NERR },
+    { "runge", "", 0, XS_FEUL },
+    { "second collision", "", 0, XS_MSUC },
+    { "another collision", "", 0, XS_MSUC },
+    { "further collision", "", 0, XS_MSUC },
+    { "collide again", "", 0, XS_MSUC },
+    { "collision again", "", 0, XS_MSUC },
+    { "third ball", "", 0, XS_MSUC },
+    { "third sphere", "", 0, XS_MSUC },
+    { "third particle", "", 0, XS_MSUC },
+    { "three spheres", "", 0, XS_MSUC },
+    { "three balls", "", 0, XS_MSUC },
+    { "wall vector", "", 0, XS_MWALL },
+    { "wall parallel", "", 0, XS_MWALL },
+    { "density varies", "", 0, XS_MCOMC },
+    { "variable density", "", 0, XS_MCOMC },
+    { "non uniform rod", "", 0, XS_MCOMC },
+    { "non uniform lamina", "", 0, XS_MCOMC },
+    { "rss", "", 0, XS_FRSS },
+    { "residual sum", "", 0, XS_FRSS },
+    { "sxx", "", 0, XS_FRSS },
+    { "syy", "", 0, XS_FRSS },
+    { "sxy", "", 0, XS_FRSS },
+    { "power function", "", 0, XS_FPTEST },
+    { "size test", "", 0, XS_FPTEST },
+    { "geometric test", "", 0, XS_FPTEST },
+    { "geometric hypothesis", "", 0, XS_FPTEST },
+    { "geometric critical", "", 0, XS_FPTEST },
+    { "negative binomial", "generating", 0, XS_FGEO },
+    { "generating function", "", 0, XS_SPGF },
+    { "pgf", "", 0, XS_SPGF },
+    { "f test", "", 0, XS_SVAR },
+    { "f distribution", "", 0, XS_SVAR },
+    { "test variance", "mean", 0, XS_SVAR },
+    { "variance confidence", "mean unbiased", 0, XS_SVAR },
+    { "equal variance", "mean means", 0, XS_SVAR },
+    { "two variances", "", 0, XS_SVAR },
+    { "ratio variances", "", 0, XS_SVAR },
+    { "pooled", "", 0, XS_STWO },
+    { "two sample", "", 0, XS_STWO },
+    { "two means", "", 0, XS_STWO },
+    { "difference means", "", 0, XS_STWO },
+    { "difference between means", "", 0, XS_STWO },
+    { "rank sum", "", 0, XS_SRANK },
+    { "mann", "", 0, XS_SRANK },
+    { "whitney", "", 0, XS_SRANK },
+    { "sign test", "change root", 0, XS_SRANK },
+    { "non parametric", "", 0, XS_SRANK },
+    { "estimator", "", 0, XS_SESTM },
+    { "consistent estimator", "", 0, XS_SESTM },
+    { "unbiased estimator", "", 0, XS_SESTM },
+    { "tetrahedron", "", 0, XS_FCROSS },
+    { "parallelepiped", "", 0, XS_FCROSS },
+    { "triple product", "", 0, XS_FCROSS },
+    { "direction cosine", "", 0, XS_FVEC },
+    { "focus", "", 0, XS_FCON },
+    { "foci", "", 0, XS_FCON },
+    { "directri", "", 0, XS_FCON },
+    { "eccentric", "", 0, XS_FCON },
+    { "orthogonal", "", 0, XS_FEIG },
+    { "diagonalis", "", 0, XS_FEIG },
+    { "symmetric matrix", "", 0, XS_FEIG },
+    { "area polar", "", 0, XS_FPOLAR },
+    { "length polar", "", 0, XS_FARC },
     /* V110MATHS3: AQA 7357/3's own words */
     { "large data", "", 0, XS_P3LDS },
     { "normal distribution", "test hypothesis evidence sum total", 0, XS_NORMAL },
@@ -2122,6 +2333,7 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "length tangent", "sector", 0, XS_CIRCLE },
     { "triangular prism", "", 0, XS_TRIANGLE },
     { "turning point", "", 0, XS_STAT },
+    { "hyperbolic identity", "", 0, XS_FHYP },
     { "identity", "matrix matrices check", "Show That", 0 },
     { "contradiction", "", 0, XS_PROOF },
     { "prove odd", "", 0, XS_PROOF },
@@ -2284,12 +2496,28 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     /* V110FMPURE: Further Maths, by words no A-level question has */
     { "polar", "form complex argument modulus", 0, XS_FPOLAR },
     { "argand", "form modulus", 0, XS_FLOCI },
+    { "simultaneous complex", "", 0, XS_FZEQ },
     { "complex", "equation solve root roots argand locus loci moivre conjugate series", 0, XS_FZ },
     { "form bi", "", 0, XS_FZ },
     { "argument form", "", 0, XS_FZ },
     { "form complex", "", 0, XS_FZ },
     { "moivre", "series infinite", 0, XS_FDM },
     { "alpha beta", "", 0, XS_FROOTS },
+    { "new roots", "newton raphson", 0, XS_FROOTS },
+    { "roots polynomial", "newton raphson sign", 0, XS_FROOTS },
+    { "roots polynomials", "newton raphson sign", 0, XS_FROOTS },
+    { "reflect plane", "", 0, XS_FVEC },
+    { "plane point normal", "", 0, XS_FVEC },
+    { "plane vector form", "", 0, XS_FVEC },
+    { "general term maclaurin", "", 0, XS_FMAC },
+    { "improper integral", "", 0, XS_FINT },
+    { "combination random", "", 0, XS_FLIN },
+    { "image plane", "", 0, XS_FVEC },
+    { "solve matrix", "eigenvalue", 0, XS_FMAT },
+    { "matrix equation", "eigenvalue characteristic", 0, XS_FMAT },
+    { "matrix equations", "", 0, XS_FMAT },
+    { "series sin", "maclaurin small", 0, XS_FCIS },
+    { "series cos", "maclaurin small", 0, XS_FCIS },
     { "harmonic motion", "", 0, XS_FDE },
     { "three planes", "", 0, XS_FPLANES },
     { "commut", "", 0, XS_FMAT },
@@ -2302,6 +2530,70 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "equidistant", "argand complex", 0, XS_FVEC },
     { "vector product", "", 0, XS_FCROSS },
     { "cross product", "", 0, XS_FCROSS },
+    /* V200AQAFM: AQA's own words */
+    { "eigen", "", 0, XS_FEIG },
+    { "plane points", "", 0, XS_FVEC },
+    { "plane through", "", 0, XS_FVEC },
+    { "plane containing", "", 0, XS_FVEC },
+    { "greatest z", "", 0, XS_FLOCI },
+    { "least z", "", 0, XS_FLOCI },
+    { "greatest arg", "", 0, XS_FLOCI },
+    { "least arg", "", 0, XS_FLOCI },
+    { "diagonal", "square rhombus kite length lengths", 0, XS_FEIG },
+    { "characteristic equation", "", 0, XS_FEIG },
+    { "factorise determinant", "", 0, XS_FDET },
+    { "row operation", "", 0, XS_FDET },
+    { "column operation", "", 0, XS_FDET },
+    { "rotation", "", 0, XS_FTRM },
+    { "reflection matrix", "", 0, XS_FTRM },
+    { "stretch matrix", "", 0, XS_FTRM },
+    { "transformation matrix", "", 0, XS_FTRM },
+    { "transformation represented", "", 0, XS_FTRM },
+    { "hopital", "", 0, XS_FLIM },
+    { "limit infinity", "sequence series sum", 0, XS_FLIM },
+    { "limit function", "sequence series sum", 0, XS_FLIM },
+    { "inequality fraction", "", 0, XS_FINEQ },
+    { "inequality modulus", "", 0, XS_FINEQ },
+    { "inequality rational", "", 0, XS_FINEQ },
+    { "inequality cubic", "", 0, XS_FINEQ },
+    { "oblique asymptote", "", 0, XS_FRAT },
+    { "rational function", "", 0, XS_FRAT },
+    { "hyperbola", "", 0, XS_FCON },
+    { "ellipse", "", 0, XS_FCON },
+    { "rectangular distribution", "", 0, XS_FUNIF },
+    { "moment origin", "", 0, XS_MCPL },
+    { "elastic rough", "", 0, XS_MSPR },
+    { "coalesce", "", 0, XS_MOBL },
+    { "cot theta", "", 0, XS_FDM },
+    { "image line", "", 0, XS_FCON },
+    { "transformed line", "", 0, XS_FCON },
+    { "expectation", "continuous density", 0, XS_FDRV },
+    { "arc length curve", "circle sector", 0, XS_FARC },
+    { "surface area revolution", "", 0, XS_FARC },
+    { "curved surface", "", 0, XS_FARC },
+    { "reduction formula", "", 0, XS_FRED },
+    { "simpson", "", 0, XS_FSIMP },
+    { "ordinate", "", 0, XS_FSIMP },
+    { "euler", "", 0, XS_FEUL },
+    { "damping", "", 0, XS_FOSC },
+    { "two springs", "", 0, XS_FOSC },
+    { "two elastic", "", 0, XS_FOSC },
+    { "type i", "", 0, XS_FPTEST },
+    { "type ii", "", 0, XS_FPTEST },
+    { "type error", "", 0, XS_FPTEST },
+    { "type 1", "", 0, XS_FPTEST },
+    { "type 2", "", 0, XS_FPTEST },
+    { "power test", "", 0, XS_FPTEST },
+    { "test poisson", "", 0, XS_FPTEST },
+    { "exponential distribution", "", 0, XS_FEXPO },
+    { "waiting time", "", 0, XS_FEXPO },
+    { "t test", "", 0, XS_FMEAN },
+    { "one sample t", "", 0, XS_FMEAN },
+    { "damped", "", 0, XS_FOSC },
+    { "sech", "equation solve", 0, XS_FHFN },
+    { "artanh", "integral", 0, XS_FHFN },
+    { "arsinh", "integral", 0, XS_FHFN },
+    { "arcosh", "integral", 0, XS_FHFN },
     /* V110FMMECH: Further mechanics */
     { "dimension", "3 three", 0, XS_MDIM },
     { "collision", "line centres oblique", 0, XS_MCOL },
@@ -2333,6 +2625,8 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "energy blocks", "", 0, XS_MBLK },
     { "conical", "", 0, XS_MHC },
     { "angular speed", "", 0, XS_MHC },
+    { "revolutions minute", "", 0, XS_MHC },
+    { "revolutions second", "", 0, XS_MHC },
     { "horizontal circle", "", 0, XS_MHC },
     { "circular motion", "vertical", 0, XS_MHC },
     { "bowl", "vertical height leaves", 0, XS_MHC },
@@ -2380,6 +2674,9 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "explain impulse", "", 0, XS_MSAY },
     { "explain collision", "", 0, XS_MSAY },
     { "explain smooth", "", 0, XS_MSAY },
+    { "explain inequality", "", 0, XS_MSAY },
+    { "explain wall", "", 0, XS_MSAY },
+    { "not smooth", "coefficient", 0, XS_MSAY },
     { "explain sphere", "", 0, XS_MSAY },
     { "explain string", "", 0, XS_MSAY },
     { "improve", "", 0, XS_MSAY },
@@ -2407,6 +2704,8 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "probability density", "frequency histogram", 0, XS_FPDF },
     { "density function", "frequency histogram", 0, XS_FPDF },
     { "cumulative distribution function", "", 0, XS_FPDF },
+    { "part discrete", "", 0, XS_FPDF },
+    { "partly discrete", "", 0, XS_FPDF },
     { "uniform distribution", "", 0, XS_FUNIF },
     { "continuous uniform", "", 0, XS_FUNIF },
     { "central limit", "", 0, XS_FLIN },
@@ -2434,6 +2733,17 @@ static struct { char const *words, *not; } const further_words[] = {
     { "chi", "" }, { "uniform", "rod beam plank ladder lamina" }, { "density function", "" }, { "probability density", "" }, { "central limit", "" }, { "unbiased", "" },
     { "geometric distribution", "" }, { "first time", "" }, { "fifth time", "" }, { "kolmogorov", "" }, { "normality", "" }, { "probability plot", "" }, { "residual", "" }, { "summary statistic", "" },
     { "bias", "" }, { "explain", "" }, { "comment", "" }, { "reliab", "" }, { "simulat", "" }, { "which test", "" },
+    /* V200FMOPTS */
+    { "recurrence order", "" }, { "recurrence general", "" }, { "recurrence particular", "" }, { "difference equation", "" }, { "partial derivative", "" }, { "partial differentiat", "" }, { "saddle", "" }, { "contour", "" },
+    { "cayley", "" }, { "subgroup", "" }, { "isomorph", "" }, { "abelian", "" }, { "cyclic", "" }, { "binary operation", "" }, { "associativ", "" }, { "euclid", "" },
+    { "bezout", "" }, { "highest common", "" }, { "coprime", "" }, { "diophantine", "" }, { "modulo", "" }, { "modular", "" }, { "chinese", "" },
+    { "fermat", "" }, { "pigeonhole", "" }, { "derangement", "" }, { "taylor", "" }, { "leibnitz", "" }, { "leibniz", "" }, { "weierstrass", "" }, { "w plane", "" },
+    { "z plane", "" }, { "bisection", "" }, { "false position", "" }, { "secant method", "" }, { "relaxation", "" }, { "order convergence", "" }, { "extrapolat infinity", "" }, { "midpoint rule", "" },
+    { "forward difference", "" }, { "central difference", "" }, { "lagrange", "" }, { "absolute error", "" }, { "relative error", "" }, { "chopp", "" }, { "generating function", "" }, { "pgf", "" },
+    { "f test", "" }, { "pooled", "" }, { "two sample", "" }, { "rank sum", "" }, { "mann", "" }, { "whitney", "" }, { "sign test", "" }, { "estimator", "" },
+    { "tetrahedron", "" }, { "parallelepiped", "" }, { "triple", "" }, { "direction cosine", "" }, { "focus", "" }, { "foci", "" }, { "directri", "" }, { "eccentric", "" },
+    { "orthogonal", "" }, { "diagonalis", "" }, { "eigen", "" },
+    { "congruen", "triangle triangles" }, { "group", "grouped data table frequency" }, { "surface", "area volume rough smooth" },
 };
 /* a word of q starts with w (solutions: solution; not by stems: "limit" is not "limitation") */
 static bool q_word(char const *q, char const *w)
@@ -2455,6 +2765,13 @@ static int row_by_label(char const *l)
     for(int i = 0; i < settings_search_count() && i < NSETROWS; i++) if(!strcmp(settings_search_label(i), l)) return SETROW0 + i;
     return -1;
 }
+/* the first two letters of each word of q, a bit each: most of the rows below stop there */
+static void first_two(char const *q, uint32_t two[32])
+{
+    memset(two, 0, 32 * sizeof *two);
+    for(char const *p = q; *p; p++) if(p == q || p[-1] == ' ') two[*p & 31] |= 1u << (p[1] & 31);
+}
+#define HAS_TWO(two, w) ((two)[(w)[0] & 31] >> ((w)[1] & 31) & 1)
 static bool has_words(char const *q, char const *words, char const *not)
 {
     char w[72];
@@ -2466,7 +2783,9 @@ static bool has_words(char const *q, char const *words, char const *not)
 /* V110FMPURE: without such a word the Further types come after the first three A-level rows */
 static void further_after(char const *q, uint16_t *found, int n)
 {
-    for(int k = 0; k < (int)(sizeof further_words / sizeof *further_words); k++) if(has_words(q, further_words[k].words, further_words[k].not)) {
+    uint32_t two[32];
+    first_two(q, two);
+    for(int k = 0; k < (int)(sizeof further_words / sizeof *further_words); k++) if(HAS_TWO(two, further_words[k].words) && has_words(q, further_words[k].words, further_words[k].not)) {
         for(int j = 1; j < n && strchr(q, ' '); j++) if(FURTHER(found[j]) && words_score(solve_score1, found[j] - SOLVE0, q) < MISS) {
             uint16_t it = found[j];         /* a type with every word: before HOME's rows that have one ("invariant lines") */
             if(FURTHER(found[0])) break;
@@ -2837,13 +3156,10 @@ static int means_first(char const *q, uint16_t *found, int n, bool home)
     own_first(q, found, n);
     further_after(q, found, n);
     if(home && !q_whole && strchr(q, ' ')) n = clues_first(q, found, n);
-    uint32_t first = 0;                     /* V200AQAMATHS: the letters q's words start with: most rules stop there */
-    for(char const *p = q; *p; p++) if(p == q || p[-1] == ' ') first |= 1u << (*p & 31);
+    uint32_t two[32];                       /* V200AQAMATHS: the letters q's words start with: most rules stop there */
+    first_two(q, two);
     for(int m = (int)(sizeof means / sizeof *means) - 1; m >= 0; m--) {
-        char const *w = means[m].words;
-        if(!(first >> (w[0] & 31) & 1)) continue;
-        while(*w && *w != ' ') w++;
-        if(*w && !(first >> (w[1] & 31) & 1)) continue;        /* (nor its second word) */
+        if(!HAS_TWO(two, means[m].words)) continue;
         if(!means[m].label && !may_lead(means[m].type & ~AT_HOME)) continue;
         bool dx = !strcmp(means[m].words, "dx") && !strchr(q, ' ');      /* (dx alone: dy/dx first, the integral second) */
         int it = ((means[m].type & AT_HOME) && !home) || !has_words(q, means[m].words, means[m].not) ? -1 : means[m].label ? row_by_label(means[m].label) : SOLVE0 + xs_kept(means[m].type & ~AT_HOME);
@@ -3518,10 +3834,10 @@ static char const *const solve_keys[XS_N] = {
     /* V110FMPURE */
     [XS_FZ] = "complex number numbers modulus argument conjugate real imaginary part form polar exponential express argand",
     [XS_FZEQ] = "complex equation root roots solve conjugate sixth fifth fourth cube unity modulus argument exponential form quartic cubic argand",
-    [XS_FLOCI] = "argand diagram loci locus region shade shaded inequality inequalities circle half line perpendicular bisector equidistant complex represented satisfied",
+    [XS_FLOCI] = "argand diagram loci locus region shade shaded inequality inequalities circle half line perpendicular bisector equidistant complex represented satisfied arc",
     [XS_FMAT] = "unit square rhombus parallelogram images vertices matrix matrices rule product transformation transformations determinant inverse singular invariant line lines points commute commutative rotation reflection stretch shear enlargement represent represented associated image scale factor",
     [XS_FPLANES] = "three planes plane intersect intersection meet point unique inverse matrix sheaf prism consistent simultaneous equations",
-    [XS_FCROSS] = "vector cross product u v perpendicular angle acute sin area triangle parallelogram parallel find a and b 3d vectors",
+    [XS_FCROSS] = "vector cross product u v perpendicular angle acute sin area triangle parallelogram parallel find a and b 3d vectors scalar triple product tetrahedron parallelepiped",
     [XS_FVEC] = "equidistant plane planes line lines two parallel right angles acute angle between distance shortest perpendicular normal skew intersect point vector vectors scalar cross product 3d",
     [XS_FPOLAR] = "polar curve equation area enclosed loop inner pole initial line sketch cartesian cardioid furthest",
     [XS_FINDDIV] = "induction prove proof divisible multiple integers",
@@ -3539,19 +3855,67 @@ static char const *const solve_keys[XS_N] = {
     [XS_FINT] = "integral integrate exact value mean root square rms volume revolution rotated inverse arcsin arctan arsinh arcosh hyperbolic improper completing square",
     [XS_FDM] = "de moivre theorem powers multiple angles express sin cos tan",
     [XS_FHYP] = "hyperbolic cosh sinh tanh equation solve logarithms logarithmic exact exponential identity prove",
+    /* V200AQAFM */
+    [XS_FEIG] = "eigenvalue eigenvalues eigenvector eigenvectors characteristic equation diagonal diagonalise diagonalisable matrix matrices udu inverse orthogonal symmetric orthonormal",
+    [XS_FDET] = "factorise factorising determinant determinants row column operations fully linear factors",
+    [XS_FTRM] = "transformation transformations represented matrix rotation reflection enlargement stretch shear axis single combined 3d image",
+    [XS_FLIM] = "lhopital limit limits tends infinity hopital maclaurin series improper",
+    [XS_FINEQ] = "inequality inequalities modulus solve rational cubic set values fraction x",
+    [XS_FRAT] = "rational function asymptote asymptotes oblique vertical horizontal turning points range stationary quadratic theory curve no calculus",
+    [XS_FCON] = "conic conics hyperbola ellipse parabola rectangular asymptotes tangent locus translation stretch enlargement reflection sketch focus foci directrix directrices eccentricity parametric",
+    [XS_FARC] = "arc length curve surface area revolution rotated parametric generated polar cardioid cycloid catenary",
+    [XS_FRED] = "reduction formula formulae integral show that n integers",
+    [XS_FSIMP] = "simpson simpsons rule mid ordinate ordinates strips numerical integration estimate approximate",
+    [XS_FEUL] = "euler eulers method improved step length numerical differential equation estimate approximate formula second midpoint modified runge kutta k1 k2 order",
+    [XS_FOSC] = "bungee rope damping damped critical heavy light underdamped overdamped oscillation oscillations simple harmonic motion spring string elastic hooke amplitude period differential equation",
+    [XS_FPTEST] = "poisson hypothesis test mean critical region acceptance type 1 2 i ii error errors binomial proportion normal significance level probability tries until success sample size function",
+    [XS_FEXPO] = "exponential distribution rate mean waiting time between events memoryless probability density median poisson",
+    [XS_FHFN] = "hyperbolic functions function sinh cosh tanh sech cosech coth inverse artanh arsinh arcosh logarithmic form definition domain range graph sketch derivative differentiate arcsin arccos arctan trig",
+    /* V200FMOPTS */
+    [XS_FREC] = "recurrence relation relations sequence first second order solve general solution particular auxiliary closed form nth term homogeneous limit equation population",
+    [XS_FSURF] = "surface partial derivative derivatives stationary saddle maximum minimum tangent plane contour section z f x y grad small change hessian nature",
+    [XS_FGRP] = "group groups cayley table subgroup subgroups order element elements identity cyclic generator generators abelian isomorphic isomorphism lagrange theorem axioms closed closure modulo multiplication addition symmetries rotations set under",
+    [XS_FBIN] = "binary operation associative commutative identity closed set group operation star",
+    [XS_FHCF] = "euclid euclidean algorithm highest common factor hcf gcd greatest bezout identity integers coprime diophantine lcm multiple",
+    [XS_FMOD] = "congruence congruences modulo mod modular arithmetic linear simultaneous chinese remainder theorem multiplicative solve",
+    [XS_FPOW] = "modulo mod remainder divided fermat little theorem last digit order prime quadratic residue residues",
+    [XS_FBASE] = "number base bases binary hexadecimal convert digits base n arithmetic add multiply",
+    [XS_FDIV] = "divisibility divisible missing digit digits 3 7 9 11 13",
+    [XS_FCNT] = "counting arrangements arrangement arrange permutations combinations selections pigeonhole principle inclusion exclusion derangement derangements letters word row together apart probability choose codes",
+    [XS_FTAY] = "taylor series expansion x a ascending terms approximate",
+    [XS_FDSR] = "series solution differential equation taylor maclaurin dy dx d2y dx2 initial conditions ascending terms",
+    [XS_FLBN] = "leibnitz leibniz theorem nth derivative derivatives",
+    [XS_FTAN] = "t formulae formula substitution tan half angle weierstrass integral equation identity sin cos",
+    [XS_FDSB] = "differential equation substitution transform transforms reduce second first order u v z general solution show",
+    [XS_FCH] = "cayley hamilton theorem matrix characteristic equation express m3 m2",
+    [XS_FWPL] = "transformation complex w plane z image region maps mapped bilinear fixed points",
+    [XS_FDIR] = "direction cosines cosine angle angles with axes axis line vector unit",
+    [XS_FCNB] = "conic equation from focus foci directrix eccentricity asymptote find ellipse hyperbola parabola",
+    [XS_NITR] = "iteration root bisection false position secant newton raphson fixed point relaxation relaxed relaxation factor linear interpolation interval method converge",
+    [XS_NSEQ] = "sequence differences ratio ratios order convergence first second extrapolation infinity error spreadsheet estimates",
+    [XS_NQUA] = "midpoint trapezium simpson rule estimates romberg integral numerical strips mn tn sn double",
+    [XS_NDIF] = "forward central difference method derivative numerical differentiation estimate gradient step h",
+    [XS_NPOL] = "newton forward interpolation interpolating polynomial lagrange table values points through quadratic cubic equally spaced",
+    [XS_NERR] = "absolute relative error errors chopping chop rounding rounded propagation subtraction nearly equal change",
+    [XS_SPGF] = "probability generating function pgf g t mean variance sum independent differentiate coefficient",
+    [XS_SVAR] = "variance test f distribution chi squared normal population two equal variances confidence interval ratio standard deviation hypothesis",
+    [XS_STWO] = "difference two means test pooled estimate variance t distribution two sample samples unpaired confidence interval normal known variances populations",
+    [XS_SRANK] = "wilcoxon rank sum mann whitney two sample test sign median non parametric critical value normal approximation",
+    [XS_SESTM] = "estimator estimators unbiased bias biased consistent variance expectation combine best efficient largest maximum sample parameter",
     /* V110FMMECH */
     [XS_MDIM] = "dimension dimensions dimensional analysis consistent dimensionally formula power powers constant units quantity",
     [XS_MCOL] = "collision collisions collide collides direct impact coefficient restitution momentum spheres particles balls pucks trucks coalesce impulse speed after kinetic energy loss lost perfectly elastic tow rope tightens taut jerk",
     [XS_MOBL] = "oblique collision collisions impact spheres line centres coefficient restitution collide velocities deflected angle perpendicular impulse kinetic energy loss lost smooth uniform snooker pool table balls",
-    [XS_MWALL] = "bounce bounces rebound rebounds wall floor cushion oblique impact coefficient restitution ball strikes hits dropped height impulse plane barrier angle bouncing stopped",
+    [XS_MSUC] = "another second further collision again collide wall third three ball sphere particle range restitution successive subsequent",
+    [XS_MWALL] = "bounce bounces rebound rebounds wall floor cushion oblique impact coefficient restitution ball strikes hits dropped height impulse plane barrier angle bouncing stopped parallel",
     [XS_MIMP] = "impulse momentum change variable force newton seconds kick struck velocity average constant acts time",
     [XS_MPOW] = "power engine driving force resistance car tractor train lorry cyclist greatest maximum speed rate working work kw watts hill acceleration develops ascends ascend top bottom steady work done against",
     [XS_MWE] = "work energy principle kinetic potential done against friction resistance gravitational block slope ramp rope pull rough conservation lost speed distance coefficient",
     [XS_MBLK] = "blocks block string rope pulley ramp hanging energy work done friction coefficient connected rough speed travelled potential total",
     [XS_MHC] = "horizontal circle circular motion conical pendulum angular speed bowl cone banked track road string tension radius angle vertical car bend conical shell outside table hole hangs greatest depth ring threaded passing",
-    [XS_MVC] = "vertical circle circular motion complete circles revolutions leaves loses contact surface sphere hemisphere bowl string rod wire bead ring slack tension reaction ball speed subsequent highest point lowest tangential acceleration breaks angular projected horizontal string taut",
+    [XS_MVC] = "vertical circle circular motion complete circles revolutions leaves loses contact sphere hemisphere bowl string rod wire bead ring slack tension reaction ball speed subsequent highest point lowest tangential acceleration breaks angular projected horizontal string taut",
     [XS_MCOMP] = "centre mass lamina composite uniform solid cone cylinder hemisphere rod rods particles framework suspended hung hangs semicircle triangle rectangle hole density densities gravity joined disc circular cut removed remainder",
-    [XS_MCOMC] = "centre mass lamina region bounded curve solid revolution coordinates uniform area calculus integration rotated suspended hangs triangular",
+    [XS_MCOMC] = "centre mass lamina region bounded curve solid revolution coordinates uniform area calculus integration rotated suspended hangs triangular non rod density variable varies",
     [XS_MTOP] = "topple topples toppling slide slides sliding tilt tilted inclined plane slope cube cuboid cylinder cone solid friction edge equilibrium",
     [XS_MPT] = "triangle forces three equilibrium point direction resultant particle lami strings tensions magnitude horizontal pan object rest",
     [XS_MCPL] = "couple lamina forces rhombus square rectangle equilibrium moment magnitude sense force coplanar act sides vertices",
@@ -3567,9 +3931,10 @@ static char const *const solve_keys[XS_N] = {
     [XS_MSAY] = "explain why state assumption assumptions improvement improve model modelling smooth light inextensible particle realistic suggest how reason refine refinement limitation",
     /* V110FMSTATS */
     [XS_FCI] = "confidence interval sample mean estimate population t distribution width software support unbiased variance",
-    [XS_FMEAN] = "hypothesis test t z wilcoxon signed rank which mean median average exceeds paired pairs differences normality normal probability plot kolmogorov smirnov p value significance level sample",
-    [XS_FCHI] = "chi squared association independence independent contingency table hypothesis test expected frequency frequencies contribution contributions degrees freedom",
+    [XS_FMEAN] = "hypothesis test t z wilcoxon signed rank which mean median average exceeds paired pairs differences normality normal probability plot kolmogorov smirnov p value significance level sample one statistic",
+    [XS_FCHI] = "yates correction chi squared association independence independent contingency table hypothesis test expected frequency frequencies contribution contributions degrees freedom",
     [XS_FGOF] = "chi squared goodness fit hypothesis test model suitable expected frequency frequencies poisson binomial geometric uniform proportions",
+    [XS_FRSS] = "sxx syy sxy rss residual sum squares regression line correlation coefficient least squares",
     [XS_FREG] = "product moment correlation coefficient pmcc regression line equation summary statistics sums residual hypothesis test least squares scatter diagram estimate",
     [XS_FEST] = "regression line estimate estimates predict prediction reliability reliable interpolation extrapolation scatter diagram",
     [XS_FSPEAR] = "spearman rank ranks correlation coefficient association hypothesis test",
@@ -3608,12 +3973,16 @@ static char const *const solve_keys[XS_N] = {
     [XS_WAVE] = "sine cosine model wave period periodic amplitude revolution wheel tide height oscillate maximum minimum repeats daylight",
 };
 /* the first letters of type t's words, of its name's and of Edexcel's words: worked out once, they stay as they are with one board */
+#define PAIR(a, b) (1u << (((a) * 3 + (b)) & 31))      /* V200FMOPTS: a word's first two letters in one of 32 bits */
 static uint32_t const *type_firsts(int t)
 {
-    static uint32_t first[XS_N][3];
+    static uint32_t const any[4] = { ~0u, ~0u, ~0u, ~0u };         /* (no memory: every type is looked at) */
+    static uint32_t (*first)[4];            /* (3 KB on the heap: the giac build's static RAM is full) */
     static bool edx;
-    if(edx != board()->edx) { memset(first, 0, sizeof first); edx = board()->edx; }
-    if(!first[t][1]) { first[t][0] = firsts(solve_keys[t]); first[t][1] = firsts(xq_solve_name(t)); first[t][2] = firsts(edx_keys(t)); }
+    if(!first && !(first = calloc(XS_N, sizeof *first))) return any;
+    if(edx != board()->edx) { memset(first, 0, XS_N * sizeof *first); edx = board()->edx; }
+    if(!first[t][1]) { first[t][0] = firsts(solve_keys[t]); first[t][1] = firsts(xq_solve_name(t)); first[t][2] = firsts(edx_keys(t));
+        for(char const *s = solve_keys[t], *p = s; *s; s++) if(s == p || s[-1] == ' ') first[t][3] |= PAIR(s[0], s[1]); }
     return first[t];
 }
 static int solve_score1(int t, char const *q)
@@ -3625,7 +3994,7 @@ static int solve_score1(int t, char const *q)
     uint32_t const *first = type_firsts(t);
     char const *l = xq_solve_name(t), *k = solve_keys[t];
     uint32_t b = 1u << (*q & 31);
-    int v = first[0] & b ? find_in(k, (int)strlen(k), q, true) : 0;
+    int v = first[0] & b && (!q[1] || first[3] & PAIR(q[0], q[1])) ? find_in(k, (int)strlen(k), q, true) : 0;
     if(v < 2 && (first[2] & b)) { char const *x = edx_keys(t); int u = find_in(x, (int)strlen(x), q, true); if(u > v) v = u; }
     int w = (first[1] & b) || !q[1] || !q[2] || !q[3] ? find_in(l, (int)strlen(l), q, false) : 0;
     *s = keep(w == 3 ? 0 : v >= 2 || w >= 2 ? 1 : v || w ? 5 : 255);

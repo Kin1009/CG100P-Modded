@@ -26,7 +26,7 @@ def ask(words, name, own, vals, more=(), board=1):
     vals = list(vals) + [N] * (own - len(vals)) + list(more)
     for v in vals: ks += ['DOWN'] if v is None else ['OK'] + ['DOWN'] * v + ['OK', 'DOWN'] if isinstance(v, int) else typed(v) + ['EXE']
     return ks + ['EXE']
-NORM, BIN, DATA, DX = ('normal given that', 'Normal Distribution', 13), ('binomial distribution', 'Binomial Distribution', 13), ('coding', 'Mean, SD, Outliers', 14), ('discrete random variable', 'Further: Discrete X', 8)
+NORM, BIN, DATA, DX = ('normal given that', 'Normal Distribution', 13), ('binomial distribution', 'Binomial Distribution', 13), ('coding', 'Mean, SD, Outliers', 14), ('discrete random variable', 'Further: Discrete X', 9)
 VENN = ('venn diagram', 'Venn Diagram', 15)
 L36 = 'log{36}{a},log{36}{b},log{36}{c}'
 LIST = 'summarised'

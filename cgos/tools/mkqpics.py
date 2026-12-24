@@ -16,7 +16,7 @@ ROLE = { 'k': ((0, 0, 0), (255, 255, 255)), 'b': ((0, 109, 238), (156, 210, 255)
          'l': ((156, 210, 255), (0, 109, 238)), 'y': ((255, 226, 156), (250, 166, 26)), 'p': ((255, 198, 160), (239, 85, 0)),
          'w': ((255, 255, 255), (0, 0, 0)) }
 FONT = {}
-CHARS = { 7: 'n+123', 9: '()+1abcdfglnoRiosxyθ5=', 10: '()+-=abcdefgiklmnorstuvxyz0123456789,÷×∫CSMLTPF', 12: '±%xuziv=r×Σα+βXYχ?' }
+CHARS = { 7: 'n+123-', 9: '()+1abcdfglnoRiosxyθ5=→0IMλv', 10: '()+-=abcdefgiklmnorstuvxyz0123456789,÷×∫CSMLTPF', 12: '±%xuziv=r×Σα+βXYχ?|<3' }
 def make_font():
     """--font: the letters, cut from DejaVu Sans Bold (free) once, so that the pictures don't change with the PC's fonts"""
     from PIL import ImageFont
@@ -330,6 +330,42 @@ def _(p):
 def _(p): p.text('sin{o}5{b}θ', 15, size=9)
 @pic('FHYP')
 def _(p): p.cross(17, 15); p.plot('b', lambda x: 15 - 4 * math.cosh((x - 17.5) / 5.4) + .5, 7.6, 27.4); p.plot('o', lambda x: 15.5 - 4 * math.sinh((x - 17.5) / 5.4), 11.5, 27.4, w=1.4)
+# AQA's 7367 (V200AQAFM)
+@pic('FEIG')
+def _(p): p.text('{b}M{k}v {o}λ{k}v', 15, size=9)
+@pic('FDET')
+def _(p): p.rect('k', 5, 2, 6, 21); p.rect('k', 29, 2, 30, 21); p.text('{b}a b', 10, size=9); p.text('{o}c d', 20, size=9)
+@pic('FTRM')
+def _(p): p.axes(); p.poly('l', [(8, 18), (18, 18), (18, 12)]); p.line('b', (8, 18), (18, 18), (18, 12), (8, 18), w=1.2); p.line('o', (8, 18), (13, 5), (21, 8), (8, 18), w=1.4)
+@pic('FLIM')
+def _(p): p.text('lim', 9, size=10); p.text('{o}x→0', 20, size=9)
+@pic('FINEQ')
+def _(p): p.text('{b}|x|{k}<{o}3', 15, size=12)
+@pic('FRAT')
+def _(p): p.dash('o', 17.5, 1, 17.5, 21, w=1.2); p.dash('o', 2, 12, 33, 12, w=1.2); p.plot('b', lambda x: 12 - 24 / (x - 17.5), 20.2, 33); p.plot('b', lambda x: 12 - 24 / (x - 17.5), 2, 14.8)
+@pic('FCON')
+def _(p):
+    p.line('o', (5, 21), (30, 2), w=1.); p.line('o', (5, 2), (30, 21), w=1.)
+    for s in (-1, 1): p.line('b', *[(17.5 + s * 5 * math.cosh(t / 10), 11.5 + 3.8 * math.sinh(t / 10)) for t in range(-16, 17)], w=1.6)
+@pic('FARC')
+def _(p): p.axes(); f = arch(1, 33, 4); p.plot('k', f, 4, 31, 1.); p.plot('o', f, 9, 25, 2.4); p.dot(9, f(9), q=1.8); p.dot(25, f(25), q=1.8)
+@pic('FRED')
+def _(p): p.text('{b}I_n {o}I_n_-_1', 14, size=9)
+@pic('FSIMP')
+def _(p):
+    f = lambda x: 9 - 4 * sin((x - 5) * pi / 14); p.under('l', f, 5, 29); p.axes()
+    for x in (5, 11, 17, 23, 29): p.line('o', (x, f(x)), (x, 18.5), w=1.2)
+    p.plot('b', f, 5, 29)
+@pic('FEUL')
+def _(p): p.axes(); p.plot('b', lambda x: 17 - .02 * (x - 4) ** 2, 4, 31, 1.4); p.line('o', (4, 17), (13, 17), (22, 13.8), (31, 7.5), w=1.4); p.dot(13, 17, 'k', 1.5); p.dot(22, 13.8, 'k', 1.5)
+@pic('FOSC')
+def _(p): p.rect('k', 2, 11, 33, 12); p.plot('b', lambda x: 11.5 - 9 * math.exp(-(x - 3) / 14) * cos((x - 3) * pi / 5.5), 3, 32); p.plot('o', lambda x: 11.5 - 9 * math.exp(-(x - 3) / 14), 3, 32, w=1.)
+@pic('FHFN')
+def _(p): p.cross(17, 11); p.dash('o', 3, 4, 32, 4, w=1.); p.dash('o', 3, 19, 32, 19, w=1.); p.plot('b', lambda x: 11.5 - 7.5 * math.tanh((x - 17.5) / 5), 3, 32)
+@pic('FPTEST')
+def _(p): f = bell(); p.under('b', f, 5, 22); p.under('o', f, 22, 31); p.axes(); p.line('k', (22, 3), (22, 18.5), w=1.4)
+@pic('FEXPO')
+def _(p): f = lambda x: 18.5 - 14 * math.exp(-(x - 4) / 8); p.under('l', f, 4, 14); p.axes(); p.plot('b', f, 4, 32)
 @pic('FCI')
 def _(p):
     p.dash('k', 17.5, 1, 17.5, 21, w=1)
@@ -498,6 +534,97 @@ def types():
     t = re.search(r'enum \{ (XS_STAT.*?XS_N) \};', open(os.path.join(ROOT, 'src', 'x_solve.h'), encoding='utf-8').read(), re.S).group(1)
     return [x for x in re.findall(r'XS_(\w+)', re.sub(r'/\*.*?\*/', '', t, flags=re.S)) if x != 'N']
 
+# added after the 16 colours were chosen: drawn with them as they are, so that no picture before them changes
+AFTER = 'FEIG FDET FTRM FLIM FINEQ FRAT FCON FARC FRED FSIMP FEUL FOSC FHFN FPTEST FEXPO'.split()
+
+# V200FMOPTS: the other boards' Further options
+@pic('FREC')
+def _(p): p.text('{b}u_n_+_1{k}=', 9); p.text('{o}3u_n', 19)
+@pic('FSURF')
+def _(p): p.ring(17, 11, 14.5, 'b', 'l', 1.4, .62); p.ring(17, 11, 9.5, 'b', None, 1.3, .62); p.ring(17, 11, 5, 'b', None, 1.2, .62); p.dot(17, 11)
+@pic('FGRP')
+def _(p): table(p, {(0, 0): 'l', (1, 0): 'y', (2, 0): 'o', (0, 1): 'y', (1, 1): 'o', (2, 1): 'l', (0, 2): 'o', (1, 2): 'l', (2, 2): 'y'})
+@pic('FBIN')
+def _(p): p.ring(17, 11, 5.5, 'o', None, 1.4); p.line('o', (14.6, 8.6), (19.4, 13.4), w=1.4); p.line('o', (19.4, 8.6), (14.6, 13.4), w=1.4); p.text('{b}a', 14, 3); p.text('{b}b', 15, 25)
+@pic('FHCF')
+def _(p): p.text('{b}84,{o}36', 15)
+@pic('FMOD')
+def _(p):
+    p.ring(17, 11, 9, 'k', None, 1.3)
+    for i in range(5): t = i * 2 * pi / 5 - pi / 2; p.dot(17 + 9 * cos(t), 11 + 9 * sin(t), 'b', 1.8)
+    p.arrow('o', 17, 11, 22.5, 14.6, w=1.5, h=4)
+@pic('FPOW')
+def _(p): p.text('{b}7^2^3', 16, 3); p.text('{k}÷{o}5', 16, 19)
+@pic('FBASE')
+def _(p): p.text('{b}101{o}_2', 14)
+@pic('FDIV')
+def _(p): p.text('{b}4', 15, 4); p.text('{o}?', 16, 13, 12); p.text('{b}2', 15, 24)
+@pic('FCNT')
+def _(p):
+    for x, r in ((3, 'b'), (13, 'o'), (23, 'l')): p.rect('k', x, 11, x + 9, 20); p.rect(r, x + 1, 12, x + 8, 19)
+    p.arc('k', 17.5, 11, 9.5, 25, 155, 1.3); p.poly('k', [(6.6, 9.6), (11.4, 7.4), (7.2, 5)])
+@pic('FTAY')
+def _(p): p.text('{k}({b}x-a{k})^{o}n', 15, size=10)
+@pic('FDSR')
+def _(p): p.text('{b}y{k}={o}x^n', 15)
+@pic('FLBN')
+def _(p): p.text('({b}u{o}v{k})^{o}n', 15)
+@pic('FTAN')
+def _(p): p.text('{o}t{k}=tan', 9); p.text('{b}x÷2', 20)
+@pic('FDSB')
+def _(p): p.text('{b}y', 14, 2); p.arrow('k', 11, 11, 18, 11, w=1.3, h=4); p.text('{o}vx', 14, 20)
+@pic('FCH')
+def _(p): p.text('{o}M^3{k}→{b}M', 15, size=9)
+@pic('FWPL')
+def _(p): p.ring(7, 11, 5, 'b', None, 1.6); p.arrow('k', 14, 11, 21.5, 11, w=1.3, h=4); p.line('o', (24, 19), (32, 3), w=1.8)
+@pic('FDIR')
+def _(p): p.arrow('k', 9, 16, 32, 16, w=1.2, h=4); p.arrow('k', 9, 16, 9, 2, w=1.2, h=4); p.arrow('b', 9, 16, 25, 4.5, w=1.7, h=4.5); p.arc('o', 9, 16, 9, 0, 34, 1.5)
+@pic('FCNB')
+def _(p): p.ring(19, 11, 13, 'b', None, 1.6, .62); p.dot(10.5, 11, 'o', 2); p.dot(27.5, 11, 'o', 2); p.line('l', (3, 2), (3, 20), w=1.6)
+@pic('NITR')
+def _(p):
+    p.rect('k', 2, 11, 33, 12); f = lambda x: 19 - .022 * (x - 3) ** 2; p.plot('b', f, 4, 31)
+    p.line('o', (9, f(9)), (29, f(29)), w=1.3); p.dash('o', 9, 11, 9, f(9), 1.2); p.dash('o', 29, 11, 29, f(29), 1.2); p.dot(21.2, 11.5, 'k', 1.8)
+@pic('NSEQ')
+def _(p):
+    p.axes(); p.dash('o', 4, 6, 32, 6, 1.2)
+    for i, h in enumerate((16, 11, 8.5, 7.2, 6.6)): p.dot(7 + 5.6 * i, h, 'b', 1.8)
+@pic('NQUA')
+def _(p):
+    f = lambda x: 16 - .017 * (x - 3) ** 2
+    for x in (5, 14, 23): p.rect('b', x, round(f(x + 4.5)), x + 9, 19); p.rect('l', x + 1, round(f(x + 4.5)) + 1, x + 8, 19)
+    p.axes(); p.plot('o', f, 4, 32)
+@pic('NDIF')
+def _(p): p.axes(); f = lambda x: 17.5 - .018 * (x - 3) ** 2; p.plot('b', f, 4, 31); p.line('o', (10, f(10)), (27, f(27)), w=1.4); p.dot(10, f(10)); p.dot(27, f(27)); p.dot(18.5, f(18.5), 'k', 1.7)
+@pic('NPOL')
+def _(p):
+    p.axes(); f = lambda x: 11 - 6 * sin((x - 5) * pi / 12); p.plot('b', f, 4, 31, 1.4)
+    for x in (6, 13, 21, 29): p.dot(x, f(x))
+@pic('NERR')
+def _(p): p.text('{b}x{o}±', 16, size=12)
+@pic('SPGF')
+def _(p): p.text('{b}Σ', 17, 5, 12); p.text('{o}t^n', 17, 18)
+@pic('SVAR')
+def _(p): p.axes(); p.plot('b', bell(17.5, 3), 5, 30, 1.6); p.plot('o', bell(17.5, 7, 8), 4, 32, 1.6)
+@pic('STWO')
+def _(p): p.axes(); p.plot('b', bell(12, 3.4, 13), 4, 24, 1.6); p.plot('o', bell(23, 3.4, 13), 12, 33, 1.6)
+@pic('SRANK')
+def _(p):
+    p.rect('k', 2, 15, 33, 16)
+    for i, r in enumerate('bbobobo'): p.dot(5 + 4.2 * i, 15.5, r, 1.9); p.rect(r, round(4 + 4.2 * i), 12 - round(1.4 * (i + 1)), round(4 + 4.2 * i) + 2, 12)
+@pic('SESTM')
+def _(p):
+    p.ring(17, 11, 9.5, 'k', None, 1.2); p.ring(17, 11, 4.5, 'k', None, 1.2)
+    for x, y in ((16, 10), (19, 12), (16.5, 13), (19, 8.8)): p.dot(x, y, 'o', 1.5)
+@pic('MSUC')
+def _(p): p.ring(5, 13, 4, 'b', 'l', 1.4); p.ring(16, 13, 4, 'o', None, 1.4); p.arrow('k', 21, 13, 28, 13, w=1.2, h=3.6); p.line('k', (31, 3), (31, 20), w=2); p.arrow('o', 27, 6, 16, 6, w=1.2, h=3.6)
+@pic('FRSS')
+def _(p):
+    p.axes(); f = lambda x: 16.5 - .42 * (x - 5)
+    p.line('b', (5, 16.5), (32, f(32)), w=1.5)
+    for x, y in ((10, 9.4), (23, 13.6)): p.rect('o', *((x, y, x + f(x) - y, f(x)) if y < f(x) else (x, f(x), x + y - f(x), y))); p.dot(x, y, 'k', 1.8)
+AFTER += 'FREC FSURF FGRP FBIN FHCF FMOD FPOW FBASE FDIV FCNT FTAY FDSR FLBN FTAN FDSB FCH FWPL FDIR FCNB NITR NSEQ NQUA NDIF NPOL NERR SPGF SVAR STWO SRANK SESTM MSUC FRSS'.split()
+
 def main():
     font()
     for n, f in DRAW: p = Pic(); f(p); P[n] = p
@@ -505,7 +632,7 @@ def main():
     a = np.stack([np.clip(P[t].render(), 0, 255) for t in kinds])
     # every pixel is a pair of colours (white row, black row): 16 pairs for all pictures, the plain ones first
     fix = [ROLE['w'][0] + ROLE['w'][1]] + [ROLE[r][0] + ROLE[r][1] for r in 'kbolyp']
-    v = a.reshape(-1, 6); u, inv, cnt = np.unique(np.round(v / 4) * 4, axis=0, return_inverse=True, return_counts=True); inv = inv.reshape(-1)
+    v = a[[t not in AFTER for t in kinds]].reshape(-1, 6); u, cnt = np.unique(np.round(v / 4) * 4, axis=0, return_counts=True)
     c = np.array(fix, float)
     while len(c) < NCOL:                    # the pair furthest from the ones there are (weighed by how often), then k-means
         d = ((u[:, None] - c[None]) ** 2).sum(2).min(1); c = np.vstack([c, u[np.argmax(d * cnt ** .5)]])
@@ -513,7 +640,8 @@ def main():
         k = ((u[:, None] - c[None]) ** 2).sum(2).argmin(1)
         for i in range(len(fix), NCOL):
             if (k == i).any(): c[i] = (u[k == i] * cnt[k == i, None]).sum(0) / cnt[k == i].sum()
-    k = ((u[:, None] - c[None]) ** 2).sum(2).argmin(1)[inv].reshape(len(kinds), H, W)
+    u, inv = np.unique(np.round(a.reshape(-1, 6) / 4) * 4, axis=0, return_inverse=True)
+    k = ((u[:, None] - c[None]) ** 2).sum(2).argmin(1)[inv.reshape(-1)].reshape(len(kinds), H, W)
     # a theme keeps the colours it has worked out in small tables (theme.c CHASH: 512 on the page, 256 on a lit row): two
     # of ours in one place would push each other out at every pixel, so one of them moves by a step nobody sees
     pal = []
