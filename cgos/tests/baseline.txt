@@ -86,11 +86,11 @@ theme2test 469 469
 basen1test 205 205
 apps1test 111 111
 gint1test 123 123
-opt1test 405 405
+opt1test 406 406
 batlogtest 105 105
 giac1test 131 131
 nb1test 57 57
-v1imptest 88 88
+v1imptest 89 89
 v1giactest 52 52
 v1smalltest 47 47
 v1pwrtest 46 46
@@ -147,7 +147,7 @@ v110fixtest 95 95
 v1dynatest 422 429
 v110polishtest 1469 1469
 v110mythemetest 157 157
-v110edexceltest 149 149
+v110edexceltest 152 152
 v1fintest 2231 2243
 v110colourtest 35 35
 v110audituitest 59 59
@@ -171,12 +171,12 @@ scitabletest 1808 1808
 edxalgebratest 98 98
 edxcalctest 60 60
 edxfix3test 74 74
-latetest 1856 1856
+latetest 2035 2035
 inflate64test 22 22
 stdformtest 16 16
 v200triangletest 76 76
 gcsestattest 65 65
-gcseboardtest 280 280
+gcseboardtest 284 284
 gcsealgtest 54 54
 gcsecardtest 121 121
 v110fmpuretest 154 154
@@ -211,11 +211,11 @@ purehunttest 514 514
 packstest 49 49
 v200edgestest 764 764
 roundhalftest 28939 28939
-partstest 183 183
-partsgiactest 123 123
+partstest 240 240
+partsgiactest 162 162
 noparttest 96 96
 v200cstest 1933 1933
-latecalltest 13 13
+latecalltest 15 15
 partscachetest 53 53
 v200crashtest 69 69
 v200powertest 139 139
@@ -239,3 +239,4 @@ v200kin173test 225 225
 v200syruptest 86 86
 sizetest 4 4
 unlztest 132 132
+v200subjtest 338 338

@@ -5961,7 +5961,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
     if(t == XS_VARACC && !(xs_read & 0xF0)) NOT_USED(3);     /* (a start time with no value at it) */
     free(mine);
     if(t == XS_DE && !ok && e_field >= 0) e_field++;    /* (its rows are counted from the second) */
-    map_dep = NULL;
+    map_dep = map_ind = NULL;       /* (a letter's name may be Further Maths' part's own) */
     if(!ok) xs_carry_clear();
     cmd_free();
     cas_work_reset();
