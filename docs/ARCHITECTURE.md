@@ -4,7 +4,8 @@ CG100+ is a **core** and **parts**. The core (`CGOS.g3a`) is what everyone needs
 input, drawing, search, settings. A part is a subject or an app that is opened now and then: Question's solver, Python, the
 sciences. Parts are files of their own beside the core (`CG*.CGP`). They stay in storage until they are opened.
 
-State: decided on 23 Dec 2026, being built. Numbers marked (est.) are worked out, not measured yet.
+State: decided on 23 Dec 2026, being built. Python is a part; a trial build with the solver, the formula forms and the sciences as
+parts runs in the emulator. Numbers marked (est.) are worked out, not measured.
 
 ## Why
 
@@ -26,9 +27,9 @@ The free RAM is one block of about 5.9 MB for code and heap together, so what th
 
 | | A: one file, only its start copied | B: parts run in place from flash | **C: parts in files of their own** | D: all from flash, hot code in RAM | E: larger limit (1 MiB pages) |
 |---|---|---|---|---|---|
-| RAM all the time | about 2.1 MB (est.) | about 2.1 MB (est.) | about 2.1 MB (est.) | least | 3.6 MB and growing |
-| storage | about 3.2 MB (est.) | about 3.8 MB (est.): not packed | about 3.2 MB (est.), less with fewer parts | about 5 MB: not packed | 3.6 MB and growing |
-| opening a part | read, unpack | a page table, about 260 file calls for the solver | read, unpack | nothing | nothing |
+| RAM all the time | 2.13 MB | 2.13 MB | **2.13 MB** (3.58 before) | least | 3.6 MB and growing |
+| storage | 3.46 MB | about 4.0 MB (est.): not packed | 3.46 MB with every part, 2.16 MB with none | about 5 MB: not packed | 3.6 MB and growing |
+| opening the largest part | as C | a page table, about 270 file calls | 378 ms the first time, then nothing | nothing | nothing |
 | asks of the loader | a new one, or it all runs from flash | nothing new | **nothing** | nothing new | a new one |
 | after every write to storage | nothing | the page table again: the OS moves files | nothing | the page table again | nothing |
 | people choose subjects | no | if in files | **yes** | no | no |
@@ -50,12 +51,23 @@ is open. Two parts can be open at once and call each other, for no part ever lie
 
 1. Code outside a part calls one of its functions. What it reaches is a small stub in the core (lib/coldlink.py makes one
    for each function of a part that anything else names). Part open: a jump, some eight instructions.
-2. Not open: memory from the heap, the file's bytes read, their CRC compared with the one **the core was linked with**, unpacked,
-   data cache written back, instruction cache dropped. Then the jump.
+2. Not open: memory from the heap, the file's bytes read, their sum compared with the one **the core was linked with**, unpacked,
+   data cache written back, instruction cache dropped. Then the jump. A part that can't be opened is remembered: its stubs answer 0
+   without a look at storage, until its app is opened again.
 3. It stays open. When memory runs short, parts that nothing is running in are closed, the one not used longest first.
    "Running" is looked up on the stack: a part with a return address there stays.
 
 A part's variables are in the core's static RAM and keep their values when it is closed.
+
+## How a part is packed
+
+As one LZ4 block (lib/host/lzpack.c). Measured in the emulator, which runs 45 million instructions a second:
+
+| | storage | first opening |
+|---|---|---|
+| Python 1.29 (178 KB), deflate and a CRC over its bytes | 118 KB | 185 ms |
+| the same, LZ4 and a sum over its words | 136 KB | 59 ms |
+| Question's solver (1,094 KB), LZ4 | 761 KB | 378 ms: 82 to read, 285 to unpack |
 
 ## What may not go in a part
 
@@ -67,7 +79,7 @@ Nothing outside a part may keep a pointer into it.
 The caller asks first (part_open). It can say: not installed, from another version, damaged, not enough memory. Each is one
 plain line, and nothing is lost. A stub that is called all the same answers 0: no rows, not found, false.
 
-A part of another build is never run: its bytes must have the length and CRC that this core was linked with.
+A part of another build is never run: its bytes must have the length and sum that this core was linked with.
 
 ## File calls
 
