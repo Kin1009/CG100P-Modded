@@ -172,6 +172,7 @@ static bool pol_square(cx f, double L, double H)
         if(one < 0 && !i && fabs(pol_at(f, L)) < 1e-9) one = 0;
         if(i == n && n > 1 && fabs(H - L - 2 * M_PI) < 1e-9 && fabs(pol_at(f, L)) > 1e-9) ns--;    /* round to the first one */
     }
+    fl("In between r" SQ " < 0: no curve there. Integrating straight through takes those parts away, so it gives the wrong area");
     next_part();
     cx d = sm(cas_diff(f, S_THETA));
     double zd[12], best = 0;
@@ -229,6 +230,13 @@ static bool t_fpolar(A)
         f = c_arg(f, 1);
     }
     f = cas_subst(cas_subst(f, S_X, c_sym(S_THETA)), 19, c_sym(S_THETA));
+    if(!sq) {                               /* r = 3root(sin 2theta): only where the root has a value, so by r^2 */
+        cx b = 0;
+        for(int i = 0; i < (c_type(f) == C_MUL ? c_n(f) : 1); i++) { cx t = c_type(f) == C_MUL ? c_arg(f, i) : f; int64_t pw; if(c_type(t) == C_POW && !c_integer(c_arg(t, 1), &pw) && !c_free_of(c_arg(t, 0), S_THETA)) b = c_arg(t, 0); }
+        bool neg = false;
+        for(int k = 0; b && k < 90; k++) neg = neg || pol_at(b, k * M_PI / 45) < -1e-6;
+        if(neg) { f = sm(cas_expand(c_mul(f, f))); sq = true; fw("r" SQ " = " R0, f); }
+    }
     double L = fval(lo), H = fval(hi);
     if(!isfinite(L) || !isfinite(H) || H <= L) return fail("Range ERROR", "From, To: e.g. 0 and 2" PIC, 1);
     if(c_free_of(f, S_THETA)) return fail("Syntax ERROR", "r=: what r equals, in " THETA, 0);
@@ -1750,6 +1758,14 @@ static bool de_first(cx P, cx Q, cx F, cx x0, cx y0, bool cond, bool time)
         double v = fval(cas_subst(chk, S_X, c_add(x0, c_rat(1, 7)))), w = fval(cas_subst(chk, S_X, c_add(x0, c_rat(2, 9))));
         fits = fabs(v) < 1e-7 && fabs(w) < 1e-7;
     }
+    if(!fits && !cond) {                    /* root(x^2-9): tried further out, where there is one */
+        static double const at[6] = { 1.37, 2.61, 4.3, 7.1, 11.7, 19.3 };
+        int n = 0;
+        cas_error = 0;
+        fits = true;
+        for(int i = 0; i < 6; i++) { double v = lev(chk, S_X, at[i]), g = lev(q, S_X, at[i]); if(isfinite(v)) { n++; if(fabs(v) > 1e-7 * (1 + fabs(g))) fits = false; } }
+        fits = fits && n >= 2;
+    }
     if(!fits) return fail("Math ERROR", "No solution found", 1);
     cx ans = c_rel(R_EQ, Y, best);
     cas_work_reset();
@@ -2033,6 +2049,7 @@ static bool t_fde(A, uint8_t const *ch)
     for(int i = 1; i <= 7; i++) {
         v[i] = a[i][0] ? parse(a[i], i, &ok) : 0;
         if(!ok) return false;
+        if(v[i] && il[0] == 'x') v[i] = cas_subst(v[i], 23, c_sym(S_X));       /* ALPHA X means x */
         if(v[i]) v[i] = cas_subst(cas_subst(v[i], ds == S_X ? 23 : ds, c_sym(SY)), is, c_sym(S_X));
     }
     map_dep = dl; map_ind = il;
@@ -2065,7 +2082,8 @@ static bool t_fsys(A)
     cx f0 = sm(cas_subst(cas_subst(f, S_X, c_int(0)), SY, c_int(0))), g0 = sm(cas_subst(cas_subst(g, S_X, c_int(0)), SY, c_int(0)));
     cx all[4] = { p, q, r, s };
     for(int i = 0; i < 4; i++) if(cas_error || !c_free_of(all[i], S_X) || !c_free_of(all[i], SY) || !c_free_of(all[i], 19)) return fail("Math ERROR", "Each: numbers times x and y", i / 2);
-    if(!c_is(f0, 0) || !c_is(g0, 0)) return fail("Math ERROR", "Only terms in x and y", c_is(f0, 0) ? 1 : 0);
+    bool kons = !c_is(f0, 0) || !c_is(g0, 0);    /* numbers on their own: a constant particular integral */
+    if(!c_free_of(f0, 19) || !c_free_of(g0, 19)) return fail("Math ERROR", "Only x, y and numbers", c_free_of(f0, 19) ? 1 : 0);
     if(c_is(q, 0)) return fail("Math ERROR", "dx/dt needs a term in y", 0);
     if(!a[2][0] != !a[3][0]) return fail("Missing Value", "Fill in both start values, or neither", a[2][0] ? 3 : 2);
     head("One equation in x");
@@ -2078,13 +2096,20 @@ static bool t_fsys(A)
     }
     fw("Put in y' = " R0 ":", g);
     fw(minus(q) ? "x'' = " R0 "x'-" R1 "(" R2 ")" : "x'' = " R0 "x'+" R1 "(" R2 ")", p, minus(q) ? sm(c_neg(q)) : q, g);
-    fw("From the first: y = " FRA("x'-" R0 "x", R1), p, q);
+    cx y_of = c_add(c_mul(p, X), f0);
+    if(kons) fw("From the first: y = " FRA("x'-(" R0 ")", R1), y_of, q); else fw("From the first: y = " FRA("x'-" R0 "x", R1), p, q);
     cx tr = sm(cas_expand(c_add(p, s))), dt = sm(cas_expand(c_sub(c_mul(p, s), c_mul(q, r))));
     {
         cx lc[3] = { c_int(1), sm(c_neg(tr)), dt }, lr[3];
         char lt[110];
-        snprintf(lt, sizeof lt, "so %s = 0", lin_txt(lc, (char const *const[]){ "x''", "x'", "x" }, 3, lr));
-        fw(lt, lr[0], lr[1], lr[2]);
+        snprintf(lt, sizeof lt, "so %s = \x06" "3", lin_txt(lc, (char const *const[]){ "x''", "x'", "x" }, 3, lr));
+        fw(lt, lr[0], lr[1], lr[2], sm(cas_expand(c_sub(c_mul(q, g0), c_mul(s, f0)))));
+    }
+    cx xc = c_int(0), yc = xc;
+    if(kons) {
+        if(cas_error || c_is(dt, 0)) return fail("Math ERROR", "These numbers don't settle:\nno constant solution", 0);
+        xc = sm(c_div(cas_expand(c_sub(c_mul(q, g0), c_mul(s, f0))), dt));
+        yc = sm(c_div(cas_expand(c_neg(c_add(c_mul(p, xc), f0))), q));
     }
     next_part();
     head("Auxiliary equation");
@@ -2108,6 +2133,11 @@ static bool t_fsys(A)
     }
     else { fw(root_txt(m0, h), m0, h); cx e = c_pow(E, c_mul(m0, T)); u1 = c_mul(e, c_fn(F_COS, c_mul(h, T))); u2 = c_mul(e, c_fn(F_SIN, c_mul(h, T))); }
     cx gx = c_add(c_mul(A0, u1), c_mul(B0, u2));
+    if(kons) {
+        fw("Complementary function: x = " R0, gx);
+        fw("Particular integral: x is a number, x'=x''=0: x = " R0, xc);
+        gx = c_add(gx, xc);
+    }
     fw("x = " R0, gx);
     S->value(plab("x="), gx);
     if(nq) fa(plab("where n="), R0, nq);
@@ -2117,7 +2147,8 @@ static bool t_fsys(A)
     cx dx = cas_diff(gx, 19), y1 = sm(c_div(cas_expand(c_sub(cas_diff(u1, 19), c_mul(p, u1))), q)), y2 = sm(c_div(cas_expand(c_sub(cas_diff(u2, 19), c_mul(p, u2))), q));
     cx gy = c_add(c_mul(A0, y1), c_mul(B0, y2));
     fw("x' = " R0, dx);
-    fw("y = " FRA("x'-" R0 "x", R1), p, q);
+    if(kons) { gy = c_add(gy, yc); fw("y = " FRA("x'-(" R0 ")", R1), y_of, q); }
+    else fw("y = " FRA("x'-" R0 "x", R1), p, q);
     fw("= " R0, gy);
     S->value(plab("y="), gy);
     next_part();
@@ -2131,6 +2162,7 @@ static bool t_fsys(A)
     if(!lin_solve(c_sub(ex, x0), c_sub(ey, y0), c_kind(A0), c_kind(B0), &av, &bv)) return fail("Math ERROR", "The constants can't be found", 2);
     fw(R2 " = " R0 ", " R3 " = " R1, av, bv, A0, B0);
     cx sx = c_add(c_mul(av, u1), c_mul(bv, u2)), sy = c_add(cas_expand(c_mul(av, y1)), cas_expand(c_mul(bv, y2)));
+    if(kons) { sx = c_add(sx, xc); sy = c_add(sy, yc); }
     fw("x = " R0, sx);
     fw("y = " R0, sy);
     S->value(plab("x="), sx);
@@ -2160,6 +2192,21 @@ static bool t_fsys(A)
         snprintf(b, sizeof b, "y = %s", dtx(y3)); fl(b);
         S->value(plab("x="), c_flt(x1)); S->value(plab("y="), c_flt(y3));
         next_part();
+    }
+    if(kons) {                              /* where each first gets to 0: tried in small steps */
+        head("Do they reach 0?");
+        char b[80];
+        for(int i = 0; i < 2; i++) {
+            cx e = i ? sy : sx;
+            double t = 0, w = 0, v0 = lev(e, 19, 1e-6);
+            for(t = 0.02; t < 60; t += 0.02) if((w = lev(e, 19, t)) * v0 <= 0 || !isfinite(w)) break;
+            if(t >= 60 || !isfinite(w)) { fl(i ? "y does not reach 0" : "x does not reach 0"); answer_text(plab(i ? "y does not reach 0" : "x does not reach 0")); continue; }
+            double l = t - 0.02, h1 = t;
+            for(int j = 0; j < 40; j++) { double c1 = (l + h1) / 2; if(lev(e, 19, c1) * v0 > 0) l = c1; else h1 = c1; }
+            snprintf(b, sizeof b, "%c = 0 when t = %s", i ? 'y' : 'x', dtx(l)); fl(b); answer_text(plab(b));
+        }
+        fl("(after that the model no longer fits)");
+        return !cas_error || fail("Math ERROR", NULL, 0);
     }
     if(dv > 0) {
         /* K1 e^(m1 t) + K2 e^(m2 t) = 0: e^((m1-m2)t) = -K2/K1 */
@@ -2364,6 +2411,12 @@ static bool t_fint(A, uint8_t const *ch)
         head(want == 1 ? "Mean value" : want == 2 ? "RMS value" : "Volume of revolution");
         if(want == 1) fl("Mean = (1/(b-a))\xe6\xbb" "f(x)dx");
         if(want == 2) fl("Mean of f" SQ " = (1/(b-a))\xe6\xbb" "f(x)" SQ "dx, then its root");
+        if(want >= 3) {
+            fl(want == 3 ? "Why: cut it into thin discs across the x-axis, each " "\xe6\x43" "x thick" : "Why: cut it into thin discs across the y-axis, each " "\xe6\x43" "y thick");
+            fl(want == 3 ? "A disc has radius y: its volume is " PIC "y" SQ "\xe6\x43" "x" : "A disc has radius x: its volume is " PIC "x" SQ "\xe6\x43" "y");
+            fl("V is about the sum of the discs from a to b");
+            fl("As the thickness goes to 0 the sum becomes the integral:");
+        }
         if(want == 3) fl("V = " PIC "\xe6\xbb" "y" SQ "dx");
         if(want == 4) fl("V = " PIC "\xe6\xbb" "x" SQ "dy");
         if(yx) { fw("y = " R0 ", so x = " R1, f, yx); fl("From and To are values of y"); f = yx; }
@@ -2509,11 +2562,53 @@ static bool t_fint(A, uint8_t const *ch)
 
 static int64_t choose(int n, int k) { int64_t r = 1; for(int i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
 /* sin^m cos^n in multiple angles (z = cos t + i sin t), or sin nt, cos nt, tan nt in powers */
+/* cos n theta = k once it is a polynomial in c = cos theta: its roots, and which come twice */
+static bool dm_solve(cx e, cx o, cx k, int N, bool cs)
+{
+    double kv = fval(k), th[12], x[12];
+    if(!isfinite(kv) || fabs(kv) > 1) return fail("Math ERROR", "After =: a number from -1 to 1", 0);
+    int n = 0, tw[12] = { 0 };
+    char b[90];
+    next_part();
+    head("Solve the equation");
+    cx P = whole_poly(sm(cas_expand(c_sub(e, k))), c_kind(o)), F = cas_factor(P);
+    snprintf(b, sizeof b, "%s %d" THETA " = " R0 " makes it", cs ? "cos" : "sin", N); fw(b, k);
+    fw(cs ? R0 " = 0, with " R1 "=cos " THETA : R0 " = 0, with " R1 "=sin " THETA, P, o);
+    if(F && !cas_error && c_type(F) != C_ADD) fw("= " R0, F);
+    cas_error = 0;
+    double a0 = cs ? acos(kv) : asin(kv);
+    for(int i = 0; i < N; i++) {
+        double t = (a0 + 2 * M_PI * i) / N, v = cs ? cos(t) : sin(t);
+        int j = 0;
+        while(j < n && fabs(x[j] - v) > 1e-9) j++;
+        if(j < n) { tw[j]++; continue; }
+        th[n] = t; x[n++] = v;
+    }
+    snprintf(b, sizeof b, "%d" THETA " = " R0 "+2k" PIC ", so the roots are:", N); fw(b, fangle(a0));
+    bool two = false;
+    for(int i = 0; i < n; i++) {
+        snprintf(b, sizeof b, R0 " = %s " R1 " = %s%s", cs ? "cos" : "sin", dtx(x[i]), tw[i] ? " (twice)" : "");
+        fw(b, o, fangle(th[i])); fa(plab(""), b, o, fangle(th[i]));
+        two = two || tw[i];
+    }
+    if(two) fl(cs ? "Twice: " THETA " and 2" PIC "-" THETA " have the same cosine (z and z* have the same real part, one above the other on the Argand diagram)" : "Twice: " THETA " and " PIC "-" THETA " have the same sine");
+    cx so = F ? cas_solve(P, c_kind(o)) : 0;
+    cas_work_reset();
+    if(so && !cas_error) for(int i = 0; i < (c_type(so) == C_LIST ? c_n(so) : 1); i++) {
+        cx v = c_type(so) == C_LIST ? c_arg(so, i) : so;
+        if(c_type(v) == C_FLT || !isfinite(fval(v))) continue;
+        snprintf(b, sizeof b, "Exactly: " R0 " = " R1 " = %s", dtx(fval(v))); fw(b, o, v);
+        fa(plab(""), b, o, v);
+    }
+    cas_error = 0;
+    return true;
+}
 static bool t_fdm(A)
 {
     bool ok = true;
-    cx f = fparse(a[0], 0, &ok, false);
+    cx f = fparse(a[0], 0, &ok, false), eqk = 0;
     if(!ok) return false;
+    if(c_type(f) == C_REL) { eqk = c_arg(f, 1); f = c_arg(f, 0); }
     int s = !c_free_of(f, S_THETA) ? S_THETA : !c_free_of(f, S_X) ? S_X : fletter(f, -1);
     if(s < 0) return fail("Syntax ERROR", "Express: in " THETA ", e.g. sin(" THETA ")" "\xe5\xc5", 0);
     cx T = c_sym(s);
@@ -2696,7 +2791,7 @@ static bool t_fdm(A)
     if(cas_error || !near_eq(f, ans, s)) return fail("Math ERROR", NULL, 0);
     fw(R0 " = " R1, f, ans);
     fa(plab(""), R0 " = " R1, f, ans);
-    return true;
+    return !eqk || (kd == F_SIN && !(N & 1)) || dm_solve(r, o, eqk, N, toc);
 }
 
 //--- Hyperbolic functions ------------------------------------------------------------------

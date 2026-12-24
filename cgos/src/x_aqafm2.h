@@ -49,7 +49,17 @@ static bool t_frat(A)
     int dt, db;
     if(!ok) return false;
     if(!rat_parts(f, &T, &B, t, b, &dt, &db)) return fail("Math ERROR", "A fraction with x or x" SQ "\nbelow, e.g. (x+1)/(x" SQ "-4)", 0);
-    if((fletter(f, S_X) >= 0)) return fail("Math ERROR", "Numbers only here", 0);
+    if(fletter(f, S_X) >= 0) {              /* letters: their asymptotes, to put equal to the question's */
+        head("Asymptotes");
+        if(db == 1) { cx x1 = sm(c_div(c_neg(b[0]), b[1])); fw("Bottom 0: " R0 " = 0", B); fw("x = " R0, x1); fa(plab(""), "Asymptote x = " R0, x1); }
+        else fw("Where the bottom is 0: " R0 " = 0", B);
+        if(dt < db) { fl("For large x: y" TO "0"); fa(plab(""), "Asymptote y = 0"); }
+        else if(dt == db) { cx k = sm(c_div(t[dt], b[db])); fw("For large x, y" TO FRA(R0, R1) " = " R2, t[dt], b[db], k); fa(plab(""), "Asymptote y = " R0, k); }
+        fl("Put these equal to the ones in the question to find the letters");
+        cx y0 = c_is(b[0], 0) ? 0 : sm(c_div(t[0], b[0]));
+        if(y0) fw("(and it cuts the y-axis at " R0 ")", y0);
+        return !cas_error || fail("Math ERROR", NULL, 0);
+    }
     double x[4], bx[4];
     cx v[4], bv[4];
     int nb = roots_in(B, 0, 0, false, bv, bx, 4), nt = c_free_of(T, S_X) ? 0 : roots_in(T, 0, 0, false, v, x, 4);
@@ -228,6 +238,11 @@ static void line_row(char const *l, cx px, cx py, cx dx, cx dy, bool ans)
     cx m = shortest(cas_simplify_more(c_div(dy, dx))), y = shortest(sm(cas_expand(c_add(c_mul(m, c_sub(c_sym(S_X), px)), py))));
     snprintf(b, sizeof b, "%sy = " R0, l);
     if(ans) fa(plab(""), b, y); else fw(b, y);
+    cx w = ans ? 0 : sm(cas_expand(c_sub(y, c_sym(SY)))), n = c_int(1);
+    double d = 0;                           /* and with whole numbers, everything on one side */
+    for(int k = 1; w && k <= 60 && !d; k++) if(fabs(remainder(lev(c_mul(m, c_int(k)), -1, 0), 1)) < 1e-9 && fabs(remainder(lev(cas_subst(y, S_X, c_int(0)), -1, 0) * k, 1)) < 1e-9) d = k;
+    if(d && !cas_error) { n = c_int((int64_t)d); w = sm(cas_expand(c_mul(w, n))); if(lev(m, -1, 0) < 0) w = sm(cas_expand(c_neg(w))); fw(R0 " = 0", w); }
+    cas_error = 0;
 }
 /* the asymptotes' directions: up to 2; n */
 static int con_asym(conic_t const *C, cx *dx, cx *dy)
@@ -850,6 +865,13 @@ static bool t_fsimp(A, uint8_t const *ch)
         snprintf(b, sizeof b, "the sum = %s", t[0]);
         fl(b);
         s *= h;
+        fl("Too big or too small? Each strip is as big as the trapezium under the tangent at its middle:");
+        fl("curve bending down (like a hill): the tangent is above it, so an over-estimate");
+        fl("curve bending up (like a valley): the tangent is below it, so an under-estimate");
+        if(f) {
+            double x = simpson(f, S_X, L, H);
+            if(isfinite(x)) { fl(s > x ? "Here: an over-estimate" : "Here: an under-estimate"); answer_text(plab(s > x ? "An over-estimate" : "An under-estimate")); }
+        }
     }
     else {
         head("Simpson's rule");
@@ -880,6 +902,18 @@ static bool t_fsimp(A, uint8_t const *ch)
 
 //--- Euler's method ------------------------------------------------------------------------
 
+/* v to n significant figures, its last noughts kept: 14.740 */
+static void sig_txt(double v, int n, char *o, int size)
+{
+    int e = v ? (int)floor(log10(fabs(v)) + 1e-12) : 0;
+    double p = pow(10, e - n + 1);
+    if(fabs(round(v / p)) >= pow(10, n)) e++;
+    if(e > 8 || e < -4 || e - n + 1 >= 0) { num(v, n, o, size); return; }
+    char f[8] = "%.0f";
+    f[2] = (char)('0' + n - 1 - e);
+    if(n - 1 - e > 9) { num(v, n, o, size); return; }
+    snprintf(o, size, f, v);
+}
 static bool t_feul(A, uint8_t const *ch)
 {
     bool ok = true, imp = ch[0] == 1;
@@ -916,14 +950,58 @@ static bool t_feul(A, uint8_t const *ch)
         snprintf(b, sizeof b, "x=%s: y=%s", t[0], t[1]);
         answer_text(plab(b));
     }
-    num(yc, 5, t[0], 32); num(yc, 4, t[1], 32); num(yc, 3, t[2], 32);
-    snprintf(b, sizeof b, "%s (5 s.f.), %s (4 s.f.), %s (3 s.f.)", t[0], t[1], t[2]);
-    fl(b);
-    snprintf(b, sizeof b, "%s (5 s.f.), %s (4 s.f.)", t[0], t[1]); answer_text(b);
+    for(int i = 0; i < 4; i++) sig_txt(yc, 6 - i, t[i], 32);
+    snprintf(b, sizeof b, "%s (6 s.f.), %s (5 s.f.)", t[0], t[1]); fl(b); answer_text(b);
+    snprintf(b, sizeof b, "%s (4 s.f.), %s (3 s.f.)", t[2], t[3]); fl(b); answer_text(b);
     return !cas_error || fail("Math ERROR", NULL, 1);
 }
 
 //--- Oscillations and damping --------------------------------------------------------------
+
+/* let go or pushed at t=0, no other force: where v is greatest (its derivative is 0) */
+static void osc_fast(cx m, cx R, cx k, cx x0, cx v0)
+{
+    cx X = c_sym(S_X), E = c_sym(S_E), p = sm(c_div(R, c_mul(c_int(2), m))), D = sm(c_sub(c_mul(p, p), c_div(k, m))), x, c = sm(cas_expand(c_add(v0, c_mul(p, x0))));
+    double d = fval(D), T1 = 0;
+    if(!isfinite(d) || !isfinite(fval(x0)) || !isfinite(fval(v0)) || cas_error) { cas_error = 0; return; }
+    cx w = fabs(d) < 1e-12 ? 0 : sm(c_sqrt(sm(d < 0 ? c_neg(D) : D))), dec = c_pow(E, c_neg(c_mul(p, X)));
+    if(!w) x = c_mul(c_add(x0, c_mul(c, X)), dec);
+    else if(d < 0) x = c_mul(dec, c_add(c_mul(x0, c_fn(F_COS, c_mul(w, X))), c_mul(sm(c_div(c, w)), c_fn(F_SIN, c_mul(w, X)))));
+    else {
+        cx q = sm(c_div(c, w)), h = c_int(2);
+        x = c_add(c_mul(sm(c_div(c_add(x0, q), h)), c_pow(E, c_mul(sm(c_sub(w, p)), X))), c_mul(sm(c_div(c_sub(x0, q), h)), c_pow(E, c_neg(c_mul(sm(c_add(w, p)), X)))));
+    }
+    cx v = cas_diff(x, S_X), acc = cas_diff(v, S_X);
+    if(cas_error) { cas_error = 0; return; }
+    double step = 0.02 / (sqrt(fabs(fval(k) / fval(m))) + 1e-9), a0 = lev(acc, S_X, step / 10), t = step;
+    for(int i = 0; i < 2000 && lev(acc, S_X, t) * a0 > 0; i++) t += step;
+    if(!(lev(acc, S_X, t) * a0 <= 0)) return;
+    double l = t - step;
+    for(int i = 0; i < 45; i++) { T1 = (l + t) / 2; if(lev(acc, S_X, T1) * a0 > 0) l = T1; else t = T1; }
+    double vm = lev(v, S_X, T1), vs = fval(v0);
+    next_part();
+    head("The greatest speed");
+    char b[60];
+    if(!w && !c_is(c, 0)) {                 /* critical damping: exact */
+        cx vf = c_mul(sm(cas_expand(c_sub(v0, c_mul(c_mul(p, c), X)))), dec);
+        fwm("v = dx/dt = " R0, vf);
+        fwm("dv/dt = " R0 " = 0", c_mul(sm(cas_expand(c_sub(c_mul(c_mul(p, p), c_mul(c, X)), c_mul(p, c_add(c, v0))))), dec));
+        cx te = sm(c_div(c_add(c, v0), c_mul(p, c))), ve = sm(cas_subst(vf, S_X, te));
+        if(!cas_error && fabs(fval(te) - T1) < 1e-6 * (1 + T1) && fabs(fval(ve) - vm) < 1e-6 * (1 + fabs(vm)) && fabs(vm) >= fabs(vs)) {
+            fw("t = " R0, te);
+            fw("v = " R0, ve);
+            S->value(plab("Greatest speed="), fval(ve) < 0 ? sm(c_neg(ve)) : ve);
+            fa(plab("at t="), R0, te);
+            return;
+        }
+        cas_error = 0;
+    }
+    else { fwm("v = dx/dt = " R0, sm(v)); fl("dv/dt = 0 there, so m\xa9" "0 = -Rv-kx"); }
+    snprintf(b, sizeof b, "First at t = %s", dtx(T1)); fl(b);
+    snprintf(b, sizeof b, "v = %s", dtx(vm)); fl(b);
+    if(fabs(vm) < fabs(vs)) fl("Slower than at the start: the start speed is the greatest");
+    S->value(plab("Greatest speed="), fabs(vm) < fabs(vs) ? v0 : c_flt(fabs(vm)));
+}
 
 static bool t_fosc(A)
 {
@@ -940,7 +1018,7 @@ static bool t_fosc(A)
         fl("Extensions e (upper) and d (lower)");
         fw("e+d = " R0 "-" R1 "-" R2 " = " R3, v[11], v[8], v[10], gap);
         fw("Up = down: " R0 "e = " R1 "+" R2 "d", v[7], g, v[9]);
-        if(!v[3]) fl("(the weight is m\xa9" "9.8)");
+        fl(v[3] ? "(the force down is what Other force says)" : "(the weight is m\xa9" "9.8. On a slope type mg sin\xe6\x40 in Other force)");
         cx e1 = sm(c_div(c_add(g, c_mul(v[9], gap)), ks)), e2 = sm(c_sub(gap, e1));
         fw("so e = " R0 " and d = " R1, e1, e2);
         S->value(plab("Upper extension="), e1);
@@ -1011,6 +1089,12 @@ static bool t_fosc(A)
         if(v[4] && !v[5]) { v[5] = z; fl("No speed given at t=0: let go from rest, dx/dt=0"); }
         if(v[5] && !v[4]) { v[4] = z; fl("No position given at t=0: x=0"); }
         bool r = de_second(m, R, k, F, z, v[4], v[5], 0, true);
+        if(r && v[4] && c_is(F, 0) && !c_is(R, 0)) osc_fast(m, R, k, v[4], v[5]);
+        else if(r && v[4] && c_is(F, 0)) {
+            cx w2 = sm(c_div(k, m)), am = pos_roots(sm(c_sqrt(sm(c_add(c_mul(v[4], v[4]), c_div(c_mul(v[5], v[5]), w2)))))), vm = sm(c_mul(pos_roots(sm(c_sqrt(w2))), am));
+            if(!cas_error) { next_part(); head("The greatest speed"); fw("Amplitude a = " R0, am); fw("Greatest speed = a\xe6\x58 = " R0, vm); S->value(plab("Amplitude="), am); S->value(plab("Greatest speed="), vm); }
+            cas_error = 0;
+        }
         map_dep = NULL;
         return r;
     }

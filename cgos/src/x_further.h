@@ -365,9 +365,21 @@ static bool z_power(cx c0, cx cn, int n)
         if(fabs(cos(an[k])) < 1e-9) imag = true;
         if(fabs(sin(an[k])) < 1e-9) real = true;
     }
+    char b[96];
+    if(an[0] < -1e-9) {                     /* the question may want 0 <= theta < 2pi */
+        cx p[8];
+        int q = snprintf(b, sizeof b, "Between 0 and 2" PIC ": " THETA " = "), j = 0;
+        if(n <= 8) {
+            for(int k = 0; k < n; k++) if(an[k] >= -1e-9) p[j++] = fangle(an[k]);
+            for(int k = 0; k < n; k++) if(an[k] < -1e-9) p[j++] = fangle(an[k] + 2 * M_PI);
+            for(int k = 0; k < n; k++) q += snprintf(b + q, sizeof b - q, "%s\x06%d", k ? ", " : "", k);
+            for(int k = n; k < 8; k++) p[k] = p[0];
+            fw(b, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7]); fa(plab(""), b, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7]);
+        }
+        else fl("(for 0 to 2" PIC " add 2" PIC " to the negative angles)");
+    }
     next_part();
     head("On an Argand diagram");
-    char b[96];
     static char const *const shape[] = { "triangle", "square", "pentagon", "hexagon", "heptagon", "octagon" };
     fw("On the circle, centre O, radius " R0 ",", r);
     snprintf(b, sizeof b, "%d points, angle " R0 " apart", n);
@@ -735,6 +747,9 @@ typedef struct {
     cx p, q, r;                             /* the circle's centre and radius, or the half-line's end (r: its angle) */
     cx m, k;                                /* the line y = mx + k (m 0: none, x = k) */
     double th;
+    int rel;                                /* 0 = 1 < 2 > 3 <= 4 >=; 5: between two angles, the other one below */
+    cx r2, m2, k2;
+    double th2, bx, by;                     /* and the second point of |z-p|=|z-q| */
 } loc_t;
 /* |az+b| or arg(z+b) (typed text's arg( is read as ln( ): the point z is measured from, |a| */
 static bool loc_side(cx e, bool *arg, cz_t *p, cx *co)
@@ -751,6 +766,25 @@ static bool loc_side(cx e, bool *arg, cz_t *p, cx *co)
     return cz_of(sm(c_div(c_neg(be), al)), p) || cz_of(c_mul(c_neg(be), c_pow(al, c_int(-1))), p);
 }
 static void pt_txt(char const *l, cx x, cx y) { char b[64]; snprintf(b, sizeof b, "%s(" R0 ", " R1 ")", l); fw(b, x, y); }
+
+static cx near_rat(double v);
+/* the line a half-line lies on, y = mx+k; false: x = the end's own */
+static bool ray_line(cx ang, cx px, cx py, cx *m, cx *k)
+{
+    double th = fval(ang);
+    *m = 0; *k = px;
+    if(fabs(cos(th)) < 1e-9) return false;
+    *m = sm(c_div(c_fn(F_SIN, ang), c_fn(F_COS, ang)));
+    if(cas_error || c_type(*m) == C_FLT || !c_free_of(*m, S_PI) || c_type(*m) == C_MUL || c_type(*m) == C_POW) { bool e = cas_error; cx q = near_rat(tan(th)); if(q && c_type(q) != C_FLT) { cas_error = 0; *m = q; } else if(e) return false; }
+    *k = sm(cas_expand(c_sub(py, c_mul(*m, px))));
+    return true;
+}
+static void ray_says(double th, cx m, cx k, cx px)
+{
+    if(!m) { fw("x = " R0, k); return; }
+    fw(cos(th) > 0 ? "On it: y = " R0 ", x > " R1 : "On it: y = " R0 ", x < " R1, c_add(c_mul(m, c_sym(S_X)), k), px);
+    fa(plab("Its equation: "), cos(th) > 0 ? "y = " R0 ", x > " R1 : "y = " R0 ", x < " R1, c_add(c_mul(m, c_sym(S_X)), k), px);
+}
 
 static bool one_locus(char const *txt, int f, loc_t *L)
 {
@@ -779,10 +813,14 @@ static bool one_locus(char const *txt, int f, loc_t *L)
         head("Half-lines from a point");
         pt_txt("From ", P.r, P.i);
         fw("one at angle " R0 ", one at " R1, e[0], e[2]);
+        ray_line(e[0], P.r, P.i, &L->m, &L->k); ray_line(e[2], P.r, P.i, &L->m2, &L->k2);
+        L->p = P.r; L->q = P.i; L->r = e[0]; L->r2 = e[2]; L->th = fval(e[0]); L->th2 = fval(e[2]);
+        ray_says(L->th, L->m, L->k, P.r); ray_says(L->th2, L->m2, L->k2, P.r);
         fl("Shade between them");
         answer_text(plab("Shade between the")); fa("     ", "angles " R0 " and " R1, e[0], e[2]);
         (void)rel2;
-        L->kind = -1;
+        L->kind = isfinite(L->th) && isfinite(L->th2) && L->th < L->th2 ? 3 : -1;
+        L->rel = 5;
         next_part();
         return true;
     }
@@ -791,6 +829,7 @@ static bool one_locus(char const *txt, int f, loc_t *L)
         rel = rel == 0 ? 0 : (rel & 1) ? rel + 1 : rel - 1;
     }
     if(!loc_side(e[0], &g1, &P, &c1)) return fail("Syntax ERROR", "Type it as printed: |z-2| = 3", f);
+    L->rel = rel;
     bool less = rel == 1 || rel == 3, strict = rel == 1 || rel == 2;
     char const *edge = strict ? "Draw it dashed (not included)" : "Draw it solid (included)";
     if(g1) {
@@ -800,13 +839,9 @@ static bool one_locus(char const *txt, int f, loc_t *L)
         pt_txt("Starts at ", P.r, P.i);
         fw("(not included), at angle " R0 " to the Re axis", e[1]);
         answer_text(plab("Half-line")); fa("     ", "from (" R0 ", " R1 ")", P.r, P.i); fa("     ", "at angle " R0, e[1]);
-        double c = cos(L->th);
-        if(fabs(c) < 1e-9) { L->m = 0; L->k = P.r; fw("x = " R0, P.r); }
-        else {
-            L->m = sm(c_div(c_fn(F_SIN, e[1]), c_fn(F_COS, e[1])));
-            L->k = sm(c_sub(P.i, c_mul(L->m, P.r)));
-            fw(c > 0 ? "On it: y = " R0 ", x > " R1 : "On it: y = " R0 ", x < " R1, c_add(c_mul(L->m, c_sym(S_X)), L->k), P.r);
-        }
+        ray_line(e[1], P.r, P.i, &L->m, &L->k);
+        ray_says(L->th, L->m, L->k, P.r);
+        if(rel) { fl(edge); fl(less ? "Shade below it: smaller angles" : "Shade above it: greater angles"); }
         next_part();
         return true;
     }
@@ -846,7 +881,7 @@ static bool one_locus(char const *txt, int f, loc_t *L)
     head("A perpendicular bisector");
     pt_txt("Distance from ", P.r, P.i);
     pt_txt("against distance from ", Q.r, Q.i);
-    L->kind = 0;
+    L->kind = 0; L->p = P.r; L->q = P.i; L->bx = fval(Q.r); L->by = fval(Q.i);
     cx mx = sm(c_div(c_add(P.r, Q.r), c_int(2))), my = sm(c_div(c_add(P.i, Q.i), c_int(2)));
     cx dx = sm(c_sub(Q.r, P.r)), dy = sm(c_sub(Q.i, P.i));
     pt_txt("Midpoint ", mx, my);
@@ -909,13 +944,111 @@ static void circle_ends(loc_t const *C, char const *txt)
     }
     cas_error = 0;
 }
+/* is the point in the locus, or in the region it shades? */
+static bool loc_has(loc_t const *L, double x, double y)
+{
+    double dx = x - fval(L->p), dy = y - fval(L->q), g, tol = 1e-7;
+    if(L->kind == 1) g = sqrt(dx * dx + dy * dy) - fval(L->r);
+    else if(L->kind == 0) g = sqrt(dx * dx + dy * dy) - sqrt((x - L->bx) * (x - L->bx) + (y - L->by) * (y - L->by));
+    else {
+        if(fabs(dx) + fabs(dy) < tol) return true;          /* its end: as near as wanted */
+        double a = atan2(dy, dx), pi2 = 2 * M_PI;
+        if(L->rel == 5) return (a > L->th - tol && a < L->th2 + tol) || (a + pi2 > L->th - tol && a + pi2 < L->th2 + tol);
+        g = a - L->th;
+        if(!L->rel && fabs(g) > M_PI) g = pi2 - fabs(g);
+    }
+    return !L->rel ? fabs(g) < tol : L->rel & 1 ? g < tol : g > -tol;
+}
+/* the least and greatest |z| over one locus or two: at a foot from O, on the line through a centre, at a corner */
+static void loc_ends(loc_t const *L, int n, bool fresh)
+{
+    struct { cx x, y; int how, i; } c[20];
+    int nc = 0;
+    cx z = c_int(0), one = c_int(1);
+    struct { cx m, k; } ln[4];
+    int li[4], nl = 0;
+    loc_t const *C[2];
+    int cn = 0;
+    #define PT(a, b, h, w) do { if(nc < 20) { c[nc].x = (a); c[nc].y = (b); c[nc].how = (h); c[nc++].i = (w); } } while(0)
+    for(int i = 0; i < n; i++) {
+        if(L[i].kind == 1) {
+            C[cn++] = &L[i];
+            cx d = sm(c_sqrt(sm(cas_expand(c_add(c_mul(L[i].p, L[i].p), c_mul(L[i].q, L[i].q))))));
+            if(fval(d) > 1e-9) for(int k = -1; k <= 1; k += 2) { cx t = sm(c_add(one, c_mul(c_int(k), c_div(L[i].r, d)))); PT(sm(cas_expand(c_mul(L[i].p, t))), sm(cas_expand(c_mul(L[i].q, t))), 1, i); }
+            continue;
+        }
+        ln[nl].m = L[i].m; ln[nl].k = L[i].k; li[nl++] = i;
+        if(L[i].kind == 3) { ln[nl].m = L[i].m2; ln[nl].k = L[i].k2; li[nl++] = i; }
+        if(L[i].kind) PT(L[i].p, L[i].q, 3, i);
+    }
+    PT(z, z, 0, 0);
+    for(int i = 0; i < nl; i++) {
+        cx m = ln[i].m, k = ln[i].k;
+        if(!m) PT(k, z, 2, i);
+        else { cx b = sm(c_add(one, c_mul(m, m))); PT(sm(c_div(c_neg(c_mul(m, k)), b)), sm(c_div(k, b)), 2, i); }
+        for(int j = 0; j < cn; j++) {       /* the line and the circle */
+            cx p = C[j]->p, q = C[j]->q, r2 = c_mul(C[j]->r, C[j]->r);
+            if(!m) { cx h = sm(cas_expand(c_sub(r2, c_mul(c_sub(k, p), c_sub(k, p))))); if(fval(h) >= 0) for(int s = -1; s <= 1; s += 2) PT(k, sm(c_add(q, c_mul(c_int(s), c_sqrt(h)))), 4, i); continue; }
+            cx A2 = c_add(one, c_mul(m, m)), e = c_sub(k, q), B2 = c_sub(c_mul(m, e), p), C2 = c_sub(c_add(c_mul(p, p), c_mul(e, e)), r2);
+            cx D = sm(cas_expand(c_sub(c_mul(B2, B2), c_mul(A2, C2))));
+            if(fval(D) >= 0) for(int s = -1; s <= 1; s += 2) { cx x = sm(c_div(c_add(c_neg(B2), c_mul(c_int(s), sm(c_sqrt(D)))), A2)); PT(x, sm(cas_expand(c_add(c_mul(m, x), k))), 4, i); }
+        }
+        for(int j = 0; j < i; j++) {
+            if(li[i] == li[j]) continue;
+            cx m1 = ln[j].m, k1 = ln[j].k, x;
+            if(!m && !m1) continue;
+            if(!m) x = k; else if(!m1) x = k1;
+            else { cx dm = sm(c_sub(m, m1)); if(c_is(dm, 0)) continue; x = sm(c_div(c_sub(k1, k), dm)); }
+            PT(x, sm(cas_expand(m ? c_add(c_mul(m, x), k) : c_add(c_mul(m1, x), k1))), 4, i);
+        }
+    }
+    #undef PT
+    int lo = -1, hi = -1;
+    double dl = 1e99, dh = -1;
+    for(int i = 0; i < nc; i++) {
+        double x = c[i].x ? fval(c[i].x) : NAN, y = c[i].y ? fval(c[i].y) : NAN, d = sqrt(x * x + y * y);
+        if(!isfinite(d)) continue;
+        bool in = true;
+        for(int j = 0; j < n; j++) in = in && loc_has(&L[j], x, y);
+        if(!in) continue;
+        if(d < dl - 1e-9) { dl = d; lo = i; }
+        if(d > dh + 1e-9) { dh = d; hi = i; }
+    }
+    if(cas_error || lo < 0) { cas_error = 0; return; }
+    bool shut = false;
+    for(int i = 0; i < n; i++) if(L[i].kind == 1 && L[i].rel != 2 && L[i].rel != 4) shut = true;
+    for(int t = 0; t < (shut ? 2 : 1); t++) {
+        int w = t ? hi : lo;
+        cx x = c[w].x, y = c[w].y, d = sm(c_sqrt(sm(cas_expand(c_add(c_mul(x, x), c_mul(y, y))))));
+        if(t || !fresh) next_part();
+        head(t ? "Greatest |z|" : "Least |z|");
+        fl("|z| is how far z is from O");
+        if(c[w].how == 0) fl("O itself is in the region");
+        if(c[w].how == 1) fl("On the line from O through the centre:");
+        if(c[w].how == 3) fl("At the end of the half-line:");
+        if(c[w].how == 4) fl("At a corner, where two edges cross:");
+        if(c[w].how == 2) {
+            cx m = ln[c[w].i].m, k = ln[c[w].i].k;
+            fl("The perpendicular from O to the line:");
+            if(m && !c_is(m, 0)) { fw("y = " R0 " and y = " R1, c_add(c_mul(m, c_sym(S_X)), k), sm(c_div(c_neg(c_sym(S_X)), m))); fl("They cross at:"); }
+        }
+        fw("x = " R0 ", y = " R1, x, y);
+        fw("|z| = " RT("x" SQ "+y" SQ) " = " R0, d);
+        S->value(plab(t ? "Greatest |z|=" : "Least |z|="), d);
+        if(c_type(sm(x)) == C_NUM && c_type(sm(y)) == C_NUM) fa("     ", "at z = " R0, c_add(x, c_mul(y, Ii())));
+        else { bool neg = fval(y) < 0; fa("     ", neg ? "at z = " R0 "-" IU "(" R1 ")" : "at z = " R0 "+" IU "(" R1 ")", x, neg ? sm(cas_expand(c_neg(y))) : y); }
+    }
+    cas_error = 0;
+}
 static bool t_floci(A)
 {
     loc_t L[2] = { { 0 } };
     if(!one_locus(a[0], 0, &L[0])) return false;
-    if(!a[1][0]) { if(L[0].kind == 1) circle_ends(&L[0], a[0]); return true; }
+    if(!a[1][0]) { if(L[0].kind == 1) circle_ends(&L[0], a[0]); else if(L[0].kind >= 0) loc_ends(L, 1, true); return true; }
     if(!one_locus(a[1], 1, &L[1])) return false;
     if(L[0].kind < 0 || L[1].kind < 0) return true;
+    if(L[0].kind == 3 || L[1].kind == 3) { loc_ends(L, 2, true); return true; }
+    bool region = L[0].rel || L[1].rel;
     cx X = c_sym(S_X), Y = c_sym(SY), px[2], py[2];
     int np = 0;
     head("Where they meet");
@@ -983,6 +1116,7 @@ static bool t_floci(A)
         fw("x = " R0 ", y = " R1 ", so z = " R2, px[i], py[i], c_add(px[i], c_mul(py[i], Ii())));
         S->value(plab("Meet at z="), c_add(px[i], c_mul(py[i], Ii())));
     }
+    if(region) loc_ends(L, 2, false);
     return !cas_error || fail("Math ERROR", NULL, 0);
 }
 
@@ -1540,6 +1674,18 @@ static bool t_fmat(A)
     head("Inverse");
     fm_t adj;
     inverse_lines("M", &M, d, &adj);
+    if(N.r == M.r && N.c == 1 && !c_is(d, 0) && !cas_error) {       /* a column: the equations Mx = N */
+        fm_t x = fm_mul(&adj, &N);
+        next_part();
+        head("Solve M\xa9(x, y, z) = N");
+        fl("Multiply both sides by M\xe5\xca, on the left:");
+        mw("M\xe5\xcaN: ## = #, then divide by det M", &adj, &N, &x);
+        for(int i = 0; i < x.r; i++) x.m[i] = cas_factor(sm(c_div(x.m[i], d)));
+        mw("= #", &x);
+        ma(plab(""), "M\xe5\xcaN = #", &x);
+        static char const *const v[3] = { "x=", "y=", "z=" };
+        for(int i = 0; i < x.r && i < 3; i++) S->value(plab(v[i]), x.m[i]);
+    }
     return !cas_error || fail("Math ERROR", NULL, 1);
 }
 
@@ -1769,7 +1915,7 @@ static void vec_angle(char const *un, char const *vn, v3_t u, v3_t v, bool sine,
         cas_error = 0;
         return;
     }
-    double c = fval(dt) / (fval(lu) * fval(lv)), an = acos(fabs(c) > 1 ? 1 : c) * 180 / M_PI;
+    double c = fval(dt) / (fval(lu) * fval(lv)), an = acos(c > 1 - 1e-13 ? 1 : c < 1e-13 - 1 ? -1 : c) * 180 / M_PI;
     fw("cos " AL " = " FRA(R0, R1 "\xa9" R2) " = " R3, dt, lu, lv, sm(c_div(dt, c_mul(lu, lv))));
     snprintf(b, sizeof b, AL " = %s" DEG, dtx(an));
     fl(b);
@@ -1892,6 +2038,32 @@ static bool lines_pair(v3_t p1, v3_t d1, v3_t p2, v3_t d2, int k1, int k2)
     next_part();
     return true;
 }
+/* the angle is given (its sine: a line and a plane; its cosine: two of the same kind), a letter is not */
+static bool angle_letter(v3_t u, v3_t v, cx c, bool sine, char const *us, char const *vs)
+{
+    cx dt = v3_dot(u, v), a2 = v3_dot(u, u), b2 = v3_dot(v, v), e = sm(cas_expand(c_sub(c_mul(dt, dt), c_mul(c_mul(c, c), c_mul(a2, b2)))));
+    int k = fletter(e, -1);
+    if(cas_error || k < 0) { cas_error = 0; return fail("Math ERROR", "No letter to find: leave the\nangle's row empty", 8); }
+    if(!(fabs(fval(c)) <= 1)) return fail("Math ERROR", "Its sine or cosine: -1 to 1", 8);
+    char b[120];
+    head("The letter from the angle");
+    snprintf(b, sizeof b, "%s = ", us); v3w(b, u);
+    snprintf(b, sizeof b, "%s = ", vs); v3w(b, v);
+    if(sine) fl("n is at right angles to the plane, so sin " THETA " goes with the dot product:");
+    snprintf(b, sizeof b, "%s " THETA " = " FRA("|%s.%s|", "|%s||%s|"), sine ? "sin" : "cos", us, vs, us, vs); fw(b);
+    snprintf(b, sizeof b, "%s.%s = " R0, us, vs); fw(b, dt);
+    snprintf(b, sizeof b, "|%s| = " RT(R0) ", |%s| = " RT(R1), us, vs); fw(b, a2, b2);
+    fw("(" R0 ")" SQ " = " R1 "\xa9" R2 "(" R3 ")", dt, sm(c_mul(c, c)), a2, b2);
+    cx tp = whole_poly(e, k), so = cas_solve(tp ? tp : e, k);
+    cas_work_reset();
+    fw(R0 " = 0", tp ? tp : e);
+    double x[4]; cx rt4[4];
+    int n = so && !cas_error ? real_roots(so, x, rt4, 4) : 0;
+    if(cas_error || !n) { cas_error = 0; return fail("Math ERROR", "No value found", 8); }
+    for(int i = 0; i < n; i++) { fw(R0 " = " R1, c_sym(k), rt4[i]); fa(plab(""), R0 " = " R1, c_sym(k), rt4[i]); }
+    if(n > 1) fl("Keep the one the question allows (a whole number, positive)");
+    return true;
+}
 /* Vectors: lines and planes. What the fields give decides the parts: angles, where they meet, distances */
 #define LAM_ "\xe6J"
 static bool t_fvec(A)
@@ -1961,6 +2133,16 @@ static bool t_fvec(A)
         S->value(plab("AB="), len);
         return !cas_error;
     }
+    if(a[8][0]) {
+        bool ok = true;
+        cx c = fparse(a[8], 8, &ok, false);
+        if(!ok) return false;
+        if(l1 && l2) return angle_letter(d1, d2, c, false, "d" S1, "d" S2);
+        if(q1 && q2) return angle_letter(n1, n2, c, false, "n" S1, "n" S2);
+        if(q1 && (l1 || hV)) return angle_letter(l1 ? d1 : V, n1, c, true, l1 ? "d" : "v", "n");
+        if(l1 && hV) return angle_letter(V, d1, c, false, "v", "d");
+        return fail("Missing Value", "The angle is between two of\nthem: a line and a plane, ...", 3);
+    }
     if(!(hV && q1) && !l1 && !q1) return fail("Missing Value", "Two of them: a line and a plane,\na point and a line, ...", 0);
     g_vname = true;
     int before = part;
@@ -2002,7 +2184,26 @@ static bool t_fvec(A)
         }
         next_part();
     }
-    if(q1 && q2) {
+    if(q1 && q2 && v3_zero(v3_cross(n1, n2)) && !cas_error) {
+        head("The two planes: parallel");
+        v3w("Normal n" S1 " = ", n1);
+        v3w("Normal n" S2 " = ", n2);
+        fl("One is a number times the other: the planes are parallel");
+        cx q = 0;
+        for(int i = 0; i < 3 && !q; i++) if(!c_is(n2.v[i], 0)) q = sm(c_div(n1.v[i], n2.v[i]));
+        cx kq = sm(c_mul(k2, q)), df = sm(cas_expand(c_sub(k1, kq))), L = v3_len(n1);
+        if(!c_is(q, 1)) fw("Plane 2 times " R0 ": the same left side, = " R1, q, kq);
+        answer_text(plab("Parallel planes"));
+        if(c_is(df, 0)) { fl("The same plane"); answer_text(plab("The same plane")); }
+        else {
+            cx v = sm(c_div(fval(df) < 0 ? c_neg(df) : df, L));
+            fl("From O along n each is d\xb9|n| away:");
+            fw("Distance = " FRA("|" R0 "-(" R1 ")|", R2) " = " R3, k1, kq, L, v);
+            S->value(plab("Distance between="), v);
+        }
+        next_part();
+    }
+    else if(q1 && q2) {
         head("The two planes: the angle");
         v3w("Normal n" S1 " = ", n1);
         v3w("Normal n" S2 " = ", n2);
@@ -2090,7 +2291,21 @@ static bool t_fvec(A)
         }
     }
     if(hA && !ab) {
-        if(q1) { head("Point A to the plane"); D1 = pt_plane(P, n1, k1, "the plane"); D1s = sm(cas_expand(c_mul(D1, D1))); S->value(plab(l1 ? "To the plane=" : "Distance="), D1); next_part(); }
+        if(q1) { head("Point A to the plane"); D1 = pt_plane(P, n1, k1, "the plane"); D1s = sm(cas_expand(c_mul(D1, D1))); S->value(plab(l1 ? "To the plane=" : "Distance="), D1); next_part();
+            if(!c_is(D1, 0) && !cas_error) {        /* its foot, and its image in the plane */
+                cx nn = v3_dot(n1, n1), t = sm(c_div(cas_expand(c_sub(k1, v3_dot(P, n1))), nn)), T = c_sym(19);
+                v3_t ft = v3_on(P, n1, t), im = v3_on(P, n1, sm(c_mul(c_int(2), t)));
+                head("Reflect A in the plane");
+                fl("Go from A along n, at right angles to the plane:");
+                v3w("r = ", v3_on(P, n1, T));
+                fw("In the plane: " R0 "+" R1 "t = " R2 ", so t = " R3, v3_dot(P, n1), nn, k1, t);
+                v3w("Foot of the perpendicular: ", ft);
+                fw("The image is as far again: t = " R0, sm(c_mul(c_int(2), t)));
+                v3w("Image of A: ", im);
+                fa(plab("Foot "), "(" R0 ", " R1 ", " R2 ")", ft.v[0], ft.v[1], ft.v[2]);
+                fa("Image ", "(" R0 ", " R1 ", " R2 ")", im.v[0], im.v[1], im.v[2]);
+                next_part();
+            } }
         if(q2) { head("Point A to plane 2"); cx v = pt_plane(P, n2, k2, "plane 2"); S->value(plab("To plane 2="), v); next_part(); }
         bool on = l1 && letter < 0 && v3_zero(v3_cross(v3_sub(P, p1), d1));
         if(on) {                            /* the same t from each coordinate */

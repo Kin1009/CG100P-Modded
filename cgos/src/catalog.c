@@ -1151,6 +1151,9 @@ static cat_screen_t const screens[] = {
     { "cot()  1\xb9tan x", "cot cotangent", SC_TYPE, 0, 0, "cot(", 0 },
     { "sec()  1\xb9" "cos x", "sec secant", SC_TYPE, 0, 0, "sec(", 0 },
     { "cosec()  1\xb9sin x", "cosec csc cosecant", SC_TYPE, 0, 0, "cosec(", 0 },
+    { "sech()  1\xb9" "cosh x", "sech", SC_TYPE, 0, 0, "sech(", 0 },
+    { "cosech()  1\xb9sinh x", "cosech csch", SC_TYPE, 0, 0, "cosech(", 0 },
+    { "coth()  1\xb9tanh x", "coth", SC_TYPE, 0, 0, "coth(", 0 },
     /* G3a: AQA Paper 3's words (no moment, product, coefficient, independent: Paper 1/2 and mechanics use them).
        Jun19 Q16(c) "with reference to the 10% significance level": what the level means (x_statnotes' T_LEVEL) is on
        this form's TOOLS > Which Test? pages, with no data (a question with no numbers), as well as on a result's
@@ -2177,6 +2180,13 @@ static struct { char const *words, *not, *label; int16_t type; } const means[] =
     { "moivre", "series infinite", 0, XS_FDM },
     { "alpha beta", "", 0, XS_FROOTS },
     { "new roots", "newton raphson", 0, XS_FROOTS },
+    { "roots polynomial", "newton raphson sign", 0, XS_FROOTS },
+    { "roots polynomials", "newton raphson sign", 0, XS_FROOTS },
+    { "reflect plane", "", 0, XS_FVEC },
+    { "image plane", "", 0, XS_FVEC },
+    { "solve matrix", "eigenvalue", 0, XS_FMAT },
+    { "matrix equation", "eigenvalue characteristic", 0, XS_FMAT },
+    { "matrix equations", "", 0, XS_FMAT },
     { "series sin", "maclaurin small", 0, XS_FCIS },
     { "series cos", "maclaurin small", 0, XS_FCIS },
     { "harmonic motion", "", 0, XS_FDE },

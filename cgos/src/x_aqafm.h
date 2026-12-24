@@ -630,6 +630,10 @@ static bool t_flim(A, uint8_t const *ch)
     /* against the function's own values */
     double want = fval(res), g1 = lev(f, S_X, inf ? 600 : av + 1e-4), g2 = lev(f, S_X, inf ? 700 : av - 1e-4);
     if(!isfinite(g1)) g1 = g2;
+    if(!inf) for(double h = 1e-3; h < 0.03; h *= 10) {      /* 1e-4 loses all its figures over x^4 */
+        double g3 = lev(f, S_X, av + h);
+        if(isfinite(g3) && fabs(g3 - want) < fabs(g1 - want)) g1 = g3;
+    }
     if(isfinite(g1) && fabs(g1 - want) > 2e-2 * (1 + fabs(want))) return fail("Math ERROR", "No limit found", 1);
     snprintf(l, sizeof l, "Limit=");
     S->value(plab(l), res);
