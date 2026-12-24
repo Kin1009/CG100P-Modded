@@ -82,7 +82,7 @@ def suites_in(tests, names, tmp):
     env = {k: v for k, v in os.environ.items() if not k.startswith(('CG', 'SIM_', 'GIT_', 'SCORE_', 'PYTHON'))}
     for d in ('home', 't'): os.makedirs(tmp + '/' + d, exist_ok=True)
     out = tests + '/out-public'
-    os.makedirs(out, exist_ok=True)
+    for d in (out, tests + '/out'): os.makedirs(d, exist_ok=True)       # (out/, as run.sh makes it: suites compile into it)
     env.update(HOME=tmp + '/home', TMPDIR=tmp + '/t', SCORE_OUT='out-public', SIM_VANILLA='1', SIM_RAD='1', SIM_LOWER='0', HOST_NO_COUNTER='1', PYTHONPATH=python_path(),
                CG100_OS=os.path.join(tests, '../sim/build/standin.bin'), SUITE_TIMEOUT=os.environ.get('SUITE_TIMEOUT', '1500'),
                CG_QUICK_JOBS=os.environ.get('CG_QUICK_JOBS') or str(os.cpu_count()))
@@ -162,7 +162,7 @@ def told(n, now, was):
     for l in now['said']:
         if was and l in was['said']: continue
         rows.append('now:    ' + l.strip())
-        if was: rows.append('before: ' + (old[name(l)].strip() if name(l) in old else 'passed, or not there'))
+        if name(l) in old: rows.append('before: ' + old[name(l)].strip())
     return rows
 
 
@@ -192,6 +192,7 @@ def report(files, base=None, main=False, whole=True):
             '%d pass, %d don\'t' % rec[n][:2] if n in rec else 'not in public.txt yet', show(was[n]) if n in was else 'not looked at', show(r)), ''])
         if r.get('left'): o.append('It left files in its temporary folder: `%s` (`import scratch`, tests/scratch.py)\n' % ', '.join(r['left']))
         rows = told(n, r, was.get(n))
+        if rows and n in was and not any(x.startswith('before:') for x in rows): o.append('None of this was said before the change:\n')
         if rows: o.extend(['````'] + [x.replace('````', "''''") for x in rows[:40]] + (['... %d more lines' % (len(rows) - 40)] if len(rows) > 40 else []) + ['````', ''])
     for n in mine: block(n)
     if old:
