@@ -239,6 +239,10 @@ static long cost_px, cost_img, cost_frames, cost_write;   /* (cost_write: bytes 
 static int cost_on, cost_fd = -1;
 static char const *cost_key = "(open)";
 static uint16_t cost_prev[DWIDTH * DHEIGHT];
+static int perf_open(struct perf_event_attr *a)          /* HOST_NO_COUNTER: as on a machine that doesn't allow it (tests/public.py) */
+{
+    return getenv("HOST_NO_COUNTER") ? -1 : (int)syscall(SYS_perf_event_open, a, 0, -1, -1, 0);
+}
 static void cost_start(void)
 {
     struct perf_event_attr a;
@@ -248,7 +252,7 @@ static void cost_start(void)
     memset(&a, 0, sizeof a);
     a.type = PERF_TYPE_HARDWARE; a.size = sizeof a; a.config = PERF_COUNT_HW_INSTRUCTIONS;
     a.exclude_kernel = 1; a.exclude_hv = 1;
-    cost_fd = syscall(SYS_perf_event_open, &a, 0, -1, -1, 0);
+    cost_fd = perf_open(&a);
     memcpy(cost_prev, gint_vram, sizeof cost_prev);
 }
 static void cost_report(void)
@@ -346,7 +350,7 @@ static void panel_frame(void)
             memset(&a, 0, sizeof a);
             a.type = PERF_TYPE_HARDWARE; a.size = sizeof a; a.config = PERF_COUNT_HW_INSTRUCTIONS;
             a.exclude_kernel = 1; a.exclude_hv = 1;
-            fd = syscall(SYS_perf_event_open, &a, 0, -1, -1, 0);
+            fd = perf_open(&a);
         }
     }
     long long i0 = 0, i1 = 0;
@@ -1651,7 +1655,7 @@ long long sim_instructions(void)
         memset(&a, 0, sizeof a);
         a.type = PERF_TYPE_HARDWARE; a.size = sizeof a; a.config = PERF_COUNT_HW_INSTRUCTIONS;
         a.exclude_kernel = 1; a.exclude_hv = 1;
-        fd = syscall(SYS_perf_event_open, &a, 0, -1, -1, 0);
+        fd = perf_open(&a);
     }
     long long v = 0;
     if(fd < 0 || read(fd, &v, sizeof v) != sizeof v) v = 0;
@@ -1799,7 +1803,7 @@ int main(int argc, char **argv)
     static uint8_t os[12 << 20];
     char const *img = getenv("CG100_OS") ? getenv("CG100_OS") : "os-2.20.bin";
     FILE *f = fopen(img, "rb");
-    if(!f) { perror(img); return 1; }
+    if(!f) { fprintf(stderr, "no OS image %s: set CG100_OS (docs/DEVELOPING.md), or CG100_OS=cgos/sim/build/standin.bin after cgos/sim/standin.py\n", img); return 1; }
     fread(os, 1, sizeof os, f); fclose(f);
     m2_os = os;
     /* GT5: a fresh CG100+ starts in Degree; the suites' frames were scraped

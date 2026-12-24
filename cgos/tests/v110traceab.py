@@ -4,6 +4,7 @@
 Each screen runs from HOME on both simulators, + on and + off (SIM_VANILLA=1); prints the ones that differ.
 The changes the job makes on purpose are listed in EXPECT (+ on only)."""
 import os, sys, subprocess, tempfile, shutil
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAIN = os.path.abspath(sys.argv[1])

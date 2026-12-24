@@ -18,6 +18,7 @@ once, with its keys cut down to the fewest that still show it. Exit code 1 when 
 
 What this cannot show, as a PC is not a calculator: too deep a stack, byte order, reads from odd
 addresses that the compiler does not see, too little memory, and the time things take."""
+import scratch
 import argparse, array, json, os, random, re, shutil, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -38,7 +39,7 @@ WEIGHT = [1 if k in ('HOME', 'AC') else 6 if k in MANY else 3 for k in KEYS]
 # settings a run can start with
 SETTINGS = [('SIM_FULL', '1'), ('SIM_VANILLA', '1'), ('SIM_LARGE', '1'), ('SIM_GRAPHCOL', '1'), ('SIM_ADVANCED', '1'),
             ('SIM_INDEX', '1'), ('SIM_ABI', '1'), ('SIM_DEG', '1'), ('SIM_BOARD', '1'), ('SIM_LOWER', '0'), ('SIM_HOMEQ', '0')]
-STORES = os.path.join('/dev/shm' if os.path.isdir('/dev/shm') else '/tmp', 'crashhunt-%d' % os.getpid())
+STORES = scratch.memory()
 
 
 def build():

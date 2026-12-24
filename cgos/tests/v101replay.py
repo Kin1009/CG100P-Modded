@@ -3,7 +3,7 @@ r"""V101FIX item 2, the suites that keep only frame hashes (inp2test, nov0fix2te
 moves proved strip-only by replaying every sim call on main's sim and this tree's.
   1. log the calls: move cgos/sim/build/sim to sim.real and put a wrapper there that appends
      {"args", "env" (SIM_*), "cwd"} as one JSON line to LOG and execs sim.real; run the suites; put sim back
-  2. python3 tests/v101replay.py MAIN_SIM [LOG]     (LOG default /tmp/v101simcalls.jsonl)
+  2. python3 tests/v101replay.py MAIN_SIM [LOG]     (LOG default out/v101simcalls.jsonl)
 Each unique call (SIM_STORE ones skipped: their store is gone) is run on both; a frame that differs must differ
 only in conform.list_strip_mask. 18 Dec: 366 calls, 336 unique: 114 the same, 218 strip-only, 0 outside, 4 skipped."""
 
@@ -14,7 +14,7 @@ from PIL import Image
 import io
 HERE = os.path.dirname(os.path.abspath(__file__))
 NEW = os.path.join(HERE, '..', 'sim', 'build', 'sim'); OLD = sys.argv[1]
-calls = [json.loads(l) for l in open(sys.argv[2] if len(sys.argv) > 2 else '/tmp/v101simcalls.jsonl')]
+calls = [json.loads(l) for l in open(sys.argv[2] if len(sys.argv) > 2 else 'out/v101simcalls.jsonl')]
 seen = set(); same = strip = outside = skipped = 0; bad = []
 def run(b, c):
     env = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}

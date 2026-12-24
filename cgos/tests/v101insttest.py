@@ -17,6 +17,7 @@ The installer binary (one with the myfiles command): $CU_INSTALLER, else the v1 
 target/{linux-z/,}release/casio-unlocked, else /dev/shm/v101inst-target/release/casio-unlocked.
     python3 tests/v101insttest.py [-v] [--update]"""
 import os
+import scratch
 import re
 import shutil
 import subprocess

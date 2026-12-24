@@ -15,6 +15,7 @@
 7. search  HOME's search: the app, its templates (they open at their form), its settings (last of all)
 8. themes  every theme: no colour a theme does not map (SIM_THEMECHECK), the page the theme's; Full Screen"""
 import json, re, sys, numpy as np, subprocess, io, os, tempfile, shutil
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 from ref_index import scrape
@@ -142,6 +143,7 @@ for name, k in (('a sphere', SPHERE % '2'), ('a saddle', SADDLE)):
 VG = os.path.expanduser('~/dev/cg100/v1giac')
 def ms(key, step, n, setup):
     """from the key to the last change of the frame under the status bar"""
+    if not os.path.exists(emustore.CGEMU): return 99997
     from onbcfg import seen_cfg
     d = tempfile.mkdtemp()
     try:
@@ -222,7 +224,7 @@ SCR = {'empty': '9', 'rows': TWO, 'type': '9 OK', 'templates': '9 OK 1', 'lines'
        'relation': LINES + 'NEXTTAB OK TOOLS 2 3', 'sketch': TWO + 'NEXTTAB OK TOOLS 6'}
 def theme(a):
     t, n = a
-    lg = '/tmp/v1g3d_%d_%d_%s.log' % (os.getpid(), t, n.replace(' ', '_'))
+    lg = scratch.DIR + '/v1g3d_%d_%d_%s.log' % (os.getpid(), t, n.replace(' ', '_'))
     rc = run(SCR[n], SIM_THEME=str(t), SIM_THEMECHECK='1', SIM_THEMELOG=lg)[0]
     bad = open(lg).read().strip() if os.path.exists(lg) else ''
     if os.path.exists(lg): os.remove(lg)
@@ -248,8 +250,8 @@ for t, n, im in res:
 check("themes: the graph is on the theme's page, black ones too", not bad, bad[:4])
 bad = []
 for t, n, im in res:
-    if n == 'graph' and len({tuple(x) for x in im[200:212, 365:371].reshape(-1, 3)}) > 1 and t not in (12, 23, 29, 30): bad.append(t)
-check('themes: the arrow after the lit Graph tab has no ghost (not Femboy, not Gay: their bar is a gradient)', not bad, bad)
+    if n == 'graph' and len({tuple(x) for x in im[200:212, 365:371].reshape(-1, 3)}) > 1 and t not in (12, 23, 29, 30, 31): bad.append(t)
+check('themes: the arrow after the lit Graph tab has no ghost (not Femboy, Gay, Syrup: their bar is a gradient)', not bad, bad)
 bad = []
 for t, n, im in res:
     if n == 'templates':

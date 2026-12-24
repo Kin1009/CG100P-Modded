@@ -16,6 +16,7 @@
         (save_*.csv) must come out byte for byte.
     python3 tests/v1appstest.py [-v]"""
 import json
+import scratch
 from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 import shutil
 import tempfile

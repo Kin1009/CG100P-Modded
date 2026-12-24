@@ -13,6 +13,7 @@ With CG100+'s extras: Auto Power Off 1, 2, 5, 10, 15, 30 min, 1, 2, 3 hours; Bac
   search  both found in the search, and it opens the page on their row
     python3 tests/v200timetest.py [-v]"""
 import os, re, shutil, struct, subprocess, sys, tempfile
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = '../sim/build/sim'

@@ -13,6 +13,7 @@
 7. themes    every theme: no colour a theme does not map (SIM_THEMECHECK); Full Screen
 Not compared: a file dialog left by HOME is closed here (the OS has it open when Python comes back)"""
 import io, json, os, re, subprocess, sys, tempfile, zlib
+import scratch
 import partfiles
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np

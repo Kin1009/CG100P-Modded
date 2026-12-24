@@ -3,8 +3,9 @@
     python3 tests/rformtest.py [--update]
 rformtest_cases.txt: one case per line; rformtest_expected.txt: the harness output, checked by hand."""
 import os, subprocess, sys
+import scratch
 HERE = os.path.dirname(os.path.abspath(__file__))
-exe = '/tmp/rformtest'
+exe = scratch.DIR + '/rformtest'
 subprocess.check_call(['gcc', '-O1', '-g', '-fsanitize=address,undefined', '-I', HERE + '/../src', '-o', exe, HERE + '/castest.c']
                       + [HERE + '/../src/' + f for f in ('cas.c', 'cas_alg.c', 'cas_int.c', 'cas_trig.c', 'cas_ineq.c', 'cas_sim.c', 'cas_series.c', 'cas_ode.c', 'cas_tools.c')] + ['-lm'])
 cases = [l.strip() for l in open(HERE + '/rformtest_cases.txt') if l.strip()]

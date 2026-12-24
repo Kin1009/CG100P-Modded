@@ -21,6 +21,7 @@ region's own (at most the level) and the first one past it, in each tail of H1 (
 at X<=0 and X>=n, one tail empty, and the widest row (n 2000); numbers from math.comb.
     python3 tests/leveltest.py [-v]"""
 import math, os, re, shutil, subprocess, sys, tempfile
+import scratch
 from fractions import Fraction
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))

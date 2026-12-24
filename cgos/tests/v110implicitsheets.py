@@ -3,6 +3,7 @@
 by side; daily: HOME, the power-off effect and the start-up, main's against this build's, pixel for pixel).
     tests/v110implicitsheets.py OUTDIR [--sim SIM] [--main MAINSIM]"""
 import io, os, sys, subprocess, tempfile, shutil
+import scratch
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw, ImageChops
 HERE = os.path.dirname(os.path.abspath(__file__))

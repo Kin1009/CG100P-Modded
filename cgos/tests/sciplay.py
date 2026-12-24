@@ -6,6 +6,7 @@
 A field is named by its first letters; its value may have a unit (typed as on the form: mol dm-3), a formula, or an option's
 first letters; empty clears it. -s 3 sets Accuracy's 3rd choice, -o FILE a picture of the result."""
 import os, re, subprocess, sys
+import scratch
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.environ.get('COST_SIM', HERE + '/../sim/build/sim')
 LET = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'XTT FRAC SQRT POW SQUARE EXP COMMA SIN COS TAN LPAR RPAR 7 8 9 4 5 6 MUL DIV 1 2 3 PLUS MINUS 0'.split()))
@@ -25,7 +26,7 @@ def sim(keys, **env):
     e = {k: v for k, v in os.environ.items() if not k.startswith('SIM_')}
     if list(keys[:2]) == GCSE: e['SIM_BOARD'] = '2'
     e.update(SIM_APP='os', SIM_TEXTLOG='1', **env)
-    p = subprocess.run([SIM] + keys, capture_output=True, timeout=120, env=e, cwd='/tmp')
+    p = subprocess.run([SIM] + keys, capture_output=True, timeout=120, env=e, cwd=scratch.DIR)
     return p, p.stderr.decode('latin-1')
 
 FORMS = {}

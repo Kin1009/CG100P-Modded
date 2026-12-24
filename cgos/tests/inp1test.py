@@ -16,6 +16,7 @@ Polynomial and the other forms, SHIFT+AC from any screen). REPORT-inp1.md.
      down the fields and runs on Execute).
     python3 tests/inp1test.py [-v]"""
 import os, re, subprocess, sys, tempfile
+import scratch
 from conform import strip_keep          # V101FIX: the lists' right-hand strips are not compared
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('INP1_SIM', '../sim/build/sim')
@@ -59,7 +60,7 @@ def far(ppm, png):
 
 # 1. the key layer ---------------------------------------------------------------------------
 def keys_layer():
-    exe = '/tmp/inp1keys_%d' % os.getpid()
+    exe = scratch.DIR + '/inp1keys_%d' % os.getpid()
     r = subprocess.run(['gcc', '-O1', '-w', '-DKEYS_HOST', '-I', '../../lib', '-I', '../sim', '-o', exe,
                         '../../lib/keys.c', 'inp1keys.c'], capture_output=True, text=True)
     check(r.returncode == 0, 'inp1keys.c builds: ' + r.stderr[:300])

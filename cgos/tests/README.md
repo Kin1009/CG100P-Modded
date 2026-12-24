@@ -43,6 +43,28 @@
   `~/.cache/cg100-emu`, never in a repository.
 - `tests/out/cpu.txt`: the CPU seconds of each suite in the last run.
 
+## Without the OS image (V200CI)
+
+    cgos/tests/run.sh --public [suite ...]            every suite as far as it goes in a public checkout; what GitHub runs
+    cgos/tests/run.sh --public --update suite ...     and writes their numbers into public.txt
+
+- `cgos/sim/standin.py` makes a file shaped like the OS image out of this repository: our own fonts where Casio's would be, the Catalog's names, nothing
+  else. Screens look different with it, so what is compared with a real frame can't pass; values, words, rows found and keys can.
+- `public.txt`: for each suite how many checks pass that way, how many don't, its CPU seconds and what the rest needs (the OS image, the emulator, giac,
+  the processor's instruction counter ...). Fewer passing or more failing is "worse". A suite with 0 passing isn't started.
+- `public.py` copies the checkout to a temporary folder and gives the suites an empty home, so nothing private on your PC helps a check to pass.
+  `run.sh --touched` ends with the same for the suites whose own files changed, and says if public.txt needs another number.
+- On GitHub (`.github/workflows/build.yml`): one job builds, six run the suites, `result` writes the summary. If a suite is worse, it runs on the commit
+  before as well: what was no better there is not the change's fault.
+- A suite that opens a private file should go on without it: a check that fails, not a Python error, or none of its other checks count.
+
+## Temporary files (V200CI)
+
+- `import scratch` in a suite: everything it makes with tempfile (or as `scratch.DIR + '/name'`) is in one folder, deleted when it ends, also after an
+  error or a kill. No test names `/tmp` (groupstest looks).
+- runsuites.py gives each suite a TMPDIR of its own and deletes it. A suite that left something there itself FAILS.
+- `out/` keeps the texts of the last run; the emulator suites' work folders in it (1.4 GB) are deleted after a `--touched` or full run (`CG_KEEP=1`: kept).
+
 ## printf on the calculator (BC1)
 
 - The calculator's libc (fxlibc) has no `*` width or precision in printf (`"%.*s"`, `"%0*d"`): it skips the star and takes
@@ -290,5 +312,6 @@ separate characters, as builds before TOK1 typed it) gives the same text to the 
 - `menunumtest.py`: a number on a full-screen menu opens its row; past the last row, with Show Option Numbers off, with the + off.
 - `v200kin173test.py`: HOME behind its search; constants from the search; Question's letters; a number has EXE's animation; every calculation of
   Financial with its cards against the + off (144 random ones); what can be typed there and in Geometry's strip, wrong input, BACK and AC half way.
+- `v200syruptest.py`: the theme Syrup (its colours, bars and the drip, chosen and saved) and Version > TOOLS > Supporters (every name, scrolling, + off).
 - `ref_index.py`: the scraped frames for a suite. Where they can't be, the suite says "skipped N: ..." and score.py counts those neither way; where
   they belong (`ref/`, `CG_REF` or the maintainer's folder is there) a missing frame is a failure.
