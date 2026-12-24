@@ -1250,18 +1250,18 @@ help	wraps	825	dm_graph.c:290	(Ore's theorem doesn't show it: two that are not a
 help	wraps	591	dm_graph.c:405	Adjacent vertices stay adjacent, one to one: that is an isomorphism
 help	wraps	842	dm_graph.c:407	Isomorphic graphs have the same number of vertices and edges and the same degrees: these don't
 help	wraps	724	dm_graph.c:408	The degrees agree, but no way of matching the vertices keeps every edge (all tried)
-help	wraps	884	dm_graph.c:522	Whole numbers over 0 only. Use what else the question says: in an Eulerian graph every degree is even
-help	wraps	848	dm_graph.c:528	Degrees are given|Complete graph Kn|Complete bipartite Km,n|Tree with n vertices|Simple, v and e
-help	wraps	722	dm_graph.c:539	They add up to %d, an odd number. The sum of the degrees is 2 x edges, so it is even
-help	wraps	667	dm_graph.c:562	A connected graph with %d vertices has %d edges or more: it isn't connected
-help	wraps	650	dm_graph.c:564	A simple graph with these degrees (there may be others, connected or not):
-help	wraps	573	dm_graph.c:565	No simple graph has these degrees: it needs loops or double edges
-help	wraps	520	dm_graph.c:582	Not planar: a simple planar graph has e  3v - 6 = 9, K5 has 10
-help	wraps	754	dm_graph.c:583	Not planar: K5 is a subgraph of K%d (any 5 of its vertices), so by Kuratowski's theorem
-help	wraps	906	dm_graph.c:595	Eulerian when m and n are both even; Hamiltonian when m = n (from 2): a cycle changes sides at every step
-help	wraps	811	dm_graph.c:604	With %d vertices: v - 1 = %d edges. One fewer and it is not connected, one more makes a cycle
-help	wraps	1838	dm_graph.c:623	eulerian semi-eulerian hamiltonian planar graph simple-connected kuratowski ore theorem bipartite complement adjacency matrix degree vertex vertices edges faces simple connected tree k5 k3,3 subdivision
-help	wraps	986	dm_graph.c:626	handshaking lemma complete graph kn km,n k6 bipartite tree degree sequence number of edges hamiltonian cycles
+help	wraps	884	dm_graph.c:521	Whole numbers over 0 only. Use what else the question says: in an Eulerian graph every degree is even
+help	wraps	848	dm_graph.c:527	Degrees are given|Complete graph Kn|Complete bipartite Km,n|Tree with n vertices|Simple, v and e
+help	wraps	722	dm_graph.c:538	They add up to %d, an odd number. The sum of the degrees is 2 x edges, so it is even
+help	wraps	667	dm_graph.c:561	A connected graph with %d vertices has %d edges or more: it isn't connected
+help	wraps	650	dm_graph.c:563	A simple graph with these degrees (there may be others, connected or not):
+help	wraps	573	dm_graph.c:564	No simple graph has these degrees: it needs loops or double edges
+help	wraps	520	dm_graph.c:581	Not planar: a simple planar graph has e  3v - 6 = 9, K5 has 10
+help	wraps	754	dm_graph.c:582	Not planar: K5 is a subgraph of K%d (any 5 of its vertices), so by Kuratowski's theorem
+help	wraps	906	dm_graph.c:594	Eulerian when m and n are both even; Hamiltonian when m = n (from 2): a cycle changes sides at every step
+help	wraps	811	dm_graph.c:603	With %d vertices: v - 1 = %d edges. One fewer and it is not connected, one more makes a cycle
+help	wraps	1838	dm_graph.c:622	eulerian semi-eulerian hamiltonian planar graph simple-connected kuratowski ore theorem bipartite complement adjacency matrix degree vertex vertices edges faces simple connected tree k5 k3,3 subdivision
+help	wraps	986	dm_graph.c:625	handshaking lemma complete graph kn km,n k6 bipartite tree degree sequence number of edges hamiltonian cycles
 help	wraps	594	dm_lp.c:237	Two corners have it: every point of the edge between them is as good
 help	wraps	817	dm_lp.c:238	Or the objective line %s = k, moved %s without turning: the last point of the region it touches
 help	wraps	572	dm_lp.c:241	The corner's x and y are whole already, or another point is as good
@@ -4392,7 +4392,7 @@ row	250	284	cs_algo.c:610	travelling salesman, brute force
 row	250	93	cs_algo.c:624 cs_algo.c:624	Sort a List
 row	250	114	cs_algo.c:625 cs_algo.c:625	Search a List
 row	250	145	cs_algo.c:626	Graphs, Dijkstra
-row	250	60	cs_algo.c:626 dm_graph.c:628 sci_gcse_alg.inc:3939	Graphs
+row	250	60	cs_algo.c:626 dm_graph.c:627 sci_gcse_alg.inc:3939	Graphs
 row	250	49	cs_algo.c:627 cs_algo.c:627	Trees
 row	250	178	cs_algo.c:628	Reverse Polish (RPN)
 row	250	128	cs_algo.c:628	Reverse Polish
@@ -5185,12 +5185,12 @@ row	250	81	dm_graph.c:235	Graph as:
 row	250	264	dm_graph.c:235	Arcs (A to B)|Adjacency matrix
 row	250	46	dm_graph.c:235 dm_more.c:383 dm_net.c:198	Arcs:
 row	250	123	dm_graph.c:250	Not connected
-row	250	74	dm_graph.c:250 dm_graph.c:572 dm_graph.c:591	Eulerian
+row	250	74	dm_graph.c:250 dm_graph.c:571 dm_graph.c:590	Eulerian
 row	250	124	dm_graph.c:250	Semi-Eulerian
 row	250	210	dm_graph.c:250	Not Eulerian (nor semi-)
-row	250	104	dm_graph.c:250 dm_graph.c:591	Hamiltonian
+row	250	104	dm_graph.c:250 dm_graph.c:590	Hamiltonian
 row	250	214	dm_graph.c:250	Hamiltonian: not settled
-row	250	137	dm_graph.c:250 dm_graph.c:591	not Hamiltonian
+row	250	137	dm_graph.c:250 dm_graph.c:590	not Hamiltonian
 row	250	160	dm_graph.c:251	Planar, %d face%s
 row	250	56	dm_graph.c:251	Planar
 row	250	90	dm_graph.c:251	Not planar
@@ -5237,7 +5237,7 @@ row	250	110	dm_graph.c:389	Cycles of %d
 row	250	195	dm_graph.c:392	Match the vertices so:
 row	250	412	dm_graph.c:399	Each edge of graph 1 is then an edge of graph 2:
 row	250	100	dm_graph.c:449	Vertices v=
-row	250	75	dm_graph.c:449 dm_graph.c:528	Edges e=
+row	250	75	dm_graph.c:449 dm_graph.c:527	Edges e=
 row	250	73	dm_graph.c:449	Faces f=
 row	250	269	dm_graph.c:466	Vertices: a number, or with x, y
 row	250	244	dm_graph.c:466	Edges: a number, or with x, y
@@ -5248,7 +5248,7 @@ row	250	286	dm_graph.c:472	With letters all three are needed
 row	250	229	dm_graph.c:475	No connected planar graph
 row	250	159	dm_graph.c:475	has these numbers
 row	250	79	dm_graph.c:476 dm_graph.c:480	%s = %sd
-row	250	494	dm_graph.c:478 dm_graph.c:501	Euler's formula for a connected planar graph: v - e + f = 2
+row	250	494	dm_graph.c:478 dm_graph.c:500	Euler's formula for a connected planar graph: v - e + f = 2
 row	250	148	dm_graph.c:479	v - %sd + %sd = 2
 row	250	148	dm_graph.c:479	%sd - e + %sd = 2
 row	250	147	dm_graph.c:479	%sd - %sd + f = 2
@@ -5257,65 +5257,65 @@ row	250	174	dm_graph.c:486	v - e + f = %sd, not 2
 row	250	350	dm_graph.c:487	A connected planar graph can have these
 row	250	311	dm_graph.c:487	So it isn't a connected planar graph
 row	250	64	dm_graph.c:496	x = %sd
-row	250	89	dm_graph.c:497	%sy = %sd
-row	250	247	dm_graph.c:498	%s: v = %sd, e = %sd, f = %sd
-row	250	259	dm_graph.c:499	No positive whole numbers fit
-row	250	210	dm_graph.c:521	%s: %sd - %sd + %sd = 2
-row	250	379	dm_graph.c:521	(with e over 3v - 6 = %sd it can't be simple)
-row	250	225	dm_graph.c:522	Whole numbers over 0 only
-row	250	146	dm_graph.c:537	Degrees: 2,3,3,4
-row	250	92	dm_graph.c:537	at most 20
-row	250	189	dm_graph.c:537 dm_more.c:23	a comma between them
-row	250	205	dm_graph.c:538	Degrees: whole numbers
-row	250	235	dm_graph.c:539	No graph has these degrees
-row	250	81	dm_graph.c:540 dm_graph.c:601	%d edges
-row	250	205	dm_graph.c:541	Eulerian (if connected)
-row	250	255	dm_graph.c:541	Semi-Eulerian (if connected)
-row	250	274	dm_graph.c:541	Not Eulerian, not semi-Eulerian
-row	250	334	dm_graph.c:560	Sum of the degrees = %d = 2e, so e = %d
-row	250	174	dm_graph.c:561	%d of odd degree%s
-row	250	85	dm_graph.c:561	: Eulerian
-row	250	135	dm_graph.c:561	: semi-Eulerian
-row	250	274	dm_graph.c:561	 (0: Eulerian, 2: semi-Eulerian)
-row	250	338	dm_graph.c:563	e = v - 1: if it is connected, it is a tree
-row	250	210	dm_graph.c:569	n: a whole number from 1
-row	250	272	dm_graph.c:571	K%d: %d edges, each degree %d
-row	250	71	dm_graph.c:572	No cycle
-row	250	107	dm_graph.c:572 dm_graph.c:591	Not Eulerian
-row	250	90	dm_graph.c:572 dm_graph.c:591	not planar
-row	250	302	dm_graph.c:574	Edges: n(n - 1)/2 = %d x %d/2 = %d
-row	250	300	dm_graph.c:575	Every degree is %d, even: Eulerian
-row	250	418	dm_graph.c:575	All 4 vertices have degree %d, odd: not Eulerian
-row	250	325	dm_graph.c:575	Every degree is %d, odd: not Eulerian
-row	250	395	dm_graph.c:577	Hamiltonian: every two vertices are adjacent
-row	250	313	dm_graph.c:580	Hamiltonian cycles: (n - 1)!/2 = %sd
-row	250	266	dm_graph.c:583	(or e  3v - 6 = %d fails: e = %d)
-row	250	312	dm_graph.c:584	A spanning tree has n - 1 = %d edges
-row	250	212	dm_graph.c:588	m: a whole number from 1
-row	250	276	dm_graph.c:590	K%d,%d: %d vertices, %d edges
-row	250	146	dm_graph.c:593	Edges: m x n = %d
-row	250	456	dm_graph.c:594	Degrees: %d vertices of degree %d, %d of degree %d
-row	250	298	dm_graph.c:596	Planar: a side with 1 or 2 vertices
-row	250	527	dm_graph.c:596	Not planar: it has K3,3 as a subgraph (Kuratowski's theorem)
-row	250	439	dm_graph.c:597	Exactly two vertices of odd degree: semi-Eulerian
-row	250	322	dm_graph.c:603	A tree is connected and has no cycles
-row	250	343	dm_graph.c:605	It is planar with 1 face: %d - %d + 1 = 2
-row	250	191	dm_graph.c:608	Edges: a whole number
-row	250	295	dm_graph.c:610	No simple graph has so many edges
-row	250	166	dm_graph.c:611	It is not connected
-row	250	181	dm_graph.c:612	It must be connected
-row	250	172	dm_graph.c:612	It may be connected
-row	250	193	dm_graph.c:613	Complement: %d edges
-row	250	492	dm_graph.c:615	Most edges, simple: v(v - 1)/2 = %d (the complete graph)
-row	250	383	dm_graph.c:616	Fewest edges, connected: v - 1 = %d (a tree)
-row	250	288	dm_graph.c:617	The sum of the degrees is 2e = %d
-row	250	365	dm_graph.c:618	Planar needs e  3v - 6 = %d: it isn't planar
-row	250	318	dm_graph.c:618	Planar needs e  3v - 6 = %d: it may be
-row	250	187	dm_graph.c:623 dm_graph.c:623	Properties of a Graph
-row	250	162	dm_graph.c:624 dm_graph.c:624	Isomorphic Graphs
-row	250	215	dm_graph.c:625	Euler's Formula, v-e+f=2
-row	250	134	dm_graph.c:625	Euler's Formula
-row	250	158	dm_graph.c:626 dm_graph.c:626	Kn, Trees, Degrees
+row	250	89	dm_graph.c:496	%sy = %sd
+row	250	247	dm_graph.c:497	%s: v = %sd, e = %sd, f = %sd
+row	250	259	dm_graph.c:498	No positive whole numbers fit
+row	250	210	dm_graph.c:520	%s: %sd - %sd + %sd = 2
+row	250	379	dm_graph.c:520	(with e over 3v - 6 = %sd it can't be simple)
+row	250	225	dm_graph.c:521	Whole numbers over 0 only
+row	250	146	dm_graph.c:536	Degrees: 2,3,3,4
+row	250	92	dm_graph.c:536	at most 20
+row	250	189	dm_graph.c:536 dm_more.c:23	a comma between them
+row	250	205	dm_graph.c:537	Degrees: whole numbers
+row	250	235	dm_graph.c:538	No graph has these degrees
+row	250	81	dm_graph.c:539 dm_graph.c:600	%d edges
+row	250	205	dm_graph.c:540	Eulerian (if connected)
+row	250	255	dm_graph.c:540	Semi-Eulerian (if connected)
+row	250	274	dm_graph.c:540	Not Eulerian, not semi-Eulerian
+row	250	334	dm_graph.c:559	Sum of the degrees = %d = 2e, so e = %d
+row	250	174	dm_graph.c:560	%d of odd degree%s
+row	250	85	dm_graph.c:560	: Eulerian
+row	250	135	dm_graph.c:560	: semi-Eulerian
+row	250	274	dm_graph.c:560	 (0: Eulerian, 2: semi-Eulerian)
+row	250	338	dm_graph.c:562	e = v - 1: if it is connected, it is a tree
+row	250	210	dm_graph.c:568	n: a whole number from 1
+row	250	272	dm_graph.c:570	K%d: %d edges, each degree %d
+row	250	71	dm_graph.c:571	No cycle
+row	250	107	dm_graph.c:571 dm_graph.c:590	Not Eulerian
+row	250	90	dm_graph.c:571 dm_graph.c:590	not planar
+row	250	302	dm_graph.c:573	Edges: n(n - 1)/2 = %d x %d/2 = %d
+row	250	300	dm_graph.c:574	Every degree is %d, even: Eulerian
+row	250	418	dm_graph.c:574	All 4 vertices have degree %d, odd: not Eulerian
+row	250	325	dm_graph.c:574	Every degree is %d, odd: not Eulerian
+row	250	395	dm_graph.c:576	Hamiltonian: every two vertices are adjacent
+row	250	313	dm_graph.c:579	Hamiltonian cycles: (n - 1)!/2 = %sd
+row	250	266	dm_graph.c:582	(or e  3v - 6 = %d fails: e = %d)
+row	250	312	dm_graph.c:583	A spanning tree has n - 1 = %d edges
+row	250	212	dm_graph.c:587	m: a whole number from 1
+row	250	276	dm_graph.c:589	K%d,%d: %d vertices, %d edges
+row	250	146	dm_graph.c:592	Edges: m x n = %d
+row	250	456	dm_graph.c:593	Degrees: %d vertices of degree %d, %d of degree %d
+row	250	298	dm_graph.c:595	Planar: a side with 1 or 2 vertices
+row	250	527	dm_graph.c:595	Not planar: it has K3,3 as a subgraph (Kuratowski's theorem)
+row	250	439	dm_graph.c:596	Exactly two vertices of odd degree: semi-Eulerian
+row	250	322	dm_graph.c:602	A tree is connected and has no cycles
+row	250	343	dm_graph.c:604	It is planar with 1 face: %d - %d + 1 = 2
+row	250	191	dm_graph.c:607	Edges: a whole number
+row	250	295	dm_graph.c:609	No simple graph has so many edges
+row	250	166	dm_graph.c:610	It is not connected
+row	250	181	dm_graph.c:611	It must be connected
+row	250	172	dm_graph.c:611	It may be connected
+row	250	193	dm_graph.c:612	Complement: %d edges
+row	250	492	dm_graph.c:614	Most edges, simple: v(v - 1)/2 = %d (the complete graph)
+row	250	383	dm_graph.c:615	Fewest edges, connected: v - 1 = %d (a tree)
+row	250	288	dm_graph.c:616	The sum of the degrees is 2e = %d
+row	250	365	dm_graph.c:617	Planar needs e  3v - 6 = %d: it isn't planar
+row	250	318	dm_graph.c:617	Planar needs e  3v - 6 = %d: it may be
+row	250	187	dm_graph.c:622 dm_graph.c:622	Properties of a Graph
+row	250	162	dm_graph.c:623 dm_graph.c:623	Isomorphic Graphs
+row	250	215	dm_graph.c:624	Euler's Formula, v-e+f=2
+row	250	134	dm_graph.c:624	Euler's Formula
+row	250	158	dm_graph.c:625 dm_graph.c:625	Kn, Trees, Degrees
 row	250	203	dm_lp.c:4	Objective, constraints
 row	250	216	dm_lp.c:4	Nx|Ny|Nz|Nw|SSign|NValue
 row	250	68	dm_lp.c:5	Tableau
@@ -16700,6 +16700,10 @@ search words	-	164	compsci.c:61	minimum connector
 search words	-	144	compsci.c:61	chinese postman
 search words	-	148	compsci.c:61	route inspection
 search words	-	141	compsci.c:61	travelling sales
+search words	-	148	compsci.c:61	best lower bound
+search words	-	151	compsci.c:61	best upper bound
+search words	-	109	compsci.c:61	optimal tour
+search words	-	114	compsci.c:61	minimum tour
 search words	-	160	compsci.c:61	nearest neighbour
 search words	-	112	compsci.c:62	network flow
 search words	-	116	compsci.c:62	maximum flow
@@ -16802,8 +16806,8 @@ search words	-	182	dm_game.c:329	the rows|the columns
 search words	-	1522	dm_game.c:438	game theory pay-off matrix payoff play-safe strategy stable solution saddle point value of the game dominated strategy dominance mixed strategy optimal zero sum expected
 search words	-	971	dm_game.c:439	game theory linear programming simplex formulate mixed strategy value of the game pay-off matrix probability
 search words	-	609	dm_game.c:440	expected pay-off payoff probability strategy best reply game theory
-search words	-	520	dm_graph.c:624	isomorphism isomorphic graphs same graph correspondence
-search words	-	542	dm_graph.c:625	euler formula connected planar graph faces vertices edges x y
+search words	-	520	dm_graph.c:623	isomorphism isomorphic graphs same graph correspondence
+search words	-	542	dm_graph.c:624	euler formula connected planar graph faces vertices edges x y
 search words	-	323	dm_lp.c:64	0 or more|whole numbers|any numbers
 search words	-	1262	dm_lp.c:395	linear programming graph feasible region objective line vertex method maximise minimise profit cost inequalities constraints integer solution
 search words	-	59	dm_lp.c:395	x and y

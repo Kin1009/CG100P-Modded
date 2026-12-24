@@ -350,7 +350,7 @@ def lp_case(n, signs, box=True):
     if not any(c): c[0] = F(1)
     cons = []
     for _ in range(R.randint(1, 3)): cons.append(([F(R.randint(-2, 6)) for _ in range(n)], R.choice(signs), F(R.randint(0 if R.random() < .2 else 2, 24))))
-    cons = [x for x in cons if any(x[0])]
+    cons = [x for x in cons if any(x[0])] or [([F(1)] * n, 1, F(9))]
     if box: cons.append(([F(1)] * n, 1, F(R.randint(5, 15))))
     return c, cons
 def as_le(cons):
@@ -362,6 +362,31 @@ def as_le(cons):
 def lp_spec(c, cons):
     pad = lambda v: ':'.join([str(x) for x in v] + [''] * (4 - len(v)))
     return pad(c) + '/' + '/'.join('%s:%s:%s' % (pad(a), s if s > 1 else '', b) for a, s, b in cons)
+def with_m(x):                                   # '-5M+5', M: a very large number
+    if 'M' not in x: return F(x)
+    a, b = x.split('M')
+    return F(a + '1' if a in ('', '-') else a) * 10 ** 9 + F(b or 0)
+def tableaux(o):                                 # each one from the one before: its pivot by the rule, the ratios, the rows
+    G = [t for t in o.tabs if 'value' in t[0] and any(re.fullmatch(r'R\d+', x[0]) for x in t[1:])]
+    seen = 0
+    for t, u in zip(G, G[1:] + [None]):
+        h = t[0]; v = h.index('value'); num = lambda row: [with_m(x.strip('[]')) for x in row[1:v + 1]]
+        at = [(i, j) for i, x in enumerate(t[1:]) for j, y in enumerate(x[1:v + 1]) if y.startswith('[')]
+        if len(at) != 1: continue                # (the last one has none)
+        (i, j), A = at[0], [num(x) for x in t[1:]]
+        if A[0][j] >= 0 or A[0][j] != min(A[0][1:-1]) and 'I' not in h and 'Bland' not in o.text: return 'tableau: not the most negative'
+        rat_ = [(A[k][-1] / A[k][j], k) for k in range(1 + (t[1][0] == 'I'), len(A)) if A[k][j] > 0 and re.fullmatch('[-0-9/.]+', t[k + 1][-1] or '-')]
+        if A[i][j] <= 0 or A[i][-1] / A[i][j] != min(rat_)[0]: return 'tableau: not the least ratio'
+        for q, k in rat_:
+            if 'Ratio' in h and t[k + 1][h.index('Ratio')] != fmt_f(q): return 'tableau: ratio %s, not %s' % (t[k + 1][h.index('Ratio')], q)
+        if not u or [x for x in u[0] if x != 'Ratio'] != [x for x in h if x != 'Ratio']: continue        # (stage two leaves columns out)
+        p = [x / A[i][j] for x in A[i]]
+        want = [p if k == i else [x - A[k][j] * y for x, y in zip(A[k], p)] for k in range(len(A))]
+        if [num(x) for x in u[1:]] != want: return 'tableau: does not follow from the one before'
+        seen += 1
+    global followed; followed += seen
+followed = 0
+def fmt_f(x): return str(x.numerator) if x.denominator == 1 else '%d/%d' % (x.numerator, x.denominator)
 @test
 def simplex():
     l = []
@@ -379,7 +404,7 @@ def simplex():
             if (min(fv) < best) if least else (max(fv) > best): return None if 'for ever' in a else 'unbounded'
             x = [F(v) for v in re.findall('[xyzw] = ' + NUM, a)][:n]
             return first(eq(o.num('P = ' + NUM), best, 'P'), eq(sum(p * q for p, q in zip(c, x)), best, 'P at x'),
-                None if all(sum(p * q for p, q in zip(r, x)) <= r[n] for r in as_le(cons)) and min(x) >= 0 else 'x is not feasible')
+                None if all(sum(p * q for p, q in zip(r, x)) <= r[n] for r in as_le(cons)) and min(x) >= 0 else 'x is not feasible', tableaux(o))
         l.append(('Simplex Algorithm;%d;%s;%d' % (least, lp_spec(c, cons), k // 2 % 2), chk))
     # degenerate: ratios of 0 and ties; the classic one that goes round in circles
     l.append(('Simplex Algorithm;0;3/4:-20:1/2:-6/1/4:-8:-1:9::0/1/2:-12:-1/2:3::0/0:0:1:0::1;0', lambda o: None))
@@ -387,6 +412,7 @@ def simplex():
     l.append(('Simplex Algorithm;0;;0', lambda o: None if o.err else 'empty'))
     l.append(('Simplex Algorithm;0;1:1/1:q:::1:3;0', lambda o: None if o.err and 'Constraint 1' in o.err else 'wrong input'))
     cases('simplex', l)
+    check('tableaux followed', followed > 100, followed); print('%d tableaux, each from the one before' % followed)
     # Beale's example has fractions, and / parts the rows here: scaled up
     cases('simplex, Beale cycling', [('Simplex Algorithm;0;3:-80:2:-24/1:-32:-4:36::0/1:-24:-1:6::0/0:0:1:0::1;0', lambda o: eq(o.num('P = ' + NUM), 5, 'P'))])
 @test
@@ -443,7 +469,7 @@ def games():
         def chl(o, A=A, r=r, c=c):
             v = o.num('Value of the game: ' + NUM); p = [F(x) for x in re.findall('[A-Z]: ' + NUM, o.ans[1])]
             end = re.findall('Optimal: v = ' + NUM, o.text)
-            return first(eq(min(sum(p[i] * A[i][j] for i in range(r)) for j in range(c)), v, 'rows get'), eq(sum(p), 1), None if end else 'not to the end')
+            return first(eq(min(sum(p[i] * A[i][j] for i in range(r)) for j in range(c)), v, 'rows get'), eq(sum(p), 1), None if end else 'not to the end', tableaux(o))
         if r > 1: l.append(('Game as LP, Simplex;%s;0' % spec, chl))
     l.append(('Zero-Sum Game;1:2/3:;', lambda o: None if o.err and 'Row B, column Y' in o.err else 'a gap'))
     l.append(('Zero-Sum Game;=A:B|X:Y/1:4/3:2;Y', lambda o: None if 'Against Y always: play A, pay-off 4' in o.text else 'always'))
@@ -476,6 +502,7 @@ def graphs():
     l = []
     for k in range(90):
         n = R.randint(3, 7); es = net(n, R.randint(2, n * (n - 1) // 2) if k % 3 else n * (n - 1) // 2 - R.randint(0, 3), connected=k % 5 != 0)
+        if not es: continue
         used = sorted({x for e in es for x in e[:2]}); m = len(used); es = [(used.index(a), used.index(b), w) for a, b, w in es]
         S = {frozenset(e[:2]) for e in es}
         ham = m > 2 and any(all(frozenset((p[i], p[(i + 1) % m])) in S for i in range(m)) for p in ((0,) + q for q in itertools.permutations(range(1, m))))
@@ -676,7 +703,7 @@ def ways():
     def last(k): return subprocess.run([SIM] + re.sub('"([^"]*)"', lambda m: ' '.join(LET[c] for c in m.group(1)), k).split(), capture_output=True, env=dict(base, SIM_APP='os'), timeout=60).stdout[-396 * 224 * 3:]
     check('ways/no letter lock left in Calculate', last(left + ' HOME 1 7 PLUS 6 EXE') == last('HOME 1 7 PLUS 6 EXE'), 'the screen differs')
     check('ways/nor in the form opened again', last(left + ' BACK EXE') == last(left + ' DOWN DOWN DOWN BACK EXE'), 'the screen differs')
-    S = {'KRUSKAL': 'Minimum Spanning', 'ROUTE INSPECTION': 'Route Insp', 'TRAVELLING SALESPERSON': 'Travelling', 'SUPERSOURCE': 'Maximum Flow', 'LOWER AND UPPER CAPACITY': 'Maximum Flow', 'CRITICAL PATH': 'Critical', 'CASCADE DIAGRAM': 'Critical',
+    S = {'KRUSKAL': 'Minimum Spanning', 'ROUTE INSPECTION': 'Route Insp', 'TRAVELLING SALESPERSON': 'Travelling', 'BEST LOWER BOUND': 'Travelling', 'BEST UPPER BOUND': 'Travelling', 'SUPERSOURCE': 'Maximum Flow', 'LOWER AND UPPER CAPACITY': 'Maximum Flow', 'CRITICAL PATH': 'Critical', 'CASCADE DIAGRAM': 'Critical',
          'RESOURCE HISTOGRAM': 'Workers', 'SIMPLEX': 'Simplex', 'INITIAL SIMPLEX TABLEAU': 'Simplex', 'OBJECTIVE LINE': 'Graphical', 'ZERO SUM GAME': 'Zero-Sum', 'STABLE SOLUTION': 'Zero-Sum', 'EULERIAN': 'Properties', 'GRAPH SIMPLE': 'Properties', 'PLANAR': 'Properties',
          'ISOMORPHIC GRAPHS': 'Isomorphic', 'EULERS FORMULA': 'Euler', 'HUNGARIAN': 'Allocation', 'TRANSPORTATION': 'Transportation', 'BIN PACKING': 'Bin', 'QUICK SORT': 'Quick', 'DYNAMIC PROGRAMMING': 'Dynamic', 'DECISION TREE': 'Decision'}
     for w, name in S.items():

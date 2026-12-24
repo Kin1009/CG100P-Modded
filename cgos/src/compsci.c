@@ -58,7 +58,7 @@ bool cs_term(char const *q)
         "shortest path", "binary search", "linear search", "merge sort", "bubble sort", "run length", "turing", "interrupt", "fetch execute", "de morgan", "half adder", "full adder", "flip flop", "big o", "big data", "time complexity",
         "adjacency", "logic gate", "logic circuit", "regular expression", "regular language", "reverse polish", "subnet", "public key", "private key", "context free", "halting", "boolean",
         /* Discrete */
-        "kruskal", "prims", "spanning tree", "minimum spanning", "minimum connector", "chinese postman", "route inspection", "travelling sales", "nearest neighbour", "dijkstra",
+        "kruskal", "prims", "spanning tree", "minimum spanning", "minimum connector", "chinese postman", "route inspection", "travelling sales", "best lower bound", "best upper bound", "optimal tour", "minimum tour", "nearest neighbour", "dijkstra",
         "network flow", "maximum flow", "max flow", "minimum cut", "augmenting", "flow augment", "supersource", "supersink", "critical path", "critical activit", "activity network", "gantt", "cascade diagram", "resource histogram", "resource level",
         "simplex", "slack variable", "linear programming", "graphical method", "objective line", "play safe", "zero sum", "pay off", "payoff", "mixed strategy", "dominated strateg", "game theory",
         "planar", "kuratowski", "eulerian", "semi eulerian", "hamiltonian", "isomorphic graph", "bipartite", "bin packing", "first fit", "quick sort", "shuttle sort", "hungarian", "transportation", "stepping stone", "dynamic program", "decision tree",
