@@ -927,8 +927,20 @@ void theme_raw_rect(int x0, int y0, int x1, int y1)
 #define SHR_MAX 4
 static int16_t shr[SHR_MAX][4];
 static int shn;
+static void panel_row(int w, int h, int y, int *l, int *r, int *sl, int *sr);
 void theme_shadow_rect(int x0, int y0, int x1, int y1)
 {
+    if(!theme_cur && theme_behind_style() == BM_CASIO) return;
+    /* the round corners: in the pictures a black pixel where Casio has a dot is left to the dots, so here they are drawn */
+    for(int k = 0, w = x1 - x0 + 1, h = y1 - y0 + 1; k < 18; k++) {
+        int y = k < 9 ? k : h - 18 + k, l, r, sl, sr;
+        if(y0 + y < 0 || y0 + y >= DHEIGHT || x0 < 0 || x1 >= DWIDTH) continue;
+        uint16_t *row = gint_vram + DWIDTH * (y0 + y) + x0;
+        panel_row(w, h, y, &l, &r, &sl, &sr);
+        if(l < w) row[l] = row[r] = 0x0000;
+        for(int x = sl; x < l && x <= sr; x++) row[x] = 0x0000;
+        for(int x = l < w ? r + 1 : w; x <= sr; x++) row[x] = 0x0000;
+    }
     if(!theme_cur || shn >= SHR_MAX) return;
     shr[shn][0] = x0; shr[shn][1] = y0; shr[shn][2] = x1; shr[shn][3] = y1;
     shn++;
@@ -972,8 +984,8 @@ static void shadows(void)
 void theme_popup_rect(int x0, int y0, int x1, int y1)
 {
     anim_panel(x0, y0, x1, y1);         /* V110MYTHEME */
-    if(!theme_cur) return;
     theme_shadow_rect(x0, y0, x1, y1);
+    if(!theme_cur) return;
     if(x0 < 0) x0 = 0;
     if(y0 < 0) y0 = 0;
     if(x1 > DWIDTH - 1) x1 = DWIDTH - 1;

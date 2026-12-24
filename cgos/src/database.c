@@ -63,6 +63,7 @@ void db_panel(int id, int x, int y)
             y1 = r;
             break;
         }
+    if(y1 == ih - 1) y1++;              /* (Search and Not Found end one row early: the shadow's last) */
     int pw = DB_PANEL_W, ph = y1 - y0 + 1;
     pan[3] = 0;
     theme_popup_rect(FR_X + x + X0, FR_Y + y + y0, FR_X + x + X0 + pw - 1, FR_Y + y + y1);
@@ -71,7 +72,7 @@ void db_panel(int id, int x, int y)
             uint16_t *d = gint_vram + DWIDTH * (FR_Y + y + r) + FR_X + x + X0;
             uint16_t const *q = p + r * w + X0;
             for(int c = 0; c < pw && FR_X + x + X0 + c < DWIDTH; c++)
-                if(q[c] != 0xF81F && theme_panel_at(c, r - y0, pw, ph)) d[c] = q[c];
+                if((r == ih || q[c] != 0xF81F) && theme_panel_at(c, r - y0, pw, ph)) d[c] = r == ih ? 0x0000 : q[c];
         }
         pan[0] = (int16_t)(FR_X + x + X0); pan[1] = (int16_t)(FR_Y + y + y0); pan[2] = (int16_t)pw; pan[3] = (int16_t)ph;
         return;
