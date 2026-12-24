@@ -116,7 +116,7 @@ PAPERS = [
     ('Jun22 P32 Q2b', form(SL, 3, 'frac{3}{4}', '5', 3, 0, N, N, '0.5'), ['a=1.96 m/s²', '(down the slope)'], ['F=0.5×39.2', 'mg sin θ-F=ma']),
     ('Jun22 P32 Q3a', form(FM, '4', '-1', 'l', 'm', N, N, 1, '3', '1'), ['l-3m+7=0'], ['R=(l+4)i+(m-1)j N', '(l+4)÷(3) = (m-1)÷(1)']),
     ('Jun22 P32 Q3b', form(FM, '4', '-1', '2', 'm', N, N, 1, '3', '1', '4', N, N, '4'), ['m=3', 'Distance from the start=12.6 m'], ['a=1.5i+0.5j m/s²', 's=12i+4j m']),
-    ('Jun22 P32 Q4', form(LD, 1, 2, 'frac{3}{5}', '2a', N, N, N, '2m', '1.5a'), ['T=', '(6)÷(5)', '(57)÷(25)', '(8)÷(19)'], ['T×2a=Mg×a cos θ+2Mg×1.5a cos θ', 'T=2Mg cos θ', 'Up: R+T cos θ=Mg+2Mg', 'F=T sin θ', 'T=(6)÷(5)Mg', 'R=(57)÷(25)Mg', '(24)÷(25)Mg=μ×(57)÷(25)Mg']),
+    ('Jun22 P32 Q4', form(LD, 1, 2, 'frac{3}{5}', '2a', N, N, N, '2m', '1.5a'), ['T=', '(6)÷(5)', '(57)÷(25)', '(8)÷(19)'], ['T×2a=Mg×a cos θ+2Mg×1.5a cos θ', 'T=2Mg cos θ', 'Up: R+T cos θ=Mg+2Mg', 'F=T sin θ', 'T=(6)÷(5)Mg', 'R=(57)÷(25)Mg', '(24)÷(25)Mg≤μ×(57)÷(25)Mg']),
     ('Jun22 P32 Q5a', form(PJ, N, 0, N, N, N, N, N, N, N, N, N, '120'), ['U² sin θ cos θ=588'], ['120=U cos θ×t', '0=U sin θ×t']),
     ('Jun22 P32 Q5bc', form(PJ, N, 0, N, N, N, N, N, N, N, N, N, '120', '10'), ['U²=1960', 'U=44.3 m/s'], ['U² sin²θ=196', 'air resistance']),
     ('Jun23 P32 Q2', form(SL, 0, '0', '5', 4, 1, '28', N, N, '1.4'), ['R=49 N', 'F=21 N', '(3)÷(7)'], ['28-F=5×1.4', '21=μ×49']),
@@ -132,11 +132,11 @@ PAPERS = [
     ('Jun24 P32 Q4c', form(VA, 0, '3t^{frac{1}{2}}', '-frac{3}{8}t²', N, N, N, N, N, N, 3, 3, '-1', '-27'), ['t=9 s'], []),
     ('Jun24 P32 Q5', form(PJ, '35', 3, 'frac{3}{4}'), ['R=120 m', 'H=22.5 m', '(x²)÷(160)'], ['x=35×0.8×t', 'y = (3)÷(4)x-(x²)÷(160)']),
     ('Jun24 P32 Q6', form(LD, 1, 3, 'frac{4}{3}', '2a', '1.5a'), ['(2)÷(5)', '(8)÷(19)'], ['T×1.5a=Mg×a cos θ', 'T=(2)÷(5)Mg', 'R=Mg-(2)÷(5)Mg×0.6']),
-    ('Jun22 P1 Q9', form(VP, N, N, N, '2', '3', '-4', '5', '0', '-2'), ['√(29)', '√(517)', 'ABC is isosceles'], ['AB=2i+3j-4k', '|AC|=√(29)']),
-    ('Jun22 P2 Q13a', form(VP, '4', '-3', '5', '0', '4', '6', '-16', 'p', '10'), ['p=32'], ['AB=-4i+7j+k', 'k=5']),
+    ('Jun22 P1 Q9', form(VP, N, N, N, N, '2', '3', '-4', '5', '0', '-2'), ['√(29)', '√(517)', 'ABC is isosceles'], ['AB=2i+3j-4k', '|AC|=√(29)']),
+    ('Jun22 P2 Q13a', form(VP, N, '4', '-3', '5', '0', '4', '6', '-16', 'p', '10'), ['p=32'], ['AB=-4i+7j+k', 'k=5']),
     ('Jun22 P2 Q13b', form(VL, N, N, N, '0', '4', '6', '-16', '32', '10', '4', '-3', '5'), ['OD=20j+30k', '10√(13)'], []),
-    ('Jun23 P2 Q6', form(VP, '12', '0', N, '0', '16', N, '50', '136', N, '22', '24'), ['a trapezium', '176+28√(17)'], ['AD=0.2 BC: parallel']),
-    ('Jun24 P2 Q7a', form(VP, '2', '-3', '5', '5', '6', '8'), ['AB=3i+9j+3k'], ['AB=OB-OA']),
+    ('Jun23 P2 Q6', form(VP, N, '12', '0', N, '0', '16', N, '50', '136', N, '22', '24'), ['a trapezium', '176+28√(17)'], ['AD=0.2 BC: parallel']),
+    ('Jun24 P2 Q7a', form(VP, N, '2', '-3', '5', '5', '6', '8'), ['AB=3i+9j+3k'], ['AB=OB-OA']),
 ]
 #--- 2. by hand ----------------------------------------------------------------------------------------------------------
 HAND = [
@@ -183,11 +183,13 @@ HAND = [
     ('stages, the total a letter', form(ST, '0', '4', '10', N, '14', N, '0', '6', N, N, N, 'k'), ['(k)÷(3)-(190)÷(3)'], ['v₃ = (k)÷(3)-(190)÷(3)']),
     # H=k+(20 sin30)²/19.6=k+250/49
     ('thrown from a height k', form(PJ, '20', 0, '30', N, N, 'k'), ['(250)÷(49)'], ['H=k+(250)÷(49)', '-k=20×sin 30°×t']),
-    ('p for a straight line', form(VP, '1', '2', '3', '3', '5', '7', '7', 'p', '15'), ['p=11', 'type its value'], ['k=3']),
-    ('never a straight line', form(VP, '0', N, N, '1', '1', N, '2', 'p', '1'), ['Never in a straight line'], []),
-    ('in a straight line', form(VP, '1', '1', '1', '2', '2', '2', '3', '3', '3'), ['A, B, C are in a straight line'], []),
+    ('p for a straight line', form(VP, N, '1', '2', '3', '3', '5', '7', '7', 'p', '15'), ['p=11', 'type its value'], ['k=3']),
+    ('never a straight line', form(VP, N, '0', N, N, '1', '1', N, '2', 'p', '1'), ['Never in a straight line'], []),
+    ('in a straight line', form(VP, N, '1', '1', '1', '2', '2', '2', '3', '3', '3'), ['A, B, C are in a straight line'], []),
     # 1+2k=7-m, 2+6k=1+2m: k=1.1
     ('a point on a line, two dimensions', form(VL, '1', '2', N, '3', '8', N, '7', '1', N, '-1', '2'), ['OD=3.2i+8.6j'], ['μ=3.8']),
+    # s=5p+3x25/2 (V110MATHS2: letters in it now)
+    ('constant acceleration in p', form('constant acceleration', N, 'p', N, '3', '5'), ['5p+(75)÷(2)', 'p+15'], []),
     ('no such point', form(VL, N, N, N, '1', '0', '0', '0', '1', '0', '0', '0', '1'), ['No such point D'], []),
 ]
 for (n, k, ans, wk), (a, w) in zip(PAPERS + HAND, par(lambda q: every(q[1]), PAPERS + HAND)):
@@ -204,7 +206,7 @@ NO = [('no way of moving chosen', form(SL, 0, '30', '2'), 'choose how it moves')
       ('only a height', form(PJ, N, 0, N, N, N, N, N, N, N, N, N, N, '10'), 'Give U or θ'), ('lengths in two letters', form(LD, 0, 0, '60', '2a', N, N, 'b'), 'the same letter'),
       ('a load, not where', form(LD, 0, 0, '60', '2a', N, N, N, '2'), 'Load from A'), ('two unknown letters', form(VA, 1, 'ct+d', N, N, N, N, N, N, N, 2, 0, '0'), 'Another letter'),
       ('stages out of order', form(ST, '0', N, N, N, '5'), 'in order'), ('stages that fight', form(ST, '0', '4', '10', '3'), "don't fit together"),
-      ('two points the same', form(VP, '1', '1', '1', '1', '1', '1', '3', '3', '3'), 'the same'), ('a letter where only a number goes', form('binomial distribution', '20', 'p'), 'Type a number here')]
+      ('two points the same', form(VP, N, '1', '1', '1', '1', '1', '1', '3', '3', '3'), 'the same')]
 for (n, k, s), r in zip(NO, par(lambda q: run(q[1], 1), NO)): check(n + ': says why', s in joined(r), joined(r))
 
 #--- 4. words, 5. AQA --------------------------------------------------------------------------------------------------------

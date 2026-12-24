@@ -103,7 +103,7 @@ static char const *const help_page[] = {
     "A wrong argument gives Argument ERROR with what was expected.",
     "#Settings: Calculate's and System's",
     "In Calculate, SETTINGS:",
-    "Unlimited Integers: whole numbers of any length (2^200).",
+    "Unlimited Integers: whole numbers up to 2700 digits (1000!).",
     "Exact ln and e: answers like ln(2) and e^2 stay exact.",
     "Error Reasons: a line under Math ERROR that says why.",
     "Lowercase Letters: ALPHA letters show as a, b, c. They are the same memories A, B, C.",
@@ -190,9 +190,8 @@ static void draw(int top, int shown)
 {
     os_clear();
     os_status(ev_angle == ANGLE_DEG ? &img_calc_status_deg : ev_angle == ANGLE_GRA ? &img_calc_status_gra : &img_calc_status);     /* V110FIXES: it said Rad in Degree */
-    for(int k = 0; k < shown && top + k < nrows; k++) {
+    for(int k = 0, y = TOP; k < nrows - top && page_row(y, PITCH, TOP, TO_PAGE); k++, y += PITCH, page_row_end()) {
         hline_t const *r = &rows[top + k];
-        int y = TOP + PITCH * k;
         if(r->style == H_HEAD) {
             os_text_raw(FR_X + LEFT_X, FR_Y + y, OSF_MENU, 0x001f, r->t);
             if(k > 0)                           /* a dotted rule over a heading */

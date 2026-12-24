@@ -111,7 +111,7 @@ Q = [
      ["P(X≤3)=0.2938575678"]),
     ("Jun25 q3 increasing for every x", "CATALOG COS 8 SQRT 6 SQUARE XTT MUL COS 8 COMMA DOT SQRT 9 8 2 SQUARE PLUS OK EXP XTT RIGHT EXE NEXTTAB",
      ["dy/dx = 0 has no real roots", "Increasing for every x", "Convex for every x (d²y/dx² > 0)"]),
-    ("Jun25 q6 estimate from the terms given", "CATALOG FRAC COS 8 9 7 COS XTT RPAR DOT SQUARE PLUS 4 XTT 8 MUL COS 9 8 DOT XTT MUL SQRT SQUARE 8 POW COS 8 COMMA DOWN OK LPAR 2 MINUS 3 XTT RPAR POW 5 RIGHT EXE 4 EXE 0 DOT 0 2 EXE NEXTTAB",
+    ("Jun25 q6 estimate from the terms given", "CATALOG FRAC COS 8 9 7 COS XTT RPAR DOT SQUARE PLUS 4 XTT 8 MUL COS 9 8 DOT XTT MUL SQRT SQUARE 8 POW COS 8 COMMA OK LPAR 2 MINUS 3 XTT RPAR POW 5 RIGHT EXE 4 EXE 0 DOT 0 2 EXE NEXTTAB",
      ["Estimate: x in the first 4 terms", "= 27.47936", "= 27.47948882"]),
     ("Jun25 q8 fractions, then the integral", "CATALOG 4 XTT 6 DIV COS XTT RPAR DOT EXP 6 XTT SQRT DIV COS 9 8 MUL OK XTT DIV LPAR 2 XTT SQUARE PLUS 3 XTT PLUS 1 RPAR EXE OK 2 DOWN 0 EXE 4 EXE NEXTTAB",
      ["x = -1: -1 = -A, so A = 1", "so B = -1", "Integral=ln((5)÷(3))"]),
@@ -126,7 +126,7 @@ Q = [
     ("Jun25 q17c binomial suitable?", "CATALOG 7 SQUARE XTT 8 DOT 2 XTT 6 COS XTT 8 SQRT SQUARE DOT FRAC COS 8 9 7 COS XTT RPAR OK 3 0 EXE 0 DOT 1 EXE NEXTTAB",
      ["Mean=np=30×0.1=3", "Variance=np(1-p)=30×0.1×(1-0.1)=2.7", "a sample's mean isn't near 3, or its variance isn't near 2.7"]),
     ("Jun25 q18a quartiles of a Normal", "CATALOG 8 9 6 7 XTT RPAR DOT POW COS MUL DIV 6 COS FRAC 1 DIV COS 9 8 OK 5 DOT 7 EXE 1 DOT 2 EXE NEXTTAB",
-     ["0.6745): 4.891 and 6.509", "Interquartile range=6.509-4.891=1.619"]),
+     ["0.6745): 4.891 and 6.509", "Interquartile range=6.50939-4.89061=1.619"]),
     ("Jun25 q18b test of a mean", "CATALOG SIN MINUS 4 9 DIV SIN SQUARE MUL COS MUL DOT DIV SQUARE MUL DIV DOT 7 SQUARE XTT 8 OK 5 DOT 7 EXE 1 DOT 2 EXE DOWN 5 EXE 1 6 0 EXE 5 DOT 6 EXE NEXTTAB",
      ["H1: μ<5.7", "P(x̄≤5.6)=0.1459", "0.1459 ≥ 0.05", "Do not reject H0.", "the mean ___ has decreased"]),
     ("Jun25 q19 a Venn diagram with one number missing", "CATALOG 2 SQUARE 8 8 DOT POW COS XTT COMMA 6 XTT 7 OK ALPHA PLUS COMMA ALPHA MINUS COMMA ALPHA 0 EXE DOWN 0 DOT 3 8 EXE 0 DOT 3 8 EXE 0 DOT 1 2 EXE 0 DOT 1 1 EXE 0 EXE DOWN DOWN 0 DOT 3 EXE NEXTTAB",
@@ -156,7 +156,7 @@ WORDS = [
     ("temperature", "Model: a Formula"), ("modelled equation", "Model: a Formula"),
     ("sector", "Arc and Sector"), ("previous term", "Geometric Series"),
 ]
-rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67) and y >= 72]
+rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67, 73) and y >= 72]
 def picture(keys):
     e = dict(os.environ)
     for k in ('SIM_VANILLA', 'SIM_APP', 'SIM_STORE', 'SIM_RAD', 'SIM_LOWER', 'SIM_THEME', 'SIM_FULL', 'SIM_BOARD'): e.pop(k, None)

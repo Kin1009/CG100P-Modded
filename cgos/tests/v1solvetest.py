@@ -94,7 +94,7 @@ HOME_Q = ['HOME', 'CATALOG'] + word('question')
 PICK = HOME_Q + ['EXE']
 def solve(type_words, *givens):
     return PICK + word(type_words) + ['EXE'] + keys(*givens)
-rows = lambda r: [t for k, x, y, t in sorted(r['shown'], key=lambda s: s[2]) if k == 'TEXT' and x == 44 and y >= 72]
+rows = lambda r: [t for k, x, y, t in sorted(r['shown'], key=lambda s: s[2]) if k == 'TEXT' and x in (44, 73) and y >= 72]
 head = lambda r: [t for k, x, y, t in sorted(r['shown'], key=lambda s: (s[2], s[1])) if y < 120 or k == 'MATH']
 
 jobs = {}
@@ -139,7 +139,7 @@ Q['binomial 7357/2 Jun24 Q9aii'] = solve('expansion', '{frac{1}{2-3x}}', 'EXE 3 
 Q['parts 7357/1 Jun23 Q8'] = solve('parts', '{xsin(4x)}', 'EXE EXE 0 EXE', '{frac{pi}{2}}', 'EXE EXE')
 Q['subst 7357/3 Jun23 Q8'] = solve('substitution', '{frac{x^{9}}{(x^{5}+2)^{3}}}', 'EXE', '{x^{5}+2}', 'EXE 0 EXE 1 EXE EXE')
 Q['subst 7357/2 Nov20 Q5'] = solve('substitution', '{xsqrt{4x+1}}', 'EXE', '{4x+1}', 'EXE', '{-frac{1}{4}}', 'EXE 6 EXE EXE')
-Q['newton 7357/1 Jun18 Q8b'] = solve('newton', '{x-2sin(x)}', 'EXE EXE EXE EXE EXE EXE EXE DOWN EXE SHIFT 7 EXE 2 EXE EXE EXE EXE')
+Q['newton 7357/1 Jun18 Q8b'] = solve('newton', '{x-2sin(x)}', 'EXE EXE EXE EXE EXE EXE DOWN EXE SHIFT 7 EXE 2 EXE EXE EXE EXE')
 Q['vectors 7357/2 Jun25 Q17'] = solve('vector', 'MINUS 3 EXE 5 EXE 1 EXE 5 EXE 4 EXE MINUS 2 EXE 1 EXE MINUS 1 EXE 0 EXE EXE')
 Q['btest 7357/3 Jun22 Q19'] = solve('binomial hypothesis', '35 EXE 0.42 EXE EXE DOWN EXE 10 EXE 18 EXE EXE')
 Q['ntest 7357/3 Jun22 Q17'] = solve('normal hypothesis', '34 EXE 4.5 EXE EXE DOWN EXE 2.5 EXE 30 EXE 36.2 EXE EXE EXE')
@@ -212,7 +212,7 @@ check('+ off: Casio\'s four TOOLS items, no Solve a Question', 'Solve a Question
 # 2. what each mark scheme gives (answers in the headline, method lines in the Working)
 EXPECT = {
     'stat 7357/1 Jun19 Q13': (['(b) min'], ['Quotient rule', 'dy/dx = 0: x = (2)÷(3)', 'Rejected (undefined): x=0', 'minimum']),
-    'stat cubic': (['(a) dy/dx=', '(b) max (-1, 10)', 'min (3, -22)'], ['dy/dx=3x²-6x-9', 'x = -1 or x = 3', 'maximum', 'minimum']),
+    'stat cubic': (['(a) dy/dx=', '(b) max ', '(-1, 10)', 'min ', '(3, -22)'], ['dy/dx=3x²-6x-9', 'x = -1 or x = 3', 'maximum', 'minimum']),
     'tangent 7357/1 Jun22 Q5': (['(b) Gradient=', '-32', 'Point ', '(0, 16)', 'y=-32x+16'], ['dy/dx = 4(0-2)³ = -32', 'y = (0-2)', 'y=-32x+16']),
     'normal 7356/1 Jun19 Q9b': (['y=3x-6'], ['dy/dx = (24)÷(8) = 3', 'y=-(x)÷(3)+(2)÷(3)', 'x+3y=2']),
     'area 7356/2 Nov20 Q9c': (['(a) x=', '(-2, 0, 2)', '(b) Area=', '8'], ['-x(x-2)(x+2)=0', '= -4', '= 4', 'Area = |-4| + 4 = 8']),

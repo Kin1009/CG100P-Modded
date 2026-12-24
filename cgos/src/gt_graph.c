@@ -1886,6 +1886,7 @@ static void trace_screen(void)
         bool o1, o2;
         double h = (gt_xmax - gt_xmin) * 1e-6;
         int was = calc_rad_fn(tr.fi);                   /* UX7: dy/dx in radians with + on */
+        if(was != ev_angle && h > 1e-5) h = 1e-5;       /* (1080 degrees wide: sin's slope at 0 came to 0.9999) */
         double d = (gt_fval(tr.fi, tr.x + h, &o1) - gt_fval(tr.fi, tr.x - h, &o2)) / (2 * h);
         bool rad = false;
         if(was != ev_angle) {
@@ -2271,6 +2272,34 @@ void gt_angle_toggle(void)
     if(trig) { trig_window(ev_angle, w); set_window(w); }
 }
 
+/* CG100+: a graph with sin, cos or tan in Degree on the window a new calculator has (12 degrees wide: a flat
+   line). The page before the first drawing starts from the Trigonometric preset, and shows it. Not when
+   x is outside them too, in this row or another: 1080 wide, x²-3 is one upright line and x cos x a wall of them */
+static void trig_first(void)
+{
+    double const nw[6] = { -6.3, 6.3, 1, -3.1, 3.1, 1 };
+    if(!os_extras || ev_angle == ANGLE_RAD || gt_xmin != nw[0] || gt_xmax != nw[1] || gt_xscl != nw[2]
+       || gt_ymin != nw[3] || gt_ymax != nw[4] || gt_yscl != nw[5]) return;
+    bool any = false;
+    for(int i = 0; i < NFUNC; i++) {
+        char t[256];
+        if(!gt_yfn(i)) continue;
+        m2_to_ascii(gt_fn[i].e, t, sizeof t);
+        t[255] = 0;
+        int in = 0;                         /* brackets open since sin( ; (asin( and the rest go from -1 to 1) */
+        for(char const *q = t; *q; q++) {
+            if(in) in += (*q == '(') - (*q == ')');
+            else if((!strncmp(q, "sin(", 4) || !strncmp(q, "cos(", 4) || !strncmp(q, "tan(", 4)) && (q == t || q[-1] != 'a'))
+                any = true, in = 1, q += 3;
+            else if(*q == 'x' && q[1] != 'p') return;
+        }
+    }
+    if(!any) return;
+    double w[6];
+    trig_window(ev_angle, w);
+    set_window(w);
+}
+
 static bool preset_menu(void (*under)(void))
 {
     static popitem_t const pre[4] = { { "Initialize", NULL, 0 }, { "Trigonometric", NULL, 0 },
@@ -2313,6 +2342,7 @@ bool gt_view_window(void (*under)(void), bool with_draw)
 {
     static char v[10][24];
     int sel = 0, d = with_draw ? 1 : 0;
+    if(with_draw && under == gt_behind_func) trig_first();
     while(1) {
         double dot = (gt_xmax - gt_xmin) / (GX1 - GX0);
         double vv[10] = { gt_xmin, gt_xmax, gt_xscl, dot, gt_ymin, gt_ymax, gt_yscl, tmin, tmax, tpitch };
@@ -4203,9 +4233,37 @@ static void kps_screen(void)
         kp_label(c, r, t, kp[i].kinds & KP_MAX ? 1 : kp[i].kinds & KP_MIN ? 2 : 0);
     }
 }
-static void kps_frame(void) { kps_screen(); dupdate(); }
+static char kp_one[24];         /* "Drawn with k=1", or "" */
+static void kps_frame(void)
+{
+    kps_screen();
+    if(kp_one[0]) gt_readout(10, at_bottom(199), OS_BLACK, kp_one);
+    dupdate();
+}
 
+static void keypoints(void);
+/* a letter that holds 0 (nobody gave k a value) flattens the sketch to a point: it is drawn with 1 here, and says so
+   (9MA0/02 Oct21 Q11: k-|2x-3k| had its peak on the origin and no crossings) */
 void gt_keypoints(void)
+{
+    value_t *was = malloc(26 * sizeof *was);    /* (3 KB: not the stack) */
+    if(!was) { keypoints(); return; }
+    uint32_t set = 0;
+    int n = 0;
+    for(int i = 0; i < gt_nfn; i++) if(gt_fn[i].on && gt_yfn(i) && !m2_empty(gt_fn[i].e)) set |= gt_letter_set(i);
+    kp_one[0] = 0;
+    for(int v = 0; v < 26; v++) {
+        if(!(set >> v & 1) || ev_vars[v].d != 0) { set &= ~(1u << v); continue; }
+        was[v] = ev_vars[v];
+        ev_vars[v] = ev_real(1);
+        int l = (int)strlen(kp_one);
+        if(n++ < 3) snprintf(kp_one + l, sizeof kp_one - l, "%s%c=1", l ? ", " : "Drawn with ", m2_shown_letter('A' + v));
+    }
+    keypoints();
+    for(int v = 0; v < 26; v++) if(set >> v & 1) ev_vars[v] = was[v];
+    free(was);
+}
+static void keypoints(void)
 {
     int first = gt_first_graph();
     if(first < 0) return;

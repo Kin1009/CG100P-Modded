@@ -668,6 +668,120 @@ static int tlen_v101(cx a)
     return n >= (int)sizeof b - 2 ? 9999 : n;
 }
 
+/* EDXFIX5: one function of two angles, times the same thing on both sides: cos x cot x = cos x cot(3x-50),
+   cos 3x = sin x (cos(90-x)). The common part is 0, or the angles are equal but for the turns: every root exactly.
+   0: not that kind, or not the nr roots the search found */
+static cx trig_of(int k, cx u)          /* sin cos tan, then cosec sec cot */
+{
+    cx f = c_fn(k % 3 == 0 ? F_SIN : k % 3 == 1 ? F_COS : F_TAN, u);
+    return k < 3 ? f : c_powi(f, -1);
+}
+static bool fits(cx e, cx h, int s, cx k0)      /* the same at seven values of the letter */
+{
+    int n = 0;
+    cx rad = k0 ? k0 : c_int(1);
+    e = to_radians(e, rad); h = to_radians(h, rad);
+    for(int i = 0; i < 7; i++) {
+        double x = (0.137 + 0.713 * i) * (k0 ? 57.3 : 1), a = F(e, s, x), b = F(h, s, x);
+        if(!isfinite(a) || !isfinite(b)) continue;
+        if(!(fabs(a - b) < 1e-9 * (1 + fabs(a)))) return false;
+        n++;
+    }
+    return n > 3;
+}
+static int put_in(cx *v, int n, cx x, double eps)       /* in order, once each */
+{
+    double d = cas_eval(x, NULL);
+    int i = n;
+    for(int j = 0; j < n; j++) if(fabs(cas_eval(v[j], NULL) - d) < eps) return n;
+    if(n == MAXR) return n;
+    for(; i && cas_eval(v[i - 1], NULL) > d; i--) v[i] = v[i - 1];
+    v[i] = x;
+    return n + 1;
+}
+static cx same_fn(cx eq, int s, cx lo, cx hi, cx k0, double const *roots, int nr, double tiny)
+{
+    static char const *const name[] = { "sin", "cos", "tan", "cosec", "sec", "cot" };
+    cx ks[8], ang[2], a[2], b0, out[MAXR], v[MAXR], why;
+    int in[2] = { 0 }, na = 0, ib = -1, w = cas_work_n(), no = 0, nv = 0, k = 0, turn = 0;
+    char t[80];
+    if(c_type(eq) != C_REL || !nr) return 0;
+    for(int i = 0; i < 2; i++) {                /* f - g = 0 is f = g */
+        cx z = c_arg(eq, i);
+        if(c_is(c_arg(eq, !i), 0) && c_type(z) == C_ADD && c_n(z) == 2) { eq = c_rel(R_EQ, c_arg(z, 0), c_neg(c_arg(z, 1))); break; }
+    }
+    for(int i = 0; i < 2; i++) for(int j = 0, n = kernels(c_arg(eq, i), s, ks, 0, 8), l; j < n; j++) {
+        cx u = c_arg(ks[j], 0);
+        for(l = 0; l < na && c_cmp(ang[l], u); l++) ;
+        if(l == 2 || !linear(u, s, &a[l], &b0)) return 0;
+        if(l == na) ang[na++] = u;
+        in[l] |= 1 << i;
+    }
+    /* B: an angle of one side only, the one with more x; the other side has only A */
+    for(int i = 0; na == 2 && i < 2; i++) if(in[i] < 3 && (in[0] | in[1]) == 3 && (ib < 0 || fabs(cas_eval(a[i], NULL)) > fabs(cas_eval(a[ib], NULL)))) ib = i;
+    if(ib < 0) return 0;
+    cx A = ang[!ib], B = ang[ib], Af = 0, R = c_arg(eq, in[ib] - 1), O = c_arg(eq, 2 - in[ib]), g = c_int(1), T = g;
+    bool mul = c_type(R) == C_MUL;
+    for(int i = 0; i < (mul ? c_n(R) : 1); i++) {       /* its side is g T(B) */
+        cx u = mul ? c_arg(R, i) : R;
+        int n = kernels(u, s, ks, 0, 8), j = 0;
+        while(j < n && c_cmp(c_arg(ks[j], 0), B)) j++;
+        if(j < n) T = c_mul(T, u); else g = c_mul(g, u);
+    }
+    cx q = c_div(O, g), quarter = c_div(half_, c_int(2));
+    while(k < 6 && !fits(T, trig_of(k, B), s, k0)) k++;
+    for(; k < 6 && turn < 8; turn++) {
+        Af = c_add(turn & 1 ? c_neg(A) : A, c_mul(c_int(turn >> 1), quarter));
+        if(fits(q, trig_of(k, Af), s, k0)) break;
+    }
+    if(k == 6 || turn == 8 || cas_error) return 0;
+    bool one = c_free_of(g, s);
+    cx ref[3] = { g, B, Af }, per = c_mul(c_int(k % 3 == 2 ? 2 : 4), quarter), gr = to_radians(g, k0 ? k0 : c_int(1));
+    if(c_cmp(O, c_mul(g, trig_of(k, Af))) || c_cmp(T, trig_of(k, B))) {
+        snprintf(t, sizeof t, one ? "%s(\x06" "1) = %s(\x06" "2)" : "(\x06" "0)%s(\x06" "1) = (\x06" "0)%s(\x06" "2)", name[k], name[k]);
+        cas_work_text("By the identities:", t, ref, 3);
+    }
+    if(!one) {                              /* the common part's own roots */
+        snprintf(t, sizeof t, "\x06" "0 = 0 or %s(\x06" "1) = %s(\x06" "2)", name[k], name[k]);
+        cas_work_text("So", t, ref, 3);
+        cx gs[8];
+        int ng = kernels(gr, s, gs, 0, 8);
+        for(int i = 0; i < nr; i++) {
+            if(fabs(F(gr, s, roots[i])) > 1e-7) continue;
+            cx x = exact_root(gr, s, roots[i], gs, ng, !k0, tiny);
+            v[nv++] = x && !(k0 && c_type(x) != C_NUM) ? x : c_flt(roots[i]);
+        }
+        cas_work_text("", nv ? "\x06" "0 = 0:" : "\x06" "0 = 0: none in the range", ref, 1);
+        if(nv) work_values("", c_sym(s), v, nv);
+        for(int i = 0; i < nv; i++) no = put_in(out, no, v[i], tiny);
+    }
+    double l = cas_eval(lo, NULL), h = cas_eval(hi, NULL), p = cas_eval(per, NULL), eps = 1e-7 * cas_eval(half_, NULL);
+    for(int j = 0; j < (k % 3 == 2 ? 1 : 2); j++) {     /* B = Af + n per; the other angle with the same sin or cos */
+        cx c1, c0;
+        ref[0] = B; ref[1] = !j ? Af : k % 3 ? c_neg(Af) : c_sub(half_, Af); ref[2] = per;
+        if(!linear(c_sub(B, ref[1]), s, &c1, &c0)) continue;
+        double ca = cas_eval(c1, NULL), cb = cas_eval(c0, NULL), y0 = (ca * l + cb) / p, y1 = (ca * h + cb) / p;
+        nv = 0;
+        for(int m = (int)ceil(fmin(y0, y1) - 1e-9); m <= floor(fmax(y0, y1) + 1e-9); m++) {
+            cx x = cas_simplify(c_div(c_sub(c_mul(c_int(m), per), c0), c1));
+            if(cas_error) return 0;
+            if(!undef_walk(eq, s, x, k0, &why)) nv = put_in(v, nv, x, eps);
+        }
+        cas_work_text("", k0 ? "\x06" "0 = \x06" "1 + \x06" "2n (n whole)" : "\x06" "0 = \x06" "1 + n\xa9\x06" "2 (n whole)", ref, 3);
+        if(nv) work_values("", c_sym(s), v, nv); else cas_work("None in the range", 0);
+        for(int i = 0; i < nv; i++) no = put_in(out, no, v[i], eps);
+    }
+    /* the same as the search's, no more and no fewer */
+    int hit = 0;
+    for(int i = 0; i < nr; i++) {
+        int j = 0;
+        while(j < no && fabs(cas_eval(out[j], NULL) - roots[i]) > 10 * eps) j++;
+        if(j < no) hit++; else if(!undef_walk(eq, s, c_flt(roots[i]), k0, &why)) hit = -99;
+    }
+    if(!no || hit != no || cas_error) { cas_error = 0; cas_work_trim(w); return 0; }
+    return c_list(out, no);
+}
+
 cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
 {
     cx f = eq;
@@ -735,7 +849,26 @@ cx cas_trigsolve(cx eq, int s, cx lo, cx hi, cx half)
     int nfac = 0, np = 0;
     char const *id = NULL;
     cx pk[8], pval[8];                                /* each function and a value it takes */
-    if(one_function(f0, s, &top, &fac, tops, Ks, &nfac, &id)) {
+    /* EDXFIX5: two angles, one with something added (3x-50): the double angles make a hopeless polynomial of it */
+    cx two, a0, b0;
+    cas_mark_t mark = cas_mark();
+    {
+        bool offs = false;
+        for(int i = 0; i < nk; i++) if(linear(c_arg(ks[i], 0), s, &a0, &b0) && !c_is(b0, 0)) offs = true;
+        if(offs && (two = same_fn(eq, s, lo, hi, k0, roots, nr, tiny))) return two;
+        cas_error = 0;
+    }
+    int w9 = cas_work_n();
+    bool how = one_function(f0, s, &top, &fac, tops, Ks, &nfac, &id);
+    if(!how) {                                      /* (what it built goes: "The expression is too large to work on") */
+        cas_error = 0;
+        cas_work_trim(w9);
+        cas_keep(mark, NULL, 0);
+        if((two = same_fn(eq, s, lo, hi, k0, roots, nr, tiny))) return two;
+        cas_error = 0;
+        cas_work_trim(w9);
+    }
+    if(how) {
         if(id && id_ref) cas_work_text(id, "\x06" "0", &id_ref, 1);
         else if(id) cas_work(id, 0);
         if(fac) cas_work("Factorise:", c_rel(R_EQ, fac, c_int(0)));
@@ -918,6 +1051,22 @@ char const *cas_rform_why;          /* WA1: why the picked form does not fit (no
 int cas_rform_used;                 /* UX7: the form answered (1..4) and -R in front */
 bool cas_rform_neg;
 
+/* a line that names the form, with the question's angle for x: R sin(2x+a) */
+static void rform_line(char const *t, cx u)
+{
+    char b[120];
+    int n = 0;
+    if(c_type(u) == C_SYM && c_kind(u) == S_X) { cas_work(t, 0); return; }
+    for(; *t && n < (int)sizeof b - 5; t++) {
+        bool in = c_type(u) == C_ADD && n && b[n - 1] == ' ';        /* sin (2x+30) */
+        if(*t != 'x') { b[n++] = *t; continue; }
+        if(in) b[n++] = '(';
+        b[n++] = 6; b[n++] = '0';
+        if(in) b[n++] = ')';
+    }
+    b[n] = 0;
+    cas_work_text("", b, &u, 1);
+}
 cx cas_rform(cx f, int s, int form, cx half)
 {
     static char why[80];
@@ -1019,7 +1168,7 @@ cx cas_rform(cx f, int s, int form, cx half)
         "R sin(x-\xe6\x40)=R cos\xe6\x40 sin x-R sin\xe6\x40 cos x", "R cos(x+\xe6\x40)=R cos\xe6\x40 cos x-R sin\xe6\x40 sin x",
         "R cos(x-\xe6\x40)=R cos\xe6\x40 cos x+R sin\xe6\x40 sin x" };
     if(negR) cas_work("No R>0 fits: write it as -(R form)", c_neg(f));
-    cas_work(expand_s[form], 0);
+    rform_line(expand_s[form], u);
     cas_work("R cos\xe6\x40" "=", Pa);
     cas_work("R sin\xe6\x40" "=", Qa);
     /* NOV1FIX3: R = √(1²+4²) = √17, as written for the mark */
@@ -1031,7 +1180,7 @@ cx cas_rform(cx f, int s, int form, cx half)
     if(tabs) cas_work("tan\xe6\x40" "=", tabs);          /* HOMES4: alpha, as R sin(x+alpha) is written */
     cas_work("\xe6\x40" "=", alpha);
     if(c_type(alpha) == C_FN) cas_work("\xe6\x40" " (decimal)=", c_flt(signed_alpha && !radians ? av * cas_eval(half, NULL) / M_PI : av));
-    if(signed_alpha) cas_work(why, 0);          /* UX7: "a>0, b<0: R sin(x-alpha) fits" */
+    if(signed_alpha) rform_line(why, u);          /* UX7: "a>0, b<0: R sin(x-alpha) fits" */
     /* max R where the inside is 90 deg (sin) or 0 (cos); min -R 180 deg further (swapped for -R) */
     cx at_max = fn == F_SIN ? quarter : c_int(0), at_min = c_add(at_max, half);
     if(negR) { cx t = at_max; at_max = at_min; at_min = t; }

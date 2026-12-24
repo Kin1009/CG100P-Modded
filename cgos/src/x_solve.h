@@ -32,17 +32,13 @@ enum { XS_STAT, XS_TANGENT, XS_AREA, XS_TRIG, XS_PFRAC, XS_BINOM, XS_COEF, XS_PA
        XS_NAPPROX, XS_LADDER, XS_STAGES, XS_VLINE,
        /* its statistics (x_solve_stats.h, x_eqx_stats.h) */
        XS_VENN, XS_TABLE, XS_BOTH, XS_PROFIT, XS_JOINT, XS_HIST, XS_HCURVE,
-       /* EDXALG: x_alg.c's; its Functions, Crossings and proofs are XS_FUNC, XS_DISC and XS_PROOF with that board (one row
-          for one task) */
-       XS_IMAGE, XS_FIT, XS_TERMS, XS_RECUR, XS_LOGAB,
+       /* EDXALG: x_alg.c's, in its own order (XA_IMAGE first); E: V110MATHS2 has its own XS_FUNC, XS_LOGS, XS_PROOF */
+       XS_IMAGE, XS_EFUNC, XS_FIT, XS_CROSS, XS_TERMS, XS_RECUR, XS_ELOGS, XS_EPROOF,
        /* EDXCALC: x_ecalc.inc */
        XS_WAVE, XS_N };
 int xs_shown(void);     /* how many of them the exam board has */
-bool xs_here(int t);    /* ... and whether it has this one (AQA's large data set is AQA's) */
-
-/* how many rows type t's form has with every board: Edexcel's own rows (x_eqx.c: more_rows) come after them, so x_solve.c
-   finds those here and never by a number of its own: a shared row added later moves them (x_eqx.c) */
-int xs_own_rows(int t);
+int xs_kept(int t);     /* the type that does t's job with this exam board: t itself, or Edexcel's own */
+bool xs_hidden(int t);  /* one below xs_shown() that it has not */
 
 /* where a solution goes (x_eqx.c's Result tab) */
 typedef struct {
@@ -61,6 +57,7 @@ bool xs_solve(int t, char const (*a)[200], uint8_t const *ch, xs_sink_t const *s
    9: 2 significant figures),
    set by the caller before xs_solve */
 extern int xs_acc;
+void xsi_fmt_acc(double v, char *out, int size);            /* fmt_acc: to the form's Accuracy: */
 
 /* V1SOLVE2: parts that are another type. After a solution, what the next type may take: the givens and the
    answers by what they are ("a=" an acceleration, "curve" the curve's equation, "line" a tangent found), as
@@ -69,6 +66,7 @@ char const *xs_carry_key(int t, char const *name);
 struct expr const *xs_carry_find(char const *key);
 void xs_carry_given(char const *key, struct expr const *e);     /* a given, unless an answer has that key */
 void xs_carry_clear(void);
+bool xs_carry_curve(void);
 
 /* V1SOLVE2: a differential equation's Rate: options (x_solve.c's de_dep[], de_ind[] in this order) */
 #define XS_DE_RATES "dy/dx|dy/dt|dx/dt|dh/dt|dP/dt|dV/dt|dN/dt|dA/dt|dm/dt|dr/dt|dt/dx|d\xe6\x47/dt"

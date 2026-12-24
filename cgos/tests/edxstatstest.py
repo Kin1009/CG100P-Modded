@@ -5,6 +5,7 @@ Each case is keys from HOME, its answers and its method lines, against Pearson's
 2024) or values worked out here by hand / SciPy with other numbers: never the calculator's own output.
 Prints 'passed N of M'."""
 import os, re, struct, subprocess, sys, tempfile
+from qnames import full
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -56,7 +57,7 @@ def decode(t):
 def run(ks, board=1, **env):
     e = dict(os.environ)
     for k in ('SIM_VANILLA', 'SIM_STORE', 'SIM_RAD', 'SIM_LOWER', 'SIM_THEME', 'SIM_FULL', 'SIM_SLOW', 'SIM_BOARD', 'SIM_ONBOARD'): e.pop(k, None)
-    e.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_FIELDLOG='1')
+    e.update(SIM_APP='os', SIM_TEXTLOG='1', SIM_MATHLOG='1', SIM_FIELDLOG='1', SIM_ALLROWS='1')      # (ALLROWS: its keys count the rows a choice makes idle too)
     if board is not None: e['SIM_BOARD'] = str(board)
     e.update(env)
     p = subprocess.run([SIM] + (ks.split() if isinstance(ks, str) else ks), capture_output=True, timeout=300, env=e)
@@ -75,27 +76,29 @@ def par(f, xs):
 def joined(r): return ' | '.join(r['texts'])
 
 
+N = None
 PICK = ['HOME', 'CATALOG'] + word('question') + ['EXE']
 def form(t, *f):
     """a type by its words, its fields: None empty, a number: that many DOWN in a choice, else typed"""
     ks = PICK + word(t) + ['EXE']
-    # these three have rows of every board before Edexcel's own: the questions here are written without them
-    if t == 'conditional': f = f[:7] + (f[11], None) + f[7:11]
-    if t in ('binomial distribution', 'normally distributed') and len(f) > 9: f = f[:9] + (None,) * 3 + f[9:]
-    own = {'conditional': 9, 'binomial distribution': 13, 'normally distributed': 13}.get(t, 99)      # then Edexcel's extra rows
-    f, more = f[:own], f[own:]
-    for v in f: ks += ['DOWN'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
+    # (V110MATHS3's rows, both boards': Two Events' neither (last here) and ratio, a second known x, the mean and variance given)
+    if t == 'conditional': f = f[:7] + (f[11], N) + f[7:11]
+    elif t in ('binomial distribution', 'normally distributed'): f = f[:9] + (N, N if t[0] == 'b' else 0, N) + f[9:]
+    elif t == 'histogram': f += (N, N)
+    own = {'conditional': 9, 'binomial distribution': 13, 'normally distributed': 13}.get(t, 99)      # Edexcel's extra rows: UP from Execute
+    if len(f) > own: f, more = f[:own], f[own:]
+    else: more = ()
+    for v in f: ks += ['EXE'] if v is None else ['EXE'] + ['DOWN'] * v + ['EXE'] if isinstance(v, int) else tok(v) + ['EXE']
     if any(v is not None for v in more):
-        if f[-1] is not None: ks += ['UP'] * len(more)      # (EXE went past them to Execute, DOWN goes to them)
-        for v in more: ks += tok(v) + ['EXE'] if v else ['DOWN']
-    return ks + ['NEXTTAB']
+        ks += ['UP'] * len(more)
+        for v in more: ks += (tok(v) if v else []) + ['EXE']
+    return ks + ['EXE']
 def every(ks, board=1):
     """the answers (all of them: the Result tab scrolled) and the Working"""
     r = run(ks + ['DOWN'] * 24, board)
     a = ' | '.join(t for f in r['frames'][len(ks):] for x, y, t in f)
     return a, '\n'.join(run(ks + ['TOOLS', 'EXE'], board)['work'])
 
-N = None
 # (name, keys, the answers wanted, method lines wanted in the Working)
 CASES = [
     #--- Venn Diagram
@@ -115,13 +118,13 @@ CASES = [
     # by hand: 0.1/(p+0.1), p from 0 to 0.6: 1 down to 1/7
     ('Venn, least P(B|A)=1/7', form('venn diagram', 'p', '0.3', N, '0.1', N, N, N, 'q', N, 0, 0, N, 0, N, 7), ['Max P(B|A)=1', 'Min P(B|A)=(1)÷(7)=0.1429'], []),
     #--- Two-Way Table
-    ('Jun22 Q5cef table', form('two way table venn', '740', '380', '65', '275', '90', '40', '260', '80', '5', N, N, N, 0),
+    ('Jun22 Q5cef table', form('two way table', '740', '380', '65', '275', '90', '40', '260', '80', '5', N, N, N, 0),
      ['All three: 481', 'H, A only: 123', 'H, Row 1 only: 247', 'Only H: 40', 'Row 1, A only: 259', 'Only A: 412', 'Only Row 1: 133', 'Outside: 130',
       '(263)÷(1825)=0.1441', '(728)÷(891)=0.8171'], ['740×0.65=481', '275×0.4+260×0.05=123']),
     # by hand: 15, 10, 2, 8 with H of 100
-    ('table, 2 rows', form('two way table venn', '30', '20', '50', '10', '40', '20', N, N, N, N, N, N, 0),
+    ('table, 2 rows', form('two way table', '30', '20', '50', '10', '40', '20', N, N, N, N, N, N, 0),
      ['All three: 15', 'H, A only: 2', 'H, Row 1 only: 10', 'Only H: 8', 'Outside: 32', 'P(H)=(35)÷(100)', '(25)÷(35)=0.7143'], []),
-    ('table, no percentages', form('two way table venn', '12', '18', N, '20', '10', N, N, N, N, N, N, N, 0), ['P(Row 1|A)=(12)÷(32)=0.375', 'P(A|Row 1)=(12)÷(30)=0.4'], []),
+    ('table, no percentages', form('two way table', '12', '18', N, '20', '10', N, N, N, N, N, N, N, 0), ['P(Row 1|A)=(12)÷(32)=0.375', 'P(A|Row 1)=(12)÷(30)=0.4'], []),
     #--- Two Normals, Both (the others: SciPy)
     ('Jun24 Q5bc both', form('two normals', '1.4', '0.15', '1.6', N, '330', '26', N, '300', 1), ['P(both)=0.0113'], ['P(both)=0.09121×0.1243', 'Assume the two are independent']),
     ('both, 25 and 90', form('two normals', '20', '3', '25', N, '100', '8', N, '90', 1), ['P(X>25)=0.04779', 'P(Y<90)=0.1056', 'P(both)=0.005049'], []),
@@ -172,7 +175,7 @@ BAD = [
     ('Binomial Test, n a letter', form('binomial hypothesis', 'k', '0.1', 2, '5', N), 'not a letter'),
     ('Two Normals, a letter', form('two normals', 'k', '0.15', '1.6', N, '330', '26', N, '300', 1), 'letter'),
     ('profit, a letter price', form('expected profit', '8', '0.05', '7.94', N, N, N, 'k', '50', N, N, N, N, '20', '500', 1), 'letter'),
-    ('table, a letter', form('two way table venn', 'k', '18', N, '20', '10', N, N, N, N, N, N, N, 0), 'letter'),
+    ('table, a letter', form('two way table', 'k', '18', N, '20', '10', N, N, N, N, N, N, N, 0), 'letter'),
     ('histogram, a letter', form('histogram', '0', 'k', '5', N, N, N, N, N, N, N, N, N, N, N, 0, N, N), 'letter'),
     ('Two Events, a letter', form('conditional', '0.6', 'p', N, N, N, N, 1, N, N, N, N, N), 'not a letter'),
     ('Two Events, independent, one value', form('conditional', '0.6', N, N, N, N, N, 1, N, N, N, N, N), 'give one more'),
@@ -213,9 +216,24 @@ for s in ('Negative: as ___ increases,', 'follow a curve', 'highest or lowest', 
 t = pages('DOWN DOWN DOWN EXE', 0)
 check('AQA: no Statistics Help', 'Statistics Help' not in t and 'Exact Values' in t)
 t = ' '.join(x for f in run(PICK + ['PGDOWN'] * 10, 0)['frames'] for _, _, x in f)
-check('AQA: none of the new types', not any(s in t for s in ('Venn Diagram: with Letters', 'Two-Way Table, Venn', 'Two Normals', 'Expected Profit', 'Same P(S', 'Curve on a Histogram')), t[-300:])
+check('AQA: none of the new types', not any(s in t for s in ('Two-Way Table, Venn', 'Two Normals', 'Expected Profit', 'Same P(S', 'Curve on a Histogram')), t[-300:])
 t = ' '.join(x for f in run(PICK + word('conditional') + ['EXE'] + ['DOWN'] * 8, 0)['frames'] for _, _, x in f)
-check('AQA: Two Events as it was', 'Independent:' in t and 'given not' not in t and 'Only A' not in t)
+check('AQA: Two Events as it was', 'Independent:' in t and 'given not' not in t and 'Neither' not in t)
+#--- the searches (V110MATHS3's types have the same words): Edexcel's own first, AQA's cars never with this board
+def first(q, b, home=False):
+    r = run((['HOME', 'CATALOG'] if home else PICK) + word(q), b)
+    return [t if b and t == 'Venn Diagram' else full(t) for y, t in sorted((y, t) for x, y, t in r['last'] if x in (44, 67, 73) and y >= 72)]
+for q, w in (('venn', 'Venn Diagram'), ('venn diagram', 'Venn Diagram'), ('two way table', 'Two-Way Table, Venn'), ('diagram', 'Venn Diagram'), ('sine model', 'Sine or Cosine Model'), ('rod peg', 'Ladder')):
+    for h in (False, True):
+        t = first(q, 1, h)
+        check('Edexcel finds its own: %s%s' % (q, ', HOME' if h else ''), t and t[0].startswith(w) and not t[0].startswith('Venn Diagram:'), t)
+check('AQA finds its own: venn', first('venn', 0)[0] == 'Venn Diagram: Three Sets')
+check('Large data set: the cars with AQA only', 'Cars' in first('large data set', 0)[0] and not any('Cars' in t for q in ('large data set', 'emissions', 'cars') for h in (False, True) for t in first(q, 1, h)))
+t = ' '.join(x for f in run(PICK + ['PGDOWN'] * 25, 1)['frames'] for _, _, x in f)
+check('... and in its list', 'Two-Way Table, Venn' in t and 'Cars' not in t)
+#--- the estimate uses every one of the terms shown when the series has no constant: by hand 0.2/3-0.04/9+0.002/9
+a, w = every(PICK + word('binomial expansion') + ['EXE', 'FRAC'] + tok('6x') + ['DOWN'] + tok('(3+x)²') + ['EXE', '3', 'EXE'] + tok('0.1') + ['EXE'] * 5)
+check('6x/(3+x)^2, 3 terms at 0.1 = 0.0624444', '0.06244444' in a, a[:300])
 t = ' '.join(x for f in run(PICK + word('binomial distribution') + ['EXE'] + ['UP'] * 4, 0)['frames'] for _, _, x in f)
 check('AQA: Binomial Distribution as it was', 'Aim' not in t)
 print('passed %d of %d' % (passed, total))

@@ -191,8 +191,8 @@ T AÊ≤1+cot
 T sin 2AÊ≤2sin A cos A
 T cos 2AÊ≤cos
 T A-sin
-T tan 2AÊ≤
 M (2tan A)π(1-tanÂ¬A)
+T tan 2AÊ≤
 T Mensuration
 T A circle, radius r, diameter d:
 T C=2ÊOr=ÊOd, A=ÊOr
@@ -265,8 +265,8 @@ M (ÂQx)π(n)
 M (ÂQfx)π(ÂQf)
 T Standard Normal, X~N(ÊK, ÊQ
 T ):
-T Z=
 M (X-ÊK)π(ÊQ)
+T Z=
 == gcse 20 rows
 T GCSE: Formulae
 T Perimeter, area and volume
@@ -278,14 +278,14 @@ T h the distance between them
 T Volume of a prism
 T =area of cross section©length
 T Circumference of a circle=2ÊOr=ÊOd
-T Area of a circle=ÊOr
 M Â¬
+T Area of a circle=ÊOr
 T r the radius, d the diameter
 T Quadratic formula
 T The solution of ax
 T +bx+c=0 where a\x110:
-T x=
 M (\x87bÂæ\x86(bÂ¬-4ac))π(2a)
+T x=
 T Pythagoras' Theorem and Trigonometry
 T In a right-angled triangle, 
 T c the hypotenuse:

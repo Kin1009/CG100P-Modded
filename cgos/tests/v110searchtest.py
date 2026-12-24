@@ -90,7 +90,8 @@ Q = [
     ('binomial expansion', None, 'Binomial  Expansions', ['Binomial Expansion', 'Bracket=']),
     ('area', None, 'Area  Equation', ['Curve y=']),
     ('stationary points', None, 'Stationary Points  Question', ['Stationary Points', 'Curve y=']),   # V200PAPERS: the question form before a command to type
-    ('hypothesis test', None, 'Hypothesis Test', ['Hypothesis Test', '1-Sample Z Test']),
+    # V200AQAMATHS: the two tests that show the hypotheses, the p-value and the conclusion before Statistics' own menu
+    ('hypothesis test', None, 'Binomial Hypothesis Test', ['Binomial Test', 'n=']),
     ('regression', None, 'Regression  Statistics', ['List 1']),
     ('standard deviation', None, 'Mean, SD, quartiles  1-Variable', ['List 1', 'TOOLS > Comment;  IQR = Q3 - Q1']),
     ('tangent', None, 'Tangent to y=f(x)', ['Sketch > Tangent Line']),
@@ -129,7 +130,7 @@ Q = [
     ('iorn', None, 'Iron (Fe, 26)  Periodic Table', ['26 Fe']),
     ('stastics', None, 'Statistics', ['List 1']),
     ('chian rule', None, 'diff()  dy/dx: Differentiate', ['diff(']),
-    ('hypothisis test', None, 'Hypothesis Test', ['1-Sample Z Test']),
+    ('hypothisis test', None, 'Binomial Hypothesis Test', ['Binomial Test', 'n=']),
     ('oxgyen', None, 'Oxygen (O, 8)  Periodic Table', ['8 O']),
     ('avagadro', None, 'Avogadro constant  Constants', ['Physico-Chemical']),
 ]
@@ -184,7 +185,9 @@ with ThreadPoolExecutor(16) as ex:
             b = base[i[0]][1]
             name = env.get('SIM_THEME') or 'Full Screen'
             check('%s in %s: the same rows' % (i[0], name), rc == 0 and rows(segs[-2]) == rows(b[-2]), '-> %r' % rows(segs[-2])[:3])
-            check('%s in %s: the same screen opened' % (i[0], name), sorted(texts(segs[-1])) == sorted(texts(b[-1])))
+            t, was = sorted(texts(segs[-1])), sorted(texts(b[-1]))
+            # (V200EDGES: Full Screen's 8 rows more can show the top of one more row, cut)
+            check('%s in %s: the same screen opened' % (i[0], name), t == was or 'SIM_FULL' in env and not set(was) - set(t) and len(t) <= len(was) + 2, t)
 
     # + off: the OS's HOME; + on: the hint
     van = run('HOME', SIM_VANILLA='1'); vcat = run('HOME CATALOG', SIM_VANILLA='1')

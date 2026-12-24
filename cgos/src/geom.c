@@ -2919,8 +2919,8 @@ static void ed_draw(void)
     bar(0, TOP, FR_W - 1, FR_H - 1, OS_WHITE);
     put(0, 24, OSF_MATH, BLUE, "Edit Animations");
     bool sb = ed_n > 7;
-    for(int r = 0; r < 7 && ed_top + r < ed_n; r++) {
-        int i = ed_top + r, y = 48 + 24 * r, k = ed_k[i];
+    for(int i = ed_top, y = 48; i < ed_n && page_row(y, 24, 48, TO_PAGE); i++, y += 24, page_row_end()) {
+        int k = ed_k[i];
         bool lit = i == ed_sel && !ed_typing;
         char t[40];
         ed_text(i, t);
@@ -3108,12 +3108,12 @@ static void tab_draw(void)
         if(lit) bar(x0, 24, x0 + 108, 42, OS_BLACK);
         put(x0 + 54 - (os_text_width(OSF_MENU, h) + 1) / 2, 25, OSF_MENU, lit ? OS_WHITE : OS_BLACK, h);
     }
-    for(int c = 0; c <= vis; c++) bar(18 + 114 * c, 48, 20 + 114 * c, 210, OS_BLACK);
-    for(int r = 0; r < 7 && ttop + r < tv_rows; r++)
+    for(int c = 0; c <= vis; c++) bar(18 + 114 * c, 48, 20 + 114 * c, at_bottom(210), OS_BLACK);
+    for(int r = ttop, y = 48; r < tv_rows && page_row(y, 24, 48, TO_PAGE); r++, y += 24, page_row_end())
         for(int c = 0; c < vis; c++) {
             char t[32];
-            cell6(tv[(ttop + r) * nc + tleft + c], t);
-            cells12(39 + 114 * c, 49 + 24 * r, 6, OS_BLACK, t);
+            cell6(tv[r * nc + tleft + c], t);
+            cells12(39 + 114 * c, y + 1, 6, OS_BLACK, t);
         }
     if(tv_rows > 7) sbar(48, 167, ttop, 7, tv_rows);
 }

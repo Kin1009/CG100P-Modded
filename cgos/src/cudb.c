@@ -229,8 +229,8 @@ static void draw_list(void)
     if(!nshown) { os_text(pxx(12), pxy(72), OSF_MENU, OS_BLACK, "No title has this."); return; }
     if(sel < top) top = sel;
     if(sel >= top + ROWS) top = sel - ROWS + 1;
-    for(int r = 0; r < ROWS && top + r < nshown; r++) {
-        int i = shown[top + r], y = 48 + 24 * r;
+    for(int r = 0, y = 48; r < nshown - top && page_row(y, 24, 48, TO_PAGE); r++, y += 24, page_row_end()) {
+        int i = shown[top + r];
         bool lit = top + r == sel;
         if(lit) {
             fill(0, y, list_end(nshown > ROWS), y + 23, OS_BLACK);         /* V101FIX */
@@ -589,11 +589,11 @@ static void draw_note(int scroll, bool cut)
     int lo = 0, hi = nvrows - 1;
     while(lo < hi) { int m = (lo + hi + 1) / 2; if(vrows[m].y <= scroll) lo = m; else hi = m - 1; }
     m2_clip(pxy(TOP), pxy(FR_H - 1));
-    for(int r = lo; r < nvrows; r++) {
+    for(int r = lo; r < nvrows; r++, page_row_end()) {
         vrow_t const *v = &vrows[r];
         int y = TOP + v->y - scroll;
         if(y >= FR_H) break;
-        if(y + v->h <= TOP) continue;
+        if(!page_row(y, v->h, TOP, TO_PAGE)) continue;
         int x = indent_of(v->kind);
         if(v->kind == ML_RULE) { if(y + 5 >= TOP) fill(4, y + 5, width, y + 5, GREY); continue; }
         if(v->kind == ML_QUOTE) fill(4, y < TOP ? TOP : y, 5, y + v->h - 1, LIGHT);
@@ -619,7 +619,6 @@ static void draw_note(int scroll, bool cut)
                 x += a->w;
                 continue;
             }
-            if(ty < TOP) { x += a->w; continue; }
             char t[160];
             casio_of(a->at, a->len, t, sizeof t);
             uint16_t col = v->kind == ML_H1 ? BLUE : OS_BLACK;
@@ -781,8 +780,7 @@ static void view_table(cudb_entry_t const *e)
             if(f) cell_text(b, n, &t, 0, c, s, sizeof s);
             else head_letters(c, s);
             text_bold(pxx(x + 4), pxy(TOP + 2), OS_BLACK, s);
-            for(int k = 0; k < vis && r0 + k < t.rows; k++) {
-                int r = r0 + k, y = TOP + 22 + 20 * k;
+            for(int r = r0, y = TOP + 22; r < t.rows && page_row(y, 20, TOP + 22, TO_PAGE); r++, y += 20, page_row_end()) {
                 bool lit = r == cr && c == cc;
                 if(lit) fill(x, y, x + w[c] - 1, y + 19, OS_BLACK);
                 cell_text(b, n, &t, r, c, s, sizeof s);
@@ -850,12 +848,12 @@ static bool page_load(pic_t *p, int k, cudb_page_t *pg, char *err, int esize)
 }
 
 /* the page scaled by s/16 (16 = 1:1), its pixel (sx, sy) at the frame's (0, TOP) */
-static uint16_t *page_row;         /* (heap: a row of the widest page) */
+static uint16_t *pic_row;         /* (heap: a row of the widest page) */
 static void draw_page(cudb_page_t const *pg, int s16, int sx, int sy, int y0, int h)
 {
-    if(!page_row) page_row = malloc(2 * CUDB_PAGE_W);
-    if(!page_row) return;
-    uint16_t *row = page_row;
+    if(!pic_row) pic_row = malloc(2 * CUDB_PAGE_W);
+    if(!pic_row) return;
+    uint16_t *row = pic_row;
     int w = VIEW_W;
     uint16_t *vram = gint_vram;
     int last = -1;
@@ -984,8 +982,8 @@ static void pic_loop(pic_t *pp, bool pdf, cimg_t const *raw)
     }
     free(pg.data);
     free(p.off);
-    free(page_row);
-    page_row = NULL;
+    free(pic_row);
+    pic_row = NULL;
 }
 
 //--- V101FILES: picture files (PNG, JPEG, BMP) -----------------------------------------

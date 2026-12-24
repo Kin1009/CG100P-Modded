@@ -31,10 +31,9 @@ static int g_pages;
 static uint8_t *g_blob;                     /* P2 address of the 1 KiB-aligned copy, or NULL */
 static bool g_os_side;
 static uint32_t g_phys;                     /* physical address of the code (RAM) */
-/* LATE text (cg100.cmake): its place in the address space is past the largest image (0x00680000), its memory is the heap's. In an
-   add-in without any, coldlink.py makes neither symbol */
-extern char late_ram[] __attribute__((weak));
-extern uint32_t const late_len __attribute__((weak));
+/* LATE packs (cg100.cmake): the area that SHARE ones take turns in, and those of HEAP, have their addresses past the largest image
+   (0x00680000) and their memory from the heap. In an add-in without any the linker script makes neither symbol */
+extern char far_ram[] __attribute__((weak)), far_end[] __attribute__((weak));
 
 static uint32_t volatile *data(void)
 {
@@ -91,15 +90,15 @@ bool cg_codemap_init(bool safe, uint32_t image_size)
     if(!phys || phys < 0x0C000000u) return false;
     int pages = (int)((image_size + 0xFFF) >> 12), image = pages, late = 0;
     uint8_t *text = NULL;
-    if(&late_len && late_len) {
-        /* the pages of the LATE text, and first a page that every address between the image and them shows (nothing reads there) */
-        int n = (int)((late_len + 0xFFF) >> 12) + 1;
+    if(&far_end[0] > &far_ram[0]) {
+        /* the pages of the packs, and first a page that every address between the image and them shows (nothing reads there) */
+        int n = (int)((uint32_t)(far_end - far_ram + 0xFFF) >> 12) + 1;
         uint8_t *raw = kmalloc(((uint32_t)n << 12) + 0xFFF, "_ld1");
         if(!raw) return false;
         text = (uint8_t *)(((uintptr_t)raw + 0xFFF) & ~(uintptr_t)0xFFF);
         memset(text, 0, (size_t)n << 12);
         purge(text, (size_t)n << 12);       /* it is written and read at its other address from here on */
-        late = (int)(((uintptr_t)late_ram - BASE) >> 12);
+        late = (int)(((uintptr_t)far_ram - BASE) >> 12);
         pages = late + n - 1;
     }
 
@@ -181,6 +180,11 @@ void cg_codemap_test(void)
 #endif
 
 uint32_t cg_codemap_phys(void) { return g_phys; }
+uint32_t cg_codemap_ram(void const *p)
+{
+    uint32_t i = ((uint32_t)(uintptr_t)p - BASE) >> 12;
+    return g_table && i < (uint32_t)g_pages ? (g_table[i] & PPN_MASK) | ((uint32_t)(uintptr_t)p & 0xFFF) : 0;
+}
 
 cg_codemap_stats_t cg_codemap_stats(void)
 {
@@ -196,6 +200,7 @@ cg_codemap_stats_t cg_codemap_stats(void)
 bool cg_codemap_init(bool safe, uint32_t image_size) { (void)safe; (void)image_size; return false; }
 void cg_codemap_quit(void) {}
 uint32_t cg_codemap_phys(void) { return 0; }
+uint32_t cg_codemap_ram(void const *p) { (void)p; return 0; }
 cg_codemap_stats_t cg_codemap_stats(void) { return (cg_codemap_stats_t){ 0 }; }
 
 #endif

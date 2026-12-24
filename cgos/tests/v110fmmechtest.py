@@ -9,6 +9,7 @@ question and the calculator types it.    tests/v110fmmechtest.py [-v]           
 4. + off (SIM_VANILLA=1): none of it.
 Prints 'passed N of M'."""
 import os, re, subprocess, sys
+from qnames import full
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
@@ -73,7 +74,7 @@ Q = [
      ["Width of the rim = 2r cos 30°", "u² > 2gr"]),
     ("Jun23 q10b", "0 FRAC 9 3 RPAR DOWN EXE DOWN DOWN DOWN EXE DOWN DOWN DOWN EXE 3 0 EXE DOWN DOWN DOWN 4 ALPHA 7 ALPHA COMMA EXE DOWN DOWN DOWN DOWN DOWN EXE",
      ["(5)÷(6)", "to the horizontal=56.44269024"]),
-    ("Jun23 q11", "0 4 6 COS MUL 7 EXE DOWN 1 2 EXE 3 EXE 1 5 EXE DOWN FRAC 1 DOWN 2 RIGHT EXE FRAC 1 DOWN 2 RIGHT EXE DOWN DOWN ALPHA 4 EXE DOWN DOWN EXE DOWN EXE DOWN EXE",
+    ("Jun23 q11", "0 4 6 COS MUL 7 EXE DOWN 1 2 EXE 3 EXE 1 5 EXE DOWN FRAC 1 DOWN 2 RIGHT EXE FRAC 1 DOWN 2 RIGHT EXE DOWN DOWN ALPHA 4 EXE DOWN DOWN EXE DOWN DOWN EXE DOWN EXE",
      ["p=(95sin θ+40cos θ)÷(16sin θ-13cos θ)", "39.09385889° < θ < 75.96375653°"]),
     ("Jun23 q12", "0 SQRT 9 RPAR RPAR COS POW SQUARE DOT 9 FRAC RPAR COS 5 1 SQUARE RPAR MINUS EXE ALPHA 7 EXE ALPHA LPAR ALPHA 7 EXE DOWN LPAR ALPHA 1 COMMA ALPHA 2 RPAR EXE 0 EXE DOWN DOWN ALPHA SQUARE EXE DOWN DOWN DOWN DOWN EXE",
      ["vA=(u(1-ek))÷(k+1)i+vj m/s", "(v(k+1))÷(u(1-ek))", "(kmu²(1-e²))÷(2(k+1))"]),
@@ -279,7 +280,7 @@ WORDS = [
     ("tractor", "Connected Particles"),      # (V110MATHS2: AQA A-level: a tractor pulls a trailer; Power is the next row)
 ]
 ALEVEL = ["moments","projectile","pulley","friction","slope","connected particles","velocity","acceleration","uniform rod","resultant force","suvat","vectors","equilibrium","straight line"]
-rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67) and y >= 72]
+rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67, 73) and y >= 72]
 jobs = {}
 for n, k, w in Q: jobs[n] = (k + ' DOWN' * 110, False)
 for q in [q for q, r in WORDS] + ALEVEL:
@@ -303,11 +304,11 @@ for n, k, want in Q:
     check(n, rc == 0 and not miss, 'not shown: %r' % miss)
 for q, r in WORDS:
     for at in ('HOME ', 'Question '):      # (HOME: Casio's own functions for the word can come first)
-        got = rows(R[at + q][1][-1])
+        got = [full(t) for t in rows(R[at + q][1][-1])]
         check(at + 'search: ' + q, any(g.startswith(r) for g in got[:2 if at == 'HOME ' else 1]), got[:3])
 for q in ALEVEL:                            # (Further rows come after the A-level ones)
     for at in ('HOME ', 'Question '):
-        got = rows(R[at + q][1][-1])
+        got = [full(t) for t in rows(R[at + q][1][-1])]
         check(at + 'search, A-level first: ' + q, got and not got[0].startswith('Further'), got[:3])
 for n, k, want in BAD: check(n, R[n][0] == 0 and any(want in t for x, y, t in R[n][1][-1]), [t for x, y, t in R[n][1][-1]][-4:])
 got = [t for x, y, t in R['descriptions'][1][-1]]

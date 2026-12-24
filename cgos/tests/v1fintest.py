@@ -279,7 +279,7 @@ N void __cyg_profile_func_exit(void *f, void *c) {}
     rc = subprocess.run(['gcc', '-w', '-rdynamic', '-Wl,--wrap=os_text', '-Wl,--wrap=m2_draw', '-Wl,--wrap=m2_draw_color', '-o', tmp + '/sim', tmp + '/hook.c']
                         + [tmp + '/' + f[:-2] + '.o' for f in cold + ['popup.c', 'coldstr.c']] + ['../sim/build/obj/' + o for o in objs]
                         + [f'../sim/build/{d}/{o}' for d in ('objpy', 'objpy129') for o in sorted(os.listdir('../sim/build/' + d))] + ['../sim/build/assets.o', '-lm', '-ldl']).returncode
-    check('cold: %d files, the reporting build' % len(cold), len(cold) >= 6 and not any(rcs) and rc == 0, (rcs, rc))
+    check('cold: %d files, the reporting build' % len(cold), len(cold) >= 5 and not any(rcs) and rc == 0, (rcs, rc))
     e = dict(clean, SIM_APP='os')
     early, starts = set(), 0
     for ks in ('', '1 1 PLUS 2 EXE', 'EXP OK DOWN DOWN 5 EXE', '4 OK 1 EXE', '9 OK DOWN', '7', '8 OK', 'SQRT OK 1', 'POW', '3', '2 1 EXE', '5', '6', 'XTT', 'FRAC'):

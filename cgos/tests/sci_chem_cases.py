@@ -7,6 +7,62 @@ SUBJECT = 'Chemistry'
 OPTIONS = True
 R, P = 'R', 'P'
 CASES = [
+ # forms that had few cases: the values are from scipy, or from a sum outside the form (hunt of December)
+ ('Hess: Same Products', '', {'DH of the reaction': '-229.0 kJ mol-1'}, dict(table=[['R', '2', '-145.0'], ['R', '1', '-130.0'], ['P', '1', '-191.0']])),
+ ('Hess: Same Products', '', {'DH of the reaction': '9.4 kJ mol-1'}, dict(table=[['R', '1', '-105.0'], ['R', '1', '-28.6'], ['P', '1', '-143.0']])),
+ ('Hess: Same Products', '', {'DH of the reaction': '-75.8 kJ mol-1'}, dict(table=[['R', '2', '-14.3'], ['R', '1', '-55.1'], ['P', '1', '-7.89']])),
+ ('Hess: Same Products', '', {'DH of the reaction': '-52.0 kJ mol-1'}, dict(table=[['R', '1', '-10.1'], ['R', '1', '-82.0'], ['P', '1', '-40.1']])),
+ ('Hess: Same Products', '', {'DH of the reaction': '34.5 kJ mol-1'}, dict(table=[['R', '2', '5.26'], ['R', '1', '-109.0'], ['P', '1', '-133.0']])),
+ ('Mole Fraction', 'Total pressure=223.0', {'Mole fraction of A': '0.287', 'Mole fraction of B': '0.699', 'Mole fraction of C': '0.0144', 'Partial pressure of A': '63.9 kPa', 'Partial pressure of B': '156 kPa', 'Partial pressure of C': '3.21 kPa'}, dict(table=[['2.03', '', ''], ['4.95', '', ''], ['0.102', '', '']])),
+ ('Mole Fraction', 'Total pressure=439.0', {'Mole fraction of A': '0.379', 'Mole fraction of B': '0.233', 'Mole fraction of C': '0.388', 'Partial pressure of A': '166 kPa', 'Partial pressure of B': '102 kPa', 'Partial pressure of C': '170 kPa'}, dict(table=[['4.88', '', ''], ['3.0', '', ''], ['4.99', '', '']])),
+ ('Mole Fraction', 'Total pressure=58.8', {'Mole fraction of A': '0.113', 'Mole fraction of B': '0.550', 'Mole fraction of C': '0.337', 'Partial pressure of A': '6.63 kPa', 'Partial pressure of B': '32.4 kPa', 'Partial pressure of C': '19.8 kPa'}, dict(table=[['1.02', '', ''], ['4.98', '', ''], ['3.05', '', '']])),
+ ('Mole Fraction', 'Total pressure=310.0', {'Mole fraction of A': '0.0905', 'Mole fraction of B': '0.242', 'Mole fraction of C': '0.668', 'Partial pressure of A': '28.0 kPa', 'Partial pressure of B': '74.9 kPa', 'Partial pressure of C': '207 kPa'}, dict(table=[['0.306', '', ''], ['0.817', '', ''], ['2.26', '', '']])),
+ ('Mole Fraction', 'Total pressure=54.3', {'Mole fraction of A': '0.334', 'Mole fraction of B': '0.451', 'Mole fraction of C': '0.215', 'Partial pressure of A': '18.1 kPa', 'Partial pressure of B': '24.5 kPa', 'Partial pressure of C': '11.7 kPa'}, dict(table=[['3.09', '', ''], ['4.17', '', ''], ['1.99', '', '']])),
+ ('ln k Graph: Data', '', {'Activation energy Ea': '102 kJ mol-1'}, dict(table=[['300', '3.881e-09'], ['310', '1.453e-08'], ['320', '5.006e-08']])),
+ ('ln k Graph: Data', '', {'Activation energy Ea': '55.5 kJ mol-1'}, dict(table=[['300', '4.871e+00'], ['310', '9.989e+00'], ['320', '1.958e+01'], ['330', '3.686e+01']])),
+ ('ln k Graph: Data', '', {'Activation energy Ea': '95.0 kJ mol-1'}, dict(table=[['300', '9.085e-07'], ['310', '3.106e-06'], ['320', '9.833e-06']])),
+ ('ln k Graph: Data', '', {'Activation energy Ea': '68.4 kJ mol-1'}, dict(table=[['300', '7.529e-02'], ['310', '1.824e-01'], ['320', '4.183e-01'], ['330', '9.120e-01']])),
+ ('ln k Graph: Data', '', {'Activation energy Ea': '48.4 kJ mol-1'}, dict(table=[['300', '2.706e+02'], ['310', '5.062e+02'], ['320', '9.106e+02']])),
+ ('K of Another Equation', 'K given=2.5; Its unit=none; The new=the same; with its=3', {'New K': '16'}, {}),
+ ('K of Another Equation', 'K given=0.36; Its unit=none; The new=the same; with its=0.5', {'New K': '0.60'}, {}),
+ ('K of Another Equation', 'K given=7200; Its unit=none; The new=rev; with its=1', {'New K': '1.39x10-4'}, {}),
+ ('K of Another Equation', 'K given=4.41; Its unit=none; The new=rev; with its=0.5', {'New K': '0.476'}, {}),
+ ('K of Another Equation', 'K given=0.125; Its unit=none; The new=rev; with its=2', {'New K': '64.0'}, {}),
+ ('Reacting Gas Volumes', 'Not a gas=none', {'Volume of A left': '22.7 cm3', 'Volume of B left': '0 cm3', 'Volume of C formed': '24.7 cm3', 'Volume of D formed': '33.0 cm3', 'Total gas after': '80.3 cm3'}, dict(table=[['1', '30.9'], ['5', '41.2'], ['3', ''], ['4', '']])),
+ ('Reacting Gas Volumes', 'Not a gas=none', {'Volume of A left': '0 cm3', 'Volume of B left': '57.7 cm3', 'Volume of C formed': '53.1 cm3', 'Total gas after': '111 cm3'}, dict(table=[['2', '53.1'], ['1', '84.2'], ['2', '']])),
+ ('Reacting Gas Volumes', 'Not a gas=none', {'Volume of A left': '0 cm3', 'Volume of B left': '32.3 cm3', 'Volume of C formed': '35.4 cm3', 'Total gas after': '67.7 cm3'}, dict(table=[['1', '17.7'], ['3', '85.4'], ['2', '']])),
+ ('Reacting Gas Volumes', 'Not a gas=none', {'Volume of A left': '0 cm3', 'Volume of B left': '73.9 cm3', 'Volume of C formed': '17.0 cm3', 'Volume of D formed': '25.5 cm3', 'Total gas after': '116 cm3'}, dict(table=[['4', '17.0'], ['5', '95.1'], ['4', ''], ['6', '']])),
+ ('Reacting Gas Volumes', 'Not a gas=none', {'Volume of A left': '0 cm3', 'Volume of B left': '54.8 cm3', 'Volume of C formed': '40.1 cm3', 'Volume of D formed': '80.2 cm3', 'Total gas after': '175 cm3'}, dict(table=[['1', '40.1'], ['2', '135.0'], ['1', ''], ['2', '']])),
+ ('Kc', 'Table in terms=x mol of B', {'A at equilibrium': 'x/2-0.5 mol', 'B at equilibrium': 'x mol', 'C at equilibrium': '1.5-x/2 mol'}, dict(table=[['1', '1', ''], ['2', '3', ''], ['1', '0', ''], ['', '', ''], ['', '', '']])),
+ ('Kc', 'Table in terms=x mol of B', {'A at equilibrium': '1+2x/3 mol', 'B at equilibrium': 'x mol', 'C at equilibrium': '1-x/3 mol', 'D at equilibrium': '0.5-x/3 mol'}, dict(table=[['2', '2.0', ''], ['3', '1.5', ''], ['1', '0.5', ''], ['1', '0', ''], ['', '', '']])),
+ ('Kc', 'Table in terms=x mol of B', {'A at equilibrium': '0.4+x mol', 'B at equilibrium': 'x mol', 'C at equilibrium': '0.8-2x mol'}, dict(table=[['1', '0.8', ''], ['1', '0.4', ''], ['2', '0', ''], ['', '', ''], ['', '', '']])),
+ ('Kc', 'Table in terms=x mol of B', {'A at equilibrium': '3x-2 mol', 'B at equilibrium': 'x mol', 'D at equilibrium': '4-2x mol'}, dict(table=[['3', '4', ''], ['1', '2', ''], ['', '', ''], ['2', '0', ''], ['', '', '']])),
+ ('Kc', 'Table in terms=x mol of B', {'A at equilibrium': 'x/4-0.25 mol', 'B at equilibrium': 'x mol', 'C at equilibrium': '1.25-x/4 mol', 'D at equilibrium': '2.5-x/2 mol'}, dict(table=[['1', '1', ''], ['4', '5', ''], ['1', '0', ''], ['2', '0', ''], ['', '', '']])),
+ ('Kc', 'Table in terms=x mol of D', {'A at equilibrium': '1.6-2x mol', 'C at equilibrium': 'x mol', 'D at equilibrium': 'x mol'}, dict(table=[['2', '1.6', ''], ['', '', ''], ['1', '0', ''], ['1', '0', ''], ['', '', '']])),
+ ('Kc', 'Table in terms=x mol of D', {'A at equilibrium': '1-x/2 mol', 'B at equilibrium': '2-x/2 mol', 'C at equilibrium': 'x/2 mol', 'D at equilibrium': 'x mol'}, dict(table=[['1', '1', ''], ['1', '2', ''], ['1', '0', ''], ['2', '0', ''], ['', '', '']])),
+ ('Kc', 'Table in terms=x mol of D', {'A at equilibrium': '2.1-x mol', 'B at equilibrium': '2.2-2x mol', 'C at equilibrium': '3x-0.3 mol', 'D at equilibrium': 'x mol'}, dict(table=[['1', '2', ''], ['2', '2', ''], ['3', '0', ''], ['1', '0.1', ''], ['', '', '']])),
+ ('Kc', 'Table in terms=x mol of D', {'A at equilibrium': '1-2x mol', 'B at equilibrium': '1-x/2 mol', 'C at equilibrium': 'x mol', 'D at equilibrium': 'x mol'}, dict(table=[['4', '1', ''], ['1', '1', ''], ['2', '0', ''], ['2', '0', ''], ['', '', '']])),
+ ('Kc', 'Table in terms=x mol of D', {'A at equilibrium': '1.2-x/3 mol', 'C at equilibrium': 'x/3 mol', 'D at equilibrium': 'x mol'}, dict(table=[['1', '1.2', ''], ['', '', ''], ['1', '0', ''], ['3', '0', ''], ['', '', '']])),
+ ('Kc', 'Table in terms=x mol of E', {'A at equilibrium': '1-x mol', 'C at equilibrium': '3x mol', 'E at equilibrium': 'x mol'}, dict(table=[['1', '1', ''], ['', '', ''], ['3', '0', ''], ['', '', ''], ['1', '0', '']])),
+ ('Kc', 'Table in terms=x mol of E', {'A at equilibrium': '1-2x mol', 'B at equilibrium': '1-x mol', 'C at equilibrium': 'x mol', 'E at equilibrium': 'x mol'}, dict(table=[['2', '1', ''], ['1', '1', ''], ['1', '0', ''], ['', '', ''], ['1', '0', '']])),
+ ('Kc', 'Table in terms=x mol of E', {'A at equilibrium': '2-x/2 mol', 'B at equilibrium': '3-x/2 mol', 'C at equilibrium': 'x/2 mol', 'D at equilibrium': 'x/2 mol', 'E at equilibrium': 'x mol'}, dict(table=[['1', '2', ''], ['1', '3', ''], ['1', '0', ''], ['1', '0', ''], ['2', '0', '']])),
+ ('Kc', 'Table in terms=x mol of E', {'A at equilibrium': '2.1-3x mol', 'C at equilibrium': 'x-0.2 mol', 'D at equilibrium': 'x-0.2 mol', 'E at equilibrium': 'x mol'}, dict(table=[['3', '1.5', ''], ['', '', ''], ['1', '0', ''], ['1', '0', ''], ['1', '0.2', '']])),
+ ('Kc', 'Table in terms=x mol of E', {'A at equilibrium': '1-x/3 mol', 'B at equilibrium': '1-2x/3 mol', 'C at equilibrium': '2x/3 mol', 'D at equilibrium': 'x/3 mol', 'E at equilibrium': 'x mol'}, dict(table=[['1', '1', ''], ['2', '1', ''], ['2', '0', ''], ['1', '0', ''], ['3', '0', '']])),
+ ('Kp', 'Table in terms=x mol of B', {'A at equilibrium': 'x/2-0.5 mol', 'B at equilibrium': 'x mol', 'C at equilibrium': '1.5-x/2 mol'}, dict(table=[['1', '1', ''], ['2', '3', ''], ['1', '0', ''], ['', '', ''], ['', '', '']])),
+ ('Kp', 'Table in terms=x mol of B', {'A at equilibrium': '1+2x/3 mol', 'B at equilibrium': 'x mol', 'C at equilibrium': '1-x/3 mol', 'D at equilibrium': '0.5-x/3 mol'}, dict(table=[['2', '2.0', ''], ['3', '1.5', ''], ['1', '0.5', ''], ['1', '0', ''], ['', '', '']])),
+ ('Kp', 'Table in terms=x mol of B', {'A at equilibrium': '0.4+x mol', 'B at equilibrium': 'x mol', 'C at equilibrium': '0.8-2x mol'}, dict(table=[['1', '0.8', ''], ['1', '0.4', ''], ['2', '0', ''], ['', '', ''], ['', '', '']])),
+ ('Kp', 'Table in terms=x mol of B', {'A at equilibrium': '3x-2 mol', 'B at equilibrium': 'x mol', 'D at equilibrium': '4-2x mol'}, dict(table=[['3', '4', ''], ['1', '2', ''], ['', '', ''], ['2', '0', ''], ['', '', '']])),
+ ('Kp', 'Table in terms=x mol of B', {'A at equilibrium': 'x/4-0.25 mol', 'B at equilibrium': 'x mol', 'C at equilibrium': '1.25-x/4 mol', 'D at equilibrium': '2.5-x/2 mol'}, dict(table=[['1', '1', ''], ['4', '5', ''], ['1', '0', ''], ['2', '0', ''], ['', '', '']])),
+ ('Kp', 'Table in terms=x mol of D', {'A at equilibrium': '1.6-2x mol', 'C at equilibrium': 'x mol', 'D at equilibrium': 'x mol'}, dict(table=[['2', '1.6', ''], ['', '', ''], ['1', '0', ''], ['1', '0', ''], ['', '', '']])),
+ ('Kp', 'Table in terms=x mol of D', {'A at equilibrium': '1-x/2 mol', 'B at equilibrium': '2-x/2 mol', 'C at equilibrium': 'x/2 mol', 'D at equilibrium': 'x mol'}, dict(table=[['1', '1', ''], ['1', '2', ''], ['1', '0', ''], ['2', '0', ''], ['', '', '']])),
+ ('Kp', 'Table in terms=x mol of D', {'A at equilibrium': '2.1-x mol', 'B at equilibrium': '2.2-2x mol', 'C at equilibrium': '3x-0.3 mol', 'D at equilibrium': 'x mol'}, dict(table=[['1', '2', ''], ['2', '2', ''], ['3', '0', ''], ['1', '0.1', ''], ['', '', '']])),
+ ('Kp', 'Table in terms=x mol of D', {'A at equilibrium': '1-2x mol', 'B at equilibrium': '1-x/2 mol', 'C at equilibrium': 'x mol', 'D at equilibrium': 'x mol'}, dict(table=[['4', '1', ''], ['1', '1', ''], ['2', '0', ''], ['2', '0', ''], ['', '', '']])),
+ ('Kp', 'Table in terms=x mol of D', {'A at equilibrium': '1.2-x/3 mol', 'C at equilibrium': 'x/3 mol', 'D at equilibrium': 'x mol'}, dict(table=[['1', '1.2', ''], ['', '', ''], ['1', '0', ''], ['3', '0', ''], ['', '', '']])),
+ ('Kp', 'Table in terms=x mol of E', {'A at equilibrium': '1-x mol', 'C at equilibrium': '3x mol', 'E at equilibrium': 'x mol'}, dict(table=[['1', '1', ''], ['', '', ''], ['3', '0', ''], ['', '', ''], ['1', '0', '']])),
+ ('Kp', 'Table in terms=x mol of E', {'A at equilibrium': '1-2x mol', 'B at equilibrium': '1-x mol', 'C at equilibrium': 'x mol', 'E at equilibrium': 'x mol'}, dict(table=[['2', '1', ''], ['1', '1', ''], ['1', '0', ''], ['', '', ''], ['1', '0', '']])),
+ ('Kp', 'Table in terms=x mol of E', {'A at equilibrium': '2-x/2 mol', 'B at equilibrium': '3-x/2 mol', 'C at equilibrium': 'x/2 mol', 'D at equilibrium': 'x/2 mol', 'E at equilibrium': 'x mol'}, dict(table=[['1', '2', ''], ['1', '3', ''], ['1', '0', ''], ['1', '0', ''], ['2', '0', '']])),
+ ('Kp', 'Table in terms=x mol of E', {'A at equilibrium': '2.1-3x mol', 'C at equilibrium': 'x-0.2 mol', 'D at equilibrium': 'x-0.2 mol', 'E at equilibrium': 'x mol'}, dict(table=[['3', '1.5', ''], ['', '', ''], ['1', '0', ''], ['1', '0', ''], ['1', '0.2', '']])),
+ ('Kp', 'Table in terms=x mol of E', {'A at equilibrium': '1-x/3 mol', 'B at equilibrium': '1-2x/3 mol', 'C at equilibrium': '2x/3 mol', 'D at equilibrium': 'x/3 mol', 'E at equilibrium': 'x mol'}, dict(table=[['1', '1', ''], ['2', '1', ''], ['2', '0', ''], ['1', '0', ''], ['3', '0', '']])),
  # --- Amount of Substance
  ('Moles', 'Mass=5.30; Mr=Na2CO3; Volume of solution=250', {'Moles': '0.0500 mol', 'Concentration': '0.200 mol dm-3', 'Conc. in g dm-3': '21.2 g dm-3'},     # 5.30/106.0
   dict(unit='Mass=5300 mg; Mr=106.0; Volume of solution=0.250 dm3', zero='Mass', miss='Mass=5.30', bad='Mass=-5.30; Mr=106')),
@@ -125,7 +181,7 @@ CASES = [
  ('Atom Economy', 'Mr of the product=NH3; Product in=2; Mr of reactant 1=N2; 1 in=1; Mr of reactant 2=H2; 2 in=3', {'Atom economy': '100 %'}, dict(miss='Mr of the product=NH3; Mr of reactant 1=N2; Mr of reactant 2=H2')),
  ('Ideal Gas pV=nRT', 'Pressure=100; Temperature=298; Another=Yes; Gas in=3; Other in=2; Moles of other=0.100', {'Moles of gas': '0.150 mol', 'Volume of gas': '3.71 dm3'}, dict(miss='Pressure=100; Temperature=298; Another=Yes; Moles of other=0.100')),      # 0.15*8.31*298/1e5
  ('Calorimetry q=mcDT', 'What is heated=The substance; Heat gained=240; Mass that reacted=103; Mr of it=18.0', {'Enthalpy change': '41.9 kJ mol-1'}, dict(work=['endothermic'])),        # 240/5.722
- ('Calorimetry q=mcDT', 'What is heated=#3; Heat gained=240; Mass that reacted=103; Mr of it=18.0', {'Enthalpy change': '41.9 kJ mol-1'}, {}),
+ ('Calorimetry q=mcDT', 'What is heated=The substance; Heat gained=240; Mass that reacted=103; Mr of it=18.0', {'Enthalpy change': '41.9 kJ mol-1'}, {}),
  ('Calorimetry q=mcDT', 'Heat gained=240; Mass that reacted=103; Mr of it=18.0', {'Enthalpy change': '-41.9 kJ mol-1'}, dict(work=['The water warms: exothermic'])),
  ('Enthalpy of Solution', 'Lattice enthalpy of=dissociation; Lattice enthalpy=2493; Hydration, +=-1920; + ions=1; Hydration, -=-364; - ions=2', {'DH of solution': '-155 kJ mol-1'},
   dict(bad='Lattice enthalpy of=dissociation; Lattice enthalpy=-2493; Hydration, +=-1920; + ions=1; Hydration, -=-364; - ions=2', miss='Lattice enthalpy=2237; Hydration, +=-1650; + ions=1; Hydration, -=-364; - ions=2')),
@@ -134,7 +190,7 @@ CASES = [
  ('Born-Haber Cycle', 'DH of formation=-411; Atomisation of metal=107; 1st ion=496; Metal ions=1; Atomisation non-metal=122; 1st elec=-349; Non-metal ions=1', {'Lattice enthalpy': '-787 kJ mol-1'},
   dict(bad='DH of formation=-411; Atomisation of metal=107; 1st ion=-496; Metal ions=1; Atomisation non-metal=122; 1st elec=-349; Non-metal ions=1', miss='DH of formation=-411; Atomisation of metal=107; 1st ion=496; Atomisation non-metal=122; 1st elec=-349')),
  ('Time of Flight', 'Kinetic energy=7.02e-20; Length=95.0; Time=9.47e-4', {}, dict(work=['Check the unit: Length of tube=95.0 m'])),
- ('Arrhenius Equation', 'Rate constant k=2.48e8; Arrhenius constant A=1.00e12; Activation energy Ea=34500', {}, dict(work=['Check the unit: Activation energy Ea=34500 kJ mol-1', 'Check the unit: Temperature=5.00x105 K'])),
+ ('Arrhenius Equation', 'Rate constant k=2.48e8; Arrhenius constant A=1.00e12; Activation energy Ea=34500', {}, dict(work=['Check the unit: Activation energy Ea=34500 kJ mol-1', 'Check the unit: Activation energy Ea=34500 kJ mol-1. Is it in J mol-1?'])),
  ('Colour: DE=hf', 'Wavelength=800e-9', {}, dict(work=['Check the unit: Wavelength'])),
  ('Kw of Pure Water', 'Kw=1e14', {}, dict(work=['Check the unit: Kw', 'Check the value: pH'])),
  ('pH of a Strong Acid', 'Concentration of acid=0.100', {'pH': '1.00'}, dict(work=['H+ from each acid: 1'])),
@@ -339,8 +395,113 @@ CASES = [
  ('K of Another Equation', 'K given=4.0; Its unit=mol dm; with its=2', {'New K': '16 mol2 dm-6'}, {}),
  ('Titration Curve', 'Acid=Strong; Conc. of acid=0.100; Volume of acid=25.0; Conc. of base=0.100; Volume added=20.0', {'pH': '1.95'}, {}),       # 5.0e-4/0.0450
  ('Titration Curve', 'Acid=Strong; Conc. of acid=0.100; Volume of acid=25.0; Base=Weak; Conc. of base=0.100', {'Volume at equivalence': '25.0 cm3', 'pH at the start': '1.00'}, {}),
+ # --- The third round: a number typed in the box next to the right one (June 2017 and 2018), each with two others worked by hand
+ ('Born-Haber Cycle', 'DH of formation=-602; Atomisation of metal=150; 1st ion=736; 2nd ion=1450; Metal ions=1; or bond=496; 1st elec=-142; 2nd elec=844; Non-metal ions=1', {'Lattice enthalpy': '-3888 kJ mol-1'}, dict(paper='Jun18 P1 1.2', marks=3, work=['of formation. Dissociation'])),       # 248 for an atom
+ ('Born-Haber Cycle', 'DH of formation=-602; Atomisation of metal=150; 1st ion=736; 2nd ion=1450; Metal ions=1; Atomisation non=496; 1st elec=-142; 2nd elec=844; Non-metal ions=1', {'Lattice enthalpy': '-4136 kJ mol-1'}, dict(work=['Atomisation 496: taken for 1 atom'])),
+ ('Born-Haber Cycle', 'DH of formation=-416; Atomisation of metal=109; 1st ion=494; Metal ions=2; or bond=498; 1st elec=-142; 2nd elec=844; Non-metal ions=1', {'Lattice enthalpy': '-2573 kJ mol-1'}, {}),      # -416-(2*603+249+702)
+ ('Born-Haber Cycle', 'DH of formation=-411; Atomisation of metal=107; 1st ion=496; Metal ions=1; or bond=242; 1st elec=-349; Non-metal ions=1', {'Lattice enthalpy': '-786 kJ mol-1'}, {}),
+ ('Born-Haber Cycle', 'DH of formation=-641; Atomisation of metal=150; 1st ion=736; Metal ions=1; Atomisation non=121; 1st elec=-364; Non-metal ions=2', {'Lattice enthalpy': '-1041 kJ mol-1'}, dict(work=["The charges don't balance"])),     # (no 2nd ionisation)
+ ('Calorimetry q=mcDT', 'or its volume=100; Specific=4.2; Change=3.2; or volume of sol=25; and its conc=0.80; DH is for=water; Water from=2', {'Enthalpy change': '-34 kJ mol-1'}, dict(paper='Jun18 P3 4.5', marks=5, acc=0, work=['For 1 mol of water formed', '33.6'])),
+ ('Calorimetry q=mcDT', 'Mass heated=50.0; Change=6.50; Moles that=0.0250; DH is for=water; Water from=1', {'Enthalpy change': '-54.3 kJ mol-1'}, dict(miss='Mass heated=50.0; Change=6.50; Moles that=0.0250; DH is for=water')),      # 1.3585/0.0250
+ ('Calorimetry q=mcDT', 'Mass heated=100; Change=4.00; Moles that=0.0100; DH is for=water; Water from=3', {'Enthalpy change': '-55.7 kJ mol-1'}, {}),       # 1.672/0.0300
+ ('Calorimetry q=mcDT', 'What=A cal; Heat capacity=0.500; Change=2.00; Moles that=0.0100; DH is for=water; Water from=2', {'Enthalpy change': '-50.0 kJ mol-1'}, {}),
+ ('Calorimetry q=mcDT', 'Mass heated=25.0; Change=6.50; or volume of sol=25.0; and its conc=1.00', {'Enthalpy change': '-27.2 kJ mol-1'}, dict(work=['two solutions mixed count together', 'not of water formed'])),
+ ('Titration', 'Conc. in burette=0.0200; Titre=26.50; Equations=One, less; Burette in=2; Sample in equation=5; Moles of the other=5.225e-4; Volume of sample=25.0; Made up to=250; Mr=Na2C2O4; Mass of whole=1.90', {'Percentage by mass': '56.6 %'}, dict(paper='Jun17 P1 11.1', marks=8)),
+ ('Titration', 'Conc. in burette=0.0200; Titre=26.50; Burette in=2; Sample in equation=5; Volume of sample=25.0; Made up to=250; Mr=Na2C2O4; Mass of whole=1.90', {'Percentage by mass': '93.4 %'}, dict(work=['nothing else in it reacts'])),
+ ('Titration', 'Conc. in burette=0.100; Titre=20.0; Equations=One, less; Burette in=1; Sample in equation=1; Moles of the other=5.00e-4; Volume of sample=25.0', {'Conc. of sample': '0.0600 mol dm-3'}, dict(miss='Conc. in burette=0.100; Titre=20.0; Equations=One, less; Burette in=1; Sample in equation=1; Volume of sample=25.0', bad='Conc. in burette=0.100; Titre=20.0; Equations=One, less; Burette in=1; Sample in equation=1; Moles of the other=5.00e-3; Volume of sample=25.0')),
+ ('Titration', 'Conc. in burette=0.0100; Titre=30.0; Equations=One, less; Burette in=1; Sample in equation=5; Moles of the other=5.00e-4; Volume of sample=25.0', {'Conc. of sample': '0.0400 mol dm-3'}, {}),
+ ('Arrhenius Equation', 'Rate constant=0.028; or ln A=16.9; Temperature=25 \xb0C', {'Activation energy Ea': '51 kJ mol-1'}, dict(paper='Jun17 P2 3.2', marks=4)),        # (16.9+3.576)*8.31*298
+ ('Arrhenius Equation', 'Rate constant=0.028; Arrhenius constant A=16.9; Temperature=25 \xb0C', {'Activation energy Ea': '16 kJ mol-1'}, dict(work=['Check the unit: Arrhenius constant A=16.9'])),
+ ('Arrhenius Equation', 'or ln k=-6.00; or ln A=24.0; Temperature=300', {'Activation energy Ea': '74.8 kJ mol-1'}, {}),     # 30*8.31*300
+ ('Arrhenius Equation', 'or ln A=30.0; Activation=80.0; Temperature=320', {'Rate constant k': '0.919 s-1'}, {}),     # e^(30-30.084)
+ ('Hess: Same Products', '', {'DH of the reaction': '-116 kJ mol-1'}, dict(paper='Jun17 P3 1.2', marks=2, table=[['R', '1', '-155'], ['P', '1', '-39']], work=['to the same products'], miss=[['R', '1', '-155'], ['P', '1', '']])),
+ ('Hess: Same Products', '', {'DH of the reaction': '-77.4 kJ mol-1'}, dict(table=[['R', '1', '-66.1'], ['P', '1', '11.3']])),
+ ('Hess: Same Products', 'DH of=-77.4', {'Its enthalpy change': '11.3 kJ mol-1'}, dict(table=[['R', '1', '-66.1'], ['P', '1', '']])),
+ ('Hess: Formation Data', '', {'DH of the reaction': '116 kJ mol-1'}, dict(table=[['R', '1', '-155'], ['P', '1', '-39']], work=['enthalpies of formation'])),
+ ('Moles', 'Mass=1.08; Mr=278.2; Volume of solution=100; Such ions=2', {'Conc. of the ion': '0.0776 mol dm-3'}, dict(paper='Jun17 P3 26', marks=1)),
+ ('Moles', 'Mass=1.08; Mr=278.2; Volume of solution=100', {'Concentration': '0.0388 mol dm-3'}, dict(work=['Of the whole formula'])),
+ ('Moles', 'Mass=5.30; Mr=Na2CO3; Volume of solution=250; Such ions=2', {'Conc. of the ion': '0.400 mol dm-3', 'Moles of the ion': '0.100 mol'}, {}),
+ ('Moles', 'Moles=0.0200; Such ions=3', {'Moles of the ion': '0.0600 mol'}, {}),
+ ('Ideal Gas pV=nRT', 'Pressure=101; Volume=? cm3; Temperature=25 \xb0C; Another=Yes; Gas in=1; Other in=2; Mass of other=250 mg; Mr of other=Na', {'Volume of gas': '133 cm3'}, dict(paper='Jun18 P1 8.2', marks=6)),
+ ('Ideal Gas pV=nRT', 'Pressure=101; Volume=? cm3; Temperature=25 \xb0C; Another=Yes; Gas in=1; Other in=1; Mass of other=250 mg; Mr of other=Na', {'Volume of gas': '267 cm3'}, dict(work=['Taken as 1 : 1'])),
+ ('Reacting Mass, Yield', 'Moles of reactant=0.100; Reactant in=1; Product in=1; Mr of product=44.0', {'Mass of product': '4.40 g'}, dict(work=['Taken as 1 : 1', '100 % is taken'])),
+ # --- what was taken without a word
+ ('Titration Curve', 'Acid=Strong; Conc. of acid=0.0500; Volume of acid=25.0; H+ per=2; Conc. of base=0.100; Volume added=25.0', {'pH': '7.00'}, {}),      # H2SO4
+ ('Titration Curve', 'Acid=Strong; Conc. of acid=0.0500; Volume of acid=25.0; Conc. of base=0.100; Volume added=25.0', {'pH': '12.40'}, dict(work=['H+ from each acid: 1', 'Kw taken'])),
+ ('Titration Curve', 'Acid=Strong; Conc. of acid=0.100; Volume of acid=20.0; H+ per=2; Conc. of base=0.200', {'Volume at equivalence': '20.0 cm3', 'pH at the start': '0.70'}, {}),
+ ('Titration Curve', 'Acid=Strong; Conc. of acid=0.100; Volume of acid=25.0; Conc. of base=0.0500; OH- per=2', {'Volume at equivalence': '25.0 cm3'}, {}),
+ ('Gas Volume (24 dm3)', 'Volume=480', {'Moles of gas': '20.0 mol'}, dict(work=['Check the unit: Volume of gas=480 dm3'])),
+ ('Molecular Formula', 'Empirical=CH2O; Mr, or=181', {'Molecular formula': 'C6H12O6'}, dict(work=['6.03 is taken as 6'])),
+ ('Buffer', 'Ka=1.74e-5; Conc. of salt=0.136; pH=3.87', {'Conc. of weak acid': '1.05 mol dm-3'}, dict(paper='Jun17 P1 2.1', marks=3, acc=2, work=['No volumes'])),
+ ('Buffer', 'pKa=4.76; Conc. of weak acid=0.200; Conc. of salt=0.100', {'pH': '4.46'}, {}),       # 4.76-log 2
+ ('Buffer', 'pKa=4.76; Conc. of weak acid=0.100; Conc. of salt=0.300', {'pH': '5.24'}, {}),
+ # --- rows added to forms
+ ('Mole Fraction', 'Total pressure=150; Mole fraction of A=0.80', {'Partial pressure of A': '120 kPa', 'Partial pressure of B': '7.50 kPa', 'Partial pressure of C': '22.5 kPa'}, dict(paper='Jun18 P1 2.1', marks=3, table=[['', '', ''], ['1', '', ''], ['3', '', '']], bad=[['2', '', ''], ['1', '', '']])),
+ ('Mole Fraction', 'Total pressure=200; Mole fraction of A=0.40', {'Mole fraction of B': '0.400', 'Partial pressure of B': '80.0 kPa', 'Partial pressure of C': '40.0 kPa'}, dict(table=[['', '', ''], ['2', '', ''], ['1', '', '']])),
+ ('Mole Fraction', 'Mole fraction of A=0.25', {'Mole fraction of B': '0.750'}, dict(table=[['', '', ''], ['1', '', '']])),
+ ('Rate Equation', 'Concentration of A=0.50; Order for A=2; New rate=1.7', {'New concentration of A': '0.65 mol dm-3'}, dict(paper='Jun17 P2 2.3', marks=2)),
+ ('Rate Equation', 'Concentration of A=0.100; Order for A=1; New rate=0.250', {'New concentration of A': '0.0250 mol dm-3'}, dict(bad='Concentration of A=0.100; Order for A=0; New rate=0.250')),
+ ('Rate Equation', 'Concentration of A=0.200; Order for A=2; New rate=4.00', {'New concentration of A': '0.400 mol dm-3'}, dict(miss='Order for A=2; New rate=4.00')),
+ ('Calorimetry q=mcDT', 'or its volume=0.025; Change=6.0', {}, dict(work=['Check the unit: or its volume=0.025 cm3. Is it in dm3'])),
+ ('Arrhenius Equation', 'Rate constant k=1.20e5; Arrhenius constant A=3.00e11; Activation energy Ea=52000', {}, dict(work=['Check the unit: Activation', 'Is it in J mol-1?'])),
 ]
 WORDS = {'vaporisation': 'Calorimetry', 'solubility': 'Moles', 'heater': 'Calorimetry', 'hydrolysed': 'Back Titration', 'anhydrous': 'n or M', 'back titration': 'Back Titration', 'excess': 'Back Titration', 'gas volumes': 'Reacting Gas',
  'combustion analysis': 'Combustion Analysis', 'hydrocarbon': 'CxHy', 'mole fraction': 'Mole Fraction', 'overall yield': 'Overall Yield', 'cell representation': 'Cell from', 'ligand': 'Oxidation State', 'atomisation': 'Bond Enthalpies', 'isotopes': 'Relative Atomic Mass',
  'colorimeter': 'Conc. from', 'mean titre': 'Mean Titre', 'relative atomic mass': 'Relative Atomic', 'limiting reagent': 'Limiting', 'percentage by mass': 'Mr from', 'equilibrium constant': 'Kc', 'rate constant': 'Rate Equation', 'minimum temperature': 'Gibbs', 'ph': 'pH',
  'ph of water': 'Kw', 'standard electrode potential': 'Cell EMF', 'mean bond enthalpy': 'Bond', 'enthalpies of formation': 'Hess', 'relative molecular mass': 'Mr from', 'gradient': 'Rate from', 'ionic product': 'Kw', 'mass number': 'Protons'}
+# the specification's calculation terms: each is among the first three science rows of HOME's search
+TERMS = '''Moles: mole, amount of substance, avogadro constant, concentration, number of particles, solubility, moles of ions, number of atoms, number of molecules, molar mass, mass of solute, mol dm
+Reacting Mass, Yield: percentage yield, reacting mass, theoretical yield, mass of product, theoretical mass, stoichiometry, yield
+Limiting Reactant: limiting reactant, limiting reagent, excess reagent, in excess
+Titration: titration, titre, burette, pipette, volumetric flask, redox titration, manganate, thiosulfate, iodine, purity, percentage purity, second titration, neutralisation, potassium manganate, standard solution, iron tablets
+Back Titration: back titration, aspirin, unreacted acid, excess acid, hydrolysed, saponification
+Mean Titre: mean titre, concordant, concordant titres, average titre, rough titration
+Dilution: dilution, dilute solution, water added
+Ideal Gas pV=nRT: ideal gas, ideal gas equation, gas constant, volatile liquid, gas syringe
+Gas Volume: molar gas volume, gas volume
+Reacting Gas Volumes: reacting gas volumes, volume of oxygen, gas left
+CxHy from Gas Volumes: hydrocarbon formula, hydrocarbon
+Combustion Analysis: combustion analysis, complete combustion
+Empirical Formula: empirical formula, water of crystallisation, percentage composition, percentage by mass composition, hydrated salt, simplest ratio
+Molecular Formula: molecular formula, molecular ion, molecular ion peak
+n or M in a Formula: identify metal, homologous series, alkane, alkene
+Mr from a Formula: relative molecular mass, relative formula mass, mr
+Overall Yield: overall yield, multi step synthesis, synthesis
+Mole Fraction: mole fraction, partial pressure of a gas, mixture of gases
+Atom Economy: atom economy, desired product
+Balance an Equation: balance, balance equation, half equation, ionic equation, redox equation
+% Uncertainty: percentage uncertainty, uncertainty, apparatus error, percentage error
+Relative Atomic Mass: relative atomic mass, isotope abundance, isotopic abundance, isotopes, relative abundance
+Time of Flight: time of flight, tof, mass spectrometer, kinetic energy of ion, flight tube
+Protons and Electrons: protons, neutrons, electrons, mass number, atomic number
+Precise Mr: precise mr, high resolution mass spectrometry
+Calorimetry: calorimetry, specific heat capacity, heat change, temperature change, enthalpy of combustion, enthalpy of neutralisation, calorimeter, heat capacity, spirit burner, molar enthalpy change
+Hess: hess, hess law, enthalpy of formation, enthalpy change, standard enthalpy, standard enthalpy of formation, enthalpy cycle, heat of reaction
+Bond Enthalpies: bond enthalpy, mean bond enthalpy, bond energy, bonds broken
+Stability of Benzene: benzene, hydrogenation, delocalisation, cyclohexene, kekule
+Born-Haber Cycle: born haber, lattice enthalpy, lattice formation, lattice dissociation, electron affinity, ionisation energy, atomisation, enthalpy of atomisation, bond dissociation, lattice enthalpy of formation, second electron affinity
+Enthalpy of Solution: enthalpy of solution, enthalpy of hydration, hydration, dissolving
+Entropy Change: entropy, entropy change, standard entropy
+Gibbs Free Energy: gibbs, free energy, feasible, feasibility, gibbs free energy, temperature at which feasible, spontaneous
+Rate Equation: rate equation, rate constant, units of k, overall order, order of reaction, new concentration
+Orders from Rates: orders, initial rates, order with respect, initial rate method, deduce order
+Rate from a Graph: rate from graph, tangent, initial rate of reaction, concentration time graph
+Arrhenius: arrhenius, activation energy, arrhenius constant, pre exponential factor
+Kc: kc, equilibrium constant, equilibrium mixture, equilibrium, equilibrium moles, homogeneous equilibrium
+Kp: kp, partial pressure, total pressure
+K of Another Equation: reverse equation, reversed reaction
+pH and : ph, hydrogen ion concentration, h concentration
+pH of a Strong Acid: strong acid, diprotic acid, ph of hydrochloric acid, ph of sulfuric acid
+pH of a Strong Base: strong base, strong alkali, ph of sodium hydroxide, barium hydroxide
+Kw of Pure Water: kw, ionic product, ionic product of water, pure water, neutral
+Weak Acid: weak acid, ka, pka, acid dissociation constant, ethanoic acid
+Buffer: buffer, buffer solution, acidic buffer, ph of buffer
+Strong Acid + Base: mixing acid and base, excess alkali, ph of mixture
+Titration Curve: titration curve, ph curve, indicator, equivalence point, half equivalence, end point
+Cell EMF: emf, standard electrode potential, electrode potential, electrochemical cell, cell potential
+Cell from Half-Cells: cell representation, half cell, oxidising agent, reducing agent, conventional representation, fuel cell
+Oxidation State: oxidation state, oxidation number, complex ion, ligand
+Colour: energy of light absorbed, d electron transition, visible light, wavelength absorbed
+Conc. from Absorbance: colorimeter, colorimetry, absorbance, calibration curve, calibration graph
+Rf Value: rf value, chromatography, tlc, thin layer chromatography, solvent front, retention
+ln k Graph: arrhenius plot, ln k, ln a'''

@@ -765,6 +765,12 @@ static bool glide(uint16_t const *f, sel_t *g)
     return false;
 }
 
+/* V200EDGES: a row past the page's cut edge that no frame has but as the lit one: its two colours change places */
+static void unlit(box_t const *s, uint16_t c, uint16_t page)
+{
+    for(int x = s->x0; x <= s->x1; x++) row_px[x] = row_px[x] == c ? page : row_px[x] == page ? c : row_px[x];
+}
+
 /* ---- a list scrolls: its rows move and the selector stays where it is */
 static bool scroll(uint16_t const *f, box_t const *d)
 {
@@ -791,15 +797,21 @@ static bool scroll(uint16_t const *f, box_t const *d)
     /* the rows' pitch: the lit box's height, or a little more or less (their boxes may touch, or stand apart) */
     static int8_t const tries[] = { 0, -1, -2, 1, 2, -3, 3, -4, 4 };
     /* (under a table is the lit cell's value: a block or two fewer) */
-    for(unsigned i = 0; i < (grid ? 3 : 1) * sizeof tries && !h; i++) {
+    /* (V200EDGES: a list may end in a cut row, at the bottom, the top or both: without it) */
+    for(unsigned i = 0; i < (grid ? 3 : tiles ? 1 : 4) * sizeof tries && !h; i++) {
         int p = (tiles ? 64 + FR_DB / 2 : h0) + tries[i % sizeof tries], same = 0, all = 0;
         l0 = s.y0; l1 = s.y1;
         while(l0 > y0 && l0 - p >= PY0 - 6) l0 -= p;
         while(l1 < y1 && l1 + p <= PY1 + 1) l1 += p;
         if(l0 < PY0) l0 = PY0;
         if(l1 > PY1) l1 = PY1;
-        l1 -= p * (int)(i / sizeof tries);
-        if(l1 < s.y1) continue;
+        int less = (int)(i / sizeof tries);
+        if(grid) l1 -= p * less;
+        else {
+            if(less & 1) l1 = s.y1 + (l1 - s.y1 - 1) / p * p;
+            if(less & 2) l0 = s.y0 - (s.y0 - l0 - 1) / p * p;
+        }
+        if(l1 < s.y1 || l0 > s.y0) continue;
         if(l1 - l0 + 1 < 2 * p) continue;
         for(int y = l0; y <= l1; y += 3) {
             int o = y + dir * p;
@@ -810,6 +822,21 @@ static bool scroll(uint16_t const *f, box_t const *d)
         if(all >= 6 && 10 * same >= 9 * all) h = p;
     }
     if(!h) return false;
+    /* V200EDGES: a row cut at the page's top or bottom moves with the others: rows past the whole ones that changed, and
+       are where the scroll took them (under the selector they can't be told: lit there, not here) */
+    for(int e = 0; e < 2 && !tiles && !grid; e++) {
+        int a = e ? l1 + 1 : y0, b = e ? y1 : l0 - 1, bad = 0;
+        if(a > b || b - a + 1 >= h) continue;
+        for(int y = a; y <= b; y++) {
+            int n = y - h, o = y;                           /* (going down: the new frame's row and the old one's) */
+            if(!e) { n = y; o = y + h; }
+            if(dir < 0) { int t = n; n = o; o = t; }
+            if((n >= s.y0 && n <= s.y1) || (o >= s.y0 && o <= s.y1)) continue;
+            bad += !!memcmp(anim_row(f, n) + rx0 + 2, was + W * o + rx0 + 2, (rx1 - rx0 - 8) * 2);
+        }
+        if(bad > 1) continue;
+        if(e) l1 = b; else l0 = a;
+    }
     if(tiles) { l0 = PY0; l1 = PY1; }
     /* the line under a list's title is not a row's: it stays, and the rows go under it */
     else for(int y = l0 + 3; y >= l0 - 1 && y >= PY0; y--) {
@@ -859,9 +886,9 @@ static bool scroll(uint16_t const *f, box_t const *d)
                 else for(int x = rx0; x <= rx1; x++) row_px[x] = page;
                 if(p == pn && lit_n) {                  /* (under the selector: the item as it was before it was lit) */
                     if(po && !lit_o) over(po, s.x0, s.x1, rx0, rx1);
-                    else for(int x = s.x0; x <= s.x1; x++) row_px[x] = page;
+                    else unlit(&s, c, page);
                 }
-                else if(p == po && lit_o) for(int x = s.x0; x <= s.x1; x++) row_px[x] = page;
+                else if(p == po && lit_o) unlit(&s, c, page);
                 if(y >= s.y0 && y <= s.y1) {
                     int near = edge_row(&s, y), in = near < ROUND ? in_s[near] : 0;
                     for(int x = s.x0 + in; x <= s.x1 - in; x++) row_px[x] = c;

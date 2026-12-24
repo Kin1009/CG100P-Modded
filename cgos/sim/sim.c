@@ -269,6 +269,16 @@ static void cost_report(void)
     if(cost_fd >= 0) ioctl(cost_fd, PERF_EVENT_IOC_RESET, 0);
 }
 
+/* V200EDGES: SIM_PAGELOG=<file>: the frame each key finds, and the last one, one after the other (396 x 224 pixels of
+   16 bits, this PC's byte order): tests/v200edgestest.py lays the frames of a scrolling page over each other */
+static void page_log(void)
+{
+    static FILE *f;
+    char const *p = getenv("SIM_PAGELOG");
+    if(p && !f) f = fopen(p, "wb");
+    if(f) { fwrite(gint_vram, 2, DWIDTH * DHEIGHT, f); fflush(f); }
+}
+
 void dclear(uint16_t c) { cost_px += DWIDTH * DHEIGHT; for(int i = 0; i < DWIDTH * DHEIGHT; i++) gint_vram[i] = c; }
 void dpixel(int x, int y, uint16_t c) { cost_px++; if((unsigned)x < DWIDTH && (unsigned)y < DHEIGHT) gint_vram[y * DWIDTH + x] = c; }
 void drect(int x1, int y1, int x2, int y2, uint16_t c)
@@ -650,6 +660,9 @@ static void sim_path(char *path, int size, char const *n)
    on any file but CG100P.LOG fails with that error, as lib/files.c tells the error log (elog.c). "log:-11": the
    writes of CG100P.LOG itself */
 #include "elog.h"
+#include "bigint.h"
+int sim_big_looks;
+static bool sim_big_stop(void) { return sim_big_looks > 0 && !--sim_big_looks; }
 static int file_fail(int op, char const *call, char const *n, int size)
 {
     char const *f = getenv("SIM_FILEFAIL"), *c = f ? strchr(f, ':') : NULL;
@@ -1053,6 +1066,7 @@ static void theme_check(uint16_t const *raw, uint16_t const *shown)
 
 static void dump(void)
 {
+    page_log();
     settings_flush();       /* V101FIX: what a pause, the off or leaving would write (settings.c) */
     /* SIM_HASHLOG=<file>: a line per run, the keys and a number made from the
        frame (tests/costtest.py --suites compares two runs of every suite) */
@@ -1574,6 +1588,7 @@ bool cg_power_on_start(void) { return getenv("SIM_POWERON") && atoi(getenv("SIM_
 static int sim_key(void)
 {
     cost_report();
+    page_log();
     if(hold_code >= 0) {
         if(hold_repeats()) {
             if(sim_now > hold_next) { if(getenv("SIM_ANIMLOG")) fprintf(stderr, "LATE %u\n", sim_now - hold_next); }
@@ -1886,6 +1901,46 @@ int main(int argc, char **argv)
             }
             m2_free(out);
         }
+        return 0;
+    }
+    if(argc > 1 && !strcmp(argv[1], "--big")) {
+        /* KINBIG: Unlimited Integers (bigint.c) as calc.c uses it, one ASCII line per input line, Ans carried on:
+           "W <digits>" a whole answer, "F <value>" another, "LONG", "STOP" (SIM_BIGLOOKS=n: AC at the nth look of a line)
+           or "-" (not one for it), then what the evaluator alone says; "@sci" is the last whole answer by FORMAT */
+        char *in = malloc(8192), last[BI_DIGITS + 3] = "0", sci[48];
+        extern int sim_big_looks;
+        while(fgets(in, 8192, stdin)) {
+            in[strcspn(in, "\r\n")] = 0;
+            if(!strcmp(in, "@sci")) {
+                expr_t *e = m2_new(NULL, 0, false);
+                cursor_t c = { e, 0 };
+                bi_sci(last, sci, sizeof sci);
+                m2_insert_string(&c, sci);
+                char lin[128];
+                m2_to_linear(e, lin, sizeof lin);
+                printf("%s\n", lin);
+                m2_free(e);
+                continue;
+            }
+            fn_prep(in, 8192);
+            bi_out_t b;
+            sim_big_looks = getenv("SIM_BIGLOOKS") ? atoi(getenv("SIM_BIGLOOKS")) : 0;
+            bi_stop = sim_big_stop;
+            bool ok = bi_line(in, &b);
+            value_t keep = ev_ans;
+            expr_t *out = m2_new(NULL, 0, false);
+            int rc = ev_line(in, out);
+            m2_free(out);
+            if(ok && b.num) { snprintf(last, sizeof last, "%s", b.num); printf("W %s%s", (uint8_t)*b.num == 0x87 ? "-" : "", b.num + ((uint8_t)*b.num == 0x87)); }
+            else if(ok) printf("F %.17g", b.d);
+            else printf(bi_stopped ? "STOP" : bi_too_long ? "LONG" : "-");
+            if(rc) printf(" | ERR %d\n", rc);
+            else printf(" | %.17g\n", ev_ans.d);
+            if(ok && b.num) { ev_ans = b.digits <= 15 ? ev_frac((int64_t)b.d, 1) : ev_real(b.d); bi_set_ans(b.num); }
+            else if(rc) ev_ans = keep;
+            bi_free(&b);
+        }
+        free(in);
         return 0;
     }
     if(argc > 1 && !strcmp(argv[1], "--index")) {

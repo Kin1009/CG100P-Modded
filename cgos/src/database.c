@@ -16,6 +16,7 @@
 #include "database.h"
 #include "cudb.h"
 #include "sci.h"
+#include "cs.h"
 #include "homesearch.h"   /* V110SEARCH */
 #include <string.h>
 
@@ -93,6 +94,12 @@ void db_status(char const *text)
 //--- The menu ------------------------------------------------------------------------
 
 static int menu_sel;
+/* + on: My files, Formulae, the sciences, and Computer Science last */
+static int menu_rows(void) { return os_extras ? 5 + sci_subjects() : 2; }
+/* its picture as the sciences' (sci.h): a chip with 01 on it */
+static sci_subject_t const cs_row_art = { "Computer Science", 0, 0,
+    { 0x0cccc0, 0x0cccc0, 0x7ffff8, 0x7ffff8, 0x600018, 0x600018, 0x600018, 0x600018, 0x600018, 0x600018, 0x600018, 0x600018, 0x7ffff8, 0x7ffff8, 0x0cccc0, 0x0cccc0 },
+    { 0, 0, 0, 0, 0, 0x078c00, 0x04bc00, 0x048c00, 0x048c00, 0x048c00, 0x07bf00, 0, 0, 0, 0, 0 } };
 
 /* My files' row: as the OS's rows (icon at x 4, the label at x 36, the chevron). V110LEARN: Formulae's
    too (formulae), its icon a pi; sb: the menu has its scrollbar */
@@ -127,7 +134,7 @@ static void my_files_row(int y, bool lit, bool formulae, bool sb, sci_subject_t 
     uint16_t const *p = db_img(DBI_ROWS, &w, &h);
     if(p) {
         int src = lit ? 48 : 96;          /* row 0 lit / row 1 unlit */
-        for(int r = 0; r < 48; r++) for(int c = 352; c < 378; c++)     /* (V101FIX: not its x 378-383: the bar runs on there) */
+        for(int r = 0; r < 48 && FR_Y + y + r < DHEIGHT; r++) for(int c = 352; c < 378; c++)     /* (V101FIX: not its x 378-383: the bar runs on there) */
             gint_vram[DWIDTH * (FR_Y + y + r) + FR_X + at_right(c)] = p[(src + r) * w + c];
     }
 }
@@ -148,7 +155,7 @@ static void row_words(int i, int y, bool lit)
 
 static void draw_menu(void)
 {
-    int n = os_extras ? 4 + sci_subjects() : 2, vis = (FR_H - 48) / 48;
+    int n = menu_rows(), vis = (FR_H - 48) / 48;
     bool sb = n > vis;
     if(menu_sel < menu_top) menu_top = menu_sel;
     if(menu_sel >= menu_top + vis) menu_top = menu_sel - vis + 1;
@@ -156,9 +163,8 @@ static void draw_menu(void)
     os_status(&img_sys_status);
     if(lang_cur) os_text(FR_X, FR_Y + 24, OSF_MATH, 0x001f, "Database");
     else db_blit(DBI_TITLE, 0, 23, 0, -1);
-    for(int i = menu_top; i < n && i < menu_top + vis; i++) {
-        int y = 48 + 48 * (i - menu_top);
-        if(i >= 2) { my_files_row(y, menu_sel == i, i == 3, sb, i > 3 ? sci_subject(i - 4) : NULL); continue; }
+    for(int i = menu_top, y = 48; i < n && page_row(y, 48, 48, TO_PAGE); i++, y += 48, page_row_end()) {
+        if(i >= 2) { my_files_row(y, menu_sel == i, i == 3, sb, i == n - 1 ? &cs_row_art : i > 3 ? sci_subject(i - 4) : NULL); continue; }
         /* V103THEME: in Full Screen the row's picture parts at its chevron, which keeps to the right
            edge, and the gap is the row's own colour (a white strip ran through the lit row) */
         int sy = 96 * i + 48 * (menu_sel == i);
@@ -194,6 +200,7 @@ static bool part_run(void)
 {
     bool home = menu_sel == 0 ? db_table_run() : menu_sel == 1 ? db_const_run() : menu_sel == 2 ? cudb_run()
               : menu_sel == 3 ? learn_run()             /* V110LEARN */
+              : menu_sel == 4 + sci_subjects() ? cs_run()
               : sci_run(menu_sel - 4);
     db_resume = false;
     left_in = home;
@@ -217,13 +224,13 @@ os_next_t db_run(void)
         os_key_last = home ? K_HOME : K_BACK;
         return GO_HOME;
     }
-    db_resume = left_in && !os_from_search && menu_sel < (os_extras ? 4 + sci_subjects() : 2);
+    db_resume = left_in && !os_from_search && menu_sel < (menu_rows());
     if(!os_extras && os_last_app != os_cur_app) db_resume = left_at = false;
-    if(!db_resume && (!left_at || os_from_search || menu_sel >= (os_extras ? 4 + sci_subjects() : 2))) menu_sel = menu_top = 0;
+    if(!db_resume && (!left_at || os_from_search || menu_sel >= (menu_rows()))) menu_sel = menu_top = 0;
     left_in = left_at = false;
     bool home = db_resume && part_run();
     while(!home) {
-        int n = os_extras ? 4 + sci_subjects() : 2;
+        int n = menu_rows();
         draw_menu();
         dupdate();
         int k = key_wait();

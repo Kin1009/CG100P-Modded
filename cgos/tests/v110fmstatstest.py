@@ -8,6 +8,7 @@ with the question and the calculator types it.    tests/v110fmstatstest.py [-v] 
 3. what is typed wrong is said at once; 4. + off (SIM_VANILLA=1): none of it.
 Prints 'passed N of M'."""
 import os, re, subprocess, sys
+from qnames import full
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SIM = os.environ.get('COST_SIM', '../sim/build/sim')
@@ -96,7 +97,7 @@ Q = [
      ["a = (1)÷(2)", "m = 1.7373", "F(1.735) = 0.4965, F(1.745) = 0.5119", "so the median is 1.74 to 2 decimal places"]),
     ("Jun23 q11", "POW COS MUL SQRT 6 SQUARE DIV SQUARE DOT 6 XTT 8 POW 9 7 DOWN DOWN EXE 1 COMMA 0 EXE ALPHA 4 COMMA 1 MINUS ALPHA 4 EXE DOWN DOWN 5 0 EXE 0 DOT 2 EXE DOWN DOWN EXE",
      ["E(X) = p", "-p²+p", "(variances add because they are independent)"]),
-    ("Jun24 q1", "4 6 9 FRAC XTT FRAC COS RPAR COS DIV MINUS DOT POW COS MUL DIV 6 COS FRAC 1 DIV COS 9 8 DOWN DOWN DOWN DOWN EXE 0 COMMA 1 COMMA 2 COMMA 3 COMMA 4 COMMA 5 COMMA 6 EXE DOT 0 5 COMMA DOT 1 COMMA DOT 2 5 COMMA DOT 3 COMMA DOT 1 5 COMMA DOT 1 COMMA DOT 0 5 EXE DOWN 5 0 0 XTT PLUS 1 0 0 0 EXE DOWN DOWN DOWN DOWN EXE",
+    ("Jun24 q1", "4 6 9 FRAC XTT FRAC COS RPAR COS DIV MINUS DOT POW COS MUL DIV 6 COS FRAC 1 DIV COS 9 8 DOWN DOWN DOWN DOWN DOWN EXE 0 COMMA 1 COMMA 2 COMMA 3 COMMA 4 COMMA 5 COMMA 6 EXE DOT 0 5 COMMA DOT 1 COMMA DOT 2 5 COMMA DOT 3 COMMA DOT 1 5 COMMA DOT 1 COMMA DOT 0 5 EXE DOWN 5 0 0 XTT PLUS 1 0 0 0 EXE DOWN DOWN DOWN DOWN EXE",
      ["Y = 500x+1000", "= 2450", "= 522500"]),
     ("Jun24 q3c", "DIV 9 DIV XTT RPAR DOWN DOWN EXE EXE 1 EXE 2 4 6 COMMA 3 DOT 1 EXE DOWN 3 5 COMMA 2 DOT 4 EXE DOWN 1 2 COMMA 2 DOT 2 EXE DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN EXE",
      ["D~N(-1, 20.21)", "P(D<0) = 0.588"]),
@@ -236,7 +237,7 @@ WORDS = [
     ("effect size", "Further: Explain"),
 ]
 ALEVEL = ["binomial distribution", "normal distribution", "hypothesis test", "critical region", "correlation", "probability", "mean", "standard deviation", "variance", "sample", "median", "test", "independent", "significance level", "histogram"]
-rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67) and y >= 72]
+rows = lambda d: [t for x, y, t in sorted(d, key=lambda r: r[1]) if x in (44, 67, 73) and y >= 72]
 jobs = {}
 for n, k, w in Q: jobs[n] = ('HOME CATALOG ' + k + ' DOWN' * 110, False)
 for q in [q for q, r in WORDS] + ALEVEL:
@@ -260,11 +261,11 @@ for n, k, want in Q:
     check(n, rc == 0 and not miss, 'not shown: %r' % miss)
 for q, r in WORDS:
     for at in ('HOME ', 'Question '):
-        got = rows(R[at + q][1][-1])
+        got = [full(t) for t in rows(R[at + q][1][-1])]
         check(at + 'search: ' + q, any(g.startswith(r) for g in got[:6]), got[:6])
 for q in ALEVEL:                            # (Further rows come after the A-level ones)
     for at in ('HOME ', 'Question '):
-        got = rows(R[at + q][1][-1])
+        got = [full(t) for t in rows(R[at + q][1][-1])]
         check(at + 'search, A-level first: ' + q, got and not got[0].startswith('Further'), got[:3])
 for n, k, want in BAD: check(n, R[n][0] == 0 and any(want in t for x, y, t in R[n][1][-1]), [t for x, y, t in R[n][1][-1]][-4:])
 check('+ off: none of it', not any('Further' in t for w in OFF for s in R['off ' + w][1] for x, y, t in s))
