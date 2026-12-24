@@ -338,6 +338,7 @@ static bool run_comp(void)
     cs_say("Before: %d characters \xa9 %ld = %ld bits", n, vb, n * vb);
     cs_say("%d words, %d different: %d bits a token are enough", words, nw, bits);
     cs_say("After: %d \xa9 %d + the dictionary, %d \xa9 %ld = %ld bits", words, bits, chars, vb, words * bits + chars * vb);
+    cs_note("Good for text: the same words come again, but not next to each other, where run-length encoding would need them");
     cs_note("The dictionary has to be sent too, so a short text can get larger. Lossless: the text comes back exactly");
     return true;
 }

@@ -741,7 +741,7 @@ static bool run_float(void)
         char x1[48], x2[48], p[48];
         strip(cs_txt(3), x1); strip(cs_txt(6), x2);
         double d = fabs(a - b);
-        sf4(d, vs); sf4(d / fabs(a), t1); snprintf(p, sizeof p, "%.2f", d / fabs(a) * 100);
+        snprintf(vs, sizeof vs, "%.10g", d); sf4(d / fabs(a), t1); snprintf(p, sizeof p, "%.2f", d / fabs(a) * 100);
         cs_answer("Absolute error %s", vs);
         cs_answer("Relative error %s = %s%%", t1, p);
         cs_working();
@@ -903,7 +903,7 @@ static bool run_float(void)
     if(stored != x) {
         cs_say("Stored value: %s (nearest that fits)", st);
         char ae[48], re[48];
-        sf4(fabs(stored - x), ae);
+        snprintf(ae, sizeof ae, "%.10g", fabs(stored - x));
         sf4(fabs(stored - x) / fabs(x), re);
         cs_say("Absolute error = |%s - %s| = %s", st, xs, ae);
         char rp[48];
@@ -1015,7 +1015,7 @@ static bool run_fixed(void)
     if((double)q != scaled) {
         char ae[48], re[48];
         cs_say("Not exact: nearest is %s", vs);
-        sf4(fabs((double)q / ldexp(1, f) - x), ae);
+        snprintf(ae, sizeof ae, "%.10g", fabs((double)q / ldexp(1, f) - x));
         cs_say("Absolute error = %s", ae);
         sf4(fabs((double)q / ldexp(1, f) - x) / fabs(x), re);
         cs_say("Relative error = %s \xb9 %s = %s", ae, xs[0] == '-' ? xs + 1 : xs, re);

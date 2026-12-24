@@ -96,7 +96,7 @@ TOOLS = [
     ('2;1;;;-6.75;8;4', ['Mantissa 1.0010100', 'Exponent 0011'], ['add 1: 1.0010100']),
     ('2;1;;;-0.5;8;4', ['Mantissa 1.0000000', 'Exponent 1111'], ['It starts 11: move left 1']),
     ('2;1;;;-3;8;4', ['Mantissa 1.0100000', 'Exponent 0010'], []),
-    ('2;1;;;0.1;8;4', ['Mantissa 0.1100110', 'Exponent 1101'], ['Stored value: 0.099609375', 'Absolute error = |0.099609375 - 0.1| = 0.0003906', 'Relative error = 0.0003906 \xb9 0.1 = 0.003906']),
+    ('2;1;;;0.1;8;4', ['Mantissa 0.1100110', 'Exponent 1101'], ['Stored value: 0.099609375', 'Absolute error = |0.099609375 - 0.1| = 0.0003906', 'Relative error = 0.000390625 \xb9 0.1 = 0.003906']),
     ('2;1;;;7.96875;8;4', ['Mantissa 0.1000000', 'Exponent 0100'], ['Stored value: 8']),
     ('2;1;;;0.001;8;4', ['Underflow'], ['Smallest positive normalised: 0.10...0 ' + X + ' 2^-8 = 0.001953125']),
     ('2;1;;;200;8;4', ['Overflow'], ['Largest: 0.1...1 ' + X + ' 2^7 = 127', 'Most negative: 1.0...0 ' + X + ' 2^7 = -128']),

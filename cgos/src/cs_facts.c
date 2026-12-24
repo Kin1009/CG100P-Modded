@@ -38,6 +38,9 @@ PAGE(p_data, "#Analogue and digital|Analogue: changes continuously and can take 
     "#Fixed or floating point|Floating: a much greater range in the same bits. Fixed: simpler, faster sums, the same precision all through. Normalised: the most precision for the bits, one form for each number|"
     "#ASCII and Unicode|ASCII: 7 bits, 128 characters. Unicode: more bits, so every alphabet and symbol; larger files. The first 128 are the same")
 PAGE(p_cpu, "#Fetch|1. MAR takes the PC's value|2. The address bus carries it to memory, the data bus brings the instruction to the MBR; meanwhile PC goes up by 1|3. CIR takes the MBR's value|"
+    "#Its parts|Control unit: fetches and decodes instructions, sends the signals that carry them out in order. ALU: sums, comparisons, logic. Clock: a signal that keeps everything in step|"
+    "General purpose registers: very fast storage for the values instructions work on and their results; the programmer chooses what each is for|"
+    "Status register: a bit for each fact about the last result (zero, negative, carry, overflow); branches look at them|"
     "#Decode, execute|4. The control unit decodes the CIR: opcode and operand|5. Data is fetched if it is needed, the ALU works, the result is stored, the status register is updated|"
     "#Buses|Address bus: which memory location. Data bus: the data or instruction itself. Control bus: signals such as memory read, memory write, clock, interrupt|"
     "I/O controller: between the processor and a device. It turns signals into a form each can use, keeps data until it is wanted, and gives devices one standard way to connect|"
@@ -49,7 +52,8 @@ PAGE(p_cpu, "#Fetch|1. MAR takes the PC's value|2. The address bus carries it to
     "#Addressing|Immediate: the operand is the value. Direct: the operand is the address of the value")
 PAGE(p_devices, "#Hard disk|Platters spin; an arm moves the head to the track; magnetised spots are 0s and 1s, in tracks and sectors. Large, cheap for each byte, moving parts|"
     "#Solid-state disk|NAND flash: floating-gate transistors trap electrons to hold bits, read and written in pages, erased in blocks; a controller spreads the wear. Fast, low power, silent, no moving parts, dearer|"
-    "#Optical disk|A laser shines on the track; pits and lands reflect it differently; a sensor reads the change as 1|"
+    "#Optical disk|One spiral track of pits and lands. A low-power laser is focused on it by a lens; lands reflect it back, the edge of a pit scatters it; a sensor (photodiode) picks up what comes back: a change is 1, no change 0|"
+    "The disk spins faster when the head is near the middle, so the track passes at the same speed. Slower and holds less than SSD or the cloud, easily scratched|"
     "#Laser printer|A drum is charged; a laser discharges it where the image goes; toner sticks there; it rolls onto charged paper; heat and pressure fuse it|"
     "#Digital camera|Light through the lens falls on a sensor of photosites (CCD or CMOS); each gives a voltage; an ADC makes it a number; red, green and blue filters (Bayer) give colour|"
     "#Barcode reader|Light is reflected more by white than by black; a photodiode turns it into a voltage, then a digital signal|"
@@ -88,7 +92,7 @@ PAGE(p_big, "#Big Data|Volume: too big for one server. Velocity: streams in and 
     "Spread over many servers, so the processing is too: functional programming fits (immutable data, no state, higher-order functions), as the order doesn't matter|"
     "Machine learning finds the patterns|"
     "#Fact-based model|Each fact holds one piece of information, with a timestamp, never changed or deleted. Graph schema: nodes, edges, properties|"
-    "#Ethics and law|Consent and privacy, bias in algorithms, who can see it, how long it is kept, false conclusions, one country's data under another's law; Data Protection, Computer Misuse, Copyright, RIPA")
+    "#Ethics and law|Consent and privacy, bias in algorithms, who can see it, how long it is kept, false conclusions, one country's data under another's law; Data Protection, Computer Misuse, Copyright, RIPA|Hard to make and enforce laws: technology changes faster than law, crimes come from other countries, culprits hide (proxies, encryption), evidence is hard to gather")
 PAGE(p_net, "#TCP/IP layers|Application: chooses the protocol (HTTP, FTP, SMTP...). Transport: sets up an end-to-end connection, splits the data into segments, adds sequence and port numbers, asks again for lost ones. Network: adds IP addresses, routes. Link: adds MAC addresses, sends on the hardware|"
     "#Packet switching|Each packet has source and destination address, sequence number, checksum, time to live. The receiver checks and puts them in order, asks again for lost ones|"
     "#Router, gateway|A router joins networks: it reads the destination IP address, sends the packet on by the best way now and keeps its routing table up to date. A gateway joins networks that use different protocols and converts between them|"
@@ -98,6 +102,7 @@ PAGE(p_net, "#TCP/IP layers|Application: chooses the protocol (HTTP, FTP, SMTP..
     "#Client-server, peer-to-peer|Client-server: a central server holds files, accounts, security, backups. Peer-to-peer: all equal, share directly; cheap, simple, for a few|"
     "#Thin client, thick client|Thin: the server does the work; cheap clients, easy to update; needs a fast network and a strong server|"
     "#DHCP, NAT|DHCP gives out addresses from a pool, with mask, DNS server and gateway. A server needs an address that stays the same|"
+    "Public address: unique in the world, reached from the Internet. Private: unique only inside its own network, not routed outside; many networks use the same ones|"
     "NAT, out: the router puts its public address and a new port in place of the private ones and notes both in a table. Back: it looks the port up in the table and sends the data to that private address|"
     "Port forwarding: requests from outside come to the router's public address; its table sends those for one port (80 for a web server) to one private address|"
     "#DNS|Turns a domain name into an IP address; a server that doesn't know asks another. A name is a hierarchy, read from the right: top level (uk, com), second level (co, org), organisation, host|"
