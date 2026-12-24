@@ -6523,15 +6523,15 @@ row	250	97	onboard.c:248	[BACK] Skip
 row	250	78	onboard.c:249 onboard.c:250	Next [OK]
 row	250	86	onboard.c:253	Start [OK]
 row	250	99	onboard.c:253	Change [OK]
-row	250	150	parts.c:9	It isn't installed
-row	250	313	parts.c:10	It's from another version of CG100+
-row	250	165	parts.c:11	Its file is damaged
-row	250	119	parts.c:19	Can't open %s
-row	250	81	parts.c:222	icbi @%0
-row	250	78	parts.c:318	Sciences
-row	250	95	parts.c:318 sci_gcse.c:37	GCSE Maths
-row	250	173	parts.c:318	Geometry, Financial
-row	250	119	parts.c:318	A-level Maths
+row	250	150	parts.c:10	It isn't installed
+row	250	313	parts.c:11	It's from another version of CG100+
+row	250	165	parts.c:12	Its file is damaged
+row	250	119	parts.c:20	Can't open %s
+row	250	81	parts.c:202	icbi @%0
+row	250	78	parts.c:298	Sciences
+row	250	95	parts.c:298 sci_gcse.c:37	GCSE Maths
+row	250	173	parts.c:298	Geometry, Financial
+row	250	119	parts.c:298	A-level Maths
 row	250	64	popup.c:1171	Invalid
 row	250	34	popup.c:1171	Too 
 row	250	58	powertime.c:14 powertime.c:16	2 Min.
