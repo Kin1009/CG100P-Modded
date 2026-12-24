@@ -264,3 +264,47 @@ All 163 suites on main d418fde3: **NO SUITE WORSE THAN MAIN**. Short of their ba
 mattest nov3fix1test ez2test theme2test v1giactest v1pwrtest v1mergetest v1hookstest v1graphtest v1hwtest onbtest v1insttest v101boottest v101settest
 v101darktest v101tlbtest v101insttest v101crashtest v110slidertest v103powertest v110searchtest v110filestest v110idletest v110colourtest v1g3dtest
 v101pythontest v200langtest v200boottest v200countrytest.
+
+## Third round: a number typed in the box next to the right one (Chemistry and Biology)
+
+A check on June 2017 and 2018, papers nobody had used, found ten answers that were wrong without a warning. Each now
+asks, has its own row, or says at the answer what it took. The cases with `Jun17` and `Jun18` in scitest are these.
+
+Found in the same way, in every other form of both subjects:
+
+| Form | What could be typed or taken in silence | Now |
+|---|---|---|
+| Born-Haber Cycle | an ionisation energy or electron affinity left out | "The charges don't balance" |
+| Born-Haber Cycle | lattice formation or dissociation | said at the answer |
+| Calorimetry | the mass of one solution when two are mixed | "Only 25.0 g is heated" |
+| Moles | particles: molecules or atoms | said |
+| Every form with an equation's numbers | all of them 1 | "Taken as 1 : 1" (engine, all subjects) |
+| Reacting Mass, Yield | no yield given | "100 % is taken" |
+| Strong base, mixtures, Titration Curve | Kw at 25 C | said |
+| Titration Curve | H+ per acid, OH- per base | rows, and said |
+| Buffer | OH- per alkali; concentrations with no volumes | said; accepted as those in the buffer |
+| Molecular Formula | m/z of MH+ typed as Mr | "6.03 is taken as 6" |
+| DNA to Amino Acids | bases typed as pairs; the stop codon | said |
+| Serial Dilution | 1 in 10 or 1 to 10 | said |
+| Eyepiece Graticule | 0.01 mm for a stage division | said |
+| Potometer, Bubble | radius typed as diameter | its own row |
+| PCR, Population Growth | 20.5 cycles | refused |
+| Genetic Cross | one gene hides the other | a choice, and "no" is said |
+| Allele Frequencies | counts far from Hardy-Weinberg | said, with chi squared |
+
+A quantity far outside what a question has gets "Check the unit": `usual[]` in sci.c by the unit list, .lo and .hi on a
+row. scitest fails if a right case of any subject shows it.
+
+New rows: a mole fraction that is given and the others in a ratio; a new concentration from a rate change; one more every
+so many seconds, and the mean % a year; a second titration; ions in Moles; mm2 and micrograms in Rate.
+
+A line that begins with "!" (sci_check, .say) stands above the first answer: what could be the wrong kind of number.
+
+Search: 556 calculation terms of the two specifications are in scitest (TERMS). Of the 561 tried first, 44 did not have
+their form in the first three science rows before, 1 after.
+
+Replay of both papers: Chemistry 151 of 183 (131 before), Biology 51 of 65 (43), by the checker's strict count. Not blind: the fixes
+were made from them. The old keys were played again too, and the wrong parts are cases in scitest.
+
+Left: log growth typed as grams in Rate; two gas vessels joined; a rate per area of many small cubes; "which test" lists
+the t-tests first; a question whose equation is not printed still needs the student to know it.

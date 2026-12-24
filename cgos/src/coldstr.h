@@ -1,15 +1,59 @@
-/* imp2: the text of the files CMakeLists.txt lists as LATE (the forms, the search, the sciences: nothing the first screen or
-   Calculate's typing needs) is in the add-in deflated, like all other text, but it is unpacked after the first screen, a piece at
-   each quiet moment of the key wait (keywait.c), so the start does not wait for it. A function of these files that another file
-   calls says late_text() before it uses any: what is left is unpacked then (tests/latetest.py checks every one). In memory it is on the heap
-   (lib/codemap.c). In the simulator and the giac build the text is as is. */
+/* The late packs: all the constants (tables and text) of the files that CMakeLists.txt lists as LATE are in the add-in
+   deflated, and unpacked to where the code expects them when their app is first used, not at the start.
+   LATE(name); unpacks that pack, if it is not there. It can't fail: the room is there from the start (static RAM, or for SHARE and HEAP
+   memory lib/codemap.c takes from the heap before main()), and so is the decoder's (zinflate_late).
+   Every function that other files call, or whoever reads their tables, says it first (tests/latetest.py checks that:
+   there the constants can't be read until then). In the simulator and the giac build the constants are as they are.
+
+   The packs under SHARE take turns in one area (Solve a Question, or one of the science subjects). What makes that safe:
+   - A pack always comes back to the same addresses with the same bytes, so what its own files keep of it (a form, a
+     table's row) is good again whenever their code runs.
+   - LATE(name) lasts until the function it is in returns: if a pack was at work outside, that one is put back then. So
+     whatever a screen of one pack opens, its own constants are there when it goes on.
+   - Nothing outside a pack's files may keep a pointer into it. What they need for longer is a copy: late_text(), and
+     the names and search words of the science forms (sci.c, the index). tests/latetest.py looks for such pointers in
+     all the memory at each change, and the pack that is not there can't be read.
+
+   LATE_CODE: the machine code of a file may be in its pack too, behind the constants (30 % smaller there). The same rules make
+   that safe, for a function is then one more thing in the pack: it is only called through a table of the pack (a form's calc,
+   graph, sync; xa_calls, em_calls), by a function that is always there and has said LATE. So: no function of such a file is named in another file, none
+   is given to anyone who keeps it, and none runs from an interrupt. lib/coldlink.py ends the build if anything outside the pack holds
+   the address of a function in it; tests/latetest.py has it can't run until it is asked for. */
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
-extern uint8_t late_done;
-void late_step(void);           /* one piece, a few ms */
-void late_unpack(void);
-/* The packed text itself is not read again after that, and it lies in the RAM the loader copied the add-in to: size bytes of it
-   (190 KB in all) as uncached (P2) RAM for a DMA, from a multiple of 32; NULL: not yet, too much, or CG100+ runs from flash. One user:
-   the first picture of the power-off (offfx.c). The loader copies the add-in again at every start */
-void *packed_ram(uint32_t size);
-static inline void late_text(void) { if(!late_done) late_unpack(); }
+
+typedef struct { uint8_t *ram; int32_t *done; int32_t len, zlen, share; uint8_t const *z; uint8_t *code; } late_t;     /* (made by lib/coldlink.py) */
+#if defined CG_COLD || defined CG_LATE_TEST
+late_t const *late_enter(late_t const *p);              /* (NULL: nothing to do); what was at work */
+void late_leave(late_t const **was);
+uint8_t *late_copy(late_t const *p);                    /* the pack in a block of the heap (free it), not in its place; NULL: no memory */
+char const *late_text(char const *s);                   /* a copy of a name (63 letters at most), for 8 calls */
+#define LATE_PACK(name) (&late_##name)
+#define LATE_NAME2(a, b) a##b
+#define LATE_NAME(a, b) LATE_NAME2(a, b)
+#define LATE_TAKE(p) __attribute__((cleanup(late_leave))) late_t const *LATE_NAME(late_was, __LINE__) = late_enter(p)
+#define LATE(name) extern late_t const late_##name; LATE_TAKE(&late_##name)
+#else
+#define LATE_PACK(name) ((late_t const *)NULL)
+#define LATE_TAKE(p) do { } while(0)
+#define LATE(name) do { } while(0)
+#define late_copy(p) ((uint8_t *)NULL)
+#define late_text(s) (s)
+#endif
+
+/* Those with a place of their own (not SHARE) are unpacked at the first quiet moments of the key wait, one at each (keywait.c), so the
+   first letter of a search does not wait for them; whoever is quicker unpacks them by LATE() as ever. Then the science subjects' names
+   (sci.c's index, a pack at a time) and Solve a Question into the shared area: a search needs both. late_quiet: all are there.
+   late_runs: counts what was unpacked (keywait.c keeps what is tapped meanwhile) */
+extern uint8_t late_quiet, late_runs;
+void late_step(void);
+int sci_index_step(void);                               /* sci.c; 0: nothing left to do */
+/* The packs' area on the heap (SHARE, then HEAP) as frames for the power-off's animation (offfx.c, inside a key wait, where nothing of a
+   pack is read): the size bytes at i * size of it (a multiple of 32) as P2 RAM; NULL: it is not that long. Past the shared area lie the
+   interpreters' packs, the first in HEAP: not lent while a program runs. What lay there is gone: late_back(), before the open app
+   goes on, unpacks its shared pack again, and late_rest() those behind the interpreters' that were there (60 ms: while the
+   last frames go out); any other comes back when it is asked for */
+void *late_lend(int i, uint32_t size);
+void late_back(void);
+void late_rest(void);

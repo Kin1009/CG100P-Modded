@@ -79,7 +79,7 @@ def shown(im, row):
 def rows(im, want, sel):
     return [t for i, t in enumerate(want) if shown(im, i) != pic(OF[t], i == sel)]
 AQA = TYPES[:TYPES.index('NAPPROX')]
-EDX = [x for x in TYPES if x != 'P3LDS']     # (AQA's large data set: x_solve.c xs_here)
+EDX = [x for x in TYPES if x not in ('P3LDS', 'FUNC', 'DISC', 'SHAPE')]     # (AQA's own forms: x_solve.c xs_hidden)
 n = len(EDX)
 def at(k): return run('DOWN ' * k, SIM_BOARD='1')
 with ThreadPoolExecutor(min(16, os.cpu_count() or 4)) as ex: R = list(ex.map(at, range(n)))

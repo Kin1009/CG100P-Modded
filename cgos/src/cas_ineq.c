@@ -218,6 +218,80 @@ static cx periodic(cx rel, cx f, int s, int kind, cx per, bool *all)
     return c_list(out, no);
 }
 
+/* "k is a positive constant. Solve k-|2x-3k|>x-k" (9MA0/02 Oct21 Q11b): when x and k in the same ratio make both sides
+   grow alike (f(kx, k) = k^d f(x, 1) for k>0), the answer is k times the one for k=1. scale: that k, for cas_solve_ineq */
+static cx scale;
+static cx abs_as(cx a, cx node, cx to)         /* a with |u| as u or -u */
+{
+    if(!c_cmp(a, node)) return to;
+    cx v[24];
+    int n = c_n(a);
+    if(!n || n > 24) return a;
+    for(int i = 0; i < n; i++) v[i] = abs_as(c_arg(a, i), node, to);
+    switch(c_type(a)) {
+    case C_ADD: return c_sum(v, n);
+    case C_MUL: { cx r = v[0]; for(int i = 1; i < n; i++) r = c_mul(r, v[i]); return r; }
+    case C_POW: return c_pow(v[0], v[1]);
+    case C_FN: return c_fn(c_kind(a), v[0]);
+    case C_REL: return c_rel(c_kind(a), v[0], v[1]);
+    }
+    return a;
+}
+static double at2(cx f, int s, int k, cx x, cx kv) { return cas_eval(cas_subst(cas_subst(f, s, x), k, kv), NULL); }
+static bool same_shape(cx f, int s, int k)
+{
+    static int8_t const top[] = { -23, -9, -5, -2, -1, 1, 2, 4, 7, 11, 17, 41 };
+    double d = NAN;
+    int seen = 0;
+    for(int i = 0; i < (int)sizeof top; i++) {
+        cx x = c_rat(top[i], 3);
+        double one = at2(f, s, k, x, c_int(1));
+        for(int j = 2; j < 5; j++) {
+            double v = at2(f, s, k, cas_simplify(c_mul(x, c_int(j))), c_int(j));
+            if(!isfinite(one) || !isfinite(v)) return false;
+            if(fabs(one) < 1e-9) { if(fabs(v) > 1e-9) return false; continue; }
+            double e = log(v / one) / log(j);          /* (another sign: not a number) */
+            if(!isfinite(e) || (isfinite(d) && fabs(e - d) > 1e-9)) return false;
+            d = e;
+            seen++;
+        }
+    }
+    return seen > 12;
+}
+cx cas_solve_scaled(cx rel, int s, bool *all)
+{
+    int k = -1, count = 0, e0 = cas_error;
+    cx f = c_sub(c_arg(rel, 0), c_arg(rel, 1)), root[2] = { 0, 0 }, K;
+    for(int q = 0; q < S_PI; q++) if(q != s && !c_free_of(f, q)) { if(k >= 0) return 0; k = q; }
+    if(k < 0 || k > 25 || cas_has_trig(f, s) || cas_has_trig(f, k) || !same_shape(f, s, k)) { cas_error = e0; return 0; }
+    K = c_sym(k);
+    int nw = cas_work_n(), n = 0;
+    cas_work_text("", "\x06" "0 is a positive constant", &K, 1);
+    cx A = abs_node(rel, s, &count), u = A ? c_arg(A, 0) : 0;
+    if(count == 1) for(int g = 0; g < 2; g++) {     /* each side of the V */
+        cx e = abs_as(c_rel(R_EQ, c_arg(rel, 0), c_arg(rel, 1)), A, g ? c_neg(u) : u), h = c_sub(c_arg(e, 0), c_arg(e, 1)), m = cas_simplify(cas_diff(h, s));
+        if(cas_error || !c_free_of(m, s) || !c_free_of(cas_simplify(cas_diff(u, s)), s)) { n = -1; break; }
+        if(c_is(m, 0)) { if(c_is(cas_simplify(h), 0)) { n = -1; break; } continue; }
+        cx r = cas_simplify(c_neg(c_div(cas_subst(h, s, c_int(0)), m)));
+        double uv = at2(cas_subst(u, s, r), s, k, c_int(0), c_int(1));
+        bool fits = g ? uv < -1e-9 : uv > -1e-9;
+        cas_work_text("", fits ? g ? "\x06" "0 < 0: \x06" "1, \x06" "2 = \x06" "3" : "\x06" "0 \x12 0: \x06" "1, \x06" "2 = \x06" "3" : "\x06" "0: \x06" "1, \x06" "2 = \x06" "3, not in this part",
+            (cx[]){ fits || !g ? u : c_neg(u), e, c_sym(s), r }, 4);
+        if(fits) root[n++] = r;
+    }
+    if(c_kind(rel) == R_EQ) {
+        if(count != 1 || n < 0 || cas_error) { cas_error = e0; cas_work_trim(nw); return 0; }
+        if(n == 2 && cas_eval(cas_subst(root[0], k, c_int(1)), NULL) > cas_eval(cas_subst(root[1], k, c_int(1)), NULL)) { cx t = root[0]; root[0] = root[1]; root[1] = t; }
+        return c_list(root, n);
+    }
+    if(n < 0) cas_work_trim(nw + 1);
+    scale = K;
+    cx r = cas_error ? 0 : cas_solve_ineq(cas_subst(rel, k, c_int(1)), s, all);
+    scale = 0;
+    if(!r || cas_error) { cas_error = e0; cas_work_trim(nw); return 0; }
+    return r;
+}
+
 cx cas_solve_ineq(cx rel, int s, bool *all)
 {
     cas_ineq_note[0] = 0;
@@ -288,8 +362,9 @@ cx cas_solve_ineq(cx rel, int s, bool *all)
         in[k] = yes > 0;
     }
     if(turn) cas_work("One turn:", c_rel(R_LE, c_rel(R_LE, c_int(0), c_sym(s)), c_mul(c_int(2), cas_trig_half())));
+    if(scale) for(int i = 0; i < n; i++) crit[i] = cas_simplify(c_mul(scale, crit[i]));
     cas_work("Critical values:", c_list(crit, n));
-    if(!turn) abs_line(f, s, crit, top, n);       /* NOV4FIX2 */
+    if(!turn && !scale) abs_line(f, s, crit, top, n);       /* NOV4FIX2 */
     for(int k = 0; k <= n; k++) {
         if(turn && (k == 0 || k == n)) continue;
         if(outside[k]) continue;

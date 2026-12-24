@@ -9,7 +9,7 @@
 5. app        the Editor after a script changed its file; time and AC; the banner; Casio's turtle and pyplot draw the same
 6. off        with the + off: Casio's 1.9.4, no os, no time, open() does nothing; and none of the + 's words
 7. builds     both interpreters in the build, their names apart, the licence"""
-import glob, io, os, re, subprocess, sys, tempfile, time
+import glob, io, os, re, subprocess, sys, tempfile, time, zlib
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
@@ -346,5 +346,9 @@ if part('builds'):
     check('builds: its licence', 'The MIT License' in open('../mpy129/LICENSE').read())
     if os.path.exists('../CGOS.g3a'):
         b = open('../CGOS.g3a', 'rb').read()
-        check('builds: CGOS.g3a in what the loader copies to RAM, with 1.29', len(b) <= 0x377000 and b'v1.29.0' in b, len(b))
+        def packed(z):                  # (its text is in one of the late packs, src/coldstr.h)
+            try: return zlib.decompressobj().decompress(z)
+            except zlib.error: return b''
+        text = [b] + [packed(b[m.start():]) for m in re.finditer(b'\x78\xda', b)]
+        check('builds: CGOS.g3a in what the loader copies to RAM, with 1.29', len(b) <= 0x377000 and all(any(w in t for t in text) for w in (b'v1.29.0', b'pystack exhausted')), len(b))
 print('py129test: passed %d of %d' % (passed, total))

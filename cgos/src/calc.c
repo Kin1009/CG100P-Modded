@@ -540,6 +540,17 @@ static int wv_lines(expr_t *e, wvline_t *L, int n, int max, bool rule)
             i++;
         }
         if(i < e->n && (brk > i0 || in > i0)) i = brk > i0 ? brk : in;
+        else if(i < e->n) {                                     /* nowhere: at least not in the middle of a number, (-0.1153 */
+            #define NUM(k) (e->it[k].kind == IT_CHAR && ((e->it[k].code >= '0' && e->it[k].code <= '9') || e->it[k].code == '.'))
+            #define CH(k, c) (e->it[k].kind == IT_CHAR && e->it[k].code == (c))
+            int k = i;
+            if(NUM(k)) while(k > i0 && NUM(k - 1)) k--;
+            if(k < i && k > i0 && (CH(k - 1, 0x87) || CH(k - 1, 0x99) || CH(k - 1, '-'))) k--;
+            if(k < i && k > i0 && CH(k - 1, '(')) k--;
+            if(k > i0) i = k;
+            #undef NUM
+            #undef CH
+        }
         for(int k = i0; k < i; k++) {
             int u, d;
             wv_item(e, k, &u, &d);

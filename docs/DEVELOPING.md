@@ -32,12 +32,24 @@ installed: a rebuild after an edit then takes seconds.
 `./toolchain` (a symlink is fine), `make VARIANT=light core`. Then `tools/build-giac.sh` here gives `cgos/CGOS-giac.g3a`.
 `CG_GIAC` points at another `giaccore`.
 
-**Size.** The Casio Unlocked loader copies up to 0x370000 bytes of code to RAM (a file of 3,633,152 bytes) and runs a larger add-in
-from flash, as it does the giac build. From flash every save, and switching off, takes about 0.4 s longer (the loader looks up where the
-file lies again after each write), so CGOS.g3a stays under it and its build stops above it. To make room, add a source file with much text to `LATE` in
-`cgos/CMakeLists.txt` (and take it out of `-flto` there): its strings are kept deflated and unpacked on the heap after the first screen. Every function in
-it that another file calls then starts with `late_text();` (`cgos/src/coldstr.h`; `cgos/tests/latetest.py` finds the ones that
-don't). Other add-ins get 2 MiB unless they say `ROM`.
+**Size.** CGOS.g3a may be up to 3548 KiB, 3,633,152 bytes (`ROM_K` in `cgos/CMakeLists.txt`). That is the most the Casio Unlocked loader
+copies to RAM: 0x370000 bytes (3520 KiB) behind the file's header of 0x7000. It runs a larger one from flash, as it does the giac build,
+or an older loader refuses it. There is no margin left above it: `cgos/tests/loadertest.py` checks the built file. Other add-ins get
+2 MiB unless they say `ROM`.
+Tables and text of the big apps are in the add-in deflated (`LATE` in `cgos/CMakeLists.txt`) and unpacked on first use: a
+function in those files that another file calls says `LATE(name);` first (`cgos/src/coldstr.h`; `tests/latetest.py` finds
+one that forgets). Unpacked, the small ones used all the time are static RAM, which has 512 KiB in all: `_euram` in the map file stays
+under 0x08180000. The ones named under `HEAP`, and the area of the next paragraph, have addresses of their own and get pages
+of the heap there, all at the start (`lib/codemap.c`).
+The packs under `SHARE` (Solve a Question, the science subjects) take turns in one area as large as the largest of them. Nothing
+outside a pack's own files may keep a pointer into it: `coldstr.h` says why, and `tests/latetest.py` looks for such pointers.
+The machine code of the science subjects, of Solve a Question's algebra and mechanics and of Computer Science's number bases is in
+their packs too (`LATE_CODE`, for a pack of `SHARE` or `HEAP`). No other file may name a function of such a file (the build stops if
+one does), and none may be given to code that keeps it: another file calls through a table of the pack (`xa_calls` in x_alg.h,
+`em_calls` in x_solve_in.h, both read after `LATE(solve);`). `tests/latecodetest.py` runs them in the emulated calculator with
+a strict model of its caches; `tests/latecalltest.py` checks where every call in the built add-in goes: run it after a change to the link.
+The area may have `SHARE_ROOM` bytes. If a pack outgrows it the build stops and names the pack: make it smaller, or raise `SHARE_ROOM`,
+which takes as much from the heap: Python and the power-off animation have that less.
 
 ## The simulator's OS image
 

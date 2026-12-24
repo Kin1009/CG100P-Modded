@@ -1,0 +1,415 @@
+# HOME search, Edexcel: part | words | the right row (edxsearchtest.py). j..: a part of 9MA0; s, h: other words of the specification
+jun22-p1 1(a)-(c) | mapped; point mapped; transformed | Image of a Point
+jun22-p1 2 | factor; is a factor; constant factor | factorthm\(\)|^Factor Theorem  
+jun22-p1 3(a) | circle; centre radius; centre of circle | ^Circle: Centre
+jun22-p1 3(b) | furthest; furthest origin | circle\(\)
+?jun22-p1 3(b) | exact length | circle\(\)
+jun22-p1 4(a) | integral; limit sum; express integral | integrate\(\)
+jun22-p1 4(b) | integral; limit integral | integrate\(\)
+?jun22-p1 4(b) | ln k | integrate\(\)
+jun22-p1 5(a) | complete equation; equation model; model | Model: Find
+jun22-p1 5(b) | evaluate model; evaluate the model | Model: Find
+jun22-p1 6(b) | set notation; only one point; intersects one point | Range of k|Model: Find
+jun22-p1 6(c) | turning point; cubic; maximum turning point | Model: Find
+jun22-p1 7(i) | contradiction; prove contradiction; even | ^Proof: Sums
+jun22-p1 7(ii) | show that; integers | ^Proof: Sums|Show That
+jun22-p1 8(b) | maximum speed; maximum; maximum occurs | Stationary Points
+jun22-p1 8(c) | iteration; iteration formula; repeated iteration | ^Root|Fixed-Point
+jun22-p1 9(a) | rhombus; parallelogram; show parallelogram | Vectors: Points
+jun22-p1 9(b) | area rhombus; area parallelogram; area of rhombus | Vectors: Points
+jun22-p1 10(a) | start; start of study; number at start | Exponential Model
+jun22-p1 10(b) | increasing rate; rate; rate per year | Connected Rates
+jun22-p1 10(c) | equal number; equal; models equal | solve\(\)|simult\(\)
+jun22-p1 11(a) | curves intersect; verify; verify intersect | ^Proof: Sums|Simultaneous \(Curves
+jun22-p1 11(b) | intersect again; curves intersect | solve\(\)|Simultaneous \(Curves
+?jun22-p1 11(b) | exact coordinate | solve\(\)|Simultaneous \(Curves
+jun22-p1 12 | integral | integrate\(\)|By Parts|Integration by Parts
+?jun22-p1 12 | rational constants; x ln x | integrate\(\)|By Parts|Integration by Parts
+jun22-p1 13(i) | arithmetic series; show sum; first term common difference | ^Proof: Sums
+jun22-p1 13(ii) | arithmetic sequence; weekly amounts; saves money | Arithmetic Series
+jun22-p1 14(a) | show that; show tan; sin cos | Trig Equation|Show That
+jun22-p1 14(b) | solve; solve sin; degrees | Trig Equation|Trig Solve
+jun22-p1 15(b) | stationary point; stationary; algebraic differentiation | Stationary Points
+jun22-p1 15(c) | further differentiation; minimum; minimum surface area | Stationary Points|Largest
+jun22-p1 16 | parametric; parametric equations; parametric area | Parametric Curve
+jun22-p2 1 | solve; modulus | solve\(\)
+jun22-p2 2(a) | sketch; sketch curve; coordinate axes | Graph&Table|Key Points
+jun22-p2 2(b) | solve; solve power | solve\(\)
+?jun22-p2 2(b) | decimal places | solve\(\)
+jun22-p2 3(a) | periodic; periodic sequence; order sequence | Sequence|Recurrence|^Sequence u
+jun22-p2 3(b) | sequence; sequence of terms; sequence defined | Sequence|Recurrence|^Sequence u
+jun22-p2 4 | first principles; differentiation first principles | First Principles
+jun22-p2 5(a) | trapezium; trapezium rule; estimate | Trapezium Rule
+jun22-p2 5(b) | log; estimate log | Logs in Terms
+?jun22-p2 5(b) | using answer estimate | Logs in Terms
+jun22-p2 6(a) | local maximum; maximum point; calculus | Stationary Points
+jun22-p2 6(b) | interval; lie interval; explain interval | ^Root|Sign Change
+jun22-p2 6(c) | newton raphson; newton; second approximation | ^Root|Newton
+jun22-p2 7(a) | binomial expansion; ascending powers; expansion | Binomial Expansion|Binomial  Exp
+jun22-p2 7(b) | overestimate; underestimate; approximation | Binomial Expansion
+jun22-p2 8 | exact area; shaded; region bounded | Area Between
+jun22-p2 9(a) | wheel; complete equation; maximum height; revolution | Sine or Cosine
+jun22-p2 9(b) | appropriate model; more appropriate | Sine or Cosine
+?jun22-p2 9(b) | explain equation | Sine or Cosine
+jun22-p2 10(a) | inverse; function defined; function | Functions f and g|inverse\(\)
+jun22-p2 10(b) | constants found; show that | Show That|Partial Fractions
+jun22-p2 10(c) | range; state range; range of g | Functions f and g|fnrange\(\)
+jun22-p2 10(d) | range; range of fg; find range | Functions f and g
+jun22-p2 11 | prove; prove even; prove algebra | ^Proof, Counter|nproof\(\)
+jun22-p2 12(a) | derivative; differentiate; quotient | diff\(\)
+jun22-p2 12(b) | stationary point; at least one stationary | Stationary Points
+?jun22-p2 12(b) | possible values k | Stationary Points
+jun22-p2 13(a) | position vector; straight line; lie straight line | Vectors: Points
+jun22-p2 13(b) | line segment; extended; parallel vector | Point on a Line
+jun22-p2 14(a) | partial fractions; express partial | Partial Fractions
+jun22-p2 14(b) | differential equation; solve differential | Differential Equation
+jun22-p2 14(c) | time delay; delay; limit volume; limit | Differential Equation
+jun22-p2 15(a) | geometric series; first three terms; three terms | Terms in k
+jun22-p2 15(b) | obtuse; obtuse angle; angle radians | Trig Equation
+jun22-p2 15(c) | sum to infinity; infinity | Terms in k
+jun22-p2 16(a) | parametric; parametric normal | Parametric Curve
+?jun22-p2 16(a) | normal | Parametric Curve
+jun22-p2 16(b) | all points | Parametric Curve|pcart\(\)
+?jun22-p2 16(b) | satisfy equation; points satisfy | Parametric Curve|pcart\(\)
+jun22-p2 16(c) | distinct points; two distinct points; possible values k | Range of k
+jun23-p1 1 | simplest form; integrate; integral | integrate\(\)
+jun23-p1 2(a) | factor; positive constant factor | factorthm\(\)|^Factor Theorem  
+jun23-p1 2(b) | exact solutions; solutions; solutions of equation | solve\(\)|Polynomial
+jun23-p1 3 | position vector; fixed origin; relative to origin | Vectors: Points
+jun23-p1 4(a) | small angle; stationary point; small angle approximation | Stationary Points
+jun23-p1 4(b) | tangent; equation of tangent; tangent curve | Tangent and Normal
+jun23-p1 5(a) | trapezium rule; approximate area; area under curve | Trapezium Rule
+jun23-p1 6 | express in terms; log; in terms of a | Logs in Terms
+jun23-p1 7(a) | range; state range; function defined | Functions f and g|fnrange\(\)
+jun23-p1 7(b) | inverse; function; function defined | Functions f and g|inverse\(\)
+jun23-p1 7(c) | gf; function; composite | Functions f and g|compose\(\)
+jun23-p1 8(a) | arc length; sector; angle radians | Arc and Sector
+jun23-p1 8(b) | size of angle; straight line angle; radians | Arc and Sector
+jun23-p1 9(a) | geometric sequence; first three terms; three terms geometric | Terms in k
+jun23-p1 9(b) | converges; sequence converges; infinity | Terms in k
+jun23-p1 10(a) | circle; centre; radius | ^Circle: Centre
+jun23-p1 10(b) | distinct points; possible values k; range possible values | Range of k
+jun23-p1 11(a) | initial value; linear relationship; straight line log | Exponential Model
+jun23-p1 11(b) | complete equation; linear relationship | Exponential Model
+?jun23-p1 11(b) | equation for v | Exponential Model
+jun23-p1 11(c) | reliability; evaluate reliability; reliability of model | Exponential Model
+jun23-p1 12 | first principles; differentiation first principles | First Principles
+jun23-p1 13(a) | complete equation; maximum vertical height; equation model | Model: Find
+jun23-p1 13(b) | use model; height above ground; determine height | Model: Find
+jun23-p1 13(c) | alternative model; complete equation; model cos | Sine or Cosine
+jun23-p1 13(d) | alternative model; more appropriate; appropriate | Sine or Cosine
+jun23-p1 14 | prove; odd; prove odd | ^Proof, Counter|nproof\(\)
+jun23-p1 15(a) | constants found; derivative; differentiate | diff\(\)
+jun23-p1 15(b) | turning points; turning point curve | Stationary Points
+jun23-p1 15(c) | staircase; staircase diagram; diagram iteration | ^Root|Fixed-Point
+jun23-p1 15(d) | iteration formula; iteration; find approximation | ^Root|Fixed-Point
+jun23-p1 15(e) | suitable interval; root decimal places | ^Root|Sign Change
+?jun23-p1 15(e) | suitable function | ^Root|Sign Change
+jun23-p2 1(b) | concave; range concave; concave values | Stationary Points
+jun23-p2 2 | sequence defined; periodic; sequence periodic order | Sequence|Recurrence|^Sequence u
+jun23-p2 3 | log; roots of equation; not a solution | solve\(\)|Polynomial|Logs in Terms
+jun23-p2 4(a) | temperature; initially | Exponential Model
+?jun23-p2 4(a) | state value | Exponential Model
+jun23-p2 4(b) | cooling; cooling rate; complete equation | Exponential Model
+jun23-p2 5(a) | turning point; passes through; curve passes | Stationary Points|Model: Find
+jun23-p2 6(a) | parallel; show parallel; quadrilateral | Vectors: Points
+jun23-p2 6(b) | average speed; lap; quadrilateral | Vectors: Points
+jun23-p2 7(a) | dy dx; in terms x y | Implicit Curve|implicit\(\)
+jun23-p2 7(b) | normal; equation of normal; normal curve | Implicit Curve
+jun23-p2 8(a) | express form; r cos; cos sin | R sin
+jun23-p2 8(b) | arithmetic sequence; maximum sum; sum first terms | Terms in k
+jun23-p2 9(a) | cartesian; cartesian equation; parametric | Parametric Curve|pcart\(\)
+jun23-p2 9(b) | tangent; cuts axis; parametric tangent | Parametric Curve|Tangent and Normal
+jun23-p2 10 | partial fractions; express partial; fractions | Partial Fractions
+jun23-p2 11(a) | inversely proportional; rate of change; rate | Connected Rates|deprop\(\)
+jun23-p2 11(b) | equation linking; tank; initially | Differential Equation
+jun23-p2 11(c) | time taken; tank full | Differential Equation
+?jun23-p2 11(c) | completely full | Differential Equation
+jun23-p2 12(c) | range of values; set notation | solve\(\)
+?jun23-p2 12(c) | equations of models | solve\(\)
+jun23-p2 13(a) | binomial expansion; ascending powers; binomial | Binomial Expansion|Binomial  Exp
+jun23-p2 13(b) | algebraic integration estimate; estimate integral; estimate value | Binomial Expansion
+jun23-p2 13(c) | algebraic integration; integration | integrate\(\)|Integration by
+?jun23-p2 13(c) | exact value | integrate\(\)|Integration by
+jun23-p2 14(a) | show equation; sin tan | Trig Equation|Show That
+?jun23-p2 14(a) | may be written | Trig Equation|Show That
+jun23-p2 14(b) | solve; solve tan; solve sin cos | Trig Equation|Trig Solve
+jun24-p1 1 | factor; factor constant | factorthm\(\)|^Factor Theorem  
+jun24-p1 2(a) | binomial expansion; ascending powers; first four terms | Binomial Expansion|Binomial  Exp
+jun24-p1 2(b) | expansion valid; approximation | Binomial Expansion
+?jun24-p1 2(b) | should not be used | Binomial Expansion
+jun24-p1 3(a) | interval; single root; root interval | ^Root|Sign Change
+jun24-p1 3(b) | differentiate; derivative | diff\(\)
+jun24-p1 3(c) | newton raphson; first approximation; second approximation | ^Root|Newton
+jun24-p1 4 | first principles; differentiation first principles | First Principles
+jun24-p1 5(b) | decreasing; function decreasing; values decreasing | Stationary Points|statpts\(\)
+jun24-p1 6(a) | vertex; vertex graph; coordinates vertex | fnrange\(\)|Stationary Points|Key Points
+jun24-p1 6(c) | range of values k; distinct points; intersects distinct | Range of k
+jun24-p1 7(a) | differential equation; tank; leak | Differential Equation
+jun24-p1 7(b) | time taken; hours minutes; decrease | Differential Equation
+jun24-p1 7(c) | long term; according to model | Differential Equation
+?jun24-p1 7(c) | height of hole | Differential Equation
+jun24-p1 8(a) | functions defined; fg; function | Functions f and g
+jun24-p1 8(c) | deduce range; gf; range | Functions f and g
+jun24-p1 8(d) | no real solutions; range of values k; real solutions | Range of k
+jun24-p1 9(a) | geometric sequence; terms geometric; prove k | Terms in k
+jun24-p1 9(b) | sum to infinity; infinity geometric | Terms in k
+jun24-p1 10(a) | verify; crosses axis; verify coordinate | ^Proof: Sums|solve\(\)|Lines and Points
+jun24-p1 10(b) | tangent; tangent to curve; equation of line | Tangent and Normal
+jun24-p1 10(c) | exact area; region bounded; bounded by curve line | Area Between
+jun24-p1 12(a) | express form; cos sin; form cos | R sin
+jun24-p1 12(b) | maximum number; minimum number | R sin
+?jun24-p1 12(b) | complete equation | R sin
+jun24-p1 12(d) | minimum value; minimum number; minimum | R sin|Sine or Cosine
+jun24-p1 13(a) | substitution; use substitution | By Substitution|Integration by Substitution
+jun24-p1 13(b) | algebraic integration; integration | integrate\(\)|Integration by
+jun24-p1 14(a) | inversely proportional; proportional; rate of increase radius | deprop\(\)|Differential Equation
+jun24-p1 14(b) | solve differential; differential equation | Differential Equation
+jun24-p1 15(i) | positive; positive real values; all real values | compsq\(\)|fnrange\(\)
+jun24-p1 15(ii) | contradiction; positive integers; complete proof | ^Proof: Sums
+jun24-p2 1(a) | dy dx; simplest form derivative | diff\(\)
+jun24-p2 2 | arithmetic sequence; loan; month repay | Arithmetic Series
+jun24-p2 3 | mapped; coordinates mapped; transformed | Image of a Point
+jun24-p2 4 | sequence defined; sequence constant k; sequence | Sequence u
+jun24-p2 5 | small angle; small angle approximations; small radians | Small Angles
+jun24-p2 6(b) | show that | Show That
+?jun24-p2 6(b) | satisfies equation | Show That
+jun24-p2 6(c) | iterative formula; approximate value; iterative | ^Root|Fixed-Point
+jun24-p2 7(a) | position vector; points position vector; vector | Vectors: Points
+jun24-p2 7(b) | possible position vectors; point lies line; point on line | Point on a Line|vratio\(\)
+jun24-p2 8(a) | prove that; cosec; prove cosec | Show That
+jun24-p2 8(b) | solve; solve cosec; degrees | Trig Equation|Trig Solve
+jun24-p2 9(a) | quadratic function; path of ball; path; maximum height | Model: Find
+jun24-p2 9(b) | limitation; limitation model; one limitation | Projectiles
+jun24-p2 9(c) | use the model; determine model | Model: Find
+?jun24-p2 9(c) | less than height | Model: Find
+jun24-p2 10(a) | parametric differentiation; tangent; parametric | Parametric Curve
+jun24-p2 10(b) | greatest height | Parametric Curve
+?jun24-p2 10(b) | greatest | Parametric Curve
+jun24-p2 11 | exact area; region bounded; finite region | Area Between
+jun24-p2 12(a) | partial fractions; express partial | Partial Fractions
+jun24-p2 12(b) | differential equation; initial volume; time taken | Differential Equation
+jun24-p2 12(d) | upper limit; upper limit volume; model predicts | Differential Equation
+jun24-p2 13(a) | straight line graph; population; gradient intercept log | Exponential Model
+jun24-p2 13(b) | interpret; interpret value; interpret constant | Exponential Model
+jun24-p2 13(c) | use model estimate; estimate population; population | Exponential Model
+jun24-p2 13(d) | reliability; comment reliability; reliability answer | Exponential Model
+jun24-p2 14(b) | set notation; distinct points; circles intersect | Range of k
+jun24-p2 15(a) | dy dx; in terms x y | Implicit Curve|implicit\(\)
+jun24-p2 15(b) | normal; equation of normal | Implicit Curve
+jun24-p2 15(c) | meet again; normal meet; does not meet | Implicit Curve
+jun22-p31 1(a) | random variable; throws | Binomial Distribution|Binomial  Dist
+?jun22-p31 1(a) | probability hitting | Binomial Distribution|Binomial  Dist
+jun22-p31 1(b) | normal approximation; approximation; use normal approximation | Normal Approximation
+jun22-p31 2(a) | normally distributed; proportion; mean standard deviation | Normal Distribution|Normal  Dist|Normal: Find
+jun22-p31 2(b) | proportion; normally distributed; proportion between | Normal Distribution|Normal  Dist
+jun22-p31 2(c) | expected profit; profit; cost | Expected Profit
+jun22-p31 2(d) | aim; batch; accepted; batches accepted | Binomial Distribution|Binomial  Dist
+jun22-p31 3(a) | large data set; rainfall; recorded | Large Data Set
+jun22-p31 3(b) | mean; standard deviation | Mean, SD from sums
+?jun22-p31 3(b) | statistics calculate | Mean, SD from sums
+jun22-p31 3(c) | rainfall; large data | Large Data Set
+?jun22-p31 3(c) | evidence support | Large Data Set
+jun22-p31 3(d) | reasonable model; distribution; rain | Binomial Distribution|Binomial  Dist|Statistics in Words
+jun22-p31 4(a) | null hypothesis; hypothesis; alternative hypothesis | Binomial Hyp|^Hypothesis Test
+jun22-p31 4(b) | critical region; two tailed; significance | Binomial Hyp
+jun22-p31 4(c) | actual level; actual significance; level of significance | Binomial Hyp
+jun22-p31 4(d) | manager belief; belief | Binomial Hyp
+?jun22-p31 4(d) | past records | Binomial Hyp
+jun22-p31 5(a) | chosen at random; table; probability | Two-Way|Probability from counts
+jun22-p31 5(c) | complete venn; venn diagram; classification | Two-Way
+jun22-p31 5(d)-(f) | venn; venn diagram; given event | Venn Diagram|Two-Way|Conditional
+jun22-p31 6(a) | relationship; interpret; nature relationship; scatter diagram | Statistics in Words|Correlation
+jun22-p31 6(b) | negative correlation; correlation coefficient; product moment | Correlation Hyp
+jun22-p31 6(c) | best fit; codes data; line best fit | Exponential Model
+jun23-p31 1(a) | venn; venn diagram; associated probabilities | Venn Diagram
+jun23-p31 1(b) | independent; independent events; events | Venn Diagram|Conditional Prob
+jun23-p31 1(c) | conditional; venn; given not | Venn Diagram|Conditional Prob
+jun23-p31 2(a) | condition; condition needed; state condition | Binomial Distribution|Binomial  Dist
+jun23-p31 2(b) | exactly; fewer than; random variable | Binomial Distribution|Binomial  Dist
+jun23-p31 2(d) | claim; suitable test; proportion less | Binomial Hyp
+jun23-p31 3(a) | cleaned; data cleaned; large data set | Large Data Set
+jun23-p31 3(b) | mean; estimates mean; summarised; standard deviation | Mean, SD from sums
+jun23-p31 3(c) | annual mean; rainfall; knowledge data set | Large Data Set
+jun23-p31 4(a) | normally distributed; proportion taller; proportion | Normal Distribution|Normal  Dist
+jun23-p31 4(b) | claim mean; mean height; suitable test; sample mean | Normal Hyp
+jun23-p31 4(c) | p value; p value test | Normal Hyp|Binomial Hyp
+jun23-p31 5 | spinner; probability distribution; spinner distribution | Same P
+jun23-p31 6(a) | histogram; use histogram; frequency density | ^Histogram  
+jun23-p31 6(b) | suitable model; histogram suitable | Statistics in Words|Curve on
+?jun23-p31 6(b) | could be suitable | Statistics in Words|Curve on
+jun23-p31 6(c) | algebraic integration; use integration | integrate\(\)|Integration by
+jun23-p31 6(d) | frequency polygon; curve histogram; modelled curve | Curve on
+jun23-p31 6(f) | limitation; limitation model; one limitation | Curve on
+jun24-p31 1(a) | die; suitable distribution; rolls | Binomial Distribution|Binomial  Dist
+jun24-p31 1(b) | number of days; at least days | Binomial Distribution|Binomial  Dist
+?jun24-p31 1(b) | records days | Binomial Distribution|Binomial  Dist
+jun24-p31 1(c) | expected number | Binomial Distribution|Binomial  Dist
+?jun24-p31 1(c) | total number; estimate total | Binomial Distribution|Binomial  Dist
+jun24-p31 1(d) | normal approximation; approximation estimate | Normal Approximation
+jun24-p31 2(a) | interpret gradient; gradient line; regression line | Statistics in Words
+jun24-p31 2(b) | negative correlation; correlation coefficient; product moment | Correlation Hyp
+jun24-p31 2(c) | scatter diagram; appropriate model; regression model | Statistics in Words
+jun24-p31 2(d) | improved model; choose value | Statistics in Words
+?jun24-p31 2(d) | suitable value | Statistics in Words
+jun24-p31 3(a) | large data set; incorrect variable; temperature | Large Data Set
+jun24-p31 3(b) | mean standard deviation; summarised; mean | Mean, SD from sums
+jun24-p31 3(c) | month; suggest month; month data | Large Data Set
+jun24-p31 4(a) | critical region; different proportion; significance | Binomial Hyp
+jun24-p31 4(b) | actual significance level; actual significance | Binomial Hyp
+jun24-p31 4(c) | belief; comment belief; critical region | Binomial Hyp
+jun24-p31 5(a) | normally distributed; proportion; height distributed | Normal Distribution|Normal  Dist
+jun24-p31 5(b) | assumption; necessary assumption; state assumption | Two Normals
+jun24-p31 5(c) | estimate proportion; proportion both | Two Normals
+?jun24-p31 5(c) | these distributions | Two Normals
+jun24-p31 5(d) | random variable normal; mean standard deviation; normally distributed | Normal Distribution|Normal: Find
+jun24-p31 6(a) | mutually exclusive; exclusive events | Mutually excl|Venn Diagram
+jun24-p31 6(b) | venn; independent events; independent | Venn Diagram
+jun24-p31 6(c) | greatest probability; greatest possible value; venn | Venn Diagram|Conditional Prob
+jun24-p31 6(f) | set notation; write expression event; venn notation | Venn symbols
+jun22-p32 1(a) | particle velocity; speed; velocity vector | Variable Acc
+jun22-p32 1(b) | acceleration; expression acceleration; acceleration time | Variable Acc
+jun22-p32 1(c) | position vector; position vector time; particle position | Variable Acc
+jun22-p32 2(a) | rough plane; frictional force; inclined plane; equilibrium | Forces on a Slope
+jun22-p32 2(b) | acceleration down plane; coefficient friction; down plane | Forces on a Slope
+jun22-p32 3(a) | two forces; direction vector; horizontal unit vectors | Forces as Vectors
+jun22-p32 3(b) | at rest; smooth horizontal; forces applied | Forces as Vectors
+jun22-p32 4(a) | uniform rod; frictional force rod; rod | Ladder
+jun22-p32 4(b) | tension; string; rod string | Ladder|Connected Part
+jun22-p32 4(c) | vertical force; rod ground; limiting equilibrium | Ladder
+jun22-p32 5(a) | ball; golf ball; angle ground; initial speed | Projectiles
+jun22-p32 5(b) | maximum height; ball height; gravity | Projectiles
+jun22-p32 5(c) | air resistance; refined model; resistance | Projectiles
+jun22-p32 5(d) | refinement; further refinement; realistic | Projectiles
+jun23-p32 1 | constant acceleration; car rest; distance travelled | Constant Acc
+jun23-p32 2 | normal reaction; rough horizontal plane; frictional force; coefficient of friction | Forces on a Slope
+jun23-p32 3(b) | moving parallel; parallel; parallel vector | Variable Acc
+jun23-p32 3(d) | perpendicular; direction acceleration; perpendicular acceleration | Variable Acc
+jun23-p32 4 | constant acceleration; position vector; passes through | Variable Acc|Constant Acc
+jun23-p32 5(a)-(b) | projected; small ball; projected speed | Projectiles
+jun23-p32 5(c) | greatest height; greatest possible height; height ball | Projectiles
+jun23-p32 5(d) | limitation; limitation model; air resistance | Projectiles
+jun23-p32 6(a) | rod; smooth vertical wall; direction frictional | Ladder
+jun23-p32 6(b) | moments; taking moments; uniform rod | Ladder
+jun23-p32 6(d) | resultant force; magnitude resultant; resultant rod | Ladder
+jun23-p32 6(e) | non uniform; centre of mass; uniform | Ladder
+jun24-p32 1 | limiting equilibrium; rough horizontal; normal reaction | Forces on a Slope
+jun24-p32 2 | speed time graph; athlete; race; decelerates | Speed-Time
+jun24-p32 3 | inclined plane; slides down; released from rest; coefficient friction | Forces on a Slope
+jun24-p32 4(a) | bearing; due east; north | Variable Acc
+jun24-p32 4(c) | direction; accelerating direction; accelerating | Variable Acc
+jun24-p32 5(a) | stone projected; path; trajectory; projected velocity | Projectiles
+jun24-p32 5(d) | air resistance; new model; greatest height | Projectiles
+jun24-p32 5(e) | limitation; refined model; limitation model | Projectiles
+jun24-p32 6 | rod; peg; rod equilibrium; rough ground | Ladder
+s | half life; decay; growth; exponential growth; carbon dating | Exponential Model
+s | asymptote; asymptotes; sketch graph | Graph&Table|Key Points
+s | stretch; translation; transformations; reflection | Image of a Point|Transformation|transf
+s | perpendicular bisector; midpoint; mid point | Lines and Points
+s | diameter; chord; tangent to circle; equation of circle | ^Circle: Centre
+s | amplitude; period; high tide; daylight hours; periodic model; ferris wheel; oscillates | Sine or Cosine
+s | increasing function; point of inflection; inflection; nature of stationary; second derivative | Stationary Points
+s | pulley; light inextensible string; tow bar; two particles; connected particles; trailer | Connected Part
+s | sampling; stratified; quota sample; systematic sampling; census | Sampling|Population
+s | outlier; interquartile range; quartiles; median | Mean, SD
+s | box plot; skewness | Box plot|Mean, SD
+s | factor theorem; polynomial division | factorthm\(\)|^Factor Theorem  |polydiv
+?s | remainder | factorthm\(\)|^Factor Theorem  |polydiv
+s | completing the square; complete the square | compsq\(\)
+s | discriminant; two real roots; equal roots; no real roots | Range of k|Polynomial
+s | product rule; quotient rule; chain rule; gradient of curve | diff\(\)|Tangent and Normal|implicit
+s | volume increasing; rate of change; chain rule rate; surface area rate | Connected Rates
+?s | expanding circle | Connected Rates
+s | integration by parts; by parts | By Parts|Integration by Parts
+s | area between curves; area enclosed; area under the curve; finite region | Area
+s | change of sign; cobweb; cobweb diagram; root lies; converges to root | ^Root|Sign Change|Fixed
+s | cosine rule; sine rule; area of triangle; ambiguous case | Triangle|cosrule|sinrule
+s | arc; perimeter sector; area segment; segment | Arc and Sector
+s | double angle; identity; prove identity; trig identity | Show That|texpand|Identity
+s | r sin; harmonic form; form r cos | R sin
+s | recurrence relation; recurrence; increasing sequence | Sequence
+s | geometric progression; common ratio; geometric series; first term ratio | Geometric Series|Terms in k
+s | nth term; sum of first; arithmetic progression; salary increases | Arithmetic Series
+s | irrational; infinite primes; counter example; exhaustion; prime numbers | ^Proof, Counter|cexample|nproof
+s | magnitude of vector; unit vector direction; distance between points; angle between vectors | Vectors: Points|vmag|vangle|UnitV
+s | suvat; stopping distance; acceleration constant; vertical motion; thrown vertically; dropped; brakes | Constant Acc
+s | stationary train; velocity time graph; total distance travelled graph; decelerates to rest | Speed-Time
+s | instantaneously at rest; differentiate velocity; velocity function of time; displacement; initially at origin | Variable Acc
+s | friction; coefficient of friction; rough; smooth plane; block; on the point of slipping; about to slip | Forces on a Slope
+s | ladder; ladder leaning; person climbs ladder; wall; smooth peg | Ladder
+s | tilt; about to tilt; beam; plank; seesaw; pivot; supports; non uniform beam | Moments
+s | resultant of forces; newton second law; force vector; magnitude of force; forces equilibrium | Forces as Vectors
+s | range horizontal; projected horizontally; cliff; time of flight; thrown from cliff; projectile; lands | Projectiles
+s | significance test; insufficient evidence; reject; claims | Hypothesis|Hyp Test
+s | mean and variance; variance | Mean, SD|Binomial Distribution|Normal Distribution
+s | tree diagram; tree; at least one; without replacement; replacement | Probability|Conditional|At least|2\+ picks|leastn
+s | union; intersection of events; neither; both events; statistically independent | Venn|Conditional|Independent|neither|Two Normals
+s | continuity correction | Normal Approx
+?s | large sample | Normal Approx
+s | frequency density; bar width; class width; grouped frequency | Histogram
+s | windspeed; beaufort; heathrow; leuchars; beijing; daily mean temperature; oktas; trace; perth | Large Data Set
+s | extrapolation; interpolation; explanatory variable; response variable; line of best fit | Statistics in Words|Regression|Correlation
+s | log graph; logs straight line; take logs; laws of logs; solve log | Exponential Model|Logs in|Equation with Logs|solve\(\)|ln\(\)
+?s | natural log | Exponential Model|Logs in|solve\(\)|ln\(\)
+s | cartesian equation of curve; parameter t; dy dx parametric | Parametric Curve|pcart|paramdiff
+s | separate variables; general solution; particular solution; boundary conditions | Differential Equation
+s | validity; expand bracket; coefficient of x; binomial series; term independent | Binomial|expand
+s | domain; domain of inverse; self inverse; one to one; fg | Functions f and g|inverse|fnrange
+s | inequality; solve inequality; quadratic inequality; region inequality | solve\(\)|Inequality|Num Ineq
+s | small angles; first principles | Small Angles|First Princ
+h | free fall; cyclist; motorway; speed after seconds | Constant Acc|Speed-Time
+?h | parachutist; skydiver | Constant Acc|Speed-Time
+h | crate; sledge; rough slope; parcel slides; up the plane; pulled along; box on slope | Forces on a Slope
+h | uniform beam; scaffold; tension in rope; two supports; ladder against wall; foot of ladder | Moments|Ladder|Connected Part
+h | velocity vector time; when is moving north east; speed at time; particle moves in plane | Variable Acc
+h | arrow; kicked; javelin; horizontal range; maximum height reached; hits the ground | Projectiles
+?h | archer | Projectiles
+h | weights over pulley; caravan; towed; thrust | Connected Part
+?h | buckets | Connected Part
+h | survey; advantage of sample; random sample; bias | Sampling
+?h | interviewer | Sampling
+h | mean mass; lengths normally distributed; inverse normal | Normal
+?h | light bulbs last; bags of flour | Normal
+h | probability success; independent trials; assumptions binomial | Binomial
+?h | packets contain; more than half | Binomial
+h | increased proportion; improvement; suspects; mean has changed; reduced | Hyp
+h | standard deviation from table; outliers; compare distributions | Mean, SD|Compare|1-Variable
+?h | cumulative frequency | Mean, SD|Compare|1-Variable
+h | circles overlap; not independent; both languages; probability tree; neither event | Venn|Conditional|Two-Way|neither|Independent
+h | wind direction; sunshine; cloud cover; hurn; humidity; gust | Large Data Set
+h | value of car; bacteria; value of investment; radioactive decay; growth rate | Exponential Model|Compound
+?h | drug concentration | Exponential Model|Compound
+h | oblique asymptote; graph of modulus; intersect axes | Graph&Table|solve\(\)|Key Points|Abs|Lines
+?h | rational function | Graph&Table|solve\(\)|Key Points|Abs|Lines
+h | rate of cooling; newton law cooling; proportional to difference | Differential|deprop|Exponential
+h | dimensions of box; least cost; optimise; minimum perimeter; open top box | Largest
+h | sphere radius increasing; ink spreading; ice melting; volume of cone water | Connected Rates
+h | circle passes through; touches axis; line touches circle; radius of circle | Circle|Range of k
+h | cuts curve twice; line does not cross; touches curve; roots are real; range of values for p | Range of k|Polynomial
+h | show root lies; starting value | ^Root|Sign|Newton|Fixed
+?h | convergence; solve numerically | ^Root|Sign|Newton|Fixed
+h | equation of chord; gradient at point; stationary values; point where gradient zero | Tangent|Stationary|diff|First Pr|Circle|solve
+h | exact trig; solve quadratic in sin; reciprocal trig; express as single | Trig|R sin|sec|texpand|cosec|logcomb
+?h | half angle | Trig|R sin|sec|texpand|cosec|logcomb
+h | savings; prize money; total distance run; fourth term; convergent series; sigma notation | Arithmetic Series|Geometric Series|Terms in k|sum
+h | proof by deduction; counter example; divisible by; multiple of | Proof|cexample|Show That
+?h | square numbers | Proof|cexample|Show That
+h | integrate by substitution; area shaded region; volume of revolution; limits of integral | Substitution|Area|integrate|Integ
+h | unit circle; exact values; sector area; radian measure | Unit|Exact|Arc
+h | midpoint vector; triangle vectors; show right angled; isosceles; ratio of lengths | Vectors|vangle|vmag|vratio|Lines and Points|Triangle
+s | real values; real value; crossings | Meets, Roots
+s | assume | ^Proof, Counter
+s | meaning | Statistics in Words
+s | twice the distance; twice the length | ^vratio
+s | recurrence relation; recurrence | ^Sequence
+oct21-p1 5(b) | first year; first year when; first year above | Geometric Series
+oct21-p1 5(b) | first year; first year when; first year above | Exponential Model
+oct21-p1 6 | ab bc; angle abc; cos abc; ab and bc | Vectors: Points
+oct21-p1 8(c) | the same number; number was the same; two populations; populations equal; find the value of t; models equal; equal number | Exponential Model
+oct21-p1 12(b) | hits the ground; lands; greatest height; maximum height | Model: Find
+oct21-p1 13 | curve is a circle; circle parametric; show circle | ^pcart
+oct21-p1 15 | exhaustion; by exhaustion; given that odd; prove even; contradiction | Proof, Counter
+oct21-p2 10(c) | interpret constant; value of constant; meaning of constant | Exponential Model
+oct21-p2 14(a) | tank; flows into; flow | Rates of Change
+oct21-p2 15(c) | under water; below water; water level | R sin
+oct21-p2 15(d) | refine model; refine the model; improve the model; improve | Assumptions

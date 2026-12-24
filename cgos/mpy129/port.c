@@ -15,6 +15,7 @@
 #include "mpy129.h"
 #include "pylib.h"
 #include "../src/inflate.h"
+#include "../src/coldstr.h"
 
 #define HEAP_MAX (1024 * 1024 * (sizeof(void *) / 4))
 #define HEAP_MIN (64 * 1024)
@@ -35,6 +36,7 @@ bool mpy129_running(void) { return heap != NULL; }
 bool mpy129_start(void)
 {
     if(heap) return true;
+    LATE(pyplus);       /* the interpreter's own constants (coldstr.h) */
     pystack = malloc(PYSTACK);
     if(!pystack) return false;
     for(heap_n = HEAP_MAX; heap_n >= HEAP_MIN; heap_n -= 32 * 1024)
