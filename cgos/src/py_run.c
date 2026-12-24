@@ -221,16 +221,8 @@ bool mpy_app_dir(char const *name)
     return !strcmp(name, "matplotlib") && py_rom_file("matplotlib\\pyplot.py", &n);
 }
 
-/* Casio's picture of its busy circle (Prob Sim's), a turn on */
-extern uint32_t const psa_busy[4][22];
-void py_busy(void)
-{
-    int x0 = FR_X + at_right(354), y0 = FR_Y + 1;
-    drect(x0, y0, x0 + 29, y0 + 21, OS_BLACK);
-    for(int r = 0; r < 22; r++)
-        for(int i = 0; i < 30; i++) if(psa_busy[turn & 3][r] >> (31 - i) & 1) dpixel(x0 + i, y0 + r, OS_WHITE);
-    turn++;
-}
+/* the busy circle, a turn on (busy.c) */
+void py_busy(void) { busy_draw(turn++); }
 
 /* PY129: time. (The simulator's clock stands still while a script runs: a pause and every look at the keys move it) */
 #ifdef M2_HOST

@@ -794,7 +794,7 @@ static bool t_joint(A)
     }
     part_head("The probabilities add to 1");
     int len = 0;
-    for(int i = 0; i < n; i++) { prob_txt(g[0] / g[i], u, sizeof u); len += snprintf(t + len, sizeof t - len, "%s%sa", i ? "+" : "", i ? u : ""); }
+    for(int i = 0; i < n; i++) { prob_txt(g[0] / g[i], u, sizeof u); len = txt_add(t, sizeof t, len, "%s%sa", i ? "+" : "", i ? u : ""); }
     strncat(t, "=1", sizeof t - strlen(t) - 1);
     line(t, false);
     prob_txt(g[0] * sum, u, sizeof u);

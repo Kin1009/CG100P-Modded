@@ -37,6 +37,9 @@ void cg_quit(void);
    (GINT_CU) it is real time from a free-running 32768 Hz timer, file access
    and the OS's power-off included. */
 uint32_t cg_ms(void);
+/* V200G3D: microseconds, about 30 at a time whatever the tick is: for measuring how long a piece of work takes
+   (it wraps after 71 minutes: only use differences) */
+uint32_t cg_us(void);
 void cg_sleep_ms(int ms);
 /* BATLOG1: ms the CPU has slept since cg_init(): in the key waits (cg_idle,
    cg_idle_for) and cg_sleep_ms. cg_ms() minus this is the time it was awake
@@ -89,6 +92,8 @@ bool cg_remote_start(void);
 int cg_lz_unpack(uint8_t const *s, int slen, uint8_t *dst, int dmax);
 void cg_remote_stop(void);
 bool cg_remote_connected(void);
+/* ... and is being talked to: a message in the last two minutes, or a replay */
+bool cg_remote_used(void);
 /* CLK1: the USB module is powered (link open, host or not): never a raised clock */
 bool cg_remote_open(void);
 /* V110FIXES: around everything that enters the OS (a world switch): the USB module is off in

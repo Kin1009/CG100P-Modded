@@ -701,7 +701,7 @@ static uint16_t ink;
 
 static int gx(double u) { return (int)floor(PL + (PR - PL) * u + 0.5); }
 static double gmax;                     /* the largest amount: up to the plot's edge */
-static int from(int y0, double h) { return y0 - (h < 0 ? -1 : 1) * (int)floor(fabs(h) + 0.5); }     /* h rows above row y0 */
+static int from(int y0, double h) { return y0 - (h < 0 ? -1 : 1) * (int)floor(fmin(fabs(h), 1e6) + 0.5); }     /* h rows above row y0 */
 static int gy(double v) { return from((PT + PB) / 2, gmax ? (PB - PT) / 2.0 * v / gmax : 0); }
 static void clip_box(int x0, int y0, int x1, int y1, uint16_t c)
 {

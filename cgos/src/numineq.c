@@ -695,7 +695,10 @@ static void key_type(int k)
 static void solve(void)
 {
     ni_result_t r;
-    if(ni_solve(coef, degree, rel, &r) == NI_MATH) {
+    work_begin();                       /* V200STOP */
+    int rc = ni_solve(coef, degree, rel, &r), how = work_end();
+    if(how) { work_break(how, draw_editor); return; }
+    if(rc == NI_MATH) {
         error(EV_MATH, coef[0].d == 0 ? "The first coefficient is 0" : "The numbers are too large",
             draw_editor);
         return;

@@ -25,9 +25,16 @@ typedef struct { int neg, n; uint32_t d[MAXLIMBS + 1]; } big_t;
 typedef struct { big_t *n, *d; } rat_t;         /* n/d, d > 0, in lowest terms */
 
 bool bi_too_long, bi_stopped;
-bool (*bi_stop)(void);
 static char const *p;
 static int fail;
+/* V200STOP: AC (os.h work_stop): tick() asks. A stopped line gives no number */
+extern uint8_t work_on __attribute__((weak));
+bool work_look(void) __attribute__((weak));
+#ifndef __sh__
+#define STOPPED() (work_look && work_on && work_look())
+#else
+#define STOPPED() (work_on && work_look())
+#endif
 
 /* c / 10^9, the rest in *r. c below 10^18 + 10^10. The calculator has no 64-bit division: this is one product
    (h x 2^61/10^9 / 2^31 is at most 2 too small) */
@@ -46,7 +53,7 @@ static void tick(int limbs)
 {
     if((work += limbs) < 4000) return;
     work = 0;
-    if(bi_stop && bi_stop()) fail = 1, bi_stopped = true;
+    if(STOPPED()) fail = 1, bi_stopped = true;
 }
 
 //--- The pool ---------------------------------------------------------------------

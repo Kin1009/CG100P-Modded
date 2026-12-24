@@ -3,6 +3,7 @@
 #include "os.h"
 #include "homesearch.h"
 #include "board.h"
+#include "usblink.h"
 #include "apps.h"
 #include "distmath.h"
 #include "stattests.h"
@@ -112,6 +113,10 @@ hs_row_t const hs_rows[] = {
     { "3D Sphere  3D Graph", "", HS_G3D, 0, 2, 0 },
     { "3D Cylinder  3D Graph", "", HS_G3D, 0, 3, 0 },
     { "3D Cone  3D Graph", "", HS_G3D, 0, 4, 0 },
+
+    /* V200KINFIX: the cable (last, as every new row: a novice's words find the maths first) */
+    { "Link", "usb cable connect connection transfer computer", HS_LINK, 0, -1, 0 },
+    { "USB Flash  Link", "usb cable connect drive transfer computer files", HS_LINK, 0, 0, 0 },
 };
 int const hs_nrows = (int)(sizeof hs_rows / sizeof *hs_rows);
 
@@ -706,6 +711,7 @@ static int hs_open1(int r, void (*behind)(void))
     case HS_FIN:
         if(!PART_READY(apps, behind)) return HS_BACK;
         fin_preset(h->a); return home_open_app(14);
+    case HS_LINK: return home_of(link_run(h->a));
     case HS_HELP: help_run(); return home_of(os_key_last == K_HOME);
     }
     return HS_BACK;

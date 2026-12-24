@@ -22,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "txtadd.h"
 
 void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.c */
 extern char working_title[48];                                          /* calc.c */
@@ -857,7 +858,7 @@ static void number_rows(double const *v, int n)
     for(int i = 0; i < n; i++) {
         char a[16];
         ev_num_text(v[i], 10, '-', a, sizeof a);
-        o += snprintf(row + o, sizeof row - o, "%s%s", a, i + 1 < n ? ", " : "");
+        o = txt_add(row, sizeof row, o, "%s%s", a, i + 1 < n ? ", " : "");
         if((i + 1) % 6 == 0 || i + 1 == n) {
             add_raw(row);
             o = snprintf(row, sizeof row, "   ");
@@ -915,7 +916,7 @@ static void systematic(void (*behind)(void))
     int o = 0;
     for(int i = 0; i < 4 && s + i * kk <= N; i++) {
         ev_num_text(s + i * kk, 10, '-', a, sizeof a);
-        o += snprintf(row + o, sizeof row - o, "%s, ", a);
+        o = txt_add(row, sizeof row, o, "%s, ", a);
     }
     snprintf(row + o, sizeof row - o, "...");
     setn(1, kk, 10); sets(2, row); say(S_EVERY);
@@ -960,7 +961,7 @@ static void stratified(int col, void (*behind)(void))
     for(int i = 0; i < m; i++) {
         char a[16];
         ev_num_text(s[i], 10, '-', a, sizeof a);
-        o += snprintf(row + o, sizeof row - o, "%s%s", a, i + 1 < m ? ", " : "");
+        o = txt_add(row, sizeof row, o, "%s%s", a, i + 1 < m ? ", " : "");
     }
     setn(1, N, 10); setn(2, n, 10);
     snprintf(top, sizeof top, "N=%s, n=%s", slot[0], slot[1]);

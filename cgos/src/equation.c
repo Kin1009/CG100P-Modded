@@ -804,20 +804,24 @@ static bool general_lines(table_t const *t, int n)
 static void solve(void)
 {
     table_t const *t = &tab[type];
-    int n = t->num, rc;
+    int n = t->num, rc, how;
     res_dec = false;
     if(type == TYPE_SIMUL) {
+        work_begin();                       /* V200STOP */
         rc = linear_surd((value_t const (*)[EQ_MAXVAR + 1])t->c, n, sol, NULL);
         if(rc < 0) rc = eq_linear((value_t const (*)[EQ_MAXVAR + 1])t->c, n, sol);
         for(int i = 0; i < n; i++) for(int j = 0; j <= n; j++) res_dec |= !t->c[i][j].exact;
         if(rc == EQ_INFINITE && !general_lines(t, n)) rc = EQ_MATH;
+        if((how = work_end())) { work_break(how, draw_editor); return; }
         if(rc == EQ_MATH) { eq_error("Math ERROR", NULL, draw_editor); return; }
         res_kind = rc;
         res_roots = res_rows = rc == EQ_NONE ? 1 : n;
         res_complex = false;
     }
     else {
+        work_begin();
         rc = eq_poly(t->c[0], n, &poly);
+        if((how = work_end())) { work_break(how, draw_editor); return; }
         if(rc != EQ_OK) { eq_error("Math ERROR", NULL, draw_editor); return; }
         bool root = false;
         for(int i = 0; i <= n; i++)

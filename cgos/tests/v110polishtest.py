@@ -462,8 +462,8 @@ for (t, full), im in zip([(t, f) for t in THEMES + ['Light'] for f in (0, 1)],
     edge = max(int(np.abs(a[y, x] - bar).max()) for y in (0, 21) for x in (0, 29))
     check('busy: Dyna Graph: %s%s: the ring at the bar\'s end, on its own colour' % (t, ', Full Screen' if full else ''),
           between(a, bar, ink, 40 if 'Femboy' in t or 'Gay' in t else 12).mean() > .995 and 25 < n < 420 and edge <= 60, (n, edge))
-src = open(os.path.join(HERE, '..', 'src', 'dyna.c')).read() + open(os.path.join(HERE, '..', 'src', 'probsim.c')).read() + open(os.path.join(HERE, '..', 'src', 'cudb.c')).read()
-check('busy: one drawing of it (busy.c) for every app', 'psa_busy' not in src and src.count('busy_draw(') >= 3)
+SRCS = {os.path.basename(f): open(f, encoding='latin1').read() for f in glob.glob(os.path.join(HERE, '..', 'src', '*.c'))}
+check('busy: one drawing of it (busy.c) for every app', [f for f in sorted(SRCS) if 'psa_busy' in SRCS[f]] == ['busy.c', 'probsim_anim_data.c'])
 
 if THM:
     print('v110polishtest: passed %d of %d' % (passed, total))

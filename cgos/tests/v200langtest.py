@@ -104,7 +104,7 @@ with tempfile.TemporaryDirectory() as tmp:
     enum = re.sub(r'/\*.*?\*/', '', open('../src/settings.h').read(), flags=re.S)
     enum = enum[:enum.index('SI_COUNT')]
     enum = [x.split('=')[0].strip() for x in enum[enum.rindex('{') + 1:].split(',')]
-    cfg = bytearray(open(st + '/CG100P.CFG', 'rb').read())
+    cfg = bytearray(open(st + '/CG100P.CFG', 'rb').read()[:96])       # (V200STOP: a second part since, for the 81st value on)
     n = enum.index('SI_LANG')               # as 1.x wrote it: the values before this one
     cfg[5] = n
     cfg[12 + n:-4] = bytes(len(cfg) - 4 - 12 - n)

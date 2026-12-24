@@ -1,6 +1,6 @@
 /* The app table: one entry per HOME cell, in HOME order. An app that is not
-   built yet has a weak stub in apps.c (the "Not built yet" page); building it
-   means adding a file that defines its run function, nothing else. */
+   built yet has no run function (NULL here: apps.c, app_coming); building it
+   means adding a file that defines it, nothing else. */
 #pragma once
 #include "os.h"
 
