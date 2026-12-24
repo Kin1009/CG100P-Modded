@@ -12,7 +12,7 @@ With the + off nothing changed. Geometry and Financial are a part of their own n
 | | taken | left, or done differently | whose |
 |---|---|---|---|
 | 1 Geometry | the first cards, the toolbox (`geom_box.inc`), measurements and typed numbers in a strip under the drawing (the last version) | the version with a page of its own | Kin1009's; ours: a number's disc in a cut row is clipped, one key hint |
-| 2 Financial | nine cards, the form with the number typed in its row at full size, the answer page, the bars (`fin_cards.inc`) | earlier versions | Kin1009's; ours: a card opened by its number has EXE's animation |
+| 2 Financial | nine cards, the form with the number typed in its row at full size, the answer page, the bars (`fin_cards.inc`) | earlier versions | Kin1009's; ours: a card opened by its number has EXE's animation, the lit card and a calculation's rows glide and scroll as lists do |
 | 3 Numbers on menus | Equation, Distribution, Inequality, Database, Formulae, constants, the sciences | | Kin1009's idea and code; ours: also Computer Science, Conic Graphs, Prob Sim, and long names are fitted beside the number (`menu_fit`) |
 | 4 Small faults | HOME stays behind the search after CATALOG was used in an app | three that main doesn't have, below | Kin1009's |
 | 5 Tests without the frames | the idea | our own `ref_index.py`: theirs would also have passed over a missing frame that is in the repository | idea Kin1009's, code ours |
@@ -37,6 +37,11 @@ and to `noexamtest.py`, lowered baselines.
 - **The numbers are the core's.** At first the code that draws a menu's number was in the apps' part too: Database and the sciences opened that file for their
   numbers and would have had none without it. `latetest` found it (its score was above the baseline all the same, so read the failed lines, not only the score).
   `partstest` looks for it on the emulated calculator now.
+- **What is lit is said to the animations.** The slow suites found that the cards changed at once where Financial's old list had glided, and that a menu's number
+  stood on the pixel by which a scroll knows the selector: Distribution's menu had stopped scrolling. `card_frame` names the lit card now (`anim_card`), a
+  long calculation scrolls over its bar of keys, and `v200animtest` checks both. Geometry's boxes of values still change at once: the lit one is wider.
+- **The typing cursor** is main's new one (v200caret) in the cards' fields, the dates and Geometry's strip too: it glides, fades and takes its shape. `v200carettest` goes to
+  Geometry by the toolbox now and looks at two of Financial's fields.
 - **A digit in a menu used to do nothing**, so nothing that was typed before is lost. Menus where a digit types something have no numbers.
 
 ## Checked
@@ -58,17 +63,17 @@ and to `noexamtest.py`, lowered baselines.
 
 | bytes | main | this |
 |---|---|---|
-| core `CGOS.g3a` | 1,901,692 | **1,772,340** (324,812 left of 2 MiB) |
-| `CGAPPS.CGP` | | 138,660 |
-| the other six parts | 2,431,076 | 2,430,824 |
-| all | 4,332,768 | 4,341,824 (+9,056) |
+| core `CGOS.g3a` | 1,909,892 | **1,780,780** (316,372 left of 2 MiB) |
+| `CGAPPS.CGP` | | 138,812 |
+| the other six parts | 2,430,796 | 2,430,968 |
+| all | 4,340,688 | 4,350,560 (+9,872) |
 
-Main is the one with v200join in it, which this branch has too.
+Main is the one with v200caret in it, which this branch has too.
 
 ## Tests
 
 New: `v200geomboxtest` 161, `menunumtest` 147 (both Kin1009's, extended), `v200kin173test` 225. More checks in `noparttest`, `partstest`, `partsgiactest`, `latetest`,
-`v1fintest`, `v110geomtest`, `v110conictest` and the theme suites. Frames of our own screens that got numbers were recorded again: with the numbers switched off the old frames
+`v1fintest`, `v110geomtest`, `v110conictest`, `v200animtest`, `v200carettest` and the theme suites. Frames of our own screens that got numbers were recorded again: with the numbers switched off the old frames
 still match. No baseline went down.
 
 Branches in other repositories: none.

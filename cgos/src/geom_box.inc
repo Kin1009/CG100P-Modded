@@ -278,7 +278,10 @@ static void b_measure_type(int m, int ns)
     box_text(mtx + from, t, sizeof t);
     b_fit(t, f, CARD_STRIP_W - 2);
     card_say(x, y + (f == OSF_MENU ? 3 : 0), f, OS_BLACK, 0, t);
-    bar(at, y + 1, at + 1, y + 22, OS_BLACK);
+    char next[4] = "";
+    memcpy(next, mtx + mcur, mtx[mcur] ? tok_len(mtx + mcur) : 0);
+    int wide = *next ? os_text_width(f, box_text(next, t, sizeof t)) : 0;
+    if(!in_popup) card_cursor(at, y + 1, wide ? wide : 18);
 }
 static void b_measure(void)
 {

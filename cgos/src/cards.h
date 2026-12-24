@@ -39,6 +39,7 @@ void card_head(char const *t, char const *right);
 
 /* what is typed, at x, y in w columns and card_tall(e) rows of white: 24, more for a fraction or a root */
 int card_tall(expr_t const *e);
+void card_cursor(int x, int y, int w);      /* the typing cursor, for what is typed by hand, before a character w wide */
 void card_field(int x, int y, int w, int tall, expr_t const *e, cursor_t const *c);
 /* a strip over the bottom of the screen, above the bar, for something typed tall rows high: its name, a word on what
    it takes (or NULL) at the right; the row the field starts at (from column 16, CARD_STRIP_W wide) */

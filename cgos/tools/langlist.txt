@@ -611,7 +611,7 @@ Working	wraps	130	explorer.c:597 textedit.c:607	Not a text file:
 Working	wraps	212	explorer.c:597	it can't be opened here.
 Working	wraps	182	explorer.c:598	Too long to open here
 Working	wraps	144	explorer.c:598 textedit.c:223	(64 KB at most).
-Working	wraps	212	geom_box.inc:323	Point at something first
+Working	wraps	212	geom_box.inc:326	Point at something first
 Working	wraps	69	gt_exact.c:211	Equal y:
 Working	wraps	197	gt_exact.c:246	d\xe5\xc2y/dx\xe5\xc2<0: maximum
 Working	wraps	195	gt_exact.c:246	d\xe5\xc2y/dx\xe5\xc2>0: minimum
@@ -3446,7 +3446,7 @@ row	250	343	cas_cmd.c:1720	vdist(point, line point, line direction)
 row	250	34	cas_cmd.c:1727 sci_phys.c:60	 rad
 row	250	33	cas_cmd.c:1727	 gra
 row	250	239	cas_cmd.c:1729 cas_cmd.c:1729	If a=AB, b=BC: angle ABC=%s
-row	250	70	cas_cmd.c:1739 geom_box.inc:177 geom_box.inc:368 +1	Parallel
+row	250	70	cas_cmd.c:1739 geom_box.inc:177 geom_box.inc:371 +1	Parallel
 row	250	160	cas_cmd.c:1739	Skew (Do Not Meet)
 row	250	360	cas_cmd.c:1746	Give ((row),(row)): a square of up to 4 x 4
 row	250	280	cas_cmd.c:1750	Give ((row),(row)): 2 x 2 or 3 x 3
@@ -4805,7 +4805,7 @@ row	250	129	cs_data.c:47	A key is empty:
 row	250	291	cs_data.c:54	collision: added to the list at %d
 row	250	404	cs_data.c:61	collision: %d is full, the next free place is %d
 row	250	47	cs_data.c:64	Place
-row	250	40	cs_data.c:64 geom_box.inc:376	Keys
+row	250	40	cs_data.c:64 geom_box.inc:379	Keys
 row	250	30	cs_data.c:64 cs_net.c:219	Key
 row	250	273	cs_data.c:74	%d collision%s, load factor %s
 row	250	367	cs_data.c:75	Load factor = keys \xb9 places = %d \xb9 %d = %s
@@ -6185,7 +6185,7 @@ row	250	39	g3d.c:315	Xst=
 row	250	39	g3d.c:315	Yst=
 row	250	39	g3d.c:315	Zst=
 row	250	141	g3d_graph.c:577	Enter %s-Value:
-row	250	71	geom.c:2628 geom.c:2628 geom_box.inc:369	Slide by
+row	250	71	geom.c:2628 geom.c:2628 geom_box.inc:372	Slide by
 row	250	177	geom.c:2628	Right (a minus: left)
 row	250	159	geom.c:2628	Up (a minus: down)
 row	250	99	geom.c:2938	 Times   :%d
@@ -6193,10 +6193,10 @@ row	250	99	geom.c:2939	 Steps   :%d
 row	250	101	geom.c:2940	 Animations
 row	250	63	geom.c:2941	 Traces
 row	250	93	geom.c:3067	Supp Angle
-row	250	71	geom_box.inc:14 geom_box.inc:176 geom_box.inc:364 +1	Segment
-row	250	94	geom_box.inc:14 geom_box.inc:177 geom_box.inc:365	Semicircle
-row	250	85	geom_box.inc:15 geom_box.inc:365	Isosceles
-row	250	50	geom_box.inc:15 geom_box.inc:366	n-gon
+row	250	71	geom_box.inc:14 geom_box.inc:176 geom_box.inc:367 +1	Segment
+row	250	94	geom_box.inc:14 geom_box.inc:177 geom_box.inc:368	Semicircle
+row	250	85	geom_box.inc:15 geom_box.inc:368	Isosceles
+row	250	50	geom_box.inc:15 geom_box.inc:369	n-gon
 row	250	149	geom_box.inc:19	Move the drawing
 row	250	214	geom_box.inc:19	Move it, then put it down
 row	250	230	geom_box.inc:22	Zoom Box: the other corner
@@ -6218,8 +6218,8 @@ row	250	74	geom_box.inc:48	All tools
 row	250	29	geom_box.inc:49	Put
 row	250	76	geom_box.inc:51	Put down
 row	250	71	geom_box.inc:52 geom_box.inc:53	Measure
-row	250	79	geom_box.inc:54 geom_box.inc:371	See it all
-row	250	47	geom_box.inc:57 geom_box.inc:58 geom_box.inc:394	Close
+row	250	79	geom_box.inc:54 geom_box.inc:374	See it all
+row	250	47	geom_box.inc:57 geom_box.inc:58 geom_box.inc:397	Close
 row	250	50	geom_box.inc:59	Set it
 row	250	223	geom_box.inc:101	What do you want to draw?
 row	250	78	geom_box.inc:162 sci_bio.c:422 sci_bio.c:436 +8	Diameter
@@ -6227,44 +6227,44 @@ row	250	127	geom_box.inc:168 sci_bio.c:440 sci_gcse_geo.inc:1233	Circumference
 row	250	89	geom_box.inc:168 sci_gcse_geo.inc:1240 x_ecalc.inc:2822 +1	Arc length
 row	250	100	geom_box.inc:169 sci_gcse_geo.inc:674	Other angle
 row	250	111	geom_box.inc:169	Same length?
-row	250	77	geom_box.inc:175 geom_box.inc:367	Crossing
-row	250	76	geom_box.inc:176 geom_box.inc:177 geom_box.inc:367	Bisector
+row	250	77	geom_box.inc:175 geom_box.inc:370	Crossing
+row	250	76	geom_box.inc:176 geom_box.inc:177 geom_box.inc:370	Bisector
 row	250	125	geom_box.inc:176	Perpendicular
 row	250	51	geom_box.inc:178 sci_bio.c:418 sci_gcse_geo.inc:1007 +5	Shape
-row	250	112	geom_box.inc:178 geom_box.inc:351	Measurement
+row	250	112	geom_box.inc:178 geom_box.inc:354	Measurement
 row	250	107	geom_box.inc:180	%d selected
 row	250	65	geom_box.inc:181	4 sides
 row	250	177	geom_box.inc:260	%d to %d (0: till AC)
-row	250	208	geom_box.inc:289	Nothing to measure here
-row	250	181	geom_box.inc:350	Put it on the drawing
-row	250	98	geom_box.inc:367 sci_gcse_alg.inc:2718 sci_gcse_alg.inc:2728	Right angle
-row	250	87	geom_box.inc:368	Half angle
-row	250	93	geom_box.inc:368	Show angle
-row	250	39	geom_box.inc:369	Drag
-row	250	65	geom_box.inc:369	Reflect
-row	250	97	geom_box.inc:369	Slide along
-row	250	39	geom_box.inc:369 sci_gcse_geo.inc:1753 x_formula.c:396	Turn
-row	250	57	geom_box.inc:370	Resize
-row	250	78	geom_box.inc:370	Half turn
-row	250	64	geom_box.inc:371	Zoom in
-row	250	75	geom_box.inc:371	Zoom out
-row	250	77	geom_box.inc:371	Zoom box
-row	250	63	geom_box.inc:372	Window
-row	250	70	geom_box.inc:372	Show all
-row	250	71	geom_box.inc:373	To front
-row	250	65	geom_box.inc:373	To back
-row	250	90	geom_box.inc:373	Pick texts
-row	250	74	geom_box.inc:373	Add text
-row	250	64	geom_box.inc:374	Save as
-row	250	94	geom_box.inc:374	Delete file
-row	250	41	geom_box.inc:374 textedit.c:509	Undo
-row	250	84	geom_box.inc:375	Select all
-row	250	100	geom_box.inc:375	Select none
-row	250	104	geom_box.inc:375	Whole shape
-row	250	74	geom_box.inc:375	Clear all
-row	250	46	geom_box.inc:393	Build
-row	250	51	geom_box.inc:394	Use it
-row	250	84	geom_box.inc:394	Next page
+row	250	208	geom_box.inc:292	Nothing to measure here
+row	250	181	geom_box.inc:353	Put it on the drawing
+row	250	98	geom_box.inc:370 sci_gcse_alg.inc:2718 sci_gcse_alg.inc:2728	Right angle
+row	250	87	geom_box.inc:371	Half angle
+row	250	93	geom_box.inc:371	Show angle
+row	250	39	geom_box.inc:372	Drag
+row	250	65	geom_box.inc:372	Reflect
+row	250	97	geom_box.inc:372	Slide along
+row	250	39	geom_box.inc:372 sci_gcse_geo.inc:1753 x_formula.c:396	Turn
+row	250	57	geom_box.inc:373	Resize
+row	250	78	geom_box.inc:373	Half turn
+row	250	64	geom_box.inc:374	Zoom in
+row	250	75	geom_box.inc:374	Zoom out
+row	250	77	geom_box.inc:374	Zoom box
+row	250	63	geom_box.inc:375	Window
+row	250	70	geom_box.inc:375	Show all
+row	250	71	geom_box.inc:376	To front
+row	250	65	geom_box.inc:376	To back
+row	250	90	geom_box.inc:376	Pick texts
+row	250	74	geom_box.inc:376	Add text
+row	250	64	geom_box.inc:377	Save as
+row	250	94	geom_box.inc:377	Delete file
+row	250	41	geom_box.inc:377 textedit.c:509	Undo
+row	250	84	geom_box.inc:378	Select all
+row	250	100	geom_box.inc:378	Select none
+row	250	104	geom_box.inc:378	Whole shape
+row	250	74	geom_box.inc:378	Clear all
+row	250	46	geom_box.inc:396	Build
+row	250	51	geom_box.inc:397	Use it
+row	250	84	geom_box.inc:397	Next page
 row	250	91	gt_func.c:807 homesearch.c:614	Key Points
 row	250	116	gt_graph.c:3330	Crosses at x=
 row	250	187	gt_graph.c:4179	(asymptote at x = %s)

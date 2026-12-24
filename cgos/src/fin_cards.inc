@@ -304,7 +304,7 @@ static void c_pick_date(int first)
             card_say(x + 4, 60, OSF_MENU, OS_BLACK, 0, name[i]);
             card_frame(x, 80, x + w, 111, i == at, 23, FR_H - 1);
             put(x + 10, 84, OSF_MATH, OS_BLACK, t);
-            if(i == at) { int cx = x + 11 + os_text_width(OSF_MATH, t); box(cx, 85, cx + 1, 106, OS_BLACK); }
+            if(i == at) card_cursor(x + 11 + os_text_width(OSF_MATH, t), 85, 18);
             x += w + 12;
         }
         char t[48];

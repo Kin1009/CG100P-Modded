@@ -143,11 +143,18 @@ int card_tall(expr_t const *e)
     over_under(e, &w, &hi, &lo);
     return hi + lo > 90 ? 114 : 24 + hi + lo;
 }
+void card_cursor(int x, int y, int w)
+{
+    m2_blink_mark(x, y, x + 2, y + 21);
+    card_fill(x, y, x + 2, y + 21, OS_BLACK, 0, FR_H - 1);
+    m2_blink_drawn();
+    m2_blink_char(w);
+}
 void card_field(int x, int y, int w, int tall, expr_t const *e, cursor_t const *c)
 {
     int ew, hi, lo;
     card_fill(x, y, x + w - 1, y + tall - 1, OS_WHITE, 0, FR_H - 1);
-    if(m2_empty(e)) { if(c) card_fill(x, y + 1, x + 2, y + 22, OS_BLACK, 0, FR_H - 1); return; }
+    if(m2_empty(e)) { if(c) card_cursor(x, y + 1, 18); return; }
     over_under(e, &ew, &hi, &lo);
     if(!hi && !lo) { field_flat(e, c, x, x + w - 1, y); return; }
     /* a fraction or a root: the whole of it, and the end of a long one */
