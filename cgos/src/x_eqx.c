@@ -47,6 +47,7 @@ void working_view(expr_t const *q, expr_t *const *work, int nwork);     /* calc.
 #include "homesearch.h"
 #include "numfmt.h"
 #include "coldstr.h"
+#include "cs.h"              /* dm_run */
 extern char working_title[48];
 
 #define VALUE_Y 48
@@ -1463,6 +1464,7 @@ static form_t const sforms[XS_N] = {
         ACCROW } },
     [XS_MSAY] = { "Further: Explain, Mechanics", "Explain, Mechanics", 1, (field_t const[]){
         { "About:", F_CHOICE, D_NONE, 0, "What the question asks you to\nexplain, state or improve", "Improve the model (pulleys)|Smooth: line of centres|Particle|Light string or rod|Inextensible string|Smooth pulley, peg, ring|Constant resistance|Perfectly elastic, e=1|Elastic: a bigger load|Uniform|Rigid, lamina|Triangle of forces|Friction not needed|Energy conserved" } } },
+    [XS_DISCR] = { "Further: Discrete, Decision", "Discrete", 0, NULL },          /* V200DISC: xq_solve_form opens its topics */
     /* V110EDEXCEL: Edexcel's own (xs_shown) */
     [XS_NAPPROX] = { "Normal Approximation", "Normal Approximation", 5, (field_t const[]){
         { "n=", F_WHOLE, D_NONE, 0, "X~B(n, p), taken as Normal", NULL },
@@ -5528,6 +5530,9 @@ char const *xq_solve_title(int t) { LATE(solve); return late_text(t >= 0 && t < 
 bool xq_solve_form(int t)
 {
     if(t < 0 || t >= XS_N) return false;
+#if CG_CS
+    if(t == XS_DISCR) return dm_run();
+#endif
     if(t != solve_t) {
         for(int k = 0; k < MAXF; k++) { m2_free(fx[X_SOLVE][k]); fx[X_SOLVE][k] = NULL; }
         memset(ch[X_SOLVE], 0, sizeof ch[X_SOLVE]);

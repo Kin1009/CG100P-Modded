@@ -11,6 +11,7 @@
 #include "x_formula.h"
 #include "coldstr.h"
 #include "board.h"
+#include "cs.h"          /* CG_CS */
 #include "eval.h"
 #include "letters.h"
 #include "distmath.h"
@@ -5616,7 +5617,7 @@ int xs_kept(int t)
     LATE(solve);
     return !board()->edx ? t : t == XS_FUNC ? XS_EFUNC : t == XS_DISC ? XS_CROSS : t == XS_SHAPE ? XS_VECT : t;
 }
-bool xs_hidden(int t) { LATE(solve); return xs_kept(t) != t || (t == XS_P3LDS && board()->edx); }       /* (the cars are AQA's large data set: Edexcel's is in Database) */
+bool xs_hidden(int t) { LATE(solve); return xs_kept(t) != t || (t == XS_P3LDS && board()->edx) || (t == XS_DISCR && !CG_CS); }       /* (the cars are AQA's large data set: Edexcel's is in Database) */
 
 /* The Normal approximation to a binomial with a continuity correction (9MA0 specification, Statistics 4.2: "The
    application of a continuity correction is expected"; 9MA0/31 Jun22 Q1b, Jun24 Q1d) */

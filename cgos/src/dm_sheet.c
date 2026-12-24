@@ -175,8 +175,8 @@ static bool fresh;
 static int lab_w(void) { return E->kind == SK_ROWS ? E->labels ? 62 : 28 : 60; }
 static int col_w(int c)
 {
-    if(E->kind != SK_ROWS) return 62;
-    int w = 10 * (int)strlen(cs_cname(E, c)) + 12, t = type_of(E, c), m = t == 'S' ? 32 : t == 'W' ? 92 : t == 'N' ? 60 : 56;
+    if(E->kind != SK_ROWS) return E->id == SH_TAB ? 48 : 62;
+    int w = 10 * (int)strlen(cs_cname(E, c)) + 12, t = type_of(E, c), m = t == 'S' ? 32 : t == 'W' ? 92 : t == 'N' ? (E->id == SH_LP ? 48 : 60) : 56;
     return w > m ? w : m;
 }
 static int rows_shown(void) { return E->kind != SK_ROWS ? D->nr : D->nr < E->rows ? D->nr + 1 : E->rows; }
@@ -203,7 +203,7 @@ static char const *label_text(int r)
     if(E->kind != SK_ROWS) return cs_rname(E, r);
     if(!E->labels) { snprintf(t, sizeof t, "%d", r + 1); return t; }
     char const *p = E->labels;
-    for(int i = 0; i < r && *p; i++) { p += strcspn(p, "|"); if(p[0] && p[1]) p++; else break; }
+    for(int i = 0; i < r && *p; i++) { char const *q = p + strcspn(p, "|"); if(!q[0] || !q[1]) break; p = q + 1; }
     int n = (int)strcspn(p, "|");
     memcpy(t, p, n < 15 ? n : 15);
     t[n < 15 ? n : 15] = 0;
@@ -243,7 +243,7 @@ static void draw(void)
             uint16_t col = lit ? OS_WHITE : head ? 0x001f : OS_BLACK;
             int len = (int)strlen(t), room = (x1 - x - 4) / 10;
             if((unsigned char)t[0] == 0xe6) len = 1;
-            else if(len > room) { t += len - room; len = room; }
+            else if(len > room && !head) { t += len - room; len = room; }
             small(x + 5, y + 2, t, col, x1 + 4);
             if(lit && !fresh) eq_bar(x + 5 + 10 * len, y + 2, x + 6 + 10 * len, y + RH - 4, OS_WHITE);
         }
@@ -310,6 +310,12 @@ static bool next(void)
     if(ec < 0) { if(er + 1 < D->nr) go(er + 1, ec); else go(0, E->kind == SK_SYM && D->nc > 1 ? 1 : 0); return true; }
     if(E->kind == SK_ROWS) {
         if(!row_used(E, D, er) && er >= D->nr) return false;
+        if(E->id == SH_LP && ec > 0 && ec < 4) {             /* the letters after the objective's last one: passed over */
+            int last = 0;
+            for(int c = 0; c < 4; c++) if(cell(E, D, 0, c)[0]) last = c;
+            if(!er && !cell(E, D, 0, ec)[0]) { go(1, 0); return true; }
+            if(er && ec >= last) { go(er, 4); return true; }
+        }
         if(ec + 1 < D->nc && !(E->id == SH_LP && !er && type_of(E, ec + 1) == 'S')) { go(er, ec + 1); return true; }     /* (the objective has no sign and value) */
         if(er + 1 >= E->rows) return false;
         go(er + 1, 0);

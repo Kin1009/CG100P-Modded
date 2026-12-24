@@ -1012,6 +1012,12 @@ bool cs_term(char const *q)
         "truth table", "hash table", "trace table", "baud rate", "bit rate", "state machine", "finite state", "state transition",
         "shortest path", "binary search", "linear search", "merge sort", "bubble sort", "run length", "turing", "interrupt", "fetch execute", "de morgan", "half adder", "full adder", "flip flop", "big o", "big data", "time complexity",
         "adjacency", "logic gate", "logic circuit", "regular expression", "regular language", "reverse polish", "subnet", "public key", "private key", "context free", "halting", "boolean",
+        /* Discrete */
+        "kruskal", "prims", "spanning tree", "minimum spanning", "minimum connector", "chinese postman", "route inspection", "travelling sales", "nearest neighbour", "dijkstra",
+        "network flow", "maximum flow", "max flow", "minimum cut", "augmenting", "flow augment", "supersource", "supersink", "critical path", "critical activit", "activity network", "gantt", "cascade diagram", "resource histogram", "resource level",
+        "simplex", "slack variable", "linear programming", "graphical method", "objective line", "play safe", "zero sum", "pay off", "payoff", "mixed strategy", "dominated strateg", "game theory",
+        "planar", "kuratowski", "eulerian", "semi eulerian", "hamiltonian", "isomorphic graph", "bipartite", "bin packing", "first fit", "quick sort", "shuttle sort", "hungarian", "transportation", "stepping stone", "dynamic program", "decision tree",
+        "tableau", "read tableau", "expected pay", "expected monetary", "euler formula", "eulers formula", "handshaking", "degree sequence", "complete graph", "minimum flow", "warshall", "floyd",
 #endif
     };
     int n = (int)strlen(q);
@@ -1067,6 +1073,24 @@ bool cs_harness(void)
     char const *s = getenv("SIM_CSTOOL"), *b = getenv("SIM_BNTOOL");
     if(getenv("SIM_CSLIST")) {
         for(int i = 0; i < NTOPICS; i++) for(int j = 0; j < topics[i]->n; j++) fprintf(stderr, "CS\t%s\t%s\t%d\n", topics[i]->name, topics[i]->t[j].name, topics[i]->t[j].nf);
+        exit(0);
+    }
+    if(getenv("SIM_CSWIDE")) {                  /* choices that run under the pencil of a lit row */
+        for(int k = 0; k < cs_count(); k++) {
+            enter_tool(tool_at(k));
+            for(int i = 0; i < T->nf; i++) if(T->f[i].kind == CF_CHOICE) {
+                char const *l = T->f[i].label, *o = T->f[i].opts;
+                for(int c = 0, n = 1; c < n; c++) {
+                    char t[48];
+                    opt_text(o, c, t, sizeof t);
+                    char const *p = o;
+                    for(int z = 0; z <= c && p; z++) { p = strchr(p, '|'); if(p) p++; }
+                    if(p) n++;
+                    int x = 18 + os_text_width(OSF_MATH, l) + 12 + os_text_width(OSF_MENU, t);
+                    if(x > 372) fprintf(stderr, "WIDE %s / %s %s: %d\n", T->name, l, t, x);
+                }
+            }
+        }
         exit(0);
     }
     if(getenv("SIM_CSSTDIN")) {                 /* many runs in one go: a line each, a new line in it as \\n */

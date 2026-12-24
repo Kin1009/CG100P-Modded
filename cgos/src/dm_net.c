@@ -195,10 +195,10 @@ void dm_draw(net_t const *g, uint8_t const *mark, bool weights)
 
 //--- Minimum spanning tree ----------------------------------------------------------------------------
 
-#define NET_ROWS { "Network as:", CF_CHOICE, "Arcs (A to B, length)|Table of distances", "0", NULL, 1 }, { "Arcs:", CF_SHEET, NULL, "", &dm_arcs }, { "Table:", CF_SHEET, NULL, "", &dm_dist }
+#define NET_ROWS { "Network as:", CF_CHOICE, "List of arcs|Distance table", "0", NULL, 1 }, { "Arcs:", CF_SHEET, NULL, "", &dm_arcs }, { "Table:", CF_SHEET, NULL, "", &dm_dist }
 static bool net_row(int i) { return i == 1 ? !cs_opt(0) : i == 2 ? cs_opt(0) : true; }
 
-static cs_field_t const f_mst[] = { NET_ROWS, { "Method", CF_CHOICE, "Kruskal (shortest arc first)|Prim (from a node)", "0" }, { "Start=", CF_WORD, NULL, "A" },
+static cs_field_t const f_mst[] = { NET_ROWS, { "Method", CF_CHOICE, "Kruskal: shortest first|Prim: from a node", "0" }, { "Start=", CF_WORD, NULL, "A" },
     { "Find", CF_CHOICE, "Minimum|Maximum", "0" }, { "Must use:", CF_WORD, NULL, "" }, { "Not allowed:", CF_WORD, NULL, "" } };
 static bool s_mst(int i) { return i == 4 ? cs_opt(3) == 1 : net_row(i); }
 static bool run_mst(void)
@@ -297,7 +297,7 @@ static void pair_up(pairs_t *p, int done, num_t sum)
                 CS_APP(t, k, "(%s%s%s)", p->g->name[p->odd[a]], dm_sep(p->g), p->g->name[p->odd[p->mate[a]]]);
                 CS_APP(s, q, "%s%s", q ? " + " : "", dm_str(p->d[p->odd[a]][p->odd[p->mate[a]]]));
             }
-            if(k) cs_say("%s: %s = %s", t, s, dm_str(sum));
+            if(k && strchr(s, '+')) cs_say("%s: %s = %s", t, s, dm_str(sum)); else if(k) cs_say("%s: %s", t, s);
         }
         if(p->least < 0 || sum < p->least) { p->least = sum; memcpy(p->best, p->mate, sizeof p->best); }
         return;
@@ -315,7 +315,7 @@ static void pair_up(pairs_t *p, int done, num_t sum)
         p->mate[i] = p->mate[j] = -1;
     }
 }
-static cs_field_t const f_cpp[] = { NET_ROWS, { "Start, finish:", CF_CHOICE, "At the same place|Anywhere, two places|At two given places", "0" }, { "Start=", CF_WORD, NULL, "A" }, { "Finish=", CF_WORD, NULL, "" } };
+static cs_field_t const f_cpp[] = { NET_ROWS, { "Ends:", CF_CHOICE, "At the same place|Anywhere, two places|At two given places", "0" }, { "Start=", CF_WORD, NULL, "A" }, { "Finish=", CF_WORD, NULL, "" } };
 static bool s_cpp(int i) { return i >= 4 ? cs_opt(3) == 2 || (i == 4 && cs_opt(3) == 0) : net_row(i); }
 static bool run_cpp(void)
 {
@@ -633,7 +633,7 @@ static bool run_sp(void)
 #define EX_NET "0;A:B:7/A:D:5/B:C:8/B:D:9/B:E:7/C:E:5/D:E:15/D:F:6/E:F:8;"
 static cs_tool_t const tools[] = {
     { "Minimum Spanning Tree", "Spanning Tree", "kruskal prim minimum connector mst spanning tree cable pipe connect all the places least total length maximum network", 8, f_mst, run_mst, s_mst, NULL, EX_NET ";0;A;0;;" },
-    { "Route Inspection", "Route Inspection", "chinese postman route inspection every arc street road at least once odd nodes degree shortest eulerian walk along", 6, f_cpp, run_cpp, s_cpp, NULL, EX_NET ";0;A;" },
+    { "Route Inspection", "Route Inspection", "chinese postman route inspection every arc street road at least once odd nodes degree shortest walk along", 6, f_cpp, run_cpp, s_cpp, NULL, "0;A:B:7/A:C:9/A:D:6/B:C:5/B:E:8/C:D:4/C:E:10/D:F:11/E:F:6;;0;A;" },
     { "Travelling Salesperson", "Travelling Salesperson", "travelling salesman salesperson tsp upper bound lower bound nearest neighbour algorithm deleting vertex hamiltonian cycle tour deliver visit every place return", 5, f_tsp, run_tsp, net_row, NULL, "1;;:12:9:15:20/::7:10:14/:::11:16/::::8;A;A" },
     { "Shortest Path", "Shortest Path", "dijkstra shortest path route quickest floyd warshall complete table of least distances", 7, f_sp, run_sp, s_sp, NULL, EX_NET ";0;A;F;0" },
 };

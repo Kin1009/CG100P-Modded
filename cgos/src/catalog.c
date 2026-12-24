@@ -2453,7 +2453,7 @@ static bool has_words(char const *q, char const *words, char const *not)
     for(char const *p = not; next_word(&p, w); ) if(q_word(q, w)) return false;
     return true;
 }
-#define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_MSAY)
+#define FURTHER(it) ((it) >= SOLVE0 + XS_FZ && (it) <= SOLVE0 + XS_DISCR)
 /* V110FMPURE: without such a word the Further types come after the first three A-level rows */
 static void further_after(char const *q, uint16_t *found, int n)
 {
@@ -2573,7 +2573,7 @@ static char const *sci_name(int i, char const **keys)
     if(own >= 0) {
         char const *k = "", *l = own < cs_count() ? cs_name(own, &k) : "Computer Science";
         if(keys) { *keys = k; return l; }
-        snprintf(t, sizeof t, "%s  %s", l, own < cs_count() ? "Computer Science" : "Database");
+        snprintf(t, sizeof t, "%s  %s", l, own < cs_count() ? cs_subject(own) : "Database");
         return t;
     }
     if(!f) sb = sci_subject(i - sci_count());
@@ -3507,6 +3507,7 @@ static char const *const solve_keys[XS_N] = {
     [XS_FSIM] = "simulation simulated spreadsheet estimate probability rows output",
     [XS_FSAY] = "explain comment comments why discuss reason bias random sample model suitable valid assumption assumptions necessary effect size cause type variable horizontal axis dependent assumptions outlier point labelled scatter diagram relative evidence",
     /* V110EDEXCEL */
+    [XS_DISCR] = "discrete decision maths networks kruskal prim dijkstra simplex",
     [XS_NAPPROX] = "normal approximation approximate binomial continuity correction",
     [XS_LADDER] = "ladder rod wall peg rough ground smooth string moments friction equilibrium limiting resultant leaning",
     /* (the words these types are known by; a new type has to have a row) */
@@ -3572,6 +3573,20 @@ static int solve_exact1(int t, char const *q)
         }
     return 255;
 }
+/* V200DISC: Discrete's tools with every word of q, in Solve a Question's own search too: first for a term of theirs */
+static int discrete_rows(char const *raw, int n)
+{
+    char q[80] = "", w[72];                 /* (as typed: a tableau is no table) */
+    for(char const *p = raw; next_word(&p, w); ) if(!stop_word(w)) add_word(q, sizeof q, w);
+    int own0 = sci_count() + sci_subjects(), at = 0, k = cs_term(q) ? 0 : n;
+    for(int s = 0; s < MISS; s++) for(int i = 0; i < cs_count() && at < 8; i++) {
+        if(strcmp(cs_subject(i), "Discrete") || words_score(sci_score1, own0 + i, q) != s) continue;
+        memmove(found + k + 1, found + k, (size_t)(n - k) * sizeof *found);
+        found[k++] = (uint16_t)(SCI0 + SCISUB + sci_subjects() + i);
+        n++; at++;
+    }
+    return n;
+}
 /* the types that have every word of q; over HOME, then what HOME's search lists for it (V110MATHS1: a question's words
    that name no type, "arithmetic sequence", "show that", said No Match here); then the types that miss a word */
 static int solve_fill(char const *q)
@@ -3580,6 +3595,7 @@ static int solve_fill(char const *q)
     int n = 0, whole = 0, nt = 0;
     if(!*q) { for(int t = 0; t < xs_shown(); t++) if(!xs_hidden(t)) found[n++] = (uint16_t)(SOLVE0 + t); return n; }
     char hq[160];
+    char const *raw = q;
     if(catalog_solve_home) { home_query(q, hq, sizeof hq); q = hq; }     /* (filler words out, misspelt ones read) */
     uint8_t sc[XS_N];                      /* (V110FMPURE: scored once, not once for each step: a key took 20 million instructions) */
     for(int t = 0; t < xs_shown(); t++) sc[t] = (uint8_t)words_score(solve_score1, t, q);
@@ -3607,7 +3623,8 @@ static int solve_fill(char const *q)
         for(int j = whole; j < whole + nh; j++) dup |= found[j] == t1[i];
         if(!dup) found[n++] = t1[i];
     }
-    return means_first(hq, found, n, true);
+    n = means_first(hq, found, n, true);
+    return os_extras && CG_CS ? discrete_rows(raw, n) : n;
 }
 int catalog_solve_pick(void (*behind)(void), int last)
 {

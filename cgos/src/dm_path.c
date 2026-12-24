@@ -1,7 +1,7 @@
 /* CG100+: Discrete, critical path analysis (dm.h; 7367 section DE): activity on node, floats, Gantt diagram, resource histogram, levelling. */
 #include "dm.h"
 
-static cs_sheet_t const s_acts = { "Activities", SH_ACTS, SK_ROWS, 26, 4, "LActivity|NDuration|WPredecessors|NWorkers", "activity", "activities", NULL };
+static cs_sheet_t const s_acts = { "Activities", SH_ACTS, SK_ROWS, 26, 4, "LAct|NDuration|WPredecessors|NWorkers", "activity", "activities", NULL };
 #define AN 26
 typedef struct { char name[6]; num_t d, es, lf; int w; uint32_t pre; } act_t;
 typedef struct { int n; act_t a[AN]; int order[AN]; num_t end; bool workers; } proj_t;
@@ -355,7 +355,7 @@ static bool run_res(void)
     while(need < peak && best_fit(p, need, st) > p->end) need++;
     cs_answer("Time %s, up to %d workers at once", dm_str(p->end), peak);
     num_t end = 0;
-    if(k) { end = best_fit(p, (int)k, st); cs_answer("With %ld: time %s%s", k, dm_str(end), end > p->end ? " (longer)" : ", no delay"); if(end > p->end) cs_answer("%s longer", dm_str(end - p->end)); }
+    if(k) { end = best_fit(p, (int)k, st); cs_answer("With %ld: time %s", k, dm_str(end)); if(end > p->end) cs_answer("%s longer than with enough workers", dm_str(end - p->end)); else cs_answer("No delay"); }
     else cs_answer("Levelled: %d workers can do it in %s", need, dm_str(p->end));
     cs_working();
     if(!p->workers) cs_note("(one worker for each activity)");

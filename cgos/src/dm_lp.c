@@ -61,7 +61,7 @@ static char const *sg(int s) { return s == 2 ? CS_GE : s == 3 ? "=" : CS_LE; }
 
 typedef struct { rat_t x, y; int i, j; } pt_t;
 #define FAR 100000
-static cs_field_t const f_graph[] = { { "Find", CF_CHOICE, "Maximum|Minimum", "0" }, { "P and rules:", CF_SHEET, NULL, "", &dm_lp_sheet }, { "x, y are:", CF_CHOICE, "0 or more|whole numbers, 0 or more|any numbers", "0" } };
+static cs_field_t const f_graph[] = { { "Find", CF_CHOICE, "Maximum|Minimum", "0" }, { "P and rules:", CF_SHEET, NULL, "", &dm_lp_sheet }, { "x, y are:", CF_CHOICE, "0 or more|whole numbers|any numbers", "0" } };
 static bool inside(lp_t const *l, rat_t x, rat_t y)
 {
     for(int k = 0; k < l->m; k++) { int c = rat_cmp(rat_add(rat_mul(l->a[k][0], x), rat_mul(l->a[k][1], y)), l->b[k]); if(l->sign[k] == 1 ? c > 0 : l->sign[k] == 2 ? c < 0 : c) return false; }
@@ -247,7 +247,7 @@ static bool run_graph(void)
 
 //--- Simplex ------------------------------------------------------------------------------------------
 
-static cs_field_t const f_simplex[] = { { "Find", CF_CHOICE, "Maximum|Minimum", "0" }, { "P and rules:", CF_SHEET, NULL, "", &dm_lp_sheet }, { "With " CS_GE " or =", CF_CHOICE, "Two-stage simplex|Big-M method", "0" } };
+static cs_field_t const f_simplex[] = { { "Find", CF_CHOICE, "Maximum|Minimum", "0" }, { "P and rules:", CF_SHEET, NULL, "", &dm_lp_sheet }, { "With " CS_GE " or =", CF_CHOICE, "Two-stage|Big-M", "0" } };
 static void add_col(tab_t *t, char const *name, bool art) { snprintf(t->cn[t->n], 6, "%s", name); t->art[t->n++] = art; }
 static bool run_simplex(void)
 {
@@ -332,7 +332,7 @@ static bool run_simplex(void)
 
 //--- A tableau as printed -----------------------------------------------------------------------------
 
-static cs_field_t const f_tab[] = { { "Variables:", CF_CHOICE, "x, y|x, y, z|x, y, z, w|P, then names of my own", "0" }, { "Tableau:", CF_SHEET, NULL, "", &s_tab } };
+static cs_field_t const f_tab[] = { { "Variables:", CF_CHOICE, "x, y|x, y, z|x, y, z, w|own names", "0" }, { "Tableau:", CF_SHEET, NULL, "", &s_tab } };
 /* dm_sheet.c asks: a column's name that nobody typed: P, the variables, r, s, t, ..., value */
 char const *dm_tab_name(int c, int n)
 {

@@ -444,7 +444,7 @@ def games():
             v = o.num('Value of the game: ' + NUM); p = [F(x) for x in re.findall('[A-Z]: ' + NUM, o.ans[1])]
             end = re.findall('Optimal: v = ' + NUM, o.text)
             return first(eq(min(sum(p[i] * A[i][j] for i in range(r)) for j in range(c)), v, 'rows get'), eq(sum(p), 1), None if end else 'not to the end')
-        if r > 1: l.append(('Game as Linear Programme;%s;0' % spec, chl))
+        if r > 1: l.append(('Game as LP, Simplex;%s;0' % spec, chl))
     l.append(('Zero-Sum Game;1:2/3:;', lambda o: None if o.err and 'Row B, column Y' in o.err else 'a gap'))
     l.append(('Zero-Sum Game;=A:B|X:Y/1:4/3:2;Y', lambda o: None if 'Against Y always: play A, pay-off 4' in o.text else 'always'))
     l.append(('Expected Pay-off;1:3:4/3:2:1;2/7,5/7;', lambda o: eq(o.num('pay-off ' + NUM), F(13, 7))))

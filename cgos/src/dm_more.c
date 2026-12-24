@@ -380,13 +380,28 @@ static bool run_trans(void)
 
 //--- Dynamic programming ------------------------------------------------------------------------------
 
-static cs_field_t const f_dp[] = { { "Arcs:", CF_SHEET, NULL, "", &dm_arcs }, { "Best route", CF_CHOICE, "Shortest|Longest|Minimax (least worst arc)|Maximin (best weakest arc)", "0" }, { "Start=", CF_WORD, NULL, "" }, { "End=", CF_WORD, NULL, "" } };
+static cs_field_t const f_dp[] = { { "Arcs:", CF_SHEET, NULL, "", &dm_arcs }, { "Route", CF_CHOICE, "Shortest|Longest|Minimax: least worst|Maximin: best weakest", "0" }, { "Start=", CF_WORD, NULL, "" }, { "End=", CF_WORD, NULL, "" } };
+/* the best routes, by the best actions: count, and the text of those after the first */
+static void dp_ways(net_t const *g, int8_t const best[DN][DN], int i, int en, char *way, int len, int *count, char *out, int size)
+{
+    int z = (int)strlen(g->name[i]) + 2;
+    if(len + z >= 100) return;
+    len += snprintf(way + len, 100 - len, "%s%s", len ? dm_sep(g) : "", g->name[i]);
+    if(i == en) {
+        int k = (int)strlen(out);
+        if((*count)++ && *count <= 4) snprintf(out + k, size - k, "%s%s", k ? ", " : "", way);
+        return;
+    }
+    for(int j = 0; j < g->n && *count < 20; j++) if(best[i][j]) { dp_ways(g, best, j, en, way, len, count, out, size); way[len] = 0; }
+}
 static bool run_dp(void)
 {
     net_t *g = cs_mem((int)sizeof *g);
     if(!g || !dm_net(g, 2)) return false;
     int how = cs_opt(1), n = g->n, st = -1, en = -1, stage[DN], to[DN];
     num_t f[DN];
+    int8_t (*best)[DN] = cs_mem(DN * DN);
+    if(!best) return false;
     for(int e = 0; e < 2; e++) {
         int *v = e ? &en : &st;
         if(cs_txt(2 + e)[0]) { if(dm_list(g, cs_txt(2 + e), v, 1) < 1) return false; continue; }
@@ -411,12 +426,17 @@ static bool run_dp(void)
             cs_cell("%s%s%s", g->name[i], dm_sep(g), g->name[a->b]);
             if(a->b == en) cs_cell("%s", dm_str(v)); else if(how < 2) cs_cell("%s + %s = %s", dm_str(a->w), dm_str(f[a->b]), dm_str(v)); else cs_cell("%s(%s, %s) = %s", how == 2 ? "max" : "min", dm_str(a->w), dm_str(f[a->b]), dm_str(v));
             cs_cell(v == f[i] ? "*" : " ");
+            if(v == f[i]) best[i][a->b] = 1;
         }
     }
     char t[120] = "";
     int k = 0;
     for(int i = st; ; i = to[i]) { CS_APP(t, k, "%s%s", k ? dm_sep(g) : "", g->name[i]); if(i == en) break; }
     cs_answer("%s route: %s, %s", how == 0 ? "Shortest" : how == 1 ? "Longest" : how == 2 ? "Minimax" : "Maximin", t, dm_str(f[st]));
+    char way[100] = "", more[200] = "";
+    int ways = 0;
+    dp_ways(g, (int8_t const (*)[DN])best, st, en, way, 0, &ways, more, sizeof more);
+    if(ways > 1) cs_answer("%s: %s%s", ways > 2 ? "As good" : "Just as good", more, ways > 4 ? ", ..." : "");
     cs_working();
     cs_note("From the end back: * the best action in each state");
     cs_tab_end();
@@ -430,6 +450,22 @@ static cs_sheet_t const s_tree = { "Branches", SH_TREE, SK_ROWS, 40, 4, "LFrom|L
 static cs_field_t const f_tree[] = { { "Branches:", CF_SHEET, NULL, "", &s_tree }, { "Best is the", CF_CHOICE, "greatest|least (costs)", "0" } };
 typedef struct { int n, m; char name[40][6]; struct { int a, b; rat_t p, v; bool chance; } br[40]; rat_t val[40]; int best[40]; bool done[40]; } tree_t;
 static int t_node(tree_t *t, char const *s) { for(int i = 0; i < t->n; i++) if(!strcmp(t->name[i], s)) return i; if(t->n >= 40) return -1; snprintf(t->name[t->n], 6, "%s", s); return t->n++; }
+/* money and chances: as a decimal where it ends within 6 places */
+static char *rat_dec(rat_t v)
+{
+    static char t[16][44];
+    static int k;
+    long long ten = 1;
+    int p = 0;
+    while(p < 6 && ten % v.d) { ten *= 10; p++; }
+    if(!p || ten % v.d || v.n > 1000000000000LL || v.n < -1000000000000LL) return rat_str(v);
+    char *o = t[k++ & 15];
+    long long n = (v.n < 0 ? -v.n : v.n) * (ten / v.d);
+    int z = snprintf(o, 44, "%s%lld.", v.n < 0 ? "-" : "", n / ten);
+    for(n %= ten; p; p--) { ten /= 10; o[z++] = (char)('0' + n / ten); n %= ten; }
+    o[z] = 0;
+    return o;
+}
 static bool run_tree(void)
 {
     tree_t *t = cs_mem((int)sizeof *t);
@@ -457,7 +493,7 @@ static bool run_tree(void)
         for(int j = 0; j < t->m; j++) { if(t->br[j].a == i) { k++; c += t->br[j].chance; s = rat_add(s, t->br[j].p); } if(t->br[j].b == i) into++; }
         if(into > 1) return cs_err("Two branches end at one node:", t->name[i]);
         if(c && c < k) return cs_err("Some of its branches have a chance:", t->name[i]);
-        if(c && rat_cmp(s, (rat_t){ 1, 1 })) { static char m[60]; snprintf(m, sizeof m, "%s: they add up to %s", t->name[i], rat_str(s)); return cs_err("Chances must add up to 1", m); }
+        if(c && rat_cmp(s, (rat_t){ 1, 1 })) { static char m[60]; snprintf(m, sizeof m, "%s: they add up to %s", t->name[i], rat_dec(s)); return cs_err("Chances must add up to 1", m); }
         t->val[i] = (rat_t){ 0, 1 };
         t->best[i] = -1;
         t->done[i] = !k;
@@ -477,18 +513,18 @@ static bool run_tree(void)
             for(int j = 0; j < t->m; j++) if(t->br[j].a == i) {
                 rat_t v = rat_add(t->br[j].v, t->val[t->br[j].b]);
                 chance = t->br[j].chance;
-                if(chance) { t->val[i] = rat_add(t->val[i], rat_mul(t->br[j].p, v)); CS_APP(w, k, "%s%s x %s", k ? " + " : "", rat_str(t->br[j].p), rat_str(v)); }
-                else { int c = first ? 1 : rat_cmp(v, t->val[i]) * (cs_opt(1) ? -1 : 1); if(c > 0) { t->val[i] = v; t->best[i] = t->br[j].b; } CS_APP(w, k, "%s%s: %s", k ? ", " : "", t->name[t->br[j].b], rat_str(v)); }
+                if(chance) { t->val[i] = rat_add(t->val[i], rat_mul(t->br[j].p, v)); CS_APP(w, k, "%s%s x %s", k ? " + " : "", rat_dec(t->br[j].p), rat_dec(v)); }
+                else { int c = first ? 1 : rat_cmp(v, t->val[i]) * (cs_opt(1) ? -1 : 1); if(c > 0) { t->val[i] = v; t->best[i] = t->br[j].b; } CS_APP(w, k, "%s%s: %s", k ? ", " : "", t->name[t->br[j].b], rat_dec(v)); }
                 first = false;
             }
             t->done[i] = true;
             root = i;
             cs_cell("%s", t->name[i]); cs_cell(chance ? "chance" : "decision"); cs_cell("%s", w);
-            if(chance) cs_cell("%s", rat_str(t->val[i])); else cs_cell("%s, choose %s", rat_str(t->val[i]), t->name[t->best[i]]);
+            if(chance) cs_cell("%s", rat_dec(t->val[i])); else cs_cell("%s, choose %s", rat_dec(t->val[i]), t->name[t->best[i]]);
         }
         if(left == was) return cs_err("The branches go round in a circle", NULL);
     }
-    cs_answer("Expected monetary value: %s", rat_str(t->val[root]));
+    cs_answer("Expected monetary value: %s", rat_dec(t->val[root]));
     char w[160] = "";
     int k = 0;
     for(int i = 0; i < t->n; i++) if(t->best[i] >= 0) CS_APP(w, k, "%sat %s choose %s", k ? ", " : "", t->name[i], t->name[t->best[i]]);

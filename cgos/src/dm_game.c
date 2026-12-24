@@ -306,7 +306,7 @@ static bool run_game(void)
             }
             cs_say("%s", mix(g->rn, p, g->r));
         }
-        else cs_say("%d x %d: found as a linear programme (Game as Linear Programme shows it)", nr, nc);
+        else cs_say("%d x %d: found as a linear programme (Game as LP, Simplex shows it)", nr, nc);
         rat_t n = v;
         n.n = -n.n;
         cs_say("Value of the game: %s to the row player, %s to the column player", rat_str(v), rat_str(n));
@@ -326,7 +326,7 @@ static bool run_game(void)
 
 //--- As a linear programme ----------------------------------------------------------------------------
 
-static cs_field_t const f_glp[] = { { "Pay-offs:", CF_SHEET, NULL, "", &s_pay }, { "For the player of", CF_CHOICE, "the rows|the columns", "0" } };
+static cs_field_t const f_glp[] = { { "Pay-offs:", CF_SHEET, NULL, "", &s_pay }, { "Player of", CF_CHOICE, "the rows|the columns", "0" } };
 static bool run_glp(void)
 {
     game_t *g = cs_mem((int)sizeof *g), *h = cs_mem((int)sizeof *h);
@@ -436,7 +436,7 @@ static bool run_exp(void)
 #define EX_PAY "=A:B:C|X:Y:Z/1:3:4/3:2:1/0:1:1"
 static cs_tool_t const tools[] = {
     { "Zero-Sum Game", "Zero-Sum Game", "game theory pay-off matrix payoff play-safe strategy stable solution saddle point value of the game dominated strategy dominance mixed strategy optimal zero sum expected", 2, f_game, run_game, NULL, NULL, EX_PAY ";" },
-    { "Game as Linear Programme", "Game as Linear Prog.", "game theory linear programming simplex formulate mixed strategy value of the game pay-off matrix probability", 2, f_glp, run_glp, NULL, NULL, "=A:B:C|X:Y:Z/3:1:4/2:3:2/6:2:1;0" },
+    { "Game as LP, Simplex", "Game as Linear Prog.", "game theory linear programming simplex formulate mixed strategy value of the game pay-off matrix probability", 2, f_glp, run_glp, NULL, NULL, "=A:B:C|X:Y:Z/3:1:4/2:3:2/6:2:1;0" },
     { "Expected Pay-off", "Expected Pay-off", "expected pay-off payoff probability strategy best reply game theory", 3, f_exp, run_exp, NULL, NULL, EX_PAY ";2/7,5/7,0;" },
 };
 cs_topic_t const dm_games = { "Game Theory", (int)(sizeof tools / sizeof *tools), tools };
