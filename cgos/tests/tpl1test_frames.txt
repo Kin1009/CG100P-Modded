@@ -14,7 +14,7 @@ trig result Radian exact 4a3652b0bf6fd77a
 trig result Radian decimal 11a6a88330a1469c
 trig result theta, -180 to 180 ad56ef971fe74482
 trig no solution a6657ad725bee611
-trig result tools 63696122ab767d41
+trig result tools a948230bc1cc7a5d
 trig working 18eb559862eff52c
 trig missing equation c1c8fa05c2c9d03f
 trig syntax error 66f04680cd4df2a4
