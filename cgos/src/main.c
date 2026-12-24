@@ -14,6 +14,7 @@
 #include "onboard.h"
 #include "elog.h"
 #include "parts.h"
+#include "memroom.h"
 
 bool os_full_screen;
 int os_backlight;
@@ -24,6 +25,7 @@ int main(void)
 {
     if(!cg_init())
         return 1;
+    mem_start();              /* V200REAL: a malloc that would fail closes idle parts (memroom.c) */
     cg_tick_ms(OS_TICK_MS);   /* BAT1: 62.5 wake-ups a second instead of 250 (os.h) */
     int rc = 0;
     elog_start();             /* V101CRASH: a crash's record, left in RAM, into CG100P.LOG before anything else runs */

@@ -15,6 +15,7 @@
    No light and no shading. The calculator has no floating point unit: all of it is whole numbers. */
 #include "g3d_in.h"
 #include "theme.h"
+#include "elog.h"
 
 #define RULE_HAIR 5e-4                  /* (measured, and the scale a hair under 1024 / n: which side of a pixel's edge a corner falls) */
 #define HOT __attribute__((optimize("O2")))
@@ -849,6 +850,9 @@ static int step_of(patch_t const *q, int n, int s, int rough, bool round)
     if(rough == 1 && s % 2 == 0) return 2;
     return !rough ? 1 : rough == 1 || n - 1 < 16 * s || round || (q->flags & P_FLAT && rough < 3) ? s : 2 * s;       /* (a round one with fewer corners would look smaller) */
 }
+/* V200REAL: only the box's letters are there then: CG100P.LOG says why */
+static void no_picture(void) { ELOG(elog_error, "3D Graph: no memory for the picture"); }
+
 static void quick_picture(void)
 {
     uint32_t t0 = cg_us();
@@ -874,7 +878,8 @@ static void quick_picture(void)
     uint8_t *w = calloc(points + 1, 1);
     for(int k = 0, n = 0; k < npa; n += g3_pa[k].nu * g3_pa[k].nv, k++) due[k] = w + n;
     nitem = 1;
-    if(item && slot && w) {
+    if(!item || !slot || !w) no_picture();
+    else {
         for(int k = 0; k < npa; k++) {
             patch_t *q = &g3_pa[k];
             int su = su_[k], sv = sv_[k], nv = q->nv;
@@ -937,7 +942,6 @@ static void bands(int y0, int y1)
 }
 
 void g3_draw_free(void) { free(inv); inv = NULL; }
-
 bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
 {
     page = to; quickly = quick; step_ = step; stopped = false;
@@ -956,7 +960,7 @@ bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
     /* one block, what needs an address divisible by 4 first (the processor stops at one that isn't) */
     fp = malloc(MAXRULE * sizeof *rules + FINE2 * (sizeof *fp + sizeof *fs + sizeof *fj) + 2 * rows * sizeof *side_l);
     if(!inv && (inv = malloc(NINV * sizeof *inv))) for(int k = 1; k < NINV; k++) inv[k] = (1u << 24) / k;
-    if(!fp || !inv) { free(fp); return true; }
+    if(!fp || !inv) { no_picture(); free(fp); return true; }
     fj = (int32_t *)(fp + FINE2); side_l = fj + FINE2; side_r = side_l + rows; fs = (s3_t *)(side_r + rows);
     rules = (void *)(fs + FINE2);
     rule_all();
@@ -965,6 +969,7 @@ bool g3_render(uint16_t *to, bool quick, bool (*step)(int, int))
     head = calloc(BAND * bw, sizeof *head);
     for(capnode = 64000; capnode >= 4000 && !(node = malloc(capnode * sizeof *node)); capnode /= 2) ;
     count_work();
+    if(!head || !node) no_picture();
     if(head && node) for(int y = PY0; y <= PY1 && !stopped; y += BAND) bands(y, y + BAND - 1 > PY1 ? PY1 : y + BAND - 1);
     free(head); free(node); free(fp);
     head = NULL; node = NULL;

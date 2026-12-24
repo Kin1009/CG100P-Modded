@@ -216,6 +216,9 @@ int assets_unpack_rest(void);       /* V110CONIC: the apps' pictures, after HOME
 #include "lang.h"
 static inline void os_picture(int x, int y, bopti_image_t const *img, int left, int top, int w, int h, int flags)
 {
+#ifndef M2_HOST
+    if(!img->data) return;      /* V200REAL: a packed one there was no memory to unpack: nothing, not what lies at address 0 */
+#endif
     dsubimage(x, y, img, left, top, w, h, flags);
     if(lang_cur) lang_picture(x, y, img, left, top, w, h);
 }

@@ -44,6 +44,10 @@ typedef struct { int32_t n; char const *const *text; void const *raw; } part_kep
 
 /* Memory wanted for something else: parts that nothing is running in are closed until size bytes are free (or none is left) */
 void parts_make_room(uint32_t size);
+/* V200REAL: for memroom.c (a malloc that would fail does the same by itself) and for the error log */
+bool parts_close_one(void);                             /* the one used least recently that nothing runs in; false: there is none */
+uint32_t parts_idle(void);                              /* the bytes that would free */
+int parts_open_names(char *t, int size);                /* the files' titles of those that are open, and " (in use)" */
 
 #if defined CG_COLD || defined CG_PARTS || defined CG_LATE_TEST
 #define PART_OPEN(name) ({ extern late_t const late_##name; part_open_(&late_##name, #name); })

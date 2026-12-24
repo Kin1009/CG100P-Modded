@@ -18,6 +18,8 @@
 #include "elog.h"
 #include "batlog.h"                     /* os_rtc_s() */
 #include "osfont.h"
+#include "memroom.h"
+#include "parts.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -135,6 +137,18 @@ static void put(area_t *a, char const *f, ...)
     }
 }
 
+/* V200REAL: the heap as it is, area by area, counted on this calculator, and what is open in it. "BROKEN": something wrote over it */
+static void memory(area_t *a)
+{
+    mem_area_t m;
+    for(int i = 0; mem_area(i, &m); i++)
+        put(a, "mem %s %08X-%08X free %u, largest %u, %d blocks%s\n", m.name, (unsigned)m.start, (unsigned)m.end, (unsigned)m.free,
+            (unsigned)m.largest, m.blocks, m.whole ? "" : ", BROKEN");
+    char t[120];
+    if(parts_open_names(t, sizeof t)) put(a, "open %s\n", t);
+    if(mem_refused()) put(a, "last refused %u bytes\n", (unsigned)mem_refused());
+}
+
 /* the record's first lines. Room is made for need bytes: the oldest record waiting goes first */
 static area_t *begin(char const *kind, int need)
 {
@@ -161,6 +175,7 @@ static area_t *begin(char const *kind, int need)
     put(a, "in %s, screen %08X", app_now ? app_now : "HOME", (unsigned)screen_now);
     if(popup_now) put(a, ", popup %s", popup_now);
     put(a, "\n");
+    memory(a);
     return a;
 }
 
@@ -188,7 +203,7 @@ static void record(char const *what)
     for(int i = 0; i < seen_n; i++) if(seen[i] == h) return;
     if(seen_n >= RUN_MAX) return;
     seen[seen_n++] = h;
-    area_t *a = begin("error", 900);
+    area_t *a = begin("error", 1200);
     if(!a) return;
     put(a, "%s\n", what);
     finish(a);
@@ -298,7 +313,7 @@ static uint32_t code_end(void)
 
 bool elog_crash(elog_crash_t const *c, char const *name, uint32_t const *stack, int words)
 {
-    area_t *a = begin("crash", 1200);
+    area_t *a = begin("crash", 1500);
     if(!a) return false;
     put(a, "%s (%03X)\n", name, (unsigned)c->code);
     put(a, "PC %08X PR %08X TEA %08X SR %08X SP %08X\n", (unsigned)c->pc, (unsigned)c->pr, (unsigned)c->tea,
@@ -402,7 +417,9 @@ __attribute__((noreturn, used)) void __wrap_cu_panic_show(uint32_t code)
     if(again) __real_cu_panic_show(code);
     again = true;
     cu_panic_regs_t const *r = cu_panic_regs();
-    elog_crash_t c = { code, r->spc, r->pr, *(volatile uint32_t *)0xff00000c, r->ssr, r->r[15] };
+    /* (TEA as the crash left it, from a gint-cu that saves it at once: getting here can miss pages of its own, and then the
+       register says where this code lies) */
+    elog_crash_t c = { code, r->spc, r->pr, r->expevt ? r->tea : *(volatile uint32_t *)0xff00000c, r->ssr, r->r[15] };
     /* without a catcher PR is the code, and the real PR is at @r15 (as panic.c) */
     if(c.pr == code && ram(c.sp, 4)) { c.pr = *(uint32_t *)(uintptr_t)c.sp; c.sp += 4; }
     if(code >= 0x1000) c.pc = c.tea = 0;        /* gint_panic() called: PR says where */
