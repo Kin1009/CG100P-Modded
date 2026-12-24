@@ -1,4 +1,4 @@
-/* CG100+: Database > Chemistry: AQA A-level Chemistry 7405's calculations (sci.h says how the forms work; the
+/* CG100+: Chemistry on HOME: AQA A-level Chemistry 7405's calculations (sci.h says how the forms work; the
    specification's sections and the form for each are in docs/reports/REPORT-sci-chem.md). Constants are AQA's:
    R 8.31, L 6.022e23, Kw 1.00e-14, water 4.18; Ar and the spectra tables from its Data Booklet. */
 #include "sci.h"
@@ -2754,8 +2754,5 @@ static sci_group_t const groups[] = {
     SCI_GROUP("Amount of Substance", amount), SCI_GROUP("Atomic Structure", atomic), SCI_GROUP("Energetics", energ), SCI_GROUP("Kinetics", kinet),
     SCI_GROUP("Equilibria", equil), SCI_GROUP("Acids and Bases", acids), SCI_GROUP("Redox and Cells", redox), SCI_GROUP("Analysis", analys),
 };
-/* a conical flask, half full */
-sci_subject_t const sci_chem = { "Chemistry", groups, N_(groups),
-    { 0x03fe00, 0x03fe00, 0x018c00, 0x018c00, 0x018c00, 0x018c00, 0x030600, 0x060300, 0x0c0180, 0x1800c0, 0x300060, 0x300060, 0x600030, 0x600030, 0x7ffff0, 0x3fffe0 },
-    { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x07ff00, 0x0fff80, 0x0fff80, 0x1fffc0, 0x1fffc0, 0, 0 } };
+sci_subject_t const sci_chem = { "Chemistry", groups, N_(groups) };
 SCI_KEEP(sci_chem);

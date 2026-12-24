@@ -1,4 +1,4 @@
-/* V110FMPURE: Further Maths (Core Pure) question types for Solve a Question, part of x_solve.c (its rows, heads
+/* V110FMPURE: Further Maths (Core Pure) question types for Solve a Question, part of x_furth.c (its rows, heads
    and commands). Listed after every A-level type (x_solve.h's order) and found by their own words only.
    This file: complex numbers, the Argand diagram, matrices, planes, 3D vectors. x_further2.h: the rest.
    Angles are in radians here whatever the setting (the questions' form); an angle between vectors says its unit. */

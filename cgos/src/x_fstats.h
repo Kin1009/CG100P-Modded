@@ -1,4 +1,4 @@
-/* V110FMSTATS: Further Maths statistics (OCR B (MEI) H645: Y422, Y432) for Solve a Question, part of x_solve.c, after
+/* V110FMSTATS: Further Maths statistics (OCR B (MEI) H645: Y422, Y432) for Solve a Question, part of x_furth.c, after
    x_further2.h (its helpers). Listed after every A-level type and found by their own words. Each type writes what a
    mark scheme's lines have: the model, the values put in, the comparison, and the conclusion's sentence with ___ for
    the question's own words. Lines: sy, fw; answers: an, short enough for the big font (about 20 characters). */

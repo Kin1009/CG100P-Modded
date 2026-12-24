@@ -2294,7 +2294,7 @@ bool sci_rf(void)
 //--- The lists ---------------------------------------------------------------------------------------------------
 
 /* The subjects, the late pack that has each one's constants (CMakeLists.txt; a new subject's file goes under LATE and
-   PARTS there) and what the core keeps of it (parts.h): its row in Database, its forms' names and key words. A subject's tables can be
+   PARTS there) and what the core keeps of it (parts.h): its forms' names and key words. A subject's tables can be
    read only after LATE_TAKE(subj[i].pack), and nothing outside this file may keep a pointer into them (coldstr.h) */
 #if defined CG_COLD || defined CG_PARTS || defined CG_LATE_TEST
 extern late_t const late_chem, late_bio, late_phys, late_gcse;

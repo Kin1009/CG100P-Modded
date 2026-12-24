@@ -1,5 +1,5 @@
 /* V200FMOPTS: the Further Maths options of every board (OCR MEI Extra Pure, OCR A Additional Pure, Edexcel Further Pure 1
-   and 2), part of x_solve.c, with the helpers of x_further.h, x_further2.h and x_aqafm.h: recurrence relations, surfaces,
+   and 2), part of x_furth.c, with the helpers of x_further.h, x_further2.h and x_aqafm.h: recurrence relations, surfaces,
    groups, binary operations. x_fmopts2.h: number theory, counting, series, substitutions. x_fnum.h: Numerical Methods.
    Every answer is checked by numbers before it is shown; tables and lists are on the heap. */
 

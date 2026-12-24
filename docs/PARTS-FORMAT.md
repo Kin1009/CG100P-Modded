@@ -73,7 +73,7 @@ By hand, without an installer: copy all the files. CG100+ asks at the first star
 | 0x44 | 4 | CRC-32 (zlib's) of everything behind the header and table |
 | 0x48 | 20 | 0 |
 | 0x5C | 4 | CRC-32 of the header and table, counted with this field 0 |
-| 0x60 | 32 each | the table: name (12, padded with 0), offset in the file, packed size, unpacked size, CRC-32 of the packed bytes, how it is packed: 1 = one LZ4 block (4 bytes each) |
+| 0x60 | 32 each | the table: name (12, padded with 0), offset in the file, packed size, unpacked size, CRC-32 of the packed bytes, how it is packed: 2 = CG100+'s own packing, `lib/host/lzpack.c` (4 bytes each). An installer needn't unpack anything |
 
 Damaged = wrong magic, size at 0x08 not the file's size, or a wrong CRC.
 
@@ -134,7 +134,8 @@ There is no giac build any more (v200giac): CGOS-giac.g3a and its parts are gone
 - 24 Dec 15:20 (v200giac): CGGIAC.CGP is new, and the giac build is gone. The section below; nothing else in the format changed.
 - 24 Dec 20:35 (v200subj): the sciences are three files (CGBIO, CGCHEM, CGPHYS; CGSCI.CGP is gone), Further Maths is one of its own (CGFURTH), CGAPPS.CGP is
   Geometry and Financial. parts.json says subject, level and boards. CGSUBJ.TXT, the installer's answers, is new. The part files' format did not change.
-
+- 24 Dec 22:15: "how it is packed" is 2 since the parts are packed with CG100+'s own method (they were LZ4, 1). The number for giac's part below is not settled:
+  the job that brings it wrote 2 for "not packed" before this. An installer doesn't need the number: the CRCs are over the bytes as they are in the file.
 
 ## CGGIAC.CGP: giac, a part with a mark of its own
 - In parts.json its entry has two more fields: "mark": "GIACRUN1" and "storage": "15 MB", and a "version" of its own.
@@ -143,7 +144,7 @@ There is no giac build any more (v200giac): CGOS-giac.g3a and its parts are gone
 - "storage": "15 MB" = offer it only where the storage unlock is on (4.7 MB has no room for it). There: ticked by default for whoever has the giac build today
   (a CGOS.g3a over 4 MB: it is replaced by the normal core, their files and settings stay) and, as CG100+ with giac was what these calculators got until now,
   for a new one too.
-- Packing 2 in the table = not packed, the image begins at 0x1000 of the file and CG100+ runs it where it lies. The CRCs are as in every part.
+- Its row in the table says "not packed" (the number: see Changes): the image begins at 0x1000 of the file and CG100+ runs it where it lies. The CRCs are as in every part.
 - Order of an update: as every other .CGP, before the core. For whoever comes from the giac build: the old core still starts with the new parts beside it (it says that
   they are of another version), as before.
 - Room: from the giac build it needs none more: 7.5 MB before and after.

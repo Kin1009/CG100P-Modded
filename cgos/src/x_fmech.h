@@ -1,4 +1,4 @@
-/* V110FMMECH: Further Maths mechanics (OCR B (MEI) Y421, Y431) question types for Solve a Question, part of x_solve.c:
+/* V110FMMECH: Further Maths mechanics (OCR B (MEI) Y421, Y431) question types for Solve a Question, part of x_furth.c:
    its rows, heads and commands, and x_further.h's helpers (fw, fa, fl, fparse, fangle, lin1, fval).
    Every field takes letters. g stays a letter until the end, so an answer is there in terms of g and as a number.
    This file: dimensions, collisions, impulse, power, work and energy, circles. x_fmech2.h: the rest. */

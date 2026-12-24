@@ -29,7 +29,7 @@ composite	compose()  Composite gf(x)	Composite gf(x)  Function tab	Function: Dom
 three terms geometric	Geometric Series  Formula Solver
 linear relationship	linmodel()  Linearise a Model	simult()  Simultaneous Equations	Simultaneous  Equation	Further: Differential Equation	Further: Factorise a Determinant
 use model	Exponential Model  Question	linmodel()  Linearise a Model	Model: a Formula Given  Question	Integration by Substitution	Assumptions, Comment on a Model
-prove odd	Proof, Counter Example  Question	Are They Equal?  Computer Science
+prove odd	Proof, Counter Example  Question
 suitable interval	Trig Solve  Equation	Sign Change  Equation	fnrange()  Domain and Range	Trig Equation  Question	Root: Sign Change, Iteration
 roots of equation	solve()  Solve Exact	pcart()  Parametric to Cartesian	SolveN()  Solve Equation (SolveN)	Tangent to y=f(x)	Discriminant: How Many Roots
 passes through	Circle: Centre, Radius, Points	vplane()  Plane Through 3 Points	circle3()  Circle Through 3 Points	Further: Polynomial by Points	Further: Horizontal Circle
