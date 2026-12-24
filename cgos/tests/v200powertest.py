@@ -46,7 +46,7 @@ def check(name, good, info=''):
 
 if A.missing():
     print('needs: %s' % A.missing())
-    print('v200powertest: 0 of 1')
+    print('v200powertest: passed 0 of 1')
     sys.exit(1)
 P.build()
 shots = os.path.join(A.WORK, 'powershots')
@@ -117,5 +117,5 @@ check('... only its own box is sent', 0 < R['geometry']['blink']['pixels'] < 200
 check('... and a key draws the screen as it was', same('g5', 'g1') or same('g5', 'g2'))
 check('a long sum: lit, dimmed while it works, lit at a key', B['sum'] == [LIGHT, DIM, LIGHT] and R['sum']['work']['awake_us'] > 900000, (B['sum'], R['sum']))
 for w in WAITS: check('%s waits: dimmed, off, lit at ON' % w, B['waits: ' + w] == [DIM, 0, LIGHT], B['waits: ' + w])
-print('v200powertest: %d of %d' % (ok, n))
+print('v200powertest: passed %d of %d' % (ok, n))
 sys.exit(ok != n)
