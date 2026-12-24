@@ -80,8 +80,8 @@ static void vram_box(uint16_t const *s)
     for(int y = 0; y < b->h; y++) memcpy(gint_vram + DWIDTH * (b->y0 + y) + b->x0, s + y * b->w, b->w * 2);
 }
 
-/* rest, and its box with and without the cursor. False: too big, or no memory */
-static bool load(void)
+/* rest, and its box with and without the cursor (f: the frame that has it, not to work it out twice). False: too big, or no memory */
+static bool load(uint16_t const *f)
 {
     m2_blink_t const *b = &m2_blink;
     if(!buf && !(buf = malloc(4 * PX * 2))) return false;
@@ -89,7 +89,8 @@ static bool load(void)
     side = theme_cursor_side();
     rest_s = sides(rest);
     if(rest_s.w * rest_s.h > PX) return false;
-    map_box(&rest_s, ON_PX);
+    if(f) for(int y = 0; y < rest_s.h; y++) memcpy(ON_PX + y * rest_s.w, anim_row(f, rest_s.y + y) + rest_s.x, rest_s.w * 2);
+    else map_box(&rest_s, ON_PX);
     vram_box(b->under);
     theme_cursor_side();
     map_box(&rest_s, OFF_PX);
@@ -225,7 +226,7 @@ void caret_frame(uint16_t *f)
     if(!f || !os_extras || !b->w || !b->text || b->off || !m2_blink_live()) return;
     line_t n = { b->lx, b->L, b->top, b->bot, (int8_t)os_cur_app, b->kind, b->ins };
     box_t r = { (int16_t)b->x0, (int16_t)b->y0, (int16_t)b->w, (int16_t)b->h };
-    bool go = was && caret_smooth() && !same_box(&r, &shown) && near_by(&n, &r) && load();
+    bool go = was && caret_smooth() && !same_box(&r, &shown) && near_by(&n, &r) && load(f);
     box_t a = sides(shown);
     line = n;
     rest = at = r;
@@ -339,7 +340,7 @@ void caret_blink(int ms)
 {
     int left, k = look(ms, &left);
     if(k == level) return;
-    if(level == FULL && !load()) return;
+    if(level == FULL && !load(NULL)) return;
     show(k);
 }
 

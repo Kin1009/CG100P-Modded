@@ -82,10 +82,13 @@ def cfg(name, vals):
     si = re.findall(r'\bSI_\w+', enum[enum.index('SI_ANGLE'):enum.index('SI_COUNT')])
     for k, v in vals.items():
         if k == 'full': d[6] = v
-        else: d[12 + si.index('SI_' + k)] = v
+        else: i = si.index('SI_' + k); d[12 + i if i < 80 else 96 + i - 80] = v
     s = 0x5a
     for x in d[:92]: s = (s * 31 + x) & 0xffffffff
     d[92:96] = struct.pack('>I', s)
+    s = 0x5a                                # (V200CARET: the values past the 80th)
+    for x in d[96:124]: s = (s * 31 + x) & 0xffffffff
+    d[124:128] = struct.pack('>I', s)
     p = os.path.join(WORK, name + '.cfg')
     open(p, 'wb').write(d)
     return p

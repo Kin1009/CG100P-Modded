@@ -125,7 +125,7 @@ with tempfile.TemporaryDirectory() as tmp:
     enum = [x.split('=')[0].strip() for x in enum[enum.rindex('{') + 1:].split(',')]
     st = tmp + '/old'; os.mkdir(st)
     run('1 SETTINGS 1 2 HOME', **store(st))
-    cfg = bytearray(open(st + '/CG100P.CFG', 'rb').read())
+    cfg = bytearray(open(st + '/CG100P.CFG', 'rb').read()[:96])      # (V200CARET: without the values past the 80th)
     n = enum.index('SI_LANG')               # as 1.x wrote it: the values before this one
     cfg[5] = n
     cfg[12 + n:-4] = bytes(len(cfg) - 4 - 12 - n)
